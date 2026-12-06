@@ -39,4 +39,6 @@ Its grammar is the ordinary one.
 Expanded form
 -------------
 What `csdfpromote` prints: plain Composable State Diagram syntax with every
-directive consumed. It is what the other tools read, and it is never drawn.
+directive consumed, each family kept as a `<<family>>` block
+(docs/PROMOTION.md, Output). It is what the other tools read, and it is never
+drawn.

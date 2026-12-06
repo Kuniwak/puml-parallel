@@ -647,6 +647,14 @@ eventName       = channel
 | `noteSide`         | N/A                | The side the note is drawn on: of the block of a `noteAnchor`, or of the diagram for a note with no `of` (`note bottom`), which is read as an anchored note is.                          |
 | `preprocessorLine` | N/A                | A PlantUML preprocessor line such as `!define` or `!ifndef`. The syntax tree keeps it as written; `csdfpromote` discards it, and it is how a local diagram hides its PlantUML-only lines when it is included.                              |
 
+A plain diagram that is an expansion holds what its families are
+(docs/PROMOTION.md, Output): a state whose braces hold its variables and a
+`<<family>>` block per family, titled as the `<<promote>>` block it comes
+from; one block of each map holds the local states, their variables, the
+start edge into the state that is absence and the `CSDF-OBSERVE` lines of
+its local diagram, and nothing else. It is no directive and expands
+nothing.
+
 What this grammar has and the plain one does not (a preprocessor line, a
 state with a stereotype or a block, a note) is what `csdf.Plain` hints at
 promotion for when it refuses it in a global diagram (`isGlobalSyntax` in

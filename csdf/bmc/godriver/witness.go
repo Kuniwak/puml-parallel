@@ -16,7 +16,7 @@ import (
 // take.
 var witnessRefusals = slices.Concat(
 	ofAnother(checker, append([]refusal{{name: "json", isBool: true}}, checkerOptions...)),
-	[]refusal{cone}, randomWalk)
+	notPlanned, []refusal{cone}, randomWalk)
 
 // witnessOptions are the witness search's.
 type witnessOptions struct {

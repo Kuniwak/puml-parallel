@@ -26,6 +26,11 @@ func TestSyntaxErrorRule(t *testing.T) {
 			WantLine:      4,
 			WantInMessage: "csdflint -rewrite",
 		},
+		"a promotion source is said not to be linted (representative value)": {
+			Source:        "@startuml\nstate \"r\" as r {\n  r : m ; K ⇸ V\n  state \"m : (k : K) ⇸ V\" as rm <<promote>> {\n    state \"s\" as s\n    [*] --> s\n  }\n}\n[*] --> r\n@enduml\n",
+			WantLine:      4,
+			WantInMessage: "csdflint does not lint a promotion source",
+		},
 		"clauses with holes, markers and ∧ get no finding (representative value)": {
 			Source: "@startuml\n' CSDF-LANGUAGE go 2\nstate \"s0\" as s0\ns0 : m ; Map\nstate \"s1\" as s1\ns1 : m ; Map\n[*] --> s0 : csdfbuiltin.Empty($m')\ns0 --> s1 : put?k ; csdfbuiltin.Notin($k, $m) ∧ $k が有効 ; csdfbuiltin.Update($m', $m, $k, $k)\ns1 --> s0 : del?k ; csdfbuiltin.In($k, $m) ; csdfbuiltin.Frame($m', $m, $k)\nnote as channels\n  channel del : k\n  channel put : k\nend note\n@enduml\n",
 		},

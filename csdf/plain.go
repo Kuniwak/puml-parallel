@@ -58,6 +58,12 @@ func Plain(tree *SyntaxTree) (*Diagram, error) {
 		next := StateID("")
 		switch e := e.(type) {
 		case *StateSyntax:
+			if e.Composite && e.Stereotype == "" {
+				if err := plainHolder(d, e, r); err != nil {
+					return nil, err
+				}
+				break
+			}
 			if e.Composite || e.Stereotype != "" {
 				return nil, r.refuse(e, e.Pos, "the state %s at line %d, col %d has a stereotype or a block, which a plain diagram's state does not have", e.ID, e.Line, e.Col)
 			}
@@ -295,5 +301,41 @@ func observesWellFormed(d *Diagram) error {
 			listed[s] = true
 		}
 	}
+	return nil
+}
+
+// plainHolder reads the state s, whose block holds its variables and the
+// <<family>> blocks written in it, into d.
+func plainHolder(d *Diagram, s *StateSyntax, r refuser) error {
+	state := State{Name: s.Label, Vars: []StateVar{}, Line: s.Line}
+	for _, e := range s.Body {
+		switch e := e.(type) {
+		case *CommentSyntax:
+		case *StateVarSyntax:
+			if e.State != s.ID {
+				return r.refuse(e, e.Pos, "the variable %s at line %d is of %s, not of %s, whose block it is in", e.Name, e.Line, e.State, s.ID)
+			}
+			state.Vars = append(state.Vars, StateVar{Name: Var(e.Name), Type: e.Type})
+		case *StateSyntax:
+			if e.Stereotype != "family" {
+				return r.refuse(e, e.Pos, "the state %s at line %d, col %d is in the block of %s, which holds its variables and <<family>> blocks only", e.ID, e.Line, e.Col, s.ID)
+			}
+			f := Family{Title: e.Label, Alias: e.ID, State: StateID(s.ID), Line: e.Line}
+			if e.Composite {
+				local, err := Plain(&SyntaxTree{Pos: e.Pos, Body: e.Body})
+				if err != nil {
+					return fmt.Errorf("the <<family>> block %s: %w", e.ID, err)
+				}
+				if len(local.Edges) > 0 || len(local.EndEdges) > 0 || len(local.Channels) > 0 || len(local.Assumptions) > 0 {
+					return r.refuse(e, e.Pos, "the <<family>> block %s at line %d holds its local states, their variables, its start edge and its observation only", e.ID, e.Line)
+				}
+				f.Local = local
+			}
+			d.Families = append(d.Families, f)
+		default:
+			return r.refuse(e, e.Position(), "unexpected syntax at line %d, col %d in the block of %s", e.Position().Line, e.Position().Col, s.ID)
+		}
+	}
+	d.States[StateID(s.ID)] = state
 	return nil
 }

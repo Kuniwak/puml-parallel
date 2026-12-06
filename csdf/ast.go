@@ -55,6 +55,22 @@ type Diagram struct {
 	PostModeLine int    `json:"post_mode_line,omitempty"`
 	// Language is what a CSDF-LANGUAGE line records, nil when none does.
 	Language *Language `json:"language,omitempty"`
+	// Families are the <<family>> blocks of an expansion, in the order
+	// they are written (docs/PROMOTION.md, The expanded form).
+	Families []Family `json:"families,omitempty"`
+}
+
+// Family is a <<family>> block: its title, written as a <<promote>>
+// block's is, its alias, the state it is written in, and its line; with
+// its body, Local is the local diagram it writes, the local states, their
+// variables, the start edge and the observation, and nil for a block
+// without one.
+type Family struct {
+	Title string   `json:"title"`
+	Alias string   `json:"alias"`
+	State StateID  `json:"state"`
+	Line  int      `json:"line"`
+	Local *Diagram `json:"local,omitempty"`
 }
 
 // Language is the language of the glue that rendered a diagram's markers

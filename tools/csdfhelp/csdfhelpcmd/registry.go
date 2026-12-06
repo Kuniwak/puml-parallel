@@ -38,6 +38,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/tools/cspmcsdf/cspmcsdfcmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/cspmparse/cspmparsecmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/gluecmd"
+	"github.com/Kuniwak/puml-parallel/v14/tools/leangluecmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/nlgluecmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/obligationirc/obligationirccmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/pumllayout/pumllayoutcmd"
@@ -206,6 +207,11 @@ func Registry() []toolsdoc.Entry {
 			Run:     tools.NewCommandFunc(gluecmd.NewParseOptionsFunc(g), gluecmd.NewMainFunc(g)),
 		})
 	}
+	entries = append(entries, toolsdoc.Entry{
+		Name:    leangluecmd.Name,
+		Summary: leangluecmd.Summary,
+		Run:     tools.NewCommandFunc(leangluecmd.NewParseOptionsFunc(), leangluecmd.NewMainFunc()),
+	})
 	for _, language := range nlglue.Languages() {
 		entries = append(entries, toolsdoc.Entry{
 			Name:    nlgluecmd.Name(language),

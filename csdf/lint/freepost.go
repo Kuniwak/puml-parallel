@@ -2,6 +2,7 @@ package lint
 
 import (
 	"fmt"
+	"strings"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
@@ -16,10 +17,8 @@ import (
 //
 // A variable counts as named when its primed name occurs anywhere in a term
 // the post reads (core.UnnamedAfter): in an atom's hole, in a builtin (@eq,
-// @frame, @update, @at, …), as a key or an argument of a function. A
-// self-transition may also be reported by self-transition-post-breaks-guard;
-// the two say different things: this one that the step forgets a value, that
-// one that the guard may not hold again. An intended choice is said by
+// @frame, @update, @at, …), as a key or an argument of a function. An
+// intended choice is said by
 // binding it, `@exists(x : T) (@eq(v', x))` over the declared type T of v,
 // which names v' and so silences the rule; the suggestion binds a name
 // apart from those the edge reads (core.Diagram.BindersApart). An atom
@@ -133,4 +132,13 @@ func primed(names []string) []string {
 		out[i] = n + "'"
 	}
 	return out
+}
+
+// quoted is names each in backquotes, joined by sep.
+func quoted(names []string, sep string) string {
+	q := make([]string, len(names))
+	for i, n := range names {
+		q[i] = "`" + n + "`"
+	}
+	return strings.Join(q, sep)
 }

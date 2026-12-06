@@ -231,7 +231,16 @@ func TestMainRefusesWhatItCannotDo(t *testing.T) {
 		"--por":      {args: []string{"--por"}, want: "--por: the driver does not support it yet"},
 		"--symmetry": {args: []string{"--symmetry"}, want: "--symmetry: the driver does not support it yet"},
 		"--stats":    {args: []string{"--stats"}, want: "--stats: the driver does not support it yet"},
-		"--all":      {args: []string{"--all"}, want: "--all: the driver does not support it yet"},
+		"--all":      {args: []string{"--all"}, want: "--all: the driver does not plan to take it"},
+		"--first":    {args: []string{"--first"}, want: "--first: the driver does not plan to take it"},
+		"--avoid":    {args: []string{"--avoid", "e"}, want: "--avoid: the driver does not plan to take it"},
+		"--within":   {args: []string{"--within", "s"}, want: "--within: the driver does not plan to take it"},
+		"--progress": {args: []string{"--progress", "1"}, want: "--progress: the driver does not plan to take it"},
+		"--checkpoint": {args: []string{"--checkpoint", "f"},
+			want: "--checkpoint: the driver does not plan to take it"},
+		"--checkpoint-every": {args: []string{"--checkpoint-every", "1"},
+			want: "--checkpoint-every: the driver does not plan to take it"},
+		"--resume": {args: []string{"--resume", "f"}, want: "--resume: the driver does not plan to take it"},
 		"--random-walk": {args: []string{"--random-walk"},
 			want: "--random-walk: it is the option of another driver, csdfirbmc's random walk, which no Go driver provides; this driver does not take it"},
 		"--seed": {args: []string{"--seed", "1"},
@@ -257,6 +266,27 @@ func TestMainRefusesWhatItCannotDo(t *testing.T) {
 			// Verify
 			if status != 2 || stdout != "" || !strings.Contains(stderr, tc.want) {
 				t.Errorf("status %d, stdout %q, stderr %q; want 2, nothing explored and %q", status, stdout, stderr, tc.want)
+			}
+		})
+	}
+}
+
+func TestEachDriverRefusesAnOptionNotPlannedSayingThatAlone(t *testing.T) {
+	tests := map[string]struct {
+		args []string
+		want string
+	}{
+		"the bounded model checker": {args: []string{"--progress", "1"}, want: "--progress: the driver does not plan to take it\n"},
+		"the witness search":        {args: []string{"--witness", t.TempDir(), "--first"}, want: "--first: the driver does not plan to take it\n"},
+	}
+	for name, tc := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			status, stdout, stderr := run(tc.args, &unlabelled{chain(1)}, model.Needs{})
+
+			// Verify
+			if status != 2 || stdout != "" || stderr != tc.want {
+				t.Errorf("status %d, stdout %q, stderr %q; want 2, nothing and %q", status, stdout, stderr, tc.want)
 			}
 		})
 	}

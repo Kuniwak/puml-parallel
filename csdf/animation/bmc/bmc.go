@@ -17,19 +17,21 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 )
 
-// Checker is what csdfirbmc reads besides the diagram: the checks module of the
-// domains, ghosts and invariants, and the glue every clause is read through,
-// as a command line (Evaluator) or a Python module and its arguments
-// (EvaluatorModule); and the environment, as csdfirbmc takes it: Env (--env, in the
-// order given). GoModule, in place of Checks and the glue, is the
-// directory of the checks module of the Go glue, compiled with its atoms
-// into the checker that runs next (csdfirbmc go), which takes neither; a
-// Checker with both asks nothing it can (Mixed). The zero Checker asks
-// nothing.
+// Checker is what csdfirbmc reads besides the diagram: the checks module of
+// the domains, ghosts and invariants; the glue every clause is read
+// through, as a command line (Evaluator) or a Python module and its
+// arguments (EvaluatorModule), and the interpreter csdfirbmc runs, as its
+// -python takes it (Python, empty for its default); and the environment,
+// as csdfirbmc takes it: Env (--env, in the order given). GoModule, in
+// place of Checks and the glue, is the directory of the checks module of
+// the Go glue, compiled with its atoms into the checker that runs next
+// (csdfirbmc go), which takes neither; a Checker with both asks nothing it
+// can (Mixed). The zero Checker asks nothing.
 type Checker struct {
 	Checks          string    `json:"checks"`
 	Evaluator       string    `json:"evaluator,omitempty"`
 	EvaluatorModule string    `json:"evaluator_module,omitempty"`
+	Python          string    `json:"python,omitempty"`
 	GoModule        string    `json:"go_module,omitempty"`
 	Env             []Binding `json:"env,omitempty"`
 }
@@ -57,7 +59,11 @@ func (c Checker) Mixed() bool {
 // NextArgs are the arguments of "csdfirbmc next" for the diagram JSON at path,
 // before what next is asked.
 func (c Checker) NextArgs(diagram string) []string {
-	args := []string{"next", diagram}
+	var args []string
+	if c.Python != "" {
+		args = append(args, "-python", c.Python)
+	}
+	args = append(args, "next", diagram)
 	switch {
 	case c.GoModule != "": // the executable of the Go glue holds its checks module and glue
 	case c.Evaluator != "":

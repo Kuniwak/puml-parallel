@@ -36,9 +36,9 @@ func TestNewMainFuncWritesOnlyTheHeaderForACleanDiagram(t *testing.T) {
 	}
 }
 
-func TestNewMainFuncReportsBothSelfTransitionFindingsAndSucceeds(t *testing.T) {
-	// Arrange: the tau self-transition has both a guard and a post, so both
-	// rules fire.
+func TestNewMainFuncLeavesATauSelfTransitionToCsdflivelockfree(t *testing.T) {
+	// Arrange: a reachable tau cycle is what csdflivelockfree's IR says by
+	// structurally, so csdflint reports nothing of it.
 	path := filepath.Join("testdata", "selfloop.puml")
 
 	// Act
@@ -62,8 +62,6 @@ func TestNewMainFuncReportsBothSelfTransitionFindingsAndSucceeds(t *testing.T) {
 	}
 	want := [][]string{
 		{"file", "start_line", "end_line", "rule", "severity"},
-		{path, "6", "6", "self-transition-divergence", "WARN"},
-		{path, "6", "6", "self-transition-post-breaks-guard", "HINT"},
 	}
 	if diff := cmp.Diff(want, got); diff != "" {
 		t.Error(diff)
@@ -108,7 +106,7 @@ func TestNewMainFuncRefusesAConstructOfTheToolsOwnSyntaxAsASyntaxError(t *testin
 func TestNewMainFuncLintsEveryFileGiven(t *testing.T) {
 	// Arrange
 	clean := filepath.Join("testdata", "clean.puml")
-	selfLoop := filepath.Join("testdata", "selfloop.puml")
+	selfLoop := filepath.Join("testdata", "observableloop.puml")
 
 	// Act
 	exitStatus, spy := run(clean, selfLoop)
@@ -118,8 +116,8 @@ func TestNewMainFuncLintsEveryFileGiven(t *testing.T) {
 		t.Log(spy.Stderr.String())
 		t.Errorf("want 0, got %d", exitStatus)
 	}
-	if got := strings.Count(spy.Stdout.String(), selfLoop+"\t"); got != 2 {
-		t.Errorf("want 2 findings of %s, got %d", selfLoop, got)
+	if got := strings.Count(spy.Stdout.String(), selfLoop+"\t"); got != 1 {
+		t.Errorf("want 1 finding of %s, got %d", selfLoop, got)
 	}
 }
 
@@ -127,7 +125,7 @@ func TestNewMainFuncNamesStandardInputAsDash(t *testing.T) {
 	// Arrange
 	cmdFunc := tools.NewCommandFunc(csdflintcmd.NewParseOptionsFunc(), csdflintcmd.NewMainFunc())
 	spy := cli.SpyProcInout()
-	spy.Stdin = strings.NewReader("@startuml\nstate \"s0\" as s0\n[*] --> s0\ns0 --> s0 : tau\n@enduml\n")
+	spy.Stdin = strings.NewReader("@startuml\nstate \"s0\" as s0\n[*] --> s0\ns0 --> s0 : a\n@enduml\n")
 
 	// Act
 	exitStatus := cmdFunc(nil, spy.New())
@@ -137,7 +135,7 @@ func TestNewMainFuncNamesStandardInputAsDash(t *testing.T) {
 		t.Log(spy.Stderr.String())
 		t.Errorf("want 0, got %d", exitStatus)
 	}
-	if !strings.Contains(spy.Stdout.String(), "-\t4\t4\tself-transition-divergence\tWARN\t") {
+	if !strings.Contains(spy.Stdout.String(), "-\t4\t4\tself-transition-repeatable\tHINT\t") {
 		t.Errorf("want a finding about standard input, got %q", spy.Stdout.String())
 	}
 }
@@ -316,5 +314,41 @@ func TestNewMainFuncRefusesAMalformedDisableWithStatus2(t *testing.T) {
 	}
 	if !strings.Contains(spy.Stderr.String(), `unknowndisable.puml:3: CSDF-LINT-DISABLE names the rule "no-such-rule"`) {
 		t.Errorf("want the line named, got %q", spy.Stderr.String())
+	}
+}
+
+func TestNewMainFuncSaysAPromotionSourceIsNotLinted(t *testing.T) {
+	// Arrange
+	path := filepath.Join("testdata", "promotion.puml")
+
+	// Act
+	exitStatus, spy := run(path)
+
+	// Assert
+	if exitStatus != 1 {
+		t.Errorf("want 1, got %d", exitStatus)
+	}
+	out := spy.Stdout.String()
+	if !strings.Contains(out, "csdflint does not lint a promotion source") {
+		t.Errorf("want the finding to say a promotion source is not linted, got %q", out)
+	}
+	if strings.Contains(out, "Fix the syntax") {
+		t.Errorf("want no request to fix the syntax of a promotion source, got %q", out)
+	}
+}
+
+func TestUsageSpeaksOfConstructsNotBuiltins(t *testing.T) {
+	// Act
+	exitStatus, spy := run("-h")
+
+	// Assert: the tools' own syntax is gone but for what -rewrite reads.
+	if exitStatus != 0 {
+		t.Errorf("want 0, got %d", exitStatus)
+	}
+	usage := spy.Stderr.String()
+	for _, stale := range []string{"builtin", "@opaque", "@[from := to]"} {
+		if strings.Contains(usage, stale) {
+			t.Errorf("want no %q in the usage, got %q", stale, usage)
+		}
 	}
 }

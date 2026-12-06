@@ -18,12 +18,12 @@
 <polygon points="48.46,118.9 44.96,109.9 51.96,109.9" fill="#181818" stroke="#181818" stroke-width="1"/>
 <text x="53.46" y="79" font-size="13" textLength="46.22" lengthAdjust="spacing" xml:space="preserve"><tspan>$n&apos; = 10</tspan></text>
 </g>
-<g class="link" id="lnk0002" data-entity-1="ent0001" data-entity-2="ent0001" data-source-line="9">
+<g class="link" id="lnk0002" data-entity-1="ent0001" data-entity-2="ent0001" data-source-line="7">
 <path d="M84.92 143.8C108.92 136.8 108.92 158.8 93.56 154.32" fill="none" stroke="#181818" stroke-width="1"/>
 <polygon points="84.92,151.8 94.54,150.96 92.58,157.68" fill="#181818" stroke="#181818" stroke-width="1"/>
 <text x="107.92" y="152.35" font-size="13" textLength="141.26" lengthAdjust="spacing" xml:space="preserve"><tspan>tau ; $n &gt; 0 ; $n&apos; = $n - 1</tspan></text>
 </g>
-<g class="link" id="lnk0003" data-entity-1="ent0001" data-entity-2="ent0003" data-source-line="10">
+<g class="link" id="lnk0003" data-entity-1="ent0001" data-entity-2="ent0003" data-source-line="8">
 <path d="M48.46 176.7L48.46 212.7L48.46 229.6L48.46 256.6" fill="none" stroke="#181818" stroke-width="1"/>
 <polygon points="48.46,265.6 44.96,256.6 51.96,256.6" fill="#181818" stroke="#181818" stroke-width="1"/>
 <text x="53.46" y="225.7" font-size="13" textLength="36.5" lengthAdjust="spacing" xml:space="preserve"><tspan>$n = 0</tspan></text>

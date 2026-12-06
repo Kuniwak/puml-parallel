@@ -37,6 +37,8 @@ func TestWitnessWritesTheWitnessesOrRefusesWithExit2(t *testing.T) {
 			want: "--json: it is the option of another driver, csdfirbmc's bounded model checker; this driver does not take it"},
 		"the checker's --por": {model: &unlabelled{chain(1)}, dir: filepath.Join(t.TempDir(), "w"), args: []string{"--por"}, wantStatus: 2,
 			want: "--por: it is the option of another driver, csdfirbmc's bounded model checker; this driver does not take it"},
+		"--first": {model: &unlabelled{chain(1)}, dir: filepath.Join(t.TempDir(), "w"), args: []string{"--first"}, wantStatus: 2,
+			want: "--first: the driver does not plan to take it"},
 		"the random walk's --walks": {model: &unlabelled{chain(1)}, dir: filepath.Join(t.TempDir(), "w"), args: []string{"--walks", "3"}, wantStatus: 2,
 			want: "--walks: it is the option of another driver, csdfirbmc's random walk, which no Go driver provides; this driver does not take it"},
 		"--cone": {model: &unlabelled{chain(1)}, dir: filepath.Join(t.TempDir(), "w"), args: []string{"--cone"}, wantStatus: 2,

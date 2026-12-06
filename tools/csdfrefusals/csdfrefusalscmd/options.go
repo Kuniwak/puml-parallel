@@ -51,6 +51,9 @@ Examples:
   $ csdfrefusals -o f examples/csdfparallel/vending_machine.puml trace.tsv
   $ csdftracesamp -o t impl.puml | csdfrefusals -o f -traces - impl.puml | csdffailurechk -traces - spec.puml
   $ csdftracesamp -o t spec.puml | csdfrefusals -complement -o m -traces - spec.puml | csdffailurechk -expect absent -traces - impl.puml
+
+See examples/csdftracechk/ for a specification, implementations of it, the
+checks run on them and what they print.
 `)
 		}
 

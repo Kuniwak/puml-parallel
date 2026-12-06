@@ -8,7 +8,6 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/bmc"
-	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
 	"github.com/Kuniwak/puml-parallel/v14/version"
 )
 
@@ -31,7 +30,7 @@ func NewMainFunc() cli.MainFunc[*Options] {
 			return err
 		}
 		run := runOptions{Replay: replay, Suggesters: animation.NoSuggesters,
-			Glue: csdfbmc.GlueCommand{Evaluator: opts.Checker.Evaluator, EvaluatorModule: opts.Checker.EvaluatorModule}}
+			Glue: opts.Glue.Command}
 		if checker.Asks() {
 			run.Suggesters = checker.Suggesters(bmc.RunCsdfbmc)
 		}

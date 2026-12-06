@@ -12,6 +12,7 @@ Each directory is named after the tool whose input and output it shows.
 | `csdfpromote/` | Global diagrams with promotion directives, their local diagrams, and an expansion `csdfpromote` prints. |
 | `csdfswitch/` | Diagrams written in several representations and each representation `csdfswitch` prints. |
 | `cspmcsdf/` | A CSPm script, the syntax tree `cspmparse` prints of it, and the diagrams `cspmcsdf` writes of its processes. |
+| `csdftracechk/` | A specification with an internal choice, implementations of it, and the checks `csdfevents`, `csdftracechk`, `csdffailurechk`, `csdftracesamp` and `csdfrefusals` run on them, by hand refinement included. |
 
 ## COMMANDS
 
@@ -22,9 +23,17 @@ Each line is a command run in that directory:
 TOOL ARG... > OUTPUT
 ```
 
+A line starting with `! ` records a command expected to fail, such as a checker finding a counterexample:
+
+```
+! TOOL ARG... > OUTPUT
+```
+
+As in a POSIX shell, it succeeds when the tool exits with a non-zero status; the reason the tool prints on standard error is not recorded.
 The line can be pasted into a shell in that directory as it is.
 An example may read its input from another tool's directory, as `csdfparse/` reads `../csdfparallel/vending_machine.puml`.
 `go test ./examples` runs every line and compares what it prints with `OUTPUT`.
+A command writing into a directory with `-o DIR`, as `csdftracesamp` does, runs in a copy of the examples with `DIR` removed, and what it writes there is compared with `DIR` file by file.
 After a change of a tool's output, regenerate the outputs with:
 
 ```console

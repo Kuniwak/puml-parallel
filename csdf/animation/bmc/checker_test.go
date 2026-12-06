@@ -14,32 +14,51 @@ import (
 )
 
 func TestCheckerArgsOfNext(t *testing.T) {
-	// Setup
-	checker := bmc.Checker{Checks: "c.py", EvaluatorModule: "csdfbmc.python_glue defs.py"}
+	type testCase struct {
+		Checker bmc.Checker
+		Want    []string
+	}
 
-	// Execute
-	got := checker.NextArgs("d.json")
+	testCases := map[string]testCase{
+		"a checks module and a glue module": {
+			Checker: bmc.Checker{Checks: "c.py", EvaluatorModule: "csdfbmc.python_glue defs.py"},
+			Want:    []string{"next", "d.json", "c.py", "--evaluator-module", "csdfbmc.python_glue defs.py"},
+		},
+		"a glue module run by an interpreter, named before next": {
+			Checker: bmc.Checker{Checks: "c.py", EvaluatorModule: "csdfbmc.python_glue", Python: "python3.12"},
+			Want:    []string{"-python", "python3.12", "next", "d.json", "c.py", "--evaluator-module", "csdfbmc.python_glue"},
+		},
+		"the Go glue, whose executable holds its checks module and glue": {
+			Checker: bmc.Checker{GoModule: "module", Env: []bmc.Binding{{Name: "f", Value: true}}},
+			Want:    []string{"next", "d.json", "--env", "f=true"},
+		},
+	}
 
-	// Assert
-	want := []string{"next", "d.json", "c.py", "--evaluator-module", "csdfbmc.python_glue defs.py"}
-	if diff := cmp.Diff(want, got); diff != "" {
-		t.Errorf("NextArgs() mismatch (-want +got):\n%s", diff)
+	for desc, testCase := range testCases {
+		t.Run(desc, func(t *testing.T) {
+			// Setup
+			checker := testCase.Checker
+
+			// Execute
+			got := checker.NextArgs("d.json")
+
+			// Assert
+			if diff := cmp.Diff(testCase.Want, got); diff != "" {
+				t.Errorf("NextArgs() mismatch (-want +got):\n%s", diff)
+			}
+		})
 	}
 }
 
-func TestCheckerArgsOfNextOfTheGoGlueAreThoseOfItsExecutable(t *testing.T) {
+func TestCheckerOfTheGoGlueAsks(t *testing.T) {
 	// Setup
-	checker := bmc.Checker{GoModule: "module", Env: []bmc.Binding{{Name: "f", Value: true}}}
+	checker := bmc.Checker{GoModule: "module"}
 
 	// Execute
-	got := checker.NextArgs("d.json")
+	asks := checker.Asks()
 
 	// Assert
-	want := []string{"next", "d.json", "--env", "f=true"}
-	if diff := cmp.Diff(want, got); diff != "" {
-		t.Errorf("NextArgs() mismatch (-want +got):\n%s", diff)
-	}
-	if !checker.Asks() {
+	if !asks {
 		t.Error("a checker of the Go glue does not ask")
 	}
 }

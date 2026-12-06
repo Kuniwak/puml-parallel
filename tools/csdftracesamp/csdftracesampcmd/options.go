@@ -132,6 +132,9 @@ Examples:
   $ csdftracesamp -o t -strategy random -count 20 -seed 1 examples/csdfparallel/vending_machine.puml
   $ csdftracesamp -o t impl.puml | csdftracechk -traces - spec.puml
   $ csdfevents -fields -format tsv spec.puml impl.puml | csdftracesamp -complement -alphabet-tsv - -o n spec.puml | csdftracechk -expect absent -traces - impl.puml
+
+See examples/csdftracechk/ for a specification, implementations of it, the
+checks run on them and what they print.
 `)
 		}
 

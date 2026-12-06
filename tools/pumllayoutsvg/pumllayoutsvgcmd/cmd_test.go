@@ -7,7 +7,6 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/puml/layout"
-	"github.com/Kuniwak/puml-parallel/v14/puml/svg"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/google/go-cmp/cmp"
 )
@@ -28,27 +27,45 @@ func TestNewMainFuncWritesTheLayoutAsSVG(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	status, out, stderr := run(t, nil, string(raw))
-	if status != 0 {
-		t.Fatalf("want 0, got %d: %s", status, stderr)
+	want := `<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 10 10" font-family="f" font-size="13">
+<g class="entity" id="ent0001" data-qualified-name="a">
+<rect x="0" y="0" width="5" height="5" fill="#fff"/>
+</g>
+</svg>
+`
+	tests := map[string][]string{
+		"by the default runtime":                           nil,
+		"by the runtime -js-cmd names, with its arguments": {"-js-cmd", "node --no-warnings"},
 	}
-	if diff := cmp.Diff(svg.Render(doc), out); diff != "" {
-		t.Error(diff)
+	for name, args := range tests {
+		t.Run(name, func(t *testing.T) {
+			status, out, stderr := run(t, args, string(raw))
+			if status != 0 {
+				t.Fatalf("want 0, got %d: %s", status, stderr)
+			}
+			if diff := cmp.Diff(want, out); diff != "" {
+				t.Error(diff)
+			}
+		})
 	}
 }
 
 func TestNewMainFuncRefuses(t *testing.T) {
+	drawing := `{"kind": "puml-layout", "version": 1, "groups": []}`
 	tests := map[string]struct {
+		args  []string
 		stdin string
 		want  string
 	}{
-		"no JSON":           {stdin: "@startuml\n@enduml\n", want: "JSON"},
-		"another kind":      {stdin: `{"kind": "csdf-syntax-tree", "version": 1}`, want: `"puml-layout"`},
-		"a version to come": {stdin: `{"kind": "puml-layout", "version": 2}`, want: "version 2"},
+		"no JSON":                    {stdin: "@startuml\n@enduml\n", want: "JSON"},
+		"another kind":               {stdin: `{"kind": "csdf-syntax-tree", "version": 1}`, want: `"puml-layout"`},
+		"a version to come":          {stdin: `{"kind": "puml-layout", "version": 2}`, want: "version 2"},
+		"a runtime that fails":       {args: []string{"-js-cmd", "false"}, stdin: drawing, want: "-js-cmd"},
+		"a command line of no words": {args: []string{"-js-cmd", "node '"}, stdin: drawing, want: "-js-cmd"},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			status, _, stderr := run(t, nil, tt.stdin)
+			status, _, stderr := run(t, tt.args, tt.stdin)
 			if status == 0 || !strings.Contains(stderr, tt.want) {
 				t.Errorf("want a refusal telling %q, got %d %q", tt.want, status, stderr)
 			}

@@ -18,6 +18,19 @@ func read(t *testing.T, src string) *core.Diagram {
 	return d
 }
 
+func TestRefusingStatesRefusesAPrefixTheDiagramCannotPerform(t *testing.T) {
+	// Setup
+	d := read(t, "@startuml\nstate \"A\" as A\nstate \"B\" as B\n[*] --> A\nA --> B : p\n@enduml\n")
+
+	// Execute
+	_, _, _, err := tracechk.RefusingStates(d, []string{"q"}, []string{"p"})
+
+	// Assert
+	if err == nil {
+		t.Fatal("want an error for a prefix the diagram cannot perform, got none")
+	}
+}
+
 func TestLabel(t *testing.T) {
 	testCases := map[string]struct {
 		Event core.Event

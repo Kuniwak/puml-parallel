@@ -19,7 +19,8 @@ func DeclareTraceListOption(flags *flag.FlagSet, list *string) {
 // ReadTraceInputs reads the trace TSVs paths names and those the TSV list
 // names (-traces; "" for none). Traces themselves never come from standard
 // input, for two traces could not be told apart in one stream; only the
-// list may, unless the diagram, diagramArg, does.
+// list may, unless the diagram, diagramArg, does. A list of no path with no
+// trace path gives no trace, noted on stderr; no list and no path is refused.
 func ReadTraceInputs(diagramArg string, paths []string, list string, inout *cli.ProcInout) ([]FileInput, error) {
 	if diagramArg == "-" && list == "-" {
 		return nil, errors.New("the diagram and -traces cannot both be \"-\"")
@@ -36,6 +37,10 @@ func ReadTraceInputs(diagramArg string, paths []string, list string, inout *cli.
 		paths = append(paths, listed...)
 	}
 	if len(paths) == 0 {
+		if list != "" {
+			fmt.Fprintln(inout.Stderr, "Note: no trace was given, so nothing was checked")
+			return []FileInput{}, nil
+		}
 		return nil, errors.New("want at least one trace TSV")
 	}
 	traces, err := ReadFileInputs(paths)

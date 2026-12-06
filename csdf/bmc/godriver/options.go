@@ -31,6 +31,12 @@ func ofAnother(d string, rs []refusal) []refusal {
 	return withReason("it is the option of another driver, "+d+"; this driver does not take it", rs)
 }
 
+// notPlannedOf are the refusals rs, each an option no Go driver plans to
+// take.
+func notPlannedOf(rs []refusal) []refusal {
+	return withReason("the driver does not plan to take it", rs)
+}
+
 func withReason(why string, rs []refusal) []refusal {
 	out := make([]refusal, len(rs))
 	for i, r := range rs {

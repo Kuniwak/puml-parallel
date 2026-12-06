@@ -106,3 +106,17 @@ func TestEvents(t *testing.T) {
 		})
 	}
 }
+
+func TestDiagramEventsAreAllEventsOfTheDiagramAlone(t *testing.T) {
+	// Setup
+	d := diagramOnEvents(t, []string{"x"}, "out", "in?x", "in?y")
+
+	// Execute
+	got := labelsOf(d.Events())
+
+	// Assert
+	want := labelsOf(AllEvents([]*Diagram{d}))
+	if diff := cmp.Diff(want, got); diff != "" {
+		t.Errorf("mismatch (-want +got):\n%s", diff)
+	}
+}

@@ -155,6 +155,7 @@ for the command line can be listed in a TSV given by -traces, whose header is
 the single column "path" and whose every other row is the path of a trace TSV
 (relative to the working directory); it is read as a trace TSV is, is added to
 the trace arguments, and may be "-" for standard input unless the diagram is.
+A list of no path, with no trace argument, checks nothing and exits 0.
 
 `
 

@@ -13,7 +13,7 @@ import (
 
 // checkRefusals are csdfirbmc's options the bounded model checker does
 // not take.
-var checkRefusals = slices.Concat(notYetOf(checkerOptions), []refusal{cone}, randomWalk)
+var checkRefusals = slices.Concat(notYetOf(checkerOptions), notPlanned, []refusal{cone}, randomWalk)
 
 // parseCheck reads the bounded model checker's options.
 func parseCheck(args []string, stderr io.Writer) (*common, error) {
