@@ -81,11 +81,17 @@ func Decorate(source string, tree *csdf.SyntaxTree, d *core.Diagram, w Words, sp
 			// An edge the diagram makes rather than writes.
 			return nil
 		}
-		at, ok := labels[line]
+		span, ok := labels[line]
 		if !ok {
 			return fmt.Errorf("decorate.Decorate: line %d writes no edge", line)
 		}
-		return relabelled(lines, at, label)
+		if span == nil {
+			return nil
+		}
+		if err := span.Rewrite(lines, label); err != nil {
+			return fmt.Errorf("decorate.Decorate: %w", err)
+		}
+		return nil
 	}
 	back := func(c clause.And, role core.Role) (clause.And, error) { return spell(c, role, d.Language) }
 	label, err := block(w, nil, d.Init, "", d.Vars, clause.And{}, d.InitPost, back)
@@ -116,70 +122,23 @@ func Decorate(source string, tree *csdf.SyntaxTree, d *core.Diagram, w Words, sp
 	return strings.Join(lines, "\n"), nil
 }
 
-// labelAt is where the label of an element begins, as the parser read it,
-// and the line the element ends on; a zero At when it writes no label.
-type labelAt struct {
-	At      csdf.Pos
-	EndLine int
-}
-
-// labelsOf are where the labels of the edges and the declarations of body
-// begin, by the line each element begins on, those in state blocks too.
-func labelsOf(body []csdf.Element) map[int]labelAt {
-	out := map[int]labelAt{}
+// labelsOf are the spans of the labels of the edges and the declarations
+// of body, by the line each element begins on, those in state blocks too;
+// nil for an element that writes no label.
+func labelsOf(body []csdf.Element) map[int]*csdf.LabelSpan {
+	out := map[int]*csdf.LabelSpan{}
 	_ = csdf.Walk(body, func(el csdf.Element) error {
-		switch el := el.(type) {
-		case *csdf.StartEdgeSyntax:
-			out[el.Line] = labelAt{At: firstSegment(el.Segments), EndLine: el.EndLine}
-		case *csdf.EdgeSyntax:
-			out[el.Line] = labelAt{At: el.Event.Pos, EndLine: el.EndLine}
-		case *csdf.EndEdgeSyntax:
-			out[el.Line] = labelAt{At: firstSegment(el.Segments), EndLine: el.EndLine}
-		case *csdf.StateVarSyntax:
-			out[el.Line] = labelAt{At: el.NamePos, EndLine: el.EndLine}
+		switch el.(type) {
+		case *csdf.StartEdgeSyntax, *csdf.EdgeSyntax, *csdf.EndEdgeSyntax, *csdf.StateVarSyntax:
+			if span, ok := csdf.LabelSpanOf(el); ok {
+				out[el.Position().Line] = &span
+			} else {
+				out[el.Position().Line] = nil
+			}
 		}
 		return nil
 	})
 	return out
-}
-
-// firstSegment is where the first of segments begins, the zero Pos when
-// none is written.
-func firstSegment(segments []csdf.SegmentSyntax) csdf.Pos {
-	if len(segments) == 0 {
-		return csdf.Pos{}
-	}
-	return segments[0].Pos
-}
-
-// relabelled writes label in lines where at says the label begins, in place
-// of the rest of its line, and blanks the lines after it up to at's
-// EndLine, each keeping the CR of a CRLF; lines are left as they are when
-// at writes no label. An error is a place lines do not hold.
-func relabelled(lines []string, at labelAt, label string) error {
-	if at.At.Line == 0 {
-		return nil
-	}
-	if at.At.Line > len(lines) || at.EndLine > len(lines) || at.EndLine < at.At.Line {
-		return fmt.Errorf("decorate.Decorate: the label at line %d, to line %d, is past the %d lines of the source", at.At.Line, at.EndLine, len(lines))
-	}
-	line := []rune(lines[at.At.Line-1])
-	if at.At.Col < 1 || at.At.Col > len(line)+1 {
-		return fmt.Errorf("decorate.Decorate: line %d has no column %d", at.At.Line, at.At.Col)
-	}
-	lines[at.At.Line-1] = string(line[:at.At.Col-1]) + label + crOf(lines[at.At.Line-1])
-	for i := at.At.Line; i < at.EndLine; i++ {
-		lines[i] = crOf(lines[i])
-	}
-	return nil
-}
-
-// crOf is the CR line ends with when it is written with CRLF, else "".
-func crOf(line string) string {
-	if strings.HasSuffix(line, "\r") {
-		return "\r"
-	}
-	return ""
 }
 
 // declared is the label of a line declaring the variable name of the type
