@@ -27,8 +27,11 @@ func TestAlphaEqualReadsNoHintOfAHole(t *testing.T) {
 	// Setup
 	plain := Atom{Parts: []Part{Hole{Term: Index{Map: pre("m"), Key: pre("k")}}, Text(" > 0")}}
 
-	// Execute, Assert
-	if !AlphaEqual(hinted(), plain) {
+	// Execute
+	got := AlphaEqual(hinted(), plain)
+
+	// Assert
+	if !got {
 		t.Error("two atoms differing only in the hint of a hole are not α-equivalent")
 	}
 }
