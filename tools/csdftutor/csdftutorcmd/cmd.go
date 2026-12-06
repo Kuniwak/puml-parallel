@@ -18,6 +18,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfreplweb/csdfreplwebcmd"
+	"github.com/Kuniwak/puml-parallel/v14/tools/pageprose"
 	"github.com/Kuniwak/puml-parallel/v14/version"
 )
 
@@ -48,11 +49,11 @@ func newMainFunc(render tools.RenderSVG, chooseEngine func(*Options) engineload.
 			}
 			pages[name] = page
 		}
-		engine, err := csdfreplwebcmd.LoadEngine(chooseEngine(opts))
+		engine, err := engineload.Load(chooseEngine(opts))
 		if err != nil {
 			return err
 		}
-		scripts, err := csdfreplwebcmd.LoadScripts(chooseScripts(opts))
+		scripts, err := scriptload.Load(chooseScripts(opts))
 		if err != nil {
 			return err
 		}
@@ -77,7 +78,7 @@ func pageOf(files tutorial.DiagramFiles, opts *Options, render tools.RenderSVG, 
 	}
 	drawn, source := files.Formal, page.Diagram
 	if files.Prose != "" {
-		prose, err := csdfreplwebcmd.ProseOf(map[string]string{opts.Language: files.Prose}, opts.ProseGlues, d, inout)
+		prose, err := pageprose.Of(map[string]string{opts.Language: files.Prose}, opts.ProseGlues, d, inout)
 		if err != nil {
 			return web.Page{}, err
 		}
@@ -101,7 +102,7 @@ func pageOf(files tutorial.DiagramFiles, opts *Options, render tools.RenderSVG, 
 			return web.Page{}, checksError{file: files.Checks, err: err}
 		}
 		checker := bmc.Checker{Checks: files.Checks, EvaluatorModule: "csdfbmc.python_glue " + strconv.Quote(files.Checks)}
-		if page.Python, err = csdfreplwebcmd.PythonOf(checker, opts.Pyodide); err != nil {
+		if page.Python, err = web.PythonOf(checker, opts.Pyodide); err != nil {
 			return web.Page{}, err
 		}
 	}

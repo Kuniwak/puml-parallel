@@ -11,13 +11,10 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/bmc"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web"
 	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 )
-
-// DefaultPyodide is where a page suggesting values loads Pyodide from
-// unless -pyodide says otherwise: a pinned release on its CDN.
-const DefaultPyodide = "https://cdn.jsdelivr.net/pyodide/v0.29.5/full/"
 
 type Options struct {
 	Common *tools.CommonOptions
@@ -166,7 +163,7 @@ Examples:
 		flags.StringVar(&goGlue.Module, "go-module", "", "with -go-defs, the checks data of the Go glue (a file) or its checks module (a directory, package module), as csdfirbmc go takes (<checks.json> | <module-dir>)")
 		flags.StringVar(&goGlue.Cache, "go-cache", "", "with -go-defs and -go-module, where the Go glue is kept built (default: csdfirbmc-go under $CSDFBMC_CACHE, else the user cache directory, as csdfirbmc go keeps it)")
 		flags.StringVar(&goGlue.Go, "go", "", "with -go-defs and -go-module, the go command that builds the Go glue (default: $CSDFBMC_GO, else go on the PATH)")
-		pyodide := flags.String("pyodide", DefaultPyodide, "with -checks, URL of the directory holding pyodide.js, which the page loads to run csdfirbmc")
+		pyodide := flags.String("pyodide", web.DefaultPyodide, "with -checks, URL of the directory holding pyodide.js, which the page loads to run csdfirbmc")
 
 		if err := flags.Parse(args); err != nil {
 			if errors.Is(err, flag.ErrHelp) {
