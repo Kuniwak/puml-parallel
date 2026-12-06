@@ -71,7 +71,10 @@ for its parts.
 An end edge whose guard holds is termination, ✓, after which nothing
 happens, as `guard & SKIP` is in CSP. The model is Roscoe's stable failures
 with ✓: ✓ happens without the environment, so a state that can terminate
-can also refuse every other event (axiom F4). A parallel terminates, as
+can also refuse every other event (axiom F4). An end edge therefore leaves
+only a state with no other edge out: beside other edges it would hide a
+step the author did not write, `P [] SKIP` refusing what `P` offers, so
+that step is written as a `tau` edge to a state that only terminates. A parallel terminates, as
 CSP's does, once all its operands have: an operand terminating alone is an
 internal step, after which it takes no event, and the other operand may
 then be blocked on an event they share.

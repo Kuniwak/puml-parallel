@@ -20,11 +20,16 @@ state "Idle" as idle
 idle : paper ; Nat
 state "Busy" as busy
 busy : paper ; Nat
+state "Halted" as halted
+state "Stopped" as stopped
+stopped : paper ; Nat
 [*] --> idle : $paper' == 0
 idle --> busy : print?n ; $n <= $paper ; $paper' == $paper - $n
 idle --> idle : refill ; ; $paper' == $paper + 1
 busy --> idle : done
-busy --> [*] : $paper == 0
+idle --> halted : halt
+busy --> stopped : stop ; ; $paper' == $paper
+stopped --> [*] : $paper == 0
 note as channels
   channel print : Nat
 end note
@@ -37,11 +42,16 @@ state "Idle" as idle
 idle : paper ; Nat
 state "Busy" as busy
 busy : paper ; Nat
+state "Halted" as halted
+state "Stopped" as stopped
+stopped : paper ; Nat
 [*] --> idle : the tray is empty
 idle --> busy : print?n ; enough paper for n sheets ; n sheets fewer ∧ none jammed
 idle --> idle : refill ; ; one sheet more
 busy --> idle : done
-busy --> [*] : the tray is empty
+idle --> halted : halt
+busy --> stopped : stop ; ; the paper stays
+stopped --> [*] : the tray is empty
 note as channels
   channel print : Nat
 end note
@@ -78,10 +88,14 @@ func TestProseOfGivesTheClausesOfTheOtherVersionByEdge(t *testing.T) {
 				{Guard: spelledOf("enough paper for n sheets", "enough paper for n sheets"),
 					Post: spelledOf("n sheets fewer and none jammed", "n sheets fewer", "none jammed")},
 				{Guard: spelledOf("(none)"), Post: spelledOf("one sheet more", "one sheet more")},
+				{Guard: spelledOf("(none)"), Post: spelledOf("(none)")},
 			},
-			"busy": {{Guard: spelledOf("(none)"), Post: spelledOf("(none)")}},
+			"busy": {
+				{Guard: spelledOf("(none)"), Post: spelledOf("(none)")},
+				{Guard: spelledOf("(none)"), Post: spelledOf("the paper stays", "the paper stays")},
+			},
 		},
-		Ends: map[string][]animation.Spelled{"busy": {spelledOf("the tray is empty", "the tray is empty")}},
+		Ends: map[string][]animation.Spelled{"stopped": {spelledOf("the tray is empty", "the tray is empty")}},
 		And:  "and",
 	}
 	if diff := cmp.Diff(want, got); diff != "" {
@@ -120,7 +134,7 @@ func TestProseOfRefusesAnotherDiagram(t *testing.T) {
 		"another state": {
 			old:  "state \"Busy\" as busy\nbusy : paper ; Nat\n",
 			new:  "state \"Busy\" as busy\nbusy : paper ; Nat\nstate \"Off\" as off\n",
-			want: `the states are idle, busy here, idle, busy, off in the prose`,
+			want: `the states are idle, busy, halted, stopped here, idle, busy, off, halted, stopped in the prose`,
 		},
 		"another variable": {
 			old:  "busy : paper ; Nat\n",
@@ -143,24 +157,24 @@ func TestProseOfRefusesAnotherDiagram(t *testing.T) {
 			want: `the start state is idle here, busy in the prose`,
 		},
 		"another end edge": {
-			old:  "busy --> [*]",
-			new:  "idle --> [*]",
-			want: `the 1st end edge leaves busy here, idle in the prose`,
+			old:  "stopped --> [*]",
+			new:  "halted --> [*]",
+			want: `the 1st end edge leaves stopped here, halted in the prose`,
 		},
 		"an end edge fewer": {
-			old:  "busy --> [*] : the tray is empty\n",
+			old:  "stopped --> [*] : the tray is empty\n",
 			new:  "",
 			want: `the diagram has 1 end edges, the prose version 0`,
 		},
 		"an edge fewer": {
 			old:  "busy --> idle : done\n",
 			new:  "",
-			want: `the diagram has 3 edges, the prose version 2`,
+			want: `the diagram has 5 edges, the prose version 4`,
 		},
 		"an edge more": {
 			old:  "busy --> idle : done\n",
 			new:  "busy --> idle : done\nbusy --> busy : done\n",
-			want: `the diagram has 3 edges, the prose version 4`,
+			want: `the diagram has 5 edges, the prose version 6`,
 		},
 	}
 	for name, tt := range tests {

@@ -101,8 +101,15 @@ The process becomes a diagram titled with its name:
   written `~[[` (`STOP~[[a <- c]]`). PlantUML and `pumllayout` draw the label
   as the term, and every tool reads it as the term.
 - A visible event is an edge on its channel. A τ is an edge on `tau`. Each ✓
-  is an end edge, so a process that terminates from several states, such as
-  `a -> SKIP [] SKIP`, has an end edge from each.
+  is an end edge, so a process that terminates from several states has an end
+  edge from each. An end edge leaves only a state with no other edge out
+  ([CLAUSE_DESIGN.md](./CLAUSE_DESIGN.md)), so a ✓ from a state with another
+  step out is a `tau` edge into the state `SKIP`, whose end edge it is. The
+  state is the one the process reaches, and one written for it when it does
+  not, so a term still has one state: `a -> SKIP [] SKIP` is written as
+  `s0 --> s1 : a`, `s0 --> s1 : tau` and `s1 --> [*]`, `s1` being `SKIP`. A
+  state that can terminate may refuse every other event, so the two have the
+  same stable failures.
 - The transitions of a state are ordered by kind (visible events, then τ, then
   ✓), then by event, then by the term they lead to.
 - The definitions the process refers to are written, in the order of the

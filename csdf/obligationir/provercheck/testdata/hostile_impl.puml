@@ -8,7 +8,9 @@ vm_待機 : and ; and
 [*] --> init : both are set initially
 init --> vm_待機 : tau ; step is positive ; and' is step
 vm_待機 --> init : choose?a_商品 ; ; step' is and
-vm_待機 --> [*] : nothing is left
+state "done" as vm_待機_done
+vm_待機 --> vm_待機_done : tau ; nothing is left
+vm_待機_done --> [*]
 note as channels
   channel choose : a_商品
 end note

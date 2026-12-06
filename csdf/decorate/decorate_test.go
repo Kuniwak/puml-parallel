@@ -19,7 +19,9 @@ paying : credit ; Nat
 [*] --> idle : $cash' is zero
 idle --> paying : insert?coin ; $coin is small ; $credit' is $coin ∧ $cash' is $cash
 paying --> idle : cancel ; ; @eq(cash', cash)
-paying --> [*] : $credit is zero
+state "done" as paying_done
+paying --> paying_done : tau ; $credit is zero
+paying_done --> [*]
 note as channels
   channel insert : Nat
 end note
@@ -181,8 +183,8 @@ func TestDecorateShouldLabelTheStartAndTheEnd(t *testing.T) {
 	if want := `[*] --> idle : <color:#888>Change:</color> <color:#0b57d0>cash</color><size:9><color:#555>after</color></size> is zero\l`; got[6] != want {
 		t.Errorf("start line = %q, want %q", got[6], want)
 	}
-	if want := `paying --> [*] : <color:#888>Condition:</color> <color:#0b57d0>credit</color><size:9><color:#555>before</color></size> is zero\l`; got[9] != want {
-		t.Errorf("end line = %q, want %q", got[9], want)
+	if want := `paying_done --> [*]`; got[11] != want {
+		t.Errorf("end line = %q, want %q", got[11], want)
 	}
 }
 

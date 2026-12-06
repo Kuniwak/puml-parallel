@@ -20,7 +20,7 @@ func TestBuildTakesTheChecksModuleOfADirectoryAsTheChecksData(t *testing.T) {
 	}
 	out, _ := exec.Command(exe, exampleDiagram, "--all").Output()
 	want, _ := exec.Command(exampleExecutable(t), exampleDiagram, "--all").Output()
-	if !strings.HasPrefix(string(out), "states: 2616\n") || string(out) != string(want) {
+	if !strings.HasPrefix(string(out), "states: 2830\n") || string(out) != string(want) {
 		t.Errorf("the executable of the checks module printed\n%s\nand that of the checks data\n%s", out, want)
 	}
 }

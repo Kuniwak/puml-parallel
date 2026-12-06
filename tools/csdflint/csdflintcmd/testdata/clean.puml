@@ -9,7 +9,9 @@ s0 --> s1 : put?k ; csdfbuiltin.Notin($k, $m) ∧ $k が有効 ; csdfbuiltin.Upd
 ' CSDF-LINT-DISABLE self-transition-repeatable peek only reads the map, so repeating it is harmless
 s1 --> s1 : peek?k ; csdfbuiltin.In($k, $m) ; csdfbuiltin.Eq($m', $m)
 s1 --> s0 : del?k ; csdfbuiltin.In($k, $m) ; csdfbuiltin.Frame($m', $m, $k)
-s0 --> [*]
+state "done" as s0_done
+s0 --> s0_done : tau
+s0_done --> [*]
 note as channels
   channel del : k
   channel peek : k
