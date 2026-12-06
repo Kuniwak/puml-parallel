@@ -3,6 +3,7 @@ package rewrite
 import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
+	"github.com/Kuniwak/puml-parallel/v14/puml/creole"
 )
 
 // escapedToolPrefix is the escape of @ in an atom in the grammar of step 2
@@ -75,30 +76,33 @@ type writtenClause struct {
 	Clause *csdf.ClauseSyntax
 	Post   bool
 	Dst    string
+	// Where is where the clause is written, which tells how PlantUML
+	// draws it (creole.Where).
+	Where creole.Where
 }
 
 // clauses are the clauses written in body, its states' and notes' bodies
 // included, in the order they are written.
 func clauses(body []csdf.Element) []writtenClause {
 	var out []writtenClause
-	add := func(post bool, c *csdf.ClauseSyntax, dst string) {
+	add := func(post bool, c *csdf.ClauseSyntax, dst string, where creole.Where) {
 		if c != nil {
-			out = append(out, writtenClause{Clause: c, Post: post, Dst: dst})
+			out = append(out, writtenClause{Clause: c, Post: post, Dst: dst, Where: where})
 		}
 	}
 	for _, e := range body {
 		switch e := e.(type) {
 		case *csdf.StartEdgeSyntax:
-			add(true, e.Post(), e.Dst)
+			add(true, e.Post(), e.Dst, creole.EdgeLabel)
 		case *csdf.EdgeSyntax:
-			add(false, e.Guard(), "")
-			add(true, e.Post(), e.Dst)
+			add(false, e.Guard(), "", creole.InLabel)
+			add(true, e.Post(), e.Dst, creole.InLabel)
 		case *csdf.EndEdgeSyntax:
-			add(false, e.Guard(), "")
+			add(false, e.Guard(), "", creole.EdgeLabel)
 		case *csdf.SyncSyntax:
-			add(false, e.Guard(), "")
+			add(false, e.Guard(), "", creole.InNoteLine)
 		case *csdf.ConstrainSyntax:
-			add(false, e.Guard(), "")
+			add(false, e.Guard(), "", creole.InNoteLine)
 		case *csdf.StateSyntax:
 			out = append(out, clauses(e.Body)...)
 		case *csdf.NoteSyntax:

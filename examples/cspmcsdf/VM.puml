@@ -1,0 +1,13 @@
+@startuml VM
+state "VM" as s0
+state "tea -> VM [] coffee -> VM" as s1
+[*] --> s0
+s0 --> s1 : coin
+s1 --> s0 : coffee
+s1 --> s0 : tea
+' CSDF-IGNORE-BEGIN
+note as definitions
+  VM = coin -> (tea -> VM [] coffee -> VM)
+end note
+' CSDF-IGNORE-END
+@enduml

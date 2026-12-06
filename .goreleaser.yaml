@@ -115,6 +115,36 @@ builds:
     ldflags:
       - -s -w -X github.com/Kuniwak/puml-parallel/v14/version.Version={{ .Version }}
 
+  - id: cspmparse
+    main: ./tools/cspmparse/main.go
+    binary: cspmparse
+    goos:
+      - linux
+      - darwin
+      - windows
+    goarch:
+      - amd64
+      - arm64
+    env:
+      - CGO_ENABLED=0
+    ldflags:
+      - -s -w -X github.com/Kuniwak/puml-parallel/v14/version.Version={{ .Version }}
+
+  - id: cspmcsdf
+    main: ./tools/cspmcsdf/main.go
+    binary: cspmcsdf
+    goos:
+      - linux
+      - darwin
+      - windows
+    goarch:
+      - amd64
+      - arm64
+    env:
+      - CGO_ENABLED=0
+    ldflags:
+      - -s -w -X github.com/Kuniwak/puml-parallel/v14/version.Version={{ .Version }}
+
   - id: csdfevents
     main: ./tools/csdfevents/main.go
     binary: csdfevents
@@ -190,9 +220,9 @@ builds:
     ldflags:
       - -s -w -X github.com/Kuniwak/puml-parallel/v14/version.Version={{ .Version }}
 
-  - id: csdflayout
-    main: ./tools/csdflayout/main.go
-    binary: csdflayout
+  - id: pumllayout
+    main: ./tools/pumllayout/main.go
+    binary: pumllayout
     goos:
       - linux
       - darwin
@@ -205,9 +235,9 @@ builds:
     ldflags:
       - -s -w -X github.com/Kuniwak/puml-parallel/v14/version.Version={{ .Version }}
 
-  - id: csdflayoutsvg
-    main: ./tools/csdflayoutsvg/main.go
-    binary: csdflayoutsvg
+  - id: pumllayoutsvg
+    main: ./tools/pumllayoutsvg/main.go
+    binary: pumllayoutsvg
     goos:
       - linux
       - darwin
@@ -627,13 +657,15 @@ archives:
       - csdfcompplantuml
       - csdfparse
       - csdfcstinclude
+      - cspmparse
+      - cspmcsdf
       - csdfevents
       - csdfrepl
       - csdfsort
       - csdfswitch
       - csdfdecorate
-      - csdflayout
-      - csdflayoutsvg
+      - pumllayout
+      - pumllayoutsvg
       - csdfslice
       - csdflint
       - csdflivelockfree

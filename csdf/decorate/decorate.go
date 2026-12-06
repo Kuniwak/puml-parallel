@@ -268,22 +268,27 @@ func origin(nm string, primed bool, w Words, n names) string {
 	return w.Before
 }
 
-// creole are the marks Creole reads in a label, each escaped by a ~. ==
-// and ^^ are not among them: PlantUML draws them in a label as written,
-// and a ~ before them as a ~ too.
-var creole = []string{"<", "**", "//", `""`, "--", "__", "##"}
+// creole are the marks Creole reads in a label, each escaped by a ~, the
+// opening of a link ([[) among them. == and ^^ are not among them:
+// PlantUML draws them in a label as written, and a ~ before them as a ~
+// too.
+var creole = []string{"**", "//", `""`, "--", "__", "##", "[["}
 
-// tilde is ~ as an entity: a ~ written as itself would escape what
-// follows it, a mark or the markup of a coloured name.
-const tilde = "&#126;"
+// references are the characters written as decimal character references:
+// a ~, which written as itself would escape what follows it, a mark or the
+// markup of a coloured name; a <, which ~< does not keep from opening a code
+// point or a stereotype; and a backslash before n, l, r, t, ~ or a
+// backslash, which would break the line, be a tab, escape the ~ or be read
+// with the backslash as one.
+var references = map[byte]string{'~': "&#126;", '<': "&#60;", '\\': "&#92;"}
 
 // escape is text with every Creole mark in it escaped, so that it shows as
 // written.
 func escape(text string) string {
 	var sb strings.Builder
 	for i := 0; i < len(text); {
-		if text[i] == '~' {
-			sb.WriteString(tilde)
+		if ref, ok := references[text[i]]; ok && (text[i] != '\\' || i+1 < len(text) && strings.IndexByte(`nlrt~\`, text[i+1]) >= 0) {
+			sb.WriteString(ref)
 			i++
 			continue
 		}

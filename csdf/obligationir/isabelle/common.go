@@ -70,13 +70,29 @@ func WriteLivelockTheorem(w io.Writer, side obligationir.Side, name string, hypo
 
 // WriteProcFunOverloading registers procfun as CSP-Prover's PNfun for this name
 // type, which is how $-references resolve. The shape follows CSP-Prover's own
-// Chaosfun declaration.
+// Chaosfun declaration. It also fixes FPmode, the fixed point CSP-Prover takes
+// of PNfun, without which no $-reference unfolds: CMSmode, its unique fixed
+// point, as the Lean target does, with the lemma that procfun is guarded,
+// which CMSmode needs and which holds as every process procfun gives starts
+// with a prefix.
 func WriteProcFunOverloading(w io.Writer) {
 	io.WriteString(w, `overloading Set_procfun == "PNfun :: (PN, event) pnfun"
 begin
   definition "PNfun (pn::PN) == procfun pn"
 end
-declare Set_procfun_def [simp]`)
+declare Set_procfun_def [simp]
+
+overloading Set_FPmode == "FPmode :: fpmode"
+begin
+  definition "Set_FPmode == CMSmode"
+end
+declare Set_FPmode_def [simp]
+
+(* Every process procfun gives starts with a prefix, so procfun is guarded:
+   its fixed point is unique, the one CMSmode takes, and $p unfolds to
+   procfun p by cspF_unwind or cspT_unwind. *)
+lemma guarded_procfun: "guardedfun (PNfun :: (PN, event) pnfun)"
+  by (simp add: guardedfun_def, rule allI, case_tac p, simp_all add: Rep_int_choice_ss_def split_def)`)
 }
 
 // refinementImport names the CSP-Prover model the obligation is stated in.

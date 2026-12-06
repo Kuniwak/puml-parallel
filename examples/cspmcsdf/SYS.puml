@@ -1,0 +1,21 @@
+@startuml SYS
+state "SYS" as s0
+state "tea -> VM [] coffee -> VM [| {| coin, tea, coffee |} |] tea -> CUST |~| coffee -> CUST" as s1
+state "tea -> VM [] coffee -> VM [| {| coin, tea, coffee |} |] coffee -> CUST" as s2
+state "tea -> VM [] coffee -> VM [| {| coin, tea, coffee |} |] tea -> CUST" as s3
+state "VM [| {| coin, tea, coffee |} |] CUST" as s4
+[*] --> s0
+s0 --> s1 : coin
+s1 --> s2 : tau
+s1 --> s3 : tau
+s2 --> s4 : coffee
+s3 --> s4 : tea
+s4 --> s1 : coin
+' CSDF-IGNORE-BEGIN
+note as definitions
+  VM = coin -> (tea -> VM [] coffee -> VM)
+  CUST = coin -> (tea -> CUST |~| coffee -> CUST)
+  SYS = VM [| {| coin, tea, coffee |} |] CUST
+end note
+' CSDF-IGNORE-END
+@enduml

@@ -58,13 +58,13 @@ export function tutorialOf(file: string, render: string, args: string[] = []): s
 }
 
 // drawn is the drawing of testdata that testdata/generate.sh writes of the
-// diagram file (relative to the root of the work tree), as csdflayout and
-// csdflayoutsvg draw it. It fails for a diagram not listed in
-// testdata/csdfsvg/DIAGRAMS or not drawn yet: run go generate.
+// diagram file (relative to the root of the work tree), as pumllayout and
+// pumllayoutsvg draw it. It fails for a diagram not listed in
+// testdata/pumllayoutsvg/DIAGRAMS or not drawn yet: run go generate.
 export function drawn(file: string): string {
-  const listed = fs.readFileSync(path.join(TESTDATA, "csdfsvg", "DIAGRAMS"), "utf8").split("\n");
-  if (!listed.includes(file)) throw new Error(file + " is not listed in tools/replweb/testdata/csdfsvg/DIAGRAMS");
-  const svg = path.join("csdfsvg", file.replace(/\.puml$/, ".svg"));
+  const listed = fs.readFileSync(path.join(TESTDATA, "pumllayoutsvg", "DIAGRAMS"), "utf8").split("\n");
+  if (!listed.includes(file)) throw new Error(file + " is not listed in tools/replweb/testdata/pumllayoutsvg/DIAGRAMS");
+  const svg = path.join("pumllayoutsvg", file.replace(/\.puml$/, ".svg"));
   if (!fs.existsSync(path.join(TESTDATA, svg))) throw new Error("no drawing of " + file + ": run go generate ./tools/replweb");
   return svg;
 }

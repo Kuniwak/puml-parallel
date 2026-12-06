@@ -29,7 +29,9 @@ func WriteSlice(s *core.Sliced) (string, error) {
 	if len(s.Cut) > 0 || s.OutsideInit != "" {
 		b.WriteString("' CSDF-IGNORE-BEGIN\n")
 		for _, p := range s.Outside {
-			writeState(&b, &core.Diagram{Labels: map[string]string{p.ID: p.Label}}, p.ID)
+			if err := writeState(&b, &core.Diagram{Labels: map[string]string{p.ID: p.Label}}, p.ID); err != nil {
+				return "", fmt.Errorf("coreio.WriteSlice: %w", err)
+			}
 		}
 		if s.OutsideInit != "" {
 			if err := writeStart(&b, s.OutsideInit, s.OutsideInitPost); err != nil {

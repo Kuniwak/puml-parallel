@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Kuniwak/puml-parallel/v14/puml/creole"
 	"github.com/google/go-cmp/cmp"
 )
 
@@ -205,9 +206,9 @@ end note
 				"note left three",
 			},
 		},
-		"arrows of any length and direction hint, and an escaped quote in a name": {
+		"arrows of any length and direction hint, and an escaped backslash in a name": {
 			src: `@startuml
-state "say \"hi\"" as a
+state "say \\hi" as a
 a -> b
 b -down-> c
 c -[#red]-> a
@@ -215,7 +216,7 @@ c -[#red]-> a
 `,
 			want: []string{
 				"title ", "direction TB",
-				`state a say "hi"`, "state b b", "state c c",
+				`state a say &#92;hi`, "state b b", "state c c",
 				"edge a -> b : ", "edge b -> c : ", "edge c -> a : ",
 			},
 		},
@@ -238,6 +239,38 @@ c -[#red]-> a
 			}
 		})
 	}
+}
+
+func TestParseKeepsAnEscapedBackslashFromCreole(t *testing.T) {
+	// Setup: PlantUML draws "a\\nb" as a\nb, on one line.
+	src := "@startuml\nstate \"a\\\\nb\" as a\n[*] --> a\nnote \"x\\\\ly\" as n\n@enduml\n"
+
+	// Execute
+	d, err := Parse("", []byte(src), nil)
+
+	// Assert
+	if err != nil {
+		t.Fatalf("Parse: %v", err)
+	}
+	if got := drawn(d.Root.States[0].Label); got != `a\nb` {
+		t.Errorf("the label draws %q, want %q", got, `a\nb`)
+	}
+	if got := drawn(d.Root.Notes[0].Lines[0]); got != `x\ly` {
+		t.Errorf("the note draws %q, want %q", got, `x\ly`)
+	}
+}
+
+// drawn is the text Creole draws of s, its lines joined by |.
+func drawn(s string) string {
+	var lines []string
+	for _, l := range creole.Parse(s) {
+		var b strings.Builder
+		for _, sp := range l.Spans {
+			b.WriteString(sp.Text)
+		}
+		lines = append(lines, b.String())
+	}
+	return strings.Join(lines, "|")
 }
 
 func TestParseRefuses(t *testing.T) {

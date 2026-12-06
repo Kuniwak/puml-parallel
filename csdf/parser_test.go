@@ -1,11 +1,14 @@
 package csdf
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/google/go-cmp/cmp"
 )
 
 // TestParseValidExamples parses the diagrams of the tests and the examples
@@ -133,19 +136,19 @@ done --> [*]
 			if err != nil {
 				t.Fatalf("parseAccepting() error = %v", err)
 			}
-			if diagram.EndEdge == nil {
-				t.Fatal("parseAccepting() EndEdge = nil")
+			if len(diagram.EndEdges) != 1 {
+				t.Fatalf("parseAccepting() EndEdges = %v, want one", diagram.EndEdges)
 			}
-			if diagram.EndEdge.Src != tt.wantSrc {
-				t.Errorf("parseAccepting() EndEdge.Src = %q, want %q", diagram.EndEdge.Src, tt.wantSrc)
+			if diagram.EndEdges[0].Src != tt.wantSrc {
+				t.Errorf("parseAccepting() EndEdge.Src = %q, want %q", diagram.EndEdges[0].Src, tt.wantSrc)
 			}
-			if textOf(diagram.EndEdge.Guard) != Predicate(tt.wantGuard) {
-				t.Errorf("parseAccepting() EndEdge.Guard = %q, want %q", textOf(diagram.EndEdge.Guard), tt.wantGuard)
+			if textOf(diagram.EndEdges[0].Guard) != Predicate(tt.wantGuard) {
+				t.Errorf("parseAccepting() EndEdge.Guard = %q, want %q", textOf(diagram.EndEdges[0].Guard), tt.wantGuard)
 			}
 			// The line the declaration starts on, like every other edge: it names
 			// the end edge's generated predicate aliases downstream.
-			if diagram.EndEdge.Line != tt.wantLine {
-				t.Errorf("parseAccepting() EndEdge.Line = %d, want %d", diagram.EndEdge.Line, tt.wantLine)
+			if diagram.EndEdges[0].Line != tt.wantLine {
+				t.Errorf("parseAccepting() EndEdge.Line = %d, want %d", diagram.EndEdges[0].Line, tt.wantLine)
 			}
 
 			// Teardown: no resources to release.
@@ -153,51 +156,38 @@ done --> [*]
 	}
 }
 
-func TestParseRejectsContentAfterEndEdge(t *testing.T) {
-	tests := []struct {
-		name  string
-		input string
-	}{
-		{
-			name: "duplicate end edge",
-			input: `@startuml
+// TestParseReadsSeveralEndEdgesAmongTheEdges reads end edges as PlantUML
+// does: as many as written, wherever an edge may be.
+func TestParseReadsSeveralEndEdgesAmongTheEdges(t *testing.T) {
+	// Setup
+	input := `@startuml
 state "Done" as done
-[*] --> done
-done --> [*]
+state "Idle" as idle
+[*] --> idle
+idle --> [*]
+idle --> done : finish
+done --> [*] : ready
 done --> [*]
 @enduml
-`,
-		},
-		{
-			name: "regular edge after end edge",
-			input: `@startuml
-state "Done" as done
-[*] --> done
-done --> [*]
-done --> done : retry
-@enduml
-`,
-		},
+`
+
+	// Execute
+	diagram, err := newParser(input).parse()
+
+	// Assert
+	if err != nil {
+		t.Fatalf("parse() error = %v", err)
 	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			// Setup
-			parser := newParser(tt.input)
-
-			// Execute
-			diagram, err := parser.parse()
-
-			// Assert
-			if err == nil {
-				t.Fatal("parseAccepting() error = nil, want content-after-end-edge rejection")
-			}
-			if diagram != nil {
-				t.Errorf("parseAccepting() diagram = %#v, want nil", diagram)
-			}
-
-			// Teardown: no resources to release.
-		})
+	var got []string
+	for _, e := range diagram.EndEdges {
+		got = append(got, fmt.Sprintf("%s:%s:%d", e.Src, textOf(e.Guard), e.Line))
+	}
+	want := []string{"idle::5", "done:ready:7", "done::8"}
+	if diff := cmp.Diff(want, got); diff != "" {
+		t.Errorf("EndEdges mismatch (-want +got):\n%s", diff)
+	}
+	if len(diagram.Edges) != 1 {
+		t.Errorf("Edges = %v, want the one edge", diagram.Edges)
 	}
 }
 
@@ -264,12 +254,12 @@ s1 /' before arrow '/ --> /' before destination '/ [*] /' before colon '/ : /' b
 	if textOf(edge.Post) != "complete now" {
 		t.Errorf("parseAccepting() post = %q, want %q", textOf(edge.Post), "complete now")
 	}
-	if diagram.EndEdge == nil {
+	if len(diagram.EndEdges) != 1 {
 		t.Fatal("parseAccepting() end edge = nil")
 	}
 	// A clause language's quotes are not the tools': the comment is removed.
-	if textOf(diagram.EndEdge.Guard) != `"guard "` {
-		t.Errorf("parseAccepting() end guard = %q", textOf(diagram.EndEdge.Guard))
+	if textOf(diagram.EndEdges[0].Guard) != `"guard "` {
+		t.Errorf("parseAccepting() end guard = %q", textOf(diagram.EndEdges[0].Guard))
 	}
 
 	// Teardown: no resources to release.
@@ -697,6 +687,24 @@ state "受付済み" as 受付済み
 	}
 }
 
+// TestParseReadsAStateVariableAsPlantUMLDrawsIt reads the type of a state
+// variable as PlantUML draws it in the state.
+func TestParseReadsAStateVariableAsPlantUMLDrawsIt(t *testing.T) {
+	// Setup
+	input := "@startuml\nstate \"S\" as s\ns : x ; A ~** B ** C &#38; D\n[*] --> s\n@enduml\n"
+
+	// Execute
+	diagram, err := newParser(input).parse()
+
+	// Assert
+	if err != nil {
+		t.Fatalf("parse() error = %v", err)
+	}
+	if got, want := diagram.States["s"].Vars[0].Type, "A ** B ** C & D"; got != want {
+		t.Errorf("the type = %q, want %q", got, want)
+	}
+}
+
 func TestParseClausesWithTheToolsVocabulary(t *testing.T) {
 	parser := newParser(`@startuml
 state "Initial" as s0
@@ -744,6 +752,126 @@ s0 --> s1 : go ; s == "a;b" ∧ t == "a\;b"
 // type or an assumption, but as the separator between an edge's event,
 // guard and post, and between a sync's or a constrain's head and guard; and
 // no separator of segments where nothing is written per representation.
+// TestParseReadsAnEdgeLabelAsPlantUMLDrawsIt reads the escapes of Creole
+// in the label of each edge, as PlantUML draws them.
+func TestParseReadsAnEdgeLabelAsPlantUMLDrawsIt(t *testing.T) {
+	// Setup
+	input := "@startuml\nstate \"S\" as s\n[*] --> s : $x' = 1 ~** 2 ** 3\ns --> s : e ; $x &#62; 0 ; $x' = $x ~// 2 // 3\ns --> [*] : &#45;$x < 0\n@enduml\n"
+
+	// Execute
+	diagram, err := newParser(input).parse()
+
+	// Assert
+	if err != nil {
+		t.Fatalf("parse() error = %v", err)
+	}
+	got := []Predicate{textOf(diagram.StartEdge.Post), textOf(diagram.Edges[0].Guard), textOf(diagram.Edges[0].Post), textOf(diagram.EndEdges[0].Guard)}
+	want := []Predicate{`$x' = 1 ** 2 ** 3`, `$x > 0`, `$x' = $x // 2 // 3`, `-$x < 0`}
+	if diff := cmp.Diff(want, got); diff != "" {
+		t.Errorf("clauses mismatch (-want +got):\n%s", diff)
+	}
+}
+
+// TestParseCutsALabelAtTheSemicolonsPlantUMLDraws cuts the label of an edge
+// at each ; PlantUML draws, unless an odd number of backslashes PlantUML
+// draws is before it: a clause's escaped ;.
+func TestParseCutsALabelAtTheSemicolonsPlantUMLDraws(t *testing.T) {
+	tests := map[string]struct {
+		label       string
+		guard, post Predicate
+	}{
+		`\; is the clause's ;`:                  {label: `e ; a\;b`, guard: `a\;b`},
+		`\\; is drawn \;`:                       {label: `e ; a\\;b`, guard: `a\;b`},
+		`a reference to \ before ; is drawn \;`: {label: `e ; a&#92;;b`, guard: `a\;b`},
+		`\\\\; is drawn \\;, which cuts`:        {label: `e ; a\\\\;b`, guard: `a\\`, post: `b`},
+		`\\\\\; is drawn \\\;, the clause's ;`:  {label: `e ; a\\\\\;b`, guard: `a\\\;b`},
+		`\\ at the end of the line is drawn \`:  {label: `e ; a\\`, guard: `a\`},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			input := "@startuml\nstate \"S\" as s\n[*] --> s\ns --> s : " + tt.label + "\n@enduml\n"
+
+			// Execute
+			diagram, err := newParser(input).parse()
+
+			// Assert
+			if err != nil {
+				t.Fatalf("parse() error = %v", err)
+			}
+			e := diagram.Edges[0]
+			if got := []Predicate{textOf(e.Guard), textOf(e.Post)}; !cmp.Equal(got, []Predicate{tt.guard, tt.post}) {
+				t.Errorf("guard and post = %q, want %q", got, []Predicate{tt.guard, tt.post})
+			}
+		})
+	}
+}
+
+// TestParseReadsANoteAsPlantUMLDrawsIt reads the escapes of Creole in each
+// piece of the directives of a note, as PlantUML draws them; a line of
+// prose, which no tool reads, is kept as written.
+func TestParseReadsANoteAsPlantUMLDrawsIt(t *testing.T) {
+	// Setup
+	input := "@startuml\nstate \"S\" as s\n[*] --> s\nnote as n\n  channel b~__c__d : T\n  assume x ~** 2 ** 3 &#38; y\n  constrain b~__c__d ; $x ~// 2 // 3\n  sync b~__c__d : m(i) ; $y ~// 2 // 3\nend note\nnote as p\n  **prose**\nend note\n@enduml\n"
+
+	// Execute
+	tree, err := Parse("", input)
+
+	// Assert
+	if err != nil {
+		t.Fatalf("Parse() error = %v", err)
+	}
+	var got []string
+	for _, e := range tree.Body {
+		n, ok := e.(*NoteSyntax)
+		if !ok {
+			continue
+		}
+		for _, l := range n.Lines {
+			switch l := l.(type) {
+			case *ChannelSyntax:
+				got = append(got, "channel "+l.Name+" : "+strings.Join(l.Fields, "."))
+			case *AssumeSyntax:
+				got = append(got, "assume "+l.Text())
+			case *ConstrainSyntax:
+				got = append(got, "constrain "+l.Event.Text+" ; "+string(textOf(l.Segments[0].Guard)))
+			case *SyncSyntax:
+				got = append(got, "sync "+l.Event+" ; "+string(textOf(l.Segments[0].Guard)))
+			case *ProseSyntax:
+				got = append(got, "prose "+l.Text)
+			}
+		}
+	}
+	want := []string{
+		"channel b__c__d : T",
+		"assume x ** 2 ** 3 & y",
+		"constrain b__c__d ; $x // 2 // 3",
+		"sync b__c__d ; $y // 2 // 3",
+		"prose **prose**",
+	}
+	if diff := cmp.Diff(want, got); diff != "" {
+		t.Errorf("note lines mismatch (-want +got):\n%s", diff)
+	}
+}
+
+// TestParseReadsAStateNameAsPlantUMLDrawsIt reads the escapes of Creole
+// in a state name, as PlantUML draws them.
+func TestParseReadsAStateNameAsPlantUMLDrawsIt(t *testing.T) {
+	// Setup
+	input := "@startuml\nstate \"STOP~[[a <- c]] &#126; a\\\\nb &#34;\" as s\n[*] --> s\n@enduml\n"
+
+	// Execute
+	diagram, err := newParser(input).parse()
+
+	// Assert
+	if err != nil {
+		t.Fatalf("parse() error = %v", err)
+	}
+	if got, want := diagram.States["s"].Name, `STOP[[a <- c]] ~ a\nb "`; got != want {
+		t.Errorf("the state name = %q, want %q", got, want)
+	}
+}
+
 func TestParseRefusesWhatTheGrammarHasNot(t *testing.T) {
 	const s = "@startuml\nstate \"S\" as s\n"
 	const two = "@startuml\n' CSDF-REPRESENTATIONS ja python\nstate \"S\" as s\n"
@@ -801,6 +929,90 @@ func TestParseRefusesWhatTheGrammarHasNot(t *testing.T) {
 		"in a state variable's type": {
 			source:  s + "s : x ; T ; U\n[*] --> s\n@enduml\n",
 			wantErr: "unexpected ';' in variable type at line 3",
+		},
+		"markup in an edge's guard": {
+			source:  s + "[*] --> s\ns --> s : e ; x ** 2 ** 3\n@enduml\n",
+			wantErr: `line 4, the guard: "**" is a wiki marker of a style`,
+		},
+		"a visibility at the start of a start edge's post": {
+			source:  s + "[*] --> s : -x\n@enduml\n",
+			wantErr: `line 3, the post: "-" is the visibility of a member`,
+		},
+		"markup in an event": {
+			source:  s + "[*] --> s\ns --> s : a__b__c\n@enduml\n",
+			wantErr: `line 4: "__" is a wiki marker of a style`,
+		},
+		"a line break in an edge's post": {
+			source:  s + "[*] --> s\ns --> s : e ; ; \\lst\n@enduml\n",
+			wantErr: `line 4, the post: "\\l" is a line break`,
+		},
+		// PlantUML draws a line of a label whole, so a marker may close in
+		// another part of the line than its own.
+		"markup across an event and a guard": {
+			source:  s + "[*] --> s\ns --> s : a__b ; c__d\n@enduml\n",
+			wantErr: `line 4: "__" is a wiki marker of a style`,
+		},
+		"markup across a constrain's event and guard": {
+			source:  s + "note as n\n  constrain a__b ; c__d\nend note\n@enduml\n",
+			wantErr: `line 4: "__" is a wiki marker of a style`,
+		},
+		// A ; PlantUML draws cuts a label where no backslash escapes it, so
+		// it is written as a ;.
+		"a reference to a ; that cuts a label": {
+			source:  s + "[*] --> s\ns --> s : e ; a&#59;b\n@enduml\n",
+			wantErr: `line 4, col 16: "&#59;" is a ; that ends the part: write ;`,
+		},
+		"a reference to a ; that cuts a directive": {
+			source:  s + "note as n\n  constrain e ; a&#59;b\nend note\n@enduml\n",
+			wantErr: `line 4: "&#59;" is a ; that ends the part: write ;`,
+		},
+		"a ; after \\\\ in a directive, which PlantUML draws as two": {
+			source:  s + "note as n\n  constrain e ; a\\\\;b\nend note\n@enduml\n",
+			wantErr: `unexpected ';' in constrain guard`,
+		},
+		// PlantUML continues a line ending in a backslash on the next.
+		"a line ending in a backslash": {
+			source:  s + "[*] --> s : x \\\n@enduml\n",
+			wantErr: `line 3: a line ending in a backslash, which PlantUML continues on the next`,
+		},
+		"a line of a note ending in a backslash": {
+			source:  s + "note as n\n  x \\\nend note\n@enduml\n",
+			wantErr: `line 4: a line ending in a backslash, which PlantUML continues on the next`,
+		},
+		"markup in a state variable": {
+			source:  s + "s : b__c__d ; N\n[*] --> s\n@enduml\n",
+			wantErr: `line 3, col 5: "__" is a wiki marker of a style`,
+		},
+		"markup across a state variable and its type": {
+			source:  s + "s : b__c ; D__E\n[*] --> s\n@enduml\n",
+			wantErr: `line 3: "__" is a wiki marker of a style`,
+		},
+		"markup in the type of a state variable": {
+			source:  s + "s : x ; <b>N</b>\n[*] --> s\n@enduml\n",
+			wantErr: `line 3, the type: "<b>" is a tag`,
+		},
+		"markup in an assume": {
+			source:  s + "note as n\n  assume x ** 2 ** 3\nend note\n@enduml\n",
+			wantErr: `line 4: "**" is a wiki marker of a style`,
+		},
+		"markup in a constrain's guard": {
+			source:  s + "note as n\n  constrain e ; x // 2 // 3\nend note\n@enduml\n",
+			wantErr: `line 4, the guard: "//" is a wiki marker of a style`,
+		},
+		"markup in a channel": {
+			source:  s + "note as n\n  channel b__c__d\nend note\n@enduml\n",
+			wantErr: `line 4: "__" is a wiki marker of a style`,
+		},
+		// CSDF reads a state name as PlantUML draws it, so markup in it is
+		// refused: PlantUML would draw it otherwise than as written.
+		"markup in a state name": {
+			source:  "@startuml\nstate \"a **b** c\" as s\n[*] --> s\n@enduml\n",
+			wantErr: `the state name at line 2, col 7: "**" is a wiki marker of a style`,
+		},
+		// PlantUML refuses a state name holding \", so CSDF does too.
+		"an escaped double quote in a state name": {
+			source:  "@startuml\nstate \"a\\\"b\" as s\n[*] --> s\n@enduml\n",
+			wantErr: `a state name holds no \", which PlantUML refuses, at line 2, col 9`,
 		},
 	}
 	for name, tt := range tests {

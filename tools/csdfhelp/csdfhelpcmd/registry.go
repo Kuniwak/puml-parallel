@@ -17,8 +17,6 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfircone/csdfirconecmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfircover/csdfircovercmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfiremit/csdfiremitcmd"
-	"github.com/Kuniwak/puml-parallel/v14/tools/csdflayout/csdflayoutcmd"
-	"github.com/Kuniwak/puml-parallel/v14/tools/csdflayoutsvg/csdflayoutsvgcmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdflint/csdflintcmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdflivelockfree/csdflivelockfreecmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfparallel/csdfparallelcmd"
@@ -37,10 +35,14 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdftracesamp/csdftracesampcmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdftranstable/csdftranstablecmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdftutor/csdftutorcmd"
+	"github.com/Kuniwak/puml-parallel/v14/tools/cspmcsdf/cspmcsdfcmd"
+	"github.com/Kuniwak/puml-parallel/v14/tools/cspmparse/cspmparsecmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/gluecmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/leangluecmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/nlgluecmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/obligationirc/obligationirccmd"
+	"github.com/Kuniwak/puml-parallel/v14/tools/pumllayout/pumllayoutcmd"
+	"github.com/Kuniwak/puml-parallel/v14/tools/pumllayoutsvg/pumllayoutsvgcmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/toolsdoc"
 )
 
@@ -60,6 +62,16 @@ func Registry() []toolsdoc.Entry {
 			Name:    "csdfcstinclude",
 			Summary: "Resolves the !include lines of the syntax tree csdfparse prints, putting the tree of each file included in its !include.",
 			Run:     tools.NewCommandFunc(csdfcstincludecmd.NewParseOptionsFunc(), csdfcstincludecmd.NewMainFunc()),
+		},
+		{
+			Name:    "cspmparse",
+			Summary: "Parses a CSPm script without data and prints its syntax tree as JSON.",
+			Run:     tools.NewCommandFunc(cspmparsecmd.NewParseOptionsFunc(), cspmparsecmd.NewMainFunc()),
+		},
+		{
+			Name:    "cspmcsdf",
+			Summary: "Writes a process of a CSPm script without data as a Composable State Diagram, explored by the operational semantics of CSP.",
+			Run:     tools.NewCommandFunc(cspmcsdfcmd.NewParseOptionsFunc(), cspmcsdfcmd.NewMainFunc()),
 		},
 		{
 			Name:    "csdfevents",
@@ -107,14 +119,14 @@ func Registry() []toolsdoc.Entry {
 			Run:     tools.NewCommandFunc(csdfdecoratecmd.NewParseOptionsFunc(), csdfdecoratecmd.NewMainFunc()),
 		},
 		{
-			Name:    "csdflayout",
+			Name:    "pumllayout",
 			Summary: "(beta) Lays out a state diagram written in the subset of PlantUML the diagrams are drawn in, and prints the drawing laid out as JSON.",
-			Run:     tools.NewCommandFunc(csdflayoutcmd.NewParseOptionsFunc(), csdflayoutcmd.NewMainFunc()),
+			Run:     tools.NewCommandFunc(pumllayoutcmd.NewParseOptionsFunc(), pumllayoutcmd.NewMainFunc()),
 		},
 		{
-			Name:    "csdflayoutsvg",
-			Summary: "(beta) Writes the drawing csdflayout lays out as SVG.",
-			Run:     tools.NewCommandFunc(csdflayoutsvgcmd.NewParseOptionsFunc(), csdflayoutsvgcmd.NewMainFunc()),
+			Name:    "pumllayoutsvg",
+			Summary: "(beta) Writes the drawing pumllayout lays out as SVG.",
+			Run:     tools.NewCommandFunc(pumllayoutsvgcmd.NewParseOptionsFunc(), pumllayoutsvgcmd.NewMainFunc()),
 		},
 		{
 			Name:    "csdfslice",

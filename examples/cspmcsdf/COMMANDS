@@ -1,0 +1,4 @@
+cspmparse vending_machine.csp > vending_machine.json
+cspmcsdf vending_machine.csp VM > VM.puml
+cspmcsdf vending_machine.csp CUST > CUST.puml
+cspmcsdf vending_machine.csp SYS > SYS.puml

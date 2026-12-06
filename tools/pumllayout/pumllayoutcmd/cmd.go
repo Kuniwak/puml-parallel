@@ -1,4 +1,4 @@
-package csdflayoutcmd
+package pumllayoutcmd
 
 import (
 	"encoding/json"
@@ -23,7 +23,7 @@ func NewMainFunc() cli.MainFunc[*Options] {
 
 		source, err := pngsrc.Extract(opts.Bytes)
 		if err != nil {
-			return fmt.Errorf("csdflayoutcmd.NewMainFunc: reading PlantUML source: %w", err)
+			return fmt.Errorf("pumllayoutcmd.NewMainFunc: reading PlantUML source: %w", err)
 		}
 		files := state.FileIncluder(opts.Base)
 		// The diagram's own !include lines are read relative to -base, those
@@ -36,7 +36,7 @@ func NewMainFunc() cli.MainFunc[*Options] {
 		}
 		d, err := state.Parse(opts.Path, []byte(source), include)
 		if err != nil {
-			return fmt.Errorf("csdflayoutcmd.NewMainFunc: %w", err)
+			return fmt.Errorf("pumllayoutcmd.NewMainFunc: %w", err)
 		}
 		for _, w := range d.Warnings {
 			where := fmt.Sprintf("line %d", w.Line)
@@ -47,7 +47,7 @@ func NewMainFunc() cli.MainFunc[*Options] {
 		}
 		raw, err := json.Marshal(layout.Layout(d, layout.Options{Direction: opts.Direction}))
 		if err != nil {
-			return fmt.Errorf("csdflayoutcmd.NewMainFunc: %w", err)
+			return fmt.Errorf("pumllayoutcmd.NewMainFunc: %w", err)
 		}
 		fmt.Fprintln(inout.Stdout, string(raw))
 		return nil

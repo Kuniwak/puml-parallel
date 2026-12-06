@@ -23,7 +23,7 @@ for (const file of layouts) {
 }
 
 test("render refuses a drawing of another kind or version", () => {
-  const doc = { kind: "csdf-layout", version: 1, width: 1, height: 1, font: { family: "f", mono: "m", size: 13 }, groups: null };
+  const doc = { kind: "puml-layout", version: 1, width: 1, height: 1, font: { family: "f", mono: "m", size: 13 }, groups: null };
   assert.doesNotThrow(() => render(doc));
   assert.throws(() => render({ ...doc, kind: "csdf-syntax-tree" }), /kind/);
   assert.throws(() => render({ ...doc, version: 2 }), /version 2/);
