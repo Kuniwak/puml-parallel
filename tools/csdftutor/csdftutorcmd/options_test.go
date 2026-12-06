@@ -64,14 +64,25 @@ func TestNewParseOptionsFuncRefusesTheRendererAndTheJSRuntime(t *testing.T) {
 }
 
 func TestNewParseOptionsFuncTakesTheTsc(t *testing.T) {
-	opts, err := NewParseOptionsFunc()([]string{"-tsc-cmd", "npx tsc", "s.json"}, cli.SpyProcInout().New())
-	if err != nil {
-		t.Fatal(err)
+	tests := map[string]struct {
+		args []string
+		want []string
+	}{
+		"tsc by default": {args: []string{"s.json"}, want: []string{"tsc"}},
+		"split in words": {args: []string{"-tsc-cmd", "npx tsc", "s.json"}, want: []string{"npx", "tsc"}},
 	}
-	if diff := cmp.Diff([]string{"npx", "tsc"}, opts.TscCmd); diff != "" {
-		t.Errorf("TscCmd mismatch (-want +got):\n%s", diff)
-	}
-	if opts, _ := NewParseOptionsFunc()([]string{"s.json"}, cli.SpyProcInout().New()); !cmp.Equal(opts.TscCmd, []string{"tsc"}) {
-		t.Errorf("TscCmd = %q, want tsc by default", opts.TscCmd)
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			opts, err := NewParseOptionsFunc()(tt.args, cli.SpyProcInout().New())
+
+			// Assert
+			if err != nil {
+				t.Fatal(err)
+			}
+			if diff := cmp.Diff(tt.want, opts.TscCmd); diff != "" {
+				t.Errorf("TscCmd mismatch (-want +got):\n%s", diff)
+			}
+		})
 	}
 }
