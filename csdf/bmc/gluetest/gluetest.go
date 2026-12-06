@@ -12,6 +12,8 @@ import (
 	"runtime"
 	"strings"
 	"testing"
+
+	"github.com/Kuniwak/puml-parallel/v14/internal/pythontest"
 )
 
 // Python is the command running python3 -m module with args at the root of
@@ -19,10 +21,7 @@ import (
 // on the PATH.
 func Python(t testing.TB, module string, args ...string) *exec.Cmd {
 	t.Helper()
-	python, err := exec.LookPath("python3")
-	if err != nil {
-		t.Skip("python3 is not on the PATH")
-	}
+	python := pythontest.Require(t)
 	_, here, _, _ := runtime.Caller(0)
 	cmd := exec.Command(python, append([]string{"-E", "-s", "-B", "-m", module}, args...)...)
 	cmd.Dir = filepath.Join(filepath.Dir(here), "..", "..", "..")

@@ -9,12 +9,13 @@ import (
 	"syscall"
 	"testing"
 	"time"
+
+	"github.com/Kuniwak/puml-parallel/v14/internal/pythontest"
 )
 
 func TestASignalTheLauncherGetsGoesToTheChecker(t *testing.T) {
-	needPython(t)
-
 	// Setup: a checker that would wait half a minute, and a SIGTERM.
+	pythontest.Require(t)
 	cmd := exec.Command("python3", "-c", "import time; time.sleep(30)")
 	t.Cleanup(func() {
 		if cmd.Process != nil {

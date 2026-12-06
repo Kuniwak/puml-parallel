@@ -7,11 +7,11 @@ import (
 )
 
 func TestNewMainFuncReportsANextStatePostThePythonGlueDoesNotRead(t *testing.T) {
-	// Arrange: the start post reads, the other calls a function no
+	// Setup: the start post reads, the other calls a function no
 	// definition gives.
 	path := filepath.Join("testdata", "nextstatefunc.puml")
 
-	// Act
+	// Execute
 	exitStatus, spy := run("-evaluator", pythonGlue(t), path)
 
 	// Assert

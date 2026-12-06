@@ -2,6 +2,7 @@ package compile
 
 import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/report"
+	"github.com/Kuniwak/puml-parallel/v14/internal/pythontest"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -41,10 +42,7 @@ func BenchmarkWalkCompiled(b *testing.B) {
 // BenchmarkWalkPythonSide walks printer_retry_formal in this process with
 // the atoms answered by csdfbmc.serve, the side process started once.
 func BenchmarkWalkPythonSide(b *testing.B) {
-	python, err := exec.LookPath("python3")
-	if err != nil {
-		b.Skip("python3 is not on the PATH")
-	}
+	python := pythontest.Require(b)
 	data, err := os.ReadFile("../explore/testdata/printer_retry_formal.json")
 	if err != nil {
 		b.Fatal(err)

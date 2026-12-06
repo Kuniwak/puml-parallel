@@ -8,6 +8,7 @@ import (
 )
 
 func TestRenderByWritesEachShape(t *testing.T) {
+	// Setup
 	doc := layout.Doc{
 		Kind: layout.DocKind, Version: layout.DocVersion, Width: 120.5, Height: 80,
 		Font: layout.Font{Family: "Helvetica, 'A&B'", Mono: "Menlo", Size: 13},
@@ -49,7 +50,11 @@ func TestRenderByWritesEachShape(t *testing.T) {
 </g>
 </svg>
 `
+
+	// Execute
 	got := renderByNode(t, doc)
+
+	// Assert
 	if diff := cmp.Diff(want, got); diff != "" {
 		t.Errorf("render.ts mismatch (-want +got):\n%s", diff)
 	}
