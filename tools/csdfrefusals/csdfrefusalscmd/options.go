@@ -8,6 +8,7 @@ import (
 	"io"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/refusals"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/tracechk"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/tracesamp"
 	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
@@ -28,8 +29,9 @@ type Options struct {
 	Complement bool
 	// Alphabet is where the alphabet comes from.
 	Alphabet tracesamp.AlphabetSource
-	// Count is the most files written per trace, 0 for no bound.
-	Count int
+	// Count is the most files written per trace, which -count 0 leaves
+	// unbounded.
+	Count refusals.Bound
 }
 
 // CommonOptions returns the parsed common options.
@@ -92,12 +94,12 @@ checks run on them and what they print.
 			return &Options{Common: tools.CommonOptionsVersion}, nil
 		}
 
-		opts := &Options{Alphabet: tracesamp.FromDiagram(), Glue: glue, Common: commonOpts, Out: out, Complement: complement, Count: count}
+		opts := &Options{Alphabet: tracesamp.FromDiagram(), Glue: glue, Common: commonOpts, Out: out, Complement: complement, Count: countBound(count)}
 		if opts.Out == "" {
 			return nil, errors.New("csdfrefusalscmd.NewParseOptionsFunc: want -o DIR")
 		}
-		if opts.Count < 0 {
-			return nil, fmt.Errorf("csdfrefusalscmd.NewParseOptionsFunc: -count %d: want 0 or more", opts.Count)
+		if count < 0 {
+			return nil, fmt.Errorf("csdfrefusalscmd.NewParseOptionsFunc: -count %d: want 0 or more", count)
 		}
 
 		rest := flags.Args()
@@ -146,4 +148,12 @@ func readAlphabet(list, tsv string, inout *cli.ProcInout) ([]tracesamp.Entry, er
 		}
 	}
 	return alphabet, nil
+}
+
+// countBound is the Bound -count gives: count files a trace, 0 for no bound.
+func countBound(count int) refusals.Bound {
+	if count == 0 {
+		return refusals.Unbounded()
+	}
+	return refusals.AtMost(count)
 }

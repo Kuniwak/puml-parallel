@@ -1,14 +1,14 @@
 package csdfcstincludecmd
 
 import (
-	"reflect"
 	"strings"
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
+	"github.com/Kuniwak/puml-parallel/v14/csdf"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/google/go-cmp/cmp"
+	"github.com/google/go-cmp/cmp/cmpopts"
 )
 
 func TestNewParseOptionsFuncOK(t *testing.T) {
@@ -16,6 +16,7 @@ func TestNewParseOptionsFuncOK(t *testing.T) {
 		Stdin    string
 		Args     []string
 		Expected *Options
+		BaseDir  string
 	}{
 		"-h": {
 			Args:     []string{"-h"},
@@ -27,17 +28,20 @@ func TestNewParseOptionsFuncOK(t *testing.T) {
 		},
 		"no args means stdin": {
 			Stdin:    "{}",
-			Expected: &Options{Common: tools.NewCommonOptionsDefault(), Base: coreio.BaseOfTree(), Bytes: []byte("{}")},
+			Expected: &Options{Common: tools.NewCommonOptionsDefault(), Bytes: []byte("{}")},
+			BaseDir:  "tree",
 		},
 		"dash means stdin": {
 			Stdin:    "{}",
 			Args:     []string{"-"},
-			Expected: &Options{Common: tools.NewCommonOptionsDefault(), Base: coreio.BaseOfTree(), Bytes: []byte("{}")},
+			Expected: &Options{Common: tools.NewCommonOptionsDefault(), Bytes: []byte("{}")},
+			BaseDir:  "tree",
 		},
 		"-base is kept as given": {
 			Stdin:    "{}",
 			Args:     []string{"-base", "elsewhere"},
-			Expected: &Options{Common: tools.NewCommonOptionsDefault(), Base: coreio.BaseDir("elsewhere"), Bytes: []byte("{}")},
+			Expected: &Options{Common: tools.NewCommonOptionsDefault(), Bytes: []byte("{}")},
+			BaseDir:  "elsewhere",
 		},
 	}
 	for name, testCase := range testCases {
@@ -54,8 +58,15 @@ func TestNewParseOptionsFuncOK(t *testing.T) {
 			if err != nil {
 				t.Fatalf("want nil, got %v: %s", err, spy.Stderr.String())
 			}
-			if !reflect.DeepEqual(testCase.Expected, opts) {
-				t.Error(cmp.Diff(testCase.Expected, opts))
+			var baseDir string
+			if opts.Base != nil {
+				baseDir = opts.Base(&csdf.SyntaxTree{Path: "tree/G.puml"})
+			}
+			if baseDir != testCase.BaseDir {
+				t.Errorf("want the base %q, got %q", testCase.BaseDir, baseDir)
+			}
+			if diff := cmp.Diff(testCase.Expected, opts, cmpopts.IgnoreFields(Options{}, "Base")); diff != "" {
+				t.Error(diff)
 			}
 		})
 	}

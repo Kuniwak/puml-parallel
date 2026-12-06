@@ -4,6 +4,7 @@ import (
 	"io"
 	"testing"
 
+	bmcgluetest "github.com/Kuniwak/puml-parallel/v14/csdf/bmc/gluetest"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/rendering"
@@ -19,7 +20,7 @@ func TestRenderingLiftsWhatItRendersWithItsLiteralsAsTheyWere(t *testing.T) {
 	for name, form := range forms {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			c, err := glue.Start(pythonGlue(t))
+			c, err := glue.Start(bmcgluetest.PythonGlue(t))
 			if err != nil {
 				t.Fatal(err)
 			}

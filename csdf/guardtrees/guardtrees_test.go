@@ -4,25 +4,21 @@ import (
 	"errors"
 	"io"
 	"os"
-	"os/exec"
 	"testing"
 
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/gluetest"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/guardtrees"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/ircover"
 	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
-	"github.com/Kuniwak/puml-parallel/v14/internal/pythontest"
 	"github.com/google/go-cmp/cmp"
 )
 
 func TestTreesTakesAConjunctThatIsNoAtomAsOneLeafAndWarnsOfIt(t *testing.T) {
 	// Setup
-	python := pythontest.Require(t)
-	cmd := exec.Command(python, "-E", "-s", "-B", "-m", "csdfbmc.python_glue")
-	cmd.Dir = "../.."
-	c, err := glue.Start(cmd)
+	c, err := glue.Start(gluetest.PythonGlue(t))
 	if err != nil {
 		t.Fatal(err)
 	}

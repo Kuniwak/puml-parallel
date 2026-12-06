@@ -706,12 +706,16 @@ $ csdflivelockfree diagram.puml | jq .structurally
 
 `post-leaves-variable-free` counts a variable as named when `v'` occurs
 anywhere in a term the post reads: in a hole of an atom, in an `eq`, a `frame`,
-an `update` or an `at`, as a key or an argument of a function. A post that names no `v'` lets
+an `update` or an `at`, as a key or an argument of a function, or in an
+`any_value`. A post that names no `v'` lets
 `v` take any value of its type, which is how a nondeterministic choice is
 written but is more often a forgotten `csdfbuiltin.Eq($v', $v)`. An intended choice is said
-by binding it, `csdfbuiltin.Exists("T", ?x, csdfbuiltin.Eq($v', ?x))` with `T` the declared type of `v`,
-which names `v'` and silences the rule; the finding suggests that form with the
-variable's type and a name apart from those the edge reads. An atom naming
+by the `any_value` of `v'`, `csdfbuiltin.AnyValue($v', "T")` with `T` the declared type of `v`,
+the form `csdflint -rewrite` writes,
+which names `v'` and silences the rule. The finding quotes the post and
+suggests that form as the diagram spells them, through its glue; a diagram
+recording no language has no spelling of `any_value`, and the finding then
+says it in words. An atom naming
 `v'` silences the rule as well, but it is not suggested: csdfirbmc refuses an atom
 it cannot decide, and an atom is an environment function. On the start edge the variables
 are those of the start state, and the finding asks for a start value.
@@ -2734,6 +2738,13 @@ version from the module cache, kept under the user cache directory
 (`csdfreplweb/<version>`), and for a build from a work tree from that work
 tree. `-engine FILE` takes the engine from a file instead, gzipped or not, such
 as the `csdfreplweb-engine_<version>.wasm.gz` attached to every release.
+
+The page's scripts are TypeScript, compiled to JavaScript. The release
+binaries of `csdfreplweb` and `csdftutor` embed them compiled. A binary built
+by `go install` or run by `go run` compiles them with `tsc` (TypeScript), kept
+under the user cache directory (`csdfreplweb/scripts`): install TypeScript
+(`npm install -g typescript`), or name another tsc with `-tsc-cmd`, such as
+`-tsc-cmd "npx tsc"` in a work tree after `npm ci`.
 
 ## Generating a program
 

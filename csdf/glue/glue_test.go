@@ -12,23 +12,14 @@ import (
 	"testing"
 	"time"
 
+	bmcgluetest "github.com/Kuniwak/puml-parallel/v14/csdf/bmc/gluetest"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/gluetest"
-	"github.com/Kuniwak/puml-parallel/v14/internal/pythontest"
 	"github.com/Kuniwak/puml-parallel/v14/internal/step2test"
 	"github.com/google/go-cmp/cmp"
 )
-
-// pythonGlue is the reference glue run as a command from the repository root.
-func pythonGlue(t *testing.T) *exec.Cmd {
-	t.Helper()
-	python := pythontest.Require(t)
-	cmd := exec.Command(python, "-E", "-s", "-B", "-m", "csdfbmc.python_glue")
-	cmd.Dir = "../.."
-	return cmd
-}
 
 func wire(t *testing.T, source string) clause.AtomWire {
 	t.Helper()
@@ -59,7 +50,7 @@ func TestLintAsksTheGlueWhetherAnAtomIsOfItsLanguage(t *testing.T) {
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			c, err := glue.Start(pythonGlue(t))
+			c, err := glue.Start(bmcgluetest.PythonGlue(t))
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -127,7 +118,7 @@ func TestDefineAsksTheGlueForTheDefinitionOfAConstant(t *testing.T) {
 
 func TestSupportsSaysWhatTheHelloListed(t *testing.T) {
 	// Setup
-	c, err := glue.Start(pythonGlue(t))
+	c, err := glue.Start(bmcgluetest.PythonGlue(t))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -221,10 +212,8 @@ func TestSplitCommandRefusesWhatAShellCannotRead(t *testing.T) {
 	}
 }
 
-// fakeGlue is a glue that says hello with lint and then runs script.
-func fakeGlue(script string) *exec.Cmd {
-	return exec.Command("sh", "-c", `read line; echo '{"language": "fake", "protocol": 3, "supports": ["lint"]}'; `+script)
-}
+// lintHello is the hello of a fake glue supporting lint.
+const lintHello = `{"language": "fake", "protocol": 3, "supports": ["lint"]}`
 
 func TestLintRefusesAnAnswerItCannotTrust(t *testing.T) {
 	testCases := map[string]string{
@@ -237,7 +226,7 @@ func TestLintRefusesAnAnswerItCannotTrust(t *testing.T) {
 	for name, script := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			c, err := glue.Start(fakeGlue(script))
+			c, err := glue.Start(bmcgluetest.FakeThen(lintHello, script))
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -279,7 +268,7 @@ func TestLintFunctionAsksTheGlueByTheLintFunctionRequest(t *testing.T) {
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			c, err := glue.Start(fakeGlue(tc.script))
+			c, err := glue.Start(bmcgluetest.FakeThen(lintHello, tc.script))
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -329,7 +318,7 @@ func TestCloseReadsWhatTheGlueStillWritesAndSaysHowItEnded(t *testing.T) {
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			c, err := glue.Start(fakeGlue(tc.Script))
+			c, err := glue.Start(bmcgluetest.FakeThen(lintHello, tc.Script))
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -353,7 +342,7 @@ func TestCloseReadsWhatTheGlueStillWritesAndSaysHowItEnded(t *testing.T) {
 
 func TestGuardAsksTheGlueWhetherAnAtomHoldsOfEachListOfValues(t *testing.T) {
 	// Setup
-	c, err := glue.Start(pythonGlue(t))
+	c, err := glue.Start(bmcgluetest.PythonGlue(t))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -373,7 +362,7 @@ func TestGuardAsksTheGlueWhetherAnAtomHoldsOfEachListOfValues(t *testing.T) {
 
 func TestPostAsksTheGlueForTheValuesAfterTheStepOfEachListOfValues(t *testing.T) {
 	// Setup
-	c, err := glue.Start(pythonGlue(t))
+	c, err := glue.Start(bmcgluetest.PythonGlue(t))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -398,7 +387,7 @@ func TestInputsAsksTheGlueForTheValuationsAnInputFunctionReturnsOfEachListOfValu
 	if err := os.WriteFile(defs, []byte("def Jobs(n):\n    return [(n + 1, 'a'), (n + 2, 'b')]\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	cmd := pythonGlue(t)
+	cmd := bmcgluetest.PythonGlue(t)
 	cmd.Args = append(cmd.Args, defs)
 	c, err := glue.Start(cmd)
 	if err != nil {
@@ -424,11 +413,9 @@ func TestInputsAsksTheGlueForTheValuationsAnInputFunctionReturnsOfEachListOfValu
 
 // checksServe is csdfbmc.serve answering the requests about the checks
 // module checks, a path from the repository root, alone.
-func checksServe(t *testing.T, checks string) *exec.Cmd {
+func checksServe(t testing.TB, checks string) *exec.Cmd {
 	t.Helper()
-	cmd := pythonGlue(t)
-	cmd.Args = append(cmd.Args[:len(cmd.Args)-1], "csdfbmc.serve", "--checks", checks)
-	return cmd
+	return bmcgluetest.Python(t, "csdfbmc.serve", "--checks", checks)
 }
 
 func TestChecksGivesTheTypesGhostsInvariantsAndEnvironmentOfTheChecksModule(t *testing.T) {
@@ -539,15 +526,15 @@ func TestDecideAndApplyAskWhatEnvironmentGivesEachFunction(t *testing.T) {
 
 func TestSymmetricAsksTheGlueWhetherAnAtomTellsTheIDsApart(t *testing.T) {
 	type testCase struct {
-		Glue    func(t *testing.T) *exec.Cmd
+		Glue    func(t testing.TB) *exec.Cmd
 		Atom    string
 		WantWhy string
 		WantErr string
 	}
 	testCases := map[string]testCase{
-		"an atom comparing IDs":  {Glue: pythonGlue, Atom: "$i == $j"},
-		"an atom ordering an ID": {Glue: pythonGlue, Atom: "$i < $j", WantWhy: "argument 0 is ordered by argument 0 < argument 1; argument 0 may be an ID, as nothing says not, so the IDs are not interchangeable"},
-		"a glue that does not answer symmetric": {Glue: func(t *testing.T) *exec.Cmd { return checksServe(t, "examples/csdfirbmc/attempts/checks.py") },
+		"an atom comparing IDs":  {Glue: bmcgluetest.PythonGlue, Atom: "$i == $j"},
+		"an atom ordering an ID": {Glue: bmcgluetest.PythonGlue, Atom: "$i < $j", WantWhy: "argument 0 is ordered by argument 0 < argument 1; argument 0 may be an ID, as nothing says not, so the IDs are not interchangeable"},
+		"a glue that does not answer symmetric": {Glue: func(t testing.TB) *exec.Cmd { return checksServe(t, "examples/csdfirbmc/attempts/checks.py") },
 			Atom: "$i == $j", WantErr: "glue.Client.Symmetric: the glue, which names no language, does not answer symmetric"},
 	}
 

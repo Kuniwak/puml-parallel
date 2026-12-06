@@ -11,11 +11,11 @@ import (
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/bmc"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/explore"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/internal/pythontest"
-	"github.com/Kuniwak/puml-parallel/v14/tools/replweb"
 	"github.com/google/go-cmp/cmp"
 )
 
@@ -43,7 +43,7 @@ func askWorker(t *testing.T, node string, config, diagram []byte, queries [][]st
 	if err != nil {
 		t.Fatal(err)
 	}
-	workerJS, err := filepath.Abs("../../replweb/assets/worker.js")
+	workerJS, err := filepath.Abs("../../../csdf/animation/web/assets/worker.ts")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -185,7 +185,7 @@ func TestAPageOfTheGoGlueSuggestsWhatCsdfbmcNextSuggestsOfTheExampleInPython(t *
 	if err != nil {
 		t.Skip("node is not on the PATH")
 	}
-	_, d, err := replweb.ReadPage(filepath.Join(printerRetryGo, "printer_retry_go.puml"), replweb.Lift)
+	_, d, err := web.ReadPage(filepath.Join(printerRetryGo, "printer_retry_go.puml"), web.Lift)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -195,7 +195,7 @@ func TestAPageOfTheGoGlueSuggestsWhatCsdfbmcNextSuggestsOfTheExampleInPython(t *
 	if err != nil {
 		t.Fatal(err)
 	}
-	config, err := replweb.ConfigOf(replweb.Page{Go: page})
+	config, err := web.ConfigOf(web.Page{Go: page})
 	if err != nil {
 		t.Fatal(err)
 	}

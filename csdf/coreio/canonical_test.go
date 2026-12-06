@@ -1,4 +1,4 @@
-package coreio
+package coreio_test
 
 import (
 	"strings"
@@ -7,6 +7,7 @@ import (
 	"github.com/google/go-cmp/cmp"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
 )
 
 func TestCanonicalOrdersStatesAndEdgesAsTheOldToolsPrinted(t *testing.T) {
@@ -25,7 +26,7 @@ func TestCanonicalOrdersStatesAndEdgesAsTheOldToolsPrinted(t *testing.T) {
 	wantEdges := []core.Edge{d.Edges[3], d.Edges[2], d.Edges[1], d.Edges[0]}
 
 	// Execute
-	got, err := Canonical(d)
+	got, err := coreio.Canonical(d)
 
 	// Assert
 	if err != nil {
@@ -53,7 +54,7 @@ func TestCanonicalOrdersTheEndEdgesBySourceThenGuard(t *testing.T) {
 	want := []core.End{d.Ends[2], d.Ends[1], d.Ends[0]}
 
 	// Execute
-	got, err := Canonical(d)
+	got, err := coreio.Canonical(d)
 
 	// Assert
 	if err != nil {
@@ -94,7 +95,7 @@ b --> a : x
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			// Execute
-			got, err := WriteCanonical(c.d)
+			got, err := coreio.WriteCanonical(c.d)
 
 			// Assert
 			if c.wantErr != "" {

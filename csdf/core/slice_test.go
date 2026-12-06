@@ -122,37 +122,70 @@ func TestSlice(t *testing.T) {
 	}
 }
 
-func TestSliceKeepsTheLanguage(t *testing.T) {
-	// Setup
-	d := chain()
-	d.Language = &Language{Name: "go", Version: "2"}
-
-	// Execute
-	got, err := Slice(d, []string{"b"}, 0)
-
-	// Assert
-	if err != nil {
-		t.Fatal(err)
+// TestSliceKeeps slices what the diagram holds beside its states: the
+// language, the post mode, and the families with the blocks and the local
+// labels of the states it keeps.
+func TestSliceKeeps(t *testing.T) {
+	cases := []struct {
+		name  string
+		amend func(d *Diagram)
+		keep  []string
+		depth int
+		want  any
+		got   func(s *Sliced) any
+	}{
+		{
+			name:  "the language",
+			amend: func(d *Diagram) { d.Language = &Language{Name: "go", Version: "2"} },
+			keep:  []string{"b"},
+			want:  &Language{Name: "go", Version: "2"},
+			got:   func(s *Sliced) any { return s.Diagram.Language },
+		},
+		{
+			name:  "the post mode",
+			amend: func(d *Diagram) { d.PostMode = PostModePredicate },
+			keep:  []string{"b"},
+			want:  PostModePredicate,
+			got:   func(s *Sliced) any { return s.Diagram.PostMode },
+		},
+		{
+			name: "the families with the blocks of the states it keeps",
+			amend: func(d *Diagram) {
+				d.Families = []FamilyStates{{Map: "xs", Init: "n", States: []string{"n"}, Blocks: map[string]string{"a": "aXs", "d": "dXs"}}}
+			},
+			keep:  []string{"a"},
+			depth: 1,
+			want:  []FamilyStates{{Map: "xs", Init: "n", States: []string{"n"}, Vars: map[string][]string{}, Blocks: map[string]string{"a": "aXs"}}},
+			got:   func(s *Sliced) any { return s.Diagram.Families },
+		},
+		{
+			name: "the labels of the local states",
+			amend: func(d *Diagram) {
+				d.Families = []FamilyStates{{Map: "xs", Init: "n", States: []string{"n"}, Labels: map[string]string{"n": "なし"}, Blocks: map[string]string{"a": "aXs"}}}
+			},
+			keep:  []string{"a"},
+			depth: 1,
+			want:  map[string]string{"n": "なし"},
+			got:   func(s *Sliced) any { return s.Diagram.Families[0].Labels },
+		},
 	}
-	if diff := cmp.Diff(d.Language, got.Diagram.Language); diff != "" {
-		t.Errorf("Language (-want +got):\n%s", diff)
-	}
-}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			// Setup
+			d := chain()
+			c.amend(d)
 
-func TestSliceKeepsThePostMode(t *testing.T) {
-	// Setup
-	d := chain()
-	d.PostMode = PostModePredicate
+			// Execute
+			got, err := Slice(d, c.keep, c.depth)
 
-	// Execute
-	got, err := Slice(d, []string{"b"}, 0)
-
-	// Assert
-	if err != nil {
-		t.Fatal(err)
-	}
-	if got.Diagram.PostMode != PostModePredicate {
-		t.Error("want the predicate post mode kept, got it dropped")
+			// Assert
+			if err != nil {
+				t.Fatal(err)
+			}
+			if diff := cmp.Diff(c.want, c.got(got)); diff != "" {
+				t.Errorf("(-want +got):\n%s", diff)
+			}
+		})
 	}
 }
 
@@ -166,40 +199,5 @@ func TestSliceRefusesAnUnknownState(t *testing.T) {
 	// Assert
 	if err == nil || err.Error() != `core.Slice: unknown state "nowhere"` {
 		t.Errorf("want the unknown state named, got %v", err)
-	}
-}
-
-func TestSliceKeepsTheFamiliesWithTheBlocksOfTheStatesItKeeps(t *testing.T) {
-	// Setup
-	d := chain()
-	d.Families = []FamilyStates{{Map: "xs", Init: "n", States: []string{"n"}, Blocks: map[string]string{"a": "aXs", "d": "dXs"}}}
-
-	// Execute
-	got, err := Slice(d, []string{"a"}, 1)
-
-	// Assert
-	if err != nil {
-		t.Fatal(err)
-	}
-	want := []FamilyStates{{Map: "xs", Init: "n", States: []string{"n"}, Vars: map[string][]string{}, Blocks: map[string]string{"a": "aXs"}}}
-	if diff := cmp.Diff(want, got.Diagram.Families); diff != "" {
-		t.Errorf("the families (-want +got):\n%s", diff)
-	}
-}
-
-func TestSliceKeepsTheLabelsOfTheLocalStates(t *testing.T) {
-	// Setup
-	d := chain()
-	d.Families = []FamilyStates{{Map: "xs", Init: "n", States: []string{"n"}, Labels: map[string]string{"n": "なし"}, Blocks: map[string]string{"a": "aXs"}}}
-
-	// Execute
-	got, err := Slice(d, []string{"a"}, 1)
-
-	// Assert
-	if err != nil {
-		t.Fatal(err)
-	}
-	if l := got.Diagram.Families[0].Labels["n"]; l != "なし" {
-		t.Errorf("the label of n is %q, want なし", l)
 	}
 }
