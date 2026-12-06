@@ -79,7 +79,7 @@ test("the source marks the lines of what is emphasized", async () => {
   ]);
 });
 
-test("the source of a promotion marks the local states holding instances in the file of their family", async () => {
+test("the source of a promotion shows the file of each family", async () => {
   // Setup
   const { repl, doc } = await opened("examples/csdfpromote/OPENCLOSE.puml", drawn("examples/csdfpromote/OPENCLOSE.puml"));
   await repl.enter([{}]);
@@ -89,8 +89,19 @@ test("the source of a promotion marks the local states holding instances in the 
 
   // Assert
   assert.equal(doc.querySelectorAll('[data-part=source] .source-file h3')[1].textContent, "local/USER.puml");
+});
+
+test("the source of a promotion marks the local states holding instances in the file of their family", async () => {
+  // Setup
+  const { repl, doc } = await opened("examples/csdfpromote/OPENCLOSE.puml", drawn("examples/csdfpromote/OPENCLOSE.puml"));
+  await repl.enter([{}]);
+  repl.setView("source");
+
+  // Execute
   await repl.choose({ event: "JOIN" });
   await repl.enter([{ u1: { at: "usrClosed", fields: {} } }]);
+
+  // Assert
   assert.deepEqual(linesMarked(doc, "csdf-occupied", 1), [lineOf(USER, 'state "閉"')]);
   assert.deepEqual(linesMarked(doc, "csdf-choosable", 1), [lineOf(USER, "usrNone --> usrClosed"), lineOf(USER, "usrClosed --> usrOpened")]);
 });

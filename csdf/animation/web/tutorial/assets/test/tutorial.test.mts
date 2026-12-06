@@ -126,11 +126,19 @@ test("a step the animator cannot be put into says why", async () => {
   assert.match(one(part(doc, "tutorial-text"), "[role=alert]").textContent!, /could not be shown: no transition of the event "drop" leads out of paid/);
 });
 
+test("the contents group the steps under the titles of their chapters", async () => {
+  // Execute
+  const { doc } = await opened();
+
+  // Assert
+  const contents = part(doc, "tutorial-contents") as HTMLSelectElement;
+  assert.deepEqual(all(contents, "optgroup").map((g) => (g as HTMLOptGroupElement).label), ["Chapter 1: 自動販売機", "Chapter 2: 内部選択"]);
+});
+
 test("choosing a step in the contents shows it", async () => {
   // Setup
   const { w, doc } = await opened();
   const contents = part(doc, "tutorial-contents") as HTMLSelectElement;
-  assert.deepEqual(all(contents, "optgroup").map((g) => (g as HTMLOptGroupElement).label), ["Chapter 1: 自動販売機", "Chapter 2: 内部選択"]);
 
   // Execute
   contents.value = "2";

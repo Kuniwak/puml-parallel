@@ -55,7 +55,7 @@ test("enter takes the values to start with", async () => {
   assert.equal(one(doc, "[data-part=diagram] g.entity.csdf-current").getAttribute("data-qualified-name"), "vmIdle");
 });
 
-test("choose takes the transition of the event named, by its channel or as written", async () => {
+test("choose takes the transition of the event named by its channel", async () => {
   // Setup
   const { repl } = await opened();
   await repl.enter([["cola"]]);
@@ -65,8 +65,19 @@ test("choose takes the transition of the event named, by its channel or as writt
 
   // Assert
   assert.equal(repl.view()!.pending!.group.state_id, "vmCoinsInserted");
+});
+
+test("choose takes the transition of the event named as written", async () => {
+  // Setup
+  const { repl } = await opened();
+  await repl.enter([["cola"]]);
+  await repl.choose({ event: "insert" });
   await repl.enter([["cola"], ["c1"]]);
+
+  // Execute
   await repl.choose({ event: "showPurchasable?purchasableProducts" });
+
+  // Assert
   assert.equal(repl.view()!.pending!.group.state_id, "vmWaitingChoosing");
 });
 
@@ -130,7 +141,7 @@ test("choose refuses while the animator awaits values", async () => {
   await assert.rejects(repl.choose({ event: "insert" }), { message: "the animator awaits the values of vmIdle: enter them first" });
 });
 
-test("back and toStart go back along the path as their buttons do", async () => {
+test("back goes back one step along the path as its button does", async () => {
   // Setup
   const { repl } = await opened();
   await repl.enter([["cola"]]);
@@ -144,7 +155,22 @@ test("back and toStart go back along the path as their buttons do", async () => 
 
   // Assert
   assert.equal(repl.view()!.state!.state_id, "vmCoinsInserted");
+});
+
+test("toStart goes back to the start of the path as its button does", async () => {
+  // Setup
+  const { repl } = await opened();
+  await repl.enter([["cola"]]);
+  await repl.choose({ event: "insert" });
+  await repl.enter([["cola"], ["c1"]]);
+  await repl.choose({ event: "showPurchasable" });
+  await repl.enter([["cola"], ["c1"]]);
+  await repl.back();
+
+  // Execute
   await repl.toStart();
+
+  // Assert
   assert.equal(repl.view()!.state!.state_id, "vmIdle");
 });
 
@@ -165,7 +191,7 @@ test("reset starts the session again, with no path", async () => {
   assert.equal(doc.querySelectorAll("[data-part=history] > li:not(.pending)").length, 0);
 });
 
-test("setUI hides the parts named, and shows them again when no longer named", async () => {
+test("setUI hides the parts named", async () => {
   // Setup
   const { repl, doc } = await opened();
 
@@ -180,7 +206,18 @@ test("setUI hides the parts named, and shows them again when no longer named", a
   assert.equal(doc.querySelector("[data-part=controls] .tabs"), null);
   assert.equal(one(doc, '[data-part=views]').hidden, true);
   assert.equal(one(doc, '[data-part=back]').hidden, false);
+});
+
+test("setUI shows the parts hidden again when they are no longer named", async () => {
+  // Setup
+  const { repl, doc } = await opened();
+  repl.setUI({ hide: ["history", "save", "zoom", "tabs", "views"] });
+  await repl.enter([["cola"]]);
+
+  // Execute
   repl.setUI({});
+
+  // Assert
   assert.equal(one(doc, '[data-part=history-pane]').hidden, false);
   assert.ok(doc.querySelector("[data-part=controls] .tabs"));
 });
@@ -198,10 +235,36 @@ test("setUI disables the parts named, whatever the session allows", async () => 
   // Assert
   assert.equal(one<HTMLInputElement>(doc, '[data-part=back]').disabled, true);
   assert.equal(one(doc, '[data-part=controls]').hasAttribute("inert"), true);
+});
+
+test("a diagram setUI disables takes no transition clicked", async () => {
+  // Setup
+  const { repl, doc } = await opened();
+  await repl.enter([["cola"]]);
+  await repl.choose({ event: "insert" });
+  await repl.enter([["cola"], ["c1"]]);
+  repl.setUI({ disable: ["back", "controls", "diagram"] });
+
+  // Execute
   one(doc, "[data-part=diagram] g.link.csdf-choosable").dispatchEvent(new doc.defaultView!.MouseEvent("click", { bubbles: true }));
   await new Promise((resolve) => setTimeout(resolve, 30));
+
+  // Assert
   assert.equal(repl.view()!.mode, "command");
+});
+
+test("setUI enables the parts disabled again when they are no longer named", async () => {
+  // Setup
+  const { repl, doc } = await opened();
+  await repl.enter([["cola"]]);
+  await repl.choose({ event: "insert" });
+  await repl.enter([["cola"], ["c1"]]);
+  repl.setUI({ disable: ["back", "controls", "diagram"] });
+
+  // Execute
   repl.setUI({});
+
+  // Assert
   assert.equal(one<HTMLInputElement>(doc, '[data-part=back]').disabled, false);
   assert.equal(one(doc, '[data-part=controls]').hasAttribute("inert"), false);
 });
@@ -222,7 +285,7 @@ function emphasized(doc: Document) {
   };
 }
 
-test("emphasize marks the states and edges named, which stay marked as the session goes on", async () => {
+test("emphasize marks the states and edges named", async () => {
   // Setup
   const { repl, doc } = await opened();
 
@@ -231,19 +294,51 @@ test("emphasize marks the states and edges named, which stay marked as the sessi
 
   // Assert
   assert.deepEqual(emphasized(doc), { states: ["vmDropping"], links: 1 });
+});
+
+test("the states and edges emphasize marks stay marked as the session goes on", async () => {
+  // Setup
+  const { repl, doc } = await opened();
+  repl.emphasize({ states: ["vmDropping"], edges: [{ src: "vmIdle", event: "insert" }] });
+
+  // Execute
   await repl.enter([["cola"]]);
+
+  // Assert
   assert.deepEqual(emphasized(doc), { states: ["vmDropping"], links: 1 });
+});
+
+test("emphasize naming nothing unmarks what it marked", async () => {
+  // Setup
+  const { repl, doc } = await opened();
+  repl.emphasize({ states: ["vmDropping"], edges: [{ src: "vmIdle", event: "insert" }] });
+  await repl.enter([["cola"]]);
+
+  // Execute
   repl.emphasize({});
+
+  // Assert
   assert.deepEqual(emphasized(doc), { states: [], links: 0 });
 });
 
-test("emphasize refuses what the diagram does not have, keeping what it marked", async () => {
+test("emphasize refuses a state the diagram does not have, naming those it does", async () => {
   // Setup
-  const { repl, doc } = await opened();
+  const { repl } = await opened();
   repl.emphasize({ states: ["vmIdle"] });
 
   // Execute, Assert
   assert.throws(() => repl.emphasize({ states: ["vmBroken"] }), { message: /^no state "vmBroken": vmIdle, / });
+});
+
+test("emphasize keeps what it marked when it refuses a state the diagram does not have", async () => {
+  // Setup
+  const { repl, doc } = await opened();
+  repl.emphasize({ states: ["vmIdle"] });
+
+  // Execute
+  assert.throws(() => repl.emphasize({ states: ["vmBroken"] }));
+
+  // Assert
   assert.deepEqual(emphasized(doc).states, ["vmIdle"]);
 });
 
@@ -267,6 +362,16 @@ test("focus on a local state shows the block of its family", async () => {
 
   // Assert
   assert.equal(one<HTMLInputElement>(doc, '[data-part=view-block]').value, "users");
+});
+
+test("focus on a state of no family shows no block", async () => {
+  // Setup
+  const { repl, doc } = await opened("examples/csdfpromote/OPENCLOSE.puml", drawn("examples/csdfpromote/OPENCLOSE.puml"));
+  repl.focus({ states: [{ map: "users", state: "usrOpened" }] });
+
+  // Execute
   repl.focus({ states: ["running"] });
+
+  // Assert
   assert.equal(one<HTMLInputElement>(doc, '[data-part=view-block]').value, "");
 });
