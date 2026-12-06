@@ -15,6 +15,9 @@ type Where struct {
 	// LineStart is whether the text starts a line, where a bullet, a
 	// heading, a table or a separator may be.
 	LineStart bool
+	// Quoted is whether the text is written between quotes, as the name of
+	// a state is, where \\ is a backslash and no " is.
+	Quoted bool
 	// Visibility is whether the text starts the label of an edge, whose
 	// first ~, #, +, - or * PlantUML draws as the visibility of a member
 	// of a class.
@@ -22,8 +25,8 @@ type Where struct {
 }
 
 var (
-	// Label is the name of a state, from its start.
-	Label = Where{Breaks: true, LineStart: true}
+	// StateName is the name of a state, as written between its quotes.
+	StateName = Where{Breaks: true, LineStart: true, Quoted: true}
 	// EdgeLabel is the label of an edge, from its start.
 	EdgeLabel = Where{Breaks: true, LineStart: true, Visibility: true}
 	// InLabel is a text inside a label past its start, such as a clause.
@@ -76,8 +79,14 @@ func Plain(s string, where Where) (string, error) {
 		switch {
 		case strings.HasPrefix(rest, `\~`), strings.HasPrefix(rest, `\\~`):
 			return "", &MarkupError{Offset: i, Markup: rest[:strings.IndexByte(rest, '~')+1], What: "an escaped ~"}
-		case rest == `\`, where.Breaks && rest == `\\`:
+		case rest == `\`, where.Breaks && !where.Quoted && rest == `\\`:
 			return "", &MarkupError{Offset: i, Markup: rest, What: "the continuation of the line on the next"}
+		case where.Quoted && rest[0] == '"':
+			return "", &MarkupError{Offset: i, Markup: `"`, What: "the end of the name"}
+		case where.Quoted && strings.HasPrefix(rest, `\\`):
+			b.WriteByte('\\')
+			i += 2
+			continue
 		case where.Breaks && strings.HasPrefix(rest, `\\`):
 			b.WriteString(`\\`)
 			i += 2
@@ -118,6 +127,10 @@ func Escape(s string, where Where) string {
 		t := tokens[i]
 		rest := t + after
 		switch {
+		case where.Quoted && t == `"`:
+			pieces[i] = "&#34;"
+		case where.Quoted && t == `\` && after != "" && after[0] != '~':
+			pieces[i] = `\\`
 		case t == `\\` && (after == "" || after[0] == '~'):
 			pieces[i] = "&#92;&#92;"
 		case t == `\\`:
@@ -146,12 +159,12 @@ func Escape(s string, where Where) string {
 }
 
 // tokensOf is s cut into the characters Escape judges one by one: where \n
-// breaks a line, a backslash before a backslash is one with it, as Plain
-// reads them.
+// breaks a line and the text is not quoted, a backslash before a backslash
+// is one with it, as Plain reads them.
 func tokensOf(s string, where Where) []string {
 	var out []string
 	for i := 0; i < len(s); {
-		if where.Breaks && strings.HasPrefix(s[i:], `\\`) {
+		if where.Breaks && !where.Quoted && strings.HasPrefix(s[i:], `\\`) {
 			out = append(out, `\\`)
 			i += 2
 			continue
