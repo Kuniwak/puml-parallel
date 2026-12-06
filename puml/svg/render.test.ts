@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import { checkPath, render, type Doc, type Part, type Seg, type Shape } from "./render.ts";
+import { checkPath, checkPaths, render, type Doc, type Group, type Part, type Seg, type Shape } from "./render.ts";
 
 const TESTDATA = path.join(import.meta.dirname, "testdata");
 
@@ -106,6 +106,31 @@ const refusedPaths: [string, Seg[], string][] = [
 for (const [name, d, want] of refusedPaths) {
   test(`checkPath refuses a path ${name}`, () => {
     assert.throws(() => checkPath(d), { message: want });
+  });
+}
+
+const line = (...d: Seg[]): Shape => ({ kind: "path", part: "line", d });
+
+test("checkPaths accepts paths as Seg says, and shapes of other kinds", () => {
+  assert.doesNotThrow(() => checkPaths([{ class: "link", id: "a", box, shapes: [{ kind: "rect" }, line({ op: "M", pts: [at] })] }]));
+});
+
+// The groups checkPaths refuses, naming the first path not as Seg says as
+// layout.CheckPaths does.
+const refusedGroups: [string, Group[], string][] = [
+  [
+    "the first path not as Seg says",
+    [
+      { class: "link", id: "a", box, shapes: [line({ op: "M", pts: [at] })] },
+      { class: "link", id: "b", box, shapes: [{ kind: "text" }, line(), line({ op: "L", pts: [] })] },
+    ],
+    "groups[1] (b) shapes[1] d: a path of no segment",
+  ],
+];
+
+for (const [name, groups, want] of refusedGroups) {
+  test(`checkPaths refuses ${name}, naming where it is`, () => {
+    assert.throws(() => checkPaths(groups), { message: want });
   });
 }
 

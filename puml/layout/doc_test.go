@@ -128,3 +128,44 @@ func TestCheckPathRefuses(t *testing.T) {
 		})
 	}
 }
+
+func TestCheckPaths(t *testing.T) {
+	at := Point{X: 1, Y: 1}
+	line := func(d ...Seg) Shape { return Shape{Kind: "path", Part: PartLine, D: d} }
+	tests := map[string]struct {
+		groups []Group
+		want   string
+	}{
+		"no group": {groups: nil, want: ""},
+		"paths as Seg says, and shapes of other kinds": {
+			groups: []Group{{ID: "a", Shapes: []Shape{{Kind: "rect"}, line(Seg{Op: "M", Pts: []Point{at}})}}},
+			want:   "",
+		},
+		"the first path not as Seg says, named where it is": {
+			groups: []Group{
+				{ID: "a", Shapes: []Shape{line(Seg{Op: "M", Pts: []Point{at}})}},
+				{ID: "b", Shapes: []Shape{{Kind: "text"}, line(), line(Seg{Op: "L"})}},
+			},
+			want: "groups[1] (b) shapes[1] d: a path of no segment",
+		},
+		"a group of no ID": {
+			groups: []Group{{Shapes: []Shape{line()}}},
+			want:   "groups[0] () shapes[0] d: a path of no segment",
+		},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			err := CheckPaths(tt.groups)
+
+			// Assert
+			got := ""
+			if err != nil {
+				got = err.Error()
+			}
+			if got != tt.want {
+				t.Errorf("CheckPaths() = %q, want %q", got, tt.want)
+			}
+		})
+	}
+}

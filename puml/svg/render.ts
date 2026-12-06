@@ -208,8 +208,9 @@ export function checkPath(d: Seg[]): void {
 }
 
 // checkPaths refuses the first path of groups not as Seg says (checkPath),
-// naming where it is as layout.ReadDoc does, before render writes anything.
-function checkPaths(groups: Group[]): void {
+// naming where it is as layout.CheckPaths does: the index and ID of its group
+// and its index among the group's shapes.
+export function checkPaths(groups: Group[]): void {
   groups.forEach((g, i) =>
     (g.shapes ?? []).forEach((s, j) => {
       if (s.kind !== "path") return;

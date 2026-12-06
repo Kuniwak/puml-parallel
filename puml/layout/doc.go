@@ -94,17 +94,27 @@ func ReadDoc(raw []byte) (*Doc, error) {
 	if doc.Version != DocVersion {
 		return nil, fmt.Errorf("the input is of version %d, and this package reads version %d", doc.Version, DocVersion)
 	}
-	for i, g := range doc.Groups {
+	if err := CheckPaths(doc.Groups); err != nil {
+		return nil, err
+	}
+	return &doc, nil
+}
+
+// CheckPaths is an error naming the first path of groups not as Seg says
+// (CheckPath), and where it is: the index and ID of its group and its index
+// among the group's shapes.
+func CheckPaths(groups []Group) error {
+	for i, g := range groups {
 		for j, sh := range g.Shapes {
 			if sh.Kind != "path" {
 				continue
 			}
 			if err := CheckPath(sh.D); err != nil {
-				return nil, fmt.Errorf("groups[%d] (%s) shapes[%d] %v", i, g.ID, j, err)
+				return fmt.Errorf("groups[%d] (%s) shapes[%d] %v", i, g.ID, j, err)
 			}
 		}
 	}
-	return &doc, nil
+	return nil
 }
 
 // segPoints are the number of points of a segment of each op (Seg).
