@@ -105,5 +105,5 @@ func runGo(args []string, inout *cli.ProcInout) error {
 		return &tools.ExitStatusError{Status: 2, Message: err.Error()}
 	}
 	cmd := exec.Command(exe, slices.Concat(o.sub, []string{o.diagram}, o.rest)...)
-	return tools.RunPassthrough(cmd, inout, runRelayingInterrupts, fmt.Sprintf("cannot run %s", exe))
+	return tools.RunPassthrough(cmd, inout, csdfbmc.RunRelayingInterrupts, fmt.Sprintf("cannot run %s", exe))
 }

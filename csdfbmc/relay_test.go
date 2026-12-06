@@ -40,3 +40,17 @@ func TestASignalTheLauncherGetsGoesToTheChecker(t *testing.T) {
 		t.Fatal("the checker did not get the signal")
 	}
 }
+
+func TestRunRelayingInterruptsRunsTheCommandToItsEnd(t *testing.T) {
+	// Setup
+	cmd := exec.Command("sh", "-c", "exit 3")
+
+	// Execute
+	err := RunRelayingInterrupts(cmd)
+
+	// Assert
+	var exit *exec.ExitError
+	if !errors.As(err, &exit) || exit.ExitCode() != 3 {
+		t.Errorf("err = %v, want exit status 3", err)
+	}
+}

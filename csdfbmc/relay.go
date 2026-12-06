@@ -3,6 +3,8 @@ package csdfbmc
 import (
 	"os"
 	"os/exec"
+	"os/signal"
+	"syscall"
 )
 
 // RunRelayingSignals runs cmd and passes each signal of signals on to it
@@ -24,4 +26,13 @@ func RunRelayingSignals(cmd *exec.Cmd, signals <-chan os.Signal) error {
 			_ = cmd.Process.Signal(s)
 		}
 	}
+}
+
+// RunRelayingInterrupts runs cmd passing on to it each SIGINT or SIGTERM
+// this process gets (RunRelayingSignals).
+func RunRelayingInterrupts(cmd *exec.Cmd) error {
+	signals := make(chan os.Signal, 1)
+	signal.Notify(signals, os.Interrupt, syscall.SIGTERM)
+	defer signal.Stop(signals)
+	return RunRelayingSignals(cmd, signals)
 }

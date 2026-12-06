@@ -2,10 +2,6 @@ package csdfirbmccmd
 
 import (
 	"fmt"
-	"os"
-	"os/exec"
-	"os/signal"
-	"syscall"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
@@ -44,18 +40,9 @@ func NewMainFunc() cli.MainFunc[*Options] {
 		if err != nil {
 			return fmt.Errorf("csdfirbmccmd.NewMainFunc: %w", err)
 		}
-		return tools.RunPassthrough(cmd, inout, runRelayingInterrupts, fmt.Sprintf("cannot run %s", python))
+		return tools.RunPassthrough(cmd, inout, csdfbmc.RunRelayingInterrupts, fmt.Sprintf("cannot run %s", python))
 	}
 }
 
 // subcommands are the modules a first argument names in place of the checker.
 var subcommands = map[string]string{"next": csdfbmc.ModuleNext, "shapes": csdfbmc.ModuleShapes}
-
-// runRelayingInterrupts runs cmd passing on to it each SIGINT or SIGTERM
-// the launcher gets (csdfbmc.RunRelayingSignals).
-func runRelayingInterrupts(cmd *exec.Cmd) error {
-	signals := make(chan os.Signal, 1)
-	signal.Notify(signals, os.Interrupt, syscall.SIGTERM)
-	defer signal.Stop(signals)
-	return csdfbmc.RunRelayingSignals(cmd, signals)
-}
