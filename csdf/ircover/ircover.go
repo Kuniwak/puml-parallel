@@ -250,6 +250,26 @@ func (it *Items) Covered(traces []tracechk.Trace) ([]cover.Row, error) {
 	return rows, nil
 }
 
+// Uncovered are the items of the universe none of traces covers
+// (Covered), in the order of the universe.
+func (it *Items) Uncovered(traces []tracechk.Trace) ([]cover.Key, error) {
+	rows, err := it.Covered(traces)
+	if err != nil {
+		return nil, fmt.Errorf("ircover.Items.Uncovered: %w", err)
+	}
+	covered := map[cover.Key]bool{}
+	for _, r := range rows {
+		covered[cover.Key{Criterion: r.Criterion, Item: r.Item}] = true
+	}
+	var out []cover.Key
+	for _, k := range it.universe {
+		if !covered[k] {
+			out = append(out, k)
+		}
+	}
+	return out, nil
+}
+
 // judgeRefusals splits the refusal items the refusals of trace cover. A
 // refusal covers "S refuses e" when e is one of its events and S, a stable
 // state the diagram may be in after its prefix, refuses all of them: all

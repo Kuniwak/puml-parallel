@@ -29,7 +29,7 @@ func Print(f Formula) (string, error) {
 	if err := WellFormed(n); err != nil {
 		return "", fmt.Errorf("clause.Print: %w", err)
 	}
-	pr := &printer{avoid: map[string]bool{}}
+	pr := &printer{avoid: map[string]bool{}, free: FreeName}
 	for _, v := range FreeVars(n) {
 		pr.avoid[v.Name] = true
 	}
@@ -39,7 +39,7 @@ func Print(f Formula) (string, error) {
 // PrintTerm writes the term t as a hole's content writes it, ${t}: t
 // stands under no binder, so an index in it is an error.
 func PrintTerm(t Term) (string, error) {
-	return (&printer{avoid: map[string]bool{}}).term(t)
+	return PrintTermWith(t, FreeName)
 }
 
 // PrintTermWith writes t as PrintTerm does, but each free variable as free
@@ -48,12 +48,20 @@ func PrintTermWith(t Term, free func(Free) string) (string, error) {
 	return (&printer{avoid: map[string]bool{}, free: free}).term(t)
 }
 
+// FreeName writes the free variable v as Print does: its name, and its
+// prime when it is primed.
+func FreeName(v Free) string {
+	if v.Primed {
+		return v.Name + "'"
+	}
+	return v.Name
+}
+
 type printer struct {
-	avoid map[string]bool // the free names, which no bound name may take
-	scope []string        // the names printed for the enclosing binders, innermost last
-	body  int             // how many ∃ bodies the printer is in
-	// free writes a free variable, nil to write its name and its prime.
-	free func(Free) string
+	avoid map[string]bool   // the free names, which no bound name may take
+	scope []string          // the names printed for the enclosing binders, innermost last
+	body  int               // how many ∃ bodies the printer is in
+	free  func(Free) string // writes a free variable
 }
 
 // and prints the conjuncts of f; after is the rune that follows f, 0 at the
@@ -227,13 +235,7 @@ func (pr *printer) nameOf(t Term) (name string, primed, ok bool) {
 func (pr *printer) term(t Term) (string, error) {
 	switch t := t.(type) {
 	case Free:
-		if pr.free != nil {
-			return pr.free(t), nil
-		}
-		if t.Primed {
-			return t.Name + "'", nil
-		}
-		return t.Name, nil
+		return pr.free(t), nil
 	case Bound:
 		name, _, ok := pr.nameOf(t)
 		if !ok {

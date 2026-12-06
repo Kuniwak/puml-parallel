@@ -22,7 +22,7 @@ func TestReasonExplain(t *testing.T) {
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			got := tc.Reason.Explain(3)
+			got := tc.Reason.Explain(refusals.AtMost(3))
 
 			// Assert
 			if got != tc.Want {

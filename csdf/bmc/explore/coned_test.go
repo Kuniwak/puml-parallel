@@ -3,6 +3,7 @@ package explore
 import (
 	"encoding/json"
 	"os"
+	"slices"
 	"strings"
 	"testing"
 
@@ -36,31 +37,46 @@ func diagramOf(t *testing.T, raw []byte) *core.Diagram {
 }
 
 func TestConedRemovesTheVariablesOutsideTheConeAndWhatGivesThem(t *testing.T) {
-	// Setup
-	raw := coneJSON(t)
+	reads := []string{"k"}
+	tests := map[string]struct {
+		checks         glue.Checks
+		wantVars       map[string][]string
+		wantPrimed     []string
+		wantAnnotation string
+	}{
+		"k, which nothing reads, removed": {checks: glue.Checks{},
+			wantVars: map[string][]string{"counting": {"n"}, "stopped": {"n"}}, wantPrimed: []string{"n"}, wantAnnotation: `{"removed":["k"]}`},
+		"k, which a property reads, kept": {checks: glue.Checks{Invariants: []glue.Invariant{{Name: "k small", Reads: &reads}}},
+			wantVars: map[string][]string{"counting": {"n", "k"}, "stopped": {"n", "k"}}, wantPrimed: []string{"n", "k"}, wantAnnotation: `{"removed":[]}`},
+	}
+	for name, tc := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			raw := coneJSON(t)
 
-	// Execute
-	out, err := Coned(raw, glue.Checks{})
+			// Execute
+			out, err := Coned(raw, tc.checks)
 
-	// Verify
-	if err != nil {
-		t.Fatal(err)
-	}
-	got := diagramOf(t, out)
-	want := map[string][]string{"counting": {"n"}, "stopped": {"n"}}
-	if diff := cmp.Diff(want, got.Vars); diff != "" {
-		t.Errorf("vars (-want +got):\n%s", diff)
-	}
-	if _, ok := got.Types["k"]; ok {
-		t.Errorf("the type of k is left: %v", got.Types)
-	}
-	for _, post := range []clause.And{got.InitPost, got.Edges[0].Post, got.Edges[1].Post} {
-		if names := clause.PrimedNames(post); len(names) != 1 || names[0] != "n" {
-			t.Errorf("a post gives %v, want n alone", names)
-		}
-	}
-	if diff := cmp.Diff(`{"removed":["k"]}`, string(got.Annotations[ConeAnnotation])); diff != "" {
-		t.Errorf("annotation (-want +got):\n%s", diff)
+			// Verify
+			if err != nil {
+				t.Fatal(err)
+			}
+			got := diagramOf(t, out)
+			if diff := cmp.Diff(tc.wantVars, got.Vars); diff != "" {
+				t.Errorf("vars (-want +got):\n%s", diff)
+			}
+			if _, ok := got.Types["k"]; ok != slices.Contains(tc.wantPrimed, "k") {
+				t.Errorf("k among the types %v: %v, want %v", got.Types, ok, !ok)
+			}
+			for _, post := range []clause.And{got.InitPost, got.Edges[0].Post, got.Edges[1].Post} {
+				if diff := cmp.Diff(tc.wantPrimed, clause.PrimedNames(post)); diff != "" {
+					t.Errorf("a post gives (-want +got):\n%s", diff)
+				}
+			}
+			if diff := cmp.Diff(tc.wantAnnotation, string(got.Annotations[ConeAnnotation])); diff != "" {
+				t.Errorf("annotation (-want +got):\n%s", diff)
+			}
+		})
 	}
 }
 
@@ -116,26 +132,6 @@ func TestConedKeepsTheOriginsOfTheEdges(t *testing.T) {
 	}
 	if got.Edges[1].Origins != nil {
 		t.Errorf("origins of the second edge: %v", got.Edges[1].Origins)
-	}
-}
-
-func TestConedKeepsWhatAPropertyReads(t *testing.T) {
-	// Setup
-	reads := []string{"k"}
-
-	// Execute
-	out, err := Coned(coneJSON(t), glue.Checks{Invariants: []glue.Invariant{{Name: "k small", Reads: &reads}}})
-
-	// Verify
-	if err != nil {
-		t.Fatal(err)
-	}
-	got := diagramOf(t, out)
-	if diff := cmp.Diff([]string{"n", "k"}, got.Vars["counting"]); diff != "" {
-		t.Errorf("vars (-want +got):\n%s", diff)
-	}
-	if diff := cmp.Diff(`{"removed":[]}`, string(got.Annotations[ConeAnnotation])); diff != "" {
-		t.Errorf("annotation (-want +got):\n%s", diff)
 	}
 }
 
@@ -216,5 +212,40 @@ func TestConedRefuses(t *testing.T) {
 				t.Errorf("Coned() = %v, want an error saying %q", err, tc.want)
 			}
 		})
+	}
+}
+
+func TestRemoveVarsRefusesAVariableThatIsNotAnObjectWithAName(t *testing.T) {
+	tests := map[string]any{
+		"not an object":  "k",
+		"with no name":   map[string]any{"type": "Count"},
+		"a name no text": map[string]any{"name": 1},
+	}
+	for name, v := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			tree := map[string]any{"vars": map[string]any{"counting": []any{v}}}
+
+			// Execute
+			err := removeVars(tree, map[string]bool{"k": true})
+
+			// Verify
+			if err == nil || !strings.Contains(err.Error(), "a variable of counting") {
+				t.Errorf("removeVars() = %v, want an error naming a variable of counting", err)
+			}
+		})
+	}
+}
+
+func TestDroppedRefusesAConjunctItCannotPrintWithWhyItCannot(t *testing.T) {
+	// Setup
+	post := clause.And{Conjuncts: []clause.Formula{clause.Builtin{Op: clause.OpIn, Args: []clause.Term{clause.Free{Name: "k", Primed: true}}}}}
+
+	// Execute
+	_, err := dropped(post, map[string]bool{"k": true}, "the start edge")
+
+	// Verify
+	if err == nil || !strings.Contains(err.Error(), "clause.Print") {
+		t.Errorf("dropped() = %v, want the error of clause.Print", err)
 	}
 }

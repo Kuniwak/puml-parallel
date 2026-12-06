@@ -26,8 +26,9 @@ type Options struct {
 	Kind refusals.Kind
 	// Alphabet is where the alphabet comes from.
 	Alphabet tracesamp.AlphabetSource
-	// Count is the most files written per trace, 0 for no bound.
-	Count int
+	// Count is the most files written per trace, which -count 0 leaves
+	// unbounded.
+	Count refusals.Bound
 }
 
 // CommonOptions returns the parsed common options.
@@ -88,15 +89,15 @@ checks run on them and what they print.
 			return &Options{Common: tools.CommonOptionsVersion}, nil
 		}
 
-		opts := &Options{Glue: glue, Common: commonOpts, Out: out, Kind: refusals.Maximal, Count: count}
+		opts := &Options{Glue: glue, Common: commonOpts, Out: out, Kind: refusals.Maximal, Count: countBound(count)}
 		if complement {
 			opts.Kind = refusals.Complement
 		}
 		if opts.Out == "" {
 			return nil, errors.New("csdfrefusalscmd.NewParseOptionsFunc: want -o DIR")
 		}
-		if opts.Count < 0 {
-			return nil, fmt.Errorf("csdfrefusalscmd.NewParseOptionsFunc: -count %d: want 0 or more", opts.Count)
+		if count < 0 {
+			return nil, fmt.Errorf("csdfrefusalscmd.NewParseOptionsFunc: -count %d: want 0 or more", count)
 		}
 
 		rest := flags.Args()
@@ -122,4 +123,12 @@ checks run on them and what they print.
 		}
 		return opts, nil
 	}
+}
+
+// countBound is the Bound -count gives: count files a trace, 0 for no bound.
+func countBound(count int) refusals.Bound {
+	if count == 0 {
+		return refusals.Unbounded()
+	}
+	return refusals.AtMost(count)
 }

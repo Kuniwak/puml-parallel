@@ -450,3 +450,42 @@ func TestEdgesIdenticalButForTheirOriginsAreOneItem(t *testing.T) {
 		t.Error(diff)
 	}
 }
+
+func TestUncoveredAreTheItemsNoTraceCoversInTheOrderOfTheUniverse(t *testing.T) {
+	testCases := map[string]struct {
+		Traces [][]string
+		Want   []cover.Key
+	}{
+		"no trace covers every item": {
+			Want: []cover.Key{{Criterion: "edge", Item: "A --> B : p (L5)"}, {Criterion: "edge", Item: "B --> A : q (L6)"},
+				{Criterion: "start-end", Item: "[*] --> A (L4)"}, {Criterion: "start-end", Item: "B --> [*]"},
+				{Criterion: "refusal", Item: "A refuses q"}, {Criterion: "refusal", Item: "B refuses p"}},
+		},
+		"traces covering some leave the rest": {
+			Traces: [][]string{{"p"}, {"p"}},
+			Want: []cover.Key{{Criterion: "edge", Item: "B --> A : q (L6)"},
+				{Criterion: "refusal", Item: "A refuses q"}, {Criterion: "refusal", Item: "B refuses p"}},
+		},
+	}
+	for name, tc := range testCases {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			items := ircover.New(read(t, ended))
+			var traces []tracechk.Trace
+			for _, events := range tc.Traces {
+				traces = append(traces, tracechk.Trace{Name: "t", Events: events})
+			}
+
+			// Execute
+			got, err := items.Uncovered(traces)
+
+			// Verify
+			if err != nil {
+				t.Fatal(err)
+			}
+			if diff := cmp.Diff(tc.Want, got); diff != "" {
+				t.Errorf("uncovered (-want +got):\n%s", diff)
+			}
+		})
+	}
+}
