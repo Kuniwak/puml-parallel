@@ -222,7 +222,10 @@ c -[#red]-> a
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
+			// Execute
 			d, err := Parse("", []byte(tt.src), MapIncluder(tt.includes))
+
+			// Assert
 			if err != nil {
 				t.Fatalf("Parse() error = %v", err)
 			}
