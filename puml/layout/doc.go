@@ -79,6 +79,8 @@ const (
 func ReadDoc(raw []byte) (*Doc, error) {
 	var doc Doc
 	if err := json.Unmarshal(raw, &doc); err != nil {
+		// Not wrapped: a tool shows the deepest error of a chain, and this
+		// sentence is the one to show.
 		return nil, fmt.Errorf("the input is no JSON pumllayout writes: %v", err)
 	}
 	if doc.Kind != DocKind {
@@ -212,24 +214,6 @@ type TextSpan struct {
 	Mono      bool    `json:"mono,omitempty"`
 	Color     string  `json:"color,omitempty"`
 	Size      float64 `json:"size,omitempty"`
-}
-
-// Read is the drawing raw holds, refused unless it is JSON of the kind and
-// version this package writes.
-func Read(raw []byte) (Doc, error) {
-	var doc Doc
-	if err := json.Unmarshal(raw, &doc); err != nil {
-		// Not wrapped: a tool shows the deepest error of a chain, and this
-		// sentence is the one to show.
-		return Doc{}, fmt.Errorf("the input is no JSON drawing: %v", err)
-	}
-	if doc.Kind != DocKind {
-		return Doc{}, fmt.Errorf("the input is of the kind %q, not %q", doc.Kind, DocKind)
-	}
-	if doc.Version != DocVersion {
-		return Doc{}, fmt.Errorf("the input is of version %d, and this tool reads version %d", doc.Version, DocVersion)
-	}
-	return doc, nil
 }
 
 // IsState says whether g draws a state: a state, a composite state or a

@@ -25,10 +25,11 @@ func NewMainFunc() cli.MainFunc[*Options] {
 		if opts.ListRules {
 			return lintreport.WriteCatalog(inout.Stdout, "", layoutsync.Catalog())
 		}
-		doc, err := layout.Read(opts.Bytes)
+		read, err := layout.ReadDoc(opts.Bytes)
 		if err != nil {
 			return &tools.ExitStatusError{Status: 2, Message: err.Error()}
 		}
+		doc := *read
 		if opts.Rewrite {
 			return rewrite(doc, inout)
 		}
