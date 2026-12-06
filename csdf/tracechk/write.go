@@ -125,13 +125,13 @@ func (s *SingleColumnWriter) writeRow(field string) error {
 // single column header, a field per row, written as CSV with a tab
 // delimiter, so a field holding a tab, a newline or a double quote is quoted.
 func WriteSingleColumnTSV(w io.Writer, header string, fields []string) error {
-	cw := csv.NewWriter(w)
-	cw.Comma = '\t'
-	records := [][]string{{header}}
+	sw := NewSingleColumnWriter(w, header)
 	for _, f := range fields {
-		records = append(records, []string{f})
+		if err := sw.Write(f); err != nil {
+			return fmt.Errorf("tracechk.WriteSingleColumnTSV: %w", err)
+		}
 	}
-	if err := cw.WriteAll(records); err != nil {
+	if err := sw.Flush(); err != nil {
 		return fmt.Errorf("tracechk.WriteSingleColumnTSV: %w", err)
 	}
 	return nil
