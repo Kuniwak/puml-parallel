@@ -1,6 +1,7 @@
 package csdfbmc_test
 
 import (
+	"io"
 	"strings"
 	"testing"
 
@@ -10,7 +11,7 @@ import (
 // -rewrite with no glue names every option that gives one.
 func TestRewriteWithNoGlueNamesEveryGlueOption(t *testing.T) {
 	// Execute
-	_, err := csdfbmc.Rewrite(csdfbmc.RenderingGlue{}, func(string) string { return "" }, nil, "@startuml\n@enduml\n")
+	_, err := csdfbmc.Rewrite(csdfbmc.RenderingGlue{}, func(string) string { return "" }, io.Discard, "@startuml\n@enduml\n")
 
 	// Assert
 	if err == nil || !strings.Contains(err.Error(), "give -evaluator-go, -evaluator or -evaluator-module") {
