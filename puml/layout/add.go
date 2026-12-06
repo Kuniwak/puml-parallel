@@ -288,7 +288,6 @@ func byQName(doc Doc, name string) (Group, error) {
 	return Group{}, fmt.Errorf("no state %q is drawn to draw into", name)
 }
 
-
 // ids gives the groups added IDs doc does not use, each of the prefix of
 // the outline ID it is given for.
 type ids struct{ last map[string]int }

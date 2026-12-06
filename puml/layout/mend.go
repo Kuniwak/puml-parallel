@@ -213,7 +213,6 @@ func matchLinks(drawn, fresh []Group) (missing, extra []Group, matched []Match) 
 	return leftFresh[n:], leftDrawn[n:], matched
 }
 
-
 // Mend is doc made to agree with its source, as Compare matches them: what
 // the source lacks removed, moving nothing else; each link matched drawn
 // with the label of the source where its label was; each group matched
