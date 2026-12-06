@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -18,6 +19,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/Kuniwak/puml-parallel/v14/tools/replweb"
 	"github.com/Kuniwak/puml-parallel/v14/tools/replweb/engineload"
+	"github.com/Kuniwak/puml-parallel/v14/tools/replweb/scriptload"
 	"github.com/Kuniwak/puml-parallel/v14/version"
 )
 
@@ -41,8 +43,11 @@ func RunPlantUML(argv []string, dir string, source []byte) ([]byte, error) {
 // ChooseEngine gives the Source of the engine the page of opts carries.
 type ChooseEngine func(opts *Options) engineload.Source
 
+// ChooseScripts gives the Source of the scripts the page of opts carries.
+type ChooseScripts func(opts *Options) scriptload.Source
+
 func NewMainFunc() cli.MainFunc[*Options] {
-	return newMainFunc(RunPlantUML, func(opts *Options) engineload.Source { return EngineOf(opts.Engine) })
+	return newMainFunc(RunPlantUML, func(opts *Options) engineload.Source { return EngineOf(opts.Engine) }, func(*Options) scriptload.Source { return BundledScripts })
 }
 
 // EngineOf is the Source of the engine a page carries: the file engine,
@@ -78,7 +83,10 @@ func (e noGoError) Error() string {
 func (e noGoError) Unwrap() error { return e.err }
 func (noGoError) UserFacing()     {}
 
-func newMainFunc(render RenderSVG, chooseEngine ChooseEngine) cli.MainFunc[*Options] {
+// BundledScripts is the Source of the scripts replweb carries as they are.
+func BundledScripts() (fs.FS, error) { return replweb.BundledScripts(), nil }
+
+func newMainFunc(render RenderSVG, chooseEngine ChooseEngine, chooseScripts ChooseScripts) cli.MainFunc[*Options] {
 	return func(opts *Options, inout *cli.ProcInout) error {
 		if opts.Common.Help {
 			return nil
@@ -111,6 +119,10 @@ func newMainFunc(render RenderSVG, chooseEngine ChooseEngine) cli.MainFunc[*Opti
 		if err != nil {
 			return err
 		}
+		scripts, err := chooseScripts(opts)()
+		if err != nil {
+			return err
+		}
 		var python *replweb.Python
 		if opts.GoGlue != nil {
 			if page.Go, err = GoGlueOf(*opts.GoGlue, opts.Checker, d, opts.File, inout.Env); err != nil {
@@ -128,7 +140,7 @@ func newMainFunc(render RenderSVG, chooseEngine ChooseEngine) cli.MainFunc[*Opti
 			return err
 		}
 		page.Python, page.Shapes, page.Prose, page.Language = python, shapes, prose, opts.Language
-		return replweb.WriteStaticPage(inout.Stdout, page, engine, replweb.BundledScripts())
+		return replweb.WriteStaticPage(inout.Stdout, page, engine, scripts)
 	}
 }
 

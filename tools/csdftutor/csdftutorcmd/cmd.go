@@ -16,14 +16,15 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfreplweb/csdfreplwebcmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/replweb"
 	"github.com/Kuniwak/puml-parallel/v14/tools/replweb/engineload"
+	"github.com/Kuniwak/puml-parallel/v14/tools/replweb/scriptload"
 	"github.com/Kuniwak/puml-parallel/v14/version"
 )
 
 func NewMainFunc() cli.MainFunc[*Options] {
-	return newMainFunc(csdfreplwebcmd.RunPlantUML, func(opts *Options) engineload.Source { return csdfreplwebcmd.EngineOf(opts.Engine) })
+	return newMainFunc(csdfreplwebcmd.RunPlantUML, func(opts *Options) engineload.Source { return csdfreplwebcmd.EngineOf(opts.Engine) }, func(*Options) scriptload.Source { return csdfreplwebcmd.BundledScripts })
 }
 
-func newMainFunc(render csdfreplwebcmd.RenderSVG, chooseEngine func(*Options) engineload.Source) cli.MainFunc[*Options] {
+func newMainFunc(render csdfreplwebcmd.RenderSVG, chooseEngine func(*Options) engineload.Source, chooseScripts func(*Options) scriptload.Source) cli.MainFunc[*Options] {
 	return func(opts *Options, inout *cli.ProcInout) error {
 		if opts.Common.Help {
 			return nil
@@ -48,7 +49,11 @@ func newMainFunc(render csdfreplwebcmd.RenderSVG, chooseEngine func(*Options) en
 		if err != nil {
 			return err
 		}
-		kit, err := replweb.KitOf(engine, replweb.BundledScripts())
+		scripts, err := chooseScripts(opts)()
+		if err != nil {
+			return err
+		}
+		kit, err := replweb.KitOf(engine, scripts)
 		if err != nil {
 			return fmt.Errorf("csdftutorcmd: %w", err)
 		}

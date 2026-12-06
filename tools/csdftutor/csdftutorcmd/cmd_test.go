@@ -8,8 +8,10 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
+	"github.com/Kuniwak/puml-parallel/v14/tools/csdfreplweb/csdfreplwebcmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/replweb"
 	"github.com/Kuniwak/puml-parallel/v14/tools/replweb/engineload"
+	"github.com/Kuniwak/puml-parallel/v14/tools/replweb/scriptload"
 )
 
 const vmSource = "@startuml\nstate \"Idle\" as idle\nstate \"Paid\" as paid\n[*] --> idle\nidle --> paid : coin\n@enduml\n"
@@ -32,7 +34,7 @@ func TestMainWritesTheTutorialWithEachDiagramDrawnInItsDirectory(t *testing.T) {
 	opts := &Options{Common: &tools.CommonOptions{}, Scenario: path, PumlExec: []string{"x"}}
 
 	// Execute
-	err := newMainFunc(render, fakeEngine)(opts, spy.New())
+	err := newMainFunc(render, fakeEngine, fakeScripts)(opts, spy.New())
 
 	// Assert
 	if err != nil {
@@ -54,7 +56,7 @@ func TestMainSaysWhichDiagramItCannotRead(t *testing.T) {
 	opts := &Options{Common: &tools.CommonOptions{}, Scenario: path, PumlExec: []string{"x"}}
 
 	// Execute
-	err := newMainFunc(render, fakeEngine)(opts, cli.SpyProcInout().New())
+	err := newMainFunc(render, fakeEngine, fakeScripts)(opts, cli.SpyProcInout().New())
 
 	// Assert
 	if err == nil || !strings.Contains(err.Error(), "diagram vm") {
@@ -86,7 +88,7 @@ func TestMainDrawsTheProseOfATwinAndExploresItsFormalVersionShowingTheProseClaus
 	opts := &Options{Common: &tools.CommonOptions{}, Scenario: path, PumlExec: []string{"x"}, Language: "ja"}
 
 	// Execute
-	err := newMainFunc(render, fakeEngine)(opts, spy.New())
+	err := newMainFunc(render, fakeEngine, fakeScripts)(opts, spy.New())
 
 	// Assert
 	if err != nil {
@@ -116,7 +118,7 @@ func TestMainGivesTheAnimatorOfADiagramWithChecksTheCheckerOfIt(t *testing.T) {
 	opts := &Options{Common: &tools.CommonOptions{}, Scenario: path, PumlExec: []string{"x"}, Language: "ja", Pyodide: "https://pyodide/"}
 
 	// Execute
-	err := newMainFunc(render, fakeEngine)(opts, spy.New())
+	err := newMainFunc(render, fakeEngine, fakeScripts)(opts, spy.New())
 
 	// Assert
 	if err != nil {
@@ -128,3 +130,6 @@ func TestMainGivesTheAnimatorOfADiagramWithChecksTheCheckerOfIt(t *testing.T) {
 		t.Errorf("the animator does not carry the checker %s", want)
 	}
 }
+
+// fakeScripts gives the scripts replweb carries, compiling none.
+func fakeScripts(*Options) scriptload.Source { return csdfreplwebcmd.BundledScripts }

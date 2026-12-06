@@ -13,6 +13,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/Kuniwak/puml-parallel/v14/tools/replweb"
 	"github.com/Kuniwak/puml-parallel/v14/tools/replweb/engineload"
+	"github.com/Kuniwak/puml-parallel/v14/tools/replweb/scriptload"
 	"github.com/Kuniwak/puml-parallel/v14/usererr"
 	"github.com/google/go-cmp/cmp"
 )
@@ -42,7 +43,7 @@ func TestMainWritesThePageOfTheDiagram(t *testing.T) {
 	opts := &Options{Common: &tools.CommonOptions{}, File: vendingMachine, PumlExec: []string{"plantuml", "-pipe", "-tsvg"}}
 
 	// Execute
-	err := newMainFunc(render, fakeEngine)(opts, spy.New())
+	err := newMainFunc(render, fakeEngine, fakeScripts)(opts, spy.New())
 
 	// Assert
 	if err != nil {
@@ -71,7 +72,7 @@ func TestMainHighlightsTheLocalDiagramsOfAPromotion(t *testing.T) {
 	opts := &Options{Common: &tools.CommonOptions{}, File: "../../../examples/csdfpromote/MEMBERS.puml", PumlExec: []string{"x"}}
 
 	// Execute
-	err := newMainFunc(render, fakeEngine)(opts, spy.New())
+	err := newMainFunc(render, fakeEngine, fakeScripts)(opts, spy.New())
 
 	// Assert
 	if err != nil {
@@ -89,7 +90,7 @@ func TestMainCarriesTheIndexTheTableAndTheSourceOfTheDiagram(t *testing.T) {
 	opts := &Options{Common: &tools.CommonOptions{}, File: vendingMachine, PumlExec: []string{"x"}}
 
 	// Execute
-	err := newMainFunc(render, fakeEngine)(opts, spy.New())
+	err := newMainFunc(render, fakeEngine, fakeScripts)(opts, spy.New())
 
 	// Assert
 	if err != nil {
@@ -113,7 +114,7 @@ func TestMainRefusesADiagramItCannotRead(t *testing.T) {
 	opts := &Options{Common: &tools.CommonOptions{}, File: "no-such.puml", PumlExec: []string{"x"}}
 
 	// Execute
-	err := newMainFunc(render, fakeEngine)(opts, spy.New())
+	err := newMainFunc(render, fakeEngine, fakeScripts)(opts, spy.New())
 
 	// Assert
 	if err == nil {
@@ -157,7 +158,7 @@ func TestMainRefusesWhenThereIsNoEngine(t *testing.T) {
 	opts := &Options{Common: &tools.CommonOptions{}, File: vendingMachine, PumlExec: []string{"x"}}
 
 	// Execute
-	err := newMainFunc(render, noEngine)(opts, spy.New())
+	err := newMainFunc(render, noEngine, fakeScripts)(opts, spy.New())
 
 	// Assert
 	if err == nil || spy.Stdout.Len() != 0 {
@@ -175,7 +176,7 @@ func TestMainSaysWhatToDoWithoutGo(t *testing.T) {
 	opts := &Options{Common: &tools.CommonOptions{}, File: vendingMachine, PumlExec: []string{"x"}}
 
 	// Execute
-	err := newMainFunc(render, noGo)(opts, spy.New())
+	err := newMainFunc(render, noGo, fakeScripts)(opts, spy.New())
 
 	// Assert
 	if msg := usererr.Message(err); !strings.Contains(msg, "-engine") || !strings.Contains(msg, "release") {
@@ -206,7 +207,7 @@ func TestMainCarriesTheCheckerAndTheFilesItNames(t *testing.T) {
 	opts := &Options{Common: &tools.CommonOptions{}, File: printerFormal, PumlExec: []string{"x"}, Checker: checker, Pyodide: "https://example.com/py/"}
 
 	// Execute
-	err := newMainFunc(render, fakeEngine)(opts, spy.New())
+	err := newMainFunc(render, fakeEngine, fakeScripts)(opts, spy.New())
 
 	// Assert
 	if err != nil {
@@ -228,7 +229,7 @@ func TestMainCarriesNoPythonWithoutAChecker(t *testing.T) {
 	opts := &Options{Common: &tools.CommonOptions{}, File: printerFormal, Checker: liftingPython, PumlExec: []string{"x"}, Pyodide: DefaultPyodide}
 
 	// Execute
-	err := newMainFunc(render, fakeEngine)(opts, spy.New())
+	err := newMainFunc(render, fakeEngine, fakeScripts)(opts, spy.New())
 
 	// Assert
 	if err != nil {
@@ -247,7 +248,7 @@ func TestMainFailsOnAChecksModuleItCannotRead(t *testing.T) {
 	opts := &Options{Common: &tools.CommonOptions{}, File: printerFormal, PumlExec: []string{"x"}, Checker: checker, Pyodide: DefaultPyodide}
 
 	// Execute
-	err := newMainFunc(render, fakeEngine)(opts, spy.New())
+	err := newMainFunc(render, fakeEngine, fakeScripts)(opts, spy.New())
 
 	// Assert
 	if err == nil || !strings.Contains(err.Error(), "no/such/checks.py") {
@@ -266,7 +267,7 @@ func TestMainCarriesTheShapes(t *testing.T) {
 	opts := &Options{Common: &tools.CommonOptions{}, File: printerFormal, Checker: liftingPython, PumlExec: []string{"x"}, Pyodide: DefaultPyodide, Shapes: shapes}
 
 	// Execute
-	err := newMainFunc(render, fakeEngine)(opts, spy.New())
+	err := newMainFunc(render, fakeEngine, fakeScripts)(opts, spy.New())
 
 	// Assert
 	if err != nil {
@@ -288,7 +289,7 @@ func TestMainRefusesShapesThatAreNoJSON(t *testing.T) {
 	opts := &Options{Common: &tools.CommonOptions{}, File: printerFormal, Checker: liftingPython, PumlExec: []string{"x"}, Pyodide: DefaultPyodide, Shapes: shapes}
 
 	// Execute
-	err := newMainFunc(render, fakeEngine)(opts, spy.New())
+	err := newMainFunc(render, fakeEngine, fakeScripts)(opts, spy.New())
 
 	// Assert
 	if err == nil || !strings.Contains(err.Error(), "shapes.json") {
@@ -327,7 +328,7 @@ func TestMainCarriesTheClausesOfTheProse(t *testing.T) {
 	opts := &Options{Common: &tools.CommonOptions{}, File: printerFormal, Checker: liftingPython, PumlExec: []string{"x"}, Pyodide: DefaultPyodide, Prose: map[string]string{"ja": prose}, ProseGlues: proseGlues}
 
 	// Execute
-	err := newMainFunc(render, fakeEngine)(opts, spy.New())
+	err := newMainFunc(render, fakeEngine, fakeScripts)(opts, spy.New())
 
 	// Assert
 	if err != nil {
@@ -346,7 +347,7 @@ func TestMainRefusesAProseOfALanguageWithoutPhrases(t *testing.T) {
 	opts := &Options{Common: &tools.CommonOptions{}, File: printerFormal, Checker: liftingPython, PumlExec: []string{"x"}, Pyodide: DefaultPyodide, Prose: map[string]string{"fr": prose}, ProseGlues: proseGlues}
 
 	// Execute
-	err := newMainFunc(render, fakeEngine)(opts, spy.New())
+	err := newMainFunc(render, fakeEngine, fakeScripts)(opts, spy.New())
 
 	// Assert
 	if msg := usererr.Message(err); !strings.Contains(msg, `"fr"`) || spy.Stdout.Len() != 0 {
@@ -362,7 +363,7 @@ func TestMainRefusesAProseOfAnotherDiagram(t *testing.T) {
 	opts := &Options{Common: &tools.CommonOptions{}, File: printerFormal, Checker: liftingPython, PumlExec: []string{"x"}, Pyodide: DefaultPyodide, Prose: map[string]string{"ja": prose}, ProseGlues: proseGlues}
 
 	// Execute
-	err := newMainFunc(render, fakeEngine)(opts, spy.New())
+	err := newMainFunc(render, fakeEngine, fakeScripts)(opts, spy.New())
 
 	// Assert
 	if msg := usererr.Message(err); !strings.Contains(msg, "printing --> idle") || !strings.Contains(msg, prose) || spy.Stdout.Len() != 0 {
@@ -379,7 +380,7 @@ func TestMainCarriesTheProseOfEachLanguageByTheLanguageGivenNotItsFileName(t *te
 	opts := &Options{Common: &tools.CommonOptions{}, File: printerFormal, Checker: liftingPython, PumlExec: []string{"x"}, Pyodide: DefaultPyodide, Prose: map[string]string{"en": en, "ja": ja}, ProseGlues: proseGlues}
 
 	// Execute
-	err := newMainFunc(render, fakeEngine)(opts, spy.New())
+	err := newMainFunc(render, fakeEngine, fakeScripts)(opts, spy.New())
 
 	// Assert
 	if err != nil {
@@ -407,7 +408,7 @@ func TestMainCarriesTheGoGlueCompiledToWebAssembly(t *testing.T) {
 		Checker: checker, GoGlue: glue, Pyodide: DefaultPyodide}
 
 	// Execute
-	err := newMainFunc(render, fakeEngine)(opts, spy.New())
+	err := newMainFunc(render, fakeEngine, fakeScripts)(opts, spy.New())
 
 	// Assert
 	if err != nil {
@@ -423,3 +424,6 @@ func TestMainCarriesTheGoGlueCompiledToWebAssembly(t *testing.T) {
 		}
 	}
 }
+
+// fakeScripts gives the scripts replweb carries, compiling none.
+func fakeScripts(*Options) scriptload.Source { return BundledScripts }
