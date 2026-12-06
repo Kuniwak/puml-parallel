@@ -6,7 +6,6 @@ import (
 	"flag"
 	"fmt"
 	"os"
-	"slices"
 	"strings"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
@@ -14,15 +13,6 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/tracesamp"
 	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
-)
-
-// Strategy is the order the traces are visited in.
-type Strategy string
-
-const (
-	StrategyBFS    Strategy = "bfs"
-	StrategyDFS    Strategy = "dfs"
-	StrategyRandom Strategy = "random"
 )
 
 // defaultRandomCount is the walks random takes when -count is not given.
@@ -34,7 +24,7 @@ type Options struct {
 	Glue     csdfbmc.GlueCommand
 	Diagram  []byte
 	Out      string
-	Strategy Strategy
+	Strategy tracesamp.Strategy
 	Depth    int
 	// Count is the most samples written, 0 for no bound; for random, also
 	// the walks taken.
@@ -148,7 +138,7 @@ Examples:
 		var out string
 		flags.StringVar(&out, "o", "", "the directory the trace TSVs are written into, created if missing and required to be empty (required)")
 		var strategy string
-		flags.StringVar(&strategy, "strategy", string(StrategyBFS), "which traces are visited, in which order: bfs|dfs|random")
+		flags.StringVar(&strategy, "strategy", string(tracesamp.StrategyBFS), "which traces are visited, in which order: bfs|dfs|random")
 		var depth int
 		flags.IntVar(&depth, "depth", 10, "the most events of a trace visited")
 		var count int
@@ -188,8 +178,8 @@ Examples:
 			return &Options{Common: tools.CommonOptionsVersion}, nil
 		}
 
-		opts := &Options{Glue: glue, Common: commonOpts, Out: out, Strategy: Strategy(strategy), Depth: depth, Count: count, Complement: complement}
-		if err := validate(opts, flags, distinct); err != nil {
+		opts := &Options{Glue: glue, Common: commonOpts, Out: out, Depth: depth, Count: count, Complement: complement}
+		if err := validate(opts, flags, strategy, distinct); err != nil {
 			return nil, fmt.Errorf("csdftracesampcmd.NewParseOptionsFunc: %w", err)
 		}
 		if tools.FlagGiven(flags, "seed") {
@@ -219,15 +209,17 @@ Examples:
 	}
 }
 
-// validate checks the options given together, filling in opts.Distinct and
-// random's default count.
-func validate(opts *Options, flags *flag.FlagSet, distinct string) error {
+// validate checks the options given together, filling in opts.Strategy,
+// opts.Distinct and random's default count.
+func validate(opts *Options, flags *flag.FlagSet, strategy, distinct string) error {
 	if opts.Out == "" {
 		return errors.New("want -o DIR")
 	}
-	if !slices.Contains([]Strategy{StrategyBFS, StrategyDFS, StrategyRandom}, opts.Strategy) {
-		return fmt.Errorf("unknown strategy %q (want bfs, dfs or random)", opts.Strategy)
+	st, err := tracesamp.ParseStrategy(strategy)
+	if err != nil {
+		return err
 	}
+	opts.Strategy = st
 	d, ok := distincts[distinct]
 	if !ok {
 		return fmt.Errorf("unknown -distinct %q (want trace or stateset)", distinct)
@@ -239,7 +231,7 @@ func validate(opts *Options, flags *flag.FlagSet, distinct string) error {
 	if opts.Count < 0 {
 		return fmt.Errorf("-count %d: want 0 or more", opts.Count)
 	}
-	if opts.Strategy == StrategyRandom {
+	if opts.Strategy == tracesamp.StrategyRandom {
 		if !tools.FlagGiven(flags, "count") {
 			opts.Count = defaultRandomCount
 		}

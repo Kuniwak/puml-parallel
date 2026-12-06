@@ -77,34 +77,64 @@ const (
 	Stop
 )
 
-// DFS visits every trace of at most depth events depth first, a trace
-// before the traces it begins, the events after a trace in sorted order,
-// until visit says Stop.
-func (s *Sampler) DFS(depth int, visit func(Node) Verdict) {
-	var dfs func(n Node) bool
-	dfs = func(n Node) bool {
-		v := visit(n)
-		if v == Stop {
-			return false
-		}
-		if v == Skip || len(n.Trace) == depth {
-			return true
-		}
-		for _, e := range s.Events(n) {
-			if !dfs(s.After(n, e)) {
-				return false
+// Visit is told each node a walk visits and says what the walk does next.
+type Visit func(Node) Verdict
+
+// Walk visits nodes one after another until visit says Stop or none is left.
+type Walk func(visit Visit)
+
+// BFS is the walk visiting every trace of at most depth events breadth
+// first, the events after a trace in sorted order.
+func (s *Sampler) BFS(depth int) Walk {
+	return func(visit Visit) {
+		queue := []Node{s.root()}
+		for len(queue) > 0 {
+			n := queue[0]
+			queue = queue[1:]
+			v := visit(n)
+			if v == Stop {
+				return
+			}
+			if v == Skip || len(n.Trace) == depth {
+				continue
+			}
+			for _, e := range s.Events(n) {
+				queue = append(queue, s.After(n, e))
 			}
 		}
-		return true
 	}
-	dfs(s.root())
 }
 
-// Walk is the node a random walk from the start ends in: each step takes
-// one of the events the current state set can perform, drawn from rng as
-// likely as its weight, until depth steps or no event of a positive weight
-// is enabled.
-func (s *Sampler) Walk(depth int, rng *rand.Rand, weight func(event string) float64) Node {
+// DFS is the walk visiting every trace of at most depth events depth first,
+// a trace before the traces it begins, the events after a trace in sorted
+// order.
+func (s *Sampler) DFS(depth int) Walk {
+	return func(visit Visit) {
+		var dfs func(n Node) bool
+		dfs = func(n Node) bool {
+			v := visit(n)
+			if v == Stop {
+				return false
+			}
+			if v == Skip || len(n.Trace) == depth {
+				return true
+			}
+			for _, e := range s.Events(n) {
+				if !dfs(s.After(n, e)) {
+					return false
+				}
+			}
+			return true
+		}
+		dfs(s.root())
+	}
+}
+
+// RandomWalk is the node a random walk from the start ends in: each step
+// takes one of the events the current state set can perform, drawn from rng
+// as likely as its weight, until depth steps or no event of a positive
+// weight is enabled.
+func (s *Sampler) RandomWalk(depth int, rng *rand.Rand, weight func(event string) float64) Node {
 	n := s.root()
 	for len(n.Trace) < depth {
 		events := s.Events(n)
@@ -120,6 +150,18 @@ func (s *Sampler) Walk(depth int, rng *rand.Rand, weight func(event string) floa
 		n = s.After(n, events[draw(rng, weights, total)])
 	}
 	return n
+}
+
+// RandomWalks is the walk visiting the nodes count random walks end in, as
+// RandomWalk takes each.
+func (s *Sampler) RandomWalks(depth, count int, rng *rand.Rand, weight func(event string) float64) Walk {
+	return func(visit Visit) {
+		for range count {
+			if visit(s.RandomWalk(depth, rng, weight)) == Stop {
+				return
+			}
+		}
+	}
 }
 
 // draw is an index of weights drawn from rng as likely as its weight; total,
@@ -139,24 +181,4 @@ func draw(rng *rand.Rand, weights []float64, total float64) int {
 		r -= w
 	}
 	return chosen
-}
-
-// BFS visits every trace of at most depth events breadth first, the events
-// after a trace in sorted order, until visit says Stop.
-func (s *Sampler) BFS(depth int, visit func(Node) Verdict) {
-	queue := []Node{s.root()}
-	for len(queue) > 0 {
-		n := queue[0]
-		queue = queue[1:]
-		v := visit(n)
-		if v == Stop {
-			return
-		}
-		if v == Skip || len(n.Trace) == depth {
-			continue
-		}
-		for _, e := range s.Events(n) {
-			queue = append(queue, s.After(n, e))
-		}
-	}
 }

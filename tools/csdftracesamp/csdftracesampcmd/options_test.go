@@ -60,21 +60,21 @@ func TestNewParseOptionsFuncOK(t *testing.T) {
 		"dfs, a depth, a count and state sets": {
 			Args: []string{"-o", "out", "-strategy", "dfs", "-depth", "3", "-count", "5", "-distinct", "stateset", puml},
 			Expected: func(d Options) *Options {
-				d.Strategy, d.Depth, d.Count, d.Distinct = StrategyDFS, 3, 5, tracesamp.ByStateSet
+				d.Strategy, d.Depth, d.Count, d.Distinct = tracesamp.StrategyDFS, 3, 5, tracesamp.ByStateSet
 				return &d
 			},
 		},
 		"random takes 100 walks by default": {
 			Args: []string{"-o", "out", "-strategy", "random", puml},
 			Expected: func(d Options) *Options {
-				d.Strategy, d.Count = StrategyRandom, 100
+				d.Strategy, d.Count = tracesamp.StrategyRandom, 100
 				return &d
 			},
 		},
 		"random with a seed and weights": {
 			Args: []string{"-o", "out", "-strategy", "random", "-seed", "7", "-weight-tsv", filepath.Join("testdata", "weights.tsv"), puml},
 			Expected: func(d Options) *Options {
-				d.Strategy, d.Count, d.Seed, d.Weights = StrategyRandom, 100, &seed, map[string]float64{"insert": 2}
+				d.Strategy, d.Count, d.Seed, d.Weights = tracesamp.StrategyRandom, 100, &seed, map[string]float64{"insert": 2}
 				return &d
 			},
 		},
@@ -103,7 +103,7 @@ func TestNewParseOptionsFuncOK(t *testing.T) {
 			spy.Stdin = cli.StubStdin(strings.NewReader(testCase.Stdin))
 			defaults := Options{
 				Common: tools.NewCommonOptionsDefault(), Diagram: diagram, Out: "out",
-				Strategy: StrategyBFS, Depth: 10, Distinct: tracesamp.ByTrace,
+				Strategy: tracesamp.StrategyBFS, Depth: 10, Distinct: tracesamp.ByTrace,
 			}
 
 			// Act

@@ -8,8 +8,8 @@ import (
 	"github.com/google/go-cmp/cmp"
 )
 
-// samples are the samples emitted while walk visits through visit.
-func samples(walk func(func(tracesamp.Node) tracesamp.Verdict), selector func(emit func([]string) bool) func(tracesamp.Node) tracesamp.Verdict) [][]string {
+// samples are the samples selector hands on while walk visits through it.
+func samples(walk tracesamp.Walk, selector func(emit func([]string) bool) tracesamp.Visit) [][]string {
 	got := [][]string{}
 	walk(selector(func(trace []string) bool {
 		got = append(got, trace)
@@ -30,11 +30,7 @@ func TestSelectEmitsATraceVisitedAgainOnce(t *testing.T) {
 	}
 
 	// Execute
-	got := samples(func(v func(tracesamp.Node) tracesamp.Verdict) {
-		for range 3 {
-			v(s.Walk(2, rng, never))
-		}
-	}, func(emit func([]string) bool) func(tracesamp.Node) tracesamp.Verdict {
+	got := samples(s.RandomWalks(2, 3, rng, never), func(emit func([]string) bool) tracesamp.Visit {
 		return s.Select(tracesamp.ByTrace, emit)
 	})
 
@@ -50,7 +46,7 @@ func TestSelectStopsWhenEmitSaysSo(t *testing.T) {
 	n := 0
 
 	// Execute
-	s.BFS(3, s.Select(tracesamp.ByTrace, func([]string) bool { n++; return n < 2 }))
+	s.BFS(3)(s.Select(tracesamp.ByTrace, func([]string) bool { n++; return n < 2 }))
 
 	// Assert
 	if n != 2 {
@@ -89,7 +85,7 @@ func TestSelectComplement(t *testing.T) {
 			}
 
 			// Execute
-			got := samples(func(v func(tracesamp.Node) tracesamp.Verdict) { s.BFS(1, v) }, func(emit func([]string) bool) func(tracesamp.Node) tracesamp.Verdict {
+			got := samples(s.BFS(1), func(emit func([]string) bool) tracesamp.Visit {
 				return s.SelectComplement(tracesamp.ByTrace, alphabet, emit)
 			})
 
@@ -157,10 +153,9 @@ func TestSelect(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			// Setup
 			s := tracesamp.New(read(t, tc.Diagram))
-			walk := map[string]func(int, func(tracesamp.Node) tracesamp.Verdict){"bfs": s.BFS, "dfs": s.DFS}[tc.Strategy]
 
 			// Execute
-			got := samples(func(v func(tracesamp.Node) tracesamp.Verdict) { walk(tc.Depth, v) }, func(emit func([]string) bool) func(tracesamp.Node) tracesamp.Verdict {
+			got := samples(exhaustive[tc.Strategy](s, tc.Depth), func(emit func([]string) bool) tracesamp.Visit {
 				return s.Select(tc.Distinct, emit)
 			})
 

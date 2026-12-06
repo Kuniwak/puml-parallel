@@ -20,8 +20,8 @@ func read(t *testing.T, src string) *core.Diagram {
 	return d
 }
 
-// traces are the traces of the nodes visit is given, in order.
-func traces(walk func(visit func(tracesamp.Node) tracesamp.Verdict)) [][]string {
+// traces are the traces of the nodes walk visits, in order.
+func traces(walk tracesamp.Walk) [][]string {
 	got := [][]string{}
 	walk(func(n tracesamp.Node) tracesamp.Verdict {
 		got = append(got, n.Trace)
@@ -36,28 +36,69 @@ const forked = "@startuml\nstate \"I\" as I\nstate \"A\" as A\nstate \"B\" as B\
 // branching takes x or y forever.
 const branching = "@startuml\nstate \"a\" as a\n[*] --> a\na --> a : x\na --> a : y\n@enduml\n"
 
-func TestDFS(t *testing.T) {
-	// Setup
-	s := tracesamp.New(read(t, branching))
+// exhaustive are the walks visiting every trace up to a depth.
+var exhaustive = map[string]func(s *tracesamp.Sampler, depth int) tracesamp.Walk{
+	"bfs": (*tracesamp.Sampler).BFS,
+	"dfs": (*tracesamp.Sampler).DFS,
+}
 
-	// Execute
-	got := traces(func(visit func(tracesamp.Node) tracesamp.Verdict) { s.DFS(2, visit) })
+func TestExhaustiveWalks(t *testing.T) {
+	testCases := map[string]struct {
+		Walk    string
+		Diagram string
+		Depth   int
+		Want    [][]string
+	}{
+		"bfs: a linear diagram up to the depth": {
+			Walk:    "bfs",
+			Diagram: "@startuml\nstate \"a\" as a\nstate \"b\" as b\n[*] --> a\na --> b : x\nb --> a : y\n@enduml\n",
+			Depth:   3,
+			Want:    [][]string{{}, {"x"}, {"x", "y"}, {"x", "y", "x"}},
+		},
+		"bfs: two edges for one event from one state set make one trace, tau silent": {
+			Walk: "bfs", Diagram: forked, Depth: 5,
+			Want: [][]string{{}, {"p"}, {"p", "q"}},
+		},
+		"bfs: the events of a state set in sorted order, with their fields": {
+			Walk:    "bfs",
+			Diagram: "@startuml\nstate \"a\" as a\n[*] --> a\na --> a : z\na --> a : in?k\nnote as channels\n  channel in : K\nend note\n@enduml\n",
+			Depth:   1,
+			Want:    [][]string{{}, {"in?k"}, {"z"}},
+		},
+		"bfs: shorter traces first": {
+			Walk: "bfs", Diagram: branching, Depth: 2,
+			Want: [][]string{{}, {"x"}, {"y"}, {"x", "x"}, {"x", "y"}, {"y", "x"}, {"y", "y"}},
+		},
+		"dfs: a trace before the traces it begins": {
+			Walk: "dfs", Diagram: branching, Depth: 2,
+			Want: [][]string{{}, {"x"}, {"x", "x"}, {"x", "y"}, {"y"}, {"y", "x"}, {"y", "y"}},
+		},
+	}
+	for name, tc := range testCases {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			s := tracesamp.New(read(t, tc.Diagram))
 
-	// Assert
-	want := [][]string{{}, {"x"}, {"x", "x"}, {"x", "y"}, {"y"}, {"y", "x"}, {"y", "y"}}
-	if diff := cmp.Diff(want, got); diff != "" {
-		t.Error(diff)
+			// Execute
+			got := traces(exhaustive[tc.Walk](s, tc.Depth))
+
+			// Assert
+			if diff := cmp.Diff(tc.Want, got); diff != "" {
+				t.Error(diff)
+			}
+		})
 	}
 }
 
-func TestWalksStopWhenVisitSaysSo(t *testing.T) {
-	s := tracesamp.New(read(t, branching))
-	walks := map[string]func(int, func(tracesamp.Node) tracesamp.Verdict){"bfs": s.BFS, "dfs": s.DFS}
-	for name, walk := range walks {
+func TestExhaustiveWalksStopWhenVisitSaysSo(t *testing.T) {
+	for name, walk := range exhaustive {
 		t.Run(name, func(t *testing.T) {
-			// Execute
+			// Setup
+			s := tracesamp.New(read(t, branching))
 			n := 0
-			walk(3, func(tracesamp.Node) tracesamp.Verdict {
+
+			// Execute
+			walk(s, 3)(func(tracesamp.Node) tracesamp.Verdict {
 				n++
 				if n < 3 {
 					return tracesamp.Go
@@ -73,14 +114,15 @@ func TestWalksStopWhenVisitSaysSo(t *testing.T) {
 	}
 }
 
-func TestWalksSkipTheTracesANodeSkippedBegins(t *testing.T) {
-	s := tracesamp.New(read(t, branching))
-	walks := map[string]func(int, func(tracesamp.Node) tracesamp.Verdict){"bfs": s.BFS, "dfs": s.DFS}
-	for name, walk := range walks {
+func TestExhaustiveWalksSkipTheTracesANodeSkippedBegins(t *testing.T) {
+	for name, walk := range exhaustive {
 		t.Run(name, func(t *testing.T) {
-			// Execute
+			// Setup
+			s := tracesamp.New(read(t, branching))
 			got := [][]string{}
-			walk(2, func(n tracesamp.Node) tracesamp.Verdict {
+
+			// Execute
+			walk(s, 2)(func(n tracesamp.Node) tracesamp.Verdict {
 				got = append(got, n.Trace)
 				if len(n.Trace) == 1 && n.Trace[0] == "x" {
 					return tracesamp.Skip
@@ -96,7 +138,7 @@ func TestWalksSkipTheTracesANodeSkippedBegins(t *testing.T) {
 	}
 }
 
-func TestWalk(t *testing.T) {
+func TestRandomWalk(t *testing.T) {
 	testCases := map[string]struct {
 		Diagram string
 		Weight  func(string) float64
@@ -130,7 +172,7 @@ func TestWalk(t *testing.T) {
 			rng := rand.New(rand.NewPCG(1, 2))
 
 			// Execute
-			got := s.Walk(3, rng, tc.Weight)
+			got := s.RandomWalk(3, rng, tc.Weight)
 
 			// Assert
 			if diff := cmp.Diff(tc.Want, got.Trace); diff != "" {
@@ -140,40 +182,16 @@ func TestWalk(t *testing.T) {
 	}
 }
 
-func TestBFS(t *testing.T) {
-	testCases := map[string]struct {
-		Diagram string
-		Depth   int
-		Want    [][]string
-	}{
-		"a linear diagram up to the depth": {
-			Diagram: "@startuml\nstate \"a\" as a\nstate \"b\" as b\n[*] --> a\na --> b : x\nb --> a : y\n@enduml\n",
-			Depth:   3,
-			Want:    [][]string{{}, {"x"}, {"x", "y"}, {"x", "y", "x"}},
-		},
-		"two edges for one event from one state set make one trace, tau silent": {
-			Diagram: forked,
-			Depth:   5,
-			Want:    [][]string{{}, {"p"}, {"p", "q"}},
-		},
-		"the events of a state set in sorted order, with their fields": {
-			Diagram: "@startuml\nstate \"a\" as a\n[*] --> a\na --> a : z\na --> a : in?k\nnote as channels\n  channel in : K\nend note\n@enduml\n",
-			Depth:   1,
-			Want:    [][]string{{}, {"in?k"}, {"z"}},
-		},
-	}
-	for name, tc := range testCases {
-		t.Run(name, func(t *testing.T) {
-			// Setup
-			s := tracesamp.New(read(t, tc.Diagram))
+func TestRandomWalksVisitTheEndOfEachOfCountWalks(t *testing.T) {
+	// Setup
+	s := tracesamp.New(read(t, forked))
+	rng := rand.New(rand.NewPCG(1, 2))
 
-			// Execute
-			got := traces(func(visit func(tracesamp.Node) tracesamp.Verdict) { s.BFS(tc.Depth, visit) })
+	// Execute
+	got := traces(s.RandomWalks(3, 2, rng, func(string) float64 { return 1 }))
 
-			// Assert
-			if diff := cmp.Diff(tc.Want, got); diff != "" {
-				t.Error(diff)
-			}
-		})
+	// Assert
+	if diff := cmp.Diff([][]string{{"p", "q"}, {"p", "q"}}, got); diff != "" {
+		t.Error(diff)
 	}
 }

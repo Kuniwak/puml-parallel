@@ -63,11 +63,11 @@ func NewMainFunc(drawSeed func() int64) cli.MainFunc[*Options] {
 
 // walkOf is the walk of s opts asks for, taking a visit. For random walks it
 // draws a seed by drawSeed when opts gives none and says it on stderr.
-func walkOf(opts *Options, s *tracesamp.Sampler, drawSeed func() int64, stderr io.Writer) (func(func(tracesamp.Node) tracesamp.Verdict), error) {
+func walkOf(opts *Options, s *tracesamp.Sampler, drawSeed func() int64, stderr io.Writer) (tracesamp.Walk, error) {
 	switch opts.Strategy {
-	case StrategyDFS:
-		return func(visit func(tracesamp.Node) tracesamp.Verdict) { s.DFS(opts.Depth, visit) }, nil
-	case StrategyRandom:
+	case tracesamp.StrategyDFS:
+		return s.DFS(opts.Depth), nil
+	case tracesamp.StrategyRandom:
 		weight, err := s.WeightByChannel(opts.Weights)
 		if err != nil {
 			return nil, err
@@ -79,16 +79,9 @@ func walkOf(opts *Options, s *tracesamp.Sampler, drawSeed func() int64, stderr i
 			seed = drawSeed()
 			fmt.Fprintf(stderr, "seed: %d\n", seed)
 		}
-		rng := rand.New(rand.NewPCG(uint64(seed), 0))
-		return func(visit func(tracesamp.Node) tracesamp.Verdict) {
-			for range opts.Count {
-				if visit(s.Walk(opts.Depth, rng, weight)) == tracesamp.Stop {
-					return
-				}
-			}
-		}, nil
+		return s.RandomWalks(opts.Depth, opts.Count, rand.New(rand.NewPCG(uint64(seed), 0)), weight), nil
 	default:
-		return func(visit func(tracesamp.Node) tracesamp.Verdict) { s.BFS(opts.Depth, visit) }, nil
+		return s.BFS(opts.Depth), nil
 	}
 }
 

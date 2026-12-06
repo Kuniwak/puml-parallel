@@ -25,7 +25,7 @@ const (
 
 // Select is a visit for a walk of s that hands emit the samples of the nodes
 // it visits, as distinct says, and stops the walk when emit returns false.
-func (s *Sampler) Select(distinct Distinct, emit func(trace []string) bool) func(Node) Verdict {
+func (s *Sampler) Select(distinct Distinct, emit func(trace []string) bool) Visit {
 	return s.selectBy(distinct, func(n Node) bool { return emit(n.Trace) })
 }
 
@@ -67,7 +67,7 @@ func (s *Sampler) Alphabet() []Entry {
 // entry of alphabet, in order, that no state of the node's state set has an
 // edge for: a trace the diagram does not have whatever its guards, since a
 // guard only removes edges.
-func (s *Sampler) SelectComplement(distinct Distinct, alphabet []Entry, emit func(trace []string) bool) func(Node) Verdict {
+func (s *Sampler) SelectComplement(distinct Distinct, alphabet []Entry, emit func(trace []string) bool) Visit {
 	return s.selectBy(distinct, func(n Node) bool {
 		for _, a := range alphabet {
 			if s.hasEdgeFor(n, a) {
@@ -94,7 +94,7 @@ func (s *Sampler) hasEdgeFor(n Node, a Entry) bool {
 }
 
 // selectBy is Select with sample handing the node of a sample on.
-func (s *Sampler) selectBy(distinct Distinct, sample func(Node) bool) func(Node) Verdict {
+func (s *Sampler) selectBy(distinct Distinct, sample func(Node) bool) Visit {
 	seenTraces := map[string]bool{}
 	seenSets := map[string]int{}
 	return func(n Node) Verdict {
