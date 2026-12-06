@@ -1,0 +1,162 @@
+package rewrite
+
+import (
+	"fmt"
+	"slices"
+	"strings"
+
+	"github.com/Kuniwak/puml-parallel/v14/csdf"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/pumlline"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/rendering"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/types"
+)
+
+// variables are the variables a post may leave free, by the state that
+// holds them, each with the type written, in the order declared: every
+// variable of a plain diagram's states, and every variable of a global
+// diagram's modes but its maps, which promotion keeps
+// (docs/NO_BUILTIN_SYNTAX.md, Posts and Migration step 4). In the post
+// mode next-state-func a post leaves none free, and there are none.
+type variables map[string][]*csdf.StateVarSyntax
+
+// variablesOf are the variables of tree; a <<promote>> block whose title
+// names no map is an error, since its map cannot be told from the
+// controller's own variables.
+func variablesOf(tree *csdf.SyntaxTree) (variables, error) {
+	for _, e := range tree.Body {
+		if m, ok := e.(*csdf.PostModeSyntax); ok && m.Mode == string(core.PostModeNextStateFunc) {
+			return variables{}, nil
+		}
+	}
+	maps := map[string]bool{}
+	vs := variables{}
+	var walk func(body []csdf.Element) error
+	walk = func(body []csdf.Element) error {
+		for _, e := range body {
+			switch e := e.(type) {
+			case *csdf.StateSyntax:
+				if e.Stereotype == "promote" {
+					t := pumlline.PromoteTitle.FindStringSubmatch(e.Label)
+					if t == nil {
+						return fmt.Errorf("line %d: the <<promote>> block %s has the title %q, which names no map; give it a title \"<map> : (<ID> : <Key>) ⇸ <Type>\"", e.Line, e.ID, e.Label)
+					}
+					maps[t[1]] = true
+					continue
+				}
+				if err := walk(e.Body); err != nil {
+					return err
+				}
+			case *csdf.StateVarSyntax:
+				vs[e.State] = append(vs[e.State], e)
+			}
+		}
+		return nil
+	}
+	if err := walk(tree.Body); err != nil {
+		return nil, err
+	}
+	for s := range vs {
+		vs[s] = slices.DeleteFunc(vs[s], func(v *csdf.StateVarSyntax) bool { return maps[v.Name] })
+	}
+	return vs, nil
+}
+
+// anyValues are the any_value of every variable of the state dst that the
+// post f does not name after the step, in the order declared; a variable
+// of no type is an error, since its any_value cannot name one.
+func (vs variables) anyValues(dst string, f clause.And) ([]clause.Formula, error) {
+	named := clause.PrimedNames(f)
+	var out []clause.Formula
+	for _, v := range vs[dst] {
+		if slices.Contains(named, v.Name) {
+			continue
+		}
+		if v.Type == "" {
+			return nil, fmt.Errorf("the variable %s of %s has no type, so the post leaving it free cannot say it takes any value of its type: declare it as %s : %s ; <type>", v.Name, dst, dst, v.Name)
+		}
+		t, err := types.Parse(v.Type)
+		if err != nil {
+			return nil, fmt.Errorf("the variable %s of %s: %w", v.Name, dst, err)
+		}
+		out = append(out, clause.AnyValue{Var: clause.Free{Name: v.Name, Primed: true}, Type: t.String()})
+	}
+	return out, nil
+}
+
+// unwrittenPosts are the edits writing a post on every edge in body
+// written with none, start edges included, whose target has variables
+// (vars): the any_value of each, spelled through g, the post appended to
+// the edge's line. An edge whose label goes on past its line, such as by
+// a block comment, is an error, to be rewritten by hand.
+func unwrittenPosts(source string, g rendering.Glue, body []csdf.Element, vars variables) ([]edit, error) {
+	var edits []edit
+	add := func(line, endLine int, dst string, prefix func(written string) string) error {
+		free, err := vars.anyValues(dst, clause.And{})
+		if err != nil || len(free) == 0 {
+			return err
+		}
+		if endLine != 0 && endLine != line {
+			return fmt.Errorf("line %d: the edge to %s writes no post, and its label goes on past its line: write its post by hand", line, dst)
+		}
+		written, err := rendering.WriteClause(g, clause.And{Conjuncts: free}, core.RolePost)
+		if err != nil {
+			return fmt.Errorf("line %d: %w", line, err)
+		}
+		text, err := clause.Print(written)
+		if err != nil {
+			return fmt.Errorf("line %d: %w", line, err)
+		}
+		start := offsetOf(source, line, 1)
+		end := lineEnd(source, start)
+		at := start + len(strings.TrimRight(source[start:end], " \t\r"))
+		edits = append(edits, edit{start: at, end: at, text: prefix(source[start:at]) + text, marks: true})
+		return nil
+	}
+	var walk func(body []csdf.Element) error
+	walk = func(body []csdf.Element) error {
+		for _, e := range body {
+			var err error
+			switch e := e.(type) {
+			case *csdf.StartEdgeSyntax:
+				if !written(e.Post()) {
+					err = add(e.Line, e.EndLine, e.Dst, func(written string) string {
+						if strings.HasSuffix(written, ":") {
+							return " "
+						}
+						return " : "
+					})
+				}
+			case *csdf.EdgeSyntax:
+				if !written(e.Post()) {
+					err = add(e.Line, e.EndLine, e.Dst, func(written string) string {
+						switch {
+						case e.Guard() == nil && len(e.Segments) == 0:
+							return " ; ; "
+						case strings.HasSuffix(written, ";"):
+							return " "
+						}
+						return " ; "
+					})
+				}
+			case *csdf.StateSyntax:
+				err = walk(e.Body)
+			}
+			if err != nil {
+				return err
+			}
+		}
+		return nil
+	}
+	if err := walk(body); err != nil {
+		return nil, err
+	}
+	return edits, nil
+}
+
+// written says whether c is a clause written with some text, not left out
+// or left empty.
+func written(c *csdf.ClauseSyntax) bool {
+	return c != nil && strings.TrimSpace(c.Text) != ""
+}

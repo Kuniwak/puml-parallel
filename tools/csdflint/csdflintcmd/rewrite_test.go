@@ -241,8 +241,8 @@ func TestEvaluatorGoIsRefusedWithoutRewrite(t *testing.T) {
 func TestRewriteWritesEveryEscapeOfAtAsAt(t *testing.T) {
 	tests := map[string]struct{ source, want string }{
 		"escapes beside a construct (representative value)": {
-			source: "@startuml\nstate \"A\" as a\na : n ; Count\n[*] --> a : @eq(n', 0)\na --> a : e ; \\@x ; $y \\@ 2\n@enduml\n",
-			want:   "@startuml\n' CSDF-LANGUAGE go 2\nstate \"A\" as a\na : n ; Count\n[*] --> a : csdfbuiltin.Eq($n', csdfbuiltin.Int(0))\na --> a : e ; @x ; $y @ 2\n@enduml\n",
+			source: "@startuml\nstate \"A\" as a\na : n ; Count\n[*] --> a : @eq(n', 0)\na --> a : e ; \\@x ; $n' \\@ 2\n@enduml\n",
+			want:   "@startuml\n' CSDF-LANGUAGE go 2\nstate \"A\" as a\na : n ; Count\n[*] --> a : csdfbuiltin.Eq($n', csdfbuiltin.Int(0))\na --> a : e ; @x ; $n' @ 2\n@enduml\n",
 		},
 		"an escape alone, which needs no glue's marker (boundary value)": {
 			source: "@startuml\nstate \"A\" as a\n[*] --> a : \\@x\n@enduml\n",
@@ -266,5 +266,54 @@ func TestRewriteWritesEveryEscapeOfAtAsAt(t *testing.T) {
 				t.Errorf("(-want +got):\n%s", d)
 			}
 		})
+	}
+}
+
+// -rewrite writes a conjunction written with ∧ as the glue's and, and an
+// any_value of every variable a post leaves free, each in the glue's
+// spelling.
+func TestRewriteWritesTheAndAndTheAnyValueInTheGluesSpelling(t *testing.T) {
+	requirePython(t)
+	tests := map[string]struct {
+		source string
+		args   []string
+		want   string
+	}{
+		"the Python glue (representative value)": {
+			source: "@startuml\nstate \"A\" as a\na : n ; Nat\na : m ; Nat\n[*] --> a : $n' == 0 ∧ $m' == 0\na --> a : e ; ; $n' == $n + 1\n@enduml\n",
+			args:   []string{"-evaluator-module", "csdfbmc.python_glue"},
+			want:   "@startuml\n' CSDF-LANGUAGE python 2\nstate \"A\" as a\na : n ; Nat\na : m ; Nat\n[*] --> a : $n' == 0 and $m' == 0\na --> a : e ; ; $n' == $n + 1 and csdfbuiltin.any_value($m', \"Nat\")\n@enduml\n",
+		},
+		"the Japanese glue (representative value)": {
+			source: "@startuml\nstate \"A\" as a\na : n ; Nat\na : m ; Nat\n[*] --> a : $n' は0 ∧ $m' は0\na --> a : e ; ; $n' は $n の次\n@enduml\n",
+			args:   []string{"-evaluator-module", "csdfbmc.nl_glue ja"},
+			want:   "@startuml\n' CSDF-LANGUAGE ja 2\nstate \"A\" as a\na : n ; Nat\na : m ; Nat\n[*] --> a : [|$n' は0|] かつ [|$m' は0|]\na --> a : e ; ; [|$n' は $n の次|] かつ {|$m' は<|Nat|>型の任意の値|}\n@enduml\n",
+		},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			exit, got, stderr := rewrite(tt.source, tt.args...)
+
+			// Assert
+			if exit != 0 {
+				t.Fatalf("want 0, got %d: %s", exit, stderr)
+			}
+			if d := cmp.Diff(tt.want, got); d != "" {
+				t.Errorf("(-want +got):\n%s", d)
+			}
+		})
+	}
+}
+
+// -rewrite refuses with exit 2 a post leaving free a variable of no type,
+// naming it.
+func TestRewriteRefusesAFreeVariableOfNoType(t *testing.T) {
+	// Execute
+	exit, _, stderr := rewrite("@startuml\nstate \"A\" as a\na : n\n[*] --> a\n@enduml\n", "-evaluator-go")
+
+	// Assert
+	if exit != 2 || !strings.Contains(stderr, "the variable n of a has no type") {
+		t.Errorf("want 2 naming n, got %d: %s", exit, stderr)
 	}
 }
