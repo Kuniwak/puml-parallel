@@ -45,8 +45,7 @@ type Service struct {
 	// checkers builds the suggesters of a session that names its own
 	// checker; nil when the service takes none.
 	checkers CheckerSuggesters
-	// lift reads the markers of a new session's diagram; coreio.NoLift
-	// unless WithLift gives one.
+	// lift reads the markers of a new session's diagram.
 	lift coreio.Lift
 	// spell writes a session's clauses back for display.
 	spell core.Spell
