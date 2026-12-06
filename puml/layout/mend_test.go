@@ -249,17 +249,74 @@ func unmoved(t *testing.T, was, now Doc, names ...string) {
 	}
 }
 
-func TestMendRemovesWhatTheSourceLacksAndMovesNothingElse(t *testing.T) {
-	// Setup
-	doc := editedBy(t, "what the source lacks removed")
+func TestMendPlacesWhatItAddsAndRemoves(t *testing.T) {
+	tests := map[string]struct {
+		edit string
+		// check fails t unless out, the drawing was mended, is as the row says.
+		check func(t *testing.T, was, out Doc)
+	}{
+		"what the source lacks removed, nothing else moved": {
+			edit: "what the source lacks removed",
+			check: func(t *testing.T, was, out Doc) {
+				unmoved(t, was, out, "a", ".start.")
+				if n := len(out.GroupsOf(svgclass.Link)); n != 1 {
+					t.Errorf("want the one link left, got %d", n)
+				}
+			},
+		},
+		"a state added below what the drawing draws, nothing moved": {
+			edit: "a state added at the top",
+			check: func(t *testing.T, was, out Doc) {
+				unmoved(t, was, out, "a", "b", ".start.")
+				if c, b := stateNamed(t, out, "c").Box, stateNamed(t, was, "b").Box; c.Y < b.Y+b.H {
+					t.Errorf("c is at %v, want it below b, %v", c, b)
+				}
+			},
+		},
+		"a state added inside its composite state, what is below moved down": {
+			edit: "a state added inside a composite state",
+			check: func(t *testing.T, was, out Doc) {
+				outer, z := stateNamed(t, out, "outer"), stateNamed(t, out, "outer.z")
+				if !inside(z.Box, outer.Box) {
+					t.Errorf("z %v is not inside outer %v", z.Box, outer.Box)
+				}
+				grown := outer.Box.H - stateNamed(t, was, "outer").Box.H
+				if grown <= 0 {
+					t.Fatalf("outer did not grow: %v", outer.Box)
+				}
+				if before, now := stateNamed(t, was, "after").Box, stateNamed(t, out, "after").Box; math.Abs(now.Y-(before.Y+grown)) > 0.011 || now.X != before.X {
+					t.Errorf("after is at %v, want %v moved down by %v", now, before, grown)
+				}
+				unmoved(t, was, out, "outer.x", "outer.y")
+			},
+		},
+		"a self-loop added around the loops of its state": {
+			edit: "a self-loop added beside one",
+			check: func(t *testing.T, was, out Doc) {
+				after := stateNamed(t, out, "after").ID
+				var rights []float64
+				for _, g := range out.GroupsOf(svgclass.Link) {
+					if g.From == after && g.To == after {
+						rights = append(rights, g.Box.X+g.Box.W)
+					}
+				}
+				if len(rights) != 2 || rights[1] <= rights[0] {
+					t.Errorf("want the loop added right of the loop drawn, got the loops reaching %v", rights)
+				}
+			},
+		},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			doc := editedBy(t, tt.edit)
 
-	// Execute
-	out := mend(t, doc)
+			// Execute
+			out := mend(t, doc)
 
-	// Assert
-	unmoved(t, doc, out, "a", ".start.")
-	if n := len(out.GroupsOf(svgclass.Link)); n != 1 {
-		t.Errorf("want the one link left, got %d", n)
+			// Assert
+			tt.check(t, doc, out)
+		})
 	}
 }
 
@@ -315,42 +372,6 @@ func TestCompareReadsTheSourceWithoutLayingItOut(t *testing.T) {
 	}
 }
 
-func TestMendAddsAStateBelowWhatTheDrawingDrawsMovingNothing(t *testing.T) {
-	// Setup
-	doc := editedBy(t, "a state added at the top")
-
-	// Execute
-	out := mend(t, doc)
-
-	// Assert
-	unmoved(t, doc, out, "a", "b", ".start.")
-	if c, b := stateNamed(t, out, "c").Box, stateNamed(t, doc, "b").Box; c.Y < b.Y+b.H {
-		t.Errorf("c is at %v, want it below b, %v", c, b)
-	}
-}
-
-func TestMendAddsAStateInsideItsCompositeStateMovingWhatIsBelowDown(t *testing.T) {
-	// Setup
-	doc := editedBy(t, "a state added inside a composite state")
-
-	// Execute
-	out := mend(t, doc)
-
-	// Assert
-	outer, z := stateNamed(t, out, "outer"), stateNamed(t, out, "outer.z")
-	if !inside(z.Box, outer.Box) {
-		t.Errorf("z %v is not inside outer %v", z.Box, outer.Box)
-	}
-	grown := outer.Box.H - stateNamed(t, doc, "outer").Box.H
-	if grown <= 0 {
-		t.Fatalf("outer did not grow: %v", outer.Box)
-	}
-	if was, now := stateNamed(t, doc, "after").Box, stateNamed(t, out, "after").Box; math.Abs(now.Y-(was.Y+grown)) > 0.011 || now.X != was.X {
-		t.Errorf("after is at %v, want %v moved down by %v", now, was, grown)
-	}
-	unmoved(t, doc, out, "outer.x", "outer.y")
-}
-
 func TestMendLaysACompositeStateAddedOutInsideTheWayTheDrawingGoes(t *testing.T) {
 	tests := map[string]struct {
 		edit string
@@ -383,26 +404,6 @@ func TestMendLaysACompositeStateAddedOutInsideTheWayTheDrawingGoes(t *testing.T)
 				t.Errorf("q %v is not after p %v", q, p)
 			}
 		})
-	}
-}
-
-func TestMendAddsASelfLoopAroundTheLoopsOfItsState(t *testing.T) {
-	// Setup
-	doc := editedBy(t, "a self-loop added beside one")
-
-	// Execute
-	out := mend(t, doc)
-
-	// Assert
-	after := stateNamed(t, out, "after").ID
-	var rights []float64
-	for _, g := range out.GroupsOf(svgclass.Link) {
-		if g.From == after && g.To == after {
-			rights = append(rights, g.Box.X+g.Box.W)
-		}
-	}
-	if len(rights) != 2 || rights[1] <= rights[0] {
-		t.Errorf("want the loop added right of the loop drawn, got the loops reaching %v", rights)
 	}
 }
 

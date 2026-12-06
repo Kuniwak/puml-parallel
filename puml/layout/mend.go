@@ -310,16 +310,29 @@ func (g Group) Relabel(s Group) (Group, error) {
 	if g.Label != nil {
 		at = *g.Label
 	}
+	g.Label = nil
+	return g.WithLabelOf(s, Point{X: at.X, Y: at.Y}), nil
+}
+
+// WithLabelOf is g with the label of s, its text and Label, moved so that
+// the top left of Label is at, and g's Box grown to hold it; g as it is
+// when s has no label.
+func (g Group) WithLabelOf(s Group, at Point) Group {
+	if s.Label == nil {
+		return g
+	}
 	dx, dy := at.X-s.Label.X, at.Y-s.Label.Y
+	shapes := slices.Clone(g.Shapes)
 	for _, sh := range s.Shapes {
 		if sh.Kind == "text" {
-			g.Shapes = append(g.Shapes, translateShape(sh, dx, dy))
+			shapes = append(shapes, translateShape(sh, dx, dy))
 		}
 	}
+	g.Shapes = shapes
 	label := translateRect(*s.Label, dx, dy)
 	g.Label = &label
 	g.Box = union(g.Box, label)
-	return g, nil
+	return g
 }
 
 // Outline is what d draws, with the IDs and names Layout gives it, but not

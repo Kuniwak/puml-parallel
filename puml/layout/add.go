@@ -253,18 +253,13 @@ func StraightLink(g Group, from, to Rect, beyond float64) Group {
 		d = []Seg{{Op: "M", Pts: []Point{p}}, {Op: "L", Pts: []Point{q}}}
 		tip, toward, mid = q, p, Point{X: (p.X + q.X) / 2, Y: (p.Y + q.Y) / 2}
 	}
-	out := Group{Class: svgclass.Link, File: g.File, Line: g.Line, Shapes: arrowed(d, tip, toward)}
+	out := Group{Class: svgclass.Link, File: g.File, Line: g.Line, Shapes: Arrowed(d, tip, toward)}
 	out.Box = bounds(out.Shapes[0].D)
-	if g.Label != nil {
-		l := LabelBeside(mid, *g.Label)
-		dx, dy := l.X-g.Label.X, l.Y-g.Label.Y
-		for _, s := range g.Shapes {
-			out.Shapes = append(out.Shapes, translateShape(s, dx, dy))
-		}
-		out.Label = &l
-		out.Box = union(out.Box, l)
+	if g.Label == nil {
+		return out
 	}
-	return out
+	l := LabelBeside(mid, *g.Label)
+	return out.WithLabelOf(g, Point{X: l.X, Y: l.Y})
 }
 
 // LabelBeside is the box label moved to the right of the point mid of a

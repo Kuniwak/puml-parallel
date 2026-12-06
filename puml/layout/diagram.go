@@ -722,7 +722,7 @@ func clip(r Rect, c, p Point) Point {
 // link draws the edge e along route.
 func (b *builder) link(e *state.Edge, route lRoute) Group {
 	g := b.linkOf(e)
-	g.Shapes = arrowed(b.f.segs(route.d), b.f.point(route.tip), b.f.point(route.from))
+	g.Shapes = Arrowed(b.f.segs(route.d), b.f.point(route.tip), b.f.point(route.from))
 	g.Box = bounds(g.Shapes[0].D)
 	if e.Label != "" {
 		lr := b.f.rect(route.label)
@@ -749,10 +749,10 @@ func (b *builder) stateOf(st *state.State, class string) Group {
 	return Group{Class: class, ID: b.ids[st], Name: st.QName(), File: st.Pos.File, Line: st.Pos.Line}
 }
 
-// arrowed is the line d drawn to tip with a head, the head pointing the
+// Arrowed is the line d drawn to tip with a head, the head pointing the
 // way from from to tip: d's last point is moved back to the base of the
 // head; d itself is left as it was.
-func arrowed(d []Seg, tip, from Point) []Shape {
+func Arrowed(d []Seg, tip, from Point) []Shape {
 	d = translateSegs(d, 0, 0)
 	dx, dy := tip.X-from.X, tip.Y-from.Y
 	l := math.Hypot(dx, dy)

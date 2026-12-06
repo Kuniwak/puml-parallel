@@ -368,3 +368,61 @@ func TestMapAndTranslateMoveEveryPointOfAGroup(t *testing.T) {
 		})
 	}
 }
+
+func TestWithLabelOfMovesTheLabelOfAGroupOntoAnother(t *testing.T) {
+	label := Rect{X: 0, Y: 0, W: 4, H: 2}
+	text := Shape{Kind: "text", X: 0, Y: 1, Spans: []TextSpan{{Text: "go"}}}
+	link := Group{Box: Rect{X: 10, Y: 10, W: 5, H: 5}, Shapes: []Shape{{Kind: "path", Part: PartLine}}}
+	tests := map[string]struct {
+		s         Group
+		wantLabel *Rect
+		wantBox   Rect
+		wantText  string
+	}{
+		"a label, moved to the point": {
+			s:         Group{Label: &label, Shapes: []Shape{text}},
+			wantLabel: &Rect{X: 20, Y: 30, W: 4, H: 2}, wantBox: Rect{X: 10, Y: 10, W: 14, H: 22}, wantText: "go",
+		},
+		"no label, the group as it is": {
+			s:       Group{},
+			wantBox: link.Box,
+		},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			got := link.WithLabelOf(tt.s, Point{X: 20, Y: 30})
+
+			// Assert
+			if diff := cmp.Diff(tt.wantLabel, got.Label); diff != "" {
+				t.Errorf("Label mismatch (-want +got):\n%s", diff)
+			}
+			if got.Box != tt.wantBox || got.Text() != tt.wantText {
+				t.Errorf("WithLabelOf() = box %v reading %q, want %v reading %q", got.Box, got.Text(), tt.wantBox, tt.wantText)
+			}
+			if len(link.Shapes) != 1 {
+				t.Errorf("WithLabelOf() changed the group it was given: %v", link.Shapes)
+			}
+		})
+	}
+}
+
+func TestArrowedDrawsALineAndAHeadWhoseTipIsTheEndOfTheLine(t *testing.T) {
+	// Setup
+	d := []Seg{{Op: "M", Pts: []Point{{X: 0, Y: 0}}}, {Op: "L", Pts: []Point{{X: 0, Y: 100}}}}
+
+	// Execute
+	got := Arrowed(d, Point{X: 0, Y: 100}, Point{X: 0, Y: 0})
+
+	// Assert
+	line, head := got[0], got[1]
+	if line.Part != PartLine || head.Part != PartHead || head.Points[0] != (Point{X: 0, Y: 100}) {
+		t.Errorf("Arrowed() = %v, want a line and a head whose tip is at the end", got)
+	}
+	if end := line.D[1].Pts[0]; end.Y >= 100 {
+		t.Errorf("the line ends at %v, want it moved back to the base of the head", end)
+	}
+	if d[1].Pts[0] != (Point{X: 0, Y: 100}) {
+		t.Errorf("Arrowed() changed the line it was given: %v", d)
+	}
+}
