@@ -8,6 +8,8 @@ import (
 	"fmt"
 	"io"
 	"sort"
+
+	"github.com/Kuniwak/puml-parallel/v14/csdf/jsonstrict"
 )
 
 type wireRow struct {
@@ -78,10 +80,8 @@ func eachLine(r io.Reader, f func(int, wireRow) error) error {
 		if len(line) == 0 {
 			continue
 		}
-		dec := json.NewDecoder(bytes.NewReader(line))
-		dec.DisallowUnknownFields()
 		var w wireRow
-		if err := dec.Decode(&w); err != nil {
+		if err := jsonstrict.Decode(line, &w); err != nil {
 			return &LineError{Line: n, Err: err}
 		}
 		if w.Criterion == nil {

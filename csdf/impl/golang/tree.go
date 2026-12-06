@@ -8,6 +8,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/quoted"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/twin"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/types"
 )
@@ -107,7 +108,7 @@ func (t *treeBuilder) node(expr csdf.Expr) (string, error) {
 		if err != nil {
 			return "", err
 		}
-		return fmt.Sprintf("Hide([]string{%s}, %s)", strings.Join(quotedEach(e.Channels), ", "), strings.Join(append([]string{proc}, domains...), ", ")), nil
+		return fmt.Sprintf("Hide([]string{%s}, %s)", quoted.List(e.Channels), strings.Join(append([]string{proc}, domains...), ", ")), nil
 	case *csdf.InterfaceParallelExpr:
 		procs := make([]string, len(e.Procs))
 		for i, p := range e.Procs {
@@ -117,7 +118,7 @@ func (t *treeBuilder) node(expr csdf.Expr) (string, error) {
 			}
 			procs[i] = proc
 		}
-		return fmt.Sprintf("Parallel([]string{%s}, %s)", strings.Join(quotedEach(e.Sync), ", "), strings.Join(procs, ", ")), nil
+		return fmt.Sprintf("Parallel([]string{%s}, %s)", quoted.List(e.Sync), strings.Join(procs, ", ")), nil
 	}
 	return "", fmt.Errorf("unknown process expression: %T", expr)
 }

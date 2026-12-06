@@ -1,8 +1,6 @@
 package obligationirccmd
 
 import (
-	"bytes"
-	"encoding/json"
 	"fmt"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
@@ -22,12 +20,8 @@ func NewMainFunc() cli.MainFunc[*Options] {
 			return nil
 		}
 
-		// A field this release does not know is refused rather than dropped: it
-		// would be an IR of another version, whose meaning it does not read.
-		dec := json.NewDecoder(bytes.NewReader(opts.Bytes))
-		dec.DisallowUnknownFields()
-		var ir obligationir.LivelockFree
-		if err := dec.Decode(&ir); err != nil {
+		ir, err := obligationir.ReadLivelockFree(opts.Bytes)
+		if err != nil {
 			return fmt.Errorf("obligationirccmd.NewMainFunc: invalid obligation IR JSON: %w", err)
 		}
 

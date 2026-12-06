@@ -10,6 +10,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/guardtrees"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/ircover"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/quoted"
 	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/Kuniwak/puml-parallel/v14/version"
@@ -129,7 +130,7 @@ func mainUniverse() cli.MainFunc[*universeOptions] {
 			items = ircover.NewWithGuards(opts.Diagram, guards)
 		}
 		for _, names := range items.Same() {
-			fmt.Fprintf(inout.Stderr, "warning: edges %s are the same edge; counted as one item\n", tools.QuotedList(names))
+			fmt.Fprintf(inout.Stderr, "warning: edges %s are the same edge; counted as one item\n", quoted.Sentence(names))
 		}
 		if err := cover.WriteKeys(inout.Stdout, items.Universe()); err != nil {
 			return fmt.Errorf("csdfircovercmd.mainUniverse: %w", err)

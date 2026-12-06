@@ -3,13 +3,13 @@ package gluecmd
 import (
 	"encoding/json"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
+	"github.com/Kuniwak/puml-parallel/v14/internal/pythontest"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 )
 
@@ -22,18 +22,11 @@ func run(t *testing.T, g csdfbmc.BundledGlue, env map[string]string, stdin strin
 	return status, spy
 }
 
-func needPython(t *testing.T) {
-	t.Helper()
-	if _, err := exec.LookPath("python3"); err != nil {
-		t.Skip("python3 is not on the PATH")
-	}
-}
-
 const hello = `{"op": "hello", "protocol": 3}` + "\n"
 
 func TestThePythonGlueEvaluatesAnAtomWithItsDEFS(t *testing.T) {
-	needPython(t)
 	// Setup
+	pythontest.Require(t)
 	defs := filepath.Join(t.TempDir(), "defs.py")
 	if err := os.WriteFile(defs, []byte("def step(n):\n    return n + 1\n"), 0o644); err != nil {
 		t.Fatal(err)
@@ -52,7 +45,7 @@ func TestThePythonGlueEvaluatesAnAtomWithItsDEFS(t *testing.T) {
 }
 
 func TestDEFSRefusedAreExit2BeforeHello(t *testing.T) {
-	needPython(t)
+	// Setup
 	broken := filepath.Join(t.TempDir(), "defs.py")
 	if err := os.WriteFile(broken, []byte("STEP = undefined_name\n"), 0o644); err != nil {
 		t.Fatal(err)
@@ -67,6 +60,7 @@ func TestDEFSRefusedAreExit2BeforeHello(t *testing.T) {
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
+			pythontest.Require(t)
 			env := map[string]string{"CSDF_CACHE": t.TempDir()}
 
 			// Execute
@@ -128,8 +122,8 @@ func TestHelpSaysTheGluesDEFS(t *testing.T) {
 }
 
 func TestAProofGlueAnswersPreludeWithItsDEFSVerbatim(t *testing.T) {
-	needPython(t)
 	// Setup
+	pythontest.Require(t)
 	text := "definition Waste :: \"val \\<Rightarrow> bool\" where \"Waste v \\<equiv> True\"\n"
 	defs := filepath.Join(t.TempDir(), "defs.thy")
 	if err := os.WriteFile(defs, []byte(text), 0o644); err != nil {

@@ -1,7 +1,9 @@
-package coreio
+package coreio_test
 
 import (
 	"testing"
+
+	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
 )
 
 const sourceGlobal = `@startuml
@@ -49,10 +51,10 @@ func TestReadSourceDiagram(t *testing.T) {
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			// Setup
-			include := SourcesIncluder(map[string]string{"local/M.puml": sourceLocal})
+			include := coreio.SourcesIncluder(map[string]string{"local/M.puml": sourceLocal})
 
 			// Execute
-			d, err := ReadSourceDiagram(c.source, include, NoLift)
+			d, err := coreio.ReadSourceDiagram(c.source, include, coreio.NoLift)
 
 			// Assert
 			if err != nil {

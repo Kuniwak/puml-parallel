@@ -25,42 +25,60 @@ const (
 	defs  = "../../../examples/csdfirbmc/printer_retry_go/defs/defs.go"
 )
 
-func TestTheGoGlueEvaluatesAnAtomWithItsDEFS(t *testing.T) {
-	gluetest.RequireGoBuild(t)
+// The Go glue answers each request after hello by its DEFS: each line of
+// its standard output but the last holds what wantContains has at that
+// line, and the last is wantLast exactly.
+func TestTheGoGlueAnswersByItsDEFS(t *testing.T) {
 	// Setup
-	guard := `{"op": "guard", "atom": {"text": ["Lt(", ", Int(3))"], "holes": [0], "primed": [false]}, "values": [[1], [4]]}` + "\n"
-
-	// Execute
-	status, spy := run(t, buildEnv(t), hello+guard, defs)
-
-	// Assert
-	lines := strings.Split(strings.TrimSuffix(spy.Stdout.String(), "\n"), "\n")
-	if status != 0 || len(lines) != 2 || !strings.HasPrefix(lines[0], `{"language":"go"`) || lines[1] != `{"results":[true,false]}` {
-		t.Errorf("status = %d, stdout %q, stderr %q", status, spy.Stdout.String(), spy.Stderr.String())
-	}
-}
-
-func TestTheGoGlueAnswersTheChecksOfTheChecksDataByItsDEFS(t *testing.T) {
 	gluetest.RequireGoBuild(t)
-	// Setup
 	data, err := os.ReadFile("../../../examples/csdfirbmc/printer_retry_go/checks.json")
 	if err != nil {
 		t.Fatal(err)
 	}
-	checks := `{"op": "checks", "data": ` + strings.ReplaceAll(string(data), "\n", "") + "}\n"
-	ghosts := `{"op": "ghosts", "event": "補充", "envs": [{"総補充": 1, "補充数": 2, "総印刷": 0, "総損紙": 0, "回収済み損紙": 0}]}` + "\n"
+	tests := map[string]struct {
+		requests     string
+		wantContains []string
+		wantLast     string
+	}{
+		"a guard evaluated (representative value)": {
+			requests:     `{"op": "guard", "atom": {"text": ["Lt(", ", Int(3))"], "holes": [0], "primed": [false]}, "values": [[1], [4]]}` + "\n",
+			wantContains: []string{`{"language":"go"`},
+			wantLast:     `{"results":[true,false]}`,
+		},
+		"the checks of the checks data and a ghost (representative value)": {
+			requests: `{"op": "checks", "data": ` + strings.ReplaceAll(string(data), "\n", "") + "}\n" +
+				`{"op": "ghosts", "event": "補充", "envs": [{"総補充": 1, "補充数": 2, "総印刷": 0, "総損紙": 0, "回収済み損紙": 0}]}` + "\n",
+			wantContains: []string{`{"language":"go"`, `"updates":{"補充":["総補充","補充数"]}`},
+			wantLast:     `{"results":[[3,0,0,0]]}`,
+		},
+	}
+	for name, tc := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			env := buildEnv(t)
 
-	// Execute
-	status, spy := run(t, buildEnv(t), hello+checks+ghosts, defs)
+			// Execute
+			status, spy := run(t, env, hello+tc.requests, defs)
 
-	// Assert
-	lines := strings.Split(strings.TrimSuffix(spy.Stdout.String(), "\n"), "\n")
-	if status != 0 || len(lines) != 3 || !strings.Contains(lines[1], `"updates":{"補充":["総補充","補充数"]}`) || lines[2] != `{"results":[[3,0,0,0]]}` {
-		t.Errorf("status = %d, stdout %q, stderr %q", status, spy.Stdout.String(), spy.Stderr.String())
+			// Assert
+			lines := strings.Split(strings.TrimSuffix(spy.Stdout.String(), "\n"), "\n")
+			if status != 0 || len(lines) != len(tc.wantContains)+1 {
+				t.Fatalf("status = %d, stdout %q, stderr %q", status, spy.Stdout.String(), spy.Stderr.String())
+			}
+			if last := lines[len(lines)-1]; last != tc.wantLast {
+				t.Errorf("last line: want %q, got %q", tc.wantLast, last)
+			}
+			for i, want := range tc.wantContains {
+				if !strings.Contains(lines[i], want) {
+					t.Errorf("line %d: want %q in %q", i, want, lines[i])
+				}
+			}
+		})
 	}
 }
 
 func TestTheGoGlueThatCannotStartIsExit2BeforeHello(t *testing.T) {
+	// Setup
 	broken := filepath.Join(t.TempDir(), "defs.go")
 	if err := os.WriteFile(broken, []byte("package defs\n\nvar X = undefinedName\n"), 0o644); err != nil {
 		t.Fatal(err)

@@ -8,6 +8,7 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
+	"github.com/Kuniwak/puml-parallel/v14/internal/pythontest"
 	"github.com/google/go-cmp/cmp"
 )
 
@@ -15,10 +16,7 @@ import (
 // TYPES, a Python expression of csdfbmc.values.
 func describedInPython(t *testing.T, types string) map[string]glue.Type {
 	t.Helper()
-	python, err := exec.LookPath("python3")
-	if err != nil {
-		t.Skip("python3 is not on the PATH")
-	}
+	python := pythontest.Require(t)
 	script := `import json
 from csdfbmc.values import *
 from csdfbmc.checks_requests import describe_types

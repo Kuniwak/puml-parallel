@@ -8,9 +8,6 @@ import (
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
-	"github.com/Kuniwak/puml-parallel/v14/cover"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/ircover"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfpromote/csdfpromotecmd"
 	"github.com/google/go-cmp/cmp"
@@ -27,20 +24,12 @@ func TestTheJqProgramOfTheReadmeJoinsTheOriginsOfEachEdgeItem(t *testing.T) {
 	}
 	// Setup
 	ir := "testdata/receipts.json"
-	bs, err := os.ReadFile(ir)
-	if err != nil {
-		t.Fatal(err)
-	}
-	d, err := core.UnmarshalDiagram(bs)
-	if err != nil {
-		t.Fatal(err)
-	}
-	var universe strings.Builder
-	if err := cover.WriteKeys(&universe, ircover.New(d).Universe()); err != nil {
-		t.Fatal(err)
+	spy := cli.SpyProcInout()
+	if exit := tools.NewSubcommandFunc("csdfircover", Description, Subcommands())([]string{"universe", ir}, spy.New()); exit != 0 {
+		t.Fatalf("csdfircover universe: want 0, got %d: %s", exit, spy.Stderr.String())
 	}
 	jq := exec.Command("jq", "-c", "--slurpfile", "ir", ir, "-f", "../../../examples/csdfpromote/origins.jq")
-	jq.Stdin = strings.NewReader(universe.String())
+	jq.Stdin = strings.NewReader(spy.Stdout.String())
 
 	// Execute
 	out, err := jq.Output()

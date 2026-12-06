@@ -14,18 +14,16 @@ func SpellWith(g Glue) core.Spell {
 		if err := Recorded(recorded, g); err != nil {
 			return clause.And{}, &Error{err}
 		}
-		var out clause.And
-		for _, c := range clause.Flat(f) {
-			if !plainAtom(c) {
-				written, err := WriteClause(g, clause.And{Conjuncts: []clause.Formula{c}}, role)
-				if err != nil {
-					return clause.And{}, &Error{err}
-				}
-				c = written.Conjuncts[0]
+		return clause.MapConjuncts(f, func(c clause.Formula) (clause.Formula, error) {
+			if plainAtom(c) {
+				return c, nil
 			}
-			out.Conjuncts = append(out.Conjuncts, c)
-		}
-		return out, nil
+			written, err := WriteClause(g, clause.And{Conjuncts: []clause.Formula{c}}, role)
+			if err != nil {
+				return nil, &Error{err}
+			}
+			return written.Conjuncts[0], nil
+		})
 	}
 }
 

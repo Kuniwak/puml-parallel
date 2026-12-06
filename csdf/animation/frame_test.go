@@ -14,7 +14,7 @@ func TestFrameOfShouldSeparateEmptiedAndUnchangedVariables(t *testing.T) {
 	got := FrameOf(c)
 
 	// Assert
-	want := Frame{Rest: `@eq(d', "on") ∧ @eq(e', f)`, Emptied: []string{"a"}, Unchanged: []string{"b", "c"}}
+	want := Frame{Rest: `@eq(d', "on") ∧ @eq(e', f)`, RestLines: []string{`@eq(d', "on")`, "@eq(e', f)"}, Emptied: []string{"a"}, Unchanged: []string{"b", "c"}}
 	if diff := cmp.Diff(want, got); diff != "" {
 		t.Errorf("FrameOf() mismatch (-want +got):\n%s", diff)
 	}

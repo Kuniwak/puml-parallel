@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/lint"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/rendering"
@@ -31,7 +32,7 @@ func NewMainFunc() cli.MainFunc[*Options] {
 			return rewriteInput(opts, inout)
 		}
 
-		rules := lint.DefaultRules()
+		var glueRules []lint.Rule
 		var glueErr error
 		if opts.Glue.Given() {
 			g, closeGlue, err := csdfbmc.LintGlue(opts.Glue, inout.Env, inout.Stderr)
@@ -39,22 +40,26 @@ func NewMainFunc() cli.MainFunc[*Options] {
 				return &tools.ExitStatusError{Status: 2, Message: err.Error()}
 			}
 			defer closeGlue()
-			rules = append(rules, lint.GlueRules(g, func(err error) { glueErr = errors.Join(glueErr, err) })...)
+			glueRules = lint.GlueRules(g, func(err error) { glueErr = errors.Join(glueErr, err) })
 		}
 
 		var findings []lint.Finding
-		err := tools.WithLift(opts.Glue.Command, inout, func(lift coreio.Lift) error {
-			inputs := make([]*lint.Input, 0, len(opts.Inputs))
+		err := tools.WithSpelling(opts.Glue.Command, inout, func(lift coreio.Lift, spell core.Spell) error {
+			rules := append(lint.DefaultRules(spell), glueRules...)
+			sources := make([]lint.Source, 0, len(opts.Inputs))
 			for _, input := range opts.Inputs {
-				in, err := lint.NewInput(input.Name, input.Bytes, lift)
-				if err != nil {
-					return &tools.ExitStatusError{Status: 2, Message: err.Error()}
-				}
-				var unlifted *rendering.Error
-				if errors.As(in.ParseErr, &unlifted) {
-					return fmt.Errorf("%s: %w", input.Name, in.ParseErr)
-				}
-				inputs = append(inputs, in)
+				sources = append(sources, lint.Source{File: input.Name, Content: input.Bytes})
+			}
+			inputs, err := lint.ReadInputs(sources, lift)
+			var unreadable *lint.InputError
+			var unlifted *rendering.Error
+			switch {
+			case errors.As(err, &unreadable):
+				return &tools.ExitStatusError{Status: 2, Message: err.Error()}
+			case errors.As(err, &unlifted):
+				return err
+			case err != nil:
+				return fmt.Errorf("csdflintcmd.NewMainFunc: %w", err)
 			}
 			findings = lint.RunAll(rules, inputs)
 			return nil

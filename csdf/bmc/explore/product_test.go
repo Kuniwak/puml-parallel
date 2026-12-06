@@ -104,7 +104,7 @@ func TestPrunedProductAsksTheChecksTheFullProductWouldWithoutDuplicates(t *testi
 
 			// Execute
 			var out []string
-			err := prunedProduct(levels, steps, nil, nil, func(prefix []*value.Value, _ map[string]*value.Value) (bool, error) {
+			err := prunedProduct(levels, steps, func([]*value.Value, string) {}, func(_, _ []*value.Value) {}, func(prefix []*value.Value, _ map[string]*value.Value) (bool, error) {
 				out = append(out, fmt.Sprint(prefix))
 				return true, nil
 			})
@@ -174,7 +174,7 @@ func TestPrunedProductGivesEachStepWhatTheStepsBeforeItBound(t *testing.T) {
 
 			// Execute
 			var got []string
-			err := prunedProduct(levels, []stepFn{nil, tc.First, second}, nil, nil, func(prefix []*value.Value, bound map[string]*value.Value) (bool, error) {
+			err := prunedProduct(levels, []stepFn{nil, tc.First, second}, func([]*value.Value, string) {}, func(_, _ []*value.Value) {}, func(prefix []*value.Value, bound map[string]*value.Value) (bool, error) {
 				got = append(got, fmt.Sprint(prefix, " ", bound))
 				return true, nil
 			})
