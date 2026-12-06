@@ -256,3 +256,28 @@ func TestPrintTermWithShouldWriteEachFreeVariableAsGiven(t *testing.T) {
 		t.Errorf("PrintTermWith() = %q, want %q", got, want)
 	}
 }
+
+func TestNeedsStep2SaysWhetherOnlyTheGrammarOfStep2WritesTheFormula(t *testing.T) {
+	tests := map[string]struct {
+		f    Formula
+		want bool
+	}{
+		"true":                    {f: And{}, want: false},
+		"an atom":                 {f: and(atom(Text("a"), hole(pre("x")))), want: false},
+		"a builtin":               {f: and(eq(pre("x"), pre("y"))), want: true},
+		"an ∃":                    {f: and(Exists{Type: "T", Body: and(atom(Text("a")))}), want: true},
+		"an atom beside an ∃":     {f: and(atom(Text("a")), Exists{Type: "T", Body: and(atom(Text("b")))}), want: true},
+		"a builtin in a nested ∧": {f: and(and(eq(pre("x"), pre("y")))), want: true},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			got := NeedsStep2(tt.f)
+
+			// Assert
+			if got != tt.want {
+				t.Errorf("NeedsStep2(%#v) = %v, want %v", tt.f, got, tt.want)
+			}
+		})
+	}
+}

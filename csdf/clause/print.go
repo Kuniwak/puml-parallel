@@ -36,6 +36,24 @@ func Print(f Formula) (string, error) {
 	return pr.and(n, 0)
 }
 
+// NeedsStep2 says whether f holds a builtin or an ∃, which only the
+// grammar of step 2 of docs/NO_BUILTIN_SYNTAX.md writes: Parse reads Print(f)
+// back when it does not.
+func NeedsStep2(f Formula) bool {
+	switch f := f.(type) {
+	case And:
+		for _, c := range f.Conjuncts {
+			if NeedsStep2(c) {
+				return true
+			}
+		}
+		return false
+	case Builtin, Exists:
+		return true
+	}
+	return false
+}
+
 // PrintTerm writes the term t as a hole's content writes it, ${t}: t
 // stands under no binder, so an index in it is an error.
 func PrintTerm(t Term) (string, error) {
