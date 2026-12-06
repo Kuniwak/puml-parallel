@@ -322,6 +322,27 @@ tree file, or against the current directory when the tree is read from standard
 input; `-base` overrides both. See
 [COMPOSITION_TREE.md](docs/COMPOSITION_TREE.md) for the full format.
 
+## Reading CSPm
+
+`cspmcsdf` writes a process of a CSPm script, the machine-readable CSP of FDR,
+as a diagram, so that a specification written in CSPm is checked against a
+diagram (`csdfrefinement -m t`), and a process from the literature is checked
+to mean the same here. The process is explored by the operational semantics
+of CSP: a state for each process term it reaches, labelled with the term, a τ
+as an edge on `tau`, and termination as the end edge. `cspmparse` prints the
+syntax tree of a script as JSON, as `csdfparse` does of a diagram. Both read
+the fragment without data: channels that carry no value, and `STOP`, `SKIP`,
+`->`, `[]`, `|~|`, `;`, `[| |]`, `[ || ]`, `|||`, `\` and `[[ <- ]]`. See
+[CSPM.md](docs/CSPM.md).
+
+```console
+$ cspmparse examples/cspmcsdf/vending_machine.csp
+$ cspmcsdf examples/cspmcsdf/vending_machine.csp SYS
+$ cspmcsdf examples/cspmcsdf/vending_machine.csp VM > VM.puml
+$ cspmcsdf examples/cspmcsdf/vending_machine.csp SYS > SYS.puml
+$ csdfrefinement -m t VM.puml SYS.puml
+```
+
 ## Diagram name
 
 The optional name on the `@startuml` line (`@startuml VendingMachine`) carries no
@@ -2554,6 +2575,7 @@ daemon's `-env` gives. Run `csdfreplcmd help` for the full command list.
 - [Syntax](docs/SYNTAX.md) - Syntax documentation
 - [Composition Tree](docs/COMPOSITION_TREE.md) - The JSON format read by `csdfcompplantuml`
 - [Promotion](docs/PROMOTION.md) - The directives read by `csdfpromote`
+- [CSPm](docs/CSPM.md) - The fragment of CSPm read by `cspmparse` and `cspmcsdf`
 - [Glue commands](docs/GLUE_COMMANDS.md) - How a tool names a glue, from the major release
 - [Glossary](docs/GLOSSARY.md) - Term definitions
 

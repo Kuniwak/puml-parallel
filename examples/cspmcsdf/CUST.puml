@@ -1,0 +1,17 @@
+@startuml CUST
+state "CUST" as s0
+state "tea -> CUST |~| coffee -> CUST" as s1
+state "coffee -> CUST" as s2
+state "tea -> CUST" as s3
+[*] --> s0
+s0 --> s1 : coin
+s1 --> s2 : tau
+s1 --> s3 : tau
+s2 --> s0 : coffee
+s3 --> s0 : tea
+' CSDF-IGNORE-BEGIN
+note as definitions
+  CUST = coin -> (tea -> CUST |~| coffee -> CUST)
+end note
+' CSDF-IGNORE-END
+@enduml

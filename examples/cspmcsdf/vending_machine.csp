@@ -1,0 +1,8 @@
+-- A vending machine and a customer who chooses alone what to drink.
+channel coin, tea, coffee
+
+VM = coin -> (tea -> VM [] coffee -> VM)
+CUST = coin -> (tea -> CUST |~| coffee -> CUST)
+SYS = VM [| {| coin, tea, coffee |} |] CUST
+
+assert VM [T= SYS
