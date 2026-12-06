@@ -1,7 +1,6 @@
 package csdftutorcmd
 
 import (
-	"os/exec"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -50,7 +49,6 @@ func TestMainWritesTheTutorialWithEachDiagramDrawnInItsDirectory(t *testing.T) {
 }
 
 func TestMainDrawsEachDiagramAsCsdfsvgDoesWithoutPlantUMLWhenTold(t *testing.T) {
-	needNode(t)
 	// Setup
 	path := writeScenario(t, map[string]string{"scenario.json": oneStep, "1.md": "", "vm.puml": vmSource})
 	spy := cli.SpyProcInout()
@@ -151,14 +149,5 @@ func TestMainGivesTheAnimatorOfADiagramWithChecksTheCheckerOfIt(t *testing.T) {
 	want := `"checker":{"checks":` + strconv.Quote(checks) + `,"evaluator_module":` + strconv.Quote("csdfbmc.python_glue "+strconv.Quote(checks)) + `}`
 	if out := spy.Stdout.String(); !strings.Contains(out, want) || !strings.Contains(out, `"url":"https://pyodide/"`) {
 		t.Errorf("the animator does not carry the checker %s", want)
-	}
-}
-
-// needNode skips a test where node, the JavaScript runtime -js-cmd names
-// by default, is not on the PATH.
-func needNode(t *testing.T) {
-	t.Helper()
-	if _, err := exec.LookPath("node"); err != nil {
-		t.Skip("node is not on the PATH")
 	}
 }

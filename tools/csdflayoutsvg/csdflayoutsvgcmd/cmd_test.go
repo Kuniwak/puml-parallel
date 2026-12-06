@@ -2,7 +2,6 @@ package csdflayoutsvgcmd
 
 import (
 	"encoding/json"
-	"os/exec"
 	"strings"
 	"testing"
 
@@ -22,17 +21,7 @@ func run(t *testing.T, args []string, stdin string) (int, string, string) {
 	return status, spy.Stdout.String(), spy.Stderr.String()
 }
 
-// needNode skips a test where node, the JavaScript runtime -js-cmd names
-// by default, is not on the PATH.
-func needNode(t *testing.T) {
-	t.Helper()
-	if _, err := exec.LookPath("node"); err != nil {
-		t.Skip("node is not on the PATH")
-	}
-}
-
 func TestNewMainFuncWritesTheLayoutAsSVG(t *testing.T) {
-	needNode(t)
 	doc := layout.Doc{Kind: layout.DocKind, Version: layout.DocVersion, Width: 10, Height: 10, Font: layout.Font{Family: "f", Size: 13},
 		Groups: []layout.Group{{Class: "entity", ID: "ent0001", Name: "a", Shapes: []layout.Shape{{Kind: "rect", W: 5, H: 5, Fill: "#fff"}}}}}
 	raw, err := json.Marshal(doc)
