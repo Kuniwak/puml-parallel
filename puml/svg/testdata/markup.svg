@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="275.91" height="444.7" viewBox="0 0 275.91 444.7" font-family="Helvetica, Arial, &apos;Hiragino Sans&apos;, &apos;Noto Sans CJK JP&apos;, sans-serif" font-size="13">
 <g class="entity" id="ent0001" data-qualified-name="a" data-source-line="2">
 <rect x="69.56" y="166" width="194.35" height="91.6" rx="10" ry="10" fill="#F1F1F1" stroke="#181818" stroke-width="0.5"/>
-<text x="142.31" y="186" font-size="14" textLength="48.85" lengthAdjust="spacing" xml:space="preserve"><tspan>Say &quot;hi&quot;</tspan></text>
+<text x="110.56" y="186" font-size="14" textLength="112.35" lengthAdjust="spacing" xml:space="preserve"><tspan>Say \hi |~| [[x]] </tspan><tspan text-decoration="underline" fill="#00F">b</tspan><tspan> ~</tspan></text>
 <text x="131.33" y="204.2" font-size="14" textLength="70.81" lengthAdjust="spacing" xml:space="preserve"><tspan>second line</tspan></text>
 <line x1="69.56" y1="214.4" x2="263.91" y2="214.4" fill="none" stroke="#181818" stroke-width="0.5"/>
 <text x="79.56" y="232.4" font-size="12" textLength="6" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#0b57d0">x</tspan></text>

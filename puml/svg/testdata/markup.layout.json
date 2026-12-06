@@ -34,13 +34,21 @@
     },
     {
      "kind": "text",
-     "x": 142.31,
+     "x": 110.56,
      "y": 186,
-     "w": 48.85,
+     "w": 112.35,
      "size": 14,
      "spans": [
       {
-       "text": "Say \"hi\""
+       "text": "Say \\hi |~| [[x]] "
+      },
+      {
+       "text": "b",
+       "underline": true,
+       "color": "#00F"
+      },
+      {
+       "text": " ~"
       }
      ]
     },
