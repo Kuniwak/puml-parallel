@@ -97,39 +97,58 @@ func TestCompileAsksTheDefinerOfEachConstantOfTheEnvironment(t *testing.T) {
 	}
 }
 
-func TestCompileFailsWhenTheDefinerFails(t *testing.T) {
-	// Setup
+func TestCompileFailsWritingNothing(t *testing.T) {
 	failing := func(glue.DefineRequest) (*string, error) { return nil, errFailed }
-	var sb strings.Builder
-
-	// Execute
-	err := target.CompileDiagram(&sb, step2test.MustRead(t, defineSrc), target.NameLean, target.Ask{Define: failing, AskPrelude: target.NoPrelude})
-
-	// Assert
-	if err == nil || !strings.Contains(err.Error(), errFailed.Error()) {
-		t.Errorf("want the definer's error, got %v", err)
+	testCases := map[string]struct {
+		Source  string
+		Target  target.Name
+		Ask     target.Ask
+		WantErr string
+	}{
+		"when the definer fails": {
+			Source:  defineSrc,
+			Target:  target.NameLean,
+			Ask:     target.Ask{Define: failing, AskPrelude: target.NoPrelude},
+			WantErr: errFailed.Error(),
+		},
+		// The guard and the post are one atom text, read before the step and
+		// after it.
+		"an atom read before and after the step, to define": {
+			Source:  "@startuml\nstate \"s\" as s\ns : n ; Nat\n[*] --> s : @eq(n', 0)\ns --> s : tau ; $n > 0 ; $n' > 0\n@enduml\n",
+			Target:  target.NameIsabelle,
+			Ask:     target.Ask{Define: (&spy{}).define, AskPrelude: target.NoPrelude},
+			WantErr: "the atom $_0 > 0 is read with an argument after the step in one clause and before it in another",
+		},
+		"when the prelude fails": {
+			Source:  defineSrc,
+			Target:  target.NameIsabelle,
+			Ask:     target.Ask{Define: (&spy{}).define, AskPrelude: func() (string, error) { return "", errFailed }},
+			WantErr: errFailed.Error(),
+		},
+		"an ask with no prelude": {
+			Source:  defineSrc,
+			Target:  target.NameIsabelle,
+			Ask:     target.Ask{Define: (&spy{}).define},
+			WantErr: "prelude",
+		},
 	}
-	if sb.Len() != 0 {
-		t.Errorf("want nothing written, got %q", sb.String())
-	}
-}
+	for name, tc := range testCases {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			d := step2test.MustRead(t, tc.Source)
+			var sb strings.Builder
 
-func TestCompileRefusesToDefineAnAtomReadBeforeAndAfterTheStep(t *testing.T) {
-	// Setup: the guard and the post are one atom text, read before the step
-	// and after it.
-	src := "@startuml\nstate \"s\" as s\ns : n ; Nat\n[*] --> s : @eq(n', 0)\ns --> s : tau ; $n > 0 ; $n' > 0\n@enduml\n"
-	var s spy
-	var sb strings.Builder
+			// Execute
+			err := target.CompileDiagram(&sb, d, tc.Target, tc.Ask)
 
-	// Execute
-	err := target.CompileDiagram(&sb, step2test.MustRead(t, src), target.NameIsabelle, target.Ask{Define: s.define, AskPrelude: target.NoPrelude})
-
-	// Assert
-	if err == nil || !strings.Contains(err.Error(), "the atom $_0 > 0 is read with an argument after the step in one clause and before it in another") {
-		t.Errorf("want the atom refused, got %v", err)
-	}
-	if sb.Len() != 0 {
-		t.Errorf("want nothing written, got %q", sb.String())
+			// Assert
+			if err == nil || !strings.Contains(err.Error(), tc.WantErr) {
+				t.Errorf("want an error containing %q, got %v", tc.WantErr, err)
+			}
+			if sb.Len() != 0 {
+				t.Errorf("want nothing written, got %q", sb.String())
+			}
+		})
 	}
 }
 
@@ -239,39 +258,4 @@ func inOrder(indexes []int) bool {
 		}
 	}
 	return true
-}
-
-func TestCompileFailsWhenThePreludeFails(t *testing.T) {
-	// Setup
-	var s spy
-	var sb strings.Builder
-	ask := target.Ask{Define: s.define, AskPrelude: func() (string, error) { return "", errFailed }}
-
-	// Execute
-	err := target.CompileDiagram(&sb, step2test.MustRead(t, defineSrc), target.NameIsabelle, ask)
-
-	// Assert
-	if err == nil || !strings.Contains(err.Error(), errFailed.Error()) {
-		t.Errorf("want the prelude's error, got %v", err)
-	}
-	if sb.Len() != 0 {
-		t.Errorf("want nothing written, got %q", sb.String())
-	}
-}
-
-func TestCompileRefusesAnAskWithNoPrelude(t *testing.T) {
-	// Setup
-	var s spy
-	var sb strings.Builder
-
-	// Execute
-	err := target.CompileDiagram(&sb, step2test.MustRead(t, defineSrc), target.NameIsabelle, target.Ask{Define: s.define})
-
-	// Assert
-	if err == nil || !strings.Contains(err.Error(), "prelude") {
-		t.Errorf("want the missing prelude refused, got %v", err)
-	}
-	if sb.Len() != 0 {
-		t.Errorf("want nothing written, got %q", sb.String())
-	}
 }
