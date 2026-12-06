@@ -136,6 +136,7 @@ type Unrefused struct {
 // make whatever its guards.
 type Result struct {
 	Trace     Trace
+	Reading   Reading
 	Steps     []Step
 	Refused   []RefusalStep
 	Rejection *Rejection
@@ -145,11 +146,11 @@ type Result struct {
 // Accepted reports whether the trace passed the check with every guard true.
 func (r Result) Accepted() bool { return r.Rejection == nil && r.Unrefused == nil }
 
-// CheckAll checks every trace against d under m, in order.
-func CheckAll(m Match, d *core.Diagram, traces []Trace) []Result {
+// CheckAll checks every trace against d under m and reading, in order.
+func CheckAll(m Match, reading Reading, d *core.Diagram, traces []Trace) []Result {
 	results := make([]Result, 0, len(traces))
 	for _, trace := range traces {
-		results = append(results, Check(m, d, trace))
+		results = append(results, Check(m, reading, d, trace))
 	}
 	return results
 }
@@ -222,14 +223,14 @@ func (g graph) tauClosure(states map[string]bool) map[string]bool {
 // yields finitely many paths, and paths that would go round one are left out.
 // The clauses are not evaluated here; the result carries them so that the
 // caller can state the obligation.
-func Check(m Match, d *core.Diagram, t Trace) Result {
+func Check(m Match, reading Reading, d *core.Diagram, t Trace) Result {
 	g := graphOf(d)
 	trace := t.Events
 
 	states := g.tauClosure(map[string]bool{d.Init: true})
 	for i := 0; ; i++ {
 		if u := g.unrefused(m, states, t.Refusals, i); u != nil {
-			return Result{Trace: t, Unrefused: u}
+			return Result{Trace: t, Reading: reading, Unrefused: u}
 		}
 		if i == len(trace) {
 			break
@@ -251,7 +252,7 @@ func Check(m Match, d *core.Diagram, t Trace) Result {
 			if len(refusing) > 0 {
 				paths = slices.DeleteFunc(paths, func(p PrefixPath) bool { return !refusing[p.Dst] })
 			}
-			return Result{Trace: t, Rejection: &Rejection{
+			return Result{Trace: t, Reading: reading, Rejection: &Rejection{
 				Index:    i,
 				Event:    event,
 				States:   sorted(states),
@@ -280,7 +281,7 @@ func Check(m Match, d *core.Diagram, t Trace) Result {
 		}
 		refused = append(refused, rs)
 	}
-	return Result{Trace: t, Steps: steps, Refused: refused}
+	return Result{Trace: t, Reading: reading, Steps: steps, Refused: refused}
 }
 
 // refuses says whether s is stable and has no edge for any of events.

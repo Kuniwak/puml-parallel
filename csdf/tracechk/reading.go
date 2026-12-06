@@ -1,0 +1,13 @@
+package tracechk
+
+// Reading is what Check asks of the runs of a diagram for a trace to be one
+// of it.
+type Reading int
+
+const (
+	// ReadingMust takes a trace as one of the diagram when, after every
+	// prefix, no stable state the diagram may be in refuses the next event:
+	// an environment offering the events one at a time is guaranteed to have
+	// each accepted.
+	ReadingMust Reading = iota
+)

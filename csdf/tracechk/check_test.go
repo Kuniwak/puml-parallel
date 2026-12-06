@@ -129,7 +129,7 @@ func TestCheck(t *testing.T) {
 			d := read(t, tc.Diagram)
 
 			// Execute
-			result := tracechk.Check(tc.Match, d, tracechk.Trace{Events: tc.Trace})
+			result := tracechk.Check(tc.Match, tracechk.ReadingMust, d, tracechk.Trace{Events: tc.Trace})
 
 			// Assert
 			if tc.WantSteps != nil {
@@ -260,7 +260,7 @@ func TestCheckRefusals(t *testing.T) {
 			d := read(t, tc.Diagram)
 
 			// Execute
-			got := tracechk.Check(tracechk.MatchExact, d, tc.Trace)
+			got := tracechk.Check(tracechk.MatchExact, tracechk.ReadingMust, d, tc.Trace)
 
 			// Assert
 			if diff := cmp.Diff(tc.WantResult(t, d, tc.Trace), got); diff != "" {
