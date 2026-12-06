@@ -1,3 +1,7 @@
+// Package gocheck is csdfirbmc's CLI over a walk whose side is compiled in
+// (docs/GO_GLUE.md, The executable): it reads csdfirbmc's arguments, walks
+// with csdf/bmc/explore and reports what it found as csdfirbmc does, in
+// text or in JSON (csdf/bmc/report).
 package gocheck
 
 import (
@@ -9,6 +13,7 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/explore"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/inprocess"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/report"
 )
 
 // options are the arguments of csdfirbmc the executable takes.
@@ -59,7 +64,7 @@ func parse(args []string, stderr io.Writer) (*options, error) {
 	fs.Usage = func() {
 		fmt.Fprintln(stderr, "Usage: csdfirbmc-go <diagram.json> [--max-states N] [--env NAME=true|false]... [--all] [--json] [--cone] [--por] [--symmetry] [--stats]")
 	}
-	fs.IntVar(&o.maxStates, "max-states", explore.DefaultMaxStates, "stop after this many states")
+	fs.IntVar(&o.maxStates, "max-states", report.DefaultMaxStates, "stop after this many states")
 	fs.Var(envFlag(o.env), "env", "give the declared function NAME the value true or false (repeatable)")
 	fs.BoolVar(&o.json, "json", false, "print the result as JSON")
 	fs.BoolVar(&o.all, "all", false, "list every finding instead of one per shape with a count")
@@ -131,11 +136,11 @@ func Main(args []string, stdout, stderr io.Writer, atoms inprocess.Atoms, module
 		fmt.Fprintf(stderr, "csdfirbmc: %v\n", err)
 		return 2
 	}
-	rep := Report{Ghosts: module.Checks.GhostNames(), Bound: o.maxStates, All: o.all, Reductions: o.reductions()}
+	rep := report.Report{Ghosts: module.Checks.GhostNames(), Bound: o.maxStates, All: o.all, Reductions: o.reductions()}
 	if o.json {
-		WriteJSON(stdout, r, rep)
+		report.WriteJSON(stdout, r, rep)
 	} else {
-		WriteText(stdout, r, rep)
+		report.WriteText(stdout, r, rep)
 	}
 	if len(r.Deadlocks) > 0 || len(r.Violations) > 0 {
 		return 1

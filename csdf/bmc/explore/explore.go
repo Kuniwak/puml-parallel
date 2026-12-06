@@ -7,13 +7,11 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/report"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
 )
-
-// DefaultMaxStates is csdfirbmc's bound on the states a walk adds.
-const DefaultMaxStates = 100_000
 
 // Options are how a walk goes: MaxStates, positive, bounds the states it
 // adds; Env gives the truth value of each function the checks module's
@@ -24,7 +22,7 @@ const DefaultMaxStates = 100_000
 // renaming of the IDs of the types the checks module declares SYMMETRIC
 // (symmetry reduction), asking it what only the glue's language answers,
 // and still expands and reports the state as met; nil walks without it;
-// Stats counts what each edge took (EdgeStats).
+// Stats counts what each edge took (report.EdgeStats).
 type Options struct {
 	MaxStates int
 	Env       map[string]bool
@@ -75,86 +73,6 @@ type Symmetry struct {
 	EnvironmentTellsApart EnvironmentTellsApart
 }
 
-// Result is what a walk found: the number of states it added, whether the
-// bound stopped it adding more, the states with no way out that cannot
-// end, the invariants broken at a state, each state at most once per
-// invariant, the states with no way out that a value beyond a sample
-// gives one, and the steps whose guard held but whose post admitted no
-// successor; the variables the cone of influence left out, in order;
-// and, with Options.Stats, what each edge took, the most valuations
-// checked first, then in the diagram's order.
-type Result struct {
-	States       int
-	Truncated    bool
-	Deadlocks    []Finding
-	BoundReached []BoundReached
-	Violations   []Violation
-	EmptyPosts   int
-	LeftOut      []string
-	Stats        []EdgeStats
-}
-
-// EdgeStats is what the walk took at an edge (csdfbmc/explore.py,
-// EdgeStats): Edge names it and Index is its place among the diagram's
-// edges, from 0, which tells apart edges named alike; Tried, the values of its fields in the full product the
-// walk ranges over; Pruned, those of them dropped without being offered;
-// GuardEvaluated, the conjuncts of its guard evaluated, each up to the
-// first false; PrunedBy, how many of Pruned each kind of pruning step
-// dropped, by its kind (PrunedEdge, PrunedDrawn, or the kind of the
-// conjunct that rejected them, conjunctKind), only kinds that dropped some;
-// GuardHeld, the values the whole guard held of; Checked, the
-// valuations after the step checked against its post; Successors, the
-// successors they gave; Ranged, what nothing determined, which ranged
-// over its type, a field as ?name and a value after the step as name',
-// in order.
-type EdgeStats struct {
-	Edge           string
-	Index          int
-	Tried          int
-	Pruned         int
-	PrunedBy       map[string]int
-	GuardEvaluated int
-	GuardHeld      int
-	Checked        int
-	Successors     int
-	Ranged         []string
-}
-
-// The kinds of pruning step EdgeStats.PrunedBy counts besides the kinds
-// of conjuncts: PrunedEdge, an edge dropped as a whole, before its fields
-// range, by a test of the state no value of them passes (planner.dead);
-// PrunedDrawn, the values a level drawn from the keys or entries of a map
-// leaves out; the valuations of an input function leave out none of what
-// tried counts.
-const (
-	PrunedEdge  = "edge"
-	PrunedDrawn = "drawn"
-)
-
-// BoundReached is a state with no way out that a value beyond a sample
-// gives one: Witness is the step those values enable, as taken, or "the
-// end edge".
-type BoundReached struct {
-	Witness string
-	Finding
-}
-
-// Finding is a state the walk found: its control state, the values of its
-// variables in declaration order and of the ghosts in order, and the
-// events, as taken, from a start state to it as the walk first reached it.
-type Finding struct {
-	State  string
-	Values []*value.Value
-	Ghosts []*value.Value
-	Trace  []string
-}
-
-// Violation is an invariant broken at a state.
-type Violation struct {
-	Invariant string
-	Finding
-}
-
 // Run walks the states of m reachable from its start states, breadth first,
 // in the order csdfirbmc walks them: the edges out of a state in the
 // diagram's order, the values of the fields each receives in the order of
@@ -162,7 +80,7 @@ type Violation struct {
 // about the atoms and the checks module, which gave checks. A diagram whose types hold a
 // sample, whose bound is told from a deadlock by values beyond it, is
 // refused.
-func Run(m *Model, checks glue.Checks, side Side, opts Options) (*Result, error) {
+func Run(m *Model, checks glue.Checks, side Side, opts Options) (*report.Result, error) {
 	w, err := newWalk(m, checks, side, opts)
 	if err != nil {
 		return nil, fmt.Errorf("explore.Run: %w", err)
@@ -195,7 +113,7 @@ type walk struct {
 	planner *planner
 	visited *value.Visited
 	parents []parent
-	result  Result
+	result  report.Result
 }
 
 func newWalk(m *Model, checks glue.Checks, side Side, opts Options) (*walk, error) {
@@ -341,7 +259,7 @@ func (w *walk) parts(s value.State) (string, []*value.Value, []*value.Value) {
 	return sid, s[1 : 1+n], s[1+n:]
 }
 
-func (w *walk) run() (*Result, error) {
+func (w *walk) run() (*report.Result, error) {
 	starts, err := w.successorValues(w.m.initPost, map[string]*value.Value{}, w.m.init, "the start edge")
 	if err != nil {
 		return nil, err
@@ -379,7 +297,7 @@ func (w *walk) run() (*Result, error) {
 				if witness == "" {
 					w.result.Deadlocks = append(w.result.Deadlocks, w.finding(id))
 				} else {
-					w.result.BoundReached = append(w.result.BoundReached, BoundReached{Witness: witness, Finding: w.finding(id)})
+					w.result.BoundReached = append(w.result.BoundReached, report.BoundReached{Witness: witness, Finding: w.finding(id)})
 				}
 			}
 		}
@@ -485,19 +403,19 @@ func (w *walk) visit(s value.State, p parent) error {
 		return fmt.Errorf("the state %s: %w", sid, err)
 	}
 	for _, name := range broken[0] {
-		w.result.Violations = append(w.result.Violations, Violation{Invariant: name, Finding: w.finding(id)})
+		w.result.Violations = append(w.result.Violations, report.Violation{Invariant: name, Finding: w.finding(id)})
 	}
 	return nil
 }
 
-func (w *walk) finding(id int) Finding {
+func (w *walk) finding(id int) report.Finding {
 	sid, vars, ghosts := w.parts(w.state(id))
 	var trace []string
 	for p := w.parents[id]; p.prev >= 0; p = w.parents[p.prev] {
 		trace = append(trace, p.label)
 	}
 	slices.Reverse(trace)
-	return Finding{State: sid, Values: vars, Ghosts: ghosts, Trace: trace}
+	return report.Finding{State: sid, Values: vars, Ghosts: ghosts, Trace: trace}
 }
 
 func (w *walk) before(sid string, vars []*value.Value, params map[string]*value.Value) map[string]*value.Value {

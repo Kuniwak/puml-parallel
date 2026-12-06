@@ -536,6 +536,21 @@ builds:
     ldflags:
       - -s -w -X github.com/Kuniwak/puml-parallel/v14/version.Version={{ .Version }}
 
+  - id: csdfiremit
+    main: ./tools/csdfiremit/main.go
+    binary: csdfiremit
+    goos:
+      - linux
+      - darwin
+      - windows
+    goarch:
+      - amd64
+      - arm64
+    env:
+      - CGO_ENABLED=0
+    ldflags:
+      - -s -w -X github.com/Kuniwak/puml-parallel/v14/version.Version={{ .Version }}
+
 archives:
   - id: default
     format_overrides:
@@ -577,6 +592,7 @@ archives:
       - csdfglue-isabelle
       - csdfglue-lean
       - csdfglue-go
+      - csdfiremit
       - csdfimpl
     files:
       - README.md

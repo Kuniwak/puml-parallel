@@ -22,6 +22,27 @@ const (
 // could not answer, or answered with one.
 type AtomLint func(atom clause.AtomWire, role Role) (string, error)
 
+// Glue is what the rule of a glue's language asks of it: whether it
+// answers lint, its language, and its answer to lint (glue.Client).
+type Glue interface {
+	Supports(op string) bool
+	Language() string
+	Lint(atom clause.AtomWire, role string) (string, error)
+}
+
+// GlueRule is the rule of the language of the glue g: AtomNotInLanguageRule
+// asking g, its failures to fail, when g answers lint, and
+// AtomLanguageUncheckedRule when it does not.
+func GlueRule(g Glue, fail func(error)) Rule {
+	if !g.Supports("lint") {
+		return AtomLanguageUncheckedRule{Language: g.Language()}
+	}
+	return AtomNotInLanguageRule{
+		Lint: func(atom clause.AtomWire, role Role) (string, error) { return g.Lint(atom, string(role)) },
+		Fail: fail,
+	}
+}
+
 // AtomNotInLanguageRule reports an atom the glue does not read. It is the
 // one rule that consults the language of the atoms, and only when a glue is
 // given: a glue answers without values, so nothing is evaluated and no state
@@ -135,4 +156,51 @@ func printedAtom(a clause.Atom) string {
 		return fmt.Sprintf("%v", a)
 	}
 	return s
+}
+
+// AtomLanguageUncheckedRule says of a file holding atoms that they are not
+// checked against the language of the glue given, which does not answer
+// lint, as a prover glue does not: AtomNotInLanguageRule cannot run, and
+// the run says so rather than pass over it. Its one finding is at the
+// first atom and of no edge, even when that atom is on an edge, the start
+// edge included: it says something of the whole file, which a line on one
+// edge is not to disable, so no CSDF-LINT-DISABLE line disables it. It
+// is a HINT: nothing is found wrong in the diagram, but a reader is not to
+// take a clean run for one whose atoms were checked.
+type AtomLanguageUncheckedRule struct {
+	Language string
+}
+
+func (AtomLanguageUncheckedRule) ID() string { return "atom-language-unchecked" }
+
+func (AtomLanguageUncheckedRule) Description() string {
+	return "The atoms of a file, when the glue given by -evaluator or -evaluator-module does not answer lint, so atom-not-in-language does not run on them."
+}
+
+func (r AtomLanguageUncheckedRule) Check(in *Input) []Finding {
+	d := in.Diagram
+	if d == nil {
+		return nil
+	}
+	line, found := 0, false
+	first := func(f clause.And, at int) {
+		clause.EachAtom(f, func(clause.Atom) {
+			if !found {
+				line, found = at, true
+			}
+		})
+	}
+	first(d.InitPost, d.InitLine)
+	for _, e := range d.Edges {
+		first(e.Guard, e.Line)
+		first(e.Post, e.Line)
+	}
+	for _, e := range d.Ends {
+		first(e.Guard, 0)
+	}
+	if !found {
+		return nil
+	}
+	return []Finding{{File: in.File, StartLine: line, EndLine: line, RuleID: r.ID(), Severity: SeverityHint,
+		Message: fmt.Sprintf("The atoms are not checked against the %s language: the %s glue does not answer lint, so atom-not-in-language does not run on them.", r.Language, r.Language)}}
 }

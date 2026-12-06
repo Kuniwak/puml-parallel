@@ -173,6 +173,19 @@ func TestCatalogListsUnusedLintDisable(t *testing.T) {
 	t.Error("unused-lint-disable is not in the catalog")
 }
 
+func TestCatalogListsTheRulesOfAGlueAfterTheDefaultRules(t *testing.T) {
+	// Execute
+	var ids []string
+	for _, r := range lint.Catalog()[len(lint.DefaultRules()):] {
+		ids = append(ids, r.ID)
+	}
+
+	// Assert
+	if diff := cmp.Diff([]string{"atom-not-in-language", "atom-language-unchecked", "unused-lint-disable"}, ids); diff != "" {
+		t.Errorf("(-want +got):\n%s", diff)
+	}
+}
+
 func TestUnusedLintDisableIsAlwaysOn(t *testing.T) {
 	// Setup: the default rules hold no unused-lint-disable, yet Run reports it.
 	in := mustInput(t, "a.puml", []byte("@startuml\nstate \"s0\" as s0\nstate \"s1\" as s1\n[*] --> s0\n' CSDF-LINT-DISABLE self-transition-divergence fair\ns0 --> s1 : tau\n@enduml\n"), coreio.NoLift)

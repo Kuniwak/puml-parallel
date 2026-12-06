@@ -2,6 +2,7 @@ package explore
 
 import (
 	"fmt"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/report"
 	"maps"
 	"slices"
 )
@@ -25,7 +26,7 @@ type observer interface {
 	counts() bool
 	// pruned is told the number n of the values of the fields, of those
 	// tried, that one pruning step dropped, by its kind
-	// (EdgeStats.PrunedBy).
+	// (report.EdgeStats.PrunedBy).
 	pruned(kind string, n int)
 	// held is told a value the whole guard held of and the successors it
 	// gave.
@@ -38,23 +39,23 @@ type observer interface {
 	ranged(what string)
 	// stats is what each edge took, nil when nothing was counted; an error
 	// when what each kind pruned does not add up to what was pruned.
-	stats(m *Model) ([]EdgeStats, error)
+	stats(m *Model) ([]report.EdgeStats, error)
 }
 
 // noObserver is told everything and counts nothing.
 type noObserver struct{}
 
-func (noObserver) enter(int)                         {}
-func (noObserver) leave()                            {}
-func (noObserver) tried(int)                         {}
-func (noObserver) offered()                          {}
-func (noObserver) conjunct()                         {}
-func (noObserver) counts() bool                      { return false }
-func (noObserver) pruned(string, int)                {}
-func (noObserver) held(int)                          {}
-func (noObserver) checked()                          {}
-func (noObserver) ranged(string)                     {}
-func (noObserver) stats(*Model) ([]EdgeStats, error) { return nil, nil }
+func (noObserver) enter(int)                                {}
+func (noObserver) leave()                                   {}
+func (noObserver) tried(int)                                {}
+func (noObserver) offered()                                 {}
+func (noObserver) conjunct()                                {}
+func (noObserver) counts() bool                             { return false }
+func (noObserver) pruned(string, int)                       {}
+func (noObserver) held(int)                                 {}
+func (noObserver) checked()                                 {}
+func (noObserver) ranged(string)                            {}
+func (noObserver) stats(*Model) ([]report.EdgeStats, error) { return nil, nil }
 
 // counter counts what the walk takes at each edge, by its index; what it
 // is told outside an edge it counts aside and drops.
@@ -64,7 +65,7 @@ type counter struct {
 	outside *edgeTally
 }
 
-// edgeTally is what the walk took at an edge so far (EdgeStats).
+// edgeTally is what the walk took at an edge so far (report.EdgeStats).
 type edgeTally struct {
 	tried, offered, conjuncts, held, successors, checked int
 	ranged                                               map[string]bool
@@ -111,8 +112,8 @@ func (c *counter) held(successors int) {
 
 // stats is what each edge took, the most valuations checked first, then
 // in the diagram's order.
-func (c *counter) stats(m *Model) ([]EdgeStats, error) {
-	out := make([]EdgeStats, 0, len(c.edges))
+func (c *counter) stats(m *Model) ([]report.EdgeStats, error) {
+	out := make([]report.EdgeStats, 0, len(c.edges))
 	for _, i := range slices.Sorted(maps.Keys(c.edges)) {
 		t := c.edges[i]
 		pruned, by := t.tried-t.offered, maps.Clone(t.prunedBy)
@@ -126,9 +127,9 @@ func (c *counter) stats(m *Model) ([]EdgeStats, error) {
 		if sum != pruned {
 			return nil, fmt.Errorf("internal error: %s pruned %d, but its kinds of pruning step %v add up to %d", m.edges[i].describe(), pruned, by, sum)
 		}
-		out = append(out, EdgeStats{Edge: m.edges[i].describe(), Index: i, Tried: t.tried, Pruned: pruned, PrunedBy: by,
+		out = append(out, report.EdgeStats{Edge: m.edges[i].describe(), Index: i, Tried: t.tried, Pruned: pruned, PrunedBy: by,
 			GuardEvaluated: t.conjuncts, GuardHeld: t.held, Checked: t.checked, Successors: t.successors, Ranged: slices.Sorted(maps.Keys(t.ranged))})
 	}
-	slices.SortStableFunc(out, func(a, b EdgeStats) int { return b.Checked - a.Checked })
+	slices.SortStableFunc(out, func(a, b report.EdgeStats) int { return b.Checked - a.Checked })
 	return out, nil
 }

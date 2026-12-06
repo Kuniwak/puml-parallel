@@ -175,6 +175,19 @@ class Glue:
         return spelling.lift(text, atom["primed"]) if spelling.bracketed(text) else None
 
 
+    def lint(self, atom: dict, role: str) -> str | None:
+        """Why the atom is not an atom of the glue in role, guard or post:
+        why the glue cannot render it, as it renders an atom of a clause
+        holding a marker; None when it can."""
+        if role not in ("guard", "post"):
+            raise ValueError(f"lint asks of an atom in the role 'guard' or 'post', not {role!r}")
+        try:
+            self.spelling.text({"and": [{"atom": atom}]})
+        except ValueError as e:
+            return str(e)
+        return None
+
+
 class Spelling:
     """How the glue of language spells the forms in a marker version: text
     renders a form, lift reads a text holding a bracket back (Glue.lift
@@ -677,11 +690,16 @@ def evaluator(args: list[str]) -> Callable[[dict], dict]:
     if len(args) != 1:
         raise ValueError(f"a natural-language glue takes one argument, its language, one of {', '.join(table.PUNCTUATION[MARKERS])}")
     glue = Glue(args[0])
+    def lint(r: dict) -> dict:
+        why = glue.lint(field(r, "atom"), field(r, "role"))
+        return {"ok": True} if why is None else {"ok": False, "why": why}
+
     requests = {
+        "lint": lint,
         "render": lambda r: {"atom": glue.render(field(r, "form"), field(r, "role"), field(r, "primed"))},
         "lift": lambda r: {"lifted": glue.lift(field(r, "atom"), field(r, "role"), r.get("markers", MARKERS))},
     }
-    return request_handler(glue.language, requests, ["lift"],
+    return request_handler(glue.language, requests, ["lift", "lint"],
                            lambda r: {"error": f"the {glue.language} glue provides rendering only, not {r.get('op')!r}"},
                            {"provides": ["rendering"], "markers": MARKERS, "reads": list(READS)})
 

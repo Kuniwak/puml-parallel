@@ -2,6 +2,7 @@ package explore
 
 import (
 	"errors"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/report"
 	"reflect"
 	"testing"
 
@@ -69,7 +70,7 @@ func TestRunRefusesBeforeTheWalkWhatCsdfbmcRefuses(t *testing.T) {
 			}
 
 			// Execute
-			_, err := Run(m, given, &fakeSide{}, Options{MaxStates: DefaultMaxStates})
+			_, err := Run(m, given, &fakeSide{}, Options{MaxStates: report.DefaultMaxStates})
 
 			// Assert
 			if !errors.As(err, reflect.New(reflect.TypeOf(tc.want)).Interface()) {
@@ -96,7 +97,7 @@ func TestRunAsksAConjunctBeforeTheEqualityBindingTheFieldItReads(t *testing.T) {
 	side := &fakeSide{guard: func(_ clause.AtomWire, vs []*value.Value) bool { return vs[0].BigInt().Sign() > 0 }}
 
 	// Execute
-	got, err := Run(m, checks, side, Options{MaxStates: DefaultMaxStates})
+	got, err := Run(m, checks, side, Options{MaxStates: report.DefaultMaxStates})
 
 	// Assert
 	if err != nil {
@@ -123,7 +124,7 @@ func TestRunAsksAConjunctReadingAFieldBoundFromAnEarlyFieldBeforeALaterFieldRang
 	}}
 
 	// Execute
-	_, err := Run(m, checks, side, Options{MaxStates: DefaultMaxStates})
+	_, err := Run(m, checks, side, Options{MaxStates: report.DefaultMaxStates})
 
 	// Assert
 	if err != nil {
@@ -171,7 +172,7 @@ func TestRunStartsWhatACheckFailsOnWithWhereItWasAsked(t *testing.T) {
 			checks.Types = map[string]glue.Type{"Small": {Domain: glue.Domain{Values: small}}}
 
 			// Execute
-			_, err := Run(m, checks, &failingSide{err: errSide}, Options{MaxStates: DefaultMaxStates})
+			_, err := Run(m, checks, &failingSide{err: errSide}, Options{MaxStates: report.DefaultMaxStates})
 
 			// Assert
 			if !errors.Is(err, errSide) || err.Error() != tc.want {
@@ -207,7 +208,7 @@ func TestRunStartsWhatTheSideFailsOnWithTheEdgeItAnsweredFor(t *testing.T) {
 				Environment: map[string]glue.Given{"f": {Function: true}}}
 
 			// Execute
-			_, err := Run(m, checks, &failingSide{err: errSide}, Options{MaxStates: DefaultMaxStates})
+			_, err := Run(m, checks, &failingSide{err: errSide}, Options{MaxStates: report.DefaultMaxStates})
 
 			// Assert
 			if !errors.Is(err, errSide) || err.Error() != tc.want {

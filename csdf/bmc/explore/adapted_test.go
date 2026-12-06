@@ -1,6 +1,7 @@
 package explore
 
 import (
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/report"
 	"slices"
 	"sync"
 	"testing"
@@ -54,7 +55,7 @@ func TestAdaptedGivesTheStatesAndTheStuckStatesTheWalkFinds(t *testing.T) {
 	// Setup
 	m := load(t, "testdata/printer_formal.json")
 	checks, side := printerSide()
-	want, err := Run(m, checks, side, Options{MaxStates: DefaultMaxStates})
+	want, err := Run(m, checks, side, Options{MaxStates: report.DefaultMaxStates})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -251,5 +252,58 @@ func TestAdaptedAnswersFromManyGoroutinesAsFromOne(t *testing.T) {
 				t.Errorf("state %d pair %d: %v at once, %v alone", i, j, got[i][j], want[i][j])
 			}
 		}
+	}
+}
+
+func TestAdaptedGivesTheChannelAndFieldsOfEachEdgeAndTheirValuesOfEachPair(t *testing.T) {
+	// Setup
+	m := load(t, "testdata/printer_formal.json")
+	checks, side := printerSide()
+	mo, err := Adapt(m, checks, side, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	initial, err := mo.Initial()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Execute
+	ls, err := mo.LabelledTransitions(initial[0])
+	if err != nil {
+		t.Fatal(err)
+	}
+	edges := mo.Edges()
+
+	// Verify
+	for i, e := range m.edges {
+		want := []model.Field{}
+		for _, f := range e.fields {
+			want = append(want, model.Field{Name: f.Name, Send: f.Send})
+		}
+		if edges[i].Channel != e.channel {
+			t.Errorf("edge %d: channel %q, want %q", i, edges[i].Channel, e.channel)
+		}
+		if diff := cmp.Diff(want, edges[i].Fields); diff != "" {
+			t.Errorf("edge %d: fields (-want +got):\n%s", i, diff)
+		}
+	}
+	var sizes []int64
+	for _, l := range ls {
+		if l.Edge < 0 {
+			if l.Values != nil {
+				t.Errorf("✓ carries values %v", l.Values)
+			}
+			continue
+		}
+		if got, want := len(l.Values), len(edges[l.Edge].Fields); got != want {
+			t.Fatalf("%q: %d values, want %d", l.Event, got, want)
+		}
+		if edges[l.Edge].Channel == "印刷" {
+			sizes = append(sizes, ints(l.Values)...)
+		}
+	}
+	if diff := cmp.Diff([]int64{1, 2, 3}, sizes); diff != "" {
+		t.Errorf("values of 印刷 (-want +got):\n%s", diff)
 	}
 }

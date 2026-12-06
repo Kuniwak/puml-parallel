@@ -3,6 +3,7 @@ package explore
 import (
 	"errors"
 	"fmt"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/report"
 	"maps"
 	"slices"
 	"strings"
@@ -775,7 +776,7 @@ func (pl *planner) offers(sid string, vars []*value.Value, e *edge, p *plan, yie
 	}
 	kept := func(prefix, values []*value.Value) {
 		if d := len(prefix); p.ranges[d] {
-			tl.dropped(PrunedDrawn, prefix, d+1, len(p.levels[d].values)-len(values))
+			tl.dropped(report.PrunedDrawn, prefix, d+1, len(p.levels[d].values)-len(values))
 		}
 	}
 	err := prunedProduct(levels, steps, rejected, kept, func(prefix []*value.Value, bound map[string]*value.Value) (bool, error) {
@@ -788,7 +789,7 @@ func (pl *planner) offers(sid string, vars []*value.Value, e *edge, p *plan, yie
 // fields with each of the valuations of its input functions, and gives
 // valuations, as offers counts them.
 func dropEdge(obs observer, p *plan, valuations int) int {
-	tally{obs: obs, p: p}.dropped(PrunedEdge, nil, 0, valuations)
+	tally{obs: obs, p: p}.dropped(report.PrunedEdge, nil, 0, valuations)
 	return valuations
 }
 
@@ -851,7 +852,7 @@ func (pl *planner) stepsHold(sid string, vars []*value.Value, e *edge, p *plan, 
 }
 
 // conjunctKind is the kind of the conjunct of guard s asks, as
-// EdgeStats.PrunedBy counts what it rejected: "bound" for an equality
+// report.EdgeStats.PrunedBy counts what it rejected: "bound" for an equality
 // binding a field, "atom", "exists", or the builtin's word without @.
 func conjunctKind(guard []formula, s step) string {
 	if s.b != nil {

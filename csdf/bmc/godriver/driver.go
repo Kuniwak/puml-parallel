@@ -13,12 +13,10 @@ import (
 	"io"
 	"slices"
 	"strconv"
-	"sync"
 
-	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/explore"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/gocheck"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/bfs"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/model"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/report"
 )
 
 // unsupported are csdfirbmc's options the driver does not support yet, by
@@ -47,14 +45,16 @@ func (r refused) isSet() bool      { return *r.given }
 type options struct {
 	maxStates int
 	jobs      int
+	witness   string
 }
 
 func parse(args []string, stderr io.Writer) (*options, error) {
 	o := &options{}
 	fs := flag.NewFlagSet("driver", flag.ContinueOnError)
 	fs.SetOutput(stderr)
-	fs.IntVar(&o.maxStates, "max-states", explore.DefaultMaxStates, "stop after this many states")
+	fs.IntVar(&o.maxStates, "max-states", report.DefaultMaxStates, "stop after this many states")
 	fs.IntVar(&o.jobs, "jobs", 1, "explore the states in this many goroutines; the report is the same")
+	fs.StringVar(&o.witness, "witness", "", "write under this directory, new or empty, a shortest trace covering each edge and each end, as csdftracechk reads a trace, in place of the report; needs the edge labels")
 	var json bool
 	fs.BoolVar(&json, "json", true, "print the report as JSON, the only form the driver prints")
 	given := make([]refused, len(unsupported))
@@ -88,7 +88,9 @@ func parse(args []string, stderr io.Writer) (*options, error) {
 // Main explores m by args, csdfirbmc's options of the exploration, needs
 // saying the parts the checks data needs of m, and prints the report to
 // stdout; the exit status: 0 when it found nothing, 1 when it found a
-// deadlock or a broken invariant, 2 when it could not explore.
+// deadlock or a broken invariant, 2 when it could not explore. With
+// --witness it writes the witnesses of m in place of the report
+// (writeWitnesses), with the exit status 0 unless it could not.
 func Main(args []string, stdout, stderr io.Writer, m model.Model, needs model.Needs) int {
 	o, err := parse(args, stderr)
 	if err == nil {
@@ -98,12 +100,15 @@ func Main(args []string, stdout, stderr io.Writer, m model.Model, needs model.Ne
 		fmt.Fprintln(stderr, err)
 		return 2
 	}
+	if o.witness != "" {
+		return mainWitness(o, stdout, stderr, m)
+	}
 	r, err := Explore(m, o.maxStates, o.jobs)
 	if err != nil {
 		fmt.Fprintln(stderr, err)
 		return 2
 	}
-	gocheck.WriteJSON(stdout, r, gocheck.Report{Ghosts: m.Ghosts(), Bound: o.maxStates})
+	report.WriteJSON(stdout, r, report.Report{Ghosts: m.Ghosts(), Bound: o.maxStates})
 	if len(r.Deadlocks) > 0 || len(r.Violations) > 0 {
 		return 1
 	}
@@ -117,77 +122,53 @@ type parent struct {
 	event string
 }
 
-// exploration is the states met, by number, and how each was reached.
+// exploration is the states met and how each was reached.
 type exploration struct {
-	m       model.Model
-	max     int
-	visited *value.Visited
-	states  []model.State
-	parents []parent
-	result  explore.Result
+	m        model.Model
+	frontier *bfs.Frontier
+	parents  []parent
+	result   report.Result
 }
 
 // Explore explores m breadth first, adding at most maxStates states, the
 // pairs of jobs states asked at once; the result is the same with any
 // jobs.
-func Explore(m model.Model, maxStates, jobs int) (*explore.Result, error) {
-	x := &exploration{m: m, max: maxStates, visited: value.NewVisited(value.NewInterner())}
+func Explore(m model.Model, maxStates, jobs int) (*report.Result, error) {
+	x := &exploration{m: m, frontier: bfs.New(maxStates)}
 	initial, err := m.Initial()
 	if err != nil {
 		return nil, err
 	}
 	for _, s := range initial {
-		if err := x.visit(s, parent{prev: -1}); err != nil {
-			return nil, err
-		}
-	}
-	for id := 0; id < len(x.states); {
-		end := min(len(x.states), id+jobs)
-		pairs, err := transitionsOf(m, x.states[id:end])
-		if err != nil {
-			return nil, err
-		}
-		for i, ts := range pairs {
-			if err := x.expand(id+i, ts); err != nil {
+		if _, added := x.frontier.Seed(s); added {
+			if err := x.added(s, parent{prev: -1}); err != nil {
 				return nil, err
 			}
 		}
-		id = end
 	}
-	x.result.States = len(x.states)
+	if err := bfs.Run(x.frontier, jobs, m.Transitions, x.expand); err != nil {
+		return nil, err
+	}
+	x.result.Truncated = x.frontier.Truncated
+	x.result.States = x.frontier.Len()
 	return &x.result, nil
-}
-
-// transitionsOf are the pairs out of each of states, asked at once.
-func transitionsOf(m model.Model, states []model.State) ([][]model.Transition, error) {
-	out := make([][]model.Transition, len(states))
-	errs := make([]error, len(states))
-	var wg sync.WaitGroup
-	for i, s := range states {
-		wg.Go(func() { out[i], errs[i] = m.Transitions(s) })
-	}
-	wg.Wait()
-	return out, errors.Join(errs...)
 }
 
 // expand takes the pairs ts out of the state id.
 func (x *exploration) expand(id int, ts []model.Transition) error {
-	nexts := slices.DeleteFunc(slices.Clone(ts), func(t model.Transition) bool { return t.Event == model.Tick })
 	if len(ts) == 0 {
 		if err := x.stuck(id); err != nil {
 			return err
 		}
 	}
-	for _, t := range nexts {
-		if _, ok := x.visited.Find(t.Next.Key()); ok {
+	for _, t := range ts {
+		if t.Event == model.Tick {
 			continue
 		}
-		if len(x.states) >= x.max {
-			x.result.Truncated = true
-			continue
-		}
-		if err := x.visit(t.Next, parent{prev: id, event: t.Event}); err != nil {
-			return err
+		if _, added := x.frontier.Add(t.Next); added {
+			if err := x.added(t.Next, parent{prev: id, event: t.Event}); err != nil {
+				return err
+			}
 		}
 	}
 	return nil
@@ -199,27 +180,23 @@ func (x *exploration) stuck(id int) error {
 	witness := ""
 	if b, ok := x.m.(model.BeyondSample); ok {
 		var err error
-		if witness, err = b.Witness(x.states[id]); err != nil {
+		if witness, err = b.Witness(x.frontier.State(id)); err != nil {
 			return err
 		}
 	}
 	if witness == "" {
 		x.result.Deadlocks = append(x.result.Deadlocks, x.finding(id))
 	} else {
-		x.result.BoundReached = append(x.result.BoundReached, explore.BoundReached{Witness: witness, Finding: x.finding(id)})
+		x.result.BoundReached = append(x.result.BoundReached, report.BoundReached{Witness: witness, Finding: x.finding(id)})
 	}
 	return nil
 }
 
-// visit adds s, reached by p, unless met before, and checks the
-// invariants of it.
-func (x *exploration) visit(s model.State, p parent) error {
-	id, added := x.visited.Add(s.Key())
-	if !added {
-		return nil
-	}
-	x.states = append(x.states, s)
+// added records s, just added, reached by p, and checks the invariants
+// of it.
+func (x *exploration) added(s model.State, p parent) error {
 	x.parents = append(x.parents, p)
+	id := len(x.parents) - 1
 	inv, ok := x.m.(model.Invariants)
 	if !ok {
 		return nil
@@ -229,17 +206,17 @@ func (x *exploration) visit(s model.State, p parent) error {
 		return err
 	}
 	for _, name := range broken {
-		x.result.Violations = append(x.result.Violations, explore.Violation{Invariant: name, Finding: x.finding(id)})
+		x.result.Violations = append(x.result.Violations, report.Violation{Invariant: name, Finding: x.finding(id)})
 	}
 	return nil
 }
 
-func (x *exploration) finding(id int) explore.Finding {
+func (x *exploration) finding(id int) report.Finding {
 	var trace []string
 	for p := x.parents[id]; p.prev >= 0; p = x.parents[p.prev] {
 		trace = append(trace, p.event)
 	}
 	slices.Reverse(trace)
-	s := x.states[id]
-	return explore.Finding{State: s.Control, Values: s.Values, Ghosts: s.Ghosts, Trace: trace}
+	s := x.frontier.State(id)
+	return report.Finding{State: s.Control, Values: s.Values, Ghosts: s.Ghosts, Trace: trace}
 }

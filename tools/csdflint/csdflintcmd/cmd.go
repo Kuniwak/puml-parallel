@@ -6,7 +6,6 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/gomarkers"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/lint"
@@ -43,10 +42,7 @@ func NewMainFunc() cli.MainFunc[*Options] {
 				return &tools.ExitStatusError{Status: 2, Message: err.Error()}
 			}
 			defer c.Close()
-			rules = append(rules, lint.AtomNotInLanguageRule{
-				Lint: func(atom clause.AtomWire, role lint.Role) (string, error) { return c.Lint(atom, string(role)) },
-				Fail: func(err error) { glueErr = errors.Join(glueErr, err) },
-			})
+			rules = append(rules, lint.GlueRule(c, func(err error) { glueErr = errors.Join(glueErr, err) }))
 		}
 
 		var findings []lint.Finding
@@ -88,18 +84,10 @@ func NewMainFunc() cli.MainFunc[*Options] {
 	}
 }
 
-// startGlue starts the glue -evaluator or -evaluator-module names, which has
-// to answer lint, its errors on the tool's standard error.
+// startGlue starts the glue -evaluator or -evaluator-module names, its
+// errors on the tool's standard error.
 func startGlue(opts *Options, inout *cli.ProcInout) (*glue.Client, error) {
-	c, err := csdfbmc.StartGlue(csdfbmc.GlueCommand{Evaluator: opts.Evaluator, EvaluatorModule: opts.EvaluatorModule, Python: opts.Python}, inout.Env, inout.Stderr)
-	if err != nil {
-		return nil, err
-	}
-	if !c.Supports("lint") {
-		c.Close()
-		return nil, fmt.Errorf("the %s glue does not answer lint, which csdflint asks of every atom", c.Language())
-	}
-	return c, nil
+	return csdfbmc.StartGlue(csdfbmc.GlueCommand{Evaluator: opts.Evaluator, EvaluatorModule: opts.EvaluatorModule, Python: opts.Python}, inout.Env, inout.Stderr)
 }
 
 // rewriteInput prints the one input rewritten through the glue opts names

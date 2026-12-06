@@ -22,8 +22,8 @@ var _ rendering.Glue = Rendering{}
 // rendering, with the marker version it renders among those it reads, is
 // refused.
 func (c *Client) Rendering() (Rendering, error) {
-	if !slices.Contains(c.provides, "rendering") {
-		return Rendering{}, fmt.Errorf("glue.Client.Rendering: the %s glue does not provide rendering, which composing needs", c.language)
+	if err := c.RequireServices("rendering"); err != nil {
+		return Rendering{}, fmt.Errorf("glue.Client.Rendering: %w, which composing needs", err)
 	}
 	if c.markers == "" || !slices.Contains(c.reads, c.markers) {
 		return Rendering{}, fmt.Errorf("glue.Client.Rendering: the %s glue's hello renders the marker version %q but reads %q", c.language, c.markers, c.reads)
