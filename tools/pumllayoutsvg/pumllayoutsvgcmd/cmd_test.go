@@ -21,6 +21,7 @@ func run(t *testing.T, args []string, stdin string) (int, string, string) {
 }
 
 func TestNewMainFuncWritesTheLayoutAsSVG(t *testing.T) {
+	// Setup
 	doc := layout.Doc{Kind: layout.DocKind, Version: layout.DocVersion, Width: 10, Height: 10, Font: layout.Font{Family: "f", Size: 13},
 		Groups: []layout.Group{{Class: "entity", ID: "ent0001", Name: "a", Shapes: []layout.Shape{{Kind: "rect", W: 5, H: 5, Fill: "#fff"}}}}}
 	raw, err := json.Marshal(doc)
@@ -39,7 +40,10 @@ func TestNewMainFuncWritesTheLayoutAsSVG(t *testing.T) {
 	}
 	for name, args := range tests {
 		t.Run(name, func(t *testing.T) {
+			// Execute
 			status, out, stderr := run(t, args, string(raw))
+
+			// Assert
 			if status != 0 {
 				t.Fatalf("want 0, got %d: %s", status, stderr)
 			}
@@ -65,7 +69,10 @@ func TestNewMainFuncRefuses(t *testing.T) {
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
+			// Execute
 			status, _, stderr := run(t, tt.args, tt.stdin)
+
+			// Assert
 			if status == 0 || !strings.Contains(stderr, tt.want) {
 				t.Errorf("want a refusal telling %q, got %d %q", tt.want, status, stderr)
 			}
