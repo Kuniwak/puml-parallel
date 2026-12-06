@@ -22,12 +22,15 @@ import (
 // writes them, (ID : Key) ⇸ Val: the map is of the type Key ⇸ Val. Blocks
 // are, by mode, the alias of the <<promote>> block that draws the family
 // there, for a reader that shows the local diagrams; outside the meaning.
+// File is the path the !include of the local diagram names, as written,
+// for the Origins of the edges promoted from it; outside the meaning too.
 type Family struct {
 	Map, ID  string
 	Key, Val types.Type
 	Local    *Diagram
 	Frozen   []string
 	Blocks   map[string]string
+	File     string
 }
 
 // States is what an instance of f may be: the local states of f.Local and
@@ -702,6 +705,15 @@ func provenance(moves []move) []Move {
 	return out
 }
 
+// origins are where the local edges of moves were read.
+func origins(moves []move) []Origin {
+	var out []Origin
+	for _, m := range moves {
+		out = append(out, Origin{File: m.f.File, Line: m.e.Line})
+	}
+	return out
+}
+
 // Move is one instance's part in an edge of a promoted diagram: the local
 // edge Edge, an index into Local.Edges of the family of the map Map, from
 // the local state Src to Dst, doing to its instance what Kind says.
@@ -742,7 +754,7 @@ func promoteAlone(p Promotion, m move, mode string, ch channelTypes) (Edge, erro
 		if err != nil {
 			return Edge{}, err
 		}
-		return Edge{Src: mode, Dst: mode, Event: Event{Channel: Tau}, Guard: g, Post: Conj(q, Unchanged(p.Vars[mode])), Moves: provenance([]move{m})}, nil
+		return Edge{Src: mode, Dst: mode, Event: Event{Channel: Tau}, Guard: g, Post: Conj(q, Unchanged(p.Vars[mode])), Moves: provenance([]move{m}), Origins: origins([]move{m})}, nil
 	}
 	fields, pins, err := carried(m)
 	if err != nil {
@@ -753,7 +765,7 @@ func promoteAlone(p Promotion, m move, mode string, ch channelTypes) (Edge, erro
 	if err := ch.declareEvent(ev, map[string]types.Type{f.ID: f.Key}, []move{m}); err != nil {
 		return Edge{}, err
 	}
-	return Edge{Src: mode, Dst: mode, Event: ev, Guard: Conj(pins, guard), Post: Conj(post, Unchanged(p.Vars[mode])), Moves: provenance([]move{m})}, nil
+	return Edge{Src: mode, Dst: mode, Event: ev, Guard: Conj(pins, guard), Post: Conj(post, Unchanged(p.Vars[mode])), Moves: provenance([]move{m}), Origins: origins([]move{m})}, nil
 }
 
 // carried are the fields of m's local event on the global event, and the
@@ -883,10 +895,11 @@ func promoteSync(p Promotion, s Sync, mode string, ch channelTypes) ([]Edge, err
 		}
 		out = append(out, Edge{
 			Src: mode, Dst: mode,
-			Event: Event{Channel: s.Event, Fields: merged},
-			Guard: Conj(append([]clause.And{{Conjuncts: distinct}, s.Guard, guard}, pins...)...),
-			Post:  Conj(post, Unchanged(p.Vars[mode])),
-			Moves: provenance(c),
+			Event:   Event{Channel: s.Event, Fields: merged},
+			Guard:   Conj(append([]clause.And{{Conjuncts: distinct}, s.Guard, guard}, pins...)...),
+			Post:    Conj(post, Unchanged(p.Vars[mode])),
+			Moves:   provenance(c),
+			Origins: origins(c),
 		})
 	}
 	return out, nil

@@ -174,7 +174,8 @@ func readVars(s string, docs []VarDoc, vars map[string][]string, ts map[string]t
 }
 
 // EdgeDoc is an edge: its event as its channel and its fields in order,
-// its guard and post, and its line. Label is derived from the channel and
+// its guard and post, and its line; and, for an edge of a promoted diagram
+// made of local edges, their origins, left out for any other edge. Label is derived from the channel and
 // the fields (Event.Label) for a reader of the JSON; a reader in Go refuses
 // one that is not.
 type EdgeDoc struct {
@@ -186,6 +187,14 @@ type EdgeDoc struct {
 	Guard   []FormulaDoc `json:"guard"`
 	Post    []FormulaDoc `json:"post"`
 	Line    int          `json:"line"`
+	Origins []OriginDoc  `json:"origins,omitempty"`
+}
+
+// OriginDoc is where a reader read a local edge (Origin): the file the
+// !include of its family names, as written, and its line there.
+type OriginDoc struct {
+	File string `json:"file"`
+	Line int    `json:"line"`
 }
 
 // FieldDoc is a field of an event, its direction as Field.Dir writes it.
@@ -587,6 +596,9 @@ func diagramDocOf(d *Diagram) (DiagramDoc, error) {
 		for _, f := range e.Event.Fields {
 			ed.Fields = append(ed.Fields, FieldDoc{Dir: f.Dir(), Name: f.Name})
 		}
+		for _, o := range e.Origins {
+			ed.Origins = append(ed.Origins, OriginDoc(o))
+		}
 		if ed.Guard, err = formulaDocsOf(e.Guard); err != nil {
 			return DiagramDoc{}, fmt.Errorf("%s --> %s : %s: %w", e.Src, e.Dst, ed.Label, err)
 		}
@@ -665,6 +677,9 @@ func (doc DiagramDoc) diagram() (*Diagram, error) {
 				return nil, fmt.Errorf("the edge on %s: %w", ed.Channel, err)
 			}
 			e.Event.Fields = append(e.Event.Fields, f)
+		}
+		for _, o := range ed.Origins {
+			e.Origins = append(e.Origins, Origin(o))
 		}
 		if ed.Label != e.Event.Label() {
 			return nil, fmt.Errorf("the edge on %s is labelled %q, but its channel and fields make %q", ed.Channel, ed.Label, e.Event.Label())
