@@ -65,7 +65,7 @@ func findings(doc, fresh layout.Doc, m layout.Mismatch) []lintreport.Row {
 			row(doc.Source, g, "state-not-in-source", fmt.Sprintf("the drawing draws the state %s, which the source does not have: remove it from the drawing, or write it in the source", g.Name))
 		}
 	}
-	for _, r := range m.Relabelled {
+	for _, r := range m.Relabelled() {
 		row(doc.Source, r.Source, "edge-label-outdated", fmt.Sprintf("the drawing labels the edge %s %q, and the source %q: write the label of the source in the drawing", told(fresh, r.Source), label(r.Drawn), label(r.Source)))
 	}
 	return rows

@@ -35,7 +35,7 @@ func summary(doc, fresh Doc, m Mismatch) map[string][]string {
 		return out
 	}
 	out := map[string][]string{"missing": tell(fresh, m.Missing), "extra": tell(doc, m.Extra)}
-	for _, r := range m.Relabelled {
+	for _, r := range m.Relabelled() {
 		out["relabelled"] = append(out["relabelled"], told(doc, r.Drawn)+" => "+strings.TrimSuffix(textOf(r.Source), "|"))
 	}
 	return out
@@ -131,5 +131,63 @@ func TestCompareRefusesADrawingWithoutItsSource(t *testing.T) {
 	doc := Layout(parse(t, drawnSource, nil), Options{})
 	if _, _, err := Compare(doc); err == nil {
 		t.Error("want an error, got nil")
+	}
+}
+
+// agrees fails t unless doc agrees with its source.
+func agrees(t *testing.T, doc Doc) {
+	t.Helper()
+	m, fresh, err := Compare(doc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if diff := cmp.Diff(map[string][]string{"missing": nil, "extra": nil}, summary(doc, fresh, m)); diff != "" {
+		t.Errorf("the mended drawing differs from its source (-want +got):\n%s", diff)
+	}
+}
+
+func TestMendRemovesWhatTheSourceLacksAndMovesNothingElse(t *testing.T) {
+	doc := drawnFrom(t, drawnSource)
+	doc.Source.Text = "@startuml\n[*] --> a\n@enduml\n"
+	mended, err := Mend(doc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	agrees(t, mended)
+	for _, name := range []string{"a", ".start."} {
+		if diff := cmp.Diff(byName(doc, name), byName(mended, name)); diff != "" {
+			t.Errorf("%s moved (-was +now):\n%s", name, diff)
+		}
+	}
+	if n := len(groupsOf(mended, "link")); n != 1 {
+		t.Errorf("want the one link left, got %d", n)
+	}
+}
+
+func TestMendRelabelsALinkWhereItIsAndKeepsItsLine(t *testing.T) {
+	doc := drawnFrom(t, drawnSource)
+	doc.Source.Text = strings.Replace(strings.Replace(drawnSource, "a --> b : x\n", "a --> b : x2\n", 1), "@startuml\n", "@startuml\n' a line more\n", 1)
+	mended, err := Mend(doc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	agrees(t, mended)
+	var was, now Group
+	for i, g := range doc.Groups {
+		if g.Class == "link" && g.Text() == "x" {
+			was, now = g, mended.Groups[i]
+		}
+	}
+	if now.Text() != "x2" {
+		t.Fatalf("the link reads %q, want x2", now.Text())
+	}
+	if diff := cmp.Diff(was.Shapes[:2], now.Shapes[:2]); diff != "" {
+		t.Errorf("the line or its head moved (-was +now):\n%s", diff)
+	}
+	if now.Label.X != was.Label.X || now.Label.Y != was.Label.Y {
+		t.Errorf("the label moved from %v to %v", *was.Label, *now.Label)
+	}
+	if now.Line != was.Line+1 {
+		t.Errorf("the link is at line %d, want %d, where the source now writes it", now.Line, was.Line+1)
 	}
 }
