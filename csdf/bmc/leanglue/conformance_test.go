@@ -12,9 +12,12 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/leanglue"
 )
 
-var update = flag.Bool("update", false, "write testdata/conformance/lean.answers from csdfbmc.prover_glue lean")
+var update = flag.Bool("update", false, "write testdata/conformance/lean.answers from csdfbmc.prover_glue lean, and testdata/lint/*.answers from the Lean glue")
 
-const conformance = "testdata/conformance"
+const (
+	conformance = "testdata/conformance"
+	lintData    = "testdata/lint"
+)
 
 // leanGlue is the Lean glue to test: $CSDF_LEAN_GLUE, else the one lake
 // build writes here. Without it t is skipped, unless
@@ -84,6 +87,13 @@ func want(t *testing.T, path string, write func() []byte) []byte {
 	return bs
 }
 
+// withLint is an answer of the Python glue as the Lean glue gives it: the
+// one difference is hello, whose supports lists lint too, which only the
+// Lean glue answers.
+func withLint(answers []byte) []byte {
+	return bytes.ReplaceAll(answers, []byte(`"reads": ["1", "2"], "supports": ["lift"]}`), []byte(`"reads": ["1", "2"], "supports": ["lift", "lint"]}`))
+}
+
 // assertSameLines fails t on each line got answers otherwise than want.
 func assertSameLines(t *testing.T, requestsPath string, got, want []byte) {
 	t.Helper()
@@ -112,7 +122,7 @@ func TestTheLeanGlueAnswersEveryRequestAsThePythonGlueDoes(t *testing.T) {
 	got := answers(t, exec.Command(glue, filepath.Join(conformance, "defs.lean")), filepath.Join(conformance, "lean.jsonl"))
 
 	// Assert
-	assertSameLines(t, filepath.Join(conformance, "lean.jsonl"), got, wanted)
+	assertSameLines(t, filepath.Join(conformance, "lean.jsonl"), got, withLint(wanted))
 }
 
 func TestThePythonGlueAnswersEveryRequestAsTheConformanceAnswersSay(t *testing.T) {
@@ -121,6 +131,23 @@ func TestThePythonGlueAnswersEveryRequestAsTheConformanceAnswersSay(t *testing.T
 
 	// Assert
 	assertSameLines(t, filepath.Join(conformance, "lean.jsonl"), got, want(t, filepath.Join(conformance, "lean.answers"), func() []byte { return got }))
+}
+
+func TestTheLeanGlueLintsAnAtomByItsSyntaxUnderTheNotationOfItsDEFS(t *testing.T) {
+	glue := leanGlue(t)
+	tests := map[string][]string{
+		"defs.answers":   {filepath.Join(lintData, "defs.lean")},
+		"nodefs.answers": nil,
+	}
+	for name, args := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			got := answers(t, exec.Command(glue, args...), filepath.Join(lintData, "lint.jsonl"))
+
+			// Assert
+			assertSameLines(t, filepath.Join(lintData, "lint.jsonl"), got, want(t, filepath.Join(lintData, name), func() []byte { return got }))
+		})
+	}
 }
 
 func TestTheLeanGlueRefusesDEFSItCannotReadWithExit2BeforeHello(t *testing.T) {

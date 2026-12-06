@@ -3,7 +3,7 @@ import LeanGlue.Wire
 
 /-! The requests of the evaluator protocol the Lean proof glue answers, as
 csdfbmc.prover_glue lean answers them through csdfbmc.protocol
-(request_handler, serve). -/
+(request_handler, serve), and lint, which only this glue answers. -/
 
 namespace LeanGlue.Protocol
 
@@ -12,10 +12,14 @@ open PyVal
 def protocol : Int := 3
 def language : String := "lean"
 
-/-- One session of the glue: DEFS, the text prelude answers, and whether
-hello has been answered. -/
+/-- The lint of an atom: why it is not a term of Lean, none when it is. -/
+abbrev Lint := Array String → Array Nat → IO (Option String)
+
+/-- One session of the glue: DEFS, the text prelude answers, whether hello
+has been answered, and the lint of an atom. -/
 structure Session where
   prelude : String
+  lint : Lint
   greeted : Bool := false
 
 private def malformed (msg : String) : Err := .malformed msg
@@ -77,6 +81,21 @@ def define (r : PyVal) : Py PyVal := do
   let _ ← field r "type"
   return obj [("definition", .null)]
 
+def lintRequest (s : Session) (r : PyVal) : IO (Py PyVal) := do
+  let checked : Py (Array String × Array Nat) := do
+    let atom ← field r "atom"
+    let role ← field r "role"
+    if !equal role (.str "guard") && !equal role (.str "post") then
+      throw (valueError s!"lint asks of an atom in the role 'guard' or 'post', not {role.repr}")
+    return Markers.unflatten (← Markers.flatten atom)
+  match checked with
+  | .error e => return .error e
+  | .ok (text, holes) =>
+    match ← (s.lint text holes).toBaseIO with
+    | .ok none => return .ok (obj [("ok", .bool true)])
+    | .ok (some why) => return .ok (obj [("ok", .bool false), ("why", .str why)])
+    | .error e => return .ok (obj [("error", .str s!"cannot read the atom with Lean: {e}")])
+
 /-- request_handler: the answer to a request read from the wire. -/
 def handle (s : Session) (r : PyVal) : IO (Session × Py PyVal) := do
   let op := (r.get? "op").getD .null
@@ -87,7 +106,7 @@ def handle (s : Session) (r : PyVal) : IO (Session × Py PyVal) := do
       return (s, .ok (obj [("error", .str s!"this glue speaks protocol {protocol}, not {shown}")]))
     return ({ s with greeted := true }, .ok (obj [
       ("language", .str language), ("protocol", .int protocol), ("provides", .list #[.str "proof", .str "rendering"]),
-      ("markers", .str "2"), ("reads", .list #[.str "1", .str "2"]), ("supports", .list #[.str "lift"])]))
+      ("markers", .str "2"), ("reads", .list #[.str "1", .str "2"]), ("supports", .list #[.str "lift", .str "lint"])]))
   if !s.greeted then
     return (s, .ok (obj [("error", .str "say hello first: the protocol is agreed on by hello")]))
   match op with
@@ -100,6 +119,7 @@ def handle (s : Session) (r : PyVal) : IO (Session × Py PyVal) := do
       | .error (.marker m) => return obj [("error", .str m)]
       | .error e => throw e
       | .ok v => return obj [("lifted", v)])
+  | .str "lint" => return (s, ← lintRequest s r)
   | _ => return (s, .ok (obj [("error", .str s!"this proof glue has no request {op.repr}")]))
 
 /-- request_from_wire: a request with the values it carries read from the tagged encoding. -/

@@ -3,7 +3,9 @@
 // 4, in this directory, that `lake build` writes to .lake/build/bin/leanglue.
 // It answers hello, prelude, define, render and lift as the Python glue
 // csdfbmc.prover_glue lean answers them, byte for byte
-// (testdata/conformance).
+// (testdata/conformance), and lint too, which parses an atom as a term of
+// Lean under the notation of its DEFS without elaborating it
+// (testdata/lint).
 package leanglue
 
 import "github.com/Kuniwak/puml-parallel/v14/csdfbmc"

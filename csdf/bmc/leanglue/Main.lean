@@ -1,4 +1,5 @@
 import LeanGlue.Protocol
+import LeanGlue.Lint
 
 open LeanGlue
 
@@ -10,13 +11,27 @@ def strerror : IO.Error → String
   | .otherError _ m => m
   | e => toString e
 
+/-- The lint of a session reading DEFS: the environment is built at the
+first atom it is asked of, so that a session asking none starts at once. -/
+def mkLint (defs path : String) : IO Protocol.Lint := do
+  let cache ← IO.mkRef (none : Option Lean.Environment)
+  return fun pieces holes => do
+    let env ← match ← cache.get with
+      | some env => pure env
+      | none =>
+        let env ← Lint.environment defs path
+        cache.set (some env)
+        pure env
+    return Lint.check env pieces holes
+
 /-- leanglue [DEFS]: answers the requests of standard input, one JSON line
 each, on standard output (docs/GLUE_COMMANDS.md, Proof definitions). -/
-def main (args : List String) : IO UInt32 := do
+unsafe def main (args : List String) : IO UInt32 := do
   let stderr ← IO.getStderr
   if args.length > 1 then
     stderr.putStrLn "usage: leanglue [DEFS]"
     return 1
+  let path := args.head?.getD "<no DEFS>"
   let prelude ← match args.head? with
     | none => pure ""
     | some p =>
@@ -25,9 +40,11 @@ def main (args : List String) : IO UInt32 := do
       | .error e =>
         stderr.putStrLn s!"csdfglue-lean: cannot read the DEFS {p}: {strerror e}"
         return 2
+  Lean.enableInitializersExecution
+  let lint ← mkLint prelude path
   let stdin ← IO.getStdin
   let stdout ← IO.getStdout
-  let mut session : Protocol.Session := { prelude }
+  let mut session : Protocol.Session := { prelude, lint }
   repeat
     let line ← stdin.getLine
     if line.isEmpty then break
