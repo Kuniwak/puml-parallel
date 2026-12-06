@@ -18,7 +18,9 @@ import (
 // of the trace and every path performing the prefix before it, the predicates
 // along the path and the obligation that the state reached is unstable or can
 // perform the event; it ends with a prompt asking a reader to decide them.
-func WriteMarkdown(w io.Writer, d *core.Diagram, r Result) error {
+//
+// The report reads r as expect has it.
+func WriteMarkdown(w io.Writer, d *core.Diagram, r Result, expect Expect) error {
 	var sb strings.Builder
 	var err error
 	switch {

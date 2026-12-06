@@ -40,7 +40,7 @@ func NewMainFunc() cli.MainFunc[*Options] {
 		// the reports: a run that fails still has to say where each trace failed.
 		results := tracechk.CheckAll(opts.Match.Rule(), opts.Reading, diagram, traces)
 		for _, result := range results {
-			if err := tracechk.WriteMarkdown(inout.Stdout, diagram, result); err != nil {
+			if err := tracechk.WriteMarkdown(inout.Stdout, diagram, result, tracechk.ExpectMember); err != nil {
 				return fmt.Errorf("csdftracechkcmd.NewMainFunc: %w", err)
 			}
 		}

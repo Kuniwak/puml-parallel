@@ -157,7 +157,7 @@ D --> A : q ; ; $n' = 1
 			var sb strings.Builder
 
 			// Execute
-			err := tracechk.WriteMarkdown(&sb, d, tracechk.Check(tracechk.MatchExact, tc.Reading, d, tracechk.Trace{Name: "trace.tsv", Events: tc.Trace, Refusals: tc.Refusals}))
+			err := tracechk.WriteMarkdown(&sb, d, tracechk.Check(tracechk.MatchExact, tc.Reading, d, tracechk.Trace{Name: "trace.tsv", Events: tc.Trace, Refusals: tc.Refusals}), tracechk.ExpectMember)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -216,7 +216,7 @@ func TestWriteMarkdownSpellsWhatEachObligationReads(t *testing.T) {
 			var sb strings.Builder
 
 			// Execute
-			err := tracechk.WriteMarkdown(&sb, d, r)
+			err := tracechk.WriteMarkdown(&sb, d, r, tracechk.ExpectMember)
 
 			// Assert
 			if err != nil {

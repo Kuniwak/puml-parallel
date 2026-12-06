@@ -29,3 +29,12 @@ func ParseReading(s string) (Reading, error) {
 	}
 	return r, nil
 }
+
+// Expect is what a report expects of a trace with its refusals.
+type Expect int
+
+const (
+	// ExpectMember expects the trace, with each of its refusals, to be one
+	// of the diagram.
+	ExpectMember Expect = iota
+)
