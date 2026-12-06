@@ -46,9 +46,12 @@ type ChooseEngine func(opts *Options) engineload.Source
 type ChooseScripts func(opts *Options) scriptload.Source
 
 func NewMainFunc() cli.MainFunc[*Options] {
-	return newMainFunc(RunPlantUML, func(opts *Options) engineload.Source { return pageload.Engine(opts.Engine) }, func(opts *Options) scriptload.Source {
-		return pageload.Scripts(opts.TscCmd, pageload.PageSources())
-	})
+	return func(opts *Options, inout *cli.ProcInout) error {
+		engineOf := func(opts *Options) engineload.Source { return pageload.Engine(opts.Engine, inout.Environ()) }
+		return newMainFunc(RunPlantUML, engineOf, func(opts *Options) scriptload.Source {
+			return pageload.Scripts(opts.TscCmd, pageload.PageSources())
+		})(opts, inout)
+	}
 }
 
 func newMainFunc(render RenderSVG, chooseEngine ChooseEngine, chooseScripts ChooseScripts) cli.MainFunc[*Options] {
@@ -90,8 +93,8 @@ func newMainFunc(render RenderSVG, chooseEngine ChooseEngine, chooseScripts Choo
 		}
 		var python *web.Python
 		if opts.GoGlue != nil {
-			if page.Go, err = GoGlueOf(*opts.GoGlue, opts.Checker, d, opts.File, inout.Env); err != nil {
-				return err
+			if page.Go, err = web.BuildGoGlue(*opts.GoGlue, opts.Checker, d, opts.File, inout.Env, inout.Environ()); err != nil {
+				return fmt.Errorf("csdfreplwebcmd: %w", err)
 			}
 		} else if python, err = PythonOf(opts.Checker, opts.Pyodide); err != nil {
 			return err

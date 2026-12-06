@@ -44,10 +44,10 @@ func EmbeddedSources() [][]fs.FS { return [][]fs.FS{PageSources(), TutorialSourc
 
 // Engine is the Source of the engine of a page (engineload.Of): the file
 // at path if one is given, else the one the binary embeds, else the one Go
-// builds in the working directory, kept by Caches.
-func Engine(path string) engineload.Source {
+// builds in environ, the tool's, in the working directory, kept by Caches.
+func Engine(path string, environ []string) engineload.Source {
 	cache, _ := Caches()
-	return engineload.Of(path, os.Getwd, cache)
+	return engineload.Of(path, environ, os.Getwd, cache)
 }
 
 // Scripts is the Source of the scripts of a page whose TypeScript is

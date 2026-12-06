@@ -46,9 +46,11 @@ conjunction split at it (docs/NO_BUILTIN_SYNTAX.md, Display), and
 each variable and field a hole's term names in colour, followed by where
 it comes from (before or after the step, or the event). A name written
 without $ is the atom's text and is drawn as written, so write a variable
-as a hole for it to show, as "$y' is $y". Every line stays where it was,
-so a drawing of the output maps to the diagram as a drawing of the diagram
-does.
+as a hole for it to show, as "$y' is $y". A line declaring a variable of a
+state, "s : x ; T", is written with x in the same colour, followed by its
+type, "x : T", the line as the parser reads it: one in a CSDF-IGNORE region
+stays as it is. Every line stays where it was, so a drawing of the output
+maps to the diagram as a drawing of the diagram does.
 A file argument, a "-" argument, and standard input are all equivalent.
 
 A diagram holding promotion directives has the edges it writes itself

@@ -81,6 +81,16 @@ func ParseRequirement(s string) (Reading, error) {
 	}
 }
 
+// MustNewMode is NewMode's mode of reading and expect, panicking on its
+// error, for a reading and an expectation fixed in the code.
+func MustNewMode(reading Reading, expect Expect) Mode {
+	m, err := NewMode(reading, expect)
+	if err != nil {
+		panic(err)
+	}
+	return m
+}
+
 // NewMode is the mode of reading and expect. ExpectAbsent needs ReadingMay:
 // the must reading is no membership whose absence could be stated.
 func NewMode(reading Reading, expect Expect) (Mode, error) {

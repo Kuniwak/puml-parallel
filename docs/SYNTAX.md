@@ -672,7 +672,7 @@ the source is kept in the order written; whitespace is not. Each node has a
 where it starts, and a body lists its elements in that order: a comment
 written inside a line comes after the element of that line.
 
-The object is `{"kind": "csdf-syntax-tree", "version": 4, "path", "name",
+The object is `{"kind": "csdf-syntax-tree", "version": 5, "path", "name",
 "line", "col", "body"}`. `path` is the file the source was read from, left
 out for standard input; `name` is the rest of the `@startuml` line; `body`
 is the list of elements. Each element has a `kind`:
@@ -691,16 +691,16 @@ is the list of elements. Each element has a `kind`:
 | `language`   | `representation`, `body_col`, `name`, `version` | A CSDF-LANGUAGE line: the language and the marker version the diagram records (docs/NO_BUILTIN_SYNTAX.md). |
 | `lint_disable` | `rule`, `reason`                       | A CSDF-LINT-DISABLE line: the csdflint rule it disables on the edge after its run of such lines and its reason, each `""` when not written (docs/NO_BUILTIN_SYNTAX.md, Lint suppression). |
 | `state`      | `id`, `label`, `stereotype`, `body`      | `state "label" as id`, with `<<stereotype>>` if written, and `body`, the elements of its `{ … }` block, if it has one. |
-| `state_var`  | `state`, `name`, `type`                  | `state : name ; type`; `type` is left out when not written.                                              |
+| `state_var`  | `end_line`, `state`, `name`, `name_pos`, `type` | `state : name ; type`; `name_pos` is `{"line", "col"}`, where `name` is written; `type` is left out when not written. |
 | `start_edge` | `end_line`, `dst`, `segments`            | `[*] --> dst : post \n post …`; `segments` is its posts, in the order written, `[]` when none is written. |
 | `edge`       | `src`, `dst`, `event`, `segments`, `end_line` | `src --> dst : event ; guard ; post \n ; guard ; post …`; `segments` is its segments, each `{"line", "col", "guard", "post"}`, in the order written, `[]` when no clause is written. |
 | `end_edge`   | `end_line`, `src`, `segments`            | `src --> [*] : guard \n guard …`; `segments` is its guards, in the order written, `[]` when none is written. |
 | `note`       | `id`, or `side` and `of`, `lines`        | `note as id`, `note side` (with no `of`), or `note side of of`, and its lines up to `end note`, blank ones left out and line comments among them where written. |
 
 An `event` is `{"line", "col", "text", "channel", "fields"}`, each field
-`{"dir": "?" | "!", "name"}`. The `end_line` of an edge is the line it
-ends on: its own, unless a block comment in its label continues onto later
-lines. The `representation` of an `inputs`,
+`{"dir": "?" | "!", "name"}`. The `end_line` of an edge or a `state_var` is
+the line it ends on: its own, unless a block comment in it continues onto
+later lines. The `representation` of an `inputs`,
 `post_mode`, `language`, `unchanged` or `copies` is the representation the
 line names, `""` when it names none, and its `body_col` the column its body
 starts at, after the representation. A `guard` or `post` is `null` when it is not

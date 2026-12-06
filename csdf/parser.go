@@ -290,7 +290,7 @@ func (p *sourceParser) parseStateVar() (*StateVarSyntax, error) {
 	if err := p.skipInlineTrivia(); err != nil {
 		return nil, fmt.Errorf("csdf.Parser.parseStateVar: %w", err)
 	}
-	lineAt := p.pos
+	lineAt, namePos := p.pos, p.here()
 	name, err := p.parseDrawnName()
 	if err != nil {
 		return nil, fmt.Errorf("csdf.Parser.parseStateVar: %w", err)
@@ -320,10 +320,11 @@ func (p *sourceParser) parseStateVar() (*StateVarSyntax, error) {
 	if _, err := creole.Plain(strings.TrimSpace(stripBlockComments(p.input[lineAt:p.pos])), creole.StateLine); err != nil {
 		return nil, &ParseError{Line: at.Line, err: fmt.Errorf("csdf.Parser.parseStateVar: line %d: %w", at.Line, err)}
 	}
+	endLine := p.line
 	if !p.expectNewlines() {
 		return nil, fmt.Errorf("csdf.Parser.parseStateVar: expected newline after variable declaration at line %d, col %d", p.line, p.col)
 	}
-	return &StateVarSyntax{Pos: at, State: state, Name: name, Type: typ}, nil
+	return &StateVarSyntax{Pos: at, State: state, Name: name, NamePos: namePos, Type: typ, EndLine: endLine}, nil
 }
 
 func (p *sourceParser) parseStateName() (string, error) {
@@ -1417,7 +1418,7 @@ func (p *sourceParser) parseNote() (*NoteSyntax, error) {
 		if err != nil {
 			return nil, fmt.Errorf("csdf.Parser.parseNote: %w", err)
 		}
-		if l, ok := labelOf(line); ok {
+		if l, ok := LabelOf(line); ok {
 			if err := p.checkSegments(l.Name, lineAt.Line, len(l.Segments)); err != nil {
 				return nil, fmt.Errorf("csdf.Parser.parseNote: %w", err)
 			}

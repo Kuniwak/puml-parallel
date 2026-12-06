@@ -23,9 +23,12 @@ import (
 )
 
 func NewMainFunc() cli.MainFunc[*Options] {
-	return newMainFunc(csdfreplwebcmd.RunPlantUML, func(opts *Options) engineload.Source { return pageload.Engine(opts.Engine) }, func(opts *Options) scriptload.Source {
-		return pageload.Scripts(opts.TscCmd, pageload.TutorialSources())
-	})
+	return func(opts *Options, inout *cli.ProcInout) error {
+		engineOf := func(opts *Options) engineload.Source { return pageload.Engine(opts.Engine, inout.Environ()) }
+		return newMainFunc(csdfreplwebcmd.RunPlantUML, engineOf, func(opts *Options) scriptload.Source {
+			return pageload.Scripts(opts.TscCmd, pageload.TutorialSources())
+		})(opts, inout)
+	}
 }
 
 func newMainFunc(render csdfreplwebcmd.RenderSVG, chooseEngine func(*Options) engineload.Source, chooseScripts func(*Options) scriptload.Source) cli.MainFunc[*Options] {

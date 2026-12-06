@@ -2,6 +2,7 @@
 out chosen at random by its event's weight, for findings deeper than a
 breadth-first walk reaches."""
 import json
+from types import MappingProxyType
 import unittest
 
 from csdfbmc.randomwalk import RandomWalks
@@ -11,12 +12,16 @@ from csdfbmc.tests.test_explore import BUMPING, COUNTER, TALLY, tally_checks
 from csdfbmc.tests.test_stats import CHECKS, FORGETFUL
 
 
+# The weights of no event: each way out as likely as another.
+EVEN = MappingProxyType({})
+
+
 def unstepped():
     pass
 
 
-def walks(d, checks, max_depth=10, weights=None, seed=1, stepped=unstepped, **options):
-    return RandomWalks(fixture.explorer(d, checks, **options), max_depth=max_depth, weights=weights or {}, seed=seed, stepped=stepped)
+def walks(d, checks, max_depth=10, weights=EVEN, seed=1, stepped=unstepped, **options):
+    return RandomWalks(fixture.explorer(d, checks, **options), max_depth=max_depth, weights=weights, seed=seed, stepped=stepped)
 
 
 class RandomWalkTest(unittest.TestCase):

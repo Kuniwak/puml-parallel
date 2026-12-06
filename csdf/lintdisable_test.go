@@ -92,7 +92,7 @@ func TestTheSyntaxTreeJSONOfVersion3IsRefused(t *testing.T) {
 	_, err := UnmarshalSyntaxTree([]byte(`{"kind":"csdf-syntax-tree","version":3,"body":[]}`))
 
 	// Assert
-	if err == nil || !strings.Contains(err.Error(), "want kind \"csdf-syntax-tree\" version 4") {
+	if err == nil || !strings.Contains(err.Error(), "want kind \"csdf-syntax-tree\" version 5") {
 		t.Errorf("want version 3 refused, got %v", err)
 	}
 }

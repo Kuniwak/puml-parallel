@@ -40,7 +40,7 @@ func TestOfWithoutAWorkingDirectoryFailsOnlyToBuild(t *testing.T) {
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			_, err := Of(tt.path, noWd, dircache.None[web.Engine])()
+			_, err := Of(tt.path, nil, noWd, dircache.None[web.Engine])()
 
 			// Assert
 			if failed := err != nil; failed != tt.wantFail {

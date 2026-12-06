@@ -13,6 +13,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web/engineload"
 )
 
@@ -27,7 +28,7 @@ func main() {
 }
 
 func run(out, version string) error {
-	g := engineload.ExecGo{}
+	g := engineload.ExecGo{Environ: cli.NewProcInout().Environ()}
 	mod, err := g.Run(".", []string{"GOWORK=off"}, "list", "-m", "-f", "{{.Path}} {{.Dir}}")
 	if err != nil {
 		return err

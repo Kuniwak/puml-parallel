@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/gluetest"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/leanglue/leangluetest"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 )
@@ -18,14 +19,12 @@ func run(env map[string]string, stdin string, args ...string) (int, *cli.ProcIno
 	return status, spy
 }
 
-const hello = `{"op": "hello", "protocol": 3}` + "\n"
-
 func TestItRunsTheLeanGlueItFinds(t *testing.T) {
 	// Setup
 	env := map[string]string{"CSDF_LEAN_GLUE": leangluetest.Glue(t)}
 
 	// Execute
-	status, spy := run(env, hello)
+	status, spy := run(env, gluetest.Hello)
 
 	// Assert
 	var answer struct {
@@ -42,7 +41,7 @@ func TestDEFSItCannotReadAreExit2BeforeHello(t *testing.T) {
 	env := map[string]string{"CSDF_LEAN_GLUE": leangluetest.Glue(t)}
 
 	// Execute
-	status, spy := run(env, hello, "/no/such/defs.lean")
+	status, spy := run(env, gluetest.Hello, "/no/such/defs.lean")
 
 	// Assert
 	if status != 2 || spy.Stdout.String() != "" || !strings.Contains(spy.Stderr.String(), "/no/such/defs.lean") {
@@ -55,7 +54,7 @@ func TestALeanGlueItCannotFindIsExit2SayingHowToBuildIt(t *testing.T) {
 	env := map[string]string{"CSDF_LEAN_GLUE": "/no/such/leanglue"}
 
 	// Execute
-	status, spy := run(env, hello)
+	status, spy := run(env, gluetest.Hello)
 
 	// Assert
 	if status != 2 || spy.Stdout.String() != "" || !strings.Contains(spy.Stderr.String(), "lake build") || !strings.Contains(spy.Stderr.String(), "CSDF_LEAN_GLUE") {

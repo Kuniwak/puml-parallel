@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"slices"
 	"strings"
-	"unicode/utf8"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
@@ -79,13 +78,20 @@ func Rewrite(source string, g rendering.Glue, reads []string) (string, error) {
 	case migrating:
 		// Only the version is replaced, so what follows it on the line,
 		// such as a comment, stays.
-		start := offsetOf(source, recorded.Line, 1)
+		start, err := csdf.Offset(source, csdf.Pos{Line: recorded.Line, Col: 1})
+		if err != nil {
+			return "", err
+		}
 		line := source[start:lineEnd(source, start)]
 		name := strings.Index(line, recorded.Name) + len(recorded.Name)
 		at := start + name + strings.Index(line[name:], recorded.Version)
 		edits = append(edits, edit{start: at, end: at + len(recorded.Version), text: want.Version})
 	case recorded == nil && marks:
-		end := lineEnd(source, offsetOf(source, tree.Line, 1))
+		start, err := csdf.Offset(source, csdf.Pos{Line: tree.Line, Col: 1})
+		if err != nil {
+			return "", err
+		}
+		end := lineEnd(source, start)
 		newline := "\n"
 		if end > 0 && source[end-1] == '\r' {
 			end, newline = end-1, "\r\n"
@@ -137,7 +143,10 @@ func clauseEdit(source string, g rendering.Glue, w csdf.WrittenClause, vars vari
 	}
 	// A directive's clause is placed at the directive, so it is looked for
 	// on the rest of its line.
-	from := offsetOf(source, w.Clause.Line, w.Clause.Col)
+	from, err := csdf.Offset(source, csdf.Pos{Line: w.Clause.Line, Col: w.Clause.Col})
+	if err != nil {
+		return edit{}, false, err
+	}
 	line := source[from:lineEnd(source, from)]
 	// The clause is written as it reads, or escaped as the tools write it.
 	written := w.Clause.Text
@@ -185,22 +194,4 @@ func lineEnd(source string, off int) int {
 		return off + i
 	}
 	return len(source)
-}
-
-// offsetOf is the byte offset in source of line and col, both from 1, col
-// counting code points.
-func offsetOf(source string, line, col int) int {
-	off := 0
-	for l := 1; l < line; l++ {
-		i := strings.IndexByte(source[off:], '\n')
-		if i < 0 {
-			return len(source)
-		}
-		off += i + 1
-	}
-	for c := 1; c < col && off < len(source); c++ {
-		_, size := utf8.DecodeRuneInString(source[off:])
-		off += size
-	}
-	return off
 }

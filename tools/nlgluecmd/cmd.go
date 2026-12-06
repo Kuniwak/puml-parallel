@@ -3,7 +3,6 @@
 package nlgluecmd
 
 import (
-	"errors"
 	"flag"
 	"fmt"
 	"strings"
@@ -28,15 +27,9 @@ func Summary(language string) string {
 	return "Runs the glue rendering constructs in " + titles[language] + ", speaking the evaluator protocol."
 }
 
-// Options are the command's.
-type Options struct {
-	Common *tools.CommonOptions
-	// DEFS are the paths given, which the glue refuses.
-	DEFS []string
-}
-
-// CommonOptions returns the parsed common options.
-func (o *Options) CommonOptions() *tools.CommonOptions { return o.Common }
+// Options are the command's: the common options and DEFS, the paths
+// given.
+type Options = tools.DefsOptions
 
 // NewParseOptionsFunc parses the options of the command of the glue of
 // language.
@@ -66,19 +59,11 @@ Examples:
   $ csdfhide -evaluator '%s' -channels 'sync' a.puml
 `, Name(language))
 		}
-		var raw tools.CommonRawOptions
-		tools.DeclareCommonOptions(flags, &raw)
-		if err := flags.Parse(args); err != nil {
-			if errors.Is(err, flag.ErrHelp) {
-				return &Options{Common: tools.CommonOptionsHelp}, nil
-			}
-			return nil, fmt.Errorf("nlgluecmd.NewParseOptionsFunc: parse failed: %w", err)
-		}
-		common, err := tools.ValidateCommonOptions(&raw)
+		opts, err := tools.ParseDefsOptions(flags, args)
 		if err != nil {
-			return nil, fmt.Errorf("nlgluecmd.NewParseOptionsFunc: validate common options failed: %w", err)
+			return nil, fmt.Errorf("nlgluecmd.NewParseOptionsFunc: %w", err)
 		}
-		return &Options{Common: common, DEFS: flags.Args()}, nil
+		return opts, nil
 	}
 }
 

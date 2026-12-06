@@ -124,7 +124,10 @@ func unwrittenPosts(source string, g rendering.Glue, body []csdf.Element, vars v
 		if err != nil {
 			return fmt.Errorf("line %d: %w", line, err)
 		}
-		start := offsetOf(source, line, 1)
+		start, err := csdf.Offset(source, csdf.Pos{Line: line, Col: 1})
+		if err != nil {
+			return err
+		}
 		end := lineEnd(source, start)
 		// The spaces ending the line are replaced, a CR kept.
 		rest := strings.TrimSuffix(source[start:end], "\r")

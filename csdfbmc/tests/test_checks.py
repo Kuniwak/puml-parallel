@@ -1,10 +1,9 @@
 import dataclasses
-import os
-import tempfile
 import textwrap
 import unittest
 
 from csdfbmc.checks import NO_CODE, Checks, load_checks, PurityError
+from csdfbmc.tests import fixture
 from csdfbmc.values import sample
 
 
@@ -48,11 +47,7 @@ class TypesTest(unittest.TestCase):
 
 class LoadChecksTest(unittest.TestCase):
     def write(self, source):
-        d = tempfile.mkdtemp()
-        path = os.path.join(d, "checks.py")
-        with open(path, "w", encoding="utf-8") as f:
-            f.write(textwrap.dedent(source))
-        return path
+        return fixture.written(self, "checks.py", textwrap.dedent(source))
 
     def test_loads_the_types_ghosts_and_invariants_of_a_module(self):
         # Setup

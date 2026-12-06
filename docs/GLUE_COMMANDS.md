@@ -574,7 +574,9 @@ order the order of exploration, and a set in a language for proof, which
 may be infinite. Every part, each further part included, answers alike
 when asked from several threads at once, as a driver asks it of the
 states it expands at once; the environment part alone is asked once,
-before any other. Further parts are provided or not by a glue's `emit`:
+before any other. Further parts follow; a model that has nothing of one
+gives it empty rather than leaving it out, so a driver reads every part
+of every model and never asks whether a model has one:
 
 - **the state space**: the type of the states, for a language that
   declares it;
@@ -590,51 +592,50 @@ before any other. Further parts are provided or not by a glue's `emit`:
   tells the edges apart. The semantics observes events only, so this part
   is material for the driver, not a part of the meaning;
 - **invariants**: predicates over a state, from the checks data and DEFS;
+  none broken of checks data giving none;
 - **beyond the sample**: for a stuck state, whether an edge or ✓ is
   enabled by a value of a received field outside the inputter's sample,
-  from which the driver tells a sample's bound from a deadlock;
+  from which the driver tells a sample's bound from a deadlock; none
+  enabled of a model with no sample;
 - **the environment**: given a truth value for each function of the
   environment the checks data leaves to `--env` (`null`), the model, with
   the same parts, in which those functions have those values. The driver
-  asks it once, before any other part, with the values `--env` gives.
+  asks it once, before any other part, with the values `--env` gives. A
+  model of no such function is itself given no value, and refuses a
+  value, naming the function it does not have;
+- **removed**: the variables each pass over the diagram removed from it,
+  by the pass's name, which the report says; none of a diagram no pass
+  changed.
 
-A driver refuses with exit 2, never exploring, in two cases; no option
-is dropped silently:
-
-- the model lacks a part an option or the checks data needs: `--por`,
-  `--symmetry`, `--stats` and a witness search need the edge labels,
-  checks data with invariants the invariants part, checks data leaving a
-  function of the environment to `--env` (`null`) the environment part,
-  and a sampled inputter the part beyond the sample. The message names
-  the option, or the checks data, and the part;
-- the driver does not take the option: one it does not support yet, one
-  it does not plan to take, or the option of another driver (Drivers).
-  The message names the option and says which. `--cone` the driver never takes: the message names
-  `csdfircone`, the pass over the diagram's JSON removing the variables
-  outside the cone of influence before the model is emitted.
+A driver refuses with exit 2, never exploring, an option it does not
+take: one it does not support yet, one it does not plan to take, or the
+option of another driver (Drivers); no option is dropped silently. The
+message names the option and says which. `--cone` the driver never
+takes: the message names `csdfircone`, the pass over the diagram's JSON
+removing the variables outside the cone of influence before the model is
+emitted.
 
 `--env` naming a function the checks data does not leave to it, and a
 function left to it that `--env` does not give, are refused as csdfirbmc
-refuses them, whether or not the model has the environment part.
+refuses them.
 
-With every part it needs, its report is csdfirbmc's. An emitted model
-asks no `decide`, `apply`, `ghosts` or `invariants` request; those stay
-requests for a tool walking over the protocol.
+Its report is csdfirbmc's. An emitted model asks no `decide`, `apply`,
+`ghosts` or `invariants` request; those stay requests for a tool walking
+over the protocol.
 
 csdfiremit sends the request to the glue of the diagram's language and
 writes the files under a directory.
 
-In Go the model is an interface of the three parts, each optional part
-an interface of its own that a model implements or not. An adapter
-presents the walk of csdf/bmc/explore as a model of that interface, with
-every optional part; a new driver reads any model of the interface. The
-environment part's model is a model of the same interface. The
-first driver takes `--max-states` and `--jobs` and prints csdfirbmc's
+In Go the model is one interface of every part, each further part a
+method a model having nothing of it answers empty. An adapter presents
+the walk of csdf/bmc/explore as a model of that interface; a new driver
+reads any model of the interface. The environment part's model is a
+model of the same interface. The first driver takes `--max-states` and `--jobs` and prints csdfirbmc's
 JSON report; it takes the other options of the exploration as step 7 of
 Implementation order adds them, refusing each until then. The witness
 search, a second driver (Drivers), takes `--witness DIR` and writes
 traces in place of the report; csdfirbmc does not take `--witness`. csdfglue-go
-provides `emit` with every optional part, its files a Go package
+provides `emit`, its files a Go package
 importing the interface and the driver:
 
 ```console
@@ -654,7 +655,8 @@ invariants cached; an emitted model keeps the in-process speed.
 
 Rationale. Consistency: every language's driver reads the same three
 parts, so the Go model is the interface of them rather than the walk's own
-representation, and a part a model lacks is refused alike in every driver.
+representation; every model gives every part, so no driver asks whether
+a model has one, and no driver refuses a model for lacking one.
 Maintainability: the adapter keeps the walk of today as it is, so the new
 driver grows option by option against the conformance suite instead of
 rewriting the walk at once; the edge labels stay outside the semantics,
@@ -667,10 +669,9 @@ and `--env` stays an option of the driver.
 A driver is one way of exploring an emitted model, and a model is
 explored by any driver of its language: the drivers are many, and a user
 may write one. Every driver reads the model of Emitted models, its three
-parts and those of its further parts it chooses; a driver given a model
-lacking a further part it reads refuses with exit 2, naming the part. A
-driver takes options of its own, apart from the model: `--max-states` of
-the breadth-first driver, `--witness DIR` of the witness search. A
+parts and those of its further parts it chooses, each of which every
+model gives. A driver takes options of its own, apart from the model:
+`--max-states` of the breadth-first driver, `--witness DIR` of the witness search. A
 driver refuses with exit 2 an option it does not know, as its language's
 parser of options does, and refuses each option of csdfirbmc it does
 not take naming it, saying that it does not support it yet (one step 7
@@ -730,9 +731,10 @@ party joins by its own package rather than by changes to the tools.
 
 How today's Go code meets this:
 
-- csdf/bmc/model: `Model` has the three parts. The alphabet, a further
+- csdf/bmc/model: `Model` has the three parts and every further part
+  but two, each a method of it. The alphabet, a further
   part, is not yet one: the channels and fields are read only from the
-  edge labels (`EdgeLabels.Edges`); it becomes a part of its own, the
+  edge labels (`Model.Edges`); it becomes a part of its own, the
   channels it names those the inputter is asked of. The state space is
   the fixed `State` (control state, values, ghosts).
 - csdf/bmc/bfs is the breadth-first traversal (`bfs.Traverse`), shared

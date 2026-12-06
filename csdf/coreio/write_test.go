@@ -260,7 +260,7 @@ func TestWrite(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if diff := cmp.Diff(c.want, got, cmpopts.IgnoreFields(core.Edge{}, "Line"), cmpopts.IgnoreFields(core.Diagram{}, "InitLine")); diff != "" {
+			if diff := cmp.Diff(c.want, got, whateverLine); diff != "" {
 				t.Errorf("Write (-want +got):\n%s", diff)
 			}
 		})
@@ -419,7 +419,7 @@ func TestReadOfWriteKeepsWhatPlantUMLWouldReadAsMarkup(t *testing.T) {
 					t.Errorf("Write = %q, want it to hold %q", text, want)
 				}
 			}
-			if diff := cmp.Diff(c.d, back, sameClauses, cmpopts.IgnoreFields(core.Edge{}, "Line"), cmpopts.IgnoreFields(core.Diagram{}, "InitLine"), cmpopts.EquateEmpty()); diff != "" {
+			if diff := cmp.Diff(c.d, back, sameClauses, whateverLine, cmpopts.EquateEmpty()); diff != "" {
 				t.Errorf("Read of Write (-want +got):\n%s", diff)
 			}
 		})
