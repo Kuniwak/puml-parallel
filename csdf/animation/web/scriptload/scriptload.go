@@ -49,7 +49,7 @@ type Tsc struct {
 
 // Key is what tells the scripts c compiles from others: the digest of the
 // words of its command line, of what the tsc says its version is, and of
-// its sources.
+// its sources (SourcesDigest).
 func (c Tsc) Key() (string, error) {
 	version, err := c.version()
 	if err != nil {
@@ -60,8 +60,20 @@ func (c Tsc) Key() (string, error) {
 		fmt.Fprintf(h, "%s\x00", word)
 	}
 	fmt.Fprintf(h, "\x00%s\x00", version)
-	for _, sources := range c.Sources {
-		digest, err := digestOf(sources)
+	digest, err := SourcesDigest(c.Sources...)
+	if err != nil {
+		return "", err
+	}
+	fmt.Fprintf(h, "%s\x00", digest)
+	return hex.EncodeToString(h.Sum(nil)), nil
+}
+
+// SourcesDigest is the SHA-256, in hexadecimal, of the paths and the
+// contents of the files of each tree of sources, in their order.
+func SourcesDigest(sources ...fs.FS) (string, error) {
+	h := sha256.New()
+	for _, tree := range sources {
+		digest, err := digestOf(tree)
 		if err != nil {
 			return "", err
 		}
@@ -98,7 +110,7 @@ func cached(dir string, key func() (string, error), src Source) Source {
 		if err != nil {
 			return nil, err
 		}
-		_ = keep(scripts, kept)
+		_ = Write(scripts, kept)
 		return scripts, nil
 	}
 }
@@ -158,23 +170,24 @@ func (c Tsc) compile() (fs.FS, error) {
 	return readAll(os.DirFS(out))
 }
 
-// keep writes scripts to kept, through a directory of its own beside kept,
-// so that a run reading kept never sees it half written.
-func keep(scripts fs.FS, kept string) error {
-	if err := os.MkdirAll(filepath.Dir(kept), 0o755); err != nil {
-		return fmt.Errorf("scriptload.keep: %w", err)
+// Write writes scripts into the directory dir, through a directory of its
+// own beside dir, so that a run reading dir never sees it half written. It
+// leaves a dir already there as it is.
+func Write(scripts fs.FS, dir string) error {
+	if err := os.MkdirAll(filepath.Dir(dir), 0o755); err != nil {
+		return fmt.Errorf("scriptload.Write: %w", err)
 	}
-	staged, err := os.MkdirTemp(filepath.Dir(kept), ".staged-")
+	staged, err := os.MkdirTemp(filepath.Dir(dir), ".staged-")
 	if err != nil {
-		return fmt.Errorf("scriptload.keep: %w", err)
+		return fmt.Errorf("scriptload.Write: %w", err)
 	}
 	defer os.RemoveAll(staged)
 	if err := os.CopyFS(filepath.Join(staged, "s"), scripts); err != nil {
-		return fmt.Errorf("scriptload.keep: %w", err)
+		return fmt.Errorf("scriptload.Write: %w", err)
 	}
-	if err := os.Rename(filepath.Join(staged, "s"), kept); err != nil && !os.IsExist(err) {
-		if _, statErr := os.Stat(kept); statErr != nil {
-			return fmt.Errorf("scriptload.keep: %w", err)
+	if err := os.Rename(filepath.Join(staged, "s"), dir); err != nil && !os.IsExist(err) {
+		if _, statErr := os.Stat(dir); statErr != nil {
+			return fmt.Errorf("scriptload.Write: %w", err)
 		}
 	}
 	return nil
