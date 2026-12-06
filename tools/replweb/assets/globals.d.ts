@@ -213,17 +213,27 @@ interface Ctx {
   renderViews(): void;
   focusLines(targets: Targets): void;
 
+  // values.ts
+  valueView(value: unknown, before: unknown, compare: boolean): HTMLElement;
+  variableView(name: string, value: unknown, before: unknown, compare: boolean): HTMLElement;
+  isFamily(name: string): boolean;
+  isInstance(value: unknown): value is Instance;
+  isInstances(name: string, value: unknown): value is Record<string, Instance>;
+  instancesView(map: string, value: Record<string, Instance>, before: Record<string, unknown> | undefined, compare: boolean): HTMLElement;
+  instanceItem(map: string, id: string, inst: Instance, before: unknown, compare: boolean): HTMLElement;
+  localStateLabel(map: string, id: string): string;
+  valuesList(values: NamedValue[] | null | undefined, before: NamedValue[] | null): HTMLElement;
+  paramsView(params: Record<string, unknown>, tr?: { fields?: EventField[] } | null): HTMLElement;
+  changesOf(vars: string[], previous: NamedValue[], values: unknown[]): Change[];
+  instanceChanges(map: string, before: unknown, after: unknown): Change[];
+  changesTable(rows: Change[]): HTMLElement;
+
   // still JavaScript
   centreOnStep: Loose;
-  changesOf: Loose;
-  changesTable: Loose;
   edited: Loose;
   focusOn: Loose;
   instancesEditor: Loose;
-  isInstance: Loose;
-  localStateLabel: Loose;
   markHovered: Loose;
-  paramsView: Loose;
   pieceColour: Loose;
   possible: Loose;
   redrawChoice: Loose;
@@ -234,15 +244,37 @@ interface Ctx {
   setupDiagram: Loose;
   showBlocks: Loose;
   showCurrent: Loose;
-  valuesList: Loose;
   varEditor: Loose;
-  variableView: Loose;
   withJSON: Loose;
 }
 
 // DomParts are the parts dom.ts adds to Ctx; HistoryParts history.ts's.
 type DomParts = Pick<Ctx, "el" | "show" | "tNodes" | "helpButton" | "stateChip" | "eventChip" | "fieldPart" | "fieldChip" | "clausesList" | "isMap">;
 type HistoryParts = Pick<Ctx, "shownBeside" | "renderHistory" | "pendingEntry">;
+type ValuesParts = Pick<Ctx, "valueView" | "variableView" | "isFamily" | "isInstance" | "isInstances" | "instancesView" | "instanceItem" | "localStateLabel" | "valuesList" | "paramsView" | "changesOf" | "instanceChanges" | "changesTable">;
+
+// NamedValue is the value of a variable, by its name.
+interface NamedValue {
+  name: string;
+  value: unknown;
+}
+
+// Instance is an instance of a family as the engine writes it: its local
+// state and its fields.
+interface Instance {
+  at: string;
+  fields: Record<string, unknown>;
+}
+
+// Change is a row of what a step changes: the variable, or an entry or
+// instance of it, and its value before and after, null when there was or
+// is none.
+interface Change {
+  name: string;
+  before: HTMLElement | null;
+  after: HTMLElement | null;
+}
+
 type ViewsParts = Pick<Ctx, "setView" | "renderViews" | "focusLines">;
 type ClausesParts = Pick<Ctx, "clause" | "shownProse" | "proseOfEdge" | "proseOfEnd" | "proseOfPending" | "clauseRows" | "namesOf" | "origin" | "marked" | "markedLines" | "markedName" | "markedNames" | "formalClauses" | "stateVars">;
 
@@ -269,6 +301,7 @@ interface CsdfRepl {
   createHistory(ctx: Ctx): HistoryParts;
   createClauses(ctx: Ctx): ClausesParts;
   createViews(ctx: Ctx): ViewsParts;
+  createValues(ctx: Ctx): ValuesParts;
   VIEWS: string[];
 }
 
