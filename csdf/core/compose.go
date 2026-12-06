@@ -26,8 +26,8 @@ import (
 // has one end edge, from the state where both have.
 func Compose(l, r *Diagram, sync []string) (*Diagram, error) {
 	r = renamedApart(l, r)
-	l, lt := terminating(l)
-	r, rt := terminating(r)
+	l, lt := Terminating(l)
+	r, rt := Terminating(r)
 	channels, err := sharedChannels(l.Channels, r.Channels)
 	if err != nil {
 		return nil, fmt.Errorf("core.Compose: %w", err)
@@ -96,10 +96,10 @@ func Compose(l, r *Diagram, sync []string) (*Diagram, error) {
 	return out, nil
 }
 
-// terminating is d with each end edge a τ edge to a state where d has
+// Terminating is d with each end edge a τ edge to a state where d has
 // terminated, which holds no variable and has no edge out, and that state;
 // d itself and "" when d has no end edge.
-func terminating(d *Diagram) (*Diagram, string) {
+func Terminating(d *Diagram) (*Diagram, string) {
 	if len(d.Ends) == 0 {
 		return d, ""
 	}
