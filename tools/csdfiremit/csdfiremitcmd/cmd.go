@@ -156,8 +156,8 @@ func emit(opts *Options, inout *cli.ProcInout) error {
 // emitted are the files the glue c emits of diagram and checksData, the
 // glue reading language; c is closed.
 func emitted(c *glue.Client, language string, diagram, checksData []byte) (map[string][]byte, error) {
-	if c.Language() != language {
-		return nil, errors.Join(fmt.Errorf("the glue reads %s, not %s, the diagram's language", c.Language(), language), c.Close())
+	if err := c.RequireLanguage(language); err != nil {
+		return nil, errors.Join(fmt.Errorf("%w, the diagram's language", err), c.Close())
 	}
 	files, err := c.Emit(diagram, checksData)
 	if err != nil {
