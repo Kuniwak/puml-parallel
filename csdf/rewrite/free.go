@@ -64,15 +64,17 @@ func variablesOf(tree *csdf.SyntaxTree) (variables, error) {
 }
 
 // anyValues are the any_value of every variable of the state dst that the
-// post f does not name after the step, in the order declared; a variable
+// post f does not name after the step (core.UnnamedAfter, as
+// post-leaves-variable-free reads it), in the order declared; a variable
 // of no type is an error, since its any_value cannot name one.
 func (vs variables) anyValues(dst string, f clause.And) ([]clause.Formula, error) {
-	named := clause.PrimedNames(f)
+	names := make([]string, len(vs[dst]))
+	for i, v := range vs[dst] {
+		names[i] = v.Name
+	}
 	var out []clause.Formula
-	for _, v := range vs[dst] {
-		if slices.Contains(named, v.Name) {
-			continue
-		}
+	for _, name := range core.UnnamedAfter(f, names) {
+		v := vs[dst][slices.Index(names, name)]
 		if v.Type == "" {
 			return nil, fmt.Errorf("the variable %s of %s has no type, so the post leaving it free cannot say it takes any value of its type: declare it as %s : %s ; <type>", v.Name, dst, dst, v.Name)
 		}
