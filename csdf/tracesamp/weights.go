@@ -4,11 +4,12 @@ import (
 	"encoding/csv"
 	"fmt"
 	"io"
+	"math"
 	"strconv"
 )
 
 // ReadWeights reads the weights of channels, as csdfirbmc's --weight-tsv
-// reads them: a line per channel, its name and a weight of 0 or more,
+// reads them: a line per channel, its name and a finite weight of 0 or more,
 // separated by a tab, with no header. It is read as CSV with a tab
 // delimiter, so a name may be quoted, and blank lines are skipped.
 func ReadWeights(r io.Reader) (map[string]float64, error) {
@@ -29,8 +30,8 @@ func ReadWeights(r io.Reader) (map[string]float64, error) {
 		if len(cols) == 2 {
 			w, err = strconv.ParseFloat(cols[1], 64)
 		}
-		if len(cols) != 2 || err != nil || w < 0 {
-			return nil, fmt.Errorf("tracesamp.ReadWeights: line %d: a weight line is a channel and a weight of 0 or more, separated by a tab, not the columns %q", line, cols)
+		if len(cols) != 2 || err != nil || math.IsNaN(w) || math.IsInf(w, 0) || w < 0 {
+			return nil, fmt.Errorf("tracesamp.ReadWeights: line %d: a weight line is a channel and a finite weight of 0 or more, separated by a tab, not the columns %q", line, cols)
 		}
 		weights[cols[0]] = w
 	}

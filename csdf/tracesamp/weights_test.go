@@ -26,6 +26,8 @@ func TestReadWeights(t *testing.T) {
 		"a negative weight":          {Input: "insert\t-1\n", WantErr: true},
 		"a weight that is no number": {Input: "insert\tx\n", WantErr: true},
 		"a line of three columns":    {Input: "insert\t1\t2\n", WantErr: true},
+		"a weight that is NaN":       {Input: "insert\tNaN\n", WantErr: true},
+		"a weight that is infinite":  {Input: "insert\t+Inf\n", WantErr: true},
 	}
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
