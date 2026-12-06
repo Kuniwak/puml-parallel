@@ -52,3 +52,13 @@ func TestRunWritesTheScriptsOfEachPageUnderTheDigestOfItsSources(t *testing.T) {
 		t.Errorf(".gitignore is gone: %v", err)
 	}
 }
+
+func TestOptionsRefuseATscCmdNamingNoCommand(t *testing.T) {
+	// Execute
+	_, _, err := options([]string{"-tsc-cmd", " "})
+
+	// Assert
+	if err == nil {
+		t.Error("want -tsc-cmd naming no command refused")
+	}
+}

@@ -18,21 +18,31 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web/scriptload"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web/tutorial"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
+	"github.com/Kuniwak/puml-parallel/v14/tools"
 )
 
 func main() {
-	out := flag.String("o", filepath.Join("csdf", "animation", "web", "scriptload", "embedded"), "directory to write the scripts into")
-	tscCmd := flag.String("tsc-cmd", filepath.Join("node_modules", ".bin", "tsc"), "command line of the tsc that compiles the scripts")
-	flag.Parse()
-	argv, err := glue.SplitCommand(*tscCmd)
+	out, tscCmd, err := options(os.Args[1:])
 	if err == nil {
-		err = run(*out, argv)
+		err = run(out, tscCmd)
 	}
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "buildscripts:", err)
 		os.Exit(1)
 	}
+}
+
+// options are the directory -o names and the tsc -tsc-cmd names
+// (tools.DeclareTscOption), the work tree's by default, of args.
+func options(args []string) (string, []string, error) {
+	flags := flag.NewFlagSet("buildscripts", flag.ContinueOnError)
+	out := flags.String("o", filepath.Join("csdf", "animation", "web", "scriptload", "embedded"), "directory to write the scripts into")
+	tsc := tools.DeclareTscOption(flags, filepath.Join("node_modules", ".bin", "tsc"))
+	if err := flags.Parse(args); err != nil {
+		return "", nil, err
+	}
+	tscCmd, err := tsc()
+	return *out, tscCmd, err
 }
 
 func run(out string, tscCmd []string) error {
