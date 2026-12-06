@@ -158,6 +158,9 @@ func (c Tsc) compile() (fs.FS, error) {
 		return nil, fmt.Errorf("scriptload.Tsc: %w", err)
 	}
 	defer os.RemoveAll(dir)
+	if err := disjoint(c.Sources); err != nil {
+		return nil, fmt.Errorf("scriptload.Tsc: %w", err)
+	}
 	src, out := filepath.Join(dir, "src"), filepath.Join(dir, "out")
 	for _, sources := range c.Sources {
 		if err := os.CopyFS(src, sources); err != nil {
@@ -168,6 +171,27 @@ func (c Tsc) compile() (fs.FS, error) {
 		return nil, err
 	}
 	return readAll(os.DirFS(out))
+}
+
+// disjoint refuses sources two of which hold a file at the same path.
+func disjoint(sources []fs.FS) error {
+	held := map[string]bool{}
+	for _, tree := range sources {
+		err := fs.WalkDir(tree, ".", func(path string, d fs.DirEntry, err error) error {
+			if err != nil || d.IsDir() {
+				return err
+			}
+			if held[path] {
+				return fmt.Errorf("two of the sources hold %s", path)
+			}
+			held[path] = true
+			return nil
+		})
+		if err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // Write writes scripts into the directory dir, through a directory of its

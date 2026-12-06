@@ -61,8 +61,8 @@ func TestTscRefusesSourcesThatShareAPath(t *testing.T) {
 	_, err := Tsc{Cmd: tsctest.Cmd(t), Sources: []fs.FS{first, second}}.Source()()
 
 	// Assert
-	if err == nil || !strings.Contains(err.Error(), "a.ts") {
-		t.Errorf("want a refusal naming a.ts, got %v", err)
+	if err == nil || !strings.Contains(err.Error(), "two of the sources hold a.ts") {
+		t.Errorf("want a refusal of the sources, naming a.ts, got %v", err)
 	}
 }
 
