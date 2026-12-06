@@ -93,6 +93,18 @@ begin
 end
 declare Set_procfun_def [simp]
 
+overloading Set_FPmode == "FPmode :: fpmode"
+begin
+  definition "Set_FPmode == CMSmode"
+end
+declare Set_FPmode_def [simp]
+
+(* Every process procfun gives starts with a prefix, so procfun is guarded:
+   its fixed point is unique, the one CMSmode takes, and $p unfolds to
+   procfun p by cspF_unwind or cspT_unwind. *)
+lemma guarded_procfun: "guardedfun (PNfun :: (PN, event) pnfun)"
+  by (simp add: guardedfun_def, rule allI, case_tac p, simp_all add: Rep_int_choice_ss_def split_def)
+
 definition SpecProc :: "(PN, event) proc"
   where "SpecProc \<equiv> IF init_S THEN $(S_s) ELSE DIV"
 
