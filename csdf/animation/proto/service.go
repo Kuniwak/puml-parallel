@@ -409,7 +409,7 @@ func viewResponse(e *entry) Response {
 		pending := sess.Pending()
 		animation.RenderStateValuePrompt(&buf, e.shown, pending)
 		view.Mode = "values"
-		guardLines, postFrame := pendingLines(e.display, pending)
+		guardLines, postFrame := e.display.Pending(pending)
 		view.Pending = &Pending{Previous: pending.Prev, Group: pending.Target, Guard: animation.ClauseText(pending.Guard), GuardLines: guardLines, Post: animation.ClauseText(pending.Post), PostFrame: postFrame, Edge: pending.Edge, Determined: animation.Determined(pending)}
 		for _, name := range pending.Target.Vars {
 			if f, ok := animation.Family(sess.Diagram(), name); ok {
@@ -439,8 +439,8 @@ func viewResponse(e *entry) Response {
 		view.Mode = "command"
 		view.State = &current
 		view.Families = familiesOf(sess.Diagram(), current)
-		view.Transitions = transitionsOf(sess, e.display.Edges[current.ID])
-		view.Ends = endsOf(sess, e.display.Ends[current.ID])
+		view.Transitions = transitionsOf(sess, e.display)
+		view.Ends = endsOf(sess, e.display)
 	}
 	return Response{OK: true, Session: e.id, Output: buf.String(), Data: mustData(view)}
 }
@@ -453,22 +453,14 @@ func eventFields(e core.Event) []EventField {
 	return out
 }
 
-// pendingLines are the guard's lines and the post's frame of the edge
-// pending follows, as display shows them.
-func pendingLines(display *animation.Display, pending animation.Pending) ([]string, animation.Frame) {
-	if pending.Prev == nil {
-		return nil, display.InitPost
-	}
-	edge := display.Edges[pending.Prev.ID][pending.Edge]
-	return edge.GuardLines, edge.PostFrame
-}
-
-// transitionsOf are the transitions sess offers, their clauses shown as
-// shown, the lines of each in Outgoing's order.
-func transitionsOf(sess *animation.Session, shown []animation.EdgeLines) []Transition {
+// transitionsOf are the transitions sess offers, the lines of their clauses
+// as display shows them.
+func transitionsOf(sess *animation.Session, display *animation.Display) []Transition {
+	current, _ := sess.Current()
 	edges := sess.Transitions()
 	out := make([]Transition, len(edges))
 	for i, edge := range edges {
+		shown := display.Edge(current.ID, i)
 		out[i] = Transition{
 			Index:      i,
 			Event:      edge.Event.Label(),
@@ -477,9 +469,9 @@ func transitionsOf(sess *animation.Session, shown []animation.EdgeLines) []Trans
 			Dst:        edge.Dst,
 			DstName:    animation.StateName(sess.Diagram(), edge.Dst),
 			Guard:      animation.ClauseText(edge.Guard),
-			GuardLines: shown[i].GuardLines,
+			GuardLines: shown.GuardLines,
 			Post:       animation.ClauseText(edge.Post),
-			PostFrame:  shown[i].PostFrame,
+			PostFrame:  shown.PostFrame,
 			Line:       edge.Line,
 			Moves:      movesOf(sess.Diagram(), edge),
 		}
@@ -540,13 +532,14 @@ func familiesOf(d *core.Diagram, state animation.State) []FamilyView {
 // kindNames are the names Move.Kind gives the kinds of a move.
 var kindNames = map[core.MoveKind]string{core.Stay: "stay", core.Creation: "creation", core.Deletion: "deletion"}
 
-// endsOf are the end edges sess offers, their guards' lines those of shown
-// in EndsFrom's order.
-func endsOf(sess *animation.Session, shown [][]string) []End {
+// endsOf are the end edges sess offers, the lines of their guards as
+// display shows them.
+func endsOf(sess *animation.Session, display *animation.Display) []End {
+	current, _ := sess.Current()
 	ends := sess.Ends()
 	out := make([]End, len(ends))
 	for i, end := range ends {
-		out[i] = End{Index: i, Guard: animation.ClauseText(end.Guard), GuardLines: shown[i]}
+		out[i] = End{Index: i, Guard: animation.ClauseText(end.Guard), GuardLines: display.End(current.ID, i)}
 	}
 	return out
 }

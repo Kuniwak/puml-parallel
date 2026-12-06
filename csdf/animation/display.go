@@ -89,3 +89,20 @@ func DisplayOf(d *core.Diagram, spell core.Spell) (*Display, error) {
 	}
 	return out, nil
 }
+
+// Edge is the lines of the i-th edge out of state, as Outgoing numbers it.
+func (d *Display) Edge(state string, i int) EdgeLines { return d.Edges[state][i] }
+
+// End is the lines of the guard of the i-th end edge out of state, as
+// EndsFrom numbers it.
+func (d *Display) End(state string, i int) []string { return d.Ends[state][i] }
+
+// Pending is the lines of the guard and the frame of the post of the edge p
+// follows: no guard and the start edge's post when it follows none.
+func (d *Display) Pending(p Pending) ([]string, Frame) {
+	if p.Prev == nil {
+		return nil, d.InitPost
+	}
+	edge := d.Edge(p.Prev.ID, p.Edge)
+	return edge.GuardLines, edge.PostFrame
+}
