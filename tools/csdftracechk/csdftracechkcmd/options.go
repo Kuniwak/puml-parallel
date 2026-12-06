@@ -1,29 +1,17 @@
 package csdftracechkcmd
 
 import (
-	"errors"
 	"flag"
 	"fmt"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/tracechk"
-	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
+	"github.com/Kuniwak/puml-parallel/v14/tools/tracechkcli"
 )
 
-type Options struct {
-	Common *tools.CommonOptions
-	// Glue names the glue lifting the markers of a language other than go.
-	Glue    csdfbmc.GlueCommand
-	Match   tracechk.MatchName
-	Mode    tracechk.Mode
-	Diagram []byte
-	// Traces are the trace TSVs as read; they are parsed by the main function.
-	Traces []tools.FileInput
-}
-
-// CommonOptions returns the parsed common options.
-func (o *Options) CommonOptions() *tools.CommonOptions { return o.Common }
+// Options are the parsed options of csdftracechk.
+type Options = tracechkcli.Options
 
 func NewParseOptionsFunc() cli.ParseOptionsFunc[*Options] {
 	return func(args []string, inout *cli.ProcInout) (*Options, error) {
@@ -164,73 +152,12 @@ Examples:
 `)
 		}
 
-		var match string
-		flags.StringVar(&match, "match", string(tracechk.MatchNameExact), "how a trace event is looked up in the diagram: exact|prefix")
-
 		var reading string
 		flags.StringVar(&reading, "reading", "must", "what a trace being one of the diagram means: must|may")
 
-		var expect string
-		flags.StringVar(&expect, "expect", "present", "what each trace with its refusals is expected to be: present|absent (absent needs -reading may)")
-
-		var traceList string
-		tools.DeclareTraceListOption(flags, &traceList)
-
-		var commonRawOpts tools.CommonRawOptions
-		tools.DeclareCommonOptions(flags, &commonRawOpts)
-
-		var glue csdfbmc.GlueCommand
-		tools.DeclareLiftOptions(flags, &glue)
-		tools.DeclarePythonOption(flags, &glue.Python)
-
-		if err := flags.Parse(args); err != nil {
-			if errors.Is(err, flag.ErrHelp) {
-				return &Options{Common: tools.CommonOptionsHelp}, nil
-			}
-			return nil, fmt.Errorf("csdftracechkcmd.NewParseOptionsFunc: parse failed: %w", err)
-		}
-
-		commonOpts, err := tools.ValidateCommonOptions(&commonRawOpts)
-		if err != nil {
-			return nil, fmt.Errorf("csdftracechkcmd.NewParseOptionsFunc: validate common options failed: %w", err)
-		}
-		if commonOpts.Version {
-			return &Options{Common: tools.CommonOptionsVersion}, nil
-		}
-
-		m, err := tracechk.ParseMatchName(match)
-		if err != nil {
-			return nil, fmt.Errorf("csdftracechkcmd.NewParseOptionsFunc: %w", err)
-		}
-
-		r, err := tracechk.ParseReading(reading)
-		if err != nil {
-			return nil, fmt.Errorf("csdftracechkcmd.NewParseOptionsFunc: %w", err)
-		}
-
-		e, err := tracechk.ParseExpect(expect)
-		if err != nil {
-			return nil, fmt.Errorf("csdftracechkcmd.NewParseOptionsFunc: %w", err)
-		}
-		mode, err := tracechk.NewMode(r, e)
-		if err != nil {
-			return nil, fmt.Errorf("csdftracechkcmd.NewParseOptionsFunc: %w", err)
-		}
-
-		rest := flags.Args()
-		if len(rest) < 1 {
-			return nil, errors.New("csdftracechkcmd.NewParseOptionsFunc: want a diagram")
-		}
-
-		diagram, err := tools.ValidateArgsAsFilePath(rest[:1], inout)
-		if err != nil {
-			return nil, fmt.Errorf("csdftracechkcmd.NewParseOptionsFunc: validate arguments failed: %w", err)
-		}
-
-		traces, err := tools.ReadTraceInputs(rest[0], rest[1:], traceList, inout)
-		if err != nil {
-			return nil, fmt.Errorf("csdftracechkcmd.NewParseOptionsFunc: %w", err)
-		}
-		return &Options{Glue: glue, Common: commonOpts, Match: m, Mode: mode, Diagram: diagram, Traces: traces}, nil
+		raw := tracechkcli.Declare(flags)
+		return tracechkcli.Parse(flags, raw, args, inout, func() (tracechk.Reading, error) {
+			return tracechk.ParseReading(reading)
+		})
 	}
 }
