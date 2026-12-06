@@ -80,13 +80,23 @@ type Builder struct {
 	CacheDir string
 }
 
-// EngineOf is the Source of the engine a page carries: the file engine,
-// gzipped or not, else the one the binary embeds, else the one the go
-// command builds in environ from workDir, kept under cacheDir ("" for no
-// cache).
-func EngineOf(engine string, environ []string, workDir, cacheDir string) Source {
-	b := Builder{Go: ExecGo{Environ: environ}, Module: ThisModule(), WorkDir: workDir, CacheDir: cacheDir}
-	return Choose(engine, Release(b.Source()))
+// Chooser is the Source of the engine a page carries by its file engine:
+// the file, gzipped or not, else the one the binary embeds, else the one
+// the go command builds in environ from the working directory getwd gives,
+// kept under csdfreplweb in the directory userCacheDir gives.
+func Chooser(environ []string, getwd, userCacheDir func() (string, error)) func(engine string) Source {
+	return func(engine string) Source {
+		build := func() (web.Engine, error) {
+			workDir, _ := getwd()
+			cacheDir := ""
+			if dir, err := userCacheDir(); err == nil {
+				cacheDir = filepath.Join(dir, "csdfreplweb")
+			}
+			b := Builder{Go: ExecGo{Environ: environ}, Module: ThisModule(), WorkDir: workDir, CacheDir: cacheDir}
+			return b.Source()()
+		}
+		return Choose(engine, Release(build))
+	}
 }
 
 // Source is the Source that builds the engine.

@@ -48,23 +48,10 @@ type ChooseScripts func(opts *Options) scriptload.Source
 
 func NewMainFunc() cli.MainFunc[*Options] {
 	return func(opts *Options, inout *cli.ProcInout) error {
-		workDir, cacheDir := EngineDirs()
-		engineOf := func(opts *Options) engineload.Source {
-			return engineload.EngineOf(opts.Engine, inout.Environ(), workDir, cacheDir)
-		}
+		choose := engineload.Chooser(inout.Environ(), os.Getwd, os.UserCacheDir)
+		engineOf := func(opts *Options) engineload.Source { return choose(opts.Engine) }
 		return newMainFunc(RunPlantUML, engineOf, func(opts *Options) scriptload.Source { return scriptload.Of(opts.TscCmd, web.ScriptSources()) })(opts, inout)
 	}
-}
-
-// EngineDirs are where the engine is built: the working directory, "" when
-// it cannot be had, and csdfreplweb under the user cache directory, ""
-// when there is none (engineload.EngineOf).
-func EngineDirs() (workDir, cacheDir string) {
-	workDir, _ = os.Getwd()
-	if dir, err := os.UserCacheDir(); err == nil {
-		cacheDir = filepath.Join(dir, "csdfreplweb")
-	}
-	return workDir, cacheDir
 }
 
 // LoadEngine is the engine source answers, saying what to do when it
