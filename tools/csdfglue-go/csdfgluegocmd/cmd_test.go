@@ -2,13 +2,13 @@ package csdfgluegocmd
 
 import (
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
+	"github.com/Kuniwak/puml-parallel/v14/tools/gluetest"
 )
 
 func run(t *testing.T, env map[string]string, stdin string, args ...string) (int, *cli.ProcInoutSpy) {
@@ -20,23 +20,13 @@ func run(t *testing.T, env map[string]string, stdin string, args ...string) (int
 	return status, spy
 }
 
-func needGo(t *testing.T) {
-	t.Helper()
-	if testing.Short() {
-		t.Skip("go build is slow; skipped under -short")
-	}
-	if _, err := exec.LookPath("go"); err != nil {
-		t.Skip("go is not on the PATH")
-	}
-}
-
 const (
 	hello = `{"op": "hello", "protocol": 3}` + "\n"
 	defs  = "../../../examples/csdfirbmc/printer_retry_go/defs/defs.go"
 )
 
 func TestTheGoGlueEvaluatesAnAtomWithItsDEFS(t *testing.T) {
-	needGo(t)
+	gluetest.RequireGo(t)
 	// Setup
 	guard := `{"op": "guard", "atom": {"text": ["Lt(", ", Int(3))"], "holes": [0], "primed": [false]}, "values": [[1], [4]]}` + "\n"
 
@@ -51,7 +41,7 @@ func TestTheGoGlueEvaluatesAnAtomWithItsDEFS(t *testing.T) {
 }
 
 func TestTheGoGlueAnswersTheChecksOfTheChecksDataByItsDEFS(t *testing.T) {
-	needGo(t)
+	gluetest.RequireGo(t)
 	// Setup
 	data, err := os.ReadFile("../../../examples/csdfirbmc/printer_retry_go/checks.json")
 	if err != nil {
@@ -70,39 +60,36 @@ func TestTheGoGlueAnswersTheChecksOfTheChecksDataByItsDEFS(t *testing.T) {
 	}
 }
 
-func TestDEFSThatDoNotCompileAreExit2BeforeHello(t *testing.T) {
-	needGo(t)
-	// Setup
+func TestTheGoGlueThatCannotStartIsExit2BeforeHello(t *testing.T) {
 	broken := filepath.Join(t.TempDir(), "defs.go")
 	if err := os.WriteFile(broken, []byte("package defs\n\nvar X = undefinedName\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-
-	// Execute
-	status, spy := run(t, map[string]string{"CSDF_CACHE": t.TempDir()}, hello, broken)
-
-	// Assert
-	if status != 2 || spy.Stdout.String() != "" || !strings.Contains(spy.Stderr.String(), "undefinedName") {
-		t.Errorf("status = %d, stdout %q, stderr %q", status, spy.Stdout.String(), spy.Stderr.String())
+	tests := map[string]struct {
+		env     map[string]string
+		args    []string
+		needsGo bool
+		want    string
+	}{
+		"DEFS that do not compile": {env: map[string]string{}, args: []string{broken}, needsGo: true, want: "undefinedName"},
+		"a directory as DEFS":      {env: map[string]string{}, args: []string{t.TempDir()}, needsGo: true, want: "a directory"},
+		"a CSDF_GO not found":      {env: map[string]string{"CSDF_GO": "/no/such/go"}, want: "/no/such/go"},
 	}
-}
+	for name, tc := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			if tc.needsGo {
+				gluetest.RequireGo(t)
+			}
+			tc.env["CSDF_CACHE"] = t.TempDir()
 
-func TestADirectoryIsNoDEFS(t *testing.T) {
-	// Execute
-	status, spy := run(t, map[string]string{"CSDF_CACHE": t.TempDir()}, hello, t.TempDir())
+			// Execute
+			status, spy := run(t, tc.env, hello, tc.args...)
 
-	// Assert
-	if status != 2 || !strings.Contains(spy.Stderr.String(), "a directory") {
-		t.Errorf("status = %d, stderr %q", status, spy.Stderr.String())
-	}
-}
-
-func TestTheGoCommandIsCSDF_GO(t *testing.T) {
-	// Execute
-	status, spy := run(t, map[string]string{"CSDF_CACHE": t.TempDir(), "CSDF_GO": "/no/such/go"}, hello)
-
-	// Assert
-	if status != 2 || !strings.Contains(spy.Stderr.String(), "/no/such/go") {
-		t.Errorf("status = %d, stderr %q", status, spy.Stderr.String())
+			// Assert
+			if status != 2 || spy.Stdout.String() != "" || !strings.Contains(spy.Stderr.String(), tc.want) {
+				t.Errorf("status = %d, stdout %q, stderr %q", status, spy.Stdout.String(), spy.Stderr.String())
+			}
+		})
 	}
 }
