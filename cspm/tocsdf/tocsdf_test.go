@@ -60,18 +60,56 @@ end note
 @enduml
 `,
 		},
-		"termination from two states as two end edges": {
+		"termination beside another event as a tau edge into the state SKIP, which only terminates": {
 			source: "channel a\nP = a -> SKIP [] SKIP\n",
 			want: `@startuml P
 state "P" as s0
 state "SKIP" as s1
 [*] --> s0
 s0 --> s1 : a
-s0 --> [*]
+s0 --> s1 : tau
 s1 --> [*]
 ' CSDF-IGNORE-BEGIN
 note as definitions
   P = a -> SKIP [] SKIP
+end note
+' CSDF-IGNORE-END
+@enduml
+`,
+		},
+		"termination beside another event, SKIP not reached, as a tau edge into a state SKIP written for it": {
+			source: "channel a\nP = a -> STOP [] SKIP\n",
+			want: `@startuml P
+state "P" as s0
+state "STOP" as s1
+state "SKIP" as s2
+[*] --> s0
+s0 --> s1 : a
+s0 --> s2 : tau
+s2 --> [*]
+' CSDF-IGNORE-BEGIN
+note as definitions
+  P = a -> STOP [] SKIP
+end note
+' CSDF-IGNORE-END
+@enduml
+`,
+		},
+		"termination beside another event, by a name defined as SKIP, as a tau edge into a state SKIP apart from the name's": {
+			source: "channel a\nQ = SKIP\nP = a -> Q [] Q\n",
+			want: `@startuml P
+state "P" as s0
+state "Q" as s1
+state "SKIP" as s2
+[*] --> s0
+s0 --> s1 : a
+s0 --> s2 : tau
+s2 --> [*]
+s1 --> [*]
+' CSDF-IGNORE-BEGIN
+note as definitions
+  Q = SKIP
+  P = a -> Q [] Q
 end note
 ' CSDF-IGNORE-END
 @enduml
