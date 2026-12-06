@@ -85,6 +85,65 @@ func translateShape(s Shape, dx, dy float64) Shape {
 	return s
 }
 
+// mapShape is s with each of its points p moved to f(p): a rect by its
+// top left and bottom right corners, so that it grows when f moves one
+// and not the other.
+func mapShape(s Shape, f func(Point) Point) Shape {
+	switch s.Kind {
+	case "rect":
+		r := mapRect(Rect{X: s.X, Y: s.Y, W: s.W, H: s.H}, f)
+		s.X, s.Y, s.W, s.H = r.X, r.Y, r.W, r.H
+	case "text":
+		p := f(Point{X: s.X, Y: s.Y})
+		s.X, s.Y = p.X, p.Y
+	case "ellipse":
+		c := f(Point{X: s.CX, Y: s.CY})
+		s.CX, s.CY = c.X, c.Y
+	case "line":
+		p, q := f(Point{X: s.X1, Y: s.Y1}), f(Point{X: s.X2, Y: s.Y2})
+		s.X1, s.Y1, s.X2, s.Y2 = p.X, p.Y, q.X, q.Y
+	case "path":
+		d := make([]Seg, len(s.D))
+		for i, seg := range s.D {
+			d[i] = Seg{Op: seg.Op, Pts: mapPoints(seg.Pts, f)}
+		}
+		s.D = d
+	case "polygon":
+		s.Points = mapPoints(s.Points, f)
+	}
+	return s
+}
+
+func mapPoints(pts []Point, f func(Point) Point) []Point {
+	out := make([]Point, len(pts))
+	for i, p := range pts {
+		out[i] = f(p)
+	}
+	return out
+}
+
+// mapRect is r with its top left and bottom right corners moved by f.
+func mapRect(r Rect, f func(Point) Point) Rect {
+	a, b := f(Point{X: r.X, Y: r.Y}), f(Point{X: r.X + r.W, Y: r.Y + r.H})
+	return Rect{X: a.X, Y: a.Y, W: b.X - a.X, H: b.Y - a.Y}
+}
+
+// mapGroup is g with each of its points moved by f, as mapShape moves
+// them, sharing nothing with g that f changes.
+func mapGroup(g Group, f func(Point) Point) Group {
+	g.Box = mapRect(g.Box, f)
+	if g.Label != nil {
+		l := mapRect(*g.Label, f)
+		g.Label = &l
+	}
+	shapes := make([]Shape, len(g.Shapes))
+	for i, s := range g.Shapes {
+		shapes[i] = mapShape(s, f)
+	}
+	g.Shapes = shapes
+	return g
+}
+
 // translateGroup is g moved by dx, dy.
 func translateGroup(g Group, dx, dy float64) Group {
 	g.Box = translateRect(g.Box, dx, dy)

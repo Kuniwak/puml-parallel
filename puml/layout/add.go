@@ -178,71 +178,20 @@ func contentsBottom(doc Doc, c *Group) float64 {
 // stretch makes room of d at cut across doc, along x when alongX: whatever
 // is wholly at or past cut moves by d, and a box crossing cut grows by d.
 func stretch(doc *Doc, alongX bool, cut, d float64) {
-	at := func(x, y float64) float64 {
-		if alongX {
-			return x
-		}
-		return y
-	}
 	move := func(p Point) Point {
-		if at(p.X, p.Y) >= cut {
-			if alongX {
-				p.X += d
-			} else {
-				p.Y += d
-			}
+		switch {
+		case alongX && p.X >= cut:
+			p.X += d
+		case !alongX && p.Y >= cut:
+			p.Y += d
 		}
 		return p
 	}
-	rect := func(r Rect) Rect {
-		lo, size := at(r.X, r.Y), at(r.W, r.H)
-		switch {
-		case lo >= cut:
-			r = translateRect(r, at(d, 0), at(0, d))
-		case lo+size >= cut:
-			if alongX {
-				r.W += d
-			} else {
-				r.H += d
-			}
-		}
-		return r
+	groups := make([]Group, len(doc.Groups))
+	for i, g := range doc.Groups {
+		groups[i] = mapGroup(g, move)
 	}
-	for i := range doc.Groups {
-		g := &doc.Groups[i]
-		g.Box = rect(g.Box)
-		if g.Label != nil {
-			l := rect(*g.Label)
-			g.Label = &l
-		}
-		for j := range g.Shapes {
-			s := &g.Shapes[j]
-			switch s.Kind {
-			case "rect":
-				r := rect(Rect{X: s.X, Y: s.Y, W: s.W, H: s.H})
-				s.X, s.Y, s.W, s.H = r.X, r.Y, r.W, r.H
-			case "ellipse":
-				c := move(Point{X: s.CX, Y: s.CY})
-				s.CX, s.CY = c.X, c.Y
-			case "line":
-				p, q := move(Point{X: s.X1, Y: s.Y1}), move(Point{X: s.X2, Y: s.Y2})
-				s.X1, s.Y1, s.X2, s.Y2 = p.X, p.Y, q.X, q.Y
-			case "text":
-				p := move(Point{X: s.X, Y: s.Y})
-				s.X, s.Y = p.X, p.Y
-			case "path":
-				for k := range s.D {
-					for l := range s.D[k].Pts {
-						s.D[k].Pts[l] = move(s.D[k].Pts[l])
-					}
-				}
-			case "polygon":
-				for k := range s.Points {
-					s.Points[k] = move(s.Points[k])
-				}
-			}
-		}
-	}
+	doc.Groups = groups
 	if alongX {
 		doc.Width += d
 	} else {

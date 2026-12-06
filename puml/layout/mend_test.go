@@ -1,6 +1,7 @@
 package layout
 
 import (
+	"encoding/json"
 	"math"
 	"strings"
 	"testing"
@@ -320,4 +321,25 @@ func TestMendAddsACompositeStateLaidOutInside(t *testing.T) {
 
 func TestMendAddsASelfLoop(t *testing.T) {
 	mended(t, nestedSource, strings.Replace(nestedSource, "@enduml", "after --> after : tock\n@enduml", 1))
+}
+
+func TestMendLeavesTheDrawingItIsGivenAsItWas(t *testing.T) {
+	doc := drawnFrom(t, nestedSource)
+	doc.Source.Text = strings.Replace(nestedSource, "  x --> y : go\n", "  x --> y : went\n  y --> z : on\n", 1)
+	was, err := json.Marshal(doc)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := Mend(doc); err != nil {
+		t.Fatal(err)
+	}
+
+	now, err := json.Marshal(doc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if diff := cmp.Diff(string(was), string(now)); diff != "" {
+		t.Errorf("Mend changed the drawing it was given (-was +now):\n%s", diff)
+	}
 }
