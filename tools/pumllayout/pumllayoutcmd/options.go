@@ -36,8 +36,9 @@ func NewParseOptionsFunc() cli.ParseOptionsFunc[*Options] {
 
 (beta) Lays out a state diagram written in the subset of PlantUML the diagrams of
 this repository are drawn in, and prints the drawing laid out as JSON
-("kind": "puml-layout", version 1): each state, edge, note and the title as
-a group of the shapes that draw it, at its place. pumllayoutsvg writes it as SVG,
+("kind": "puml-layout", version 2): each state, edge, note and the title as
+a group of the shapes that draw it, at its place, each shape but text naming
+its part, unpainted. pumllayoutsvg writes it as SVG, painting each part,
 and a web page can draw it the same way without laying it out again.
 
 It reads what PlantUML draws of a diagram, so a diagram csdfdecorate writes

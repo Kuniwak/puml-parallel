@@ -368,3 +368,38 @@ a --> d : a third long first line\lw\l
 		})
 	}
 }
+
+func TestLayoutNamesThePartOfEachShapeARendererPaints(t *testing.T) {
+	src := `@startuml
+state "Outer" as outer {
+  outer : n ; Nat
+  [*] --> a
+  a : m ; Nat
+}
+[*] --> outer
+outer --> [*]
+note right of outer
+  a note
+end note
+@enduml
+`
+	doc := Layout(parse(t, src, nil), Options{})
+	got := map[string]bool{}
+	for _, g := range doc.Groups {
+		for _, s := range g.Shapes {
+			if s.Kind != "text" {
+				got[g.Class+" "+s.Kind+" "+s.Part] = true
+			}
+		}
+	}
+	want := map[string]bool{
+		"cluster rect body": true, "cluster line rule": true,
+		"entity rect body": true, "entity line rule": true,
+		"start_entity ellipse dot": true, "end_entity ellipse ring": true, "end_entity ellipse dot": true,
+		"link path line": true, "link polygon head": true,
+		"note polygon body": true, "note path fold": true, "note line connector": true,
+	}
+	if diff := cmp.Diff(want, got); diff != "" {
+		t.Errorf("parts mismatch (-want +got):\n%s", diff)
+	}
+}

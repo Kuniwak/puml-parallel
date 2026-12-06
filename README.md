@@ -573,10 +573,12 @@ between them may change, and the tools still draw with PlantUML unless
 told otherwise (`-puml-exec`).
 
 `pumllayout` lays a diagram out and prints the drawing as JSON
-(`"kind": "puml-layout"`, version 1): each state, edge, note and the title
+(`"kind": "puml-layout"`, version 2): each state, edge, note and the title
 a group of the shapes that draw it, at its place (`layout.Doc` in
-`puml/layout`). `pumllayoutsvg` writes that as SVG by `puml/svg/render.ts`,
-which it carries and runs by a JavaScript runtime that runs TypeScript
+`puml/layout`), each shape but text naming its part, such as a state's body
+or an edge's head, and none painted. `pumllayoutsvg` writes that as SVG by
+`puml/svg/render.ts`, which paints each part as PlantUML does; it carries
+`render.ts` and runs it by a JavaScript runtime that runs TypeScript
 (`-js-cmd`: `node`, 23.6 or later, by default; `"deno run"` and `"bun run"`
 also do), and a web page runs the same `render.ts`, so a page draws a
 diagram without laying it out again, which is the slow part.

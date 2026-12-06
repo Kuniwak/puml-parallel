@@ -1,6 +1,6 @@
 {
  "kind": "puml-layout",
- "version": 1,
+ "version": 2,
  "width": 179.72,
  "height": 376.6,
  "font": {
@@ -28,9 +28,7 @@
      "w": 62,
      "h": 30.2,
      "r": 10,
-     "fill": "#F1F1F1",
-     "stroke": "#181818",
-     "strokeWidth": 0.5
+     "part": "body"
     },
     {
      "kind": "text",
@@ -65,9 +63,7 @@
      "w": 50,
      "h": 30.2,
      "r": 10,
-     "fill": "#F1F1F1",
-     "stroke": "#181818",
-     "strokeWidth": 0.5
+     "part": "body"
     },
     {
      "kind": "text",
@@ -102,9 +98,7 @@
      "w": 50,
      "h": 30.2,
      "r": 10,
-     "fill": "#F1F1F1",
-     "stroke": "#181818",
-     "strokeWidth": 0.5
+     "part": "body"
     },
     {
      "kind": "text",
@@ -137,7 +131,7 @@
      "cy": 51.2,
      "rx": 9,
      "ry": 9,
-     "fill": "#181818"
+     "part": "dot"
     }
    ]
   },
@@ -176,8 +170,7 @@
        ]
       }
      ],
-     "stroke": "#181818",
-     "strokeWidth": 1
+     "part": "line"
     },
     {
      "kind": "polygon",
@@ -195,9 +188,7 @@
        "y": 87.2
       }
      ],
-     "fill": "#181818",
-     "stroke": "#181818",
-     "strokeWidth": 1
+     "part": "head"
     }
    ]
   },
@@ -260,8 +251,7 @@
        ]
       }
      ],
-     "stroke": "#181818",
-     "strokeWidth": 1
+     "part": "line"
     },
     {
      "kind": "polygon",
@@ -279,9 +269,7 @@
        "y": 206.3
       }
      ],
-     "fill": "#181818",
-     "stroke": "#181818",
-     "strokeWidth": 1
+     "part": "head"
     },
     {
      "kind": "text",
@@ -356,8 +344,7 @@
        ]
       }
      ],
-     "stroke": "#181818",
-     "strokeWidth": 1
+     "part": "line"
     },
     {
      "kind": "polygon",
@@ -375,9 +362,7 @@
        "y": 325.4
       }
      ],
-     "fill": "#181818",
-     "stroke": "#181818",
-     "strokeWidth": 1
+     "part": "head"
     },
     {
      "kind": "text",
@@ -452,8 +437,7 @@
        ]
       }
      ],
-     "stroke": "#181818",
-     "strokeWidth": 1
+     "part": "line"
     },
     {
      "kind": "polygon",
@@ -471,9 +455,7 @@
        "y": 254.5
       }
      ],
-     "fill": "#181818",
-     "stroke": "#181818",
-     "strokeWidth": 1
+     "part": "head"
     },
     {
      "kind": "text",

@@ -1,6 +1,6 @@
 {
  "kind": "puml-layout",
- "version": 1,
+ "version": 2,
  "width": 4323.09,
  "height": 831.2,
  "font": {
@@ -28,9 +28,7 @@
      "w": 407.45,
      "h": 313.5,
      "r": 10,
-     "fill": "#FFFFFF",
-     "stroke": "#181818",
-     "strokeWidth": 1
+     "part": "body"
     },
     {
      "kind": "text",
@@ -50,8 +48,7 @@
      "y1": 535.9,
      "x2": 750.99,
      "y2": 535.9,
-     "stroke": "#181818",
-     "strokeWidth": 0.5
+     "part": "rule"
     },
     {
      "kind": "text",
@@ -122,9 +119,7 @@
      "w": 379.45,
      "h": 212.1,
      "r": 10,
-     "fill": "#FFFFFF",
-     "stroke": "#181818",
-     "strokeWidth": 1
+     "part": "body"
     },
     {
      "kind": "text",
@@ -157,8 +152,7 @@
      "y1": 637.6,
      "x2": 736.99,
      "y2": 637.6,
-     "stroke": "#181818",
-     "strokeWidth": 0.5
+     "part": "rule"
     }
    ]
   },
@@ -181,9 +175,7 @@
      "w": 665.76,
      "h": 297.9,
      "r": 10,
-     "fill": "#FFFFFF",
-     "stroke": "#181818",
-     "strokeWidth": 1
+     "part": "body"
     },
     {
      "kind": "text",
@@ -203,8 +195,7 @@
      "y1": 149.1,
      "x2": 880.14,
      "y2": 149.1,
-     "stroke": "#181818",
-     "strokeWidth": 0.5
+     "part": "rule"
     },
     {
      "kind": "text",
@@ -275,9 +266,7 @@
      "w": 333.41,
      "h": 196.5,
      "r": 10,
-     "fill": "#FFFFFF",
-     "stroke": "#181818",
-     "strokeWidth": 1
+     "part": "body"
     },
     {
      "kind": "text",
@@ -310,8 +299,7 @@
      "y1": 250.8,
      "x2": 866.14,
      "y2": 250.8,
-     "stroke": "#181818",
-     "strokeWidth": 0.5
+     "part": "rule"
     }
    ]
   },
@@ -334,9 +322,7 @@
      "w": 62,
      "h": 30.2,
      "r": 10,
-     "fill": "#F1F1F1",
-     "stroke": "#181818",
-     "strokeWidth": 0.5
+     "part": "body"
     },
     {
      "kind": "text",
@@ -371,9 +357,7 @@
      "w": 102.7,
      "h": 57.8,
      "r": 10,
-     "fill": "#F1F1F1",
-     "stroke": "#181818",
-     "strokeWidth": 0.5
+     "part": "body"
     },
     {
      "kind": "text",
@@ -393,8 +377,7 @@
      "y1": 689.6,
      "x2": 532.24,
      "y2": 689.6,
-     "stroke": "#181818",
-     "strokeWidth": 0.5
+     "part": "rule"
     },
     {
      "kind": "text",
@@ -441,9 +424,7 @@
      "w": 172.75,
      "h": 73.4,
      "r": 10,
-     "fill": "#F1F1F1",
-     "stroke": "#181818",
-     "strokeWidth": 0.5
+     "part": "body"
     },
     {
      "kind": "text",
@@ -463,8 +444,7 @@
      "y1": 681.8,
      "x2": 722.99,
      "y2": 681.8,
-     "stroke": "#181818",
-     "strokeWidth": 0.5
+     "part": "rule"
     },
     {
      "kind": "text",
@@ -535,9 +515,7 @@
      "w": 286.35,
      "h": 44.5,
      "r": 10,
-     "fill": "#F1F1F1",
-     "stroke": "#181818",
-     "strokeWidth": 0.5
+     "part": "body"
     },
     {
      "kind": "text",
@@ -585,9 +563,7 @@
      "w": 62,
      "h": 30.2,
      "r": 10,
-     "fill": "#F1F1F1",
-     "stroke": "#181818",
-     "strokeWidth": 0.5
+     "part": "body"
     },
     {
      "kind": "text",
@@ -622,9 +598,7 @@
      "w": 114.7,
      "h": 57.8,
      "r": 10,
-     "fill": "#F1F1F1",
-     "stroke": "#181818",
-     "strokeWidth": 0.5
+     "part": "body"
     },
     {
      "kind": "text",
@@ -644,8 +618,7 @@
      "y1": 295,
      "x2": 719.44,
      "y2": 295,
-     "stroke": "#181818",
-     "strokeWidth": 0.5
+     "part": "rule"
     },
     {
      "kind": "text",
@@ -692,9 +665,7 @@
      "w": 114.7,
      "h": 57.8,
      "r": 10,
-     "fill": "#F1F1F1",
-     "stroke": "#181818",
-     "strokeWidth": 0.5
+     "part": "body"
     },
     {
      "kind": "text",
@@ -714,8 +685,7 @@
      "y1": 295,
      "x2": 852.14,
      "y2": 295,
-     "stroke": "#181818",
-     "strokeWidth": 0.5
+     "part": "rule"
     },
     {
      "kind": "text",
@@ -760,7 +730,7 @@
      "cy": 21,
      "rx": 9,
      "ry": 9,
-     "fill": "#181818"
+     "part": "dot"
     }
    ]
   },
@@ -781,7 +751,7 @@
      "cy": 688.3,
      "rx": 9,
      "ry": 9,
-     "fill": "#181818"
+     "part": "dot"
     }
    ]
   },
@@ -802,7 +772,7 @@
      "cy": 293.7,
      "rx": 9,
      "ry": 9,
-     "fill": "#181818"
+     "part": "dot"
     }
    ]
   },
@@ -865,8 +835,7 @@
        ]
       }
      ],
-     "stroke": "#181818",
-     "strokeWidth": 1
+     "part": "line"
     },
     {
      "kind": "polygon",
@@ -884,9 +853,7 @@
        "y": 109.9
       }
      ],
-     "fill": "#181818",
-     "stroke": "#181818",
-     "strokeWidth": 1
+     "part": "head"
     },
     {
      "kind": "text",
@@ -951,8 +918,7 @@
        ]
       }
      ],
-     "stroke": "#181818",
-     "strokeWidth": 1
+     "part": "line"
     },
     {
      "kind": "polygon",
@@ -970,9 +936,7 @@
        "y": 634.98
       }
      ],
-     "fill": "#181818",
-     "stroke": "#181818",
-     "strokeWidth": 1
+     "part": "head"
     },
     {
      "kind": "text",
@@ -1037,8 +1001,7 @@
        ]
       }
      ],
-     "stroke": "#181818",
-     "strokeWidth": 1
+     "part": "line"
     },
     {
      "kind": "polygon",
@@ -1056,9 +1019,7 @@
        "y": 659.88
       }
      ],
-     "fill": "#181818",
-     "stroke": "#181818",
-     "strokeWidth": 1
+     "part": "head"
     },
     {
      "kind": "text",
@@ -1133,8 +1094,7 @@
        ]
       }
      ],
-     "stroke": "#181818",
-     "strokeWidth": 1
+     "part": "line"
     },
     {
      "kind": "polygon",
@@ -1152,9 +1112,7 @@
        "y": 425.8
       }
      ],
-     "fill": "#181818",
-     "stroke": "#181818",
-     "strokeWidth": 1
+     "part": "head"
     },
     {
      "kind": "text",
@@ -1219,8 +1177,7 @@
        ]
       }
      ],
-     "stroke": "#181818",
-     "strokeWidth": 1
+     "part": "line"
     },
     {
      "kind": "polygon",
@@ -1238,9 +1195,7 @@
        "y": 684.78
       }
      ],
-     "fill": "#181818",
-     "stroke": "#181818",
-     "strokeWidth": 1
+     "part": "head"
     },
     {
      "kind": "text",
@@ -1305,8 +1260,7 @@
        ]
       }
      ],
-     "stroke": "#181818",
-     "strokeWidth": 1
+     "part": "line"
     },
     {
      "kind": "polygon",
@@ -1324,9 +1278,7 @@
        "y": 709.68
       }
      ],
-     "fill": "#181818",
-     "stroke": "#181818",
-     "strokeWidth": 1
+     "part": "head"
     },
     {
      "kind": "text",
@@ -1391,8 +1343,7 @@
        ]
       }
      ],
-     "stroke": "#181818",
-     "strokeWidth": 1
+     "part": "line"
     },
     {
      "kind": "polygon",
@@ -1410,9 +1361,7 @@
        "y": 203.03
       }
      ],
-     "fill": "#181818",
-     "stroke": "#181818",
-     "strokeWidth": 1
+     "part": "head"
     },
     {
      "kind": "text",
@@ -1487,8 +1436,7 @@
        ]
       }
      ],
-     "stroke": "#181818",
-     "strokeWidth": 1
+     "part": "line"
     },
     {
      "kind": "polygon",
@@ -1506,9 +1454,7 @@
        "y": 496.7
       }
      ],
-     "fill": "#181818",
-     "stroke": "#181818",
-     "strokeWidth": 1
+     "part": "head"
     },
     {
      "kind": "text",
@@ -1573,8 +1519,7 @@
        ]
       }
      ],
-     "stroke": "#181818",
-     "strokeWidth": 1
+     "part": "line"
     },
     {
      "kind": "polygon",
@@ -1592,9 +1537,7 @@
        "y": 227.93
       }
      ],
-     "fill": "#181818",
-     "stroke": "#181818",
-     "strokeWidth": 1
+     "part": "head"
     },
     {
      "kind": "text",
@@ -1659,8 +1602,7 @@
        ]
       }
      ],
-     "stroke": "#181818",
-     "strokeWidth": 1
+     "part": "line"
     },
     {
      "kind": "polygon",
@@ -1678,9 +1620,7 @@
        "y": 252.83
       }
      ],
-     "fill": "#181818",
-     "stroke": "#181818",
-     "strokeWidth": 1
+     "part": "head"
     },
     {
      "kind": "text",
@@ -1745,8 +1685,7 @@
        ]
       }
      ],
-     "stroke": "#181818",
-     "strokeWidth": 1
+     "part": "line"
     },
     {
      "kind": "polygon",
@@ -1764,9 +1703,7 @@
        "y": 277.73
       }
      ],
-     "fill": "#181818",
-     "stroke": "#181818",
-     "strokeWidth": 1
+     "part": "head"
     },
     {
      "kind": "text",
@@ -1831,8 +1768,7 @@
        ]
       }
      ],
-     "stroke": "#181818",
-     "strokeWidth": 1
+     "part": "line"
     },
     {
      "kind": "polygon",
@@ -1850,9 +1786,7 @@
        "y": 302.63
       }
      ],
-     "fill": "#181818",
-     "stroke": "#181818",
-     "strokeWidth": 1
+     "part": "head"
     },
     {
      "kind": "text",
@@ -1917,8 +1851,7 @@
        ]
       }
      ],
-     "stroke": "#181818",
-     "strokeWidth": 1
+     "part": "line"
     },
     {
      "kind": "polygon",
@@ -1936,9 +1869,7 @@
        "y": 327.53
       }
      ],
-     "fill": "#181818",
-     "stroke": "#181818",
-     "strokeWidth": 1
+     "part": "head"
     },
     {
      "kind": "text",
@@ -2003,8 +1934,7 @@
        ]
       }
      ],
-     "stroke": "#181818",
-     "strokeWidth": 1
+     "part": "line"
     },
     {
      "kind": "polygon",
@@ -2022,9 +1952,7 @@
        "y": 352.43
       }
      ],
-     "fill": "#181818",
-     "stroke": "#181818",
-     "strokeWidth": 1
+     "part": "head"
     },
     {
      "kind": "text",
@@ -2084,8 +2012,7 @@
        ]
       }
      ],
-     "stroke": "#181818",
-     "strokeWidth": 1
+     "part": "line"
     },
     {
      "kind": "polygon",
@@ -2103,9 +2030,7 @@
        "y": 752
       }
      ],
-     "fill": "#181818",
-     "stroke": "#181818",
-     "strokeWidth": 1
+     "part": "head"
     }
    ]
   },
@@ -2153,8 +2078,7 @@
        ]
       }
      ],
-     "stroke": "#181818",
-     "strokeWidth": 1
+     "part": "line"
     },
     {
      "kind": "polygon",
@@ -2172,9 +2096,7 @@
        "y": 349.6
       }
      ],
-     "fill": "#181818",
-     "stroke": "#181818",
-     "strokeWidth": 1
+     "part": "head"
     }
    ]
   },
@@ -2213,9 +2135,7 @@
        "y": 142.3
       }
      ],
-     "fill": "#FEFFDD",
-     "stroke": "#181818",
-     "strokeWidth": 0.5
+     "part": "body"
     },
     {
      "kind": "path",
@@ -2248,8 +2168,7 @@
        ]
       }
      ],
-     "stroke": "#181818",
-     "strokeWidth": 0.5
+     "part": "fold"
     },
     {
      "kind": "text",

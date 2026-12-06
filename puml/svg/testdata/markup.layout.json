@@ -1,6 +1,6 @@
 {
  "kind": "puml-layout",
- "version": 1,
+ "version": 2,
  "width": 321.76,
  "height": 444.7,
  "font": {
@@ -28,9 +28,7 @@
      "w": 194.35,
      "h": 91.6,
      "r": 10,
-     "fill": "#F1F1F1",
-     "stroke": "#181818",
-     "strokeWidth": 0.5
+     "part": "body"
     },
     {
      "kind": "text",
@@ -70,8 +68,7 @@
      "y1": 214.4,
      "x2": 263.91,
      "y2": 214.4,
-     "stroke": "#181818",
-     "strokeWidth": 0.5
+     "part": "rule"
     },
     {
      "kind": "text",
@@ -141,9 +138,7 @@
      "w": 50,
      "h": 30.2,
      "r": 10,
-     "fill": "#F1F1F1",
-     "stroke": "#181818",
-     "strokeWidth": 0.5
+     "part": "body"
     },
     {
      "kind": "text",
@@ -176,7 +171,7 @@
      "cy": 51.2,
      "rx": 9,
      "ry": 9,
-     "fill": "#181818"
+     "part": "dot"
     }
    ]
   },
@@ -197,9 +192,7 @@
      "cy": 422.7,
      "rx": 10,
      "ry": 10,
-     "fill": "#FFFFFF",
-     "stroke": "#181818",
-     "strokeWidth": 1
+     "part": "ring"
     },
     {
      "kind": "ellipse",
@@ -207,7 +200,7 @@
      "cy": 422.7,
      "rx": 6,
      "ry": 6,
-     "fill": "#181818"
+     "part": "dot"
     }
    ]
   },
@@ -270,8 +263,7 @@
        ]
       }
      ],
-     "stroke": "#181818",
-     "strokeWidth": 1
+     "part": "line"
     },
     {
      "kind": "polygon",
@@ -289,9 +281,7 @@
        "y": 157
       }
      ],
-     "fill": "#181818",
-     "stroke": "#181818",
-     "strokeWidth": 1
+     "part": "head"
     },
     {
      "kind": "text",
@@ -407,8 +397,7 @@
        ]
       }
      ],
-     "stroke": "#181818",
-     "strokeWidth": 1
+     "part": "line"
     },
     {
      "kind": "polygon",
@@ -426,9 +415,7 @@
        "y": 337.5
       }
      ],
-     "fill": "#181818",
-     "stroke": "#181818",
-     "strokeWidth": 1
+     "part": "head"
     },
     {
      "kind": "text",
@@ -486,8 +473,7 @@
        ]
       }
      ],
-     "stroke": "#181818",
-     "strokeWidth": 1
+     "part": "line"
     },
     {
      "kind": "polygon",
@@ -505,9 +491,7 @@
        "y": 403.7
       }
      ],
-     "fill": "#181818",
-     "stroke": "#181818",
-     "strokeWidth": 1
+     "part": "head"
     }
    ]
   },

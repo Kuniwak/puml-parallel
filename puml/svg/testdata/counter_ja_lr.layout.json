@@ -1,6 +1,6 @@
 {
  "kind": "puml-layout",
- "version": 1,
+ "version": 2,
  "width": 659.05,
  "height": 145.6,
  "font": {
@@ -28,9 +28,7 @@
      "w": 108.68,
      "h": 57.8,
      "r": 10,
-     "fill": "#F1F1F1",
-     "stroke": "#181818",
-     "strokeWidth": 0.5
+     "part": "body"
     },
     {
      "kind": "text",
@@ -50,8 +48,7 @@
      "y1": 42.2,
      "x2": 357.96,
      "y2": 42.2,
-     "stroke": "#181818",
-     "strokeWidth": 0.5
+     "part": "rule"
     },
     {
      "kind": "text",
@@ -96,7 +93,7 @@
      "cy": 40.9,
      "rx": 9,
      "ry": 9,
-     "fill": "#181818"
+     "part": "dot"
     }
    ]
   },
@@ -159,8 +156,7 @@
        ]
       }
      ],
-     "stroke": "#181818",
-     "strokeWidth": 1
+     "part": "line"
     },
     {
      "kind": "polygon",
@@ -178,9 +174,7 @@
        "y": 37.4
       }
      ],
-     "fill": "#181818",
-     "stroke": "#181818",
-     "strokeWidth": 1
+     "part": "head"
     },
     {
      "kind": "text",
@@ -357,8 +351,7 @@
        ]
       }
      ],
-     "stroke": "#181818",
-     "strokeWidth": 1
+     "part": "line"
     },
     {
      "kind": "polygon",
@@ -376,9 +369,7 @@
        "y": 78.8
       }
      ],
-     "fill": "#181818",
-     "stroke": "#181818",
-     "strokeWidth": 1
+     "part": "head"
     },
     {
      "kind": "text",

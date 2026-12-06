@@ -2,8 +2,9 @@ package layout
 
 // Doc is a drawing laid out: what it draws, each thing in a group with the
 // shapes that draw it, at the place the layout gives it. A renderer writes
-// the shapes as they are, so that laying out, which is slow, is done once
-// and drawing, which is not, wherever the drawing is shown.
+// the shapes where they are, painting each by the class of its group and
+// its part, so that laying out, which is slow, is done once and drawing,
+// which is not, wherever the drawing is shown.
 //
 // The groups are what a reader of the drawing points at: an entity is a
 // state, a cluster a composite state, a start_entity or an end_entity the
@@ -23,7 +24,7 @@ const (
 	// DocKind is the Kind of a Doc.
 	DocKind = "puml-layout"
 	// DocVersion is the Version of the Doc this package writes.
-	DocVersion = 1
+	DocVersion = 2
 )
 
 // Font is the font the layout measured the text by: the family of the
@@ -73,31 +74,33 @@ type Rect struct {
 //   - text: a line of Spans whose baseline starts at X, Y, fitted into the
 //     width W, of the size Size unless a span says otherwise.
 //
-// Fill, Stroke, StrokeWidth and Dash are how it is painted: "" fills or
-// strokes nothing, and Dash is an SVG dash array.
+// Part is what of its group a shape other than text draws, by which a
+// renderer paints it:
+//
+//   - entity, cluster: the body, and the rule under the name;
+//   - start_entity: the dot; end_entity: the ring and the dot;
+//   - link: the line and its head;
+//   - note: the body, its fold and the connector to what it is of.
 type Shape struct {
-	Kind        string     `json:"kind"`
-	X           float64    `json:"x,omitempty"`
-	Y           float64    `json:"y,omitempty"`
-	W           float64    `json:"w,omitempty"`
-	H           float64    `json:"h,omitempty"`
-	R           float64    `json:"r,omitempty"`
-	CX          float64    `json:"cx,omitempty"`
-	CY          float64    `json:"cy,omitempty"`
-	RX          float64    `json:"rx,omitempty"`
-	RY          float64    `json:"ry,omitempty"`
-	X1          float64    `json:"x1,omitempty"`
-	Y1          float64    `json:"y1,omitempty"`
-	X2          float64    `json:"x2,omitempty"`
-	Y2          float64    `json:"y2,omitempty"`
-	D           []Seg      `json:"d,omitempty"`
-	Points      []Point    `json:"points,omitempty"`
-	Size        float64    `json:"size,omitempty"`
-	Spans       []TextSpan `json:"spans,omitempty"`
-	Fill        string     `json:"fill,omitempty"`
-	Stroke      string     `json:"stroke,omitempty"`
-	StrokeWidth float64    `json:"strokeWidth,omitempty"`
-	Dash        string     `json:"dash,omitempty"`
+	Kind   string     `json:"kind"`
+	X      float64    `json:"x,omitempty"`
+	Y      float64    `json:"y,omitempty"`
+	W      float64    `json:"w,omitempty"`
+	H      float64    `json:"h,omitempty"`
+	R      float64    `json:"r,omitempty"`
+	CX     float64    `json:"cx,omitempty"`
+	CY     float64    `json:"cy,omitempty"`
+	RX     float64    `json:"rx,omitempty"`
+	RY     float64    `json:"ry,omitempty"`
+	X1     float64    `json:"x1,omitempty"`
+	Y1     float64    `json:"y1,omitempty"`
+	X2     float64    `json:"x2,omitempty"`
+	Y2     float64    `json:"y2,omitempty"`
+	D      []Seg      `json:"d,omitempty"`
+	Points []Point    `json:"points,omitempty"`
+	Size   float64    `json:"size,omitempty"`
+	Spans  []TextSpan `json:"spans,omitempty"`
+	Part   string     `json:"part,omitempty"`
 }
 
 // Point is a point.

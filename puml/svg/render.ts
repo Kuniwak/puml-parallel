@@ -57,10 +57,7 @@ export interface Shape {
   points?: Point[];
   size?: number;
   spans?: TextSpan[];
-  fill?: string;
-  stroke?: string;
-  strokeWidth?: number;
-  dash?: string;
+  part?: string;
 }
 
 export interface Group {
@@ -92,7 +89,7 @@ export interface Doc {
 }
 
 export const DOC_KIND = "puml-layout";
-export const DOC_VERSION = 1;
+export const DOC_VERSION = 2;
 
 // num is v as a number of the SVG; the numbers of a layout are rounded to
 // hundredths, so String writes no exponent.
@@ -119,42 +116,69 @@ export function render(doc: Doc): string {
     if (g.from || g.to) out += ` data-entity-1="${esc(g.from)}" data-entity-2="${esc(g.to)}"`;
     if ((g.line ?? 0) > 0) out += ` data-source-line="${(g.line as number) - 1}"`;
     out += ">\n";
-    for (const s of g.shapes ?? []) out += shape(s, doc.font) + "\n";
+    for (const s of g.shapes ?? []) out += shape(s, PAINTS[g.class]?.[s.part ?? ""] ?? {}, doc.font) + "\n";
     out += "</g>\n";
   }
   return out + "</svg>\n";
 }
 
-function shape(s: Shape, font: Font): string {
+function shape(s: Shape, p: Paint, font: Font): string {
   switch (s.kind) {
     case "rect": {
       const r = (s.r ?? 0) > 0 ? ` rx="${num(s.r)}" ry="${num(s.r)}"` : "";
-      return `<rect x="${num(s.x)}" y="${num(s.y)}" width="${num(s.w)}" height="${num(s.h)}"${r}${paint(s)}/>`;
+      return `<rect x="${num(s.x)}" y="${num(s.y)}" width="${num(s.w)}" height="${num(s.h)}"${r}${paint(s, p)}/>`;
     }
     case "ellipse":
-      return `<ellipse cx="${num(s.cx)}" cy="${num(s.cy)}" rx="${num(s.rx)}" ry="${num(s.ry)}"${paint(s)}/>`;
+      return `<ellipse cx="${num(s.cx)}" cy="${num(s.cy)}" rx="${num(s.rx)}" ry="${num(s.ry)}"${paint(s, p)}/>`;
     case "line":
-      return `<line x1="${num(s.x1)}" y1="${num(s.y1)}" x2="${num(s.x2)}" y2="${num(s.y2)}"${paint(s)}/>`;
+      return `<line x1="${num(s.x1)}" y1="${num(s.y1)}" x2="${num(s.x2)}" y2="${num(s.y2)}"${paint(s, p)}/>`;
     case "path": {
       const d = (s.d ?? []).map((seg) => seg.op + seg.pts.map((p) => `${num(p.x)} ${num(p.y)}`).join(" ")).join("");
-      return `<path d="${d}"${paint(s)}/>`;
+      return `<path d="${d}"${paint(s, p)}/>`;
     }
     case "polygon":
-      return `<polygon points="${(s.points ?? []).map((p) => `${num(p.x)},${num(p.y)}`).join(" ")}"${paint(s)}/>`;
+      return `<polygon points="${(s.points ?? []).map((pt) => `${num(pt.x)},${num(pt.y)}`).join(" ")}"${paint(s, p)}/>`;
     case "text":
       return text(s, font);
   }
   return "";
 }
 
-// paint is how s is filled and stroked: a path or a line is filled with
-// nothing unless it says otherwise.
-function paint(s: Shape): string {
+// Paint is how a shape is filled and stroked: "" fills or strokes nothing,
+// and dash is an SVG dash array.
+interface Paint {
+  fill?: string;
+  stroke?: string;
+  strokeWidth?: number;
+  dash?: string;
+}
+
+const INK = "#181818";
+const WHITE = "#FFFFFF";
+
+// PAINTS are the paints of the parts of the shapes, by the class of their
+// group and their part, as PlantUML paints a state diagram.
+const PAINTS: Record<string, Record<string, Paint>> = {
+  entity: { body: { fill: "#F1F1F1", stroke: INK, strokeWidth: 0.5 }, rule: { stroke: INK, strokeWidth: 0.5 } },
+  cluster: { body: { fill: WHITE, stroke: INK, strokeWidth: 1 }, rule: { stroke: INK, strokeWidth: 0.5 } },
+  start_entity: { dot: { fill: INK } },
+  end_entity: { ring: { fill: WHITE, stroke: INK, strokeWidth: 1 }, dot: { fill: INK } },
+  link: { line: { stroke: INK, strokeWidth: 1 }, head: { fill: INK, stroke: INK, strokeWidth: 1 } },
+  note: {
+    body: { fill: "#FEFFDD", stroke: INK, strokeWidth: 0.5 },
+    fold: { stroke: INK, strokeWidth: 0.5 },
+    connector: { stroke: INK, strokeWidth: 0.5, dash: "4 3" },
+  },
+};
+
+// paint writes p of s: a path or a line is filled with nothing unless p
+// says otherwise.
+function paint(s: Shape, p: Paint): string {
   let out = "";
-  if (s.fill) out += ` fill="${esc(s.fill)}"`;
+  if (p.fill) out += ` fill="${esc(p.fill)}"`;
   else if (s.kind === "path" || s.kind === "line") out += ` fill="none"`;
-  if (s.stroke) out += ` stroke="${esc(s.stroke)}" stroke-width="${num(s.strokeWidth)}"`;
-  if (s.dash) out += ` stroke-dasharray="${esc(s.dash)}"`;
+  if (p.stroke) out += ` stroke="${esc(p.stroke)}" stroke-width="${num(p.strokeWidth)}"`;
+  if (p.dash) out += ` stroke-dasharray="${esc(p.dash)}"`;
   return out;
 }
 
