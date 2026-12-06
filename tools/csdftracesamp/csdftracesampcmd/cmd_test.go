@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/tracechk"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdftracechk/csdftracechkcmd"
 	"github.com/Kuniwak/puml-parallel/v14/version"
@@ -23,20 +24,31 @@ func run(args ...string) (int, *cli.ProcInoutSpy) {
 	return exit, spy
 }
 
-// written are the trace TSVs stdout lists, by name, read back.
-func written(t *testing.T, stdout string) []string {
+// sample is a trace TSV written: its name and its events.
+type sample struct {
+	Name   string
+	Events []string
+}
+
+// written are the trace TSVs the trace list stdout lists, read back.
+func written(t *testing.T, stdout string) []sample {
 	t.Helper()
-	lines := strings.Split(strings.TrimSuffix(stdout, "\n"), "\n")
-	if lines[0] != "path" {
-		t.Fatalf("want the header path, got %q", stdout)
+	paths, err := tracechk.ReadTraceListTSV(strings.NewReader(stdout))
+	if err != nil {
+		t.Fatal(err)
 	}
-	got := []string{}
-	for _, path := range lines[1:] {
-		bs, err := os.ReadFile(path)
+	got := []sample{}
+	for _, path := range paths {
+		f, err := os.Open(path)
 		if err != nil {
 			t.Fatal(err)
 		}
-		got = append(got, filepath.Base(path)+": "+strings.ReplaceAll(strings.TrimSuffix(string(bs), "\n"), "\n", " "))
+		tr, err := tracechk.ReadTrace(path, f)
+		_ = f.Close()
+		if err != nil {
+			t.Fatal(err)
+		}
+		got = append(got, sample{Name: filepath.Base(path), Events: tr.Events})
 	}
 	return got
 }
@@ -45,31 +57,31 @@ func TestNewMainFuncWritesASampleATraceTSV(t *testing.T) {
 	puml := filepath.Join("testdata", "a.puml")
 	testCases := map[string]struct {
 		Args []string
-		Want []string
+		Want []sample
 	}{
 		"every trace up to the depth, the empty one first": {
 			Args: []string{"-depth", "2", puml},
-			Want: []string{"t000001.tsv: event", "t000002.tsv: event insert?coin", "t000003.tsv: event insert?coin reset"},
+			Want: []sample{{"t000001.tsv", []string{}}, {"t000002.tsv", []string{"insert?coin"}}, {"t000003.tsv", []string{"insert?coin", "reset"}}},
 		},
 		"at most -count samples": {
 			Args: []string{"-depth", "2", "-count", "2", puml},
-			Want: []string{"t000001.tsv: event", "t000002.tsv: event insert?coin"},
+			Want: []sample{{"t000001.tsv", []string{}}, {"t000002.tsv", []string{"insert?coin"}}},
 		},
 		"a random walk's trace once however often it is walked": {
 			Args: []string{"-strategy", "random", "-depth", "3", "-count", "5", "-seed", "1", puml},
-			Want: []string{"t000001.tsv: event insert?coin reset insert?coin"},
+			Want: []sample{{"t000001.tsv", []string{"insert?coin", "reset", "insert?coin"}}},
 		},
 		"the minimal non-traces after the samples": {
 			Args: []string{"-depth", "2", "-complement", "-alphabet", "reset", puml},
-			Want: []string{"t000001.tsv: event reset", "t000002.tsv: event insert?coin reset reset"},
+			Want: []sample{{"t000001.tsv", []string{"reset"}}, {"t000002.tsv", []string{"insert?coin", "reset", "reset"}}},
 		},
 	}
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
-			// Arrange
+			// Setup
 			out := filepath.Join(t.TempDir(), "new", "out")
 
-			// Act
+			// Execute
 			exit, spy := run(append([]string{"-o", out}, tc.Args...)...)
 
 			// Assert
@@ -84,13 +96,13 @@ func TestNewMainFuncWritesASampleATraceTSV(t *testing.T) {
 }
 
 func TestNewMainFuncRefusesADirectoryNotEmpty(t *testing.T) {
-	// Arrange
+	// Setup
 	out := t.TempDir()
 	if err := os.WriteFile(filepath.Join(out, "x"), nil, 0o644); err != nil {
 		t.Fatal(err)
 	}
 
-	// Act
+	// Execute
 	exit, spy := run("-o", out, filepath.Join("testdata", "a.puml"))
 
 	// Assert
@@ -100,7 +112,7 @@ func TestNewMainFuncRefusesADirectoryNotEmpty(t *testing.T) {
 }
 
 func TestNewMainFuncSaysTheSeedItDraws(t *testing.T) {
-	// Act
+	// Execute
 	exit, spy := run("-o", t.TempDir(), "-strategy", "random", filepath.Join("testdata", "a.puml"))
 
 	// Assert
@@ -121,13 +133,13 @@ func (w *closedAfter) Write(p []byte) (int, error) {
 }
 
 func TestNewMainFuncStopsQuietlyWhenStdoutIsClosed(t *testing.T) {
-	// Arrange
+	// Setup
 	out := t.TempDir()
 	spy := cli.SpyProcInout()
 	inout := spy.New()
 	inout.Stdout = cli.StubStdout(&closedAfter{n: 2})
 
-	// Act
+	// Execute
 	exit := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc(fixedSeed))([]string{"-o", out, filepath.Join("testdata", "a.puml")}, inout)
 
 	// Assert
@@ -140,13 +152,13 @@ func TestNewMainFuncStopsQuietlyWhenStdoutIsClosed(t *testing.T) {
 }
 
 func TestNewMainFuncWritesWhatCsdftracechkReads(t *testing.T) {
-	// Arrange
+	// Setup
 	puml := filepath.Join("testdata", "a.puml")
 	_, samp := run("-o", filepath.Join(t.TempDir(), "t"), "-depth", "4", puml)
 	chk := cli.SpyProcInout()
 	chk.Stdin = strings.NewReader(samp.Stdout.String())
 
-	// Act
+	// Execute
 	exit := tools.NewCommandFunc(csdftracechkcmd.NewParseOptionsFunc(), csdftracechkcmd.NewMainFunc())([]string{"-traces", "-", puml}, chk.New())
 
 	// Assert
@@ -169,7 +181,7 @@ func TestWalkOfPanicsOnAStrategyOfNoName(t *testing.T) {
 }
 
 func TestNewMainFuncVersion(t *testing.T) {
-	// Act
+	// Execute
 	exit, spy := run("-v")
 
 	// Assert

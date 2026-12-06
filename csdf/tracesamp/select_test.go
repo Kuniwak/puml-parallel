@@ -182,3 +182,17 @@ func TestSelect(t *testing.T) {
 		})
 	}
 }
+
+func TestSelectPanicsOnADistinctOfNoName(t *testing.T) {
+	// Setup
+	s := tracesamp.New(read(t, branching))
+	defer func() {
+		// Assert
+		if recover() == nil {
+			t.Error("want a panic")
+		}
+	}()
+
+	// Execute
+	s.Select(tracesamp.Distinct(99), func([]string) bool { return true })(tracesamp.Node{Trace: []string{}})
+}
