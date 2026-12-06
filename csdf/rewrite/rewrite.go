@@ -78,7 +78,7 @@ func Rewrite(source string, g rendering.Glue, reads []string) (string, error) {
 	case migrating:
 		// Only the version is replaced, so what follows it on the line,
 		// such as a comment, stays.
-		start, err := offsetOf(source, recorded.Line, 1)
+		start, err := csdf.Offset(source, csdf.Pos{Line: recorded.Line, Col: 1})
 		if err != nil {
 			return "", err
 		}
@@ -87,7 +87,7 @@ func Rewrite(source string, g rendering.Glue, reads []string) (string, error) {
 		at := start + name + strings.Index(line[name:], recorded.Version)
 		edits = append(edits, edit{start: at, end: at + len(recorded.Version), text: want.Version})
 	case recorded == nil && marks:
-		start, err := offsetOf(source, tree.Line, 1)
+		start, err := csdf.Offset(source, csdf.Pos{Line: tree.Line, Col: 1})
 		if err != nil {
 			return "", err
 		}
@@ -143,7 +143,7 @@ func clauseEdit(source string, g rendering.Glue, w csdf.WrittenClause, vars vari
 	}
 	// A directive's clause is placed at the directive, so it is looked for
 	// on the rest of its line.
-	from, err := offsetOf(source, w.Clause.Line, w.Clause.Col)
+	from, err := csdf.Offset(source, csdf.Pos{Line: w.Clause.Line, Col: w.Clause.Col})
 	if err != nil {
 		return edit{}, false, err
 	}
@@ -194,23 +194,4 @@ func lineEnd(source string, off int) int {
 		return off + i
 	}
 	return len(source)
-}
-
-// offsetOf is the byte offset in source of line and col, both from 1, col
-// counting code points (csdf.ByteOffset); a place source does not hold is
-// refused.
-func offsetOf(source string, line, col int) (int, error) {
-	off := 0
-	for l := 1; l < line; l++ {
-		i := strings.IndexByte(source[off:], '\n')
-		if i < 0 {
-			return 0, fmt.Errorf("the source has no line %d", line)
-		}
-		off += i + 1
-	}
-	at, err := csdf.ByteOffset(source[off:lineEnd(source, off)], col)
-	if err != nil {
-		return 0, fmt.Errorf("line %d: %w", line, err)
-	}
-	return off + at, nil
 }

@@ -115,15 +115,11 @@ func switchLabel(written []string, l Label, index int, name string) (rewrite, er
 	last, cr := strings.CutSuffix(written[len(written)-1], "\r")
 	text := strings.Join(append(slices.Clone(written[:len(written)-1]), last), "\n")
 	offset := func(p Pos) (int, error) {
-		o := 0
-		for _, w := range written[:p.Line-l.Line] {
-			o += len(w) + 1
-		}
-		at, err := ByteOffset(written[p.Line-l.Line], p.Col)
+		at, err := Offset(text, Pos{Line: p.Line - l.Line + 1, Col: p.Col})
 		if err != nil {
-			return 0, fmt.Errorf("csdf.Switch: line %d: %w", p.Line, err)
+			return 0, fmt.Errorf("csdf.Switch: the label at line %d: %w", l.Line, err)
 		}
-		return o + at, nil
+		return at, nil
 	}
 	start, err := offset(l.Segments[index].Pos)
 	if err != nil {

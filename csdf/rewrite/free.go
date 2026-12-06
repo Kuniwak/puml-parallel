@@ -124,7 +124,7 @@ func unwrittenPosts(source string, g rendering.Glue, body []csdf.Element, vars v
 		if err != nil {
 			return fmt.Errorf("line %d: %w", line, err)
 		}
-		start, err := offsetOf(source, line, 1)
+		start, err := csdf.Offset(source, csdf.Pos{Line: line, Col: 1})
 		if err != nil {
 			return err
 		}
