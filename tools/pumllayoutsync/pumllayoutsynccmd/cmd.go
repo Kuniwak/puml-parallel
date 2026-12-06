@@ -29,12 +29,12 @@ func NewMainFunc() cli.MainFunc[*Options] {
 		if opts.Rewrite {
 			return rewrite(doc, inout)
 		}
-		m, fresh, err := layout.Compare(doc)
+		m, err := layout.Compare(doc)
 		if err != nil {
 			return refusal(err)
 		}
 		warn(m, inout)
-		rows := findings(doc, fresh, m)
+		rows := findings(doc, m)
 		if err := lintreport.WriteTSV(inout.Stdout, rows); err != nil {
 			return fmt.Errorf("pumllayoutsynccmd.NewMainFunc: %w", err)
 		}
@@ -79,7 +79,7 @@ func rewrite(doc layout.Doc, inout *cli.ProcInout) error {
 
 // findings are the rows telling m: a group the source has at its line in
 // the source, one the source lacks at the line the drawing says it is at.
-func findings(doc, fresh layout.Doc, m layout.Mismatch) []lintreport.Row {
+func findings(doc layout.Doc, m layout.Mismatch) []lintreport.Row {
 	var rows []lintreport.Row
 	row := func(src *layout.Source, g layout.Group, rule, message string) {
 		file := g.File
@@ -90,31 +90,22 @@ func findings(doc, fresh layout.Doc, m layout.Mismatch) []lintreport.Row {
 	}
 	for _, g := range m.Missing {
 		if g.Class == "link" {
-			row(doc.Source, g, "edge-not-drawn", fmt.Sprintf("the source has the edge %s, which the drawing does not draw: add it by -rewrite, or draw it", told(fresh, g)))
+			row(doc.Source, g.Group, "edge-not-drawn", fmt.Sprintf("the source has the edge %s, which the drawing does not draw: add it by -rewrite, or draw it", g.Ends))
 		} else {
-			row(doc.Source, g, "state-not-drawn", fmt.Sprintf("the source has the state %s, which the drawing does not draw: add it by -rewrite, or draw it", g.Name))
+			row(doc.Source, g.Group, "state-not-drawn", fmt.Sprintf("the source has the state %s, which the drawing does not draw: add it by -rewrite, or draw it", g.Name))
 		}
 	}
 	for _, g := range m.Extra {
 		if g.Class == "link" {
-			row(doc.Source, g, "edge-not-in-source", fmt.Sprintf("the drawing draws the edge %s, which the source does not have: remove it by -rewrite, or write it in the source", told(doc, g)))
+			row(doc.Source, g.Group, "edge-not-in-source", fmt.Sprintf("the drawing draws the edge %s, which the source does not have: remove it by -rewrite, or write it in the source", g.Ends))
 		} else {
-			row(doc.Source, g, "state-not-in-source", fmt.Sprintf("the drawing draws the state %s, which the source does not have: remove it by -rewrite, or write it in the source", g.Name))
+			row(doc.Source, g.Group, "state-not-in-source", fmt.Sprintf("the drawing draws the state %s, which the source does not have: remove it by -rewrite, or write it in the source", g.Name))
 		}
 	}
 	for _, r := range m.Relabelled() {
-		row(doc.Source, r.Source, "edge-label-outdated", fmt.Sprintf("the drawing labels the edge %s %q, and the source %q: relabel it by -rewrite", told(fresh, r.Source), label(r.Drawn), label(r.Source)))
+		row(doc.Source, r.Source, "edge-label-outdated", fmt.Sprintf("the drawing labels the edge %s %q, and the source %q: relabel it by -rewrite", r.Ends, label(r.Drawn), label(r.Source)))
 	}
 	return rows
-}
-
-// told is a link of doc told by the names of its ends.
-func told(doc layout.Doc, g layout.Group) string {
-	names := map[string]string{}
-	for _, h := range doc.Groups {
-		names[h.ID] = h.Name
-	}
-	return names[g.From] + " -> " + names[g.To]
 }
 
 // label is the label of a link, its lines joined by a space.

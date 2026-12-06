@@ -29,44 +29,35 @@ func drawnFrom(t *testing.T, src string) Doc {
 
 // summary is a mismatch told by names: a state by its name, a link by the
 // names of its ends and its label.
-func summary(doc, fresh Doc, m Mismatch) map[string][]string {
-	tell := func(d Doc, gs []Group) []string {
+func summary(m Mismatch) map[string][]string {
+	tell := func(its []Item) []string {
 		var out []string
-		for _, g := range gs {
-			out = append(out, told(d, g))
+		for _, it := range its {
+			out = append(out, told(it))
 		}
 		return out
 	}
-	out := map[string][]string{"missing": tell(fresh, m.Missing), "extra": tell(doc, m.Extra)}
+	out := map[string][]string{"missing": tell(m.Missing), "extra": tell(m.Extra)}
 	for _, r := range m.Relabelled() {
-		out["relabelled"] = append(out["relabelled"], told(doc, r.Drawn)+" => "+strings.TrimSuffix(textOf(r.Source), "|"))
+		out["relabelled"] = append(out["relabelled"], told(Item{Group: r.Drawn, Ends: r.Ends})+" => "+strings.TrimSuffix(textOf(r.Source), "|"))
 	}
 	return out
 }
 
-func told(d Doc, g Group) string {
-	if g.Class != "link" {
-		return g.Name
+func told(it Item) string {
+	if it.Class != "link" {
+		return it.Name
 	}
-	return nameOfID(d, g.From) + "->" + nameOfID(d, g.To) + " " + strings.TrimSuffix(textOf(g), "|")
-}
-
-func nameOfID(d Doc, id string) string {
-	for _, g := range d.Groups {
-		if g.ID == id {
-			return g.Name
-		}
-	}
-	return "?" + id
+	return it.Ends.From + "->" + it.Ends.To + " " + strings.TrimSuffix(textOf(it.Group), "|")
 }
 
 func TestCompareFindsTheDrawingOfItsSourceTheSame(t *testing.T) {
 	doc := drawnFrom(t, drawnSource)
-	m, fresh, err := Compare(doc)
+	m, err := Compare(doc)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if diff := cmp.Diff(map[string][]string{"missing": nil, "extra": nil}, summary(doc, fresh, m)); diff != "" {
+	if diff := cmp.Diff(map[string][]string{"missing": nil, "extra": nil}, summary(m)); diff != "" {
 		t.Errorf("mismatch (-want +got):\n%s", diff)
 	}
 }
@@ -74,12 +65,12 @@ func TestCompareFindsTheDrawingOfItsSourceTheSame(t *testing.T) {
 func TestCompareTellsWhatTheSourceHasAndTheDrawingLacks(t *testing.T) {
 	doc := drawnFrom(t, drawnSource)
 	doc.Source.Text = strings.Replace(drawnSource, "@enduml", "b --> c : on\n@enduml", 1)
-	m, fresh, err := Compare(doc)
+	m, err := Compare(doc)
 	if err != nil {
 		t.Fatal(err)
 	}
 	want := map[string][]string{"missing": {"c", "b->c on"}, "extra": nil}
-	if diff := cmp.Diff(want, summary(doc, fresh, m)); diff != "" {
+	if diff := cmp.Diff(want, summary(m)); diff != "" {
 		t.Errorf("mismatch (-want +got):\n%s", diff)
 	}
 }
@@ -87,12 +78,12 @@ func TestCompareTellsWhatTheSourceHasAndTheDrawingLacks(t *testing.T) {
 func TestCompareTellsWhatTheDrawingHasAndTheSourceLacks(t *testing.T) {
 	doc := drawnFrom(t, drawnSource)
 	doc.Source.Text = "@startuml\n[*] --> a\n@enduml\n"
-	m, fresh, err := Compare(doc)
+	m, err := Compare(doc)
 	if err != nil {
 		t.Fatal(err)
 	}
 	want := map[string][]string{"missing": nil, "extra": {"b", "a->b x", "a->b y", "b->a back"}}
-	if diff := cmp.Diff(want, summary(doc, fresh, m)); diff != "" {
+	if diff := cmp.Diff(want, summary(m)); diff != "" {
 		t.Errorf("mismatch (-want +got):\n%s", diff)
 	}
 }
@@ -119,11 +110,11 @@ func TestCompareMatchesEdgesOfTheSameEndsByLabelThenInOrder(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			doc := drawnFrom(t, drawnSource)
 			doc.Source.Text = tt.src
-			m, fresh, err := Compare(doc)
+			m, err := Compare(doc)
 			if err != nil {
 				t.Fatal(err)
 			}
-			if diff := cmp.Diff(tt.want, summary(doc, fresh, m)); diff != "" {
+			if diff := cmp.Diff(tt.want, summary(m)); diff != "" {
 				t.Errorf("mismatch (-want +got):\n%s", diff)
 			}
 		})
@@ -132,7 +123,7 @@ func TestCompareMatchesEdgesOfTheSameEndsByLabelThenInOrder(t *testing.T) {
 
 func TestCompareRefusesADrawingWithoutItsSource(t *testing.T) {
 	doc := Layout(parse(t, drawnSource, nil), Options{})
-	if _, _, err := Compare(doc); !errors.Is(err, ErrNoSource) {
+	if _, err := Compare(doc); !errors.Is(err, ErrNoSource) {
 		t.Errorf("want ErrNoSource, got %v", err)
 	}
 }
@@ -140,11 +131,11 @@ func TestCompareRefusesADrawingWithoutItsSource(t *testing.T) {
 // agrees fails t unless doc agrees with its source.
 func agrees(t *testing.T, doc Doc) {
 	t.Helper()
-	m, fresh, err := Compare(doc)
+	m, err := Compare(doc)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if diff := cmp.Diff(map[string][]string{"missing": nil, "extra": nil}, summary(doc, fresh, m)); diff != "" {
+	if diff := cmp.Diff(map[string][]string{"missing": nil, "extra": nil}, summary(m)); diff != "" {
 		t.Errorf("the mended drawing differs from its source (-want +got):\n%s", diff)
 	}
 }
@@ -198,7 +189,7 @@ func TestMendRelabelsALinkWhereItIsAndKeepsItsLine(t *testing.T) {
 func TestCompareReadsTheSourceWithoutLayingItOut(t *testing.T) {
 	doc := drawnFrom(t, drawnSource)
 	doc.Source.Text = strings.Replace(drawnSource, "@enduml", "b --> c : on\n@enduml", 1)
-	m, _, err := Compare(doc)
+	m, err := Compare(doc)
 	if err != nil {
 		t.Fatal(err)
 	}

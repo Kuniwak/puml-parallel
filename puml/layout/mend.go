@@ -18,17 +18,32 @@ var ErrNoSource = errors.New("the drawing carries no source")
 // those of both, matched (Matched). A note or the title is not compared.
 // Warnings are the lines of the source read but not drawn.
 type Mismatch struct {
-	Missing  []Group
-	Extra    []Group
+	Missing  []Item
+	Extra    []Item
 	Matched  []Match
 	Warnings []state.Warning
 }
 
+// Item is a group of the drawing or of the outline of the source, and, of
+// a link, the qualified names of its ends.
+type Item struct {
+	Group
+	Ends Ends
+}
+
 // Match is a group of the drawing, Drawn, matched with the group of the
-// source, Source, as outlined.
+// source, Source, as outlined, and, of a link, the qualified names of its
+// ends.
 type Match struct {
 	Drawn, Source Group
+	Ends          Ends
 }
+
+// Ends are the qualified names of the ends of a link.
+type Ends struct{ From, To string }
+
+// String is e told as "from -> to".
+func (e Ends) String() string { return e.From + " -> " + e.To }
 
 // Relabelled are the matched links whose labels differ.
 func (m Mismatch) Relabelled() []Match {
@@ -41,18 +56,18 @@ func (m Mismatch) Relabelled() []Match {
 	return out
 }
 
-// Compare is how doc differs from its source, and the outline of the
-// source, which the groups of Missing and of Matched's Source are of: the
-// source is read, not laid out, so that comparing is quick however large
-// the drawing. A state is matched by its qualified name; a link by the
+// Compare is how doc differs from its source, the groups of Missing and of
+// Matched's Source those of the outline of the source: the source is read,
+// not laid out, so that comparing is quick however large the drawing. A state is matched by its qualified name; a link by the
 // names of its ends, first with a link of the same label, then, of those
 // left, in the order written.
-func Compare(doc Doc) (Mismatch, Doc, error) {
-	m, fresh, _, err := compared(doc)
-	return m, fresh, err
+func Compare(doc Doc) (Mismatch, error) {
+	m, _, _, err := compared(doc)
+	return m, err
 }
 
-// compared is Compare's, with the diagram the source reads as.
+// compared is Compare's, with the outline of the source and the diagram the
+// source reads as.
 func compared(doc Doc) (Mismatch, Doc, *state.Diagram, error) {
 	if doc.Source == nil {
 		return Mismatch{}, Doc{}, nil, ErrNoSource
@@ -71,24 +86,27 @@ func compared(doc Doc) (Mismatch, Doc, *state.Diagram, error) {
 		if d, ok := drawnStates[g.Name]; ok {
 			m.Matched = append(m.Matched, Match{Drawn: d, Source: g})
 		} else {
-			m.Missing = append(m.Missing, g)
+			m.Missing = append(m.Missing, Item{Group: g})
 		}
 	}
 	for _, g := range doc.Groups {
 		if _, ok := freshStates[g.Name]; isState(g) && !ok {
-			m.Extra = append(m.Extra, g)
+			m.Extra = append(m.Extra, Item{Group: g})
 		}
 	}
 	drawnLinks, freshLinks := linksByEnds(doc), linksByEnds(fresh)
 	for _, e := range endsInOrder(fresh) {
 		missing, extra, matched := matchLinks(drawnLinks[e], freshLinks[e])
-		m.Missing = append(m.Missing, missing...)
-		m.Extra = append(m.Extra, extra...)
-		m.Matched = append(m.Matched, matched...)
+		m.Missing = append(m.Missing, items(missing, e)...)
+		m.Extra = append(m.Extra, items(extra, e)...)
+		for _, p := range matched {
+			p.Ends = e
+			m.Matched = append(m.Matched, p)
+		}
 	}
 	for _, e := range endsInOrder(doc) {
 		if _, ok := freshLinks[e]; !ok {
-			m.Extra = append(m.Extra, drawnLinks[e]...)
+			m.Extra = append(m.Extra, items(drawnLinks[e], e)...)
 		}
 	}
 	return m, fresh, d, nil
@@ -114,17 +132,23 @@ func statesOf(doc Doc) map[string]Group {
 	return out
 }
 
-// ends are the qualified names of the ends of a link.
-type ends struct{ from, to string }
+// items are the links gs, of the ends e.
+func items(gs []Group, e Ends) []Item {
+	out := make([]Item, len(gs))
+	for i, g := range gs {
+		out[i] = Item{Group: g, Ends: e}
+	}
+	return out
+}
 
 // linksByEnds are the links of doc by their ends, each list in the order
 // the links are written.
-func linksByEnds(doc Doc) map[ends][]Group {
+func linksByEnds(doc Doc) map[Ends][]Group {
 	names := doc.Names()
-	out := map[ends][]Group{}
+	out := map[Ends][]Group{}
 	for _, g := range doc.Groups {
 		if g.Class == "link" {
-			e := ends{names[g.From], names[g.To]}
+			e := Ends{names[g.From], names[g.To]}
 			out[e] = append(out[e], g)
 		}
 	}
@@ -133,12 +157,12 @@ func linksByEnds(doc Doc) map[ends][]Group {
 
 // endsInOrder are the ends of the links of doc, each once, in the order
 // doc draws their first links.
-func endsInOrder(doc Doc) []ends {
+func endsInOrder(doc Doc) []Ends {
 	names := doc.Names()
-	var out []ends
-	seen := map[ends]bool{}
+	var out []Ends
+	seen := map[Ends]bool{}
 	for _, g := range doc.Groups {
-		if e := (ends{names[g.From], names[g.To]}); g.Class == "link" && !seen[e] {
+		if e := (Ends{names[g.From], names[g.To]}); g.Class == "link" && !seen[e] {
 			seen[e] = true
 			out = append(out, e)
 		}

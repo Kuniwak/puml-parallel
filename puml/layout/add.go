@@ -62,7 +62,7 @@ func add(doc *Doc, m Mismatch, fresh Doc, d *state.Diagram) {
 			continue
 		}
 		from, to := groupByID(*doc, drawnOf[g.From]), groupByID(*doc, drawnOf[g.To])
-		l := straightLink(g, from.Box, to.Box, loopsRight(*doc, from.ID))
+		l := straightLink(g.Group, from.Box, to.Box, loopsRight(*doc, from.ID))
 		l.ID, l.From, l.To = ids.next(g.ID), from.ID, to.ID
 		doc.Groups = append(doc.Groups, l)
 		grow(doc, l.Box)
