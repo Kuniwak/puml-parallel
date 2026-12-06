@@ -364,11 +364,7 @@ func (g *Glue) lintFunction(atom, role any) (*string, error) {
 	if !equal(role, "post") {
 		return nil, valueError("lint_function asks of an atom in the role 'post', not %s", repr(role))
 	}
-	why, err := g.lint(atom, role)
-	if why != nil || err != nil {
-		return why, err
-	}
-	primed, err := field(atom.(*object), "primed")
+	primed, err := item(atom, "primed")
 	if err != nil {
 		return nil, err
 	}
@@ -382,7 +378,7 @@ func (g *Glue) lintFunction(atom, role any) (*string, error) {
 			return &reading, nil
 		}
 	}
-	return nil, nil
+	return g.lint(atom, role)
 }
 
 func (g *Glue) lint(atom, role any) (*string, error) {

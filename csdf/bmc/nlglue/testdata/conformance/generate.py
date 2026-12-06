@@ -119,6 +119,8 @@ def main():
             source = pieces[0] + "".join(f"\ue000{p[0]}\ue001{p[1:]}" for p in pieces[1:])
             lines.append({"op": "lint_function", "atom": atom_of(source, [False]), "role": role})
         lines.append({"op": "lint_function", "atom": atom_of("the next of \ue0000\ue001", [True]), "role": "post"})
+        lines.append({"op": "lint_function", "atom": atom_of("[| the next of \ue0000\ue001", [True]), "role": "post"})
+        lines.append({"op": "lint_function", "atom": {"text": ["x"], "holes": []}, "role": "post"})
         lines += [
             {"op": "lint_function", "atom": [], "role": "post"},
             {"op": "lint", "atom": {"text": ["a\ue000"], "holes": [], "primed": []}, "role": "guard"},

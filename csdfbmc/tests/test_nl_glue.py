@@ -103,6 +103,7 @@ class NaturalLanguageGlueTest(unittest.TestCase):
             "a phrase holding balanced brackets": ("[| the next of $0 |]", None),
             "a phrase holding an unclosed atom bracket": ("[| the next of $0", "unclosed"),
             "a phrase of a primed hole": ("the states one more than $0", "reading a value after the step", [True]),
+            "an unclosed atom bracket and a primed hole": ("[| the next of $0", "reading a value after the step", [True]),
         }
         for language in LANGUAGES:
             h = handle(language)
