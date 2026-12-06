@@ -160,19 +160,17 @@ edges, so runs going round a ` + "`tau`" + ` cycle are not listed.
 `)
 	fmt.Fprintf(sb, "- trace: %s\n\n", joinEvents(r.Trace.Events))
 	sb.WriteString("## Runs\n\nThe trace is one of the diagram iff some run below is feasible, that is, iff\nthe clauses along it can all hold.\n\n")
-	disjuncts := make([]logic.Formula, 0, len(r.Runs))
 	for i, path := range r.Runs {
 		fmt.Fprintf(sb, "### Run %d\n\n", i+1)
 		if err := writePathTable(sb, d, path); err != nil {
 			return err
 		}
-		f, err := feasible(d, path)
-		if err != nil {
-			return err
-		}
-		disjuncts = append(disjuncts, f)
 	}
-	fmt.Fprintf(sb, "Obligation: %s\n\n", notation.Spell(logic.Or(disjuncts...)))
+	ob, err := someFeasible(d, r.Runs)
+	if err != nil {
+		return err
+	}
+	fmt.Fprintf(sb, "Obligation: %s\n\n", notation.Spell(ob))
 	return nil
 }
 
@@ -213,19 +211,17 @@ func writeRefusal(sb *strings.Builder, d *core.Diagram, t Trace, n int, rs Refus
 	}
 	fmt.Fprintf(sb, "## Refusal %d: %s after %s\n\n", n, joinEvents(rs.Refusal.Events), prefixText(t.Events[:rs.Refusal.After]))
 	sb.WriteString("Each path below reaches a stable state with no edge for any of them. The\nrefusal is one of the diagram iff some path is feasible.\n\n")
-	disjuncts := make([]logic.Formula, 0, len(rs.Paths))
 	for j, p := range rs.Paths {
 		fmt.Fprintf(sb, "### Path R%d.%d: reaches %s\n\n", n, j+1, p.Dst)
 		if err := writePathTable(sb, d, p.Path); err != nil {
 			return err
 		}
-		f, err := feasible(d, p.Path)
-		if err != nil {
-			return err
-		}
-		disjuncts = append(disjuncts, f)
 	}
-	fmt.Fprintf(sb, "Obligation: %s\n\n", notation.Spell(logic.Or(disjuncts...)))
+	ob, err := someFeasible(d, rs.paths())
+	if err != nil {
+		return err
+	}
+	fmt.Fprintf(sb, "Obligation: %s\n\n", notation.Spell(ob))
 	return nil
 }
 
@@ -262,6 +258,28 @@ func feasible(d *core.Diagram, path Path) (logic.Formula, error) {
 		return nil, err
 	}
 	return r.some(along)
+}
+
+// someFeasible is the formula that some of paths is feasible.
+func someFeasible(d *core.Diagram, paths []Path) (logic.Formula, error) {
+	disjuncts := make([]logic.Formula, 0, len(paths))
+	for _, path := range paths {
+		f, err := feasible(d, path)
+		if err != nil {
+			return nil, err
+		}
+		disjuncts = append(disjuncts, f)
+	}
+	return logic.Or(disjuncts...), nil
+}
+
+// paths are the paths of rs to its refusing states.
+func (rs RefusalStep) paths() []Path {
+	ps := make([]Path, len(rs.Paths))
+	for i, p := range rs.Paths {
+		ps[i] = p.Path
+	}
+	return ps
 }
 
 // writePathTable tabulates the start edge as step 0 and each edge of the
