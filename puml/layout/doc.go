@@ -1,6 +1,7 @@
 package layout
 
 import (
+	"encoding/json"
 	"fmt"
 
 	"github.com/Kuniwak/puml-parallel/v14/puml/state"
@@ -171,4 +172,20 @@ type TextSpan struct {
 	Mono      bool    `json:"mono,omitempty"`
 	Color     string  `json:"color,omitempty"`
 	Size      float64 `json:"size,omitempty"`
+}
+
+// Read is the drawing raw holds, refused unless it is JSON of the kind and
+// version this package writes; tool names the reader in the refusal.
+func Read(raw []byte, tool string) (Doc, error) {
+	var doc Doc
+	if err := json.Unmarshal(raw, &doc); err != nil {
+		return Doc{}, fmt.Errorf("the input is no JSON pumllayout writes: %v", err)
+	}
+	if doc.Kind != DocKind {
+		return Doc{}, fmt.Errorf("the input is of the kind %q, not %q", doc.Kind, DocKind)
+	}
+	if doc.Version != DocVersion {
+		return Doc{}, fmt.Errorf("the input is of version %d, and this %s reads version %d", doc.Version, tool, DocVersion)
+	}
+	return doc, nil
 }
