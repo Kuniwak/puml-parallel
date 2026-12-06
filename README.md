@@ -190,12 +190,6 @@ whose holes are what it reads ([SYNTAX.md](./docs/SYNTAX.md)); a clause
 written empty holds. So a clause left to formalise is told from one meant
 to hold.
 
-In predicate mode, a representation's post is a conjunction as a guard is,
-so a post written as one conjunct per state variable, such as Python's
-`[{'n': $n + 1}] ∧ [{'limit': $limit}]`, corresponds conjunct by conjunct to
-the same post in a representation that writes predicates. A post in
-next-state-func mode is one function, and is held to no count.
-
 ## Listing channels and events
 
 `csdfevents` prints the channels the edges of one or more diagrams are on,

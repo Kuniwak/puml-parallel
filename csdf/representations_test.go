@@ -154,14 +154,6 @@ func TestParseRepresentationsRefuses(t *testing.T) {
 			source:  twoRepresentations + "' CSDF-POST-MODE ja predicate\n' CSDF-POST-MODE ja predicate\n@enduml\n",
 			wantErr: "the representation ja records its post mode at line 4 already",
 		},
-		"guards of unlike conjuncts": {
-			source:  twoRepresentations + "s --> s : e ; a ∧ b \\n ; c\n@enduml\n",
-			wantErr: "the edge s --> s at line 4: the guard has 2 conjuncts in ja and 1 in python",
-		},
-		"posts of unlike conjuncts": {
-			source:  twoRepresentations + "[*] --> s : a ∧ b \\n c\n@enduml\n",
-			wantErr: "the edge [*] --> s at line 4: the post has 2 conjuncts in ja and 1 in python",
-		},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
@@ -171,6 +163,27 @@ func TestParseRepresentationsRefuses(t *testing.T) {
 			// Assert
 			if err == nil || !strings.Contains(err.Error(), tt.wantErr) {
 				t.Errorf("got %v, want an error containing %q", err, tt.wantErr)
+			}
+		})
+	}
+}
+
+func TestParseRepresentationsReadsSegmentsOfUnlikeClauses(t *testing.T) {
+	// Each representation writes its clauses as it will: the segments of a
+	// label are held to no number of conjuncts.
+	tests := map[string]struct{ body string }{
+		"guards of an edge":     {body: "s --> s : e ; a ∧ b \\n ; c\n"},
+		"posts of a start edge": {body: "[*] --> s : a ∧ b \\n c\n"},
+		"guards of a sync":      {body: "note as n\n  sync put : m(k) ; a ∧ b \\n ; c\nend note\n"},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			_, err := ParseRepresentations("", twoRepresentations+tt.body+"@enduml\n")
+
+			// Assert
+			if err != nil {
+				t.Fatal(err)
 			}
 		})
 	}
@@ -389,10 +402,6 @@ func TestParseRefusesTheSegmentsOfANoteDirective(t *testing.T) {
 		"a later segment of a constrain not starting with ;": {
 			source:  twoRepresentations + "note as n\n  constrain put ; a \\n b\nend note\n@enduml\n",
 			wantErr: "expected ';' after the separator",
-		},
-		"guards of unlike numbers of conjuncts": {
-			source:  twoRepresentations + "note as n\n  sync put : m(k) ; a ∧ b \\n ; c\nend note\n@enduml\n",
-			wantErr: "the guard has 2 conjuncts in ja and 1 in python",
 		},
 	}
 	for name, tt := range tests {
