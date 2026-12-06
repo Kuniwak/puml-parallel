@@ -42,7 +42,7 @@ func TestParseRefusesWhatPlantUMLRefuses(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			_, err = Parse(path, src, nil)
+			_, err = Parse(path, src, NoIncluder)
 			if want := read[filepath.Base(path)]; (err == nil) != want {
 				t.Errorf("want read %v, got error %v", want, err)
 			}

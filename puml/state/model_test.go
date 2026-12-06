@@ -4,7 +4,7 @@ import "testing"
 
 func TestNoteKindIsHowTheNoteIsWritten(t *testing.T) {
 	src := "@startuml\n[*] --> a\nnote as n\n  x\nend note\nnote \"y\" as m\nnote bottom\n  z\nend note\nnote left of a : w\n@enduml\n"
-	d, err := Parse("", []byte(src), nil)
+	d, err := Parse("", []byte(src), NoIncluder)
 	if err != nil {
 		t.Fatalf("Parse() error = %v", err)
 	}
