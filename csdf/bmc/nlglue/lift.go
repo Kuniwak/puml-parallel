@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/internal/difflib"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/internal/pyvalue"
 )
 
 // lift is the FORM text, holding a bracket, is exactly the rendering of;
@@ -28,7 +29,7 @@ func (s *spelling) lift(text string, primed any) (form any, ok bool, err error) 
 			return nil, false, err
 		}
 		if t == text {
-			if !slices.ContainsFunc(readings, func(r any) bool { return equal(r, f) }) {
+			if !slices.ContainsFunc(readings, func(r any) bool { return pyvalue.Equal(r, f) }) {
 				readings = append(readings, f)
 			}
 			if len(readings) > 1 {
@@ -38,17 +39,17 @@ func (s *spelling) lift(text string, primed any) (form any, ok bool, err error) 
 		}
 		shaped = shaped || !holdsMarker(f)
 	}
-	shown := strRepr(holePattern.ReplaceAllLiteralString(text, "$"))
+	shown := pyvalue.StrRepr(holePattern.ReplaceAllLiteralString(text, "$"))
 	if len(readings) > 1 {
 		parts := make([]string, len(readings))
 		for k, r := range readings {
-			parts[k] = dumps(r)
+			parts[k] = pyvalue.Dumps(r)
 		}
-		return nil, false, valueError("the clause %s has more than one reading in the %s glue: %s", shown, s.language, strings.Join(parts, "; "))
+		return nil, false, pyvalue.ValueError("the clause %s has more than one reading in the %s glue: %s", shown, s.language, strings.Join(parts, "; "))
 	}
 	if len(readings) == 1 {
 		if bindsAHoleTwice(readings[0]) {
-			return nil, false, valueError("the clause %s binds a hole twice in a let: the %s glue reads a let of each hole bound once", shown, s.language)
+			return nil, false, pyvalue.ValueError("the clause %s binds a hole twice in a let: the %s glue reads a let of each hole bound once", shown, s.language)
 		}
 		return readings[0], true, nil
 	}
@@ -56,10 +57,10 @@ func (s *spelling) lift(text string, primed any) (form any, ok bool, err error) 
 		return nil, false, nil
 	}
 	if strings.Contains(text, s.p.Marker[0]) || strings.Contains(text, s.p.Marker[1]) {
-		return nil, false, valueError("%s", s.nearMiss(text))
+		return nil, false, pyvalue.ValueError("%s", s.nearMiss(text))
 	}
-	return nil, false, valueError("the clause %s holds a bracket of the %s glue but is not of the shape of a clause: its conjuncts, each %s %s or %s %s, joined by %s",
-		shown, s.language, s.p.Atom[0], s.p.Atom[1], s.p.Marker[0], s.p.Marker[1], strRepr(s.p.Conjunction))
+	return nil, false, pyvalue.ValueError("the clause %s holds a bracket of the %s glue but is not of the shape of a clause: its conjuncts, each %s %s or %s %s, joined by %s",
+		shown, s.language, s.p.Atom[0], s.p.Atom[1], s.p.Marker[0], s.p.Marker[1], pyvalue.StrRepr(s.p.Conjunction))
 }
 
 // nearMiss says why text, holding a marker bracket, is no marker: the
@@ -93,7 +94,7 @@ func (s *spelling) nearMiss(text string) string {
 			best, nearest = r, c
 		}
 	}
-	return "the atom " + strRepr(holePattern.ReplaceAllLiteralString(text, "$")) + " holds " + opening + closing + ", which the " + s.language +
+	return "the atom " + pyvalue.StrRepr(holePattern.ReplaceAllLiteralString(text, "$")) + " holds " + opening + closing + ", which the " + s.language +
 		" glue reserves for its markers, but is no phrase of a construct: nearest is the construct " + nearest.Name + ", written " +
 		opening + nearest.Templates[s.language] + closing
 }
@@ -112,7 +113,7 @@ func runeIndex(rs, sub []rune) int {
 type parser struct {
 	g      *spelling
 	s      []rune
-	primed list
+	primed pyvalue.List
 	p      punct
 }
 
@@ -126,11 +127,11 @@ type punct struct {
 func pair(p [2]string) [2][]rune { return [2][]rune{[]rune(p[0]), []rune(p[1])} }
 
 func newParser(g *spelling, text string, primed any) (*parser, error) {
-	ps, err := items(primed)
+	ps, err := pyvalue.Items(primed)
 	if err != nil {
 		return nil, err
 	}
-	return &parser{g: g, s: []rune(text), primed: list(slices.Clone(ps)), p: punct{
+	return &parser{g: g, s: []rune(text), primed: pyvalue.List(slices.Clone(ps)), p: punct{
 		marker: pair(g.p.Marker), atom: pair(g.p.Atom), group: pair(g.p.Group), name: pair(g.p.Name), list: pair(g.p.List),
 		conjunction: []rune(g.p.Conjunction), separator: []rune(g.p.Separator), alternative: []rune(g.p.Alternative)}}, nil
 }
@@ -142,7 +143,7 @@ func (p *parser) at(i int, w []rune) bool {
 func (p *parser) top() iter.Seq2[any, int] {
 	return func(yield func(any, int) bool) {
 		for items, j := range p.items(0) {
-			var f any = obj("and", list(items))
+			var f any = pyvalue.Obj("and", pyvalue.List(items))
 			if len(items) == 1 {
 				f = items[0]
 			}
@@ -186,12 +187,12 @@ func (p *parser) item(i int, conjunct bool) iter.Seq2[any, int] {
 			}
 			if ok {
 				t, h := split(string(text))
-				yield(obj("atom", obj("text", t, "holes", h, "primed", slices.Clone(p.primed))), end)
+				yield(pyvalue.Obj("atom", pyvalue.Obj("text", t, "holes", h, "primed", slices.Clone(p.primed))), end)
 			}
 		case p.at(i, p.p.group[0]) && !conjunct:
 			for items, j := range p.items(i + len(p.p.group[0])) {
 				if len(items) > 1 && p.at(j, p.p.group[1]) {
-					if !yield(obj("and", list(items)), j+len(p.p.group[1])) {
+					if !yield(pyvalue.Obj("and", pyvalue.List(items)), j+len(p.p.group[1])) {
 						return
 					}
 				}
@@ -213,17 +214,17 @@ func (p *parser) item(i int, conjunct bool) iter.Seq2[any, int] {
 	}
 }
 
-func formOf(c construct, args list) any {
+func formOf(c construct, args pyvalue.List) any {
 	if c.Fields == nil {
-		return obj(c.Name, args)
+		return pyvalue.Obj(c.Name, args)
 	}
-	fields := &object{}
+	fields := &pyvalue.Object{}
 	for k, f := range c.Fields {
 		if k < len(args) {
-			fields.set(f, args[k])
+			fields.Set(f, args[k])
 		}
 	}
-	return obj(c.Name, fields)
+	return pyvalue.Obj(c.Name, fields)
 }
 
 func (p *parser) enclosed(pr [2][]rune, i int) ([]rune, int, bool) {
@@ -312,11 +313,11 @@ func (p *parser) term(i int) iter.Seq2[any, int] {
 func (p *parser) primary(i int) iter.Seq2[any, int] {
 	return func(yield func(any, int) bool) {
 		if h, j, ok := p.hole(i); ok {
-			yield(obj("arg", h), j)
+			yield(pyvalue.Obj("arg", h), j)
 			return
 		}
-		if v, j, ok := scan(p.s, i); ok && scalar(v) {
-			if !yield(obj("value", v), j) {
+		if v, j, ok := pyvalue.Scan(p.s, i); ok && scalar(v) {
+			if !yield(pyvalue.Obj("value", v), j) {
 				return
 			}
 		}
@@ -357,25 +358,25 @@ type placed struct {
 	arg any
 }
 
-func ordered(ps []placed) list {
+func ordered(ps []placed) pyvalue.List {
 	ps = slices.Clone(ps)
 	slices.SortStableFunc(ps, func(a, b placed) int { return a.at - b.at })
-	out := make(list, len(ps))
+	out := make(pyvalue.List, len(ps))
 	for k, x := range ps {
 		out[k] = x.arg
 	}
 	return out
 }
 
-func (p *parser) tokens(c construct, t, i int, args []placed) iter.Seq2[list, int] {
-	return func(yield func(list, int) bool) {
+func (p *parser) tokens(c construct, t, i int, args []placed) iter.Seq2[pyvalue.List, int] {
+	return func(yield func(pyvalue.List, int) bool) {
 		p.tokensInto(c, t, i, args, yield)
 	}
 }
 
 // tokensInto yields the arguments of c read from its token t at i on; it
 // is false when yield asked to stop.
-func (p *parser) tokensInto(c construct, t, i int, args []placed, yield func(list, int) bool) bool {
+func (p *parser) tokensInto(c construct, t, i int, args []placed, yield func(pyvalue.List, int) bool) bool {
 	if t == len(c.tokens) {
 		return yield(ordered(args), i)
 	}
@@ -486,12 +487,12 @@ func (p *parser) arg(shape string, i int) iter.Seq2[any, int] {
 func (p *parser) bindings(i int) iter.Seq2[any, int] {
 	return func(yield func(any, int) bool) {
 		for b, j := range p.binding(tokensOf(p.g.p.Binding), 0, i, nil, nil) {
-			if !yield(list{b}, j) {
+			if !yield(pyvalue.List{b}, j) {
 				return
 			}
 			if p.at(j, p.p.separator) {
 				for more, k := range p.bindings(j + len(p.p.separator)) {
-					if !yield(append(list{b}, more.(list)...), k) {
+					if !yield(append(pyvalue.List{b}, more.(pyvalue.List)...), k) {
 						return
 					}
 				}
@@ -504,10 +505,10 @@ func (p *parser) binding(tokens []token, t, i int, h, term any) iter.Seq2[any, i
 	return func(yield func(any, int) bool) {
 		if t == len(tokens) {
 			var primed any = false
-			if n, ok := h.(pyInt).small(); ok && n < len(p.primed) {
+			if n, ok := h.(pyvalue.Int).Small(); ok && n < len(p.primed) {
 				primed = p.primed[n]
 			}
-			yield(obj("hole", h, "primed", primed, "term", term), i)
+			yield(pyvalue.Obj("hole", h, "primed", primed, "term", term), i)
 			return
 		}
 		tok := tokens[t]
@@ -545,7 +546,7 @@ func (p *parser) list(i int, read func(int) (any, int, bool)) (any, int, bool) {
 	if !p.at(i, opening) {
 		return nil, 0, false
 	}
-	out, j := list{}, i+len(opening)
+	out, j := pyvalue.List{}, i+len(opening)
 	if p.at(j, closing) {
 		return out, j + len(closing), true
 	}
@@ -578,32 +579,32 @@ func (p *parser) hole(i int) (any, int, bool) {
 		return nil, 0, false
 	}
 	n, _ := new(big.Int).SetString(string(p.s[i+1:j]), 10)
-	return pyInt{n}, j + 1, true
+	return pyvalue.Int{N: n}, j + 1, true
 }
 
 // bindsAHoleTwice says whether form holds a let binding one hole twice.
 func bindsAHoleTwice(form any) bool {
 	switch f := form.(type) {
-	case list:
+	case pyvalue.List:
 		return slices.ContainsFunc(f, bindsAHoleTwice)
-	case *object:
-		if let, ok := f.get("let"); ok {
-			if lo, ok := let.(*object); ok {
-				if bs, ok := lo.get("bindings"); ok && bs != nil {
+	case *pyvalue.Object:
+		if let, ok := f.Get("let"); ok {
+			if lo, ok := let.(*pyvalue.Object); ok {
+				if bs, ok := lo.Get("bindings"); ok && bs != nil {
 					var holes []string
-					for _, b := range bs.(list) {
-						h, _ := item(b, "hole")
-						if k := kindKey(h); !slices.Contains(holes, k) {
+					for _, b := range bs.(pyvalue.List) {
+						h, _ := pyvalue.Item(b, "hole")
+						if k := pyvalue.KindKey(h); !slices.Contains(holes, k) {
 							holes = append(holes, k)
 						}
 					}
-					if len(holes) != len(bs.(list)) {
+					if len(holes) != len(bs.(pyvalue.List)) {
 						return true
 					}
 				}
 			}
 		}
-		return slices.ContainsFunc(f.vals, bindsAHoleTwice)
+		return slices.ContainsFunc(f.Vals, bindsAHoleTwice)
 	}
 	return false
 }
@@ -611,8 +612,8 @@ func bindsAHoleTwice(form any) bool {
 func holdsMarker(form any) bool {
 	name, _ := onlyKey(form)
 	if name == "and" {
-		fs, _ := item(form, "and")
-		return slices.ContainsFunc(fs.(list), holdsMarker)
+		fs, _ := pyvalue.Item(form, "and")
+		return slices.ContainsFunc(fs.(pyvalue.List), holdsMarker)
 	}
 	return name != "atom"
 }

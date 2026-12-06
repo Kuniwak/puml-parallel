@@ -1,4 +1,4 @@
-package nlglue
+package pyvalue
 
 import (
 	"math"
@@ -8,17 +8,17 @@ import (
 	"unicode/utf16"
 )
 
-// loads is json.loads(s): the value s writes, NaN, Infinity and -Infinity
+// Loads is json.loads(s): the value s writes, NaN, Infinity and -Infinity
 // included; a key written twice keeps its first place and its last value.
-func loads(s string) (any, error) {
+func Loads(s string) (any, error) {
 	rs := []rune(s)
 	i := skipSpace(rs, 0)
-	v, j, ok := scan(rs, i)
+	v, j, ok := Scan(rs, i)
 	if !ok {
-		return nil, &pyError{"JSONDecodeError", "Expecting value: line 1 column " + strconv.Itoa(i+1) + " (char " + strconv.Itoa(i) + ")"}
+		return nil, &Error{"JSONDecodeError", "Expecting value: line 1 column " + strconv.Itoa(i+1) + " (char " + strconv.Itoa(i) + ")"}
 	}
 	if k := skipSpace(rs, j); k != len(rs) {
-		return nil, &pyError{"JSONDecodeError", "Extra data: line 1 column " + strconv.Itoa(k+1) + " (char " + strconv.Itoa(k) + ")"}
+		return nil, &Error{"JSONDecodeError", "Extra data: line 1 column " + strconv.Itoa(k+1) + " (char " + strconv.Itoa(k) + ")"}
 	}
 	return v, nil
 }
@@ -30,7 +30,7 @@ func skipSpace(rs []rune, i int) int {
 	return i
 }
 
-func hasAt(rs []rune, i int, word string) bool {
+func HasAt(rs []rune, i int, word string) bool {
 	w := []rune(word)
 	if i < 0 || i+len(w) > len(rs) {
 		return false
@@ -43,9 +43,9 @@ func hasAt(rs []rune, i int, word string) bool {
 	return true
 }
 
-// scan is the value whose text starts at i and where it ends, as
+// Scan is the value whose text starts at i and where it ends, as
 // json.JSONDecoder().raw_decode reads it; ok false when none does.
-func scan(rs []rune, i int) (v any, end int, ok bool) {
+func Scan(rs []rune, i int) (v any, end int, ok bool) {
 	if i >= len(rs) {
 		return nil, 0, false
 	}
@@ -56,17 +56,17 @@ func scan(rs []rune, i int) (v any, end int, ok bool) {
 		return scanObject(rs, i+1)
 	case r == '[':
 		return scanArray(rs, i+1)
-	case hasAt(rs, i, "null"):
+	case HasAt(rs, i, "null"):
 		return nil, i + 4, true
-	case hasAt(rs, i, "true"):
+	case HasAt(rs, i, "true"):
 		return true, i + 4, true
-	case hasAt(rs, i, "false"):
+	case HasAt(rs, i, "false"):
 		return false, i + 5, true
-	case hasAt(rs, i, "NaN"):
+	case HasAt(rs, i, "NaN"):
 		return nan(), i + 3, true
-	case hasAt(rs, i, "Infinity"):
+	case HasAt(rs, i, "Infinity"):
 		return inf(1), i + 8, true
-	case hasAt(rs, i, "-Infinity"):
+	case HasAt(rs, i, "-Infinity"):
 		return inf(-1), i + 9, true
 	}
 	return scanNumber(rs, i)
@@ -119,7 +119,7 @@ func scanNumber(rs []rune, i int) (any, int, bool) {
 		return f, j, true
 	}
 	n, _ := new(big.Int).SetString(text, 10)
-	return pyInt{n}, j, true
+	return Int{n}, j, true
 }
 
 func isRange(err error) bool {
@@ -158,7 +158,7 @@ func scanString(rs []rune, i int) (any, int, bool) {
 			return nil, 0, false
 		}
 		i += 6
-		if utf16.IsSurrogate(u) && u < 0xdc00 && hasAt(rs, i, `\u`) {
+		if utf16.IsSurrogate(u) && u < 0xdc00 && HasAt(rs, i, `\u`) {
 			if low, ok := hex4(rs, i+2); ok && low >= 0xdc00 && low <= 0xdfff {
 				u = utf16.DecodeRune(u, low)
 				i += 6
@@ -181,7 +181,7 @@ func hex4(rs []rune, i int) (rune, bool) {
 }
 
 func scanObject(rs []rune, i int) (any, int, bool) {
-	o := &object{}
+	o := &Object{}
 	i = skipSpace(rs, i)
 	if i < len(rs) && rs[i] == '}' {
 		return o, i + 1, true
@@ -198,11 +198,11 @@ func scanObject(rs []rune, i int) (any, int, bool) {
 		if j >= len(rs) || rs[j] != ':' {
 			return nil, 0, false
 		}
-		v, j, ok := scan(rs, skipSpace(rs, j+1))
+		v, j, ok := Scan(rs, skipSpace(rs, j+1))
 		if !ok {
 			return nil, 0, false
 		}
-		o.set(k.(string), v)
+		o.Set(k.(string), v)
 		j = skipSpace(rs, j)
 		if j < len(rs) && rs[j] == '}' {
 			return o, j + 1, true
@@ -215,13 +215,13 @@ func scanObject(rs []rune, i int) (any, int, bool) {
 }
 
 func scanArray(rs []rune, i int) (any, int, bool) {
-	out := list{}
+	out := List{}
 	i = skipSpace(rs, i)
 	if i < len(rs) && rs[i] == ']' {
 		return out, i + 1, true
 	}
 	for {
-		v, j, ok := scan(rs, i)
+		v, j, ok := Scan(rs, i)
 		if !ok {
 			return nil, 0, false
 		}
