@@ -27,6 +27,8 @@ func TestSpellDiagramShouldSpellEveryClauseInItsRole(t *testing.T) {
 		return atom(text + " as " + string(role) + " of " + recorded.Name), nil
 	}
 
+	before := *d
+
 	// Execute
 	got, err := core.SpellDiagram(d, spell)
 
@@ -43,7 +45,7 @@ func TestSpellDiagramShouldSpellEveryClauseInItsRole(t *testing.T) {
 	if diff := cmp.Diff(want, got); diff != "" {
 		t.Errorf("SpellDiagram() mismatch (-want +got):\n%s", diff)
 	}
-	if text, _ := clause.Print(d.InitPost); text != "init" {
-		t.Errorf("SpellDiagram() changed its argument: %q", text)
+	if diff := cmp.Diff(&before, d); diff != "" {
+		t.Errorf("SpellDiagram() changed its argument (-before +after):\n%s", diff)
 	}
 }

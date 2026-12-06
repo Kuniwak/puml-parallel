@@ -76,7 +76,7 @@ func runREPLLifted(file string, lift coreio.Lift, spell core.Spell, inout *cli.P
 		lines = newLineReader(inout.Stdin)
 	}
 	repl := repl{
-		diagram:    shown,
+		shown:      shown,
 		session:    session,
 		stdout:     inout.Stdout,
 		interrupts: interrupts,
@@ -182,10 +182,10 @@ func newLineReader(reader io.Reader) <-chan lineResult {
 }
 
 // repl is the terminal front-end: it reads lines and renders, delegating all
-// exploration state to the animation engine. diagram is the session's
+// exploration state to the animation engine. shown is the session's diagram
 // spelled for display (core.SpellDiagram).
 type repl struct {
-	diagram    *core.Diagram
+	shown      *core.Diagram
 	session    *animation.Session
 	stdout     io.Writer
 	interrupts <-chan os.Signal
@@ -406,11 +406,11 @@ func (r *repl) displayError(message string) { animation.RenderError(r.stdout, me
 func (r *repl) displayEmptyLine() { animation.RenderEmptyLine(r.stdout) }
 
 func (r *repl) displayStateValuePrompt(pending animation.Pending) {
-	animation.RenderStateValuePrompt(r.stdout, r.diagram, pending)
+	animation.RenderStateValuePrompt(r.stdout, r.shown, pending)
 }
 
 func (r *repl) displayState(state animation.State) {
-	animation.RenderState(r.stdout, r.diagram, state)
+	animation.RenderState(r.stdout, r.shown, state)
 }
 
 func (r *repl) displayTrace(trace []string) { animation.RenderTrace(r.stdout, trace) }
