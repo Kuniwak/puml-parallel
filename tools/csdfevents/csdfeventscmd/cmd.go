@@ -1,7 +1,6 @@
 package csdfeventscmd
 
 import (
-	"encoding/csv"
 	"fmt"
 	"io"
 
@@ -43,13 +42,7 @@ func write(w io.Writer, entries []string, format Format) error {
 		}
 		return nil
 	}
-	cw := csv.NewWriter(w)
-	cw.Comma = '\t'
-	records := [][]string{{tracechk.TSVHeader}}
-	for _, entry := range entries {
-		records = append(records, []string{entry})
-	}
-	return cw.WriteAll(records)
+	return tracechk.WriteSingleColumnTSV(w, tracechk.TSVHeader, entries)
 }
 
 // entriesOf are what csdfevents prints of diagrams: their channels, or with

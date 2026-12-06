@@ -69,3 +69,26 @@ func TestWriteTraceListTSVIsReadBackAsTheSamePaths(t *testing.T) {
 		t.Errorf("read back (-written +read):\n%s", diff)
 	}
 }
+
+func TestWriteSingleColumnTSVIsReadBackAsTheSameFields(t *testing.T) {
+	// Setup
+	fields := []string{"insert?coin", "a\tb", "say \"hi\""}
+	var buf bytes.Buffer
+
+	// Execute
+	if err := tracechk.WriteSingleColumnTSV(&buf, "event", fields); err != nil {
+		t.Fatal(err)
+	}
+
+	// Verify
+	if diff := cmp.Diff("event\ninsert?coin\n\"a\tb\"\n\"say \"\"hi\"\"\"\n", buf.String()); diff != "" {
+		t.Errorf("written (-want +got):\n%s", diff)
+	}
+	back, err := tracechk.ReadSingleColumnTSV(&buf, "event")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if diff := cmp.Diff(fields, back); diff != "" {
+		t.Errorf("read back (-written +read):\n%s", diff)
+	}
+}

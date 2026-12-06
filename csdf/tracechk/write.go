@@ -50,14 +50,24 @@ func WriteTrace(w io.Writer, t Trace) error {
 // WriteTraceListTSV writes paths as ReadTraceListTSV reads them: the
 // column "path", a path per row, written as CSV with a tab delimiter.
 func WriteTraceListTSV(w io.Writer, paths []string) error {
+	if err := WriteSingleColumnTSV(w, TraceListHeader, paths); err != nil {
+		return fmt.Errorf("tracechk.WriteTraceListTSV: %w", err)
+	}
+	return nil
+}
+
+// WriteSingleColumnTSV writes fields as ReadSingleColumnTSV reads them: the
+// single column header, a field per row, written as CSV with a tab
+// delimiter, so a field holding a tab, a newline or a double quote is quoted.
+func WriteSingleColumnTSV(w io.Writer, header string, fields []string) error {
 	cw := csv.NewWriter(w)
 	cw.Comma = '\t'
-	records := [][]string{{TraceListHeader}}
-	for _, p := range paths {
-		records = append(records, []string{p})
+	records := [][]string{{header}}
+	for _, f := range fields {
+		records = append(records, []string{f})
 	}
 	if err := cw.WriteAll(records); err != nil {
-		return fmt.Errorf("tracechk.WriteTraceListTSV: %w", err)
+		return fmt.Errorf("tracechk.WriteSingleColumnTSV: %w", err)
 	}
 	return nil
 }
