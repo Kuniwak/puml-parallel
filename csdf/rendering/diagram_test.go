@@ -38,7 +38,7 @@ func TestMarkRefusesAClauseItsGlueDoesNotReadBackNamingItsPlace(t *testing.T) {
 	}
 }
 
-func TestLiftedReadsAConjunctionOfNoMarkerAsItsConjunctsWhereALanguageIsRecorded(t *testing.T) {
+func TestLiftDiagramReadsAConjunctionOfNoMarkerAsItsConjunctsWhereALanguageIsRecorded(t *testing.T) {
 	tests := map[string]struct {
 		language *core.Language
 		want     int
@@ -59,19 +59,11 @@ func TestLiftedReadsAConjunctionOfNoMarkerAsItsConjunctsWhereALanguageIsRecorded
 			}
 			d := &core.Diagram{States: []string{"a"}, Vars: map[string][]string{"a": {"n"}}, Types: map[string]types.Type{"n": any},
 				Init: "a", InitPost: post, Language: tt.language}
-			raw, err := core.MarshalDiagram(d)
-			if err != nil {
-				t.Fatal(err)
-			}
 
 			// Execute
-			lifted, err := rendering.Lifted(raw, gomarkers.Glue{})
+			got, err := rendering.LiftDiagram(d, gomarkers.Glue{})
 
 			// Assert
-			if err != nil {
-				t.Fatal(err)
-			}
-			got, err := core.UnmarshalDiagram(lifted)
 			if err != nil {
 				t.Fatal(err)
 			}
