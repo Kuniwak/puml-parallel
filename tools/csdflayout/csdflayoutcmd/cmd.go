@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
+	"github.com/Kuniwak/puml-parallel/v14/csdf"
 	"github.com/Kuniwak/puml-parallel/v14/pngsrc"
 	"github.com/Kuniwak/puml-parallel/v14/puml/layout"
 	"github.com/Kuniwak/puml-parallel/v14/puml/state"
@@ -24,6 +25,12 @@ func NewMainFunc() cli.MainFunc[*Options] {
 		source, err := pngsrc.Extract(opts.Bytes)
 		if err != nil {
 			return fmt.Errorf("csdflayoutcmd.NewMainFunc: reading PlantUML source: %w", err)
+		}
+		// csdflayout lays out a PlantUML state diagram csdf.Parse may not
+		// read; it is asked only whether the diagram declares
+		// representations, which csdflayout refuses as csdf.Parse does.
+		if _, err := csdf.Parse(opts.Path, source); csdf.DeclaresRepresentations(err) {
+			return fmt.Errorf("csdflayoutcmd.NewMainFunc: %w", err)
 		}
 		files := state.FileIncluder(opts.Base)
 		// The diagram's own !include lines are read relative to -base, those
