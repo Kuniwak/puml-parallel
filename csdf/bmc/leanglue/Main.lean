@@ -14,14 +14,15 @@ def strerror : IO.Error → String
 /-- The lint of a session reading DEFS: the environment is built at the
 first atom it is asked of, so that a session asking none starts at once. -/
 def mkLint (defs path : String) : IO Protocol.Lint := do
-  let cache ← IO.mkRef (none : Option Lean.Environment)
+  let cache ← IO.mkRef (none : Option (Except IO.Error Lean.Environment))
   return fun pieces holes => do
-    let env ← match ← cache.get with
-      | some env => pure env
+    let built ← match ← cache.get with
+      | some built => pure built
       | none =>
-        let env ← Lint.environment defs path
-        cache.set (some env)
-        pure env
+        let built ← (Lint.environment defs path).toBaseIO
+        cache.set (some built)
+        pure built
+    let env ← IO.ofExcept built
     return Lint.check env pieces holes
 
 /-- leanglue [DEFS]: answers the requests of standard input, one JSON line

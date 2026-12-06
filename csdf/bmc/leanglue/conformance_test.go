@@ -67,9 +67,9 @@ func want(t *testing.T, path string, write func() []byte) []byte {
 	return bs
 }
 
-// withLint is an answer of the Python glue as the Lean glue gives it: the
-// one difference is hello, whose supports lists lint too, which only the
-// Lean glue answers.
+// withLint is the answers of the Python glue as the Lean glue gives them:
+// the one difference, the only line not byte for byte the same, is hello,
+// whose supports lists lint too, which only the Lean glue answers.
 func withLint(answers []byte) []byte {
 	return bytes.ReplaceAll(answers, []byte(`"reads": ["1", "2"], "supports": ["lift"]}`), []byte(`"reads": ["1", "2"], "supports": ["lift", "lint"]}`))
 }
@@ -118,6 +118,7 @@ func TestTheLeanGlueLintsAnAtomByItsSyntaxUnderTheNotationOfItsDEFS(t *testing.T
 	tests := map[string][]string{
 		"defs.answers":   {filepath.Join(lintData, "defs.lean")},
 		"nodefs.answers": nil,
+		"broken.answers": {filepath.Join(lintData, "broken.lean")},
 	}
 	for name, args := range tests {
 		t.Run(name, func(t *testing.T) {

@@ -94,7 +94,7 @@ def lintRequest (s : Session) (r : PyVal) : IO (Py PyVal) := do
     match ← (s.lint text holes).toBaseIO with
     | .ok none => return .ok (obj [("ok", .bool true)])
     | .ok (some why) => return .ok (obj [("ok", .bool false), ("why", .str why)])
-    | .error e => return .ok (obj [("error", .str s!"cannot read the atom with Lean: {e}")])
+    | .error e => return .ok (obj [("error", .str s!"cannot lint with Lean: {e}")])
 
 /-- request_handler: the answer to a request read from the wire. -/
 def handle (s : Session) (r : PyVal) : IO (Session × Py PyVal) := do

@@ -16,10 +16,19 @@ so that the syntax and the notation it declares parse. What DEFS fails to
 elaborate, such as a definition over the skeleton's Val, which is not
 there, is no matter: only its syntax is read. -/
 def environment (defs : String) (path : String) : IO Environment := do
-  initSearchPath (← sysroot)
-  let env ← importModules #[{ module := `Init }] {} (loadExts := true)
+  let root ← sysroot
+  initSearchPath root
+  let env ← try importModules #[{ module := `Init }] {} (loadExts := true)
+    catch e => throw (IO.userError s!"cannot import Init of the toolchain {root} (set $LEAN_SYSROOT to the toolchain the glue was built with): {e}")
   let inputCtx := Parser.mkInputContext defs path
   let s ← Elab.IO.processCommands inputCtx {} (Elab.Command.mkState env {} {})
+  -- A command of DEFS that does not parse declares no notation, so every
+  -- atom using it would be refused for the atom's fault: DEFS is refused.
+  if let some cmd := s.commands.find? (·.hasMissing) then
+    let line := match cmd.getPos? with
+      | some pos => s!" at line {(inputCtx.fileMap.toPosition pos).line}"
+      | none => ""
+    throw (IO.userError s!"the DEFS {path} does not parse as Lean{line}")
   return s.commandState.env
 
 /-- The identifier a hole is read as: the hole as it is shown, $N, quoted. -/
