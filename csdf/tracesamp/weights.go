@@ -6,6 +6,8 @@ import (
 	"io"
 	"math"
 	"strconv"
+
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 )
 
 // ReadWeights reads the weights of channels, as csdfirbmc's --weight-tsv
@@ -42,7 +44,7 @@ func ReadWeights(r io.Reader) (map[string]float64, error) {
 // mistyped would be.
 func (s *Sampler) WeightByChannel(weights map[string]float64) (func(event string) float64, error) {
 	channels := map[string]bool{}
-	for _, e := range s.events {
+	for _, e := range s.shapes {
 		channels[e.Channel] = true
 	}
 	for c := range weights {
@@ -51,9 +53,18 @@ func (s *Sampler) WeightByChannel(weights map[string]float64) (func(event string
 		}
 	}
 	return func(event string) float64 {
-		if w, ok := weights[s.events[event].Channel]; ok {
+		if w, ok := weights[channelOf(event)]; ok {
 			return w
 		}
 		return 1
 	}, nil
+}
+
+// channelOf is the channel of an event as Sampler.Events spells it.
+func channelOf(event string) string {
+	e, err := core.ParseEvent(event)
+	if err != nil {
+		panic(fmt.Sprintf("tracesamp: the event %q of a diagram does not parse: %v", event, err))
+	}
+	return e.Channel
 }

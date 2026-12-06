@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"maps"
 	"slices"
-	"strconv"
 	"strings"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf"
@@ -40,14 +39,12 @@ func (s *Sampler) Select(distinct Distinct, emit func(trace []string) bool) Visi
 	return s.selectBy(distinct, func(n Node) bool { return emit(n.Trace) })
 }
 
-// Entry is an element of the alphabet a complement is taken against: a
-// channel alone, standing for every edge on it, or an event with fields,
-// standing for the edges of its shape (core.Event.SameShape: its channel and
-// a field of each direction in order, names and values not read).
+// Entry is an element of the alphabet a complement is taken against: an
+// event written as a trace event is, a channel alone or with fields, standing
+// for the edges the Sampler's Match matches it with.
 type Entry struct {
 	// Text is the entry as written, the event a sample ends in.
-	Text  string
-	event core.Event
+	Text string
 }
 
 // ParseEntry reads an alphabet entry written as a trace event is: a channel,
@@ -60,7 +57,7 @@ func ParseEntry(text string) (Entry, error) {
 	if channel, err := csdf.ParseChannel(e.Channel); err != nil || channel != e.Channel {
 		return Entry{}, fmt.Errorf("tracesamp.ParseEntry: %q has no channel of its own: want a channel, an identifier other than tau, then ?x or !x for each field", text)
 	}
-	return Entry{Text: text, event: e}, nil
+	return Entry{Text: text}, nil
 }
 
 // Alphabet is the visible events of the diagram, an event per shape named
@@ -68,7 +65,7 @@ func ParseEntry(text string) (Entry, error) {
 func (s *Sampler) Alphabet() []Entry {
 	alphabet := make([]Entry, 0, len(s.shapes))
 	for _, e := range s.shapes {
-		alphabet = append(alphabet, Entry{Text: e.Label(), event: e})
+		alphabet = append(alphabet, Entry{Text: e.Label()})
 	}
 	return alphabet
 }
@@ -92,16 +89,10 @@ func (s *Sampler) SelectComplement(distinct Distinct, alphabet []Entry, emit fun
 	})
 }
 
-// hasEdgeFor says whether some state of n's state set has an edge a stands
-// for.
+// hasEdgeFor says whether some state of n's state set has an edge the
+// Sampler's Match matches a with.
 func (s *Sampler) hasEdgeFor(n Node, a Entry) bool {
-	for label := range s.l.Initials(n.States) {
-		e := s.events[label]
-		if e.Channel == a.event.Channel && (len(a.event.Fields) == 0 || e.SameShape(a.event)) {
-			return true
-		}
-	}
-	return false
+	return len(s.g.After(s.m, n.States, a.Text)) > 0
 }
 
 // selectBy is Select with sample handing the node of a sample on.
@@ -139,10 +130,5 @@ func (s *Sampler) selectBy(distinct Distinct, sample func(Node) bool) Visit {
 
 // setKey writes the state set of n canonically.
 func setKey(n Node) string {
-	var b strings.Builder
-	for _, id := range slices.Sorted(maps.Keys(n.States)) {
-		b.WriteString(strconv.Itoa(id))
-		b.WriteByte(',')
-	}
-	return b.String()
+	return strings.Join(slices.Sorted(maps.Keys(n.States)), "\x00")
 }

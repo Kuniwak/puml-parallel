@@ -5,67 +5,55 @@
 package tracesamp
 
 import (
-	"maps"
 	"math/rand/v2"
 	"slices"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/lts"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/tracechk"
 )
 
 // Sampler walks the traces of one diagram.
 type Sampler struct {
-	l *lts.LTS
-	// events are the events of the visible labels of l.
-	events map[string]core.Event
+	d *core.Diagram
+	g tracechk.Graph
+	m tracechk.Match
 	// shapes are the visible events of the diagram as core.AllEvents gives
 	// them.
 	shapes []core.Event
 }
 
-// New is the Sampler of d: its LTS with every guard true, an edge's label
-// its event as core.Event.Label writes it.
-func New(d *core.Diagram) *Sampler {
-	ids := map[string]lts.State{}
-	id := func(s string) lts.State {
-		if i, ok := ids[s]; ok {
-			return i
-		}
-		ids[s] = len(ids)
-		return ids[s]
-	}
-	l := lts.New(id(d.Init))
-	events := map[string]core.Event{}
-	for _, e := range d.Edges {
-		label := e.Event.Label()
-		if e.Event.Channel == core.Tau {
-			label = lts.Tau
-		} else {
-			events[label] = e.Event
-		}
-		l.Add(id(e.Src), label, id(e.Dst))
-	}
-	return &Sampler{l: l, events: events, shapes: core.AllEvents([]*core.Diagram{d})}
+// New is the Sampler of d, its structure read as tracechk reads it: every
+// guard true, tau steps silent, a trace event performed by the edges m
+// matches it with.
+func New(d *core.Diagram, m tracechk.Match) *Sampler {
+	return &Sampler{d: d, g: tracechk.GraphOf(d), m: m, shapes: core.AllEvents([]*core.Diagram{d})}
 }
 
 // Node is a trace and the states the diagram may be in after it.
 type Node struct {
 	Trace  []string
-	States lts.Set
+	States map[string]bool
 }
 
 func (s *Sampler) root() Node {
-	return Node{Trace: []string{}, States: s.l.TauClosure(lts.Set{s.l.Init: true})}
+	return Node{Trace: []string{}, States: s.g.TauClosure(map[string]bool{s.d.Init: true})}
 }
 
-// Events are the visible events some state of n can perform, sorted.
+// Events are the visible events some state of n can perform, one of each
+// shape (core.Event.SameShape) spelled as core.Diagram.EventOfShape names it,
+// sorted.
 func (s *Sampler) Events(n Node) []string {
-	return slices.Sorted(maps.Keys(s.l.Initials(n.States)))
+	var events []string
+	for _, e := range s.g.EnabledShapes(n.States) {
+		events = append(events, s.d.EventOfShape(e).Label())
+	}
+	slices.Sort(events)
+	return events
 }
 
 // After is the node of n's trace followed by event.
 func (s *Sampler) After(n Node, event string) Node {
-	return Node{Trace: append(slices.Clone(n.Trace), event), States: s.l.After(n.States, event)}
+	return Node{Trace: append(slices.Clone(n.Trace), event), States: s.g.After(s.m, n.States, event)}
 }
 
 // Verdict is what a walk does after visiting a node.

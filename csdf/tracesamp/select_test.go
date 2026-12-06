@@ -4,6 +4,7 @@ import (
 	"math/rand/v2"
 	"testing"
 
+	"github.com/Kuniwak/puml-parallel/v14/csdf/tracechk"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/tracesamp"
 	"github.com/google/go-cmp/cmp"
 )
@@ -20,7 +21,7 @@ func samples(walk tracesamp.Walk, selector func(emit func([]string) bool) traces
 
 func TestSelectEmitsATraceVisitedAgainOnce(t *testing.T) {
 	// Setup
-	s := tracesamp.New(read(t, branching))
+	s := tracesamp.New(read(t, branching), tracechk.MatchExact)
 	rng := rand.New(rand.NewPCG(1, 2))
 	never := func(e string) float64 {
 		if e == "y" {
@@ -42,7 +43,7 @@ func TestSelectEmitsATraceVisitedAgainOnce(t *testing.T) {
 
 func TestSelectStopsWhenEmitSaysSo(t *testing.T) {
 	// Setup
-	s := tracesamp.New(read(t, branching))
+	s := tracesamp.New(read(t, branching), tracechk.MatchExact)
 	n := 0
 
 	// Execute
@@ -59,6 +60,7 @@ func TestSelectComplement(t *testing.T) {
 
 	testCases := map[string]struct {
 		Diagram  string
+		Match    tracechk.Match // MatchExact when nil
 		Alphabet []string
 		Want     [][]string
 	}{
@@ -66,15 +68,27 @@ func TestSelectComplement(t *testing.T) {
 			Diagram: forked, Alphabet: []string{"p", "q", "r"},
 			Want: [][]string{{"q"}, {"r"}, {"p", "p"}, {"p", "r"}},
 		},
-		"a channel alone stands for its edges whatever their fields; an entry with fields, for the edges of its shape": {
-			Diagram: fields, Alphabet: []string{"in", "in?x", "in!x", "in?x?y"},
+		"exact: an entry an edge matches exactly, whatever its names, is no complement": {
+			Diagram: fields, Match: tracechk.MatchExact, Alphabet: []string{"in", "in?x", "in!x", "in?x?y"},
+			Want: [][]string{{"in"}, {"in!x"}, {"in?x?y"}, {"in?k", "in"}, {"in?k", "in?x"}, {"in?k", "in!x"}, {"in?k", "in?x?y"}},
+		},
+		"prefix: a channel alone matches its edges whatever their fields": {
+			Diagram: fields, Match: tracechk.MatchPrefix, Alphabet: []string{"in", "in?x", "in!x", "in?x?y"},
 			Want: [][]string{{"in!x"}, {"in?x?y"}, {"in?k", "in"}, {"in?k", "in?x"}, {"in?k", "in!x"}, {"in?k", "in?x?y"}},
+		},
+		"an event performed after a trace by an edge of its shape is no complement, whichever edge the trace was named after": {
+			Diagram: shapes, Alphabet: []string{"c?z", "q"},
+			Want: [][]string{{"q"}, {"c?x", "c?z"}},
 		},
 	}
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			s := tracesamp.New(read(t, tc.Diagram))
+			m := tc.Match
+			if m == nil {
+				m = tracechk.MatchExact
+			}
+			s := tracesamp.New(read(t, tc.Diagram), m)
 			alphabet := make([]tracesamp.Entry, 0, len(tc.Alphabet))
 			for _, text := range tc.Alphabet {
 				e, err := tracesamp.ParseEntry(text)
@@ -99,7 +113,7 @@ func TestSelectComplement(t *testing.T) {
 
 func TestAlphabetIsTheVisibleEventsOfTheDiagramSorted(t *testing.T) {
 	// Setup
-	s := tracesamp.New(read(t, "@startuml\nstate \"a\" as a\n[*] --> a\na --> a : z\na --> a : tau\na --> a : in?k\na --> a : in?k\nnote as channels\n  channel in : K\nend note\n@enduml\n"))
+	s := tracesamp.New(read(t, "@startuml\nstate \"a\" as a\n[*] --> a\na --> a : z\na --> a : tau\na --> a : in?k\na --> a : in?k\nnote as channels\n  channel in : K\nend note\n@enduml\n"), tracechk.MatchExact)
 
 	// Execute
 	got := []string{}
@@ -115,7 +129,7 @@ func TestAlphabetIsTheVisibleEventsOfTheDiagramSorted(t *testing.T) {
 
 func TestAlphabetHasAnEventPerShapeNamedAfterItsFirstEdge(t *testing.T) {
 	// Setup
-	s := tracesamp.New(read(t, "@startuml\nstate \"a\" as a\nstate \"b\" as b\n[*] --> a\na --> b : in?k\nb --> a : in?j\nnote as channels\n  channel in : K\nend note\n@enduml\n"))
+	s := tracesamp.New(read(t, "@startuml\nstate \"a\" as a\nstate \"b\" as b\n[*] --> a\na --> b : in?k\nb --> a : in?j\nnote as channels\n  channel in : K\nend note\n@enduml\n"), tracechk.MatchExact)
 
 	// Execute
 	got := []string{}
@@ -168,7 +182,7 @@ func TestSelect(t *testing.T) {
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			s := tracesamp.New(read(t, tc.Diagram))
+			s := tracesamp.New(read(t, tc.Diagram), tracechk.MatchExact)
 
 			// Execute
 			got := samples(exhaustive[tc.Strategy](s, tc.Depth), func(emit func([]string) bool) tracesamp.Visit {
@@ -185,7 +199,7 @@ func TestSelect(t *testing.T) {
 
 func TestSelectPanicsOnADistinctOfNoName(t *testing.T) {
 	// Setup
-	s := tracesamp.New(read(t, branching))
+	s := tracesamp.New(read(t, branching), tracechk.MatchExact)
 	defer func() {
 		// Assert
 		if recover() == nil {

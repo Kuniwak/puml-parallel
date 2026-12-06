@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/tracechk"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/tracesamp"
 	"github.com/Kuniwak/puml-parallel/v14/internal/step2test"
 	"github.com/google/go-cmp/cmp"
@@ -32,6 +33,10 @@ func traces(walk tracesamp.Walk) [][]string {
 
 // forked goes by tau to A, then p to B or to C, and only C goes on with q.
 const forked = "@startuml\nstate \"I\" as I\nstate \"A\" as A\nstate \"B\" as B\nstate \"C\" as C\nstate \"D\" as D\n[*] --> I\nI --> A : tau\nA --> B : p\nA --> C : p\nC --> D : q\n@enduml\n"
+
+// shapes goes from I by c?x to A or by c?y to B, two edges of one shape, and
+// only B goes on with q.
+const shapes = "@startuml\nstate \"I\" as I\nstate \"A\" as A\nstate \"B\" as B\nstate \"C\" as C\n[*] --> I\nI --> A : c?x\nI --> B : c?y\nB --> C : q\nnote as channels\n  channel c : T\nend note\n@enduml\n"
 
 // branching takes x or y forever.
 const branching = "@startuml\nstate \"a\" as a\n[*] --> a\na --> a : x\na --> a : y\n@enduml\n"
@@ -65,6 +70,10 @@ func TestExhaustiveWalks(t *testing.T) {
 			Depth:   1,
 			Want:    [][]string{{}, {"in?k"}, {"z"}},
 		},
+		"bfs: edges of one shape make one trace, spelled after the first edge": {
+			Walk: "bfs", Diagram: shapes, Depth: 3,
+			Want: [][]string{{}, {"c?x"}, {"c?x", "q"}},
+		},
 		"bfs: shorter traces first": {
 			Walk: "bfs", Diagram: branching, Depth: 2,
 			Want: [][]string{{}, {"x"}, {"y"}, {"x", "x"}, {"x", "y"}, {"y", "x"}, {"y", "y"}},
@@ -77,7 +86,7 @@ func TestExhaustiveWalks(t *testing.T) {
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			s := tracesamp.New(read(t, tc.Diagram))
+			s := tracesamp.New(read(t, tc.Diagram), tracechk.MatchExact)
 
 			// Execute
 			got := traces(exhaustive[tc.Walk](s, tc.Depth))
@@ -94,7 +103,7 @@ func TestExhaustiveWalksStopWhenVisitSaysSo(t *testing.T) {
 	for name, walk := range exhaustive {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			s := tracesamp.New(read(t, branching))
+			s := tracesamp.New(read(t, branching), tracechk.MatchExact)
 			n := 0
 
 			// Execute
@@ -118,7 +127,7 @@ func TestExhaustiveWalksSkipTheTracesANodeSkippedBegins(t *testing.T) {
 	for name, walk := range exhaustive {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			s := tracesamp.New(read(t, branching))
+			s := tracesamp.New(read(t, branching), tracechk.MatchExact)
 			got := [][]string{}
 
 			// Execute
@@ -168,7 +177,7 @@ func TestRandomWalk(t *testing.T) {
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			s := tracesamp.New(read(t, tc.Diagram))
+			s := tracesamp.New(read(t, tc.Diagram), tracechk.MatchExact)
 			rng := rand.New(rand.NewPCG(1, 2))
 
 			// Execute
@@ -184,7 +193,7 @@ func TestRandomWalk(t *testing.T) {
 
 func TestRandomWalksVisitTheEndOfEachOfCountWalks(t *testing.T) {
 	// Setup
-	s := tracesamp.New(read(t, forked))
+	s := tracesamp.New(read(t, forked), tracechk.MatchExact)
 	rng := rand.New(rand.NewPCG(1, 2))
 
 	// Execute
