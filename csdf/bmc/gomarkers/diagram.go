@@ -98,11 +98,17 @@ func LiftRecorded(other core.Lift) core.Lift {
 				return clause.And{}, fmt.Errorf("the clause holds a marker of a glue, %s…, but the diagram records no language: write the line ' CSDF-LANGUAGE NAME VERSION of the glue (docs/NO_BUILTIN_SYNTAX.md)", markerPrefix)
 			}
 			return f, nil
-		case recorded.Name == Glue{}.Language().Name:
+		case isGo(recorded):
 			return goLift(f, role, recorded)
 		}
 		return other(f, role, recorded)
 	}
+}
+
+// isGo says whether a diagram recording recorded, a language, is of the Go
+// glue.
+func isGo(recorded *core.Language) bool {
+	return recorded.Name == Glue{}.Language().Name
 }
 
 // markerPrefix starts the markers of every glue: the name of its marker
