@@ -120,42 +120,51 @@ func TestDecorateShouldLabelEachEdgeByItsSectionsWithNoBlankLineBetween(t *testi
 // each variable and field a hole's term names is coloured with its origin,
 // and a name the atom's text writes is drawn as written, even where it is a
 // variable's or a field's, as k' in a string of the atom's language.
-func TestDecorateShouldColourTheNamesOfTheHolesAlone(t *testing.T) {
+func TestDecorateShouldSpellTheClausesOfAnEdgeColouringTheNamesOfTheHolesAlone(t *testing.T) {
 	const head = "@startuml\nstate \"idle\" as idle\nidle : cash ; Nat\nidle : m ; Nat\n[*] --> idle : $cash' is zero ∧ $m' is zero\n"
 	const tail = "\nnote as channels\n  channel put : Nat\nend note\n@enduml\n"
+	// holed is a diagram of the one edge edge.
+	holed := func(edge string) string { return head + edge + tail }
 	tests := map[string]struct {
-		parse      parser
-		edge, want string
+		parse        parser
+		source, want string
 	}{
 		"a name hole": {
-			parse: csdf.Parse, edge: "idle --> idle : put?k ; $cash is m['k']",
+			parse: csdf.Parse, source: holed("idle --> idle : put?k ; $cash is m['k']"),
 			want: `<color:#888>Condition:</color> <color:#0b57d0>cash</color><size:9><color:#555>before</color></size> is m['k']\l`,
 		},
 		"the names of a term hole": {
-			parse: csdf.Parse, edge: "idle --> idle : put?k ; ${m[k]} is 0",
+			parse: csdf.Parse, source: holed("idle --> idle : put?k ; ${m[k]} is 0"),
 			want: `<color:#0b57d0>m</color><size:9><color:#555>before</color></size>[<color:#0b57d0>k</color><size:9><color:#555>event</color></size>] is 0\l`,
 		},
 		"a string of a term hole": {
-			parse: csdf.Parse, edge: "idle --> idle : put?k ; ${m[\"k'\"]} is 0",
+			parse: csdf.Parse, source: holed("idle --> idle : put?k ; ${m[\"k'\"]} is 0"),
 			want: `<color:#0b57d0>m</color><size:9><color:#555>before</color></size>["k'"] is 0\l`,
 		},
 		"a name the text writes": {
-			parse: csdf.Parse, edge: "idle --> idle : put?k ; ; $cash' is cash",
+			parse: csdf.Parse, source: holed("idle --> idle : put?k ; ; $cash' is cash"),
 			want: `<color:#0b57d0>cash</color><size:9><color:#555>after</color></size> is cash\l`,
 		},
 		"a name the text of an atom in an ∃ writes": {
-			parse: csdf.ParseStep2, edge: "idle --> idle : put?k ; @exists(x : Nat) ($cash is m['k'] ∧ @eq(x, cash))",
+			parse: csdf.ParseStep2, source: holed("idle --> idle : put?k ; @exists(x : Nat) ($cash is m['k'] ∧ @eq(x, cash))"),
 			want: `<color:#0b57d0>cash</color><size:9><color:#555>before</color></size> is m['k']`,
+		},
+		// A CSDF-INPUTS line adds its input function to the guard of each
+		// edge of its channel (docs/NEXT_STATE_FUNCTIONS.md), which the label
+		// spells.
+		"the inputs of an edge": {
+			parse:  csdf.Parse,
+			source: "@startuml\nstate \"idle\" as idle\nidle : n ; N\n[*] --> idle : $n' == 0\n' CSDF-INPUTS start = Jobs; 1\nidle --> idle : start?job ; $job == $n + 1 ; $n' == $job\nnote as channels\n  channel start : Job\nend note\n@enduml\n",
+			want:   `\l    <color:#0b57d0>job</color><size:9><color:#555>event</color></size> is among the values of Jobs(<color:#0b57d0>n</color><size:9><color:#555>before</color></size>)\l`,
 		},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			source := head + tt.edge + tail
-			tree, d := readBy(t, tt.parse, source)
+			tree, d := readBy(t, tt.parse, tt.source)
 
 			// Execute
-			got := decorated(t, source, tree, d, English)[5]
+			got := decorated(t, tt.source, tree, d, English)[5]
 
 			// Assert
 			if !strings.Contains(got, tt.want) {
@@ -163,23 +172,6 @@ func TestDecorateShouldColourTheNamesOfTheHolesAlone(t *testing.T) {
 			}
 		})
 	}
-}
-
-// A CSDF-INPUTS line adds its input function to the guard of each edge of
-// its channel (docs/NEXT_STATE_FUNCTIONS.md), which the label spells.
-func TestDecorateShouldSpellTheInputsOfAnEdge(t *testing.T) {
-	// Setup
-	const source = "@startuml\nstate \"idle\" as idle\nidle : n ; N\n[*] --> idle : $n' == 0\n' CSDF-INPUTS start = Jobs; 1\nidle --> idle : start?job ; $job == $n + 1 ; $n' == $job\nnote as channels\n  channel start : Job\nend note\n@enduml\n"
-	tree, d := readBy(t, csdf.Parse, source)
-
-	// Execute
-	got := decorated(t, source, tree, d, English)[5]
-
-	// Assert
-	if want := `\l    <color:#0b57d0>job</color><size:9><color:#555>event</color></size> is among the values of Jobs(<color:#0b57d0>n</color><size:9><color:#555>before</color></size>)\l`; !strings.Contains(got, want) {
-		t.Errorf("Decorate() line = %q, want it to hold %q", got, want)
-	}
-
 }
 
 func TestDecorateShouldEscapeCreole(t *testing.T) {
