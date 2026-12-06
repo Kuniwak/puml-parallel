@@ -24,7 +24,7 @@ func Write(env *opsem.Env, name string, maxStates int) (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("tocsdf.Write: %w", err)
 	}
-	d, err := diagram(name, l)
+	d, err := Diagram(name, l)
 	if err != nil {
 		return "", fmt.Errorf("tocsdf.Write: %w", err)
 	}
@@ -42,9 +42,9 @@ func Write(env *opsem.Env, name string, maxStates int) (string, error) {
 	return b.String(), nil
 }
 
-// diagram is l as a diagram titled name: the state Ω, which only ✓ leads
+// Diagram is l as a diagram titled name: the state Ω, which only ✓ leads
 // to, is left out, and each ✓ is an end edge.
-func diagram(name string, l *opsem.LTS) (*core.Diagram, error) {
+func Diagram(name string, l *opsem.LTS) (*core.Diagram, error) {
 	omega := map[int]bool{}
 	for _, t := range l.Trans {
 		if t.Label.Kind == opsem.Tick {
