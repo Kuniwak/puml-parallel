@@ -15,10 +15,10 @@ const (
 	// readingUnset is no reading: the zero Reading, refused by NewMode and
 	// Check.
 	readingUnset Reading = iota
-	// ReadingMust takes a trace as one of the diagram when, after every
-	// prefix, no stable state the diagram may be in refuses the next event:
-	// an environment offering the events one at a time is guaranteed to have
-	// each accepted.
+	// ReadingMust requires of the diagram that it perform the trace and,
+	// after every prefix, that no stable state it may be in refuse the next
+	// event: an environment offering the events one at a time is then
+	// guaranteed to have each accepted.
 	ReadingMust
 	// ReadingMay takes a trace as one of the diagram when some run performs
 	// it, tau edges followed silently: membership in its traces. A trace no

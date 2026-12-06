@@ -146,15 +146,14 @@ type Unrefused struct {
 	Stable []string
 }
 
-// Result is the verdict on one trace: when it is accepted, its steps under
-// ReadingMust or its runs under ReadingMay, and its refusal steps; or where
-// it was rejected or which refusal the diagram cannot make whatever its
-// guards.
+// Result is the verdict on one trace: when it is accepted, its runs, its
+// steps under ReadingMust, and its refusal steps; or where no run performs
+// it or which refusal the diagram cannot make whatever its guards.
 type Result struct {
 	Trace   Trace
 	Reading Reading
 	Steps   []Step
-	// Runs are, under ReadingMay, the paths performing the whole trace (Runs).
+	// Runs are the paths performing the whole trace (Runs).
 	// The trace is a trace of the diagram iff, along some of them, the
 	// clauses can all hold.
 	Runs        []Path
@@ -184,12 +183,12 @@ func allShown(r Result) bool {
 	return r.Accepted() && !slices.ContainsFunc(r.Refused, func(rs RefusalStep) bool { return !rs.Shown() })
 }
 
-// Check reports whether t is a trace of d under reading, taking every guard
-// as true. Under ReadingMust, for every prefix, no stable state the diagram
-// may reach by performing it refuses the next event: the reading under which
-// an environment offering the events one at a time is guaranteed to have each
-// accepted. Under ReadingMay, some run performs the whole trace, so a
-// nondeterministic branch that gets stuck does not count against it. Under
+// Check reports whether some run of d performs t, taking every guard as
+// true, so a nondeterministic branch that gets stuck does not count against
+// it. Under ReadingMust it also lists, for every prefix, the paths to the
+// states the diagram may reach by performing it, so that a stable one
+// refusing the next event, which an environment offering the events one at
+// a time may meet, is a path with no edge out (PrefixPath.Refuses). Under
 // either, each refusal of t is one of d iff some state the diagram may be in
 // after its prefix refuses its events, which makes (prefix, events) a
 // failure of d; a state with no blocker does so with every guard true.
