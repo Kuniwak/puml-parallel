@@ -6,9 +6,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
-	"github.com/Kuniwak/puml-parallel/v14/puml/creole"
 )
 
 // Plain is the plain diagram tree says (docs/SYNTAX.md): its states, their
@@ -115,9 +113,9 @@ func Plain(tree *SyntaxTree) (*Diagram, error) {
 }
 
 // endEdgeAlone refuses the end edge e unless it leaves a state with no
-// other edge out (core.EdgeOutOf), showing that step to termination
-// written as an edge of its own. srcs are the sources of the edges of d,
-// which are all read.
+// other edge out (core.EdgeOutOf), for the reason core gives
+// (core.EndBesideError). srcs are the sources of the edges of d, which are
+// all read.
 func endEdgeAlone(d *Diagram, srcs []string, e *EndEdgeSyntax, r refuser) error {
 	i, ok := core.EdgeOutOf(e.Src, srcs)
 	if !ok {
@@ -125,28 +123,7 @@ func endEdgeAlone(d *Diagram, srcs []string, e *EndEdgeSyntax, r refuser) error 
 	}
 	o := d.Edges[i]
 	err := &core.EndBesideError{End: fmt.Sprintf("the end edge from %s at line %d", e.Src, e.Line), Edge: fmt.Sprintf("%s --> %s : %s at line %d", o.Src, o.Dst, o.Event, o.Line)}
-	return r.refuse(e, e.Pos, "%v, written so:\n%s", err, explicitEnd(d, e))
-}
-
-// explicitEnd is the end edge e written as a tau edge, its guard on it,
-// into a state of a name d does not hold, which only terminates.
-func explicitEnd(d *Diagram, e *EndEdgeSyntax) string {
-	taken := map[string]bool{string(d.StartEdge.Dst): true}
-	for id := range d.States {
-		taken[string(id)] = true
-	}
-	for _, o := range d.Edges {
-		taken[string(o.Src)], taken[string(o.Dst)] = true, true
-	}
-	for _, o := range d.EndEdges {
-		taken[string(o.Src)] = true
-	}
-	done := clause.Fresh(taken, e.Src+"_done")
-	label := "tau"
-	if g := e.Guard(); g != nil {
-		label += " ; " + g.Text
-	}
-	return fmt.Sprintf("state \"done\" as %s\n%s --> %s : %s\n%s --> [*]", done, e.Src, done, creole.Escape(label, creole.EdgeLabel), done)
+	return r.refuse(e, e.Pos, "%v", err)
 }
 
 // refuser refuses an element of a diagram, global when the diagram holds
