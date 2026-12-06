@@ -1,6 +1,7 @@
 package core
 
 import (
+	"errors"
 	"strings"
 	"testing"
 )
@@ -29,6 +30,14 @@ func TestResolveLanguage(t *testing.T) {
 			if tt.wantErr != "" {
 				if err == nil || !strings.Contains(err.Error(), tt.wantErr) {
 					t.Fatalf("want an error holding %q, got %v", tt.wantErr, err)
+				}
+				var languageConflict *LanguageConflict
+				if !errors.As(err, &languageConflict) {
+					t.Fatalf("want a *LanguageConflict, got %v", err)
+				}
+				var conflict *DirectiveConflict
+				if !errors.As(err, &conflict) {
+					t.Fatalf("want an error wrapping a *DirectiveConflict, got %v", err)
 				}
 				return
 			}
