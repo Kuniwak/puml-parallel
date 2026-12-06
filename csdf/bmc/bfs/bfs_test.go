@@ -1,7 +1,9 @@
 package bfs
 
 import (
+	"fmt"
 	"testing"
+	"time"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/model"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
@@ -83,5 +85,42 @@ func TestTraverseVisitsEveryStateItAddedWhenTheBoundStopsIt(t *testing.T) {
 	}
 	if !r.Truncated {
 		t.Error("not truncated, want truncated")
+	}
+}
+
+func TestTraverseVisitsTheStatesAskedAtOnceFromAsManyGoroutines(t *testing.T) {
+	// Setup: b and c are asked at once with 2 jobs; the visit of each
+	// waits until the other has begun, which visits one at a time never
+	// see.
+	begun := map[string]chan struct{}{"b": make(chan struct{}), "c": make(chan struct{})}
+	other := map[string]string{"b": "c", "c": "b"}
+	visit := func(s model.State, ts []model.Transition) (int, error) {
+		ch, ok := begun[s.Control]
+		if !ok {
+			return len(ts), nil
+		}
+		close(ch)
+		select {
+		case <-begun[other[s.Control]]:
+			return len(ts), nil
+		case <-time.After(5 * time.Second):
+			return 0, fmt.Errorf("the visit of %s did not overlap the visit of %s", s.Control, other[s.Control])
+		}
+	}
+	var folded []string
+	fold := func(id int, _ int, r *Record[model.Transition]) error {
+		folded = append(folded, r.State(id).Control)
+		return nil
+	}
+
+	// Execute
+	_, err := Traverse([]model.State{state("a")}, 100, 2, ask, follow, visit, fold)
+
+	// Verify
+	if err != nil {
+		t.Fatal(err)
+	}
+	if diff := cmp.Diff([]string{"a", "b", "c", "d"}, folded); diff != "" {
+		t.Errorf("folded (-want +got):\n%s", diff)
 	}
 }
