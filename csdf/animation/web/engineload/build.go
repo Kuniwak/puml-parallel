@@ -9,6 +9,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime/debug"
+	"slices"
 	"strings"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web"
@@ -28,17 +29,18 @@ type Go interface {
 	Run(dir string, env []string, args ...string) ([]byte, error)
 }
 
-// ExecGo is the Go that runs the go command on the PATH.
-type ExecGo struct{}
+// ExecGo is the Go that runs the go command on the PATH in Environ, the
+// environment it is given, as os.Environ gives one.
+type ExecGo struct{ Environ []string }
 
-func (ExecGo) Run(dir string, env []string, args ...string) ([]byte, error) {
+func (g ExecGo) Run(dir string, env []string, args ...string) ([]byte, error) {
 	bin, err := exec.LookPath("go")
 	if err != nil {
 		return nil, ErrNoGo
 	}
 	cmd := exec.Command(bin, args...)
 	cmd.Dir = dir
-	cmd.Env = append(os.Environ(), env...)
+	cmd.Env = append(slices.Clone(g.Environ), env...)
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &stdout, &stderr
 	if err := cmd.Run(); err != nil {
@@ -76,6 +78,29 @@ type Builder struct {
 	Module   Module
 	WorkDir  string
 	CacheDir string
+}
+
+// Chooser is the Source of the engine a page carries by its file engine:
+// the file, gzipped or not, else the one the binary embeds, else the one
+// the go command builds in environ from the working directory getwd gives,
+// kept under csdfreplweb in the directory userCacheDir gives; an error of
+// either is the build's.
+func Chooser(environ []string, getwd, userCacheDir func() (string, error)) func(engine string) Source {
+	return func(engine string) Source {
+		build := func() (web.Engine, error) {
+			workDir, err := getwd()
+			if err != nil {
+				return web.Engine{}, fmt.Errorf("engineload.Chooser: the working directory: %w", err)
+			}
+			cacheDir, err := userCacheDir()
+			if err != nil {
+				return web.Engine{}, fmt.Errorf("engineload.Chooser: the user cache directory: %w", err)
+			}
+			b := Builder{Go: ExecGo{Environ: environ}, Module: ThisModule(), WorkDir: workDir, CacheDir: filepath.Join(cacheDir, "csdfreplweb")}
+			return b.Source()()
+		}
+		return Choose(engine, Release(build))
+	}
 }
 
 // Source is the Source that builds the engine.

@@ -3,6 +3,7 @@ package engineload
 import (
 	"errors"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -201,7 +202,7 @@ func TestBuilderBuildsTheEngineOfThisWorkTree(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	b := Builder{Go: ExecGo{}, Module: Module{Path: "github.com/Kuniwak/puml-parallel/v14", Version: "(devel)"}, WorkDir: wd}
+	b := Builder{Go: ExecGo{Environ: os.Environ()}, Module: Module{Path: "github.com/Kuniwak/puml-parallel/v14", Version: "(devel)"}, WorkDir: wd}
 
 	// Execute
 	engine, err := b.Source()()
@@ -212,5 +213,21 @@ func TestBuilderBuildsTheEngineOfThisWorkTree(t *testing.T) {
 	}
 	if !strings.HasPrefix(string(gunzip(t, engine.WasmGz)), "\x00asm") || !strings.Contains(string(engine.Glue), "Go") {
 		t.Error("the engine is not WebAssembly with its glue")
+	}
+}
+
+func TestExecGoRunsGoInItsEnvironment(t *testing.T) {
+	// Setup
+	if _, err := exec.LookPath("go"); err != nil {
+		t.Skip("no go command on the PATH")
+	}
+	g := ExecGo{Environ: []string{"HOME=" + t.TempDir(), "GOFLAGS=-mod=mod"}}
+
+	// Execute
+	out, err := g.Run(t.TempDir(), []string{"GOWORK=off"}, "env", "GOFLAGS")
+
+	// Assert
+	if err != nil || strings.TrimSpace(string(out)) != "-mod=mod" {
+		t.Errorf("go env GOFLAGS = %q, %v; want -mod=mod", out, err)
 	}
 }
