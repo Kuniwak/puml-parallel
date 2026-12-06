@@ -13,11 +13,14 @@ import (
 type Reading int
 
 const (
+	// readingUnset is no reading: the zero Reading, refused by NewMode and
+	// Check.
+	readingUnset Reading = iota
 	// ReadingMust takes a trace as one of the diagram when, after every
 	// prefix, no stable state the diagram may be in refuses the next event:
 	// an environment offering the events one at a time is guaranteed to have
 	// each accepted.
-	ReadingMust Reading = iota
+	ReadingMust
 	// ReadingMay takes a trace as one of the diagram when some run performs
 	// it, tau edges followed silently: membership in its traces. A trace no
 	// run performs with every guard true is none whatever the guards, since
@@ -52,7 +55,7 @@ func ParseExpect(s string) (Expect, error) {
 
 // Mode is a reading together with what is expected of each trace under it.
 // It is built by NewMode, which refuses absence under ReadingMust; the zero
-// Mode is ReadingMust with ExpectPresent.
+// Mode has no reading, and using it panics.
 type Mode struct {
 	reading Reading
 	expect  Expect
@@ -79,10 +82,18 @@ func NewMode(reading Reading, expect Expect) (Mode, error) {
 }
 
 // Reading is the reading of the mode.
-func (m Mode) Reading() Reading { return m.reading }
+func (m Mode) Reading() Reading { return m.valid().reading }
 
 // Expect is what the mode expects of each trace.
-func (m Mode) Expect() Expect { return m.expect }
+func (m Mode) Expect() Expect { return m.valid().expect }
+
+// valid is m, which NewMode built; the zero Mode panics.
+func (m Mode) valid() Mode {
+	if m.reading == readingUnset {
+		panic("tracechk: a Mode not built by NewMode")
+	}
+	return m
+}
 
 // Equal says whether m and o are one mode.
 func (m Mode) Equal(o Mode) bool { return m == o }
@@ -94,7 +105,7 @@ func (m Mode) Equal(o Mode) bool { return m == o }
 // clauses, its condition of absence simplifying to false. A result that
 // depends on the clauses is no violation; its report states the obligation.
 func (m Mode) Violated(d *core.Diagram, results []Result) (bool, error) {
-	switch m.expect {
+	switch m.Expect() {
 	case ExpectPresent:
 		return slices.ContainsFunc(results, func(r Result) bool { return !r.Accepted() }), nil
 	case ExpectAbsent:

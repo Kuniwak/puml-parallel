@@ -16,6 +16,7 @@ func TestNewMode(t *testing.T) {
 		"may, member":            {Reading: tracechk.ReadingMay, Expect: tracechk.ExpectPresent},
 		"may, absent":            {Reading: tracechk.ReadingMay, Expect: tracechk.ExpectAbsent},
 		"must, absent":           {Reading: tracechk.ReadingMust, Expect: tracechk.ExpectAbsent, WantErr: true},
+		"no reading":             {Reading: tracechk.Reading(0), Expect: tracechk.ExpectPresent, WantErr: true},
 		"an unknown reading":     {Reading: tracechk.Reading(99), Expect: tracechk.ExpectPresent, WantErr: true},
 		"an unknown expectation": {Reading: tracechk.ReadingMay, Expect: tracechk.Expect(99), WantErr: true},
 	}
@@ -110,4 +111,16 @@ func TestModeViolated(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestTheZeroModePanics(t *testing.T) {
+	// Assert
+	defer func() {
+		if recover() == nil {
+			t.Error("want a panic")
+		}
+	}()
+
+	// Execute
+	tracechk.Mode{}.Reading()
 }

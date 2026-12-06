@@ -208,6 +208,9 @@ func allShown(r Result) bool {
 // The clauses are not evaluated here; the result carries them so that the
 // caller can state the obligation.
 func Check(m Match, reading Reading, d *core.Diagram, t Trace) Result {
+	if reading != ReadingMust && reading != ReadingMay {
+		panic(fmt.Sprintf("tracechk.Check: unknown reading %d", reading))
+	}
 	g := GraphOf(d)
 	trace := t.Events
 

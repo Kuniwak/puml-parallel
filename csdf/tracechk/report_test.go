@@ -26,6 +26,7 @@ func TestWriteMarkdown(t *testing.T) {
 		Golden   string
 	}{
 		"a refusing branch says where and along which path": {
+			Reading: tracechk.ReadingMust,
 			Diagram: `@startuml
 state "A" as A
 A : n ; n
@@ -42,6 +43,7 @@ C --> D : q
 			Golden: "refusing.md",
 		},
 		"an accepted trace states one obligation per prefix path, each received field bound per step": {
+			Reading: tracechk.ReadingMust,
 			Diagram: `@startuml
 state "a" as a
 a : n ; n
@@ -62,6 +64,7 @@ end note
 			Golden: "received.md",
 		},
 		"a refusal no stable state makes says where and which states have an edge for it": {
+			Reading: tracechk.ReadingMust,
 			Diagram: `@startuml
 state "A" as A
 state "B" as B
@@ -75,11 +78,13 @@ B --> A : q
 			Golden:   "unrefused.md",
 		},
 		"a refusal no state makes because each diverges says so": {
+			Reading:  tracechk.ReadingMust,
 			Diagram:  "@startuml\nstate \"A\" as A\n[*] --> A\nA --> A : tau\n@enduml\n",
 			Refusals: []tracechk.Refusal{{After: 0, Events: []string{"x"}}},
 			Golden:   "diverging.md",
 		},
 		"a refusal only guarded edges block is not shown, with the edges that would have to be disabled": {
+			Reading: tracechk.ReadingMust,
 			Diagram: `@startuml
 state "A" as A
 A : n ; n
@@ -92,6 +97,7 @@ A --> B : q ; $n = 0
 			Golden:   "notshown.md",
 		},
 		"an accepted refusal states that some path to a refusing state is feasible": {
+			Reading: tracechk.ReadingMust,
 			Diagram: `@startuml
 state "A" as A
 A : n ; n
@@ -301,7 +307,7 @@ func TestWriteMarkdownSpellsWhatEachObligationReads(t *testing.T) {
 			var sb strings.Builder
 
 			// Execute
-			err := tracechk.WriteMarkdown(&sb, d, r, tracechk.Mode{})
+			err := tracechk.WriteMarkdown(&sb, d, r, newMode(t, tracechk.ReadingMust, tracechk.ExpectPresent))
 
 			// Assert
 			if err != nil {
