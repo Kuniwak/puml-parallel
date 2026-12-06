@@ -414,10 +414,8 @@ func TestDecorateShouldRefuseATreeAndADiagramThatDisagree(t *testing.T) {
 		},
 		"a declaration of no position": {
 			mutate: func(tree *csdf.SyntaxTree, _ *core.Diagram) {
-				for _, el := range tree.Body {
-					if v, ok := el.(*csdf.StateVarSyntax); ok {
-						v.NamePos = csdf.Pos{}
-					}
+				for _, v := range csdf.ElementsOf[*csdf.StateVarSyntax](tree.Body) {
+					v.NamePos = csdf.Pos{}
 				}
 			},
 			wantErr: "the text has no position",
