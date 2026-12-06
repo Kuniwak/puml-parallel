@@ -13,7 +13,7 @@ func TestReprStrAndDumpsOfLoadsAreWhatPythonPrints(t *testing.T) {
 		text, repr, str, dumps string
 	}{
 		"a list of every kind": {
-			`[1, 2.5, NaN, -Infinity, 123456789012345678901234567890, "é", {"a": null, "a": true}]`,
+			`[1, 2.5, NaN, -Infinity, 123456789012345678901234567890, "\u00e9", {"a": null, "a": true}]`,
 			`[1, 2.5, nan, -inf, 123456789012345678901234567890, 'é', {'a': True}]`,
 			`[1, 2.5, nan, -inf, 123456789012345678901234567890, 'é', {'a': True}]`,
 			`[1, 2.5, NaN, -Infinity, 123456789012345678901234567890, "é", {"a": true}]`,
@@ -21,6 +21,9 @@ func TestReprStrAndDumpsOfLoadsAreWhatPythonPrints(t *testing.T) {
 		"a float past 1e16":        {`1e16`, `1e+16`, `1e+16`, `1e+16`},
 		"a float under 1e-4":       {`0.00001`, `1e-05`, `1e-05`, `1e-05`},
 		"a string holding a quote": {`"it's"`, `"it's"`, `it's`, `"it's"`},
+		"a string holding a surrogate pair": {
+			`"\ud83d\ude00"`, "'😀'", "😀", "\"😀\"",
+		},
 		"a string holding a control and a combining character": {
 			`"a\u0000̀"`, `'a\x00` + "̀" + `'`, "a\x00̀", `"a\u0000` + "̀" + `"`,
 		},
