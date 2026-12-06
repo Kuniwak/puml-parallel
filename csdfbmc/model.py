@@ -187,11 +187,16 @@ class Exists:
 
 
 @dataclass(frozen=True)
-class AnyValue:
+class AnyValue(Exists):
     """The variable after the step var, a primed Free, takes any value of
-    type (docs/NO_BUILTIN_SYNTAX.md, Posts)."""
+    type (docs/NO_BUILTIN_SYNTAX.md, Posts): the ∃ over type whose body says
+    var is its variable (any_value_of)."""
     var: Free
-    type: str
+
+
+def any_value_of(var: Free, type: str) -> AnyValue:
+    """The any_value of var over type."""
+    return AnyValue(type, (Builtin("eq", (var, Bound(0))),), var)
 
 
 Formula = Atom | Builtin | Exists | AnyValue
@@ -382,7 +387,7 @@ def _conjunct(doc: dict) -> Formula:
         v = term_of(doc["var"])
         if not isinstance(v, Free) or not v.primed:
             raise ValueError(f"an any_value of {doc['var']!r}, not a variable after the step")
-        return AnyValue(v, doc["type"])
+        return any_value_of(v, doc["type"])
     return Exists(doc["type"], formula_of(doc["body"]))
 
 

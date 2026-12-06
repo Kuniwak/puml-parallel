@@ -5,7 +5,7 @@ import re
 import unittest
 from pathlib import Path
 
-from csdfbmc.model import AnyValue, Atom, Bound, Builtin, Diagram, Exists, Free, Index, observed_by_state
+from csdfbmc.model import any_value_of, Atom, Bound, Builtin, Diagram, Exists, Free, Index, observed_by_state
 from csdfbmc.tests import fixture
 from csdfbmc.tests.fixture import continues_name, atom, builtin, diagram, edge, end, exists, family, idx
 
@@ -59,7 +59,7 @@ class DiagramTest(unittest.TestCase):
         d = Diagram.from_json(doc)
 
         # Assert
-        self.assertEqual(AnyValue(Free("n", True), "N"), d.edges[0].post[0])
+        self.assertEqual(any_value_of(Free("n", True), "N"), d.edges[0].post[0])
 
     def test_reads_the_local_states_of_each_family(self):
         # Setup
