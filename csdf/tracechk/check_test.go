@@ -166,6 +166,7 @@ func edge(t *testing.T, d *core.Diagram, srcDst string) core.Edge {
 
 func TestCheckRefusals(t *testing.T) {
 	type testCase struct {
+		Reading    tracechk.Reading
 		Diagram    string
 		Trace      tracechk.Trace
 		WantResult func(t *testing.T, d *core.Diagram, tr tracechk.Trace) tracechk.Result
@@ -252,35 +253,8 @@ func TestCheckRefusals(t *testing.T) {
 				}}
 			},
 		},
-	}
-
-	for name, tc := range testCases {
-		t.Run(name, func(t *testing.T) {
-			// Setup
-			d := read(t, tc.Diagram)
-
-			// Execute
-			got := tracechk.Check(tracechk.MatchExact, tracechk.ReadingMust, d, tc.Trace)
-
-			// Assert
-			if diff := cmp.Diff(tc.WantResult(t, d, tc.Trace), got); diff != "" {
-				t.Error(diff)
-			}
-		})
-	}
-}
-
-func TestCheckMay(t *testing.T) {
-	type testCase struct {
-		Diagram    string
-		Trace      tracechk.Trace
-		WantResult func(t *testing.T, d *core.Diagram, tr tracechk.Trace) tracechk.Result
-	}
-
-	forked := "@startuml\nstate \"A\" as A\nstate \"B\" as B\nstate \"C\" as C\nstate \"D\" as D\n[*] --> A\nA --> B : p\nA --> C : p\nC --> D : q\n@enduml\n"
-
-	testCases := map[string]testCase{
 		"a trace one nondeterministic branch performs is accepted with the runs performing it": {
+			Reading: tracechk.ReadingMay,
 			Diagram: forked,
 			Trace:   tracechk.Trace{Events: []string{"p", "q"}},
 			WantResult: func(t *testing.T, d *core.Diagram, tr tracechk.Trace) tracechk.Result {
@@ -290,6 +264,7 @@ func TestCheckMay(t *testing.T) {
 			},
 		},
 		"an event no state the diagram may be in has an edge for rejects the trace, with no path to make it conditional": {
+			Reading: tracechk.ReadingMay,
 			Diagram: "@startuml\nstate \"a\" as a\nstate \"b\" as b\nstate \"c\" as c\n[*] --> a\na --> b : tau\na --> c : y\nb --> c : x\n@enduml\n",
 			Trace:   tracechk.Trace{Events: []string{"z"}},
 			WantResult: func(t *testing.T, d *core.Diagram, tr tracechk.Trace) tracechk.Result {
@@ -299,6 +274,7 @@ func TestCheckMay(t *testing.T) {
 			},
 		},
 		"each refusal is a failure of its own prefix, though the must reading would reject the trace": {
+			Reading: tracechk.ReadingMay,
 			Diagram: forked,
 			Trace: tracechk.Trace{Events: []string{"p", "q"}, Refusals: []tracechk.Refusal{
 				{After: 1, Events: []string{"q"}},
@@ -316,6 +292,16 @@ func TestCheckMay(t *testing.T) {
 				}
 			},
 		},
+		"under the may reading, a refusal no state can make whatever its guards is rejected": {
+			Reading: tracechk.ReadingMay,
+			Diagram: forked,
+			Trace:   tracechk.Trace{Events: []string{"p", "q"}, Refusals: []tracechk.Refusal{{After: 2, Events: []string{"r"}}, {After: 0, Events: []string{"p"}}}},
+			WantResult: func(t *testing.T, d *core.Diagram, tr tracechk.Trace) tracechk.Result {
+				return tracechk.Result{Trace: tr, Reading: tracechk.ReadingMay, Unrefused: &tracechk.Unrefused{
+					Refusal: tr.Refusals[1], States: []string{"A"}, Stable: []string{"A"},
+				}}
+			},
+		},
 	}
 
 	for name, tc := range testCases {
@@ -324,7 +310,7 @@ func TestCheckMay(t *testing.T) {
 			d := read(t, tc.Diagram)
 
 			// Execute
-			got := tracechk.Check(tracechk.MatchExact, tracechk.ReadingMay, d, tc.Trace)
+			got := tracechk.Check(tracechk.MatchExact, tc.Reading, d, tc.Trace)
 
 			// Assert
 			if diff := cmp.Diff(tc.WantResult(t, d, tc.Trace), got); diff != "" {
