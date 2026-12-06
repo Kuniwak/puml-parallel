@@ -113,7 +113,7 @@ prefix.
 
 What each trace with its refusals is expected to be is chosen by -expect:
 
-  member  one of the diagram (default)
+  present one of the diagram (default)
   absent  not one of the diagram: the trace is no trace of it, or some
           refusal is no failure of its prefix; this needs -reading may,
           under which both are memberships
@@ -127,7 +127,7 @@ Any other accepted trace is reported as PRESENT when every guard is true,
 or as REFUSAL NOT SHOWN, with the condition under which it is absent after
 all, "Absent iff": the obligation of its runs or of some refusal fails;
 its prompt asks for ABSENT or PRESENT, and the exit status stays 0. So, as
-with member under may, the exit status is 1 only for a verdict no clause
+with present under may, the exit status is 1 only for a verdict no clause
 can change.
 
 Events are free-form text and their notation is not fixed, so the way a trace
@@ -171,7 +171,7 @@ Examples:
 		flags.StringVar(&reading, "reading", "must", "what a trace being one of the diagram means: must|may")
 
 		var expect string
-		flags.StringVar(&expect, "expect", "member", "what each trace with its refusals is expected to be: member|absent (absent needs -reading may)")
+		flags.StringVar(&expect, "expect", "present", "what each trace with its refusals is expected to be: present|absent (absent needs -reading may)")
 
 		var traceList string
 		tools.DeclareTraceListOption(flags, &traceList)

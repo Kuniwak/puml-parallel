@@ -50,13 +50,13 @@ const (
 	ExpectAbsent
 )
 
-var expectNames = map[string]Expect{"member": ExpectPresent, "absent": ExpectAbsent}
+var expectNames = map[string]Expect{"present": ExpectPresent, "absent": ExpectAbsent}
 
-// ParseExpect reads an -expect spelling: member or absent.
+// ParseExpect reads an -expect spelling: present or absent.
 func ParseExpect(s string) (Expect, error) {
 	e, ok := expectNames[s]
 	if !ok {
-		return 0, fmt.Errorf("unknown expectation %q (want member or absent)", s)
+		return 0, fmt.Errorf("unknown expectation %q (want present or absent)", s)
 	}
 	return e, nil
 }

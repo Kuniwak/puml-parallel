@@ -1001,7 +1001,7 @@ one TSV are several such failures, each of its own prefix. With
 `-reading may` and a refusal after the last event, the TSV is therefore
 checked as one failure `(s, X)` of the diagram.
 
-What each TSV is expected to be is chosen with `-expect`. `member` (the
+What each TSV is expected to be is chosen with `-expect`. `present` (the
 default) expects the sequence with its refusals to be one of the diagram, as
 described above. `absent` expects it not to be: the sequence is no trace of
 the diagram, or some refusal is no failure of its prefix. It needs
@@ -1014,7 +1014,7 @@ path to each refusal, is present whatever the clauses; it is reported as
 guard is true`, or as `REFUSAL NOT SHOWN`, with the condition under which it
 is absent after all, `Absent iff:` the obligation of its runs or of some
 refusal fails; its prompt asks for `ABSENT` or `PRESENT`, and the exit
-status stays 0. So, as with `member` under `may`, the tool exits 1 only for a
+status stays 0. So, as with `present` under `may`, the tool exits 1 only for a
 verdict no clause can change.
 
 A trace event is text, so it is looked up in the diagram by one of two simple
