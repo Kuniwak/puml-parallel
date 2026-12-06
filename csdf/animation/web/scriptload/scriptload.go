@@ -120,10 +120,24 @@ func (c Tsc) run(args ...string) ([]byte, error) {
 		return nil, fmt.Errorf("scriptload.Tsc: %q: %w", c.Cmd[0], ErrNoTsc)
 	}
 	if err != nil {
-		return nil, fmt.Errorf("scriptload.Tsc: %q failed: %v: %s", c.Cmd[0], err, strings.TrimSpace(string(out)))
+		return nil, &TscError{Cmd: c.Cmd, Err: err, Output: strings.TrimSpace(string(out))}
 	}
 	return out, nil
 }
+
+// TscError is the error of a tsc that ran and failed: its command line,
+// how it failed and what it wrote.
+type TscError struct {
+	Cmd    []string
+	Err    error
+	Output string
+}
+
+func (e *TscError) Error() string {
+	return fmt.Sprintf("scriptload.Tsc: %q failed: %v: %s", e.Cmd[0], e.Err, e.Output)
+}
+
+func (e *TscError) Unwrap() error { return e.Err }
 
 // compile compiles the sources.
 func (c Tsc) compile() (fs.FS, error) {

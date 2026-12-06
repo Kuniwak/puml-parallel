@@ -40,16 +40,16 @@ func LoadEngine(command string, source engineload.Source) (web.Engine, error) {
 
 // LoadScripts is the scripts source answers, saying what to do when they
 // cannot be compiled for want of tsc, and naming the tsc -tsc-cmd names
-// when it fails.
+// when it is that tsc that failed.
 func LoadScripts(source scriptload.Source) (fs.FS, error) {
 	scripts, err := source()
 	if errors.Is(err, scriptload.ErrNoTsc) {
 		return nil, noTscError{err}
 	}
-	if err != nil {
+	if tscErr := (*scriptload.TscError)(nil); errors.As(err, &tscErr) {
 		return nil, fmt.Errorf("the tsc -tsc-cmd names: %w", err)
 	}
-	return scripts, nil
+	return scripts, err
 }
 
 // noTscError says what to do when the scripts cannot be compiled for want
