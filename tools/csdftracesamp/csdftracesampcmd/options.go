@@ -9,6 +9,7 @@ import (
 	"os"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/tracechk"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/tracesamp"
 	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
@@ -33,6 +34,9 @@ type Options struct {
 	// Weights are the weights of channels for random; nil when none is given.
 	Weights  map[string]float64
 	Distinct tracesamp.Distinct
+	// Match is how a trace event is performed by the edges of the diagram,
+	// as csdftracechk -match takes it.
+	Match tracechk.MatchName
 	// Complement writes the structurally minimal non-traces after the samples
 	// instead.
 	Complement bool
@@ -151,6 +155,8 @@ Examples:
 		flags.StringVar(&weightTSV, "weight-tsv", "", "the weights of channels for the random walks: a line per channel, its name and a finite weight of 0 or more, separated by a tab")
 		var distinct string
 		flags.StringVar(&distinct, "distinct", "trace", "which visited traces are samples: trace|stateset")
+		var match string
+		flags.StringVar(&match, "match", string(tracechk.MatchNameExact), "how a trace event is looked up in the diagram, as csdftracechk -match: exact|prefix")
 		var complement bool
 		flags.BoolVar(&complement, "complement", false, "write the structurally minimal non-traces after the samples against the alphabet instead")
 		var alphabet string
@@ -182,6 +188,9 @@ Examples:
 
 		opts := &Options{Glue: glue, Common: commonOpts, Out: out, Depth: depth, Count: count, Complement: complement}
 		if err := validate(opts, flags, strategy, distinct); err != nil {
+			return nil, fmt.Errorf("csdftracesampcmd.NewParseOptionsFunc: %w", err)
+		}
+		if opts.Match, err = tracechk.ParseMatchName(match); err != nil {
 			return nil, fmt.Errorf("csdftracesampcmd.NewParseOptionsFunc: %w", err)
 		}
 		if tools.FlagGiven(flags, "seed") {
