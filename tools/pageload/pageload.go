@@ -45,18 +45,9 @@ func EmbeddedSources() [][]fs.FS { return [][]fs.FS{PageSources(), TutorialSourc
 // Engine is the Source of the engine of a page (engineload.Of): the file
 // at path if one is given, else the one the binary embeds, else the one Go
 // builds in the working directory, kept by Caches.
-func Engine(path string) engineload.Source { return engineIn(path, os.Getwd) }
-
-// engineIn is Engine, the working directory given by getwd.
-func engineIn(path string, getwd func() (string, error)) engineload.Source {
-	wd, err := getwd()
-	if err != nil {
-		return func() (web.Engine, error) {
-			return web.Engine{}, fmt.Errorf("pageload.Engine: no working directory to build the engine in: %w", err)
-		}
-	}
+func Engine(path string) engineload.Source {
 	cache, _ := Caches()
-	return engineload.Of(path, wd, cache)
+	return engineload.Of(path, os.Getwd, cache)
 }
 
 // Scripts is the Source of the scripts of a page whose TypeScript is

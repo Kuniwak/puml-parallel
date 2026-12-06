@@ -90,16 +90,3 @@ func TestCachesOfAUserWithNoCacheDirectoryKeepNothing(t *testing.T) {
 		})
 	}
 }
-
-func TestEngineWithoutAWorkingDirectorySaysSo(t *testing.T) {
-	// Setup
-	noWd := func() (string, error) { return "", errors.New("getwd: no such file or directory") }
-
-	// Execute
-	_, err := engineIn("", noWd)()
-
-	// Assert
-	if err == nil || !strings.Contains(err.Error(), "working directory") {
-		t.Errorf("error = %v, want one about the working directory", err)
-	}
-}
