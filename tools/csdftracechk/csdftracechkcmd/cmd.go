@@ -1,52 +1,27 @@
 package csdftracechkcmd
 
 import (
-	"bytes"
-	"errors"
 	"fmt"
-
-	"github.com/Kuniwak/puml-parallel/v14/tools"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/tracechk"
-	"github.com/Kuniwak/puml-parallel/v14/version"
+	"github.com/Kuniwak/puml-parallel/v14/tools/tracechkcli"
 )
 
 func NewMainFunc() cli.MainFunc[*Options] {
-	return func(opts *Options, inout *cli.ProcInout) error {
-		if opts.Common.Help {
-			return nil
-		}
-		if opts.Common.Version {
-			fmt.Fprintln(inout.Stdout, version.Version)
-			return nil
-		}
+	return tracechkcli.NewMainFunc(tracechk.TraceOnly, "csdftracechk checks traces only, and a trace with refusals is a set of failures for csdffailurechk", violation)
+}
 
-		diagram, err := tools.ReadBytesLifted(opts.Glue, inout, opts.Diagram)
-		if err != nil {
-			return fmt.Errorf("csdftracechkcmd.NewMainFunc: %w", err)
-		}
-
-		traces := make([]tracechk.Trace, 0, len(opts.Traces))
-		for _, input := range opts.Traces {
-			trace, err := tracechk.ReadTrace(input.Name, bytes.NewReader(input.Bytes))
-			if err != nil {
-				return fmt.Errorf("csdftracechkcmd.NewMainFunc: %w", err)
-			}
-			traces = append(traces, trace)
-		}
-
-		// Every trace is reported, and the exit status is the verdict on top of
-		// the reports: a run that fails still has to say where each trace failed.
-		results := tracechk.CheckAll(opts.Match.Rule(), diagram, traces)
-		for _, result := range results {
-			if err := tracechk.WriteMarkdown(inout.Stdout, diagram, result); err != nil {
-				return fmt.Errorf("csdftracechkcmd.NewMainFunc: %w", err)
-			}
-		}
-		if tracechk.AnyRejected(results) {
-			return errors.New("csdftracechkcmd.NewMainFunc: some trace is not a trace of the diagram even with every guard true, or states a refusal the diagram cannot make whatever its guards")
-		}
-		return nil
+// violation is the message of a run whose traces go against mode.
+func violation(mode tracechk.Mode) string {
+	switch {
+	case mode.Expect() == tracechk.ExpectAbsent:
+		return "some trace is a trace of the diagram whatever its clauses"
+	case mode.Reading() == tracechk.ReadingMust:
+		return "some trace is not a trace of the diagram even with every guard true, or the diagram may refuse its next event by internal choice whatever its clauses, so the requirement no-internal-refusal fails"
+	case mode.Reading() == tracechk.ReadingMay:
+		return "some trace is not a trace of the diagram even with every guard true"
+	default:
+		panic(fmt.Sprintf("csdftracechk: unknown mode %v", mode))
 	}
 }

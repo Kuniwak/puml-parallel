@@ -1,0 +1,113 @@
+package tracechk
+
+import (
+	"slices"
+
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+)
+
+// Graph is the edges of a diagram by source, in the order the diagram lists
+// them: its structure, read with every guard taken as true.
+type Graph map[string][]core.Edge
+
+// GraphOf is the graph of d.
+func GraphOf(d *core.Diagram) Graph {
+	g := Graph{}
+	for _, e := range d.Edges {
+		g[e.Src] = append(g[e.Src], e)
+	}
+	return g
+}
+
+func (g Graph) taus(s string) []core.Edge {
+	var ts []core.Edge
+	for _, e := range g[s] {
+		if e.Event.Channel == core.Tau {
+			ts = append(ts, e)
+		}
+	}
+	return ts
+}
+
+func (g Graph) next(m Match, s, event string) []core.Edge {
+	var ns []core.Edge
+	for _, e := range g[s] {
+		if e.Event.Channel != core.Tau && m(e.Event, event) {
+			ns = append(ns, e)
+		}
+	}
+	return ns
+}
+
+// TauClosure is states with every state a run of tau edges reaches from one
+// of them.
+func (g Graph) TauClosure(states map[string]bool) map[string]bool {
+	out := map[string]bool{}
+	var todo []string
+	for s := range states {
+		out[s] = true
+		todo = append(todo, s)
+	}
+	for len(todo) > 0 {
+		s := todo[0]
+		todo = todo[1:]
+		for _, e := range g.taus(s) {
+			if !out[e.Dst] {
+				out[e.Dst] = true
+				todo = append(todo, e.Dst)
+			}
+		}
+	}
+	return out
+}
+
+// After are the states the diagram may be in after performing event, under
+// m, from one of states, tau edges after it followed: tau-closed, and empty
+// when no state of states has an edge for event.
+func (g Graph) After(m Match, states map[string]bool, event string) map[string]bool {
+	next := map[string]bool{}
+	for s := range states {
+		for _, e := range g.next(m, s, event) {
+			next[e.Dst] = true
+		}
+	}
+	return g.TauClosure(next)
+}
+
+// Stable says whether s has no tau edge.
+func (g Graph) Stable(s string) bool { return len(g.taus(s)) == 0 }
+
+// Refuses says whether s is stable and has no edge for any of events: it
+// has no blocker.
+func (g Graph) Refuses(m Match, s string, events []string) bool {
+	return len(g.Blockers(m, s, events)) == 0
+}
+
+// Blockers are the edges out of s that keep it from refusing events, in
+// order: its tau edges and its edges for any of them. s refuses events iff
+// every one of them is disabled.
+func (g Graph) Blockers(m Match, s string, events []string) []core.Edge {
+	var bs []core.Edge
+	for _, e := range g[s] {
+		if e.Event.Channel == core.Tau || slices.ContainsFunc(events, func(x string) bool { return m(e.Event, x) }) {
+			bs = append(bs, e)
+		}
+	}
+	return bs
+}
+
+// EnabledShapes are the visible events of the edges out of states, one of
+// each shape (core.Event.SameShape), the first met in the order of the
+// sorted states and of their edges.
+func (g Graph) EnabledShapes(states map[string]bool) []core.Event {
+	var shapes []core.Event
+	for _, s := range sorted(states) {
+		for _, e := range g[s] {
+			if e.Event.Channel == core.Tau || slices.ContainsFunc(shapes, e.Event.SameShape) {
+				continue
+			}
+			shapes = append(shapes, e.Event)
+		}
+	}
+	return shapes
+}

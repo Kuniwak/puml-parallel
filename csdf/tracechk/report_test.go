@@ -19,11 +19,14 @@ var update = flag.Bool("update", false, "rewrite the expected reports")
 func TestWriteMarkdown(t *testing.T) {
 	testCases := map[string]struct {
 		Diagram  string
+		Reading  tracechk.Reading
+		Expect   tracechk.Expect
 		Trace    []string
 		Refusals []tracechk.Refusal
 		Golden   string
 	}{
 		"a refusing branch says where and along which path": {
+			Reading: tracechk.ReadingMust,
 			Diagram: `@startuml
 state "A" as A
 A : n ; n
@@ -39,7 +42,14 @@ C --> D : q
 			Trace:  []string{"p", "q"},
 			Golden: "refusing.md",
 		},
+		"a refusing branch along a path with no clause fails the requirement whatever the clauses": {
+			Reading: tracechk.ReadingMust,
+			Diagram: "@startuml\nstate \"A\" as A\nstate \"B\" as B\nstate \"C\" as C\nstate \"D\" as D\n[*] --> A\nA --> B : p\nA --> C : p\nC --> D : q\n@enduml\n",
+			Trace:   []string{"p", "q"},
+			Golden:  "requirementfails.md",
+		},
 		"an accepted trace states one obligation per prefix path, each received field bound per step": {
+			Reading: tracechk.ReadingMust,
 			Diagram: `@startuml
 state "a" as a
 a : n ; n
@@ -60,6 +70,7 @@ end note
 			Golden: "received.md",
 		},
 		"a refusal no stable state makes says where and which states have an edge for it": {
+			Reading: tracechk.ReadingMust,
 			Diagram: `@startuml
 state "A" as A
 state "B" as B
@@ -73,11 +84,13 @@ B --> A : q
 			Golden:   "unrefused.md",
 		},
 		"a refusal no state makes because each diverges says so": {
+			Reading:  tracechk.ReadingMust,
 			Diagram:  "@startuml\nstate \"A\" as A\n[*] --> A\nA --> A : tau\n@enduml\n",
 			Refusals: []tracechk.Refusal{{After: 0, Events: []string{"x"}}},
 			Golden:   "diverging.md",
 		},
 		"a refusal only guarded edges block is not shown, with the edges that would have to be disabled": {
+			Reading: tracechk.ReadingMust,
 			Diagram: `@startuml
 state "A" as A
 A : n ; n
@@ -90,6 +103,7 @@ A --> B : q ; $n = 0
 			Golden:   "notshown.md",
 		},
 		"an accepted refusal states that some path to a refusing state is feasible": {
+			Reading: tracechk.ReadingMust,
 			Diagram: `@startuml
 state "A" as A
 A : n ; n
@@ -107,6 +121,129 @@ C --> A : q ; ; @eq(n', n)
 			Refusals: []tracechk.Refusal{{After: 1, Events: []string{"q"}}},
 			Golden:   "refused.md",
 		},
+		"under the may reading, an event no state has an edge for rejects the trace whatever the clauses": {
+			Diagram: `@startuml
+state "A" as A
+A : n ; n
+state "B" as B
+state "C" as C
+state "D" as D
+[*] --> A : $n' = 0
+A --> B : p ; $n = 0
+A --> C : p
+C --> D : q
+@enduml
+`,
+			Reading: tracechk.ReadingMay,
+			Trace:   []string{"p", "r"},
+			Golden:  "mayrejected.md",
+		},
+		"under the may reading, an accepted trace states that some run is feasible, and each refusal that some path to it is": {
+			Diagram: `@startuml
+state "A" as A
+A : n ; n
+state "B" as B
+B : n ; n
+state "C" as C
+C : n ; n
+state "D" as D
+[*] --> A : $n' = 0
+A --> B : p ; $n = 0 ; @eq(n', n)
+A --> C : p ; $n > 0 ; @eq(n', n)
+A --> D : p
+C --> A : q ; ; @eq(n', n)
+D --> A : q ; ; $n' = 1
+@enduml
+`,
+			Reading:  tracechk.ReadingMay,
+			Trace:    []string{"p", "q"},
+			Refusals: []tracechk.Refusal{{After: 1, Events: []string{"q"}}},
+			Golden:   "mayaccepted.md",
+		},
+		"expecting absence, a trace no run performs is absent": {
+			Diagram: `@startuml
+state "A" as A
+A : n ; n
+state "B" as B
+state "C" as C
+state "D" as D
+[*] --> A : $n' = 0
+A --> B : p ; $n = 0
+A --> C : p
+C --> D : q
+@enduml
+`,
+			Reading: tracechk.ReadingMay,
+			Expect:  tracechk.ExpectAbsent,
+			Trace:   []string{"p", "r"},
+			Golden:  "absentrejected.md",
+		},
+		"expecting absence, a refusal the diagram cannot make is absent": {
+			Diagram:  "@startuml\nstate \"A\" as A\nstate \"B\" as B\n[*] --> A\nA --> B : p\nB --> A : q\n@enduml\n",
+			Reading:  tracechk.ReadingMay,
+			Expect:   tracechk.ExpectAbsent,
+			Trace:    []string{"p"},
+			Refusals: []tracechk.Refusal{{After: 1, Events: []string{"q"}}},
+			Golden:   "absentunrefused.md",
+		},
+		"expecting absence, a present trace states when it would be absent": {
+			Diagram: `@startuml
+state "A" as A
+A : n ; n
+state "B" as B
+B : n ; n
+state "C" as C
+C : n ; n
+state "D" as D
+[*] --> A : $n' = 0
+A --> B : p ; $n = 0 ; @eq(n', n)
+A --> C : p ; $n > 0 ; @eq(n', n)
+A --> D : p
+C --> A : q ; ; @eq(n', n)
+D --> A : q ; ; $n' = 1
+@enduml
+`,
+			Reading:  tracechk.ReadingMay,
+			Expect:   tracechk.ExpectAbsent,
+			Trace:    []string{"p", "q"},
+			Refusals: []tracechk.Refusal{{After: 1, Events: []string{"q"}}},
+			Golden:   "absentpresent.md",
+		},
+		"expecting absence, a refusal a guarded edge blocks counts toward presence": {
+			Diagram: `@startuml
+state "A" as A
+A : n ; n
+state "B" as B
+B : n ; n
+state "E" as E
+E : n ; n
+state "F" as F
+[*] --> A : $n' = 0
+A --> B : p ; $n = 1 ; @eq(n', n)
+A --> E : p ; ; @eq(n', n)
+E --> F : q ; $n > 5
+@enduml
+`,
+			Reading:  tracechk.ReadingMay,
+			Expect:   tracechk.ExpectAbsent,
+			Trace:    []string{"p"},
+			Refusals: []tracechk.Refusal{{After: 1, Events: []string{"q"}}},
+			Golden:   "absentguarded.md",
+		},
+		"expecting absence, a refusal not shown states what makes it absent": {
+			Diagram: `@startuml
+state "A" as A
+A : n ; n
+state "B" as B
+[*] --> A : $n' = 0
+A --> B : q ; $n = 0
+@enduml
+`,
+			Reading:  tracechk.ReadingMay,
+			Expect:   tracechk.ExpectAbsent,
+			Refusals: []tracechk.Refusal{{After: 0, Events: []string{"q"}}},
+			Golden:   "absentnotshown.md",
+		},
 	}
 
 	for name, tc := range testCases {
@@ -117,7 +254,7 @@ C --> A : q ; ; @eq(n', n)
 			var sb strings.Builder
 
 			// Execute
-			err := tracechk.WriteMarkdown(&sb, d, tracechk.Check(tracechk.MatchExact, d, tracechk.Trace{Name: "trace.tsv", Events: tc.Trace, Refusals: tc.Refusals}))
+			err := tracechk.WriteMarkdown(&sb, d, tracechk.Check(tracechk.MatchExact, tc.Reading, d, tracechk.Trace{Name: "trace.tsv", Events: tc.Trace, Refusals: tc.Refusals}), newMode(t, tc.Reading, tc.Expect))
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -172,11 +309,11 @@ func TestWriteMarkdownSpellsWhatEachObligationReads(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			// Setup
 			d := read(t, tc.Diagram)
-			r := tracechk.Check(tracechk.MatchExact, d, tracechk.Trace{Name: "trace.tsv", Events: tc.Trace})
+			r := tracechk.Check(tracechk.MatchExact, tracechk.ReadingMust, d, tracechk.Trace{Name: "trace.tsv", Events: tc.Trace})
 			var sb strings.Builder
 
 			// Execute
-			err := tracechk.WriteMarkdown(&sb, d, r)
+			err := tracechk.WriteMarkdown(&sb, d, r, newMode(t, tracechk.ReadingMust, tracechk.ExpectPresent))
 
 			// Assert
 			if err != nil {
@@ -187,4 +324,13 @@ func TestWriteMarkdownSpellsWhatEachObligationReads(t *testing.T) {
 			}
 		})
 	}
+}
+
+func newMode(t *testing.T, r tracechk.Reading, e tracechk.Expect) tracechk.Mode {
+	t.Helper()
+	m, err := tracechk.NewMode(r, e)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return m
 }
