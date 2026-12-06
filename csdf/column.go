@@ -18,10 +18,10 @@ func ByteAt(line string, col int) int {
 	return offset
 }
 
-// LabelSpan is where the label of an element begins, as the parser read it,
-// and the line the element ends on, so that a tool writes the label again
-// in place.
-type LabelSpan struct {
+// Span is a text written from a position, as the parser read it, to the
+// end of a line, so that a tool writes the text again in place: the label
+// of an element to the line the element ends on, or a directive.
+type Span struct {
 	At      Pos
 	EndLine int
 }
@@ -30,33 +30,33 @@ type LabelSpan struct {
 // edge's from its first segment, an edge's from its event, and a state
 // variable's declaration's from its name; false when e is no such element
 // or writes no label.
-func LabelSpanOf(e Element) (LabelSpan, bool) {
+func LabelSpanOf(e Element) (Span, bool) {
 	switch e := e.(type) {
 	case *StartEdgeSyntax:
 		return segmentsSpan(e.Segments, e.EndLine)
 	case *EdgeSyntax:
-		return LabelSpan{At: e.Event.Pos, EndLine: e.EndLine}, true
+		return Span{At: e.Event.Pos, EndLine: e.EndLine}, true
 	case *EndEdgeSyntax:
 		return segmentsSpan(e.Segments, e.EndLine)
 	case *StateVarSyntax:
-		return LabelSpan{At: e.NamePos, EndLine: e.EndLine}, true
+		return Span{At: e.NamePos, EndLine: e.EndLine}, true
 	}
-	return LabelSpan{}, false
+	return Span{}, false
 }
 
 // segmentsSpan is the span of a label of segments, from the first, to
 // endLine; false when none is written.
-func segmentsSpan(segments []SegmentSyntax, endLine int) (LabelSpan, bool) {
+func segmentsSpan(segments []SegmentSyntax, endLine int) (Span, bool) {
 	if len(segments) == 0 {
-		return LabelSpan{}, false
+		return Span{}, false
 	}
-	return LabelSpan{At: segments[0].Pos, EndLine: endLine}, true
+	return Span{At: segments[0].Pos, EndLine: endLine}, true
 }
 
-// Rewrite writes label in lines where s begins, in place of the rest of its
+// Rewrite writes text in lines where s begins, in place of the rest of its
 // line, and blanks the lines after it up to s's EndLine, each line keeping
 // the CR of a CRLF. A span lines do not hold is refused.
-func (s LabelSpan) Rewrite(lines []string, label string) error {
+func (s Span) Rewrite(lines []string, text string) error {
 	switch {
 	case s.At.Line < 1:
 		return errors.New("the label has no position")
@@ -70,7 +70,7 @@ func (s LabelSpan) Rewrite(lines []string, label string) error {
 	if s.At.Col < 1 || s.At.Col > utf8.RuneCountInString(body)+1 {
 		return fmt.Errorf("line %d has no column %d", s.At.Line, s.At.Col)
 	}
-	lines[s.At.Line-1] = body[:ByteAt(body, s.At.Col)] + label + crIf(cr)
+	lines[s.At.Line-1] = body[:ByteAt(body, s.At.Col)] + text + crIf(cr)
 	for i := s.At.Line; i < s.EndLine; i++ {
 		_, cr := strings.CutSuffix(lines[i], "\r")
 		lines[i] = crIf(cr)

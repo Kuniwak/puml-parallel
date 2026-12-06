@@ -10,15 +10,15 @@ import (
 func TestLabelSpanOfIsWhereTheParserReadTheLabelBeginToTheLineTheElementEndsOn(t *testing.T) {
 	tests := map[string]struct {
 		line   string
-		want   LabelSpan
+		want   Span
 		wantOK bool
 	}{
-		"a start edge":             {line: "[*] --> s : $n' is zero", want: LabelSpan{At: Pos{Line: 4, Col: 13}, EndLine: 4}, wantOK: true},
+		"a start edge":             {line: "[*] --> s : $n' is zero", want: Span{At: Pos{Line: 4, Col: 13}, EndLine: 4}, wantOK: true},
 		"a start edge of no label": {line: "[*] --> s", wantOK: false},
-		"an edge":                  {line: "s --> s : go ; ; $n' is $n", want: LabelSpan{At: Pos{Line: 4, Col: 11}, EndLine: 4}, wantOK: true},
-		"an end edge":              {line: "s --> [*] : $n is zero", want: LabelSpan{At: Pos{Line: 4, Col: 13}, EndLine: 4}, wantOK: true},
-		"a declaration":            {line: "s : m ; Nat", want: LabelSpan{At: Pos{Line: 4, Col: 5}, EndLine: 4}, wantOK: true},
-		"a declaration running on": {line: "s : m /' a\nb '/ ; Nat", want: LabelSpan{At: Pos{Line: 4, Col: 5}, EndLine: 5}, wantOK: true},
+		"an edge":                  {line: "s --> s : go ; ; $n' is $n", want: Span{At: Pos{Line: 4, Col: 11}, EndLine: 4}, wantOK: true},
+		"an end edge":              {line: "s --> [*] : $n is zero", want: Span{At: Pos{Line: 4, Col: 13}, EndLine: 4}, wantOK: true},
+		"a declaration":            {line: "s : m ; Nat", want: Span{At: Pos{Line: 4, Col: 5}, EndLine: 4}, wantOK: true},
+		"a declaration running on": {line: "s : m /' a\nb '/ ; Nat", want: Span{At: Pos{Line: 4, Col: 5}, EndLine: 5}, wantOK: true},
 		"an element of no label":   {line: "note as n\n  x\nend note", wantOK: false},
 	}
 	for name, tt := range tests {
@@ -43,16 +43,16 @@ func TestLabelSpanOfIsWhereTheParserReadTheLabelBeginToTheLineTheElementEndsOn(t
 	}
 }
 
-func TestLabelSpanRewriteWritesTheLabelInPlaceOfTheRestOfItsLines(t *testing.T) {
+func TestSpanRewriteWritesTheTextInPlaceOfTheRestOfItsLines(t *testing.T) {
 	tests := map[string]struct {
 		source string
-		span   LabelSpan
+		span   Span
 		want   string
 	}{
-		"a line":                      {source: "a : x\nb", span: LabelSpan{At: Pos{Line: 1, Col: 5}, EndLine: 1}, want: "a : L\nb"},
-		"a line of CRLF":              {source: "a : x\r\nb\r\n", span: LabelSpan{At: Pos{Line: 1, Col: 5}, EndLine: 1}, want: "a : L\r\nb\r\n"},
-		"lines run on to, blanked":    {source: "a : x /' c\r\nd '/\r\nb", span: LabelSpan{At: Pos{Line: 1, Col: 5}, EndLine: 2}, want: "a : L\r\n\r\nb"},
-		"a column after a code point": {source: "é : x\nb", span: LabelSpan{At: Pos{Line: 1, Col: 5}, EndLine: 1}, want: "é : L\nb"},
+		"a line":                      {source: "a : x\nb", span: Span{At: Pos{Line: 1, Col: 5}, EndLine: 1}, want: "a : L\nb"},
+		"a line of CRLF":              {source: "a : x\r\nb\r\n", span: Span{At: Pos{Line: 1, Col: 5}, EndLine: 1}, want: "a : L\r\nb\r\n"},
+		"lines run on to, blanked":    {source: "a : x /' c\r\nd '/\r\nb", span: Span{At: Pos{Line: 1, Col: 5}, EndLine: 2}, want: "a : L\r\n\r\nb"},
+		"a column after a code point": {source: "é : x\nb", span: Span{At: Pos{Line: 1, Col: 5}, EndLine: 1}, want: "é : L\nb"},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
@@ -73,15 +73,15 @@ func TestLabelSpanRewriteWritesTheLabelInPlaceOfTheRestOfItsLines(t *testing.T) 
 	}
 }
 
-func TestLabelSpanRewriteRefusesASpanTheLinesDoNotHold(t *testing.T) {
+func TestSpanRewriteRefusesASpanTheLinesDoNotHold(t *testing.T) {
 	tests := map[string]struct {
-		span LabelSpan
+		span Span
 		want string
 	}{
-		"no position":            {span: LabelSpan{EndLine: 1}, want: "the label has no position"},
-		"a line past the last":   {span: LabelSpan{At: Pos{Line: 3, Col: 1}, EndLine: 3}, want: "the label at line 3, to line 3, is past the 2 lines"},
-		"an end before its line": {span: LabelSpan{At: Pos{Line: 2, Col: 1}, EndLine: 1}, want: "the label at line 2 ends on line 1, before it"},
-		"a column past the line": {span: LabelSpan{At: Pos{Line: 1, Col: 7}, EndLine: 1}, want: "line 1 has no column 7"},
+		"no position":            {span: Span{EndLine: 1}, want: "the label has no position"},
+		"a line past the last":   {span: Span{At: Pos{Line: 3, Col: 1}, EndLine: 3}, want: "the label at line 3, to line 3, is past the 2 lines"},
+		"an end before its line": {span: Span{At: Pos{Line: 2, Col: 1}, EndLine: 1}, want: "the label at line 2 ends on line 1, before it"},
+		"a column past the line": {span: Span{At: Pos{Line: 1, Col: 7}, EndLine: 1}, want: "line 1 has no column 7"},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
