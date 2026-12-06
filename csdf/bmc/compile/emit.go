@@ -1,8 +1,10 @@
 package compile
 
 import (
+	"errors"
 	"fmt"
 	"os"
+	"os/exec"
 	"path"
 	"path/filepath"
 	"strings"
@@ -96,6 +98,34 @@ func WriteFiles(dir string, files map[string][]byte) error {
 		}
 	}
 	return nil
+}
+
+// EmittedExecutable is the name of the executable BuildEmitted builds
+// in its directory.
+const EmittedExecutable = "check"
+
+// BuildEmitted is the path of the executable of the files of an emitted
+// model, as Emit gives them, written under dir and built there as a user
+// builds them, in the build environment (BuildEnv) with Emitted's
+// variables whatever b's Target: with no module proxy, so the module
+// needs nothing it does not carry.
+func (b Builder) BuildEmitted(dir string, files map[string][]byte) (string, error) {
+	if err := WriteFiles(dir, files); err != nil {
+		return "", fmt.Errorf("compile.BuildEmitted: %w", err)
+	}
+	emitted := b
+	emitted.Target = Emitted
+	cmd := exec.Command(b.Go, "build", "-o", EmittedExecutable, ".")
+	cmd.Dir = dir
+	cmd.Env = emitted.environ()
+	if out, err := cmd.CombinedOutput(); err != nil {
+		var exit *exec.ExitError
+		if errors.As(err, &exit) {
+			return "", fmt.Errorf("compile.BuildEmitted: %w", &BuildError{Output: string(out)})
+		}
+		return "", fmt.Errorf("compile.BuildEmitted: %w", err)
+	}
+	return filepath.Join(dir, EmittedExecutable), nil
 }
 
 // emittedMainSource is main.go of an emitted model, of the module path of
