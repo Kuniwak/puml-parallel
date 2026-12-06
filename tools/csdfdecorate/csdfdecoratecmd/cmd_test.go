@@ -81,18 +81,7 @@ memNone --> memActive : OPEN ; ; $n' は 0
 // local diagram it includes, and its path.
 func promotedFile(t *testing.T) string {
 	t.Helper()
-	dir := t.TempDir()
-	if err := os.MkdirAll(filepath.Join(dir, "local"), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(filepath.Join(dir, "local", "MEMBER.puml"), []byte(member), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	file := filepath.Join(dir, "MEMBERS.puml")
-	if err := os.WriteFile(file, []byte(promoted), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	return file
+	return promotedIn(t, promoted, member)
 }
 
 func TestMainDecoratesTheEdgesAPromotedDiagramWritesItself(t *testing.T) {
