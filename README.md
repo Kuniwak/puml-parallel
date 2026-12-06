@@ -1076,10 +1076,13 @@ log turned into a TSV, and checks that the specification has them. Planned
 checking takes samples outside the specification and checks that the
 implementation does not have them:
 
-|          | exploratory                                    | planned                                                          |
-|----------|------------------------------------------------|------------------------------------------------------------------|
-| traces   | `csdftracechk spec.puml impl-traces/*.tsv`     | `csdftracechk -expect absent impl.puml outside-traces/*.tsv`     |
-| failures | `csdffailurechk spec.puml impl-failures/*.tsv` | `csdffailurechk -expect absent impl.puml outside-failures/*.tsv` |
+|          | exploratory                                                                                                      | planned                                                                                                                                                       |
+|----------|------------------------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| traces   | `csdftracechk spec.puml impl-traces/*.tsv`<br>`csdftracesamp -o t impl.puml \| csdftracechk -traces - spec.puml` | `csdftracechk -expect absent impl.puml outside-traces/*.tsv`<br>`csdftracesamp -complement -o n spec.puml \| csdftracechk -expect absent -traces - impl.puml` |
+| failures | `csdffailurechk spec.puml impl-failures/*.tsv`                                                                   | `csdffailurechk -expect absent impl.puml outside-failures/*.tsv`                                                                                              |
+
+[Trace sampling](#trace-sampling) draws the samples of the traces row: of a
+diagram, or with `-complement` the non-traces after them.
 
 In either direction an exit status of 1 is a counterexample to refinement
 whatever the clauses. In the planned direction a sample the implementation
