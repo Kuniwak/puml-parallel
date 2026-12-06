@@ -632,67 +632,56 @@ func TestUnmarshalDiagramRefuses(t *testing.T) {
 	}
 }
 
-func TestTheHintOfAHoleIsWrittenAndReadBack(t *testing.T) {
-	// Setup
-	f := clause.And{Conjuncts: []clause.Formula{clause.Atom{Parts: []clause.Part{
-		clause.Hole{Term: clause.Index{Map: clause.Free{Name: "m"}, Key: clause.Free{Name: "k"}}, Hint: "x"},
-		clause.Text(" > "), clause.Hole{Term: clause.Free{Name: "n"}},
-	}}}}
+// TestAFormulaIsWrittenAndReadBack writes the hint of a hole, and an any
+// value as a kind of its own, and reads them back.
+func TestAFormulaIsWrittenAndReadBack(t *testing.T) {
+	cases := []struct {
+		name string
+		f    clause.And
+		want string
+	}{
+		{
+			name: "the hints of holes",
+			f: clause.And{Conjuncts: []clause.Formula{clause.Atom{Parts: []clause.Part{
+				clause.Hole{Term: clause.Index{Map: clause.Free{Name: "m"}, Key: clause.Free{Name: "k"}}, Hint: "x"},
+				clause.Text(" > "), clause.Hole{Term: clause.Free{Name: "n"}},
+			}}}},
+			want: `[{"kind":"atom","function":"$_0 > $_1","pieces":[""," > ",""],"text":[""," > ",""],"holes":[0,1],"primed":[false,false],"hints":["x",""],` +
+				`"args":[{"kind":"index","map":{"kind":"free","name":"m"},"key":{"kind":"free","name":"k"}},{"kind":"free","name":"n"}]}]`,
+		},
+		{
+			name: "an any value",
+			f:    clause.And{Conjuncts: []clause.Formula{clause.AnyValue{Var: clause.Free{Name: "n", Primed: true}, Type: "N"}}},
+			want: `[{"kind":"any_value","var":{"kind":"free","name":"n","primed":true},"type":"N"}]`,
+		},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			// Execute
+			docs, err := FormulaDocOf(c.f)
+			if err != nil {
+				t.Fatal(err)
+			}
+			data, err := json.Marshal(docs)
+			if err != nil {
+				t.Fatal(err)
+			}
+			var read []FormulaDoc
+			if err := json.Unmarshal(data, &read); err != nil {
+				t.Fatal(err)
+			}
+			got, err := FormulaOfDocs(read)
 
-	// Execute
-	docs, err := FormulaDocOf(f)
-	if err != nil {
-		t.Fatal(err)
-	}
-	data, err := json.Marshal(docs)
-	if err != nil {
-		t.Fatal(err)
-	}
-	var read []FormulaDoc
-	if err := json.Unmarshal(data, &read); err != nil {
-		t.Fatal(err)
-	}
-	got, err := FormulaOfDocs(read)
-
-	// Assert
-	if err != nil {
-		t.Fatal(err)
-	}
-	if d := cmp.Diff(f, got); d != "" {
-		t.Errorf("(-want +got):\n%s", d)
-	}
-	if !strings.Contains(string(data), `"hints":["x",""]`) {
-		t.Errorf("want the hints of the holes in %s", data)
-	}
-}
-
-func TestAnAnyValueIsWrittenAsAKindOfItsOwnAndReadBack(t *testing.T) {
-	// Setup
-	f := clause.And{Conjuncts: []clause.Formula{clause.AnyValue{Var: clause.Free{Name: "n", Primed: true}, Type: "N"}}}
-
-	// Execute
-	docs, err := FormulaDocOf(f)
-	if err != nil {
-		t.Fatal(err)
-	}
-	data, err := json.Marshal(docs)
-	if err != nil {
-		t.Fatal(err)
-	}
-	var read []FormulaDoc
-	if err := json.Unmarshal(data, &read); err != nil {
-		t.Fatal(err)
-	}
-	got, err := FormulaOfDocs(read)
-
-	// Assert
-	if err != nil {
-		t.Fatal(err)
-	}
-	if d := cmp.Diff(f, got); d != "" {
-		t.Errorf("(-want +got):\n%s", d)
-	}
-	if d := sameJSON(t, `[{"kind":"any_value","var":{"kind":"free","name":"n","primed":true},"type":"N"}]`, data); d != "" {
-		t.Errorf("(-want +got):\n%s", d)
+			// Assert
+			if err != nil {
+				t.Fatal(err)
+			}
+			if d := cmp.Diff(c.f, got); d != "" {
+				t.Errorf("the formula read back (-want +got):\n%s", d)
+			}
+			if d := sameJSON(t, c.want, data); d != "" {
+				t.Errorf("the JSON written (-want +got):\n%s", d)
+			}
+		})
 	}
 }

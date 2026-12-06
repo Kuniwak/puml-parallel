@@ -64,6 +64,18 @@ func (c checker) run(t *testing.T) bmc.Runner {
 	}
 }
 
+// suggester is the suggester of the diagram guarded, reading the checks of
+// the file at checks and taking the functions env, run by c.
+func (c checker) suggester(t *testing.T, checks string, env []bmc.Binding) *bmc.Suggester {
+	t.Helper()
+	s, cleanup, err := forSource(t, []byte(guarded), bmc.Checker{Checks: checks, EvaluatorModule: "csdfbmc.python_glue", Env: env}, c.run(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(cleanup)
+	return s
+}
+
 // next asks csdfirbmc next directly, with the given arguments after the inputs.
 func (c checker) next(t *testing.T, diagram string, args ...string) []animation.Suggestion {
 	t.Helper()
@@ -91,11 +103,7 @@ func TestSuggesterGivenAFunctionSuggestsWhatCsdfbmcNextDoes(t *testing.T) {
 		t.Run(v, func(t *testing.T) {
 			// Setup
 			env := []bmc.Binding{{Name: "$_0 が 正", Value: v == "true"}}
-			s, cleanup, err := forSource(t, []byte(guarded), bmc.Checker{Checks: c.checks, EvaluatorModule: "csdfbmc.python_glue", Env: env}, c.run(t))
-			if err != nil {
-				t.Fatal(err)
-			}
-			defer cleanup()
+			s := c.suggester(t, c.checks, env)
 			state, _ := json.Marshal(zero)
 			want := c.next(t, s.Diagram(), "--env", env[0].String(), "--state", string(state), "--edge", "0")
 
@@ -125,11 +133,7 @@ func TestSuggesterTakesTheFunctionsGiven(t *testing.T) {
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			s, cleanup, err := forSource(t, []byte(guarded), bmc.Checker{Checks: c.checks, EvaluatorModule: "csdfbmc.python_glue", Env: tt.env}, c.run(t))
-			if err != nil {
-				t.Fatal(err)
-			}
-			defer cleanup()
+			s := c.suggester(t, c.checks, tt.env)
 
 			// Execute
 			got, err := s.Next(zero, 0)
