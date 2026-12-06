@@ -186,7 +186,20 @@ class Exists:
     body: tuple
 
 
-Formula = Atom | Builtin | Exists
+@dataclass(frozen=True)
+class AnyValue(Exists):
+    """The variable after the step var, a primed Free, takes any value of
+    type (docs/NO_BUILTIN_SYNTAX.md, Posts): the ∃ over type whose body says
+    var is its variable (any_value_of)."""
+    var: Free
+
+
+def any_value_of(var: Free, type: str) -> AnyValue:
+    """The any_value of var over type."""
+    return AnyValue(type, (Builtin("eq", (var, Bound(0))),), var)
+
+
+Formula = Atom | Builtin | Exists | AnyValue
 
 BUILTIN_ARITY = {"eq": 2, "ne": 2, "in": 2, "notin": 2, "empty": 1, "update": 4, "at": 1}
 
@@ -322,7 +335,8 @@ def _fields(doc: dict, what: str, required: tuple[str, ...], optional: tuple[str
 _TERMS = {"free": (("name",), ("primed",)), "bound": (("index",), ()), "index": (("map", "key"), ()),
           "field": (("of", "name"), ()), "app": (("fn", "args"), ()), "lit": (("value",), ())}
 _CONJUNCTS = {"atom": (("pieces", "holes", "args", "text", "primed", "function"), ("hints",)),
-              "builtin": (("op", "args"), ("state", "states", "function", "inputs")), "exists": (("type", "body"), ())}
+              "builtin": (("op", "args"), ("state", "states", "function", "inputs")), "exists": (("type", "body"), ()),
+              "any_value": (("var", "type"), ())}
 
 
 def _kind(doc: dict, kinds: dict, what: str) -> str:
@@ -369,6 +383,11 @@ def _conjunct(doc: dict) -> Formula:
         if not isinstance(function, str) or not function or type(inputs) is not int or not 0 <= inputs < len(args):
             raise ValueError(f"@inputs of {function} gives no field, or is not an input function of its inputs and its fields: {doc!r}")
         return Builtin("inputs", args, function=function, inputs=inputs)
+    if kind == "any_value":
+        v = term_of(doc["var"])
+        if not isinstance(v, Free) or not v.primed:
+            raise ValueError(f"an any_value of {doc['var']!r}, not a variable after the step")
+        return any_value_of(v, doc["type"])
     return Exists(doc["type"], formula_of(doc["body"]))
 
 
@@ -613,6 +632,12 @@ class Diagram:
     families: dict[str, Family] = field(default_factory=dict)   # map -> its family, for a promoted diagram
     types: dict[str, str] = field(default_factory=dict)   # state variable -> its type, as types.Parse reads it
     channels: dict[str, tuple[str, ...]] = field(default_factory=dict)   # channel -> the types of its fields
+    annotations: dict[str, object] = field(default_factory=dict)   # pass -> what it found, which carries no meaning
+
+    def removed(self) -> dict[str, list[str]]:
+        """The variables each pass removed from the diagram, by the pass's
+        name, as its annotation says ({"removed": [...]})."""
+        return {p: list(a["removed"]) for p, a in sorted(self.annotations.items()) if isinstance(a, dict) and "removed" in a}
 
     @classmethod
     def from_json(cls, d: dict) -> "Diagram":
@@ -620,7 +645,7 @@ class Diagram:
             raise ValueError(f"the diagram JSON is version {d.get('version') if isinstance(d, dict) else None!r}, but csdfirbmc reads "
                              f"version {VERSION}; write it with csdfpromote -format json of this release")
         _fields(d, "the diagram", ("version", "name", "states", "labels", "vars", "channels", "init", "init_post", "init_line", "edges", "ends", "assumes", "families"),
-                ("language",))
+                ("language", "annotations"))
         types: dict[str, str] = {}
         vars_ = {s: _typed_vars(d["vars"][s], f"the state {s}", types) for s in d["states"]}
         if not isinstance(d["channels"], dict) or not all(isinstance(ts, list) and all(isinstance(t, str) and t for t in ts) for ts in d["channels"].values()):
@@ -628,7 +653,7 @@ class Diagram:
         channels = {c: tuple(ts) for c, ts in d["channels"].items()}
         edges = []
         for e in d["edges"]:
-            _fields(e, "an edge", ("src", "dst", "channel", "fields", "label", "guard", "post", "line"))
+            _fields(e, "an edge", ("src", "dst", "channel", "fields", "label", "guard", "post", "line"), ("origins",))
             fields = tuple((f["dir"], f["name"]) for f in (_fields(f, "a field", ("dir", "name")) for f in e["fields"]))
             edges.append(Edge(src=e["src"], dst=e["dst"], name=e["channel"], fields=fields, event=e["label"],
                               guard=formula_of(e["guard"]), post=formula_of(e["post"]), line=e["line"]))
@@ -663,7 +688,7 @@ class Diagram:
         return cls(name=d["name"], states=list(d["states"]), labels=dict(d["labels"]),
                    vars=vars_, start=d["init"], start_post=start_post,
                    edges=edges, ends=ends, assumptions=[_fields(a, "an assume note", ("id", "text")) for a in d["assumes"]],
-                   families=families, types=types, channels=channels)
+                   families=families, types=types, channels=channels, annotations=dict(d.get("annotations", {})))
 
     @classmethod
     def load(cls, path: str) -> "Diagram":

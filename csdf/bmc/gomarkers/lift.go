@@ -250,11 +250,21 @@ func (l *lifter) form(e ast.Expr) Form {
 	if isAnd(e) {
 		var fs []any
 		for _, o := range operands(e) {
-			fs = append(fs, l.form(o))
+			fs = append(fs, l.operand(o))
 		}
 		return Form{"and": fs}
 	}
 	return Form{"atom": l.atom(e)}
+}
+
+// operand is the form of the operand o of a conjunction: a disjunction
+// keeps the parentheses it is written in, without which it would not
+// stand as a conjunct.
+func (l *lifter) operand(o ast.Expr) Form {
+	if b, ok := unparen(o).(*ast.BinaryExpr); ok && b.Op == token.LOR {
+		return Form{"atom": l.atom(o)}
+	}
+	return l.form(o)
 }
 
 func (l *lifter) atom(e ast.Expr) map[string]any {

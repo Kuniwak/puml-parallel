@@ -7,6 +7,7 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/lint"
+	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 )
 
@@ -18,17 +19,10 @@ type Options struct {
 	// constructs spelled as the glue's markers (rendering.Rewrite), instead
 	// of a run of the rules.
 	Rewrite bool
-	// Evaluator is the command line of a glue every atom is asked about
-	// (rule atom-not-in-language), and EvaluatorModule a Python module of a
-	// glue and its arguments, run from the embedded sources as csdfirbmc
-	// runs them, with Python as its interpreter when named; with neither,
-	// nothing is asked of the atoms.
-	Evaluator       string
-	EvaluatorModule string
-	// Go is whether -rewrite spells the Go glue's markers, its table
-	// in-process.
-	Go     bool
-	Python string
+	// Glue is the glue named: the one -rewrite spells markers through, and
+	// one of the evaluator protocol every atom is asked about (rule
+	// atom-not-in-language); naming none, nothing is asked of the atoms.
+	Glue   csdfbmc.RenderingGlue
 	Inputs []tools.FileInput
 }
 
@@ -43,13 +37,9 @@ func NewParseOptionsFunc() cli.ParseOptionsFunc[*Options] {
 		var listRules bool
 		flags.BoolVar(&listRules, "list-rules", false, "list the rules and exit")
 		var rewrite bool
-		flags.BoolVar(&rewrite, "rewrite", false, "print the one input with its @ builtins, @exists and \\@ escapes spelled through the glue -evaluator-go, -evaluator or -evaluator-module names, recording its language, and a marker version the glue still reads raised to the one it renders; run no rule")
-		var evaluatorGo bool
-		flags.BoolVar(&evaluatorGo, "evaluator-go", false, "with -rewrite, spell the Go glue's markers (docs/GO_GLUE.md), its table in-process")
-		var evaluator, evaluatorModule, python string
-		flags.StringVar(&evaluator, "evaluator", "", "the command line of a glue of the evaluator protocol, asked whether it reads each atom (rule atom-not-in-language)")
-		flags.StringVar(&evaluatorModule, "evaluator-module", "", "the Python module (and its arguments) of a glue asked whether it reads each atom, as csdfirbmc --evaluator-module names it, such as \"csdfbmc.python_glue defs.py\"")
-		flags.StringVar(&python, "python", "", "with -evaluator-module, the interpreter to run, a path or a name on the PATH (default: $CSDFBMC_PYTHON, else python3)")
+		flags.BoolVar(&rewrite, "rewrite", false, "print the one input with its @ builtins, @exists and \\@ escapes, its ∧ and an any_value of each variable a post leaves free spelled through the glue -evaluator-go, -evaluator or -evaluator-module names, recording its language, and a marker version the glue still reads raised to the one it renders; run no rule")
+		var glueRaw tools.GlueRawOptions
+		tools.DeclareGlueOptions(flags, &glueRaw)
 
 		flags.Usage = func() {
 			w := flags.Output()
@@ -62,7 +52,11 @@ read as formulas (docs/CLAUSE_DESIGN.md), so the old @opaque and
 @[from := to] are syntax errors. No rule evaluates an atom: a rule concludes
 only what the builtins and the shape of a formula decide. Given -evaluator or
 -evaluator-module, csdflint also asks that glue, without values, whether it
-reads each atom, as csdfirbmc would read it, and walks no state.
+reads each atom, as csdfirbmc would read it, and walks no state; of a glue
+that does not answer lint, such as a prover glue, csdflint still lifts the
+markers and runs the other rules, and atom-language-unchecked says the atoms
+are not checked. Given -evaluator-go, whose table answers no lint, csdflint
+likewise runs the other rules and atom-language-unchecked says so.
 
 A message is written to be read by a person and by an AI reviewing a diagram it
 wrote itself, so it says what would settle the question, not only what looks
@@ -76,12 +70,15 @@ wrong. The severities are:
 Given -rewrite, csdflint instead prints its one input with every @ builtin,
 @exists and \@ escape spelled through the glue -evaluator-go, -evaluator or
 -evaluator-module names: the builtins and ∃ as the glue's markers, every
-\@ escape as @, with the line ' CSDF-LANGUAGE of the
+\@ escape as @, every conjunction written with ∧ as the glue's and, and
+every post conjoined with an any_value of each variable of its edge's
+target it does not name after the step, with the line ' CSDF-LANGUAGE of the
 glue added after @startuml. A diagram recording a marker version the glue
 still reads has its markers written in the version the glue renders. The
 rest of the file is printed as written, so a rewrite of a rewrite is itself.
-It exits 2 when the glue does not provide rendering, or the diagram records
-another language or a version the glue no longer reads
+It exits 2 when the glue does not provide rendering, the diagram records
+another language or a version the glue no longer reads, or a post leaves
+free a variable declared with no type
 (docs/NO_BUILTIN_SYNTAX.md, Migration and versioning).
 
 Exits 1 when anything is an ERROR, and 0 otherwise, so a WARN or a HINT never
@@ -130,15 +127,9 @@ Examples:
 			return &Options{Common: commonOpts, ListRules: true}, nil
 		}
 
-		switch {
-		case evaluatorGo && (evaluator != "" || evaluatorModule != ""):
-			return nil, errors.New("csdflintcmd.NewParseOptionsFunc: give one of -evaluator-go, -evaluator and -evaluator-module")
-		case evaluatorGo && !rewrite:
-			return nil, errors.New("csdflintcmd.NewParseOptionsFunc: -evaluator-go spells markers for -rewrite only")
-		case evaluator != "" && evaluatorModule != "":
-			return nil, errors.New("csdflintcmd.NewParseOptionsFunc: give -evaluator or -evaluator-module, not both")
-		case python != "" && evaluatorModule == "":
-			return nil, errors.New("csdflintcmd.NewParseOptionsFunc: -python names the interpreter of -evaluator-module, which is not given")
+		glue, err := tools.ValidateGlueOptions(&glueRaw)
+		if err != nil {
+			return nil, fmt.Errorf("csdflintcmd.NewParseOptionsFunc: %w", err)
 		}
 
 		inputs, err := tools.ValidateArgsAsFileInputs(flags.Args(), inout)
@@ -148,6 +139,6 @@ Examples:
 		if rewrite && len(inputs) != 1 {
 			return nil, errors.New("csdflintcmd.NewParseOptionsFunc: -rewrite takes one input")
 		}
-		return &Options{Common: commonOpts, Rewrite: rewrite, Go: evaluatorGo, Evaluator: evaluator, EvaluatorModule: evaluatorModule, Python: python, Inputs: inputs}, nil
+		return &Options{Common: commonOpts, Rewrite: rewrite, Glue: glue, Inputs: inputs}, nil
 	}
 }

@@ -15,7 +15,7 @@ from csdfbmc.checks import ANY, CheckError, Checks, broken_invariants_each, ghos
 from csdfbmc.environment import Environment
 from csdfbmc.formula import Evaluator, GuardTally, Missing, PostError, Tally, solve
 from csdfbmc.meaning import Answers, AtomMeaning, apply_given
-from csdfbmc.model import Bound, Builtin, Diagram, Edge, Exists, Free, Index, Lit, conjuncts, free_names, family_of_state, input_functions, observed_by_state, show
+from csdfbmc.model import AnyValue, Bound, Builtin, Diagram, Edge, Exists, Free, Index, Lit, conjuncts, free_names, family_of_state, input_functions, observed_by_state, show
 from csdfbmc.determine import Keyed, Witness, blocked, decides_early, determine, draws, keyed, part_reads, place, unasked, witness
 from csdfbmc.product import entry_levels, joined, keys_among, pruned_product
 from csdfbmc.progress import unsaid
@@ -92,6 +92,9 @@ class Result:
     # left_out: the variables the cone of influence left out, each kept
     # at csdfbmc.values.LEFT_OUT.
     left_out: tuple[str, ...] = ()
+    # removed: the variables each pass removed from the diagram, by its
+    # name (Diagram.removed): not in the model, rather than absent.
+    removed: dict[str, list[str]] = field(default_factory=dict)
     # stats: per edge, what the walk took (EdgeStats.to_json), the most
     # valuations checked first; None unless asked for.
     stats: list[dict] | None = None
@@ -146,6 +149,7 @@ class Result:
             "stopped_early": self.stopped_early,
             "stopped_by": self.stopped_by,
             "left_out": list(self.left_out),
+            **({"removed": self.removed} if self.removed else {}),
             **({"stats": self.stats} if self.stats is not None else {}),
         }
 
@@ -507,6 +511,9 @@ class Explorer:
         # The plans of the edges' fields, by (state id, id of the edge).
         self._plans: dict = {}
         self._check_fields()
+        # An any_value is read as an ∃, so _check_any_value says first what an any_value over
+        # the type any is.
+        self._check_any_value()
         self._check_exists()
         self._check_literals()
         self._check_environment()
@@ -537,6 +544,35 @@ class Explorer:
                 if ANY in types:
                     raise PostError(f"{where}: an ∃ ranges over the type any, which constrains nothing and has no values "
                                     "to range over; bind it over a type TYPES gives")
+
+    def _check_any_value(self) -> None:
+        """Refuses an any_value over a type the walk cannot enumerate: one TYPES
+        does not give, the type any, one never listed, and one that is or is
+        built of a sample, which the walk never ranges an any_value over."""
+        clauses = [("the start edge", self.d.start_post)] + [(e.describe(), c) for e in self.d.edges for c in (e.guard, e.post)]
+        clauses += [(f"the end edge from {x.src}", x.guard) for x in self.d.ends]
+
+        def within(where, clause):
+            for c in clause:
+                if not isinstance(c, Exists):
+                    continue
+                if isinstance(c, AnyValue):
+                    t = c.type
+                    reason = None
+                    if t == ANY:
+                        reason = "the type any has no values to range over"
+                    elif t not in self.checks.types:
+                        reason = f"no type {t!r} in TYPES; add it to TYPES"
+                    elif not listable(self.checks.types[t]):
+                        reason = f"{t} is an on_demand_record, whose records are never listed"
+                    elif t in self.checks.samples:
+                        reason = "TYPES gives a sample of it, and the walk does not range an any_value over a sample"
+                    if reason:
+                        raise PostError(f"{where}: an any_value ranges {show(c.var)} over the type {t!r}, whose values the walk cannot enumerate: {reason}")
+                within(where, c.body)
+
+        for where, clause in clauses:
+            within(where, clause)
 
     def _check_literals(self) -> None:
         """Refuses @eq or @ne of a literal and a variable whose type cannot
@@ -1515,7 +1551,7 @@ class Explorer:
             avoiding_cycles=_cycles(w.order, w.avoid_next) if self.avoid is not None and not stopped else [],
             avoid=self.avoid, ghost_names=self.ghost_names,
             empty_posts=self.empty_posts, stopped_early=stopped, stopped_by=stopped_by, bound_reached=w.bound_reached,
-            left_out=self.left_out,
+            left_out=self.left_out, removed=self.d.removed(),
             stats=None if self.stats is None else [
                 self.stats[i].to_json(self.d.edges[i], i) for i in sorted(self.stats, key=lambda i: (-self.stats[i].checked, i))],
         )

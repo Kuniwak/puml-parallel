@@ -63,6 +63,28 @@ func (ts typeSet) isSample(t string) bool {
 	return ok && ty.Wider != nil
 }
 
+// builtOfSample says whether the type t is or is built of a sample by its
+// own domain, whatever its wider domain says: a value beyond a sample in
+// the domain or in that of a part (csdfbmc/values.py, samples_in).
+func (ts typeSet) builtOfSample(t string) bool {
+	ty, ok := ts.types[t]
+	return ok && (ty.Wider != nil || domainOfSample(ty.Domain))
+}
+
+func domainOfSample(d glue.Domain) bool {
+	if d.Beyond != nil {
+		return true
+	}
+	for _, parts := range []map[string]glue.Domain{d.Record, d.OnDemandRecord} {
+		for _, p := range parts {
+			if domainOfSample(p) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
 // hasSamples says whether a type is or is built of a sample.
 func (ts typeSet) hasSamples() bool {
 	for _, ty := range ts.types {

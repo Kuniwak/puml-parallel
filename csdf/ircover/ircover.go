@@ -109,10 +109,11 @@ func NewWithGuards(d *core.Diagram, guards [][]Tree) *Items {
 }
 
 // sameEdge says whether e and o are one edge written twice: alike in all
-// but where they were written. External choice is idempotent, so the
+// but where they were written, their origins included. External choice is idempotent, so the
 // diagram means the same with either left out.
 func sameEdge(e, o core.Edge) bool {
 	e.Line, o.Line = 0, 0
+	e.Origins, o.Origins = nil, nil
 	if !clause.AlphaEqual(e.Guard, o.Guard) || !clause.AlphaEqual(e.Post, o.Post) {
 		return false
 	}

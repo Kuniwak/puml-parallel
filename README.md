@@ -120,7 +120,10 @@ their `labels` (only those labelled apart from their ID) and `vars`, each a
 notes declare, each with the types of its fields in order; the
 start state `init`, its post `init_post` and `init_line`; the `edges`, each
 with its `channel`, its `fields` (each a `dir`, `?` or `!`, and a `name`), its
-`guard`, its `post` and its `line`; the end edges `ends`; the assume notes
+`guard`, its `post` and its `line`, and, for an edge of a global diagram
+made of local edges, their `origins`, each the `file` the `!include` of its
+family names, as written, and its `line` there, in the order of the local
+diagrams' moves (left out for any other edge); the end edges `ends`; the assume notes
 `assumes`; and `families`, the family of each map: the `map`, its `key` (the
 ID parameter of the promote directive) and `key_type` (the type of the IDs,
 which keys the map), the local `states` in order, the local
@@ -153,7 +156,8 @@ representation, separated by `\n`, which PlantUML draws as a line break
 ```
 ' CSDF-REPRESENTATIONS ja python
 ' CSDF-POST-MODE python next-state-func
-counting --> counting : inc ; n は limit 未満 ; n は 1 増える \n ; n < limit ; [{'n': n + 1, 'limit': limit}]
+' CSDF-LANGUAGE python python 2
+counting --> counting : inc ; $n は $limit 未満 ; $n' は $n に 1 を足したもの ∧ $limit' は $limit のまま \n ; $n < $limit ; [{'n': $n + 1, 'limit': $limit}]
 ```
 
 Every tool but `csdfparse` refuses such a diagram. `csdfswitch` prints it in
@@ -187,7 +191,7 @@ to hold.
 
 In predicate mode, a representation's post is a conjunction as a guard is,
 so a post written as one conjunct per state variable, such as Python's
-`[{'n': n + 1}] ∧ [{'limit': limit}]`, corresponds conjunct by conjunct to
+`[{'n': $n + 1}] ∧ [{'limit': $limit}]`, corresponds conjunct by conjunct to
 the same post in a representation that writes predicates. A post in
 next-state-func mode is one function, and is held to no count.
 
@@ -631,9 +635,21 @@ the glue's `lint` whether it reads each atom of every guard and post, as
 csdfirbmc would read it, and walks no state, so it answers before csdfirbmc
 would build its start state. Which atoms are environment functions is not
 written in the diagram, so every atom is asked: lint with a glue a diagram
-written in its language alone. A glue that cannot be started, does not
-answer `lint`, or fails on the way exits csdflint with status 2, since the
-atoms are then not all checked. An end edge keeps no line, so a finding on
+written in its language alone. Every glue the tools bundle but the proof
+glues answers `lint`: the python glue reads the pure subset and the names its
+definitions give, the go glue parses the atom as its compiler would, without
+compiling it, so not its names, and the en and ja glues check only the
+brackets and the characters standing for holes (docs/GLUE_CAPABILITIES.md).
+Of a glue that does not answer `lint`, such as csdfglue-lean or
+csdfglue-isabelle, csdflint still lifts the markers through it and runs every
+other rule, and the rule `atom-language-unchecked` says, once per file holding
+atoms, that they are not checked; so it does given `-evaluator-go`, the Go
+glue's table in-process, which answers no `lint` (the go glue answering
+`lint` is the command `-evaluator csdfglue-go`). csdflint takes its glue by
+the options the composing tools share: one of `-evaluator-go`, `-evaluator`
+and `-evaluator-module`, two refused. A glue that cannot be started or fails on
+the way exits csdflint with status 2, since the atoms are then not all
+checked. An end edge keeps no line, so a finding on
 its guard has the line 0. A glue module runs from the sources csdflint
 carries, as the `csdfirbmc` binary runs them (`python3 -m csdfbmc.serve
 MODULE ARGS...`, with `-python` or `$CSDFBMC_PYTHON` naming the interpreter
@@ -646,7 +662,8 @@ checkout. The rules are:
 | `self-transition-divergence` | `WARN` | a `tau` edge on a cycle of `tau` edges the start reaches, so the diagram may diverge |
 | `self-transition-post-breaks-guard` | `HINT` | a self-transition whose post does not keep a state variable its guard reads, so it may be two states written as one |
 | `post-leaves-variable-free` | `HINT` | an edge, the start edge included, whose post never names a variable `v` of its target as `v'`, so after the step `v` may be any value of its type (`docs/NO_BUILTIN_SYNTAX.md` gives the coming change of how a post is read) |
-| `atom-not-in-language` | `ERROR` | with a glue only, an atom the glue does not read: not of its language, a post of another shape, or reading a name that is neither a hole, a builtin nor a definition of the glue's arguments |
+| `atom-not-in-language` | `ERROR` | with a glue answering `lint` only, an atom the glue's `lint` refuses; what it checks differs by glue (docs/GLUE_CAPABILITIES.md) |
+| `atom-language-unchecked` | `HINT` | with a glue that does not answer `lint` only, once per file at its first atom: the atoms are not checked against the glue's language; of no edge, so no line disables it |
 | `self-transition-repeatable` | `HINT` | every self-transition on an event other than `tau`: it can occur again and again while its guard holds |
 | `unused-lint-disable` | `WARN` | a `CSDF-LINT-DISABLE` line whose rule ran and reports nothing on its edge; always on, and no line can disable it |
 
@@ -681,6 +698,19 @@ other that the guard may not hold again.
 `self-transition-repeatable` evaluates no atom, so it reports every
 observable self-transition whatever its guard, and stays apart from
 `self-transition-post-breaks-guard`.
+
+A diagram recording `' CSDF-POST-MODE next-state-func` is read by
+csdflint alone; every other tool refuses it. There a post is a next-state
+function, which returns the states after the step
+([NEXT_STATE_FUNCTIONS.md](./docs/NEXT_STATE_FUNCTIONS.md)), and the rules
+judge it so: `post-leaves-variable-free` reports no free variable, since a
+function gives every variable, but an `ERROR` for an edge, the start edge
+included, whose target has variables and whose post names no function,
+since such a post keeps nothing; `self-transition-post-breaks-guard` does not evaluate the
+function, so a self-transition whose guard reads a state variable is a
+`HINT` saying the guard is not checked under next-state-func; and
+`atom-not-in-language` asks the glue of the guards alone, each post a
+`HINT` saying it is not checked. The other rules do not read posts.
 
 A rule is disabled on one edge by a comment line immediately before it,
 naming the rule and the reason, which is required and never interpreted:
@@ -726,7 +756,14 @@ rest of the file is printed as written, and a rewrite of a rewrite is
 itself. A diagram recording a marker version the glue still reads (its
 hello's `reads`) is written in the version it renders. A clause it
 rewrites is written as one atom in the glue's spelling, its conjunction
-the glue's, as the composing tools write a clause. A clause the glue does
+the glue's, as the composing tools write a clause. It also writes every
+conjunction written with ` ∧ ` as the glue's `and`, and conjoins to every
+post an `any_value` of each variable of the edge's target the post does
+not name after the step, an edge written with no post given one, so the
+rewritten diagram keeps its meaning once a post keeps every variable it
+does not name; a global diagram's maps, which promotion keeps, get none,
+and in the post mode `next-state-func` a post leaves none free. A free
+variable declared with no type is refused with exit 2, naming it. A clause the glue does
 not read back so, a construct beside or around an atom of another
 language, is carried only by a glue of that language, and csdflint exits
 2 naming it; so it does for a diagram recording another language.
@@ -1404,9 +1441,9 @@ prints it (CSDF-IR) and traces as `csdffailurechk` reads them, the `refuse`
 column optional: `universe`
 prints the coverage items, `traces` the items each trace covers. The
 criterion `edge` names an edge as `src --> dst : label (L<n>)` (or `(#<i>)`,
-its index, for an edge that records no line); edges identical but for where
-they were written are one item, named by the first, and `universe` warns of
-them. The criterion `start-end` lists the start edge and the end edges of each state, which a
+its index, for an edge that records no line); edges that differ only in
+where they were written, their origins included, are one item, named by the
+first, and `universe` warns of them, naming every edge of the group. The criterion `start-end` lists the start edge and the end edges of each state, which a
 trace covers when it ends in that state. `universe` also lists `refusal`, each
 event a stable state has no edge for, as `state refuses label`. A refusal
 the trace states in its `refuse` column covers `S refuses e` when `e` is one
@@ -1437,6 +1474,25 @@ $ csdfpromote -evaluator-go -format json d.puml > d.json
 $ csdfircover universe -evaluator-module "csdfbmc.python_glue defs.py" d.json > u.jsonl
 $ csdfircover traces d.json t/*.tsv | csdfcoverselect -universe u.jsonl -weights w.json
 ```
+
+### Coverage by local diagram
+
+An edge of a promoted diagram records no line, so its item ends in `(#<i>)`,
+and the edge `edges[i]` of the CSDF-IR names the local edges it was promoted
+from in its `origins`. [`examples/csdfpromote/origins.jq`](examples/csdfpromote/origins.jq)
+joins the two on that index, adding `origins` to each edge row of `universe`
+or `traces`, which jq then groups by local diagram:
+
+```console
+$ csdfpromote -evaluator-go -format json examples/csdfpromote/RECEIPTS.puml > d.json
+$ csdfircover universe d.json | jq -c --slurpfile ir d.json -f examples/csdfpromote/origins.jq
+{"criterion":"edge","item":"running --> running : LOG?入荷ID?基準日?数量 (#0)","origins":[{"file":"local/RECEIPT.puml","line":17},{"file":"local/CYCLE.puml","line":20}]}
+...
+```
+
+A merged item, of edges that differ only in where they were written, is named
+by the index of its first edge alone, and covers every edge of the group: the
+`universe` warning names them all, and their indices give the other origins.
 
 ## Finding witnesses
 
@@ -1619,9 +1675,9 @@ markers, answers `checks` with the checks data, and compiles the atoms and
 the input functions it is asked of with its DEFS, built with `$CSDF_GO` and
 kept under `$CSDF_CACHE/csdfglue-go`. It also answers `emit` with a Go
 module of the diagram's model that `go build` builds in its directory,
-whose program explores the model with `--max-states` and `--jobs` and
-prints csdfirbmc's JSON report, or with `--witness DIR` writes witnesses
-(see [Finding witnesses](#finding-witnesses)), refusing every other option
+whose program explores the model with `--max-states`, `--jobs` and
+`--env` and prints csdfirbmc's JSON report, or with `--witness DIR` writes
+witnesses (see [Finding witnesses](#finding-witnesses)), refusing every other option
 (docs/GO_GLUE.md, The command csdfglue-go):
 
 ```console
@@ -2044,6 +2100,24 @@ out: …`, `left_out` in `--json`). `csdfrepl -replay` refuses a finding holding
 value left out, since no value of the variable stands for it; run csdfirbmc
 without `--cone` to replay it. An invariant or a ghost update that takes
 any keyword is refused with `--cone`, since what it reads cannot be told.
+
+`csdfircone` does the same ahead of the walk, as a pass over the diagram's
+JSON: it reads the diagram on its standard input and writes it without the
+variables outside the cone of influence, with the conjuncts of the posts
+giving each one value (an equality to a term, a frame, an update), and
+annotates it with them (`"annotations": {"csdfircone": {"removed": [...]}}`).
+Every other part of the diagram, a key it does not read among them, is
+written as it is read. What the invariants and the ghost updates of the
+checks data read is told by their glue, given by `-evaluator`. A walk of the
+coned diagram finds the states and the traces `--cone` finds, and reports
+the removed variables (`removed by csdfircone, not in the model: …`,
+`removed` in `--json`), so a reader tells a variable not in the model from
+one absent. The Go driver of an emitted model takes no `--cone`: run
+`csdfircone` before emitting the model.
+
+```console
+$ csdfircone -evaluator 'csdfglue-go defs.go' checks.json < d.json > coned.json
+```
 
 A reduction keeps the findings, not their counts: the walk reports the
 same shapes (a deadlock at a control state after an event, an invariant

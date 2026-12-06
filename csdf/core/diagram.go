@@ -5,6 +5,7 @@
 package core
 
 import (
+	"encoding/json"
 	"fmt"
 	"maps"
 	"slices"
@@ -79,13 +80,23 @@ func (e Event) SameShape(o Event) bool {
 // of local edges it is made of: one for an edge of a family alone, one per
 // target for a sync, none for a hand-written edge; like Line, they are
 // outside the meaning of the edge, for a reader that shows the local
-// diagrams.
+// diagrams. Origins are, likewise, where the local edges of its moves were
+// read, in the order of the moves, for a reader of a report alone; they
+// outlive a JSON round trip, which Moves do not.
 type Edge struct {
 	Src, Dst    string
 	Event       Event
 	Guard, Post clause.And
 	Line        int
 	Moves       []Move
+	Origins     []Origin
+}
+
+// Origin is where a reader read a local edge: the File the !include of its
+// family names, as written, and its Line there.
+type Origin struct {
+	File string
+	Line int
 }
 
 // End is an end edge: Src --> [*] : Guard.
@@ -132,11 +143,48 @@ type Diagram struct {
 	// markers, as its CSDF-LANGUAGE line records it; nil when it records
 	// none (docs/NO_BUILTIN_SYNTAX.md, The language of a CSDF).
 	Language *Language
-	// PostModePredicate says that the diagram records the post mode
-	// predicate (docs/NEXT_STATE_FUNCTIONS.md) though no @inputs of its
-	// clauses shows it: a glue spelled its input functions as markers.
-	PostModePredicate bool
+	// PostMode is the post mode the diagram records
+	// (docs/NEXT_STATE_FUNCTIONS.md), PostModeUnrecorded when it records
+	// none. PostModePredicate is recorded though no @inputs of its clauses
+	// shows it when a glue spelled its input functions as markers.
+	PostMode PostMode
+	// Annotations are what a pass over the diagram's JSON found and a later
+	// pass or a driver reads, each by the name of the pass that wrote it;
+	// nil for none. They carry no meaning: a pass changing what one says
+	// drops it.
+	Annotations map[string]json.RawMessage
 }
+
+// PostMode is how a diagram's posts are read (docs/NEXT_STATE_FUNCTIONS.md).
+type PostMode string
+
+const (
+	// PostModeUnrecorded is a diagram recording no post mode: its posts
+	// are predicates.
+	PostModeUnrecorded PostMode = ""
+	// PostModePredicate is a diagram recording that its posts are
+	// predicates over the state before and after the step.
+	PostModePredicate PostMode = "predicate"
+	// PostModeNextStateFunc is a diagram recording that each of its posts
+	// is a next-state function, of the state before the step to the states
+	// after it, written in the glue's language.
+	PostModeNextStateFunc PostMode = "next-state-func"
+)
+
+// PostModes are the post modes a reader accepts, a diagram recording
+// another refused.
+type PostModes []PostMode
+
+// PredicatePostModes are the post modes of a reader that reads every post
+// as a predicate.
+var PredicatePostModes = PostModes{PostModeUnrecorded, PostModePredicate}
+
+// AllPostModes are the post modes of a reader that judges each post by
+// the mode its diagram records.
+var AllPostModes = PostModes{PostModeUnrecorded, PostModePredicate, PostModeNextStateFunc}
+
+// Accepts reports whether m is one of ms.
+func (ms PostModes) Accepts(m PostMode) bool { return slices.Contains(ms, m) }
 
 // Language is the language Name of a glue and the Version of its marker
 // spellings.

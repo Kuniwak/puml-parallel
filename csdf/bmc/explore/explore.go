@@ -2,9 +2,11 @@ package explore
 
 import (
 	"fmt"
+	"maps"
+
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/gosymmetry"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/model"
 	"slices"
-	"sort"
 	"strings"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/report"
@@ -129,6 +131,11 @@ func newUnbounded(m *Model, checks glue.Checks, side Side, opts Options) (*walk,
 	if err := m.checkFields(); err != nil {
 		return nil, err
 	}
+	// An any_value is read as an ∃, so checkAnyValue says first what an any_value over the
+	// type any is.
+	if err := m.checkAnyValue(typeSet{types: checks.Types}); err != nil {
+		return nil, err
+	}
 	if err := m.checkExists(); err != nil {
 		return nil, err
 	}
@@ -141,6 +148,7 @@ func newUnbounded(m *Model, checks glue.Checks, side Side, opts Options) (*walk,
 	}
 	w := walkOver(m, checks, side, opts, typeSet{types: checks.Types}, setOf(left))
 	w.result.LeftOut = left
+	w.result.Removed = m.removed
 	if opts.Stats {
 		w.ev.obs = newCounter()
 	}
@@ -199,51 +207,29 @@ func ghostEvents(checks glue.Checks) map[string]bool {
 
 // UndeclaredError is Options.Env giving functions the checks module's
 // ENVIRONMENT does not declare.
-type UndeclaredError struct{ Functions []string }
-
-func (e *UndeclaredError) Error() string {
-	return fmt.Sprintf("the environment gives %s, which the checks module's ENVIRONMENT does not declare", quoted(e.Functions))
-}
+type UndeclaredError = model.UndeclaredError
 
 // UndecidedError is functions the checks module's ENVIRONMENT declares and
 // neither it nor Options.Env gives.
-type UndecidedError struct{ Functions []string }
-
-func (e *UndecidedError) Error() string {
-	return fmt.Sprintf("nothing decides the environment's functions %s", quoted(e.Functions))
-}
-
-func quoted(names []string) string {
-	qs := make([]string, len(names))
-	for i, n := range names {
-		qs[i] = fmt.Sprintf("%q", n)
-	}
-	return strings.Join(qs, ", ")
-}
+type UndecidedError = model.UndecidedError
 
 // checkEnvironment refuses env giving a function ENVIRONMENT does not
 // declare, and a declared function nothing gives, naming every one.
 func checkEnvironment(declared map[string]glue.Given, env map[string]bool) error {
-	var undeclared, undecided []string
-	for n := range env {
-		if _, ok := declared[n]; !ok {
-			undeclared = append(undeclared, n)
+	names, left := environmentOf(declared)
+	return model.CheckEnvironment(names, left, env)
+}
+
+// environmentOf are the functions declared declares and those of them it
+// leaves to Options.Env, each sorted.
+func environmentOf(declared map[string]glue.Given) (names, left []string) {
+	for _, n := range slices.Sorted(maps.Keys(declared)) {
+		names = append(names, n)
+		if g := declared[n]; g.Truth == nil && !g.Function {
+			left = append(left, n)
 		}
 	}
-	for n, g := range declared {
-		if _, ok := env[n]; !ok && g.Truth == nil && !g.Function {
-			undecided = append(undecided, n)
-		}
-	}
-	if len(undeclared) > 0 {
-		sort.Strings(undeclared)
-		return &UndeclaredError{Functions: undeclared}
-	}
-	if len(undecided) > 0 {
-		sort.Strings(undecided)
-		return &UndecidedError{Functions: undecided}
-	}
-	return nil
+	return names, left
 }
 
 // A state is value.State{the control state as a string, the values of its

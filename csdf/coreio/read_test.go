@@ -430,7 +430,40 @@ state "s" as s
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !got.PostModePredicate {
-		t.Error("Read: PostModePredicate is false, want true")
+	if got.PostMode != core.PostModePredicate {
+		t.Errorf("Read: PostMode is %q, want %q", got.PostMode, core.PostModePredicate)
+	}
+}
+
+const nextStateFuncDiagram = `@startuml
+' CSDF-POST-MODE next-state-func
+state "s" as s
+s : n ; int
+[*] --> s : Init
+s --> s : inc ; ; Inc
+@enduml
+`
+
+func TestReadRefusesTheNextStateFuncPostMode(t *testing.T) {
+	// Execute
+	_, err := Read(nextStateFuncDiagram)
+
+	// Assert
+	want := "the CSDF-POST-MODE next-state-func at line 2 is not supported yet: this tool reads every post as a predicate"
+	if err == nil || !strings.Contains(err.Error(), want) {
+		t.Errorf("Read: error = %v, want it to contain %q", err, want)
+	}
+}
+
+func TestReadBytesTreeKeepsTheNextStateFuncPostMode(t *testing.T) {
+	// Execute
+	_, got, err := ReadBytesTree([]byte(nextStateFuncDiagram), NoLift, core.AllPostModes)
+
+	// Assert
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.PostMode != core.PostModeNextStateFunc {
+		t.Errorf("ReadBytesTree: PostMode is %q, want %q", got.PostMode, core.PostModeNextStateFunc)
 	}
 }

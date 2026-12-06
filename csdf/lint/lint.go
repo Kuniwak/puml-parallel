@@ -23,9 +23,9 @@ const (
 )
 
 // Finding is one thing a rule has to say about one span of one file.
-// EdgeLine is the line of the edge the finding is about, 0 when it is about
-// no edge (the start edge and an end edge included); a CSDF-LINT-DISABLE
-// line is matched by it.
+// EdgeLine is the line of the edge the finding is about, the start edge
+// included, 0 when it is about no edge or about an end edge, which keeps no
+// line; a CSDF-LINT-DISABLE line is matched by it.
 type Finding struct {
 	File      string
 	StartLine int

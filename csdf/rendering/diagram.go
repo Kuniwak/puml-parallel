@@ -93,7 +93,7 @@ func Mark(d *core.Diagram, g Glue) (*core.Diagram, error) {
 	out.Edges = slices.Clone(d.Edges)
 	for i, e := range d.Edges {
 		if len(clause.InputFunctions(e.Guard)) > 0 {
-			out.PostModePredicate = true
+			out.PostMode = core.PostModePredicate
 		}
 		edge := fmt.Sprintf("%s --> %s : %s", e.Src, e.Dst, e.Event.Label())
 		if out.Edges[i].Guard, err = mark(e.Guard, core.RoleGuard, edge); err != nil {

@@ -26,6 +26,7 @@ type Model struct {
 	families map[string]*family      // map -> its family
 	familyAt map[string]*family      // local state -> its family
 	seen     map[string]seen         // local state -> what a clause sees of an instance there
+	removed  map[string][]string     // pass -> the variables it removed (core.Diagram.Removed)
 }
 
 // formula is a conjunct of a clause: *atom, builtin or exists.
@@ -79,9 +80,12 @@ func (b builtin) reads() []string {
 func (b builtin) outs() []clause.Term { return b.args[b.inputs:] }
 
 // exists is ∃ over the values of typ, binding the bound index 0 in body.
+// An any_value of x' over typ is the ∃ whose body says x' is its variable, with
+// of the variable x': nil for an ∃ the clause writes.
 type exists struct {
 	typ  string
 	body []formula
+	of   clause.Term
 }
 
 func (*atom) isFormula()   {}
@@ -218,13 +222,16 @@ func modelOf(d *core.Diagram) (*Model, error) {
 		}
 	}
 	m.seen = seenByState(m.families)
+	var err error
+	if m.removed, err = d.Removed(); err != nil {
+		return nil, err
+	}
 	for s, vs := range d.Vars {
 		m.vars[s] = vs
 	}
 	for v, t := range d.Types {
 		m.types[v] = t.String()
 	}
-	var err error
 	if m.initPost, err = m.clause(d.InitPost); err != nil {
 		return nil, fmt.Errorf("the start edge: %w", err)
 	}
@@ -288,6 +295,8 @@ func (m *Model) clause(f clause.And) ([]formula, error) {
 				return nil, err
 			}
 			out = append(out, exists{typ: c.Type, body: body})
+		case clause.AnyValue:
+			out = append(out, exists{typ: c.Type, body: []formula{builtin{op: clause.OpEq, args: []clause.Term{c.Var, clause.Bound{Index: 0}}}}, of: c.Var})
 		case clause.And:
 			inner, err := m.clause(c)
 			if err != nil {

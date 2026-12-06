@@ -2,6 +2,7 @@ package csdflintcmd_test
 
 import (
 	"encoding/csv"
+	"fmt"
 	"os/exec"
 	"path/filepath"
 	"strings"
@@ -223,6 +224,37 @@ func TestNewMainFuncReportsTheAtomsTheGlueDoesNotRead(t *testing.T) {
 	}
 }
 
+// Of a glue that does not answer lint, a prover glue or the Go glue's
+// table, the rules run and the atoms are said not to be checked.
+func TestNewMainFuncSaysTheAtomsAreNotCheckedOfAGlueThatDoesNotAnswerLint(t *testing.T) {
+	testCases := map[string]struct {
+		Args     []string
+		Language string
+	}{
+		"a glue command that does not answer lint": {
+			Args:     []string{"-evaluator", `sh -c 'read line; echo "{\"language\": \"fake\", \"protocol\": 3}"; cat > /dev/null'`},
+			Language: "fake",
+		},
+		"the Go glue": {Args: []string{"-evaluator-go"}, Language: "go"},
+	}
+	for name, tc := range testCases {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			exitStatus, spy := run(append(tc.Args, filepath.Join("testdata", "atoms.puml"))...)
+
+			// Assert
+			if exitStatus != 0 {
+				t.Log(spy.Stderr.String())
+				t.Errorf("want 0, got %d", exitStatus)
+			}
+			want := fmt.Sprintf("testdata/atoms.puml\t4\t4\tatom-language-unchecked\tHINT\tThe atoms are not checked against the %s language: the %s glue does not answer lint, so atom-not-in-language does not run on them.\n", tc.Language, tc.Language)
+			if !strings.Contains(spy.Stdout.String(), want) {
+				t.Errorf("want %q written, got %q", want, spy.Stdout.String())
+			}
+		})
+	}
+}
+
 func TestNewMainFuncFailsWithTwoOnAGlueItCannotUse(t *testing.T) {
 	type testCase struct {
 		Evaluator string
@@ -230,10 +262,6 @@ func TestNewMainFuncFailsWithTwoOnAGlueItCannotUse(t *testing.T) {
 	}
 	testCases := map[string]testCase{
 		"a glue that ends at once": {Evaluator: "sh -c 'exit 0'", WantSaid: "the glue ended without answering"},
-		"a glue that does not answer lint": {
-			Evaluator: `sh -c 'read line; echo "{\"language\": \"fake\", \"protocol\": 3}"; cat > /dev/null'`,
-			WantSaid:  "the fake glue does not answer lint",
-		},
 		"a glue that ends after its hello": {
 			Evaluator: `sh -c 'read line; echo "{\"language\": \"fake\", \"protocol\": 3, \"supports\": [\"lint\"]}"'`,
 			WantSaid:  "the glue failed, so the atoms are not all checked",
