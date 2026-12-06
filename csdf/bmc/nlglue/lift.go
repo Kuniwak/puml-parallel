@@ -5,6 +5,8 @@ import (
 	"math/big"
 	"slices"
 	"strings"
+
+	"github.com/Kuniwak/puml-parallel/v14/csdf/internal/difflib"
 )
 
 // lift is the FORM text, holding a bracket, is exactly the rendering of;
@@ -87,7 +89,7 @@ func (s *spelling) nearMiss(text string) string {
 				b.WriteString(t.text)
 			}
 		}
-		if r := ratio(a, []rune(b.String())); r > best {
+		if r := difflib.Ratio(a, []rune(b.String())); r > best {
 			best, nearest = r, c
 		}
 	}
