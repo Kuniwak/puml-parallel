@@ -21,20 +21,32 @@ func Glue(t testing.TB) string {
 	if err == nil {
 		return found
 	}
-	for _, p := range strings.Split(os.Getenv("CSDF_REQUIRE_PROVERS"), ",") {
-		if p := strings.TrimSpace(p); p == "lean" || p == "all" {
-			t.Fatalf("CSDF_REQUIRE_PROVERS requires lean but the Lean glue %s is not built: %v", path, err)
-		}
+	if required() {
+		t.Fatalf("CSDF_REQUIRE_PROVERS requires lean but the Lean glue %s is not built: %v", path, err)
 	}
 	t.Skipf("the Lean glue %s is not built (run lake build in csdf/bmc/leanglue): %v", path, err)
 	return ""
 }
 
 // Find is the absolute path of the Lean glue Glue tests, ok false when it
-// is not built.
-func Find() (string, bool) {
-	found, _, err := find()
+// is not built; when CSDF_REQUIRE_PROVERS names lean or all, a glue not
+// built fails t instead.
+func Find(t testing.TB) (string, bool) {
+	t.Helper()
+	found, path, err := find()
+	if err != nil && required() {
+		t.Fatalf("CSDF_REQUIRE_PROVERS requires lean but the Lean glue %s is not built: %v", path, err)
+	}
 	return found, err == nil
+}
+
+func required() bool {
+	for _, p := range strings.Split(os.Getenv("CSDF_REQUIRE_PROVERS"), ",") {
+		if p := strings.TrimSpace(p); p == "lean" || p == "all" {
+			return true
+		}
+	}
+	return false
 }
 
 func find() (found, path string, err error) {

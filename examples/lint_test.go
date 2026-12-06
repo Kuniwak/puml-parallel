@@ -75,7 +75,7 @@ func moduleGlue(language, defs string) []string {
 // a language read without a glue.
 func leanGlue(t *testing.T, path string) []string {
 	t.Helper()
-	glue, ok := leangluetest.Find()
+	glue, ok := leangluetest.Find(t)
 	if !ok {
 		return nil
 	}
