@@ -151,12 +151,12 @@ func quotedList(names []string) string {
 }
 
 // guardTrees are, per edge of d, the truth structures of the conjuncts of
-// its guard as the glue g names answers them (guardtrees.Trees). The Go glue,
-// which answers no boundaries, and a glue that does not start or answer end
+// its guard as the glue g names answers them (guardtrees.Trees). A glue
+// guardtrees.CheckGlue refuses, and one that does not start or answer, end
 // the tool with exit 2.
 func guardTrees(g csdfbmc.RenderingGlue, d *core.Diagram, inout *cli.ProcInout) ([][]ircover.Tree, error) {
-	if g.Go {
-		return nil, &tools.ExitStatusError{Status: 2, Message: "the Go glue does not answer boundaries, which the guard criterion needs"}
+	if err := guardtrees.CheckGlue(g); err != nil {
+		return nil, &tools.ExitStatusError{Status: 2, Message: tools.UserFacingError(err, false)}
 	}
 	c, err := csdfbmc.StartGlue(g.Command, inout.Env, inout.Stderr)
 	if err != nil {
