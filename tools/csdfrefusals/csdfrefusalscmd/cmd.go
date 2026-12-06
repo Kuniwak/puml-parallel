@@ -30,7 +30,7 @@ func NewMainFunc() cli.MainFunc[*Options] {
 		if err != nil {
 			return fmt.Errorf("csdfrefusalscmd.NewMainFunc: %w", err)
 		}
-		m := opts.Match.Rule()
+		m := tracechk.MatchExact
 		alphabet := alphabetOf(opts, d)
 
 		// Every trace is read and checked before anything is written, so that
@@ -122,7 +122,7 @@ failure TSVs for csdffailurechk, for checking stable-failures refinement by
 hand. The diagram is read as csdffailurechk reads it, with every guard
 true: tau steps are silent, a state is stable when it has no tau edge, and
 a trace event, or an element of the alphabet, is performed by the edges
--match matches it with (exact by default, or prefix). The refusals are
+csdffailurechk matches it with. The refusals are
 therefore those of the diagram's structure; whether the diagram makes them
 in fact is csdffailurechk's business. No obligation is stated here.
 
@@ -167,8 +167,8 @@ one refuses every element.
 
 Each file is written into DIR, created if missing and required to be empty,
 as t000001.tsv, t000002.tsv, ... across the traces, and standard output is a
-TSV with the header "path" listing them, which csdffailurechk -traces reads
-with the same -match. Writing stops quietly, exit status 0, when standard
+TSV with the header "path" listing them, which csdffailurechk -traces reads.
+Writing stops quietly, exit status 0, when standard
 output is closed, as by head.
 
 The diagram may be "-" for standard input; traces must be files. -traces

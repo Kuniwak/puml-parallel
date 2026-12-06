@@ -9,7 +9,6 @@ import (
 	"os"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/tracechk"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/tracesamp"
 	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
@@ -34,9 +33,6 @@ type Options struct {
 	// Weights are the weights of channels for random; nil when none is given.
 	Weights  map[string]float64
 	Distinct tracesamp.Distinct
-	// Match is how a trace event is performed by the edges of the diagram,
-	// as csdftracechk -match takes it.
-	Match tracechk.MatchName
 	// Complement writes the structurally minimal non-traces after the samples
 	// instead.
 	Complement bool
@@ -58,8 +54,7 @@ func NewParseOptionsFunc() cli.ParseOptionsFunc[*Options] {
 Writes samples of the traces of the Composable State Diagram, for checking
 refinement by hand. The diagram is read as csdftracechk reads it: every
 guard is taken as true, tau steps are silent, and a trace event is performed
-by the edges -match matches it with (exact by default, or prefix). The
-samples are therefore traces of the diagram's structure; whether the diagram
+by the edges csdftracechk matches it with. The samples are therefore traces of the diagram's structure; whether the diagram
 has them in fact is csdftracechk's business. A trace's state set is the set
 of states the diagram may be in after it, so traces are distinct sequences
 however nondeterministic the diagram is.
@@ -105,13 +100,12 @@ bound); random needs a positive one and takes 100 by default.
 
 -complement writes instead the structurally minimal non-traces after the
 samples: s·a for each sample s and each element a of the alphabet that no
-state of s's state set has an edge -match matches a with. A guard only
+state of s's state set has an edge csdftracechk matches a with. A guard only
 removes edges, so s·a is a non-trace of the diagram whatever its clauses; it
 is minimal only structurally, as the clauses may already rule out s or a
 prefix of it. An element is written as a trace event is, and a sample ends
-in it as written: under -match exact a channel alone stands for the edges of
-its channel with no field, under -match prefix for every edge of its
-channel. -alphabet gives elements separated by semicolons, and -alphabet-tsv
+in it as written: a channel alone is the event of a channel with no field.
+-alphabet gives elements separated by semicolons, and -alphabet-tsv
 a single-column TSV of the column "event", an element per row, read as CSV
 with a tab delimiter ("-" for standard input unless the diagram is read from
 it); both may be given and are joined, and an alphabet given with no element
@@ -122,8 +116,7 @@ compare gives a fuller one.
 
 For refinement of spec by impl, the samples of impl are to be traces of
 spec, checked by csdftracechk, and the complement samples of spec are not to
-be traces of impl, checked by csdftracechk -expect absent, both with the
--match the samples were taken under. In either, exit status 1 is a
+be traces of impl, checked by csdftracechk -expect absent. In either, exit status 1 is a
 counterexample to refinement whatever the clauses.
 
 The diagram may be "-" or absent for standard input.
@@ -156,8 +149,6 @@ Examples:
 		flags.StringVar(&weightTSV, "weight-tsv", "", "the weights of channels for the random walks: a line per channel, its name and a finite weight of 0 or more, separated by a tab")
 		var distinct string
 		flags.StringVar(&distinct, "distinct", "trace", "which visited traces are samples: trace|stateset")
-		var match string
-		flags.StringVar(&match, "match", string(tracechk.MatchNameExact), "how a trace event is looked up in the diagram, as csdftracechk -match: exact|prefix")
 		var complement bool
 		flags.BoolVar(&complement, "complement", false, "write the structurally minimal non-traces after the samples against the alphabet instead")
 		var alphabet string
@@ -189,9 +180,6 @@ Examples:
 
 		opts := &Options{Alphabet: tracesamp.FromDiagram(), Glue: glue, Common: commonOpts, Out: out, Depth: depth, Count: count, Complement: complement}
 		if err := validate(opts, flags, strategy, distinct); err != nil {
-			return nil, fmt.Errorf("csdftracesampcmd.NewParseOptionsFunc: %w", err)
-		}
-		if opts.Match, err = tracechk.ParseMatchName(match); err != nil {
 			return nil, fmt.Errorf("csdftracesampcmd.NewParseOptionsFunc: %w", err)
 		}
 		if tools.FlagGiven(flags, "seed") {

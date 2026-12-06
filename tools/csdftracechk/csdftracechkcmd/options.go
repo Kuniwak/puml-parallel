@@ -99,7 +99,7 @@ Options:
 			fmt.Fprintf(w, `
 Examples:
   $ csdftracechk examples/csdfparallel/vending_machine.puml trace.tsv
-  $ csdftracechk -match prefix examples/csdfparallel/vending_machine.puml trace1.tsv trace2.tsv
+  $ csdftracechk examples/csdfparallel/vending_machine.puml trace1.tsv trace2.tsv
   $ csdftracechk -expect absent examples/csdfparallel/vending_machine.puml outside.tsv
   $ csdftracechk -require no-internal-refusal examples/csdfparallel/vending_machine.puml trace.tsv
   $ csdfparallel -sync 'insert?coin' a.puml b.puml | csdftracechk - trace.tsv

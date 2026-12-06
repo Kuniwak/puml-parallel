@@ -80,12 +80,6 @@ warning: testdata/refused.tsv: some runs of the trace cover refusal "B refuses p
 `,
 			wantStderr: "warning: testdata/unmade.tsv: with every guard true, no stable state the diagram may be in after 0 events refuses `p`, so the refusal covers nothing\n",
 		},
-		"-match prefix looks up an event whose fields were stripped": {
-			args: []string{"traces", "-match", "prefix", "testdata/insert.json", "testdata/insert.tsv"},
-			wantStdout: `{"candidate":"testdata/insert.tsv","criterion":"edge","item":"a --> b : insert?coin (L5)"}
-{"candidate":"testdata/insert.tsv","criterion":"start-end","item":"[*] --> a (L4)"}
-`,
-		},
 		"-traces lists traces in addition to the arguments": {
 			args: []string{"traces", "-traces", "testdata/traces.tsv", "testdata/forked.json"},
 			wantStdout: `{"candidate":"testdata/pp.tsv","criterion":"edge","item":"A --> C : p (L7)"}
@@ -117,10 +111,10 @@ warning: testdata/refused.tsv: some runs of the trace cover refusal "B refuses p
 {"candidate":"testdata/p.tsv","criterion":"start-end","item":"[*] --> A (L4)"}
 `,
 		},
-		"an unknown -match is refused": {
-			args:       []string{"traces", "-match", "foo", "testdata/forked.json", "testdata/p.tsv"},
-			wantExit:   1,
-			wantStderr: "Error: unknown match rule \"foo\" (want exact or prefix)\n",
+		"-match is refused as an unknown flag": {
+			args:      []string{"traces", "-match", "exact", "testdata/forked.json", "testdata/p.tsv"},
+			wantExit:  1,
+			wantUsage: "flag provided but not defined: -match\n",
 		},
 		"traces wants a trace": {
 			args:       []string{"traces", "testdata/forked.json"},

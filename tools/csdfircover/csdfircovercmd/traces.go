@@ -18,7 +18,6 @@ import (
 
 type tracesOptions struct {
 	Common  *tools.CommonOptions
-	Match   tracechk.MatchName
 	Diagram *core.Diagram
 	// Traces are the trace TSVs as read; they are parsed by the main function.
 	Traces []tools.FileInput
@@ -42,7 +41,7 @@ input. The items are those csdfircover universe prints, identical edges
 one item there as here.
 
 A trace is a TSV as csdffailurechk reads it, its refuse column optional,
-and its events are looked up in the diagram by -match as csdftracechk and
+and its events are looked up in the diagram as csdftracechk and
 csdffailurechk look them up. A run of the trace is a
 path from the start state performing its events, the tau edges before each
 event included and none after the last; it covers the end edges of the
@@ -80,8 +79,6 @@ Examples:
   $ csdfircover traces d.json t/*.tsv | csdfcoverselect -universe universe.jsonl
 `)
 		}
-		var match string
-		flags.StringVar(&match, "match", string(tracechk.MatchNameExact), "how a trace event is looked up in the diagram, as csdftracechk's -match: exact|prefix")
 		var traceList string
 		tools.DeclareTraceListOption(flags, &traceList)
 		var commonRawOpts tools.CommonRawOptions
@@ -98,10 +95,6 @@ Examples:
 		}
 		if commonOpts.Version {
 			return &tracesOptions{Common: tools.CommonOptionsVersion}, nil
-		}
-		m, err := tracechk.ParseMatchName(match)
-		if err != nil {
-			return nil, fmt.Errorf("csdfircovercmd.parseTraces: %w", err)
 		}
 
 		rest := flags.Args()
@@ -120,7 +113,7 @@ Examples:
 		if err != nil {
 			return nil, fmt.Errorf("csdfircovercmd.parseTraces: %w", err)
 		}
-		return &tracesOptions{Common: commonOpts, Match: m, Diagram: d, Traces: inputs}, nil
+		return &tracesOptions{Common: commonOpts, Diagram: d, Traces: inputs}, nil
 	}
 }
 
@@ -139,7 +132,7 @@ func mainTraces() cli.MainFunc[*tracesOptions] {
 			if err != nil {
 				return fmt.Errorf("csdfircovercmd.mainTraces: %w", err)
 			}
-			j := items.JudgeTrace(opts.Match.Rule(), trace)
+			j := items.JudgeTrace(tracechk.MatchExact, trace)
 			if j.NoRun {
 				fmt.Fprintf(inout.Stderr, "warning: %s: no run of the diagram performs the trace\n", trace.Name)
 				continue

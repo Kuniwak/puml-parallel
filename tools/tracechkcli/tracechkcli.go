@@ -22,7 +22,6 @@ type Options struct {
 	Common *tools.CommonOptions
 	// Glue names the glue lifting the markers of a language other than go.
 	Glue    csdfbmc.GlueCommand
-	Match   tracechk.MatchName
 	Mode    tracechk.Mode
 	Diagram []byte
 	// Traces are the trace TSVs as read; they are parsed by the main function.
@@ -34,18 +33,16 @@ func (o *Options) CommonOptions() *tools.CommonOptions { return o.Common }
 
 // RawOptions are the options as declared, before they are validated.
 type RawOptions struct {
-	match     string
 	expect    string
 	traceList string
 	common    tools.CommonRawOptions
 	glue      csdfbmc.GlueCommand
 }
 
-// Declare declares on flags the options the tools share: -match, -expect,
-// -traces, the common options and those of the lift.
+// Declare declares on flags the options the tools share: -expect, -traces,
+// the common options and those of the lift.
 func Declare(flags *flag.FlagSet) *RawOptions {
 	raw := &RawOptions{}
-	flags.StringVar(&raw.match, "match", string(tracechk.MatchNameExact), "how a trace event is looked up in the diagram: exact|prefix")
 	flags.StringVar(&raw.expect, "expect", "present", "what each trace is expected to be in the diagram: present|absent")
 	tools.DeclareTraceListOption(flags, &raw.traceList)
 	tools.DeclareCommonOptions(flags, &raw.common)
@@ -73,10 +70,6 @@ func Parse(flags *flag.FlagSet, raw *RawOptions, args []string, inout *cli.ProcI
 		return &Options{Common: tools.CommonOptionsVersion}, nil
 	}
 
-	m, err := tracechk.ParseMatchName(raw.match)
-	if err != nil {
-		return nil, fmt.Errorf("tracechkcli.Parse: %w", err)
-	}
 	e, err := tracechk.ParseExpect(raw.expect)
 	if err != nil {
 		return nil, fmt.Errorf("tracechkcli.Parse: %w", err)
@@ -98,7 +91,7 @@ func Parse(flags *flag.FlagSet, raw *RawOptions, args []string, inout *cli.ProcI
 	if err != nil {
 		return nil, fmt.Errorf("tracechkcli.Parse: %w", err)
 	}
-	return &Options{Glue: raw.glue, Common: commonOpts, Match: m, Mode: md, Diagram: diagram, Traces: traces}, nil
+	return &Options{Glue: raw.glue, Common: commonOpts, Mode: md, Diagram: diagram, Traces: traces}, nil
 }
 
 // NewMainFunc reads the diagram and the traces, refusing a trace accept
@@ -134,7 +127,7 @@ func NewMainFunc(accept tracechk.Accept, advice string, violation func(tracechk.
 
 		// Every trace is reported, and the exit status is the verdict on top of
 		// the reports: a run that fails still has to say where each trace failed.
-		violated, err := tracechk.Run(opts.Match.Rule(), opts.Mode, diagram, traces, inout.Stdout)
+		violated, err := tracechk.Run(tracechk.MatchExact, opts.Mode, diagram, traces, inout.Stdout)
 		if err != nil {
 			return fmt.Errorf("tracechkcli.NewMainFunc: %w", err)
 		}
@@ -147,14 +140,11 @@ func NewMainFunc(accept tracechk.Accept, advice string, violation func(tracechk.
 
 // EventsUsage is the part of the usage of a trace checking tool on how a
 // trace event is looked up in the diagram and how traces are given.
-const EventsUsage = `Events are free-form text and their notation is not fixed, so the way a trace
-event is looked up in the diagram is one of two simple rules chosen by -match:
-
-  exact   the event's channel, and a field of each direction in order, each
-          ?x or !x with x the field's name or its value, which is not read:
-          "insert?coin" and "insert?3" are the event of insert?coin (default)
-  prefix  the channel and the first fields, stopping at their boundaries, so
-          a trace whose fields were stripped ("insert") matches insert?coin
+const EventsUsage = `Events are free-form text and their notation is not fixed, so a trace event is
+looked up in the diagram by one simple rule: the event's channel, and a field
+of each direction in order, each ?x or !x with x the field's name or its
+value, which is not read: "insert?coin" and "insert?3" are the event of
+insert?coin, and "insert" is the event of a channel insert with no field.
 
 A value in a trace event may not hold ? or !, which mark its fields, and a
 marker needs a value after it: "insert?" matches nothing.

@@ -1,9 +1,0 @@
-@startuml
-state "a" as a
-state "b" as b
-[*] --> a
-a --> b : insert?coin
-note as channels
-  channel insert : Coin
-end note
-@enduml
