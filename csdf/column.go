@@ -7,16 +7,19 @@ import (
 	"unicode/utf8"
 )
 
-// byteAt is the byte offset in line of the column col, counted in code
-// points from 1: 0 for a column before the first, and the length of line
-// for one past its end.
-func byteAt(line string, col int) int {
+// ByteOffset is the byte offset in line of the column col, counted in code
+// points from 1, the column just past its end included; a column the line
+// does not hold is refused.
+func ByteOffset(line string, col int) (int, error) {
+	if col < 1 || col > utf8.RuneCountInString(line)+1 {
+		return 0, fmt.Errorf("the line has no column %d", col)
+	}
 	offset := 0
-	for i := 1; i < col && offset < len(line); i++ {
+	for i := 1; i < col; i++ {
 		_, size := utf8.DecodeRuneInString(line[offset:])
 		offset += size
 	}
-	return offset
+	return offset, nil
 }
 
 // Span is a text written from a position, as the parser read it, to the
@@ -29,8 +32,8 @@ type Span struct {
 
 // SpanOf is the span of what e writes for a tool to write again: a state
 // variable's declaration from its name, and the label of an element that
-// holds one (LabelOf) from its event, when its event has a position, else
-// from its first segment; nil when e writes no label, and false when e is
+// holds one (LabelOf) from its event for an edge or a constrain, else from
+// its first segment; nil when e writes no label, and false when e is
 // neither.
 func SpanOf(e Element) (*Span, bool) {
 	switch e := e.(type) {
@@ -63,12 +66,12 @@ func (s Span) Rewrite(lines []string, text string) error {
 	case s.EndLine < s.At.Line:
 		return fmt.Errorf("the text at line %d ends on line %d, before it", s.At.Line, s.EndLine)
 	}
-	line := lines[s.At.Line-1]
-	body, cr := strings.CutSuffix(line, "\r")
-	if s.At.Col < 1 || s.At.Col > utf8.RuneCountInString(body)+1 {
-		return fmt.Errorf("line %d has no column %d", s.At.Line, s.At.Col)
+	body, cr := strings.CutSuffix(lines[s.At.Line-1], "\r")
+	at, err := ByteOffset(body, s.At.Col)
+	if err != nil {
+		return fmt.Errorf("line %d: %w", s.At.Line, err)
 	}
-	lines[s.At.Line-1] = body[:byteAt(body, s.At.Col)] + text + crIf(cr)
+	lines[s.At.Line-1] = body[:at] + text + crIf(cr)
 	for i := s.At.Line; i < s.EndLine; i++ {
 		_, cr := strings.CutSuffix(lines[i], "\r")
 		lines[i] = crIf(cr)

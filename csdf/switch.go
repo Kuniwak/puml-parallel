@@ -51,7 +51,11 @@ func project(tree *SyntaxTree, lines []string, name string) ([]rewrite, error) {
 		case *RepresentationsSyntax:
 			out = append(out, rewrite{Line: at, EndLine: at})
 		case directiveElement:
-			out = append(out, rewrite{Line: at, EndLine: at, Text: switchDirective(lines[at-1], e, name)})
+			text, err := switchDirective(lines[at-1], e, name)
+			if err != nil {
+				return fmt.Errorf("csdf.Switch: line %d: %w", at, err)
+			}
+			out = append(out, rewrite{Line: at, EndLine: at, Text: text})
 		}
 		if l, ok := LabelOf(e); ok && len(l.Segments) > 0 {
 			r, err := switchLabel(lines[l.Line-1:l.EndLine], l, index, name)
@@ -86,11 +90,19 @@ func printRewrites(lines []string, rewrites []rewrite) string {
 
 // switchDirective is line, where the directive d is written, without the
 // representation d names when that is name, and blank when it is another.
-func switchDirective(line string, d directiveElement, name string) string {
+func switchDirective(line string, d directiveElement, name string) (string, error) {
 	if d.directiveOf().Representation != name {
-		return ""
+		return "", nil
 	}
-	return line[:byteAt(line, d.Position().Col)] + "' " + d.marker() + " " + line[byteAt(line, d.directiveOf().BodyCol):]
+	at, err := ByteOffset(line, d.Position().Col)
+	if err != nil {
+		return "", err
+	}
+	body, err := ByteOffset(line, d.directiveOf().BodyCol)
+	if err != nil {
+		return "", err
+	}
+	return line[:at] + "' " + d.marker() + " " + line[body:], nil
 }
 
 // switchLabel is the rewrite of the label l, written on written, with its
@@ -102,22 +114,35 @@ func switchLabel(written []string, l Label, index int, name string) (rewrite, er
 	}
 	last, cr := strings.CutSuffix(written[len(written)-1], "\r")
 	text := strings.Join(append(slices.Clone(written[:len(written)-1]), last), "\n")
-	offset := func(p Pos) int {
+	offset := func(p Pos) (int, error) {
 		o := 0
 		for _, w := range written[:p.Line-l.Line] {
 			o += len(w) + 1
 		}
-		return o + byteAt(written[p.Line-l.Line], p.Col)
+		at, err := ByteOffset(written[p.Line-l.Line], p.Col)
+		if err != nil {
+			return 0, fmt.Errorf("csdf.Switch: line %d: %w", p.Line, err)
+		}
+		return o + at, nil
 	}
-	start := offset(l.Segments[index].Pos)
+	start, err := offset(l.Segments[index].Pos)
+	if err != nil {
+		return rewrite{}, err
+	}
 	if index > 0 {
 		start += len(segmentSeparator)
 	}
 	end := len(text)
 	if index+1 < len(l.Segments) {
-		end = offset(l.Segments[index+1].Pos)
+		if end, err = offset(l.Segments[index+1].Pos); err != nil {
+			return rewrite{}, err
+		}
 	}
-	head := strings.TrimRight(text[:offset(l.Segments[0].Pos)], " \t")
+	first, err := offset(l.Segments[0].Pos)
+	if err != nil {
+		return rewrite{}, err
+	}
+	head := strings.TrimRight(text[:first], " \t")
 	body := strings.TrimSpace(text[start:end])
 	out := head
 	switch {

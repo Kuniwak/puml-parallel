@@ -1,6 +1,7 @@
 package csdf
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 
@@ -82,7 +83,7 @@ func TestSpanRewriteRefusesASpanTheLinesDoNotHold(t *testing.T) {
 		"no position":            {span: Span{EndLine: 1}, want: "the text has no position"},
 		"a line past the last":   {span: Span{At: Pos{Line: 3, Col: 1}, EndLine: 3}, want: "the text at line 3, to line 3, is past the 2 lines"},
 		"an end before its line": {span: Span{At: Pos{Line: 2, Col: 1}, EndLine: 1}, want: "the text at line 2 ends on line 1, before it"},
-		"a column past the line": {span: Span{At: Pos{Line: 1, Col: 7}, EndLine: 1}, want: "line 1 has no column 7"},
+		"a column past the line": {span: Span{At: Pos{Line: 1, Col: 7}, EndLine: 1}, want: "line 1: the line has no column 7"},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
@@ -100,25 +101,38 @@ func TestSpanRewriteRefusesASpanTheLinesDoNotHold(t *testing.T) {
 	}
 }
 
-func TestByteAtIsTheOffsetOfAColumnInCodePointsClampedToTheLine(t *testing.T) {
+func TestByteOffsetIsTheOffsetOfAColumnCountedInCodePoints(t *testing.T) {
 	tests := map[string]struct {
 		col  int
 		want int
 	}{
-		"before the first column": {col: 0, want: 0},
-		"the first column":        {col: 1, want: 0},
-		"after a code point":      {col: 2, want: 2},
-		"just past the end":       {col: 4, want: 4},
-		"far past the end":        {col: 9, want: 4},
+		"the first column":   {col: 1, want: 0},
+		"after a code point": {col: 2, want: 2},
+		"just past the end":  {col: 4, want: 4},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			got := byteAt("éab", tt.col)
+			got, err := ByteOffset("éab", tt.col)
 
 			// Assert
-			if got != tt.want {
-				t.Errorf("byteAt(%q, %d) = %d, want %d", "éab", tt.col, got, tt.want)
+			if err != nil || got != tt.want {
+				t.Errorf("ByteOffset(%q, %d) = %d, %v, want %d", "éab", tt.col, got, err, tt.want)
+			}
+		})
+	}
+}
+
+func TestByteOffsetRefusesAColumnTheLineDoesNotHold(t *testing.T) {
+	tests := map[string]int{"before the first column": 0, "past the end": 5}
+	for name, col := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			_, err := ByteOffset("éab", col)
+
+			// Assert
+			if want := fmt.Sprintf("the line has no column %d", col); err == nil || err.Error() != want {
+				t.Errorf("err = %v, want %q", err, want)
 			}
 		})
 	}
