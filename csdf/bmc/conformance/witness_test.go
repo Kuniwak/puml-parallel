@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Kuniwak/puml-parallel/v14/cover"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/godriver"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/ircover"
@@ -32,21 +33,34 @@ func TestTheWitnessesCoverTheEdgesAndEndsAsCsdfircoverJudgesThem(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	traces, err := tracechk.ReadTraces(paths, os.ReadFile)
-	if err != nil {
-		t.Fatal(err)
+	var traces []tracechk.Trace
+	for _, path := range paths {
+		bs, err := os.ReadFile(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		trace, err := tracechk.ReadTrace(path, bytes.NewReader(bs))
+		if err != nil {
+			t.Fatal(err)
+		}
+		traces = append(traces, trace)
 	}
 	ir, err := core.UnmarshalDiagram(c.diagram)
 	if err != nil {
 		t.Fatal(err)
 	}
-	keys, err := ircover.New(ir).Uncovered(traces)
+	items := ircover.New(ir)
+	covered := map[cover.Key]bool{}
+	rows, err := items.Covered(traces)
 	if err != nil {
 		t.Fatal(err)
 	}
+	for _, r := range rows {
+		covered[cover.Key{Criterion: r.Criterion, Item: r.Item}] = true
+	}
 	var uncovered []string
-	for _, k := range keys {
-		if k.Criterion == ircover.CriterionEdge || k.Criterion == ircover.CriterionStartEnd {
+	for _, k := range items.Universe() {
+		if (k.Criterion == ircover.CriterionEdge || k.Criterion == ircover.CriterionStartEnd) && !covered[k] {
 			uncovered = append(uncovered, k.Item)
 		}
 	}

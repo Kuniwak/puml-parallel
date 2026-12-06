@@ -4,7 +4,6 @@
 package tracechk
 
 import (
-	"bytes"
 	"encoding/csv"
 	"fmt"
 	"io"
@@ -41,24 +40,6 @@ func ReadTrace(name string, r io.Reader) (Trace, error) {
 	}
 	t.Name = name
 	return t, nil
-}
-
-// ReadTraces reads the trace TSV at each of paths, read by readFile, as
-// ReadTrace reads it, named by its path, in the order of paths.
-func ReadTraces(paths []string, readFile func(path string) ([]byte, error)) ([]Trace, error) {
-	traces := make([]Trace, 0, len(paths))
-	for _, path := range paths {
-		bs, err := readFile(path)
-		if err != nil {
-			return nil, fmt.Errorf("tracechk.ReadTraces: %w", err)
-		}
-		t, err := ReadTrace(path, bytes.NewReader(bs))
-		if err != nil {
-			return nil, fmt.Errorf("tracechk.ReadTraces: %w", err)
-		}
-		traces = append(traces, t)
-	}
-	return traces, nil
 }
 
 // ReadTSV reads a trace: a TSV whose header is the column "event" and, in
