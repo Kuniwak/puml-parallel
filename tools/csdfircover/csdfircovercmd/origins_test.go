@@ -4,36 +4,39 @@ import (
 	"encoding/json"
 	"os"
 	"os/exec"
-	"path/filepath"
 	"strings"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v14/cli"
-	"github.com/Kuniwak/puml-parallel/v14/tools"
-	"github.com/Kuniwak/puml-parallel/v14/tools/csdfpromote/csdfpromotecmd"
+	"github.com/Kuniwak/puml-parallel/v14/cover"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/ircover"
 )
 
 // The jq program of the README joins each edge item of a promoted diagram
 // with the origins of its edge in the diagram's JSON, by its index.
+// testdata/receipts.json is what
+// csdfpromote -evaluator-go -format json examples/csdfpromote/RECEIPTS.puml
+// prints.
 func TestTheJqProgramOfTheReadmeJoinsTheOriginsOfEachEdgeItem(t *testing.T) {
 	if _, err := exec.LookPath("jq"); err != nil {
 		t.Skip("jq is not on the PATH")
 	}
 	// Setup
-	promote := cli.SpyProcInout()
-	if exit := tools.NewCommandFunc(csdfpromotecmd.NewParseOptionsFunc(), csdfpromotecmd.NewMainFunc())([]string{"-evaluator-go", "-format", "json", "../../../examples/csdfpromote/RECEIPTS.puml"}, promote.New()); exit != 0 {
-		t.Fatalf("csdfpromote: want 0, got %d: %s", exit, promote.Stderr.String())
-	}
-	ir := filepath.Join(t.TempDir(), "d.json")
-	if err := os.WriteFile(ir, []byte(promote.Stdout.String()), 0o644); err != nil {
+	ir := "testdata/receipts.json"
+	bs, err := os.ReadFile(ir)
+	if err != nil {
 		t.Fatal(err)
 	}
-	universe := cli.SpyProcInout()
-	if exit := tools.NewSubcommandFunc("csdfircover", Description, Subcommands())([]string{"universe", ir}, universe.New()); exit != 0 {
-		t.Fatalf("csdfircover: want 0, got %d: %s", exit, universe.Stderr.String())
+	d, err := core.UnmarshalDiagram(bs)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var universe strings.Builder
+	if err := cover.WriteKeys(&universe, ircover.New(d).Universe()); err != nil {
+		t.Fatal(err)
 	}
 	jq := exec.Command("jq", "-c", "--slurpfile", "ir", ir, "-f", "../../../examples/csdfpromote/origins.jq")
-	jq.Stdin = strings.NewReader(universe.Stdout.String())
+	jq.Stdin = strings.NewReader(universe.String())
 
 	// Execute
 	out, err := jq.Output()
