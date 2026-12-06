@@ -313,30 +313,43 @@ func TestIsabelleProvesTheRefinementOfAnInternalChoiceByAnExternalOne(t *testing
 		theorem   = "theorem refines_f: \"SpecProc <=F ImplProc\""
 	)
 	o := refinementObligation(t, "refinement_choice_f", obligationir.IRRefinementModeStableFailure, "testdata/choice_spec.puml", "testdata/choice_impl.puml", supplied{})
-	shipped, err := os.ReadFile(proofPath)
-	if err != nil {
-		t.Fatalf("ReadFile(%q) error = %v", proofPath, err)
-	}
-	before, after, ok := strings.Cut(o.isaSrc, theorem+"\n  oops")
-	if !ok {
-		t.Fatalf("the generated obligation states no %q", theorem)
-	}
-	src := string(shipped)
-	if !strings.HasPrefix(src, before) || !strings.HasSuffix(src, after) || len(src) < len(before)+len(after) {
-		t.Fatalf("%s is not the generated obligation with refines_f proved: write it again by csdfrefinement -m f -target isabelle and prove refines_f", proofPath)
-	}
-	proof := src[len(before) : len(src)-len(after)]
-	if !strings.Contains(proof, theorem) || strings.Contains(proof, "oops") || strings.Contains(proof, "sorry") {
-		t.Fatalf("%s does not prove refines_f:\n%s", proofPath, proof)
-	}
-	// refines_f alone would hold as well of an encoding that made every
-	// pair refine; the reverse, which fails, has to be proved false.
-	if !strings.Contains(proof, "theorem not_refines_f_reverse: \"~ (ImplProc <=F SpecProc)\"") {
-		t.Fatalf("%s does not prove that the reverse refinement fails", proofPath)
-	}
+	src := shippedProof(t, proofPath, o.isaSrc, theorem+"\n  oops", []string{theorem, "theorem not_refines_f_reverse: \"~ (ImplProc <=F SpecProc)\""}, []string{"oops", "sorry"})
 	if out, err := runIsabelle(t, cspDir, o, src); err != nil {
 		t.Fatalf("isabelle rejected %s: %v\n%s", proofPath, err, out)
 	}
+}
+
+// shippedProof reads the proof at path and checks that it is the generated
+// obligation with stated, the theorem left unproved, replaced by a proof:
+// one that states each of theorems and holds none of unproved. refines_f
+// alone would hold as well of an encoding that made every pair refine, so
+// theorems name the reverse refinement, proved false, too.
+func shippedProof(t *testing.T, path, generated, stated string, theorems, unproved []string) string {
+	t.Helper()
+	shipped, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatalf("ReadFile(%q) error = %v", path, err)
+	}
+	before, after, ok := strings.Cut(generated, stated)
+	if !ok {
+		t.Fatalf("the generated obligation states no %q", stated)
+	}
+	src := string(shipped)
+	if !strings.HasPrefix(src, before) || !strings.HasSuffix(src, after) || len(src) < len(before)+len(after) {
+		t.Fatalf("%s is not the generated obligation with refines_f proved: write it again by csdfrefinement -m f and prove refines_f", path)
+	}
+	proof := src[len(before) : len(src)-len(after)]
+	for _, th := range theorems {
+		if !strings.Contains(proof, th) {
+			t.Fatalf("%s does not state %q:\n%s", path, th, proof)
+		}
+	}
+	for _, u := range unproved {
+		if strings.Contains(proof, u) {
+			t.Fatalf("%s leaves a proof open by %q:\n%s", path, u, proof)
+		}
+	}
+	return src
 }
 
 // TestLeanRejectsABrokenObligation is the negative control for the Lean checks:
