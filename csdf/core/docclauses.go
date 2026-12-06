@@ -109,3 +109,32 @@ type Spell func(f clause.And, role Role, recorded *Language) (clause.And, error)
 func AsWritten(f clause.And, _ Role, _ *Language) (clause.And, error) {
 	return clause.And{Conjuncts: clause.Flat(f)}, nil
 }
+
+// SpellDiagram is d with every clause, the start edge's post, each edge's
+// guard and post and each end edge's guard, as spell writes it back in the
+// language d records; d is left as it is.
+func SpellDiagram(d *Diagram, spell Spell) (*Diagram, error) {
+	out := *d
+	var err error
+	if out.InitPost, err = spell(d.InitPost, RolePost, d.Language); err != nil {
+		return nil, err
+	}
+	out.Edges = make([]Edge, len(d.Edges))
+	for i, e := range d.Edges {
+		if e.Guard, err = spell(e.Guard, RoleGuard, d.Language); err != nil {
+			return nil, err
+		}
+		if e.Post, err = spell(e.Post, RolePost, d.Language); err != nil {
+			return nil, err
+		}
+		out.Edges[i] = e
+	}
+	out.Ends = make([]End, len(d.Ends))
+	for i, e := range d.Ends {
+		if e.Guard, err = spell(e.Guard, RoleGuard, d.Language); err != nil {
+			return nil, err
+		}
+		out.Ends[i] = e
+	}
+	return &out, nil
+}
