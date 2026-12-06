@@ -50,6 +50,36 @@ n --> a : make ; ; $x' = 0
 `,
 		},
 		{
+			name: "a family, written in the state its block is in",
+			d: &core.Diagram{
+				States: []string{"running"},
+				Vars:   map[string][]string{"running": {"users"}},
+				Types:  map[string]types.Type{"users": types.MapOf(types.Named("UserId"), types.Named("User"))},
+				Init:   "running",
+				Families: []core.FamilyStates{{
+					Map: "users", Key: "k", KeyType: types.Named("UserId"),
+					Init: "uNone", States: []string{"uNone", "uOn"},
+					Vars:   map[string][]string{"uOn": {"x"}},
+					Types:  map[string]types.Type{"x": types.Named("N")},
+					Blocks: map[string]string{"running": "runningUsers"},
+					Labels: map[string]string{"uOn": "On"},
+				}},
+			},
+			want: `@startuml
+state "running" as running {
+  running : users ; UserId ⇸ User
+  state "users : (k : UserId) ⇸ User" as runningUsers <<family>> {
+    state "uNone" as uNone
+    state "On" as uOn
+    uOn : x ; N
+    [*] --> uNone
+  }
+}
+[*] --> running
+@enduml
+`,
+		},
+		{
 			name: "a view of no state",
 			d: &core.Diagram{
 				States:   []string{"a"},

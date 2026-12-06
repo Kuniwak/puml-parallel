@@ -467,3 +467,34 @@ func TestReadBytesTreeKeepsTheNextStateFuncPostMode(t *testing.T) {
 		t.Errorf("ReadBytesTree: PostMode is %q, want %q", got.PostMode, core.PostModeNextStateFunc)
 	}
 }
+
+func TestReadRefusesAFamilyItCannotTellWhatAnInstanceIs(t *testing.T) {
+	const block = `  state "users : (k : UserId) ⇸ User" as runningUsers <<family>>`
+	cases := map[string]struct {
+		source, want string
+	}{
+		"a map no state declares": {
+			source: "@startuml\nstate \"running\" as running {\n" + block + " {\n    state \"n\" as n\n    [*] --> n\n  }\n}\n[*] --> running\n@enduml\n",
+			want:   "which no state declares",
+		},
+		"no block writing the local diagram": {
+			source: "@startuml\nstate \"running\" as running {\n  running : users ; UserId ⇸ User\n" + block + "\n}\n[*] --> running\n@enduml\n",
+			want:   "no <<family>> block of users writes its local diagram",
+		},
+		"an edge between local states": {
+			source: "@startuml\nstate \"running\" as running {\n  running : users ; UserId ⇸ User\n" + block + " {\n    state \"n\" as n\n    state \"o\" as o\n    [*] --> n\n    n --> o : go\n  }\n}\n[*] --> running\n@enduml\n",
+			want:   "holds its local states, their variables, its start edge and its observation only",
+		},
+	}
+	for name, c := range cases {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			_, err := readStep2(c.source)
+
+			// Assert
+			if err == nil || !strings.Contains(err.Error(), c.want) {
+				t.Errorf("err = %v, want one saying %q", err, c.want)
+			}
+		})
+	}
+}

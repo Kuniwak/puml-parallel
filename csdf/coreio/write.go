@@ -115,14 +115,63 @@ func writeObserves(b *strings.Builder, o *core.Observation) {
 }
 
 // writeState writes the state s of d: its declaration, labelled with its
-// label or its ID, and its variables with their types.
+// label or its ID, and its variables with their types; a state holding a
+// block of a family (core.FamilyStates.Blocks) is written with its
+// variables and its <<family>> blocks in braces, as a mode of the global
+// diagram holds its <<promote>> blocks.
 func writeState(b *strings.Builder, d *core.Diagram, s string) {
 	label, ok := d.Labels[s]
 	if !ok {
 		label = s
 	}
-	fmt.Fprintf(b, "state %q as %s\n", label, s)
-	writeVars(b, "", d, s)
+	var held []core.FamilyStates
+	for _, f := range d.Families {
+		if _, ok := f.Blocks[s]; ok {
+			held = append(held, f)
+		}
+	}
+	if len(held) == 0 {
+		fmt.Fprintf(b, "state %q as %s\n", label, s)
+		writeVars(b, "", d, s)
+		return
+	}
+	fmt.Fprintf(b, "state %q as %s {\n", label, s)
+	writeVars(b, "  ", d, s)
+	for _, f := range held {
+		writeFamily(b, d, f, s)
+	}
+	b.WriteString("}\n")
+}
+
+// writeFamily writes the <<family>> block of f in the state s, titled as
+// its <<promote>> block is: in the first state of d holding a block of f,
+// with the local states of f, their variables, its start edge to the
+// state that is absence and its observation; bodyless in another.
+func writeFamily(b *strings.Builder, d *core.Diagram, f core.FamilyStates, s string) {
+	title := fmt.Sprintf("%s : (%s : %s) ⇸ %s", f.Map, f.Key, f.KeyType, d.Types[f.Map].Val())
+	first := slices.IndexFunc(d.States, func(m string) bool { _, ok := f.Blocks[m]; return ok })
+	if d.States[first] != s {
+		fmt.Fprintf(b, "  state %q as %s <<family>>\n", title, f.Blocks[s])
+		return
+	}
+	fmt.Fprintf(b, "  state %q as %s <<family>> {\n", title, f.Blocks[s])
+	var observes strings.Builder
+	writeObserves(&observes, f.Observes)
+	for _, line := range strings.SplitAfter(observes.String(), "\n") {
+		if line != "" {
+			b.WriteString("    " + line)
+		}
+	}
+	local := &core.Diagram{Labels: f.Labels, Vars: f.Vars, Types: f.Types}
+	for _, ls := range f.States {
+		label, ok := f.Labels[ls]
+		if !ok {
+			label = ls
+		}
+		fmt.Fprintf(b, "    state %q as %s\n", label, ls)
+		writeVars(b, "    ", local, ls)
+	}
+	fmt.Fprintf(b, "    [*] --> %s\n  }\n", f.Init)
 }
 
 // writeVars writes the variables of the state s of d with their types, each
