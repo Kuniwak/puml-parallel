@@ -30,3 +30,13 @@ func TestFieldsAreTheKeysOfAConstructsForm(t *testing.T) {
 		})
 	}
 }
+
+func TestLanguagesGiveThePunctuationOfEachLanguageByMarkerVersion(t *testing.T) {
+	// Execute
+	got := constructs.Languages()
+
+	// Assert
+	if got["2"]["en"].Conjunction != " and " || got["2"]["ja"].Atom != [2]string{"[|", "|]"} || got["1"]["en"].Binding != "" {
+		t.Errorf("got %+v", got)
+	}
+}
