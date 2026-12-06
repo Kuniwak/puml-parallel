@@ -1,7 +1,6 @@
 package csdfcstincludecmd
 
 import (
-	"reflect"
 	"strings"
 	"testing"
 
@@ -9,6 +8,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/google/go-cmp/cmp"
+	"github.com/google/go-cmp/cmp/cmpopts"
 )
 
 func TestNewParseOptionsFuncOK(t *testing.T) {
@@ -65,9 +65,8 @@ func TestNewParseOptionsFuncOK(t *testing.T) {
 			if baseDir != testCase.BaseDir {
 				t.Errorf("want the base %q, got %q", testCase.BaseDir, baseDir)
 			}
-			opts.Base = nil
-			if !reflect.DeepEqual(testCase.Expected, opts) {
-				t.Error(cmp.Diff(testCase.Expected, opts))
+			if diff := cmp.Diff(testCase.Expected, opts, cmpopts.IgnoreFields(Options{}, "Base")); diff != "" {
+				t.Error(diff)
 			}
 		})
 	}
