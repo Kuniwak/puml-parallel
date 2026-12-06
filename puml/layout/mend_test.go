@@ -101,8 +101,14 @@ func TestCompareTellsHowTheDrawingDiffersFromItsSource(t *testing.T) {
 }
 
 func TestCompareRefusesADrawingWithoutItsSource(t *testing.T) {
+	// Setup
 	doc := Layout(parse(t, drawnSource, nil), Options{})
-	if _, err := Compare(doc); !errors.Is(err, ErrNoSource) {
+
+	// Execute
+	_, err := Compare(doc)
+
+	// Assert
+	if !errors.Is(err, ErrNoSource) {
 		t.Errorf("want ErrNoSource, got %v", err)
 	}
 }
@@ -378,15 +384,55 @@ func TestMendAddsASelfLoopAroundTheLoopsOfItsState(t *testing.T) {
 	}
 }
 
-func TestCompareRefusesADrawingThatDrawsAStateTwice(t *testing.T) {
-	doc := drawnFrom(t, drawnSource)
-	twice := byName(doc, "a")
-	twice.ID = "ent0099"
-	doc.Groups = append(doc.Groups, twice)
-
-	_, err := Compare(doc)
-
-	if err == nil || !strings.Contains(err.Error(), `"a"`) {
-		t.Errorf("want an error naming the state a, got %v", err)
+func TestCompareRefusesADrawingItCannotMatchWithItsSource(t *testing.T) {
+	tests := map[string]struct {
+		edit func(doc *Doc)
+		want string
+	}{
+		"a state drawn twice": {
+			edit: func(doc *Doc) {
+				twice := byName(*doc, "a")
+				twice.ID = "ent0099"
+				doc.Groups = append(doc.Groups, twice)
+			},
+			want: `the state "a" twice`,
+		},
+		"a link from a state not drawn": {
+			edit: func(doc *Doc) { linkOf(doc).From = "ent0099" },
+			want: `"ent0099"`,
+		},
+		"a link to a state not drawn": {
+			edit: func(doc *Doc) { linkOf(doc).To = "ent0099" },
+			want: `"ent0099"`,
+		},
+		"a group of a class no drawing has": {
+			edit: func(doc *Doc) { doc.Groups[0].Class = "ghost" },
+			want: `"ghost"`,
+		},
 	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			doc := drawnFrom(t, drawnSource)
+			tt.edit(&doc)
+
+			// Execute
+			_, err := Compare(doc)
+
+			// Assert
+			if err == nil || !strings.Contains(err.Error(), tt.want) {
+				t.Errorf("want an error telling %s, got %v", tt.want, err)
+			}
+		})
+	}
+}
+
+// linkOf is the first link doc draws.
+func linkOf(doc *Doc) *Group {
+	for i := range doc.Groups {
+		if doc.Groups[i].Class == ClassLink {
+			return &doc.Groups[i]
+		}
+	}
+	panic("the drawing draws no link")
 }

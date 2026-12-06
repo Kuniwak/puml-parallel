@@ -75,6 +75,9 @@ func compared(doc Doc) (Mismatch, Doc, *state.Diagram, error) {
 	if err != nil {
 		return Mismatch{}, Doc{}, nil, fmt.Errorf("layout.Compare: the source of the drawing: %w", err)
 	}
+	if err := matchable(doc); err != nil {
+		return Mismatch{}, Doc{}, nil, fmt.Errorf("layout.Compare: %w", err)
+	}
 	fresh := outline(d)
 	m := Mismatch{Warnings: d.Warnings}
 	drawnStates, err := statesOf(doc)
@@ -116,6 +119,33 @@ func compared(doc Doc) (Mismatch, Doc, *state.Diagram, error) {
 		}
 	}
 	return m, fresh, d, nil
+}
+
+// matchable refuses doc unless each of its groups is of a class a drawing
+// has and each of its links goes between states it draws, so that every
+// group can be matched with the source, or told apart from it.
+func matchable(doc Doc) error {
+	drawn := map[string]bool{}
+	for _, g := range doc.Groups {
+		switch g.Class {
+		case ClassEntity, ClassCluster, ClassStart, ClassEnd:
+			drawn[g.ID] = true
+		case ClassLink, ClassNote, ClassTitle:
+		default:
+			return fmt.Errorf("the drawing has the group %s of the class %q, which no drawing has", g.ID, g.Class)
+		}
+	}
+	for _, g := range doc.Groups {
+		if g.Class != ClassLink {
+			continue
+		}
+		for _, end := range []string{g.From, g.To} {
+			if !drawn[end] {
+				return fmt.Errorf("the drawing has the link %s at %q, which it draws no state as", g.ID, end)
+			}
+		}
+	}
+	return nil
 }
 
 // statesOf are the states doc draws by their qualified names, refused when

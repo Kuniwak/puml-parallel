@@ -110,10 +110,27 @@ func TestNewMainFuncTellsHowTheDrawingDiffersFromItsSource(t *testing.T) {
 func TestNewMainFuncRefuses(t *testing.T) {
 	noSource := drawn(t, source, source)
 	noSource.Source = nil
+	astray := drawn(t, source, source)
+	for i := range astray.Groups {
+		if astray.Groups[i].Class == layout.ClassLink {
+			astray.Groups[i].To = "ent0099"
+			break
+		}
+	}
 	tests := map[string]struct{ stdin, want string }{
 		"no JSON":                      {stdin: "@startuml\n@enduml\n", want: "JSON"},
 		"another version":              {stdin: `{"kind": "puml-layout", "version": 1}`, want: "reads version 2"},
 		"a drawing without its source": {stdin: asJSON(t, noSource), want: "lay it out again with pumllayout"},
+		"a link to a state not drawn":  {stdin: asJSON(t, astray), want: `"ent0099"`},
+	}
+	for name, tt := range tests {
+		t.Run(name+", rewriting", func(t *testing.T) {
+			status, _, stderr := run(t, []string{"-rewrite"}, tt.stdin)
+
+			if status != 2 || !strings.Contains(stderr, tt.want) {
+				t.Errorf("want 2 telling %q, got %d %q", tt.want, status, stderr)
+			}
+		})
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
