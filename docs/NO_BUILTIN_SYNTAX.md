@@ -18,7 +18,7 @@ csdf/bmc/gomarkers) and its marker package (csdf/bmc/csdfbuiltin), and
 the Go walk, csdfirbmc go and the compiled checker reading markers into the
 same tree; csdfparallel, csdfhide and csdfpromote taking a glue
 (csdf/rendering); the Japanese and English natural-language glues (marker
-version 2, reading version 1, csdfbmc/nl_glue.py), their templates in the construct table
+version 2, reading version 1, csdf/bmc/nlglue and csdfbmc/nl_glue.py), their templates in the construct table
 (csdfbmc/constructs/constructs.json); the reference proof glue's markers
 (marker version 2, csdfbmc/prover_markers.py), answered by
 csdfbmc.prover_glue; the `and` of a conjunction holding a marker in the
@@ -361,8 +361,10 @@ by accident. If not reading an atom costs only an optimisation, the atom
 is not read.
 
 Reference natural-language glues for Japanese and English ship with the
-tools, as the Python module `csdfbmc.nl_glue ja` and `csdfbmc.nl_glue en`,
-which the composing tools take by `-evaluator-module`. Their templates are
+tools, as the commands `csdfglue-ja` and `csdfglue-en`, written in Go
+(csdf/bmc/nlglue), which the composing tools take by `-evaluator`; the
+Python module `csdfbmc.nl_glue ja` and `csdfbmc.nl_glue en`, taken by
+`-evaluator-module`, answers alike, byte for byte. Their templates are
 the construct table's `templates` (csdfbmc/constructs/constructs.json), and
 their punctuation csdfbmc/constructs/languages.json.
 
@@ -689,7 +691,7 @@ holes as its reads, nothing determined.
   which the browser reads the diagram, so the browser needs no glue to
   lift. A prose version given by `-prose LANG=FILE` is
   lifted through the glue `-prose-evaluator` or `-prose-evaluator-module`
-  names for LANG, such as `csdfbmc.nl_glue LANG`, so that its constructs
+  names for LANG, such as `csdfglue-LANG`, so that its constructs
   are shown as such. No tool chooses a glue of its own. A diagram recording no language holds no
   marker: a tool given a glue reads it through that glue, which may split
   its conjunctions, and reads nothing in it as a marker; a tool given none

@@ -211,8 +211,8 @@ written as an `exists` marker whose bound field is the bound hole `?x`, named
 afresh against every word of the clause's text.
 
 ```console
-$ csdfhide -evaluator-module 'csdfbmc.nl_glue en' -channels 'showPurchasable' examples/csdfparallel/vending_machine.puml
-$ csdfparallel -evaluator-module 'csdfbmc.nl_glue en' -sync 'insert;showAvailable;showPurchasable;choose;drop' examples/csdfparallel/user.puml examples/csdfparallel/vending_machine.puml | csdfhide -evaluator-module 'csdfbmc.nl_glue en' -channels 'showAvailable;showPurchasable' -
+$ csdfhide -evaluator csdfglue-en -channels 'showPurchasable' examples/csdfparallel/vending_machine.puml
+$ csdfparallel -evaluator csdfglue-en -sync 'insert;showAvailable;showPurchasable;choose;drop' examples/csdfparallel/user.puml examples/csdfparallel/vending_machine.puml | csdfhide -evaluator csdfglue-en -channels 'showAvailable;showPurchasable' -
 ```
 
 Channels that do not occur in the diagram are ignored. A file argument, a `-`
@@ -231,8 +231,8 @@ state per map, a note per `sync` or `constrain` — so the hand-written global
 diagram still renders, and the picture shows the promotion.
 
 ```console
-$ csdfpromote -evaluator-module 'csdfbmc.nl_glue ja' examples/csdfpromote/RECEIPTS.puml
-$ csdfpromote -evaluator-module 'csdfbmc.nl_glue ja' -lint-only -Werror examples/csdfpromote/RECEIPTS.puml
+$ csdfpromote -evaluator csdfglue-ja examples/csdfpromote/RECEIPTS.puml
+$ csdfpromote -evaluator csdfglue-ja -lint-only -Werror examples/csdfpromote/RECEIPTS.puml
 ```
 
 Every predicate of the expansion is its clauses joined by the connective ` ∧ `
@@ -257,7 +257,7 @@ The PUML expansion is read by `csdflivelockfree`, `csdfrefinement`,
 `csdftracechk` and `csdftranstable`.
 
 ```console
-$ csdfpromote -evaluator-module 'csdfbmc.nl_glue ja' -format json examples/csdfpromote/RECEIPTS.puml
+$ csdfpromote -evaluator csdfglue-ja -format json examples/csdfpromote/RECEIPTS.puml
 ```
 
 #### Dropping maps
@@ -269,7 +269,7 @@ families and the variables of the maps `$drop` names, and every conjunct of
 a guard or a post whose arguments, at any depth, read one of them.
 
 ```console
-$ csdfpromote -evaluator-module 'csdfbmc.nl_glue ja' -format json examples/csdfpromote/RECEIPTS.puml \
+$ csdfpromote -evaluator csdfglue-ja -format json examples/csdfpromote/RECEIPTS.puml \
     | jq --argjson drop '["cycles"]' -f examples/csdfpromote/drop_maps.jq
 ```
 
@@ -298,8 +298,8 @@ on their shared channels, piped to `csdfhide -channels
 through a glue providing `rendering`.
 
 ```console
-$ csdfcompplantuml -evaluator-module 'csdfbmc.nl_glue en' examples/csdfparallel/user_vending_machine_tree.json
-$ csdfcompplantuml -evaluator-module 'csdfbmc.nl_glue en' -base examples/csdfparallel < examples/csdfparallel/user_vending_machine_tree.json
+$ csdfcompplantuml -evaluator csdfglue-en examples/csdfparallel/user_vending_machine_tree.json
+$ csdfcompplantuml -evaluator csdfglue-en -base examples/csdfparallel < examples/csdfparallel/user_vending_machine_tree.json
 ```
 
 ```json
@@ -333,8 +333,8 @@ name.
 instead they record the command that generated it:
 
 ```console
-$ csdfparallel -evaluator-module 'csdfbmc.nl_glue en' -sync 'insert;showAvailable;showPurchasable;choose;drop' examples/csdfparallel/user.puml examples/csdfparallel/vending_machine.puml | head -1
-@startuml auto-generated-by: csdfparallel -evaluator-module 'csdfbmc.nl_glue en' -sync 'insert;showAvailable;showPurchasable;choose;drop' examples/csdfparallel/user.puml examples/csdfparallel/vending_machine.puml
+$ csdfparallel -evaluator csdfglue-en -sync 'insert;showAvailable;showPurchasable;choose;drop' examples/csdfparallel/user.puml examples/csdfparallel/vending_machine.puml | head -1
+@startuml auto-generated-by: csdfparallel -evaluator csdfglue-en -sync 'insert;showAvailable;showPurchasable;choose;drop' examples/csdfparallel/user.puml examples/csdfparallel/vending_machine.puml
 ```
 
 Arguments are quoted the way a POSIX shell needs them, so the recorded line can
@@ -723,7 +723,7 @@ language, is carried only by a glue of that language, and csdflint exits
 ```console
 $ csdflint -rewrite -evaluator-go old.puml
 $ csdflint -rewrite -evaluator-module csdfbmc.python_glue old.puml
-$ csdflint -rewrite -evaluator-module "csdfbmc.nl_glue ja" old.puml
+$ csdflint -rewrite -evaluator csdfglue-ja old.puml
 ```
 
 ## Livelock freedom
@@ -748,7 +748,7 @@ $ csdflivelockfree examples/csdfparallel/vending_machine.puml
 $ csdflivelockfree -target lean examples/csdfparallel/vending_machine.puml
 $ csdflivelockfree -target isabelle examples/csdfparallel/vending_machine.puml
 $ csdfparallel -evaluator-go a.puml b.puml | csdflivelockfree -
-$ csdfpromote -evaluator-module 'csdfbmc.nl_glue ja' examples/csdfpromote/RECEIPTS.puml | csdflivelockfree -evaluator-module 'csdfbmc.nl_glue ja' -target lean -
+$ csdfpromote -evaluator csdfglue-ja examples/csdfpromote/RECEIPTS.puml | csdflivelockfree -evaluator csdfglue-ja -target lean -
 ```
 
 [examples/csdflivelockfree](./examples/csdflivelockfree) holds a countdown
@@ -2330,7 +2330,7 @@ language it is shown in, else the English one, else the other. The language
 is the one `-prose` gives, never read from the file name. A prose version
 recording a language other than go is lifted through the glue
 `-prose-evaluator` or `-prose-evaluator-module` names for its language, such
-as `-prose-evaluator-module "ja=csdfbmc.nl_glue ja"`, which runs python3. The prose's constructs, such as those `csdfpromote` writes, are
+as `-prose-evaluator "ja=csdfglue-ja"`. The prose's constructs, such as those `csdfpromote` writes, are
 spelled in that language as `csdfdecorate` spells them; a clause that cannot be
 spelled is refused. The Details tab shows a clause one conjunct to a line,
 each after the first led by the language's word for "and" (an engine's
