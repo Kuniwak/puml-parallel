@@ -613,6 +613,12 @@ class Diagram:
     families: dict[str, Family] = field(default_factory=dict)   # map -> its family, for a promoted diagram
     types: dict[str, str] = field(default_factory=dict)   # state variable -> its type, as types.Parse reads it
     channels: dict[str, tuple[str, ...]] = field(default_factory=dict)   # channel -> the types of its fields
+    annotations: dict[str, object] = field(default_factory=dict)   # pass -> what it found, which carries no meaning
+
+    def removed(self) -> dict[str, list[str]]:
+        """The variables each pass removed from the diagram, by the pass's
+        name, as its annotation says ({"removed": [...]})."""
+        return {p: list(a["removed"]) for p, a in self.annotations.items() if isinstance(a, dict) and "removed" in a}
 
     @classmethod
     def from_json(cls, d: dict) -> "Diagram":
@@ -620,7 +626,7 @@ class Diagram:
             raise ValueError(f"the diagram JSON is version {d.get('version') if isinstance(d, dict) else None!r}, but csdfirbmc reads "
                              f"version {VERSION}; write it with csdfpromote -format json of this release")
         _fields(d, "the diagram", ("version", "name", "states", "labels", "vars", "channels", "init", "init_post", "init_line", "edges", "ends", "assumes", "families"),
-                ("language",))
+                ("language", "annotations"))
         types: dict[str, str] = {}
         vars_ = {s: _typed_vars(d["vars"][s], f"the state {s}", types) for s in d["states"]}
         if not isinstance(d["channels"], dict) or not all(isinstance(ts, list) and all(isinstance(t, str) and t for t in ts) for ts in d["channels"].values()):
@@ -663,7 +669,7 @@ class Diagram:
         return cls(name=d["name"], states=list(d["states"]), labels=dict(d["labels"]),
                    vars=vars_, start=d["init"], start_post=start_post,
                    edges=edges, ends=ends, assumptions=[_fields(a, "an assume note", ("id", "text")) for a in d["assumes"]],
-                   families=families, types=types, channels=channels)
+                   families=families, types=types, channels=channels, annotations=dict(d.get("annotations", {})))
 
     @classmethod
     def load(cls, path: str) -> "Diagram":

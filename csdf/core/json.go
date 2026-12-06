@@ -44,6 +44,9 @@ type DiagramDoc struct {
 	// Language is the language the diagram records, left out when it
 	// records none (Diagram.Language).
 	Language *Language `json:"language,omitempty"`
+	// Annotations are the diagram's (Diagram.Annotations), left out when
+	// it has none.
+	Annotations map[string]json.RawMessage `json:"annotations,omitempty"`
 }
 
 // FamilyDoc is the family of the map Map (FamilyStates): the ID
@@ -486,6 +489,24 @@ func kindNames(variants []variant) string {
 	return strings.Join(names[:len(names)-1], ", ") + " and " + names[len(names)-1]
 }
 
+// compacted are annotations, each with no space but in its strings; nil
+// for none.
+func compacted(annotations map[string]json.RawMessage) map[string]json.RawMessage {
+	if len(annotations) == 0 {
+		return nil
+	}
+	out := make(map[string]json.RawMessage, len(annotations))
+	for k, raw := range annotations {
+		var b bytes.Buffer
+		if err := json.Compact(&b, raw); err != nil {
+			out[k] = raw // decoded as JSON already; never reached
+			continue
+		}
+		out[k] = b.Bytes()
+	}
+	return out
+}
+
 // strict decodes raw into v, refusing a key v has no field for.
 func strict(raw []byte, v any) error {
 	dec := json.NewDecoder(bytes.NewReader(raw))
@@ -550,7 +571,7 @@ func diagramDocOf(d *Diagram) (DiagramDoc, error) {
 		Labels: map[string]string{}, Vars: map[string][]VarDoc{}, Channels: map[string][]string{},
 		Init: d.Init, InitLine: d.InitLine,
 		Edges: []EdgeDoc{}, Ends: []EndDoc{}, Assumes: []AssumptionDoc{}, Families: []FamilyDoc{},
-		Language: d.Language,
+		Language: d.Language, Annotations: maps.Clone(d.Annotations),
 	}
 	var err error
 	for _, f := range d.Families {
@@ -623,7 +644,7 @@ func (doc DiagramDoc) diagram() (*Diagram, error) {
 		return nil, fmt.Errorf("version %d, but this reads version %d", doc.Version, DiagramJSONVersion)
 	}
 	d := &Diagram{Name: doc.Name, States: append([]string{}, doc.States...), Vars: map[string][]string{},
-		Init: doc.Init, InitLine: doc.InitLine, Language: doc.Language}
+		Init: doc.Init, InitLine: doc.InitLine, Language: doc.Language, Annotations: compacted(doc.Annotations)}
 	if len(doc.Labels) > 0 {
 		d.Labels = make(map[string]string, len(doc.Labels))
 		for s, l := range doc.Labels {
