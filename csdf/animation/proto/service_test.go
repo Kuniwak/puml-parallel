@@ -211,7 +211,7 @@ func TestHandleSelectShowsTheClausesCanonically(t *testing.T) {
 
 	// Assert
 	want := []Transition{{Index: 0, Event: "insert?coin", Channel: "insert", Fields: []EventField{{Dir: "?", Name: "coin"}}, Dst: "s1", DstName: "Done",
-		Guard: "@ne(count, 9) ∧ $count >= 0", Post: "$result' is done", PostFrame: animation.Frame{Rest: "$result' is done"}, Line: 8}}
+		Guard: "@ne(count, 9) ∧ $count >= 0", GuardLines: []string{"@ne(count, 9)", "$count >= 0"}, Post: "$result' is done", PostFrame: animation.Frame{Rest: "$result' is done", RestLines: []string{"$result' is done"}}, Line: 8}}
 	if diff := cmp.Diff(want, decodeView(t, resp).Transitions); diff != "" {
 		t.Errorf("transitions mismatch (-want +got):\n%s", diff)
 	}
@@ -679,7 +679,7 @@ func TestHandleEndEndsTheRunAtAnEndEdge(t *testing.T) {
 	if strings.Contains(read.Output, "Deadlock") || !strings.Contains(read.Output, "Ends:\n  [0] end the run\n      Guard: @eq(a, a)\n") {
 		t.Errorf("read output = %q, want the end edge and no deadlock", read.Output)
 	}
-	if diff := cmp.Diff([]End{{Index: 0, Guard: "@eq(a, a)"}}, decodeView(t, read).Ends); diff != "" {
+	if diff := cmp.Diff([]End{{Index: 0, Guard: "@eq(a, a)", GuardLines: []string{"@eq(a, a)"}}}, decodeView(t, read).Ends); diff != "" {
 		t.Errorf("ends mismatch (-want +got):\n%s", diff)
 	}
 	if !ended.OK || decodeView(t, ended).Mode != "ended" || !strings.Contains(ended.Output, "Ended: the run terminates at Idle.") {
@@ -878,7 +878,7 @@ func TestSessionNewReadsTheMarkersOfTheDiagramByTheServicesLift(t *testing.T) {
 	lifted := errors.New("lifted")
 	service := NewService("test-version", false, AnyEnvironment, animation.NoSuggesters, func(clause.And, core.Role, *core.Language) (clause.And, error) {
 		return clause.And{}, lifted
-	})
+	}, core.AsWritten)
 
 	// Execute
 	resp := service.Handle(Request{Command: CommandSessionNew, Content: []byte(twoStateDiagram)})
@@ -903,7 +903,7 @@ func TestSessionNewReadsTheContentWithTheClausesLiftedInPlaceOfItsOwnLift(t *tes
 	}
 	service := NewService("test-version", false, AnyEnvironment, animation.NoSuggesters, func(clause.And, core.Role, *core.Language) (clause.And, error) {
 		return clause.And{}, errors.New("lifted again")
-	})
+	}, core.AsWritten)
 
 	// Execute
 	resp := service.Handle(Request{Command: CommandSessionNew, Content: []byte(source), Lifted: lifted})
@@ -914,10 +914,60 @@ func TestSessionNewReadsTheContentWithTheClausesLiftedInPlaceOfItsOwnLift(t *tes
 	}
 }
 
+// testLift reads the Go glue's markers of the diagrams of these tests.
+var testLift = gomarkers.LiftRecorded(func(clause.And, core.Role, *core.Language) (clause.And, error) {
+	return clause.And{}, errors.New("a test diagram records a language other than go")
+})
+
 // newService is NewService reading the Go glue's markers of the diagrams
-// of these tests.
+// of these tests, their clauses shown as written.
 func newService(version string, debug bool, check EnvironmentCheck, suggesters animation.SuggesterFactory) *Service {
-	return NewService(version, debug, check, suggesters, gomarkers.LiftRecorded(func(clause.And, core.Role, *core.Language) (clause.And, error) {
-		return clause.And{}, errors.New("a test diagram records a language other than go")
-	}))
+	return NewService(version, debug, check, suggesters, testLift, core.AsWritten)
+}
+
+// marked writes each conjunct of a clause back marked: an atom followed by
+// " !", a construct upper-cased.
+func marked(f clause.And, _ core.Role, _ *core.Language) (clause.And, error) {
+	var out clause.And
+	for _, c := range clause.Flat(f) {
+		if a, ok := c.(clause.Atom); ok {
+			out.Conjuncts = append(out.Conjuncts, clause.Atom{Parts: append(append([]clause.Part{}, a.Parts...), clause.Text(" !"))})
+			continue
+		}
+		text := strings.ToUpper(animation.ClauseText(clause.And{Conjuncts: []clause.Formula{c}}))
+		out.Conjuncts = append(out.Conjuncts, clause.Atom{Parts: []clause.Part{clause.Text(text)}})
+	}
+	return out, nil
+}
+
+func TestHandleShowsTheClausesAConjunctToALineAsTheServicesSpellWritesThemBack(t *testing.T) {
+	// Setup
+	service := NewService("test-version", false, AnyEnvironment, animation.NoSuggesters, testLift, marked)
+	created := service.Handle(Request{Command: CommandSessionNew, Path: "diagram.puml", Content: []byte(twoStateDiagram)})
+	if !created.OK {
+		t.Fatalf("session_new failed: %s", created.Error)
+	}
+
+	// Execute
+	start := service.Handle(Request{Command: CommandRead, Session: created.Session})
+	entered := service.Handle(Request{Command: CommandStatevar, Session: created.Session, Values: "[0]"})
+
+	// Assert
+	pending := decodeView(t, start).Pending
+	if diff := cmp.Diff([]string{"$count' = 0 !"}, pending.PostFrame.RestLines); diff != "" {
+		t.Errorf("pending post lines mismatch (-want +got):\n%s", diff)
+	}
+	if !strings.Contains(start.Output, "Post Condition:\n  $count' = 0 !\n") {
+		t.Errorf("the value prompt does not show the post written back:\n%s", start.Output)
+	}
+	tr := decodeView(t, entered).Transitions[0]
+	if diff := cmp.Diff([]string{"@NE(COUNT, 9)", "$count >= 0 !"}, tr.GuardLines); diff != "" {
+		t.Errorf("transition guard lines mismatch (-want +got):\n%s", diff)
+	}
+	if diff := cmp.Diff([]string{"$result' is done !"}, tr.PostFrame.RestLines); diff != "" {
+		t.Errorf("transition post lines mismatch (-want +got):\n%s", diff)
+	}
+	if !strings.Contains(entered.Output, "      Guard: @NE(COUNT, 9)\n             $count >= 0 !\n") {
+		t.Errorf("the state does not show the guard written back:\n%s", entered.Output)
+	}
 }

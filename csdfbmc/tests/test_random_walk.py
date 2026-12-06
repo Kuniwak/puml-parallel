@@ -15,14 +15,14 @@ def unstepped():
     pass
 
 
-def walks(d, checks=None, max_depth=10, weights=None, seed=1, stepped=unstepped, **options):
+def walks(d, checks, max_depth=10, weights=None, seed=1, stepped=unstepped, **options):
     return RandomWalks(fixture.explorer(d, checks, **options), max_depth=max_depth, weights=weights or {}, seed=seed, stepped=stepped)
 
 
 class RandomWalkTest(unittest.TestCase):
     def test_reports_a_state_with_no_way_out_as_a_deadlock_with_its_trace(self):
         # Execute
-        got = walks(COUNTER).run(1)
+        got = walks(COUNTER, fixture.NO_CHECKS).run(1)
 
         # Assert
         self.assertEqual([("b", (), ())], got.result.deadlocks)
@@ -30,7 +30,7 @@ class RandomWalkTest(unittest.TestCase):
 
     def test_a_walk_ends_at_the_depth_given(self):
         # Execute
-        got = walks(BUMPING, max_depth=5, weights={"stop": 0}).run(3)
+        got = walks(BUMPING, fixture.NO_CHECKS, max_depth=5, weights={"stop": 0}).run(3)
 
         # Assert
         self.assertEqual([], got.result.deadlocks)
@@ -38,7 +38,7 @@ class RandomWalkTest(unittest.TestCase):
 
     def test_counts_the_events_fired_and_says_those_never_fired(self):
         # Execute
-        got = walks(BUMPING, max_depth=5, weights={"stop": 0}).run(3)
+        got = walks(BUMPING, fixture.NO_CHECKS, max_depth=5, weights={"stop": 0}).run(3)
 
         # Assert
         self.assertEqual(15, sum(got.fired.values()))
@@ -49,8 +49,8 @@ class RandomWalkTest(unittest.TestCase):
         d = diagram({"a": []}, "a", edges=[edge("a", "a", "x"), edge("a", "a", "y")])
 
         # Execute
-        light = walks(d, max_depth=1, weights={"y": 1}).run(400)
-        heavy = walks(d, max_depth=1, weights={"y": 9}).run(400)
+        light = walks(d, fixture.NO_CHECKS, max_depth=1, weights={"y": 1}).run(400)
+        heavy = walks(d, fixture.NO_CHECKS, max_depth=1, weights={"y": 9}).run(400)
 
         # Assert
         self.assertLess(light.fired["y"], 260)
@@ -58,7 +58,7 @@ class RandomWalkTest(unittest.TestCase):
 
     def test_a_seed_gives_the_same_walks_whatever_order_they_are_taken_in(self):
         # Setup
-        rw = walks(BUMPING, max_depth=6)
+        rw = walks(BUMPING, fixture.NO_CHECKS, max_depth=6)
 
         # Execute
         forward = [rw.walk(i).events() for i in range(5)]
@@ -66,7 +66,7 @@ class RandomWalkTest(unittest.TestCase):
 
         # Assert
         self.assertEqual(forward, list(reversed(backward)))
-        self.assertNotEqual(forward, [walks(BUMPING, max_depth=6, seed=2).walk(i).events() for i in range(5)])
+        self.assertNotEqual(forward, [walks(BUMPING, fixture.NO_CHECKS, max_depth=6, seed=2).walk(i).events() for i in range(5)])
 
     def test_reports_a_broken_invariant_and_ends_the_walk_there(self):
         # Setup
@@ -83,7 +83,7 @@ class RandomWalkTest(unittest.TestCase):
 
     def test_a_finding_met_again_is_kept_once(self):
         # Execute
-        got = walks(COUNTER).run(5)
+        got = walks(COUNTER, fixture.NO_CHECKS).run(5)
 
         # Assert
         self.assertEqual([("b", (), ())], got.result.deadlocks)
@@ -94,7 +94,7 @@ class RandomWalkTest(unittest.TestCase):
         updates = []
 
         # Execute
-        walks(COUNTER).run(2, progress=lambda **counts: updates.append(counts))
+        walks(COUNTER, fixture.NO_CHECKS).run(2, progress=lambda **counts: updates.append(counts))
 
         # Assert
         self.assertEqual([{"walks": 1, "deepest": 3, "findings": 1},
@@ -103,7 +103,7 @@ class RandomWalkTest(unittest.TestCase):
     def test_tells_each_step_as_it_is_taken_before_the_walk_ends(self):
         # Setup: the walk of COUNTER takes 3 steps.
         seen = []
-        w = walks(COUNTER, stepped=lambda: seen.append(len(seen) + 1))
+        w = walks(COUNTER, fixture.NO_CHECKS, stepped=lambda: seen.append(len(seen) + 1))
 
         # Execute
         got = w.walk(0)
@@ -113,7 +113,7 @@ class RandomWalkTest(unittest.TestCase):
         self.assertEqual(3, len(got.steps))
 
     def test_the_progress_counts_no_bound_reached_as_a_finding(self):
-        from csdfbmc.checks import Checks
+        from csdfbmc.checks import NO_CODE, Checks
         from csdfbmc.tests.fixture import atom, bound, builtin, end, exists
         from csdfbmc.values import sample
         from csdfbmc.tests.test_explore import OPENING
@@ -122,7 +122,7 @@ class RandomWalkTest(unittest.TestCase):
         updates = []
 
         # Execute
-        got = walks(d, Checks(types={"k": sample(["a"], beyond=["b"])}), max_depth=30).run(1, progress=lambda **counts: updates.append(counts))
+        got = walks(d, Checks(code=NO_CODE, types={"k": sample(["a"], beyond=["b"])}), max_depth=30).run(1, progress=lambda **counts: updates.append(counts))
 
         # Assert
         self.assertNotEqual([], got.result.bound_reached)

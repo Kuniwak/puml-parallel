@@ -76,3 +76,27 @@ func Substitute(f Formula, v Free, t Term) (And, error) {
 		return u
 	})), nil
 }
+
+// SubstituteAll replaces every free variable of bound in f, with its
+// priming, by its term at once. Under each binder of f a term's indices are
+// shifted past it, so the binder captures none of them.
+func SubstituteAll(f Formula, bound map[Free]Term) Formula {
+	return MapFormula(f, 0, func(v Term, depth int) Term {
+		if free, ok := v.(Free); ok {
+			if t, ok := bound[free]; ok {
+				return Shift(t, depth)
+			}
+		}
+		return v
+	})
+}
+
+// Shift is t with each of its indices shifted past depth binders.
+func Shift(t Term, depth int) Term {
+	return MapTerm(t, 0, func(v Term, _ int) Term {
+		if b, ok := v.(Bound); ok {
+			return Bound{Index: b.Index + depth}
+		}
+		return v
+	})
+}

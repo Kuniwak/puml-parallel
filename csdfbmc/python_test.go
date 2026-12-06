@@ -132,9 +132,15 @@ func TestPythonUnitTestsPass(t *testing.T) {
 	for _, module := range modules {
 		t.Run(filepath.Base(module), func(t *testing.T) {
 			t.Parallel()
+			// Setup
 			cmd := pythonCommand(t, csdfbmc.ModuleArgs("..", "unittest", "discover", "-s", "tests", "-t", "..", "-p", filepath.Base(module)))
 			cmd.Dir = "."
-			if out, err := cmd.CombinedOutput(); err != nil {
+
+			// Execute
+			out, err := cmd.CombinedOutput()
+
+			// Assert
+			if err != nil {
 				t.Fatalf("python unit tests failed: %v\n%s", err, out)
 			}
 		})

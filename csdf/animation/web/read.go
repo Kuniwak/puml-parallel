@@ -1,0 +1,88 @@
+package web
+
+import (
+	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
+
+	"github.com/Kuniwak/puml-parallel/v14/csdf/animation"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/proto"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/gomarkers"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
+	"github.com/Kuniwak/puml-parallel/v14/pngsrc"
+)
+
+// Lift reads the markers of a diagram as the page explores it, in the
+// browser, which holds only the Go glue's table: a diagram recording
+// another language is refused.
+var Lift = gomarkers.LiftRecorded(func(_ clause.And, _ core.Role, l *core.Language) (clause.And, error) {
+	return clause.And{}, fmt.Errorf("the diagram records the language %s %s, but the page explores it in the browser, which reads only the Go glue's markers", l.Name, l.Version)
+})
+
+// ReadDiagram reads the diagram file is, a .puml text or a .png, as the
+// session explores it: its source, the source of every file a promotion in
+// it includes, by the path its !include writes, read relative to file, and
+// the diagram, its markers read by Lift.
+func ReadDiagram(file string) (string, map[string]string, *core.Diagram, error) {
+	return ReadDiagramLifted(file, Lift)
+}
+
+// ReadDiagramLifted reads the diagram file is as ReadDiagram does, its
+// markers read by lift.
+func ReadDiagramLifted(file string, lift coreio.Lift) (string, map[string]string, *core.Diagram, error) {
+	raw, err := os.ReadFile(file)
+	if err != nil {
+		return "", nil, nil, fmt.Errorf("cannot read the diagram: %w", err)
+	}
+	source, err := pngsrc.Extract(raw)
+	if err != nil {
+		return "", nil, nil, fmt.Errorf("%q: %w", file, err)
+	}
+	includes := map[string]string{}
+	d, _, err := animation.ReadDiagram([]byte(source), coreio.RecordingIncluder(coreio.FileIncluder(filepath.Dir(file)), includes), lift)
+	if err != nil {
+		return "", nil, nil, fmt.Errorf("%q: %w", file, err)
+	}
+	return source, includes, d, nil
+}
+
+// ReadPage reads the page of the diagram file as ReadDiagram reads it: all
+// of it but its drawing, which Drawn gives it, its markers read by lift,
+// and the clauses lifted carried by Lifted. It answers the diagram too.
+func ReadPage(file string, lift coreio.Lift) (Page, *core.Diagram, error) {
+	recording, recorded := proto.RecordingLift(lift)
+	source, includes, d, err := ReadDiagramLifted(file, recording)
+	if err != nil {
+		return Page{}, nil, err
+	}
+	lifted, err := recorded()
+	if err != nil {
+		return Page{}, nil, err
+	}
+	name := filepath.Base(file)
+	title := d.Name
+	if title == "" {
+		title = strings.TrimSuffix(name, filepath.Ext(name))
+	}
+	src, err := SourceOf(name, source, includes, d)
+	if err != nil {
+		return Page{}, nil, err
+	}
+	return Page{
+		Title: title, Path: name, Diagram: []byte(source), Includes: includes, Lifted: lifted,
+		Index: IndexOf(d), Table: TableOf(d), Source: src,
+	}, d, nil
+}
+
+// Drawn is p drawn as svg, the SVG PlantUML renders of the source of d.
+func (p Page) Drawn(svg []byte, d *core.Diagram) (Page, error) {
+	highlights, err := MapSVG(svg, d)
+	if err != nil {
+		return Page{}, err
+	}
+	p.SVG, p.Highlights = svg, highlights
+	return p, nil
+}

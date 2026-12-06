@@ -94,24 +94,35 @@ func Rewrite(r RenderingGlue, env func(string) string, stderr io.Writer, source 
 	return rewrite.Rewrite(source, g, g.Reads())
 }
 
-// Composing is how a tool composes through the glue r names, started as
-// StartGlue starts it; close ends the glue. A tool composes only through a
-// glue, so r naming none is an error.
-func Composing(r RenderingGlue, env func(string) string, stderr io.Writer) (c rendering.Composing, close func() error, err error) {
+// Rendering is the rendering of the glue r names: the Go glue's table
+// in-process, or the glue command started as StartGlue starts it; close
+// ends the glue. r naming no glue, or one providing no rendering, is an
+// error.
+func Rendering(r RenderingGlue, env func(string) string, stderr io.Writer) (g rendering.Glue, close func() error, err error) {
 	switch {
 	case r.Go:
-		return rendering.ComposingWith(gomarkers.Glue{}), func() error { return nil }, nil
+		return gomarkers.Glue{}, func() error { return nil }, nil
 	case r.Command.Given():
 		client, err := StartGlue(r.Command, env, stderr)
 		if err != nil {
-			return rendering.Composing{}, nil, err
+			return nil, nil, err
 		}
 		g, err := client.Rendering()
 		if err != nil {
 			client.Close()
-			return rendering.Composing{}, nil, err
+			return nil, nil, err
 		}
-		return rendering.ComposingWith(g), client.Close, nil
+		return g, client.Close, nil
 	}
-	return rendering.Composing{}, nil, errors.New("composing needs a glue providing the service rendering: give -evaluator-go, -evaluator or -evaluator-module")
+	return nil, nil, errors.New("composing needs a glue providing the service rendering: give -evaluator-go, -evaluator or -evaluator-module")
+}
+
+// Composing is how a tool composes through the glue r names, its
+// rendering as Rendering gives it; close ends the glue.
+func Composing(r RenderingGlue, env func(string) string, stderr io.Writer) (c rendering.Composing, close func() error, err error) {
+	g, close, err := Rendering(r, env, stderr)
+	if err != nil {
+		return rendering.Composing{}, nil, err
+	}
+	return rendering.ComposingWith(g), close, nil
 }

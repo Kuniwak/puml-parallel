@@ -156,3 +156,30 @@ func TestReadDataKeepsTheDataAsTheChecksRequestCarriesIt(t *testing.T) {
 		t.Errorf("Raw = %s", d.Raw)
 	}
 }
+
+func TestIsDataTellsChecksDataFromADiagram(t *testing.T) {
+	tests := map[string]struct {
+		data string
+		want bool
+	}{
+		"checks data (representative value)":  {`{"csdf-checks": 1, "types": {}}`, true},
+		"checks data of another version":      {`{"csdf-checks": 2}`, true},
+		"checks data after a byte order mark": {"\xef\xbb\xbf" + `{"csdf-checks": 1}`, true},
+		"a diagram":                           {`{"states": [], "edges": []}`, false},
+		"no JSON":                             {`{`, false},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			data := []byte(tt.data)
+
+			// Execute
+			got := IsData(data)
+
+			// Assert
+			if got != tt.want {
+				t.Errorf("want %v, got %v", tt.want, got)
+			}
+		})
+	}
+}

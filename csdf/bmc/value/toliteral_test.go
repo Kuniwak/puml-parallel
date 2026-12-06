@@ -43,7 +43,11 @@ func TestToLiteralRefusesAValueNoLiteralWrites(t *testing.T) {
 		"a tuple of a set":    Tuple(Set(Int(1))),
 	} {
 		t.Run(name, func(t *testing.T) {
-			if text, err := ToLiteral(v); err == nil {
+			// Execute
+			text, err := ToLiteral(v)
+
+			// Assert
+			if err == nil {
 				t.Errorf("ToLiteral(%v) = %s, want an error", v, text)
 			}
 		})

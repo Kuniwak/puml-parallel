@@ -743,15 +743,16 @@ How today's Go code meets this:
   time in the order met, and expands every state it added, also when `--max-states`
   stops it.
 - csdf/bmc/godriver: `Main` selects the witness search when the
-  arguments give `--witness`, the bounded model checker otherwise. The
-  bounded model checker's visitor answers the invariants a state breaks
-  and whether it is stuck, and its folder turns those, with their
-  shortest traces, into `report.Result` (csdf/bmc/report). The witness
-  search's visitor answers the edges a state takes and its folder the
-  first trace to each edge and end (csdf/bmc/witness). Each driver has
-  its own list of csdfirbmc's options it refuses, the message telling
-  an option not supported yet from one not planned and from the option
-  of another driver.
+  arguments give `--witness`, the bounded model checker otherwise. Each
+  driver has its own list of csdfirbmc's options it refuses, the message
+  telling an option not supported yet from one not planned and from the
+  option of another driver.
+- csdf/bmc/check is the bounded model checker (`check.Explore`): its
+  visitor answers the invariants a state breaks and whether it is
+  stuck, and its folder turns those, with their shortest traces, into
+  `report.Result` (csdf/bmc/report).
+- csdf/bmc/witness is the witness search: its visitor answers the edges
+  a state takes and its folder the first trace to each edge and end.
 
 ### Web forms
 

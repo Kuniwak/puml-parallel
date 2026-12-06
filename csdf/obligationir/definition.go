@@ -2,6 +2,7 @@ package obligationir
 
 import (
 	"fmt"
+	"io"
 	"strings"
 )
 
@@ -35,6 +36,22 @@ func (s Supplied) PreludeBlock() string {
 		text += "\n"
 	}
 	return text + "\n"
+}
+
+// WriteDeclarations writes what an obligation declares before its
+// processes, in the order every back end shares: the value type, the
+// builtins ds read as writeBuiltins writes them, the prelude s gives, so
+// that it may read the value type and the builtins, the declarations of the
+// skeleton declare writes and the lemmas on the builtins writeLemmas writes.
+func WriteDeclarations(w io.Writer, valueType string, ds []Declaration, s Supplied, writeBuiltins func(io.Writer, Builtins) error, declare func(io.Writer), writeLemmas func(io.Writer, Builtins) error) error {
+	io.WriteString(w, valueType+"\n\n")
+	builtins := BuiltinsOf(ds)
+	if err := writeBuiltins(w, builtins); err != nil {
+		return err
+	}
+	io.WriteString(w, s.PreludeBlock())
+	declare(w)
+	return writeLemmas(w, builtins)
 }
 
 // Definitions are definitions by the name of the constant they define.

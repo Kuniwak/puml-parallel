@@ -47,7 +47,10 @@ func writeBody(b *strings.Builder, d *core.Diagram, gloss func(i int, e core.Edg
 		b.WriteString("' CSDF-POST-MODE " + csdf.PostModePredicate + "\n")
 	}
 	writeObserves(b, d.Observes)
-	d = withBlocks(d)
+	d, err := withBlocks(d)
+	if err != nil {
+		return fmt.Errorf("coreio.Write: %w", err)
+	}
 	for _, s := range d.States {
 		if err := writeState(b, d, s); err != nil {
 			return fmt.Errorf("coreio.Write: %w", err)
@@ -308,25 +311,22 @@ func unescapedLabel(event, guard, post string) string {
 // noGloss glosses no edge.
 func noGloss(int, core.Edge) (string, error) { return "", nil }
 
-// withBlocks is d with a block in its start state, else its first state,
-// of every family that no
+// withBlocks is d with a block in its start state of every family that no
 // state of d has a block of, as one read from the diagram JSON, which
-// writes no blocks: so that every family is written.
-func withBlocks(d *core.Diagram) *core.Diagram {
+// writes no blocks: so that every family is written. A start state that is
+// none of the states of d, where such a family has no state to be written
+// in, is an error.
+func withBlocks(d *core.Diagram) (*core.Diagram, error) {
 	out := *d
 	out.Families = slices.Clone(d.Families)
 	for i, f := range out.Families {
 		if slices.ContainsFunc(d.States, func(s string) bool { _, ok := f.Blocks[s]; return ok }) {
 			continue
 		}
-		in := d.Init
-		if !slices.Contains(d.States, in) {
-			if len(d.States) == 0 {
-				continue
-			}
-			in = d.States[0]
+		if !slices.Contains(d.States, d.Init) {
+			return nil, fmt.Errorf("no state has a block of the family %s, and the start state %q is none of the states to write one in", f.Map, d.Init)
 		}
-		out.Families[i].Blocks = map[string]string{in: core.BlockAlias(in, f.Map)}
+		out.Families[i].Blocks = map[string]string{d.Init: core.BlockAlias(d.Init, f.Map)}
 	}
-	return &out
+	return &out, nil
 }

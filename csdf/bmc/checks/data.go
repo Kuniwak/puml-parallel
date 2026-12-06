@@ -63,6 +63,18 @@ var utf8BOM = []byte("\xef\xbb\xbf")
 
 var dataKeys = []string{"csdf-checks", "types", "symmetric", "ghosts", "invariants", "environment"}
 
+// IsData reports whether raw, a JSON object, is checks data: whether it
+// says its version by "csdf-checks" (docs/GLUE_COMMANDS.md, Checks data and
+// checks code), as no diagram does.
+func IsData(raw []byte) bool {
+	var doc map[string]json.RawMessage
+	if err := json.Unmarshal(bytes.TrimPrefix(raw, utf8BOM), &doc); err != nil {
+		return false
+	}
+	_, ok := doc["csdf-checks"]
+	return ok
+}
+
 // ReadData reads raw as checks data, strictly: an unknown key, a key twice
 // in one object, a version other than the integer DataVersion and what
 // Module.Check refuses of its types are refused.
@@ -84,10 +96,10 @@ func ReadData(raw []byte) (*Data, error) {
 			return nil, fmt.Errorf("the checks data has the unknown key %q; it has %s", k, quoted.List(dataKeys))
 		}
 	}
-	version, ok := doc["csdf-checks"]
-	if !ok {
+	if !IsData(raw) {
 		return nil, errors.New(`the checks data says its version by "csdf-checks"`)
 	}
+	version := doc["csdf-checks"]
 	if string(bytes.TrimSpace(version)) != fmt.Sprint(DataVersion) {
 		return nil, fmt.Errorf("the checks data is of csdf-checks %s, and this tool reads %d", bytes.TrimSpace(version), DataVersion)
 	}

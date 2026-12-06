@@ -6,7 +6,6 @@ import (
 	"path/filepath"
 	"testing"
 
-	pumlparallel "github.com/Kuniwak/puml-parallel/v14"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/checks"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/compile"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/explore"
@@ -81,21 +80,11 @@ func TestTheConedDiagramReportsWhatCsdfirbmcGoConeReports(t *testing.T) {
 			if err := os.WriteFile(conedFile, coned, 0o600); err != nil {
 				t.Fatal(err)
 			}
-			build := func(diagram []byte, file string) string {
-				b := compile.Builder{Go: goCmd, Cache: t.TempDir(), Sources: pumlparallel.CheckerSources, ModulePath: pumlparallel.ModulePath,
-					Environ: os.Environ(), Target: compile.Native}
-				exe, err := b.Build(compile.Inputs{Diagram: diagram, File: file,
-					Defs: filepath.Join(c.dir, "go"), Module: filepath.Join(c.dir, "checks.json")})
-				if err != nil {
-					t.Fatal(err)
-				}
-				return exe
-			}
 			original := filepath.Join(c.dir, "diagram.json")
-			want, leftOut, _ := withoutValues(t, ran(t, ".", build(c.diagram, original), append([]string{original, "--json", "--cone"}, c.args...)...))
+			want, leftOut, _ := withoutValues(t, ran(t, ".", nativeBuilt(t, goCmd, c, c.diagram, original), append([]string{original, "--json", "--cone"}, c.args...)...))
 
 			// Execute
-			got, _, removed := withoutValues(t, ran(t, ".", build(coned, conedFile), append([]string{conedFile, "--json"}, c.args...)...))
+			got, _, removed := withoutValues(t, ran(t, ".", nativeBuilt(t, goCmd, c, coned, conedFile), append([]string{conedFile, "--json"}, c.args...)...))
 
 			// Verify
 			if diff := cmp.Diff(want, got); diff != "" {

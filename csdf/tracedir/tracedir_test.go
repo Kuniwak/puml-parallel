@@ -138,3 +138,42 @@ func TestWriterReturnsTheErrorOfAFileItCannotWrite(t *testing.T) {
 		t.Errorf("want nothing listed, got %q", list.String())
 	}
 }
+
+func TestSeqEmitter(t *testing.T) {
+	tests := map[string]struct {
+		dir      func(t *testing.T) string
+		wantGoOn []bool
+		wantErr  bool
+	}{
+		"writes each trace in order": {
+			dir:      func(t *testing.T) string { return t.TempDir() },
+			wantGoOn: []bool{true, true},
+		},
+		"stops at a write that fails": {
+			dir:      func(t *testing.T) string { return filepath.Join(t.TempDir(), "missing") },
+			wantGoOn: []bool{false},
+			wantErr:  true,
+		},
+	}
+	for name, tc := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			var list bytes.Buffer
+			e := tracedir.NewSeqEmitter(tracedir.NewWriter(tc.dir(t), &list))
+
+			// Execute
+			got := []bool{}
+			for range tc.wantGoOn {
+				got = append(got, e.Emit([]string{"a"}))
+			}
+
+			// Assert
+			if diff := cmp.Diff(tc.wantGoOn, got); diff != "" {
+				t.Error(diff)
+			}
+			if (e.Err() != nil) != tc.wantErr {
+				t.Errorf("Err() = %v, want an error: %v", e.Err(), tc.wantErr)
+			}
+		})
+	}
+}
