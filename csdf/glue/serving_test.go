@@ -2,8 +2,10 @@ package glue_test
 
 import (
 	"bufio"
+	"errors"
 	"fmt"
 	"io"
+	"strings"
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
@@ -29,6 +31,7 @@ func TestStartServingAsksAGlueServedInThisProcess(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	defer c.Close()
 
 	// Execute
 	why, err := c.Lint(wire(t, "x > 0"), "guard")
@@ -37,7 +40,25 @@ func TestStartServingAsksAGlueServedInThisProcess(t *testing.T) {
 	if err != nil || why != "echoed" || c.Language() != "echo" {
 		t.Errorf("got %q, %v of the language %q; want echoed of echo", why, err, c.Language())
 	}
-	if err := c.Close(); err != nil {
-		t.Errorf("Close: %v", err)
+}
+
+func TestCloseGivesWhatTheServedGlueFailedWith(t *testing.T) {
+	// Setup
+	failing := func(in io.Reader, out io.Writer) error {
+		bufio.NewReader(in).ReadString('\n')
+		fmt.Fprintln(out, `{"language": "x", "protocol": 3}`)
+		return errors.New("broken")
+	}
+	c, err := glue.StartServing(failing)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Execute
+	err = c.Close()
+
+	// Assert
+	if err == nil || !strings.Contains(err.Error(), "broken") {
+		t.Errorf("Close: %v; want broken", err)
 	}
 }

@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/nlglue"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/Kuniwak/puml-parallel/v14/tools/nlgluecmd"
 )
@@ -57,5 +58,14 @@ func TestHelpSaysTheGlueTakesNoDEFS(t *testing.T) {
 	// Assert
 	if status != 0 || !strings.Contains(spy.Stderr.String(), "Usage: csdfglue-en") || !strings.Contains(spy.Stderr.String(), "any DEFS is refused") {
 		t.Errorf("status = %d, stderr %q", status, spy.Stderr.String())
+	}
+}
+
+func TestEveryLanguageOfAGlueHasASummary(t *testing.T) {
+	for _, language := range nlglue.Languages() {
+		// Execute: Summary panics of a language of no name.
+		if nlgluecmd.Summary(language) == "" {
+			t.Errorf("no summary of %s", language)
+		}
 	}
 }

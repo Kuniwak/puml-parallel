@@ -25,7 +25,7 @@ import (
 )
 
 // Protocol is the version of the evaluator protocol the glue speaks.
-const Protocol = 3
+const Protocol = glue.Protocol
 
 // Markers is the version of the phrases the glue renders; Reads are those
 // it lifts.

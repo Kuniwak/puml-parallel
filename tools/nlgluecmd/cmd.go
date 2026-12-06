@@ -22,6 +22,9 @@ var titles = map[string]string{"ja": "Japanese", "en": "English"}
 
 // Summary is the line csdfhelp says the command of the glue of language in.
 func Summary(language string) string {
+	if titles[language] == "" {
+		panic(fmt.Sprintf("nlgluecmd: no name in English of the language %q", language))
+	}
 	return "Runs the glue rendering constructs in " + titles[language] + ", speaking the evaluator protocol."
 }
 
@@ -96,7 +99,7 @@ func NewMainFunc(language string) cli.MainFunc[*Options] {
 		}
 		g, err := nlglue.New(language)
 		if err != nil {
-			return &tools.ExitStatusError{Status: 2, Message: err.Error()}
+			return fmt.Errorf("nlgluecmd.NewMainFunc: %w", err)
 		}
 		if err := g.Serve(inout.Stdin, inout.Stdout); err != nil {
 			return &tools.ExitStatusError{Status: 2, Message: err.Error()}
