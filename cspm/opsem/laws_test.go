@@ -38,11 +38,11 @@ func TestExploreKeepsTheLawsOfCSP(t *testing.T) {
 		"[|X|]-sync":                    {lhs: "a -> b -> STOP [| {a} |] a -> c -> STOP", rhs: "a -> (b -> c -> STOP [] c -> b -> STOP)"},
 		"[|X|]-deadlock":                {lhs: "a -> STOP [| {a, b} |] b -> STOP", rhs: "STOP"},
 		"[X||Y] as [|X∩Y|] with each side in its alphabet": {lhs: "a -> c -> STOP [{a, c} || {b, c}] b -> c -> STOP", rhs: "a -> c -> STOP [| {c} |] b -> c -> STOP"},
-		"hide-step":                                 {lhs: "a -> b -> STOP \\ {a}", rhs: "b -> STOP"},
-		"hide-[] resolved by a hidden event":        {lhs: "(a -> STOP [] b -> STOP) \\ {a}", rhs: "STOP |~| (STOP [] b -> STOP)"},
+		"hide-step":                          {lhs: "a -> b -> STOP \\ {a}", rhs: "b -> STOP"},
+		"hide-[] resolved by a hidden event": {lhs: "(a -> STOP [] b -> STOP) \\ {a}", rhs: "STOP |~| (STOP [] b -> STOP)"},
 		"[]-SKIP: a process that can terminate may refuse every event (F4)": {lhs: "a -> SKIP [] SKIP", rhs: "(a -> SKIP [] SKIP) |~| SKIP"},
-		"hide-SKIP":                                 {lhs: "SKIP \\ {a}", rhs: "SKIP"},
-		"[[R]]-step, one to many":                   {lhs: "(a -> STOP) [[ a <- b, a <- c ]]", rhs: "b -> STOP [] c -> STOP"},
+		"hide-SKIP":               {lhs: "SKIP \\ {a}", rhs: "SKIP"},
+		"[[R]]-step, one to many": {lhs: "(a -> STOP) [[ a <- b, a <- c ]]", rhs: "b -> STOP [] c -> STOP"},
 		"[[R]] keeps the events it does not rename": {lhs: "(b -> STOP) [[ a <- c ]]", rhs: "b -> STOP"},
 	}
 	for name, tt := range tests {
