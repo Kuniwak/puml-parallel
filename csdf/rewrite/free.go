@@ -38,11 +38,11 @@ func variablesOf(tree *csdf.SyntaxTree) (variables, error) {
 			switch e := e.(type) {
 			case *csdf.StateSyntax:
 				if e.Stereotype == "promote" {
-					t := pumlline.PromoteTitle.FindStringSubmatch(e.Label)
-					if t == nil {
+					t, ok := pumlline.ParsePromoteTitle(e.Label)
+					if !ok {
 						return fmt.Errorf("line %d: the <<promote>> block %s has the title %q, which names no map; give it a title \"<map> : (<ID> : <Key>) ⇸ <Type>\"", e.Line, e.ID, e.Label)
 					}
-					maps[t[1]] = true
+					maps[t.Map] = true
 					continue
 				}
 				if err := walk(e.Body); err != nil {
