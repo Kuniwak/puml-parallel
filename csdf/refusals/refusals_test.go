@@ -123,3 +123,61 @@ func TestMaximalRefusalsAreTheSubsetMaximalRefusalsOfTheStates(t *testing.T) {
 		})
 	}
 }
+
+// fork goes from A by tau to B, C or D: B accepts a or b, C accepts b or c,
+// and D accepts a or c.
+const fork = "@startuml\nstate \"A\" as A\nstate \"B\" as B\nstate \"C\" as C\nstate \"D\" as D\nstate \"E\" as E\n[*] --> A\nA --> B : tau\nA --> C : tau\nA --> D : tau\nB --> E : a\nB --> E : b\nC --> E : b\nC --> E : c\nD --> E : a\nD --> E : c\n@enduml\n"
+
+func TestMinimalNonRefusalsAreTheMinimalSetsMeetingWhatEveryStateAccepts(t *testing.T) {
+	testCases := map[string]struct {
+		Diagram  string
+		States   []string
+		Alphabet []string
+		Want     [][]string
+	}{
+		"an internal choice cannot refuse both sides": {
+			Diagram:  choice,
+			States:   []string{"B", "C"},
+			Alphabet: []string{"a", "b"},
+			Want:     [][]string{{"a", "b"}},
+		},
+		"each pair meets every acceptance": {
+			Diagram:  fork,
+			States:   []string{"B", "C", "D"},
+			Alphabet: []string{"a", "b", "c"},
+			Want:     [][]string{{"a", "b"}, {"a", "c"}, {"b", "c"}},
+		},
+		"an event every state accepts is a non-refusal alone": {
+			Diagram:  shapes,
+			States:   []string{"A", "B"},
+			Alphabet: []string{"c?k", "d", "e"},
+			Want:     [][]string{{"d"}},
+		},
+		"a state refusing the whole alphabet leaves no non-refusal": {
+			Diagram:  choice,
+			States:   []string{"B", "D"},
+			Alphabet: []string{"a", "b"},
+			Want:     nil,
+		},
+		"with no state even the empty set is a non-refusal": {
+			Diagram:  choice,
+			States:   nil,
+			Alphabet: []string{"a"},
+			Want:     [][]string{{}},
+		},
+	}
+	for name, tc := range testCases {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			d := read(t, tc.Diagram)
+
+			// Execute
+			got := refusals.MinimalNonRefusals(tracechk.MatchExact, d, tc.States, tc.Alphabet)
+
+			// Assert
+			if diff := cmp.Diff(tc.Want, got); diff != "" {
+				t.Error(diff)
+			}
+		})
+	}
+}
