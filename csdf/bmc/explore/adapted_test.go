@@ -257,7 +257,7 @@ func TestAdaptedAnswersFromManyGoroutinesAsFromOne(t *testing.T) {
 	}
 }
 
-func TestAdaptedBreaksAndWitnessesFromManyGoroutinesAsFromOne(t *testing.T) {
+func TestAdaptedLabelsBreaksAndWitnessesFromManyGoroutinesAsFromOne(t *testing.T) {
 	// Setup
 	m := load(t, "testdata/printer_formal.json")
 	checks, side := printerSide()
@@ -268,17 +268,28 @@ func TestAdaptedBreaksAndWitnessesFromManyGoroutinesAsFromOne(t *testing.T) {
 		t.Fatal(err)
 	}
 	states, stuck := reachable(t, mo)
+	// answer is what the optional parts a visitor asks answer of a state:
+	// each labelled pair as its edge, event and next state, the invariants
+	// broken and, of a stuck state, the witness.
 	type answer struct {
-		Broken  []string
-		Witness string
+		Labelled []string
+		Broken   []string
+		Witness  string
 	}
 	ask := func(s model.State, witness bool) (answer, error) {
-		broken, err := mo.Broken(s)
-		if err != nil || !witness {
-			return answer{Broken: broken}, err
+		var a answer
+		ls, err := mo.LabelledTransitions(s)
+		if err != nil {
+			return a, err
 		}
-		w, err := mo.Witness(s)
-		return answer{Broken: broken, Witness: w}, err
+		for _, l := range ls {
+			a.Labelled = append(a.Labelled, fmt.Sprintf("%d %s %s", l.Edge, l.Event, value.PythonList(slices.Concat(value.State{value.String(l.Next.Control)}, l.Next.Values, l.Next.Ghosts))))
+		}
+		if a.Broken, err = mo.Broken(s); err != nil || !witness {
+			return a, err
+		}
+		a.Witness, err = mo.Witness(s)
+		return a, err
 	}
 	all := slices.Concat(states, stuck)
 	want := make([]answer, len(all))
