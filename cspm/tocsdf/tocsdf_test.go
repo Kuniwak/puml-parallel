@@ -104,8 +104,8 @@ state "SKIP" as s2
 [*] --> s0
 s0 --> s1 : a
 s0 --> s2 : tau
-s2 --> [*]
 s1 --> [*]
+s2 --> [*]
 ' CSDF-IGNORE-BEGIN
 note as definitions
   Q = SKIP
