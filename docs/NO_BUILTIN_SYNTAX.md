@@ -1055,12 +1055,17 @@ the behaviour it prepares:
    edge, then refusing an unknown rule name, a missing reason and a
    directive before no edge, then `unused-lint-disable`, then
    `self-transition-repeatable`.
-10. Display: one line per top-level conjunct, csdfreplweb's page reading
-    the lifted conjunct list instead of splitting the printed clause on
-    ` ∧ ` (tools/replweb/assets/clauses.js), so that a clause lifted to two
-    conjuncts, an `exists` whose body is an `and` and an atom, shows as two
-    rows, written in a glue's own spelling; the brackets' glyphs in
-    csdfdecorate; an unreadable post shown as such.
+10. Display: one line per top-level conjunct, each written in the
+    spelling of the glue that lifted it (the conjunct rendered back by
+    that glue, an atom as it is), one tool per increment: csdfdecorate,
+    which printed a clause lifted from a glue's `and` on one line;
+    csdfrepl, which printed it in the tools' syntax (` ∧ `, `@eq`); and
+    csdfreplweb, whose page reads the lifted conjunct list instead of
+    splitting the printed clause on ` ∧ ` (tools/replweb/assets/clauses.js),
+    so that a clause lifted to two conjuncts, an `exists` whose body is an
+    `and` and an atom, shows as two rows. A diagram recording no language
+    is shown as written. Then the brackets' glyphs in csdfdecorate, and an
+    unreadable post shown as such.
 11. Done: the `any_value` construct in every glue and in the tree; csdfirbmc and the Go
     walk refusing it over a type they cannot enumerate.
 12. Done: `csdflint -rewrite` writing `and` and `any_value` (`index` and
