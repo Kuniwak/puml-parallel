@@ -172,11 +172,7 @@ func readBytesTree(who string, raw []byte, lower func(*csdf.SyntaxTree, Lift) (*
 // promotion directives reads as ReadBytes reads it, with no warnings. Each
 // clause's markers are read by lift (Lower).
 func ReadExpandedBytes(raw []byte, include Include, lift Lift) (*core.Diagram, []core.Warning, error) {
-	src, err := pngsrc.Extract(raw)
-	if err != nil {
-		return nil, nil, fmt.Errorf("coreio.ReadExpandedBytes: reading PlantUML source: %w", err)
-	}
-	parsed, err := csdf.Parse("", src)
+	parsed, err := ParseBytes("", raw)
 	if err != nil {
 		return nil, nil, fmt.Errorf("coreio.ReadExpandedBytes: %w", err)
 	}
@@ -259,11 +255,7 @@ func ReadDiagram(path string, raw []byte, base Base) (*csdf.SyntaxTree, error) {
 	if LooksLikeJSON(raw) {
 		return nil, errors.New("coreio.ReadDiagram: want the diagram (PlantUML or PNG), not JSON")
 	}
-	src, err := pngsrc.Extract(raw)
-	if err != nil {
-		return nil, fmt.Errorf("coreio.ReadDiagram: reading PlantUML source: %w", err)
-	}
-	tree, err := csdf.Parse(path, src)
+	tree, err := ParseBytes(path, raw)
 	if err != nil {
 		return nil, fmt.Errorf("coreio.ReadDiagram: %w", err)
 	}
