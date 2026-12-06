@@ -46,6 +46,7 @@ func TestTheExecutableFindsOfTheExampleWithMarkersWhatItFindsWithBuiltins(t *tes
 		for reduced, flags := range reductionArgs {
 			args := append([]string{"--json"}, flags...)
 			t.Run(spelled+" "+reduced, func(t *testing.T) {
+				t.Parallel()
 				// Setup
 				want := verdictOf(t, exec.Command(exampleExecutable(t), slices.Concat([]string{exampleDiagram}, args)...)).compacted(t)
 
@@ -108,6 +109,7 @@ func TestTheExecutableAdmitsAtAValuePromptOfTheExampleWithMarkersWhatItAdmitsWit
 		exe := executableOf(t, path)
 		for name, args := range queries {
 			t.Run(spelled+" "+name, func(t *testing.T) {
+				t.Parallel()
 				// Setup
 				want, _ := answerOf(t, exec.Command(builtins, append([]string{"next", exampleDiagram}, args...)...))
 

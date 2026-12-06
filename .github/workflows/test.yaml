@@ -7,11 +7,19 @@ on:
 
 jobs:
   test:
+    name: Test (${{ matrix.shard }})
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
       contents: read
-    
+
+    # The packages that check the walks against csdfbmc take most of the
+    # time, each on every core of a runner; they run on runners of their own.
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [explore, compile, rest]
+
     steps:
     - name: Checkout code
       uses: actions/checkout@v7.0.1
@@ -37,11 +45,23 @@ jobs:
       run: go build -v ./...
       
     - name: Run tests
-      run: go test -v -race -timeout 8m ./...
+      env:
+        SHARD: ${{ matrix.shard }}
+      run: |
+        explore=./csdf/bmc/explore
+        compile="./csdf/bmc/compile ./csdfbmc"
+        case "$SHARD" in
+        explore) packages=$explore ;;
+        compile) packages=$compile ;;
+        rest) packages=$(go list ./... | grep -vxF -f <(go list $explore $compile)) ;;
+        *) echo "unknown shard $SHARD" >&2; exit 1 ;;
+        esac
+        go test -v -race -timeout 8m $packages
 
     # The committed test data must match what go generate writes, with the
     # runner's python3 (3.11 or later).
     - name: Check the generated test data
+      if: matrix.shard == 'rest'
       run: |
         go generate ./...
         git status --porcelain
