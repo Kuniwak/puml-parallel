@@ -476,9 +476,13 @@ and, with the implicit frame (Posts), those it keeps implicitly. Every
 other conjunct, an `empty` among them, is a change and shown as one, in
 the glue's spelling: a row of the maps a post empties would save a line
 only where one edge empties several, and would set one construct apart
-from the rest. Every display tool, csdfdecorate, csdfrepl, csdfrepld and
-csdfreplweb's page, reads the kept variables from one split of the post
-(animation.SplitFrame).
+from the rest. A post's rows are its changes, then its kept variables;
+the changes are left out when there are none and kept variables follow.
+Every display tool, csdfdecorate, csdfrepl, csdfrepld and csdfreplweb's
+page, reads the kept variables from one split of the post
+(animation.SplitFrame) and lays the rows out by one rule
+(animation.Frame.Rows); the page still lays them out itself until it
+reads the lines csdfrepld gives.
 
 ### One language per CSDF
 
