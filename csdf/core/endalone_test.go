@@ -1,6 +1,11 @@
 package core
 
-import "testing"
+import (
+	"testing"
+
+	"github.com/google/go-cmp/cmp"
+	"github.com/google/go-cmp/cmp/cmpopts"
+)
 
 func TestEdgeOutOfFindsTheFirstEdgeOutOfAState(t *testing.T) {
 	tests := map[string]struct {
@@ -37,5 +42,93 @@ func TestEndBesideErrorGivesTheReason(t *testing.T) {
 	want := "the end edge from a leaves a state with another edge out, a --> b : go: a state that can terminate may refuse every other event, so that step to termination is a tau edge to a state of its own (docs/CLAUSE_DESIGN.md)"
 	if got != want {
 		t.Errorf("Error() = %q, want %q", got, want)
+	}
+}
+
+func TestEndsAloneWritesAnEndEdgeBesideOtherEdgesAsATauEdgeIntoAStateThatOnlyTerminates(t *testing.T) {
+	tests := map[string]struct {
+		d    *Diagram
+		done string
+		want *Diagram
+	}{
+		"done not held: written, labelled, the guard on the tau edge": {
+			done: "done",
+			d: &Diagram{States: []string{"a", "b"}, Init: "a",
+				Edges: []Edge{{Src: "a", Dst: "b", Event: Event{Channel: "go"}}},
+				Ends:  []End{{Src: "a", Guard: mustParse(t, "$x < 1")}, {Src: "b"}}},
+			want: &Diagram{States: []string{"a", "b", "done"}, Init: "a", Labels: map[string]string{"done": "SKIP"},
+				Edges: []Edge{{Src: "a", Dst: "b", Event: Event{Channel: "go"}}, {Src: "a", Dst: "done", Event: Event{Channel: Tau}, Guard: mustParse(t, "$x < 1")}},
+				Ends:  []End{{Src: "b"}, {Src: "done"}}},
+		},
+		"done held, a state that only terminates: the tau edge into it": {
+			done: "done",
+			d: &Diagram{States: []string{"a", "done"}, Init: "a", Labels: map[string]string{"done": "SKIP"},
+				Edges: []Edge{{Src: "a", Dst: "done", Event: Event{Channel: "go"}}},
+				Ends:  []End{{Src: "a"}, {Src: "done"}}},
+			want: &Diagram{States: []string{"a", "done"}, Init: "a", Labels: map[string]string{"done": "SKIP"},
+				Edges: []Edge{{Src: "a", Dst: "done", Event: Event{Channel: "go"}}, {Src: "a", Dst: "done", Event: Event{Channel: Tau}}},
+				Ends:  []End{{Src: "done"}}},
+		},
+		"the tau edge after the last edge out of its source": {
+			done: "c",
+			d: &Diagram{States: []string{"a", "b", "c"}, Init: "a",
+				Edges: []Edge{{Src: "a", Dst: "b", Event: Event{Channel: "go"}}, {Src: "a", Dst: "c", Event: Event{Channel: "run"}}, {Src: "b", Dst: "c", Event: Event{Channel: "on"}}},
+				Ends:  []End{{Src: "a"}, {Src: "c"}}},
+			want: &Diagram{States: []string{"a", "b", "c"}, Init: "a",
+				Edges: []Edge{{Src: "a", Dst: "b", Event: Event{Channel: "go"}}, {Src: "a", Dst: "c", Event: Event{Channel: "run"}}, {Src: "a", Dst: "c", Event: Event{Channel: Tau}}, {Src: "b", Dst: "c", Event: Event{Channel: "on"}}},
+				Ends:  []End{{Src: "c"}}},
+		},
+		"no end edge beside other edges: d as it is": {
+			done: "done",
+			d: &Diagram{States: []string{"a", "b"}, Init: "a",
+				Edges: []Edge{{Src: "a", Dst: "b", Event: Event{Channel: "go"}}},
+				Ends:  []End{{Src: "b"}}},
+			want: &Diagram{States: []string{"a", "b"}, Init: "a",
+				Edges: []Edge{{Src: "a", Dst: "b", Event: Event{Channel: "go"}}},
+				Ends:  []End{{Src: "b"}}},
+		},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			got, err := EndsAlone(tt.d, tt.done, "SKIP")
+
+			// Assert
+			if err != nil {
+				t.Fatal(err)
+			}
+			if diff := cmp.Diff(tt.want, got, cmpopts.EquateEmpty(), sameClause); diff != "" {
+				t.Errorf("EndsAlone (-want +got):\n%s", diff)
+			}
+		})
+	}
+}
+
+func TestEndsAloneRefusesADoneHeldThatIsNotAStateThatOnlyTerminates(t *testing.T) {
+	tests := map[string]struct {
+		d    *Diagram
+		want string
+	}{
+		"done with an edge out": {
+			d: &Diagram{States: []string{"a", "done"}, Init: "a",
+				Edges: []Edge{{Src: "a", Dst: "done", Event: Event{Channel: "go"}}, {Src: "done", Dst: "a", Event: Event{Channel: "back"}}},
+				Ends:  []End{{Src: "a"}, {Src: "done"}}},
+			want: "core.EndsAlone: the state done is not one that only terminates",
+		},
+		"done with no end edge": {
+			d: &Diagram{States: []string{"a", "done"}, Init: "a",
+				Edges: []Edge{{Src: "a", Dst: "done", Event: Event{Channel: "go"}}},
+				Ends:  []End{{Src: "a"}}},
+			want: "core.EndsAlone: the state done is not one that only terminates",
+		},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			_, err := EndsAlone(tt.d, "done", "SKIP")
+
+			// Assert
+			assertErrorContains(t, err, tt.want)
+		})
 	}
 }
