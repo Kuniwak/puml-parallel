@@ -457,7 +457,7 @@ func TestReadRefusesTheNextStateFuncPostMode(t *testing.T) {
 
 func TestReadBytesTreeKeepsTheNextStateFuncPostMode(t *testing.T) {
 	// Execute
-	_, got, err := ReadBytesTree([]byte(nextStateFuncDiagram), NoLift)
+	_, got, err := ReadBytesTree([]byte(nextStateFuncDiagram), NoLift, core.AllPostModes)
 
 	// Assert
 	if err != nil {

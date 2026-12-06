@@ -124,11 +124,12 @@ func ReadBytes(raw []byte, lift Lift) (*core.Diagram, error) {
 
 // ReadBytesTree is ReadBytes with the syntax tree the diagram was lowered
 // from, for a reader that also needs what the tree holds and the diagram
-// does not, such as the CSDF-LINT-DISABLE lines. Unlike ReadBytes it reads
-// a diagram in the post mode next-state-func (LowerAnyPostMode), for a
-// reader that judges each post by the diagram's PostMode.
-func ReadBytesTree(raw []byte, lift Lift) (*csdf.SyntaxTree, *core.Diagram, error) {
-	return readBytesTree("coreio.ReadBytesTree", raw, LowerAnyPostMode, lift)
+// does not, such as the CSDF-LINT-DISABLE lines, and that declares the
+// post modes it accepts (LowerAccepting).
+func ReadBytesTree(raw []byte, lift Lift, accept core.PostModes) (*csdf.SyntaxTree, *core.Diagram, error) {
+	return readBytesTree("coreio.ReadBytesTree", raw, func(tree *csdf.SyntaxTree, lift Lift) (*core.Diagram, error) {
+		return LowerAccepting(tree, lift, accept)
+	}, lift)
 }
 
 // readBytesTree is ReadBytesTree, its errors prefixed by who, the tree

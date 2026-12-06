@@ -155,6 +155,21 @@ const (
 	PostModeNextStateFunc PostMode = "next-state-func"
 )
 
+// PostModes are the post modes a reader accepts, a diagram recording
+// another refused.
+type PostModes []PostMode
+
+// PredicatePostModes are the post modes of a reader that reads every post
+// as a predicate.
+var PredicatePostModes = PostModes{PostModeUnrecorded, PostModePredicate}
+
+// AllPostModes are the post modes of a reader that judges each post by
+// the mode its diagram records.
+var AllPostModes = PostModes{PostModeUnrecorded, PostModePredicate, PostModeNextStateFunc}
+
+// Accepts reports whether m is one of ms.
+func (ms PostModes) Accepts(m PostMode) bool { return slices.Contains(ms, m) }
+
 // Language is the language Name of a glue and the Version of its marker
 // spellings.
 type Language struct {
