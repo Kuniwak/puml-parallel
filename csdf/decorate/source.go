@@ -26,17 +26,24 @@ func WriteFile(path string, data []byte) error {
 
 // Source is source decorated in w, its !include lines read by include: a
 // plain diagram's every edge, a promoted one's edges it writes itself
-// (coreio.ReadTreeDiagram, Decorate).
+// (Tree).
 func Source(source string, include coreio.Include, lift coreio.Lift, w Words, spell core.Spell) (string, error) {
 	tree, err := csdf.Parse("", source)
 	if err != nil {
 		return "", err
 	}
+	return Tree(source, tree, include, lift, w, spell)
+}
+
+// Tree is source, of the syntax tree tree, decorated in w, its !include
+// lines read by include and its clauses lifted by lift, as the diagram
+// coreio.ReadTreeDiagram reads (Decorate).
+func Tree(source string, tree *csdf.SyntaxTree, include coreio.Include, lift coreio.Lift, w Words, spell core.Spell) (string, error) {
 	d, err := coreio.ReadTreeDiagram(tree, include, lift)
 	if err != nil {
 		return "", err
 	}
-	return Decorate(source, tree.Body, d, w, spell)
+	return Decorate(source, tree, d, w, spell)
 }
 
 // File is source, its !include lines read relative to dir, decorated in w
@@ -60,11 +67,7 @@ func WithIncludes(source string, include coreio.Include, includer func(dir strin
 	if err != nil {
 		return "", err
 	}
-	d, err := coreio.ReadTreeDiagram(tree, include, lift)
-	if err != nil {
-		return "", err
-	}
-	out, err := Decorate(source, tree.Body, d, w, spell)
+	out, err := Tree(source, tree, include, lift, w, spell)
 	if err != nil {
 		return "", err
 	}

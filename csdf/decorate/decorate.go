@@ -57,8 +57,7 @@ const (
 	indent     = "    "
 )
 
-// Decorate is source, the text d was read from and body the body of its
-// syntax tree, with the label of each edge, the start edge and each end
+// Decorate is source, the text d was read from and tree its syntax tree, with the label of each edge, the start edge and each end
 // edge decorated, and each variable a state declares coloured, every line
 // in its place; an error when a clause cannot be spelled in w. The lines
 // are those the parser read them on, so that a line it does not read, in a
@@ -67,7 +66,7 @@ const (
 // emptied and kept are read from its post, and every other conjunct of its
 // clauses is drawn on a line of its own as spell writes it back, as the
 // diagram spells it (Display).
-func Decorate(source string, body []csdf.Element, d *core.Diagram, w Words, spell core.Spell) (string, error) {
+func Decorate(source string, tree *csdf.SyntaxTree, d *core.Diagram, w Words, spell core.Spell) (string, error) {
 	lines := strings.Split(source, "\n")
 	relabel := func(line int, label string, err error) error {
 		if err != nil {
@@ -90,7 +89,7 @@ func Decorate(source string, body []csdf.Element, d *core.Diagram, w Words, spel
 			return "", err
 		}
 	}
-	for _, el := range body {
+	for _, el := range tree.Body {
 		switch el := el.(type) {
 		case *csdf.StateVarSyntax:
 			_ = relabel(el.Line, declared(el.Name, el.Type), nil)

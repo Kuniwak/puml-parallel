@@ -1,10 +1,10 @@
 package decorate
 
 import (
-	"github.com/Kuniwak/puml-parallel/v14/csdf"
 	"strings"
 	"testing"
 
+	"github.com/Kuniwak/puml-parallel/v14/csdf"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
@@ -27,38 +27,45 @@ end note
 @enduml
 `
 
-func decorated(t *testing.T, words Words) []string {
+// read is the syntax tree of source, in the grammar of step 2, and the
+// diagram it is read as, unlifted.
+func read(t *testing.T, source string) (*csdf.SyntaxTree, *core.Diagram) {
 	t.Helper()
-	return strings.Split(decoratedSource(t, machine, words), "\n")
+	tree := treeOf(t, source)
+	d, err := coreio.Lower(tree, coreio.NoLift)
+	if err != nil {
+		t.Fatalf("Setup: coreio.Lower error = %v", err)
+	}
+	return tree, d
 }
 
-// bodyOf is the body of the syntax tree of source.
-func bodyOf(t *testing.T, source string) []csdf.Element {
+// treeOf is the syntax tree of source, in the grammar of step 2.
+func treeOf(t *testing.T, source string) *csdf.SyntaxTree {
 	t.Helper()
 	tree, err := csdf.ParseStep2("", source)
 	if err != nil {
 		t.Fatalf("Setup: csdf.ParseStep2 error = %v", err)
 	}
-	return tree.Body
+	return tree
 }
 
-// decoratedSource is source, read unlifted, decorated in words.
-func decoratedSource(t *testing.T, source string, words Words) string {
+// decorated is the lines of source, of the tree and the diagram d, decorated
+// in words.
+func decorated(t *testing.T, source string, tree *csdf.SyntaxTree, d *core.Diagram, words Words) []string {
 	t.Helper()
-	d, err := step2test.ReadBytes([]byte(source), coreio.NoLift)
-	if err != nil {
-		t.Fatalf("Setup: coreio.ReadBytes error = %v", err)
-	}
-	out, err := Decorate(source, bodyOf(t, source), d, words, core.AsWritten)
+	out, err := Decorate(source, tree, d, words, core.AsWritten)
 	if err != nil {
 		t.Fatalf("Decorate() error = %v", err)
 	}
-	return out
+	return strings.Split(out, "\n")
 }
 
 func TestDecorateShouldKeepEveryLineInItsPlace(t *testing.T) {
+	// Setup
+	tree, d := read(t, machine)
+
 	// Execute
-	got := decorated(t, English)
+	got := decorated(t, machine, tree, d, English)
 
 	// Assert
 	if want := strings.Split(machine, "\n"); len(got) != len(want) {
@@ -67,8 +74,11 @@ func TestDecorateShouldKeepEveryLineInItsPlace(t *testing.T) {
 }
 
 func TestDecorateShouldLabelTheEventTheConditionAndTheChange(t *testing.T) {
+	// Setup
+	tree, d := read(t, machine)
+
 	// Execute
-	got := decorated(t, English)[7]
+	got := decorated(t, machine, tree, d, English)[7]
 
 	// Assert
 	for _, want := range []string{
@@ -127,8 +137,10 @@ func TestDecorateShouldColourTheNamesOfTheHolesAlone(t *testing.T) {
 				t.Fatalf("Setup: reading the diagram: %v", err)
 			}
 
+			tree := treeOf(t, source)
+
 			// Execute
-			out, err := Decorate(source, bodyOf(t, source), d, English, core.AsWritten)
+			out, err := Decorate(source, tree, d, English, core.AsWritten)
 
 			// Assert
 			if err != nil {
@@ -154,8 +166,10 @@ func TestDecorateShouldSpellTheInputsOfAnEdge(t *testing.T) {
 		t.Fatalf("Setup: coreio.ReadBytes error = %v", err)
 	}
 
+	tree := treeOf(t, source)
+
 	// Execute
-	out, err := Decorate(source, bodyOf(t, source), d, English, core.AsWritten)
+	out, err := Decorate(source, tree, d, English, core.AsWritten)
 
 	// Assert
 	if err != nil {
@@ -170,8 +184,11 @@ func TestDecorateShouldSpellTheInputsOfAnEdge(t *testing.T) {
 }
 
 func TestDecorateShouldLeaveNoBlankLineBetweenSections(t *testing.T) {
+	// Setup
+	tree, d := read(t, machine)
+
 	// Execute
-	got := decorated(t, English)[7]
+	got := decorated(t, machine, tree, d, English)[7]
 
 	// Assert
 	if strings.Contains(got, `\l\l`) {
@@ -180,8 +197,11 @@ func TestDecorateShouldLeaveNoBlankLineBetweenSections(t *testing.T) {
 }
 
 func TestDecorateShouldListTheKeptVariables(t *testing.T) {
+	// Setup
+	tree, d := read(t, machine)
+
 	// Execute
-	got := decorated(t, Japanese)[8]
+	got := decorated(t, machine, tree, d, Japanese)[8]
 
 	// Assert
 	want := `paying --> idle : <color:#888>イベント:</color> <b>cancel</b>\l<color:#888>維持:</color> <color:#0b57d0>cash</color>\l`
@@ -191,8 +211,11 @@ func TestDecorateShouldListTheKeptVariables(t *testing.T) {
 }
 
 func TestDecorateShouldLabelTheStartAndTheEnd(t *testing.T) {
+	// Setup
+	tree, d := read(t, machine)
+
 	// Execute
-	got := decorated(t, English)
+	got := decorated(t, machine, tree, d, English)
 
 	// Assert
 	if want := `[*] --> idle : <color:#888>Change:</color> <color:#0b57d0>cash</color><size:9><color:#555>after</color></size> is zero\l`; got[6] != want {
@@ -267,13 +290,10 @@ func TestDecorateShouldSpellTheBuiltinsOrRefuseThoseWithoutAPhrase(t *testing.T)
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			d, err := step2test.ReadBytes([]byte(builtins), coreio.NoLift)
-			if err != nil {
-				t.Fatalf("Setup: coreio.ReadBytes error = %v", err)
-			}
+			tree, d := read(t, builtins)
 
 			// Execute
-			out, err := Decorate(builtins, bodyOf(t, builtins), d, tt.words, core.AsWritten)
+			out, err := Decorate(builtins, tree, d, tt.words, core.AsWritten)
 
 			// Assert
 			if tt.wantErr != "" {
@@ -303,10 +323,7 @@ a : z ; Nat
 a --> a : t ; ; $x' is $x ∧ @in(z', y) ∧ @eq(y', y)
 @enduml
 `
-	lifted, err := step2test.ReadBytes([]byte(source), coreio.NoLift)
-	if err != nil {
-		t.Fatal(err)
-	}
+	tree, lifted := read(t, source)
 	spell := func(f clause.And, _ core.Role, _ *core.Language) (clause.And, error) {
 		return clause.MapConjuncts(f, func(c clause.Formula) (clause.Formula, error) {
 			if _, ok := c.(clause.Builtin); ok {
@@ -317,7 +334,7 @@ a --> a : t ; ; $x' is $x ∧ @in(z', y) ∧ @eq(y', y)
 	}
 
 	// Execute
-	out, err := Decorate(source, bodyOf(t, source), lifted, English, spell)
+	out, err := Decorate(source, tree, lifted, English, spell)
 
 	// Assert
 	if err != nil {
@@ -344,12 +361,13 @@ func TestDecorateShouldColourTheVariablesAStateDeclaresOnTheLinesTheParserReads(
 		t.Run(name, func(t *testing.T) {
 			// Setup
 			source := "@startuml\nstate \"idle\" as idle\n" + tt.line + "\nidle : n ; Nat\n[*] --> idle : $n' is zero\n@enduml\n"
+			tree, d := read(t, source)
 
 			// Execute
-			out := decoratedSource(t, source, English)
+			got := decorated(t, source, tree, d, English)
 
 			// Assert
-			if got := strings.Join(strings.Split(out, "\n")[2:2+strings.Count(tt.line, "\n")+1], "\n"); got != tt.want {
+			if got := strings.Join(got[2:2+strings.Count(tt.line, "\n")+1], "\n"); got != tt.want {
 				t.Errorf("Decorate() = %q, want %q", got, tt.want)
 			}
 		})
@@ -360,12 +378,13 @@ func TestDecorateShouldLeaveAnEndEdgeOfAnIgnoredRegionAsItIs(t *testing.T) {
 	// Setup
 	ignored := "' CSDF-IGNORE-BEGIN\nidle --> [*] : drawn only\n' CSDF-IGNORE-END"
 	source := "@startuml\nstate \"idle\" as idle\nidle : n ; Nat\n[*] --> idle : $n' is zero\n" + ignored + "\n@enduml\n"
+	tree, d := read(t, source)
 
 	// Execute
-	out := decoratedSource(t, source, English)
+	got := decorated(t, source, tree, d, English)
 
 	// Assert
-	if !strings.Contains(out, ignored) {
+	if out := strings.Join(got, "\n"); !strings.Contains(out, ignored) {
 		t.Errorf("Decorate() = %q, want the ignored region as it is", out)
 	}
 }
@@ -373,12 +392,13 @@ func TestDecorateShouldLeaveAnEndEdgeOfAnIgnoredRegionAsItIs(t *testing.T) {
 func TestDecorateShouldKeepTheEndOfALineWrittenWithCRLF(t *testing.T) {
 	// Setup
 	source := "@startuml\r\nstate \"idle\" as idle\r\nidle : n ; Nat\r\n[*] --> idle : $n' is zero\r\n@enduml\r\n"
+	tree, d := read(t, source)
 
 	// Execute
-	out := decoratedSource(t, source, English)
+	got := decorated(t, source, tree, d, English)
 
 	// Assert
-	for i, line := range strings.Split(strings.TrimSuffix(out, "\n"), "\n") {
+	for i, line := range got[:len(got)-1] {
 		if !strings.HasSuffix(line, "\r") {
 			t.Errorf("line %d = %q lost its CR", i+1, line)
 		}
