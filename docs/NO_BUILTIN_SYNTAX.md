@@ -977,11 +977,26 @@ the behaviour it prepares:
      binding, written by no tool yet;
    - 6b. Behavioural: csdfpromote wrapping a local atom by it instead of
      writing `${term}` into it.
-7. Structural: one option set taking a glue, shared by the composing tools
-   and by every tool of Tools that reads clause structure.
-8. Each of those tools taking the glue, one tool per increment: csdflint's
-   rules, csdfdecorate, csdfrepl, csdfreplweb, csdftutor, csdftranstable,
-   csdftracechk, csdfimpl, csdfslice.
+7. Done: one option set taking a glue (tools/glueoptions.go,
+   `DeclareGlueOptions`, `ValidateGlueOptions`, `WithComposing`), shared by
+   the composing tools: csdfparallel, csdfhide, csdfpromote,
+   csdfcompplantuml and csdfircover universe.
+8. Each tool of Tools that reads clause structure taking the glue by that
+   option set, one tool per increment: csdflint's rules, csdfdecorate,
+   csdfrepl, csdfreplweb, csdftutor, csdftranstable, csdftracechk,
+   csdfimpl, csdfslice. Each increment aligns the tool's glue options with
+   the set: whether `-evaluator-go` is declared, the help, and refusing two
+   glues with the set's message. It absorbs the option sets these tools
+   declare today:
+   - the lift options (tools/liftopts.go, `DeclareLiftOptions` and
+     `DeclarePythonOption`), with no `-evaluator-go`, taking `-evaluator`
+     when two glues are given;
+   - the checker options (tools/checkeropts.go, `DeclareCheckerOptions`)
+     of csdfrepl, csdfrepld and csdfreplweb, with no `-evaluator-go` and
+     no `-python`;
+   - csdflint's own, whose `-evaluator-go` is taken with `-rewrite` only;
+   - the `-python` of csdfrefinement and csdflivelockfree, declared by the
+     prover options for `-prover-module` only.
 9. Done: the directive `' CSDF-LINT-DISABLE RULE REASON`: the parser and syntax
    tree reading it, then csdflint skipping a disabled rule on the next
    edge, then refusing an unknown rule name, a missing reason and a
