@@ -12,13 +12,13 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/bmc"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web/engineload"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web/scriptload"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
 	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
-	"github.com/Kuniwak/puml-parallel/v14/tools/replweb"
-	"github.com/Kuniwak/puml-parallel/v14/tools/replweb/engineload"
-	"github.com/Kuniwak/puml-parallel/v14/tools/replweb/scriptload"
 	"github.com/Kuniwak/puml-parallel/v14/version"
 )
 
@@ -63,10 +63,10 @@ func EngineOf(engine string) engineload.Source {
 
 // LoadEngine is the engine source answers, saying what to do when it
 // cannot be built for want of Go.
-func LoadEngine(source engineload.Source) (replweb.Engine, error) {
+func LoadEngine(source engineload.Source) (web.Engine, error) {
 	engine, err := source()
 	if errors.Is(err, engineload.ErrNoGo) {
-		return replweb.Engine{}, noGoError{err}
+		return web.Engine{}, noGoError{err}
 	}
 	return engine, err
 }
@@ -86,7 +86,7 @@ func (noGoError) UserFacing()     {}
 // binary embeds, else the ones tscCmd compiles of replweb's sources, kept
 // under cacheDir.
 func ScriptsOf(tscCmd []string, cacheDir string) scriptload.Source {
-	return scriptload.Choose(scriptload.Embedded(), scriptload.Tsc{Cmd: tscCmd, Sources: replweb.ScriptSources(), CacheDir: cacheDir}.Source())
+	return scriptload.Choose(scriptload.Embedded(), scriptload.Tsc{Cmd: tscCmd, Sources: web.ScriptSources(), CacheDir: cacheDir}.Source())
 }
 
 // ScriptsCacheDir is where csdfreplweb and csdftutor keep the scripts tsc compiled, ""
@@ -109,12 +109,12 @@ func newMainFunc(render RenderSVG, chooseEngine ChooseEngine, chooseScripts Choo
 			return nil
 		}
 
-		var page replweb.Page
+		var page web.Page
 		var d *core.Diagram
 		glue := csdfbmc.GlueCommand{Evaluator: opts.Checker.Evaluator, EvaluatorModule: opts.Checker.EvaluatorModule}
 		err := tools.WithLift(glue, inout, func(lift coreio.Lift) error {
 			var err error
-			page, d, err = replweb.ReadPage(opts.File, lift)
+			page, d, err = web.ReadPage(opts.File, lift)
 			return err
 		})
 		if err != nil {
@@ -136,7 +136,7 @@ func newMainFunc(render RenderSVG, chooseEngine ChooseEngine, chooseScripts Choo
 		if err != nil {
 			return err
 		}
-		var python *replweb.Python
+		var python *web.Python
 		if opts.GoGlue != nil {
 			if page.Go, err = GoGlueOf(*opts.GoGlue, opts.Checker, d, opts.File, inout.Env); err != nil {
 				return err
@@ -153,14 +153,14 @@ func newMainFunc(render RenderSVG, chooseEngine ChooseEngine, chooseScripts Choo
 			return err
 		}
 		page.Python, page.Shapes, page.Prose, page.Language = python, shapes, prose, opts.Language
-		return replweb.WriteStaticPage(inout.Stdout, page, engine, scripts)
+		return web.WriteStaticPage(inout.Stdout, page, engine, scripts)
 	}
 }
 
-// ProseOf is replweb.ProseOfFiles of the files prose names, each lifted
+// ProseOf is web.ProseOfFiles of the files prose names, each lifted
 // through the glue glues names for its language, started by inout.
-func ProseOf(prose map[string]string, glues tools.ProseGlues, d *core.Diagram, inout *cli.ProcInout) (map[string]*replweb.Prose, error) {
-	return replweb.ProseOfFiles(prose, d, func(lang string, read func(core.Lift) error) error {
+func ProseOf(prose map[string]string, glues tools.ProseGlues, d *core.Diagram, inout *cli.ProcInout) (map[string]*web.Prose, error) {
+	return web.ProseOfFiles(prose, d, func(lang string, read func(core.Lift) error) error {
 		return tools.WithLift(glues[lang], inout, read)
 	})
 }
@@ -184,7 +184,7 @@ func shapesOf(opts *Options) (json.RawMessage, error) {
 // suggest values with checker, or nil when checker asks nothing: the
 // checks module, and every word after the module of -evaluator-module that
 // names a file, such as the definitions csdfbmc.python_glue reads.
-func PythonOf(checker bmc.Checker, pyodide string) (*replweb.Python, error) {
+func PythonOf(checker bmc.Checker, pyodide string) (*web.Python, error) {
 	if !checker.Asks() {
 		return nil, nil
 	}
@@ -207,5 +207,5 @@ func PythonOf(checker bmc.Checker, pyodide string) (*replweb.Python, error) {
 		}
 		files[word] = bs
 	}
-	return &replweb.Python{URL: pyodide, Checker: checker, Files: files}, nil
+	return &web.Python{URL: pyodide, Checker: checker, Files: files}, nil
 }

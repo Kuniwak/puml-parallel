@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v14/tools/replweb/scriptload"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web/scriptload"
 )
 
 func TestScriptSourcesCompileToTheTutorialsScriptsAndTheAnimators(t *testing.T) {

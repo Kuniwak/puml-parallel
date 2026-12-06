@@ -3,7 +3,7 @@
 // without PlantUML.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { tutorialOf, open, closeAll, waitFor, one } from "../../../../replweb/assets/test/harness.mts";
+import { tutorialOf, open, closeAll, waitFor, one } from "../../../../../csdf/animation/web/assets/test/harness.mts";
 
 test.afterEach(closeAll);
 

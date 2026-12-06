@@ -8,7 +8,7 @@ import (
 	"testing"
 	"testing/fstest"
 
-	"github.com/Kuniwak/puml-parallel/v14/tools/replweb"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web"
 )
 
 func TestWriteTutorialCarriesAnAnimatorADiagramAndTheStepsWithTheirTextsRendered(t *testing.T) {
@@ -18,12 +18,12 @@ func TestWriteTutorialCarriesAnAnimatorADiagramAndTheStepsWithTheirTextsRendered
 	if err != nil {
 		t.Fatal(err)
 	}
-	pages := map[string]replweb.Page{"vm": {Title: "vm", SVG: []byte(`<svg id="drawing"></svg>`)}}
+	pages := map[string]web.Page{"vm": {Title: "vm", SVG: []byte(`<svg id="drawing"></svg>`)}}
 	var buf bytes.Buffer
 
 	// Execute
 	scripts := fstest.MapFS{"tutorial.js": {Data: []byte("TUTORIAL")}, "tutorial_messages.js": {Data: []byte("MESSAGES")}}
-	err = WriteTutorial(&buf, s, "ja", pages, replweb.Kit{Engine: "ENGINE"}, scripts)
+	err = WriteTutorial(&buf, s, "ja", pages, web.Kit{Engine: "ENGINE"}, scripts)
 
 	// Assert
 	if err != nil {

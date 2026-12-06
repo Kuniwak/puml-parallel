@@ -7,17 +7,17 @@ import (
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web/engineload"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web/scriptload"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
-	"github.com/Kuniwak/puml-parallel/v14/tools/replweb"
-	"github.com/Kuniwak/puml-parallel/v14/tools/replweb/engineload"
-	"github.com/Kuniwak/puml-parallel/v14/tools/replweb/scriptload"
 )
 
 const vmSource = "@startuml\nstate \"Idle\" as idle\nstate \"Paid\" as paid\n[*] --> idle\nidle --> paid : coin\n@enduml\n"
 
 func fakeEngine(*Options) engineload.Source {
-	return func() (replweb.Engine, error) {
-		return replweb.Engine{WasmGz: []byte("engine"), Glue: []byte("globalThis.Go = class {};")}, nil
+	return func() (web.Engine, error) {
+		return web.Engine{WasmGz: []byte("engine"), Glue: []byte("globalThis.Go = class {};")}, nil
 	}
 }
 

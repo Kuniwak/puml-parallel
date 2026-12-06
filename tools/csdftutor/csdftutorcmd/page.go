@@ -13,7 +13,7 @@ import (
 	"testing/fstest"
 	"text/template"
 
-	"github.com/Kuniwak/puml-parallel/v14/tools/replweb"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web"
 	"github.com/Kuniwak/puml-parallel/v14/version"
 )
 
@@ -21,15 +21,15 @@ import (
 var assets embed.FS
 
 // ScriptSources are the TypeScript of the scripts of a tutorial, which
-// one tsc compiles: replweb's, which its animators run, and its own
-// (tutorial.ts and tutorial_messages.ts), which use replweb's types.
+// one tsc compiles: package web's, which its animators run, and its own
+// (tutorial.ts and tutorial_messages.ts), which use package web's types.
 func ScriptSources() fs.FS {
 	sources := fstest.MapFS{}
 	own, err := fs.Sub(assets, "assets")
 	if err != nil {
 		panic(fmt.Sprintf("csdftutorcmd.ScriptSources: %v", err))
 	}
-	for _, from := range []fs.FS{replweb.ScriptSources(), own} {
+	for _, from := range []fs.FS{web.ScriptSources(), own} {
 		err := fs.WalkDir(from, ".", func(path string, d fs.DirEntry, err error) error {
 			if err != nil || d.IsDir() {
 				return err
@@ -81,7 +81,7 @@ type animatorData struct {
 // pageData fills tutorial.html.tmpl; every field is put in as it is, so
 // each is HTML already or text a <script> or <style> holds.
 type pageData struct {
-	replweb.Kit
+	web.Kit
 	Lang, Generator, Title, Scenario, TutorialCSS, TutorialMessages, TutorialScript string
 	Animators                                                                       []animatorData
 }
@@ -91,7 +91,7 @@ type pageData struct {
 // its page in pages, by its name, and the steps, each text rendered as
 // HTML, the kit of the animators carried once, and the tutorial's own
 // scripts, read from scripts, compiled from ScriptSources.
-func WriteTutorial(w io.Writer, s *Scenario, lang string, pages map[string]replweb.Page, kit replweb.Kit, scripts fs.FS) error {
+func WriteTutorial(w io.Writer, s *Scenario, lang string, pages map[string]web.Page, kit web.Kit, scripts fs.FS) error {
 	shown, err := shownOf(s, lang)
 	if err != nil {
 		return fmt.Errorf("csdftutorcmd.WriteTutorial: %w", err)
@@ -112,12 +112,12 @@ func WriteTutorial(w io.Writer, s *Scenario, lang string, pages map[string]replw
 	for _, name := range slices.Sorted(maps.Keys(pages)) {
 		page := pages[name]
 		page.Language = lang
-		config, err := replweb.ConfigOf(page)
+		config, err := web.ConfigOf(page)
 		if err != nil {
 			return fmt.Errorf("csdftutorcmd.WriteTutorial: %s: %w", name, err)
 		}
 		var parts strings.Builder
-		if err := replweb.WriteAnimator(&parts, page); err != nil {
+		if err := web.WriteAnimator(&parts, page); err != nil {
 			return fmt.Errorf("csdftutorcmd.WriteTutorial: %s: %w", name, err)
 		}
 		data.Animators = append(data.Animators, animatorData{Name: html.EscapeString(name), HTML: parts.String(), Config: string(config)})

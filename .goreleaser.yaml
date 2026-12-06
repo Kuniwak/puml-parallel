@@ -6,8 +6,8 @@ version: 2
 # installs.
 before:
   hooks:
-    - go run ./tools/replweb/internal/buildengine -version {{ .Version }}
-    - go run ./tools/replweb/internal/buildscripts
+    - go run ./internal/buildengine -version {{ .Version }}
+    - go run ./internal/buildscripts
 
 builds:
   - id: csdfparallel
@@ -703,11 +703,11 @@ checksum:
   name_template: "checksums.txt"
 
   extra_files:
-    - glob: tools/replweb/engineload/embedded/engine.wasm.gz
+    - glob: csdf/animation/web/engineload/embedded/engine.wasm.gz
       name_template: "csdfreplweb-engine_{{ .Version }}.wasm.gz"
 
 release:
   prerelease: auto
   extra_files:
-    - glob: tools/replweb/engineload/embedded/engine.wasm.gz
+    - glob: csdf/animation/web/engineload/embedded/engine.wasm.gz
       name_template: "csdfreplweb-engine_{{ .Version }}.wasm.gz"

@@ -3,7 +3,7 @@
   "source_lang": "ja",
   "diagrams": {
     "vm": "../../../../examples/csdfparallel/vending_machine.puml",
-    "choice": "../../../replweb/testdata/choice.puml"
+    "choice": "../../../../csdf/animation/web/testdata/choice.puml"
   },
   "chapters": [
     {"title": {"ja": "自動販売機"}, "steps": [

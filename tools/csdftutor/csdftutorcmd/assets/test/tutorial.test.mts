@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import path from "node:path";
 import { createRequire } from "node:module";
-import { tutorialOf, open, closeAll, waitFor, one, all, ROOT, type PageWindow } from "../../../../replweb/assets/test/harness.mts";
+import { tutorialOf, open, closeAll, waitFor, one, all, ROOT, type PageWindow } from "../../../../../csdf/animation/web/assets/test/harness.mts";
 
 // tutorial.ts is a script of the page, which Node's CommonJS loads with
 // what it exports for the tests.

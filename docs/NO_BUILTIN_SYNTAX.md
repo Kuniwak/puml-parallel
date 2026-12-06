@@ -978,7 +978,7 @@ the behaviour it prepares:
    analyses, csdfirbmc's per-conjunct pruning, the Go walk and the compiled
    checker, the proof skeletons (csdf/obligationir), csdflint's rules,
    csdfdecorate and csdfrepl read that list. Remaining: csdfreplweb's page
-   splits the printed clause on ` ∧ ` (tools/replweb/assets/clauses.ts),
+   splits the printed clause on ` ∧ ` (csdf/animation/web/assets/clauses.ts),
    and moves to the lifted conjunct list with item 10.
 2. Done: the natural-language glues: the ASCII brackets `[| |]`, `{| |}`,
    `(| |)`, `<| |>` as marker version 2, reading version 1 for
@@ -1063,7 +1063,7 @@ the behaviour it prepares:
     which printed a clause lifted from a glue's `and` on one line;
     csdfrepl, which printed it in the tools' syntax (` ∧ `, `@eq`); and
     csdfreplweb, whose page reads the lifted conjunct list instead of
-    splitting the printed clause on ` ∧ ` (tools/replweb/assets/clauses.ts),
+    splitting the printed clause on ` ∧ ` (csdf/animation/web/assets/clauses.ts),
     so that a clause lifted to two conjuncts, an `exists` whose body is an
     `and` and an atom, shows as two rows. A diagram recording no language
     is shown as written. Then an unreadable post shown as such.

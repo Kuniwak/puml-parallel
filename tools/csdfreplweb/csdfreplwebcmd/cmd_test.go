@@ -11,10 +11,10 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/bmc"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web/engineload"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web/scriptload"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
-	"github.com/Kuniwak/puml-parallel/v14/tools/replweb"
-	"github.com/Kuniwak/puml-parallel/v14/tools/replweb/engineload"
-	"github.com/Kuniwak/puml-parallel/v14/tools/replweb/scriptload"
 	"github.com/Kuniwak/puml-parallel/v14/usererr"
 	"github.com/google/go-cmp/cmp"
 )
@@ -27,8 +27,8 @@ const fakeSVG = `<svg xmlns="http://www.w3.org/2000/svg"><g class="link" data-en
 
 // fakeEngine gives an engine without building one.
 func fakeEngine(*Options) engineload.Source {
-	return func() (replweb.Engine, error) {
-		return replweb.Engine{WasmGz: []byte("engine"), Glue: []byte("globalThis.Go = class {};")}, nil
+	return func() (web.Engine, error) {
+		return web.Engine{WasmGz: []byte("engine"), Glue: []byte("globalThis.Go = class {};")}, nil
 	}
 }
 
@@ -154,7 +154,7 @@ func TestMainRefusesWhenThereIsNoEngine(t *testing.T) {
 	spy := cli.SpyProcInout()
 	render := func([]string, string, []byte) ([]byte, error) { return []byte(fakeSVG), nil }
 	noEngine := func(*Options) engineload.Source {
-		return func() (replweb.Engine, error) { return replweb.Engine{}, errors.New("no engine") }
+		return func() (web.Engine, error) { return web.Engine{}, errors.New("no engine") }
 	}
 	opts := &Options{Common: &tools.CommonOptions{}, File: vendingMachine, PumlExec: []string{"x"}}
 
@@ -172,7 +172,7 @@ func TestMainSaysWhatToDoWithoutGo(t *testing.T) {
 	spy := cli.SpyProcInout()
 	render := func([]string, string, []byte) ([]byte, error) { return []byte(fakeSVG), nil }
 	noGo := func(*Options) engineload.Source {
-		return func() (replweb.Engine, error) { return replweb.Engine{}, engineload.ErrNoGo }
+		return func() (web.Engine, error) { return web.Engine{}, engineload.ErrNoGo }
 	}
 	opts := &Options{Common: &tools.CommonOptions{}, File: vendingMachine, PumlExec: []string{"x"}}
 
