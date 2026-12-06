@@ -24,7 +24,7 @@ import (
 func Caches() (engineload.Cache, scriptload.Cache) {
 	dir, err := os.UserCacheDir()
 	if err != nil {
-		return engineload.NoCache, dircache.None[fs.FS]
+		return dircache.None[web.Engine], dircache.None[fs.FS]
 	}
 	root := filepath.Join(dir, "csdfreplweb")
 	return engineload.Cached(root), scriptload.Cached(filepath.Join(root, "scripts"))
