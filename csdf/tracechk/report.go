@@ -58,16 +58,11 @@ func writeRejection(sb *strings.Builder, d *core.Diagram, r Result) error {
 		if err := writePathTable(sb, d, p.Path); err != nil {
 			return err
 		}
-		r := run{}
-		along, err := r.pathClauses(d, p.Path)
+		f, err := feasible(d, p.Path)
 		if err != nil {
 			return err
 		}
-		feasible, err := r.some(along)
-		if err != nil {
-			return err
-		}
-		infeasible := logic.Not(feasible)
+		infeasible := logic.Not(f)
 		fmt.Fprintf(sb, "Infeasible iff: %s\n\n", notation.Spell(infeasible))
 	}
 	return nil
@@ -155,24 +150,19 @@ func writeRefusal(sb *strings.Builder, d *core.Diagram, t Trace, n int, rs Refus
 	}
 	fmt.Fprintf(sb, "## Refusal %d: %s after %s\n\n", n, joinEvents(rs.Refusal.Events), prefixText(t.Events[:rs.Refusal.After]))
 	sb.WriteString("Each path below reaches a stable state with no edge for any of them. The\nrefusal is one of the diagram iff some path is feasible.\n\n")
-	feasible := make([]logic.Formula, 0, len(rs.Paths))
+	disjuncts := make([]logic.Formula, 0, len(rs.Paths))
 	for j, p := range rs.Paths {
 		fmt.Fprintf(sb, "### Path R%d.%d: reaches %s\n\n", n, j+1, p.Dst)
 		if err := writePathTable(sb, d, p.Path); err != nil {
 			return err
 		}
-		r := run{}
-		along, err := r.pathClauses(d, p.Path)
+		f, err := feasible(d, p.Path)
 		if err != nil {
 			return err
 		}
-		f, err := r.some(along)
-		if err != nil {
-			return err
-		}
-		feasible = append(feasible, f)
+		disjuncts = append(disjuncts, f)
 	}
-	fmt.Fprintf(sb, "Obligation: %s\n\n", notation.Spell(logic.Or(feasible...)))
+	fmt.Fprintf(sb, "Obligation: %s\n\n", notation.Spell(logic.Or(disjuncts...)))
 	return nil
 }
 
@@ -198,6 +188,17 @@ post, is disabled; this tool does not decide whether one is.
 	}
 	sb.WriteString("\n")
 	return nil
+}
+
+// feasible is the formula that the clauses along path can all hold: their
+// conjunction, every value of the path bound existentially.
+func feasible(d *core.Diagram, path Path) (logic.Formula, error) {
+	r := run{}
+	along, err := r.pathClauses(d, path)
+	if err != nil {
+		return nil, err
+	}
+	return r.some(along)
 }
 
 // writePathTable tabulates the start edge as step 0 and each edge of the
