@@ -122,20 +122,12 @@ of edges are; a `sync` or a `constrain` with a guard missing `NAME`, and an
 `assume` missing it, are refused, naming the directive.
 
 
-### Conjuncts
+### Clauses
 
-A guard's conjuncts correspond, by position, to the conjuncts of the same
-edge's, sync's or constrain's guard in another segment, and so do a post's: the guards of an
-edge's segments have as many conjuncts each, or the diagram is refused,
-naming the edge and the two representations. Posts are held to it among
-the representations whose post mode is `predicate`; a post of a
-representation whose post mode is `next-state-func` is one function, whose
-conjuncts are not the clause's. The position, not the text, keys a
-conjunct, so rewording one representation keeps the others its own. A
-segment left out, or a clause written empty, is not counted. A clause an
-author writes empty, as `e ; ;` or the start edge's `: \n post` does, is
-written: it holds in that representation, and `csdfswitch` prints it, not
-refuses it; a segment left out is missing.
+Each segment's clauses, of an edge, a `sync` or a `constrain`, are written
+as its representation reads them. A clause an author writes empty, as `e ; ;` or the start
+edge's `: \n post` does, is written: it holds in that representation, and
+`csdfswitch` prints it, not refuses it; a segment left out is missing.
 
 
 ### Directives of one representation
