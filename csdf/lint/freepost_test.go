@@ -195,3 +195,43 @@ func TestPostLeavesVariableFreeRuleSuggestsAPostTheReaderAcceptsAndTheRuleKeepsS
 		t.Errorf("the suggestion %q still gets %+v", suggested, got)
 	}
 }
+
+func TestPostLeavesVariableFreeRuleUnderNextStateFunc(t *testing.T) {
+	type testCase struct {
+		Source  string
+		WantTSV string
+	}
+
+	header := "file\tstart_line\tend_line\trule\tseverity\tmessage\n"
+	diagram := func(start string, lines ...string) string {
+		return strings.Join(append(append([]string{
+			"@startuml", `state "s0" as s0`, "s0 : n ; Nat", `state "s1" as s1`, "[*] --> s0" + start,
+		}, lines...), "@enduml", ""), "\n")
+	}
+
+	testCases := map[string]testCase{
+		"a next-state function gives every variable after the step, naming none of them primed (representative value)": {
+			Source:  diagram(" : Init", "s0 --> s0 : a ; ; Inc"),
+			WantTSV: header,
+		},
+	}
+
+	for name, testCase := range testCases {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			in := nextStateFuncInput(t, "a.puml", []byte(testCase.Source))
+
+			// Execute
+			findings := lint.Run([]lint.Rule{lint.PostLeavesVariableFreeRule{}}, in)
+
+			// Assert
+			var sb strings.Builder
+			if err := lint.WriteTSV(&sb, findings); err != nil {
+				t.Fatal(err)
+			}
+			if diff := cmp.Diff(testCase.WantTSV, sb.String()); diff != "" {
+				t.Error(diff)
+			}
+		})
+	}
+}

@@ -26,6 +26,10 @@ import (
 // naming v' silences it too, but an atom is an environment function csdfirbmc
 // refuses to leave undecided, so it is never suggested. The start edge is checked as every other edge, against the
 // variables of the start state. Findings are HINTs.
+//
+// In the post mode next-state-func a post is a function returning the
+// states after the step, each a value of every variable
+// (docs/NEXT_STATE_FUNCTIONS.md), so it leaves none free.
 type PostLeavesVariableFreeRule struct{}
 
 func (PostLeavesVariableFreeRule) ID() string { return "post-leaves-variable-free" }
@@ -36,7 +40,7 @@ func (PostLeavesVariableFreeRule) Description() string {
 
 func (r PostLeavesVariableFreeRule) Check(in *Input) []Finding {
 	d := in.Diagram
-	if d == nil {
+	if d == nil || d.PostMode == core.PostModeNextStateFunc {
 		return nil
 	}
 
