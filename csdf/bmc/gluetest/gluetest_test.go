@@ -38,3 +38,16 @@ func TestAssertSameLinesFailsCleanlyOnAnAnswerPastTheRequests(t *testing.T) {
 		t.Errorf("got failures %q; want one naming request 2 as no request", r.errors)
 	}
 }
+
+func TestPythonGlueRunsTheReferenceGlueWhereCsdfbmcIsImportable(t *testing.T) {
+	// Execute
+	cmd := gluetest.PythonGlue(t)
+
+	// Assert
+	if got := cmd.Args[len(cmd.Args)-2:]; got[0] != "-m" || got[1] != "csdfbmc.python_glue" {
+		t.Errorf("args %q, want them to end with -m csdfbmc.python_glue", cmd.Args)
+	}
+	if _, err := os.Stat(filepath.Join(cmd.Dir, "csdfbmc", "python_glue.py")); err != nil {
+		t.Errorf("csdfbmc is not importable at %s: %v", cmd.Dir, err)
+	}
+}

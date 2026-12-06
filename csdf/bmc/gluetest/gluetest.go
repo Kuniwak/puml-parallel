@@ -1,6 +1,7 @@
 // Package gluetest runs a glue on a file of requests and compares its
 // answers line by line, for the conformance tests of the glues
-// (csdf/bmc/leanglue, csdf/bmc/nlglue) against csdfbmc's.
+// (csdf/bmc/leanglue, csdf/bmc/nlglue) against csdfbmc's, and gives tests
+// the reference glue to run.
 package gluetest
 
 import (
@@ -26,6 +27,13 @@ func Python(t testing.TB, module string, args ...string) *exec.Cmd {
 	cmd := exec.Command(python, append([]string{"-E", "-s", "-B", "-m", module}, args...)...)
 	cmd.Dir = filepath.Join(filepath.Dir(here), "..", "..", "..")
 	return cmd
+}
+
+// PythonGlue is the command running the reference glue, csdfbmc.python_glue,
+// skipping t as Python does.
+func PythonGlue(t testing.TB) *exec.Cmd {
+	t.Helper()
+	return Python(t, "csdfbmc.python_glue")
 }
 
 // Answers is what cmd answers the requests of the file at requestsPath.
