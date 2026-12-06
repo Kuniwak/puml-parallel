@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/lint"
 	"github.com/google/go-cmp/cmp"
 )
@@ -75,6 +76,7 @@ func TestAtomNotInLanguageRuleSaysAPostIsNotCheckedUnderNextStateFunc(t *testing
 	// Setup
 	source := strings.Join([]string{
 		"@startuml",
+		"' CSDF-POST-MODE next-state-func",
 		`state "s0" as s0`,
 		"s0 : n ; Nat",
 		"[*] --> s0 : Init",
@@ -89,15 +91,15 @@ func TestAtomNotInLanguageRuleSaysAPostIsNotCheckedUnderNextStateFunc(t *testing
 	}
 
 	// Execute
-	findings := lint.Run([]lint.Rule{lint.AtomNotInLanguageRule{Lint: asking}}, nextStateFuncInput(t, "a.puml", []byte(source)))
+	findings := lint.Run([]lint.Rule{lint.AtomNotInLanguageRule{Lint: asking}}, mustInput(t, "a.puml", []byte(source), coreio.NoLift))
 
 	// Assert
 	notChecked := func(post string) string {
 		return "The post `" + post + "` is a next-state function, which the lint request of a glue does not ask of: whether the glue reads it is not checked under next-state-func. Run the diagram through the glue to see that it reads it."
 	}
 	want := []lint.Finding{
-		{File: "a.puml", StartLine: 4, EndLine: 4, EdgeLine: 0, RuleID: "atom-not-in-language", Severity: lint.SeverityHint, Message: notChecked("Init")},
-		{File: "a.puml", StartLine: 5, EndLine: 5, EdgeLine: 5, RuleID: "atom-not-in-language", Severity: lint.SeverityHint, Message: notChecked("Dec")},
+		{File: "a.puml", StartLine: 5, EndLine: 5, EdgeLine: 0, RuleID: "atom-not-in-language", Severity: lint.SeverityHint, Message: notChecked("Init")},
+		{File: "a.puml", StartLine: 6, EndLine: 6, EdgeLine: 6, RuleID: "atom-not-in-language", Severity: lint.SeverityHint, Message: notChecked("Dec")},
 	}
 	if diff := cmp.Diff(want, findings); diff != "" {
 		t.Errorf("findings mismatch (-want +got):\n%s", diff)

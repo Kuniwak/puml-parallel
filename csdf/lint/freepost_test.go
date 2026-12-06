@@ -206,7 +206,7 @@ func TestPostLeavesVariableFreeRuleUnderNextStateFunc(t *testing.T) {
 	header := "file\tstart_line\tend_line\trule\tseverity\tmessage\n"
 	diagram := func(start string, lines ...string) string {
 		return strings.Join(append(append([]string{
-			"@startuml", `state "s0" as s0`, "s0 : n ; Nat", `state "s1" as s1`, "[*] --> s0" + start,
+			"@startuml", "' CSDF-POST-MODE next-state-func", `state "s0" as s0`, "s0 : n ; Nat", `state "s1" as s1`, "[*] --> s0" + start,
 		}, lines...), "@enduml", ""), "\n")
 	}
 
@@ -217,11 +217,11 @@ func TestPostLeavesVariableFreeRuleUnderNextStateFunc(t *testing.T) {
 		},
 		"an edge naming no next-state function gives its target no state (representative value)": {
 			Source:  diagram(" : Init", "s0 --> s0 : a"),
-			WantTSV: header + "a.puml\t6\t6\tpost-leaves-variable-free\tERROR\tThe edge `s0` -> `s0` on `a` names no next-state function, so it gives no value to `n` after the step: in the post mode next-state-func a post keeps nothing by default (docs/NEXT_STATE_FUNCTIONS.md). Name the function that returns the states after the step in the post.\n",
+			WantTSV: header + "a.puml\t7\t7\tpost-leaves-variable-free\tERROR\tThe edge `s0` -> `s0` on `a` names no next-state function, so it gives no value to `n` after the step: in the post mode next-state-func a post keeps nothing by default (docs/NEXT_STATE_FUNCTIONS.md). Name the function that returns the states after the step in the post.\n",
 		},
 		"a start edge naming no next-state function gives the start state no state (representative value)": {
 			Source:  diagram(""),
-			WantTSV: header + "a.puml\t5\t5\tpost-leaves-variable-free\tERROR\tThe start edge to state `s0` names no next-state function, so it gives no value to `n` at the start: in the post mode next-state-func a post keeps nothing by default (docs/NEXT_STATE_FUNCTIONS.md). Name the function that returns the start states in the post.\n",
+			WantTSV: header + "a.puml\t6\t6\tpost-leaves-variable-free\tERROR\tThe start edge to state `s0` names no next-state function, so it gives no value to `n` at the start: in the post mode next-state-func a post keeps nothing by default (docs/NEXT_STATE_FUNCTIONS.md). Name the function that returns the start states in the post.\n",
 		},
 		"an edge to a state without variables needs no next-state function (lower boundary value)": {
 			Source:  diagram(" : Init", "s0 --> s1 : a"),
@@ -232,7 +232,7 @@ func TestPostLeavesVariableFreeRuleUnderNextStateFunc(t *testing.T) {
 	for name, testCase := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			in := nextStateFuncInput(t, "a.puml", []byte(testCase.Source))
+			in := mustInput(t, "a.puml", []byte(testCase.Source), coreio.NoLift)
 
 			// Execute
 			findings := lint.Run([]lint.Rule{lint.PostLeavesVariableFreeRule{}}, in)
@@ -246,29 +246,5 @@ func TestPostLeavesVariableFreeRuleUnderNextStateFunc(t *testing.T) {
 				t.Error(diff)
 			}
 		})
-	}
-}
-
-func TestNewInputReadsADiagramInThePostModeNextStateFunc(t *testing.T) {
-	// Setup
-	source := strings.Join([]string{
-		"@startuml",
-		"' CSDF-POST-MODE next-state-func",
-		`state "s0" as s0`,
-		"s0 : n ; Nat",
-		"[*] --> s0 : Init",
-		`state "s1" as s1`,
-		"s1 : n ; Nat",
-		"s0 --> s1 : a ; ; Inc",
-		"@enduml",
-		"",
-	}, "\n")
-
-	// Execute
-	findings := lint.Run(lint.DefaultRules(), mustInput(t, "a.puml", []byte(source), coreio.NoLift))
-
-	// Assert
-	if len(findings) != 0 {
-		t.Errorf("want no finding, got %+v", findings)
 	}
 }
