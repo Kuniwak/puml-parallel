@@ -42,7 +42,7 @@ func askWorker(t *testing.T, node string, config, diagram []byte, queries [][]st
 	if err != nil {
 		t.Fatal(err)
 	}
-	workerJS, err := filepath.Abs("../../replweb/assets/worker.js")
+	workerJS, err := filepath.Abs("../../replweb/assets/worker.ts")
 	if err != nil {
 		t.Fatal(err)
 	}

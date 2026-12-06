@@ -1,4 +1,4 @@
-// Runs, in Node, the worker of a page (worker.js, at $WORKER_JS) on the
+// Runs, in Node, the worker of a page (worker.ts, at $WORKER_JS) on the
 // go of the page's config read from the file argv[2], keeps the diagram
 // JSON of argv[3] in the checker as the engine keeps a session's, and asks
 // it csdfirbmc next with every list of arguments of the JSON file argv[4],

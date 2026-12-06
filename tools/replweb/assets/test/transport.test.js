@@ -6,7 +6,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 
 require("../transport.ts");
-require("../worker.js");
+require("../worker.ts");
 const { workerTransport, serveWorker } = globalThis.CSDFREPL;
 
 // fakePyodide is a Pyodide that keeps the files written to it in files.

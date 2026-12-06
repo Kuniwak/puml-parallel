@@ -3,11 +3,62 @@
 // page, so that a slow checker holds up the worker and not the page. The
 // engine calls the checker synchronously, which it can since both run
 // here.
-(function (ns) {
+
+// GoClass is the class Go of a wasm_exec.js, which runs a Go program
+// compiled to WebAssembly.
+interface GoClass {
+  new (): { importObject: WebAssembly.Imports; run(instance: WebAssembly.Instance): Promise<void> };
+}
+
+// Engine is what the engine sets as csdfreplEngine: handle answers a
+// request JSON as the engine does.
+interface Engine {
+  handle(request: string): string;
+}
+
+// CheckerHost is the host of a checker: it writes and removes its files,
+// and runs csdfirbmc next with args, answering {code, stdout, stderr} in
+// JSON.
+interface CheckerHost {
+  writeFile(path: string, text: string): void;
+  remove(path: string): void;
+  run(args: string[]): string;
+}
+
+// Checker is a checker, as replweb writes it (bmc.Checker); go_module
+// names a Go glue's.
+interface Checker {
+  go_module?: string;
+}
+
+// PyProxy is an object of Python in Pyodide, shaped as Python's is.
+type PyProxy = any;
+
+interface Pyodide {
+  FS: {
+    mkdirTree(path: string): void;
+    writeFile(path: string, text: string): void;
+    unlink(path: string): void;
+    chdir(path: string): void;
+  };
+  pyimport(name: string): PyProxy;
+  toPy(value: unknown): PyProxy;
+}
+
+declare var Go: GoClass;
+declare var loadPyodide: ((options: { indexURL: string }) => Promise<Pyodide>) | undefined;
+declare var csdfreplChecker: {
+  checker: string;
+  writeFile(path: string, text: string, checker?: string): void;
+  remove(path: string, checker?: string): void;
+  run(args: string[], checker?: string): string;
+};
+
+(function (ns: CsdfRepl) {
   "use strict";
 
   // gunzipBase64 is the bytes gzipped in base64 in text.
-  async function gunzipBase64(text) {
+  async function gunzipBase64(text: string): Promise<ArrayBuffer> {
     const bytes = Uint8Array.from(atob(text.trim()), (c) => c.charCodeAt(0));
     const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"));
     return new Response(stream).arrayBuffer();
@@ -15,19 +66,19 @@
 
   // runGo runs the WebAssembly wasm with the wasm_exec.js class Go, and
   // answers global[name], which it sets in global, the global it runs in.
-  async function runGo(Go, wasm, global, name) {
+  async function runGo<T>(Go: GoClass, wasm: ArrayBuffer, global: Record<string, unknown>, name: string): Promise<T> {
     const go = new Go();
     const { instance } = await WebAssembly.instantiate(wasm, go.importObject);
     go.run(instance);
-    return global[name];
+    return global[name] as T;
   }
 
   // ownGlobal is a global of its own over globalThis: it reads what it was
   // given, else globalThis's, and keeps what is set in it, so that a
   // wasm_exec.js run in it (runInOwnGlobal) sets its Go and its shims
   // (fs, process, ...) there and leaves the engine's as they are.
-  function ownGlobal() {
-    const own = {};
+  function ownGlobal(): Record<string | symbol, unknown> {
+    const own: Record<string | symbol, unknown> = {};
     return new Proxy(own, {
       get: (_, key) => (key in own ? own[key] : Reflect.get(globalThis, key)),
       set: (_, key, value) => { own[key] = value; return true; },
@@ -37,7 +88,7 @@
 
   // runInOwnGlobal runs the script text with globalThis, self and window
   // read as global.
-  function runInOwnGlobal(text, global) {
+  function runInOwnGlobal(text: string, global: Record<string | symbol, unknown>): void {
     new Function("globalThis", "self", "window", text)(global, global, global);
   }
 
@@ -61,27 +112,27 @@
   // (checkerhost.GlobalFor), and of the page's own when given none
   // (checkerhost.Global), throwing when that checker is not loaded. The wasm_exec.js of the
   // engine is run before serveWorker, its Go the engine's.
-  function serveWorker(scope) {
+  function serveWorker(scope: WorkerScope): void {
     const EngineGo = globalThis.Go;
-    let engine = null;
-    const pyodides = new Map();
+    let engine: Engine | null = null;
+    const pyodides = new Map<string, Promise<{ writeFile(path: string, text: string): void }>>();
     // glues are the hosts of the Go glues started, by their WebAssembly.
-    const glues = new Map();
+    const glues = new Map<string, Promise<CheckerHost>>();
     // hosts are the hosts of the checkers, by hostKey.
-    const hosts = new Map();
-    const hostKey = (checker) => (checker.go_module ? "go " + checker.go_module : "python");
-    let first = null;
+    const hosts = new Map<string, CheckerHost>();
+    const hostKey = (checker: Checker) => (checker.go_module ? "go " + checker.go_module : "python");
+    let first: string | null = null;
     // hostOf is the host of the checker given as JSON, or of the page's
     // own (first) when none is given, as a session naming no checker asks.
-    function hostOf(checker) {
-      const host = hosts.get(checker ? hostKey(JSON.parse(checker)) : first);
+    function hostOf(checker?: string): CheckerHost {
+      const host = hosts.get(checker ? hostKey(JSON.parse(checker)) : first!);
       if (!host) throw new Error("the checker " + checker + " is not loaded in the page");
       return host;
     }
 
     // keep keeps host as the host of checker, setting csdfreplChecker the
     // first time.
-    function keep(checker, host) {
+    function keep(checker: Checker, host: CheckerHost): void {
       hosts.set(hostKey(checker), host);
       if (first !== null) return;
       first = hostKey(checker);
@@ -93,10 +144,10 @@
       };
     }
 
-    async function startPyodide(python) {
+    async function startPyodide(python: PythonConfig) {
       if (!globalThis.loadPyodide) await scope.loadURL(python.url + "pyodide.js");
-      const py = await globalThis.loadPyodide({ indexURL: python.url });
-      const writeFile = (path, text) => {
+      const py = await globalThis.loadPyodide!({ indexURL: python.url });
+      const writeFile = (path: string, text: string) => {
         const dir = path.slice(0, path.lastIndexOf("/"));
         if (dir) py.FS.mkdirTree(dir);
         py.FS.writeFile(path, text);
@@ -109,8 +160,8 @@
       sys.path.insert(0, python.work);
       const inprocess = py.pyimport("csdfbmc.inprocess");
       const sessions = inprocess.Sessions(py.pyimport("csdfbmc.next").explorer_of);
-      const run = (args) => inprocess.run(args, sessions);
-      keep(python.checker, {
+      const run = (args: PyProxy) => inprocess.run(args, sessions);
+      keep(python.checker as Checker, {
         writeFile,
         remove: (path) => py.FS.unlink(path),
         run: (args) => {
@@ -123,23 +174,25 @@
       return { writeFile };
     }
 
-    async function startGlue(go) {
+    async function startGlue(go: GoConfig): Promise<CheckerHost> {
       const global = ownGlobal();
       runInOwnGlobal(go.glue, global);
-      return runGo(global.Go, await gunzipBase64(go.wasm), global, "csdfbmcGo");
+      return runGo<CheckerHost>(global.Go as GoClass, await gunzipBase64(go.wasm), global, "csdfbmcGo");
     }
 
-    const kinds = {
-      engine: async (wasm) => { engine = await runGo(EngineGo, await gunzipBase64(wasm), globalThis, "csdfreplEngine"); },
-      send: (request) => engine.handle(request),
-      python: async (python) => {
+    const kinds: Record<string, (body: any) => unknown> = {
+      engine: async (wasm: string) => {
+        engine = await runGo<Engine>(EngineGo, await gunzipBase64(wasm), globalThis as unknown as Record<string, unknown>, "csdfreplEngine");
+      },
+      send: (request: string) => engine!.handle(request),
+      python: async (python: PythonConfig) => {
         if (!pyodides.has(python.url)) pyodides.set(python.url, startPyodide(python));
-        const { writeFile } = await pyodides.get(python.url);
+        const { writeFile } = await pyodides.get(python.url)!;
         for (const [path, text] of Object.entries(python.files)) writeFile(path, text);
       },
-      go: async (go) => {
+      go: async (go: GoConfig) => {
         if (!glues.has(go.wasm)) glues.set(go.wasm, startGlue(go));
-        keep(go.checker, await glues.get(go.wasm));
+        keep(go.checker as Checker, await glues.get(go.wasm)!);
       },
     };
 
@@ -149,21 +202,21 @@
         if (!kinds[kind]) throw new Error("the worker knows no message " + kind);
         scope.postMessage({ id, ok: true, value: await kinds[kind](body) });
       } catch (e) {
-        scope.postMessage({ id, ok: false, error: String(e && e.message ? e.message : e) });
+        scope.postMessage({ id, ok: false, error: e instanceof Error ? e.message : String(e) });
       }
     };
   }
 
   // workerScope is the scope serveWorker serves in a Web Worker whose
   // global is self.
-  function workerScope(self) {
+  function workerScope(self: WorkerSelf): WorkerScope {
     return {
       postMessage: (data) => self.postMessage(data),
-      set onmessage(f) { self.onmessage = f; },
+      set onmessage(f: WorkerScope["onmessage"]) { self.onmessage = f as ((event: MessageEvent) => void) | null; },
       loadURL: async (url) => self.importScripts(url),
     };
   }
 
   ns.serveWorker = serveWorker;
   ns.workerScope = workerScope;
-})(globalThis.CSDFREPL = globalThis.CSDFREPL || {});
+})(globalThis.CSDFREPL = globalThis.CSDFREPL || ({} as CsdfRepl));

@@ -71,8 +71,9 @@ interface CsdfRepl {
   startInThread(source: string): Port;
   connect(config: CheckerConfig, tell: Tell, engine: () => Promise<Transport>): Promise<Transport>;
 
-  // worker.js
+  // worker.ts
   serveWorker(scope: WorkerScope): void;
+  workerScope(self: WorkerSelf): WorkerScope;
 
   // app.js
   createRepl(options: { root: HTMLElement; config: PageConfig; language: string }): Repl;
@@ -235,4 +236,11 @@ type HistoryParts = Pick<Ctx, "shownBeside" | "renderHistory" | "pendingEntry">;
 interface CsdfRepl {
   createDom(ctx: Ctx): DomParts;
   createHistory(ctx: Ctx): HistoryParts;
+}
+
+// WorkerSelf is the global of a Web Worker, as workerScope uses it.
+interface WorkerSelf {
+  postMessage(data: unknown): void;
+  onmessage: ((event: MessageEvent) => void) | null;
+  importScripts(url: string): void;
 }
