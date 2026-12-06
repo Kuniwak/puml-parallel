@@ -9,6 +9,7 @@ import re
 import unicodedata
 
 from csdfbmc.checks import NO_CODE, Checks
+from csdfbmc.environment import NONE as NO_ENVIRONMENT
 
 
 def continues_name(c: str) -> bool:
@@ -195,18 +196,16 @@ def glue():
     return _GLUE
 
 
-def explorer(d, checks, cone=False, por=False, symmetry=False, **options):
+def explorer(d, checks, cone=False, por=False, symmetry=False, environment=NO_ENVIRONMENT, **options):
     """An Explorer walking d, a diagram written by hand (or a Diagram), its
     atoms read by the reference Python glue, with the reductions asked for
     built as the command builds them (csdfbmc.cli.reductions)."""
-    from csdfbmc import environment
     from csdfbmc.cli import reductions
     from csdfbmc.explore import Explorer
     from csdfbmc.model import Diagram
     if not isinstance(d, Diagram):
         d = load(d)
-    options.setdefault("environment", environment.NONE)
-    return Explorer(d, checks, glue(), **options, **reductions(d, checks, glue(), options["environment"], cone=cone, por=por,
+    return Explorer(d, checks, glue(), environment=environment, **options, **reductions(d, checks, glue(), environment, cone=cone, por=por,
                                                                avoid=options.get("avoid"), symmetry=symmetry))
 
 
@@ -272,11 +271,11 @@ def testdata_files(diagram, checks):
         return d, path, f.read()
 
 
-def example(name, cone=False, por=False, symmetry=False, **options):
+def example(name, cone=False, por=False, symmetry=False, environment=NO_ENVIRONMENT, **options):
     """An Explorer walking the example of examples/csdfirbmc named name, its atoms
     read by the reference Python glue given its checks module."""
     import os
-    from csdfbmc import environment, lifting
+    from csdfbmc import lifting
     from csdfbmc.checks import load_checks
     from csdfbmc.cli import reductions
     from csdfbmc.explore import Explorer
@@ -284,10 +283,9 @@ def example(name, cone=False, por=False, symmetry=False, **options):
     root = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "examples", "csdfirbmc")
     path, checks = (os.path.join(root, p) for p in EXAMPLES[name])
     loaded = load_checks(checks)
-    options.setdefault("environment", environment.NONE)
     started = start_module("csdfbmc.python_glue", [checks])
     d, client = lifting.load(path, started), checked(started)
-    return Explorer(d, loaded, client, **options, **reductions(d, loaded, client, options["environment"], cone=cone, por=por,
+    return Explorer(d, loaded, client, environment=environment, **options, **reductions(d, loaded, client, environment, cone=cone, por=por,
                                                                avoid=options.get("avoid"), symmetry=symmetry))
 
 
