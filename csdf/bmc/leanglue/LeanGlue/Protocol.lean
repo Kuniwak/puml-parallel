@@ -101,10 +101,20 @@ def lintRequest (s : Session) (r : PyVal) : IO (Py PyVal) :=
       throw (valueError s!"lint asks of an atom in the role 'guard' or 'post', not {role.repr}")
 
 /-- The lint_function request: lint of a next-state function, whose role is post. -/
-def lintFunctionRequest (s : Session) (r : PyVal) : IO (Py PyVal) :=
-  lintBy s r fun role => do
+def lintFunctionRequest (s : Session) (r : PyVal) : IO (Py PyVal) := do
+  let answer ← lintBy s r fun role => do
     if !equal role (.str "post") then
       throw (valueError s!"lint_function asks of an atom in the role 'post', not {role.repr}")
+  let readsAfter : Py Bool := do
+    let primed ← (← field r "atom").item "primed"
+    return (← primed.items).any fun p => equal p (.bool true)
+  match answer, readsAfter with
+  | .ok a, .ok true =>
+    if equal ((a.get? "ok").getD .null) (.bool true) then
+      return .ok (obj [("ok", .bool false),
+        ("why", .str "is a next-state function reading a value after the step, which it returns instead")])
+    return .ok a
+  | _, _ => return answer
 
 /-- request_handler: the answer to a request read from the wire. -/
 def handle (s : Session) (r : PyVal) : IO (Session × Py PyVal) := do
