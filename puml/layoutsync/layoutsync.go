@@ -41,18 +41,15 @@ func Check(doc layout.Doc) ([]lintreport.Row, []state.Warning, error) {
 	if err != nil {
 		return nil, nil, err
 	}
-	return findings(doc, m), m.Warnings, nil
+	return findings(m), m.Warnings, nil
 }
 
-// findings are the rows telling m, how doc differs from its source.
-func findings(doc layout.Doc, m layout.Mismatch) []lintreport.Row {
+// findings are the rows telling m, how a drawing differs from its source,
+// each at the file and the line its group says.
+func findings(m layout.Mismatch) []lintreport.Row {
 	var rows []lintreport.Row
 	row := func(g layout.Group, rule, message string) {
-		file := g.File
-		if file == "" && doc.Source != nil {
-			file = doc.Source.Name
-		}
-		rows = append(rows, lintreport.Row{File: file, StartLine: g.Line, EndLine: g.Line, RuleID: rule, Severity: lintreport.SeverityError, Message: message})
+		rows = append(rows, lintreport.Row{File: g.File, StartLine: g.Line, EndLine: g.Line, RuleID: rule, Severity: lintreport.SeverityError, Message: message})
 	}
 	for _, g := range m.Missing {
 		if g.Class == svgclass.Link {
