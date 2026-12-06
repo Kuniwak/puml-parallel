@@ -39,12 +39,12 @@ type Witnesses struct {
 
 // search is the witnesses found so far.
 type search struct {
-	labels model.EdgeLabels
-	max    int
-	jobs   int
-	edges  []model.Edge
-	taus   []tauStep
-	found  Witnesses
+	m     model.Model
+	max   int
+	jobs  int
+	edges []model.Edge
+	taus  []tauStep
+	found Witnesses
 }
 
 // Search explores m breadth first, adding at most maxStates states, the
@@ -58,15 +58,15 @@ type search struct {
 // value an event cannot hold, is an error. It is the breadth-first
 // traversal (bfs.Traverse), the visitor of the edges a state takes
 // (search.visit) and the folder of the witnesses (search.fold).
-func Search(m model.Model, labels model.EdgeLabels, maxStates, jobs int) (*Witnesses, error) {
-	edges := labels.Edges()
-	x := &search{labels: labels, max: maxStates, jobs: jobs, edges: edges,
+func Search(m model.Model, maxStates, jobs int) (*Witnesses, error) {
+	edges := m.Edges()
+	x := &search{m: m, max: maxStates, jobs: jobs, edges: edges,
 		found: Witnesses{Edges: make([][]string, len(edges)), Ends: map[string][]string{}}}
 	initial, err := m.Initial()
 	if err != nil {
 		return nil, err
 	}
-	r, err := bfs.Traverse(initial, maxStates, jobs, labels.LabelledTransitions, follow, x.visit, x.fold)
+	r, err := bfs.Traverse(initial, maxStates, jobs, m.LabelledTransitions, follow, x.visit, x.fold)
 	if err != nil {
 		return nil, fmt.Errorf("witness.Search: %w", err)
 	}
@@ -185,7 +185,7 @@ func (x *search) extendTaus() error {
 			}
 			return nil
 		}
-		_, err := bfs.Traverse([]model.State{t.next}, x.max, x.jobs, x.labels.LabelledTransitions, follow, x.visit, fold)
+		_, err := bfs.Traverse([]model.State{t.next}, x.max, x.jobs, x.m.LabelledTransitions, follow, x.visit, fold)
 		if err != nil && !errors.Is(err, errFollowed) {
 			return err
 		}

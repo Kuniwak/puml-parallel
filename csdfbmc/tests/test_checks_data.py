@@ -4,6 +4,7 @@ import tempfile
 import unittest
 
 from csdfbmc import checks_data
+from csdfbmc.tests import fixture
 from csdfbmc.values import FrozenMap, OnDemandRecord, Sample, beyond_samples
 
 
@@ -13,6 +14,25 @@ def data(**rest):
 
 def record_of(**fields):
     return {"record": [{"name": n, "domain": d} for n, d in fields.items()]}
+
+
+def checks_of(given: dict):
+    """The checks of the checks data given, naming no function."""
+    return checks_data.checks_of(checks_data.read(given), checks_data.NO_FUNCTIONS, [])
+
+
+def counted_checks(test, given: dict, defs: str):
+    """The checks of the checks data given, their code asked of the Python
+    glue given defs, and the ops of the requests it was asked, in order."""
+    from csdfbmc.protocol import NO_CLOSE, Client
+    from csdfbmc.python_glue import evaluator
+    handle = evaluator([fixture.written(test, "defs.py", defs)])
+    ops = []
+
+    def counting(request):
+        ops.append(request.get("op"))
+        return handle(request)
+    return checks_data.checks_through(checks_data.read(given), Client(counting, NO_CLOSE)), ops
 
 
 class RefusalTest(unittest.TestCase):
@@ -39,7 +59,7 @@ class RefusalTest(unittest.TestCase):
         for name, (given, message) in self.CASES.items():
             with self.subTest(name):
                 # Setup
-                read = lambda: checks_data.checks_of(checks_data.read(given), checks_data.NO_FUNCTIONS, [])
+                read = lambda: checks_of(given)
 
                 # Execute, Assert
                 with self.assertRaisesRegex(ValueError, message):
@@ -66,7 +86,7 @@ class DomainTest(unittest.TestCase):
                 given = data(types={"T": domain})
 
                 # Execute
-                checks = checks_data.checks_of(checks_data.read(given), checks_data.NO_FUNCTIONS, [])
+                checks = checks_of(given)
 
                 # Assert
                 values = checks.carrier("T")
@@ -78,7 +98,7 @@ class DomainTest(unittest.TestCase):
         given = data(types={"ID": {"sample": {"values": ["a1", "a2"], "beyond": {"values": ["a3"]}}}})
 
         # Execute
-        checks = checks_data.checks_of(checks_data.read(given), checks_data.NO_FUNCTIONS, [])
+        checks = checks_of(given)
 
         # Assert
         self.assertIsInstance(checks.types["ID"], Sample)
@@ -89,7 +109,7 @@ class DomainTest(unittest.TestCase):
         given = data(types={"R": {"on_demand_record": [{"name": "x", "domain": {"values": [1, 2]}}]}})
 
         # Execute
-        checks = checks_data.checks_of(checks_data.read(given), checks_data.NO_FUNCTIONS, [])
+        checks = checks_of(given)
 
         # Assert
         self.assertIsInstance(checks.types["R"], OnDemandRecord)
@@ -99,7 +119,7 @@ class DomainTest(unittest.TestCase):
         given = data(types={"R": record_of(id={"type": "ID"}), "ID": {"sample": {"values": ["a"], "beyond": {"values": ["b"]}}}})
 
         # Execute
-        checks = checks_data.checks_of(checks_data.read(given), checks_data.NO_FUNCTIONS, [])
+        checks = checks_of(given)
 
         # Assert
         self.assertIs(checks.types["ID"], checks.types["R"].parts["id"])
@@ -111,7 +131,7 @@ class TablesTest(unittest.TestCase):
         given = data(types={"ID": {"values": ["a"]}}, symmetric=["ID"])
 
         # Execute
-        checks = checks_data.checks_of(checks_data.read(given), checks_data.NO_FUNCTIONS, [])
+        checks = checks_of(given)
 
         # Assert
         self.assertEqual(("ID",), checks.symmetric)
@@ -121,7 +141,7 @@ class TablesTest(unittest.TestCase):
         given = data(environment={"$_0 is open": True, "$_0 is shut": False, "$_0 is fine": None})
 
         # Execute
-        checks = checks_data.checks_of(checks_data.read(given), checks_data.NO_FUNCTIONS, [])
+        checks = checks_of(given)
 
         # Assert
         self.assertEqual({"$_0 is open": True, "$_0 is shut": False, "$_0 is fine": None}, checks.environment)
@@ -131,7 +151,7 @@ class TablesTest(unittest.TestCase):
         given = data(ghosts=[{"name": "total", "initial": {"tuple": [0]}, "updates": {}}])
 
         # Execute
-        checks = checks_data.checks_of(checks_data.read(given), checks_data.NO_FUNCTIONS, [])
+        checks = checks_of(given)
 
         # Assert
         self.assertEqual({"total": ((0,), {})}, checks.ghosts)
@@ -222,22 +242,8 @@ class ThroughTest(unittest.TestCase):
     request."""
 
     def setUp(self):
-        from csdfbmc.protocol import NO_CLOSE, Client
-        from csdfbmc.python_glue import evaluator
-        tmp = tempfile.TemporaryDirectory()
-        self.addCleanup(tmp.cleanup)
-        path = os.path.join(tmp.name, "defs.py")
-        with open(path, "w", encoding="utf-8") as f:
-            f.write("def step(total, n):\n    return total + n\n\ndef small(total):\n    return total < 3\n")
-        handle = evaluator([path])
-        self.ops = []
-
-        def counting(request):
-            self.ops.append(request.get("op"))
-            return handle(request)
-        self.client = Client(counting, NO_CLOSE)
-        self.checks = checks_data.checks_through(checks_data.read(data(ghosts=[{"name": "total", "initial": 0, "updates": {"e": "step"}}],
-                                                      invariants=[{"name": "small", "holds": "small"}])), self.client)
+        given = data(ghosts=[{"name": "total", "initial": 0, "updates": {"e": "step"}}], invariants=[{"name": "small", "holds": "small"}])
+        self.checks, self.ops = counted_checks(self, given, "def step(total, n):\n    return total + n\n\ndef small(total):\n    return total < 3\n")
 
     def test_the_ghosts_after_many_steps_are_asked_in_one_request(self):
         # Setup
@@ -260,35 +266,17 @@ class ThroughTest(unittest.TestCase):
         self.assertEqual(([[], ["small"]], 1), (got, self.ops.count("invariants")))
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class BatchedWalkTest(unittest.TestCase):
     """A walk asks a glue giving the checks code once per edge it takes
     steps of from a state, and once per expansion that visits new states."""
 
     def setUp(self):
-        from csdfbmc.protocol import NO_CLOSE, Client
-        from csdfbmc.python_glue import evaluator
-        tmp = tempfile.TemporaryDirectory()
-        self.addCleanup(tmp.cleanup)
-        path = os.path.join(tmp.name, "defs.py")
-        with open(path, "w", encoding="utf-8") as f:
-            f.write("def add(total, 量):\n    return total + 量\n\ndef low(在庫):\n    return 在庫 < 100\n")
-        handle = evaluator([path])
-        self.ops = []
-
-        def counting(request):
-            self.ops.append(request.get("op"))
-            return handle(request)
         given = data(types={"量": {"values": [1, 2, 3]}}, ghosts=[{"name": "total", "initial": 0, "updates": {"搬入": "add"}}],
                      invariants=[{"name": "low", "holds": "low"}])
-        self.checks = checks_data.checks_through(checks_data.read(given), Client(counting, NO_CLOSE))
+        self.checks, self.ops = counted_checks(self, given, "def add(total, 量):\n    return total + 量\n\ndef low(在庫):\n    return 在庫 < 100\n")
 
     def test_the_ghosts_of_the_steps_of_an_edge_are_asked_in_one_request(self):
         # Setup
-        from csdfbmc.tests import fixture
         from csdfbmc.tests.test_explore import TALLY
         x = fixture.explorer(TALLY, self.checks)
         initial, = x.initial()
@@ -302,7 +290,6 @@ class BatchedWalkTest(unittest.TestCase):
 
     def test_the_invariants_of_the_states_an_expansion_visits_are_asked_in_one_request(self):
         # Setup
-        from csdfbmc.tests import fixture
         from csdfbmc.tests.test_explore import TALLY
         x = fixture.explorer(TALLY, self.checks, max_states=4)
 
@@ -311,3 +298,7 @@ class BatchedWalkTest(unittest.TestCase):
 
         # Assert: the initial state alone, then the three its expansion visits.
         self.assertEqual((4, 2), (len(result.states), self.ops.count("invariants")))
+
+
+if __name__ == "__main__":
+    unittest.main()

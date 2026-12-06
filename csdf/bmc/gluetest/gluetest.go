@@ -1,7 +1,8 @@
 // Package gluetest runs a glue on a file of requests and compares its
 // answers line by line, for the conformance tests of the glues
 // (csdf/bmc/leanglue, csdf/bmc/nlglue) against csdfbmc's, and gives tests
-// glues to run: the reference glue and fakes saying what a test gives.
+// glues to run: the reference glue and fakes saying what a test gives,
+// and the hello opening a session with one.
 package gluetest
 
 import (
@@ -15,6 +16,10 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/internal/pythontest"
 )
+
+// Hello is the request opening a session of protocol 3 with a glue, the
+// first line of the requests a test gives one.
+const Hello = `{"op": "hello", "protocol": 3}` + "\n"
 
 // Python is the command running python3 -m module with args at the root of
 // the repository, where csdfbmc is importable, skipping t when python3 is not
