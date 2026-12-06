@@ -27,8 +27,12 @@ func TestNewParseOptionsFuncOK(t *testing.T) {
 		"the defaults": {
 			Args: []string{"-o", "out", choice, empty},
 			Check: func(t *testing.T, opts *Options) {
-				cmpOpt(t, []any{"out", false, tracesamp.FromDiagram(), refusals.Bound{Unbounded: true}, 1}, []any{opts.Out, opts.Complement, opts.Alphabet, opts.Count, len(opts.Traces)})
+				cmpOpt(t, []any{"out", false, tracesamp.FromDiagram(), refusals.Unbounded(), 1}, []any{opts.Out, opts.Complement, opts.Alphabet, opts.Count, len(opts.Traces)})
 			},
+		},
+		"-count bounding the files a trace": {
+			Args:  []string{"-o", "out", "-count", "3", choice, empty},
+			Check: func(t *testing.T, opts *Options) { cmpOpt(t, refusals.AtMost(3), opts.Count) },
 		},
 		"the alphabet joined from -alphabet and -alphabet-tsv": {
 			Stdin: "event\nc\n",
@@ -63,7 +67,7 @@ func TestNewParseOptionsFuncOK(t *testing.T) {
 
 func cmpOpt(t *testing.T, want, got any) {
 	t.Helper()
-	if diff := cmp.Diff(want, got); diff != "" {
+	if diff := cmp.Diff(want, got, cmp.AllowUnexported(refusals.Bound{})); diff != "" {
 		t.Error(diff)
 	}
 }

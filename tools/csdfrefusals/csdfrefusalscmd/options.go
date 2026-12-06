@@ -94,7 +94,7 @@ checks run on them and what they print.
 			return &Options{Common: tools.CommonOptionsVersion}, nil
 		}
 
-		opts := &Options{Alphabet: tracesamp.FromDiagram(), Glue: glue, Common: commonOpts, Out: out, Complement: complement, Count: refusals.Bound{Max: count, Unbounded: count == 0}}
+		opts := &Options{Alphabet: tracesamp.FromDiagram(), Glue: glue, Common: commonOpts, Out: out, Complement: complement, Count: countBound(count)}
 		if opts.Out == "" {
 			return nil, errors.New("csdfrefusalscmd.NewParseOptionsFunc: want -o DIR")
 		}
@@ -148,4 +148,12 @@ func readAlphabet(list, tsv string, inout *cli.ProcInout) ([]tracesamp.Entry, er
 		}
 	}
 	return alphabet, nil
+}
+
+// countBound is the Bound -count gives: count files a trace, 0 for no bound.
+func countBound(count int) refusals.Bound {
+	if count == 0 {
+		return refusals.Unbounded()
+	}
+	return refusals.AtMost(count)
 }

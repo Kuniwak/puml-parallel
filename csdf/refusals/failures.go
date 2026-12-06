@@ -40,11 +40,27 @@ const (
 	Truncated
 )
 
-// Bound is the most failures Failures gives: Max of them, or every one
-// when Unbounded.
+// Bound is the most failures Failures gives: made by AtMost or Unbounded.
 type Bound struct {
-	Max       int
-	Unbounded bool
+	max       int
+	unbounded bool
+}
+
+// AtMost is the Bound of n failures.
+func AtMost(n int) Bound { return Bound{max: n} }
+
+// Unbounded is the Bound of every failure.
+func Unbounded() Bound { return Bound{unbounded: true} }
+
+// Max is the most failures b gives, bounded false when it is Unbounded.
+func (b Bound) Max() (n int, bounded bool) { return b.max, !b.unbounded }
+
+// cut is the first of sets b gives, and whether it left any out.
+func (b Bound) cut(sets [][]string) ([][]string, bool) {
+	if b.unbounded || len(sets) <= b.max {
+		return sets, false
+	}
+	return sets[:b.max], true
 }
 
 // Failures are trace paired with each set of kind after it over alphabet,
@@ -58,8 +74,8 @@ func Failures(d *core.Diagram, trace []string, alphabet []string, kind Kind, bou
 		return nil, Complete, err
 	}
 	sets, reason := setsOf(d, states, alphabet, kind)
-	if !bound.Unbounded && len(sets) > bound.Max {
-		sets, reason = sets[:bound.Max], Truncated
+	if cut, truncated := bound.cut(sets); truncated {
+		sets, reason = cut, Truncated
 	}
 	failures := make([]tracechk.Trace, 0, len(sets))
 	for _, x := range sets {
