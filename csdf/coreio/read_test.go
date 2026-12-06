@@ -454,3 +454,16 @@ func TestReadRefusesTheNextStateFuncPostMode(t *testing.T) {
 		t.Errorf("Read: error = %v, want it to contain %q", err, want)
 	}
 }
+
+func TestReadBytesTreeKeepsTheNextStateFuncPostMode(t *testing.T) {
+	// Execute
+	_, got, err := ReadBytesTree([]byte(nextStateFuncDiagram), NoLift)
+
+	// Assert
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.PostMode != core.PostModeNextStateFunc {
+		t.Errorf("ReadBytesTree: PostMode is %q, want %q", got.PostMode, core.PostModeNextStateFunc)
+	}
+}
