@@ -41,10 +41,17 @@ func StableStates(m tracechk.Match, d *core.Diagram, trace []string) ([]string, 
 // state that accepts the whole alphabet has the empty refusal, maximal only
 // when every state does; with no state there is none.
 func MaximalRefusals(m tracechk.Match, d *core.Diagram, states []string, alphabet []string) [][]string {
+	return named(maximal(refusalsOf(m, d, states, alphabet)), alphabet)
+}
+
+
+// refusalsOf are the refusals of states, in order: of each, the elements of
+// alphabet it has no edge m matches with.
+func refusalsOf(m tracechk.Match, d *core.Diagram, states []string, alphabet []string) []set {
 	g := tracechk.GraphOf(d)
 	var sets []set
 	for _, s := range states {
-		var r set
+		r := set{}
 		for i, a := range alphabet {
 			if g.Refuses(m, s, []string{a}) {
 				r = append(r, i)
@@ -52,8 +59,9 @@ func MaximalRefusals(m tracechk.Match, d *core.Diagram, states []string, alphabe
 		}
 		sets = append(sets, r)
 	}
-	return named(maximal(sets), alphabet)
+	return sets
 }
+
 
 // set is a subset of an alphabet: the positions of its elements, ascending.
 type set []int
@@ -70,10 +78,17 @@ func (s set) subsetOf(t set) bool {
 
 // maximal are the subset-maximal distinct sets of sets, sorted.
 func maximal(sets []set) []set {
+	return extremal(sets, func(s, t set) bool { return len(t) > len(s) && s.subsetOf(t) })
+}
+
+
+// extremal are the distinct sets s of sets for which no set t of them has
+// beats(s, t), sorted.
+func extremal(sets []set, beats func(s, t set) bool) []set {
 	var out []set
 	for i, s := range sets {
 		if !slices.ContainsFunc(sets[:i], func(t set) bool { return slices.Equal(s, t) }) &&
-			!slices.ContainsFunc(sets, func(t set) bool { return len(t) > len(s) && s.subsetOf(t) }) {
+			!slices.ContainsFunc(sets, func(t set) bool { return beats(s, t) }) {
 			out = append(out, s)
 		}
 	}
