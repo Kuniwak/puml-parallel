@@ -16,6 +16,8 @@ import (
 // Sampler walks the traces of one diagram.
 type Sampler struct {
 	l *lts.LTS
+	// events are the events of the visible labels of l.
+	events map[string]core.Event
 }
 
 // New is the Sampler of d: its LTS with every guard true, an edge's label
@@ -30,14 +32,17 @@ func New(d *core.Diagram) *Sampler {
 		return ids[s]
 	}
 	l := lts.New(id(d.Init))
+	events := map[string]core.Event{}
 	for _, e := range d.Edges {
 		label := e.Event.Label()
 		if e.Event.Channel == core.Tau {
 			label = lts.Tau
+		} else {
+			events[label] = e.Event
 		}
 		l.Add(id(e.Src), label, id(e.Dst))
 	}
-	return &Sampler{l: l}
+	return &Sampler{l: l, events: events}
 }
 
 // Node is a trace and the states the diagram may be in after it.

@@ -58,6 +58,59 @@ func TestSelectStopsWhenEmitSaysSo(t *testing.T) {
 	}
 }
 
+func TestSelectComplement(t *testing.T) {
+	fields := "@startuml\nstate \"a\" as a\nstate \"b\" as b\n[*] --> a\na --> b : in?k\nnote as channels\n  channel in : K\nend note\n@enduml\n"
+
+	testCases := map[string]struct {
+		Diagram  string
+		Alphabet []string
+		Want     [][]string
+	}{
+		"each entry no state of a trace's state set has an edge for, after the trace": {
+			Diagram: forked, Alphabet: []string{"p", "q", "r"},
+			Want: [][]string{{"q"}, {"r"}, {"p", "p"}, {"p", "r"}},
+		},
+		"a channel alone stands for its edges whatever their fields; an entry with fields, for the edges of its shape": {
+			Diagram: fields, Alphabet: []string{"in", "in?x", "in!x", "in?x?y"},
+			Want: [][]string{{"in!x"}, {"in?x?y"}, {"in?k", "in"}, {"in?k", "in?x"}, {"in?k", "in!x"}, {"in?k", "in?x?y"}},
+		},
+	}
+	for name, tc := range testCases {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			s := tracesamp.New(read(t, tc.Diagram))
+			alphabet := make([]tracesamp.Entry, 0, len(tc.Alphabet))
+			for _, text := range tc.Alphabet {
+				e, err := tracesamp.ParseEntry(text)
+				if err != nil {
+					t.Fatal(err)
+				}
+				alphabet = append(alphabet, e)
+			}
+
+			// Execute
+			got := samples(func(v func(tracesamp.Node) tracesamp.Verdict) { s.BFS(1, v) }, func(emit func([]string) bool) func(tracesamp.Node) tracesamp.Verdict {
+				return s.SelectComplement(tracesamp.ByTrace, alphabet, emit)
+			})
+
+			// Assert
+			if diff := cmp.Diff(tc.Want, got); diff != "" {
+				t.Error(diff)
+			}
+		})
+	}
+}
+
+func TestParseEntryRefusesWhatIsNoEvent(t *testing.T) {
+	for _, text := range []string{"", "in?", "tau", "a b"} {
+		t.Run(text, func(t *testing.T) {
+			if _, err := tracesamp.ParseEntry(text); err == nil {
+				t.Errorf("want an error for %q", text)
+			}
+		})
+	}
+}
+
 func TestSelect(t *testing.T) {
 	// a goes to s1 by a, s1 to s2 by b, a straight to s2 by c, and s2 on to
 	// s3 by d.
