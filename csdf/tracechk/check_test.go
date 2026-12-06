@@ -293,8 +293,8 @@ func TestCheckMay(t *testing.T) {
 			Diagram: "@startuml\nstate \"a\" as a\nstate \"b\" as b\nstate \"c\" as c\n[*] --> a\na --> b : tau\na --> c : y\nb --> c : x\n@enduml\n",
 			Trace:   tracechk.Trace{Events: []string{"z"}},
 			WantResult: func(t *testing.T, d *core.Diagram, tr tracechk.Trace) tracechk.Result {
-				return tracechk.Result{Trace: tr, Reading: tracechk.ReadingMay, Rejection: &tracechk.Rejection{
-					Index: 0, Event: "z", States: []string{"a", "b"}, Refusing: []string{"b"}, Enabled: []string{"x", "y"},
+				return tracechk.Result{Trace: tr, Reading: tracechk.ReadingMay, Unperformed: &tracechk.Unperformed{
+					Index: 0, Event: "z", States: []string{"a", "b"}, Enabled: []string{"x", "y"},
 				}}
 			},
 		},

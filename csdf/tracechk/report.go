@@ -38,6 +38,8 @@ func WriteMarkdown(w io.Writer, d *core.Diagram, r Result, expect Expect) error 
 	switch {
 	case r.Rejection != nil:
 		err = writeRejection(&sb, d, r, verdicts.rejected)
+	case r.Unperformed != nil:
+		writeUnperformed(&sb, r, verdicts.rejected)
 	case r.Unrefused != nil:
 		writeUnrefused(&sb, r, verdicts.rejected)
 	default:
@@ -67,11 +69,6 @@ func writeRejection(sb *strings.Builder, d *core.Diagram, r Result, verdict stri
 	fmt.Fprintf(sb, "# %s: %s\n\n", r.Trace.Name, verdict)
 	fmt.Fprintf(sb, "After %s (%d of %d events) the diagram may be in %s.\n",
 		prefixText(r.Trace.Events[:rej.Index]), rej.Index, len(r.Trace.Events), joinStates(rej.States))
-	if r.Reading == ReadingMay {
-		fmt.Fprintf(sb, "None of them has an edge for `%s`, so no run of the diagram performs the trace\neven when every guard is true: this is not a trace of the diagram. A false\nguard only removes runs, so it is none whatever the clauses.\n\n", rej.Event)
-		fmt.Fprintf(sb, "- visible events enabled at these states: %s\n\n", joinEvents(rej.Enabled))
-		return nil
-	}
 	if len(rej.Refusing) > 0 {
 		fmt.Fprintf(sb, "%s and has no edge for `%s`, so the diagram may refuse `%s` there even\nwhen every guard is true: this is not a trace of the diagram.\n\n",
 			stableText(rej.Refusing), rej.Event, rej.Event)
@@ -94,6 +91,15 @@ func writeRejection(sb *strings.Builder, d *core.Diagram, r Result, verdict stri
 		fmt.Fprintf(sb, "Infeasible iff: %s\n\n", notation.Spell(infeasible))
 	}
 	return nil
+}
+
+func writeUnperformed(sb *strings.Builder, r Result, verdict string) {
+	u := r.Unperformed
+	fmt.Fprintf(sb, "# %s: %s\n\n", r.Trace.Name, verdict)
+	fmt.Fprintf(sb, "After %s (%d of %d events) the diagram may be in %s.\n",
+		prefixText(r.Trace.Events[:u.Index]), u.Index, len(r.Trace.Events), joinStates(u.States))
+	fmt.Fprintf(sb, "None of them has an edge for `%s`, so no run of the diagram performs the trace\neven when every guard is true: this is not a trace of the diagram. A false\nguard only removes runs, so it is none whatever the clauses.\n\n", u.Event)
+	fmt.Fprintf(sb, "- visible events enabled at these states: %s\n\n", joinEvents(u.Enabled))
 }
 
 func writeUnrefused(sb *strings.Builder, r Result, verdict string) {
