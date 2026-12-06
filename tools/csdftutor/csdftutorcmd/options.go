@@ -121,7 +121,7 @@ Examples:
 		tools.DeclareCommonOptions(flags, &commonRawOpts)
 		engine := flags.String("engine", "", "WebAssembly file (gzipped or not) of the engine the page carries, instead of the embedded or built one")
 		pumlExec := flags.String("puml-exec", csdfreplwebcmd.DefaultPumlExec, "command that reads PlantUML source on its standard input and writes SVG on its standard output")
-		tsc := tools.DeclareTscOption(flags)
+		tsc := tools.DeclareTscOption(flags, "tsc")
 		lang := flags.String("lang", "en", "the language the tutorial is written in: en or ja")
 		pyodide := flags.String("pyodide", csdfreplwebcmd.DefaultPyodide, "URL of the directory holding pyodide.js, which the page loads to run csdfirbmc when a diagram has a checks module")
 
