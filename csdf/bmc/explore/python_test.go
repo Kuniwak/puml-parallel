@@ -319,6 +319,7 @@ func goOutcome(t *testing.T, diagram []byte, ex example, opts explore.Options, s
 func TestRunFindsWhatCsdfbmcFinds(t *testing.T) {
 	for name, ex := range examples {
 		t.Run(name, func(t *testing.T) {
+			t.Parallel()
 			// Setup
 			python(t)
 			diagram := diagramJSON(t, ex.diagram)
@@ -355,6 +356,7 @@ func TestRunFindsWhatCsdfbmcFindsWithTheReductions(t *testing.T) {
 	for name, ex := range examples {
 		for reduced, r := range reductions {
 			t.Run(name+" "+reduced, func(t *testing.T) {
+				t.Parallel()
 				// Setup
 				python(t)
 				diagram := diagramJSON(t, ex.diagram)
@@ -394,6 +396,7 @@ func TestRunFindsWhatCsdfbmcFindsWithSymmetry(t *testing.T) {
 		}
 		for reduced, r := range symmetries {
 			t.Run(name+" "+reduced, func(t *testing.T) {
+				t.Parallel()
 				// Setup
 				python(t)
 				diagram := diagramJSON(t, ex.diagram)
@@ -418,6 +421,7 @@ func TestRunRefusesSymmetryAsCsdfbmcRefusesIt(t *testing.T) {
 			continue
 		}
 		t.Run(name, func(t *testing.T) {
+			t.Parallel()
 			// Setup
 			path := filepath.Join(t.TempDir(), "diagram.json")
 			diagram := diagramJSON(t, ex.diagram)
