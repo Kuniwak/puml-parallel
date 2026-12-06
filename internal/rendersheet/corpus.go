@@ -19,10 +19,10 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
 	csdfdecorate "github.com/Kuniwak/puml-parallel/v14/csdf/decorate"
 	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
+	"github.com/Kuniwak/puml-parallel/v14/internal/diagramtest"
 	"github.com/Kuniwak/puml-parallel/v14/pngsrc"
 	"github.com/Kuniwak/puml-parallel/v14/puml/state"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
-	"github.com/Kuniwak/puml-parallel/v14/tools/diagramtest"
 )
 
 // Entry is a diagram to draw: the file, as written or decorated, its

@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v14/tools/diagramtest"
+	"github.com/Kuniwak/puml-parallel/v14/internal/diagramtest"
 	"github.com/google/go-cmp/cmp"
 )
 

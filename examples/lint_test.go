@@ -11,7 +11,7 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/leanglue/leangluetest"
-	"github.com/Kuniwak/puml-parallel/v14/tools/diagramtest"
+	"github.com/Kuniwak/puml-parallel/v14/internal/diagramtest"
 )
 
 // lintHeader is what csdflint prints when it finds nothing.
@@ -183,8 +183,7 @@ func exampleProblems(t *testing.T, path string) []string {
 // notYetLintable are the diagrams csdflint cannot yet lint clean, each
 // with what stands in the way. TestExamplesAreLintClean wants each still to
 // have a problem, so an entry is removed once the tools read its diagram.
-var notYetLintable = map[string]string{
-}
+var notYetLintable = map[string]string{}
 
 // TestExamplesAreLintClean checks that every diagram of the examples is
 // read and csdflint finds nothing in it, at any severity: an example says
