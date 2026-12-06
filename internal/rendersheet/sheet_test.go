@@ -12,13 +12,19 @@ import (
 )
 
 func TestWriteSheetShowsEachDiagramWithWhatWasFound(t *testing.T) {
+	// Setup
 	var sb strings.Builder
 	rows := []Row{
 		{Name: "a.puml (as written)", Views: []View{{Direction: "TB", SVG: "<svg id=\"a\"></svg>"}}},
 		{Name: "b<.puml", Views: []View{{Direction: "LR", Problems: []string{"overlap: x, y"}}}},
 		{Name: "c.puml", Refused: "no"},
 	}
-	if err := WriteSheet(&sb, "Sheet", rows); err != nil {
+
+	// Execute
+	err := WriteSheet(&sb, "Sheet", rows)
+
+	// Assert
+	if err != nil {
 		t.Fatal(err)
 	}
 	out := sb.String()
@@ -37,6 +43,7 @@ func TestWriteSheetShowsEachDiagramWithWhatWasFound(t *testing.T) {
 //
 //	CSDF_RENDER_SHEET=/tmp/sheet.html go test ./internal/rendersheet -run TestWriteTheSheet
 func TestWriteTheSheet(t *testing.T) {
+	// Setup
 	out := os.Getenv("CSDF_RENDER_SHEET")
 	if out == "" {
 		t.Skip("set CSDF_RENDER_SHEET to the file to write the sheet to")
@@ -48,6 +55,14 @@ func TestWriteTheSheet(t *testing.T) {
 	var stderr strings.Builder
 	render := svg.RenderBy([]string{"node"}, entry, &stderr)
 	dirs := []state.Direction{state.TopToBottom, state.LeftToRight}
+	f, err := os.Create(out)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Teardown
+	defer f.Close()
+
+	// Execute
 	var rows []Row
 	for _, e := range collect(t) {
 		row, err := RowOf(e, dirs, render)
@@ -56,12 +71,10 @@ func TestWriteTheSheet(t *testing.T) {
 		}
 		rows = append(rows, row)
 	}
-	f, err := os.Create(out)
+	err = WriteSheet(f, "pumllayout: every diagram of the repository", rows)
+
+	// Assert
 	if err != nil {
-		t.Fatal(err)
-	}
-	defer f.Close()
-	if err := WriteSheet(f, "pumllayout: every diagram of the repository", rows); err != nil {
 		t.Fatal(err)
 	}
 	faulty := 0
