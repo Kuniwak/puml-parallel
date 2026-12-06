@@ -45,7 +45,8 @@ Directives that stay the tools' syntax:
 
 Open, outside this record:
 
-- the bare name of a next-state-func post is still the tools' syntax;
+- the call shape of a next-state-func post in the name form, `F($x, …)`,
+  is still the tools' syntax (docs/NEXT_STATE_FUNCTIONS.md, Grammar);
 - the escapes other than `\$` and the bracket escapes (`\(`, `\)`)
   are still CSDF structure;
 - csdflint's suggestions are still written with `@eq` and `@exists`.
@@ -185,7 +186,7 @@ next-state terms:
 | `frame` | TERM after, TERM before, TERM key, … | `@frame` |
 | `empty` | TERM | `@empty` |
 | `exists` | TYPE, bound hole, FORM | `@exists`, the ∃ of hiding and promotion |
-| `apply` | FUNCTION, NAMES in, NAMES out, NAMES unchanged, PAIRS copies | `@apply` |
+| `apply` | FORM (the post's atom, its holes the reads), PAIRS out (primed hole, key), NAMES unchanged, PAIRS copies | `@apply` |
 | `inputs` | FUNCTION, NAMES in, NAMES fields | `@inputs` |
 | `promote_inputs` | FORM, TERM map, TERM key | `@promote_inputs` |
 | `join` | FORM, FORM | `@join` |
@@ -556,7 +557,7 @@ the FORM of lifting with one object per construct, keyed by its name:
 {"update": [TERM, TERM, TERM, TERM]}  {"frame": [TERM, TERM, TERM, ...]}
 {"empty": [TERM]}
 {"exists": {"type": TYPE, "bound": INDEX, "body": FORM}}
-{"apply": {"function": FUNCTION, "in": [INDEX, ...], "out": [INDEX, ...],
+{"apply": {"body": FORM, "out": [[INDEX, KEY], ...],
            "unchanged": [INDEX, ...], "copies": [[INDEX, INDEX], ...]}}
 {"inputs": {"function": FUNCTION, "in": [INDEX, ...], "fields": [INDEX, ...]}}
 {"promote_inputs" | "promote" | "create": {"body": FORM, "map": TERM, "key": TERM}}

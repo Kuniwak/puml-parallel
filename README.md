@@ -153,7 +153,7 @@ representation, separated by `\n`, which PlantUML draws as a line break
 ```
 ' CSDF-REPRESENTATIONS ja python
 ' CSDF-POST-MODE python next-state-func
-counting --> counting : inc ; n は limit 未満 ; n は 1 増える \n ; n < limit ; [{'n': n + 1, 'limit': limit}]
+counting --> counting : inc ; n は limit 未満 ; n は 1 増える \n ; $n < $limit ; [{'n': $n + 1, 'limit': $limit}]
 ```
 
 Every tool but `csdfparse` refuses such a diagram. `csdfswitch` prints it in
