@@ -58,9 +58,6 @@ func Layout(d *state.Diagram, opts Options) Doc {
 	if opts.Direction != "" {
 		dir = opts.Direction
 	}
-	if dir == "" {
-		dir = state.TopToBottom
-	}
 	b := newBuilder(d, frameOf(dir))
 	body := b.scope(d.Root)
 	doc := Doc{Kind: DocKind, Version: DocVersion, Direction: dir, Font: Font{Family: FontFamily, Mono: MonoFamily, Size: labelSize}}
@@ -655,17 +652,17 @@ func (b *builder) note(n *state.Note, box Rect, of *Rect) Group {
 	}
 	g.Shapes = append(g.Shapes,
 		Shape{Kind: "polygon", Points: []Point{{x, y}, {x + w - noteFold, y}, {x + w, y + noteFold}, {x + w, y + h}, {x, y + h}},
-			Part: "body"},
+			Part: PartBody},
 		Shape{Kind: "path", D: []Seg{
 			{Op: "M", Pts: []Point{{x + w - noteFold, y}}}, {Op: "L", Pts: []Point{{x + w - noteFold, y + noteFold}}},
 			{Op: "L", Pts: []Point{{x + w, y + noteFold}}},
-		}, Part: "fold"},
+		}, Part: PartFold},
 	)
 	g.Shapes = append(g.Shapes, tb.place(x+notePad, y+notePad, tb.w)...)
 	if of != nil {
 		a, c := centre(box), centre(*of)
 		p, q := clip(box, a, c), clip(*of, c, a)
-		g.Shapes = append(g.Shapes, Shape{Kind: "line", X1: p.X, Y1: p.Y, X2: q.X, Y2: q.Y, Part: "connector"})
+		g.Shapes = append(g.Shapes, Shape{Kind: "line", X1: p.X, Y1: p.Y, X2: q.X, Y2: q.Y, Part: PartConnector})
 	}
 	return g
 }
@@ -706,8 +703,8 @@ func (b *builder) link(e *state.Edge, route lRoute) Group {
 	last := &d[len(d)-1]
 	last.Pts[len(last.Pts)-1] = base
 	g.Shapes = append(g.Shapes,
-		Shape{Kind: "path", D: d, Part: "line"},
-		Shape{Kind: "polygon", Points: []Point{tip, {base.X - uy*arrowHalf, base.Y + ux*arrowHalf}, {base.X + uy*arrowHalf, base.Y - ux*arrowHalf}}, Part: "head"},
+		Shape{Kind: "path", D: d, Part: PartLine},
+		Shape{Kind: "polygon", Points: []Point{tip, {base.X - uy*arrowHalf, base.Y + ux*arrowHalf}, {base.X + uy*arrowHalf, base.Y - ux*arrowHalf}}, Part: PartHead},
 	)
 	g.Box = bounds(d)
 	if e.Label != "" {
@@ -754,11 +751,11 @@ func (b *builder) pseudoNode(s *state.Scope, kind, id string) *node {
 		g := Group{Class: class, ID: id, Name: pseudoName(s, kind), Box: box}
 		if kind == "end" {
 			g.Shapes = []Shape{
-				{Kind: "ellipse", CX: c.X, CY: c.Y, RX: d / 2, RY: d / 2, Part: "ring"},
-				{Kind: "ellipse", CX: c.X, CY: c.Y, RX: d/2 - 4, RY: d/2 - 4, Part: "dot"},
+				{Kind: "ellipse", CX: c.X, CY: c.Y, RX: d / 2, RY: d / 2, Part: PartRing},
+				{Kind: "ellipse", CX: c.X, CY: c.Y, RX: d/2 - 4, RY: d/2 - 4, Part: PartDot},
 			}
 		} else {
-			g.Shapes = []Shape{{Kind: "ellipse", CX: c.X, CY: c.Y, RX: d / 2, RY: d / 2, Part: "dot"}}
+			g.Shapes = []Shape{{Kind: "ellipse", CX: c.X, CY: c.Y, RX: d / 2, RY: d / 2, Part: PartDot}}
 		}
 		return placed{entities: []Group{g}}
 	}}
@@ -839,7 +836,7 @@ func (h header) draw(box Rect) ([]Shape, float64) {
 	if len(h.descs) == 0 {
 		return out, y
 	}
-	out = append(out, Shape{Kind: "line", X1: box.X, Y1: y, X2: box.X + box.W, Y2: y, Part: "rule"})
+	out = append(out, Shape{Kind: "line", X1: box.X, Y1: y, X2: box.X + box.W, Y2: y, Part: PartRule})
 	y += padY
 	nameCol := 0.0
 	for _, it := range h.descs {
@@ -874,7 +871,7 @@ func (b *builder) stateNode(st *state.State) *node {
 		w, ht := max(minStateW, h.width()), max(minStateH, h.height())
 		return &node{w: w, h: ht, draw: func(box Rect) placed {
 			g := Group{Class: "entity", ID: id, Name: st.QName(), File: st.Pos.File, Line: st.Pos.Line, Box: box}
-			g.Shapes = append(g.Shapes, Shape{Kind: "rect", X: box.X, Y: box.Y, W: box.W, H: box.H, R: cornerR, Part: "body"})
+			g.Shapes = append(g.Shapes, Shape{Kind: "rect", X: box.X, Y: box.Y, W: box.W, H: box.H, R: cornerR, Part: PartBody})
 			texts, _ := h.draw(box)
 			g.Shapes = append(g.Shapes, texts...)
 			return placed{entities: []Group{g}}
@@ -886,11 +883,11 @@ func (b *builder) stateNode(st *state.State) *node {
 	ht := headH + inner.h + 2*clusterPad
 	return &node{w: w, h: ht, draw: func(box Rect) placed {
 		g := Group{Class: "cluster", ID: id, Name: st.QName(), File: st.Pos.File, Line: st.Pos.Line, Box: box}
-		g.Shapes = append(g.Shapes, Shape{Kind: "rect", X: box.X, Y: box.Y, W: box.W, H: box.H, R: cornerR, Part: "body"})
+		g.Shapes = append(g.Shapes, Shape{Kind: "rect", X: box.X, Y: box.Y, W: box.W, H: box.H, R: cornerR, Part: PartBody})
 		texts, y := h.draw(box)
 		g.Shapes = append(g.Shapes, texts...)
 		if len(h.descs) == 0 {
-			g.Shapes = append(g.Shapes, Shape{Kind: "line", X1: box.X, Y1: y, X2: box.X + box.W, Y2: y, Part: "rule"})
+			g.Shapes = append(g.Shapes, Shape{Kind: "line", X1: box.X, Y1: y, X2: box.X + box.W, Y2: y, Part: PartRule})
 		}
 		out := placed{clusters: []Group{g}}
 		top := box.Y + headH + clusterPad + (box.H-ht)/2

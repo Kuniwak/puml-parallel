@@ -175,3 +175,24 @@ type TextSpan struct {
 	Color     string  `json:"color,omitempty"`
 	Size      float64 `json:"size,omitempty"`
 }
+
+// The parts of a shape a renderer paints by, with the class of its group
+// (render.ts PAINTS and its type Part name the same).
+const (
+	// PartBody is the box of a state, a composite state or a note.
+	PartBody = "body"
+	// PartRule is the line under the name of a state.
+	PartRule = "rule"
+	// PartDot is the dot of a pseudo-state.
+	PartDot = "dot"
+	// PartRing is the ring around the dot of an end.
+	PartRing = "ring"
+	// PartLine is the line of a link.
+	PartLine = "line"
+	// PartHead is the arrowhead of a link.
+	PartHead = "head"
+	// PartFold is the folded corner of a note.
+	PartFold = "fold"
+	// PartConnector is the dashed line from a note to what it is on.
+	PartConnector = "connector"
+)
