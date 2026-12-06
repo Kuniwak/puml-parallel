@@ -23,7 +23,7 @@ interface PageConfig {
   diagram: string;
   includes?: Record<string, string>;
   lifted?: unknown;
-  highlights: unknown;
+  highlights: Highlights;
   highlighted: boolean;
   transport: string;
   python?: PythonConfig;
@@ -143,4 +143,21 @@ interface ShapeNode {
   examples?: unknown[];
   numeric?: boolean;
   declared?: boolean;
+}
+
+// Highlights are the IDs of the elements of the drawing that draw each
+// state, each edge by its line, the start edge, and the parts of each
+// family's local diagram (replweb.Highlights).
+interface Highlights {
+  states: Record<string, string>;
+  links: Record<string, string>;
+  start?: string;
+  families?: Record<string, FamilyHighlights>;
+}
+
+interface FamilyHighlights {
+  states: Record<string, string>;
+  edges: Record<string, string>;
+  start?: string;
+  block?: string;
 }

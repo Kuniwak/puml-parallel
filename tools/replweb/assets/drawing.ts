@@ -1,6 +1,6 @@
 // The drawing of the animator: the marks on the SVG PlantUML renders, the
 // pieces of the instances, zooming, and which part of it is shown.
-(function (ns) {
+(function (ns: CsdfRepl) {
   "use strict";
 
   // A local state with more instances than this shows the first of them
@@ -8,32 +8,32 @@
   const PIECE_LIMIT = 6;
   // The colours of the pieces of the instances, each with the colour of
   // its text; none is the colour of the whole's piece.
-  const PALETTE = [
+  const PALETTE: Colour[] = [
     { fill: "#e69f00", text: "#000000" }, { fill: "#56b4e9", text: "#000000" },
     { fill: "#009e73", text: "#ffffff" }, { fill: "#f0e442", text: "#000000" },
     { fill: "#cc79a7", text: "#000000" }, { fill: "#d55e00", text: "#ffffff" },
     { fill: "#7f3c8d", text: "#ffffff" }, { fill: "#8c6d31", text: "#ffffff" },
   ];
-  const WHOLE_COLOUR = { fill: "#0b57d0", text: "#ffffff" };
-  const MORE_COLOUR = { fill: "#ffffff", text: "#333333" };
+  const WHOLE_COLOUR: Colour = { fill: "#0b57d0", text: "#ffffff" };
+  const MORE_COLOUR: Colour = { fill: "#ffffff", text: "#333333" };
 
   // createDrawing makes them for the animator ctx, whose other parts they
   // reach through ctx.
-  function createDrawing(ctx) {
+  function createDrawing(ctx: Ctx): DrawingParts {
     const { config, app, sess, families, highlights, localLinks } = ctx;
-    const admitsNone = (...args) => ctx.admitsNone(...args);
-    const chooseByHand = (...args) => ctx.chooseByHand(...args);
-    const el = (...args) => ctx.el(...args);
-    const part = (...args) => ctx.part(...args);
-    const renderControls = (...args) => ctx.renderControls(...args);
-    const t = (...args) => ctx.t(...args);
+    const admitsNone: Ctx["admitsNone"] = (...args) => ctx.admitsNone(...args);
+    const chooseByHand: Ctx["chooseByHand"] = (...args) => ctx.chooseByHand(...args);
+    const el: Ctx["el"] = (...args) => ctx.el(...args);
+    const part: Ctx["part"] = (...args) => ctx.part(...args);
+    const renderControls: Ctx["renderControls"] = (...args) => ctx.renderControls(...args);
+    const t: Ctx["t"] = (...args) => ctx.t(...args);
 
     // renderLegend shows what each mark on the drawing means, by a small
     // sample of the mark.
-    function renderLegend() {
+    function renderLegend(): void {
       const legend = part("legend");
       if (!config.highlighted) { legend.replaceChildren(el("span", { text: t("diagram.noHighlights") })); return; }
-      const items = [["whole", "legend.current"]];
+      const items: [string, string][] = [["whole", "legend.current"]];
       if (Object.keys(families).length > 0) items.push(["piece", "legend.piece"]);
       items.push(["choosable", "legend.choosable"], ["visited", "legend.visited"], ["filtered", "legend.filtered"]);
       legend.replaceChildren(...items.map(([kind, id]) =>
@@ -45,24 +45,24 @@
     const marks = ["csdf-occupied", "csdf-current", "csdf-pending", "csdf-choosable", "csdf-visited", "csdf-visited-state", "csdf-filtered", "csdf-emphasis"];
 
     // svgElement is the element of the drawing whose ID is id, or null.
-    function svgElement(id) {
+    function svgElement(id: string | null | undefined): SVGGraphicsElement | null {
       if (!id) return null;
-      if (!app.svgIds) app.svgIds = new Map([...part("diagram").querySelectorAll("svg [id]")].map((n) => [n.id, n]));
+      if (!app.svgIds) app.svgIds = new Map([...part("diagram").querySelectorAll<SVGGraphicsElement>("svg [id]")].map((n): [string, SVGGraphicsElement] => [n.id, n]));
       return app.svgIds.get(id) || null;
     }
 
-    function linkOf(line) {
+    function linkOf(line: number | undefined): SVGGraphicsElement | null {
       return line ? svgElement(highlights.links[String(line)]) : null;
     }
 
-    function localLinkOf(move) {
+    function localLinkOf(move: { map: string; local_edge: number }): SVGGraphicsElement | null {
       const f = families[move.map];
       return f && f.edges ? svgElement(f.edges[String(move.local_edge)]) : null;
     }
 
     // linksOf are the links that draw tr: its own, or those of its moves.
-    function linksOf(tr) {
-      const out = [];
+    function linksOf(tr: { line?: number; moves?: Move[] }): SVGGraphicsElement[] {
+      const out: SVGGraphicsElement[] = [];
       const own = linkOf(tr.line);
       if (own) out.push(own);
       for (const m of tr.moves || []) {
@@ -72,7 +72,7 @@
       return out;
     }
 
-    function markHovered() {
+    function markHovered(): void {
       for (const node of part("diagram").querySelectorAll(".csdf-hovered")) node.classList.remove("csdf-hovered");
       if (app.hovered) for (const link of linksOf(app.hovered)) link.classList.add("csdf-hovered");
     }
@@ -80,15 +80,15 @@
     // pieceColour is the colour of the piece of the instance id of map: the
     // colours of PALETTE in the order the page first meets the instances, so
     // an instance keeps its colour for the whole session.
-    function pieceColour(map, id) {
+    function pieceColour(map: string, id: string): Colour {
       const key = map + "\u0000" + id;
       if (!app.colours.has(key)) app.colours.set(key, PALETTE[app.colours.size % PALETTE.length]);
-      return app.colours.get(key);
+      return app.colours.get(key)!;
     }
 
     // drawPiece draws on overlay a round badge reading label, its left end
     // at x and its middle at y, in colour, and answers it and its width.
-    function drawPiece(overlay, x, y, label, colour, cls, tip) {
+    function drawPiece(overlay: SVGGElement, x: number, y: number, label: string, colour: Colour, cls: string, tip: string): { node: SVGGElement; width: number } {
       const ns = "http://www.w3.org/2000/svg";
       const g = document.createElementNS(ns, "g");
       g.setAttribute("class", cls);
@@ -97,7 +97,7 @@
       const rect = document.createElementNS(ns, "rect");
       const text = document.createElementNS(ns, "text");
       text.textContent = label;
-      text.setAttribute("y", y);
+      text.setAttribute("y", String(y));
       text.setAttribute("dominant-baseline", "central");
       text.setAttribute("text-anchor", "middle");
       text.setAttribute("fill", colour.text);
@@ -105,12 +105,12 @@
       overlay.appendChild(g);
       const h = cls.includes("csdf-piece-whole") ? 22 : 16;
       const w = Math.max(h, text.getComputedTextLength() + h * 0.7);
-      text.setAttribute("x", x + w / 2);
-      rect.setAttribute("x", x);
-      rect.setAttribute("y", y - h / 2);
-      rect.setAttribute("width", w);
-      rect.setAttribute("height", h);
-      rect.setAttribute("rx", h / 2);
+      text.setAttribute("x", String(x + w / 2));
+      rect.setAttribute("x", String(x));
+      rect.setAttribute("y", String(y - h / 2));
+      rect.setAttribute("width", String(w));
+      rect.setAttribute("height", String(h));
+      rect.setAttribute("rx", String(h / 2));
       rect.setAttribute("fill", colour.fill);
       return { node: g, width: w };
     }
@@ -119,7 +119,7 @@
     // box of the state the diagram is in (whole), and on the box of each local
     // state one piece per instance there, in the instance's colour, side by
     // side along the top edge of the box. A state with no box gets no piece.
-    function renderPieces(v, whole) {
+    function renderPieces(v: View, whole: SVGGraphicsElement | null): void {
       const svg = part("diagram").querySelector("svg");
       if (!svg) return;
       const old = svg.querySelector("#csdf-overlay");
@@ -159,33 +159,33 @@
 
     // elementsOf are the elements of the drawing that draw targets, what
     // resolveTargets answers.
-    function elementsOf(targets) {
+    function elementsOf(targets: Targets): SVGGraphicsElement[] {
       return [
         ...targets.states.map((id) => svgElement(highlights.states[id])),
         ...targets.edges.map(linkOf),
         ...targets.localStates.map((s) => svgElement(families[s.map] && families[s.map].states[s.state])),
         ...targets.localEdges.map((e) => localLinkOf({ map: e.map, local_edge: e.edge })),
-      ].filter(Boolean);
+      ].filter((n): n is SVGGraphicsElement => !!n);
     }
 
     // choosableLinks are the links of the transitions out of the current
     // state of v that can be chosen: possible and not refused by the
     // checker.
-    function choosableLinks(v) {
+    function choosableLinks(v: View): Set<SVGGraphicsElement> {
       return new Set((v.transitions || []).filter((x) => possible(v, x) && !admitsNone(x)).flatMap(linksOf));
     }
 
     // refused unmarks, once the checker has refused tr, the links of tr no
     // other transition still choosable takes, leaving the rest of the
     // drawing as it is: only those marks can change.
-    function refused(tr) {
+    function refused(tr: Transition): void {
       const v = sess.view;
       if (!v || v.mode !== "command") return;
       const still = choosableLinks(v);
       for (const link of linksOf(tr)) if (!still.has(link)) link.classList.remove("csdf-choosable");
     }
 
-    function renderDiagram() {
+    function renderDiagram(): void {
       for (const mark of marks) {
         for (const node of part("diagram").querySelectorAll("." + mark)) node.classList.remove(mark);
       }
@@ -212,10 +212,11 @@
         if (start) start.classList.add("csdf-visited");
       }
       if (v.mode === "values") {
-        const target = svgElement(highlights.states[v.pending.group.state_id]);
+        const pending = v.pending!;
+        const target = svgElement(highlights.states[pending.group.state_id]);
         if (target) target.classList.add("csdf-pending");
-        if (v.pending.previous) {
-          const from = svgElement(highlights.states[v.pending.previous.state_id]);
+        if (pending.previous) {
+          const from = svgElement(highlights.states[pending.previous.state_id]);
           if (from) from.classList.add("csdf-current");
           renderPieces(v, from);
         } else renderPieces(v, null);
@@ -223,7 +224,7 @@
         for (const link of links) if (link) link.classList.add("csdf-choosable");
         return;
       }
-      const current = svgElement(highlights.states[v.state.state_id]);
+      const current = svgElement(highlights.states[v.state!.state_id]);
       if (current) current.classList.add("csdf-current");
       renderPieces(v, current);
       if (v.mode === "command") {
@@ -236,17 +237,17 @@
       }
     }
 
-    function onDiagramClick(e) {
+    function onDiagramClick(e: MouseEvent): void {
       const v = sess.view;
       if (!v || v.mode !== "command" || app.ui.disable.has("diagram")) return;
-      const more = e.target.closest("g.csdf-piece-more");
+      const more = (e.target as Element).closest<SVGGElement>("g.csdf-piece-more");
       if (more) {
-        const key = more.dataset.key;
+        const key = more.dataset.key!;
         if (app.expanded.has(key)) app.expanded.delete(key); else app.expanded.add(key);
         renderDiagram();
         return;
       }
-      const group = e.target.closest("g.csdf-choosable");
+      const group = (e.target as Element).closest("g.csdf-choosable");
       if (!group) return;
       const local = localLinks[group.id];
       if (local) {
@@ -261,18 +262,18 @@
     }
 
     // Zoom by scaling the drawing; pan by dragging or scrolling.
-    function setupDiagram() {
+    function setupDiagram(): void {
       const box = part("diagram");
       const svg = box.querySelector("svg");
       box.addEventListener("click", onDiagramClick);
       if (!svg) return;
-      const width = parseFloat(svg.getAttribute("width")) || svg.getBoundingClientRect().width;
-      const height = parseFloat(svg.getAttribute("height")) || svg.getBoundingClientRect().height;
+      const width = parseFloat(svg.getAttribute("width")!) || svg.getBoundingClientRect().width;
+      const height = parseFloat(svg.getAttribute("height")!) || svg.getBoundingClientRect().height;
       app.drawing = { svg, viewBox: svg.getAttribute("viewBox") || `0 0 ${width} ${height}`, width, height };
       const apply = applyDrawing;
       // zoomTo keeps the point of the drawing at the middle of the pane
       // where it was, as far as the edges of the drawing allow.
-      const zoomTo = (scale) => {
+      const zoomTo = (scale: number) => {
         const [mx, my] = slackOf();
         const cx = (box.scrollLeft - mx + box.clientWidth / 2) / app.scale;
         const cy = (box.scrollTop - my + box.clientHeight / 2) / app.scale;
@@ -286,9 +287,9 @@
       part("zoom-in").addEventListener("click", () => zoomTo(app.scale * 1.25));
       part("zoom-out").addEventListener("click", () => zoomTo(app.scale / 1.25));
       part("zoom-reset").addEventListener("click", () => zoomTo(1));
-      let drag = null;
+      let drag: { x: number; y: number; left: number; top: number } | null = null;
       box.addEventListener("pointerdown", (e) => {
-        if (e.target.closest("g.csdf-choosable, g.csdf-piece-more")) return;
+        if ((e.target as Element).closest("g.csdf-choosable, g.csdf-piece-more")) return;
         drag = { x: e.clientX, y: e.clientY, left: box.scrollLeft, top: box.scrollTop };
       });
       window.addEventListener("pointermove", (e) => {
@@ -306,66 +307,67 @@
     // whole's piece, else the edges of the last step, else the state being
     // entered or the current one, unless that state is larger than the pane
     // (the mode of a promotion), then the start edge.
-    function focusOf(v) {
+    function focusOf(v: View): Element[] {
       const last = sess.entries.length > 0 ? sess.entries[sess.entries.length - 1] : null;
       if (app.block) {
-        const inBlock = (m) => app.block.includes(m.map);
+        const block = app.block;
+        const inBlock = (m: { map: string }) => block.includes(m.map);
         const chosen = sess.choice ? (sess.choice.transition.moves || []).filter(inBlock) : [];
         if (chosen.length > 0) {
-          const links = chosen.map(localLinkOf).filter(Boolean);
+          const links = chosen.map(localLinkOf).filter((n): n is SVGGraphicsElement => !!n);
           if (links.length > 0) return links;
         }
         const moved = movedTo(last).filter((o) => inBlock(o));
-        if (moved.length > 0) return moved.map((o) => o.pieces.length > 0 ? o.pieces : [o.node]).flat();
-        const occupied = [...occupiedStates(v), ...emptyInits(v)].filter((o) => app.block.includes(o.map)).map((o) => o.node);
+        if (moved.length > 0) return moved.map((o): Element[] => o.pieces!.length > 0 ? o.pieces! : [o.node]).flat();
+        const occupied = [...occupiedStates(v), ...emptyInits(v)].filter((o) => block.includes(o.map)).map((o) => o.node);
         if (occupied.length > 0) return occupied;
-        return app.block.map(localInitOf).filter(Boolean);
+        return block.map(localInitOf).filter((n): n is SVGGraphicsElement => !!n);
       }
       const whole = part("diagram").querySelector("#csdf-overlay .csdf-piece-whole");
       if (whole) return [whole];
       if (last && last.kind === "step") {
-        const links = [linkOf(last.line), ...(last.moves || []).map(localLinkOf)].filter(Boolean);
+        const links = [linkOf(last.line), ...(last.moves || []).map(localLinkOf)].filter((n): n is SVGGraphicsElement => !!n);
         if (links.length > 0) return links;
       }
       const box = part("diagram");
-      const id = v.mode === "values" ? v.pending.group.state_id : v.state && v.state.state_id;
-      const state = svgElement(highlights.states[id]);
+      const id = v.mode === "values" ? v.pending!.group.state_id : v.state && v.state.state_id;
+      const state = svgElement(highlights.states[id as string]);
       if (state) {
         const r = state.getBoundingClientRect();
         if (r.width <= box.clientWidth && r.height <= box.clientHeight) return [state];
       }
-      return [svgElement(highlights.start)].filter(Boolean);
+      return [svgElement(highlights.start)].filter((n): n is SVGGraphicsElement => !!n);
     }
 
     // movedTo are the local states the last step, entry last, moved
     // instances to: {map, node, pieces}, their boxes and the pieces on them.
-    function movedTo(last) {
+    function movedTo(last: Entry | null): Placed[] {
       if (!last || last.kind !== "step") return [];
       return (last.moves || []).map((m) => ({
         map: m.map,
         node: svgElement(families[m.map] && families[m.map].states[m.dst]),
-        pieces: [...part("diagram").querySelectorAll("#csdf-overlay .csdf-piece")].filter((p) => p.dataset.map === m.map && p.dataset.state === m.dst),
-      })).filter((o) => o.node);
+        pieces: [...part("diagram").querySelectorAll<SVGGElement>("#csdf-overlay .csdf-piece")].filter((p) => p.dataset.map === m.map && p.dataset.state === m.dst),
+      })).filter((o): o is typeof o & Placed => !!o.node);
     }
 
     // localInitOf is the box of the local start state of the family of map,
     // where an instance is before it exists: the end of the local start edge.
-    function localInitOf(map) {
+    function localInitOf(map: string): SVGGraphicsElement | null {
       const start = svgElement(families[map] && families[map].start);
       return start ? svgElement(start.getAttribute("data-entity-2")) : null;
     }
 
     // emptyInits are the local start states of the families, where every
     // instance not created yet is: an instance can always be created.
-    function emptyInits(v) {
+    function emptyInits(v: View): Placed[] {
       if (!v.families && v.mode !== "command") return [];
-      return Object.keys(families).map((m) => ({ map: m, node: localInitOf(m) })).filter((o) => o.node);
+      return Object.keys(families).map((m) => ({ map: m, node: localInitOf(m) })).filter((o): o is Placed => !!o.node);
     }
 
     // possible says whether tr can be taken as far as where the instances
     // are tells: every move of it leaves a local state holding an instance,
     // or creates one. Its guard and post are checked only when it is taken.
-    function possible(v, tr) {
+    function possible(v: View, tr: Transition): boolean {
       return (tr.moves || []).every((m) => {
         if (m.kind === "creation") return true;
         const fv = (v.families || []).find((f) => f.map === m.map);
@@ -375,8 +377,8 @@
     }
 
     // occupiedStates are the boxes of the local states that hold instances.
-    function occupiedStates(v) {
-      const out = [];
+    function occupiedStates(v: View): Placed[] {
+      const out: Placed[] = [];
       for (const fv of v.families || []) {
         const f = families[fv.map];
         if (!f) continue;
@@ -390,7 +392,7 @@
 
     // centreOn scrolls the pane so that the box around nodes is in its
     // middle, as far as the edges of the drawing allow.
-    function centreOn(nodes) {
+    function centreOn(nodes: Element[]): void {
       const box = part("diagram");
       if (nodes.length === 0) { box.scrollLeft = 0; box.scrollTop = 0; return; }
       const rects = nodes.map((n) => n.getBoundingClientRect());
@@ -411,7 +413,7 @@
     // centreOnStep centres the drawing once per step, not on every redraw.
     // On a promotion it first shows the blocks of the families the last
     // step moved, or, before any, of the first family that can move.
-    function centreOnStep() {
+    function centreOnStep(): void {
       const v = sess.view;
       if (!v) return;
       const key = sess.entries.length + ":" + v.mode;
@@ -424,7 +426,7 @@
     // a promotion the local edges of the transition chosen, else the pieces
     // the last step moved, each in its block; else the whole's piece, in the
     // whole drawing.
-    function showCurrent() {
+    function showCurrent(): void {
       const v = sess.view;
       if (!v) return;
       const last = sess.entries.length > 0 ? sess.entries[sess.entries.length - 1] : null;
@@ -438,10 +440,10 @@
     // viewBoxOf is the part of the drawing to show: the block shown, else
     // all of it, widened to take in the pieces on it, which may stick out
     // past the edges of the boxes they sit on.
-    function viewBoxOf() {
+    function viewBoxOf(): number[] {
       const [x, y, w, h] = shownArea();
       let x0 = x, y0 = y, x1 = x + w, y1 = y + h;
-      for (const piece of part("diagram").querySelectorAll("#csdf-overlay .csdf-piece")) {
+      for (const piece of part("diagram").querySelectorAll<SVGGElement>("#csdf-overlay .csdf-piece")) {
         const b = piece.getBBox();
         if (b.x > x1 || b.x + b.width < x0 || b.y > y1 || b.y + b.height < y0) continue;
         x0 = Math.min(x0, b.x - PIECE_MARGIN); y0 = Math.min(y0, b.y - PIECE_MARGIN);
@@ -455,8 +457,8 @@
 
     // shownArea is the part of the drawing the block shown takes, else all
     // of it.
-    function shownArea() {
-      const d = app.drawing;
+    function shownArea(): number[] {
+      const d = app.drawing!;
       if (!app.block) return d.viewBox.split(/[\s,]+/).map(Number);
       let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
       for (const map of app.block) {
@@ -475,9 +477,9 @@
       return [x0 - pad, y0 - pad, x1 - x0 + 2 * pad, y1 - y0 + 2 * pad];
     }
 
-    function viewWidth() { return viewBoxOf()[2]; }
+    function viewWidth(): number { return viewBoxOf()[2]; }
 
-    function applyDrawing() {
+    function applyDrawing(): void {
       part("zoom-reset").textContent = Math.round(app.scale * 100) + "%";
       const d = app.drawing;
       if (!d) return;
@@ -492,7 +494,7 @@
     }
 
     // slackOf is the room left of and above the drawing, [x, y].
-    function slackOf() {
+    function slackOf(): [number, number] {
       const d = app.drawing;
       if (!d) return [0, 0];
       const style = d.svg.style;
@@ -501,18 +503,18 @@
 
     // showBlocks shows only the blocks of maps (all of the drawing for
     // none) and centres on what is to be seen there.
-    function showBlocks(maps) {
+    function showBlocks(maps: string[] | null | undefined): void {
       const known = (maps || []).filter((m) => families[m]);
       app.block = known.length > 0 ? known : null;
-      const select = part("view-block");
+      const select = part("view-block") as HTMLSelectElement | null;
       if (select) select.value = app.block ? app.block[0] : "";
       applyDrawing();
       const v = sess.view;
       if (v) centreOn(focusOf(v));
     }
 
-    function setupBlockChooser() {
-      const select = part("view-block");
+    function setupBlockChooser(): void {
+      const select = part("view-block") as HTMLSelectElement | null;
       const maps = Object.keys(families).sort();
       if (!select || maps.length === 0) return;
       select.hidden = false;
@@ -529,7 +531,7 @@
 
     // focusOn shows targets in the middle of the pane: in the blocks of
     // the families of the local ones, else in the whole drawing.
-    function focusOn(targets) {
+    function focusOn(targets: Targets): void {
       const maps = [...targets.localStates, ...targets.localEdges].map((x) => x.map);
       showBlocks([...new Set(maps)]);
       const nodes = elementsOf(targets);
@@ -540,4 +542,4 @@
   }
 
   ns.createDrawing = createDrawing;
-})(globalThis.CSDFREPL = globalThis.CSDFREPL || {});
+})(globalThis.CSDFREPL = globalThis.CSDFREPL || ({} as CsdfRepl));

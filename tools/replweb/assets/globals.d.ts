@@ -103,7 +103,7 @@ interface AppState {
   edgeFilter: { map: string; edge: number } | null;
   openGroups: Map<string, boolean>;
   expanded: Set<string>;
-  colours: Map<string, unknown>;
+  colours: Map<string, Colour>;
   hovered: Transition | null;
   tab: string;
   ui: { hide: Set<string>; disable: Set<string> };
@@ -111,7 +111,7 @@ interface AppState {
   emphasis: Targets;
   valueForm: { key: string; form: HTMLElement; focus: unknown } | null;
   pythonLoadMs?: number;
-  svgIds?: Map<string, Element>;
+  svgIds?: Map<string, SVGGraphicsElement>;
   drawing?: { svg: SVGSVGElement; viewBox: string; width: number; height: number };
   centredAt?: string;
   block?: string[] | null;
@@ -153,8 +153,8 @@ interface Ctx {
   render(): void;
   save: Loose;
   savedName: Loose;
-  highlights: any;
-  families: any;
+  highlights: Highlights;
+  families: Record<string, FamilyHighlights>;
   localLinks: Record<string, { map: string; edge: number }>;
   refresh: Session["refresh"];
   askFirst: Session["askFirst"];
@@ -251,20 +251,42 @@ interface Ctx {
   markDeep(node: ShapeNode, declared: boolean): ShapeNode;
   withJSON(editor: Editor): Editor;
 
+  // drawing.ts
+  elementsOf(targets: Targets): SVGGraphicsElement[];
+  focusOn(targets: Targets): void;
+  renderLegend(): void;
+  svgElement(id: string | null | undefined): SVGGraphicsElement | null;
+  linkOf(line: number | undefined): SVGGraphicsElement | null;
+  localLinkOf(move: { map: string; local_edge: number }): SVGGraphicsElement | null;
+  linksOf(tr: { line?: number; moves?: Move[] }): SVGGraphicsElement[];
+  refused(tr: Transition): void;
+  markHovered(): void;
+  pieceColour(map: string, id: string): Colour;
+  drawPiece(overlay: SVGGElement, x: number, y: number, label: string, colour: Colour, cls: string, tip: string): { node: SVGGElement; width: number };
+  renderPieces(v: View, whole: SVGGraphicsElement | null): void;
+  renderDiagram(): void;
+  onDiagramClick(e: MouseEvent): void;
+  setupDiagram(): void;
+  focusOf(v: View): Element[];
+  movedTo(last: Entry | null): Placed[];
+  localInitOf(map: string): SVGGraphicsElement | null;
+  emptyInits(v: View): Placed[];
+  possible(v: View, tr: Transition): boolean;
+  occupiedStates(v: View): Placed[];
+  centreOn(nodes: Element[]): void;
+  centreOnStep(): void;
+  showCurrent(): void;
+  viewBoxOf(): number[];
+  shownArea(): number[];
+  viewWidth(): number;
+  applyDrawing(): void;
+  slackOf(): [number, number];
+  showBlocks(maps: string[] | null | undefined): void;
+  setupBlockChooser(): void;
+
   // still JavaScript
-  centreOnStep: Loose;
-  focusOn: Loose;
-  markHovered: Loose;
-  pieceColour: Loose;
-  possible: Loose;
   redrawChoice: Loose;
-  refused: Loose;
   renderControls: Loose;
-  renderDiagram: Loose;
-  renderLegend: Loose;
-  setupDiagram: Loose;
-  showBlocks: Loose;
-  showCurrent: Loose;
 }
 
 // DomParts are the parts dom.ts adds to Ctx; HistoryParts history.ts's.
@@ -332,6 +354,22 @@ interface RowTableSpec {
   growing: boolean;
 }
 
+type DrawingParts = Pick<Ctx, "elementsOf" | "focusOn" | "renderLegend" | "svgElement" | "linkOf" | "localLinkOf" | "linksOf" | "refused" | "markHovered" | "pieceColour" | "drawPiece" | "renderPieces" | "renderDiagram" | "onDiagramClick" | "setupDiagram" | "focusOf" | "movedTo" | "localInitOf" | "emptyInits" | "possible" | "occupiedStates" | "centreOn" | "centreOnStep" | "showCurrent" | "viewBoxOf" | "shownArea" | "viewWidth" | "applyDrawing" | "slackOf" | "showBlocks" | "setupBlockChooser">;
+
+// Colour is the colour of a piece and of its text.
+interface Colour {
+  fill: string;
+  text: string;
+}
+
+// Placed is the box of a local state of the family map in the drawing,
+// and the pieces on it.
+interface Placed {
+  map: string;
+  node: SVGGraphicsElement;
+  pieces?: SVGGElement[];
+}
+
 type ViewsParts = Pick<Ctx, "setView" | "renderViews" | "focusLines">;
 type ClausesParts = Pick<Ctx, "clause" | "shownProse" | "proseOfEdge" | "proseOfEnd" | "proseOfPending" | "clauseRows" | "namesOf" | "origin" | "marked" | "markedLines" | "markedName" | "markedNames" | "formalClauses" | "stateVars">;
 
@@ -360,6 +398,7 @@ interface CsdfRepl {
   createViews(ctx: Ctx): ViewsParts;
   createValues(ctx: Ctx): ValuesParts;
   createEditors(ctx: Ctx): EditorsParts;
+  createDrawing(ctx: Ctx): DrawingParts;
   VIEWS: string[];
 }
 
