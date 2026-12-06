@@ -43,7 +43,7 @@ func (c *Client) Post(atom clause.AtomWire, values [][]*value.Value) ([][][]*val
 	if err != nil {
 		return nil, err
 	}
-	return unwiredLists(got), nil
+	return value.UnwiredListsOfLists(got), nil
 }
 
 // Inputs gives, per list of values of the state before the step, the
@@ -58,14 +58,5 @@ func (c *Client) Inputs(function string, values [][]*value.Value) ([][][]*value.
 	if err != nil {
 		return nil, err
 	}
-	return unwiredLists(got), nil
-}
-
-// unwiredLists are the values of each list of lists of wires.
-func unwiredLists(got [][][]value.Wire) [][][]*value.Value {
-	out := make([][][]*value.Value, len(got))
-	for i, lists := range got {
-		out[i] = value.UnwiredLists(lists)
-	}
-	return out
+	return value.UnwiredListsOfLists(got), nil
 }

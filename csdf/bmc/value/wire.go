@@ -383,3 +383,21 @@ func UnwiredLists(wss [][]Wire) [][]*Value {
 	}
 	return out
 }
+
+// WireListsOfLists are the WireLists of each list of lists of vsss.
+func WireListsOfLists(vsss [][][]*Value) [][][]Wire {
+	out := make([][][]Wire, len(vsss))
+	for i, vss := range vsss {
+		out[i] = WireLists(vss)
+	}
+	return out
+}
+
+// UnwiredListsOfLists are the UnwiredLists of each list of lists of wsss.
+func UnwiredListsOfLists(wsss [][][]Wire) [][][]*Value {
+	out := make([][][]*Value, len(wsss))
+	for i, wss := range wsss {
+		out[i] = UnwiredLists(wss)
+	}
+	return out
+}

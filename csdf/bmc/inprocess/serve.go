@@ -95,23 +95,14 @@ func askValues(side explore.Side, r request, values [][]*value.Value) (any, erro
 		return side.Guard(r.Atom, values)
 	case "post":
 		got, err := side.Post(r.Atom, values)
-		return wiredListsOfLists(got), err
+		return value.WireListsOfLists(got), err
 	case "inputs":
 		got, err := side.Inputs(r.Function, values)
-		return wiredListsOfLists(got), err
+		return value.WireListsOfLists(got), err
 	case "decide":
 		return side.Decide(r.Function, values)
 	default:
 		got, err := side.Apply(r.Function, values)
 		return value.Wires(got), err
 	}
-}
-
-// wiredListsOfLists are the value.WireLists of each list of vsss.
-func wiredListsOfLists(vsss [][][]*value.Value) [][][]value.Wire {
-	out := make([][][]value.Wire, len(vsss))
-	for i, vss := range vsss {
-		out[i] = value.WireLists(vss)
-	}
-	return out
 }
