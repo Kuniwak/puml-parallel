@@ -401,3 +401,25 @@ func TestUnmadeRefusals(t *testing.T) {
 		})
 	}
 }
+
+func TestEdgesIdenticalButForTheirOriginsAreOneItem(t *testing.T) {
+	// Setup: three edges alike but for the local edges they came from.
+	d := read(t, "@startuml\nstate \"A\" as A\nstate \"B\" as B\n[*] --> A\nA --> B : p\nA --> B : p\nA --> B : p\n@enduml\n")
+	d.InitLine = 0
+	for i := range d.Edges {
+		d.Edges[i].Line = 0
+		d.Edges[i].Origins = []core.Origin{{File: "a.puml", Line: 5 + i}}
+	}
+
+	// Execute
+	items := ircover.New(d)
+
+	// Assert: one item, and the warning names every index of the group.
+	if got := items.Universe()[:2]; got[0].Item != "A --> B : p (#0)" || got[1].Criterion == "edge" {
+		t.Errorf("want one edge item, got %v", items.Universe())
+	}
+	want := [][]string{{"A --> B : p (#0)", "A --> B : p (#1)", "A --> B : p (#2)"}}
+	if diff := cmp.Diff(want, items.Same()); diff != "" {
+		t.Error(diff)
+	}
+}

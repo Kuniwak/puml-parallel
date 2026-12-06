@@ -149,13 +149,16 @@ its marker:
 ' CSDF-REPRESENTATIONS ja python
 ' CSDF-POST-MODE python next-state-func
 ' CSDF-LANGUAGE python python 2
-' CSDF-HINT-UNCHANGED python stay = stock
+' CSDF-HINT-UNCHANGED python stock
+open --> open : restock ; ; …
 ```
 
 A diagram declaring none writes them as before, naming none, and they are
 its one representation's. In a diagram declaring representations, one of
 these directives naming none, or naming a representation not declared, is
-refused. A representation declares each at most once, as a diagram did.
+refused. A representation declares each at most once, as a diagram did,
+but the hints, which it declares at most once per edge, on the lines
+before the edge.
 
 
 ### csdfswitch

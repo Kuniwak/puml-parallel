@@ -77,6 +77,8 @@ func (pr *printer) conjunct(f Formula, after rune) (string, error) {
 		return pr.builtin(f)
 	case Atom:
 		return pr.atom(f, after)
+	case AnyValue:
+		return "", fmt.Errorf("clause.Print: an any_value has no spelling of its own; a glue writes it")
 	}
 	return "", fmt.Errorf("clause.Print: unknown conjunct %#v", f)
 }

@@ -80,9 +80,12 @@ func (b builtin) reads() []string {
 func (b builtin) outs() []clause.Term { return b.args[b.inputs:] }
 
 // exists is ∃ over the values of typ, binding the bound index 0 in body.
+// An any_value of x' over typ is the ∃ whose body says x' is its variable, with
+// of the variable x': nil for an ∃ the clause writes.
 type exists struct {
 	typ  string
 	body []formula
+	of   clause.Term
 }
 
 func (*atom) isFormula()   {}
@@ -292,6 +295,8 @@ func (m *Model) clause(f clause.And) ([]formula, error) {
 				return nil, err
 			}
 			out = append(out, exists{typ: c.Type, body: body})
+		case clause.AnyValue:
+			out = append(out, exists{typ: c.Type, body: []formula{builtin{op: clause.OpEq, args: []clause.Term{c.Var, clause.Bound{Index: 0}}}}, of: c.Var})
 		case clause.And:
 			inner, err := m.clause(c)
 			if err != nil {

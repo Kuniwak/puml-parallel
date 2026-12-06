@@ -123,6 +123,8 @@ func translate(f clause.Formula, avoid map[string]bool) (logic.Formula, error) {
 			return nil, err
 		}
 		return logic.ExistsTyped([]logic.Var{logic.Var(name)}, []string{f.Type}, g), nil
+	case clause.AnyValue:
+		return nil, fmt.Errorf("obligation: does not translate the construct any_value yet")
 	}
 	return nil, fmt.Errorf("obligation.Formula: %#v is no formula", f)
 }

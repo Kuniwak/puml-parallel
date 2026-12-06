@@ -140,6 +140,8 @@ class NaturalLanguageGlueTest(unittest.TestCase):
             ("ja", "exists of an atom",
              {"exists": {"type": "Nat", "bound": 1, "body": {"atom": text_atom("$1 は$0 より大きい", [False, False])}}},
              [False, False], "{|<|Nat|>型の$1 が存在して[|$1 は$0 より大きい|]|}"),
+            ("ja", "any_value", {"any_value": {"var": 0, "type": "Nat"}}, [True], "{|$0 は<|Nat|>型の任意の値|}"),
+            ("en", "any_value", {"any_value": {"var": 0, "type": "Nat"}}, [True], "{|$0 is any value of type <|Nat|>|}"),
             ("ja", "a conjunction", {"and": [{"empty": [{"arg": 0}]}, {"atom": text_atom("$1 は準備できている", [True, False])}]},
              [True, False], "{|$0 は空である|} かつ [|$1 は準備できている|]"),
             ("en", "a conjunction", {"and": [{"empty": [{"arg": 0}]}, {"atom": text_atom("$1 is ready", [True, False])}]},

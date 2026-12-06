@@ -134,3 +134,6 @@ func Hide(body bool, field *value.Value) bool { return byTheTools("Hide") }
 // Let is evaluated by the tools: it panics. Its bindings are a hole and a
 // term for each.
 func Let(body bool, bindings ...*value.Value) bool { return byTheTools("Let") }
+
+// AnyValue is evaluated by the tools: it panics.
+func AnyValue(after *value.Value, typ string) bool { return byTheTools("AnyValue") }

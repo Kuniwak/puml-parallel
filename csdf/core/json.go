@@ -177,7 +177,8 @@ func readVars(s string, docs []VarDoc, vars map[string][]string, ts map[string]t
 }
 
 // EdgeDoc is an edge: its event as its channel and its fields in order,
-// its guard and post, and its line. Label is derived from the channel and
+// its guard and post, and its line; and, for an edge of a promoted diagram
+// made of local edges, their origins, left out for any other edge. Label is derived from the channel and
 // the fields (Event.Label) for a reader of the JSON; a reader in Go refuses
 // one that is not.
 type EdgeDoc struct {
@@ -189,6 +190,14 @@ type EdgeDoc struct {
 	Guard   []FormulaDoc `json:"guard"`
 	Post    []FormulaDoc `json:"post"`
 	Line    int          `json:"line"`
+	Origins []OriginDoc  `json:"origins,omitempty"`
+}
+
+// OriginDoc is where a reader read a local edge (Origin): the file the
+// !include of its family names, as written, and its line there.
+type OriginDoc struct {
+	File string `json:"file"`
+	Line int    `json:"line"`
 }
 
 // FieldDoc is a field of an event, its direction as Field.Dir writes it.
@@ -210,12 +219,20 @@ type AssumptionDoc struct {
 }
 
 // FormulaDoc is one conjunct of a clause, a tagged union written with
-// "kind" "atom", "builtin" or "exists" beside the fields of that kind: exactly
-// one of its fields is set.
+// "kind" "atom", "builtin", "exists" or "any_value" beside the fields of that
+// kind: exactly one of its fields is set.
 type FormulaDoc struct {
-	Atom    *AtomDoc
-	Builtin *BuiltinDoc
-	Exists  *ExistsDoc
+	Atom     *AtomDoc
+	Builtin  *BuiltinDoc
+	Exists   *ExistsDoc
+	AnyValue *AnyValueDoc
+}
+
+// AnyValueDoc is an any_value: the variable after the step Var takes any value of
+// the type Type.
+type AnyValueDoc struct {
+	Var  TermDoc `json:"var"`
+	Type string  `json:"type"`
 }
 
 // AtomDoc is an atom: Pieces its text as the atom holds it (clause.Pieces),
@@ -344,6 +361,7 @@ type AppDoc struct {
 func (f FormulaDoc) MarshalJSON() ([]byte, error) {
 	return marshalTagged("conjunct", []variant{
 		{"atom", f.Atom != nil, f.Atom}, {"builtin", f.Builtin != nil, f.Builtin}, {"exists", f.Exists != nil, f.Exists},
+		{"any_value", f.AnyValue != nil, f.AnyValue},
 	})
 }
 
@@ -353,7 +371,8 @@ func (f *FormulaDoc) UnmarshalJSON(raw []byte) error {
 	var a AtomDoc
 	var b BuiltinDoc
 	var e ExistsDoc
-	kind, err := unmarshalTagged(raw, "conjunct", []variant{{"atom", true, &a}, {"builtin", true, &b}, {"exists", true, &e}})
+	var y AnyValueDoc
+	kind, err := unmarshalTagged(raw, "conjunct", []variant{{"atom", true, &a}, {"builtin", true, &b}, {"exists", true, &e}, {"any_value", true, &y}})
 	if err != nil {
 		return err
 	}
@@ -363,6 +382,8 @@ func (f *FormulaDoc) UnmarshalJSON(raw []byte) error {
 		f.Atom = &a
 	case "builtin":
 		f.Builtin = &b
+	case "any_value":
+		f.AnyValue = &y
 	default:
 		f.Exists = &e
 	}
@@ -607,6 +628,9 @@ func diagramDocOf(d *Diagram) (DiagramDoc, error) {
 		for _, f := range e.Event.Fields {
 			ed.Fields = append(ed.Fields, FieldDoc{Dir: f.Dir(), Name: f.Name})
 		}
+		for _, o := range e.Origins {
+			ed.Origins = append(ed.Origins, OriginDoc(o))
+		}
 		if ed.Guard, err = formulaDocsOf(e.Guard); err != nil {
 			return DiagramDoc{}, fmt.Errorf("%s --> %s : %s: %w", e.Src, e.Dst, ed.Label, err)
 		}
@@ -685,6 +709,9 @@ func (doc DiagramDoc) diagram() (*Diagram, error) {
 				return nil, fmt.Errorf("the edge on %s: %w", ed.Channel, err)
 			}
 			e.Event.Fields = append(e.Event.Fields, f)
+		}
+		for _, o := range ed.Origins {
+			e.Origins = append(e.Origins, Origin(o))
 		}
 		if ed.Label != e.Event.Label() {
 			return nil, fmt.Errorf("the edge on %s is labelled %q, but its channel and fields make %q", ed.Channel, ed.Label, e.Event.Label())
@@ -775,6 +802,8 @@ func formulaDocs(f clause.And) ([]FormulaDoc, error) {
 				return nil, err
 			}
 			out = append(out, FormulaDoc{Exists: &ExistsDoc{Type: c.Type, Body: body}})
+		case clause.AnyValue:
+			out = append(out, FormulaDoc{AnyValue: &AnyValueDoc{Var: termDoc(c.Var), Type: c.Type}})
 		}
 	}
 	return out, nil
@@ -882,6 +911,12 @@ func (doc FormulaDoc) formula() (clause.Formula, error) {
 			b.Inputs = *doc.Builtin.Inputs
 		}
 		return b, nil
+	case doc.AnyValue != nil:
+		v, err := doc.AnyValue.Var.term()
+		if err != nil {
+			return nil, err
+		}
+		return clause.AnyValue{Var: v, Type: doc.AnyValue.Type}, nil
 	default:
 		body, err := formulaOfDocs(doc.Exists.Body)
 		if err != nil {

@@ -80,13 +80,23 @@ func (e Event) SameShape(o Event) bool {
 // of local edges it is made of: one for an edge of a family alone, one per
 // target for a sync, none for a hand-written edge; like Line, they are
 // outside the meaning of the edge, for a reader that shows the local
-// diagrams.
+// diagrams. Origins are, likewise, where the local edges of its moves were
+// read, in the order of the moves, for a reader of a report alone; they
+// outlive a JSON round trip, which Moves do not.
 type Edge struct {
 	Src, Dst    string
 	Event       Event
 	Guard, Post clause.And
 	Line        int
 	Moves       []Move
+	Origins     []Origin
+}
+
+// Origin is where a reader read a local edge: the File the !include of its
+// family names, as written, and its Line there.
+type Origin struct {
+	File string
+	Line int
 }
 
 // End is an end edge: Src --> [*] : Guard.

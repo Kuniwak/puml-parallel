@@ -297,8 +297,8 @@ with atoms in the proof glue's, and pairs:
 - functions by name, each declared in both diagrams with the same arity,
   their texts free to differ;
 - types by name;
-- next-state functions by name, each compared once however many edges
-  name it.
+- next-state posts by position, as atoms are, each compared once per
+  distinct atom however many edges hold it.
 
 Equality is checked on the parsed diagram the checker reads (the JSON
 model), ignoring the texts of atoms only. Two diagrams are equal but for

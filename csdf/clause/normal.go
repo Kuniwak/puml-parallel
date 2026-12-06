@@ -21,6 +21,8 @@ func normalConjuncts(f Formula, out []Formula) []Formula {
 		return append(out, Exists{Hint: f.Hint, Type: f.Type, Body: Normalize(f.Body)})
 	case Atom:
 		return append(out, normalAtom(f))
+	case AnyValue:
+		return append(out, AnyValue{Var: normalTerm(f.Var), Type: f.Type})
 	case Builtin:
 		return append(out, Builtin{Op: f.Op, Args: normalTerms(f.Args), States: f.States, Function: f.Function, Inputs: f.Inputs})
 	}
