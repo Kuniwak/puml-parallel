@@ -161,3 +161,58 @@ func TestWithLiftStartsAGlueProvidingNoRenderingOnce(t *testing.T) {
 		t.Errorf("the glue started %d times, want once", n)
 	}
 }
+
+// spelled is f, a post, as the spell WithSpelling gives with no glue named
+// writes it back in a diagram recording recorded.
+func spelled(t *testing.T, f clause.And, recorded *core.Language) (clause.And, error) {
+	t.Helper()
+	var got clause.And
+	err := tools.WithSpelling(csdfbmc.GlueCommand{}, cli.SpyProcInout().New(), func(_ coreio.Lift, spell core.Spell) error {
+		var err error
+		got, err = spell(f, core.RolePost, recorded)
+		return err
+	})
+	return got, err
+}
+
+func TestWithSpellingWritesAConstructBackByTheLanguageRecorded(t *testing.T) {
+	tests := map[string]struct {
+		recorded *core.Language
+		want     string
+		wantErr  string
+	}{
+		"go, by the Go glue's table":           {recorded: &core.Language{Name: "go", Version: "2"}, want: "csdfbuiltin.Eq($n', $n)"},
+		"no language, as it is":                {recorded: nil, want: "@eq(n', n)"},
+		"another language, refused without it": {recorded: &core.Language{Name: "python", Version: "2"}, wantErr: "-evaluator-module"},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			f, err := step2test.Clause("@eq(n', n)")
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			// Execute
+			got, err := spelled(t, f, tt.recorded)
+
+			// Assert
+			if tt.wantErr != "" {
+				if err == nil || !strings.Contains(err.Error(), tt.wantErr) {
+					t.Errorf("want an error naming %s, got %v", tt.wantErr, err)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			text, err := clause.Print(got)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if text != tt.want {
+				t.Errorf("got %q, want %q", text, tt.want)
+			}
+		})
+	}
+}

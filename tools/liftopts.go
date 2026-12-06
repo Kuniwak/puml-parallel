@@ -46,19 +46,29 @@ func DeclarePythonOption(flags *flag.FlagSet, python *string) {
 // after f. A glue that does not start or provides no rendering, and a
 // marker no glue lifts, end the tool with exit 2.
 func WithLift(g csdfbmc.GlueCommand, inout *cli.ProcInout, f func(coreio.Lift) error) error {
+	return WithSpelling(g, inout, func(lift coreio.Lift, _ core.Spell) error { return f(lift) })
+}
+
+// WithSpelling runs f as WithLift does, with the spell that writes a
+// clause lifted so back as its diagram spells it (gomarkers.SpellRecorded),
+// through the same glue (docs/NO_BUILTIN_SYNTAX.md, Display).
+func WithSpelling(g csdfbmc.GlueCommand, inout *cli.ProcInout, f func(coreio.Lift, core.Spell) error) error {
 	recorded := &recordedGlue{command: g, inout: inout}
-	var foreign coreio.Lift
-	other := func(c clause.And, role core.Role, l *core.Language) (clause.And, error) {
-		if foreign == nil {
-			r, err := recorded.rendering(l)
-			if err != nil {
-				return clause.And{}, err
-			}
-			foreign = rendering.LiftWith(r)
+	lift := func(c clause.And, role core.Role, l *core.Language) (clause.And, error) {
+		r, err := recorded.rendering(l)
+		if err != nil {
+			return clause.And{}, err
 		}
-		return foreign(c, role, l)
+		return rendering.LiftWith(r)(c, role, l)
 	}
-	err := f(gomarkers.LiftRecorded(other))
+	spell := func(c clause.And, role core.Role, l *core.Language) (clause.And, error) {
+		r, err := recorded.rendering(l)
+		if err != nil {
+			return clause.And{}, err
+		}
+		return rendering.SpellWith(r)(c, role, l)
+	}
+	err := f(gomarkers.LiftRecorded(lift), gomarkers.SpellRecorded(spell))
 	return renderingExit(errors.Join(err, recorded.close()))
 }
 
