@@ -29,11 +29,11 @@ const (
 
 func TestUniverse(t *testing.T) {
 	testCases := map[string]struct {
-		Diagram string
+		Diagram func(t *testing.T) *core.Diagram
 		Want    []cover.Key
 	}{
 		"every edge, then the start, then what each stable state refuses": {
-			Diagram: forked,
+			Diagram: reading(forked),
 			Want: []cover.Key{
 				{Criterion: "edge", Item: "A --> B : p (L6)"},
 				{Criterion: "edge", Item: "A --> C : p (L7)"},
@@ -43,7 +43,7 @@ func TestUniverse(t *testing.T) {
 			},
 		},
 		"the end edges follow the start": {
-			Diagram: ended,
+			Diagram: reading(ended),
 			Want: []cover.Key{
 				{Criterion: "edge", Item: "A --> B : p (L5)"},
 				{Criterion: "edge", Item: "B --> A : q (L6)"},
@@ -53,8 +53,17 @@ func TestUniverse(t *testing.T) {
 				{Criterion: "refusal", Item: "B refuses p"},
 			},
 		},
+		"an edge with no line is named by its index": {
+			Diagram: lineless,
+			Want: []cover.Key{
+				{Criterion: "edge", Item: "A --> B : p (#0)"},
+				{Criterion: "edge", Item: "A --> B : p (#1)"},
+				{Criterion: "start-end", Item: "[*] --> A"},
+				{Criterion: "refusal", Item: "B refuses p"},
+			},
+		},
 		"a state with a tau edge refuses nothing, and events of one shape are one": {
-			Diagram: refuser,
+			Diagram: reading(refuser),
 			Want: []cover.Key{
 				{Criterion: "edge", Item: "A --> B : in?k (L6)"},
 				{Criterion: "edge", Item: "B --> C : tau (L7)"},
@@ -68,7 +77,7 @@ func TestUniverse(t *testing.T) {
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			d := read(t, tc.Diagram)
+			d := tc.Diagram(t)
 
 			// Execute
 			got := ircover.New(d).Universe()
@@ -81,6 +90,11 @@ func TestUniverse(t *testing.T) {
 	}
 }
 
+// reading is the diagram src as read.
+func reading(src string) func(t *testing.T) *core.Diagram {
+	return func(t *testing.T) *core.Diagram { return read(t, src) }
+}
+
 // lineless is a diagram no reader read, as a composition may make one: its
 // edges record no line, and two of them are alike but for their guards.
 func lineless(t *testing.T) *core.Diagram {
@@ -91,25 +105,6 @@ func lineless(t *testing.T) *core.Diagram {
 		d.Edges[i].Line = 0
 	}
 	return d
-}
-
-func TestUniverseNamesAnEdgeWithNoLineByItsIndex(t *testing.T) {
-	// Setup
-	d := lineless(t)
-
-	// Execute
-	got := ircover.New(d).Universe()
-
-	// Assert
-	want := []cover.Key{
-		{Criterion: "edge", Item: "A --> B : p (#0)"},
-		{Criterion: "edge", Item: "A --> B : p (#1)"},
-		{Criterion: "start-end", Item: "[*] --> A"},
-		{Criterion: "refusal", Item: "B refuses p"},
-	}
-	if diff := cmp.Diff(want, got); diff != "" {
-		t.Error(diff)
-	}
 }
 
 func TestUniverseNamesARefusedEventAsCoreDiagramEventsDoes(t *testing.T) {
@@ -131,29 +126,9 @@ func TestUniverseNamesARefusedEventAsCoreDiagramEventsDoes(t *testing.T) {
 	}
 }
 
-func TestRowsTellApartEdgesWithNoLine(t *testing.T) {
-	// Setup
-	items := ircover.New(lineless(t))
-
-	// Execute
-	rows, partial, ok, err := items.Rows(tracechk.Trace{Name: "t", Events: []string{"p"}})
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	// Assert
-	if !ok || rows == nil {
-		t.Fatalf("want rows, got %v, %v", rows, ok)
-	}
-	want := []cover.Key{{Criterion: "edge", Item: "A --> B : p (#0)"}, {Criterion: "edge", Item: "A --> B : p (#1)"}}
-	if diff := cmp.Diff(want, partial); diff != "" {
-		t.Error(diff)
-	}
-}
-
 func TestRows(t *testing.T) {
 	testCases := map[string]struct {
-		Diagram     string
+		Diagram     func(t *testing.T) *core.Diagram
 		Trace       []string
 		Refusals    []tracechk.Refusal
 		WantRows    []cover.Row
@@ -161,14 +136,14 @@ func TestRows(t *testing.T) {
 		WantOK      bool
 	}{
 		"an edge only some runs take is partial": {
-			Diagram:     forked,
+			Diagram:     reading(forked),
 			Trace:       []string{"p"},
 			WantRows:    []cover.Row{{Candidate: "t", Criterion: "start-end", Item: "[*] --> A (L5)"}},
 			WantPartial: []cover.Key{{Criterion: "edge", Item: "A --> B : p (L6)"}, {Criterion: "edge", Item: "A --> C : p (L7)"}},
 			WantOK:      true,
 		},
 		"an edge every run takes is a row": {
-			Diagram: forked,
+			Diagram: reading(forked),
 			Trace:   []string{"p", "p"},
 			WantRows: []cover.Row{
 				{Candidate: "t", Criterion: "edge", Item: "A --> C : p (L7)"},
@@ -178,12 +153,19 @@ func TestRows(t *testing.T) {
 			WantPartial: []cover.Key{{Criterion: "edge", Item: "A --> B : p (L6)"}},
 			WantOK:      true,
 		},
+		"edges with no line are told apart": {
+			Diagram:     lineless,
+			Trace:       []string{"p"},
+			WantRows:    []cover.Row{{Candidate: "t", Criterion: "start-end", Item: "[*] --> A"}},
+			WantPartial: []cover.Key{{Criterion: "edge", Item: "A --> B : p (#0)"}, {Criterion: "edge", Item: "A --> B : p (#1)"}},
+			WantOK:      true,
+		},
 		"a trace with no run covers nothing": {
-			Diagram: forked,
+			Diagram: reading(forked),
 			Trace:   []string{"q"},
 		},
 		"a run ending in a state with an end edge covers it": {
-			Diagram: ended,
+			Diagram: reading(ended),
 			Trace:   []string{"p"},
 			WantRows: []cover.Row{
 				{Candidate: "t", Criterion: "edge", Item: "A --> B : p (L5)"},
@@ -193,7 +175,7 @@ func TestRows(t *testing.T) {
 			WantOK: true,
 		},
 		"a run ending elsewhere covers the start only": {
-			Diagram: ended,
+			Diagram: reading(ended),
 			Trace:   []string{"p", "q"},
 			WantRows: []cover.Row{
 				{Candidate: "t", Criterion: "edge", Item: "A --> B : p (L5)"},
@@ -203,7 +185,7 @@ func TestRows(t *testing.T) {
 			WantOK: true,
 		},
 		"a refusal at the start by the only stable state covers its item": {
-			Diagram:  ended,
+			Diagram:  reading(ended),
 			Refusals: []tracechk.Refusal{{After: 0, Events: []string{"q"}}},
 			WantRows: []cover.Row{
 				{Candidate: "t", Criterion: "start-end", Item: "[*] --> A (L4)"},
@@ -212,7 +194,7 @@ func TestRows(t *testing.T) {
 			WantOK: true,
 		},
 		"a refusal after an event covers the item of the state every run is in": {
-			Diagram:  ended,
+			Diagram:  reading(ended),
 			Trace:    []string{"p"},
 			Refusals: []tracechk.Refusal{{After: 1, Events: []string{"p"}}},
 			WantRows: []cover.Row{
@@ -224,7 +206,7 @@ func TestRows(t *testing.T) {
 			WantOK: true,
 		},
 		"a refusal by a state some runs end in only is partial": {
-			Diagram:     forked,
+			Diagram:     reading(forked),
 			Trace:       []string{"p"},
 			Refusals:    []tracechk.Refusal{{After: 1, Events: []string{"p"}}},
 			WantRows:    []cover.Row{{Candidate: "t", Criterion: "start-end", Item: "[*] --> A (L5)"}},
@@ -232,7 +214,7 @@ func TestRows(t *testing.T) {
 			WantOK:      true,
 		},
 		"a refusal is reached by tau steps and named by the label of the diagram": {
-			Diagram:  refuser,
+			Diagram:  reading(refuser),
 			Trace:    []string{"in?3", "out"},
 			Refusals: []tracechk.Refusal{{After: 2, Events: []string{"out"}}},
 			WantRows: []cover.Row{
@@ -245,7 +227,7 @@ func TestRows(t *testing.T) {
 			WantOK: true,
 		},
 		"a refusal every run makes is no longer partial for another only some make": {
-			Diagram:  "@startuml\nstate \"A\" as A\nstate \"S\" as S\nstate \"T\" as T\n[*] --> A\nA --> S : p\nA --> T : p\nT --> S : q\n@enduml\n",
+			Diagram:  reading("@startuml\nstate \"A\" as A\nstate \"S\" as S\nstate \"T\" as T\n[*] --> A\nA --> S : p\nA --> T : p\nT --> S : q\n@enduml\n"),
 			Trace:    []string{"p", "q"},
 			Refusals: []tracechk.Refusal{{After: 1, Events: []string{"p"}}, {After: 2, Events: []string{"p"}}},
 			WantRows: []cover.Row{
@@ -258,7 +240,7 @@ func TestRows(t *testing.T) {
 			WantOK:      true,
 		},
 		"a refusal after a prefix into divergence, with no stable state, covers nothing": {
-			Diagram:  "@startuml\nstate \"A\" as A\nstate \"B\" as B\n[*] --> A\nA --> B : p\nB --> B : tau\n@enduml\n",
+			Diagram:  reading("@startuml\nstate \"A\" as A\nstate \"B\" as B\n[*] --> A\nA --> B : p\nB --> B : tau\n@enduml\n"),
 			Trace:    []string{"p"},
 			Refusals: []tracechk.Refusal{{After: 1, Events: []string{"p"}}},
 			WantRows: []cover.Row{
@@ -268,7 +250,7 @@ func TestRows(t *testing.T) {
 			WantOK: true,
 		},
 		"a refusal of events together covers only states refusing every one": {
-			Diagram:  ended,
+			Diagram:  reading(ended),
 			Refusals: []tracechk.Refusal{{After: 0, Events: []string{"p", "q"}}},
 			WantRows: []cover.Row{{Candidate: "t", Criterion: "start-end", Item: "[*] --> A (L4)"}},
 			WantOK:   true,
@@ -277,7 +259,7 @@ func TestRows(t *testing.T) {
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			items := ircover.New(read(t, tc.Diagram))
+			items := ircover.New(tc.Diagram(t))
 
 			// Execute
 			rows, partial, ok, err := items.Rows(tracechk.Trace{Name: "t", Events: tc.Trace, Refusals: tc.Refusals})
@@ -466,5 +448,44 @@ func TestEdgesIdenticalButForTheirOriginsAreOneItem(t *testing.T) {
 	want := [][]string{{"A --> B : p (#0)", "A --> B : p (#1)", "A --> B : p (#2)"}}
 	if diff := cmp.Diff(want, items.Same()); diff != "" {
 		t.Error(diff)
+	}
+}
+
+func TestUncoveredAreTheItemsNoTraceCoversInTheOrderOfTheUniverse(t *testing.T) {
+	testCases := map[string]struct {
+		Traces [][]string
+		Want   []cover.Key
+	}{
+		"no trace covers every item": {
+			Want: []cover.Key{{Criterion: "edge", Item: "A --> B : p (L5)"}, {Criterion: "edge", Item: "B --> A : q (L6)"},
+				{Criterion: "start-end", Item: "[*] --> A (L4)"}, {Criterion: "start-end", Item: "B --> [*]"},
+				{Criterion: "refusal", Item: "A refuses q"}, {Criterion: "refusal", Item: "B refuses p"}},
+		},
+		"traces covering some leave the rest": {
+			Traces: [][]string{{"p"}, {"p"}},
+			Want: []cover.Key{{Criterion: "edge", Item: "B --> A : q (L6)"},
+				{Criterion: "refusal", Item: "A refuses q"}, {Criterion: "refusal", Item: "B refuses p"}},
+		},
+	}
+	for name, tc := range testCases {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			items := ircover.New(read(t, ended))
+			var traces []tracechk.Trace
+			for _, events := range tc.Traces {
+				traces = append(traces, tracechk.Trace{Name: "t", Events: events})
+			}
+
+			// Execute
+			got, err := items.Uncovered(traces)
+
+			// Verify
+			if err != nil {
+				t.Fatal(err)
+			}
+			if diff := cmp.Diff(tc.Want, got); diff != "" {
+				t.Errorf("uncovered (-want +got):\n%s", diff)
+			}
+		})
 	}
 }

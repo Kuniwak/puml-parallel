@@ -276,46 +276,28 @@ func TestParseRefusesAToolWordFollowedByAParenthesisAtTheHeadOfAConjunct(t *test
 	}
 }
 
-func TestParseReadsAnyOtherAtAsText(t *testing.T) {
+// TestParseReadsAnAt reads an @ as Parse and ParseStep2 read it: Parse
+// reads any @ but a builtin's as text, ParseStep2 reads the tools' own
+// syntax.
+func TestParseReadsAnAt(t *testing.T) {
 	tests := map[string]struct {
-		text string
-		want And
+		parse func(string) (And, error)
+		text  string
+		want  And
 	}{
-		"@ before a word that is no tool word": {text: "@foo(x)", want: and(atom(Text("@foo(x)")))},
-		"a tool word not followed by (":        {text: "@eq is equality", want: and(atom(Text("@eq is equality")))},
-		"@ inside a conjunct":                  {text: "mail to a@eq(b)", want: and(atom(Text("mail to a@eq(b)")))},
-		"a backslash before @ is itself":       {text: `\@eq(x, y)`, want: and(atom(Text(`\@eq(x, y)`)))},
-		"an escaped ( after a tool word":       {text: `@eq\(x, y)`, want: and(atom(Text("@eq(x, y)")))},
+		"Parse: @ before a word that is no tool word": {parse: Parse, text: "@foo(x)", want: and(atom(Text("@foo(x)")))},
+		"Parse: a tool word not followed by (":        {parse: Parse, text: "@eq is equality", want: and(atom(Text("@eq is equality")))},
+		"Parse: @ inside a conjunct":                  {parse: Parse, text: "mail to a@eq(b)", want: and(atom(Text("mail to a@eq(b)")))},
+		"Parse: a backslash before @ is itself":       {parse: Parse, text: `\@eq(x, y)`, want: and(atom(Text(`\@eq(x, y)`)))},
+		"Parse: an escaped ( after a tool word":       {parse: Parse, text: `@eq\(x, y)`, want: and(atom(Text("@eq(x, y)")))},
+		"ParseStep2: a builtin":                       {parse: ParseStep2, text: "@eq(x, y')", want: and(Builtin{Op: OpEq, Args: []Term{pre("x"), post("y")}})},
+		"ParseStep2: an escaped @":                    {parse: ParseStep2, text: `\@x`, want: and(atom(Text("@x")))},
+		"ParseStep2: a word no builtin":               {parse: ParseStep2, text: "a@b", want: and(atom(Text("a@b")))},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			got, err := Parse(tt.text)
-
-			// Assert
-			if err != nil {
-				t.Fatal(err)
-			}
-			if d := cmp.Diff(tt.want, got); d != "" {
-				t.Errorf("(-want +got):\n%s", d)
-			}
-		})
-	}
-}
-
-func TestParseStep2ReadsTheToolsOwnSyntax(t *testing.T) {
-	tests := map[string]struct {
-		text string
-		want And
-	}{
-		"a builtin":         {text: "@eq(x, y')", want: and(Builtin{Op: OpEq, Args: []Term{pre("x"), post("y")}})},
-		"an escaped @":      {text: `\@x`, want: and(atom(Text("@x")))},
-		"a word no builtin": {text: "a@b", want: and(atom(Text("a@b")))},
-	}
-	for name, tt := range tests {
-		t.Run(name, func(t *testing.T) {
-			// Execute
-			got, err := ParseStep2(tt.text)
+			got, err := tt.parse(tt.text)
 
 			// Assert
 			if err != nil {

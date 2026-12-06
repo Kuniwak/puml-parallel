@@ -4,13 +4,13 @@ import (
 	"encoding/json"
 	"flag"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"regexp"
 	"strings"
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
+	"github.com/Kuniwak/puml-parallel/v14/internal/pythontest"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/Kuniwak/puml-parallel/v14/tools/diagramtest"
 	"github.com/Kuniwak/puml-parallel/v14/version"
@@ -598,9 +598,7 @@ func glueOfRecorded(t *testing.T, path string) []string {
 	if !ok {
 		t.Fatalf("%s records the language %s, which no reference glue reads", path, language)
 	}
-	if _, err := exec.LookPath("python3"); err != nil {
-		t.Skip("python3 is not on the PATH")
-	}
+	pythontest.Require(t)
 	return []string{"-evaluator-module", module}
 }
 

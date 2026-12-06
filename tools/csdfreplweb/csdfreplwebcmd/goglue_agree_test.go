@@ -11,10 +11,11 @@ import (
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/bmc"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/explore"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
-	"github.com/Kuniwak/puml-parallel/v14/tools/replweb"
+	"github.com/Kuniwak/puml-parallel/v14/internal/pythontest"
 	"github.com/google/go-cmp/cmp"
 )
 
@@ -42,7 +43,7 @@ func askWorker(t *testing.T, node string, config, diagram []byte, queries [][]st
 	if err != nil {
 		t.Fatal(err)
 	}
-	workerJS, err := filepath.Abs("../../replweb/assets/worker.js")
+	workerJS, err := filepath.Abs("../../../csdf/animation/web/assets/worker.ts")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -179,25 +180,21 @@ func TestAPageOfTheGoGlueSuggestsWhatCsdfbmcNextSuggestsOfTheExampleInPython(t *
 	if testing.Short() {
 		t.Skip("go build is slow; skipped under -short")
 	}
-	python, err := exec.LookPath("python3")
-	if err != nil {
-		t.Skip("python3 is not on the PATH")
-	}
+	python := pythontest.Require(t)
 	node, err := exec.LookPath("node")
 	if err != nil {
 		t.Skip("node is not on the PATH")
 	}
-	_, d, err := replweb.ReadPage(filepath.Join(printerRetryGo, "printer_retry_go.puml"), replweb.Lift)
+	_, d, err := web.ReadPage(filepath.Join(printerRetryGo, "printer_retry_go.puml"), web.Lift)
 	if err != nil {
 		t.Fatal(err)
 	}
 	glue := GoGlueOptions{Defs: filepath.Join(printerRetryGo, "defs"), Module: filepath.Join(printerRetryGo, "checks.json"), Cache: t.TempDir()}
-	env := map[string]string{}
-	page, err := GoGlueOf(glue, bmc.Checker{GoModule: glue.Module}, d, filepath.Join(printerRetryGo, "printer_retry_go.puml"), func(k string) string { return env[k] })
+	page, err := web.BuildGoGlue(glue, bmc.Checker{GoModule: glue.Module}, d, filepath.Join(printerRetryGo, "printer_retry_go.puml"), os.Getenv, os.Environ())
 	if err != nil {
 		t.Fatal(err)
 	}
-	config, err := replweb.ConfigOf(replweb.Page{Go: page})
+	config, err := web.ConfigOf(web.Page{Go: page})
 	if err != nil {
 		t.Fatal(err)
 	}

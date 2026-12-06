@@ -1,9 +1,9 @@
 package glue_test
 
 import (
-	"os/exec"
 	"testing"
 
+	bmcgluetest "github.com/Kuniwak/puml-parallel/v14/csdf/bmc/gluetest"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
 )
 
@@ -11,8 +11,7 @@ import (
 // rendering.
 func startFake(t *testing.T) *glue.Client {
 	t.Helper()
-	hello := `{"language": "fake", "protocol": 3, "provides": ["proof", "rendering"]}`
-	c, err := glue.Start(exec.Command("sh", "-c", `read line; echo '`+hello+`'; read line`))
+	c, err := glue.Start(bmcgluetest.FakeThen(`{"language": "fake", "protocol": 3, "provides": ["proof", "rendering"]}`, "read line"))
 	if err != nil {
 		t.Fatal(err)
 	}

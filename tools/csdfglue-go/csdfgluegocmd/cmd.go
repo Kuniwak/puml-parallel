@@ -3,15 +3,11 @@
 package csdfgluegocmd
 
 import (
-	"errors"
 	"flag"
 	"fmt"
-	"os"
 	"path/filepath"
 
-	pumlparallel "github.com/Kuniwak/puml-parallel/v14"
 	"github.com/Kuniwak/puml-parallel/v14/cli"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/compile"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/goglue"
 	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
@@ -25,15 +21,9 @@ const Name = "csdfglue-go"
 // Summary is the line csdfhelp says the command in.
 const Summary = "Runs the glue of atoms written in Go, compiled with its DEFS, speaking the evaluator protocol."
 
-// Options are the command's.
-type Options struct {
-	Common *tools.CommonOptions
-	// DEFS are the paths of the Go files given.
-	DEFS []string
-}
-
-// CommonOptions returns the parsed common options.
-func (o *Options) CommonOptions() *tools.CommonOptions { return o.Common }
+// Options are the command's: the common options and DEFS, the paths
+// given.
+type Options = tools.DefsOptions
 
 // NewParseOptionsFunc parses the command's options.
 func NewParseOptionsFunc() cli.ParseOptionsFunc[*Options] {
@@ -77,19 +67,11 @@ Examples:
   $ csdfhide -evaluator 'csdfglue-go defs.go' -channels 'sync' a.puml
 `)
 		}
-		var raw tools.CommonRawOptions
-		tools.DeclareCommonOptions(flags, &raw)
-		if err := flags.Parse(args); err != nil {
-			if errors.Is(err, flag.ErrHelp) {
-				return &Options{Common: tools.CommonOptionsHelp}, nil
-			}
-			return nil, fmt.Errorf("csdfgluegocmd.NewParseOptionsFunc: parse failed: %w", err)
-		}
-		common, err := tools.ValidateCommonOptions(&raw)
+		opts, err := tools.ParseDefsOptions(flags, args)
 		if err != nil {
-			return nil, fmt.Errorf("csdfgluegocmd.NewParseOptionsFunc: validate common options failed: %w", err)
+			return nil, fmt.Errorf("csdfgluegocmd.NewParseOptionsFunc: %w", err)
 		}
-		return &Options{Common: common, DEFS: flags.Args()}, nil
+		return opts, nil
 	}
 }
 
@@ -105,12 +87,8 @@ func NewMainFunc() cli.MainFunc[*Options] {
 			fmt.Fprintln(inout.Stdout, version.Version)
 			return nil
 		}
-		for _, p := range opts.DEFS {
-			if info, err := os.Stat(p); err != nil {
-				return &tools.ExitStatusError{Status: 2, Message: err.Error()}
-			} else if info.IsDir() {
-				return &tools.ExitStatusError{Status: 2, Message: fmt.Sprintf("%s is a directory; DEFS are Go files of the package defs", p)}
-			}
+		if err := goglue.CheckDEFS(opts.DEFS); err != nil {
+			return &tools.ExitStatusError{Status: 2, Message: err.Error()}
 		}
 		goCmd, err := csdfbmc.Command(csdfbmc.Choice{Variable: "CSDF_GO", Default: "go"}, inout.Env)
 		if err != nil {
@@ -120,14 +98,11 @@ func NewMainFunc() cli.MainFunc[*Options] {
 		if err != nil {
 			return &tools.ExitStatusError{Status: 2, Message: err.Error()}
 		}
-		b := compile.Builder{Go: goCmd, Cache: filepath.Join(root, Name), Sources: pumlparallel.CheckerSources, ModulePath: pumlparallel.ModulePath,
-			Environ: os.Environ(), Target: compile.Evaluator}
-		// DEFS are compiled before hello, of no atom, so that an error in
-		// them is said first.
-		if _, err := b.BuildEvaluator(compile.EvaluatorInputs{Defs: opts.DEFS, Checks: compile.NoChecks}); err != nil {
+		b, err := goglue.NewBuilder(opts.DEFS, goCmd, filepath.Join(root, Name), inout.Environ())
+		if err != nil {
 			return &tools.ExitStatusError{Status: 2, Message: err.Error()}
 		}
-		if err := goglue.New(opts.DEFS, goglue.Process(b, inout.Stderr), b.Emit).Serve(inout.Stdin, inout.Stdout); err != nil {
+		if err := goglue.NewEmitting(opts.DEFS, goglue.Process(b, inout.Stderr), b.Emit).Serve(inout.Stdin, inout.Stdout); err != nil {
 			return &tools.ExitStatusError{Status: 2, Message: err.Error()}
 		}
 		return nil

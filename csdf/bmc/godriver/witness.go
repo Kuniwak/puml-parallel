@@ -29,7 +29,7 @@ func parseWitness(args []string, stderr io.Writer) (*witnessOptions, error) {
 	o := &witnessOptions{}
 	err := parse("witness", args, stderr, func(fs *flag.FlagSet) {
 		o.declare(fs)
-		fs.StringVar(&o.dir, "witness", "", "write under this directory, new or empty, a shortest trace covering each edge and each end, as csdftracechk reads a trace; needs the edge labels")
+		fs.StringVar(&o.dir, "witness", "", "write under this directory, new or empty, a shortest trace covering each edge and each end, as csdftracechk reads a trace")
 	}, witnessRefusals)
 	if err != nil {
 		return nil, err
@@ -45,8 +45,9 @@ func parseWitness(args []string, stderr io.Writer) (*witnessOptions, error) {
 
 // mainWitness is the witness search: it searches the witnesses of m by
 // args and writes them under the directory --witness gives, listing them
-// on stdout (witness.Write); the exit status: 0 when written, 2 when m
-// lacks the edge labels or the search failed.
+// on stdout (witness.Write), warning on stderr of what has no witness
+// (witness.Witnesses.Warnings); the exit status: 0 when written, 2 when
+// the search failed.
 func mainWitness(args []string, stdout, stderr io.Writer, m model.Model, needs model.Needs) int {
 	o, err := parseWitness(args, stderr)
 	if err == nil {
@@ -56,22 +57,20 @@ func mainWitness(args []string, stdout, stderr io.Writer, m model.Model, needs m
 		fmt.Fprintln(stderr, err)
 		return 2
 	}
-	labels, ok := m.(model.EdgeLabels)
-	if !ok {
-		fmt.Fprintln(stderr, "--witness: the model has no part of the edge labels")
-		return 2
-	}
 	if err := tracedir.Prepare(o.dir); err != nil {
 		fmt.Fprintf(stderr, "--witness: %v\n", err)
 		return 2
 	}
-	w, err := witness.Search(m, labels, o.maxStates, o.jobs)
+	w, err := witness.Search(m, o.maxStates, o.jobs)
 	if err == nil {
-		err = witness.Write(o.dir, w, labels.Edges(), o.maxStates, stdout, stderr)
+		err = witness.Write(o.dir, w, stdout)
 	}
 	if err != nil {
 		fmt.Fprintln(stderr, err)
 		return 2
+	}
+	for _, line := range w.Warnings(m.Edges(), o.maxStates) {
+		fmt.Fprintln(stderr, line)
 	}
 	return 0
 }

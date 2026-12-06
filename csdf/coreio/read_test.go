@@ -1,4 +1,4 @@
-package coreio
+package coreio_test
 
 import (
 	"errors"
@@ -12,7 +12,9 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/types"
+	"github.com/Kuniwak/puml-parallel/v14/internal/step2test"
 )
 
 func mustParse(t *testing.T, text string) clause.And {
@@ -35,7 +37,7 @@ var sameClauses = cmp.Options{
 
 func TestReadKeepsTheLineOfEachEdge(t *testing.T) {
 	// Execute
-	d, err := readStep2("@startuml\nstate \"a\" as a\n[*] --> a\na --> a : x\n\na --> a : y\n@enduml\n")
+	d, err := step2test.Read("@startuml\nstate \"a\" as a\n[*] --> a\na --> a : x\n\na --> a : y\n@enduml\n")
 
 	// Assert
 	if err != nil {
@@ -121,7 +123,7 @@ end note
 			want := c.want(t)
 
 			// Execute
-			got, err := readAuthoredStep2(c.source)
+			got, err := step2test.ReadAuthored(c.source)
 
 			// Assert
 			if err != nil {
@@ -146,7 +148,7 @@ s --> s : a ; ; @exists(y : N) (@eq(n', y))
 	want := mustParse(t, "@exists(y : N) (@eq(n', y))")
 
 	// Execute
-	got, err := readAuthoredStep2(source)
+	got, err := step2test.ReadAuthored(source)
 
 	// Assert
 	if err != nil {
@@ -302,7 +304,7 @@ s --> s : a ; @eq(n, zero)
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			// Execute
-			_, err := readAuthoredStep2(c.source)
+			_, err := step2test.ReadAuthored(c.source)
 
 			// Assert
 			if err == nil || !strings.Contains(err.Error(), c.want) {
@@ -323,7 +325,7 @@ s --> s : a ; @exists(y : Y) ($y が大きい)
 	want := mustParse(t, "@exists(y : Y) ($y が大きい)")
 
 	// Execute
-	got, err := readStep2(source)
+	got, err := step2test.Read(source)
 
 	// Assert
 	if err != nil {
@@ -342,7 +344,7 @@ func TestReadHintsAtPromotionForAGlobalDiagram(t *testing.T) {
 	}
 
 	// Execute
-	_, err = readStep2(string(src))
+	_, err = step2test.Read(string(src))
 
 	// Assert
 	var hinted *csdf.PromotionHintError
@@ -359,7 +361,7 @@ func TestReadRefusesAFieldReceivedOverAStateVariable(t *testing.T) {
 	for name, src := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			_, err := readStep2(src)
+			_, err := step2test.Read(src)
 
 			// Assert
 			if err == nil || !strings.Contains(err.Error(), "k") {
@@ -372,7 +374,7 @@ func TestReadRefusesAFieldReceivedOverAStateVariable(t *testing.T) {
 func TestReadTagsARefusedClauseWithTheLineOfItsEdge(t *testing.T) {
 	// Execute: the clause on the fourth line is the old @opaque, which the
 	// formula reader refuses after the parser has read past that line.
-	_, err := readStep2("@startuml\nstate \"s0\" as s0\n[*] --> s0\ns0 --> s0 : a ; @opaque\n\n@enduml\n")
+	_, err := step2test.Read("@startuml\nstate \"s0\" as s0\n[*] --> s0\ns0 --> s0 : a ; @opaque\n\n@enduml\n")
 
 	// Assert
 	var parseErr *csdf.ParseError
@@ -403,7 +405,10 @@ func TestReadAuthoredKeepsTheObservations(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			d, err := readAuthoredStep2(c.source)
+			// Execute
+			d, err := step2test.ReadAuthored(c.source)
+
+			// Assert
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -414,28 +419,11 @@ func TestReadAuthoredKeepsTheObservations(t *testing.T) {
 	}
 }
 
-func TestReadKeepsThePostMode(t *testing.T) {
-	// Setup
-	source := `@startuml
-' CSDF-POST-MODE predicate
-state "s" as s
-[*] --> s
-@enduml
-`
-
-	// Execute
-	got, err := Read(source)
-
-	// Assert
-	if err != nil {
-		t.Fatal(err)
-	}
-	if got.PostMode != core.PostModePredicate {
-		t.Errorf("Read: PostMode is %q, want %q", got.PostMode, core.PostModePredicate)
-	}
-}
-
-const nextStateFuncDiagram = `@startuml
+// TestReadThePostMode reads the post mode a diagram records: Read keeps
+// predicate and refuses next-state-func, which ReadBytesTree, accepting
+// every post mode, keeps.
+func TestReadThePostMode(t *testing.T) {
+	const nextStateFunc = `@startuml
 ' CSDF-POST-MODE next-state-func
 state "s" as s
 s : n ; int
@@ -443,28 +431,51 @@ s : n ; int
 s --> s : inc ; ; Inc
 @enduml
 `
-
-func TestReadRefusesTheNextStateFuncPostMode(t *testing.T) {
-	// Execute
-	_, err := Read(nextStateFuncDiagram)
-
-	// Assert
-	want := "the CSDF-POST-MODE next-state-func at line 2 is not supported yet: this tool reads every post as a predicate"
-	if err == nil || !strings.Contains(err.Error(), want) {
-		t.Errorf("Read: error = %v, want it to contain %q", err, want)
+	readBytesTree := func(source string) (*core.Diagram, error) {
+		_, d, err := coreio.ReadBytesTree([]byte(source), coreio.NoLift, core.AllPostModes)
+		return d, err
 	}
-}
-
-func TestReadBytesTreeKeepsTheNextStateFuncPostMode(t *testing.T) {
-	// Execute
-	_, got, err := ReadBytesTree([]byte(nextStateFuncDiagram), NoLift, core.AllPostModes)
-
-	// Assert
-	if err != nil {
-		t.Fatal(err)
+	cases := map[string]struct {
+		read    func(string) (*core.Diagram, error)
+		source  string
+		want    core.PostMode
+		wantErr string
+	}{
+		"Read keeps predicate": {
+			read:   coreio.Read,
+			source: "@startuml\n' CSDF-POST-MODE predicate\nstate \"s\" as s\n[*] --> s\n@enduml\n",
+			want:   core.PostModePredicate,
+		},
+		"Read refuses next-state-func": {
+			read:    coreio.Read,
+			source:  nextStateFunc,
+			wantErr: "the CSDF-POST-MODE next-state-func at line 2 is not supported yet: this tool reads every post as a predicate",
+		},
+		"ReadBytesTree keeps next-state-func": {
+			read:   readBytesTree,
+			source: nextStateFunc,
+			want:   core.PostModeNextStateFunc,
+		},
 	}
-	if got.PostMode != core.PostModeNextStateFunc {
-		t.Errorf("ReadBytesTree: PostMode is %q, want %q", got.PostMode, core.PostModeNextStateFunc)
+	for name, c := range cases {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			got, err := c.read(c.source)
+
+			// Assert
+			if c.wantErr != "" {
+				if err == nil || !strings.Contains(err.Error(), c.wantErr) {
+					t.Errorf("error = %v, want it to contain %q", err, c.wantErr)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got.PostMode != c.want {
+				t.Errorf("PostMode is %q, want %q", got.PostMode, c.want)
+			}
+		})
 	}
 }
 
@@ -489,7 +500,7 @@ func TestReadRefusesAFamilyItCannotTellWhatAnInstanceIs(t *testing.T) {
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			_, err := readStep2(c.source)
+			_, err := step2test.Read(c.source)
 
 			// Assert
 			if err == nil || !strings.Contains(err.Error(), c.want) {

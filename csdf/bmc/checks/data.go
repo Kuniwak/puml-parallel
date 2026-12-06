@@ -10,6 +10,8 @@ import (
 	"strings"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/jsonstrict"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/quoted"
 )
 
 // DataVersion is the version of the schema of the checks data ReadData
@@ -61,12 +63,24 @@ var utf8BOM = []byte("\xef\xbb\xbf")
 
 var dataKeys = []string{"csdf-checks", "types", "symmetric", "ghosts", "invariants", "environment"}
 
+// IsData reports whether raw, a JSON object, is checks data: whether it
+// says its version by "csdf-checks" (docs/GLUE_COMMANDS.md, Checks data and
+// checks code), as no diagram does.
+func IsData(raw []byte) bool {
+	var doc map[string]json.RawMessage
+	if err := json.Unmarshal(bytes.TrimPrefix(raw, utf8BOM), &doc); err != nil {
+		return false
+	}
+	_, ok := doc["csdf-checks"]
+	return ok
+}
+
 // ReadData reads raw as checks data, strictly: an unknown key, a key twice
 // in one object, a version other than the integer DataVersion and what
 // Module.Check refuses of its types are refused.
 func ReadData(raw []byte) (*Data, error) {
 	raw = bytes.TrimPrefix(raw, utf8BOM)
-	if err := refuseKeysTwice(raw); err != nil {
+	if err := jsonstrict.RefuseDuplicateKeys(raw); err != nil {
 		return nil, fmt.Errorf("the checks data is JSON: %w", err)
 	}
 	var doc map[string]json.RawMessage
@@ -79,13 +93,13 @@ func ReadData(raw []byte) (*Data, error) {
 	}
 	for _, k := range sortedKeys(doc) {
 		if !slices.Contains(dataKeys, k) {
-			return nil, fmt.Errorf("the checks data has the unknown key %q; it has %s", k, strings.Join(quoted(dataKeys), ", "))
+			return nil, fmt.Errorf("the checks data has the unknown key %q; it has %s", k, quoted.List(dataKeys))
 		}
 	}
-	version, ok := doc["csdf-checks"]
-	if !ok {
+	if !IsData(raw) {
 		return nil, errors.New(`the checks data says its version by "csdf-checks"`)
 	}
+	version := doc["csdf-checks"]
 	if string(bytes.TrimSpace(version)) != fmt.Sprint(DataVersion) {
 		return nil, fmt.Errorf("the checks data is of csdf-checks %s, and this tool reads %d", bytes.TrimSpace(version), DataVersion)
 	}
@@ -132,71 +146,6 @@ func (d *Data) Functions() []string {
 		add(d.Environment[name].Apply)
 	}
 	return out
-}
-
-func quoted(ss []string) []string {
-	out := make([]string, len(ss))
-	for i, s := range ss {
-		out[i] = fmt.Sprintf("%q", s)
-	}
-	return out
-}
-
-// strict decodes raw into v, refusing a key v does not have.
-func strict(raw json.RawMessage, v any) error {
-	dec := json.NewDecoder(bytes.NewReader(raw))
-	dec.DisallowUnknownFields()
-	return dec.Decode(v)
-}
-
-// refuseKeysTwice says why raw is not JSON, or has a key twice in one
-// object, which Go would read as the last of them.
-func refuseKeysTwice(raw []byte) error {
-	dec := json.NewDecoder(bytes.NewReader(raw))
-	dec.UseNumber()
-	if err := walkKeys(dec); err != nil {
-		return err
-	}
-	if _, err := dec.Token(); err == nil {
-		return errors.New("more than one JSON value")
-	}
-	return nil
-}
-
-func walkKeys(dec *json.Decoder) error {
-	tok, err := dec.Token()
-	if err != nil {
-		return err
-	}
-	switch tok {
-	case json.Delim('{'):
-		seen := map[string]bool{}
-		for dec.More() {
-			key, err := dec.Token()
-			if err != nil {
-				return err
-			}
-			k := key.(string)
-			if seen[k] {
-				return fmt.Errorf("the key %q twice in one object", k)
-			}
-			seen[k] = true
-			if err := walkKeys(dec); err != nil {
-				return err
-			}
-		}
-		_, err = dec.Token()
-		return err
-	case json.Delim('['):
-		for dec.More() {
-			if err := walkKeys(dec); err != nil {
-				return err
-			}
-		}
-		_, err = dec.Token()
-		return err
-	}
-	return nil
 }
 
 func readTypes(raw json.RawMessage) (map[string]Domain, error) {
@@ -270,7 +219,7 @@ func readDomain(raw json.RawMessage, what string, resolve func(string) (Domain, 
 				Values json.RawMessage `json:"values"`
 				Beyond json.RawMessage `json:"beyond"`
 			}
-			if strict(body, &s) != nil || s.Values == nil || s.Beyond == nil {
+			if jsonstrict.Decode(body, &s) != nil || s.Values == nil || s.Beyond == nil {
 				return Domain{}, fmt.Errorf(`%s is a sample of {"values": [VALUE, ...], "beyond": DOMAIN}`, what)
 			}
 			vs, err := readValues(s.Values, what)
@@ -297,7 +246,7 @@ func readDomain(raw json.RawMessage, what string, resolve func(string) (Domain, 
 				Values json.RawMessage `json:"values"`
 				Size   json.RawMessage `json:"size"`
 			}
-			if strict(body, &p) != nil || p.Keys == nil || p.Values == nil || p.Size == nil {
+			if jsonstrict.Decode(body, &p) != nil || p.Keys == nil || p.Values == nil || p.Size == nil {
 				return Domain{}, fmt.Errorf(`%s is a partial_map of {"keys": DOMAIN, "values": DOMAIN, "size": N | null}`, what)
 			}
 			size := -1
@@ -349,7 +298,7 @@ func readFields(raw json.RawMessage, what string, resolve func(string) (Domain, 
 			Name   *string         `json:"name"`
 			Domain json.RawMessage `json:"domain"`
 		}
-		if strict(doc, &f) != nil || f.Name == nil || f.Domain == nil {
+		if jsonstrict.Decode(doc, &f) != nil || f.Name == nil || f.Domain == nil {
 			return nil, fmt.Errorf(`%s lists its fields as [{"name": FIELD, "domain": DOMAIN}, ...]`, what)
 		}
 		d, err := readDomain(f.Domain, fmt.Sprintf("%s's field %s", what, *f.Name), resolve)
@@ -395,7 +344,7 @@ func readGhosts(raw json.RawMessage) ([]DataGhost, error) {
 			Initial json.RawMessage            `json:"initial"`
 			Updates map[string]json.RawMessage `json:"updates"`
 		}
-		if strict(doc, &g) != nil || g.Name == nil || g.Initial == nil || g.Updates == nil {
+		if jsonstrict.Decode(doc, &g) != nil || g.Name == nil || g.Initial == nil || g.Updates == nil {
 			return nil, fmt.Errorf(`a ghost is {"name": NAME, "initial": VALUE, "updates": {EVENT: FUNCTION, ...}}, not %s`, doc)
 		}
 		if slices.ContainsFunc(out[:i], func(o DataGhost) bool { return o.Name == *g.Name }) {
@@ -438,7 +387,7 @@ func readInvariants(raw json.RawMessage) ([]DataInvariant, error) {
 			Name  *string         `json:"name"`
 			Holds json.RawMessage `json:"holds"`
 		}
-		if strict(doc, &inv) != nil || inv.Name == nil || inv.Holds == nil {
+		if jsonstrict.Decode(doc, &inv) != nil || inv.Name == nil || inv.Holds == nil {
 			return nil, fmt.Errorf(`an invariant is {"name": NAME, "holds": FUNCTION}, not %s`, doc)
 		}
 		if slices.ContainsFunc(out[:i], func(o DataInvariant) bool { return o.Name == *inv.Name }) {
@@ -481,7 +430,7 @@ func readGiven(name string, raw json.RawMessage) (DataGiven, error) {
 		Decide json.RawMessage `json:"decide"`
 		Apply  json.RawMessage `json:"apply"`
 	}
-	if strict(raw, &by) == nil && (by.Decide == nil) != (by.Apply == nil) {
+	if jsonstrict.Decode(raw, &by) == nil && (by.Decide == nil) != (by.Apply == nil) {
 		what := "the function of the environment " + name
 		if by.Decide != nil {
 			f, err := functionName(by.Decide, what)

@@ -123,7 +123,7 @@ _HOLE = re.compile(f"{_HOLE_OPEN}(\\d+){_HOLE_CLOSE}")
 _SCALARS = (bool, int, float, str, type(None))
 
 
-def _tokens(template: str) -> tuple:
+def template_tokens(template: str) -> tuple:
     """template as tokens: a text, an int i for argument i, or None for
     the rest."""
     pieces = re.split(r"\{(\d+|\.\.\.)\}", template)
@@ -171,7 +171,7 @@ class Glue:
         if spelling is None:
             raise ValueError(f"the {self.language} glue reads the marker versions {', '.join(READS)}, not marker version "
                              f"{markers}")
-        text = _joined(atom)
+        text = joined_text(atom)
         return spelling.lift(text, atom["primed"]) if spelling.bracketed(text) else None
 
 
@@ -209,7 +209,7 @@ class Spelling:
         self.language, self.version = language, version
         self.p = _punctuation(table.PUNCTUATION[version][language])
         self.constructs = table.CONSTRUCTS
-        self.tokens = {c.name: _tokens(c.templates[language]) for c in table.CONSTRUCTS.values()}
+        self.tokens = {c.name: template_tokens(c.templates[language]) for c in table.CONSTRUCTS.values()}
         # Marker version 1 encloses in quotes that do not nest, and reserves
         # only its marker quotes; from version 2 every bracket nests by kind
         # and a backslash escapes a bracket token.
@@ -275,7 +275,7 @@ class Spelling:
     def text(self, form: dict) -> str:
         """The text spelling form, each hole as the glue parses it."""
         if _only_key(form) == "atom":
-            text = _joined(form["atom"])
+            text = joined_text(form["atom"])
             return self._atom(text) if self.nests and self.bracketed(text) else text
         if _only_key(form) == "and":
             return _hole_spaces(self._conjuncts(form))
@@ -295,7 +295,7 @@ class Spelling:
         if name == "and":
             return f"{self.p.group[0]}{self._conjuncts(form)}{self.p.group[1]}"
         if name == "atom":
-            text = _joined(form["atom"])
+            text = joined_text(form["atom"])
             if self.nests:
                 return self._atom(text)
             if self.p.marker[0] in text or self.p.marker[1] in text:
@@ -378,7 +378,7 @@ class Spelling:
                 return self._phrase(self.constructs[kind], arg[kind], arg)
             if kind == "term":
                 raise ValueError(f"the {self.language} glue writes an argument of the construct {c.name} as a hole or a "
-                                 f"literal, not the term {_joined(arg['term'])!r}: a natural language has no expressions")
+                                 f"literal, not the term {joined_text(arg['term'])!r}: a natural language has no expressions")
             raise ValueError(f"a term is an arg, a value, an index, a field or a term, not {arg!r}")
         if shape == table.ARG_STRING:
             if not isinstance(arg, str):
@@ -395,7 +395,7 @@ class Spelling:
                 raise ValueError(f"marker version {self.version} of the {self.language} glue spells no binding")
             return self.p.separator.join(
                 "".join(t if isinstance(t, str) else (_hole(b["hole"]) if t == 0 else self._arg(c, table.ARG_TERM, b["term"]))
-                        for t in _tokens(self.p.binding))
+                        for t in template_tokens(self.p.binding))
                 for b in _list(arg))
         return self._item(arg)
 
@@ -584,7 +584,7 @@ class _Parser:
 
     def _bindings(self, i: int) -> Iterator[tuple[list, int]]:
         """The bindings at i, one or more joined by the separator."""
-        for b, j in self._binding(_tokens(self.p.binding), 0, i, {}):
+        for b, j in self._binding(template_tokens(self.p.binding), 0, i, {}):
             yield [b], j
             if self.s.startswith(self.p.separator, j):
                 for more, k in self._bindings(j + len(self.p.separator)):
@@ -668,7 +668,7 @@ def _hole(i) -> str:
     return f"{_HOLE_OPEN}{i}{_HOLE_CLOSE}"
 
 
-def _joined(atom: dict) -> str:
+def joined_text(atom: dict) -> str:
     """The text of atom, each hole written as the glue parses it."""
     text, holes = atom["text"], atom["holes"]
     if len(text) != len(holes) + 1:

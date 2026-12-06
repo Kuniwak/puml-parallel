@@ -1,0 +1,170 @@
+// Package modeltest is models of control states alone for the tests of
+// the drivers (csdf/bmc/godriver, csdf/bmc/witness): a graph, its pairs
+// given by the edges they come from, each further part of a model
+// (csdf/bmc/model) empty, and a further part given in place of the empty one.
+package modeltest
+
+import (
+	"fmt"
+
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/model"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
+)
+
+// State is the state of the control state c, of no variable and no ghost.
+func State(c string) model.State {
+	return model.State{Control: c, Values: []*value.Value{}, Ghosts: []*value.Value{}}
+}
+
+// Pair is a pair out of a control state: the index of its edge, -1 for
+// ✓, the values of its fields and the control state after it.
+type Pair struct {
+	Edge   int
+	Values []*value.Value
+	Next   string
+}
+
+// End is the pair of ✓.
+var End = Pair{Edge: -1}
+
+// Graph is a model of control states alone, of no ghost: its start
+// states, its edges by index and the pairs out of each control state.
+// It has no invariant, no sample, no function of the environment and
+// nothing removed.
+type Graph struct {
+	Starts []string
+	Labels []model.Edge
+	Pairs  map[string][]Pair
+}
+
+func (g *Graph) Ghosts() []string { return nil }
+
+func (g *Graph) Initial() ([]model.State, error) {
+	var out []model.State
+	for _, c := range g.Starts {
+		out = append(out, State(c))
+	}
+	return out, nil
+}
+
+func (g *Graph) Transitions(s model.State) ([]model.Transition, error) {
+	ls, err := g.LabelledTransitions(s)
+	var out []model.Transition
+	for _, l := range ls {
+		out = append(out, l.Transition)
+	}
+	return out, err
+}
+
+func (g *Graph) Inputs(model.State, string) ([][]*value.Value, error) { return nil, nil }
+
+func (g *Graph) Edges() []model.Edge { return g.Labels }
+
+func (g *Graph) LabelledTransitions(s model.State) ([]model.Labelled, error) {
+	var out []model.Labelled
+	for _, p := range g.Pairs[s.Control] {
+		if p.Edge < 0 {
+			out = append(out, model.Labelled{Transition: model.Transition{Event: model.Tick, Next: model.Terminated}, Edge: -1})
+			continue
+		}
+		out = append(out, model.Labelled{Transition: model.Transition{Event: g.Labels[p.Edge].Channel, Next: State(p.Next)}, Edge: p.Edge, Values: p.Values})
+	}
+	return out, nil
+}
+
+func (g *Graph) Broken(model.State) ([]string, error) { return nil, nil }
+
+func (g *Graph) Witness(model.State) (string, error) { return "", nil }
+
+func (g *Graph) WithEnvironment(env map[string]bool) (model.Model, error) {
+	return model.WithoutEnvironment(g, env)
+}
+
+func (g *Graph) Removed() map[string][]string { return nil }
+
+// Chain is s0 -e0-> s1 -e1-> … of n states, the last stuck.
+func Chain(n int) *Graph {
+	g := &Graph{Starts: []string{"s0"}, Pairs: map[string][]Pair{}}
+	for i := 0; i+1 < n; i++ {
+		g.Labels = append(g.Labels, model.Edge{Channel: fmt.Sprintf("e%d", i)})
+		g.Pairs[fmt.Sprintf("s%d", i)] = []Pair{{Edge: i, Next: fmt.Sprintf("s%d", i+1)}}
+	}
+	return g
+}
+
+// Tree is the tree of the given branching and depth from r, the i-th
+// child of c named c.i and reached by the edge ei, each leaf stuck.
+func Tree(branching, depth int) *Graph {
+	g := &Graph{Starts: []string{"r"}, Pairs: map[string][]Pair{}}
+	for i := range branching {
+		g.Labels = append(g.Labels, model.Edge{Channel: fmt.Sprintf("e%d", i)})
+	}
+	level := []string{"r"}
+	for range depth {
+		var next []string
+		for _, c := range level {
+			for i := range branching {
+				child := fmt.Sprintf("%s.%d", c, i)
+				g.Pairs[c] = append(g.Pairs[c], Pair{Edge: i, Next: child})
+				next = append(next, child)
+			}
+		}
+		level = next
+	}
+	return g
+}
+
+// Checked is a graph with invariants: Broken says which
+// are broken at a control state.
+type Checked struct {
+	*Graph
+	ByControl map[string][]string
+}
+
+func (c *Checked) WithEnvironment(env map[string]bool) (model.Model, error) {
+	return model.WithoutEnvironment(c, env)
+}
+
+func (c *Checked) Broken(s model.State) ([]string, error) { return c.ByControl[s.Control], nil }
+
+// Sampled is a graph with a sample: Witness says the
+// step a value beyond it enables at a control state.
+type Sampled struct {
+	*Graph
+	ByControl map[string]string
+}
+
+func (s *Sampled) WithEnvironment(env map[string]bool) (model.Model, error) {
+	return model.WithoutEnvironment(s, env)
+}
+
+func (s *Sampled) Witness(st model.State) (string, error) { return s.ByControl[st.Control], nil }
+
+// Gated is a graph with a function of the environment: the model in which
+// the function "open" has a value is Open's graph by that value.
+type Gated struct {
+	*Graph
+	Open map[bool]*Graph
+}
+
+func (g *Gated) WithEnvironment(env map[string]bool) (model.Model, error) {
+	return g.Open[env["open"]], nil
+}
+
+// Reduced is a graph whose diagram a pass removed variables from.
+type Reduced struct {
+	*Graph
+	ByPass map[string][]string
+}
+
+func (r *Reduced) WithEnvironment(env map[string]bool) (model.Model, error) {
+	return model.WithoutEnvironment(r, env)
+}
+
+func (r *Reduced) Removed() map[string][]string { return r.ByPass }
+
+// EndingAt is g with ✓ the only pair out of the control state c.
+func (g *Graph) EndingAt(c string) *Graph {
+	g.Pairs[c] = []Pair{End}
+	return g
+}

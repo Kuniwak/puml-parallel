@@ -21,6 +21,7 @@ import (
 	"strings"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/internal/pyvalue"
 	"github.com/Kuniwak/puml-parallel/v14/csdfbmc/constructs"
 	"github.com/Kuniwak/puml-parallel/v14/csdfbmc/messages"
 )
@@ -104,22 +105,22 @@ func (g *Glue) Answer(line string) string {
 	answer, err := g.answer(line)
 	if err != nil {
 		class := "Exception"
-		if e, ok := err.(*pyError); ok {
-			class = e.class
+		if e, ok := err.(*pyvalue.Error); ok {
+			class = e.Class
 		}
-		answer = obj("error", class+": "+err.Error())
+		answer = pyvalue.Obj("error", class+": "+err.Error())
 	}
-	return dumps(answer)
+	return pyvalue.Dumps(answer)
 }
 
 func (g *Glue) answer(line string) (any, error) {
-	request, err := loads(line)
+	request, err := pyvalue.Loads(line)
 	if err != nil {
 		return nil, err
 	}
-	r, ok := request.(*object)
+	r, ok := request.(*pyvalue.Object)
 	if !ok {
-		return nil, valueError("a request is a JSON object, not %s", repr(request))
+		return nil, pyvalue.ValueError("a request is a JSON object, not %s", pyvalue.Repr(request))
 	}
 	r, err = requestFromWire(r)
 	if err != nil {
@@ -128,17 +129,17 @@ func (g *Glue) answer(line string) (any, error) {
 	answer, err := g.handle(r)
 	if err != nil {
 		if e, ok := err.(*malformed); ok {
-			return obj("error", "malformed request: "+e.msg), nil
+			return pyvalue.Obj("error", "malformed request: "+e.msg), nil
 		}
 		return nil, err
 	}
-	if op, _ := r.get("op"); op == "lift" {
-		if lifted, ok := answer.get("lifted"); ok && lifted != nil {
-			wired, err := formValues(lifted, toWire)
+	if op, _ := r.Get("op"); op == "lift" {
+		if lifted, ok := answer.Get("lifted"); ok && lifted != nil {
+			wired, err := pyvalue.FormValues(lifted, pyvalue.ToWire)
 			if err != nil {
 				return nil, err
 			}
-			answer.set("lifted", wired)
+			answer.Set("lifted", wired)
 		}
 	}
 	return answer, nil
@@ -146,44 +147,44 @@ func (g *Glue) answer(line string) (any, error) {
 
 // requestFromWire is r with the values it carries read from the tagged
 // encoding (csdfbmc.protocol.request_from_wire).
-func requestFromWire(r *object) (*object, error) {
-	out := &object{keys: slices.Clone(r.keys), vals: slices.Clone(r.vals)}
-	if values, ok := r.get("values"); ok {
-		lists, err := items(values)
+func requestFromWire(r *pyvalue.Object) (*pyvalue.Object, error) {
+	out := &pyvalue.Object{Keys: slices.Clone(r.Keys), Vals: slices.Clone(r.Vals)}
+	if values, ok := r.Get("values"); ok {
+		lists, err := pyvalue.Items(values)
 		if err != nil {
 			return nil, err
 		}
 		for _, vs := range lists {
-			xs, err := items(vs)
+			xs, err := pyvalue.Items(vs)
 			if err != nil {
 				return nil, err
 			}
 			for _, x := range xs {
-				if _, err := fromWire(x); err != nil {
+				if _, err := pyvalue.FromWire(x); err != nil {
 					return nil, err
 				}
 			}
 		}
 	}
-	if form, ok := r.get("form"); ok {
-		f, err := formValues(form, fromWire)
+	if form, ok := r.Get("form"); ok {
+		f, err := pyvalue.FormValues(form, pyvalue.FromWire)
 		if err != nil {
 			return nil, err
 		}
-		out.set("form", f)
+		out.Set("form", f)
 	}
-	if envs, ok := r.get("envs"); ok {
-		es, err := items(envs)
+	if envs, ok := r.Get("envs"); ok {
+		es, err := pyvalue.Items(envs)
 		if err != nil {
 			return nil, err
 		}
 		for _, env := range es {
-			e, ok := env.(*object)
+			e, ok := env.(*pyvalue.Object)
 			if !ok {
-				return nil, &pyError{"AttributeError", fmt.Sprintf("'%s' object has no attribute 'items'", typeName(env))}
+				return nil, &pyvalue.Error{Class: "AttributeError", Msg: fmt.Sprintf("'%s' object has no attribute 'items'", pyvalue.TypeName(env))}
 			}
-			for _, v := range e.vals {
-				if _, err := fromWire(v); err != nil {
+			for _, v := range e.Vals {
+				if _, err := pyvalue.FromWire(v); err != nil {
 					return nil, err
 				}
 			}
@@ -197,37 +198,37 @@ type malformed struct{ msg string }
 
 func (e *malformed) Error() string { return e.msg }
 
-func field(r *object, name string) (any, error) {
-	v, ok := r.get(name)
+func field(r *pyvalue.Object, name string) (any, error) {
+	v, ok := r.Get(name)
 	if !ok {
-		op, _ := r.get("op")
-		return nil, &malformed{fmt.Sprintf("a request %s carries %s", repr(op), strRepr(name))}
+		op, _ := r.Get("op")
+		return nil, &malformed{fmt.Sprintf("a request %s carries %s", pyvalue.Repr(op), pyvalue.StrRepr(name))}
 	}
 	return v, nil
 }
 
-func (g *Glue) handle(r *object) (*object, error) {
-	op, _ := r.get("op")
+func (g *Glue) handle(r *pyvalue.Object) (*pyvalue.Object, error) {
+	op, _ := r.Get("op")
 	if op == "hello" {
-		protocol, ok := r.get("protocol")
-		if !equal(protocol, intOf(Protocol)) || !ok {
+		protocol, ok := r.Get("protocol")
+		if !pyvalue.Equal(protocol, pyvalue.IntOf(Protocol)) || !ok {
 			if !ok {
-				protocol = intOf(1)
+				protocol = pyvalue.IntOf(1)
 			}
-			return obj("error", fmt.Sprintf("this glue speaks protocol %d, not %s", Protocol, repr(protocol))), nil
+			return pyvalue.Obj("error", fmt.Sprintf("this glue speaks protocol %d, not %s", Protocol, pyvalue.Repr(protocol))), nil
 		}
 		g.greeted = true
-		reads := make(list, len(Reads))
+		reads := make(pyvalue.List, len(Reads))
 		for k, v := range Reads {
 			reads[k] = v
 		}
-		return obj("language", g.language, "protocol", intOf(Protocol), "provides", list{"rendering"}, "markers", Markers,
-			"reads", reads, "supports", list{"lift", "lint", "lint_function"}), nil
+		return pyvalue.Obj("language", g.language, "protocol", pyvalue.IntOf(Protocol), "provides", pyvalue.List{"rendering"}, "markers", Markers,
+			"reads", reads, "supports", pyvalue.List{"lift", "lint", "lint_function"}), nil
 	}
 	if !g.greeted {
-		return obj("error", "say hello first: the protocol is agreed on by hello"), nil
+		return pyvalue.Obj("error", "say hello first: the protocol is agreed on by hello"), nil
 	}
-	if err := hashable(op); err != nil {
+	if err := pyvalue.Hashable(op); err != nil {
 		return nil, err
 	}
 	switch op {
@@ -245,9 +246,9 @@ func (g *Glue) handle(r *object) (*object, error) {
 			return nil, err
 		}
 		if why == nil {
-			return obj("ok", true), nil
+			return pyvalue.Obj("ok", true), nil
 		}
-		return obj("ok", false, "why", *why), nil
+		return pyvalue.Obj("ok", false, "why", *why), nil
 	case "lint_function":
 		atom, err := field(r, "atom")
 		if err != nil {
@@ -262,9 +263,9 @@ func (g *Glue) handle(r *object) (*object, error) {
 			return nil, err
 		}
 		if why == nil {
-			return obj("ok", true), nil
+			return pyvalue.Obj("ok", true), nil
 		}
-		return obj("ok", false, "why", *why), nil
+		return pyvalue.Obj("ok", false, "why", *why), nil
 	case "render":
 		form, err := field(r, "form")
 		if err != nil {
@@ -281,7 +282,7 @@ func (g *Glue) handle(r *object) (*object, error) {
 		if err != nil {
 			return nil, err
 		}
-		return obj("atom", atom), nil
+		return pyvalue.Obj("atom", atom), nil
 	case "lift":
 		atom, err := field(r, "atom")
 		if err != nil {
@@ -290,7 +291,7 @@ func (g *Glue) handle(r *object) (*object, error) {
 		if _, err := field(r, "role"); err != nil {
 			return nil, err
 		}
-		markers, ok := r.get("markers")
+		markers, ok := r.Get("markers")
 		if !ok {
 			markers = Markers
 		}
@@ -298,9 +299,9 @@ func (g *Glue) handle(r *object) (*object, error) {
 		if err != nil {
 			return nil, err
 		}
-		return obj("lifted", lifted), nil
+		return pyvalue.Obj("lifted", lifted), nil
 	}
-	return obj("error", fmt.Sprintf("the %s glue provides rendering only, not %s", g.language, repr(op))), nil
+	return pyvalue.Obj("error", fmt.Sprintf("the %s glue provides rendering only, not %s", g.language, pyvalue.Repr(op))), nil
 }
 
 // render is the atom spelling form, its arguments primed as primed says.
@@ -311,32 +312,32 @@ func (g *Glue) render(form, primed any) (any, error) {
 	}
 	text, holes := split(t)
 	for _, h := range holes {
-		n, err := length(primed)
+		n, err := pyvalue.Length(primed)
 		if err != nil {
 			return nil, err
 		}
-		if i, ok := h.(pyInt).small(); !ok || i < 0 || i >= n {
-			return nil, valueError("the form reads an argument beyond the %d primed says", n)
+		if i, ok := h.(pyvalue.Int).Small(); !ok || i < 0 || i >= n {
+			return nil, pyvalue.ValueError("the form reads an argument beyond the %d primed says", n)
 		}
 	}
-	ps, err := items(primed)
+	ps, err := pyvalue.Items(primed)
 	if err != nil {
 		return nil, err
 	}
-	return obj("text", text, "holes", holes, "primed", list(slices.Clone(ps))), nil
+	return pyvalue.Obj("text", text, "holes", holes, "primed", pyvalue.List(slices.Clone(ps))), nil
 }
 
 // lift is the FORM the atom's text is exactly the rendering of in the
 // marker version markers, if it holds a bracket of that version; nil for
 // any other text, an opaque atom.
 func (g *Glue) lift(atom, markers any) (any, error) {
-	if err := hashable(markers); err != nil {
+	if err := pyvalue.Hashable(markers); err != nil {
 		return nil, err
 	}
 	version, _ := markers.(string)
 	s, ok := g.spellings[version]
 	if _, isString := markers.(string); !ok || !isString {
-		return nil, valueError("the %s glue reads the marker versions %s, not marker version %s", g.language, strings.Join(Reads, ", "), str(markers))
+		return nil, pyvalue.ValueError("the %s glue reads the marker versions %s, not marker version %s", g.language, strings.Join(Reads, ", "), pyvalue.Str(markers))
 	}
 	text, err := joined(atom)
 	if err != nil {
@@ -345,7 +346,7 @@ func (g *Glue) lift(atom, markers any) (any, error) {
 	if !s.bracketed(text) {
 		return nil, nil
 	}
-	primed, err := item(atom, "primed")
+	primed, err := pyvalue.Item(atom, "primed")
 	if err != nil {
 		return nil, err
 	}
@@ -360,19 +361,19 @@ func (g *Glue) lift(atom, markers any) (any, error) {
 // glue: one reading a value after the step, checked first, or as lint says
 // of a post; nil when it is.
 func (g *Glue) lintFunction(atom, role any) (*string, error) {
-	if !equal(role, "post") {
-		return nil, valueError("lint_function asks of an atom in the role 'post', not %s", repr(role))
+	if !pyvalue.Equal(role, "post") {
+		return nil, pyvalue.ValueError("lint_function asks of an atom in the role 'post', not %s", pyvalue.Repr(role))
 	}
-	primed, err := item(atom, "primed")
+	primed, err := pyvalue.Item(atom, "primed")
 	if err != nil {
 		return nil, err
 	}
-	ps, err := items(primed)
+	ps, err := pyvalue.Items(primed)
 	if err != nil {
 		return nil, err
 	}
 	for _, p := range ps {
-		if equal(p, true) {
+		if pyvalue.Equal(p, true) {
 			reading := messages.WhyReadsAfterStep
 			return &reading, nil
 		}
@@ -384,12 +385,12 @@ func (g *Glue) lintFunction(atom, role any) (*string, error) {
 // why the glue cannot render it, as it renders an atom of a clause holding
 // a marker; nil when it can.
 func (g *Glue) lint(atom, role any) (*string, error) {
-	if !equal(role, "guard") && !equal(role, "post") {
-		return nil, valueError("lint asks of an atom in the role 'guard' or 'post', not %s", repr(role))
+	if !pyvalue.Equal(role, "guard") && !pyvalue.Equal(role, "post") {
+		return nil, pyvalue.ValueError("lint asks of an atom in the role 'guard' or 'post', not %s", pyvalue.Repr(role))
 	}
-	_, err := g.spellings[Markers].text(obj("and", list{obj("atom", atom)}))
-	if e, ok := err.(*pyError); ok && e.class == "ValueError" {
-		return &e.msg, nil
+	_, err := g.spellings[Markers].text(pyvalue.Obj("and", pyvalue.List{pyvalue.Obj("atom", atom)}))
+	if e, ok := err.(*pyvalue.Error); ok && e.Class == "ValueError" {
+		return &e.Msg, nil
 	}
 	return nil, err
 }

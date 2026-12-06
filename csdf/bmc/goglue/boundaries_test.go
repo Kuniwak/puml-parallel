@@ -55,7 +55,7 @@ func TestBoundariesAnswersTheTruthStructureOfAGuardWithItsLeavesPoints(t *testin
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			got := served(t, New(nil, (&spyStart{}).start, nil), tc.request)
+			got := served(t, New(nil, (&spyStart{}).start), tc.request)
 
 			// Assert
 			if d := cmp.Diff([]string{tc.want}, got); d != "" {

@@ -1,7 +1,6 @@
 package pumllayoutsvgcmd
 
 import (
-	"encoding/json"
 	"fmt"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
@@ -20,21 +19,16 @@ func NewMainFunc() cli.MainFunc[*Options] {
 			return nil
 		}
 
-		var doc layout.Doc
-		if err := json.Unmarshal(opts.Bytes, &doc); err != nil {
-			return fmt.Errorf("the input is no JSON pumllayout writes: %v", err)
-		}
-		if doc.Kind != layout.DocKind {
-			return fmt.Errorf("the input is of the kind %q, not %q", doc.Kind, layout.DocKind)
-		}
-		if doc.Version != layout.DocVersion {
-			return fmt.Errorf("the input is of version %d, and this pumllayoutsvg reads version %d", doc.Version, layout.DocVersion)
-		}
-		out, err := svg.RenderBy(opts.JSCmd, opts.Bytes, inout.Stderr)
-		if err != nil {
+		if _, err := layout.ReadDoc(opts.Bytes); err != nil {
 			return err
 		}
-		_, err = inout.Stdout.Write(out)
-		return err
+		return svg.WithScript(func(entry string) error {
+			out, err := svg.RenderBy(opts.JSCmd, entry, inout.Stderr)(opts.Bytes)
+			if err != nil {
+				return err
+			}
+			_, err = inout.Stdout.Write(out)
+			return err
+		})
 	}
 }

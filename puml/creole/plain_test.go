@@ -36,10 +36,10 @@ func TestPlainReadsTheTextPlantUMLDraws(t *testing.T) {
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			// Exercise
+			// Execute
 			got, err := Plain(tt.in, tt.where)
 
-			// Verify
+			// Assert
 			if err != nil {
 				t.Fatalf("Plain(%q): %v", tt.in, err)
 			}
@@ -90,10 +90,10 @@ func TestPlainRefusesMarkup(t *testing.T) {
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			// Exercise
+			// Execute
 			_, err := Plain(tt.in, tt.where)
 
-			// Verify
+			// Assert
 			if err == nil || !strings.Contains(err.Error(), tt.want) {
 				t.Errorf("Plain(%q) error = %v, want one naming %s", tt.in, err, tt.want)
 			}
@@ -123,10 +123,10 @@ func TestEscapeWritesWhatPlainReadsAsTheText(t *testing.T) {
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			// Exercise
+			// Execute
 			got := Escape(tt.in, tt.where)
 
-			// Verify
+			// Assert
 			if got != tt.want {
 				t.Errorf("Escape(%q) = %q, want %q", tt.in, got, tt.want)
 			}
@@ -149,10 +149,10 @@ func TestTrailingBackslashesCountsTheBackslashesDrawnAtTheEnd(t *testing.T) {
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			// Exercise
+			// Execute
 			got := TrailingBackslashes(tt.in, tt.where)
 
-			// Verify
+			// Assert
 			if got != tt.want {
 				t.Errorf("TrailingBackslashes(%q) = %d, want %d", tt.in, got, tt.want)
 			}
@@ -162,7 +162,11 @@ func TestTrailingBackslashesCountsTheBackslashesDrawnAtTheEnd(t *testing.T) {
 
 func TestReferenceLenIsTheLengthOfADecimalReference(t *testing.T) {
 	for in, want := range map[string]int{"&#59; x": 5, "&#x3B;": 0, "&#;": 0, "&#99999999;": 0, "a&#59;": 0} {
-		if got := ReferenceLen(in); got != want {
+		// Execute
+		got := ReferenceLen(in)
+
+		// Assert
+		if got != want {
 			t.Errorf("ReferenceLen(%q) = %d, want %d", in, got, want)
 		}
 	}
@@ -171,33 +175,42 @@ func TestReferenceLenIsTheLengthOfADecimalReference(t *testing.T) {
 // TestPlainOfEscapeIsTheText reads back what Escape writes of random texts
 // made of the characters of markup.
 func TestPlainOfEscapeIsTheText(t *testing.T) {
-	alphabet := []string{"~", `\`, "t", "*", "/", `"`, "_", "-", "~", "<", ">", "[", "]", "&", "#", ";", "1", "a", "b", " ", `\`, "n", "l", "=", "|", ".", "$", "U", "+", ":", "{"}
 	r := rand.New(rand.NewSource(1))
 	places := []struct {
 		name  string
 		where Where
 	}{{"StateName", StateName}, {"EdgeLabel", EdgeLabel}, {"InLabel", InLabel}, {"NoteLine", NoteLine}, {"InNoteLine", InNoteLine}, {"StateLine", StateLine}, {"InStateLine", InStateLine}}
 	for _, place := range places {
-		where := place.where
 		// The texts are drawn here, in order, so that each place gets the
 		// same texts however its subtest is scheduled.
-		texts := make([]string, 50000)
-		for i := range texts {
-			var b strings.Builder
-			for range r.Intn(14) {
-				b.WriteString(alphabet[r.Intn(len(alphabet))])
-			}
-			texts[i] = b.String()
-		}
+		texts := drawTexts(r, 50000)
 		t.Run(place.name, func(t *testing.T) {
 			t.Parallel()
 			for _, s := range texts {
-				escaped := Escape(s, where)
-				got, err := Plain(escaped, where)
+				// Execute
+				escaped := Escape(s, place.where)
+				got, err := Plain(escaped, place.where)
+
+				// Assert
 				if err != nil || got != s {
-					t.Fatalf("Plain(Escape(%q, %+v) = %q) = %q, %v", s, where, escaped, got, err)
+					t.Fatalf("Plain(Escape(%q, %+v) = %q) = %q, %v", s, place.where, escaped, got, err)
 				}
 			}
 		})
 	}
+}
+
+// drawTexts are n texts of up to 13 characters drawn by r from the
+// characters escaping treats specially, and some it does not.
+func drawTexts(r *rand.Rand, n int) []string {
+	alphabet := []string{"~", `\`, "t", "*", "/", `"`, "_", "-", "~", "<", ">", "[", "]", "&", "#", ";", "1", "a", "b", " ", `\`, "n", "l", "=", "|", ".", "$", "U", "+", ":", "{"}
+	texts := make([]string, n)
+	for i := range texts {
+		var b strings.Builder
+		for range r.Intn(14) {
+			b.WriteString(alphabet[r.Intn(len(alphabet))])
+		}
+		texts[i] = b.String()
+	}
+	return texts
 }

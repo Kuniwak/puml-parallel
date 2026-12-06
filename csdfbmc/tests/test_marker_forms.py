@@ -78,10 +78,6 @@ def _construct_names(form) -> set:
     return found | _construct_names(args)
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class TermConstructTest(unittest.TestCase):
     def test_a_term_construct_rendered_as_a_conjunct_is_an_error_saying_so_in_every_glue(self):
         from csdfbmc import nl_glue
@@ -98,3 +94,7 @@ class TermConstructTest(unittest.TestCase):
                 # Execute, Assert
                 with self.assertRaisesRegex(ValueError, "the construct index is a TERM, which does not stand as a conjunct"):
                     render()
+
+
+if __name__ == "__main__":
+    unittest.main()

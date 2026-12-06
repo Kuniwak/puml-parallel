@@ -1,7 +1,6 @@
 package csdfbmc_test
 
 import (
-	"encoding/json"
 	"flag"
 	"os"
 	"strings"
@@ -10,6 +9,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/rendering"
 	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfpromote/csdfpromotecmd"
@@ -116,26 +116,16 @@ func pipe(t *testing.T, run func([]string, *cli.ProcInout) int, args []string, s
 	return spy.Stdout.String()
 }
 
-// liftedThrough is the diagram of the JSON raw with each conjunction of
-// its atoms read by the glue g as its conjuncts, as a tool reads it.
+// liftedThrough is the diagram of the JSON raw with its markers read by
+// the glue g, as rendering.Lifted reads them.
 func liftedThrough(t *testing.T, g csdfbmc.RenderingGlue, raw []byte) *core.Diagram {
 	t.Helper()
-	composing, closeGlue, err := csdfbmc.Composing(g, os.Getenv, os.Stderr)
+	r, closeGlue, err := csdfbmc.Rendering(g, os.Getenv, os.Stderr)
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer func() { _ = closeGlue() }()
-	doc, err := core.ReadDiagramDoc(raw)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, err := core.RewriteClauses(&doc, func(f clause.And, role core.Role) (clause.And, bool, error) {
-		lifted, err := composing.Lift(f, role, doc.Language)
-		return lifted, true, err
-	}); err != nil {
-		t.Fatal(err)
-	}
-	lifted, err := json.Marshal(doc)
+	lifted, err := rendering.Lifted(raw, r)
 	if err != nil {
 		t.Fatal(err)
 	}

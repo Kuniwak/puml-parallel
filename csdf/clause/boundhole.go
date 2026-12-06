@@ -19,11 +19,11 @@ func BoundHole(name string) Free { return Free{Name: string(boundSigil) + name} 
 // BoundHoleName is the name of the candidate bound hole t, ok false when t
 // is none.
 func BoundHoleName(t Term) (string, bool) {
-	f, ok := t.(Free)
-	if !ok || f.Primed {
+	name, primed, ok := BoundHoleOf(t)
+	if !ok || primed {
 		return "", false
 	}
-	return strings.CutPrefix(f.Name, string(boundSigil))
+	return name, true
 }
 
 // CutBoundHoles is the atom w, whose arguments are terms, with every ?name
@@ -102,7 +102,7 @@ func uncut(f And, binding []string) (And, error) {
 					parts = append(parts, p)
 					continue
 				}
-				name, primed, ok := candidate(h.Term)
+				name, primed, ok := BoundHoleOf(h.Term)
 				if !ok {
 					parts = append(parts, p)
 					continue
@@ -125,7 +125,7 @@ func uncut(f And, binding []string) (And, error) {
 			out.Conjuncts = append(out.Conjuncts, Exists{Hint: c.Hint, Type: c.Type, Body: body})
 		case Builtin:
 			for _, a := range c.Args {
-				if name, primed, ok := candidate(Root(a)); ok {
+				if name, primed, ok := BoundHoleOf(Root(a)); ok {
 					if primed && slices.Contains(binding, name) {
 						return And{}, fmt.Errorf("%c%s' is bound by an exists, which has no value after the step", boundSigil, name)
 					}
@@ -140,9 +140,9 @@ func uncut(f And, binding []string) (And, error) {
 	return out, nil
 }
 
-// candidate is the name of the candidate bound hole t and whether it is
-// primed, ok false when t is none.
-func candidate(t Term) (name string, primed bool, ok bool) {
+// BoundHoleOf is the name of the candidate bound hole t, ?name or ?name',
+// and whether it is primed, ok false when t is none.
+func BoundHoleOf(t Term) (name string, primed bool, ok bool) {
 	f, isFree := t.(Free)
 	if !isFree {
 		return "", false, false

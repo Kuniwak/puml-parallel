@@ -22,9 +22,21 @@ s --> [*] : n は 0 \n n == 0
 @enduml
 `
 
+// Switch prints the diagram as written in one representation, and the
+// output is a diagram the tools read.
 func TestSwitchPrintsTheDiagramInOneRepresentation(t *testing.T) {
-	tests := map[string]string{
-		"ja": `@startuml
+	const head = "@startuml\n' CSDF-REPRESENTATIONS ja python\nstate \"S\" as s\n"
+	const notes = "@startuml\n' CSDF-REPRESENTATIONS ja python\nnote as c\n  constrain put?x ; x は正 \\n ; x > 0\nend note\nnote as s\n  sync put : m(k) ; 真 \\n ; True\nend note\nnote as a\n  assume 止まる \\n stops\nend note\nnote as p\n  constrain get\nend note\n@enduml\n"
+	// A block comment may continue a label onto later lines, an edge's or a
+	// note directive's.
+	const continuedEdge = head + "[*] --> s : a /' x\ny '/ \\n b /' z\nw '/\ns --> [*]\n@enduml\n"
+	const continuedNotes = head + "[*] --> s\nnote as c\n  constrain e ; g /' a\n b '/ \\n ; h\nend note\nnote as y\n  sync e : m(k) ; 真 /' p\n q '/ \\n ; True\nend note\nnote as a\n  assume 止 /' x\n y '/ まる \\n stops\nend note\n@enduml\n"
+	tests := map[string]struct {
+		source, representation, want string
+	}{
+		"the example/ja": {
+			source: switchSource, representation: "ja",
+			want: `@startuml
 
 
 
@@ -37,7 +49,10 @@ s --> s : get?x
 s --> [*] : n は 0
 @enduml
 `,
-		"python": `@startuml
+		},
+		"the example/python": {
+			source: switchSource, representation: "python",
+			want: `@startuml
 
 ' CSDF-POST-MODE next-state-func
 ' CSDF-LANGUAGE python 1
@@ -50,22 +65,61 @@ s --> s : get?x
 s --> [*] : n == 0
 @enduml
 `,
+		},
+		"a clause written empty": {
+			source:         head + "[*] --> s : \\n n0\ns --> s : e ; ; \\n ; g ; p\ns --> s : f \\n ; g\n@enduml\n",
+			representation: "ja",
+			want:           "@startuml\n\nstate \"S\" as s\n[*] --> s\ns --> s : e ; ;\ns --> s : f\n@enduml\n",
+		},
+		"the directives of a note/ja": {
+			source: notes, representation: "ja",
+			want: "@startuml\n\nnote as c\n  constrain put?x ; x は正\nend note\nnote as s\n  sync put : m(k) ; 真\nend note\nnote as a\n  assume 止まる\nend note\nnote as p\n  constrain get\nend note\n@enduml\n",
+		},
+		"the directives of a note/python": {
+			source: notes, representation: "python",
+			want: "@startuml\n\nnote as c\n  constrain put?x ; x > 0\nend note\nnote as s\n  sync put : m(k) ; True\nend note\nnote as a\n  assume stops\nend note\nnote as p\n  constrain get\nend note\n@enduml\n",
+		},
+		"a note directive cut where its segments are written": {
+			source:         "@startuml\n' CSDF-REPRESENTATIONS ja python\nnote as c\n  constrain put /' a;b '/ ; g \\n ; h\nend note\n@enduml\n",
+			representation: "python",
+			want:           "@startuml\n\nnote as c\n  constrain put /' a;b '/ ; h\nend note\n@enduml\n",
+		},
+		"the lines an edge's label continues onto, blanked/ja": {
+			source: continuedEdge, representation: "ja",
+			want: "@startuml\n\nstate \"S\" as s\n[*] --> s : a /' x\ny '/\n\ns --> [*]\n@enduml\n",
+		},
+		"the lines an edge's label continues onto, blanked/python": {
+			source: continuedEdge, representation: "python",
+			want: "@startuml\n\nstate \"S\" as s\n[*] --> s : b /' z\nw '/\n\ns --> [*]\n@enduml\n",
+		},
+		"the lines a note directive continues onto, blanked/ja": {
+			source: continuedNotes, representation: "ja",
+			want: "@startuml\n\nstate \"S\" as s\n[*] --> s\nnote as c\n  constrain e ; g /' a\n b '/\nend note\nnote as y\n  sync e : m(k) ; 真 /' p\n q '/\nend note\nnote as a\n  assume 止 /' x\n y '/ まる\nend note\n@enduml\n",
+		},
+		"the lines a note directive continues onto, blanked/python": {
+			source: continuedNotes, representation: "python",
+			want: "@startuml\n\nstate \"S\" as s\n[*] --> s\nnote as c\n  constrain e ; h\n\nend note\nnote as y\n  sync e : m(k) ; True\n\nend note\nnote as a\n  assume stops\n\nend note\n@enduml\n",
+		},
 	}
-	for name, want := range tests {
+	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
+			// Setup: the source is the whole input.
+
 			// Execute
-			got, err := Switch("", switchSource, name)
+			got, err := Switch("", tt.source, tt.representation)
 
 			// Assert
 			if err != nil {
 				t.Fatal(err)
 			}
-			if diff := cmp.Diff(want, got); diff != "" {
+			if diff := cmp.Diff(tt.want, got); diff != "" {
 				t.Errorf("(-want +got):\n%s", diff)
 			}
 			if _, err := Parse("", got); err != nil {
 				t.Errorf("the output does not parse: %v", err)
 			}
+
+			// Teardown: no resources to release.
 		})
 	}
 }
@@ -87,9 +141,16 @@ func TestSwitchRefuses(t *testing.T) {
 			name:    "python",
 			wantErr: "csdf.Switch: the edge [*] --> s at line 4 writes no clause in the representation python",
 		},
+		"a note directive missing the representation": {
+			source:  "@startuml\n' CSDF-REPRESENTATIONS ja python\nnote as c\n  constrain put ; 真\nend note\n@enduml\n",
+			name:    "python",
+			wantErr: "csdf.Switch: the constrain put at line 4 writes no clause in the representation python",
+		},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
+			// Setup: the source is the whole input.
+
 			// Execute
 			_, err := Switch("", tt.source, tt.name)
 
@@ -97,6 +158,8 @@ func TestSwitchRefuses(t *testing.T) {
 			if err == nil || !strings.Contains(err.Error(), tt.wantErr) {
 				t.Errorf("got %v, want an error containing %q", err, tt.wantErr)
 			}
+
+			// Teardown: no resources to release.
 		})
 	}
 }
@@ -121,117 +184,8 @@ func TestSwitchPrintsEachRepresentationOfTheExampleAsADiagram(t *testing.T) {
 			if _, err := Parse("", got); err != nil {
 				t.Errorf("the output does not parse: %v\n%s", err, got)
 			}
+
+			// Teardown: no resources to release.
 		})
-	}
-}
-
-// A block comment may continue a label onto later lines, an edge's or a
-// note directive's.
-func TestSwitchBlanksTheLinesALabelContinuesOnto(t *testing.T) {
-	const head = "@startuml\n' CSDF-REPRESENTATIONS ja python\nstate \"S\" as s\n"
-	tests := map[string]struct {
-		source string
-		want   map[string]string
-	}{
-		"an edge": {
-			source: head + "[*] --> s : a /' x\ny '/ \\n b /' z\nw '/\ns --> [*]\n@enduml\n",
-			want: map[string]string{
-				"ja":     "@startuml\n\nstate \"S\" as s\n[*] --> s : a /' x\ny '/\n\ns --> [*]\n@enduml\n",
-				"python": "@startuml\n\nstate \"S\" as s\n[*] --> s : b /' z\nw '/\n\ns --> [*]\n@enduml\n",
-			},
-		},
-		"note directives": {
-			source: head + "[*] --> s\nnote as c\n  constrain e ; g /' a\n b '/ \\n ; h\nend note\nnote as y\n  sync e : m(k) ; 真 /' p\n q '/ \\n ; True\nend note\nnote as a\n  assume 止 /' x\n y '/ まる \\n stops\nend note\n@enduml\n",
-			want: map[string]string{
-				"ja":     "@startuml\n\nstate \"S\" as s\n[*] --> s\nnote as c\n  constrain e ; g /' a\n b '/\nend note\nnote as y\n  sync e : m(k) ; 真 /' p\n q '/\nend note\nnote as a\n  assume 止 /' x\n y '/ まる\nend note\n@enduml\n",
-				"python": "@startuml\n\nstate \"S\" as s\n[*] --> s\nnote as c\n  constrain e ; h\n\nend note\nnote as y\n  sync e : m(k) ; True\n\nend note\nnote as a\n  assume stops\n\nend note\n@enduml\n",
-			},
-		},
-	}
-	for name, tt := range tests {
-		for representation, want := range tt.want {
-			t.Run(name+"/"+representation, func(t *testing.T) {
-				// Setup: the source is the whole input.
-
-				// Execute
-				got, err := Switch("", tt.source, representation)
-
-				// Assert
-				if err != nil {
-					t.Fatal(err)
-				}
-				if diff := cmp.Diff(want, got); diff != "" {
-					t.Errorf("(-want +got):\n%s", diff)
-				}
-				if _, err := Parse("", got); err != nil {
-					t.Errorf("the output does not parse: %v", err)
-				}
-
-				// Teardown: no resources to release.
-			})
-		}
-	}
-}
-
-func TestSwitchPrintsAClauseWrittenEmpty(t *testing.T) {
-	// Setup
-	source := "@startuml\n' CSDF-REPRESENTATIONS ja python\nstate \"S\" as s\n[*] --> s : \\n n0\ns --> s : e ; ; \\n ; g ; p\ns --> s : f \\n ; g\n@enduml\n"
-	want := "@startuml\n\nstate \"S\" as s\n[*] --> s\ns --> s : e ; ;\ns --> s : f\n@enduml\n"
-
-	// Execute
-	got, err := Switch("", source, "ja")
-
-	// Assert
-	if err != nil {
-		t.Fatal(err)
-	}
-	if diff := cmp.Diff(want, got); diff != "" {
-		t.Errorf("(-want +got):\n%s", diff)
-	}
-}
-
-func TestSwitchPrintsTheDirectivesOfANoteInOneRepresentation(t *testing.T) {
-	// Setup
-	source := "@startuml\n' CSDF-REPRESENTATIONS ja python\nnote as c\n  constrain put?x ; x は正 \\n ; x > 0\nend note\nnote as s\n  sync put : m(k) ; 真 \\n ; True\nend note\nnote as a\n  assume 止まる \\n stops\nend note\nnote as p\n  constrain get\nend note\n@enduml\n"
-	tests := map[string]string{
-		"ja":     "@startuml\n\nnote as c\n  constrain put?x ; x は正\nend note\nnote as s\n  sync put : m(k) ; 真\nend note\nnote as a\n  assume 止まる\nend note\nnote as p\n  constrain get\nend note\n@enduml\n",
-		"python": "@startuml\n\nnote as c\n  constrain put?x ; x > 0\nend note\nnote as s\n  sync put : m(k) ; True\nend note\nnote as a\n  assume stops\nend note\nnote as p\n  constrain get\nend note\n@enduml\n",
-	}
-	for name, want := range tests {
-		t.Run(name, func(t *testing.T) {
-			// Execute
-			got, err := Switch("", source, name)
-
-			// Assert
-			if err != nil {
-				t.Fatal(err)
-			}
-			if diff := cmp.Diff(want, got); diff != "" {
-				t.Errorf("diagram differs (-want +got):\n%s", diff)
-			}
-		})
-	}
-}
-
-func TestSwitchRefusesANoteDirectiveMissingTheRepresentation(t *testing.T) {
-	// Execute
-	_, err := Switch("", "@startuml\n' CSDF-REPRESENTATIONS ja python\nnote as c\n  constrain put ; 真\nend note\n@enduml\n", "python")
-
-	// Assert
-	if err == nil || !strings.Contains(err.Error(), "csdf.Switch: the constrain put at line 4 writes no clause in the representation python") {
-		t.Errorf("got %v, want a refusal naming the constrain", err)
-	}
-}
-
-func TestSwitchCutsANoteDirectiveWhereItsSegmentsAreWritten(t *testing.T) {
-	// Execute
-	got, err := Switch("", "@startuml\n' CSDF-REPRESENTATIONS ja python\nnote as c\n  constrain put /' a;b '/ ; g \\n ; h\nend note\n@enduml\n", "python")
-
-	// Assert
-	if err != nil {
-		t.Fatal(err)
-	}
-	if want := "@startuml\n\nnote as c\n  constrain put /' a;b '/ ; h\nend note\n@enduml\n"; got != want {
-		t.Errorf("got %q, want %q", got, want)
 	}
 }

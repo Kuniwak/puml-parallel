@@ -21,4 +21,4 @@ do not modify files.
 * Mark as NG if similar four-phase tests are not consolidated into a table-driven test.
 
 Report NG findings first, ordered by severity, with file and line references.
-If there are no NG findings, state that explicitly.
+If there are no NG findings, state that explicitly: the verdict is PASS, with the commit reviewed (including a change none of the criteria apply to, such as documentation only).

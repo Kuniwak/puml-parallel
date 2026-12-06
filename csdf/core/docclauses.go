@@ -4,6 +4,7 @@ import (
 	"fmt"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/jsonstrict"
 )
 
 // ReadDiagramDoc is the document raw, the JSON MarshalDiagram writes,
@@ -13,7 +14,7 @@ import (
 // (docs/NO_BUILTIN_SYNTAX.md, Binders) before they are lifted.
 func ReadDiagramDoc(raw []byte) (DiagramDoc, error) {
 	var doc DiagramDoc
-	if err := strict(raw, &doc); err != nil {
+	if err := jsonstrict.Decode(raw, &doc); err != nil {
 		return DiagramDoc{}, fmt.Errorf("core.ReadDiagramDoc: %w", err)
 	}
 	if doc.Version != DiagramJSONVersion {
@@ -108,41 +109,4 @@ type Spell func(f clause.And, role Role, recorded *Language) (clause.And, error)
 // (Spell): each conjunct as it is.
 func AsWritten(f clause.And, _ Role, _ *Language) (clause.And, error) {
 	return clause.And{Conjuncts: clause.Flat(f)}, nil
-}
-
-// SpellDiagram is d with every clause, the start edge's post, each edge's
-// guard and post and each end edge's guard, as spell writes it back in the
-// language d records; d is left as it is. An error names the line of the
-// clause spell cannot write.
-func SpellDiagram(d *Diagram, spell Spell) (*Diagram, error) {
-	out := *d
-	at := func(f clause.And, role Role, line int) (clause.And, error) {
-		spelled, err := spell(f, role, d.Language)
-		if err != nil {
-			return clause.And{}, fmt.Errorf("line %d: %w", line, err)
-		}
-		return spelled, nil
-	}
-	var err error
-	if out.InitPost, err = at(d.InitPost, RolePost, d.InitLine); err != nil {
-		return nil, err
-	}
-	out.Edges = make([]Edge, len(d.Edges))
-	for i, e := range d.Edges {
-		if e.Guard, err = at(e.Guard, RoleGuard, e.Line); err != nil {
-			return nil, err
-		}
-		if e.Post, err = at(e.Post, RolePost, e.Line); err != nil {
-			return nil, err
-		}
-		out.Edges[i] = e
-	}
-	out.Ends = make([]End, len(d.Ends))
-	for i, e := range d.Ends {
-		if e.Guard, err = spell(e.Guard, RoleGuard, d.Language); err != nil {
-			return nil, err
-		}
-		out.Ends[i] = e
-	}
-	return &out, nil
 }

@@ -11,89 +11,87 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
 )
 
-// Adapted is the walk of a diagram presented as a model.Model, with every
-// optional part (docs/GLUE_COMMANDS.md, Emitted models): each part asks
+// Adapted is the walk of a diagram presented as a model.Model
+// (docs/GLUE_COMMANDS.md, Emitted models): each part asks
 // the steps the walk takes of a state, and adds no state of its own.
 type Adapted struct {
 	m       *Model
 	checks  glue.Checks
-	side    Side
+	sides   func() Side
 	walks   sync.Pool // of *walk, each over a side of its own
 	newWalk func() (*walk, error)
 	edges   []model.Edge
 }
 
-var (
-	_ model.Model        = (*Adapted)(nil)
-	_ model.EdgeLabels   = (*Adapted)(nil)
-	_ model.Invariants   = (*Adapted)(nil)
-	_ model.BeyondSample = (*Adapted)(nil)
-	_ model.Environment  = (*Adapted)(nil)
-	_ model.Removed      = (*Adapted)(nil)
-)
+var _ model.Model = (*Adapted)(nil)
 
-// Adapt is the model of m, side answering the atoms and the checks
-// module, which gave checks, and env the functions of the environment as
-// Options.Env does. side is asked from several goroutines at once, each
-// through a cache of its own (Cached); a diagram the walk refuses is
-// refused, and so are env and checks that Options.Env and checks refuse.
-func Adapt(m *Model, checks glue.Checks, side Side, env map[string]bool) (*Adapted, error) {
-	newWalk := func() (*walk, error) { return newUnbounded(m, checks, Cached(side), Options{Env: env}) }
+// Adapt is the model of m, each side sides gives answering the atoms and
+// the checks module, which gave checks, and env the functions of the
+// environment as Options.Env does. Each goroutine asking the model at once
+// asks a side sides gives it, of its own; sides wraps a side in a cache
+// (Cached) when it should. A diagram the walk refuses is refused, and so
+// are env and checks that Options.Env and checks refuse.
+func Adapt(m *Model, checks glue.Checks, sides func() Side, env map[string]bool) (*Adapted, error) {
+	newWalk := func() (*walk, error) { return newUnbounded(m, checks, sides(), Options{Env: env}) }
 	first, err := newWalk()
 	if err != nil {
 		return nil, fmt.Errorf("explore.Adapt: %w", err)
 	}
-	a := &Adapted{m: m, checks: checks, side: side, edges: edgesOf(m, checks), newWalk: newWalk}
+	a := &Adapted{m: m, checks: checks, sides: sides, edges: edgesOf(m, checks), newWalk: newWalk}
 	a.walks.Put(first)
 	return a, nil
 }
 
 // Open is the model of a diagram whose checks leave functions of the
-// environment to Options.Env: it has the part of the environment alone,
-// and every other part refuses, naming the functions nothing decides.
+// environment to Options.Env: WithEnvironment gives the model to explore,
+// Ghosts, Edges and Removed answer as that model does, and every other
+// part refuses, naming the functions nothing decides.
 type Open struct {
 	m      *Model
 	checks glue.Checks
-	side   Side
+	sides  func() Side
 	left   *UndecidedError
 }
 
-var (
-	_ model.Model       = (*Open)(nil)
-	_ model.Environment = (*Open)(nil)
-)
+var _ model.Model = (*Open)(nil)
 
-// AdaptOpen is the model of m, side and checks as Adapt makes it, but with
+// AdaptOpen is the model of m, sides and checks as Adapt makes it, but with
 // the functions of the environment checks leaves to Options.Env given by
 // WithEnvironment; checks leaving none is Adapt's model with env nil.
-func AdaptOpen(m *Model, checks glue.Checks, side Side) (model.Model, error) {
+func AdaptOpen(m *Model, checks glue.Checks, sides func() Side) (model.Model, error) {
 	_, left := environmentOf(checks.Environment)
 	if len(left) == 0 {
-		return Adapt(m, checks, side, nil)
+		return Adapt(m, checks, sides, nil)
 	}
-	return &Open{m: m, checks: checks, side: side, left: &UndecidedError{Functions: left}}, nil
+	return &Open{m: m, checks: checks, sides: sides, left: &UndecidedError{Functions: left}}, nil
 }
 
 func (o *Open) WithEnvironment(env map[string]bool) (model.Model, error) {
-	return Adapt(o.m, o.checks, o.side, env)
+	return Adapt(o.m, o.checks, o.sides, env)
 }
 
 func (o *Open) Ghosts() []string                                     { return ghostNames(o.checks) }
 func (o *Open) Initial() ([]model.State, error)                      { return nil, o.left }
 func (o *Open) Transitions(model.State) ([]model.Transition, error)  { return nil, o.left }
 func (o *Open) Inputs(model.State, string) ([][]*value.Value, error) { return nil, o.left }
+func (o *Open) Edges() []model.Edge                                  { return edgesOf(o.m, o.checks) }
+func (o *Open) LabelledTransitions(model.State) ([]model.Labelled, error) {
+	return nil, o.left
+}
+func (o *Open) Broken(model.State) ([]string, error) { return nil, o.left }
+func (o *Open) Witness(model.State) (string, error)  { return "", o.left }
+func (o *Open) Removed() map[string][]string         { return o.m.removed }
 
 // WithEnvironment is the model of the same diagram in which each function
 // of the environment env gives has its value, as Options.Env gives it.
 func (a *Adapted) WithEnvironment(env map[string]bool) (model.Model, error) {
-	return Adapt(a.m, a.checks, a.side, env)
+	return Adapt(a.m, a.checks, a.sides, env)
 }
 
-// Needs are the parts checks needs of a model.
+// Needs are what checks needs of the environment.
 func Needs(checks glue.Checks) model.Needs {
 	declared, left := environmentOf(checks.Environment)
-	return model.Needs{Invariants: len(checks.Invariants) > 0, BeyondSample: typeSet{types: checks.Types}.hasSamples(),
-		Declared: declared, LeftToEnv: left}
+	return model.Needs{Declared: declared, LeftToEnv: left}
 }
 
 // with runs f on a walk no other goroutine uses.

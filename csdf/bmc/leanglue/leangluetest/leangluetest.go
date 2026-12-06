@@ -6,10 +6,10 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
-	"strings"
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/leanglue"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/proverenv"
 )
 
 // Glue is the path of the Lean glue to test: $CSDF_LEAN_GLUE, else the one
@@ -17,15 +17,11 @@ import (
 // CSDF_REQUIRE_PROVERS names lean or all, as the CI job building it does.
 func Glue(t testing.TB) string {
 	t.Helper()
-	found, path, err := find()
-	if err == nil {
-		return found
+	found, ok := Find(t)
+	if !ok {
+		t.Skip("the Lean glue is not built (run lake build in csdf/bmc/leanglue)")
 	}
-	if required() {
-		t.Fatalf("CSDF_REQUIRE_PROVERS requires lean but the Lean glue %s is not built: %v", path, err)
-	}
-	t.Skipf("the Lean glue %s is not built (run lake build in csdf/bmc/leanglue): %v", path, err)
-	return ""
+	return found
 }
 
 // Find is the absolute path of the Lean glue Glue tests, ok false when it
@@ -34,19 +30,10 @@ func Glue(t testing.TB) string {
 func Find(t testing.TB) (string, bool) {
 	t.Helper()
 	found, path, err := find()
-	if err != nil && required() {
-		t.Fatalf("CSDF_REQUIRE_PROVERS requires lean but the Lean glue %s is not built: %v", path, err)
+	if err != nil && proverenv.Required("lean") {
+		t.Fatalf("%s requires lean but the Lean glue %s is not built: %v", proverenv.Variable, path, err)
 	}
 	return found, err == nil
-}
-
-func required() bool {
-	for _, p := range strings.Split(os.Getenv("CSDF_REQUIRE_PROVERS"), ",") {
-		if p := strings.TrimSpace(p); p == "lean" || p == "all" {
-			return true
-		}
-	}
-	return false
 }
 
 func find() (found, path string, err error) {

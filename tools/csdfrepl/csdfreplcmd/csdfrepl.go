@@ -53,7 +53,7 @@ func runREPLLifted(file string, lift coreio.Lift, spell core.Spell, inout *cli.P
 	for _, w := range warnings {
 		_, _ = fmt.Fprintln(inout.Stderr, w)
 	}
-	shown, err := core.SpellDiagram(diagram, spell)
+	display, err := animation.DisplayOf(diagram, spell)
 	if err != nil {
 		return fmt.Errorf("csdfreplcmd.runREPL: %w", err)
 	}
@@ -76,7 +76,8 @@ func runREPLLifted(file string, lift coreio.Lift, spell core.Spell, inout *cli.P
 		lines = newLineReader(inout.Stdin)
 	}
 	repl := repl{
-		shown:      shown,
+		diagram:    diagram,
+		display:    display,
 		session:    session,
 		stdout:     inout.Stdout,
 		interrupts: interrupts,
@@ -182,10 +183,11 @@ func newLineReader(reader io.Reader) <-chan lineResult {
 }
 
 // repl is the terminal front-end: it reads lines and renders, delegating all
-// exploration state to the animation engine. shown is the session's diagram
-// spelled for display (core.SpellDiagram).
+// exploration state to the animation engine. diagram is the session's
+// diagram, and display how it shows its clauses (animation.DisplayOf).
 type repl struct {
-	shown      *core.Diagram
+	diagram    *core.Diagram
+	display    *animation.Display
 	session    *animation.Session
 	stdout     io.Writer
 	interrupts <-chan os.Signal
@@ -406,11 +408,11 @@ func (r *repl) displayError(message string) { animation.RenderError(r.stdout, me
 func (r *repl) displayEmptyLine() { animation.RenderEmptyLine(r.stdout) }
 
 func (r *repl) displayStateValuePrompt(pending animation.Pending) {
-	animation.RenderStateValuePrompt(r.stdout, r.shown, pending)
+	animation.RenderStateValuePrompt(r.stdout, r.diagram, r.display, pending)
 }
 
 func (r *repl) displayState(state animation.State) {
-	animation.RenderState(r.stdout, r.shown, state)
+	animation.RenderState(r.stdout, r.diagram, r.display, state)
 }
 
 func (r *repl) displayTrace(trace []string) { animation.RenderTrace(r.stdout, trace) }

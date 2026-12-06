@@ -1,6 +1,7 @@
 package lint
 
 import (
+	"errors"
 	"fmt"
 	"strings"
 
@@ -17,21 +18,28 @@ import (
 //
 // A variable counts as named when its primed name occurs anywhere in a term
 // the post reads (core.UnnamedAfter): in an atom's hole, in a builtin (@eq,
-// @frame, @update, @at, …), as a key or an argument of a function. An
-// intended choice is said by
-// binding it, `@exists(x : T) (@eq(v', x))` over the declared type T of v,
-// which names v' and so silences the rule; the suggestion binds a name
-// apart from those the edge reads (core.Diagram.BindersApart). An atom
-// naming v' silences it too, but an atom is an environment function csdfirbmc
-// refuses to leave undecided, so it is never suggested. The start edge is checked as every other edge, against the
-// variables of the start state. Findings are HINTs.
+// @frame, @update, @at, …), as a key or an argument of a function, or in an
+// any_value. An intended choice is said by the any_value of v' over the
+// declared type of v, the form csdflint -rewrite writes, which names v' and
+// so silences the rule; the suggestion spells it as the diagram spells its
+// posts (Spell). A diagram recording no language has no spelling of
+// any_value, so the suggestion says it in words. An atom naming v'
+// silences the rule too, but an atom is an environment function csdfirbmc
+// refuses to leave undecided, so it is never suggested. The start edge is
+// checked as every other edge, against the variables of the start state.
+// Findings are HINTs.
 //
 // In the post mode next-state-func a post is a function returning the
 // states after the step, each a value of every variable
 // (docs/NEXT_STATE_FUNCTIONS.md), so it leaves none free; but a post
 // naming no function keeps nothing by default, so an edge whose target has
 // variables and whose post is empty is an ERROR.
-type PostLeavesVariableFreeRule struct{}
+//
+// Spell writes a post back as the diagram spells it, for the message to
+// quote (core.Spell): core.AsWritten for a diagram recording no language.
+type PostLeavesVariableFreeRule struct {
+	Spell core.Spell
+}
 
 func (PostLeavesVariableFreeRule) ID() string { return "post-leaves-variable-free" }
 
@@ -50,10 +58,10 @@ func (r PostLeavesVariableFreeRule) Check(in *Input) []Finding {
 
 	var findings []Finding
 	if free := core.UnnamedAfter(d.InitPost, d.Vars[d.Init]); len(free) > 0 {
-		findings = append(findings, r.finding(in.File, d.InitLine, d.InitLine, d.InitPost, free, func(post string) string {
+		findings = append(findings, r.finding(in.File, d, d.InitLine, d.InitLine, d.InitPost, free, func(post, choice string) string {
 			return fmt.Sprintf(
-				"The start edge to state `%s` has the post `%s`, which does not name %s, so %s may start as any value of its type. Give it a start value in the post, such as `@eq(%[5]s, …)`; if any start value is intended, say so by binding it, such as `%[6]s`.",
-				d.Init, post, quoted(primed(free), ", "), quoted(free, ", "), primed(free)[0], choice(d, free[0], d.FreshStartBinder("x")),
+				"The start edge to state `%s` has the post `%s`, which does not name %s, so %s may start as any value of its type. Give it a start value in the post, such as `@eq(%[5]s, …)`; if any start value is intended, say so %[6]s.",
+				d.Init, post, quoted(primed(free), ", "), quoted(free, ", "), primed(free)[0], choice,
 			)
 		}))
 	}
@@ -62,11 +70,11 @@ func (r PostLeavesVariableFreeRule) Check(in *Input) []Finding {
 		if len(free) == 0 {
 			continue
 		}
-		findings = append(findings, r.finding(in.File, edge.Line, edge.Line, edge.Post, free, func(post string) string {
+		findings = append(findings, r.finding(in.File, d, edge.Line, edge.Line, edge.Post, free, func(post, choice string) string {
 			return fmt.Sprintf(
-				"The edge `%s` -> `%s` on `%s` has the post `%s`, which does not name %s, so after the step %s may be any value of its type. If it should not change, keep it in the post, such as `@eq(%[7]s, %[8]s)`; if the choice is intended, say so by binding it, such as `%[9]s`.",
+				"The edge `%s` -> `%s` on `%s` has the post `%s`, which does not name %s, so after the step %s may be any value of its type. If it should not change, keep it in the post, such as `@eq(%[7]s, %[8]s)`; if the choice is intended, say so %[9]s.",
 				edge.Src, edge.Dst, edge.Event.Label(), post, quoted(primed(free), ", "), quoted(free, ", "), primed(free)[0], free[0],
-				choice(d, free[0], d.FreshBinder(edge, "x")),
+				choice,
 			)
 		}))
 	}
@@ -97,32 +105,47 @@ func (r PostLeavesVariableFreeRule) checkNextStateFuncs(file string, d *core.Dia
 	return findings
 }
 
-// finding is the HINT on line, of the edge at edgeLine, for a post that leaves free free, its message
-// made by message from the printed post, or the ERROR saying the post does
-// not print.
-func (r PostLeavesVariableFreeRule) finding(file string, line, edgeLine int, post clause.And, free []string, message func(post string) string) Finding {
+// finding is the HINT on line, of the edge at edgeLine, for a post of d
+// that leaves free free, its message made by message from the post as d
+// spells it and the choice of the first of free, or the ERROR saying
+// either cannot be written.
+func (r PostLeavesVariableFreeRule) finding(file string, d *core.Diagram, line, edgeLine int, post clause.And, free []string, message func(post, choice string) string) Finding {
 	f := Finding{File: file, StartLine: line, EndLine: line, EdgeLine: edgeLine, RuleID: r.ID(), Severity: SeverityHint}
-	printed, err := clause.Print(post)
+	printed, err := r.write(d, post)
+	var choice string
+	if err == nil {
+		choice, err = r.choice(d, free[0])
+	}
 	if err != nil {
 		f.Severity = SeverityError
 		f.Message = fmt.Sprintf(
-			"The post on this line leaves %s free but cannot be printed: %s. A diagram the reader read always prints, so this is a bug of csdflint; please report it.",
+			"The post on this line leaves %s free but the finding cannot be written: %s. A diagram the reader read always can, so this is a bug of csdflint; please report it.",
 			quoted(free, ", "), err,
 		)
 		return f
 	}
-	f.Message = message(printed)
+	f.Message = message(printed, choice)
 	return f
 }
 
-// choice is the post that says v takes any value of its declared type,
-// @exists(x : T) (@eq(v', x)), binding x, a name the reader accepts there.
-func choice(d *core.Diagram, v, x string) string {
-	typ := "<type>"
-	if t, err := d.VarType(v); err == nil {
-		typ = t.String()
+// choice says how to write that v takes any value of its declared type:
+// with the any_value of v' as d spells it (write), or in words when d,
+// recording no language, has no spelling of any_value
+// (clause.ErrGlueSpelled). A variable of no type, which coreio.Lower
+// refuses, is an error.
+func (r PostLeavesVariableFreeRule) choice(d *core.Diagram, v string) (string, error) {
+	t, err := d.VarType(v)
+	if err != nil {
+		return "", err
 	}
-	return fmt.Sprintf("@exists(%s : %s) (@eq(%s', %s))", x, typ, v, x)
+	spelled, err := r.write(d, clause.And{Conjuncts: []clause.Formula{clause.AnyValue{Var: clause.Free{Name: v, Primed: true}, Type: t.String()}}})
+	switch {
+	case errors.Is(err, clause.ErrGlueSpelled):
+		return fmt.Sprintf("with your glue's any_value of `%s'`", v), nil
+	case err != nil:
+		return "", err
+	}
+	return fmt.Sprintf("with any_value, such as `%s`", spelled), nil
 }
 
 // primed are names, each primed.
@@ -141,4 +164,13 @@ func quoted(names []string, sep string) string {
 		q[i] = "`" + n + "`"
 	}
 	return strings.Join(q, sep)
+}
+
+// write is the post as d spells it (Spell), printed.
+func (r PostLeavesVariableFreeRule) write(d *core.Diagram, post clause.And) (string, error) {
+	spelled, err := r.Spell(post, core.RolePost, d.Language)
+	if err != nil {
+		return "", err
+	}
+	return clause.Print(spelled)
 }

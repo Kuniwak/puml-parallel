@@ -6,7 +6,7 @@ import (
 	"github.com/google/go-cmp/cmp"
 )
 
-func TestFrameOfShouldSeparateEmptiedAndUnchangedVariables(t *testing.T) {
+func TestFrameOfShouldSeparateTheUnchangedVariablesLeavingWhatAPostEmptiesInTheRest(t *testing.T) {
 	// Setup
 	c := post(t, `@empty(a') ∧ @eq(b', b) ∧ @eq(c, c') ∧ @eq(d', "on") ∧ @eq(e', f)`)
 
@@ -14,7 +14,7 @@ func TestFrameOfShouldSeparateEmptiedAndUnchangedVariables(t *testing.T) {
 	got := FrameOf(c)
 
 	// Assert
-	want := Frame{Rest: `@eq(d', "on") ∧ @eq(e', f)`, Emptied: []string{"a"}, Unchanged: []string{"b", "c"}}
+	want := Frame{Rest: `@empty(a') ∧ @eq(d', "on") ∧ @eq(e', f)`, RestLines: []string{"@empty(a')", `@eq(d', "on")`, "@eq(e', f)"}, Unchanged: []string{"b", "c"}}
 	if diff := cmp.Diff(want, got); diff != "" {
 		t.Errorf("FrameOf() mismatch (-want +got):\n%s", diff)
 	}
@@ -22,14 +22,49 @@ func TestFrameOfShouldSeparateEmptiedAndUnchangedVariables(t *testing.T) {
 
 func TestFrameOfShouldLeaveNoneWhenAllIsFrame(t *testing.T) {
 	// Setup
-	c := post(t, `@empty(a') ∧ @eq(b', b)`)
+	c := post(t, `@eq(a, a') ∧ @eq(b', b)`)
 
 	// Execute
 	got := FrameOf(c)
 
 	// Assert
-	want := Frame{Rest: "(none)", Emptied: []string{"a"}, Unchanged: []string{"b"}}
+	want := Frame{Rest: "(none)", Unchanged: []string{"a", "b"}}
 	if diff := cmp.Diff(want, got); diff != "" {
 		t.Errorf("FrameOf() mismatch (-want +got):\n%s", diff)
+	}
+}
+
+func TestFrameRowsShouldShowTheRestThenTheKeptVariablesLeavingOutAnEmptyRestBeforeThem(t *testing.T) {
+	tests := map[string]struct {
+		frame Frame
+		want  []FrameRow
+	}{
+		"a rest and kept variables": {
+			frame: Frame{RestLines: []string{"@eq(n', 1)"}, Unchanged: []string{"m", "k"}},
+			want:  []FrameRow{{Kind: RowRest, Lines: []string{"@eq(n', 1)"}}, {Kind: RowKept, Lines: []string{"m", "k"}}},
+		},
+		"only kept variables": {
+			frame: Frame{Unchanged: []string{"m"}},
+			want:  []FrameRow{{Kind: RowKept, Lines: []string{"m"}}},
+		},
+		"only a rest": {
+			frame: Frame{RestLines: []string{"@eq(n', 1)"}},
+			want:  []FrameRow{{Kind: RowRest, Lines: []string{"@eq(n', 1)"}}},
+		},
+		"nothing": {
+			frame: Frame{},
+			want:  []FrameRow{{Kind: RowRest}},
+		},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			got := tt.frame.Rows()
+
+			// Assert
+			if diff := cmp.Diff(tt.want, got); diff != "" {
+				t.Errorf("Frame.Rows() mismatch (-want +got):\n%s", diff)
+			}
+		})
 	}
 }

@@ -4,7 +4,6 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
-	"syscall"
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
@@ -33,22 +32,13 @@ type sample struct {
 // written are the trace TSVs the trace list stdout lists, read back.
 func written(t *testing.T, stdout string) []sample {
 	t.Helper()
-	paths, err := tracechk.ReadTraceListTSV(strings.NewReader(stdout))
+	traces, err := tracechk.ReadTraceFiles(strings.NewReader(stdout))
 	if err != nil {
 		t.Fatal(err)
 	}
 	got := []sample{}
-	for _, path := range paths {
-		f, err := os.Open(path)
-		if err != nil {
-			t.Fatal(err)
-		}
-		tr, err := tracechk.ReadTrace(path, f)
-		_ = f.Close()
-		if err != nil {
-			t.Fatal(err)
-		}
-		got = append(got, sample{Name: filepath.Base(path), Events: tr.Events})
+	for _, tr := range traces {
+		got = append(got, sample{Name: filepath.Base(tr.Name), Events: tr.Events})
 	}
 	return got
 }
@@ -121,23 +111,12 @@ func TestNewMainFuncSaysTheSeedItDraws(t *testing.T) {
 	}
 }
 
-// closedAfter is a stdout whose reader goes away after n writes.
-type closedAfter struct{ n int }
-
-func (w *closedAfter) Write(p []byte) (int, error) {
-	if w.n == 0 {
-		return 0, syscall.EPIPE
-	}
-	w.n--
-	return len(p), nil
-}
-
 func TestNewMainFuncStopsQuietlyWhenStdoutIsClosed(t *testing.T) {
 	// Setup
 	out := t.TempDir()
 	spy := cli.SpyProcInout()
 	inout := spy.New()
-	inout.Stdout = cli.StubStdout(&closedAfter{n: 2})
+	inout.Stdout = cli.StubStdout(&cli.ClosedAfter{N: 2})
 
 	// Execute
 	exit := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc(fixedSeed))([]string{"-o", out, filepath.Join("testdata", "a.puml")}, inout)
@@ -165,19 +144,6 @@ func TestNewMainFuncWritesWhatCsdftracechkReads(t *testing.T) {
 	if exit != 0 {
 		t.Errorf("want every sample accepted, got exit %d\n%s%s", exit, chk.Stdout.String(), chk.Stderr.String())
 	}
-}
-
-func TestWalkOfPanicsOnAStrategyOfNoName(t *testing.T) {
-	// Setup
-	defer func() {
-		// Assert
-		if recover() == nil {
-			t.Error("want a panic")
-		}
-	}()
-
-	// Execute
-	_, _ = walkOf(&Options{Strategy: "bogus"}, nil, fixedSeed, nil)
 }
 
 func TestNewMainFuncVersion(t *testing.T) {

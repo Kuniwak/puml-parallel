@@ -169,7 +169,11 @@ func TestEventDisplaysGolden(t *testing.T) {
 			lines := make(chan lineResult, 1)
 			lines <- lineResult{}
 			close(lines)
-			r := &repl{shown: diagram, stdout: stdout, lines: lines}
+			display, err := animation.DisplayOf(diagram, core.AsWritten)
+			if err != nil {
+				t.Fatal(err)
+			}
+			r := &repl{diagram: diagram, display: display, stdout: stdout, lines: lines}
 			tt.display(r)
 			if tt.prompt != "" {
 				if _, outcome, _ := r.readLine(tt.prompt); outcome != inputLine {

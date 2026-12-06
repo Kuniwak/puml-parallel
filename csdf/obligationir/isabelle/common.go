@@ -156,17 +156,10 @@ func WriteNewLine(w io.Writer, n int) {
 }
 
 // WriteDeclarations writes what an obligation declares before its
-// processes, in the order every obligation of this back end shares: the
-// value type, the builtins ds read, the prelude s gives, so that it may
-// read the value type and the builtins, the declarations of the skeleton
-// declare writes and the lemmas on the builtins.
+// processes, as obligationir.WriteDeclarations orders them for every back
+// end, with the builtins and the lemmas on them spelled for this one.
 func WriteDeclarations(w io.Writer, valueType string, ds []obligationir.Declaration, s obligationir.Supplied, declare func(io.Writer), lemmas []logic.Tree) error {
-	io.WriteString(w, valueType+"\n\n")
-	builtins := obligationir.BuiltinsOf(ds)
-	if err := WriteBuiltins(w, builtins); err != nil {
-		return err
-	}
-	io.WriteString(w, s.PreludeBlock())
-	declare(w)
-	return WriteLemmas(w, builtins, lemmas)
+	return obligationir.WriteDeclarations(w, valueType, ds, s, WriteBuiltins, declare, func(w io.Writer, b obligationir.Builtins) error {
+		return WriteLemmas(w, b, lemmas)
+	})
 }

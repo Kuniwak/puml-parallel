@@ -1,19 +1,18 @@
 package gomarkers_test
 
 import (
-	"encoding/json"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/checks"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/gomarkers"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/gomarkers/gomarkerstest"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/internal/step2test"
 	"github.com/google/go-cmp/cmp"
-	"github.com/google/go-cmp/cmp/cmpopts"
 )
 
 // diagramsWithBuiltins are the diagram JSONs of the walk's tests and of the
@@ -28,7 +27,7 @@ func diagramsWithBuiltins(t *testing.T) []string {
 			t.Fatal(err)
 		}
 		for _, p := range paths {
-			if isChecksData(t, read(t, p)) {
+			if checks.IsData(read(t, p)) {
 				continue
 			}
 			if diagramOf(t, read(t, p)).Language == nil {
@@ -40,18 +39,6 @@ func diagramsWithBuiltins(t *testing.T) []string {
 		t.Fatalf("found only %v", out)
 	}
 	return out
-}
-
-// isChecksData reports whether data is checks data
-// (docs/GLUE_COMMANDS.md, Checks data and checks code), not a diagram.
-func isChecksData(t *testing.T, data []byte) bool {
-	t.Helper()
-	var doc map[string]json.RawMessage
-	if err := json.Unmarshal(data, &doc); err != nil {
-		t.Fatal(err)
-	}
-	_, ok := doc["csdf-checks"]
-	return ok
 }
 
 func read(t *testing.T, path string) []byte {
@@ -214,76 +201,48 @@ func TestAConjunctionOfNoMarkerIsReadAsItsConjunctsWhereALanguageIsRecorded(t *t
 	}
 }
 
-func TestAMarkerIsReadAsTheBuiltinOfItsConstruct(t *testing.T) {
-	// Setup
-	data := withAtom(t, "csdfbuiltin.Eq($用紙', csdfbuiltin.Int(4))", "go 2")
-
-	// Execute
-	lifted, err := gomarkers.Lifted(data)
-
-	// Assert
-	if err != nil {
-		t.Fatal(err)
-	}
-	want, err := step2test.Clause("@eq(用紙', 4)")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if d := cmp.Diff(want.Conjuncts[0], diagramOf(t, lifted).Edges[0].Post.Conjuncts[0]); d != "" {
-		t.Errorf("(-want +got):\n%s", d)
-	}
-}
-
-func TestAnIndexAndAFieldAreReadAsTheAccessesOfTheTree(t *testing.T) {
-	tests := map[string]struct {
-		text, want string
-	}{
-		"an index (representative value)": {`csdfbuiltin.Eq($用紙', csdfbuiltin.Index($用紙, $補充数))`, "@eq(用紙', 用紙[補充数])"},
-		"a field of an index":             {`csdfbuiltin.Eq($用紙', csdfbuiltin.Field(csdfbuiltin.Index($用紙, $補充数), "f"))`, "@eq(用紙', 用紙[補充数].f)"},
-		"an index by a field":             {`csdfbuiltin.Eq($用紙', csdfbuiltin.Index($用紙, csdfbuiltin.Field($補充回数, "k")))`, "@eq(用紙', 用紙[補充回数.k])"},
-		"an index of a map after":         {`csdfbuiltin.Eq($用紙, csdfbuiltin.Index($用紙', $補充数))`, "@eq(用紙, 用紙[補充数]')"},
-	}
-	for name, tt := range tests {
-		t.Run(name, func(t *testing.T) {
-			// Setup
-			data := withAtom(t, tt.text, "go 2")
-
-			// Execute
-			lifted, err := gomarkers.Lifted(data)
-
-			// Assert
-			if err != nil {
-				t.Fatal(err)
-			}
-			want, err := step2test.Clause(tt.want)
-			if err != nil {
-				t.Fatal(err)
-			}
-			if d := cmp.Diff(want.Conjuncts[0], diagramOf(t, lifted).Edges[0].Post.Conjuncts[0]); d != "" {
-				t.Errorf("(-want +got):\n%s", d)
-			}
-		})
-	}
-}
-
-func TestALetIsReadAsItsBodyWithEachBoundHoleHintedByItsName(t *testing.T) {
+func TestAMarkerIsReadAsTheClauseItStandsFor(t *testing.T) {
 	tests := map[string]struct {
 		text, want string
 		hints      []string
 	}{
-		"a hole bound to an index (representative value)": {
-			`csdfbuiltin.Let($用紙 > 0, $用紙, csdfbuiltin.Index($未回収損紙, $補充数))`, "${未回収損紙[補充数]} > 0", []string{"用紙"},
+		"a construct (representative value)": {text: "csdfbuiltin.Eq($用紙', csdfbuiltin.Int(4))", want: "@eq(用紙', 4)"},
+		"an index":                           {text: `csdfbuiltin.Eq($用紙', csdfbuiltin.Index($用紙, $補充数))`, want: "@eq(用紙', 用紙[補充数])"},
+		"a field of an index":                {text: `csdfbuiltin.Eq($用紙', csdfbuiltin.Field(csdfbuiltin.Index($用紙, $補充数), "f"))`, want: "@eq(用紙', 用紙[補充数].f)"},
+		"an index by a field":                {text: `csdfbuiltin.Eq($用紙', csdfbuiltin.Index($用紙, csdfbuiltin.Field($補充回数, "k")))`, want: "@eq(用紙', 用紙[補充回数.k])"},
+		"an index of a map after":            {text: `csdfbuiltin.Eq($用紙, csdfbuiltin.Index($用紙', $補充数))`, want: "@eq(用紙, 用紙[補充数]')"},
+		"a hole bound to an index": {
+			text: `csdfbuiltin.Let($用紙 > 0, $用紙, csdfbuiltin.Index($未回収損紙, $補充数))`, want: "${未回収損紙[補充数]} > 0", hints: []string{"用紙"},
 		},
 		"a hole and its value after the step, bound at once": {
-			`csdfbuiltin.Let($用紙' > $用紙, $用紙', csdfbuiltin.Index($未回収損紙', $補充数), $用紙, csdfbuiltin.Index($未回収損紙, $補充数))`,
-			"${未回収損紙[補充数]'} > ${未回収損紙[補充数]}", []string{"用紙", "用紙"},
+			text: `csdfbuiltin.Let($用紙' > $用紙, $用紙', csdfbuiltin.Index($未回収損紙', $補充数), $用紙, csdfbuiltin.Index($未回収損紙, $補充数))`,
+			want: "${未回収損紙[補充数]'} > ${未回収損紙[補充数]}", hints: []string{"用紙", "用紙"},
 		},
 		"a free hole beside a bound one stays free": {
-			`csdfbuiltin.Let($用紙 > $補充回数, $用紙, $補充回数)`, "$補充回数 > $補充回数", []string{"用紙", ""},
+			text: `csdfbuiltin.Let($用紙 > $補充回数, $用紙, $補充回数)`, want: "$補充回数 > $補充回数", hints: []string{"用紙", ""},
 		},
 		"a bound hole in a construct": {
-			`csdfbuiltin.Let(csdfbuiltin.Eq($用紙', csdfbuiltin.Int(0)), $用紙', csdfbuiltin.Index($未回収損紙', $補充数))`,
-			"@eq(未回収損紙[補充数]', 0)", nil,
+			text: `csdfbuiltin.Let(csdfbuiltin.Eq($用紙', csdfbuiltin.Int(0)), $用紙', csdfbuiltin.Index($未回収損紙', $補充数))`,
+			want: "@eq(未回収損紙[補充数]', 0)",
+		},
+		"a hole bound by an exists":        {text: `csdfbuiltin.Exists("Nat", ?j, csdfbuiltin.Eq($用紙', ?j))`, want: "@exists(j : Nat) (@eq(用紙', j))"},
+		"a bound hole named as $name is":   {text: `csdfbuiltin.Exists("Nat", ?jは, csdfbuiltin.Eq($用紙', ?jは))`, want: "@exists(jは : Nat) (@eq(用紙', jは))"},
+		"the same name bound again inside": {text: `csdfbuiltin.Exists("Nat", ?j, csdfbuiltin.Exists("Nat", ?j, csdfbuiltin.Eq($用紙', ?j)))`, want: "@exists(j : Nat) (@exists(j : Nat) (@eq(用紙', j)))"},
+		"a let inside an ∃ whose term reads the ∃'s variable": {
+			text: `csdfbuiltin.Exists("Nat", ?補充回数, csdfbuiltin.Let($用紙 > 0, $用紙, csdfbuiltin.Index($未回収損紙, ?補充回数)))`,
+			want: "@exists(j : Nat) (${未回収損紙[j]} > 0)",
+		},
+		"a let whose body holds an ∃": {
+			text: `csdfbuiltin.Let(csdfbuiltin.Exists("Nat", ?補充回数, $用紙 > ?補充回数), $用紙, csdfbuiltin.Index($未回収損紙, $補充数))`,
+			want: "@exists(j : Nat) (${未回収損紙[補充数]} > $j)",
+		},
+		"a let whose term reads a variable an ∃ of its body binds, which stays free": {
+			text: `csdfbuiltin.Let(csdfbuiltin.Exists("Nat", ?補充回数, $用紙 > ?補充回数), $用紙, csdfbuiltin.Index($未回収損紙, $補充回数))`,
+			want: "@exists(j : Nat) (${未回収損紙[補充回数]} > $j)",
+		},
+		"a let inside two ∃s whose term reads the outer one's variable": {
+			text: `csdfbuiltin.Exists("Nat", ?補充回数, csdfbuiltin.Exists("Nat", ?補充数, csdfbuiltin.Let($用紙 > ?補充数, $用紙, csdfbuiltin.Index($未回収損紙, ?補充回数))))`,
+			want: "@exists(i : Nat) (@exists(j : Nat) (${未回収損紙[i]} > $j))",
 		},
 	}
 	for name, tt := range tests {
@@ -303,7 +262,7 @@ func TestALetIsReadAsItsBodyWithEachBoundHoleHintedByItsName(t *testing.T) {
 				t.Fatal(err)
 			}
 			got := diagramOf(t, lifted).Edges[0].Post.Conjuncts[0]
-			if !clause.AlphaEqual(want, got) {
+			if !clause.AlphaEqual(want.Conjuncts[0], got) {
 				t.Errorf("want %v, got %v", want, got)
 			}
 			var hints []string
@@ -316,81 +275,6 @@ func TestALetIsReadAsItsBodyWithEachBoundHoleHintedByItsName(t *testing.T) {
 			}
 			if d := cmp.Diff(tt.hints, hints); d != "" {
 				t.Errorf("hints (-want +got):\n%s", d)
-			}
-		})
-	}
-}
-
-func TestAnExistsMarkerBindsTheBoundHoleAtItsBinderAndInItsBody(t *testing.T) {
-	tests := map[string]struct {
-		text, want string
-	}{
-		"a bound hole (representative value)": {`csdfbuiltin.Exists("Nat", ?j, csdfbuiltin.Eq($用紙', ?j))`, "@exists(j : Nat) (@eq(用紙', j))"},
-		"a bound hole named as $name is":      {`csdfbuiltin.Exists("Nat", ?jは, csdfbuiltin.Eq($用紙', ?jは))`, "@exists(jは : Nat) (@eq(用紙', jは))"},
-		"the same name bound again inside":    {`csdfbuiltin.Exists("Nat", ?j, csdfbuiltin.Exists("Nat", ?j, csdfbuiltin.Eq($用紙', ?j)))`, "@exists(j : Nat) (@exists(j : Nat) (@eq(用紙', j)))"},
-	}
-	for name, tt := range tests {
-		t.Run(name, func(t *testing.T) {
-			// Setup
-			data := withAtom(t, tt.text, "go 2")
-
-			// Execute
-			lifted, err := gomarkers.Lifted(data)
-
-			// Assert
-			if err != nil {
-				t.Fatal(err)
-			}
-			want, err := step2test.Clause(tt.want)
-			if err != nil {
-				t.Fatal(err)
-			}
-			if d := cmp.Diff(want.Conjuncts[0], diagramOf(t, lifted).Edges[0].Post.Conjuncts[0], cmpopts.IgnoreFields(clause.Exists{}, "Hint")); d != "" {
-				t.Errorf("(-want +got):\n%s", d)
-			}
-		})
-	}
-}
-
-func TestALetUnderOrOverAnExistsCapturesNoVariable(t *testing.T) {
-	tests := map[string]struct {
-		text, want string
-	}{
-		"a let inside an ∃ whose term reads the ∃'s variable (representative value)": {
-			`csdfbuiltin.Exists("Nat", ?補充回数, csdfbuiltin.Let($用紙 > 0, $用紙, csdfbuiltin.Index($未回収損紙, ?補充回数)))`,
-			"@exists(j : Nat) (${未回収損紙[j]} > 0)",
-		},
-		"a let whose body holds an ∃": {
-			`csdfbuiltin.Let(csdfbuiltin.Exists("Nat", ?補充回数, $用紙 > ?補充回数), $用紙, csdfbuiltin.Index($未回収損紙, $補充数))`,
-			"@exists(j : Nat) (${未回収損紙[補充数]} > $j)",
-		},
-		"a let whose term reads a variable an ∃ of its body binds, which stays free": {
-			`csdfbuiltin.Let(csdfbuiltin.Exists("Nat", ?補充回数, $用紙 > ?補充回数), $用紙, csdfbuiltin.Index($未回収損紙, $補充回数))`,
-			"@exists(j : Nat) (${未回収損紙[補充回数]} > $j)",
-		},
-		"a let inside two ∃s whose term reads the outer one's variable": {
-			`csdfbuiltin.Exists("Nat", ?補充回数, csdfbuiltin.Exists("Nat", ?補充数, csdfbuiltin.Let($用紙 > ?補充数, $用紙, csdfbuiltin.Index($未回収損紙, ?補充回数))))`,
-			"@exists(i : Nat) (@exists(j : Nat) (${未回収損紙[i]} > $j))",
-		},
-	}
-	for name, tt := range tests {
-		t.Run(name, func(t *testing.T) {
-			// Setup
-			data := withAtom(t, tt.text, "go 2")
-
-			// Execute
-			lifted, err := gomarkers.Lifted(data)
-
-			// Assert
-			if err != nil {
-				t.Fatal(err)
-			}
-			want, err := step2test.Clause(tt.want)
-			if err != nil {
-				t.Fatal(err)
-			}
-			if got := diagramOf(t, lifted).Edges[0].Post.Conjuncts[0]; !clause.AlphaEqual(want.Conjuncts[0], got) {
-				t.Errorf("want %v, got %v", want, got)
 			}
 		})
 	}

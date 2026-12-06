@@ -7,6 +7,7 @@ import (
 	"io"
 	"slices"
 
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/check"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/model"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/report"
 )
@@ -36,8 +37,8 @@ func parseCheck(args []string, stderr io.Writer) (*common, error) {
 }
 
 // mainCheck is the bounded model checker: it explores m by args,
-// csdfirbmc's options of the exploration, needs saying the parts the
-// checks data needs of m, and prints the report to stdout; the exit
+// csdfirbmc's options of the exploration, needs saying what the checks
+// data needs of the environment, and prints the report to stdout; the exit
 // status: 0 when it found nothing, 1 when it found a deadlock or a broken
 // invariant, 2 when it could not explore.
 func mainCheck(args []string, stdout, stderr io.Writer, m model.Model, needs model.Needs) int {
@@ -49,13 +50,13 @@ func mainCheck(args []string, stdout, stderr io.Writer, m model.Model, needs mod
 		fmt.Fprintln(stderr, err)
 		return 2
 	}
-	r, err := Explore(m, o.maxStates, o.jobs)
+	r, err := check.Explore(m, o.maxStates, o.jobs)
 	if err != nil {
 		fmt.Fprintln(stderr, err)
 		return 2
 	}
 	report.WriteJSON(stdout, r, report.Report{Ghosts: m.Ghosts(), Bound: o.maxStates})
-	if len(r.Deadlocks) > 0 || len(r.Violations) > 0 {
+	if r.Found() {
 		return 1
 	}
 	return 0

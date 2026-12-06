@@ -39,12 +39,12 @@ type Witnesses struct {
 
 // search is the witnesses found so far.
 type search struct {
-	labels model.EdgeLabels
-	max    int
-	jobs   int
-	edges  []model.Edge
-	taus   []tauStep
-	found  Witnesses
+	m     model.Model
+	max   int
+	jobs  int
+	edges []model.Edge
+	taus  []tauStep
+	found Witnesses
 }
 
 // Search explores m breadth first, adding at most maxStates states, the
@@ -58,15 +58,15 @@ type search struct {
 // value an event cannot hold, is an error. It is the breadth-first
 // traversal (bfs.Traverse), the visitor of the edges a state takes
 // (search.visit) and the folder of the witnesses (search.fold).
-func Search(m model.Model, labels model.EdgeLabels, maxStates, jobs int) (*Witnesses, error) {
-	edges := labels.Edges()
-	x := &search{labels: labels, max: maxStates, jobs: jobs, edges: edges,
+func Search(m model.Model, maxStates, jobs int) (*Witnesses, error) {
+	edges := m.Edges()
+	x := &search{m: m, max: maxStates, jobs: jobs, edges: edges,
 		found: Witnesses{Edges: make([][]string, len(edges)), Ends: map[string][]string{}}}
 	initial, err := m.Initial()
 	if err != nil {
 		return nil, err
 	}
-	r, err := bfs.Traverse(initial, maxStates, jobs, labels.LabelledTransitions, follow, x.visit, x.fold)
+	r, err := bfs.Traverse(initial, maxStates, jobs, m.LabelledTransitions, follow, x.visit, x.fold)
 	if err != nil {
 		return nil, fmt.Errorf("witness.Search: %w", err)
 	}
@@ -185,7 +185,7 @@ func (x *search) extendTaus() error {
 			}
 			return nil
 		}
-		_, err := bfs.Traverse([]model.State{t.next}, x.max, x.jobs, x.labels.LabelledTransitions, follow, x.visit, fold)
+		_, err := bfs.Traverse([]model.State{t.next}, x.max, x.jobs, x.m.LabelledTransitions, follow, x.visit, fold)
 		if err != nil && !errors.Is(err, errFollowed) {
 			return err
 		}
@@ -250,9 +250,8 @@ func (x *search) event(l model.Labelled) (string, error) {
 // Write writes w under dir, a trace TSV each (tracechk.WriteTrace):
 // start.tsv, the empty trace, edge-I.tsv for the edge I and end-S.tsv for
 // the end at S; it lists their paths on stdout as a trace list TSV
-// (tracechk.WriteTraceListTSV), and warns on stderr of each edge with no
-// witness.
-func Write(dir string, w *Witnesses, edges []model.Edge, maxStates int, stdout, stderr io.Writer) error {
+// (tracechk.WriteTraceListTSV).
+func Write(dir string, w *Witnesses, stdout io.Writer) error {
 	type file struct {
 		name  string
 		trace []string
@@ -275,20 +274,28 @@ func Write(dir string, w *Witnesses, edges []model.Edge, maxStates int, stdout, 
 	if err := tw.Flush(); err != nil {
 		return fmt.Errorf("witness.Write: %w", err)
 	}
+	return nil
+}
+
+// Warnings are the warnings of w, a line each: of each of the edges with
+// no witness and of each end every trace found reaches by a τ step last,
+// telling of the bound maxStates when it left states out.
+func (w *Witnesses) Warnings(edges []model.Edge, maxStates int) []string {
 	reason := ""
 	if w.Truncated {
 		reason = fmt.Sprintf(", --max-states %d leaving states out", maxStates)
 	}
+	out := []string{}
 	for i, t := range w.Edges {
 		switch {
 		case slices.Contains(w.Silent, i):
-			fmt.Fprintf(stderr, "warning: edge #%d (%s) has no witness: no visible event follows it among the states explored%s\n", i, eventOf(edges[i]).Label(), reason)
+			out = append(out, fmt.Sprintf("warning: edge #%d (%s) has no witness: no visible event follows it among the states explored%s", i, eventOf(edges[i]).Label(), reason))
 		case t == nil:
-			fmt.Fprintf(stderr, "warning: edge #%d (%s) has no witness among the states explored%s\n", i, eventOf(edges[i]).Label(), reason)
+			out = append(out, fmt.Sprintf("warning: edge #%d (%s) has no witness among the states explored%s", i, eventOf(edges[i]).Label(), reason))
 		}
 	}
 	for _, c := range w.EndsAfterTau {
-		fmt.Fprintf(stderr, "warning: the end at %s has no witness: every trace found reaching it takes a tau step last, after which csdfircover traces counts no end%s\n", c, reason)
+		out = append(out, fmt.Sprintf("warning: the end at %s has no witness: every trace found reaching it takes a tau step last, after which csdfircover traces counts no end%s", c, reason))
 	}
-	return nil
+	return out
 }

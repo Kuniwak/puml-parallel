@@ -527,12 +527,12 @@ $ git diff -U0 origin/master -- examples/csdfparallel/vending_machine.puml \
 `csdfdecorate` prints a diagram with the label of each edge, the start edge
 and each end edge written for people in PlantUML's Creole: a line each for
 the event, the condition, the change and the variables kept (a marker of
-`eq`, such as the Go glue's `csdfbuiltin.Eq($x', $x)`) or emptied (a marker
-of `empty`, such as `csdfbuiltin.Empty($x')`), one conjunct to a line.
+`eq`, such as the Go glue's `csdfbuiltin.Eq($x', $x)`), one conjunct to a
+line.
 These lines are read from the conjuncts the glue lifts: a clause written as
 one atom of the glue's conjunction (`… && …`), as `csdflint -rewrite` and
 the composing tools write it, is split at it as one written with ` ∧ ` is,
-and each conjunct other than a kept or emptied variable is printed as the
+and each conjunct other than a kept variable is printed as the
 diagram writes it, a construct as its marker
 (docs/NO_BUILTIN_SYNTAX.md, Display). A hole is drawn as its term,
 without `$` or braces. Each variable and field
@@ -540,8 +540,7 @@ a hole's term names is in colour, followed, small and grey, by where it
 comes from: after the step when primed, the event for a field of the event,
 before the step otherwise. A name written without `$` is the atom's text
 and is drawn as written, so write a variable as a hole for it to show, as
-`$y' is $y`. The kept and the emptied lines name their variables without an
-origin. `-lang` picks the words, `en` (the default) or `ja`. Every line
+`$y' is $y`. The kept line names its variables without an origin. `-lang` picks the words, `en` (the default) or `ja`. Every line
 stays where it was, so a drawing of the output maps to the diagram as a
 drawing of the diagram does, and `csdfreplweb` can draw with it.
 It takes a glue by `-evaluator-go`, `-evaluator` or `-evaluator-module`
@@ -706,12 +705,16 @@ $ csdflivelockfree diagram.puml | jq .structurally
 
 `post-leaves-variable-free` counts a variable as named when `v'` occurs
 anywhere in a term the post reads: in a hole of an atom, in an `eq`, a `frame`,
-an `update` or an `at`, as a key or an argument of a function. A post that names no `v'` lets
+an `update` or an `at`, as a key or an argument of a function, or in an
+`any_value`. A post that names no `v'` lets
 `v` take any value of its type, which is how a nondeterministic choice is
 written but is more often a forgotten `csdfbuiltin.Eq($v', $v)`. An intended choice is said
-by binding it, `csdfbuiltin.Exists("T", ?x, csdfbuiltin.Eq($v', ?x))` with `T` the declared type of `v`,
-which names `v'` and silences the rule; the finding suggests that form with the
-variable's type and a name apart from those the edge reads. An atom naming
+by the `any_value` of `v'`, `csdfbuiltin.AnyValue($v', "T")` with `T` the declared type of `v`,
+the form `csdflint -rewrite` writes,
+which names `v'` and silences the rule. The finding quotes the post and
+suggests that form as the diagram spells them, through its glue; a diagram
+recording no language has no spelling of `any_value`, and the finding then
+says it in words. An atom naming
 `v'` silences the rule as well, but it is not suggested: csdfirbmc refuses an atom
 it cannot decide, and an atom is an environment function. On the start edge the variables
 are those of the start state, and the finding asks for a start value.
@@ -1647,7 +1650,7 @@ which `csdfircover traces` reads by `-traces -`. An event is written as
 value an event cannot hold, holding `?` or `!`, is refused with exit
 status 2. An edge no explored state takes, a `tau` edge no visible event
 follows and an end reached by `tau` steps only are warned of on stderr,
-the exit status still 0; a model without the edge labels is refused with exit status 2.
+the exit status still 0.
 
 ```console
 $ ./model/check --witness w --max-states 100000 | csdfircover traces d.json -traces - \
@@ -2734,6 +2737,13 @@ version from the module cache, kept under the user cache directory
 (`csdfreplweb/<version>`), and for a build from a work tree from that work
 tree. `-engine FILE` takes the engine from a file instead, gzipped or not, such
 as the `csdfreplweb-engine_<version>.wasm.gz` attached to every release.
+
+The page's scripts are TypeScript, compiled to JavaScript. The release
+binaries of `csdfreplweb` and `csdftutor` embed them compiled. A binary built
+by `go install` or run by `go run` compiles them with `tsc` (TypeScript), kept
+under the user cache directory (`csdfreplweb/scripts`): install TypeScript
+(`npm install -g typescript`), or name another tsc with `-tsc-cmd`, such as
+`-tsc-cmd "npx tsc"` in a work tree after `npm ci`.
 
 ## Generating a program
 

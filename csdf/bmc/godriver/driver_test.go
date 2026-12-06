@@ -3,94 +3,15 @@ package godriver
 import (
 	"bytes"
 	"fmt"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/model"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/model/modeltest"
 	"github.com/google/go-cmp/cmp"
 )
-
-// graph is a model of control states alone: its initial states, and the
-// pairs out of each, by name.
-type graph struct {
-	initial []string
-	pairs   map[string][][2]string // control -> {event, next}
-}
-
-func state(c string) model.State {
-	return model.State{Control: c, Values: []*value.Value{}, Ghosts: []*value.Value{}}
-}
-
-func (g *graph) Ghosts() []string { return nil }
-
-func (g *graph) Initial() ([]model.State, error) {
-	var out []model.State
-	for _, c := range g.initial {
-		out = append(out, state(c))
-	}
-	return out, nil
-}
-
-func (g *graph) Transitions(s model.State) ([]model.Transition, error) {
-	var out []model.Transition
-	for _, p := range g.pairs[s.Control] {
-		next := state(p[1])
-		if p[0] == model.Tick {
-			next = model.Terminated
-		}
-		out = append(out, model.Transition{Event: p[0], Next: next})
-	}
-	return out, nil
-}
-
-func (g *graph) Inputs(model.State, string) ([][]*value.Value, error) { return nil, nil }
-
-// checked is a graph with the part of the invariants: broken says which
-// are broken at a control state.
-type checked struct {
-	*graph
-	broken map[string][]string
-}
-
-func (c *checked) Broken(s model.State) ([]string, error) { return c.broken[s.Control], nil }
-
-// sampled is a graph with the part beyond the sample: witness says the
-// step a value beyond it enables at a control state.
-type sampled struct {
-	*graph
-	witness map[string]string
-}
-
-func (s *sampled) Witness(st model.State) (string, error) { return s.witness[st.Control], nil }
-
-// gated is a graph with the part of the environment: the model in which
-// the function "open" has a value is open's graph by that value.
-type gated struct {
-	*graph
-	open map[bool]*graph
-}
-
-func (g *gated) WithEnvironment(env map[string]bool) (model.Model, error) {
-	return g.open[env["open"]], nil
-}
-
-// reduced is a graph whose diagram a pass removed variables from.
-type reduced struct {
-	*graph
-	removed map[string][]string
-}
-
-func (r *reduced) Removed() map[string][]string { return r.removed }
-
-// chain is a → b → … of n states, the last stuck.
-func chain(n int) *graph {
-	g := &graph{initial: []string{"s0"}, pairs: map[string][][2]string{}}
-	for i := 0; i+1 < n; i++ {
-		g.pairs[fmt.Sprintf("s%d", i)] = [][2]string{{fmt.Sprintf("e%d", i), fmt.Sprintf("s%d", i+1)}}
-	}
-	return g
-}
 
 func run(args []string, m model.Model, needs model.Needs) (int, string, string) {
 	var stdout, stderr bytes.Buffer
@@ -98,102 +19,10 @@ func run(args []string, m model.Model, needs model.Needs) (int, string, string) 
 	return status, stdout.String(), stderr.String()
 }
 
-// ending is g with ✓ at s1.
-func ending(g *graph) *graph {
-	g.pairs["s1"] = [][2]string{{model.Tick, ""}}
-	return g
-}
-
 // reportOf is csdfirbmc's JSON report of the findings given, of no ghost.
 func reportOf(states int, truncated bool, bound int, deadlocks, boundReached, violations string) string {
 	return fmt.Sprintf(`{"states": %d, "truncated": %t, "bound": %d, "deadlocks": [%s], "bound_reached": [%s], "violations": [%s], "left_out": [], "reductions": []}`+"\n",
 		states, truncated, bound, deadlocks, boundReached, violations)
-}
-
-func TestMainReportsWhatItFindsAsCsdfirbmcJSONDoes(t *testing.T) {
-	tests := map[string]struct {
-		args       []string
-		model      model.Model
-		needs      model.Needs
-		wantStatus int
-		want       string
-	}{
-		"a deadlock": {model: chain(2), wantStatus: 1,
-			want: reportOf(2, false, 100000, `{"at": {"state": "s1", "values": []}, "trace": ["e0"]}`, "", "")},
-		"a state with ✓, no deadlock": {model: ending(chain(2)), wantStatus: 0,
-			want: reportOf(2, false, 100000, "", "", "")},
-		"the states up to the bound": {args: []string{"--max-states", "2"}, model: ending(chain(2)), wantStatus: 0,
-			want: reportOf(2, false, 2, "", "", "")},
-		"the states beyond the bound left out": {args: []string{"--max-states", "3"}, model: chain(10), wantStatus: 0,
-			want: reportOf(3, true, 3, "", "", "")},
-		"an invariant broken": {model: &checked{graph: ending(chain(2)), broken: map[string][]string{"s0": {"p"}}}, needs: model.Needs{Invariants: true}, wantStatus: 1,
-			want: reportOf(2, false, 100000, "", "", `{"invariant": "p", "at": {"state": "s0", "values": []}, "trace": []}`)},
-		"a bound told from a deadlock by a value beyond the sample": {model: &sampled{graph: chain(2), witness: map[string]string{"s1": "e(x=9)"}}, needs: model.Needs{BeyondSample: true}, wantStatus: 0,
-			want: reportOf(2, false, 100000, "", `{"witness": "e(x=9)", "at": {"state": "s1", "values": []}, "trace": ["e0"]}`, "")},
-		"what a pass removed": {model: &reduced{graph: ending(chain(2)), removed: map[string][]string{"csdfircone": {"k"}}}, wantStatus: 0,
-			want: strings.Replace(reportOf(2, false, 100000, "", "", ""), `"left_out": []`, `"left_out": [], "removed": {"csdfircone": ["k"]}`, 1)},
-	}
-	for name, tc := range tests {
-		t.Run(name, func(t *testing.T) {
-			// Execute
-			status, stdout, stderr := run(tc.args, tc.model, tc.needs)
-
-			// Verify
-			if status != tc.wantStatus {
-				t.Errorf("status = %d, want %d; stderr %q", status, tc.wantStatus, stderr)
-			}
-			if diff := cmp.Diff(tc.want, stdout); diff != "" {
-				t.Errorf("report (-want +got):\n%s", diff)
-			}
-		})
-	}
-}
-
-func TestMainExploresTheModelInWhichTheEnvironmentHasTheValuesEnvGives(t *testing.T) {
-	// Setup: closed, the chain ends at s1; open, s1 is stuck.
-	m := &gated{graph: chain(1), open: map[bool]*graph{false: ending(chain(2)), true: chain(2)}}
-	needs := model.Needs{Declared: []string{"open"}, LeftToEnv: []string{"open"}}
-
-	// Execute
-	status, stdout, stderr := run([]string{"--env", "open=true"}, m, needs)
-
-	// Verify
-	if status != 1 {
-		t.Errorf("status = %d, want 1; stderr %q", status, stderr)
-	}
-	want := reportOf(2, false, 100000, `{"at": {"state": "s1", "values": []}, "trace": ["e0"]}`, "", "")
-	if diff := cmp.Diff(want, stdout); diff != "" {
-		t.Errorf("report (-want +got):\n%s", diff)
-	}
-}
-
-func TestMainReportsAlikeWithAnyJobs(t *testing.T) {
-	// Setup: a tree of branching 3, each leaf stuck.
-	g := &graph{initial: []string{"r"}, pairs: map[string][][2]string{}}
-	var grow func(c string, depth int)
-	grow = func(c string, depth int) {
-		if depth == 0 {
-			return
-		}
-		for i := range 3 {
-			n := fmt.Sprintf("%s.%d", c, i)
-			g.pairs[c] = append(g.pairs[c], [2]string{fmt.Sprintf("e%d", i), n})
-			grow(n, depth-1)
-		}
-	}
-	grow("r", 4)
-	_, want, _ := run(nil, g, model.Needs{})
-
-	// Execute
-	status, got, stderr := run([]string{"--jobs", "4"}, g, model.Needs{})
-
-	// Verify
-	if status != 1 {
-		t.Errorf("status = %d, want 1; stderr %q", status, stderr)
-	}
-	if diff := cmp.Diff(want, got); diff != "" {
-		t.Errorf("report with --jobs 4 (-jobs 1 +jobs 4):\n%s", diff)
-	}
 }
 
 func TestMainSelectsTheWitnessSearchByWitnessInAnyFormBeforeTheEndOfTheOptions(t *testing.T) {
@@ -221,72 +50,94 @@ func TestMainSelectsTheWitnessSearchByWitnessInAnyFormBeforeTheEndOfTheOptions(t
 	}
 }
 
-func TestMainRefusesWhatItCannotDo(t *testing.T) {
+func TestMainReportsWhatTheDriverItsOptionsSelectFindsOrRefusesWhatItCannotDo(t *testing.T) {
+	// Setup: a directory not empty, the paths of new ones, and the leaves
+	// of a tree as the report writes them.
+	full := t.TempDir()
+	if err := os.WriteFile(filepath.Join(full, "x"), nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	fresh := func() string { return filepath.Join(t.TempDir(), "w") }
+	chain := modeltest.Chain(2)
+	labelled := modeltest.Chain(1)
+	witnessed := fresh()
+	leaf := func(state, e0, e1 string) string {
+		return fmt.Sprintf(`{"at": {"state": %q, "values": []}, "trace": [%q, %q]}`, state, e0, e1)
+	}
+	leaves := leaf("r.0.0", "e0", "e0") + ", " + leaf("r.0.1", "e0", "e1") + ", " + leaf("r.1.0", "e1", "e0") + ", " + leaf("r.1.1", "e1", "e1")
 	tests := map[string]struct {
-		args  []string
-		needs model.Needs
-		want  string
+		args       []string
+		model      model.Model
+		needs      model.Needs
+		wantStatus int
+		wantStdout string
+		wantStderr string
 	}{
-		"--cone":     {args: []string{"--cone"}, want: "--cone: the driver takes no cone of influence; remove the variables outside it from the diagram first with csdfircone CHECKS < DIAGRAM.json"},
-		"--por":      {args: []string{"--por"}, want: "--por: the driver does not support it yet"},
-		"--symmetry": {args: []string{"--symmetry"}, want: "--symmetry: the driver does not support it yet"},
-		"--stats":    {args: []string{"--stats"}, want: "--stats: the driver does not support it yet"},
-		"--all":      {args: []string{"--all"}, want: "--all: the driver does not plan to take it"},
-		"--first":    {args: []string{"--first"}, want: "--first: the driver does not plan to take it"},
-		"--avoid":    {args: []string{"--avoid", "e"}, want: "--avoid: the driver does not plan to take it"},
-		"--within":   {args: []string{"--within", "s"}, want: "--within: the driver does not plan to take it"},
-		"--progress": {args: []string{"--progress", "1"}, want: "--progress: the driver does not plan to take it"},
-		"--checkpoint": {args: []string{"--checkpoint", "f"},
-			want: "--checkpoint: the driver does not plan to take it"},
-		"--checkpoint-every": {args: []string{"--checkpoint-every", "1"},
-			want: "--checkpoint-every: the driver does not plan to take it"},
-		"--resume": {args: []string{"--resume", "f"}, want: "--resume: the driver does not plan to take it"},
-		"--random-walk": {args: []string{"--random-walk"},
-			want: "--random-walk: it is the option of another driver, csdfirbmc's random walk, which no Go driver provides; this driver does not take it"},
-		"--seed": {args: []string{"--seed", "1"},
-			want: "--seed: it is the option of another driver, csdfirbmc's random walk, which no Go driver provides; this driver does not take it"},
-		"a bound not positive": {args: []string{"--max-states", "0"}, want: "--max-states"},
-		"no jobs":              {args: []string{"--jobs", "0"}, want: "--jobs"},
-		"a diagram":            {args: []string{"d.json"}, want: "d.json"},
-		"invariants":           {needs: model.Needs{Invariants: true}, want: "the checks data gives invariants, and the model has no part of the invariants"},
-		"a sample":             {needs: model.Needs{BeyondSample: true}, want: "the checks data gives a sample, and the model has no part beyond the sample"},
-		"a function left to --env": {args: []string{"--env", "f=true"}, needs: model.Needs{Declared: []string{"f"}, LeftToEnv: []string{"f"}},
-			want: "the checks data leaves a function of the environment to --env, and the model has no part of the environment"},
-		"--env giving an undeclared function": {args: []string{"--env", "g=true"}, needs: model.Needs{Declared: []string{"f"}},
-			want: `the environment gives "g", which the checks module's ENVIRONMENT does not declare`},
-		"a function left to --env it does not give": {needs: model.Needs{Declared: []string{"f"}, LeftToEnv: []string{"f"}},
-			want: `nothing decides the environment's functions "f"`},
-		"--env not NAME=true|false": {args: []string{"--env", "f"}, want: `--env expects NAME=true or NAME=false, not 'f'`},
+		"a deadlock": {model: modeltest.Chain(2), wantStatus: 1,
+			wantStdout: reportOf(2, false, 100000, `{"at": {"state": "s1", "values": []}, "trace": ["e0"]}`, "", "")},
+		"a state with ✓, no deadlock": {model: modeltest.Chain(2).EndingAt("s1"), wantStatus: 0,
+			wantStdout: reportOf(2, false, 100000, "", "", "")},
+		"the states up to the bound": {args: []string{"--max-states", "2"}, model: modeltest.Chain(2).EndingAt("s1"), wantStatus: 0,
+			wantStdout: reportOf(2, false, 2, "", "", "")},
+		"the states beyond the bound left out": {args: []string{"--max-states", "3"}, model: modeltest.Chain(10), wantStatus: 0,
+			wantStdout: reportOf(3, true, 3, "", "", "")},
+		"an invariant broken": {model: &modeltest.Checked{Graph: modeltest.Chain(2).EndingAt("s1"), ByControl: map[string][]string{"s0": {"p"}}}, wantStatus: 1,
+			wantStdout: reportOf(2, false, 100000, "", "", `{"invariant": "p", "at": {"state": "s0", "values": []}, "trace": []}`)},
+		"a bound told from a deadlock by a value beyond the sample": {model: &modeltest.Sampled{Graph: modeltest.Chain(2), ByControl: map[string]string{"s1": "e(x=9)"}}, wantStatus: 0,
+			wantStdout: reportOf(2, false, 100000, "", `{"witness": "e(x=9)", "at": {"state": "s1", "values": []}, "trace": ["e0"]}`, "")},
+		"the model in which the environment has the values --env gives": {args: []string{"--env", "open=true"},
+			model: &modeltest.Gated{Graph: modeltest.Chain(1), Open: map[bool]*modeltest.Graph{false: modeltest.Chain(2).EndingAt("s1"), true: modeltest.Chain(2)}},
+			needs: model.Needs{Declared: []string{"open"}, LeftToEnv: []string{"open"}}, wantStatus: 1,
+			wantStdout: reportOf(2, false, 100000, `{"at": {"state": "s1", "values": []}, "trace": ["e0"]}`, "", "")},
+		"a tree, one job": {model: modeltest.Tree(2, 2), wantStatus: 1,
+			wantStdout: reportOf(7, false, 100000, leaves, "", "")},
+		"a tree, alike with four jobs": {args: []string{"--jobs", "4"}, model: modeltest.Tree(2, 2), wantStatus: 1,
+			wantStdout: reportOf(7, false, 100000, leaves, "", "")},
+		"what a pass removed": {model: &modeltest.Reduced{Graph: modeltest.Chain(2).EndingAt("s1"), ByPass: map[string][]string{"csdfircone": {"k"}}}, wantStatus: 0,
+			wantStdout: strings.Replace(reportOf(2, false, 100000, "", "", ""), `"left_out": []`, `"left_out": [], "removed": {"csdfircone": ["k"]}`, 1)},
+		"--cone":                              {args: []string{"--cone"}, model: chain, wantStatus: 2, wantStderr: "--cone: the driver takes no cone of influence; remove the variables outside it from the diagram first with csdfircone CHECKS < DIAGRAM.json\n"},
+		"--por":                               {args: []string{"--por"}, model: chain, wantStatus: 2, wantStderr: "--por: the driver does not support it yet\n"},
+		"--symmetry":                          {args: []string{"--symmetry"}, model: chain, wantStatus: 2, wantStderr: "--symmetry: the driver does not support it yet\n"},
+		"--stats":                             {args: []string{"--stats"}, model: chain, wantStatus: 2, wantStderr: "--stats: the driver does not support it yet\n"},
+		"--all":                               {args: []string{"--all"}, model: chain, wantStatus: 2, wantStderr: "--all: the driver does not plan to take it\n"},
+		"--first":                             {args: []string{"--first"}, model: chain, wantStatus: 2, wantStderr: "--first: the driver does not plan to take it\n"},
+		"--avoid":                             {args: []string{"--avoid", "e"}, model: chain, wantStatus: 2, wantStderr: "--avoid: the driver does not plan to take it\n"},
+		"--within":                            {args: []string{"--within", "s"}, model: chain, wantStatus: 2, wantStderr: "--within: the driver does not plan to take it\n"},
+		"--progress":                          {args: []string{"--progress", "1"}, model: chain, wantStatus: 2, wantStderr: "--progress: the driver does not plan to take it\n"},
+		"--checkpoint":                        {args: []string{"--checkpoint", "f"}, model: chain, wantStatus: 2, wantStderr: "--checkpoint: the driver does not plan to take it\n"},
+		"--checkpoint-every":                  {args: []string{"--checkpoint-every", "1"}, model: chain, wantStatus: 2, wantStderr: "--checkpoint-every: the driver does not plan to take it\n"},
+		"--resume":                            {args: []string{"--resume", "f"}, model: chain, wantStatus: 2, wantStderr: "--resume: the driver does not plan to take it\n"},
+		"--random-walk":                       {args: []string{"--random-walk"}, model: chain, wantStatus: 2, wantStderr: "--random-walk: it is the option of another driver, csdfirbmc's random walk, which no Go driver provides; this driver does not take it\n"},
+		"--seed":                              {args: []string{"--seed", "1"}, model: chain, wantStatus: 2, wantStderr: "--seed: it is the option of another driver, csdfirbmc's random walk, which no Go driver provides; this driver does not take it\n"},
+		"a bound not positive":                {args: []string{"--max-states", "0"}, model: chain, wantStatus: 2, wantStderr: "--max-states 0 is not positive\n"},
+		"no jobs":                             {args: []string{"--jobs", "0"}, model: chain, wantStatus: 2, wantStderr: "--jobs 0 is not positive\n"},
+		"a diagram":                           {args: []string{"d.json"}, model: chain, wantStatus: 2, wantStderr: "the model carries its diagram; \"d.json\" is not taken\n"},
+		"a function left to --env":            {args: []string{"--env", "f=true"}, model: chain, needs: model.Needs{Declared: []string{"f"}, LeftToEnv: []string{"f"}}, wantStatus: 2, wantStderr: "the model has no function of the environment \"f\"\n"},
+		"--env giving an undeclared function": {args: []string{"--env", "g=true"}, model: chain, needs: model.Needs{Declared: []string{"f"}}, wantStatus: 2, wantStderr: "the environment gives \"g\", which the checks module's ENVIRONMENT does not declare\n"},
+		"a function left to --env it does not give":     {model: chain, needs: model.Needs{Declared: []string{"f"}, LeftToEnv: []string{"f"}}, wantStatus: 2, wantStderr: "nothing decides the environment's functions \"f\"\n"},
+		"the witness search into a new directory":       {args: []string{"--witness", witnessed}, model: labelled, wantStatus: 0, wantStdout: "path\n" + filepath.Join(witnessed, "start.tsv") + "\n"},
+		"the witness search, a directory not empty":     {args: []string{"--witness", full}, model: labelled, wantStatus: 2, wantStderr: "--witness: " + full + " is not empty; give a directory new or empty\n"},
+		"the witness search, no directory":              {args: []string{"--witness", ""}, model: labelled, wantStatus: 2, wantStderr: "--witness: no directory given\n"},
+		"the witness search, the report's --json":       {args: []string{"--witness", fresh(), "--json"}, model: labelled, wantStatus: 2, wantStderr: "--json: it is the option of another driver, csdfirbmc's bounded model checker; this driver does not take it\n"},
+		"the witness search, the checker's --por":       {args: []string{"--witness", fresh(), "--por"}, model: labelled, wantStatus: 2, wantStderr: "--por: it is the option of another driver, csdfirbmc's bounded model checker; this driver does not take it\n"},
+		"the witness search, --first":                   {args: []string{"--witness", fresh(), "--first"}, model: labelled, wantStatus: 2, wantStderr: "--first: the driver does not plan to take it\n"},
+		"the witness search, the random walk's --walks": {args: []string{"--witness", fresh(), "--walks", "3"}, model: labelled, wantStatus: 2, wantStderr: "--walks: it is the option of another driver, csdfirbmc's random walk, which no Go driver provides; this driver does not take it\n"},
+		"the witness search, --cone":                    {args: []string{"--witness", fresh(), "--cone"}, model: labelled, wantStatus: 2, wantStderr: "--cone: the driver takes no cone of influence; remove the variables outside it from the diagram first with csdfircone CHECKS < DIAGRAM.json\n"},
 	}
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			status, stdout, stderr := run(tc.args, chain(2), tc.needs)
+			status, stdout, stderr := run(tc.args, tc.model, tc.needs)
 
 			// Verify
-			if status != 2 || stdout != "" || !strings.Contains(stderr, tc.want) {
-				t.Errorf("status %d, stdout %q, stderr %q; want 2, nothing explored and %q", status, stdout, stderr, tc.want)
+			if status != tc.wantStatus {
+				t.Errorf("status %d, want %d", status, tc.wantStatus)
 			}
-		})
-	}
-}
-
-func TestEachDriverRefusesAnOptionNotPlannedSayingThatAlone(t *testing.T) {
-	tests := map[string]struct {
-		args []string
-		want string
-	}{
-		"the bounded model checker": {args: []string{"--progress", "1"}, want: "--progress: the driver does not plan to take it\n"},
-		"the witness search":        {args: []string{"--witness", t.TempDir(), "--first"}, want: "--first: the driver does not plan to take it\n"},
-	}
-	for name, tc := range tests {
-		t.Run(name, func(t *testing.T) {
-			// Execute
-			status, stdout, stderr := run(tc.args, &unlabelled{chain(1)}, model.Needs{})
-
-			// Verify
-			if status != 2 || stdout != "" || stderr != tc.want {
-				t.Errorf("status %d, stdout %q, stderr %q; want 2, nothing and %q", status, stdout, stderr, tc.want)
+			if diff := cmp.Diff(tc.wantStdout, stdout); diff != "" {
+				t.Errorf("stdout (-want +got):\n%s", diff)
+			}
+			if diff := cmp.Diff(tc.wantStderr, stderr); diff != "" {
+				t.Errorf("stderr (-want +got):\n%s", diff)
 			}
 		})
 	}

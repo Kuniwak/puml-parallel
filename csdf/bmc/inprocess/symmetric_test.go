@@ -182,3 +182,25 @@ var b = map[string]checks.Given{"f": checks.Decide(func(args ...*value.Value) bo
 		t.Errorf("want an error saying f is given by 2 bodies, got %v", err)
 	}
 }
+
+func TestSymmetryAsksTheAtomsAsAtomTellsApartDoes(t *testing.T) {
+	// Setup
+	p := parse(t, Module{})
+	atom := guard("Lt(", ", ", ")")
+	groups := [][]string{{"a", "b"}}
+	want, err := p.AtomTellsApart(atom, []int{0, 1}, nil, known, groups)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Execute
+	got, err := p.Symmetry().TellsApart(atom, []int{0, 1}, nil, known, groups)
+
+	// Assert
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got != want {
+		t.Errorf("got %q, want %q", got, want)
+	}
+}

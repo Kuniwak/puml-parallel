@@ -4,7 +4,6 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
-	"syscall"
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
@@ -30,22 +29,13 @@ type failure struct {
 // written are the failure TSVs the trace list stdout lists, read back.
 func written(t *testing.T, stdout string) []failure {
 	t.Helper()
-	paths, err := tracechk.ReadTraceListTSV(strings.NewReader(stdout))
+	traces, err := tracechk.ReadTraceFiles(strings.NewReader(stdout))
 	if err != nil {
 		t.Fatal(err)
 	}
 	got := []failure{}
-	for _, path := range paths {
-		f, err := os.Open(path)
-		if err != nil {
-			t.Fatal(err)
-		}
-		tr, err := tracechk.ReadTrace(path, f)
-		_ = f.Close()
-		if err != nil {
-			t.Fatal(err)
-		}
-		got = append(got, failure{Name: filepath.Base(path), Events: tr.Events, Refusals: tr.Refusals})
+	for _, tr := range traces {
+		got = append(got, failure{Name: filepath.Base(tr.Name), Events: tr.Events, Refusals: tr.Refusals})
 	}
 	return got
 }
@@ -173,7 +163,7 @@ func TestNewMainFuncWritesAtMostCountFilesATrace(t *testing.T) {
 	if diff := cmp.Diff(want, written(t, spy.Stdout.String())); diff != "" {
 		t.Error(diff)
 	}
-	says := empty + ": -count 1 cut short the sets after the trace\n"
+	says := empty + ": the bound of 1 cut short the sets after the trace\n"
 	if diff := cmp.Diff(says+says, spy.Stderr.String()); diff != "" {
 		t.Error(diff)
 	}
@@ -229,23 +219,12 @@ func TestNewMainFuncRefusesADirectoryNotEmpty(t *testing.T) {
 	}
 }
 
-// closedAfter is a stdout whose reader goes away after n writes.
-type closedAfter struct{ n int }
-
-func (w *closedAfter) Write(p []byte) (int, error) {
-	if w.n == 0 {
-		return 0, syscall.EPIPE
-	}
-	w.n--
-	return len(p), nil
-}
-
 func TestNewMainFuncStopsQuietlyWhenStdoutIsClosed(t *testing.T) {
 	// Setup
 	out := t.TempDir()
 	spy := cli.SpyProcInout()
 	inout := spy.New()
-	inout.Stdout = cli.StubStdout(&closedAfter{n: 1})
+	inout.Stdout = cli.StubStdout(&cli.ClosedAfter{N: 1})
 
 	// Execute
 	exit := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())([]string{"-o", out, filepath.Join("testdata", "choice.puml"), filepath.Join("testdata", "empty.tsv")}, inout)

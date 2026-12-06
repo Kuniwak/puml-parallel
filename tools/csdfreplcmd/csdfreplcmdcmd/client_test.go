@@ -1,6 +1,8 @@
 package csdfreplcmdcmd
 
 import (
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
 	"net"
 	"os"
 	"path/filepath"
@@ -35,7 +37,7 @@ func startDaemon(t *testing.T) string {
 	if err != nil {
 		t.Fatalf("Listen() error = %v", err)
 	}
-	service := proto.NewService("client-test", false, proto.AnyEnvironment, animation.NoSuggesters)
+	service := proto.NewService("client-test", false, proto.AnyEnvironment, animation.NoSuggesters, coreio.NoLift, core.AsWritten)
 	go func() {
 		for {
 			conn, err := listener.Accept()

@@ -4,6 +4,7 @@ import (
 	"strings"
 	"testing"
 
+	bmcgluetest "github.com/Kuniwak/puml-parallel/v14/csdf/bmc/gluetest"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
 	"github.com/google/go-cmp/cmp"
 )
@@ -22,7 +23,7 @@ func TestChecksCodeSaysWhatTheFunctionsOfTheChecksDataRead(t *testing.T) {
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			c, err := glue.Start(fakeEmitGlue(`"checks"`, tc.answer))
+			c, err := glue.Start(bmcgluetest.Fake(`{"language": "fake", "protocol": 3, "provides": ["checks"]}`, tc.answer))
 			if err != nil {
 				t.Fatal(err)
 			}

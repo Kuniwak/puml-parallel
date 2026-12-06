@@ -137,6 +137,64 @@ func TestSubstitute(t *testing.T) {
 	}
 }
 
+func TestSubstituteAll(t *testing.T) {
+	tests := map[string]struct {
+		f     Formula
+		bound map[Free]Term
+		want  Formula
+	}{
+		"replaces each variable at once": {
+			f:     and(eq(pre("x"), pre("y"))),
+			bound: map[Free]Term{pre("x"): pre("y"), pre("y"): pre("x")},
+			want:  and(eq(pre("y"), pre("x"))),
+		},
+		"touches only the given priming": {
+			f:     and(eq(post("x"), pre("x"))),
+			bound: map[Free]Term{pre("x"): pre("z")},
+			want:  and(eq(post("x"), pre("z"))),
+		},
+		"shifts a term's indices past the binders it goes under": {
+			f:     Exists{Hint: "k", Type: "T", Body: and(eq(Bound{0}, pre("x")))},
+			bound: map[Free]Term{pre("x"): Bound{0}},
+			want:  Exists{Hint: "k", Type: "T", Body: and(eq(Bound{0}, Bound{1}))},
+		},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			got := SubstituteAll(tt.f, tt.bound)
+
+			// Assert
+			if !AlphaEqual(got, tt.want) {
+				t.Errorf("SubstituteAll() = %#v, want %#v", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestShift(t *testing.T) {
+	tests := map[string]struct {
+		t     Term
+		depth int
+		want  Term
+	}{
+		"an index moves past the binders": {t: Bound{1}, depth: 2, want: Bound{3}},
+		"a free variable stays":           {t: pre("x"), depth: 2, want: pre("x")},
+		"indices inside a term move":      {t: Index{Map: Bound{0}, Key: pre("k")}, depth: 1, want: Index{Map: Bound{1}, Key: pre("k")}},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			got := Shift(tt.t, tt.depth)
+
+			// Assert
+			if got != tt.want {
+				t.Errorf("Shift() = %#v, want %#v", got, tt.want)
+			}
+		})
+	}
+}
+
 func TestBindingRefusesWhatBreaksItsPreconditions(t *testing.T) {
 	dangling := and(eq(Bound{0}, pre("x")))
 	tests := map[string]struct {

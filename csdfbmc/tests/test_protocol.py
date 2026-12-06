@@ -20,14 +20,6 @@ NEXT = {"text": ["", " == ", " + 1"], "holes": [0, 1], "primed": [True, False]}
 HELLO = {"language": "fake", "protocol": 3}
 
 
-def fake_handler(**given):
-    """atom_handler of a fake language, each capability not given its Null
-    Object and guard and post answering true and no valuation."""
-    return atom_handler("fake", **{"guard": lambda a, vs: True, "post": lambda a, vs: [], "symmetric": NO_SYMMETRIC, "lint": NO_LINT,
-                                   "lint_function": NO_LINT_FUNCTION, "inputs": NO_INPUTS, "rendering": NO_RENDERING,
-                                   "boundaries": NO_BOUNDARIES, **given})
-
-
 class WireEncodingTest(unittest.TestCase):
     def test_a_set_or_map_from_the_wire_keeps_values_of_other_kinds_apart(self):
         tests = {
@@ -111,6 +103,15 @@ class WireEncodingTest(unittest.TestCase):
         for wire in (float("nan"), float("inf"), -float("inf")):
             with self.subTest(wire=wire), self.assertRaises(ValueError):
                 from_wire(wire)
+
+
+def fake_handler(**services):
+    """atom_handler of a glue named fake answering services, a guard holding
+    and a post making no valuation, and the Null Object of every other
+    service."""
+    return atom_handler("fake", **{"guard": lambda a, vs: True, "post": lambda a, vs: [], "symmetric": NO_SYMMETRIC, "lint": NO_LINT,
+                                   "lint_function": NO_LINT_FUNCTION, "inputs": NO_INPUTS, "rendering": NO_RENDERING,
+                                   "boundaries": NO_BOUNDARIES, **services})
 
 
 def fake(answers: dict):
@@ -222,9 +223,6 @@ class CheckedTest(unittest.TestCase):
 class HandlerTest(unittest.TestCase):
     """A glue speaks protocol 3 after its hello agreed on it, and only that."""
 
-    def handle(self):
-        return fake_handler()
-
     def test_a_request_it_does_not_speak_is_refused(self):
         tests = {
             "a request before hello": (False, {"op": "guard", "atom": GREATER, "values": [[1, 2]]}, "hello"),
@@ -236,7 +234,7 @@ class HandlerTest(unittest.TestCase):
         for name, (greet, request, said) in tests.items():
             with self.subTest(name):
                 # Setup
-                handle = self.handle()
+                handle = fake_handler()
                 if greet:
                     handle({"op": "hello", "protocol": 3})
 
@@ -250,107 +248,71 @@ class HandlerTest(unittest.TestCase):
         for name, hello in {"protocol 1, named by none": {"op": "hello"}, "protocol 2": {"op": "hello", "protocol": 2}}.items():
             with self.subTest(name):
                 # Execute
-                answer = self.handle()(hello)
+                answer = fake_handler()(hello)
 
                 # Assert
                 self.assertIn("speaks protocol 3", answer.get("error", ""))
 
-    def test_a_glue_without_symmetric_supports_nothing(self):
-        # Execute
-        hello = self.handle()({"op": "hello", "protocol": 3})
+    def test_its_hello_lists_the_services_and_requests_it_is_given(self):
+        tests = {
+            "none": ({}, HELLO),
+            "lint": ({"lint": lambda a, role: None}, dict(HELLO, supports=["lint"])),
+            "lint and lint_function": ({"lint": lambda a, role: None, "lint_function": lambda a, role: None},
+                                       dict(HELLO, supports=["lint", "lint_function"])),
+            "boundaries": ({"boundaries": lambda a, role: None}, dict(HELLO, supports=["boundaries"])),
+            "rendering, with its marker versions": ({"rendering": RENDERING},
+                                                    dict(HELLO, provides=["evaluation", "rendering"], markers="2", reads=["1", "2"], supports=["lift"])),
+        }
+        for name, (services, want) in tests.items():
+            with self.subTest(name):
+                # Execute
+                hello = fake_handler(**services)({"op": "hello", "protocol": 3})
 
-        # Assert
-        self.assertEqual(HELLO, hello)
+                # Assert
+                self.assertEqual(want, hello)
 
 
 class LintHandlerTest(unittest.TestCase):
-    """A glue given lint lists it in its hello and answers whether an atom is
-    of its language, without values."""
+    """A glue given lint answers whether an atom is of its language, without
+    values; given lint_function, whether a next-state function is
+    (docs/NEXT_STATE_FUNCTIONS.md, Delegated to the glue)."""
 
-    def handle(self, lint):
-        handle = fake_handler(lint=lint)
-        handle({"op": "hello", "protocol": 3})
-        return handle
+    def test_lint_and_lint_function_say_whether_an_atom_is_of_the_language(self):
+        def of(a, role):
+            return None
 
-    def test_a_glue_with_lint_supports_it(self):
-        # Execute
-        hello = fake_handler(lint=lambda a, role: None)({"op": "hello", "protocol": 3})
+        def not_of(a, role):
+            return f"not a {role}"
 
-        # Assert
-        self.assertEqual(dict(HELLO, supports=["lint"]), hello)
-
-    def test_lint_says_whether_an_atom_is_of_the_language(self):
+        lint = {"op": "lint", "atom": GREATER, "role": "guard"}
+        lint_function = {"op": "lint_function", "atom": GREATER, "role": "post"}
         tests = {
-            "of the language": (lambda a, role: None, {"ok": True}),
-            "not of the language": (lambda a, role: f"not a {role}", {"ok": False, "why": "not a guard"}),
+            "lint, of the language": ({"lint": of}, lint, {"ok": True}),
+            "lint, not of the language": ({"lint": not_of}, lint, {"ok": False, "why": "not a guard"}),
+            "lint_function, of the language": ({"lint": of, "lint_function": of}, lint_function, {"ok": True}),
+            "lint_function, not of the language": ({"lint": of, "lint_function": not_of}, lint_function, {"ok": False, "why": "not a post"}),
         }
-        for name, (lint, want) in tests.items():
-            with self.subTest(name):
-                # Execute
-                answer = self.handle(lint)({"op": "lint", "atom": GREATER, "role": "guard"})
-
-                # Assert
-                self.assertEqual(want, answer)
-
-
-class LintFunctionHandlerTest(unittest.TestCase):
-    """A glue given lint_function lists it in its hello and says whether a
-    next-state function is of its language (docs/NEXT_STATE_FUNCTIONS.md,
-    Delegated to the glue)."""
-
-    def handle(self, lint_function):
-        return fake_handler(lint=lambda a, role: None, lint_function=lint_function)
-
-    def test_a_glue_with_lint_function_supports_it(self):
-        # Execute
-        hello = self.handle(lambda a, role: None)({"op": "hello", "protocol": 3})
-
-        # Assert
-        self.assertEqual(dict(HELLO, supports=["lint", "lint_function"]), hello)
-
-    def test_lint_function_says_whether_a_next_state_function_is_of_the_language(self):
-        tests = {
-            "of the language": (lambda a, role: None, {"ok": True}),
-            "not of the language": (lambda a, role: f"not a {role}", {"ok": False, "why": "not a post"}),
-        }
-        for name, (lint_function, want) in tests.items():
+        for name, (services, request, want) in tests.items():
             with self.subTest(name):
                 # Setup
-                handle = self.handle(lint_function)
+                handle = fake_handler(**services)
                 handle({"op": "hello", "protocol": 3})
 
                 # Execute
-                answer = handle({"op": "lint_function", "atom": GREATER, "role": "post"})
+                answer = handle(request)
 
                 # Assert
                 self.assertEqual(want, answer)
 
 
 class BoundariesHandlerTest(unittest.TestCase):
-    """A glue given boundaries lists it in its hello and answers the truth
+    """A glue given boundaries answers the truth
     structure of a guard atom for selecting tests (docs/GLUE_COMMANDS.md,
     Boundaries)."""
 
-    def handle(self, boundaries):
-        return fake_handler(boundaries=boundaries)
-
-    def test_a_glue_with_boundaries_supports_it(self):
-        # Execute
-        hello = self.handle(lambda a, role: None)({"op": "hello", "protocol": 3})
-
-        # Assert
-        self.assertEqual(dict(HELLO, supports=["boundaries"]), hello)
-
-    def test_a_glue_without_boundaries_does_not_support_it(self):
-        # Execute
-        hello = self.handle(NO_BOUNDARIES)({"op": "hello", "protocol": 3})
-
-        # Assert
-        self.assertEqual(HELLO, hello)
-
     def test_boundaries_answers_the_tree_of_the_atom_in_its_role(self):
         # Setup
-        handle = self.handle(lambda a, role: {"leaf": {"points": None}} if role == "guard" else None)
+        handle = fake_handler(boundaries=lambda a, role: {"leaf": {"points": None}} if role == "guard" else None)
         handle({"op": "hello", "protocol": 3})
         tests = {
             "a guard": ("guard", {"tree": {"leaf": {"points": None}}}),
@@ -367,6 +329,9 @@ class BoundariesHandlerTest(unittest.TestCase):
 
 MARKER = {"text": ["csdfbuiltin.eq(", ", ", ")"], "holes": [0, 1], "primed": [True, False]}
 LIFTED = {"eq": [{"arg": 0}, {"arg": 1}]}
+# A rendering rendering any form as MARKER and lifting MARKER alone, as LIFTED.
+RENDERING = Rendering(render=lambda form, role, primed: dict(MARKER, primed=primed), lift=lambda atom, role: LIFTED if atom == MARKER else None,
+                      markers="2", reads=("1", "2"))
 
 
 class LeavesTest(unittest.TestCase):
@@ -388,19 +353,8 @@ class LeavesTest(unittest.TestCase):
 
 
 class RenderingHandlerTest(unittest.TestCase):
-    """A glue given a rendering provides the service rendering: its hello
-    says so with the marker versions it renders and reads, and it answers
+    """A glue given a rendering provides the service rendering: it answers
     render and lift (docs/NO_BUILTIN_SYNTAX.md, Requests)."""
-
-    def handle(self, render=lambda form, role, primed: dict(MARKER, primed=primed), lift=lambda atom, role: LIFTED):
-        return fake_handler(rendering=Rendering(render=render, lift=lift, markers="2", reads=("1", "2")))
-
-    def test_its_hello_says_it_provides_rendering_and_its_marker_versions(self):
-        # Execute
-        hello = self.handle()({"op": "hello", "protocol": 3})
-
-        # Assert
-        self.assertEqual(dict(HELLO, provides=["evaluation", "rendering"], markers="2", reads=["1", "2"], supports=["lift"]), hello)
 
     def test_it_answers_render_and_lift(self):
         tests = {
@@ -411,7 +365,7 @@ class RenderingHandlerTest(unittest.TestCase):
         for name, (request, want) in tests.items():
             with self.subTest(name):
                 # Setup
-                handle = self.handle(lift=lambda atom, role: LIFTED if atom == MARKER else None)
+                handle = fake_handler(rendering=RENDERING)
                 handle({"op": "hello", "protocol": 3})
 
                 # Execute
@@ -635,10 +589,6 @@ class CommandTransportTest(unittest.TestCase):
         self.assertIn("killed in the middle of a request", str(cm.exception))
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class ChecksAnswerTest(unittest.TestCase):
     """The client refuses an answer to checks of another shape."""
 
@@ -667,3 +617,7 @@ class ChecksAnswerTest(unittest.TestCase):
                 # Execute, Assert
                 with self.assertRaisesRegex(EvaluatorError, "answered checks"):
                     client.checks({"csdf-checks": 1, "types": {}})
+
+
+if __name__ == "__main__":
+    unittest.main()

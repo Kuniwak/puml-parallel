@@ -3,7 +3,7 @@
 small diagrams."""
 import unittest
 
-from csdfbmc.checks import Checks
+from csdfbmc.checks import NO_CODE, Checks
 from csdfbmc.tests import fixture
 from csdfbmc.tests.fixture import atom, bound, edge, eq, exists, fld, idx
 from csdfbmc.tests.test_cone import MEMO, MEMO_TYPES
@@ -43,7 +43,7 @@ class CombinedTest(unittest.TestCase):
 
     def test_small_diagrams_find_the_same_with_the_reductions_combined(self):
         tests = {
-            "a memo nothing reads": (MEMO, Checks(types=MEMO_TYPES), {}, WITHOUT_SYMMETRY),
+            "a memo nothing reads": (MEMO, Checks(code=NO_CODE, types=MEMO_TYPES), {}, WITHOUT_SYMMETRY),
             "deadlocks among instances": (ONE_WAY, symmetric(), {}, WITH_SYMMETRY),
             "a cycle through every instance": (MEMBERS, symmetric(), {"avoid": "STOP"}, WITH_SYMMETRY),
             "a memo of an ID and a framed count": (NOTED, symmetric(types=dict(IDS, n=[0, 1])), {}, WITH_SYMMETRY),
@@ -52,7 +52,7 @@ class CombinedTest(unittest.TestCase):
             "the bound reached": (ONE_WAY, symmetric(types={"k": sample(["a", "b"], beyond=["c"])}), {}, WITH_SYMMETRY),
             "an empty post": (dict(ONE_WAY, edges=[OPEN, with_post(CLOSE, atom("${} in ()", fld(idx("m'", "k"), "cnt")))]), symmetric(), {}, WITH_SYMMETRY),
             "a tau cycle": (dict(MEMO, edges=MEMO["edges"][:1] + [edge("a", "a", "tau", post=[atom("$memo' == 1"), eq("n'", "n")])] + MEMO["edges"][2:]),
-                            Checks(types={}), {}, WITHOUT_SYMMETRY),
+                            Checks(code=NO_CODE, types={}), {}, WITHOUT_SYMMETRY),
         }
         for name, (d, checks, options, combinations) in tests.items():
             full = fixture.explorer(d, checks, **options).run()

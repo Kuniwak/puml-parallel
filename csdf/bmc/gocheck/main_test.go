@@ -2,7 +2,6 @@ package gocheck
 
 import (
 	"bytes"
-	"slices"
 	"strings"
 	"testing"
 
@@ -37,16 +36,16 @@ func TestMainRefusesWhatItCannotWalk(t *testing.T) {
 	}
 }
 
-func TestParseTakesTheReductionsInCsdfbmcsOrder(t *testing.T) {
+func TestParseTakesTheReductionsInAnyPlace(t *testing.T) {
 	tests := map[string]struct {
 		args []string
-		want []string
+		want reductions
 	}{
-		"none":                   {args: []string{"d.json"}, want: nil},
-		"the cone":               {args: []string{"d.json", "--cone"}, want: []string{"cone"}},
-		"por":                    {args: []string{"d.json", "--por"}, want: []string{"por"}},
-		"both, either way round": {args: []string{"--por", "d.json", "--cone"}, want: []string{"cone", "por"}},
-		"all three":              {args: []string{"--symmetry", "--por", "d.json", "--cone"}, want: []string{"cone", "por", "symmetry"}},
+		"none":                   {args: []string{"d.json"}, want: reductions{}},
+		"the cone":               {args: []string{"d.json", "--cone"}, want: reductions{cone: true}},
+		"por":                    {args: []string{"d.json", "--por"}, want: reductions{por: true}},
+		"both, either way round": {args: []string{"--por", "d.json", "--cone"}, want: reductions{cone: true, por: true}},
+		"all three":              {args: []string{"--symmetry", "--por", "d.json", "--cone"}, want: reductions{cone: true, por: true, symmetry: true}},
 	}
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {
@@ -57,9 +56,12 @@ func TestParseTakesTheReductionsInCsdfbmcsOrder(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if got := o.reductions(); !slices.Equal(got, tc.want) {
-				t.Errorf("got %v, want %v", got, tc.want)
+			if got := (reductions{cone: o.cone, por: o.por, symmetry: o.symmetry}); got != tc.want {
+				t.Errorf("got %+v, want %+v", got, tc.want)
 			}
 		})
 	}
 }
+
+// reductions are the reductions options ask for.
+type reductions struct{ cone, por, symmetry bool }

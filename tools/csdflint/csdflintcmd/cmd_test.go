@@ -3,13 +3,13 @@ package csdflintcmd_test
 import (
 	"encoding/csv"
 	"fmt"
-	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/lint"
+	"github.com/Kuniwak/puml-parallel/v14/internal/pythontest"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdflint/csdflintcmd"
 	"github.com/google/go-cmp/cmp"
@@ -22,7 +22,7 @@ func run(args ...string) (int, *cli.ProcInoutSpy) {
 }
 
 func TestNewMainFuncWritesOnlyTheHeaderForACleanDiagram(t *testing.T) {
-	// Arrange & Act
+	// Execute
 	exitStatus, spy := run(filepath.Join("testdata", "clean.puml"))
 
 	// Assert
@@ -37,11 +37,11 @@ func TestNewMainFuncWritesOnlyTheHeaderForACleanDiagram(t *testing.T) {
 }
 
 func TestNewMainFuncLeavesATauSelfTransitionToCsdflivelockfree(t *testing.T) {
-	// Arrange: a reachable tau cycle is what csdflivelockfree's IR says by
+	// Setup: a reachable tau cycle is what csdflivelockfree's IR says by
 	// structurally, so csdflint reports nothing of it.
 	path := filepath.Join("testdata", "selfloop.puml")
 
-	// Act
+	// Execute
 	exitStatus, spy := run(path)
 
 	// Assert: neither a warning nor a hint is a failure.
@@ -69,7 +69,7 @@ func TestNewMainFuncLeavesATauSelfTransitionToCsdflivelockfree(t *testing.T) {
 }
 
 func TestNewMainFuncFailsOnAnErrorButStillWritesTheFinding(t *testing.T) {
-	// Arrange & Act
+	// Execute
 	exitStatus, spy := run(filepath.Join("testdata", "syntaxerror.puml"))
 
 	// Assert
@@ -86,10 +86,10 @@ func TestNewMainFuncFailsOnAnErrorButStillWritesTheFinding(t *testing.T) {
 }
 
 func TestNewMainFuncRefusesAConstructOfTheToolsOwnSyntaxAsASyntaxError(t *testing.T) {
-	// Arrange
+	// Setup
 	path := filepath.Join("testdata", "oldsyntax.puml")
 
-	// Act
+	// Execute
 	exitStatus, spy := run(path)
 
 	// Assert
@@ -104,11 +104,11 @@ func TestNewMainFuncRefusesAConstructOfTheToolsOwnSyntaxAsASyntaxError(t *testin
 }
 
 func TestNewMainFuncLintsEveryFileGiven(t *testing.T) {
-	// Arrange
+	// Setup
 	clean := filepath.Join("testdata", "clean.puml")
 	selfLoop := filepath.Join("testdata", "observableloop.puml")
 
-	// Act
+	// Execute
 	exitStatus, spy := run(clean, selfLoop)
 
 	// Assert
@@ -122,12 +122,12 @@ func TestNewMainFuncLintsEveryFileGiven(t *testing.T) {
 }
 
 func TestNewMainFuncNamesStandardInputAsDash(t *testing.T) {
-	// Arrange
+	// Setup
 	cmdFunc := tools.NewCommandFunc(csdflintcmd.NewParseOptionsFunc(), csdflintcmd.NewMainFunc())
 	spy := cli.SpyProcInout()
 	spy.Stdin = strings.NewReader("@startuml\nstate \"s0\" as s0\n[*] --> s0\ns0 --> s0 : a\n@enduml\n")
 
-	// Act
+	// Execute
 	exitStatus := cmdFunc(nil, spy.New())
 
 	// Assert
@@ -152,10 +152,10 @@ func TestNewMainFuncListsEveryRuleOfTheCatalog(t *testing.T) {
 	}
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
-			// Arrange
+			// Setup
 			catalog := lint.Catalog()
 
-			// Act
+			// Execute
 			exitStatus, spy := run(tc.Args...)
 
 			// Assert
@@ -177,17 +177,15 @@ func TestNewMainFuncListsEveryRuleOfTheCatalog(t *testing.T) {
 // directory.
 func pythonGlue(t *testing.T) string {
 	t.Helper()
-	if _, err := exec.LookPath("python3"); err != nil {
-		t.Skip("python3 is not on the PATH")
-	}
+	pythontest.Require(t)
 	return "sh -c 'cd ../../.. && exec python3 -E -s -B -m csdfbmc.python_glue'"
 }
 
 func TestNewMainFuncReportsTheAtomsTheGlueDoesNotRead(t *testing.T) {
-	// Arrange
+	// Setup
 	path := filepath.Join("testdata", "atoms.puml")
 
-	// Act
+	// Execute
 	exitStatus, spy := run("-evaluator", pythonGlue(t), path)
 
 	// Assert
@@ -268,7 +266,7 @@ func TestNewMainFuncFailsWithTwoOnAGlueItCannotUse(t *testing.T) {
 	}
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
-			// Arrange & Act
+			// Execute
 			exitStatus, spy := run("-evaluator", tc.Evaluator, filepath.Join("testdata", "atoms.puml"))
 
 			// Assert
@@ -283,15 +281,13 @@ func TestNewMainFuncFailsWithTwoOnAGlueItCannotUse(t *testing.T) {
 }
 
 func TestNewMainFuncReadsTheAtomsThroughAGlueModule(t *testing.T) {
-	// Arrange: the embedded sources unpacked into a cache of the test's own.
-	if _, err := exec.LookPath("python3"); err != nil {
-		t.Skip("python3 is not on the PATH")
-	}
+	// Setup: the embedded sources unpacked into a cache of the test's own.
+	pythontest.Require(t)
 	cmdFunc := tools.NewCommandFunc(csdflintcmd.NewParseOptionsFunc(), csdflintcmd.NewMainFunc())
 	spy := cli.SpyProcInout()
 	spy.Env = map[string]string{"CSDFBMC_CACHE": t.TempDir()}
 
-	// Act
+	// Execute
 	exitStatus := cmdFunc([]string{"-evaluator-module", "csdfbmc.python_glue", filepath.Join("testdata", "atoms.puml")}, spy.New())
 
 	// Assert
@@ -304,41 +300,48 @@ func TestNewMainFuncReadsTheAtomsThroughAGlueModule(t *testing.T) {
 	}
 }
 
-func TestNewMainFuncRefusesAMalformedDisableWithStatus2(t *testing.T) {
-	// Arrange & Act
-	exitStatus, spy := run(filepath.Join("testdata", "unknowndisable.puml"))
-
-	// Assert
-	if exitStatus != 2 {
-		t.Errorf("want 2, got %d", exitStatus)
+func TestNewMainFuncSaysWhatItRefusesOrDoesNotLint(t *testing.T) {
+	unknownDisable := filepath.Join("testdata", "unknowndisable.puml")
+	promotion := filepath.Join("testdata", "promotion.puml")
+	tests := map[string]struct {
+		path       string
+		wantExit   int
+		wantStdout string
+		wantStderr string
+	}{
+		"a malformed disable is refused with status 2, naming its line (representative value)": {
+			path:       unknownDisable,
+			wantExit:   2,
+			wantStderr: "Error: " + unknownDisable + `:3: CSDF-LINT-DISABLE names the rule "no-such-rule", which csdflint does not have; csdflint -list-rules lists them` + "\n",
+		},
+		"a promotion source is said not to be linted, with no request to fix its syntax (representative value)": {
+			path:       promotion,
+			wantExit:   1,
+			wantStdout: "file\tstart_line\tend_line\trule\tseverity\tmessage\n" + promotion + "\t5\t5\tsyntax-error\tERROR\tThis file holds promotion directives, and csdflint does not lint a promotion source: its edges are not the whole of its behaviour. Lint the local diagrams it includes instead.\n",
+			wantStderr: "Error: csdflintcmd.NewMainFunc: the input has errors\n",
+		},
 	}
-	if !strings.Contains(spy.Stderr.String(), `unknowndisable.puml:3: CSDF-LINT-DISABLE names the rule "no-such-rule"`) {
-		t.Errorf("want the line named, got %q", spy.Stderr.String())
-	}
-}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			exitStatus, spy := run(tt.path)
 
-func TestNewMainFuncSaysAPromotionSourceIsNotLinted(t *testing.T) {
-	// Arrange
-	path := filepath.Join("testdata", "promotion.puml")
-
-	// Act
-	exitStatus, spy := run(path)
-
-	// Assert
-	if exitStatus != 1 {
-		t.Errorf("want 1, got %d", exitStatus)
-	}
-	out := spy.Stdout.String()
-	if !strings.Contains(out, "csdflint does not lint a promotion source") {
-		t.Errorf("want the finding to say a promotion source is not linted, got %q", out)
-	}
-	if strings.Contains(out, "Fix the syntax") {
-		t.Errorf("want no request to fix the syntax of a promotion source, got %q", out)
+			// Assert
+			if exitStatus != tt.wantExit {
+				t.Errorf("want %d, got %d", tt.wantExit, exitStatus)
+			}
+			if diff := cmp.Diff(tt.wantStdout, spy.Stdout.String()); diff != "" {
+				t.Errorf("stdout (-want +got):\n%s", diff)
+			}
+			if diff := cmp.Diff(tt.wantStderr, spy.Stderr.String()); diff != "" {
+				t.Errorf("stderr (-want +got):\n%s", diff)
+			}
+		})
 	}
 }
 
 func TestUsageSpeaksOfConstructsNotBuiltins(t *testing.T) {
-	// Act
+	// Execute
 	exitStatus, spy := run("-h")
 
 	// Assert: the tools' own syntax is gone but for what -rewrite reads.
@@ -350,5 +353,54 @@ func TestUsageSpeaksOfConstructsNotBuiltins(t *testing.T) {
 		if strings.Contains(usage, stale) {
 			t.Errorf("want no %q in the usage, got %q", stale, usage)
 		}
+	}
+}
+
+func TestNewMainFuncWritesThePostAndItsAnyValueAsTheDiagramSpellsThem(t *testing.T) {
+	type testCase struct {
+		Edge string
+		Want string // in the TSV, which quotes a message holding a double quote.
+	}
+
+	testCases := map[string]testCase{
+		"a post holding the Go glue's any_value is quoted as written (representative value)": {
+			Edge: `s0 --> s0 : a ; ; csdfbuiltin.AnyValue($m', "Nat")`,
+			Want: "-\t7\t7\tpost-leaves-variable-free\tHINT\t\"The edge `s0` -> `s0` on `a` has the post `csdfbuiltin.AnyValue($m', \"\"Nat\"\")`, which does not name `n'`",
+		},
+		"the choice is suggested as the Go glue's any_value (representative value)": {
+			Edge: "s0 --> s0 : a ; ; csdfbuiltin.Eq($m', $m)",
+			Want: "if the choice is intended, say so with any_value, such as `csdfbuiltin.AnyValue($n', \"\"Nat\"\")`.",
+		},
+	}
+
+	for name, testCase := range testCases {
+		t.Run(name, func(t *testing.T) {
+			// Setup: a diagram of the Go glue whose edge leaves n free.
+			cmdFunc := tools.NewCommandFunc(csdflintcmd.NewParseOptionsFunc(), csdflintcmd.NewMainFunc())
+			spy := cli.SpyProcInout()
+			spy.Stdin = strings.NewReader(strings.Join([]string{
+				"@startuml",
+				"' CSDF-LANGUAGE go 2",
+				`state "s0" as s0`,
+				"s0 : n ; Nat",
+				"s0 : m ; Nat",
+				"[*] --> s0 : csdfbuiltin.Eq($n', csdfbuiltin.Int(0)) ∧ csdfbuiltin.Eq($m', csdfbuiltin.Int(0))",
+				testCase.Edge,
+				"@enduml",
+				"",
+			}, "\n"))
+
+			// Execute
+			exitStatus := cmdFunc(nil, spy.New())
+
+			// Assert
+			if exitStatus != 0 {
+				t.Log(spy.Stderr.String())
+				t.Errorf("want 0, got %d", exitStatus)
+			}
+			if !strings.Contains(spy.Stdout.String(), testCase.Want) {
+				t.Errorf("want %q in\n%s", testCase.Want, spy.Stdout.String())
+			}
+		})
 	}
 }

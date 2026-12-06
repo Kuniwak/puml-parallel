@@ -85,18 +85,6 @@ class NaturalLanguageGlueTest(unittest.TestCase):
                     self.assertEqual(said is None, answer.get("ok"), answer)
                     self.assertIn(said or "", answer.get("why", ""))
 
-    def test_lint_refuses_a_role_it_does_not_know(self):
-        for language in LANGUAGES:
-            with self.subTest(language):
-                # Setup
-                h = handle(language)
-
-                # Execute
-                answer = h({"op": "lint", "atom": text_atom("$0 is positive", [False]), "role": "Post"})
-
-                # Assert
-                self.assertIn("'guard' or 'post'", answer.get("error", ""))
-
     def test_lint_function_says_why_a_next_state_function_is_not_of_the_glue(self):
         tests = {
             "a phrase": ("the states one more than $0", [False], None),
@@ -116,17 +104,22 @@ class NaturalLanguageGlueTest(unittest.TestCase):
                     self.assertEqual(said is None, answer.get("ok"), answer)
                     self.assertIn(said or "", answer.get("why", ""))
 
-    def test_lint_function_refuses_a_role_other_than_post(self):
+    def test_lint_and_lint_function_refuse_a_role_they_do_not_read(self):
+        tests = {
+            "lint, a role it does not know": ("lint", "$0 is positive", "Post", "'guard' or 'post'"),
+            "lint_function, a role other than post": ("lint_function", "the next of $0", "guard", "'post'"),
+        }
         for language in LANGUAGES:
-            with self.subTest(language):
-                # Setup
-                h = handle(language)
+            for name, (op, text, role, said) in tests.items():
+                with self.subTest(language=language, case=name):
+                    # Setup
+                    h = handle(language)
 
-                # Execute
-                answer = h({"op": "lint_function", "atom": text_atom("the next of $0", [False]), "role": "guard"})
+                    # Execute
+                    answer = h({"op": op, "atom": text_atom(text, [False]), "role": role})
 
-                # Assert
-                self.assertIn("'post'", answer.get("error", ""))
+                    # Assert
+                    self.assertIn(said, answer.get("error", ""))
 
     def test_an_unknown_language_is_refused(self):
         # Execute, Assert
@@ -271,8 +264,8 @@ class NaturalLanguageGlueTest(unittest.TestCase):
         # and an index by an index alike.
         from csdfbmc import nl_glue
         spelling = nl_glue.Spelling("en", nl_glue.MARKERS)
-        spelling.tokens = dict(spelling.tokens, index=nl_glue._tokens("{0} of {1}"))
-        text = nl_glue._joined(text_atom("{|$0 equals $1 of $2 of $3|}", [False] * 4))
+        spelling.tokens = dict(spelling.tokens, index=nl_glue.template_tokens("{0} of {1}"))
+        text = nl_glue.joined_text(text_atom("{|$0 equals $1 of $2 of $3|}", [False] * 4))
 
         # Execute, Assert
         with self.assertRaisesRegex(ValueError, "more than one reading"):

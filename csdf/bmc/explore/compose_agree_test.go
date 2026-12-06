@@ -62,10 +62,12 @@ func holdsConstructs(t *testing.T, data []byte) bool {
 		t.Fatal(err)
 	}
 	for _, f := range clauses {
-		for _, c := range f.Conjuncts {
-			if _, atom := c.(clause.Atom); !atom {
-				return true
-			}
+		needs, err := clause.NeedsStep2(f)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if needs {
+			return true
 		}
 	}
 	return false

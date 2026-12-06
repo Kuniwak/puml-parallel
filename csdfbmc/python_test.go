@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
+	"github.com/Kuniwak/puml-parallel/v14/internal/pythontest"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -21,10 +22,7 @@ import (
 // -B keeps bytecode out of the tree, where a release archive would pick it up.
 func python(t *testing.T) string {
 	t.Helper()
-	path, err := exec.LookPath("python3")
-	if err != nil {
-		t.Skip("python3 is not on the PATH")
-	}
+	path := pythontest.Require(t)
 	return path
 }
 
@@ -132,9 +130,15 @@ func TestPythonUnitTestsPass(t *testing.T) {
 	for _, module := range modules {
 		t.Run(filepath.Base(module), func(t *testing.T) {
 			t.Parallel()
+			// Setup
 			cmd := pythonCommand(t, csdfbmc.ModuleArgs("..", "unittest", "discover", "-s", "tests", "-t", "..", "-p", filepath.Base(module)))
 			cmd.Dir = "."
-			if out, err := cmd.CombinedOutput(); err != nil {
+
+			// Execute
+			out, err := cmd.CombinedOutput()
+
+			// Assert
+			if err != nil {
 				t.Fatalf("python unit tests failed: %v\n%s", err, out)
 			}
 		})
