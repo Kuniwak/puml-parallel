@@ -4,8 +4,6 @@ import (
 	"errors"
 	"flag"
 	"fmt"
-	"strconv"
-	"strings"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/cover"
@@ -131,23 +129,13 @@ func mainUniverse() cli.MainFunc[*universeOptions] {
 			items = ircover.NewWithGuards(opts.Diagram, guards)
 		}
 		for _, names := range items.Same() {
-			fmt.Fprintf(inout.Stderr, "warning: edges %s are the same edge; counted as one item\n", quotedList(names))
+			fmt.Fprintf(inout.Stderr, "warning: edges %s are the same edge; counted as one item\n", tools.QuotedList(names))
 		}
 		if err := cover.WriteKeys(inout.Stdout, items.Universe()); err != nil {
 			return fmt.Errorf("csdfircovercmd.mainUniverse: %w", err)
 		}
 		return nil
 	}
-}
-
-// quotedList is names quoted and joined as "a", "b" and "c".
-func quotedList(names []string) string {
-	quoted := make([]string, len(names))
-	for i, n := range names {
-		quoted[i] = strconv.Quote(n)
-	}
-	last := len(quoted) - 1
-	return strings.Join(quoted[:last], ", ") + " and " + quoted[last]
 }
 
 // guardTrees are, per edge of d, the truth structures of the conjuncts of
