@@ -131,16 +131,11 @@ func TestUncutBoundHolesAsTheSharedCasesSay(t *testing.T) {
 			if tt.Builtin {
 				f = clause.Builtin{Op: clause.OpEq, Args: []clause.Term{clause.Free{Name: "n"}, terms[0]}}
 			} else {
-				var parts []clause.Part
-				for i, piece := range w.Text {
-					if i > 0 {
-						parts = append(parts, clause.Hole{Term: terms[w.Holes[i-1]]})
-					}
-					if piece != "" {
-						parts = append(parts, clause.Text(piece))
-					}
+				atom, err := clause.AtomOf(w.Text, w.Holes, terms)
+				if err != nil {
+					t.Fatal(err)
 				}
-				f = clause.Atom{Parts: parts}
+				f = atom
 			}
 			for i := len(tt.Within) - 1; i >= 0; i-- {
 				f = clause.Exists{Hint: tt.Within[i], Type: "N", Body: clause.And{Conjuncts: []clause.Formula{f}}}
