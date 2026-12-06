@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io/fs"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -99,9 +98,6 @@ func ScriptsCacheDir() string {
 	}
 	return filepath.Join(dir, "csdfreplweb", "scripts")
 }
-
-// BundledScripts is the Source of the scripts replweb carries as they are.
-func BundledScripts() (fs.FS, error) { return replweb.BundledScripts(), nil }
 
 func newMainFunc(render RenderSVG, chooseEngine ChooseEngine, chooseScripts ChooseScripts) cli.MainFunc[*Options] {
 	return func(opts *Options, inout *cli.ProcInout) error {

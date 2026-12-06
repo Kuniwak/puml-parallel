@@ -131,5 +131,9 @@ func TestMainGivesTheAnimatorOfADiagramWithChecksTheCheckerOfIt(t *testing.T) {
 	}
 }
 
-// fakeScripts gives the scripts replweb carries, compiling none.
-func fakeScripts(*Options) scriptload.Source { return csdfreplwebcmd.BundledScripts }
+// fakeScripts gives the scripts of a page, compiled by the tsc of the work
+// tree and kept under its node_modules/.cache, so that a run compiles them
+// once.
+func fakeScripts(*Options) scriptload.Source {
+	return csdfreplwebcmd.ScriptsOf([]string{"../../../node_modules/.bin/tsc"}, "../../../node_modules/.cache/csdf-go-test-scripts")
+}

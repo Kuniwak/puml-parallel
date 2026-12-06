@@ -426,8 +426,12 @@ func TestMainCarriesTheGoGlueCompiledToWebAssembly(t *testing.T) {
 	}
 }
 
-// fakeScripts gives the scripts replweb carries, compiling none.
-func fakeScripts(*Options) scriptload.Source { return BundledScripts }
+// fakeScripts gives the scripts of a page, compiled by the tsc of the work
+// tree and kept under its node_modules/.cache, so that a run compiles them
+// once.
+func fakeScripts(*Options) scriptload.Source {
+	return ScriptsOf([]string{"../../../node_modules/.bin/tsc"}, "../../../node_modules/.cache/csdf-go-test-scripts")
+}
 
 func TestScriptsOfCompilesTheScriptsReplwebCarries(t *testing.T) {
 	tsc, err := filepath.Abs("../../../node_modules/.bin/tsc")

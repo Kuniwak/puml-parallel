@@ -18,6 +18,22 @@ func repoTsc(t *testing.T) []string {
 	return []string{tsc}
 }
 
+// compiledScripts are the scripts of a page, compiled by the tsc of the work
+// tree and kept under its node_modules/.cache, so that a run compiles them
+// once.
+func compiledScripts(t *testing.T) fs.FS {
+	t.Helper()
+	cache, err := filepath.Abs("../../node_modules/.cache/csdf-go-test-scripts")
+	if err != nil {
+		t.Fatal(err)
+	}
+	scripts, err := scriptload.Tsc{Cmd: repoTsc(t), Sources: ScriptSources(), CacheDir: cache}.Source()()
+	if err != nil {
+		t.Fatal(err)
+	}
+	return scripts
+}
+
 func TestScriptSourcesCompileToEveryScriptAPageRuns(t *testing.T) {
 	scripts, err := scriptload.Tsc{Cmd: repoTsc(t), Sources: ScriptSources()}.Source()()
 	if err != nil {

@@ -36,16 +36,12 @@ var appScripts = []string{
 // ScriptSources are the sources of the scripts of a page, a TypeScript
 // project whose tsconfig.json is at its root, which tsc compiles to the
 // scripts KitOf and WriteStaticPage read (scriptload.Tsc).
-func ScriptSources() fs.FS { return BundledScripts() }
-
-// BundledScripts are the scripts of a page csdfreplweb carries, by name
-// (app.js, worker.js, ...), as KitOf and WriteStaticPage read them.
-func BundledScripts() fs.FS {
-	scripts, err := fs.Sub(assets, "assets")
+func ScriptSources() fs.FS {
+	sources, err := fs.Sub(assets, "assets")
 	if err != nil {
-		panic(fmt.Sprintf("replweb.BundledScripts: %v", err))
+		panic(fmt.Sprintf("replweb.ScriptSources: %v", err))
 	}
-	return scripts
+	return sources
 }
 
 // Engine is the exploration engine a page carries: the gzipped WebAssembly
