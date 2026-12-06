@@ -71,18 +71,15 @@ for (const [cls, part, kind, want] of paints) {
   });
 }
 
-const unpainted: [string, string, Part | undefined][] = [
-  ["a part its class has not", "entity", "connector"],
-  ["no part", "entity", undefined],
-  ["a class of no parts", "ghost", "body"],
+const refusedShapes: [string, string, string, Part | undefined, RegExp][] = [
+  ["of a part its class has not, rather than draw it black", "entity", "rect", "connector", /has no paint/],
+  ["of no part, rather than draw it black", "entity", "rect", undefined, /has no paint/],
+  ["of a class of no parts, rather than draw it black", "ghost", "rect", "body", /has no paint/],
+  ["of no kind it draws, rather than leave it out", "start_entity", "circle", "dot", /a shape of the kind "circle" is no kind render draws/],
 ];
 
-for (const [name, cls, part] of unpainted) {
-  test(`render refuses a shape of ${name}, rather than draw it black`, () => {
-    assert.throws(() => drawn(cls, "rect", part), /has no paint/);
+for (const [name, cls, kind, part, want] of refusedShapes) {
+  test(`render refuses a shape ${name}`, () => {
+    assert.throws(() => drawn(cls, kind, part), want);
   });
 }
-
-test("render refuses a shape of no kind it draws, rather than leave it out", () => {
-  assert.throws(() => drawn("start_entity", "circle", "dot"), /a shape of the kind "circle" is no kind render draws/);
-});
