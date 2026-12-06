@@ -458,6 +458,12 @@ func TestUnmarshalDiagramRefuses(t *testing.T) {
 		edit func(map[string]any)
 		want string
 	}{
+		"a guard on an end edge": {
+			edit: func(v map[string]any) {
+				v["ends"].([]any)[0].(map[string]any)["guard"] = v["edges"].([]any)[0].(map[string]any)["guard"]
+			},
+			want: "has a guard, which an end edge does not have",
+		},
 		"another version": {
 			edit: func(v map[string]any) { v["version"] = 1 },
 			want: "version 1, but this reads version 3",
