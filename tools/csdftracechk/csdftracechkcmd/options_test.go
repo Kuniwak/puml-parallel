@@ -89,6 +89,17 @@ func TestNewParseOptionsFuncOK(t *testing.T) {
 				Traces:  []tools.FileInput{okTrace},
 			},
 		},
+		"-expect absent under -reading may": {
+			Args: []string{"-reading", "may", "-expect", "absent", filepath.Join("testdata", "a.puml"), okTrace.Name},
+			Expected: &Options{
+				Common:  tools.NewCommonOptionsDefault(),
+				Match:   tracechk.MatchNameExact,
+				Reading: tracechk.ReadingMay,
+				Expect:  tracechk.ExpectAbsent,
+				Diagram: []byte(diagram),
+				Traces:  []tools.FileInput{okTrace},
+			},
+		},
 	}
 
 	for name, testCase := range testCases {
@@ -121,12 +132,14 @@ func TestNewParseOptionsFuncNG(t *testing.T) {
 
 	puml := filepath.Join("testdata", "a.puml")
 	testCases := map[string]testCase{
-		"no arguments":          {Args: []string{}},
-		"diagram without trace": {Args: []string{puml}},
-		"unknown match rule":    {Args: []string{"-match", "bogus", puml, filepath.Join("testdata", "ok.tsv")}},
-		"unknown reading":       {Args: []string{"-reading", "bogus", puml, filepath.Join("testdata", "ok.tsv")}},
-		"missing trace file":    {Args: []string{puml, filepath.Join("testdata", "missing.tsv")}},
-		"trace from stdin":      {Args: []string{puml, "-"}},
+		"no arguments":                          {Args: []string{}},
+		"diagram without trace":                 {Args: []string{puml}},
+		"unknown match rule":                    {Args: []string{"-match", "bogus", puml, filepath.Join("testdata", "ok.tsv")}},
+		"unknown reading":                       {Args: []string{"-reading", "bogus", puml, filepath.Join("testdata", "ok.tsv")}},
+		"unknown expectation":                   {Args: []string{"-reading", "may", "-expect", "bogus", puml, filepath.Join("testdata", "ok.tsv")}},
+		"-expect absent under the must reading": {Args: []string{"-expect", "absent", puml, filepath.Join("testdata", "ok.tsv")}},
+		"missing trace file":                    {Args: []string{puml, filepath.Join("testdata", "missing.tsv")}},
+		"trace from stdin":                      {Args: []string{puml, "-"}},
 		"diagram and -traces both from stdin": {
 			Stdin: "path\n" + filepath.Join("testdata", "ok.tsv") + "\n",
 			Args:  []string{"-traces", "-", "-"},

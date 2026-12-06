@@ -17,6 +17,7 @@ type Options struct {
 	Glue    csdfbmc.GlueCommand
 	Match   tracechk.MatchName
 	Reading tracechk.Reading
+	Expect  tracechk.Expect
 	Diagram []byte
 	// Traces are the trace TSVs as read; they are parsed by the main function.
 	Traces []tools.FileInput
@@ -106,6 +107,22 @@ its prefix, so a shown refusal whose obligation holds makes the prefix and
 the refused events a stable failure of the diagram; several refusals are
 several such failures, each of its own prefix.
 
+What each trace with its refusals is expected to be is chosen by -expect:
+
+  member  one of the diagram (default)
+  absent  not one of the diagram: the trace is no trace of it, or some
+          refusal is no failure of its prefix; this needs -reading may,
+          under which both are memberships
+
+Under absent, a trace rejected, or stating a refusal the diagram cannot
+make whatever its guards, is reported as ABSENT. A trace accepted with every
+refusal shown is reported as PRESENT, with the condition under which it is
+absent after all: the obligation of its runs or of some refusal fails. A
+trace with a refusal not shown is reported as REFUSAL NOT SHOWN, with the
+condition that it is absent if, out of every state listed under that
+refusal, some listed edge is enabled. The prompt asks for ABSENT or PRESENT,
+and the exit status is 1 when some trace is PRESENT and 0 otherwise.
+
 Events are free-form text and their notation is not fixed, so the way a trace
 event is looked up in the diagram is one of two simple rules chosen by -match:
 
@@ -134,6 +151,7 @@ Examples:
   $ csdftracechk examples/csdfparallel/vending_machine.puml trace.tsv
   $ csdftracechk -match prefix examples/csdfparallel/vending_machine.puml trace1.tsv trace2.tsv
   $ csdftracechk -reading may examples/csdfparallel/vending_machine.puml trace.tsv
+  $ csdftracechk -reading may -expect absent examples/csdfparallel/vending_machine.puml outside.tsv
   $ csdfparallel -sync 'insert?coin' a.puml b.puml | csdftracechk - trace.tsv
   $ (echo path; find traces -name '*.tsv') | csdftracechk -traces - examples/csdfparallel/vending_machine.puml
 `)
@@ -144,6 +162,9 @@ Examples:
 
 		var reading string
 		flags.StringVar(&reading, "reading", "must", "what a trace being one of the diagram means: must|may")
+
+		var expect string
+		flags.StringVar(&expect, "expect", "member", "what each trace with its refusals is expected to be: member|absent (absent needs -reading may)")
 
 		var traceList string
 		tools.DeclareTraceListOption(flags, &traceList)
@@ -180,6 +201,14 @@ Examples:
 			return nil, fmt.Errorf("csdftracechkcmd.NewParseOptionsFunc: %w", err)
 		}
 
+		e, err := tracechk.ParseExpect(expect)
+		if err != nil {
+			return nil, fmt.Errorf("csdftracechkcmd.NewParseOptionsFunc: %w", err)
+		}
+		if e == tracechk.ExpectAbsent && r != tracechk.ReadingMay {
+			return nil, errors.New("csdftracechkcmd.NewParseOptionsFunc: -expect absent needs -reading may: the must reading is no membership whose absence could be stated")
+		}
+
 		rest := flags.Args()
 		if len(rest) < 1 {
 			return nil, errors.New("csdftracechkcmd.NewParseOptionsFunc: want a diagram")
@@ -194,6 +223,6 @@ Examples:
 		if err != nil {
 			return nil, fmt.Errorf("csdftracechkcmd.NewParseOptionsFunc: %w", err)
 		}
-		return &Options{Glue: glue, Common: commonOpts, Match: m, Reading: r, Diagram: diagram, Traces: traces}, nil
+		return &Options{Glue: glue, Common: commonOpts, Match: m, Reading: r, Expect: e, Diagram: diagram, Traces: traces}, nil
 	}
 }

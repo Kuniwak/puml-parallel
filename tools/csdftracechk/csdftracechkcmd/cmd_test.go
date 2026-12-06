@@ -97,6 +97,27 @@ func TestNewMainFunc(t *testing.T) {
 			WantExit:   1,
 			WantStdout: []string{": REJECTED", "so no run of the diagram performs the trace"},
 		},
+		"-expect absent exits 0 when no run performs the trace": {
+			Args:       []string{"-reading", "may", "-expect", "absent", filepath.Join("testdata", "forked.puml"), filepath.Join("testdata", "q.tsv")},
+			WantExit:   0,
+			WantStdout: []string{": ABSENT"},
+		},
+		"-expect absent exits 1 when some trace is present with every guard true": {
+			Args:       []string{"-reading", "may", "-expect", "absent", filepath.Join("testdata", "forked.puml"), filepath.Join("testdata", "q.tsv"), filepath.Join("testdata", "pq.tsv")},
+			WantExit:   1,
+			WantStdout: []string{": ABSENT", ": PRESENT when every guard is true", "Absent iff: "},
+			WantStderr: []string{"present"},
+		},
+		"-expect absent exits 0 when a refusal is not shown": {
+			Args:       []string{"-reading", "may", "-expect", "absent", filepath.Join("testdata", "guarded.puml"), filepath.Join("testdata", "notshown.tsv")},
+			WantExit:   0,
+			WantStdout: []string{": REFUSAL NOT SHOWN when every guard is true", "## Absence"},
+		},
+		"-expect absent under the must reading is refused": {
+			Args:       []string{"-expect", "absent", filepath.Join("testdata", "forked.puml"), filepath.Join("testdata", "q.tsv")},
+			WantExit:   1,
+			WantStderr: []string{"-reading may"},
+		},
 		"a malformed trace is an error naming the file": {
 			Args:       []string{diagram, diagram},
 			WantExit:   1,
