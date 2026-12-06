@@ -179,6 +179,7 @@ from __future__ import annotations
 import importlib
 import json
 import math
+import os
 import subprocess
 import weakref
 from dataclasses import dataclass
@@ -455,13 +456,21 @@ class Rendering:
 NO_RENDERING = None
 
 
+MESSAGES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "messages", "messages.json")
+"""The texts the glues give alike, in every language a glue is written in
+(csdfbmc/messages)."""
+
+with open(MESSAGES, encoding="utf-8") as _f:
+    WHY_READS_AFTER_STEP = json.load(_f)["why_reads_after_step"]
+
+
 def read_after_step(atom: dict) -> str | None:
     """Why the atom, a next-state function, is refused for its primed
     holes, which read a value after the step that it returns instead; None
     when it has none. lint_function checks it before the atom
     (docs/NEXT_STATE_FUNCTIONS.md, Delegated to the glue)."""
     if True in atom["primed"]:
-        return "is a next-state function reading a value after the step, which it returns instead"
+        return WHY_READS_AFTER_STEP
     return None
 
 
