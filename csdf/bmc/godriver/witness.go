@@ -45,7 +45,8 @@ func parseWitness(args []string, stderr io.Writer) (*witnessOptions, error) {
 
 // mainWitness is the witness search: it searches the witnesses of m by
 // args and writes them under the directory --witness gives, listing them
-// on stdout (witness.Write); the exit status: 0 when written, 2 when m
+// on stdout (witness.Write), warning on stderr of what has no witness
+// (witness.Witnesses.Warnings); the exit status: 0 when written, 2 when m
 // lacks the edge labels or the search failed.
 func mainWitness(args []string, stdout, stderr io.Writer, m model.Model, needs model.Needs) int {
 	o, err := parseWitness(args, stderr)
@@ -67,11 +68,14 @@ func mainWitness(args []string, stdout, stderr io.Writer, m model.Model, needs m
 	}
 	w, err := witness.Search(m, labels, o.maxStates, o.jobs)
 	if err == nil {
-		err = witness.Write(o.dir, w, labels.Edges(), o.maxStates, stdout, stderr)
+		err = witness.Write(o.dir, w, stdout)
 	}
 	if err != nil {
 		fmt.Fprintln(stderr, err)
 		return 2
+	}
+	for _, line := range w.Warnings(labels.Edges(), o.maxStates) {
+		fmt.Fprintln(stderr, line)
 	}
 	return 0
 }
