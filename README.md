@@ -670,7 +670,6 @@ checkout. The rules are:
 | --- | --- | --- |
 | `syntax-error` | `ERROR` | a file the reader refuses, at the line it stopped, or at the line of the edge whose clause it refused |
 | `self-transition-divergence` | `WARN` | a `tau` edge on a cycle of `tau` edges the start reaches, so the diagram may diverge |
-| `self-transition-post-breaks-guard` | `HINT` | a self-transition whose post does not keep a state variable its guard reads, so it may be two states written as one |
 | `post-leaves-variable-free` | `HINT` | an edge, the start edge included, whose post never names a variable `v` of its target as `v'`, so after the step `v` may be any value of its type (`docs/NO_BUILTIN_SYNTAX.md` gives the coming change of how a post is read) |
 | `atom-not-in-language` | `ERROR` | with a glue answering `lint` only, an atom the glue's `lint` refuses; what it checks differs by glue (docs/GLUE_CAPABILITIES.md) |
 | `atom-language-unchecked` | `HINT` | with a glue that does not answer `lint` only, once per file at its first atom: the atoms are not checked against the glue's language; of no edge, so no line disables it |
@@ -685,13 +684,6 @@ under an `exists`. Any other `tau` cycle is reported, since only its atoms say
 whether it can run forever; `csdflivelockfree` settles that. A self-loop on an
 observable event is not divergence and is not reported.
 
-`self-transition-post-breaks-guard` stays silent only when it is sure the post
-keeps the guard: every state variable the guard reads is kept by an `eq`
-(`csdfbuiltin.Eq($v', $v)`) or a `frame` with no key (`csdfbuiltin.Frame($v',
-$v)`) in the post. An atom reads only its holes, so the guard then
-holds again on the same event. A field of the event or a constant the guard
-reads is not the state's and needs no keeping. An omitted post keeps nothing.
-
 `post-leaves-variable-free` counts a variable as named when `v'` occurs
 anywhere in a term the post reads: in a hole of an atom, in an `eq`, a `frame`,
 an `update` or an `at`, as a key or an argument of a function. A post that names no `v'` lets
@@ -702,14 +694,12 @@ which names `v'` and silences the rule; the finding suggests that form with the
 variable's type and a name apart from those the edge reads. An atom naming
 `v'` silences the rule as well, but it is not suggested: csdfirbmc refuses an atom
 it cannot decide, and an atom is an environment function. On the start edge the variables
-are those of the start state, and the finding asks for a start value. A
-self-transition may be reported by both this rule and
-`self-transition-post-breaks-guard`: one says the step forgets a value, the
-other that the guard may not hold again.
+are those of the start state, and the finding asks for a start value.
 
 `self-transition-repeatable` evaluates no atom, so it reports every
-observable self-transition whatever its guard, and stays apart from
-`self-transition-post-breaks-guard`.
+observable self-transition whatever its guard. No rule judges whether a
+self-transition's post keeps its guard: that is a judgement of values, and
+no glue can make it from the syntax of the atoms.
 
 A diagram recording `' CSDF-POST-MODE next-state-func` is read by
 csdflint alone; every other tool refuses it. There a post is a next-state
@@ -718,9 +708,7 @@ function, which returns the states after the step
 judge it so: `post-leaves-variable-free` reports no free variable, since a
 function gives every variable, but an `ERROR` for an edge, the start edge
 included, whose target has variables and whose post names no function,
-since such a post keeps nothing; `self-transition-post-breaks-guard` does not evaluate the
-function, so a self-transition whose guard reads a state variable is a
-`HINT` saying the guard is not checked under next-state-func; and
+since such a post keeps nothing; and
 `atom-not-in-language` asks the glue of the guards alone, each post a
 `HINT` saying it is not checked. The other rules do not read posts.
 

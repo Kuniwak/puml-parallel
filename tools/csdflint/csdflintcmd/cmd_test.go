@@ -36,9 +36,10 @@ func TestNewMainFuncWritesOnlyTheHeaderForACleanDiagram(t *testing.T) {
 	}
 }
 
-func TestNewMainFuncReportsBothSelfTransitionFindingsAndSucceeds(t *testing.T) {
-	// Arrange: the tau self-transition has both a guard and a post, so both
-	// rules fire.
+func TestNewMainFuncReportsTheTauSelfTransitionOnlyAsDivergenceAndSucceeds(t *testing.T) {
+	// Arrange: the tau self-transition has a guard and a post that does not
+	// keep what the guard reads; only the divergence is reported, as no rule
+	// judges whether a post keeps a guard.
 	path := filepath.Join("testdata", "selfloop.puml")
 
 	// Act
@@ -63,7 +64,6 @@ func TestNewMainFuncReportsBothSelfTransitionFindingsAndSucceeds(t *testing.T) {
 	want := [][]string{
 		{"file", "start_line", "end_line", "rule", "severity"},
 		{path, "6", "6", "self-transition-divergence", "WARN"},
-		{path, "6", "6", "self-transition-post-breaks-guard", "HINT"},
 	}
 	if diff := cmp.Diff(want, got); diff != "" {
 		t.Error(diff)
@@ -118,8 +118,8 @@ func TestNewMainFuncLintsEveryFileGiven(t *testing.T) {
 		t.Log(spy.Stderr.String())
 		t.Errorf("want 0, got %d", exitStatus)
 	}
-	if got := strings.Count(spy.Stdout.String(), selfLoop+"\t"); got != 2 {
-		t.Errorf("want 2 findings of %s, got %d", selfLoop, got)
+	if got := strings.Count(spy.Stdout.String(), selfLoop+"\t"); got != 1 {
+		t.Errorf("want 1 finding of %s, got %d", selfLoop, got)
 	}
 }
 
