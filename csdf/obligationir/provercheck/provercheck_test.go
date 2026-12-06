@@ -319,6 +319,36 @@ func TestIsabelleProvesTheRefinementOfAnInternalChoiceByAnExternalOne(t *testing
 	}
 }
 
+// TestLeanProvesTheRefinementOfAnInternalChoiceByAnExternalOne holds the
+// Lean proof of the obligation TestIsabelleProvesTheRefinementOfAnInternalChoiceByAnExternalOne
+// holds, so that the two libraries agree: refines_f proved, the reverse
+// proved false, and neither resting on sorry.
+func TestLeanProvesTheRefinementOfAnInternalChoiceByAnExternalOne(t *testing.T) {
+	leanDir := requireEnv(t, proverLean, envLean)
+	const (
+		proofPath = "testdata/Choice_Refinement_Proved.lean"
+		theorem   = "theorem refines_f : refFfix SpecProc ImplProc := by"
+	)
+	o := refinementObligation(t, "refinement_choice_f", obligationir.IRRefinementModeStableFailure, "testdata/choice_spec.puml", "testdata/choice_impl.puml", supplied{})
+	src := shippedProof(t, proofPath, o.leanSrc, theorem+"\n  sorry", []string{theorem, "theorem not_refines_f_reverse : ¬ refFfix ImplProc SpecProc := by"}, []string{"sorry", "admit"})
+	src += "\n#print axioms Refinement_Obligation.refines_f\n#print axioms Refinement_Obligation.not_refines_f_reverse\n"
+	out, err := runLean(t, leanDir, filepath.Base(proofPath), src)
+	if err != nil {
+		t.Fatalf("lean rejected %s: %v\n%s", proofPath, err, out)
+	}
+	if diags := unexpectedLeanDiagnostics(out); len(diags) > 0 {
+		t.Errorf("lean reported %v on %s", diags, proofPath)
+	}
+	for _, line := range strings.Split(out, "\n") {
+		if strings.Contains(line, "depends on axioms") && strings.Contains(line, "sorryAx") {
+			t.Errorf("a proof of %s rests on sorry: %s", proofPath, line)
+		}
+	}
+	if strings.Count(out, "depends on axioms") != 2 {
+		t.Errorf("lean printed the axioms of %d theorems, want 2:\n%s", strings.Count(out, "depends on axioms"), out)
+	}
+}
+
 // shippedProof reads the proof at path and checks that it is the generated
 // obligation with stated, the theorem left unproved, replaced by a proof:
 // one that states each of theorems and holds none of unproved. refines_f
