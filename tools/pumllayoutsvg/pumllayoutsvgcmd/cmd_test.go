@@ -58,10 +58,14 @@ func TestNewMainFuncRefuses(t *testing.T) {
 		stdin string
 		want  string
 	}{
-		"no JSON":                    {stdin: "@startuml\n@enduml\n", want: "JSON"},
-		"another kind":               {stdin: `{"kind": "csdf-syntax-tree", "version": 1}`, want: `"puml-layout"`},
-		"a version gone":             {stdin: `{"kind": "puml-layout", "version": 1}`, want: "version 1"},
-		"a version to come":          {stdin: `{"kind": "puml-layout", "version": 3}`, want: "version 3"},
+		"no JSON":           {stdin: "@startuml\n@enduml\n", want: "JSON"},
+		"another kind":      {stdin: `{"kind": "csdf-syntax-tree", "version": 1}`, want: `"puml-layout"`},
+		"a version gone":    {stdin: `{"kind": "puml-layout", "version": 1}`, want: "version 1"},
+		"a version to come": {stdin: `{"kind": "puml-layout", "version": 3}`, want: "version 3"},
+		"a path short of points": {
+			stdin: `{"kind": "puml-layout", "version": 2, "groups": [{"class": "link", "id": "lnk0001", "shapes": [{"kind": "path", "part": "line", "d": [{"op": "C", "pts": []}]}]}]}`,
+			want:  `groups[0] (lnk0001) shapes[0] d[0]: a path starts with the segment "C", not "M"`,
+		},
 		"a runtime that fails":       {args: []string{"-js-cmd", "false"}, stdin: drawing, want: "-js-cmd"},
 		"a command line of no words": {args: []string{"-js-cmd", "node '"}, stdin: drawing, want: "-js-cmd"},
 	}

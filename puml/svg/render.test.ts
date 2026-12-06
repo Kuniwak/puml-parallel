@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import { render, type Doc, type Part, type Shape } from "./render.ts";
+import { render, type Doc, type Part, type Seg, type Shape } from "./render.ts";
 
 const TESTDATA = path.join(import.meta.dirname, "testdata");
 
@@ -81,5 +81,25 @@ const refusedShapes: [string, string, string, Part | undefined, RegExp][] = [
 for (const [name, cls, kind, part, want] of refusedShapes) {
   test(`render refuses a shape ${name}`, () => {
     assert.throws(() => drawn(cls, kind, part), want);
+  });
+}
+
+const at = { x: 0, y: 0 };
+
+// The paths render refuses, as layout.ReadDoc does, rather than write a path
+// of no points to draw through or of points it cannot have.
+const refusedPaths: [string, Shape["d"], RegExp][] = [
+  ["of no segment", [], /^Error: d: a path of no segment$/],
+  ["starting with no M", [{ op: "L", pts: [at] }], /^Error: d\[0\]: a path starts with the segment "L", not "M"$/],
+  ["of a segment of an op of no path", [{ op: "M", pts: [at] }, { op: "Z" as Seg["op"], pts: [] }], /^Error: d\[1\]: the segment "Z" is none of "M", "L" and "C"$/],
+  ["of a segment short of points", [{ op: "M", pts: [at] }, { op: "C", pts: [at] }], /^Error: d\[1\]: the segment "C" has 1 point\(s\), not 3$/],
+  ["of a segment of points too many", [{ op: "M", pts: [at, at] }], /^Error: d\[0\]: the segment "M" has 2 point\(s\), not 1$/],
+];
+
+for (const [name, d, want] of refusedPaths) {
+  test(`render refuses a path ${name}`, () => {
+    const doc = { ...empty, groups: [{ class: "link", id: "g", box, shapes: [{ kind: "path" as const, part: "line" as const, d }] }] };
+
+    assert.throws(() => render(doc), (e: Error) => want.test(String(e)));
   });
 }

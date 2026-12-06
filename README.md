@@ -630,6 +630,13 @@ $ csdfreplweb -puml-exec "sh -c 'csdfdecorate -lang ja -includes \"\$(mktemp -d)
     examples/csdfpromote/OPENCLOSE.puml > OPENCLOSE.html
 ```
 
+A drawing edited by hand is read as it is written: `pumllayoutsvg` and
+`pumllayoutsync` refuse one with a path of no segment, one that does not
+start with `M`, or a segment of another op than `M`, `L` and `C` or of
+another number of points than it takes (1, 1 and 3), naming where it is,
+such as `groups[4] (lnk0002) shapes[0] d[1]: the segment "C" has 1
+point(s), not 3`; `render.ts` refuses it alike.
+
 A drawing is meant to be edited as it is, and `pumllayoutsync` (beta)
 checks one, edited or not, against the PlantUML it carries: it writes, as
 `csdflint` does, a TSV table of each state and edge the source has and the

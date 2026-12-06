@@ -15,6 +15,13 @@ func TestReadDocReadsADocOfThisKindAndVersion(t *testing.T) {
 	}
 }
 
+// withPath is a drawing of one link whose second shape is a path of the
+// segments d, as JSON.
+func withPath(d string) string {
+	return `{"kind": "puml-layout", "version": 2, "groups": [{"class": "link", "id": "lnk0001", "shapes": [` +
+		`{"kind": "text", "part": ""}, {"kind": "path", "part": "line", "d": ` + d + `}]}]}`
+}
+
 func TestReadDocRefuses(t *testing.T) {
 	tests := map[string]struct {
 		raw  string
@@ -24,6 +31,26 @@ func TestReadDocRefuses(t *testing.T) {
 		"another kind":       {raw: `{"kind": "csdf-syntax-tree", "version": 1}`, want: `the input is of the kind "csdf-syntax-tree", not "puml-layout"`},
 		"a version to come":  {raw: `{"kind": "puml-layout", "version": 3}`, want: "the input is of version 3, and this package reads version 2"},
 		"the version before": {raw: `{"kind": "puml-layout", "version": 1}`, want: "the input is of version 1, and this package reads version 2"},
+		"a path of no segment": {
+			raw:  withPath(`[]`),
+			want: "groups[0] (lnk0001) shapes[1] d: a path of no segment",
+		},
+		"a path starting with no M": {
+			raw:  withPath(`[{"op": "L", "pts": [{"x": 1, "y": 1}]}]`),
+			want: `groups[0] (lnk0001) shapes[1] d[0]: a path starts with the segment "L", not "M"`,
+		},
+		"a segment of an op of no path": {
+			raw:  withPath(`[{"op": "M", "pts": [{"x": 0, "y": 0}]}, {"op": "Z", "pts": []}]`),
+			want: `groups[0] (lnk0001) shapes[1] d[1]: the segment "Z" is none of "M", "L" and "C"`,
+		},
+		"a segment short of points": {
+			raw:  withPath(`[{"op": "M", "pts": [{"x": 0, "y": 0}]}, {"op": "C", "pts": [{"x": 1, "y": 1}]}]`),
+			want: `groups[0] (lnk0001) shapes[1] d[1]: the segment "C" has 1 point(s), not 3`,
+		},
+		"a segment of points too many": {
+			raw:  withPath(`[{"op": "M", "pts": [{"x": 0, "y": 0}, {"x": 1, "y": 1}]}]`),
+			want: `groups[0] (lnk0001) shapes[1] d[0]: the segment "M" has 2 point(s), not 1`,
+		},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {

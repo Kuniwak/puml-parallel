@@ -179,12 +179,29 @@ function shape(s: Shape, p: Paint, font: Font): string {
 }
 
 // drawable is s, refused when it is of no kind render draws, which it
-// would otherwise leave out.
+// would otherwise leave out, or a path not as Seg says, which it would
+// otherwise write as no path SVG draws.
 function drawable(s: Shape): Shape {
   if (!(SHAPE_KINDS as readonly string[]).includes(s.kind)) {
     throw new Error(`a shape of the kind ${JSON.stringify(s.kind)} is no kind render draws`);
   }
+  if (s.kind === "path") checkPath(s.d ?? []);
   return s;
+}
+
+// SEG_POINTS are the number of points of a segment of each op (Seg).
+const SEG_POINTS = new Map<string, number>([["M", 1], ["L", 1], ["C", 3]]);
+
+// checkPath refuses d when it has no segment, does not start by moving to a
+// point, or has a segment not as Seg says, as layout.ReadDoc does.
+function checkPath(d: Seg[]): void {
+  if (d.length === 0) throw new Error("d: a path of no segment");
+  if (d[0].op !== "M") throw new Error(`d[0]: a path starts with the segment ${JSON.stringify(d[0].op)}, not "M"`);
+  d.forEach((seg, k) => {
+    const n = SEG_POINTS.get(seg.op);
+    if (n === undefined) throw new Error(`d[${k}]: the segment ${JSON.stringify(seg.op)} is none of "M", "L" and "C"`);
+    if (seg.pts.length !== n) throw new Error(`d[${k}]: the segment ${JSON.stringify(seg.op)} has ${seg.pts.length} point(s), not ${n}`);
+  });
 }
 
 // Paint is how a shape is filled and stroked: "" fills or strokes nothing,
