@@ -9,7 +9,6 @@ import (
 	"maps"
 	"slices"
 
-	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/logic"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/obligation"
@@ -280,8 +279,8 @@ func (ix index) takes(u string, c Column) []take {
 // asColumn reads e as an event of the column col, which has e's shape: it
 // maps each field e receives to the column's name at its position, and says,
 // of each field e sends, that the column's value at its position is the one
-// e sends. The column's names are fresh (columnsOf), so neither captures a
-// name e reads.
+// e sends. The column's names are fresh (core.Diagram.EventOfShape), so
+// neither captures a name e reads.
 func asColumn(e core.Edge, col core.Event) (map[logic.Var]logic.Var, []logic.Formula) {
 	m := map[logic.Var]logic.Var{}
 	var sends []logic.Formula
@@ -418,42 +417,9 @@ func (ix index) outcomes(s string, c Column) ([]Outcome, error) {
 	return os, nil
 }
 
-// columnEvent is the event of the column of the edges of d of shape: its
-// fields named after the first edge's, each made fresh against every name
-// renaming an edge's field to it could capture - a state variable, the name
-// a field of another position of an edge of the shape has, and the other
-// fields of the column - so that every diagram has its columns.
-func columnEvent(d *core.Diagram, shape core.Event, vars map[string]bool) core.Event {
-	col := core.Event{Channel: shape.Channel}
-	for i, f := range shape.Fields {
-		taken := maps.Clone(vars)
-		for _, e := range d.Edges {
-			if !e.Event.SameShape(shape) {
-				continue
-			}
-			for j, g := range e.Event.Fields {
-				if j != i {
-					taken[g.Name] = true
-				}
-			}
-		}
-		for _, g := range col.Fields {
-			taken[g.Name] = true
-		}
-		col.Fields = append(col.Fields, core.Field{Send: f.Send, Name: clause.Fresh(taken, f.Name)})
-	}
-	return col
-}
-
 // columnsOf returns the visible events of states, in the order the states and
 // their edges come, and then termination when one of the states may terminate.
 func columnsOf(states []string, d *core.Diagram) []Column {
-	vars := map[string]bool{}
-	for _, vs := range d.Vars {
-		for _, v := range vs {
-			vars[v] = true
-		}
-	}
 	var columns []Column
 	var shapes []core.Event
 	for _, s := range states {
@@ -464,7 +430,7 @@ func columnsOf(states []string, d *core.Diagram) []Column {
 				continue
 			}
 			shapes = append(shapes, e.Event)
-			columns = append(columns, EventColumn{Event: columnEvent(d, e.Event, vars)})
+			columns = append(columns, EventColumn{Event: d.EventOfShape(e.Event)})
 		}
 	}
 	if slices.ContainsFunc(d.Ends, func(e core.End) bool { return slices.Contains(states, e.Src) }) {

@@ -81,6 +81,13 @@ func writeFindings(w io.Writer, r *Result, rep Report) {
 	if len(r.LeftOut) > 0 {
 		fmt.Fprintf(w, "cone of influence leaves out: %s\n", strings.Join(r.LeftOut, ", "))
 	}
+	for _, pass := range slices.Sorted(maps.Keys(r.Removed)) {
+		removed := strings.Join(r.Removed[pass], ", ")
+		if removed == "" {
+			removed = "nothing"
+		}
+		fmt.Fprintf(w, "removed by %s, not in the model: %s\n", pass, removed)
+	}
 	if rep.All {
 		writeEvery(w, r, rep)
 		return
@@ -235,6 +242,15 @@ func WriteJSON(w io.Writer, r *Result, rep Report) {
 	}
 	b.WriteString(`], "left_out": `)
 	writeStrings(&b, r.LeftOut)
+	if r.Removed != nil {
+		b.WriteString(`, "removed": {`)
+		for i, pass := range slices.Sorted(maps.Keys(r.Removed)) {
+			sep(&b, i)
+			b.WriteString(value.QuoteJSON(pass) + ": ")
+			writeStrings(&b, r.Removed[pass])
+		}
+		b.WriteString("}")
+	}
 	b.WriteString(`, "reductions": `)
 	writeStrings(&b, rep.Reductions)
 	if r.Stats != nil {

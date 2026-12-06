@@ -5,6 +5,7 @@
 package core
 
 import (
+	"encoding/json"
 	"fmt"
 	"maps"
 	"slices"
@@ -147,6 +148,11 @@ type Diagram struct {
 	// none. PostModePredicate is recorded though no @inputs of its clauses
 	// shows it when a glue spelled its input functions as markers.
 	PostMode PostMode
+	// Annotations are what a pass over the diagram's JSON found and a later
+	// pass or a driver reads, each by the name of the pass that wrote it;
+	// nil for none. They carry no meaning: a pass changing what one says
+	// drops it.
+	Annotations map[string]json.RawMessage
 }
 
 // PostMode is how a diagram's posts are read (docs/NEXT_STATE_FUNCTIONS.md).

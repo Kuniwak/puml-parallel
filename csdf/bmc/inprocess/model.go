@@ -12,7 +12,7 @@ import (
 // with the side atoms and module answer by, in this process
 // (explore.Adapt), and the parts the checks module needs of it: what an
 // emitted model gives its driver (docs/GLUE_COMMANDS.md, Emitted models).
-func Model(diagram []byte, atoms Atoms, module checks.Module) (*explore.Adapted, model.Needs, error) {
+func Model(diagram []byte, atoms Atoms, module checks.Module) (model.Model, model.Needs, error) {
 	m, err := load(diagram)
 	if err != nil {
 		return nil, model.Needs{}, fmt.Errorf("inprocess.Model: %w", err)
@@ -21,7 +21,7 @@ func Model(diagram []byte, atoms Atoms, module checks.Module) (*explore.Adapted,
 	if err != nil {
 		return nil, model.Needs{}, fmt.Errorf("inprocess.Model: %w", err)
 	}
-	a, err := explore.Adapt(m, c, side, nil)
+	a, err := explore.AdaptOpen(m, c, side)
 	if err != nil {
 		return nil, model.Needs{}, fmt.Errorf("inprocess.Model: %w", err)
 	}

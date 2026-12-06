@@ -66,7 +66,7 @@ func TestRewriteClauseRefusesADiagramRecordingAnotherLanguage(t *testing.T) {
 	_, _, err = rendering.RewriteClause(gomarkers.Glue{}, python.Version, f, core.RolePost, &python, false, true)
 
 	// Assert
-	if err == nil || !strings.Contains(err.Error(), "records the language python 1") {
-		t.Errorf("want the language named, got %v", err)
+	if err == nil || !strings.Contains(err.Error(), "the diagram records the language python, but the glue given reads go") {
+		t.Errorf("want both languages named, got %v", err)
 	}
 }

@@ -1,6 +1,8 @@
 package explore
 
 import (
+	"errors"
+	"fmt"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/report"
 	"slices"
 	"sync"
@@ -252,6 +254,94 @@ func TestAdaptedAnswersFromManyGoroutinesAsFromOne(t *testing.T) {
 				t.Errorf("state %d pair %d: %v at once, %v alone", i, j, got[i][j], want[i][j])
 			}
 		}
+	}
+}
+
+// guardFunction is the function of the first atom of a guard of m.
+func guardFunction(t *testing.T, m *Model) string {
+	t.Helper()
+	for _, e := range m.edges {
+		for _, c := range e.guard {
+			if a, ok := c.(*atom); ok {
+				return a.function
+			}
+		}
+	}
+	t.Fatal("no guard of an atom")
+	return ""
+}
+
+// printerLeavingAGuard is the printer whose first atom of a guard the
+// environment leaves to Options.Env, and the function of that atom.
+func printerLeavingAGuard(t *testing.T) (*Model, glue.Checks, *fakeSide, string) {
+	t.Helper()
+	m := load(t, "testdata/printer_formal.json")
+	checks, side := printerSide()
+	fn := guardFunction(t, m)
+	checks.Environment = map[string]glue.Given{fn: {}}
+	return m, checks, side, fn
+}
+
+func TestAdaptOpenInTheEnvironmentEnvGivesIsTheWalkWithEnv(t *testing.T) {
+	for _, open := range []bool{false, true} {
+		t.Run(fmt.Sprint(open), func(t *testing.T) {
+			// Setup
+			m, checks, side, fn := printerLeavingAGuard(t)
+			env := map[string]bool{fn: open}
+			want, err := Run(m, checks, side, Options{MaxStates: report.DefaultMaxStates, Env: env})
+			if err != nil {
+				t.Fatal(err)
+			}
+			mo, err := AdaptOpen(m, checks, side)
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			// Execute
+			got, err := mo.(model.Environment).WithEnvironment(env)
+			if err != nil {
+				t.Fatal(err)
+			}
+			states, stuck := reachable(t, got)
+
+			// Verify
+			if len(states) != want.States || len(stuck) != len(want.Deadlocks) {
+				t.Errorf("%d states, %d stuck; want %d, %d", len(states), len(stuck), want.States, len(want.Deadlocks))
+			}
+		})
+	}
+}
+
+func TestAdaptOpenRefusesToExploreUntilTheEnvironmentIsGiven(t *testing.T) {
+	// Setup
+	m, checks, side, fn := printerLeavingAGuard(t)
+	mo, err := AdaptOpen(m, checks, side)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Execute
+	_, err = mo.Initial()
+
+	// Verify
+	var undecided *UndecidedError
+	if !errors.As(err, &undecided) || !slices.Equal(undecided.Functions, []string{fn}) {
+		t.Errorf("Initial() = %v, want nothing deciding %q", err, fn)
+	}
+}
+
+func TestNeedsSayWhatTheEnvironmentDeclaresAndLeavesToEnv(t *testing.T) {
+	// Setup
+	yes := true
+	checks := glue.Checks{Environment: map[string]glue.Given{"c": {}, "a": {Truth: &yes}, "b": {Function: true}, "d": {}}}
+
+	// Execute
+	got := Needs(checks)
+
+	// Verify
+	want := model.Needs{Declared: []string{"a", "b", "c", "d"}, LeftToEnv: []string{"c", "d"}}
+	if diff := cmp.Diff(want, got); diff != "" {
+		t.Errorf("Needs (-want +got):\n%s", diff)
 	}
 }
 

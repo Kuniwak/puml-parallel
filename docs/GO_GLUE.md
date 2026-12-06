@@ -739,17 +739,22 @@ refused. It answers:
   input functions of the diagram compiled with DEFS and the checks data,
   the diagram embedded as `diagram.json`, and a main program giving its
   model (`inprocess.Model`, the walk presented as the interface of
-  csdf/bmc/model with every optional part by `explore.Adapt`) to the Go
-  driver (csdf/bmc/godriver). The module requires the checker by a
-  `replace` of its sources, which it carries under `checker/`, so `go
-  build` in its directory reads no module proxy. The driver takes
-  `--max-states` and `--jobs`, its report the same with any jobs, and
-  prints csdfirbmc's JSON report, `--json` being its only form, or with
-  `--witness DIR` writes a shortest trace covering each edge and each
-  end under DIR in place of the report (README, Finding witnesses), a
-  model lacking the edge labels refused with exit 2; every
-  other option of csdfirbmc it refuses with exit 2, naming the option and
-  saying it does not support it yet, and a model lacking a part the
+  csdf/bmc/model with every optional part by `explore.AdaptOpen`) to the Go
+  drivers (csdf/bmc/godriver), each the breadth-first traversal
+  (csdf/bmc/bfs) with a visitor and a folder of its own. The module
+  requires the checker by a `replace` of its sources, which it carries
+  under `checker/`, so `go build` in its directory reads no module proxy.
+  Every driver takes `--max-states`, `--jobs` and `--env`, its result the
+  same with any jobs; `--env` it refuses as csdfirbmc does, and gives the
+  model's part of the environment the values of the functions the checks
+  data leaves to it, exploring the model that part answers. The bounded
+  model checker prints csdfirbmc's JSON report, `--json` being its only
+  form; the witness search, selected by `--witness DIR`, writes a shortest
+  trace covering each edge and each end under DIR (README, Finding
+  witnesses), a model lacking the edge labels refused with exit 2. Every
+  other option of csdfirbmc a driver refuses with exit 2, naming the
+  option and saying either that the driver does not support it yet or
+  that it is the option of another driver, and a model lacking a part the
   checks data needs it refuses with exit 2, naming the checks data and
   the part. Its reports are tested against the conformance suite
   (csdf/bmc/conformance). `csdfiremit -evaluator 'csdfglue-go DEFS.go'

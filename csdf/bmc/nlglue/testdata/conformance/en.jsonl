@@ -1,0 +1,515 @@
+{"op": "render", "form": {"eq": [{"arg": 0}, {"arg": 1}]}, "role": "guard", "primed": [false, false]}
+{"op": "hello", "protocol": 2}
+{"op": "hello"}
+{"op": "hello", "protocol": 3.0}
+{"op": "hello", "protocol": 3}
+{"op": "render", "form": {"eq": [{"arg": 0}, {"arg": 1}]}, "role": "guard", "primed": [true, false]}
+{"op": "render", "form": {"ne": [{"arg": 0}, {"arg": 1}]}, "role": "guard", "primed": [false, false]}
+{"op": "render", "form": {"in": [{"arg": 0}, {"arg": 1}]}, "role": "guard", "primed": [false, false]}
+{"op": "render", "form": {"notin": [{"arg": 0}, {"arg": 1}]}, "role": "guard", "primed": [false, false]}
+{"op": "render", "form": {"eq": [{"arg": 0}, {"value": 0}]}, "role": "guard", "primed": [true]}
+{"op": "render", "form": {"eq": [{"arg": 0}, {"value": -1}]}, "role": "guard", "primed": [true]}
+{"op": "render", "form": {"eq": [{"arg": 0}, {"value": 1.5}]}, "role": "guard", "primed": [true]}
+{"op": "render", "form": {"eq": [{"arg": 0}, {"value": "待機 \"a\""}]}, "role": "guard", "primed": [true]}
+{"op": "render", "form": {"eq": [{"arg": 0}, {"value": true}]}, "role": "guard", "primed": [true]}
+{"op": "render", "form": {"eq": [{"arg": 0}, {"term": {"text": ["F(", ")"], "holes": [1], "primed": [true, false]}}]}, "role": "guard", "primed": [true, false]}
+{"op": "render", "form": {"at": [{"arg": 0}, "Busy"]}, "role": "guard", "primed": [false]}
+{"op": "render", "form": {"at": [{"arg": 0}, "Busy", "Done"]}, "role": "guard", "primed": [false]}
+{"op": "render", "form": {"at": [{"index": {"map": {"arg": 0}, "key": {"arg": 1}}}, "Busy"]}, "role": "guard", "primed": [false, false]}
+{"op": "render", "form": {"eq": [{"arg": 0}, {"field": {"of": {"index": {"map": {"arg": 1}, "key": {"arg": 2}}}, "name": "f"}}]}, "role": "guard", "primed": [true, false, false]}
+{"op": "render", "form": {"eq": [{"arg": 0}, {"index": {"map": {"arg": 1}, "key": {"field": {"of": {"arg": 2}, "name": "k"}}}}]}, "role": "guard", "primed": [true, false, false]}
+{"op": "render", "form": {"update": [{"arg": 0}, {"arg": 1}, {"arg": 2}, {"arg": 3}]}, "role": "guard", "primed": [true, false, false, false]}
+{"op": "render", "form": {"frame": [{"arg": 0}, {"arg": 1}]}, "role": "guard", "primed": [true, false]}
+{"op": "render", "form": {"frame": [{"arg": 0}, {"arg": 1}, {"arg": 2}, {"arg": 3}]}, "role": "guard", "primed": [true, false, false, false]}
+{"op": "render", "form": {"empty": [{"arg": 0}]}, "role": "guard", "primed": [true]}
+{"op": "render", "form": {"exists": {"type": "Job", "bound": 1, "body": {"in": [{"arg": 1}, {"arg": 0}]}}}, "role": "guard", "primed": [false, false]}
+{"op": "render", "form": {"exists": {"type": "Nat", "bound": 1, "body": {"atom": {"text": ["Gt(", ", ", ")"], "holes": [1, 0], "primed": [false, false]}}}}, "role": "guard", "primed": [false, false]}
+{"op": "render", "form": {"apply": {"function": "f", "in": [0], "out": [1, 2], "unchanged": [], "copies": [[3, 4]]}}, "role": "guard", "primed": [false, true, true, true, false]}
+{"op": "render", "form": {"inputs": {"function": "Jobs", "in": [0], "fields": [1]}}, "role": "guard", "primed": [false, false]}
+{"op": "render", "form": {"promote_inputs": {"body": {"eq": [{"arg": 0}, {"arg": 1}]}, "map": {"arg": 2}, "key": {"arg": 3}}}, "role": "guard", "primed": [true, false, false, false]}
+{"op": "render", "form": {"promote": {"body": {"eq": [{"arg": 0}, {"arg": 1}]}, "map": {"arg": 2}, "key": {"arg": 3}}}, "role": "guard", "primed": [true, false, false, false]}
+{"op": "render", "form": {"create": {"body": {"eq": [{"arg": 0}, {"arg": 1}]}, "map": {"arg": 2}, "key": {"arg": 3}}}, "role": "guard", "primed": [true, false, false, false]}
+{"op": "render", "form": {"remove": {"map": {"arg": 0}, "key": {"arg": 1}}}, "role": "guard", "primed": [false, false]}
+{"op": "render", "form": {"join": [{"eq": [{"arg": 0}, {"arg": 1}]}, {"empty": [{"arg": 2}]}]}, "role": "guard", "primed": [true, false, true]}
+{"op": "render", "form": {"hide": {"body": {"eq": [{"arg": 0}, {"arg": 1}]}, "field": 1}}, "role": "guard", "primed": [true, false]}
+{"op": "render", "form": {"let": {"body": {"atom": {"text": ["Gt(", ", ", ")"], "holes": [0, 1], "primed": [false, false, false, false]}}, "bindings": [{"hole": 0, "primed": false, "term": {"index": {"map": {"arg": 2}, "key": {"arg": 3}}}}]}}, "role": "guard", "primed": [false, false, false, false]}
+{"op": "render", "form": {"let": {"body": {"atom": {"text": ["Gt(", ", ", ")"], "holes": [0, 1], "primed": [false, true, false, true, false]}}, "bindings": [{"hole": 0, "primed": false, "term": {"field": {"of": {"index": {"map": {"arg": 2}, "key": {"arg": 4}}}, "name": "n"}}}, {"hole": 1, "primed": true, "term": {"field": {"of": {"index": {"map": {"arg": 3}, "key": {"arg": 4}}}, "name": "n"}}}]}}, "role": "guard", "primed": [false, true, false, true, false]}
+{"op": "render", "form": {"any_value": {"var": 0, "type": "Nat"}}, "role": "guard", "primed": [true]}
+{"op": "render", "form": {"and": [{"eq": [{"arg": 0}, {"arg": 1}]}, {"atom": {"text": ["Gt(", ", 0)"], "holes": [1], "primed": [true, false, false]}}, {"at": [{"arg": 2}, "Busy"]}]}, "role": "guard", "primed": [true, false, false]}
+{"op": "render", "form": {"and": [{"eq": [{"arg": 0}, {"arg": 1}]}, {"and": [{"empty": [{"arg": 0}]}, {"atom": {"text": ["G(", ")"], "holes": [1], "primed": [true, false]}}]}]}, "role": "guard", "primed": [true, false]}
+{"op": "lift", "atom": {"text": ["{|", " equals ", "|}"], "holes": [0, 1], "primed": [true, false]}, "role": "guard"}
+{"op": "lift", "atom": {"text": ["{|", "equals ", "|}"], "holes": [0, 1], "primed": [true, false]}, "role": "post", "markers": "2"}
+{"op": "lift", "atom": {"text": ["{|", "|> equals ", "|}"], "holes": [0, 1], "primed": [true, false]}, "role": "post", "markers": "2"}
+{"op": "lift", "atom": {"text": ["{|"], "holes": [], "primed": [true, false]}, "role": "post", "markers": "2"}
+{"op": "lift", "atom": {"text": ["⟦", " equals ", "⟧"], "holes": [0, 1], "primed": [true, false]}, "role": "guard", "markers": "1"}
+{"op": "lift", "atom": {"text": ["⟦", " equa ls ", "⟧"], "holes": [0, 1], "primed": [true, false]}, "role": "post", "markers": "1"}
+{"op": "lift", "atom": {"text": [""], "holes": [], "primed": [true, false]}, "role": "post", "markers": "1"}
+{"op": "lift", "atom": {"text": ["{|", " does not equal ", "|}"], "holes": [0, 1], "primed": [false, false]}, "role": "guard"}
+{"op": "lift", "atom": {"text": ["{|", " d|}oes not equal ", "|}"], "holes": [0, 1], "primed": [false, false]}, "role": "post", "markers": "2"}
+{"op": "lift", "atom": {"text": ["{|", " does n"], "holes": [0], "primed": [false, false]}, "role": "post", "markers": "2"}
+{"op": "lift", "atom": {"text": ["{|", "d oes not equal ", "|}"], "holes": [0, 1], "primed": [false, false]}, "role": "post", "markers": "2"}
+{"op": "lift", "atom": {"text": ["{|", " does not and  equal ", "|}"], "holes": [0, 1], "primed": [false, false]}, "role": "post", "markers": "2"}
+{"op": "lift", "atom": {"text": ["⟦", " does not equal ", "⟧"], "holes": [0, 1], "primed": [false, false]}, "role": "guard", "markers": "1"}
+{"op": "lift", "atom": {"text": ["⟦", " does not equal ", "⟧⟦"], "holes": [0, 1], "primed": [false, false]}, "role": "post", "markers": "1"}
+{"op": "lift", "atom": {"text": ["⟦", " does not equa|]l ", "⟧"], "holes": [0, 1], "primed": [false, false]}, "role": "post", "markers": "1"}
+{"op": "lift", "atom": {"text": ["⟦", " does not equl ", "⟧"], "holes": [0, 1], "primed": [false, false]}, "role": "post", "markers": "1"}
+{"op": "lift", "atom": {"text": ["{|", " is in ", "|}"], "holes": [0, 1], "primed": [false, false]}, "role": "guard"}
+{"op": "lift", "atom": {"text": ["{|", " is in ", " かつ |}"], "holes": [0, 1], "primed": [false, false]}, "role": "post", "markers": "2"}
+{"op": "lift", "atom": {"text": ["⟦", " is in ", "⟧"], "holes": [0, 1], "primed": [false, false]}, "role": "guard", "markers": "1"}
+{"op": "lift", "atom": {"text": ["⟦", " is i"], "holes": [0], "primed": [false, false]}, "role": "post", "markers": "1"}
+{"op": "lift", "atom": {"text": ["⟦", " is in ", "|>⟧"], "holes": [0, 1], "primed": [false, false]}, "role": "post", "markers": "1"}
+{"op": "lift", "atom": {"text": ["{|", " is not in ", "|}"], "holes": [0, 1], "primed": [false, false]}, "role": "guard"}
+{"op": "lift", "atom": {"text": ["{|", " is not"], "holes": [0], "primed": [false, false]}, "role": "post", "markers": "2"}
+{"op": "lift", "atom": {"text": ["⟦", " is not in ", "⟧"], "holes": [0, 1], "primed": [false, false]}, "role": "guard", "markers": "1"}
+{"op": "lift", "atom": {"text": ["⟦", " is n|]ot in ", "⟧"], "holes": [0, 1], "primed": [false, false]}, "role": "post", "markers": "1"}
+{"op": "lift", "atom": {"text": ["⟦", " is not in ", " and ⟧"], "holes": [0, 1], "primed": [false, false]}, "role": "post", "markers": "1"}
+{"op": "lift", "atom": {"text": ["⟦", " is not in ", "⟧"], "holes": [0, 1], "primed": [false, false]}, "role": "post", "markers": "1"}
+{"op": "lift", "atom": {"text": ["⟦", " is nto in ", "⟧"], "holes": [0, 1], "primed": [false, false]}, "role": "post", "markers": "1"}
+{"op": "lift", "atom": {"text": ["{|", " equals 0|}"], "holes": [0], "primed": [true]}, "role": "guard"}
+{"op": "lift", "atom": {"text": ["{|", " equals0 |}"], "holes": [0], "primed": [true]}, "role": "post", "markers": "2"}
+{"op": "lift", "atom": {"text": ["{|", " equ"], "holes": [0], "primed": [true]}, "role": "post", "markers": "2"}
+{"op": "lift", "atom": {"text": ["{|", " e"], "holes": [0], "primed": [true]}, "role": "post", "markers": "2"}
+{"op": "lift", "atom": {"text": ["{|", ""], "holes": [0], "primed": [true]}, "role": "post", "markers": "2"}
+{"op": "lift", "atom": {"text": ["⟦", " equals 0⟧"], "holes": [0], "primed": [true]}, "role": "guard", "markers": "1"}
+{"op": "lift", "atom": {"text": ["⟦", " equals 0⟧〔"], "holes": [0], "primed": [true]}, "role": "post", "markers": "1"}
+{"op": "lift", "atom": {"text": ["⟦", " eqauls 0⟧"], "holes": [0], "primed": [true]}, "role": "post", "markers": "1"}
+{"op": "lift", "atom": {"text": ["⟦", " equals 0"], "holes": [0], "primed": [true]}, "role": "post", "markers": "1"}
+{"op": "lift", "atom": {"text": ["⟦", " qeuals 0⟧"], "holes": [0], "primed": [true]}, "role": "post", "markers": "1"}
+{"op": "lift", "atom": {"text": ["{|", " equals -1|}"], "holes": [0], "primed": [true]}, "role": "guard"}
+{"op": "lift", "atom": {"text": ["{|", " equals - かつ 1|}"], "holes": [0], "primed": [true]}, "role": "post", "markers": "2"}
+{"op": "lift", "atom": {"text": ["{|\\[|", " equals -1|}"], "holes": [0], "primed": [true]}, "role": "post", "markers": "2"}
+{"op": "lift", "atom": {"text": ["{|", " euals -1|}"], "holes": [0], "primed": [true]}, "role": "post", "markers": "2"}
+{"op": "lift", "atom": {"text": ["{|", " qeuals -1|}"], "holes": [0], "primed": [true]}, "role": "post", "markers": "2"}
+{"op": "lift", "atom": {"text": ["⟦", " equals -1⟧"], "holes": [0], "primed": [true]}, "role": "guard", "markers": "1"}
+{"op": "lift", "atom": {"text": ["⟦", " equals -⟧"], "holes": [0], "primed": [true]}, "role": "post", "markers": "1"}
+{"op": "lift", "atom": {"text": ["⟦", " equals -1〕⟧"], "holes": [0], "primed": [true]}, "role": "post", "markers": "1"}
+{"op": "lift", "atom": {"text": ["⟦", " equals"], "holes": [0], "primed": [true]}, "role": "post", "markers": "1"}
+{"op": "lift", "atom": {"text": ["{|", " equals 1.5|}"], "holes": [0], "primed": [true]}, "role": "guard"}
+{"op": "lift", "atom": {"text": ["{|", "e quals 1.5|}"], "holes": [0], "primed": [true]}, "role": "post", "markers": "2"}
+{"op": "lift", "atom": {"text": ["{|", " equals 1.5[||}"], "holes": [0], "primed": [true]}, "role": "post", "markers": "2"}
+{"op": "lift", "atom": {"text": ["{|", " equa|]ls 1.5|}"], "holes": [0], "primed": [true]}, "role": "post", "markers": "2"}
+{"op": "lift", "atom": {"text": ["{|", " equals 1."], "holes": [0], "primed": [true]}, "role": "post", "markers": "2"}
+{"op": "lift", "atom": {"text": ["⟦", " equals 1.5⟧"], "holes": [0], "primed": [true]}, "role": "guard", "markers": "1"}
+{"op": "lift", "atom": {"text": ["⟦", " equals1.5⟧"], "holes": [0], "primed": [true]}, "role": "post", "markers": "1"}
+{"op": "lift", "atom": {"text": ["⟦", " equls 1.5⟧"], "holes": [0], "primed": [true]}, "role": "post", "markers": "1"}
+{"op": "lift", "atom": {"text": ["⟦", " equals 1.\"5⟧"], "holes": [0], "primed": [true]}, "role": "post", "markers": "1"}
+{"op": "lift", "atom": {"text": ["⟦", " equals .15⟧"], "holes": [0], "primed": [true]}, "role": "post", "markers": "1"}
+{"op": "lift", "atom": {"text": ["{|", " equals \"待機 \\\"a\\\"\"|}"], "holes": [0], "primed": [true]}, "role": "guard"}
+{"op": "lift", "atom": {"text": ["{|", " equal s\"待機 \\\"a\\\"\"|}"], "holes": [0], "primed": [true]}, "role": "post", "markers": "2"}
+{"op": "lift", "atom": {"text": ["{|", " equalsx \"待機 \\\"a\\\"\"|}"], "holes": [0], "primed": [true]}, "role": "post", "markers": "2"}
+{"op": "lift", "atom": {"text": ["{|", " equ"], "holes": [0], "primed": [true]}, "role": "post", "markers": "2"}
+{"op": "lift", "atom": {"text": ["{|", " equals \"待機 \"a\\\"\"|}"], "holes": [0], "primed": [true]}, "role": "post", "markers": "2"}
+{"op": "lift", "atom": {"text": ["⟦", " equals \"待機 \\\"a\\\"\"⟧"], "holes": [0], "primed": [true]}, "role": "guard", "markers": "1"}
+{"op": "lift", "atom": {"text": ["⟦", "|] equals \"待機 \\\"a\\\"\"⟧"], "holes": [0], "primed": [true]}, "role": "post", "markers": "1"}
+{"op": "lift", "atom": {"text": ["⟦", " equals |>\"待機 \\\"a\\\"\"⟧"], "holes": [0], "primed": [true]}, "role": "post", "markers": "1"}
+{"op": "lift", "atom": {"text": ["⟦", " equals \"待機 \\\"a\\\"⟧"], "holes": [0], "primed": [true]}, "role": "post", "markers": "1"}
+{"op": "lift", "atom": {"text": ["{|", " equals true|}"], "holes": [0], "primed": [true]}, "role": "guard"}
+{"op": "lift", "atom": {"text": ["{|", " euqals true|}"], "holes": [0], "primed": [true]}, "role": "post", "markers": "2"}
+{"op": "lift", "atom": {"text": ["{|", " equals <|true|}"], "holes": [0], "primed": [true]}, "role": "post", "markers": "2"}
+{"op": "lift", "atom": {"text": ["{|\"", " equals true|}"], "holes": [0], "primed": [true]}, "role": "post", "markers": "2"}
+{"op": "lift", "atom": {"text": ["{|", " equa⟦ls true|}"], "holes": [0], "primed": [true]}, "role": "post", "markers": "2"}
+{"op": "lift", "atom": {"text": ["⟦", " equals true⟧"], "holes": [0], "primed": [true]}, "role": "guard", "markers": "1"}
+{"op": "lift", "atom": {"text": ["<|⟦", " equals true⟧"], "holes": [0], "primed": [true]}, "role": "post", "markers": "1"}
+{"op": "lift", "atom": {"text": ["⟦", " equa〕ls true⟧"], "holes": [0], "primed": [true]}, "role": "post", "markers": "1"}
+{"op": "lift", "atom": {"text": ["⟦", " equal〕s true⟧"], "holes": [0], "primed": [true]}, "role": "post", "markers": "1"}
+{"op": "lift", "atom": {"text": ["{|", " is in the state <|Busy|>|}"], "holes": [0], "primed": [false]}, "role": "guard"}
+{"op": "lift", "atom": {"text": ["{|", " is in the state(| <|Busy|>|}"], "holes": [0], "primed": [false]}, "role": "post", "markers": "2"}
+{"op": "lift", "atom": {"text": ["{|", " is in、 the state <|Busy|>|}"], "holes": [0], "primed": [false]}, "role": "post", "markers": "2"}
+{"op": "lift", "atom": {"text": ["{|", " isin the state <|Busy|>|}"], "holes": [0], "primed": [false]}, "role": "post", "markers": "2"}
+{"op": "lift", "atom": {"text": ["{|", " is in the state〕 <|Busy|>|}"], "holes": [0], "primed": [false]}, "role": "post", "markers": "2"}
+{"op": "lift", "atom": {"text": ["⟦", " is in the state ‘Busy’⟧"], "holes": [0], "primed": [false]}, "role": "guard", "markers": "1"}
+{"op": "lift", "atom": {"text": ["⟦", " is in thes tate ‘Busy’⟧"], "holes": [0], "primed": [false]}, "role": "post", "markers": "1"}
+{"op": "lift", "atom": {"text": ["⟦", " is in the state"], "holes": [0], "primed": [false]}, "role": "post", "markers": "1"}
+{"op": "lift", "atom": {"text": ["⟦", "1.5 is in the state ‘Busy’⟧"], "holes": [0], "primed": [false]}, "role": "post", "markers": "1"}
+{"op": "lift", "atom": {"text": ["⟦", " is in the s〔tate ‘Busy’⟧"], "holes": [0], "primed": [false]}, "role": "post", "markers": "1"}
+{"op": "lift", "atom": {"text": ["{|", " is in the state <|Busy|> or <|Done|>|}"], "holes": [0], "primed": [false]}, "role": "guard"}
+{"op": "lift", "atom": {"text": ["{|", " is in the state <|Busy|> or <|Don"], "holes": [0], "primed": [false]}, "role": "post", "markers": "2"}
+{"op": "lift", "atom": {"text": ["{|", " is in the state <|Busy|> or <|D|)one|>|}"], "holes": [0], "primed": [false]}, "role": "post", "markers": "2"}
+{"op": "lift", "atom": {"text": [" {|", " is in the state <|Busy|> or <|Done|>|}"], "holes": [0], "primed": [false]}, "role": "post", "markers": "2"}
+{"op": "lift", "atom": {"text": ["{|", " |)is in the state <|Busy|> or <|Done|>|}"], "holes": [0], "primed": [false]}, "role": "post", "markers": "2"}
+{"op": "lift", "atom": {"text": ["⟦", " is in the state ‘Busy’ or ‘Done’⟧"], "holes": [0], "primed": [false]}, "role": "guard", "markers": "1"}
+{"op": "lift", "atom": {"text": ["⟦", " is in the state 1.5‘Busy’ or ‘Done’⟧"], "holes": [0], "primed": [false]}, "role": "post", "markers": "1"}
+{"op": "lift", "atom": {"text": ["⟦", " is in th"], "holes": [0], "primed": [false]}, "role": "post", "markers": "1"}
+{"op": "lift", "atom": {"text": ["⟦", " is in the state ‘Busy’ or ‘Do, ne’⟧"], "holes": [0], "primed": [false]}, "role": "post", "markers": "1"}
+{"op": "lift", "atom": {"text": ["⟦"], "holes": [], "primed": [false]}, "role": "post", "markers": "1"}
+{"op": "lift", "atom": {"text": ["{|entry ", " of ", " is in the state <|Busy|>|}"], "holes": [1, 0], "primed": [false, false]}, "role": "guard"}
+{"op": "lift", "atom": {"text": ["{|entry ", " of ", " is in the state <|Busy||>}"], "holes": [1, 0], "primed": [false, false]}, "role": "post", "markers": "2"}
+{"op": "lift", "atom": {"text": ["{|entry ", " of ", " is in the state"], "holes": [1, 0], "primed": [false, false]}, "role": "post", "markers": "2"}
+{"op": "lift", "atom": {"text": ["{|entry ", " of ", " is in the"], "holes": [1, 0], "primed": [false, false]}, "role": "post", "markers": "2"}
+{"op": "lift", "atom": {"text": ["{|entry ", " of ", " is in the state <|Busy|>|<|}"], "holes": [1, 0], "primed": [false, false]}, "role": "post", "markers": "2"}
+{"op": "lift", "atom": {"text": ["⟦entry ", " of ", " is in the state ‘Busy’⟧"], "holes": [1, 0], "primed": [false, false]}, "role": "guard", "markers": "1"}
+{"op": "lift", "atom": {"text": ["⟦entry ", " of ", " "], "holes": [1, 0], "primed": [false, false]}, "role": "post", "markers": "1"}
+{"op": "lift", "atom": {"text": ["⟦entry ", " of ", " is i the state ‘Busy’⟧"], "holes": [1, 0], "primed": [false, false]}, "role": "post", "markers": "1"}
+{"op": "lift", "atom": {"text": ["⟦entry ", " of ", " is in the state‘ Busy’⟧"], "holes": [1, 0], "primed": [false, false]}, "role": "post", "markers": "1"}
+{"op": "lift", "atom": {"text": ["⟦entry ", " of ", " is in the state ‘B, usy’⟧"], "holes": [1, 0], "primed": [false, false]}, "role": "post", "markers": "1"}
+{"op": "lift", "atom": {"text": ["{|", " equals <|f|> of entry ", " of ", "|}"], "holes": [0, 2, 1], "primed": [true, false, false]}, "role": "guard"}
+{"op": "lift", "atom": {"text": ["{", " equals <|f|> of entry ", " of ", "|}"], "holes": [0, 2, 1], "primed": [true, false, false]}, "role": "post", "markers": "2"}
+{"op": "lift", "atom": {"text": ["{|", " equals <|f|> of entry ", "of ", "|}"], "holes": [0, 2, 1], "primed": [true, false, false]}, "role": "post", "markers": "2"}
+{"op": "lift", "atom": {"text": ["⟦", " equals ‘f’ of entry ", " of ", "⟧"], "holes": [0, 2, 1], "primed": [true, false, false]}, "role": "guard", "markers": "1"}
+{"op": "lift", "atom": {"text": ["⟦", " equals ‘f’ of entry ", " 0of ", "⟧"], "holes": [0, 2, 1], "primed": [true, false, false]}, "role": "post", "markers": "1"}
+{"op": "lift", "atom": {"text": ["⟦", " equals ‘f’ of entry ", ""], "holes": [0, 2], "primed": [true, false, false]}, "role": "post", "markers": "1"}
+{"op": "lift", "atom": {"text": ["⟦", " equals‘ f’ of entry ", " of ", "⟧"], "holes": [0, 2, 1], "primed": [true, false, false]}, "role": "post", "markers": "1"}
+{"op": "lift", "atom": {"text": ["⟦", " equals ‘f ’of entry ", " of ", "⟧"], "holes": [0, 2, 1], "primed": [true, false, false]}, "role": "post", "markers": "1"}
+{"op": "lift", "atom": {"text": ["{|", " equals entry <|k|> of ", " of ", "|}"], "holes": [0, 2, 1], "primed": [true, false, false]}, "role": "guard"}
+{"op": "lift", "atom": {"text": ["{|", " equals entry <|k|> of ", " 0of ", "|}"], "holes": [0, 2, 1], "primed": [true, false, false]}, "role": "post", "markers": "2"}
+{"op": "lift", "atom": {"text": ["{|", " equals entr <|k|> of ", " of ", "|}"], "holes": [0, 2, 1], "primed": [true, false, false]}, "role": "post", "markers": "2"}
+{"op": "lift", "atom": {"text": ["{|", " equasl entry <|k|> of ", " of ", "|}"], "holes": [0, 2, 1], "primed": [true, false, false]}, "role": "post", "markers": "2"}
+{"op": "lift", "atom": {"text": ["⟦", " equals entry ‘k’ of ", " of ", "⟧"], "holes": [0, 2, 1], "primed": [true, false, false]}, "role": "guard", "markers": "1"}
+{"op": "lift", "atom": {"text": ["⟦", "equals entry ‘k’ of ", " of ", "⟧"], "holes": [0, 2, 1], "primed": [true, false, false]}, "role": "post", "markers": "1"}
+{"op": "lift", "atom": {"text": ["⟦", " equals e"], "holes": [0], "primed": [true, false, false]}, "role": "post", "markers": "1"}
+{"op": "lift", "atom": {"text": ["⟦", " equals entry‘k’ of ", " of ", "⟧"], "holes": [0, 2, 1], "primed": [true, false, false]}, "role": "post", "markers": "1"}
+{"op": "lift", "atom": {"text": ["{|", " is ", " with ", " updated to ", "|}"], "holes": [0, 1, 2, 3], "primed": [true, false, false, false]}, "role": "guard"}
+{"op": "lift", "atom": {"text": ["{|", " si ", " with ", " updated to ", "|}"], "holes": [0, 1, 2, 3], "primed": [true, false, false, false]}, "role": "post", "markers": "2"}
+{"op": "lift", "atom": {"text": ["{|", " is ", " with ", " pudated to ", "|}"], "holes": [0, 1, 2, 3], "primed": [true, false, false, false]}, "role": "post", "markers": "2"}
+{"op": "lift", "atom": {"text": ["{|", " is ", " with ", " updated (|to ", "|}"], "holes": [0, 1, 2, 3], "primed": [true, false, false, false]}, "role": "post", "markers": "2"}
+{"op": "lift", "atom": {"text": ["⟦", " is ", " with ", " updated to ", "⟧"], "holes": [0, 1, 2, 3], "primed": [true, false, false, false]}, "role": "guard", "markers": "1"}
+{"op": "lift", "atom": {"text": ["⟦", " is ", " with ", " up"], "holes": [0, 1, 2], "primed": [true, false, false, false]}, "role": "post", "markers": "1"}
+{"op": "lift", "atom": {"text": ["⟦", " is ", " with ", " updated to", "⟧"], "holes": [0, 1, 2, 3], "primed": [true, false, false, false]}, "role": "post", "markers": "1"}
+{"op": "lift", "atom": {"text": ["⟦[|", " is ", " with ", " updated to ", "⟧"], "holes": [0, 1, 2, 3], "primed": [true, false, false, false]}, "role": "post", "markers": "1"}
+{"op": "lift", "atom": {"text": ["⟦", " is ", " 〕with ", " updated to ", "⟧"], "holes": [0, 1, 2, 3], "primed": [true, false, false, false]}, "role": "post", "markers": "1"}
+{"op": "lift", "atom": {"text": ["{|", " keeps ", " but for |}"], "holes": [0, 1], "primed": [true, false]}, "role": "guard"}
+{"op": "lift", "atom": {"text": ["{|", " keeps ", " but for |}"], "holes": [0, 1], "primed": [true, false]}, "role": "post", "markers": "2"}
+{"op": "lift", "atom": {"text": ["{|", " keeps ", " but foxr |}"], "holes": [0, 1], "primed": [true, false]}, "role": "post", "markers": "2"}
+{"op": "lift", "atom": {"text": ["⟦", " keeps ", " but for ⟧"], "holes": [0, 1], "primed": [true, false]}, "role": "guard", "markers": "1"}
+{"op": "lift", "atom": {"text": ["⟦", "〔 keeps ", " but for ⟧"], "holes": [0, 1], "primed": [true, false]}, "role": "post", "markers": "1"}
+{"op": "lift", "atom": {"text": ["⟦", " keeps ", " b〔ut for ⟧"], "holes": [0, 1], "primed": [true, false]}, "role": "post", "markers": "1"}
+{"op": "lift", "atom": {"text": ["{|", " keeps ", " but for ", ", ", "|}"], "holes": [0, 1, 2, 3], "primed": [true, false, false, false]}, "role": "guard"}
+{"op": "lift", "atom": {"text": ["{|", " keeps ", " but for ", ", ", "(||}"], "holes": [0, 1, 2, 3], "primed": [true, false, false, false]}, "role": "post", "markers": "2"}
+{"op": "lift", "atom": {"text": ["{|", " keepsx ", " but for ", ", ", "|}"], "holes": [0, 1, 2, 3], "primed": [true, false, false, false]}, "role": "post", "markers": "2"}
+{"op": "lift", "atom": {"text": ["{|", " keeps ", " but ofr ", ", ", "|}"], "holes": [0, 1, 2, 3], "primed": [true, false, false, false]}, "role": "post", "markers": "2"}
+{"op": "lift", "atom": {"text": ["{|", " keeps ", " but for", ", ", "|}"], "holes": [0, 1, 2, 3], "primed": [true, false, false, false]}, "role": "post", "markers": "2"}
+{"op": "lift", "atom": {"text": ["⟦", " keeps ", " but for ", ", ", "⟧"], "holes": [0, 1, 2, 3], "primed": [true, false, false, false]}, "role": "guard", "markers": "1"}
+{"op": "lift", "atom": {"text": ["⟦", " keeps ", " but for ", ", ", "⟧"], "holes": [0, 1, 2, 3], "primed": [true, false, false, false]}, "role": "post", "markers": "1"}
+{"op": "lift", "atom": {"text": ["⟦"], "holes": [], "primed": [true, false, false, false]}, "role": "post", "markers": "1"}
+{"op": "lift", "atom": {"text": ["⟦", " kepes ", " but for ", ", ", "⟧"], "holes": [0, 1, 2, 3], "primed": [true, false, false, false]}, "role": "post", "markers": "1"}
+{"op": "lift", "atom": {"text": ["{|", " is empty|}"], "holes": [0], "primed": [true]}, "role": "guard"}
+{"op": "lift", "atom": {"text": ["{|", " i[|s empty|}"], "holes": [0], "primed": [true]}, "role": "post", "markers": "2"}
+{"op": "lift", "atom": {"text": ["{|", " is empty|}"], "holes": [0], "primed": [true]}, "role": "post", "markers": "2"}
+{"op": "lift", "atom": {"text": ["⟦", " is empty⟧"], "holes": [0], "primed": [true]}, "role": "guard", "markers": "1"}
+{"op": "lift", "atom": {"text": ["⟦", " , is empty⟧"], "holes": [0], "primed": [true]}, "role": "post", "markers": "1"}
+{"op": "lift", "atom": {"text": ["⟦", " is empty⟧|)"], "holes": [0], "primed": [true]}, "role": "post", "markers": "1"}
+{"op": "lift", "atom": {"text": ["⟦", " is mpty⟧"], "holes": [0], "primed": [true]}, "role": "post", "markers": "1"}
+{"op": "lift", "atom": {"text": ["{|there is ", " of type <|Job|> such that {|", " is in ", "|}|}"], "holes": [1, 1, 0], "primed": [false, false]}, "role": "guard"}
+{"op": "lift", "atom": {"text": ["{|there is ", " of type <|Job|> such that {|", " is in ", "|}|}<|"], "holes": [1, 1, 0], "primed": [false, false]}, "role": "post", "markers": "2"}
+{"op": "lift", "atom": {"text": ["{|there is ", " of"], "holes": [1], "primed": [false, false]}, "role": "post", "markers": "2"}
+{"op": "lift", "atom": {"text": ["{|there、 is ", " of type <|Job|> such that {|", " is in ", "|}|}"], "holes": [1, 1, 0], "primed": [false, false]}, "role": "post", "markers": "2"}
+{"op": "lift", "atom": {"text": ["⟦there is ", " of type ‘Job’ such that ⟦", " is in ", "⟧⟧"], "holes": [1, 1, 0], "primed": [false, false]}, "role": "guard", "markers": "1"}
+{"op": "lift", "atom": {"text": ["⟦there is ", " of type ‘Job such that ⟦", " is in ", "⟧⟧"], "holes": [1, 1, 0], "primed": [false, false]}, "role": "post", "markers": "1"}
+{"op": "lift", "atom": {"text": ["⟦thereis ", " of type ‘Job’ such that ⟦", " is in ", "⟧⟧"], "holes": [1, 1, 0], "primed": [false, false]}, "role": "post", "markers": "1"}
+{"op": "lift", "atom": {"text": ["{|there is ", " of type <|Nat|> such that [|Gt(", ", ", ")|]|}"], "holes": [1, 1, 0], "primed": [false, false]}, "role": "guard"}
+{"op": "lift", "atom": {"text": ["{|there is ", " of type <|Nat| such that [|Gt(", ", ", ")|]|}"], "holes": [1, 1, 0], "primed": [false, false]}, "role": "post", "markers": "2"}
+{"op": "lift", "atom": {"text": ["{|there is ", " of type <|Nat|> such th かつ at [|Gt(", ", ", ")|]|}"], "holes": [1, 1, 0], "primed": [false, false]}, "role": "post", "markers": "2"}
+{"op": "lift", "atom": {"text": ["{|there is ", " of type <|Nat|> such that [|G|}t(", ", ", ")|]|}"], "holes": [1, 1, 0], "primed": [false, false]}, "role": "post", "markers": "2"}
+{"op": "lift", "atom": {"text": ["⟦there is ", " of type ‘Nat’ such that “Gt(", ", ", ")”⟧"], "holes": [1, 1, 0], "primed": [false, false]}, "role": "guard", "markers": "1"}
+{"op": "lift", "atom": {"text": ["⟦there is ", " of type‘Nat’ such that “Gt(", ", ", ")”⟧"], "holes": [1, 1, 0], "primed": [false, false]}, "role": "post", "markers": "1"}
+{"op": "lift", "atom": {"text": ["⟦there is ", " of type ‘Nat’ such that “Gt(", ",", ")”⟧"], "holes": [1, 1, 0], "primed": [false, false]}, "role": "post", "markers": "1"}
+{"op": "lift", "atom": {"text": ["{|the function <|f|> gives [", ", ", "] of [", "], keeps [] and copies [[", ", ", "]]|}"], "holes": [1, 2, 0, 3, 4], "primed": [false, true, true, true, false]}, "role": "guard"}
+{"op": "lift", "atom": {"text": ["{|the function <|f|> gives [", ", ", "] of [", "], keeps [] an"], "holes": [1, 2, 0], "primed": [false, true, true, true, false]}, "role": "post", "markers": "2"}
+{"op": "lift", "atom": {"text": ["{|the function <|f|> gives [", ", ", "] of [", "], keeps [] and coipes [[", ", ", "]]|}"], "holes": [1, 2, 0, 3, 4], "primed": [false, true, true, true, false]}, "role": "post", "markers": "2"}
+{"op": "lift", "atom": {"text": ["{|the function <|f|> gives [", ", ", "] of [", "], keeps [] and co"], "holes": [1, 2, 0], "primed": [false, true, true, true, false]}, "role": "post", "markers": "2"}
+{"op": "lift", "atom": {"text": ["⟦the function ‘f’ gives [", ", ", "] of [", "], keeps [] and copies [[", ", ", "]]⟧"], "holes": [1, 2, 0, 3, 4], "primed": [false, true, true, true, false]}, "role": "guard", "markers": "1"}
+{"op": "lift", "atom": {"text": ["⟦the function ‘f’ gives [", ", ", "] of [", "], keeps [] and|> copies [[", ", ", "]]⟧"], "holes": [1, 2, 0, 3, 4], "primed": [false, true, true, true, false]}, "role": "post", "markers": "1"}
+{"op": "lift", "atom": {"text": ["⟦the function ‘f’ gives [", ", ", "] of [", "], keeps (|[] and copies [[", ", ", "]]⟧"], "holes": [1, 2, 0, 3, 4], "primed": [false, true, true, true, false]}, "role": "post", "markers": "1"}
+{"op": "lift", "atom": {"text": ["{|the input function <|Jobs|> gives [", "] of [", "]|}"], "holes": [1, 0], "primed": [false, false]}, "role": "guard"}
+{"op": "lift", "atom": {"text": ["{|te input function <|Jobs|> gives [", "] of [", "]|}"], "holes": [1, 0], "primed": [false, false]}, "role": "post", "markers": "2"}
+{"op": "lift", "atom": {"text": ["{|the input function <|Jobs|> g ives [", "] of [", "]|}"], "holes": [1, 0], "primed": [false, false]}, "role": "post", "markers": "2"}
+{"op": "lift", "atom": {"text": ["{|the input functio n<|Jobs|> gives [", "] of [", "]|}"], "holes": [1, 0], "primed": [false, false]}, "role": "post", "markers": "2"}
+{"op": "lift", "atom": {"text": ["{|the input function <|Jobs|> give s[", "] of [", "]|}"], "holes": [1, 0], "primed": [false, false]}, "role": "post", "markers": "2"}
+{"op": "lift", "atom": {"text": ["⟦the input function ‘Jobs’ gives [", "] of [", "]⟧"], "holes": [1, 0], "primed": [false, false]}, "role": "guard", "markers": "1"}
+{"op": "lift", "atom": {"text": ["⟦the input functoin ‘Jobs’ gives [", "] of [", "]⟧"], "holes": [1, 0], "primed": [false, false]}, "role": "post", "markers": "1"}
+{"op": "lift", "atom": {"text": ["⟦the inp1.5ut function ‘Jobs’ gives [", "] of [", "]⟧"], "holes": [1, 0], "primed": [false, false]}, "role": "post", "markers": "1"}
+{"op": "lift", "atom": {"text": ["⟦the input function ‘Jobs’ gives "], "holes": [], "primed": [false, false]}, "role": "post", "markers": "1"}
+{"op": "lift", "atom": {"text": ["{|for ", " of ", ", the inputs {|", " equals ", "|} hold|}"], "holes": [3, 2, 0, 1], "primed": [true, false, false, false]}, "role": "guard"}
+{"op": "lift", "atom": {"text": ["|{for ", " of ", ", the inputs {|", " equals ", "|} hold|}"], "holes": [3, 2, 0, 1], "primed": [true, false, false, false]}, "role": "post", "markers": "2"}
+{"op": "lift", "atom": {"text": ["{|for ", " of ", ", the inputs {|", " equas ", "|} hold|}"], "holes": [3, 2, 0, 1], "primed": [true, false, false, false]}, "role": "post", "markers": "2"}
+{"op": "lift", "atom": {"text": ["{|for ", " of ", ", the [|inputs {|", " equals ", "|} hold|}"], "holes": [3, 2, 0, 1], "primed": [true, false, false, false]}, "role": "post", "markers": "2"}
+{"op": "lift", "atom": {"text": ["{|for ", " of ", ", <|the inputs {|", " equals ", "|} hold|}"], "holes": [3, 2, 0, 1], "primed": [true, false, false, false]}, "role": "post", "markers": "2"}
+{"op": "lift", "atom": {"text": ["⟦for ", " of ", ", the inputs ⟦", " equals ", "⟧ hold⟧"], "holes": [3, 2, 0, 1], "primed": [true, false, false, false]}, "role": "guard", "markers": "1"}
+{"op": "lift", "atom": {"text": ["⟦for ", " of ", ", the inputs ⟦", "e quals ", "⟧ hold⟧"], "holes": [3, 2, 0, 1], "primed": [true, false, false, false]}, "role": "post", "markers": "1"}
+{"op": "lift", "atom": {"text": ["⟦for ", " of ", ", the inputs ⟦", " equals ", "⟧ h〔old⟧"], "holes": [3, 2, 0, 1], "primed": [true, false, false, false]}, "role": "post", "markers": "1"}
+{"op": "lift", "atom": {"text": ["⟦for ", " of ", ", the inputs ⟦", " equals ", "⟧、 hold⟧"], "holes": [3, 2, 0, 1], "primed": [true, false, false, false]}, "role": "post", "markers": "1"}
+{"op": "lift", "atom": {"text": ["⟦for ", " of ", ", the in"], "holes": [3, 2], "primed": [true, false, false, false]}, "role": "post", "markers": "1"}
+{"op": "lift", "atom": {"text": ["{|for ", " of ", ", {|", " equals ", "|} holds|}"], "holes": [3, 2, 0, 1], "primed": [true, false, false, false]}, "role": "guard"}
+{"op": "lift", "atom": {"text": ["{|for ", " of ", ", {|", " equals ", "| }holds|}"], "holes": [3, 2, 0, 1], "primed": [true, false, false, false]}, "role": "post", "markers": "2"}
+{"op": "lift", "atom": {"text": ["{|ofr ", " of ", ", {|", " equals ", "|} holds|}"], "holes": [3, 2, 0, 1], "primed": [true, false, false, false]}, "role": "post", "markers": "2"}
+{"op": "lift", "atom": {"text": ["⟦for ", " of ", ", ⟦", " equals ", "⟧ holds⟧"], "holes": [3, 2, 0, 1], "primed": [true, false, false, false]}, "role": "guard", "markers": "1"}
+{"op": "lift", "atom": {"text": ["1.5⟦for ", " of ", ", ⟦", " equals ", "⟧ holds⟧"], "holes": [3, 2, 0, 1], "primed": [true, false, false, false]}, "role": "post", "markers": "1"}
+{"op": "lift", "atom": {"text": ["⟦fro ", " of ", ", ⟦", " equals ", "⟧ holds⟧"], "holes": [3, 2, 0, 1], "primed": [true, false, false, false]}, "role": "post", "markers": "1"}
+{"op": "lift", "atom": {"text": ["⟦for ", " of ", ", ⟦", " equ"], "holes": [3, 2, 0], "primed": [true, false, false, false]}, "role": "post", "markers": "1"}
+{"op": "lift", "atom": {"text": ["{|", " is created in ", " and {|", " equals ", "|} holds|}"], "holes": [3, 2, 0, 1], "primed": [true, false, false, false]}, "role": "guard"}
+{"op": "lift", "atom": {"text": ["{|", " is creaetd in ", " and {|", " equals ", "|} holds|}"], "holes": [3, 2, 0, 1], "primed": [true, false, false, false]}, "role": "post", "markers": "2"}
+{"op": "lift", "atom": {"text": ["{|", " is created in ", " and {|", " eq-uals ", "|} holds|}"], "holes": [3, 2, 0, 1], "primed": [true, false, false, false]}, "role": "post", "markers": "2"}
+{"op": "lift", "atom": {"text": ["{|", " is created in ", " and {|", " equals ", "|} holsd|}"], "holes": [3, 2, 0, 1], "primed": [true, false, false, false]}, "role": "post", "markers": "2"}
+{"op": "lift", "atom": {"text": ["{|", " is creaetd in ", " and {|", " equals ", "|} holds|}"], "holes": [3, 2, 0, 1], "primed": [true, false, false, false]}, "role": "post", "markers": "2"}
+{"op": "lift", "atom": {"text": ["⟦", " is created in ", " and ⟦", " equals ", "⟧ holds⟧"], "holes": [3, 2, 0, 1], "primed": [true, false, false, false]}, "role": "guard", "markers": "1"}
+{"op": "lift", "atom": {"text": ["⟦", " is cr[|eated in ", " and ⟦", " equals ", "⟧ holds⟧"], "holes": [3, 2, 0, 1], "primed": [true, false, false, false]}, "role": "post", "markers": "1"}
+{"op": "lift", "atom": {"text": ["⟦", " is created in ", " and "], "holes": [3, 2], "primed": [true, false, false, false]}, "role": "post", "markers": "1"}
+{"op": "lift", "atom": {"text": ["⟦", " is created in ", " and ⟦", " equals ", "⟧ hold"], "holes": [3, 2, 0, 1], "primed": [true, false, false, false]}, "role": "post", "markers": "1"}
+{"op": "lift", "atom": {"text": ["{|", " is removed from ", "|}"], "holes": [1, 0], "primed": [false, false]}, "role": "guard"}
+{"op": "lift", "atom": {"text": ["{|", " is rem0oved from ", "|}"], "holes": [1, 0], "primed": [false, false]}, "role": "post", "markers": "2"}
+{"op": "lift", "atom": {"text": ["{|", " is re、moved from ", "|}"], "holes": [1, 0], "primed": [false, false]}, "role": "post", "markers": "2"}
+{"op": "lift", "atom": {"text": ["⟦", " is removed from ", "⟧"], "holes": [1, 0], "primed": [false, false]}, "role": "guard", "markers": "1"}
+{"op": "lift", "atom": {"text": ["⟦", " is|} removed from ", "⟧"], "holes": [1, 0], "primed": [false, false]}, "role": "post", "markers": "1"}
+{"op": "lift", "atom": {"text": ["⟦", " i〔s removed from ", "⟧"], "holes": [1, 0], "primed": [false, false]}, "role": "post", "markers": "1"}
+{"op": "lift", "atom": {"text": ["⟦", " is removed from 〔", "⟧"], "holes": [1, 0], "primed": [false, false]}, "role": "post", "markers": "1"}
+{"op": "lift", "atom": {"text": ["{|both {|", " equals ", "|} and {|", " is empty|} hold|}"], "holes": [0, 1, 2], "primed": [true, false, true]}, "role": "guard"}
+{"op": "lift", "atom": {"text": ["{|both {|", " equals ", "|} and {|", " is  かつ empty|} hold|}"], "holes": [0, 1, 2], "primed": [true, false, true]}, "role": "post", "markers": "2"}
+{"op": "lift", "atom": {"text": ["{|both {|", " equals ", "|} and {|", " is empty|} hold|}<|"], "holes": [0, 1, 2], "primed": [true, false, true]}, "role": "post", "markers": "2"}
+{"op": "lift", "atom": {"text": ["⟦both ⟦", " equals ", "⟧ and ⟦", " is empty⟧ hold⟧"], "holes": [0, 1, 2], "primed": [true, false, true]}, "role": "guard", "markers": "1"}
+{"op": "lift", "atom": {"text": ["⟦both ⟦", " equals ", "⟧ and⟦", " is empty⟧ hold⟧"], "holes": [0, 1, 2], "primed": [true, false, true]}, "role": "post", "markers": "1"}
+{"op": "lift", "atom": {"text": ["⟦both ⟦", "equals ", "⟧ and ⟦", " is empty⟧ hold⟧"], "holes": [0, 1, 2], "primed": [true, false, true]}, "role": "post", "markers": "1"}
+{"op": "lift", "atom": {"text": ["⟦both ⟦", " equals ", "⟧ a and nd ⟦", " is empty⟧ hold⟧"], "holes": [0, 1, 2], "primed": [true, false, true]}, "role": "post", "markers": "1"}
+{"op": "lift", "atom": {"text": ["⟦both ⟦", " equals ", "⟧ and ⟦", " is em0pty⟧ hold⟧"], "holes": [0, 1, 2], "primed": [true, false, true]}, "role": "post", "markers": "1"}
+{"op": "lift", "atom": {"text": ["{|with ", " hidden, {|", " equals ", "|} holds|}"], "holes": [1, 0, 1], "primed": [true, false]}, "role": "guard"}
+{"op": "lift", "atom": {"text": ["{|with ", " hidden, {|", " equal"], "holes": [1, 0], "primed": [true, false]}, "role": "post", "markers": "2"}
+{"op": "lift", "atom": {"text": ["{"], "holes": [], "primed": [true, false]}, "role": "post", "markers": "2"}
+{"op": "lift", "atom": {"text": ["{|with ", " hidden, {|", " equals ", "| }holds|}"], "holes": [1, 0, 1], "primed": [true, false]}, "role": "post", "markers": "2"}
+{"op": "lift", "atom": {"text": ["⟦with ", " hidden, ⟦", " equals ", "⟧ holds⟧"], "holes": [1, 0, 1], "primed": [true, false]}, "role": "guard", "markers": "1"}
+{"op": "lift", "atom": {"text": ["⟦with ", " h[|idden, ⟦", " equals ", "⟧ holds⟧"], "holes": [1, 0, 1], "primed": [true, false]}, "role": "post", "markers": "1"}
+{"op": "lift", "atom": {"text": ["⟦with ", " hidde,n ⟦", " equals ", "⟧ holds⟧"], "holes": [1, 0, 1], "primed": [true, false]}, "role": "post", "markers": "1"}
+{"op": "lift", "atom": {"text": ["⟦with ", " hiden, ⟦", " equals ", "⟧ holds⟧"], "holes": [1, 0, 1], "primed": [true, false]}, "role": "post", "markers": "1"}
+{"op": "lift", "atom": {"text": ["{|[|Gt(", ", ", ")|], where ", " is entry ", " of ", "|}"], "holes": [0, 1, 0, 3, 2], "primed": [false, false, false, false]}, "role": "guard"}
+{"op": "lift", "atom": {"text": ["{|[|Gt(", ", ", ")|], here ", " is entry ", " of ", "|}"], "holes": [0, 1, 0, 3, 2], "primed": [false, false, false, false]}, "role": "post", "markers": "2"}
+{"op": "lift", "atom": {"text": ["{|[|Gt(", ", ", ")|], were ", " is entry ", " of ", "|}"], "holes": [0, 1, 0, 3, 2], "primed": [false, false, false, false]}, "role": "post", "markers": "2"}
+{"op": "lift", "atom": {"text": ["{|[|G〕t(", ", ", ")|], where ", " is entry ", " of ", "|}"], "holes": [0, 1, 0, 3, 2], "primed": [false, false, false, false]}, "role": "post", "markers": "2"}
+{"op": "lift", "atom": {"text": ["{|[|Gt(", ",\\[| ", ")|], where ", " is entry ", " of ", "|}"], "holes": [0, 1, 0, 3, 2], "primed": [false, false, false, false]}, "role": "post", "markers": "2"}
+{"op": "lift", "atom": {"text": ["{|[|Gt(", ", ", ")|], where ", " is <|n|> of entry ", " of ", ", ", " is <|n|> of entry ", " of ", "|}"], "holes": [0, 1, 0, 4, 2, 1, 4, 3], "primed": [false, true, false, true, false]}, "role": "guard"}
+{"op": "lift", "atom": {"text": ["{|[|Gt(", ", ", ")|], where ", " is <"], "holes": [0, 1, 0], "primed": [false, true, false, true, false]}, "role": "post", "markers": "2"}
+{"op": "lift", "atom": {"text": ["{|[|Gt(", ", ", ")|], where ", " is <|n|> of entry ", " of ", ", ", " is <|n|> of e(|ntry ", " of ", "|}"], "holes": [0, 1, 0, 4, 2, 1, 4, 3], "primed": [false, true, false, true, false]}, "role": "post", "markers": "2"}
+{"op": "lift", "atom": {"text": ["{|[|Gt(", ", ", ")|], where ", " is  <|n|> of entry ", " of ", ", ", " is <|n|> of entry ", " of ", "|}"], "holes": [0, 1, 0, 4, 2, 1, 4, 3], "primed": [false, true, false, true, false]}, "role": "post", "markers": "2"}
+{"op": "lift", "atom": {"text": ["{|[|Gt(", ", ", ")|], where ", " is <|n|> of entr"], "holes": [0, 1, 0], "primed": [false, true, false, true, false]}, "role": "post", "markers": "2"}
+{"op": "lift", "atom": {"text": ["{|", " is any value of type <|Nat|>|}"], "holes": [0], "primed": [true]}, "role": "guard"}
+{"op": "lift", "atom": {"text": ["{|-", " is any value of type <|Nat|>|}"], "holes": [0], "primed": [true]}, "role": "post", "markers": "2"}
+{"op": "lift", "atom": {"text": ["{|", " is any value o ftype <|Nat|>|}"], "holes": [0], "primed": [true]}, "role": "post", "markers": "2"}
+{"op": "lift", "atom": {"text": ["{|", " i"], "holes": [0], "primed": [true]}, "role": "post", "markers": "2"}
+{"op": "lift", "atom": {"text": ["⟦", " is any value of type ‘Nat’⟧"], "holes": [0], "primed": [true]}, "role": "guard", "markers": "1"}
+{"op": "lift", "atom": {"text": ["⟦", " is any value of type"], "holes": [0], "primed": [true]}, "role": "post", "markers": "1"}
+{"op": "lift", "atom": {"text": ["⟦", " is any value of type ‘Nat’"], "holes": [0], "primed": [true]}, "role": "post", "markers": "1"}
+{"op": "lift", "atom": {"text": ["⟦", " is any valueo f type ‘Nat’⟧"], "holes": [0], "primed": [true]}, "role": "post", "markers": "1"}
+{"op": "lift", "atom": {"text": ["{|", " equals ", "|} and [|Gt(", ", 0)|] and {|", " is in the state <|Busy|>|}"], "holes": [0, 1, 1, 2], "primed": [true, false, false]}, "role": "guard"}
+{"op": "lift", "atom": {"text": ["{|", " equals ", "|} and [|Gt(", ", 0)|] and {|", " is in the sta"], "holes": [0, 1, 1, 2], "primed": [true, false, false]}, "role": "post", "markers": "2"}
+{"op": "lift", "atom": {"text": ["{|", " equal s", "|} and [|Gt(", ", 0)|] and {|", " is in the state <|Busy|>|}"], "holes": [0, 1, 1, 2], "primed": [true, false, false]}, "role": "post", "markers": "2"}
+{"op": "lift", "atom": {"text": ["{", " equals ", "|} and [|Gt(", ", 0)|] and {|", " is in the state <|Busy|>|}"], "holes": [0, 1, 1, 2], "primed": [true, false, false]}, "role": "post", "markers": "2"}
+{"op": "lift", "atom": {"text": ["⟦", " equals ", "⟧ and “Gt(", ", 0)” and ⟦", " is in the state ‘Busy’⟧"], "holes": [0, 1, 1, 2], "primed": [true, false, false]}, "role": "guard", "markers": "1"}
+{"op": "lift", "atom": {"text": ["⟦", " equals ", "⟧ and “Gt(", ", 0)” and ⟦", " is in"], "holes": [0, 1, 1, 2], "primed": [true, false, false]}, "role": "post", "markers": "1"}
+{"op": "lift", "atom": {"text": ["⟦", " equals ", "⟧ and “Gt(", ", 0)” and ⟦", " is in the state ‘uBsy’⟧"], "holes": [0, 1, 1, 2], "primed": [true, false, false]}, "role": "post", "markers": "1"}
+{"op": "lift", "atom": {"text": ["⟦", " equals ", "⟧ a"], "holes": [0, 1], "primed": [true, false, false]}, "role": "post", "markers": "1"}
+{"op": "lift", "atom": {"text": ["⟦", " equals ", "⟧ and “Gt(", ", 0)” and ⟦", " is in th state ‘Busy’⟧"], "holes": [0, 1, 1, 2], "primed": [true, false, false]}, "role": "post", "markers": "1"}
+{"op": "lift", "atom": {"text": ["⟦", " equals ", "⟧ and (⟦", " is empty⟧ and “G(", ")”)"], "holes": [0, 1, 0, 1], "primed": [true, false]}, "role": "guard", "markers": "1"}
+{"op": "lift", "atom": {"text": ["⟦", " equals ", "⟧ and (⟦", " i⟦s empty⟧ and “G(", ")”)"], "holes": [0, 1, 0, 1], "primed": [true, false]}, "role": "post", "markers": "1"}
+{"op": "lift", "atom": {"text": ["", " equals ", "⟧ and (⟦", " is empty⟧ and “G(", ")”)"], "holes": [0, 1, 0, 1], "primed": [true, false]}, "role": "post", "markers": "1"}
+{"op": "lift", "atom": {"text": ["⟦", " equa"], "holes": [0], "primed": [true, false]}, "role": "post", "markers": "1"}
+{"op": "render", "form": {"eq": [{"arg": 0}, {"value": 0}]}, "role": "guard", "primed": [false]}
+{"op": "lift", "atom": {"text": ["{|", " equals 0|}"], "holes": [0], "primed": [false]}, "role": "guard"}
+{"op": "render", "form": {"at": [{"value": 0}, "S"]}, "role": "guard", "primed": [false]}
+{"op": "lift", "atom": {"text": ["{|0 is in the state <|S|>|}"], "holes": [], "primed": [false]}, "role": "guard"}
+{"op": "render", "form": {"eq": [{"arg": 0}, {"value": -1}]}, "role": "guard", "primed": [false]}
+{"op": "lift", "atom": {"text": ["{|", " equals -1|}"], "holes": [0], "primed": [false]}, "role": "guard"}
+{"op": "render", "form": {"at": [{"value": -1}, "S"]}, "role": "guard", "primed": [false]}
+{"op": "lift", "atom": {"text": ["{|-1 is in the state <|S|>|}"], "holes": [], "primed": [false]}, "role": "guard"}
+{"op": "render", "form": {"eq": [{"arg": 0}, {"value": 7}]}, "role": "guard", "primed": [false]}
+{"op": "lift", "atom": {"text": ["{|", " equals 7|}"], "holes": [0], "primed": [false]}, "role": "guard"}
+{"op": "render", "form": {"at": [{"value": 7}, "S"]}, "role": "guard", "primed": [false]}
+{"op": "lift", "atom": {"text": ["{|7 is in the state <|S|>|}"], "holes": [], "primed": [false]}, "role": "guard"}
+{"op": "render", "form": {"eq": [{"arg": 0}, {"value": 1000000000000000000000000000000}]}, "role": "guard", "primed": [false]}
+{"op": "lift", "atom": {"text": ["{|", " equals 1000000000000000000000000000000|}"], "holes": [0], "primed": [false]}, "role": "guard"}
+{"op": "render", "form": {"at": [{"value": 1000000000000000000000000000000}, "S"]}, "role": "guard", "primed": [false]}
+{"op": "lift", "atom": {"text": ["{|1000000000000000000000000000000 is in the state <|S|>|}"], "holes": [], "primed": [false]}, "role": "guard"}
+{"op": "render", "form": {"eq": [{"arg": 0}, {"value": 1.0}]}, "role": "guard", "primed": [false]}
+{"op": "lift", "atom": {"text": ["{|", " equals 1.0|}"], "holes": [0], "primed": [false]}, "role": "guard"}
+{"op": "render", "form": {"at": [{"value": 1.0}, "S"]}, "role": "guard", "primed": [false]}
+{"op": "lift", "atom": {"text": ["{|1.0 is in the state <|S|>|}"], "holes": [], "primed": [false]}, "role": "guard"}
+{"op": "render", "form": {"eq": [{"arg": 0}, {"value": -0.0}]}, "role": "guard", "primed": [false]}
+{"op": "lift", "atom": {"text": ["{|", " equals -0.0|}"], "holes": [0], "primed": [false]}, "role": "guard"}
+{"op": "render", "form": {"at": [{"value": -0.0}, "S"]}, "role": "guard", "primed": [false]}
+{"op": "lift", "atom": {"text": ["{|-0.0 is in the state <|S|>|}"], "holes": [], "primed": [false]}, "role": "guard"}
+{"op": "render", "form": {"eq": [{"arg": 0}, {"value": 0.5}]}, "role": "guard", "primed": [false]}
+{"op": "lift", "atom": {"text": ["{|", " equals 0.5|}"], "holes": [0], "primed": [false]}, "role": "guard"}
+{"op": "render", "form": {"at": [{"value": 0.5}, "S"]}, "role": "guard", "primed": [false]}
+{"op": "lift", "atom": {"text": ["{|0.5 is in the state <|S|>|}"], "holes": [], "primed": [false]}, "role": "guard"}
+{"op": "render", "form": {"eq": [{"arg": 0}, {"value": 1e+16}]}, "role": "guard", "primed": [false]}
+{"op": "lift", "atom": {"text": ["{|", " equals 1e+16|}"], "holes": [0], "primed": [false]}, "role": "guard"}
+{"op": "render", "form": {"at": [{"value": 1e+16}, "S"]}, "role": "guard", "primed": [false]}
+{"op": "lift", "atom": {"text": ["{|1e+16 is in the state <|S|>|}"], "holes": [], "primed": [false]}, "role": "guard"}
+{"op": "render", "form": {"eq": [{"arg": 0}, {"value": 1e-05}]}, "role": "guard", "primed": [false]}
+{"op": "lift", "atom": {"text": ["{|", " equals 1e-05|}"], "holes": [0], "primed": [false]}, "role": "guard"}
+{"op": "render", "form": {"at": [{"value": 1e-05}, "S"]}, "role": "guard", "primed": [false]}
+{"op": "lift", "atom": {"text": ["{|1e-05 is in the state <|S|>|}"], "holes": [], "primed": [false]}, "role": "guard"}
+{"op": "render", "form": {"eq": [{"arg": 0}, {"value": 123456.789}]}, "role": "guard", "primed": [false]}
+{"op": "lift", "atom": {"text": ["{|", " equals 123456.789|}"], "holes": [0], "primed": [false]}, "role": "guard"}
+{"op": "render", "form": {"at": [{"value": 123456.789}, "S"]}, "role": "guard", "primed": [false]}
+{"op": "lift", "atom": {"text": ["{|123456.789 is in the state <|S|>|}"], "holes": [], "primed": [false]}, "role": "guard"}
+{"op": "render", "form": {"eq": [{"arg": 0}, {"value": 1.5e+300}]}, "role": "guard", "primed": [false]}
+{"op": "lift", "atom": {"text": ["{|", " equals 1.5e+300|}"], "holes": [0], "primed": [false]}, "role": "guard"}
+{"op": "render", "form": {"at": [{"value": 1.5e+300}, "S"]}, "role": "guard", "primed": [false]}
+{"op": "lift", "atom": {"text": ["{|1.5e+300 is in the state <|S|>|}"], "holes": [], "primed": [false]}, "role": "guard"}
+{"op": "render", "form": {"eq": [{"arg": 0}, {"value": "a"}]}, "role": "guard", "primed": [false]}
+{"op": "lift", "atom": {"text": ["{|", " equals \"a\"|}"], "holes": [0], "primed": [false]}, "role": "guard"}
+{"op": "render", "form": {"at": [{"value": "a"}, "S"]}, "role": "guard", "primed": [false]}
+{"op": "lift", "atom": {"text": ["{|\"a\" is in the state <|S|>|}"], "holes": [], "primed": [false]}, "role": "guard"}
+{"op": "render", "form": {"eq": [{"arg": 0}, {"value": ""}]}, "role": "guard", "primed": [false]}
+{"op": "lift", "atom": {"text": ["{|", " equals \"\"|}"], "holes": [0], "primed": [false]}, "role": "guard"}
+{"op": "render", "form": {"at": [{"value": ""}, "S"]}, "role": "guard", "primed": [false]}
+{"op": "lift", "atom": {"text": ["{|\"\" is in the state <|S|>|}"], "holes": [], "primed": [false]}, "role": "guard"}
+{"op": "render", "form": {"eq": [{"arg": 0}, {"value": "it's"}]}, "role": "guard", "primed": [false]}
+{"op": "lift", "atom": {"text": ["{|", " equals \"it's\"|}"], "holes": [0], "primed": [false]}, "role": "guard"}
+{"op": "render", "form": {"at": [{"value": "it's"}, "S"]}, "role": "guard", "primed": [false]}
+{"op": "lift", "atom": {"text": ["{|\"it's\" is in the state <|S|>|}"], "holes": [], "primed": [false]}, "role": "guard"}
+{"op": "render", "form": {"eq": [{"arg": 0}, {"value": "say \"hi\""}]}, "role": "guard", "primed": [false]}
+{"op": "lift", "atom": {"text": ["{|", " equals \"say \\\"hi\\\"\"|}"], "holes": [0], "primed": [false]}, "role": "guard"}
+{"op": "render", "form": {"at": [{"value": "say \"hi\""}, "S"]}, "role": "guard", "primed": [false]}
+{"op": "lift", "atom": {"text": ["{|\"say \\\"hi\\\"\" is in the state <|S|>|}"], "holes": [], "primed": [false]}, "role": "guard"}
+{"op": "render", "form": {"eq": [{"arg": 0}, {"value": "back\\slash"}]}, "role": "guard", "primed": [false]}
+{"op": "lift", "atom": {"text": ["{|", " equals \"back\\\\slash\"|}"], "holes": [0], "primed": [false]}, "role": "guard"}
+{"op": "render", "form": {"at": [{"value": "back\\slash"}, "S"]}, "role": "guard", "primed": [false]}
+{"op": "lift", "atom": {"text": ["{|\"back\\\\slash\" is in the state <|S|>|}"], "holes": [], "primed": [false]}, "role": "guard"}
+{"op": "render", "form": {"eq": [{"arg": 0}, {"value": "tab\tnew\nline"}]}, "role": "guard", "primed": [false]}
+{"op": "lift", "atom": {"text": ["{|", " equals \"tab\\tnew\\nline\"|}"], "holes": [0], "primed": [false]}, "role": "guard"}
+{"op": "render", "form": {"at": [{"value": "tab\tnew\nline"}, "S"]}, "role": "guard", "primed": [false]}
+{"op": "lift", "atom": {"text": ["{|\"tab\\tnew\\nline\" is in the state <|S|>|}"], "holes": [], "primed": [false]}, "role": "guard"}
+{"op": "render", "form": {"eq": [{"arg": 0}, {"value": "\u0001"}]}, "role": "guard", "primed": [false]}
+{"op": "lift", "atom": {"text": ["{|", " equals \"\\u0001\"|}"], "holes": [0], "primed": [false]}, "role": "guard"}
+{"op": "render", "form": {"at": [{"value": "\u0001"}, "S"]}, "role": "guard", "primed": [false]}
+{"op": "lift", "atom": {"text": ["{|\"\\u0001\" is in the state <|S|>|}"], "holes": [], "primed": [false]}, "role": "guard"}
+{"op": "render", "form": {"eq": [{"arg": 0}, {"value": "日本語"}]}, "role": "guard", "primed": [false]}
+{"op": "lift", "atom": {"text": ["{|", " equals \"日本語\"|}"], "holes": [0], "primed": [false]}, "role": "guard"}
+{"op": "render", "form": {"at": [{"value": "日本語"}, "S"]}, "role": "guard", "primed": [false]}
+{"op": "lift", "atom": {"text": ["{|\"日本語\" is in the state <|S|>|}"], "holes": [], "primed": [false]}, "role": "guard"}
+{"op": "render", "form": {"eq": [{"arg": 0}, {"value": " "}]}, "role": "guard", "primed": [false]}
+{"op": "lift", "atom": {"text": ["{|", " equals \" \"|}"], "holes": [0], "primed": [false]}, "role": "guard"}
+{"op": "render", "form": {"at": [{"value": " "}, "S"]}, "role": "guard", "primed": [false]}
+{"op": "lift", "atom": {"text": ["{|\" \" is in the state <|S|>|}"], "holes": [], "primed": [false]}, "role": "guard"}
+{"op": "render", "form": {"eq": [{"arg": 0}, {"value": true}]}, "role": "guard", "primed": [false]}
+{"op": "lift", "atom": {"text": ["{|", " equals true|}"], "holes": [0], "primed": [false]}, "role": "guard"}
+{"op": "render", "form": {"at": [{"value": true}, "S"]}, "role": "guard", "primed": [false]}
+{"op": "lift", "atom": {"text": ["{|true is in the state <|S|>|}"], "holes": [], "primed": [false]}, "role": "guard"}
+{"op": "render", "form": {"eq": [{"arg": 0}, {"value": false}]}, "role": "guard", "primed": [false]}
+{"op": "lift", "atom": {"text": ["{|", " equals false|}"], "holes": [0], "primed": [false]}, "role": "guard"}
+{"op": "render", "form": {"at": [{"value": false}, "S"]}, "role": "guard", "primed": [false]}
+{"op": "lift", "atom": {"text": ["{|false is in the state <|S|>|}"], "holes": [], "primed": [false]}, "role": "guard"}
+{"op": "render", "form": {"eq": [{"arg": 0}, {"value": null}]}, "role": "guard", "primed": [false]}
+{"op": "lift", "atom": {"text": ["{|", " equals null|}"], "holes": [0], "primed": [false]}, "role": "guard"}
+{"op": "render", "form": {"at": [{"value": null}, "S"]}, "role": "guard", "primed": [false]}
+{"op": "lift", "atom": {"text": ["{|null is in the state <|S|>|}"], "holes": [], "primed": [false]}, "role": "guard"}
+{"op": "lift", "atom": {"text": ["{|", " equals 1e5|}"], "holes": [0], "primed": [false, true, false]}, "role": "guard", "markers": "2"}
+{"op": "lift", "atom": {"text": ["{|", " equals 1e5|}"], "holes": [0], "primed": [false, true, false]}, "role": "guard", "markers": "1"}
+{"op": "lift", "atom": {"text": ["{|", "は1e5に等しい|}"], "holes": [0], "primed": [false, true, false]}, "role": "guard", "markers": "2"}
+{"op": "lift", "atom": {"text": ["{|", "は1e5に等しい|}"], "holes": [0], "primed": [false, true, false]}, "role": "guard", "markers": "1"}
+{"op": "lift", "atom": {"text": ["{|", " equals NaN|}"], "holes": [0], "primed": [false, true, false]}, "role": "guard", "markers": "2"}
+{"op": "lift", "atom": {"text": ["{|", " equals NaN|}"], "holes": [0], "primed": [false, true, false]}, "role": "guard", "markers": "1"}
+{"op": "lift", "atom": {"text": ["{|", "は-Infinityに等しい|}"], "holes": [0], "primed": [false, true, false]}, "role": "guard", "markers": "2"}
+{"op": "lift", "atom": {"text": ["{|", "は-Infinityに等しい|}"], "holes": [0], "primed": [false, true, false]}, "role": "guard", "markers": "1"}
+{"op": "lift", "atom": {"text": ["{|", " equals 1e400|}"], "holes": [0], "primed": [false, true, false]}, "role": "guard", "markers": "2"}
+{"op": "lift", "atom": {"text": ["{|", " equals 1e400|}"], "holes": [0], "primed": [false, true, false]}, "role": "guard", "markers": "1"}
+{"op": "lift", "atom": {"text": ["{|", " equals 01|}"], "holes": [0], "primed": [false, true, false]}, "role": "guard", "markers": "2"}
+{"op": "lift", "atom": {"text": ["{|", " equals 01|}"], "holes": [0], "primed": [false, true, false]}, "role": "guard", "markers": "1"}
+{"op": "lift", "atom": {"text": ["{|", " equals \"\\u00e9\"|}"], "holes": [0], "primed": [false, true, false]}, "role": "guard", "markers": "2"}
+{"op": "lift", "atom": {"text": ["{|", " equals \"\\u00e9\"|}"], "holes": [0], "primed": [false, true, false]}, "role": "guard", "markers": "1"}
+{"op": "lift", "atom": {"text": ["{|", " equals [1]|}"], "holes": [0], "primed": [false, true, false]}, "role": "guard", "markers": "2"}
+{"op": "lift", "atom": {"text": ["{|", " equals [1]|}"], "holes": [0], "primed": [false, true, false]}, "role": "guard", "markers": "1"}
+{"op": "lift", "atom": {"text": ["{|", " equals -0.0|}"], "holes": [0], "primed": [false, true, false]}, "role": "guard", "markers": "2"}
+{"op": "lift", "atom": {"text": ["{|", " equals -0.0|}"], "holes": [0], "primed": [false, true, false]}, "role": "guard", "markers": "1"}
+{"op": "lift", "atom": {"text": ["{|", "は-0.0に等しい|}"], "holes": [0], "primed": [false, true, false]}, "role": "guard", "markers": "2"}
+{"op": "lift", "atom": {"text": ["{|", "は-0.0に等しい|}"], "holes": [0], "primed": [false, true, false]}, "role": "guard", "markers": "1"}
+{"op": "lift", "atom": {"text": ["{|", " equals entry ", " of ", "|}"], "holes": [0, 1, 2], "primed": [false, true, false]}, "role": "guard", "markers": "2"}
+{"op": "lift", "atom": {"text": ["{|", " equals entry ", " of ", "|}"], "holes": [0, 1, 2], "primed": [false, true, false]}, "role": "guard", "markers": "1"}
+{"op": "lift", "atom": {"text": ["{|", "は", " の ", " 番目に等しい|}"], "holes": [0, 2, 1], "primed": [false, true, false]}, "role": "guard", "markers": "2"}
+{"op": "lift", "atom": {"text": ["{|", "は", " の ", " 番目に等しい|}"], "holes": [0, 2, 1], "primed": [false, true, false]}, "role": "guard", "markers": "1"}
+{"op": "lift", "atom": {"text": ["{|", " equals ‘x’|}"], "holes": [0], "primed": [false, true, false]}, "role": "guard", "markers": "2"}
+{"op": "lift", "atom": {"text": ["{|", " equals ‘x’|}"], "holes": [0], "primed": [false, true, false]}, "role": "guard", "markers": "1"}
+{"op": "lift", "atom": {"text": ["〔", "は1に等しい〕"], "holes": [0], "primed": [false, true, false]}, "role": "guard", "markers": "2"}
+{"op": "lift", "atom": {"text": ["〔", "は1に等しい〕"], "holes": [0], "primed": [false, true, false]}, "role": "guard", "markers": "1"}
+{"op": "lift", "atom": {"text": ["⟦", " equals 1⟧"], "holes": [0], "primed": [false, true, false]}, "role": "guard", "markers": "2"}
+{"op": "lift", "atom": {"text": ["⟦", " equals 1⟧"], "holes": [0], "primed": [false, true, false]}, "role": "guard", "markers": "1"}
+{"op": "lift", "atom": {"text": ["[|a|] and [|b|]"], "holes": [], "primed": [false, true, false]}, "role": "guard", "markers": "2"}
+{"op": "lift", "atom": {"text": ["[|a|] and [|b|]"], "holes": [], "primed": [false, true, false]}, "role": "guard", "markers": "1"}
+{"op": "lift", "atom": {"text": ["[|a|] かつ [|b|]"], "holes": [], "primed": [false, true, false]}, "role": "guard", "markers": "2"}
+{"op": "lift", "atom": {"text": ["[|a|] かつ [|b|]"], "holes": [], "primed": [false, true, false]}, "role": "guard", "markers": "1"}
+{"op": "lift", "atom": {"text": ["[|a [|b|] c|]"], "holes": [], "primed": [false, true, false]}, "role": "guard", "markers": "2"}
+{"op": "lift", "atom": {"text": ["[|a [|b|] c|]"], "holes": [], "primed": [false, true, false]}, "role": "guard", "markers": "1"}
+{"op": "lift", "atom": {"text": ["plain text"], "holes": [], "primed": [false, true, false]}, "role": "guard", "markers": "2"}
+{"op": "lift", "atom": {"text": ["plain text"], "holes": [], "primed": [false, true, false]}, "role": "guard", "markers": "1"}
+{"op": "lift", "atom": {"text": ["a \\{| escaped"], "holes": [], "primed": [false, true, false]}, "role": "guard", "markers": "2"}
+{"op": "lift", "atom": {"text": ["a \\{| escaped"], "holes": [], "primed": [false, true, false]}, "role": "guard", "markers": "1"}
+{"op": "lift", "atom": {"text": ["{|"], "holes": [], "primed": [false, true, false]}, "role": "guard", "markers": "2"}
+{"op": "lift", "atom": {"text": ["{|"], "holes": [], "primed": [false, true, false]}, "role": "guard", "markers": "1"}
+{"op": "lift", "atom": {"text": ["|}"], "holes": [], "primed": [false, true, false]}, "role": "guard", "markers": "2"}
+{"op": "lift", "atom": {"text": ["|}"], "holes": [], "primed": [false, true, false]}, "role": "guard", "markers": "1"}
+{"op": "lift", "atom": {"text": ["{|nothing like it|}"], "holes": [], "primed": [false, true, false]}, "role": "guard", "markers": "2"}
+{"op": "lift", "atom": {"text": ["{|nothing like it|}"], "holes": [], "primed": [false, true, false]}, "role": "guard", "markers": "1"}
+{"op": "lift", "atom": {"text": ["{|", " is in the state <|A|> or <|B|> or <|C|>|}"], "holes": [0], "primed": [false, true, false]}, "role": "guard", "markers": "2"}
+{"op": "lift", "atom": {"text": ["{|", " is in the state <|A|> or <|B|> or <|C|>|}"], "holes": [0], "primed": [false, true, false]}, "role": "guard", "markers": "1"}
+{"op": "lift", "atom": {"text": ["{|", "は<|A|>か<|B|>のいずれかの状態にある|}"], "holes": [0], "primed": [false, true, false]}, "role": "guard", "markers": "2"}
+{"op": "lift", "atom": {"text": ["{|", "は<|A|>か<|B|>のいずれかの状態にある|}"], "holes": [0], "primed": [false, true, false]}, "role": "guard", "markers": "1"}
+{"op": "lift", "atom": {"text": ["{|{|", " is empty|}, where ", " is 1, ", " is 2|}"], "holes": [0, 1, 1], "primed": [false, true, false]}, "role": "guard", "markers": "2"}
+{"op": "lift", "atom": {"text": ["{|{|", " is empty|}, where ", " is 1, ", " is 2|}"], "holes": [0, 1, 1], "primed": [false, true, false]}, "role": "guard", "markers": "1"}
+{"op": "lift", "atom": {"text": ["{|{|", "は空である|}、ただし ", " は 1、", " は 2|}"], "holes": [0, 1, 1], "primed": [false, true, false]}, "role": "guard", "markers": "2"}
+{"op": "lift", "atom": {"text": ["{|{|", "は空である|}、ただし ", " は 1、", " は 2|}"], "holes": [0, 1, 1], "primed": [false, true, false]}, "role": "guard", "markers": "1"}
+{"op": "lift", "atom": {"text": ["{|", " is empty|} and {|", " is empty|}"], "holes": [0, 0], "primed": [false, true, false]}, "role": "guard", "markers": "2"}
+{"op": "lift", "atom": {"text": ["{|", " is empty|} and {|", " is empty|}"], "holes": [0, 0], "primed": [false, true, false]}, "role": "guard", "markers": "1"}
+{"op": "lift", "atom": {"text": ["{|", "は空である|} かつ {|", "は空である|}"], "holes": [0, 0], "primed": [false, true, false]}, "role": "guard", "markers": "2"}
+{"op": "lift", "atom": {"text": ["{|", "は空である|} かつ {|", "は空である|}"], "holes": [0, 0], "primed": [false, true, false]}, "role": "guard", "markers": "1"}
+{"op": "lift", "atom": {"text": ["{|", " equals ", "|} and (|[|a|] and [|b|]|)"], "holes": [0, 1], "primed": [false, true, false]}, "role": "guard", "markers": "2"}
+{"op": "lift", "atom": {"text": ["{|", " equals ", "|} and (|[|a|] and [|b|]|)"], "holes": [0, 1], "primed": [false, true, false]}, "role": "guard", "markers": "1"}
+{"op": "render", "form": {"eq": [{"arg": 0}, {"value": {"tuple": [1, 2]}}]}, "role": "guard", "primed": [false]}
+{"op": "render", "form": {"eq": [{"arg": 0}, {"value": {"tuple": [1]}}]}, "role": "guard", "primed": [false]}
+{"op": "render", "form": {"eq": [{"arg": 0}, {"value": {"tuple": []}}]}, "role": "guard", "primed": [false]}
+{"op": "render", "form": {"eq": [{"arg": 0}, {"value": {"set": [1, 1, 2]}}]}, "role": "guard", "primed": [false]}
+{"op": "render", "form": {"eq": [{"arg": 0}, {"value": {"set": []}}]}, "role": "guard", "primed": [false]}
+{"op": "render", "form": {"eq": [{"arg": 0}, {"value": {"map": [["a", 1], ["a", 2]]}}]}, "role": "guard", "primed": [false]}
+{"op": "render", "form": {"eq": [{"arg": 0}, {"value": {"instance": {"fields": [["x", 1]], "at": ["V", "U", "V"], "views": ["U", "V"]}}}]}, "role": "guard", "primed": [false]}
+{"op": "render", "form": {"eq": [{"arg": 0}, {"value": {"other": 1}}]}, "role": "guard", "primed": [false]}
+{"op": "render", "form": {"eq": [{"arg": 0}, {"value": [1]}]}, "role": "guard", "primed": [false]}
+{"op": "render", "form": {"eq": [{"arg": 0}, {"value": {"tuple": 1}}]}, "role": "guard", "primed": [false]}
+{"op": "lint", "atom": {"text": ["", " is positive"], "holes": [0], "primed": [false]}, "role": "guard"}
+{"op": "lint", "atom": {"text": ["", " is [| odd |]"], "holes": [0], "primed": [false]}, "role": "guard"}
+{"op": "lint", "atom": {"text": ["", " is [| odd"], "holes": [0], "primed": [false]}, "role": "guard"}
+{"op": "lint", "atom": {"text": ["", " is odd |]"], "holes": [0], "primed": [false]}, "role": "post"}
+{"op": "lint", "atom": {"text": ["", " ends \\"], "holes": [0], "primed": [false]}, "role": "guard"}
+{"op": "lint", "atom": {"text": ["", " is \\[| odd"], "holes": [0], "primed": [false]}, "role": "guard"}
+{"op": "lint", "atom": {"text": ["x"], "holes": [], "primed": [false]}, "role": "other"}
+{"op": "lint", "atom": {"text": ["x"], "holes": [], "primed": [false]}, "role": null}
+{"op": "lint", "atom": {"text": ["{|x|}"], "holes": [], "primed": [false]}, "role": "guard"}
+{"op": "lint", "atom": {"text": ["a"], "holes": [], "primed": []}, "role": "guard"}
+{"op": "lint", "atom": {"text": ["a", "b"], "holes": [], "primed": []}, "role": "guard"}
+{"op": "lint", "atom": {"text": ["a", "b"], "holes": [true], "primed": [false]}, "role": "guard"}
+{"op": "lint", "atom": {"text": ["a", "b"], "holes": [-1], "primed": [false]}, "role": "guard"}
+{"op": "lint", "atom": {"text": ["a"], "primed": []}, "role": "guard"}
+{"op": "lint", "atom": [], "role": "guard"}
+{"op": "lint", "role": "guard"}
+{"op": "lint", "atom": {"text": ["a"], "holes": [], "primed": []}}
+{"op": "render", "role": "guard", "primed": []}
+{"op": "render", "form": {"eq": [{"arg": 0}]}, "role": "guard", "primed": [false]}
+{"op": "render", "form": {"eq": [{"arg": 0}, {"arg": 3}]}, "role": "guard", "primed": [false]}
+{"op": "render", "form": {"index": {"map": {"arg": 0}, "key": {"arg": 0}}}, "role": "guard", "primed": [false]}
+{"op": "render", "form": {"nothing": []}, "role": "guard", "primed": []}
+{"op": "render", "form": {"eq": 1}, "role": "guard", "primed": []}
+{"op": "render", "form": {"exists": {"type": "T"}}, "role": "guard", "primed": []}
+{"op": "render", "form": {"exists": {"type": "T|>", "bound": 0, "body": {"atom": {"text": ["x"], "holes": [], "primed": []}}}}, "role": "guard", "primed": [false]}
+{"op": "render", "form": {"eq": [{"arg": 0}, {"term": {"text": ["f(", ")"], "holes": [0], "primed": [false]}}]}, "role": "guard", "primed": [false]}
+{"op": "render", "form": {"eq": [{"arg": 0}, {"what": 1}]}, "role": "guard", "primed": [false]}
+{"op": "render", "form": {"at": [{"arg": 0}, 5]}, "role": "guard", "primed": [false]}
+{"op": "render", "form": {"and": [{"and": [{"empty": [{"arg": 0}]}]}]}, "role": "guard", "primed": [false]}
+{"op": "render", "form": {"atom": {"text": ["x [| y"], "holes": [], "primed": []}}, "role": "guard", "primed": []}
+{"op": "render", "form": {"atom": {"text": ["plain"], "holes": [], "primed": []}}, "role": "guard", "primed": []}
+{"op": "render", "form": {"empty": [{"arg": 0}]}, "role": "guard", "primed": 5}
+{"op": "render", "form": {"atom": {"text": ["p"], "holes": [], "primed": []}}, "role": "guard", "primed": 5}
+{"op": "render", "form": {"empty": [{"arg": 0}]}, "role": "guard", "primed": [false], "values": [[{"bad": 1}]]}
+{"op": "lift", "atom": {"text": ["{|x|}"], "holes": [], "primed": []}, "role": "guard", "markers": "3"}
+{"op": "lift", "atom": {"text": ["{|x|}"], "holes": [], "primed": []}, "role": "guard", "markers": 2}
+{"op": "lift", "atom": {"text": ["{|x|}"], "holes": [], "primed": []}, "role": "guard", "markers": null}
+{"op": "lift", "atom": {"text": ["{|x|}"], "holes": []}, "role": "guard"}
+{"op": "lift", "atom": {"text": ["plain"], "holes": []}, "role": "guard"}
+{"op": "lift", "atom": {"text": ["{|", " is empty|}"], "holes": [0], "primed": [{"value": 1}]}, "role": "guard"}
+{"op": "guard", "atom": {"text": ["x"], "holes": [], "primed": []}, "values": [[1]]}
+{"op": "guard", "values": [[{"tuple": "x"}]]}
+{"op": "ghosts", "envs": [{"a": {"set": [1]}}]}
+{"op": "ghosts", "envs": [[1]]}
+{"op": null}
+{}
+[1, 2]
+"text"
+{"op": "lift", "atom": {"text": ["{|$ equals NaN|}"], "holes": [], "primed": []}, "role": "guard", "dup": 1, "dup": 2}
+{"op": "render", "form": {"eq": [{"arg": 0}, {"value": NaN}]}, "role": "guard", "primed": [false]}
+{"op": "render", "form": {"eq": [{"arg": 0}, {"value": 1E+2}]}, "role": "guard", "primed": [false]}
+{"op": "render", "form": {"eq": [{"arg": 0}, {"value": "\ud83d\ude00\u00e9"}]}, "role": "guard", "primed": [false]}

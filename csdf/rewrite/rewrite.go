@@ -40,11 +40,11 @@ func Rewrite(source string, g rendering.Glue, reads []string) (string, error) {
 	recorded := languageOf(tree.Body)
 	var lifted *core.Language
 	if recorded != nil {
-		switch {
-		case recorded.Name != want.Name:
-			return "", &rendering.Error{Err: fmt.Errorf("the diagram records the language %s %s at line %d, but the %s glue reads %s", recorded.Name, recorded.Version, recorded.Line, want.Name, want.Name)}
-		case !slices.Contains(reads, recorded.Version):
-			return "", &rendering.Error{Err: fmt.Errorf("the diagram records the %s marker version %s at line %d, which the glue no longer reads; it reads %s", recorded.Name, recorded.Version, recorded.Line, strings.Join(reads, ", "))}
+		if _, err := core.ResolveLanguage(&core.Language{Name: recorded.Name, Version: recorded.Version}, want.Name); err != nil {
+			return "", &rendering.Error{Err: fmt.Errorf("line %d: %w", recorded.Line, err)}
+		}
+		if !slices.Contains(reads, recorded.Version) {
+			return "", &rendering.Error{Err: fmt.Errorf("line %d: the diagram records the %s marker version %s, which the glue given no longer reads; it reads %s", recorded.Line, recorded.Name, recorded.Version, strings.Join(reads, ", "))}
 		}
 		lifted = &core.Language{Name: recorded.Name, Version: recorded.Version}
 	}
