@@ -1,0 +1,60 @@
+package lint_test
+
+import (
+	"errors"
+	"testing"
+
+	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/lint"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/rendering"
+)
+
+func TestReadInputs(t *testing.T) {
+	const guarded = "@startuml\nstate \"s0\" as s0\n[*] --> s0\ns0 --> s0 : a ; ok\n@enduml\n"
+	unlifting := func(clause.And, core.Role, *core.Language) (clause.And, error) {
+		return clause.And{}, &rendering.Error{Err: errors.New("no glue")}
+	}
+	testCases := map[string]struct {
+		Sources       []lint.Source
+		Lift          coreio.Lift
+		WantFiles     []string // nil when an error is wanted.
+		WantRendering bool
+	}{
+		"two files, one that does not read": {
+			Sources:   []lint.Source{{File: "a.puml", Content: []byte(loopOnA)}, {File: "b.puml", Content: []byte("no diagram")}},
+			Lift:      coreio.NoLift,
+			WantFiles: []string{"a.puml", "b.puml"},
+		},
+		"a CSDF-LINT-DISABLE line naming no rule": {
+			Sources: []lint.Source{{File: "a.puml", Content: []byte("@startuml\nstate \"s0\" as s0\n[*] --> s0\n' CSDF-LINT-DISABLE no-such-rule why\ns0 --> s0 : a\n@enduml\n")}},
+			Lift:    coreio.NoLift,
+		},
+		"markers the lift cannot read": {
+			Sources:       []lint.Source{{File: "a.puml", Content: []byte(guarded)}},
+			Lift:          unlifting,
+			WantRendering: true,
+		},
+	}
+	for name, tc := range testCases {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			inputs, err := lint.ReadInputs(tc.Sources, tc.Lift)
+
+			// Assert
+			var r *rendering.Error
+			if errors.As(err, &r) != tc.WantRendering {
+				t.Errorf("err = %v, want a *rendering.Error: %v", err, tc.WantRendering)
+			}
+			if (tc.WantFiles == nil) != (err != nil) {
+				t.Fatalf("err = %v, want files %v", err, tc.WantFiles)
+			}
+			for i, in := range inputs {
+				if in.File != tc.WantFiles[i] {
+					t.Errorf("inputs[%d].File = %q, want %q", i, in.File, tc.WantFiles[i])
+				}
+			}
+		})
+	}
+}

@@ -44,17 +44,17 @@ func NewMainFunc() cli.MainFunc[*Options] {
 
 		var findings []lint.Finding
 		err := tools.WithLift(opts.Glue.Command, inout, func(lift coreio.Lift) error {
-			inputs := make([]*lint.Input, 0, len(opts.Inputs))
+			sources := make([]lint.Source, 0, len(opts.Inputs))
 			for _, input := range opts.Inputs {
-				in, err := lint.NewInput(input.Name, input.Bytes, lift)
-				if err != nil {
-					return &tools.ExitStatusError{Status: 2, Message: err.Error()}
-				}
+				sources = append(sources, lint.Source{File: input.Name, Content: input.Bytes})
+			}
+			inputs, err := lint.ReadInputs(sources, lift)
+			if err != nil {
 				var unlifted *rendering.Error
-				if errors.As(in.ParseErr, &unlifted) {
-					return fmt.Errorf("%s: %w", input.Name, in.ParseErr)
+				if errors.As(err, &unlifted) {
+					return err
 				}
-				inputs = append(inputs, in)
+				return &tools.ExitStatusError{Status: 2, Message: err.Error()}
 			}
 			findings = lint.RunAll(rules, inputs)
 			return nil
