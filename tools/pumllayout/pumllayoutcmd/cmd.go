@@ -30,12 +30,13 @@ func NewMainFunc() cli.MainFunc[*Options] {
 		// The diagram's own !include lines are read relative to -base, those
 		// of an included file relative to that file.
 		include := func(from, path string) (string, []byte, error) {
+			dir := from
 			if from == opts.Path {
-				from = ""
+				dir = ""
 			}
-			name, text, err := files(from, path)
+			name, text, err := files(dir, path)
 			if err == nil {
-				included = append(included, layout.Included{From: from, Path: path, Text: string(text)})
+				included = append(included, layout.Included{From: from, Path: path, Name: name, Text: string(text)})
 			}
 			return name, text, err
 		}
@@ -51,7 +52,7 @@ func NewMainFunc() cli.MainFunc[*Options] {
 			fmt.Fprintf(inout.Stderr, "Warning: %s: %s\n", where, w.Text)
 		}
 		doc := layout.Layout(d, layout.Options{Direction: opts.Direction})
-		doc.Source = &layout.Source{Text: source, Includes: included}
+		doc.Source = &layout.Source{Name: opts.Path, Text: source, Includes: included}
 		raw, err := json.Marshal(doc)
 		if err != nil {
 			return fmt.Errorf("pumllayoutcmd.NewMainFunc: %w", err)

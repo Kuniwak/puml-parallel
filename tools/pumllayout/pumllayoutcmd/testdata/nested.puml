@@ -1,0 +1,6 @@
+@startuml N
+state "Outer" as outer {
+  !include local/OUTER.puml
+}
+[*] --> outer
+@enduml

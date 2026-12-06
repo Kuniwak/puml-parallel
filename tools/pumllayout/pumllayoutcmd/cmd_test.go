@@ -8,6 +8,7 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/puml/layout"
+	"github.com/Kuniwak/puml-parallel/v14/puml/state"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/google/go-cmp/cmp"
 )
@@ -126,8 +127,27 @@ func TestNewMainFuncEmbedsThePlantUMLItLaidOutWithWhatItIncluded(t *testing.T) {
 	if err := json.Unmarshal([]byte(out), &doc); err != nil {
 		t.Fatal(err)
 	}
-	want := &layout.Source{Text: src, Includes: []layout.Included{{From: "", Path: "local/USER.puml", Text: string(user)}}}
+	want := &layout.Source{Text: src, Includes: []layout.Included{{From: "", Path: "local/USER.puml", Name: "testdata/local/USER.puml", Text: string(user)}}}
 	if diff := cmp.Diff(want, doc.Source); diff != "" {
 		t.Errorf("source mismatch (-want +got):\n%s", diff)
+	}
+}
+
+func TestNewMainFuncEmbedsASourceThatLaysOutAgainAsItDid(t *testing.T) {
+	status, out, stderr := run(t, []string{"testdata/nested.puml"}, "")
+	if status != 0 {
+		t.Fatalf("want 0, got %d: %s", status, stderr)
+	}
+	var doc layout.Doc
+	if err := json.Unmarshal([]byte(out), &doc); err != nil {
+		t.Fatal(err)
+	}
+	d, err := state.Parse(doc.Source.Name, []byte(doc.Source.Text), doc.Source.Includer())
+	if err != nil {
+		t.Fatalf("the embedded source does not read again: %v", err)
+	}
+	again := layout.Layout(d, layout.Options{})
+	if diff := cmp.Diff(doc.Groups, again.Groups); diff != "" {
+		t.Errorf("laid out again from the embedded source (-was +again):\n%s", diff)
 	}
 }

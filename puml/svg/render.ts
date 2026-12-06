@@ -92,8 +92,9 @@ export interface Doc {
 }
 
 export interface Source {
+  name?: string;
   text: string;
-  includes?: { from: string; path: string; text: string }[];
+  includes?: { from: string; path: string; name: string; text: string }[];
 }
 
 export const DOC_KIND = "puml-layout";

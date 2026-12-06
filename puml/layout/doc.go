@@ -1,5 +1,11 @@
 package layout
 
+import (
+	"fmt"
+
+	"github.com/Kuniwak/puml-parallel/v14/puml/state"
+)
+
 // Doc is a drawing laid out: what it draws, each thing in a group with the
 // shapes that draw it, at the place the layout gives it. A renderer writes
 // the shapes where they are, painting each by the class of its group and
@@ -23,19 +29,35 @@ type Doc struct {
 	Source *Source `json:"source,omitempty"`
 }
 
-// Source is a PlantUML text and what its !include lines read.
+// Source is a PlantUML text, the Name it was read by ("" for standard
+// input), and what its !include lines read.
 type Source struct {
+	Name     string     `json:"name,omitempty"`
 	Text     string     `json:"text"`
 	Includes []Included `json:"includes,omitempty"`
 }
 
 // Included is the text an !include read: the Path it writes, in the
-// file From, "" for the diagram itself and else the name the file was
-// read by, in the order read.
+// file From, the Name of the Source or of the Included holding it, and
+// the Name the text was read by, in the order read.
 type Included struct {
 	From string `json:"from"`
 	Path string `json:"path"`
+	Name string `json:"name"`
 	Text string `json:"text"`
+}
+
+// Includer reads each !include of the source as it was read when the
+// drawing was laid out, so that the source reads again without the files.
+func (s Source) Includer() state.Includer {
+	return func(from, path string) (string, []byte, error) {
+		for _, in := range s.Includes {
+			if in.From == from && in.Path == path {
+				return in.Name, []byte(in.Text), nil
+			}
+		}
+		return "", nil, fmt.Errorf("the source of the drawing holds no !include %q in %q", path, from)
+	}
 }
 
 const (
@@ -64,8 +86,9 @@ type Group struct {
 	// From and To are the IDs of the groups at the ends of a link.
 	From string `json:"from,omitempty"`
 	To   string `json:"to,omitempty"`
-	// File and Line are where the thing is written: the file, "" for the
-	// diagram itself, and the 1-based line.
+	// File and Line are where the thing is written: the name the file was
+	// read by, the Name of the Source for the diagram itself, and the
+	// 1-based line.
 	File string `json:"file,omitempty"`
 	Line int    `json:"line,omitempty"`
 	Box  Rect   `json:"box"`

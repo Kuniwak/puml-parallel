@@ -1,0 +1,6 @@
+@startuml OUTER
+state "users" as users <<promote>> {
+  !include USER.puml
+}
+[*] --> users
+@enduml
