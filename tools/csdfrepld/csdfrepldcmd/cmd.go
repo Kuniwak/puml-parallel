@@ -10,6 +10,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/bmc"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/proto"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/Kuniwak/puml-parallel/v14/version"
@@ -26,8 +27,8 @@ func NewMainFunc() cli.MainFunc[*Options] {
 		}
 
 		sock := tools.ResolveSocketPath(opts.Sock, inout.Env)
-		return tools.WithLift(opts.Glue.Command, inout, func(lift coreio.Lift) error {
-			service := serviceOf(opts, lift)
+		return tools.WithSpelling(opts.Glue.Command, inout, func(lift coreio.Lift, spell core.Spell) error {
+			service := serviceOf(opts, lift, spell)
 
 			interrupts := make(chan os.Signal, 1)
 			signal.Notify(interrupts, os.Interrupt, syscall.SIGTERM)
@@ -39,13 +40,14 @@ func NewMainFunc() cli.MainFunc[*Options] {
 }
 
 // serviceOf is the service csdfrepld serves given opts, reading the markers
-// of a session's diagram by lift.
-func serviceOf(opts *Options, lift coreio.Lift) *proto.Service {
+// of a session's diagram by lift and showing its clauses as spell writes
+// them back (docs/NO_BUILTIN_SYNTAX.md, Display).
+func serviceOf(opts *Options, lift coreio.Lift, spell core.Spell) *proto.Service {
 	check := proto.EnvironmentCheck(proto.AnyEnvironment)
 	suggesters := animation.SuggesterFactory(animation.NoSuggesters)
 	if opts.Checker.Asks() {
 		check = opts.Checker.Agrees
 		suggesters = opts.Checker.Suggesters(bmc.RunCsdfbmc)
 	}
-	return proto.NewService(version.Version, opts.Common.Debug(), check, suggesters, lift)
+	return proto.NewService(version.Version, opts.Common.Debug(), check, suggesters, lift).WithSpell(spell)
 }
