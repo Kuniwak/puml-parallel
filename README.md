@@ -946,23 +946,16 @@ its runs fails; its prompt asks for `ABSENT` or `PRESENT`, and the exit status
 stays 0. Under either expectation the tool exits 1 only for a verdict no
 clause can change.
 
-`-require no-internal-refusal` requires that the diagram never refuse the
-next event of the sequence `a_1 … a_n` by internal choice:
+`-require no-internal-refusal` requires that the diagram perform the
+sequence `π = a_1 … a_n` and never refuse its next event by internal choice:
 
 ```
-∀ i < n. (s_i, {a_(i+1)}) ∉ failures(diagram),   s_i = a_1 … a_i
+π ∈ traces(diagram) ∧ ∀ i < n. (s_i, {a_(i+1)}) ∉ failures(diagram),   s_i = a_1 … a_i
 ```
 
 which an environment offering the events one at a time needs to have each
-accepted. A sequence is then rejected when some stable state reachable after
-a prefix has no edge for the next event, so the sequence `1, 2` above is
-rejected: after `1` the diagram may be in `B`, which is stable and has no
-edge for `2`. A nondeterministic diagram thus has traces this option
-rejects. The report says which prefix, which states, and along which paths
-the refusing state is reached, and, since a path may be blocked by a guard
-the tool cannot read, the condition under which the refusal is not real:
-every such path is infeasible. Otherwise, for every event and every path
-performing the prefix before it, the report states the obligation
+accepted. The report lists the runs and their obligation as above, then, for
+every event and every path performing the prefix before it, the obligation
 
 ```
 ∀ v@0 k#1 v@1 … . start(v@0) ∧ step_1(v@0, k#1, v@1) ∧ … → unstable(v@i) ∨ enabled(v@i)
@@ -974,10 +967,17 @@ enabled — its guard holds and its post admits values after it — and
 it receives. The fields occur only in the premise, so binding them
 universally makes the obligation hold for every value the environment
 offered. Here FAILS settles that the requirement fails, while HOLDS settles it
-only for the listed paths. For a diagram that does not diverge, the
-requirement is what `csdffailurechk -expect absent` checks of each failure
-`(s_i, {a_(i+1)})` given in a TSV of its own. The option cannot be combined
-with `-expect absent`.
+only for the listed paths. A path to a stable state with no edge for the next
+event has the obligation that the path is infeasible: in the sequence `1, 2`
+above, after `1` the diagram may be in `B`, which refuses `2` by internal
+choice. When no clause lies along such a path, the requirement fails whatever
+the clauses: the report says `REQUIREMENT FAILS` and the tool exits 1.
+Otherwise it says `REFUSAL POSSIBLE when every guard is true`, and the exit
+status stays 0. A nondeterministic diagram thus has traces this option
+fails. For a diagram that does not diverge, the requirement, in obligation and
+verdict, is `csdftracechk` on `π` together with `csdffailurechk -expect
+absent` on each failure `(s_i, {a_(i+1)})` given in a TSV of its own. The
+option cannot be combined with `-expect absent`.
 
 A trace event is text, so it is looked up in the diagram by one of two simple
 rules chosen with `-match`. `exact` (the default) accepts it as an event of a

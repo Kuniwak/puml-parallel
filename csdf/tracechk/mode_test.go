@@ -1,8 +1,11 @@
 package tracechk_test
 
 import (
+	"io"
+	"strings"
 	"testing"
 
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/tracechk"
 )
 
@@ -12,8 +15,8 @@ func TestNewMode(t *testing.T) {
 		Expect  tracechk.Expect
 		WantErr bool
 	}{
-		"must, member":           {Reading: tracechk.ReadingMust, Expect: tracechk.ExpectPresent},
-		"may, member":            {Reading: tracechk.ReadingMay, Expect: tracechk.ExpectPresent},
+		"must, present":          {Reading: tracechk.ReadingMust, Expect: tracechk.ExpectPresent},
+		"may, present":           {Reading: tracechk.ReadingMay, Expect: tracechk.ExpectPresent},
 		"may, absent":            {Reading: tracechk.ReadingMay, Expect: tracechk.ExpectAbsent},
 		"must, absent":           {Reading: tracechk.ReadingMust, Expect: tracechk.ExpectAbsent, WantErr: true},
 		"no reading":             {Reading: tracechk.Reading(0), Expect: tracechk.ExpectPresent, WantErr: true},
@@ -44,6 +47,7 @@ func TestNewMode(t *testing.T) {
 
 func TestModeViolated(t *testing.T) {
 	forked := "@startuml\nstate \"A\" as A\nstate \"B\" as B\nstate \"C\" as C\nstate \"D\" as D\n[*] --> A\nA --> B : p\nA --> C : p\nC --> D : q\n@enduml\n"
+	guardedFork := "@startuml\nstate \"A\" as A\nA : n ; n\nstate \"B\" as B\nstate \"C\" as C\nstate \"D\" as D\n[*] --> A : $n' = 0\nA --> B : p ; $n = 0\nA --> C : p\nC --> D : q\n@enduml\n"
 	guarded := "@startuml\nstate \"a\" as a\na : n ; n\nstate \"b\" as b\n[*] --> a : $n' = 0\na --> b : go ; $n = 0\n@enduml\n"
 	trace := func(events []string, refusals ...tracechk.Refusal) tracechk.Trace {
 		return tracechk.Trace{Events: events, Refusals: refusals}
@@ -55,19 +59,27 @@ func TestModeViolated(t *testing.T) {
 		Traces  []tracechk.Trace
 		Want    bool
 	}{
-		"must, member: an accepted trace is no violation": {
+		"must, present: an accepted trace is no violation": {
 			Reading: tracechk.ReadingMust, Expect: tracechk.ExpectPresent, Diagram: forked,
 			Traces: []tracechk.Trace{trace([]string{"p"})},
 		},
-		"must, member: a rejected trace is one": {
+		"must, present: a state refusing the next event along a path with no clause is one": {
 			Reading: tracechk.ReadingMust, Expect: tracechk.ExpectPresent, Diagram: forked,
 			Traces: []tracechk.Trace{trace([]string{"p"}), trace([]string{"p", "q"})}, Want: true,
 		},
-		"may, member: a trace no run performs is one": {
+		"must, present: a state refusing the next event only if the clauses along its path hold is no violation": {
+			Reading: tracechk.ReadingMust, Expect: tracechk.ExpectPresent, Diagram: guardedFork,
+			Traces: []tracechk.Trace{trace([]string{"p", "q"})},
+		},
+		"must, present: a trace no run performs is one": {
+			Reading: tracechk.ReadingMust, Expect: tracechk.ExpectPresent, Diagram: forked,
+			Traces: []tracechk.Trace{trace([]string{"q"})}, Want: true,
+		},
+		"may, present: a trace no run performs is one": {
 			Reading: tracechk.ReadingMay, Expect: tracechk.ExpectPresent, Diagram: forked,
 			Traces: []tracechk.Trace{trace([]string{"q"})}, Want: true,
 		},
-		"may, member: a refusal the diagram cannot make is one": {
+		"may, present: a refusal the diagram cannot make is one": {
 			Reading: tracechk.ReadingMay, Expect: tracechk.ExpectPresent, Diagram: forked,
 			Traces: []tracechk.Trace{trace(nil, tracechk.Refusal{After: 0, Events: []string{"p"}})}, Want: true,
 		},
@@ -123,4 +135,46 @@ func TestTheZeroModePanics(t *testing.T) {
 
 	// Execute
 	tracechk.Mode{}.Reading()
+}
+
+func TestTheMustReadingIsTheTraceWithNoFailureOfTheNextEvent(t *testing.T) {
+	// The must reading of π = a_1 … a_n requires π ∈ traces ∧ ∀ i < n.
+	// (a_1 … a_i, {a_(i+1)}) ∉ failures: it is violated iff the may reading
+	// of π is, or some failure (a_1 … a_i, {a_(i+1)}) is present for certain.
+	diagrams := map[string]string{
+		"a fork refusing q with no clause":  "@startuml\nstate \"A\" as A\nstate \"B\" as B\nstate \"C\" as C\nstate \"D\" as D\n[*] --> A\nA --> B : p\nA --> C : p\nC --> D : q\n@enduml\n",
+		"a fork refusing q under a guard":   "@startuml\nstate \"A\" as A\nA : n ; n\nstate \"B\" as B\nstate \"C\" as C\nstate \"D\" as D\n[*] --> A : $n' = 0\nA --> B : p ; $n = 0\nA --> C : p\nC --> D : q\n@enduml\n",
+		"a state left by a guarded tau":     "@startuml\nstate \"a\" as a\na : n ; n\nstate \"b\" as b\nstate \"c\" as c\n[*] --> a : $n' = 0\na --> b : tau ; $n = 0\nb --> c : q\na --> c : p\nc --> a : q\n@enduml\n",
+		"a line refusing nothing it offers": "@startuml\nstate \"a\" as a\nstate \"b\" as b\n[*] --> a\na --> b : p\nb --> a : q\n@enduml\n",
+	}
+	traces := [][]string{{"p"}, {"p", "q"}, {"q"}, {"p", "q", "p"}, {"q", "p"}}
+	run := func(t *testing.T, mode tracechk.Mode, d *core.Diagram, tr tracechk.Trace) bool {
+		t.Helper()
+		violated, err := tracechk.Run(tracechk.MatchExact, mode, d, []tracechk.Trace{tr}, io.Discard)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return violated
+	}
+	for name, src := range diagrams {
+		for _, events := range traces {
+			t.Run(name+"/"+strings.Join(events, " "), func(t *testing.T) {
+				// Setup
+				d := read(t, src)
+				want := run(t, newMode(t, tracechk.ReadingMay, tracechk.ExpectPresent), d, tracechk.Trace{Events: events})
+				for i := range events {
+					failure := tracechk.Trace{Events: events[:i], Refusals: []tracechk.Refusal{{After: i, Events: events[i : i+1]}}}
+					want = want || run(t, newMode(t, tracechk.ReadingMay, tracechk.ExpectAbsent), d, failure)
+				}
+
+				// Execute
+				got := run(t, newMode(t, tracechk.ReadingMust, tracechk.ExpectPresent), d, tracechk.Trace{Events: events})
+
+				// Assert
+				if got != want {
+					t.Errorf("violated under the must reading = %v, want %v", got, want)
+				}
+			})
+		}
+	}
 }

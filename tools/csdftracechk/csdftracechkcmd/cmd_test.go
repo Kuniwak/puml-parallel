@@ -73,9 +73,16 @@ func TestNewMainFunc(t *testing.T) {
 			WantExit:   0,
 			WantStdout: []string{": ACCEPTED when every guard is true", "### Run 1"},
 		},
-		"-require no-internal-refusal rejects a trace one nondeterministic branch refuses": {
-			Args:     []string{"-require", "no-internal-refusal", filepath.Join("testdata", "forked.puml"), filepath.Join("testdata", "pq.tsv")},
-			WantExit: 1,
+		"-require no-internal-refusal fails when a branch with no clause refuses the next event": {
+			Args:       []string{"-require", "no-internal-refusal", filepath.Join("testdata", "forked.puml"), filepath.Join("testdata", "pq.tsv")},
+			WantExit:   1,
+			WantStdout: []string{": REQUIREMENT FAILS", "by internal choice"},
+			WantStderr: []string{"by internal choice", "no-internal-refusal fails"},
+		},
+		"-require no-internal-refusal exits 0 with the obligations when a refusal depends on the clauses": {
+			Args:       []string{"-require", "no-internal-refusal", filepath.Join("testdata", "guardedfork.puml"), filepath.Join("testdata", "pq.tsv")},
+			WantExit:   0,
+			WantStdout: []string{": REFUSAL POSSIBLE when every guard is true", `Obligation: ∀ n@0. ¬("$_0 = 0"(n@0) ∧ "$_0 = 0"(n@0))`, "## Prompt"},
 		},
 		"a trace no run performs is rejected": {
 			Args:       []string{filepath.Join("testdata", "forked.puml"), filepath.Join("testdata", "q.tsv")},
@@ -91,7 +98,7 @@ func TestNewMainFunc(t *testing.T) {
 			Args:       []string{"-expect", "absent", filepath.Join("testdata", "forked.puml"), filepath.Join("testdata", "q.tsv"), filepath.Join("testdata", "pq.tsv")},
 			WantExit:   1,
 			WantStdout: []string{": ABSENT", ": PRESENT\n", "every obligation above holds whatever the clauses"},
-			WantStderr: []string{"present"},
+			WantStderr: []string{"a trace of the diagram whatever its clauses"},
 		},
 		"-expect absent exits 0 when a trace is present only if its clauses hold": {
 			Args:       []string{"-expect", "absent", filepath.Join("testdata", "guarded.puml"), filepath.Join("testdata", "go.tsv")},

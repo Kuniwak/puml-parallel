@@ -63,30 +63,32 @@ the condition under which it is absent after all, "Absent iff", and a prompt
 asking for ABSENT or PRESENT; the exit status stays 0. Under either
 expectation the exit status is 1 only for a verdict no clause can change.
 
--require no-internal-refusal requires that the diagram never refuse the
-next event of the trace a_1 ... a_n by internal choice, after every prefix
-s_i:
+-require no-internal-refusal requires that the diagram perform the trace
+a_1 ... a_n and never refuse its next event by internal choice, after every
+prefix s_i:
 
-  ∀ i < n. (s_i, {a_(i+1)}) ∉ failures(diagram)
+  π ∈ traces(diagram) ∧ ∀ i < n. (s_i, {a_(i+1)}) ∉ failures(diagram)
 
 which is what an environment offering the events one at a time needs to
-have each accepted. A trace is then rejected, with exit status 1, when some
-stable state reachable after a prefix has no edge for the next event, so
-with A --> B : 1, A --> C : 1 and C --> D : 2 the trace 1, 2 is rejected:
-after 1 the diagram may be in B, which refuses 2. A nondeterministic diagram
-thus has traces this rejects. The report says which prefix, which states,
-and along which paths the refusing state is reached, with the condition
-under which the refusal is not real (every such path is infeasible).
-Otherwise the report lists, for every event and every path performing the
-prefix before it, the obligation
+have each accepted. The report lists the runs and their obligation as above,
+then, for every event and every path performing the prefix before it, the
+obligation
 
   ∀ v@0 k#1 v@1 ... . start(v@0) ∧ step_1(v@0, k#1, v@1) ∧ ... → unstable(v@i) ∨ enabled(v@i)
 
 that the state reached is unstable (some tau edge is enabled) or can
 perform the event (some edge for it has its guard true and its post
 satisfiable); FAILS settles that the requirement fails, HOLDS settles it
-only for the listed paths. For a diagram that does not diverge, the
-requirement is what csdffailurechk -expect absent checks of each failure
+only for the listed paths. A path to a stable state with no edge for the
+next event has the obligation that the path is infeasible: with
+A --> B : 1, A --> C : 1 and C --> D : 2, after 1 the diagram may be in B,
+which refuses 2 by internal choice. When no clause lies along such a path
+the requirement fails whatever the clauses: the report says REQUIREMENT
+FAILS and the exit status is 1. Otherwise it says REFUSAL POSSIBLE when
+every guard is true, and the exit status stays 0. A nondeterministic
+diagram thus has traces this fails. For a diagram that does not diverge,
+the requirement, in obligation and verdict, is csdftracechk on the trace
+together with csdffailurechk -expect absent on each failure
 (s_i, {a_(i+1)}) given in a file of its own. It cannot be combined with
 -expect absent. Divergence is csdflivelockfree's business.
 

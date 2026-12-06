@@ -105,7 +105,7 @@ func Parse(flags *flag.FlagSet, raw *RawOptions, args []string, inout *cli.ProcI
 // does not take with advice appended to the reason, reports each
 // (tracechk.Run), and fails the run with violation's message of the mode
 // when the results go against it.
-func NewMainFunc(accept tracechk.Accept, advice string) cli.MainFunc[*Options] {
+func NewMainFunc(accept tracechk.Accept, advice string, violation func(tracechk.Mode) string) cli.MainFunc[*Options] {
 	return func(opts *Options, inout *cli.ProcInout) error {
 		if opts.Common.Help {
 			return nil
@@ -139,21 +139,9 @@ func NewMainFunc(accept tracechk.Accept, advice string) cli.MainFunc[*Options] {
 			return fmt.Errorf("tracechkcli.NewMainFunc: %w", err)
 		}
 		if violated {
-			return errors.New(violation(opts.Mode.Expect()))
+			return errors.New("tracechkcli.NewMainFunc: " + violation(opts.Mode))
 		}
 		return nil
-	}
-}
-
-// violation is the message of a run whose results go against expect.
-func violation(expect tracechk.Expect) string {
-	switch expect {
-	case tracechk.ExpectPresent:
-		return "tracechkcli.NewMainFunc: some trace is not a trace of the diagram even with every guard true, or states a refusal the diagram cannot make whatever its guards"
-	case tracechk.ExpectAbsent:
-		return "tracechkcli.NewMainFunc: some trace, with its refusals, is present in the diagram whatever its clauses"
-	default:
-		panic(fmt.Sprintf("tracechkcli: unknown expectation %d", expect))
 	}
 }
 

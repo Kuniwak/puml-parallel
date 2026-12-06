@@ -3,7 +3,6 @@ package tracechk
 import (
 	"errors"
 	"fmt"
-	"slices"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 )
@@ -121,14 +120,28 @@ func (m Mode) Equal(o Mode) bool { return m == o }
 
 // Violated reports whether some result of d, checked under m, goes against
 // what m expects for certain: under ExpectPresent, some trace is rejected or
-// states a refusal the diagram cannot make, whatever the clauses; under
+// states a refusal the diagram cannot make, or, under ReadingMust, reaches a
+// state refusing its next event along a path with no clause, whatever the
+// clauses; under
 // ExpectAbsent, some trace is present with its refusals whatever the
 // clauses, its condition of absence simplifying to false. A result that
 // depends on the clauses is no violation; its report states the obligation.
 func (m Mode) Violated(d *core.Diagram, results []Result) (bool, error) {
 	switch m.Expect() {
 	case ExpectPresent:
-		return slices.ContainsFunc(results, func(r Result) bool { return !r.Accepted() }), nil
+		for _, r := range results {
+			if !r.Accepted() {
+				return true, nil
+			}
+			failing, err := refusesWhateverClauses(d, r)
+			if err != nil {
+				return false, fmt.Errorf("tracechk.Mode.Violated: %w", err)
+			}
+			if failing {
+				return true, nil
+			}
+		}
+		return false, nil
 	case ExpectAbsent:
 		for _, r := range results {
 			certain, err := presentWhateverClauses(d, r)

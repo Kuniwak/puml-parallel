@@ -12,13 +12,15 @@ import (
 )
 
 // WriteMarkdown writes the result as a Markdown section. A rejection says
-// where the trace stopped being one and along which paths, and what would have
-// to fail for the refusal not to be real. An acceptance lists, for every event
-// of the trace and every path performing the prefix before it, the predicates
-// along the path and the obligation that the state reached is unstable or can
-// perform the event; it ends with a prompt asking a reader to decide them.
-// Under ReadingMay an acceptance lists instead the runs performing the
-// trace and the obligation that some of them is feasible.
+// where no run performs the trace, or which refusal no state can make. An
+// acceptance lists the runs performing the trace and the obligation that
+// some of them is feasible, then each refusal and its obligation. Under
+// ReadingMust it lists too, for every event of the trace and every path
+// performing the prefix before it, the obligation that the state reached is
+// unstable or can perform the event; it is headed REQUIREMENT FAILS when a
+// path with no clause reaches a state refusing the next event, and REFUSAL
+// POSSIBLE when every guard is true when only paths with clauses do. Each
+// acceptance ends with a prompt asking a reader to decide the obligations.
 //
 // Under ExpectAbsent, which a Mode holds with ReadingMay only, a rejection is
 // reported as ABSENT. An acceptance present whatever the clauses is reported
@@ -30,8 +32,6 @@ func WriteMarkdown(w io.Writer, d *core.Diagram, r Result, mode Mode) error {
 	var sb strings.Builder
 	var err error
 	switch {
-	case r.Rejection != nil:
-		err = writeRejection(&sb, d, r, verdicts.rejected)
 	case r.Unperformed != nil:
 		writeUnperformed(&sb, r, verdicts.rejected)
 	case r.Unrefused != nil:
@@ -64,35 +64,6 @@ func verdictsOf(expect Expect) verdicts {
 	}
 }
 
-func writeRejection(sb *strings.Builder, d *core.Diagram, r Result, verdict string) error {
-	rej := r.Rejection
-	fmt.Fprintf(sb, "# %s: %s\n\n", r.Trace.Name, verdict)
-	fmt.Fprintf(sb, "After %s (%d of %d events) the diagram may be in %s.\n",
-		prefixText(r.Trace.Events[:rej.Index]), rej.Index, len(r.Trace.Events), joinStates(rej.States))
-	if len(rej.Refusing) > 0 {
-		fmt.Fprintf(sb, "%s and has no edge for `%s`, so the diagram may refuse `%s` there even\nwhen every guard is true: this is not a trace of the diagram.\n\n",
-			stableText(rej.Refusing), rej.Event, rej.Event)
-		fmt.Fprintf(sb, "- visible events enabled at the refusing states: %s\n\n", joinEvents(rej.Enabled))
-		sb.WriteString("The refusal is real unless every path below is infeasible, that is, unless\nthe clauses along it cannot all hold.\n\n")
-	} else {
-		fmt.Fprintf(sb, "None of them is stable and none can perform `%s`, so the diagram diverges\ninstead of performing it even when every guard is true: this is not a trace\nof the diagram.\n\n", rej.Event)
-		sb.WriteString("The divergence is real unless every path below is infeasible, that is, unless\nthe clauses along it cannot all hold.\n\n")
-	}
-	for i, p := range rej.Paths {
-		fmt.Fprintf(sb, "## Path %d: reaches %s\n\n", i+1, p.Dst)
-		if err := writePathTable(sb, d, p.Path); err != nil {
-			return err
-		}
-		f, err := feasible(d, p.Path)
-		if err != nil {
-			return err
-		}
-		infeasible := logic.Not(f)
-		fmt.Fprintf(sb, "Infeasible iff: %s\n\n", notation.Spell(infeasible))
-	}
-	return nil
-}
-
 func writeUnperformed(sb *strings.Builder, r Result, verdict string) {
 	u := r.Unperformed
 	fmt.Fprintf(sb, "# %s: %s\n\n", r.Trace.Name, verdict)
@@ -118,6 +89,16 @@ func writeAcceptance(sb *strings.Builder, d *core.Diagram, r Result, expect Expe
 	heading := verdictsOf(expect).accepted + " when every guard is true"
 	if !allShown(r) {
 		heading = "REFUSAL NOT SHOWN when every guard is true"
+	}
+	if refusesSomewhere(r) {
+		heading = "REFUSAL POSSIBLE when every guard is true"
+		failing, err := refusesWhateverClauses(d, r)
+		if err != nil {
+			return err
+		}
+		if failing {
+			heading = "REQUIREMENT FAILS"
+		}
 	}
 	certain := false
 	if expect == ExpectAbsent {
@@ -206,35 +187,33 @@ that it is not only for the listed paths, since paths going round a
 
 `
 
-// writeSteps states, under ReadingMust, for every event of the trace and
-// every path performing the prefix before it, the obligation that the state
-// reached is unstable or can perform the event.
+// writeSteps states, under ReadingMust, the runs performing the trace and,
+// for every event of the trace and every path performing the prefix before
+// it, the obligation that the state reached is unstable or can perform the
+// event.
 func writeSteps(sb *strings.Builder, d *core.Diagram, r Result) error {
-	sb.WriteString(`After every prefix of the trace, every stable state the diagram may be in can
-perform the next event when every guard is taken as true. Whether it can in
-fact depends on the clauses below, whose atoms this tool does not evaluate. A
-path never revisits a state within one run of ` + "`tau`" + ` edges, so paths going
-round a ` + "`tau`" + ` cycle, and their obligations, are not listed.
+	if err := writeRuns(sb, d, r); err != nil {
+		return err
+	}
+	sb.WriteString(`The diagram is also required never to refuse the next event of the trace by
+internal choice: after every prefix, every stable state it may be in can
+perform the next event. Each path below reaches a state the diagram may be in
+after a prefix; its obligation is that, if the clauses along it hold, the
+state has an enabled ` + "`tau`" + ` edge or an enabled edge for the next event. This
+tool does not evaluate the atoms of the clauses. A path never revisits a state
+within one run of ` + "`tau`" + ` edges, so paths going round a ` + "`tau`" + ` cycle, and
+their obligations, are not listed.
 
 `)
-	fmt.Fprintf(sb, "- trace: %s\n", joinEvents(r.Trace.Events))
-	at0 := run{}
-	start, err := at0.startClause(d)
-	if err != nil {
-		return err
-	}
-	admits, err := at0.some(start)
-	if err != nil {
-		return err
-	}
-	fmt.Fprintf(sb, "- the start edge `[*] --> %s`%s must admit a valuation: %s\n\n", d.Init, line(d.InitLine), notation.Spell(admits))
-
 	for _, step := range r.Steps {
 		fmt.Fprintf(sb, "## Event %d: `%s` after %s\n\n", step.Index+1, step.Event, prefixText(r.Trace.Events[:step.Index]))
 		for j, p := range step.Paths {
 			fmt.Fprintf(sb, "### Path %d.%d: reaches %s\n\n", step.Index+1, j+1, p.Dst)
 			if err := writePathTable(sb, d, p.Path); err != nil {
 				return err
+			}
+			if p.Refuses() {
+				fmt.Fprintf(sb, "%s is stable and has no edge for `%s`, so the diagram may refuse `%s` there\nby internal choice, and the requirement fails, unless the path is infeasible.\n\n", p.Dst, step.Event, step.Event)
 			}
 			if err := writeObligation(sb, d, p); err != nil {
 				return err
@@ -274,13 +253,13 @@ const mustPrompt = `## Prompt
 Decide whether every obligation above holds, reading each atom as the
 statement its text makes of its holes. Answer HOLDS, or FAILS naming the
 first obligation that does not hold and valuations that satisfy its premise
-but not its conclusion, or, for a refusal, why no valuation satisfies it.
-A guard is not true because it is written down: the trace is a trace of the
-diagram only if the clauses make every obligation hold, and each refusal is
-one of the diagram only if its obligation holds. FAILS settles that the
-trace is not; HOLDS settles it only for the listed paths, since paths going
-round a ` + "`tau`" + ` cycle are not listed. For a refusal it is the other way
-round: HOLDS settles that it is one, FAILS only for the listed paths.
+but not its conclusion, or, for the runs or a refusal, why no valuation
+satisfies it. A guard is not true because it is written down: the
+requirement holds only if the clauses make every obligation hold. For the
+obligations of the paths, FAILS settles that the requirement fails; HOLDS
+settles that it holds only for the listed paths, since paths going round a
+` + "`tau`" + ` cycle are not listed. For the runs and each refusal it is the other
+way round: HOLDS settles them, FAILS only for the listed paths.
 
 `
 
@@ -406,6 +385,27 @@ func presentWhateverClauses(d *core.Diagram, r Result) (bool, error) {
 		return false, err
 	}
 	return logic.IsTrue(f), nil
+}
+
+// refusesWhateverClauses says whether r, checked under ReadingMust, has a
+// path to a state refusing the next event along which the clauses hold
+// whatever they are, so that the requirement fails whatever the clauses.
+func refusesWhateverClauses(d *core.Diagram, r Result) (bool, error) {
+	for _, s := range r.Steps {
+		for _, p := range s.Paths {
+			if !p.Refuses() {
+				continue
+			}
+			f, err := feasible(d, p.Path)
+			if err != nil {
+				return false, err
+			}
+			if logic.IsTrue(logic.Simplify(f)) {
+				return true, nil
+			}
+		}
+	}
+	return false, nil
 }
 
 // refusalObligation is that the diagram makes the refusal of rs along some
@@ -677,13 +677,6 @@ func prefixText(events []string) string {
 		return "the empty prefix"
 	}
 	return joinEvents(events)
-}
-
-func stableText(refusing []string) string {
-	if len(refusing) == 1 {
-		return fmt.Sprintf("%s is stable", refusing[0])
-	}
-	return fmt.Sprintf("%s are stable", joinStates(refusing))
 }
 
 // cell renders a clause in a Markdown table cell, where a bar would end it.

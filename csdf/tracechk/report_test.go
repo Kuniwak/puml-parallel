@@ -42,6 +42,12 @@ C --> D : q
 			Trace:  []string{"p", "q"},
 			Golden: "refusing.md",
 		},
+		"a refusing branch along a path with no clause fails the requirement whatever the clauses": {
+			Reading: tracechk.ReadingMust,
+			Diagram: "@startuml\nstate \"A\" as A\nstate \"B\" as B\nstate \"C\" as C\nstate \"D\" as D\n[*] --> A\nA --> B : p\nA --> C : p\nC --> D : q\n@enduml\n",
+			Trace:   []string{"p", "q"},
+			Golden:  "requirementfails.md",
+		},
 		"an accepted trace states one obligation per prefix path, each received field bound per step": {
 			Reading: tracechk.ReadingMust,
 			Diagram: `@startuml

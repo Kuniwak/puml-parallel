@@ -77,27 +77,19 @@ type Step struct {
 	Paths []PrefixPath
 }
 
-// Rejection says where the trace stops being one, even with every guard true:
-// after Index events, the diagram may be in a stable state that has no edge for
-// Event, so it may refuse Event there. It is a verdict of ReadingMust.
-type Rejection struct {
-	Index int
-	Event string
-	// States are the states the diagram may be in before Event, tau-closed
-	// and sorted.
-	States []string
-	// Refusing are the stable ones among them with no edge for Event, sorted.
-	// It is empty only when nothing can perform Event and no state is stable,
-	// i.e. the diagram diverges instead.
-	Refusing []string
-	// Enabled are the visible events the refusing states can perform, sorted.
-	Enabled []string
-	// Paths are the ways the diagram reaches a refusing state. The refusal is
-	// real unless the clauses along every one of them are unsatisfiable.
-	Paths []PrefixPath
+// Refuses says whether p reaches a state that refuses the next event of the
+// trace with every guard true: a stable one with no edge for it. The
+// diagram then refuses the event there by internal choice unless the path
+// is infeasible.
+func (p PrefixPath) Refuses() bool { return len(p.Taus) == 0 && len(p.Next) == 0 }
+
+// refusesSomewhere says whether, under ReadingMust, some path of some step
+// of r reaches a state that refuses the next event with every guard true.
+func refusesSomewhere(r Result) bool {
+	return slices.ContainsFunc(r.Steps, func(s Step) bool { return slices.ContainsFunc(s.Paths, PrefixPath.Refuses) })
 }
 
-// Unperformed says where the trace stops being one under ReadingMay: after
+// Unperformed says where the trace stops being one: after
 // Index events no state the diagram may be in has an edge for Event, so no
 // run performs the trace. A false guard only removes runs, so it is none
 // whatever the clauses.
@@ -167,14 +159,13 @@ type Result struct {
 	// clauses can all hold.
 	Runs        []Path
 	Refused     []RefusalStep
-	Rejection   *Rejection
 	Unperformed *Unperformed
 	Unrefused   *Unrefused
 }
 
 // Accepted reports whether the trace passed the check with every guard true.
 func (r Result) Accepted() bool {
-	return r.Rejection == nil && r.Unperformed == nil && r.Unrefused == nil
+	return r.Unperformed == nil && r.Unrefused == nil
 }
 
 // CheckAll checks every trace against d under m and the reading of mode, in
@@ -224,13 +215,7 @@ func Check(m Match, reading Reading, d *core.Diagram, t Trace) Result {
 		}
 		event := trace[i]
 		next := g.After(m, states, event)
-		refusing := map[string]bool{}
-		for s := range states {
-			if g.Refuses(m, s, []string{event}) {
-				refusing[s] = true
-			}
-		}
-		if reading == ReadingMay && len(next) == 0 {
+		if len(next) == 0 {
 			return Result{Trace: t, Reading: reading, Unperformed: &Unperformed{
 				Index:   i,
 				Event:   event,
@@ -238,29 +223,14 @@ func Check(m Match, reading Reading, d *core.Diagram, t Trace) Result {
 				Enabled: enabledEvents(states, g),
 			}}
 		}
-		if reading == ReadingMust && (len(refusing) > 0 || len(next) == 0) {
-			paths := prefixPaths(m, d, g, trace, i+1)[i]
-			if len(refusing) > 0 {
-				paths = slices.DeleteFunc(paths, func(p PrefixPath) bool { return !refusing[p.Dst] })
-			}
-			return Result{Trace: t, Reading: reading, Rejection: &Rejection{
-				Index:    i,
-				Event:    event,
-				States:   sorted(states),
-				Refusing: sorted(refusing),
-				Enabled:  enabledEvents(refusing, g),
-				Paths:    paths,
-			}}
-		}
 		states = next
 	}
 
 	byIndex := prefixPaths(m, d, g, trace, len(trace)+1)
 	var steps []Step
-	var runs []Path
+	runs := Runs(m, d, trace)
 	switch reading {
 	case ReadingMay:
-		runs = Runs(m, d, trace)
 	case ReadingMust:
 		steps = make([]Step, 0, len(trace))
 		for i, event := range trace {

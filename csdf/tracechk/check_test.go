@@ -43,9 +43,9 @@ func TestCheck(t *testing.T) {
 		Diagram string
 		Trace   []string
 		// WantSteps is the accepted result, of the edges of the diagram in
-		// order; nil when a rejection is wanted.
-		WantSteps     func(es []core.Edge) []tracechk.Step
-		WantRejection func(es []core.Edge) *tracechk.Rejection
+		// order; nil when the trace is wanted unperformed.
+		WantSteps       func(es []core.Edge) []tracechk.Step
+		WantUnperformed *tracechk.Unperformed
 	}
 
 	linear := "@startuml\nstate \"a\" as a\nstate \"b\" as b\n[*] --> a\na --> b : x ; g1 ; p1\nb --> a : y ; g2 ; p2\n@enduml\n"
@@ -70,21 +70,19 @@ func TestCheck(t *testing.T) {
 		},
 		"an event no edge carries is rejected there": {
 			Match: tracechk.MatchExact, Diagram: linear, Trace: []string{"x", "w", "y"},
-			WantRejection: func(es []core.Edge) *tracechk.Rejection {
-				return &tracechk.Rejection{
-					Index: 1, Event: "w", States: []string{"b"}, Refusing: []string{"b"}, Enabled: []string{"y"},
-					Paths: []tracechk.PrefixPath{{Path: tracechk.Path{es[0]}, Dst: "b"}},
-				}
-			},
+			WantUnperformed: &tracechk.Unperformed{Index: 1, Event: "w", States: []string{"b"}, Enabled: []string{"y"}},
 		},
-		"a nondeterministic branch that refuses the next event rejects the trace": {
+		"a nondeterministic branch that refuses the next event is a path with no edge out": {
 			// After p the diagram may be in B, which is stable and cannot do q:
 			// (<p>, {q}) is a failure, even though C can do q.
 			Match: tracechk.MatchExact, Diagram: forked, Trace: []string{"p", "q"},
-			WantRejection: func(es []core.Edge) *tracechk.Rejection {
-				return &tracechk.Rejection{
-					Index: 1, Event: "q", States: []string{"B", "C"}, Refusing: []string{"B"},
-					Paths: []tracechk.PrefixPath{{Path: tracechk.Path{es[0]}, Dst: "B"}},
+			WantSteps: func(es []core.Edge) []tracechk.Step {
+				return []tracechk.Step{
+					{Index: 0, Event: "p", Paths: []tracechk.PrefixPath{{Dst: "A", Next: []core.Edge{es[0], es[1]}}}},
+					{Index: 1, Event: "q", Paths: []tracechk.PrefixPath{
+						{Path: tracechk.Path{es[0]}, Dst: "B"},
+						{Path: tracechk.Path{es[1]}, Dst: "C", Next: []core.Edge{es[2]}},
+					}},
 				}
 			},
 		},
@@ -114,12 +112,7 @@ func TestCheck(t *testing.T) {
 		},
 		"exact match rejects a prefix": {
 			Match: tracechk.MatchExact, Diagram: insert, Trace: []string{"insert"},
-			WantRejection: func([]core.Edge) *tracechk.Rejection {
-				return &tracechk.Rejection{
-					Index: 0, Event: "insert", States: []string{"a"}, Refusing: []string{"a"}, Enabled: []string{"insert?coin"},
-					Paths: []tracechk.PrefixPath{{Dst: "a"}},
-				}
-			},
+			WantUnperformed: &tracechk.Unperformed{Index: 0, Event: "insert", States: []string{"a"}, Enabled: []string{"insert?coin"}},
 		},
 	}
 
@@ -133,8 +126,8 @@ func TestCheck(t *testing.T) {
 
 			// Assert
 			if tc.WantSteps != nil {
-				if result.Rejection != nil {
-					t.Fatalf("want accepted, got %#v", result.Rejection)
+				if result.Unperformed != nil {
+					t.Fatalf("want accepted, got %#v", result.Unperformed)
 				}
 				if diff := cmp.Diff(tc.WantSteps(d.Edges), result.Steps); diff != "" {
 					t.Error(diff)
@@ -144,7 +137,7 @@ func TestCheck(t *testing.T) {
 			if result.Steps != nil {
 				t.Errorf("want no steps, got %#v", result.Steps)
 			}
-			if diff := cmp.Diff(tc.WantRejection(d.Edges), result.Rejection); diff != "" {
+			if diff := cmp.Diff(tc.WantUnperformed, result.Unperformed); diff != "" {
 				t.Error(diff)
 			}
 		})
@@ -182,7 +175,7 @@ func TestCheckRefusals(t *testing.T) {
 			Diagram: forked,
 			Trace:   tracechk.Trace{Refusals: []tracechk.Refusal{{After: 0, Events: []string{"q"}}}},
 			WantResult: func(t *testing.T, d *core.Diagram, tr tracechk.Trace) tracechk.Result {
-				return tracechk.Result{Trace: tr, Reading: tracechk.ReadingMust, Steps: []tracechk.Step{}, Refused: []tracechk.RefusalStep{
+				return tracechk.Result{Trace: tr, Reading: tracechk.ReadingMust, Steps: []tracechk.Step{}, Runs: []tracechk.Path{nil}, Refused: []tracechk.RefusalStep{
 					{Refusal: tr.Refusals[0], Paths: []tracechk.RefusalPath{{Dst: "A"}}},
 				}}
 			},
@@ -196,6 +189,7 @@ func TestCheckRefusals(t *testing.T) {
 				return tracechk.Result{
 					Trace: tr, Reading: tracechk.ReadingMust,
 					Steps: []tracechk.Step{{Index: 0, Event: "p", Paths: []tracechk.PrefixPath{{Dst: "A", Next: []core.Edge{ab, ac}}}}},
+					Runs:  []tracechk.Path{{ab}, {ac}},
 					Refused: []tracechk.RefusalStep{
 						{Refusal: tr.Refusals[0], Paths: []tracechk.RefusalPath{{Path: tracechk.Path{ab}, Dst: "B"}}},
 					},
@@ -227,7 +221,7 @@ func TestCheckRefusals(t *testing.T) {
 			Diagram: "@startuml\nstate \"A\" as A\nA : n ; n\nstate \"B\" as B\n[*] --> A : $n' = 0\nA --> B : q ; $n = 0\n@enduml\n",
 			Trace:   tracechk.Trace{Refusals: []tracechk.Refusal{{After: 0, Events: []string{"q"}}}},
 			WantResult: func(t *testing.T, d *core.Diagram, tr tracechk.Trace) tracechk.Result {
-				return tracechk.Result{Trace: tr, Reading: tracechk.ReadingMust, Steps: []tracechk.Step{}, Refused: []tracechk.RefusalStep{
+				return tracechk.Result{Trace: tr, Reading: tracechk.ReadingMust, Steps: []tracechk.Step{}, Runs: []tracechk.Path{nil}, Refused: []tracechk.RefusalStep{
 					{Refusal: tr.Refusals[0], Paths: []tracechk.RefusalPath{{Dst: "A", Blockers: []core.Edge{edge(t, d, "A --> B")}}}},
 				}}
 			},
@@ -237,7 +231,7 @@ func TestCheckRefusals(t *testing.T) {
 			Diagram: "@startuml\nstate \"A\" as A\nstate \"B\" as B\nB : n ; n\n[*] --> A\nA --> B : q ; ; $n' = 0\n@enduml\n",
 			Trace:   tracechk.Trace{Refusals: []tracechk.Refusal{{After: 0, Events: []string{"q"}}}},
 			WantResult: func(t *testing.T, d *core.Diagram, tr tracechk.Trace) tracechk.Result {
-				return tracechk.Result{Trace: tr, Reading: tracechk.ReadingMust, Steps: []tracechk.Step{}, Refused: []tracechk.RefusalStep{
+				return tracechk.Result{Trace: tr, Reading: tracechk.ReadingMust, Steps: []tracechk.Step{}, Runs: []tracechk.Path{nil}, Refused: []tracechk.RefusalStep{
 					{Refusal: tr.Refusals[0], Paths: []tracechk.RefusalPath{{Dst: "A", Blockers: []core.Edge{edge(t, d, "A --> B")}}}},
 				}}
 			},
@@ -247,7 +241,7 @@ func TestCheckRefusals(t *testing.T) {
 			Diagram: "@startuml\nstate \"A\" as A\nA : n ; n\nstate \"B\" as B\nstate \"C\" as C\n[*] --> A : $n' = 0\nA --> B : tau ; $n = 0\nB --> C : x\n@enduml\n",
 			Trace:   tracechk.Trace{Refusals: []tracechk.Refusal{{After: 0, Events: []string{"x"}}}},
 			WantResult: func(t *testing.T, d *core.Diagram, tr tracechk.Trace) tracechk.Result {
-				return tracechk.Result{Trace: tr, Reading: tracechk.ReadingMust, Steps: []tracechk.Step{}, Refused: []tracechk.RefusalStep{
+				return tracechk.Result{Trace: tr, Reading: tracechk.ReadingMust, Steps: []tracechk.Step{}, Runs: []tracechk.Path{nil}, Refused: []tracechk.RefusalStep{
 					{Refusal: tr.Refusals[0], Paths: []tracechk.RefusalPath{{Dst: "A", Blockers: []core.Edge{edge(t, d, "A --> B")}}}},
 				}}
 			},
@@ -257,7 +251,7 @@ func TestCheckRefusals(t *testing.T) {
 			Diagram: tauThenX,
 			Trace:   tracechk.Trace{Refusals: []tracechk.Refusal{{After: 0, Events: []string{"y"}}}},
 			WantResult: func(t *testing.T, d *core.Diagram, tr tracechk.Trace) tracechk.Result {
-				return tracechk.Result{Trace: tr, Reading: tracechk.ReadingMust, Steps: []tracechk.Step{}, Refused: []tracechk.RefusalStep{
+				return tracechk.Result{Trace: tr, Reading: tracechk.ReadingMust, Steps: []tracechk.Step{}, Runs: []tracechk.Path{nil}, Refused: []tracechk.RefusalStep{
 					{Refusal: tr.Refusals[0], Paths: []tracechk.RefusalPath{{Path: tracechk.Path{edge(t, d, "a --> b")}, Dst: "b"}}},
 				}}
 			},
