@@ -82,7 +82,7 @@ func newMainFunc(render RenderSVG, chooseEngine ChooseEngine, chooseScripts Choo
 		if err != nil {
 			return fmt.Errorf("csdfreplwebcmd: %w", err)
 		}
-		engine, err := pageload.LoadEngine(chooseEngine(opts))
+		engine, err := pageload.LoadEngine("csdfreplweb", chooseEngine(opts))
 		if err != nil {
 			return err
 		}

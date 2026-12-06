@@ -29,11 +29,11 @@ func Caches() (engineload.Cache, scriptload.Cache) {
 }
 
 // LoadEngine is the engine source answers, saying what to do when it
-// cannot be built for want of Go.
-func LoadEngine(source engineload.Source) (web.Engine, error) {
+// cannot be built for want of Go, a release binary of command among it.
+func LoadEngine(command string, source engineload.Source) (web.Engine, error) {
 	engine, err := source()
 	if errors.Is(err, engineload.ErrNoGo) {
-		return web.Engine{}, noGoError{err}
+		return web.Engine{}, noGoError{command, err}
 	}
 	return engine, err
 }
@@ -65,11 +65,14 @@ func (e noTscError) Unwrap() error { return e.err }
 func (noTscError) UserFacing()     {}
 
 // noGoError says what to do when the engine cannot be built for want of Go.
-type noGoError struct{ err error }
+type noGoError struct {
+	command string
+	err     error
+}
 
 func (e noGoError) Error() string {
 	return "the engine of the page is built with the go command, and there is none on the PATH: " +
-		"install Go, use a release binary of csdfreplweb, which embeds the engine, " +
+		"install Go, use a release binary of " + e.command + ", which embeds the engine, " +
 		"or give -engine path/to/engine.wasm.gz (attached to every release)"
 }
 func (e noGoError) Unwrap() error { return e.err }

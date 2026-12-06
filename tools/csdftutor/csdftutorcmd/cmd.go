@@ -51,7 +51,7 @@ func newMainFunc(render csdfreplwebcmd.RenderSVG, chooseEngine func(*Options) en
 			}
 			pages[name] = page
 		}
-		engine, err := pageload.LoadEngine(chooseEngine(opts))
+		engine, err := pageload.LoadEngine("csdftutor", chooseEngine(opts))
 		if err != nil {
 			return err
 		}
