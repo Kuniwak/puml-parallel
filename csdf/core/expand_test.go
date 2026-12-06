@@ -155,12 +155,19 @@ func TestExpandRefusesAClauseThatIsNotWellFormed(t *testing.T) {
 func TestExpandTerminatesByAnEndEdgeWhoseGuardHolds(t *testing.T) {
 	// Setup
 	d, env := counter(t)
-	d.Ends = []End{{Src: "s", Guard: mustParse(t, "$x < 1")}}
+	d.States = append(d.States, "t")
+	d.Vars["t"] = []string{"x"}
+	d.Edges = append(d.Edges, Edge{Src: "s", Dst: "t", Event: Event{Channel: "stop"}})
+	d.Ends = []End{{Src: "t", Guard: mustParse(t, "$x < 1")}}
 	want := lts.New(0)
 	want.Add(0, "inc.0", 1)
 	want.Add(0, "reset", 0)
 	want.Add(1, "reset", 0)
-	want.Add(0, lts.Tick, 2)
+	for _, s := range []lts.State{0, 1} {
+		want.Add(s, "stop", 2)
+		want.Add(s, "stop", 3)
+	}
+	want.Add(2, lts.Tick, 4)
 
 	// Execute
 	got, err := Expand(d, env)

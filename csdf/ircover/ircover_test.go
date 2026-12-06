@@ -23,7 +23,7 @@ func read(t *testing.T, src string) *core.Diagram {
 
 const (
 	forked  = "@startuml\nstate \"A\" as A\nstate \"B\" as B\nstate \"C\" as C\n[*] --> A\nA --> B : p\nA --> C : p\nC --> A : tau\n@enduml\n"
-	ended   = "@startuml\nstate \"A\" as A\nstate \"B\" as B\n[*] --> A\nA --> B : p\nB --> A : q\nB --> [*]\n@enduml\n"
+	ended   = "@startuml\nstate \"A\" as A\nstate \"B\" as B\nstate \"C\" as C\n[*] --> A\nA --> B : p\nB --> A : q\nA --> C : r\nC --> [*]\n@enduml\n"
 	refuser = "@startuml\nstate \"A\" as A\nstate \"B\" as B\nstate \"C\" as C\n[*] --> A\nA --> B : in?k\nB --> C : tau\nC --> A : out\nC --> C : in?j\nnote as channels\n  channel in : Nat\nend note\n@enduml\n"
 )
 
@@ -45,12 +45,17 @@ func TestUniverse(t *testing.T) {
 		"the end edges follow the start": {
 			Diagram: reading(ended),
 			Want: []cover.Key{
-				{Criterion: "edge", Item: "A --> B : p (L5)"},
-				{Criterion: "edge", Item: "B --> A : q (L6)"},
-				{Criterion: "start-end", Item: "[*] --> A (L4)"},
-				{Criterion: "start-end", Item: "B --> [*]"},
+				{Criterion: "edge", Item: "A --> B : p (L6)"},
+				{Criterion: "edge", Item: "B --> A : q (L7)"},
+				{Criterion: "edge", Item: "A --> C : r (L8)"},
+				{Criterion: "start-end", Item: "[*] --> A (L5)"},
+				{Criterion: "start-end", Item: "C --> [*]"},
 				{Criterion: "refusal", Item: "A refuses q"},
 				{Criterion: "refusal", Item: "B refuses p"},
+				{Criterion: "refusal", Item: "B refuses r"},
+				{Criterion: "refusal", Item: "C refuses p"},
+				{Criterion: "refusal", Item: "C refuses q"},
+				{Criterion: "refusal", Item: "C refuses r"},
 			},
 		},
 		"an edge with no line is named by its index": {
@@ -166,11 +171,11 @@ func TestRows(t *testing.T) {
 		},
 		"a run ending in a state with an end edge covers it": {
 			Diagram: reading(ended),
-			Trace:   []string{"p"},
+			Trace:   []string{"r"},
 			WantRows: []cover.Row{
-				{Candidate: "t", Criterion: "edge", Item: "A --> B : p (L5)"},
-				{Candidate: "t", Criterion: "start-end", Item: "[*] --> A (L4)"},
-				{Candidate: "t", Criterion: "start-end", Item: "B --> [*]"},
+				{Candidate: "t", Criterion: "edge", Item: "A --> C : r (L8)"},
+				{Candidate: "t", Criterion: "start-end", Item: "[*] --> A (L5)"},
+				{Candidate: "t", Criterion: "start-end", Item: "C --> [*]"},
 			},
 			WantOK: true,
 		},
@@ -178,9 +183,9 @@ func TestRows(t *testing.T) {
 			Diagram: reading(ended),
 			Trace:   []string{"p", "q"},
 			WantRows: []cover.Row{
-				{Candidate: "t", Criterion: "edge", Item: "A --> B : p (L5)"},
-				{Candidate: "t", Criterion: "edge", Item: "B --> A : q (L6)"},
-				{Candidate: "t", Criterion: "start-end", Item: "[*] --> A (L4)"},
+				{Candidate: "t", Criterion: "edge", Item: "A --> B : p (L6)"},
+				{Candidate: "t", Criterion: "edge", Item: "B --> A : q (L7)"},
+				{Candidate: "t", Criterion: "start-end", Item: "[*] --> A (L5)"},
 			},
 			WantOK: true,
 		},
@@ -188,7 +193,7 @@ func TestRows(t *testing.T) {
 			Diagram:  reading(ended),
 			Refusals: []tracechk.Refusal{{After: 0, Events: []string{"q"}}},
 			WantRows: []cover.Row{
-				{Candidate: "t", Criterion: "start-end", Item: "[*] --> A (L4)"},
+				{Candidate: "t", Criterion: "start-end", Item: "[*] --> A (L5)"},
 				{Candidate: "t", Criterion: "refusal", Item: "A refuses q"},
 			},
 			WantOK: true,
@@ -198,9 +203,8 @@ func TestRows(t *testing.T) {
 			Trace:    []string{"p"},
 			Refusals: []tracechk.Refusal{{After: 1, Events: []string{"p"}}},
 			WantRows: []cover.Row{
-				{Candidate: "t", Criterion: "edge", Item: "A --> B : p (L5)"},
-				{Candidate: "t", Criterion: "start-end", Item: "[*] --> A (L4)"},
-				{Candidate: "t", Criterion: "start-end", Item: "B --> [*]"},
+				{Candidate: "t", Criterion: "edge", Item: "A --> B : p (L6)"},
+				{Candidate: "t", Criterion: "start-end", Item: "[*] --> A (L5)"},
 				{Candidate: "t", Criterion: "refusal", Item: "B refuses p"},
 			},
 			WantOK: true,
@@ -252,7 +256,7 @@ func TestRows(t *testing.T) {
 		"a refusal of events together covers only states refusing every one": {
 			Diagram:  reading(ended),
 			Refusals: []tracechk.Refusal{{After: 0, Events: []string{"p", "q"}}},
-			WantRows: []cover.Row{{Candidate: "t", Criterion: "start-end", Item: "[*] --> A (L4)"}},
+			WantRows: []cover.Row{{Candidate: "t", Criterion: "start-end", Item: "[*] --> A (L5)"}},
 			WantOK:   true,
 		},
 	}
@@ -457,14 +461,19 @@ func TestUncoveredAreTheItemsNoTraceCoversInTheOrderOfTheUniverse(t *testing.T) 
 		Want   []cover.Key
 	}{
 		"no trace covers every item": {
-			Want: []cover.Key{{Criterion: "edge", Item: "A --> B : p (L5)"}, {Criterion: "edge", Item: "B --> A : q (L6)"},
-				{Criterion: "start-end", Item: "[*] --> A (L4)"}, {Criterion: "start-end", Item: "B --> [*]"},
-				{Criterion: "refusal", Item: "A refuses q"}, {Criterion: "refusal", Item: "B refuses p"}},
+			Want: []cover.Key{{Criterion: "edge", Item: "A --> B : p (L6)"}, {Criterion: "edge", Item: "B --> A : q (L7)"},
+				{Criterion: "edge", Item: "A --> C : r (L8)"},
+				{Criterion: "start-end", Item: "[*] --> A (L5)"}, {Criterion: "start-end", Item: "C --> [*]"},
+				{Criterion: "refusal", Item: "A refuses q"}, {Criterion: "refusal", Item: "B refuses p"},
+				{Criterion: "refusal", Item: "B refuses r"}, {Criterion: "refusal", Item: "C refuses p"},
+				{Criterion: "refusal", Item: "C refuses q"}, {Criterion: "refusal", Item: "C refuses r"}},
 		},
 		"traces covering some leave the rest": {
-			Traces: [][]string{{"p"}, {"p"}},
-			Want: []cover.Key{{Criterion: "edge", Item: "B --> A : q (L6)"},
-				{Criterion: "refusal", Item: "A refuses q"}, {Criterion: "refusal", Item: "B refuses p"}},
+			Traces: [][]string{{"r"}, {"r"}},
+			Want: []cover.Key{{Criterion: "edge", Item: "A --> B : p (L6)"}, {Criterion: "edge", Item: "B --> A : q (L7)"},
+				{Criterion: "refusal", Item: "A refuses q"}, {Criterion: "refusal", Item: "B refuses p"},
+				{Criterion: "refusal", Item: "B refuses r"}, {Criterion: "refusal", Item: "C refuses p"},
+				{Criterion: "refusal", Item: "C refuses q"}, {Criterion: "refusal", Item: "C refuses r"}},
 		},
 	}
 	for name, tc := range testCases {

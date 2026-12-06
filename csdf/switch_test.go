@@ -18,7 +18,9 @@ s : n ; N
 [*] --> s : n は 0 \n [{'n': 0}]
 s --> s : put?x ; x は小さい /' why '/ ; n は増える \n ; x < 1 ; [{'n': n + 1}]
 s --> s : get?x
-s --> [*] : n は 0 \n n == 0
+state "done" as s_done
+s --> s_done : tau ; n は 0 \n ; n == 0
+s_done --> [*]
 @enduml
 `
 
@@ -46,7 +48,9 @@ s : n ; N
 [*] --> s : n は 0
 s --> s : put?x ; x は小さい /' why '/ ; n は増える
 s --> s : get?x
-s --> [*] : n は 0
+state "done" as s_done
+s --> s_done : tau ; n は 0
+s_done --> [*]
 @enduml
 `,
 		},
@@ -62,7 +66,9 @@ s : n ; N
 [*] --> s : [{'n': 0}]
 s --> s : put?x ; x < 1 ; [{'n': n + 1}]
 s --> s : get?x
-s --> [*] : n == 0
+state "done" as s_done
+s --> s_done : tau ; n == 0
+s_done --> [*]
 @enduml
 `,
 		},
