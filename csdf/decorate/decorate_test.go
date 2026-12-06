@@ -8,6 +8,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
+	"github.com/google/go-cmp/cmp"
 )
 
 const machine = `@startuml
@@ -400,20 +401,6 @@ func TestDecorateShouldKeepTheEndOfALineWrittenWithCRLF(t *testing.T) {
 	}
 }
 
-func TestDecorateShouldRefuseADiagramOfAnEdgeOnALineItsTreeWritesNoneOn(t *testing.T) {
-	// Setup
-	tree, d := read(t, machine)
-	d.Edges[0].Line = 2
-
-	// Execute
-	_, err := Decorate(machine, tree, d, English, core.AsWritten)
-
-	// Assert
-	if err == nil || !strings.Contains(err.Error(), "line 2 writes no edge") {
-		t.Errorf("Decorate() error = %v, want one telling line 2 writes no edge", err)
-	}
-}
-
 func TestDecorateShouldLabelEachEndEdgeByItsOwnGuard(t *testing.T) {
 	// Setup
 	source := "@startuml\nstate \"idle\" as idle\nidle : n ; Nat\n[*] --> idle : $n' is zero\nidle --> [*] : $n is zero\nidle --> [*] : $n is one\n@enduml\n"
@@ -430,20 +417,55 @@ func TestDecorateShouldLabelEachEndEdgeByItsOwnGuard(t *testing.T) {
 	}
 }
 
-func TestDecorateShouldRefuseADeclarationOfNoPosition(t *testing.T) {
+func TestDecorateShouldRefuseATreeAndADiagramThatDisagree(t *testing.T) {
+	tests := map[string]struct {
+		mutate  func(*csdf.SyntaxTree, *core.Diagram)
+		wantErr string
+	}{
+		"an edge on a line the tree writes none on": {
+			mutate:  func(_ *csdf.SyntaxTree, d *core.Diagram) { d.Edges[0].Line = 2 },
+			wantErr: "line 2 writes no edge",
+		},
+		"a declaration of no position": {
+			mutate: func(tree *csdf.SyntaxTree, _ *core.Diagram) {
+				for _, el := range tree.Body {
+					if v, ok := el.(*csdf.StateVarSyntax); ok {
+						v.NamePos = csdf.Pos{}
+					}
+				}
+			},
+			wantErr: "the text has no position",
+		},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			tree, d := read(t, machine)
+			tt.mutate(tree, d)
+
+			// Execute
+			_, err := Decorate(machine, tree, d, English, core.AsWritten)
+
+			// Assert
+			if err == nil || !strings.Contains(err.Error(), tt.wantErr) {
+				t.Errorf("Decorate() error = %v, want one telling %q", err, tt.wantErr)
+			}
+		})
+	}
+}
+
+func TestDecorateShouldLeaveTheSourceOfAnEdgeTheDiagramMakesAsItIs(t *testing.T) {
 	// Setup
 	tree, d := read(t, machine)
-	for _, el := range tree.Body {
-		if v, ok := el.(*csdf.StateVarSyntax); ok {
-			v.NamePos = csdf.Pos{}
-		}
-	}
+	want := decorated(t, machine, tree, d, English)
+	d.Edges = append(d.Edges, core.Edge{Src: "idle", Dst: "idle", Event: core.Event{Channel: "made"}})
+	d.Ends = append(d.Ends, core.End{Src: "idle"})
 
 	// Execute
-	_, err := Decorate(machine, tree, d, English, core.AsWritten)
+	got := decorated(t, machine, tree, d, English)
 
 	// Assert
-	if err == nil || !strings.Contains(err.Error(), "the text has no position") {
-		t.Errorf("Decorate() error = %v, want one telling the declaration has no position", err)
+	if diff := cmp.Diff(want, got); diff != "" {
+		t.Errorf("Decorate() mismatch (-want +got):\n%s", diff)
 	}
 }

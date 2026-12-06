@@ -66,7 +66,8 @@ const (
 // where the parser read it begin, up to the end of the line its element
 // ends on, the lines a block comment in it ran on to left blank; an element
 // that writes no label, and a line the parser does not read, in a
-// CSDF-IGNORE region, are left as they are. d is read with its markers
+// CSDF-IGNORE region, are left as they are, and an edge or an end edge of d
+// on line 0, one a tool made rather than read, is written nowhere. d is read with its markers
 // lifted (docs/NO_BUILTIN_SYNTAX.md): an edge's variables emptied and kept
 // are read from its post, and every other conjunct of its clauses is drawn
 // on a line of its own as spell writes it back, as the diagram spells it
