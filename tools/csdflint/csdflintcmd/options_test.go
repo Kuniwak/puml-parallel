@@ -58,12 +58,12 @@ func TestNewParseOptionsFuncOK(t *testing.T) {
 
 	for name, testCase := range testCases {
 		t.Run(name, func(t *testing.T) {
-			// Arrange
+			// Setup
 			parseOptions := NewParseOptionsFunc()
 			spy := cli.SpyProcInout()
 			spy.Stdin = cli.StubStdin(strings.NewReader(testCase.Stdin))
 
-			// Act
+			// Execute
 			opts, err := parseOptions(testCase.Args, spy.New())
 			if err != nil {
 				t.Log(spy.Stderr.String())
@@ -116,12 +116,12 @@ func TestNewParseOptionsFuncNG(t *testing.T) {
 
 	for name, testCase := range testCases {
 		t.Run(name, func(t *testing.T) {
-			// Arrange
+			// Setup
 			parseOptions := NewParseOptionsFunc()
 			spy := cli.SpyProcInout()
 			spy.Stdin = cli.StubStdin(strings.NewReader("@startuml\n@enduml\n"))
 
-			// Act
+			// Execute
 			opts, err := parseOptions(testCase.Args, spy.New())
 
 			// Assert
