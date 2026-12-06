@@ -41,8 +41,9 @@ Prints the coverage items each trace covers, of a diagram as csdfpromote
 input. The items are those csdfircover universe prints, identical edges
 one item there as here.
 
-A trace is a TSV as csdftracechk reads it, and its events are looked up in
-the diagram by -match as csdftracechk looks them up. A run of the trace is a
+A trace is a TSV as csdffailurechk reads it, its refuse column optional,
+and its events are looked up in the diagram by -match as csdftracechk and
+csdffailurechk look them up. A run of the trace is a
 path from the start state performing its events, the tau edges before each
 event included and none after the last; it covers the end edges of the
 state it ends in. A refusal of the trace (its refuse column) covers
@@ -58,7 +59,7 @@ is evaluated, so a run may be one the clauses rule out.
 The diagram may be nondeterministic, so a trace can have several runs. An
 item counts for a trace only if every run of the trace covers it; an item
 only some runs cover, a refusal item included, is warned of on standard
-error, and so is a trace with no run. Neither fails the run: the exit status is 0, unlike csdftracechk's,
+error, and so is a trace with no run. Neither fails the run: the exit status is 0, unlike csdftracechk's and csdffailurechk's,
 for the output feeds a selector and one odd trace should not stop the
 pipeline.
 
