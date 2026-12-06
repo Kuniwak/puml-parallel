@@ -98,7 +98,7 @@ func readFormal[T any](files map[string]string, read func(raw []byte, base strin
 			out[lang], err = read(raw, csdf.BaseDirOf(file))
 		}
 		if err != nil {
-			return nil, fmt.Errorf("-formal %s: %w", lang, err)
+			return nil, fmt.Errorf("the formal twin in %s, %s: %w", lang, file, err)
 		}
 	}
 	return out, nil

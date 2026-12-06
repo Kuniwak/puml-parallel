@@ -88,3 +88,16 @@ func assertContainsAll(t *testing.T, out []byte, err error, want []string) {
 		}
 	}
 }
+
+func TestGenerateSourceNamesAFormalTwinItCannotReadByItsLanguageAndFile(t *testing.T) {
+	// Setup
+	src := Source{Path: "testdata/counter.puml", Base: "testdata", Bytes: readFile(t, "testdata/counter.puml"), Formal: map[string]string{"go": "testdata/no_such.puml"}}
+
+	// Execute
+	_, err := GenerateSource(src, Options{Package: "main"}, coreio.NoLift, io.Discard)
+
+	// Assert
+	if want := "the formal twin in go, testdata/no_such.puml: "; err == nil || !strings.HasPrefix(err.Error(), want) {
+		t.Errorf("err = %v, want one beginning %q", err, want)
+	}
+}
