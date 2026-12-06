@@ -53,25 +53,3 @@ func TestNewParseOptionsFunc(t *testing.T) {
 		})
 	}
 }
-
-func TestNewParseOptionsFuncRefusesTheRendererAndTheJSRuntime(t *testing.T) {
-	// -puml-exec "sh -c 'pumllayout | pumllayoutsvg'" draws as they did.
-	for _, args := range [][]string{{"-renderer", "pumllayoutsvg", "s.json"}, {"-js-cmd", "node", "s.json"}} {
-		if _, err := NewParseOptionsFunc()(args, cli.SpyProcInout().New()); err == nil {
-			t.Errorf("%q: want an error, got nil", args)
-		}
-	}
-}
-
-func TestNewParseOptionsFuncTakesTheTsc(t *testing.T) {
-	opts, err := NewParseOptionsFunc()([]string{"-tsc-cmd", "npx tsc", "s.json"}, cli.SpyProcInout().New())
-	if err != nil {
-		t.Fatal(err)
-	}
-	if diff := cmp.Diff([]string{"npx", "tsc"}, opts.TscCmd); diff != "" {
-		t.Errorf("TscCmd mismatch (-want +got):\n%s", diff)
-	}
-	if opts, _ := NewParseOptionsFunc()([]string{"s.json"}, cli.SpyProcInout().New()); !cmp.Equal(opts.TscCmd, []string{"tsc"}) {
-		t.Errorf("TscCmd = %q, want tsc by default", opts.TscCmd)
-	}
-}

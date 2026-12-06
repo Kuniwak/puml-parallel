@@ -24,20 +24,11 @@ func TestNewParseOptionsFunc(t *testing.T) {
 			wantFile: "d.puml",
 			wantExec: []string{"plantuml", "-pipe", "-tsvg"},
 		},
-		"a PlantUML command quoting a path": {
-			args:     []string{"-puml-exec", `java -jar "my dir/plantuml.jar" -pipe -tsvg`, "d.puml"},
-			wantFile: "d.puml",
-			wantExec: []string{"java", "-jar", "my dir/plantuml.jar", "-pipe", "-tsvg"},
-		},
 		"an engine": {
 			args:       []string{"-engine", "e.wasm.gz", "d.puml"},
 			wantFile:   "d.puml",
 			wantExec:   []string{"plantuml", "-pipe", "-tsvg"},
 			wantEngine: "e.wasm.gz",
-		},
-		"a PlantUML command whose quote is not closed": {
-			args:    []string{"-puml-exec", `java "x`, "d.puml"},
-			wantErr: true,
 		},
 		"no diagram": {
 			args:    []string{},
@@ -79,15 +70,25 @@ func TestNewParseOptionsFunc(t *testing.T) {
 	}
 }
 
+// -puml-exec "sh -c 'pumllayout | pumllayoutsvg'" draws as -renderer and
+// -js-cmd did, so they are refused.
 func TestNewParseOptionsFuncRefusesTheRendererAndTheJSRuntime(t *testing.T) {
-	// -puml-exec "sh -c 'pumllayout | pumllayoutsvg'" draws as they did.
-	for _, args := range [][]string{{"-renderer", "pumllayoutsvg", "d.puml"}, {"-js-cmd", "node", "d.puml"}} {
-		if _, err := NewParseOptionsFunc()(args, cli.SpyProcInout().New()); err == nil {
-			t.Errorf("%q: want an error, got nil", args)
-		}
+	tests := map[string][]string{
+		"-renderer": {"-renderer", "pumllayoutsvg", "d.puml"},
+		"-js-cmd":   {"-js-cmd", "node", "d.puml"},
+	}
+	for name, args := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			_, err := NewParseOptionsFunc()(args, cli.SpyProcInout().New())
+
+			// Assert
+			if err == nil {
+				t.Error("want an error, got nil")
+			}
+		})
 	}
 }
-
 func TestNewParseOptionsFuncTakesHelp(t *testing.T) {
 	// Setup
 	spy := cli.SpyProcInout()
