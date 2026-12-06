@@ -188,19 +188,22 @@ func (it *Items) Judge(runs []tracechk.Path) (all, some []cover.Key) {
 // every run makes (judgeRefusals); partial are the items only some runs
 // cover or make. Both are in the order of Universe. ok is false when no run
 // performs the trace, which then covers nothing.
-func (it *Items) Rows(trace tracechk.Trace) (rows []cover.Row, partial []cover.Key, ok bool) {
+func (it *Items) Rows(trace tracechk.Trace) (rows []cover.Row, partial []cover.Key, ok bool, err error) {
 	runs := tracechk.Runs(it.d, trace.Events)
 	if len(runs) == 0 {
-		return nil, nil, false
+		return nil, nil, false, nil
 	}
 	all, partial := it.Judge(runs)
-	refusedAll, refusedSome := it.judgeRefusals(trace)
+	refusedAll, refusedSome, err := it.judgeRefusals(trace)
+	if err != nil {
+		return nil, nil, false, fmt.Errorf("ircover.Items.Rows: %w", err)
+	}
 	all = it.inUniverseOrder(all, refusedAll)
 	partial = it.inUniverseOrder(partial, refusedSome)
 	for _, k := range all {
 		rows = append(rows, cover.Row{Candidate: trace.Name, Criterion: k.Criterion, Item: k.Item})
 	}
-	return rows, partial, true
+	return rows, partial, true, nil
 }
 
 // Judged is what a trace covers, as csdfircover traces judges it: the
@@ -216,33 +219,48 @@ type Judged struct {
 }
 
 // JudgeTrace is what trace covers, its events looked up by tracechk.Matches.
-func (it *Items) JudgeTrace(trace tracechk.Trace) Judged {
-	rows, partial, ok := it.Rows(trace)
-	if !ok {
-		return Judged{Trace: trace, NoRun: true}
+func (it *Items) JudgeTrace(trace tracechk.Trace) (Judged, error) {
+	rows, partial, ok, err := it.Rows(trace)
+	if err != nil {
+		return Judged{}, fmt.Errorf("ircover.Items.JudgeTrace: %w", err)
 	}
-	return Judged{Trace: trace, Rows: rows, Partial: partial, Unmade: it.UnmadeRefusals(trace)}
+	if !ok {
+		return Judged{Trace: trace, NoRun: true}, nil
+	}
+	unmade, err := it.UnmadeRefusals(trace)
+	if err != nil {
+		return Judged{}, fmt.Errorf("ircover.Items.JudgeTrace: %w", err)
+	}
+	return Judged{Trace: trace, Rows: rows, Partial: partial, Unmade: unmade}, nil
 }
 
 // Covered are the rows of the items each of traces covers (JudgeTrace),
 // in the order of traces.
-func (it *Items) Covered(traces []tracechk.Trace) []cover.Row {
+func (it *Items) Covered(traces []tracechk.Trace) ([]cover.Row, error) {
 	var rows []cover.Row
 	for _, t := range traces {
-		rows = append(rows, it.JudgeTrace(t).Rows...)
+		j, err := it.JudgeTrace(t)
+		if err != nil {
+			return nil, fmt.Errorf("ircover.Items.Covered: %w", err)
+		}
+		rows = append(rows, j.Rows...)
 	}
-	return rows
+	return rows, nil
 }
 
 // judgeRefusals splits the refusal items the refusals of trace cover. A
 // refusal covers "S refuses e" when e is one of its events and S, a stable
 // state the diagram may be in after its prefix, refuses all of them: all
 // when S is the only stable state there, so every run makes the refusal in
-// S, and some otherwise, unless another refusal covers it in all.
-func (it *Items) judgeRefusals(trace tracechk.Trace) (all, some map[cover.Key]bool) {
+// S, and some otherwise, unless another refusal covers it in all. A prefix
+// the diagram cannot perform is refused.
+func (it *Items) judgeRefusals(trace tracechk.Trace) (all, some map[cover.Key]bool, err error) {
 	all, some = map[cover.Key]bool{}, map[cover.Key]bool{}
 	for _, r := range trace.Refusals {
-		_, stable, refusing := tracechk.RefusingStates(it.d, trace.Events[:r.After], r.Events)
+		_, stable, refusing, err := tracechk.RefusingStates(it.d, trace.Events[:r.After], r.Events)
+		if err != nil {
+			return nil, nil, fmt.Errorf("ircover.Items.judgeRefusals: %w", err)
+		}
 		for _, s := range refusing {
 			for _, k := range it.universe {
 				if k.Criterion != CriterionRefusal || !it.refusalOf(k, s, r.Events) {
@@ -259,21 +277,25 @@ func (it *Items) judgeRefusals(trace tracechk.Trace) (all, some map[cover.Key]bo
 	for k := range all {
 		delete(some, k)
 	}
-	return all, some
+	return all, some, nil
 }
 
 // UnmadeRefusals are the refusals of trace no stable state the diagram may
 // be in after its prefix makes, every guard true, in the order of the trace:
 // they cover nothing. A prefix after which no state is stable, the diagram
-// diverging, makes none.
-func (it *Items) UnmadeRefusals(trace tracechk.Trace) []tracechk.Refusal {
+// diverging, makes none. A prefix the diagram cannot perform is refused.
+func (it *Items) UnmadeRefusals(trace tracechk.Trace) ([]tracechk.Refusal, error) {
 	var unmade []tracechk.Refusal
 	for _, r := range trace.Refusals {
-		if _, _, refusing := tracechk.RefusingStates(it.d, trace.Events[:r.After], r.Events); len(refusing) == 0 {
+		_, _, refusing, err := tracechk.RefusingStates(it.d, trace.Events[:r.After], r.Events)
+		if err != nil {
+			return nil, fmt.Errorf("ircover.Items.UnmadeRefusals: %w", err)
+		}
+		if len(refusing) == 0 {
 			unmade = append(unmade, r)
 		}
 	}
-	return unmade
+	return unmade, nil
 }
 
 // refusalOf says whether k is the refusal item of s for an event of the

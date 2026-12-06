@@ -51,7 +51,11 @@ func TestTheWitnessesCoverTheEdgesAndEndsAsCsdfircoverJudgesThem(t *testing.T) {
 	}
 	items := ircover.New(ir)
 	covered := map[cover.Key]bool{}
-	for _, r := range items.Covered(traces) {
+	rows, err := items.Covered(traces)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, r := range rows {
 		covered[cover.Key{Criterion: r.Criterion, Item: r.Item}] = true
 	}
 	var uncovered []string

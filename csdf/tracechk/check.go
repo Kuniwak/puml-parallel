@@ -342,12 +342,15 @@ func enabledEvents(states map[string]bool, g Graph) []string {
 // RefusingStates are, every guard taken as true, the states the diagram may
 // be in after performing prefix, tau edges followed after each event and
 // after the last; the stable ones among them (no tau edge); and the stable
-// ones with no edge for any of events. All are sorted, and empty when the
-// diagram cannot perform prefix.
-func RefusingStates(d *core.Diagram, prefix, events []string) (states, stable, refusing []string) {
-	// A prefix the diagram cannot perform reaches no state.
-	reached, _ := StatesAfter(d, prefix)
-	return GraphOf(d).refusingStates(reached, events)
+// ones with no edge for any of events. All are sorted. A prefix the
+// diagram cannot perform is refused (StatesAfter).
+func RefusingStates(d *core.Diagram, prefix, events []string) (states, stable, refusing []string, err error) {
+	reached, err := StatesAfter(d, prefix)
+	if err != nil {
+		return nil, nil, nil, fmt.Errorf("tracechk.RefusingStates: %w", err)
+	}
+	states, stable, refusing = GraphOf(d).refusingStates(reached, events)
+	return states, stable, refusing, nil
 }
 
 // StatesAfter are, every guard taken as true, the states d may be in after
