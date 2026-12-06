@@ -90,3 +90,149 @@ declare var module: { exports: unknown } | undefined;
 declare var CSDFREPL_MESSAGES: Messages;
 // csdfrepl is the animator of the page csdfreplweb writes (page.ts).
 declare var csdfrepl: Repl | undefined;
+
+// Loose is a part of the animator still written in JavaScript, whose types
+// are not told yet.
+type Loose = (...args: any[]) => any;
+
+// AppState is what the animator shows apart from the session (app.js).
+interface AppState {
+  scale: number;
+  filterText: string;
+  edgeFilter: { map: string; edge: number } | null;
+  openGroups: Map<string, boolean>;
+  expanded: Set<string>;
+  colours: Map<string, unknown>;
+  hovered: Transition | null;
+  tab: string;
+  ui: { hide: Set<string>; disable: Set<string> };
+  diagramView: string;
+  emphasis: Targets;
+  valueForm: { key: string; form: HTMLElement; focus: unknown } | null;
+  pythonLoadMs?: number;
+  svgIds?: Map<string, Element>;
+  drawing?: { svg: SVGSVGElement; viewBox: string; width: number; height: number };
+  centredAt?: string;
+  block?: string[] | null;
+  refillBlockChooser?: () => void;
+}
+
+// ChipEvent is what eventChip shows of an event: its name, and its channel
+// and fields when it has them.
+interface ChipEvent {
+  event: string;
+  channel?: string;
+  fields?: EventField[];
+}
+
+interface EventField {
+  dir: string;
+  name: string;
+}
+
+// Props are the attributes of an element el makes: class, text, a
+// listener for each on<event>, and the rest as they are.
+type Props = Record<string, string | number | boolean | null | undefined | ((event: never) => void)>;
+
+// Child is a child el puts in an element: a node, or nothing.
+type Child = Node | null | undefined | false | "";
+
+// Ctx is what the parts of an animator reach one another through
+// (app.js): what app.js gives them, and what each part adds.
+interface Ctx {
+  // app.js
+  config: PageConfig;
+  app: AppState;
+  sess: SessionState;
+  session: Session;
+  part(name: string): HTMLElement;
+  t(id: string, args?: Args): string;
+  language(): string;
+  errorText(resp: EngineFailed): string;
+  render(): void;
+  save: Loose;
+  savedName: Loose;
+  highlights: any;
+  families: any;
+  localLinks: Record<string, { map: string; edge: number }>;
+  refresh: Session["refresh"];
+  askFirst: Session["askFirst"];
+  admitsOf: Session["admitsOf"];
+  admitsNone: Session["admitsNone"];
+  choose: Session["choose"];
+  enterValues: Session["enterValues"];
+  cancelChoice: Session["cancelChoice"];
+  finish: Session["finish"];
+  jump: Session["jump"];
+  goBack: Session["goBack"];
+  goToStart: Session["goToStart"];
+  canGoToStart: Session["canGoToStart"];
+  canGoBack: Session["canGoBack"];
+  chainOf: Session["chainOf"];
+  originOf: Session["originOf"];
+  pathReport: Session["pathReport"];
+  takesNoValues(v: View | null): boolean;
+  chooseByHand(tr: Transition): Promise<void>;
+
+  // dom.ts
+  el(tag: string, props?: Props | null, children?: Child[]): HTMLElement;
+  show(value: unknown): string;
+  tNodes(id: string, args: Record<string, Node | string | number>): HTMLElement;
+  helpButton(text: string): HTMLElement;
+  stateChip(label: string): HTMLElement;
+  eventChip(tr: ChipEvent): HTMLElement;
+  fieldPart(f: EventField): HTMLElement;
+  fieldChip(f: EventField): HTMLElement;
+  clausesList(rows: [string, string | Node][]): HTMLElement;
+  isMap(value: unknown): value is Record<string, unknown>;
+
+  // history.ts
+  shownBeside(i: number): boolean;
+  renderHistory(): void;
+  pendingEntry(choice: SessionState["choice"], n: number, pending: Pending): HTMLElement;
+
+  // still JavaScript
+  centreOnStep: Loose;
+  changesOf: Loose;
+  changesTable: Loose;
+  clauseRows: Loose;
+  edited: Loose;
+  focusLines: Loose;
+  focusOn: Loose;
+  formalClauses: Loose;
+  instancesEditor: Loose;
+  isInstance: Loose;
+  localStateLabel: Loose;
+  markHovered: Loose;
+  namesOf: Loose;
+  paramsView: Loose;
+  pieceColour: Loose;
+  possible: Loose;
+  proseOfEdge: Loose;
+  proseOfEnd: Loose;
+  proseOfPending: Loose;
+  redrawChoice: Loose;
+  refused: Loose;
+  renderControls: Loose;
+  renderDiagram: Loose;
+  renderLegend: Loose;
+  renderViews: Loose;
+  setupDiagram: Loose;
+  setView: Loose;
+  showBlocks: Loose;
+  showCurrent: Loose;
+  stateVars: Loose;
+  valuesList: Loose;
+  varEditor: Loose;
+  variableView: Loose;
+  withJSON: Loose;
+}
+
+// DomParts are the parts dom.ts adds to Ctx; HistoryParts history.ts's.
+type DomParts = Pick<Ctx, "el" | "show" | "tNodes" | "helpButton" | "stateChip" | "eventChip" | "fieldPart" | "fieldChip" | "clausesList" | "isMap">;
+type HistoryParts = Pick<Ctx, "shownBeside" | "renderHistory" | "pendingEntry">;
+
+interface CsdfRepl {
+  createDom(ctx: Ctx): DomParts;
+  createHistory(ctx: Ctx): HistoryParts;
+}
