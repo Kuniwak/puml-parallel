@@ -1,8 +1,8 @@
 package pumllayoutsynccmd
 
 import (
-	"encoding/csv"
 	"encoding/json"
+	"fmt"
 	"slices"
 	"strings"
 	"testing"
@@ -55,27 +55,30 @@ func drawing(t *testing.T, d, src string) string {
 	return asJSON(t, drawn(t, d, src))
 }
 
-// findings are the rows of the TSV out, the header checked and left out,
-// each told by its lines, rule and severity.
+// findings are the rows of the table out, each told by its lines, rule and
+// severity.
 func findings(t *testing.T, out string) []string {
 	t.Helper()
-	r := csv.NewReader(strings.NewReader(out))
-	r.Comma = '\t'
-	records, err := r.ReadAll()
+	rows, err := lintreport.ReadTSV(strings.NewReader(out))
 	if err != nil {
-		t.Fatalf("the output is no TSV: %v\n%s", err, out)
-	}
-	if len(records) == 0 || strings.Join(records[0], "\t")+"\n" != header {
-		t.Fatalf("the output has no header: %q", out)
+		t.Fatalf("the output is no table of findings: %v\n%s", err, out)
 	}
 	var got []string
-	for _, rec := range records[1:] {
-		got = append(got, strings.Join(rec[1:5], " "))
+	for _, r := range rows {
+		got = append(got, fmt.Sprintf("%d %d %s %s", r.StartLine, r.EndLine, r.RuleID, r.Severity))
 	}
 	return got
 }
 
-const header = "file\tstart_line\tend_line\trule\tseverity\tmessage\n"
+// noFinding is the table of no finding.
+func noFinding(t *testing.T) string {
+	t.Helper()
+	var buf strings.Builder
+	if err := lintreport.WriteTSV(&buf, nil); err != nil {
+		t.Fatal(err)
+	}
+	return buf.String()
+}
 
 func TestNewMainFuncTellsHowTheDrawingDiffersFromItsSource(t *testing.T) {
 	tests := map[string]struct {
@@ -159,7 +162,7 @@ func TestNewMainFuncOfADrawingRewrittenFindsNothingToDo(t *testing.T) {
 		args []string
 		want func(rewritten string) string
 	}{
-		"checking it finds it agrees with its source": {args: nil, want: func(string) string { return header }},
+		"checking it finds it agrees with its source": {args: nil, want: func(string) string { return noFinding(t) }},
 		"rewriting it again changes nothing":          {args: []string{"-rewrite"}, want: func(rewritten string) string { return rewritten }},
 	}
 	for name, tt := range tests {

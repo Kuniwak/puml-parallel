@@ -1,7 +1,6 @@
 package csdflintcmd_test
 
 import (
-	"encoding/csv"
 	"fmt"
 	"path/filepath"
 	"strings"
@@ -10,6 +9,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/lint"
 	"github.com/Kuniwak/puml-parallel/v14/internal/pythontest"
+	"github.com/Kuniwak/puml-parallel/v14/lintreport"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdflint/csdflintcmd"
 	"github.com/google/go-cmp/cmp"
@@ -49,22 +49,12 @@ func TestNewMainFuncLeavesATauSelfTransitionToCsdflivelockfree(t *testing.T) {
 		t.Log(spy.Stderr.String())
 		t.Errorf("want 0, got %d", exitStatus)
 	}
-	r := csv.NewReader(strings.NewReader(spy.Stdout.String()))
-	r.Comma = '\t'
-	r.LazyQuotes = true
-	rows, err := r.ReadAll()
+	rows, err := lintreport.ReadTSV(strings.NewReader(spy.Stdout.String()))
 	if err != nil {
 		t.Fatal(err)
 	}
-	var got [][]string
-	for _, row := range rows {
-		got = append(got, row[:5])
-	}
-	want := [][]string{
-		{"file", "start_line", "end_line", "rule", "severity"},
-	}
-	if diff := cmp.Diff(want, got); diff != "" {
-		t.Error(diff)
+	if len(rows) != 0 {
+		t.Errorf("want no finding, got %v", rows)
 	}
 }
 
@@ -193,17 +183,14 @@ func TestNewMainFuncReportsTheAtomsTheGlueDoesNotRead(t *testing.T) {
 		t.Log(spy.Stderr.String())
 		t.Errorf("want 1, got %d", exitStatus)
 	}
-	r := csv.NewReader(strings.NewReader(spy.Stdout.String()))
-	r.Comma = '\t'
-	r.LazyQuotes = true
-	rows, err := r.ReadAll()
+	rows, err := lintreport.ReadTSV(strings.NewReader(spy.Stdout.String()))
 	if err != nil {
 		t.Fatal(err)
 	}
 	var got []string
-	for _, row := range rows[1:] {
-		if row[3] == "atom-not-in-language" {
-			got = append(got, strings.Join(row[1:5], " "))
+	for _, row := range rows {
+		if row.RuleID == "atom-not-in-language" {
+			got = append(got, fmt.Sprintf("%d %d %s %s", row.StartLine, row.EndLine, row.RuleID, row.Severity))
 		}
 	}
 	want := []string{
