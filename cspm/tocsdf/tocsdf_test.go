@@ -1,0 +1,155 @@
+package tocsdf
+
+import (
+	"testing"
+
+	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
+	"github.com/Kuniwak/puml-parallel/v14/cspm"
+	"github.com/Kuniwak/puml-parallel/v14/cspm/opsem"
+	"github.com/google/go-cmp/cmp"
+)
+
+func write(t *testing.T, source, name string) (string, error) {
+	t.Helper()
+	script, err := cspm.Parse("", source)
+	if err != nil {
+		t.Fatalf("Parse: %v", err)
+	}
+	env, err := opsem.Load(script)
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	return Write(env, name, 1000)
+}
+
+func TestWriteWritesTheProcessAsACSDF(t *testing.T) {
+	tests := map[string]struct {
+		source string
+		want   string
+	}{
+		"an internal choice by τ, each state labelled by its term, and the definitions in a note for the reader": {
+			source: "channel a, b, c\nQ = c -> STOP\nP = a -> P |~| b -> P\n",
+			want: `@startuml P
+state "P" as s0
+state "a -> P" as s1
+state "b -> P" as s2
+[*] --> s0
+s0 --> s1 : tau
+s0 --> s2 : tau
+s1 --> s0 : a
+s2 --> s0 : b
+' CSDF-IGNORE-BEGIN
+note as definitions
+  P = a -> P |~| b -> P
+end note
+' CSDF-IGNORE-END
+@enduml
+`,
+		},
+		"termination as the end edge, and the definitions the process refers to, in the order written": {
+			source: "channel a\nA = {a}\nQ = a -> SKIP\nP = Q \\ A\n",
+			want: `@startuml P
+state "P" as s0
+state "SKIP \\ A" as s1
+[*] --> s0
+s0 --> s1 : tau
+s1 --> [*]
+' CSDF-IGNORE-BEGIN
+note as definitions
+  A = {a}
+  Q = a -> SKIP
+  P = Q \ A
+end note
+' CSDF-IGNORE-END
+@enduml
+`,
+		},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Exercise
+			got, err := write(t, tt.source, "P")
+
+			// Verify
+			if err != nil {
+				t.Fatalf("Write: %v", err)
+			}
+			if diff := cmp.Diff(tt.want, got); diff != "" {
+				t.Errorf("Write mismatch (-want +got):\n%s", diff)
+			}
+		})
+	}
+}
+
+func TestWriteRefusesWhatACSDFCannotSay(t *testing.T) {
+	tests := map[string]struct {
+		source string
+		want   string
+	}{
+		"termination from two states": {
+			source: "channel a\nP = a -> SKIP [] SKIP",
+			want:   `tocsdf.Write: P terminates from 2 states, "P", "SKIP", and a CSDF from one state at most (docs/CSPM.md)`,
+		},
+		"a channel named tau": {
+			source: "channel tau\nP = tau -> STOP",
+			want:   "tocsdf.Write: the channel tau is the internal event of CSDF, so rename it",
+		},
+		"a channel with a prime": {
+			source: "channel a'\nP = a' -> STOP",
+			want:   `tocsdf.Write: the channel a' is no name of CSDF: "a'" is not an identifier, which is letters, digits and _`,
+		},
+		"a state limit reached": {
+			source: "channel a\nP = a -> (P ||| P)",
+			want:   "tocsdf.Write: opsem.Explore: P reaches more than 1000 states",
+		},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Exercise
+			_, err := write(t, tt.source, "P")
+
+			// Verify
+			if err == nil {
+				t.Fatal("want an error")
+			}
+			if err.Error() != tt.want {
+				t.Errorf("error = %q, want %q", err, tt.want)
+			}
+		})
+	}
+}
+
+func TestWriteWritesWhatTheCSDFReaderReadsBack(t *testing.T) {
+	// Setup
+	source := "channel a, b, c\nA = {| a |}\nP = ((a -> b -> SKIP) [[ b <- c ]] [| {c} |] c -> SKIP) \\ A\n"
+	text, err := write(t, source, "P")
+	if err != nil {
+		t.Fatalf("Write: %v", err)
+	}
+
+	// Exercise
+	d, err := coreio.Read(text)
+
+	// Verify
+	if err != nil {
+		t.Fatalf("coreio.Read: %v\n%s", err, text)
+	}
+	var labels []string
+	for _, s := range d.States {
+		labels = append(labels, d.Labels[s])
+	}
+	want := []string{
+		"P",
+		`(b -> SKIP)[[b <- c]] [| {c} |] c -> SKIP \ A`,
+		`SKIP[[b <- c]] [| {c} |] SKIP \ A`,
+		`SKIP[[b <- c]] [| {c} |] ✓ \ A`,
+		`✓ [| {c} |] SKIP \ A`,
+		`✓ [| {c} |] ✓ \ A`,
+	}
+	if diff := cmp.Diff(want, labels); diff != "" {
+		t.Errorf("labels mismatch (-want +got):\n%s\n%s", diff, text)
+	}
+	if len(d.Ends) != 1 || d.Ends[0].Src != "s5" {
+		t.Errorf("Ends = %v, want one from s5", d.Ends)
+	}
+}

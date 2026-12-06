@@ -13,12 +13,20 @@ type Env struct {
 	channels map[string]bool
 	procs    map[string]term
 	sets     map[string]bool
+	// order is the names defined, in the order written; texts is each
+	// definition written in CSPm, and refs the names it refers to.
+	order []string
+	texts map[string]string
+	refs  map[string][]string
 }
 
 // Load resolves the definitions of s: every name a process refers to is
 // defined, and every event is a channel declared.
 func Load(s *cspm.Script) (*Env, error) {
-	env := &Env{channels: map[string]bool{}, procs: map[string]term{}, sets: map[string]bool{}}
+	env := &Env{
+		channels: map[string]bool{}, procs: map[string]term{}, sets: map[string]bool{},
+		texts: map[string]string{}, refs: map[string][]string{},
+	}
 	defs := map[string]*cspm.Definition{}
 	var order []*cspm.Definition
 	for _, d := range s.Decls {
@@ -38,11 +46,15 @@ func Load(s *cspm.Script) (*Env, error) {
 	r := &resolver{env: env, defs: defs}
 	for _, d := range order {
 		name := d.Name.Name
+		env.order = append(env.order, name)
+		r.current = name
 		if r.isSet(d.Body, map[string]bool{}) {
 			env.sets[name] = true
-			if _, err := r.set(d.Body, map[string]bool{name: true}); err != nil {
+			s, err := r.set(d.Body, map[string]bool{name: true})
+			if err != nil {
 				return nil, fmt.Errorf("opsem.Load: in the definition of %s: %w", name, err)
 			}
+			env.texts[name] = name + " = " + s.text
 			continue
 		}
 		t, err := r.proc(d.Body)
@@ -50,6 +62,7 @@ func Load(s *cspm.Script) (*Env, error) {
 			return nil, fmt.Errorf("opsem.Load: in the definition of %s: %w", name, err)
 		}
 		env.procs[name] = t
+		env.texts[name] = name + " = " + print(t)
 	}
 	return env, nil
 }
@@ -57,6 +70,14 @@ func Load(s *cspm.Script) (*Env, error) {
 type resolver struct {
 	env  *Env
 	defs map[string]*cspm.Definition
+	// current is the name whose definition is being resolved, which the
+	// names resolved are references of.
+	current string
+}
+
+// refer records that the definition being resolved refers to name.
+func (r *resolver) refer(name string) {
+	r.env.refs[r.current] = append(r.env.refs[r.current], name)
 }
 
 func (r *resolver) event(id cspm.Ident) (string, error) {
@@ -82,6 +103,7 @@ func (r *resolver) proc(e cspm.Expr) (term, error) {
 		if r.isSet(e, map[string]bool{}) {
 			return nil, fmt.Errorf("%s is a set, not a process, at line %d, col %d", e.Name, e.Line, e.Col)
 		}
+		r.refer(e.Name)
 		return callTerm{name: e.Name}, nil
 	case *cspm.Prefix:
 		ev, err := r.event(e.Event)
@@ -222,6 +244,7 @@ func (r *resolver) set(e cspm.Expr, evaluating map[string]bool) (set, error) {
 			return set{}, fmt.Errorf("%s is defined in terms of itself, at line %d, col %d", e.Name, e.Line, e.Col)
 		}
 		evaluating[e.Name] = true
+		r.refer(e.Name)
 		inner, err := r.set(d.Body, evaluating)
 		if err != nil {
 			return set{}, err
@@ -230,4 +253,29 @@ func (r *resolver) set(e cspm.Expr, evaluating map[string]bool) (set, error) {
 	}
 	pos := e.Position()
 	return set{}, fmt.Errorf("expected a set of events at line %d, col %d", pos.Line, pos.Col)
+}
+
+// Definitions are the definitions the process or set name refers to, it
+// among them, directly or through others, each written in CSPm, in the
+// order written.
+func (env *Env) Definitions(name string) []string {
+	reached := map[string]bool{name: true}
+	queue := []string{name}
+	for len(queue) > 0 {
+		n := queue[0]
+		queue = queue[1:]
+		for _, m := range env.refs[n] {
+			if !reached[m] {
+				reached[m] = true
+				queue = append(queue, m)
+			}
+		}
+	}
+	var out []string
+	for _, n := range env.order {
+		if reached[n] {
+			out = append(out, env.texts[n])
+		}
+	}
+	return out
 }
