@@ -220,6 +220,46 @@ func TestRewriteSpellsTheBuiltinsAsTheGoGluesMarkers(t *testing.T) {
 	}
 }
 
+// -rewrite keeps the parentheses of a disjunction standing as a conjunct
+// beside a marker: without them the conjunction would read otherwise.
+func TestRewriteKeepsTheParenthesesOfADisjunctBesideAMarker(t *testing.T) {
+	requirePython(t)
+	tests := map[string]struct {
+		source string
+		args   []string
+		want   string
+	}{
+		"the Go glue (representative value)": {
+			source: "@startuml\nstate \"A\" as a\na : n ; Count\n[*] --> a : @eq(n', 0) ∧ ($n < 1 || $n > 2)\n@enduml\n",
+			args:   []string{"-evaluator-go"},
+			want:   "@startuml\n' CSDF-LANGUAGE go 2\nstate \"A\" as a\na : n ; Count\n[*] --> a : csdfbuiltin.Eq($n', csdfbuiltin.Int(0)) && ($n < 1 || $n > 2)\n@enduml\n",
+		},
+		"the Python glue": {
+			source: "@startuml\nstate \"A\" as a\na : n ; Count\n[*] --> a : @eq(n', 0) ∧ ($n < 1 or $n > 2)\n@enduml\n",
+			args:   []string{"-evaluator-module", "csdfbmc.python_glue"},
+			want:   "@startuml\n' CSDF-LANGUAGE python 2\nstate \"A\" as a\na : n ; Count\n[*] --> a : csdfbuiltin.eq($n', 0) and ($n < 1 or $n > 2)\n@enduml\n",
+		},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			exit, got, stderr := rewrite(tt.source, tt.args...)
+			again, twice, stderr2 := rewrite(got, tt.args...)
+
+			// Assert
+			if exit != 0 || again != 0 {
+				t.Fatalf("want 0 and 0, got %d and %d: %s%s", exit, again, stderr, stderr2)
+			}
+			if d := cmp.Diff(tt.want, got); d != "" {
+				t.Errorf("(-want +got):\n%s", d)
+			}
+			if d := cmp.Diff(got, twice); d != "" {
+				t.Errorf("the rewrite of the rewrite differs (-once +twice):\n%s", d)
+			}
+		})
+	}
+}
+
 // -evaluator-go names no glue of the protocol, so it is refused without
 // -rewrite.
 func TestEvaluatorGoIsRefusedWithoutRewrite(t *testing.T) {

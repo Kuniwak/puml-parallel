@@ -179,8 +179,17 @@ class _Lifter:
                                   f"which is no marker of the Python glue: want {signature(c)}, a TERM, where a TERM stands")
             return self.construct(node)
         if isinstance(node, ast.BoolOp) and isinstance(node.op, ast.And):
-            return {"and": [self.form(v) for v in node.values]}
+            return {"and": [self.operand(v) for v in node.values]}
         return {"atom": self.atom(node)}
+
+    def operand(self, node: ast.AST) -> dict:
+        """The form of the operand node of a conjunction: one binding more
+        loosely keeps the parentheses it is written in, without which it
+        would not stand as a conjunct."""
+        if isinstance(node, _LOOSE) or isinstance(node, ast.BoolOp) and isinstance(node.op, ast.Or):
+            text, holes = split("(" + ast.get_source_segment(self.source, node) + ")")
+            return {"atom": {"text": text, "holes": holes, "primed": self.primed}}
+        return self.form(node)
 
     def atom(self, node: ast.AST) -> dict:
         text, holes = split(ast.get_source_segment(self.source, node))
@@ -311,13 +320,18 @@ def _operand(form: dict) -> str:
     return source
 
 
+# The expressions binding more loosely than and, but a conjunction.
+_LOOSE = (ast.IfExp, ast.Lambda, ast.NamedExpr)
+
+
 def _loose(source: str) -> bool:
     """Whether source binds more loosely than and, or is no one expression."""
     try:
-        body = ast.parse(source, mode="eval").body
+        body = ast.parse(source.strip(), mode="eval").body
     except SyntaxError:
         return True
-    return isinstance(body, (ast.BoolOp, ast.IfExp, ast.Lambda, ast.NamedExpr))
+    # One in parentheses is no longer loose: the node leaves them out.
+    return isinstance(body, (ast.BoolOp, *_LOOSE)) and ast.get_source_segment(source.strip(), body) == source.strip()
 
 
 def _term(term: dict) -> str:

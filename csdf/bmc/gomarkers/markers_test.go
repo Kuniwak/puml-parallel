@@ -139,7 +139,7 @@ func TestAMarkerLiftsToTheConstructItSpells(t *testing.T) {
 		}}},
 		"a conjunction holding a disjunction": {"csdfbuiltin.Empty($0) && (Gt($0, 0) || Lt($0, 2))", []bool{true}, gomarkers.Form{"and": []any{
 			gomarkers.Form{"empty": []any{arg(0)}},
-			gomarkers.Form{"atom": map[string]any{"text": []string{"Gt(", ", 0) || Lt(", ", 2)"}, "holes": []int{0, 0}, "primed": []bool{true}}},
+			gomarkers.Form{"atom": map[string]any{"text": []string{"(Gt(", ", 0) || Lt(", ", 2))"}, "holes": []int{0, 0}, "primed": []bool{true}}},
 		}}},
 	}
 	for name, tt := range tests {
@@ -236,6 +236,10 @@ func TestAConjunctionOfNoMarkerLiftsToItsConjuncts(t *testing.T) {
 		"two atoms (representative value)": {"Gt($0, 0) && Lt($0, 3)", gomarkers.Form{"and": []any{
 			atom([]string{"Gt(", ", 0)"}, []int{0}),
 			atom([]string{"Lt(", ", 3)"}, []int{0}),
+		}}},
+		"a disjunction in its parentheses": {"Gt($0, 0) && ($0 < 1 || $0 > 2)", gomarkers.Form{"and": []any{
+			atom([]string{"Gt(", ", 0)"}, []int{0}),
+			atom([]string{"(", " < 1 || ", " > 2)"}, []int{0, 0}),
 		}}},
 	}
 	for name, tt := range tests {

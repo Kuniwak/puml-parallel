@@ -400,7 +400,13 @@ MARKERS = {
                                                       {"at": [arg(2), "Busy"]}]}),
     "a conjunction holding a disjunction": ("csdfbuiltin.eq($0, $1) and ($1 > 0 or $1 < -1)", [True, False],
                                             {"and": [{"eq": [arg(0), arg(1)]},
-                                                     {"atom": {"text": ["", " > 0 or ", " < -1"], "holes": [1, 1], "primed": [True, False]}}]}),
+                                                     {"atom": {"text": ["(", " > 0 or ", " < -1)"], "holes": [1, 1], "primed": [True, False]}}]}),
+    "a conjunction holding a conditional expression": ("csdfbuiltin.eq($0, $1) and ($1 > 0 if $1 else $1 < -1)", [True, False],
+                                                       {"and": [{"eq": [arg(0), arg(1)]},
+                                                                {"atom": {"text": ["(", " > 0 if ", " else ", " < -1)"], "holes": [1, 1, 1], "primed": [True, False]}}]}),
+    "a conjunction holding an assignment expression": ("csdfbuiltin.eq($0, $1) and (x := $1)", [True, False],
+                                                       {"and": [{"eq": [arg(0), arg(1)]},
+                                                                {"atom": {"text": ["(x := ", ")"], "holes": [1], "primed": [True, False]}}]}),
     "a conjunction holding a conjunction": ("csdfbuiltin.eq($0, $1) and (csdfbuiltin.empty($0) and $1 > 0)", [True, False],
                                             {"and": [{"eq": [arg(0), arg(1)]},
                                                      {"and": [{"empty": [arg(0)]}, {"atom": {"text": ["", " > 0"], "holes": [1], "primed": [True, False]}}]}]}),
@@ -439,13 +445,24 @@ class RenderingTest(unittest.TestCase):
                 # Assert
                 self.assertEqual({"atom": spelled(text, primed)}, answer)
 
+    def test_an_atom_in_its_parentheses_renders_in_them_once(self):
+        tests = {"as it is (representative value)": "($0 < 3 or $0 == 9)", "after a space": " ($0 < 3 or $0 == 9)"}
+        for name, text in tests.items():
+            with self.subTest(name):
+                # Execute
+                answer = self.handle({"op": "render", "form": {"and": [{"empty": [arg(0)]}, {"atom": spelled(text, [False])}]},
+                                      "role": "guard", "primed": [False]})
+
+                # Assert
+                self.assertEqual({"atom": spelled(f"csdfbuiltin.empty($0) and {text}", [False])}, answer)
+
     def test_a_conjunction_of_no_marker_lifts_to_its_conjuncts(self):
         # Execute
         answer = self.handle({"op": "lift", "atom": spelled("$0 > 0 and ($0 < 3 or $0 == 9)", [False]), "role": "guard"})
 
         # Assert
         self.assertEqual({"lifted": {"and": [{"atom": spelled("$0 > 0", [False])},
-                                             {"atom": spelled("$0 < 3 or $0 == 9", [False])}]}}, answer)
+                                             {"atom": spelled("($0 < 3 or $0 == 9)", [False])}]}}, answer)
 
     def test_an_atom_that_is_no_marker_is_not_lifted(self):
         tests = {
