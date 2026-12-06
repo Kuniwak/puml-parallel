@@ -38,7 +38,7 @@ func NewMainFunc() cli.MainFunc[*Options] {
 
 		// Every trace is reported, and the exit status is the verdict on top of
 		// the reports: a run that fails still has to say where each trace failed.
-		results := tracechk.CheckAll(opts.Match.Rule(), tracechk.ReadingMust, diagram, traces)
+		results := tracechk.CheckAll(opts.Match.Rule(), opts.Reading, diagram, traces)
 		for _, result := range results {
 			if err := tracechk.WriteMarkdown(inout.Stdout, diagram, result); err != nil {
 				return fmt.Errorf("csdftracechkcmd.NewMainFunc: %w", err)

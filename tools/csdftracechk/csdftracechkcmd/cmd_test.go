@@ -83,6 +83,20 @@ func TestNewMainFunc(t *testing.T) {
 			Args:     []string{diagram, stripped},
 			WantExit: 1,
 		},
+		"-reading may accepts a trace one nondeterministic branch performs": {
+			Args:       []string{"-reading", "may", filepath.Join("testdata", "forked.puml"), filepath.Join("testdata", "pq.tsv")},
+			WantExit:   0,
+			WantStdout: []string{": ACCEPTED when every guard is true", "### Run 1"},
+		},
+		"-reading must rejects a trace one nondeterministic branch refuses": {
+			Args:     []string{filepath.Join("testdata", "forked.puml"), filepath.Join("testdata", "pq.tsv")},
+			WantExit: 1,
+		},
+		"-reading may rejects a trace no run performs": {
+			Args:       []string{"-reading", "may", filepath.Join("testdata", "forked.puml"), filepath.Join("testdata", "q.tsv")},
+			WantExit:   1,
+			WantStdout: []string{": REJECTED", "so no run of the diagram performs the trace"},
+		},
 		"a malformed trace is an error naming the file": {
 			Args:       []string{diagram, diagram},
 			WantExit:   1,

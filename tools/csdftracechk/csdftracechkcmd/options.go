@@ -16,6 +16,7 @@ type Options struct {
 	// Glue names the glue lifting the markers of a language other than go.
 	Glue    csdfbmc.GlueCommand
 	Match   tracechk.MatchName
+	Reading tracechk.Reading
 	Diagram []byte
 	// Traces are the trace TSVs as read; they are parsed by the main function.
 	Traces []tools.FileInput
@@ -44,17 +45,21 @@ event whose value holds a space cannot be listed in refuse. The TSV is read as C
 may be quoted to hold a tab or a newline, and blank lines are skipped. The
 internal event "tau" cannot appear in either column.
 
-The reading is the one under which an environment offering the events one at a
-time is guaranteed to have each accepted: after every prefix, no stable state
-the diagram may have reached by performing it refuses the next event. So a
-nondeterministic branch that gets stuck rejects the trace, where the plain
-traces reading would have let the other branch carry it.
+What being a trace of the diagram means is chosen by -reading:
 
-The check first takes every guard as true. If some stable state reachable after
-a prefix has no edge for the next event, the report says which prefix, which
-states, and along which paths that state is reached, together with the
-condition under which the refusal is not real after all (every such path is
-infeasible), and the exit status is 1. Otherwise the report lists, for every
+  must  after every prefix, no stable state the diagram may have reached by
+        performing it refuses the next event, so an environment offering the
+        events one at a time is guaranteed to have each accepted, and a
+        nondeterministic branch that gets stuck rejects the trace (default)
+  may   some run performs the whole trace, tau steps followed silently:
+        membership in the traces of the diagram, so the other branch may
+        carry the trace
+
+The check first takes every guard as true. Under must, if some stable state
+reachable after a prefix has no edge for the next event, the report says
+which prefix, which states, and along which paths that state is reached,
+together with the condition under which the refusal is not real after all
+(every such path is infeasible), and the exit status is 1. Otherwise the report lists, for every
 event and every path performing the prefix before it (tau steps included), the
 guards and posts along the path and the obligation
 
@@ -70,6 +75,19 @@ never revisits a state within one run of tau edges, so a tau cycle yields
 finitely many paths and the ones going round it are not listed; divergence is
 csdflivelockfree's business.
 
+Under may, a trace is rejected, with exit status 1, only when no state the
+diagram may be in after a prefix has an edge for the next event: no run
+performs it, and since a false guard only removes runs, it is no trace of
+the diagram whatever its clauses. Otherwise the report lists every run
+performing the trace (tau steps before each event included) and the
+obligation
+
+  (∃ v@0 k#1 v@1 ... . start(v@0) ∧ step_1(v@0, k#1, v@1) ∧ ...) ∨ ...
+
+with a disjunct per run, that the clauses along some run can all hold.
+HOLDS settles that the trace is one of the diagram; FAILS settles it only
+for the listed runs.
+
 A refusal is shown with every guard true when, after its prefix, some state
 the diagram may be in (tau steps after the last event included) is stable
 and has no edge for any of its events; stability too is decided with every
@@ -82,7 +100,11 @@ refuse its events, and the exit status stays 0. Only when every state the
 diagram may be in has a tau edge or an edge for one of its events with
 neither a guard nor a post, which is taken as enabled, is the refusal
 reported as rejected, with exit status 1: a false guard only removes
-states, so the diagram cannot make it whatever its clauses.
+states, so the diagram cannot make it whatever its clauses. Under either
+reading, a refusal is so checked at the states the diagram may be in after
+its prefix, so a shown refusal whose obligation holds makes the prefix and
+the refused events a stable failure of the diagram; several refusals are
+several such failures, each of its own prefix.
 
 Events are free-form text and their notation is not fixed, so the way a trace
 event is looked up in the diagram is one of two simple rules chosen by -match:
@@ -111,6 +133,7 @@ Options:
 Examples:
   $ csdftracechk examples/csdfparallel/vending_machine.puml trace.tsv
   $ csdftracechk -match prefix examples/csdfparallel/vending_machine.puml trace1.tsv trace2.tsv
+  $ csdftracechk -reading may examples/csdfparallel/vending_machine.puml trace.tsv
   $ csdfparallel -sync 'insert?coin' a.puml b.puml | csdftracechk - trace.tsv
   $ (echo path; find traces -name '*.tsv') | csdftracechk -traces - examples/csdfparallel/vending_machine.puml
 `)
@@ -118,6 +141,9 @@ Examples:
 
 		var match string
 		flags.StringVar(&match, "match", string(tracechk.MatchNameExact), "how a trace event is looked up in the diagram: exact|prefix")
+
+		var reading string
+		flags.StringVar(&reading, "reading", "must", "what a trace being one of the diagram means: must|may")
 
 		var traceList string
 		tools.DeclareTraceListOption(flags, &traceList)
@@ -149,6 +175,11 @@ Examples:
 			return nil, fmt.Errorf("csdftracechkcmd.NewParseOptionsFunc: %w", err)
 		}
 
+		r, err := tracechk.ParseReading(reading)
+		if err != nil {
+			return nil, fmt.Errorf("csdftracechkcmd.NewParseOptionsFunc: %w", err)
+		}
+
 		rest := flags.Args()
 		if len(rest) < 1 {
 			return nil, errors.New("csdftracechkcmd.NewParseOptionsFunc: want a diagram")
@@ -163,6 +194,6 @@ Examples:
 		if err != nil {
 			return nil, fmt.Errorf("csdftracechkcmd.NewParseOptionsFunc: %w", err)
 		}
-		return &Options{Glue: glue, Common: commonOpts, Match: m, Diagram: diagram, Traces: traces}, nil
+		return &Options{Glue: glue, Common: commonOpts, Match: m, Reading: r, Diagram: diagram, Traces: traces}, nil
 	}
 }

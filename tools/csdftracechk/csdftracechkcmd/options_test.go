@@ -79,6 +79,16 @@ func TestNewParseOptionsFuncOK(t *testing.T) {
 				Traces:  []tools.FileInput{okTrace},
 			},
 		},
+		"-reading may": {
+			Args: []string{"-reading", "may", filepath.Join("testdata", "a.puml"), okTrace.Name},
+			Expected: &Options{
+				Common:  tools.NewCommonOptionsDefault(),
+				Match:   tracechk.MatchNameExact,
+				Reading: tracechk.ReadingMay,
+				Diagram: []byte(diagram),
+				Traces:  []tools.FileInput{okTrace},
+			},
+		},
 	}
 
 	for name, testCase := range testCases {
@@ -114,6 +124,7 @@ func TestNewParseOptionsFuncNG(t *testing.T) {
 		"no arguments":          {Args: []string{}},
 		"diagram without trace": {Args: []string{puml}},
 		"unknown match rule":    {Args: []string{"-match", "bogus", puml, filepath.Join("testdata", "ok.tsv")}},
+		"unknown reading":       {Args: []string{"-reading", "bogus", puml, filepath.Join("testdata", "ok.tsv")}},
 		"missing trace file":    {Args: []string{puml, filepath.Join("testdata", "missing.tsv")}},
 		"trace from stdin":      {Args: []string{puml, "-"}},
 		"diagram and -traces both from stdin": {

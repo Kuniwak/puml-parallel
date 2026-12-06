@@ -1,5 +1,7 @@
 package tracechk
 
+import "fmt"
+
 // Reading is what Check asks of the runs of a diagram for a trace to be one
 // of it.
 type Reading int
@@ -16,3 +18,14 @@ const (
 	// a false guard only removes runs.
 	ReadingMay
 )
+
+var readingNames = map[string]Reading{"must": ReadingMust, "may": ReadingMay}
+
+// ParseReading reads a -reading spelling: must or may.
+func ParseReading(s string) (Reading, error) {
+	r, ok := readingNames[s]
+	if !ok {
+		return 0, fmt.Errorf("unknown reading %q (want must or may)", s)
+	}
+	return r, nil
+}
