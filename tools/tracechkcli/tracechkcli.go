@@ -101,9 +101,10 @@ func Parse(flags *flag.FlagSet, raw *RawOptions, args []string, inout *cli.ProcI
 }
 
 // NewMainFunc reads the diagram and the traces, refusing a trace accept
-// does not take, reports each, and fails the run when the results go
-// against the mode (tracechk.Mode.Violated).
-func NewMainFunc(accept func(tracechk.Trace) error) cli.MainFunc[*Options] {
+// does not take with advice appended to the reason, reports each
+// (tracechk.Run), and fails the run with violation's message of the mode
+// when the results go against it.
+func NewMainFunc(accept tracechk.Accept, advice string) cli.MainFunc[*Options] {
 	return func(opts *Options, inout *cli.ProcInout) error {
 		if opts.Common.Help {
 			return nil
@@ -125,20 +126,14 @@ func NewMainFunc(accept func(tracechk.Trace) error) cli.MainFunc[*Options] {
 				return fmt.Errorf("tracechkcli.NewMainFunc: %w", err)
 			}
 			if err := accept(trace); err != nil {
-				return fmt.Errorf("tracechkcli.NewMainFunc: %w", err)
+				return fmt.Errorf("%s; %s", err.Error(), advice)
 			}
 			traces = append(traces, trace)
 		}
 
 		// Every trace is reported, and the exit status is the verdict on top of
 		// the reports: a run that fails still has to say where each trace failed.
-		results := tracechk.CheckAll(opts.Match.Rule(), opts.Mode, diagram, traces)
-		for _, result := range results {
-			if err := tracechk.WriteMarkdown(inout.Stdout, diagram, result, opts.Mode); err != nil {
-				return fmt.Errorf("tracechkcli.NewMainFunc: %w", err)
-			}
-		}
-		violated, err := opts.Mode.Violated(diagram, results)
+		violated, err := tracechk.Run(opts.Match.Rule(), opts.Mode, diagram, traces, inout.Stdout)
 		if err != nil {
 			return fmt.Errorf("tracechkcli.NewMainFunc: %w", err)
 		}
