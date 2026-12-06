@@ -112,7 +112,7 @@ func runGo(args []string, inout *cli.ProcInout) error {
 	signals := make(chan os.Signal, 1)
 	signal.Notify(signals, os.Interrupt, syscall.SIGTERM)
 	defer signal.Stop(signals)
-	if err := runRelaying(cmd, signals); err != nil {
+	if err := csdfbmc.RunRelayingSignals(cmd, signals); err != nil {
 		var exit *exec.ExitError
 		if errors.As(err, &exit) {
 			return &tools.ExitStatusError{Status: exit.ExitCode()}

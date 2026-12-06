@@ -1,6 +1,6 @@
 //go:build !windows
 
-package csdfirbmccmd
+package csdfbmc
 
 import (
 	"errors"
@@ -12,10 +12,8 @@ import (
 )
 
 func TestASignalTheLauncherGetsGoesToTheChecker(t *testing.T) {
-	needPython(t)
-
 	// Setup: a checker that would wait half a minute, and a SIGTERM.
-	cmd := exec.Command("python3", "-c", "import time; time.sleep(30)")
+	cmd := exec.Command("sleep", "30")
 	t.Cleanup(func() {
 		if cmd.Process != nil {
 			_ = cmd.Process.Kill()
@@ -26,7 +24,7 @@ func TestASignalTheLauncherGetsGoesToTheChecker(t *testing.T) {
 	done := make(chan error, 1)
 
 	// Execute
-	go func() { done <- runRelaying(cmd, signals) }()
+	go func() { done <- RunRelayingSignals(cmd, signals) }()
 
 	// Assert
 	select {

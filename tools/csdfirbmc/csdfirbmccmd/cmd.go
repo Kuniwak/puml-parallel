@@ -51,7 +51,7 @@ func NewMainFunc() cli.MainFunc[*Options] {
 		signals := make(chan os.Signal, 1)
 		signal.Notify(signals, os.Interrupt, syscall.SIGTERM)
 		defer signal.Stop(signals)
-		if err := runRelaying(cmd, signals); err != nil {
+		if err := csdfbmc.RunRelayingSignals(cmd, signals); err != nil {
 			var exit *exec.ExitError
 			if errors.As(err, &exit) {
 				// The checker has said what it found or what went wrong.
@@ -65,24 +65,3 @@ func NewMainFunc() cli.MainFunc[*Options] {
 
 // subcommands are the modules a first argument names in place of the checker.
 var subcommands = map[string]string{"next": csdfbmc.ModuleNext, "shapes": csdfbmc.ModuleShapes}
-
-// runRelaying runs cmd and passes each signal of signals on to it until it
-// ends: the checker stops on SIGINT or SIGTERM with the report of what it
-// found, which a launcher killed in its place would never wait for.
-func runRelaying(cmd *exec.Cmd, signals <-chan os.Signal) error {
-	if err := cmd.Start(); err != nil {
-		return err
-	}
-	done := make(chan error, 1)
-	go func() { done <- cmd.Wait() }()
-	for {
-		select {
-		case err := <-done:
-			return err
-		case s := <-signals:
-			// Windows cannot send a signal to a process; ^C reaches the
-			// checker from the console there.
-			_ = cmd.Process.Signal(s)
-		}
-	}
-}
