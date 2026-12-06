@@ -7,28 +7,23 @@ import (
 	"strings"
 	"testing"
 	"testing/fstest"
-)
 
-// repoTsc is the tsc of the work tree, which npm ci installs.
-func repoTsc(t *testing.T) []string {
-	t.Helper()
-	tsc, err := filepath.Abs("../../../../node_modules/.bin/tsc")
-	if err != nil {
-		t.Fatal(err)
-	}
-	return []string{tsc}
-}
+	"github.com/Kuniwak/puml-parallel/v14/internal/tsctest"
+)
 
 const tsconfig = `{"compilerOptions": {"strict": true, "target": "es2024", "lib": ["es2024"], "module": "preserve", "moduleDetection": "legacy", "noEmitOnError": true}, "include": ["*.ts"]}`
 
 func TestTscCompilesTheSourcesToScripts(t *testing.T) {
+	// Setup
 	sources := fstest.MapFS{
 		"tsconfig.json": {Data: []byte(tsconfig)},
 		"a.ts":          {Data: []byte("const x: number = 1;\n")},
 	}
 
-	scripts, err := Tsc{Cmd: repoTsc(t), Sources: []fs.FS{sources}}.Source()()
+	// Execute
+	scripts, err := Tsc{Cmd: tsctest.Cmd(t), Sources: []fs.FS{sources}}.Source()()
 
+	// Assert
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -42,13 +37,16 @@ func TestTscCompilesTheSourcesToScripts(t *testing.T) {
 }
 
 func TestTscRefusesSourcesThatDoNotTypeCheck(t *testing.T) {
+	// Setup
 	sources := fstest.MapFS{
 		"tsconfig.json": {Data: []byte(tsconfig)},
 		"a.ts":          {Data: []byte("const x: number = \"one\";\n")},
 	}
 
-	_, err := Tsc{Cmd: repoTsc(t), Sources: []fs.FS{sources}}.Source()()
+	// Execute
+	_, err := Tsc{Cmd: tsctest.Cmd(t), Sources: []fs.FS{sources}}.Source()()
 
+	// Assert
 	if err == nil || !strings.Contains(err.Error(), "a.ts") {
 		t.Errorf("want the failure of tsc, naming a.ts, got %v", err)
 	}
@@ -60,7 +58,7 @@ func TestTscRefusesSourcesThatShareAPath(t *testing.T) {
 	second := fstest.MapFS{"a.ts": {Data: []byte("const y = 2;\n")}}
 
 	// Execute
-	_, err := Tsc{Cmd: repoTsc(t), Sources: []fs.FS{first, second}}.Source()()
+	_, err := Tsc{Cmd: tsctest.Cmd(t), Sources: []fs.FS{first, second}}.Source()()
 
 	// Assert
 	if err == nil || !strings.Contains(err.Error(), "a.ts") {

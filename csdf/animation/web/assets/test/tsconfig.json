@@ -1,14 +1,9 @@
 {
+  "extends": "../tsconfig.json",
   "compilerOptions": {
-    "strict": true,
-    "target": "es2024",
-    "lib": ["es2024", "dom", "dom.iterable"],
     "types": ["node"],
-    "module": "preserve",
-    "moduleDetection": "legacy",
     "allowImportingTsExtensions": true,
-    "noEmit": true,
-    "erasableSyntaxOnly": true
+    "noEmit": true
   },
   "include": ["*.ts", "*.mts", "../*.ts"]
 }
