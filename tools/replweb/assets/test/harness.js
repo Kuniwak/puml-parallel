@@ -49,8 +49,8 @@ function tutorialOf(file, render, args = []) {
 }
 
 // drawn is the drawing of testdata that testdata/generate.sh writes of the
-// diagram file (relative to the root of the work tree), as csdflayout and
-// csdflayoutsvg draw it. It fails for a diagram not listed in
+// diagram file (relative to the root of the work tree), as pumllayout and
+// pumllayoutsvg draw it. It fails for a diagram not listed in
 // testdata/csdfsvg/DIAGRAMS or not drawn yet: run go generate.
 function drawn(file) {
   const listed = fs.readFileSync(path.join(TESTDATA, "csdfsvg", "DIAGRAMS"), "utf8").split("\n");

@@ -11,14 +11,14 @@ import (
 )
 
 // The renderers -renderer names: PlantUML, which -puml-exec runs, and the
-// drawing csdflayout and csdflayoutsvg make, which needs no PlantUML (beta).
+// drawing pumllayout and pumllayoutsvg make, which needs no PlantUML (beta).
 const (
-	RendererPlantUML = "plantuml"
-	RendererCSDF     = "csdflayoutsvg"
+	RendererPlantUML   = "plantuml"
+	RendererPumlLayout = "pumllayoutsvg"
 )
 
 // Renderers are the names -renderer takes, the default first.
-var Renderers = []string{RendererPlantUML, RendererCSDF}
+var Renderers = []string{RendererPlantUML, RendererPumlLayout}
 
 // ValidateRenderer refuses a name -renderer does not take.
 func ValidateRenderer(name string) error {
@@ -29,24 +29,24 @@ func ValidateRenderer(name string) error {
 }
 
 // RendererUsage is the usage of -renderer.
-const RendererUsage = "what draws the diagram: plantuml, the command -puml-exec gives, or csdflayoutsvg, as csdflayout and csdflayoutsvg draw it without PlantUML (beta)"
+const RendererUsage = "what draws the diagram: plantuml, the command -puml-exec gives, or pumllayoutsvg, as pumllayout and pumllayoutsvg draw it without PlantUML (beta)"
 
 // Choose is the RenderSVG the renderer name stands for, plantuml being the
 // one that runs PlantUML.
 func Choose(name string, plantuml RenderSVG) RenderSVG {
-	if name == RendererCSDF {
-		return DrawCSDF
+	if name == RendererPumlLayout {
+		return DrawPumlLayout
 	}
 	return plantuml
 }
 
-// DrawCSDF is the RenderSVG that draws source as csdflayout and csdflayoutsvg
+// DrawPumlLayout is the RenderSVG that draws source as pumllayout and pumllayoutsvg
 // do, each !include read relative to dir; it runs no command, so argv is
 // not read.
-func DrawCSDF(_ []string, dir string, source []byte) ([]byte, error) {
+func DrawPumlLayout(_ []string, dir string, source []byte) ([]byte, error) {
 	d, err := state.Parse("", source, state.FileIncluder(dir))
 	if err != nil {
-		return nil, fmt.Errorf("csdfreplwebcmd.DrawCSDF: %w", err)
+		return nil, fmt.Errorf("csdfreplwebcmd.DrawPumlLayout: %w", err)
 	}
 	return []byte(svg.Render(layout.Layout(d, layout.Options{}))), nil
 }

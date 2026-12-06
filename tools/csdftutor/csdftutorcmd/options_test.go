@@ -56,11 +56,11 @@ func TestNewParseOptionsFunc(t *testing.T) {
 }
 
 func TestNewParseOptionsFuncTakesTheRenderer(t *testing.T) {
-	opts, err := NewParseOptionsFunc()([]string{"-renderer", "csdflayoutsvg", "s.json"}, cli.SpyProcInout().New())
+	opts, err := NewParseOptionsFunc()([]string{"-renderer", "pumllayoutsvg", "s.json"}, cli.SpyProcInout().New())
 	if err != nil {
 		t.Fatal(err)
 	}
-	if opts.Renderer != csdfreplwebcmd.RendererCSDF {
+	if opts.Renderer != csdfreplwebcmd.RendererPumlLayout {
 		t.Errorf("Renderer = %q", opts.Renderer)
 	}
 	if opts, _ := NewParseOptionsFunc()([]string{"s.json"}, cli.SpyProcInout().New()); opts.Renderer != csdfreplwebcmd.RendererPlantUML {

@@ -3,7 +3,7 @@
 # language, under a directory of the language, with the web animator pages
 # of the examples its last step links to, and the index, next to this
 # script, which goes to either, from the root of the work tree. Needs go
-# on the PATH; csdflayout and csdflayoutsvg draw every diagram, so no PlantUML.
+# on the PATH; pumllayout and pumllayoutsvg draw every diagram, so no PlantUML.
 set -eu
 
 site="$1"
@@ -12,8 +12,8 @@ trap 'rm -rf "$bin"' EXIT
 go build -o "$bin/csdfreplweb" ./tools/csdfreplweb
 go build -o "$bin/csdftutor" ./tools/csdftutor
 go build -o "$bin/csdfdecorate" ./tools/csdfdecorate
-go build -o "$bin/csdflayout" ./tools/csdflayout
-go build -o "$bin/csdflayoutsvg" ./tools/csdflayoutsvg
+go build -o "$bin/pumllayout" ./tools/pumllayout
+go build -o "$bin/pumllayoutsvg" ./tools/pumllayoutsvg
 go build -o "$bin/csdfpromote" ./tools/csdfpromote
 go build -o "$bin/csdfirbmc" ./tools/csdfirbmc
 mkdir -p "$site"
@@ -35,7 +35,7 @@ shapes() {
 # Japanese, over the formal ones.
 checked() {
   shapes "$4" "$3"
-  "$bin/csdfreplweb" -renderer csdflayoutsvg -lang "$2" ${5:+-prose "ja=$5" -prose-evaluator-module "ja=csdfbmc.nl_glue ja"} -shapes "$bin/shapes.json" -checks "$4" -evaluator-module "csdfbmc.python_glue $4" "$3" > "$site/$1.html"
+  "$bin/csdfreplweb" -renderer pumllayoutsvg -lang "$2" ${5:+-prose "ja=$5" -prose-evaluator-module "ja=csdfbmc.nl_glue ja"} -shapes "$bin/shapes.json" -checks "$4" -evaluator-module "csdfbmc.python_glue $4" "$3" > "$site/$1.html"
 }
 
 # twin PAGE LANG PROSE FORMAL DEFS writes PAGE.html, in LANG, of the diagram
@@ -43,7 +43,7 @@ checked() {
 # LANG, its clauses for people are PROSE's over the formal ones, and the
 # page suggests values with the checks DEFS.
 twin() {
-  "$bin/csdfdecorate" -lang "$2" "$3" | "$bin/csdflayout" -base "$(dirname "$3")" | "$bin/csdflayoutsvg" > "$bin/drawing.svg"
+  "$bin/csdfdecorate" -lang "$2" "$3" | "$bin/pumllayout" -base "$(dirname "$3")" | "$bin/pumllayoutsvg" > "$bin/drawing.svg"
   shapes "$5" "$4"
   "$bin/csdfreplweb" -lang "$2" -puml-exec "cat $bin/drawing.svg" -prose "$2=$3" -prose-evaluator-module "$2=csdfbmc.nl_glue $2" \
     -shapes "$bin/shapes.json" -checks "$5" -evaluator-module "csdfbmc.python_glue $5" \

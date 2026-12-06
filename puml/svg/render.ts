@@ -1,4 +1,4 @@
-// render.ts writes a laid-out drawing, the JSON csdflayout prints, as SVG:
+// render.ts writes a laid-out drawing, the JSON pumllayout prints, as SVG:
 // the same SVG, to the byte, as the Go package puml/svg writes (svg.go), so
 // that a web page draws a drawing as the tools do, without laying it out
 // again. A change to one is a change to the other; render.test.ts compares

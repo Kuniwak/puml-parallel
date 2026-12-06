@@ -98,7 +98,7 @@ The process becomes a diagram titled with its name:
   labelled with the name. PlantUML reads a label as Creole, so the marks a
   term may hold are escaped by `~`: the `[[` of a renaming, which would open
   a link (`STOP~[[a <- c]]`), and each `_` of a run of underscores in a name,
-  which would underline (`b~_~_c`). PlantUML and `csdflayout` draw the label
+  which would underline (`b~_~_c`). PlantUML and `pumllayout` draw the label
   as the term. A quotation does not help: PlantUML refuses a `"` in a state
   name, and `""` sets text in monospace with its links still read.
 - A visible event is an edge on its channel. A τ is an edge on `tau`. Each ✓

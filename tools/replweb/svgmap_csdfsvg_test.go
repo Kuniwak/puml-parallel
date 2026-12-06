@@ -10,8 +10,8 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/puml/svg"
 )
 
-// TestMapSVGReadsTheDrawingCsdfsvgWrites maps a drawing csdflayout and
-// csdflayoutsvg make as it maps PlantUML's, so the animator highlights on it:
+// TestMapSVGReadsTheDrawingCsdfsvgWrites maps a drawing pumllayout and
+// pumllayoutsvg make as it maps PlantUML's, so the animator highlights on it:
 // every edge its link, every state its entity, and for a promoted diagram
 // every local state and edge of each family.
 func TestMapSVGReadsTheDrawingCsdfsvgWrites(t *testing.T) {

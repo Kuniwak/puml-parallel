@@ -56,7 +56,7 @@ func TestMainDrawsEachDiagramAsCsdfsvgDoesWithoutPlantUMLWhenTold(t *testing.T) 
 		t.Error("PlantUML ran")
 		return []byte("<svg></svg>"), nil
 	}
-	opts := &Options{Common: &tools.CommonOptions{}, Scenario: path, PumlExec: []string{"x"}, Renderer: csdfreplwebcmd.RendererCSDF}
+	opts := &Options{Common: &tools.CommonOptions{}, Scenario: path, PumlExec: []string{"x"}, Renderer: csdfreplwebcmd.RendererPumlLayout}
 
 	// Execute
 	err := newMainFunc(render, fakeEngine)(opts, spy.New())
@@ -66,7 +66,7 @@ func TestMainDrawsEachDiagramAsCsdfsvgDoesWithoutPlantUMLWhenTold(t *testing.T) 
 		t.Fatal(err)
 	}
 	if !strings.Contains(spy.Stdout.String(), `"states":{"idle":"`) {
-		t.Error("the tutorial does not highlight the drawing of csdflayoutsvg")
+		t.Error("the tutorial does not highlight the drawing of pumllayoutsvg")
 	}
 }
 

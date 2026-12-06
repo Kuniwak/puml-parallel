@@ -217,9 +217,9 @@ builds:
     ldflags:
       - -s -w -X github.com/Kuniwak/puml-parallel/v14/version.Version={{ .Version }}
 
-  - id: csdflayout
-    main: ./tools/csdflayout/main.go
-    binary: csdflayout
+  - id: pumllayout
+    main: ./tools/pumllayout/main.go
+    binary: pumllayout
     goos:
       - linux
       - darwin
@@ -232,9 +232,9 @@ builds:
     ldflags:
       - -s -w -X github.com/Kuniwak/puml-parallel/v14/version.Version={{ .Version }}
 
-  - id: csdflayoutsvg
-    main: ./tools/csdflayoutsvg/main.go
-    binary: csdflayoutsvg
+  - id: pumllayoutsvg
+    main: ./tools/pumllayoutsvg/main.go
+    binary: pumllayoutsvg
     goos:
       - linux
       - darwin
@@ -601,8 +601,8 @@ archives:
       - csdfsort
       - csdfswitch
       - csdfdecorate
-      - csdflayout
-      - csdflayoutsvg
+      - pumllayout
+      - pumllayoutsvg
       - csdfslice
       - csdflint
       - csdflivelockfree

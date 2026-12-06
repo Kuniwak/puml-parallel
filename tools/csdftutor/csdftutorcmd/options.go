@@ -93,7 +93,7 @@ a local one, an edge by {src, event, dst}, with map for a local one.
 None of these is carried over from the step before.
 
 Each diagram is drawn as csdfreplweb draws it, by -puml-exec, or with
--renderer csdflayoutsvg (beta) as csdflayout and csdflayoutsvg draw it; the page
+-renderer pumllayoutsvg (beta) as pumllayout and pumllayoutsvg draw it; the page
 carries one engine, as csdfreplweb's does, for every diagram. A diagram is
 its path, or {"formal": ..., "prose": ..., "checks": ...}: the animator
 explores the formal file; a twin draws the prose one, the same diagram
@@ -111,7 +111,7 @@ Options:
 			fmt.Fprintf(w, `
 Examples:
   $ csdftutor -lang ja docs/tutorial/ja/scenario.json > tutorial.html
-  $ csdftutor -renderer csdflayoutsvg docs/tutorial/en/scenario.json > tutorial.html
+  $ csdftutor -renderer pumllayoutsvg docs/tutorial/en/scenario.json > tutorial.html
   $ csdftutor -engine csdfreplweb-engine_9.0.0.wasm.gz docs/tutorial/en/scenario.json > tutorial.html
 `)
 		}

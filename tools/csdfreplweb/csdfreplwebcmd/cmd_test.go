@@ -67,7 +67,7 @@ func TestMainDrawsTheDiagramAsCsdfsvgDoesWithoutPlantUMLWhenTold(t *testing.T) {
 		t.Error("PlantUML ran")
 		return nil, errors.New("no PlantUML")
 	}
-	opts := &Options{Common: &tools.CommonOptions{}, File: "../../../examples/csdfpromote/OPENCLOSE.puml", PumlExec: []string{"plantuml"}, Renderer: RendererCSDF}
+	opts := &Options{Common: &tools.CommonOptions{}, File: "../../../examples/csdfpromote/OPENCLOSE.puml", PumlExec: []string{"plantuml"}, Renderer: RendererPumlLayout}
 
 	// Execute
 	err := newMainFunc(render, fakeEngine)(opts, spy.New())
@@ -78,10 +78,10 @@ func TestMainDrawsTheDiagramAsCsdfsvgDoesWithoutPlantUMLWhenTold(t *testing.T) {
 	}
 	out := spy.Stdout.String()
 	if !strings.Contains(out, `class=\"link\"`) && !strings.Contains(out, `class="link"`) {
-		t.Error("the page holds no drawing of csdflayoutsvg")
+		t.Error("the page holds no drawing of pumllayoutsvg")
 	}
 	if !strings.Contains(out, `"start":"`) || !strings.Contains(out, `"families":{`) {
-		t.Error("the page does not highlight the drawing of csdflayoutsvg")
+		t.Error("the page does not highlight the drawing of pumllayoutsvg")
 	}
 }
 
