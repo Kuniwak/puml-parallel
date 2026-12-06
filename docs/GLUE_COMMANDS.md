@@ -536,8 +536,17 @@ answer the files of a theory, or a Lean module, of the model on which a
 user states and proves invariants:
 
 ```console
-$ csdfiremit -evaluator 'csdfglue-isabelle Defs.thy' -o model printer.json checks.json
+$ csdfiremit -prover 'csdfglue-isabelle Defs.thy' -o model printer.json checks.json
 ```
+
+csdfiremit takes the glue of the diagram's language by `-evaluator` for
+an evaluation glue and by `-prover` for a proof glue, one of the two, as
+`-evaluator` and `-prover` name them everywhere else.
+
+The proof glues are Go commands calling csdf/obligationir, as csdfglue-go
+calls csdf/bmc/compile: the spelling of Isabelle and Lean, of a skeleton
+and of a model alike, lives there alone, and the glue, not the tool,
+writes the files.
 
 The files are those of a skeleton (Proof definitions): the base theory,
 DEFS, and in place of an obligation the model, `Csdf_Model.thy` (Lean
@@ -775,7 +784,9 @@ increments each a failing test first and one commit:
    in-process lift of `go` removed; `csdfirbmc go` removed. Gate: the
    in-process paths are not removed until step 7 is done.
 10. csdfglue-http, the bridge.
-11. The skeleton split into the base theory, DEFS and the obligation
+11. csdfglue-isabelle and csdfglue-lean ported to Go
+    (csdfbmc.prover_glue and csdfbmc.prover_markers), their answers
+    identical before and after. Then the skeleton split into the base theory, DEFS and the obligation
     (Proof definitions): `defs` in place of `prelude`, `-o DIR` of the
     obligation tools for a prover's target, and the examples' DEFS made
     theories. Then `emit` of csdfglue-isabelle and csdfglue-lean

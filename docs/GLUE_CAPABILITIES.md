@@ -281,7 +281,7 @@ the builtins it already defines; it writes no lifted form of an atom
 ### The reference proof glue
 
 `csdfglue-isabelle [DEFS]` and `csdfglue-lean [DEFS]` are the proof glues
-of Isabelle and Lean (csdfbmc.prover_glue), each naming its prover as its
+of Isabelle and Lean, Go commands calling csdf/obligationir, each naming its prover as its
 `language` in hello and providing `proof`, `rendering` and `emit`. Each answers
 `define` of an atom with the atom's text, each hole replaced by the name in
 `params` of the argument it reads, so the atoms of the diagram are written
@@ -349,6 +349,11 @@ The values after the step are drawn from the samples of TYPES too, and the
 two sets are compared within that range. A sample the prover cannot
 evaluate is skipped and reported, not an error. The two must agree on
 every other sample. Agreement on samples is a test, not a proof.
+
+The prover evaluates through its own means, Isabelle's code generator
+(`value`) and Lean's `#eval`, in a theory the test writes importing the
+skeleton; no glue request serves it, since a proof glue provides no
+evaluation, and the test runs the prover as the provers' checks do.
 
 
 Versioning
