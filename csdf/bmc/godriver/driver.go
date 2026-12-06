@@ -11,10 +11,8 @@ import (
 	"flag"
 	"fmt"
 	"io"
-	"slices"
 	"strconv"
 
-	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/bfs"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/cliflag"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/model"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/report"
@@ -127,113 +125,4 @@ func Main(args []string, stdout, stderr io.Writer, m model.Model, needs model.Ne
 		return 1
 	}
 	return 0
-}
-
-// parent is how the exploration first reached a state: the state before,
-// -1 for an initial state, and the event.
-type parent struct {
-	prev  int
-	event string
-}
-
-// exploration is the states met and how each was reached.
-type exploration struct {
-	m        model.Model
-	frontier *bfs.Frontier
-	parents  []parent
-	result   report.Result
-}
-
-// Explore explores m breadth first, adding at most maxStates states, the
-// pairs of jobs states asked at once; the result is the same with any
-// jobs.
-func Explore(m model.Model, maxStates, jobs int) (*report.Result, error) {
-	x := &exploration{m: m, frontier: bfs.New(maxStates)}
-	initial, err := m.Initial()
-	if err != nil {
-		return nil, err
-	}
-	for _, s := range initial {
-		if _, added := x.frontier.Seed(s); added {
-			if err := x.added(s, parent{prev: -1}); err != nil {
-				return nil, err
-			}
-		}
-	}
-	if err := bfs.Run(x.frontier, jobs, m.Transitions, x.expand); err != nil {
-		return nil, err
-	}
-	x.result.Truncated = x.frontier.Truncated
-	x.result.States = x.frontier.Len()
-	if r, ok := m.(model.Removed); ok {
-		x.result.Removed = r.Removed()
-	}
-	return &x.result, nil
-}
-
-// expand takes the pairs ts out of the state id.
-func (x *exploration) expand(id int, ts []model.Transition) error {
-	if len(ts) == 0 {
-		if err := x.stuck(id); err != nil {
-			return err
-		}
-	}
-	for _, t := range ts {
-		if t.Event == model.Tick {
-			continue
-		}
-		if _, added := x.frontier.Add(t.Next); added {
-			if err := x.added(t.Next, parent{prev: id, event: t.Event}); err != nil {
-				return err
-			}
-		}
-	}
-	return nil
-}
-
-// stuck records the state id, with no pair: a deadlock, or a state a
-// value beyond a sample gives a way out.
-func (x *exploration) stuck(id int) error {
-	witness := ""
-	if b, ok := x.m.(model.BeyondSample); ok {
-		var err error
-		if witness, err = b.Witness(x.frontier.State(id)); err != nil {
-			return err
-		}
-	}
-	if witness == "" {
-		x.result.Deadlocks = append(x.result.Deadlocks, x.finding(id))
-	} else {
-		x.result.BoundReached = append(x.result.BoundReached, report.BoundReached{Witness: witness, Finding: x.finding(id)})
-	}
-	return nil
-}
-
-// added records s, just added, reached by p, and checks the invariants
-// of it.
-func (x *exploration) added(s model.State, p parent) error {
-	x.parents = append(x.parents, p)
-	id := len(x.parents) - 1
-	inv, ok := x.m.(model.Invariants)
-	if !ok {
-		return nil
-	}
-	broken, err := inv.Broken(s)
-	if err != nil {
-		return err
-	}
-	for _, name := range broken {
-		x.result.Violations = append(x.result.Violations, report.Violation{Invariant: name, Finding: x.finding(id)})
-	}
-	return nil
-}
-
-func (x *exploration) finding(id int) report.Finding {
-	var trace []string
-	for p := x.parents[id]; p.prev >= 0; p = x.parents[p.prev] {
-		trace = append(trace, p.event)
-	}
-	slices.Reverse(trace)
-	s := x.frontier.State(id)
-	return report.Finding{State: s.Control, Values: s.Values, Ghosts: s.Ghosts, Trace: trace}
 }
