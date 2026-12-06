@@ -123,16 +123,20 @@ func compared(doc Doc) (Mismatch, Doc, *state.Diagram, error) {
 	return m, fresh, d, nil
 }
 
-// matchable refuses doc unless each of its groups is of a class a drawing
-// has and each of its links goes between states it draws, so that every
-// group can be matched with the source, or told apart from it.
+// matchable refuses doc unless its ranks go a way a drawing's go, each of
+// its groups is of a class a drawing has and each of its links goes
+// between states it draws, so that every group can be matched with the
+// source, or told apart from it, and what is added goes the drawing's way.
 func matchable(doc Doc) error {
+	if doc.Direction != state.TopToBottom && doc.Direction != state.LeftToRight {
+		return fmt.Errorf("the drawing's ranks go %q, which is neither %q nor %q", doc.Direction, state.TopToBottom, state.LeftToRight)
+	}
 	drawn := map[string]bool{}
 	for _, g := range doc.Groups {
-		switch g.Class {
-		case svgclass.Entity, svgclass.Cluster, svgclass.Start, svgclass.End:
+		switch {
+		case g.IsState():
 			drawn[g.ID] = true
-		case svgclass.Link, svgclass.Note, svgclass.Title:
+		case g.Class == svgclass.Link, g.Class == svgclass.Note, g.Class == svgclass.Title:
 		default:
 			return fmt.Errorf("the drawing has the group %s of the class %q, which no drawing has", g.ID, g.Class)
 		}

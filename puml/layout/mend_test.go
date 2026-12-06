@@ -380,6 +380,10 @@ func TestCompareRefusesADrawingItCannotMatchWithItsSource(t *testing.T) {
 			edit:   func(doc *Doc) { doc.Source = nil },
 			wantIs: ErrNoSource,
 		},
+		"a way the ranks go no drawing has": {
+			edit: func(doc *Doc) { doc.Direction = "BT" },
+			want: `"BT"`,
+		},
 		"a state drawn twice": {
 			edit: func(doc *Doc) {
 				twice := stateNamed(t, *doc, "a")
