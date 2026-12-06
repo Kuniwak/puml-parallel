@@ -12,6 +12,8 @@
 // by hand.
 package state
 
+import "fmt"
+
 // Direction is the way the ranks of a drawing go.
 type Direction string
 
@@ -44,6 +46,15 @@ type Warning struct {
 	File string
 	Line int
 	Text string
+}
+
+// String is w told where it is: "line 2: ...", or "x.puml: line 2: ..." in
+// a file !include reads.
+func (w Warning) String() string {
+	if w.File != "" {
+		return fmt.Sprintf("%s: line %d: %s", w.File, w.Line, w.Text)
+	}
+	return fmt.Sprintf("line %d: %s", w.Line, w.Text)
 }
 
 // Scope is what a diagram or a composite state holds.

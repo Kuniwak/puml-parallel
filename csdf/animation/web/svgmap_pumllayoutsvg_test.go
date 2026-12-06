@@ -2,7 +2,6 @@ package web
 
 import (
 	"encoding/json"
-	"fmt"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -29,14 +28,7 @@ func TestMapSVGReadsTheDrawingPumllayoutsvgWrites(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			include := func(from, path string) (string, []byte, error) {
-				src, ok := includes[path]
-				if !ok {
-					return "", nil, fmt.Errorf("%s is not included", path)
-				}
-				return path, []byte(src), nil
-			}
-			drawn, err := state.Parse("", []byte(source), include)
+			drawn, err := state.Parse("", []byte(source), state.MapIncluder(includes))
 			if err != nil {
 				t.Fatal(err)
 			}

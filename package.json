@@ -4,7 +4,7 @@
   "description": "Tests of the TypeScript of the web pages (csdf/animation/web/assets, csdf/animation/web/tutorial/assets), type-checked by tsc, and of the TypeScript renderer of laid-out drawings (puml/svg), run with node --test.",
   "type": "commonjs",
   "scripts": {
-    "test": "tsc -p csdf/animation/web/assets/test && tsc -p csdf/animation/web/tutorial/assets/test && node --test --test-global-setup=csdf/animation/web/assets/test/setup.mts \"csdf/**/*.test.mts\" \"tools/**/*.test.mts\" \"puml/**/*.test.ts\""
+    "test": "tsc -p csdf/animation/web/assets/test && tsc -p csdf/animation/web/tutorial/assets/test && tsc -p puml/svg && node --test --test-global-setup=csdf/animation/web/assets/test/setup.mts \"csdf/**/*.test.mts\" \"tools/**/*.test.mts\" \"puml/**/*.test.ts\""
   },
   "devDependencies": {
     "@types/jsdom": "30.0.0",

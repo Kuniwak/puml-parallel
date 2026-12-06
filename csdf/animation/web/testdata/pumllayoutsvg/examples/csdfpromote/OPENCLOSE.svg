@@ -3,8 +3,8 @@
 <rect x="12" y="66" width="260.67" height="480.7" rx="10" ry="10" fill="#FFFFFF" stroke="#181818" stroke-width="1"/>
 <text x="121.34" y="86" font-size="14" textLength="42" lengthAdjust="spacing" xml:space="preserve"><tspan>稼働中</tspan></text>
 <line x1="12" y1="96.2" x2="272.67" y2="96.2" fill="none" stroke="#181818" stroke-width="0.5"/>
-<text x="22" y="114.2" font-size="12" textLength="29.34" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#0b57d0">users</tspan></text>
-<text x="51.34" y="114.2" font-size="12" textLength="86.95" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#555555"> : UserId ⇸ User</tspan></text>
+<text x="22" y="114.2" font-size="12" textLength="29.34" lengthAdjust="spacing" xml:space="preserve"><tspan>users</tspan></text>
+<text x="51.34" y="114.2" font-size="12" textLength="86.95" lengthAdjust="spacing" xml:space="preserve"><tspan> : UserId ⇸ User</tspan></text>
 </g>
 <g class="cluster" id="ent0002" data-qualified-name="running.runningUsers" data-source-line="9">
 <rect x="26" y="137.8" width="232.67" height="394.9" rx="10" ry="10" fill="#FFFFFF" stroke="#181818" stroke-width="1"/>
