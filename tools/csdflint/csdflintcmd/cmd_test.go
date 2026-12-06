@@ -304,3 +304,77 @@ func TestNewMainFuncRefusesAMalformedDisableWithStatus2(t *testing.T) {
 		t.Errorf("want the line named, got %q", spy.Stderr.String())
 	}
 }
+
+func TestNewMainFuncLintsEveryRepresentation(t *testing.T) {
+	// Setup
+	path := filepath.Join("testdata", "representations.puml")
+
+	// Execute
+	exitStatus, spy := run(path)
+
+	// Verify
+	if exitStatus != 0 {
+		t.Fatalf("want 0, got %d: %s", exitStatus, spy.Stderr.String())
+	}
+	r := csv.NewReader(strings.NewReader(spy.Stdout.String()))
+	r.Comma = '\t'
+	r.LazyQuotes = true
+	rows, err := r.ReadAll()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got [][]string
+	for _, row := range rows[1:] {
+		got = append(got, row[:4])
+	}
+	want := [][]string{
+		{path + "#a", "9", "9", "self-transition-post-breaks-guard"},
+		{path + "#b", "9", "9", "self-transition-post-breaks-guard"},
+	}
+	if d := cmp.Diff(want, got); d != "" {
+		t.Errorf("(-want +got):\n%s", d)
+	}
+}
+
+func TestNewMainFuncRefusesTheGluesItCannotUse(t *testing.T) {
+	tests := map[string]struct {
+		args       []string
+		wantStatus int
+		wantStderr string
+	}{
+		"two glues of a diagram of one representation": {
+			args:       []string{"-evaluator", "glue", "-evaluator-module", "csdfbmc.python_glue", filepath.Join("testdata", "clean.puml")},
+			wantStatus: 2,
+			wantStderr: "a diagram of one representation is read through one glue",
+		},
+		"a representation whose language no glue given reads": {
+			args:       []string{filepath.Join("testdata", "representations_python.puml")},
+			wantStatus: 2,
+			wantStderr: "no glue given reads the language python of the representation b",
+		},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			exitStatus, spy := run(tt.args...)
+
+			// Verify
+			if exitStatus != tt.wantStatus || !strings.Contains(spy.Stderr.String(), tt.wantStderr) {
+				t.Errorf("want %d and %q, got %d: %s", tt.wantStatus, tt.wantStderr, exitStatus, spy.Stderr.String())
+			}
+		})
+	}
+}
+
+func TestNewMainFuncReportsTheSyntaxErrorOfADiagramDeclaringRepresentations(t *testing.T) {
+	// Setup
+	path := filepath.Join("testdata", "representations_broken.puml")
+
+	// Execute
+	exitStatus, spy := run(path)
+
+	// Verify
+	if exitStatus != 1 || !strings.Contains(spy.Stdout.String(), "syntax-error") || strings.Contains(spy.Stdout.String(), "csdfswitch -representation") {
+		t.Errorf("want 1 and the syntax error itself, got %d: %s%s", exitStatus, spy.Stdout.String(), spy.Stderr.String())
+	}
+}

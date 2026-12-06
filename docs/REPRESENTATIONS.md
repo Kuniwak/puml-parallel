@@ -208,8 +208,20 @@ starts at.
 
 `csdf.Parse` refuses a diagram declaring representations, its error naming
 `csdfswitch -representation`; every tool reading a diagram reads it
-through `csdf.Parse`, so every tool refuses it but `csdfparse` and
-`csdfswitch`, which read it by a function of their own. A diagram the
+through `csdf.Parse`, so every tool refuses it but `csdfparse`,
+`csdfswitch` and `csdflint`, which read it by a function of their own.
+
+`csdflint` lints every representation, each as `csdfswitch` prints it,
+read through the glue given of the language it records, and names the
+file of a finding `FILE#REPRESENTATION`. A `CSDF-LINT-DISABLE` line, which
+names no representation, is unused only when its rule reports nothing on
+its edge in every representation it runs in. `csdflint -rewrite` rewrites
+each representation through the glue of its language, as it rewrites a
+diagram of one representation, and leaves the rest of the file as
+written. Both refuse a representation recording no language, and one of
+a language no glue given reads.
+
+A diagram the
 tools read, compose and check has one representation; the meaning of a
 diagram, `csdf.Diagram`, is unchanged.
 
@@ -233,7 +245,7 @@ Consequences
 - Composing, hiding, promoting, sorting and laying out are done per
   representation, after `csdfswitch`; a diagram of several
   representations is not reformatted by the tools. No tool but
-  `csdfparse` and `csdfswitch` knows of representations.
+  `csdfparse`, `csdfswitch` and `csdflint` knows of representations.
 - That the representations of a clause mean the same is the author's to
   keep; no tool checks it.
 - A pipeline of one language gives the definitions its clauses use to its

@@ -1,0 +1,5 @@
+@startuml
+' CSDF-REPRESENTATIONS a b
+' CSDF-LANGUAGE go 2
+state "S" as s
+@enduml
