@@ -11,6 +11,12 @@ import (
 // told by and its own !include lines are read relative to.
 type Includer func(from, path string) (string, []byte, error)
 
+// NoIncluder reads no file: the Includer of a diagram read where no file
+// is, such as from standard input alone. Parse reads by it when given nil.
+func NoIncluder(_, _ string) (string, []byte, error) {
+	return "", nil, errors.New("no file is read here")
+}
+
 // srcLine is a line left to read after the preprocessor: its text, without
 // comments and trimmed, and where it is written.
 type srcLine struct {
@@ -129,9 +135,6 @@ func (p *preprocessor) directive(directive, arg string, pos Pos, depth int) erro
 	case "undef":
 		delete(p.defines, arg)
 	case "include":
-		if p.include == nil {
-			return errorAt(pos, "cannot !include %s: no file is read here", arg)
-		}
 		path := strings.Trim(arg, `"`)
 		name, src, err := p.include(pos.File, path)
 		if err != nil {

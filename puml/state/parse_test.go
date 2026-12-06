@@ -339,3 +339,17 @@ func TestParseWarnsOfWhatItDoesNotDraw(t *testing.T) {
 		t.Errorf("warning lines mismatch (-want +got):\n%s", diff)
 	}
 }
+
+func TestParseWithoutAnIncluderRefusesAnIncludeNamingItsPathAsAnIncluderDoes(t *testing.T) {
+	// Setup
+	src := "@startuml\n!include \"lib.puml\"\n@enduml\n"
+
+	// Execute
+	_, err := Parse("", []byte(src), nil)
+
+	// Assert
+	want := "line 2: cannot !include lib.puml: no file is read here"
+	if err == nil || err.Error() != want {
+		t.Errorf("Parse() error = %v, want %q", err, want)
+	}
+}

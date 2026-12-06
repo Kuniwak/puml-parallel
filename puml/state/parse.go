@@ -39,8 +39,12 @@ type parser struct {
 }
 
 // Parse reads the diagram src, written in the file name ("" for standard
-// input), reading the files its !include lines name by include.
+// input), reading the files its !include lines name by include, by
+// NoIncluder when include is nil.
 func Parse(name string, src []byte, include Includer) (*Diagram, error) {
+	if include == nil {
+		include = NoIncluder
+	}
 	pre := &preprocessor{include: include, defines: map[string]bool{}}
 	if err := pre.file(name, src, 0); err != nil {
 		return nil, err
