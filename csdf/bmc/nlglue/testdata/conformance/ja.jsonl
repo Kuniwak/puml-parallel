@@ -463,6 +463,8 @@
 {"op": "lint_function", "atom": {"text": ["x"], "holes": [], "primed": [false]}, "role": "guard"}
 {"op": "lint_function", "atom": {"text": ["x"], "holes": [], "primed": [false]}, "role": null}
 {"op": "lint_function", "atom": {"text": ["the next of ", ""], "holes": [0], "primed": [true]}, "role": "post"}
+{"op": "lint_function", "atom": {"text": ["[| the next of ", ""], "holes": [0], "primed": [true]}, "role": "post"}
+{"op": "lint_function", "atom": {"text": ["x"], "holes": []}, "role": "post"}
 {"op": "lint_function", "atom": [], "role": "post"}
 {"op": "lint", "atom": {"text": ["a"], "holes": [], "primed": []}, "role": "guard"}
 {"op": "lint", "atom": {"text": ["a", "b"], "holes": [], "primed": []}, "role": "guard"}

@@ -14,6 +14,7 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/inprocess"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
+	"github.com/Kuniwak/puml-parallel/v14/csdfbmc/messages"
 )
 
 // Atom is an atom of a diagram as the compiler reads it: as a glue
@@ -94,7 +95,7 @@ func Lint(w clause.AtomWire, guard bool) string {
 // or no Go expression it compiles; "" when it reads it.
 func LintFunction(w clause.AtomWire) string {
 	if slices.Contains(w.Primed, true) {
-		return "is a next-state function reading a value after the step, which it returns instead"
+		return messages.WhyReadsAfterStep
 	}
 	return Lint(w, true)
 }

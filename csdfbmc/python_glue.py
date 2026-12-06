@@ -37,7 +37,7 @@ from typing import Callable
 from csdfbmc.formal import FORMAL_GLOBALS, definitions, free_names, tells_apart
 from csdfbmc import csdfbuiltin, python_boundaries as boundaries, python_markers as markers
 from csdfbmc.checks_requests import checks_code_handle
-from csdfbmc.protocol import Rendering, atom_handler, atom_of, atom_text, combined, serve
+from csdfbmc.protocol import Rendering, atom_handler, atom_of, atom_text, combined, read_after_step, serve
 from csdfbmc.checks import PurityError, check_pure
 from csdfbmc.values import at, freeze, type_values, type_values_of
 
@@ -139,8 +139,9 @@ class Glue:
         glue)."""
         if role != "post":
             raise ValueError(f"lint_function asks of an atom in the role 'post', not {role!r}")
-        if True in atom.get("primed", []):
-            return "is a next-state function reading a value after the step, which it returns instead"
+        why = read_after_step(atom)
+        if why is not None:
+            return why
         return self._why_not_read(atom, lambda source, names: None)
 
     def _why_not_read(self, atom: dict, shape: Callable[[str, list[str]], None]) -> str | None:

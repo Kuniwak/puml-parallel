@@ -23,6 +23,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/internal/pyvalue"
 	"github.com/Kuniwak/puml-parallel/v14/csdfbmc/constructs"
+	"github.com/Kuniwak/puml-parallel/v14/csdfbmc/messages"
 )
 
 // Protocol is the version of the evaluator protocol the glue speaks.
@@ -356,20 +357,14 @@ func (g *Glue) lift(atom, markers any) (any, error) {
 	return form, nil
 }
 
-// lint is why the atom is not an atom of the glue in role, guard or post:
-// why the glue cannot render it, as it renders an atom of a clause holding
-// a marker; nil when it can.
 // lintFunction is why atom, a next-state function, is not an atom of the
-// glue, as lint says of a post; nil when it is.
+// glue: one reading a value after the step, checked first, or as lint says
+// of a post; nil when it is.
 func (g *Glue) lintFunction(atom, role any) (*string, error) {
 	if !pyvalue.Equal(role, "post") {
 		return nil, pyvalue.ValueError("lint_function asks of an atom in the role 'post', not %s", pyvalue.Repr(role))
 	}
-	why, err := g.lint(atom, role)
-	if why != nil || err != nil {
-		return why, err
-	}
-	primed, err := field(atom.(*pyvalue.Object), "primed")
+	primed, err := pyvalue.Item(atom, "primed")
 	if err != nil {
 		return nil, err
 	}
@@ -379,13 +374,16 @@ func (g *Glue) lintFunction(atom, role any) (*string, error) {
 	}
 	for _, p := range ps {
 		if pyvalue.Equal(p, true) {
-			reading := "is a next-state function reading a value after the step, which it returns instead"
+			reading := messages.WhyReadsAfterStep
 			return &reading, nil
 		}
 	}
-	return nil, nil
+	return g.lint(atom, role)
 }
 
+// lint is why the atom is not an atom of the glue in role, guard or post:
+// why the glue cannot render it, as it renders an atom of a clause holding
+// a marker; nil when it can.
 func (g *Glue) lint(atom, role any) (*string, error) {
 	if !pyvalue.Equal(role, "guard") && !pyvalue.Equal(role, "post") {
 		return nil, pyvalue.ValueError("lint asks of an atom in the role 'guard' or 'post', not %s", pyvalue.Repr(role))

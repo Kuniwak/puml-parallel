@@ -45,7 +45,9 @@
 {"error": "cannot lint with Lean: the DEFS testdata/lint/broken.lean does not parse as Lean at line 2"}
 {"error": "cannot lint with Lean: the DEFS testdata/lint/broken.lean does not parse as Lean at line 2"}
 {"error": "cannot lint with Lean: the DEFS testdata/lint/broken.lean does not parse as Lean at line 2"}
-{"error": "cannot lint with Lean: the DEFS testdata/lint/broken.lean does not parse as Lean at line 2"}
+{"ok": false, "why": "is a next-state function reading a value after the step, which it returns instead"}
+{"ok": false, "why": "is a next-state function reading a value after the step, which it returns instead"}
+{"error": "KeyError: 'primed'"}
 {"error": "ValueError: lint_function asks of an atom in the role 'post', not 'guard'"}
 {"error": "malformed request: a request 'lint_function' carries 'role'"}
 {"error": "TypeError: list indices must be integers or slices, not str"}

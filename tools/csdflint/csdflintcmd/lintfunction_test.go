@@ -1,9 +1,12 @@
 package csdflintcmd_test
 
 import (
+	"encoding/csv"
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/google/go-cmp/cmp"
 )
 
 func TestNewMainFuncReportsANextStatePostThePythonGlueDoesNotRead(t *testing.T) {
@@ -19,11 +22,21 @@ func TestNewMainFuncReportsANextStatePostThePythonGlueDoesNotRead(t *testing.T) 
 		t.Log(spy.Stderr.String())
 		t.Errorf("want 1, got %d", exitStatus)
 	}
-	out := spy.Stdout.String()
-	if !strings.Contains(out, path+"\t8\t8\tatom-not-in-language\tERROR\tThe next-state function `Dec($n)` is not one the glue reads: ") {
-		t.Errorf("want the post of line 8 reported, got %q", out)
+	r := csv.NewReader(strings.NewReader(spy.Stdout.String()))
+	r.Comma = '\t'
+	rows, err := r.ReadAll()
+	if err != nil {
+		t.Fatal(err)
 	}
-	if strings.Count(out, "\n") != 2 {
-		t.Errorf("want that finding alone, got %q", out)
+	if len(rows) != 2 {
+		t.Fatalf("want the header and one finding, got %q", rows)
+	}
+	prefix := "The next-state function `Dec($n)` is not one the glue reads: "
+	if message := rows[1][len(rows[1])-1]; strings.HasPrefix(message, prefix) {
+		rows[1][len(rows[1])-1] = prefix
+	}
+	want := []string{path, "8", "8", "atom-not-in-language", "ERROR", prefix}
+	if diff := cmp.Diff(want, rows[1]); diff != "" {
+		t.Error(diff)
 	}
 }
