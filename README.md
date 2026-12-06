@@ -599,7 +599,11 @@ brackets and the characters standing for holes (docs/GLUE_CAPABILITIES.md).
 Of a glue that does not answer `lint`, such as csdfglue-lean or
 csdfglue-isabelle, csdflint still lifts the markers through it and runs every
 other rule, and the rule `atom-language-unchecked` says, once per file holding
-atoms, that they are not checked. A glue that cannot be started or fails on
+atoms, that they are not checked; so it does given `-evaluator-go`, the Go
+glue's table in-process, which answers no `lint` (the go glue answering
+`lint` is the command `-evaluator csdfglue-go`). csdflint takes its glue by
+the options the composing tools share: one of `-evaluator-go`, `-evaluator`
+and `-evaluator-module`, two refused. A glue that cannot be started or fails on
 the way exits csdflint with status 2, since the atoms are then not all
 checked. An end edge keeps no line, so a finding on
 its guard has the line 0. A glue module runs from the sources csdflint

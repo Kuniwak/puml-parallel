@@ -994,7 +994,10 @@ the behaviour it prepares:
    - the checker options (tools/checkeropts.go, `DeclareCheckerOptions`)
      of csdfrepl, csdfrepld and csdfreplweb, with no `-evaluator-go` and
      no `-python`;
-   - csdflint's own, whose `-evaluator-go` is taken with `-rewrite` only;
+   - csdflint's own, whose `-evaluator-go` was taken with `-rewrite` only.
+     Done: csdflint takes its glue by the set, `-evaluator-go` in every
+     mode; the Go glue's table answers no `lint`, so
+     `atom-language-unchecked` is reported, as of a prover glue;
    - the `-python` of csdfrefinement and csdflivelockfree, declared by the
      prover options for `-prover-module` only.
 9. Done: the directive `' CSDF-LINT-DISABLE RULE REASON`: the parser and syntax
