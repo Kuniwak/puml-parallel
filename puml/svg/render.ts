@@ -60,6 +60,15 @@ export interface Shape {
   part?: Part;
 }
 
+// Included is what an !include of a source read, as layout.Included in Go
+// names it.
+export interface Included {
+  from: string;
+  path: string;
+  name: string;
+  text: string;
+}
+
 // Class is the class of a group, as layout.Class* in Go names it.
 export type Class = "entity" | "cluster" | "start_entity" | "end_entity" | "link" | "note" | "title";
 
@@ -105,7 +114,7 @@ export interface Doc {
 export interface Source {
   name?: string;
   text: string;
-  includes?: { from: string; path: string; name: string; text: string }[];
+  includes?: Included[];
 }
 
 export const DOC_KIND = "puml-layout";

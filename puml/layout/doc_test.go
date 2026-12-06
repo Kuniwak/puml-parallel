@@ -1,9 +1,6 @@
 package layout
 
-import (
-	"strings"
-	"testing"
-)
+import "testing"
 
 func TestReadDocReadsADocOfThisKindAndVersion(t *testing.T) {
 	// Setup
@@ -41,27 +38,40 @@ func TestReadDocRefuses(t *testing.T) {
 	}
 }
 
-func TestSourceIncluderReadsWhatTheSourceRecordedAndRefusesTheRest(t *testing.T) {
-	src := Source{Name: "d.puml", Includes: []Included{{From: "d.puml", Path: "a.puml", Name: "lib/a.puml", Text: "x"}}}
+// recorded is a source that recorded one !include, of a.puml in d.puml.
+var recorded = Source{Name: "d.puml", Includes: []Included{{From: "d.puml", Path: "a.puml", Name: "lib/a.puml", Text: "x"}}}
+
+func TestSourceIncluderReadsWhatTheSourceRecorded(t *testing.T) {
+	// Setup
+	include := recorded.Includer()
+
+	// Execute
+	name, text, err := include("d.puml", "a.puml")
+
+	// Assert
+	if err != nil || name != "lib/a.puml" || string(text) != "x" {
+		t.Errorf("read %q, %q, %v, want %q, %q", name, text, err, "lib/a.puml", "x")
+	}
+}
+
+func TestSourceIncluderRefuses(t *testing.T) {
 	tests := map[string]struct {
-		from, path, wantName, wantErr string
+		from, path, want string
 	}{
-		"an !include recorded":                  {from: "d.puml", path: "a.puml", wantName: "lib/a.puml"},
-		"the same path in another file, not it": {from: "lib/a.puml", path: "a.puml", wantErr: `"a.puml" in "lib/a.puml"`},
-		"an !include the source did not read":   {from: "d.puml", path: "b.puml", wantErr: `"b.puml"`},
+		"the same path in another file, not it": {from: "lib/a.puml", path: "a.puml", want: `the source of the drawing holds no !include "a.puml" in "lib/a.puml"`},
+		"an !include the source did not read":   {from: "d.puml", path: "b.puml", want: `the source of the drawing holds no !include "b.puml" in "d.puml"`},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			got, _, err := src.Includer()(tt.from, tt.path)
+			// Setup
+			include := recorded.Includer()
 
-			if tt.wantErr != "" {
-				if err == nil || !strings.Contains(err.Error(), tt.wantErr) {
-					t.Errorf("want an error telling %s, got %v", tt.wantErr, err)
-				}
-				return
-			}
-			if err != nil || got != tt.wantName {
-				t.Errorf("got %q, %v, want %q", got, err, tt.wantName)
+			// Execute
+			_, _, err := include(tt.from, tt.path)
+
+			// Assert
+			if err == nil || err.Error() != tt.want {
+				t.Errorf("err = %v, want %q", err, tt.want)
 			}
 		})
 	}
