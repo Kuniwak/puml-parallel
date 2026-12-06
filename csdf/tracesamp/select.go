@@ -106,6 +106,9 @@ func (s *Sampler) hasEdgeFor(n Node, a Entry) bool {
 
 // selectBy is Select with sample handing the node of a sample on.
 func (s *Sampler) selectBy(distinct Distinct, sample func(Node) bool) Visit {
+	if distinct != ByTrace && distinct != ByStateSet {
+		panic(fmt.Sprintf("tracesamp: Distinct(%d) is neither ByTrace nor ByStateSet", distinct))
+	}
 	seenTraces := map[string]bool{}
 	seenSets := map[string]int{}
 	return func(n Node) Verdict {
@@ -120,7 +123,7 @@ func (s *Sampler) selectBy(distinct Distinct, sample func(Node) bool) Visit {
 				return Go
 			}
 			seenSets[k] = len(n.Trace)
-		default:
+		case ByTrace:
 			k := strings.Join(n.Trace, "\x00")
 			if seenTraces[k] {
 				return Go

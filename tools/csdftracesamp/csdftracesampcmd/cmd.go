@@ -80,9 +80,10 @@ func walkOf(opts *Options, s *tracesamp.Sampler, drawSeed func() int64, stderr i
 			fmt.Fprintf(stderr, "seed: %d\n", seed)
 		}
 		return s.RandomWalks(opts.Depth, opts.Count, rand.New(rand.NewPCG(uint64(seed), 0)), weight), nil
-	default:
+	case tracesamp.StrategyBFS:
 		return s.BFS(opts.Depth), nil
 	}
+	panic(fmt.Sprintf("csdftracesampcmd: unknown strategy %q", opts.Strategy))
 }
 
 // sampleWriter writes each sample through w, until count samples (0 for no
