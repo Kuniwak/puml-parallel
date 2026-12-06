@@ -43,6 +43,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/tools/obligationirc/obligationirccmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/pumllayout/pumllayoutcmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/pumllayoutsvg/pumllayoutsvgcmd"
+	"github.com/Kuniwak/puml-parallel/v14/tools/pumllayoutsync/pumllayoutsynccmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/toolsdoc"
 )
 
@@ -127,6 +128,11 @@ func Registry() []toolsdoc.Entry {
 			Name:    "pumllayoutsvg",
 			Summary: "(beta) Writes the drawing pumllayout lays out as SVG.",
 			Run:     tools.NewCommandFunc(pumllayoutsvgcmd.NewParseOptionsFunc(), pumllayoutsvgcmd.NewMainFunc()),
+		},
+		{
+			Name:    "pumllayoutsync",
+			Summary: "(beta) Checks a drawing pumllayout laid out, edited or not, against the PlantUML it carries; -rewrite mends it to agree.",
+			Run:     tools.NewCommandFunc(pumllayoutsynccmd.NewParseOptionsFunc(), pumllayoutsynccmd.NewMainFunc()),
 		},
 		{
 			Name:    "csdfslice",

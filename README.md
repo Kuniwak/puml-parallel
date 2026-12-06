@@ -630,6 +630,46 @@ $ csdfreplweb -puml-exec "sh -c 'csdfdecorate -lang ja -includes \"\$(mktemp -d)
     examples/csdfpromote/OPENCLOSE.puml > OPENCLOSE.html
 ```
 
+A drawing is meant to be edited as it is, and `pumllayoutsync` (beta)
+checks one, edited or not, against the PlantUML it carries: it writes, as
+`csdflint` does, a TSV table of each state and edge the source has and the
+drawing does not draw, each the drawing draws and the source does not have,
+and each edge drawn with another label than the source's, and exits 1 when
+there is any. A state is matched by its qualified name; an edge by the names
+of its ends, first with an edge of the same label, then, of those left, in
+the order written, so that edges swapped keep their routes and an edge
+relabelled keeps its own:
+
+```console
+$ pumllayout diagram.puml > layout.json && pumllayoutsync layout.json
+file	start_line	end_line	rule	severity	message
+```
+
+With `-rewrite` it writes instead the drawing made to agree with its source,
+moving as little as it can: what the source lacks is removed, moving nothing
+else; an outdated label is replaced where it was; and what the drawing lacks
+is added below what its composite state draws, or below the drawing, the
+composite state growing and what is below it moving down, an edge added
+drawn straight. The source is read, never laid out again, and rewriting a
+drawing rewritten changes nothing:
+
+```console
+$ pumllayoutsync -rewrite layout.json > mended.json && pumllayoutsync mended.json
+file	start_line	end_line	rule	severity	message
+```
+
+The source compared is the one the drawing carries, which an editor of the
+drawing edits; `pumllayoutsync` reads no `.puml` file. To bring a drawing in
+step with a `.puml` file edited since, put the file in it with `jq`, and to
+run the other tools on the source a drawing carries, take it out the same
+way (the files its `!include` lines read are in `.source.includes`, and must
+be on disk for the tools to read them):
+
+```console
+$ jq --rawfile s diagram.puml '.source.text = $s' layout.json | pumllayoutsync -rewrite > mended.json
+$ jq -r .source.text layout.json | csdflint
+```
+
 `internal/rendersheet` checks every diagram of `examples` and of the
 tutorial, as written and decorated, laid out both ways, for a box drawn
 over another and a line drawn through a label or a state, and writes a

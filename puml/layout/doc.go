@@ -3,8 +3,11 @@ package layout
 import (
 	"encoding/json"
 	"fmt"
+	"slices"
+	"strings"
 
 	"github.com/Kuniwak/puml-parallel/v14/puml/state"
+	"github.com/Kuniwak/puml-parallel/v14/puml/svgclass"
 )
 
 // Doc is a drawing laid out: what it draws, each thing in a group with the
@@ -78,6 +81,8 @@ const (
 func ReadDoc(raw []byte) (*Doc, error) {
 	var doc Doc
 	if err := json.Unmarshal(raw, &doc); err != nil {
+		// Not wrapped: a tool shows the deepest error of a chain, and this
+		// sentence is the one to show.
 		return nil, fmt.Errorf("the input is no JSON pumllayout writes: %v", err)
 	}
 	if doc.Kind != DocKind {
@@ -193,6 +198,104 @@ type TextSpan struct {
 	Mono      bool    `json:"mono,omitempty"`
 	Color     string  `json:"color,omitempty"`
 	Size      float64 `json:"size,omitempty"`
+}
+
+// IsState says whether g draws a state: a state, a composite state or a
+// pseudo-state.
+func (g Group) IsState() bool {
+	switch g.Class {
+	case svgclass.Entity, svgclass.Cluster, svgclass.Start, svgclass.End:
+		return true
+	}
+	return false
+}
+
+// GroupByID is the group of d of the ID id; false when d has none.
+func (d Doc) GroupByID(id string) (Group, bool) {
+	for _, g := range d.Groups {
+		if g.ID == id {
+			return g, true
+		}
+	}
+	return Group{}, false
+}
+
+// StateByName is the state, composite state or pseudo-state of d of the
+// qualified name name; false when d draws none.
+func (d Doc) StateByName(name string) (Group, bool) {
+	for _, g := range d.Groups {
+		if g.IsState() && g.Name == name {
+			return g, true
+		}
+	}
+	return Group{}, false
+}
+
+// GroupsOf are the groups of d of the class class, in the order drawn.
+func (d Doc) GroupsOf(class string) []Group {
+	var out []Group
+	for _, g := range d.Groups {
+		if g.Class == class {
+			out = append(out, g)
+		}
+	}
+	return out
+}
+
+// Names are the qualified names of the groups of d that have one, by ID.
+func (d Doc) Names() map[string]string {
+	out := map[string]string{}
+	for _, g := range d.Groups {
+		if g.Name != "" {
+			out[g.ID] = g.Name
+		}
+	}
+	return out
+}
+
+// Text is the text g writes, a line to each of its texts: the label of a
+// link.
+func (g Group) Text() string {
+	var lines []string
+	for _, s := range g.Shapes {
+		if s.Kind != "text" {
+			continue
+		}
+		var sb strings.Builder
+		for _, sp := range s.Spans {
+			sb.WriteString(sp.Text)
+		}
+		lines = append(lines, sb.String())
+	}
+	return strings.Join(lines, "\n")
+}
+
+// Sorted is d with its groups in the order Layout writes them, each class
+// in the order the groups were: the composite states first, then the
+// states, the links, the notes, the title, and last a group of a class no
+// drawing has.
+func (d Doc) Sorted() Doc {
+	groups := slices.Clone(d.Groups)
+	slices.SortStableFunc(groups, func(a, b Group) int { return classRank(a.Class) - classRank(b.Class) })
+	d.Groups = groups
+	return d
+}
+
+// classRank is the place of the groups of class in a drawing (Sorted).
+func classRank(class string) int {
+	switch class {
+	case svgclass.Cluster:
+		return 0
+	case svgclass.Entity, svgclass.Start, svgclass.End:
+		return 1
+	case svgclass.Link:
+		return 2
+	case svgclass.Note:
+		return 3
+	case svgclass.Title:
+		return 4
+	}
+	return 5
 }
 
 // The parts of a shape a renderer paints by, with the class of its group

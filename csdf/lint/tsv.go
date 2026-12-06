@@ -1,42 +1,26 @@
 package lint
 
 import (
-	"encoding/csv"
-	"fmt"
 	"io"
-	"strconv"
+
+	"github.com/Kuniwak/puml-parallel/v14/lintreport"
 )
 
 // TSVHeader names the columns WriteTSV writes.
-var TSVHeader = []string{"file", "start_line", "end_line", "rule", "severity", "message"}
+var TSVHeader = lintreport.TSVHeader
 
-// WriteTSV writes the findings as a tab-separated table with a header row. The
-// header is there because a finding is read as a prompt as often as it is read
-// by a script, and a column of bare numbers says nothing on its own.
+// WriteTSV writes the findings as a tab-separated table with a header row,
+// as every linter does (lintreport.WriteTSV).
 func WriteTSV(w io.Writer, findings []Finding) error {
-	cw := csv.NewWriter(w)
-	cw.Comma = '\t'
+	return lintreport.WriteTSV(w, Rows(findings))
+}
 
-	if err := cw.Write(TSVHeader); err != nil {
-		return fmt.Errorf("lint.WriteTSV: cannot write the header: %w", err)
+// Rows are the rows of the findings, as every linter reports them
+// (lintreport), each without its EdgeLine.
+func Rows(findings []Finding) []lintreport.Row {
+	rows := make([]lintreport.Row, len(findings))
+	for i, f := range findings {
+		rows[i] = f.Row
 	}
-	for _, f := range findings {
-		record := []string{
-			f.File,
-			strconv.Itoa(f.StartLine),
-			strconv.Itoa(f.EndLine),
-			f.RuleID,
-			string(f.Severity),
-			f.Message,
-		}
-		if err := cw.Write(record); err != nil {
-			return fmt.Errorf("lint.WriteTSV: cannot write a finding: %w", err)
-		}
-	}
-
-	cw.Flush()
-	if err := cw.Error(); err != nil {
-		return fmt.Errorf("lint.WriteTSV: cannot write: %w", err)
-	}
-	return nil
+	return rows
 }

@@ -7,6 +7,7 @@ import (
 	"slices"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/lintreport"
 )
 
 // Rule is one check. Adding a check is writing a Rule and putting it in
@@ -35,9 +36,7 @@ func DefaultRules(spell core.Spell) []Rule {
 }
 
 // RuleSummary is what the catalog of rules says of one.
-type RuleSummary struct {
-	ID, Description string
-}
+type RuleSummary = lintreport.RuleSummary
 
 // UnusedLintDisableID is the rule Run reports a CSDF-LINT-DISABLE line
 // by when its rule ran and reported nothing on its edge. It is no Rule: it
@@ -61,12 +60,7 @@ func Catalog() []RuleSummary {
 // WriteCatalog writes one line "ID: Description" of Catalog per rule, each
 // after indent.
 func WriteCatalog(w io.Writer, indent string) error {
-	for _, rule := range Catalog() {
-		if _, err := fmt.Fprintf(w, "%s%s: %s\n", indent, rule.ID, rule.Description); err != nil {
-			return fmt.Errorf("lint.WriteCatalog: %w", err)
-		}
-	}
-	return nil
+	return lintreport.WriteCatalog(w, indent, Catalog())
 }
 
 // Run applies the rules to the input and returns their findings in source
@@ -108,9 +102,7 @@ func RunAll(rules []Rule, inputs []*Input) []Finding {
 
 // HasError reports whether any finding is definitely wrong, which is what makes
 // a run fail.
-func HasError(findings []Finding) bool {
-	return slices.ContainsFunc(findings, func(f Finding) bool { return f.Severity == SeverityError })
-}
+func HasError(findings []Finding) bool { return lintreport.HasError(Rows(findings)) }
 
 // disabled reports whether a CSDF-LINT-DISABLE line of the input disables
 // the rule of f on the edge f is about.
@@ -131,8 +123,10 @@ func (in *Input) unusedDisables(rules []Rule, findings []Finding) []Finding {
 			continue
 		}
 		out = append(out, Finding{
-			File: in.File, StartLine: d.Line, EndLine: d.Line, RuleID: UnusedLintDisableID, Severity: SeverityWarn,
-			Message: fmt.Sprintf("This CSDF-LINT-DISABLE disables `%s` on the edge of line %d, but the rule reports nothing there. Remove the line, or move it before the edge the rule reports.", d.Rule, d.EdgeLine),
+			Row: lintreport.Row{
+				File: in.File, StartLine: d.Line, EndLine: d.Line, RuleID: UnusedLintDisableID, Severity: SeverityWarn,
+				Message: fmt.Sprintf("This CSDF-LINT-DISABLE disables `%s` on the edge of line %d, but the rule reports nothing there. Remove the line, or move it before the edge the rule reports.", d.Rule, d.EdgeLine),
+			},
 		})
 	}
 	return out
