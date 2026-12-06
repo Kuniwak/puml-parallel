@@ -275,3 +275,17 @@ func clauseOf(t *testing.T, text string) clause.And {
 	}
 	return c
 }
+
+func TestProseOfFilesNamesItselfInTheErrorOfAFileItCannotRead(t *testing.T) {
+	// Setup
+	prose := map[string]string{"en": "/no/such/prose.puml"}
+	read := func(_ string, read func(core.Lift) error) error { return read(nil) }
+
+	// Execute
+	_, err := ProseOfFiles(prose, nil, read)
+
+	// Assert
+	if err == nil || !strings.HasPrefix(err.Error(), "web.ProseOfFiles: ") {
+		t.Errorf("error = %v, want one starting web.ProseOfFiles: ", err)
+	}
+}
