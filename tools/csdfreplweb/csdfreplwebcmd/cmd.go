@@ -14,6 +14,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
 	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
+	"github.com/Kuniwak/puml-parallel/v14/tools/pageload"
 	"github.com/Kuniwak/puml-parallel/v14/tools/pageprose"
 	"github.com/Kuniwak/puml-parallel/v14/version"
 )
@@ -69,11 +70,11 @@ func newMainFunc(render tools.RenderSVG, chooseEngine ChooseEngine, chooseScript
 		if err != nil {
 			return fmt.Errorf("csdfreplwebcmd: %w", err)
 		}
-		engine, err := engineload.Load(chooseEngine(opts))
+		engine, err := pageload.Engine("csdfreplweb", chooseEngine(opts))
 		if err != nil {
 			return err
 		}
-		scripts, err := scriptload.Load(chooseScripts(opts))
+		scripts, err := pageload.Scripts(chooseScripts(opts))
 		if err != nil {
 			return err
 		}
