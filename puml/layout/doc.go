@@ -3,12 +3,15 @@ package layout
 import (
 	"encoding/json"
 	"fmt"
+
+	"github.com/Kuniwak/puml-parallel/v14/puml/state"
 )
 
 // Doc is a drawing laid out: what it draws, each thing in a group with the
 // shapes that draw it, at the place the layout gives it. A renderer writes
-// the shapes as they are, so that laying out, which is slow, is done once
-// and drawing, which is not, wherever the drawing is shown.
+// the shapes where they are, painting each by the class of its group and
+// its part, so that laying out, which is slow, is done once and drawing,
+// which is not, wherever the drawing is shown.
 //
 // The groups are what a reader of the drawing points at: an entity is a
 // state, a cluster a composite state, a start_entity or an end_entity the
@@ -20,15 +23,54 @@ type Doc struct {
 	Version int     `json:"version"`
 	Width   float64 `json:"width"`
 	Height  float64 `json:"height"`
-	Font    Font    `json:"font"`
-	Groups  []Group `json:"groups"`
+	// Direction is the way the ranks go, TB or LR, so that what is added
+	// to the drawing, edited, goes the same way.
+	Direction state.Direction `json:"direction"`
+	Font      Font            `json:"font"`
+	Groups    []Group         `json:"groups"`
+	// Source is the PlantUML the drawing is laid out from, so that the
+	// drawing, edited, can be checked against it; nil when it is not told.
+	Source *Source `json:"source,omitempty"`
+}
+
+// Source is a PlantUML text, the Name it was read by ("" for standard
+// input), and what its !include lines read.
+type Source struct {
+	Name     string     `json:"name,omitempty"`
+	Text     string     `json:"text"`
+	Includes []Included `json:"includes,omitempty"`
+}
+
+// Included is the text an !include read: the Path the !include writes,
+// From the Name of the Source or the Included that holds the !include, and
+// Name the name the text was read by, in the order read. The includes are
+// a list by From and Path, not a map by path as a web page's are, since
+// the same path written in two files names two files when it is relative.
+type Included struct {
+	From string `json:"from"`
+	Path string `json:"path"`
+	Name string `json:"name"`
+	Text string `json:"text"`
+}
+
+// Includer reads each !include of the source as it was read when the
+// drawing was laid out, so that the source reads again without the files.
+func (s Source) Includer() state.Includer {
+	return func(from, path string) (string, []byte, error) {
+		for _, in := range s.Includes {
+			if in.From == from && in.Path == path {
+				return in.Name, []byte(in.Text), nil
+			}
+		}
+		return "", nil, fmt.Errorf("the source of the drawing holds no !include %q in %q", path, from)
+	}
 }
 
 const (
 	// DocKind is the Kind of a Doc.
 	DocKind = "puml-layout"
 	// DocVersion is the Version of the Doc this package writes.
-	DocVersion = 1
+	DocVersion = 2
 )
 
 // ReadDoc is the Doc raw holds, as pumllayout writes it; JSON of another
@@ -66,8 +108,9 @@ type Group struct {
 	// From and To are the IDs of the groups at the ends of a link.
 	From string `json:"from,omitempty"`
 	To   string `json:"to,omitempty"`
-	// File and Line are where the thing is written: the file, "" for the
-	// diagram itself, and the 1-based line.
+	// File and Line are where the thing is written: the name the file was
+	// read by, the Name of the Source for the diagram itself, and the
+	// 1-based line.
 	File string `json:"file,omitempty"`
 	Line int    `json:"line,omitempty"`
 	Box  Rect   `json:"box"`
@@ -94,31 +137,33 @@ type Rect struct {
 //   - text: a line of Spans whose baseline starts at X, Y, fitted into the
 //     width W, of the size Size unless a span says otherwise.
 //
-// Fill, Stroke, StrokeWidth and Dash are how it is painted: "" fills or
-// strokes nothing, and Dash is an SVG dash array.
+// Part is what of its group a shape other than text draws, by which a
+// renderer paints it:
+//
+//   - entity, cluster: the body, and the rule under the name;
+//   - start_entity: the dot; end_entity: the ring and the dot;
+//   - link: the line and its head;
+//   - note: the body, its fold and the connector to what it is of.
 type Shape struct {
-	Kind        string     `json:"kind"`
-	X           float64    `json:"x,omitempty"`
-	Y           float64    `json:"y,omitempty"`
-	W           float64    `json:"w,omitempty"`
-	H           float64    `json:"h,omitempty"`
-	R           float64    `json:"r,omitempty"`
-	CX          float64    `json:"cx,omitempty"`
-	CY          float64    `json:"cy,omitempty"`
-	RX          float64    `json:"rx,omitempty"`
-	RY          float64    `json:"ry,omitempty"`
-	X1          float64    `json:"x1,omitempty"`
-	Y1          float64    `json:"y1,omitempty"`
-	X2          float64    `json:"x2,omitempty"`
-	Y2          float64    `json:"y2,omitempty"`
-	D           []Seg      `json:"d,omitempty"`
-	Points      []Point    `json:"points,omitempty"`
-	Size        float64    `json:"size,omitempty"`
-	Spans       []TextSpan `json:"spans,omitempty"`
-	Fill        string     `json:"fill,omitempty"`
-	Stroke      string     `json:"stroke,omitempty"`
-	StrokeWidth float64    `json:"strokeWidth,omitempty"`
-	Dash        string     `json:"dash,omitempty"`
+	Kind   string     `json:"kind"`
+	X      float64    `json:"x,omitempty"`
+	Y      float64    `json:"y,omitempty"`
+	W      float64    `json:"w,omitempty"`
+	H      float64    `json:"h,omitempty"`
+	R      float64    `json:"r,omitempty"`
+	CX     float64    `json:"cx,omitempty"`
+	CY     float64    `json:"cy,omitempty"`
+	RX     float64    `json:"rx,omitempty"`
+	RY     float64    `json:"ry,omitempty"`
+	X1     float64    `json:"x1,omitempty"`
+	Y1     float64    `json:"y1,omitempty"`
+	X2     float64    `json:"x2,omitempty"`
+	Y2     float64    `json:"y2,omitempty"`
+	D      []Seg      `json:"d,omitempty"`
+	Points []Point    `json:"points,omitempty"`
+	Size   float64    `json:"size,omitempty"`
+	Spans  []TextSpan `json:"spans,omitempty"`
+	Part   string     `json:"part,omitempty"`
 }
 
 // Point is a point.
@@ -149,3 +194,24 @@ type TextSpan struct {
 	Color     string  `json:"color,omitempty"`
 	Size      float64 `json:"size,omitempty"`
 }
+
+// The parts of a shape a renderer paints by, with the class of its group
+// (render.ts PAINTS and its type Part name the same).
+const (
+	// PartBody is the box of a state, a composite state or a note.
+	PartBody = "body"
+	// PartRule is the line under the name of a state.
+	PartRule = "rule"
+	// PartDot is the dot of a pseudo-state.
+	PartDot = "dot"
+	// PartRing is the ring around the dot of an end.
+	PartRing = "ring"
+	// PartLine is the line of a link.
+	PartLine = "line"
+	// PartHead is the arrowhead of a link.
+	PartHead = "head"
+	// PartFold is the folded corner of a note.
+	PartFold = "fold"
+	// PartConnector is the dashed line from a note to what it is on.
+	PartConnector = "connector"
+)

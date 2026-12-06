@@ -4,7 +4,7 @@ import "testing"
 
 func TestReadDocReadsADocOfThisKindAndVersion(t *testing.T) {
 	// Setup
-	raw := []byte(`{"kind": "puml-layout", "version": 1, "width": 10, "groups": []}`)
+	raw := []byte(`{"kind": "puml-layout", "version": 2, "width": 10, "groups": []}`)
 
 	// Execute
 	doc, err := ReadDoc(raw)
@@ -20,14 +20,54 @@ func TestReadDocRefuses(t *testing.T) {
 		raw  string
 		want string
 	}{
-		"no JSON":           {raw: "@startuml\n@enduml\n", want: "the input is no JSON pumllayout writes: invalid character '@' looking for beginning of value"},
-		"another kind":      {raw: `{"kind": "csdf-syntax-tree", "version": 1}`, want: `the input is of the kind "csdf-syntax-tree", not "puml-layout"`},
-		"a version to come": {raw: `{"kind": "puml-layout", "version": 2}`, want: "the input is of version 2, and this package reads version 1"},
+		"no JSON":            {raw: "@startuml\n@enduml\n", want: "the input is no JSON pumllayout writes: invalid character '@' looking for beginning of value"},
+		"another kind":       {raw: `{"kind": "csdf-syntax-tree", "version": 1}`, want: `the input is of the kind "csdf-syntax-tree", not "puml-layout"`},
+		"a version to come":  {raw: `{"kind": "puml-layout", "version": 3}`, want: "the input is of version 3, and this package reads version 2"},
+		"the version before": {raw: `{"kind": "puml-layout", "version": 1}`, want: "the input is of version 1, and this package reads version 2"},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Execute
 			_, err := ReadDoc([]byte(tt.raw))
+
+			// Assert
+			if err == nil || err.Error() != tt.want {
+				t.Errorf("err = %v, want %q", err, tt.want)
+			}
+		})
+	}
+}
+
+// recorded is a source that recorded one !include, of a.puml in d.puml.
+var recorded = Source{Name: "d.puml", Includes: []Included{{From: "d.puml", Path: "a.puml", Name: "lib/a.puml", Text: "x"}}}
+
+func TestSourceIncluderReadsWhatTheSourceRecorded(t *testing.T) {
+	// Setup
+	include := recorded.Includer()
+
+	// Execute
+	name, text, err := include("d.puml", "a.puml")
+
+	// Assert
+	if err != nil || name != "lib/a.puml" || string(text) != "x" {
+		t.Errorf("read %q, %q, %v, want %q, %q", name, text, err, "lib/a.puml", "x")
+	}
+}
+
+func TestSourceIncluderRefuses(t *testing.T) {
+	tests := map[string]struct {
+		from, path, want string
+	}{
+		"the same path in another file, not it": {from: "lib/a.puml", path: "a.puml", want: `the source of the drawing holds no !include "a.puml" in "lib/a.puml"`},
+		"an !include the source did not read":   {from: "d.puml", path: "b.puml", want: `the source of the drawing holds no !include "b.puml" in "d.puml"`},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			include := recorded.Includer()
+
+			// Execute
+			_, _, err := include(tt.from, tt.path)
 
 			// Assert
 			if err == nil || err.Error() != tt.want {

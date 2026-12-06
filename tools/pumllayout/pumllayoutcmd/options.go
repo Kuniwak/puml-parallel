@@ -36,16 +36,18 @@ func NewParseOptionsFunc() cli.ParseOptionsFunc[*Options] {
 
 (beta) Lays out a state diagram written in the subset of PlantUML the diagrams of
 this repository are drawn in, and prints the drawing laid out as JSON
-("kind": "puml-layout", version 1): each state, edge, note and the title as
-a group of the shapes that draw it, at its place. pumllayoutsvg writes it as SVG,
+("kind": "puml-layout", version 2): each state, edge, note and the title as
+a group of the shapes that draw it, at its place, each shape but text naming
+its part, unpainted; and the PlantUML it is laid out from, with the text
+each !include read. pumllayoutsvg writes it as SVG, painting each part,
 and a web page can draw it the same way without laying it out again.
 
 It reads what PlantUML draws of a diagram, so a diagram csdfdecorate writes
 reads as one written by hand: a label's Creole is drawn as PlantUML draws
 it, notes, composite states and a title are drawn, an !include is read,
 and a line in a CSDF-IGNORE region is read as any other. A state variable
-(a description "x ; T") is written "x : T", x in the colour csdfdecorate
-gives a variable. A label keeps clear of every state and every other
+(a description "x ; T") is written "x : T", in the colour of the text:
+colouring is csdfdecorate's. A label keeps clear of every state and every other
 label; a state's self-loops each go out to a label of their own.
 A line it reads but does not draw, such as skinparam, is warned of.
 A file argument, a "-" argument, and standard input are all equivalent.

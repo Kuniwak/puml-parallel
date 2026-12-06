@@ -3,8 +3,8 @@
 <rect x="12" y="66" width="707.59" height="670.15" rx="10" ry="10" fill="#FFFFFF" stroke="#181818" stroke-width="1"/>
 <text x="342.45" y="86" font-size="14" textLength="46.69" lengthAdjust="spacing" xml:space="preserve"><tspan>running</tspan></text>
 <line x1="12" y1="96.2" x2="719.59" y2="96.2" fill="none" stroke="#181818" stroke-width="0.5"/>
-<text x="22" y="114.2" font-size="12" textLength="28.67" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#0b57d0">items</tspan></text>
-<text x="50.67" y="114.2" font-size="12" textLength="59.63" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#555555"> : Id ⇸ Item</tspan></text>
+<text x="22" y="114.2" font-size="12" textLength="28.67" lengthAdjust="spacing" xml:space="preserve"><tspan>items</tspan></text>
+<text x="50.67" y="114.2" font-size="12" textLength="59.63" lengthAdjust="spacing" xml:space="preserve"><tspan> : Id ⇸ Item</tspan></text>
 </g>
 <g class="cluster" id="ent0002" data-qualified-name="running.runningItems" data-source-line="6">
 <rect x="26" y="137.8" width="679.59" height="584.35" rx="10" ry="10" fill="#FFFFFF" stroke="#181818" stroke-width="1"/>

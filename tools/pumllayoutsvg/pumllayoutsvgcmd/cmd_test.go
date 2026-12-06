@@ -7,6 +7,7 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/puml/layout"
+	"github.com/Kuniwak/puml-parallel/v14/puml/svgclass"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/google/go-cmp/cmp"
 )
@@ -22,14 +23,14 @@ func run(t *testing.T, args []string, stdin string) (int, string, string) {
 
 func TestNewMainFuncWritesTheLayoutAsSVG(t *testing.T) {
 	doc := layout.Doc{Kind: layout.DocKind, Version: layout.DocVersion, Width: 10, Height: 10, Font: layout.Font{Family: "f", Size: 13},
-		Groups: []layout.Group{{Class: "entity", ID: "ent0001", Name: "a", Shapes: []layout.Shape{{Kind: "rect", W: 5, H: 5, Fill: "#fff"}}}}}
+		Groups: []layout.Group{{Class: svgclass.Entity, ID: "ent0001", Name: "a", Shapes: []layout.Shape{{Kind: "rect", W: 5, H: 5, Part: layout.PartBody}}}}}
 	raw, err := json.Marshal(doc)
 	if err != nil {
 		t.Fatal(err)
 	}
 	want := `<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 10 10" font-family="f" font-size="13">
 <g class="entity" id="ent0001" data-qualified-name="a">
-<rect x="0" y="0" width="5" height="5" fill="#fff"/>
+<rect x="0" y="0" width="5" height="5" fill="#F1F1F1" stroke="#181818" stroke-width="0.5"/>
 </g>
 </svg>
 `
@@ -51,7 +52,7 @@ func TestNewMainFuncWritesTheLayoutAsSVG(t *testing.T) {
 }
 
 func TestNewMainFuncRefuses(t *testing.T) {
-	drawing := `{"kind": "puml-layout", "version": 1, "groups": []}`
+	drawing := `{"kind": "puml-layout", "version": 2, "groups": []}`
 	tests := map[string]struct {
 		args  []string
 		stdin string
@@ -59,7 +60,8 @@ func TestNewMainFuncRefuses(t *testing.T) {
 	}{
 		"no JSON":                    {stdin: "@startuml\n@enduml\n", want: "JSON"},
 		"another kind":               {stdin: `{"kind": "csdf-syntax-tree", "version": 1}`, want: `"puml-layout"`},
-		"a version to come":          {stdin: `{"kind": "puml-layout", "version": 2}`, want: "version 2"},
+		"a version gone":             {stdin: `{"kind": "puml-layout", "version": 1}`, want: "version 1"},
+		"a version to come":          {stdin: `{"kind": "puml-layout", "version": 3}`, want: "version 3"},
 		"a runtime that fails":       {args: []string{"-js-cmd", "false"}, stdin: drawing, want: "-js-cmd"},
 		"a command line of no words": {args: []string{"-js-cmd", "node '"}, stdin: drawing, want: "-js-cmd"},
 	}

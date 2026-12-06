@@ -579,10 +579,14 @@ between them may change, and the tools still draw with PlantUML unless
 told otherwise (`-puml-exec`).
 
 `pumllayout` lays a diagram out and prints the drawing as JSON
-(`"kind": "puml-layout"`, version 1): each state, edge, note and the title
+(`"kind": "puml-layout"`, version 2): each state, edge, note and the title
 a group of the shapes that draw it, at its place (`layout.Doc` in
-`puml/layout`). `pumllayoutsvg` writes that as SVG by `puml/svg/render.ts`,
-which it carries and runs by a JavaScript runtime that runs TypeScript
+`puml/layout`), each shape but text naming its part, such as a state's body
+or an edge's head, and none painted; and the PlantUML it is laid out
+from, with the text each `!include` read, so that the drawing, edited, can
+be checked against it. `pumllayoutsvg` writes that as SVG by
+`puml/svg/render.ts`, which paints each part as PlantUML does; it carries
+`render.ts` and runs it by a JavaScript runtime that runs TypeScript
 (`-js-cmd`: `node`, 23.6 or later, by default; `"deno run"` and `"bun run"`
 also do), and a web page runs the same `render.ts`, so a page draws a
 diagram without laying it out again, which is the slow part.
@@ -609,7 +613,7 @@ warned of; a line PlantUML would refuse is refused.
 - A state's self-loops each go out to a label of their own, stacked beside
   the state.
 - A state variable (`s : x ; T`) is written `x : T` under the state's name,
-  `x` in the colour `csdfdecorate` gives a variable in a label.
+  in the colour of the text: colouring is `csdfdecorate`'s.
 - `-direction TB` or `-direction LR` lays the ranks out top to bottom or
   left to right, whatever the diagram says.
 
