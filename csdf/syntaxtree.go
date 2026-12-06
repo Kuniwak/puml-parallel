@@ -180,6 +180,12 @@ type StateVarSyntax struct {
 	State string
 	Name  string
 	Type  string
+	// NamePos is where Name is written, the label of the line beginning
+	// there.
+	NamePos Pos
+	// EndLine is the line the declaration ends on: its own, unless a block
+	// comment in it continues onto later lines.
+	EndLine int
 }
 
 // ClauseSyntax is a clause as written: its text and its syntax tree.
@@ -610,10 +616,12 @@ func (v *StateVarSyntax) MarshalJSON() ([]byte, error) {
 	return json.Marshal(struct {
 		Kind string `json:"kind"`
 		Pos
-		State string `json:"state"`
-		Name  string `json:"name"`
-		Type  string `json:"type,omitempty"`
-	}{"state_var", v.Pos, v.State, v.Name, v.Type})
+		EndLine int    `json:"end_line"`
+		State   string `json:"state"`
+		Name    string `json:"name"`
+		NamePos Pos    `json:"name_pos"`
+		Type    string `json:"type,omitempty"`
+	}{"state_var", v.Pos, v.EndLine, v.State, v.Name, v.NamePos, v.Type})
 }
 
 func (c *ClauseSyntax) MarshalJSON() ([]byte, error) {

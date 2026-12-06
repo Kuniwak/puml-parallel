@@ -304,3 +304,38 @@ func TestNoteKindIsHowTheNoteIsWritten(t *testing.T) {
 		t.Error(diff)
 	}
 }
+
+func TestParseRecordsWhereADeclarationWritesItsNameAndTheLineItEndsOn(t *testing.T) {
+	tests := map[string]struct {
+		line        string
+		wantName    Pos
+		wantEndLine int
+	}{
+		"on one line":                           {line: "s : x ; A", wantName: Pos{Line: 3, Col: 5}, wantEndLine: 3},
+		"a comment before its colon":            {line: "s /' c '/ : x ; A", wantName: Pos{Line: 3, Col: 13}, wantEndLine: 3},
+		"a comment running on before its colon": {line: "s /' c\nd '/ : x ; A", wantName: Pos{Line: 4, Col: 8}, wantEndLine: 4},
+		"a comment running on after its name":   {line: "s : x /' c\nd '/ ; A", wantName: Pos{Line: 3, Col: 5}, wantEndLine: 4},
+		"a name after a character before it":    {line: "s : é", wantName: Pos{Line: 3, Col: 5}, wantEndLine: 3},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			source := "@startuml\nstate \"S\" as s\n" + tt.line + "\n[*] --> s\n@enduml\n"
+
+			// Execute
+			tree, err := Parse("", source)
+
+			// Assert
+			if err != nil {
+				t.Fatalf("Parse() error = %v", err)
+			}
+			v, ok := tree.Body[1].(*StateVarSyntax)
+			if !ok {
+				t.Fatalf("the second element = %T, want a declaration", tree.Body[1])
+			}
+			if v.NamePos != tt.wantName || v.EndLine != tt.wantEndLine {
+				t.Errorf("NamePos, EndLine = %+v, %d, want %+v, %d", v.NamePos, v.EndLine, tt.wantName, tt.wantEndLine)
+			}
+		})
+	}
+}
