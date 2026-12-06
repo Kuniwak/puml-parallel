@@ -7,6 +7,7 @@ import (
 	"encoding/csv"
 	"fmt"
 	"io"
+	"os"
 	"strings"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
@@ -150,6 +151,36 @@ func refusedEvents(field string) ([]string, error) {
 
 // TraceListHeader is the only column of a trace list TSV.
 const TraceListHeader = "path"
+
+// ReadTraceFiles reads the trace list in r and, as ReadTrace reads it, the
+// trace TSV at each path it lists, named by its path, in the list's order.
+// A relative path is taken from the working directory.
+func ReadTraceFiles(r io.Reader) ([]Trace, error) {
+	paths, err := ReadTraceListTSV(r)
+	if err != nil {
+		return nil, fmt.Errorf("tracechk.ReadTraceFiles: %w", err)
+	}
+	traces := make([]Trace, 0, len(paths))
+	for _, path := range paths {
+		t, err := ReadTraceFile(path)
+		if err != nil {
+			return nil, fmt.Errorf("tracechk.ReadTraceFiles: %w", err)
+		}
+		traces = append(traces, t)
+	}
+	return traces, nil
+}
+
+// ReadTraceFile reads, as ReadTrace reads it, the trace TSV at path, named
+// by its path.
+func ReadTraceFile(path string) (Trace, error) {
+	f, err := os.Open(path)
+	if err != nil {
+		return Trace{}, err
+	}
+	defer f.Close()
+	return ReadTrace(path, f)
+}
 
 // ReadTraceListTSV reads a trace list: a TSV whose header is the single column
 // "path" and whose every other row is the path of a trace TSV, read as

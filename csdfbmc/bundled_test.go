@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/gluetest"
 	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
 	"github.com/Kuniwak/puml-parallel/v14/internal/pythontest"
 )
@@ -18,7 +19,7 @@ func TestEachBundledGlueAnswersHelloWithItsLanguage(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			cmd.Stdin = strings.NewReader(`{"op": "hello", "protocol": 3}` + "\n")
+			cmd.Stdin = strings.NewReader(gluetest.Hello)
 
 			// Exercise
 			out, err := cmd.Output()

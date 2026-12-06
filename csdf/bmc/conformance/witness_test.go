@@ -2,7 +2,6 @@ package conformance
 
 import (
 	"bytes"
-	"os"
 	"strings"
 	"testing"
 
@@ -29,21 +28,9 @@ func TestTheWitnessesCoverTheEdgesAndEndsAsCsdfircoverJudgesThem(t *testing.T) {
 	if status != 0 {
 		t.Fatalf("status %d: %s", status, stderr.String())
 	}
-	paths, err := tracechk.ReadTraceListTSV(&stdout)
+	traces, err := tracechk.ReadTraceFiles(&stdout)
 	if err != nil {
 		t.Fatal(err)
-	}
-	var traces []tracechk.Trace
-	for _, path := range paths {
-		bs, err := os.ReadFile(path)
-		if err != nil {
-			t.Fatal(err)
-		}
-		trace, err := tracechk.ReadTrace(path, bytes.NewReader(bs))
-		if err != nil {
-			t.Fatal(err)
-		}
-		traces = append(traces, trace)
 	}
 	ir, err := core.UnmarshalDiagram(c.diagram)
 	if err != nil {
