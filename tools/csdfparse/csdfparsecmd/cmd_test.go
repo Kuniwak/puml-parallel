@@ -30,10 +30,10 @@ note as channels
 end note
 @enduml
 `,
-			want: `{"kind": "csdf-syntax-tree", "version": 4, "name": "D", "line": 1, "col": 1, "body": [
+			want: `{"kind": "csdf-syntax-tree", "version": 5, "name": "D", "line": 1, "col": 1, "body": [
   {"kind": "comment", "line": 2, "col": 1, "text": " a comment", "block": false},
   {"kind": "state", "line": 3, "col": 1, "id": "s0", "label": "Initial"},
-  {"kind": "state_var", "line": 4, "col": 1, "state": "s0", "name": "n", "type": "N"},
+  {"kind": "state_var", "line": 4, "col": 1, "end_line": 4, "state": "s0", "name": "n", "name_pos": {"line": 4, "col": 6}, "type": "N"},
   {"kind": "start_edge", "line": 5, "col": 1, "end_line": 5, "dst": "s0", "segments": [{"line": 5, "col": 14, "text": "$n' == 0", "conjuncts": [
     {"kind": "atom", "offset": 0, "parts": [
       {"kind": "hole", "offset": 0, "braced": false, "term": {"kind": "var", "offset": 1, "name": "n", "primed": true}},
@@ -52,10 +52,10 @@ end note
 		},
 		"a global diagram, its directives and pragmas as written, and the path of its file": {
 			args: []string{"testdata/global.puml"},
-			want: `{"kind": "csdf-syntax-tree", "version": 4, "path": "testdata/global.puml", "name": "G", "line": 1, "col": 1, "body": [
+			want: `{"kind": "csdf-syntax-tree", "version": 5, "path": "testdata/global.puml", "name": "G", "line": 1, "col": 1, "body": [
   {"kind": "pragma", "line": 2, "col": 1, "name": "define", "arg": "PROMOTED"},
   {"kind": "state", "line": 3, "col": 1, "id": "running", "label": "稼働中", "body": [
-    {"kind": "state_var", "line": 4, "col": 3, "state": "running", "name": "users", "type": "UserId ⇸ User"},
+    {"kind": "state_var", "line": 4, "col": 3, "end_line": 4, "state": "running", "name": "users", "name_pos": {"line": 4, "col": 13}, "type": "UserId ⇸ User"},
     {"kind": "state", "line": 5, "col": 3, "id": "runningUsers", "label": "users : (利用者ID : UserId) ⇸ User", "stereotype": "promote", "body": [
       {"kind": "pragma", "line": 6, "col": 5, "name": "include", "arg": "local/USER.puml"}]}]},
   {"kind": "start_edge", "line": 9, "col": 1, "end_line": 9, "dst": "running", "segments": []},
@@ -69,7 +69,7 @@ end note
 		},
 		"a note at a side of the diagram, as written": {
 			stdin: "@startuml\n[*] --> s0\nnote bottom\n  for the reader\nend note\n@enduml\n",
-			want: `{"kind": "csdf-syntax-tree", "version": 4, "name": "", "line": 1, "col": 1, "body": [
+			want: `{"kind": "csdf-syntax-tree", "version": 5, "name": "", "line": 1, "col": 1, "body": [
   {"kind": "start_edge", "line": 2, "col": 1, "end_line": 2, "dst": "s0", "segments": []},
   {"kind": "note", "line": 3, "col": 1, "side": "bottom", "lines": [
     {"kind": "text", "line": 4, "col": 3, "text": "for the reader"}]}]}`,

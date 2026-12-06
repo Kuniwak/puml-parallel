@@ -34,7 +34,7 @@ each naming the local diagram of its block, relative to the diagram's
 directory (`-base` for standard input); JSON is refused.
 A diagram with no directive it prints as it is, its end edges included, so
 `csdfpromote -format json x.puml` is the diagram
-JSON of any diagram. The diagram JSON of an expansion (version 3) writes
+JSON of any diagram. The diagram JSON of an expansion (version 3 onward) writes
 the family of each map as well (`families`): its `key`, the ID parameter of
 the promote directive (`<map> : (<ID> : <Key>) ⇸ <Type>`), and its
 `key_type`, the `<Key>` the title declares, which is the domain of the map;

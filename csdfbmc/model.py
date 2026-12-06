@@ -1,5 +1,5 @@
 """The diagram as csdfpromote -format json prints it (core.DiagramDoc,
-version 3), with the types it declares of its variables and its channels' fields: its
+version 4), with the types it declares of its variables and its channels' fields: its
 clauses are formulas, a skeleton of ∧, ∃ and builtins over terms, with
 atoms a glue or the environment gives the meaning of (docs/CLAUSE_DESIGN.md);
 and, for a promoted diagram, the family of each map: what an instance in the
@@ -16,7 +16,7 @@ from dataclasses import dataclass, field
 
 from csdfbmc.values import FrozenMap, freeze, unsigned_zero
 
-VERSION = 3
+VERSION = 4
 
 RECEIVED, SENT = "?", "!"
 TAU = "tau"
@@ -425,6 +425,7 @@ class Edge:
 class End:
     src: str
     guard: tuple
+    line: int
 
 
 @dataclass(frozen=True)
@@ -657,7 +658,7 @@ class Diagram:
             fields = tuple((f["dir"], f["name"]) for f in (_fields(f, "a field", ("dir", "name")) for f in e["fields"]))
             edges.append(Edge(src=e["src"], dst=e["dst"], name=e["channel"], fields=fields, event=e["label"],
                               guard=formula_of(e["guard"]), post=formula_of(e["post"]), line=e["line"]))
-        ends = [End(x["src"], formula_of(x["guard"])) for x in (_fields(x, "an end edge", ("src", "guard")) for x in d["ends"])]
+        ends = [End(x["src"], formula_of(x["guard"]), x["line"]) for x in (_fields(x, "an end edge", ("src", "guard", "line")) for x in d["ends"])]
         for e in edges:
             names = [n for _, n in e.fields]
             repeated = next((n for i, n in enumerate(names) if n in names[:i]), None)

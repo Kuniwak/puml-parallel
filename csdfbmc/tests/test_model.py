@@ -29,7 +29,7 @@ class DiagramTest(unittest.TestCase):
                       edges=[edge("s0", "s1", "c?x!n", guard=[atom("$x > $n")],
                                   post=[exists("T", builtin("at", idx("m'", fixture.bound(0)), state="open")),
                                         builtin("at", idx("m'", "x"), states=["open", "shut"])], line=4)],
-                      ends=[end("s1")])
+                      ends=[end("s1", line=6)])
 
         # Execute
         d = Diagram.from_json(doc)
@@ -44,7 +44,7 @@ class DiagramTest(unittest.TestCase):
                               args=(Free("x"), Free("n"))), e.guard[0])
         self.assertEqual(Exists("T", (Builtin("at", (Index(Free("m", True), Bound(0)),), ("open",)),)), e.post[0])
         self.assertEqual(Builtin("at", (Index(Free("m", True), Free("x")),), ("open", "shut")), e.post[1])
-        self.assertEqual("s1", d.ends[0].src)
+        self.assertEqual(("s1", 6), (d.ends[0].src, d.ends[0].line))
 
     def test_reads_an_atom_of_hinted_holes_as_the_atom_without_its_hints(self):
         # Setup
