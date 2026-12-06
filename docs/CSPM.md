@@ -95,14 +95,19 @@ The process becomes a diagram titled with its name:
 - Each term reached is a state, `s0`, `s1`, ..., in the order a breadth-first
   exploration reaches them. Each state is labelled with its term written in
   CSPm, with only the parentheses its operators need. The initial state is
-  labelled with the name.
+  labelled with the name. PlantUML reads a label as Creole, so the marks a
+  term may hold are escaped by `~`: the `[[` of a renaming, which would open
+  a link (`STOP~[[a <- c]]`), and each `_` of a run of underscores in a name,
+  which would underline (`b~_~_c`). PlantUML and `csdflayout` draw the label
+  as the term. A quotation does not help: PlantUML refuses a `"` in a state
+  name, and `""` sets text in monospace with its links still read.
 - A visible event is an edge on its channel. A τ is an edge on `tau`. ✓ is the
   end edge.
 - The transitions of a state are ordered by kind (visible events, then τ, then
   ✓), then by event, then by the term they lead to.
 - The definitions the process refers to are written, in the order of the
-  script, in a note inside a `CSDF-IGNORE` region. The reader sees them in the
-  picture, and no tool reads them.
+  script, in a note inside a `CSDF-IGNORE` region, escaped as the labels are.
+  The reader sees them in the picture, and no tool reads them.
 
 ```plantuml
 @startuml CUST

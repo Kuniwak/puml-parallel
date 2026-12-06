@@ -1,11 +1,13 @@
 package tocsdf
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
 	"github.com/Kuniwak/puml-parallel/v14/cspm"
 	"github.com/Kuniwak/puml-parallel/v14/cspm/opsem"
+	"github.com/Kuniwak/puml-parallel/v14/puml/creole"
 	"github.com/google/go-cmp/cmp"
 )
 
@@ -59,6 +61,21 @@ note as definitions
   A = {a}
   Q = a -> SKIP
   P = Q \ A
+end note
+' CSDF-IGNORE-END
+@enduml
+`,
+		},
+		"the marks of Creole in a term escaped by ~, so that PlantUML draws it as written": {
+			source: "channel a, b__c___d\nP = (a -> STOP) [[ a <- b__c___d ]]\n",
+			want: `@startuml P
+state "P" as s0
+state "STOP~[[a <- b~_~_c~_~_~_d]]" as s1
+[*] --> s0
+s0 --> s1 : b__c___d
+' CSDF-IGNORE-BEGIN
+note as definitions
+  P = (a -> STOP)~[[a <- b~_~_c~_~_~_d]]
 end note
 ' CSDF-IGNORE-END
 @enduml
@@ -140,9 +157,9 @@ func TestWriteWritesWhatTheCSDFReaderReadsBack(t *testing.T) {
 	}
 	want := []string{
 		"P",
-		`(b -> SKIP)[[b <- c]] [| {c} |] c -> SKIP \ A`,
-		`SKIP[[b <- c]] [| {c} |] SKIP \ A`,
-		`SKIP[[b <- c]] [| {c} |] ✓ \ A`,
+		`(b -> SKIP)~[[b <- c]] [| {c} |] c -> SKIP \ A`,
+		`SKIP~[[b <- c]] [| {c} |] SKIP \ A`,
+		`SKIP~[[b <- c]] [| {c} |] ✓ \ A`,
 		`✓ [| {c} |] SKIP \ A`,
 		`✓ [| {c} |] ✓ \ A`,
 	}
@@ -151,5 +168,56 @@ func TestWriteWritesWhatTheCSDFReaderReadsBack(t *testing.T) {
 	}
 	if len(d.Ends) != 1 || d.Ends[0].Src != "s5" {
 		t.Errorf("Ends = %v, want one from s5", d.Ends)
+	}
+}
+
+func TestWriteLabelsAStateWithWhatCreoleDrawsAsTheTerm(t *testing.T) {
+	// Setup
+	source := "channel a, b__c___d\nP = ((a -> STOP) [[ a <- b__c___d ]] |~| SKIP) \\ {a}\n"
+	script, err := cspm.Parse("", source)
+	if err != nil {
+		t.Fatalf("Parse: %v", err)
+	}
+	env, err := opsem.Load(script)
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	l, err := env.Explore("P", 1000)
+	if err != nil {
+		t.Fatalf("Explore: %v", err)
+	}
+	text, err := Write(env, "P", 1000)
+	if err != nil {
+		t.Fatalf("Write: %v", err)
+	}
+	d, err := coreio.Read(text)
+	if err != nil {
+		t.Fatalf("coreio.Read: %v", err)
+	}
+
+	// Exercise
+	var got []string
+	for _, s := range d.States {
+		var drawn strings.Builder
+		for _, line := range creole.Parse(d.Labels[s]) {
+			for _, span := range line.Spans {
+				if span.Style != (creole.Style{}) {
+					t.Errorf("the label %q draws %q styled %+v", d.Labels[s], span.Text, span.Style)
+				}
+				drawn.WriteString(span.Text)
+			}
+		}
+		got = append(got, drawn.String())
+	}
+
+	// Verify
+	var want []string
+	for _, label := range l.States {
+		if label != "✓" {
+			want = append(want, label)
+		}
+	}
+	if diff := cmp.Diff(want, got); diff != "" {
+		t.Errorf("drawn labels mismatch (-want +got):\n%s", diff)
 	}
 }
