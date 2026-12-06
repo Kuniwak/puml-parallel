@@ -8,6 +8,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Kuniwak/puml-parallel/v14/puml/state"
+	"github.com/Kuniwak/puml-parallel/v14/puml/svgclass"
 	"github.com/google/go-cmp/cmp"
 )
 
@@ -23,7 +25,7 @@ b --> a : back
 // writes it.
 func drawnFrom(t *testing.T, src string) Doc {
 	t.Helper()
-	doc, _, err := LayoutSource("", src, nil, Options{})
+	doc, _, err := LayoutSource("", src, state.NoIncluder, Options{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -48,7 +50,7 @@ func summary(m Mismatch) map[string][]string {
 }
 
 func told(it Item) string {
-	if it.Class != ClassLink {
+	if it.Class != svgclass.Link {
 		return it.Name
 	}
 	return it.Ends.From + "->" + it.Ends.To + " " + it.Text()
@@ -254,7 +256,7 @@ func TestMendRemovesWhatTheSourceLacksAndMovesNothingElse(t *testing.T) {
 	out := mend(t, doc)
 
 	unmoved(t, doc, out, "a", ".start.")
-	if n := len(groupsOf(out, ClassLink)); n != 1 {
+	if n := len(groupsOf(out, svgclass.Link)); n != 1 {
 		t.Errorf("want the one link left, got %d", n)
 	}
 }
@@ -262,7 +264,7 @@ func TestMendRemovesWhatTheSourceLacksAndMovesNothingElse(t *testing.T) {
 func TestMendRelabelsALinkWhereItIsAndKeepsItsLine(t *testing.T) {
 	doc := editedBy(t, "a label rewritten, a line added above")
 	var was Group
-	for _, g := range groupsOf(doc, ClassLink) {
+	for _, g := range groupsOf(doc, svgclass.Link) {
 		if g.Text() == "x" {
 			was = g
 		}
@@ -357,7 +359,7 @@ func TestMendLaysACompositeStateAddedOutInsideTheWayTheDrawingGoes(t *testing.T)
 			out := mend(t, edited(t, e.drawn, e.src))
 
 			second := byName(out, "second")
-			if second.Class != ClassCluster {
+			if second.Class != svgclass.Cluster {
 				t.Fatalf("second is a %q", second.Class)
 			}
 			p, q := byName(out, "second.p").Box, byName(out, "second.q").Box
@@ -380,7 +382,7 @@ func TestMendAddsASelfLoopAroundTheLoopsOfItsState(t *testing.T) {
 
 	after := byName(out, "after").ID
 	var rights []float64
-	for _, g := range groupsOf(out, ClassLink) {
+	for _, g := range groupsOf(out, svgclass.Link) {
 		if g.From == after && g.To == after {
 			rights = append(rights, g.Box.X+g.Box.W)
 		}
@@ -436,7 +438,7 @@ func TestCompareRefusesADrawingItCannotMatchWithItsSource(t *testing.T) {
 // linkOf is the first link doc draws.
 func linkOf(doc *Doc) *Group {
 	for i := range doc.Groups {
-		if doc.Groups[i].Class == ClassLink {
+		if doc.Groups[i].Class == svgclass.Link {
 			return &doc.Groups[i]
 		}
 	}

@@ -1,12 +1,14 @@
 package layout
 
 import (
+	"fmt"
 	"math"
 	"slices"
 	"strings"
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/puml/state"
+	"github.com/Kuniwak/puml-parallel/v14/puml/svgclass"
 	"github.com/google/go-cmp/cmp"
 )
 
@@ -59,7 +61,7 @@ func TestLayoutDrawsEveryStateAndEdge(t *testing.T) {
 	}
 	var entities []string
 	for _, g := range doc.Groups {
-		if g.Class != ClassLink {
+		if g.Class != svgclass.Link {
 			entities = append(entities, g.Class+" "+g.Name)
 		}
 	}
@@ -70,7 +72,7 @@ func TestLayoutDrawsEveryStateAndEdge(t *testing.T) {
 	}
 	ids := doc.Names()
 	var links []string
-	for _, g := range groupsOf(doc, ClassLink) {
+	for _, g := range groupsOf(doc, svgclass.Link) {
 		links = append(links, ids[g.From]+" -> "+ids[g.To]+" "+g.Text())
 		if g.Line == 0 {
 			t.Errorf("link %s has no line", g.ID)
@@ -152,7 +154,7 @@ end note
 		t.Run(string(dir), func(t *testing.T) {
 			doc := Layout(parse(t, src, map[string]string{"USER.puml": user}), Options{Direction: dir})
 			running, users, none := byName(doc, "running"), byName(doc, "running.runningUsers"), byName(doc, "running.runningUsers.none")
-			if running.Class != ClassCluster || users.Class != ClassCluster {
+			if running.Class != svgclass.Cluster || users.Class != svgclass.Cluster {
 				t.Fatalf("classes %q %q", running.Class, users.Class)
 			}
 			if !inside(users.Box, running.Box) || !inside(none.Box, users.Box) {
@@ -162,10 +164,10 @@ end note
 				t.Errorf("users reads %q", users.Text())
 			}
 			start := byName(doc, "running.runningUsers..start.runningUsers")
-			if start.Class != ClassStart || !inside(start.Box, users.Box) {
+			if start.Class != svgclass.Start || !inside(start.Box, users.Box) {
 				t.Errorf("the start of users is %v", start)
 			}
-			if n := len(groupsOf(doc, ClassNote)); n != 2 {
+			if n := len(groupsOf(doc, svgclass.Note)); n != 2 {
 				t.Errorf("want 2 notes, got %d", n)
 			}
 			if problems := Check(doc); len(problems) > 0 {
@@ -189,7 +191,7 @@ func TestLayoutPutsAnAnchoredNoteOnItsSide(t *testing.T) {
 			t.Run(side+" "+string(dir), func(t *testing.T) {
 				src := "@startuml\n[*] --> a\na --> b : go\nnote " + side + " of a : note\n@enduml\n"
 				doc := Layout(parse(t, src, nil), Options{Direction: dir})
-				a, note := byName(doc, "a").Box, groupsOf(doc, ClassNote)[0].Box
+				a, note := byName(doc, "a").Box, groupsOf(doc, svgclass.Note)[0].Box
 				if !isOnSide[side](note, a) {
 					t.Errorf("note %v is not %s of a %v", note, side, a)
 				}
@@ -207,9 +209,9 @@ func TestLayoutPutsANoteAttachedToNothingOnItsSideOfTheDiagram(t *testing.T) {
 			t.Run(side+" "+string(dir), func(t *testing.T) {
 				src := "@startuml\ntitle T\n[*] --> a\na --> b : go\nnote " + side + "\n  a long line of the note\nend note\n@enduml\n"
 				doc := Layout(parse(t, src, nil), Options{Direction: dir})
-				note := groupsOf(doc, ClassNote)[0].Box
+				note := groupsOf(doc, svgclass.Note)[0].Box
 				for _, g := range doc.Groups {
-					if g.Class == ClassNote || g.Class == ClassTitle {
+					if g.Class == svgclass.Note || g.Class == svgclass.Title {
 						continue
 					}
 					if !isOnSide[side](note, g.Box) {
@@ -226,12 +228,12 @@ func TestLayoutPutsANoteAttachedToNothingOnItsSideOfTheDiagram(t *testing.T) {
 
 func TestLayoutDrawsTheTitleAboveAll(t *testing.T) {
 	doc := Layout(parse(t, "@startuml\ntitle T\n[*] --> a\n@enduml\n", nil), Options{})
-	titles := groupsOf(doc, ClassTitle)
+	titles := groupsOf(doc, svgclass.Title)
 	if len(titles) != 1 || titles[0].Text() != "T" {
 		t.Fatalf("titles %v", titles)
 	}
 	for _, g := range doc.Groups {
-		if g.Class != ClassTitle && g.Box.Y < titles[0].Box.Y+titles[0].Box.H {
+		if g.Class != svgclass.Title && g.Box.Y < titles[0].Box.Y+titles[0].Box.H {
 			t.Errorf("%s at %v is not below the title %v", g.ID, g.Box, titles[0].Box)
 		}
 	}
@@ -268,7 +270,7 @@ func TestLayoutDrawsASelfLoopAsAnEarBesideItsLabel(t *testing.T) {
 	s := byName(doc, "s").Box
 	right := s.X + s.W
 	n := 0
-	for _, g := range groupsOf(doc, ClassLink) {
+	for _, g := range groupsOf(doc, svgclass.Link) {
 		if g.From != g.To {
 			continue
 		}
@@ -314,7 +316,7 @@ failed --> idle : Event: showFailure
 @enduml
 `
 	doc := Layout(parse(t, src, nil), Options{})
-	for _, g := range groupsOf(doc, ClassLink) {
+	for _, g := range groupsOf(doc, svgclass.Link) {
 		bends := 0
 		for _, s := range g.Shapes[0].D {
 			if s.Op == "C" {
@@ -424,22 +426,83 @@ func TestLayoutWritesTheGroupsInTheOrderOfTheirClasses(t *testing.T) {
 	}
 }
 
+// includedFiles are the files the sources of sourcesIncluding read, by the
+// path their !include lines write.
+var includedFiles = map[string]string{
+	"more.puml":   "b --> c\n",
+	"nested.puml": "b --> c\n!include deeper.puml\n",
+	"deeper.puml": "c --> d\n",
+}
+
+// sourcesIncluding are sources, by what they include, with what LayoutSource
+// records them to read by includeFile.
+var sourcesIncluding = map[string]struct {
+	src  string
+	read []Included
+}{
+	"no !include": {
+		src: "@startuml\n[*] --> a\na --> b\n@enduml\n",
+	},
+	"an !include of the diagram": {
+		src:  "@startuml\n[*] --> a\na --> b\n!include more.puml\n@enduml\n",
+		read: []Included{{From: "d.puml", Path: "more.puml", Name: "lib/more.puml", Text: includedFiles["more.puml"]}},
+	},
+	"an !include of an included file": {
+		src: "@startuml\n[*] --> a\na --> b\n!include nested.puml\n@enduml\n",
+		read: []Included{
+			{From: "d.puml", Path: "nested.puml", Name: "lib/nested.puml", Text: includedFiles["nested.puml"]},
+			{From: "lib/nested.puml", Path: "deeper.puml", Name: "lib/deeper.puml", Text: includedFiles["deeper.puml"]},
+		},
+	},
+}
+
+// includeFile reads an !include of includedFiles, by the name lib/ and its
+// path.
+func includeFile(_, path string) (string, []byte, error) {
+	text, ok := includedFiles[path]
+	if !ok {
+		return "", nil, fmt.Errorf("no file %s", path)
+	}
+	return "lib/" + path, []byte(text), nil
+}
+
 func TestLayoutSourceCarriesTheSourceAndWhatItsIncludesRead(t *testing.T) {
-	inc := func(from, path string) (string, []byte, error) {
-		return "lib/" + path, []byte("b --> c\n"), nil
-	}
-	src := "@startuml\n[*] --> a\na --> b\n!include more.puml\n@enduml\n"
+	for name, tt := range sourcesIncluding {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			doc, _, err := LayoutSource("d.puml", tt.src, includeFile, Options{})
 
-	doc, _, err := LayoutSource("d.puml", src, inc, Options{})
+			// Assert
+			if err != nil {
+				t.Fatalf("LayoutSource() error = %v", err)
+			}
+			want := &Source{Name: "d.puml", Text: tt.src, Includes: tt.read}
+			if diff := cmp.Diff(want, doc.Source); diff != "" {
+				t.Errorf("source (-want +got):\n%s", diff)
+			}
+		})
+	}
+}
 
-	if err != nil {
-		t.Fatal(err)
-	}
-	want := &Source{Name: "d.puml", Text: src, Includes: []Included{{From: "d.puml", Path: "more.puml", Name: "lib/more.puml", Text: "b --> c\n"}}}
-	if diff := cmp.Diff(want, doc.Source); diff != "" {
-		t.Errorf("source mismatch (-want +got):\n%s", diff)
-	}
-	if c := byName(doc, "c"); c.ID == "" {
-		t.Error("the state c the include reads is not drawn")
+func TestLayoutSourceOfTheSourceCarriedLaysOutTheSame(t *testing.T) {
+	for name, tt := range sourcesIncluding {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			doc, _, err := LayoutSource("d.puml", tt.src, includeFile, Options{})
+			if err != nil {
+				t.Fatalf("Setup: LayoutSource() error = %v", err)
+			}
+
+			// Execute
+			again, _, err := LayoutSource(doc.Source.Name, doc.Source.Text, doc.Source.Includer(), Options{})
+
+			// Assert
+			if err != nil {
+				t.Fatalf("the source carried does not read again: %v", err)
+			}
+			if diff := cmp.Diff(doc.Groups, again.Groups); diff != "" {
+				t.Errorf("laid out again from the source carried (-was +again):\n%s", diff)
+			}
+		})
 	}
 }

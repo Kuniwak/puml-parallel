@@ -7,6 +7,7 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/puml/creole"
 	"github.com/Kuniwak/puml-parallel/v14/puml/state"
+	"github.com/Kuniwak/puml-parallel/v14/puml/svgclass"
 )
 
 // ErrNoSource is the error of comparing a drawing that carries no source.
@@ -49,7 +50,7 @@ func (e Ends) String() string { return e.From + " -> " + e.To }
 func (m Mismatch) Relabelled() []Match {
 	var out []Match
 	for _, p := range m.Matched {
-		if p.Drawn.Class == ClassLink && p.Drawn.Text() != p.Source.Text() {
+		if p.Drawn.Class == svgclass.Link && p.Drawn.Text() != p.Source.Text() {
 			out = append(out, p)
 		}
 	}
@@ -129,15 +130,15 @@ func matchable(doc Doc) error {
 	drawn := map[string]bool{}
 	for _, g := range doc.Groups {
 		switch g.Class {
-		case ClassEntity, ClassCluster, ClassStart, ClassEnd:
+		case svgclass.Entity, svgclass.Cluster, svgclass.Start, svgclass.End:
 			drawn[g.ID] = true
-		case ClassLink, ClassNote, ClassTitle:
+		case svgclass.Link, svgclass.Note, svgclass.Title:
 		default:
 			return fmt.Errorf("the drawing has the group %s of the class %q, which no drawing has", g.ID, g.Class)
 		}
 	}
 	for _, g := range doc.Groups {
-		if g.Class != ClassLink {
+		if g.Class != svgclass.Link {
 			continue
 		}
 		for _, end := range []string{g.From, g.To} {
@@ -180,7 +181,7 @@ func linksByEnds(doc Doc) map[Ends][]Group {
 	names := doc.Names()
 	out := map[Ends][]Group{}
 	for _, g := range doc.Groups {
-		if g.Class == ClassLink {
+		if g.Class == svgclass.Link {
 			e := Ends{names[g.From], names[g.To]}
 			out[e] = append(out[e], g)
 		}
@@ -195,7 +196,7 @@ func endsInOrder(doc Doc) []Ends {
 	var out []Ends
 	seen := map[Ends]bool{}
 	for _, g := range doc.Groups {
-		if e := (Ends{names[g.From], names[g.To]}); g.Class == ClassLink && !seen[e] {
+		if e := (Ends{names[g.From], names[g.To]}); g.Class == svgclass.Link && !seen[e] {
 			seen[e] = true
 			out = append(out, e)
 		}
@@ -260,7 +261,7 @@ func Mend(doc Doc) (Doc, Mismatch, error) {
 		}
 		if s, ok := source[g.ID]; ok {
 			g.File, g.Line = s.File, s.Line
-			if g.Class == ClassLink && g.Text() != s.Text() {
+			if g.Class == svgclass.Link && g.Text() != s.Text() {
 				var err error
 				if g, err = relabelled(g, s); err != nil {
 					return Doc{}, Mismatch{}, fmt.Errorf("layout.Mend: %w", err)
@@ -314,18 +315,18 @@ func outline(d *state.Diagram) Doc {
 	b := newBuilder(d, frameOf(d.Direction))
 	doc := Doc{Kind: DocKind, Version: DocVersion}
 	for _, st := range b.states {
-		class := ClassEntity
+		class := svgclass.Entity
 		if st.Inner != nil {
-			class = ClassCluster
+			class = svgclass.Cluster
 		}
 		doc.Groups = append(doc.Groups, b.stateOf(st, class))
 	}
 	for _, s := range b.scopes {
 		if id := b.starts[s]; id != "" {
-			doc.Groups = append(doc.Groups, Group{Class: ClassStart, ID: id, Name: pseudoName(s, "start")})
+			doc.Groups = append(doc.Groups, Group{Class: svgclass.Start, ID: id, Name: pseudoName(s, "start")})
 		}
 		if id := b.ends[s]; id != "" {
-			doc.Groups = append(doc.Groups, Group{Class: ClassEnd, ID: id, Name: pseudoName(s, "end")})
+			doc.Groups = append(doc.Groups, Group{Class: svgclass.End, ID: id, Name: pseudoName(s, "end")})
 		}
 	}
 	for _, s := range b.scopes {

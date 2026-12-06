@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"math"
 	"strings"
+
+	"github.com/Kuniwak/puml-parallel/v14/puml/svgclass"
 )
 
 // Problem is a fault of a drawing that a reader would trip over: two
@@ -55,11 +57,11 @@ func Check(doc Doc) []Problem {
 	var items []item
 	for _, g := range doc.Groups {
 		switch g.Class {
-		case ClassEntity, ClassStart, ClassEnd, ClassCluster:
-			items = append(items, item{id: g.ID, box: g.Box, scope: parentOf(g.Name), cluster: g.Class == ClassCluster, name: g.Name})
-		case ClassNote, ClassTitle:
+		case svgclass.Entity, svgclass.Start, svgclass.End, svgclass.Cluster:
+			items = append(items, item{id: g.ID, box: g.Box, scope: parentOf(g.Name), cluster: g.Class == svgclass.Cluster, name: g.Name})
+		case svgclass.Note, svgclass.Title:
 			items = append(items, item{id: g.ID, box: g.Box, scope: g.Name})
-		case ClassLink:
+		case svgclass.Link:
 			if g.Label != nil {
 				items = append(items, item{id: g.ID, box: *g.Label, scope: commonScope(names[g.From], names[g.To])})
 			}
@@ -81,7 +83,7 @@ func Check(doc Doc) []Problem {
 		}
 	}
 	for _, g := range doc.Groups {
-		if g.Class != ClassLink {
+		if g.Class != svgclass.Link {
 			continue
 		}
 		for _, it := range items {
@@ -103,7 +105,7 @@ func Check(doc Doc) []Problem {
 func labelsAway(doc Doc) []Problem {
 	var links []Group
 	for _, g := range doc.Groups {
-		if g.Class == ClassLink {
+		if g.Class == svgclass.Link {
 			links = append(links, g)
 		}
 	}

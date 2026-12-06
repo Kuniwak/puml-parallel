@@ -9,6 +9,8 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/puml/layout"
 	"github.com/Kuniwak/puml-parallel/v14/puml/layoutsync"
+	"github.com/Kuniwak/puml-parallel/v14/puml/state"
+	"github.com/Kuniwak/puml-parallel/v14/puml/svgclass"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/google/go-cmp/cmp"
 )
@@ -27,7 +29,7 @@ func run(t *testing.T, args []string, stdin string) (int, string, string) {
 // drawn is the drawing of drawn, carrying src as its source.
 func drawn(t *testing.T, drawn, src string) layout.Doc {
 	t.Helper()
-	doc, _, err := layout.LayoutSource("", drawn, nil, layout.Options{})
+	doc, _, err := layout.LayoutSource("", drawn, state.NoIncluder, layout.Options{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -112,7 +114,7 @@ func TestNewMainFuncRefuses(t *testing.T) {
 	noSource.Source = nil
 	astray := drawn(t, source, source)
 	for i := range astray.Groups {
-		if astray.Groups[i].Class == layout.ClassLink {
+		if astray.Groups[i].Class == svgclass.Link {
 			astray.Groups[i].To = "ent0099"
 			break
 		}

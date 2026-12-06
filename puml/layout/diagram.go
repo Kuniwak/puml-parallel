@@ -9,6 +9,7 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/puml/creole"
 	"github.com/Kuniwak/puml-parallel/v14/puml/state"
+	"github.com/Kuniwak/puml-parallel/v14/puml/svgclass"
 )
 
 // Options are how to lay a diagram out.
@@ -53,38 +54,31 @@ const (
 var variable = regexp.MustCompile(`^([\p{L}\p{N}_]+)\s*;\s*(.+)$`)
 
 // LayoutSource lays out the PlantUML text read by the name name ("" for
-// standard input), its !include lines read by inc (state.NoIncluder when
-// inc is nil), and has the drawing carry the source it is laid out from:
-// text and what inc read. The warnings are the lines read but not drawn.
-func LayoutSource(name, text string, inc state.Includer, opts Options) (Doc, []state.Warning, error) {
-	if inc == nil {
-		inc = state.NoIncluder
-	}
-	rec := &RecordingIncluder{Inner: inc}
-	d, err := state.Parse(name, []byte(text), rec.Include)
+// standard input), its !include lines read by include, and has the drawing
+// carry the source it is laid out from: text and what include read. The
+// warnings are the lines read but not drawn.
+func LayoutSource(name, text string, include state.Includer, opts Options) (Doc, []state.Warning, error) {
+	var included []Included
+	d, err := state.Parse(name, []byte(text), RecordingIncluder(include, &included))
 	if err != nil {
 		return Doc{}, nil, fmt.Errorf("layout.LayoutSource: %w", err)
 	}
 	doc := Layout(d, opts)
-	doc.Source = &Source{Name: name, Text: text, Includes: rec.Included}
+	doc.Source = &Source{Name: name, Text: text, Includes: included}
 	return doc, d.Warnings, nil
 }
 
-// RecordingIncluder reads each !include by Inner and records what it read
-// in Included, as a Source holds it, so that a drawing can carry what its
-// source read.
-type RecordingIncluder struct {
-	Inner    state.Includer
-	Included []Included
-}
-
-// Include is a state.Includer: Inner's, recorded when it reads the file.
-func (r *RecordingIncluder) Include(from, path string) (string, []byte, error) {
-	name, text, err := r.Inner(from, path)
-	if err == nil {
-		r.Included = append(r.Included, Included{From: from, Path: path, Name: name, Text: string(text)})
+// RecordingIncluder is include, recording in into what it reads, as a
+// Source holds it, in the order read.
+func RecordingIncluder(include state.Includer, into *[]Included) state.Includer {
+	return func(from, path string) (string, []byte, error) {
+		name, text, err := include(from, path)
+		if err != nil {
+			return "", nil, err
+		}
+		*into = append(*into, Included{From: from, Path: path, Name: name, Text: string(text)})
+		return name, text, nil
 	}
-	return name, text, err
 }
 
 // Layout lays d out.
@@ -101,7 +95,7 @@ func Layout(d *state.Diagram, opts Options) Doc {
 	width := body.w
 	if d.Title != "" {
 		tb := measureText(d.Title, nameSize, creole.Style{Bold: true})
-		title = &Group{Class: ClassTitle, ID: "title", Box: Rect{X: margin, Y: margin, W: tb.w, H: tb.h}}
+		title = &Group{Class: svgclass.Title, ID: "title", Box: Rect{X: margin, Y: margin, W: tb.w, H: tb.h}}
 		width = max(width, tb.w)
 		title.Box.X = margin + (width-tb.w)/2
 		title.Shapes = tb.place(title.Box.X, title.Box.Y, tb.w)
@@ -686,7 +680,7 @@ func (b *builder) noteNode(n *state.Note) lNode {
 func (b *builder) note(n *state.Note, box Rect, of *Rect) Group {
 	tb := noteText(n)
 	x, y, w, h := box.X, box.Y, box.W, box.H
-	g := Group{Class: ClassNote, ID: b.noteIDs[n], Name: scopeName(n.Scope), File: n.Pos.File, Line: n.Pos.Line, Box: box}
+	g := Group{Class: svgclass.Note, ID: b.noteIDs[n], Name: scopeName(n.Scope), File: n.Pos.File, Line: n.Pos.Line, Box: box}
 	if n.Of != nil {
 		g.Name = scopeName(n.Of.Scope)
 	}
@@ -744,7 +738,7 @@ func (b *builder) link(e *state.Edge, route lRoute) Group {
 // with nothing drawn.
 func (b *builder) linkOf(e *state.Edge) Group {
 	return Group{
-		Class: ClassLink, ID: b.linkIDs[e], From: b.endID(e, e.Src, b.starts), To: b.endID(e, e.Dst, b.ends),
+		Class: svgclass.Link, ID: b.linkIDs[e], From: b.endID(e, e.Src, b.starts), To: b.endID(e, e.Dst, b.ends),
 		File: e.Pos.File, Line: e.Pos.Line,
 	}
 }
@@ -800,9 +794,9 @@ func union(a, b Rect) Rect {
 // pseudoNode is the pseudo-state [*] of s, its start or its end.
 func (b *builder) pseudoNode(s *state.Scope, kind, id string) *node {
 	d := startD
-	class := ClassStart
+	class := svgclass.Start
 	if kind == "end" {
-		d, class = endD, ClassEnd
+		d, class = endD, svgclass.End
 	}
 	return &node{w: d, h: d, draw: func(box Rect) placed {
 		c := centre(box)
@@ -927,7 +921,7 @@ func (b *builder) stateNode(st *state.State) *node {
 	if st.Inner == nil {
 		w, ht := max(minStateW, h.width()), max(minStateH, h.height())
 		return &node{w: w, h: ht, draw: func(box Rect) placed {
-			g := b.stateOf(st, ClassEntity)
+			g := b.stateOf(st, svgclass.Entity)
 			g.Box = box
 			g.Shapes = append(g.Shapes, Shape{Kind: "rect", X: box.X, Y: box.Y, W: box.W, H: box.H, R: cornerR, Part: PartBody})
 			texts, _ := h.draw(box)
@@ -940,7 +934,7 @@ func (b *builder) stateNode(st *state.State) *node {
 	w := max(minStateW, h.width(), inner.w+2*clusterPad)
 	ht := headH + inner.h + 2*clusterPad
 	return &node{w: w, h: ht, draw: func(box Rect) placed {
-		g := b.stateOf(st, ClassCluster)
+		g := b.stateOf(st, svgclass.Cluster)
 		g.Box = box
 		g.Shapes = append(g.Shapes, Shape{Kind: "rect", X: box.X, Y: box.Y, W: box.W, H: box.H, R: cornerR, Part: PartBody})
 		texts, y := h.draw(box)

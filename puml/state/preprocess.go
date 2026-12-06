@@ -12,7 +12,7 @@ import (
 type Includer func(from, path string) (string, []byte, error)
 
 // NoIncluder reads no file: the Includer of a diagram read where no file
-// is, such as from standard input alone. Parse reads by it when given nil.
+// is, such as from standard input alone.
 func NoIncluder(_, _ string) (string, []byte, error) {
 	return "", nil, errors.New("no file is read here")
 }

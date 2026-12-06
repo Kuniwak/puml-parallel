@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/Kuniwak/puml-parallel/v14/puml/state"
+	"github.com/Kuniwak/puml-parallel/v14/puml/svgclass"
 )
 
 // add draws into doc what m says the source has and doc lacks, fresh being
@@ -28,7 +29,7 @@ func add(doc *Doc, m Mismatch, fresh Doc, d *state.Diagram) error {
 	// drawnOf is the ID in doc of each state of the outline.
 	drawnOf := map[string]string{}
 	for _, p := range m.Matched {
-		if p.Drawn.Class != ClassLink {
+		if p.Drawn.Class != svgclass.Link {
 			drawnOf[p.Source.ID] = p.Drawn.ID
 		}
 	}
@@ -47,12 +48,12 @@ func add(doc *Doc, m Mismatch, fresh Doc, d *state.Diagram) error {
 			added[g.ID] = true
 		}
 		for _, g := range groups {
-			if g.Class != ClassLink {
+			if g.Class != svgclass.Link {
 				drawnOf[g.ID] = ids.next(g.ID)
 			}
 		}
 		for _, g := range groups {
-			if g.Class == ClassLink {
+			if g.Class == svgclass.Link {
 				g.From, g.To = drawnOf[g.From], drawnOf[g.To]
 			}
 			g.ID = ids.renamed(g.ID, drawnOf)
@@ -60,7 +61,7 @@ func add(doc *Doc, m Mismatch, fresh Doc, d *state.Diagram) error {
 		}
 	}
 	for _, g := range m.Missing {
-		if g.Class != ClassLink || added[g.ID] {
+		if g.Class != svgclass.Link || added[g.ID] {
 			continue
 		}
 		from, err := groupByID(*doc, drawnOf[g.From])
@@ -218,7 +219,7 @@ func stretch(doc *Doc, alongX bool, cut, d float64) {
 func loopsRight(doc Doc, st Group) float64 {
 	out := st.Box.X + st.Box.W
 	for _, g := range doc.Groups {
-		if g.Class == ClassLink && g.From == st.ID && g.To == st.ID {
+		if g.Class == svgclass.Link && g.From == st.ID && g.To == st.ID {
 			out = max(out, g.Box.X+g.Box.W)
 		}
 	}
@@ -246,7 +247,7 @@ func straightLink(g Group, from, to Rect, beyond float64) Group {
 		d = []Seg{{Op: "M", Pts: []Point{p}}, {Op: "L", Pts: []Point{q}}}
 		tip, toward, mid = q, p, Point{X: (p.X + q.X) / 2, Y: (p.Y + q.Y) / 2}
 	}
-	out := Group{Class: ClassLink, File: g.File, Line: g.Line, Shapes: arrowed(d, tip, toward)}
+	out := Group{Class: svgclass.Link, File: g.File, Line: g.Line, Shapes: arrowed(d, tip, toward)}
 	out.Box = bounds(out.Shapes[0].D)
 	if g.Label != nil {
 		dx, dy := mid.X+labelGap, mid.Y-g.Label.H/2

@@ -5,6 +5,7 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/lintreport"
 	"github.com/Kuniwak/puml-parallel/v14/puml/layout"
+	"github.com/Kuniwak/puml-parallel/v14/puml/state"
 	"github.com/google/go-cmp/cmp"
 )
 
@@ -50,7 +51,7 @@ func TestCheckTellsEachDifferenceByItsRuleAtItsLine(t *testing.T) {
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			doc, _, err := layout.LayoutSource("d.puml", drawn, nil, layout.Options{})
+			doc, _, err := layout.LayoutSource("d.puml", drawn, state.NoIncluder, layout.Options{})
 			if err != nil {
 				t.Fatalf("Setup: layout.LayoutSource error = %v", err)
 			}

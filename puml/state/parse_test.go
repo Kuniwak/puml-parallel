@@ -246,7 +246,7 @@ func TestParseKeepsAnEscapedBackslashFromCreole(t *testing.T) {
 	src := "@startuml\nstate \"a\\\\nb\" as a\n[*] --> a\nnote \"x\\\\ly\" as n\n@enduml\n"
 
 	// Execute
-	d, err := Parse("", []byte(src), nil)
+	d, err := Parse("", []byte(src), NoIncluder)
 
 	// Assert
 	if err != nil {
@@ -327,7 +327,7 @@ func TestParseRefuses(t *testing.T) {
 
 func TestParseWarnsOfWhatItDoesNotDraw(t *testing.T) {
 	src := "@startuml\nskinparam backgroundColor #EEEBDC\nskinparam state {\n  BackgroundColor red\n}\nhide empty description\n[*] --> a\n@enduml\n"
-	d, err := Parse("", []byte(src), nil)
+	d, err := Parse("", []byte(src), NoIncluder)
 	if err != nil {
 		t.Fatalf("Parse() error = %v", err)
 	}
@@ -340,12 +340,12 @@ func TestParseWarnsOfWhatItDoesNotDraw(t *testing.T) {
 	}
 }
 
-func TestParseWithoutAnIncluderRefusesAnIncludeNamingItsPathAsAnIncluderDoes(t *testing.T) {
+func TestParseByNoIncluderRefusesAnIncludeNamingItsPathAsAnIncluderDoes(t *testing.T) {
 	// Setup
 	src := "@startuml\n!include \"lib.puml\"\n@enduml\n"
 
 	// Execute
-	_, err := Parse("", []byte(src), nil)
+	_, err := Parse("", []byte(src), NoIncluder)
 
 	// Assert
 	want := "line 2: cannot !include lib.puml: no file is read here"

@@ -9,6 +9,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/lintreport"
 	"github.com/Kuniwak/puml-parallel/v14/puml/layout"
 	"github.com/Kuniwak/puml-parallel/v14/puml/state"
+	"github.com/Kuniwak/puml-parallel/v14/puml/svgclass"
 )
 
 // The rules a row is of, each an ERROR.
@@ -54,14 +55,14 @@ func findings(doc layout.Doc, m layout.Mismatch) []lintreport.Row {
 		rows = append(rows, lintreport.Row{File: file, StartLine: g.Line, EndLine: g.Line, RuleID: rule, Severity: lintreport.SeverityError, Message: message})
 	}
 	for _, g := range m.Missing {
-		if g.Class == layout.ClassLink {
+		if g.Class == svgclass.Link {
 			row(g.Group, EdgeNotDrawn, fmt.Sprintf("the source has the edge %s, which the drawing does not draw: add it by -rewrite, or draw it", g.Ends))
 		} else {
 			row(g.Group, StateNotDrawn, fmt.Sprintf("the source has the state %s, which the drawing does not draw: add it by -rewrite, or draw it", g.Name))
 		}
 	}
 	for _, g := range m.Extra {
-		if g.Class == layout.ClassLink {
+		if g.Class == svgclass.Link {
 			row(g.Group, EdgeNotInSource, fmt.Sprintf("the drawing draws the edge %s, which the source does not have: remove it by -rewrite, or write it in the source", g.Ends))
 		} else {
 			row(g.Group, StateNotInSource, fmt.Sprintf("the drawing draws the state %s, which the source does not have: remove it by -rewrite, or write it in the source", g.Name))

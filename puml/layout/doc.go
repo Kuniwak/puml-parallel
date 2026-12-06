@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/Kuniwak/puml-parallel/v14/puml/state"
+	"github.com/Kuniwak/puml-parallel/v14/puml/svgclass"
 )
 
 // Doc is a drawing laid out: what it draws, each thing in a group with the
@@ -100,24 +101,6 @@ type Font struct {
 	Mono   string  `json:"mono"`
 	Size   float64 `json:"size"`
 }
-
-// The classes of a group, as PlantUML classes the groups of its SVG.
-const (
-	// ClassEntity is a state.
-	ClassEntity = "entity"
-	// ClassCluster is a composite state.
-	ClassCluster = "cluster"
-	// ClassStart is the initial pseudo-state of a scope.
-	ClassStart = "start_entity"
-	// ClassEnd is the final pseudo-state of a scope.
-	ClassEnd = "end_entity"
-	// ClassLink is an edge.
-	ClassLink = "link"
-	// ClassNote is a note.
-	ClassNote = "note"
-	// ClassTitle is the title.
-	ClassTitle = "title"
-)
 
 // Group is a thing drawn: its class, its ID, unique in the drawing, what it
 // is of the diagram, its box and its shapes in the order drawn.
@@ -220,7 +203,7 @@ type TextSpan struct {
 // pseudo-state.
 func (g Group) IsState() bool {
 	switch g.Class {
-	case ClassEntity, ClassCluster, ClassStart, ClassEnd:
+	case svgclass.Entity, svgclass.Cluster, svgclass.Start, svgclass.End:
 		return true
 	}
 	return false
@@ -259,13 +242,13 @@ func (g Group) Text() string {
 // title.
 func classRank(class string) int {
 	switch class {
-	case ClassCluster:
+	case svgclass.Cluster:
 		return 0
-	case ClassEntity, ClassStart, ClassEnd:
+	case svgclass.Entity, svgclass.Start, svgclass.End:
 		return 1
-	case ClassLink:
+	case svgclass.Link:
 		return 2
-	case ClassNote:
+	case svgclass.Note:
 		return 3
 	}
 	return 4

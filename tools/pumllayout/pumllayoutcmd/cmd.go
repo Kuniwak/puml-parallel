@@ -26,15 +26,7 @@ func NewMainFunc() cli.MainFunc[*Options] {
 		if err != nil {
 			return fmt.Errorf("pumllayoutcmd.NewMainFunc: reading PlantUML source: %w", err)
 		}
-		files := state.FileIncluder(opts.Base)
-		// The diagram's own !include lines are read relative to -base, those
-		// of an included file relative to that file.
-		include := func(from, path string) (string, []byte, error) {
-			if from == opts.Path {
-				from = ""
-			}
-			return files(from, path)
-		}
+		include := state.MainFileIncluder(opts.Path, opts.Base)
 		doc, warnings, err := layout.LayoutSource(opts.Path, source, include, layout.Options{Direction: opts.Direction})
 		if err != nil {
 			return fmt.Errorf("pumllayoutcmd.NewMainFunc: %w", err)
