@@ -17,23 +17,36 @@ import (
 // CSDF_REQUIRE_PROVERS names lean or all, as the CI job building it does.
 func Glue(t testing.TB) string {
 	t.Helper()
-	path := os.Getenv(leanglue.Choice.Variable)
+	found, path, err := find()
+	if err == nil {
+		return found
+	}
+	for _, p := range strings.Split(os.Getenv("CSDF_REQUIRE_PROVERS"), ",") {
+		if p := strings.TrimSpace(p); p == "lean" || p == "all" {
+			t.Fatalf("CSDF_REQUIRE_PROVERS requires lean but the Lean glue %s is not built: %v", path, err)
+		}
+	}
+	t.Skipf("the Lean glue %s is not built (run lake build in csdf/bmc/leanglue): %v", path, err)
+	return ""
+}
+
+// Find is the absolute path of the Lean glue Glue tests, ok false when it
+// is not built.
+func Find() (string, bool) {
+	found, _, err := find()
+	return found, err == nil
+}
+
+func find() (found, path string, err error) {
+	path = os.Getenv(leanglue.Choice.Variable)
 	if path == "" {
 		_, here, _, _ := runtime.Caller(0)
 		path = filepath.Join(filepath.Dir(here), "..", filepath.FromSlash(leanglue.Built))
 	}
-	found, err := exec.LookPath(path)
+	found, err = exec.LookPath(path)
 	if err != nil {
-		for _, p := range strings.Split(os.Getenv("CSDF_REQUIRE_PROVERS"), ",") {
-			if p := strings.TrimSpace(p); p == "lean" || p == "all" {
-				t.Fatalf("CSDF_REQUIRE_PROVERS requires lean but the Lean glue %s is not built: %v", path, err)
-			}
-		}
-		t.Skipf("the Lean glue %s is not built (run lake build in csdf/bmc/leanglue): %v", path, err)
+		return "", path, err
 	}
-	abs, err := filepath.Abs(found)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return abs
+	found, err = filepath.Abs(found)
+	return found, path, err
 }
