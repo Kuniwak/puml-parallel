@@ -639,6 +639,19 @@ $ pumllayout diagram.puml > layout.json && pumllayoutlint layout.json
 file	start_line	end_line	rule	severity	message
 ```
 
+With `-rewrite` it writes instead the drawing made to agree with its source,
+moving as little as it can: what the source lacks is removed, moving nothing
+else; an outdated label is replaced where it was; and what the drawing lacks
+is added below what its composite state draws, or below the drawing, the
+composite state growing and what is below it moving down, an edge added
+drawn straight. The source is read, never laid out again, and rewriting a
+drawing rewritten changes nothing:
+
+```console
+$ pumllayoutlint -rewrite layout.json > mended.json && pumllayoutlint mended.json
+file	start_line	end_line	rule	severity	message
+```
+
 `internal/rendersheet` checks every diagram of `examples` and of the
 tutorial, as written and decorated, laid out both ways, for a box drawn
 over another and a line drawn through a label or a state, and writes a

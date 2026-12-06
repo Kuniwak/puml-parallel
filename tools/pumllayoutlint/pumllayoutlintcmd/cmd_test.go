@@ -99,3 +99,19 @@ func TestNewMainFuncRefuses(t *testing.T) {
 		})
 	}
 }
+
+func TestNewMainFuncRewritesTheDrawingToAgreeWithItsSource(t *testing.T) {
+	edited := "@startuml\n[*] --> a\na --> b : went\nb --> c\n@enduml\n"
+	status, out, stderr := run(t, []string{"-rewrite"}, drawing(t, source, edited))
+	if status != 0 {
+		t.Fatalf("want 0, got %d: %s", status, stderr)
+	}
+	status, lint, _ := run(t, nil, out)
+	if status != 0 || lint != header {
+		t.Errorf("the drawing rewritten does not agree with its source: %d %q", status, lint)
+	}
+	status, again, _ := run(t, []string{"-rewrite"}, out)
+	if status != 0 || again != out {
+		t.Errorf("rewriting again changed the drawing: %d\n%s\n%s", status, out, again)
+	}
+}

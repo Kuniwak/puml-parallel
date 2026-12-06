@@ -1,6 +1,7 @@
 package pumllayoutlintcmd
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"strings"
@@ -25,6 +26,9 @@ func NewMainFunc() cli.MainFunc[*Options] {
 		if err != nil {
 			return &tools.ExitStatusError{Status: 2, Message: err.Error()}
 		}
+		if opts.Rewrite {
+			return rewrite(doc, inout)
+		}
 		m, fresh, err := layout.Compare(doc)
 		if err != nil {
 			return &tools.ExitStatusError{Status: 2, Message: err.Error()}
@@ -40,6 +44,20 @@ func NewMainFunc() cli.MainFunc[*Options] {
 	}
 }
 
+// rewrite writes doc mended, as JSON.
+func rewrite(doc layout.Doc, inout *cli.ProcInout) error {
+	mended, err := layout.Mend(doc)
+	if err != nil {
+		return &tools.ExitStatusError{Status: 2, Message: err.Error()}
+	}
+	raw, err := json.Marshal(mended)
+	if err != nil {
+		return fmt.Errorf("pumllayoutlintcmd.rewrite: %w", err)
+	}
+	fmt.Fprintln(inout.Stdout, string(raw))
+	return nil
+}
+
 // findings are the rows telling m: a group the source has at its line in
 // the source, one the source lacks at the line the drawing says it is at.
 func findings(doc, fresh layout.Doc, m layout.Mismatch) []lintreport.Row {
@@ -53,20 +71,20 @@ func findings(doc, fresh layout.Doc, m layout.Mismatch) []lintreport.Row {
 	}
 	for _, g := range m.Missing {
 		if g.Class == "link" {
-			row(doc.Source, g, "edge-not-drawn", fmt.Sprintf("the source has the edge %s, which the drawing does not draw: lay the diagram out again, or draw the edge", told(fresh, g)))
+			row(doc.Source, g, "edge-not-drawn", fmt.Sprintf("the source has the edge %s, which the drawing does not draw: add it by -rewrite, or draw it", told(fresh, g)))
 		} else {
-			row(doc.Source, g, "state-not-drawn", fmt.Sprintf("the source has the state %s, which the drawing does not draw: lay the diagram out again, or draw the state", g.Name))
+			row(doc.Source, g, "state-not-drawn", fmt.Sprintf("the source has the state %s, which the drawing does not draw: add it by -rewrite, or draw it", g.Name))
 		}
 	}
 	for _, g := range m.Extra {
 		if g.Class == "link" {
-			row(doc.Source, g, "edge-not-in-source", fmt.Sprintf("the drawing draws the edge %s, which the source does not have: remove it from the drawing, or write it in the source", told(doc, g)))
+			row(doc.Source, g, "edge-not-in-source", fmt.Sprintf("the drawing draws the edge %s, which the source does not have: remove it by -rewrite, or write it in the source", told(doc, g)))
 		} else {
-			row(doc.Source, g, "state-not-in-source", fmt.Sprintf("the drawing draws the state %s, which the source does not have: remove it from the drawing, or write it in the source", g.Name))
+			row(doc.Source, g, "state-not-in-source", fmt.Sprintf("the drawing draws the state %s, which the source does not have: remove it by -rewrite, or write it in the source", g.Name))
 		}
 	}
 	for _, r := range m.Relabelled() {
-		row(doc.Source, r.Source, "edge-label-outdated", fmt.Sprintf("the drawing labels the edge %s %q, and the source %q: write the label of the source in the drawing", told(fresh, r.Source), label(r.Drawn), label(r.Source)))
+		row(doc.Source, r.Source, "edge-label-outdated", fmt.Sprintf("the drawing labels the edge %s %q, and the source %q: relabel it by -rewrite", told(fresh, r.Source), label(r.Drawn), label(r.Source)))
 	}
 	return rows
 }

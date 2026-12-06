@@ -10,8 +10,9 @@ import (
 )
 
 type Options struct {
-	Common *tools.CommonOptions
-	Bytes  []byte
+	Common  *tools.CommonOptions
+	Bytes   []byte
+	Rewrite bool
 }
 
 // CommonOptions returns the parsed common options.
@@ -42,8 +43,15 @@ The rules, each an ERROR:
   edge-not-in-source   the drawing draws an edge the source does not have
   edge-label-outdated  the drawing draws an edge of the source with another label
 
-Exits 1 when it finds anything, and 2 when the input is no drawing of the
-version pumllayout writes or carries no source.
+With -rewrite, it writes instead the drawing made to agree with its source,
+as JSON, moving as little as it can: what the source lacks is removed,
+moving nothing else; a label outdated is replaced where it was; and what the
+drawing lacks is added below what its composite state draws, or below the
+drawing, the composite state growing and what is below it moving down, an
+edge added drawn straight. Rewriting a drawing rewritten changes nothing.
+
+Exits 1 when it finds anything, unless -rewrite, and 2 when the input is no
+drawing of the version pumllayout writes or carries no source.
 
 Options:
 `)
@@ -51,9 +59,11 @@ Options:
 			fmt.Fprintf(w, `
 Examples:
   $ pumllayout diagram.puml > layout.json && pumllayoutlint layout.json
+  $ pumllayoutlint -rewrite layout.json > mended.json
 `)
 		}
 
+		rewrite := flags.Bool("rewrite", false, "write the drawing made to agree with its source instead of what differs")
 		var commonRawOpts tools.CommonRawOptions
 		tools.DeclareCommonOptions(flags, &commonRawOpts)
 
@@ -74,6 +84,6 @@ Examples:
 		if err != nil {
 			return nil, fmt.Errorf("pumllayoutlintcmd.NewParseOptionsFunc: validate arguments failed: %w", err)
 		}
-		return &Options{Common: commonOpts, Bytes: bs}, nil
+		return &Options{Common: commonOpts, Bytes: bs, Rewrite: *rewrite}, nil
 	}
 }
