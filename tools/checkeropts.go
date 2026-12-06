@@ -15,7 +15,7 @@ func DeclareCheckerOptions(flags *flag.FlagSet, checker *bmc.Checker) {
 	flags.StringVar(&checker.Checks, "checks", "", "the checks csdfirbmc reads: checks data (checks.json, docs/GLUE_COMMANDS.md), told from a checks module (TYPES, GHOSTS, INVARIANTS) by its content; with a glue, the value prompt suggests the values the clauses admit")
 	flags.StringVar(&checker.Evaluator, "evaluator", "", "the command line of the glue lifting the markers of a diagram recording its language, and with -checks the one csdfirbmc reads the clauses through")
 	flags.StringVar(&checker.EvaluatorModule, "evaluator-module", "", "the Python module (and its arguments) of such a glue, such as csdfbmc.python_glue")
-	flags.Func("env", "with -checks, give the function of the environment NAME the value true or false, as csdfirbmc --env NAME=true|false does (repeatable)", func(word string) error {
+	flags.Func("env", "with -checks, "+cliflag.EnvUsage+", as csdfirbmc --env NAME=true|false does", func(word string) error {
 		b, err := parseBinding(word)
 		if err != nil {
 			return err
@@ -28,7 +28,7 @@ func DeclareCheckerOptions(flags *flag.FlagSet, checker *bmc.Checker) {
 // parseBinding reads NAME=true or NAME=false as csdfirbmc reads --env
 // (cliflag.ParseBinding).
 func parseBinding(word string) (bmc.Binding, error) {
-	name, value, err := cliflag.ParseBinding(word)
+	name, value, err := cliflag.ParseBinding("-env", word)
 	if err != nil {
 		return bmc.Binding{}, err
 	}
