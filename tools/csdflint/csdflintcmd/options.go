@@ -7,6 +7,7 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/lint"
+	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 )
 
@@ -18,17 +19,10 @@ type Options struct {
 	// constructs spelled as the glue's markers (rendering.Rewrite), instead
 	// of a run of the rules.
 	Rewrite bool
-	// Evaluator is the command line of a glue every atom is asked about
-	// (rule atom-not-in-language), and EvaluatorModule a Python module of a
-	// glue and its arguments, run from the embedded sources as csdfirbmc
-	// runs them, with Python as its interpreter when named; with neither,
-	// nothing is asked of the atoms.
-	Evaluator       string
-	EvaluatorModule string
-	// Go is whether -rewrite spells the Go glue's markers, its table
-	// in-process.
-	Go     bool
-	Python string
+	// Glue is the glue named: the one -rewrite spells markers through, and
+	// one of the evaluator protocol every atom is asked about (rule
+	// atom-not-in-language); naming none, nothing is asked of the atoms.
+	Glue   csdfbmc.RenderingGlue
 	Inputs []tools.FileInput
 }
 
@@ -154,6 +148,6 @@ Examples:
 		if rewrite && len(inputs) != 1 {
 			return nil, errors.New("csdflintcmd.NewParseOptionsFunc: -rewrite takes one input")
 		}
-		return &Options{Common: commonOpts, Rewrite: rewrite, Go: evaluatorGo, Evaluator: evaluator, EvaluatorModule: evaluatorModule, Python: python, Inputs: inputs}, nil
+		return &Options{Common: commonOpts, Rewrite: rewrite, Glue: csdfbmc.RenderingGlue{Go: evaluatorGo, Command: csdfbmc.GlueCommand{Evaluator: evaluator, EvaluatorModule: evaluatorModule, Python: python}}, Inputs: inputs}, nil
 	}
 }

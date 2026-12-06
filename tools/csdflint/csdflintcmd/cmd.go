@@ -36,7 +36,7 @@ func NewMainFunc() cli.MainFunc[*Options] {
 
 		rules := lint.DefaultRules()
 		var glueErr error
-		if opts.Evaluator != "" || opts.EvaluatorModule != "" {
+		if opts.Glue.Command.Given() {
 			c, err := startGlue(opts, inout)
 			if err != nil {
 				return &tools.ExitStatusError{Status: 2, Message: err.Error()}
@@ -46,8 +46,7 @@ func NewMainFunc() cli.MainFunc[*Options] {
 		}
 
 		var findings []lint.Finding
-		g := csdfbmc.GlueCommand{Evaluator: opts.Evaluator, EvaluatorModule: opts.EvaluatorModule, Python: opts.Python}
-		err := tools.WithLift(g, inout, func(lift coreio.Lift) error {
+		err := tools.WithLift(opts.Glue.Command, inout, func(lift coreio.Lift) error {
 			inputs := make([]*lint.Input, 0, len(opts.Inputs))
 			for _, input := range opts.Inputs {
 				in, err := lint.NewInput(input.Name, input.Bytes, lift)
@@ -87,7 +86,7 @@ func NewMainFunc() cli.MainFunc[*Options] {
 // startGlue starts the glue -evaluator or -evaluator-module names, its
 // errors on the tool's standard error.
 func startGlue(opts *Options, inout *cli.ProcInout) (*glue.Client, error) {
-	return csdfbmc.StartGlue(csdfbmc.GlueCommand{Evaluator: opts.Evaluator, EvaluatorModule: opts.EvaluatorModule, Python: opts.Python}, inout.Env, inout.Stderr)
+	return csdfbmc.StartGlue(opts.Glue.Command, inout.Env, inout.Stderr)
 }
 
 // rewriteInput prints the one input rewritten through the glue opts names
@@ -96,10 +95,10 @@ func rewriteInput(opts *Options, inout *cli.ProcInout) error {
 	input := opts.Inputs[0]
 	var out string
 	var err error
-	if opts.Go {
+	if opts.Glue.Go {
 		out, err = rewrite.Rewrite(string(input.Bytes), gomarkers.Glue{}, gomarkers.Reads)
 	} else {
-		out, err = csdfbmc.Rewrite(csdfbmc.GlueCommand{Evaluator: opts.Evaluator, EvaluatorModule: opts.EvaluatorModule, Python: opts.Python}, inout.Env, inout.Stderr, string(input.Bytes))
+		out, err = csdfbmc.Rewrite(opts.Glue.Command, inout.Env, inout.Stderr, string(input.Bytes))
 	}
 	if err != nil {
 		var r *rendering.Error
