@@ -59,11 +59,11 @@ func segmentsSpan(segments []SegmentSyntax, endLine int) (Span, bool) {
 func (s Span) Rewrite(lines []string, text string) error {
 	switch {
 	case s.At.Line < 1:
-		return errors.New("the label has no position")
+		return errors.New("the text has no position")
 	case s.At.Line > len(lines) || s.EndLine > len(lines):
-		return fmt.Errorf("the label at line %d, to line %d, is past the %d lines", s.At.Line, s.EndLine, len(lines))
+		return fmt.Errorf("the text at line %d, to line %d, is past the %d lines", s.At.Line, s.EndLine, len(lines))
 	case s.EndLine < s.At.Line:
-		return fmt.Errorf("the label at line %d ends on line %d, before it", s.At.Line, s.EndLine)
+		return fmt.Errorf("the text at line %d ends on line %d, before it", s.At.Line, s.EndLine)
 	}
 	line := lines[s.At.Line-1]
 	body, cr := strings.CutSuffix(line, "\r")

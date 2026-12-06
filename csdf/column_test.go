@@ -78,9 +78,9 @@ func TestSpanRewriteRefusesASpanTheLinesDoNotHold(t *testing.T) {
 		span Span
 		want string
 	}{
-		"no position":            {span: Span{EndLine: 1}, want: "the label has no position"},
-		"a line past the last":   {span: Span{At: Pos{Line: 3, Col: 1}, EndLine: 3}, want: "the label at line 3, to line 3, is past the 2 lines"},
-		"an end before its line": {span: Span{At: Pos{Line: 2, Col: 1}, EndLine: 1}, want: "the label at line 2 ends on line 1, before it"},
+		"no position":            {span: Span{EndLine: 1}, want: "the text has no position"},
+		"a line past the last":   {span: Span{At: Pos{Line: 3, Col: 1}, EndLine: 3}, want: "the text at line 3, to line 3, is past the 2 lines"},
+		"an end before its line": {span: Span{At: Pos{Line: 2, Col: 1}, EndLine: 1}, want: "the text at line 2 ends on line 1, before it"},
 		"a column past the line": {span: Span{At: Pos{Line: 1, Col: 7}, EndLine: 1}, want: "line 1 has no column 7"},
 	}
 	for name, tt := range tests {
