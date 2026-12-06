@@ -1018,6 +1018,8 @@ the behaviour it prepares:
      checker needs its definitions, which csdfreplweb `-go-defs` and
      `-go-module` take), and `-python` reaching `csdfirbmc next`;
      csdfrepld and csdfreplweb keep the checker options;
+   - Done: csdfrepld takes its glue by the set, as csdfrepl does, for
+     every session; csdfreplweb keeps the checker options;
    - the `-python` of csdfrefinement and csdflivelockfree, declared by the
      prover options for `-prover-module` only.
 9. Done: the directive `' CSDF-LINT-DISABLE RULE REASON`: the parser and syntax
