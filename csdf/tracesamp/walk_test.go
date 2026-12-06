@@ -20,11 +20,11 @@ func read(t *testing.T, src string) *core.Diagram {
 }
 
 // traces are the traces of the nodes visit is given, in order.
-func traces(walk func(visit func(tracesamp.Node) bool)) [][]string {
+func traces(walk func(visit func(tracesamp.Node) tracesamp.Verdict)) [][]string {
 	got := [][]string{}
-	walk(func(n tracesamp.Node) bool {
+	walk(func(n tracesamp.Node) tracesamp.Verdict {
 		got = append(got, n.Trace)
-		return true
+		return tracesamp.Go
 	})
 	return got
 }
@@ -40,7 +40,7 @@ func TestDFS(t *testing.T) {
 	s := tracesamp.New(read(t, branching))
 
 	// Execute
-	got := traces(func(visit func(tracesamp.Node) bool) { s.DFS(2, visit) })
+	got := traces(func(visit func(tracesamp.Node) tracesamp.Verdict) { s.DFS(2, visit) })
 
 	// Assert
 	want := [][]string{{}, {"x"}, {"x", "x"}, {"x", "y"}, {"y"}, {"y", "x"}, {"y", "y"}}
@@ -51,12 +51,18 @@ func TestDFS(t *testing.T) {
 
 func TestWalksStopWhenVisitSaysSo(t *testing.T) {
 	s := tracesamp.New(read(t, branching))
-	walks := map[string]func(int, func(tracesamp.Node) bool){"bfs": s.BFS, "dfs": s.DFS}
+	walks := map[string]func(int, func(tracesamp.Node) tracesamp.Verdict){"bfs": s.BFS, "dfs": s.DFS}
 	for name, walk := range walks {
 		t.Run(name, func(t *testing.T) {
 			// Execute
 			n := 0
-			walk(3, func(tracesamp.Node) bool { n++; return n < 3 })
+			walk(3, func(tracesamp.Node) tracesamp.Verdict {
+				n++
+				if n < 3 {
+					return tracesamp.Go
+				}
+				return tracesamp.Stop
+			})
 
 			// Assert
 			if n != 3 {
@@ -138,7 +144,7 @@ func TestBFS(t *testing.T) {
 			s := tracesamp.New(read(t, tc.Diagram))
 
 			// Execute
-			got := traces(func(visit func(tracesamp.Node) bool) { s.BFS(tc.Depth, visit) })
+			got := traces(func(visit func(tracesamp.Node) tracesamp.Verdict) { s.BFS(tc.Depth, visit) })
 
 			// Assert
 			if diff := cmp.Diff(tc.Want, got); diff != "" {

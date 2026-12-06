@@ -60,13 +60,23 @@ func (s *Sampler) After(n Node, event string) Node {
 	return Node{Trace: append(slices.Clone(n.Trace), event), States: s.l.After(n.States, event)}
 }
 
+// Verdict is what a walk does after visiting a node.
+type Verdict int
+
+const (
+	// Go goes on.
+	Go Verdict = iota
+	// Stop ends the walk.
+	Stop
+)
+
 // DFS visits every trace of at most depth events depth first, a trace
 // before the traces it begins, the events after a trace in sorted order,
-// until visit returns false.
-func (s *Sampler) DFS(depth int, visit func(Node) bool) {
+// until visit says Stop.
+func (s *Sampler) DFS(depth int, visit func(Node) Verdict) {
 	var dfs func(n Node) bool
 	dfs = func(n Node) bool {
-		if !visit(n) {
+		if visit(n) == Stop {
 			return false
 		}
 		if len(n.Trace) == depth {
@@ -124,13 +134,13 @@ func draw(rng *rand.Rand, weights []float64, total float64) int {
 }
 
 // BFS visits every trace of at most depth events breadth first, the events
-// after a trace in sorted order, until visit returns false.
-func (s *Sampler) BFS(depth int, visit func(Node) bool) {
+// after a trace in sorted order, until visit says Stop.
+func (s *Sampler) BFS(depth int, visit func(Node) Verdict) {
 	queue := []Node{s.root()}
 	for len(queue) > 0 {
 		n := queue[0]
 		queue = queue[1:]
-		if !visit(n) {
+		if visit(n) == Stop {
 			return
 		}
 		if len(n.Trace) == depth {
