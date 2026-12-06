@@ -6,6 +6,7 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/lintreport"
 )
 
 // Role is the clause an atom is in, as the lint request names it.
@@ -98,8 +99,12 @@ func (r AtomNotInLanguageRule) Check(in *Input) []Finding {
 					return
 				}
 				if why != "" {
-					findings = append(findings, Finding{File: in.File, StartLine: line, EndLine: line, EdgeLine: edgeLine, RuleID: r.ID(), Severity: SeverityError,
-						Message: fmt.Sprintf("The %s `%s` is not one the glue reads: %s. Write it in the glue's language, or fix the glue's arguments if it reads a name they should define.", what(role), printedAtom(a), why)})
+					findings = append(findings, Finding{
+						Row: lintreport.Row{File: in.File, StartLine: line, EndLine: line, RuleID: r.ID(), Severity: SeverityError,
+							Message: fmt.Sprintf("The %s `%s` is not one the glue reads: %s. Write it in the glue's language, or fix the glue's arguments if it reads a name they should define.", what(role), printedAtom(a), why),
+						},
+						EdgeLine: edgeLine,
+					})
 				}
 			})
 		}
@@ -199,8 +204,11 @@ func (r AtomLanguageUncheckedRule) Check(in *Input) []Finding {
 	if !found {
 		return nil
 	}
-	return []Finding{{File: in.File, StartLine: line, EndLine: line, RuleID: r.ID(), Severity: SeverityHint,
-		Message: fmt.Sprintf("The atoms are not checked against the %s language: the %s glue does not answer lint, so atom-not-in-language does not run on them.", r.Language, r.Language)}}
+	return []Finding{{
+		Row: lintreport.Row{File: in.File, StartLine: line, EndLine: line, RuleID: r.ID(), Severity: SeverityHint,
+			Message: fmt.Sprintf("The atoms are not checked against the %s language: the %s glue does not answer lint, so atom-not-in-language does not run on them.", r.Language, r.Language),
+		},
+	}}
 }
 
 // FunctionLanguageUncheckedRule says of a file in the post mode

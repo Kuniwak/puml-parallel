@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/puml/state"
+	"github.com/Kuniwak/puml-parallel/v14/puml/svgclass"
 	"github.com/google/go-cmp/cmp"
 )
 
@@ -19,37 +20,15 @@ func parse(t *testing.T, src string, include state.Includer) *state.Diagram {
 	return d
 }
 
-func groupsOf(doc Doc, class string) []Group {
-	var out []Group
-	for _, g := range doc.Groups {
-		if g.Class == class {
-			out = append(out, g)
-		}
+// stateNamed is the state of doc of the qualified name name, the test
+// failed when doc draws none.
+func stateNamed(t *testing.T, doc Doc, name string) Group {
+	t.Helper()
+	g, ok := doc.StateByName(name)
+	if !ok {
+		t.Fatalf("no state %q is drawn", name)
 	}
-	return out
-}
-
-func byName(doc Doc, name string) Group {
-	for _, g := range doc.Groups {
-		if g.Name == name {
-			return g
-		}
-	}
-	return Group{}
-}
-
-func textOf(g Group) string {
-	var sb strings.Builder
-	for _, s := range g.Shapes {
-		if s.Kind != "text" {
-			continue
-		}
-		for _, sp := range s.Spans {
-			sb.WriteString(sp.Text)
-		}
-		sb.WriteString("|")
-	}
-	return sb.String()
+	return g
 }
 
 const counter = `@startuml
@@ -72,7 +51,7 @@ func TestLayoutDrawsEveryStateAndEdge(t *testing.T) {
 	}
 	var entities []string
 	for _, g := range doc.Groups {
-		if g.Class != "link" {
+		if g.Class != svgclass.Link {
 			entities = append(entities, g.Class+" "+g.Name)
 		}
 	}
@@ -81,20 +60,17 @@ func TestLayoutDrawsEveryStateAndEdge(t *testing.T) {
 	if diff := cmp.Diff(want, entities); diff != "" {
 		t.Errorf("entities mismatch (-want +got):\n%s", diff)
 	}
-	ids := map[string]string{}
-	for _, g := range doc.Groups {
-		ids[g.ID] = g.Name
-	}
+	ids := doc.Names()
 	var links []string
-	for _, g := range groupsOf(doc, "link") {
-		links = append(links, ids[g.From]+" -> "+ids[g.To]+" "+textOf(g))
+	for _, g := range doc.GroupsOf(svgclass.Link) {
+		links = append(links, EndsOf(ids, g).String()+" "+g.Text())
 		if g.Line == 0 {
 			t.Errorf("link %s has no line", g.ID)
 		}
 	}
 	wantLinks := []string{
-		".start. -> idle init|", "idle -> busy go|", "busy -> idle done|",
-		"idle -> idle tick|", "idle -> idle tock|and more|", "busy -> .end. ",
+		".start. -> idle init", "idle -> busy go", "busy -> idle done",
+		"idle -> idle tick", "idle -> idle tock\nand more", "busy -> .end. ",
 	}
 	if diff := cmp.Diff(wantLinks, links); diff != "" {
 		t.Errorf("links mismatch (-want +got):\n%s", diff)
@@ -106,8 +82,8 @@ func TestLayoutDrawsEveryStateAndEdge(t *testing.T) {
 
 func TestLayoutWritesAStateVariableAsOne(t *testing.T) {
 	doc := Layout(parse(t, counter, state.NoIncluder), Options{})
-	idle := byName(doc, "idle")
-	if got := textOf(idle); got != "Idle|n| : Nat|" {
+	idle := stateNamed(t, doc, "idle")
+	if got := idle.Text(); got != "Idle\nn\n : Nat" {
 		t.Errorf("idle reads %q", got)
 	}
 	// Colouring is csdfdecorate's: the layout writes a variable as written.
@@ -144,7 +120,7 @@ func TestLayoutGoesAsTheDiagramSaysOrAsToldAndRecordsTheWay(t *testing.T) {
 			if doc.Direction != tt.want {
 				t.Errorf("Direction = %q, want %q", doc.Direction, tt.want)
 			}
-			a, b := byName(doc, "a").Box, byName(doc, "b").Box
+			a, b := stateNamed(t, doc, "a").Box, stateNamed(t, doc, "b").Box
 			if gotLR, wantLR := b.X >= a.X+a.W, tt.want == state.LeftToRight; gotLR != wantLR {
 				t.Errorf("a %v, b %v: want left to right %v", a, b, wantLR)
 			}
@@ -177,21 +153,21 @@ end note
 	for _, dir := range []state.Direction{state.TopToBottom, state.LeftToRight} {
 		t.Run(string(dir), func(t *testing.T) {
 			doc := Layout(parse(t, src, state.MapIncluder(map[string]string{"USER.puml": user})), Options{Direction: dir})
-			running, users, none := byName(doc, "running"), byName(doc, "running.runningUsers"), byName(doc, "running.runningUsers.none")
-			if running.Class != "cluster" || users.Class != "cluster" {
+			running, users, none := stateNamed(t, doc, "running"), stateNamed(t, doc, "running.runningUsers"), stateNamed(t, doc, "running.runningUsers.none")
+			if running.Class != svgclass.Cluster || users.Class != svgclass.Cluster {
 				t.Fatalf("classes %q %q", running.Class, users.Class)
 			}
 			if !inside(users.Box, running.Box) || !inside(none.Box, users.Box) {
 				t.Errorf("not nested: %v %v %v", running.Box, users.Box, none.Box)
 			}
-			if !strings.Contains(textOf(users), "«promote»") {
-				t.Errorf("users reads %q", textOf(users))
+			if !strings.Contains(users.Text(), "«promote»") {
+				t.Errorf("users reads %q", users.Text())
 			}
-			start := byName(doc, "running.runningUsers..start.runningUsers")
-			if start.Class != "start_entity" || !inside(start.Box, users.Box) {
+			start := stateNamed(t, doc, "running.runningUsers..start.runningUsers")
+			if start.Class != svgclass.Start || !inside(start.Box, users.Box) {
 				t.Errorf("the start of users is %v", start)
 			}
-			if n := len(groupsOf(doc, "note")); n != 2 {
+			if n := len(doc.GroupsOf(svgclass.Note)); n != 2 {
 				t.Errorf("want 2 notes, got %d", n)
 			}
 			if problems := Check(doc); len(problems) > 0 {
@@ -215,7 +191,7 @@ func TestLayoutPutsAnAnchoredNoteOnItsSide(t *testing.T) {
 			t.Run(side+" "+string(dir), func(t *testing.T) {
 				src := "@startuml\n[*] --> a\na --> b : go\nnote " + side + " of a : note\n@enduml\n"
 				doc := Layout(parse(t, src, state.NoIncluder), Options{Direction: dir})
-				a, note := byName(doc, "a").Box, groupsOf(doc, "note")[0].Box
+				a, note := stateNamed(t, doc, "a").Box, doc.GroupsOf(svgclass.Note)[0].Box
 				if !isOnSide[side](note, a) {
 					t.Errorf("note %v is not %s of a %v", note, side, a)
 				}
@@ -233,9 +209,9 @@ func TestLayoutPutsANoteAttachedToNothingOnItsSideOfTheDiagram(t *testing.T) {
 			t.Run(side+" "+string(dir), func(t *testing.T) {
 				src := "@startuml\ntitle T\n[*] --> a\na --> b : go\nnote " + side + "\n  a long line of the note\nend note\n@enduml\n"
 				doc := Layout(parse(t, src, state.NoIncluder), Options{Direction: dir})
-				note := groupsOf(doc, "note")[0].Box
+				note := doc.GroupsOf(svgclass.Note)[0].Box
 				for _, g := range doc.Groups {
-					if g.Class == "note" || g.Class == "title" {
+					if g.Class == svgclass.Note || g.Class == svgclass.Title {
 						continue
 					}
 					if !isOnSide[side](note, g.Box) {
@@ -252,12 +228,12 @@ func TestLayoutPutsANoteAttachedToNothingOnItsSideOfTheDiagram(t *testing.T) {
 
 func TestLayoutDrawsTheTitleAboveAll(t *testing.T) {
 	doc := Layout(parse(t, "@startuml\ntitle T\n[*] --> a\n@enduml\n", state.NoIncluder), Options{})
-	titles := groupsOf(doc, "title")
-	if len(titles) != 1 || textOf(titles[0]) != "T|" {
+	titles := doc.GroupsOf(svgclass.Title)
+	if len(titles) != 1 || titles[0].Text() != "T" {
 		t.Fatalf("titles %v", titles)
 	}
 	for _, g := range doc.Groups {
-		if g.Class != "title" && g.Box.Y < titles[0].Box.Y+titles[0].Box.H {
+		if g.Class != svgclass.Title && g.Box.Y < titles[0].Box.Y+titles[0].Box.H {
 			t.Errorf("%s at %v is not below the title %v", g.ID, g.Box, titles[0].Box)
 		}
 	}
@@ -271,7 +247,7 @@ func TestLayoutPutsTheStartFirst(t *testing.T) {
 	for _, dir := range []state.Direction{state.TopToBottom, state.LeftToRight} {
 		t.Run(string(dir), func(t *testing.T) {
 			doc := Layout(parse(t, src, state.NoIncluder), Options{Direction: dir})
-			start, a, b := byName(doc, ".start.").Box, byName(doc, "a").Box, byName(doc, "b").Box
+			start, a, b := stateNamed(t, doc, ".start.").Box, stateNamed(t, doc, "a").Box, stateNamed(t, doc, "b").Box
 			before := func(x, y Rect) bool {
 				if dir == state.LeftToRight {
 					return x.X+x.W <= y.X
@@ -291,10 +267,10 @@ func TestLayoutPutsTheStartFirst(t *testing.T) {
 func TestLayoutDrawsASelfLoopAsAnEarBesideItsLabel(t *testing.T) {
 	src := "@startuml\n[*] --> s\ns --> s : a\\nmore\\nand more\ns --> s : b\\nmore\\nand more\ns --> s : c\n@enduml\n"
 	doc := Layout(parse(t, src, state.NoIncluder), Options{})
-	s := byName(doc, "s").Box
+	s := stateNamed(t, doc, "s").Box
 	right := s.X + s.W
 	n := 0
-	for _, g := range groupsOf(doc, "link") {
+	for _, g := range doc.GroupsOf(svgclass.Link) {
 		if g.From != g.To {
 			continue
 		}
@@ -340,7 +316,7 @@ failed --> idle : Event: showFailure
 @enduml
 `
 	doc := Layout(parse(t, src, state.NoIncluder), Options{})
-	for _, g := range groupsOf(doc, "link") {
+	for _, g := range doc.GroupsOf(svgclass.Link) {
 		bends := 0
 		for _, s := range g.Shapes[0].D {
 			if s.Op == "C" {
@@ -410,6 +386,16 @@ end note
 	}
 	if diff := cmp.Diff(want, got); diff != "" {
 		t.Errorf("parts mismatch (-want +got):\n%s", diff)
+	}
+}
+
+func TestLayoutWritesTheGroupsInTheOrderOfTheirClasses(t *testing.T) {
+	src := "@startuml\ntitle T\nstate \"O\" as o {\n  [*] --> x\n}\n[*] --> o\no --> [*] : done\nnote right of o : n\n@enduml\n"
+
+	doc := Layout(parse(t, src, state.NoIncluder), Options{})
+
+	if diff := cmp.Diff(doc.Sorted().Groups, doc.Groups); diff != "" {
+		t.Errorf("the groups are not sorted (-want +got):\n%s", diff)
 	}
 }
 

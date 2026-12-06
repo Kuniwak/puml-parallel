@@ -53,12 +53,7 @@ type item struct {
 
 // Check finds the problems of doc.
 func Check(doc Doc) []Problem {
-	names := map[string]string{}
-	for _, g := range doc.Groups {
-		if g.Name != "" {
-			names[g.ID] = g.Name
-		}
-	}
+	names := doc.Names()
 	var items []item
 	for _, g := range doc.Groups {
 		switch g.Class {
