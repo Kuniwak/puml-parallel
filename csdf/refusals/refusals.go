@@ -5,7 +5,6 @@
 package refusals
 
 import (
-	"fmt"
 	"slices"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
@@ -17,14 +16,11 @@ import (
 // performed by the edges m matches them with; sorted. A trace no run
 // performs, which a false guard cannot change, is refused.
 func StableStates(m tracechk.Match, d *core.Diagram, trace []string) ([]string, error) {
-	g := tracechk.GraphOf(d)
-	states := g.TauClosure(map[string]bool{d.Init: true})
-	for i, event := range trace {
-		states = g.After(m, states, event)
-		if len(states) == 0 {
-			return nil, fmt.Errorf("not a trace even with every guard true: no state the diagram may be in after %d events has an edge for %q", i, event)
-		}
+	states, err := tracechk.StatesAfter(m, d, trace)
+	if err != nil {
+		return nil, err
 	}
+	g := tracechk.GraphOf(d)
 	var stable []string
 	for s := range states {
 		if g.Stable(s) {

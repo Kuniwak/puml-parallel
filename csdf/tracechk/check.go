@@ -363,12 +363,25 @@ func enabledEvents(states map[string]bool, g Graph) []string {
 // ones with no edge for any of events. All are sorted, and empty when the
 // diagram cannot perform prefix.
 func RefusingStates(m Match, d *core.Diagram, prefix, events []string) (states, stable, refusing []string) {
+	// A prefix the diagram cannot perform reaches no state.
+	reached, _ := StatesAfter(m, d, prefix)
+	return GraphOf(d).refusingStates(m, reached, events)
+}
+
+// StatesAfter are, every guard taken as true, the states d may be in after
+// performing trace under m, tau edges followed after each event and after the
+// last. A trace no run performs, which a false guard cannot change, is
+// refused, naming the event where it stops.
+func StatesAfter(m Match, d *core.Diagram, trace []string) (map[string]bool, error) {
 	g := GraphOf(d)
-	reached := g.TauClosure(map[string]bool{d.Init: true})
-	for _, event := range prefix {
-		reached = g.After(m, reached, event)
+	states := g.TauClosure(map[string]bool{d.Init: true})
+	for i, event := range trace {
+		states = g.After(m, states, event)
+		if len(states) == 0 {
+			return nil, fmt.Errorf("not a trace even with every guard true: no state the diagram may be in after %d events has an edge for %q", i, event)
+		}
 	}
-	return g.refusingStates(m, reached, events)
+	return states, nil
 }
 
 // refusingStates are states, the stable ones among them and the stable ones
