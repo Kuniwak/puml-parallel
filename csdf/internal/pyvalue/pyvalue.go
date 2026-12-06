@@ -1,4 +1,7 @@
-package nlglue
+// Package pyvalue holds the values a glue reads and writes as Python's
+// json module reads and writes them, and prints them as Python does, so
+// that a Go glue answers what a Python glue answers byte for byte.
+package pyvalue
 
 import (
 	"fmt"
@@ -12,148 +15,146 @@ import (
 	"unicode/utf8"
 )
 
-// The values the glue reads and writes, as Python's json module reads and
-// writes them, so that the glue answers what csdfbmc.nl_glue answers byte
-// for byte: nil (None), bool, pyInt, float64, string, list, *object, and the
-// values of the tagged encoding a request's literals are read as (tuple,
-// set, mapping, instance).
+// The values: nil (None), bool, Int, float64, string, List, *Object, and
+// the values of the tagged encoding a request's literals are read as
+// (Tuple, Set, Mapping, Instance).
 type (
-	// pyInt is an integer of any size.
-	pyInt struct{ n *big.Int }
-	// list is a JSON array.
-	list []any
-	// object is a JSON object, its keys in the order first written.
-	object struct {
-		keys []string
-		vals []any
+	// Int is an integer of any size.
+	Int struct{ N *big.Int }
+	// List is a JSON array.
+	List []any
+	// Object is a JSON object, its keys in the order first written.
+	Object struct {
+		Keys []string
+		Vals []any
 	}
-	tuple   []any
-	set     []any
-	mapping struct{ keys, vals []any }
-	// instance is an instance of a family: the map of its fields and the
+	Tuple   []any
+	Set     []any
+	Mapping struct{ Keys, Vals []any }
+	// Instance is an instance of a family: the map of its fields and the
 	// views it is at.
-	instance struct {
-		fields mapping
+	Instance struct {
+		fields Mapping
 		at     []string
 	}
 )
 
-func intOf(i int) pyInt { return pyInt{big.NewInt(int64(i))} }
+func IntOf(i int) Int { return Int{big.NewInt(int64(i))} }
 
-// small is i as an int, ok false when it does not fit.
-func (i pyInt) small() (int, bool) {
-	if !i.n.IsInt64() || i.n.Int64() > math.MaxInt32 || i.n.Int64() < math.MinInt32 {
+// Small is i as an int, ok false when it does not fit.
+func (i Int) Small() (int, bool) {
+	if !i.N.IsInt64() || i.N.Int64() > math.MaxInt32 || i.N.Int64() < math.MinInt32 {
 		return 0, false
 	}
-	return int(i.n.Int64()), true
+	return int(i.N.Int64()), true
 }
 
-func obj(kv ...any) *object {
-	o := &object{}
+func Obj(kv ...any) *Object {
+	o := &Object{}
 	for k := 0; k < len(kv); k += 2 {
-		o.set(kv[k].(string), kv[k+1])
+		o.Set(kv[k].(string), kv[k+1])
 	}
 	return o
 }
 
-// set puts value at key: a key written again keeps its place and takes
+// Set puts value at key: a key written again keeps its place and takes
 // the value written last.
-func (o *object) set(key string, value any) {
-	if k := slices.Index(o.keys, key); k >= 0 {
-		o.vals[k] = value
+func (o *Object) Set(key string, value any) {
+	if k := slices.Index(o.Keys, key); k >= 0 {
+		o.Vals[k] = value
 		return
 	}
-	o.keys = append(o.keys, key)
-	o.vals = append(o.vals, value)
+	o.Keys = append(o.Keys, key)
+	o.Vals = append(o.Vals, value)
 }
 
-func (o *object) get(key string) (any, bool) {
-	if k := slices.Index(o.keys, key); k >= 0 {
-		return o.vals[k], true
+func (o *Object) Get(key string) (any, bool) {
+	if k := slices.Index(o.Keys, key); k >= 0 {
+		return o.Vals[k], true
 	}
 	return nil, false
 }
 
-// pyError is an exception of Python: its class and its message.
-type pyError struct{ class, msg string }
+// Error is an exception of Python: its class and its message.
+type Error struct{ Class, Msg string }
 
-func (e *pyError) Error() string { return e.msg }
+func (e *Error) Error() string { return e.Msg }
 
-func valueError(format string, args ...any) error {
-	return &pyError{"ValueError", fmt.Sprintf(format, args...)}
+func ValueError(format string, args ...any) error {
+	return &Error{"ValueError", fmt.Sprintf(format, args...)}
 }
 
-func typeError(format string, args ...any) error {
-	return &pyError{"TypeError", fmt.Sprintf(format, args...)}
+func TypeError(format string, args ...any) error {
+	return &Error{"TypeError", fmt.Sprintf(format, args...)}
 }
 
-// typeName is the name of the Python type of v.
-func typeName(v any) string {
+// TypeName is the name of the Python type of v.
+func TypeName(v any) string {
 	switch v.(type) {
 	case nil:
 		return "NoneType"
 	case bool:
 		return "bool"
-	case pyInt:
+	case Int:
 		return "int"
 	case float64:
 		return "float"
 	case string:
 		return "str"
-	case list:
+	case List:
 		return "list"
-	case *object:
+	case *Object:
 		return "dict"
-	case tuple:
+	case Tuple:
 		return "tuple"
-	case set:
+	case Set:
 		return "FrozenSet"
-	case mapping:
+	case Mapping:
 		return "FrozenMap"
-	case instance:
+	case Instance:
 		return "Instance"
 	}
 	return fmt.Sprintf("%T", v)
 }
 
-// item is v[key], as Python reads it of a string key.
-func item(v any, key string) (any, error) {
+// Item is v[key], as Python reads it of a string key.
+func Item(v any, key string) (any, error) {
 	switch v := v.(type) {
-	case *object:
-		if x, ok := v.get(key); ok {
+	case *Object:
+		if x, ok := v.Get(key); ok {
 			return x, nil
 		}
-		return nil, &pyError{"KeyError", repr(key)}
-	case list:
-		return nil, typeError("list indices must be integers or slices, not str")
+		return nil, &Error{"KeyError", Repr(key)}
+	case List:
+		return nil, TypeError("list indices must be integers or slices, not str")
 	case string:
-		return nil, typeError("string indices must be integers, not 'str'")
+		return nil, TypeError("string indices must be integers, not 'str'")
 	}
-	return nil, typeError("'%s' object is not subscriptable", typeName(v))
+	return nil, TypeError("'%s' object is not subscriptable", TypeName(v))
 }
 
-// length is len(v).
-func length(v any) (int, error) {
+// Length is len(v).
+func Length(v any) (int, error) {
 	switch v := v.(type) {
-	case list:
+	case List:
 		return len(v), nil
-	case *object:
-		return len(v.keys), nil
+	case *Object:
+		return len(v.Keys), nil
 	case string:
 		return utf8.RuneCountInString(v), nil
 	}
-	return 0, typeError("object of type '%s' has no len()", typeName(v))
+	return 0, TypeError("object of type '%s' has no len()", TypeName(v))
 }
 
-// items is what iterating v gives: a list's items, a string's
+// Items is what iterating v gives: a list's items, a string's
 // characters, an object's keys.
-func items(v any) ([]any, error) {
+func Items(v any) ([]any, error) {
 	switch v := v.(type) {
-	case list:
+	case List:
 		return v, nil
-	case *object:
-		out := make([]any, len(v.keys))
-		for k, key := range v.keys {
+	case *Object:
+		out := make([]any, len(v.Keys))
+		for k, key := range v.Keys {
 			out[k] = key
 		}
 		return out, nil
@@ -164,21 +165,21 @@ func items(v any) ([]any, error) {
 		}
 		return out, nil
 	}
-	return nil, typeError("'%s' object is not iterable", typeName(v))
+	return nil, TypeError("'%s' object is not iterable", TypeName(v))
 }
 
-// hashable says whether v may key a dict, the error Python gives if not.
-func hashable(v any) error {
+// Hashable says whether v may key a dict, the error Python gives if not.
+func Hashable(v any) error {
 	switch v.(type) {
-	case list, *object:
-		return typeError("cannot use '%s' as a dict key (unhashable type: '%s')", typeName(v), typeName(v))
+	case List, *Object:
+		return TypeError("cannot use '%s' as a dict key (unhashable type: '%s')", TypeName(v), TypeName(v))
 	}
 	return nil
 }
 
-// equal is Python's ==: a truth value, an integer and a float are equal
+// Equal is Python's ==: a truth value, an integer and a float are equal
 // when their numbers are.
-func equal(a, b any) bool {
+func Equal(a, b any) bool {
 	if x, ok := number(a); ok {
 		y, ok := number(b)
 		return ok && x.Cmp(y) == 0
@@ -189,17 +190,17 @@ func equal(a, b any) bool {
 	case string:
 		b, ok := b.(string)
 		return ok && a == b
-	case list:
-		b, ok := b.(list)
-		return ok && slices.EqualFunc(a, b, equal)
-	case *object:
-		b, ok := b.(*object)
-		if !ok || len(a.keys) != len(b.keys) {
+	case List:
+		b, ok := b.(List)
+		return ok && slices.EqualFunc(a, b, Equal)
+	case *Object:
+		b, ok := b.(*Object)
+		if !ok || len(a.Keys) != len(b.Keys) {
 			return false
 		}
-		for k, key := range a.keys {
-			y, ok := b.get(key)
-			if !ok || !equal(a.vals[k], y) {
+		for k, key := range a.Keys {
+			y, ok := b.Get(key)
+			if !ok || !Equal(a.Vals[k], y) {
 				return false
 			}
 		}
@@ -208,7 +209,7 @@ func equal(a, b any) bool {
 	return false
 }
 
-// number is a bool, a pyInt or a finite float64 as an exact number.
+// number is a bool, an Int or a finite float64 as an exact number.
 func number(v any) (*big.Float, bool) {
 	switch v := v.(type) {
 	case bool:
@@ -216,8 +217,8 @@ func number(v any) (*big.Float, bool) {
 			return big.NewFloat(1), true
 		}
 		return big.NewFloat(0), true
-	case pyInt:
-		return new(big.Float).SetInt(v.n), true
+	case Int:
+		return new(big.Float).SetInt(v.N), true
 	case float64:
 		if math.IsNaN(v) || math.IsInf(v, 0) {
 			return nil, false
@@ -254,8 +255,8 @@ func floatRepr(f float64) string {
 	return s
 }
 
-// strRepr is repr of a string.
-func strRepr(s string) string {
+// StrRepr is repr of a string.
+func StrRepr(s string) string {
 	quote := '\''
 	if strings.Contains(s, "'") && !strings.Contains(s, `"`) {
 		quote = '"'
@@ -289,8 +290,8 @@ func strRepr(s string) string {
 	return b.String()
 }
 
-// repr is Python's repr of v.
-func repr(v any) string {
+// Repr is Python's repr of v.
+func Repr(v any) string {
 	switch v := v.(type) {
 	case nil:
 		return "None"
@@ -299,42 +300,42 @@ func repr(v any) string {
 			return "True"
 		}
 		return "False"
-	case pyInt:
-		return v.n.String()
+	case Int:
+		return v.N.String()
 	case float64:
 		return floatRepr(v)
 	case string:
-		return strRepr(v)
-	case list:
+		return StrRepr(v)
+	case List:
 		return "[" + joinRepr(v) + "]"
-	case *object:
-		parts := make([]string, len(v.keys))
-		for k, key := range v.keys {
-			parts[k] = strRepr(key) + ": " + repr(v.vals[k])
+	case *Object:
+		parts := make([]string, len(v.Keys))
+		for k, key := range v.Keys {
+			parts[k] = StrRepr(key) + ": " + Repr(v.Vals[k])
 		}
 		return "{" + strings.Join(parts, ", ") + "}"
-	case tuple:
+	case Tuple:
 		if len(v) == 1 {
-			return "(" + repr(v[0]) + ",)"
+			return "(" + Repr(v[0]) + ",)"
 		}
 		return "(" + joinRepr(v) + ")"
-	case set:
+	case Set:
 		if len(v) == 0 {
 			return "set()"
 		}
 		return "{" + joinRepr(v) + "}"
-	case mapping:
-		parts := make([]string, len(v.keys))
-		for k := range v.keys {
-			parts[k] = repr(v.keys[k]) + ": " + repr(v.vals[k])
+	case Mapping:
+		parts := make([]string, len(v.Keys))
+		for k := range v.Keys {
+			parts[k] = Repr(v.Keys[k]) + ": " + Repr(v.Vals[k])
 		}
 		return "{" + strings.Join(parts, ", ") + "}"
-	case instance:
-		at := make(list, len(v.at))
+	case Instance:
+		at := make(List, len(v.at))
 		for k, a := range v.at {
 			at[k] = a
 		}
-		return "Instance(" + repr(v.fields) + ", at=" + repr(at) + ")"
+		return "Instance(" + Repr(v.fields) + ", at=" + Repr(at) + ")"
 	}
 	return fmt.Sprint(v)
 }
@@ -342,21 +343,21 @@ func repr(v any) string {
 func joinRepr(vs []any) string {
 	parts := make([]string, len(vs))
 	for k, v := range vs {
-		parts[k] = repr(v)
+		parts[k] = Repr(v)
 	}
 	return strings.Join(parts, ", ")
 }
 
-// str is Python's str of v: a string itself, anything else its repr.
-func str(v any) string {
+// Str is Python's str of v: a string itself, anything else its repr.
+func Str(v any) string {
 	if s, ok := v.(string); ok {
 		return s
 	}
-	return repr(v)
+	return Repr(v)
 }
 
-// dumps is json.dumps(v, ensure_ascii=False).
-func dumps(v any) string {
+// Dumps is json.dumps(v, ensure_ascii=False).
+func Dumps(v any) string {
 	var b strings.Builder
 	writeJSON(&b, v)
 	return b.String()
@@ -368,8 +369,8 @@ func writeJSON(b *strings.Builder, v any) {
 		b.WriteString("null")
 	case bool:
 		b.WriteString(strconv.FormatBool(v))
-	case pyInt:
-		b.WriteString(v.n.String())
+	case Int:
+		b.WriteString(v.N.String())
 	case float64:
 		switch {
 		case math.IsNaN(v):
@@ -383,7 +384,7 @@ func writeJSON(b *strings.Builder, v any) {
 		}
 	case string:
 		writeJSONString(b, v)
-	case list:
+	case List:
 		b.WriteByte('[')
 		for k, x := range v {
 			if k > 0 {
@@ -392,19 +393,19 @@ func writeJSON(b *strings.Builder, v any) {
 			writeJSON(b, x)
 		}
 		b.WriteByte(']')
-	case *object:
+	case *Object:
 		b.WriteByte('{')
-		for k, key := range v.keys {
+		for k, key := range v.Keys {
 			if k > 0 {
 				b.WriteString(", ")
 			}
 			writeJSONString(b, key)
 			b.WriteString(": ")
-			writeJSON(b, v.vals[k])
+			writeJSON(b, v.Vals[k])
 		}
 		b.WriteByte('}')
 	default:
-		panic(fmt.Sprintf("nlglue: %T is no JSON", v))
+		panic(fmt.Sprintf("pyvalue: %T is no JSON", v))
 	}
 }
 
@@ -441,26 +442,26 @@ func writeJSONString(b *strings.Builder, s string) {
 
 var tags = []string{"tuple", "set", "map"}
 
-// fromWire is the value wire encodes.
-func fromWire(wire any) (any, error) {
+// FromWire is the value wire encodes.
+func FromWire(wire any) (any, error) {
 	switch w := wire.(type) {
-	case nil, bool, pyInt, string:
+	case nil, bool, Int, string:
 		return w, nil
 	case float64:
 		if !math.IsNaN(w) && !math.IsInf(w, 0) {
 			return w + 0.0, nil
 		}
-	case *object:
+	case *Object:
 		if v, ok, err := instanceOf(w); ok || err != nil {
 			return v, err
 		}
-		if len(w.keys) == 1 && slices.Contains(tags, w.keys[0]) {
-			if xs, ok := w.vals[0].(list); ok {
-				switch w.keys[0] {
+		if len(w.Keys) == 1 && slices.Contains(tags, w.Keys[0]) {
+			if xs, ok := w.Vals[0].(List); ok {
+				switch w.Keys[0] {
 				case "tuple":
-					out := make(tuple, len(xs))
+					out := make(Tuple, len(xs))
 					for k, x := range xs {
-						v, err := fromWire(x)
+						v, err := FromWire(x)
 						if err != nil {
 							return nil, err
 						}
@@ -468,14 +469,14 @@ func fromWire(wire any) (any, error) {
 					}
 					return out, nil
 				case "set":
-					out := set{}
+					out := Set{}
 					var seen []string
 					for _, x := range xs {
-						v, err := fromWire(x)
+						v, err := FromWire(x)
 						if err != nil {
 							return nil, err
 						}
-						if key := kindKey(v); !slices.Contains(seen, key) {
+						if key := KindKey(v); !slices.Contains(seen, key) {
 							seen = append(seen, key)
 							out = append(out, v)
 						}
@@ -489,22 +490,22 @@ func fromWire(wire any) (any, error) {
 			}
 		}
 	}
-	return nil, valueError("%s is not a value in the tagged encoding: a scalar, or one of ['tuple', 'set', 'map', 'instance'] as the only key", repr(wire))
+	return nil, ValueError("%s is not a value in the tagged encoding: a scalar, or one of ['tuple', 'set', 'map', 'instance'] as the only key", Repr(wire))
 }
 
 // instanceOf is the instance w encodes, ok false when it encodes none.
-func instanceOf(w *object) (any, bool, error) {
-	if len(w.keys) != 1 || w.keys[0] != "instance" {
+func instanceOf(w *Object) (any, bool, error) {
+	if len(w.Keys) != 1 || w.Keys[0] != "instance" {
 		return nil, false, nil
 	}
-	r, ok := w.vals[0].(*object)
+	r, ok := w.Vals[0].(*Object)
 	if !ok || !sameKeys(r, "fields", "at", "views") {
 		return nil, false, nil
 	}
-	fields, _ := r.get("fields")
-	at, _ := r.get("at")
-	views, _ := r.get("views")
-	pairs, ok := fields.(list)
+	fields, _ := r.Get("fields")
+	at, _ := r.Get("at")
+	views, _ := r.Get("views")
+	pairs, ok := fields.(List)
 	if !ok || !allPairs(pairs) || !allStrings(at) || !allStrings(views) {
 		return nil, false, nil
 	}
@@ -513,30 +514,30 @@ func instanceOf(w *object) (any, bool, error) {
 		return nil, true, err
 	}
 	var names []string
-	for _, a := range at.(list) {
+	for _, a := range at.(List) {
 		if !slices.Contains(names, a.(string)) {
 			names = append(names, a.(string))
 		}
 	}
 	sort.Strings(names)
-	return instance{m, names}, true, nil
+	return Instance{m, names}, true, nil
 }
 
-func sameKeys(o *object, keys ...string) bool {
-	if len(o.keys) != len(keys) {
+func sameKeys(o *Object, keys ...string) bool {
+	if len(o.Keys) != len(keys) {
 		return false
 	}
 	for _, k := range keys {
-		if !slices.Contains(o.keys, k) {
+		if !slices.Contains(o.Keys, k) {
 			return false
 		}
 	}
 	return true
 }
 
-func allPairs(xs list) bool {
+func allPairs(xs List) bool {
 	for _, x := range xs {
-		if p, ok := x.(list); !ok || len(p) != 2 {
+		if p, ok := x.(List); !ok || len(p) != 2 {
 			return false
 		}
 	}
@@ -544,7 +545,7 @@ func allPairs(xs list) bool {
 }
 
 func allStrings(v any) bool {
-	xs, ok := v.(list)
+	xs, ok := v.(List)
 	if !ok {
 		return false
 	}
@@ -556,113 +557,113 @@ func allStrings(v any) bool {
 	return true
 }
 
-func mappingOf(pairs list) (mapping, error) {
-	var m mapping
+func mappingOf(pairs List) (Mapping, error) {
+	var m Mapping
 	var seen []string
 	for _, p := range pairs {
-		k, err := fromWire(p.(list)[0])
+		k, err := FromWire(p.(List)[0])
 		if err != nil {
-			return mapping{}, err
+			return Mapping{}, err
 		}
-		v, err := fromWire(p.(list)[1])
+		v, err := FromWire(p.(List)[1])
 		if err != nil {
-			return mapping{}, err
+			return Mapping{}, err
 		}
-		key := kindKey(k)
+		key := KindKey(k)
 		if at := slices.Index(seen, key); at >= 0 {
-			m.keys[at], m.vals[at] = k, v
+			m.Keys[at], m.Vals[at] = k, v
 			continue
 		}
 		seen = append(seen, key)
-		m.keys, m.vals = append(m.keys, k), append(m.vals, v)
+		m.Keys, m.Vals = append(m.Keys, k), append(m.Vals, v)
 	}
 	return m, nil
 }
 
-// kindKey tells values apart by kind and content (csdfbmc.values.kind_key).
-func kindKey(v any) string {
+// KindKey tells values apart by kind and content (csdfbmc.values.kind_key).
+func KindKey(v any) string {
 	switch v := v.(type) {
-	case tuple:
+	case Tuple:
 		keys := make([]string, len(v))
 		for k, x := range v {
-			keys[k] = kindKey(x)
+			keys[k] = KindKey(x)
 		}
 		return "tuple(" + strings.Join(keys, ",") + ")"
-	case set:
+	case Set:
 		keys := make([]string, len(v))
 		for k, x := range v {
-			keys[k] = kindKey(x)
+			keys[k] = KindKey(x)
 		}
 		sort.Strings(keys)
 		return "set(" + strings.Join(keys, ",") + ")"
-	case mapping:
+	case Mapping:
 		return mappingKey(v)
-	case instance:
+	case Instance:
 		return mappingKey(v.fields)
 	case float64:
 		return "float:" + floatRepr(v+0.0)
 	}
-	return typeName(v) + ":" + repr(v)
+	return TypeName(v) + ":" + Repr(v)
 }
 
-func mappingKey(m mapping) string {
-	keys := make([]string, len(m.keys))
-	for k := range m.keys {
-		keys[k] = kindKey(m.keys[k]) + "=" + kindKey(m.vals[k])
+func mappingKey(m Mapping) string {
+	keys := make([]string, len(m.Keys))
+	for k := range m.Keys {
+		keys[k] = KindKey(m.Keys[k]) + "=" + KindKey(m.Vals[k])
 	}
 	sort.Strings(keys)
 	return "map(" + strings.Join(keys, ",") + ")"
 }
 
-// toWire is the tagged encoding of v, a value a lifted form holds.
-func toWire(v any) (any, error) {
+// ToWire is the tagged encoding of v, a value a lifted form holds.
+func ToWire(v any) (any, error) {
 	switch v := v.(type) {
-	case nil, bool, pyInt, string:
+	case nil, bool, Int, string:
 		return v, nil
 	case float64:
 		if math.IsNaN(v) || math.IsInf(v, 0) {
-			return nil, typeError("%s is not a value the protocol carries: a float is finite", floatRepr(v))
+			return nil, TypeError("%s is not a value the protocol carries: a float is finite", floatRepr(v))
 		}
 		return v + 0.0, nil
-	case *object:
-		pairs := make(list, len(v.keys))
-		for k, key := range v.keys {
-			w, err := toWire(v.vals[k])
+	case *Object:
+		pairs := make(List, len(v.Keys))
+		for k, key := range v.Keys {
+			w, err := ToWire(v.Vals[k])
 			if err != nil {
 				return nil, err
 			}
-			pairs[k] = list{key, w}
+			pairs[k] = List{key, w}
 		}
-		return obj("map", pairs), nil
+		return Obj("map", pairs), nil
 	}
-	return nil, typeError("%s is not a value the protocol carries: integers, finite floats, strings, booleans, null, tuples, sets and maps", repr(v))
+	return nil, TypeError("%s is not a value the protocol carries: integers, finite floats, strings, booleans, null, tuples, sets and maps", Repr(v))
 }
 
-// formValues is form with each literal, an object of the one key value,
+// FormValues is form with each literal, an object of the one key value,
 // mapped by value (csdfbmc.protocol.form_values).
-func formValues(form any, value func(any) (any, error)) (any, error) {
+func FormValues(form any, value func(any) (any, error)) (any, error) {
 	switch f := form.(type) {
-	case *object:
-		if len(f.keys) == 1 && f.keys[0] == "value" {
-			v, err := value(f.vals[0])
+	case *Object:
+		if len(f.Keys) == 1 && f.Keys[0] == "value" {
+			v, err := value(f.Vals[0])
 			if err != nil {
 				return nil, err
 			}
-			return obj("value", v), nil
+			return Obj("value", v), nil
 		}
-		out := &object{}
-		for k, key := range f.keys {
-			v, err := formValues(f.vals[k], value)
+		out := &Object{}
+		for k, key := range f.Keys {
+			v, err := FormValues(f.Vals[k], value)
 			if err != nil {
 				return nil, err
 			}
-			out.set(key, v)
+			out.Set(key, v)
 		}
 		return out, nil
-	case list:
-		out := make(list, len(f))
+	case List:
+		out := make(List, len(f))
 		for k, x := range f {
-			v, err := formValues(x, value)
+			v, err := FormValues(x, value)
 			if err != nil {
 				return nil, err
 			}
