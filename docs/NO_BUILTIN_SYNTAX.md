@@ -904,7 +904,9 @@ release" in these documents is step 5:
 4. **Minor.** `csdflint -rewrite` also writes ` ∧ ` as `and`, a `${term}`
    hole as `index` and `field`, and an `any_value` for every variable a post leaves free, so
    the rewritten diagram means under step 5 what the original means now.
-   Results do not change.
+   Results do not change. A `${term}` hole inside an atom is written as it
+   is until how its hole is named is decided with item 14 of the
+   Implementation order (item 12).
 5. **Major.** The parser refuses ` ∧ ` and `${term}`, naming the csdflint
    mode; every tool that reads clause structure (Tools) requires a glue
    and refuses with exit 2 without one; a post keeps every variable it
