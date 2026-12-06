@@ -88,20 +88,22 @@ func printRewrites(lines []string, rewrites []rewrite) string {
 }
 
 // switchDirective is line, where the directive d is written, without the
-// representation d names when that is name, and blank when it is another.
+// representation d names when that is name, and blank when it is another;
+// its columns counted without the CR of a CRLF, which it keeps.
 func switchDirective(line string, d directiveElement, name string) (string, error) {
 	if d.directiveOf().Representation != name {
 		return "", nil
 	}
-	at, err := ByteOffset(line, d.Position().Col)
+	written, cr := strings.CutSuffix(line, "\r")
+	at, err := ByteOffset(written, d.Position().Col)
 	if err != nil {
 		return "", err
 	}
-	body, err := ByteOffset(line, d.directiveOf().BodyCol)
+	body, err := ByteOffset(written, d.directiveOf().BodyCol)
 	if err != nil {
 		return "", err
 	}
-	return line[:at] + "' " + d.marker() + " " + line[body:], nil
+	return written[:at] + "' " + d.marker() + " " + written[body:] + crIf(cr), nil
 }
 
 // switchLabel is the rewrite of the label l, written on written, with its

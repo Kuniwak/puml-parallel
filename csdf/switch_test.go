@@ -193,3 +193,35 @@ func TestSwitchPrintsEachRepresentationOfTheExampleAsADiagram(t *testing.T) {
 		})
 	}
 }
+
+func TestSwitchDirectiveCountsColumnsWithoutTheCROfACRLF(t *testing.T) {
+	const line = "' CSDF-HINT-UNCHANGED/python F = n\r"
+	tests := map[string]struct {
+		bodyCol int
+		want    string
+		wantErr string
+	}{
+		"its body, the CR kept":        {bodyCol: 30, want: "' CSDF-HINT-UNCHANGED F = n\r"},
+		"the column of the CR refused": {bodyCol: 36, wantErr: "the line has no column 36"},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			d := &UnchangedSyntax{Pos: Pos{Line: 1, Col: 1}, Directive: Directive{Representation: "python", BodyCol: tt.bodyCol}}
+
+			// Execute
+			got, err := switchDirective(line, d, "python")
+
+			// Assert
+			if tt.wantErr != "" {
+				if err == nil || !strings.Contains(err.Error(), tt.wantErr) {
+					t.Errorf("switchDirective() error = %v, want one telling %q", err, tt.wantErr)
+				}
+				return
+			}
+			if err != nil || got != tt.want {
+				t.Errorf("switchDirective() = %q, %v, want %q", got, err, tt.want)
+			}
+		})
+	}
+}
