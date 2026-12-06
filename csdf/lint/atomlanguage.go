@@ -21,6 +21,27 @@ const (
 // could not answer, or answered with one.
 type AtomLint func(atom clause.AtomWire, role Role) (string, error)
 
+// Glue is what the rule of a glue's language asks of it: whether it
+// answers lint, its language, and its answer to lint (glue.Client).
+type Glue interface {
+	Supports(op string) bool
+	Language() string
+	Lint(atom clause.AtomWire, role string) (string, error)
+}
+
+// GlueRule is the rule of the language of the glue g: AtomNotInLanguageRule
+// asking g, its failures to fail, when g answers lint, and
+// AtomLanguageUncheckedRule when it does not.
+func GlueRule(g Glue, fail func(error)) Rule {
+	if !g.Supports("lint") {
+		return AtomLanguageUncheckedRule{Language: g.Language()}
+	}
+	return AtomNotInLanguageRule{
+		Lint: func(atom clause.AtomWire, role Role) (string, error) { return g.Lint(atom, string(role)) },
+		Fail: fail,
+	}
+}
+
 // AtomNotInLanguageRule reports an atom the glue does not read. It is the
 // one rule that consults the language of the atoms, and only when a glue is
 // given: a glue answers without values, so nothing is evaluated and no state

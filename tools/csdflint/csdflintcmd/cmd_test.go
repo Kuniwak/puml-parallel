@@ -224,10 +224,10 @@ func TestNewMainFuncReportsTheAtomsTheGlueDoesNotRead(t *testing.T) {
 }
 
 func TestNewMainFuncSaysTheAtomsAreNotCheckedOfAGlueThatDoesNotAnswerLint(t *testing.T) {
-	// Arrange
+	// Setup
 	glue := `sh -c 'read line; echo "{\"language\": \"fake\", \"protocol\": 3}"; cat > /dev/null'`
 
-	// Act
+	// Execute
 	exitStatus, spy := run("-evaluator", glue, filepath.Join("testdata", "atoms.puml"))
 
 	// Assert
