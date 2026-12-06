@@ -187,7 +187,11 @@ func TestDecorateShouldLabelTheStartAndTheEnd(t *testing.T) {
 
 func TestDecorateShouldEscapeCreole(t *testing.T) {
 	tests := map[string]struct{ text, want string }{
-		"the marks a label reads": {text: "a // b < c -- d", want: "a ~// b ~< c ~-- d"},
+		"the marks a label reads": {text: "a // b < c -- d", want: "a ~// b &#60; c ~-- d"},
+		// ~< does not keep a < from opening a code point or a stereotype.
+		"a code point and a stereotype": {text: "<U+0041> <<x>>", want: "&#60;U+0041> &#60;&#60;x>>"},
+		// A backslash before n, l, r or ~ would break the line or escape the ~.
+		"a backslash that would break the line": {text: `a\lb \~`, want: `a&#92;lb &#92;&#126;`},
 		// PlantUML draws ==, ^^ and ~ in a label as written, and a ~ before
 		// them as a ~ too.
 		"what a label draws as written": {text: "a == b ^^ c", want: "a == b ^^ c"},
