@@ -117,6 +117,9 @@ func TestTheWalkOfTheConedDiagramFindsWhatTheWalkWithConeFinds(t *testing.T) {
 		}
 		return out
 	}
+	if diff := cmp.Diff(map[string][]string{ConeAnnotation: {"k"}}, got.Removed); diff != "" {
+		t.Errorf("removed (-want +got):\n%s", diff)
+	}
 	if got.States != want.States || len(traces(got)) == 0 || !cmp.Equal(traces(want), traces(got)) {
 		t.Errorf("coned: %d states, deadlocks %v; with --cone: %d, %v", got.States, traces(got), want.States, traces(want))
 	}

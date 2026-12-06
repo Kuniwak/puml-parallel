@@ -22,7 +22,11 @@ type Result struct {
 	Violations   []Violation
 	EmptyPosts   int
 	LeftOut      []string
-	Stats        []EdgeStats
+	// Removed are the variables each pass removed from the diagram, by the
+	// pass's name (core.Diagram.Removed): not in the model, rather than
+	// absent; nil when no pass says so.
+	Removed map[string][]string
+	Stats   []EdgeStats
 }
 
 // EdgeStats is what the walk took at an edge (csdfbmc/explore.py,

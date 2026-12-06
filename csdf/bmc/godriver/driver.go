@@ -151,6 +151,9 @@ func Explore(m model.Model, maxStates, jobs int) (*report.Result, error) {
 	}
 	x.result.Truncated = x.frontier.Truncated
 	x.result.States = x.frontier.Len()
+	if r, ok := m.(model.Removed); ok {
+		x.result.Removed = r.Removed()
+	}
 	return &x.result, nil
 }
 

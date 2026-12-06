@@ -141,6 +141,7 @@ func newUnbounded(m *Model, checks glue.Checks, side Side, opts Options) (*walk,
 	}
 	w := walkOver(m, checks, side, opts, typeSet{types: checks.Types}, setOf(left))
 	w.result.LeftOut = left
+	w.result.Removed = m.removed
 	if opts.Stats {
 		w.ev.obs = newCounter()
 	}

@@ -618,7 +618,7 @@ class Diagram:
     def removed(self) -> dict[str, list[str]]:
         """The variables each pass removed from the diagram, by the pass's
         name, as its annotation says ({"removed": [...]})."""
-        return {p: list(a["removed"]) for p, a in self.annotations.items() if isinstance(a, dict) and "removed" in a}
+        return {p: list(a["removed"]) for p, a in sorted(self.annotations.items()) if isinstance(a, dict) and "removed" in a}
 
     @classmethod
     def from_json(cls, d: dict) -> "Diagram":
