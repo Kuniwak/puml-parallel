@@ -1,12 +1,14 @@
 {
   "name": "csdf-web-tests",
   "private": true,
-  "description": "Tests of the JavaScript of the web pages (tools/replweb/assets) and of the TypeScript renderer of laid-out drawings (puml/svg), run with node --test.",
+  "description": "Tests of the TypeScript of the web pages (tools/replweb/assets), type-checked by tsc, and of the TypeScript renderer of laid-out drawings (puml/svg), run with node --test.",
   "type": "commonjs",
   "scripts": {
-    "test": "node --test --test-global-setup=tools/replweb/assets/test/setup.js \"tools/**/*.test.js\" \"puml/**/*.test.ts\""
+    "test": "tsc -p tools/replweb/assets/test && node --test --test-global-setup=tools/replweb/assets/test/setup.js \"tools/**/*.test.js\" \"puml/**/*.test.ts\""
   },
   "devDependencies": {
+    "@types/jsdom": "30.0.0",
+    "@types/node": "26.6.11",
     "jsdom": "31.0.1",
     "typescript": "7.0.2"
   }

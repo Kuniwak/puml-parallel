@@ -101,8 +101,6 @@ interface Repl {
 }
 
 declare var CSDFREPL: CsdfRepl;
-// module is CommonJS's, where Node's tests load a script; a page has none.
-declare var module: { exports: unknown } | undefined;
 declare var CSDFREPL_MESSAGES: Messages;
 // csdfrepl is the animator of the page csdfreplweb writes (page.ts).
 declare var csdfrepl: Repl | undefined;
