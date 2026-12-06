@@ -1,4 +1,4 @@
-package csdflayoutsvgcmd
+package pumllayoutsvgcmd
 
 import (
 	"encoding/json"
@@ -22,13 +22,13 @@ func NewMainFunc() cli.MainFunc[*Options] {
 
 		var doc layout.Doc
 		if err := json.Unmarshal(opts.Bytes, &doc); err != nil {
-			return fmt.Errorf("the input is no JSON csdflayout writes: %v", err)
+			return fmt.Errorf("the input is no JSON pumllayout writes: %v", err)
 		}
 		if doc.Kind != layout.DocKind {
 			return fmt.Errorf("the input is of the kind %q, not %q", doc.Kind, layout.DocKind)
 		}
 		if doc.Version != layout.DocVersion {
-			return fmt.Errorf("the input is of version %d, and this csdflayoutsvg reads version %d", doc.Version, layout.DocVersion)
+			return fmt.Errorf("the input is of version %d, and this pumllayoutsvg reads version %d", doc.Version, layout.DocVersion)
 		}
 		out, err := svg.RenderBy(opts.JSCmd, opts.Bytes, inout.Stderr)
 		if err != nil {

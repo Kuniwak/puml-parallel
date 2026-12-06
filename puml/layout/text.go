@@ -106,7 +106,7 @@ func measure(lines []creole.Line, size float64, base creole.Style) block {
 			bl.w += textWidth(sp.Text, spanSize, st.Bold, st.Mono)
 			bl.spans = append(bl.spans, TextSpan{
 				Text: sp.Text, Bold: st.Bold, Italic: st.Italic, Underline: st.Underline,
-				Strike: st.Strike, Mono: st.Mono, Color: st.Color, Size: st.Size,
+				Strike: st.Strike, Wave: st.Wave, Mono: st.Mono, Color: st.Color, Size: st.Size,
 			})
 		}
 		bl.h = bl.size * lineSpacing
@@ -129,6 +129,7 @@ func merge(base, s creole.Style) creole.Style {
 	out.Italic = base.Italic || s.Italic
 	out.Underline = base.Underline || s.Underline
 	out.Strike = base.Strike || s.Strike
+	out.Wave = base.Wave || s.Wave
 	out.Mono = base.Mono || s.Mono
 	if s.Color != "" {
 		out.Color = s.Color

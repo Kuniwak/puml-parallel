@@ -109,7 +109,7 @@ Options:
 			fmt.Fprintf(w, `
 Examples:
   $ csdftutor -lang ja docs/tutorial/ja/scenario.json > tutorial.html
-  $ csdftutor -puml-exec "sh -c 'csdflayout | csdflayoutsvg'" docs/tutorial/en/scenario.json > tutorial.html
+  $ csdftutor -puml-exec "sh -c 'pumllayout | pumllayoutsvg'" docs/tutorial/en/scenario.json > tutorial.html
   $ csdftutor -engine csdfreplweb-engine_9.0.0.wasm.gz docs/tutorial/en/scenario.json > tutorial.html
 `)
 		}

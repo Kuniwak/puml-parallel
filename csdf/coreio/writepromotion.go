@@ -77,7 +77,11 @@ func WritePromotion(w WrittenPromotion) (string, error) {
 		if !ok {
 			label = mode
 		}
-		fmt.Fprintf(&b, "state %q as %s {\n", label, mode)
+		name, err := stateName(label)
+		if err != nil {
+			return "", fmt.Errorf("coreio.WritePromotion: the label %q of the state %s %w", label, mode, err)
+		}
+		fmt.Fprintf(&b, "state %s as %s {\n", name, mode)
 		writeVars(&b, "  ", d, mode)
 		for _, m := range mapNames {
 			alias, ok := w.aliases[mode][m]
@@ -85,7 +89,11 @@ func WritePromotion(w WrittenPromotion) (string, error) {
 				continue
 			}
 			f := w.family(m)
-			fmt.Fprintf(&b, "  state %q as %s <<promote>>", fmt.Sprintf("%s : (%s : %s) ⇸ %s", f.Map, f.ID, f.Key, f.Val), alias)
+			title, err := stateName(fmt.Sprintf("%s : (%s : %s) ⇸ %s", f.Map, f.ID, f.Key, f.Val))
+			if err != nil {
+				return "", fmt.Errorf("coreio.WritePromotion: the map %s %w", f.Map, err)
+			}
+			fmt.Fprintf(&b, "  state %s as %s <<promote>>", title, alias)
 			if w.includeIn[m] != mode {
 				b.WriteString("\n")
 				continue
@@ -103,10 +111,10 @@ func WritePromotion(w WrittenPromotion) (string, error) {
 		}
 	}
 	for _, n := range append(syncs, constrains...) {
-		fmt.Fprintf(&b, "note as %s\n  %s\nend note\n", n.id, n.line)
+		fmt.Fprintf(&b, "note as %s\n  %s\nend note\n", n.id, noteLine(n.line))
 	}
 	for _, a := range d.Assumes {
-		fmt.Fprintf(&b, "note as %s\n  assume %s\nend note\n", a.ID, a.Text)
+		fmt.Fprintf(&b, "note as %s\n  %s\nend note\n", a.ID, noteLine("assume "+a.Text))
 	}
 	writeChannels(&b, d.Channels)
 	b.WriteString("@enduml\n")

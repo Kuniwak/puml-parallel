@@ -1,7 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="275.91" height="444.7" viewBox="0 0 275.91 444.7" font-family="Helvetica, Arial, &apos;Hiragino Sans&apos;, &apos;Noto Sans CJK JP&apos;, sans-serif" font-size="13">
+<svg xmlns="http://www.w3.org/2000/svg" width="321.76" height="444.7" viewBox="0 0 321.76 444.7" font-family="Helvetica, Arial, &apos;Hiragino Sans&apos;, &apos;Noto Sans CJK JP&apos;, sans-serif" font-size="13">
 <g class="entity" id="ent0001" data-qualified-name="a" data-source-line="2">
 <rect x="69.56" y="166" width="194.35" height="91.6" rx="10" ry="10" fill="#F1F1F1" stroke="#181818" stroke-width="0.5"/>
-<text x="142.31" y="186" font-size="14" textLength="48.85" lengthAdjust="spacing" xml:space="preserve"><tspan>Say &quot;hi&quot;</tspan></text>
+<text x="110.56" y="186" font-size="14" textLength="112.35" lengthAdjust="spacing" xml:space="preserve"><tspan>Say \hi |~| [[x]] </tspan><tspan text-decoration="underline" fill="#00F">b</tspan><tspan> ~</tspan></text>
 <text x="131.33" y="204.2" font-size="14" textLength="70.81" lengthAdjust="spacing" xml:space="preserve"><tspan>second line</tspan></text>
 <line x1="69.56" y1="214.4" x2="263.91" y2="214.4" fill="none" stroke="#181818" stroke-width="0.5"/>
 <text x="79.56" y="232.4" font-size="12" textLength="6" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#0b57d0">x</tspan></text>
@@ -28,13 +28,13 @@
 <g class="link" id="lnk0002" data-entity-1="ent0001" data-entity-2="ent0002" data-source-line="7">
 <path d="M166.74 257.6L166.74 293.6L166.74 310.5L166.74 337.5" fill="none" stroke="#181818" stroke-width="1"/>
 <polygon points="166.74,346.5 163.24,337.5 170.24,337.5" fill="#181818" stroke="#181818" stroke-width="1"/>
-<text x="171.74" y="306.6" font-size="13" textLength="73.72" lengthAdjust="spacing" xml:space="preserve"><tspan>a &lt; b &amp; c &gt; d</tspan></text>
+<text x="171.74" y="306.6" font-size="13" textLength="138.02" lengthAdjust="spacing" xml:space="preserve"><tspan>a &lt; b &amp; c &gt; d </tspan><tspan text-decoration="wavy underline">wave</tspan><tspan> ****z</tspan></text>
 </g>
 <g class="link" id="lnk0003" data-entity-1="ent0002" data-entity-2="ent0004" data-source-line="8">
 <path d="M166.74 376.7L166.74 403.7" fill="none" stroke="#181818" stroke-width="1"/>
 <polygon points="166.74,412.7 163.24,403.7 170.24,403.7" fill="#181818" stroke="#181818" stroke-width="1"/>
 </g>
 <g class="title" id="title">
-<text x="44.57" y="26" font-size="14" textLength="186.77" lengthAdjust="spacing" xml:space="preserve"><tspan font-weight="bold">Every</tspan><tspan font-weight="bold"> mark &amp; &quot;quote&quot; &lt;it&apos;s&gt;</tspan></text>
+<text x="67.49" y="26" font-size="14" textLength="186.77" lengthAdjust="spacing" xml:space="preserve"><tspan font-weight="bold">Every</tspan><tspan font-weight="bold"> mark &amp; &quot;quote&quot; &lt;it&apos;s&gt;</tspan></text>
 </g>
 </svg>

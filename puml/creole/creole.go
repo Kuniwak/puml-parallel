@@ -1,14 +1,16 @@
 // Package creole reads the inline markup of PlantUML's Creole that a label
 // of a state diagram may hold: line breaks (\n, \l, \r), the tags <b>, <i>,
 // <u>, <s>, <color:…>, <size:…> and <back:…>, the wiki markers **, //, "",
-// __ and --, and the escape ~ (so ~~ is a ~, as csdfdecorate writes it). What is not markup is text, so a label
-// that holds none reads as written.
+// __, -- and ~~, links ([[target label]]), decimal character references (&#126;), and the escape ~ before one of the characters PlantUML escapes
+// (escapable). What is not markup is text, so a label that holds none reads
+// as written.
 package creole
 
 import (
 	"regexp"
 	"strconv"
 	"strings"
+	"unicode/utf8"
 )
 
 // Align is how a line is aligned in its block.
@@ -27,6 +29,7 @@ type Style struct {
 	Italic    bool    `json:"italic,omitempty"`
 	Underline bool    `json:"underline,omitempty"`
 	Strike    bool    `json:"strike,omitempty"`
+	Wave      bool    `json:"wave,omitempty"`
 	Mono      bool    `json:"mono,omitempty"`
 	Color     string  `json:"color,omitempty"`
 	Back      string  `json:"back,omitempty"`
@@ -49,6 +52,14 @@ type Line struct {
 var (
 	colourValue = regexp.MustCompile(`^(#[0-9A-Fa-f]{3,8}|[A-Za-z]+)$`)
 	sizeValue   = regexp.MustCompile(`^[0-9]+(\.[0-9]+)?$`)
+	// link is a link, "[[target{tooltip} label]]", which PlantUML draws as
+	// its label, or as its target when it has none, the label read as
+	// text: a target of no space or bracket, a tooltip, and a label
+	// starting with no space, the spaces after the [[ and before the ]]
+	// left out.
+	link = regexp.MustCompile(`^\[\[\s*([^\s\[\]{}]+)(?:\{[^{}]*\})?(?: ([^\s\[\]][^\[\]]*?))?\s*\]\]`)
+	// decimalReference is a decimal character reference.
+	decimalReference = regexp.MustCompile(`^&#([0-9]{1,7});`)
 )
 
 // markers are the wiki markers, each with the style it toggles.
@@ -61,7 +72,16 @@ var markers = []struct {
 	{`""`, func(s *Style) { s.Mono = !s.Mono }},
 	{"__", func(s *Style) { s.Underline = !s.Underline }},
 	{"--", func(s *Style) { s.Strike = !s.Strike }},
+	{"~~", func(s *Style) { s.Wave = !s.Wave }},
 }
+
+// linkColour is the colour PlantUML draws a link in.
+const linkColour = "#00F"
+
+// escapable are the characters a ~ makes text of. PlantUML draws a ~
+// before any other character as written, so ~~ is two tildes and the
+// internal choice |~| is drawn as itself.
+const escapable = "\"#*-./<[]_"
 
 // frame is an open tag: its name and the style before it.
 type frame struct {
@@ -106,10 +126,29 @@ func (p *parser) step(s string, i int) int {
 	case strings.HasPrefix(rest, `\r`):
 		p.breakLine(Right)
 		return i + 2
-	case strings.HasPrefix(rest, "~") && len(rest) > 1:
-		r, size := firstRune(rest[1:])
-		p.text.WriteString(r)
-		return i + 1 + size
+	case strings.HasPrefix(rest, `\~`):
+		p.text.WriteByte('~')
+		return i + 2
+	case len(rest) > 1 && rest[0] == '~' && strings.IndexByte(escapable, rest[1]) >= 0:
+		p.text.WriteByte(rest[1])
+		return i + 2
+	case strings.HasPrefix(rest, "[["):
+		if m := link.FindStringSubmatch(rest); m != nil {
+			p.flush()
+			text := m[2]
+			if text == "" {
+				text = m[1]
+			}
+			style := p.style
+			style.Color, style.Underline = linkColour, true
+			p.spans = append(p.spans, Span{Text: text, Style: style})
+			return i + len(m[0])
+		}
+	case strings.HasPrefix(rest, "&#"):
+		if r, n := reference(rest); n > 0 {
+			p.text.WriteRune(r)
+			return i + n
+		}
 	case strings.HasPrefix(rest, "<"):
 		if n := p.tag(rest); n > 0 {
 			return i + n
@@ -132,7 +171,8 @@ func (p *parser) step(s string, i int) int {
 }
 
 // closedOnLine tells whether mark is written again in rest before the line
-// ends.
+// ends, after one character at least: PlantUML reads a pair of marks with
+// nothing between as text.
 func closedOnLine(rest, mark string) bool {
 	end := len(rest)
 	for _, br := range []string{`\n`, `\l`, `\r`} {
@@ -140,7 +180,26 @@ func closedOnLine(rest, mark string) bool {
 			end = j
 		}
 	}
-	return strings.Contains(rest[:end], mark)
+	if end == 0 {
+		return false
+	}
+	_, size := firstRune(rest)
+	return size <= end && strings.Contains(rest[size:end], mark)
+}
+
+// reference reads the decimal character reference "&#NNN;" rest starts
+// with and answers its character and length, or a length 0 when rest starts
+// with none: PlantUML reads no other reference.
+func reference(rest string) (rune, int) {
+	m := decimalReference.FindStringSubmatch(rest)
+	if m == nil {
+		return 0, 0
+	}
+	n, err := strconv.Atoi(m[1])
+	if err != nil || !utf8.ValidRune(rune(n)) || n > utf8.MaxRune {
+		return 0, 0
+	}
+	return rune(n), len(m[0])
 }
 
 func firstRune(s string) (string, int) {

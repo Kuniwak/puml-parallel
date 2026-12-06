@@ -81,7 +81,7 @@ func TestWriteTheSheet(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer f.Close()
-	if err := WriteSheet(f, "csdflayout: every diagram of the repository", rows); err != nil {
+	if err := WriteSheet(f, "pumllayout: every diagram of the repository", rows); err != nil {
 		t.Fatal(err)
 	}
 	faulty := 0

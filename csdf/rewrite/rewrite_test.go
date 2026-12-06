@@ -33,6 +33,10 @@ func TestRewriteRaisesAMarkerVersionTheGlueStillReads(t *testing.T) {
 			source: "@startuml\r\nstate \"A\" as a\r\na : n ; Nat\r\n[*] --> a : @eq(n', n)\r\n@enduml\r\n",
 			want:   "@startuml\r\n' CSDF-LANGUAGE go 2\r\nstate \"A\" as a\r\na : n ; Nat\r\n[*] --> a : csdfbuiltin.Eq($n', $n)\r\n@enduml\r\n",
 		},
+		"a clause written with an escape of Creole is found, and written back escaped": {
+			source: "@startuml\nstate \"A\" as a\na : n ; Nat\n[*] --> a : @eq(n', 0)\na --> a : e ; ; @eq(n', n) ∧ g($n ~** 2 ** 3)\n@enduml\n",
+			want:   "@startuml\n' CSDF-LANGUAGE go 2\nstate \"A\" as a\na : n ; Nat\n[*] --> a : csdfbuiltin.Eq($n', csdfbuiltin.Int(0))\na --> a : e ; ; csdfbuiltin.Eq($n', $n) && g($n ~** 2 ** 3)\n@enduml\n",
+		},
 		"a guard of a directive, placed at the directive (representative value)": {
 			source: "@startuml\nstate \"A\" as a\na : m ; K ⇸ T\n[*] --> a\nnote as constraints\n  constrain E?k ; @in(k, m)\nend note\n@enduml\n",
 			want:   "@startuml\n' CSDF-LANGUAGE go 2\nstate \"A\" as a\na : m ; K ⇸ T\n[*] --> a : csdfbuiltin.AnyValue($m', \"K ⇸ T\")\nnote as constraints\n  constrain E?k ; csdfbuiltin.In($k, $m)\nend note\n@enduml\n",

@@ -1,0 +1,16 @@
+@startuml SPEC
+state "SPEC" as s0
+state "a -> STOP" as s1
+state "b -> STOP" as s2
+state "STOP" as s3
+[*] --> s0
+s0 --> s1 : tau
+s0 --> s2 : tau
+s1 --> s3 : a
+s2 --> s3 : b
+' CSDF-IGNORE-BEGIN
+note as definitions
+  SPEC = a -> STOP |~| b -> STOP
+end note
+' CSDF-IGNORE-END
+@enduml

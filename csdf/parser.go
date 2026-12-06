@@ -11,6 +11,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/ident"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/types"
+	"github.com/Kuniwak/puml-parallel/v14/puml/creole"
 )
 
 const (
@@ -78,6 +79,9 @@ func comparePos(a, b Pos) int {
 func (p *sourceParser) parse() (*SyntaxTree, error) {
 	tree := &SyntaxTree{Pos: p.here()}
 	p.sink = &tree.Body
+	if err := refuseContinuedLines(p.input); err != nil {
+		return nil, fmt.Errorf("csdf.Parser.Parse: %w", err)
+	}
 
 	if !p.expectString("@startuml") {
 		return nil, fmt.Errorf("csdf.Parser.Parse: expected @startuml at line %d, col %d", p.line, p.col)
@@ -286,7 +290,8 @@ func (p *sourceParser) parseStateVar() (*StateVarSyntax, error) {
 	if err := p.skipInlineTrivia(); err != nil {
 		return nil, fmt.Errorf("csdf.Parser.parseStateVar: %w", err)
 	}
-	name, err := p.parseName()
+	lineAt := p.pos
+	name, err := p.parseDrawnName()
 	if err != nil {
 		return nil, fmt.Errorf("csdf.Parser.parseStateVar: %w", err)
 	}
@@ -306,6 +311,14 @@ func (p *sourceParser) parseStateVar() (*StateVarSyntax, error) {
 		if p.peek() == ';' {
 			return nil, fmt.Errorf("csdf.Parser.parseStateVar: unexpected ';' in variable type at line %d, col %d", p.line, p.col)
 		}
+		if typ, err = creole.Plain(typ, creole.InStateLine); err != nil {
+			return nil, &ParseError{Line: at.Line, err: fmt.Errorf("csdf.Parser.parseStateVar: line %d, the type: %w", at.Line, err)}
+		}
+	}
+	// PlantUML draws the line whole, so a marker may close in another part
+	// of it than its own (docs/SYNTAX.md, Text as PlantUML draws it).
+	if _, err := creole.Plain(strings.TrimSpace(stripBlockComments(p.input[lineAt:p.pos])), creole.StateLine); err != nil {
+		return nil, &ParseError{Line: at.Line, err: fmt.Errorf("csdf.Parser.parseStateVar: line %d: %w", at.Line, err)}
 	}
 	if !p.expectNewlines() {
 		return nil, fmt.Errorf("csdf.Parser.parseStateVar: expected newline after variable declaration at line %d, col %d", p.line, p.col)
@@ -314,37 +327,36 @@ func (p *sourceParser) parseStateVar() (*StateVarSyntax, error) {
 }
 
 func (p *sourceParser) parseStateName() (string, error) {
+	at := p.here()
 	if !p.expectChar('"') {
 		return "", fmt.Errorf("csdf.Parser.parseStateName: expected '\"' at line %d, col %d", p.line, p.col)
 	}
 
-	var result strings.Builder
+	start := p.pos
 	for !p.isAtEnd() && p.peek() != '"' {
 		if p.peek() == '\\' {
+			line, col := p.line, p.col
 			p.advance()
 			if p.isAtEnd() {
 				return "", fmt.Errorf("csdf.Parser.parseStateName: unexpected end of input in string at line %d, col %d", p.line, p.col)
 			}
-			switch p.peek() {
-			case '\\':
-				result.WriteByte('\\')
-			case '"':
-				result.WriteByte('"')
-			default:
-				result.WriteByte('\\')
-				result.WriteByte(p.peek())
+			if p.peek() == '"' {
+				return "", fmt.Errorf("csdf.Parser.parseStateName: a state name holds no \\\", which PlantUML refuses, at line %d, col %d", line, col)
 			}
-		} else {
-			result.WriteByte(p.peek())
 		}
 		p.advance()
 	}
+	written := p.input[start:p.pos]
 
 	if !p.expectChar('"') {
 		return "", fmt.Errorf("csdf.Parser.parseStateName: expected closing '\"' at line %d, col %d", p.line, p.col)
 	}
-
-	return result.String(), nil
+	// The name is what PlantUML draws of it (docs/SYNTAX.md).
+	name, err := creole.Plain(written, creole.StateName)
+	if err != nil {
+		return "", fmt.Errorf("csdf.Parser.parseStateName: the state name at line %d, col %d: %w", at.Line, at.Col, err)
+	}
+	return name, nil
 }
 
 func (p *sourceParser) parseStartEdge() (*StartEdgeSyntax, error) {
@@ -377,6 +389,7 @@ func (p *sourceParser) parseStartEdge() (*StartEdgeSyntax, error) {
 		if err := p.skipInlineTrivia(); err != nil {
 			return nil, fmt.Errorf("csdf.Parser.parseStartEdge: %w", err)
 		}
+
 		for {
 			segAt := p.here()
 			if len(edge.Segments) > 0 {
@@ -385,7 +398,7 @@ func (p *sourceParser) parseStartEdge() (*StartEdgeSyntax, error) {
 					return nil, fmt.Errorf("csdf.Parser.parseStartEdge: %w", err)
 				}
 			}
-			post, err := p.parseClause(at.Line, "post", p.parseUntilSemicolon)
+			post, err := p.parseClause(at.Line, "post", p.parseUntilSemicolon, labelStart(len(edge.Segments)))
 			if err != nil {
 				return nil, fmt.Errorf("csdf.Parser.parseStartEdge: %w", err)
 			}
@@ -441,6 +454,7 @@ func (p *sourceParser) parseEdge() (*EdgeSyntax, error) {
 		return nil, fmt.Errorf("csdf.Parser.parseEdge: %w", err)
 	}
 
+	labelAt := p.pos
 	event, err := p.parseEvent()
 	if err != nil {
 		return nil, fmt.Errorf("csdf.Parser.parseEdge: %w", err)
@@ -476,6 +490,9 @@ func (p *sourceParser) parseEdge() (*EdgeSyntax, error) {
 			return nil, fmt.Errorf("csdf.Parser.parseEdge: %w", err)
 		}
 	}
+	if err := refuseMarkupAcross(at.Line, p.input[labelAt:p.pos], creole.InLabel); err != nil {
+		return nil, fmt.Errorf("csdf.Parser.parseEdge: %w", err)
+	}
 
 	edge.EndLine = p.line
 	if !p.expectNewlines() {
@@ -492,7 +509,7 @@ func (p *sourceParser) parseEdgeClauses(line int, seg *SegmentSyntax) error {
 		return err
 	}
 	var err error
-	seg.Guard, err = p.parseClause(line, "guard", p.parseUntilSemicolon)
+	seg.Guard, err = p.parseClause(line, "guard", p.parseUntilSemicolon, &creole.InLabel)
 	if err != nil {
 		return err
 	}
@@ -506,7 +523,7 @@ func (p *sourceParser) parseEdgeClauses(line int, seg *SegmentSyntax) error {
 	if err := p.skipInlineTrivia(); err != nil {
 		return err
 	}
-	seg.Post, err = p.parseClause(line, "post", p.parseUntilSemicolon)
+	seg.Post, err = p.parseClause(line, "post", p.parseUntilSemicolon, &creole.InLabel)
 	if err != nil {
 		return err
 	}
@@ -533,22 +550,67 @@ func (p *sourceParser) checkSegments(name string, line, n int) error {
 }
 
 // parseClause reads a clause by read, written on line as the which of that
-// line, into its syntax tree.
-func (p *sourceParser) parseClause(line int, which string, read func() (string, error)) (*ClauseSyntax, error) {
+// line at where in it, into its syntax tree.
+func (p *sourceParser) parseClause(line int, which string, read func() (string, error), where *creole.Where) (*ClauseSyntax, error) {
 	at := p.here()
 	text, err := read()
 	if err != nil {
 		return nil, err
 	}
-	return clauseAt(at, line, which, text, p.step2)
+	return clauseAt(at, line, which, text, p.step2, where)
+}
+
+// refuseMarkupAcross refuses markup in the label of an edge written on
+// line as raw, which PlantUML draws a line between separators each, whole:
+// a marker may close in another part of the line than its own, as the
+// parts are read alone. Each line is read past its start, which the
+// first part reads alone.
+func refuseMarkupAcross(line int, raw string, where creole.Where) error {
+	for _, piece := range splitSegments(Pos{}, raw) {
+		if _, err := creole.Plain(strings.TrimSpace(piece.Text()), where); err != nil {
+			return &ParseError{Line: line, err: fmt.Errorf("line %d: %w", line, err)}
+		}
+	}
+	return nil
+}
+
+// refuseContinuedLines refuses a line of input ending in a backslash that
+// no backslash is before, which PlantUML continues on the next line.
+func refuseContinuedLines(input string) error {
+	for i, line := range strings.Split(input, "\n") {
+		line = strings.TrimSuffix(line, "\r")
+		if strings.HasSuffix(line, `\`) && !strings.HasSuffix(line, `\\`) {
+			return &ParseError{Line: i + 1, err: fmt.Errorf("line %d: a line ending in a backslash, which PlantUML continues on the next: write &#92; for a backslash", i+1)}
+		}
+	}
+	return nil
+}
+
+// labelStart is where in its label the segment numbered n of the label of
+// a start edge or an end edge starts: the label's start, or a line after a
+// separator, which is a break.
+func labelStart(n int) *creole.Where {
+	if n == 0 {
+		return &creole.EdgeLabel
+	}
+	return &creole.LabelLine
 }
 
 // clauseAt reads text, a clause written at pos on line as the which of that
 // line, into its syntax tree. A clause the clause grammar refuses is tagged
 // with that line, not with where the parser stopped, which is past it; the
 // column is 0, since the clause's own position is not the line's. The
-// clause is read in the grammar of step 2 when step2.
-func clauseAt(pos Pos, line int, which, text string, step2 bool) (*ClauseSyntax, error) {
+// clause is read in the grammar of step 2 when step2, and as PlantUML draws
+// it written at where, unless where is nil (docs/SYNTAX.md, Text as
+// PlantUML draws it).
+func clauseAt(pos Pos, line int, which, text string, step2 bool, where *creole.Where) (*ClauseSyntax, error) {
+	if where != nil {
+		plain, err := creole.Plain(text, *where)
+		if err != nil {
+			return nil, &ParseError{Line: line, err: fmt.Errorf("line %d, the %s: %w", line, which, err)}
+		}
+		text = plain
+	}
 	read := clause.ParseSyntax
 	if step2 {
 		read = clause.ParseSyntaxStep2
@@ -568,6 +630,10 @@ func (p *sourceParser) parseEvent() (EventSyntax, error) {
 	}
 	if text == "" {
 		return EventSyntax{}, fmt.Errorf("csdf.Parser.parseEvent: expected event after ':' in edge at line %d, col %d", p.line, p.col)
+	}
+	text, err = creole.Plain(text, creole.EdgeLabel)
+	if err != nil {
+		return EventSyntax{}, fmt.Errorf("csdf.Parser.parseEvent: line %d: %w", p.line, err)
 	}
 	e, err := eventSyntax(at, text)
 	if err != nil {
@@ -624,6 +690,26 @@ func (p *sourceParser) parseName() (string, error) {
 	return name, nil
 }
 
+// parseDrawnName reads a name written in a line of a state, as PlantUML
+// draws it: up to a space or a ";", the ";" of a character reference but
+// part of it (docs/SYNTAX.md, Text as PlantUML draws it).
+func (p *sourceParser) parseDrawnName() (string, error) {
+	line, col, start := p.line, p.col, p.pos
+	for !p.isAtEnd() && !strings.ContainsRune(" \t;\r\n", rune(p.peek())) {
+		for range max(creole.ReferenceLen(p.input[p.pos:]), 1) {
+			p.advance()
+		}
+	}
+	name, err := creole.Plain(p.input[start:p.pos], creole.InStateLine)
+	if err != nil {
+		return "", fmt.Errorf("csdf.Parser.parseDrawnName: line %d, col %d: %w", line, col, err)
+	}
+	if err := ident.CheckName(name); err != nil {
+		return "", fmt.Errorf("csdf.Parser.parseDrawnName: line %d, col %d: %w", line, col, err)
+	}
+	return name, nil
+}
+
 // parseUntilSemicolon reads a clause or an event up to ";", the separator
 // of segments or the end of the line.
 func (p *sourceParser) parseUntilSemicolon() (string, error) {
@@ -646,7 +732,7 @@ func (p *sourceParser) parseText(separated bool, stops ...byte) (string, error) 
 	var result strings.Builder
 	var lastWritten byte
 
-	for !p.isAtEnd() && !containsByte(stops, p.peek()) && !(separated && p.peekString(segmentSeparator)) {
+	for !p.isAtEnd() && !p.stopsAt(stops, result.String()) && !(separated && p.peekString(segmentSeparator)) {
 		if p.peekString("/'") {
 			needsSeparator := result.Len() > 0 && lastWritten != ' ' && lastWritten != '\t' && lastWritten != '\r' && lastWritten != '\n'
 			if err := p.skipBlockComment(); err != nil {
@@ -660,21 +746,47 @@ func (p *sourceParser) parseText(separated bool, stops ...byte) (string, error) 
 			continue
 		}
 
+		// A decimal character reference is one character PlantUML draws,
+		// so its ";" ends nothing; a reference to a ";" that would end the
+		// part is refused, as the ";" PlantUML draws ends it.
+		if n := creole.ReferenceLen(p.input[p.pos:]); n > 0 {
+			if containsByte(stops, ';') && endsPart(p.input[p.pos:p.pos+n], result.String()) {
+				return "", &ParseError{Line: p.line, err: fmt.Errorf("line %d, col %d: %q is a ; that ends the part: write ;", p.line, p.col, p.input[p.pos:p.pos+n])}
+			}
+			for range n {
+				result.WriteByte(p.peek())
+				p.advance()
+			}
+			lastWritten = ';'
+			continue
+		}
+
 		c := p.peek()
 		result.WriteByte(c)
 		p.advance()
 		lastWritten = c
 
-		// \; is part of the clause rather than the end of it, and \\ is a
-		// backslash that escapes nothing after it (docs/SYNTAX.md). A clause
-		// language's quotes are not the tools', so they protect nothing.
-		if c == '\\' && !p.isAtEnd() && (p.peek() == ';' || p.peek() == '\\') {
-			lastWritten = p.peek()
-			result.WriteByte(lastWritten)
+		// PlantUML reads \\ as a backslash before what follows it, so
+		// \\n is no separator. A ";" after an odd number of backslashes
+		// PlantUML draws is part of the clause rather than the end of it
+		// (docs/SYNTAX.md). A clause language's quotes are not the tools',
+		// so they protect nothing.
+		if c == '\\' && !p.isAtEnd() && p.peek() == '\\' {
+			result.WriteByte(p.peek())
 			p.advance()
 		}
 	}
 	return strings.TrimSpace(result.String()), nil
+}
+
+// stopsAt tells whether parseText, having read written, stops at the next
+// byte: one of stops, but a ";" that ends no part (endsPart).
+func (p *sourceParser) stopsAt(stops []byte, written string) bool {
+	c := p.peek()
+	if !containsByte(stops, c) {
+		return false
+	}
+	return c != ';' || endsPart(";", written)
 }
 
 func (p *sourceParser) peekRune() rune {
@@ -1335,6 +1447,28 @@ var (
 // directive are cut from raw, so that each is placed where it is written;
 // the line ends on endLine, past where a block comment continues it.
 func noteLine(pos Pos, endLine int, text, raw string, directed, step2 bool) (Element, error) {
+	if directed && opensDirective(text) {
+		if err := refuseEndingReferences(pos, raw); err != nil {
+			return nil, err
+		}
+	}
+	e, err := directive(pos, endLine, text, raw, directed, step2)
+	if err != nil {
+		return nil, err
+	}
+	if _, prose := e.(*ProseSyntax); prose {
+		return e, nil
+	}
+	// PlantUML draws the line whole, so a marker may close in another part
+	// of it than its own, as the parts are read alone.
+	if _, err := creole.Plain(strings.TrimSpace(stripBlockComments(raw)), creole.NoteLine); err != nil {
+		return nil, fmt.Errorf("line %d: %w", pos.Line, err)
+	}
+	return e, nil
+}
+
+// directive is the line of a note noteLine reads, its parts each read alone.
+func directive(pos Pos, endLine int, text, raw string, directed, step2 bool) (Element, error) {
 	if !directed || !opensDirective(text) {
 		return &ProseSyntax{Pos: pos, Text: text}, nil
 	}
@@ -1351,11 +1485,60 @@ func noteLine(pos Pos, endLine int, text, raw string, directed, step2 bool) (Ele
 		if err := pieces[0].refuseSemicolonAfter(-1, "channel type"); err != nil {
 			return nil, err
 		}
+		rest, err := drawnInNote(pos, rest)
+		if err != nil {
+			return nil, err
+		}
 		return channelSyntax(pos, rest), nil
 	case "sync":
 		return syncSyntax(pos, endLine, pieces, step2)
 	}
 	return constrainSyntax(pos, endLine, pieces, step2)
+}
+
+// endsPart tells whether semicolon, a ";" or a reference to one, written
+// in the label of an edge after written, ends a part of the label: unless
+// an odd number of the backslashes PlantUML draws of written is before it,
+// which makes it a clause's escaped ";" (docs/SYNTAX.md).
+func endsPart(semicolon, written string) bool {
+	if drawn, err := creole.Plain(semicolon, creole.InNoteLine); err != nil || drawn != ";" {
+		return false
+	}
+	return creole.TrailingBackslashes(written, creole.InLabel)%2 == 0
+}
+
+// endsNotePart tells whether a ";" written in a line of a note after
+// written ends a part of the line, as endsPart does in a label: PlantUML
+// draws \\ in a note as two backslashes.
+func endsNotePart(written string) bool {
+	return creole.TrailingBackslashes(written, creole.InNoteLine)%2 == 0
+}
+
+// refuseEndingReferences refuses a reference to a ";" in raw, a directive
+// of a note written at pos, that would end a part: the ";" PlantUML draws
+// ends it, so it is written as a ";".
+func refuseEndingReferences(pos Pos, raw string) error {
+	for i := 0; i < len(raw); i++ {
+		n := creole.ReferenceLen(raw[i:])
+		if n == 0 {
+			continue
+		}
+		if drawn, _ := creole.Plain(raw[i:i+n], creole.InNoteLine); drawn == ";" && endsNotePart(raw[:i]) {
+			return fmt.Errorf("line %d: %q is a ; that ends the part: write ;", pos.Line, raw[i:i+n])
+		}
+		i += n - 1
+	}
+	return nil
+}
+
+// drawnInNote is text, a piece of a directive of a note written at pos,
+// as PlantUML draws it (docs/SYNTAX.md, Text as PlantUML draws it).
+func drawnInNote(pos Pos, text string) (string, error) {
+	drawn, err := creole.Plain(text, creole.InNoteLine)
+	if err != nil {
+		return "", fmt.Errorf("line %d: %w", pos.Line, err)
+	}
+	return drawn, nil
 }
 
 // assumeSyntax reads an assume, "assume <text>", a later segment "<text>"
@@ -1372,7 +1555,11 @@ func assumeSyntax(pos Pos, endLine int, pieces []segmentPiece) (*AssumeSyntax, e
 			rest := strings.TrimLeft(strings.TrimPrefix(piece.Raw, "assume"), " \t")
 			at, text = piece.posOf(len(piece.Raw)-len(rest)), stripBlockComments(rest)
 		}
-		a.Segments = append(a.Segments, TextSegmentSyntax{Pos: at, Text: strings.TrimSpace(text)})
+		text, err := drawnInNote(at, strings.TrimSpace(text))
+		if err != nil {
+			return nil, err
+		}
+		a.Segments = append(a.Segments, TextSegmentSyntax{Pos: at, Text: text})
 	}
 	return a, nil
 }
@@ -1394,7 +1581,10 @@ func channelSyntax(pos Pos, text string) *ChannelSyntax {
 // … [; guard]", a later segment "; guard" each, written at pos as pieces.
 func syncSyntax(pos Pos, endLine int, pieces []segmentPiece, step2 bool) (*SyncSyntax, error) {
 	head, _, _ := pieces[0].cutSemicolon()
-	text := strings.TrimSpace(head)
+	text, err := drawnInNote(pos, strings.TrimSpace(head))
+	if err != nil {
+		return nil, err
+	}
 	m := syncRe.FindStringSubmatch(text)
 	if m == nil {
 		return nil, fmt.Errorf("line %d: %q: expected \"sync <event> : <map>(<id>), … ; <guard>\"", pos.Line, text)
@@ -1420,7 +1610,10 @@ func syncSyntax(pos Pos, endLine int, pieces []segmentPiece, step2 bool) (*SyncS
 func constrainSyntax(pos Pos, endLine int, pieces []segmentPiece, step2 bool) (*ConstrainSyntax, error) {
 	head, _, _ := pieces[0].cutSemicolon()
 	_, event, _ := strings.Cut(strings.TrimSpace(head), " ")
-	event = strings.TrimSpace(event)
+	event, err := drawnInNote(pos, strings.TrimSpace(event))
+	if err != nil {
+		return nil, err
+	}
 	e, err := eventSyntax(pos, event)
 	if err != nil {
 		return nil, fmt.Errorf("line %d: constrain %s: %w", pos.Line, event, err)
@@ -1447,7 +1640,7 @@ func guardSegments(kind string, pos Pos, pieces []segmentPiece, step2 bool) ([]S
 			return nil, err
 		}
 		first.Pos = pieces[0].posOf(at)
-		g, err := clauseAt(pieces[0].clausePos(at), pos.Line, "guard", strings.TrimSpace(guard), step2)
+		g, err := clauseAt(pieces[0].clausePos(at), pos.Line, "guard", strings.TrimSpace(guard), step2, &creole.InNoteLine)
 		if err != nil {
 			return nil, err
 		}
@@ -1462,7 +1655,7 @@ func guardSegments(kind string, pos Pos, pieces []segmentPiece, step2 bool) ([]S
 		if err := piece.refuseSemicolonAfter(at, kind+" guard"); err != nil {
 			return nil, err
 		}
-		g, err := clauseAt(piece.clausePos(at), pos.Line, "guard", strings.TrimSpace(guard), step2)
+		g, err := clauseAt(piece.clausePos(at), pos.Line, "guard", strings.TrimSpace(guard), step2, &creole.InNoteLine)
 		if err != nil {
 			return nil, err
 		}
@@ -1518,7 +1711,7 @@ func (s segmentPiece) clausePos(at int) Pos {
 // refuseSemicolonAfter refuses a ";" in Raw after the offset at, in what,
 // as the grammar holds none there; at is -1 to refuse any.
 func (s segmentPiece) refuseSemicolonAfter(at int, what string) error {
-	next := scanRaw(s.Raw, at+1, func(i int) bool { return s.Raw[i] == ';' })
+	next := scanRaw(s.Raw, at+1, func(i int) bool { return s.Raw[i] == ';' && endsNotePart(s.Raw[at+1:i]) })
 	if next < 0 {
 		return nil
 	}
@@ -1530,7 +1723,7 @@ func (s segmentPiece) refuseSemicolonAfter(at int, what string) error {
 // and not escaped: the text before it, the text after it, and its offset
 // in Raw, -1 when none.
 func (s segmentPiece) cutSemicolon() (before, after string, at int) {
-	at = scanRaw(s.Raw, s.skip, func(i int) bool { return s.Raw[i] == ';' })
+	at = scanRaw(s.Raw, s.skip, func(i int) bool { return s.Raw[i] == ';' && endsNotePart(s.Raw[s.skip:i]) })
 	if at < 0 {
 		return s.Text(), "", -1
 	}
@@ -1562,13 +1755,18 @@ func splitSegments(pos Pos, raw string) []segmentPiece {
 
 // scanRaw is the offset of the first byte of raw, from from, where stop
 // holds, outside a block comment and not escaped by a backslash; -1 when
-// none. "\\" is a backslash escaping nothing after it, and "\;" a ";"
-// that ends nothing (docs/SYNTAX.md).
+// none. "\\" is a backslash escaping nothing after it, "\;" a ";"
+// that ends nothing, and so is the ";" of a decimal character reference
+// (docs/SYNTAX.md).
 func scanRaw(raw string, from int, stop func(int) bool) int {
 	for i := from; i < len(raw); {
 		switch {
-		case strings.HasPrefix(raw[i:], `\\`), strings.HasPrefix(raw[i:], `\;`):
+		case strings.HasPrefix(raw[i:], `\\`):
 			i += 2
+		case creole.ReferenceLen(raw[i:]) > 0:
+			// A decimal character reference is one character PlantUML
+			// draws, so its ";" ends nothing.
+			i += creole.ReferenceLen(raw[i:])
 		case strings.HasPrefix(raw[i:], "/'"):
 			end := strings.Index(raw[i+2:], "'/")
 			if end < 0 {
@@ -1690,7 +1888,7 @@ func (p *sourceParser) parseEndEdge() (*EndEdgeSyntax, error) {
 					return nil, fmt.Errorf("csdf.Parser.parseEndEdge: %w", err)
 				}
 			}
-			guard, err := p.parseClause(at.Line, "guard", p.parseUntilSemicolon)
+			guard, err := p.parseClause(at.Line, "guard", p.parseUntilSemicolon, labelStart(len(edge.Segments)))
 			if err != nil {
 				return nil, fmt.Errorf("csdf.Parser.parseEndEdge: %w", err)
 			}

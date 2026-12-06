@@ -30,7 +30,7 @@ ones, by `csdfparallel` and `csdfhide`; run it again after changing a
 diagram they are made of.
 
 `render.sh LANG` draws a diagram decorated by `csdfdecorate` in LANG, the
-local diagrams of a promotion included, with `csdflayout` and `csdflayoutsvg`
+local diagrams of a promotion included, with `pumllayout` and `pumllayoutsvg`
 rather than PlantUML; the three must be on the PATH.
 
 `npm test`, at the root of the work tree, shows every step and fails on one

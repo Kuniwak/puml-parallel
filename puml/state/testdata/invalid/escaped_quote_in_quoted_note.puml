@@ -1,0 +1,5 @@
+@startuml
+state a
+[*] --> a
+note "x\"y" as n
+@enduml

@@ -40,7 +40,7 @@ func WriteScript(dir string) (string, error) {
 // on its standard input, and what it writes on its standard error goes to
 // stderr.
 func RenderBy(jsCmd []string, drawing []byte, stderr io.Writer) ([]byte, error) {
-	dir, err := os.MkdirTemp("", "csdflayoutsvg-")
+	dir, err := os.MkdirTemp("", "pumllayoutsvg-")
 	if err != nil {
 		return nil, fmt.Errorf("svg.RenderBy: %w", err)
 	}

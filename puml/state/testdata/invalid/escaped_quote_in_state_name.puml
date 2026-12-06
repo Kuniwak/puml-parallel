@@ -1,0 +1,4 @@
+@startuml
+state "Say \"hi\"" as a
+[*] --> a
+@enduml

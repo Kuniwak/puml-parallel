@@ -7,8 +7,12 @@ import (
 
 const id = `[\p{L}\p{N}_.]+`
 
+// quoted is the text between the quotes of a state name or a note: no \",
+// which PlantUML refuses there.
+const quoted = `(?:[^"\\]|\\[^"])*`
+
 var (
-	stateLine = regexp.MustCompile(`^state\s+(?:"((?:[^"\\]|\\.)*)"\s+as\s+(` + id + `)|(` + id + `))` +
+	stateLine = regexp.MustCompile(`^state\s+(?:"(` + quoted + `)"\s+as\s+(` + id + `)|(` + id + `))` +
 		`(?:\s*<<\s*([^>]*?)\s*>>)?(?:\s*#\S+)?\s*(\{)?\s*(?::\s*(.*))?$`)
 	edgeLine = regexp.MustCompile(`^(\[\*\]|` + id + `)\s*` +
 		`-+(?:\[[^\]]*\])?(?:left|right|up|down|le|ri|do|l|r|u|d)?-*>` +
@@ -17,7 +21,7 @@ var (
 	anchoredNote    = regexp.MustCompile(`^note\s+(left|right|top|bottom)\s+of\s+(` + id + `)\s*(?::\s*(.*))?$`)
 	sideNote        = regexp.MustCompile(`^note\s+(left|right|top|bottom)$`)
 	floatingNote    = regexp.MustCompile(`^note\s+as\s+(` + id + `)$`)
-	quotedNote      = regexp.MustCompile(`^note\s+"((?:[^"\\]|\\.)*)"\s+as\s+(` + id + `)$`)
+	quotedNote      = regexp.MustCompile(`^note\s+"(` + quoted + `)"\s+as\s+(` + id + `)$`)
 	endNote         = regexp.MustCompile(`^end\s*note$`)
 	titleLine       = regexp.MustCompile(`^title\s+(.*)$`)
 	leftToRight     = regexp.MustCompile(`^left\s+to\s+right\s+direction$`)
@@ -215,17 +219,10 @@ func (p *parser) skipBlock(pos Pos) error {
 	return errorAt(pos, "the block is not closed by }")
 }
 
-// unescape is a quoted text with \" and \\ written as what they escape;
-// any other backslash is left for Creole to read.
+// unescape is a quoted text with each \\ written as a backslash Creole
+// draws as itself, a character reference, so that it starts no break
+// (\n, \l, \r) with what follows, as PlantUML draws it; any other
+// backslash is left for Creole to read.
 func unescape(s string) string {
-	var sb strings.Builder
-	for i := 0; i < len(s); i++ {
-		if s[i] == '\\' && i+1 < len(s) && (s[i+1] == '"' || s[i+1] == '\\') {
-			sb.WriteByte(s[i+1])
-			i++
-			continue
-		}
-		sb.WriteByte(s[i])
-	}
-	return sb.String()
+	return strings.ReplaceAll(s, `\\`, "&#92;")
 }

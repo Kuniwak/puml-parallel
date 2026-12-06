@@ -5,18 +5,19 @@ import (
 	"maps"
 	"slices"
 	"strings"
+	"unicode"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/types"
+	"github.com/Kuniwak/puml-parallel/v14/puml/creole"
 )
 
 // Write writes d in the syntax Read reads, so that Read(Write(d)) is d up to
 // α-equivalence of its clauses: Read keeps the states in the order Write
-// writes them, which is d's. A state is named by its ID. The syntax holds
-// one end edge, so a diagram with more is an error, and so is one in the
-// post mode next-state-func.
+// writes them, which is d's. A state is named by its ID. A diagram in the
+// post mode next-state-func is an error.
 func Write(d *core.Diagram) (string, error) {
 	return write(d, noGloss)
 }
@@ -38,9 +39,6 @@ func writeBody(b *strings.Builder, d *core.Diagram, gloss func(i int, e core.Edg
 	if d.PostMode == core.PostModeNextStateFunc {
 		return fmt.Errorf("coreio.Write: the post mode next-state-func is not supported yet: the writer writes every post as a predicate")
 	}
-	if len(d.Ends) > 1 {
-		return fmt.Errorf("coreio.Write: %d end edges; the syntax holds one end edge", len(d.Ends))
-	}
 	b.WriteString("@startuml" + titled(d.Name) + "\n")
 	if d.Language != nil {
 		b.WriteString("' CSDF-LANGUAGE " + d.Language.Name + " " + d.Language.Version + "\n")
@@ -51,7 +49,9 @@ func writeBody(b *strings.Builder, d *core.Diagram, gloss func(i int, e core.Edg
 	writeObserves(b, d.Observes)
 	d = withBlocks(d)
 	for _, s := range d.States {
-		writeState(b, d, s)
+		if err := writeState(b, d, s); err != nil {
+			return fmt.Errorf("coreio.Write: %w", err)
+		}
 	}
 	if start {
 		if err := writeStart(b, d.Init, d.InitPost); err != nil {
@@ -78,7 +78,7 @@ func writeBody(b *strings.Builder, d *core.Diagram, gloss func(i int, e core.Edg
 		b.WriteString(e.Src + " --> [*]" + labelled(guard) + "\n")
 	}
 	for _, a := range d.Assumes {
-		fmt.Fprintf(b, "note as %s\n  assume %s\nend note\n", a.ID, a.Text)
+		fmt.Fprintf(b, "note as %s\n  %s\nend note\n", a.ID, noteLine("assume "+a.Text))
 	}
 	writeChannels(b, d.Channels)
 	return nil
@@ -120,10 +120,14 @@ func writeObserves(b *strings.Builder, o *core.Observation) {
 // block of a family (core.FamilyStates.Blocks) is written with its
 // variables and its <<family>> blocks in braces, as a mode of the global
 // diagram holds its <<promote>> blocks.
-func writeState(b *strings.Builder, d *core.Diagram, s string) {
+func writeState(b *strings.Builder, d *core.Diagram, s string) error {
 	label, ok := d.Labels[s]
 	if !ok {
 		label = s
+	}
+	name, err := stateName(label)
+	if err != nil {
+		return fmt.Errorf("the label %q of the state %s %w", label, s, err)
 	}
 	var held []core.FamilyStates
 	for _, f := range d.Families {
@@ -132,30 +136,47 @@ func writeState(b *strings.Builder, d *core.Diagram, s string) {
 		}
 	}
 	if len(held) == 0 {
-		fmt.Fprintf(b, "state %q as %s\n", label, s)
+		fmt.Fprintf(b, "state %s as %s\n", name, s)
 		writeVars(b, "", d, s)
-		return
+		return nil
 	}
-	fmt.Fprintf(b, "state %q as %s {\n", label, s)
+	fmt.Fprintf(b, "state %s as %s {\n", name, s)
 	writeVars(b, "  ", d, s)
 	for _, f := range held {
-		writeFamily(b, d, f, s)
+		if err := writeFamily(b, d, f, s); err != nil {
+			return err
+		}
 	}
 	b.WriteString("}\n")
+	return nil
+}
+
+// stateName is label as a state name, quoted and written so that PlantUML
+// draws it, and Read reads it, as label: a " and the marks of Creole
+// escaped (creole.Escape). A state name holds no control character, which
+// no escape writes (docs/SYNTAX.md).
+func stateName(label string) (string, error) {
+	if strings.ContainsFunc(label, unicode.IsControl) {
+		return "", fmt.Errorf("holds a control character, which a state name cannot")
+	}
+	return `"` + creole.Escape(label, creole.StateName) + `"`, nil
 }
 
 // writeFamily writes the <<family>> block of f in the state s, titled as
 // its <<promote>> block is: in the first state of d holding a block of f,
 // with the local states of f, their variables, its start edge to the
 // state that is absence and its observation; bodyless in another.
-func writeFamily(b *strings.Builder, d *core.Diagram, f core.FamilyStates, s string) {
-	title := fmt.Sprintf("%s : (%s : %s) ⇸ %s", f.Map, f.Key, f.KeyType, d.Types[f.Map].Val())
+func writeFamily(b *strings.Builder, d *core.Diagram, f core.FamilyStates, s string) error {
+	title, err := stateName(fmt.Sprintf("%s : (%s : %s) ⇸ %s", f.Map, f.Key, f.KeyType, d.Types[f.Map].Val()))
+	if err != nil {
+		return fmt.Errorf("the family %s %w", f.Map, err)
+	}
 	first := slices.IndexFunc(d.States, func(m string) bool { _, ok := f.Blocks[m]; return ok })
 	if d.States[first] != s {
-		fmt.Fprintf(b, "  state %q as %s <<family>>\n", title, f.Blocks[s])
-		return
+		fmt.Fprintf(b, "  state %s as %s <<family>>\n", title, f.Blocks[s])
+		return nil
 	}
-	fmt.Fprintf(b, "  state %q as %s <<family>> {\n", title, f.Blocks[s])
+	fmt.Fprintf(b, "  state %s as %s <<family>> {\n", title, f.Blocks[s])
 	var observes strings.Builder
 	writeObserves(&observes, f.Observes)
 	for _, line := range strings.SplitAfter(observes.String(), "\n") {
@@ -169,10 +190,15 @@ func writeFamily(b *strings.Builder, d *core.Diagram, f core.FamilyStates, s str
 		if !ok {
 			label = ls
 		}
-		fmt.Fprintf(b, "    state %q as %s\n", label, ls)
+		name, err := stateName(label)
+		if err != nil {
+			return fmt.Errorf("the label %q of the state %s %w", label, ls, err)
+		}
+		fmt.Fprintf(b, "    state %s as %s\n", name, ls)
 		writeVars(b, "    ", local, ls)
 	}
 	fmt.Fprintf(b, "    [*] --> %s\n  }\n", f.Init)
+	return nil
 }
 
 // writeVars writes the variables of the state s of d with their types, each
@@ -180,9 +206,9 @@ func writeFamily(b *strings.Builder, d *core.Diagram, f core.FamilyStates, s str
 func writeVars(b *strings.Builder, indent string, d *core.Diagram, s string) {
 	for _, v := range d.Vars[s] {
 		if t, ok := d.Types[v]; ok {
-			fmt.Fprintf(b, "%s%s : %s ; %s\n", indent, s, v, t)
+			fmt.Fprintf(b, "%s%s : %s\n", indent, s, creole.Escape(fmt.Sprintf("%s ; %s", v, t), creole.StateLine))
 		} else {
-			fmt.Fprintf(b, "%s%s : %s\n", indent, s, v)
+			fmt.Fprintf(b, "%s%s : %s\n", indent, s, creole.Escape(v, creole.StateLine))
 		}
 	}
 }
@@ -219,7 +245,7 @@ func writeChannels(b *strings.Builder, channels map[string][]types.Type) {
 	}
 	b.WriteString("note as channels\n")
 	for _, c := range slices.Sorted(maps.Keys(channels)) {
-		b.WriteString("  channel " + core.ChannelDecl(c, channels[c]) + "\n")
+		b.WriteString("  " + noteLine("channel "+core.ChannelDecl(c, channels[c])) + "\n")
 	}
 	b.WriteString("end note\n")
 }
@@ -232,12 +258,13 @@ func titled(name string) string {
 	return " " + name
 }
 
-// labelled is the label of an edge that carries only text, if it has any.
+// labelled is the label of an edge that carries only text, if it has any,
+// escaped so that PlantUML draws it as written (creole.Escape).
 func labelled(text string) string {
 	if text == "" {
 		return ""
 	}
-	return " : " + text
+	return " : " + creole.Escape(text, creole.EdgeLabel)
 }
 
 // event writes e as channel{?field|!field}.
@@ -253,9 +280,20 @@ func event(e core.Event) string {
 	return s
 }
 
+// noteLine is the line of a note text, escaped so that PlantUML draws it
+// as written (creole.Escape).
+func noteLine(text string) string { return creole.Escape(text, creole.NoteLine) }
+
 // edgeLabel is event ; guard ; post, leaving out what is empty at the end,
-// and writing an empty guard before a post as nothing between the two ;.
+// and writing an empty guard before a post as nothing between the two ;,
+// escaped whole, as PlantUML draws it, so that PlantUML draws it as
+// written (creole.Escape).
 func edgeLabel(event, guard, post string) string {
+	return creole.Escape(unescapedLabel(event, guard, post), creole.EdgeLabel)
+}
+
+// unescapedLabel is the label edgeLabel writes, before it is escaped.
+func unescapedLabel(event, guard, post string) string {
 	switch {
 	case post != "" && guard == "":
 		return event + " ; ; " + post

@@ -55,8 +55,8 @@ func TestNewParseOptionsFunc(t *testing.T) {
 }
 
 func TestNewParseOptionsFuncRefusesTheRendererAndTheJSRuntime(t *testing.T) {
-	// -puml-exec "sh -c 'csdflayout | csdflayoutsvg'" draws as they did.
-	for _, args := range [][]string{{"-renderer", "csdflayoutsvg", "s.json"}, {"-js-cmd", "node", "s.json"}} {
+	// -puml-exec "sh -c 'pumllayout | pumllayoutsvg'" draws as they did.
+	for _, args := range [][]string{{"-renderer", "pumllayoutsvg", "s.json"}, {"-js-cmd", "node", "s.json"}} {
 		if _, err := NewParseOptionsFunc()(args, cli.SpyProcInout().New()); err == nil {
 			t.Errorf("%q: want an error, got nil", args)
 		}

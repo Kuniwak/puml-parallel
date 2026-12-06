@@ -1,4 +1,4 @@
-// render.ts writes a laid-out drawing, the JSON csdflayout prints, as SVG.
+// render.ts writes a laid-out drawing, the JSON pumllayout prints, as SVG.
 // It is the one renderer: a web page runs it, and the tools run it by the
 // JavaScript runtime -js-cmd names (main.mts reads the drawing and writes
 // the SVG), so that a page draws a drawing as the tools do, without laying
@@ -31,6 +31,7 @@ export interface TextSpan {
   italic?: boolean;
   underline?: boolean;
   strike?: boolean;
+  wave?: boolean;
   mono?: boolean;
   color?: string;
   size?: number;
@@ -90,7 +91,7 @@ export interface Doc {
   groups: Group[] | null;
 }
 
-export const DOC_KIND = "csdf-layout";
+export const DOC_KIND = "puml-layout";
 export const DOC_VERSION = 1;
 
 // num is v as a number of the SVG; the numbers of a layout are rounded to
@@ -169,7 +170,8 @@ function text(s: Shape, font: Font): string {
     if (sp.italic) out += ` font-style="italic"`;
     if (sp.mono) out += ` font-family="${esc(font.mono)}"`;
     const deco: string[] = [];
-    if (sp.underline) deco.push("underline");
+    if (sp.wave) deco.push("wavy underline");
+    else if (sp.underline) deco.push("underline");
     if (sp.strike) deco.push("line-through");
     if (deco.length > 0) out += ` text-decoration="${deco.join(" ")}"`;
     if (sp.color) out += ` fill="${esc(sp.color)}"`;

@@ -11,6 +11,7 @@ Each directory is named after the tool whose input and output it shows.
 | `csdfparse/` | The concrete syntax tree `csdfparse` prints of a diagram. |
 | `csdfpromote/` | Global diagrams with promotion directives, their local diagrams, and an expansion `csdfpromote` prints. |
 | `csdfswitch/` | Diagrams written in several representations and each representation `csdfswitch` prints. |
+| `cspmcsdf/` | A CSPm script, the syntax tree `cspmparse` prints of it, and the diagrams `cspmcsdf` writes of its processes. |
 | `csdftracechk/` | A specification with an internal choice, implementations of it, and the checks `csdfevents`, `csdftracechk`, `csdffailurechk`, `csdftracesamp` and `csdfrefusals` run on them, by hand refinement included. |
 
 ## COMMANDS
