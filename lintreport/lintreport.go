@@ -5,6 +5,7 @@ package lintreport
 
 import (
 	"encoding/csv"
+	"errors"
 	"fmt"
 	"io"
 	"slices"
@@ -62,6 +63,59 @@ func WriteTSV(w io.Writer, rows []Row) error {
 		return fmt.Errorf("lintreport.WriteTSV: cannot write: %w", err)
 	}
 	return nil
+}
+
+// severities are the severities a row may have, in the order they are named.
+var severities = []Severity{SeverityError, SeverityWarn, SeverityHint, SeverityStyleProblem}
+
+// ReadTSV reads the rows of a table WriteTSV wrote; a table of another
+// header, or a row of a column that is not as Row says, is refused.
+func ReadTSV(r io.Reader) ([]Row, error) {
+	cr := csv.NewReader(r)
+	cr.Comma = '\t'
+	header, err := cr.Read()
+	if err == io.EOF {
+		return nil, errors.New("lintreport.ReadTSV: no header")
+	}
+	if err != nil {
+		return nil, fmt.Errorf("lintreport.ReadTSV: %w", err)
+	}
+	if !slices.Equal(header, TSVHeader) {
+		return nil, fmt.Errorf("lintreport.ReadTSV: the header is %q, not %q", header, TSVHeader)
+	}
+	var rows []Row
+	for {
+		record, err := cr.Read()
+		if err == io.EOF {
+			return rows, nil
+		}
+		if err != nil {
+			return nil, fmt.Errorf("lintreport.ReadTSV: %w", err)
+		}
+		line, _ := cr.FieldPos(0)
+		row, err := rowOf(record)
+		if err != nil {
+			return nil, fmt.Errorf("lintreport.ReadTSV: line %d: %w", line, err)
+		}
+		rows = append(rows, row)
+	}
+}
+
+// rowOf is the row of a record of the columns TSVHeader names.
+func rowOf(record []string) (Row, error) {
+	start, err := strconv.Atoi(record[1])
+	if err != nil {
+		return Row{}, fmt.Errorf("the start_line %q is no number", record[1])
+	}
+	end, err := strconv.Atoi(record[2])
+	if err != nil {
+		return Row{}, fmt.Errorf("the end_line %q is no number", record[2])
+	}
+	severity := Severity(record[4])
+	if !slices.Contains(severities, severity) {
+		return Row{}, fmt.Errorf("the severity %q is none of ERROR, WARN, HINT and STYLE_PROBLEM", record[4])
+	}
+	return Row{File: record[0], StartLine: start, EndLine: end, RuleID: record[3], Severity: severity, Message: record[5]}, nil
 }
 
 // RuleSummary is what the catalog of a linter's rules says of one.
