@@ -1,239 +1,65 @@
-// Package godriver is the Go driver of an emitted model
-// (docs/GLUE_COMMANDS.md, Emitted models): it explores any model.Model
-// breadth first and prints csdfirbmc's JSON report. It takes csdfirbmc's
-// options of the exploration it supports, and refuses, with exit 2 before
-// exploring, every other option of csdfirbmc and a model lacking a part
-// the checks data needs.
+// Package godriver is the Go drivers of an emitted model
+// (docs/GLUE_COMMANDS.md, Emitted models and Drivers), each a traversal,
+// a visitor and a folder over any model.Model: the bounded model checker
+// (mainCheck), printing csdfirbmc's JSON report, and the witness search
+// (mainWitness). Each takes csdfirbmc's options of the exploration it
+// supports and options of its own, and refuses, with exit 2 before
+// exploring, every other option of csdfirbmc, naming it, and a model
+// lacking a part the checks data or an option needs.
 package godriver
 
 import (
-	"errors"
-	"flag"
-	"fmt"
 	"io"
-	"slices"
-	"strconv"
+	"strings"
 
-	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/bfs"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/cliflag"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/model"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/report"
 )
 
-// unsupportedOption is an option of csdfirbmc the driver does not take:
-// its name, true when it takes no value, and, for one a pass over the
-// diagram gives instead, what to run.
-type unsupportedOption struct {
-	name    string
-	isBool  bool
-	instead string
-}
-
-// unsupported are csdfirbmc's options the driver does not take.
-var unsupported = []unsupportedOption{
-	{name: "avoid"}, {name: "within"}, {name: "first", isBool: true}, {name: "all", isBool: true},
-	{name: "cone", isBool: true, instead: "the driver takes no cone of influence; remove the variables outside it from the diagram first with csdfircone CHECKS < DIAGRAM.json"},
-	{name: "por", isBool: true}, {name: "symmetry", isBool: true},
-	{name: "stats", isBool: true}, {name: "progress"}, {name: "checkpoint"}, {name: "checkpoint-every"}, {name: "resume"},
-	{name: "random-walk", isBool: true}, {name: "walks"}, {name: "max-depth"}, {name: "seed"}, {name: "weight-tsv"},
-}
-
-// refused is an option the driver does not support: given says it was.
-type refused struct {
-	isBool bool
-	given  *bool
-}
-
-func (r refused) String() string   { return "" }
-func (r refused) IsBoolFlag() bool { return r.isBool }
-func (r refused) Set(string) error { *r.given = true; return nil }
-func (r refused) isSet() bool      { return *r.given }
-
-// options are the driver's.
-type options struct {
-	maxStates int
-	jobs      int
-	env       map[string]bool
-	witness   string
-}
-
-func parse(args []string, stderr io.Writer) (*options, error) {
-	o := &options{env: map[string]bool{}}
-	fs := flag.NewFlagSet("driver", flag.ContinueOnError)
-	fs.SetOutput(stderr)
-	fs.IntVar(&o.maxStates, "max-states", report.DefaultMaxStates, "stop after this many states")
-	fs.IntVar(&o.jobs, "jobs", 1, "explore the states in this many goroutines; the report is the same")
-	fs.Var(cliflag.Env(o.env), "env", cliflag.EnvUsage)
-	fs.StringVar(&o.witness, "witness", "", "write under this directory, new or empty, a shortest trace covering each edge and each end, as csdftracechk reads a trace, in place of the report; needs the edge labels")
-	var json bool
-	fs.BoolVar(&json, "json", true, "print the report as JSON, the only form the driver prints")
-	given := make([]refused, len(unsupported))
-	for i, u := range unsupported {
-		given[i] = refused{isBool: u.isBool, given: new(bool)}
-		fs.Var(given[i], u.name, "not supported yet; refused")
-	}
-	if err := fs.Parse(args); err != nil {
-		return nil, err
-	}
-	for i, u := range unsupported {
-		if !given[i].isSet() {
-			continue
-		}
-		if u.instead != "" {
-			return nil, fmt.Errorf("--%s: %s", u.name, u.instead)
-		}
-		return nil, fmt.Errorf("--%s: the driver does not support it yet", u.name)
-	}
-	if fs.NArg() > 0 {
-		return nil, fmt.Errorf("the model carries its diagram; %s is not taken", strconv.Quote(fs.Arg(0)))
-	}
-	if !json {
-		return nil, errors.New("--json=false: the driver prints the JSON report only")
-	}
-	if o.maxStates <= 0 {
-		return nil, fmt.Errorf("--max-states %d is not positive", o.maxStates)
-	}
-	if o.jobs <= 0 {
-		return nil, fmt.Errorf("--jobs %d is not positive", o.jobs)
-	}
-	return o, nil
-}
-
-// Main explores m by args, csdfirbmc's options of the exploration, needs
-// saying the parts the checks data needs of m, and prints the report to
-// stdout; the exit status: 0 when it found nothing, 1 when it found a
-// deadlock or a broken invariant, 2 when it could not explore. With
-// --witness it writes the witnesses of m in place of the report
-// (writeWitnesses), with the exit status 0 unless it could not.
+// Main explores m by the driver args select, the witness search when they
+// give --witness, the bounded model checker otherwise, with the options
+// args give it; needs says the parts the checks data needs of m.
 func Main(args []string, stdout, stderr io.Writer, m model.Model, needs model.Needs) int {
-	o, err := parse(args, stderr)
-	if err == nil {
-		m, err = needs.Prepare(m, o.env)
+	if givesWitness(args) {
+		return mainWitness(args, stdout, stderr, m, needs)
 	}
-	if err != nil {
-		fmt.Fprintln(stderr, err)
-		return 2
-	}
-	if o.witness != "" {
-		return mainWitness(o, stdout, stderr, m)
-	}
-	r, err := Explore(m, o.maxStates, o.jobs)
-	if err != nil {
-		fmt.Fprintln(stderr, err)
-		return 2
-	}
-	report.WriteJSON(stdout, r, report.Report{Ghosts: m.Ghosts(), Bound: o.maxStates})
-	if len(r.Deadlocks) > 0 || len(r.Violations) > 0 {
-		return 1
-	}
-	return 0
+	return mainCheck(args, stdout, stderr, m, needs)
 }
 
-// parent is how the exploration first reached a state: the state before,
-// -1 for an initial state, and the event.
-type parent struct {
-	prev  int
-	event string
-}
-
-// exploration is the states met and how each was reached.
-type exploration struct {
-	m        model.Model
-	frontier *bfs.Frontier
-	parents  []parent
-	result   report.Result
-}
-
-// Explore explores m breadth first, adding at most maxStates states, the
-// pairs of jobs states asked at once; the result is the same with any
-// jobs.
-func Explore(m model.Model, maxStates, jobs int) (*report.Result, error) {
-	x := &exploration{m: m, frontier: bfs.New(maxStates)}
-	initial, err := m.Initial()
-	if err != nil {
-		return nil, err
-	}
-	for _, s := range initial {
-		if _, added := x.frontier.Seed(s); added {
-			if err := x.added(s, parent{prev: -1}); err != nil {
-				return nil, err
-			}
+// givesWitness says args give --witness before the end of the options.
+func givesWitness(args []string) bool {
+	for _, a := range args {
+		if a == "--" {
+			return false
 		}
-	}
-	if err := bfs.Run(x.frontier, jobs, m.Transitions, x.expand); err != nil {
-		return nil, err
-	}
-	x.result.Truncated = x.frontier.Truncated
-	x.result.States = x.frontier.Len()
-	if r, ok := m.(model.Removed); ok {
-		x.result.Removed = r.Removed()
-	}
-	return &x.result, nil
-}
-
-// expand takes the pairs ts out of the state id.
-func (x *exploration) expand(id int, ts []model.Transition) error {
-	if len(ts) == 0 {
-		if err := x.stuck(id); err != nil {
-			return err
-		}
-	}
-	for _, t := range ts {
-		if t.Event == model.Tick {
+		if !strings.HasPrefix(a, "-") {
 			continue
 		}
-		if _, added := x.frontier.Add(t.Next); added {
-			if err := x.added(t.Next, parent{prev: id, event: t.Event}); err != nil {
-				return err
-			}
+		name, _, _ := strings.Cut(strings.TrimPrefix(a[1:], "-"), "=")
+		if name == "witness" {
+			return true
 		}
 	}
-	return nil
+	return false
 }
 
-// stuck records the state id, with no pair: a deadlock, or a state a
-// value beyond a sample gives a way out.
-func (x *exploration) stuck(id int) error {
-	witness := ""
-	if b, ok := x.m.(model.BeyondSample); ok {
-		var err error
-		if witness, err = b.Witness(x.frontier.State(id)); err != nil {
-			return err
-		}
-	}
-	if witness == "" {
-		x.result.Deadlocks = append(x.result.Deadlocks, x.finding(id))
-	} else {
-		x.result.BoundReached = append(x.result.BoundReached, report.BoundReached{Witness: witness, Finding: x.finding(id)})
-	}
-	return nil
+// cone is the refusal of --cone: no driver takes it, a pass over the
+// diagram removing what the cone of influence leaves out.
+var cone = refusal{name: "cone", isBool: true, why: "the driver takes no cone of influence; remove the variables outside it from the diagram first with csdfircone CHECKS < DIAGRAM.json"}
+
+// checkerOptions are the options of csdfirbmc's bounded model checker the
+// Go bounded model checker does not support yet: for the witness search,
+// the options of another driver.
+var checkerOptions = []refusal{
+	{name: "avoid"}, {name: "within"}, {name: "first", isBool: true}, {name: "all", isBool: true},
+	{name: "por", isBool: true}, {name: "symmetry", isBool: true}, {name: "stats", isBool: true},
+	{name: "progress"}, {name: "checkpoint"}, {name: "checkpoint-every"}, {name: "resume"},
 }
 
-// added records s, just added, reached by p, and checks the invariants
-// of it.
-func (x *exploration) added(s model.State, p parent) error {
-	x.parents = append(x.parents, p)
-	id := len(x.parents) - 1
-	inv, ok := x.m.(model.Invariants)
-	if !ok {
-		return nil
-	}
-	broken, err := inv.Broken(s)
-	if err != nil {
-		return err
-	}
-	for _, name := range broken {
-		x.result.Violations = append(x.result.Violations, report.Violation{Invariant: name, Finding: x.finding(id)})
-	}
-	return nil
-}
+// checker is csdfirbmc's bounded model checker as a refusal names it.
+const checker = "csdfirbmc's bounded model checker"
 
-func (x *exploration) finding(id int) report.Finding {
-	var trace []string
-	for p := x.parents[id]; p.prev >= 0; p = x.parents[p.prev] {
-		trace = append(trace, p.event)
-	}
-	slices.Reverse(trace)
-	s := x.frontier.State(id)
-	return report.Finding{State: s.Control, Values: s.Values, Ghosts: s.Ghosts, Trace: trace}
-}
+// randomWalk are the refusals of the options of csdfirbmc's random walk,
+// a driver of its own no Go driver provides.
+var randomWalk = ofAnother("csdfirbmc's random walk, which no Go driver provides", []refusal{
+	{name: "random-walk", isBool: true}, {name: "walks"}, {name: "max-depth"}, {name: "seed"}, {name: "weight-tsv"},
+})

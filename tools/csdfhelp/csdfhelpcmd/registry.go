@@ -9,6 +9,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfcstinclude/csdfcstincludecmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfdecorate/csdfdecoratecmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfevents/csdfeventscmd"
+	"github.com/Kuniwak/puml-parallel/v14/tools/csdffailurechk/csdffailurechkcmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfglue-go/csdfgluegocmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfhide/csdfhidecmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfimpl/csdfimplcmd"
@@ -24,6 +25,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfparse/csdfparsecmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfpromote/csdfpromotecmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfrefinement/csdfrefinementcmd"
+	"github.com/Kuniwak/puml-parallel/v14/tools/csdfrefusals/csdfrefusalscmd"
 	replcmd "github.com/Kuniwak/puml-parallel/v14/tools/csdfrepl/csdfreplcmd"
 	clientcmd "github.com/Kuniwak/puml-parallel/v14/tools/csdfreplcmd/csdfreplcmdcmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfrepld/csdfrepldcmd"
@@ -32,6 +34,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfsort/csdfsortcmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfswitch/csdfswitchcmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdftracechk/csdftracechkcmd"
+	"github.com/Kuniwak/puml-parallel/v14/tools/csdftracesamp/csdftracesampcmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdftranstable/csdftranstablecmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdftutor/csdftutorcmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/gluecmd"
@@ -59,7 +62,7 @@ func Registry() []toolsdoc.Entry {
 		},
 		{
 			Name:    "csdfevents",
-			Summary: "Prints the channels used across one or more Composable State Diagrams.",
+			Summary: "Prints the channels, or the events with their fields, used across one or more Composable State Diagrams.",
 			Run:     tools.NewCommandFunc(csdfeventscmd.NewParseOptionsFunc(), csdfeventscmd.NewMainFunc()),
 		},
 		{
@@ -131,6 +134,21 @@ func Registry() []toolsdoc.Entry {
 			Name:    "csdftracechk",
 			Summary: "Checks whether event-sequence TSVs are traces of a Composable State Diagram and states the obligation on its predicates.",
 			Run:     tools.NewCommandFunc(csdftracechkcmd.NewParseOptionsFunc(), csdftracechkcmd.NewMainFunc()),
+		},
+		{
+			Name:    "csdffailurechk",
+			Summary: "Checks whether the stable failures TSVs state are failures of a Composable State Diagram and states the obligation on its predicates.",
+			Run:     tools.NewCommandFunc(csdffailurechkcmd.NewParseOptionsFunc(), csdffailurechkcmd.NewMainFunc()),
+		},
+		{
+			Name:    "csdftracesamp",
+			Summary: "Writes samples of the traces of a Composable State Diagram, or of the minimal non-traces after them, as trace TSVs for csdftracechk.",
+			Run:     tools.NewCommandFunc(csdftracesampcmd.NewParseOptionsFunc(), csdftracesampcmd.NewMainFunc(csdftracesampcmd.DrawSeed)),
+		},
+		{
+			Name:    "csdfrefusals",
+			Summary: "Writes the maximal refusals of a Composable State Diagram after each trace, or the minimal non-refusals, as failure TSVs for csdffailurechk.",
+			Run:     tools.NewCommandFunc(csdfrefusalscmd.NewParseOptionsFunc(), csdfrefusalscmd.NewMainFunc()),
 		},
 		{
 			Name:    "csdftranstable",

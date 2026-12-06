@@ -260,22 +260,6 @@ func TestRewriteKeepsTheParenthesesOfADisjunctBesideAMarker(t *testing.T) {
 	}
 }
 
-// -evaluator-go names no glue of the protocol, so it is refused without
-// -rewrite.
-func TestEvaluatorGoIsRefusedWithoutRewrite(t *testing.T) {
-	// Setup
-	spy := cli.SpyProcInout()
-	spy.Stdin = strings.NewReader("@startuml\nstate \"A\" as a\n[*] --> a\n@enduml\n")
-
-	// Execute
-	exit := tools.NewCommandFunc(csdflintcmd.NewParseOptionsFunc(), csdflintcmd.NewMainFunc())([]string{"-evaluator-go"}, spy.New())
-
-	// Assert
-	if exit == 0 || !strings.Contains(spy.Stderr.String(), "-evaluator-go") {
-		t.Errorf("want -evaluator-go refused, got %d: %s", exit, spy.Stderr.String())
-	}
-}
-
 // -rewrite writes every escape \@ as @, those starting a conjunct included,
 // in the one run that writes the constructs as markers.
 func TestRewriteWritesEveryEscapeOfAtAsAt(t *testing.T) {

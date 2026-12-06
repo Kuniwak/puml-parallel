@@ -1,0 +1,10 @@
+@startuml
+state "A" as A
+state "B" as B
+state "C" as C
+state "D" as D
+[*] --> A
+A --> B : p
+A --> C : p
+C --> D : q
+@enduml
