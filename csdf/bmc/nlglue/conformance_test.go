@@ -62,13 +62,7 @@ func goAnswers(t *testing.T, language string) []byte {
 
 func wantAnswers(t *testing.T, language string) []byte {
 	t.Helper()
-	path := filepath.Join(conformance, language+".answers")
-	if *update {
-		if err := os.WriteFile(path, pythonAnswers(t, language), 0o644); err != nil {
-			t.Fatal(err)
-		}
-	}
-	want, err := os.ReadFile(path)
+	want, err := os.ReadFile(filepath.Join(conformance, language+".answers"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -91,6 +85,26 @@ func assertSameLines(t *testing.T, language string, got, want []byte) {
 		if g[k] != w[k] {
 			t.Errorf("request %d %s\n got  %s\n want %s", k+1, asked[k], g[k], w[k])
 		}
+	}
+}
+
+// TestUpdateTheConformanceAnswers writes, under -update, what
+// csdfbmc.nl_glue answers as the conformance answers; it asserts nothing,
+// and the tests below compare both glues with what it wrote.
+func TestUpdateTheConformanceAnswers(t *testing.T) {
+	if !*update {
+		t.Skip("-update is not given")
+	}
+	for _, language := range nlglue.Languages() {
+		t.Run(language, func(t *testing.T) {
+			// Setup
+			answers := pythonAnswers(t, language)
+
+			// Execute
+			if err := os.WriteFile(filepath.Join(conformance, language+".answers"), answers, 0o644); err != nil {
+				t.Fatal(err)
+			}
+		})
 	}
 }
 
