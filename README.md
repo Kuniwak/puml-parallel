@@ -934,7 +934,13 @@ diagram may be `-` for standard input. When there are too many traces for the
 command line, list their paths in a TSV whose header is the single column `path`
 and pass it with `-traces`; the listed traces are added to those given as
 arguments, relative paths are relative to the working directory, and the list
-may be `-` for standard input unless the diagram is.
+may be `-` for standard input unless the diagram is. A list of no path, given
+with no trace argument, checks nothing: standard error says so and the exit
+status is 0, so that `csdfrefusals ... | csdffailurechk -traces - ...` does not
+fail when the sampler had nothing to write. With neither a trace argument nor
+`-traces`, the command is refused. `csdfrefusals` and `csdfircover traces`
+take an empty list alike: the former writes no file and lists none, the
+latter prints nothing.
 
 ```console
 $ csdftracechk examples/csdfparallel/vending_machine.puml trace.tsv
@@ -1279,7 +1285,7 @@ trace has no file: the empty set, which cannot be written, is its only set
 (every state of `Q` accepts the whole alphabet, or under `-complement` `Q` is
 empty), or it has no set (by default `Q` is empty, or under `-complement` some
 state of `Q` refuses the whole alphabet). With no file at all the list is
-empty, and `csdffailurechk` refuses it.
+empty, and `csdffailurechk -traces` checks nothing.
 
 The alphabet is the diagram's events, an event per shape named as `csdfevents
 -fields` names them, unless `-alphabet 'a;b'` or `-alphabet-tsv FILE` gives it,
