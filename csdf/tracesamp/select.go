@@ -52,6 +52,16 @@ func ParseEntry(text string) (Entry, error) {
 	return Entry{Text: text, event: e}, nil
 }
 
+// Alphabet is the visible events of the diagram's edges with their fields,
+// as core.Event.Label writes them, sorted and each once.
+func (s *Sampler) Alphabet() []Entry {
+	alphabet := make([]Entry, 0, len(s.events))
+	for _, label := range slices.Sorted(maps.Keys(s.events)) {
+		alphabet = append(alphabet, Entry{Text: label, event: s.events[label]})
+	}
+	return alphabet
+}
+
 // SelectComplement is a visit for a walk of s that hands emit, for each
 // sample of a visited node as Select takes it, the trace followed by each
 // entry of alphabet, in order, that no state of the node's state set has an

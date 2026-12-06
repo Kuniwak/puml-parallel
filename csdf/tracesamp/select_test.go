@@ -101,6 +101,22 @@ func TestSelectComplement(t *testing.T) {
 	}
 }
 
+func TestAlphabetIsTheVisibleEventsOfTheDiagramSorted(t *testing.T) {
+	// Setup
+	s := tracesamp.New(read(t, "@startuml\nstate \"a\" as a\n[*] --> a\na --> a : z\na --> a : tau\na --> a : in?k\na --> a : in?k\nnote as channels\n  channel in : K\nend note\n@enduml\n"))
+
+	// Execute
+	got := []string{}
+	for _, e := range s.Alphabet() {
+		got = append(got, e.Text)
+	}
+
+	// Assert
+	if diff := cmp.Diff([]string{"in?k", "z"}, got); diff != "" {
+		t.Error(diff)
+	}
+}
+
 func TestParseEntryRefusesWhatIsNoEvent(t *testing.T) {
 	for _, text := range []string{"", "in?", "tau", "a b"} {
 		t.Run(text, func(t *testing.T) {
