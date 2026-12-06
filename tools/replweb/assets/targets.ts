@@ -67,5 +67,4 @@ interface CsdfRepl {
   }
 
   ns.resolveTargets = resolveTargets;
-  if (typeof module === "object" && module.exports) module.exports = { resolveTargets };
 })(globalThis.CSDFREPL = globalThis.CSDFREPL || ({} as CsdfRepl));
