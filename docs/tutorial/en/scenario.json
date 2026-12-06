@@ -18,7 +18,8 @@
     },
     "door": "diagrams/local/USER.puml",
     "expanded": {
-      "formal": "diagrams/3_doors_expanded.puml",
+      "formal": "formal/3_doors_expanded.puml",
+      "prose": "diagrams/3_doors_expanded.puml",
       "checks": "../../../examples/csdfirbmc/openclose_checks.py"
     },
     "openclose": {

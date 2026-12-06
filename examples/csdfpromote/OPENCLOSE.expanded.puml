@@ -1,5 +1,5 @@
 @startuml
-' CSDF-LANGUAGE go 2
+' CSDF-LANGUAGE python 2
 state "稼働中" as running {
   running : users ; UserId ⇸ User
   state "users : (利用者ID : UserId) ⇸ User" as runningUsers <<family>> {
@@ -9,10 +9,10 @@ state "稼働中" as running {
     [*] --> usrNone
   }
 }
-[*] --> running : csdfbuiltin.Empty($users')
-running --> running : CLOSE?利用者ID ; csdfbuiltin.At(csdfbuiltin.Index($users, $利用者ID), "usrOpened") ; csdfbuiltin.Frame($users', $users, $利用者ID) && csdfbuiltin.At(csdfbuiltin.Index($users', $利用者ID), "usrClosed")
-running --> running : JOIN?利用者ID ; csdfbuiltin.Notin($利用者ID, $users) ; csdfbuiltin.Frame($users', $users, $利用者ID) && csdfbuiltin.At(csdfbuiltin.Index($users', $利用者ID), "usrClosed")
-running --> running : OPEN?利用者ID ; csdfbuiltin.At(csdfbuiltin.Index($users, $利用者ID), "usrClosed") ; csdfbuiltin.Frame($users', $users, $利用者ID) && csdfbuiltin.At(csdfbuiltin.Index($users', $利用者ID), "usrOpened")
+[*] --> running : csdfbuiltin.empty($users')
+running --> running : CLOSE?利用者ID ; csdfbuiltin.at(csdfbuiltin.index($users, $利用者ID), "usrOpened") ; csdfbuiltin.frame($users', $users, $利用者ID) and csdfbuiltin.at(csdfbuiltin.index($users', $利用者ID), "usrClosed")
+running --> running : JOIN?利用者ID ; csdfbuiltin.notin($利用者ID, $users) ; csdfbuiltin.frame($users', $users, $利用者ID) and csdfbuiltin.at(csdfbuiltin.index($users', $利用者ID), "usrClosed")
+running --> running : OPEN?利用者ID ; csdfbuiltin.at(csdfbuiltin.index($users, $利用者ID), "usrClosed") ; csdfbuiltin.frame($users', $users, $利用者ID) and csdfbuiltin.at(csdfbuiltin.index($users', $利用者ID), "usrOpened")
 note as channels
   channel CLOSE : UserId
   channel JOIN : UserId
