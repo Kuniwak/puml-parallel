@@ -13,6 +13,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web/engineload"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web/scriptload"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web/webtest"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/Kuniwak/puml-parallel/v14/usererr"
 	"github.com/google/go-cmp/cmp"
@@ -425,10 +426,6 @@ func TestMainCarriesTheGoGlueCompiledToWebAssembly(t *testing.T) {
 	}
 }
 
-// fakeScripts gives the scripts of a page, compiled by the tsc of the work
-// tree and kept under its node_modules/.cache, so that a run compiles them
-// once.
-func fakeScripts(*Options) scriptload.Source {
-	tsc := scriptload.Tsc{Cmd: []string{"../../../node_modules/.bin/tsc"}, Sources: web.ScriptSources()}
-	return scriptload.Cached("../../../node_modules/.cache/csdf-go-test-scripts", tsc.Key, tsc.Source())
-}
+// fakeScripts gives stubs of the scripts of a page, which these tests do
+// not run.
+func fakeScripts(*Options) scriptload.Source { return webtest.Scripts(web.ScriptNames) }

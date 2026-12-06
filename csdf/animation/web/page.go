@@ -33,6 +33,10 @@ var appScripts = []string{
 	"app.js",
 }
 
+// ScriptNames are the names of the scripts a page reads of the scripts it
+// is given (KitOf, WriteStaticPage).
+var ScriptNames = append([]string{"messages.js", "worker.js", "page.js"}, appScripts...)
+
 // ScriptSources are the sources of the scripts of a page, a TypeScript
 // project whose tsconfig.json is at its root, which tsc compiles to the
 // scripts KitOf and WriteStaticPage read (scriptload.Tsc).

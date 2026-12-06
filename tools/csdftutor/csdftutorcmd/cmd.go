@@ -56,11 +56,7 @@ func newMainFunc(render csdfreplwebcmd.RenderSVG, chooseEngine func(*Options) en
 		if err != nil {
 			return err
 		}
-		kit, err := web.KitOf(engine, scripts)
-		if err != nil {
-			return fmt.Errorf("csdftutorcmd: %w", err)
-		}
-		return tutorial.WriteTutorial(inout.Stdout, s, opts.Language, pages, kit, scripts)
+		return tutorial.WriteTutorial(inout.Stdout, s, opts.Language, pages, engine, scripts)
 	}
 }
 

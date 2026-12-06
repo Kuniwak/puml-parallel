@@ -6,9 +6,9 @@ import (
 	"regexp"
 	"strings"
 	"testing"
-	"testing/fstest"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web/webtest"
 )
 
 func TestWriteTutorialCarriesAnAnimatorADiagramAndTheStepsWithTheirTextsRendered(t *testing.T) {
@@ -20,10 +20,13 @@ func TestWriteTutorialCarriesAnAnimatorADiagramAndTheStepsWithTheirTextsRendered
 	}
 	pages := map[string]web.Page{"vm": {Title: "vm", SVG: []byte(`<svg id="drawing"></svg>`)}}
 	var buf bytes.Buffer
+	scripts, err := webtest.Scripts(ScriptNames)()
+	if err != nil {
+		t.Fatal(err)
+	}
 
 	// Execute
-	scripts := fstest.MapFS{"tutorial.js": {Data: []byte("TUTORIAL")}, "tutorial_messages.js": {Data: []byte("MESSAGES")}}
-	err = WriteTutorial(&buf, s, "ja", pages, web.Kit{Engine: "ENGINE"}, scripts)
+	err = WriteTutorial(&buf, s, "ja", pages, web.Engine{WasmGz: []byte("ENGINE"), Glue: []byte("GLUE")}, scripts)
 
 	// Assert
 	if err != nil {

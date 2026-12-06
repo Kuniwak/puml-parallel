@@ -20,6 +20,10 @@ import (
 //go:embed assets/tutorial.html.tmpl assets/tutorial.css assets/*.ts
 var assets embed.FS
 
+// ScriptNames are the names of the scripts a tutorial reads of the
+// scripts it is given (WriteTutorial): those of its animators and its own.
+var ScriptNames = append(append([]string{}, web.ScriptNames...), "tutorial.js", "tutorial_messages.js")
+
 // ScriptSources are the TypeScript of the scripts of a tutorial, which
 // one tsc compiles: package web's, which its animators run, and its own
 // (tutorial.ts and tutorial_messages.ts), which use package web's types.
@@ -89,9 +93,14 @@ type pageData struct {
 // WriteTutorial writes the tutorial s in the language lang as one HTML
 // file that needs nothing but a browser: an animator of each diagram, of
 // its page in pages, by its name, and the steps, each text rendered as
-// HTML, the kit of the animators carried once, and the tutorial's own
-// scripts, read from scripts, compiled from ScriptSources.
-func WriteTutorial(w io.Writer, s *Scenario, lang string, pages map[string]web.Page, kit web.Kit, scripts fs.FS) error {
+// HTML, and the kit of the animators, of engine and scripts, carried once
+// with the tutorial's own scripts: scripts are those ScriptSources
+// compiles, by their names (ScriptNames).
+func WriteTutorial(w io.Writer, s *Scenario, lang string, pages map[string]web.Page, engine web.Engine, scripts fs.FS) error {
+	kit, err := web.KitOf(engine, scripts)
+	if err != nil {
+		return fmt.Errorf("tutorial.WriteTutorial: %w", err)
+	}
 	shown, err := shownOf(s, lang)
 	if err != nil {
 		return fmt.Errorf("tutorial.WriteTutorial: %w", err)

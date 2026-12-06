@@ -12,6 +12,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web/engineload"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web/scriptload"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web/tutorial"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web/webtest"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 )
 
@@ -180,10 +181,6 @@ func TestMainRefusesADiagramWithChecksRecordingALanguageItsCheckerDoesNotRead(t 
 	}
 }
 
-// fakeScripts gives the scripts of a tutorial, compiled by the tsc of the
-// work tree and kept under its node_modules/.cache, so that a run compiles
-// them once.
-func fakeScripts(*Options) scriptload.Source {
-	tsc := scriptload.Tsc{Cmd: []string{"../../../node_modules/.bin/tsc"}, Sources: tutorial.ScriptSources()}
-	return scriptload.Cached("../../../node_modules/.cache/csdf-go-test-scripts", tsc.Key, tsc.Source())
-}
+// fakeScripts gives stubs of the scripts of a tutorial, which these tests
+// do not run.
+func fakeScripts(*Options) scriptload.Source { return webtest.Scripts(tutorial.ScriptNames) }

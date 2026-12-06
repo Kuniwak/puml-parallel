@@ -6,19 +6,32 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"io"
+	"io/fs"
 	"regexp"
 	"strings"
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/bmc"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web/webtest"
 	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
 	"github.com/google/go-cmp/cmp"
 )
 
+// stubScripts are stubs of the scripts of a page, which these tests do
+// not run.
+func stubScripts(t *testing.T) fs.FS {
+	t.Helper()
+	scripts, err := webtest.Scripts(ScriptNames)()
+	if err != nil {
+		t.Fatal(err)
+	}
+	return scripts
+}
+
 func writeTestPage(t *testing.T, page Page) string {
 	t.Helper()
 	var buf bytes.Buffer
-	if err := WriteStaticPage(&buf, page, testEngine, compiledScripts(t)); err != nil {
+	if err := WriteStaticPage(&buf, page, testEngine, stubScripts(t)); err != nil {
 		t.Fatal(err)
 	}
 	return buf.String()
@@ -36,7 +49,7 @@ var testEngine = Engine{WasmGz: func() []byte {
 
 func TestKitOfRefusesAnEngineWithoutItsWasmExec(t *testing.T) {
 	// Execute
-	_, err := KitOf(Engine{WasmGz: testEngine.WasmGz}, compiledScripts(t))
+	_, err := KitOf(Engine{WasmGz: testEngine.WasmGz}, stubScripts(t))
 
 	// Assert
 	if err == nil || !strings.Contains(err.Error(), "wasm_exec.js") {
@@ -119,8 +132,8 @@ func TestWriteStaticPageCarriesTheEngine(t *testing.T) {
 		t.Errorf("the engine starts with %q, want the WebAssembly magic", head)
 	}
 	worker := regexp.MustCompile(`(?s)<script type="text/plain" id="csdfrepl-worker">(.*?)</script>`).FindStringSubmatch(html)
-	if worker == nil || !strings.Contains(worker[1], "globalThis.Go") || !strings.Contains(worker[1], "serveWorker") {
-		t.Error("the page carries no worker holding wasm_exec.js and serveWorker")
+	if worker == nil || !strings.Contains(worker[1], "globalThis.Go") || !strings.Contains(worker[1], "// worker.js") {
+		t.Error("the page carries no worker holding wasm_exec.js and worker.js")
 	}
 }
 
