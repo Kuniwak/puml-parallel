@@ -48,7 +48,7 @@ func TestMainWritesTheTutorialWithEachDiagramDrawnInItsDirectory(t *testing.T) {
 	}
 }
 
-func TestMainDrawsEachDiagramAsCsdfsvgDoesWithoutPlantUMLWhenTold(t *testing.T) {
+func TestMainDrawsEachDiagramAsPumllayoutsvgDoesWithoutPlantUMLWhenTold(t *testing.T) {
 	// Setup
 	path := writeScenario(t, map[string]string{"scenario.json": oneStep, "1.md": "", "vm.puml": vmSource})
 	spy := cli.SpyProcInout()

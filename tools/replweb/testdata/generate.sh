@@ -1,13 +1,13 @@
 #!/bin/sh
-# Writes testdata/csdfsvg/PATH.svg, the drawing of each diagram PATH.puml
-# listed in testdata/csdfsvg/DIAGRAMS (a path from the root of the
+# Writes testdata/pumllayoutsvg/PATH.svg, the drawing of each diagram PATH.puml
+# listed in testdata/pumllayoutsvg/DIAGRAMS (a path from the root of the
 # repository a line), as pumllayout and pumllayoutsvg draw it:
 # pumllayout PATH.puml | pumllayoutsvg. The drawings keep the paths of their
 # diagrams, so no two of them share a name.
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
 root=$(cd "$here/../../.." && pwd)
-out=$here/csdfsvg
+out=$here/pumllayoutsvg
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 (cd "$root" && go build -o "$tmp/" ./tools/pumllayout ./tools/pumllayoutsvg)

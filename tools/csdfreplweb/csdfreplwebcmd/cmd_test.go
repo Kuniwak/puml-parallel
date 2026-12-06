@@ -60,7 +60,7 @@ func TestMainWritesThePageOfTheDiagram(t *testing.T) {
 	}
 }
 
-func TestMainDrawsTheDiagramAsCsdfsvgDoesWithoutPlantUMLWhenTold(t *testing.T) {
+func TestMainDrawsTheDiagramAsPumllayoutsvgDoesWithoutPlantUMLWhenTold(t *testing.T) {
 	// Setup
 	spy := cli.SpyProcInout()
 	render := func([]string, string, []byte) ([]byte, error) {
