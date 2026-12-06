@@ -118,7 +118,7 @@ func TestPostLeavesVariableFreeRule(t *testing.T) {
 			}
 
 			// Execute
-			findings := lint.Run([]lint.Rule{lint.PostLeavesVariableFreeRule{Spell: core.AsWritten}}, in)
+			findings := lint.Run([]lint.Rule{lint.PostLeavesVariableFreeRule{Spell: goSpell}}, in)
 
 			// Assert
 			var sb strings.Builder
@@ -157,38 +157,53 @@ func TestPostLeavesVariableFreeRuleReportsAPostItCannotPrintAsAnError(t *testing
 	}
 }
 
+func TestPostLeavesVariableFreeRuleSaysTheChoiceInWordsOfAVariableOfNoType(t *testing.T) {
+	// Setup: a diagram of the Go glue whose variable n has no type, which
+	// no reader produces (it refuses an untyped variable), but a diagram
+	// built by hand may.
+	in := &lint.Input{File: "a.puml", Diagram: &core.Diagram{
+		States:   []string{"s0"},
+		Vars:     map[string][]string{"s0": {"n"}},
+		Init:     "s0",
+		InitLine: 3,
+		Language: &core.Language{Name: "go", Version: "2"},
+	}}
+
+	// Execute
+	findings := lint.PostLeavesVariableFreeRule{Spell: goSpell}.Check(in)
+
+	// Assert
+	want := "if any start value is intended, say so with your glue's any_value of `n'`."
+	if len(findings) != 1 || findings[0].Severity != lint.SeverityHint || !strings.HasSuffix(findings[0].Message, want) {
+		t.Errorf("want one HINT ending %q, got %+v", want, findings)
+	}
+}
+
 func TestPostLeavesVariableFreeRuleSuggestsAPostTheReaderAcceptsAndTheRuleKeepsSilentOn(t *testing.T) {
-	// Setup: an edge of the Go glue's diagram leaving n free, whose
-	// suggestion is spelled as the diagram spells it.
+	// Setup: an edge of the Go glue's diagram leaving n free, and the same
+	// edge with the suggestion, the Go glue's any_value, as its post.
+	const suggested = `csdfbuiltin.AnyValue($n', "Nat")`
 	source := func(post string) string {
 		return strings.Join([]string{
 			"@startuml", "' CSDF-LANGUAGE go 2", `state "s0" as s0`, "s0 : n ; Nat", "[*] --> s0 : csdfbuiltin.Eq($n', csdfbuiltin.Int(0))",
 			"s0 --> s1 : a ; ; " + post, `state "s1" as s1`, "s1 : n ; Nat", "@enduml", "",
 		}, "\n")
 	}
+	free := mustInput(t, "a.puml", []byte(source("")), coreio.NoLift)
+	chosen := mustInput(t, "a.puml", []byte(source(suggested)), coreio.NoLift)
 	rule := lint.PostLeavesVariableFreeRule{Spell: goSpell}
-	findings := lint.Run([]lint.Rule{rule}, mustInput(t, "a.puml", []byte(source("")), coreio.NoLift))
-	if len(findings) != 1 {
-		t.Fatalf("want one finding, got %+v", findings)
-	}
-	_, suggested, ok := strings.Cut(findings[0].Message, "say so with any_value, such as `")
-	if !ok {
-		t.Fatalf("no suggestion in %q", findings[0].Message)
-	}
-	suggested = strings.TrimSuffix(suggested, "`.")
 
 	// Execute
-	in := mustInput(t, "a.puml", []byte(source(suggested)), coreio.NoLift)
+	freeFindings := lint.Run([]lint.Rule{rule}, free)
+	chosenFindings := lint.Run([]lint.Rule{rule}, chosen)
 
 	// Assert
-	if in.ParseErr != nil {
-		t.Fatalf("the suggestion %q is refused: %v", suggested, in.ParseErr)
+	want := "say so with any_value, such as `" + suggested + "`."
+	if len(freeFindings) != 1 || !strings.HasSuffix(freeFindings[0].Message, want) {
+		t.Errorf("want one finding ending %q, got %+v", want, freeFindings)
 	}
-	if suggested != `csdfbuiltin.AnyValue($n', "Nat")` {
-		t.Errorf("want the Go glue's any_value, got %q", suggested)
-	}
-	if got := lint.Run([]lint.Rule{rule}, in); len(got) != 0 {
-		t.Errorf("the suggestion %q still gets %+v", suggested, got)
+	if len(chosenFindings) != 0 {
+		t.Errorf("the suggestion %q still gets %+v", suggested, chosenFindings)
 	}
 }
 

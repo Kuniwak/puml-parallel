@@ -1,10 +1,10 @@
 package lint_test
 
 import (
-	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"strings"
 	"testing"
 
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/lint"
 )
 

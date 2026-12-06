@@ -1,9 +1,9 @@
 package lint_test
 
 import (
-	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"testing"
 
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/lint"
 	"github.com/google/go-cmp/cmp"
