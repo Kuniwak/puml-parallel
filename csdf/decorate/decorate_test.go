@@ -307,3 +307,17 @@ a --> a : t ; ; $x' is $x ∧ @in(z', y) ∧ @eq(y', y)
 		t.Errorf("Decorate() line = %q, want %q", got, want)
 	}
 }
+
+func TestDecorateShouldColourTheVariablesAStateDeclares(t *testing.T) {
+	lines := decorated(t, English)
+	want := map[int]string{
+		2: "idle : <color:#0b57d0>cash</color><color:#555> : Nat</color>",
+		4: "paying : <color:#0b57d0>cash</color><color:#555> : Nat</color>",
+		5: "paying : <color:#0b57d0>credit</color><color:#555> : Nat</color>",
+	}
+	for i, w := range want {
+		if lines[i] != w {
+			t.Errorf("line %d = %q, want %q", i+1, lines[i], w)
+		}
+	}
+}

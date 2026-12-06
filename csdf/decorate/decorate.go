@@ -86,6 +86,10 @@ func Decorate(source string, d *core.Diagram, w Words, spell core.Spell) (string
 		}
 	}
 	for i, line := range lines {
+		if st, name, typ, ok := stateVarOf(line); ok && slices.Contains(d.Vars[st], name) {
+			lines[i] = declared(line, name, typ)
+			continue
+		}
 		if src, ok := endOf(line); ok {
 			if end := endFrom(d, src); end != nil {
 				label, err := block(w, nil, src, "", d.Vars, end.Guard, clause.And{}, back)
@@ -96,6 +100,29 @@ func Decorate(source string, d *core.Diagram, w Words, spell core.Spell) (string
 		}
 	}
 	return strings.Join(lines, "\n"), nil
+}
+
+// stateVarLine is a line declaring a variable of a state: "<state> :
+// <name>", with "; <type>" or without.
+var stateVarLine = regexp.MustCompile(`^\s*(\S+)\s*:\s*([\p{L}\p{N}_]+)\s*(?:;\s*(.*?))?\s*$`)
+
+func stateVarOf(line string) (st, name, typ string, ok bool) {
+	m := stateVarLine.FindStringSubmatch(line)
+	if m == nil {
+		return "", "", "", false
+	}
+	return m[1], m[2], m[3], true
+}
+
+// declared is the line declaring name, of the type typ ("" for none),
+// drawn as a variable is in a label, its type after it in the colour of an
+// origin: "name : type".
+func declared(line, name, typ string) string {
+	out := line[:strings.Index(line, ":")+1] + " " + coloured(name)
+	if typ != "" {
+		out += fmt.Sprintf("<color:%s> : %s</color>", originColour, escape(typ))
+	}
+	return out
 }
 
 var endLine = regexp.MustCompile(`^\s*(\S+)\s*-+>\s*\[\*\]\s*:`)
