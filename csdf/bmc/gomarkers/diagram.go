@@ -114,7 +114,7 @@ func SpellRecorded(other core.Spell) core.Spell {
 	return func(f clause.And, role core.Role, recorded *core.Language) (clause.And, error) {
 		switch {
 		case recorded == nil:
-			return clause.And{Conjuncts: clause.Flat(f)}, nil
+			return core.AsWritten(f, role, recorded)
 		case isGo(recorded):
 			return goSpell(f, role, recorded)
 		}

@@ -26,19 +26,13 @@ end note
 @enduml
 `
 
-// asWritten writes a clause back as a diagram recording no language spells
-// it: each conjunct as it is.
-func asWritten(f clause.And, _ core.Role, _ *core.Language) (clause.And, error) {
-	return clause.And{Conjuncts: clause.Flat(f)}, nil
-}
-
 func decorated(t *testing.T, words Words) []string {
 	t.Helper()
 	d, err := step2test.ReadBytes([]byte(machine), coreio.NoLift)
 	if err != nil {
 		t.Fatalf("Setup: coreio.ReadBytes error = %v", err)
 	}
-	out, err := Decorate(machine, d, words, asWritten)
+	out, err := Decorate(machine, d, words, core.AsWritten)
 	if err != nil {
 		t.Fatalf("Decorate() error = %v", err)
 	}
@@ -117,7 +111,7 @@ func TestDecorateShouldColourTheNamesOfTheHolesAlone(t *testing.T) {
 			}
 
 			// Execute
-			out, err := Decorate(source, d, English, asWritten)
+			out, err := Decorate(source, d, English, core.AsWritten)
 
 			// Assert
 			if err != nil {
@@ -144,7 +138,7 @@ func TestDecorateShouldSpellTheInputsOfAnEdge(t *testing.T) {
 	}
 
 	// Execute
-	out, err := Decorate(source, d, English, asWritten)
+	out, err := Decorate(source, d, English, core.AsWritten)
 
 	// Assert
 	if err != nil {
@@ -254,7 +248,7 @@ func TestDecorateShouldSpellTheBuiltinsOrRefuseThoseWithoutAPhrase(t *testing.T)
 			}
 
 			// Execute
-			out, err := Decorate(builtins, d, tt.words, asWritten)
+			out, err := Decorate(builtins, d, tt.words, core.AsWritten)
 
 			// Assert
 			if tt.wantErr != "" {
