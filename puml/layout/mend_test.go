@@ -441,16 +441,33 @@ func linkOf(doc *Doc) *Group {
 }
 
 func TestMendRefusesToRelabelALinkThatDrawsNoLine(t *testing.T) {
-	// Setup
-	doc := edited(t, drawnSource, strings.Replace(drawnSource, "a --> b : x\n", "a --> b : x2\n", 1))
-	link := &doc.Groups[slices.IndexFunc(doc.Groups, func(g Group) bool { return g.Text() == "x" })]
-	link.Shapes = slices.DeleteFunc(link.Shapes, func(s Shape) bool { return s.Part == PartLine })
+	tests := map[string]func(shapes []Shape) []Shape{
+		"no line": func(shapes []Shape) []Shape {
+			return slices.DeleteFunc(shapes, func(s Shape) bool { return s.Part == PartLine })
+		},
+		"a line of no points": func(shapes []Shape) []Shape {
+			for i := range shapes {
+				if shapes[i].Part == PartLine {
+					shapes[i].D = nil
+				}
+			}
+			return shapes
+		},
+	}
+	for name, unline := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			doc := edited(t, drawnSource, strings.Replace(drawnSource, "a --> b : x\n", "a --> b : x2\n", 1))
+			link := &doc.Groups[slices.IndexFunc(doc.Groups, func(g Group) bool { return g.Text() == "x" })]
+			link.Shapes = unline(slices.Clone(link.Shapes))
 
-	// Execute
-	_, _, err := Mend(doc)
+			// Execute
+			_, _, err := Mend(doc)
 
-	// Assert
-	if err == nil || !strings.Contains(err.Error(), link.ID) {
-		t.Errorf("want an error naming the link %s, got %v", link.ID, err)
+			// Assert
+			if err == nil || !strings.Contains(err.Error(), link.ID) {
+				t.Errorf("want an error naming the link %s, got %v", link.ID, err)
+			}
+		})
 	}
 }

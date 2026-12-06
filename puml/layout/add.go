@@ -276,7 +276,8 @@ func LabelBeside(mid Point, label Rect) Rect {
 }
 
 // MiddleOf is the point halfway along the path d, as far along it from its
-// start as from its end, a curve measured by sampling.
+// start as from its end, a curve measured by sampling; d starts with a
+// point.
 func MiddleOf(d []Seg) Point {
 	pts := append([]Point{d[0].Pts[0]}, sample(d)...)
 	total := 0.0
