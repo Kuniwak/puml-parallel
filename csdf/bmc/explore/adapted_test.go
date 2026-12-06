@@ -1,6 +1,7 @@
 package explore
 
 import (
+	"errors"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/report"
 	"slices"
 	"sync"
@@ -252,5 +253,86 @@ func TestAdaptedAnswersFromManyGoroutinesAsFromOne(t *testing.T) {
 				t.Errorf("state %d pair %d: %v at once, %v alone", i, j, got[i][j], want[i][j])
 			}
 		}
+	}
+}
+
+// guardFunction is the function of the first atom of a guard of m.
+func guardFunction(t *testing.T, m *Model) string {
+	t.Helper()
+	for _, e := range m.edges {
+		for _, c := range e.guard {
+			if a, ok := c.(*atom); ok {
+				return a.function
+			}
+		}
+	}
+	t.Fatal("no guard of an atom")
+	return ""
+}
+
+func TestAdaptedInTheEnvironmentEnvGivesIsTheWalkWithEnv(t *testing.T) {
+	for _, open := range []bool{false, true} {
+		// Setup: the environment decides the first atom of a guard.
+		m := load(t, "testdata/printer_formal.json")
+		checks, side := printerSide()
+		fn := guardFunction(t, m)
+		checks.Environment = map[string]glue.Given{fn: {}}
+		env := map[string]bool{fn: open}
+		want, err := Run(m, checks, side, Options{MaxStates: report.DefaultMaxStates, Env: env})
+		if err != nil {
+			t.Fatal(err)
+		}
+		mo, err := Adapt(m, checks, side, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		// Execute
+		got, err := mo.WithEnvironment(env)
+		if err != nil {
+			t.Fatal(err)
+		}
+		states, stuck := reachable(t, got)
+
+		// Verify
+		if len(states) != want.States || len(stuck) != len(want.Deadlocks) {
+			t.Errorf("%s=%t: %d states, %d stuck; want %d, %d", fn, open, len(states), len(stuck), want.States, len(want.Deadlocks))
+		}
+	}
+}
+
+func TestAdaptedLeavingAFunctionToEnvRefusesToExploreUntilItIsGiven(t *testing.T) {
+	// Setup
+	m := load(t, "testdata/printer_formal.json")
+	checks, side := printerSide()
+	fn := guardFunction(t, m)
+	checks.Environment = map[string]glue.Given{fn: {}}
+	mo, err := Adapt(m, checks, side, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Execute
+	_, err = mo.Initial()
+
+	// Verify
+	var undecided *UndecidedError
+	if !errors.As(err, &undecided) || !slices.Equal(undecided.Functions, []string{fn}) {
+		t.Errorf("Initial() = %v, want nothing deciding %q", err, fn)
+	}
+}
+
+func TestNeedsSayWhatTheEnvironmentDeclaresAndLeavesToEnv(t *testing.T) {
+	// Setup
+	yes := true
+	checks := glue.Checks{Environment: map[string]glue.Given{"c": {}, "a": {Truth: &yes}, "b": {Function: true}, "d": {}}}
+
+	// Execute
+	got := Needs(checks)
+
+	// Verify
+	want := model.Needs{Declared: []string{"a", "b", "c", "d"}, LeftToEnv: []string{"c", "d"}}
+	if diff := cmp.Diff(want, got); diff != "" {
+		t.Errorf("Needs (-want +got):\n%s", diff)
 	}
 }

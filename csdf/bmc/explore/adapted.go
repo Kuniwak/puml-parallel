@@ -1,6 +1,7 @@
 package explore
 
 import (
+	"errors"
 	"fmt"
 	"maps"
 	"slices"
@@ -17,6 +18,7 @@ import (
 type Adapted struct {
 	m       *Model
 	checks  glue.Checks
+	side    Side
 	walks   sync.Pool // of *walk, each over a side of its own
 	newWalk func() (*walk, error)
 	edges   []model.Edge
@@ -27,27 +29,41 @@ var (
 	_ model.EdgeLabels   = (*Adapted)(nil)
 	_ model.Invariants   = (*Adapted)(nil)
 	_ model.BeyondSample = (*Adapted)(nil)
+	_ model.Environment  = (*Adapted)(nil)
 )
 
 // Adapt is the model of m, side answering the atoms and the checks
 // module, which gave checks, and env the functions of the environment as
 // Options.Env does. side is asked from several goroutines at once, each
 // through a cache of its own (Cached); a diagram the walk refuses is
-// refused.
+// refused. With env nil, a function checks leaves to Options.Env is
+// given by WithEnvironment: until then, every other part refuses with
+// an UndecidedError.
 func Adapt(m *Model, checks glue.Checks, side Side, env map[string]bool) (*Adapted, error) {
 	newWalk := func() (*walk, error) { return newUnbounded(m, checks, Cached(side), Options{Env: env}) }
 	first, err := newWalk()
-	if err != nil {
+	var undecided *UndecidedError
+	if err != nil && !(env == nil && errors.As(err, &undecided)) {
 		return nil, fmt.Errorf("explore.Adapt: %w", err)
 	}
-	a := &Adapted{m: m, checks: checks, edges: edgesOf(m, checks), newWalk: newWalk}
-	a.walks.Put(first)
+	a := &Adapted{m: m, checks: checks, side: side, edges: edgesOf(m, checks), newWalk: newWalk}
+	if first != nil {
+		a.walks.Put(first)
+	}
 	return a, nil
+}
+
+// WithEnvironment is the model of the same diagram in which each function
+// of the environment env gives has its value, as Options.Env gives it.
+func (a *Adapted) WithEnvironment(env map[string]bool) (model.Model, error) {
+	return Adapt(a.m, a.checks, a.side, env)
 }
 
 // Needs are the parts checks needs of a model.
 func Needs(checks glue.Checks) model.Needs {
-	return model.Needs{Invariants: len(checks.Invariants) > 0, BeyondSample: typeSet{types: checks.Types}.hasSamples()}
+	declared, left := environmentOf(checks.Environment)
+	return model.Needs{Invariants: len(checks.Invariants) > 0, BeyondSample: typeSet{types: checks.Types}.hasSamples(),
+		Declared: declared, LeftToEnv: left}
 }
 
 // with runs f on a walk no other goroutine uses.

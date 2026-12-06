@@ -26,7 +26,7 @@ var unsupported = []struct {
 	name   string
 	isBool bool
 }{
-	{"env", false}, {"avoid", false}, {"within", false}, {"first", true}, {"all", true}, {"cone", true}, {"por", true}, {"symmetry", true},
+	{"avoid", false}, {"within", false}, {"first", true}, {"all", true}, {"cone", true}, {"por", true}, {"symmetry", true},
 	{"stats", true}, {"progress", false}, {"checkpoint", false}, {"checkpoint-every", false}, {"resume", false},
 	{"random-walk", true}, {"walks", false}, {"max-depth", false}, {"seed", false}, {"weight-tsv", false},
 }
@@ -46,14 +46,16 @@ func (r refused) isSet() bool      { return *r.given }
 type options struct {
 	maxStates int
 	jobs      int
+	env       map[string]bool
 }
 
 func parse(args []string, stderr io.Writer) (*options, error) {
-	o := &options{}
+	o := &options{env: map[string]bool{}}
 	fs := flag.NewFlagSet("driver", flag.ContinueOnError)
 	fs.SetOutput(stderr)
 	fs.IntVar(&o.maxStates, "max-states", report.DefaultMaxStates, "stop after this many states")
 	fs.IntVar(&o.jobs, "jobs", 1, "explore the states in this many goroutines; the report is the same")
+	fs.Var(model.EnvFlag(o.env), "env", "give the function NAME of the environment the value true or false (repeatable)")
 	var json bool
 	fs.BoolVar(&json, "json", true, "print the report as JSON, the only form the driver prints")
 	given := make([]refused, len(unsupported))
@@ -91,7 +93,7 @@ func parse(args []string, stderr io.Writer) (*options, error) {
 func Main(args []string, stdout, stderr io.Writer, m model.Model, needs model.Needs) int {
 	o, err := parse(args, stderr)
 	if err == nil {
-		err = needs.Check(m)
+		m, err = prepare(m, needs, o)
 	}
 	if err != nil {
 		fmt.Fprintln(stderr, err)
@@ -107,6 +109,23 @@ func Main(args []string, stdout, stderr io.Writer, m model.Model, needs model.Ne
 		return 1
 	}
 	return 0
+}
+
+// prepare refuses --env as csdfirbmc refuses it and m lacking a part
+// needs says the checks data needs, and is the model to explore: m, or,
+// when the checks data leaves a function of the environment to --env, the
+// model of its part of the environment in which --env gives the values.
+func prepare(m model.Model, needs model.Needs, o *options) (model.Model, error) {
+	if err := model.CheckEnvironment(needs.Declared, needs.LeftToEnv, o.env); err != nil {
+		return nil, err
+	}
+	if err := needs.Check(m); err != nil {
+		return nil, err
+	}
+	if len(needs.LeftToEnv) == 0 {
+		return m, nil
+	}
+	return m.(model.Environment).WithEnvironment(o.env)
 }
 
 // parent is how the exploration first reached a state: the state before,

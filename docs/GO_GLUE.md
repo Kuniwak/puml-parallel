@@ -742,7 +742,10 @@ refused. It answers:
   driver (csdf/bmc/godriver). The module requires the checker by a
   `replace` of its sources, which it carries under `checker/`, so `go
   build` in its directory reads no module proxy. The driver takes
-  `--max-states` and `--jobs`, its report the same with any jobs, and
+  `--max-states`, `--jobs` and `--env`, its report the same with any
+  jobs; `--env` it refuses as csdfirbmc does, and gives the model's part
+  of the environment the values of the functions the checks data leaves
+  to it, exploring the model that part answers. It
   prints csdfirbmc's JSON report, `--json` being its only form; every
   other option of csdfirbmc it refuses with exit 2, naming the option and
   saying it does not support it yet, and a model lacking a part the

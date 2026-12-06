@@ -7,11 +7,15 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
+	"slices"
+	"strings"
 	"testing"
 
 	pumlparallel "github.com/Kuniwak/puml-parallel/v14"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/checks"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/compile"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/gocheck"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/godriver"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/goglue"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/inprocess"
@@ -107,40 +111,125 @@ func TestTheReportsExpectedAreCsdfirbmcGos(t *testing.T) {
 	}
 }
 
-func TestTheGoDriverReportsWhatIsExpectedOfAModelOfConstructs(t *testing.T) {
+// ofConstructs are the cases whose diagram is of constructs and of atoms
+// the checks data's environment declares, which need no DEFS, each with
+// the checks module of its checks data; the others are compiled with
+// their DEFS by the emitted model's test.
+func ofConstructs(t *testing.T) map[string]struct {
+	testCase
+	module checks.Module
+} {
+	t.Helper()
+	out := map[string]struct {
+		testCase
+		module checks.Module
+	}{}
 	for _, c := range cases(t) {
+		d, err := checks.ReadData(c.checks)
+		if err != nil {
+			t.Fatal(err)
+		}
 		atoms, err := compile.AtomsOf(c.diagram, filepath.Join(c.dir, "diagram.json"))
 		if err != nil {
 			t.Fatal(err)
 		}
-		if len(atoms) > 0 {
-			continue // compiled with its DEFS by the emitted model's test
+		if slices.ContainsFunc(atoms, func(a compile.Atom) bool { _, ok := d.Environment[a.Function]; return !ok }) {
+			continue
 		}
-		t.Run(c.name, func(t *testing.T) {
-			// Setup
-			d, err := checks.ReadData(c.checks)
-			if err != nil {
-				t.Fatal(err)
+		module, err := d.Module(checks.Functions{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		out[c.name] = struct {
+			testCase
+			module checks.Module
+		}{c, module}
+	}
+	return out
+}
+
+// driven is the Go driver's exit status, report and error over the model
+// of c's diagram with module, in this process.
+func driven(t *testing.T, c testCase, module checks.Module) (int, string, string) {
+	t.Helper()
+	m, needs, err := inprocess.Model(c.diagram, inprocess.Atoms{}, module)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var stdout, stderr bytes.Buffer
+	status := godriver.Main(c.args, &stdout, &stderr, m, needs)
+	return status, stdout.String(), stderr.String()
+}
+
+// childCase names, in a process of this test's binary run by alone, the
+// test it runs; empty in the process go test runs.
+const childCase = "CSDF_CONFORMANCE_CHILD"
+
+// alone runs the test t in a process of its own, as a process walks one
+// checks module (inprocess.ErrAnotherModule), and says whether this
+// process is that one, which runs t's body; the process go test runs
+// fails t as the other fails it.
+func alone(t *testing.T) bool {
+	t.Helper()
+	if os.Getenv(childCase) == t.Name() {
+		return true
+	}
+	parts := strings.Split(t.Name(), "/")
+	for i, p := range parts {
+		parts[i] = "^" + regexp.QuoteMeta(p) + "$"
+	}
+	cmd := exec.Command(os.Args[0], "-test.run="+strings.Join(parts, "/"), "-test.v")
+	cmd.Env = append(os.Environ(), childCase+"="+t.Name())
+	if out, err := cmd.CombinedOutput(); err != nil {
+		t.Errorf("%v\n%s", err, out)
+	}
+	return false
+}
+
+func TestTheGoDriverReportsWhatIsExpectedOfAModelOfConstructs(t *testing.T) {
+	for name, c := range ofConstructs(t) {
+		t.Run(name, func(t *testing.T) {
+			if !alone(t) {
+				return
 			}
-			module, err := d.Module(checks.Functions{})
-			if err != nil {
-				t.Fatal(err)
-			}
-			m, needs, err := inprocess.Model(c.diagram, inprocess.Atoms{}, module)
-			if err != nil {
-				t.Fatal(err)
-			}
-			var stdout, stderr bytes.Buffer
 
 			// Execute
-			status := godriver.Main(c.args, &stdout, &stderr, m, needs)
+			status, got, stderr := driven(t, c.testCase, c.module)
 
 			// Verify
 			if status == 2 {
-				t.Fatalf("status 2: %s", stderr.String())
+				t.Fatalf("status 2: %s", stderr)
 			}
-			if diff := cmp.Diff(c.report, stdout.String()); diff != "" {
+			if diff := cmp.Diff(c.report, got); diff != "" {
 				t.Errorf("the Go driver (-expected +got):\n%s", diff)
+			}
+		})
+	}
+}
+
+func TestTheGoDriverReportsAsTheWalkOfCsdfirbmcGoDoes(t *testing.T) {
+	for name, c := range ofConstructs(t) {
+		t.Run(name, func(t *testing.T) {
+			if !alone(t) {
+				return
+			}
+
+			// Setup: csdfirbmc go's walk, explore.Run, in this process.
+			var walked, stderr bytes.Buffer
+			args := append([]string{filepath.Join(c.dir, "diagram.json"), "--json"}, c.args...)
+			if status := gocheck.Main(args, &walked, &stderr, inprocess.Atoms{}, inprocess.Module{Checks: c.module}); status == 2 {
+				t.Fatalf("csdfirbmc go: status 2: %s", stderr.String())
+			}
+
+			// Execute
+			status, got, driverErr := driven(t, c.testCase, c.module)
+
+			// Verify
+			if status == 2 {
+				t.Fatalf("status 2: %s", driverErr)
+			}
+			if diff := cmp.Diff(walked.String(), got); diff != "" {
+				t.Errorf("the Go driver (-csdfirbmc go +driver):\n%s", diff)
 			}
 		})
 	}

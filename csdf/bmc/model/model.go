@@ -108,12 +108,25 @@ type BeyondSample interface {
 	Witness(s State) (string, error)
 }
 
+// Environment is the optional part of the functions of the environment
+// the checks data leaves to --env.
+type Environment interface {
+	// WithEnvironment is the model, with the same parts, in which each
+	// function of env has its value; a driver asks it once, before any
+	// other part.
+	WithEnvironment(env map[string]bool) (Model, error)
+}
+
 // Needs are the parts the checks data needs of a model beyond the three:
 // Invariants when it gives invariants, BeyondSample when a type is or is
-// built of a sample.
+// built of a sample, and Environment when it leaves a function of the
+// environment to --env; Declared are the functions of the environment it
+// declares, and LeftToEnv those of them it leaves to --env, each sorted.
 type Needs struct {
 	Invariants   bool
 	BeyondSample bool
+	Declared     []string
+	LeftToEnv    []string
 }
 
 // Check refuses m lacking a part n says the checks data needs, naming the
@@ -124,6 +137,9 @@ func (n Needs) Check(m Model) error {
 	}
 	if _, ok := m.(BeyondSample); n.BeyondSample && !ok {
 		return errors.New("the checks data gives a sample, and the model has no part beyond the sample")
+	}
+	if _, ok := m.(Environment); len(n.LeftToEnv) > 0 && !ok {
+		return errors.New("the checks data leaves a function of the environment to --env, and the model has no part of the environment")
 	}
 	return nil
 }

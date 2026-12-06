@@ -1,0 +1,20 @@
+@startuml ENVIRONMENT
+' CSDF-LANGUAGE go 2
+' A counter whose setting the environment allows or not, of constructs
+' and of one atom the checks data leaves to --env: no language's atom. It
+' stops at 1, where it is stuck.
+state "counting" as counting
+counting : n ; Count
+state "stopped" as stopped
+stopped : n ; Count
+
+[*] --> counting : csdfbuiltin.Eq($n', csdfbuiltin.Int(0))
+
+' CSDF-LINT-DISABLE self-transition-repeatable A counter takes values until it stops.
+counting --> counting : set?v ; Allowed($v) ∧ csdfbuiltin.Ne($v, $n) ; csdfbuiltin.Eq($n', $v)
+counting --> stopped : stop ; csdfbuiltin.Eq($n, csdfbuiltin.Int(1)) ; csdfbuiltin.Eq($n', $n)
+
+note as channels
+  channel set : Count
+end note
+@enduml
