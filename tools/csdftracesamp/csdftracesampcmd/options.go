@@ -124,6 +124,11 @@ elsewhere are found; csdfevents -fields -format tsv over the diagrams to
 compare gives a fuller one. A sample ending in a channel alone matches an
 edge with fields only under csdftracechk -match prefix.
 
+For refinement of spec by impl, the samples of impl are to be traces of
+spec, and the complement samples of spec are not to be traces of impl:
+csdftracechk -reading may decides both, in the first every sample
+ACCEPTED, in the second every one REJECTED.
+
 The diagram may be "-" or absent for standard input.
 
 `+tools.LiftUsage+`
@@ -135,8 +140,8 @@ Examples:
   $ csdftracesamp -o t examples/csdfparallel/vending_machine.puml
   $ csdftracesamp -o t -distinct stateset -depth 20 examples/csdfparallel/vending_machine.puml
   $ csdftracesamp -o t -strategy random -count 20 -seed 1 examples/csdfparallel/vending_machine.puml
-  $ csdftracesamp -o t spec.puml | csdftracechk -traces - impl.puml
-  $ csdfevents -fields -format tsv spec.puml impl.puml | csdftracesamp -complement -alphabet-tsv - -o n spec.puml | csdftracechk -match prefix -traces - impl.puml
+  $ csdftracesamp -o t impl.puml | csdftracechk -reading may -traces - spec.puml
+  $ csdfevents -fields -format tsv spec.puml impl.puml | csdftracesamp -complement -alphabet-tsv - -o n spec.puml | csdftracechk -reading may -traces - impl.puml
 `)
 		}
 
