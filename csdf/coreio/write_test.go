@@ -357,3 +357,30 @@ func TestReadRefusesAnInputFunctionInACSDFRecordingNoPostMode(t *testing.T) {
 		t.Errorf("Read: got %v, want the @inputs refused", err)
 	}
 }
+
+// TestWriteWritesAFamilyOfNoBlockInTheStartState writes a family that no
+// state has a block of, as one read from the diagram JSON, which holds
+// no blocks: in the start state, read back with it.
+func TestWriteWritesAFamilyOfNoBlockInTheStartState(t *testing.T) {
+	// Setup
+	d := &core.Diagram{
+		States: []string{"a", "b"}, Vars: map[string][]string{"b": {"xs"}}, Init: "a",
+		Types:    map[string]types.Type{"xs": types.MapOf(types.Named("K"), types.Named("V"))},
+		Families: []core.FamilyStates{{Map: "xs", Key: "k", KeyType: types.Named("K"), Init: "n", States: []string{"n"}, Vars: map[string][]string{}}},
+	}
+
+	// Execute
+	text, err := Write(d)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := readStep2(text)
+
+	// Assert
+	if err != nil {
+		t.Fatalf("%v in\n%s", err, text)
+	}
+	if len(got.Families) != 1 || got.Families[0].Map != "xs" || got.Families[0].Blocks["a"] == "" {
+		t.Errorf("read back the families %+v of\n%s", got.Families, text)
+	}
+}

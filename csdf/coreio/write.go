@@ -49,6 +49,7 @@ func writeBody(b *strings.Builder, d *core.Diagram, gloss func(i int, e core.Edg
 		b.WriteString("' CSDF-POST-MODE " + csdf.PostModePredicate + "\n")
 	}
 	writeObserves(b, d.Observes)
+	d = withBlocks(d)
 	for _, s := range d.States {
 		writeState(b, d, s)
 	}
@@ -268,3 +269,26 @@ func edgeLabel(event, guard, post string) string {
 
 // noGloss glosses no edge.
 func noGloss(int, core.Edge) (string, error) { return "", nil }
+
+// withBlocks is d with a block in its start state, else its first state,
+// of every family that no
+// state of d has a block of, as one read from the diagram JSON, which
+// writes no blocks: so that every family is written.
+func withBlocks(d *core.Diagram) *core.Diagram {
+	out := *d
+	out.Families = slices.Clone(d.Families)
+	for i, f := range out.Families {
+		if slices.ContainsFunc(d.States, func(s string) bool { _, ok := f.Blocks[s]; return ok }) {
+			continue
+		}
+		in := d.Init
+		if !slices.Contains(d.States, in) {
+			if len(d.States) == 0 {
+				continue
+			}
+			in = d.States[0]
+		}
+		out.Families[i].Blocks = map[string]string{in: core.BlockAlias(in, f.Map)}
+	}
+	return &out
+}

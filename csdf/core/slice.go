@@ -65,6 +65,19 @@ func Slice(d *Diagram, states []string, context int) (*Sliced, error) {
 		}
 	}
 	out.Observes = d.Observes.within(out)
+	out.Families = cloneFamilies(d.Families)
+	for i, f := range out.Families {
+		var kept map[string]string
+		for s, alias := range f.Blocks {
+			if in[s] {
+				if kept == nil {
+					kept = map[string]string{}
+				}
+				kept[s] = alias
+			}
+		}
+		out.Families[i].Blocks = kept
+	}
 	if in[d.Init] {
 		out.Init, out.InitPost, out.InitLine = d.Init, d.InitPost, d.InitLine
 	}

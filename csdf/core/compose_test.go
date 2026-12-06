@@ -332,3 +332,30 @@ func switchUntilOn(t *testing.T, state, on string) *Diagram {
 	d.Ends = []End{{Src: state, Guard: mustParse(t, "$n = 1")}}
 	return d
 }
+
+func TestComposeMovesTheBlocksOfEachFamilyToThePairsOfItsStates(t *testing.T) {
+	// Setup
+	l := &Diagram{States: []string{"a0", "a1"}, Vars: map[string][]string{}, Init: "a0",
+		Families: []FamilyStates{{Map: "xs", Blocks: map[string]string{"a0": "a0Xs"}}}}
+	r := &Diagram{States: []string{"b0", "b1"}, Vars: map[string][]string{}, Init: "b0",
+		Families: []FamilyStates{{Map: "ys", Blocks: map[string]string{"b1": "b1Ys"}}}}
+
+	// Execute
+	d, err := Compose(l, r, nil)
+
+	// Assert
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := map[string]map[string]string{}
+	for _, f := range d.Families {
+		got[f.Map] = f.Blocks
+	}
+	want := map[string]map[string]string{
+		"xs": {"a0_b0": "a0_b0Xs", "a0_b1": "a0_b1Xs"},
+		"ys": {"a0_b1": "a0_b1Ys", "a1_b1": "a1_b1Ys"},
+	}
+	if diff := cmp.Diff(want, got); diff != "" {
+		t.Errorf("the blocks (-want +got):\n%s", diff)
+	}
+}

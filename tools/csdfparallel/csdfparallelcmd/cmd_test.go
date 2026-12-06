@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/Kuniwak/puml-parallel/v14/tools/gluetest"
 	"github.com/Kuniwak/puml-parallel/v14/version"
@@ -293,5 +294,46 @@ func TestNewMainFuncRefusesAnOperandOfAnotherLanguage(t *testing.T) {
 				t.Errorf("want %q in %q", c.said, spy.Stderr.String())
 			}
 		})
+	}
+}
+
+// expandedWith is an expansion whose map m has the family of the local
+// states <p>None and <p>On, written in the state s.
+func expandedWith(s, m, p string) string {
+	return "@startuml\nstate \"" + s + "\" as " + s + " {\n  " + s + " : " + m + " ; K ⇸ V\n" +
+		"  state \"" + m + " : (k : K) ⇸ V\" as " + s + "Block <<family>> {\n" +
+		"    state \"" + p + "None\" as " + p + "None\n    state \"" + p + "On\" as " + p + "On\n    [*] --> " + p + "None\n  }\n}\n" +
+		"[*] --> " + s + "\n" + s + " --> " + s + " : tick" + p + "\n@enduml\n"
+}
+
+func TestNewMainFuncKeepsTheFamiliesOfBothSides(t *testing.T) {
+	// Setup
+	dir := t.TempDir()
+	left, right := dir+"/left.puml", dir+"/right.puml"
+	for path, src := range map[string]string{left: expandedWith("a", "xs", "x"), right: expandedWith("b", "ys", "y")} {
+		if err := os.WriteFile(path, []byte(src), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	cmdFunc := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())
+	spy := cli.SpyProcInout()
+
+	// Execute
+	status := cmdFunc([]string{"-evaluator-go", left, right}, spy.New())
+
+	// Assert
+	if status != 0 {
+		t.Fatalf("exit %d: %s", status, spy.Stderr.String())
+	}
+	d, err := coreio.Read(spy.Stdout.String())
+	if err != nil {
+		t.Fatalf("%v in\n%s", err, spy.Stdout.String())
+	}
+	var maps []string
+	for _, f := range d.Families {
+		maps = append(maps, f.Map)
+	}
+	if diff := cmp.Diff([]string{"xs", "ys"}, maps); diff != "" {
+		t.Errorf("the families read back (-want +got):\n%s\nin\n%s", diff, spy.Stdout.String())
 	}
 }
