@@ -1,6 +1,7 @@
 package layout
 
 import (
+	"fmt"
 	"math"
 	"slices"
 	"strings"
@@ -422,6 +423,87 @@ func TestLayoutRecordsTheWayItsRanksGo(t *testing.T) {
 
 			if doc.Direction != tt.want {
 				t.Errorf("Direction = %q, want %q", doc.Direction, tt.want)
+			}
+		})
+	}
+}
+
+// includedFiles are the files the sources of sourcesIncluding read, by the
+// path their !include lines write.
+var includedFiles = map[string]string{
+	"more.puml":   "b --> c\n",
+	"nested.puml": "b --> c\n!include deeper.puml\n",
+	"deeper.puml": "c --> d\n",
+}
+
+// sourcesIncluding are sources, by what they include, with what LayoutSource
+// records them to read by includeFile.
+var sourcesIncluding = map[string]struct {
+	src  string
+	read []Included
+}{
+	"no !include": {
+		src: "@startuml\n[*] --> a\na --> b\n@enduml\n",
+	},
+	"an !include of the diagram": {
+		src:  "@startuml\n[*] --> a\na --> b\n!include more.puml\n@enduml\n",
+		read: []Included{{From: "d.puml", Path: "more.puml", Name: "lib/more.puml", Text: includedFiles["more.puml"]}},
+	},
+	"an !include of an included file": {
+		src: "@startuml\n[*] --> a\na --> b\n!include nested.puml\n@enduml\n",
+		read: []Included{
+			{From: "d.puml", Path: "nested.puml", Name: "lib/nested.puml", Text: includedFiles["nested.puml"]},
+			{From: "lib/nested.puml", Path: "deeper.puml", Name: "lib/deeper.puml", Text: includedFiles["deeper.puml"]},
+		},
+	},
+}
+
+// includeFile reads an !include of includedFiles, by the name lib/ and its
+// path.
+func includeFile(_, path string) (string, []byte, error) {
+	text, ok := includedFiles[path]
+	if !ok {
+		return "", nil, fmt.Errorf("no file %s", path)
+	}
+	return "lib/" + path, []byte(text), nil
+}
+
+func TestLayoutSourceCarriesTheSourceAndWhatItsIncludesRead(t *testing.T) {
+	for name, tt := range sourcesIncluding {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			doc, _, err := LayoutSource("d.puml", tt.src, includeFile, Options{})
+
+			// Assert
+			if err != nil {
+				t.Fatalf("LayoutSource() error = %v", err)
+			}
+			want := &Source{Name: "d.puml", Text: tt.src, Includes: tt.read}
+			if diff := cmp.Diff(want, doc.Source); diff != "" {
+				t.Errorf("source (-want +got):\n%s", diff)
+			}
+		})
+	}
+}
+
+func TestLayoutSourceOfTheSourceCarriedLaysOutTheSame(t *testing.T) {
+	for name, tt := range sourcesIncluding {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			doc, _, err := LayoutSource("d.puml", tt.src, includeFile, Options{})
+			if err != nil {
+				t.Fatalf("Setup: LayoutSource() error = %v", err)
+			}
+
+			// Execute
+			again, _, err := LayoutSource(doc.Source.Name, doc.Source.Text, doc.Source.Includer(), Options{})
+
+			// Assert
+			if err != nil {
+				t.Fatalf("the source carried does not read again: %v", err)
+			}
+			if diff := cmp.Diff(doc.Groups, again.Groups); diff != "" {
+				t.Errorf("laid out again from the source carried (-was +again):\n%s", diff)
 			}
 		})
 	}
