@@ -9,6 +9,9 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/puml/state"
 )
 
+// ErrNoSource is the error of comparing a drawing that carries no source.
+var ErrNoSource = errors.New("the drawing carries no source")
+
 // Mismatch is how a drawing, edited, differs from the source it carries:
 // the states and links the source has and the drawing lacks (Missing, as
 // outlined), those the drawing has and the source lacks (Extra), and
@@ -50,7 +53,7 @@ func Compare(doc Doc) (Mismatch, Doc, error) {
 // compared is Compare's, with the diagram the source reads as.
 func compared(doc Doc) (Mismatch, Doc, *state.Diagram, error) {
 	if doc.Source == nil {
-		return Mismatch{}, Doc{}, nil, errors.New("the drawing carries no source: lay it out again with pumllayout")
+		return Mismatch{}, Doc{}, nil, ErrNoSource
 	}
 	d, err := state.Parse(doc.Source.Name, []byte(doc.Source.Text), doc.Source.Includer())
 	if err != nil {

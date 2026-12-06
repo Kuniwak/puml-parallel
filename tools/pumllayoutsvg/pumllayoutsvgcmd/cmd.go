@@ -19,7 +19,7 @@ func NewMainFunc() cli.MainFunc[*Options] {
 			return nil
 		}
 
-		if _, err := layout.Read(opts.Bytes, "pumllayoutsvg"); err != nil {
+		if _, err := layout.Read(opts.Bytes); err != nil {
 			return err
 		}
 		out, err := svg.RenderBy(opts.JSCmd, opts.Bytes, inout.Stderr)

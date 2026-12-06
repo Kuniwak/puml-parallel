@@ -2,6 +2,7 @@ package layout
 
 import (
 	"encoding/json"
+	"errors"
 	"math"
 	"strings"
 	"testing"
@@ -131,8 +132,8 @@ func TestCompareMatchesEdgesOfTheSameEndsByLabelThenInOrder(t *testing.T) {
 
 func TestCompareRefusesADrawingWithoutItsSource(t *testing.T) {
 	doc := Layout(parse(t, drawnSource, nil), Options{})
-	if _, _, err := Compare(doc); err == nil {
-		t.Error("want an error, got nil")
+	if _, _, err := Compare(doc); !errors.Is(err, ErrNoSource) {
+		t.Errorf("want ErrNoSource, got %v", err)
 	}
 }
 

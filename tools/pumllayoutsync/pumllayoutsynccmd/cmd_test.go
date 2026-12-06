@@ -86,15 +86,17 @@ func TestNewMainFuncTellsWhatTheSourceLacksAtTheLineTheDrawingSays(t *testing.T)
 
 func TestNewMainFuncRefuses(t *testing.T) {
 	noSource := strings.Replace(drawing(t, source, source), `,"source":`, `,"x":`, 1)
-	tests := map[string]string{
-		"no JSON":                      "@startuml\n@enduml\n",
-		"another version":              `{"kind": "puml-layout", "version": 1}`,
-		"a drawing without its source": noSource,
+	tests := map[string]struct{ stdin, want string }{
+		"no JSON":                      {stdin: "@startuml\n@enduml\n", want: "JSON"},
+		"another version":              {stdin: `{"kind": "puml-layout", "version": 1}`, want: "reads version 2"},
+		"a drawing without its source": {stdin: noSource, want: "lay it out again with pumllayout"},
 	}
-	for name, stdin := range tests {
+	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			if status, _, _ := run(t, nil, stdin); status != 2 {
-				t.Errorf("want 2, got %d", status)
+			status, _, stderr := run(t, nil, tt.stdin)
+
+			if status != 2 || !strings.Contains(stderr, tt.want) {
+				t.Errorf("want 2 telling %q, got %d %q", tt.want, status, stderr)
 			}
 		})
 	}

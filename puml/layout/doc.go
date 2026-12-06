@@ -178,17 +178,17 @@ type TextSpan struct {
 }
 
 // Read is the drawing raw holds, refused unless it is JSON of the kind and
-// version this package writes; tool names the reader in the refusal.
-func Read(raw []byte, tool string) (Doc, error) {
+// version this package writes.
+func Read(raw []byte) (Doc, error) {
 	var doc Doc
 	if err := json.Unmarshal(raw, &doc); err != nil {
-		return Doc{}, fmt.Errorf("the input is no JSON pumllayout writes: %v", err)
+		return Doc{}, fmt.Errorf("the input is no JSON drawing: %v", err)
 	}
 	if doc.Kind != DocKind {
 		return Doc{}, fmt.Errorf("the input is of the kind %q, not %q", doc.Kind, DocKind)
 	}
 	if doc.Version != DocVersion {
-		return Doc{}, fmt.Errorf("the input is of version %d, and this %s reads version %d", doc.Version, tool, DocVersion)
+		return Doc{}, fmt.Errorf("the input is of version %d, and this tool reads version %d", doc.Version, DocVersion)
 	}
 	return doc, nil
 }

@@ -22,7 +22,7 @@ func NewMainFunc() cli.MainFunc[*Options] {
 			fmt.Fprintln(inout.Stdout, version.Version)
 			return nil
 		}
-		doc, err := layout.Read(opts.Bytes, "pumllayoutsync")
+		doc, err := layout.Read(opts.Bytes)
 		if err != nil {
 			return &tools.ExitStatusError{Status: 2, Message: err.Error()}
 		}
@@ -31,7 +31,7 @@ func NewMainFunc() cli.MainFunc[*Options] {
 		}
 		m, fresh, err := layout.Compare(doc)
 		if err != nil {
-			return &tools.ExitStatusError{Status: 2, Message: err.Error()}
+			return refusal(err)
 		}
 		rows := findings(doc, fresh, m)
 		if err := lintreport.WriteTSV(inout.Stdout, rows); err != nil {
@@ -44,11 +44,21 @@ func NewMainFunc() cli.MainFunc[*Options] {
 	}
 }
 
+// refusal is the error of a drawing that cannot be compared with its
+// source, telling how to give it one when it carries none.
+func refusal(err error) error {
+	msg := err.Error()
+	if errors.Is(err, layout.ErrNoSource) {
+		msg += ": lay it out again with pumllayout"
+	}
+	return &tools.ExitStatusError{Status: 2, Message: msg}
+}
+
 // rewrite writes doc mended, as JSON.
 func rewrite(doc layout.Doc, inout *cli.ProcInout) error {
 	mended, err := layout.Mend(doc)
 	if err != nil {
-		return &tools.ExitStatusError{Status: 2, Message: err.Error()}
+		return refusal(err)
 	}
 	raw, err := json.Marshal(mended)
 	if err != nil {
