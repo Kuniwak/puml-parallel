@@ -38,8 +38,13 @@ func TestDisplayOfShouldWriteEachClauseBackAConjunctToALineItsFrameReadFromTheLi
 	// Setup
 	d := newSession(t, displayedDiagram).Diagram()
 
+	shown, err := core.SpellDiagram(d, upper)
+	if err != nil {
+		t.Fatal(err)
+	}
+
 	// Execute
-	got, err := DisplayOf(d, upper)
+	got, err := DisplayOf(d, shown, upper)
 
 	// Assert
 	if err != nil {
@@ -63,15 +68,20 @@ func TestDisplayOfShouldWriteEachClauseBackAConjunctToALineItsFrameReadFromTheLi
 func TestDisplayOfShouldNameTheLineOfAClauseItCannotWriteBack(t *testing.T) {
 	// Setup
 	d := newSession(t, displayedDiagram).Diagram()
-	refuseNe := func(f clause.And, role core.Role, l *core.Language) (clause.And, error) {
-		if strings.Contains(ClauseText(f), "@ne(x, 1)") {
+	refusePost := func(f clause.And, role core.Role, l *core.Language) (clause.And, error) {
+		if strings.Contains(ClauseText(f), "@eq(x', 1)") {
 			return clause.And{}, errors.New("cannot write back")
 		}
 		return upper(f, role, l)
 	}
 
+	shown, err := core.SpellDiagram(d, upper)
+	if err != nil {
+		t.Fatal(err)
+	}
+
 	// Execute
-	_, err := DisplayOf(d, refuseNe)
+	_, err = DisplayOf(d, shown, refusePost)
 
 	// Assert
 	if err == nil || !strings.Contains(err.Error(), "line 8") || !strings.Contains(err.Error(), "cannot write back") {

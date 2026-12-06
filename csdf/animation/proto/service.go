@@ -162,7 +162,7 @@ func (s *Service) handleSessionNew(req Request) Response {
 	if err != nil {
 		return s.errorFromErr(err)
 	}
-	display, err := animation.DisplayOf(diagram, s.spell)
+	display, err := animation.DisplayOf(diagram, shown, s.spell)
 	if err != nil {
 		return s.errorFromErr(err)
 	}

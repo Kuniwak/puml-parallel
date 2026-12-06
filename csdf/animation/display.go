@@ -27,34 +27,21 @@ type EdgeLines struct {
 	PostFrame  Frame    `json:"post_frame"`
 }
 
-// DisplayOf is the Display of d, a diagram with its markers lifted: the
-// lines of each guard, and of the rest of each post once its frame is read
-// from it (SplitFrame), as spell writes them back in the language d
-// records; the rest's text as ClauseText writes it, as the other texts of
-// a view are. An error
-// names the line of the clause spell cannot write back.
-func DisplayOf(d *core.Diagram, spell core.Spell) (*Display, error) {
-	at := func(f clause.And, role core.Role, line int) (clause.And, error) {
-		written, err := spell(f, role, d.Language)
-		if err != nil {
-			return clause.And{}, fmt.Errorf("line %d: %w", line, err)
-		}
-		return written, nil
-	}
+// DisplayOf is the Display of d, a diagram with its markers lifted, whose
+// clauses shown writes back as d spells them (core.SpellDiagram): the lines
+// of each guard, as shown writes it, and of the rest of each post once its
+// frame is read from it (SplitFrame), as spell writes it back in the
+// language d records; the rest's text as ClauseText writes it, as the other
+// texts of a view are. An error names the line of the post spell cannot
+// write back.
+func DisplayOf(d, shown *core.Diagram, spell core.Spell) (*Display, error) {
 	frame := func(post clause.And, line int) (Frame, error) {
 		emptied, unchanged, rest := SplitFrame(post)
-		written, err := at(rest, core.RolePost, line)
+		written, err := spell(rest, core.RolePost, d.Language)
 		if err != nil {
-			return Frame{}, err
+			return Frame{}, fmt.Errorf("line %d: %w", line, err)
 		}
 		return Frame{Rest: ClauseText(rest), RestLines: ClauseLines(written), Emptied: emptied, Unchanged: unchanged}, nil
-	}
-	lines := func(guard clause.And, line int) ([]string, error) {
-		written, err := at(guard, core.RoleGuard, line)
-		if err != nil {
-			return nil, err
-		}
-		return ClauseLines(written), nil
 	}
 	init, err := frame(d.InitPost, d.InitLine)
 	if err != nil {
@@ -62,11 +49,8 @@ func DisplayOf(d *core.Diagram, spell core.Spell) (*Display, error) {
 	}
 	out := &Display{InitPost: init}
 	for _, s := range d.States {
-		for _, e := range Outgoing(d, s) {
-			guard, err := lines(e.Guard, e.Line)
-			if err != nil {
-				return nil, err
-			}
+		written := Outgoing(shown, s)
+		for i, e := range Outgoing(d, s) {
 			post, err := frame(e.Post, e.Line)
 			if err != nil {
 				return nil, err
@@ -74,17 +58,13 @@ func DisplayOf(d *core.Diagram, spell core.Spell) (*Display, error) {
 			if out.Edges == nil {
 				out.Edges = map[string][]EdgeLines{}
 			}
-			out.Edges[s] = append(out.Edges[s], EdgeLines{GuardLines: guard, PostFrame: post})
+			out.Edges[s] = append(out.Edges[s], EdgeLines{GuardLines: ClauseLines(written[i].Guard), PostFrame: post})
 		}
-		for _, end := range EndsFrom(d, s) {
-			guard, err := spell(end.Guard, core.RoleGuard, d.Language)
-			if err != nil {
-				return nil, err
-			}
+		for _, end := range EndsFrom(shown, s) {
 			if out.Ends == nil {
 				out.Ends = map[string][][]string{}
 			}
-			out.Ends[s] = append(out.Ends[s], ClauseLines(guard))
+			out.Ends[s] = append(out.Ends[s], ClauseLines(end.Guard))
 		}
 	}
 	return out, nil
