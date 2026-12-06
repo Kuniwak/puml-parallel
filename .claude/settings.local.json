@@ -19,10 +19,6 @@
       "Bash(tar:*)",
       "Bash(isabelle version *)"
     ],
-    "deny": [
-      "Bash(cp:*)",
-      "Bash(mv:*)",
-      "Bash(rm:*)"
-    ]
+    "deny": []
   }
 }

@@ -6,9 +6,9 @@ import (
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/Kuniwak/puml-parallel/v14/tools/lifttest"
-	"github.com/Kuniwak/puml-parallel/v14/tools/replweb"
 )
 
 // A prose version written in a natural-language glue's phrases is lifted
@@ -18,7 +18,7 @@ func TestProseOfLiftsAProseVersionThroughItsNaturalLanguageGlue(t *testing.T) {
 		t.Skip("python3 is not on the PATH")
 	}
 	// Setup
-	_, _, d, err := replweb.ReadDiagram("../../replweb/testdata/exists.puml")
+	_, _, d, err := web.ReadDiagram("../../../csdf/animation/web/testdata/exists.puml")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -48,13 +48,13 @@ idle --> done : pick ; {|there is ?x of type <|Item|> such that (|[|x is on the 
 // naming the language.
 func TestProseOfRefusesAProseVersionOfALanguageNoGlueIsNamedFor(t *testing.T) {
 	// Setup
-	_, _, d, err := replweb.ReadDiagram("../../replweb/testdata/exists.puml")
+	_, _, d, err := web.ReadDiagram("../../../csdf/animation/web/testdata/exists.puml")
 	if err != nil {
 		t.Fatal(err)
 	}
 
 	// Execute
-	_, err = ProseOf(map[string]string{"en": "../../replweb/testdata/exists_prose.puml"}, tools.ProseGlues{}, d, cli.SpyProcInout().New())
+	_, err = ProseOf(map[string]string{"en": "../../../csdf/animation/web/testdata/exists_prose.puml"}, tools.ProseGlues{}, d, cli.SpyProcInout().New())
 
 	// Assert
 	if err == nil || !strings.Contains(err.Error(), "en 2") {

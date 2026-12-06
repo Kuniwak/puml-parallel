@@ -620,17 +620,6 @@ func (d *Diagram) FunctionNames() []string {
 	return fns
 }
 
-// FreshBinder is a name from hint that an ∃ of a clause of e may bind,
-// BindersApart refusing none of it.
-func (d *Diagram) FreshBinder(e Edge, hint string) string {
-	return d.edgeScope(e).fresh(d.FunctionNames(), hint)
-}
-
-// FreshStartBinder is FreshBinder of the start edge.
-func (d *Diagram) FreshStartBinder(hint string) string {
-	return d.startScope().fresh(d.FunctionNames(), hint)
-}
-
 func (d *Diagram) startScope() scope {
 	return scope{dst: "of " + d.Init, after: d.Vars[d.Init]}
 }
@@ -641,17 +630,6 @@ func (d *Diagram) edgeScope(e Edge) scope {
 		sc.fields = append(sc.fields, f.Name)
 	}
 	return sc
-}
-
-// fresh is a name from hint that apart refuses in no clause of sc.
-func (sc scope) fresh(fns []string, hint string) string {
-	taken := map[string]bool{}
-	for _, ns := range [][]string{sc.before, sc.after, sc.fields, fns} {
-		for _, n := range ns {
-			taken[n] = true
-		}
-	}
-	return clause.Fresh(taken, hint)
 }
 
 // apart is BindersApart of the clause c, fns the environment functions of

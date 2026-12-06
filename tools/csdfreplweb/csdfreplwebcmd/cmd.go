@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -12,12 +13,13 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/bmc"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web/engineload"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web/scriptload"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
 	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
-	"github.com/Kuniwak/puml-parallel/v14/tools/replweb"
-	"github.com/Kuniwak/puml-parallel/v14/tools/replweb/engineload"
 	"github.com/Kuniwak/puml-parallel/v14/version"
 )
 
@@ -41,8 +43,11 @@ func RunPlantUML(argv []string, dir string, source []byte) ([]byte, error) {
 // ChooseEngine gives the Source of the engine the page of opts carries.
 type ChooseEngine func(opts *Options) engineload.Source
 
+// ChooseScripts gives the Source of the scripts the page of opts carries.
+type ChooseScripts func(opts *Options) scriptload.Source
+
 func NewMainFunc() cli.MainFunc[*Options] {
-	return newMainFunc(RunPlantUML, func(opts *Options) engineload.Source { return EngineOf(opts.Engine) })
+	return newMainFunc(RunPlantUML, func(opts *Options) engineload.Source { return EngineOf(opts.Engine) }, func(opts *Options) scriptload.Source { return scriptload.Of(opts.TscCmd, web.ScriptSources()) })
 }
 
 // EngineOf is the Source of the engine a page carries: the file engine,
@@ -54,18 +59,44 @@ func EngineOf(engine string) engineload.Source {
 	if dir, err := os.UserCacheDir(); err == nil {
 		builder.CacheDir = filepath.Join(dir, "csdfreplweb")
 	}
-	return engineload.Choose(engine, engineload.Embedded(), builder.Source())
+	return engineload.Choose(engine, engineload.Release(builder.Source()))
 }
 
 // LoadEngine is the engine source answers, saying what to do when it
 // cannot be built for want of Go.
-func LoadEngine(source engineload.Source) (replweb.Engine, error) {
+func LoadEngine(source engineload.Source) (web.Engine, error) {
 	engine, err := source()
 	if errors.Is(err, engineload.ErrNoGo) {
-		return replweb.Engine{}, noGoError{err}
+		return web.Engine{}, noGoError{err}
 	}
 	return engine, err
 }
+
+// LoadScripts is the scripts source answers, saying what to do when they
+// cannot be compiled for want of tsc, and naming the tsc -tsc-cmd names
+// when it fails.
+func LoadScripts(source scriptload.Source) (fs.FS, error) {
+	scripts, err := source()
+	if errors.Is(err, scriptload.ErrNoTsc) {
+		return nil, noTscError{err}
+	}
+	if err != nil {
+		return nil, fmt.Errorf("the tsc -tsc-cmd names: %w", err)
+	}
+	return scripts, nil
+}
+
+// noTscError says what to do when the scripts cannot be compiled for want
+// of tsc.
+type noTscError struct{ err error }
+
+func (e noTscError) Error() string {
+	return "the scripts of the page are compiled by tsc, and there is none to run: " +
+		"install TypeScript (npm install -g typescript), name its tsc with -tsc-cmd, " +
+		"or use a release binary, which embeds the scripts"
+}
+func (e noTscError) Unwrap() error { return e.err }
+func (noTscError) UserFacing()     {}
 
 // noGoError says what to do when the engine cannot be built for want of Go.
 type noGoError struct{ err error }
@@ -78,7 +109,7 @@ func (e noGoError) Error() string {
 func (e noGoError) Unwrap() error { return e.err }
 func (noGoError) UserFacing()     {}
 
-func newMainFunc(render RenderSVG, chooseEngine ChooseEngine) cli.MainFunc[*Options] {
+func newMainFunc(render RenderSVG, chooseEngine ChooseEngine, chooseScripts ChooseScripts) cli.MainFunc[*Options] {
 	return func(opts *Options, inout *cli.ProcInout) error {
 		if opts.Common.Help {
 			return nil
@@ -88,12 +119,12 @@ func newMainFunc(render RenderSVG, chooseEngine ChooseEngine) cli.MainFunc[*Opti
 			return nil
 		}
 
-		var page replweb.Page
+		var page web.Page
 		var d *core.Diagram
 		glue := csdfbmc.GlueCommand{Evaluator: opts.Checker.Evaluator, EvaluatorModule: opts.Checker.EvaluatorModule}
 		err := tools.WithLift(glue, inout, func(lift coreio.Lift) error {
 			var err error
-			page, d, err = replweb.ReadPage(opts.File, lift)
+			page, d, err = web.ReadPage(opts.File, lift)
 			return err
 		})
 		if err != nil {
@@ -111,7 +142,11 @@ func newMainFunc(render RenderSVG, chooseEngine ChooseEngine) cli.MainFunc[*Opti
 		if err != nil {
 			return err
 		}
-		var python *replweb.Python
+		scripts, err := LoadScripts(chooseScripts(opts))
+		if err != nil {
+			return err
+		}
+		var python *web.Python
 		if opts.GoGlue != nil {
 			if page.Go, err = GoGlueOf(*opts.GoGlue, opts.Checker, d, opts.File, inout.Env); err != nil {
 				return err
@@ -128,14 +163,14 @@ func newMainFunc(render RenderSVG, chooseEngine ChooseEngine) cli.MainFunc[*Opti
 			return err
 		}
 		page.Python, page.Shapes, page.Prose, page.Language = python, shapes, prose, opts.Language
-		return replweb.WriteStaticPage(inout.Stdout, page, engine)
+		return web.WriteStaticPage(inout.Stdout, page, engine, scripts)
 	}
 }
 
-// ProseOf is replweb.ProseOfFiles of the files prose names, each lifted
+// ProseOf is web.ProseOfFiles of the files prose names, each lifted
 // through the glue glues names for its language, started by inout.
-func ProseOf(prose map[string]string, glues tools.ProseGlues, d *core.Diagram, inout *cli.ProcInout) (map[string]*replweb.Prose, error) {
-	return replweb.ProseOfFiles(prose, d, func(lang string, read func(core.Lift) error) error {
+func ProseOf(prose map[string]string, glues tools.ProseGlues, d *core.Diagram, inout *cli.ProcInout) (map[string]*web.Prose, error) {
+	return web.ProseOfFiles(prose, d, func(lang string, read func(core.Lift) error) error {
 		return tools.WithLift(glues[lang], inout, read)
 	})
 }
@@ -159,7 +194,7 @@ func shapesOf(opts *Options) (json.RawMessage, error) {
 // suggest values with checker, or nil when checker asks nothing: the
 // checks module, and every word after the module of -evaluator-module that
 // names a file, such as the definitions csdfbmc.python_glue reads.
-func PythonOf(checker bmc.Checker, pyodide string) (*replweb.Python, error) {
+func PythonOf(checker bmc.Checker, pyodide string) (*web.Python, error) {
 	if !checker.Asks() {
 		return nil, nil
 	}
@@ -182,5 +217,5 @@ func PythonOf(checker bmc.Checker, pyodide string) (*replweb.Python, error) {
 		}
 		files[word] = bs
 	}
-	return &replweb.Python{URL: pyodide, Checker: checker, Files: files}, nil
+	return &web.Python{URL: pyodide, Checker: checker, Files: files}, nil
 }

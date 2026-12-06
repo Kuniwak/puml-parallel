@@ -3,6 +3,7 @@ package lint_test
 import (
 	"testing"
 
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/lint"
 )
 
@@ -19,7 +20,7 @@ func TestDefaultRulesHoldARuleOrNot(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			// Execute
 			got := false
-			for _, r := range lint.DefaultRules() {
+			for _, r := range lint.DefaultRules(core.AsWritten) {
 				if r.ID() == tc.ID {
 					got = true
 				}

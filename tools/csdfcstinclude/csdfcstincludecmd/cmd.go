@@ -23,7 +23,7 @@ func NewMainFunc() cli.MainFunc[*Options] {
 		if err != nil {
 			return fmt.Errorf("csdfcstincludecmd.NewMainFunc: %w", err)
 		}
-		resolved, err := coreio.ResolveFileIncludes(tree, opts.Base.Of(tree))
+		resolved, err := coreio.ResolveFileIncludes(tree, opts.Base(tree))
 		if err != nil {
 			return fmt.Errorf("csdfcstincludecmd.NewMainFunc: %w", err)
 		}

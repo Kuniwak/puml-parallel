@@ -751,7 +751,7 @@ func (pl *planner) offers(sid string, vars []*value.Value, e *edge, p *plan, yie
 		}
 	}
 	valuations := func() int { return 1 }
-	tl := tally{obs: obs, p: p}
+	tl := tally{obs: obs, p: p, agreeing: one}
 	if len(p.given) > 0 {
 		in, err := pl.inputLevels(sid, vars, e, p)
 		if err != nil {
@@ -789,19 +789,23 @@ func (pl *planner) offers(sid string, vars []*value.Value, e *edge, p *plan, yie
 // fields with each of the valuations of its input functions, and gives
 // valuations, as offers counts them.
 func dropEdge(obs observer, p *plan, valuations int) int {
-	tally{obs: obs, p: p}.dropped(report.PrunedEdge, nil, 0, valuations)
+	tally{obs: obs, p: p, agreeing: one}.dropped(report.PrunedEdge, nil, 0, valuations)
 	return valuations
 }
 
 // tally tells obs what the pruning steps of p drop, working the number
 // out only when obs counts: each value of the levels from a depth on,
 // with each valuation of the input functions agreeing with the prefix
-// before it, or with one when agreeing is nil.
+// before it.
 type tally struct {
 	obs      observer
 	p        *plan
 	agreeing func(prefix []*value.Value) int
 }
+
+// one is how many valuations of the input functions agree with any prefix
+// when the edge reads none: one, the valuation of nothing.
+func one([]*value.Value) int { return 1 }
 
 // dropped tells the observer that a pruning step of kind dropped, after
 // prefix, times the values of the levels from the depth from on.
@@ -809,11 +813,7 @@ func (t tally) dropped(kind string, prefix []*value.Value, from, times int) {
 	if !t.obs.counts() {
 		return
 	}
-	n := times * t.p.sizeFrom(from)
-	if t.agreeing != nil {
-		n *= t.agreeing(prefix)
-	}
-	t.obs.pruned(kind, n)
+	t.obs.pruned(kind, times*t.p.sizeFrom(from)*t.agreeing(prefix))
 }
 
 // fixedLevels are the levels of p, each giving its values whatever the

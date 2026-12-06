@@ -311,3 +311,27 @@ func defaultGoCache(t *testing.T) string {
 	}
 	return cache
 }
+
+func TestNewParseOptionsFuncTakesTheTsc(t *testing.T) {
+	tests := map[string]struct {
+		args []string
+		want []string
+	}{
+		"tsc by default": {args: []string{"d.puml"}, want: []string{"tsc"}},
+		"split in words": {args: []string{"-tsc-cmd", "npx tsc", "d.puml"}, want: []string{"npx", "tsc"}},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			opts, err := NewParseOptionsFunc()(tt.args, cli.SpyProcInout().New())
+			if err != nil {
+				t.Fatal(err)
+			}
+			if diff := cmp.Diff(tt.want, opts.TscCmd); diff != "" {
+				t.Errorf("TscCmd mismatch (-want +got):\n%s", diff)
+			}
+		})
+	}
+	if _, err := NewParseOptionsFunc()([]string{"-tsc-cmd", "npx '", "d.puml"}, cli.SpyProcInout().New()); err == nil {
+		t.Error("want an error for a command line of no words")
+	}
+}

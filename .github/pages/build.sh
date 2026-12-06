@@ -3,9 +3,12 @@
 # language, under a directory of the language, with the web animator pages
 # of the examples its last step links to, and the index, next to this
 # script, which goes to either, from the root of the work tree. Needs go
-# and node (23.6 or later), which pumllayoutsvg draws by, on the PATH;
+# and node (23.6 or later), which pumllayoutsvg draws by, on the PATH, and
+# the tsc npm ci installs, which compiles the pages' scripts;
 # pumllayout and pumllayoutsvg draw every diagram, so no PlantUML.
 set -eu
+
+PATH="$PWD/node_modules/.bin:$PATH"
 
 site="$1"
 bin="$(mktemp -d)"
