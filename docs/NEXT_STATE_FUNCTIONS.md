@@ -22,10 +22,9 @@ next-state-func mode by csdflint (csdflint, the rules of today).
 
 Not yet, in the order of Consequences (Order of implementation):
 everything else here. The resolution of a directive against its option
-(Choosing the mode) and the refusals of a diagram of several
-representations are being implemented with csdfswitch
-(docs/REPRESENTATIONS.md) as one function shared by every tool; the post
-mode uses that resolution.
+and the refusals of a diagram of several representations
+(docs/DIRECTIVES.md) are being implemented by the shared resolver of
+csdf/core; the post mode uses it.
 
 The `@` spellings of the internal forms and next-state terms below are
 superseded by docs/NO_BUILTIN_SYNTAX.md: a glue renders and recognises
@@ -62,47 +61,22 @@ Decision
 
 A model is in one of two **post modes**, never both:
 
-- **predicate mode**, the default: every post is a predicate, as today;
-- **next-state-func mode**: every post is a next-state function (below).
+- **predicate mode**: every post is a predicate, as today;
+- **next-state-func mode**, the default: every post is a next-state
+  function (below).
 
 Guards are predicates in both modes.
 
 ### Choosing the mode
 
-Every directive that has a command-line option is resolved against it by
-one rule, the same in every tool: `CSDF-LANGUAGE` and `-language`,
-`CSDF-POST-MODE` and `-post-mode predicate|next-state-func`, and any
-other such pair.
-
-| directive | option | the value |
-|---|---|---|
-| given | not given | the directive's |
-| not given | given | the option's |
-| not given | not given | the default (`predicate`; the language `en`) |
-| given | given, equal | that value |
-| given | given, different | refused, exit 2, naming both |
-
-```
-csdfparallel: left.csdf records post mode next-state-func, -post-mode is predicate
-```
-
-The rule is one function shared by every tool, not a rule per directive
-(Consistency). A diagram has one mode, recorded in the CSDF a tool
-writes as `' CSDF-POST-MODE MODE`, and two operands of a composition
-recording different modes are refused with exit 2, naming both.
-
-In a diagram of several representations (docs/REPRESENTATIONS.md) each
-representation records its own mode. A tool acting on every
-representation, csdflint, checks each in its own mode, without
-csdfswitch. A tool that can act on one only, csdfirbmc, csdfiremit, the
-obligation tools and the Go driver, refuses a diagram of several
-representations with exit 2, naming `csdfswitch -representation`, which
-picks one first.
-
-A CSDF recording no mode and given no option is in predicate mode, so
-every existing diagram stays as it is. Recording the mode makes it part
-of the representation (P12): a composing tool and the checker cannot read
-one post in two ways.
+`CSDF-POST-MODE` and `-post-mode predicate|next-state-func` are
+resolved by the one rule of docs/DIRECTIVES.md, shared by every tool;
+the default is `next-state-func`. A diagram has one mode; in a diagram of
+several representations each representation has its own
+(docs/DIRECTIVES.md, Diagrams of several representations). A diagram
+written in predicate posts says `' CSDF-POST-MODE predicate`. Recording
+the mode makes it part of the representation (P12): a composing tool and
+the checker cannot read one post in two ways.
 
 The grammar of the posts and of the declarations is below
 (Grammar).
@@ -262,17 +236,20 @@ A third hint declares, per key of the records the post returns, the holes
 its value depends on:
 
 ```
-' CSDF-HINT-READS a: x, b: y z
+' CSDF-HINT-READS a: $x, b: $y $z
 ```
 
 ```
 reads_line = reads_marker dep *(*(HTAB / SP) "," *(HTAB / SP) dep) *(HTAB / SP) LF
 reads_marker = *(HTAB / SP) "'" *(HTAB / SP) "CSDF-HINT-READS" 1*(HTAB / SP)
-dep = var *(HTAB / SP) ":" *(*(HTAB / SP) var)
+dep = var *(HTAB / SP) ":" [*(HTAB / SP) hole *(1*(HTAB / SP) hole)]
+hole = "$" var
 ```
 
-`a: x` says that the value at the key a depends on the hole `$x` and on
-no other hole; `a:` that it depends on none. A key it does not name
+Tabs and spaces are optional around `,` and `:`, and at least one
+separates two holes of one key. `a: $x` says that the value at the key a
+depends on the hole `$x` and on no other hole; `a:` that it depends on
+none. A key it does not name
 depends on every hole. A composition orders the evaluation of
 next-state functions by these declarations, field by field (Composition
 in next-state-func mode). Refused, naming the line: a key that is not a
@@ -756,15 +733,16 @@ step to the list of valuations of some of the edge's received fields:
 Consequences
 ------------
 
-- **Existing diagrams.** Unchanged: predicate mode is the default and a
-  CSDF recording no mode is in it. Predicate posts keep their meaning
-  exactly.
+- **Existing diagrams.** Next-state-func mode is the default, so a
+  diagram in predicate posts says `' CSDF-POST-MODE predicate`: a change
+  of the meaning of every existing diagram, in the current major release.
+  `csdflint -rewrite` writes the directive into a diagram that has none,
+  and the examples and testdata are migrated in step S1. Predicate posts
+  keep their meaning exactly.
 - **No mixing.** A diagram is all predicate posts or all next-state
-  function posts, its mode resolved by the rule of Choosing the mode; two
+  function posts, its mode resolved by the rule of docs/DIRECTIVES.md; two
   operands recording different modes are refused.
-- **Version.** The option, the directive and the `transform` and `inputs`
-  requests are additions
-  with a default that keeps every existing result: a minor release. An
+- **Version.** The default mode is a major change (Existing diagrams). An
   older tool ignores the directive as a comment and would read a
   next-state-func-mode CSDF wrongly, a break of forward compatibility,
   which is minor too. A `CSDF-INPUTS` line over holes, in place of a
@@ -779,8 +757,9 @@ Consequences
 - **Order of implementation.** Each step a stacked pull request, its
   increments each a failing test first:
   - S0. The `apply` term in the internal form, in every glue's marker.
-  - S1. Lowering and the IR accept the mode; an omitted post is the
-    identity.
+  - S1. Lowering and the IR accept the mode, its default `next-state-func`;
+    an omitted post is the identity; `csdflint -rewrite` writes
+    `CSDF-POST-MODE predicate`, and the examples and testdata migrated.
   - S2. csdfpromote.
   - S3. `transform` in csdfglue-go.
   - S4. The Go walk, driver and emit evaluate `apply`.

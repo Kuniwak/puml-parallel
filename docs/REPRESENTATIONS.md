@@ -224,7 +224,7 @@ driver, and every tool reading a diagram through `csdf.Parse`.
 `csdfparse`, `csdfswitch` and csdflint read it by a function of their
 own. A
 directive of one representation is resolved against its option by the
-one rule of docs/NEXT_STATE_FUNCTIONS.md (Choosing the mode). A diagram the
+one rule of docs/DIRECTIVES.md. A diagram the
 tools read, compose and check has one representation; the meaning of a
 diagram, `csdf.Diagram`, is unchanged.
 

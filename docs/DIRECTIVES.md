@@ -1,0 +1,68 @@
+Directives and their options
+============================
+
+Status: decided (2026-12-06). Being implemented by the shared resolver
+of csdf/core, generalised from `core.ResolveLanguage`. This is a design
+record.
+
+
+Context
+-------
+
+Some directives of a CSDF have a command-line option saying the same
+thing: `CSDF-LANGUAGE` and `-language`, `CSDF-POST-MODE` and
+`-post-mode`. CONTRIBUTING.md puts Consistency first: every such pair
+is resolved alike in every tool, by one function, not a rule per
+directive or per tool.
+
+
+Decision
+--------
+
+### The rule
+
+| directive | option | the value |
+|---|---|---|
+| given | not given | the directive's |
+| not given | given | the option's |
+| not given | not given | the directive's default |
+| given | given, equal | that value |
+| given | given, different | refused, exit 2, naming both |
+
+```
+csdfparallel: left.csdf records post mode predicate, -post-mode is next-state-func
+```
+
+The defaults:
+
+| directive | option | default |
+|---|---|---|
+| `CSDF-LANGUAGE` | `-language` | `en` |
+| `CSDF-POST-MODE` | `-post-mode predicate\|next-state-func` | `next-state-func` |
+
+Two operands of a composition recording different values are refused
+with exit 2, naming both. A tool writing a CSDF records the resolved
+value as the directive.
+
+### Diagrams of several representations
+
+Each representation (docs/REPRESENTATIONS.md) records its own
+directives, each resolved by the rule above. A tool acting on every
+representation, csdflint, checks each with its own values, without
+csdfswitch. A tool that can act on one only, csdfirbmc, csdfiremit, the
+obligation tools and the Go driver, refuses a diagram of several
+representations with exit 2, naming `csdfswitch -representation`, which
+picks one first.
+
+
+Consequences
+------------
+
+- A tool gains a directive's option by declaring it to the shared
+  resolver; no tool resolves a directive by code of its own.
+- The default post mode is `next-state-func`, so a diagram written in
+  predicate posts says `' CSDF-POST-MODE predicate`. This is a change
+  of the meaning of every existing diagram, in the current major
+  release: `csdflint -rewrite` writes the directive into a diagram that
+  has none, and the examples and testdata are migrated in the step that
+  implements it (docs/NEXT_STATE_FUNCTIONS.md, Consequences).
