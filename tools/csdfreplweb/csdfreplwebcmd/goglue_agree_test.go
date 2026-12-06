@@ -10,6 +10,7 @@ import (
 	"strconv"
 	"testing"
 
+	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/bmc"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/explore"
@@ -192,8 +193,7 @@ func TestAPageOfTheGoGlueSuggestsWhatCsdfbmcNextSuggestsOfTheExampleInPython(t *
 		t.Fatal(err)
 	}
 	glue := GoGlueOptions{Defs: filepath.Join(printerRetryGo, "defs"), Module: filepath.Join(printerRetryGo, "checks.json"), Cache: t.TempDir()}
-	env := map[string]string{}
-	page, err := GoGlueOf(glue, bmc.Checker{GoModule: glue.Module}, d, filepath.Join(printerRetryGo, "printer_retry_go.puml"), func(k string) string { return env[k] })
+	page, err := GoGlueOf(glue, bmc.Checker{GoModule: glue.Module}, d, filepath.Join(printerRetryGo, "printer_retry_go.puml"), cli.NewProcInout())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -225,5 +225,31 @@ func TestAPageOfTheGoGlueSuggestsWhatCsdfbmcNextSuggestsOfTheExampleInPython(t *
 		if d := cmp.Diff(want, got); d != "" {
 			t.Errorf("%v (-csdfbmc next +the page's Go glue):\n%s\n%s", args, d, results[i].Stderr)
 		}
+	}
+}
+
+func TestGoGlueOfBuildsInTheEnvironmentOfTheTool(t *testing.T) {
+	// Setup: a go command that writes $MARK to a file and fails.
+	dir := t.TempDir()
+	got := filepath.Join(dir, "mark")
+	goCmd := filepath.Join(dir, "go")
+	if err := os.WriteFile(goCmd, []byte("#!/bin/sh\nprintf '%s' \"$MARK\" > '"+got+"'\nexit 1\n"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	_, d, err := web.ReadPage(filepath.Join(printerRetryGo, "printer_retry_go.puml"), web.Lift)
+	if err != nil {
+		t.Fatal(err)
+	}
+	glue := GoGlueOptions{Defs: filepath.Join(printerRetryGo, "defs"), Module: filepath.Join(printerRetryGo, "checks.json"), Go: goCmd, Cache: t.TempDir()}
+	spy := cli.SpyProcInout()
+	spy.Env = map[string]string{"MARK": "of the tool"}
+
+	// Execute
+	_, err = GoGlueOf(glue, bmc.Checker{GoModule: glue.Module}, d, "printer_retry_go.puml", spy.New())
+
+	// Assert
+	mark, readErr := os.ReadFile(got)
+	if err == nil || readErr != nil || string(mark) != "of the tool" {
+		t.Errorf("err = %v, $MARK %q (%v); want an error and %q", err, mark, readErr, "of the tool")
 	}
 }

@@ -148,7 +148,7 @@ func newMainFunc(render RenderSVG, chooseEngine ChooseEngine, chooseScripts Choo
 		}
 		var python *web.Python
 		if opts.GoGlue != nil {
-			if page.Go, err = GoGlueOf(*opts.GoGlue, opts.Checker, d, opts.File, inout.Env); err != nil {
+			if page.Go, err = GoGlueOf(*opts.GoGlue, opts.Checker, d, opts.File, inout); err != nil {
 				return err
 			}
 		} else if python, err = PythonOf(opts.Checker, opts.Pyodide); err != nil {
