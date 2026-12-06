@@ -560,9 +560,11 @@ told otherwise (`-puml-exec`).
 `csdflayout` lays a diagram out and prints the drawing as JSON
 (`"kind": "csdf-layout"`, version 1): each state, edge, note and the title
 a group of the shapes that draw it, at its place (`layout.Doc` in
-`puml/layout`). `csdflayoutsvg` writes that as SVG, and `puml/svg/render.ts`
-writes the same SVG, to the byte, in a web page, so a page draws a diagram
-without laying it out again, which is the slow part.
+`puml/layout`). `csdflayoutsvg` writes that as SVG by `puml/svg/render.ts`,
+which it carries and runs by a JavaScript runtime that runs TypeScript
+(`-js-cmd`: `node`, 23.6 or later, by default; `"deno run"` and `"bun run"`
+also do), and a web page runs the same `render.ts`, so a page draws a
+diagram without laying it out again, which is the slow part.
 
 It reads the subset of PlantUML the diagrams of this repository are drawn
 in, so what `csdfdecorate` prints reads as a diagram written by hand: a
@@ -591,13 +593,14 @@ warned of; a line PlantUML would refuse is refused.
   left to right, whatever the diagram says.
 
 The SVG marks a state and an edge as PlantUML does, so `csdfreplweb` and
-`csdftutor` draw with it in place of PlantUML: `-renderer csdflayoutsvg` draws
-each diagram so without running any command, and `-puml-exec` runs the two
-after another tool, such as `csdfdecorate`:
+`csdftutor` draw with it in place of PlantUML: `-puml-exec` runs the two, or
+the two after another tool, such as `csdfdecorate`:
 
 ```console
 $ csdflayout examples/csdfpromote/RECEIPTS.puml | csdflayoutsvg > RECEIPTS.svg
-$ csdfreplweb -renderer csdflayoutsvg examples/csdfpromote/OPENCLOSE.puml > OPENCLOSE.html
+$ csdflayout examples/csdfpromote/RECEIPTS.puml | csdflayoutsvg -js-cmd "deno run" > RECEIPTS.svg
+$ csdfreplweb -puml-exec "sh -c 'csdflayout | csdflayoutsvg'" examples/csdfpromote/OPENCLOSE.puml > OPENCLOSE.html
+$ csdfreplweb -puml-exec "sh -c 'csdflayout | csdflayoutsvg -js-cmd \"deno run\"'" examples/csdfpromote/OPENCLOSE.puml > OPENCLOSE.html
 $ csdfreplweb -puml-exec "sh -c 'csdfdecorate -lang ja -includes \"\$(mktemp -d)\" | csdflayout | csdflayoutsvg'" \
     examples/csdfpromote/OPENCLOSE.puml > OPENCLOSE.html
 ```
@@ -2595,8 +2598,7 @@ published on [GitHub Pages](https://kuniwak.github.io/puml-parallel/).
 The drawing is the SVG PlantUML renders: `csdfreplweb` runs the command
 `-puml-exec` gives (`plantuml -pipe -tsvg` by default) in the diagram's
 directory, split into words as a shell splits them but without a shell;
-`-renderer csdflayoutsvg` (beta) draws it as `csdflayout | csdflayoutsvg` does instead,
-with no PlantUML. A
+`-puml-exec "sh -c 'csdflayout | csdflayoutsvg'"` (beta) draws it with no PlantUML. A
 promotion is explored as its expansion, and the page marks the local
 diagrams its `<<promote>>` blocks draw: on each local state, a piece for
 every instance there, labelled by its ID in a colour of its own that the

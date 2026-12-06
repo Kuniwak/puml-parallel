@@ -1,8 +1,10 @@
 package replweb
 
 import (
+	"encoding/json"
 	"fmt"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/puml/layout"
@@ -38,7 +40,16 @@ func TestMapSVGReadsTheDrawingCsdfsvgWrites(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			h, err := MapSVG([]byte(svg.Render(layout.Layout(drawn, layout.Options{}))), d)
+			raw, err := json.Marshal(layout.Layout(drawn, layout.Options{}))
+			if err != nil {
+				t.Fatal(err)
+			}
+			var stderr strings.Builder
+			drawing, err := svg.RenderBy([]string{"node"}, raw, &stderr)
+			if err != nil {
+				t.Fatalf("%v: %s", err, stderr.String())
+			}
+			h, err := MapSVG(drawing, d)
 			if err != nil {
 				t.Fatal(err)
 			}

@@ -1,6 +1,7 @@
 package csdfpromotecmd
 
 import (
+	"encoding/json"
 	"flag"
 	"os"
 	"os/exec"
@@ -63,6 +64,54 @@ func TestNewMainFuncExpandsTheRecordedExamples(t *testing.T) {
 			}
 		})
 	}
+}
+
+// TestNewMainFuncReadsARecordedExpansionAsItsSource reads every recorded
+// expansion back as JSON: it is the diagram the source expands to, its
+// families included, but for where its lines come from and its name.
+func TestNewMainFuncReadsARecordedExpansionAsItsSource(t *testing.T) {
+	for _, r := range diagramtest.RecordedExpansions {
+		source, expansion := filepath.Join("../../..", r.Diagram), filepath.Join("../../..", r.Expansion)
+		t.Run(filepath.Base(expansion), func(t *testing.T) {
+			// Setup
+			glue := glueOfRecorded(t, expansion)
+
+			// Execute
+			want := jsonOfPromoted(t, append(glue, "-format", "json", source))
+			got := jsonOfPromoted(t, append(glue, "-format", "json", expansion))
+
+			// Assert
+			if diff := cmp.Diff(want, got); diff != "" {
+				t.Errorf("mismatch (-source +expansion):\n%s", diff)
+			}
+		})
+	}
+}
+
+// jsonOfPromoted is the diagram JSON csdfpromote prints given args, without
+// its name and the lines its edges come from, which a reading of the
+// expansion tells apart from a reading of its source.
+func jsonOfPromoted(t *testing.T, args []string) map[string]any {
+	t.Helper()
+	cmdFunc := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())
+	spy := cli.SpyProcInout()
+	if status := cmdFunc(args, spy.New()); status != 0 {
+		t.Fatalf("exit %d: %s", status, spy.Stderr.String())
+	}
+	var doc map[string]any
+	if err := json.Unmarshal([]byte(spy.Stdout.String()), &doc); err != nil {
+		t.Fatal(err)
+	}
+	delete(doc, "name")
+	delete(doc, "init_line")
+	for _, key := range []string{"edges", "ends"} {
+		es, _ := doc[key].([]any)
+		for _, e := range es {
+			delete(e.(map[string]any), "line")
+			delete(e.(map[string]any), "origins")
+		}
+	}
+	return doc
 }
 
 // The command's other runs differ only in what they print, so they are one

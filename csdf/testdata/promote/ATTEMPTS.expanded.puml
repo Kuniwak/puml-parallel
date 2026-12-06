@@ -1,7 +1,18 @@
 @startuml
 ' CSDF-LANGUAGE ja 2
-state "稼働中" as running
-running : attempts ; AttemptId ⇸ Attempt
+state "稼働中" as running {
+  running : attempts ; AttemptId ⇸ Attempt
+  state "attempts : (試行ID : AttemptId) ⇸ Attempt" as runningAttempts <<family>> {
+    state "未登録" as attNone
+    state "投入済み" as attSent
+    attSent : 優先度 ; Nat
+    state "滞留" as attStuck
+    attStuck : 優先度 ; Nat
+    state "完了" as attDone
+    attDone : 優先度 ; Nat
+    [*] --> attNone
+  }
+}
 [*] --> running : {|$attempts' は空である|}
 running --> running : DONE?試行ID ; {|$attempts の $試行ID 番目は<|attSent|>のいずれかの状態にある|} ; {|$attempts' は$attempts の$試行ID 以外を変えない|} かつ {|$attempts' の $試行ID 番目は<|attDone|>のいずれかの状態にある|} かつ {|[|$優先度' = $優先度|]、ただし $優先度' は $attempts' の $試行ID 番目の<|優先度|>、$優先度 は $attempts の $試行ID 番目の<|優先度|>|}
 running --> running : DONE?試行ID ; {|$attempts の $試行ID 番目は<|attStuck|>のいずれかの状態にある|} ; {|$attempts' は$attempts の$試行ID 以外を変えない|} かつ {|$attempts' の $試行ID 番目は<|attDone|>のいずれかの状態にある|} かつ {|[|$優先度' = $優先度|]、ただし $優先度' は $attempts' の $試行ID 番目の<|優先度|>、$優先度 は $attempts の $試行ID 番目の<|優先度|>|}
