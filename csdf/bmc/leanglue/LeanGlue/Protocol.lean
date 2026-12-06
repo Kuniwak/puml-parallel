@@ -46,15 +46,18 @@ def tail (v : PyVal) : Py (Array PyVal) :=
   | .str s => pure ((s.toList.drop 1).toArray.map fun c => .str (String.singleton c))
   | _ => throw (typeError s!"'{v.typeName}' object is not subscriptable")
 
-/-- The answer to lint or lint_function: the atom parsed as a term of Lean, its role checked by checkRole. -/
-def lintBy (s : Session) (r : PyVal) (checkRole : PyVal → Py Unit) : IO (Py PyVal) := do
-  let checked : Py (Array String × Array Nat) := do
+/-- The answer to lint or lint_function: the atom parsed as a term of Lean,
+unless refuse, given its role and the atom, says why not first. -/
+def lintBy (s : Session) (r : PyVal) (refuse : PyVal → PyVal → Py (Option String)) : IO (Py PyVal) := do
+  let checked : Py (Except String (Array String × Array Nat)) := do
     let atom ← field r "atom"
-    checkRole (← field r "role")
-    return Markers.unflatten (← Markers.flatten atom)
+    if let some why ← refuse (← field r "role") atom then
+      return .error why
+    return .ok (Markers.unflatten (← Markers.flatten atom))
   match checked with
   | .error e => return .error e
-  | .ok (text, holes) =>
+  | .ok (.error why) => return .ok (obj [("ok", .bool false), ("why", .str why)])
+  | .ok (.ok (text, holes)) =>
     match ← (s.lint text holes).toBaseIO with
     | .ok none => return .ok (obj [("ok", .bool true)])
     | .ok (some why) => return .ok (obj [("ok", .bool false), ("why", .str why)])
@@ -96,15 +99,17 @@ def define (r : PyVal) : Py PyVal := do
   return obj [("definition", .null)]
 
 def lintRequest (s : Session) (r : PyVal) : IO (Py PyVal) :=
-  lintBy s r fun role => do
+  lintBy s r fun role _ => do
     if !equal role (.str "guard") && !equal role (.str "post") then
       throw (valueError s!"lint asks of an atom in the role 'guard' or 'post', not {role.repr}")
+    return none
 
 /-- The lint_function request: lint of a next-state function, whose role is post. -/
 def lintFunctionRequest (s : Session) (r : PyVal) : IO (Py PyVal) := do
-  let answer ← lintBy s r fun role => do
+  let answer ← lintBy s r fun role _ => do
     if !equal role (.str "post") then
       throw (valueError s!"lint_function asks of an atom in the role 'post', not {role.repr}")
+    return none
   let readsAfter : Py Bool := do
     let primed ← (← field r "atom").item "primed"
     return (← primed.items).any fun p => equal p (.bool true)
