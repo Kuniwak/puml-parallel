@@ -6,6 +6,7 @@ import (
 	"io"
 	"os"
 	"sync"
+	"syscall"
 )
 
 type EnvFunc func(name string) string
@@ -44,6 +45,18 @@ func (s FDWriterStub) Fd() uintptr { return s.fd }
 
 func StubStdout(w io.Writer) FDWriter { return FDWriterStub{w, 1} }
 func StubStderr(w io.Writer) FDWriter { return FDWriterStub{w, 2} }
+
+// ClosedAfter is a writer whose reader goes away after N writes: each later
+// write fails as a write to a closed pipe does.
+type ClosedAfter struct{ N int }
+
+func (w *ClosedAfter) Write(p []byte) (int, error) {
+	if w.N == 0 {
+		return 0, syscall.EPIPE
+	}
+	w.N--
+	return len(p), nil
+}
 
 // ProcInout is what a run of a tool reads and writes: its streams, its
 // environment, and Warnings, the warnings it says on Stderr once each.
