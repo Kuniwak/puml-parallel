@@ -21,8 +21,8 @@ import (
 	"strings"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/protocol"
 	"github.com/Kuniwak/puml-parallel/v14/csdfbmc/constructs"
+	"github.com/Kuniwak/puml-parallel/v14/csdfbmc/messages"
 )
 
 // Protocol is the version of the evaluator protocol the glue speaks.
@@ -373,7 +373,7 @@ func (g *Glue) lintFunction(atom, role any) (*string, error) {
 	}
 	for _, p := range ps {
 		if equal(p, true) {
-			reading := protocol.WhyReadsAfterStep
+			reading := messages.WhyReadsAfterStep
 			return &reading, nil
 		}
 	}
