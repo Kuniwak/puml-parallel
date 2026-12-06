@@ -5,12 +5,13 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/Kuniwak/puml-parallel/v14/puml/creole"
 	"github.com/Kuniwak/puml-parallel/v14/puml/state"
 )
 
 // Mismatch is how a drawing, edited, differs from the source it carries:
 // the states and links the source has and the drawing lacks (Missing, as
-// laid out afresh), those the drawing has and the source lacks (Extra), and
+// outlined), those the drawing has and the source lacks (Extra), and
 // those of both, matched (Matched). A note or the title is not compared.
 type Mismatch struct {
 	Missing []Group
@@ -19,7 +20,7 @@ type Mismatch struct {
 }
 
 // Match is a group of the drawing, Drawn, matched with the group of the
-// source, Source, as laid out afresh.
+// source, Source, as outlined.
 type Match struct {
 	Drawn, Source Group
 }
@@ -35,10 +36,12 @@ func (m Mismatch) Relabelled() []Match {
 	return out
 }
 
-// Compare is how doc differs from its source, and the source laid out
-// afresh, which the groups of Missing and Relabelled are of. A state is
-// matched by its qualified name; a link by the names of its ends, first
-// with a link of the same label, then, of those left, in the order written.
+// Compare is how doc differs from its source, and the outline of the
+// source, which the groups of Missing and of Matched's Source are of: the
+// source is read, not laid out, so that comparing is quick however large
+// the drawing. A state is matched by its qualified name; a link by the
+// names of its ends, first with a link of the same label, then, of those
+// left, in the order written.
 func Compare(doc Doc) (Mismatch, Doc, error) {
 	if doc.Source == nil {
 		return Mismatch{}, Doc{}, errors.New("the drawing carries no source: lay it out again with pumllayout")
@@ -47,7 +50,7 @@ func Compare(doc Doc) (Mismatch, Doc, error) {
 	if err != nil {
 		return Mismatch{}, Doc{}, fmt.Errorf("layout.Compare: the source of the drawing: %w", err)
 	}
-	fresh := Layout(d, Options{})
+	fresh := outline(d)
 	var m Mismatch
 	drawnStates, freshStates := statesOf(doc), statesOf(fresh)
 	for _, g := range fresh.Groups {
@@ -220,8 +223,8 @@ func Mend(doc Doc) (Doc, error) {
 	return roundDoc(out), nil
 }
 
-// relabelled is the link g drawn with the label of s, the same link laid
-// out afresh: where g's label was, else at the middle of g's line.
+// relabelled is the link g drawn with the label of s, the same link
+// outlined: where g's label was, else at the middle of g's line.
 func relabelled(g, s Group) Group {
 	var line []Shape
 	for _, sh := range g.Shapes {
@@ -249,4 +252,49 @@ func relabelled(g, s Group) Group {
 	g.Label = &label
 	g.Box = union(g.Box, label)
 	return g
+}
+
+// outline is what d draws, with the IDs and names Layout gives it, but not
+// laid out: each state, composite state and pseudo-state with no box and
+// no shape, and each link with its label measured at the origin, Label its
+// box there, and no line.
+func outline(d *state.Diagram) Doc {
+	b := newBuilder(d, frameOf(d.Direction))
+	doc := Doc{Kind: DocKind, Version: DocVersion}
+	var scopes []*state.Scope
+	var walk func(s *state.Scope)
+	walk = func(s *state.Scope) {
+		scopes = append(scopes, s)
+		for _, st := range s.States {
+			class := "entity"
+			if st.Inner != nil {
+				class = "cluster"
+			}
+			doc.Groups = append(doc.Groups, Group{Class: class, ID: b.ids[st], Name: st.QName(), File: st.Pos.File, Line: st.Pos.Line})
+			if st.Inner != nil {
+				walk(st.Inner)
+			}
+		}
+	}
+	walk(d.Root)
+	for _, s := range scopes {
+		if id := b.starts[s]; id != "" {
+			doc.Groups = append(doc.Groups, Group{Class: "start_entity", ID: id, Name: pseudoName(s, "start")})
+		}
+		if id := b.ends[s]; id != "" {
+			doc.Groups = append(doc.Groups, Group{Class: "end_entity", ID: id, Name: pseudoName(s, "end")})
+		}
+	}
+	for _, s := range scopes {
+		for _, e := range s.Edges {
+			g := Group{Class: "link", ID: b.linkIDs[e], From: b.endID(e, e.Src, b.starts), To: b.endID(e, e.Dst, b.ends), File: e.Pos.File, Line: e.Pos.Line}
+			if e.Label != "" {
+				lb := measureText(e.Label, labelSize, creole.Style{})
+				g.Shapes = lb.place(0, 0, lb.w)
+				g.Label = &Rect{W: lb.w, H: lb.h}
+			}
+			doc.Groups = append(doc.Groups, g)
+		}
+	}
+	return roundDoc(doc)
 }

@@ -191,3 +191,19 @@ func TestMendRelabelsALinkWhereItIsAndKeepsItsLine(t *testing.T) {
 		t.Errorf("the link is at line %d, want %d, where the source now writes it", now.Line, was.Line+1)
 	}
 }
+
+func TestCompareReadsTheSourceWithoutLayingItOut(t *testing.T) {
+	doc := drawnFrom(t, drawnSource)
+	doc.Source.Text = strings.Replace(drawnSource, "@enduml", "b --> c : on\n@enduml", 1)
+	m, _, err := Compare(doc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, g := range m.Missing {
+		for _, s := range g.Shapes {
+			if s.Kind != "text" {
+				t.Errorf("%s %s has a %s: the source was laid out", g.Class, g.Name, s.Kind)
+			}
+		}
+	}
+}
