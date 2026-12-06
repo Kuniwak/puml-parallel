@@ -1,56 +1,71 @@
 // How a page reaches the engine and the checker: through a worker, here
 // one standing in for it, and the worker itself, in a scope of the test's.
-"use strict";
+import { test, type TestContext } from "node:test";
+import assert from "node:assert/strict";
+import zlib from "node:zlib";
 
-const test = require("node:test");
-const assert = require("node:assert/strict");
-
-require("../transport.ts");
-require("../worker.ts");
+import "../transport.ts";
+import "../worker.ts";
 const { workerTransport, serveWorker } = globalThis.CSDFREPL;
 
+// FakeHost is the host of a checker a fake glue sets, keeping the files
+// written to it.
+type FakeHost = CheckerHost & { files: Record<string, string> };
+
+// g is the global, as the worker and the fakes here read and set it.
+const g = globalThis as unknown as Record<string, unknown> & {
+  loadPyodide?: () => Promise<unknown>;
+  csdfreplChecker?: typeof csdfreplChecker;
+  Go: unknown;
+  fs: unknown;
+  fakeHosts: Record<string, FakeHost>;
+  fakeStarts: { n: number };
+  csdfbmcGo?: unknown;
+};
+
 // fakePyodide is a Pyodide that keeps the files written to it in files.
-function fakePyodide(files) {
+function fakePyodide(files: Record<string, string>) {
   return {
-    FS: { mkdirTree() {}, writeFile(path, text) { files[path] = text; }, chdir() {}, unlink() {} },
-    pyimport(name) {
+    FS: { mkdirTree() {}, writeFile(path: string, text: string) { files[path] = text; }, chdir() {}, unlink() {} },
+    pyimport(name: string) {
       if (name === "sys") return { path: { insert() {} } };
       if (name === "csdfbmc.inprocess") return { Sessions: () => ({}), run() {} };
       return { explorer_of: null };
     },
-    toPy: (x) => x,
+    toPy: (x: unknown) => x,
   };
 }
 
-const pythonOf = (file) => ({ url: "https://pyodide/", checker: { checks: file }, work: "/work", lib: "/lib", files: { ["/work/" + file]: "TYPES = {}" } });
+const pythonOf = (file: string) => ({ url: "https://pyodide/", checker: { checks: file }, work: "/work", lib: "/lib", files: { ["/work/" + file]: "TYPES = {}" } });
 
 // served is a scope serveWorker serves in, whose answers it keeps, and
 // ask, which sends it a message and answers its answer.
 function served() {
-  const answers = new Map();
-  const scope = { postMessage: (data) => answers.get(data.id)(data), loadURL: async () => {} };
+  const answers = new Map<number, (answer: WorkerAnswer) => void>();
+  const scope: WorkerScope = { postMessage: (data) => answers.get(data.id)!(data), onmessage: null, loadURL: async () => {} };
   serveWorker(scope);
   let next = 0;
-  const ask = (kind, body) => new Promise((resolve) => {
+  const ask = (kind: string, body: unknown) => new Promise<WorkerAnswer>((resolve) => {
     const id = next++;
     answers.set(id, resolve);
-    scope.onmessage({ data: { id, kind, body } });
+    scope.onmessage!({ data: { id, kind, body } });
   });
   return ask;
 }
 
 test("a transport through a worker starts the engine in it and sends each request there", async () => {
   // Setup: a worker whose engine answers the command it is sent.
-  const sources = [];
-  const kinds = [];
-  const start = (source) => {
+  const sources: string[] = [];
+  const kinds: string[] = [];
+  const start = (source: string) => {
     sources.push(source);
-    const port = {
+    const port: Port = {
       postMessage({ id, kind, body }) {
         kinds.push(kind);
-        const value = kind === "send" ? JSON.stringify({ ok: true, command: JSON.parse(body).command }) : undefined;
-        setTimeout(() => port.onmessage({ data: { id, ok: true, value } }), 0);
+        const value = kind === "send" ? JSON.stringify({ ok: true, command: JSON.parse(body as string).command }) : undefined;
+        setTimeout(() => port.onmessage!({ data: { id, ok: true, value } }), 0);
       },
+      onmessage: null,
     };
     return port;
   };
@@ -68,7 +83,7 @@ test("a transport through a worker starts the engine in it and sends each reques
 test("a transport through a worker fails with what the worker says when it cannot answer", async () => {
   // Setup
   const start = () => {
-    const port = { postMessage: ({ id }) => setTimeout(() => port.onmessage({ data: { id, ok: false, error: "no engine" } }), 0) };
+    const port: Port = { postMessage: ({ id }) => setTimeout(() => port.onmessage!({ data: { id, ok: false, error: "no engine" } }), 0), onmessage: null };
     return port;
   };
 
@@ -78,9 +93,9 @@ test("a transport through a worker fails with what the worker says when it canno
 
 test("animators of one page loading their Python load Pyodide once in the worker and keep the files of each", async () => {
   // Setup
-  const files = {};
+  const files: Record<string, string> = {};
   let loads = 0;
-  globalThis.loadPyodide = async () => { loads++; return fakePyodide(files); };
+  g.loadPyodide = async () => { loads++; return fakePyodide(files); };
   const ask = served();
 
   // Execute
@@ -90,9 +105,9 @@ test("animators of one page loading their Python load Pyodide once in the worker
   assert.deepEqual(answers.map((a) => a.ok), [true, true]);
   assert.equal(loads, 1);
   assert.deepEqual(Object.keys(files).sort(), ["/work/a.py", "/work/b.py"]);
-  assert.equal(JSON.parse(globalThis.csdfreplChecker.checker).checks, "a.py");
-  delete globalThis.loadPyodide;
-  delete globalThis.csdfreplChecker;
+  assert.equal(JSON.parse(g.csdfreplChecker!.checker).checks, "a.py");
+  delete g.loadPyodide;
+  delete g.csdfreplChecker;
 });
 
 test("a worker answers a kind of message it does not know with an error", async () => {
@@ -101,35 +116,35 @@ test("a worker answers a kind of message it does not know with an error", async 
 
   // Assert
   assert.equal(answer.ok, false);
-  assert.match(answer.error, /nothing/);
+  assert.match(answer.ok ? "" : answer.error, /nothing/);
 });
 
 // emptyWasm is a WebAssembly module of nothing, gzipped in base64.
-const emptyWasm = require("node:zlib").gzipSync(Buffer.from([0, 0x61, 0x73, 0x6d, 1, 0, 0, 0])).toString("base64");
+const emptyWasm = zlib.gzipSync(Buffer.from([0, 0x61, 0x73, 0x6d, 1, 0, 0, 0])).toString("base64");
 
 // fakeGlue is a wasm_exec.js whose Go sets, as gocheck.Serve does, the
-// host globalThis.fakeHosts[name] in the global it is run in, and sets the
+// host g.fakeHosts[name] in the global it is run in, and sets the
 // shims fs and Go of its own there.
-const fakeGlue = (name) => "globalThis.fs = 'the glue\\'s fs'; globalThis.Go = class { constructor() { this.importObject = {}; } " +
+const fakeGlue = (name: string) => "globalThis.fs = 'the glue\\'s fs'; globalThis.Go = class { constructor() { this.importObject = {}; } " +
   "run() { globalThis.fakeStarts.n++; globalThis.csdfbmcGo = globalThis.fakeHosts[" + JSON.stringify(name) + "]; } };";
 
 // fakeHost is a host answering run with its name, recording the files
 // written to it.
-function fakeHost(name) {
-  const host = { files: {}, writeFile: (path, text) => { host.files[path] = text; }, remove() {}, run: (args) => JSON.stringify({ code: 0, stdout: name + " " + args.join(" "), stderr: "" }) };
+function fakeHost(name: string): FakeHost {
+  const host: FakeHost = { files: {}, writeFile: (path, text) => { host.files[path] = text; }, remove() {}, run: (args) => JSON.stringify({ code: 0, stdout: name + " " + args.join(" "), stderr: "" }) };
   return host;
 }
 
 // withFakeGlobals sets the globals a fake glue reads, restored after t.
-function withFakeGlobals(t) {
-  const saved = { Go: globalThis.Go, fs: globalThis.fs };
-  globalThis.Go = class EngineGo {};
-  globalThis.fs = "the engine's fs";
-  globalThis.fakeHosts = { a: fakeHost("a"), b: fakeHost("b") };
-  globalThis.fakeStarts = { n: 0 };
+function withFakeGlobals(t: TestContext): void {
+  const saved = { Go: g.Go, fs: g.fs };
+  g.Go = class EngineGo {};
+  g.fs = "the engine's fs";
+  g.fakeHosts = { a: fakeHost("a"), b: fakeHost("b") };
+  g.fakeStarts = { n: 0 };
   t.after(() => {
     Object.assign(globalThis, saved);
-    for (const name of ["fakeHosts", "fakeStarts", "csdfbmcGo", "csdfreplChecker"]) delete globalThis[name];
+    for (const name of ["fakeHosts", "fakeStarts", "csdfbmcGo", "csdfreplChecker"]) delete g[name];
   });
 }
 
@@ -140,15 +155,15 @@ test("a worker runs the Go glue in a global of its own, leaving the engine's Go 
 
   // Execute
   const answer = await ask("go", { wasm: emptyWasm, glue: fakeGlue("a"), checker: { go_module: "a" } });
-  const result = JSON.parse(globalThis.csdfreplChecker.run(["next", "d.json", "--initial"]));
+  const result = JSON.parse(g.csdfreplChecker!.run(["next", "d.json", "--initial"]));
 
   // Assert
-  assert.equal(answer.ok, true, answer.error);
+  assert.equal(answer.ok, true, answer.ok ? "" : answer.error);
   assert.equal(result.stdout, "a next d.json --initial");
-  assert.deepEqual(JSON.parse(globalThis.csdfreplChecker.checker), { go_module: "a" });
-  assert.equal(globalThis.Go.name, "EngineGo");
-  assert.equal(globalThis.fs, "the engine's fs");
-  assert.equal(globalThis.csdfbmcGo, undefined);
+  assert.deepEqual(JSON.parse(g.csdfreplChecker!.checker), { go_module: "a" });
+  assert.equal((g.Go as { name: string }).name, "EngineGo");
+  assert.equal(g.fs, "the engine's fs");
+  assert.equal(g.csdfbmcGo, undefined);
 });
 
 test("a worker keeps a host per Go glue, started once, and asks the one of the checker it is asked with", async (t) => {
@@ -162,26 +177,26 @@ test("a worker keeps a host per Go glue, started once, and asks the one of the c
   await ask("go", a);
   await ask("go", b);
   await ask("go", a);
-  const checker = globalThis.csdfreplChecker;
+  const checker = g.csdfreplChecker!;
   checker.writeFile("/d.json", "{}", JSON.stringify(b.checker));
   const answers = [undefined, a.checker, b.checker].map((c) => JSON.parse(checker.run(["next"], c && JSON.stringify(c))).stdout);
 
   // Assert
-  assert.equal(globalThis.fakeStarts.n, 2);
+  assert.equal(g.fakeStarts.n, 2);
   assert.deepEqual(answers, ["a next", "a next", "b next"]);
-  assert.deepEqual(globalThis.fakeHosts.b.files, { "/d.json": "{}" });
-  assert.deepEqual(globalThis.fakeHosts.a.files, {});
+  assert.deepEqual(g.fakeHosts.b.files, { "/d.json": "{}" });
+  assert.deepEqual(g.fakeHosts.a.files, {});
 });
 
 test("a transport loads the checker of the page's Go glue through the worker", async () => {
   // Setup
-  const sent = [];
+  const sent: WorkerRequest[] = [];
   const start = () => {
-    const port = { postMessage: (m) => { sent.push(m); setTimeout(() => port.onmessage({ data: { id: m.id, ok: true } }), 0); } };
+    const port: Port = { postMessage: (m) => { sent.push(m); setTimeout(() => port.onmessage!({ data: { id: m.id, ok: true, value: undefined } }), 0); }, onmessage: null };
     return port;
   };
   const transport = await workerTransport(start, { source: "", engine: "" });
-  const go = { wasm: "w", glue: "g", checker: { go_module: "module" } };
+  const go: GoConfig = { wasm: "w", glue: "g", checker: { go_module: "module" } };
 
   // Execute
   await transport.loadChecker({ go });
@@ -192,11 +207,11 @@ test("a transport loads the checker of the page's Go glue through the worker", a
 
 test("connect loads the checker of a page suggesting with the Go glue", async () => {
   // Setup
-  const told = [];
-  const loaded = [];
-  const tell = { hint: (id) => told.push(id), suggesting: () => told.push("suggesting"), notice: (id) => told.push(id) };
-  const transport = { loadChecker: async (config) => loaded.push(config) };
-  const config = { go: { checker: { go_module: "module" } } };
+  const told: string[] = [];
+  const loaded: CheckerConfig[] = [];
+  const tell: Tell = { hint: (id) => told.push(id), suggesting: () => told.push("suggesting"), notice: (id) => told.push(id) };
+  const transport = { loadChecker: async (config: CheckerConfig) => loaded.push(config) } as unknown as Transport;
+  const config = { go: { checker: { go_module: "module" } } as GoConfig };
 
   // Execute
   const got = await globalThis.CSDFREPL.connect(config, tell, async () => transport);
@@ -208,15 +223,19 @@ test("connect loads the checker of a page suggesting with the Go glue", async ()
 });
 
 test("the scope of a Web Worker passes on to the worker's global what serveWorker does with it", async () => {
-  const tests = {
-    "postMessage posts": { act: (scope) => scope.postMessage("a"), want: [["postMessage", "a"]] },
-    "onmessage is the global's": { act: (scope, self, calls) => { scope.onmessage = (m) => calls.push(["onmessage", m]); self.onmessage("m"); }, want: [["onmessage", "m"]] },
+  type Act = (scope: WorkerScope, self: WorkerSelf, calls: unknown[][]) => unknown;
+  const tests: Record<string, { act: Act; want: unknown[][] }> = {
+    "postMessage posts": { act: (scope) => scope.postMessage("a" as unknown as WorkerAnswer), want: [["postMessage", "a"]] },
+    "onmessage is the global's": {
+      act: (scope, self, calls) => { scope.onmessage = (m) => calls.push(["onmessage", m]); self.onmessage!("m" as unknown as MessageEvent); },
+      want: [["onmessage", "m"]],
+    },
     "loadURL imports the script": { act: (scope) => scope.loadURL("https://x/pyodide.js"), want: [["importScripts", "https://x/pyodide.js"]] },
   };
   for (const [name, { act, want }] of Object.entries(tests)) {
     // Setup
-    const calls = [];
-    const self = { postMessage: (d) => calls.push(["postMessage", d]), importScripts: (u) => calls.push(["importScripts", u]) };
+    const calls: unknown[][] = [];
+    const self: WorkerSelf = { postMessage: (d) => calls.push(["postMessage", d]), importScripts: (u) => calls.push(["importScripts", u]), onmessage: null };
     const scope = globalThis.CSDFREPL.workerScope(self);
 
     // Execute
@@ -234,5 +253,5 @@ test("a worker asked for a checker it has not loaded says so", async (t) => {
   await ask("go", { wasm: emptyWasm, glue: fakeGlue("a"), checker: { go_module: "a" } });
 
   // Execute, Assert
-  assert.throws(() => globalThis.csdfreplChecker.run(["next"], JSON.stringify({ go_module: "c" })), /checker .*"go_module":"c".* is not loaded/);
+  assert.throws(() => g.csdfreplChecker!.run(["next"], JSON.stringify({ go_module: "c" })), /checker .*"go_module":"c".* is not loaded/);
 });
