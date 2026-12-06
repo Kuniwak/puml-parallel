@@ -31,6 +31,40 @@ func traces(walk func(visit func(tracesamp.Node) bool)) [][]string {
 // forked goes by tau to A, then p to B or to C, and only C goes on with q.
 const forked = "@startuml\nstate \"I\" as I\nstate \"A\" as A\nstate \"B\" as B\nstate \"C\" as C\nstate \"D\" as D\n[*] --> I\nI --> A : tau\nA --> B : p\nA --> C : p\nC --> D : q\n@enduml\n"
 
+// branching takes x or y forever.
+const branching = "@startuml\nstate \"a\" as a\n[*] --> a\na --> a : x\na --> a : y\n@enduml\n"
+
+func TestDFS(t *testing.T) {
+	// Setup
+	s := tracesamp.New(read(t, branching))
+
+	// Execute
+	got := traces(func(visit func(tracesamp.Node) bool) { s.DFS(2, visit) })
+
+	// Assert
+	want := [][]string{{}, {"x"}, {"x", "x"}, {"x", "y"}, {"y"}, {"y", "x"}, {"y", "y"}}
+	if diff := cmp.Diff(want, got); diff != "" {
+		t.Error(diff)
+	}
+}
+
+func TestWalksStopWhenVisitSaysSo(t *testing.T) {
+	s := tracesamp.New(read(t, branching))
+	walks := map[string]func(int, func(tracesamp.Node) bool){"bfs": s.BFS, "dfs": s.DFS}
+	for name, walk := range walks {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			n := 0
+			walk(3, func(tracesamp.Node) bool { n++; return n < 3 })
+
+			// Assert
+			if n != 3 {
+				t.Errorf("want 3 visits, got %d", n)
+			}
+		})
+	}
+}
+
 func TestBFS(t *testing.T) {
 	testCases := map[string]struct {
 		Diagram string

@@ -59,6 +59,28 @@ func (s *Sampler) After(n Node, event string) Node {
 	return Node{Trace: append(slices.Clone(n.Trace), event), States: s.l.After(n.States, event)}
 }
 
+// DFS visits every trace of at most depth events depth first, a trace
+// before the traces it begins, the events after a trace in sorted order,
+// until visit returns false.
+func (s *Sampler) DFS(depth int, visit func(Node) bool) {
+	var dfs func(n Node) bool
+	dfs = func(n Node) bool {
+		if !visit(n) {
+			return false
+		}
+		if len(n.Trace) == depth {
+			return true
+		}
+		for _, e := range s.Events(n) {
+			if !dfs(s.After(n, e)) {
+				return false
+			}
+		}
+		return true
+	}
+	dfs(s.root())
+}
+
 // BFS visits every trace of at most depth events breadth first, the events
 // after a trace in sorted order, until visit returns false.
 func (s *Sampler) BFS(depth int, visit func(Node) bool) {
