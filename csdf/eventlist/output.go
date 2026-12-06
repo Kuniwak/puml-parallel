@@ -45,7 +45,9 @@ func Write(w io.Writer, entries []string, o Output) error {
 	switch o {
 	case OutputText:
 		for _, entry := range entries {
-			fmt.Fprintln(w, entry)
+			if _, err := fmt.Fprintln(w, entry); err != nil {
+				return fmt.Errorf("eventlist.Write: %w", err)
+			}
 		}
 		return nil
 	case OutputTSV:
