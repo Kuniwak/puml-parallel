@@ -76,19 +76,39 @@ func TestDEFSRefusedAreExit2BeforeHello(t *testing.T) {
 	}
 }
 
-func TestAnUnknownOptionIsAUsageErrorWithExit1(t *testing.T) {
-	// Setup
-	env := map[string]string{"CSDF_CACHE": t.TempDir()}
-
-	// Execute
-	status, spy := run(t, csdfbmc.GluePython, env, hello, "-bogus")
-
-	// Assert
-	if status != 1 || spy.Stdout.String() != "" || !strings.Contains(spy.Stderr.String(), "-bogus") {
-		t.Errorf("status = %d, stdout %q, stderr %q; want 1 naming the option", status, spy.Stdout.String(), spy.Stderr.String())
+// What a glue says on standard error of its options, answering nothing.
+func TestTheGlueSaysOfItsOptions(t *testing.T) {
+	tests := map[string]struct {
+		glue       csdfbmc.BundledGlue
+		stdin      string
+		args       []string
+		wantStatus int
+		said       []string
+	}{
+		"an unknown option, a usage error": {glue: csdfbmc.GluePython, stdin: hello, args: []string{"-bogus"}, wantStatus: 1, said: []string{"-bogus"}},
+		"-h, saying the glue's DEFS":       {glue: csdfbmc.GlueIsabelle, args: []string{"-h"}, said: []string{"Usage: csdfglue-isabelle", csdfbmc.GlueIsabelle.Definitions}},
 	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			env := map[string]string{"CSDF_CACHE": t.TempDir()}
 
-	// Teardown: nothing to undo.
+			// Execute
+			status, spy := run(t, tt.glue, env, tt.stdin, tt.args...)
+
+			// Assert
+			if status != tt.wantStatus || spy.Stdout.String() != "" {
+				t.Errorf("status = %d, stdout %q; want %d and nothing answered", status, spy.Stdout.String(), tt.wantStatus)
+			}
+			for _, word := range tt.said {
+				if !strings.Contains(spy.Stderr.String(), word) {
+					t.Errorf("stderr %q; want %q said", spy.Stderr.String(), word)
+				}
+			}
+
+			// Teardown: t.TempDir removes the cache.
+		})
+	}
 }
 
 func TestAMissingInterpreterIsReportedWithExit2(t *testing.T) {
@@ -101,21 +121,6 @@ func TestAMissingInterpreterIsReportedWithExit2(t *testing.T) {
 	// Assert
 	if status != 2 || !strings.Contains(spy.Stderr.String(), "/no/such/python3") {
 		t.Errorf("status = %d, stderr %q; want 2 naming the interpreter", status, spy.Stderr.String())
-	}
-
-	// Teardown: nothing to undo.
-}
-
-func TestHelpSaysTheGluesDEFS(t *testing.T) {
-	// Setup
-	env := map[string]string{}
-
-	// Execute
-	status, spy := run(t, csdfbmc.GlueIsabelle, env, "", "-h")
-
-	// Assert
-	if status != 0 || !strings.Contains(spy.Stderr.String(), "Usage: csdfglue-isabelle") || !strings.Contains(spy.Stderr.String(), csdfbmc.GlueIsabelle.Definitions) {
-		t.Errorf("status = %d, stderr %q", status, spy.Stderr.String())
 	}
 
 	// Teardown: nothing to undo.

@@ -11,31 +11,15 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/bmc"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web"
 	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 )
 
-// DefaultPumlExec is the PlantUML command -puml-exec runs unless told
-// otherwise: plantuml on the PATH, reading the source on its standard input
-// and writing SVG.
-const DefaultPumlExec = "plantuml -pipe -tsvg"
-
-// DefaultPyodide is where a page suggesting values loads Pyodide from
-// unless -pyodide says otherwise: a pinned release on its CDN.
-const DefaultPyodide = "https://cdn.jsdelivr.net/pyodide/v0.29.5/full/"
-
 type Options struct {
 	Common *tools.CommonOptions
 	File   string
-	// PumlExec is the command, split into words, that reads PlantUML source
-	// on its standard input and writes the SVG of it on its standard output.
-	PumlExec []string
-	// TscCmd is the tsc, split into words, that compiles the scripts of the
-	// page when the binary embeds none.
-	TscCmd []string
-	// Engine is the WebAssembly file of the engine the page carries, or ""
-	// for the one the binary embeds or builds.
-	Engine string
+	tools.RenderOptions
 	// Checker is what the page's Python reads to suggest values, as
 	// csdfrepl -checks does; it asks nothing when -checks is not given.
 	Checker bmc.Checker
@@ -165,9 +149,7 @@ Examples:
 
 		var commonRawOpts tools.CommonRawOptions
 		tools.DeclareCommonOptions(flags, &commonRawOpts)
-		engine := flags.String("engine", "", "WebAssembly file (gzipped or not) of the engine the page carries, instead of the embedded or built one")
-		pumlExec := flags.String("puml-exec", DefaultPumlExec, "command that reads PlantUML source on its standard input and writes SVG on its standard output")
-		tsc := tools.DeclareTscOption(flags)
+		render := tools.DeclareRenderOptions(flags)
 		var checker bmc.Checker
 		tools.DeclareCheckerOptions(flags, &checker)
 		shapes := flags.String("shapes", "", "JSON file csdfirbmc shapes prints of the diagram, whose shapes of the types the page shows by the inputs")
@@ -181,7 +163,7 @@ Examples:
 		flags.StringVar(&goGlue.Module, "go-module", "", "with -go-defs, the checks data of the Go glue (a file) or its checks module (a directory, package module), as csdfirbmc go takes (<checks.json> | <module-dir>)")
 		flags.StringVar(&goGlue.Cache, "go-cache", "", "with -go-defs and -go-module, where the Go glue is kept built (default: csdfirbmc-go under $CSDFBMC_CACHE, else the user cache directory, as csdfirbmc go keeps it)")
 		flags.StringVar(&goGlue.Go, "go", "", "with -go-defs and -go-module, the go command that builds the Go glue (default: $CSDFBMC_GO, else go on the PATH)")
-		pyodide := flags.String("pyodide", DefaultPyodide, "with -checks, URL of the directory holding pyodide.js, which the page loads to run csdfirbmc")
+		pyodide := flags.String("pyodide", web.DefaultPyodide, "with -checks, URL of the directory holding pyodide.js, which the page loads to run csdfirbmc")
 
 		if err := flags.Parse(args); err != nil {
 			if errors.Is(err, flag.ErrHelp) {
@@ -211,13 +193,9 @@ Examples:
 			return nil, errors.New("csdfreplwebcmd.NewParseOptionsFunc: -evaluator starts a command, which a browser cannot; give the glue as a Python module with -evaluator-module")
 		}
 
-		tscArgv, err := tsc()
+		r, err := render()
 		if err != nil {
 			return nil, fmt.Errorf("csdfreplwebcmd.NewParseOptionsFunc: %w", err)
-		}
-		argv, err := SplitCommandLine(*pumlExec)
-		if err != nil {
-			return nil, fmt.Errorf("csdfreplwebcmd.NewParseOptionsFunc: -puml-exec: %w", err)
 		}
 		if flags.NArg() != 1 {
 			return nil, errors.New("csdfreplwebcmd.NewParseOptionsFunc: exactly one CSDF file is required")
@@ -226,7 +204,7 @@ Examples:
 		if _, ok := animation.PhrasesOf(*lang); !ok {
 			return nil, fmt.Errorf("csdfreplwebcmd.NewParseOptionsFunc: -lang %q: want %s", *lang, strings.Join(animation.Languages(), " or "))
 		}
-		return &Options{Common: commonOpts, File: flags.Arg(0), PumlExec: argv, TscCmd: tscArgv, Engine: *engine, Checker: checker, GoGlue: glue, Pyodide: *pyodide, Shapes: *shapes, Prose: prose, ProseGlues: proseGlues, Language: *lang}, nil
+		return &Options{Common: commonOpts, File: flags.Arg(0), RenderOptions: r, Checker: checker, GoGlue: glue, Pyodide: *pyodide, Shapes: *shapes, Prose: prose, ProseGlues: proseGlues, Language: *lang}, nil
 	}
 }
 

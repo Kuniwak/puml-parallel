@@ -79,7 +79,10 @@ func TestWithProverRefusesChecksItCannotRead(t *testing.T) {
 }
 
 func TestValidateProverOptionsRefusesChecksForIRJSON(t *testing.T) {
+	// Execute
 	err := tools.ValidateProverOptions(tools.ProverOptions{Checks: "checks.json"}, target.NameIRJSON)
+
+	// Assert
 	if err == nil || !strings.Contains(err.Error(), "-checks") {
 		t.Errorf("want an error naming -checks, got %v", err)
 	}

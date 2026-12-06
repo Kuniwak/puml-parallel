@@ -1,7 +1,6 @@
 package csdftutorcmd
 
 import (
-	"os"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -15,23 +14,6 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web/webtest"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 )
-
-// writeScenario writes files, by their paths, into a new directory and
-// answers the path of scenario.json there.
-func writeScenario(t *testing.T, files map[string]string) string {
-	t.Helper()
-	dir := t.TempDir()
-	for name, text := range files {
-		path := filepath.Join(dir, name)
-		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
-			t.Fatal(err)
-		}
-		if err := os.WriteFile(path, []byte(text), 0o644); err != nil {
-			t.Fatal(err)
-		}
-	}
-	return filepath.Join(dir, "scenario.json")
-}
 
 // oneStep is a scenario of one step, of the diagram vm.puml.
 const oneStep = `{
@@ -55,14 +37,14 @@ func fakeEngine(*Options) engineload.Source {
 
 func TestMainWritesTheTutorialWithEachDiagramDrawnInItsDirectory(t *testing.T) {
 	// Setup
-	path := writeScenario(t, map[string]string{"scenario.json": oneStep, "1.md": "", "vm.puml": vmSource})
+	path := webtest.WriteScenario(t, map[string]string{"scenario.json": oneStep, "1.md": "", "vm.puml": vmSource})
 	spy := cli.SpyProcInout()
 	var gotDir, gotSource string
 	render := func(_ []string, dir string, source []byte) ([]byte, error) {
 		gotDir, gotSource = dir, string(source)
 		return []byte(`<svg id="drawn"></svg>`), nil
 	}
-	opts := &Options{Common: &tools.CommonOptions{}, Scenario: path, PumlExec: []string{"x"}}
+	opts := &Options{Common: &tools.CommonOptions{}, Scenario: path, RenderOptions: tools.RenderOptions{PumlExec: []string{"x"}}}
 
 	// Execute
 	err := newMainFunc(render, fakeEngine, fakeScripts)(opts, spy.New())
@@ -82,9 +64,9 @@ func TestMainWritesTheTutorialWithEachDiagramDrawnInItsDirectory(t *testing.T) {
 
 func TestMainSaysWhichDiagramItCannotRead(t *testing.T) {
 	// Setup
-	path := writeScenario(t, map[string]string{"scenario.json": oneStep, "1.md": "", "vm.puml": "@startuml\nnot a diagram\n@enduml\n"})
+	path := webtest.WriteScenario(t, map[string]string{"scenario.json": oneStep, "1.md": "", "vm.puml": "@startuml\nnot a diagram\n@enduml\n"})
 	render := func([]string, string, []byte) ([]byte, error) { return []byte("<svg></svg>"), nil }
-	opts := &Options{Common: &tools.CommonOptions{}, Scenario: path, PumlExec: []string{"x"}}
+	opts := &Options{Common: &tools.CommonOptions{}, Scenario: path, RenderOptions: tools.RenderOptions{PumlExec: []string{"x"}}}
 
 	// Execute
 	err := newMainFunc(render, fakeEngine, fakeScripts)(opts, cli.SpyProcInout().New())
@@ -109,14 +91,14 @@ const (
 
 func TestMainDrawsTheProseOfATwinAndExploresItsFormalVersionShowingTheProseClauses(t *testing.T) {
 	// Setup
-	path := writeScenario(t, map[string]string{"scenario.json": twinScenario, "1.md": "", "vm_formal.puml": vmFormal, "vm_ja.puml": vmProse})
+	path := webtest.WriteScenario(t, map[string]string{"scenario.json": twinScenario, "1.md": "", "vm_formal.puml": vmFormal, "vm_ja.puml": vmProse})
 	spy := cli.SpyProcInout()
 	var gotSource string
 	render := func(_ []string, _ string, source []byte) ([]byte, error) {
 		gotSource = string(source)
 		return []byte(`<svg id="drawn"></svg>`), nil
 	}
-	opts := &Options{Common: &tools.CommonOptions{}, Scenario: path, PumlExec: []string{"x"}, Language: "ja"}
+	opts := &Options{Common: &tools.CommonOptions{}, Scenario: path, RenderOptions: tools.RenderOptions{PumlExec: []string{"x"}}, Language: "ja"}
 
 	// Execute
 	err := newMainFunc(render, fakeEngine, fakeScripts)(opts, spy.New())
@@ -143,10 +125,10 @@ func TestMainDrawsTheProseOfATwinAndExploresItsFormalVersionShowingTheProseClaus
 func TestMainGivesTheAnimatorOfADiagramWithChecksTheCheckerOfIt(t *testing.T) {
 	// Setup
 	scenario := strings.Replace(twinScenario, `"prose": "vm_ja.puml"}`, `"prose": "vm_ja.puml", "checks": "checks.py"}`, 1)
-	path := writeScenario(t, map[string]string{"scenario.json": scenario, "1.md": "", "vm_formal.puml": vmFormal, "vm_ja.puml": vmProse, "checks.py": "TYPES = {}\n"})
+	path := webtest.WriteScenario(t, map[string]string{"scenario.json": scenario, "1.md": "", "vm_formal.puml": vmFormal, "vm_ja.puml": vmProse, "checks.py": "TYPES = {}\n"})
 	spy := cli.SpyProcInout()
 	render := func([]string, string, []byte) ([]byte, error) { return []byte("<svg></svg>"), nil }
-	opts := &Options{Common: &tools.CommonOptions{}, Scenario: path, PumlExec: []string{"x"}, Language: "ja", Pyodide: "https://pyodide/"}
+	opts := &Options{Common: &tools.CommonOptions{}, Scenario: path, RenderOptions: tools.RenderOptions{PumlExec: []string{"x"}}, Language: "ja", Pyodide: "https://pyodide/"}
 
 	// Execute
 	err := newMainFunc(render, fakeEngine, fakeScripts)(opts, spy.New())
@@ -167,9 +149,9 @@ func TestMainRefusesADiagramWithChecksRecordingALanguageItsCheckerDoesNotRead(t 
 	// glue, which reads no markers of the Go glue.
 	scenario := strings.Replace(twinScenario, `"prose": "vm_ja.puml"}`, `"prose": "vm_ja.puml", "checks": "checks.py"}`, 1)
 	formal := strings.Replace(vmFormal, "@startuml\n", "@startuml\n' CSDF-LANGUAGE go 2\n", 1)
-	path := writeScenario(t, map[string]string{"scenario.json": scenario, "1.md": "", "vm_formal.puml": formal, "vm_ja.puml": vmProse, "checks.py": "TYPES = {}\n"})
+	path := webtest.WriteScenario(t, map[string]string{"scenario.json": scenario, "1.md": "", "vm_formal.puml": formal, "vm_ja.puml": vmProse, "checks.py": "TYPES = {}\n"})
 	render := func([]string, string, []byte) ([]byte, error) { return []byte("<svg></svg>"), nil }
-	opts := &Options{Common: &tools.CommonOptions{}, Scenario: path, PumlExec: []string{"x"}, Language: "ja"}
+	opts := &Options{Common: &tools.CommonOptions{}, Scenario: path, RenderOptions: tools.RenderOptions{PumlExec: []string{"x"}}, Language: "ja"}
 
 	// Execute
 	err := newMainFunc(render, fakeEngine, fakeScripts)(opts, cli.SpyProcInout().New())

@@ -14,7 +14,11 @@ import (
 	"strings"
 	"text/template"
 
+	"github.com/Kuniwak/puml-parallel/v14/csdf/animation"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/bmc"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/proto"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
 	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
 
 	"github.com/Kuniwak/puml-parallel/v14/version"
@@ -95,6 +99,17 @@ type Page struct {
 	// Source is SourceOf the diagram, which the page shows beside the
 	// drawing.
 	Source Source
+}
+
+// ReadDiagram is the diagram the page's session explores: Diagram, its
+// includes Includes, read with the clauses Lifted records, as the session
+// reads it with no glue.
+func (p Page) ReadDiagram() (*core.Diagram, []core.Warning, error) {
+	lift, err := proto.ReplayedLift(p.Lifted)
+	if err != nil {
+		return nil, nil, fmt.Errorf("web.Page.ReadDiagram: %w", err)
+	}
+	return animation.ReadDiagram(p.Diagram, coreio.SourcesIncluder(p.Includes), lift)
 }
 
 // Python is what the page's Python reads to suggest values: Pyodide from

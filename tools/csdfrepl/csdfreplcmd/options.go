@@ -94,11 +94,8 @@ Examples:
 		tools.DeclareCommonOptions(flags, &commonRawOpts)
 		replay := flags.String("replay", "", "csdfirbmc --json output whose finding to walk before the first prompt")
 		finding := flags.Int("finding", 0, "with -replay, which finding to walk, numbered from 0")
-		var glueRaw tools.GlueRawOptions
-		tools.DeclareGlueOptions(flags, &glueRaw)
-		var checks string
-		var env []bmc.Binding
-		tools.DeclareChecksOptions(flags, &checks, &env)
+		var glueRaw tools.GlueCheckerRawOptions
+		tools.DeclareGlueCheckerOptions(flags, &glueRaw)
 
 		if err := flags.Parse(args); err != nil {
 			if errors.Is(err, flag.ErrHelp) {
@@ -115,11 +112,7 @@ Examples:
 			return &Options{Common: tools.CommonOptionsVersion}, nil
 		}
 
-		glue, err := tools.ValidateGlueOptions(&glueRaw)
-		if err != nil {
-			return nil, fmt.Errorf("csdfreplcmd.NewParseOptionsFunc: %w", err)
-		}
-		checker, err := tools.CheckerOf(checks, env, glue)
+		glue, checker, err := tools.ValidateGlueCheckerOptions(&glueRaw)
 		if err != nil {
 			return nil, fmt.Errorf("csdfreplcmd.NewParseOptionsFunc: %w", err)
 		}

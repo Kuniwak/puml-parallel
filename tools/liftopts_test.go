@@ -29,45 +29,46 @@ func lifted(t *testing.T, f clause.And, recorded *core.Language) (clause.And, er
 	return got, err
 }
 
-func TestWithLiftReadsTheGoGluesMarkersInProcess(t *testing.T) {
-	// Setup
-	marker, err := clause.Parse("csdfbuiltin.Eq($n', csdfbuiltin.Int(0))")
-	if err != nil {
-		t.Fatal(err)
+func TestWithLift(t *testing.T) {
+	tests := map[string]struct {
+		post     string
+		recorded *core.Language
+		// want is the post lifted, written with the @ builtins.
+		want string
+	}{
+		"the Go glue's markers, read in-process": {
+			post:     "csdfbuiltin.Eq($n', csdfbuiltin.Int(0))",
+			recorded: &core.Language{Name: "go", Version: "2"},
+			want:     "@eq(n', 0)",
+		},
+		"a diagram recording no language, read as written": {
+			post: "$n' == 0",
+			want: "$n' == 0",
+		},
 	}
-	want, err := step2test.Clause("@eq(n', 0)")
-	if err != nil {
-		t.Fatal(err)
-	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			f, err := clause.Parse(tt.post)
+			if err != nil {
+				t.Fatal(err)
+			}
+			want, err := step2test.Clause(tt.want)
+			if err != nil {
+				t.Fatal(err)
+			}
 
-	// Execute
-	got, err := lifted(t, marker, &core.Language{Name: "go", Version: "2"})
+			// Execute
+			got, err := lifted(t, f, tt.recorded)
 
-	// Assert
-	if err != nil {
-		t.Fatal(err)
-	}
-	if d := cmp.Diff(want, got); d != "" {
-		t.Errorf("(-want +got):\n%s", d)
-	}
-}
-
-func TestWithLiftReadsADiagramRecordingNoLanguageAsWritten(t *testing.T) {
-	// Setup
-	f, err := clause.Parse("$n' == 0")
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	// Execute
-	got, err := lifted(t, f, nil)
-
-	// Assert
-	if err != nil {
-		t.Fatal(err)
-	}
-	if d := cmp.Diff(f, got); d != "" {
-		t.Errorf("(-want +got):\n%s", d)
+			// Assert
+			if err != nil {
+				t.Fatal(err)
+			}
+			if d := cmp.Diff(want, got); d != "" {
+				t.Errorf("(-want +got):\n%s", d)
+			}
+		})
 	}
 }
 
@@ -83,7 +84,7 @@ func TestWithLiftRefusesAnotherLanguageWithoutItsGlue(t *testing.T) {
 
 	// Assert
 	if err == nil || !strings.Contains(err.Error(), "python 2") || !strings.Contains(err.Error(), "-evaluator-module") {
-		t.Errorf("want an error naming python 1 and the options, got %v", err)
+		t.Errorf("want an error naming python 2 and the options, got %v", err)
 	}
 }
 
@@ -93,11 +94,12 @@ const plain = `sh -c 'read line; echo "{\"protocol\": 3, \"language\": \"plain\"
 func TestWithLiftAsksTheGlueForRenderingOnlyWhenAForeignDiagramIsMet(t *testing.T) {
 	tests := map[string]struct {
 		recorded *core.Language
-		wantErr  bool
+		// wantErr is what the error says; "" for none.
+		wantErr string
 	}{
 		"a diagram of the Go glue":     {recorded: &core.Language{Name: "go", Version: "2"}},
 		"a diagram of no language":     {recorded: nil},
-		"a diagram of the Python glue": {recorded: &core.Language{Name: "python", Version: "2"}, wantErr: true},
+		"a diagram of the Python glue": {recorded: &core.Language{Name: "python", Version: "2"}, wantErr: "rendering"},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
@@ -114,11 +116,8 @@ func TestWithLiftAsksTheGlueForRenderingOnlyWhenAForeignDiagramIsMet(t *testing.
 			})
 
 			// Assert
-			if (err != nil) != tt.wantErr {
-				t.Errorf("want an error %v, got %v", tt.wantErr, err)
-			}
-			if tt.wantErr && !strings.Contains(err.Error(), "rendering") {
-				t.Errorf("want rendering named, got %v", err)
+			if (err != nil) != (tt.wantErr != "") || err != nil && !strings.Contains(err.Error(), tt.wantErr) {
+				t.Errorf("want an error saying %q, got %v", tt.wantErr, err)
 			}
 		})
 	}

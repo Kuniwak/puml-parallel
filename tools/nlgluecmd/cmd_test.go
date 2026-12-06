@@ -40,31 +40,54 @@ func TestTheGlueRendersAConstructInItsLanguage(t *testing.T) {
 	}
 }
 
-func TestAnyDEFSIsRefusedWithExit2BeforeHello(t *testing.T) {
-	// Execute
-	status, spy := run("ja", hello, "defs.txt")
-
-	// Assert
-	want := "csdfglue-ja: takes no DEFS, as it provides rendering only, which reads none; given defs.txt"
-	if status != 2 || spy.Stdout.String() != "" || !strings.Contains(spy.Stderr.String(), want) {
-		t.Errorf("status = %d, stdout %q, stderr %q; want 2 and %q", status, spy.Stdout.String(), spy.Stderr.String(), want)
+// What the glue says on standard error before hello, answering nothing.
+func TestTheGlueSaysBeforeHello(t *testing.T) {
+	tests := map[string]struct {
+		language, stdin string
+		args            []string
+		wantStatus      int
+		said            []string
+	}{
+		"any DEFS, refused": {
+			language: "ja", stdin: hello, args: []string{"defs.txt"}, wantStatus: 2,
+			said: []string{"csdfglue-ja: takes no DEFS, as it provides rendering only, which reads none; given defs.txt"},
+		},
+		"-h, saying the glue takes no DEFS": {
+			language: "en", args: []string{"-h"},
+			said: []string{"Usage: csdfglue-en", "any DEFS is refused"},
+		},
 	}
-}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			status, spy := run(tt.language, tt.stdin, tt.args...)
 
-func TestHelpSaysTheGlueTakesNoDEFS(t *testing.T) {
-	// Execute
-	status, spy := run("en", "", "-h")
-
-	// Assert
-	if status != 0 || !strings.Contains(spy.Stderr.String(), "Usage: csdfglue-en") || !strings.Contains(spy.Stderr.String(), "any DEFS is refused") {
-		t.Errorf("status = %d, stderr %q", status, spy.Stderr.String())
+			// Assert
+			if status != tt.wantStatus || spy.Stdout.String() != "" {
+				t.Errorf("status = %d, stdout %q; want %d and nothing answered", status, spy.Stdout.String(), tt.wantStatus)
+			}
+			for _, word := range tt.said {
+				if !strings.Contains(spy.Stderr.String(), word) {
+					t.Errorf("stderr %q; want %q said", spy.Stderr.String(), word)
+				}
+			}
+		})
 	}
 }
 
 func TestEveryLanguageOfAGlueHasASummary(t *testing.T) {
-	for _, language := range nlglue.Languages() {
-		// Execute: Summary panics of a language of no name.
-		if nlgluecmd.Summary(language) == "" {
+	// Setup
+	languages := nlglue.Languages()
+
+	// Execute: Summary panics of a language of no name.
+	summaries := map[string]string{}
+	for _, language := range languages {
+		summaries[language] = nlgluecmd.Summary(language)
+	}
+
+	// Assert
+	for language, summary := range summaries {
+		if summary == "" {
 			t.Errorf("no summary of %s", language)
 		}
 	}
