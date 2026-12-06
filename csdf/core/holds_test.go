@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 	"strings"
 	"testing"
+
+	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 )
 
 func TestHoldsReadsPartialMaps(t *testing.T) {
@@ -120,5 +122,18 @@ func TestHoldsReadsAFieldAnInstanceDoesNotObserveAtItsStateAsMissing(t *testing.
 				t.Errorf("Holds(%q) = %v, want %v", c.clause, got, c.want)
 			}
 		})
+	}
+}
+
+func TestHoldsRefusesAnAnyValueNamingTheConstruct(t *testing.T) {
+	// Setup
+	f := clause.And{Conjuncts: []clause.Formula{clause.AnyValue{Var: clause.Free{Name: "n", Primed: true}, Type: "N"}}}
+
+	// Execute
+	_, err := Holds(f, Env{}, nil, nil, nil)
+
+	// Assert
+	if err == nil || err.Error() != "core: does not read the construct any_value yet" {
+		t.Errorf("want an error naming the construct any_value, got %v", err)
 	}
 }

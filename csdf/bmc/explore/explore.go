@@ -129,6 +129,11 @@ func newUnbounded(m *Model, checks glue.Checks, side Side, opts Options) (*walk,
 	if err := m.checkFields(); err != nil {
 		return nil, err
 	}
+	// An any_value is read as an ∃, so checkAnyValue says first what an any_value over the
+	// type any is.
+	if err := m.checkAnyValue(typeSet{types: checks.Types}); err != nil {
+		return nil, err
+	}
 	if err := m.checkExists(); err != nil {
 		return nil, err
 	}

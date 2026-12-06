@@ -518,7 +518,7 @@ func TestUnmarshalDiagramRefuses(t *testing.T) {
 		},
 		"a conjunct of a kind it does not know": {
 			edit: func(v map[string]any) { initPost(v)["kind"] = "or" },
-			want: `the kind "or" is none of atom, builtin and exists`,
+			want: `the kind "or" is none of atom, builtin, exists and any_value`,
 		},
 		"a conjunct with a key of another kind": {
 			edit: func(v map[string]any) { initPost(v)["type"] = "T" },
@@ -646,5 +646,36 @@ func TestTheHintOfAHoleIsWrittenAndReadBack(t *testing.T) {
 	}
 	if !strings.Contains(string(data), `"hints":["x",""]`) {
 		t.Errorf("want the hints of the holes in %s", data)
+	}
+}
+
+func TestAnAnyValueIsWrittenAsAKindOfItsOwnAndReadBack(t *testing.T) {
+	// Setup
+	f := clause.And{Conjuncts: []clause.Formula{clause.AnyValue{Var: clause.Free{Name: "n", Primed: true}, Type: "N"}}}
+
+	// Execute
+	docs, err := FormulaDocOf(f)
+	if err != nil {
+		t.Fatal(err)
+	}
+	data, err := json.Marshal(docs)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var read []FormulaDoc
+	if err := json.Unmarshal(data, &read); err != nil {
+		t.Fatal(err)
+	}
+	got, err := FormulaOfDocs(read)
+
+	// Assert
+	if err != nil {
+		t.Fatal(err)
+	}
+	if d := cmp.Diff(f, got); d != "" {
+		t.Errorf("(-want +got):\n%s", d)
+	}
+	if d := sameJSON(t, `[{"kind":"any_value","var":{"kind":"free","name":"n","primed":true},"type":"N"}]`, data); d != "" {
+		t.Errorf("(-want +got):\n%s", d)
 	}
 }

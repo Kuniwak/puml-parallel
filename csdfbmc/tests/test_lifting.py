@@ -114,6 +114,24 @@ class LiftedTest(unittest.TestCase):
                 # Assert
                 self.assertEqual(want, got["init_post"])
 
+    def test_an_any_is_read_as_the_variable_after_the_step_ranging_over_its_type(self):
+        # Setup
+        doc = dict(MARKERS, edges=[edge("a", "a", "dec", post=[atom('csdfbuiltin.any_value($n\', "N")')])])
+
+        # Execute
+        got = lifted(doc, python_client())
+
+        # Assert
+        self.assertEqual([{"kind": "any_value", "var": {"kind": "free", "name": "n", "primed": True}, "type": "N"}], got["edges"][0]["post"])
+
+    def test_an_any_of_a_variable_before_the_step_is_refused(self):
+        # Setup
+        doc = dict(MARKERS, edges=[edge("a", "a", "dec", post=[atom('csdfbuiltin.any_value($n, "N")')])])
+
+        # Execute, Assert
+        with self.assertRaisesRegex(ValueError, "not a variable after the step"):
+            lifted(doc, python_client())
+
     def test_a_let_under_or_over_an_exists_captures_no_variable(self):
         tests = {
             "a let inside an exists whose term reads its variable": (

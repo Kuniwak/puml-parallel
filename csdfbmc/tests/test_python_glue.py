@@ -390,6 +390,7 @@ MARKERS = {
     "join": ("csdfbuiltin.join(csdfbuiltin.eq($0, $1), csdfbuiltin.empty($2))", [True, False, True],
              {"join": [{"eq": [arg(0), arg(1)]}, {"empty": [arg(2)]}]}),
     "hide": ("csdfbuiltin.hide(csdfbuiltin.eq($0, $1), $1)", [True, False], {"hide": {"body": {"eq": [arg(0), arg(1)]}, "field": 1}}),
+    "any_value": ('csdfbuiltin.any_value($0, "Nat")', [True], {"any_value": {"var": 0, "type": "Nat"}}),
     "let": ("csdfbuiltin.let($0 >= $1, $0, csdfbuiltin.index($2, $3), $1, $2)", [False, True, True, False],
             {"let": {"body": {"atom": {"text": ["", " >= ", ""], "holes": [0, 1], "primed": [False, True, True, False]}},
                      "bindings": [{"hole": 0, "primed": False, "term": {"index": {"map": arg(2), "key": arg(3)}}},
@@ -528,7 +529,7 @@ class MarkerPackageTest(unittest.TestCase):
                 self.assertEqual({"results": want}, answer)
 
     def test_a_marker_only_the_tools_evaluate_raises(self):
-        tests = ["exists", "apply", "inputs", "promote_inputs", "join", "hide", "promote", "create", "remove", "let"]
+        tests = ["exists", "apply", "inputs", "promote_inputs", "join", "hide", "promote", "create", "remove", "let", "any_value"]
         for name in tests:
             with self.subTest(name):
                 # Execute

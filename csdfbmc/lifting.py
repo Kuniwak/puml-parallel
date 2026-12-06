@@ -443,6 +443,12 @@ class _Conjuncts:
             return [{"kind": "exists", "type": args["type"], "body": bind(body, bound["name"])}]
         if name == "let":
             return self.let(args)
+        if name == "any_value":
+            var_key, type_key = CONSTRUCTS["any_value"].fields
+            v = self.arg(args[var_key])
+            if v.get("kind") != "free" or not v.get("primed", False):
+                raise ValueError(f"the atom {self.shown} spells any_value of {json.dumps(v, ensure_ascii=False)}, not a variable after the step")
+            return [{"kind": "any_value", "var": v, "type": args[type_key]}]
         raise ValueError(f"the atom {self.shown} spells the construct {name}, but csdfirbmc does not read the construct {name} yet")
 
     def let(self, args: dict) -> list:

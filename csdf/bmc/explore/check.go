@@ -36,6 +36,15 @@ func (e *ExistsError) Error() string {
 	return fmt.Sprintf("%s: an ∃ ranges over the type any, which constrains nothing and has no values to range over; bind it over a type TYPES gives", e.Where)
 }
 
+// AnyValueError is an any_value, of the variable Var, over the type Type, whose
+// values the walk cannot enumerate for Reason, in the clause Where names.
+// The walk never ranges it over a sample.
+type AnyValueError struct{ Where, Var, Type, Reason string }
+
+func (e *AnyValueError) Error() string {
+	return fmt.Sprintf("%s: an any_value ranges %s over the type %q, whose values the walk cannot enumerate: %s", e.Where, e.Var, e.Type, e.Reason)
+}
+
 // LiteralError is @eq or @ne, Op, comparing Name with Literal, which no
 // value of its type Type is, in the clause Where names.
 type LiteralError struct{ Where, Op, Name, Literal, Type string }
@@ -101,6 +110,41 @@ func conjunctsIn(c []formula, types []string, yield func(f formula, types []stri
 			continue
 		}
 		if err := yield(f, types); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// checkAnyValue refuses an any_value over a type ts cannot enumerate, or one that is
+// or is built of a sample.
+func (m *Model) checkAnyValue(ts typeSet) error {
+	var within func(c []formula, where string) error
+	within = func(c []formula, where string) error {
+		for _, f := range c {
+			x, ok := f.(exists)
+			if !ok {
+				continue
+			}
+			if x.of != nil {
+				reason := ""
+				if _, err := ts.carrier(x.typ); err != nil {
+					reason = err.Error()
+				} else if ts.builtOfSample(x.typ) {
+					reason = "TYPES gives a sample of it, and the walk does not range an any_value over a sample"
+				}
+				if reason != "" {
+					return &AnyValueError{Where: where, Var: show(x.of), Type: x.typ, Reason: reason}
+				}
+			}
+			if err := within(x.body, where); err != nil {
+				return err
+			}
+		}
+		return nil
+	}
+	for _, pc := range m.clauses() {
+		if err := within(pc.clause, pc.where); err != nil {
 			return err
 		}
 	}

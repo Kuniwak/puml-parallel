@@ -207,12 +207,20 @@ type AssumptionDoc struct {
 }
 
 // FormulaDoc is one conjunct of a clause, a tagged union written with
-// "kind" "atom", "builtin" or "exists" beside the fields of that kind: exactly
-// one of its fields is set.
+// "kind" "atom", "builtin", "exists" or "any_value" beside the fields of that
+// kind: exactly one of its fields is set.
 type FormulaDoc struct {
-	Atom    *AtomDoc
-	Builtin *BuiltinDoc
-	Exists  *ExistsDoc
+	Atom     *AtomDoc
+	Builtin  *BuiltinDoc
+	Exists   *ExistsDoc
+	AnyValue *AnyValueDoc
+}
+
+// AnyValueDoc is an any_value: the variable after the step Var takes any value of
+// the type Type.
+type AnyValueDoc struct {
+	Var  TermDoc `json:"var"`
+	Type string  `json:"type"`
 }
 
 // AtomDoc is an atom: Pieces its text as the atom holds it (clause.Pieces),
@@ -341,6 +349,7 @@ type AppDoc struct {
 func (f FormulaDoc) MarshalJSON() ([]byte, error) {
 	return marshalTagged("conjunct", []variant{
 		{"atom", f.Atom != nil, f.Atom}, {"builtin", f.Builtin != nil, f.Builtin}, {"exists", f.Exists != nil, f.Exists},
+		{"any_value", f.AnyValue != nil, f.AnyValue},
 	})
 }
 
@@ -350,7 +359,8 @@ func (f *FormulaDoc) UnmarshalJSON(raw []byte) error {
 	var a AtomDoc
 	var b BuiltinDoc
 	var e ExistsDoc
-	kind, err := unmarshalTagged(raw, "conjunct", []variant{{"atom", true, &a}, {"builtin", true, &b}, {"exists", true, &e}})
+	var y AnyValueDoc
+	kind, err := unmarshalTagged(raw, "conjunct", []variant{{"atom", true, &a}, {"builtin", true, &b}, {"exists", true, &e}, {"any_value", true, &y}})
 	if err != nil {
 		return err
 	}
@@ -360,6 +370,8 @@ func (f *FormulaDoc) UnmarshalJSON(raw []byte) error {
 		f.Atom = &a
 	case "builtin":
 		f.Builtin = &b
+	case "any_value":
+		f.AnyValue = &y
 	default:
 		f.Exists = &e
 	}
@@ -755,6 +767,8 @@ func formulaDocs(f clause.And) ([]FormulaDoc, error) {
 				return nil, err
 			}
 			out = append(out, FormulaDoc{Exists: &ExistsDoc{Type: c.Type, Body: body}})
+		case clause.AnyValue:
+			out = append(out, FormulaDoc{AnyValue: &AnyValueDoc{Var: termDoc(c.Var), Type: c.Type}})
 		}
 	}
 	return out, nil
@@ -862,6 +876,12 @@ func (doc FormulaDoc) formula() (clause.Formula, error) {
 			b.Inputs = *doc.Builtin.Inputs
 		}
 		return b, nil
+	case doc.AnyValue != nil:
+		v, err := doc.AnyValue.Var.term()
+		if err != nil {
+			return nil, err
+		}
+		return clause.AnyValue{Var: v, Type: doc.AnyValue.Type}, nil
 	default:
 		body, err := formulaOfDocs(doc.Exists.Body)
 		if err != nil {
