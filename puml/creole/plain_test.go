@@ -83,10 +83,10 @@ func TestPlainRefusesMarkup(t *testing.T) {
 		"a heading after spaces at the start":               {in: " =x", where: NoteLine, want: `"="`},
 		// PlantUML draws \~ in a line of a state as ~, which then escapes
 		// nothing, unlike in a label.
-		`\~ in a line of a state`: {in: `a\~_`, where: InStateLine, want: `"\\~"`},
-		"a titled separator":                                {in: ".. x ..", where: NoteLine, want: `".. x .."`},
-		"a coloured table at the start":                     {in: "<#red>|x|", where: StateName, want: `"<#"`},
-		`" in the name of a state`:                          {in: `say \"hi`, where: StateName, want: `"\""`},
+		`\~ in a line of a state`:       {in: `a\~_`, where: InStateLine, want: `"\\~"`},
+		"a titled separator":            {in: ".. x ..", where: NoteLine, want: `".. x .."`},
+		"a coloured table at the start": {in: "<#red>|x|", where: StateName, want: `"<#"`},
+		`" in the name of a state`:      {in: `say \"hi`, where: StateName, want: `"\""`},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
