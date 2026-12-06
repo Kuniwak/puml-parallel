@@ -11,6 +11,7 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/jsonstrict"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/quoted"
 )
 
 // DataVersion is the version of the schema of the checks data ReadData
@@ -80,7 +81,7 @@ func ReadData(raw []byte) (*Data, error) {
 	}
 	for _, k := range sortedKeys(doc) {
 		if !slices.Contains(dataKeys, k) {
-			return nil, fmt.Errorf("the checks data has the unknown key %q; it has %s", k, strings.Join(quoted(dataKeys), ", "))
+			return nil, fmt.Errorf("the checks data has the unknown key %q; it has %s", k, strings.Join(quoted.Each(dataKeys), ", "))
 		}
 	}
 	version, ok := doc["csdf-checks"]
@@ -131,14 +132,6 @@ func (d *Data) Functions() []string {
 	for _, name := range sortedKeys(d.Environment) {
 		add(d.Environment[name].Decide)
 		add(d.Environment[name].Apply)
-	}
-	return out
-}
-
-func quoted(ss []string) []string {
-	out := make([]string, len(ss))
-	for i, s := range ss {
-		out[i] = fmt.Sprintf("%q", s)
 	}
 	return out
 }

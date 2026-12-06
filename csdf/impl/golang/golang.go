@@ -17,6 +17,7 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/quoted"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/twin"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/types"
 )
@@ -266,7 +267,7 @@ func (pr *program) main(b *strings.Builder, pkg, name string, m *Main, visible [
 		}
 		fmt.Fprintf(b, "\t\t%q: {%s},\n", c, strings.Join(decoders, ", "))
 	}
-	fmt.Fprintf(b, "\t}, []string{%s}))\n}\n\n", strings.Join(quotedEach(m.Outputs), ", "))
+	fmt.Fprintf(b, "\t}, []string{%s}))\n}\n\n", strings.Join(quoted.Each(m.Outputs), ", "))
 	return nil
 }
 
@@ -291,15 +292,7 @@ func (pr *program) alphabet() string {
 			}
 		}
 	}
-	return strings.Join(quotedEach(chs), ", ")
-}
-
-func quotedEach(chs []string) []string {
-	qs := make([]string, len(chs))
-	for i, c := range chs {
-		qs[i] = fmt.Sprintf("%q", c)
-	}
-	return qs
+	return strings.Join(quoted.Each(chs), ", ")
 }
 
 func (g *process) start(b *strings.Builder) {
@@ -312,7 +305,7 @@ func Start%[1]s() *Party {
 	return env
 }
 
-`, g.name, g.title(), strings.Join(quotedEach(g.channels()), ", "))
+`, g.name, g.title(), strings.Join(quoted.Each(g.channels()), ", "))
 }
 
 // vars are the state variables of d, each once, in the order its states
