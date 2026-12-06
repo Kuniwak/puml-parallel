@@ -93,6 +93,37 @@ func TestParse(t *testing.T) {
 			in:   `&#x7E; &lt; &#; &#12a; &#9999999999;`,
 			want: []Line{{Align: Center, Spans: []Span{{Text: "&#x7E; &lt; &#; &#12a; &#9999999999;"}}}},
 		},
+		"a link is drawn as its label, or as its target with none, in blue and underlined, as PlantUML draws it": {
+			in: `A [[a <- c]] z [[a]] [[a{tip}]] [[ a <- b ]] [[a **b** c]]`,
+			want: []Line{{Align: Center, Spans: []Span{
+				{Text: "A "},
+				{Text: "<- c", Style: Style{Color: "#00F", Underline: true}},
+				{Text: " z "},
+				{Text: "a", Style: Style{Color: "#00F", Underline: true}},
+				{Text: " "},
+				{Text: "a", Style: Style{Color: "#00F", Underline: true}},
+				{Text: " "},
+				{Text: "<- b", Style: Style{Color: "#00F", Underline: true}},
+				{Text: " "},
+				{Text: "**b** c", Style: Style{Color: "#00F", Underline: true}},
+			}}},
+		},
+		"a link is read from the last [ of a run, and ends at the first ]]": {
+			in: `[[[a b]]]]`,
+			want: []Line{{Align: Center, Spans: []Span{
+				{Text: "["},
+				{Text: "b", Style: Style{Color: "#00F", Underline: true}},
+				{Text: "]]"},
+			}}},
+		},
+		"what PlantUML reads as no link is text": {
+			in:   `[[]] [[a  b  ]] [[a b`,
+			want: []Line{{Align: Center, Spans: []Span{{Text: "[[]] [[a  b  ]] [[a b"}}}},
+		},
+		"an escaped bracket opens no link": {
+			in:   `~[[a <- c]]`,
+			want: []Line{{Align: Center, Spans: []Span{{Text: "[[a <- c]]"}}}},
+		},
 		"a less-than that opens no known tag is text": {
 			in:   `$n < $r <foo> <color:>`,
 			want: []Line{{Align: Center, Spans: []Span{{Text: "$n < $r <foo> <color:>"}}}},

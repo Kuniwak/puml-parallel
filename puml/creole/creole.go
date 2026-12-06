@@ -1,7 +1,7 @@
 // Package creole reads the inline markup of PlantUML's Creole that a label
 // of a state diagram may hold: line breaks (\n, \l, \r), the tags <b>, <i>,
 // <u>, <s>, <color:…>, <size:…> and <back:…>, the wiki markers **, //, "",
-// __ and --, decimal character references (&#126;), and the escape ~ before one of the characters PlantUML escapes
+// __ and --, links ([[target label]]), decimal character references (&#126;), and the escape ~ before one of the characters PlantUML escapes
 // (escapable). What is not markup is text, so a label that holds none reads
 // as written.
 package creole
@@ -51,6 +51,12 @@ type Line struct {
 var (
 	colourValue = regexp.MustCompile(`^(#[0-9A-Fa-f]{3,8}|[A-Za-z]+)$`)
 	sizeValue   = regexp.MustCompile(`^[0-9]+(\.[0-9]+)?$`)
+	// link is a link, "[[target{tooltip} label]]", which PlantUML draws as
+	// its label, or as its target when it has none, the label read as
+	// text: a target of no space or bracket, a tooltip, and a label
+	// starting with no space, the spaces after the [[ and before the ]]
+	// left out.
+	link = regexp.MustCompile(`^\[\[\s*([^\s\[\]{}]+)(?:\{[^{}]*\})?(?: ([^\s\[\]][^\[\]]*?))?\s*\]\]`)
 	// decimalReference is a decimal character reference.
 	decimalReference = regexp.MustCompile(`^&#([0-9]{1,7});`)
 )
@@ -66,6 +72,9 @@ var markers = []struct {
 	{"__", func(s *Style) { s.Underline = !s.Underline }},
 	{"--", func(s *Style) { s.Strike = !s.Strike }},
 }
+
+// linkColour is the colour PlantUML draws a link in.
+const linkColour = "#00F"
 
 // escapable are the characters a ~ makes text of. PlantUML draws a ~
 // before any other character as written, so ~~ is two tildes and the
@@ -118,6 +127,18 @@ func (p *parser) step(s string, i int) int {
 	case len(rest) > 1 && rest[0] == '~' && strings.IndexByte(escapable, rest[1]) >= 0:
 		p.text.WriteByte(rest[1])
 		return i + 2
+	case strings.HasPrefix(rest, "[["):
+		if m := link.FindStringSubmatch(rest); m != nil {
+			p.flush()
+			text := m[2]
+			if text == "" {
+				text = m[1]
+			}
+			style := p.style
+			style.Color, style.Underline = linkColour, true
+			p.spans = append(p.spans, Span{Text: text, Style: style})
+			return i + len(m[0])
+		}
 	case strings.HasPrefix(rest, "&#"):
 		if r, n := reference(rest); n > 0 {
 			p.text.WriteRune(r)
