@@ -109,7 +109,7 @@ interface AppState {
   ui: { hide: Set<string>; disable: Set<string> };
   diagramView: string;
   emphasis: Targets;
-  valueForm: { key: string; form: HTMLElement; focus: unknown } | null;
+  valueForm: { key: string; form: HTMLElement; focus: () => void } | null;
   pythonLoadMs?: number;
   svgIds?: Map<string, SVGGraphicsElement>;
   drawing?: { svg: SVGSVGElement; viewBox: string; width: number; height: number };
@@ -284,10 +284,39 @@ interface Ctx {
   showBlocks(maps: string[] | null | undefined): void;
   setupBlockChooser(): void;
 
-  // still JavaScript
-  redrawChoice: Loose;
-  renderControls: Loose;
+  // controls.ts
+  setTab(tab: string): void;
+  determinedValue(pending: Pending, name: string): unknown;
+  errorBox(): Node;
+  renderControls(): void;
+  tabBar(): HTMLElement;
+  choiceButton(tr: Transition): HTMLElement;
+  redrawChoice(tr: Transition): void;
+  hover(tr: Transition | null): void;
+  takesMove(tr: Transition, filter: { map: string; edge: number }): boolean;
+  matchesText(tr: Transition, words: string[]): boolean;
+  moveName(m: Move): HTMLElement;
+  groupTransitions(transitions: Transition[]): TransitionGroups;
+  renderGroupedTransitions(root: HTMLElement, transitions: Transition[]): void;
+  groupBox(key: string, summary: string | Node, transitions: Transition[], fill: (body: HTMLElement) => void, forceOpen: boolean, outer: number, onOpen?: () => void): HTMLDetailsElement;
+  renderTransitionGroups(list: HTMLElement, transitions: Transition[]): void;
+  renderValueForm(root: HTMLElement, pending: Pending): void;
+  stepBar(active: number): HTMLElement;
+  renderValueChoices(root: HTMLElement, pending: Pending): void;
+  valueProblem(labels: string[], texts: string[]): string | null;
+  varLabel(pending: Pending, name: string): string;
+  renderValueDetails(root: HTMLElement, pending: Pending): void;
+  renderSuggestions(root: HTMLElement, vars: string[], previous: NamedValue[], suggestions: Suggestion[]): void;
 }
+
+// TransitionGroups are transitions grouped by the family of each of their
+// moves, then by its local edge, and those of no move.
+interface TransitionGroups {
+  byMap: Map<string, Map<number, { move: Move; transitions: Transition[] }>>;
+  own: Transition[];
+}
+
+type ControlsParts = Pick<Ctx, "setTab" | "determinedValue" | "errorBox" | "renderControls" | "tabBar" | "choiceButton" | "redrawChoice" | "hover" | "takesMove" | "matchesText" | "moveName" | "groupTransitions" | "renderGroupedTransitions" | "groupBox" | "renderTransitionGroups" | "renderValueForm" | "stepBar" | "renderValueChoices" | "valueProblem" | "varLabel" | "renderValueDetails" | "renderSuggestions">;
 
 // DomParts are the parts dom.ts adds to Ctx; HistoryParts history.ts's.
 type DomParts = Pick<Ctx, "el" | "show" | "tNodes" | "helpButton" | "stateChip" | "eventChip" | "fieldPart" | "fieldChip" | "clausesList" | "isMap">;
@@ -399,6 +428,8 @@ interface CsdfRepl {
   createValues(ctx: Ctx): ValuesParts;
   createEditors(ctx: Ctx): EditorsParts;
   createDrawing(ctx: Ctx): DrawingParts;
+  createControls(ctx: Ctx): ControlsParts;
+  chooseTab(): string;
   VIEWS: string[];
 }
 
