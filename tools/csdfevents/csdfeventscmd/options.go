@@ -6,6 +6,7 @@ import (
 	"fmt"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/eventlist"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 )
 
@@ -13,27 +14,8 @@ type Options struct {
 	Common     *tools.CommonOptions
 	OnlyCommon bool
 	Fields     bool
-	Format     Format
+	Format     eventlist.Output
 	Files      []string
-}
-
-// Format is how the entries are written.
-type Format string
-
-const (
-	// FormatText writes an entry per line.
-	FormatText Format = "text"
-	// FormatTSV writes the column "event" and an entry per row, as CSV with a
-	// tab delimiter.
-	FormatTSV Format = "tsv"
-)
-
-func parseFormat(s string) (Format, error) {
-	switch f := Format(s); f {
-	case FormatText, FormatTSV:
-		return f, nil
-	}
-	return "", fmt.Errorf("unknown format %q (want text or tsv)", s)
 }
 
 // CommonOptions returns the parsed common options.
@@ -85,7 +67,7 @@ Examples:
 		tools.DeclareCommonOptions(flags, &commonRawOpts)
 		onlyCommon := flags.Bool("only-common", false, "show only the channels, or with -fields the events, common to all files")
 		fields := flags.Bool("fields", false, "show each event with its fields instead of its channel")
-		formatName := flags.String("format", string(FormatText), "output format: text or tsv")
+		formatName := flags.String("format", eventlist.OutputNameText, "output format: "+eventlist.OutputNameText+" or "+eventlist.OutputNameTSV)
 
 		if err := flags.Parse(args); err != nil {
 			if errors.Is(err, flag.ErrHelp) {
@@ -110,7 +92,7 @@ Examples:
 			return nil, fmt.Errorf("csdfeventscmd.NewParseOptionsFunc: -only-common requires at least 2 files")
 		}
 
-		format, err := parseFormat(*formatName)
+		format, err := eventlist.ParseOutput(*formatName)
 		if err != nil {
 			return nil, fmt.Errorf("csdfeventscmd.NewParseOptionsFunc: %w", err)
 		}

@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/eventlist"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/google/go-cmp/cmp"
 )
@@ -26,15 +27,15 @@ func TestNewParseOptionsFuncOK(t *testing.T) {
 		},
 		"single file (lower boundary value)": {
 			Args:     []string{"a.puml"},
-			Expected: &Options{Common: tools.NewCommonOptionsDefault(), Format: FormatText, Files: []string{"a.puml"}},
+			Expected: &Options{Common: tools.NewCommonOptionsDefault(), Format: eventlist.OutputText, Files: []string{"a.puml"}},
 		},
 		"fields in tsv (representative value)": {
 			Args:     []string{"-fields", "-format", "tsv", "a.puml"},
-			Expected: &Options{Common: tools.NewCommonOptionsDefault(), Fields: true, Format: FormatTSV, Files: []string{"a.puml"}},
+			Expected: &Options{Common: tools.NewCommonOptionsDefault(), Fields: true, Format: eventlist.OutputTSV, Files: []string{"a.puml"}},
 		},
 		"only-common with two files (lower boundary value)": {
 			Args:     []string{"-only-common", "a.puml", "b.puml"},
-			Expected: &Options{Common: tools.NewCommonOptionsDefault(), OnlyCommon: true, Format: FormatText, Files: []string{"a.puml", "b.puml"}},
+			Expected: &Options{Common: tools.NewCommonOptionsDefault(), OnlyCommon: true, Format: eventlist.OutputText, Files: []string{"a.puml", "b.puml"}},
 		},
 	}
 

@@ -2,12 +2,11 @@ package csdfeventscmd
 
 import (
 	"fmt"
-	"io"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/tracechk"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/eventlist"
 	"github.com/Kuniwak/puml-parallel/v14/version"
 )
 
@@ -26,23 +25,11 @@ func NewMainFunc() cli.MainFunc[*Options] {
 			return fmt.Errorf("csdfeventscmd.NewMainFunc: %w", err)
 		}
 
-		if err := write(inout.Stdout, entriesOf(diagrams, opts), opts.Format); err != nil {
+		if err := eventlist.Write(inout.Stdout, entriesOf(diagrams, opts), opts.Format); err != nil {
 			return fmt.Errorf("csdfeventscmd.NewMainFunc: %w", err)
 		}
 		return nil
 	}
-}
-
-// write writes entries in format: a line each as text, or as TSV the column
-// "event" of a trace TSV and a row each, written as CSV with a tab delimiter.
-func write(w io.Writer, entries []string, format Format) error {
-	if format == FormatText {
-		for _, entry := range entries {
-			fmt.Fprintln(w, entry)
-		}
-		return nil
-	}
-	return tracechk.WriteSingleColumnTSV(w, tracechk.TSVHeader, entries)
 }
 
 // entriesOf are what csdfevents prints of diagrams: their channels, or with
