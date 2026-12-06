@@ -84,7 +84,7 @@ func TestNewParseOptionsFuncOK(t *testing.T) {
 			Expected: &Options{
 				Common:  tools.NewCommonOptionsDefault(),
 				Match:   tracechk.MatchNameExact,
-				Reading: tracechk.ReadingMay,
+				Mode:    newMode(t, tracechk.ReadingMay, tracechk.ExpectMember),
 				Diagram: []byte(diagram),
 				Traces:  []tools.FileInput{okTrace},
 			},
@@ -94,8 +94,7 @@ func TestNewParseOptionsFuncOK(t *testing.T) {
 			Expected: &Options{
 				Common:  tools.NewCommonOptionsDefault(),
 				Match:   tracechk.MatchNameExact,
-				Reading: tracechk.ReadingMay,
-				Expect:  tracechk.ExpectAbsent,
+				Mode:    newMode(t, tracechk.ReadingMay, tracechk.ExpectAbsent),
 				Diagram: []byte(diagram),
 				Traces:  []tools.FileInput{okTrace},
 			},
@@ -170,4 +169,13 @@ func TestNewParseOptionsFuncNG(t *testing.T) {
 			}
 		})
 	}
+}
+
+func newMode(t *testing.T, r tracechk.Reading, e tracechk.Expect) tracechk.Mode {
+	t.Helper()
+	m, err := tracechk.NewMode(r, e)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return m
 }

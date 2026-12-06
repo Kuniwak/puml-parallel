@@ -1,6 +1,10 @@
 package tracechk
 
-import "fmt"
+import (
+	"errors"
+	"fmt"
+	"slices"
+)
 
 // Reading is what Check asks of the runs of a diagram for a trace to be one
 // of it.
@@ -53,4 +57,56 @@ func ParseExpect(s string) (Expect, error) {
 		return 0, fmt.Errorf("unknown expectation %q (want member or absent)", s)
 	}
 	return e, nil
+}
+
+// Mode is a reading together with what is expected of each trace under it.
+// It is built by NewMode, which refuses absence under ReadingMust; the zero
+// Mode is ReadingMust with ExpectMember.
+type Mode struct {
+	reading Reading
+	expect  Expect
+}
+
+// NewMode is the mode of reading and expect. ExpectAbsent needs ReadingMay:
+// the must reading is no membership whose absence could be stated.
+func NewMode(reading Reading, expect Expect) (Mode, error) {
+	switch reading {
+	case ReadingMust, ReadingMay:
+	default:
+		return Mode{}, fmt.Errorf("tracechk.NewMode: unknown reading %d", reading)
+	}
+	switch expect {
+	case ExpectMember:
+	case ExpectAbsent:
+		if reading != ReadingMay {
+			return Mode{}, errors.New("tracechk.NewMode: -expect absent needs -reading may: the must reading is no membership whose absence could be stated")
+		}
+	default:
+		return Mode{}, fmt.Errorf("tracechk.NewMode: unknown expectation %d", expect)
+	}
+	return Mode{reading: reading, expect: expect}, nil
+}
+
+// Reading is the reading of the mode.
+func (m Mode) Reading() Reading { return m.reading }
+
+// Expect is what the mode expects of each trace.
+func (m Mode) Expect() Expect { return m.expect }
+
+// Equal says whether m and o are one mode.
+func (m Mode) Equal(o Mode) bool { return m == o }
+
+// Violated reports whether some result, checked under m, goes against what m
+// expects with every guard true: under ExpectMember, some trace is rejected
+// or states a refusal the diagram cannot make; under ExpectAbsent, some trace
+// is present.
+func (m Mode) Violated(results []Result) bool {
+	switch m.expect {
+	case ExpectMember:
+		return slices.ContainsFunc(results, func(r Result) bool { return !r.Accepted() })
+	case ExpectAbsent:
+		return slices.ContainsFunc(results, Result.Present)
+	default:
+		panic(fmt.Sprintf("tracechk.Mode.Violated: unknown expectation %d", m.expect))
+	}
 }

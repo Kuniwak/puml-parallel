@@ -16,8 +16,7 @@ type Options struct {
 	// Glue names the glue lifting the markers of a language other than go.
 	Glue    csdfbmc.GlueCommand
 	Match   tracechk.MatchName
-	Reading tracechk.Reading
-	Expect  tracechk.Expect
+	Mode    tracechk.Mode
 	Diagram []byte
 	// Traces are the trace TSVs as read; they are parsed by the main function.
 	Traces []tools.FileInput
@@ -205,8 +204,9 @@ Examples:
 		if err != nil {
 			return nil, fmt.Errorf("csdftracechkcmd.NewParseOptionsFunc: %w", err)
 		}
-		if e == tracechk.ExpectAbsent && r != tracechk.ReadingMay {
-			return nil, errors.New("csdftracechkcmd.NewParseOptionsFunc: -expect absent needs -reading may: the must reading is no membership whose absence could be stated")
+		mode, err := tracechk.NewMode(r, e)
+		if err != nil {
+			return nil, fmt.Errorf("csdftracechkcmd.NewParseOptionsFunc: %w", err)
 		}
 
 		rest := flags.Args()
@@ -223,6 +223,6 @@ Examples:
 		if err != nil {
 			return nil, fmt.Errorf("csdftracechkcmd.NewParseOptionsFunc: %w", err)
 		}
-		return &Options{Glue: glue, Common: commonOpts, Match: m, Reading: r, Expect: e, Diagram: diagram, Traces: traces}, nil
+		return &Options{Glue: glue, Common: commonOpts, Match: m, Mode: mode, Diagram: diagram, Traces: traces}, nil
 	}
 }

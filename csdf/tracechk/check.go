@@ -1,6 +1,7 @@
 package tracechk
 
 import (
+	"fmt"
 	"slices"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
@@ -168,18 +169,14 @@ func (r Result) Accepted() bool {
 	return r.Rejection == nil && r.Unperformed == nil && r.Unrefused == nil
 }
 
-// CheckAll checks every trace against d under m and reading, in order.
-func CheckAll(m Match, reading Reading, d *core.Diagram, traces []Trace) []Result {
+// CheckAll checks every trace against d under m and the reading of mode, in
+// order.
+func CheckAll(m Match, mode Mode, d *core.Diagram, traces []Trace) []Result {
 	results := make([]Result, 0, len(traces))
 	for _, trace := range traces {
-		results = append(results, Check(m, reading, d, trace))
+		results = append(results, Check(m, mode.Reading(), d, trace))
 	}
 	return results
-}
-
-// AnyRejected reports whether some result is a rejection.
-func AnyRejected(results []Result) bool {
-	return slices.ContainsFunc(results, func(r Result) bool { return !r.Accepted() })
 }
 
 // Present reports whether the diagram performs the trace and makes each of
@@ -187,11 +184,6 @@ func AnyRejected(results []Result) bool {
 // shown.
 func (r Result) Present() bool {
 	return r.Accepted() && !slices.ContainsFunc(r.Refused, func(rs RefusalStep) bool { return !rs.Shown() })
-}
-
-// AnyPresent reports whether some result is present.
-func AnyPresent(results []Result) bool {
-	return slices.ContainsFunc(results, Result.Present)
 }
 
 // Check reports whether t is a trace of d under reading, taking every guard
@@ -258,11 +250,13 @@ func Check(m Match, reading Reading, d *core.Diagram, t Trace) Result {
 	switch reading {
 	case ReadingMay:
 		runs = Runs(m, d, trace)
-	default:
+	case ReadingMust:
 		steps = make([]Step, 0, len(trace))
 		for i, event := range trace {
 			steps = append(steps, Step{Index: i, Event: event, Paths: byIndex[i]})
 		}
+	default:
+		panic(fmt.Sprintf("tracechk.Check: unknown reading %d", reading))
 	}
 	var refused []RefusalStep
 	for _, r := range t.Refusals {

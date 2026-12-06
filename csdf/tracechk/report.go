@@ -1,7 +1,6 @@
 package tracechk
 
 import (
-	"errors"
 	"fmt"
 	"io"
 	"strings"
@@ -21,18 +20,13 @@ import (
 // Under ReadingMay an acceptance lists instead the runs performing the
 // trace and the obligation that some of them is feasible.
 //
-// Under ExpectAbsent, which reads results of ReadingMay only, a rejection is
+// Under ExpectAbsent, which a Mode holds with ReadingMay only, a rejection is
 // reported as ABSENT and an acceptance whose refusals are all shown as
 // PRESENT, with the condition under which the trace with its refusals is
 // absent after all, and the prompt asks a reader to decide that.
-func WriteMarkdown(w io.Writer, d *core.Diagram, r Result, expect Expect) error {
-	if expect == ExpectAbsent && r.Reading != ReadingMay {
-		return errors.New("tracechk.WriteMarkdown: absence is reported under the may reading only")
-	}
-	verdicts := memberVerdicts
-	if expect == ExpectAbsent {
-		verdicts = absentVerdicts
-	}
+func WriteMarkdown(w io.Writer, d *core.Diagram, r Result, mode Mode) error {
+	expect := mode.Expect()
+	verdicts := verdictsOf(expect)
 	var sb strings.Builder
 	var err error
 	switch {
@@ -59,10 +53,16 @@ func WriteMarkdown(w io.Writer, d *core.Diagram, r Result, expect Expect) error 
 // on one it accepted with every refusal shown.
 type verdicts struct{ rejected, accepted string }
 
-var (
-	memberVerdicts = verdicts{rejected: "REJECTED", accepted: "ACCEPTED"}
-	absentVerdicts = verdicts{rejected: "ABSENT", accepted: "PRESENT"}
-)
+func verdictsOf(expect Expect) verdicts {
+	switch expect {
+	case ExpectMember:
+		return verdicts{rejected: "REJECTED", accepted: "ACCEPTED"}
+	case ExpectAbsent:
+		return verdicts{rejected: "ABSENT", accepted: "PRESENT"}
+	default:
+		panic(fmt.Sprintf("tracechk: unknown expectation %d", expect))
+	}
+}
 
 func writeRejection(sb *strings.Builder, d *core.Diagram, r Result, verdict string) error {
 	rej := r.Rejection
@@ -115,20 +115,20 @@ func writeUnrefused(sb *strings.Builder, r Result, verdict string) {
 }
 
 func writeAcceptance(sb *strings.Builder, d *core.Diagram, r Result, expect Expect) error {
-	verdicts := memberVerdicts
-	if expect == ExpectAbsent {
-		verdicts = absentVerdicts
-	}
-	verdict := verdicts.accepted
+	verdict := verdictsOf(expect).accepted
 	if !r.Present() {
 		verdict = "REFUSAL NOT SHOWN"
 	}
 	fmt.Fprintf(sb, "# %s: %s when every guard is true\n\n", r.Trace.Name, verdict)
-	writeBody := writeSteps
-	prompt := mustPrompt
-	if r.Reading == ReadingMay {
-		writeBody = writeRuns
-		prompt = mayPrompt
+	var writeBody func(*strings.Builder, *core.Diagram, Result) error
+	var prompt string
+	switch r.Reading {
+	case ReadingMust:
+		writeBody, prompt = writeSteps, mustPrompt
+	case ReadingMay:
+		writeBody, prompt = writeRuns, mayPrompt
+	default:
+		panic(fmt.Sprintf("tracechk: unknown reading %d", r.Reading))
 	}
 	if err := writeBody(sb, d, r); err != nil {
 		return err
@@ -138,11 +138,15 @@ func writeAcceptance(sb *strings.Builder, d *core.Diagram, r Result, expect Expe
 			return err
 		}
 	}
-	if expect == ExpectAbsent {
+	switch expect {
+	case ExpectMember:
+	case ExpectAbsent:
 		if err := writeAbsence(sb, d, r); err != nil {
 			return err
 		}
 		prompt = absentPrompt
+	default:
+		panic(fmt.Sprintf("tracechk: unknown expectation %d", expect))
 	}
 	sb.WriteString(prompt)
 	return nil

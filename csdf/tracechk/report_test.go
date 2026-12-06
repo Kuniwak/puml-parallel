@@ -221,7 +221,7 @@ A --> B : q ; $n = 0
 			var sb strings.Builder
 
 			// Execute
-			err := tracechk.WriteMarkdown(&sb, d, tracechk.Check(tracechk.MatchExact, tc.Reading, d, tracechk.Trace{Name: "trace.tsv", Events: tc.Trace, Refusals: tc.Refusals}), tc.Expect)
+			err := tracechk.WriteMarkdown(&sb, d, tracechk.Check(tracechk.MatchExact, tc.Reading, d, tracechk.Trace{Name: "trace.tsv", Events: tc.Trace, Refusals: tc.Refusals}), newMode(t, tc.Reading, tc.Expect))
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -280,7 +280,7 @@ func TestWriteMarkdownSpellsWhatEachObligationReads(t *testing.T) {
 			var sb strings.Builder
 
 			// Execute
-			err := tracechk.WriteMarkdown(&sb, d, r, tracechk.ExpectMember)
+			err := tracechk.WriteMarkdown(&sb, d, r, tracechk.Mode{})
 
 			// Assert
 			if err != nil {
@@ -293,17 +293,11 @@ func TestWriteMarkdownSpellsWhatEachObligationReads(t *testing.T) {
 	}
 }
 
-func TestWriteMarkdownRefusesAbsenceUnderTheMustReading(t *testing.T) {
-	// Setup
-	d := read(t, "@startuml\nstate \"A\" as A\n[*] --> A\n@enduml\n")
-	r := tracechk.Check(tracechk.MatchExact, tracechk.ReadingMust, d, tracechk.Trace{Name: "trace.tsv"})
-	var sb strings.Builder
-
-	// Execute
-	err := tracechk.WriteMarkdown(&sb, d, r, tracechk.ExpectAbsent)
-
-	// Assert
-	if err == nil {
-		t.Errorf("want an error, got\n%s", sb.String())
+func newMode(t *testing.T, r tracechk.Reading, e tracechk.Expect) tracechk.Mode {
+	t.Helper()
+	m, err := tracechk.NewMode(r, e)
+	if err != nil {
+		t.Fatal(err)
 	}
+	return m
 }
