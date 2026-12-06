@@ -53,7 +53,7 @@ func project(tree *SyntaxTree, lines []string, name string) ([]rewrite, error) {
 		case directiveElement:
 			out = append(out, rewrite{Line: at, EndLine: at, Text: switchDirective(lines[at-1], e, name)})
 		}
-		if l, ok := labelOf(e); ok && len(l.Segments) > 0 {
+		if l, ok := LabelOf(e); ok && len(l.Segments) > 0 {
 			r, err := switchLabel(lines[l.Line-1:l.EndLine], l, index, name)
 			if err != nil {
 				return err
@@ -87,13 +87,13 @@ func switchDirective(line string, d directiveElement, name string) string {
 	if d.directiveOf().Representation != name {
 		return ""
 	}
-	return line[:ByteAt(line, d.Position().Col)] + "' " + d.marker() + " " + line[ByteAt(line, d.directiveOf().BodyCol):]
+	return line[:byteAt(line, d.Position().Col)] + "' " + d.marker() + " " + line[byteAt(line, d.directiveOf().BodyCol):]
 }
 
 // switchLabel is the rewrite of the label l, written on written, with its
 // segment at index alone. A label with clauses missing the segment, of the
 // representation name, is refused.
-func switchLabel(written []string, l label, index int, name string) (rewrite, error) {
+func switchLabel(written []string, l Label, index int, name string) (rewrite, error) {
 	if index >= len(l.Segments) {
 		return rewrite{}, &ParseError{Line: l.Line, err: fmt.Errorf("csdf.Switch: the %s at line %d writes no clause in the representation %s", l.Name, l.Line, name)}
 	}
@@ -104,7 +104,7 @@ func switchLabel(written []string, l label, index int, name string) (rewrite, er
 		for _, w := range written[:p.Line-l.Line] {
 			o += len(w) + 1
 		}
-		return o + ByteAt(written[p.Line-l.Line], p.Col)
+		return o + byteAt(written[p.Line-l.Line], p.Col)
 	}
 	start := offset(l.Segments[index].Pos)
 	if index > 0 {

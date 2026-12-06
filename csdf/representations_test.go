@@ -73,7 +73,7 @@ func TestParseReadsTheSegmentsOfALabel(t *testing.T) {
 			}
 			var got []SegmentSyntax
 			if err := Walk(tree.Body, func(e Element) error {
-				if l, ok := labelOf(e); ok {
+				if l, ok := LabelOf(e); ok {
 					got = l.Segments
 				}
 				return nil
@@ -441,14 +441,14 @@ func TestSyntaxTreeJSONOfTheSegmentsOfANoteDirectiveReadsBack(t *testing.T) {
 			}
 			var directive Element
 			for _, l := range back.Body[2].(*NoteSyntax).Lines {
-				if _, ok := labelOf(l); ok {
+				if _, ok := LabelOf(l); ok {
 					directive = l
 				}
 			}
 			if diff := cmp.Diff([]string{"a", "b"}, noteSegmentTexts(directive)); diff != "" {
 				t.Errorf("segments read back differ (-want +got):\n%s\n%s", diff, bs)
 			}
-			if l, _ := labelOf(directive); l.Line != 5 || l.EndLine != 6 {
+			if l, _ := LabelOf(directive); l.Line != 5 || l.EndLine != 6 {
 				t.Errorf("lines read back = %d to %d, want 5 to 6: %s", l.Line, l.EndLine, bs)
 			}
 		})

@@ -1418,7 +1418,7 @@ func (p *sourceParser) parseNote() (*NoteSyntax, error) {
 		if err != nil {
 			return nil, fmt.Errorf("csdf.Parser.parseNote: %w", err)
 		}
-		if l, ok := labelOf(line); ok {
+		if l, ok := LabelOf(line); ok {
 			if err := p.checkSegments(l.Name, lineAt.Line, len(l.Segments)); err != nil {
 				return nil, fmt.Errorf("csdf.Parser.parseNote: %w", err)
 			}

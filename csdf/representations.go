@@ -85,7 +85,7 @@ func CheckOneRepresentation(tree *SyntaxTree) error {
 				return &ParseError{Line: e.Position().Line, err: fmt.Errorf("csdf.CheckOneRepresentation: the %s at line %d names the representation %s, and the diagram declares none (' %s)", e.marker(), e.Position().Line, r, representationsMarker)}
 			}
 		}
-		if l, ok := labelOf(e); ok {
+		if l, ok := LabelOf(e); ok {
 			return oneSegment(l.Name, l.Line, l.Segments)
 		}
 		return nil

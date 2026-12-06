@@ -237,12 +237,12 @@ func firstPost(segments []SegmentSyntax) *ClauseSyntax {
 	return segments[0].Post
 }
 
-// label is what holds segments: an edge of any kind, a sync, a constrain
+// Label is what holds segments: an edge of any kind, a sync, a constrain
 // or an assume. Name names it, as "edge s --> t" or "constrain put"; Line
 // and EndLine are the lines it is written on; HasEvent is whether it has an
 // event its segments follow, which a start or an end edge and an assume
 // have not. An assume's segments hold no clause.
-type label struct {
+type Label struct {
 	Name     string
 	Line     int
 	EndLine  int
@@ -250,27 +250,27 @@ type label struct {
 	HasEvent bool
 }
 
-// labelOf is the label of e when e holds segments.
-func labelOf(e Element) (label, bool) {
+// LabelOf is the label of e when e holds segments.
+func LabelOf(e Element) (Label, bool) {
 	switch e := e.(type) {
 	case *StartEdgeSyntax:
-		return label{Name: "edge [*] --> " + e.Dst, Line: e.Line, EndLine: e.EndLine, Segments: e.Segments}, true
+		return Label{Name: "edge [*] --> " + e.Dst, Line: e.Line, EndLine: e.EndLine, Segments: e.Segments}, true
 	case *EdgeSyntax:
-		return label{Name: "edge " + e.Src + " --> " + e.Dst, Line: e.Line, EndLine: e.EndLine, Segments: e.Segments, HasEvent: true}, true
+		return Label{Name: "edge " + e.Src + " --> " + e.Dst, Line: e.Line, EndLine: e.EndLine, Segments: e.Segments, HasEvent: true}, true
 	case *EndEdgeSyntax:
-		return label{Name: "edge " + e.Src + " --> [*]", Line: e.Line, EndLine: e.EndLine, Segments: e.Segments}, true
+		return Label{Name: "edge " + e.Src + " --> [*]", Line: e.Line, EndLine: e.EndLine, Segments: e.Segments}, true
 	case *SyncSyntax:
-		return label{Name: "sync " + e.Event, Line: e.Line, EndLine: e.EndLine, Segments: e.Segments, HasEvent: true}, true
+		return Label{Name: "sync " + e.Event, Line: e.Line, EndLine: e.EndLine, Segments: e.Segments, HasEvent: true}, true
 	case *ConstrainSyntax:
-		return label{Name: "constrain " + e.Event.Text, Line: e.Line, EndLine: e.EndLine, Segments: e.Segments, HasEvent: true}, true
+		return Label{Name: "constrain " + e.Event.Text, Line: e.Line, EndLine: e.EndLine, Segments: e.Segments, HasEvent: true}, true
 	case *AssumeSyntax:
 		segments := make([]SegmentSyntax, 0, len(e.Segments))
 		for _, t := range e.Segments {
 			segments = append(segments, SegmentSyntax{Pos: t.Pos})
 		}
-		return label{Name: "assume", Line: e.Line, EndLine: e.EndLine, Segments: segments}, true
+		return Label{Name: "assume", Line: e.Line, EndLine: e.EndLine, Segments: segments}, true
 	}
-	return label{}, false
+	return Label{}, false
 }
 
 // StartEdgeSyntax is "[*] --> Dst", and ": Post" if written, a segment per
