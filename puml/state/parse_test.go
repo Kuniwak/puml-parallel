@@ -1,7 +1,6 @@
 package state
 
 import (
-	"errors"
 	"strings"
 	"testing"
 
@@ -223,14 +222,7 @@ c -[#red]-> a
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			inc := func(from, path string) (string, []byte, error) {
-				src, ok := tt.includes[path]
-				if !ok {
-					return "", nil, errors.New("no such file")
-				}
-				return path, []byte(src), nil
-			}
-			d, err := Parse("", []byte(tt.src), inc)
+			d, err := Parse("", []byte(tt.src), MapIncluder(tt.includes))
 			if err != nil {
 				t.Fatalf("Parse() error = %v", err)
 			}
@@ -313,8 +305,7 @@ func TestParseRefuses(t *testing.T) {
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			inc := func(from, path string) (string, []byte, error) { return "", nil, errors.New("no such file") }
-			_, err := Parse("", []byte(tt.src), inc)
+			_, err := Parse("", []byte(tt.src), NoIncluder)
 			if err == nil {
 				t.Fatal("want an error")
 			}
