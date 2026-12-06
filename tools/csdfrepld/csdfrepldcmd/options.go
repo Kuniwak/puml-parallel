@@ -61,11 +61,8 @@ not give here, is refused.
 
 		var sock string
 		flags.StringVar(&sock, "sock", "", "path of the Unix domain socket to listen on")
-		var glueRaw tools.GlueRawOptions
-		tools.DeclareGlueOptions(flags, &glueRaw)
-		var checks string
-		var env []bmc.Binding
-		tools.DeclareChecksOptions(flags, &checks, &env)
+		var glueRaw tools.GlueCheckerRawOptions
+		tools.DeclareGlueCheckerOptions(flags, &glueRaw)
 
 		var commonRawOpts tools.CommonRawOptions
 		tools.DeclareCommonOptions(flags, &commonRawOpts)
@@ -85,11 +82,7 @@ not give here, is refused.
 			return &Options{Common: tools.CommonOptionsVersion}, nil
 		}
 
-		glue, err := tools.ValidateGlueOptions(&glueRaw)
-		if err != nil {
-			return nil, fmt.Errorf("csdfrepldcmd.NewParseOptionsFunc: %w", err)
-		}
-		checker, err := tools.CheckerOf(checks, env, glue)
+		glue, checker, err := tools.ValidateGlueCheckerOptions(&glueRaw)
 		if err != nil {
 			return nil, fmt.Errorf("csdfrepldcmd.NewParseOptionsFunc: %w", err)
 		}
