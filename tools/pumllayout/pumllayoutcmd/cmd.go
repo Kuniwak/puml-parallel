@@ -31,7 +31,7 @@ func NewMainFunc() cli.MainFunc[*Options] {
 		if err != nil {
 			return fmt.Errorf("pumllayoutcmd.NewMainFunc: %w", err)
 		}
-		tools.WriteWarnings(inout.Stderr, warnings)
+		tools.WriteWarnings(inout.Warnings, warnings)
 		raw, err := json.Marshal(doc)
 		if err != nil {
 			return fmt.Errorf("pumllayoutcmd.NewMainFunc: %w", err)

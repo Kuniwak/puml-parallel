@@ -37,7 +37,7 @@ func NewMainFunc() cli.MainFunc[*Options] {
 		if err != nil {
 			return refusal(err)
 		}
-		tools.WriteWarnings(inout.Stderr, warnings)
+		tools.WriteWarnings(inout.Warnings, warnings)
 		if err := lintreport.WriteTSV(inout.Stdout, advised(rows)); err != nil {
 			return fmt.Errorf("pumllayoutsynccmd.NewMainFunc: %w", err)
 		}
@@ -83,7 +83,7 @@ func rewrite(doc layout.Doc, inout *cli.ProcInout) error {
 	if err != nil {
 		return refusal(err)
 	}
-	tools.WriteWarnings(inout.Stderr, m.Warnings)
+	tools.WriteWarnings(inout.Warnings, m.Warnings)
 	raw, err := json.Marshal(mended)
 	if err != nil {
 		return fmt.Errorf("pumllayoutsynccmd.rewrite: %w", err)
