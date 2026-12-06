@@ -14,23 +14,35 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/tools/lifttest"
 )
 
+// goSpelling is the lift and the spell tools.WithSpelling gives with no
+// glue named. It starts no glue, so both stay usable after it returns, for a
+// diagram recording go, which they read by the Go glue's table in-process.
+func goSpelling(t *testing.T) (coreio.Lift, core.Spell) {
+	t.Helper()
+	var lift coreio.Lift
+	var spell core.Spell
+	if err := tools.WithSpelling(csdfbmc.GlueCommand{}, cli.SpyProcInout().New(), func(l coreio.Lift, s core.Spell) error {
+		lift, spell = l, s
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	return lift, spell
+}
+
 func TestServiceOfShowsEachConjunctWrittenBackAsTheDiagramSpellsIt(t *testing.T) {
 	// Setup
-	opts := &Options{Common: &tools.CommonOptions{}}
-	var created, resp proto.Response
+	lift, spell := goSpelling(t)
+	service := serviceOf(&Options{Common: &tools.CommonOptions{}}, lift, spell)
+	created := service.Handle(proto.Request{Command: proto.CommandSessionNew, Path: "d.puml", Content: []byte(lifttest.GoMarkers)})
+	if !created.OK {
+		t.Fatalf("session_new failed: %s", created.Error)
+	}
 
 	// Execute
-	err := tools.WithSpelling(csdfbmc.GlueCommand{}, cli.SpyProcInout().New(), func(lift coreio.Lift, spell core.Spell) error {
-		service := serviceOf(opts, lift, spell)
-		created = service.Handle(proto.Request{Command: proto.CommandSessionNew, Path: "d.puml", Content: []byte(lifttest.GoMarkers)})
-		resp = service.Handle(proto.Request{Command: proto.CommandRead, Session: created.Session})
-		return nil
-	})
+	resp := service.Handle(proto.Request{Command: proto.CommandRead, Session: created.Session})
 
 	// Assert
-	if err != nil || !created.OK {
-		t.Fatalf("session_new failed: %v %s", err, created.Error)
-	}
 	var view proto.View
 	if err := json.Unmarshal(resp.Data, &view); err != nil {
 		t.Fatal(err)
