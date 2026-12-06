@@ -263,7 +263,9 @@ func Mend(doc Doc) (Doc, Mismatch, error) {
 		}
 		out.Groups = append(out.Groups, g)
 	}
-	add(&out, m, fresh, d)
+	if err := add(&out, m, fresh, d); err != nil {
+		return Doc{}, Mismatch{}, fmt.Errorf("layout.Mend: %w", err)
+	}
 	return roundDoc(out), m, nil
 }
 

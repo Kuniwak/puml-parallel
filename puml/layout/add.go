@@ -19,9 +19,9 @@ import (
 // drawing's ranks go. A link added
 // goes straight from one state to the other, a self-loop out of its
 // state's right side; a line drawn through something is Check's to tell.
-func add(doc *Doc, m Mismatch, fresh Doc, d *state.Diagram) {
+func add(doc *Doc, m Mismatch, fresh Doc, d *state.Diagram) error {
 	if len(m.Missing) == 0 {
-		return
+		return nil
 	}
 	b := newBuilder(d, frameOf(doc.Direction))
 	ids := newIDs(*doc)
@@ -39,8 +39,10 @@ func add(doc *Doc, m Mismatch, fresh Doc, d *state.Diagram) {
 	tops := topsByParent(d, b, missing)
 	added := map[string]bool{}
 	for _, parent := range tops.order {
-		var groups []Group
-		groups = append(groups, placeRow(doc, parent, tops.nodes[parent])...)
+		groups, err := placeRow(doc, parent, tops.nodes[parent])
+		if err != nil {
+			return err
+		}
 		for _, g := range groups {
 			added[g.ID] = true
 		}
@@ -61,13 +63,21 @@ func add(doc *Doc, m Mismatch, fresh Doc, d *state.Diagram) {
 		if g.Class != "link" || added[g.ID] {
 			continue
 		}
-		from, to := groupByID(*doc, drawnOf[g.From]), groupByID(*doc, drawnOf[g.To])
-		l := straightLink(g.Group, from.Box, to.Box, loopsRight(*doc, from.ID))
+		from, err := groupByID(*doc, drawnOf[g.From])
+		if err != nil {
+			return fmt.Errorf("the edge %s: %w", g.Ends, err)
+		}
+		to, err := groupByID(*doc, drawnOf[g.To])
+		if err != nil {
+			return fmt.Errorf("the edge %s: %w", g.Ends, err)
+		}
+		l := straightLink(g.Group, from.Box, to.Box, loopsRight(*doc, from))
 		l.ID, l.From, l.To = ids.next(g.ID), from.ID, to.ID
 		doc.Groups = append(doc.Groups, l)
 		grow(doc, l.Box)
 	}
 	slices.SortStableFunc(doc.Groups, func(a, b Group) int { return classRank(a.Class) - classRank(b.Class) })
+	return nil
 }
 
 // tops are the states to add whose composite state is drawn, each list
@@ -117,7 +127,7 @@ func topsByParent(d *state.Diagram, b *builder, missing map[string]bool) tops {
 
 // placeRow draws nodes in a row below what the composite state named
 // parent draws in doc, "" for the whole drawing, making room for them.
-func placeRow(doc *Doc, parent string, nodes []*node) []Group {
+func placeRow(doc *Doc, parent string, nodes []*node) ([]Group, error) {
 	rowW, rowH := 0.0, 0.0
 	for i, n := range nodes {
 		if i > 0 {
@@ -132,7 +142,10 @@ func placeRow(doc *Doc, parent string, nodes []*node) []Group {
 		doc.Height = max(doc.Height, y+rowH+margin)
 		doc.Width = max(doc.Width, x+rowW+margin)
 	} else {
-		c := byQName(*doc, parent)
+		c, err := byQName(*doc, parent)
+		if err != nil {
+			return nil, err
+		}
 		x, y = c.Box.X+clusterPad, contentsBottom(*doc, &c)+nodeSep
 		if dy := y + rowH + clusterPad - (c.Box.Y + c.Box.H); dy > 0 {
 			stretch(doc, false, c.Box.Y+c.Box.H, dy)
@@ -149,7 +162,7 @@ func placeRow(doc *Doc, parent string, nodes []*node) []Group {
 		}
 		x += n.w + nodeSep
 	}
-	return out
+	return out, nil
 }
 
 // contentsBottom is the bottom of what doc draws inside c, or of the whole
@@ -200,13 +213,12 @@ func stretch(doc *Doc, alongX bool, cut, d float64) {
 	}
 }
 
-// loopsRight is how far right the self-loops of the state id reach in doc,
+// loopsRight is how far right the self-loops of the state st reach in doc,
 // its own right side when it has none.
-func loopsRight(doc Doc, id string) float64 {
-	right := groupByID(doc, id).Box
-	out := right.X + right.W
+func loopsRight(doc Doc, st Group) float64 {
+	out := st.Box.X + st.Box.W
 	for _, g := range doc.Groups {
-		if g.Class == "link" && g.From == id && g.To == id {
+		if g.Class == "link" && g.From == st.ID && g.To == st.ID {
 			out = max(out, g.Box.X+g.Box.W)
 		}
 	}
@@ -254,22 +266,26 @@ func grow(doc *Doc, r Rect) {
 	doc.Height = max(doc.Height, r.Y+r.H+margin)
 }
 
-func groupByID(doc Doc, id string) Group {
+// groupByID is the group of doc of the ID id, which add looks up only
+// once it has drawn it.
+func groupByID(doc Doc, id string) (Group, error) {
 	for _, g := range doc.Groups {
 		if g.ID == id {
-			return g
+			return g, nil
 		}
 	}
-	return Group{}
+	return Group{}, fmt.Errorf("no group of the ID %q is drawn to draw it from or to", id)
 }
 
-func byQName(doc Doc, name string) Group {
+// byQName is the state of doc of the qualified name, which add looks up
+// only when Compare matched it.
+func byQName(doc Doc, name string) (Group, error) {
 	for _, g := range doc.Groups {
 		if isState(g) && g.Name == name {
-			return g
+			return g, nil
 		}
 	}
-	return Group{}
+	return Group{}, fmt.Errorf("no state %q is drawn to draw into", name)
 }
 
 // classRank orders the groups as Layout does: the composite states first,
@@ -301,12 +317,18 @@ func newIDs(doc Doc) *ids {
 	return out
 }
 
+// splitID is the prefix and the number of an ID as Layout gives it, such
+// as "ent" and 12 of "ent0012". An ID a person wrote otherwise, such as
+// "ent12a", is of no number, 0: no ID ids.next gives can be it.
 func splitID(id string) (string, int) {
 	i := strings.IndexFunc(id, func(r rune) bool { return r >= '0' && r <= '9' })
 	if i < 0 {
 		return id, 0
 	}
-	n, _ := strconv.Atoi(id[i:])
+	n, err := strconv.Atoi(id[i:])
+	if err != nil {
+		return id[:i], 0
+	}
 	return id[:i], n
 }
 
