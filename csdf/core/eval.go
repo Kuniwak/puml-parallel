@@ -136,6 +136,8 @@ func (ev evaluator) holds(f clause.Formula, bound []Value) (bool, error) {
 			return false, err
 		}
 		return builtin(f, args)
+	case clause.AnyValue:
+		return false, fmt.Errorf("core: does not read the construct any_value yet")
 	}
 	return false, fmt.Errorf("core: unknown formula %#v", f)
 }
