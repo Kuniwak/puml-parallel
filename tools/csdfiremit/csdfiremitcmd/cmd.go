@@ -7,7 +7,6 @@ import (
 	"errors"
 	"flag"
 	"fmt"
-	"io/fs"
 	"os"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
@@ -139,7 +138,7 @@ func emit(opts *Options, inout *cli.ProcInout) error {
 	if _, err := checks.ReadData(checksData); err != nil {
 		return fmt.Errorf("%s: %w", opts.Checks, err)
 	}
-	if err := newOrEmpty(opts.Out); err != nil {
+	if err := tools.NewOrEmpty(opts.Out); err != nil {
 		return err
 	}
 	c, err := glue.StartCommandLine(opts.Evaluator, inout.Stderr)
@@ -164,19 +163,4 @@ func emitted(c *glue.Client, language string, diagram, checksData []byte) (map[s
 		return nil, errors.Join(err, c.Close())
 	}
 	return files, c.Close()
-}
-
-// newOrEmpty refuses dir unless it does not exist or is an empty
-// directory.
-func newOrEmpty(dir string) error {
-	entries, err := os.ReadDir(dir)
-	switch {
-	case errors.Is(err, fs.ErrNotExist):
-		return nil
-	case err != nil:
-		return fmt.Errorf("-o %s: %w; give a directory new or empty", dir, err)
-	case len(entries) > 0:
-		return fmt.Errorf("-o %s is not empty; give a directory new or empty", dir)
-	}
-	return nil
 }
