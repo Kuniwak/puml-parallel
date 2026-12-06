@@ -23,8 +23,11 @@ type Doc struct {
 	Version int     `json:"version"`
 	Width   float64 `json:"width"`
 	Height  float64 `json:"height"`
-	Font    Font    `json:"font"`
-	Groups  []Group `json:"groups"`
+	// Direction is the way the ranks go, TB or LR, so that what is added
+	// to the drawing, edited, goes the same way.
+	Direction state.Direction `json:"direction"`
+	Font      Font            `json:"font"`
+	Groups    []Group         `json:"groups"`
 	// Source is the PlantUML the drawing is laid out from, so that the
 	// drawing, edited, can be checked against it; nil when it is not told.
 	Source *Source `json:"source,omitempty"`
