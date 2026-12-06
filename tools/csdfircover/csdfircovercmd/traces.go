@@ -138,18 +138,18 @@ func mainTraces() cli.MainFunc[*tracesOptions] {
 			if err != nil {
 				return fmt.Errorf("csdfircovercmd.mainTraces: %w", err)
 			}
-			rows, partial, ok := items.Rows(opts.Match.Rule(), trace)
-			if !ok {
+			j := items.JudgeTrace(opts.Match.Rule(), trace)
+			if j.NoRun {
 				fmt.Fprintf(inout.Stderr, "warning: %s: no run of the diagram performs the trace\n", trace.Name)
 				continue
 			}
-			for _, r := range items.UnmadeRefusals(opts.Match.Rule(), trace) {
+			for _, r := range j.Unmade {
 				fmt.Fprintf(inout.Stderr, "warning: %s: with every guard true, no stable state the diagram may be in after %d events refuses %s, so the refusal covers nothing\n", trace.Name, r.After, "`"+strings.Join(r.Events, "` `")+"`")
 			}
-			for _, k := range partial {
+			for _, k := range j.Partial {
 				fmt.Fprintf(inout.Stderr, "warning: %s: some runs of the trace cover %s %q, not every one\n", trace.Name, k.Criterion, k.Item)
 			}
-			if err := cover.WriteRows(inout.Stdout, rows); err != nil {
+			if err := cover.WriteRows(inout.Stdout, j.Rows); err != nil {
 				return fmt.Errorf("csdfircovercmd.mainTraces: %w", err)
 			}
 		}
