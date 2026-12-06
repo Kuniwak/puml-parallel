@@ -95,8 +95,11 @@ func TestNewParseOptionsFuncNG(t *testing.T) {
 	}
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
+			// Setup
+			inout := cli.SpyProcInout().New()
+
 			// Execute
-			_, err := NewParseOptionsFunc()(tc.Args, cli.SpyProcInout().New())
+			_, err := NewParseOptionsFunc()(tc.Args, inout)
 
 			// Assert
 			if err == nil || !strings.Contains(err.Error(), tc.Says) {

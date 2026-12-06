@@ -102,29 +102,43 @@ func TestNewMainFuncWritesAFailureTSVPerRefusal(t *testing.T) {
 func TestNewMainFuncSaysWhyATraceHasNothingToWrite(t *testing.T) {
 	choice := filepath.Join("testdata", "choice.puml")
 	diverge := filepath.Join("testdata", "diverge.puml")
+	shapes := filepath.Join("testdata", "shapes.puml")
 	empty := filepath.Join("testdata", "empty.tsv")
 	x := filepath.Join("testdata", "x.tsv")
 	testCases := map[string]struct {
 		Args   []string
 		Stderr string
+		// Listed are the files standard output lists.
+		Listed []failure
 	}{
 		"no stable state, no failure": {
 			Args:   []string{diverge, x},
 			Stderr: x + ": no state after the trace is stable, so it has no failure\n",
+			Listed: []failure{},
+		},
+		"the whole alphabet accepted, only the empty refusal": {
+			Args:   []string{"-alphabet", "c?k", shapes, empty},
+			Stderr: empty + ": every stable state after the trace accepts the whole alphabet, and the empty refusal cannot be written\n",
+			Listed: []failure{},
 		},
 		"no stable state, every refusal a non-failure": {
 			Args:   []string{"-complement", diverge, x},
 			Stderr: x + ": no state after the trace is stable, so every refusal is a non-failure, and the least, the empty one, cannot be written\n",
+			Listed: []failure{},
 		},
 		"a state refusing the whole alphabet, no non-failure": {
 			Args:   []string{"-complement", "-alphabet", "b", choice, empty},
 			Stderr: empty + ": a stable state after the trace refuses the whole alphabet, so no refusal is a non-failure\n",
+			Listed: []failure{},
 		},
 	}
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
+			// Setup
+			out := filepath.Join(t.TempDir(), "out")
+
 			// Execute
-			exit, spy := run(append([]string{"-o", filepath.Join(t.TempDir(), "out")}, tc.Args...)...)
+			exit, spy := run(append([]string{"-o", out}, tc.Args...)...)
 
 			// Assert
 			if exit != 0 {
@@ -133,28 +147,10 @@ func TestNewMainFuncSaysWhyATraceHasNothingToWrite(t *testing.T) {
 			if diff := cmp.Diff(tc.Stderr, spy.Stderr.String()); diff != "" {
 				t.Error(diff)
 			}
+			if diff := cmp.Diff(tc.Listed, written(t, spy.Stdout.String())); diff != "" {
+				t.Error(diff)
+			}
 		})
-	}
-}
-
-func TestNewMainFuncSaysTheEmptyRefusalCannotBeWritten(t *testing.T) {
-	// Setup
-	shapes := filepath.Join("testdata", "shapes.puml")
-	empty := filepath.Join("testdata", "empty.tsv")
-
-	// Execute
-	exit, spy := run("-o", filepath.Join(t.TempDir(), "out"), "-alphabet", "c?k", shapes, empty)
-
-	// Assert
-	if exit != 0 {
-		t.Fatalf("want exit 0, got %d (stderr: %s)", exit, spy.Stderr.String())
-	}
-	want := empty + ": every stable state after the trace accepts the whole alphabet, and the empty refusal cannot be written\n"
-	if diff := cmp.Diff(want, spy.Stderr.String()); diff != "" {
-		t.Error(diff)
-	}
-	if diff := cmp.Diff([]failure{}, written(t, spy.Stdout.String())); diff != "" {
-		t.Error(diff)
 	}
 }
 
