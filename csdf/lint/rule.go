@@ -45,11 +45,12 @@ type RuleSummary struct {
 const UnusedLintDisableID = "unused-lint-disable"
 
 // Catalog summarises every rule, the default rules, then
-// atom-not-in-language, which runs only with a glue, then
+// atom-not-in-language, which runs only with a glue answering lint, and
+// atom-language-unchecked, only with one that does not, then
 // unused-lint-disable.
 func Catalog() []RuleSummary {
 	var out []RuleSummary
-	for _, r := range append(DefaultRules(), AtomNotInLanguageRule{}) {
+	for _, r := range append(DefaultRules(), AtomNotInLanguageRule{}, AtomLanguageUncheckedRule{}) {
 		out = append(out, RuleSummary{ID: r.ID(), Description: r.Description()})
 	}
 	return append(out, RuleSummary{ID: UnusedLintDisableID, Description: "A CSDF-LINT-DISABLE line whose rule ran and reports nothing on its edge; always on, whatever rules run."})

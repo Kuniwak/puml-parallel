@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 )
 
 // Role is the clause an atom is in, as the lint request names it.
@@ -21,6 +22,27 @@ const (
 // could not answer, or answered with one.
 type AtomLint func(atom clause.AtomWire, role Role) (string, error)
 
+// Glue is what the rule of a glue's language asks of it: whether it
+// answers lint, its language, and its answer to lint (glue.Client).
+type Glue interface {
+	Supports(op string) bool
+	Language() string
+	Lint(atom clause.AtomWire, role string) (string, error)
+}
+
+// GlueRule is the rule of the language of the glue g: AtomNotInLanguageRule
+// asking g, its failures to fail, when g answers lint, and
+// AtomLanguageUncheckedRule when it does not.
+func GlueRule(g Glue, fail func(error)) Rule {
+	if !g.Supports("lint") {
+		return AtomLanguageUncheckedRule{Language: g.Language()}
+	}
+	return AtomNotInLanguageRule{
+		Lint: func(atom clause.AtomWire, role Role) (string, error) { return g.Lint(atom, string(role)) },
+		Fail: fail,
+	}
+}
+
 // AtomNotInLanguageRule reports an atom the glue does not read. It is the
 // one rule that consults the language of the atoms, and only when a glue is
 // given: a glue answers without values, so nothing is evaluated and no state
@@ -30,6 +52,10 @@ type AtomLint func(atom clause.AtomWire, role Role) (string, error)
 // asked once per role. Findings are ERRORs. A glue that fails says nothing
 // of the atoms: its error goes to Fail, not into a finding, and nothing more
 // is asked of it.
+//
+// In the post mode next-state-func a post is a next-state function, which
+// the lint request does not ask of (it asks of a guard or a post read as a
+// predicate), so each post is a HINT saying it is not checked.
 type AtomNotInLanguageRule struct {
 	Lint AtomLint
 	Fail func(error)
@@ -66,16 +92,38 @@ func (r AtomNotInLanguageRule) Check(in *Input) []Finding {
 			}
 		})
 	}
-	check(d.InitPost, RolePost, d.InitLine, 0)
+	post := check
+	if d.PostMode == core.PostModeNextStateFunc {
+		post = func(f clause.And, _ Role, line, edgeLine int) {
+			if finding, ok := r.notChecked(in.File, f, line, edgeLine); ok {
+				findings = append(findings, finding)
+			}
+		}
+	}
+	post(d.InitPost, RolePost, d.InitLine, d.InitLine)
 	for _, e := range d.Edges {
 		check(e.Guard, RoleGuard, e.Line, e.Line)
-		check(e.Post, RolePost, e.Line, e.Line)
+		post(e.Post, RolePost, e.Line, e.Line)
 	}
 	for _, e := range d.Ends {
 		// An end edge keeps no line.
 		check(e.Guard, RoleGuard, 0, 0)
 	}
 	return findings
+}
+
+// notChecked is the HINT on line, of the edge at edgeLine, saying the post f, a next-state function, is not asked of the
+// glue; none for an empty post.
+func (r AtomNotInLanguageRule) notChecked(file string, f clause.And, line, edgeLine int) (Finding, bool) {
+	if len(f.Conjuncts) == 0 {
+		return Finding{}, false
+	}
+	printed, err := clause.Print(f)
+	if err != nil {
+		printed = fmt.Sprintf("%v", f)
+	}
+	return Finding{File: file, StartLine: line, EndLine: line, EdgeLine: edgeLine, RuleID: r.ID(), Severity: SeverityHint,
+		Message: fmt.Sprintf("The post `%s` is a next-state function, which the lint request of a glue does not ask of: whether the glue reads it is not checked under next-state-func. Run the diagram through the glue to see that it reads it.", printed)}, true
 }
 
 // why asks the glue about a in role once, remembering the answer in answers.
@@ -108,4 +156,51 @@ func printedAtom(a clause.Atom) string {
 		return fmt.Sprintf("%v", a)
 	}
 	return s
+}
+
+// AtomLanguageUncheckedRule says of a file holding atoms that they are not
+// checked against the language of the glue given, which does not answer
+// lint, as a prover glue does not: AtomNotInLanguageRule cannot run, and
+// the run says so rather than pass over it. Its one finding is at the
+// first atom and of no edge, even when that atom is on an edge, the start
+// edge included: it says something of the whole file, which a line on one
+// edge is not to disable, so no CSDF-LINT-DISABLE line disables it. It
+// is a HINT: nothing is found wrong in the diagram, but a reader is not to
+// take a clean run for one whose atoms were checked.
+type AtomLanguageUncheckedRule struct {
+	Language string
+}
+
+func (AtomLanguageUncheckedRule) ID() string { return "atom-language-unchecked" }
+
+func (AtomLanguageUncheckedRule) Description() string {
+	return "The atoms of a file, when the glue given by -evaluator or -evaluator-module does not answer lint, so atom-not-in-language does not run on them."
+}
+
+func (r AtomLanguageUncheckedRule) Check(in *Input) []Finding {
+	d := in.Diagram
+	if d == nil {
+		return nil
+	}
+	line, found := 0, false
+	first := func(f clause.And, at int) {
+		clause.EachAtom(f, func(clause.Atom) {
+			if !found {
+				line, found = at, true
+			}
+		})
+	}
+	first(d.InitPost, d.InitLine)
+	for _, e := range d.Edges {
+		first(e.Guard, e.Line)
+		first(e.Post, e.Line)
+	}
+	for _, e := range d.Ends {
+		first(e.Guard, 0)
+	}
+	if !found {
+		return nil
+	}
+	return []Finding{{File: in.File, StartLine: line, EndLine: line, RuleID: r.ID(), Severity: SeverityHint,
+		Message: fmt.Sprintf("The atoms are not checked against the %s language: the %s glue does not answer lint, so atom-not-in-language does not run on them.", r.Language, r.Language)}}
 }

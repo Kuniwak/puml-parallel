@@ -223,6 +223,24 @@ func TestNewMainFuncReportsTheAtomsTheGlueDoesNotRead(t *testing.T) {
 	}
 }
 
+func TestNewMainFuncSaysTheAtomsAreNotCheckedOfAGlueThatDoesNotAnswerLint(t *testing.T) {
+	// Setup
+	glue := `sh -c 'read line; echo "{\"language\": \"fake\", \"protocol\": 3}"; cat > /dev/null'`
+
+	// Execute
+	exitStatus, spy := run("-evaluator", glue, filepath.Join("testdata", "atoms.puml"))
+
+	// Assert
+	if exitStatus != 0 {
+		t.Log(spy.Stderr.String())
+		t.Errorf("want 0, got %d", exitStatus)
+	}
+	want := "testdata/atoms.puml\t4\t4\tatom-language-unchecked\tHINT\tThe atoms are not checked against the fake language: the fake glue does not answer lint, so atom-not-in-language does not run on them.\n"
+	if !strings.Contains(spy.Stdout.String(), want) {
+		t.Errorf("want %q written, got %q", want, spy.Stdout.String())
+	}
+}
+
 func TestNewMainFuncFailsWithTwoOnAGlueItCannotUse(t *testing.T) {
 	type testCase struct {
 		Evaluator string
@@ -230,10 +248,6 @@ func TestNewMainFuncFailsWithTwoOnAGlueItCannotUse(t *testing.T) {
 	}
 	testCases := map[string]testCase{
 		"a glue that ends at once": {Evaluator: "sh -c 'exit 0'", WantSaid: "the glue ended without answering"},
-		"a glue that does not answer lint": {
-			Evaluator: `sh -c 'read line; echo "{\"language\": \"fake\", \"protocol\": 3}"; cat > /dev/null'`,
-			WantSaid:  "the fake glue does not answer lint",
-		},
 		"a glue that ends after its hello": {
 			Evaluator: `sh -c 'read line; echo "{\"language\": \"fake\", \"protocol\": 3, \"supports\": [\"lint\"]}"'`,
 			WantSaid:  "the glue failed, so the atoms are not all checked",

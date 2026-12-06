@@ -1,0 +1,56 @@
+package godriver
+
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/model"
+)
+
+// unlabelled is a graph with the part of the edge labels, its pairs of no
+// edge but ✓, enough for the driver to start a witness search.
+type unlabelled struct{ *graph }
+
+func (u *unlabelled) Edges() []model.Edge { return nil }
+
+func (u *unlabelled) LabelledTransitions(model.State) ([]model.Labelled, error) { return nil, nil }
+
+func TestWitnessWritesTheWitnessesOrRefusesWithExit2(t *testing.T) {
+	full := t.TempDir()
+	if err := os.WriteFile(filepath.Join(full, "x"), nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	tests := map[string]struct {
+		model      model.Model
+		dir        string
+		wantStatus int
+		want       string // on stdout when 0, on stderr when 2
+	}{
+		"a new directory":       {model: &unlabelled{chain(1)}, dir: filepath.Join(t.TempDir(), "w"), wantStatus: 0, want: "start.tsv"},
+		"no edge labels":        {model: chain(2), dir: t.TempDir(), wantStatus: 2, want: "--witness: the model has no part of the edge labels"},
+		"a directory not empty": {model: &unlabelled{chain(1)}, dir: full, wantStatus: 2, want: "is not empty"},
+	}
+	for name, tc := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Setup: the options of a witness search into tc.dir.
+			args := []string{"--witness", tc.dir}
+
+			// Execute
+			status, stdout, stderr := run(args, tc.model, model.Needs{})
+
+			// Verify
+			out := stdout
+			if tc.wantStatus == 2 {
+				out = stderr
+				if stdout != "" {
+					t.Errorf("stdout %q, want nothing", stdout)
+				}
+			}
+			if status != tc.wantStatus || !strings.Contains(out, tc.want) {
+				t.Errorf("status %d, stdout %q, stderr %q; want %d and %q", status, stdout, stderr, tc.wantStatus, tc.want)
+			}
+		})
+	}
+}

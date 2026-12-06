@@ -98,3 +98,52 @@ func TestFieldOfDirRefusesAnotherDirection(t *testing.T) {
 		t.Errorf("FieldOfDir error = %v, want one naming the direction", err)
 	}
 }
+
+func TestFormatEventIsParsedBackWithTheValuesAsTheFields(t *testing.T) {
+	put := core.Event{Channel: "put", Fields: []core.Field{{Name: "x"}, {Name: "y", Send: true}}}
+	tests := map[string]struct {
+		event  core.Event
+		values []string
+		// want is the text; "" when an error is wanted.
+		want string
+	}{
+		"no field":                  {event: core.Event{Channel: "tick"}, values: nil, want: "tick"},
+		"a value received and sent": {event: put, values: []string{"1", "'a b'"}, want: "put?1!'a b'"},
+		"too few values":            {event: put, values: []string{"1"}},
+		"a value holding ?":         {event: put, values: []string{"1", "'a?b'"}},
+		"a value holding !":         {event: put, values: []string{"!", "2"}},
+		"an empty value":            {event: put, values: []string{"", "2"}},
+		"a value a space begins":    {event: put, values: []string{" 1", "2"}},
+	}
+	for name, tc := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			got, err := core.FormatEvent(tc.event, tc.values)
+
+			// Verify
+			if tc.want == "" {
+				if err == nil {
+					t.Fatalf("FormatEvent = %q, want an error", got)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got != tc.want {
+				t.Errorf("FormatEvent = %q, want %q", got, tc.want)
+			}
+			back, err := core.ParseEvent(got)
+			if err != nil {
+				t.Fatal(err)
+			}
+			want := core.Event{Channel: tc.event.Channel}
+			for i, f := range tc.event.Fields {
+				want.Fields = append(want.Fields, core.Field{Name: tc.values[i], Send: f.Send})
+			}
+			if diff := cmp.Diff(want, back); diff != "" {
+				t.Errorf("parsed back (-want +got):\n%s", diff)
+			}
+		})
+	}
+}

@@ -84,14 +84,17 @@ Each glue a release bundles is a command of its own, named
 `csdfglue-NAME`, NAME the `language` of its hello, as `CSDF-LANGUAGE`
 records it:
 
-| Command | Language | Services |
-|---|---|---|
-| `csdfglue-python` | `python` | evaluation, rendering, checks, web |
-| `csdfglue-go` | `go` | evaluation, rendering, checks, emit, web |
-| `csdfglue-isabelle` | `isabelle` | proof, rendering |
-| `csdfglue-lean` | `lean` | proof, rendering |
-| `csdfglue-ja` | `ja` | rendering |
-| `csdfglue-en` | `en` | rendering |
+| Command | Language | Services | Answers `lint` |
+|---|---|---|---|
+| `csdfglue-python` | `python` | evaluation, rendering, checks, web | yes |
+| `csdfglue-go` | `go` | evaluation, rendering, checks, emit, web | yes |
+| `csdfglue-isabelle` | `isabelle` | proof, rendering | no |
+| `csdfglue-lean` | `lean` | proof, rendering | no |
+| `csdfglue-ja` | `ja` | rendering | yes |
+| `csdfglue-en` | `en` | rendering | yes |
+
+csdflint asks `lint` of every atom (docs/GLUE_CAPABILITIES.md); of a glue
+answering no, it says the atoms are not checked (`atom-language-unchecked`).
 
 csdfbmc.python_glue is csdfglue-python, csdfbmc.prover_glue is split into
 csdfglue-isabelle and csdfglue-lean, and csdfbmc.nl_glue into csdfglue-ja
@@ -452,7 +455,9 @@ every optional part; a new driver reads any model of the interface. The
 environment part's model is a model of the same interface. The
 first driver takes `--max-states` and `--jobs` and prints csdfirbmc's
 JSON report; it takes the other options of the exploration as step 7 of
-Implementation order adds them, refusing each until then. csdfglue-go
+Implementation order adds them, refusing each until then. The driver
+also takes `--witness DIR`, a witness search writing traces in place of
+the report; csdfirbmc does not take `--witness`. csdfglue-go
 provides `emit` with every optional part, its files a Go package
 importing the interface and the driver:
 
