@@ -7,12 +7,15 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/bmc"
+	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 )
 
 type Options struct {
 	Common *tools.CommonOptions
 	Sock   string
+	// Glue names the glue lifting the markers of a language other than go.
+	Glue csdfbmc.RenderingGlue
 	// Checker is what csdfirbmc reads to let every session's value prompts
 	// suggest values.
 	Checker bmc.Checker
@@ -83,6 +86,8 @@ not give here, is refused.
 			return nil, fmt.Errorf("csdfrepldcmd.NewParseOptionsFunc: %w", err)
 		}
 
-		return &Options{Common: commonOpts, Sock: sock, Checker: checker}, nil
+		return &Options{Common: commonOpts, Sock: sock,
+			Glue:    csdfbmc.RenderingGlue{Command: csdfbmc.GlueCommand{Evaluator: checker.Evaluator, EvaluatorModule: checker.EvaluatorModule}},
+			Checker: checker}, nil
 	}
 }

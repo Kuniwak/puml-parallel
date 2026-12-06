@@ -11,7 +11,6 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/bmc"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/proto"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
-	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/Kuniwak/puml-parallel/v14/version"
 )
@@ -33,8 +32,7 @@ func NewMainFunc() cli.MainFunc[*Options] {
 			check = opts.Checker.Agrees
 			suggesters = opts.Checker.Suggesters(bmc.RunCsdfbmc)
 		}
-		glue := csdfbmc.GlueCommand{Evaluator: opts.Checker.Evaluator, EvaluatorModule: opts.Checker.EvaluatorModule}
-		return tools.WithLift(glue, inout, func(lift coreio.Lift) error {
+		return tools.WithLift(opts.Glue.Command, inout, func(lift coreio.Lift) error {
 			service := proto.NewService(version.Version, opts.Common.Debug(), check, suggesters).WithLift(lift)
 
 			interrupts := make(chan os.Signal, 1)
