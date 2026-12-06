@@ -38,13 +38,8 @@ func TestDisplayOfShouldWriteEachClauseBackAConjunctToALineItsFrameReadFromTheLi
 	// Setup
 	d := newSession(t, displayedDiagram).Diagram()
 
-	shown, err := core.SpellDiagram(d, upper)
-	if err != nil {
-		t.Fatal(err)
-	}
-
 	// Execute
-	got, err := DisplayOf(d, shown, upper)
+	got, err := DisplayOf(d, upper)
 
 	// Assert
 	if err != nil {
@@ -66,25 +61,32 @@ func TestDisplayOfShouldWriteEachClauseBackAConjunctToALineItsFrameReadFromTheLi
 }
 
 func TestDisplayOfShouldNameTheLineOfAClauseItCannotWriteBack(t *testing.T) {
-	// Setup
-	d := newSession(t, displayedDiagram).Diagram()
-	refusePost := func(f clause.And, role core.Role, l *core.Language) (clause.And, error) {
-		if strings.Contains(ClauseText(f), "@eq(x', 1)") {
-			return clause.And{}, errors.New("cannot write back")
-		}
-		return upper(f, role, l)
+	tests := map[string]struct {
+		refused string
+		line    string
+	}{
+		"a post":                {refused: "@eq(x', 1)", line: "line 8"},
+		"a guard":               {refused: "@ne(x, 1)", line: "line 8"},
+		"the start edge's post": {refused: "@eq(x', 0)", line: "line 7"},
 	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			d := newSession(t, displayedDiagram).Diagram()
+			refuse := func(f clause.And, role core.Role, l *core.Language) (clause.And, error) {
+				if strings.Contains(ClauseText(f), tt.refused) {
+					return clause.And{}, errors.New("cannot write back")
+				}
+				return upper(f, role, l)
+			}
 
-	shown, err := core.SpellDiagram(d, upper)
-	if err != nil {
-		t.Fatal(err)
-	}
+			// Execute
+			_, err := DisplayOf(d, refuse)
 
-	// Execute
-	_, err = DisplayOf(d, shown, refusePost)
-
-	// Assert
-	if err == nil || !strings.Contains(err.Error(), "line 8") || !strings.Contains(err.Error(), "cannot write back") {
-		t.Errorf("DisplayOf() error = %v, want one naming line 8 and the cause", err)
+			// Assert
+			if err == nil || !strings.Contains(err.Error(), tt.line) || !strings.Contains(err.Error(), "cannot write back") {
+				t.Errorf("DisplayOf() error = %v, want one naming %s and the cause", err, tt.line)
+			}
+		})
 	}
 }

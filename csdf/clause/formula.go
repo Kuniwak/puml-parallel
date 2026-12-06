@@ -65,3 +65,17 @@ func Flat(c And) []Formula {
 	}
 	return out
 }
+
+// MapConjuncts is the and of each conjunct of Flat(f) as each maps it, in
+// its place; an error of each is the error.
+func MapConjuncts(f And, each func(Formula) (Formula, error)) (And, error) {
+	var out And
+	for _, c := range Flat(f) {
+		mapped, err := each(c)
+		if err != nil {
+			return And{}, err
+		}
+		out.Conjuncts = append(out.Conjuncts, mapped)
+	}
+	return out, nil
+}

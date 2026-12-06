@@ -1,7 +1,6 @@
 package tutorial
 
 import (
-	"bytes"
 	"encoding/json"
 	"fmt"
 	"maps"
@@ -11,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/jsonstrict"
 )
 
 // Scenario is a tutorial as its scenario file writes it: its title, the
@@ -50,10 +50,8 @@ func (f *DiagramFiles) UnmarshalJSON(bs []byte) error {
 		return nil
 	}
 	type plain DiagramFiles
-	dec := json.NewDecoder(bytes.NewReader(bs))
-	dec.DisallowUnknownFields()
 	var p plain
-	if err := dec.Decode(&p); err != nil {
+	if err := jsonstrict.Decode(bs, &p); err != nil {
 		return err
 	}
 	if p.Formal == "" {
@@ -115,10 +113,8 @@ func ReadScenario(path string) (*Scenario, error) {
 	if err != nil {
 		return nil, fmt.Errorf("cannot read the scenario: %w", err)
 	}
-	dec := json.NewDecoder(bytes.NewReader(raw))
-	dec.DisallowUnknownFields()
 	var s Scenario
-	if err := dec.Decode(&s); err != nil {
+	if err := jsonstrict.Decode(raw, &s); err != nil {
 		return nil, fmt.Errorf("%s: %w", path, err)
 	}
 	dir := filepath.Dir(path)

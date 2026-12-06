@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
+	"github.com/Kuniwak/puml-parallel/v14/internal/pythontest"
 )
 
 func TestMaterializeWritesThePackageOnceUnderAContentHash(t *testing.T) {
@@ -39,17 +40,19 @@ func TestMaterializeWritesThePackageOnceUnderAContentHash(t *testing.T) {
 }
 
 func TestMaterializedPackageRunsUnderPython(t *testing.T) {
-	py, err := exec.LookPath("python3")
-	if err != nil {
-		t.Skip("python3 is not on the PATH")
-	}
+	// Setup
+	py := pythontest.Require(t)
 	dir, err := csdfbmc.Materialize(t.TempDir())
 	if err != nil {
 		t.Fatalf("Materialize() error = %v", err)
 	}
 	cmd := exec.Command(py, watched(secondsLeft(t), csdfbmc.PythonArgs(dir, "--help"))...)
 	cmd.Dir = t.TempDir() // not the repository: the materialized copy must stand alone
+
+	// Execute
 	out, err := cmd.CombinedOutput()
+
+	// Assert
 	if err != nil || !strings.Contains(string(out), "usage: csdfirbmc") {
 		t.Fatalf("python -m csdfbmc --help: %v\n%s", err, out)
 	}

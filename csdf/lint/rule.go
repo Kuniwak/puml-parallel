@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"io"
 	"slices"
+
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 )
 
 // Rule is one check. Adding a check is writing a Rule and putting it in
@@ -22,11 +24,12 @@ type Rule interface {
 	Check(in *Input) []Finding
 }
 
-// DefaultRules returns every rule, in the order they were introduced.
-func DefaultRules() []Rule {
+// DefaultRules returns every rule, in the order they were introduced, a
+// post quoted as spell writes it back (PostLeavesVariableFreeRule).
+func DefaultRules(spell core.Spell) []Rule {
 	return []Rule{
 		SyntaxErrorRule{},
-		PostLeavesVariableFreeRule{},
+		PostLeavesVariableFreeRule{Spell: spell},
 		SelfTransitionRepeatableRule{},
 	}
 }
@@ -49,7 +52,7 @@ const UnusedLintDisableID = "unused-lint-disable"
 // lint_function, then unused-lint-disable.
 func Catalog() []RuleSummary {
 	var out []RuleSummary
-	for _, r := range append(DefaultRules(), AtomNotInLanguageRule{}, AtomLanguageUncheckedRule{}, FunctionLanguageUncheckedRule{}) {
+	for _, r := range append(DefaultRules(core.AsWritten), AtomNotInLanguageRule{}, AtomLanguageUncheckedRule{}, FunctionLanguageUncheckedRule{}) {
 		out = append(out, RuleSummary{ID: r.ID(), Description: r.Description()})
 	}
 	return append(out, RuleSummary{ID: UnusedLintDisableID, Description: "A CSDF-LINT-DISABLE line whose rule ran and reports nothing on its edge; always on, whatever rules run."})

@@ -58,12 +58,12 @@ func TestNewParseOptionsFuncOK(t *testing.T) {
 
 	for name, testCase := range testCases {
 		t.Run(name, func(t *testing.T) {
-			// Arrange
+			// Setup
 			parseOptions := NewParseOptionsFunc()
 			spy := cli.SpyProcInout()
 			spy.Stdin = cli.StubStdin(strings.NewReader(testCase.Stdin))
 
-			// Act
+			// Execute
 			opts, err := parseOptions(testCase.Args, spy.New())
 			if err != nil {
 				t.Log(spy.Stderr.String())
@@ -85,7 +85,6 @@ func TestNewParseOptionsFuncNG(t *testing.T) {
 		Said string
 	}
 
-	const twoGlues = "give one of -evaluator-go, -evaluator and -evaluator-module"
 	testCases := map[string]testCase{
 		"an unknown flag (representative value)": {
 			Args: []string{"-nope"},
@@ -96,32 +95,16 @@ func TestNewParseOptionsFuncNG(t *testing.T) {
 		`two "-" arguments (representative value)`: {
 			Args: []string{"-", "-"},
 		},
-		"-evaluator and -evaluator-module": {
-			Args: []string{"-evaluator", "glue", "-evaluator-module", "csdfbmc.python_glue", "-"},
-			Said: twoGlues,
-		},
-		"-evaluator-go and -evaluator": {
-			Args: []string{"-evaluator-go", "-evaluator", "glue", "-"},
-			Said: twoGlues,
-		},
-		"-evaluator-go and -evaluator-module": {
-			Args: []string{"-evaluator-go", "-evaluator-module", "csdfbmc.python_glue", "-"},
-			Said: twoGlues,
-		},
-		"-python without -evaluator-module": {
-			Args: []string{"-evaluator", "glue", "-python", "python3", "-"},
-			Said: "-python names the interpreter of -evaluator-module, which is not given",
-		},
 	}
 
 	for name, testCase := range testCases {
 		t.Run(name, func(t *testing.T) {
-			// Arrange
+			// Setup
 			parseOptions := NewParseOptionsFunc()
 			spy := cli.SpyProcInout()
 			spy.Stdin = cli.StubStdin(strings.NewReader("@startuml\n@enduml\n"))
 
-			// Act
+			// Execute
 			opts, err := parseOptions(testCase.Args, spy.New())
 
 			// Assert

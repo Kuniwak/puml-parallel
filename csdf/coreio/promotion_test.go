@@ -1,4 +1,4 @@
-package coreio
+package coreio_test
 
 import (
 	"errors"
@@ -10,7 +10,9 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/types"
+	"github.com/Kuniwak/puml-parallel/v14/internal/step2test"
 )
 
 // location: its start state none means it does not exist; OPEN creates it
@@ -39,7 +41,7 @@ waiting --> done : SHIP
 `
 
 // files is an include that reads from a map of paths to sources.
-func files(m map[string]string) Include {
+func files(m map[string]string) coreio.Include {
 	return func(path string) (string, string, error) {
 		s, ok := m[path]
 		if !ok {
@@ -50,11 +52,11 @@ func files(m map[string]string) Include {
 }
 
 func TestReadPromotion(t *testing.T) {
-	loc, err := readAuthoredStep2(location)
+	loc, err := step2test.ReadAuthored(location)
 	if err != nil {
 		t.Fatal(err)
 	}
-	shp, err := readAuthoredStep2(shipment)
+	shp, err := step2test.ReadAuthored(shipment)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -299,7 +301,7 @@ end note
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			// Execute
-			got, err := readPromotionStep2(c.source, include)
+			got, err := step2test.ReadPromotion(c.source, include)
 
 			// Assert
 			if err != nil {
@@ -421,7 +423,7 @@ func TestReadPromotionRefuses(t *testing.T) {
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			// Execute
-			_, err := readPromotionStep2(c.source, files(map[string]string{"S.puml": shipment}))
+			_, err := step2test.ReadPromotion(c.source, files(map[string]string{"S.puml": shipment}))
 
 			// Assert
 			if err == nil || !strings.Contains(err.Error(), c.want) {
@@ -494,7 +496,7 @@ note as order
 end note
 @enduml
 `
-	p, err := readPromotionStep2(global, files(map[string]string{"S.puml": ordering, "T.puml": sending}))
+	p, err := step2test.ReadPromotion(global, files(map[string]string{"S.puml": ordering, "T.puml": sending}))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -511,7 +513,7 @@ end note
 
 func TestPromoteSubstitutesTheLocalVariablesInTheInputsOfAnInputFunction(t *testing.T) {
 	// Setup
-	p, err := readPromotionStep2(promoting("[*] --> running\n"), files(map[string]string{"S.puml": ordering}))
+	p, err := step2test.ReadPromotion(promoting("[*] --> running\n"), files(map[string]string{"S.puml": ordering}))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -533,7 +535,7 @@ func TestPromoteConjoinsAGlobalInputFunctionOntoEveryEdgeOfItsChannel(t *testing
 	// Setup: ORDER is generated, with the ID first; POKE is hand-written.
 	global := "' CSDF-INPUTS ORDER = Orders; 2\n' CSDF-INPUTS POKE = Pokes; 1\nrunning : 件数 ; N\n" +
 		"[*] --> running : @empty(shipments') ∧ @eq(件数', 0)\nrunning --> running : POKE?y\nnote as channels\n  channel POKE : N\nend note\n"
-	p, err := readPromotionStep2(promoting(global), files(map[string]string{"S.puml": ordering}))
+	p, err := step2test.ReadPromotion(promoting(global), files(map[string]string{"S.puml": ordering}))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -562,7 +564,7 @@ func TestPromoteRefusesAGlobalInputFunction(t *testing.T) {
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			// Setup
-			p, err := readPromotionStep2(promoting(c.line+"[*] --> running\n"), files(map[string]string{"S.puml": ordering}))
+			p, err := step2test.ReadPromotion(promoting(c.line+"[*] --> running\n"), files(map[string]string{"S.puml": ordering}))
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -595,7 +597,7 @@ func TestReadPromotionRecordsTheLanguageItsDiagramsRecord(t *testing.T) {
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			// Execute
-			got, err := readPromotionStep2(c.global, files(map[string]string{"S.puml": c.local}))
+			got, err := step2test.ReadPromotion(c.global, files(map[string]string{"S.puml": c.local}))
 
 			// Assert
 			if err != nil {
@@ -620,7 +622,7 @@ state "稼働中" as running {
 [*] --> running
 @enduml
 `
-	p, err := readPromotionStep2(global, files(map[string]string{"T.puml": sending}))
+	p, err := step2test.ReadPromotion(global, files(map[string]string{"T.puml": sending}))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -641,7 +643,7 @@ func TestReadPromotionRefusesTwoLanguages(t *testing.T) {
 	local := strings.Replace(shipment, "@startuml\n", "@startuml\n' CSDF-LANGUAGE python 2\n", 1)
 
 	// Execute
-	_, err := readPromotionStep2(global, files(map[string]string{"S.puml": local}))
+	_, err := step2test.ReadPromotion(global, files(map[string]string{"S.puml": local}))
 
 	// Assert
 	want := "S.puml records the language python 2, but the global diagram records python 1"
@@ -652,7 +654,7 @@ func TestReadPromotionRefusesTwoLanguages(t *testing.T) {
 
 func TestReadPromotionNamesTheLineOfABadEdgeOnce(t *testing.T) {
 	// Execute
-	_, err := readPromotionStep2(promoting("[*] --> running\nrunning --> running : a??\n"), files(map[string]string{"S.puml": shipment}))
+	_, err := step2test.ReadPromotion(promoting("[*] --> running\nrunning --> running : a??\n"), files(map[string]string{"S.puml": shipment}))
 
 	// Assert
 	if err == nil || strings.Count(err.Error(), "line 8") != 1 {
@@ -710,7 +712,7 @@ end note
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			// Setup
-			p, err := readPromotionStep2(c.source, files(map[string]string{"L.puml": location}))
+			p, err := step2test.ReadPromotion(c.source, files(map[string]string{"L.puml": location}))
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -722,7 +724,7 @@ end note
 			if err != nil {
 				t.Fatal(err)
 			}
-			if _, err := Write(d); err != nil {
+			if _, err := coreio.Write(d); err != nil {
 				t.Errorf("Write(Promote(p)): %v", err)
 			}
 		})
@@ -758,7 +760,7 @@ end note
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			// Setup
-			p, err := readPromotionStep2(global(c.guard), files(map[string]string{"L.puml": observed}))
+			p, err := step2test.ReadPromotion(global(c.guard), files(map[string]string{"L.puml": observed}))
 			if err != nil {
 				t.Fatal(err)
 			}

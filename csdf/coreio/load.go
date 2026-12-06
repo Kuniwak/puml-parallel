@@ -201,41 +201,16 @@ func ReadExpanded(path, source string, lift Lift) (*core.Diagram, error) {
 	return d, nil
 }
 
-// Base says the directory the relative paths of the !include lines of a
+// Base is the directory the relative paths of the !include lines of a
 // syntax tree are resolved against: the directory of the tree
-// (BaseOfTree) or a given one (BaseDir). The zero Base says none.
-type Base struct {
-	Kind BaseKind
-	// Dir is the directory given, for BaseKindDir.
-	Dir string
-}
-
-// BaseKind is the kind of a Base.
-type BaseKind int
-
-const (
-	// BaseKindTree is the directory of the tree, csdf.BaseDirOfTree.
-	BaseKindTree BaseKind = iota + 1
-	// BaseKindDir is the directory Base.Dir.
-	BaseKindDir
-)
+// (BaseOfTree) or a given one (BaseDir).
+type Base func(tree *csdf.SyntaxTree) string
 
 // BaseOfTree is the Base of the directory of the tree, csdf.BaseDirOfTree.
-func BaseOfTree() Base { return Base{Kind: BaseKindTree} }
+func BaseOfTree() Base { return csdf.BaseDirOfTree }
 
 // BaseDir is the Base of dir, whatever the tree.
-func BaseDir(dir string) Base { return Base{Kind: BaseKindDir, Dir: dir} }
-
-// Of is the directory b says for tree, "" when it says none.
-func (b Base) Of(tree *csdf.SyntaxTree) string {
-	switch b.Kind {
-	case BaseKindTree:
-		return csdf.BaseDirOfTree(tree)
-	case BaseKindDir:
-		return b.Dir
-	}
-	return ""
-}
+func BaseDir(dir string) Base { return func(*csdf.SyntaxTree) string { return dir } }
 
 // ReadDiagram is the syntax tree of the diagram raw, a .puml text or a
 // .png, read from path ("" for standard input), its !include lines
@@ -253,7 +228,7 @@ func ReadDiagram(path string, raw []byte, base Base) (*csdf.SyntaxTree, error) {
 	if err != nil {
 		return nil, fmt.Errorf("coreio.ReadDiagram: %w", err)
 	}
-	resolved, err := ResolveFileIncludes(tree, base.Of(tree))
+	resolved, err := ResolveFileIncludes(tree, base(tree))
 	if err != nil {
 		return nil, fmt.Errorf("coreio.ReadDiagram: %w", err)
 	}
