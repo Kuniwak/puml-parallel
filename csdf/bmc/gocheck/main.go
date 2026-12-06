@@ -59,7 +59,7 @@ func parse(args []string, stderr io.Writer) (*options, error) {
 	fs.BoolVar(&o.por, "por", false, "take the transitions of an instance that moves independently alone: fewer states, the same findings")
 	fs.BoolVar(&o.symmetry, "symmetry", false, "store a state by one renaming of the IDs of the types the checks module's SYMMETRIC lists: fewer states, the same findings")
 	fs.BoolVar(&o.stats, "stats", false, "print what each edge took: the values tried, pruned and checked")
-	positional, err := parseInterspersed(fs, args)
+	positional, err := cliflag.ParseInterspersed(fs, args)
 	if err != nil {
 		return nil, err
 	}
@@ -72,22 +72,6 @@ func parse(args []string, stderr io.Writer) (*options, error) {
 		return nil, fmt.Errorf("one diagram is walked, not also %s", strings.Join(positional[1:], " "))
 	}
 	return o, nil
-}
-
-// parseInterspersed parses args by fs, the flags before, between and
-// after the positional arguments, which it gives in order.
-func parseInterspersed(fs *flag.FlagSet, args []string) ([]string, error) {
-	var positional []string
-	for {
-		if err := fs.Parse(args); err != nil {
-			return nil, err
-		}
-		if fs.NArg() == 0 {
-			return positional, nil
-		}
-		positional = append(positional, fs.Arg(0))
-		args = fs.Args()[1:]
-	}
 }
 
 // Main is csdfirbmc on args with the side atoms and module answer by, its
