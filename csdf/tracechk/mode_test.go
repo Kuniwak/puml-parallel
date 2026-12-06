@@ -178,3 +178,34 @@ func TestTheMustReadingIsTheTraceWithNoFailureOfTheNextEvent(t *testing.T) {
 		}
 	}
 }
+
+func TestMustNewMode(t *testing.T) {
+	testCases := map[string]struct {
+		Reading   tracechk.Reading
+		Expect    tracechk.Expect
+		WantPanic bool
+	}{
+		"may, absent":  {Reading: tracechk.ReadingMay, Expect: tracechk.ExpectAbsent},
+		"must, absent": {Reading: tracechk.ReadingMust, Expect: tracechk.ExpectAbsent, WantPanic: true},
+	}
+	for name, tc := range testCases {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			want, wantErr := tracechk.NewMode(tc.Reading, tc.Expect)
+
+			// Execute
+			got, panicked := func() (m tracechk.Mode, panicked bool) {
+				defer func() { panicked = recover() != nil }()
+				return tracechk.MustNewMode(tc.Reading, tc.Expect), false
+			}()
+
+			// Assert
+			if panicked != tc.WantPanic || panicked != (wantErr != nil) {
+				t.Fatalf("want a panic %v as NewMode's error %v, got %v", tc.WantPanic, wantErr, panicked)
+			}
+			if got != want {
+				t.Errorf("want NewMode's mode %#v, got %#v", want, got)
+			}
+		})
+	}
+}
