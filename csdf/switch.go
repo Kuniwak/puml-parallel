@@ -66,15 +66,18 @@ func project(tree *SyntaxTree, lines []string, name string) ([]rewrite, error) {
 }
 
 // printRewrites is lines with rewrites in place, each on as many lines as
-// it takes the place of, so that every line keeps its number.
+// it takes the place of, so that every line keeps its number, and a line it
+// leaves blank the CR of a CRLF.
 func printRewrites(lines []string, rewrites []rewrite) string {
 	out := slices.Clone(lines)
 	for _, r := range rewrites {
 		text := strings.Split(r.Text, "\n")
 		for i := range r.EndLine - r.Line + 1 {
-			out[r.Line-1+i] = ""
-			if i < len(text) {
-				out[r.Line-1+i] = text[i]
+			at := r.Line - 1 + i
+			_, cr := strings.CutSuffix(lines[at], "\r")
+			out[at] = crIf(cr)
+			if i < len(text) && text[i] != "" {
+				out[at] = text[i]
 			}
 		}
 	}

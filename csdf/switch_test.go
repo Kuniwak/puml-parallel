@@ -92,6 +92,10 @@ s --> [*] : n == 0
 			source: continuedEdge, representation: "python",
 			want: "@startuml\n\nstate \"S\" as s\n[*] --> s : b /' z\nw '/\n\ns --> [*]\n@enduml\n",
 		},
+		"the lines an edge's label continues onto, blanked, of CRLF": {
+			source: strings.ReplaceAll(continuedEdge, "\n", "\r\n"), representation: "python",
+			want: strings.ReplaceAll("@startuml\n\nstate \"S\" as s\n[*] --> s : b /' z\nw '/\n\ns --> [*]\n@enduml\n", "\n", "\r\n"),
+		},
 		"the lines a note directive continues onto, blanked/ja": {
 			source: continuedNotes, representation: "ja",
 			want: "@startuml\n\nstate \"S\" as s\n[*] --> s\nnote as c\n  constrain e ; g /' a\n b '/\nend note\nnote as y\n  sync e : m(k) ; 真 /' p\n q '/\nend note\nnote as a\n  assume 止 /' x\n y '/ まる\nend note\n@enduml\n",
