@@ -7,9 +7,7 @@ import (
 	"errors"
 	"flag"
 	"fmt"
-	"os"
 	"strings"
-	"unicode/utf8"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/proofglue"
@@ -17,21 +15,15 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/version"
 )
 
-// Prover is a proof glue's prover: Name its language, Title how it is
-// named in prose, Text what its DEFS is and File a name of one.
-type Prover struct {
-	Name, Title, Text, File string
-}
+// Prover is a proof glue's prover (proofglue.Prover).
+type Prover = proofglue.Prover
 
 // The provers of the proof glues.
 var (
-	Isabelle = Prover{Name: "isabelle", Title: "Isabelle", Text: "theory text with no header", File: "defs.thy"}
-	Lean     = Prover{Name: "lean", Title: "Lean", Text: "Lean text with no import", File: "defs.lean"}
+	Isabelle = proofglue.Isabelle
+	Lean     = proofglue.Lean
+	Provers  = proofglue.Provers
 )
-
-// Provers are the provers of the proof glues, in the order csdfhelp lists
-// them.
-var Provers = []Prover{Isabelle, Lean}
 
 // Command is the name of the command of p's proof glue.
 func Command(p Prover) string { return "csdfglue-" + p.Name }
@@ -39,19 +31,6 @@ func Command(p Prover) string { return "csdfglue-" + p.Name }
 // Summary is the line csdfhelp says the command of p in.
 func Summary(p Prover) string {
 	return "Runs the proof glue of " + p.Title + ", answering prelude with its DEFS and define with the atoms' texts and the functions' calls."
-}
-
-// Definitions says what the DEFS of p's proof glue are.
-func Definitions(p Prover) string {
-	return `DEFS is at most one file, ` + p.Text + `, such as ` + p.File + `,
-written by the user. The glue answers prelude with it verbatim, the empty
-text without it, which the tool puts after the skeleton's value type and
-builtins; it does not parse it, the prover does. A name of the skeleton
-begins csdf_, and val, Val and the other names of the value type and the
-builtins are reserved: DEFS defines none of them. define answers an atom by
-its text and a function by its call, the function of DEFS of that name
-applied to the parameters; a type stays declared. DEFS that cannot be read
-is refused with exit 2 before hello is answered.`
 }
 
 // Options are the command's.
@@ -87,7 +66,7 @@ skeleton's csdf_* constant and lifts exactly those applications back
 (docs/NO_BUILTIN_SYNTAX.md, Proof glues).
 
 Options:
-`, name, p.Name, Definitions(p))
+`, name, p.Name, p.Definitions())
 			flags.PrintDefaults()
 			fmt.Fprintf(w, `
 Examples:
@@ -126,7 +105,7 @@ func NewMainFunc(p Prover) cli.MainFunc[*Options] {
 		}
 		prelude := ""
 		if opts.DEFS != "" {
-			text, err := readDEFS(opts.DEFS)
+			text, err := proofglue.ReadDEFS(opts.DEFS)
 			if err != nil {
 				return &tools.ExitStatusError{Status: 2, Message: fmt.Sprintf("%s: cannot read the DEFS %s: %v", Command(p), opts.DEFS, err)}
 			}
@@ -141,22 +120,4 @@ func NewMainFunc(p Prover) cli.MainFunc[*Options] {
 		}
 		return nil
 	}
-}
-
-// readDEFS is the text of the file path, UTF-8, each line ending in \n
-// whatever it ended in.
-func readDEFS(path string) (string, error) {
-	data, err := os.ReadFile(path)
-	if err != nil {
-		var pe *os.PathError
-		if errors.As(err, &pe) {
-			return "", pe.Err
-		}
-		return "", err
-	}
-	if !utf8.Valid(data) {
-		return "", errors.New("it is not UTF-8")
-	}
-	text := strings.ReplaceAll(string(data), "\r\n", "\n")
-	return strings.ReplaceAll(text, "\r", "\n"), nil
 }

@@ -85,7 +85,7 @@ func TestHelpSaysTheGluesDEFS(t *testing.T) {
 	status, spy := run(Lean, "", "-h")
 
 	// Assert
-	if status != 0 || !strings.Contains(spy.Stderr.String(), "Usage: csdfglue-lean") || !strings.Contains(spy.Stderr.String(), Definitions(Lean)) {
+	if status != 0 || !strings.Contains(spy.Stderr.String(), "Usage: csdfglue-lean") || !strings.Contains(spy.Stderr.String(), Lean.Definitions()) {
 		t.Errorf("status = %d, stderr %q", status, spy.Stderr.String())
 	}
 }
