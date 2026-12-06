@@ -103,6 +103,14 @@ func TestPostLeavesVariableFreeRule(t *testing.T) {
 			Source:  mapDiagram("s0 --> s1 : put?k?v ; ; @frame(o', m, k)"),
 			WantTSV: header + "a.puml\t9\t9\tpost-leaves-variable-free\tHINT\tThe edge `s0` -> `s1` on `put?k?v` has the post `@frame(o', m, k)`, which does not name `m'`, so after the step `m` may be any value of its type. If it should not change, keep it in the post, such as `@eq(m', m)`; if the choice is intended, say so with your glue's any_value of `m'`.\n",
 		},
+		"a post of the Go glue is quoted as the diagram spells it, its any_value included (representative value)": {
+			Source: strings.Join([]string{
+				"@startuml", "' CSDF-LANGUAGE go 2", `state "s0" as s0`, "s0 : n ; Nat", "s0 : m ; Nat",
+				"[*] --> s0 : csdfbuiltin.Eq($n', csdfbuiltin.Int(0)) ∧ csdfbuiltin.Eq($m', csdfbuiltin.Int(0))",
+				`s0 --> s0 : a ; ; csdfbuiltin.AnyValue($m', "Nat")`, "@enduml", "",
+			}, "\n"),
+			WantTSV: header + "a.puml\t7\t7\tpost-leaves-variable-free\tHINT\t\"The edge `s0` -> `s0` on `a` has the post `csdfbuiltin.AnyValue($m', \"\"Nat\"\")`, which does not name `n'`, so after the step `n` may be any value of its type. If it should not change, keep it in the post, such as `@eq(n', n)`; if the choice is intended, say so with any_value, such as `csdfbuiltin.AnyValue($n', \"\"Nat\"\")`.\"\n",
+		},
 		"a target without variables has nothing to leave free (lower boundary value)": {
 			Source:  strings.Join([]string{"@startuml", `state "s0" as s0`, "[*] --> s0", "s0 --> s0 : a", "@enduml", ""}, "\n"),
 			WantTSV: header,
@@ -132,48 +140,56 @@ func TestPostLeavesVariableFreeRule(t *testing.T) {
 	}
 }
 
-func TestPostLeavesVariableFreeRuleReportsAPostItCannotPrintAsAnError(t *testing.T) {
-	// Setup: a post with a variable bound by no ∃, which no reader produces
-	// and Print refuses.
-	in := &lint.Input{File: "a.puml", Diagram: &core.Diagram{
-		States: []string{"s0"},
-		Vars:   map[string][]string{"s0": {"n"}},
-		Init:   "s0",
-		InitPost: clause.And{Conjuncts: []clause.Formula{
-			clause.Builtin{Op: clause.OpEq, Args: []clause.Term{clause.Free{Name: "m", Primed: true}, clause.Bound{Index: 0}}},
-		}},
-		InitLine: 3,
-	}}
-
-	// Execute
-	findings := lint.PostLeavesVariableFreeRule{Spell: core.AsWritten}.Check(in)
-
-	// Assert
-	if len(findings) != 1 || findings[0].Severity != lint.SeverityError || findings[0].StartLine != 3 {
-		t.Fatalf("want one ERROR on line 3, got %+v", findings)
+func TestPostLeavesVariableFreeRuleReportsAFindingItCannotWriteAsAnError(t *testing.T) {
+	type testCase struct {
+		Diagram    *core.Diagram
+		Spell      core.Spell
+		WantReason string
 	}
-	if !strings.Contains(findings[0].Message, "the index 0 is under 0 binders") {
-		t.Errorf("want the reason Print gave, got %q", findings[0].Message)
+
+	testCases := map[string]testCase{
+		"a post Print refuses, with a variable bound by no ∃, which no reader produces (representative value)": {
+			Diagram: &core.Diagram{
+				States: []string{"s0"},
+				Vars:   map[string][]string{"s0": {"n"}},
+				Init:   "s0",
+				InitPost: clause.And{Conjuncts: []clause.Formula{
+					clause.Builtin{Op: clause.OpEq, Args: []clause.Term{clause.Free{Name: "m", Primed: true}, clause.Bound{Index: 0}}},
+				}},
+				InitLine: 3,
+			},
+			Spell:      core.AsWritten,
+			WantReason: "the index 0 is under 0 binders",
+		},
+		"a variable of no type, which coreio.Lower refuses, in a diagram of the Go glue (representative value)": {
+			Diagram: &core.Diagram{
+				States:   []string{"s0"},
+				Vars:     map[string][]string{"s0": {"n"}},
+				Init:     "s0",
+				InitLine: 3,
+				Language: &core.Language{Name: "go", Version: "2"},
+			},
+			Spell:      goSpell,
+			WantReason: "the variable n has no type",
+		},
 	}
-}
 
-func TestPostLeavesVariableFreeRuleReportsAVariableOfNoTypeAsAnError(t *testing.T) {
-	// Setup: a diagram of the Go glue whose variable n has no type, which
-	// no reader produces (coreio.Lower refuses an untyped variable).
-	in := &lint.Input{File: "a.puml", Diagram: &core.Diagram{
-		States:   []string{"s0"},
-		Vars:     map[string][]string{"s0": {"n"}},
-		Init:     "s0",
-		InitLine: 3,
-		Language: &core.Language{Name: "go", Version: "2"},
-	}}
+	for name, testCase := range testCases {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			in := &lint.Input{File: "a.puml", Diagram: testCase.Diagram}
 
-	// Execute
-	findings := lint.PostLeavesVariableFreeRule{Spell: goSpell}.Check(in)
+			// Execute
+			findings := lint.PostLeavesVariableFreeRule{Spell: testCase.Spell}.Check(in)
 
-	// Assert
-	if len(findings) != 1 || findings[0].Severity != lint.SeverityError || !strings.Contains(findings[0].Message, "the variable n has no type") {
-		t.Errorf("want one ERROR saying n has no type, got %+v", findings)
+			// Assert
+			if len(findings) != 1 || findings[0].Severity != lint.SeverityError || findings[0].StartLine != 3 {
+				t.Fatalf("want one ERROR on line 3, got %+v", findings)
+			}
+			if !strings.Contains(findings[0].Message, testCase.WantReason) {
+				t.Errorf("want the reason %q, got %q", testCase.WantReason, findings[0].Message)
+			}
+		})
 	}
 }
 
@@ -254,24 +270,5 @@ func TestPostLeavesVariableFreeRuleUnderNextStateFunc(t *testing.T) {
 				t.Error(diff)
 			}
 		})
-	}
-}
-
-func TestPostLeavesVariableFreeRuleQuotesAPostAsItsSpellWritesIt(t *testing.T) {
-	// Setup: a post of the Go glue saying m takes any value, which the
-	// tools' own syntax cannot print, leaving n free.
-	in := mustInput(t, "a.puml", []byte(strings.Join([]string{
-		"@startuml", "' CSDF-LANGUAGE go 2", `state "s0" as s0`, "s0 : n ; Nat", "s0 : m ; Nat",
-		"[*] --> s0 : csdfbuiltin.Eq($n', csdfbuiltin.Int(0)) ∧ csdfbuiltin.Eq($m', csdfbuiltin.Int(0))",
-		`s0 --> s0 : a ; ; csdfbuiltin.AnyValue($m', "Nat")`, "@enduml", "",
-	}, "\n")), coreio.NoLift)
-
-	// Execute
-	findings := lint.PostLeavesVariableFreeRule{Spell: goSpell}.Check(in)
-
-	// Assert
-	want := "has the post `csdfbuiltin.AnyValue($m', \"Nat\")`, which does not name `n'`"
-	if len(findings) != 1 || findings[0].Severity != lint.SeverityHint || !strings.Contains(findings[0].Message, want) {
-		t.Errorf("want one HINT holding %q, got %+v", want, findings)
 	}
 }
