@@ -1,6 +1,8 @@
 package csdfreplwebcmd
 
 import (
+	"bytes"
+	"encoding/json"
 	"fmt"
 	"slices"
 	"strings"
@@ -32,21 +34,33 @@ func ValidateRenderer(name string) error {
 const RendererUsage = "what draws the diagram: plantuml, the command -puml-exec gives, or csdflayoutsvg, as csdflayout and csdflayoutsvg draw it without PlantUML (beta)"
 
 // Choose is the RenderSVG the renderer name stands for, plantuml being the
-// one that runs PlantUML.
-func Choose(name string, plantuml RenderSVG) RenderSVG {
+// one that runs PlantUML and jsCmd the JavaScript runtime that runs the
+// renderer of csdflayoutsvg.
+func Choose(name string, plantuml RenderSVG, jsCmd []string) RenderSVG {
 	if name == RendererCSDF {
-		return DrawCSDF
+		return DrawCSDF(jsCmd)
 	}
 	return plantuml
 }
 
 // DrawCSDF is the RenderSVG that draws source as csdflayout and csdflayoutsvg
-// do, each !include read relative to dir; it runs no command, so argv is
-// not read.
-func DrawCSDF(_ []string, dir string, source []byte) ([]byte, error) {
-	d, err := state.Parse("", source, state.FileIncluder(dir))
-	if err != nil {
-		return nil, fmt.Errorf("csdfreplwebcmd.DrawCSDF: %w", err)
+// do, each !include read relative to dir, the drawing written by the
+// JavaScript runtime jsCmd names; argv, PlantUML's command, is not read.
+func DrawCSDF(jsCmd []string) RenderSVG {
+	return func(_ []string, dir string, source []byte) ([]byte, error) {
+		d, err := state.Parse("", source, state.FileIncluder(dir))
+		if err != nil {
+			return nil, fmt.Errorf("csdfreplwebcmd.DrawCSDF: %w", err)
+		}
+		raw, err := json.Marshal(layout.Layout(d, layout.Options{}))
+		if err != nil {
+			return nil, fmt.Errorf("csdfreplwebcmd.DrawCSDF: %w", err)
+		}
+		var stderr bytes.Buffer
+		drawn, err := svg.RenderBy(jsCmd, raw, &stderr)
+		if err != nil {
+			return nil, fmt.Errorf("%v: %s", err, strings.TrimSpace(stderr.String()))
+		}
+		return drawn, nil
 	}
-	return []byte(svg.Render(layout.Layout(d, layout.Options{}))), nil
 }

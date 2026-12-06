@@ -61,13 +61,14 @@ func TestMainWritesThePageOfTheDiagram(t *testing.T) {
 }
 
 func TestMainDrawsTheDiagramAsCsdfsvgDoesWithoutPlantUMLWhenTold(t *testing.T) {
+	needNode(t)
 	// Setup
 	spy := cli.SpyProcInout()
 	render := func([]string, string, []byte) ([]byte, error) {
 		t.Error("PlantUML ran")
 		return nil, errors.New("no PlantUML")
 	}
-	opts := &Options{Common: &tools.CommonOptions{}, File: "../../../examples/csdfpromote/OPENCLOSE.puml", PumlExec: []string{"plantuml"}, Renderer: RendererCSDF}
+	opts := &Options{Common: &tools.CommonOptions{}, File: "../../../examples/csdfpromote/OPENCLOSE.puml", PumlExec: []string{"plantuml"}, Renderer: RendererCSDF, JSCmd: []string{"node"}}
 
 	// Execute
 	err := newMainFunc(render, fakeEngine)(opts, spy.New())
@@ -82,6 +83,20 @@ func TestMainDrawsTheDiagramAsCsdfsvgDoesWithoutPlantUMLWhenTold(t *testing.T) {
 	}
 	if !strings.Contains(out, `"start":"`) || !strings.Contains(out, `"families":{`) {
 		t.Error("the page does not highlight the drawing of csdflayoutsvg")
+	}
+}
+
+func TestMainDrawsAsCsdfsvgDoesByTheJSRuntimeItIsGiven(t *testing.T) {
+	// Setup
+	render := func([]string, string, []byte) ([]byte, error) { return nil, errors.New("no PlantUML") }
+	opts := &Options{Common: &tools.CommonOptions{}, File: "../../../examples/csdfpromote/OPENCLOSE.puml", PumlExec: []string{"plantuml"}, Renderer: RendererCSDF, JSCmd: []string{"false"}}
+
+	// Execute
+	err := newMainFunc(render, fakeEngine)(opts, cli.SpyProcInout().New())
+
+	// Assert
+	if err == nil || !strings.Contains(tools.UserFacingError(err, false), "-js-cmd") {
+		t.Errorf("want the failure of the runtime -js-cmd names, got %v", err)
 	}
 }
 
@@ -446,5 +461,14 @@ func TestMainCarriesTheGoGlueCompiledToWebAssembly(t *testing.T) {
 		if !strings.Contains(out, want) {
 			t.Errorf("the page does not hold %s", want)
 		}
+	}
+}
+
+// needNode skips a test where node, the JavaScript runtime -js-cmd names
+// by default, is not on the PATH.
+func needNode(t *testing.T) {
+	t.Helper()
+	if _, err := exec.LookPath("node"); err != nil {
+		t.Skip("node is not on the PATH")
 	}
 }

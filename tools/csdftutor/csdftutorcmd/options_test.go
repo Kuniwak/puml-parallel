@@ -70,3 +70,16 @@ func TestNewParseOptionsFuncTakesTheRenderer(t *testing.T) {
 		t.Error("want an error for an unknown renderer")
 	}
 }
+
+func TestNewParseOptionsFuncTakesTheJSRuntime(t *testing.T) {
+	opts, err := NewParseOptionsFunc()([]string{"-js-cmd", "deno run", "s.json"}, cli.SpyProcInout().New())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if diff := cmp.Diff([]string{"deno", "run"}, opts.JSCmd); diff != "" {
+		t.Errorf("JSCmd mismatch (-want +got):\n%s", diff)
+	}
+	if opts, _ := NewParseOptionsFunc()([]string{"s.json"}, cli.SpyProcInout().New()); !cmp.Equal(opts.JSCmd, []string{"node"}) {
+		t.Errorf("JSCmd = %q, want node by default", opts.JSCmd)
+	}
+}

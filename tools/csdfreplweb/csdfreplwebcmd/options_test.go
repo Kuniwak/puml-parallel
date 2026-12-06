@@ -95,6 +95,30 @@ func TestNewParseOptionsFuncTakesTheRenderer(t *testing.T) {
 	}
 }
 
+func TestNewParseOptionsFuncTakesTheJSRuntime(t *testing.T) {
+	tests := map[string]struct {
+		args []string
+		want []string
+	}{
+		"node by default": {args: []string{"d.puml"}, want: []string{"node"}},
+		"split in words":  {args: []string{"-js-cmd", "deno run", "d.puml"}, want: []string{"deno", "run"}},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			opts, err := NewParseOptionsFunc()(tt.args, cli.SpyProcInout().New())
+			if err != nil {
+				t.Fatal(err)
+			}
+			if diff := cmp.Diff(tt.want, opts.JSCmd); diff != "" {
+				t.Errorf("JSCmd mismatch (-want +got):\n%s", diff)
+			}
+		})
+	}
+	if _, err := NewParseOptionsFunc()([]string{"-js-cmd", "node '", "d.puml"}, cli.SpyProcInout().New()); err == nil {
+		t.Error("want an error for a command line of no words")
+	}
+}
+
 func TestNewParseOptionsFuncRefusesARendererItDoesNotKnow(t *testing.T) {
 	if _, err := NewParseOptionsFunc()([]string{"-renderer", "graphviz", "d.puml"}, cli.SpyProcInout().New()); err == nil {
 		t.Error("want an error, got nil")

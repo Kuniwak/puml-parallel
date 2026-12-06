@@ -540,8 +540,8 @@ warned of; a line PlantUML would refuse is refused.
 
 The SVG marks a state and an edge as PlantUML does, so `csdfreplweb` and
 `csdftutor` draw with it in place of PlantUML: `-renderer csdflayoutsvg` draws
-each diagram so without running any command, and `-puml-exec` runs the two
-after another tool, such as `csdfdecorate`:
+each diagram so, running only the JavaScript runtime `-js-cmd` names, and
+`-puml-exec` runs the two after another tool, such as `csdfdecorate`:
 
 ```console
 $ csdflayout examples/csdfpromote/RECEIPTS.puml | csdflayoutsvg > RECEIPTS.svg
@@ -2238,7 +2238,7 @@ The drawing is the SVG PlantUML renders: `csdfreplweb` runs the command
 `-puml-exec` gives (`plantuml -pipe -tsvg` by default) in the diagram's
 directory, split into words as a shell splits them but without a shell;
 `-renderer csdflayoutsvg` (beta) draws it as `csdflayout | csdflayoutsvg` does instead,
-with no PlantUML. A
+with no PlantUML, by the JavaScript runtime `-js-cmd` names (`node` by default). A
 promotion is explored as its expansion, and the page marks the local
 diagrams its `<<promote>>` blocks draw: on each local state, a piece for
 every instance there, labelled by its ID in a colour of its own that the
