@@ -2735,6 +2735,13 @@ version from the module cache, kept under the user cache directory
 tree. `-engine FILE` takes the engine from a file instead, gzipped or not, such
 as the `csdfreplweb-engine_<version>.wasm.gz` attached to every release.
 
+The page's scripts are TypeScript, compiled to JavaScript. The release
+binaries of `csdfreplweb` and `csdftutor` embed them compiled. A binary built
+by `go install` or run by `go run` compiles them with `tsc` (TypeScript), kept
+under the user cache directory (`csdfreplweb/scripts`): install TypeScript
+(`npm install -g typescript`), or name another tsc with `-tsc-cmd`, such as
+`-tsc-cmd "npx tsc"` in a work tree after `npm ci`.
+
 ## Generating a program
 
 `csdfimpl` prints a program that implements a diagram: a process taking the
