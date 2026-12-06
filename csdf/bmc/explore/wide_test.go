@@ -3,7 +3,6 @@ package explore_test
 import (
 	"fmt"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/report"
-	"slices"
 	"strings"
 	"testing"
 
@@ -161,24 +160,21 @@ func TestRunAsksNoInputFunctionOfADeadEdge(t *testing.T) {
 	if side.asked != 0 {
 		t.Errorf("an input function asked %d times, want 0", side.asked)
 	}
-	tests := map[string]struct {
-		edge string
-		want int
-	}{
-		"no input function, each value of k, x and y dropped": {edge: "dead0_0?k?x?y", want: 3 * 10 * 3},
-		"an input function, no valuation to drop":             {edge: "dead0_1?k?x?y", want: 0},
-		"an input function giving x, none to drop":            {edge: "step0?k?x", want: 0},
+	want := map[string]int{
+		"dead0_0?k?x?y": 3 * 10 * 3, // no input function, each value of k, x and y dropped
+		"dead0_1?k?x?y": 0,          // an input function, no valuation to drop
+		"step0?k?x":     0,          // an input function giving x, none to drop
 	}
-	for name, tc := range tests {
-		t.Run(name, func(t *testing.T) {
-			i := slices.IndexFunc(got.Stats, func(s report.EdgeStats) bool { return strings.Contains(s.Edge, " : "+tc.edge+" ") })
-			if i < 0 {
-				t.Fatalf("no stats of %s", tc.edge)
+	pruned := map[string]int{}
+	for edge := range want {
+		for _, s := range got.Stats {
+			if strings.Contains(s.Edge, " : "+edge+" ") {
+				pruned[edge] = s.PrunedBy[report.PrunedEdge]
 			}
-			if n := got.Stats[i].PrunedBy[report.PrunedEdge]; n != tc.want {
-				t.Errorf("pruned by %s %d, want %d", report.PrunedEdge, n, tc.want)
-			}
-		})
+		}
+	}
+	if diff := cmp.Diff(want, pruned); diff != "" {
+		t.Errorf("pruned by %s (-want +got):\n%s", report.PrunedEdge, diff)
 	}
 }
 
