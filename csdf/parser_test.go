@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/google/go-cmp/cmp"
 )
 
@@ -195,7 +196,8 @@ idle --> halted : halt
 }
 
 // TestPlainRefusesEndEdgeNotAlone refuses, at its position, an end edge
-// from a state with another edge out, giving the reason core gives for it.
+// from a state with another edge out, by the error core refuses it with
+// (core.EndBesideError), its edges named with their lines.
 func TestPlainRefusesEndEdgeNotAlone(t *testing.T) {
 	tests := map[string]struct {
 		input string
@@ -239,8 +241,15 @@ func TestPlainRefusesEndEdgeNotAlone(t *testing.T) {
 			if pe.Line != tt.line || pe.Col != 1 {
 				t.Errorf("refused at line %d, col %d, want the end edge's line %d, col 1", pe.Line, pe.Col, tt.line)
 			}
-			want := fmt.Sprintf("csdf.Plain: the end edge from idle at line %d leaves a state with another edge out, %s: a state that can terminate may refuse every other event, so that step to termination is a tau edge to a state of its own (docs/CLAUSE_DESIGN.md)", tt.line, tt.out)
-			if err.Error() != want {
+			var be *core.EndBesideError
+			if !errors.As(err, &be) {
+				t.Fatalf("parse() error = %v, want it to wrap a core.EndBesideError", err)
+			}
+			wantBeside := core.EndBesideError{End: fmt.Sprintf("the end edge from idle at line %d", tt.line), Edge: tt.out}
+			if *be != wantBeside {
+				t.Errorf("core.EndBesideError = %+v, want %+v", *be, wantBeside)
+			}
+			if want := "csdf.Plain: " + wantBeside.Error(); err.Error() != want {
 				t.Errorf("parse() error = %q, want %q", err, want)
 			}
 		})

@@ -110,9 +110,9 @@ func Plain(tree *SyntaxTree) (*Diagram, error) {
 }
 
 // endEdgeAlone refuses the end edge e unless it leaves a state with no
-// other edge out (core.EdgeOutOf), for the reason core gives
-// (core.EndBesideError). srcs are the sources of the edges of d, which are
-// all read.
+// other edge out (core.EdgeOutOf), by the error core refuses it with
+// (core.EndBesideError), wrapped. srcs are the sources of the edges of d,
+// which are all read.
 func endEdgeAlone(d *Diagram, srcs []string, e *EndEdgeSyntax, r refuser) error {
 	i, ok := core.EdgeOutOf(e.Src, srcs)
 	if !ok {
@@ -120,7 +120,7 @@ func endEdgeAlone(d *Diagram, srcs []string, e *EndEdgeSyntax, r refuser) error 
 	}
 	o := d.Edges[i]
 	err := &core.EndBesideError{End: fmt.Sprintf("the end edge from %s at line %d", e.Src, e.Line), Edge: fmt.Sprintf("%s at line %d", o.Name(), o.Line)}
-	return r.refuse(e, e.Pos, "%v", err)
+	return r.refuse(e, e.Pos, "%w", err)
 }
 
 // refuser refuses an element of a diagram, global when the diagram holds
