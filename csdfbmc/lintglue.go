@@ -10,7 +10,7 @@ import (
 )
 
 // LintGlue is the glue r names as the rule of its language asks it
-// (lint.GlueRule): the Go glue's table, which answers no lint, or the glue
+// (lint.GlueRules): the Go glue's table, which answers no lint, or the glue
 // command started as StartGlue starts it; close ends the glue.
 func LintGlue(r RenderingGlue, env func(string) string, stderr io.Writer) (g lint.Glue, close func() error, err error) {
 	if r.Go {
@@ -33,4 +33,8 @@ func (goLintGlue) Language() string { return gomarkers.Language }
 
 func (goLintGlue) Lint(clause.AtomWire, string) (string, error) {
 	return "", errors.New("the Go glue's table answers no lint")
+}
+
+func (goLintGlue) LintFunction(clause.AtomWire, string) (string, error) {
+	return "", errors.New("the Go glue's table answers no lint_function")
 }

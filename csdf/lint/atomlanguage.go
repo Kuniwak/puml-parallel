@@ -22,25 +22,34 @@ const (
 // could not answer, or answered with one.
 type AtomLint func(atom clause.AtomWire, role Role) (string, error)
 
-// Glue is what the rule of a glue's language asks of it: whether it
-// answers lint, its language, and its answer to lint (glue.Client).
+// Glue is what the rules of a glue's language ask of it: which requests it
+// answers, its language, and its answers to lint and lint_function
+// (glue.Client).
 type Glue interface {
 	Supports(op string) bool
 	Language() string
 	Lint(atom clause.AtomWire, role string) (string, error)
+	LintFunction(atom clause.AtomWire, role string) (string, error)
 }
 
 // GlueRules are the rules of the language of the glue g:
 // AtomNotInLanguageRule asking g, its failures to fail, when g answers
-// lint, and AtomLanguageUncheckedRule when it does not.
+// lint, the next-state functions too when it answers lint_function and
+// FunctionLanguageUncheckedRule when it does not; AtomLanguageUncheckedRule
+// when g answers no lint.
 func GlueRules(g Glue, fail func(error)) []Rule {
 	if !g.Supports("lint") {
 		return []Rule{AtomLanguageUncheckedRule{Language: g.Language()}}
 	}
-	return []Rule{AtomNotInLanguageRule{
+	rule := AtomNotInLanguageRule{
 		Lint: func(atom clause.AtomWire, role Role) (string, error) { return g.Lint(atom, string(role)) },
 		Fail: fail,
-	}}
+	}
+	if !g.Supports("lint_function") {
+		return []Rule{rule, FunctionLanguageUncheckedRule{Language: g.Language()}}
+	}
+	rule.LintFunction = func(atom clause.AtomWire, role Role) (string, error) { return g.LintFunction(atom, string(role)) }
+	return []Rule{rule}
 }
 
 // AtomNotInLanguageRule reports an atom the glue does not read. It is the
@@ -54,11 +63,12 @@ func GlueRules(g Glue, fail func(error)) []Rule {
 // is asked of it.
 //
 // In the post mode next-state-func a post is a next-state function, which
-// the lint request does not ask of (it asks of a guard or a post read as a
-// predicate), so each post is a HINT saying it is not checked.
+// lint does not ask of (it asks of a guard or a post read as a predicate):
+// each post is asked by LintFunction, the lint_function request, when the
+// glue answers it, and is otherwise left to FunctionLanguageUncheckedRule.
 type AtomNotInLanguageRule struct {
-	Lint AtomLint
-	Fail func(error)
+	Lint, LintFunction AtomLint
+	Fail               func(error)
 }
 
 func (AtomNotInLanguageRule) ID() string { return "atom-not-in-language" }
@@ -75,29 +85,31 @@ func (r AtomNotInLanguageRule) Check(in *Input) []Finding {
 	answers := map[string]string{}
 	failed := false
 	var findings []Finding
-	check := func(f clause.And, role Role, line, edgeLine int) {
-		clause.EachAtom(f, func(a clause.Atom) {
-			if failed {
-				return
-			}
-			why, err := r.why(a, role, answers)
-			if err != nil {
-				failed = true
-				r.Fail(err)
-				return
-			}
-			if why != "" {
-				findings = append(findings, Finding{File: in.File, StartLine: line, EndLine: line, EdgeLine: edgeLine, RuleID: r.ID(), Severity: SeverityError,
-					Message: fmt.Sprintf("The %s atom `%s` is not one the glue reads: %s. Write it in the glue's language, or fix the glue's arguments if it reads a name they should define.", role, printedAtom(a), why)})
-			}
-		})
+	asking := func(lint AtomLint, what func(Role) string) func(f clause.And, role Role, line, edgeLine int) {
+		return func(f clause.And, role Role, line, edgeLine int) {
+			clause.EachAtom(f, func(a clause.Atom) {
+				if failed {
+					return
+				}
+				why, err := r.why(lint, a, role, answers)
+				if err != nil {
+					failed = true
+					r.Fail(err)
+					return
+				}
+				if why != "" {
+					findings = append(findings, Finding{File: in.File, StartLine: line, EndLine: line, EdgeLine: edgeLine, RuleID: r.ID(), Severity: SeverityError,
+						Message: fmt.Sprintf("The %s `%s` is not one the glue reads: %s. Write it in the glue's language, or fix the glue's arguments if it reads a name they should define.", what(role), printedAtom(a), why)})
+				}
+			})
+		}
 	}
+	check := asking(r.Lint, func(role Role) string { return string(role) + " atom" })
 	post := check
 	if d.PostMode == core.PostModeNextStateFunc {
-		post = func(f clause.And, _ Role, line, edgeLine int) {
-			if finding, ok := r.notChecked(in.File, f, line, edgeLine); ok {
-				findings = append(findings, finding)
-			}
+		post = func(clause.And, Role, int, int) {}
+		if r.LintFunction != nil {
+			post = asking(r.LintFunction, func(Role) string { return "next-state function" })
 		}
 	}
 	post(d.InitPost, RolePost, d.InitLine, d.InitLine)
@@ -112,24 +124,10 @@ func (r AtomNotInLanguageRule) Check(in *Input) []Finding {
 	return findings
 }
 
-// notChecked is the HINT on line, of the edge at edgeLine, saying the post f, a next-state function, is not asked of the
-// glue; none for an empty post.
-func (r AtomNotInLanguageRule) notChecked(file string, f clause.And, line, edgeLine int) (Finding, bool) {
-	if len(f.Conjuncts) == 0 {
-		return Finding{}, false
-	}
-	printed, err := clause.Print(f)
-	if err != nil {
-		printed = fmt.Sprintf("%v", f)
-	}
-	return Finding{File: file, StartLine: line, EndLine: line, EdgeLine: edgeLine, RuleID: r.ID(), Severity: SeverityHint,
-		Message: fmt.Sprintf("The post `%s` is a next-state function, which the lint request of a glue does not ask of: whether the glue reads it is not checked under next-state-func. Run the diagram through the glue to see that it reads it.", printed)}, true
-}
-
-// why asks the glue about a in role once, remembering the answer in answers.
-// An atom the glue cannot be sent is not one it reads; an error is the
-// glue's.
-func (r AtomNotInLanguageRule) why(a clause.Atom, role Role, answers map[string]string) (string, error) {
+// why asks the glue by lint about a in role once, remembering the answer in
+// answers. An atom the glue cannot be sent is not one it reads; an error is
+// the glue's.
+func (r AtomNotInLanguageRule) why(lint AtomLint, a clause.Atom, role Role, answers map[string]string) (string, error) {
 	wire, _, err := clause.Wire(a)
 	if err != nil {
 		return err.Error(), nil
@@ -142,7 +140,7 @@ func (r AtomNotInLanguageRule) why(a clause.Atom, role Role, answers map[string]
 	if why, ok := answers[key]; ok {
 		return why, nil
 	}
-	why, err := r.Lint(wire, role)
+	why, err := lint(wire, role)
 	if err != nil {
 		return "", err
 	}
@@ -203,4 +201,44 @@ func (r AtomLanguageUncheckedRule) Check(in *Input) []Finding {
 	}
 	return []Finding{{File: in.File, StartLine: line, EndLine: line, RuleID: r.ID(), Severity: SeverityHint,
 		Message: fmt.Sprintf("The atoms are not checked against the %s language: the %s glue does not answer lint, so atom-not-in-language does not run on them.", r.Language, r.Language)}}
+}
+
+// FunctionLanguageUncheckedRule says of a file in the post mode
+// next-state-func that its posts are not checked against the language of
+// the glue given, which answers lint but not lint_function: the guards are
+// asked, the next-state functions are not. As AtomLanguageUncheckedRule,
+// its one finding is at the first post holding an atom and of no edge, so
+// no CSDF-LINT-DISABLE line disables it, and it is a HINT.
+type FunctionLanguageUncheckedRule struct {
+	Language string
+}
+
+func (FunctionLanguageUncheckedRule) ID() string { return "function-language-unchecked" }
+
+func (FunctionLanguageUncheckedRule) Description() string {
+	return "The next-state functions of a file, when the glue given answers lint but not lint_function, so atom-not-in-language does not run on the posts."
+}
+
+func (r FunctionLanguageUncheckedRule) Check(in *Input) []Finding {
+	d := in.Diagram
+	if d == nil || d.PostMode != core.PostModeNextStateFunc {
+		return nil
+	}
+	line, found := 0, false
+	first := func(f clause.And, at int) {
+		clause.EachAtom(f, func(clause.Atom) {
+			if !found {
+				line, found = at, true
+			}
+		})
+	}
+	first(d.InitPost, d.InitLine)
+	for _, e := range d.Edges {
+		first(e.Post, e.Line)
+	}
+	if !found {
+		return nil
+	}
+	return []Finding{{File: in.File, StartLine: line, EndLine: line, RuleID: r.ID(), Severity: SeverityHint,
+		Message: fmt.Sprintf("The next-state functions are not checked against the %s language: the %s glue does not answer lint_function, so atom-not-in-language does not run on the posts.", r.Language, r.Language)}}
 }
