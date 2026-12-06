@@ -201,6 +201,31 @@ done --> done : retry
 	}
 }
 
+func TestPlainRefusesAGuardOnAnEndEdge(t *testing.T) {
+	// Setup
+	parser := newParser(`@startuml
+state "Busy" as busy
+state "Done" as done
+[*] --> busy
+busy --> done : finish
+done --> [*] : ok
+@enduml
+`)
+
+	// Execute
+	_, err := parser.parse()
+
+	// Assert
+	if err == nil {
+		t.Fatal("parseAccepting() error = nil, want the guard on the end edge refused (#442)")
+	}
+	if want := "guard the edges into done"; !strings.Contains(err.Error(), want) {
+		t.Errorf("parseAccepting() error = %q, want it to say %q", err, want)
+	}
+
+	// Teardown: no resources to release.
+}
+
 func TestParseCommentsAndTypedStateVars(t *testing.T) {
 	// Setup
 	parser := newParser(`@startuml /' diagram comment '/ "Example /' name '/"
