@@ -1,9 +1,12 @@
 package svg
 
 import (
+	"bytes"
 	"embed"
 	"fmt"
+	"io"
 	"os"
+	"os/exec"
 	"path/filepath"
 )
 
@@ -29,4 +32,30 @@ func WriteScript(dir string) (string, error) {
 		}
 	}
 	return filepath.Join(dir, ScriptEntry), nil
+}
+
+// RenderBy writes the laid-out drawing as SVG by the script, run by the
+// JavaScript runtime whose command line, split into words, is jsCmd: the
+// path of the script's entry is added as its last word, the drawing is given
+// on its standard input, and what it writes on its standard error goes to
+// stderr.
+func RenderBy(jsCmd []string, drawing []byte, stderr io.Writer) ([]byte, error) {
+	dir, err := os.MkdirTemp("", "csdflayoutsvg-")
+	if err != nil {
+		return nil, fmt.Errorf("svg.RenderBy: %w", err)
+	}
+	defer os.RemoveAll(dir)
+	entry, err := WriteScript(dir)
+	if err != nil {
+		return nil, fmt.Errorf("svg.RenderBy: %w", err)
+	}
+	var out bytes.Buffer
+	cmd := exec.Command(jsCmd[0], append(jsCmd[1:], entry)...)
+	cmd.Stdin = bytes.NewReader(drawing)
+	cmd.Stdout = &out
+	cmd.Stderr = stderr
+	if err := cmd.Run(); err != nil {
+		return nil, fmt.Errorf("the JavaScript runtime -js-cmd names, %q, failed: %v", jsCmd[0], err)
+	}
+	return out.Bytes(), nil
 }
