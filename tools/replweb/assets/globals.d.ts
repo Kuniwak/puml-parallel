@@ -192,26 +192,36 @@ interface Ctx {
   renderHistory(): void;
   pendingEntry(choice: SessionState["choice"], n: number, pending: Pending): HTMLElement;
 
+  // clauses.ts
+  clause(text: string, noneId: string): string;
+  shownProse(): Prose | null;
+  proseOfEdge(src: string, index: number): ProseClauses | null;
+  proseOfEnd(src: string, index: number): ProseClauses | null;
+  proseOfPending(pending: Pending): ProseClauses | null;
+  clauseRows(keys: ClauseKey[], formal: FormalClauses, written: ProseClauses | null, names: Names | null): [string, string | Node][];
+  namesOf(vars: string[], event?: string | null): Names;
+  origin(dollar: string, name: string, primed: string | undefined, names: Names): string;
+  marked(text: string, names: Names): HTMLElement;
+  markedLines(lines: Conjunct[], names: Names, and: string): HTMLElement;
+  markedName(name: string, from: string): HTMLElement;
+  markedNames(vars: string[], names: Names): HTMLElement;
+  formalClauses(keys: ClauseKey[], formal: FormalClauses, written: ProseClauses | null): HTMLElement | null;
+  stateVars(state: { values?: { name: string }[] }): string[];
+
   // still JavaScript
   centreOnStep: Loose;
   changesOf: Loose;
   changesTable: Loose;
-  clauseRows: Loose;
   edited: Loose;
   focusLines: Loose;
   focusOn: Loose;
-  formalClauses: Loose;
   instancesEditor: Loose;
   isInstance: Loose;
   localStateLabel: Loose;
   markHovered: Loose;
-  namesOf: Loose;
   paramsView: Loose;
   pieceColour: Loose;
   possible: Loose;
-  proseOfEdge: Loose;
-  proseOfEnd: Loose;
-  proseOfPending: Loose;
   redrawChoice: Loose;
   refused: Loose;
   renderControls: Loose;
@@ -222,7 +232,6 @@ interface Ctx {
   setView: Loose;
   showBlocks: Loose;
   showCurrent: Loose;
-  stateVars: Loose;
   valuesList: Loose;
   varEditor: Loose;
   variableView: Loose;
@@ -232,10 +241,30 @@ interface Ctx {
 // DomParts are the parts dom.ts adds to Ctx; HistoryParts history.ts's.
 type DomParts = Pick<Ctx, "el" | "show" | "tNodes" | "helpButton" | "stateChip" | "eventChip" | "fieldPart" | "fieldChip" | "clausesList" | "isMap">;
 type HistoryParts = Pick<Ctx, "shownBeside" | "renderHistory" | "pendingEntry">;
+type ClausesParts = Pick<Ctx, "clause" | "shownProse" | "proseOfEdge" | "proseOfEnd" | "proseOfPending" | "clauseRows" | "namesOf" | "origin" | "marked" | "markedLines" | "markedName" | "markedNames" | "formalClauses" | "stateVars">;
+
+// ClauseKey names a clause of an edge.
+type ClauseKey = "guard" | "post";
+
+// FormalClauses are the engine's clauses of an edge, the post with its
+// frame.
+interface FormalClauses {
+  guard?: string;
+  post?: string;
+  post_frame?: Frame;
+}
+
+// Names are the names a clause may mention: the state variables and the
+// fields of the event.
+interface Names {
+  vars: Set<string>;
+  fields: Set<string>;
+}
 
 interface CsdfRepl {
   createDom(ctx: Ctx): DomParts;
   createHistory(ctx: Ctx): HistoryParts;
+  createClauses(ctx: Ctx): ClausesParts;
 }
 
 // WorkerSelf is the global of a Web Worker, as workerScope uses it.

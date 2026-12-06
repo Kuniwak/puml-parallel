@@ -29,7 +29,7 @@ interface PageConfig {
   python?: PythonConfig;
   go?: GoConfig;
   shapes?: unknown;
-  prose?: unknown;
+  prose?: Record<string, Prose>;
   index: DiagramIndex;
   table?: unknown;
   source: unknown;
@@ -59,4 +59,31 @@ interface IndexedLocalEdge {
   dst: string;
   channel: string;
   parallel?: number;
+}
+
+// Prose is the prose version of the diagram (-prose), in one language
+// (replweb.Prose): its clauses by the state each edge leaves, in order.
+interface Prose {
+  init_post: Spelled;
+  edges?: Record<string, ProseClauses[]>;
+  ends?: Record<string, Spelled[]>;
+  and: string;
+}
+
+interface ProseClauses {
+  guard?: Spelled;
+  post?: Spelled;
+}
+
+// Spelled is a clause as written: its text, and its lines, its conjuncts
+// (animation.Spelled).
+interface Spelled {
+  text: string;
+  lines: Conjunct[];
+}
+
+interface Conjunct {
+  text: string;
+  exists?: string;
+  body?: Conjunct[];
 }
