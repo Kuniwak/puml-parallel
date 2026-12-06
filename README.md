@@ -1198,6 +1198,38 @@ $ csdfircover universe -evaluator-module "csdfbmc.python_glue defs.py" d.json > 
 $ csdfircover traces d.json t/*.tsv | csdfcoverselect -universe u.jsonl -weights w.json
 ```
 
+## Finding witnesses
+
+The program of a model `csdfiremit` writes (see
+[Bounded model checking](#bounded-model-checking)) finds, with
+`--witness DIR`, a shortest trace covering each edge and each end of the
+diagram, the candidates of `csdfcoverselect`. It explores the model
+breadth first within `--max-states`, with `--jobs` as for the report, and
+keeps for each edge the trace that first takes it and for each state with
+an end edge the trace that first reaches it holding the end's guard:
+shortest in steps, ties broken by the order of exploration, alike with any
+`--jobs`. It writes them under DIR, new or empty, as trace TSVs of the
+column `event`: `start.tsv`, the empty trace, `edge-I.tsv` for the edge of
+index I of the IR and `end-S.tsv` for the end at the state S, and prints
+their paths as a TSV of the column `path`, which `csdfircover traces`
+reads by `-traces -`. An event is written as `csdftracechk` reads it,
+`channel?v!w`, with the value of each field, or its name when the value's
+text holds `?`, `!`, a quote or a tab; `tau` steps are left out. An edge
+no explored state takes is warned of on stderr, the exit status still 0;
+a model without the edge labels is refused with exit status 2.
+
+```console
+$ ./model/check --witness w --max-states 100000 | csdfircover traces d.json -traces - \
+  | csdfcoverselect -universe u.jsonl
+```
+
+The witnesses cover the `edge` and `start-end` items; they state no
+refusal and are not chosen for `guard` items. `csdfircover traces` judges
+them with every guard true: a trace may have several runs there, and the
+steps after its last event are no part of a run, so a witness of a `tau`
+edge or of an end reached through `tau` steps covers it only when the
+trace's runs take it before an event.
+
 ## Refinement
 
 `csdfrefinement` compiles a refinement proof obligation for two CSDF diagrams and exits 0.
@@ -1347,7 +1379,8 @@ the input functions it is asked of with its DEFS, built with `$CSDF_GO` and
 kept under `$CSDF_CACHE/csdfglue-go`. It also answers `emit` with a Go
 module of the diagram's model that `go build` builds in its directory,
 whose program explores the model with `--max-states` and `--jobs` and
-prints csdfirbmc's JSON report, refusing every other option
+prints csdfirbmc's JSON report, or with `--witness DIR` writes witnesses
+(see [Finding witnesses](#finding-witnesses)), refusing every other option
 (docs/GO_GLUE.md, The command csdfglue-go):
 
 ```console

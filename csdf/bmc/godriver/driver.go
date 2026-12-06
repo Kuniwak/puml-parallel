@@ -46,6 +46,7 @@ func (r refused) isSet() bool      { return *r.given }
 type options struct {
 	maxStates int
 	jobs      int
+	witness   string
 }
 
 func parse(args []string, stderr io.Writer) (*options, error) {
@@ -54,6 +55,7 @@ func parse(args []string, stderr io.Writer) (*options, error) {
 	fs.SetOutput(stderr)
 	fs.IntVar(&o.maxStates, "max-states", report.DefaultMaxStates, "stop after this many states")
 	fs.IntVar(&o.jobs, "jobs", 1, "explore the states in this many goroutines; the report is the same")
+	fs.StringVar(&o.witness, "witness", "", "write under this directory, new or empty, a shortest trace covering each edge and each end, as csdftracechk reads a trace, in place of the report; needs the edge labels")
 	var json bool
 	fs.BoolVar(&json, "json", true, "print the report as JSON, the only form the driver prints")
 	given := make([]refused, len(unsupported))
@@ -87,7 +89,9 @@ func parse(args []string, stderr io.Writer) (*options, error) {
 // Main explores m by args, csdfirbmc's options of the exploration, needs
 // saying the parts the checks data needs of m, and prints the report to
 // stdout; the exit status: 0 when it found nothing, 1 when it found a
-// deadlock or a broken invariant, 2 when it could not explore.
+// deadlock or a broken invariant, 2 when it could not explore. With
+// --witness it writes the witnesses of m in place of the report
+// (writeWitnesses), with the exit status 0 unless it could not.
 func Main(args []string, stdout, stderr io.Writer, m model.Model, needs model.Needs) int {
 	o, err := parse(args, stderr)
 	if err == nil {
@@ -96,6 +100,9 @@ func Main(args []string, stdout, stderr io.Writer, m model.Model, needs model.Ne
 	if err != nil {
 		fmt.Fprintln(stderr, err)
 		return 2
+	}
+	if o.witness != "" {
+		return mainWitness(o, stdout, stderr, m)
 	}
 	r, err := Explore(m, o.maxStates, o.jobs)
 	if err != nil {
