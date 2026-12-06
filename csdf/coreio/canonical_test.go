@@ -39,6 +39,31 @@ func TestCanonicalOrdersStatesAndEdgesAsTheOldToolsPrinted(t *testing.T) {
 	}
 }
 
+func TestCanonicalOrdersTheEndEdgesBySourceThenGuard(t *testing.T) {
+	// Setup
+	d := &core.Diagram{
+		States: []string{"a", "b"},
+		Init:   "a",
+		Ends: []core.End{
+			{Src: "b"},
+			{Src: "a", Guard: mustParse(t, "$v < 2")},
+			{Src: "a", Guard: mustParse(t, "$v < 1")},
+		},
+	}
+	want := []core.End{d.Ends[2], d.Ends[1], d.Ends[0]}
+
+	// Execute
+	got, err := Canonical(d)
+
+	// Assert
+	if err != nil {
+		t.Fatal(err)
+	}
+	if diff := cmp.Diff(want, got.Ends, sameClauses); diff != "" {
+		t.Errorf("Ends (-want +got):\n%s", diff)
+	}
+}
+
 func TestWriteCanonical(t *testing.T) {
 	cases := []struct {
 		name    string

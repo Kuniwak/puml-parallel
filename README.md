@@ -371,7 +371,7 @@ of its input.
 
 `csdfsort` applies that same canonical order to a hand-written diagram without
 changing its meaning: states are ordered by id, transitions by source, event,
-destination, guard, then post. The start edge stays first and the end edge last.
+destination, guard, then post. The start edge stays first and the end edges last, ordered by source.
 The declaration order of the state variables is authored meaning, so it is
 preserved.
 It prints the diagram in the same order and rendering as `csdfhide`, clauses in
