@@ -1528,9 +1528,10 @@ its index, for an edge that records no line); edges that differ only in
 where they were written, their origins included, are one item, named by the
 first, and `universe` warns of them, naming every edge of the group. The criterion `start-end` lists the start edge and the end edges of each state, which a
 trace covers when it ends in that state. `universe` also lists `refusal`, each
-event a stable state has no edge for, as `state refuses label`. A refusal
-the trace states in its `refuse` column covers `S refuses e` when `e` is one
-of its events and `S`, a stable state the diagram may be in after its prefix
+event a stable state has no edge for, as `state refuses event`: an event per
+shape, spelled and sorted as `csdfevents -fields` and `csdftranstable` spell
+and sort them. A refusal the trace states in its `refuse` column covers `S refuses e` when one of its events
+is performed by the edges of `e` (as `csdftracechk` matches a trace event) and `S`, a stable state the diagram may be in after its prefix
 (`tau` edges after the last event followed), has no edge for any of them;
 every run makes it there when `S` is the only stable state there. A refusal
 no stable state there makes, as when none is stable, covers nothing and is

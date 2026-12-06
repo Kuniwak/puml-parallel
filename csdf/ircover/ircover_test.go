@@ -112,6 +112,25 @@ func TestUniverseNamesAnEdgeWithNoLineByItsIndex(t *testing.T) {
 	}
 }
 
+func TestUniverseNamesARefusedEventAsCoreDiagramEventsDoes(t *testing.T) {
+	// Setup
+	d := read(t, "@startuml\nstate \"A\" as A\nstate \"B\" as B\nstate \"C\" as C\n[*] --> A\nC --> C : in?j\nA --> B : in?k\nB --> A : zz\nB --> B : aa\nnote as channels\n  channel in : Nat\nend note\n@enduml\n")
+
+	// Execute
+	var got []string
+	for _, k := range ircover.New(d).Universe() {
+		if k.Criterion == ircover.CriterionRefusal {
+			got = append(got, k.Item)
+		}
+	}
+
+	// Assert
+	want := []string{"A refuses aa", "A refuses zz", "B refuses in?k", "C refuses aa", "C refuses zz"}
+	if diff := cmp.Diff(want, got); diff != "" {
+		t.Error(diff)
+	}
+}
+
 func TestRowsTellApartEdgesWithNoLine(t *testing.T) {
 	// Setup
 	items := ircover.New(lineless(t))

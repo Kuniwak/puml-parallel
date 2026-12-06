@@ -279,7 +279,7 @@ func (it *Items) UnmadeRefusals(trace tracechk.Trace) []tracechk.Refusal {
 // refusalOf says whether k is the refusal item of s for an event of the
 // diagram some of events is.
 func (it *Items) refusalOf(k cover.Key, s string, events []string) bool {
-	for _, ev := range alphabet(it.d) {
+	for _, ev := range it.d.Events() {
 		if k == refusalKey(s, ev) && slices.ContainsFunc(events, func(x string) bool { return tracechk.Matches(ev, x) }) {
 			return true
 		}
@@ -322,9 +322,9 @@ func (it *Items) edgeKeyOf(e core.Edge) cover.Key {
 }
 
 // refusalKeys are, for each stable state of d (one with no tau edge), the
-// visible events of d it has no edge for, named "state refuses label".
-// Events of one shape (core.Event.SameShape) are one event, named by the
-// label of the first edge d lists for it.
+// visible events of d it has no edge for, named "state refuses event":
+// an event per shape, named and sorted as core.Diagram.Events names and
+// sorts them, as csdftranstable and csdfevents name them.
 func refusalKeys(d *core.Diagram) []cover.Key {
 	var keys []cover.Key
 	for _, s := range d.States {
@@ -337,7 +337,7 @@ func refusalKeys(d *core.Diagram) []cover.Key {
 		if slices.ContainsFunc(out, func(e core.Edge) bool { return e.Event.Channel == core.Tau }) {
 			continue
 		}
-		for _, ev := range alphabet(d) {
+		for _, ev := range d.Events() {
 			if !slices.ContainsFunc(out, func(e core.Edge) bool { return e.Event.SameShape(ev) }) {
 				keys = append(keys, refusalKey(s, ev))
 			}
@@ -346,20 +346,8 @@ func refusalKeys(d *core.Diagram) []cover.Key {
 	return keys
 }
 
-// alphabet are the visible events of d, one per shape
-// (core.Event.SameShape): the event of the first edge d lists for it.
-func alphabet(d *core.Diagram) []core.Event {
-	var events []core.Event
-	for _, e := range d.Edges {
-		if e.Event.Channel != core.Tau && !slices.ContainsFunc(events, e.Event.SameShape) {
-			events = append(events, e.Event)
-		}
-	}
-	return events
-}
-
 // refusalKey is the item that the state s refuses ev, named "s refuses
-// label", ev an event of alphabet.
+// event", ev an event of core.Diagram.Events.
 func refusalKey(s string, ev core.Event) cover.Key {
 	return cover.Key{Criterion: CriterionRefusal, Item: s + " refuses " + ev.Label()}
 }
