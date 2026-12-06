@@ -6,13 +6,16 @@ import (
 	"fmt"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
+	"github.com/Kuniwak/puml-parallel/v14/lintreport"
+	"github.com/Kuniwak/puml-parallel/v14/puml/layoutsync"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 )
 
 type Options struct {
-	Common  *tools.CommonOptions
-	Bytes   []byte
-	Rewrite bool
+	Common    *tools.CommonOptions
+	Bytes     []byte
+	Rewrite   bool
+	ListRules bool
 }
 
 // CommonOptions returns the parsed common options.
@@ -37,14 +40,11 @@ A line of the source read but not drawn, such as skinparam, is warned of
 on standard error, as pumllayout does. A file argument, a "-" argument, and
 standard input are all equivalent.
 
-The rules, each an ERROR:
+The rules, each an ERROR (also printed by pumllayoutsync -list-rules):
 
-  state-not-drawn      the source has a state the drawing does not draw
-  state-not-in-source  the drawing draws a state the source does not have
-  edge-not-drawn       the source has an edge the drawing does not draw
-  edge-not-in-source   the drawing draws an edge the source does not have
-  edge-label-outdated  the drawing draws an edge of the source with another label
-
+`)
+			_ = lintreport.WriteCatalog(w, "  ", layoutsync.Catalog()) // the usage has nowhere to report a failed write
+			fmt.Fprintf(w, `
 With -rewrite, it writes instead the drawing made to agree with its source,
 as JSON, moving as little as it can: what the source lacks is removed,
 moving nothing else; a label outdated is replaced where it was; and what the
@@ -65,6 +65,7 @@ Examples:
 `)
 		}
 
+		listRules := flags.Bool("list-rules", false, "list the rules and exit")
 		rewrite := flags.Bool("rewrite", false, "write the drawing made to agree with its source instead of what differs")
 		var commonRawOpts tools.CommonRawOptions
 		tools.DeclareCommonOptions(flags, &commonRawOpts)
@@ -81,6 +82,11 @@ Examples:
 		}
 		if commonOpts.Version {
 			return &Options{Common: tools.CommonOptionsVersion}, nil
+		}
+		// The catalog is about the tool and not about any input, so it does not
+		// wait on standard input.
+		if *listRules {
+			return &Options{Common: commonOpts, ListRules: true}, nil
 		}
 		_, bs, err := tools.ValidateArgsAsFileInput(flags.Args(), inout)
 		if err != nil {

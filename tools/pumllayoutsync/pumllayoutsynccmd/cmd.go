@@ -22,6 +22,9 @@ func NewMainFunc() cli.MainFunc[*Options] {
 			fmt.Fprintln(inout.Stdout, version.Version)
 			return nil
 		}
+		if opts.ListRules {
+			return lintreport.WriteCatalog(inout.Stdout, "", layoutsync.Catalog())
+		}
 		doc, err := layout.Read(opts.Bytes)
 		if err != nil {
 			return &tools.ExitStatusError{Status: 2, Message: err.Error()}

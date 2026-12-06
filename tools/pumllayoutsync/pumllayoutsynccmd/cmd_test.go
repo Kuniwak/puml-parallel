@@ -7,6 +7,7 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/puml/layout"
+	"github.com/Kuniwak/puml-parallel/v14/puml/layoutsync"
 	"github.com/Kuniwak/puml-parallel/v14/puml/state"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/google/go-cmp/cmp"
@@ -126,5 +127,31 @@ func TestNewMainFuncWarnsOfTheLinesOfTheSourceNotDrawnAsPumllayoutDoes(t *testin
 		if !strings.Contains(stderr, "Warning: line 2: not drawn: skinparam backgroundColor red") {
 			t.Errorf("%v: want the warning pumllayout writes, got %q", args, stderr)
 		}
+	}
+}
+
+func TestNewMainFuncListsEveryRuleOfTheCatalog(t *testing.T) {
+	tests := map[string]struct {
+		args   []string
+		indent string
+		output func(stdout, stderr string) string
+	}{
+		"-list-rules, reading no input": {args: []string{"-list-rules"}, output: func(stdout, _ string) string { return stdout }},
+		"the usage":                     {args: []string{"-h"}, indent: "  ", output: func(_, stderr string) string { return stderr }},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			status, stdout, stderr := run(t, tt.args, "")
+
+			if status != 0 {
+				t.Errorf("want 0, got %d: %s", status, stderr)
+			}
+			for _, rule := range layoutsync.Catalog() {
+				want := "\n" + tt.indent + rule.ID + ": " + rule.Description + "\n"
+				if got := "\n" + tt.output(stdout, stderr); !strings.Contains(got, want) {
+					t.Errorf("want %q, got %q", want, got)
+				}
+			}
+		})
 	}
 }
