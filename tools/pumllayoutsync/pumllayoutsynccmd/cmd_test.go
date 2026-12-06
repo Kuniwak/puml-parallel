@@ -1,6 +1,7 @@
 package pumllayoutsynccmd
 
 import (
+	"encoding/csv"
 	"encoding/json"
 	"strings"
 	"testing"
@@ -24,8 +25,8 @@ func run(t *testing.T, args []string, stdin string) (int, string, string) {
 	return status, spy.Stdout.String(), spy.Stderr.String()
 }
 
-// drawing is the drawing of drawn, carrying src as its source, as JSON.
-func drawing(t *testing.T, drawn, src string) string {
+// drawn is the drawing of drawn, carrying src as its source.
+func drawn(t *testing.T, drawn, src string) layout.Doc {
 	t.Helper()
 	d, err := state.Parse("", []byte(drawn), nil)
 	if err != nil {
@@ -33,6 +34,12 @@ func drawing(t *testing.T, drawn, src string) string {
 	}
 	doc := layout.Layout(d, layout.Options{})
 	doc.Source = &layout.Source{Text: src}
+	return doc
+}
+
+// asJSON is doc as pumllayout writes it.
+func asJSON(t *testing.T, doc layout.Doc) string {
+	t.Helper()
 	raw, err := json.Marshal(doc)
 	if err != nil {
 		t.Fatal(err)
@@ -40,57 +47,75 @@ func drawing(t *testing.T, drawn, src string) string {
 	return string(raw)
 }
 
-const header = "file\tstart_line\tend_line\trule\tseverity\tmessage\n"
-
-func TestNewMainFuncFindsNothingInADrawingOfItsSource(t *testing.T) {
-	status, out, stderr := run(t, nil, drawing(t, source, source))
-	if status != 0 {
-		t.Fatalf("want 0, got %d: %s", status, stderr)
-	}
-	if out != header {
-		t.Errorf("want the header alone, got %q", out)
-	}
+// drawing is the drawing of drawn, carrying src as its source, as JSON.
+func drawing(t *testing.T, d, src string) string {
+	t.Helper()
+	return asJSON(t, drawn(t, d, src))
 }
 
-func TestNewMainFuncTellsEachMismatchAsAnError(t *testing.T) {
-	edited := "@startuml\n[*] --> a\na --> b : went\nb --> c\n@enduml\n"
-	status, out, _ := run(t, nil, drawing(t, source, edited))
-	if status != 1 {
-		t.Errorf("want 1, got %d", status)
+// findings are the rows of the TSV out, the header checked and left out,
+// each told by its lines, rule and severity.
+func findings(t *testing.T, out string) []string {
+	t.Helper()
+	r := csv.NewReader(strings.NewReader(out))
+	r.Comma = '\t'
+	records, err := r.ReadAll()
+	if err != nil {
+		t.Fatalf("the output is no TSV: %v\n%s", err, out)
+	}
+	if len(records) == 0 || strings.Join(records[0], "\t")+"\n" != header {
+		t.Fatalf("the output has no header: %q", out)
 	}
 	var got []string
-	for _, line := range strings.Split(strings.TrimSuffix(out, "\n"), "\n")[1:] {
-		cols := strings.Split(line, "\t")
-		got = append(got, strings.Join(cols[1:5], " "))
+	for _, rec := range records[1:] {
+		got = append(got, strings.Join(rec[1:5], " "))
 	}
-	want := []string{
-		"4 4 state-not-drawn ERROR",
-		"4 4 edge-not-drawn ERROR",
-		"3 3 edge-label-outdated ERROR",
-	}
-	if diff := cmp.Diff(want, got); diff != "" {
-		t.Errorf("findings mismatch (-want +got):\n%s", diff)
-	}
+	return got
 }
 
-func TestNewMainFuncTellsWhatTheSourceLacksAtTheLineTheDrawingSays(t *testing.T) {
-	status, out, _ := run(t, nil, drawing(t, source, "@startuml\n[*] --> a\n@enduml\n"))
-	if status != 1 {
-		t.Errorf("want 1, got %d", status)
+const header = "file\tstart_line\tend_line\trule\tseverity\tmessage\n"
+
+func TestNewMainFuncTellsHowTheDrawingDiffersFromItsSource(t *testing.T) {
+	tests := map[string]struct {
+		src    string
+		status int
+		want   []string
+	}{
+		"nothing, the source drawn": {src: source, status: 0},
+		"each mismatch as an error, at its line in the source": {
+			src:    "@startuml\n[*] --> a\na --> b : went\nb --> c\n@enduml\n",
+			status: 1,
+			want:   []string{"4 4 state-not-drawn ERROR", "4 4 edge-not-drawn ERROR", "3 3 edge-label-outdated ERROR"},
+		},
+		"what the source lacks at the line the drawing says": {
+			src:    "@startuml\n[*] --> a\n@enduml\n",
+			status: 1,
+			want:   []string{"3 3 state-not-in-source ERROR", "3 3 edge-not-in-source ERROR"},
+		},
 	}
-	for _, rule := range []string{"\t3\t3\tstate-not-in-source\tERROR\t", "\t3\t3\tedge-not-in-source\tERROR\t"} {
-		if !strings.Contains(out, rule) {
-			t.Errorf("want %q in\n%s", rule, out)
-		}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			stdin := drawing(t, source, tt.src)
+
+			status, out, stderr := run(t, nil, stdin)
+
+			if status != tt.status {
+				t.Errorf("want %d, got %d: %s", tt.status, status, stderr)
+			}
+			if diff := cmp.Diff(tt.want, findings(t, out)); diff != "" {
+				t.Errorf("findings mismatch (-want +got):\n%s", diff)
+			}
+		})
 	}
 }
 
 func TestNewMainFuncRefuses(t *testing.T) {
-	noSource := strings.Replace(drawing(t, source, source), `,"source":`, `,"x":`, 1)
+	noSource := drawn(t, source, source)
+	noSource.Source = nil
 	tests := map[string]struct{ stdin, want string }{
 		"no JSON":                      {stdin: "@startuml\n@enduml\n", want: "JSON"},
 		"another version":              {stdin: `{"kind": "puml-layout", "version": 1}`, want: "reads version 2"},
-		"a drawing without its source": {stdin: noSource, want: "lay it out again with pumllayout"},
+		"a drawing without its source": {stdin: asJSON(t, noSource), want: "lay it out again with pumllayout"},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
@@ -103,17 +128,33 @@ func TestNewMainFuncRefuses(t *testing.T) {
 	}
 }
 
-func TestNewMainFuncRewritesTheDrawingToAgreeWithItsSource(t *testing.T) {
-	edited := "@startuml\n[*] --> a\na --> b : went\nb --> c\n@enduml\n"
+const edited = "@startuml\n[*] --> a\na --> b : went\nb --> c\n@enduml\n"
+
+// rewritten is the drawing of source rewritten to agree with edited.
+func rewritten(t *testing.T) string {
+	t.Helper()
 	status, out, stderr := run(t, []string{"-rewrite"}, drawing(t, source, edited))
 	if status != 0 {
 		t.Fatalf("want 0, got %d: %s", status, stderr)
 	}
+	return out
+}
+
+func TestNewMainFuncRewritesTheDrawingToAgreeWithItsSource(t *testing.T) {
+	out := rewritten(t)
+
 	status, lint, _ := run(t, nil, out)
+
 	if status != 0 || lint != header {
 		t.Errorf("the drawing rewritten does not agree with its source: %d %q", status, lint)
 	}
+}
+
+func TestNewMainFuncRewritesADrawingRewrittenIntoItself(t *testing.T) {
+	out := rewritten(t)
+
 	status, again, _ := run(t, []string{"-rewrite"}, out)
+
 	if status != 0 || again != out {
 		t.Errorf("rewriting again changed the drawing: %d\n%s\n%s", status, out, again)
 	}
