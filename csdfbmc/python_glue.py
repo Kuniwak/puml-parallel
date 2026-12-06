@@ -124,12 +124,21 @@ class Glue:
         definition; None when it is not so."""
         if role not in ("guard", "post"):
             raise ValueError(f"lint asks of an atom in the role 'guard' or 'post', not {role!r}")
-        try:
-            source, names = _atom_source(atom)
-            _check_atom(source)
+
+        def shape(source: str, names: list[str]) -> None:
             if role == "post":
                 primed = [n for n, p in zip(names, atom["primed"]) if p]
                 _post_shape(source, primed, [n for n in names if n not in primed])
+        return self._why_not_read(atom, shape)
+
+    def _why_not_read(self, atom: dict, shape: Callable[[str, list[str]], None]) -> str | None:
+        """Why the atom is not Python of the pure subset, of the shape shape
+        checks, or reads a name that is neither a hole, a builtin nor a
+        definition; None when it is not so."""
+        try:
+            source, names = _atom_source(atom)
+            _check_atom(source)
+            shape(source, names)
         except SyntaxError as e:
             return f"SyntaxError: {e.msg}"
         except (PurityError, ValueError) as e:
