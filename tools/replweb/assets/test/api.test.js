@@ -5,7 +5,7 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { pageOf, open, closeAll, waitFor, drawn } = require("./harness.js");
+const { pageOf, open, closeAll, waitFor, drawn } = require("./harness.mts");
 
 test.afterEach(closeAll);
 

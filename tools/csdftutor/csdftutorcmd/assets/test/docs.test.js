@@ -5,7 +5,7 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { tutorialOf, open, closeAll, waitFor } = require("../../../../replweb/assets/test/harness.js");
+const { tutorialOf, open, closeAll, waitFor } = require("../../../../replweb/assets/test/harness.mts");
 
 test.afterEach(closeAll);
 

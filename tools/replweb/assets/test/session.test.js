@@ -4,8 +4,8 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { createSession, nextToAsk, admitsKey } = require("../session.ts");
-const { engine, diagramConfig } = require("./engine.js");
-const { waitFor, lineOf } = require("./harness.js");
+const { engine, diagramConfig } = require("./engine.mts");
+const { waitFor, lineOf } = require("./harness.mts");
 
 const VENDING = "examples/csdfparallel/vending_machine.puml";
 

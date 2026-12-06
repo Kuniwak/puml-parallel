@@ -4,7 +4,7 @@
   "description": "Tests of the TypeScript of the web pages (tools/replweb/assets), type-checked by tsc, and of the TypeScript renderer of laid-out drawings (puml/svg), run with node --test.",
   "type": "commonjs",
   "scripts": {
-    "test": "tsc -p tools/replweb/assets/test && node --test --test-global-setup=tools/replweb/assets/test/setup.js \"tools/**/*.test.js\" \"tools/**/*.test.mts\" \"puml/**/*.test.ts\""
+    "test": "tsc -p tools/replweb/assets/test && node --test --test-global-setup=tools/replweb/assets/test/setup.mts \"tools/**/*.test.js\" \"tools/**/*.test.mts\" \"puml/**/*.test.ts\""
   },
   "devDependencies": {
     "@types/jsdom": "30.0.0",

@@ -6,7 +6,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
-const { pageOf, open, closeAll, waitFor, lineOf, drawn, ROOT } = require("./harness.js");
+const { pageOf, open, closeAll, waitFor, lineOf, drawn, ROOT } = require("./harness.mts");
 
 const VENDING = "examples/csdfparallel/vending_machine.puml";
 const USER = "examples/csdfpromote/local/USER.puml";
