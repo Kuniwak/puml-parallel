@@ -47,14 +47,13 @@ func TestBaseOf(t *testing.T) {
 		base coreio.Base
 		want string
 	}{
-		"of the tree":  {base: coreio.BaseOfTree(), want: "dir"},
-		"a given one":  {base: coreio.BaseDir("elsewhere"), want: "elsewhere"},
-		"the zero one": {base: coreio.Base{}, want: ""},
+		"of the tree": {base: coreio.BaseOfTree(), want: "dir"},
+		"a given one": {base: coreio.BaseDir("elsewhere"), want: "elsewhere"},
 	}
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {
-			if got := c.base.Of(tree); got != c.want {
-				t.Errorf("Of() = %q, want %q", got, c.want)
+			if got := c.base(tree); got != c.want {
+				t.Errorf("base() = %q, want %q", got, c.want)
 			}
 		})
 	}
