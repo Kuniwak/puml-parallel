@@ -44,7 +44,9 @@ type Match struct {
 type Ends struct{ From, To string }
 
 // EndsOf are the ends of link, by names, the qualified names of the groups
-// of its drawing by ID (Doc.Names).
+// of its drawing by ID (Doc.Names); an end names does not hold, of a link
+// at a group the drawing does not draw, is "" (Compare refuses such a
+// drawing).
 func EndsOf(names map[string]string, link Group) Ends {
 	return Ends{From: names[link.From], To: names[link.To]}
 }
@@ -65,9 +67,10 @@ func (m Mismatch) Relabelled() []Match {
 
 // Compare is how doc differs from its source, the groups of Missing and of
 // Matched's Source those of the outline of the source: the source is read,
-// not laid out, so that comparing is quick however large the drawing. A state is matched by its qualified name; a link by the
-// names of its ends, first with a link of the same label, then, of those
-// left, in the order written.
+// not laid out, so that comparing is quick however large the drawing. A
+// state is matched by its qualified name; a link by the names of its ends,
+// first with a link of the same label, then, of those left, in the order
+// written.
 func Compare(doc Doc) (Mismatch, error) {
 	m, _, _, err := compared(doc)
 	return m, err
@@ -88,11 +91,11 @@ func compared(doc Doc) (Mismatch, Doc, *state.Diagram, error) {
 	}
 	fresh := Outline(d)
 	m := Mismatch{Warnings: d.Warnings}
-	drawnStates, err := statesOf(doc)
+	drawnStates, err := doc.StatesByName()
 	if err != nil {
 		return Mismatch{}, Doc{}, nil, fmt.Errorf("layout.Compare: %w", err)
 	}
-	freshStates, err := statesOf(fresh)
+	freshStates, err := fresh.StatesByName()
 	if err != nil {
 		return Mismatch{}, Doc{}, nil, fmt.Errorf("layout.Compare: the source: %w", err)
 	}
@@ -111,7 +114,7 @@ func compared(doc Doc) (Mismatch, Doc, *state.Diagram, error) {
 			m.Extra = append(m.Extra, Item{Group: g})
 		}
 	}
-	drawnLinks, freshLinks := linksByEnds(doc), linksByEnds(fresh)
+	drawnLinks, freshLinks := doc.LinksByEnds(), fresh.LinksByEnds()
 	for _, e := range endsInOrder(fresh) {
 		missing, extra, matched := matchLinks(drawnLinks[e], freshLinks[e])
 		m.Missing = append(m.Missing, items(missing, e)...)
@@ -160,11 +163,11 @@ func matchable(doc Doc) error {
 	return nil
 }
 
-// statesOf are the states doc draws by their qualified names, refused when
-// it draws one twice, which no state can be matched with.
-func statesOf(doc Doc) (map[string]Group, error) {
+// StatesByName are the states d draws by their qualified names, refused
+// when it draws one twice, which no state can be matched with.
+func (d Doc) StatesByName() (map[string]Group, error) {
 	out := map[string]Group{}
-	for _, g := range doc.Groups {
+	for _, g := range d.Groups {
 		if !g.IsState() {
 			continue
 		}
@@ -185,12 +188,12 @@ func items(gs []Group, e Ends) []Item {
 	return out
 }
 
-// linksByEnds are the links of doc by their ends, each list in the order
-// the links are written.
-func linksByEnds(doc Doc) map[Ends][]Group {
-	names := doc.Names()
+// LinksByEnds are the links of d by their ends (EndsOf), each list in the
+// order the links are written.
+func (d Doc) LinksByEnds() map[Ends][]Group {
+	names := d.Names()
 	out := map[Ends][]Group{}
-	for _, g := range doc.Groups {
+	for _, g := range d.Groups {
 		if g.Class == svgclass.Link {
 			e := EndsOf(names, g)
 			out[e] = append(out[e], g)
@@ -273,7 +276,7 @@ func Mend(doc Doc) (Doc, Mismatch, error) {
 			g.File, g.Line = s.File, s.Line
 			if g.Class == svgclass.Link && g.Text() != s.Text() {
 				var err error
-				if g, err = relabelled(g, s); err != nil {
+				if g, err = g.Relabel(s); err != nil {
 					return Doc{}, Mismatch{}, fmt.Errorf("layout.Mend: %w", err)
 				}
 			}
@@ -286,10 +289,10 @@ func Mend(doc Doc) (Doc, Mismatch, error) {
 	return roundDoc(out), m, nil
 }
 
-// relabelled is the link g drawn with the label of s, the same link
-// outlined: where g's label was, else at the middle of g's line; an error
+// Relabel is the link g drawn with the label of s, the same link outlined
+// (Outline): where g's label was, else at the middle of g's line; an error
 // when g draws no line.
-func relabelled(g, s Group) (Group, error) {
+func (g Group) Relabel(s Group) (Group, error) {
 	drawn := slices.DeleteFunc(slices.Clone(g.Shapes), func(sh Shape) bool { return sh.Kind == "text" })
 	line := slices.IndexFunc(drawn, func(sh Shape) bool { return sh.Part == PartLine && sh.Kind == "path" })
 	if line < 0 {

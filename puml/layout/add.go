@@ -70,10 +70,10 @@ func add(doc *Doc, m Mismatch, fresh Doc, d *state.Diagram) error {
 		if !ok {
 			return fmt.Errorf("the edge %s: no group of the ID %q is drawn to draw it from or to", g.Ends, drawnOf[g.To])
 		}
-		l := straightLink(g.Group, from.Box, to.Box, loopsRight(*doc, from))
+		l := StraightLink(g.Group, from.Box, to.Box, loopsRight(*doc, from))
 		l.ID, l.From, l.To = ids.Next(g.ID), from.ID, to.ID
 		doc.Groups = append(doc.Groups, l)
-		grow(doc, l.Box)
+		*doc = doc.Fit(l.Box)
 	}
 	slices.SortStableFunc(doc.Groups, func(a, b Group) int { return classRank(a.Class) - classRank(b.Class) })
 	return nil
@@ -226,11 +226,11 @@ func loopsRight(doc Doc, st Group) float64 {
 	return out
 }
 
-// straightLink is the link g of the outline drawn straight from the box
-// from to the box to, its label beside the middle of its line; when from
+// StraightLink is the link g of an outline (Outline) drawn straight from
+// the box from to the box to, its label beside the middle of its line; when from
 // is to, out of the right side of the box and back, around whatever
 // reaches right to beyond, and its label right of that.
-func straightLink(g Group, from, to Rect, beyond float64) Group {
+func StraightLink(g Group, from, to Rect, beyond float64) Group {
 	var d []Seg
 	var tip, toward, mid Point
 	if from == to {
@@ -261,10 +261,11 @@ func straightLink(g Group, from, to Rect, beyond float64) Group {
 	return out
 }
 
-// grow makes doc large enough for r.
-func grow(doc *Doc, r Rect) {
-	doc.Width = max(doc.Width, r.X+r.W+margin)
-	doc.Height = max(doc.Height, r.Y+r.H+margin)
+// Fit is d made large enough for r and the margin around it.
+func (d Doc) Fit(r Rect) Doc {
+	d.Width = max(d.Width, r.X+r.W+margin)
+	d.Height = max(d.Height, r.Y+r.H+margin)
+	return d
 }
 
 // renamed is the new ID of id: the one given to it in drawnOf, else a new

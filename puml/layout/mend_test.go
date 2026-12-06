@@ -379,20 +379,20 @@ func TestMendAddsASelfLoopAroundTheLoopsOfItsState(t *testing.T) {
 
 func TestCompareRefusesADrawingItCannotMatchWithItsSource(t *testing.T) {
 	tests := map[string]struct {
-		edit   func(doc *Doc)
+		edit   func(t *testing.T, doc *Doc)
 		want   string
 		wantIs error
 	}{
 		"a drawing without its source": {
-			edit:   func(doc *Doc) { doc.Source = nil },
+			edit:   func(_ *testing.T, doc *Doc) { doc.Source = nil },
 			wantIs: ErrNoSource,
 		},
 		"a way the ranks go no drawing has": {
-			edit: func(doc *Doc) { doc.Direction = "BT" },
+			edit: func(_ *testing.T, doc *Doc) { doc.Direction = "BT" },
 			want: `"BT"`,
 		},
 		"a state drawn twice": {
-			edit: func(doc *Doc) {
+			edit: func(t *testing.T, doc *Doc) {
 				twice := stateNamed(t, *doc, "a")
 				twice.ID = "ent0099"
 				doc.Groups = append(doc.Groups, twice)
@@ -400,15 +400,15 @@ func TestCompareRefusesADrawingItCannotMatchWithItsSource(t *testing.T) {
 			want: `the state "a" twice`,
 		},
 		"a link from a state not drawn": {
-			edit: func(doc *Doc) { linkOf(doc).From = "ent0099" },
+			edit: func(_ *testing.T, doc *Doc) { linkOf(doc).From = "ent0099" },
 			want: `"ent0099"`,
 		},
 		"a link to a state not drawn": {
-			edit: func(doc *Doc) { linkOf(doc).To = "ent0099" },
+			edit: func(_ *testing.T, doc *Doc) { linkOf(doc).To = "ent0099" },
 			want: `"ent0099"`,
 		},
 		"a group of a class no drawing has": {
-			edit: func(doc *Doc) { doc.Groups[0].Class = "ghost" },
+			edit: func(_ *testing.T, doc *Doc) { doc.Groups[0].Class = "ghost" },
 			want: `"ghost"`,
 		},
 	}
@@ -416,7 +416,7 @@ func TestCompareRefusesADrawingItCannotMatchWithItsSource(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			// Setup
 			doc := drawnFrom(t, drawnSource)
-			tt.edit(&doc)
+			tt.edit(t, &doc)
 
 			// Execute
 			_, err := Compare(doc)
