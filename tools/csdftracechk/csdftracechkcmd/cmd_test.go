@@ -32,7 +32,7 @@ func TestNewMainFunc(t *testing.T) {
 			WantStdout: []string{
 				"# " + ok + ": ACCEPTED",
 				"$coins' holds only $coin",
-				`Obligation: ∃ coin coins'. "$_0 holds only $_1"(coins', coin)`,
+				`Obligation: ∃ coins@1 coin#1. "$_0 holds only $_1"(coins@1, coin#1)`,
 				"## Prompt",
 			},
 		},
@@ -42,8 +42,8 @@ func TestNewMainFunc(t *testing.T) {
 			WantStdout: []string{
 				": REJECTED",
 				"After the empty prefix (0 of 1 events) the diagram may be in a.",
-				"a is stable and has no edge for `reset`",
-				"visible events enabled at the refusing states: `insert?coin`",
+				"None of them has an edge for `reset`, so no run of the diagram performs the trace",
+				"visible events enabled at these states: `insert?coin`",
 			},
 		},
 		"every trace is reported and any rejection fails the run": {
@@ -68,40 +68,40 @@ func TestNewMainFunc(t *testing.T) {
 			Args:     []string{diagram, stripped},
 			WantExit: 1,
 		},
-		"-reading may accepts a trace one nondeterministic branch performs": {
-			Args:       []string{"-reading", "may", filepath.Join("testdata", "forked.puml"), filepath.Join("testdata", "pq.tsv")},
+		"a trace one nondeterministic branch performs is accepted": {
+			Args:       []string{filepath.Join("testdata", "forked.puml"), filepath.Join("testdata", "pq.tsv")},
 			WantExit:   0,
 			WantStdout: []string{": ACCEPTED when every guard is true", "### Run 1"},
 		},
-		"-reading must rejects a trace one nondeterministic branch refuses": {
-			Args:     []string{filepath.Join("testdata", "forked.puml"), filepath.Join("testdata", "pq.tsv")},
+		"-assume no-internal-refusal rejects a trace one nondeterministic branch refuses": {
+			Args:     []string{"-assume", "no-internal-refusal", filepath.Join("testdata", "forked.puml"), filepath.Join("testdata", "pq.tsv")},
 			WantExit: 1,
 		},
-		"-reading may rejects a trace no run performs": {
-			Args:       []string{"-reading", "may", filepath.Join("testdata", "forked.puml"), filepath.Join("testdata", "q.tsv")},
+		"a trace no run performs is rejected": {
+			Args:       []string{filepath.Join("testdata", "forked.puml"), filepath.Join("testdata", "q.tsv")},
 			WantExit:   1,
 			WantStdout: []string{": REJECTED", "so no run of the diagram performs the trace"},
 		},
 		"-expect absent exits 0 when no run performs the trace": {
-			Args:       []string{"-reading", "may", "-expect", "absent", filepath.Join("testdata", "forked.puml"), filepath.Join("testdata", "q.tsv")},
+			Args:       []string{"-expect", "absent", filepath.Join("testdata", "forked.puml"), filepath.Join("testdata", "q.tsv")},
 			WantExit:   0,
 			WantStdout: []string{": ABSENT"},
 		},
 		"-expect absent exits 1 when some trace is present whatever the clauses": {
-			Args:       []string{"-reading", "may", "-expect", "absent", filepath.Join("testdata", "forked.puml"), filepath.Join("testdata", "q.tsv"), filepath.Join("testdata", "pq.tsv")},
+			Args:       []string{"-expect", "absent", filepath.Join("testdata", "forked.puml"), filepath.Join("testdata", "q.tsv"), filepath.Join("testdata", "pq.tsv")},
 			WantExit:   1,
 			WantStdout: []string{": ABSENT", ": PRESENT\n", "every obligation above holds whatever the clauses"},
 			WantStderr: []string{"present"},
 		},
 		"-expect absent exits 0 when a trace is present only if its clauses hold": {
-			Args:       []string{"-reading", "may", "-expect", "absent", filepath.Join("testdata", "guarded.puml"), filepath.Join("testdata", "go.tsv")},
+			Args:       []string{"-expect", "absent", filepath.Join("testdata", "guarded.puml"), filepath.Join("testdata", "go.tsv")},
 			WantExit:   0,
 			WantStdout: []string{": PRESENT when every guard is true", "Absent iff: "},
 		},
-		"-expect absent under the must reading is refused": {
-			Args:       []string{"-expect", "absent", filepath.Join("testdata", "forked.puml"), filepath.Join("testdata", "q.tsv")},
+		"-expect absent with -assume no-internal-refusal is refused": {
+			Args:       []string{"-assume", "no-internal-refusal", "-expect", "absent", filepath.Join("testdata", "forked.puml"), filepath.Join("testdata", "q.tsv")},
 			WantExit:   1,
-			WantStderr: []string{"-reading may"},
+			WantStderr: []string{"-assume no-internal-refusal"},
 		},
 		"a malformed trace is an error naming the file": {
 			Args:       []string{diagram, diagram},

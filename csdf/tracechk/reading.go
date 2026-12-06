@@ -25,17 +25,6 @@ const (
 	ReadingMay
 )
 
-var readingNames = map[string]Reading{"must": ReadingMust, "may": ReadingMay}
-
-// ParseReading reads a -reading spelling: must or may.
-func ParseReading(s string) (Reading, error) {
-	r, ok := readingNames[s]
-	if !ok {
-		return 0, fmt.Errorf("unknown reading %q (want must or may)", s)
-	}
-	return r, nil
-}
-
 // Expect is what a report expects of a trace with its refusals.
 type Expect int
 

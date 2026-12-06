@@ -45,7 +45,7 @@ type RawOptions struct {
 func Declare(flags *flag.FlagSet) *RawOptions {
 	raw := &RawOptions{}
 	flags.StringVar(&raw.match, "match", string(tracechk.MatchNameExact), "how a trace event is looked up in the diagram: exact|prefix")
-	flags.StringVar(&raw.expect, "expect", "present", "what each trace with its refusals is expected to be: present|absent (absent needs -reading may)")
+	flags.StringVar(&raw.expect, "expect", "present", "what each trace is expected to be in the diagram: present|absent")
 	tools.DeclareTraceListOption(flags, &raw.traceList)
 	tools.DeclareCommonOptions(flags, &raw.common)
 	tools.DeclareLiftOptions(flags, &raw.glue)
@@ -54,9 +54,9 @@ func Declare(flags *flag.FlagSet) *RawOptions {
 }
 
 // Parse parses args on flags, on which Declare declared raw, and validates
-// the options under the reading the tool takes, which reading gives once the
-// flags are parsed.
-func Parse(flags *flag.FlagSet, raw *RawOptions, args []string, inout *cli.ProcInout, reading func() (tracechk.Reading, error)) (*Options, error) {
+// the options; mode gives, once the flags are parsed, the mode of the tool
+// under the expectation -expect names.
+func Parse(flags *flag.FlagSet, raw *RawOptions, args []string, inout *cli.ProcInout, mode func(tracechk.Expect) (tracechk.Mode, error)) (*Options, error) {
 	if err := flags.Parse(args); err != nil {
 		if errors.Is(err, flag.ErrHelp) {
 			return &Options{Common: tools.CommonOptionsHelp}, nil
@@ -76,15 +76,11 @@ func Parse(flags *flag.FlagSet, raw *RawOptions, args []string, inout *cli.ProcI
 	if err != nil {
 		return nil, fmt.Errorf("tracechkcli.Parse: %w", err)
 	}
-	r, err := reading()
-	if err != nil {
-		return nil, fmt.Errorf("tracechkcli.Parse: %w", err)
-	}
 	e, err := tracechk.ParseExpect(raw.expect)
 	if err != nil {
 		return nil, fmt.Errorf("tracechkcli.Parse: %w", err)
 	}
-	mode, err := tracechk.NewMode(r, e)
+	md, err := mode(e)
 	if err != nil {
 		return nil, fmt.Errorf("tracechkcli.Parse: %w", err)
 	}
@@ -101,7 +97,7 @@ func Parse(flags *flag.FlagSet, raw *RawOptions, args []string, inout *cli.ProcI
 	if err != nil {
 		return nil, fmt.Errorf("tracechkcli.Parse: %w", err)
 	}
-	return &Options{Glue: raw.glue, Common: commonOpts, Match: m, Mode: mode, Diagram: diagram, Traces: traces}, nil
+	return &Options{Glue: raw.glue, Common: commonOpts, Match: m, Mode: md, Diagram: diagram, Traces: traces}, nil
 }
 
 // NewMainFunc reads the diagram and the traces, refusing a trace accept
@@ -164,3 +160,26 @@ func violation(expect tracechk.Expect) string {
 		panic(fmt.Sprintf("tracechkcli: unknown expectation %d", expect))
 	}
 }
+
+// EventsUsage is the part of the usage of a trace checking tool on how a
+// trace event is looked up in the diagram and how traces are given.
+const EventsUsage = `Events are free-form text and their notation is not fixed, so the way a trace
+event is looked up in the diagram is one of two simple rules chosen by -match:
+
+  exact   the event's channel, and a field of each direction in order, each
+          ?x or !x with x the field's name or its value, which is not read:
+          "insert?coin" and "insert?3" are the event of insert?coin (default)
+  prefix  the channel and the first fields, stopping at their boundaries, so
+          a trace whose fields were stripped ("insert") matches insert?coin
+
+A value in a trace event may not hold ? or !, which mark its fields, and a
+marker needs a value after it: "insert?" matches nothing.
+
+Anything richer is best done to the trace beforehand, e.g. with sed or qhs. The
+diagram may be "-" for standard input; traces must be files. Too many traces
+for the command line can be listed in a TSV given by -traces, whose header is
+the single column "path" and whose every other row is the path of a trace TSV
+(relative to the working directory); it is read as a trace TSV is, is added to
+the trace arguments, and may be "-" for standard input unless the diagram is.
+
+`
