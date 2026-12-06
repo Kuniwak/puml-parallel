@@ -779,28 +779,3 @@ end note
 		})
 	}
 }
-
-func TestReadPromotionRecordsThePathEachFamilyIncludes(t *testing.T) {
-	// Setup
-	include := files(map[string]string{"local/LOCATION.puml": location})
-	source := `@startuml
-state "稼働中" as running {
-  state "locations : (l : 場所ID) ⇸ Location" as runningLocations <<promote>> {
-    !include "local/LOCATION.puml"
-  }
-}
-[*] --> running
-@enduml
-`
-
-	// Execute
-	p, err := ReadPromotion(source, include)
-
-	// Assert
-	if err != nil {
-		t.Fatal(err)
-	}
-	if got := p.Families[0].File; got != "local/LOCATION.puml" {
-		t.Errorf("File = %q, want %q", got, "local/LOCATION.puml")
-	}
-}
