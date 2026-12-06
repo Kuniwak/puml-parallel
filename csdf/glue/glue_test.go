@@ -1,7 +1,9 @@
 package glue_test
 
 import (
+	"encoding/json"
 	"io"
+	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -633,5 +635,33 @@ func TestPreludeAsksTheGlueForTheTextBeforeTheSkeletonsDeclarations(t *testing.T
 	}
 	if want := gluetest.Prelude("isabelle"); got != want {
 		t.Errorf("got %q, want %q", got, want)
+	}
+}
+
+func TestABindingReadsBackAsWritten(t *testing.T) {
+	cases := map[string]glue.Binding{
+		"no names":        {},
+		"names of values": {"n": value.Int(1), "s": value.Set(value.Bool(true))},
+	}
+	for name, b := range cases {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			text, err := json.Marshal(b)
+			if err != nil {
+				t.Fatal(err)
+			}
+			var got glue.Binding
+
+			// Execute
+			err = json.Unmarshal(text, &got)
+
+			// Assert
+			if err != nil {
+				t.Fatalf("json.Unmarshal(%s): %v", text, err)
+			}
+			if !maps.EqualFunc(got, b, value.Equal) {
+				t.Errorf("json.Unmarshal(%s) = %v; want %v", text, got, b)
+			}
+		})
 	}
 }
