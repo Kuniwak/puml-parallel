@@ -1,14 +1,14 @@
 package rendersheet
 
 import (
-	"encoding/json"
+	"errors"
 	"os"
 	"strings"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v14/puml/layout"
 	"github.com/Kuniwak/puml-parallel/v14/puml/state"
 	"github.com/Kuniwak/puml-parallel/v14/puml/svg"
+	"github.com/google/go-cmp/cmp"
 )
 
 func TestWriteSheetShowsEachDiagramWithWhatWasFound(t *testing.T) {
@@ -41,42 +41,18 @@ func TestWriteTheSheet(t *testing.T) {
 	if out == "" {
 		t.Skip("set CSDF_RENDER_SHEET to the file to write the sheet to")
 	}
-	entries := collect(t)
-	dirs := []state.Direction{state.TopToBottom, state.LeftToRight}
 	entry, err := svg.WriteScript(t.TempDir())
 	if err != nil {
 		t.Fatal(err)
 	}
+	var stderr strings.Builder
+	render := svg.RenderBy([]string{"node"}, entry, &stderr)
+	dirs := []state.Direction{state.TopToBottom, state.LeftToRight}
 	var rows []Row
-	for _, e := range entries {
-		row := Row{Name: e.Name()}
-		if e.Refused != nil {
-			row.Refused = e.Refused.Error()
-			rows = append(rows, row)
-			continue
-		}
-		d, err := state.Parse(e.Path, e.Source, e.Include)
+	for _, e := range collect(t) {
+		row, err := RowOf(e, dirs, render)
 		if err != nil {
-			row.Refused = err.Error()
-			rows = append(rows, row)
-			continue
-		}
-		for _, dir := range dirs {
-			doc := layout.Layout(d, layout.Options{Direction: dir})
-			raw, err := json.Marshal(doc)
-			if err != nil {
-				t.Fatal(err)
-			}
-			var stderr strings.Builder
-			drawing, err := svg.RenderBy([]string{"node"}, entry, &stderr)(raw)
-			if err != nil {
-				t.Fatalf("%s: %v: %s", e.Name(), err, stderr.String())
-			}
-			v := View{Direction: string(dir), SVG: string(drawing)}
-			for _, p := range layout.Check(doc) {
-				v.Problems = append(v.Problems, p.String())
-			}
-			row.Views = append(row.Views, v)
+			t.Fatalf("%v: %s", err, stderr.String())
 		}
 		rows = append(rows, row)
 	}
@@ -96,4 +72,44 @@ func TestWriteTheSheet(t *testing.T) {
 		}
 	}
 	t.Logf("wrote %s: %d diagrams, %d with a fault", out, len(rows), faulty)
+}
+
+func TestRowOf(t *testing.T) {
+	cases := []struct {
+		name  string
+		entry Entry
+		want  Row
+	}{
+		{
+			name:  "refused by csdfdecorate",
+			entry: Entry{Path: "a.puml", Variant: "decorated", Refused: errors.New("no")},
+			want:  Row{Name: "a.puml (decorated)", Refused: "no"},
+		},
+		{
+			name:  "drawn each way",
+			entry: Entry{Path: "b.puml", Variant: "as written", Source: []byte("@startuml\n[*] --> a\n@enduml\n")},
+			want: Row{Name: "b.puml (as written)", Views: []View{
+				{Direction: "TB", SVG: "<svg/>"},
+				{Direction: "LR", SVG: "<svg/>"},
+			}},
+		},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			// Setup
+			dirs := []state.Direction{state.TopToBottom, state.LeftToRight}
+			render := func([]byte) ([]byte, error) { return []byte("<svg/>"), nil }
+
+			// Execute
+			got, err := RowOf(c.entry, dirs, render)
+
+			// Assert
+			if err != nil {
+				t.Fatal(err)
+			}
+			if diff := cmp.Diff(c.want, got); diff != "" {
+				t.Errorf("RowOf (-want +got):\n%s", diff)
+			}
+		})
+	}
 }
