@@ -27,7 +27,8 @@ const Protocol = 3
 // Client is a glue started as a command, after its hello agreed on the
 // protocol.
 type Client struct {
-	cmd      *exec.Cmd
+	// wait waits for the glue to end once its input is closed.
+	wait     func() error
 	in       io.WriteCloser
 	out      *bufio.Scanner
 	language string
@@ -66,9 +67,20 @@ func Start(cmd *exec.Cmd) (*Client, error) {
 	if err := cmd.Start(); err != nil {
 		return nil, fmt.Errorf("glue.Start: cannot run the glue %s: %w", cmd.Path, err)
 	}
+	c, err := connect(in, out, cmd.Wait)
+	if err != nil {
+		return nil, fmt.Errorf("glue.Start: %w", err)
+	}
+	return c, nil
+}
+
+// connect greets the glue written to by in and read from by out, wait
+// waiting for it to end once in is closed; a glue that does not speak the
+// protocol is refused and stopped.
+func connect(in io.WriteCloser, out io.Reader, wait func() error) (*Client, error) {
 	sc := bufio.NewScanner(out)
 	sc.Buffer(make([]byte, 64*1024), 64*1024*1024)
-	c := &Client{cmd: cmd, in: in, out: sc}
+	c := &Client{wait: wait, in: in, out: sc}
 	var hello struct {
 		Language string   `json:"language"`
 		Protocol int      `json:"protocol"`
@@ -80,8 +92,9 @@ func Start(cmd *exec.Cmd) (*Client, error) {
 	}
 	if err := c.request(map[string]any{"op": "hello", "protocol": Protocol}, &hello); err != nil {
 		c.Close()
-		return nil, fmt.Errorf("glue.Start: %w", err)
+		return nil, err
 	}
+	var err error
 	switch {
 	case hello.Error != nil:
 		err = fmt.Errorf("the glue refused the hello: %s", *hello.Error)
@@ -90,7 +103,7 @@ func Start(cmd *exec.Cmd) (*Client, error) {
 	}
 	if err != nil {
 		c.Close()
-		return nil, fmt.Errorf("glue.Start: %w", err)
+		return nil, err
 	}
 	c.language, c.supports = hello.Language, hello.Supports
 	c.provides, c.markers, c.reads = hello.Provides, hello.Markers, hello.Reads
@@ -265,7 +278,7 @@ func (c *Client) Close() error {
 	c.in.Close()
 	for c.out.Scan() {
 	}
-	if err := c.cmd.Wait(); err != nil {
+	if err := c.wait(); err != nil {
 		return fmt.Errorf("glue.Client.Close: %w", err)
 	}
 	return nil
