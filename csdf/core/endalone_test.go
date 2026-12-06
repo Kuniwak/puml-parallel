@@ -132,3 +132,16 @@ func TestEndsAloneRefusesADoneHeldThatIsNotAStateThatOnlyTerminates(t *testing.T
 		})
 	}
 }
+
+func TestSourcesAreTheSourcesOfTheEdgesInTheirOrder(t *testing.T) {
+	// Setup
+	edges := []Edge{{Src: "b", Dst: "a"}, {Src: "a", Dst: "a"}, {Src: "b", Dst: "c"}}
+
+	// Execute
+	got := Sources(edges)
+
+	// Assert
+	if diff := cmp.Diff([]string{"b", "a", "b"}, got); diff != "" {
+		t.Errorf("Sources (-want +got):\n%s", diff)
+	}
+}
