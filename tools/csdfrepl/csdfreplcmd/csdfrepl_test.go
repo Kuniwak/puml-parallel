@@ -63,6 +63,16 @@ func TestEventDisplaysGolden(t *testing.T) {
 		{
 			name:   "EventDisplayStateGroup",
 			prompt: "state> ",
+			diagram: &core.Diagram{
+				States: []string{"review", "approved"},
+				Edges: []core.Edge{{
+					Src:   "review",
+					Dst:   "approved",
+					Event: core.Event{Channel: "approve"},
+					Guard: mustClause(t, "$count > 0 ∧ @ne(count, 9)"),
+					Post:  mustClause(t, `$status' = "reviewing"`),
+				}},
+			},
 			display: func(r *repl) {
 				r.displayStateValuePrompt(animation.Pending{
 					Target: animation.Target{ID: "approved", Name: "Approved", Vars: []string{"status"}},
