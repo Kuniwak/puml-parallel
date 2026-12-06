@@ -38,7 +38,7 @@ func TestAtomsOfListsEveryAtomOfADiagramWithItsLine(t *testing.T) {
 	}
 	want := []placed{
 		{"$_0' == INITIAL", 21}, {"$_0' == 0", 21}, {"$_0' == 0", 21},
-		{"$_0 < REFILLS", 25},
+		{"$_0 < REFILLS", 24},
 	}
 	if d := cmp.Diff(want, got[:4]); d != "" {
 		t.Errorf("(-want +got):\n%s", d)
