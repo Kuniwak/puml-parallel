@@ -10,12 +10,12 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfevents/csdfeventscmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdffailurechk/csdffailurechkcmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfglue-go/csdfgluegocmd"
-	"github.com/Kuniwak/puml-parallel/v14/tools/csdfiremit/csdfiremitcmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfhide/csdfhidecmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfimpl/csdfimplcmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfirbmc/csdfirbmccmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfircone/csdfirconecmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfircover/csdfircovercmd"
+	"github.com/Kuniwak/puml-parallel/v14/tools/csdfiremit/csdfiremitcmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdflayout/csdflayoutcmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdflayoutsvg/csdflayoutsvgcmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdflint/csdflintcmd"
@@ -32,6 +32,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfsort/csdfsortcmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfswitch/csdfswitchcmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdftracechk/csdftracechkcmd"
+	"github.com/Kuniwak/puml-parallel/v14/tools/csdftracesamp/csdftracesampcmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdftranstable/csdftranstablecmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdftutor/csdftutorcmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/gluecmd"
@@ -135,6 +136,11 @@ func Registry() []toolsdoc.Entry {
 			Name:    "csdffailurechk",
 			Summary: "Checks whether the stable failures TSVs state are failures of a Composable State Diagram and states the obligation on its predicates.",
 			Run:     tools.NewCommandFunc(csdffailurechkcmd.NewParseOptionsFunc(), csdffailurechkcmd.NewMainFunc()),
+		},
+		{
+			Name:    "csdftracesamp",
+			Summary: "Writes samples of the traces of a Composable State Diagram, or of the minimal non-traces after them, as trace TSVs for csdftracechk.",
+			Run:     tools.NewCommandFunc(csdftracesampcmd.NewParseOptionsFunc(), csdftracesampcmd.NewMainFunc(csdftracesampcmd.DrawSeed)),
 		},
 		{
 			Name:    "csdftranstable",

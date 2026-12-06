@@ -5,11 +5,11 @@ import (
 	"flag"
 	"fmt"
 	"io"
-	"os"
 	"slices"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/model"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/witness"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/tracedir"
 )
 
 // witnessRefusals are csdfirbmc's options the witness search does not
@@ -43,21 +43,6 @@ func parseWitness(args []string, stderr io.Writer) (*witnessOptions, error) {
 	return o, nil
 }
 
-// prepareDir makes dir, refusing one that is there and not empty.
-func prepareDir(dir string) error {
-	entries, err := os.ReadDir(dir)
-	if err == nil && len(entries) > 0 {
-		return fmt.Errorf("--witness: %s is not empty", dir)
-	}
-	if err != nil && !errors.Is(err, os.ErrNotExist) {
-		return fmt.Errorf("--witness: %w", err)
-	}
-	if err := os.MkdirAll(dir, 0o755); err != nil {
-		return fmt.Errorf("--witness: %w", err)
-	}
-	return nil
-}
-
 // mainWitness is the witness search: it searches the witnesses of m by
 // args and writes them under the directory --witness gives, listing them
 // on stdout (witness.Write); the exit status: 0 when written, 2 when m
@@ -76,8 +61,8 @@ func mainWitness(args []string, stdout, stderr io.Writer, m model.Model, needs m
 		fmt.Fprintln(stderr, "--witness: the model has no part of the edge labels")
 		return 2
 	}
-	if err := prepareDir(o.dir); err != nil {
-		fmt.Fprintln(stderr, err)
+	if err := tracedir.Prepare(o.dir); err != nil {
+		fmt.Fprintf(stderr, "--witness: %v\n", err)
 		return 2
 	}
 	w, err := witness.Search(m, labels, o.maxStates, o.jobs)

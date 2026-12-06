@@ -7,8 +7,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"os"
-	"path/filepath"
 	"slices"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/bfs"
@@ -16,6 +14,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/tracechk"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/tracedir"
 )
 
 // Witnesses are, of a model, a shortest trace covering each edge and each
@@ -266,14 +265,13 @@ func Write(dir string, w *Witnesses, edges []model.Edge, maxStates int, stdout, 
 	for _, c := range w.EndOrder {
 		files = append(files, file{"end-" + c + ".tsv", w.Ends[c]})
 	}
-	paths := make([]string, len(files))
-	for i, f := range files {
-		paths[i] = filepath.Join(dir, f.name)
-		if err := writeTrace(paths[i], f.trace); err != nil {
+	tw := tracedir.NewWriter(dir, stdout)
+	for _, f := range files {
+		if err := tw.Write(f.name, tracechk.Trace{Events: f.trace}); err != nil {
 			return fmt.Errorf("witness.Write: %w", err)
 		}
 	}
-	if err := tracechk.WriteTraceListTSV(stdout, paths); err != nil {
+	if err := tw.Flush(); err != nil {
 		return fmt.Errorf("witness.Write: %w", err)
 	}
 	reason := ""
@@ -292,18 +290,4 @@ func Write(dir string, w *Witnesses, edges []model.Edge, maxStates int, stdout, 
 		fmt.Fprintf(stderr, "warning: the end at %s has no witness: every trace found reaching it takes a tau step last, after which csdfircover traces counts no end%s\n", c, reason)
 	}
 	return nil
-}
-
-// writeTrace writes the trace of events to the file path.
-func writeTrace(path string, events []string) (err error) {
-	f, err := os.Create(path)
-	if err != nil {
-		return err
-	}
-	defer func() {
-		if cerr := f.Close(); err == nil {
-			err = cerr
-		}
-	}()
-	return tracechk.WriteTrace(f, tracechk.Trace{Events: events})
 }
