@@ -41,8 +41,9 @@ var (
 
 var (
 	// lineMarkup is the markup PlantUML reads at the start of a line: a
-	// bullet, a numbered item, a heading, a table, and a separator.
-	lineMarkup = regexp.MustCompile(`^(?:[*#=]|\|.*\||<#|----|====|____|\.\.\.\.|(?:--|\.\.)\s.*\s(?:--|\.\.)$)`)
+	// bullet, a numbered item, a heading, an item of a tree, a table, and a
+	// separator.
+	lineMarkup = regexp.MustCompile(`^(?:[*#=]|\|_|\|.*\||<#|----|====|____|\.\.\.\.|(?:--|\.\.)\s.*\s(?:--|\.\.)$)`)
 	// visibility is the visibility of a member of a class, which the label
 	// of an edge may start with.
 	visibility = regexp.MustCompile(`^[~#+\-*]`)
@@ -66,36 +67,23 @@ func (e *MarkupError) Error() string {
 	return fmt.Sprintf("%q is %s to PlantUML, which does not draw it as written: write ~ before a mark, or &#N; for a character (docs/SYNTAX.md)", e.Markup, e.What)
 }
 
-// Plain is the text PlantUML draws of s, written at where, with no markup:
-// a ~ before one of the characters PlantUML escapes is that character, a
-// decimal character reference is its character, and any markup is an
-// error. Where \n breaks a line, a backslash before a backslash is kept
-// as the two, for the reader of the text to read.
+// Plain is the text PlantUML draws of s, written at where, with no markup.
+// PlantUML reads the backslashes of s first: where \n breaks a line, \\ is
+// a backslash; then \t is a tab and \~ a ~. Then a ~ before one of the
+// characters PlantUML escapes is that character, a decimal character
+// reference is its character, and any markup is an error, as is a break.
 func Plain(s string, where Where) (string, error) {
-	if m := lineMarkupOf(s, where); m != nil {
+	if m := backslashError(s, where); m != nil {
+		return "", m
+	}
+	drawn := backslashes(s, where)
+	if m := lineMarkupOf(drawn, where); m != nil {
 		return "", m
 	}
 	var b strings.Builder
-	for i := 0; i < len(s); {
-		rest := s[i:]
-		switch {
-		case strings.HasPrefix(rest, `\~`), strings.HasPrefix(rest, `\\~`):
-			return "", &MarkupError{Offset: i, Markup: rest[:strings.IndexByte(rest, '~')+1], What: "an escaped ~"}
-		case rest == `\`, where.Breaks && !where.Quoted && rest == `\\`:
-			return "", &MarkupError{Offset: i, Markup: rest, What: "the continuation of the line on the next"}
-		case where.Quoted && rest[0] == '"':
-			return "", &MarkupError{Offset: i, Markup: `"`, What: "the end of the name"}
-		case where.Quoted && strings.HasPrefix(rest, `\\`):
-			b.WriteByte('\\')
-			i += 2
-			continue
-		case where.Breaks && strings.HasPrefix(rest, `\\`):
-			b.WriteString(`\\`)
-			i += 2
-			continue
-		case where.Breaks && isBreak(rest):
-			return "", &MarkupError{Offset: i, Markup: rest[:2], What: "a line break"}
-		case isEscape(rest):
+	for i := 0; i < len(drawn); {
+		rest := drawn[i:]
+		if isEscape(rest) {
 			b.WriteByte(rest[1])
 			i += 2
 			continue
@@ -116,13 +104,69 @@ func Plain(s string, where Where) (string, error) {
 	return b.String(), nil
 }
 
+// backslashError is what PlantUML reads of s, written at where, otherwise
+// than as characters of a line, or nil: where \n breaks a line, a break;
+// and a " in the name of a state, which ends it. Whether a backslash at the
+// end of a line continues it is the line's, which the reader of the line
+// tells.
+func backslashError(s string, where Where) *MarkupError {
+	for i := 0; i < len(s); {
+		rest := s[i:]
+		switch {
+		case where.Quoted && rest[0] == '"':
+			return &MarkupError{Offset: i, Markup: `"`, What: "the end of the name"}
+		case where.Breaks && strings.HasPrefix(rest, `\\`):
+			i += 2
+			continue
+		case where.Breaks && isBreak(rest):
+			return &MarkupError{Offset: i, Markup: rest[:2], What: "a line break"}
+		}
+		i++
+	}
+	return nil
+}
+
+// backslashes is s, written at where, with the backslashes read as
+// PlantUML reads them before any markup: where \n breaks a line, \\ is a
+// backslash, the pairs read from the left; then \t is a tab and \~ a ~.
+func backslashes(s string, where Where) string {
+	if where.Breaks {
+		s = strings.ReplaceAll(s, `\\`, `\`)
+	}
+	return strings.ReplaceAll(strings.ReplaceAll(s, `\t`, "\t"), `\~`, "~")
+}
+
+// TrailingBackslashes is the number of backslashes PlantUML draws at the
+// end of s, written at where.
+func TrailingBackslashes(s string, where Where) int {
+	drawn := backslashes(s, where)
+	n := 0
+	for len(drawn) > 0 {
+		switch {
+		case strings.HasSuffix(drawn, `\`):
+			drawn = drawn[:len(drawn)-1]
+		case strings.HasSuffix(drawn, "&#92;"):
+			drawn = drawn[:len(drawn)-len("&#92;")]
+		default:
+			return n
+		}
+		n++
+	}
+	return n
+}
+
 // Escape is s written at where so that PlantUML draws it as s, and Plain
 // reads it as s: each mark that would start markup is escaped, by ~ or by
-// a decimal character reference. Each mark is judged by what is written
-// after it, so an escape written does not start markup with what is before
-// it.
+// a decimal character reference, and so is a backslash that PlantUML would
+// read with what follows it. Each mark is judged by what is written after
+// it, so an escape written does not start markup with what is before it.
 func Escape(s string, where Where) string {
-	tokens := tokensOf(s, where)
+	var tokens []string
+	for i := 0; i < len(s); {
+		r, size := firstRune(s[i:])
+		tokens = append(tokens, r)
+		i += size
+	}
 	pieces := make([]string, len(tokens))
 	after := ""
 	for i := len(tokens) - 1; i >= 0; i-- {
@@ -131,16 +175,10 @@ func Escape(s string, where Where) string {
 		switch {
 		case where.Quoted && t == `"`:
 			pieces[i] = "&#34;"
-		case where.Quoted && t == `\` && after != "" && after[0] != '~':
-			pieces[i] = `\\`
-		case t == `\\` && (after == "" || after[0] == '~'):
-			pieces[i] = "&#92;&#92;"
-		case t == `\\`:
+		case t == `\` && readsBackslash(after, where):
+			pieces[i] = "&#92;"
+		case t == `\`:
 			pieces[i] = t
-		case t == `\` && (after == "" || after[0] == '~'):
-			pieces[i] = "&#92;"
-		case where.Breaks && isBreak(rest):
-			pieces[i] = "&#92;"
 		case isEscape(rest):
 			pieces[i] = "&#126;"
 		case i == 0 && (lineMarkupOf(rest, where) != nil || where.LineStart && markupAt(rest) != nil):
@@ -160,22 +198,17 @@ func Escape(s string, where Where) string {
 	return after
 }
 
-// tokensOf is s cut into the characters Escape judges one by one: where \n
-// breaks a line and the text is not quoted, a backslash before a backslash
-// is one with it, as Plain reads them.
-func tokensOf(s string, where Where) []string {
-	var out []string
-	for i := 0; i < len(s); {
-		if where.Breaks && !where.Quoted && strings.HasPrefix(s[i:], `\\`) {
-			out = append(out, `\\`)
-			i += 2
-			continue
-		}
-		r, size := firstRune(s[i:])
-		out = append(out, r)
-		i += size
+// readsBackslash tells whether PlantUML reads a backslash written before
+// after, at where, with what follows it: at the end, before t or ~, and
+// where \n breaks a line before a backslash or a break.
+func readsBackslash(after string, where Where) bool {
+	if after == "" {
+		return true
 	}
-	return out
+	if strings.IndexByte("t~", after[0]) >= 0 {
+		return true
+	}
+	return where.Breaks && strings.IndexByte(`\nlr`, after[0]) >= 0
 }
 
 // lineMarkupOf is the markup the text s, written at where, starts with as

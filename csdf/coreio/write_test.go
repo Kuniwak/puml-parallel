@@ -287,9 +287,12 @@ func TestWriteRefuses(t *testing.T) {
 	}
 }
 
-func TestWriteWritesALabelWithItsBackslashesEscaped(t *testing.T) {
+// TestWriteWritesALabelWithTheBackslashesPlantUMLReadsEscaped writes a
+// backslash as itself, and as a character reference before what PlantUML
+// would read with it.
+func TestWriteWritesALabelWithTheBackslashesPlantUMLReadsEscaped(t *testing.T) {
 	// Setup
-	d := &core.Diagram{States: []string{"a"}, Init: "a", Labels: map[string]string{"a": `P \ {a} ✓ τ`}}
+	d := &core.Diagram{States: []string{"a"}, Init: "a", Labels: map[string]string{"a": `P \ {a} ✓ τ \t`}}
 
 	// Execute
 	text, err := Write(d)
@@ -298,14 +301,14 @@ func TestWriteWritesALabelWithItsBackslashesEscaped(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Write: %v", err)
 	}
-	if want := `state "P \\ {a} ✓ τ" as a` + "\n"; !strings.Contains(text, want) {
+	if want := `state "P \ {a} ✓ τ &#92;t" as a` + "\n"; !strings.Contains(text, want) {
 		t.Errorf("Write = %q, want it to hold %q", text, want)
 	}
 	back, err := Read(text)
 	if err != nil {
 		t.Fatalf("Read: %v", err)
 	}
-	if got := back.Labels["a"]; got != `P \ {a} ✓ τ` {
+	if got := back.Labels["a"]; got != `P \ {a} ✓ τ \t` {
 		t.Errorf("the label read back = %q", got)
 	}
 }
@@ -325,7 +328,7 @@ func TestReadOfWriteKeepsALabelThatHoldsMarkup(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Write: %v", err)
 	}
-	if want := `state "&#42; say &#34;hi&#34; P~[[a <- b]] ~__x__ a\\nb &#92;~" as a` + "\n"; !strings.Contains(text, want) {
+	if want := `state "&#42; say &#34;hi&#34; P~[[a <- b]] ~__x__ a&#92;nb &#92;~" as a` + "\n"; !strings.Contains(text, want) {
 		t.Errorf("Write = %q, want it to hold %q", text, want)
 	}
 	back, err := Read(text)
@@ -370,6 +373,39 @@ func TestReadOfWriteKeepsAnEdgeLabelThatHoldsMarkup(t *testing.T) {
 		if !strings.Contains(text, want) {
 			t.Errorf("Write = %q, want it to hold %q", text, want)
 		}
+	}
+	back, err := readStep2(text)
+	if err != nil {
+		t.Fatalf("Read: %v\n%s", err, text)
+	}
+	if diff := cmp.Diff(d, back, sameClauses, cmpopts.IgnoreFields(core.Edge{}, "Line"), cmpopts.IgnoreFields(core.Diagram{}, "InitLine"), cmpopts.EquateEmpty()); diff != "" {
+		t.Errorf("Read of Write (-want +got):\n%s", diff)
+	}
+}
+
+// TestReadOfWriteKeepsTheBackslashesOfAClause writes the backslashes of a
+// clause, its escaped ; and backslash among them, so that PlantUML draws
+// them, and Read reads them, as the clause holds them.
+func TestReadOfWriteKeepsTheBackslashesOfAClause(t *testing.T) {
+	// Setup
+	d := &core.Diagram{
+		States: []string{"a"},
+		Vars:   map[string][]string{"a": {"x"}},
+		Types:  map[string]types.Type{"x": types.Named("N")},
+		Init:   "a",
+		Edges: []core.Edge{{Src: "a", Dst: "a", Event: core.Event{Channel: "e"},
+			Guard: mustParse(t, `g(a\;b, $x)`), Post: mustParse(t, `h(c\\, \t, $x')`)}},
+	}
+
+	// Execute
+	text, err := Write(d)
+
+	// Assert
+	if err != nil {
+		t.Fatalf("Write: %v", err)
+	}
+	if want := `a --> a : e ; g(a\;b, $x) ; h(c\, &#92;t, $x')` + "\n"; !strings.Contains(text, want) {
+		t.Errorf("Write = %q, want it to hold %q", text, want)
 	}
 	back, err := readStep2(text)
 	if err != nil {

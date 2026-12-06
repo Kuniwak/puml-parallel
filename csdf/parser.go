@@ -79,6 +79,9 @@ func comparePos(a, b Pos) int {
 func (p *sourceParser) parse() (*SyntaxTree, error) {
 	tree := &SyntaxTree{Pos: p.here()}
 	p.sink = &tree.Body
+	if err := refuseContinuedLines(p.input); err != nil {
+		return nil, fmt.Errorf("csdf.Parser.Parse: %w", err)
+	}
 
 	if !p.expectString("@startuml") {
 		return nil, fmt.Errorf("csdf.Parser.Parse: expected @startuml at line %d, col %d", p.line, p.col)
@@ -562,6 +565,18 @@ func refuseMarkupAcross(line int, raw string, where creole.Where) error {
 	return nil
 }
 
+// refuseContinuedLines refuses a line of input ending in a backslash that
+// no backslash is before, which PlantUML continues on the next line.
+func refuseContinuedLines(input string) error {
+	for i, line := range strings.Split(input, "\n") {
+		line = strings.TrimSuffix(line, "\r")
+		if strings.HasSuffix(line, `\`) && !strings.HasSuffix(line, `\\`) {
+			return &ParseError{Line: i + 1, err: fmt.Errorf("line %d: a line ending in a backslash, which PlantUML continues on the next: write &#92; for a backslash", i+1)}
+		}
+	}
+	return nil
+}
+
 // labelStart is where in its label the segment numbered n of the label of
 // a start edge or an end edge starts: the label's start, or a line after a
 // separator, which is a break.
@@ -688,7 +703,7 @@ func (p *sourceParser) parseText(separated bool, stops ...byte) (string, error) 
 	var result strings.Builder
 	var lastWritten byte
 
-	for !p.isAtEnd() && !containsByte(stops, p.peek()) && !(separated && p.peekString(segmentSeparator)) {
+	for !p.isAtEnd() && !p.stopsAt(stops, result.String()) && !(separated && p.peekString(segmentSeparator)) {
 		if p.peekString("/'") {
 			needsSeparator := result.Len() > 0 && lastWritten != ' ' && lastWritten != '\t' && lastWritten != '\r' && lastWritten != '\n'
 			if err := p.skipBlockComment(); err != nil {
@@ -703,8 +718,12 @@ func (p *sourceParser) parseText(separated bool, stops ...byte) (string, error) 
 		}
 
 		// A decimal character reference is one character PlantUML draws,
-		// so its ";" ends nothing.
+		// so its ";" ends nothing; a reference to a ";" that would end the
+		// part is refused, as the ";" PlantUML draws ends it.
 		if n := creole.ReferenceLen(p.input[p.pos:]); n > 0 {
+			if containsByte(stops, ';') && endsPart(p.input[p.pos:p.pos+n], result.String()) {
+				return "", &ParseError{Line: p.line, err: fmt.Errorf("line %d, col %d: %q is a ; that ends the part: write ;", p.line, p.col, p.input[p.pos:p.pos+n])}
+			}
 			for range n {
 				result.WriteByte(p.peek())
 				p.advance()
@@ -718,16 +737,27 @@ func (p *sourceParser) parseText(separated bool, stops ...byte) (string, error) 
 		p.advance()
 		lastWritten = c
 
-		// \; is part of the clause rather than the end of it, and \\ is a
-		// backslash that escapes nothing after it (docs/SYNTAX.md). A clause
-		// language's quotes are not the tools', so they protect nothing.
-		if c == '\\' && !p.isAtEnd() && (p.peek() == ';' || p.peek() == '\\') {
-			lastWritten = p.peek()
-			result.WriteByte(lastWritten)
+		// PlantUML reads \\ as a backslash before what follows it, so
+		// \\n is no separator. A ";" after an odd number of backslashes
+		// PlantUML draws is part of the clause rather than the end of it
+		// (docs/SYNTAX.md). A clause language's quotes are not the tools',
+		// so they protect nothing.
+		if c == '\\' && !p.isAtEnd() && p.peek() == '\\' {
+			result.WriteByte(p.peek())
 			p.advance()
 		}
 	}
 	return strings.TrimSpace(result.String()), nil
+}
+
+// stopsAt tells whether parseText, having read written, stops at the next
+// byte: one of stops, but a ";" that ends no part (endsPart).
+func (p *sourceParser) stopsAt(stops []byte, written string) bool {
+	c := p.peek()
+	if !containsByte(stops, c) {
+		return false
+	}
+	return c != ';' || endsPart(";", written)
 }
 
 func (p *sourceParser) peekRune() rune {
@@ -1388,6 +1418,11 @@ var (
 // directive are cut from raw, so that each is placed where it is written;
 // the line ends on endLine, past where a block comment continues it.
 func noteLine(pos Pos, endLine int, text, raw string, directed, step2 bool) (Element, error) {
+	if directed && opensDirective(text) {
+		if err := refuseEndingReferences(pos, raw); err != nil {
+			return nil, err
+		}
+	}
 	e, err := directive(pos, endLine, text, raw, directed, step2)
 	if err != nil {
 		return nil, err
@@ -1430,6 +1465,41 @@ func directive(pos Pos, endLine int, text, raw string, directed, step2 bool) (El
 		return syncSyntax(pos, endLine, pieces, step2)
 	}
 	return constrainSyntax(pos, endLine, pieces, step2)
+}
+
+// endsPart tells whether semicolon, a ";" or a reference to one, written
+// in the label of an edge after written, ends a part of the label: unless
+// an odd number of the backslashes PlantUML draws of written is before it,
+// which makes it a clause's escaped ";" (docs/SYNTAX.md).
+func endsPart(semicolon, written string) bool {
+	if drawn, err := creole.Plain(semicolon, creole.InNoteLine); err != nil || drawn != ";" {
+		return false
+	}
+	return creole.TrailingBackslashes(written, creole.InLabel)%2 == 0
+}
+
+// endsNotePart tells whether a ";" written in a line of a note after
+// written ends a part of the line, as endsPart does in a label: PlantUML
+// draws \\ in a note as two backslashes.
+func endsNotePart(written string) bool {
+	return creole.TrailingBackslashes(written, creole.InNoteLine)%2 == 0
+}
+
+// refuseEndingReferences refuses a reference to a ";" in raw, a directive
+// of a note written at pos, that would end a part: the ";" PlantUML draws
+// ends it, so it is written as a ";".
+func refuseEndingReferences(pos Pos, raw string) error {
+	for i := 0; i < len(raw); i++ {
+		n := creole.ReferenceLen(raw[i:])
+		if n == 0 {
+			continue
+		}
+		if drawn, _ := creole.Plain(raw[i:i+n], creole.InNoteLine); drawn == ";" && endsNotePart(raw[:i]) {
+			return fmt.Errorf("line %d: %q is a ; that ends the part: write ;", pos.Line, raw[i:i+n])
+		}
+		i += n - 1
+	}
+	return nil
 }
 
 // drawnInNote is text, a piece of a directive of a note written at pos,
@@ -1612,7 +1682,7 @@ func (s segmentPiece) clausePos(at int) Pos {
 // refuseSemicolonAfter refuses a ";" in Raw after the offset at, in what,
 // as the grammar holds none there; at is -1 to refuse any.
 func (s segmentPiece) refuseSemicolonAfter(at int, what string) error {
-	next := scanRaw(s.Raw, at+1, func(i int) bool { return s.Raw[i] == ';' })
+	next := scanRaw(s.Raw, at+1, func(i int) bool { return s.Raw[i] == ';' && endsNotePart(s.Raw[at+1:i]) })
 	if next < 0 {
 		return nil
 	}
@@ -1624,7 +1694,7 @@ func (s segmentPiece) refuseSemicolonAfter(at int, what string) error {
 // and not escaped: the text before it, the text after it, and its offset
 // in Raw, -1 when none.
 func (s segmentPiece) cutSemicolon() (before, after string, at int) {
-	at = scanRaw(s.Raw, s.skip, func(i int) bool { return s.Raw[i] == ';' })
+	at = scanRaw(s.Raw, s.skip, func(i int) bool { return s.Raw[i] == ';' && endsNotePart(s.Raw[s.skip:i]) })
 	if at < 0 {
 		return s.Text(), "", -1
 	}
@@ -1662,7 +1732,7 @@ func splitSegments(pos Pos, raw string) []segmentPiece {
 func scanRaw(raw string, from int, stop func(int) bool) int {
 	for i := from; i < len(raw); {
 		switch {
-		case strings.HasPrefix(raw[i:], `\\`), strings.HasPrefix(raw[i:], `\;`):
+		case strings.HasPrefix(raw[i:], `\\`):
 			i += 2
 		case creole.ReferenceLen(raw[i:]) > 0:
 			// A decimal character reference is one character PlantUML

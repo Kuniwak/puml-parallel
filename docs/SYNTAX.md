@@ -216,7 +216,9 @@ equality or an ∃, is an atom a glue spells as its marker
 glue's language by `' CSDF-LANGUAGE NAME VERSION`. Its syntax
 is in [Clauses](#clauses) below. A `guard` or `post` that is omitted has no
 conjunct, and holds. The structure of a diagram reads a clause up to the `;`
-or the end of the line that ends it; `\;` writes a `;` inside one.
+or the end of the line that ends it; `\;` writes a `;` inside one, a `;`
+after an odd number of the backslashes PlantUML draws ([Text as PlantUML
+draws it](#text-as-plantuml-draws-it)).
 
 At the head of a conjunct, `@` followed by a tool word of earlier releases
 (`eq`, `ne`, `in`, `notin`, `update`, `frame`, `at`, `empty`, `exists`,
@@ -248,33 +250,43 @@ A diagram is drawn by PlantUML, which reads the text of a label as Creole,
 its markup language. CSDF reads the text as PlantUML draws it, so that what
 a reader sees is what the tools read:
 
-- `~` before one of `" # * - . / < [ ] _` is that character, and a decimal
-  character reference, `&#N;`, is the character N. `~` before any other
-  character is a `~`.
+- Backslashes are read first. In a state name and in the label of an
+  edge, `\\` is a backslash, the pairs read from the left; then, there and
+  in a note, `\t` is a tab and `\~` a `~`. So `\\t` in a label is a tab,
+  and `\\` in a note two backslashes. Any other backslash is a backslash.
+- Then `~` before one of `" # * - . / < [ ] _` is that character, and a
+  decimal character reference, `&#N;`, is the character N. `~` before any
+  other character is a `~`.
 - Markup is refused, since PlantUML would not draw it as written: the wiki
   markers `**`, `//`, `""`, `__`, `--` and `~~` when the same marker follows
   on the line, a link `[[ ]]`, a tag PlantUML reads (`<b>`, `<color:red>`,
   `<U+0041>`, `<&icon>`, `<<x>>` and others), a line break `\n`, `\l` or
-  `\r`, a `\~`, and at the start of a line a bullet `*`, a numbered item
-  `#`, a heading `=`, a table `|…|` or a separator (`----`, `-- x --`).
-- In a state name, `\\` is a backslash and no `"` is written; write it
-  `&#34;`.
+  `\r` in a state name or a label, and at the start of a line a bullet `*`,
+  a numbered item `#`, a heading `=`, an item of a tree `|_`, a table `|…|`
+  or a separator (`----`, `-- x --`).
+- A line ending in a backslash that no backslash is before is refused,
+  since PlantUML continues it on the next line; write `&#92;`.
+- In a state name no `"` is written; write it `&#34;`.
 
 So `x ** 2 + y ** 3` is refused, as PlantUML draws ` 2 + y ` in bold, and is
 written `x ~** 2 + y ** 3`; a renaming of CSPm, `P [[a <- b]]`, is written
 `P ~[[a <- b]]`. The tools write a text so escaped, only where it is needed.
 
 This holds for a state name and for each part of the label of an edge: its
-event, guards and posts, each read after the label is cut at its `;` and
-separators, so that the `;` of a character reference such as `&#59;` ends
-nothing. A label starts a line, where PlantUML also reads a first `~`, `#`,
+event, guards and posts. The label is cut into its parts at each separator
+and at each `;` PlantUML draws, unless an odd number of the backslashes
+PlantUML draws is before it: that `;` is a clause's escaped `;`, as in
+`f(a\;b)`. So the parts a reader sees are the parts the tools read:
+`a\;b` is drawn `a\;b` and cut nowhere, and `a\\\;b` is drawn `a\;b`
+and cut at its `;`. A reference to a `;` where it would end a part is
+refused; write `;`. A label starts a line, where PlantUML also reads a first `~`, `#`,
 `+`, `-` or `*` as the visibility of a member of a class: a post of a start
 edge or a guard of an end edge starting with one is written as a character
 reference, such as `&#45;$x < 0`.
 
 It holds too for each part of a directive of a note: the text of an
 assume, the name and types of a channel, and the event and guards of a
-constrain or a sync. A line of prose, which no tool reads, is kept as
+constrain or a sync, cut as a label is, where `\\` is two backslashes. A line of prose, which no tool reads, is kept as
 written.
 
 PlantUML draws a line whole, so a marker in one part of a line may close

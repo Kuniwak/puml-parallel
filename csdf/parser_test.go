@@ -754,12 +754,47 @@ func TestParseReadsAnEdgeLabelAsPlantUMLDrawsIt(t *testing.T) {
 	}
 }
 
+// TestParseCutsALabelAtTheSemicolonsPlantUMLDraws cuts the label of an edge
+// at each ; PlantUML draws, unless an odd number of backslashes PlantUML
+// draws is before it: a clause's escaped ;.
+func TestParseCutsALabelAtTheSemicolonsPlantUMLDraws(t *testing.T) {
+	tests := map[string]struct {
+		label       string
+		guard, post Predicate
+	}{
+		`\; is the clause's ;`:                  {label: `e ; a\;b`, guard: `a\;b`},
+		`\\; is drawn \;`:                       {label: `e ; a\\;b`, guard: `a\;b`},
+		`a reference to \ before ; is drawn \;`: {label: `e ; a&#92;;b`, guard: `a\;b`},
+		`\\\\; is drawn \\;, which cuts`:        {label: `e ; a\\\\;b`, guard: `a\\`, post: `b`},
+		`\\\\\; is drawn \\\;, the clause's ;`:  {label: `e ; a\\\\\;b`, guard: `a\\\;b`},
+		`\\ at the end of the line is drawn \`:  {label: `e ; a\\`, guard: `a\`},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			input := "@startuml\nstate \"S\" as s\n[*] --> s\ns --> s : " + tt.label + "\n@enduml\n"
+
+			// Execute
+			diagram, err := newParser(input).parse()
+
+			// Assert
+			if err != nil {
+				t.Fatalf("parse() error = %v", err)
+			}
+			e := diagram.Edges[0]
+			if got := []Predicate{textOf(e.Guard), textOf(e.Post)}; !cmp.Equal(got, []Predicate{tt.guard, tt.post}) {
+				t.Errorf("guard and post = %q, want %q", got, []Predicate{tt.guard, tt.post})
+			}
+		})
+	}
+}
+
 // TestParseReadsANoteAsPlantUMLDrawsIt reads the escapes of Creole in each
 // piece of the directives of a note, as PlantUML draws them; a line of
 // prose, which no tool reads, is kept as written.
 func TestParseReadsANoteAsPlantUMLDrawsIt(t *testing.T) {
 	// Setup
-	input := "@startuml\nstate \"S\" as s\n[*] --> s\nnote as n\n  channel b~__c__d : T\n  assume x ~** 2 ** 3 &#59; y\n  constrain b~__c__d ; $x ~// 2 // 3\n  sync b~__c__d : m(i) ; $y ~// 2 // 3\nend note\nnote as p\n  **prose**\nend note\n@enduml\n"
+	input := "@startuml\nstate \"S\" as s\n[*] --> s\nnote as n\n  channel b~__c__d : T\n  assume x ~** 2 ** 3 &#38; y\n  constrain b~__c__d ; $x ~// 2 // 3\n  sync b~__c__d : m(i) ; $y ~// 2 // 3\nend note\nnote as p\n  **prose**\nend note\n@enduml\n"
 
 	// Execute
 	tree, err := Parse("", input)
@@ -791,7 +826,7 @@ func TestParseReadsANoteAsPlantUMLDrawsIt(t *testing.T) {
 	}
 	want := []string{
 		"channel b__c__d : T",
-		"assume x ** 2 ** 3 ; y",
+		"assume x ** 2 ** 3 & y",
 		"constrain b__c__d ; $x // 2 // 3",
 		"sync b__c__d ; $y // 2 // 3",
 		"prose **prose**",
@@ -902,6 +937,29 @@ func TestParseRefusesWhatTheGrammarHasNot(t *testing.T) {
 		"markup across a constrain's event and guard": {
 			source:  s + "note as n\n  constrain a__b ; c__d\nend note\n@enduml\n",
 			wantErr: `line 4: "__" is a wiki marker of a style`,
+		},
+		// A ; PlantUML draws cuts a label where no backslash escapes it, so
+		// it is written as a ;.
+		"a reference to a ; that cuts a label": {
+			source:  s + "[*] --> s\ns --> s : e ; a&#59;b\n@enduml\n",
+			wantErr: `line 4, col 16: "&#59;" is a ; that ends the part: write ;`,
+		},
+		"a reference to a ; that cuts a directive": {
+			source:  s + "note as n\n  constrain e ; a&#59;b\nend note\n@enduml\n",
+			wantErr: `line 4: "&#59;" is a ; that ends the part: write ;`,
+		},
+		"a ; after \\\\ in a directive, which PlantUML draws as two": {
+			source:  s + "note as n\n  constrain e ; a\\\\;b\nend note\n@enduml\n",
+			wantErr: `unexpected ';' in constrain guard`,
+		},
+		// PlantUML continues a line ending in a backslash on the next.
+		"a line ending in a backslash": {
+			source:  s + "[*] --> s : x \\\n@enduml\n",
+			wantErr: `line 3: a line ending in a backslash, which PlantUML continues on the next`,
+		},
+		"a line of a note ending in a backslash": {
+			source:  s + "note as n\n  x \\\nend note\n@enduml\n",
+			wantErr: `line 4: a line ending in a backslash, which PlantUML continues on the next`,
 		},
 		"markup in an assume": {
 			source:  s + "note as n\n  assume x ** 2 ** 3\nend note\n@enduml\n",

@@ -52,7 +52,7 @@ func TestParseReadsTheSegmentsOfALabel(t *testing.T) {
 		"an escaped backslash before an n": {
 			edge: `s --> s : put?x ; a\\n`,
 			want: []SegmentSyntax{
-				{Pos: Pos{4, 17}, Guard: &ClauseSyntax{Text: `a\\n`}},
+				{Pos: Pos{4, 17}, Guard: &ClauseSyntax{Text: `a\n`}},
 			},
 		},
 		"a separator in a block comment": {

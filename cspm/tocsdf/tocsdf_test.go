@@ -50,7 +50,7 @@ end note
 			source: "channel a\nA = {a}\nQ = a -> SKIP\nP = Q \\ A\n",
 			want: `@startuml P
 state "P" as s0
-state "SKIP \\ A" as s1
+state "SKIP \ A" as s1
 [*] --> s0
 s0 --> s1 : tau
 s1 --> [*]
