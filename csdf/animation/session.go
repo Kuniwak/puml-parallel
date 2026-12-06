@@ -187,6 +187,19 @@ func (s *Session) Select(idx int) error {
 	return nil
 }
 
+// ShownIn is p with the guard and the post of its edge in shown, a diagram
+// of the same edges as the session's spelled for display
+// (core.SpellDiagram): the start edge's post when p follows none.
+func (p Pending) ShownIn(shown *core.Diagram) Pending {
+	if p.Prev == nil {
+		p.Guard, p.Post = clause.And{}, shown.InitPost
+		return p
+	}
+	edge := Outgoing(shown, p.Prev.ID)[p.Edge]
+	p.Guard, p.Post = edge.Guard, edge.Post
+	return p
+}
+
 // Jump branches from the idx-th history entry: a clone is appended as a new
 // entry and becomes the current state, preserving the linear history. It
 // goes on after the run ended too.

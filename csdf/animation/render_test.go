@@ -2,7 +2,11 @@ package animation
 
 import (
 	"bytes"
+	"strings"
 	"testing"
+
+	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 
 	"github.com/google/go-cmp/cmp"
 )
@@ -277,5 +281,42 @@ func TestRenderHelp(t *testing.T) {
 		"\n"
 	if diff := cmp.Diff(want, buf.String()); diff != "" {
 		t.Error(diff)
+	}
+}
+
+func TestPendingShownInShouldTakeTheClausesOfItsEdgeInTheShownDiagram(t *testing.T) {
+	// Setup
+	session := newSession(t, builtinsDiagram)
+	upper := func(f clause.And, _ core.Role, _ *core.Language) (clause.And, error) {
+		var out clause.And
+		for _, c := range clause.Flat(f) {
+			text := strings.ToUpper(ClauseText(clause.And{Conjuncts: []clause.Formula{c}}))
+			out.Conjuncts = append(out.Conjuncts, clause.Atom{Parts: []clause.Part{clause.Text(text)}})
+		}
+		return out, nil
+	}
+	shown, err := core.SpellDiagram(session.Diagram(), upper)
+	if err != nil {
+		t.Fatal(err)
+	}
+	start := session.Pending()
+	if _, err := session.EnterValues(`[{}, 0]`); err != nil {
+		t.Fatal(err)
+	}
+	if err := session.Select(0); err != nil {
+		t.Fatal(err)
+	}
+	edge := session.Pending()
+
+	// Execute
+	gotStart, gotEdge := start.ShownIn(shown), edge.ShownIn(shown)
+
+	// Assert
+	texts := func(p Pending) [2]string { return [2]string{ClauseText(p.Guard), ClauseText(p.Post)} }
+	if got, want := texts(gotStart), [2]string{"(none)", "@EMPTY(M') ∧ @EQ(K', 0)"}; got != want {
+		t.Errorf("start.ShownIn() = %q, want %q", got, want)
+	}
+	if got, want := texts(gotEdge), [2]string{"@NOTIN(M, X) ∧ @NE(X, K)", "@UPDATE(M', M, X, 1) ∧ @EQ(K', X)"}; got != want {
+		t.Errorf("edge.ShownIn() = %q, want %q", got, want)
 	}
 }
