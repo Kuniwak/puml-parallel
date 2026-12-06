@@ -1,6 +1,6 @@
 // Package proofglue is the proof glues csdfglue-isabelle and csdfglue-lean
 // (docs/GLUE_COMMANDS.md, Proof definitions), speaking the evaluator
-// protocol (docs/GLUE_CAPABILITIES.md) as csdfbmc/protocol.py serves it.
+// protocol (docs/GLUE_CAPABILITIES.md).
 //
 // A glue's language is its prover's, that of the atoms and of its DEFS,
 // text of the prover's language written by the user with no theory header.
@@ -22,14 +22,18 @@
 package proofglue
 
 import (
-	"bufio"
+	"bytes"
+	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
-	"math/big"
 	"strings"
 
+	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/provermarkers"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/pyjson"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/rendering"
 )
 
 // Protocol is the version of the evaluator protocol the glue speaks.
@@ -48,325 +52,131 @@ type Glue struct {
 func New(prover, prelude string) (*Glue, error) {
 	m, err := provermarkers.New(prover)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("proofglue.New: %w", err)
 	}
 	return &Glue{language: prover, prelude: prelude, markers: m}, nil
 }
 
 // Serve answers each request, one JSON object per line of in, by one line
-// of out, in order, until in ends; a blank line is not answered. The error
-// it gives is of reading in or writing out.
+// of out, in order, until in ends (glue.Serve).
 func (g *Glue) Serve(in io.Reader, out io.Writer) error {
-	r := bufio.NewReader(in)
-	w := bufio.NewWriter(out)
-	for {
-		line, err := r.ReadString('\n')
-		if line != "" {
-			if answer, ok := g.Answer(line); ok {
-				if _, werr := w.WriteString(answer + "\n"); werr != nil {
-					return fmt.Errorf("proofglue.Serve: %w", werr)
-				}
-				if werr := w.Flush(); werr != nil {
-					return fmt.Errorf("proofglue.Serve: %w", werr)
-				}
-			}
-		}
-		if err == io.EOF {
-			return nil
-		}
-		if err != nil {
-			return fmt.Errorf("proofglue.Serve: %w", err)
-		}
-	}
-}
-
-// Answer is the glue's answer to the request line, one line of JSON
-// without its newline; ok is false for a blank line, which is not
-// answered.
-func (g *Glue) Answer(line string) (answer string, ok bool) {
-	if strings.TrimFunc(line, pyjson.IsSpace) == "" {
-		return "", false
-	}
-	a, err := g.answer(line)
-	if err != nil {
-		a = pyjson.NewObject("error", err.Error())
-	}
-	return pyjson.Dumps(a), true
-}
-
-func (g *Glue) answer(line string) (pyjson.Value, error) {
-	raw, err := pyjson.Decode([]byte(line))
-	if err != nil {
-		return nil, err
-	}
-	request, ok := raw.(*pyjson.Object)
-	if !ok {
-		return nil, pyjson.Errorf("ValueError", "a request is a JSON object, not %s", pyjson.Repr(raw))
-	}
-	r, err := fromWire(request)
-	if err != nil {
-		return nil, err
-	}
-	a := g.handle(r)
-	op, _ := request.Get("op")
-	if s, ok := op.(string); ok && s == "lift" {
-		if _, isError := a.Get("error"); !isError {
-			if lifted, ok := a.Get("lifted"); ok && lifted != nil {
-				wire, err := pyjson.FormValues(lifted, pyjson.ToWire)
-				if err != nil {
-					return nil, err
-				}
-				a = pyjson.NewObject("lifted", wire)
-			}
-		}
-	}
-	return a, nil
-}
-
-// fromWire is request with its values decoded from the tagged encoding
-// (csdfbmc.protocol.request_from_wire).
-func fromWire(request *pyjson.Object) (*pyjson.Object, error) {
-	out := pyjson.NewObject()
-	for _, k := range request.Keys() {
-		v, _ := request.Get(k)
-		out.Set(k, v)
-	}
-	if values, ok := request.Get("values"); ok {
-		vss, err := pyjson.Iter(values)
-		if err != nil {
-			return nil, err
-		}
-		decoded := pyjson.List{}
-		for _, vs := range vss {
-			xs, err := pyjson.Iter(vs)
-			if err != nil {
-				return nil, err
-			}
-			l := pyjson.List{}
-			for _, x := range xs {
-				v, err := pyjson.FromWire(x)
-				if err != nil {
-					return nil, err
-				}
-				l = append(l, v)
-			}
-			decoded = append(decoded, l)
-		}
-		out.Set("values", decoded)
-	}
-	if form, ok := request.Get("form"); ok {
-		v, err := pyjson.FormValues(form, pyjson.FromWire)
-		if err != nil {
-			return nil, err
-		}
-		out.Set("form", v)
-	}
-	if envs, ok := request.Get("envs"); ok {
-		es, err := pyjson.Iter(envs)
-		if err != nil {
-			return nil, err
-		}
-		decoded := pyjson.List{}
-		for _, env := range es {
-			o, ok := env.(*pyjson.Object)
-			if !ok {
-				return nil, pyjson.Errorf("AttributeError", "'%s' object has no attribute 'items'", pyjson.TypeName(env))
-			}
-			d := pyjson.NewObject()
-			for _, n := range o.Keys() {
-				x, _ := o.Get(n)
-				v, err := pyjson.FromWire(x)
-				if err != nil {
-					return nil, err
-				}
-				d.Set(n, v)
-			}
-			decoded = append(decoded, d)
-		}
-		out.Set("envs", decoded)
-	}
-	return out, nil
-}
-
-// malformed is a request lacking a field it needs.
-type malformed struct{ msg string }
-
-func (m *malformed) Error() string { return m.msg }
-
-func field(request *pyjson.Object, name string) (pyjson.Value, error) {
-	v, ok := request.Get(name)
-	if !ok {
-		op, _ := request.Get("op")
-		return nil, &malformed{fmt.Sprintf("a request %s carries %s", pyjson.Repr(op), pyjson.StrRepr(name))}
-	}
-	return v, nil
-}
-
-func (g *Glue) handle(request *pyjson.Object) *pyjson.Object {
-	a, err := g.dispatch(request)
-	if err != nil {
-		if m, ok := err.(*malformed); ok {
-			return pyjson.NewObject("error", "malformed request: "+m.msg)
-		}
-		return pyjson.NewObject("error", err.Error())
-	}
-	return a
-}
-
-func (g *Glue) dispatch(request *pyjson.Object) (*pyjson.Object, error) {
-	op, _ := request.Get("op")
-	if s, ok := op.(string); ok && s == "hello" {
-		protocol, ok := request.Get("protocol")
-		if !pyjson.Equal(protocol, big.NewInt(Protocol)) {
-			if !ok {
-				protocol = big.NewInt(1)
-			}
-			return pyjson.NewObject("error", fmt.Sprintf("this glue speaks protocol %d, not %s", Protocol, pyjson.Repr(protocol))), nil
-		}
-		g.greeted = true
-		return pyjson.NewObject("language", g.language, "protocol", big.NewInt(Protocol),
-			"provides", pyjson.List{"proof", "rendering"}, "markers", provermarkers.Markers,
-			"reads", strings_(provermarkers.Reads), "supports", pyjson.List{"lift"}), nil
-	}
-	if !g.greeted {
-		return pyjson.NewObject("error", "say hello first: the protocol is agreed on by hello"), nil
-	}
-	if err := hashable(op); err != nil {
-		return nil, err
-	}
-	switch op {
-	case "define":
-		return g.define(request)
-	case "prelude":
-		return pyjson.NewObject("text", g.prelude), nil
-	case "render":
-		form, err := field(request, "form")
-		if err != nil {
-			return nil, err
-		}
-		primed, err := field(request, "primed")
-		if err != nil {
-			return nil, err
-		}
-		atom, err := g.markers.Render(form, primed)
-		if err != nil {
-			return nil, err
-		}
-		return pyjson.NewObject("atom", atom), nil
-	case "lift":
-		atom, err := field(request, "atom")
-		if err != nil {
-			return nil, err
-		}
-		lifted, err := g.markers.Lift(atom)
-		if err != nil {
-			if provermarkers.IsMarkerError(err) {
-				return pyjson.NewObject("error", err.(*pyjson.Error).Msg), nil
-			}
-			return nil, err
-		}
-		return pyjson.NewObject("lifted", lifted), nil
-	}
-	return pyjson.NewObject("error", "this proof glue has no request "+pyjson.Repr(op)), nil
-}
-
-// hashable refuses an op that cannot key a dict, as looking it up does.
-func hashable(op pyjson.Value) error {
-	switch op.(type) {
-	case pyjson.List, *pyjson.Object:
-		return pyjson.Errorf("TypeError", "cannot use '%s' as a dict key (unhashable type: '%s')", pyjson.TypeName(op), pyjson.TypeName(op))
+	if err := glue.Serve(in, out, g.Answer); err != nil {
+		return fmt.Errorf("proofglue.Serve: %w", err)
 	}
 	return nil
 }
 
-func strings_(xs []string) pyjson.List {
-	out := pyjson.List{}
-	for _, x := range xs {
-		out = append(out, x)
-	}
-	return out
+// request is a request of the protocol, as far as the glue reads it.
+type request struct {
+	Op       string           `json:"op"`
+	Protocol int              `json:"protocol"`
+	Target   *string          `json:"target"`
+	Params   *[]string        `json:"params"`
+	Atom     *clause.AtomWire `json:"atom"`
+	Function *string          `json:"function"`
+	Type     *string          `json:"type"`
+	Form     rendering.Form   `json:"form"`
+	Role     core.Role        `json:"role"`
+	Primed   *[]bool          `json:"primed"`
+	Markers  string           `json:"markers"`
 }
 
-func (g *Glue) define(request *pyjson.Object) (*pyjson.Object, error) {
-	if target, ok := request.Get("target"); ok && target != nil {
-		if s, isStr := target.(string); !isStr || s != g.language {
-			return pyjson.NewObject("error", fmt.Sprintf("this glue reads %s, not %s", g.language, pyjson.Str(target))), nil
-		}
-	}
-	params, err := field(request, "params")
+// Answer is the glue's answer to the request line, {"error": MESSAGE}
+// when it cannot answer.
+func (g *Glue) Answer(line []byte) []byte {
+	answer, err := g.answer(line)
 	if err != nil {
+		answer = map[string]any{"error": err.Error()}
+	}
+	var b bytes.Buffer
+	enc := json.NewEncoder(&b)
+	enc.SetEscapeHTML(false)
+	if err := enc.Encode(answer); err != nil {
+		return []byte(fmt.Sprintf(`{"error": %q}`, err.Error()))
+	}
+	return bytes.TrimSuffix(b.Bytes(), []byte("\n"))
+}
+
+func (g *Glue) answer(line []byte) (map[string]any, error) {
+	// A literal of a form is a number as it is written, an integer or not.
+	dec := json.NewDecoder(bytes.NewReader(line))
+	dec.UseNumber()
+	var r request
+	if err := dec.Decode(&r); err != nil {
 		return nil, err
 	}
-	if atom, ok := request.Get("atom"); ok {
-		text, err := atomText(atom, params)
-		if err != nil {
-			return nil, err
+	if r.Op == "hello" {
+		if r.Protocol != Protocol {
+			return nil, fmt.Errorf("this glue speaks protocol %d, not %d", Protocol, r.Protocol)
 		}
-		return pyjson.NewObject("definition", text), nil
+		g.greeted = true
+		return map[string]any{"language": g.language, "protocol": Protocol, "provides": []string{"proof", "rendering"},
+			"markers": provermarkers.Markers, "reads": provermarkers.Reads, "supports": []string{"lift"}}, nil
 	}
-	if function, ok := request.Get("function"); ok {
-		ps, err := pyjson.Iter(params)
+	if !g.greeted {
+		return nil, errors.New("say hello first: the protocol is agreed on by hello")
+	}
+	switch r.Op {
+	case "define":
+		return g.define(r)
+	case "prelude":
+		return map[string]any{"text": g.prelude}, nil
+	case "render":
+		if r.Form == nil || r.Primed == nil {
+			return nil, malformed(r.Op, "form and primed")
+		}
+		atom, err := g.markers.Render(r.Form, r.Role, *r.Primed)
 		if err != nil {
 			return nil, err
 		}
-		words := []string{}
-		for i, w := range append([]pyjson.Value{function}, ps...) {
-			s, ok := w.(string)
-			if !ok {
-				return nil, pyjson.Errorf("TypeError", "sequence item %d: expected str instance, %s found", i, pyjson.TypeName(w))
+		return map[string]any{"atom": atom}, nil
+	case "lift":
+		if r.Atom == nil {
+			return nil, malformed(r.Op, "atom")
+		}
+		form, ok, err := g.markers.Lift(*r.Atom, r.Role, r.Markers)
+		if err != nil {
+			return nil, err
+		}
+		if !ok {
+			return map[string]any{"lifted": nil}, nil
+		}
+		return map[string]any{"lifted": form}, nil
+	}
+	return nil, fmt.Errorf("this proof glue has no request %q", r.Op)
+}
+
+func malformed(op, fields string) error {
+	return fmt.Errorf("malformed request: a request %q carries %s", op, fields)
+}
+
+func (g *Glue) define(r request) (map[string]any, error) {
+	if r.Target != nil && *r.Target != g.language {
+		return nil, fmt.Errorf("this glue reads %s, not %s", g.language, *r.Target)
+	}
+	if r.Params == nil {
+		return nil, malformed(r.Op, "params")
+	}
+	params := *r.Params
+	switch {
+	case r.Atom != nil:
+		a := *r.Atom
+		if len(a.Text) != len(a.Holes)+1 {
+			return nil, fmt.Errorf("an atom has one piece of text more than it has holes, not %d pieces for %d holes", len(a.Text), len(a.Holes))
+		}
+		var b strings.Builder
+		b.WriteString(a.Text[0])
+		for i, h := range a.Holes {
+			if h < 0 || h >= len(params) {
+				return nil, fmt.Errorf("the atom reads the argument %d, but the request names %d params", h, len(params))
 			}
-			words = append(words, s)
+			b.WriteString(params[h] + a.Text[i+1])
 		}
-		return pyjson.NewObject("definition", strings.Join(words, " ")), nil
+		return map[string]any{"definition": b.String()}, nil
+	case r.Function != nil:
+		return map[string]any{"definition": strings.Join(append([]string{*r.Function}, params...), " ")}, nil
+	case r.Type != nil:
+		return map[string]any{"definition": nil}, nil
 	}
-	if _, err := field(request, "type"); err != nil {
-		return nil, err
-	}
-	return pyjson.NewObject("definition", nil), nil
-}
-
-func atomText(atom, params pyjson.Value) (string, error) {
-	texts, err := pyjson.GetItem(atom, "text")
-	if err != nil {
-		return "", err
-	}
-	first, err := pyjson.GetItem(texts, big.NewInt(0))
-	if err != nil {
-		return "", err
-	}
-	text, ok := first.(string)
-	if !ok {
-		return "", pyjson.Errorf("TypeError", "text is %s, not a string", pyjson.TypeName(first))
-	}
-	holes, err := pyjson.GetItem(atom, "holes")
-	if err != nil {
-		return "", err
-	}
-	hs, err := pyjson.Iter(holes)
-	if err != nil {
-		return "", err
-	}
-	pieces, err := pyjson.Iter(texts)
-	if err != nil {
-		return "", err
-	}
-	for k, h := range hs {
-		if k+1 >= len(pieces) {
-			break
-		}
-		name, err := pyjson.GetItem(params, h)
-		if err != nil {
-			return "", err
-		}
-		n, ok := name.(string)
-		if !ok {
-			return "", pyjson.Errorf("TypeError", "unsupported operand type(s) for +: '%s' and '%s'", pyjson.TypeName(name), pyjson.TypeName(pieces[k+1]))
-		}
-		p, ok := pieces[k+1].(string)
-		if !ok {
-			return "", pyjson.Errorf("TypeError", "can only concatenate str (not \"%s\") to str", pyjson.TypeName(pieces[k+1]))
-		}
-		text += n + p
-	}
-	return text, nil
+	return nil, malformed(r.Op, "an atom, a function or a type")
 }

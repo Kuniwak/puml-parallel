@@ -28,12 +28,15 @@
 // an integer, a float of its canonical parts, a string, a truth value, an
 // array or an object of literals; NaN and the infinities have none.
 //
-// A string has one spelling. In Isabelle it is ”TEXT” when TEXT is
-// printable ASCII holding no quote or backslash, and otherwise only the
-// list of its UTF-8 bytes, [CHR 0xE9, ...] (two upper-case hexadecimal
-// digits); ”鍵” and [CHR 0x41] are errors. In Lean it is "TEXT" escaping
-// only \" , \\ and a control character as \xhh (two lower-case digits); any
-// other escape is an error.
+// A string has one spelling. In Isabelle it is the text in doubled single
+// quotes when it is printable ASCII holding no quote or backslash, and
+// otherwise only the list of its UTF-8 bytes, [CHR 0xE9, ...] (two
+// upper-case hexadecimal digits); any other is an error:
+//
+//	''Busy''   [CHR 0xE9, CHR 0x8D, CHR 0xB5]
+//
+// In Lean it is "TEXT" escaping only \" , \\ and a control character as
+// \xhh (two lower-case digits); any other escape is an error.
 //
 // A conjunction has one spelling too: the prover's conjunction (\<and>, ∧)
 // between its conjuncts, each atom and conjunction of them in parentheses,
@@ -48,24 +51,24 @@
 // none, or holding them only under another connective or as arguments, is
 // an opaque atom.
 //
-// FORMs, ATOMs and values are those of csdf/pyjson, and the errors are
-// *pyjson.Error, as the Python twin of the markers held and raised them;
-// an error of the markers' own is of the type MarkerError.
+// The constructs and the shapes of their arguments are those of
+// csdf/markers; this package spells and reads them in the prover's
+// language. A FORM is a rendering.Form, its literals values of the tagged
+// encoding of the protocol (Glue.Render).
 package provermarkers
 
 import (
-	"math/big"
-	"sort"
+	"fmt"
 	"strings"
 
-	"github.com/Kuniwak/puml-parallel/v14/csdf/pyjson"
-	"github.com/Kuniwak/puml-parallel/v14/csdfbmc/constructs"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/markers"
 )
 
-// Markers is the version of the spellings render writes.
+// Markers is the version of the spellings Render writes.
 const Markers = "2"
 
-// Reads are the versions of the spellings lift reads.
+// Reads are the versions of the spellings Lift reads.
 var Reads = []string{"1", "2"}
 
 // Provers are the provers of the proof glues.
@@ -74,37 +77,14 @@ var Provers = []string{"isabelle", "lean"}
 // Prefix is the prefix reserved for the skeleton's constants.
 const Prefix = "csdf_"
 
-// MarkerError is the type of the error of a csdf_ constant of no
-// construct, or applied to arguments not of the shape of its construct.
-const MarkerError = "MarkerError"
+// MarkerError is a csdf_ constant of no construct, or applied to
+// arguments not of the shape of its construct.
+type MarkerError struct{ Msg string }
 
-func markerError(msg string) *pyjson.Error { return &pyjson.Error{Type: MarkerError, Msg: msg} }
+func (e *MarkerError) Error() string { return e.Msg }
 
-// IsMarkerError is whether err is a MarkerError.
-func IsMarkerError(err error) bool {
-	e, ok := err.(*pyjson.Error)
-	return ok && e.Type == MarkerError
-}
-
-const (
-	argTerm     = "term"
-	argString   = "string"
-	argHole     = "hole"
-	argHoles    = "holes"
-	argPairs    = "pairs"
-	argForm     = "form"
-	argBindings = "bindings"
-)
-
-type construct struct {
-	name      string
-	term      bool
-	shapes    []string
-	rest      string
-	hasRest   bool
-	least     int
-	fields    []string
-	spellings map[string]string
+func markerError(format string, args ...any) *MarkerError {
+	return &MarkerError{Msg: fmt.Sprintf(format, args...)}
 }
 
 type syntax struct {
@@ -131,37 +111,32 @@ var syntaxes = map[string]syntax{
 
 const operatorChars = "-<>|&=~:+*/!^%"
 
-// Glue is the markers of the proof glue of a prover.
+// Glue is the markers of the proof glue of a prover (rendering.Glue).
 type Glue struct {
 	prover     string
 	s          syntax
-	byName     map[string]*construct
-	names      []string
-	bySpelling map[string]*construct
+	constructs []markers.Construct
 }
 
-// New is the markers of prover; a prover of no proof glue is a ValueError.
+// New is the markers of prover; a prover of no proof glue is an error.
 func New(prover string) (*Glue, error) {
 	s, ok := syntaxes[prover]
 	if !ok {
-		return nil, pyjson.Errorf("ValueError", "no proof glue of %s; the provers are %s", pyjson.StrRepr(prover), strings.Join(Provers, ", "))
+		return nil, fmt.Errorf("no proof glue of %q; the provers are %s", prover, strings.Join(Provers, ", "))
 	}
-	g := &Glue{prover: prover, s: s, byName: map[string]*construct{}, bySpelling: map[string]*construct{}}
-	for _, r := range constructs.Rows() {
-		c := &construct{name: r.Name, term: r.Term, shapes: r.Shapes, rest: r.Rest, hasRest: r.Rest != "", least: r.Least,
-			fields: r.Fields, spellings: r.Spellings}
-		g.byName[r.Name] = c
-		g.names = append(g.names, r.Name)
-		g.bySpelling[r.Spellings[prover]] = c
-	}
-	return g, nil
+	return &Glue{prover: prover, s: s, constructs: markers.Table(prover)}, nil
 }
+
+// Language is the prover's language and the version of the markers
+// Render writes.
+func (g *Glue) Language() core.Language { return core.Language{Name: g.prover, Version: Markers} }
 
 // item is a character of an atom's text, or a hole, the index of the
 // argument it reads.
 type item struct {
-	ch   string
-	hole *big.Int
+	ch     string
+	hole   int
+	isHole bool
 }
 
 func chars(s string) []item {
@@ -172,119 +147,63 @@ func chars(s string) []item {
 	return out
 }
 
-func holeItem(n *big.Int) item { return item{hole: n} }
-
-func (x item) isHole() bool { return x.hole != nil }
+func holeItem(n int) item { return item{hole: n, isHole: true} }
 
 // is is whether x is the character s.
-func (x item) is(s string) bool { return !x.isHole() && x.ch == s }
+func (x item) is(s string) bool { return !x.isHole && x.ch == s }
 
-func at(seq []item, i int) (item, bool) {
-	if i < len(seq) {
-		return seq[i], true
-	}
-	return item{}, false
-}
+func isText(seq []item, i int, s string) bool { return i < len(seq) && seq[i].is(s) }
 
-func isText(seq []item, i int, s string) bool {
-	x, ok := at(seq, i)
-	return ok && x.is(s)
-}
-
-func onlyKey(form pyjson.Value) (string, error) {
-	o, ok := form.(*pyjson.Object)
-	if !ok || o.Len() != 1 {
-		return "", pyjson.Errorf("ValueError", "a form or a term is an object of one key, not %s", pyjson.Repr(form))
-	}
-	return o.Keys()[0], nil
-}
-
-func get(o pyjson.Value, k string) pyjson.Value {
-	v, _ := o.(*pyjson.Object).Get(k)
-	return v
-}
-
-func list(args pyjson.Value) (pyjson.List, error) {
-	l, ok := args.(pyjson.List)
+// flatten is the text of the atom of a FORM as a list of its characters,
+// each hole the index of the argument it reads.
+func flatten(a any) ([]item, error) {
+	obj, ok := a.(map[string]any)
 	if !ok {
-		return nil, pyjson.Errorf("ValueError", "the arguments of a construct are a list, not %s", pyjson.Repr(args))
+		return nil, fmt.Errorf("an atom is an object of text and holes, not %v", a)
 	}
-	return l, nil
+	ts, err := markers.List(obj["text"])
+	if err != nil {
+		return nil, err
+	}
+	hs, err := markers.List(obj["holes"])
+	if err != nil {
+		return nil, err
+	}
+	if len(ts) != len(hs)+1 {
+		return nil, fmt.Errorf("an atom has one piece of text more than it has holes, not %d pieces for %d holes", len(ts), len(hs))
+	}
+	text := make([]string, len(ts))
+	for i, t := range ts {
+		s, ok := t.(string)
+		if !ok {
+			return nil, fmt.Errorf("the text of an atom is strings, not %v", ts)
+		}
+		text[i] = s
+	}
+	holes := make([]int, len(hs))
+	for i, h := range hs {
+		if holes[i], err = markers.Index(h); err != nil {
+			return nil, err
+		}
+	}
+	return items(text, holes), nil
 }
 
-func index(i pyjson.Value) (*big.Int, error) {
-	n, ok := i.(*big.Int)
-	if !ok || n.Sign() < 0 {
-		return nil, pyjson.Errorf("ValueError", "%s is not the index of an argument", pyjson.Repr(i))
-	}
-	return n, nil
-}
-
-// flatten is the text of atom as a list of its characters, each hole the
+// items are the characters of text, each hole between its pieces the
 // index of the argument it reads.
-func flatten(atom pyjson.Value) ([]item, error) {
-	text, err := pyjson.GetItem(atom, "text")
-	if err != nil {
-		return nil, err
+func items(text []string, holes []int) []item {
+	out := chars(text[0])
+	for i, h := range holes {
+		out = append(append(out, holeItem(h)), chars(text[i+1])...)
 	}
-	holes, err := pyjson.GetItem(atom, "holes")
-	if err != nil {
-		return nil, err
-	}
-	nt, err := pyjson.Len(text)
-	if err != nil {
-		return nil, err
-	}
-	nh, err := pyjson.Len(holes)
-	if err != nil {
-		return nil, err
-	}
-	if nt != nh+1 {
-		return nil, pyjson.Errorf("ValueError", "an atom has one piece of text more than it has holes, not %d pieces for %d holes", nt, nh)
-	}
-	pieces, err := pyjson.Iter(text)
-	if err != nil {
-		return nil, err
-	}
-	out, err := piece(pieces[0])
-	if err != nil {
-		return nil, err
-	}
-	hs, err := pyjson.Iter(holes)
-	if err != nil {
-		return nil, err
-	}
-	for k, h := range hs {
-		if k+1 >= len(pieces) {
-			break
-		}
-		n, err := index(h)
-		if err != nil {
-			return nil, err
-		}
-		out = append(out, holeItem(n))
-		p, err := piece(pieces[k+1])
-		if err != nil {
-			return nil, err
-		}
-		out = append(out, p...)
-	}
-	return out, nil
+	return out
 }
 
-// piece is list(p) of a piece of text.
-func piece(p pyjson.Value) ([]item, error) {
-	if s, ok := p.(string); ok {
-		return chars(s), nil
-	}
-	return nil, pyjson.Errorf("TypeError", "'%s' object is not iterable", pyjson.TypeName(p))
-}
-
-func unflatten(seq []item) (pyjson.List, pyjson.List) {
-	text, holes := pyjson.List{}, pyjson.List{}
+func unflatten(seq []item) ([]string, []int) {
+	text, holes := []string{}, []int{}
 	var b strings.Builder
 	for _, x := range seq {
-		if x.isHole() {
+		if x.isHole {
 			text = append(text, b.String())
 			holes = append(holes, x.hole)
 			b.Reset()
@@ -297,27 +216,20 @@ func unflatten(seq []item) (pyjson.List, pyjson.List) {
 
 func strip(seq []item) []item {
 	a, b := 0, len(seq)
-	for a < b && !seq[a].isHole() && isSpaceStr(seq[a].ch) {
+	for a < b && !seq[a].isHole && isSpace(seq[a].ch) {
 		a++
 	}
-	for b > a && !seq[b-1].isHole() && isSpaceStr(seq[b-1].ch) {
+	for b > a && !seq[b-1].isHole && isSpace(seq[b-1].ch) {
 		b--
 	}
 	return seq[a:b]
 }
 
-func isSpaceStr(s string) bool {
-	for _, r := range s {
-		return pyjson.IsSpace(r)
-	}
-	return false
-}
-
 func shown(seq []item) string {
 	var b strings.Builder
 	for _, x := range seq {
-		if x.isHole() {
-			b.WriteString("$" + x.hole.String())
+		if x.isHole {
+			fmt.Fprintf(&b, "$%d", x.hole)
 		} else {
 			b.WriteString(x.ch)
 		}
@@ -325,8 +237,8 @@ func shown(seq []item) string {
 	return b.String()
 }
 
-// isabelleQuotable is whether s is written as ”s” in Isabelle: printable
-// ASCII but quotes and backslashes.
+// isabelleQuotable is whether s is written in doubled single quotes in
+// Isabelle: printable ASCII but quotes and backslashes.
 func isabelleQuotable(s string) bool {
 	for _, r := range s {
 		if r < ' ' || r > '~' || r == '\'' || r == '\\' {
@@ -338,12 +250,3 @@ func isabelleQuotable(s string) bool {
 
 // escaped is whether a Lean string writes r as \xhh: a control character.
 func escaped(r rune) bool { return r < 0x20 || r == 0x7f }
-
-func sortedKeys(m map[string]*construct) []string {
-	keys := make([]string, 0, len(m))
-	for k := range m {
-		keys = append(keys, k)
-	}
-	sort.Strings(keys)
-	return keys
-}
