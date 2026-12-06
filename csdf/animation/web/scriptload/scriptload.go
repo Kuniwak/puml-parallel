@@ -19,11 +19,11 @@ import (
 // Source gives the scripts of a page, by name (app.js, worker.js, ...).
 type Source func() (fs.FS, error)
 
-// Of is the Source of the scripts of a page whose TypeScript is sources:
-// those the binary embeds (Release), else those the tsc tscCmd names
-// compiles of sources, kept under the user's cache directory
+// Of is the Source of the scripts of a page whose TypeScript is sources
+// (Tsc): those the binary embeds (Release), else those the tsc tscCmd
+// names compiles of sources, kept under the user's cache directory
 // (UserCacheDir), or not kept when the user has none.
-func Of(sources fs.FS, tscCmd []string) Source {
+func Of(tscCmd []string, sources ...fs.FS) Source {
 	tsc := Tsc{Cmd: tscCmd, Sources: sources}
 	dir, err := UserCacheDir()
 	if err != nil {
@@ -42,17 +42,27 @@ func UserCacheDir() (string, error) {
 	return filepath.Join(dir, "csdfreplweb", "scripts"), nil
 }
 
-// Tsc compiles Sources, a TypeScript project whose tsconfig.json is at its
-// root, by the tsc whose command line, split into words, is Cmd.
+// Tsc compiles Sources, the trees of files of one TypeScript project laid
+// over each other, the first holding its tsconfig.json at its root, by the
+// tsc whose command line, split into words, is Cmd. No two trees may hold
+// the same path.
 type Tsc struct {
 	Cmd     []string
-	Sources fs.FS
+	Sources []fs.FS
 }
 
 // Key is what tells the scripts c compiles from others: the digest of its
 // sources.
 func (c Tsc) Key() (string, error) {
-	return digestOf(c.Sources)
+	h := sha256.New()
+	for _, sources := range c.Sources {
+		digest, err := digestOf(sources)
+		if err != nil {
+			return "", err
+		}
+		fmt.Fprintf(h, "%s\x00", digest)
+	}
+	return hex.EncodeToString(h.Sum(nil)), nil
 }
 
 // Source is the Source of the scripts tsc compiles of the sources.
@@ -91,8 +101,10 @@ func (c Tsc) compile() (fs.FS, error) {
 	}
 	defer os.RemoveAll(dir)
 	src, out := filepath.Join(dir, "src"), filepath.Join(dir, "out")
-	if err := os.CopyFS(src, c.Sources); err != nil {
-		return nil, fmt.Errorf("scriptload.Tsc: %w", err)
+	for _, sources := range c.Sources {
+		if err := os.CopyFS(src, sources); err != nil {
+			return nil, fmt.Errorf("scriptload.Tsc: %w", err)
+		}
 	}
 	cmd := exec.Command(c.Cmd[0], append(c.Cmd[1:], "-p", src, "--outDir", out)...)
 	var output bytes.Buffer

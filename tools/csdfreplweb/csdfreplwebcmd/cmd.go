@@ -46,7 +46,7 @@ type ChooseEngine func(opts *Options) engineload.Source
 type ChooseScripts func(opts *Options) scriptload.Source
 
 func NewMainFunc() cli.MainFunc[*Options] {
-	return newMainFunc(RunPlantUML, func(opts *Options) engineload.Source { return EngineOf(opts.Engine) }, func(opts *Options) scriptload.Source { return scriptload.Of(web.ScriptSources(), opts.TscCmd) })
+	return newMainFunc(RunPlantUML, func(opts *Options) engineload.Source { return EngineOf(opts.Engine) }, func(opts *Options) scriptload.Source { return scriptload.Of(opts.TscCmd, web.ScriptSources()) })
 }
 
 // EngineOf is the Source of the engine a page carries: the file engine,

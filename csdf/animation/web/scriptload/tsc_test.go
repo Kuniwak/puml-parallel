@@ -26,7 +26,7 @@ func TestTscCompilesTheSourcesToScripts(t *testing.T) {
 		"a.ts":          {Data: []byte("const x: number = 1;\n")},
 	}
 
-	scripts, err := Tsc{Cmd: repoTsc(t), Sources: sources}.Source()()
+	scripts, err := Tsc{Cmd: repoTsc(t), Sources: []fs.FS{sources}}.Source()()
 
 	if err != nil {
 		t.Fatal(err)
@@ -46,9 +46,23 @@ func TestTscRefusesSourcesThatDoNotTypeCheck(t *testing.T) {
 		"a.ts":          {Data: []byte("const x: number = \"one\";\n")},
 	}
 
-	_, err := Tsc{Cmd: repoTsc(t), Sources: sources}.Source()()
+	_, err := Tsc{Cmd: repoTsc(t), Sources: []fs.FS{sources}}.Source()()
 
 	if err == nil || !strings.Contains(err.Error(), "-tsc-cmd") || !strings.Contains(err.Error(), "a.ts") {
 		t.Errorf("want the failure of tsc, naming -tsc-cmd and a.ts, got %v", err)
+	}
+}
+
+func TestTscRefusesSourcesThatShareAPath(t *testing.T) {
+	// Setup
+	first := fstest.MapFS{"tsconfig.json": {Data: []byte(tsconfig)}, "a.ts": {Data: []byte("const x = 1;\n")}}
+	second := fstest.MapFS{"a.ts": {Data: []byte("const y = 2;\n")}}
+
+	// Execute
+	_, err := Tsc{Cmd: repoTsc(t), Sources: []fs.FS{first, second}}.Source()()
+
+	// Assert
+	if err == nil || !strings.Contains(err.Error(), "a.ts") {
+		t.Errorf("want a refusal naming a.ts, got %v", err)
 	}
 }

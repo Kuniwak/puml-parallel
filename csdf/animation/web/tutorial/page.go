@@ -10,7 +10,6 @@ import (
 	"maps"
 	"slices"
 	"strings"
-	"testing/fstest"
 	"text/template"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web"
@@ -25,31 +24,15 @@ var assets embed.FS
 var ScriptNames = append(append([]string{}, web.ScriptNames...), "tutorial.js", "tutorial_messages.js")
 
 // ScriptSources are the TypeScript of the scripts of a tutorial, which
-// one tsc compiles: package web's, which its animators run, and its own
-// (tutorial.ts and tutorial_messages.ts), which use package web's types.
-func ScriptSources() fs.FS {
-	sources := fstest.MapFS{}
+// one tsc compiles (scriptload.Tsc): package web's, which its animators
+// run, holding the tsconfig.json, and its own (tutorial.ts and
+// tutorial_messages.ts), which use package web's types.
+func ScriptSources() []fs.FS {
 	own, err := fs.Sub(assets, "assets")
 	if err != nil {
 		panic(fmt.Sprintf("tutorial.ScriptSources: %v", err))
 	}
-	for _, from := range []fs.FS{web.ScriptSources(), own} {
-		err := fs.WalkDir(from, ".", func(path string, d fs.DirEntry, err error) error {
-			if err != nil || d.IsDir() {
-				return err
-			}
-			data, err := fs.ReadFile(from, path)
-			if err != nil {
-				return err
-			}
-			sources[path] = &fstest.MapFile{Data: data}
-			return nil
-		})
-		if err != nil {
-			panic(fmt.Sprintf("tutorial.ScriptSources: %v", err))
-		}
-	}
-	return sources
+	return []fs.FS{web.ScriptSources(), own}
 }
 
 // shownScenario is the scenario as the page's script reads it, in the

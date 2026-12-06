@@ -23,7 +23,7 @@ import (
 
 func NewMainFunc() cli.MainFunc[*Options] {
 	return newMainFunc(csdfreplwebcmd.RunPlantUML, func(opts *Options) engineload.Source { return csdfreplwebcmd.EngineOf(opts.Engine) }, func(opts *Options) scriptload.Source {
-		return scriptload.Of(tutorial.ScriptSources(), opts.TscCmd)
+		return scriptload.Of(opts.TscCmd, tutorial.ScriptSources()...)
 	})
 }
 

@@ -19,7 +19,7 @@ func repoTsc(t *testing.T) []string {
 }
 
 func TestScriptSourcesCompileToEveryScriptAPageRuns(t *testing.T) {
-	scripts, err := scriptload.Tsc{Cmd: repoTsc(t), Sources: ScriptSources()}.Source()()
+	scripts, err := scriptload.Tsc{Cmd: repoTsc(t), Sources: []fs.FS{ScriptSources()}}.Source()()
 	if err != nil {
 		t.Fatal(err)
 	}
