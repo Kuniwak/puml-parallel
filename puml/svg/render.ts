@@ -194,7 +194,7 @@ const SEG_POINTS = new Map<string, number>([["M", 1], ["L", 1], ["C", 3]]);
 
 // checkPath refuses d when it has no segment, does not start by moving to a
 // point, or has a segment not as Seg says, as layout.ReadDoc does.
-function checkPath(d: Seg[]): void {
+export function checkPath(d: Seg[]): void {
   if (d.length === 0) throw new Error("d: a path of no segment");
   if (d[0].op !== "M") throw new Error(`d[0]: a path starts with the segment ${JSON.stringify(d[0].op)}, not "M"`);
   d.forEach((seg, k) => {

@@ -99,7 +99,7 @@ func ReadDoc(raw []byte) (*Doc, error) {
 			if sh.Kind != "path" {
 				continue
 			}
-			if err := checkPath(sh.D); err != nil {
+			if err := CheckPath(sh.D); err != nil {
 				return nil, fmt.Errorf("groups[%d] (%s) shapes[%d] %v", i, g.ID, j, err)
 			}
 		}
@@ -110,10 +110,10 @@ func ReadDoc(raw []byte) (*Doc, error) {
 // segPoints are the number of points of a segment of each op (Seg).
 var segPoints = map[string]int{"M": 1, "L": 1, "C": 3}
 
-// checkPath is an error naming the first segment of d that is not as Seg
+// CheckPath is an error naming the first segment of d that is not as Seg
 // says, or d itself when it has no segment or does not start by moving to
 // a point.
-func checkPath(d []Seg) error {
+func CheckPath(d []Seg) error {
 	if len(d) == 0 {
 		return errors.New("d: a path of no segment")
 	}
