@@ -120,10 +120,7 @@ type ends struct{ from, to string }
 // linksByEnds are the links of doc by their ends, each list in the order
 // the links are written.
 func linksByEnds(doc Doc) map[ends][]Group {
-	names := map[string]string{}
-	for _, g := range doc.Groups {
-		names[g.ID] = g.Name
-	}
+	names := doc.Names()
 	out := map[ends][]Group{}
 	for _, g := range doc.Groups {
 		if g.Class == "link" {
@@ -137,10 +134,7 @@ func linksByEnds(doc Doc) map[ends][]Group {
 // endsInOrder are the ends of the links of doc, each once, in the order
 // doc draws their first links.
 func endsInOrder(doc Doc) []ends {
-	names := map[string]string{}
-	for _, g := range doc.Groups {
-		names[g.ID] = g.Name
-	}
+	names := doc.Names()
 	var out []ends
 	seen := map[ends]bool{}
 	for _, g := range doc.Groups {

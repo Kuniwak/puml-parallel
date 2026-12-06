@@ -192,3 +192,14 @@ func Read(raw []byte) (Doc, error) {
 	}
 	return doc, nil
 }
+
+// Names are the qualified names of the groups of d that have one, by ID.
+func (d Doc) Names() map[string]string {
+	out := map[string]string{}
+	for _, g := range d.Groups {
+		if g.Name != "" {
+			out[g.ID] = g.Name
+		}
+	}
+	return out
+}
