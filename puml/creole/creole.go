@@ -1,8 +1,9 @@
 // Package creole reads the inline markup of PlantUML's Creole that a label
 // of a state diagram may hold: line breaks (\n, \l, \r), the tags <b>, <i>,
 // <u>, <s>, <color:…>, <size:…> and <back:…>, the wiki markers **, //, "",
-// __ and --, and the escape ~ (so ~~ is a ~, as csdfdecorate writes it). What is not markup is text, so a label
-// that holds none reads as written.
+// __ and --, and the escape ~ before one of the characters PlantUML escapes
+// (escapable). What is not markup is text, so a label that holds none reads
+// as written.
 package creole
 
 import (
@@ -63,6 +64,11 @@ var markers = []struct {
 	{"--", func(s *Style) { s.Strike = !s.Strike }},
 }
 
+// escapable are the characters a ~ makes text of. PlantUML draws a ~
+// before any other character as written, so ~~ is two tildes and the
+// internal choice |~| is drawn as itself.
+const escapable = "#*-./<[]_"
+
 // frame is an open tag: its name and the style before it.
 type frame struct {
 	name  string
@@ -106,10 +112,9 @@ func (p *parser) step(s string, i int) int {
 	case strings.HasPrefix(rest, `\r`):
 		p.breakLine(Right)
 		return i + 2
-	case strings.HasPrefix(rest, "~") && len(rest) > 1:
-		r, size := firstRune(rest[1:])
-		p.text.WriteString(r)
-		return i + 1 + size
+	case len(rest) > 1 && rest[0] == '~' && strings.IndexByte(escapable, rest[1]) >= 0:
+		p.text.WriteByte(rest[1])
+		return i + 2
 	case strings.HasPrefix(rest, "<"):
 		if n := p.tag(rest); n > 0 {
 			return i + n

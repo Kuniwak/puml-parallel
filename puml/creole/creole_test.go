@@ -77,9 +77,13 @@ func TestParse(t *testing.T) {
 			in:   `a -- b`,
 			want: []Line{{Align: Center, Spans: []Span{{Text: "a -- b"}}}},
 		},
-		"a tilde makes the next character text": {
-			in:   `~<b>~**x~~`,
-			want: []Line{{Align: Center, Spans: []Span{{Text: "<b>**x~"}}}},
+		"a tilde makes the next character text, of those PlantUML escapes": {
+			in:   `~<b>~**x~[~]~_~#~-~.~/`,
+			want: []Line{{Align: Center, Spans: []Span{{Text: "<b>**x[]_#-./"}}}},
+		},
+		"a tilde before any other character is text, as PlantUML draws it": {
+			in:   `P |~| Q ~~ ~a ~`,
+			want: []Line{{Align: Center, Spans: []Span{{Text: "P |~| Q ~~ ~a ~"}}}},
 		},
 		"a less-than that opens no known tag is text": {
 			in:   `$n < $r <foo> <color:>`,
