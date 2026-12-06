@@ -4,8 +4,7 @@
 // (mainCheck), printing csdfirbmc's JSON report, and the witness search
 // (mainWitness). Each takes csdfirbmc's options of the exploration it
 // supports and options of its own, and refuses, with exit 2 before
-// exploring, every other option of csdfirbmc, naming it, and a model
-// lacking a part the checks data or an option needs.
+// exploring, every other option of csdfirbmc, naming it.
 package godriver
 
 import (
@@ -17,7 +16,8 @@ import (
 
 // Main explores m by the driver args select, the witness search when they
 // give --witness, the bounded model checker otherwise, with the options
-// args give it; needs says the parts the checks data needs of m.
+// args give it; needs says what the checks data needs of the
+// environment.
 func Main(args []string, stdout, stderr io.Writer, m model.Model, needs model.Needs) int {
 	if givesWitness(args) {
 		return mainWitness(args, stdout, stderr, m, needs)

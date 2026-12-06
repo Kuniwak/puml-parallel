@@ -268,7 +268,7 @@ func TestAdaptedLabelsBreaksAndWitnessesFromManyGoroutinesAsFromOne(t *testing.T
 		t.Fatal(err)
 	}
 	states, stuck := reachable(t, mo)
-	// answer is what the optional parts a visitor asks answer of a state:
+	// answer is what the further parts a visitor asks answer of a state:
 	// each labelled pair as its edge, event and next state, the invariants
 	// broken and, of a stuck state, the witness.
 	type answer struct {
@@ -358,7 +358,7 @@ func TestAdaptOpenInTheEnvironmentEnvGivesIsTheWalkWithEnv(t *testing.T) {
 			}
 
 			// Execute
-			got, err := mo.(model.Environment).WithEnvironment(env)
+			got, err := mo.WithEnvironment(env)
 			if err != nil {
 				t.Fatal(err)
 			}

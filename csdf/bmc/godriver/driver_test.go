@@ -59,7 +59,7 @@ func TestMainReportsWhatTheDriverItsOptionsSelectFindsOrRefusesWhatItCannotDo(t 
 	}
 	fresh := func() string { return filepath.Join(t.TempDir(), "w") }
 	chain := modeltest.Chain(2)
-	labelled := modeltest.Labelled{Graph: modeltest.Chain(1)}
+	labelled := modeltest.Chain(1)
 	witnessed := fresh()
 	leaf := func(state, e0, e1 string) string {
 		return fmt.Sprintf(`{"at": {"state": %q, "values": []}, "trace": [%q, %q]}`, state, e0, e1)
@@ -81,9 +81,9 @@ func TestMainReportsWhatTheDriverItsOptionsSelectFindsOrRefusesWhatItCannotDo(t 
 			wantStdout: reportOf(2, false, 2, "", "", "")},
 		"the states beyond the bound left out": {args: []string{"--max-states", "3"}, model: modeltest.Chain(10), wantStatus: 0,
 			wantStdout: reportOf(3, true, 3, "", "", "")},
-		"an invariant broken": {model: modeltest.Checked{Graph: modeltest.Chain(2).EndingAt("s1"), ByControl: map[string][]string{"s0": {"p"}}}, needs: model.Needs{Invariants: true}, wantStatus: 1,
+		"an invariant broken": {model: modeltest.Checked{Graph: modeltest.Chain(2).EndingAt("s1"), ByControl: map[string][]string{"s0": {"p"}}}, wantStatus: 1,
 			wantStdout: reportOf(2, false, 100000, "", "", `{"invariant": "p", "at": {"state": "s0", "values": []}, "trace": []}`)},
-		"a bound told from a deadlock by a value beyond the sample": {model: modeltest.Sampled{Graph: modeltest.Chain(2), ByControl: map[string]string{"s1": "e(x=9)"}}, needs: model.Needs{BeyondSample: true}, wantStatus: 0,
+		"a bound told from a deadlock by a value beyond the sample": {model: modeltest.Sampled{Graph: modeltest.Chain(2), ByControl: map[string]string{"s1": "e(x=9)"}}, wantStatus: 0,
 			wantStdout: reportOf(2, false, 100000, "", `{"witness": "e(x=9)", "at": {"state": "s1", "values": []}, "trace": ["e0"]}`, "")},
 		"the model in which the environment has the values --env gives": {args: []string{"--env", "open=true"},
 			model: modeltest.Gated{Graph: modeltest.Chain(1), Open: map[bool]*modeltest.Graph{false: modeltest.Chain(2).EndingAt("s1"), true: modeltest.Chain(2)}},
@@ -112,13 +112,10 @@ func TestMainReportsWhatTheDriverItsOptionsSelectFindsOrRefusesWhatItCannotDo(t 
 		"a bound not positive":                {args: []string{"--max-states", "0"}, model: chain, wantStatus: 2, wantStderr: "--max-states 0 is not positive\n"},
 		"no jobs":                             {args: []string{"--jobs", "0"}, model: chain, wantStatus: 2, wantStderr: "--jobs 0 is not positive\n"},
 		"a diagram":                           {args: []string{"d.json"}, model: chain, wantStatus: 2, wantStderr: "the model carries its diagram; \"d.json\" is not taken\n"},
-		"invariants":                          {model: chain, needs: model.Needs{Invariants: true}, wantStatus: 2, wantStderr: "the checks data gives invariants, and the model has no part of the invariants\n"},
-		"a sample":                            {model: chain, needs: model.Needs{BeyondSample: true}, wantStatus: 2, wantStderr: "the checks data gives a sample, and the model has no part beyond the sample\n"},
-		"a function left to --env":            {args: []string{"--env", "f=true"}, model: chain, needs: model.Needs{Declared: []string{"f"}, LeftToEnv: []string{"f"}}, wantStatus: 2, wantStderr: "the checks data leaves a function of the environment to --env, and the model has no part of the environment\n"},
+		"a function left to --env":            {args: []string{"--env", "f=true"}, model: chain, needs: model.Needs{Declared: []string{"f"}, LeftToEnv: []string{"f"}}, wantStatus: 2, wantStderr: "the model has no function of the environment \"f\"\n"},
 		"--env giving an undeclared function": {args: []string{"--env", "g=true"}, model: chain, needs: model.Needs{Declared: []string{"f"}}, wantStatus: 2, wantStderr: "the environment gives \"g\", which the checks module's ENVIRONMENT does not declare\n"},
 		"a function left to --env it does not give":     {model: chain, needs: model.Needs{Declared: []string{"f"}, LeftToEnv: []string{"f"}}, wantStatus: 2, wantStderr: "nothing decides the environment's functions \"f\"\n"},
 		"the witness search into a new directory":       {args: []string{"--witness", witnessed}, model: labelled, wantStatus: 0, wantStdout: "path\n" + filepath.Join(witnessed, "start.tsv") + "\n"},
-		"the witness search, no edge labels":            {args: []string{"--witness", fresh()}, model: chain, wantStatus: 2, wantStderr: "--witness: the model has no part of the edge labels\n"},
 		"the witness search, a directory not empty":     {args: []string{"--witness", full}, model: labelled, wantStatus: 2, wantStderr: "--witness: " + full + " is not empty; give a directory new or empty\n"},
 		"the witness search, no directory":              {args: []string{"--witness", ""}, model: labelled, wantStatus: 2, wantStderr: "--witness: no directory given\n"},
 		"the witness search, the report's --json":       {args: []string{"--witness", fresh(), "--json"}, model: labelled, wantStatus: 2, wantStderr: "--json: it is the option of another driver, csdfirbmc's bounded model checker; this driver does not take it\n"},

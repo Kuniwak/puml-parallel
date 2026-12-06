@@ -1,7 +1,7 @@
 // Package modeltest is models of control states alone for the tests of
 // the drivers (csdf/bmc/godriver, csdf/bmc/witness): a graph, its pairs
-// given by the edges they come from, and each optional part of a model
-// (csdf/bmc/model) added to it.
+// given by the edges they come from, each further part of a model
+// (csdf/bmc/model) empty, and a further part given in place of the empty one.
 package modeltest
 
 import (
@@ -29,7 +29,8 @@ var End = Pair{Edge: -1}
 
 // Graph is a model of control states alone, of no ghost: its start
 // states, its edges by index and the pairs out of each control state.
-// It has no optional part; Labelled adds that of the edge labels.
+// It has no invariant, no sample, no function of the environment and
+// nothing removed.
 type Graph struct {
 	Starts []string
 	Labels []model.Edge
@@ -47,7 +48,7 @@ func (g *Graph) Initial() ([]model.State, error) {
 }
 
 func (g *Graph) Transitions(s model.State) ([]model.Transition, error) {
-	ls, err := Labelled{g}.LabelledTransitions(s)
+	ls, err := g.LabelledTransitions(s)
 	var out []model.Transition
 	for _, l := range ls {
 		out = append(out, l.Transition)
@@ -57,22 +58,29 @@ func (g *Graph) Transitions(s model.State) ([]model.Transition, error) {
 
 func (g *Graph) Inputs(model.State, string) ([][]*value.Value, error) { return nil, nil }
 
-// Labelled is a graph with the part of the edge labels.
-type Labelled struct{ *Graph }
+func (g *Graph) Edges() []model.Edge { return g.Labels }
 
-func (l Labelled) Edges() []model.Edge { return l.Labels }
-
-func (l Labelled) LabelledTransitions(s model.State) ([]model.Labelled, error) {
+func (g *Graph) LabelledTransitions(s model.State) ([]model.Labelled, error) {
 	var out []model.Labelled
-	for _, p := range l.Pairs[s.Control] {
+	for _, p := range g.Pairs[s.Control] {
 		if p.Edge < 0 {
 			out = append(out, model.Labelled{Transition: model.Transition{Event: model.Tick, Next: model.Terminated}, Edge: -1})
 			continue
 		}
-		out = append(out, model.Labelled{Transition: model.Transition{Event: l.Labels[p.Edge].Channel, Next: State(p.Next)}, Edge: p.Edge, Values: p.Values})
+		out = append(out, model.Labelled{Transition: model.Transition{Event: g.Labels[p.Edge].Channel, Next: State(p.Next)}, Edge: p.Edge, Values: p.Values})
 	}
 	return out, nil
 }
+
+func (g *Graph) Broken(model.State) ([]string, error) { return nil, nil }
+
+func (g *Graph) Witness(model.State) (string, error) { return "", nil }
+
+func (g *Graph) WithEnvironment(env map[string]bool) (model.Model, error) {
+	return model.WithoutEnvironment(g, env)
+}
+
+func (g *Graph) Removed() map[string][]string { return nil }
 
 // Chain is s0 -e0-> s1 -e1-> … of n states, the last stuck.
 func Chain(n int) *Graph {
@@ -106,7 +114,7 @@ func Tree(branching, depth int) *Graph {
 	return g
 }
 
-// Checked is a graph with the part of the invariants: Broken says which
+// Checked is a graph with invariants: Broken says which
 // are broken at a control state.
 type Checked struct {
 	*Graph
@@ -115,7 +123,7 @@ type Checked struct {
 
 func (c Checked) Broken(s model.State) ([]string, error) { return c.ByControl[s.Control], nil }
 
-// Sampled is a graph with the part beyond the sample: Witness says the
+// Sampled is a graph with a sample: Witness says the
 // step a value beyond it enables at a control state.
 type Sampled struct {
 	*Graph
@@ -124,7 +132,7 @@ type Sampled struct {
 
 func (s Sampled) Witness(st model.State) (string, error) { return s.ByControl[st.Control], nil }
 
-// Gated is a graph with the part of the environment: the model in which
+// Gated is a graph with a function of the environment: the model in which
 // the function "open" has a value is Open's graph by that value.
 type Gated struct {
 	*Graph

@@ -32,3 +32,30 @@ func TestFollowIsTheStateATransitionLeadsToNoneAfterTick(t *testing.T) {
 		})
 	}
 }
+
+func TestWithoutEnvironmentIsTheModelItselfOrRefusesTheFunctionsItHasNot(t *testing.T) {
+	// Setup
+	m := Model(nil)
+	tests := map[string]struct {
+		env     map[string]bool
+		wantErr string
+	}{
+		"no function":   {env: map[string]bool{}},
+		"no map":        {env: nil},
+		"two functions": {env: map[string]bool{"g": false, "f": true}, wantErr: `the model has no function of the environment "f", "g"`},
+	}
+	for name, tc := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			got, err := WithoutEnvironment(m, tc.env)
+
+			// Verify
+			if tc.wantErr == "" && (err != nil || got != m) {
+				t.Errorf("WithoutEnvironment() = %v, %v; want the model itself", got, err)
+			}
+			if tc.wantErr != "" && (err == nil || err.Error() != tc.wantErr) {
+				t.Errorf("WithoutEnvironment() error = %v, want %q", err, tc.wantErr)
+			}
+		})
+	}
+}

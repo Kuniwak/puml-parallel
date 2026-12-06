@@ -1647,7 +1647,7 @@ which `csdfircover traces` reads by `-traces -`. An event is written as
 value an event cannot hold, holding `?` or `!`, is refused with exit
 status 2. An edge no explored state takes, a `tau` edge no visible event
 follows and an end reached by `tau` steps only are warned of on stderr,
-the exit status still 0; a model without the edge labels is refused with exit status 2.
+the exit status still 0.
 
 ```console
 $ ./model/check --witness w --max-states 100000 | csdfircover traces d.json -traces - \
