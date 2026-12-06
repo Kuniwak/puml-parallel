@@ -27,7 +27,6 @@ func DefaultRules() []Rule {
 	return []Rule{
 		SyntaxErrorRule{},
 		SelfTransitionDivergenceRule{},
-		SelfTransitionPostBreaksGuardRule{},
 		PostLeavesVariableFreeRule{},
 		SelfTransitionRepeatableRule{},
 	}

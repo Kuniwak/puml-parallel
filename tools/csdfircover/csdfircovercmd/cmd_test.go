@@ -32,7 +32,7 @@ func TestCommand(t *testing.T) {
 			args: []string{"universe", "-evaluator-module", "csdfbmc.python_glue ../../../examples/csdfirbmc/printer_formal_defs.py", "../../../examples/csdfirbmc/printer_formal.json"},
 			wantStdout: `{"criterion":"edge","item":"idle --> printing : 印刷?枚数 (L14)"}
 {"criterion":"edge","item":"printing --> idle : 排紙 (L15)"}
-{"criterion":"edge","item":"idle --> idle : 補充?補充数 (L18)"}
+{"criterion":"edge","item":"idle --> idle : 補充?補充数 (L17)"}
 {"criterion":"start-end","item":"[*] --> idle (L12)"}
 {"criterion":"refusal","item":"idle refuses 排紙"}
 {"criterion":"refusal","item":"printing refuses 印刷?枚数"}
@@ -43,8 +43,8 @@ func TestCommand(t *testing.T) {
 {"criterion":"guard","item":"idle --> printing : 印刷?枚数 (L14) / conjunct 1 / leaf : false"}
 {"criterion":"guard","item":"printing --> idle : 排紙 (L15) / conjunct 0 / leaf : true"}
 {"criterion":"guard","item":"printing --> idle : 排紙 (L15) / conjunct 0 / leaf : false"}
-{"criterion":"guard","item":"idle --> idle : 補充?補充数 (L18) / conjunct 0 / leaf : true"}
-{"criterion":"guard","item":"idle --> idle : 補充?補充数 (L18) / conjunct 0 / leaf : false"}
+{"criterion":"guard","item":"idle --> idle : 補充?補充数 (L17) / conjunct 0 / leaf : true"}
+{"criterion":"guard","item":"idle --> idle : 補充?補充数 (L17) / conjunct 0 / leaf : false"}
 `,
 		},
 		"universe refuses a glue that does not answer boundaries": {

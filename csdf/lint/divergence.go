@@ -3,6 +3,7 @@ package lint
 import (
 	"fmt"
 	"slices"
+	"strings"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
@@ -60,4 +61,13 @@ func (r SelfTransitionDivergenceRule) Check(in *Input) []Finding {
 		})
 	}
 	return findings
+}
+
+// quoted is names each in backquotes, joined by sep.
+func quoted(names []string, sep string) string {
+	q := make([]string, len(names))
+	for i, n := range names {
+		q[i] = "`" + n + "`"
+	}
+	return strings.Join(q, sep)
 }
