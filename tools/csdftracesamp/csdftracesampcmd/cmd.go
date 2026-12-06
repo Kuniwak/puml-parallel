@@ -1,18 +1,15 @@
 package csdftracesampcmd
 
 import (
-	"bytes"
-	"encoding/csv"
 	"errors"
 	"fmt"
 	"io"
 	"math/rand/v2"
-	"os"
-	"path/filepath"
 	"syscall"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/tracechk"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/tracedir"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/tracesamp"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/Kuniwak/puml-parallel/v14/version"
@@ -42,14 +39,11 @@ func NewMainFunc(drawSeed func() int64) cli.MainFunc[*Options] {
 		if err != nil {
 			return fmt.Errorf("csdftracesampcmd.NewMainFunc: %w", err)
 		}
-		if err := prepareDir(opts.Out); err != nil {
-			return fmt.Errorf("csdftracesampcmd.NewMainFunc: %w", err)
+		if err := tracedir.Prepare(opts.Out); err != nil {
+			return fmt.Errorf("csdftracesampcmd.NewMainFunc: -o %w", err)
 		}
 
-		w := &sampleWriter{dir: opts.Out, stdout: inout.Stdout, count: opts.Count}
-		if _, err := fmt.Fprintln(inout.Stdout, tracechk.TraceListHeader); err != nil {
-			return quietOnClosedPipe(fmt.Errorf("csdftracesampcmd.NewMainFunc: %w", err))
-		}
+		w := &sampleWriter{w: tracedir.NewWriter(opts.Out, inout.Stdout), count: opts.Count}
 		if opts.Complement {
 			alphabet := opts.Alphabet
 			if alphabet == nil {
@@ -58,6 +52,9 @@ func NewMainFunc(drawSeed func() int64) cli.MainFunc[*Options] {
 			walk(s.SelectComplement(opts.Distinct, alphabet, w.write))
 		} else {
 			walk(s.Select(opts.Distinct, w.write))
+		}
+		if w.err == nil {
+			w.err = w.w.Flush()
 		}
 		if w.err != nil {
 			return quietOnClosedPipe(fmt.Errorf("csdftracesampcmd.NewMainFunc: %w", w.err))
@@ -97,57 +94,22 @@ func walkOf(opts *Options, s *tracesamp.Sampler, drawSeed func() int64, stderr i
 	}
 }
 
-// prepareDir makes dir if missing and refuses it unless it is empty, so that
-// the files listed are all and only the samples.
-func prepareDir(dir string) error {
-	if err := os.MkdirAll(dir, 0o755); err != nil {
-		return fmt.Errorf("-o: %w", err)
-	}
-	entries, err := os.ReadDir(dir)
-	if err != nil {
-		return fmt.Errorf("-o: %w", err)
-	}
-	if len(entries) > 0 {
-		return fmt.Errorf("-o %s: the directory is not empty", dir)
-	}
-	return nil
-}
-
-// sampleWriter writes each sample into dir as a trace TSV and lists its path
-// on stdout, until count samples (0 for no bound) or an error, kept in err.
+// sampleWriter writes each sample through w, until count samples (0 for no
+// bound) or an error, kept in err.
 type sampleWriter struct {
-	dir    string
-	stdout io.Writer
-	count  int
-	n      int
-	err    error
+	w     *tracedir.Writer
+	count int
+	n     int
+	err   error
 }
 
 func (w *sampleWriter) write(trace []string) bool {
 	w.n++
-	path := filepath.Join(w.dir, fmt.Sprintf("t%06d.tsv", w.n))
-	if err := os.WriteFile(path, traceTSV(trace), 0o644); err != nil {
-		w.err = err
-		return false
-	}
-	if _, err := fmt.Fprintln(w.stdout, path); err != nil {
+	if err := w.w.Write(tracedir.SeqName(w.n), tracechk.Trace{Events: trace}); err != nil {
 		w.err = err
 		return false
 	}
 	return w.count == 0 || w.n < w.count
-}
-
-// traceTSV is trace as a trace TSV: the header "event" and an event a row.
-func traceTSV(trace []string) []byte {
-	var buf bytes.Buffer
-	cw := csv.NewWriter(&buf)
-	cw.Comma = '\t'
-	_ = cw.Write([]string{tracechk.TSVHeader})
-	for _, e := range trace {
-		_ = cw.Write([]string{e})
-	}
-	cw.Flush()
-	return buf.Bytes()
 }
 
 // quietOnClosedPipe is nil when err is a write to a closed pipe, as when the
