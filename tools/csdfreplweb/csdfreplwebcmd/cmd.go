@@ -1,15 +1,12 @@
 package csdfreplwebcmd
 
 import (
-	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io/fs"
 	"os"
-	"os/exec"
 	"path/filepath"
-	"strings"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/bmc"
@@ -23,23 +20,6 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/version"
 )
 
-// RenderSVG runs argv in dir with source on its standard input and returns
-// the SVG it writes.
-type RenderSVG func(argv []string, dir string, source []byte) ([]byte, error)
-
-// RunPlantUML is the RenderSVG that runs the command, with no shell.
-func RunPlantUML(argv []string, dir string, source []byte) ([]byte, error) {
-	cmd := exec.Command(argv[0], argv[1:]...)
-	cmd.Dir = dir
-	cmd.Stdin = bytes.NewReader(source)
-	var stdout, stderr bytes.Buffer
-	cmd.Stdout, cmd.Stderr = &stdout, &stderr
-	if err := cmd.Run(); err != nil {
-		return nil, fmt.Errorf("csdfreplwebcmd.RunPlantUML: %s failed: %w: %s", strings.Join(argv, " "), err, strings.TrimSpace(stderr.String()))
-	}
-	return stdout.Bytes(), nil
-}
-
 // ChooseEngine gives the Source of the engine the page of opts carries.
 type ChooseEngine func(opts *Options) engineload.Source
 
@@ -47,7 +27,7 @@ type ChooseEngine func(opts *Options) engineload.Source
 type ChooseScripts func(opts *Options) scriptload.Source
 
 func NewMainFunc() cli.MainFunc[*Options] {
-	return newMainFunc(RunPlantUML, func(opts *Options) engineload.Source { return EngineOf(opts.Engine) }, func(opts *Options) scriptload.Source { return scriptload.Of(opts.TscCmd, web.ScriptSources()) })
+	return newMainFunc(tools.RunPlantUML, func(opts *Options) engineload.Source { return EngineOf(opts.Engine) }, func(opts *Options) scriptload.Source { return scriptload.Of(opts.TscCmd, web.ScriptSources()) })
 }
 
 // EngineOf is the Source of the engine a page carries: the file engine,
@@ -109,7 +89,7 @@ func (e noGoError) Error() string {
 func (e noGoError) Unwrap() error { return e.err }
 func (noGoError) UserFacing()     {}
 
-func newMainFunc(render RenderSVG, chooseEngine ChooseEngine, chooseScripts ChooseScripts) cli.MainFunc[*Options] {
+func newMainFunc(render tools.RenderSVG, chooseEngine ChooseEngine, chooseScripts ChooseScripts) cli.MainFunc[*Options] {
 	return func(opts *Options, inout *cli.ProcInout) error {
 		if opts.Common.Help {
 			return nil
@@ -203,7 +183,7 @@ func PythonOf(checker bmc.Checker, pyodide string) (*web.Python, error) {
 		return nil, fmt.Errorf("csdfreplwebcmd: cannot read the checks module: %w", err)
 	}
 	files := map[string][]byte{checker.Checks: checks}
-	words, err := SplitCommandLine(checker.EvaluatorModule)
+	words, err := tools.SplitCommandLine(checker.EvaluatorModule)
 	if err != nil {
 		return nil, fmt.Errorf("csdfreplwebcmd: -evaluator-module: %w", err)
 	}

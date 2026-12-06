@@ -1,8 +1,9 @@
-package csdfreplwebcmd
+package tools_test
 
 import (
 	"testing"
 
+	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/google/go-cmp/cmp"
 )
 
@@ -26,12 +27,12 @@ func TestSplitCommandLine(t *testing.T) {
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			got, err := SplitCommandLine(tt.line)
+			got, err := tools.SplitCommandLine(tt.line)
 
 			// Assert
 			if tt.wantErr {
 				if err == nil {
-					t.Errorf("SplitCommandLine(%q) = %q, want an error", tt.line, got)
+					t.Errorf("tools.SplitCommandLine(%q) = %q, want an error", tt.line, got)
 				}
 				return
 			}
@@ -39,7 +40,7 @@ func TestSplitCommandLine(t *testing.T) {
 				t.Fatal(err)
 			}
 			if diff := cmp.Diff(tt.want, got); diff != "" {
-				t.Errorf("SplitCommandLine(%q) mismatch (-want +got):\n%s", tt.line, diff)
+				t.Errorf("tools.SplitCommandLine(%q) mismatch (-want +got):\n%s", tt.line, diff)
 			}
 		})
 	}

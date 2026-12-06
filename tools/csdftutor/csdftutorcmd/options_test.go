@@ -4,30 +4,30 @@ import (
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
+	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/google/go-cmp/cmp"
 )
 
 func TestNewParseOptionsFunc(t *testing.T) {
+	plantuml := []string{"plantuml", "-pipe", "-tsvg"}
 	tests := map[string]struct {
 		args       []string
 		wantFile   string
-		wantExec   []string
-		wantEngine string
+		wantRender tools.RenderOptions
 		wantErr    bool
 	}{
-		"a scenario": {
-			args:     []string{"s.json"},
-			wantFile: "s.json",
-			wantExec: []string{"plantuml", "-pipe", "-tsvg"},
-		},
-		"a PlantUML command and an engine": {
-			args:       []string{"-puml-exec", `java -jar "a b.jar" -pipe -tsvg`, "-engine", "e.wasm.gz", "s.json"},
+		"a file": {
+			args:       []string{"s.json"},
 			wantFile:   "s.json",
-			wantExec:   []string{"java", "-jar", "a b.jar", "-pipe", "-tsvg"},
-			wantEngine: "e.wasm.gz",
+			wantRender: tools.RenderOptions{PumlExec: plantuml, TscCmd: []string{"tsc"}},
 		},
-		"no scenario":   {args: []string{}, wantErr: true},
-		"two scenarios": {args: []string{"a.json", "b.json"}, wantErr: true},
+		"a PlantUML command, a tsc and an engine": {
+			args:       []string{"-puml-exec", `java -jar "a b.jar" -pipe -tsvg`, "-tsc-cmd", "npx tsc", "-engine", "e.wasm.gz", "s.json"},
+			wantFile:   "s.json",
+			wantRender: tools.RenderOptions{PumlExec: []string{"java", "-jar", "a b.jar", "-pipe", "-tsvg"}, TscCmd: []string{"npx", "tsc"}, Engine: "e.wasm.gz"},
+		},
+		"no file":   {args: []string{}, wantErr: true},
+		"two files": {args: []string{"a", "b"}, wantErr: true},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
@@ -44,11 +44,11 @@ func TestNewParseOptionsFunc(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if opts.Scenario != tt.wantFile || opts.Engine != tt.wantEngine {
-				t.Errorf("opts = %+v", opts)
+			if opts.Scenario != tt.wantFile {
+				t.Errorf("Scenario = %q, want %q", opts.Scenario, tt.wantFile)
 			}
-			if diff := cmp.Diff(tt.wantExec, opts.PumlExec); diff != "" {
-				t.Errorf("exec mismatch (-want +got):\n%s", diff)
+			if diff := cmp.Diff(tt.wantRender, opts.RenderOptions); diff != "" {
+				t.Errorf("RenderOptions mismatch (-want +got):\n%s", diff)
 			}
 		})
 	}

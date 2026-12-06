@@ -22,12 +22,12 @@ import (
 )
 
 func NewMainFunc() cli.MainFunc[*Options] {
-	return newMainFunc(csdfreplwebcmd.RunPlantUML, func(opts *Options) engineload.Source { return csdfreplwebcmd.EngineOf(opts.Engine) }, func(opts *Options) scriptload.Source {
+	return newMainFunc(tools.RunPlantUML, func(opts *Options) engineload.Source { return csdfreplwebcmd.EngineOf(opts.Engine) }, func(opts *Options) scriptload.Source {
 		return scriptload.Of(opts.TscCmd, tutorial.ScriptSources()...)
 	})
 }
 
-func newMainFunc(render csdfreplwebcmd.RenderSVG, chooseEngine func(*Options) engineload.Source, chooseScripts func(*Options) scriptload.Source) cli.MainFunc[*Options] {
+func newMainFunc(render tools.RenderSVG, chooseEngine func(*Options) engineload.Source, chooseScripts func(*Options) scriptload.Source) cli.MainFunc[*Options] {
 	return func(opts *Options, inout *cli.ProcInout) error {
 		if opts.Common.Help {
 			return nil
@@ -64,7 +64,7 @@ func newMainFunc(render csdfreplwebcmd.RenderSVG, chooseEngine func(*Options) en
 // file explored, drawn by render, of its prose when it is a twin, whose
 // source and clauses, in the language of the tutorial, it shows too, its
 // diagrams lifted through the glues opts names, started by inout.
-func pageOf(files tutorial.DiagramFiles, opts *Options, render csdfreplwebcmd.RenderSVG, inout *cli.ProcInout) (web.Page, error) {
+func pageOf(files tutorial.DiagramFiles, opts *Options, render tools.RenderSVG, inout *cli.ProcInout) (web.Page, error) {
 	var page web.Page
 	var d *core.Diagram
 	err := tools.WithLift(opts.Glue, inout, func(lift coreio.Lift) error {

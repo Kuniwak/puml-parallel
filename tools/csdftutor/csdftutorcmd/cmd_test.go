@@ -44,7 +44,7 @@ func TestMainWritesTheTutorialWithEachDiagramDrawnInItsDirectory(t *testing.T) {
 		gotDir, gotSource = dir, string(source)
 		return []byte(`<svg id="drawn"></svg>`), nil
 	}
-	opts := &Options{Common: &tools.CommonOptions{}, Scenario: path, PumlExec: []string{"x"}}
+	opts := &Options{Common: &tools.CommonOptions{}, Scenario: path, RenderOptions: tools.RenderOptions{PumlExec: []string{"x"}}}
 
 	// Execute
 	err := newMainFunc(render, fakeEngine, fakeScripts)(opts, spy.New())
@@ -66,7 +66,7 @@ func TestMainSaysWhichDiagramItCannotRead(t *testing.T) {
 	// Setup
 	path := webtest.WriteScenario(t, map[string]string{"scenario.json": oneStep, "1.md": "", "vm.puml": "@startuml\nnot a diagram\n@enduml\n"})
 	render := func([]string, string, []byte) ([]byte, error) { return []byte("<svg></svg>"), nil }
-	opts := &Options{Common: &tools.CommonOptions{}, Scenario: path, PumlExec: []string{"x"}}
+	opts := &Options{Common: &tools.CommonOptions{}, Scenario: path, RenderOptions: tools.RenderOptions{PumlExec: []string{"x"}}}
 
 	// Execute
 	err := newMainFunc(render, fakeEngine, fakeScripts)(opts, cli.SpyProcInout().New())
@@ -98,7 +98,7 @@ func TestMainDrawsTheProseOfATwinAndExploresItsFormalVersionShowingTheProseClaus
 		gotSource = string(source)
 		return []byte(`<svg id="drawn"></svg>`), nil
 	}
-	opts := &Options{Common: &tools.CommonOptions{}, Scenario: path, PumlExec: []string{"x"}, Language: "ja"}
+	opts := &Options{Common: &tools.CommonOptions{}, Scenario: path, RenderOptions: tools.RenderOptions{PumlExec: []string{"x"}}, Language: "ja"}
 
 	// Execute
 	err := newMainFunc(render, fakeEngine, fakeScripts)(opts, spy.New())
@@ -128,7 +128,7 @@ func TestMainGivesTheAnimatorOfADiagramWithChecksTheCheckerOfIt(t *testing.T) {
 	path := webtest.WriteScenario(t, map[string]string{"scenario.json": scenario, "1.md": "", "vm_formal.puml": vmFormal, "vm_ja.puml": vmProse, "checks.py": "TYPES = {}\n"})
 	spy := cli.SpyProcInout()
 	render := func([]string, string, []byte) ([]byte, error) { return []byte("<svg></svg>"), nil }
-	opts := &Options{Common: &tools.CommonOptions{}, Scenario: path, PumlExec: []string{"x"}, Language: "ja", Pyodide: "https://pyodide/"}
+	opts := &Options{Common: &tools.CommonOptions{}, Scenario: path, RenderOptions: tools.RenderOptions{PumlExec: []string{"x"}}, Language: "ja", Pyodide: "https://pyodide/"}
 
 	// Execute
 	err := newMainFunc(render, fakeEngine, fakeScripts)(opts, spy.New())
@@ -151,7 +151,7 @@ func TestMainRefusesADiagramWithChecksRecordingALanguageItsCheckerDoesNotRead(t 
 	formal := strings.Replace(vmFormal, "@startuml\n", "@startuml\n' CSDF-LANGUAGE go 2\n", 1)
 	path := webtest.WriteScenario(t, map[string]string{"scenario.json": scenario, "1.md": "", "vm_formal.puml": formal, "vm_ja.puml": vmProse, "checks.py": "TYPES = {}\n"})
 	render := func([]string, string, []byte) ([]byte, error) { return []byte("<svg></svg>"), nil }
-	opts := &Options{Common: &tools.CommonOptions{}, Scenario: path, PumlExec: []string{"x"}, Language: "ja"}
+	opts := &Options{Common: &tools.CommonOptions{}, Scenario: path, RenderOptions: tools.RenderOptions{PumlExec: []string{"x"}}, Language: "ja"}
 
 	// Execute
 	err := newMainFunc(render, fakeEngine, fakeScripts)(opts, cli.SpyProcInout().New())

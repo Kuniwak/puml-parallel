@@ -15,40 +15,6 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 )
 
-// DefaultPumlExec is the PlantUML command -puml-exec runs unless told
-// otherwise: plantuml on the PATH, reading the source on its standard input
-// and writing SVG.
-const DefaultPumlExec = "plantuml -pipe -tsvg"
-
-// RenderOptions are what a page tool draws its diagrams and builds its
-// page by: the PlantUML command (-puml-exec), the tsc (-tsc-cmd) and the
-// engine the page carries (-engine; "" for the embedded or built one).
-type RenderOptions struct {
-	PumlExec []string
-	TscCmd   []string
-	Engine   string
-}
-
-// DeclareRenderOptions declares -engine, -puml-exec and -tsc-cmd on flags;
-// the function it returns gives, once the flags are parsed, the options
-// they name.
-func DeclareRenderOptions(flags *flag.FlagSet) func() (RenderOptions, error) {
-	engine := flags.String("engine", "", "WebAssembly file (gzipped or not) of the engine the page carries, instead of the embedded or built one")
-	pumlExec := flags.String("puml-exec", DefaultPumlExec, "command that reads PlantUML source on its standard input and writes SVG on its standard output")
-	tsc := tools.DeclareTscOption(flags)
-	return func() (RenderOptions, error) {
-		tscArgv, err := tsc()
-		if err != nil {
-			return RenderOptions{}, err
-		}
-		argv, err := SplitCommandLine(*pumlExec)
-		if err != nil {
-			return RenderOptions{}, fmt.Errorf("-puml-exec: %w", err)
-		}
-		return RenderOptions{PumlExec: argv, TscCmd: tscArgv, Engine: *engine}, nil
-	}
-}
-
 // DefaultPyodide is where a page suggesting values loads Pyodide from
 // unless -pyodide says otherwise: a pinned release on its CDN.
 const DefaultPyodide = "https://cdn.jsdelivr.net/pyodide/v0.29.5/full/"
@@ -56,15 +22,7 @@ const DefaultPyodide = "https://cdn.jsdelivr.net/pyodide/v0.29.5/full/"
 type Options struct {
 	Common *tools.CommonOptions
 	File   string
-	// PumlExec is the command, split into words, that reads PlantUML source
-	// on its standard input and writes the SVG of it on its standard output.
-	PumlExec []string
-	// TscCmd is the tsc, split into words, that compiles the scripts of the
-	// page when the binary embeds none.
-	TscCmd []string
-	// Engine is the WebAssembly file of the engine the page carries, or ""
-	// for the one the binary embeds or builds.
-	Engine string
+	tools.RenderOptions
 	// Checker is what the page's Python reads to suggest values, as
 	// csdfrepl -checks does; it asks nothing when -checks is not given.
 	Checker bmc.Checker
@@ -194,7 +152,7 @@ Examples:
 
 		var commonRawOpts tools.CommonRawOptions
 		tools.DeclareCommonOptions(flags, &commonRawOpts)
-		render := DeclareRenderOptions(flags)
+		render := tools.DeclareRenderOptions(flags)
 		var checker bmc.Checker
 		tools.DeclareCheckerOptions(flags, &checker)
 		shapes := flags.String("shapes", "", "JSON file csdfirbmc shapes prints of the diagram, whose shapes of the types the page shows by the inputs")
@@ -249,7 +207,7 @@ Examples:
 		if _, ok := animation.PhrasesOf(*lang); !ok {
 			return nil, fmt.Errorf("csdfreplwebcmd.NewParseOptionsFunc: -lang %q: want %s", *lang, strings.Join(animation.Languages(), " or "))
 		}
-		return &Options{Common: commonOpts, File: flags.Arg(0), PumlExec: r.PumlExec, TscCmd: r.TscCmd, Engine: r.Engine, Checker: checker, GoGlue: glue, Pyodide: *pyodide, Shapes: *shapes, Prose: prose, ProseGlues: proseGlues, Language: *lang}, nil
+		return &Options{Common: commonOpts, File: flags.Arg(0), RenderOptions: r, Checker: checker, GoGlue: glue, Pyodide: *pyodide, Shapes: *shapes, Prose: prose, ProseGlues: proseGlues, Language: *lang}, nil
 	}
 }
 

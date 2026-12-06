@@ -1,4 +1,4 @@
-package csdfreplwebcmd
+package tools
 
 import (
 	"errors"
@@ -26,7 +26,7 @@ func SplitCommandLine(line string) ([]string, error) {
 			}
 		case r == '\\':
 			if i+1 == len(runes) {
-				return nil, errors.New("csdfreplwebcmd.SplitCommandLine: the command line ends in a backslash")
+				return nil, errors.New("tools.SplitCommandLine: the command line ends in a backslash")
 			}
 			i++
 			word.WriteRune(runes[i])
@@ -34,7 +34,7 @@ func SplitCommandLine(line string) ([]string, error) {
 		case r == '\'':
 			end := indexRune(runes, i+1, '\'')
 			if end < 0 {
-				return nil, errors.New("csdfreplwebcmd.SplitCommandLine: a single quote is not closed")
+				return nil, errors.New("tools.SplitCommandLine: a single quote is not closed")
 			}
 			word.WriteString(string(runes[i+1 : end]))
 			i = end
@@ -48,7 +48,7 @@ func SplitCommandLine(line string) ([]string, error) {
 				word.WriteRune(runes[i])
 			}
 			if i == len(runes) {
-				return nil, errors.New("csdfreplwebcmd.SplitCommandLine: a double quote is not closed")
+				return nil, errors.New("tools.SplitCommandLine: a double quote is not closed")
 			}
 			inWord = true
 		default:
@@ -60,7 +60,7 @@ func SplitCommandLine(line string) ([]string, error) {
 		words = append(words, word.String())
 	}
 	if len(words) == 0 {
-		return nil, errors.New("csdfreplwebcmd.SplitCommandLine: the command line is empty")
+		return nil, errors.New("tools.SplitCommandLine: the command line is empty")
 	}
 	return words, nil
 }

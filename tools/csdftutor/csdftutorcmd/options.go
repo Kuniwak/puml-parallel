@@ -17,16 +17,7 @@ type Options struct {
 	Common *tools.CommonOptions
 	// Scenario is the scenario file of the tutorial.
 	Scenario string
-	// PumlExec is the command, split into words, that reads PlantUML source
-	// on its standard input and writes the SVG of it, as csdfreplweb
-	// -puml-exec takes it.
-	PumlExec []string
-	// TscCmd is the tsc, split into words, that compiles the scripts of the
-	// page when the binary embeds none.
-	TscCmd []string
-	// Engine is the WebAssembly file of the engine the page carries, or ""
-	// for the one the binary embeds or builds, as csdfreplweb -engine.
-	Engine string
+	tools.RenderOptions
 	// Language is the language the tutorial is written in, en or ja.
 	Language string
 	// Pyodide is where the page loads Python from, when a diagram has a
@@ -119,7 +110,7 @@ Examples:
 
 		var commonRawOpts tools.CommonRawOptions
 		tools.DeclareCommonOptions(flags, &commonRawOpts)
-		render := csdfreplwebcmd.DeclareRenderOptions(flags)
+		render := tools.DeclareRenderOptions(flags)
 		lang := flags.String("lang", "en", "the language the tutorial is written in: en or ja")
 		pyodide := flags.String("pyodide", csdfreplwebcmd.DefaultPyodide, "URL of the directory holding pyodide.js, which the page loads to run csdfirbmc when a diagram has a checks module")
 
@@ -152,6 +143,6 @@ Examples:
 		if _, ok := animation.PhrasesOf(*lang); !ok {
 			return nil, fmt.Errorf("csdftutorcmd.NewParseOptionsFunc: -lang %q: want %s", *lang, strings.Join(animation.Languages(), " or "))
 		}
-		return &Options{Common: commonOpts, Scenario: flags.Arg(0), PumlExec: r.PumlExec, TscCmd: r.TscCmd, Engine: r.Engine, Language: *lang, Pyodide: *pyodide, Glue: glue, ProseGlues: proseGlues}, nil
+		return &Options{Common: commonOpts, Scenario: flags.Arg(0), RenderOptions: r, Language: *lang, Pyodide: *pyodide, Glue: glue, ProseGlues: proseGlues}, nil
 	}
 }

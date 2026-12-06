@@ -1,51 +1,40 @@
 package csdfreplwebcmd
 
 import (
-	"flag"
-	"io"
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/bmc"
 	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
+	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/google/go-cmp/cmp"
 )
 
 func TestNewParseOptionsFunc(t *testing.T) {
+	plantuml := []string{"plantuml", "-pipe", "-tsvg"}
 	tests := map[string]struct {
 		args       []string
 		wantFile   string
-		wantExec   []string
-		wantEngine string
+		wantRender tools.RenderOptions
 		wantErr    bool
 	}{
-		"a diagram": {
-			args:     []string{"d.puml"},
-			wantFile: "d.puml",
-			wantExec: []string{"plantuml", "-pipe", "-tsvg"},
-		},
-		"an engine": {
-			args:       []string{"-engine", "e.wasm.gz", "d.puml"},
+		"a file": {
+			args:       []string{"d.puml"},
 			wantFile:   "d.puml",
-			wantExec:   []string{"plantuml", "-pipe", "-tsvg"},
-			wantEngine: "e.wasm.gz",
+			wantRender: tools.RenderOptions{PumlExec: plantuml, TscCmd: []string{"tsc"}},
 		},
-		"no diagram": {
-			args:    []string{},
-			wantErr: true,
+		"a PlantUML command, a tsc and an engine": {
+			args:       []string{"-puml-exec", `java -jar "a b.jar" -pipe -tsvg`, "-tsc-cmd", "npx tsc", "-engine", "e.wasm.gz", "d.puml"},
+			wantFile:   "d.puml",
+			wantRender: tools.RenderOptions{PumlExec: []string{"java", "-jar", "a b.jar", "-pipe", "-tsvg"}, TscCmd: []string{"npx", "tsc"}, Engine: "e.wasm.gz"},
 		},
-		"two diagrams": {
-			args:    []string{"a.puml", "b.puml"},
-			wantErr: true,
-		},
+		"no file":   {args: []string{}, wantErr: true},
+		"two files": {args: []string{"a", "b"}, wantErr: true},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			// Setup
-			spy := cli.SpyProcInout()
-
 			// Execute
-			opts, err := NewParseOptionsFunc()(tt.args, spy.New())
+			opts, err := NewParseOptionsFunc()(tt.args, cli.SpyProcInout().New())
 
 			// Assert
 			if tt.wantErr {
@@ -60,11 +49,8 @@ func TestNewParseOptionsFunc(t *testing.T) {
 			if opts.File != tt.wantFile {
 				t.Errorf("File = %q, want %q", opts.File, tt.wantFile)
 			}
-			if opts.Engine != tt.wantEngine {
-				t.Errorf("Engine = %q, want %q", opts.Engine, tt.wantEngine)
-			}
-			if diff := cmp.Diff(tt.wantExec, opts.PumlExec); diff != "" {
-				t.Errorf("PumlExec mismatch (-want +got):\n%s", diff)
+			if diff := cmp.Diff(tt.wantRender, opts.RenderOptions); diff != "" {
+				t.Errorf("RenderOptions mismatch (-want +got):\n%s", diff)
 			}
 		})
 	}
@@ -89,6 +75,7 @@ func TestNewParseOptionsFuncRefusesTheRendererAndTheJSRuntime(t *testing.T) {
 		})
 	}
 }
+
 func TestNewParseOptionsFuncTakesHelp(t *testing.T) {
 	// Setup
 	spy := cli.SpyProcInout()
@@ -336,44 +323,5 @@ func TestNewParseOptionsFuncTakesTheTsc(t *testing.T) {
 	}
 	if _, err := NewParseOptionsFunc()([]string{"-tsc-cmd", "npx '", "d.puml"}, cli.SpyProcInout().New()); err == nil {
 		t.Error("want an error for a command line of no words")
-	}
-}
-
-// The options a page tool draws and runs its page by, which csdfreplweb and
-// csdftutor share.
-func TestDeclareRenderOptions(t *testing.T) {
-	plantuml := []string{"plantuml", "-pipe", "-tsvg"}
-	tests := map[string]struct {
-		args    []string
-		want    RenderOptions
-		wantErr bool
-	}{
-		"none":                              {want: RenderOptions{PumlExec: plantuml, TscCmd: []string{"tsc"}}},
-		"a PlantUML command quoting a path": {args: []string{"-puml-exec", `java -jar "my dir/plantuml.jar" -pipe -tsvg`}, want: RenderOptions{PumlExec: []string{"java", "-jar", "my dir/plantuml.jar", "-pipe", "-tsvg"}, TscCmd: []string{"tsc"}}},
-		"an engine":                         {args: []string{"-engine", "e.wasm.gz"}, want: RenderOptions{PumlExec: plantuml, TscCmd: []string{"tsc"}, Engine: "e.wasm.gz"}},
-		"a TypeScript compiler":             {args: []string{"-tsc-cmd", "npx tsc"}, want: RenderOptions{PumlExec: plantuml, TscCmd: []string{"npx", "tsc"}}},
-		"a PlantUML command whose quote is not closed": {args: []string{"-puml-exec", `java "x`}, wantErr: true},
-	}
-	for name, tt := range tests {
-		t.Run(name, func(t *testing.T) {
-			// Setup
-			flags := flag.NewFlagSet("test", flag.ContinueOnError)
-			flags.SetOutput(io.Discard)
-			render := DeclareRenderOptions(flags)
-			if err := flags.Parse(tt.args); err != nil {
-				t.Fatal(err)
-			}
-
-			// Execute
-			got, err := render()
-
-			// Assert
-			if (err != nil) != tt.wantErr {
-				t.Fatalf("want an error %v, got %v", tt.wantErr, err)
-			}
-			if diff := cmp.Diff(tt.want, got); diff != "" {
-				t.Errorf("(-want +got):\n%s", diff)
-			}
-		})
 	}
 }
