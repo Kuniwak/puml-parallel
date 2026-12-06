@@ -42,7 +42,7 @@ const manifest = "COMMANDS"
 
 // command is one line of a manifest.
 type command struct {
-	Fails bool
+	Fails  bool
 	Tool   string
 	Args   []string
 	Output string
