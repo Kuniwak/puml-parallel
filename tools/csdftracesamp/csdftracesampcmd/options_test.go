@@ -145,6 +145,11 @@ func TestNewParseOptionsFuncNG(t *testing.T) {
 			Args: []string{"-o", "out", "-alphabet-tsv", filepath.Join("testdata", "alphabet.tsv"), puml},
 		},
 		"an alphabet entry that is no event": {Args: []string{"-o", "out", "-complement", "-alphabet", "a?", puml}},
+		"an -alphabet of no element":         {Args: []string{"-o", "out", "-complement", "-alphabet", "", puml}},
+		"an -alphabet-tsv of no element": {
+			Stdin: "event\n",
+			Args:  []string{"-o", "out", "-complement", "-alphabet-tsv", "-", puml},
+		},
 		"an alphabet TSV of another header": {
 			Stdin: "path\na\n",
 			Args:  []string{"-o", "out", "-complement", "-alphabet-tsv", "-", puml},

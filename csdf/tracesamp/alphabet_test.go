@@ -24,8 +24,10 @@ func TestParseAlphabet(t *testing.T) {
 			TSV:  "event\n\"in?x\"\n",
 			Want: []string{"in?x"},
 		},
-		"a TSV of another column":     {TSV: "path\na\n", WantErr: true},
-		"an element that is no event": {List: "a?", WantErr: true},
+		"no element in the list nor the TSV": {List: " ; ", TSV: "event\n", WantErr: true},
+		"no element in the list alone":       {List: "", WantErr: true},
+		"a TSV of another column":            {TSV: "path\na\n", WantErr: true},
+		"an element that is no event":        {List: "a?", WantErr: true},
 	}
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {

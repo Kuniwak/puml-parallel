@@ -1,6 +1,7 @@
 package tracesamp
 
 import (
+	"errors"
 	"fmt"
 	"io"
 	"strings"
@@ -11,8 +12,8 @@ import (
 // ParseAlphabet is the alphabet of the elements of list, separated by
 // semicolons, then of the TSV tsv (nil for none), a single-column TSV of the
 // column "event" read as tracechk.ReadSingleColumnTSV reads it; each element
-// once, in the order first given, read by ParseEntry. It is nil when neither
-// gives any.
+// once, in the order first given, read by ParseEntry. An alphabet of no
+// element is refused: it is given to be taken, never to fall back on another.
 func ParseAlphabet(list string, tsv io.Reader) ([]Entry, error) {
 	var texts []string
 	for _, part := range strings.Split(list, ";") {
@@ -39,6 +40,9 @@ func ParseAlphabet(list string, tsv io.Reader) ([]Entry, error) {
 			return nil, fmt.Errorf("tracesamp.ParseAlphabet: %w", err)
 		}
 		alphabet = append(alphabet, e)
+	}
+	if len(alphabet) == 0 {
+		return nil, fmt.Errorf("tracesamp.ParseAlphabet: %w", errors.New("the alphabet given has no element"))
 	}
 	return alphabet, nil
 }

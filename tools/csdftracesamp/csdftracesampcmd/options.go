@@ -196,8 +196,10 @@ Examples:
 		if alphabetTSV == "-" && diagramFromStdin {
 			return nil, errors.New("csdftracesampcmd.NewParseOptionsFunc: the diagram and -alphabet-tsv cannot both be read from standard input")
 		}
-		if opts.Alphabet, err = readAlphabet(alphabet, alphabetTSV, inout); err != nil {
-			return nil, fmt.Errorf("csdftracesampcmd.NewParseOptionsFunc: %w", err)
+		if tools.FlagGiven(flags, "alphabet") || tools.FlagGiven(flags, "alphabet-tsv") {
+			if opts.Alphabet, err = readAlphabet(alphabet, alphabetTSV, inout); err != nil {
+				return nil, fmt.Errorf("csdftracesampcmd.NewParseOptionsFunc: %w", err)
+			}
 		}
 		if opts.Diagram, err = tools.ValidateArgsAsFilePath(rest, inout); err != nil {
 			return nil, fmt.Errorf("csdftracesampcmd.NewParseOptionsFunc: validate arguments failed: %w", err)
