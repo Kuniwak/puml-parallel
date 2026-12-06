@@ -3,7 +3,7 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { createSession, nextToAsk, admitsKey } = require("../session.js");
+const { createSession, nextToAsk, admitsKey } = require("../session.ts");
 const { engine, diagramConfig } = require("./engine.js");
 const { waitFor, lineOf } = require("./harness.js");
 

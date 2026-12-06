@@ -44,13 +44,13 @@ interface Kit {
 // CheckerConfig is the checker a page suggests values with, if any: its
 // python or its go.
 interface CheckerConfig {
-  python?: unknown;
-  go?: unknown;
+  python?: PythonConfig;
+  go?: GoConfig;
 }
 
 // Transport is how the page reaches the engine and the checker.
 interface Transport {
-  send(request: unknown): Promise<unknown>;
+  send(request: EngineRequest): Promise<unknown>;
   loadChecker(config: CheckerConfig): Promise<unknown>;
 }
 
@@ -76,4 +76,6 @@ interface CsdfRepl {
 }
 
 declare var CSDFREPL: CsdfRepl;
+// module is CommonJS's, where Node's tests load a script; a page has none.
+declare var module: { exports: unknown } | undefined;
 declare var CSDFREPL_MESSAGES: Messages;
