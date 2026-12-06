@@ -44,7 +44,7 @@ def signalled_after(first):
 class InterruptedTest(unittest.TestCase):
     def test_a_signal_ends_what_is_being_made_and_what_was_made_is_kept(self):
         import time
-        walk, walks = fixture.explorer(COUNTER), RandomWalks(fixture.explorer(BUMPING), max_depth=4, weights={}, seed=1, stepped=unstepped)
+        walk, walks = fixture.explorer(COUNTER, fixture.NO_CHECKS), RandomWalks(fixture.explorer(BUMPING, fixture.NO_CHECKS), max_depth=4, weights={}, seed=1, stepped=unstepped)
 
         def items(stop):
             return list(interrupted(signalled_after(1))), stop()
@@ -77,7 +77,7 @@ class InterruptedTest(unittest.TestCase):
 class StopTest(unittest.TestCase):
     def test_a_walk_asked_to_stop_ends_and_says_why(self):
         # Execute
-        result = fixture.explorer(COUNTER).run(stop=lambda: "SIGTERM")
+        result = fixture.explorer(COUNTER, fixture.NO_CHECKS).run(stop=lambda: "SIGTERM")
 
         # Assert
         self.assertEqual("SIGTERM", result.stopped_by)
@@ -86,7 +86,7 @@ class StopTest(unittest.TestCase):
 
     def test_a_walk_not_asked_to_stop_says_nothing_of_it(self):
         # Execute
-        result = fixture.explorer(COUNTER).run(stop=lambda: None)
+        result = fixture.explorer(COUNTER, fixture.NO_CHECKS).run(stop=lambda: None)
 
         # Assert
         self.assertIsNone(result.stopped_by)
@@ -101,8 +101,8 @@ class StopTest(unittest.TestCase):
             return lambda: next(answers, "SIGTERM")
 
         tests = {
-            "breadth first": lambda: fixture.explorer(COUNTER).run(stop=stopped_at_the_end(4)),
-            "random walks": lambda: RandomWalks(fixture.explorer(COUNTER), max_depth=4, weights={}, seed=1, stepped=unstepped).run(
+            "breadth first": lambda: fixture.explorer(COUNTER, fixture.NO_CHECKS).run(stop=stopped_at_the_end(4)),
+            "random walks": lambda: RandomWalks(fixture.explorer(COUNTER, fixture.NO_CHECKS), max_depth=4, weights={}, seed=1, stepped=unstepped).run(
                 1, stop=stopped_at_the_end(1)).result,
         }
         for name, run in tests.items():
@@ -118,7 +118,7 @@ class StopTest(unittest.TestCase):
         asked = iter([None, None, "SIGINT"])
 
         # Execute
-        got = RandomWalks(fixture.explorer(BUMPING), max_depth=4, weights={}, seed=1, stepped=unstepped).run(10, stop=lambda: next(asked))
+        got = RandomWalks(fixture.explorer(BUMPING, fixture.NO_CHECKS), max_depth=4, weights={}, seed=1, stepped=unstepped).run(10, stop=lambda: next(asked))
 
         # Assert
         self.assertEqual((2, "SIGINT"), (got.walks, got.result.stopped_by))
@@ -130,7 +130,7 @@ class CutExpansionTest(unittest.TestCase):
 
         # Setup: the second state is cut where expand has set aside what the
         # walk found for what the state finds.
-        walk = fixture.explorer(COUNTER)
+        walk = fixture.explorer(COUNTER, fixture.NO_CHECKS)
         written = []
 
         def cut(queue, i):
@@ -157,7 +157,7 @@ class CutExpansionTest(unittest.TestCase):
         import time
 
         # Setup
-        walks = RandomWalks(fixture.explorer(BUMPING), max_depth=4, weights={}, seed=1, stepped=unstepped)
+        walks = RandomWalks(fixture.explorer(BUMPING, fixture.NO_CHECKS), max_depth=4, weights={}, seed=1, stepped=unstepped)
 
         def cut(indices):
             yield walks.walk(indices[0])

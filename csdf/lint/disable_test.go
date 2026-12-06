@@ -181,7 +181,7 @@ func TestCatalogListsTheRulesOfAGlueAfterTheDefaultRules(t *testing.T) {
 	}
 
 	// Assert
-	if diff := cmp.Diff([]string{"atom-not-in-language", "atom-language-unchecked", "unused-lint-disable"}, ids); diff != "" {
+	if diff := cmp.Diff([]string{"atom-not-in-language", "atom-language-unchecked", "function-language-unchecked", "unused-lint-disable"}, ids); diff != "" {
 		t.Errorf("(-want +got):\n%s", diff)
 	}
 }

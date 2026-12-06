@@ -52,21 +52,31 @@ func (b Builder) BuildEvaluator(in EvaluatorInputs) (string, error) {
 // evaluatorFiles are the files of gen/ but go.mod of in, as generated
 // writes them of a diagram.
 func (b Builder) evaluatorFiles(in EvaluatorInputs) ([]genFile, error) {
-	var defs []sourceFile
-	if len(in.Defs) > 0 {
-		var err error
-		if defs, err = goFiles("the definitions", in.Defs, "defs", b.importable); err != nil {
-			return nil, err
-		}
-	}
-	if in.Checks == nil {
-		return nil, errNoChecks
-	}
-	module, err := checksDataModule(b.ModulePath, checksWhere, in.Checks, defs)
+	defs, module, err := b.defsAndModule(in.Defs, in.Checks)
 	if err != nil {
 		return nil, err
 	}
-	return b.assembled(defs, module, in.Atoms, in.InputFunctions)
+	return b.assembled(b.Target, defs, module, in.Atoms, in.InputFunctions)
+}
+
+// defsAndModule are the files of the definitions of defs, none for none,
+// and the checks module of the checks data checks, refusing nil checks.
+func (b Builder) defsAndModule(defs []string, checks []byte) ([]sourceFile, checksModule, error) {
+	var files []sourceFile
+	if len(defs) > 0 {
+		var err error
+		if files, err = goFiles("the definitions", defs, "defs", b.importable); err != nil {
+			return nil, checksModule{}, err
+		}
+	}
+	if checks == nil {
+		return nil, checksModule{}, errNoChecks
+	}
+	module, err := checksDataModule(b.ModulePath, checksWhere, checks, files)
+	if err != nil {
+		return nil, checksModule{}, err
+	}
+	return files, module, nil
 }
 
 // evaluatorMainSource is main.go of the evaluator, of the module path of

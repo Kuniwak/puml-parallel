@@ -96,3 +96,53 @@ func RewriteClauses(doc *DiagramDoc, rewrite func(clause.And, Role) (clause.And,
 // recorded (nil for none), with the constructs its markers spell read as the
 // builtins of the same constructs (docs/NO_BUILTIN_SYNTAX.md).
 type Lift func(f clause.And, role Role, recorded *Language) (clause.And, error)
+
+// Spell writes f, a clause of role lifted from a diagram recording the
+// language recorded (nil for none), as that diagram spells it, one
+// conjunct for each conjunct of f, those of a nested and in their place
+// (clause.Flat): an atom as it is, a construct and a let rendered back by
+// the glue of recorded (docs/NO_BUILTIN_SYNTAX.md, Display).
+type Spell func(f clause.And, role Role, recorded *Language) (clause.And, error)
+
+// AsWritten writes f back as a diagram recording no language spells it
+// (Spell): each conjunct as it is.
+func AsWritten(f clause.And, _ Role, _ *Language) (clause.And, error) {
+	return clause.And{Conjuncts: clause.Flat(f)}, nil
+}
+
+// SpellDiagram is d with every clause, the start edge's post, each edge's
+// guard and post and each end edge's guard, as spell writes it back in the
+// language d records; d is left as it is. An error names the line of the
+// clause spell cannot write.
+func SpellDiagram(d *Diagram, spell Spell) (*Diagram, error) {
+	out := *d
+	at := func(f clause.And, role Role, line int) (clause.And, error) {
+		spelled, err := spell(f, role, d.Language)
+		if err != nil {
+			return clause.And{}, fmt.Errorf("line %d: %w", line, err)
+		}
+		return spelled, nil
+	}
+	var err error
+	if out.InitPost, err = at(d.InitPost, RolePost, d.InitLine); err != nil {
+		return nil, err
+	}
+	out.Edges = make([]Edge, len(d.Edges))
+	for i, e := range d.Edges {
+		if e.Guard, err = at(e.Guard, RoleGuard, e.Line); err != nil {
+			return nil, err
+		}
+		if e.Post, err = at(e.Post, RolePost, e.Line); err != nil {
+			return nil, err
+		}
+		out.Edges[i] = e
+	}
+	out.Ends = make([]End, len(d.Ends))
+	for i, e := range d.Ends {
+		if e.Guard, err = spell(e.Guard, RoleGuard, d.Language); err != nil {
+			return nil, err
+		}
+		out.Ends[i] = e
+	}
+	return &out, nil
+}

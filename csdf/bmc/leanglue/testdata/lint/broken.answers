@@ -1,5 +1,5 @@
 {"error": "say hello first: the protocol is agreed on by hello"}
-{"language": "lean", "protocol": 3, "provides": ["proof", "rendering"], "markers": "2", "reads": ["1", "2"], "supports": ["lift", "lint"]}
+{"language": "lean", "protocol": 3, "provides": ["proof", "rendering"], "markers": "2", "reads": ["1", "2"], "supports": ["lift", "lint", "lint_function"]}
 {"error": "cannot lint with Lean: the DEFS testdata/lint/broken.lean does not parse as Lean at line 2"}
 {"error": "cannot lint with Lean: the DEFS testdata/lint/broken.lean does not parse as Lean at line 2"}
 {"error": "cannot lint with Lean: the DEFS testdata/lint/broken.lean does not parse as Lean at line 2"}
@@ -40,4 +40,12 @@
 {"error": "malformed request: a request 'lint' carries 'atom'"}
 {"error": "ValueError: an atom has one piece of text more than it has holes, not 2 pieces for 0 holes"}
 {"error": "KeyError: 'holes'"}
+{"error": "TypeError: list indices must be integers or slices, not str"}
+{"error": "cannot lint with Lean: the DEFS testdata/lint/broken.lean does not parse as Lean at line 2"}
+{"error": "cannot lint with Lean: the DEFS testdata/lint/broken.lean does not parse as Lean at line 2"}
+{"error": "cannot lint with Lean: the DEFS testdata/lint/broken.lean does not parse as Lean at line 2"}
+{"error": "cannot lint with Lean: the DEFS testdata/lint/broken.lean does not parse as Lean at line 2"}
+{"error": "cannot lint with Lean: the DEFS testdata/lint/broken.lean does not parse as Lean at line 2"}
+{"error": "ValueError: lint_function asks of an atom in the role 'post', not 'guard'"}
+{"error": "malformed request: a request 'lint_function' carries 'role'"}
 {"error": "TypeError: list indices must be integers or slices, not str"}

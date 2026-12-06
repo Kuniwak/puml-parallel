@@ -66,6 +66,9 @@ without walking any state (csdflint, given a glue):
 - {"op": "lint", "atom": ATOM, "role": "guard" | "post"} -> {"ok": true}, or
   {"ok": false, "why": MESSAGE}: whether the atom is one of the glue's
   language in that role, as far as the glue can tell without values.
+- {"op": "lint_function", "atom": ATOM, "role": "post"} -> as lint: whether
+  the atom, a next-state function, is one of the glue's language
+  (docs/NEXT_STATE_FUNCTIONS.md, Delegated to the glue).
 
 Another is optional, for selecting tests of a guard, which reads the atom
 without values too (docs/GLUE_COMMANDS.md, Boundaries):
@@ -353,6 +356,12 @@ def NO_LINT(atom: dict, role: str) -> str | None:
     raise EvaluatorError("this glue does not answer lint")
 
 
+def NO_LINT_FUNCTION(atom: dict, role: str) -> str | None:
+    """The lint_function of a glue that does not answer it: atom_handler
+    leaves it out of hello's supports and refuses the request."""
+    raise EvaluatorError("this glue does not answer lint_function")
+
+
 InputFunction = Callable[[str, list], list[list]]
 
 
@@ -447,13 +456,15 @@ NO_RENDERING = None
 
 
 def atom_handler(language: str, *, guard: Callable[[dict, list], bool], post: Callable[[dict, list], list[list]],
-                 symmetric: AtomSymmetric, lint: AtomLint, inputs: InputFunction, rendering: "Rendering | None",
+                 symmetric: AtomSymmetric, lint: AtomLint, lint_function: AtomLint, inputs: InputFunction, rendering: "Rendering | None",
                  boundaries: AtomBoundaries) -> Handle:
     """The Handle of a glue: guard(atom, values) and post(atom, values)
     evaluate an atom under one list of values of its arguments,
     symmetric(atom, params, maps, groups) answers what symmetry reduction
     asks, or is NO_SYMMETRIC, lint(atom, role) says why the atom is not
-    of the language in the role, None when it is, or is NO_LINT, and
+    of the language in the role, None when it is, or is NO_LINT,
+    lint_function(atom, role) says so of a next-state function, or is
+    NO_LINT_FUNCTION, and
     inputs(function, values) gives the valuations an input function
     returns of one list of values, or is NO_INPUTS, and boundaries(atom,
     role) is the TREE of the atom's conditions and their boundary points
@@ -477,6 +488,10 @@ def atom_handler(language: str, *, guard: Callable[[dict, list], bool], post: Ca
         why = lint(field(r, "atom"), field(r, "role"))
         return {"ok": True} if why is None else {"ok": False, "why": why}
 
+    def lint_function_request(r: dict) -> dict:
+        why = lint_function(field(r, "atom"), field(r, "role"))
+        return {"ok": True} if why is None else {"ok": False, "why": why}
+
     def boundaries_request(r: dict) -> dict:
         return {"tree": boundaries(field(r, "atom"), field(r, "role"))}
 
@@ -486,6 +501,7 @@ def atom_handler(language: str, *, guard: Callable[[dict, list], bool], post: Ca
     }
     supports = []
     for op, request, given, none in (("symmetric", symmetric_request, symmetric, NO_SYMMETRIC), ("lint", lint_request, lint, NO_LINT),
+                                     ("lint_function", lint_function_request, lint_function, NO_LINT_FUNCTION),
                                      ("boundaries", boundaries_request, boundaries, NO_BOUNDARIES)):
         if given is not none:
             requests[op] = request

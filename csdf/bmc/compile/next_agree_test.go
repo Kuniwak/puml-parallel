@@ -152,6 +152,7 @@ func TestTheExecutableAdmitsAtAValuePromptWhatCsdfbmcNextAdmitsOfTheExampleInPyt
 
 	for name, args := range queries {
 		t.Run(name, func(t *testing.T) {
+			t.Parallel()
 			// Setup
 			want, _ := answerOf(t, csdfbmcNext(args...))
 

@@ -7,11 +7,19 @@ on:
 
 jobs:
   test:
+    name: Test (${{ matrix.shard }})
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
       contents: read
-    
+
+    # The packages that check the walks against csdfbmc take most of the
+    # time, each on every core of a runner; they run on runners of their own.
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [explore, compile, rest]
+
     steps:
     - name: Checkout code
       uses: actions/checkout@v7.0.1
@@ -30,6 +38,11 @@ jobs:
       with:
         node-version: '26'
 
+    # The tests compile the pages' scripts by the tsc it installs.
+    # .npmrc turns off the install scripts of the packages.
+    - name: Install packages
+      run: npm ci
+
     - name: Verify dependencies
       run: go mod verify
       
@@ -37,11 +50,27 @@ jobs:
       run: go build -v ./...
       
     - name: Run tests
-      run: go test -v -race -timeout 8m ./...
+      env:
+        SHARD: ${{ matrix.shard }}
+      run: |
+        explore=./csdf/bmc/explore
+        compile="./csdf/bmc/compile ./csdfbmc"
+        case "$SHARD" in
+        explore) packages=$explore ;;
+        compile) packages=$compile ;;
+        rest)
+          # A failing go list in a process substitution would go unseen and
+          # leave nothing out, so the packages left out are listed first.
+          excluded=$(go list $explore $compile) || exit 1
+          packages=$(go list ./... | grep -vxF "$excluded") ;;
+        *) echo "unknown shard $SHARD" >&2; exit 1 ;;
+        esac
+        go test -v -race -timeout 8m $packages
 
     # The committed test data must match what go generate writes, with the
     # runner's python3 (3.11 or later).
     - name: Check the generated test data
+      if: matrix.shard == 'rest'
       run: |
         go generate ./...
         git status --porcelain
@@ -49,7 +78,7 @@ jobs:
         test -z "$(git status --porcelain)"
 
   web:
-    name: Test the web pages' JavaScript
+    name: Type-check and test the web pages' TypeScript
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

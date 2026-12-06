@@ -250,9 +250,8 @@ func (x *search) event(l model.Labelled) (string, error) {
 // Write writes w under dir, a trace TSV each (tracechk.WriteTrace):
 // start.tsv, the empty trace, edge-I.tsv for the edge I and end-S.tsv for
 // the end at S; it lists their paths on stdout as a trace list TSV
-// (tracechk.WriteTraceListTSV), and warns on stderr of each edge with no
-// witness.
-func Write(dir string, w *Witnesses, edges []model.Edge, maxStates int, stdout, stderr io.Writer) error {
+// (tracechk.WriteTraceListTSV).
+func Write(dir string, w *Witnesses, stdout io.Writer) error {
 	type file struct {
 		name  string
 		trace []string
@@ -275,20 +274,28 @@ func Write(dir string, w *Witnesses, edges []model.Edge, maxStates int, stdout, 
 	if err := tw.Flush(); err != nil {
 		return fmt.Errorf("witness.Write: %w", err)
 	}
+	return nil
+}
+
+// Warnings are the warnings of w, a line each: of each of the edges with
+// no witness and of each end every trace found reaches by a τ step last,
+// telling of the bound maxStates when it left states out.
+func (w *Witnesses) Warnings(edges []model.Edge, maxStates int) []string {
 	reason := ""
 	if w.Truncated {
 		reason = fmt.Sprintf(", --max-states %d leaving states out", maxStates)
 	}
+	out := []string{}
 	for i, t := range w.Edges {
 		switch {
 		case slices.Contains(w.Silent, i):
-			fmt.Fprintf(stderr, "warning: edge #%d (%s) has no witness: no visible event follows it among the states explored%s\n", i, eventOf(edges[i]).Label(), reason)
+			out = append(out, fmt.Sprintf("warning: edge #%d (%s) has no witness: no visible event follows it among the states explored%s", i, eventOf(edges[i]).Label(), reason))
 		case t == nil:
-			fmt.Fprintf(stderr, "warning: edge #%d (%s) has no witness among the states explored%s\n", i, eventOf(edges[i]).Label(), reason)
+			out = append(out, fmt.Sprintf("warning: edge #%d (%s) has no witness among the states explored%s", i, eventOf(edges[i]).Label(), reason))
 		}
 	}
 	for _, c := range w.EndsAfterTau {
-		fmt.Fprintf(stderr, "warning: the end at %s has no witness: every trace found reaching it takes a tau step last, after which csdfircover traces counts no end%s\n", c, reason)
+		out = append(out, fmt.Sprintf("warning: the end at %s has no witness: every trace found reaching it takes a tau step last, after which csdfircover traces counts no end%s", c, reason))
 	}
-	return nil
+	return out
 }

@@ -24,8 +24,6 @@ var diamond = map[string][]model.Transition{
 
 func ask(s model.State) ([]model.Transition, error) { return diamond[s.Control], nil }
 
-func follow(t model.Transition) (model.State, bool) { return t.Next, t.Event != model.Tick }
-
 // visited is what a fold saw of a state: its control state, the visitor's
 // answer and the events reaching it.
 type visited struct {
@@ -46,7 +44,7 @@ func traverse(t *testing.T, maxStates, jobs int) ([]visited, *Record[model.Trans
 		got = append(got, visited{Control: r.State(id).Control, Answer: n, Path: path})
 		return nil
 	}
-	r, err := Traverse([]model.State{state("a")}, maxStates, jobs, ask, follow, visit, fold)
+	r, err := Traverse([]model.State{state("a")}, maxStates, jobs, ask, model.Transition.Follow, visit, fold)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -114,7 +112,7 @@ func TestTraverseVisitsTheStatesAskedAtOnceFromAsManyGoroutines(t *testing.T) {
 	}
 
 	// Execute
-	_, err := Traverse([]model.State{state("a")}, 100, 2, ask, follow, visit, fold)
+	_, err := Traverse([]model.State{state("a")}, 100, 2, ask, model.Transition.Follow, visit, fold)
 
 	// Verify
 	if err != nil {

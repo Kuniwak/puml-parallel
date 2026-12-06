@@ -41,6 +41,13 @@ func (m Module) Parse() (Parsed, error) {
 		functions: gosymmetry.DefsOf(slices.Concat(defs, files)...)}, nil
 }
 
+// Symmetry is the symmetry reduction of a walk asking p: of the atoms
+// (AtomTellsApart), the checks module (TellsApart) and its functions of
+// the environment (EnvironmentTellsApart).
+func (p Parsed) Symmetry() *explore.Symmetry {
+	return &explore.Symmetry{TellsApart: p.AtomTellsApart, ModuleTellsApart: p.TellsApart, EnvironmentTellsApart: p.EnvironmentTellsApart}
+}
+
 // AtomTellsApart is how atom tells apart two IDs of a group of groups, its
 // arguments params ranging over them and its arguments maps keyed by
 // them, read as Go with the definitions of p (gosymmetry.TellsApart), or

@@ -30,11 +30,13 @@ func NewMainFunc() cli.MainFunc[*Options] {
 		if doc.Version != layout.DocVersion {
 			return fmt.Errorf("the input is of version %d, and this pumllayoutsvg reads version %d", doc.Version, layout.DocVersion)
 		}
-		out, err := svg.RenderBy(opts.JSCmd, opts.Bytes, inout.Stderr)
-		if err != nil {
+		return svg.WithScript(func(entry string) error {
+			out, err := svg.RenderBy(opts.JSCmd, entry, inout.Stderr)(opts.Bytes)
+			if err != nil {
+				return err
+			}
+			_, err = inout.Stdout.Write(out)
 			return err
-		}
-		_, err = inout.Stdout.Write(out)
-		return err
+		})
 	}
 }

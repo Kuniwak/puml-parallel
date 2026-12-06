@@ -46,6 +46,20 @@ def tail (v : PyVal) : Py (Array PyVal) :=
   | .str s => pure ((s.toList.drop 1).toArray.map fun c => .str (String.singleton c))
   | _ => throw (typeError s!"'{v.typeName}' object is not subscriptable")
 
+/-- The answer to lint or lint_function: the atom parsed as a term of Lean, its role checked by checkRole. -/
+def lintBy (s : Session) (r : PyVal) (checkRole : PyVal → Py Unit) : IO (Py PyVal) := do
+  let checked : Py (Array String × Array Nat) := do
+    let atom ← field r "atom"
+    checkRole (← field r "role")
+    return Markers.unflatten (← Markers.flatten atom)
+  match checked with
+  | .error e => return .error e
+  | .ok (text, holes) =>
+    match ← (s.lint text holes).toBaseIO with
+    | .ok none => return .ok (obj [("ok", .bool true)])
+    | .ok (some why) => return .ok (obj [("ok", .bool false), ("why", .str why)])
+    | .error e => return .ok (obj [("error", .str s!"cannot lint with Lean: {e}")])
+
 /-- params[hole]. -/
 def subscript (params hole : PyVal) : Py PyVal :=
   match params, hole with
@@ -81,20 +95,26 @@ def define (r : PyVal) : Py PyVal := do
   let _ ← field r "type"
   return obj [("definition", .null)]
 
-def lintRequest (s : Session) (r : PyVal) : IO (Py PyVal) := do
-  let checked : Py (Array String × Array Nat) := do
-    let atom ← field r "atom"
-    let role ← field r "role"
+def lintRequest (s : Session) (r : PyVal) : IO (Py PyVal) :=
+  lintBy s r fun role => do
     if !equal role (.str "guard") && !equal role (.str "post") then
       throw (valueError s!"lint asks of an atom in the role 'guard' or 'post', not {role.repr}")
-    return Markers.unflatten (← Markers.flatten atom)
-  match checked with
-  | .error e => return .error e
-  | .ok (text, holes) =>
-    match ← (s.lint text holes).toBaseIO with
-    | .ok none => return .ok (obj [("ok", .bool true)])
-    | .ok (some why) => return .ok (obj [("ok", .bool false), ("why", .str why)])
-    | .error e => return .ok (obj [("error", .str s!"cannot lint with Lean: {e}")])
+
+/-- The lint_function request: lint of a next-state function, whose role is post. -/
+def lintFunctionRequest (s : Session) (r : PyVal) : IO (Py PyVal) := do
+  let answer ← lintBy s r fun role => do
+    if !equal role (.str "post") then
+      throw (valueError s!"lint_function asks of an atom in the role 'post', not {role.repr}")
+  let readsAfter : Py Bool := do
+    let primed ← (← field r "atom").item "primed"
+    return (← primed.items).any fun p => equal p (.bool true)
+  match answer, readsAfter with
+  | .ok a, .ok true =>
+    if equal ((a.get? "ok").getD .null) (.bool true) then
+      return .ok (obj [("ok", .bool false),
+        ("why", .str "is a next-state function reading a value after the step, which it returns instead")])
+    return .ok a
+  | _, _ => return answer
 
 /-- request_handler: the answer to a request read from the wire. -/
 def handle (s : Session) (r : PyVal) : IO (Session × Py PyVal) := do
@@ -106,7 +126,7 @@ def handle (s : Session) (r : PyVal) : IO (Session × Py PyVal) := do
       return (s, .ok (obj [("error", .str s!"this glue speaks protocol {protocol}, not {shown}")]))
     return ({ s with greeted := true }, .ok (obj [
       ("language", .str language), ("protocol", .int protocol), ("provides", .list #[.str "proof", .str "rendering"]),
-      ("markers", .str "2"), ("reads", .list #[.str "1", .str "2"]), ("supports", .list #[.str "lift", .str "lint"])]))
+      ("markers", .str "2"), ("reads", .list #[.str "1", .str "2"]), ("supports", .list #[.str "lift", .str "lint", .str "lint_function"])]))
   if !s.greeted then
     return (s, .ok (obj [("error", .str "say hello first: the protocol is agreed on by hello")]))
   match op with
@@ -120,6 +140,7 @@ def handle (s : Session) (r : PyVal) : IO (Session × Py PyVal) := do
       | .error e => throw e
       | .ok v => return obj [("lifted", v)])
   | .str "lint" => return (s, ← lintRequest s r)
+  | .str "lint_function" => return (s, ← lintFunctionRequest s r)
   | _ => return (s, .ok (obj [("error", .str s!"this proof glue has no request {op.repr}")]))
 
 /-- request_from_wire: a request with the values it carries read from the tagged encoding. -/

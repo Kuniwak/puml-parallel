@@ -47,6 +47,10 @@ type Transition struct {
 	Next  State
 }
 
+// Follow is the state t leads to, none after ✓: what a traversal follows
+// (bfs.Traverse).
+func (t Transition) Follow() (State, bool) { return t.Next, t.Event != Tick }
+
 // Model is the three parts every model gives, and the names of its
 // ghosts, which a report prints. Each part answers a list, its order the
 // order of exploration. Every part of a model, each optional part's

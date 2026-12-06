@@ -160,6 +160,38 @@ class LintTest(unittest.TestCase):
                 self.assertEqual(said is None, answer.get("ok"), answer)
                 self.assertIn(said or "", answer.get("why", ""))
 
+    def test_lint_function_says_why_a_next_state_function_is_not_of_the_language(self):
+        tests = {
+            "a list of records": (atom(["[{'n': ", " + 1}]"], [0], [False]), None),
+            "a call of a builtin": (atom(["[{'n': max(", ", 0)}]"], [0], [False]), None),
+            "a comprehension": (atom(["[{'n': k} for k in range(", ")]"], [0], [False]), None),
+            "not Python": (atom(["[{'n': ", " +}]"], [0], [False]), "SyntaxError"),
+            "a float": (atom(["[{'n': ", " + 1.5}]"], [0], [False]), "float"),
+            "an undefined name": (atom(["Dec(", ")"], [0], [False]), "Dec"),
+            "a primed hole": (atom(["[{'n': ", " + 1}]"], [0], [True]), "reading a value after the step"),
+        }
+        handle = evaluator([])
+        handle({"op": "hello", "protocol": 3})
+        for name, (a, said) in tests.items():
+            with self.subTest(name):
+                # Execute
+                answer = handle({"op": "lint_function", "atom": a, "role": "post"})
+
+                # Assert
+                self.assertEqual(said is None, answer.get("ok"), answer)
+                self.assertIn(said or "", answer.get("why", ""))
+
+    def test_lint_function_refuses_a_role_other_than_post(self):
+        # Setup
+        handle = evaluator([])
+        handle({"op": "hello", "protocol": 3})
+
+        # Execute
+        answer = handle({"op": "lint_function", "atom": atom(["[{'n': ", "}]"], [0], [False]), "role": "guard"})
+
+        # Assert
+        self.assertIn("'post'", answer.get("error", ""))
+
     def test_lint_refuses_a_role_it_does_not_know(self):
         # Setup
         handle = evaluator([])

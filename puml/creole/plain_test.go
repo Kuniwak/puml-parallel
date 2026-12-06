@@ -171,20 +171,42 @@ func TestReferenceLenIsTheLengthOfADecimalReference(t *testing.T) {
 // TestPlainOfEscapeIsTheText reads back what Escape writes of random texts
 // made of the characters of markup.
 func TestPlainOfEscapeIsTheText(t *testing.T) {
-	alphabet := []string{"~", `\`, "t", "*", "/", `"`, "_", "-", "~", "<", ">", "[", "]", "&", "#", ";", "1", "a", "b", " ", `\`, "n", "l", "=", "|", ".", "$", "U", "+", ":", "{"}
 	r := rand.New(rand.NewSource(1))
-	for _, where := range []Where{StateName, EdgeLabel, InLabel, NoteLine, InNoteLine, StateLine, InStateLine} {
-		for range 50000 {
-			var b strings.Builder
-			for range r.Intn(14) {
-				b.WriteString(alphabet[r.Intn(len(alphabet))])
+	places := []struct {
+		name  string
+		where Where
+	}{{"StateName", StateName}, {"EdgeLabel", EdgeLabel}, {"InLabel", InLabel}, {"NoteLine", NoteLine}, {"InNoteLine", InNoteLine}, {"StateLine", StateLine}, {"InStateLine", InStateLine}}
+	for _, place := range places {
+		// The texts are drawn here, in order, so that each place gets the
+		// same texts however its subtest is scheduled.
+		texts := drawTexts(r, 50000)
+		t.Run(place.name, func(t *testing.T) {
+			t.Parallel()
+			for _, s := range texts {
+				// Execute
+				escaped := Escape(s, place.where)
+				got, err := Plain(escaped, place.where)
+
+				// Assert
+				if err != nil || got != s {
+					t.Fatalf("Plain(Escape(%q, %+v) = %q) = %q, %v", s, place.where, escaped, got, err)
+				}
 			}
-			s := b.String()
-			escaped := Escape(s, where)
-			got, err := Plain(escaped, where)
-			if err != nil || got != s {
-				t.Fatalf("Plain(Escape(%q, %+v) = %q) = %q, %v", s, where, escaped, got, err)
-			}
-		}
+		})
 	}
+}
+
+// drawTexts are n texts of up to 13 characters drawn by r from the
+// characters escaping treats specially, and some it does not.
+func drawTexts(r *rand.Rand, n int) []string {
+	alphabet := []string{"~", `\`, "t", "*", "/", `"`, "_", "-", "~", "<", ">", "[", "]", "&", "#", ";", "1", "a", "b", " ", `\`, "n", "l", "=", "|", ".", "$", "U", "+", ":", "{"}
+	texts := make([]string, n)
+	for i := range texts {
+		var b strings.Builder
+		for range r.Intn(14) {
+			b.WriteString(alphabet[r.Intn(len(alphabet))])
+		}
+		texts[i] = b.String()
+	}
+	return texts
 }

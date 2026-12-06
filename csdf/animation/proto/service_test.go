@@ -876,7 +876,7 @@ func TestAServiceTakingNoCheckerOfASessionRefusesOne(t *testing.T) {
 func TestSessionNewReadsTheMarkersOfTheDiagramByTheServicesLift(t *testing.T) {
 	// Setup
 	lifted := errors.New("lifted")
-	service := newService("test-version", false, AnyEnvironment, animation.NoSuggesters).WithLift(func(clause.And, core.Role, *core.Language) (clause.And, error) {
+	service := NewService("test-version", false, AnyEnvironment, animation.NoSuggesters, func(clause.And, core.Role, *core.Language) (clause.And, error) {
 		return clause.And{}, lifted
 	})
 
@@ -901,7 +901,7 @@ func TestSessionNewReadsTheContentWithTheClausesLiftedInPlaceOfItsOwnLift(t *tes
 	if err != nil {
 		t.Fatal(err)
 	}
-	service := newService("test-version", false, AnyEnvironment, animation.NoSuggesters).WithLift(func(clause.And, core.Role, *core.Language) (clause.And, error) {
+	service := NewService("test-version", false, AnyEnvironment, animation.NoSuggesters, func(clause.And, core.Role, *core.Language) (clause.And, error) {
 		return clause.And{}, errors.New("lifted again")
 	})
 
@@ -917,7 +917,7 @@ func TestSessionNewReadsTheContentWithTheClausesLiftedInPlaceOfItsOwnLift(t *tes
 // newService is NewService reading the Go glue's markers of the diagrams
 // of these tests.
 func newService(version string, debug bool, check EnvironmentCheck, suggesters animation.SuggesterFactory) *Service {
-	return NewService(version, debug, check, suggesters).WithLift(gomarkers.LiftRecorded(func(clause.And, core.Role, *core.Language) (clause.And, error) {
+	return NewService(version, debug, check, suggesters, gomarkers.LiftRecorded(func(clause.And, core.Role, *core.Language) (clause.And, error) {
 		return clause.And{}, errors.New("a test diagram records a language other than go")
 	}))
 }

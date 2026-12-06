@@ -1,10 +1,15 @@
 package rendersheet
 
 import (
+	"encoding/json"
 	"fmt"
 	"html"
 	"io"
 	"strings"
+
+	"github.com/Kuniwak/puml-parallel/v14/puml/layout"
+	"github.com/Kuniwak/puml-parallel/v14/puml/state"
+	"github.com/Kuniwak/puml-parallel/v14/puml/svg"
 )
 
 // Row is a diagram on the sheet: its name, why it is not drawn if it is
@@ -34,6 +39,39 @@ func (r Row) Faulty() bool {
 		}
 	}
 	return false
+}
+
+// RowOf is the row of e: the reason it is not drawn if csdfdecorate or the
+// parser refuses it, or else a view each way of dirs, laid out, drawn by
+// render and checked by layout.Check.
+func RowOf(e Entry, dirs []state.Direction, render svg.Render) (Row, error) {
+	row := Row{Name: e.Name()}
+	if e.Refused != nil {
+		row.Refused = e.Refused.Error()
+		return row, nil
+	}
+	d, err := state.Parse(e.Path, e.Source, e.Include)
+	if err != nil {
+		row.Refused = err.Error()
+		return row, nil
+	}
+	for _, dir := range dirs {
+		doc := layout.Layout(d, layout.Options{Direction: dir})
+		raw, err := json.Marshal(doc)
+		if err != nil {
+			return Row{}, fmt.Errorf("rendersheet.RowOf: %s: %w", e.Name(), err)
+		}
+		drawing, err := render(raw)
+		if err != nil {
+			return Row{}, fmt.Errorf("rendersheet.RowOf: %s: %w", e.Name(), err)
+		}
+		v := View{Direction: string(dir), SVG: string(drawing)}
+		for _, p := range layout.Check(doc) {
+			v.Problems = append(v.Problems, p.String())
+		}
+		row.Views = append(row.Views, v)
+	}
+	return row, nil
 }
 
 // WriteSheet writes the sheet of rows as an HTML page: a row per diagram

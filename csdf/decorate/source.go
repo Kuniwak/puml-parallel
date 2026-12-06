@@ -1,0 +1,89 @@
+package decorate
+
+import (
+	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
+
+	"github.com/Kuniwak/puml-parallel/v14/csdf"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/pumlline"
+)
+
+// Write writes data at path.
+type Write func(path string, data []byte) error
+
+// WriteFile writes data at path in the file system, making the
+// directories it is in first.
+func WriteFile(path string, data []byte) error {
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		return err
+	}
+	return os.WriteFile(path, data, 0o644)
+}
+
+// Source is source decorated in w, its !include lines read by include: a
+// plain diagram's every edge, a promoted one's edges it writes itself
+// (coreio.ReadSourceDiagram, Decorate).
+func Source(source string, include coreio.Include, lift coreio.Lift, w Words, spell core.Spell) (string, error) {
+	d, err := coreio.ReadSourceDiagram(source, include, lift)
+	if err != nil {
+		return "", err
+	}
+	return Decorate(source, d, w, spell)
+}
+
+// File is source, its !include lines read relative to dir, decorated in w
+// as csdfdecorate decorates it: by Source, or with includes, by
+// WithIncludes, its local diagrams written by write under includes.
+func File(source, dir, includes string, lift coreio.Lift, w Words, spell core.Spell, write Write) (string, error) {
+	include := coreio.FileIncluder(dir)
+	if includes == "" {
+		return Source(source, include, lift, w, spell)
+	}
+	return WithIncludes(source, include, coreio.FileIncluder, includes, lift, w, spell, write)
+}
+
+// WithIncludes is Source with each local diagram an !include of source
+// names, read by include and decorated with its own !include lines read
+// by includer of the directory it was read from, written by write under
+// dir at the path the !include writes, and each such !include reading it
+// there.
+func WithIncludes(source string, include coreio.Include, includer func(dir string) coreio.Include, dir string, lift coreio.Lift, w Words, spell core.Spell, write Write) (string, error) {
+	tree, err := csdf.Parse("", source)
+	if err != nil {
+		return "", err
+	}
+	d, err := coreio.ReadTreeDiagram(tree, include, lift)
+	if err != nil {
+		return "", err
+	}
+	out, err := Decorate(source, d, w, spell)
+	if err != nil {
+		return "", err
+	}
+	dir, err = filepath.Abs(dir)
+	if err != nil {
+		return "", err
+	}
+	lines := strings.Split(out, "\n")
+	for _, p := range csdf.Includes(tree.Body) {
+		path := pumlline.Unquote(p.Arg)
+		src, read, err := include(path)
+		if err != nil {
+			return "", fmt.Errorf("line %d: %w", p.Line, err)
+		}
+		local, err := Source(src, includer(filepath.Dir(read)), lift, w, spell)
+		if err != nil {
+			return "", fmt.Errorf("%s: %w", path, err)
+		}
+		target := filepath.Join(dir, path)
+		if err := write(target, []byte(local)); err != nil {
+			return "", err
+		}
+		lines[p.Line-1] = lines[p.Line-1][:p.Col-1] + "!include " + target
+	}
+	return strings.Join(lines, "\n"), nil
+}

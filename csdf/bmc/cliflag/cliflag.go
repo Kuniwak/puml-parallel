@@ -1,9 +1,12 @@
-// Package cliflag is csdfirbmc's --env NAME=true|false as the Go command
-// lines take it: csdfirbmc go (csdf/bmc/gocheck), the Go driver of
-// emitted models (csdf/bmc/godriver) and the REPL family's -env (tools).
+// Package cliflag is how the Go command lines read csdfirbmc's arguments:
+// its --env NAME=true|false, as csdfirbmc go (csdf/bmc/gocheck), the Go
+// driver of emitted models (csdf/bmc/godriver) and the REPL family's -env
+// (tools) take it, and its flags among the positional arguments
+// (ParseInterspersed).
 package cliflag
 
 import (
+	"flag"
 	"fmt"
 	"strings"
 
@@ -38,4 +41,20 @@ func (e Env) Set(word string) error {
 	}
 	e[name] = v
 	return nil
+}
+
+// ParseInterspersed parses args by fs, the flags before, between and
+// after the positional arguments, which it gives in order.
+func ParseInterspersed(fs *flag.FlagSet, args []string) ([]string, error) {
+	var positional []string
+	for {
+		if err := fs.Parse(args); err != nil {
+			return nil, err
+		}
+		if fs.NArg() == 0 {
+			return positional, nil
+		}
+		positional = append(positional, fs.Arg(0))
+		args = fs.Args()[1:]
+	}
 }

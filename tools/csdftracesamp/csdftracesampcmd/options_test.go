@@ -103,7 +103,7 @@ func TestNewParseOptionsFuncOK(t *testing.T) {
 			spy.Stdin = cli.StubStdin(strings.NewReader(testCase.Stdin))
 			defaults := Options{
 				Common: tools.NewCommonOptionsDefault(), Diagram: diagram, Out: "out",
-				Strategy: tracesamp.StrategyBFS, Depth: 10, Distinct: tracesamp.ByTrace,
+				Strategy: tracesamp.StrategyBFS, Depth: 10, Distinct: tracesamp.ByTrace, Alphabet: tracesamp.FromDiagram(),
 			}
 
 			// Execute

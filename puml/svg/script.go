@@ -34,28 +34,39 @@ func WriteScript(dir string) (string, error) {
 	return filepath.Join(dir, ScriptEntry), nil
 }
 
-// RenderBy writes the laid-out drawing as SVG by the script, run by the
-// JavaScript runtime whose command line, split into words, is jsCmd: the
-// path of the script's entry is added as its last word, the drawing is given
-// on its standard input, and what it writes on its standard error goes to
+// Render writes a laid-out drawing as SVG.
+type Render func(drawing []byte) ([]byte, error)
+
+// RenderBy is the Render of the script whose entry is entry (WriteScript
+// gives it), run by the JavaScript runtime whose command line, split into
+// words, is jsCmd: entry is added as its last word, the drawing is given on
+// its standard input, and what it writes on its standard error goes to
 // stderr.
-func RenderBy(jsCmd []string, drawing []byte, stderr io.Writer) ([]byte, error) {
+func RenderBy(jsCmd []string, entry string, stderr io.Writer) Render {
+	return func(drawing []byte) ([]byte, error) {
+		var out bytes.Buffer
+		cmd := exec.Command(jsCmd[0], append(jsCmd[1:], entry)...)
+		cmd.Stdin = bytes.NewReader(drawing)
+		cmd.Stdout = &out
+		cmd.Stderr = stderr
+		if err := cmd.Run(); err != nil {
+			return nil, fmt.Errorf("the JavaScript runtime -js-cmd names, %q, failed: %v", jsCmd[0], err)
+		}
+		return out.Bytes(), nil
+	}
+}
+
+// WithScript writes the script into a temporary directory, calls f with
+// the path of its entry, and removes the directory.
+func WithScript(f func(entry string) error) error {
 	dir, err := os.MkdirTemp("", "pumllayoutsvg-")
 	if err != nil {
-		return nil, fmt.Errorf("svg.RenderBy: %w", err)
+		return fmt.Errorf("svg.WithScript: %w", err)
 	}
 	defer os.RemoveAll(dir)
 	entry, err := WriteScript(dir)
 	if err != nil {
-		return nil, fmt.Errorf("svg.RenderBy: %w", err)
+		return fmt.Errorf("svg.WithScript: %w", err)
 	}
-	var out bytes.Buffer
-	cmd := exec.Command(jsCmd[0], append(jsCmd[1:], entry)...)
-	cmd.Stdin = bytes.NewReader(drawing)
-	cmd.Stdout = &out
-	cmd.Stderr = stderr
-	if err := cmd.Run(); err != nil {
-		return nil, fmt.Errorf("the JavaScript runtime -js-cmd names, %q, failed: %v", jsCmd[0], err)
-	}
-	return out.Bytes(), nil
+	return f(entry)
 }

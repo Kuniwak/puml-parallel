@@ -27,8 +27,10 @@ func csdfirbmcOptions(t *testing.T) []string {
 }
 
 func TestEveryOptionOfCsdfirbmcIsTakenOrRefusedByNameByEachDriver(t *testing.T) {
-	// Setup: what each driver takes; the glue options name no exploration,
-	// an emitted model having its glue compiled in.
+	// Setup: csdfirbmc's options, and what each driver takes; the glue
+	// options name no exploration, an emitted model having its glue
+	// compiled in.
+	options := csdfirbmcOptions(t)
 	glue := []string{"evaluator", "evaluator-module"}
 	drivers := map[string]struct {
 		taken    []string
@@ -39,16 +41,18 @@ func TestEveryOptionOfCsdfirbmcIsTakenOrRefusedByNameByEachDriver(t *testing.T) 
 	}
 	for name, d := range drivers {
 		t.Run(name, func(t *testing.T) {
-			// Execute
-			options := csdfirbmcOptions(t)
-
-			// Verify
+			// Execute: the options both or neither taken and refused.
+			var got []string
 			for _, o := range options {
 				refused := slices.ContainsFunc(d.refusals, func(r refusal) bool { return r.name == o })
-				taken := slices.Contains(d.taken, o)
-				if refused == (taken || slices.Contains(glue, o)) {
-					t.Errorf("csdfirbmc's --%s: refused %t, taken %t; want one of them", o, refused, taken)
+				if refused == (slices.Contains(d.taken, o) || slices.Contains(glue, o)) {
+					got = append(got, o)
 				}
+			}
+
+			// Verify
+			if len(got) > 0 {
+				t.Errorf("csdfirbmc's options %q are both or neither taken and refused; want one of them", got)
 			}
 		})
 	}

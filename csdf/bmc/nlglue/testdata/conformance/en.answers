@@ -1,8 +1,8 @@
 {"error": "say hello first: the protocol is agreed on by hello"}
 {"error": "this glue speaks protocol 3, not 2"}
 {"error": "this glue speaks protocol 3, not 1"}
-{"language": "en", "protocol": 3, "provides": ["rendering"], "markers": "2", "reads": ["1", "2"], "supports": ["lift", "lint"]}
-{"language": "en", "protocol": 3, "provides": ["rendering"], "markers": "2", "reads": ["1", "2"], "supports": ["lift", "lint"]}
+{"language": "en", "protocol": 3, "provides": ["rendering"], "markers": "2", "reads": ["1", "2"], "supports": ["lift", "lint", "lint_function"]}
+{"language": "en", "protocol": 3, "provides": ["rendering"], "markers": "2", "reads": ["1", "2"], "supports": ["lift", "lint", "lint_function"]}
 {"atom": {"text": ["{|", " equals ", "|}"], "holes": [0, 1], "primed": [true, false]}}
 {"atom": {"text": ["{|", " does not equal ", "|}"], "holes": [0, 1], "primed": [false, false]}}
 {"atom": {"text": ["{|", " is in ", "|}"], "holes": [0, 1], "primed": [false, false]}}
@@ -470,6 +470,12 @@
 {"error": "ValueError: lint asks of an atom in the role 'guard' or 'post', not 'other'"}
 {"error": "ValueError: lint asks of an atom in the role 'guard' or 'post', not None"}
 {"ok": true}
+{"ok": true}
+{"ok": false, "why": "the atom '[| the next of \\ue0000\\ue001' holds [| unclosed: escape it as \\[|"}
+{"error": "ValueError: lint_function asks of an atom in the role 'post', not 'guard'"}
+{"error": "ValueError: lint_function asks of an atom in the role 'post', not None"}
+{"ok": false, "why": "is a next-state function reading a value after the step, which it returns instead"}
+{"error": "TypeError: list indices must be integers or slices, not str"}
 {"ok": false, "why": "an atom of a natural-language glue may not hold the characters U+E000 and U+E001, which stand for its holes"}
 {"ok": false, "why": "an atom has one piece of text more than it has holes, not 2 pieces for 0 holes"}
 {"ok": false, "why": "True is not the index of an argument"}

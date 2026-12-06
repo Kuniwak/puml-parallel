@@ -76,12 +76,7 @@ type Items struct {
 }
 
 // New names the coverage items of d, of no guard criterion.
-func New(d *core.Diagram) *Items { return NewWithGuards(d, nil) }
-
-// NewWithGuards names the coverage items of d, guards[i] the truth
-// structures of the conjuncts of the guard of its i-th edge, in order, for
-// the guard criterion; none when guards is nil.
-func NewWithGuards(d *core.Diagram, guards [][]Tree) *Items {
+func New(d *core.Diagram) *Items {
 	edges := make([]cover.Key, 0, len(d.Edges))
 	var same [][]string
 	group := map[int]int{} // the index of a group's first edge -> its index in same
@@ -99,13 +94,20 @@ func NewWithGuards(d *core.Diagram, guards [][]Tree) *Items {
 		}
 		same[g] = append(same[g], edgeKey(e, i).Item)
 	}
-	universe := universeOf(d, uniqueKeys(edges))
+	return &Items{d: d, universe: universeOf(d, uniqueKeys(edges)), edges: edges, same: same}
+}
+
+// NewWithGuards names the coverage items of d as New does, and those of the
+// guard criterion: guards[i] the truth structures of the conjuncts of the
+// guard of its i-th edge, in order, one per edge of d.
+func NewWithGuards(d *core.Diagram, guards [][]Tree) *Items {
+	it := New(d)
 	for i, trees := range guards {
-		if slices.Index(edges, edges[i]) == i {
-			universe = append(universe, guardKeys(edges[i], trees)...)
+		if slices.Index(it.edges, it.edges[i]) == i {
+			it.universe = append(it.universe, guardKeys(it.edges[i], trees)...)
 		}
 	}
-	return &Items{d: d, universe: universe, edges: edges, same: same}
+	return it
 }
 
 // sameEdge says whether e and o are one edge written twice: alike in all

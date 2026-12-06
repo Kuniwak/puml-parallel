@@ -3,7 +3,7 @@ independently of everything else are taken alone, and the walk finds what
 it found without."""
 import unittest
 
-from csdfbmc.checks import Checks
+from csdfbmc.checks import NO_CODE, Checks
 from csdfbmc.tests import fixture
 from csdfbmc.tests.fixture import atom, bound, builtin, diagram, edge, end, eq, exists, family, fld, idx
 from csdfbmc.tests.test_explore import MEMBERS
@@ -28,8 +28,8 @@ def with_post(e, *more):
 class IndependenceTest(unittest.TestCase):
     def test_independent_instances_are_walked_one_at_a_time(self):
         # Execute
-        full = fixture.explorer(ONE_WAY, Checks(types=IDS)).run()
-        reduced = fixture.explorer(ONE_WAY, Checks(types=IDS), por=True).run()
+        full = fixture.explorer(ONE_WAY, Checks(code=NO_CODE, types=IDS)).run()
+        reduced = fixture.explorer(ONE_WAY, Checks(code=NO_CODE, types=IDS), por=True).run()
 
         # Assert
         self.assertEqual(27, len(full.states))
@@ -55,22 +55,22 @@ class IndependenceTest(unittest.TestCase):
     def test_what_ties_the_instances_together_keeps_every_transition(self):
         others = {"count": [0]}
         tests = {
-            "a guard reading the whole map": (dict(ONE_WAY, edges=[with_guard(OPEN, atom("len($m) < 2")), CLOSE]), Checks(types=IDS)),
+            "a guard reading the whole map": (dict(ONE_WAY, edges=[with_guard(OPEN, atom("len($m) < 2")), CLOSE]), Checks(code=NO_CODE, types=IDS)),
             "a guard reading another instance": (fixture.redeclared(dict(ONE_WAY, edges=[with_guard(edge("r", "r", "OPEN?k?j", guard=OPEN["guard"], post=OPEN["post"]), builtin("notin", "j", "m")), CLOSE])),
-                                                 Checks(types=dict(IDS, j=IDS["k"]))),
+                                                 Checks(code=NO_CODE, types=dict(IDS, j=IDS["k"]))),
             # ∃ k binds its own k, an index, not the field k it shadows.
             "a guard reading another instance under an ∃ that shadows the field": (
-                dict(ONE_WAY, edges=[with_guard(OPEN, exists("k", builtin("notin", bound(0), "m"))), CLOSE]), Checks(types=IDS)),
+                dict(ONE_WAY, edges=[with_guard(OPEN, exists("k", builtin("notin", bound(0), "m"))), CLOSE]), Checks(code=NO_CODE, types=IDS)),
             "an invariant reading the map": (ONE_WAY, fixture.local_checks(types=IDS, invariants={"few": lambda m: len(m) < 3})),
             "a ghost update on its event": (ONE_WAY, fixture.local_checks(types=IDS, ghosts={"opened": (0, {"OPEN": lambda opened: opened + 1})})),
             "a ghost update reading the map": (ONE_WAY, fixture.local_checks(types=IDS, ghosts={"size": (0, {"CLOSE": lambda m: len(m)})})),
             "a tau edge out of the state": (dict(ONE_WAY, edges=[OPEN, dict(CLOSE, channel="tau", label="tau?k")], channels=dict(ONE_WAY["channels"], tau=["k"])),
-                                            Checks(types=IDS)),
+                                            Checks(code=NO_CODE, types=IDS)),
             "an edge to another state": (dict(ONE_WAY, states=["r", "s"], vars=fixture.typed_vars({"r": ["m"], "s": []}), edges=[OPEN, CLOSE, edge("r", "s", "STOP")]),
-                                         Checks(types=IDS)),
+                                         Checks(code=NO_CODE, types=IDS)),
             "an edge that moves the map and a variable": (
                 dict(ONE_WAY, vars=fixture.typed_vars({"r": ["m", "n"]}), init_post=ONE_WAY["init_post"] + [atom("$n' == 0")],
-                     edges=[with_post(OPEN, eq("n'", "n")), with_post(CLOSE, atom("$n' == $n"))]), Checks(types=dict(IDS, **others))),
+                     edges=[with_post(OPEN, eq("n'", "n")), with_post(CLOSE, atom("$n' == $n"))]), Checks(code=NO_CODE, types=dict(IDS, **others))),
             "an edge whose post leaves another variable to range over its type": (
                 dict(ONE_WAY, vars=fixture.typed_vars({"r": ["m", "n"]}), init_post=ONE_WAY["init_post"] + [atom("$n' == 0")]),
                 fixture.local_checks(types=dict(IDS, n=[0, 1, 2]), invariants={"small": lambda n: n < 1})),
@@ -108,17 +108,17 @@ class SameFindingsTest(unittest.TestCase):
     def test_small_diagrams_find_the_same_with_partial_order_reduction(self):
         stuck = dict(CLOSE, guard=CLOSE["guard"] + [atom("${} > 0", fld(idx("m", "k"), "cnt"))])
         tests = {
-            "deadlocks with the map closed": (ONE_WAY, Checks(types=IDS), {}),
-            "a cycle through every instance": (MEMBERS, Checks(types=IDS), {"avoid": "OPEN"}),
+            "deadlocks with the map closed": (ONE_WAY, Checks(code=NO_CODE, types=IDS), {}),
+            "a cycle through every instance": (MEMBERS, Checks(code=NO_CODE, types=IDS), {"avoid": "OPEN"}),
             "a broken invariant over another variable": (
                 dict(ONE_WAY, vars=fixture.typed_vars({"r": ["m", "n"]}), init_post=ONE_WAY["init_post"] + [atom("$n' == 0")],
                      edges=[with_post(OPEN, eq("n'", "n")), with_post(CLOSE, eq("n'", "n")),
                             edge("r", "r", "INC", guard=[atom("$n < 2")], post=[atom("$n' == $n + 1"), eq("m'", "m")])]),
                 fixture.local_checks(types=IDS, invariants={"small": lambda n: n < 2}), {}),
-            "an empty post": (dict(ONE_WAY, edges=[OPEN, with_post(CLOSE, atom("${} in ()", fld(idx("m'", "k"), "cnt")))]), Checks(types=IDS), {}),
-            "a guard that never holds": (dict(ONE_WAY, edges=[OPEN, stuck]), Checks(types=IDS), {}),
-            "the bound reached": (ONE_WAY, Checks(types={"k": sample(["a", "b"], beyond=["c"])}), {}),
-            "an end edge": (dict(ONE_WAY, ends=[end("r", [builtin("empty", "m")])]), Checks(types=IDS), {}),
+            "an empty post": (dict(ONE_WAY, edges=[OPEN, with_post(CLOSE, atom("${} in ()", fld(idx("m'", "k"), "cnt")))]), Checks(code=NO_CODE, types=IDS), {}),
+            "a guard that never holds": (dict(ONE_WAY, edges=[OPEN, stuck]), Checks(code=NO_CODE, types=IDS), {}),
+            "the bound reached": (ONE_WAY, Checks(code=NO_CODE, types={"k": sample(["a", "b"], beyond=["c"])}), {}),
+            "an end edge": (dict(ONE_WAY, ends=[end("r", [builtin("empty", "m")])]), Checks(code=NO_CODE, types=IDS), {}),
         }
         for name, (d, checks, options) in tests.items():
             with self.subTest(name):

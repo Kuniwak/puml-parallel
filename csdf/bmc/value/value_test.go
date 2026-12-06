@@ -103,14 +103,25 @@ func TestGetOfAMapFindsNoKeyOfAnotherKind(t *testing.T) {
 
 func TestGetStringOfAMapIsTheValueOfTheStringKeyAlone(t *testing.T) {
 	m := Map(Entry{Int(1), str("a")}, Entry{str("x"), str("b")}, Entry{str("y"), str("c")})
-	if v, ok := m.GetString("x"); !ok || !Equal(v, str("b")) {
-		t.Errorf("GetString(x) = %v, %v; want \"b\", true", v, ok)
+	cases := map[string]struct {
+		key    string
+		want   *Value
+		wantOK bool
+	}{
+		"a string key":                {"x", str("b"), true},
+		"the text of a key of an int": {"1", nil, false},
+		"a key the map has not":       {"z", nil, false},
 	}
-	if v, ok := m.GetString("1"); ok {
-		t.Errorf("GetString(1) = %v, true", v)
-	}
-	if v, ok := m.GetString("z"); ok {
-		t.Errorf("GetString(z) = %v, true", v)
+	for name, c := range cases {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			got, ok := m.GetString(c.key)
+
+			// Assert
+			if ok != c.wantOK || (ok && !Equal(got, c.want)) {
+				t.Errorf("GetString(%s) = %v, %v; want %v, %v", c.key, got, ok, c.want, c.wantOK)
+			}
+		})
 	}
 }
 
