@@ -40,9 +40,8 @@ type Options struct {
 	// Complement writes the structurally minimal non-traces after the samples
 	// instead.
 	Complement bool
-	// Alphabet is the alphabet of the complement; nil for the diagram's
-	// events.
-	Alphabet []tracesamp.Entry
+	// Alphabet is where the alphabet comes from.
+	Alphabet tracesamp.AlphabetSource
 }
 
 // CommonOptions returns the parsed common options.
@@ -188,7 +187,7 @@ Examples:
 			return &Options{Common: tools.CommonOptionsVersion}, nil
 		}
 
-		opts := &Options{Glue: glue, Common: commonOpts, Out: out, Depth: depth, Count: count, Complement: complement}
+		opts := &Options{Alphabet: tracesamp.FromDiagram(), Glue: glue, Common: commonOpts, Out: out, Depth: depth, Count: count, Complement: complement}
 		if err := validate(opts, flags, strategy, distinct); err != nil {
 			return nil, fmt.Errorf("csdftracesampcmd.NewParseOptionsFunc: %w", err)
 		}
@@ -213,9 +212,11 @@ Examples:
 			return nil, errors.New("csdftracesampcmd.NewParseOptionsFunc: the diagram and -alphabet-tsv cannot both be read from standard input")
 		}
 		if tools.FlagGiven(flags, "alphabet") || tools.FlagGiven(flags, "alphabet-tsv") {
-			if opts.Alphabet, err = readAlphabet(alphabet, alphabetTSV, inout); err != nil {
+			entries, err := readAlphabet(alphabet, alphabetTSV, inout)
+			if err != nil {
 				return nil, fmt.Errorf("csdftracesampcmd.NewParseOptionsFunc: %w", err)
 			}
+			opts.Alphabet = tracesamp.Given(entries)
 		}
 		if opts.Diagram, err = tools.ValidateArgsAsFilePath(rest, inout); err != nil {
 			return nil, fmt.Errorf("csdftracesampcmd.NewParseOptionsFunc: validate arguments failed: %w", err)

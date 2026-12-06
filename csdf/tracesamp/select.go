@@ -60,14 +60,41 @@ func ParseEntry(text string) (Entry, error) {
 	return Entry{Text: text}, nil
 }
 
-// Alphabet is the visible events of the diagram, an event per shape named
-// after its first edge and sorted, as core.AllEvents names and sorts them.
-func (s *Sampler) Alphabet() []Entry {
-	alphabet := make([]Entry, 0, len(s.shapes))
-	for _, e := range s.shapes {
+// Alphabet is the visible events of d, an event per shape named after its
+// first edge and sorted, as core.AllEvents names and sorts them.
+func Alphabet(d *core.Diagram) []Entry {
+	shapes := core.AllEvents([]*core.Diagram{d})
+	alphabet := make([]Entry, 0, len(shapes))
+	for _, e := range shapes {
 		alphabet = append(alphabet, Entry{Text: e.Label()})
 	}
 	return alphabet
+}
+
+// AlphabetSource says where an alphabet comes from: the diagram's events
+// (FromDiagram) or the entries given (Given).
+type AlphabetSource struct {
+	given []Entry
+	fixed bool
+}
+
+// FromDiagram is the source of the diagram's events, as Alphabet gives them.
+func FromDiagram() AlphabetSource { return AlphabetSource{} }
+
+// Given is the source of entries, an alphabet given.
+func Given(entries []Entry) AlphabetSource { return AlphabetSource{given: entries, fixed: true} }
+
+// Equal says whether a and o are the same source.
+func (a AlphabetSource) Equal(o AlphabetSource) bool {
+	return a.fixed == o.fixed && slices.Equal(a.given, o.given)
+}
+
+// Of is the alphabet the source gives for d.
+func (a AlphabetSource) Of(d *core.Diagram) []Entry {
+	if a.fixed {
+		return a.given
+	}
+	return Alphabet(d)
 }
 
 // SelectComplement is a visit for a walk of s that hands emit, for each

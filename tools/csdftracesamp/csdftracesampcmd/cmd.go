@@ -43,11 +43,7 @@ func NewMainFunc(drawSeed func() int64) cli.MainFunc[*Options] {
 
 		w := &sampleWriter{w: tracedir.NewWriter(opts.Out, inout.Stdout), count: opts.Count}
 		if opts.Complement {
-			alphabet := opts.Alphabet
-			if alphabet == nil {
-				alphabet = s.Alphabet()
-			}
-			walk(s.SelectComplement(opts.Distinct, alphabet, w.write))
+			walk(s.SelectComplement(opts.Distinct, opts.Alphabet.Of(d), w.write))
 		} else {
 			walk(s.Select(opts.Distinct, w.write))
 		}

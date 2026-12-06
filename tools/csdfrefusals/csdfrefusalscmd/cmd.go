@@ -60,18 +60,11 @@ func NewMainFunc() cli.MainFunc[*Options] {
 	}
 }
 
-// alphabetOf is the alphabet opts gives, or the diagram's events, an event
-// per shape named as core.AllEvents names it.
+// alphabetOf is the alphabet opts says, its entries as written.
 func alphabetOf(opts *Options, d *core.Diagram) []string {
 	var alphabet []string
-	if opts.Alphabet != nil {
-		for _, e := range opts.Alphabet {
-			alphabet = append(alphabet, e.Text)
-		}
-		return alphabet
-	}
-	for _, e := range core.AllEvents([]*core.Diagram{d}) {
-		alphabet = append(alphabet, e.Label())
+	for _, e := range opts.Alphabet.Of(d) {
+		alphabet = append(alphabet, e.Text)
 	}
 	return alphabet
 }

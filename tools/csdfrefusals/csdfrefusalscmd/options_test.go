@@ -27,14 +27,14 @@ func TestNewParseOptionsFuncOK(t *testing.T) {
 		"the defaults": {
 			Args: []string{"-o", "out", choice, empty},
 			Check: func(t *testing.T, opts *Options) {
-				cmpOpt(t, []any{"out", tracechk.MatchNameExact, false, []tracesamp.Entry(nil), 0, 1}, []any{opts.Out, opts.Match, opts.Complement, opts.Alphabet, opts.Count, len(opts.Traces)})
+				cmpOpt(t, []any{"out", tracechk.MatchNameExact, false, tracesamp.FromDiagram(), 0, 1}, []any{opts.Out, opts.Match, opts.Complement, opts.Alphabet, opts.Count, len(opts.Traces)})
 			},
 		},
 		"the alphabet joined from -alphabet and -alphabet-tsv": {
 			Stdin: "event\nc\n",
 			Args:  []string{"-o", "out", "-alphabet", "a;b", "-alphabet-tsv", "-", choice, empty},
 			Check: func(t *testing.T, opts *Options) {
-				cmpOpt(t, []tracesamp.Entry{{Text: "a"}, {Text: "b"}, {Text: "c"}}, opts.Alphabet)
+				cmpOpt(t, tracesamp.Given([]tracesamp.Entry{{Text: "a"}, {Text: "b"}, {Text: "c"}}), opts.Alphabet)
 			},
 		},
 		"the traces listed by -traces": {

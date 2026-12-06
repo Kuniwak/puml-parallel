@@ -30,9 +30,8 @@ type Options struct {
 	// Complement writes the minimal non-refusals instead of the maximal
 	// refusals.
 	Complement bool
-	// Alphabet is the alphabet refusals range over; nil for the diagram's
-	// events.
-	Alphabet []tracesamp.Entry
+	// Alphabet is where the alphabet comes from.
+	Alphabet tracesamp.AlphabetSource
 	// Count is the most files written per trace, 0 for no bound.
 	Count int
 }
@@ -96,7 +95,7 @@ Examples:
 			return &Options{Common: tools.CommonOptionsVersion}, nil
 		}
 
-		opts := &Options{Glue: glue, Common: commonOpts, Out: out, Complement: complement, Count: count}
+		opts := &Options{Alphabet: tracesamp.FromDiagram(), Glue: glue, Common: commonOpts, Out: out, Complement: complement, Count: count}
 		if opts.Out == "" {
 			return nil, errors.New("csdfrefusalscmd.NewParseOptionsFunc: want -o DIR")
 		}
@@ -115,9 +114,11 @@ Examples:
 			return nil, errors.New("csdfrefusalscmd.NewParseOptionsFunc: -alphabet-tsv cannot be read from standard input when the diagram or -traces is")
 		}
 		if tools.FlagGiven(flags, "alphabet") || tools.FlagGiven(flags, "alphabet-tsv") {
-			if opts.Alphabet, err = readAlphabet(alphabet, alphabetTSV, inout); err != nil {
+			entries, err := readAlphabet(alphabet, alphabetTSV, inout)
+			if err != nil {
 				return nil, fmt.Errorf("csdfrefusalscmd.NewParseOptionsFunc: %w", err)
 			}
+			opts.Alphabet = tracesamp.Given(entries)
 		}
 		if opts.Diagram, err = tools.ValidateArgsAsFilePath(rest[:1], inout); err != nil {
 			return nil, fmt.Errorf("csdfrefusalscmd.NewParseOptionsFunc: validate arguments failed: %w", err)
