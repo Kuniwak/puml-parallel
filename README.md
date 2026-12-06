@@ -160,7 +160,10 @@ representation, separated by `\n`, which PlantUML draws as a line break
 counting --> counting : inc ; $n は $limit 未満 ; $n' は $n に 1 を足したもの ∧ $limit' は $limit のまま \n ; $n < $limit ; [{'n': $n + 1, 'limit': $limit}]
 ```
 
-Every tool but `csdfparse` refuses such a diagram. `csdfswitch` prints it in
+Every tool but `csdfparse`, `csdfswitch` and `csdflint` refuses such a
+diagram. `csdflint` lints every representation, each through the glue of its
+language, naming a finding's file `FILE#REPRESENTATION`, and `csdflint
+-rewrite` rewrites each through its own glue. `csdfswitch` prints it in
 one representation, a diagram the other tools read, each line keeping its
 number; an edge with clauses that writes none in that representation is
 refused:
@@ -565,6 +568,7 @@ $ csdflint examples/csdfparallel/client.puml
 $ csdflint examples/csdfparallel/*.puml
 $ csdflint < examples/csdfparallel/client.puml
 $ csdflint -evaluator-module "csdfbmc.python_glue examples/csdfirbmc/printer_formal_defs.py" examples/csdfirbmc/printer_formal.puml
+$ csdflint -evaluator csdfglue-ja -evaluator csdfglue-python examples/csdfswitch/counter.puml
 $ csdflint -list-rules
 ```
 
