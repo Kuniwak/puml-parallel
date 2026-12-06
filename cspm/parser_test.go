@@ -95,6 +95,12 @@ func TestParseReadsDeclarationsAsWritten(t *testing.T) {
 				&Assert{Pos: Pos{5, 1}, Spec: &Name{Pos{5, 8}, "P"}, Model: ModelFailuresDivergence, Impl: &Name{Pos{5, 15}, "Q"}},
 			},
 		},
+		"parentheses, kept where written": {
+			source: "P = (STOP)",
+			want: []Decl{&Definition{Pos: Pos{1, 1}, Name: Ident{Pos{1, 1}, "P"}, Body: &Paren{
+				Pos: Pos{1, 5}, Expr: &Stop{Pos{1, 6}},
+			}}},
+		},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {

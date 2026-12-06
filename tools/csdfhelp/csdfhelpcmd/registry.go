@@ -32,6 +32,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdftracechk/csdftracechkcmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdftranstable/csdftranstablecmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdftutor/csdftutorcmd"
+	"github.com/Kuniwak/puml-parallel/v14/tools/cspmparse/cspmparsecmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/gluecmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/obligationirc/obligationirccmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/toolsdoc"
@@ -53,6 +54,11 @@ func Registry() []toolsdoc.Entry {
 			Name:    "csdfcstinclude",
 			Summary: "Resolves the !include lines of the syntax tree csdfparse prints, putting the tree of each file included in its !include.",
 			Run:     tools.NewCommandFunc(csdfcstincludecmd.NewParseOptionsFunc(), csdfcstincludecmd.NewMainFunc()),
+		},
+		{
+			Name:    "cspmparse",
+			Summary: "Parses a CSPm script without data and prints its syntax tree as JSON.",
+			Run:     tools.NewCommandFunc(cspmparsecmd.NewParseOptionsFunc(), cspmparsecmd.NewMainFunc()),
 		},
 		{
 			Name:    "csdfevents",

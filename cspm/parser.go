@@ -360,7 +360,7 @@ func (p *parser) atom() (Expr, error) {
 		if _, err := p.expect(")"); err != nil {
 			return nil, err
 		}
-		return e, nil
+		return &Paren{Pos: t.Pos, Expr: e}, nil
 	}
 	return nil, errorAt(t.Pos, "expected a process or a set, found %s", describe(t))
 }

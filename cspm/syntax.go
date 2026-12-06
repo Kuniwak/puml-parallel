@@ -7,8 +7,8 @@ package cspm
 // Pos is a position in the source: its 1-based line, and its 1-based column
 // counted in Unicode code points.
 type Pos struct {
-	Line int
-	Col  int
+	Line int `json:"line"`
+	Col  int `json:"col"`
 }
 
 // Position is where the element starts.
@@ -25,7 +25,7 @@ type Script struct {
 // Ident is a name as written, where it is written.
 type Ident struct {
 	Pos
-	Name string
+	Name string `json:"name"`
 }
 
 // Decl is a declaration of a script: *ChannelDecl, *Definition or *Assert.
@@ -80,6 +80,12 @@ type Name struct {
 	Name string
 }
 
+// Paren is "(e)", kept as written.
+type Paren struct {
+	Pos
+	Expr Expr
+}
+
 // Prefix is "a -> P".
 type Prefix struct {
 	Pos
@@ -131,7 +137,8 @@ type Hide struct {
 
 // RenamePair is "From <- To" of a renaming.
 type RenamePair struct {
-	From, To Ident
+	From Ident `json:"from"`
+	To   Ident `json:"to"`
 }
 
 // Rename is "P [[ a <- b, ... ]]".
