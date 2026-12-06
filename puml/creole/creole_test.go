@@ -85,6 +85,14 @@ func TestParse(t *testing.T) {
 			in:   `P |~| Q ~~ ~a ~`,
 			want: []Line{{Align: Center, Spans: []Span{{Text: "P |~| Q ~~ ~a ~"}}}},
 		},
+		"a decimal character reference is its character, as csdfdecorate writes a ~": {
+			in:   `a&#126;b`,
+			want: []Line{{Align: Center, Spans: []Span{{Text: "a~b"}}}},
+		},
+		"any other reference is text, as PlantUML draws it": {
+			in:   `&#x7E; &lt; &#; &#12a; &#9999999999;`,
+			want: []Line{{Align: Center, Spans: []Span{{Text: "&#x7E; &lt; &#; &#12a; &#9999999999;"}}}},
+		},
 		"a less-than that opens no known tag is text": {
 			in:   `$n < $r <foo> <color:>`,
 			want: []Line{{Align: Center, Spans: []Span{{Text: "$n < $r <foo> <color:>"}}}},

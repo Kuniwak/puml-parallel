@@ -1,7 +1,7 @@
 // Package creole reads the inline markup of PlantUML's Creole that a label
 // of a state diagram may hold: line breaks (\n, \l, \r), the tags <b>, <i>,
 // <u>, <s>, <color:…>, <size:…> and <back:…>, the wiki markers **, //, "",
-// __ and --, and the escape ~ before one of the characters PlantUML escapes
+// __ and --, decimal character references (&#126;), and the escape ~ before one of the characters PlantUML escapes
 // (escapable). What is not markup is text, so a label that holds none reads
 // as written.
 package creole
@@ -10,6 +10,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"unicode/utf8"
 )
 
 // Align is how a line is aligned in its block.
@@ -50,6 +51,8 @@ type Line struct {
 var (
 	colourValue = regexp.MustCompile(`^(#[0-9A-Fa-f]{3,8}|[A-Za-z]+)$`)
 	sizeValue   = regexp.MustCompile(`^[0-9]+(\.[0-9]+)?$`)
+	// decimalReference is a decimal character reference.
+	decimalReference = regexp.MustCompile(`^&#([0-9]{1,7});`)
 )
 
 // markers are the wiki markers, each with the style it toggles.
@@ -115,6 +118,11 @@ func (p *parser) step(s string, i int) int {
 	case len(rest) > 1 && rest[0] == '~' && strings.IndexByte(escapable, rest[1]) >= 0:
 		p.text.WriteByte(rest[1])
 		return i + 2
+	case strings.HasPrefix(rest, "&#"):
+		if r, n := reference(rest); n > 0 {
+			p.text.WriteRune(r)
+			return i + n
+		}
 	case strings.HasPrefix(rest, "<"):
 		if n := p.tag(rest); n > 0 {
 			return i + n
@@ -146,6 +154,21 @@ func closedOnLine(rest, mark string) bool {
 		}
 	}
 	return strings.Contains(rest[:end], mark)
+}
+
+// reference reads the decimal character reference "&#NNN;" rest starts
+// with and answers its character and length, or a length 0 when rest starts
+// with none: PlantUML reads no other reference.
+func reference(rest string) (rune, int) {
+	m := decimalReference.FindStringSubmatch(rest)
+	if m == nil {
+		return 0, 0
+	}
+	n, err := strconv.Atoi(m[1])
+	if err != nil || !utf8.ValidRune(rune(n)) || n > utf8.MaxRune {
+		return 0, 0
+	}
+	return rune(n), len(m[0])
 }
 
 func firstRune(s string) (string, int) {
