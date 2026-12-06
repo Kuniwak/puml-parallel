@@ -174,7 +174,7 @@ type AtomLanguageUncheckedRule struct {
 func (AtomLanguageUncheckedRule) ID() string { return "atom-language-unchecked" }
 
 func (AtomLanguageUncheckedRule) Description() string {
-	return "The atoms of a file, when the glue given by -evaluator or -evaluator-module does not answer lint, so atom-not-in-language does not run on them."
+	return "The atoms of a file, when the glue given by -evaluator-go, -evaluator or -evaluator-module does not answer lint, so atom-not-in-language does not run on them."
 }
 
 func (r AtomLanguageUncheckedRule) Check(in *Input) []Finding {

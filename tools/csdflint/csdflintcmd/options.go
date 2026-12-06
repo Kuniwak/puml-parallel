@@ -38,12 +38,8 @@ func NewParseOptionsFunc() cli.ParseOptionsFunc[*Options] {
 		flags.BoolVar(&listRules, "list-rules", false, "list the rules and exit")
 		var rewrite bool
 		flags.BoolVar(&rewrite, "rewrite", false, "print the one input with its @ builtins, @exists and \\@ escapes, its ∧ and an any_value of each variable a post leaves free spelled through the glue -evaluator-go, -evaluator or -evaluator-module names, recording its language, and a marker version the glue still reads raised to the one it renders; run no rule")
-		var evaluatorGo bool
-		flags.BoolVar(&evaluatorGo, "evaluator-go", false, "with -rewrite, spell the Go glue's markers (docs/GO_GLUE.md), its table in-process")
-		var evaluator, evaluatorModule, python string
-		flags.StringVar(&evaluator, "evaluator", "", "the command line of a glue of the evaluator protocol, asked whether it reads each atom (rule atom-not-in-language)")
-		flags.StringVar(&evaluatorModule, "evaluator-module", "", "the Python module (and its arguments) of a glue asked whether it reads each atom, as csdfirbmc --evaluator-module names it, such as \"csdfbmc.python_glue defs.py\"")
-		flags.StringVar(&python, "python", "", "with -evaluator-module, the interpreter to run, a path or a name on the PATH (default: $CSDFBMC_PYTHON, else python3)")
+		var glueRaw tools.GlueRawOptions
+		tools.DeclareGlueOptions(flags, &glueRaw)
 
 		flags.Usage = func() {
 			w := flags.Output()
@@ -59,7 +55,8 @@ only what the builtins and the shape of a formula decide. Given -evaluator or
 reads each atom, as csdfirbmc would read it, and walks no state; of a glue
 that does not answer lint, such as a prover glue, csdflint still lifts the
 markers and runs the other rules, and atom-language-unchecked says the atoms
-are not checked.
+are not checked. Given -evaluator-go, whose table answers no lint, csdflint
+likewise runs the other rules and atom-language-unchecked says so.
 
 A message is written to be read by a person and by an AI reviewing a diagram it
 wrote itself, so it says what would settle the question, not only what looks
@@ -130,15 +127,9 @@ Examples:
 			return &Options{Common: commonOpts, ListRules: true}, nil
 		}
 
-		switch {
-		case evaluatorGo && (evaluator != "" || evaluatorModule != ""):
-			return nil, errors.New("csdflintcmd.NewParseOptionsFunc: give one of -evaluator-go, -evaluator and -evaluator-module")
-		case evaluatorGo && !rewrite:
-			return nil, errors.New("csdflintcmd.NewParseOptionsFunc: -evaluator-go spells markers for -rewrite only")
-		case evaluator != "" && evaluatorModule != "":
-			return nil, errors.New("csdflintcmd.NewParseOptionsFunc: give -evaluator or -evaluator-module, not both")
-		case python != "" && evaluatorModule == "":
-			return nil, errors.New("csdflintcmd.NewParseOptionsFunc: -python names the interpreter of -evaluator-module, which is not given")
+		glue, err := tools.ValidateGlueOptions(&glueRaw)
+		if err != nil {
+			return nil, fmt.Errorf("csdflintcmd.NewParseOptionsFunc: %w", err)
 		}
 
 		inputs, err := tools.ValidateArgsAsFileInputs(flags.Args(), inout)
@@ -148,6 +139,6 @@ Examples:
 		if rewrite && len(inputs) != 1 {
 			return nil, errors.New("csdflintcmd.NewParseOptionsFunc: -rewrite takes one input")
 		}
-		return &Options{Common: commonOpts, Rewrite: rewrite, Glue: csdfbmc.RenderingGlue{Go: evaluatorGo, Command: csdfbmc.GlueCommand{Evaluator: evaluator, EvaluatorModule: evaluatorModule, Python: python}}, Inputs: inputs}, nil
+		return &Options{Common: commonOpts, Rewrite: rewrite, Glue: glue, Inputs: inputs}, nil
 	}
 }

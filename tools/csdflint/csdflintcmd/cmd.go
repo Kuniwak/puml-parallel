@@ -6,7 +6,6 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/lint"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/rendering"
 	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
@@ -34,13 +33,13 @@ func NewMainFunc() cli.MainFunc[*Options] {
 
 		rules := lint.DefaultRules()
 		var glueErr error
-		if opts.Glue.Command.Given() {
-			c, err := startGlue(opts, inout)
+		if opts.Glue.Given() {
+			g, closeGlue, err := csdfbmc.LintGlue(opts.Glue, inout.Env, inout.Stderr)
 			if err != nil {
 				return &tools.ExitStatusError{Status: 2, Message: err.Error()}
 			}
-			defer c.Close()
-			rules = append(rules, lint.GlueRule(c, func(err error) { glueErr = errors.Join(glueErr, err) }))
+			defer closeGlue()
+			rules = append(rules, lint.GlueRule(g, func(err error) { glueErr = errors.Join(glueErr, err) }))
 		}
 
 		var findings []lint.Finding
@@ -79,12 +78,6 @@ func NewMainFunc() cli.MainFunc[*Options] {
 		}
 		return nil
 	}
-}
-
-// startGlue starts the glue -evaluator or -evaluator-module names, its
-// errors on the tool's standard error.
-func startGlue(opts *Options, inout *cli.ProcInout) (*glue.Client, error) {
-	return csdfbmc.StartGlue(opts.Glue.Command, inout.Env, inout.Stderr)
 }
 
 // rewriteInput prints the one input rewritten through the glue opts names
