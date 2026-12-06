@@ -600,6 +600,7 @@ the two after another tool, such as `csdfdecorate`:
 $ csdflayout examples/csdfpromote/RECEIPTS.puml | csdflayoutsvg > RECEIPTS.svg
 $ csdflayout examples/csdfpromote/RECEIPTS.puml | csdflayoutsvg -js-cmd "deno run" > RECEIPTS.svg
 $ csdfreplweb -puml-exec "sh -c 'csdflayout | csdflayoutsvg'" examples/csdfpromote/OPENCLOSE.puml > OPENCLOSE.html
+$ csdfreplweb -puml-exec "sh -c 'csdflayout | csdflayoutsvg -js-cmd \"deno run\"'" examples/csdfpromote/OPENCLOSE.puml > OPENCLOSE.html
 $ csdfreplweb -puml-exec "sh -c 'csdfdecorate -lang ja -includes \"\$(mktemp -d)\" | csdflayout | csdflayoutsvg'" \
     examples/csdfpromote/OPENCLOSE.puml > OPENCLOSE.html
 ```
