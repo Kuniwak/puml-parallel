@@ -3,7 +3,6 @@ package csdflivelockfreecmd
 import (
 	"encoding/json"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -12,6 +11,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/gluetest"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir"
+	"github.com/Kuniwak/puml-parallel/v14/internal/pythontest"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/Kuniwak/puml-parallel/v14/version"
 	"github.com/google/go-cmp/cmp"
@@ -140,9 +140,6 @@ func TestNewMainFuncDefinesTheTypesOfTheChecksData(t *testing.T) {
 // written with the @ builtins: the proof glue lifts its markers into the
 // same clauses (docs/NO_BUILTIN_SYNTAX.md, Proof glues).
 func TestNewMainFuncReadsTheProversMarkersAsTheBuiltins(t *testing.T) {
-	if _, err := exec.LookPath("python3"); err != nil {
-		t.Skip("python3 is not on the PATH")
-	}
 	type testCase struct {
 		Prover string
 		Plain  string   // the diagram written with another glue's markers
@@ -162,6 +159,7 @@ func TestNewMainFuncReadsTheProversMarkersAsTheBuiltins(t *testing.T) {
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
+			pythontest.Require(t)
 			args := []string{"-target", tc.Prover, "-prover-module", "csdfbmc.prover_glue " + tc.Prover}
 
 			// Execute
@@ -182,10 +180,8 @@ func TestNewMainFuncReadsTheProversMarkersAsTheBuiltins(t *testing.T) {
 // TestNewMainFuncRefusesAMarkerTheProofGlueCannotLift holds a reserved
 // csdf_ constant of no construct to exit 2.
 func TestNewMainFuncRefusesAMarkerTheProofGlueCannotLift(t *testing.T) {
-	if _, err := exec.LookPath("python3"); err != nil {
-		t.Skip("python3 is not on the PATH")
-	}
 	// Setup
+	pythontest.Require(t)
 	stdin := "@startuml\n' CSDF-LANGUAGE isabelle 2\nstate \"a\" as a\na : n ; n\n[*] --> a : csdf_nothing $n'\n@enduml\n"
 
 	// Execute
@@ -232,9 +228,10 @@ func withoutDeprecations(stderr string) string {
 // prelude the glue gives (docs/GLUE_COMMANDS.md, Proof definitions).
 func TestNewMainFuncWritesTheProofGluesPrelude(t *testing.T) {
 	// Setup: the test glue answers prelude with gluetest.Prelude.
+	glue := gluetest.ProofGlue(t, "isabelle")
 
 	// Execute
-	exitStatus, spy := run("", []string{"-target", "isabelle", "-prover", gluetest.ProofGlue(t, "isabelle"), filepath.Join("testdata", "define.puml")})
+	exitStatus, spy := run("", []string{"-target", "isabelle", "-prover", glue, filepath.Join("testdata", "define.puml")})
 
 	// Assert
 	if exitStatus != 0 {

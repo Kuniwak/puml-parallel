@@ -7,8 +7,10 @@ from __future__ import annotations
 
 import re
 import unicodedata
+from types import MappingProxyType
 
 from csdfbmc.checks import NO_CODE, Checks
+from csdfbmc.environment import NONE as NO_ENVIRONMENT
 
 
 def continues_name(c: str) -> bool:
@@ -195,18 +197,16 @@ def glue():
     return _GLUE
 
 
-def explorer(d, checks, cone=False, por=False, symmetry=False, **options):
+def explorer(d, checks, cone=False, por=False, symmetry=False, environment=NO_ENVIRONMENT, **options):
     """An Explorer walking d, a diagram written by hand (or a Diagram), its
     atoms read by the reference Python glue, with the reductions asked for
     built as the command builds them (csdfbmc.cli.reductions)."""
-    from csdfbmc import environment
     from csdfbmc.cli import reductions
     from csdfbmc.explore import Explorer
     from csdfbmc.model import Diagram
     if not isinstance(d, Diagram):
         d = load(d)
-    options.setdefault("environment", environment.NONE)
-    return Explorer(d, checks, glue(), **options, **reductions(d, checks, glue(), options["environment"], cone=cone, por=por,
+    return Explorer(d, checks, glue(), environment=environment, **options, **reductions(d, checks, glue(), environment, cone=cone, por=por,
                                                                avoid=options.get("avoid"), symmetry=symmetry))
 
 
@@ -219,22 +219,26 @@ def command(test, diagram, *args, checks="TYPES = {}\n", **seams):
     return run_main(test, functools.partial(main, **seams), diagram, *args, checks=checks)
 
 
+def written(test, name: str, text: str) -> str:
+    """The path of a file name, holding text, in a directory test cleans up."""
+    import os
+    import tempfile
+    d = tempfile.TemporaryDirectory()
+    test.addCleanup(d.cleanup)
+    path = os.path.join(d.name, name)
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(text)
+    return path
+
+
 def run_main(test, main, diagram, *args, checks="TYPES = {}\n"):
     """main (csdfirbmc's or csdfirbmc next's) run on diagram, a diagram written by
     hand, and a checks module of the text checks, both written to files that
     test cleans up: its exit code, standard output and standard error."""
     import io
     import json
-    import os
-    import tempfile
     from contextlib import redirect_stderr, redirect_stdout
-    d = tempfile.TemporaryDirectory()
-    test.addCleanup(d.cleanup)
-    path, checks_path = os.path.join(d.name, "d.json"), os.path.join(d.name, "t.py")
-    with open(path, "w", encoding="utf-8") as f:
-        json.dump(diagram, f)
-    with open(checks_path, "w", encoding="utf-8") as f:
-        f.write(checks)
+    path, checks_path = written(test, "d.json", json.dumps(diagram)), written(test, "t.py", checks)
     out, err = io.StringIO(), io.StringIO()
     with redirect_stdout(out), redirect_stderr(err):
         code = main([path, checks_path, *args])
@@ -268,11 +272,11 @@ def testdata_files(diagram, checks):
         return d, path, f.read()
 
 
-def example(name, cone=False, por=False, symmetry=False, **options):
+def example(name, cone=False, por=False, symmetry=False, environment=NO_ENVIRONMENT, **options):
     """An Explorer walking the example of examples/csdfirbmc named name, its atoms
     read by the reference Python glue given its checks module."""
     import os
-    from csdfbmc import environment, lifting
+    from csdfbmc import lifting
     from csdfbmc.checks import load_checks
     from csdfbmc.cli import reductions
     from csdfbmc.explore import Explorer
@@ -280,16 +284,20 @@ def example(name, cone=False, por=False, symmetry=False, **options):
     root = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "examples", "csdfirbmc")
     path, checks = (os.path.join(root, p) for p in EXAMPLES[name])
     loaded = load_checks(checks)
-    options.setdefault("environment", environment.NONE)
     started = start_module("csdfbmc.python_glue", [checks])
     d, client = lifting.load(path, started), checked(started)
-    return Explorer(d, loaded, client, **options, **reductions(d, loaded, client, options["environment"], cone=cone, por=por,
+    return Explorer(d, loaded, client, environment=environment, **options, **reductions(d, loaded, client, environment, cone=cone, por=por,
                                                                avoid=options.get("avoid"), symmetry=symmetry))
 
 
-def local_checks(types, *, invariants=None, ghosts=None, sources=(), environment=None, symmetric=()):
+# The table of checks that give none (invariants, ghosts, environment):
+# read-only, so no test changes it for another.
+EMPTY = MappingProxyType({})
+
+
+def local_checks(types, *, invariants=EMPTY, ghosts=EMPTY, sources=(), environment=EMPTY, symmetric=()):
     """The checks of Python functions called here (csdfbmc.checks.local),
-    each table empty unless given."""
+    each table EMPTY unless given."""
     from csdfbmc.checks import local
-    return local(types, invariants=invariants or {}, ghosts=ghosts or {}, sources=list(sources),
-                 environment=environment or {}, symmetric=tuple(symmetric))
+    return local(types, invariants=invariants, ghosts=ghosts, sources=list(sources),
+                 environment=environment, symmetric=tuple(symmetric))

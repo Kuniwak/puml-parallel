@@ -3,7 +3,7 @@ No builtin syntax
 
 Status: decided (2026-12-02, revised 2026-12-04: Clause structure, Holes,
 Posts, Controller posts, Display; revised 2026-12-06: default glues, from
-docs/GLUE_COMMANDS.md). This is a design record. Step 3 is
+docs/GLUE_COMMANDS.md; the kept row of Display). This is a design record. Step 3 is
 implemented: the parser refuses the `@` constructs, naming `csdflint
 -rewrite`, which alone reads the grammar of step 2 (csdf.ParseStep2) and
 writes them as markers, every `\@` as `@`; the composing tools, csdfcompplantuml
@@ -469,6 +469,20 @@ glue. The natural-language brackets are not shown as glyphs: only some
 languages' glues write them, so a tool drawing them would know languages
 by name; if they are ever shown, the glue gives them. A post a tool
 cannot read is shown as unreadable, never as a guess.
+
+Of a post, a display tool lists apart, on a row of its own, only the
+variables it keeps (a conjunct `eq` of `$x'` and `$x`, either way round),
+and, with the implicit frame (Posts), those it keeps implicitly. Every
+other conjunct, an `empty` among them, is a change and shown as one, in
+the glue's spelling: a row of the maps a post empties would save a line
+only where one edge empties several, and would set one construct apart
+from the rest. A post's rows are its changes, then its kept variables;
+the changes are left out when there are none and kept variables follow.
+Every display tool, csdfdecorate, csdfrepl, csdfrepld and csdfreplweb's
+page, reads the kept variables from one split of the post
+(animation.SplitFrame), and every one but the page lays the rows out by
+one rule (animation.Frame.Rows); the page lays them out itself until it
+reads the lines csdfrepld gives.
 
 ### One language per CSDF
 

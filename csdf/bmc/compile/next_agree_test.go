@@ -12,6 +12,7 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/explore"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
+	"github.com/Kuniwak/puml-parallel/v14/internal/pythontest"
 	"github.com/google/go-cmp/cmp"
 )
 
@@ -128,10 +129,7 @@ func nextQueries(t *testing.T, m *explore.Model, csdfbmcNext func(...string) *ex
 
 func TestTheExecutableAdmitsAtAValuePromptWhatCsdfbmcNextAdmitsOfTheExampleInPython(t *testing.T) {
 	// Setup
-	python, err := exec.LookPath("python3")
-	if err != nil {
-		t.Skip("python3 is not on the PATH")
-	}
+	python := pythontest.Require(t)
 	exe := exampleExecutable(t)
 	checks := "examples/csdfirbmc/printer_retry_formal_checks.py"
 	csdfbmcNext := func(args ...string) *exec.Cmd {

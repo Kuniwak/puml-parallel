@@ -47,14 +47,11 @@ func TestNewMainFunc(t *testing.T) {
 			exitStatus := cmdFunc(tc.Args, spy.New())
 
 			// Assert
-			if (exitStatus == 0) != (tc.WantStatus == 0) {
-				t.Fatalf("want status %d, got %d: %s", tc.WantStatus, exitStatus, spy.Stderr.String())
+			if exitStatus != tc.WantStatus {
+				t.Errorf("want status %d, got %d: %s", tc.WantStatus, exitStatus, spy.Stderr.String())
 			}
-			if tc.WantStatus == 0 {
-				if diff := cmp.Diff(tc.WantStdout, spy.Stdout.String()); diff != "" {
-					t.Error(diff)
-				}
-				return
+			if diff := cmp.Diff(tc.WantStdout, spy.Stdout.String()); diff != "" {
+				t.Error(diff)
 			}
 			if !strings.Contains(spy.Stderr.String(), tc.WantStderr) {
 				t.Errorf("want stderr containing %q, got %s", tc.WantStderr, spy.Stderr.String())

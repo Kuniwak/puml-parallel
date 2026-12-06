@@ -512,102 +512,78 @@ class NextCommandTest(unittest.TestCase):
         self.assertNotEqual([], json.loads(out.getvalue())["candidates"])
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class ChecksDataTest(unittest.TestCase):
     """csdfirbmc reads the checks data, a JSON file, where it reads the
     checks module, its functions given by the DEFS of the glue
     (docs/GLUE_COMMANDS.md, Checks data and checks code)."""
 
-    # The name of the file of the checks data: the content tells it from a
-    # checks module, not the name.
-    data_name = "checks.data"
-
-    def walk(self, data, defs="", *args, d=COUNTER):
-        from csdfbmc.__main__ import main
-        tmp = tempfile.TemporaryDirectory()
-        self.addCleanup(tmp.cleanup)
-        paths = [os.path.join(tmp.name, n) for n in ("d.json", self.data_name, "defs.py")]
-        for path, text in zip(paths, (json.dumps(d), json.dumps(data), defs)):
-            with open(path, "w", encoding="utf-8") as f:
-                f.write(text)
-        out, err = io.StringIO(), io.StringIO()
+    def main(self, *argv: str) -> tuple[int, str, str]:
+        """csdfirbmc's main run on argv: its exit code, stdout and stderr."""
         from contextlib import redirect_stdout
+
+        from csdfbmc.__main__ import main
+        out, err = io.StringIO(), io.StringIO()
         with redirect_stdout(out), redirect_stderr(err):
-            code = main([paths[0], paths[1], "--evaluator-module", f"csdfbmc.python_glue {paths[2]}", *args])
+            code = main(list(argv))
         return code, out.getvalue(), err.getvalue()
 
-    def test_data_naming_no_function_walks_as_the_module_of_the_same_tables(self):
-        # Setup
-        data = {"csdf-checks": 1, "types": {}, "environment": {"$_0 が 正": True}}
+    def walk(self, data, defs="", *args, d=COUNTER):
+        """csdfirbmc run on d and data, named checks.data (the content tells
+        it from a checks module, not the name), the Python glue given defs."""
+        d_path, data_path, defs_path = (fixture.written(self, "d.json", json.dumps(d)), fixture.written(self, "checks.data", json.dumps(data)),
+                                        fixture.written(self, "defs.py", defs))
+        return self.main(d_path, data_path, "--evaluator-module", f"csdfbmc.python_glue {defs_path}", *args)
 
-        # Execute
-        code, out, err = self.walk(data, "", "--max-states", "10", d=UNKNOWN_GUARD)
+    def test_data_walks_as_the_module_of_the_same_tables_with_the_functions_of_the_defs(self):
+        tests = {
+            "data naming no function": (
+                {"csdf-checks": 1, "types": {}, "environment": {"$_0 が 正": True}}, "", ("--max-states", "10"), UNKNOWN_GUARD,
+                "states: 10 (truncated at the bound)\ndeadlock at b [] after ['dec', 'dec', 'stop']\n"
+                "environment: given $_0 が 正\ndecided by the environment: $_0 が 正\n"),
+            "an invariant named by the data": (
+                {"csdf-checks": 1, "types": {}, "invariants": [{"name": "n is small", "holds": "small"}]},
+                "def small(n):\n    return n < 2\n", (), COUNTER,
+                "states: 4\ndeadlock at b [] after ['dec', 'dec', 'stop']\ninvariant 'n is small' broken at a [2] after []\n"),
+            "a ghost updated by the defs": (
+                {"csdf-checks": 1, "types": {}, "ghosts": [{"name": "steps", "initial": 0, "updates": {"dec": "count"}}],
+                 "invariants": [{"name": "few steps", "holds": "few"}]},
+                "def count(steps):\n    return steps + 1\n\ndef few(steps):\n    return steps < 2\n", (), COUNTER,
+                "states: 4\ndeadlock at b [] {'steps': 2} after ['dec', 'dec', 'stop']\n"
+                "invariant 'few steps' broken at a [0] {'steps': 2} after ['dec', 'dec']\n"
+                "invariant 'few steps' broken at b [] {'steps': 2} after ['dec', 'dec', 'stop']\n"),
+            "a function of the environment decided by the defs": (
+                {"csdf-checks": 1, "types": {}, "environment": {"$_0 が 正": {"decide": "positive"}}},
+                "def positive(n):\n    return n > 0\n", (), UNKNOWN_GUARD,
+                "states: 4\ndeadlock at b [] after ['dec', 'dec', 'stop']\n"
+                "environment: given $_0 が 正\ndecided by the environment: $_0 が 正\n"),
+        }
+        for name, (data, defs, args, d, want) in tests.items():
+            with self.subTest(name):
+                # Execute
+                code, out, err = self.walk(data, defs, *args, d=d)
 
-        # Assert
-        _, want, _ = walk(self, "--evaluator-module", "csdfbmc.python_glue", "--max-states", "10", d=UNKNOWN_GUARD,
-                          checks='TYPES = {}\nENVIRONMENT = {"$_0 が 正": True}\n')
-        self.assertEqual(want, out, err)
+                # Assert
+                self.assertEqual((1, want), (code, out), err)
 
-    def test_an_invariant_named_by_the_data_is_checked_with_the_defs(self):
-        # Setup
-        data = {"csdf-checks": 1, "types": {}, "invariants": [{"name": "n is small", "holds": "small"}]}
+    def test_data_the_defs_cannot_give_is_a_loading_error(self):
+        from csdfbmc.tests.test_por import ONE_WAY
+        tests = {
+            "a function the defs do not define": (
+                {"csdf-checks": 1, "types": {}, "invariants": [{"name": "i", "holds": "missing"}]}, "", (), COUNTER, "'missing'"),
+            "data of another version": ({"csdf-checks": 2, "types": {}}, "", (), COUNTER, "csdf-checks 2"),
+            "symmetry that the defs of the data refuse": (
+                {"csdf-checks": 1, "types": {"k": {"values": ["a", "b", "c"]}}, "symmetric": ["k"],
+                 "invariants": [{"name": "x", "holds": "no_a"}]},
+                'def no_a(m):\n    return "a" not in m\n', ("--symmetry",), ONE_WAY, "the constant 'a' names one symmetric ID"),
+        }
+        for name, (data, defs, args, d, want) in tests.items():
+            with self.subTest(name):
+                # Execute
+                code, _, err = self.walk(data, defs, *args, d=d)
 
-        # Execute
-        code, out, err = self.walk(data, "def small(n):\n    return n < 2\n")
-
-        # Assert
-        self.assertEqual(1, code, err)
-        _, want, _ = walk(self, "--evaluator-module", "csdfbmc.python_glue",
-                          checks='TYPES = {}\nINVARIANTS = {"n is small": lambda n: n < 2}\n')
-        self.assertEqual(want, out)
-
-    def test_a_ghost_updated_by_the_defs_is_followed(self):
-        # Setup
-        data = {"csdf-checks": 1, "types": {}, "ghosts": [{"name": "steps", "initial": 0, "updates": {"dec": "count"}}],
-                "invariants": [{"name": "few steps", "holds": "few"}]}
-
-        # Execute
-        code, out, err = self.walk(data, "def count(steps):\n    return steps + 1\n\ndef few(steps):\n    return steps < 2\n")
-
-        # Assert
-        _, want, _ = walk(self, "--evaluator-module", "csdfbmc.python_glue",
-                          checks='TYPES = {}\nGHOSTS = {"steps": (0, {"dec": lambda steps: steps + 1})}\n'
-                                 'INVARIANTS = {"few steps": lambda steps: steps < 2}\n')
-        self.assertEqual((1, want), (code, out), err)
-
-    def test_a_function_of_the_environment_is_decided_by_the_defs(self):
-        # Setup
-        data = {"csdf-checks": 1, "types": {}, "environment": {"$_0 が 正": {"decide": "positive"}}}
-
-        # Execute
-        code, out, err = self.walk(data, "def positive(n):\n    return n > 0\n", d=UNKNOWN_GUARD)
-
-        # Assert
-        _, want, _ = walk(self, "--evaluator-module", "csdfbmc.python_glue", d=UNKNOWN_GUARD,
-                          checks='TYPES = {}\nENVIRONMENT = {"$_0 が 正": lambda n: n > 0}\n')
-        self.assertEqual((1, want), (code, out), err)
-
-    def test_a_function_the_defs_do_not_define_is_a_loading_error(self):
-        # Setup
-        data = {"csdf-checks": 1, "types": {}, "invariants": [{"name": "i", "holds": "missing"}]}
-
-        # Execute
-        code, _, err = self.walk(data)
-
-        # Assert
-        self.assertEqual(2, code)
-        self.assertIn("'missing'", err)
-
-    def test_data_of_another_version_is_a_loading_error(self):
-        # Execute
-        code, _, err = self.walk({"csdf-checks": 2, "types": {}})
-
-        # Assert
-        self.assertEqual(2, code)
-        self.assertIn("csdf-checks 2", err)
+                # Assert
+                self.assertEqual(2, code)
+                self.assertIn(want, err)
 
     def test_symmetry_of_data_naming_no_function_walks_fewer_states(self):
         # Setup
@@ -621,82 +597,37 @@ class ChecksDataTest(unittest.TestCase):
         self.assertEqual(1, code, err)
         self.assertEqual("states: 10", out.splitlines()[0])
 
-    def test_symmetry_that_the_defs_of_the_data_refuse_is_a_loading_error(self):
-        # Setup
-        from csdfbmc.tests.test_por import ONE_WAY
-        data = {"csdf-checks": 1, "types": {"k": {"values": ["a", "b", "c"]}}, "symmetric": ["k"],
-                "invariants": [{"name": "x", "holds": "no_a"}]}
-
-        # Execute
-        code, _, err = self.walk(data, 'def no_a(m):\n    return "a" not in m\n', "--symmetry", d=ONE_WAY)
-
-        # Assert
-        self.assertEqual(2, code)
-        self.assertIn("the constant 'a' names one symmetric ID", err)
-
-    def test_a_glue_run_as_a_command_is_asked_the_code(self):
-        # Setup
-        from csdfbmc.__main__ import main
-        from contextlib import redirect_stdout
-        tmp = tempfile.TemporaryDirectory()
-        self.addCleanup(tmp.cleanup)
-        paths = [os.path.join(tmp.name, n) for n in ("d.json", "checks.json", "defs.py")]
+    def test_checks_are_read_through_any_form_of_the_glue_whatever_their_name(self):
         data = {"csdf-checks": 1, "types": {}, "ghosts": [{"name": "seen", "initial": {"set": []}, "updates": {"dec": "see"}}],
                 "invariants": [{"name": "few", "holds": "few"}]}
-        for path, text in zip(paths, (json.dumps(COUNTER), json.dumps(data),
-                                      "def see(seen, n):\n    return seen | {n}\n\ndef few(seen):\n    return len(seen) < 2\n")):
-            with open(path, "w", encoding="utf-8") as f:
-                f.write(text)
-        command = shlex.join(["env", f"PYTHONPATH={ROOT}", sys.executable, "-s", "-B", "-m", "csdfbmc.python_glue", paths[2]])
-        out, err = io.StringIO(), io.StringIO()
+        defs = "def see(seen, n):\n    return seen | {n}\n\ndef few(seen):\n    return len(seen) < 2\n"
+        typed = {"csdf-checks": 1, "types": {"N": {"values": [5, 6]}}}
+        counting = dict(COUNTER, init_post=[atom("$n' == len(type_values('N'))")])
+        glue = ["env", f"PYTHONPATH={ROOT}", sys.executable, "-s", "-B", "-m", "csdfbmc.python_glue"]
+        tests = {
+            "a glue run as a command is asked the code": (
+                COUNTER, json.dumps(data), defs, lambda defs_path: ["--evaluator", shlex.join(glue + [defs_path])],
+                "invariant 'few' broken at a [0] {'seen': {1, 2}}"),
+            "a glue run as a command is given the types of data naming no function": (
+                counting, json.dumps(typed), "", lambda _: ["--evaluator", shlex.join(glue)],
+                "deadlock at b [] after ['dec', 'dec', 'stop']"),
+            "a checks module is told by its content whatever its name": (
+                COUNTER, 'TYPES = {}\nINVARIANTS = {"small": lambda n: n < 2}\n', "",
+                lambda _: ["--evaluator-module", "csdfbmc.python_glue"], "invariant 'small' broken"),
+        }
+        for name, (d, checks, defs, glue_args, want) in tests.items():
+            with self.subTest(name):
+                # Setup
+                d_path, checks_path, defs_path = (fixture.written(self, "d.json", json.dumps(d)), fixture.written(self, "checks.json", checks),
+                                                  fixture.written(self, "defs.py", defs))
 
-        # Execute
-        with redirect_stdout(out), redirect_stderr(err):
-            code = main([paths[0], paths[1], "--evaluator", command])
+                # Execute
+                code, out, err = self.main(d_path, checks_path, *glue_args(defs_path))
 
-        # Assert
-        self.assertEqual(1, code, err.getvalue())
-        self.assertIn("invariant 'few' broken at a [0] {'seen': {1, 2}}", out.getvalue())
+                # Assert
+                self.assertEqual(1, code, err)
+                self.assertIn(want, out)
 
-    def test_a_glue_run_as_a_command_is_given_the_types_of_data_naming_no_function(self):
-        # Setup
-        from csdfbmc.__main__ import main
-        from contextlib import redirect_stdout
-        tmp = tempfile.TemporaryDirectory()
-        self.addCleanup(tmp.cleanup)
-        paths = [os.path.join(tmp.name, n) for n in ("d.json", "checks.json")]
-        d = dict(COUNTER, init_post=[atom("$n' == len(type_values('N'))")])
-        data = {"csdf-checks": 1, "types": {"N": {"values": [5, 6]}}}
-        for path, doc in zip(paths, (d, data)):
-            with open(path, "w", encoding="utf-8") as f:
-                json.dump(doc, f)
-        command = shlex.join(["env", f"PYTHONPATH={ROOT}", sys.executable, "-s", "-B", "-m", "csdfbmc.python_glue"])
-        out, err = io.StringIO(), io.StringIO()
 
-        # Execute
-        with redirect_stdout(out), redirect_stderr(err):
-            code = main([paths[0], paths[1], "--evaluator", command])
-
-        # Assert
-        self.assertEqual(1, code, err.getvalue())
-        self.assertIn("deadlock at b [] after ['dec', 'dec', 'stop']", out.getvalue())
-
-    def test_a_checks_module_is_told_by_its_content_whatever_its_name(self):
-        # Setup
-        from csdfbmc.__main__ import main
-        from contextlib import redirect_stdout
-        tmp = tempfile.TemporaryDirectory()
-        self.addCleanup(tmp.cleanup)
-        paths = [os.path.join(tmp.name, n) for n in ("d.json", "checks.json")]
-        for path, text in zip(paths, (json.dumps(COUNTER), 'TYPES = {}\nINVARIANTS = {"small": lambda n: n < 2}\n')):
-            with open(path, "w", encoding="utf-8") as f:
-                f.write(text)
-        out, err = io.StringIO(), io.StringIO()
-
-        # Execute
-        with redirect_stdout(out), redirect_stderr(err):
-            code = main([paths[0], paths[1], "--evaluator-module", "csdfbmc.python_glue"])
-
-        # Assert
-        self.assertEqual(1, code, err.getvalue())
-        self.assertIn("invariant 'small' broken", out.getvalue())
+if __name__ == "__main__":
+    unittest.main()

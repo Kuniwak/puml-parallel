@@ -202,7 +202,7 @@ class Result:
 @dataclass(frozen=True)
 class _Plan:
     """How the fields an event receives take their values
-    (Explorer._field_plan). levels: (the field, or (field, key, …) for a
+    (Explorer.field_plan). levels: (the field, or (field, key, …) for a
     part of one, the values it ranges over), in the event's order. steps: (the
     depth of the levels it reads, the place of its conjunct in the guard,
     the Bind it makes or None), in the guard's order. inside: how many
@@ -298,7 +298,7 @@ class EdgeStats:
     of the fields before them (Explorer._guarded_offers). pruned_by: how
     many of pruned each kind of pruning step dropped, by its kind: "edge",
     the edge dropped as a whole, before its fields range, by a test of the
-    state no value of them passes (Explorer._dead); the kind of the
+    state no value of them passes (Explorer.dead); the kind of the
     conjunct that rejected them (conjunct_kind); "drawn", the values a
     level drawn from the keys or entries of a map
     leaves out. They add up to pruned. guard_evaluated:
@@ -734,7 +734,7 @@ class Explorer:
         return "" if c is None else (f"; the equality {show(c)} does not, as an equality before it binds by a term that reads "
                                      f"{part}: move the equality before that one")
 
-    def _field_plan(self, state: State, e: Edge, ranged: set[str] | None = None) -> "_Plan":
+    def field_plan(self, state: State, e: Edge, ranged: set[str] | None = None) -> "_Plan":
         """The plan of e from the state state is at (_make_plan), made once
         for each; ranged, when given, is told each field that ranges, as
         ?name."""
@@ -905,7 +905,7 @@ class Explorer:
         asks them; values they reject are dropped with every value of the
         later levels. The rest of the guard, plan.rest, is the caller's.
         given: the levels input functions draw (_input_levels). An edge
-        no value passes the leading tests of the state of (_dead) offers
+        no value passes the leading tests of the state of (dead) offers
         nothing. pruned_by, when given, counts what each kind of step
         dropped of the values of the full product (EdgeStats.pruned_by), of
         whose valuations drawn says how many agree with a prefix."""
@@ -938,7 +938,7 @@ class Explorer:
         for d, level in given.items():
             levels[d] = level
         steps = [step(groups[d]) if d in groups else None for d in range(len(levels) + 1)]
-        if self._dead(state, e, plan):
+        if self.dead(state, e, plan):
             if pruned_by is not None:
                 full = plan.size(0) * (drawn.count() if drawn else 1)
                 if full:
@@ -961,7 +961,7 @@ class Explorer:
         for prefix, bound in pruned_product(levels, steps, on_prune, on_level):
             yield self._params(e, plan, prefix, bound)
 
-    def _dead(self, state: State, e: Edge, plan: "_Plan") -> bool:
+    def dead(self, state: State, e: Edge, plan: "_Plan") -> bool:
         """Whether no value of the fields e receives passes the guard in
         state, told before they range by the leading steps that test a
         field against a map of the state, which no step before fails with
@@ -1141,7 +1141,7 @@ class Explorer:
         order, the place of the conjunct of its guard first false, evaluated
         in the order the steps of its plan ask them; None when the guard
         holds."""
-        plan = self._field_plan(state, e)
+        plan = self.field_plan(state, e)
         levels = [lambda prefix, vs=vs: vs for _, vs in plan.levels]
         for d, level in self._input_levels(state, e, plan)[0].items():
             levels[d] = level
@@ -1176,7 +1176,7 @@ class Explorer:
         guards = GuardTally()
         # The steps taken, whose ghosts are asked together once all are.
         taken: list[tuple[dict, str, list]] = []
-        plan = self._field_plan(state, e, stats.ranged if stats else None)
+        plan = self.field_plan(state, e, stats.ranged if stats else None)
         given, drawn = self._input_levels(state, e, plan)
         valuations = drawn.count
         for params in self._guarded_offers(state, e, plan, guards, given, drawn if plan.given else None,
@@ -1235,7 +1235,7 @@ class Explorer:
         """The first transition of e from state, as taken, its ghosts left
         aside; None when it has none."""
         where = e.describe()
-        plan = self._field_plan(state, e)
+        plan = self.field_plan(state, e)
         for params in self._guarded_offers(state, e, plan, GuardTally(), self._input_levels(state, e, plan)[0]):
             before = self._before(state, params)
             if self.ev.holds(plan.rest, before) and self._successor_values(e.post, before, e.dst, where):

@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/report"
+	"github.com/Kuniwak/puml-parallel/v14/internal/pythontest"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -70,10 +71,7 @@ func (ex example) bound() int {
 
 func python(t testing.TB) string {
 	t.Helper()
-	path, err := exec.LookPath("python3")
-	if err != nil {
-		t.Skip("python3 is not on the PATH")
-	}
+	path := pythontest.Require(t)
 	return path
 }
 

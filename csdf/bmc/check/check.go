@@ -26,9 +26,7 @@ func Explore(m model.Model, maxStates, jobs int) (*report.Result, error) {
 	}
 	f.result.Truncated = r.Truncated
 	f.result.States = r.Len()
-	if rm, ok := m.(model.Removed); ok {
-		f.result.Removed = rm.Removed()
-	}
+	f.result.Removed = m.Removed()
 	return &f.result, nil
 }
 
@@ -48,23 +46,17 @@ type visitor struct{ m model.Model }
 
 func (v visitor) visit(s model.State, ts []model.Transition) (found, error) {
 	var f found
-	if inv, ok := v.m.(model.Invariants); ok {
-		broken, err := inv.Broken(s)
-		if err != nil {
-			return found{}, err
-		}
-		f.broken = broken
+	broken, err := v.m.Broken(s)
+	if err != nil {
+		return found{}, err
 	}
+	f.broken = broken
 	if len(ts) > 0 {
 		return f, nil
 	}
 	f.stuck = true
-	if b, ok := v.m.(model.BeyondSample); ok {
-		witness, err := b.Witness(s)
-		if err != nil {
-			return found{}, err
-		}
-		f.witness = witness
+	if f.witness, err = v.m.Witness(s); err != nil {
+		return found{}, err
 	}
 	return f, nil
 }

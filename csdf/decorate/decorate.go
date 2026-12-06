@@ -23,17 +23,17 @@ import (
 
 // Words are the words a decorated label is written with.
 type Words struct {
-	Event, Condition, Change, Kept, Emptied string
-	Before, After, Field                    string
-	// Phrases spell the clauses, and list the variables kept or emptied
-	// with their Separator.
+	Event, Condition, Change, Kept string
+	Before, After, Field           string
+	// Phrases spell the clauses, and list the variables kept with their
+	// Separator.
 	animation.Phrases
 }
 
 // English and Japanese are the words of those languages.
 var (
-	English  = Words{Event: "Event", Condition: "Condition", Change: "Change", Kept: "Kept", Emptied: "Emptied", Before: "before", After: "after", Field: "event", Phrases: animation.English}
-	Japanese = Words{Event: "イベント", Condition: "条件", Change: "変化", Kept: "維持", Emptied: "空にする", Before: "前状態", After: "次状態", Field: "イベント", Phrases: animation.Japanese}
+	English  = Words{Event: "Event", Condition: "Condition", Change: "Change", Kept: "Kept", Before: "before", After: "after", Field: "event", Phrases: animation.English}
+	Japanese = Words{Event: "イベント", Condition: "条件", Change: "変化", Kept: "維持", Before: "前状態", After: "次状態", Field: "イベント", Phrases: animation.Japanese}
 )
 
 // WordsOf are the words of the language lang names (en, ja), and whether
@@ -67,11 +67,11 @@ const (
 // ends on, the lines a block comment in it ran on to left blank; an element
 // that writes no label, and a line the parser does not read, in a
 // CSDF-IGNORE region, are left as they are, and an edge or an end edge of d
-// on line 0, one a tool made rather than read, is written nowhere. d is read with its markers
-// lifted (docs/NO_BUILTIN_SYNTAX.md): an edge's variables emptied and kept
-// are read from its post, and every other conjunct of its clauses is drawn
-// on a line of its own as spell writes it back, as the diagram spells it
-// (Display).
+// on line 0, one a tool made rather than read, is written nowhere. d is
+// read with its markers lifted (docs/NO_BUILTIN_SYNTAX.md): an edge's
+// variables kept are read from its post, and every other conjunct of its
+// clauses is drawn on a line of its own as spell writes it back, as the
+// diagram spells it (Display).
 func Decorate(source string, tree *csdf.SyntaxTree, d *core.Diagram, w Words, spell core.Spell) (string, error) {
 	lines := strings.Split(source, "\n")
 	labels := labelsOf(tree.Body)
@@ -166,7 +166,7 @@ func block(w Words, ev *core.Event, src, dst string, vars map[string][]string, g
 		}
 		sb.WriteString("</b>")
 	}
-	emptied, unchanged, rest := animation.SplitFrame(post)
+	unchanged, rest := animation.SplitFrame(post)
 	guard, err := back(guard, core.RoleGuard)
 	if err != nil {
 		return "", err
@@ -190,9 +190,13 @@ func block(w Words, ev *core.Event, src, dst string, vars map[string][]string, g
 		return "", err
 	}
 	section(&sb, w.Condition, conditions)
-	section(&sb, w.Change, changes)
-	listed(&sb, w.Emptied, emptied, w)
-	listed(&sb, w.Kept, unchanged, w)
+	for _, row := range (animation.Frame{RestLines: changes, Unchanged: unchanged}).Rows() {
+		if row.Kind == animation.RowKept {
+			listed(&sb, w.Kept, row.Lines, w)
+			continue
+		}
+		section(&sb, w.Change, row.Lines)
+	}
 	return sb.String(), nil
 }
 

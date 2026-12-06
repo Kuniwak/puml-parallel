@@ -101,6 +101,11 @@ func (a AlphabetSource) Equal(o AlphabetSource) bool {
 	return a.kind == o.kind && slices.Equal(a.given, o.given)
 }
 
+// GivenEntries are the entries of a source Given, and whether it is one.
+func (a AlphabetSource) GivenEntries() ([]Entry, bool) {
+	return a.given, a.kind == alphabetGiven
+}
+
 // Of is the alphabet the source gives for d.
 func (a AlphabetSource) Of(d *core.Diagram) []Entry {
 	switch a.kind {

@@ -20,6 +20,16 @@ type Env struct {
 	refs  map[string][]string
 }
 
+// LoadSource parses the script source, read from path, and resolves its
+// definitions (cspm.Parse, Load).
+func LoadSource(path, source string) (*Env, error) {
+	s, err := cspm.Parse(path, source)
+	if err != nil {
+		return nil, err
+	}
+	return Load(s)
+}
+
 // Load resolves the definitions of s: every name a process refers to is
 // defined, and every event is a channel declared.
 func Load(s *cspm.Script) (*Env, error) {

@@ -81,37 +81,14 @@ func failuresOf(opts *Options, d *core.Diagram, alphabet []string, input tools.F
 	if err := tracechk.TraceOnly(t); err != nil {
 		return nil, fmt.Errorf("%s; give a trace alone, whose refusals csdfrefusals finds", err.Error())
 	}
-	kind := refusals.Maximal
-	if opts.Complement {
-		kind = refusals.Complement
-	}
-	failures, reason, err := refusals.Failures(d, t.Events, alphabet, kind, opts.Count)
+	failures, reason, err := refusals.Failures(d, t.Events, alphabet, opts.Kind, opts.Count)
 	if err != nil {
 		return nil, fmt.Errorf("csdfrefusalscmd.NewMainFunc: %w", tracechkcli.OptionError(t.Name, err))
 	}
 	if reason != refusals.Complete {
-		fmt.Fprintf(stderr, "%s: %s\n", t.Name, reasonText(reason, opts.Count))
+		fmt.Fprintf(stderr, "%s: %s\n", t.Name, reason.Explain(opts.Count))
 	}
 	return failures, nil
-}
-
-// reasonText says what reason means to a reader, count the bound -count
-// gave.
-func reasonText(reason refusals.Reason, count refusals.Bound) string {
-	switch reason {
-	case refusals.Truncated:
-		n, _ := count.Max()
-		return fmt.Sprintf("-count %d cut short the sets after the trace", n)
-	case refusals.NoStableState:
-		return "no state after the trace is stable, so it has no failure"
-	case refusals.OnlyEmptyRefusal:
-		return "every stable state after the trace accepts the whole alphabet, and the empty refusal cannot be written"
-	case refusals.EveryRefusalNonFailure:
-		return "no state after the trace is stable, so every refusal is a non-failure, and the least, the empty one, cannot be written"
-	case refusals.NoNonFailure:
-		return "a stable state after the trace refuses the whole alphabet, so no refusal is a non-failure"
-	}
-	panic(fmt.Sprintf("csdfrefusalscmd: unknown reason %d", reason))
 }
 
 // usage is the description -h prints before the lift's.

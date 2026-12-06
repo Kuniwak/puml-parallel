@@ -58,34 +58,30 @@ class PrunedByTest(unittest.TestCase):
     ], families=[family("m", "none", {"none": [], "s": []}, key="k")], channels={"c": ["K", "X"], "make": ["K"]})
     CHECKS = 'TYPES = {"K": [1, 2], "X": [0, 1, 2]}\n'
 
+    # INSTANCES but that c?k?x draws k from the keys of m.
+    DRAWN = diagram({"q": ["m"]}, "q", init_post=[builtin("empty", "m'")], edges=[
+        edge("q", "q", "c?k?x", guard=[builtin("in", "k", "m"), atom("$x > 5")], post=[builtin("frame", "m'", "m")], line=3),
+        edge("q", "q", "make?k", guard=[builtin("notin", "k", "m")], post=[builtin("frame", "m'", "m", "k"), builtin("at", idx("m'", "k"), state="s")], line=4),
+    ], families=[family("m", "none", {"none": [], "s": []}, key="k")], channels={"c": ["K", "X"], "make": ["K"]})
+
     def test_each_kind_of_step_says_what_it_pruned(self):
         from csdfbmc.__main__ import main
+        # Of the 4 states, c is dropped as a whole at the one with no
+        # instance (6); at the two with one (3 each), @at rejects the k not
+        # at s, or k's level leaves out the key m has not; $x > 5 is no step
+        # of the product but the rest.
+        tests = {
+            "an @at step": (self.INSTANCES, {"at": 6, "edge": 6}),
+            "a level drawn from a map": (self.DRAWN, {"drawn": 6, "edge": 6}),
+        }
+        for name, (d, want) in tests.items():
+            with self.subTest(name):
+                # Execute
+                _, out, err = fixture.run_main(self, main, d, "--evaluator-module", "csdfbmc.python_glue", "--stats", "--json", checks=self.CHECKS)
 
-        # Execute
-        _, out, err = fixture.run_main(self, main, self.INSTANCES, "--evaluator-module", "csdfbmc.python_glue", "--stats", "--json", checks=self.CHECKS)
-
-        # Assert: of the 4 states, c is dropped as a whole at the one with no
-        # instance (6), @at rejects the k not at s at the two with one (3
-        # each), and $x > 5 is no step of the product but the rest.
-        stats = {s["edge"]: (s["pruned"], s["pruned_by"]) for s in json.loads(out)["stats"]}
-        self.assertEqual((12, {"at": 6, "edge": 6}), stats["q --> q : c?k?x (line 3)"], err)
-
-    def test_the_values_a_level_drawn_from_a_map_leaves_out_are_drawn(self):
-        from csdfbmc.__main__ import main
-
-        # Setup: c?k?x draws k from the keys of m.
-        d = diagram({"q": ["m"]}, "q", init_post=[builtin("empty", "m'")], edges=[
-            edge("q", "q", "c?k?x", guard=[builtin("in", "k", "m"), atom("$x > 5")], post=[builtin("frame", "m'", "m")], line=3),
-            edge("q", "q", "make?k", guard=[builtin("notin", "k", "m")], post=[builtin("frame", "m'", "m", "k"), builtin("at", idx("m'", "k"), state="s")], line=4),
-        ], families=[family("m", "none", {"none": [], "s": []}, key="k")], channels={"c": ["K", "X"], "make": ["K"]})
-
-        # Execute
-        _, out, err = fixture.run_main(self, main, d, "--evaluator-module", "csdfbmc.python_glue", "--stats", "--json", checks=self.CHECKS)
-
-        # Assert: c is dropped at the state with no instance (6); at the two
-        # with one, the key m has not is left out of k's level (3 each).
-        stats = {s["edge"]: (s["pruned"], s["pruned_by"]) for s in json.loads(out)["stats"]}
-        self.assertEqual((12, {"drawn": 6, "edge": 6}), stats["q --> q : c?k?x (line 3)"], err)
+                # Assert
+                stats = {s["edge"]: (s["pruned"], s["pruned_by"]) for s in json.loads(out)["stats"]}
+                self.assertEqual((12, want), stats["q --> q : c?k?x (line 3)"], err)
 
     def test_the_text_says_it_after_the_count(self):
         from csdfbmc.__main__ import main

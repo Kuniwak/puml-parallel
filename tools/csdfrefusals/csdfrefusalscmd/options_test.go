@@ -27,7 +27,7 @@ func TestNewParseOptionsFuncOK(t *testing.T) {
 		"the defaults": {
 			Args: []string{"-o", "out", choice, empty},
 			Check: func(t *testing.T, opts *Options) {
-				cmpOpt(t, []any{"out", false, tracesamp.FromDiagram(), refusals.Unbounded(), 1}, []any{opts.Out, opts.Complement, opts.Alphabet, opts.Count, len(opts.Traces)})
+				cmpOpt(t, []any{"out", refusals.Maximal, tracesamp.FromDiagram(), refusals.Unbounded(), 1}, []any{opts.Out, opts.Kind, opts.Alphabet, opts.Count, len(opts.Traces)})
 			},
 		},
 		"-count bounding the files a trace": {

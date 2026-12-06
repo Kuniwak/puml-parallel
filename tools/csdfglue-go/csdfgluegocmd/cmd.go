@@ -3,10 +3,8 @@
 package csdfgluegocmd
 
 import (
-	"errors"
 	"flag"
 	"fmt"
-	"os"
 	"path/filepath"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
@@ -23,15 +21,9 @@ const Name = "csdfglue-go"
 // Summary is the line csdfhelp says the command in.
 const Summary = "Runs the glue of atoms written in Go, compiled with its DEFS, speaking the evaluator protocol."
 
-// Options are the command's.
-type Options struct {
-	Common *tools.CommonOptions
-	// DEFS are the paths of the Go files given.
-	DEFS []string
-}
-
-// CommonOptions returns the parsed common options.
-func (o *Options) CommonOptions() *tools.CommonOptions { return o.Common }
+// Options are the command's: the common options and DEFS, the paths
+// given.
+type Options = tools.DefsOptions
 
 // NewParseOptionsFunc parses the command's options.
 func NewParseOptionsFunc() cli.ParseOptionsFunc[*Options] {
@@ -75,19 +67,11 @@ Examples:
   $ csdfhide -evaluator 'csdfglue-go defs.go' -channels 'sync' a.puml
 `)
 		}
-		var raw tools.CommonRawOptions
-		tools.DeclareCommonOptions(flags, &raw)
-		if err := flags.Parse(args); err != nil {
-			if errors.Is(err, flag.ErrHelp) {
-				return &Options{Common: tools.CommonOptionsHelp}, nil
-			}
-			return nil, fmt.Errorf("csdfgluegocmd.NewParseOptionsFunc: parse failed: %w", err)
-		}
-		common, err := tools.ValidateCommonOptions(&raw)
+		opts, err := tools.ParseDefsOptions(flags, args)
 		if err != nil {
-			return nil, fmt.Errorf("csdfgluegocmd.NewParseOptionsFunc: validate common options failed: %w", err)
+			return nil, fmt.Errorf("csdfgluegocmd.NewParseOptionsFunc: %w", err)
 		}
-		return &Options{Common: common, DEFS: flags.Args()}, nil
+		return opts, nil
 	}
 }
 
@@ -114,7 +98,7 @@ func NewMainFunc() cli.MainFunc[*Options] {
 		if err != nil {
 			return &tools.ExitStatusError{Status: 2, Message: err.Error()}
 		}
-		b, err := goglue.NewBuilder(opts.DEFS, goCmd, filepath.Join(root, Name), os.Environ())
+		b, err := goglue.NewBuilder(opts.DEFS, goCmd, filepath.Join(root, Name), inout.Environ())
 		if err != nil {
 			return &tools.ExitStatusError{Status: 2, Message: err.Error()}
 		}

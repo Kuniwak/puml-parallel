@@ -7,7 +7,7 @@ import os
 import re
 import unittest
 
-from csdfbmc.lifting import _cut, _every_name, _uncut
+from csdfbmc.lifting import cut_bound_holes, every_name, uncut_bound_holes
 
 with open(os.path.join(os.path.dirname(__file__), "..", "..", "csdf", "clause", "testdata", "bound_holes.json"), encoding="utf-8") as f:
     CASES = json.load(f)
@@ -22,7 +22,7 @@ def candidate(name: str) -> dict:
 
 
 def cut_of(text: str) -> dict:
-    return _cut({"kind": "atom", "text": [text], "pieces": [text], "holes": [], "args": [], "primed": []}, _every_name)
+    return cut_bound_holes({"kind": "atom", "text": [text], "pieces": [text], "holes": [], "args": [], "primed": []}, every_name)
 
 
 class CutTest(unittest.TestCase):
@@ -51,9 +51,9 @@ class UncutTest(unittest.TestCase):
                 # Execute, Assert
                 if "error" in case:
                     with self.assertRaisesRegex(ValueError, re.escape(case["error"])):
-                        _uncut([conjunct], "", case["within"])
+                        uncut_bound_holes([conjunct], "", case["within"])
                     continue
-                got = _uncut([conjunct], "", case["within"])
+                got = uncut_bound_holes([conjunct], "", case["within"])
                 self.assertEqual([case["want"]], got[0]["text"])
 
 

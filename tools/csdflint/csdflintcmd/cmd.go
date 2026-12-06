@@ -46,17 +46,20 @@ func NewMainFunc() cli.MainFunc[*Options] {
 		var findings []lint.Finding
 		err := tools.WithSpelling(opts.Glue.Command, inout, func(lift coreio.Lift, spell core.Spell) error {
 			rules := append(lint.DefaultRules(spell), glueRules...)
-			inputs := make([]*lint.Input, 0, len(opts.Inputs))
+			sources := make([]lint.Source, 0, len(opts.Inputs))
 			for _, input := range opts.Inputs {
-				in, err := lint.NewInput(input.Name, input.Bytes, lift)
-				if err != nil {
-					return &tools.ExitStatusError{Status: 2, Message: err.Error()}
-				}
-				var unlifted *rendering.Error
-				if errors.As(in.ParseErr, &unlifted) {
-					return fmt.Errorf("%s: %w", input.Name, in.ParseErr)
-				}
-				inputs = append(inputs, in)
+				sources = append(sources, lint.Source{File: input.Name, Content: input.Bytes})
+			}
+			inputs, err := lint.ReadInputs(sources, lift)
+			var unreadable *lint.InputError
+			var unlifted *rendering.Error
+			switch {
+			case errors.As(err, &unreadable):
+				return &tools.ExitStatusError{Status: 2, Message: err.Error()}
+			case errors.As(err, &unlifted):
+				return err
+			case err != nil:
+				return fmt.Errorf("csdflintcmd.NewMainFunc: %w", err)
 			}
 			findings = lint.RunAll(rules, inputs)
 			return nil

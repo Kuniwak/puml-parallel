@@ -199,3 +199,13 @@ func ReadFileInputs(args []string) ([]FileInput, error) {
 	}
 	return inputs, nil
 }
+
+// ReadFlagFile reads the file a flag names, refusing "-" as ReadFileInputs
+// does: it is for a flag of a tool whose standard input is another input's.
+func ReadFlagFile(path string) ([]byte, error) {
+	inputs, err := ReadFileInputs([]string{path})
+	if err != nil {
+		return nil, err
+	}
+	return inputs[0].Bytes, nil
+}

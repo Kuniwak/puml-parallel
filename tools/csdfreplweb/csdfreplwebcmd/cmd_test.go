@@ -439,6 +439,8 @@ func TestMainCarriesTheGoGlueCompiledToWebAssembly(t *testing.T) {
 		t.Skip("go build is slow; skipped under -short")
 	}
 	spy := cli.SpyProcInout()
+	// The build of the go command needs the environment of the test.
+	spy.Env = cli.EnvMapOf(os.Environ())
 	render := func([]string, string, []byte) ([]byte, error) { return []byte("<svg></svg>"), nil }
 	glue := &GoGlueOptions{Defs: filepath.Join(printerRetryGo, "defs"), Module: filepath.Join(printerRetryGo, "checks.json"), Cache: t.TempDir()}
 	checker := bmc.Checker{GoModule: glue.Module}

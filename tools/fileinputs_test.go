@@ -152,3 +152,26 @@ func TestReadFileOrStdin(t *testing.T) {
 		})
 	}
 }
+
+func TestReadFlagFile(t *testing.T) {
+	testCases := map[string]struct {
+		Path      string
+		WantError bool
+	}{
+		"a file (representative value)":         {Path: "commonopts.go"},
+		`"-" is refused (representative value)`: {Path: "-", WantError: true},
+		"a missing file (representative value)": {Path: "missing.go", WantError: true},
+	}
+
+	for name, testCase := range testCases {
+		t.Run(name, func(t *testing.T) {
+			// Act
+			bs, err := ReadFlagFile(testCase.Path)
+
+			// Assert
+			if (err != nil) != testCase.WantError || (err == nil && len(bs) == 0) {
+				t.Errorf("ReadFlagFile(%q) = %d bytes, %v; want an error: %v", testCase.Path, len(bs), err, testCase.WantError)
+			}
+		})
+	}
+}
