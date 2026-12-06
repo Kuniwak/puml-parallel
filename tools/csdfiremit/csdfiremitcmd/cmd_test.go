@@ -107,8 +107,8 @@ func TestMainRefusesWhatItCannotEmit(t *testing.T) {
 		"no checks data":             {args: []string{"-evaluator", glueOf("go"), "-o", out, diagram}, status: 1, want: "DIAGRAM CHECKS"},
 		"a directory not empty":      {args: []string{"-evaluator", glueOf("go"), "-o", full, diagram, checksData}, status: 2, want: "not empty"},
 		"a file, not a directory":    {args: []string{"-evaluator", glueOf("go"), "-o", file, diagram, checksData}, status: 2, want: "give a directory new or empty"},
-		"a glue of another language": {args: []string{"-evaluator", glueOf("python"), "-o", out, diagram, checksData}, status: 2, want: "the glue reads python, not go, the diagram's language"},
-		"a glue not providing emit":  {args: []string{"-evaluator", glueOf("go") + ` '"evaluation"'`, "-o", out, diagram, checksData}, status: 2, want: "the go glue does not provide emit"},
+		"a glue of another language": {args: []string{"-evaluator", glueOf("python"), "-o", out, diagram, checksData}, status: 2, want: "Error: the glue reads python, not go, the diagram's language\n"},
+		"a glue not providing emit":  {args: []string{"-evaluator", glueOf("go") + ` '"evaluation"'`, "-o", out, diagram, checksData}, status: 2, want: "Error: glue.Client.Emit: the go glue does not provide emit\n"},
 		"a diagram of no language":   {args: []string{"-evaluator", glueOf("go"), "-o", out, unrecorded, checksData}, status: 2, want: "records no language"},
 		"checks data malformed":      {args: []string{"-evaluator", glueOf("go"), "-o", out, diagram, diagram}, status: 2, want: "csdf-checks"},
 	}
