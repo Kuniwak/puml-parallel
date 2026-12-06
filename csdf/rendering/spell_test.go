@@ -81,3 +81,32 @@ func TestSpellWithRefusesALanguageOrAVersionOtherThanItsGlues(t *testing.T) {
 		})
 	}
 }
+
+func TestSpellWithWritesALetBackAsALet(t *testing.T) {
+	// Setup
+	written := "csdfbuiltin.Let($x > 0, $x, csdfbuiltin.Index($m, $k))"
+	f, err := clause.Parse(written)
+	if err != nil {
+		t.Fatal(err)
+	}
+	l := gomarkers.Glue{}.Language()
+	lifted, err := rendering.LiftWith(gomarkers.Glue{})(f, core.RoleGuard, &l)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Execute
+	got, err := rendering.SpellWith(gomarkers.Glue{})(lifted, core.RoleGuard, &l)
+
+	// Assert
+	if err != nil {
+		t.Fatalf("SpellWith() error = %v", err)
+	}
+	text, err := clause.Print(got)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if text != written {
+		t.Errorf("SpellWith() = %q, want %q", text, written)
+	}
+}
