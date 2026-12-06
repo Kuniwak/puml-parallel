@@ -32,7 +32,7 @@ func TestRenderStateValuePrompt(t *testing.T) {
 				"Enter 1 value as a JSON array in declaration order: [<count>].\n" +
 				"\n",
 		},
-		"a transition of builtins, printed canonically": {
+		"a transition of builtins, printed canonically, a conjunct to a line": {
 			source: builtinsDiagram,
 			pending: func(t *testing.T, s *Session) Pending {
 				if _, err := s.EnterValues(`[{}, 0]`); err != nil {
@@ -49,7 +49,8 @@ func TestRenderStateValuePrompt(t *testing.T) {
 				"  k = 0\n" +
 				"\n" +
 				"Guard:\n" +
-				"  @notin(m, x) ∧ @ne(x, k)\n" +
+				"  @notin(m, x)\n" +
+				"  @ne(x, k)\n" +
 				"\n" +
 				"Post State Group:\n" +
 				"  Open\n" +
@@ -57,7 +58,8 @@ func TestRenderStateValuePrompt(t *testing.T) {
 				"    k'\n" +
 				"\n" +
 				"Post Condition:\n" +
-				"  @update(m', m, x, 1) ∧ @eq(k', x)\n" +
+				"  @update(m', m, x, 1)\n" +
+				"  @eq(k', x)\n" +
 				"\n" +
 				"Enter 2 values as a JSON array in declaration order: [<m>, <k>].\n" +
 				"\n",
@@ -135,6 +137,24 @@ func TestRenderState(t *testing.T) {
 				"  [0] insert?coin -> Done\n" +
 				"      Guard: $count >= 0\n" +
 				"      Post: $result' is done\n" +
+				"\n",
+		},
+		"a transition of conjunctions, a conjunct to a line": {
+			source: builtinsDiagram,
+			values: "[{}, 0]",
+			want: "" +
+				"State: Open\n" +
+				"\n" +
+				"Values:\n" +
+				"  m = {}\n" +
+				"  k = 0\n" +
+				"\n" +
+				"Transitions:\n" +
+				"  [0] put?x -> Open\n" +
+				"      Guard: @notin(m, x)\n" +
+				"             @ne(x, k)\n" +
+				"      Post: @update(m', m, x, 1)\n" +
+				"            @eq(k', x)\n" +
 				"\n",
 		},
 		"a state whose only exit is an end edge, which is no deadlock": {

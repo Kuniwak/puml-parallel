@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"io"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
@@ -35,7 +36,8 @@ func RenderEmptyLine(w io.Writer) {
 
 // RenderStateValuePrompt renders the prompt shown before the user enters the
 // values of the pending target state of diagram: the previous state, the
-// guard and the post as the canonical clause printer writes them, and the
+// guard and the post, a conjunct to a line as the canonical clause printer
+// writes it, and the
 // variables to enter, with what an instance of a family's map holds.
 func RenderStateValuePrompt(w io.Writer, diagram *core.Diagram, pending Pending) {
 	if pending.Prev == nil {
@@ -47,7 +49,8 @@ func RenderStateValuePrompt(w io.Writer, diagram *core.Diagram, pending Pending)
 	_, _ = fmt.Fprintln(w)
 
 	_, _ = fmt.Fprintln(w, "Guard:")
-	_, _ = fmt.Fprintf(w, "  %s\n\n", ClauseText(pending.Guard))
+	renderLabelled(w, "  ", pending.Guard)
+	_, _ = fmt.Fprintln(w)
 
 	_, _ = fmt.Fprintln(w, "Post State Group:")
 	_, _ = fmt.Fprintf(w, "  %s\n", pending.Target.Name)
@@ -72,7 +75,8 @@ func RenderStateValuePrompt(w io.Writer, diagram *core.Diagram, pending Pending)
 	_, _ = fmt.Fprintln(w)
 
 	_, _ = fmt.Fprintln(w, "Post Condition:")
-	_, _ = fmt.Fprintf(w, "  %s\n\n", ClauseText(pending.Post))
+	renderLabelled(w, "  ", pending.Post)
+	_, _ = fmt.Fprintln(w)
 	_, _ = fmt.Fprintln(w, valuePromptInstruction(pending.Target.Vars))
 	_, _ = fmt.Fprintln(w)
 }
@@ -121,8 +125,8 @@ func RenderState(w io.Writer, diagram *core.Diagram, state State) {
 	}
 	for i, edge := range edges {
 		_, _ = fmt.Fprintf(w, "  [%d] %s -> %s\n", i, edge.Event.Label(), StateName(diagram, edge.Dst))
-		_, _ = fmt.Fprintf(w, "      Guard: %s\n", ClauseText(edge.Guard))
-		_, _ = fmt.Fprintf(w, "      Post: %s\n", ClauseText(edge.Post))
+		renderLabelled(w, "      Guard: ", edge.Guard)
+		renderLabelled(w, "      Post: ", edge.Post)
 		_, _ = fmt.Fprintln(w)
 	}
 	if len(ends) > 0 {
@@ -130,7 +134,7 @@ func RenderState(w io.Writer, diagram *core.Diagram, state State) {
 	}
 	for i, end := range ends {
 		_, _ = fmt.Fprintf(w, "  [%d] end the run\n", i)
-		_, _ = fmt.Fprintf(w, "      Guard: %s\n", ClauseText(end.Guard))
+		renderLabelled(w, "      Guard: ", end.Guard)
 		_, _ = fmt.Fprintln(w)
 	}
 }
@@ -150,6 +154,34 @@ func renderStateValues(w io.Writer, values []Value, indent string) {
 func encodeJSON(value any) string {
 	encoded, _ := json.Marshal(value)
 	return string(encoded)
+}
+
+// renderLabelled renders c after label, a conjunct to a line, each after
+// the first under the first (docs/NO_BUILTIN_SYNTAX.md, Display).
+func renderLabelled(w io.Writer, label string, c clause.And) {
+	under := strings.Repeat(" ", utf8.RuneCountInString(label))
+	for i, line := range clauseLines(c) {
+		if i == 0 {
+			_, _ = fmt.Fprintf(w, "%s%s\n", label, line)
+			continue
+		}
+		_, _ = fmt.Fprintf(w, "%s%s\n", under, line)
+	}
+}
+
+// clauseLines are the conjuncts of c, those of a nested and in their place
+// (clause.Flat), each as ClauseText writes it; "(none)" alone for a clause
+// of no conjunct.
+func clauseLines(c clause.And) []string {
+	conjuncts := clause.Flat(c)
+	if len(conjuncts) == 0 {
+		return []string{ClauseText(c)}
+	}
+	lines := make([]string, len(conjuncts))
+	for i, f := range conjuncts {
+		lines[i] = ClauseText(clause.And{Conjuncts: []clause.Formula{f}})
+	}
+	return lines
 }
 
 // ClauseText is c as the canonical clause printer writes it (clause.Print),

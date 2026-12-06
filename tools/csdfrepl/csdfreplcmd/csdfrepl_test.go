@@ -222,7 +222,7 @@ end note
 		"State: Initial",
 		"    count'\n",
 		"[0] insert?coin -> Done",
-		"Guard: @ne(count, 9) ∧ $count >= 0",
+		"Guard: @ne(count, 9)\n             $count >= 0\n",
 		`"insert?coin"`,
 		"State: Done",
 		`result = "ok"`,
@@ -472,8 +472,8 @@ end note
 	}
 	out := spy.Stdout.String()
 	for _, want := range []string{
-		"Post Condition:\n  @empty(m') ∧ @eq(k', 0)\n",
-		"[0] put?x -> Open\n      Guard: @notin(m, x) ∧ @ne(x, k)\n      Post: @update(m', m, x, 1) ∧ @eq(k', x)\n",
+		"Post Condition:\n  @empty(m')\n  @eq(k', 0)\n",
+		"[0] put?x -> Open\n      Guard: @notin(m, x)\n             @ne(x, k)\n      Post: @update(m', m, x, 1)\n            @eq(k', x)\n",
 		"  m = {\"1\":1}\n  k = 1\n",
 		`"put?x"`,
 	} {
