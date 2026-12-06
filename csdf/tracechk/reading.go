@@ -37,4 +37,9 @@ const (
 	// ExpectMember expects the trace, with each of its refusals, to be one
 	// of the diagram.
 	ExpectMember Expect = iota
+	// ExpectAbsent expects the trace with its refusals not to be one of the
+	// diagram: the trace is no trace of it, or some refusal no failure of its
+	// prefix. It reads results of ReadingMay, under which both are
+	// memberships.
+	ExpectAbsent
 )

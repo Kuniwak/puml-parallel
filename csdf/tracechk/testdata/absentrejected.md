@@ -1,0 +1,9 @@
+# trace.tsv: ABSENT
+
+After `p` (1 of 2 events) the diagram may be in B, C.
+None of them has an edge for `r`, so no run of the diagram performs the trace
+even when every guard is true: this is not a trace of the diagram. A false
+guard only removes runs, so it is none whatever the clauses.
+
+- visible events enabled at these states: `q`
+

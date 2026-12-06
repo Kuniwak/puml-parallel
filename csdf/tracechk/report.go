@@ -1,9 +1,9 @@
 package tracechk
 
 import (
+	"errors"
 	"fmt"
 	"io"
-	"slices"
 	"strings"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
@@ -18,18 +18,30 @@ import (
 // of the trace and every path performing the prefix before it, the predicates
 // along the path and the obligation that the state reached is unstable or can
 // perform the event; it ends with a prompt asking a reader to decide them.
+// Under ReadingMay an acceptance lists instead the runs performing the
+// trace and the obligation that some of them is feasible.
 //
-// The report reads r as expect has it.
+// Under ExpectAbsent, which reads results of ReadingMay only, a rejection is
+// reported as ABSENT and an acceptance whose refusals are all shown as
+// PRESENT, with the condition under which the trace with its refusals is
+// absent after all, and the prompt asks a reader to decide that.
 func WriteMarkdown(w io.Writer, d *core.Diagram, r Result, expect Expect) error {
+	if expect == ExpectAbsent && r.Reading != ReadingMay {
+		return errors.New("tracechk.WriteMarkdown: absence is reported under the may reading only")
+	}
+	verdicts := memberVerdicts
+	if expect == ExpectAbsent {
+		verdicts = absentVerdicts
+	}
 	var sb strings.Builder
 	var err error
 	switch {
 	case r.Rejection != nil:
-		err = writeRejection(&sb, d, r)
+		err = writeRejection(&sb, d, r, verdicts.rejected)
 	case r.Unrefused != nil:
-		writeUnrefused(&sb, r)
+		writeUnrefused(&sb, r, verdicts.rejected)
 	default:
-		err = writeAcceptance(&sb, d, r)
+		err = writeAcceptance(&sb, d, r, expect)
 	}
 	if err != nil {
 		return fmt.Errorf("tracechk.WriteMarkdown: %w", err)
@@ -41,9 +53,18 @@ func WriteMarkdown(w io.Writer, d *core.Diagram, r Result, expect Expect) error 
 	return nil
 }
 
-func writeRejection(sb *strings.Builder, d *core.Diagram, r Result) error {
+// verdicts are the headings of a report on a trace the check rejected and
+// on one it accepted with every refusal shown.
+type verdicts struct{ rejected, accepted string }
+
+var (
+	memberVerdicts = verdicts{rejected: "REJECTED", accepted: "ACCEPTED"}
+	absentVerdicts = verdicts{rejected: "ABSENT", accepted: "PRESENT"}
+)
+
+func writeRejection(sb *strings.Builder, d *core.Diagram, r Result, verdict string) error {
 	rej := r.Rejection
-	fmt.Fprintf(sb, "# %s: REJECTED\n\n", r.Trace.Name)
+	fmt.Fprintf(sb, "# %s: %s\n\n", r.Trace.Name, verdict)
 	fmt.Fprintf(sb, "After %s (%d of %d events) the diagram may be in %s.\n",
 		prefixText(r.Trace.Events[:rej.Index]), rej.Index, len(r.Trace.Events), joinStates(rej.States))
 	if r.Reading == ReadingMay {
@@ -75,9 +96,9 @@ func writeRejection(sb *strings.Builder, d *core.Diagram, r Result) error {
 	return nil
 }
 
-func writeUnrefused(sb *strings.Builder, r Result) {
+func writeUnrefused(sb *strings.Builder, r Result, verdict string) {
 	u := r.Unrefused
-	fmt.Fprintf(sb, "# %s: REJECTED\n\n", r.Trace.Name)
+	fmt.Fprintf(sb, "# %s: %s\n\n", r.Trace.Name, verdict)
 	fmt.Fprintf(sb, "After %s (%d of %d events) the diagram may be in %s.\n",
 		prefixText(r.Trace.Events[:u.Refusal.After]), u.Refusal.After, len(r.Trace.Events), joinStates(u.States))
 	if len(u.Stable) == 0 {
@@ -87,9 +108,13 @@ func writeUnrefused(sb *strings.Builder, r Result) {
 	sb.WriteString("An edge with no guard and no post is taken as enabled, and a false guard\nonly removes states the diagram may be in.\n\n")
 }
 
-func writeAcceptance(sb *strings.Builder, d *core.Diagram, r Result) error {
-	verdict := "ACCEPTED"
-	if slices.ContainsFunc(r.Refused, func(rs RefusalStep) bool { return !rs.Shown() }) {
+func writeAcceptance(sb *strings.Builder, d *core.Diagram, r Result, expect Expect) error {
+	verdicts := memberVerdicts
+	if expect == ExpectAbsent {
+		verdicts = absentVerdicts
+	}
+	verdict := verdicts.accepted
+	if !r.Present() {
 		verdict = "REFUSAL NOT SHOWN"
 	}
 	fmt.Fprintf(sb, "# %s: %s when every guard is true\n\n", r.Trace.Name, verdict)
@@ -107,9 +132,67 @@ func writeAcceptance(sb *strings.Builder, d *core.Diagram, r Result) error {
 			return err
 		}
 	}
+	if expect == ExpectAbsent {
+		if err := writeAbsence(sb, d, r); err != nil {
+			return err
+		}
+		prompt = absentPrompt
+	}
 	sb.WriteString(prompt)
 	return nil
 }
+
+// writeAbsence states, for a trace accepted under ReadingMay, when it is
+// absent from the diagram with its refusals after all: when the obligation
+// of its runs or of a shown refusal fails, or a refusal not shown is not
+// made.
+func writeAbsence(sb *strings.Builder, d *core.Diagram, r Result) error {
+	sb.WriteString("## Absence\n\n")
+	if !r.Present() {
+		sb.WriteString(`The trace with its refusals is expected to be absent from the diagram. A
+refusal not shown is made only if, out of some state listed under it, every
+edge listed is disabled, so the trace with its refusals is absent if, for
+some refusal not shown, every state listed under it has an enabled edge
+listed out of it, or if some obligation above fails.
+
+`)
+		return nil
+	}
+	sb.WriteString(`The trace with its refusals is expected to be absent from the diagram, and
+the diagram performs the trace and makes each refusal when every guard is
+true. It is absent iff some obligation above fails:
+
+`)
+	ob, err := someFeasible(d, r.Runs)
+	if err != nil {
+		return err
+	}
+	disjuncts := []logic.Formula{logic.Not(ob)}
+	for _, rs := range r.Refused {
+		ob, err := someFeasible(d, rs.paths())
+		if err != nil {
+			return err
+		}
+		disjuncts = append(disjuncts, logic.Not(ob))
+	}
+	fmt.Fprintf(sb, "Absent iff: %s\n\n", notation.Spell(logic.Or(disjuncts...)))
+	return nil
+}
+
+const absentPrompt = `## Prompt
+
+Decide whether the trace with its refusals is absent from the diagram,
+reading each atom as the statement its text makes of its holes. Answer
+ABSENT, naming an obligation above that fails and why no valuation
+satisfies it, or a refusal not shown and why every state listed under it
+has an enabled edge listed out of it; or PRESENT, giving valuations that
+satisfy every obligation above and, for each refusal not shown, a state
+listed under it whose listed edges are all disabled. A guard is not true
+because it is written down. PRESENT settles that the trace with its
+refusals is one of the diagram; ABSENT settles that it is not only for the
+listed paths, since paths going round a ` + "`tau`" + ` cycle are not listed.
+
+`
 
 // writeSteps states, under ReadingMust, for every event of the trace and
 // every path performing the prefix before it, the obligation that the state

@@ -20,6 +20,7 @@ func TestWriteMarkdown(t *testing.T) {
 	testCases := map[string]struct {
 		Diagram  string
 		Reading  tracechk.Reading
+		Expect   tracechk.Expect
 		Trace    []string
 		Refusals []tracechk.Refusal
 		Golden   string
@@ -147,6 +148,69 @@ D --> A : q ; ; $n' = 1
 			Refusals: []tracechk.Refusal{{After: 1, Events: []string{"q"}}},
 			Golden:   "mayaccepted.md",
 		},
+		"expecting absence, a trace no run performs is absent": {
+			Diagram: `@startuml
+state "A" as A
+A : n ; n
+state "B" as B
+state "C" as C
+state "D" as D
+[*] --> A : $n' = 0
+A --> B : p ; $n = 0
+A --> C : p
+C --> D : q
+@enduml
+`,
+			Reading: tracechk.ReadingMay,
+			Expect:  tracechk.ExpectAbsent,
+			Trace:   []string{"p", "r"},
+			Golden:  "absentrejected.md",
+		},
+		"expecting absence, a refusal the diagram cannot make is absent": {
+			Diagram:  "@startuml\nstate \"A\" as A\nstate \"B\" as B\n[*] --> A\nA --> B : p\nB --> A : q\n@enduml\n",
+			Reading:  tracechk.ReadingMay,
+			Expect:   tracechk.ExpectAbsent,
+			Trace:    []string{"p"},
+			Refusals: []tracechk.Refusal{{After: 1, Events: []string{"q"}}},
+			Golden:   "absentunrefused.md",
+		},
+		"expecting absence, a present trace states when it would be absent": {
+			Diagram: `@startuml
+state "A" as A
+A : n ; n
+state "B" as B
+B : n ; n
+state "C" as C
+C : n ; n
+state "D" as D
+[*] --> A : $n' = 0
+A --> B : p ; $n = 0 ; @eq(n', n)
+A --> C : p ; $n > 0 ; @eq(n', n)
+A --> D : p
+C --> A : q ; ; @eq(n', n)
+D --> A : q ; ; $n' = 1
+@enduml
+`,
+			Reading:  tracechk.ReadingMay,
+			Expect:   tracechk.ExpectAbsent,
+			Trace:    []string{"p", "q"},
+			Refusals: []tracechk.Refusal{{After: 1, Events: []string{"q"}}},
+			Golden:   "absentpresent.md",
+		},
+		"expecting absence, a refusal not shown states what makes it absent": {
+			Diagram: `@startuml
+state "A" as A
+A : n ; n
+state "B" as B
+[*] --> A : $n' = 0
+A --> B : q ; $n = 0
+@enduml
+`,
+			Reading:  tracechk.ReadingMay,
+			Expect:   tracechk.ExpectAbsent,
+			Refusals: []tracechk.Refusal{{After: 0, Events: []string{"q"}}},
+			Golden:   "absentnotshown.md",
+		},
 	}
 
 	for name, tc := range testCases {
@@ -157,7 +221,7 @@ D --> A : q ; ; $n' = 1
 			var sb strings.Builder
 
 			// Execute
-			err := tracechk.WriteMarkdown(&sb, d, tracechk.Check(tracechk.MatchExact, tc.Reading, d, tracechk.Trace{Name: "trace.tsv", Events: tc.Trace, Refusals: tc.Refusals}), tracechk.ExpectMember)
+			err := tracechk.WriteMarkdown(&sb, d, tracechk.Check(tracechk.MatchExact, tc.Reading, d, tracechk.Trace{Name: "trace.tsv", Events: tc.Trace, Refusals: tc.Refusals}), tc.Expect)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -226,5 +290,20 @@ func TestWriteMarkdownSpellsWhatEachObligationReads(t *testing.T) {
 				t.Errorf("no %q in\n%s", tc.Want, sb.String())
 			}
 		})
+	}
+}
+
+func TestWriteMarkdownRefusesAbsenceUnderTheMustReading(t *testing.T) {
+	// Setup
+	d := read(t, "@startuml\nstate \"A\" as A\n[*] --> A\n@enduml\n")
+	r := tracechk.Check(tracechk.MatchExact, tracechk.ReadingMust, d, tracechk.Trace{Name: "trace.tsv"})
+	var sb strings.Builder
+
+	// Execute
+	err := tracechk.WriteMarkdown(&sb, d, r, tracechk.ExpectAbsent)
+
+	// Assert
+	if err == nil {
+		t.Errorf("want an error, got\n%s", sb.String())
 	}
 }

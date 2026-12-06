@@ -333,3 +333,36 @@ func TestCheckMay(t *testing.T) {
 		})
 	}
 }
+
+func TestAnyPresent(t *testing.T) {
+	shown := tracechk.RefusalStep{Paths: []tracechk.PrefixPath{{Dst: "a"}}}
+	testCases := map[string]struct {
+		Results []tracechk.Result
+		Want    bool
+	}{
+		"an accepted trace whose refusals are all shown is present": {
+			Results: []tracechk.Result{{Refused: []tracechk.RefusalStep{shown}}},
+			Want:    true,
+		},
+		"a rejected trace is not": {
+			Results: []tracechk.Result{{Rejection: &tracechk.Rejection{}}},
+		},
+		"a trace with a refusal the diagram cannot make is not": {
+			Results: []tracechk.Result{{Unrefused: &tracechk.Unrefused{}}},
+		},
+		"a trace with a refusal not shown is not": {
+			Results: []tracechk.Result{{Refused: []tracechk.RefusalStep{shown, {}}}},
+		},
+		"one present trace among others is enough": {
+			Results: []tracechk.Result{{Rejection: &tracechk.Rejection{}}, {}},
+			Want:    true,
+		},
+	}
+	for name, tc := range testCases {
+		t.Run(name, func(t *testing.T) {
+			if got := tracechk.AnyPresent(tc.Results); got != tc.Want {
+				t.Errorf("AnyPresent = %v, want %v", got, tc.Want)
+			}
+		})
+	}
+}

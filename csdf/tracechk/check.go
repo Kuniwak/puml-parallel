@@ -169,6 +169,18 @@ func AnyRejected(results []Result) bool {
 	return slices.ContainsFunc(results, func(r Result) bool { return !r.Accepted() })
 }
 
+// Present reports whether the diagram performs the trace and makes each of
+// its refusals with every guard true: it is accepted and every refusal is
+// shown.
+func (r Result) Present() bool {
+	return r.Accepted() && !slices.ContainsFunc(r.Refused, func(rs RefusalStep) bool { return !rs.Shown() })
+}
+
+// AnyPresent reports whether some result is present.
+func AnyPresent(results []Result) bool {
+	return slices.ContainsFunc(results, Result.Present)
+}
+
 // graph is the edges of a diagram by source, in the order the diagram lists
 // them.
 type graph map[string][]core.Edge
