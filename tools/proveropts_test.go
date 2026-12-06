@@ -84,12 +84,17 @@ func TestWithProverRefusesAGlueItCannotUse(t *testing.T) {
 		"a glue providing no proof": {
 			Line:     `sh -c 'read line; echo "{\"language\": \"isabelle\", \"protocol\": 3}"; cat > /dev/null'`,
 			Target:   target.NameIsabelle,
-			WantSaid: "the isabelle glue does not provide proof",
+			WantSaid: "the isabelle glue does not provide proof, the service of define",
+		},
+		"a glue of another prover providing no proof, the service said first": {
+			Line:     `sh -c 'read line; echo "{\"language\": \"lean\", \"protocol\": 3}"; cat > /dev/null'`,
+			Target:   target.NameIsabelle,
+			WantSaid: "the lean glue does not provide proof, the service of define",
 		},
 		"a glue of another prover": {
 			Line:     gluetest.ProofGlue(t, "lean"),
 			Target:   target.NameIsabelle,
-			WantSaid: "the glue reads lean, not isabelle",
+			WantSaid: "the glue reads lean, not isabelle, the target",
 		},
 		"a glue not answering prelude": {
 			Line:     `sh -c 'read line; echo "{\"language\": \"isabelle\", \"protocol\": 3, \"provides\": [\"proof\"]}"; while read line; do echo "{\"error\": \"no such request\"}"; done'`,
