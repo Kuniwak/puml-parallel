@@ -102,6 +102,11 @@ type builder struct {
 	notesOf  map[*state.Scope][]*state.Note
 	noteIDs  map[*state.Note]string
 	entities int
+	// scopes are the scopes of the diagram, each before those it holds,
+	// and states its states in the order of their IDs, a composite state
+	// before what it holds.
+	scopes []*state.Scope
+	states []*state.State
 }
 
 func newBuilder(d *state.Diagram, f frame) *builder {
@@ -110,12 +115,12 @@ func newBuilder(d *state.Diagram, f frame) *builder {
 		edgesOf: map[*state.Scope][]*state.Edge{}, linkIDs: map[*state.Edge]string{},
 		notesOf: map[*state.Scope][]*state.Note{}, noteIDs: map[*state.Note]string{},
 	}
-	var scopes []*state.Scope
 	var walk func(s *state.Scope)
 	walk = func(s *state.Scope) {
-		scopes = append(scopes, s)
+		b.scopes = append(b.scopes, s)
 		for _, st := range s.States {
 			b.ids[st] = b.entityID()
+			b.states = append(b.states, st)
 			if st.Inner != nil {
 				walk(st.Inner)
 			}
@@ -123,7 +128,7 @@ func newBuilder(d *state.Diagram, f frame) *builder {
 	}
 	walk(d.Root)
 	links, notes := 0, 0
-	for _, s := range scopes {
+	for _, s := range b.scopes {
 		for _, e := range s.Edges {
 			links++
 			b.linkIDs[e] = fmt.Sprintf("lnk%04d", links)
@@ -690,10 +695,7 @@ func clip(r Rect, c, p Point) Point {
 
 // link draws the edge e along route.
 func (b *builder) link(e *state.Edge, route lRoute) Group {
-	g := Group{
-		Class: "link", ID: b.linkIDs[e], From: b.endID(e, e.Src, b.starts), To: b.endID(e, e.Dst, b.ends),
-		File: e.Pos.File, Line: e.Pos.Line,
-	}
+	g := b.linkOf(e)
 	g.Shapes = arrowed(b.f.segs(route.d), b.f.point(route.tip), b.f.point(route.from))
 	g.Box = bounds(g.Shapes[0].D)
 	if e.Label != "" {
@@ -704,6 +706,21 @@ func (b *builder) link(e *state.Edge, route lRoute) Group {
 		g.Box = union(g.Box, lr)
 	}
 	return g
+}
+
+// linkOf is the group of the link of e, its ends and where it is written,
+// with nothing drawn.
+func (b *builder) linkOf(e *state.Edge) Group {
+	return Group{
+		Class: "link", ID: b.linkIDs[e], From: b.endID(e, e.Src, b.starts), To: b.endID(e, e.Dst, b.ends),
+		File: e.Pos.File, Line: e.Pos.Line,
+	}
+}
+
+// stateOf is the group of the state st, of the class class, with nothing
+// drawn.
+func (b *builder) stateOf(st *state.State, class string) Group {
+	return Group{Class: class, ID: b.ids[st], Name: st.QName(), File: st.Pos.File, Line: st.Pos.Line}
 }
 
 // arrowed is the line d drawn to tip with a head, the head pointing the
@@ -875,11 +892,11 @@ func (h header) draw(box Rect) ([]Shape, float64) {
 // holds when it is a composite state.
 func (b *builder) stateNode(st *state.State) *node {
 	h := headerOf(st)
-	id := b.ids[st]
 	if st.Inner == nil {
 		w, ht := max(minStateW, h.width()), max(minStateH, h.height())
 		return &node{w: w, h: ht, draw: func(box Rect) placed {
-			g := Group{Class: "entity", ID: id, Name: st.QName(), File: st.Pos.File, Line: st.Pos.Line, Box: box}
+			g := b.stateOf(st, "entity")
+			g.Box = box
 			g.Shapes = append(g.Shapes, Shape{Kind: "rect", X: box.X, Y: box.Y, W: box.W, H: box.H, R: cornerR, Part: "body"})
 			texts, _ := h.draw(box)
 			g.Shapes = append(g.Shapes, texts...)
@@ -891,7 +908,8 @@ func (b *builder) stateNode(st *state.State) *node {
 	w := max(minStateW, h.width(), inner.w+2*clusterPad)
 	ht := headH + inner.h + 2*clusterPad
 	return &node{w: w, h: ht, draw: func(box Rect) placed {
-		g := Group{Class: "cluster", ID: id, Name: st.QName(), File: st.Pos.File, Line: st.Pos.Line, Box: box}
+		g := b.stateOf(st, "cluster")
+		g.Box = box
 		g.Shapes = append(g.Shapes, Shape{Kind: "rect", X: box.X, Y: box.Y, W: box.W, H: box.H, R: cornerR, Part: "body"})
 		texts, y := h.draw(box)
 		g.Shapes = append(g.Shapes, texts...)

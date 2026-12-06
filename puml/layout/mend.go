@@ -307,23 +307,14 @@ func relabelled(g, s Group) Group {
 func outline(d *state.Diagram) Doc {
 	b := newBuilder(d, frameOf(d.Direction))
 	doc := Doc{Kind: DocKind, Version: DocVersion}
-	var scopes []*state.Scope
-	var walk func(s *state.Scope)
-	walk = func(s *state.Scope) {
-		scopes = append(scopes, s)
-		for _, st := range s.States {
-			class := "entity"
-			if st.Inner != nil {
-				class = "cluster"
-			}
-			doc.Groups = append(doc.Groups, Group{Class: class, ID: b.ids[st], Name: st.QName(), File: st.Pos.File, Line: st.Pos.Line})
-			if st.Inner != nil {
-				walk(st.Inner)
-			}
+	for _, st := range b.states {
+		class := "entity"
+		if st.Inner != nil {
+			class = "cluster"
 		}
+		doc.Groups = append(doc.Groups, b.stateOf(st, class))
 	}
-	walk(d.Root)
-	for _, s := range scopes {
+	for _, s := range b.scopes {
 		if id := b.starts[s]; id != "" {
 			doc.Groups = append(doc.Groups, Group{Class: "start_entity", ID: id, Name: pseudoName(s, "start")})
 		}
@@ -331,9 +322,9 @@ func outline(d *state.Diagram) Doc {
 			doc.Groups = append(doc.Groups, Group{Class: "end_entity", ID: id, Name: pseudoName(s, "end")})
 		}
 	}
-	for _, s := range scopes {
+	for _, s := range b.scopes {
 		for _, e := range s.Edges {
-			g := Group{Class: "link", ID: b.linkIDs[e], From: b.endID(e, e.Src, b.starts), To: b.endID(e, e.Dst, b.ends), File: e.Pos.File, Line: e.Pos.Line}
+			g := b.linkOf(e)
 			if e.Label != "" {
 				lb := measureText(e.Label, labelSize, creole.Style{})
 				g.Shapes = lb.place(0, 0, lb.w)
