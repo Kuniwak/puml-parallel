@@ -42,8 +42,9 @@ func GlueRules(g Glue, fail func(error)) []Rule {
 		return []Rule{AtomLanguageUncheckedRule{Language: g.Language()}}
 	}
 	rule := AtomNotInLanguageRule{
-		Lint: func(atom clause.AtomWire, role Role) (string, error) { return g.Lint(atom, string(role)) },
-		Fail: fail,
+		Lint:         func(atom clause.AtomWire, role Role) (string, error) { return g.Lint(atom, string(role)) },
+		LintFunction: NoLintFunction,
+		Fail:         fail,
 	}
 	if !g.Supports("lint_function") {
 		return []Rule{rule, FunctionLanguageUncheckedRule{Language: g.Language()}}
@@ -51,6 +52,11 @@ func GlueRules(g Glue, fail func(error)) []Rule {
 	rule.LintFunction = func(atom clause.AtomWire, role Role) (string, error) { return g.LintFunction(atom, string(role)) }
 	return []Rule{rule}
 }
+
+// NoLintFunction is the LintFunction of a glue not answering lint_function:
+// it reads every next-state function, so AtomNotInLanguageRule reports none,
+// and FunctionLanguageUncheckedRule says they are not checked.
+func NoLintFunction(clause.AtomWire, Role) (string, error) { return "", nil }
 
 // AtomNotInLanguageRule reports an atom the glue does not read. It is the
 // one rule that consults the language of the atoms, and only when a glue is
@@ -64,8 +70,8 @@ func GlueRules(g Glue, fail func(error)) []Rule {
 //
 // In the post mode next-state-func a post is a next-state function, which
 // lint does not ask of (it asks of a guard or a post read as a predicate):
-// each post is asked by LintFunction, the lint_function request, when the
-// glue answers it, and is otherwise left to FunctionLanguageUncheckedRule.
+// each post is asked by LintFunction, the lint_function request, which a
+// diagram in that mode requires: NoLintFunction for a glue not answering it.
 type AtomNotInLanguageRule struct {
 	Lint, LintFunction AtomLint
 	Fail               func(error)
@@ -107,10 +113,7 @@ func (r AtomNotInLanguageRule) Check(in *Input) []Finding {
 	check := asking(r.Lint, func(role Role) string { return string(role) + " atom" })
 	post := check
 	if d.PostMode == core.PostModeNextStateFunc {
-		post = func(clause.And, Role, int, int) {}
-		if r.LintFunction != nil {
-			post = asking(r.LintFunction, func(Role) string { return "next-state function" })
-		}
+		post = asking(r.LintFunction, func(Role) string { return "next-state function" })
 	}
 	post(d.InitPost, RolePost, d.InitLine, d.InitLine)
 	for _, e := range d.Edges {
