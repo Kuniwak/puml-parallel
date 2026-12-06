@@ -52,6 +52,32 @@ const (
 // as CSDF writes one: its name, then its type after a ";".
 var variable = regexp.MustCompile(`^([\p{L}\p{N}_]+)\s*;\s*(.+)$`)
 
+// LayoutSource lays out the PlantUML text read by the name name ("" for
+// standard input), its !include lines read by inc (none when inc is nil),
+// and has the drawing
+// carry the source it is laid out from: text and what inc read. The
+// warnings are the lines read but not drawn.
+func LayoutSource(name, text string, inc state.Includer, opts Options) (Doc, []state.Warning, error) {
+	var included []Included
+	var recording state.Includer
+	if inc != nil {
+		recording = func(from, path string) (string, []byte, error) {
+			n, t, err := inc(from, path)
+			if err == nil {
+				included = append(included, Included{From: from, Path: path, Name: n, Text: string(t)})
+			}
+			return n, t, err
+		}
+	}
+	d, err := state.Parse(name, []byte(text), recording)
+	if err != nil {
+		return Doc{}, nil, fmt.Errorf("layout.LayoutSource: %w", err)
+	}
+	doc := Layout(d, opts)
+	doc.Source = &Source{Name: name, Text: text, Includes: included}
+	return doc, d.Warnings, nil
+}
+
 // Layout lays d out.
 func Layout(d *state.Diagram, opts Options) Doc {
 	dir := d.Direction

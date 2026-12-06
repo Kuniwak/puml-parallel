@@ -22,8 +22,10 @@ b --> a : back
 // writes it.
 func drawnFrom(t *testing.T, src string) Doc {
 	t.Helper()
-	doc := Layout(parse(t, src, nil), Options{})
-	doc.Source = &Source{Text: src}
+	doc, _, err := LayoutSource("", src, nil, Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
 	return doc
 }
 

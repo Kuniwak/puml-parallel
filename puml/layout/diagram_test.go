@@ -423,3 +423,23 @@ func TestLayoutWritesTheGroupsInTheOrderOfTheirClasses(t *testing.T) {
 		t.Errorf("the groups are not in the order of classRank: %v", classes)
 	}
 }
+
+func TestLayoutSourceCarriesTheSourceAndWhatItsIncludesRead(t *testing.T) {
+	inc := func(from, path string) (string, []byte, error) {
+		return "lib/" + path, []byte("b --> c\n"), nil
+	}
+	src := "@startuml\n[*] --> a\na --> b\n!include more.puml\n@enduml\n"
+
+	doc, _, err := LayoutSource("d.puml", src, inc, Options{})
+
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := &Source{Name: "d.puml", Text: src, Includes: []Included{{From: "d.puml", Path: "more.puml", Name: "lib/more.puml", Text: "b --> c\n"}}}
+	if diff := cmp.Diff(want, doc.Source); diff != "" {
+		t.Errorf("source mismatch (-want +got):\n%s", diff)
+	}
+	if c := byName(doc, "c"); c.ID == "" {
+		t.Error("the state c the include reads is not drawn")
+	}
+}
