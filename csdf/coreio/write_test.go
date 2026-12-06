@@ -337,6 +337,47 @@ func TestReadOfWriteKeepsALabelThatHoldsMarkup(t *testing.T) {
 	}
 }
 
+// TestReadOfWriteKeepsAnEdgeLabelThatHoldsMarkup writes the clauses and
+// events that would be markup of Creole escaped, so that PlantUML draws
+// them, and Read reads them, as written.
+func TestReadOfWriteKeepsAnEdgeLabelThatHoldsMarkup(t *testing.T) {
+	// Setup
+	d := &core.Diagram{
+		States:   []string{"a"},
+		Vars:     map[string][]string{"a": {"x"}},
+		Types:    map[string]types.Type{"x": types.Named("N")},
+		Init:     "a",
+		InitPost: mustParse(t, "-$x' = 1"),
+		Edges: []core.Edge{{Src: "a", Dst: "a", Event: core.Event{Channel: "b__c__d"},
+			Guard: mustParse(t, "f($x ** 2 ** 3)"), Post: mustParse(t, "g($x' // 2 // 3)")}},
+		Ends: []core.End{{Src: "a", Guard: mustParse(t, "*$x")}},
+	}
+
+	// Execute
+	text, err := Write(d)
+
+	// Assert
+	if err != nil {
+		t.Fatalf("Write: %v", err)
+	}
+	for _, want := range []string{
+		"[*] --> a : &#45;$x' = 1\n",
+		"a --> a : b~__c__d ; f($x ~** 2 ** 3) ; g($x' ~// 2 // 3)\n",
+		"a --> [*] : &#42;$x\n",
+	} {
+		if !strings.Contains(text, want) {
+			t.Errorf("Write = %q, want it to hold %q", text, want)
+		}
+	}
+	back, err := readStep2(text)
+	if err != nil {
+		t.Fatalf("Read: %v\n%s", err, text)
+	}
+	if diff := cmp.Diff(d, back, sameClauses, cmpopts.IgnoreFields(core.Edge{}, "Line"), cmpopts.IgnoreFields(core.Diagram{}, "InitLine"), cmpopts.EquateEmpty()); diff != "" {
+		t.Errorf("Read of Write (-want +got):\n%s", diff)
+	}
+}
+
 func TestReadOfWriteKeepsAnInputFunction(t *testing.T) {
 	// Setup
 	d := &core.Diagram{States: []string{"a"}, Vars: map[string][]string{"a": {"n"}}, Init: "a",

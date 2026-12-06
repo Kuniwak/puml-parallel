@@ -119,6 +119,14 @@ func TestEscapeWritesWhatPlainReadsAsTheText(t *testing.T) {
 	}
 }
 
+func TestReferenceLenIsTheLengthOfADecimalReference(t *testing.T) {
+	for in, want := range map[string]int{"&#59; x": 5, "&#x3B;": 0, "&#;": 0, "&#99999999;": 0, "a&#59;": 0} {
+		if got := ReferenceLen(in); got != want {
+			t.Errorf("ReferenceLen(%q) = %d, want %d", in, got, want)
+		}
+	}
+}
+
 // TestPlainOfEscapeIsTheText reads back what Escape writes of random texts
 // made of the characters of markup.
 func TestPlainOfEscapeIsTheText(t *testing.T) {

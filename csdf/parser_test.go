@@ -734,6 +734,26 @@ s0 --> s1 : go ; s == "a;b" ∧ t == "a\;b"
 // type or an assumption, but as the separator between an edge's event,
 // guard and post, and between a sync's or a constrain's head and guard; and
 // no separator of segments where nothing is written per representation.
+// TestParseReadsAnEdgeLabelAsPlantUMLDrawsIt reads the escapes of Creole
+// in the label of each edge, as PlantUML draws them.
+func TestParseReadsAnEdgeLabelAsPlantUMLDrawsIt(t *testing.T) {
+	// Setup
+	input := "@startuml\nstate \"S\" as s\n[*] --> s : $x' = 1 ~** 2 ** 3\ns --> s : e ; $x &#62; 0 ; $x' = $x ~// 2 // 3\ns --> [*] : &#45;$x < 0\n@enduml\n"
+
+	// Execute
+	diagram, err := newParser(input).parse()
+
+	// Assert
+	if err != nil {
+		t.Fatalf("parse() error = %v", err)
+	}
+	got := []Predicate{textOf(diagram.StartEdge.Post), textOf(diagram.Edges[0].Guard), textOf(diagram.Edges[0].Post), textOf(diagram.EndEdges[0].Guard)}
+	want := []Predicate{`$x' = 1 ** 2 ** 3`, `$x > 0`, `$x' = $x // 2 // 3`, `-$x < 0`}
+	if diff := cmp.Diff(want, got); diff != "" {
+		t.Errorf("clauses mismatch (-want +got):\n%s", diff)
+	}
+}
+
 // TestParseReadsAStateNameAsPlantUMLDrawsIt reads the escapes of Creole
 // in a state name, as PlantUML draws them.
 func TestParseReadsAStateNameAsPlantUMLDrawsIt(t *testing.T) {
@@ -809,6 +829,22 @@ func TestParseRefusesWhatTheGrammarHasNot(t *testing.T) {
 		"in a state variable's type": {
 			source:  s + "s : x ; T ; U\n[*] --> s\n@enduml\n",
 			wantErr: "unexpected ';' in variable type at line 3",
+		},
+		"markup in an edge's guard": {
+			source:  s + "[*] --> s\ns --> s : e ; x ** 2 ** 3\n@enduml\n",
+			wantErr: `line 4, the guard: "**" is a wiki marker of a style`,
+		},
+		"a visibility at the start of a start edge's post": {
+			source:  s + "[*] --> s : -x\n@enduml\n",
+			wantErr: `line 3, the post: "-" is the visibility of a member`,
+		},
+		"markup in an event": {
+			source:  s + "[*] --> s\ns --> s : a__b__c\n@enduml\n",
+			wantErr: `line 4: "__" is a wiki marker of a style`,
+		},
+		"a line break in an edge's post": {
+			source:  s + "[*] --> s\ns --> s : e ; ; \\lst\n@enduml\n",
+			wantErr: `line 4, the post: "\\l" is a line break`,
 		},
 		// CSDF reads a state name as PlantUML draws it, so markup in it is
 		// refused: PlantUML would draw it otherwise than as written.

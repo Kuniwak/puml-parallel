@@ -29,6 +29,8 @@ var (
 	StateName = Where{Breaks: true, LineStart: true, Quoted: true}
 	// EdgeLabel is the label of an edge, from its start.
 	EdgeLabel = Where{Breaks: true, LineStart: true, Visibility: true}
+	// LabelLine is a line of a label after a break, from its start.
+	LabelLine = Where{Breaks: true, LineStart: true}
 	// InLabel is a text inside a label past its start, such as a clause.
 	InLabel = Where{Breaks: true}
 	// NoteLine is a line of a note, from its start.
@@ -190,6 +192,13 @@ func lineMarkupOf(s string, where Where) *MarkupError {
 		}
 	}
 	return nil
+}
+
+// ReferenceLen is the length of the decimal character reference s starts
+// with, which PlantUML draws as its character, or 0 when s starts with none.
+func ReferenceLen(s string) int {
+	_, n := reference(s)
+	return n
 }
 
 // escaped is the mark c written inside a line so that it starts no markup:

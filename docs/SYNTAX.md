@@ -264,7 +264,13 @@ So `x ** 2 + y ** 3` is refused, as PlantUML draws ` 2 + y ` in bold, and is
 written `x ~** 2 + y ** 3`; a renaming of CSPm, `P [[a <- b]]`, is written
 `P ~[[a <- b]]`. The tools write a text so escaped, only where it is needed.
 
-This holds for a state name.
+This holds for a state name and for each part of the label of an edge: its
+event, guards and posts, each read after the label is cut at its `;` and
+separators, so that the `;` of a character reference such as `&#59;` ends
+nothing. A label starts a line, where PlantUML also reads a first `~`, `#`,
+`+`, `-` or `*` as the visibility of a member of a class: a post of a start
+edge or a guard of an end edge starting with one is written as a character
+reference, such as `&#45;$x < 0`.
 
 
 Types

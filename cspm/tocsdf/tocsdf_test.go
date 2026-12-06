@@ -87,7 +87,7 @@ end note
 state "P" as s0
 state "STOP~[[a <- b~__c___d]]" as s1
 [*] --> s0
-s0 --> s1 : b__c___d
+s0 --> s1 : b~__c___d
 ' CSDF-IGNORE-BEGIN
 note as definitions
   P = (a -> STOP)~[[a <- b~__c___d]]

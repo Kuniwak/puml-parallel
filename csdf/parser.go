@@ -385,7 +385,7 @@ func (p *sourceParser) parseStartEdge() (*StartEdgeSyntax, error) {
 					return nil, fmt.Errorf("csdf.Parser.parseStartEdge: %w", err)
 				}
 			}
-			post, err := p.parseClause(at.Line, "post", p.parseUntilSemicolon)
+			post, err := p.parseClause(at.Line, "post", p.parseUntilSemicolon, labelStart(len(edge.Segments)))
 			if err != nil {
 				return nil, fmt.Errorf("csdf.Parser.parseStartEdge: %w", err)
 			}
@@ -492,7 +492,7 @@ func (p *sourceParser) parseEdgeClauses(line int, seg *SegmentSyntax) error {
 		return err
 	}
 	var err error
-	seg.Guard, err = p.parseClause(line, "guard", p.parseUntilSemicolon)
+	seg.Guard, err = p.parseClause(line, "guard", p.parseUntilSemicolon, &creole.InLabel)
 	if err != nil {
 		return err
 	}
@@ -506,7 +506,7 @@ func (p *sourceParser) parseEdgeClauses(line int, seg *SegmentSyntax) error {
 	if err := p.skipInlineTrivia(); err != nil {
 		return err
 	}
-	seg.Post, err = p.parseClause(line, "post", p.parseUntilSemicolon)
+	seg.Post, err = p.parseClause(line, "post", p.parseUntilSemicolon, &creole.InLabel)
 	if err != nil {
 		return err
 	}
@@ -533,22 +533,41 @@ func (p *sourceParser) checkSegments(name string, line, n int) error {
 }
 
 // parseClause reads a clause by read, written on line as the which of that
-// line, into its syntax tree.
-func (p *sourceParser) parseClause(line int, which string, read func() (string, error)) (*ClauseSyntax, error) {
+// line at where in it, into its syntax tree.
+func (p *sourceParser) parseClause(line int, which string, read func() (string, error), where *creole.Where) (*ClauseSyntax, error) {
 	at := p.here()
 	text, err := read()
 	if err != nil {
 		return nil, err
 	}
-	return clauseAt(at, line, which, text, p.step2)
+	return clauseAt(at, line, which, text, p.step2, where)
+}
+
+// labelStart is where in its label the segment numbered n of the label of
+// a start edge or an end edge starts: the label's start, or a line after a
+// separator, which is a break.
+func labelStart(n int) *creole.Where {
+	if n == 0 {
+		return &creole.EdgeLabel
+	}
+	return &creole.LabelLine
 }
 
 // clauseAt reads text, a clause written at pos on line as the which of that
 // line, into its syntax tree. A clause the clause grammar refuses is tagged
 // with that line, not with where the parser stopped, which is past it; the
 // column is 0, since the clause's own position is not the line's. The
-// clause is read in the grammar of step 2 when step2.
-func clauseAt(pos Pos, line int, which, text string, step2 bool) (*ClauseSyntax, error) {
+// clause is read in the grammar of step 2 when step2, and as PlantUML draws
+// it written at where, unless where is nil (docs/SYNTAX.md, Text as
+// PlantUML draws it).
+func clauseAt(pos Pos, line int, which, text string, step2 bool, where *creole.Where) (*ClauseSyntax, error) {
+	if where != nil {
+		plain, err := creole.Plain(text, *where)
+		if err != nil {
+			return nil, &ParseError{Line: line, err: fmt.Errorf("line %d, the %s: %w", line, which, err)}
+		}
+		text = plain
+	}
 	read := clause.ParseSyntax
 	if step2 {
 		read = clause.ParseSyntaxStep2
@@ -568,6 +587,10 @@ func (p *sourceParser) parseEvent() (EventSyntax, error) {
 	}
 	if text == "" {
 		return EventSyntax{}, fmt.Errorf("csdf.Parser.parseEvent: expected event after ':' in edge at line %d, col %d", p.line, p.col)
+	}
+	text, err = creole.Plain(text, creole.EdgeLabel)
+	if err != nil {
+		return EventSyntax{}, fmt.Errorf("csdf.Parser.parseEvent: line %d: %w", p.line, err)
 	}
 	e, err := eventSyntax(at, text)
 	if err != nil {
@@ -657,6 +680,17 @@ func (p *sourceParser) parseText(separated bool, stops ...byte) (string, error) 
 				result.WriteByte(' ')
 				lastWritten = ' '
 			}
+			continue
+		}
+
+		// A decimal character reference is one character PlantUML draws,
+		// so its ";" ends nothing.
+		if n := creole.ReferenceLen(p.input[p.pos:]); n > 0 {
+			for range n {
+				result.WriteByte(p.peek())
+				p.advance()
+			}
+			lastWritten = ';'
 			continue
 		}
 
@@ -1447,7 +1481,7 @@ func guardSegments(kind string, pos Pos, pieces []segmentPiece, step2 bool) ([]S
 			return nil, err
 		}
 		first.Pos = pieces[0].posOf(at)
-		g, err := clauseAt(pieces[0].clausePos(at), pos.Line, "guard", strings.TrimSpace(guard), step2)
+		g, err := clauseAt(pieces[0].clausePos(at), pos.Line, "guard", strings.TrimSpace(guard), step2, nil)
 		if err != nil {
 			return nil, err
 		}
@@ -1462,7 +1496,7 @@ func guardSegments(kind string, pos Pos, pieces []segmentPiece, step2 bool) ([]S
 		if err := piece.refuseSemicolonAfter(at, kind+" guard"); err != nil {
 			return nil, err
 		}
-		g, err := clauseAt(piece.clausePos(at), pos.Line, "guard", strings.TrimSpace(guard), step2)
+		g, err := clauseAt(piece.clausePos(at), pos.Line, "guard", strings.TrimSpace(guard), step2, nil)
 		if err != nil {
 			return nil, err
 		}
@@ -1690,7 +1724,7 @@ func (p *sourceParser) parseEndEdge() (*EndEdgeSyntax, error) {
 					return nil, fmt.Errorf("csdf.Parser.parseEndEdge: %w", err)
 				}
 			}
-			guard, err := p.parseClause(at.Line, "guard", p.parseUntilSemicolon)
+			guard, err := p.parseClause(at.Line, "guard", p.parseUntilSemicolon, labelStart(len(edge.Segments)))
 			if err != nil {
 				return nil, fmt.Errorf("csdf.Parser.parseEndEdge: %w", err)
 			}

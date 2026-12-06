@@ -13,6 +13,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/rendering"
+	"github.com/Kuniwak/puml-parallel/v14/puml/creole"
 )
 
 // Rewrite is source, a diagram as written, with every clause holding the
@@ -138,12 +139,18 @@ func clauseEdit(source string, g rendering.Glue, w writtenClause, vars variables
 	// on the rest of its line.
 	from := offsetOf(source, w.Clause.Line, w.Clause.Col)
 	line := source[from:lineEnd(source, from)]
-	at := strings.Index(line, w.Clause.Text)
-	if at < 0 || strings.Contains(line[at+1:], w.Clause.Text) {
+	// The clause is written as it reads, or escaped as the tools write it.
+	written := w.Clause.Text
+	at := strings.Index(line, written)
+	if at < 0 {
+		written = creole.Escape(w.Clause.Text, w.Where)
+		at = strings.Index(line, written)
+	}
+	if at < 0 || strings.Contains(line[at+1:], written) {
 		return edit{}, false, fmt.Errorf("the clause %q is not written as it reads, such as with a comment in it: rewrite it by hand", w.Clause.Text)
 	}
 	start := from + at
-	return edit{start: start, end: start + len(w.Clause.Text), text: text, marks: marks}, true, nil
+	return edit{start: start, end: start + len(written), text: creole.Escape(text, w.Where), marks: marks}, true, nil
 }
 
 // conjoined says whether the clause c is a conjunction written with ` ∧ `,

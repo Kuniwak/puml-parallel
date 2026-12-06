@@ -198,12 +198,13 @@ func titled(name string) string {
 	return " " + name
 }
 
-// labelled is the label of an edge that carries only text, if it has any.
+// labelled is the label of an edge that carries only text, if it has any,
+// escaped so that PlantUML draws it as written (creole.Escape).
 func labelled(text string) string {
 	if text == "" {
 		return ""
 	}
-	return " : " + text
+	return " : " + creole.Escape(text, creole.EdgeLabel)
 }
 
 // event writes e as channel{?field|!field}.
@@ -220,8 +221,12 @@ func event(e core.Event) string {
 }
 
 // edgeLabel is event ; guard ; post, leaving out what is empty at the end,
-// and writing an empty guard before a post as nothing between the two ;.
+// and writing an empty guard before a post as nothing between the two ;,
+// each escaped so that PlantUML draws it as written (creole.Escape).
 func edgeLabel(event, guard, post string) string {
+	event = creole.Escape(event, creole.EdgeLabel)
+	guard = creole.Escape(guard, creole.InLabel)
+	post = creole.Escape(post, creole.InLabel)
 	switch {
 	case post != "" && guard == "":
 		return event + " ; ; " + post
