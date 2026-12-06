@@ -28,6 +28,7 @@ GOOD = ["$0 > 0", "csdf_eq $0 (Val.ValInt 0)", "csdf_at $0 [\"Busy\", \"Done\"]"
 UNDER_DEFS = ["$0 ⊕ $1 = ‖$2‖", "within $0 of $1 ∧ $2 = $3"]
 BROKEN = ["$0 >", "($0 > 0", "$0 > 0)", "∧ $0", "$0 ⊕", "‖$0", "within $0", "$0 $1 =", "let x := in x", "\"open", "", "  ",
           "fun => $0", "$0 = 1 2 )", "$0 >\n0 +", "(鍵 ∧ $0", "$0 = 1 ∧ ∧ $1 = 2"]
+FUNCTIONS = ["Next $0", "{s | s.n = $0 + 1}", "[{n := $0 + 1}]"]
 
 
 def main():
@@ -42,6 +43,12 @@ def main():
         {"op": "lint", "atom": {"text": ["a", "b"], "holes": [], "primed": []}, "role": "guard"},
         {"op": "lint", "atom": {"text": ["a"], "primed": []}, "role": "guard"},
         {"op": "lint", "atom": [], "role": "guard"},
+    ]
+    lines += [{"op": "lint_function", "atom": atom(t, primed), "role": "post"} for t in FUNCTIONS + ["$0 ⊕"]]
+    lines += [
+        {"op": "lint_function", "atom": atom("Next $0", [False]), "role": "guard"},
+        {"op": "lint_function", "atom": atom("Next $0", [False])},
+        {"op": "lint_function", "atom": [], "role": "post"},
     ]
     with open(os.path.join(HERE, "lint.jsonl"), "w", encoding="utf-8") as f:
         for line in lines:
