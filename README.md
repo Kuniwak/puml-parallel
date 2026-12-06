@@ -727,7 +727,9 @@ run is not followed by an edge (`docs/NO_BUILTIN_SYNTAX.md`, Lint suppression).
 
 `csdflint -list-rules` prints every rule with a one-line summary. Lint what a
 person wrote: the expansion of a promotion is one state with many self-loops by
-construction, so linting the output of `csdfpromote` says only that.
+construction, so linting the output of `csdfpromote` says only that. A
+promotion source itself is not linted: csdflint reports it as a
+`syntax-error` saying so, and its local diagrams are what to lint.
 
 ### Constructs and the `@` syntax
 

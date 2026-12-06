@@ -316,3 +316,23 @@ func TestNewMainFuncRefusesAMalformedDisableWithStatus2(t *testing.T) {
 		t.Errorf("want the line named, got %q", spy.Stderr.String())
 	}
 }
+
+func TestNewMainFuncSaysAPromotionSourceIsNotLinted(t *testing.T) {
+	// Arrange
+	path := filepath.Join("testdata", "promotion.puml")
+
+	// Act
+	exitStatus, spy := run(path)
+
+	// Assert
+	if exitStatus != 1 {
+		t.Errorf("want 1, got %d", exitStatus)
+	}
+	out := spy.Stdout.String()
+	if !strings.Contains(out, "csdflint does not lint a promotion source") {
+		t.Errorf("want the finding to say a promotion source is not linted, got %q", out)
+	}
+	if strings.Contains(out, "Fix the syntax") {
+		t.Errorf("want no request to fix the syntax of a promotion source, got %q", out)
+	}
+}
