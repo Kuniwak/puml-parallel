@@ -847,10 +847,6 @@ class BoundariesTest(unittest.TestCase):
                     self.assertNotEqual(*answer["results"])
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class PythonGlueChecksDataTest(unittest.TestCase):
     """The glue answers checks carrying the checks data with what each
     FUNCTION of its DEFS reads, and then the requests about the checks
@@ -928,3 +924,7 @@ class PythonGlueChecksDataTest(unittest.TestCase):
 
         # Assert
         self.assertEqual({"results": [True]}, answer)
+
+
+if __name__ == "__main__":
+    unittest.main()

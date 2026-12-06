@@ -512,10 +512,6 @@ class NextCommandTest(unittest.TestCase):
         self.assertNotEqual([], json.loads(out.getvalue())["candidates"])
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class ChecksDataTest(unittest.TestCase):
     """csdfirbmc reads the checks data, a JSON file, where it reads the
     checks module, its functions given by the DEFS of the glue
@@ -700,3 +696,7 @@ class ChecksDataTest(unittest.TestCase):
         # Assert
         self.assertEqual(1, code, err.getvalue())
         self.assertIn("invariant 'small' broken", out.getvalue())
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1619,10 +1619,6 @@ class CandidatesTest(unittest.TestCase):
             fixture.explorer(COUNTER, fixture.NO_CHECKS).candidates("a", [1], 5)
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class DeclaredTypesTest(unittest.TestCase):
     def test_a_variable_and_a_field_range_over_their_declared_types_not_their_names(self):
         # Setup: n and x are named apart from their type, Bit.
@@ -1671,3 +1667,7 @@ class DeclaredTypesTest(unittest.TestCase):
 
         # Assert
         self.assertEqual([("a", (1.5,), ())], list(result.states))
+
+
+if __name__ == "__main__":
+    unittest.main()

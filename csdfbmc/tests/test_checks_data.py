@@ -260,10 +260,6 @@ class ThroughTest(unittest.TestCase):
         self.assertEqual(([[], ["small"]], 1), (got, self.ops.count("invariants")))
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class BatchedWalkTest(unittest.TestCase):
     """A walk asks a glue giving the checks code once per edge it takes
     steps of from a state, and once per expansion that visits new states."""
@@ -311,3 +307,7 @@ class BatchedWalkTest(unittest.TestCase):
 
         # Assert: the initial state alone, then the three its expansion visits.
         self.assertEqual((4, 2), (len(result.states), self.ops.count("invariants")))
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -637,10 +637,6 @@ class CommandTransportTest(unittest.TestCase):
         self.assertIn("killed in the middle of a request", str(cm.exception))
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class ChecksAnswerTest(unittest.TestCase):
     """The client refuses an answer to checks of another shape."""
 
@@ -669,3 +665,7 @@ class ChecksAnswerTest(unittest.TestCase):
                 # Execute, Assert
                 with self.assertRaisesRegex(EvaluatorError, "answered checks"):
                     client.checks({"csdf-checks": 1, "types": {}})
+
+
+if __name__ == "__main__":
+    unittest.main()
