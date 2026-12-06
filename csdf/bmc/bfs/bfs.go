@@ -1,6 +1,7 @@
-// Package bfs is the breadth-first exploration of a model the drivers
-// share: the states met, numbered in the order met, each once, at most a
-// bound of them, the pairs of several states asked at once.
+// Package bfs is the breadth-first traversal of a model the drivers share
+// (Traverse): the states met, numbered in the order met, each once, at
+// most a bound of them, how each was first reached, the pairs of several
+// states asked at once.
 package bfs
 
 import (
@@ -21,14 +22,14 @@ type Frontier struct {
 	Truncated bool
 }
 
-// New is a frontier of no state, adding at most maxStates by Add.
-func New(maxStates int) *Frontier {
+// newFrontier is a frontier of no state, adding at most maxStates by add.
+func newFrontier(maxStates int) *Frontier {
 	return &Frontier{max: maxStates, visited: value.NewVisited(value.NewInterner())}
 }
 
-// Seed adds s, whatever the bound, unless met before; added says it was,
+// seed adds s, whatever the bound, unless met before; added says it was,
 // id its number either way.
-func (f *Frontier) Seed(s model.State) (id int, added bool) {
+func (f *Frontier) seed(s model.State) (id int, added bool) {
 	id, added = f.visited.Add(s.Key())
 	if added {
 		f.states = append(f.states, s)
@@ -36,9 +37,9 @@ func (f *Frontier) Seed(s model.State) (id int, added bool) {
 	return id, added
 }
 
-// Add adds s unless met before or the bound is reached, which Truncated
+// add adds s unless met before or the bound is reached, which Truncated
 // then says; added says it was added.
-func (f *Frontier) Add(s model.State) (id int, added bool) {
+func (f *Frontier) add(s model.State) (id int, added bool) {
 	if id, ok := f.visited.Find(s.Key()); ok {
 		return id, false
 	}
@@ -46,7 +47,7 @@ func (f *Frontier) Add(s model.State) (id int, added bool) {
 		f.Truncated = true
 		return -1, false
 	}
-	return f.Seed(s)
+	return f.seed(s)
 }
 
 // Len is the number of states met.
@@ -55,10 +56,10 @@ func (f *Frontier) Len() int { return len(f.states) }
 // State is the state numbered id.
 func (f *Frontier) State(id int) model.State { return f.states[id] }
 
-// Run asks ask of each state of f in the order met, jobs states at once
+// run asks ask of each state of f in the order met, jobs states at once
 // from as many goroutines, and gives each answer to visit, in that order,
 // which may add states to f; it ends when every state met is visited.
-func Run[T any](f *Frontier, jobs int, ask func(model.State) (T, error), visit func(id int, answer T) error) error {
+func run[T any](f *Frontier, jobs int, ask func(model.State) (T, error), visit func(id int, answer T) error) error {
 	for id := 0; id < len(f.states); {
 		end := min(len(f.states), id+jobs)
 		answers := make([]T, end-id)
@@ -109,10 +110,10 @@ func (r *Record[T]) Path(id int) []T {
 	return out
 }
 
-// add adds the state next reaches unless met before or the bound is
-// reached, recording how it was reached.
-func (r *Record[T]) add(s model.State, step Step[T]) {
-	if _, added := r.Frontier.Add(s); added {
+// reach adds s unless met before or the bound is reached, recording step,
+// how it was reached.
+func (r *Record[T]) reach(s model.State, step Step[T]) {
+	if _, added := r.Frontier.add(s); added {
 		r.steps = append(r.steps, step)
 	}
 }
@@ -132,13 +133,13 @@ func Traverse[T, A any](
 	visit func(model.State, []T) (A, error),
 	fold func(id int, answer A, r *Record[T]) error,
 ) (*Record[T], error) {
-	r := &Record[T]{Frontier: New(maxStates)}
+	r := &Record[T]{Frontier: newFrontier(maxStates)}
 	for _, s := range initial {
-		if _, added := r.Seed(s); added {
+		if _, added := r.seed(s); added {
 			r.steps = append(r.steps, Step[T]{Prev: -1})
 		}
 	}
-	err := Run(r.Frontier, jobs, ask, func(id int, ts []T) error {
+	err := run(r.Frontier, jobs, ask, func(id int, ts []T) error {
 		a, err := visit(r.State(id), ts)
 		if err != nil {
 			return err
@@ -148,7 +149,7 @@ func Traverse[T, A any](
 		}
 		for _, t := range ts {
 			if next, ok := follow(t); ok {
-				r.add(next, Step[T]{Prev: id, By: t})
+				r.reach(next, Step[T]{Prev: id, By: t})
 			}
 		}
 		return nil
