@@ -3,6 +3,7 @@ package coreio_test
 import (
 	"testing"
 
+	"github.com/Kuniwak/puml-parallel/v14/csdf"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
 )
 
@@ -37,7 +38,7 @@ a --> b : GO
 @enduml
 `
 
-func TestReadSourceDiagram(t *testing.T) {
+func TestReadTreeDiagram(t *testing.T) {
 	cases := []struct {
 		name      string
 		source    string
@@ -52,13 +53,17 @@ func TestReadSourceDiagram(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			// Setup
 			include := coreio.SourcesIncluder(map[string]string{"local/M.puml": sourceLocal})
+			tree, err := csdf.Parse("", c.source)
+			if err != nil {
+				t.Fatalf("Setup: csdf.Parse error = %v", err)
+			}
 
 			// Execute
-			d, err := coreio.ReadSourceDiagram(c.source, include, coreio.NoLift)
+			d, err := coreio.ReadTreeDiagram(tree, include, coreio.NoLift)
 
 			// Assert
 			if err != nil {
-				t.Fatalf("ReadSourceDiagram() error = %v", err)
+				t.Fatalf("ReadTreeDiagram() error = %v", err)
 			}
 			if d.Init != c.wantInit || d.InitLine != c.wantLine {
 				t.Errorf("Init, InitLine = %q, %d, want %q, %d", d.Init, d.InitLine, c.wantInit, c.wantLine)

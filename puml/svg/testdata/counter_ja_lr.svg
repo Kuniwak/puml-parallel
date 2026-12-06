@@ -3,8 +3,7 @@
 <rect x="249.28" y="12" width="108.68" height="57.8" rx="10" ry="10" fill="#F1F1F1" stroke="#181818" stroke-width="0.5"/>
 <text x="268.62" y="32" font-size="14" textLength="70" lengthAdjust="spacing" xml:space="preserve"><tspan>カウント中</tspan></text>
 <line x1="249.28" y1="42.2" x2="357.96" y2="42.2" fill="none" stroke="#181818" stroke-width="0.5"/>
-<text x="259.28" y="60.2" font-size="12" textLength="60" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#0b57d0">カウント数</tspan></text>
-<text x="319.28" y="60.2" font-size="12" textLength="28.68" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#555555"> : Nat</tspan></text>
+<text x="259.28" y="60.2" font-size="12" textLength="88.68" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#0b57d0">カウント数</tspan><tspan fill="#555"> : Nat</tspan></text>
 </g>
 <g class="start_entity" id="ent0002" data-qualified-name=".start.">
 <ellipse cx="21" cy="40.9" rx="9" ry="9" fill="#181818"/>

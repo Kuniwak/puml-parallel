@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"slices"
 	"strings"
-	"unicode/utf8"
 )
 
 // Switch is source, a diagram declaring representations, in the
@@ -52,9 +51,13 @@ func project(tree *SyntaxTree, lines []string, name string) ([]rewrite, error) {
 		case *RepresentationsSyntax:
 			out = append(out, rewrite{Line: at, EndLine: at})
 		case directiveElement:
-			out = append(out, rewrite{Line: at, EndLine: at, Text: switchDirective(lines[at-1], e, name)})
+			text, err := switchDirective(lines[at-1], e, name)
+			if err != nil {
+				return fmt.Errorf("csdf.Switch: line %d: %w", at, err)
+			}
+			out = append(out, rewrite{Line: at, EndLine: at, Text: text})
 		}
-		if l, ok := labelOf(e); ok && len(l.Segments) > 0 {
+		if l, ok := LabelOf(e); ok && len(l.Segments) > 0 {
 			r, err := switchLabel(lines[l.Line-1:l.EndLine], l, index, name)
 			if err != nil {
 				return err
@@ -67,15 +70,17 @@ func project(tree *SyntaxTree, lines []string, name string) ([]rewrite, error) {
 }
 
 // printRewrites is lines with rewrites in place, each on as many lines as
-// it takes the place of, so that every line keeps its number.
+// it takes the place of, so that every line keeps its number, and a line it
+// leaves blank the CR of a CRLF.
 func printRewrites(lines []string, rewrites []rewrite) string {
 	out := slices.Clone(lines)
 	for _, r := range rewrites {
 		text := strings.Split(r.Text, "\n")
 		for i := range r.EndLine - r.Line + 1 {
-			out[r.Line-1+i] = ""
-			if i < len(text) {
-				out[r.Line-1+i] = text[i]
+			at := r.Line - 1 + i
+			out[at] = blanked(lines[at])
+			if i < len(text) && text[i] != "" {
+				out[at] = text[i]
 			}
 		}
 	}
@@ -83,39 +88,58 @@ func printRewrites(lines []string, rewrites []rewrite) string {
 }
 
 // switchDirective is line, where the directive d is written, without the
-// representation d names when that is name, and blank when it is another.
-func switchDirective(line string, d directiveElement, name string) string {
+// representation d names when that is name, and blank when it is another;
+// its columns counted without the CR of a CRLF, which it keeps.
+func switchDirective(line string, d directiveElement, name string) (string, error) {
 	if d.directiveOf().Representation != name {
-		return ""
+		return "", nil
 	}
-	return line[:byteAt(line, d.Position().Col)] + "' " + d.marker() + " " + line[byteAt(line, d.directiveOf().BodyCol):]
+	written, cr := strings.CutSuffix(line, "\r")
+	at, err := ByteOffset(written, d.Position().Col)
+	if err != nil {
+		return "", err
+	}
+	body, err := ByteOffset(written, d.directiveOf().BodyCol)
+	if err != nil {
+		return "", err
+	}
+	return written[:at] + "' " + d.marker() + " " + written[body:] + crIf(cr), nil
 }
 
 // switchLabel is the rewrite of the label l, written on written, with its
 // segment at index alone. A label with clauses missing the segment, of the
 // representation name, is refused.
-func switchLabel(written []string, l label, index int, name string) (rewrite, error) {
+func switchLabel(written []string, l Label, index int, name string) (rewrite, error) {
 	if index >= len(l.Segments) {
 		return rewrite{}, &ParseError{Line: l.Line, err: fmt.Errorf("csdf.Switch: the %s at line %d writes no clause in the representation %s", l.Name, l.Line, name)}
 	}
 	last, cr := strings.CutSuffix(written[len(written)-1], "\r")
 	text := strings.Join(append(slices.Clone(written[:len(written)-1]), last), "\n")
-	offset := func(p Pos) int {
-		o := 0
-		for _, w := range written[:p.Line-l.Line] {
-			o += len(w) + 1
+	offset := func(p Pos) (int, error) {
+		at, err := Offset(text, Pos{Line: p.Line - l.Line + 1, Col: p.Col})
+		if err != nil {
+			return 0, fmt.Errorf("csdf.Switch: the label at line %d: %w", l.Line, err)
 		}
-		return o + byteAt(written[p.Line-l.Line], p.Col)
+		return at, nil
 	}
-	start := offset(l.Segments[index].Pos)
+	start, err := offset(l.Segments[index].Pos)
+	if err != nil {
+		return rewrite{}, err
+	}
 	if index > 0 {
 		start += len(segmentSeparator)
 	}
 	end := len(text)
 	if index+1 < len(l.Segments) {
-		end = offset(l.Segments[index+1].Pos)
+		if end, err = offset(l.Segments[index+1].Pos); err != nil {
+			return rewrite{}, err
+		}
 	}
-	head := strings.TrimRight(text[:offset(l.Segments[0].Pos)], " \t")
+	first, err := offset(l.Segments[0].Pos)
+	if err != nil {
+		return rewrite{}, err
+	}
+	head := strings.TrimRight(text[:first], " \t")
 	body := strings.TrimSpace(text[start:end])
 	out := head
 	switch {
@@ -128,15 +152,4 @@ func switchLabel(written []string, l label, index int, name string) (rewrite, er
 		out += "\r"
 	}
 	return rewrite{Line: l.Line, EndLine: l.EndLine, Text: out}, nil
-}
-
-// byteAt is the byte offset in line of the column col, counted in code
-// points from 1.
-func byteAt(line string, col int) int {
-	offset := 0
-	for i := 1; i < col && offset < len(line); i++ {
-		_, size := utf8.DecodeRuneInString(line[offset:])
-		offset += size
-	}
-	return offset
 }

@@ -26,12 +26,18 @@ func mustParse(t *testing.T, text string) clause.And {
 	return f
 }
 
-// sameClauses compares clauses up to α-equivalence.
 // sameClauses compares diagrams by their meaning: clauses up to the names of
 // what they bind, and edges whatever line they were read from.
 var sameClauses = cmp.Options{
 	cmp.Comparer(func(a, b clause.And) bool { return clause.AlphaEqual(a, b) }),
+	whateverLine,
+}
+
+// whateverLine compares edges, the start edge and the end edges whatever
+// line they were read from.
+var whateverLine = cmp.Options{
 	cmpopts.IgnoreFields(core.Edge{}, "Line"),
+	cmpopts.IgnoreFields(core.End{}, "Line"),
 	cmpopts.IgnoreFields(core.Diagram{}, "InitLine"),
 }
 
