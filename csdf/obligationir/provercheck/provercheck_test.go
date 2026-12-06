@@ -193,6 +193,7 @@ func TestLeanAcceptsTheGeneratedObligations(t *testing.T) {
 	leanDir := requireEnv(t, proverLean, envLean)
 	for _, o := range obligations(t) {
 		t.Run(o.name, func(t *testing.T) {
+			t.Parallel()
 			src := o.leanSrc + printAxioms(o.leanSrc)
 			out, err := runLean(t, leanDir, o.name+".lean", src)
 			if err != nil {
@@ -212,6 +213,7 @@ func TestIsabelleAcceptsTheGeneratedObligations(t *testing.T) {
 	cspDir := requireEnv(t, proverIsabelle, envCSP)
 	for _, o := range obligations(t) {
 		t.Run(o.name, func(t *testing.T) {
+			t.Parallel()
 			out, err := runIsabelle(t, cspDir, o, o.isaSrc)
 			if err != nil {
 				t.Fatalf("isabelle rejected the obligation: %v\n%s\n--- source ---\n%s", err, out, o.isaSrc)
