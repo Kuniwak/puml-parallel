@@ -34,17 +34,7 @@ func (f frame) rect(r Rect) Rect {
 	return r
 }
 
-func (f frame) segs(d []Seg) []Seg {
-	out := make([]Seg, len(d))
-	for i, s := range d {
-		pts := make([]Point, len(s.Pts))
-		for j, p := range s.Pts {
-			pts[j] = f.point(p)
-		}
-		out[i] = Seg{Op: s.Op, Pts: pts}
-	}
-	return out
-}
+func (f frame) segs(d []Seg) []Seg { return mapSegs(d, f.point) }
 
 func translatePoint(p Point, dx, dy float64) Point { return Point{X: p.X + dx, Y: p.Y + dy} }
 
@@ -52,14 +42,13 @@ func translateRect(r Rect, dx, dy float64) Rect {
 	return Rect{X: r.X + dx, Y: r.Y + dy, W: r.W, H: r.H}
 }
 
-func translateSegs(d []Seg, dx, dy float64) []Seg {
+func translateSegs(d []Seg, dx, dy float64) []Seg { return mapSegs(d, shift(dx, dy)) }
+
+// mapSegs are the segments d with each of their points p moved to f(p).
+func mapSegs(d []Seg, f func(Point) Point) []Seg {
 	out := make([]Seg, len(d))
 	for i, s := range d {
-		pts := make([]Point, len(s.Pts))
-		for j, p := range s.Pts {
-			pts[j] = translatePoint(p, dx, dy)
-		}
-		out[i] = Seg{Op: s.Op, Pts: pts}
+		out[i] = Seg{Op: s.Op, Pts: mapPoints(s.Pts, f)}
 	}
 	return out
 }
@@ -92,11 +81,7 @@ func mapShape(s Shape, f func(Point) Point) Shape {
 		p, q := f(Point{X: s.X1, Y: s.Y1}), f(Point{X: s.X2, Y: s.Y2})
 		s.X1, s.Y1, s.X2, s.Y2 = p.X, p.Y, q.X, q.Y
 	case "path":
-		d := make([]Seg, len(s.D))
-		for i, seg := range s.D {
-			d[i] = Seg{Op: seg.Op, Pts: mapPoints(seg.Pts, f)}
-		}
-		s.D = d
+		s.D = mapSegs(s.D, f)
 	case "polygon":
 		s.Points = mapPoints(s.Points, f)
 	}
@@ -118,31 +103,28 @@ func mapRect(r Rect, f func(Point) Point) Rect {
 }
 
 // mapGroup is g with each of its points moved by f, as mapShape moves
-// them, sharing nothing with g that f changes.
+// them.
 func mapGroup(g Group, f func(Point) Point) Group {
-	g.Box = mapRect(g.Box, f)
-	if g.Label != nil {
-		l := mapRect(*g.Label, f)
-		g.Label = &l
-	}
-	shapes := make([]Shape, len(g.Shapes))
-	for i, s := range g.Shapes {
-		shapes[i] = mapShape(s, f)
-	}
-	g.Shapes = shapes
-	return g
+	return remadeGroup(g, func(r Rect) Rect { return mapRect(r, f) }, func(s Shape) Shape { return mapShape(s, f) })
 }
 
-// translateGroup is g moved by dx, dy.
+// translateGroup is g moved by dx, dy, its rects keeping their sizes to the
+// bit.
 func translateGroup(g Group, dx, dy float64) Group {
-	g.Box = translateRect(g.Box, dx, dy)
+	return remadeGroup(g, func(r Rect) Rect { return translateRect(r, dx, dy) }, func(s Shape) Shape { return translateShape(s, dx, dy) })
+}
+
+// remadeGroup is g with its box and label remade by rect and its shapes by
+// shape, sharing nothing with g that they change.
+func remadeGroup(g Group, rect func(Rect) Rect, shape func(Shape) Shape) Group {
+	g.Box = rect(g.Box)
 	if g.Label != nil {
-		l := translateRect(*g.Label, dx, dy)
+		l := rect(*g.Label)
 		g.Label = &l
 	}
 	shapes := make([]Shape, len(g.Shapes))
 	for i, s := range g.Shapes {
-		shapes[i] = translateShape(s, dx, dy)
+		shapes[i] = shape(s)
 	}
 	g.Shapes = shapes
 	return g
