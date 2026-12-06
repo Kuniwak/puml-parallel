@@ -21,9 +21,7 @@ package examples_test
 
 import (
 	"bytes"
-	"errors"
 	"flag"
-	"fmt"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -31,159 +29,12 @@ import (
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
+	"github.com/Kuniwak/puml-parallel/v14/internal/examplemanifest"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfhelp/csdfhelpcmd"
 	"github.com/google/go-cmp/cmp"
 )
 
 var update = flag.Bool("update", false, "rewrite the outputs of the examples")
-
-// manifest is the name of the file listing the commands of an example.
-const manifest = "COMMANDS"
-
-// command is one line of a manifest.
-type command struct {
-	Fails bool
-	Tool   string
-	Args   []string
-	Output string
-}
-
-// shellSpecial are the characters a word of a manifest may not hold: those
-// a POSIX shell may read specially, so that a shell reads the line as the
-// test does.
-const shellSpecial = "'\"\\`$|&;<>()*?[]{}~#!"
-
-func parseCommand(line string) (command, error) {
-	words := strings.Fields(line)
-	fails := len(words) > 0 && words[0] == "!"
-	if fails {
-		words = words[1:]
-	}
-	if len(words) < 3 || words[len(words)-2] != ">" {
-		return command{}, fmt.Errorf("want TOOL ARG... > OUTPUT, got %q", line)
-	}
-	for _, w := range append(words[:len(words)-2:len(words)-2], words[len(words)-1]) {
-		if strings.ContainsAny(w, shellSpecial) {
-			return command{}, fmt.Errorf("the word %q holds a character the manifest refuses (one of %s), in %q", w, shellSpecial, line)
-		}
-	}
-	return command{Fails: fails, Tool: words[0], Args: words[1 : len(words)-2], Output: words[len(words)-1]}, nil
-}
-
-func parseManifest(bs []byte) ([]command, error) {
-	var cmds []command
-	for i, line := range strings.Split(string(bs), "\n") {
-		trimmed := strings.TrimSpace(line)
-		if trimmed == "" || strings.HasPrefix(trimmed, "#") {
-			continue
-		}
-		cmd, err := parseCommand(trimmed)
-		if err != nil {
-			return nil, fmt.Errorf("line %d: %w", i+1, err)
-		}
-		cmds = append(cmds, cmd)
-	}
-	if len(cmds) == 0 {
-		return nil, errors.New("no command")
-	}
-	return cmds, nil
-}
-
-func TestParseCommand(t *testing.T) {
-	testCases := map[string]struct {
-		Line    string
-		Want    command
-		WantErr bool
-	}{
-		"a command with arguments (representative value)": {
-			Line: "csdfswitch -representation en a.puml > a.en.puml",
-			Want: command{Tool: "csdfswitch", Args: []string{"-representation", "en", "a.puml"}, Output: "a.en.puml"},
-		},
-		"a command with no argument (lower boundary value)": {
-			Line: "csdflint > out.tsv",
-			Want: command{Tool: "csdflint", Args: []string{}, Output: "out.tsv"},
-		},
-		"a command expected to fail (representative value)": {
-			Line: "! csdftracechk -expect absent a.puml t.tsv > t.md",
-			Want: command{Fails: true, Tool: "csdftracechk", Args: []string{"-expect", "absent", "a.puml", "t.tsv"}, Output: "t.md"},
-		},
-		"a bang alone (representative value)": {
-			Line:    "! > t.md",
-			WantErr: true,
-		},
-		"no output (representative value)": {
-			Line:    "csdfswitch a.puml",
-			WantErr: true,
-		},
-		"a quoted word (representative value)": {
-			Line:    "csdflint -evaluator-module 'csdfbmc.nl_glue en' a.puml > out.tsv",
-			WantErr: true,
-		},
-		"a pipe (representative value)": {
-			Line:    "csdfswitch a.puml | csdflint > out.tsv",
-			WantErr: true,
-		},
-	}
-	for name, tc := range testCases {
-		t.Run(name, func(t *testing.T) {
-			got, err := parseCommand(tc.Line)
-			if tc.WantErr {
-				if err == nil {
-					t.Fatalf("want an error, got %v", got)
-				}
-				return
-			}
-			if err != nil {
-				t.Fatal(err)
-			}
-			if diff := cmp.Diff(tc.Want, got); diff != "" {
-				t.Error(diff)
-			}
-		})
-	}
-}
-
-func TestParseManifest(t *testing.T) {
-	testCases := map[string]struct {
-		Manifest string
-		Want     []command
-		WantErr  string
-	}{
-		"blank lines and # lines are skipped (representative value)": {
-			Manifest: "# a comment\n\ncsdfswitch a.puml > b.puml\n  \n",
-			Want:     []command{{Tool: "csdfswitch", Args: []string{"a.puml"}, Output: "b.puml"}},
-		},
-		"an empty manifest (lower boundary value)": {
-			Manifest: "",
-			WantErr:  "no command",
-		},
-		"a manifest of comments alone (representative value)": {
-			Manifest: "# only a comment\n",
-			WantErr:  "no command",
-		},
-		"an error names its line (representative value)": {
-			Manifest: "csdfswitch a.puml > b.puml\n\ncsdfswitch a.puml\n",
-			WantErr:  "line 3:",
-		},
-	}
-	for name, tc := range testCases {
-		t.Run(name, func(t *testing.T) {
-			got, err := parseManifest([]byte(tc.Manifest))
-			if tc.WantErr != "" {
-				if err == nil || !strings.Contains(err.Error(), tc.WantErr) {
-					t.Fatalf("want an error containing %q, got %v (%v)", tc.WantErr, err, got)
-				}
-				return
-			}
-			if err != nil {
-				t.Fatal(err)
-			}
-			if diff := cmp.Diff(tc.Want, got); diff != "" {
-				t.Error(diff)
-			}
-		})
-	}
-}
 
 func tools() map[string]cli.CommandFunc {
 	m := map[string]cli.CommandFunc{}
@@ -221,17 +72,6 @@ func TestUsagePointsToExample(t *testing.T) {
 	}
 }
 
-// outputDir is the directory a command writes into, the argument of its
-// option -o, or "" for none.
-func outputDir(args []string) string {
-	for i, a := range args {
-		if a == "-o" && i+1 < len(args) {
-			return args[i+1]
-		}
-	}
-	return ""
-}
-
 // readTree maps the path of every file under root, relative to root, to
 // its content.
 func readTree(t *testing.T, root string) map[string]string {
@@ -258,42 +98,15 @@ func readTree(t *testing.T, root string) map[string]string {
 	return files
 }
 
-func TestOutputDir(t *testing.T) {
-	testCases := map[string]struct {
-		Args []string
-		Want string
-	}{
-		"an option -o (representative value)": {
-			Args: []string{"-o", "t", "-depth", "3", "a.puml"},
-			Want: "t",
-		},
-		"no option -o (representative value)": {
-			Args: []string{"-expect", "absent", "a.puml"},
-			Want: "",
-		},
-		"-o with no argument (upper boundary value)": {
-			Args: []string{"a.puml", "-o"},
-			Want: "",
-		},
-	}
-	for name, tc := range testCases {
-		t.Run(name, func(t *testing.T) {
-			if got := outputDir(tc.Args); got != tc.Want {
-				t.Errorf("want %q, got %q", tc.Want, got)
-			}
-		})
-	}
-}
-
 // TestExamples runs the commands of every example directory and compares
 // what they print with the outputs recorded.
 func TestExamples(t *testing.T) {
-	manifests, err := filepath.Glob(filepath.Join("*", manifest))
+	manifests, err := filepath.Glob(filepath.Join("*", examplemanifest.Name))
 	if err != nil {
 		t.Fatal(err)
 	}
 	if len(manifests) == 0 {
-		t.Fatal("no example directory holds " + manifest)
+		t.Fatal("no example directory holds " + examplemanifest.Name)
 	}
 	byName := tools()
 	// The commands run in a copy of the examples, so that a command writing
@@ -314,7 +127,7 @@ func TestExamples(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			cmds, err := parseManifest(bs)
+			cmds, err := examplemanifest.Parse(bs)
 			if err != nil {
 				t.Fatalf("%s: %v", path, err)
 			}
@@ -328,7 +141,7 @@ func TestExamples(t *testing.T) {
 				if !ok {
 					t.Fatalf("%s: no tool %s", path, cmd.Tool)
 				}
-				outDir := outputDir(cmd.Args)
+				outDir := examplemanifest.OutputDir(cmd.Args)
 				if outDir != "" {
 					if err := os.RemoveAll(outDir); err != nil {
 						t.Fatal(err)
