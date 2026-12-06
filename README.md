@@ -124,7 +124,8 @@ with its `channel`, its `fields` (each a `dir`, `?` or `!`, and a `name`), its
 `guard`, its `post` and its `line`, and, for an edge of a global diagram
 made of local edges, their `origins`, each the `file` the `!include` of its
 family names, as written, and its `line` there, in the order of the local
-diagrams' moves (left out for any other edge); the end edges `ends`; the assume notes
+diagrams' moves (left out for any other edge); the end edges `ends`,
+each with its `src`, its `guard` and its `line`; the assume notes
 `assumes`; and `families`, the family of each map: the `map`, its `key` (the
 ID parameter of the promote directive) and `key_type` (the type of the IDs,
 which keys the map), the local `states` in order, the local

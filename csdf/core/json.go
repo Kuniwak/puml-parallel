@@ -205,10 +205,11 @@ type FieldDoc struct {
 	Name string `json:"name"`
 }
 
-// EndDoc is an end edge.
+// EndDoc is an end edge, Line the line it is written on (End).
 type EndDoc struct {
 	Src   string       `json:"src"`
 	Guard []FormulaDoc `json:"guard"`
+	Line  int          `json:"line"`
 }
 
 // AssumptionDoc is an assume note.
@@ -636,7 +637,7 @@ func diagramDocOf(d *Diagram) (DiagramDoc, error) {
 		if err != nil {
 			return DiagramDoc{}, fmt.Errorf("the end edge from %s: %w", e.Src, err)
 		}
-		doc.Ends = append(doc.Ends, EndDoc{Src: e.Src, Guard: guard})
+		doc.Ends = append(doc.Ends, EndDoc{Src: e.Src, Guard: guard, Line: e.Line})
 	}
 	for _, a := range d.Assumes {
 		doc.Assumes = append(doc.Assumes, AssumptionDoc{ID: a.ID, Text: a.Text})
@@ -721,7 +722,7 @@ func (doc DiagramDoc) diagram() (*Diagram, error) {
 		if err != nil {
 			return nil, fmt.Errorf("the end edge from %s: %w", ed.Src, err)
 		}
-		d.Ends = append(d.Ends, End{Src: ed.Src, Guard: guard})
+		d.Ends = append(d.Ends, End{Src: ed.Src, Guard: guard, Line: ed.Line})
 	}
 	for _, a := range doc.Assumes {
 		d.Assumes = append(d.Assumes, Assumption{ID: a.ID, Text: a.Text})
