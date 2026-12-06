@@ -2937,6 +2937,9 @@ fixed when it starts, so `replay` refuses a report whose `environment` it
 does not walk: one whose `--env` gave a function another value or a value
 the daemon's `-env` does not give, or that did not give a function the
 daemon's `-env` gives. Run `csdfreplcmd help` for the full command list.
+`csdfrepld` takes its glue as `csdfrepl` does, for every session: one of
+`-evaluator-go`, `-evaluator` and `-evaluator-module`, and `-python` for
+`-evaluator-module`; `-checks` with `-evaluator-go` is refused.
 
 ## Documentation
 

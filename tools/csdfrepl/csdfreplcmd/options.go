@@ -33,7 +33,7 @@ func NewParseOptionsFunc() cli.ParseOptionsFunc[*Options] {
 		flags.SetOutput(inout.Stderr)
 		flags.Usage = func() {
 			w := flags.Output()
-			fmt.Fprintf(w, `Usage: csdfrepl [options] <file.puml|file.png>
+			fmt.Fprint(w, `Usage: csdfrepl [options] <file.puml|file.png>
 
 Interactively explores a Composable State Diagram whose guards and posts
 are clauses (docs/SYNTAX.md, "Clauses"); a clause of the old syntax is
@@ -73,10 +73,7 @@ nothing; an -env value other than the report's, an -env of a function the
 report's --env did not give, or a report that records no environment or
 no env (one that a csdfirbmc before 3.0.0 wrote), is refused; make it again.
 
-`+tools.LiftUsage+`Given -evaluator-go, csdfrepl reads them as without it; -checks with
--evaluator-go is refused, for the Go glue's checker needs its definitions
-besides (csdfirbmc go): csdfreplweb -go-defs and -go-module take them.
-
+`+tools.LiftUsage+tools.GoGlueChecksUsage("csdfrepl")+`
 Options:
 `)
 			flags.PrintDefaults()
