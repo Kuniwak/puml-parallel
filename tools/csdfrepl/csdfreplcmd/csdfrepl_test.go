@@ -169,7 +169,15 @@ func TestEventDisplaysGolden(t *testing.T) {
 			lines := make(chan lineResult, 1)
 			lines <- lineResult{}
 			close(lines)
-			r := &repl{shown: diagram, stdout: stdout, lines: lines}
+			shown, err := core.SpellDiagram(diagram, core.AsWritten)
+			if err != nil {
+				t.Fatal(err)
+			}
+			display, err := animation.DisplayOf(diagram, shown, core.AsWritten)
+			if err != nil {
+				t.Fatal(err)
+			}
+			r := &repl{diagram: diagram, display: display, stdout: stdout, lines: lines}
 			tt.display(r)
 			if tt.prompt != "" {
 				if _, outcome, _ := r.readLine(tt.prompt); outcome != inputLine {
@@ -482,7 +490,7 @@ end note
 	}
 	out := spy.Stdout.String()
 	for _, want := range []string{
-		"Post Condition:\n  csdfbuiltin.Empty($m')\n  csdfbuiltin.Eq($k', csdfbuiltin.Int(0))\n",
+		"Post Condition:\n  csdfbuiltin.Eq($k', csdfbuiltin.Int(0))\n\nEmptied:\n  m\n",
 		"[0] put?x -> Open\n      Guard: csdfbuiltin.Notin($m, $x)\n             csdfbuiltin.Ne($x, $k)\n      Post: csdfbuiltin.Update($m', $m, $x, csdfbuiltin.Int(1))\n            csdfbuiltin.Eq($k', $x)\n",
 		"Guard:\n  csdfbuiltin.Notin($m, $x)\n  csdfbuiltin.Ne($x, $k)\n",
 		"  m = {\"1\":1}\n  k = 1\n",

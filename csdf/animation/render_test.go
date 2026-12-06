@@ -68,6 +68,36 @@ func TestRenderStateValuePrompt(t *testing.T) {
 				"Enter 2 values as a JSON array in declaration order: [<m>, <k>].\n" +
 				"\n",
 		},
+		"a post that keeps every variable, which a section lists in place of the post": {
+			source: keepingDiagram,
+			pending: func(t *testing.T, s *Session) Pending {
+				if _, err := s.EnterValues(`[0, 0]`); err != nil {
+					t.Fatal(err)
+				}
+				if err := s.Select(1); err != nil {
+					t.Fatal(err)
+				}
+				return s.Pending()
+			},
+			want: "" +
+				"State: Idle\n" +
+				"  n = 0\n" +
+				"  m = 0\n" +
+				"\n" +
+				"Guard:\n" +
+				"  (none)\n" +
+				"\n" +
+				"Post State Group:\n" +
+				"  Idle\n" +
+				"    n'\n" +
+				"    m'\n" +
+				"\n" +
+				"Kept:\n" +
+				"  n, m\n" +
+				"\n" +
+				"Enter 2 values as a JSON array in declaration order: [<n>, <m>].\n" +
+				"\n",
+		},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
@@ -77,7 +107,7 @@ func TestRenderStateValuePrompt(t *testing.T) {
 			var buf bytes.Buffer
 
 			// Execute
-			RenderStateValuePrompt(&buf, session.Diagram(), pending)
+			RenderStateValuePrompt(&buf, session.Diagram(), displayOf(t, session.Diagram()), pending)
 
 			// Assert
 			if diff := cmp.Diff(tt.want, buf.String()); diff != "" {
@@ -96,7 +126,7 @@ func TestRenderStateValuePromptShowsWhatAnInstanceOfAFamilyHolds(t *testing.T) {
 	var buf bytes.Buffer
 
 	// Execute
-	RenderStateValuePrompt(&buf, session.Diagram(), session.Pending())
+	RenderStateValuePrompt(&buf, session.Diagram(), displayOf(t, session.Diagram()), session.Pending())
 
 	// Assert
 	want := "" +
@@ -161,6 +191,27 @@ func TestRenderState(t *testing.T) {
 				"            @eq(k', x)\n" +
 				"\n",
 		},
+		"a post that keeps a variable, which a row of its own lists": {
+			source: keepingDiagram,
+			values: "[0, 0]",
+			want: "" +
+				"State: Idle\n" +
+				"\n" +
+				"Values:\n" +
+				"  n = 0\n" +
+				"  m = 0\n" +
+				"\n" +
+				"Transitions:\n" +
+				"  [0] tick -> Idle\n" +
+				"      Guard: @ne(n, 1)\n" +
+				"      Post: @eq(n', 1)\n" +
+				"      Kept: m\n" +
+				"\n" +
+				"  [1] stay -> Idle\n" +
+				"      Guard: (none)\n" +
+				"      Kept: n, m\n" +
+				"\n",
+		},
 		"a state whose only exit is an end edge, which is no deadlock": {
 			source: endingDiagram,
 			values: "[0]",
@@ -217,7 +268,7 @@ func TestRenderState(t *testing.T) {
 			var buf bytes.Buffer
 
 			// Execute
-			RenderState(&buf, session.Diagram(), state)
+			RenderState(&buf, session.Diagram(), displayOf(t, session.Diagram()), state)
 
 			// Assert
 			if diff := cmp.Diff(tt.want, buf.String()); diff != "" {
@@ -284,7 +335,7 @@ func TestRenderHelp(t *testing.T) {
 	}
 }
 
-func TestRenderStateValuePromptShouldShowTheClausesOfItsEdgeInTheDiagramGiven(t *testing.T) {
+func TestRenderStateValuePromptShouldShowTheClausesOfItsEdgeAsTheDisplayGivenWritesThem(t *testing.T) {
 	upper := func(f clause.And, _ core.Role, _ *core.Language) (clause.And, error) {
 		return clause.MapConjuncts(f, func(c clause.Formula) (clause.Formula, error) {
 			text := strings.ToUpper(ClauseText(clause.And{Conjuncts: []clause.Formula{c}}))
@@ -297,7 +348,7 @@ func TestRenderStateValuePromptShouldShowTheClausesOfItsEdgeInTheDiagramGiven(t 
 	}{
 		"the start edge": {
 			pending: func(t *testing.T, s *Session) Pending { return s.Pending() },
-			want:    []string{"Guard:\n  (none)\n", "Post Condition:\n  @EMPTY(M')\n  @EQ(K', 0)\n"},
+			want:    []string{"Guard:\n  (none)\n", "Post Condition:\n  @EQ(K', 0)\n"},
 		},
 		"an edge": {
 			pending: func(t *testing.T, s *Session) Pending {
@@ -320,11 +371,15 @@ func TestRenderStateValuePromptShouldShowTheClausesOfItsEdgeInTheDiagramGiven(t 
 			if err != nil {
 				t.Fatal(err)
 			}
+			display, err := DisplayOf(session.Diagram(), shown, upper)
+			if err != nil {
+				t.Fatal(err)
+			}
 			pending := tt.pending(t, session)
 			var buf bytes.Buffer
 
 			// Execute
-			RenderStateValuePrompt(&buf, shown, pending)
+			RenderStateValuePrompt(&buf, session.Diagram(), display, pending)
 
 			// Assert
 			for _, want := range tt.want {
@@ -334,4 +389,30 @@ func TestRenderStateValuePromptShouldShowTheClausesOfItsEdgeInTheDiagramGiven(t 
 			}
 		})
 	}
+}
+
+// keepingDiagram has an edge whose post keeps a variable and one whose post
+// keeps them all.
+const keepingDiagram = `@startuml
+state "Idle" as s0
+s0 : n ; n
+s0 : m ; m
+[*] --> s0 : @eq(n', 0) ∧ @eq(m', 0)
+s0 --> s0 : tick ; @ne(n, 1) ; @eq(n', 1) ∧ @eq(m', m)
+s0 --> s0 : stay ; ; @eq(n', n) ∧ @eq(m, m')
+@enduml
+`
+
+// displayOf is the Display of d, its clauses shown as written.
+func displayOf(t *testing.T, d *core.Diagram) *Display {
+	t.Helper()
+	shown, err := core.SpellDiagram(d, core.AsWritten)
+	if err != nil {
+		t.Fatal(err)
+	}
+	display, err := DisplayOf(d, shown, core.AsWritten)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return display
 }

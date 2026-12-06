@@ -36,12 +36,11 @@ func RenderEmptyLine(w io.Writer) {
 
 // RenderStateValuePrompt renders the prompt shown before the user enters the
 // values of the pending target state of diagram: the previous state, the
-// guard and the post of the edge pending follows as diagram writes them (its
-// clauses spelled for display, core.SpellDiagram, or the session's own), a
-// conjunct to a line, and the variables to enter, with what an instance of
-// a family's map holds.
-func RenderStateValuePrompt(w io.Writer, diagram *core.Diagram, pending Pending) {
-	guard, post := clausesOf(diagram, pending)
+// guard and the post of the edge pending follows as display shows them
+// (postRows), and the variables to enter, with what an instance of a
+// family's map holds.
+func RenderStateValuePrompt(w io.Writer, diagram *core.Diagram, display *Display, pending Pending) {
+	guard, post := display.Pending(pending)
 	if pending.Prev == nil {
 		_, _ = fmt.Fprintln(w, "State: (none)")
 	} else {
@@ -51,7 +50,7 @@ func RenderStateValuePrompt(w io.Writer, diagram *core.Diagram, pending Pending)
 	_, _ = fmt.Fprintln(w)
 
 	_, _ = fmt.Fprintln(w, "Guard:")
-	renderLabelled(w, "  ", guard)
+	renderLines(w, "  ", guard)
 	_, _ = fmt.Fprintln(w)
 
 	_, _ = fmt.Fprintln(w, "Post State Group:")
@@ -76,22 +75,13 @@ func RenderStateValuePrompt(w io.Writer, diagram *core.Diagram, pending Pending)
 	}
 	_, _ = fmt.Fprintln(w)
 
-	_, _ = fmt.Fprintln(w, "Post Condition:")
-	renderLabelled(w, "  ", post)
-	_, _ = fmt.Fprintln(w)
+	for _, row := range postRows(post, "Post Condition") {
+		_, _ = fmt.Fprintf(w, "%s:\n", row.label)
+		renderLines(w, "  ", row.lines)
+		_, _ = fmt.Fprintln(w)
+	}
 	_, _ = fmt.Fprintln(w, valuePromptInstruction(pending.Target.Vars))
 	_, _ = fmt.Fprintln(w)
-}
-
-// clausesOf are the guard and the post of the edge pending follows in
-// diagram, a diagram of the session's edges in their order: no guard and the
-// start edge's post when it follows none.
-func clausesOf(diagram *core.Diagram, pending Pending) (guard, post clause.And) {
-	if pending.Prev == nil {
-		return clause.And{}, diagram.InitPost
-	}
-	edge := Outgoing(diagram, pending.Prev.ID)[pending.Edge]
-	return edge.Guard, edge.Post
 }
 
 // valuePromptInstruction tells the user exactly how many values to enter and in
@@ -112,9 +102,10 @@ func valuePromptInstruction(vars []string) string {
 }
 
 // RenderState renders the current state, its values, its outgoing
-// transitions and its end edges (each numbered for selection), or a
-// deadlock notice if it has neither, as csdfirbmc counts a deadlock.
-func RenderState(w io.Writer, diagram *core.Diagram, state State) {
+// transitions and its end edges (each numbered for selection), their
+// clauses as display shows them (postRows), or a deadlock notice if it has
+// neither, as csdfirbmc counts a deadlock.
+func RenderState(w io.Writer, diagram *core.Diagram, display *Display, state State) {
 	edges := Outgoing(diagram, state.ID)
 	ends := EndsFrom(diagram, state.ID)
 	_, _ = fmt.Fprintf(w, "State: %s\n", state.Name)
@@ -138,16 +129,19 @@ func RenderState(w io.Writer, diagram *core.Diagram, state State) {
 	}
 	for i, edge := range edges {
 		_, _ = fmt.Fprintf(w, "  [%d] %s -> %s\n", i, edge.Event.Label(), StateName(diagram, edge.Dst))
-		renderLabelled(w, "      Guard: ", edge.Guard)
-		renderLabelled(w, "      Post: ", edge.Post)
+		lines := display.Edge(state.ID, i)
+		renderLines(w, "      Guard: ", lines.GuardLines)
+		for _, row := range postRows(lines.PostFrame, "Post") {
+			renderLines(w, "      "+row.label+": ", row.lines)
+		}
 		_, _ = fmt.Fprintln(w)
 	}
 	if len(ends) > 0 {
 		_, _ = fmt.Fprintln(w, "Ends:")
 	}
-	for i, end := range ends {
+	for i := range ends {
 		_, _ = fmt.Fprintf(w, "  [%d] end the run\n", i)
-		renderLabelled(w, "      Guard: ", end.Guard)
+		renderLines(w, "      Guard: ", display.End(state.ID, i))
 		_, _ = fmt.Fprintln(w)
 	}
 }
@@ -169,13 +163,37 @@ func encodeJSON(value any) string {
 	return string(encoded)
 }
 
-// renderLabelled renders c after label, a conjunct to a line, each after
-// the first under the first (docs/NO_BUILTIN_SYNTAX.md, Display).
-func renderLabelled(w io.Writer, label string, c clause.And) {
+// labelledLines are lines shown under a label.
+type labelledLines struct {
+	label string
+	lines []string
+}
+
+// postRows are the rows a post's frame is shown in, as the page shows them:
+// the rest under label, then the variables kept and those emptied, a row
+// each when there are any; the rest is left out when it is empty and a row
+// of variables follows.
+func postRows(f Frame, label string) []labelledLines {
+	var rows []labelledLines
+	if len(f.Unchanged) > 0 {
+		rows = append(rows, labelledLines{"Kept", []string{strings.Join(f.Unchanged, ", ")}})
+	}
+	if len(f.Emptied) > 0 {
+		rows = append(rows, labelledLines{"Emptied", []string{strings.Join(f.Emptied, ", ")}})
+	}
+	if len(rows) == 0 || len(f.RestLines) > 0 {
+		rows = append([]labelledLines{{label, f.RestLines}}, rows...)
+	}
+	return rows
+}
+
+// renderLines renders lines after label, each after the first under the
+// first (docs/NO_BUILTIN_SYNTAX.md, Display), or "(none)" when there are
+// none.
+func renderLines(w io.Writer, label string, lines []string) {
 	under := strings.Repeat(" ", utf8.RuneCountInString(label))
-	lines := ClauseLines(c)
 	if len(lines) == 0 {
-		lines = []string{ClauseText(c)}
+		lines = []string{ClauseText(clause.And{})}
 	}
 	for i, line := range lines {
 		if i == 0 {

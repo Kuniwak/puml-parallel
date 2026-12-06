@@ -20,10 +20,8 @@ type entry struct {
 	id      string
 	path    string
 	session *animation.Session
-	// shown is the session's diagram with its clauses written back as it
-	// spells them (core.SpellDiagram), which the text renders, and display
-	// how the view shows them (animation.DisplayOf).
-	shown   *core.Diagram
+	// display is how the text and the view show the clauses of the
+	// session's diagram (animation.DisplayOf).
 	display *animation.Display
 	// cleanup runs when the session is removed, after its suggester.
 	cleanup func()
@@ -168,7 +166,7 @@ func (s *Service) handleSessionNew(req Request) Response {
 		cleanup()
 		return s.errorFromErr(err)
 	}
-	e := &entry{path: req.Path, session: session, shown: shown, display: display, cleanup: cleanup}
+	e := &entry{path: req.Path, session: session, display: display, cleanup: cleanup}
 	s.nextID++
 	e.id = strconv.Itoa(s.nextID)
 	s.sessions[e.id] = e
@@ -400,7 +398,7 @@ func viewResponse(e *entry) Response {
 	view := View{}
 	if sess.Mode() == animation.ModeValues {
 		pending := sess.Pending()
-		animation.RenderStateValuePrompt(&buf, e.shown, pending)
+		animation.RenderStateValuePrompt(&buf, sess.Diagram(), e.display, pending)
 		view.Mode = "values"
 		guardLines, postFrame := e.display.Pending(pending)
 		view.Pending = &Pending{Previous: pending.Prev, Group: pending.Target, Guard: animation.ClauseText(pending.Guard), GuardLines: guardLines, Post: animation.ClauseText(pending.Post), PostFrame: postFrame, Edge: pending.Edge, Determined: animation.Determined(pending)}
@@ -428,7 +426,7 @@ func viewResponse(e *entry) Response {
 		view.Families = familiesOf(sess.Diagram(), current)
 	} else {
 		current, _ := sess.Current()
-		animation.RenderState(&buf, e.shown, current)
+		animation.RenderState(&buf, sess.Diagram(), e.display, current)
 		view.Mode = "command"
 		view.State = &current
 		view.Families = familiesOf(sess.Diagram(), current)
