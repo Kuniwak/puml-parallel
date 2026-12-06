@@ -19,7 +19,7 @@ Services
 | Service | Requests | Example glues |
 |---|---|---|
 | `evaluation` | `guard`, `post`, optionally `lift`, `term` | Python (the reference), Go |
-| `proof` | `define`, `prelude` | Isabelle and Lean (`csdfglue-isabelle`, `csdfglue-lean`) |
+| `proof` | `define`, `defs` | Isabelle and Lean (`csdfglue-isabelle`, `csdfglue-lean`) |
 | `rendering` | `render`, and `lift` of every marker | Python, Go; Japanese and English (natural language, no evaluation) |
 
 A glue declares the services it provides in the answer to hello:
@@ -281,15 +281,18 @@ the builtins it already defines; it writes no lifted form of an atom
 ### The reference proof glue
 
 `csdfglue-isabelle [DEFS]` and `csdfglue-lean [DEFS]` are the proof glues
-of Isabelle and Lean, Go commands (csdf/proofglue), each naming its prover as its
-`language` in hello and providing `proof` and `rendering`. Each answers
+of Isabelle and Lean, Go commands (csdf/proofglue) calling csdf/obligationir, each naming its prover as its
+`language` in hello and providing `proof`, `rendering` and `emit`. Each answers
 `define` of an atom with the atom's text, each hole replaced by the name in
 `params` of the argument it reads, so the atoms of the diagram are written
 in the prover's language; of a function with its call, the function of
 that name applied to `params`; and of a type with `null`. It answers
-`prelude` with DEFS verbatim, the empty text without DEFS, which the tool
-puts after the skeleton's value type and builtins
-(docs/GLUE_COMMANDS.md, Proof definitions). It checks no text is a term
+`defs` with DEFS verbatim, a theory or module of its own under its base
+name, `{}` without DEFS; the skeleton imports it, and it imports the base
+theory of the value type and the builtins (docs/GLUE_COMMANDS.md, Proof
+definitions). It answers `emit` with the model of the diagram as a theory
+on which invariants are proved (docs/GLUE_COMMANDS.md, Emitted theories).
+It checks no text is a term
 of the prover's language, and parses no DEFS: the prover does when it
 reads the skeleton.
 
@@ -347,18 +350,24 @@ two sets are compared within that range. A sample the prover cannot
 evaluate is skipped and reported, not an error. The two must agree on
 every other sample. Agreement on samples is a test, not a proof.
 
+The prover evaluates through its own means, Isabelle's code generator
+(`value`) and Lean's `#eval`, in a theory the test writes importing the
+skeleton; no glue request serves it, since a proof glue provides no
+evaluation, and the test runs the prover as the provers' checks do.
+
 
 Versioning
 ----------
 
-Every request here but `prelude` is optional and every hello field added
+Every request here but `defs` is optional and every hello field added
 has a default: a glue answering none of them answers protocol 3
 unchanged, and a tool not sending them works with any glue. The protocol
 stays 3.
 
-`prelude` is required of every glue providing `proof`, and is not listed
+`defs` is required of every glue providing `proof`, and is not listed
 in `supports`: an obligation tool given a proof glue asks it once before
 writing anything, and refuses a glue that answers it with an error, exit
-status 2. A proof glue that does not answer `prelude` therefore breaks,
-so `prelude` lands in the major release (docs/GLUE_COMMANDS.md, Proof
-definitions); the other requests here land in minor releases.
+status 2. A proof glue answering `prelude` and not `defs` breaks, and a
+DEFS with no header is not a theory, so `defs` lands in a major release
+(docs/GLUE_COMMANDS.md, Proof definitions); the other requests here land
+in minor releases.
