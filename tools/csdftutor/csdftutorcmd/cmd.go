@@ -48,7 +48,7 @@ func newMainFunc(render csdfreplwebcmd.RenderSVG, chooseEngine func(*Options) en
 		if err != nil {
 			return err
 		}
-		kit, err := replweb.KitOf(engine)
+		kit, err := replweb.KitOf(engine, replweb.BundledScripts())
 		if err != nil {
 			return fmt.Errorf("csdftutorcmd: %w", err)
 		}

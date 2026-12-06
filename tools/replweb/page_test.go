@@ -18,7 +18,7 @@ import (
 func writeTestPage(t *testing.T, page Page) string {
 	t.Helper()
 	var buf bytes.Buffer
-	if err := WriteStaticPage(&buf, page, testEngine); err != nil {
+	if err := WriteStaticPage(&buf, page, testEngine, BundledScripts()); err != nil {
 		t.Fatal(err)
 	}
 	return buf.String()
@@ -36,7 +36,7 @@ var testEngine = Engine{WasmGz: func() []byte {
 
 func TestKitOfRefusesAnEngineWithoutItsWasmExec(t *testing.T) {
 	// Execute
-	_, err := KitOf(Engine{WasmGz: testEngine.WasmGz})
+	_, err := KitOf(Engine{WasmGz: testEngine.WasmGz}, BundledScripts())
 
 	// Assert
 	if err == nil || !strings.Contains(err.Error(), "wasm_exec.js") {

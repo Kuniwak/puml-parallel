@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"html"
 	"io"
+	"io/fs"
 	"path"
 	"path/filepath"
 	"strings"
@@ -26,10 +27,20 @@ var assets embed.FS
 // them: each puts what it defines in globalThis.CSDFREPL, which those
 // after it read. The page of csdfreplweb runs page.js after them.
 var appScripts = []string{
-	"assets/words.js", "assets/transport.js", "assets/session.js", "assets/targets.js",
-	"assets/dom.js", "assets/values.js", "assets/clauses.js", "assets/editors.js",
-	"assets/controls.js", "assets/history.js", "assets/drawing.js", "assets/views.js",
-	"assets/app.js",
+	"words.js", "transport.js", "session.js", "targets.js",
+	"dom.js", "values.js", "clauses.js", "editors.js",
+	"controls.js", "history.js", "drawing.js", "views.js",
+	"app.js",
+}
+
+// BundledScripts are the scripts of a page csdfreplweb carries, by name
+// (app.js, worker.js, ...), as KitOf and WriteStaticPage read them.
+func BundledScripts() fs.FS {
+	scripts, err := fs.Sub(assets, "assets")
+	if err != nil {
+		panic(fmt.Sprintf("replweb.BundledScripts: %v", err))
+	}
+	return scripts
 }
 
 // Engine is the exploration engine a page carries: the gzipped WebAssembly
@@ -214,36 +225,36 @@ type Kit struct {
 // version go.mod names.
 func BundledWasmExec() ([]byte, error) { return assets.ReadFile("assets/wasm_exec.js") }
 
-// KitOf is the kit of a page carrying engine.
-func KitOf(engine Engine) (Kit, error) {
+// KitOf is the kit of a page carrying engine, its scripts read from scripts.
+func KitOf(engine Engine, scripts fs.FS) (Kit, error) {
 	kit := Kit{Engine: base64.StdEncoding.EncodeToString(engine.WasmGz)}
 	if engine.Glue == nil {
 		return Kit{}, errors.New("replweb.KitOf: the engine has no wasm_exec.js to run it")
 	}
-	worker, err := assets.ReadFile("assets/worker.js")
+	worker, err := fs.ReadFile(scripts, "worker.js")
 	if err != nil {
 		return Kit{}, err
 	}
 	kit.Worker = string(engine.Glue) + "\n" + string(worker)
-	for path, field := range map[string]*string{
-		"assets/style.css":   &kit.CSS,
-		"assets/messages.js": &kit.Messages,
-	} {
-		bs, err := assets.ReadFile(path)
+	css, err := assets.ReadFile("assets/style.css")
+	if err != nil {
+		return Kit{}, err
+	}
+	kit.CSS = string(css)
+	messages, err := fs.ReadFile(scripts, "messages.js")
+	if err != nil {
+		return Kit{}, err
+	}
+	kit.Messages = string(messages)
+	var app []string
+	for _, name := range appScripts {
+		bs, err := fs.ReadFile(scripts, name)
 		if err != nil {
 			return Kit{}, err
 		}
-		*field = string(bs)
+		app = append(app, string(bs))
 	}
-	var scripts []string
-	for _, path := range appScripts {
-		bs, err := assets.ReadFile(path)
-		if err != nil {
-			return Kit{}, err
-		}
-		scripts = append(scripts, string(bs))
-	}
-	kit.Scripts = strings.Join(scripts, "\n")
+	kit.Scripts = strings.Join(app, "\n")
 	return kit, nil
 }
 
@@ -305,24 +316,24 @@ func WriteAnimator(w io.Writer, page Page) error {
 
 // WriteStaticPage writes the page as one HTML file that needs nothing but a
 // browser: it carries the engine, compiled to WebAssembly, which holds the
-// session in the browser.
-func WriteStaticPage(w io.Writer, page Page, engine Engine) error {
-	if err := writePage(w, page, engine); err != nil {
+// session in the browser, and its scripts, read from scripts.
+func WriteStaticPage(w io.Writer, page Page, engine Engine, scripts fs.FS) error {
+	if err := writePage(w, page, engine, scripts); err != nil {
 		return fmt.Errorf("replweb.WriteStaticPage: %w", err)
 	}
 	return nil
 }
 
-func writePage(w io.Writer, page Page, engine Engine) error {
+func writePage(w io.Writer, page Page, engine Engine, scripts fs.FS) error {
 	encoded, err := ConfigOf(page)
 	if err != nil {
 		return err
 	}
-	kit, err := KitOf(engine)
+	kit, err := KitOf(engine, scripts)
 	if err != nil {
 		return err
 	}
-	pageScript, err := assets.ReadFile("assets/page.js")
+	pageScript, err := fs.ReadFile(scripts, "page.js")
 	if err != nil {
 		return err
 	}
