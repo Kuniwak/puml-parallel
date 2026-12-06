@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/markers"
 )
 
 // Lift is the FORM source spells, its arguments primed as primed says: a
@@ -58,8 +59,8 @@ func (e *MarkerError) Error() string {
 	return fmt.Sprintf("the atom %q calls %s, which is no marker of the Go glue: want %s", e.Atom, e.Call, e.Want)
 }
 
-// Signature is the shape of a marker of c, as an error names it.
-func (c Construct) Signature() string {
+// signature is the shape of a marker of c, as an error names it.
+func signature(c Construct) string {
 	words := make([]string, len(c.Shapes))
 	for i, s := range c.Shapes {
 		words[i] = strings.ToUpper(string(s))
@@ -109,16 +110,16 @@ func checkCall(call *ast.CallExpr, spelling string, asArgument map[*ast.CallExpr
 	names := Package + "." + namesSpelling + "(HOLE, ...), the argument of a construct"
 	pairs := Package + "." + pairsSpelling + "(" + Package + "." + namesSpelling + "(HOLE, HOLE), ...), the argument of a construct"
 	if c, ok := ConstructBySpelling(spelling); ok {
-		shapes, ok := c.shapes(len(call.Args))
+		shapes, ok := c.FlatShapes(len(call.Args))
 		if !ok || call.Ellipsis.IsValid() {
-			return c.Signature(), true
+			return signature(c), true
 		}
-		if fixed, ok := c.bindingsAt(); ok {
+		if fixed, ok := c.BindingsAt(); ok {
 			seen := map[int]bool{}
 			for i := fixed; i < len(call.Args); i += 2 {
 				h, ok := hole(call.Args[i])
 				if ok && seen[h] {
-					return c.Signature() + ", each hole bound once", true
+					return signature(c) + ", each hole bound once", true
 				}
 				seen[h] = true
 			}
@@ -127,11 +128,11 @@ func checkCall(call *ast.CallExpr, spelling string, asArgument map[*ast.CallExpr
 			switch shapes[i] {
 			case ShapeString:
 				if !isString(a) {
-					return c.Signature(), true
+					return signature(c), true
 				}
 			case ShapeHole:
 				if _, ok := hole(a); !ok {
-					return c.Signature(), true
+					return signature(c), true
 				}
 			case ShapeHoles, ShapePairs:
 				want := namesSpelling
@@ -140,7 +141,7 @@ func checkCall(call *ast.CallExpr, spelling string, asArgument map[*ast.CallExpr
 				}
 				arg, s, ok := packageCall(a)
 				if !ok || s != want {
-					return c.Signature(), true
+					return signature(c), true
 				}
 				asArgument[arg] = true
 			}
@@ -294,7 +295,7 @@ func (l *lifter) construct(e ast.Expr) Form {
 		panic(notAMarker{})
 	}
 	if c.Term {
-		panic(notAMarker{want: c.Signature() + ", a TERM, where a TERM stands"})
+		panic(notAMarker{want: signature(c) + ", a TERM, where a TERM stands"})
 	}
 	return l.arguments(c, e)
 }
@@ -305,7 +306,7 @@ func (l *lifter) arguments(c Construct, e ast.Expr) Form {
 	if call.Ellipsis.IsValid() {
 		panic(notAMarker{})
 	}
-	shapes, ok := c.shapes(len(call.Args))
+	shapes, ok := c.FlatShapes(len(call.Args))
 	if !ok {
 		panic(notAMarker{})
 	}
@@ -326,29 +327,10 @@ func (l *lifter) arguments(c Construct, e ast.Expr) Form {
 			args[i] = l.form(a)
 		}
 	}
-	if fixed, ok := c.bindingsAt(); ok {
-		args = l.bindings(args, fixed)
+	if fixed, ok := c.BindingsAt(); ok {
+		args = markers.Bindings(args, fixed, l.primed)
 	}
-	if c.Fields == nil {
-		return Form{c.Name: args}
-	}
-	fields := map[string]any{}
-	for i, f := range c.Fields {
-		fields[f] = args[i]
-	}
-	return Form{c.Name: fields}
-}
-
-// bindings are args, from the index fixed a HOLE and a TERM for each
-// binding, with those as the list of bindings in their place, each hole
-// primed as the atom's argument is.
-func (l *lifter) bindings(args []any, fixed int) []any {
-	bs := []any{}
-	for i := fixed; i+1 < len(args); i += 2 {
-		h := args[i].(int)
-		bs = append(bs, map[string]any{"hole": h, "primed": h < len(l.primed) && l.primed[h], "term": args[i+1]})
-	}
-	return append(slices.Clone(args[:fixed]), bs)
+	return markers.Form(c, args)
 }
 
 func hole(e ast.Expr) (int, bool) {

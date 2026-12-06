@@ -19,6 +19,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/ident"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/markers"
 	"github.com/Kuniwak/puml-parallel/v14/csdfbmc/constructs"
 )
 
@@ -79,31 +80,8 @@ func normal(x any) (any, error) {
 	return out, nil
 }
 
-// Index is the index of an argument i, a FORM's INDEX.
-func Index(i any) (int, error) {
-	var n int
-	switch i := i.(type) {
-	case int:
-		n = i
-	case float64:
-		if i != float64(int(i)) {
-			return 0, fmt.Errorf("%v is not the index of an argument", i)
-		}
-		n = int(i)
-	case json.Number:
-		m, err := strconv.Atoi(string(i))
-		if err != nil {
-			return 0, fmt.Errorf("%v is not the index of an argument", i)
-		}
-		n = m
-	default:
-		return 0, fmt.Errorf("%v is not the index of an argument", i)
-	}
-	if n < 0 {
-		return 0, fmt.Errorf("%d is not the index of an argument", n)
-	}
-	return n, nil
-}
+// Index is the index of an argument i, a FORM's INDEX (markers.Index).
+func Index(i any) (int, error) { return markers.Index(i) }
 
 // Lifted is diagram, as csdfpromote -format json prints it, with every atom
 // holding a marker read through g as the conjuncts the builtins of the same

@@ -41,14 +41,12 @@ package gomarkers
 import (
 	"bytes"
 	"encoding/json"
-	"fmt"
 	"reflect"
 	"regexp"
-	"slices"
 	"strconv"
 	"strings"
 
-	"github.com/Kuniwak/puml-parallel/v14/csdfbmc/constructs"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/markers"
 )
 
 // Language is the language of the Go glue; Markers the version of the
@@ -65,60 +63,29 @@ var Reads = []string{"1", "2"}
 // through.
 const Package = "csdfbuiltin"
 
-// Shape is the shape of an argument of a construct: a TERM; a STRING, a
-// name written as a string; a HOLE, an argument; HOLES, csdfbuiltin.Names
-// of them; PAIRS, csdfbuiltin.Pairs of csdfbuiltin.Names of two; a FORM;
-// BINDINGS, the last shape of a construct, a HOLE and a TERM for each
+// Shape is the shape of an argument of a construct (markers.Shape): HOLES
+// are csdfbuiltin.Names of holes, PAIRS csdfbuiltin.Pairs of
+// csdfbuiltin.Names of two, and BINDINGS a HOLE and a TERM for each
 // binding, as arguments of the construct's own.
-type Shape string
+type Shape = markers.Shape
 
 const (
-	ShapeTerm     Shape = "term"
-	ShapeString   Shape = "string"
-	ShapeHole     Shape = "hole"
-	ShapeHoles    Shape = "holes"
-	ShapePairs    Shape = "pairs"
-	ShapeForm     Shape = "form"
-	ShapeBindings Shape = "bindings"
+	ShapeTerm     = markers.ShapeTerm
+	ShapeString   = markers.ShapeString
+	ShapeHole     = markers.ShapeHole
+	ShapeHoles    = markers.ShapeHoles
+	ShapePairs    = markers.ShapePairs
+	ShapeForm     = markers.ShapeForm
+	ShapeBindings = markers.ShapeBindings
 )
 
-// Construct is a construct as the markers spell it: its name in a FORM, the
-// function of the marker package spelling it, the shapes of its arguments
-// in order, and, when it takes more, the shape of the rest (Rest, "" for
-// none) and how many of them at least. Its FORM holds the arguments as a
-// list, or, given Fields, as an object of those keys in order. Evaluable
-// says whether a glue can evaluate it; the tools evaluate every one. Term
-// says it is a TERM, spelled where a TERM stands, not a FORM.
-type Construct struct {
-	Term      bool
-	Name      string
-	Spelling  string
-	Shapes    []Shape
-	Rest      Shape
-	Least     int
-	Fields    []string
-	Evaluable bool
-}
+// Construct is a construct as the markers spell it, its Spelling the
+// function of the marker package spelling it (markers.Construct).
+type Construct = markers.Construct
 
 // Constructs are the constructs of the table every glue's markers read
 // (csdfbmc/constructs), in its order, spelled as the Go glue spells them.
-var Constructs = constructsOf(constructs.Rows())
-
-func constructsOf(rows []constructs.Row) []Construct {
-	out := make([]Construct, len(rows))
-	for i, r := range rows {
-		spelling, ok := r.Spellings[Language]
-		if !ok {
-			panic(fmt.Sprintf("gomarkers: the table of the constructs spells %s in no Go", r.Name))
-		}
-		shapes := make([]Shape, len(r.Shapes))
-		for j, sh := range r.Shapes {
-			shapes[j] = Shape(sh)
-		}
-		out[i] = Construct{Term: r.Term, Name: r.Name, Spelling: spelling, Shapes: shapes, Rest: Shape(r.Rest), Least: r.Least, Fields: r.Fields, Evaluable: r.Evaluable}
-	}
-	return out
-}
+var Constructs = markers.Table(Language)
 
 // namesSpelling and pairsSpelling are the functions of the marker package
 // spelling HOLES and PAIRS; neither is a construct.
@@ -129,55 +96,12 @@ const (
 
 // ConstructByName is the construct of the name name in a FORM; ok is false
 // for a name of no construct.
-func ConstructByName(name string) (Construct, bool) {
-	i := slices.IndexFunc(Constructs, func(c Construct) bool { return c.Name == name })
-	if i < 0 {
-		return Construct{}, false
-	}
-	return Constructs[i], true
-}
+func ConstructByName(name string) (Construct, bool) { return markers.ByName(Constructs, name) }
 
 // ConstructBySpelling is the construct the marker package's function
 // spelling spells; ok is false for a function of no construct.
 func ConstructBySpelling(spelling string) (Construct, bool) {
-	i := slices.IndexFunc(Constructs, func(c Construct) bool { return c.Spelling == spelling })
-	if i < 0 {
-		return Construct{}, false
-	}
-	return Constructs[i], true
-}
-
-// shapes are the shapes of n arguments of c, the BINDINGS a HOLE and a
-// TERM for each binding; ok is false when c takes no n arguments.
-func (c Construct) shapes(n int) ([]Shape, bool) {
-	if fixed, ok := c.bindingsAt(); ok {
-		if n-fixed < 2 || (n-fixed)%2 != 0 {
-			return nil, false
-		}
-		out := slices.Clone(c.Shapes[:fixed])
-		for len(out) < n {
-			out = append(out, ShapeHole, ShapeTerm)
-		}
-		return out, true
-	}
-	if c.Rest == "" && n == len(c.Shapes) || c.Rest != "" && n >= len(c.Shapes)+c.Least {
-		out := slices.Clone(c.Shapes)
-		for len(out) < n {
-			out = append(out, c.Rest)
-		}
-		return out, true
-	}
-	return nil, false
-}
-
-// bindingsAt is the index of the BINDINGS of c, its last shape; ok is
-// false for a construct of none.
-func (c Construct) bindingsAt() (int, bool) {
-	n := len(c.Shapes)
-	if n == 0 || c.Shapes[n-1] != ShapeBindings {
-		return 0, false
-	}
-	return n - 1, true
+	return markers.BySpelling(Constructs, spelling)
 }
 
 // Form is a FORM of the protocol (docs/NO_BUILTIN_SYNTAX.md, Requests), as

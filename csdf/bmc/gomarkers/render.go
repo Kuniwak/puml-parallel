@@ -6,12 +6,12 @@ import (
 	"go/ast"
 	"go/parser"
 	"go/token"
-	"reflect"
 	"slices"
 	"strconv"
 	"strings"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/markers"
 )
 
 // Render is the source spelling form, each hole as the name _N.
@@ -55,31 +55,16 @@ func Render(form any) (string, error) {
 // call is the marker of c over args, the arguments of form.
 func call(c Construct, args any, form any) (string, error) {
 	name := c.Name
-	var as []any
-	var err error
-	if c.Fields == nil {
-		if as, err = list(args); err != nil {
-			return "", err
-		}
-	} else {
-		obj, ok := args.(map[string]any)
-		if !ok {
-			return "", fmt.Errorf("gomarkers.Render: the construct %s takes an object of %s, not %v", name, strings.Join(c.Fields, ", "), args)
-		}
-		for _, f := range c.Fields {
-			a, ok := obj[f]
-			if !ok {
-				return "", fmt.Errorf("gomarkers.Render: the construct %s has no %s: %v", name, f, args)
-			}
-			as = append(as, a)
+	as, err := markers.Arguments(c, args)
+	if err != nil {
+		return "", fmt.Errorf("gomarkers.Render: %w", err)
+	}
+	if fixed, ok := c.BindingsAt(); ok && len(as) == fixed+1 {
+		if as, err = markers.FlatBindings(as, fixed); err != nil {
+			return "", fmt.Errorf("gomarkers.Render: %w", err)
 		}
 	}
-	if fixed, ok := c.bindingsAt(); ok && len(as) == fixed+1 {
-		if as, err = flatBindings(as, fixed); err != nil {
-			return "", err
-		}
-	}
-	shapes, ok := c.shapes(len(as))
+	shapes, ok := c.FlatShapes(len(as))
 	if !ok {
 		return "", fmt.Errorf("gomarkers.Render: the construct %s takes no %d arguments: %v", name, len(as), form)
 	}
@@ -90,24 +75,6 @@ func call(c Construct, args any, form any) (string, error) {
 		}
 	}
 	return Package + "." + c.Spelling + "(" + strings.Join(written, ", ") + ")", nil
-}
-
-// flatBindings are as, its argument fixed the list of bindings, with each
-// binding a HOLE and a TERM in its place.
-func flatBindings(as []any, fixed int) ([]any, error) {
-	bs, err := list(as[fixed])
-	if err != nil {
-		return nil, err
-	}
-	out := slices.Clone(as[:fixed])
-	for _, b := range bs {
-		obj, ok := b.(map[string]any)
-		if !ok {
-			return nil, fmt.Errorf("gomarkers.Render: a binding is an object of hole, primed and term, not %v", b)
-		}
-		out = append(out, obj["hole"], obj["term"])
-	}
-	return out, nil
 }
 
 func renderArg(s Shape, a any) (string, error) {
@@ -279,26 +246,9 @@ func holeOf(i any) (string, error) {
 // Index is the index of an argument i is, an int or a number as
 // encoding/json decodes it.
 func Index(i any) (int, error) {
-	var n int
-	switch i := i.(type) {
-	case int:
-		n = i
-	case float64:
-		if i != float64(int(i)) {
-			return 0, fmt.Errorf("gomarkers: %v is not the index of an argument", i)
-		}
-		n = int(i)
-	case json.Number:
-		m, err := strconv.Atoi(string(i))
-		if err != nil {
-			return 0, fmt.Errorf("gomarkers: %v is not the index of an argument", i)
-		}
-		n = m
-	default:
-		return 0, fmt.Errorf("gomarkers: %v is not the index of an argument", i)
-	}
-	if n < 0 {
-		return 0, fmt.Errorf("gomarkers: %d is not the index of an argument", n)
+	n, err := markers.Index(i)
+	if err != nil {
+		return 0, fmt.Errorf("gomarkers: %w", err)
 	}
 	return n, nil
 }
@@ -347,25 +297,18 @@ func texts(x any) ([]string, error) {
 }
 
 func onlyKey(form any) (string, any, error) {
-	obj, ok := form.(map[string]any)
-	if !ok || len(obj) != 1 {
-		return "", nil, fmt.Errorf("gomarkers.Render: a form or a term is an object of one key, not %v", form)
+	k, v, err := markers.OnlyKey(form)
+	if err != nil {
+		return "", nil, fmt.Errorf("gomarkers.Render: %w", err)
 	}
-	for k, v := range obj {
-		return k, v, nil
-	}
-	panic("unreachable")
+	return k, v, nil
 }
 
 // list is x, a list of a form, as a []any.
 func list(x any) ([]any, error) {
-	v := reflect.ValueOf(x)
-	if x == nil || v.Kind() != reflect.Slice {
-		return nil, fmt.Errorf("gomarkers.Render: the arguments of a construct are a list, not %v", x)
-	}
-	out := make([]any, v.Len())
-	for i := range out {
-		out[i] = v.Index(i).Interface()
+	out, err := markers.List(x)
+	if err != nil {
+		return nil, fmt.Errorf("gomarkers.Render: %w", err)
 	}
 	return out, nil
 }
