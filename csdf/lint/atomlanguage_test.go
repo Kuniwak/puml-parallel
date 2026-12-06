@@ -128,6 +128,11 @@ func TestAtomLanguageUncheckedRuleSaysOnceOfAFileWithAtomsThatTheyAreNotChecked(
 			want: []lint.Finding{{File: "a.puml", StartLine: 4, EndLine: 4, RuleID: "atom-language-unchecked", Severity: lint.SeverityHint,
 				Message: "The atoms are not checked against the lean language: the lean glue does not answer lint, so atom-not-in-language does not run on them."}},
 		},
+		"atoms of a diagram in the post mode next-state-func, of no edge": {
+			source: "@startuml\n' CSDF-POST-MODE next-state-func\nstate \"s0\" as s0\ns0 : n ; Nat\n[*] --> s0 : Init\ns0 --> s0 : a ; $n > 0 ; Dec\n@enduml\n",
+			want: []lint.Finding{{File: "a.puml", StartLine: 5, EndLine: 5, RuleID: "atom-language-unchecked", Severity: lint.SeverityHint,
+				Message: "The atoms are not checked against the lean language: the lean glue does not answer lint, so atom-not-in-language does not run on them."}},
+		},
 		"no atom": {
 			source: "@startuml\nstate \"s0\" as s0\n[*] --> s0\ns0 --> s0 : a\n@enduml\n",
 			want:   nil,
@@ -143,21 +148,6 @@ func TestAtomLanguageUncheckedRuleSaysOnceOfAFileWithAtomsThatTheyAreNotChecked(
 				t.Errorf("findings mismatch (-want +got):\n%s", diff)
 			}
 		})
-	}
-}
-
-func TestAtomLanguageUncheckedRuleSaysOnceOfADiagramInThePostModeNextStateFunc(t *testing.T) {
-	// Setup: a file-wide finding, of no edge, whatever the post mode.
-	source := "@startuml\n' CSDF-POST-MODE next-state-func\nstate \"s0\" as s0\ns0 : n ; Nat\n[*] --> s0 : Init\ns0 --> s0 : a ; $n > 0 ; Dec\n@enduml\n"
-
-	// Execute
-	findings := lint.Run([]lint.Rule{lint.AtomLanguageUncheckedRule{Language: "lean"}}, mustInput(t, "a.puml", []byte(source), coreio.NoLift))
-
-	// Assert
-	want := []lint.Finding{{File: "a.puml", StartLine: 5, EndLine: 5, RuleID: "atom-language-unchecked", Severity: lint.SeverityHint,
-		Message: "The atoms are not checked against the lean language: the lean glue does not answer lint, so atom-not-in-language does not run on them."}}
-	if diff := cmp.Diff(want, findings); diff != "" {
-		t.Errorf("findings mismatch (-want +got):\n%s", diff)
 	}
 }
 

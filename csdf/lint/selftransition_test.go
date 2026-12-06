@@ -6,18 +6,29 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/lint"
 )
 
-func TestDefaultRulesHoldNoSelfTransitionPostBreaksGuard(t *testing.T) {
-	for _, r := range lint.DefaultRules() {
-		if r.ID() == "self-transition-post-breaks-guard" {
-			t.Error("self-transition-post-breaks-guard is a default rule; no glue can judge that a post keeps a guard")
-		}
+func TestDefaultRulesHoldARuleOrNot(t *testing.T) {
+	testCases := map[string]struct {
+		ID   string
+		Want bool
+	}{
+		"self-transition-repeatable": {ID: "self-transition-repeatable", Want: true},
+		"no self-transition-post-breaks-guard; no glue can judge that a post keeps a guard":     {ID: "self-transition-post-breaks-guard", Want: false},
+		"no self-transition-divergence; csdflivelockfree says whether a tau cycle is reachable": {ID: "self-transition-divergence", Want: false},
 	}
-}
+	for name, tc := range testCases {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			got := false
+			for _, r := range lint.DefaultRules() {
+				if r.ID() == tc.ID {
+					got = true
+				}
+			}
 
-func TestDefaultRulesHoldNoSelfTransitionDivergence(t *testing.T) {
-	for _, r := range lint.DefaultRules() {
-		if r.ID() == "self-transition-divergence" {
-			t.Error("self-transition-divergence is a default rule; csdflivelockfree says whether a tau cycle is reachable")
-		}
+			// Assert
+			if got != tc.Want {
+				t.Errorf("want %s a default rule %v, got %v", tc.ID, tc.Want, got)
+			}
+		})
 	}
 }

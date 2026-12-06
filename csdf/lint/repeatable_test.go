@@ -52,12 +52,3 @@ func TestSelfTransitionRepeatableRule(t *testing.T) {
 		})
 	}
 }
-
-func TestDefaultRulesHoldSelfTransitionRepeatable(t *testing.T) {
-	for _, r := range lint.DefaultRules() {
-		if r.ID() == "self-transition-repeatable" {
-			return
-		}
-	}
-	t.Error("self-transition-repeatable is not a default rule")
-}
