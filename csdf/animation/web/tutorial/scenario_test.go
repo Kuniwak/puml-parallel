@@ -1,4 +1,4 @@
-package csdftutorcmd
+package tutorial
 
 import (
 	"os"

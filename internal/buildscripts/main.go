@@ -1,6 +1,6 @@
 // Command buildscripts compiles the scripts of the web pages from their
 // TypeScript by the tsc -tsc-cmd names, and writes them into the directory
-// -o names: those of a tutorial (csdftutorcmd.ScriptSources), which hold
+// -o names: those of a tutorial (tutorial.ScriptSources), which hold
 // those of a page of csdfreplweb (web.ScriptSources). A release runs it before building
 // csdfreplweb and csdftutor with the embedscripts tag, which embeds what it
 // writes into csdf/animation/web/scriptload/embedded.
@@ -14,8 +14,8 @@ import (
 	"path/filepath"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web/scriptload"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web/tutorial"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
-	"github.com/Kuniwak/puml-parallel/v14/tools/csdftutor/csdftutorcmd"
 )
 
 func main() {
@@ -33,7 +33,7 @@ func main() {
 }
 
 func run(out string, tscCmd []string) error {
-	scripts, err := scriptload.Tsc{Cmd: tscCmd, Sources: csdftutorcmd.ScriptSources()}.Source()()
+	scripts, err := scriptload.Tsc{Cmd: tscCmd, Sources: tutorial.ScriptSources()}.Source()()
 	if err != nil {
 		return err
 	}

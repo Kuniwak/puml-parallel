@@ -13,6 +13,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web/engineload"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web/scriptload"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web/tutorial"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
@@ -28,9 +29,9 @@ func NewMainFunc() cli.MainFunc[*Options] {
 
 // ScriptsOf is the Source of the scripts a tutorial carries: the ones the
 // binary embeds, else those the tsc tscCmd names compiles from
-// ScriptSources, kept under cacheDir.
+// tutorial.ScriptSources, kept under cacheDir.
 func ScriptsOf(tscCmd []string, cacheDir string) scriptload.Source {
-	return scriptload.Choose(scriptload.Embedded(), scriptload.Tsc{Cmd: tscCmd, Sources: ScriptSources(), CacheDir: cacheDir}.Source())
+	return scriptload.Choose(scriptload.Embedded(), scriptload.Tsc{Cmd: tscCmd, Sources: tutorial.ScriptSources(), CacheDir: cacheDir}.Source())
 }
 
 func newMainFunc(render csdfreplwebcmd.RenderSVG, chooseEngine func(*Options) engineload.Source, chooseScripts func(*Options) scriptload.Source) cli.MainFunc[*Options] {
@@ -42,7 +43,7 @@ func newMainFunc(render csdfreplwebcmd.RenderSVG, chooseEngine func(*Options) en
 			fmt.Fprintln(inout.Stdout, version.Version)
 			return nil
 		}
-		s, err := ReadScenario(opts.Scenario)
+		s, err := tutorial.ReadScenario(opts.Scenario)
 		if err != nil {
 			return fmt.Errorf("csdftutorcmd: %w", err)
 		}
@@ -66,7 +67,7 @@ func newMainFunc(render csdfreplwebcmd.RenderSVG, chooseEngine func(*Options) en
 		if err != nil {
 			return fmt.Errorf("csdftutorcmd: %w", err)
 		}
-		return WriteTutorial(inout.Stdout, s, opts.Language, pages, kit, scripts)
+		return tutorial.WriteTutorial(inout.Stdout, s, opts.Language, pages, kit, scripts)
 	}
 }
 
@@ -74,7 +75,7 @@ func newMainFunc(render csdfreplwebcmd.RenderSVG, chooseEngine func(*Options) en
 // file explored, drawn by render, of its prose when it is a twin, whose
 // source and clauses, in the language of the tutorial, it shows too, its
 // diagrams lifted through the glues opts names, started by inout.
-func pageOf(files DiagramFiles, opts *Options, render csdfreplwebcmd.RenderSVG, inout *cli.ProcInout) (web.Page, error) {
+func pageOf(files tutorial.DiagramFiles, opts *Options, render csdfreplwebcmd.RenderSVG, inout *cli.ProcInout) (web.Page, error) {
 	var page web.Page
 	var d *core.Diagram
 	err := tools.WithLift(opts.Glue, inout, func(lift coreio.Lift) error {

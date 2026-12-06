@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import path from "node:path";
 import { createRequire } from "node:module";
-import { tutorialOf, open, closeAll, waitFor, one, all, ROOT, type PageWindow } from "../../../../../csdf/animation/web/assets/test/harness.mts";
+import { tutorialOf, open, closeAll, waitFor, one, all, ROOT, type PageWindow } from "../../../assets/test/harness.mts";
 
 // tutorial.ts is a script of the page, which Node's CommonJS loads with
 // what it exports for the tests.
@@ -14,8 +14,8 @@ type TutorialWindow = PageWindow & { csdftutor: NonNullable<typeof csdftutor> };
 
 test.afterEach(closeAll);
 
-const SCENARIO = "tools/csdftutor/csdftutorcmd/testdata/scenario.json";
-const RENDER = path.join(ROOT, "tools/csdftutor/csdftutorcmd/testdata/render.sh");
+const SCENARIO = "csdf/animation/web/tutorial/testdata/scenario.json";
+const RENDER = path.join(ROOT, "csdf/animation/web/tutorial/testdata/render.sh");
 
 const part = (doc: Document, name: string) => doc.querySelector<HTMLElement>("[data-part=" + name + "]")!;
 

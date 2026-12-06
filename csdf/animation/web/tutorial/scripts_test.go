@@ -1,4 +1,4 @@
-package csdftutorcmd
+package tutorial
 
 import (
 	"io/fs"
@@ -9,7 +9,7 @@ import (
 )
 
 func TestScriptSourcesCompileToTheTutorialsScriptsAndTheAnimators(t *testing.T) {
-	tsc, err := filepath.Abs("../../../node_modules/.bin/tsc")
+	tsc, err := filepath.Abs("../../../../node_modules/.bin/tsc")
 	if err != nil {
 		t.Fatal(err)
 	}

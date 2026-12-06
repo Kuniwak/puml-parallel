@@ -1,4 +1,4 @@
-package csdftutorcmd
+package tutorial
 
 import (
 	"embed"
@@ -27,7 +27,7 @@ func ScriptSources() fs.FS {
 	sources := fstest.MapFS{}
 	own, err := fs.Sub(assets, "assets")
 	if err != nil {
-		panic(fmt.Sprintf("csdftutorcmd.ScriptSources: %v", err))
+		panic(fmt.Sprintf("tutorial.ScriptSources: %v", err))
 	}
 	for _, from := range []fs.FS{web.ScriptSources(), own} {
 		err := fs.WalkDir(from, ".", func(path string, d fs.DirEntry, err error) error {
@@ -42,7 +42,7 @@ func ScriptSources() fs.FS {
 			return nil
 		})
 		if err != nil {
-			panic(fmt.Sprintf("csdftutorcmd.ScriptSources: %v", err))
+			panic(fmt.Sprintf("tutorial.ScriptSources: %v", err))
 		}
 	}
 	return sources
@@ -94,13 +94,13 @@ type pageData struct {
 func WriteTutorial(w io.Writer, s *Scenario, lang string, pages map[string]web.Page, kit web.Kit, scripts fs.FS) error {
 	shown, err := shownOf(s, lang)
 	if err != nil {
-		return fmt.Errorf("csdftutorcmd.WriteTutorial: %w", err)
+		return fmt.Errorf("tutorial.WriteTutorial: %w", err)
 	}
 	// json.Marshal writes <, > and & as \u escapes, so no </script> ends
 	// the scenario early.
 	encoded, err := json.Marshal(shown)
 	if err != nil {
-		return fmt.Errorf("csdftutorcmd.WriteTutorial: %w", err)
+		return fmt.Errorf("tutorial.WriteTutorial: %w", err)
 	}
 	data := pageData{
 		Kit:       kit,
@@ -114,17 +114,17 @@ func WriteTutorial(w io.Writer, s *Scenario, lang string, pages map[string]web.P
 		page.Language = lang
 		config, err := web.ConfigOf(page)
 		if err != nil {
-			return fmt.Errorf("csdftutorcmd.WriteTutorial: %s: %w", name, err)
+			return fmt.Errorf("tutorial.WriteTutorial: %s: %w", name, err)
 		}
 		var parts strings.Builder
 		if err := web.WriteAnimator(&parts, page); err != nil {
-			return fmt.Errorf("csdftutorcmd.WriteTutorial: %s: %w", name, err)
+			return fmt.Errorf("tutorial.WriteTutorial: %s: %w", name, err)
 		}
 		data.Animators = append(data.Animators, animatorData{Name: html.EscapeString(name), HTML: parts.String(), Config: string(config)})
 	}
 	css, err := assets.ReadFile("assets/tutorial.css")
 	if err != nil {
-		return fmt.Errorf("csdftutorcmd.WriteTutorial: %w", err)
+		return fmt.Errorf("tutorial.WriteTutorial: %w", err)
 	}
 	data.TutorialCSS = string(css)
 	for path, field := range map[string]*string{
@@ -133,13 +133,13 @@ func WriteTutorial(w io.Writer, s *Scenario, lang string, pages map[string]web.P
 	} {
 		bs, err := fs.ReadFile(scripts, path)
 		if err != nil {
-			return fmt.Errorf("csdftutorcmd.WriteTutorial: %w", err)
+			return fmt.Errorf("tutorial.WriteTutorial: %w", err)
 		}
 		*field = string(bs)
 	}
 	tmpl, err := template.ParseFS(assets, "assets/tutorial.html.tmpl")
 	if err != nil {
-		return fmt.Errorf("csdftutorcmd.WriteTutorial: %w", err)
+		return fmt.Errorf("tutorial.WriteTutorial: %w", err)
 	}
 	return tmpl.Execute(w, data)
 }

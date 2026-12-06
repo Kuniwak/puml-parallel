@@ -10,6 +10,6 @@
     "noEmit": true,
     "erasableSyntaxOnly": true
   },
-  "include": ["*.mts", "../*.ts", "../../../../../csdf/animation/web/assets/*.ts"],
-  "exclude": ["../../../../../csdf/animation/web/assets/commonjs.d.ts"]
+  "include": ["*.mts", "../*.ts", "../../../assets/*.ts"],
+  "exclude": ["../../../assets/commonjs.d.ts"]
 }

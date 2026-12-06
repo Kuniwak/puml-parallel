@@ -1,6 +1,7 @@
 package csdftutorcmd
 
 import (
+	"os"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -12,6 +13,35 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web/scriptload"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 )
+
+// writeScenario writes files, by their paths, into a new directory and
+// answers the path of scenario.json there.
+func writeScenario(t *testing.T, files map[string]string) string {
+	t.Helper()
+	dir := t.TempDir()
+	for name, text := range files {
+		path := filepath.Join(dir, name)
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte(text), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return filepath.Join(dir, "scenario.json")
+}
+
+// oneStep is a scenario of one step, of the diagram vm.puml.
+const oneStep = `{
+  "title": {"ja": "はじめて"},
+  "source_lang": "ja",
+  "diagrams": {"vm": "vm.puml"},
+  "chapters": [{"title": {"ja": "状態"}, "steps": [
+    {"text": {"ja": "1.md"}, "diagram": "vm", "view": "source",
+     "actions": [{"op": "enter", "values": []}, {"op": "choose", "event": "coin"}],
+     "emphasis": {"states": ["idle"]}, "ui": {"hide": ["save"]}}
+  ]}]
+}`
 
 const vmSource = "@startuml\nstate \"Idle\" as idle\nstate \"Paid\" as paid\n[*] --> idle\nidle --> paid : coin\n@enduml\n"
 
