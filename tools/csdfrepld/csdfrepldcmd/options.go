@@ -30,15 +30,12 @@ func NewParseOptionsFunc() cli.ParseOptionsFunc[*Options] {
 		flags.SetOutput(inout.Stderr)
 		flags.Usage = func() {
 			w := flags.Output()
-			fmt.Fprintf(w, `Usage: csdfrepld [options]
+			fmt.Fprint(w, `Usage: csdfrepld [options]
 
 Runs the CSDF REPL daemon. It listens on a Unix domain socket and holds
 interactive exploration sessions in memory, which the csdfreplcmd client drives.
 
-`+tools.LiftUsage+`Given -evaluator-go, csdfrepld reads them as without it; -checks with
--evaluator-go is refused, for the Go glue's checker needs its definitions
-besides (csdfirbmc go): csdfreplweb -go-defs and -go-module take them.
-
+`+tools.LiftUsage+tools.GoGlueChecksUsage("csdfrepld")+`
 Options:
 `)
 			flags.PrintDefaults()
