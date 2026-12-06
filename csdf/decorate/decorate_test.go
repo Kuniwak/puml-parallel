@@ -190,8 +190,10 @@ func TestDecorateShouldEscapeCreole(t *testing.T) {
 		"the marks a label reads": {text: "a // b < c -- d", want: "a ~// b &#60; c ~-- d"},
 		// ~< does not keep a < from opening a code point or a stereotype.
 		"a code point and a stereotype": {text: "<U+0041> <<x>>", want: "&#60;U+0041> &#60;&#60;x>>"},
-		// A backslash before n, l, r or ~ would break the line or escape the ~.
+		// A backslash before n, l, r, t, ~ or a backslash would break the
+		// line, be a tab, escape the ~ or be read with the backslash.
 		"a backslash that would break the line": {text: `a\lb \~`, want: `a&#92;lb &#92;&#126;`},
+		"a backslash before t or a backslash":   {text: `a\tb \\x`, want: `a&#92;tb &#92;\x`},
 		// PlantUML draws ==, ^^ and ~ in a label as written, and a ~ before
 		// them as a ~ too.
 		"what a label draws as written": {text: "a == b ^^ c", want: "a == b ^^ c"},
