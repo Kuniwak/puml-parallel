@@ -51,7 +51,7 @@ func (r PostLeavesVariableFreeRule) Check(in *Input) []Finding {
 
 	var findings []Finding
 	if free := core.UnnamedAfter(d.InitPost, d.Vars[d.Init]); len(free) > 0 {
-		findings = append(findings, r.finding(in.File, d.InitLine, 0, d.InitPost, free, func(post string) string {
+		findings = append(findings, r.finding(in.File, d.InitLine, d.InitLine, d.InitPost, free, func(post string) string {
 			return fmt.Sprintf(
 				"The start edge to state `%s` has the post `%s`, which does not name %s, so %s may start as any value of its type. Give it a start value in the post, such as `@eq(%[5]s, …)`; if any start value is intended, say so by binding it, such as `%[6]s`.",
 				d.Init, post, quoted(primed(free), ", "), quoted(free, ", "), primed(free)[0], choice(d, free[0], d.FreshStartBinder("x")),
@@ -85,7 +85,7 @@ func (r PostLeavesVariableFreeRule) checkNextStateFuncs(file string, d *core.Dia
 		}
 		findings = append(findings, Finding{File: file, StartLine: line, EndLine: line, EdgeLine: edgeLine, RuleID: r.ID(), Severity: SeverityError, Message: message})
 	}
-	missing(d.InitLine, 0, d.InitPost, d.Vars[d.Init], fmt.Sprintf(
+	missing(d.InitLine, d.InitLine, d.InitPost, d.Vars[d.Init], fmt.Sprintf(
 		"The start edge to state `%s` names no next-state function, so it gives no value to %s at the start: in the post mode next-state-func a post keeps nothing by default (docs/NEXT_STATE_FUNCTIONS.md). Name the function that returns the start states in the post.",
 		d.Init, quoted(d.Vars[d.Init], ", "),
 	))
@@ -98,8 +98,7 @@ func (r PostLeavesVariableFreeRule) checkNextStateFuncs(file string, d *core.Dia
 	return findings
 }
 
-// finding is the HINT on line, of the edge at edgeLine (0 for the start
-// edge), for a post that leaves free free, its message
+// finding is the HINT on line, of the edge at edgeLine, for a post that leaves free free, its message
 // made by message from the printed post, or the ERROR saying the post does
 // not print.
 func (r PostLeavesVariableFreeRule) finding(file string, line, edgeLine int, post clause.And, free []string, message func(post string) string) Finding {

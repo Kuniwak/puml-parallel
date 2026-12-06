@@ -98,7 +98,7 @@ func TestAtomNotInLanguageRuleSaysAPostIsNotCheckedUnderNextStateFunc(t *testing
 		return "The post `" + post + "` is a next-state function, which the lint request of a glue does not ask of: whether the glue reads it is not checked under next-state-func. Run the diagram through the glue to see that it reads it."
 	}
 	want := []lint.Finding{
-		{File: "a.puml", StartLine: 5, EndLine: 5, EdgeLine: 0, RuleID: "atom-not-in-language", Severity: lint.SeverityHint, Message: notChecked("Init")},
+		{File: "a.puml", StartLine: 5, EndLine: 5, EdgeLine: 5, RuleID: "atom-not-in-language", Severity: lint.SeverityHint, Message: notChecked("Init")},
 		{File: "a.puml", StartLine: 6, EndLine: 6, EdgeLine: 6, RuleID: "atom-not-in-language", Severity: lint.SeverityHint, Message: notChecked("Dec")},
 	}
 	if diff := cmp.Diff(want, findings); diff != "" {

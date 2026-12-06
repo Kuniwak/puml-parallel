@@ -780,7 +780,8 @@ fault. An author stops a rule on one edge by the directive
 
 a PlantUML comment line as the other `CSDF-*` directives, on the line
 immediately before the edge. It names one rule of `csdflint -list-rules`
-and disables that rule for that edge alone; there is no file-wide form.
+and disables that rule for that edge alone, the start edge as any other;
+there is no file-wide form.
 The rest of the line after the rule is the reason, which the directive
 requires and no tool interprets: it records why the finding is no fault.
 Several rules are disabled on one edge by a run of consecutive directive

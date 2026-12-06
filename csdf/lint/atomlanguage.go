@@ -79,7 +79,7 @@ func (r AtomNotInLanguageRule) Check(in *Input) []Finding {
 			}
 		}
 	}
-	post(d.InitPost, RolePost, d.InitLine, 0)
+	post(d.InitPost, RolePost, d.InitLine, d.InitLine)
 	for _, e := range d.Edges {
 		check(e.Guard, RoleGuard, e.Line, e.Line)
 		post(e.Post, RolePost, e.Line, e.Line)
@@ -91,8 +91,7 @@ func (r AtomNotInLanguageRule) Check(in *Input) []Finding {
 	return findings
 }
 
-// notChecked is the HINT on line, of the edge at edgeLine (0 for the start
-// edge), saying the post f, a next-state function, is not asked of the
+// notChecked is the HINT on line, of the edge at edgeLine, saying the post f, a next-state function, is not asked of the
 // glue; none for an empty post.
 func (r AtomNotInLanguageRule) notChecked(file string, f clause.And, line, edgeLine int) (Finding, bool) {
 	if len(f.Conjuncts) == 0 {

@@ -2,7 +2,8 @@ package csdf
 
 // LintDisable is a CSDF-LINT-DISABLE line at Line: it disables Rule on the
 // edge at EdgeLine, the line right after the run of CSDF-LINT-DISABLE lines
-// it is in, for Reason; EdgeLine is 0 when that line is no edge (docs/NO_BUILTIN_SYNTAX.md, Lint suppression).
+// it is in, for Reason; the start edge is an edge as any other. EdgeLine
+// is 0 when that line is no edge (docs/NO_BUILTIN_SYNTAX.md, Lint suppression).
 type LintDisable struct {
 	Line     int
 	Rule     string
@@ -30,8 +31,15 @@ func LintDisables(tree *SyntaxTree) []LintDisable {
 			j, line = j+1, next.Line
 		}
 		if j < len(tree.Body) {
-			if edge, ok := tree.Body[j].(*EdgeSyntax); ok && edge.Line == line+1 {
-				d.EdgeLine = edge.Line
+			switch edge := tree.Body[j].(type) {
+			case *EdgeSyntax:
+				if edge.Line == line+1 {
+					d.EdgeLine = edge.Line
+				}
+			case *StartEdgeSyntax:
+				if edge.Line == line+1 {
+					d.EdgeLine = edge.Line
+				}
 			}
 		}
 		out = append(out, d)
