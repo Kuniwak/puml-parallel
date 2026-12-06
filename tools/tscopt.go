@@ -1,0 +1,22 @@
+package tools
+
+import (
+	"flag"
+	"fmt"
+
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
+)
+
+// DeclareTscOption declares -tsc-cmd on flags, the tsc that compiles the
+// scripts of a page, and answers it once flags are parsed: its command
+// line split into words as csdfirbmc splits --evaluator (glue.SplitCommand).
+func DeclareTscOption(flags *flag.FlagSet) func() ([]string, error) {
+	line := flags.String("tsc-cmd", "tsc", "command line of the tsc that compiles the scripts of the page from their TypeScript, given -p and --outDir; a release binary embeds them compiled and runs none")
+	return func() ([]string, error) {
+		words, err := glue.SplitCommand(*line)
+		if err != nil {
+			return nil, fmt.Errorf("-tsc-cmd: %w", err)
+		}
+		return words, nil
+	}
+}

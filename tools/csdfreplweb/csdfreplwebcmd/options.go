@@ -20,12 +20,6 @@ import (
 // and writing SVG.
 const DefaultPumlExec = "plantuml -pipe -tsvg"
 
-// DefaultTscCmd is the tsc -tsc-cmd runs unless told otherwise.
-const DefaultTscCmd = "tsc"
-
-// TscCmdUsage is the usage of -tsc-cmd.
-const TscCmdUsage = "command line of the tsc that compiles the scripts of the page from their TypeScript, given -p and --outDir; a release binary embeds them compiled and runs none"
-
 // DefaultPyodide is where a page suggesting values loads Pyodide from
 // unless -pyodide says otherwise: a pinned release on its CDN.
 const DefaultPyodide = "https://cdn.jsdelivr.net/pyodide/v0.29.5/full/"
@@ -173,7 +167,7 @@ Examples:
 		tools.DeclareCommonOptions(flags, &commonRawOpts)
 		engine := flags.String("engine", "", "WebAssembly file (gzipped or not) of the engine the page carries, instead of the embedded or built one")
 		pumlExec := flags.String("puml-exec", DefaultPumlExec, "command that reads PlantUML source on its standard input and writes SVG on its standard output")
-		tscCmd := flags.String("tsc-cmd", DefaultTscCmd, TscCmdUsage)
+		tsc := tools.DeclareTscOption(flags)
 		var checker bmc.Checker
 		tools.DeclareCheckerOptions(flags, &checker)
 		shapes := flags.String("shapes", "", "JSON file csdfirbmc shapes prints of the diagram, whose shapes of the types the page shows by the inputs")
@@ -217,9 +211,9 @@ Examples:
 			return nil, errors.New("csdfreplwebcmd.NewParseOptionsFunc: -evaluator starts a command, which a browser cannot; give the glue as a Python module with -evaluator-module")
 		}
 
-		tscArgv, err := SplitCommandLine(*tscCmd)
+		tscArgv, err := tsc()
 		if err != nil {
-			return nil, fmt.Errorf("-tsc-cmd %q: %v", *tscCmd, err)
+			return nil, fmt.Errorf("csdfreplwebcmd.NewParseOptionsFunc: %w", err)
 		}
 		argv, err := SplitCommandLine(*pumlExec)
 		if err != nil {

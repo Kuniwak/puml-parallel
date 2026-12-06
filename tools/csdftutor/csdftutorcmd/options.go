@@ -121,7 +121,7 @@ Examples:
 		tools.DeclareCommonOptions(flags, &commonRawOpts)
 		engine := flags.String("engine", "", "WebAssembly file (gzipped or not) of the engine the page carries, instead of the embedded or built one")
 		pumlExec := flags.String("puml-exec", csdfreplwebcmd.DefaultPumlExec, "command that reads PlantUML source on its standard input and writes SVG on its standard output")
-		tscCmd := flags.String("tsc-cmd", csdfreplwebcmd.DefaultTscCmd, csdfreplwebcmd.TscCmdUsage)
+		tsc := tools.DeclareTscOption(flags)
 		lang := flags.String("lang", "en", "the language the tutorial is written in: en or ja")
 		pyodide := flags.String("pyodide", csdfreplwebcmd.DefaultPyodide, "URL of the directory holding pyodide.js, which the page loads to run csdfirbmc when a diagram has a checks module")
 
@@ -144,9 +144,9 @@ Examples:
 		if commonOpts.Version {
 			return &Options{Common: tools.CommonOptionsVersion}, nil
 		}
-		tscArgv, err := csdfreplwebcmd.SplitCommandLine(*tscCmd)
+		tscArgv, err := tsc()
 		if err != nil {
-			return nil, fmt.Errorf("-tsc-cmd %q: %v", *tscCmd, err)
+			return nil, fmt.Errorf("csdftutorcmd.NewParseOptionsFunc: %w", err)
 		}
 		argv, err := csdfreplwebcmd.SplitCommandLine(*pumlExec)
 		if err != nil {
