@@ -16,22 +16,20 @@ import (
 
 func TestServiceOfShowsEachConjunctWrittenBackAsTheDiagramSpellsIt(t *testing.T) {
 	// Setup
-	var resp proto.Response
+	opts := &Options{Common: &tools.CommonOptions{}}
+	var created, resp proto.Response
 
 	// Execute
 	err := tools.WithSpelling(csdfbmc.GlueCommand{}, cli.SpyProcInout().New(), func(lift coreio.Lift, spell core.Spell) error {
-		service := serviceOf(&Options{Common: &tools.CommonOptions{}}, lift, spell)
-		created := service.Handle(proto.Request{Command: proto.CommandSessionNew, Path: "d.puml", Content: []byte(lifttest.GoMarkers)})
-		if !created.OK {
-			t.Fatalf("session_new failed: %s", created.Error)
-		}
+		service := serviceOf(opts, lift, spell)
+		created = service.Handle(proto.Request{Command: proto.CommandSessionNew, Path: "d.puml", Content: []byte(lifttest.GoMarkers)})
 		resp = service.Handle(proto.Request{Command: proto.CommandRead, Session: created.Session})
 		return nil
 	})
 
 	// Assert
-	if err != nil {
-		t.Fatal(err)
+	if err != nil || !created.OK {
+		t.Fatalf("session_new failed: %v %s", err, created.Error)
 	}
 	var view proto.View
 	if err := json.Unmarshal(resp.Data, &view); err != nil {
