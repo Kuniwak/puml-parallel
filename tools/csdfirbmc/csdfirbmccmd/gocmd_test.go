@@ -16,15 +16,7 @@ func TestGoWalksADiagramBindingByAnExistsMarker(t *testing.T) {
 	gluetest.RequireGo(t)
 	// Setup: HIDDEN.json in the Go glue, written with its markers, as
 	// csdfpromote -evaluator-go -format json writes a bound of ∃.
-	data, err := os.ReadFile("../../../csdf/bmc/compile/testdata/hidden/HIDDEN.json")
-	if err != nil {
-		t.Fatal(err)
-	}
-	path := filepath.Join(t.TempDir(), "d.json")
-	if err := os.WriteFile(path, gomarkerstest.Marked(t, data), 0o600); err != nil {
-		t.Fatal(err)
-	}
-	td := "../../../csdf/bmc/compile/testdata/hidden/"
+	path, td := markedHiddenDiagram(t)
 
 	// Execute
 	status, spy := run(t, buildEnv(t), "go", path, td+"defs", td+"checks.json")
@@ -147,15 +139,7 @@ func TestGoRefusesAnInputFunctionOfTwoNumbersOfInputsBeforeBuilding(t *testing.T
 func TestGoBuildsInTheEnvironmentOfTheTool(t *testing.T) {
 	// Setup: a go command that records $MARK and fails.
 	goCmd, recorded := gluetest.EnvRecordingGo(t, "MARK")
-	data, err := os.ReadFile("../../../csdf/bmc/compile/testdata/hidden/HIDDEN.json")
-	if err != nil {
-		t.Fatal(err)
-	}
-	path := filepath.Join(t.TempDir(), "d.json")
-	if err := os.WriteFile(path, gomarkerstest.Marked(t, data), 0o600); err != nil {
-		t.Fatal(err)
-	}
-	td := "../../../csdf/bmc/compile/testdata/hidden/"
+	path, td := markedHiddenDiagram(t)
 	env := map[string]string{"CSDFBMC_CACHE": t.TempDir(), "MARK": "of the tool"}
 
 	// Execute
@@ -174,4 +158,21 @@ func buildEnv(t *testing.T) map[string]string {
 	env := cli.EnvMapOf(os.Environ())
 	env["CSDFBMC_CACHE"] = t.TempDir()
 	return env
+}
+
+// markedHiddenDiagram is the path of HIDDEN.json in the Go glue, written
+// with its markers, as csdfpromote -evaluator-go -format json writes a
+// bound of ∃, and td the directory of its definitions and checks data.
+func markedHiddenDiagram(t *testing.T) (path, td string) {
+	t.Helper()
+	td = "../../../csdf/bmc/compile/testdata/hidden/"
+	data, err := os.ReadFile(td + "HIDDEN.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	path = filepath.Join(t.TempDir(), "d.json")
+	if err := os.WriteFile(path, gomarkerstest.Marked(t, data), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	return path, td
 }
