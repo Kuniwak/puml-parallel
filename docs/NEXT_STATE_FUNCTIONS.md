@@ -337,16 +337,20 @@ counting --> counting : inc ; $n < $limit ; [{'n': v, 'limit': $limit} for v in 
 ```
 
 returns one state per value from n up to limit. Go has no
-comprehensions; the Go glue is to offer a helper in that style, proposed
-and not yet existing, `Comprehend(func(x value.Value) State { … }, list)`,
-mapping each element of a list (for example of `TypeValues("T")`) to a
-record:
+comprehensions; the Go glue is to offer two helpers in that style,
+proposed and not yet existing: `Map(f, list)`, one next state per element
+of a list (for example of `TypeValues("T")`), and `FlatMap(f, list)`,
+where each element gives a list of next states and the lists are
+concatenated, so an element may give none or several:
 
 ```
-counting --> counting : inc ; $n < $limit ; Comprehend(func(v value.Value) State { return State{"n": v, "limit": $limit} }, Range($n, $limit))
+counting --> counting : inc ; $n < $limit ; Map(func(v value.Value) State { return State{"n": v, "limit": $limit} }, Range($n, $limit))
+counting --> counting : inc ; true ; FlatMap(func(v value.Value) []State { if Less(v, $limit) { return []State{{"n": v, "limit": $limit}, {"n": $limit, "limit": $limit}} }; return nil }, TypeValues("N"))
 ```
 
-with `State` and `Range` named when the Go glue implements them.
+The second gives no successor for a v not below limit and two for each
+other. `State`, `Range` and `Less` are named when the Go glue implements
+them.
 
 ### Next-state terms
 
