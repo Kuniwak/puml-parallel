@@ -99,7 +99,7 @@ func TestParseOfPrintIsTheFormula(t *testing.T) {
 			}
 
 			// Execute
-			got, err := parseIn(text, holdsConstructs(f))
+			got, err := parseIn(text, NeedsStep2(f))
 
 			// Assert
 			if err != nil {
@@ -222,23 +222,6 @@ func parseIn(text string, step2 bool) (And, error) {
 		return ParseStep2(text)
 	}
 	return Parse(text)
-}
-
-// holdsConstructs says whether f holds a builtin or an ∃, which only the
-// grammar of step 2 writes.
-func holdsConstructs(f Formula) bool {
-	switch f := f.(type) {
-	case And:
-		for _, c := range f.Conjuncts {
-			if holdsConstructs(c) {
-				return true
-			}
-		}
-		return false
-	case Atom:
-		return false
-	}
-	return true
 }
 
 func TestPrintTermWithShouldWriteEachFreeVariableAsGiven(t *testing.T) {
