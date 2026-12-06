@@ -212,10 +212,8 @@ func TestSplitCommandRefusesWhatAShellCannotRead(t *testing.T) {
 	}
 }
 
-// fakeGlue is a glue that says hello with lint and then runs script.
-func fakeGlue(script string) *exec.Cmd {
-	return exec.Command("sh", "-c", `read line; echo '{"language": "fake", "protocol": 3, "supports": ["lint"]}'; `+script)
-}
+// lintHello is the hello of a fake glue supporting lint.
+const lintHello = `{"language": "fake", "protocol": 3, "supports": ["lint"]}`
 
 func TestLintRefusesAnAnswerItCannotTrust(t *testing.T) {
 	testCases := map[string]string{
@@ -228,7 +226,7 @@ func TestLintRefusesAnAnswerItCannotTrust(t *testing.T) {
 	for name, script := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			c, err := glue.Start(fakeGlue(script))
+			c, err := glue.Start(bmcgluetest.FakeThen(lintHello, script))
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -270,7 +268,7 @@ func TestLintFunctionAsksTheGlueByTheLintFunctionRequest(t *testing.T) {
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			c, err := glue.Start(fakeGlue(tc.script))
+			c, err := glue.Start(bmcgluetest.FakeThen(lintHello, tc.script))
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -320,7 +318,7 @@ func TestCloseReadsWhatTheGlueStillWritesAndSaysHowItEnded(t *testing.T) {
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			c, err := glue.Start(fakeGlue(tc.Script))
+			c, err := glue.Start(bmcgluetest.FakeThen(lintHello, tc.Script))
 			if err != nil {
 				t.Fatal(err)
 			}
