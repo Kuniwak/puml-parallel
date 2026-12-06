@@ -39,7 +39,7 @@ func summary(m Mismatch) map[string][]string {
 	}
 	out := map[string][]string{"missing": tell(m.Missing), "extra": tell(m.Extra)}
 	for _, r := range m.Relabelled() {
-		out["relabelled"] = append(out["relabelled"], told(Item{Group: r.Drawn, Ends: r.Ends})+" => "+strings.TrimSuffix(textOf(r.Source), "|"))
+		out["relabelled"] = append(out["relabelled"], told(Item{Group: r.Drawn, Ends: r.Ends})+" => "+r.Source.Text())
 	}
 	return out
 }
@@ -48,7 +48,7 @@ func told(it Item) string {
 	if it.Class != "link" {
 		return it.Name
 	}
-	return it.Ends.From + "->" + it.Ends.To + " " + strings.TrimSuffix(textOf(it.Group), "|")
+	return it.Ends.From + "->" + it.Ends.To + " " + it.Text()
 }
 
 func TestCompareTellsHowTheDrawingDiffersFromItsSource(t *testing.T) {

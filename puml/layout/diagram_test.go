@@ -39,20 +39,6 @@ func byName(doc Doc, name string) Group {
 	return Group{}
 }
 
-func textOf(g Group) string {
-	var sb strings.Builder
-	for _, s := range g.Shapes {
-		if s.Kind != "text" {
-			continue
-		}
-		for _, sp := range s.Spans {
-			sb.WriteString(sp.Text)
-		}
-		sb.WriteString("|")
-	}
-	return sb.String()
-}
-
 const counter = `@startuml
 state "Idle" as idle
 idle : n ; Nat
@@ -82,20 +68,17 @@ func TestLayoutDrawsEveryStateAndEdge(t *testing.T) {
 	if diff := cmp.Diff(want, entities); diff != "" {
 		t.Errorf("entities mismatch (-want +got):\n%s", diff)
 	}
-	ids := map[string]string{}
-	for _, g := range doc.Groups {
-		ids[g.ID] = g.Name
-	}
+	ids := doc.Names()
 	var links []string
 	for _, g := range groupsOf(doc, "link") {
-		links = append(links, ids[g.From]+" -> "+ids[g.To]+" "+textOf(g))
+		links = append(links, ids[g.From]+" -> "+ids[g.To]+" "+g.Text())
 		if g.Line == 0 {
 			t.Errorf("link %s has no line", g.ID)
 		}
 	}
 	wantLinks := []string{
-		".start. -> idle init|", "idle -> busy go|", "busy -> idle done|",
-		"idle -> idle tick|", "idle -> idle tock|and more|", "busy -> .end. ",
+		".start. -> idle init", "idle -> busy go", "busy -> idle done",
+		"idle -> idle tick", "idle -> idle tock\nand more", "busy -> .end. ",
 	}
 	if diff := cmp.Diff(wantLinks, links); diff != "" {
 		t.Errorf("links mismatch (-want +got):\n%s", diff)
@@ -108,7 +91,7 @@ func TestLayoutDrawsEveryStateAndEdge(t *testing.T) {
 func TestLayoutWritesAStateVariableAsOne(t *testing.T) {
 	doc := Layout(parse(t, counter, nil), Options{})
 	idle := byName(doc, "idle")
-	if got := textOf(idle); got != "Idle|n| : Nat|" {
+	if got := idle.Text(); got != "Idle\nn\n : Nat" {
 		t.Errorf("idle reads %q", got)
 	}
 	// Colouring is csdfdecorate's: the layout writes a variable as written.
@@ -175,8 +158,8 @@ end note
 			if !inside(users.Box, running.Box) || !inside(none.Box, users.Box) {
 				t.Errorf("not nested: %v %v %v", running.Box, users.Box, none.Box)
 			}
-			if !strings.Contains(textOf(users), "«promote»") {
-				t.Errorf("users reads %q", textOf(users))
+			if !strings.Contains(users.Text(), "«promote»") {
+				t.Errorf("users reads %q", users.Text())
 			}
 			start := byName(doc, "running.runningUsers..start.runningUsers")
 			if start.Class != "start_entity" || !inside(start.Box, users.Box) {
@@ -244,7 +227,7 @@ func TestLayoutPutsANoteAttachedToNothingOnItsSideOfTheDiagram(t *testing.T) {
 func TestLayoutDrawsTheTitleAboveAll(t *testing.T) {
 	doc := Layout(parse(t, "@startuml\ntitle T\n[*] --> a\n@enduml\n", nil), Options{})
 	titles := groupsOf(doc, "title")
-	if len(titles) != 1 || textOf(titles[0]) != "T|" {
+	if len(titles) != 1 || titles[0].Text() != "T" {
 		t.Fatalf("titles %v", titles)
 	}
 	for _, g := range doc.Groups {
