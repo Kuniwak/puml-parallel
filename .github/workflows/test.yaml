@@ -14,15 +14,22 @@ jobs:
     
     steps:
     - name: Checkout code
-      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      uses: actions/checkout@v7.0.1
       with:
         persist-credentials: false
       
     - name: Set up Go
-      uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+      uses: actions/setup-go@v7.0.0
       with:
         go-version-file: go.mod
-        
+
+    # The tools draw by render.ts, run by node (-js-cmd), which runs
+    # TypeScript from 23.6 on.
+    - name: Set up Node
+      uses: actions/setup-node@v7.1.0
+      with:
+        node-version: '26'
+
     - name: Verify dependencies
       run: go mod verify
       
@@ -50,18 +57,18 @@ jobs:
 
     steps:
     - name: Checkout code
-      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      uses: actions/checkout@v7.0.1
       with:
         persist-credentials: false
 
     # The tests build csdfreplweb and its engine from the work tree.
     - name: Set up Go
-      uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+      uses: actions/setup-go@v7.0.0
       with:
         go-version-file: go.mod
 
     - name: Set up Node
-      uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      uses: actions/setup-node@v7.1.0
       with:
         node-version: '26'
 
@@ -71,3 +78,21 @@ jobs:
 
     - name: Run tests
       run: npm test
+
+  actions-lock:
+    name: Verify the actions lockfile
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+
+    # Fails when .github/workflows/actions.lock is out of step with the
+    # workflows; run `gh actions-lock` after changing a `uses:` line.
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v7.0.1
+      with:
+        persist-credentials: false
+
+    - name: Verify the lockfile
+      uses: github/gh-actions-lock@verify/v0.5.1

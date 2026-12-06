@@ -16,12 +16,10 @@ type Row struct {
 }
 
 // View is a drawing of a diagram, one way: the faults layout.Check finds,
-// whether render.ts writes what the Go renderer does ("" when not checked),
 // and the SVG.
 type View struct {
 	Direction string
 	Problems  []string
-	Parity    string
 	SVG       string
 }
 
@@ -31,16 +29,12 @@ func (r Row) Faulty() bool {
 		return true
 	}
 	for _, v := range r.Views {
-		if len(v.Problems) > 0 || (v.Parity != "" && v.Parity != ParityOK) {
+		if len(v.Problems) > 0 {
 			return true
 		}
 	}
 	return false
 }
-
-// ParityOK is the Parity of a drawing render.ts writes as the Go renderer
-// does.
-const ParityOK = "same"
 
 // WriteSheet writes the sheet of rows as an HTML page: a row per diagram
 // with what the checks found, its drawings, and a verdict a person gives it
@@ -66,7 +60,7 @@ section { background: #fff; border: 1px solid #ddd; border-radius: 6px; margin: 
 section.faulty { border-color: #d9480f; }
 h2 { font-size: 15px; margin: 0 0 6px; font-family: ui-monospace, Menlo, monospace; }
 .checks { margin: 4px 0 8px; }
-.ok { color: #2b8a3e; } .ng { color: #d9480f; font-weight: 600; } .skip { color: #777; }
+.ok { color: #2b8a3e; } .ng { color: #d9480f; font-weight: 600; }
 .views { display: flex; flex-wrap: wrap; gap: 16px; }
 figure { margin: 0; overflow: auto; max-width: 100%; border: 1px dashed #ccc; background: #fff; }
 figcaption { font-size: 12px; color: #555; padding: 2px 6px; background: #f3f3f3; }
@@ -96,14 +90,6 @@ button { font: inherit; }
 				sb.WriteString(`<span class="ok">no overlap, no line through a label or a state</span>`)
 			} else {
 				fmt.Fprintf(&sb, `<span class="ng">%s</span>`, html.EscapeString(strings.Join(v.Problems, "; ")))
-			}
-			switch v.Parity {
-			case "":
-				sb.WriteString(`; <span class="skip">render.ts not compared</span>`)
-			case ParityOK:
-				sb.WriteString(`; <span class="ok">render.ts writes the same SVG</span>`)
-			default:
-				fmt.Fprintf(&sb, `; <span class="ng">render.ts: %s</span>`, html.EscapeString(v.Parity))
 			}
 			sb.WriteString("</div>")
 		}

@@ -7,7 +7,7 @@ import (
 	"github.com/google/go-cmp/cmp"
 )
 
-func TestRender(t *testing.T) {
+func TestRenderByWritesEachShape(t *testing.T) {
 	doc := layout.Doc{
 		Kind: layout.DocKind, Version: layout.DocVersion, Width: 120.5, Height: 80,
 		Font: layout.Font{Family: "Helvetica, 'A&B'", Mono: "Menlo", Size: 13},
@@ -49,8 +49,8 @@ func TestRender(t *testing.T) {
 </g>
 </svg>
 `
-	got := Render(doc)
+	got := renderByNode(t, doc)
 	if diff := cmp.Diff(want, got); diff != "" {
-		t.Errorf("Render() mismatch (-want +got):\n%s", diff)
+		t.Errorf("render.ts mismatch (-want +got):\n%s", diff)
 	}
 }
