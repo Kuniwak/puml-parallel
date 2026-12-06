@@ -139,7 +139,7 @@ class Glue:
         glue)."""
         if role != "post":
             raise ValueError(f"lint_function asks of an atom in the role 'post', not {role!r}")
-        if True in atom.get("primed", []):
+        if True in atom["primed"]:
             return "is a next-state function reading a value after the step, which it returns instead"
         return self._why_not_read(atom, lambda source, names: None)
 

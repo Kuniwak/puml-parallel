@@ -169,6 +169,7 @@ class LintTest(unittest.TestCase):
             "a float": (atom(["[{'n': ", " + 1.5}]"], [0], [False]), "float"),
             "an undefined name": (atom(["Dec(", ")"], [0], [False]), "Dec"),
             "a primed hole": (atom(["[{'n': ", " + 1}]"], [0], [True]), "reading a value after the step"),
+            "not Python, with a primed hole": (atom(["[{'n': ", " +}]"], [0], [True]), "reading a value after the step"),
         }
         handle = evaluator([])
         handle({"op": "hello", "protocol": 3})
@@ -180,6 +181,17 @@ class LintTest(unittest.TestCase):
                 # Assert
                 self.assertEqual(said is None, answer.get("ok"), answer)
                 self.assertIn(said or "", answer.get("why", ""))
+
+    def test_lint_function_refuses_an_atom_without_primed(self):
+        # Setup
+        handle = evaluator([])
+        handle({"op": "hello", "protocol": 3})
+
+        # Execute
+        answer = handle({"op": "lint_function", "atom": {"text": ["x"], "holes": []}, "role": "post"})
+
+        # Assert
+        self.assertIn("primed", answer.get("error", ""))
 
     def test_lint_function_refuses_a_role_other_than_post(self):
         # Setup
