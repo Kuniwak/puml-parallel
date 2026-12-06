@@ -64,3 +64,28 @@ func AssertSameLines(t testing.TB, requestsPath string, got, want []byte) {
 		}
 	}
 }
+
+// Read is the content of the file at path, the answers a glue is expected
+// to give.
+func Read(t testing.TB, path string) []byte {
+	t.Helper()
+	bs, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return bs
+}
+
+// Golden is the content of the file at path, as Read. With update it writes
+// got there instead and skips t: an expectation written from got would assert
+// nothing.
+func Golden(t testing.TB, path string, update bool, got []byte) []byte {
+	t.Helper()
+	if update {
+		if err := os.WriteFile(path, got, 0o644); err != nil {
+			t.Fatal(err)
+		}
+		t.Skipf("-update wrote %s", path)
+	}
+	return Read(t, path)
+}

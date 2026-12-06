@@ -47,19 +47,24 @@ func goAnswers(t *testing.T, language string) []byte {
 	return out.Bytes()
 }
 
-func wantAnswers(t *testing.T, language string) []byte {
-	t.Helper()
-	path := filepath.Join(conformance, language+".answers")
-	if *update {
-		if err := os.WriteFile(path, pythonAnswers(t, language), 0o644); err != nil {
-			t.Fatal(err)
-		}
+// answersPath is the file of the answers both glues give to the requests of
+// language.
+func answersPath(language string) string {
+	return filepath.Join(conformance, language+".answers")
+}
+
+// With -update this writes the answers, which the Go glue, tested after, is
+// held to.
+func TestThePythonGlueAnswersEveryRequestAsTheConformanceAnswersSay(t *testing.T) {
+	for _, language := range nlglue.Languages() {
+		t.Run(language, func(t *testing.T) {
+			// Execute
+			got := pythonAnswers(t, language)
+
+			// Assert
+			gluetest.AssertSameLines(t, requestsPath(language), got, gluetest.Golden(t, answersPath(language), *update, got))
+		})
 	}
-	want, err := os.ReadFile(path)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return want
 }
 
 func TestTheGoGlueAnswersEveryRequestAsTheConformanceAnswersSay(t *testing.T) {
@@ -69,19 +74,7 @@ func TestTheGoGlueAnswersEveryRequestAsTheConformanceAnswersSay(t *testing.T) {
 			got := goAnswers(t, language)
 
 			// Assert
-			gluetest.AssertSameLines(t, requestsPath(language), got, wantAnswers(t, language))
-		})
-	}
-}
-
-func TestThePythonGlueAnswersEveryRequestAsTheConformanceAnswersSay(t *testing.T) {
-	for _, language := range nlglue.Languages() {
-		t.Run(language, func(t *testing.T) {
-			// Execute
-			got := pythonAnswers(t, language)
-
-			// Assert
-			gluetest.AssertSameLines(t, requestsPath(language), got, wantAnswers(t, language))
+			gluetest.AssertSameLines(t, requestsPath(language), got, gluetest.Read(t, answersPath(language)))
 		})
 	}
 }
