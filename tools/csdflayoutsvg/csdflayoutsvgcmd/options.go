@@ -6,6 +6,7 @@ import (
 	"fmt"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 )
 
@@ -17,6 +18,9 @@ type Options struct {
 	// added as its last word.
 	JSCmd []string
 }
+
+// DefaultJSCmd is the JavaScript runtime -js-cmd names by default.
+const DefaultJSCmd = "node"
 
 // CommonOptions returns the parsed common options.
 func (o *Options) CommonOptions() *tools.CommonOptions { return o.Common }
@@ -50,7 +54,7 @@ Examples:
 
 		var commonRawOpts tools.CommonRawOptions
 		tools.DeclareCommonOptions(flags, &commonRawOpts)
-		jsCmd := flags.String("js-cmd", tools.DefaultJSCmd, tools.JSCmdUsage)
+		jsCmd := flags.String("js-cmd", DefaultJSCmd, "command line of the JavaScript runtime that runs the renderer, given the path of its TypeScript entry as its last argument; it must run TypeScript and read node: modules, as Node (23.6 or later), \"deno run\" and \"bun run\" do")
 
 		if err := flags.Parse(args); err != nil {
 			if errors.Is(err, flag.ErrHelp) {
@@ -71,9 +75,9 @@ Examples:
 		if err != nil {
 			return nil, fmt.Errorf("csdflayoutsvgcmd.NewParseOptionsFunc: validate arguments failed: %w", err)
 		}
-		argv, err := tools.SplitJSCmd(*jsCmd)
+		argv, err := glue.SplitCommand(*jsCmd)
 		if err != nil {
-			return nil, err
+			return nil, fmt.Errorf("-js-cmd %q: %v", *jsCmd, err)
 		}
 		return &Options{Common: commonOpts, Bytes: bs, JSCmd: argv}, nil
 	}
