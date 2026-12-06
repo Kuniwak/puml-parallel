@@ -61,8 +61,8 @@ func TestTscRefusesSourcesThatShareAPath(t *testing.T) {
 	_, err := Tsc{Cmd: tsctest.Cmd(t), Sources: []fs.FS{first, second}}.Source()()
 
 	// Assert
-	if err == nil || !strings.Contains(err.Error(), "a.ts") {
-		t.Errorf("want a refusal naming a.ts, got %v", err)
+	if err == nil || !strings.Contains(err.Error(), "two of the sources hold a.ts") {
+		t.Errorf("want a refusal of the sources, naming a.ts, got %v", err)
 	}
 }
 
@@ -103,5 +103,23 @@ func TestTscWithNoSuchCommandIsErrNoTsc(t *testing.T) {
 		if !errors.Is(err, ErrNoTsc) {
 			t.Errorf("%s: want ErrNoTsc, got %v", name, err)
 		}
+	}
+}
+
+func TestTscThatFailsIsATscErrorNamingItsCommand(t *testing.T) {
+	// Setup
+	cmd := tsctest.Cmd(t)
+	sources := fstest.MapFS{
+		"tsconfig.json": {Data: []byte(tsconfig)},
+		"a.ts":          {Data: []byte("const x: number = \"one\";\n")},
+	}
+
+	// Execute
+	_, err := Tsc{Cmd: cmd, Sources: []fs.FS{sources}}.Source()()
+
+	// Assert
+	var tscErr *TscError
+	if !errors.As(err, &tscErr) || tscErr.Cmd[0] != cmd[0] {
+		t.Errorf("want a TscError of %s, got %v", cmd[0], err)
 	}
 }

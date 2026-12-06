@@ -13,6 +13,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/bmc"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web/engineload"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web/engineload/enginetest"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web/scriptload"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web/webtest"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
@@ -26,12 +27,8 @@ const vendingMachine = "../../../examples/csdfparallel/vending_machine.puml"
 // reads on its 15th line.
 const fakeSVG = `<svg xmlns="http://www.w3.org/2000/svg"><g class="link" data-entity-1="ent0009" data-entity-2="ent0001" data-source-line="14" id="lnk10"><path/></g></svg>`
 
-// fakeEngine gives an engine without building one.
-func fakeEngine(*Options) engineload.Source {
-	return func() (web.Engine, error) {
-		return web.Engine{WasmGz: []byte("engine"), Glue: []byte("globalThis.Go = class {};")}, nil
-	}
-}
+// fakeEngine gives an engine without building one (enginetest.Engine).
+func fakeEngine(*Options) engineload.Source { return enginetest.Engine() }
 
 func TestMainWritesThePageOfTheDiagram(t *testing.T) {
 	// Setup
@@ -150,75 +147,48 @@ func TestRunPlantUMLSaysWhatTheCommandWrote(t *testing.T) {
 	}
 }
 
-func TestMainRefusesWhenThereIsNoEngine(t *testing.T) {
-	// Setup
-	spy := cli.SpyProcInout()
-	render := func([]string, string, []byte) ([]byte, error) { return []byte(fakeSVG), nil }
-	noEngine := func(*Options) engineload.Source {
-		return func() (web.Engine, error) { return web.Engine{}, errors.New("no engine") }
+func TestMainRefusesAPageWhoseEngineOrScriptsItCannotLoadSayingWhatToDo(t *testing.T) {
+	failingEngine := func(err error) ChooseEngine {
+		return func(*Options) engineload.Source {
+			return func() (web.Engine, error) { return web.Engine{}, err }
+		}
 	}
-	opts := &Options{Common: &tools.CommonOptions{}, File: vendingMachine, PumlExec: []string{"x"}}
-
-	// Execute
-	err := newMainFunc(render, noEngine, fakeScripts)(opts, spy.New())
-
-	// Assert
-	if err == nil || spy.Stdout.Len() != 0 {
-		t.Errorf("error = %v and %d bytes written, want an error and nothing written", err, spy.Stdout.Len())
+	failingScripts := func(err error) ChooseScripts {
+		return func(*Options) scriptload.Source {
+			return func() (fs.FS, error) { return nil, err }
+		}
 	}
-}
-
-func TestMainSaysWhatToDoWithoutGo(t *testing.T) {
-	// Setup
-	spy := cli.SpyProcInout()
-	render := func([]string, string, []byte) ([]byte, error) { return []byte(fakeSVG), nil }
-	noGo := func(*Options) engineload.Source {
-		return func() (web.Engine, error) { return web.Engine{}, engineload.ErrNoGo }
+	tests := map[string]struct {
+		engine  ChooseEngine
+		scripts ChooseScripts
+		want    []string
+	}{
+		"no engine":     {engine: failingEngine(errors.New("no engine")), scripts: fakeScripts, want: []string{"no engine"}},
+		"no go":         {engine: failingEngine(engineload.ErrNoGo), scripts: fakeScripts, want: []string{"-engine", "release binary of csdfreplweb"}},
+		"no tsc":        {engine: fakeEngine, scripts: failingScripts(scriptload.ErrNoTsc), want: []string{"-tsc-cmd", "TypeScript", "release"}},
+		"a failing tsc": {engine: fakeEngine, scripts: failingScripts(&scriptload.TscError{Cmd: []string{"tsc"}, Err: errors.New("exit status 2"), Output: "a.ts(1,7): error TS2322"}), want: []string{"-tsc-cmd", "TS2322"}},
 	}
-	opts := &Options{Common: &tools.CommonOptions{}, File: vendingMachine, PumlExec: []string{"x"}}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			spy := cli.SpyProcInout()
+			render := func([]string, string, []byte) ([]byte, error) { return []byte(fakeSVG), nil }
+			opts := &Options{Common: &tools.CommonOptions{}, File: vendingMachine, PumlExec: []string{"x"}}
 
-	// Execute
-	err := newMainFunc(render, noGo, fakeScripts)(opts, spy.New())
+			// Execute
+			err := newMainFunc(render, tt.engine, tt.scripts)(opts, spy.New())
 
-	// Assert
-	if msg := usererr.Message(err); !strings.Contains(msg, "-engine") || !strings.Contains(msg, "release") {
-		t.Errorf("message = %q, want one naming -engine and the release binary", msg)
-	}
-}
-
-func TestMainSaysWhatToDoWithoutTsc(t *testing.T) {
-	// Setup
-	spy := cli.SpyProcInout()
-	render := func([]string, string, []byte) ([]byte, error) { return []byte(fakeSVG), nil }
-	noTsc := func(*Options) scriptload.Source {
-		return func() (fs.FS, error) { return nil, scriptload.ErrNoTsc }
-	}
-	opts := &Options{Common: &tools.CommonOptions{}, File: vendingMachine, PumlExec: []string{"x"}}
-
-	// Execute
-	err := newMainFunc(render, fakeEngine, noTsc)(opts, spy.New())
-
-	// Assert
-	if msg := usererr.Message(err); !strings.Contains(msg, "-tsc-cmd") || !strings.Contains(msg, "TypeScript") || !strings.Contains(msg, "release") {
-		t.Errorf("message = %q, want one naming -tsc-cmd, TypeScript and the release binary", msg)
-	}
-}
-
-func TestMainNamesTheTscItWasGivenWhenItFails(t *testing.T) {
-	// Setup
-	spy := cli.SpyProcInout()
-	render := func([]string, string, []byte) ([]byte, error) { return []byte(fakeSVG), nil }
-	failing := func(*Options) scriptload.Source {
-		return func() (fs.FS, error) { return nil, errors.New("a.ts(1,7): error TS2322") }
-	}
-	opts := &Options{Common: &tools.CommonOptions{}, File: vendingMachine, PumlExec: []string{"x"}}
-
-	// Execute
-	err := newMainFunc(render, fakeEngine, failing)(opts, spy.New())
-
-	// Assert
-	if err == nil || !strings.Contains(err.Error(), "-tsc-cmd") || !strings.Contains(err.Error(), "TS2322") {
-		t.Errorf("err = %v, want one naming -tsc-cmd and what tsc said", err)
+			// Assert
+			if spy.Stdout.Len() != 0 {
+				t.Errorf("%d bytes written, want none", spy.Stdout.Len())
+			}
+			msg := usererr.Message(err)
+			for _, want := range tt.want {
+				if !strings.Contains(msg, want) {
+					t.Errorf("message = %q, want one naming %s", msg, want)
+				}
+			}
+		})
 	}
 }
 
@@ -467,4 +437,4 @@ func TestMainCarriesTheGoGlueCompiledToWebAssembly(t *testing.T) {
 
 // fakeScripts gives stubs of the scripts of a page, which these tests do
 // not run.
-func fakeScripts(*Options) scriptload.Source { return webtest.Scripts(web.ScriptNames) }
+func fakeScripts(*Options) scriptload.Source { return webtest.Scripts(web.ScriptNames()) }

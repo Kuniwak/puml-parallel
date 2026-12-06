@@ -72,35 +72,12 @@ func released(v string) bool {
 // Builder builds the engine with Go from the source of Module: of the
 // version it names, from the module cache, if it is a released one, else
 // from the work tree of the module WorkDir is in. It keeps what it built
-// from a released version under CacheDir/<version>, unless CacheDir is "".
+// from a released version by Cache, under the version.
 type Builder struct {
-	Go       Go
-	Module   Module
-	WorkDir  string
-	CacheDir string
-}
-
-// Chooser is the Source of the engine a page carries by its file engine:
-// the file, gzipped or not, else the one the binary embeds, else the one
-// the go command builds in environ from the working directory getwd gives,
-// kept under csdfreplweb in the directory userCacheDir gives; an error of
-// either is the build's.
-func Chooser(environ []string, getwd, userCacheDir func() (string, error)) func(engine string) Source {
-	return func(engine string) Source {
-		build := func() (web.Engine, error) {
-			workDir, err := getwd()
-			if err != nil {
-				return web.Engine{}, fmt.Errorf("engineload.Chooser: the working directory: %w", err)
-			}
-			cacheDir, err := userCacheDir()
-			if err != nil {
-				return web.Engine{}, fmt.Errorf("engineload.Chooser: the user cache directory: %w", err)
-			}
-			b := Builder{Go: ExecGo{Environ: environ}, Module: ThisModule(), WorkDir: workDir, CacheDir: filepath.Join(cacheDir, "csdfreplweb")}
-			return b.Source()()
-		}
-		return Choose(engine, Release(build))
-	}
+	Go      Go
+	Module  Module
+	WorkDir string
+	Cache   Cache
 }
 
 // Source is the Source that builds the engine.
@@ -114,20 +91,15 @@ func (b Builder) Source() Source {
 	}
 }
 
+// errNotDownloaded is the error of a released version the go command
+// cannot download, which the work tree is built in place of.
+var errNotDownloaded = errors.New("not downloaded")
+
 func (b Builder) engine() (web.Engine, error) {
 	if released(b.Module.Version) {
-		if engine, ok := b.cached(); ok {
-			return engine, nil
-		}
-		if dir, err := b.download(); err == nil {
-			engine, err := b.build(dir, b.Module.Version)
-			if err != nil {
-				return web.Engine{}, err
-			}
-			b.keep(engine)
-			return engine, nil
-		} else if errors.Is(err, ErrNoGo) {
-			return web.Engine{}, err
+		engine, err := b.Cache(b.version, b.released)()
+		if !errors.Is(err, errNotDownloaded) {
+			return engine, err
 		}
 	}
 	dir, err := b.workTree()
@@ -135,6 +107,20 @@ func (b Builder) engine() (web.Engine, error) {
 		return web.Engine{}, err
 	}
 	return b.build(dir, "")
+}
+
+func (b Builder) version() (string, error) { return b.Module.Version, nil }
+
+// released builds the engine of the released version of Module.
+func (b Builder) released() (web.Engine, error) {
+	dir, err := b.download()
+	if errors.Is(err, ErrNoGo) {
+		return web.Engine{}, err
+	}
+	if err != nil {
+		return web.Engine{}, fmt.Errorf("%w: %w", errNotDownloaded, err)
+	}
+	return b.build(dir, b.Module.Version)
 }
 
 func (b Builder) download() (string, error) {
@@ -171,7 +157,7 @@ func (b Builder) build(dir, version string) (web.Engine, error) {
 // Build builds the engine with g in dir, the root of the module modulePath,
 // stamping it with version unless version is "".
 func Build(g Go, dir, modulePath, version string) (web.Engine, error) {
-	tmp, err := os.MkdirTemp("", "csdfreplweb-engine")
+	tmp, err := os.MkdirTemp("", "engineload-")
 	if err != nil {
 		return web.Engine{}, err
 	}
@@ -202,35 +188,4 @@ func Build(g Go, dir, modulePath, version string) (web.Engine, error) {
 		return web.Engine{}, err
 	}
 	return web.Engine{WasmGz: gz, Glue: glue}, nil
-}
-
-func (b Builder) cacheDir() string {
-	return filepath.Join(b.CacheDir, b.Module.Version)
-}
-
-func (b Builder) cached() (web.Engine, bool) {
-	if b.CacheDir == "" {
-		return web.Engine{}, false
-	}
-	gz, err := os.ReadFile(filepath.Join(b.cacheDir(), "engine.wasm.gz"))
-	if err != nil {
-		return web.Engine{}, false
-	}
-	glue, err := os.ReadFile(filepath.Join(b.cacheDir(), "wasm_exec.js"))
-	if err != nil {
-		return web.Engine{}, false
-	}
-	return web.Engine{WasmGz: gz, Glue: glue}, true
-}
-
-// keep caches engine; a cache that cannot be written is only slower.
-func (b Builder) keep(engine web.Engine) {
-	if b.CacheDir == "" {
-		return
-	}
-	if err := os.MkdirAll(b.cacheDir(), 0o755); err != nil {
-		return
-	}
-	_ = os.WriteFile(filepath.Join(b.cacheDir(), "wasm_exec.js"), engine.Glue, 0o644)
-	_ = os.WriteFile(filepath.Join(b.cacheDir(), "engine.wasm.gz"), engine.WasmGz, 0o644)
 }

@@ -21,7 +21,7 @@ import (
 // not run.
 func stubScripts(t *testing.T) fs.FS {
 	t.Helper()
-	scripts, err := webtest.Scripts(ScriptNames)()
+	scripts, err := webtest.Scripts(ScriptNames())()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -31,7 +31,7 @@ func stubScripts(t *testing.T) fs.FS {
 func writeTestPage(t *testing.T, page Page) string {
 	t.Helper()
 	var buf bytes.Buffer
-	if err := WriteStaticPage(&buf, page, testEngine, stubScripts(t)); err != nil {
+	if err := WriteStaticPage(&buf, page, "csdfreplweb", testEngine, stubScripts(t)); err != nil {
 		t.Fatal(err)
 	}
 	return buf.String()

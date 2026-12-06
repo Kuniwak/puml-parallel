@@ -3,9 +3,7 @@ package csdfreplwebcmd
 import (
 	"bytes"
 	"encoding/json"
-	"errors"
 	"fmt"
-	"io/fs"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -20,6 +18,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
 	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
+	"github.com/Kuniwak/puml-parallel/v14/tools/pageload"
 	"github.com/Kuniwak/puml-parallel/v14/version"
 )
 
@@ -48,58 +47,12 @@ type ChooseScripts func(opts *Options) scriptload.Source
 
 func NewMainFunc() cli.MainFunc[*Options] {
 	return func(opts *Options, inout *cli.ProcInout) error {
-		choose := engineload.Chooser(inout.Environ(), os.Getwd, os.UserCacheDir)
-		engineOf := func(opts *Options) engineload.Source { return choose(opts.Engine) }
-		return newMainFunc(RunPlantUML, engineOf, func(opts *Options) scriptload.Source { return scriptload.Of(opts.TscCmd, web.ScriptSources()) })(opts, inout)
+		engineOf := func(opts *Options) engineload.Source { return pageload.Engine(opts.Engine, inout.Environ()) }
+		return newMainFunc(RunPlantUML, engineOf, func(opts *Options) scriptload.Source {
+			return pageload.Scripts(opts.TscCmd, pageload.PageSources())
+		})(opts, inout)
 	}
 }
-
-// LoadEngine is the engine source answers, saying what to do when it
-// cannot be built for want of Go.
-func LoadEngine(source engineload.Source) (web.Engine, error) {
-	engine, err := source()
-	if errors.Is(err, engineload.ErrNoGo) {
-		return web.Engine{}, noGoError{err}
-	}
-	return engine, err
-}
-
-// LoadScripts is the scripts source answers, saying what to do when they
-// cannot be compiled for want of tsc, and naming the tsc -tsc-cmd names
-// when it fails.
-func LoadScripts(source scriptload.Source) (fs.FS, error) {
-	scripts, err := source()
-	if errors.Is(err, scriptload.ErrNoTsc) {
-		return nil, noTscError{err}
-	}
-	if err != nil {
-		return nil, fmt.Errorf("the tsc -tsc-cmd names: %w", err)
-	}
-	return scripts, nil
-}
-
-// noTscError says what to do when the scripts cannot be compiled for want
-// of tsc.
-type noTscError struct{ err error }
-
-func (e noTscError) Error() string {
-	return "the scripts of the page are compiled by tsc, and there is none to run: " +
-		"install TypeScript (npm install -g typescript), name its tsc with -tsc-cmd, " +
-		"or use a release binary, which embeds the scripts"
-}
-func (e noTscError) Unwrap() error { return e.err }
-func (noTscError) UserFacing()     {}
-
-// noGoError says what to do when the engine cannot be built for want of Go.
-type noGoError struct{ err error }
-
-func (e noGoError) Error() string {
-	return "the engine of the page is built with the go command, and there is none on the PATH: " +
-		"install Go, use a release binary of csdfreplweb, which embeds the engine, " +
-		"or give -engine path/to/engine.wasm.gz (attached to every release)"
-}
-func (e noGoError) Unwrap() error { return e.err }
-func (noGoError) UserFacing()     {}
 
 func newMainFunc(render RenderSVG, chooseEngine ChooseEngine, chooseScripts ChooseScripts) cli.MainFunc[*Options] {
 	return func(opts *Options, inout *cli.ProcInout) error {
@@ -130,11 +83,11 @@ func newMainFunc(render RenderSVG, chooseEngine ChooseEngine, chooseScripts Choo
 		if err != nil {
 			return fmt.Errorf("csdfreplwebcmd: %w", err)
 		}
-		engine, err := LoadEngine(chooseEngine(opts))
+		engine, err := pageload.LoadEngine("csdfreplweb", chooseEngine(opts))
 		if err != nil {
 			return err
 		}
-		scripts, err := LoadScripts(chooseScripts(opts))
+		scripts, err := pageload.LoadScripts(chooseScripts(opts))
 		if err != nil {
 			return err
 		}
@@ -155,7 +108,7 @@ func newMainFunc(render RenderSVG, chooseEngine ChooseEngine, chooseScripts Choo
 			return err
 		}
 		page.Python, page.Shapes, page.Prose, page.Language = python, shapes, prose, opts.Language
-		return web.WriteStaticPage(inout.Stdout, page, engine, scripts)
+		return web.WriteStaticPage(inout.Stdout, page, "csdfreplweb "+version.Version, engine, scripts)
 	}
 }
 

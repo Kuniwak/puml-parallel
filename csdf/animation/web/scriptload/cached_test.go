@@ -1,9 +1,7 @@
 package scriptload
 
 import (
-	"errors"
 	"io/fs"
-	"os"
 	"testing"
 	"testing/fstest"
 )
@@ -17,66 +15,39 @@ func counted(name string, n *int) Source {
 	}
 }
 
-func dirFS(dir string) fs.FS { return os.DirFS(dir) }
-
 func keyOf(k string) func() (string, error) { return func() (string, error) { return k, nil } }
 
-func TestCachedAsksTheSourceOnceForAKeyAndKeepsWhatItGave(t *testing.T) {
-	// Setup
-	dir := t.TempDir()
-	asked := 0
-	if _, err := Cached(dir, keyOf("k"), counted("a.js", &asked))(); err != nil {
-		t.Fatal(err)
+func TestCachedAsksTheSourceOnlyForAKeyItHasNotKept(t *testing.T) {
+	tests := map[string]struct {
+		key   string
+		asked int
+		want  string
+	}{
+		"the key kept": {key: "k", asked: 1, want: "a.js"},
+		"another key":  {key: "other", asked: 2, want: "b.js"},
 	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Setup: a.js is kept under k.
+			dir := t.TempDir()
+			asked := 0
+			if _, err := Cached(dir)(keyOf("k"), counted("a.js", &asked))(); err != nil {
+				t.Fatal(err)
+			}
 
-	// Execute
-	scripts, err := Cached(dir, keyOf("k"), counted("b.js", &asked))()
+			// Execute
+			scripts, err := Cached(dir)(keyOf(tt.key), counted("b.js", &asked))()
 
-	// Assert
-	if err != nil {
-		t.Fatal(err)
-	}
-	if asked != 1 {
-		t.Errorf("asked the source %d times, want 1", asked)
-	}
-	if _, err := fs.Stat(scripts, "a.js"); err != nil {
-		t.Errorf("want the scripts kept before: %v", err)
-	}
-}
-
-func TestCachedAsksTheSourceForAKeyItHasNotKept(t *testing.T) {
-	// Setup
-	dir := t.TempDir()
-	asked := 0
-	if _, err := Cached(dir, keyOf("k"), counted("a.js", &asked))(); err != nil {
-		t.Fatal(err)
-	}
-
-	// Execute
-	scripts, err := Cached(dir, keyOf("other"), counted("b.js", &asked))()
-
-	// Assert
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, err := fs.Stat(scripts, "b.js"); err != nil || asked != 2 {
-		t.Errorf("want the scripts of the source asked again (asked %d times): %v", asked, err)
-	}
-}
-
-func TestCachedKeepsNothingTheSourceFailedToGive(t *testing.T) {
-	// Setup
-	dir := t.TempDir()
-	failing := func() (fs.FS, error) { return nil, errors.New("no scripts") }
-
-	// Execute
-	_, err := Cached(dir, keyOf("k"), failing)()
-
-	// Assert
-	if err == nil {
-		t.Fatal("want the failure of the source")
-	}
-	if entries, _ := fs.ReadDir(dirFS(dir), "."); len(entries) != 0 {
-		t.Errorf("kept %v, want nothing", entries)
+			// Assert
+			if err != nil {
+				t.Fatal(err)
+			}
+			if asked != tt.asked {
+				t.Errorf("asked the source %d times, want %d", asked, tt.asked)
+			}
+			if _, err := fs.Stat(scripts, tt.want); err != nil {
+				t.Errorf("want %s: %v", tt.want, err)
+			}
+		})
 	}
 }

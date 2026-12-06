@@ -20,7 +20,7 @@ func TestDeclareTscOption(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			// Setup
 			flags := flag.NewFlagSet("t", flag.ContinueOnError)
-			tsc := DeclareTscOption(flags)
+			tsc := DeclareTscOption(flags, "tsc")
 			if err := flags.Parse(tt.args); err != nil {
 				t.Fatal(err)
 			}
@@ -48,7 +48,7 @@ func TestDeclareTscOptionRefuses(t *testing.T) {
 			// Setup
 			flags := flag.NewFlagSet("t", flag.ContinueOnError)
 			flags.SetOutput(io.Discard)
-			tsc := DeclareTscOption(flags)
+			tsc := DeclareTscOption(flags, "tsc")
 			if err := flags.Parse([]string{"-tsc-cmd", line}); err != nil {
 				t.Fatal(err)
 			}
