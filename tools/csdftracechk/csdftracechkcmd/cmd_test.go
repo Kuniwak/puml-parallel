@@ -7,86 +7,71 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
-	"github.com/Kuniwak/puml-parallel/v14/version"
-	"github.com/google/go-cmp/cmp"
 )
+
+// shared is the path of a file in the test data csdftracechk shares with
+// csdffailurechk.
+func shared(name string) string { return filepath.Join("..", "..", "tracechkcli", "testdata", name) }
 
 func TestNewMainFunc(t *testing.T) {
 	type testCase struct {
-		Args       []string
-		WantExit   int
-		WantStdout []string // substrings
-		WantStderr []string // substrings
+		Args          []string
+		WantExit      int
+		WantStdout    []string // substrings
+		WantStderr    []string // substrings
+		NotWantStderr []string // substrings
 	}
 
-	diagram := filepath.Join("testdata", "a.puml")
-	ok := filepath.Join("testdata", "ok.tsv")
-	ng := filepath.Join("testdata", "ng.tsv")
-	stripped := filepath.Join("testdata", "stripped.tsv")
-	refused := filepath.Join("testdata", "refused.tsv")
-	unrefused := filepath.Join("testdata", "unrefused.tsv")
+	diagram := shared("a.puml")
+	forked := shared("forked.puml")
+	pq := filepath.Join("testdata", "pq.tsv")
 
 	testCases := map[string]testCase{
-		"an accepted trace exits 0 with the obligations": {
-			Args:     []string{diagram, ok},
-			WantExit: 0,
-			WantStdout: []string{
-				"# " + ok + ": ACCEPTED",
-				"$coins' holds only $coin",
-				`Obligation: ∃ coin coins'. "$_0 holds only $_1"(coins', coin)`,
-				"## Prompt",
-			},
-		},
-		"a rejected trace exits 1 and says where": {
-			Args:     []string{diagram, ng},
-			WantExit: 1,
-			WantStdout: []string{
-				": REJECTED",
-				"After the empty prefix (0 of 1 events) the diagram may be in a.",
-				"a is stable and has no edge for `reset`",
-				"visible events enabled at the refusing states: `insert?coin`",
-			},
-		},
-		"every trace is reported and any rejection fails the run": {
-			Args:       []string{diagram, ok, ng},
-			WantExit:   1,
-			WantStdout: []string{": ACCEPTED", ": REJECTED"},
-		},
-		"a trace whose refusals the diagram makes exits 0 with an obligation for each": {
-			Args:     []string{diagram, refused},
-			WantExit: 0,
-			WantStdout: []string{
-				": ACCEPTED",
-				"## Refusal 1: `reset` after the empty prefix",
-				"## Refusal 2: `insert?coin` after `insert?coin`",
-			},
-		},
-		"a refusal the diagram cannot make with every guard true exits 1 and says where": {
-			Args:     []string{diagram, unrefused},
-			WantExit: 1,
-			WantStdout: []string{
-				": REJECTED",
-				"Each has a `tau` edge or an edge for some of `reset` with no guard",
-			},
-			WantStderr: []string{"refusal"},
-		},
-		"a refusal only guarded edges block is not shown, and exits 0": {
-			Args:       []string{filepath.Join("testdata", "guarded.puml"), filepath.Join("testdata", "notshown.tsv")},
+		"-h states the usage with -require": {
+			Args:       []string{"-h"},
 			WantExit:   0,
-			WantStdout: []string{": REFUSAL NOT SHOWN when every guard is true", "## Refusal 1: `go` after the empty prefix: NOT SHOWN"},
+			WantStderr: []string{"Usage: csdftracechk", "-require no-internal-refusal requires"},
 		},
-		"-match prefix accepts a trace stripped of its parameters": {
-			Args:     []string{"-match", "prefix", diagram, stripped},
+		"a trace stating refusals is refused, pointing to csdffailurechk": {
+			Args:       []string{diagram, shared("ok.tsv"), shared("refused.tsv")},
+			WantExit:   1,
+			WantStderr: []string{shared("refused.tsv"), "csdffailurechk"},
+		},
+		"a refuse column with no refusal in it is taken": {
+			Args:     []string{diagram, filepath.Join("testdata", "emptyrefuse.tsv")},
 			WantExit: 0,
 		},
-		"-match exact rejects a trace stripped of its parameters": {
-			Args:     []string{diagram, stripped},
-			WantExit: 1,
+		"a trace one nondeterministic branch performs is accepted by default": {
+			Args:       []string{forked, pq},
+			WantExit:   0,
+			WantStdout: []string{": ACCEPTED when every guard is true", "### Run 1"},
 		},
-		"a malformed trace is an error naming the file": {
-			Args:       []string{diagram, diagram},
+		"a trace no run performs fails with a violation not mentioning refusals": {
+			Args:          []string{diagram, shared("ng.tsv")},
+			WantExit:      1,
+			WantStderr:    []string{"some trace is not a trace of the diagram even with every guard true"},
+			NotWantStderr: []string{"refus"},
+		},
+		"-require no-internal-refusal fails when a branch with no clause refuses the next event": {
+			Args:       []string{"-require", "no-internal-refusal", forked, pq},
 			WantExit:   1,
-			WantStderr: []string{"a.puml"},
+			WantStdout: []string{": REQUIREMENT FAILS", "by internal choice"},
+			WantStderr: []string{"by internal choice", "no-internal-refusal fails"},
+		},
+		"-require no-internal-refusal exits 0 with the obligations when a refusal depends on the clauses": {
+			Args:       []string{"-require", "no-internal-refusal", filepath.Join("testdata", "guardedfork.puml"), pq},
+			WantExit:   0,
+			WantStdout: []string{": REFUSAL POSSIBLE when every guard is true", `Obligation: ∀ n@0. ¬("$_0 = 0"(n@0) ∧ "$_0 = 0"(n@0))`, "## Prompt"},
+		},
+		"-require no-internal-refusal exits 0 with the obligations of an accepted trace": {
+			Args:       []string{"-require", "no-internal-refusal", diagram, shared("ok.tsv")},
+			WantExit:   0,
+			WantStdout: []string{": ACCEPTED when every guard is true", "## Event 2: `reset` after `insert?coin`", "Obligation: ", "## Prompt"},
+		},
+		"-expect absent with -require no-internal-refusal is refused naming both": {
+			Args:       []string{"-require", "no-internal-refusal", "-expect", "absent", forked, pq},
+			WantExit:   1,
+			WantStderr: []string{"-expect absent", "-require no-internal-refusal"},
 		},
 	}
 
@@ -112,22 +97,11 @@ func TestNewMainFunc(t *testing.T) {
 					t.Errorf("stderr missing %q\n%s", want, spy.Stderr.String())
 				}
 			}
+			for _, notWant := range testCase.NotWantStderr {
+				if strings.Contains(spy.Stderr.String(), notWant) {
+					t.Errorf("stderr has %q\n%s", notWant, spy.Stderr.String())
+				}
+			}
 		})
-	}
-}
-
-func TestNewMainFuncVersion(t *testing.T) {
-	// Arrange
-	spy := cli.SpyProcInout()
-
-	// Act
-	exitStatus := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())([]string{"-v"}, spy.New())
-
-	// Assert
-	if exitStatus != 0 {
-		t.Errorf("want 0, got %d", exitStatus)
-	}
-	if diff := cmp.Diff(version.Version+"\n", spy.Stdout.String()); diff != "" {
-		t.Error(diff)
 	}
 }

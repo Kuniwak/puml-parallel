@@ -7,6 +7,7 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/bmc"
+	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 )
 
@@ -17,6 +18,8 @@ type Options struct {
 	// prompt, and Finding which of its findings; empty when none.
 	Replay  string
 	Finding int
+	// Glue names the glue lifting the markers of a language other than go.
+	Glue csdfbmc.RenderingGlue
 	// Checker is what csdfirbmc reads to let the value prompt suggest values.
 	Checker bmc.Checker
 }
@@ -70,7 +73,10 @@ nothing; an -env value other than the report's, an -env of a function the
 report's --env did not give, or a report that records no environment or
 no env (one that a csdfirbmc before 3.0.0 wrote), is refused; make it again.
 
-`+tools.LiftUsage+`
+`+tools.LiftUsage+`Given -evaluator-go, csdfrepl reads them as without it; -checks with
+-evaluator-go is refused, for the Go glue's checker needs its definitions
+besides (csdfirbmc go): csdfreplweb -go-defs and -go-module take them.
+
 Options:
 `)
 			flags.PrintDefaults()
@@ -89,8 +95,11 @@ Examples:
 		tools.DeclareCommonOptions(flags, &commonRawOpts)
 		replay := flags.String("replay", "", "csdfirbmc --json output whose finding to walk before the first prompt")
 		finding := flags.Int("finding", 0, "with -replay, which finding to walk, numbered from 0")
-		var checker bmc.Checker
-		tools.DeclareCheckerOptions(flags, &checker)
+		var glueRaw tools.GlueRawOptions
+		tools.DeclareGlueOptions(flags, &glueRaw)
+		var checks string
+		var env []bmc.Binding
+		tools.DeclareChecksOptions(flags, &checks, &env)
 
 		if err := flags.Parse(args); err != nil {
 			if errors.Is(err, flag.ErrHelp) {
@@ -107,7 +116,12 @@ Examples:
 			return &Options{Common: tools.CommonOptionsVersion}, nil
 		}
 
-		if err := tools.ValidateCheckerOptions(checker); err != nil {
+		glue, err := tools.ValidateGlueOptions(&glueRaw)
+		if err != nil {
+			return nil, fmt.Errorf("csdfreplcmd.NewParseOptionsFunc: %w", err)
+		}
+		checker, err := tools.CheckerOf(checks, env, glue)
+		if err != nil {
 			return nil, fmt.Errorf("csdfreplcmd.NewParseOptionsFunc: %w", err)
 		}
 		if flags.NArg() != 1 {
@@ -115,6 +129,7 @@ Examples:
 		}
 
 		return &Options{Common: commonOpts, File: flags.Arg(0), Replay: *replay, Finding: *finding,
+			Glue:    glue,
 			Checker: checker}, nil
 	}
 }

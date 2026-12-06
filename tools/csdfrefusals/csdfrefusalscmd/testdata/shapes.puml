@@ -1,0 +1,13 @@
+@startuml
+state "I" as I
+state "A" as A
+state "B" as B
+state "C" as C
+[*] --> I
+I --> A : c?x
+I --> B : c?y
+B --> C : q
+note as channels
+  channel c : T
+end note
+@enduml

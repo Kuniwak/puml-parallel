@@ -65,7 +65,7 @@ order?qty	[3]
 ship	[]
 ```
 
-`-match` still finds the channel and edges from `event`. A value written
+The lookup still finds the channel and edges from `event`. A value written
 in `event` that differs from `fields` is an unreadable input (exit 2). An
 event whose channel has fields, with no `fields` cell or a `null` in it,
 is inconclusive under an evaluator: its value is what the trace was to

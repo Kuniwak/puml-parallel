@@ -1,0 +1,85 @@
+package refusals
+
+import (
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/tracechk"
+)
+
+// Kind is which sets Failures pairs a trace with.
+type Kind int
+
+const (
+	// Maximal pairs it with its maximal refusals (MaximalRefusals).
+	Maximal Kind = iota
+	// Complement pairs it with its minimal non-refusals
+	// (MinimalNonRefusals).
+	Complement
+)
+
+// Reason says why Failures gave fewer failures than there are sets, or none.
+type Reason int
+
+const (
+	// Complete is a result with every set.
+	Complete Reason = iota
+	// NoStableState is a Maximal result with no failure: no state after the
+	// trace is stable.
+	NoStableState
+	// OnlyEmptyRefusal is a Maximal result with no failure: every stable
+	// state after the trace accepts the whole alphabet, and the empty
+	// refusal cannot be written.
+	OnlyEmptyRefusal
+	// EveryRefusalNonFailure is a Complement result with no failure: no
+	// state after the trace is stable, so the least non-refusal is empty,
+	// which cannot be written.
+	EveryRefusalNonFailure
+	// NoNonFailure is a Complement result with no failure: a stable state
+	// after the trace refuses the whole alphabet.
+	NoNonFailure
+	// Truncated is a result cut short by its bound on the failures.
+	Truncated
+)
+
+// Failures are trace paired with each set of kind after it over alphabet,
+// one failure each, its refusal after the whole trace: at most count of
+// them (0 for no bound), in the order the sets are sorted in. Reason says
+// why there is none. A trace d cannot perform with every guard true is
+// refused (tracechk.StatesAfter).
+func Failures(d *core.Diagram, trace []string, alphabet []string, kind Kind, count int) ([]tracechk.Trace, Reason, error) {
+	states, err := StableStates(d, trace)
+	if err != nil {
+		return nil, Complete, err
+	}
+	sets, reason := setsOf(d, states, alphabet, kind)
+	if count > 0 && len(sets) > count {
+		sets, reason = sets[:count], Truncated
+	}
+	failures := make([]tracechk.Trace, 0, len(sets))
+	for _, x := range sets {
+		failures = append(failures, tracechk.Trace{Events: trace, Refusals: []tracechk.Refusal{{After: len(trace), Events: x}}})
+	}
+	return failures, reason, nil
+}
+
+// setsOf are the sets of kind of states that can be written, and why there
+// is none.
+func setsOf(d *core.Diagram, states []string, alphabet []string, kind Kind) ([][]string, Reason) {
+	if kind == Complement {
+		sets := MinimalNonRefusals(d, states, alphabet)
+		switch {
+		case sets == nil:
+			return nil, NoNonFailure
+		case len(sets[0]) == 0:
+			return nil, EveryRefusalNonFailure
+		}
+		return sets, Complete
+	}
+	sets := MaximalRefusals(d, states, alphabet)
+	switch {
+	case sets == nil:
+		return nil, NoStableState
+	case len(sets[0]) == 0:
+		return nil, OnlyEmptyRefusal
+	}
+	return sets, Complete
+}

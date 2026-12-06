@@ -6,21 +6,28 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/bmc"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/cliflag"
+	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
 )
 
 // DeclareCheckerOptions declares -checks, -evaluator, -evaluator-module
 // and -env on flags, filling in checker. -env is csdfirbmc's --env: a REPL
 // given it walks the environment csdfirbmc walks with it. It has no default.
 func DeclareCheckerOptions(flags *flag.FlagSet, checker *bmc.Checker) {
-	flags.StringVar(&checker.Checks, "checks", "", "the checks csdfirbmc reads: checks data (checks.json, docs/GLUE_COMMANDS.md), told from a checks module (TYPES, GHOSTS, INVARIANTS) by its content; with a glue, the value prompt suggests the values the clauses admit")
 	flags.StringVar(&checker.Evaluator, "evaluator", "", "the command line of the glue lifting the markers of a diagram recording its language, and with -checks the one csdfirbmc reads the clauses through")
 	flags.StringVar(&checker.EvaluatorModule, "evaluator-module", "", "the Python module (and its arguments) of such a glue, such as csdfbmc.python_glue")
+	DeclareChecksOptions(flags, &checker.Checks, &checker.Env)
+}
+
+// DeclareChecksOptions declares -checks and -env on flags, the checks and
+// the environment csdfirbmc reads besides a glue.
+func DeclareChecksOptions(flags *flag.FlagSet, checks *string, env *[]bmc.Binding) {
+	flags.StringVar(checks, "checks", "", "the checks csdfirbmc reads: checks data (checks.json, docs/GLUE_COMMANDS.md), told from a checks module (TYPES, GHOSTS, INVARIANTS) by its content; with a glue, the value prompt suggests the values the clauses admit")
 	flags.Func("env", "with -checks, "+cliflag.EnvUsage+", as csdfirbmc --env NAME=true|false does", func(word string) error {
 		b, err := parseBinding(word)
 		if err != nil {
 			return err
 		}
-		checker.Env = append(checker.Env, b)
+		*env = append(*env, b)
 		return nil
 	})
 }
@@ -35,6 +42,14 @@ func parseBinding(word string) (bmc.Binding, error) {
 	return bmc.Binding{Name: name, Value: value}, nil
 }
 
+// ErrChecksNeedGlue refuses checks given without a glue command, which
+// csdfirbmc reads every clause through.
+var ErrChecksNeedGlue = errors.New("-checks needs a glue: csdfirbmc reads every clause through one; pass -evaluator or -evaluator-module (csdfbmc.python_glue reads Python)")
+
+// ErrEnvNeedsChecks refuses -env given without checks, whose environment
+// declares the functions it decides.
+var ErrEnvNeedsChecks = errors.New("-env needs -checks, whose environment declares the functions they decide")
+
 // ValidateCheckerOptions refuses the checker options csdfirbmc could not run
 // with: a checks module needs a glue, the glue has one form, and -env
 // decides the functions a checks module declares. A glue without a checks
@@ -45,9 +60,30 @@ func ValidateCheckerOptions(c bmc.Checker) error {
 	case c.Evaluator != "" && c.EvaluatorModule != "":
 		return errors.New("give -evaluator or -evaluator-module, not both")
 	case c.Checks != "" && !glue:
-		return errors.New("-checks needs a glue: csdfirbmc reads every clause through one; pass -evaluator or -evaluator-module (csdfbmc.python_glue reads Python)")
+		return ErrChecksNeedGlue
 	case len(c.Env) > 0 && c.Checks == "":
-		return errors.New("-env needs -checks, whose environment declares the functions they decide")
+		return ErrEnvNeedsChecks
 	}
 	return nil
+}
+
+// ErrChecksNeedGlueCommand refuses checks given with the Go glue, whose
+// checker needs its definitions besides (csdfirbmc go).
+var ErrChecksNeedGlueCommand = errors.New("-checks with the Go glue needs its definitions (csdfirbmc go): give -evaluator or -evaluator-module, or explore with csdfreplweb -go-defs and -go-module")
+
+// CheckerOf is the checker of a REPL taking its glue by the option set the
+// composing tools share (ValidateGlueOptions): checks read, in the
+// environment env, through the glue command g names. Checks need a glue
+// command, which csdfirbmc next reads every clause through; env needs
+// checks. A glue without checks asks nothing (bmc.Checker.Asks).
+func CheckerOf(checks string, env []bmc.Binding, g csdfbmc.RenderingGlue) (bmc.Checker, error) {
+	switch {
+	case checks != "" && g.Go:
+		return bmc.Checker{}, ErrChecksNeedGlueCommand
+	case checks != "" && !g.Command.Given():
+		return bmc.Checker{}, ErrChecksNeedGlue
+	case len(env) > 0 && checks == "":
+		return bmc.Checker{}, ErrEnvNeedsChecks
+	}
+	return bmc.Checker{Checks: checks, Evaluator: g.Command.Evaluator, EvaluatorModule: g.Command.EvaluatorModule, Python: g.Command.Python, Env: env}, nil
 }

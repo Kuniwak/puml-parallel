@@ -1,10 +1,12 @@
-// Package bfs is the breadth-first exploration of a model the drivers
-// share: the states met, numbered in the order met, each once, at most a
-// bound of them, the pairs of several states asked at once.
+// Package bfs is the breadth-first traversal of a model the drivers share
+// (Traverse): the states met, numbered in the order met, each once, at
+// most a bound of them, how each was first reached, the pairs of several
+// states asked at once.
 package bfs
 
 import (
 	"errors"
+	"slices"
 	"sync"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/model"
@@ -20,14 +22,14 @@ type Frontier struct {
 	Truncated bool
 }
 
-// New is a frontier of no state, adding at most maxStates by Add.
-func New(maxStates int) *Frontier {
+// newFrontier is a frontier of no state, adding at most maxStates by add.
+func newFrontier(maxStates int) *Frontier {
 	return &Frontier{max: maxStates, visited: value.NewVisited(value.NewInterner())}
 }
 
-// Seed adds s, whatever the bound, unless met before; added says it was,
+// seed adds s, whatever the bound, unless met before; added says it was,
 // id its number either way.
-func (f *Frontier) Seed(s model.State) (id int, added bool) {
+func (f *Frontier) seed(s model.State) (id int, added bool) {
 	id, added = f.visited.Add(s.Key())
 	if added {
 		f.states = append(f.states, s)
@@ -35,9 +37,9 @@ func (f *Frontier) Seed(s model.State) (id int, added bool) {
 	return id, added
 }
 
-// Add adds s unless met before or the bound is reached, which Truncated
+// add adds s unless met before or the bound is reached, which Truncated
 // then says; added says it was added.
-func (f *Frontier) Add(s model.State) (id int, added bool) {
+func (f *Frontier) add(s model.State) (id int, added bool) {
 	if id, ok := f.visited.Find(s.Key()); ok {
 		return id, false
 	}
@@ -45,7 +47,7 @@ func (f *Frontier) Add(s model.State) (id int, added bool) {
 		f.Truncated = true
 		return -1, false
 	}
-	return f.Seed(s)
+	return f.seed(s)
 }
 
 // Len is the number of states met.
@@ -54,10 +56,10 @@ func (f *Frontier) Len() int { return len(f.states) }
 // State is the state numbered id.
 func (f *Frontier) State(id int) model.State { return f.states[id] }
 
-// Run asks ask of each state of f in the order met, jobs states at once
+// run asks ask of each state of f in the order met, jobs states at once
 // from as many goroutines, and gives each answer to visit, in that order,
 // which may add states to f; it ends when every state met is visited.
-func Run[T any](f *Frontier, jobs int, ask func(model.State) (T, error), visit func(id int, answer T) error) error {
+func run[T any](f *Frontier, jobs int, ask func(model.State) (T, error), visit func(id int, answer T) error) error {
 	for id := 0; id < len(f.states); {
 		end := min(len(f.states), id+jobs)
 		answers := make([]T, end-id)
@@ -78,4 +80,93 @@ func Run[T any](f *Frontier, jobs int, ask func(model.State) (T, error), visit f
 		id = end
 	}
 	return nil
+}
+
+// Step is how a traversal first reached a state: the state before, -1 for
+// an initial state, and the transition out of it taken.
+type Step[T any] struct {
+	Prev int
+	By   T
+}
+
+// Record is the states a traversal met, by number, and how it first
+// reached each, from which a shortest path to a state is read.
+type Record[T any] struct {
+	*Frontier
+	steps []Step[T]
+}
+
+// Step is how the state id was first reached.
+func (r *Record[T]) Step(id int) Step[T] { return r.steps[id] }
+
+// Path is the transitions taken from an initial state to the state id, in
+// order: a shortest path, ties broken by the order of the traversal.
+func (r *Record[T]) Path(id int) []T {
+	var out []T
+	for s := r.steps[id]; s.Prev >= 0; s = r.steps[s.Prev] {
+		out = append(out, s.By)
+	}
+	slices.Reverse(out)
+	return out
+}
+
+// reach adds s unless met before or the bound is reached, recording step,
+// how it was reached.
+func (r *Record[T]) reach(s model.State, step Step[T]) {
+	if _, added := r.Frontier.add(s); added {
+		r.steps = append(r.steps, step)
+	}
+}
+
+// expanded is a state expanded: its transitions and the visitor's answer.
+type expanded[T, A any] struct {
+	ts     []T
+	answer A
+}
+
+// Traverse explores breadth first from the states initial, adding at most
+// maxStates states besides them, jobs states expanded at once, each in a
+// goroutine of its own. Each state met is expanded once: ask answers its
+// transitions and visit what it finds of the state and its transitions,
+// both called from several goroutines at once, in no order, so each must
+// be safe for concurrent use. Then, one state at a time in the order met,
+// fold folds visit's answer with the record so far, and the states the
+// transitions lead to, by follow, are added; a transition follow answers
+// false of, as ✓, leads to none. Every state added is expanded, also when
+// the bound stops the traversal. The record, and what fold is given, are
+// the same with any jobs.
+func Traverse[T, A any](
+	initial []model.State, maxStates, jobs int,
+	ask func(model.State) ([]T, error),
+	follow func(T) (model.State, bool),
+	visit func(model.State, []T) (A, error),
+	fold func(id int, answer A, r *Record[T]) error,
+) (*Record[T], error) {
+	r := &Record[T]{Frontier: newFrontier(maxStates)}
+	for _, s := range initial {
+		if _, added := r.seed(s); added {
+			r.steps = append(r.steps, Step[T]{Prev: -1})
+		}
+	}
+	expand := func(s model.State) (expanded[T, A], error) {
+		ts, err := ask(s)
+		if err != nil {
+			return expanded[T, A]{}, err
+		}
+		a, err := visit(s, ts)
+		return expanded[T, A]{ts: ts, answer: a}, err
+	}
+	err := run(r.Frontier, jobs, expand, func(id int, e expanded[T, A]) error {
+		ts := e.ts
+		if err := fold(id, e.answer, r); err != nil {
+			return err
+		}
+		for _, t := range ts {
+			if next, ok := follow(t); ok {
+				r.reach(next, Step[T]{Prev: id, By: t})
+			}
+		}
+		return nil
+	})
+	return r, err
 }

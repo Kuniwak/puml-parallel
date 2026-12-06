@@ -7,8 +7,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"os"
-	"path/filepath"
 	"slices"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/bfs"
@@ -16,6 +14,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/tracechk"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/tracedir"
 )
 
 // Witnesses are, of a model, a shortest trace covering each edge and each
@@ -38,23 +37,14 @@ type Witnesses struct {
 	Truncated bool
 }
 
-// step is how the search first reached a state: the state before, -1 for
-// an initial state, and the event as a trace writes it, "" for τ.
-type step struct {
-	prev  int
-	event string
-}
-
-// search is the states met and how each was reached.
+// search is the witnesses found so far.
 type search struct {
-	labels   model.EdgeLabels
-	max      int
-	jobs     int
-	edges    []model.Edge
-	frontier *bfs.Frontier
-	steps    []step
-	taus     []tauStep
-	found    Witnesses
+	labels model.EdgeLabels
+	max    int
+	jobs   int
+	edges  []model.Edge
+	taus   []tauStep
+	found  Witnesses
 }
 
 // Search explores m breadth first, adding at most maxStates states, the
@@ -65,21 +55,19 @@ type search struct {
 // one of an end is a trace reaching its state by a visible event last, or
 // none, so that csdfircover traces counts it. The result is the same with
 // any jobs. A pair whose values are not one per field of its edge, or a
-// value an event cannot hold, is an error.
+// value an event cannot hold, is an error. It is the breadth-first
+// traversal (bfs.Traverse), the visitor of the edges a state takes
+// (search.visit) and the folder of the witnesses (search.fold).
 func Search(m model.Model, labels model.EdgeLabels, maxStates, jobs int) (*Witnesses, error) {
 	edges := labels.Edges()
-	x := &search{labels: labels, max: maxStates, jobs: jobs, edges: edges, frontier: bfs.New(maxStates),
+	x := &search{labels: labels, max: maxStates, jobs: jobs, edges: edges,
 		found: Witnesses{Edges: make([][]string, len(edges)), Ends: map[string][]string{}}}
 	initial, err := m.Initial()
 	if err != nil {
 		return nil, err
 	}
-	for _, s := range initial {
-		if _, added := x.frontier.Seed(s); added {
-			x.steps = append(x.steps, step{prev: -1})
-		}
-	}
-	if err := bfs.Run(x.frontier, jobs, labels.LabelledTransitions, x.expand); err != nil {
+	r, err := bfs.Traverse(initial, maxStates, jobs, labels.LabelledTransitions, follow, x.visit, x.fold)
+	if err != nil {
 		return nil, fmt.Errorf("witness.Search: %w", err)
 	}
 	for _, c := range x.found.EndsAfterTau {
@@ -89,31 +77,60 @@ func Search(m model.Model, labels model.EdgeLabels, maxStates, jobs int) (*Witne
 	if err := x.extendTaus(); err != nil {
 		return nil, fmt.Errorf("witness.Search: %w", err)
 	}
-	x.found.Truncated = x.frontier.Truncated
+	x.found.Truncated = r.Truncated
 	return &x.found, nil
 }
 
-// expand takes the pairs ls out of the state id.
-func (x *search) expand(id int, ls []model.Labelled) error {
-	for _, l := range ls {
+// follow is the state l leads to, none after ✓.
+func follow(l model.Labelled) (model.State, bool) { return l.Next, l.Edge >= 0 }
+
+// take is a pair out of a state as the search sees it: its edge, -1 for
+// ✓, the event as a trace writes it, "" for τ, and the state after it.
+type take struct {
+	edge  int
+	event string
+	next  model.State
+}
+
+// visit answers the pairs ls as the search sees them; called from several
+// goroutines at once, it only reads x's edges, which no fold changes.
+func (x *search) visit(_ model.State, ls []model.Labelled) ([]take, error) {
+	out := make([]take, len(ls))
+	for i, l := range ls {
+		out[i] = take{edge: l.Edge, next: l.Next}
 		if l.Edge < 0 {
-			x.end(id)
 			continue
 		}
-		event, err := x.event(l)
+		var err error
+		if out[i].event, err = x.event(l); err != nil {
+			return nil, err
+		}
+	}
+	return out, nil
+}
+
+// fold records the witnesses the pairs ts out of the state id give.
+func (x *search) fold(id int, ts []take, r *bfs.Record[model.Labelled]) error {
+	for _, t := range ts {
+		if t.edge < 0 {
+			if err := x.end(id, r); err != nil {
+				return err
+			}
+			continue
+		}
+		if x.found.Edges[t.edge] != nil {
+			continue
+		}
+		trace, err := x.trace(id, r)
 		if err != nil {
 			return err
 		}
-		s := step{prev: id, event: event}
-		if x.found.Edges[l.Edge] == nil {
-			x.found.Edges[l.Edge] = x.traceAfter(s)
-			if event == "" {
-				x.taus = append(x.taus, tauStep{edge: l.Edge, next: l.Next})
-			}
+		if t.event == "" {
+			x.taus = append(x.taus, tauStep{edge: t.edge, next: t.next})
+		} else {
+			trace = append(trace, t.event)
 		}
-		if _, added := x.frontier.Add(l.Next); added {
-			x.steps = append(x.steps, s)
-		}
+		x.found.Edges[t.edge] = trace
 	}
 	return nil
 }
@@ -121,19 +138,24 @@ func (x *search) expand(id int, ls []model.Labelled) error {
 // end records the end at the state id, which has ✓: its witness when a
 // visible event, or none, reaches it last, and that it is reached after
 // τ otherwise.
-func (x *search) end(id int) {
-	c := x.frontier.State(id).Control
+func (x *search) end(id int, r *bfs.Record[model.Labelled]) error {
+	c := r.State(id).Control
 	if _, ok := x.found.Ends[c]; ok {
-		return
+		return nil
 	}
-	if s := x.steps[id]; s.prev >= 0 && s.event == "" {
+	if s := r.Step(id); s.Prev >= 0 && x.isTau(s.By) {
 		if !slices.Contains(x.found.EndsAfterTau, c) {
 			x.found.EndsAfterTau = append(x.found.EndsAfterTau, c)
 		}
-		return
+		return nil
 	}
-	x.found.Ends[c] = x.trace(id)
+	trace, err := x.trace(id, r)
+	if err != nil {
+		return err
+	}
+	x.found.Ends[c] = trace
 	x.found.EndOrder = append(x.found.EndOrder, c)
+	return nil
 }
 
 // tauStep is the step of an edge of τ its witness ends in: the edge and
@@ -148,57 +170,54 @@ var errFollowed = errors.New("followed")
 
 // extendTaus makes the witness of each edge of τ go on to the visible
 // event that follows it first, after τ steps alone, within the bound; an
-// edge no visible event follows has no witness and is Silent.
+// edge no visible event follows has no witness and is Silent. It is the
+// breadth-first traversal from the state after the τ step, stopped by the
+// folder at the first state taking a visible event.
 func (x *search) extendTaus() error {
 	for _, t := range x.taus {
-		f := bfs.New(x.max)
-		f.Seed(t.next)
-		var follow string
-		err := bfs.Run(f, x.jobs, x.labels.LabelledTransitions, func(_ int, ls []model.Labelled) error {
-			for _, l := range ls {
-				if l.Edge < 0 {
-					continue
-				}
-				event, err := x.event(l)
-				if err != nil {
-					return err
-				}
-				if event != "" {
-					follow = event
+		var visible string
+		fold := func(_ int, ts []take, _ *bfs.Record[model.Labelled]) error {
+			for _, tk := range ts {
+				if tk.event != "" {
+					visible = tk.event
 					return errFollowed
 				}
-				f.Add(l.Next)
 			}
 			return nil
-		})
+		}
+		_, err := bfs.Traverse([]model.State{t.next}, x.max, x.jobs, x.labels.LabelledTransitions, follow, x.visit, fold)
 		if err != nil && !errors.Is(err, errFollowed) {
 			return err
 		}
-		if follow == "" {
+		if visible == "" {
 			x.found.Edges[t.edge] = nil
 			x.found.Silent = append(x.found.Silent, t.edge)
 			continue
 		}
-		x.found.Edges[t.edge] = append(x.found.Edges[t.edge], follow)
+		x.found.Edges[t.edge] = append(x.found.Edges[t.edge], visible)
 	}
 	return nil
 }
 
-// trace is the trace reaching the state id.
-func (x *search) trace(id int) []string {
-	if id < 0 {
-		return []string{}
-	}
-	return x.traceAfter(x.steps[id])
+// isTau says l is a pair of an edge of τ.
+func (x *search) isTau(l model.Labelled) bool {
+	return l.Edge >= 0 && x.edges[l.Edge].Channel == core.Tau
 }
 
-// traceAfter is the trace reaching the state before s, then s.
-func (x *search) traceAfter(s step) []string {
-	out := x.trace(s.prev)
-	if s.event != "" {
-		out = append(out, s.event)
+// trace is the trace reaching the state id: the visible events of the
+// path the traversal first reached it by.
+func (x *search) trace(id int, r *bfs.Record[model.Labelled]) ([]string, error) {
+	out := []string{}
+	for _, l := range r.Path(id) {
+		event, err := x.event(l)
+		if err != nil {
+			return nil, err
+		}
+		if event != "" {
+			out = append(out, event)
+		}
 	}
-	return out
+	return out, nil
 }
 
 // eventOf is the event of e as the IR writes it.
@@ -247,14 +266,13 @@ func Write(dir string, w *Witnesses, edges []model.Edge, maxStates int, stdout, 
 	for _, c := range w.EndOrder {
 		files = append(files, file{"end-" + c + ".tsv", w.Ends[c]})
 	}
-	paths := make([]string, len(files))
-	for i, f := range files {
-		paths[i] = filepath.Join(dir, f.name)
-		if err := writeTrace(paths[i], f.trace); err != nil {
+	tw := tracedir.NewWriter(dir, stdout)
+	for _, f := range files {
+		if err := tw.Write(f.name, tracechk.Trace{Events: f.trace}); err != nil {
 			return fmt.Errorf("witness.Write: %w", err)
 		}
 	}
-	if err := tracechk.WriteTraceListTSV(stdout, paths); err != nil {
+	if err := tw.Flush(); err != nil {
 		return fmt.Errorf("witness.Write: %w", err)
 	}
 	reason := ""
@@ -273,18 +291,4 @@ func Write(dir string, w *Witnesses, edges []model.Edge, maxStates int, stdout, 
 		fmt.Fprintf(stderr, "warning: the end at %s has no witness: every trace found reaching it takes a tau step last, after which csdfircover traces counts no end%s\n", c, reason)
 	}
 	return nil
-}
-
-// writeTrace writes the trace of events to the file path.
-func writeTrace(path string, events []string) (err error) {
-	f, err := os.Create(path)
-	if err != nil {
-		return err
-	}
-	defer func() {
-		if cerr := f.Close(); err == nil {
-			err = cerr
-		}
-	}()
-	return tracechk.WriteTrace(f, tracechk.Trace{Events: events})
 }

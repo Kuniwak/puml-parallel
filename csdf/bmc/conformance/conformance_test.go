@@ -181,15 +181,16 @@ func ofConstructs(t *testing.T) map[string]struct {
 }
 
 // driven is the Go driver's exit status, report and error over the model
-// of c's diagram with module, in this process.
-func driven(t *testing.T, c testCase, module checks.Module) (int, string, string) {
+// of c's diagram with module, in this process, given c's arguments after
+// extra.
+func driven(t *testing.T, c testCase, module checks.Module, extra ...string) (int, string, string) {
 	t.Helper()
 	m, needs, err := inprocess.Model(c.diagram, inprocess.Atoms{}, module)
 	if err != nil {
 		t.Fatal(err)
 	}
 	var stdout, stderr bytes.Buffer
-	status := godriver.Main(c.args, &stdout, &stderr, m, needs)
+	status := godriver.Main(slices.Concat(extra, c.args), &stdout, &stderr, m, needs)
 	return status, stdout.String(), stderr.String()
 }
 
@@ -225,15 +226,20 @@ func TestTheGoDriverReportsWhatIsExpectedOfAModelOfConstructs(t *testing.T) {
 				return
 			}
 
-			// Execute
+			// Execute: with jobs, the parts the visitor calls are asked
+			// from several goroutines at once, which go test -race checks.
 			status, got, stderr := driven(t, c.testCase, c.module)
+			jobsStatus, jobs, jobsErr := driven(t, c.testCase, c.module, "--jobs", "4")
 
 			// Verify
-			if status == 2 {
-				t.Fatalf("status 2: %s", stderr)
+			if status == 2 || jobsStatus == 2 {
+				t.Fatalf("status 2: %s%s", stderr, jobsErr)
 			}
 			if diff := cmp.Diff(c.report, got); diff != "" {
 				t.Errorf("the Go driver (-expected +got):\n%s", diff)
+			}
+			if diff := cmp.Diff(c.report, jobs); diff != "" {
+				t.Errorf("the Go driver with --jobs 4 (-expected +got):\n%s", diff)
 			}
 		})
 	}

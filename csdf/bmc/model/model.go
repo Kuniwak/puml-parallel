@@ -49,8 +49,11 @@ type Transition struct {
 
 // Model is the three parts every model gives, and the names of its
 // ghosts, which a report prints. Each part answers a list, its order the
-// order of exploration; a driver may ask them from several goroutines at
-// once.
+// order of exploration. Every part of a model, each optional part's
+// included, is safe for concurrent use: a driver asks them from several
+// goroutines at once, of the states it expands at once, and each answers
+// as it answers alone. Environment is the exception: a driver asks it
+// once, before any other part.
 type Model interface {
 	// Ghosts are the names of the ghosts of a state, in order.
 	Ghosts() []string

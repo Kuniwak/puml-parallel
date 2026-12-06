@@ -18,7 +18,7 @@ csdf/bmc/gomarkers) and its marker package (csdf/bmc/csdfbuiltin), and
 the Go walk, csdfirbmc go and the compiled checker reading markers into the
 same tree; csdfparallel, csdfhide and csdfpromote taking a glue
 (csdf/rendering); the Japanese and English natural-language glues (marker
-version 2, reading version 1, csdfbmc/nl_glue.py), their templates in the construct table
+version 2, reading version 1, csdf/bmc/nlglue and csdfbmc/nl_glue.py), their templates in the construct table
 (csdfbmc/constructs/constructs.json); the reference proof glue's markers
 (marker version 2, csdfbmc/prover_markers.py), answered by
 csdfbmc.prover_glue; the `and` of a conjunction holding a marker in the
@@ -184,7 +184,7 @@ next-state terms:
 | `frame` | TERM after, TERM before, TERM key, … | `@frame` |
 | `empty` | TERM | `@empty` |
 | `exists` | TYPE, bound hole, FORM | `@exists`, the ∃ of hiding and promotion |
-| `apply` | ATOM (the post, its holes the reads), PAIRS out (primed hole, key), NAMES unchanged, PAIRS copies | `@apply` |
+| `apply` | ATOM (the post, its holes the reads), PAIRS out (primed hole, key), NAMES unchanged, PAIRS copies, reads (key, holes) | `@apply` |
 | `inputs` | ATOM (the input function, its holes the reads), NAMES fields | `@inputs` |
 | `promote_inputs` | FORM, TERM map, TERM key | `@promote_inputs` |
 | `join` | FORM, FORM | `@join` |
@@ -361,8 +361,10 @@ by accident. If not reading an atom costs only an optimisation, the atom
 is not read.
 
 Reference natural-language glues for Japanese and English ship with the
-tools, as the Python module `csdfbmc.nl_glue ja` and `csdfbmc.nl_glue en`,
-which the composing tools take by `-evaluator-module`. Their templates are
+tools, as the commands `csdfglue-ja` and `csdfglue-en`, written in Go
+(csdf/bmc/nlglue), which the composing tools take by `-evaluator`; the
+Python module `csdfbmc.nl_glue ja` and `csdfbmc.nl_glue en`, taken by
+`-evaluator-module`, answers alike, byte for byte. Their templates are
 the construct table's `templates` (csdfbmc/constructs/constructs.json), and
 their punctuation csdfbmc/constructs/languages.json.
 
@@ -565,7 +567,8 @@ the FORM of lifting with one object per construct, keyed by its name:
 {"empty": [TERM]}
 {"exists": {"type": TYPE, "bound": INDEX, "body": FORM}}
 {"apply": {"post": ATOM, "out": [[INDEX, KEY], ...],
-           "unchanged": [INDEX, ...], "copies": [[INDEX, INDEX], ...]}}
+           "unchanged": [INDEX, ...], "copies": [[INDEX, INDEX], ...],
+           "reads": [[KEY, [INDEX, ...]], ...]}}
 {"inputs": {"atom": ATOM, "fields": [INDEX, ...]}}
 {"promote_inputs" | "promote" | "create": {"body": FORM, "map": TERM, "key": TERM}}
 {"remove": {"map": TERM, "key": TERM}}
@@ -687,7 +690,7 @@ holes as its reads, nothing determined.
 - **Every other tool that reads a construct** lifts the markers of the
   diagrams it reads before it reads them: csdfcompplantuml, csdfimpl, csdflint,
   csdflivelockfree, csdfrefinement, csdfrepl, csdfreplcmd and csdfrepld,
-  csdfreplweb, csdftracechk and csdftranstable. A diagram recording the language `go`
+  csdfreplweb, csdftracechk, csdftracesamp, csdfrefusals and csdftranstable. A diagram recording the language `go`
   is lifted by the Go glue's table in-process (csdf/bmc/gomarkers); one
   recording another language by the glue `-evaluator` or
   `-evaluator-module` names, started only when such a diagram is met and
@@ -698,7 +701,7 @@ holes as its reads, nothing determined.
   which the browser reads the diagram, so the browser needs no glue to
   lift. A prose version given by `-prose LANG=FILE` is
   lifted through the glue `-prose-evaluator` or `-prose-evaluator-module`
-  names for LANG, such as `csdfbmc.nl_glue LANG`, so that its constructs
+  names for LANG, such as `csdfglue-LANG`, so that its constructs
   are shown as such. No tool chooses a glue of its own. A diagram recording no language holds no
   marker: a tool given a glue reads it through that glue, which may split
   its conjunctions, and reads nothing in it as a marker; a tool given none
@@ -1003,7 +1006,18 @@ the behaviour it prepares:
    - the checker options (tools/checkeropts.go, `DeclareCheckerOptions`)
      of csdfrepl, csdfrepld and csdfreplweb, with no `-evaluator-go` and
      no `-python`;
-   - csdflint's own, whose `-evaluator-go` is taken with `-rewrite` only;
+   - csdflint's own, whose `-evaluator-go` was taken with `-rewrite` only.
+     Done: csdflint takes its glue by the set, `-evaluator-go` in every
+     mode; the Go glue's table answers no `lint`, so
+     `atom-language-unchecked` is reported, as of a prover glue;
+   - Done: csdfdecorate takes its glue by the set, the Go glue's table
+     lifting the markers of a diagram recording `go` as without
+     `-evaluator-go`;
+   - Done: csdfrepl takes its glue by the set, `-evaluator-go` lifting as
+     without it, `-checks` with `-evaluator-go` refused (the Go glue's
+     checker needs its definitions, which csdfreplweb `-go-defs` and
+     `-go-module` take), and `-python` reaching `csdfirbmc next`;
+     csdfrepld and csdfreplweb keep the checker options;
    - the `-python` of csdfrefinement and csdflivelockfree, declared by the
      prover options for `-prover-module` only.
 9. Done: the directive `' CSDF-LINT-DISABLE RULE REASON`: the parser and syntax

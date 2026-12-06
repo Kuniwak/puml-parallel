@@ -257,6 +257,66 @@ func TestAdaptedAnswersFromManyGoroutinesAsFromOne(t *testing.T) {
 	}
 }
 
+func TestAdaptedLabelsBreaksAndWitnessesFromManyGoroutinesAsFromOne(t *testing.T) {
+	// Setup
+	m := load(t, "testdata/printer_formal.json")
+	checks, side := printerSide()
+	checks.Invariants = []glue.Invariant{{Name: "never"}}
+	side.invariants = func(glue.Binding) []string { return []string{"never"} }
+	mo, err := Adapt(m, checks, side, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	states, stuck := reachable(t, mo)
+	// answer is what the optional parts a visitor asks answer of a state:
+	// each labelled pair as its edge, event and next state, the invariants
+	// broken and, of a stuck state, the witness.
+	type answer struct {
+		Labelled []string
+		Broken   []string
+		Witness  string
+	}
+	ask := func(s model.State, witness bool) (answer, error) {
+		var a answer
+		ls, err := mo.LabelledTransitions(s)
+		if err != nil {
+			return a, err
+		}
+		for _, l := range ls {
+			a.Labelled = append(a.Labelled, fmt.Sprintf("%d %s %s", l.Edge, l.Event, value.PythonList(slices.Concat(value.State{value.String(l.Next.Control)}, l.Next.Values, l.Next.Ghosts))))
+		}
+		if a.Broken, err = mo.Broken(s); err != nil || !witness {
+			return a, err
+		}
+		a.Witness, err = mo.Witness(s)
+		return a, err
+	}
+	all := slices.Concat(states, stuck)
+	want := make([]answer, len(all))
+	for i, s := range all {
+		if want[i], err = ask(s, i >= len(states)); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	// Execute
+	got := make([]answer, len(all))
+	errs := make([]error, len(all))
+	var wg sync.WaitGroup
+	for i, s := range all {
+		wg.Go(func() { got[i], errs[i] = ask(s, i >= len(states)) })
+	}
+	wg.Wait()
+
+	// Verify
+	if err := errors.Join(errs...); err != nil {
+		t.Fatal(err)
+	}
+	if diff := cmp.Diff(want, got); diff != "" {
+		t.Errorf("at once (-alone +at once):\n%s", diff)
+	}
+}
+
 // guardFunction is the function of the first atom of a guard of m.
 func guardFunction(t *testing.T, m *Model) string {
 	t.Helper()

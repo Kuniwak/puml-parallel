@@ -96,9 +96,12 @@ records it:
 csdflint asks `lint` of every atom (docs/GLUE_CAPABILITIES.md); of a glue
 answering no, it says the atoms are not checked (`atom-language-unchecked`).
 
-csdfbmc.python_glue is csdfglue-python, csdfbmc.prover_glue is split into
-csdfglue-isabelle and csdfglue-lean, and csdfbmc.nl_glue into csdfglue-ja
-and csdfglue-en. A glue of a third party is a command speaking the
+csdfbmc.python_glue is csdfglue-python, and csdfbmc.prover_glue is split
+into csdfglue-isabelle and csdfglue-lean, each running the Python sources
+the binary carries. csdfglue-ja and csdfglue-en are written in Go
+(csdf/bmc/nlglue) and need no Python; they answer every request as
+csdfbmc.nl_glue answers it, byte for byte, and a tool may start them in its
+own process (nlglue.Start). A glue of a third party is a command speaking the
 protocol, named by the same convention, and is given to the tools as
 the bundled ones are:
 
@@ -402,7 +405,10 @@ deadlock is a state with no τ pair, no ✓ pair and no other pair.
 
 Each part answers a list in a language for bounded model checking, its
 order the order of exploration, and a set in a language for proof, which
-may be infinite. Further parts are provided or not by a glue's `emit`:
+may be infinite. Every part, each further part included, answers alike
+when asked from several threads at once, as a driver asks it of the
+states it expands at once; the environment part alone is asked once,
+before any other. Further parts are provided or not by a glue's `emit`:
 
 - **the state space**: the type of the states, for a language that
   declares it;
@@ -435,9 +441,9 @@ is dropped silently:
   function of the environment to `--env` (`null`) the environment part,
   and a sampled inputter the part beyond the sample. The message names
   the option, or the checks data, and the part;
-- the driver does not take the option: one it does not support yet, or
-  the option of another driver (Drivers). The message names the option
-  and says which. `--cone` the driver never takes: the message names
+- the driver does not take the option: one it does not support yet, one
+  it does not plan to take, or the option of another driver (Drivers).
+  The message names the option and says which. `--cone` the driver never takes: the message names
   `csdfircone`, the pass over the diagram's JSON removing the variables
   outside the cone of influence before the model is emitted.
 
@@ -501,8 +507,11 @@ driver takes options of its own, apart from the model: `--max-states` of
 the breadth-first driver, `--witness DIR` of the witness search. A
 driver refuses with exit 2 an option it does not know, as its language's
 parser of options does, and refuses each option of csdfirbmc it does
-not take naming it, saying either that it does not support it yet (one
-step 7 adds) or that it is the option of another driver.
+not take naming it, saying that it does not support it yet (one step 7
+adds), that it does not plan to take it, or that it is the option of another driver. The Go drivers
+do not plan to take `--avoid`, `--within`, `--first`, `--all`,
+`--progress`, `--checkpoint`, `--checkpoint-every` and `--resume`; a driver writes nothing to stdout but its output, no
+progress among it.
 
 A driver is a traversal, visitors and a folder:
 
@@ -512,10 +521,14 @@ A driver is a traversal, visitors and a folder:
 - a visitor is called once per expanded state with that state and the
   list of its transitions, and answers what it found there: the bounded
   model checker's visitor the invariants the state breaks and whether it
-  is stuck, a lint's visitor the number of transitions;
-- the folder folds the visitors' answers, in the order of the traversal,
-  with the traversal's record of how each state was reached, into the
-  driver's output.
+  is stuck, a lint's visitor the number of transitions. It is called
+  from several goroutines at once, of the states expanded at once
+  (`--jobs`), so it is safe for concurrent use, as every part of a model
+  it asks is;
+- the folder folds the visitors' answers, one at a time in the order of
+  the traversal, with the traversal's record of how each state was
+  reached, into the driver's output, so the output is the same with any
+  `--jobs`.
 
 A traversal, a visitor or a folder is reused by drivers that differ in
 the others: the witness search reuses the breadth-first traversal of the
@@ -556,25 +569,23 @@ How today's Go code meets this:
   edge labels (`EdgeLabels.Edges`); it becomes a part of its own, the
   channels it names those the inputter is asked of. The state space is
   the fixed `State` (control state, values, ghosts).
-- csdf/bmc/bfs is the breadth-first traversal already, shared by the
-  driver and csdf/bmc/witness; it takes one visit function, and
-  composing several visitors is new. It visits every state it added,
-  also when `--max-states` stops it.
-- csdf/bmc/godriver: `Explore` mixes the traversal's record, the
-  visitor and the folder in `exploration`: `parents` records how each
-  state was reached, `added` checks the invariants of a state as it is
-  added, `expand` and `stuck` record deadlocks and states a value beyond
-  a sample frees. They become the traversal's record, the bounded model
-  checker's visitor (invariants and stuckness per state and its
-  transitions) and its folder (findings with their shortest traces into
-  `report.Result`), the findings in the order of today, so the reports
-  of the conformance suite stay as they are.
-- The witness search is a branch of godriver's `Main` on `--witness`;
-  it becomes a driver of its own.
-- The refused options, one list in godriver, become each driver's own,
-  the message telling an option not supported yet from the option of
-  another driver.
-- csdf/bmc/report is the bounded model checker's output and stays.
+- csdf/bmc/bfs is the breadth-first traversal (`bfs.Traverse`), shared
+  by the two drivers and by the witness search's look for the visible
+  event after a τ step: it records how it first reached each state
+  (`Record.Path`), calls one visitor per expanded state, of `--jobs`
+  states at once from as many goroutines, folds the answers one at a
+  time in the order met, and expands every state it added, also when `--max-states`
+  stops it.
+- csdf/bmc/godriver: `Main` selects the witness search when the
+  arguments give `--witness`, the bounded model checker otherwise. The
+  bounded model checker's visitor answers the invariants a state breaks
+  and whether it is stuck, and its folder turns those, with their
+  shortest traces, into `report.Result` (csdf/bmc/report). The witness
+  search's visitor answers the edges a state takes and its folder the
+  first trace to each edge and end (csdf/bmc/witness). Each driver has
+  its own list of csdfirbmc's options it refuses, the message telling
+  an option not supported yet from one not planned and from the option
+  of another driver.
 
 ### Web forms
 
