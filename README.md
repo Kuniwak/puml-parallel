@@ -1828,6 +1828,24 @@ value left out, since no value of the variable stands for it; run csdfirbmc
 without `--cone` to replay it. An invariant or a ghost update that takes
 any keyword is refused with `--cone`, since what it reads cannot be told.
 
+`csdfircone` does the same ahead of the walk, as a pass over the diagram's
+JSON: it reads the diagram on its standard input and writes it without the
+variables outside the cone of influence, with the conjuncts of the posts
+giving each one value (an equality to a term, a frame, an update), and
+annotates it with them (`"annotations": {"csdfircone": {"removed": [...]}}`).
+Every other part of the diagram, a key it does not read among them, is
+written as it is read. What the invariants and the ghost updates of the
+checks data read is told by their glue, given by `-evaluator`. A walk of the
+coned diagram finds the states and the traces `--cone` finds, and reports
+the removed variables (`removed by csdfircone, not in the model: …`,
+`removed` in `--json`), so a reader tells a variable not in the model from
+one absent. The Go driver of an emitted model takes no `--cone`: run
+`csdfircone` before emitting the model.
+
+```console
+$ csdfircone -evaluator 'csdfglue-go defs.go' checks.json < d.json > coned.json
+```
+
 A reduction keeps the findings, not their counts: the walk reports the
 same shapes (a deadlock at a control state after an event, an invariant
 broken at a control state, a cycle through control states, …) as without

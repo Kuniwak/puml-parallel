@@ -1,6 +1,7 @@
 package explore
 
 import (
+	"encoding/json"
 	"os"
 	"strings"
 	"testing"
@@ -13,14 +14,20 @@ import (
 	"github.com/google/go-cmp/cmp"
 )
 
-// coneDiagram is testdata/cone/cone.json: a counter n and a variable k
+// coneJSON is testdata/cone/cone.json: a counter n and a variable k
 // nothing reads.
-func coneDiagram(t *testing.T) *core.Diagram {
+func coneJSON(t *testing.T) []byte {
 	t.Helper()
 	raw, err := os.ReadFile("testdata/cone/cone.json")
 	if err != nil {
 		t.Fatal(err)
 	}
+	return raw
+}
+
+// diagramOf is the diagram of raw.
+func diagramOf(t *testing.T, raw []byte) *core.Diagram {
+	t.Helper()
 	d, err := core.UnmarshalDiagram(raw)
 	if err != nil {
 		t.Fatal(err)
@@ -30,15 +37,16 @@ func coneDiagram(t *testing.T) *core.Diagram {
 
 func TestConedRemovesTheVariablesOutsideTheConeAndWhatGivesThem(t *testing.T) {
 	// Setup
-	d := coneDiagram(t)
+	raw := coneJSON(t)
 
 	// Execute
-	got, err := Coned(d, glue.Checks{})
+	out, err := Coned(raw, glue.Checks{})
 
 	// Verify
 	if err != nil {
 		t.Fatal(err)
 	}
+	got := diagramOf(t, out)
 	want := map[string][]string{"counting": {"n"}, "stopped": {"n"}}
 	if diff := cmp.Diff(want, got.Vars); diff != "" {
 		t.Errorf("vars (-want +got):\n%s", diff)
@@ -54,26 +62,49 @@ func TestConedRemovesTheVariablesOutsideTheConeAndWhatGivesThem(t *testing.T) {
 	if diff := cmp.Diff(`{"removed":["k"]}`, string(got.Annotations[ConeAnnotation])); diff != "" {
 		t.Errorf("annotation (-want +got):\n%s", diff)
 	}
-	if _, err := core.MarshalDiagram(got); err != nil {
-		t.Errorf("the coned diagram is not written: %v", err)
-	}
-	if len(d.Vars["counting"]) != 2 {
-		t.Errorf("the diagram given is changed: %v", d.Vars)
-	}
 }
 
-func TestConedKeepsWhatAPropertyReads(t *testing.T) {
-	// Setup
-	d := coneDiagram(t)
-	reads := []string{"k"}
+func TestConedWritesWhatItDoesNotReadAsItIsRead(t *testing.T) {
+	// Setup: an edge with a key this release does not read.
+	var tree map[string]any
+	if err := json.Unmarshal(coneJSON(t), &tree); err != nil {
+		t.Fatal(err)
+	}
+	origins := []any{map[string]any{"file": "local/A.puml", "line": 17.0}}
+	tree["edges"].([]any)[0].(map[string]any)["origins"] = origins
+	raw, err := json.Marshal(tree)
+	if err != nil {
+		t.Fatal(err)
+	}
 
 	// Execute
-	got, err := Coned(d, glue.Checks{Invariants: []glue.Invariant{{Name: "k small", Reads: &reads}}})
+	out, err := Coned(raw, glue.Checks{})
 
 	// Verify
 	if err != nil {
 		t.Fatal(err)
 	}
+	var got map[string]any
+	if err := json.Unmarshal(out, &got); err != nil {
+		t.Fatal(err)
+	}
+	if diff := cmp.Diff(origins, got["edges"].([]any)[0].(map[string]any)["origins"]); diff != "" {
+		t.Errorf("origins (-want +got):\n%s", diff)
+	}
+}
+
+func TestConedKeepsWhatAPropertyReads(t *testing.T) {
+	// Setup
+	reads := []string{"k"}
+
+	// Execute
+	out, err := Coned(coneJSON(t), glue.Checks{Invariants: []glue.Invariant{{Name: "k small", Reads: &reads}}})
+
+	// Verify
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := diagramOf(t, out)
 	if diff := cmp.Diff([]string{"n", "k"}, got.Vars["counting"]); diff != "" {
 		t.Errorf("vars (-want +got):\n%s", diff)
 	}
@@ -84,9 +115,9 @@ func TestConedKeepsWhatAPropertyReads(t *testing.T) {
 
 func TestTheWalkOfTheConedDiagramFindsWhatTheWalkWithConeFinds(t *testing.T) {
 	// Setup
-	d := coneDiagram(t)
+	raw := coneJSON(t)
 	checks := glue.Checks{Types: map[string]glue.Type{"Count": {Domain: glue.Domain{Values: &[]*value.Value{value.Int(0), value.Int(1), value.Int(2)}}}}}
-	m, err := LoadDiagram(d)
+	m, err := LoadDiagram(diagramOf(t, raw))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -94,11 +125,11 @@ func TestTheWalkOfTheConedDiagramFindsWhatTheWalkWithConeFinds(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	coned, err := Coned(d, checks)
+	out, err := Coned(raw, checks)
 	if err != nil {
 		t.Fatal(err)
 	}
-	cm, err := LoadDiagram(coned)
+	cm, err := LoadDiagram(diagramOf(t, out))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -135,21 +166,24 @@ func TestConedRefuses(t *testing.T) {
 			want: `the cone of influence needs to know what the invariant "any" reads`},
 		"a post giving a removed variable other than by an equality": {
 			change: func(d *core.Diagram) {
-				p := &d.Edges[0].Post
-				p.Conjuncts[1] = clause.Builtin{Op: clause.OpIn, Args: []clause.Term{clause.Free{Name: "k", Primed: true}, clause.Free{Name: "v"}}}
+				d.Edges[0].Post.Conjuncts[1] = clause.Builtin{Op: clause.OpIn, Args: []clause.Term{clause.Free{Name: "k", Primed: true}, clause.Free{Name: "v"}}}
 			},
-			want: "k"},
+			want: "gives k', outside the cone of influence"},
 	}
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			d := coneDiagram(t)
+			d := diagramOf(t, coneJSON(t))
 			if tc.change != nil {
 				tc.change(d)
 			}
+			raw, err := core.MarshalDiagram(d)
+			if err != nil {
+				t.Fatal(err)
+			}
 
 			// Execute
-			_, err := Coned(d, tc.checks)
+			_, err = Coned(raw, tc.checks)
 
 			// Verify
 			if err == nil || !strings.Contains(err.Error(), tc.want) {

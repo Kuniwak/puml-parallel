@@ -1,9 +1,10 @@
 package explore
 
 import (
+	"bytes"
 	"encoding/json"
+	"errors"
 	"fmt"
-	"maps"
 	"slices"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
@@ -15,79 +16,141 @@ import (
 // (core.Diagram.Annotations): {"removed": [the variables it removed]}.
 const ConeAnnotation = "csdfircone"
 
-// coneAnnotation is the annotation Coned writes.
-type coneAnnotation struct {
-	Removed []string `json:"removed"`
-}
-
-// Coned is d without the state variables outside the cone of influence
-// of checks (LeftOut), the pass csdfircone: each is removed from the
-// states holding it, with the conjuncts of the posts giving it a value,
-// an equality of it after the step to a term, a frame or an update of
-// it, and the annotation ConeAnnotation lists them, in order. An
-// equality gives one value, so the steps a post allows are those it
-// allowed; any other conjunct giving a removed variable could allow none,
-// and is refused, as a property reading any name is. d is not changed.
-func Coned(d *core.Diagram, checks glue.Checks) (*core.Diagram, error) {
-	m, err := LoadDiagram(d)
+// Coned is the diagram's JSON raw, as csdfpromote -format json prints it,
+// without the state variables outside the cone of influence of checks
+// (LeftOut), the pass csdfircone: each is removed from the states holding
+// it, with the conjuncts of the posts giving it a value, an equality of
+// it after the step to a term, a frame or an update of it, and the
+// annotation ConeAnnotation lists them, in order. Every other part of
+// raw, a key this release does not read among them, is written as it is
+// read. An equality gives one value, so the steps a post allows are those
+// it allowed; any other conjunct giving a removed variable could allow
+// none, and is refused, as a property reading any name is.
+func Coned(raw []byte, checks glue.Checks) ([]byte, error) {
+	out, err := coned(raw, checks)
 	if err != nil {
 		return nil, fmt.Errorf("explore.Coned: %w", err)
+	}
+	return out, nil
+}
+
+func coned(raw []byte, checks glue.Checks) ([]byte, error) {
+	var doc core.DiagramDoc
+	if err := json.Unmarshal(raw, &doc); err != nil {
+		return nil, err
+	}
+	d, err := doc.Diagram()
+	if err != nil {
+		return nil, err
+	}
+	m, err := LoadDiagram(d)
+	if err != nil {
+		return nil, err
 	}
 	removed, err := leftOut(m, checks)
 	if err != nil {
-		return nil, fmt.Errorf("explore.Coned: %w", err)
+		return nil, err
 	}
 	gone := setOf(removed)
-	out := *d
-	out.Vars = make(map[string][]string, len(d.Vars))
-	for s, vs := range d.Vars {
-		out.Vars[s] = slices.DeleteFunc(slices.Clone(vs), func(v string) bool { return gone[v] })
+	dropInit, err := dropped(d.InitPost, gone, "the start edge")
+	if err != nil {
+		return nil, err
 	}
-	out.Types = maps.Clone(d.Types)
-	for _, v := range removed {
-		delete(out.Types, v)
-	}
-	if out.InitPost, err = withoutGiving(d.InitPost, gone, "the start edge"); err != nil {
-		return nil, fmt.Errorf("explore.Coned: %w", err)
-	}
-	out.Edges = slices.Clone(d.Edges)
-	for i := range out.Edges {
-		e := &out.Edges[i]
-		if e.Post, err = withoutGiving(e.Post, gone, fmt.Sprintf("%s --> %s : %s", e.Src, e.Dst, e.Event.Label())); err != nil {
-			return nil, fmt.Errorf("explore.Coned: %w", err)
+	dropEdges := make([][]int, len(d.Edges))
+	for i, e := range d.Edges {
+		if dropEdges[i], err = dropped(e.Post, gone, fmt.Sprintf("%s --> %s : %s", e.Src, e.Dst, e.Event.Label())); err != nil {
+			return nil, err
 		}
 	}
-	annotation, err := json.Marshal(coneAnnotation{Removed: append([]string{}, removed...)})
-	if err != nil {
-		return nil, fmt.Errorf("explore.Coned: %w", err)
+	var tree map[string]any
+	dec := json.NewDecoder(bytes.NewReader(raw))
+	dec.UseNumber()
+	if err := dec.Decode(&tree); err != nil {
+		return nil, err
 	}
-	out.Annotations = maps.Clone(d.Annotations)
-	if out.Annotations == nil {
-		out.Annotations = map[string]json.RawMessage{}
+	if err := removeVars(tree, gone); err != nil {
+		return nil, err
 	}
-	out.Annotations[ConeAnnotation] = annotation
-	return &out, nil
+	if tree["init_post"], err = without(tree["init_post"], dropInit); err != nil {
+		return nil, err
+	}
+	edges, ok := tree["edges"].([]any)
+	if !ok || len(edges) != len(dropEdges) {
+		return nil, errors.New("the edges are not a list of the edges read")
+	}
+	for i, e := range edges {
+		edge, ok := e.(map[string]any)
+		if !ok {
+			return nil, fmt.Errorf("the edge %d is not an object", i)
+		}
+		if edge["post"], err = without(edge["post"], dropEdges[i]); err != nil {
+			return nil, err
+		}
+	}
+	annotations, _ := tree["annotations"].(map[string]any)
+	if annotations == nil {
+		annotations = map[string]any{}
+	}
+	annotations[ConeAnnotation] = map[string]any{"removed": append([]string{}, removed...)}
+	tree["annotations"] = annotations
+	return json.Marshal(tree)
 }
 
-// withoutGiving is post without its conjuncts giving a variable of gone a
-// value, each an equality to a term, a frame or an update of it; another
-// conjunct giving one is refused, where naming the post.
-func withoutGiving(post clause.And, gone map[string]bool, where string) (clause.And, error) {
-	var kept []clause.Formula
-	for _, c := range post.Conjuncts {
-		x, ok := givenOne(c)
-		if ok && gone[x] {
+// removeVars removes the variables of gone from the vars of each state of
+// the diagram tree.
+func removeVars(tree map[string]any, gone map[string]bool) error {
+	vars, ok := tree["vars"].(map[string]any)
+	if !ok {
+		return errors.New("the vars are not an object")
+	}
+	for s, vs := range vars {
+		list, ok := vs.([]any)
+		if !ok {
+			return fmt.Errorf("the vars of %s are not a list", s)
+		}
+		vars[s] = slices.DeleteFunc(list, func(v any) bool {
+			doc, _ := v.(map[string]any)
+			name, _ := doc["name"].(string)
+			return gone[name]
+		})
+	}
+	return nil
+}
+
+// without is the list post without the elements at the places drop.
+func without(post any, drop []int) (any, error) {
+	list, ok := post.([]any)
+	if !ok {
+		return nil, errors.New("a post is not a list")
+	}
+	out := []any{}
+	for i, c := range list {
+		if !slices.Contains(drop, i) {
+			out = append(out, c)
+		}
+	}
+	return out, nil
+}
+
+// dropped are the places of the conjuncts of post giving a variable of
+// gone a value, each an equality to a term, a frame or an update of it;
+// another conjunct giving one is refused, where naming the post.
+func dropped(post clause.And, gone map[string]bool, where string) ([]int, error) {
+	var out []int
+	for i, c := range post.Conjuncts {
+		if x, ok := givenOne(c); ok && gone[x] {
+			out = append(out, i)
 			continue
 		}
-		for _, n := range clause.PrimedNames(clause.And{Conjuncts: []clause.Formula{c}}) {
+		one := clause.And{Conjuncts: []clause.Formula{c}}
+		for _, n := range clause.PrimedNames(one) {
 			if gone[n] {
-				text, _ := clause.Print(clause.And{Conjuncts: []clause.Formula{c}})
-				return clause.And{}, fmt.Errorf("%s: %s gives %s', outside the cone of influence, by something other than an equality, a frame or an update, which may allow no step; removing it would allow one", where, text, n)
+				text, _ := clause.Print(one)
+				return nil, fmt.Errorf("%s: %s gives %s', outside the cone of influence, by something other than an equality, a frame or an update, which may allow no step; removing it would allow one", where, text, n)
 			}
 		}
-		kept = append(kept, c)
 	}
-	return clause.And{Conjuncts: kept}, nil
+	return out, nil
 }
 
 // givenOne is x when c gives the variable x one value after the step and
