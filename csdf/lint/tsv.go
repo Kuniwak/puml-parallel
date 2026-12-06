@@ -14,7 +14,7 @@ var TSVHeader = lintreport.TSVHeader
 func WriteTSV(w io.Writer, findings []Finding) error {
 	rows := make([]lintreport.Row, len(findings))
 	for i, f := range findings {
-		rows[i] = lintreport.Row{File: f.File, StartLine: f.StartLine, EndLine: f.EndLine, RuleID: f.RuleID, Severity: f.Severity, Message: f.Message}
+		rows[i] = f.Row
 	}
 	return lintreport.WriteTSV(w, rows)
 }

@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf"
+	"github.com/Kuniwak/puml-parallel/v14/lintreport"
 	"github.com/Kuniwak/puml-parallel/v14/usererr"
 )
 
@@ -41,11 +42,13 @@ func (r SyntaxErrorRule) Check(in *Input) []Finding {
 	}
 
 	return []Finding{{
-		File:      in.File,
-		StartLine: line,
-		EndLine:   line,
-		RuleID:    r.ID(),
-		Severity:  SeverityError,
-		Message:   message,
+		Row: lintreport.Row{
+			File:      in.File,
+			StartLine: line,
+			EndLine:   line,
+			RuleID:    r.ID(),
+			Severity:  SeverityError,
+			Message:   message,
+		},
 	}}
 }

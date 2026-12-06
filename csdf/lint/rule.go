@@ -122,8 +122,10 @@ func (in *Input) unusedDisables(rules []Rule, findings []Finding) []Finding {
 			continue
 		}
 		out = append(out, Finding{
-			File: in.File, StartLine: d.Line, EndLine: d.Line, RuleID: UnusedLintDisableID, Severity: SeverityWarn,
-			Message: fmt.Sprintf("This CSDF-LINT-DISABLE disables `%s` on the edge of line %d, but the rule reports nothing there. Remove the line, or move it before the edge the rule reports.", d.Rule, d.EdgeLine),
+			Row: lintreport.Row{
+				File: in.File, StartLine: d.Line, EndLine: d.Line, RuleID: UnusedLintDisableID, Severity: SeverityWarn,
+				Message: fmt.Sprintf("This CSDF-LINT-DISABLE disables `%s` on the edge of line %d, but the rule reports nothing there. Remove the line, or move it before the edge the rule reports.", d.Rule, d.EdgeLine),
+			},
 		})
 	}
 	return out

@@ -5,18 +5,21 @@ import (
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/lint"
+	"github.com/Kuniwak/puml-parallel/v14/lintreport"
 	"github.com/google/go-cmp/cmp"
 )
 
 func TestWriteTSVWritesAHeaderAndOneRecordPerFinding(t *testing.T) {
 	// Arrange
 	findings := []lint.Finding{{
-		File:      "a.puml",
-		StartLine: 3,
-		EndLine:   3,
-		RuleID:    "syntax-error",
-		Severity:  lint.SeverityError,
-		Message:   "unexpected syntax",
+		Row: lintreport.Row{
+			File:      "a.puml",
+			StartLine: 3,
+			EndLine:   3,
+			RuleID:    "syntax-error",
+			Severity:  lint.SeverityError,
+			Message:   "unexpected syntax",
+		},
 	}}
 	want := strings.Join([]string{
 		"file\tstart_line\tend_line\trule\tseverity\tmessage",

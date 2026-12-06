@@ -25,11 +25,6 @@ const (
 // included, 0 when it is about no edge or about an end edge, which keeps no
 // line; a CSDF-LINT-DISABLE line is matched by it.
 type Finding struct {
-	File      string
-	StartLine int
-	EndLine   int
-	EdgeLine  int
-	RuleID    string
-	Severity  Severity
-	Message   string
+	lintreport.Row
+	EdgeLine int
 }
