@@ -54,7 +54,7 @@ jobs:
         test -z "$(git status --porcelain)"
 
   web:
-    name: Test the web pages' JavaScript
+    name: Type-check and test the web pages' TypeScript
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
