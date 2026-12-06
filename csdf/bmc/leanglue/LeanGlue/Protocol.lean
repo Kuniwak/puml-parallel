@@ -46,6 +46,20 @@ def tail (v : PyVal) : Py (Array PyVal) :=
   | .str s => pure ((s.toList.drop 1).toArray.map fun c => .str (String.singleton c))
   | _ => throw (typeError s!"'{v.typeName}' object is not subscriptable")
 
+/-- The answer to lint: the atom parsed as a term of Lean, its role checked by checkRole. -/
+def lintBy (s : Session) (r : PyVal) (checkRole : PyVal → Py Unit) : IO (Py PyVal) := do
+  let checked : Py (Array String × Array Nat) := do
+    let atom ← field r "atom"
+    checkRole (← field r "role")
+    return Markers.unflatten (← Markers.flatten atom)
+  match checked with
+  | .error e => return .error e
+  | .ok (text, holes) =>
+    match ← (s.lint text holes).toBaseIO with
+    | .ok none => return .ok (obj [("ok", .bool true)])
+    | .ok (some why) => return .ok (obj [("ok", .bool false), ("why", .str why)])
+    | .error e => return .ok (obj [("error", .str s!"cannot lint with Lean: {e}")])
+
 /-- params[hole]. -/
 def subscript (params hole : PyVal) : Py PyVal :=
   match params, hole with
@@ -81,20 +95,10 @@ def define (r : PyVal) : Py PyVal := do
   let _ ← field r "type"
   return obj [("definition", .null)]
 
-def lintRequest (s : Session) (r : PyVal) : IO (Py PyVal) := do
-  let checked : Py (Array String × Array Nat) := do
-    let atom ← field r "atom"
-    let role ← field r "role"
+def lintRequest (s : Session) (r : PyVal) : IO (Py PyVal) :=
+  lintBy s r fun role => do
     if !equal role (.str "guard") && !equal role (.str "post") then
       throw (valueError s!"lint asks of an atom in the role 'guard' or 'post', not {role.repr}")
-    return Markers.unflatten (← Markers.flatten atom)
-  match checked with
-  | .error e => return .error e
-  | .ok (text, holes) =>
-    match ← (s.lint text holes).toBaseIO with
-    | .ok none => return .ok (obj [("ok", .bool true)])
-    | .ok (some why) => return .ok (obj [("ok", .bool false), ("why", .str why)])
-    | .error e => return .ok (obj [("error", .str s!"cannot lint with Lean: {e}")])
 
 /-- request_handler: the answer to a request read from the wire. -/
 def handle (s : Session) (r : PyVal) : IO (Session × Py PyVal) := do
