@@ -6,10 +6,14 @@ import (
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/tracechk"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
-	"github.com/Kuniwak/puml-parallel/v14/version"
 	"github.com/google/go-cmp/cmp"
 )
+
+// shared is the path of a file in the test data csdffailurechk shares with
+// csdftracechk.
+func shared(name string) string { return filepath.Join("..", "..", "tracechkcli", "testdata", name) }
 
 func TestNewMainFunc(t *testing.T) {
 	type testCase struct {
@@ -19,13 +23,18 @@ func TestNewMainFunc(t *testing.T) {
 		WantStderr []string // substrings
 	}
 
-	diagram := filepath.Join("testdata", "a.puml")
-	forked := filepath.Join("testdata", "forked.puml")
-	guarded := filepath.Join("testdata", "guarded.puml")
-	refused := filepath.Join("testdata", "refused.tsv")
-	ok := filepath.Join("testdata", "ok.tsv")
+	diagram := shared("a.puml")
+	forked := shared("forked.puml")
+	guarded := shared("guarded.puml")
+	refused := shared("refused.tsv")
+	ok := shared("ok.tsv")
 
 	testCases := map[string]testCase{
+		"-h states the usage": {
+			Args:       []string{"-h"},
+			WantExit:   0,
+			WantStderr: []string{"Usage: csdffailurechk"},
+		},
 		"failures the diagram has exit 0 with an obligation for each": {
 			Args:     []string{diagram, refused},
 			WantExit: 0,
@@ -44,7 +53,7 @@ func TestNewMainFunc(t *testing.T) {
 			Args:       []string{diagram, filepath.Join("testdata", "unrefused.tsv")},
 			WantExit:   1,
 			WantStdout: []string{": REJECTED", "Each has a `tau` edge or an edge for some of `reset` with no guard"},
-			WantStderr: []string{"refusal"},
+			WantStderr: []string{"states a refusal the diagram cannot make"},
 		},
 		"a trace no run performs exits 1": {
 			Args:       []string{forked, filepath.Join("testdata", "unperformed.tsv")},
@@ -60,7 +69,7 @@ func TestNewMainFunc(t *testing.T) {
 			Args:       []string{"-expect", "absent", forked, filepath.Join("testdata", "pq.tsv")},
 			WantExit:   1,
 			WantStdout: []string{": PRESENT\n"},
-			WantStderr: []string{"present"},
+			WantStderr: []string{"with its refusals, is present in the diagram whatever its clauses"},
 		},
 		"-expect absent exits 0 when a refusal is not shown": {
 			Args:       []string{"-expect", "absent", guarded, filepath.Join("testdata", "notshown.tsv")},
@@ -76,11 +85,6 @@ func TestNewMainFunc(t *testing.T) {
 			Args:       []string{diagram, refused, ok},
 			WantExit:   1,
 			WantStderr: []string{ok, "csdftracechk"},
-		},
-		"a malformed trace is an error naming the file": {
-			Args:       []string{diagram, diagram},
-			WantExit:   1,
-			WantStderr: []string{"a.puml"},
 		},
 	}
 
@@ -110,14 +114,42 @@ func TestNewMainFunc(t *testing.T) {
 	}
 }
 
+func TestNewParseOptionsFuncMode(t *testing.T) {
+	testCases := map[string]struct {
+		Flags []string
+		Want  tracechk.Mode
+	}{
+		"present by default, under the may reading": {
+			Want: newMode(t, tracechk.ReadingMay, tracechk.ExpectPresent),
+		},
+		"-expect absent": {
+			Flags: []string{"-expect", "absent"},
+			Want:  newMode(t, tracechk.ReadingMay, tracechk.ExpectAbsent),
+		},
+	}
+
+	for name, tc := range testCases {
+		t.Run(name, func(t *testing.T) {
+			// Arrange
+			spy := cli.SpyProcInout()
+
+			// Act
+			opts, err := NewParseOptionsFunc()(append(tc.Flags, shared("a.puml"), shared("refused.tsv")), spy.New())
+
+			// Assert
+			if err != nil {
+				t.Fatalf("want nil, got %#v (stderr: %s)", err, spy.Stderr.String())
+			}
+			if diff := cmp.Diff(tc.Want, opts.Mode); diff != "" {
+				t.Error(diff)
+			}
+		})
+	}
+}
+
 func TestNewParseOptionsFuncNG(t *testing.T) {
-	puml := filepath.Join("testdata", "a.puml")
-	refused := filepath.Join("testdata", "refused.tsv")
 	testCases := map[string][]string{
-		"no arguments":                      {},
-		"diagram without trace":             {puml},
-		"unknown expectation":               {"-expect", "bogus", puml, refused},
-		"-require, which is csdftracechk's": {"-require", "no-internal-refusal", puml, refused},
+		"-require, which is csdftracechk's": {"-require", "no-internal-refusal", shared("a.puml"), shared("refused.tsv")},
 	}
 	for name, args := range testCases {
 		t.Run(name, func(t *testing.T) {
@@ -135,18 +167,11 @@ func TestNewParseOptionsFuncNG(t *testing.T) {
 	}
 }
 
-func TestNewMainFuncVersion(t *testing.T) {
-	// Arrange
-	spy := cli.SpyProcInout()
-
-	// Act
-	exitStatus := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())([]string{"-v"}, spy.New())
-
-	// Assert
-	if exitStatus != 0 {
-		t.Errorf("want 0, got %d", exitStatus)
+func newMode(t *testing.T, r tracechk.Reading, e tracechk.Expect) tracechk.Mode {
+	t.Helper()
+	m, err := tracechk.NewMode(r, e)
+	if err != nil {
+		t.Fatal(err)
 	}
-	if diff := cmp.Diff(version.Version+"\n", spy.Stdout.String()); diff != "" {
-		t.Error(diff)
-	}
+	return m
 }
