@@ -2,10 +2,13 @@ package tools
 
 import (
 	"bytes"
+	"errors"
 	"flag"
 	"fmt"
 	"os/exec"
 	"strings"
+
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
 )
 
 // DefaultPumlExec is the PlantUML command -puml-exec runs unless told
@@ -40,9 +43,12 @@ func DeclareRenderOptions(flags *flag.FlagSet) func() (RenderOptions, error) {
 		if err != nil {
 			return RenderOptions{}, err
 		}
-		argv, err := SplitCommandLine(*pumlExec)
+		argv, err := glue.SplitCommand(*pumlExec)
 		if err != nil {
 			return RenderOptions{}, fmt.Errorf("-puml-exec: %w", err)
+		}
+		if len(argv) == 0 {
+			return RenderOptions{}, errors.New("-puml-exec: names no command")
 		}
 		return RenderOptions{PumlExec: argv, TscCmd: tscArgv, Engine: *engine}, nil
 	}

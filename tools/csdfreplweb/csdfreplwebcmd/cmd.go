@@ -15,6 +15,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web/scriptload"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
 	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/Kuniwak/puml-parallel/v14/version"
@@ -183,7 +184,7 @@ func PythonOf(checker bmc.Checker, pyodide string) (*web.Python, error) {
 		return nil, fmt.Errorf("csdfreplwebcmd: cannot read the checks module: %w", err)
 	}
 	files := map[string][]byte{checker.Checks: checks}
-	words, err := tools.SplitCommandLine(checker.EvaluatorModule)
+	words, err := glue.SplitCommand(checker.EvaluatorModule)
 	if err != nil {
 		return nil, fmt.Errorf("csdfreplwebcmd: -evaluator-module: %w", err)
 	}

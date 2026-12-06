@@ -25,6 +25,7 @@ func TestDeclareRenderOptions(t *testing.T) {
 		"an engine":                         {args: []string{"-engine", "e.wasm.gz"}, want: tools.RenderOptions{PumlExec: plantuml, TscCmd: []string{"tsc"}, Engine: "e.wasm.gz"}},
 		"a TypeScript compiler":             {args: []string{"-tsc-cmd", "npx tsc"}, want: tools.RenderOptions{PumlExec: plantuml, TscCmd: []string{"npx", "tsc"}}},
 		"a PlantUML command whose quote is not closed": {args: []string{"-puml-exec", `java "x`}, wantErr: true},
+		"a PlantUML command of no words":               {args: []string{"-puml-exec", "  "}, wantErr: true},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
