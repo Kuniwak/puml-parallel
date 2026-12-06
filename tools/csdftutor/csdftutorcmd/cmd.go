@@ -95,7 +95,7 @@ func pageOf(files DiagramFiles, opts *Options, render csdfreplwebcmd.RenderSVG, 
 			return replweb.Page{}, err
 		}
 	}
-	svg, err := csdfreplwebcmd.Choose(opts.Renderer, render, opts.JSCmd)(opts.PumlExec, filepath.Dir(drawn), source)
+	svg, err := render(opts.PumlExec, filepath.Dir(drawn), source)
 	if err != nil {
 		return replweb.Page{}, err
 	}

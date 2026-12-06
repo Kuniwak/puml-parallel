@@ -21,12 +21,6 @@ type Options struct {
 	// on its standard input and writes the SVG of it, as csdfreplweb
 	// -puml-exec takes it.
 	PumlExec []string
-	// Renderer is what draws each diagram, as csdfreplweb -renderer takes
-	// it.
-	Renderer string
-	// JSCmd is the JavaScript runtime, split into words, that runs the
-	// renderer of csdflayoutsvg, as csdflayoutsvg -js-cmd takes it.
-	JSCmd []string
 	// Engine is the WebAssembly file of the engine the page carries, or ""
 	// for the one the binary embeds or builds, as csdfreplweb -engine.
 	Engine string
@@ -95,9 +89,7 @@ and focuses on those focus names: a state by its ID, or {map, state} for
 a local one, an edge by {src, event, dst}, with map for a local one.
 None of these is carried over from the step before.
 
-Each diagram is drawn as csdfreplweb draws it, by -puml-exec, or with
--renderer csdflayoutsvg (beta) as csdflayout and csdflayoutsvg draw it, by
-the JavaScript runtime -js-cmd names; the page
+Each diagram is drawn as csdfreplweb draws it, by -puml-exec; the page
 carries one engine, as csdfreplweb's does, for every diagram. A diagram is
 its path, or {"formal": ..., "prose": ..., "checks": ...}: the animator
 explores the formal file; a twin draws the prose one, the same diagram
@@ -115,7 +107,7 @@ Options:
 			fmt.Fprintf(w, `
 Examples:
   $ csdftutor -lang ja docs/tutorial/ja/scenario.json > tutorial.html
-  $ csdftutor -renderer csdflayoutsvg docs/tutorial/en/scenario.json > tutorial.html
+  $ csdftutor -puml-exec "sh -c 'csdflayout | csdflayoutsvg'" docs/tutorial/en/scenario.json > tutorial.html
   $ csdftutor -engine csdfreplweb-engine_9.0.0.wasm.gz docs/tutorial/en/scenario.json > tutorial.html
 `)
 		}
@@ -124,8 +116,6 @@ Examples:
 		tools.DeclareCommonOptions(flags, &commonRawOpts)
 		engine := flags.String("engine", "", "WebAssembly file (gzipped or not) of the engine the page carries, instead of the embedded or built one")
 		pumlExec := flags.String("puml-exec", csdfreplwebcmd.DefaultPumlExec, "command that reads PlantUML source on its standard input and writes SVG on its standard output")
-		renderer := flags.String("renderer", csdfreplwebcmd.RendererPlantUML, csdfreplwebcmd.RendererUsage)
-		jsCmd := flags.String("js-cmd", tools.DefaultJSCmd, tools.JSCmdUsage)
 		lang := flags.String("lang", "en", "the language the tutorial is written in: en or ja")
 		pyodide := flags.String("pyodide", csdfreplwebcmd.DefaultPyodide, "URL of the directory holding pyodide.js, which the page loads to run csdfirbmc when a diagram has a checks module")
 
@@ -152,19 +142,12 @@ Examples:
 		if err != nil {
 			return nil, fmt.Errorf("csdftutorcmd.NewParseOptionsFunc: -puml-exec: %w", err)
 		}
-		jsArgv, err := tools.SplitJSCmd(*jsCmd)
-		if err != nil {
-			return nil, err
-		}
-		if err := csdfreplwebcmd.ValidateRenderer(*renderer); err != nil {
-			return nil, fmt.Errorf("csdftutorcmd.NewParseOptionsFunc: %w", err)
-		}
 		if flags.NArg() != 1 {
 			return nil, errors.New("csdftutorcmd.NewParseOptionsFunc: exactly one scenario file is required")
 		}
 		if _, ok := animation.PhrasesOf(*lang); !ok {
 			return nil, fmt.Errorf("csdftutorcmd.NewParseOptionsFunc: -lang %q: want %s", *lang, strings.Join(animation.Languages(), " or "))
 		}
-		return &Options{Common: commonOpts, Scenario: flags.Arg(0), PumlExec: argv, Renderer: *renderer, JSCmd: jsArgv, Engine: *engine, Language: *lang, Pyodide: *pyodide, Glue: glue, ProseGlues: proseGlues}, nil
+		return &Options{Common: commonOpts, Scenario: flags.Arg(0), PumlExec: argv, Engine: *engine, Language: *lang, Pyodide: *pyodide, Glue: glue, ProseGlues: proseGlues}, nil
 	}
 }
