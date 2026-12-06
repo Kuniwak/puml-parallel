@@ -129,9 +129,6 @@ func emit(opts *Options, inout *cli.ProcInout) error {
 	if err != nil {
 		return fmt.Errorf("%s: %w", opts.Diagram, err)
 	}
-	if d.Language == nil {
-		return fmt.Errorf("%s records no language; the model is emitted by the glue of the diagram's language", opts.Diagram)
-	}
 	checksData, err := os.ReadFile(opts.Checks)
 	if err != nil {
 		return err
@@ -146,7 +143,7 @@ func emit(opts *Options, inout *cli.ProcInout) error {
 	if err != nil {
 		return fmt.Errorf("-evaluator: %w", err)
 	}
-	files, err := emitted(c, d.Language.Name, diagram, checksData)
+	files, err := emitted(c, d.Language, diagram, checksData)
 	if err != nil {
 		return err
 	}
@@ -154,10 +151,11 @@ func emit(opts *Options, inout *cli.ProcInout) error {
 }
 
 // emitted are the files the glue c emits of diagram and checksData, the
-// glue reading language; c is closed.
-func emitted(c *glue.Client, language string, diagram, checksData []byte) (map[string][]byte, error) {
-	if err := c.RequireLanguage(language); err != nil {
-		return nil, errors.Join(fmt.Errorf("%w, the diagram's language", err), c.Close())
+// diagram recording the language recorded, nil for none, which c reads
+// (core.ResolveLanguage); c is closed.
+func emitted(c *glue.Client, recorded *core.Language, diagram, checksData []byte) (map[string][]byte, error) {
+	if _, err := core.ResolveLanguage(recorded, c.Language()); err != nil {
+		return nil, errors.Join(err, c.Close())
 	}
 	files, err := c.Emit(diagram, checksData)
 	if err != nil {
