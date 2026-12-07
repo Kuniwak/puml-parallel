@@ -79,6 +79,26 @@ theorem initialisable_I: "True"
 (* Every stable failure of the Impl diagram is one of the Spec diagram: in
    CSP-Prover P <=F Q unfolds to failures Q <= failures P, and <=F subsumes
    trace inclusion. *)
+lemma stop_S: "$S_s3 -- {Alphabet HTau} =F (STOP :: (PN, event) proc)"
+  apply ((cspF_unwind_left | cspF_auto_left | cspF_hsf_left | cspF_step_left | simp add: guarded_procfun)+)?
+  done
+
+lemma stop_I: "$I_s1 -- {Alphabet HTau} =F (STOP :: (PN, event) proc)"
+  apply ((cspF_unwind_left | cspF_auto_left | cspF_hsf_left | cspF_step_left | simp add: guarded_procfun)+)?
+  done
+
+lemma spec_eq: "SpecProc =F (? x:{Alphabet Ev_a} -> STOP) |~| (? x:{Alphabet Ev_b} -> (STOP :: (PN, event) proc))"
+  apply (simp add: SpecProc_def)
+  apply ((cspF_unwind_left | cspF_auto_left | cspF_hsf_left | cspF_step_left | simp add: guarded_procfun)+)?
+  apply (rule cspF_decompo | rule stop_S | simp)+
+  done
+
+lemma impl_eq: "ImplProc =F ? x:{Alphabet Ev_b, Alphabet Ev_a} -> (STOP :: (PN, event) proc)"
+  apply (simp add: ImplProc_def)
+  apply ((cspF_unwind_left | cspF_auto_left | cspF_hsf_left | cspF_step_left | simp add: guarded_procfun)+)?
+  apply (rule cspF_decompo | rule stop_I | erule disjE | cspF_simp_left | simp)+
+  done
+
 theorem refines_f: "SpecProc <=F ImplProc"
   apply (rule cspF_rw_left, rule spec_eq)
   apply (rule cspF_rw_right, rule impl_eq)
