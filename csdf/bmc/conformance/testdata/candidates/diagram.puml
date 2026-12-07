@@ -1,4 +1,5 @@
 @startuml CANDIDATES
+' Python agreement shown through the Python glue; csdfglue-go fails here (#519).
 ' csdf/bmc/compile/testdata/candidates/CANDIDATES.puml as a case: the global input
 ' function Pairs of defs gives the candidates of b and i from the maps.
 ' CSDF-INPUTS put = Pairs; 1, 2
