@@ -376,7 +376,7 @@ interface CsdfRepl {
       state.config = config;
       const created = (await transport.send({
         command: "session_new", path: config.path, content: config.diagram, includes: config.includes || undefined,
-        lifted: config.lifted || undefined,
+        lifted: config.lifted || undefined, spelled: config.spelled || undefined,
         checker: (config.python || config.go || { checker: undefined }).checker,
       })) as EngineResponse<unknown>;
       if (created.ok) state.session = created.session ?? "";
