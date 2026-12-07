@@ -190,9 +190,9 @@ func TestRows(t *testing.T) {
 			Diagram: reading(forked),
 			Trace:   []string{"q"},
 		},
-		"a run ending in a state with an end edge covers it": {
+		"a run ending in ✓ covers the end edge it takes": {
 			Diagram: reading(ended),
-			Trace:   []string{"r"},
+			Trace:   []string{"r", "✓"},
 			WantRows: []cover.Row{
 				{Candidate: "t", Criterion: "edge", Item: "A --> C : r (L8)"},
 				{Candidate: "t", Criterion: "start-end", Item: "[*] --> A (L5)"},
@@ -200,16 +200,24 @@ func TestRows(t *testing.T) {
 			},
 			WantOK: true,
 		},
-		"a run ending in a state covers each of its end edges, any of which may end it": {
-			Diagram: reading(twoEnds),
+		"a run stopping in a state with an end edge, before ✓, does not cover it": {
+			Diagram: reading(ended),
 			Trace:   []string{"r"},
+			WantRows: []cover.Row{
+				{Candidate: "t", Criterion: "edge", Item: "A --> C : r (L8)"},
+				{Candidate: "t", Criterion: "start-end", Item: "[*] --> A (L5)"},
+			},
+			WantOK: true,
+		},
+		"two end edges of one state are each taken by some run ending in ✓": {
+			Diagram: reading(twoEnds),
+			Trace:   []string{"r", "✓"},
 			WantRows: []cover.Row{
 				{Candidate: "t", Criterion: "edge", Item: "A --> C : r (L5)"},
 				{Candidate: "t", Criterion: "start-end", Item: "[*] --> A (L4)"},
-				{Candidate: "t", Criterion: "start-end", Item: "C --> [*] (L6)"},
-				{Candidate: "t", Criterion: "start-end", Item: "C --> [*] (L7)"},
 			},
-			WantOK: true,
+			WantPartial: []cover.Key{{Criterion: "start-end", Item: "C --> [*] (L6)"}, {Criterion: "start-end", Item: "C --> [*] (L7)"}},
+			WantOK:      true,
 		},
 		"a run ending elsewhere covers the start only": {
 			Diagram: reading(ended),
@@ -501,7 +509,7 @@ func TestUncoveredAreTheItemsNoTraceCoversInTheOrderOfTheUniverse(t *testing.T) 
 				{Criterion: "refusal", Item: "C refuses q"}, {Criterion: "refusal", Item: "C refuses r"}},
 		},
 		"traces covering some leave the rest": {
-			Traces: [][]string{{"r"}, {"r"}},
+			Traces: [][]string{{"r", "✓"}, {"r", "✓"}},
 			Want: []cover.Key{{Criterion: "edge", Item: "A --> B : p (L6)"}, {Criterion: "edge", Item: "B --> A : q (L7)"},
 				{Criterion: "refusal", Item: "A refuses q"}, {Criterion: "refusal", Item: "B refuses p"},
 				{Criterion: "refusal", Item: "B refuses r"}, {Criterion: "refusal", Item: "C refuses p"},

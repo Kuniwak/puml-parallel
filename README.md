@@ -1670,7 +1670,7 @@ its index, for an edge that records no line); edges that differ only in
 where they were written, their origins included, are one item, named by the
 first, and `universe` warns of them, naming every edge of the group. The criterion `start-end` lists the start edge and every end edge, named as an
 edge is (`src --> [*] (L<n>)`, or `(#<i>)` for one that records no line); a
-trace covers every end edge of the state it ends in. `universe` also lists `refusal`, each
+trace covers an end edge only by taking it, as its last event, `✓`. `universe` also lists `refusal`, each
 event a stable state has no edge for, as `state refuses event`: an event per
 shape, spelled and sorted as `csdfevents -fields` and `csdftranstable` spell
 and sort them. A refusal the trace states in its `refuse` column covers `S refuses e` when one of its events

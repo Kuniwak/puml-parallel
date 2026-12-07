@@ -352,21 +352,25 @@ func (it *Items) inUniverseOrder(keys []cover.Key, extra map[cover.Key]bool) []c
 	return out
 }
 
-// itemsOf are the items run covers: its edges, the start edge, and every end
-// edge of the state it ends in, any of which may end the run there.
+// itemsOf are the items run covers: the start edge, its edges, and the end
+// edge it takes when it ends in ✓ (tracechk.Graph).
 func (it *Items) itemsOf(run tracechk.Path) map[cover.Key]bool {
 	items := map[cover.Key]bool{startKey(it.d): true}
-	last := it.d.Init
 	for _, e := range run {
-		items[it.edgeKeyOf(e)] = true
-		last = e.Dst
-	}
-	for i, e := range it.d.Ends {
-		if e.Src == last {
-			items[endKey(e, i)] = true
+		if e.Dst == core.Omega {
+			items[it.endKeyOf(e)] = true
+			continue
 		}
+		items[it.edgeKeyOf(e)] = true
 	}
 	return items
+}
+
+// endKeyOf is the key of the end edge of the diagram a run took as the ✓
+// edge e, which has its source and line.
+func (it *Items) endKeyOf(e core.Edge) cover.Key {
+	i := slices.IndexFunc(it.d.Ends, func(end core.End) bool { return end.Src == e.Src && end.Line == e.Line })
+	return endKey(it.d.Ends[i], i)
 }
 
 // edgeKeyOf is the key of the edge of the diagram a run took as e, the key
