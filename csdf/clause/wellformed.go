@@ -75,8 +75,8 @@ func wellFormed(f Formula) error {
 }
 
 // wellFormedApply refuses an apply whose atom is not well formed or reads
-// a primed hole, whose outputs are not distinct primed variables under
-// distinct keys, whose hints name a variable that is not one before the
+// a primed hole, whose outputs are not distinct variables under distinct
+// keys, whose hints name a variable that is not one before the
 // step, or whose reads name a key it does not bind.
 func wellFormedApply(f Apply) error {
 	if err := wellFormed(f.Post); err != nil {
@@ -89,8 +89,8 @@ func wellFormedApply(f Apply) error {
 	}
 	keys := map[string]bool{}
 	for _, o := range f.Out {
-		if v, ok := o.Var.(Free); !ok || !v.Primed {
-			return fmt.Errorf("an apply binds %#v to the key %q, not a variable after the step", o.Var, o.Key)
+		if _, ok := o.Var.(Free); !ok {
+			return fmt.Errorf("an apply binds %#v to the key %q, not a variable after the step or a sent field", o.Var, o.Key)
 		}
 		if o.Key == "" || keys[o.Key] {
 			return fmt.Errorf("an apply binds the key %q twice or empty", o.Key)
