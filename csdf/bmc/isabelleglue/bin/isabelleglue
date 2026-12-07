@@ -1,0 +1,30 @@
+#!/bin/sh
+# isabelleglue [DEFS]: the Isabelle glue (csdf/bmc/isabelleglue), its ML
+# loaded by Glue.ML into isabelle ML_process on the heap of HOL, which an
+# installation of Isabelle carries. ML_process does not give the ML process
+# this standard input, so
+# the requests and the answers pass through two named pipes, and this
+# script copies its standard streams to and from them.
+set -u
+here=$(cd "$(dirname "$0")/.." && pwd)
+dir=$(mktemp -d "${TMPDIR:-/tmp}/isabelleglue.XXXXXX") || exit 2
+trap 'kill ${copy-} 2>/dev/null; rm -rf "$dir"' EXIT
+mkfifo "$dir/in" "$dir/out" || exit 2
+CSDF_GLUE_HOME="$here" CSDF_GLUE_IN="$dir/in" CSDF_GLUE_OUT="$dir/out" CSDF_GLUE_ARGS_COUNT=$# \
+  CSDF_GLUE_DEFS="${1-}" \
+  "${ISABELLE:-isabelle}" ML_process -l HOL -f "$here/Glue.ML" >"${CSDF_GLUE_LOG:-/dev/null}" &
+ml=$!
+# An asynchronous command reads /dev/null unless it is given its input.
+cat <&0 >"$dir/in" &
+copy=$!
+cat <"$dir/out" &
+answers=$!
+wait "$ml"
+status=$?
+# The ML process is gone: opening the answers' pipe and closing it again
+# ends a copy still waiting to open it, as one that has it open ends with
+# the pipe drained.
+exec 5<>"$dir/out"
+exec 5>&-
+wait "$answers"
+exit "$status"

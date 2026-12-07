@@ -1,0 +1,12 @@
+{"op": "prelude"}
+{"op": "hello", "protocol": 2}
+{"op": "hello"}
+{"op": "hello", "protocol": 3}
+{"op": "prelude"}
+{"op": "define", "target": "isabelle", "atom": {"text": ["", " > ", ""], "holes": [0, 1], "primed": [false, true]}, "params": ["x", "y'"]}
+{"op": "define", "atom": {"text": ["true"], "holes": [], "primed": []}, "params": []}
+{"op": "define", "target": "lean", "atom": {"text": ["x"], "holes": [], "primed": []}, "params": []}
+{"op": "define", "function": "Plus", "params": ["m'", "m", "k", "n"]}
+{"op": "define", "function": "F", "params": []}
+{"op": "define", "type": "Stock", "params": []}
+{"op": "nosuch"}
