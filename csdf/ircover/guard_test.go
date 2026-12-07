@@ -13,7 +13,7 @@ import (
 func TestUniverseListsEachLeafOfAGuardTrueAndFalse(t *testing.T) {
 	// Setup
 	d := step2test.MustRead(t, forked)
-	guards := [][]guardtree.Tree{{{Leaf: true}, {Or: []guardtree.Tree{{Leaf: true}, {Not: &guardtree.Tree{Leaf: true}}}}}, nil, nil}
+	guards := [][]guardtree.Tree{{guardtree.Leaf(), guardtree.Or(guardtree.Leaf(), guardtree.Not(guardtree.Leaf()))}, nil, nil}
 
 	// Execute
 	got := ircover.NewWithGuards(d, guards).Universe()

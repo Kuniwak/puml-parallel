@@ -40,7 +40,7 @@ func TestTreesTakesAConjunctThatIsNoAtomAsOneLeafAndWarnsOfIt(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	leaf := guardtree.Tree{Leaf: true}
+	leaf := guardtree.Leaf()
 	want := [][]guardtree.Tree{{leaf, leaf, leaf}, {leaf}, {leaf}}
 	if diff := cmp.Diff(want, got); diff != "" {
 		t.Errorf("(-want +got):\n%s", diff)

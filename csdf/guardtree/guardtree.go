@@ -150,3 +150,15 @@ func (n node) mark(unmasked bool, deter *[]bool) {
 		sub.mark(unmasked && !masked, deter)
 	}
 }
+
+// Leaf is a tree of one condition.
+func Leaf() Tree { return Tree{Leaf: true} }
+
+// Or is the disjunction of operands.
+func Or(operands ...Tree) Tree { return Tree{Or: operands} }
+
+// And is the conjunction of operands.
+func And(operands ...Tree) Tree { return Tree{And: operands} }
+
+// Not is the negation of t.
+func Not(t Tree) Tree { return Tree{Not: &t} }

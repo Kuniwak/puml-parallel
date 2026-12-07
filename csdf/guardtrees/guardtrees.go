@@ -71,7 +71,7 @@ func Trees(c *glue.Client, d *core.Diagram) ([][]guardtree.Tree, []string, error
 				if firstOf(items, i) == i {
 					warnings = append(warnings, fmt.Sprintf("conjunct %d of the guard of edge %q is not an atom: one leaf, not asked of the glue", j, items.EdgeKey(i).Item))
 				}
-				guards[i] = append(guards[i], guardtree.Tree{Leaf: true})
+				guards[i] = append(guards[i], guardtree.Leaf())
 				continue
 			}
 			t, err := atomTree(c, a)
@@ -97,7 +97,7 @@ func firstOf(items *ircover.Items, i int) int {
 // atomTree is the truth structure of the guard atom a as c answers it: one
 // leaf for an atom c does not read.
 func atomTree(c *glue.Client, a clause.Atom) (guardtree.Tree, error) {
-	leaf := guardtree.Tree{Leaf: true}
+	leaf := guardtree.Leaf()
 	w, _, err := clause.Wire(a)
 	if err != nil {
 		return guardtree.Tree{}, fmt.Errorf("guardtrees.atomTree: %w", err)
