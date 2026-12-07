@@ -14,7 +14,6 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
 	csdfdecorate "github.com/Kuniwak/puml-parallel/v14/csdf/decorate"
@@ -22,7 +21,6 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/internal/diagramtest"
 	"github.com/Kuniwak/puml-parallel/v14/pngsrc"
 	"github.com/Kuniwak/puml-parallel/v14/puml/state"
-	"github.com/Kuniwak/puml-parallel/v14/tools"
 )
 
 // Entry is a diagram to draw: the file, as written or decorated, its
@@ -89,7 +87,9 @@ func LanguageOf(path string, src []byte) string {
 }
 
 // decorate is the diagram at path decorated in lang, its local diagrams
-// decorated under includes, as render.sh decorates one by csdfdecorate.
+// decorated under includes, as csdfdecorate decorates one, the markers of
+// each language read through the glue the binary carries of it
+// (csdfbmc.BundledGlueOf).
 func decorate(path, lang, includes string) ([]byte, error) {
 	src, err := pngsrc.ReadFile(path)
 	if err != nil {
@@ -100,7 +100,7 @@ func decorate(path, lang, includes string) ([]byte, error) {
 		return nil, fmt.Errorf("no words for language %q", lang)
 	}
 	var out string
-	err = tools.WithSpelling(csdfbmc.GlueCommand{}, cli.NewProcInout(), func(lift coreio.Lift, spell core.Spell) error {
+	err = csdfbmc.WithSpellingBy(csdfbmc.BundledGlueOf, os.Getenv, os.Stderr, func(lift coreio.Lift, spell core.Spell) error {
 		var err error
 		out, err = csdfdecorate.File(src, filepath.Dir(path), includes, lift, w, spell, csdfdecorate.WriteFile)
 		return err

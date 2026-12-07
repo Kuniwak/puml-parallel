@@ -1,0 +1,161 @@
+package csdfbmc
+
+import (
+	"errors"
+	"fmt"
+	"io"
+
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/gomarkers"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/rendering"
+)
+
+// WithSpelling runs f with the lift and the spell Spelling gives, and
+// ends the glue they started after f.
+func WithSpelling(g GlueCommand, env func(string) string, stderr io.Writer, f func(coreio.Lift, core.Spell) error) error {
+	lift, spell, end := Spelling(g, env, stderr)
+	return errors.Join(f(lift, spell), end())
+}
+
+// Spelling is the lift that reads the markers of a diagram
+// (gomarkers.LiftRecorded) and the spell that writes a clause lifted so
+// back as its diagram spells it (gomarkers.SpellRecorded): those of a
+// diagram recording the language go by the Go glue's table, in-process;
+// those of another language through the glue g names, started, reading
+// the environment by env and writing its standard error to stderr, and
+// asked for rendering, only when such a diagram is met
+// (docs/NO_BUILTIN_SYNTAX.md, Display); and end, which ends the glue if
+// they started it, for a caller to call once it is done with both. A glue
+// not given, one that does not start and one providing no rendering are a
+// *rendering.Error.
+func Spelling(g GlueCommand, env func(string) string, stderr io.Writer) (lift coreio.Lift, spell core.Spell, end func() error) {
+	return SpellingBy(func(*core.Language) GlueCommand { return g }, env, stderr)
+}
+
+// GlueOf names the glue the markers of a diagram recording the language l,
+// other than go, are read through; the zero GlueCommand names none.
+type GlueOf func(l *core.Language) GlueCommand
+
+// WithSpellingBy runs f with the lift and the spell SpellingBy gives, and
+// ends the glues they started after f.
+func WithSpellingBy(glueOf GlueOf, env func(string) string, stderr io.Writer, f func(coreio.Lift, core.Spell) error) error {
+	lift, spell, end := SpellingBy(glueOf, env, stderr)
+	return errors.Join(f(lift, spell), end())
+}
+
+// SpellingBy is the lift and the spell Spelling gives, the markers of a
+// diagram recording a language other than go read through the glue glueOf
+// names for it, each glue started once, when first needed; and end, which
+// ends every glue they started.
+func SpellingBy(glueOf GlueOf, env func(string) string, stderr io.Writer) (lift coreio.Lift, spell core.Spell, end func() error) {
+	glues := &recordedGlues{glueOf: glueOf, env: env, stderr: stderr, started: map[GlueCommand]*recordedGlue{}}
+	lifted := func(c clause.And, role core.Role, l *core.Language) (clause.And, error) {
+		r, err := glues.rendering(l)
+		if err != nil {
+			return clause.And{}, err
+		}
+		return rendering.LiftWith(r)(c, role, l)
+	}
+	spelled := func(c clause.And, role core.Role, l *core.Language) (clause.And, error) {
+		r, err := glues.rendering(l)
+		if err != nil {
+			return clause.And{}, err
+		}
+		return rendering.SpellWith(r)(c, role, l)
+	}
+	return gomarkers.LiftRecorded(lifted), gomarkers.SpellRecorded(spelled), glues.close
+}
+
+// NoGlueError refuses a diagram recording Language, other than go, whose
+// markers only its glue reads, when no glue of it is given.
+type NoGlueError struct{ Language core.Language }
+
+func (e *NoGlueError) Error() string {
+	return fmt.Sprintf("the diagram records the language %s %s, whose markers only its glue reads", e.Language.Name, e.Language.Version)
+}
+
+// recordedGlues are the glues the markers of the languages other than go
+// are read by: each glue glueOf names, started, and asked for rendering,
+// when first needed.
+type recordedGlues struct {
+	glueOf  GlueOf
+	env     func(string) string
+	stderr  io.Writer
+	started map[GlueCommand]*recordedGlue
+	// order is the glues started, in the order they were first needed.
+	order []*recordedGlue
+}
+
+// rendering is the glue of the language l, other than go, which a diagram
+// records (recordedGlue.rendering).
+func (gs *recordedGlues) rendering(l *core.Language) (rendering.Glue, error) {
+	command := gs.glueOf(l)
+	r, ok := gs.started[command]
+	if !ok {
+		r = &recordedGlue{command: command, env: gs.env, stderr: gs.stderr}
+		gs.started[command] = r
+		gs.order = append(gs.order, r)
+	}
+	return r.rendering(l)
+}
+
+// close ends every glue started, in the order they were first needed.
+func (gs *recordedGlues) close() error {
+	var errs []error
+	for _, r := range gs.order {
+		errs = append(errs, r.close())
+	}
+	return errors.Join(errs...)
+}
+
+// recordedGlue is a glue a tool reading constructs reads the markers of a
+// language other than go by: the glue command names, started, and asked
+// for rendering, when first needed.
+type recordedGlue struct {
+	command  GlueCommand
+	env      func(string) string
+	stderr   io.Writer
+	started  *glue.Client
+	rendered rendering.Glue
+	// failed is why the glue gives no rendering, once it was asked.
+	failed error
+}
+
+// rendering is the glue of the language l, other than go, which a
+// diagram records; a glue not given, one that does not start and one
+// providing no rendering are a *rendering.Error, the same on every call.
+func (r *recordedGlue) rendering(l *core.Language) (rendering.Glue, error) {
+	if r.rendered == nil && r.failed == nil {
+		r.rendered, r.failed = r.start(l)
+	}
+	return r.rendered, r.failed
+}
+
+// start starts the glue command names and asks it for rendering, ending a
+// glue that provides none.
+func (r *recordedGlue) start(l *core.Language) (rendering.Glue, error) {
+	if !r.command.Given() {
+		return nil, &rendering.Error{Err: &NoGlueError{Language: *l}}
+	}
+	client, err := StartGlue(r.command, r.env, r.stderr)
+	if err != nil {
+		return nil, &rendering.Error{Err: err}
+	}
+	rendered, err := client.Rendering()
+	if err != nil {
+		return nil, &rendering.Error{Err: errors.Join(err, client.Close())}
+	}
+	r.started = client
+	return rendered, nil
+}
+
+// close ends the glue rendering started, if any.
+func (r *recordedGlue) close() error {
+	if r.started == nil {
+		return nil
+	}
+	return r.started.Close()
+}
