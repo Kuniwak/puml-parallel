@@ -322,7 +322,10 @@ func TestNewParseOptionsFuncTakesTheTsc(t *testing.T) {
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
+			// Execute
 			opts, err := NewParseOptionsFunc()(tt.args, cli.SpyProcInout().New())
+
+			// Assert
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -331,7 +334,14 @@ func TestNewParseOptionsFuncTakesTheTsc(t *testing.T) {
 			}
 		})
 	}
-	if _, err := NewParseOptionsFunc()([]string{"-tsc-cmd", "npx '", "d.puml"}, cli.SpyProcInout().New()); err == nil {
-		t.Error("want an error for a command line of no words")
+}
+
+func TestNewParseOptionsFuncRefusesATscCmdItCannotSplit(t *testing.T) {
+	// Execute
+	_, err := NewParseOptionsFunc()([]string{"-tsc-cmd", "npx '", "d.puml"}, cli.SpyProcInout().New())
+
+	// Assert
+	if err == nil {
+		t.Error("want an error for a command line it cannot split")
 	}
 }

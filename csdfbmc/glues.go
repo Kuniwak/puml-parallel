@@ -114,7 +114,7 @@ func Rendering(r RenderingGlue, env func(string) string, stderr io.Writer) (g re
 		}
 		return g, client.Close, nil
 	}
-	return nil, nil, errors.New("composing needs a glue providing the service rendering: give -evaluator-go, -evaluator or -evaluator-module")
+	return nil, nil, errors.New("rendering needs a glue providing the service rendering: give -evaluator-go, -evaluator or -evaluator-module")
 }
 
 // Composing is how a tool composes through the glue r names, its

@@ -1,0 +1,3 @@
+{
+  "why_reads_after_step": "is a next-state function reading a value after the step, which it returns instead"
+}

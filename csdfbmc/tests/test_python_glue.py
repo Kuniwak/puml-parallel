@@ -3,13 +3,12 @@ with holes, whose values come by the index of their argument."""
 import ast
 import copy
 import io
-import os
 import re
-import tempfile
 import unittest
 
 from csdfbmc.protocol import atom_text, leaves
 from csdfbmc.python_glue import Glue, evaluator, main
+from csdfbmc.tests import fixture
 from csdfbmc.values import FrozenMap, Instance, given_types, on_demand_record, sample
 
 
@@ -169,6 +168,7 @@ class LintTest(unittest.TestCase):
             "a float": (atom(["[{'n': ", " + 1.5}]"], [0], [False]), "float"),
             "an undefined name": (atom(["Dec(", ")"], [0], [False]), "Dec"),
             "a primed hole": (atom(["[{'n': ", " + 1}]"], [0], [True]), "reading a value after the step"),
+            "not Python, with a primed hole": (atom(["[{'n': ", " +}]"], [0], [True]), "reading a value after the step"),
         }
         handle = evaluator([])
         handle({"op": "hello", "protocol": 3})
@@ -181,35 +181,38 @@ class LintTest(unittest.TestCase):
                 self.assertEqual(said is None, answer.get("ok"), answer)
                 self.assertIn(said or "", answer.get("why", ""))
 
-    def test_lint_function_refuses_a_role_other_than_post(self):
+    def test_lint_function_refuses_an_atom_without_primed(self):
         # Setup
         handle = evaluator([])
         handle({"op": "hello", "protocol": 3})
 
         # Execute
-        answer = handle({"op": "lint_function", "atom": atom(["[{'n': ", "}]"], [0], [False]), "role": "guard"})
+        answer = handle({"op": "lint_function", "atom": {"text": ["x"], "holes": []}, "role": "post"})
 
         # Assert
-        self.assertIn("'post'", answer.get("error", ""))
+        self.assertIn("primed", answer.get("error", ""))
 
-    def test_lint_refuses_a_role_it_does_not_know(self):
-        # Setup
-        handle = evaluator([])
-        handle({"op": "hello", "protocol": 3})
+    def test_lint_lint_function_and_boundaries_refuse_a_role_they_do_not_read(self):
+        tests = {
+            "boundaries, a role it does not know": ("boundaries", atom(["", " > 0"], [0], [False]), "Guard", "'guard' or 'post'"),
+            "lint, a role it does not know": ("lint", atom(["", " > 0"], [0], [False]), "Post", "'guard' or 'post'"),
+            "lint_function, a role other than post": ("lint_function", atom(["[{'n': ", "}]"], [0], [False]), "guard", "'post'"),
+        }
+        for name, (op, a, role, said) in tests.items():
+            with self.subTest(name):
+                # Setup
+                handle = evaluator([])
+                handle({"op": "hello", "protocol": 3})
 
-        # Execute
-        answer = handle({"op": "lint", "atom": atom(["", " > 0"], [0], [False]), "role": "Post"})
+                # Execute
+                answer = handle({"op": op, "atom": a, "role": role})
 
-        # Assert
-        self.assertIn("'guard' or 'post'", answer.get("error", ""))
+                # Assert
+                self.assertIn(said, answer.get("error", ""))
 
     def test_lint_reads_the_names_of_the_definitions(self):
         # Setup
-        d = tempfile.TemporaryDirectory()
-        self.addCleanup(d.cleanup)
-        path = os.path.join(d.name, "defs.py")
-        with open(path, "w", encoding="utf-8") as f:
-            f.write("LIMIT = 1\n")
+        path = fixture.written(self, "defs.py", "LIMIT = 1\n")
         handle = evaluator([path])
         handle({"op": "hello", "protocol": 3})
 
@@ -225,11 +228,7 @@ class InputsTest(unittest.TestCase):
     the valuations of the fields it gives."""
 
     def _defs(self, source: str) -> str:
-        d = tempfile.TemporaryDirectory()
-        self.addCleanup(d.cleanup)
-        path = os.path.join(d.name, "defs.py")
-        with open(path, "w", encoding="utf-8") as f:
-            f.write(source)
+        path = fixture.written(self, "defs.py", source)
         return path
 
     def test_an_input_function_of_the_definitions_is_called_per_list_of_values(self):
@@ -336,11 +335,7 @@ class DefinitionsTest(unittest.TestCase):
 
     def test_an_atom_evaluates_with_the_definitions(self):
         # Setup
-        d = tempfile.TemporaryDirectory()
-        self.addCleanup(d.cleanup)
-        path = os.path.join(d.name, "defs.py")
-        with open(path, "w", encoding="utf-8") as f:
-            f.write("STEP = 1\ndef step(n):\n    return n + STEP\n")
+        path = fixture.written(self, "defs.py", "STEP = 1\ndef step(n):\n    return n + STEP\n")
         handle = evaluator([path])
         handle({"op": "hello", "protocol": 3})
 
@@ -356,11 +351,7 @@ class CommandTest(unittest.TestCase):
 
     def test_a_defs_with_an_error_is_refused_with_exit_2_before_hello(self):
         # Setup
-        d = tempfile.TemporaryDirectory()
-        self.addCleanup(d.cleanup)
-        path = os.path.join(d.name, "defs.py")
-        with open(path, "w", encoding="utf-8") as f:
-            f.write("STEP = undefined_name\n")
+        path = fixture.written(self, "defs.py", "STEP = undefined_name\n")
         stdout, stderr = io.StringIO(), io.StringIO()
 
         # Execute
@@ -589,11 +580,7 @@ class MarkerPackageTest(unittest.TestCase):
 
     def test_the_marker_package_cannot_be_bound_to_anything_else(self):
         # Setup
-        d = tempfile.TemporaryDirectory()
-        self.addCleanup(d.cleanup)
-        path = os.path.join(d.name, "defs.py")
-        with open(path, "w", encoding="utf-8") as f:
-            f.write("csdfbuiltin = 1\n")
+        path = fixture.written(self, "defs.py", "csdfbuiltin = 1\n")
         handle = evaluator([])
         handle({"op": "hello", "protocol": 3})
         tests = {
@@ -696,13 +683,6 @@ class BoundariesTest(unittest.TestCase):
         # Assert
         self.assertEqual({"tree": None}, answer)
 
-    def test_a_role_it_does_not_know_is_refused(self):
-        # Execute
-        answer = self.boundaries(written("$0 > 0"), "Guard")
-
-        # Assert
-        self.assertIn("'guard' or 'post'", answer.get("error", ""))
-
     def test_a_leaf_comparing_the_argument_with_a_literal_has_its_points_off_flipping_it(self):
         tests = {
             "==": ("$0 == 3", ([3], [4])),
@@ -797,58 +777,50 @@ class BoundariesTest(unittest.TestCase):
     DEFS = "def f(x):\n    return x > 0\n\n\ndef g(x):\n    return x < 5\n\n\ndef h(x):\n    return x == 2\n\n\n" \
            "XS = ('a', 'b')\nLIMIT = 3\nVALUES = (1, 2)\n"
 
-    # Per row of LEAF_ATOMS, the valuations a leaf without points is
-    # evaluated at.
-    CHOSEN = {
-        "a call alone": [[0], [2]],
-        "or": [[0], [2], [7]],
-        "and of three": [[0], [2], [7]],
-        "not": [[0], [2]],
-        "nested": [[0], [2], [7]],
-        "two arguments": [[None, "a"], [None, "c"]],
-        "a comprehension": [["a"]],
-        "a name of DEFS": [[3], [4]],
-        "a call of a function": [[1], [0]],
-        "a quantifier": [[[1, 2]], [[0]]],
-        "None": [[None], [1]],
-        "membership of a name of DEFS": [[1], [3]],
-        "an ordering of strings": [["a"], ["c"]],
-        "the only string the atom writes": [["a"], ["b"]],
-        "a comparison of two arguments": [[2, 1], [1, 2]],
-        "an expression of the argument": [[1], [2]],
-        "the holes in another order": [[1, 2], [1, 3]],
+    # Per row of LEAF_ATOMS, the truths of the subexpression of each leaf k
+    # at valuations: at its points on and off where it has them, a
+    # valuation chosen by hand where it has none, each read against DEFS.
+    GUARDS = {
+        "a call alone": [(0, [[0], [2]], [False, True])],
+        "or": [(0, [[0], [2], [7]], [False, True, True]), (1, [[0], [2], [7]], [True, True, False])],
+        "and of three": [(0, [[0], [2], [7]], [False, True, True]), (1, [[0], [2], [7]], [True, True, False]), (2, [[0], [2], [7]], [False, True, False])],
+        "not": [(0, [[0], [2]], [False, True])],
+        "nested": [(0, [[0], [2], [7]], [False, True, True]), (1, [[0], [2], [7]], [True, True, False]), (2, [[0], [2], [7]], [False, True, False])],
+        "strings": [(0, [["a"], ["b"]], [True, False]), (0, [["a"], ["c"]], [True, False]), (1, [["b"], ["a"]], [False, True]), (1, [["b"], ["c"]], [False, True]), (2, [["c"], ["a"]], [True, False]), (2, [["c"], ["b"]], [True, False])],
+        "two arguments": [(0, [[3, None], [4, None]], [True, False]), (1, [[None, "a"], [None, "c"]], [True, False]), (2, [[None, True], [None, False]], [True, False])],
+        "a chain, its pairs": [(0, [[0], [1]], [False, True]), (1, [[3], [4]], [True, False])],
+        "in a tuple, its equalities": [(0, [["a"], ["b"]], [True, False]), (1, [["b"], ["a"]], [True, False])],
+        "in a set": [(0, [["a"], ["b"]], [True, False]), (1, [["b"], ["a"]], [True, False])],
+        "in, with a negative literal": [(0, [[-1], [0]], [True, False]), (1, [[2], [3]], [True, False])],
+        "not in": [(0, [["a"], ["b"]], [True, False]), (1, [["b"], ["a"]], [True, False])],
+        "a comprehension": [(0, [["a"]], [True]), (1, [["a"]], [True])],
+        "a name of DEFS": [(0, [[3], [4]], [True, False])],
+        "a call of a function": [(0, [[1], [0]], [True, False])],
+        "a quantifier": [(0, [[[1, 2]], [[0]]], [True, False])],
+        "None": [(0, [[None], [1]], [True, False])],
+        "membership of a name of DEFS": [(0, [[1], [3]], [True, False])],
+        "an ordering of strings": [(0, [["a"], ["c"]], [True, False])],
+        "the only string the atom writes": [(0, [["a"], ["b"]], [True, False])],
+        "a comparison of two arguments": [(0, [[2, 1], [1, 2]], [True, False])],
+        "an expression of the argument": [(0, [[1], [2]], [True, False])],
+        "the holes in another order": [(0, [[1, 2], [1, 3]], [True, False]), (1, [[0, None], [1, None]], [False, True])],
+        "a hole beyond ten": [(0, [[None, None, None, None, None, None, None, None, None, None, 1], [None, None, None, None, None, None, None, None, None, None, 2]], [True, False]), (1, [[True, None, None, None, None, None, None, None, None, None, None], [False, None, None, None, None, None, None, None, None, None, None]], [True, False])],
     }
 
     def test_the_guard_of_a_leaf_is_its_subexpression_flipping_between_its_points(self):
         # Setup
-        d = tempfile.TemporaryDirectory()
-        self.addCleanup(d.cleanup)
-        path = os.path.join(d.name, "defs.py")
-        with open(path, "w", encoding="utf-8") as f:
-            f.write(self.DEFS)
+        path = fixture.written(self, "defs.py", self.DEFS)
         handle = evaluator([path])
         handle({"op": "hello", "protocol": 3})
-        rows = []
-        for name, (text, arity, want) in LEAF_ATOMS.items():
+        for name, (text, arity, _) in LEAF_ATOMS.items():
             found = leaves(handle({"op": "boundaries", "atom": written(text, arity), "role": "guard"})["tree"])
-            for k, (f, w) in enumerate(zip(found, want, strict=True)):
-                points = [[p["on"], p["off"]] for p in f["points"] or []] or [self.CHOSEN[name]]
-                for values in points:
-                    truths = handle({"op": "guard", "atom": written(w, arity), "values": values})["results"]
-                    rows.append((f"{name}, leaf {k} at {values}", f["atom"], values, truths, f["points"] is not None))
-        for name, leaf_atom, values, truths, has_points in rows:
-            with self.subTest(name):
-                # Execute
-                answer = handle({"op": "guard", "atom": leaf_atom, "values": values})
+            for k, values, truths in self.GUARDS[name]:
+                with self.subTest(f"{name}, leaf {k} at {values}"):
+                    # Execute
+                    answer = handle({"op": "guard", "atom": found[k]["atom"], "values": values})
 
-                # Assert
-                self.assertEqual({"results": truths}, answer)
-                if has_points:
-                    self.assertNotEqual(*answer["results"])
-
-
-if __name__ == "__main__":
-    unittest.main()
+                    # Assert
+                    self.assertEqual({"results": truths}, answer)
 
 
 class PythonGlueChecksDataTest(unittest.TestCase):
@@ -868,11 +840,7 @@ class PythonGlueChecksDataTest(unittest.TestCase):
             "environment": {"$_0 is fine": {"decide": "fine"}, "half": {"apply": "half"}, "$_0 is open": True}}
 
     def setUp(self):
-        self.dir = tempfile.TemporaryDirectory()
-        self.addCleanup(self.dir.cleanup)
-        path = os.path.join(self.dir.name, "defs.py")
-        with open(path, "w", encoding="utf-8") as f:
-            f.write(self.DEFS)
+        path = fixture.written(self, "defs.py", self.DEFS)
         self.handle = evaluator([path])
         self.hello = self.handle({"op": "hello", "protocol": 3})
 
@@ -928,3 +896,7 @@ class PythonGlueChecksDataTest(unittest.TestCase):
 
         # Assert
         self.assertEqual({"results": [True]}, answer)
+
+
+if __name__ == "__main__":
+    unittest.main()

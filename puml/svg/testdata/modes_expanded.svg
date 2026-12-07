@@ -3,10 +3,10 @@
 <rect x="343.54" y="505.7" width="407.45" height="313.5" rx="10" ry="10" fill="#FFFFFF" stroke="#181818" stroke-width="1"/>
 <text x="526.26" y="525.7" font-size="14" textLength="42" lengthAdjust="spacing" xml:space="preserve"><tspan>縮退中</tspan></text>
 <line x1="343.54" y1="535.9" x2="750.99" y2="535.9" fill="none" stroke="#181818" stroke-width="0.5"/>
-<text x="353.54" y="553.9" font-size="12" textLength="50" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#0b57d0">members</tspan></text>
-<text x="403.54" y="553.9" font-size="12" textLength="124.3" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#555555"> : MemberId ⇸ Member</tspan></text>
-<text x="353.54" y="569.5" font-size="12" textLength="40.67" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#0b57d0">reviews</tspan></text>
-<text x="403.54" y="569.5" font-size="12" textLength="114.96" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#555555"> : ReviewId ⇸ Review</tspan></text>
+<text x="353.54" y="553.9" font-size="12" textLength="50" lengthAdjust="spacing" xml:space="preserve"><tspan>members</tspan></text>
+<text x="403.54" y="553.9" font-size="12" textLength="124.3" lengthAdjust="spacing" xml:space="preserve"><tspan> : MemberId ⇸ Member</tspan></text>
+<text x="353.54" y="569.5" font-size="12" textLength="40.67" lengthAdjust="spacing" xml:space="preserve"><tspan>reviews</tspan></text>
+<text x="403.54" y="569.5" font-size="12" textLength="114.96" lengthAdjust="spacing" xml:space="preserve"><tspan> : ReviewId ⇸ Review</tspan></text>
 </g>
 <g class="cluster" id="ent0002" data-qualified-name="degraded.degradedMembers" data-source-line="5">
 <rect x="357.54" y="593.1" width="379.45" height="212.1" rx="10" ry="10" fill="#FFFFFF" stroke="#181818" stroke-width="1"/>
@@ -18,10 +18,10 @@
 <rect x="214.38" y="118.9" width="665.76" height="297.9" rx="10" ry="10" fill="#FFFFFF" stroke="#181818" stroke-width="1"/>
 <text x="526.26" y="138.9" font-size="14" textLength="42" lengthAdjust="spacing" xml:space="preserve"><tspan>稼働中</tspan></text>
 <line x1="214.38" y1="149.1" x2="880.14" y2="149.1" fill="none" stroke="#181818" stroke-width="0.5"/>
-<text x="224.38" y="167.1" font-size="12" textLength="50" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#0b57d0">members</tspan></text>
-<text x="274.39" y="167.1" font-size="12" textLength="124.3" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#555555"> : MemberId ⇸ Member</tspan></text>
-<text x="224.38" y="182.7" font-size="12" textLength="40.67" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#0b57d0">reviews</tspan></text>
-<text x="274.39" y="182.7" font-size="12" textLength="114.96" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#555555"> : ReviewId ⇸ Review</tspan></text>
+<text x="224.38" y="167.1" font-size="12" textLength="50" lengthAdjust="spacing" xml:space="preserve"><tspan>members</tspan></text>
+<text x="274.39" y="167.1" font-size="12" textLength="124.3" lengthAdjust="spacing" xml:space="preserve"><tspan> : MemberId ⇸ Member</tspan></text>
+<text x="224.38" y="182.7" font-size="12" textLength="40.67" lengthAdjust="spacing" xml:space="preserve"><tspan>reviews</tspan></text>
+<text x="274.39" y="182.7" font-size="12" textLength="114.96" lengthAdjust="spacing" xml:space="preserve"><tspan> : ReviewId ⇸ Review</tspan></text>
 </g>
 <g class="cluster" id="ent0008" data-qualified-name="running.runningReviews" data-source-line="19">
 <rect x="532.73" y="206.3" width="333.41" height="196.5" rx="10" ry="10" fill="#FFFFFF" stroke="#181818" stroke-width="1"/>
@@ -37,17 +37,17 @@
 <rect x="429.54" y="659.4" width="102.7" height="57.8" rx="10" ry="10" fill="#F1F1F1" stroke="#181818" stroke-width="0.5"/>
 <text x="459.89" y="679.4" font-size="14" textLength="42" lengthAdjust="spacing" xml:space="preserve"><tspan>在籍中</tspan></text>
 <line x1="429.54" y1="689.6" x2="532.24" y2="689.6" fill="none" stroke="#181818" stroke-width="0.5"/>
-<text x="439.54" y="707.6" font-size="12" textLength="54.02" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#0b57d0">checkouts</tspan></text>
-<text x="493.56" y="707.6" font-size="12" textLength="28.68" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#555555"> : Nat</tspan></text>
+<text x="439.54" y="707.6" font-size="12" textLength="54.02" lengthAdjust="spacing" xml:space="preserve"><tspan>checkouts</tspan></text>
+<text x="493.56" y="707.6" font-size="12" textLength="28.68" lengthAdjust="spacing" xml:space="preserve"><tspan> : Nat</tspan></text>
 </g>
 <g class="entity" id="ent0005" data-qualified-name="degraded.degradedMembers.memSuspended" data-source-line="9">
 <rect x="550.24" y="651.6" width="172.75" height="73.4" rx="10" ry="10" fill="#F1F1F1" stroke="#181818" stroke-width="0.5"/>
 <text x="615.61" y="671.6" font-size="14" textLength="42" lengthAdjust="spacing" xml:space="preserve"><tspan>停止中</tspan></text>
 <line x1="550.24" y1="681.8" x2="722.99" y2="681.8" fill="none" stroke="#181818" stroke-width="0.5"/>
-<text x="560.24" y="699.8" font-size="12" textLength="54.02" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#0b57d0">checkouts</tspan></text>
-<text x="614.26" y="699.8" font-size="12" textLength="28.68" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#555555"> : Nat</tspan></text>
-<text x="560.24" y="715.4" font-size="12" textLength="36.68" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#0b57d0">reason</tspan></text>
-<text x="614.26" y="715.4" font-size="12" textLength="98.72" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#555555"> : SuspendReason</tspan></text>
+<text x="560.24" y="699.8" font-size="12" textLength="54.02" lengthAdjust="spacing" xml:space="preserve"><tspan>checkouts</tspan></text>
+<text x="614.26" y="699.8" font-size="12" textLength="28.68" lengthAdjust="spacing" xml:space="preserve"><tspan> : Nat</tspan></text>
+<text x="560.24" y="715.4" font-size="12" textLength="36.68" lengthAdjust="spacing" xml:space="preserve"><tspan>reason</tspan></text>
+<text x="614.26" y="715.4" font-size="12" textLength="98.72" lengthAdjust="spacing" xml:space="preserve"><tspan> : SuspendReason</tspan></text>
 </g>
 <g class="entity" id="ent0007" data-qualified-name="running.runningMembers" data-source-line="18">
 <rect x="228.38" y="282.3" width="286.35" height="44.5" rx="10" ry="10" fill="#F1F1F1" stroke="#181818" stroke-width="0.5"/>
@@ -62,15 +62,15 @@
 <rect x="604.73" y="264.8" width="114.7" height="57.8" rx="10" ry="10" fill="#F1F1F1" stroke="#181818" stroke-width="0.5"/>
 <text x="641.08" y="284.8" font-size="14" textLength="42" lengthAdjust="spacing" xml:space="preserve"><tspan>調査中</tspan></text>
 <line x1="604.73" y1="295" x2="719.44" y2="295" fill="none" stroke="#181818" stroke-width="0.5"/>
-<text x="614.73" y="313" font-size="12" textLength="30.68" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#0b57d0">target</tspan></text>
-<text x="645.42" y="313" font-size="12" textLength="64.02" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#555555"> : MemberId</tspan></text>
+<text x="614.73" y="313" font-size="12" textLength="30.68" lengthAdjust="spacing" xml:space="preserve"><tspan>target</tspan></text>
+<text x="645.42" y="313" font-size="12" textLength="64.02" lengthAdjust="spacing" xml:space="preserve"><tspan> : MemberId</tspan></text>
 </g>
 <g class="entity" id="ent0011" data-qualified-name="running.runningReviews.revDone" data-source-line="23">
 <rect x="737.44" y="264.8" width="114.7" height="57.8" rx="10" ry="10" fill="#F1F1F1" stroke="#181818" stroke-width="0.5"/>
 <text x="766.79" y="284.8" font-size="14" textLength="56" lengthAdjust="spacing" xml:space="preserve"><tspan>報告済み</tspan></text>
 <line x1="737.44" y1="295" x2="852.14" y2="295" fill="none" stroke="#181818" stroke-width="0.5"/>
-<text x="747.44" y="313" font-size="12" textLength="30.68" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#0b57d0">target</tspan></text>
-<text x="778.12" y="313" font-size="12" textLength="64.02" lengthAdjust="spacing" xml:space="preserve"><tspan fill="#555555"> : MemberId</tspan></text>
+<text x="747.44" y="313" font-size="12" textLength="30.68" lengthAdjust="spacing" xml:space="preserve"><tspan>target</tspan></text>
+<text x="778.12" y="313" font-size="12" textLength="64.02" lengthAdjust="spacing" xml:space="preserve"><tspan> : MemberId</tspan></text>
 </g>
 <g class="start_entity" id="ent0012" data-qualified-name=".start.">
 <ellipse cx="547.26" cy="21" rx="9" ry="9" fill="#181818"/>

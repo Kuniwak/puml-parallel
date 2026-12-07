@@ -20,13 +20,13 @@ func TestWriteTutorialCarriesAnAnimatorADiagramAndTheStepsWithTheirTextsRendered
 	}
 	pages := map[string]web.Page{"vm": {Title: "vm", SVG: []byte(`<svg id="drawing"></svg>`)}}
 	var buf bytes.Buffer
-	scripts, err := webtest.Scripts(ScriptNames)()
+	scripts, err := webtest.Scripts(ScriptNames())()
 	if err != nil {
 		t.Fatal(err)
 	}
 
 	// Execute
-	err = WriteTutorial(&buf, s, "ja", pages, web.Engine{WasmGz: []byte("ENGINE"), Glue: []byte("GLUE")}, scripts)
+	err = WriteTutorial(&buf, s, "ja", pages, "csdftutor", web.Engine{WasmGz: []byte("ENGINE"), Glue: []byte("GLUE")}, scripts)
 
 	// Assert
 	if err != nil {

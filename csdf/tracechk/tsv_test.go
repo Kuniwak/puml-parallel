@@ -3,6 +3,8 @@ package tracechk_test
 import (
 	"errors"
 	"fmt"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -185,6 +187,54 @@ func TestReadTSVNamesWhatIsWrongWithTheHeader(t *testing.T) {
 
 			// Assert
 			if diff := cmp.Diff(tc.Want, fmt.Sprint(err)); diff != "" {
+				t.Error(diff)
+			}
+		})
+	}
+}
+
+func TestReadTraceFiles(t *testing.T) {
+	// Setup
+	dir := t.TempDir()
+	a, b := filepath.Join(dir, "a.tsv"), filepath.Join(dir, "b.tsv")
+	if err := os.WriteFile(a, []byte("event\nx\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(b, []byte("event\trefuse\ny\tz\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	testCases := map[string]struct {
+		List    string
+		Want    []tracechk.Trace
+		WantErr string
+	}{
+		"each trace the list names, named by its path, in the list's order": {
+			List: "path\n" + b + "\n" + a + "\n",
+			Want: []tracechk.Trace{
+				{Name: b, Events: []string{"y"}, Refusals: []tracechk.Refusal{{After: 1, Events: []string{"z"}}}},
+				{Name: a, Events: []string{"x"}},
+			},
+		},
+		"no trace of a list of no path (lower boundary value)": {List: "path\n", Want: []tracechk.Trace{}},
+		"a path naming no file":                                {List: "path\n" + filepath.Join(dir, "none.tsv") + "\n", WantErr: "none.tsv"},
+		"a list without its header":                            {List: a + "\n", WantErr: "want a header row"},
+	}
+	for name, tc := range testCases {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			got, err := tracechk.ReadTraceFiles(strings.NewReader(tc.List))
+
+			// Assert
+			if tc.WantErr != "" {
+				if err == nil || !strings.Contains(err.Error(), tc.WantErr) {
+					t.Errorf("want an error containing %q, got %v", tc.WantErr, err)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			if diff := cmp.Diff(tc.Want, got); diff != "" {
 				t.Error(diff)
 			}
 		})

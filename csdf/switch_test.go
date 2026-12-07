@@ -92,6 +92,10 @@ s --> [*] : n == 0
 			source: continuedEdge, representation: "python",
 			want: "@startuml\n\nstate \"S\" as s\n[*] --> s : b /' z\nw '/\n\ns --> [*]\n@enduml\n",
 		},
+		"the lines an edge's label continues onto, blanked, of CRLF": {
+			source: strings.ReplaceAll(continuedEdge, "\n", "\r\n"), representation: "python",
+			want: strings.ReplaceAll("@startuml\n\nstate \"S\" as s\n[*] --> s : b /' z\nw '/\n\ns --> [*]\n@enduml\n", "\n", "\r\n"),
+		},
 		"the lines a note directive continues onto, blanked/ja": {
 			source: continuedNotes, representation: "ja",
 			want: "@startuml\n\nstate \"S\" as s\n[*] --> s\nnote as c\n  constrain e ; g /' a\n b '/\nend note\nnote as y\n  sync e : m(k) ; 真 /' p\n q '/\nend note\nnote as a\n  assume 止 /' x\n y '/ まる\nend note\n@enduml\n",
@@ -186,6 +190,38 @@ func TestSwitchPrintsEachRepresentationOfTheExampleAsADiagram(t *testing.T) {
 			}
 
 			// Teardown: no resources to release.
+		})
+	}
+}
+
+func TestSwitchDirectiveCountsColumnsWithoutTheCROfACRLF(t *testing.T) {
+	const line = "' CSDF-HINT-UNCHANGED/python F = n\r"
+	tests := map[string]struct {
+		bodyCol int
+		want    string
+		wantErr string
+	}{
+		"its body, the CR kept":        {bodyCol: 30, want: "' CSDF-HINT-UNCHANGED F = n\r"},
+		"the column of the CR refused": {bodyCol: 36, wantErr: "the line has no column 36"},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			d := &UnchangedSyntax{Pos: Pos{Line: 1, Col: 1}, Directive: Directive{Representation: "python", BodyCol: tt.bodyCol}}
+
+			// Execute
+			got, err := switchDirective(line, d, "python")
+
+			// Assert
+			if tt.wantErr != "" {
+				if err == nil || !strings.Contains(err.Error(), tt.wantErr) {
+					t.Errorf("switchDirective() error = %v, want one telling %q", err, tt.wantErr)
+				}
+				return
+			}
+			if err != nil || got != tt.want {
+				t.Errorf("switchDirective() = %q, %v, want %q", got, err, tt.want)
+			}
 		})
 	}
 }

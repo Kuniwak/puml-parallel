@@ -2,11 +2,10 @@
 so that a glue written as a module answers over standard input and output."""
 import io
 import json
-import os
-import tempfile
 import unittest
 
 from csdfbmc.serve import main
+from csdfbmc.tests import fixture
 
 
 class ServeTest(unittest.TestCase):
@@ -27,12 +26,7 @@ class ServeTest(unittest.TestCase):
         self.assertIn("LIMIT", answers[1]["why"])
 
     def write_checks(self) -> str:
-        d = tempfile.TemporaryDirectory()
-        self.addCleanup(d.cleanup)
-        path = os.path.join(d.name, "checks.py")
-        with open(path, "w", encoding="utf-8") as f:
-            f.write("TYPES = {'T': [1, 2]}\n")
-        return path
+        return fixture.written(self, "checks.py", "TYPES = {'T': [1, 2]}\n")
 
     def test_a_checks_module_answers_with_a_glue_or_alone(self):
         tests = {

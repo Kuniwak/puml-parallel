@@ -9,6 +9,7 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/puml/creole"
 	"github.com/Kuniwak/puml-parallel/v14/puml/state"
+	"github.com/Kuniwak/puml-parallel/v14/puml/svgclass"
 )
 
 // Options are how to lay a diagram out.
@@ -19,16 +20,6 @@ type Options struct {
 }
 
 const (
-	// VarColour is the colour of a state variable, as csdfdecorate
-	// colours one in a label, so that a reader tells a variable by its
-	// colour in a state and in a label alike.
-	VarColour  = "#0b57d0"
-	typeColour = "#555555"
-	ink        = "#181818"
-	stateFill  = "#F1F1F1"
-	blockFill  = "#FFFFFF"
-	noteFill   = "#FEFFDD"
-
 	labelSize  = 13.0
 	nameSize   = 14.0
 	descSize   = 12.0
@@ -62,6 +53,34 @@ const (
 // as CSDF writes one: its name, then its type after a ";".
 var variable = regexp.MustCompile(`^([\p{L}\p{N}_]+)\s*;\s*(.+)$`)
 
+// LayoutSource lays out the PlantUML text read by the name name ("" for
+// standard input), its !include lines read by include, and has the drawing
+// carry the source it is laid out from: text and what include read. The
+// warnings are the lines read but not drawn.
+func LayoutSource(name, text string, include state.Includer, opts Options) (Doc, []state.Warning, error) {
+	var included []Included
+	d, err := state.Parse(name, []byte(text), RecordingIncluder(include, &included))
+	if err != nil {
+		return Doc{}, nil, fmt.Errorf("layout.LayoutSource: %w", err)
+	}
+	doc := Layout(d, opts)
+	doc.Source = &Source{Name: name, Text: text, Includes: included}
+	return doc, d.Warnings, nil
+}
+
+// RecordingIncluder is include, recording in into what it reads, as a
+// Source holds it, in the order read.
+func RecordingIncluder(include state.Includer, into *[]Included) state.Includer {
+	return func(from, path string) (string, []byte, error) {
+		name, text, err := include(from, path)
+		if err != nil {
+			return "", nil, err
+		}
+		*into = append(*into, Included{From: from, Path: path, Name: name, Text: string(text)})
+		return name, text, nil
+	}
+}
+
 // Layout lays d out.
 func Layout(d *state.Diagram, opts Options) Doc {
 	dir := d.Direction
@@ -70,13 +89,13 @@ func Layout(d *state.Diagram, opts Options) Doc {
 	}
 	b := newBuilder(d, frameOf(dir))
 	body := b.scope(d.Root)
-	doc := Doc{Kind: DocKind, Version: DocVersion, Font: Font{Family: FontFamily, Mono: MonoFamily, Size: labelSize}}
+	doc := Doc{Kind: DocKind, Version: DocVersion, Direction: dir, Font: Font{Family: FontFamily, Mono: MonoFamily, Size: labelSize}}
 	top := margin
 	var title *Group
 	width := body.w
 	if d.Title != "" {
 		tb := measureText(d.Title, nameSize, creole.Style{Bold: true})
-		title = &Group{Class: "title", ID: "title", Box: Rect{X: margin, Y: margin, W: tb.w, H: tb.h}}
+		title = &Group{Class: svgclass.Title, ID: "title", Box: Rect{X: margin, Y: margin, W: tb.w, H: tb.h}}
 		width = max(width, tb.w)
 		title.Box.X = margin + (width-tb.w)/2
 		title.Shapes = tb.place(title.Box.X, title.Box.Y, tb.w)
@@ -87,7 +106,7 @@ func Layout(d *state.Diagram, opts Options) Doc {
 		// composite states around a state before it.
 		slices.SortStableFunc(list, func(a, b Group) int { return strings.Compare(a.ID, b.ID) })
 		for _, g := range list {
-			doc.Groups = append(doc.Groups, translateGroup(g, margin, top))
+			doc.Groups = append(doc.Groups, g.Translate(margin, top))
 		}
 	}
 	if title != nil {
@@ -109,6 +128,11 @@ type builder struct {
 	notesOf  map[*state.Scope][]*state.Note
 	noteIDs  map[*state.Note]string
 	entities int
+	// scopes are the scopes of the diagram, each before those it holds,
+	// and states its states in the order of their IDs, a composite state
+	// before what it holds.
+	scopes []*state.Scope
+	states []*state.State
 }
 
 func newBuilder(d *state.Diagram, f frame) *builder {
@@ -117,12 +141,12 @@ func newBuilder(d *state.Diagram, f frame) *builder {
 		edgesOf: map[*state.Scope][]*state.Edge{}, linkIDs: map[*state.Edge]string{},
 		notesOf: map[*state.Scope][]*state.Note{}, noteIDs: map[*state.Note]string{},
 	}
-	var scopes []*state.Scope
 	var walk func(s *state.Scope)
 	walk = func(s *state.Scope) {
-		scopes = append(scopes, s)
+		b.scopes = append(b.scopes, s)
 		for _, st := range s.States {
 			b.ids[st] = b.entityID()
+			b.states = append(b.states, st)
 			if st.Inner != nil {
 				walk(st.Inner)
 			}
@@ -130,7 +154,7 @@ func newBuilder(d *state.Diagram, f frame) *builder {
 	}
 	walk(d.Root)
 	links, notes := 0, 0
-	for _, s := range scopes {
+	for _, s := range b.scopes {
 		for _, e := range s.Edges {
 			links++
 			b.linkIDs[e] = fmt.Sprintf("lnk%04d", links)
@@ -236,7 +260,7 @@ func (p *placed) add(q placed, dx, dy float64) {
 		from []Group
 	}{{&p.clusters, q.clusters}, {&p.entities, q.entities}, {&p.links, q.links}, {&p.notes, q.notes}} {
 		for _, g := range pair.from {
-			*pair.into = append(*pair.into, translateGroup(g, dx, dy))
+			*pair.into = append(*pair.into, g.Translate(dx, dy))
 		}
 	}
 }
@@ -656,23 +680,23 @@ func (b *builder) noteNode(n *state.Note) lNode {
 func (b *builder) note(n *state.Note, box Rect, of *Rect) Group {
 	tb := noteText(n)
 	x, y, w, h := box.X, box.Y, box.W, box.H
-	g := Group{Class: "note", ID: b.noteIDs[n], Name: scopeName(n.Scope), File: n.Pos.File, Line: n.Pos.Line, Box: box}
+	g := Group{Class: svgclass.Note, ID: b.noteIDs[n], Name: scopeName(n.Scope), File: n.Pos.File, Line: n.Pos.Line, Box: box}
 	if n.Of != nil {
 		g.Name = scopeName(n.Of.Scope)
 	}
 	g.Shapes = append(g.Shapes,
 		Shape{Kind: "polygon", Points: []Point{{x, y}, {x + w - noteFold, y}, {x + w, y + noteFold}, {x + w, y + h}, {x, y + h}},
-			Fill: noteFill, Stroke: ink, StrokeWidth: 0.5},
+			Part: PartBody},
 		Shape{Kind: "path", D: []Seg{
 			{Op: "M", Pts: []Point{{x + w - noteFold, y}}}, {Op: "L", Pts: []Point{{x + w - noteFold, y + noteFold}}},
 			{Op: "L", Pts: []Point{{x + w, y + noteFold}}},
-		}, Stroke: ink, StrokeWidth: 0.5},
+		}, Part: PartFold},
 	)
 	g.Shapes = append(g.Shapes, tb.place(x+notePad, y+notePad, tb.w)...)
 	if of != nil {
 		a, c := centre(box), centre(*of)
 		p, q := clip(box, a, c), clip(*of, c, a)
-		g.Shapes = append(g.Shapes, Shape{Kind: "line", X1: p.X, Y1: p.Y, X2: q.X, Y2: q.Y, Stroke: ink, StrokeWidth: 0.5, Dash: "4 3"})
+		g.Shapes = append(g.Shapes, Shape{Kind: "line", X1: p.X, Y1: p.Y, X2: q.X, Y2: q.Y, Part: PartConnector})
 	}
 	return g
 }
@@ -697,12 +721,39 @@ func clip(r Rect, c, p Point) Point {
 
 // link draws the edge e along route.
 func (b *builder) link(e *state.Edge, route lRoute) Group {
-	g := Group{
-		Class: "link", ID: b.linkIDs[e], From: b.endID(e, e.Src, b.starts), To: b.endID(e, e.Dst, b.ends),
+	g := b.linkOf(e)
+	g.Shapes = Arrowed(b.f.segs(route.d), b.f.point(route.tip), b.f.point(route.from))
+	g.Box = bounds(g.Shapes[0].D)
+	if e.Label != "" {
+		lr := b.f.rect(route.label)
+		lb := measureText(e.Label, labelSize, creole.Style{})
+		g.Shapes = append(g.Shapes, lb.place(lr.X, lr.Y, lr.W)...)
+		g.Label = &lr
+		g.Box = union(g.Box, lr)
+	}
+	return g
+}
+
+// linkOf is the group of the link of e, its ends and where it is written,
+// with nothing drawn.
+func (b *builder) linkOf(e *state.Edge) Group {
+	return Group{
+		Class: svgclass.Link, ID: b.linkIDs[e], From: b.endID(e, e.Src, b.starts), To: b.endID(e, e.Dst, b.ends),
 		File: e.Pos.File, Line: e.Pos.Line,
 	}
-	d := b.f.segs(route.d)
-	tip, from := b.f.point(route.tip), b.f.point(route.from)
+}
+
+// stateOf is the group of the state st, of the class class, with nothing
+// drawn.
+func (b *builder) stateOf(st *state.State, class string) Group {
+	return Group{Class: class, ID: b.ids[st], Name: st.QName(), File: st.Pos.File, Line: st.Pos.Line}
+}
+
+// Arrowed is the line d drawn to tip with a head, the head pointing the
+// way from from to tip: d's last point is moved back to the base of the
+// head; d itself is left as it was.
+func Arrowed(d []Seg, tip, from Point) []Shape {
+	d = translateSegs(d, 0, 0)
 	dx, dy := tip.X-from.X, tip.Y-from.Y
 	l := math.Hypot(dx, dy)
 	if l == 0 {
@@ -712,19 +763,10 @@ func (b *builder) link(e *state.Edge, route lRoute) Group {
 	base := Point{X: tip.X - ux*arrowLen, Y: tip.Y - uy*arrowLen}
 	last := &d[len(d)-1]
 	last.Pts[len(last.Pts)-1] = base
-	g.Shapes = append(g.Shapes,
-		Shape{Kind: "path", D: d, Stroke: ink, StrokeWidth: 1},
-		Shape{Kind: "polygon", Points: []Point{tip, {base.X - uy*arrowHalf, base.Y + ux*arrowHalf}, {base.X + uy*arrowHalf, base.Y - ux*arrowHalf}}, Fill: ink, Stroke: ink, StrokeWidth: 1},
-	)
-	g.Box = bounds(d)
-	if e.Label != "" {
-		lr := b.f.rect(route.label)
-		lb := measureText(e.Label, labelSize, creole.Style{})
-		g.Shapes = append(g.Shapes, lb.place(lr.X, lr.Y, lr.W)...)
-		g.Label = &lr
-		g.Box = union(g.Box, lr)
+	return []Shape{
+		{Kind: "path", D: d, Part: PartLine},
+		{Kind: "polygon", Points: []Point{tip, {base.X - uy*arrowHalf, base.Y + ux*arrowHalf}, {base.X + uy*arrowHalf, base.Y - ux*arrowHalf}}, Part: PartHead},
 	}
-	return g
 }
 
 func (b *builder) endID(e *state.Edge, end state.End, pseudo map[*state.Scope]string) string {
@@ -752,20 +794,20 @@ func union(a, b Rect) Rect {
 // pseudoNode is the pseudo-state [*] of s, its start or its end.
 func (b *builder) pseudoNode(s *state.Scope, kind, id string) *node {
 	d := startD
-	class := "start_entity"
+	class := svgclass.Start
 	if kind == "end" {
-		d, class = endD, "end_entity"
+		d, class = endD, svgclass.End
 	}
 	return &node{w: d, h: d, draw: func(box Rect) placed {
 		c := centre(box)
 		g := Group{Class: class, ID: id, Name: pseudoName(s, kind), Box: box}
 		if kind == "end" {
 			g.Shapes = []Shape{
-				{Kind: "ellipse", CX: c.X, CY: c.Y, RX: d / 2, RY: d / 2, Fill: blockFill, Stroke: ink, StrokeWidth: 1},
-				{Kind: "ellipse", CX: c.X, CY: c.Y, RX: d/2 - 4, RY: d/2 - 4, Fill: ink},
+				{Kind: "ellipse", CX: c.X, CY: c.Y, RX: d / 2, RY: d / 2, Part: PartRing},
+				{Kind: "ellipse", CX: c.X, CY: c.Y, RX: d/2 - 4, RY: d/2 - 4, Part: PartDot},
 			}
 		} else {
-			g.Shapes = []Shape{{Kind: "ellipse", CX: c.X, CY: c.Y, RX: d / 2, RY: d / 2, Fill: ink}}
+			g.Shapes = []Shape{{Kind: "ellipse", CX: c.X, CY: c.Y, RX: d / 2, RY: d / 2, Part: PartDot}}
 		}
 		return placed{entities: []Group{g}}
 	}}
@@ -846,7 +888,7 @@ func (h header) draw(box Rect) ([]Shape, float64) {
 	if len(h.descs) == 0 {
 		return out, y
 	}
-	out = append(out, Shape{Kind: "line", X1: box.X, Y1: y, X2: box.X + box.W, Y2: y, Stroke: ink, StrokeWidth: 0.5})
+	out = append(out, Shape{Kind: "line", X1: box.X, Y1: y, X2: box.X + box.W, Y2: y, Part: PartRule})
 	y += padY
 	nameCol := 0.0
 	for _, it := range h.descs {
@@ -861,8 +903,8 @@ func (h header) draw(box Rect) ([]Shape, float64) {
 			nw := textWidth(it.name, descSize, false, false)
 			tw := textWidth(" : "+it.typ, descSize, false, false)
 			out = append(out,
-				Shape{Kind: "text", X: x, Y: base, W: nw, Size: descSize, Spans: []TextSpan{{Text: it.name, Color: VarColour}}},
-				Shape{Kind: "text", X: x + nameCol, Y: base, W: tw, Size: descSize, Spans: []TextSpan{{Text: " : " + it.typ, Color: typeColour}}},
+				Shape{Kind: "text", X: x, Y: base, W: nw, Size: descSize, Spans: []TextSpan{{Text: it.name}}},
+				Shape{Kind: "text", X: x + nameCol, Y: base, W: tw, Size: descSize, Spans: []TextSpan{{Text: " : " + it.typ}}},
 			)
 		} else {
 			out = append(out, it.text.place(x, y, it.text.w)...)
@@ -876,12 +918,12 @@ func (h header) draw(box Rect) ([]Shape, float64) {
 // holds when it is a composite state.
 func (b *builder) stateNode(st *state.State) *node {
 	h := headerOf(st)
-	id := b.ids[st]
 	if st.Inner == nil {
 		w, ht := max(minStateW, h.width()), max(minStateH, h.height())
 		return &node{w: w, h: ht, draw: func(box Rect) placed {
-			g := Group{Class: "entity", ID: id, Name: st.QName(), File: st.Pos.File, Line: st.Pos.Line, Box: box}
-			g.Shapes = append(g.Shapes, Shape{Kind: "rect", X: box.X, Y: box.Y, W: box.W, H: box.H, R: cornerR, Fill: stateFill, Stroke: ink, StrokeWidth: 0.5})
+			g := b.stateOf(st, svgclass.Entity)
+			g.Box = box
+			g.Shapes = append(g.Shapes, Shape{Kind: "rect", X: box.X, Y: box.Y, W: box.W, H: box.H, R: cornerR, Part: PartBody})
 			texts, _ := h.draw(box)
 			g.Shapes = append(g.Shapes, texts...)
 			return placed{entities: []Group{g}}
@@ -892,12 +934,13 @@ func (b *builder) stateNode(st *state.State) *node {
 	w := max(minStateW, h.width(), inner.w+2*clusterPad)
 	ht := headH + inner.h + 2*clusterPad
 	return &node{w: w, h: ht, draw: func(box Rect) placed {
-		g := Group{Class: "cluster", ID: id, Name: st.QName(), File: st.Pos.File, Line: st.Pos.Line, Box: box}
-		g.Shapes = append(g.Shapes, Shape{Kind: "rect", X: box.X, Y: box.Y, W: box.W, H: box.H, R: cornerR, Fill: blockFill, Stroke: ink, StrokeWidth: 1})
+		g := b.stateOf(st, svgclass.Cluster)
+		g.Box = box
+		g.Shapes = append(g.Shapes, Shape{Kind: "rect", X: box.X, Y: box.Y, W: box.W, H: box.H, R: cornerR, Part: PartBody})
 		texts, y := h.draw(box)
 		g.Shapes = append(g.Shapes, texts...)
 		if len(h.descs) == 0 {
-			g.Shapes = append(g.Shapes, Shape{Kind: "line", X1: box.X, Y1: y, X2: box.X + box.W, Y2: y, Stroke: ink, StrokeWidth: 0.5})
+			g.Shapes = append(g.Shapes, Shape{Kind: "line", X1: box.X, Y1: y, X2: box.X + box.W, Y2: y, Part: PartRule})
 		}
 		out := placed{clusters: []Group{g}}
 		top := box.Y + headH + clusterPad + (box.H-ht)/2

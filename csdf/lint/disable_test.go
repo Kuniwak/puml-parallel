@@ -6,6 +6,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/lint"
+	"github.com/Kuniwak/puml-parallel/v14/lintreport"
 	"github.com/google/go-cmp/cmp"
 )
 
@@ -31,12 +32,17 @@ func TestRunAppliesADisableToItsEdge(t *testing.T) {
 			Rules:  []lint.Rule{lint.SelfTransitionRepeatableRule{}},
 			Want: []lint.Finding{
 				{
-					File: "a.puml", StartLine: 5, EndLine: 5, RuleID: "unused-lint-disable", Severity: lint.SeverityWarn,
-					Message: "This CSDF-LINT-DISABLE disables `self-transition-repeatable` on the edge of line 6, but the rule reports nothing there. Remove the line, or move it before the edge the rule reports.",
+					Row: lintreport.Row{
+						File: "a.puml", StartLine: 5, EndLine: 5, RuleID: "unused-lint-disable", Severity: lint.SeverityWarn,
+						Message: "This CSDF-LINT-DISABLE disables `self-transition-repeatable` on the edge of line 6, but the rule reports nothing there. Remove the line, or move it before the edge the rule reports.",
+					},
 				},
 				{
-					File: "a.puml", StartLine: 7, EndLine: 7, EdgeLine: 7, RuleID: "self-transition-repeatable", Severity: lint.SeverityHint,
-					Message: "State `s0` has a self-transition on `a`. This self-transition can occur again and again while its guard holds. Is the repetition (or observation) intended? If it is, say why on the line before the edge with ' CSDF-LINT-DISABLE self-transition-repeatable REASON; if not, send the edge to a second state, or write a guard its post makes false.",
+					Row: lintreport.Row{
+						File: "a.puml", StartLine: 7, EndLine: 7, RuleID: "self-transition-repeatable", Severity: lint.SeverityHint,
+						Message: "State `s0` has a self-transition on `a`. This self-transition can occur again and again while its guard holds. Is the repetition (or observation) intended? If it is, say why on the line before the edge with ' CSDF-LINT-DISABLE self-transition-repeatable REASON; if not, send the edge to a second state, or write a guard its post makes false.",
+					},
+					EdgeLine: 7,
 				},
 			},
 		},
@@ -45,8 +51,10 @@ func TestRunAppliesADisableToItsEdge(t *testing.T) {
 			Source: "@startuml\nstate \"s0\" as s0\nstate \"s1\" as s1\n[*] --> s0\n' CSDF-LINT-DISABLE self-transition-repeatable fair\ns0 --> s1 : a\n@enduml\n",
 			Rules:  []lint.Rule{lint.SelfTransitionRepeatableRule{}},
 			Want: []lint.Finding{{
-				File: "a.puml", StartLine: 5, EndLine: 5, RuleID: "unused-lint-disable", Severity: lint.SeverityWarn,
-				Message: "This CSDF-LINT-DISABLE disables `self-transition-repeatable` on the edge of line 6, but the rule reports nothing there. Remove the line, or move it before the edge the rule reports.",
+				Row: lintreport.Row{
+					File: "a.puml", StartLine: 5, EndLine: 5, RuleID: "unused-lint-disable", Severity: lint.SeverityWarn,
+					Message: "This CSDF-LINT-DISABLE disables `self-transition-repeatable` on the edge of line 6, but the rule reports nothing there. Remove the line, or move it before the edge the rule reports.",
+				},
 			}},
 		},
 		"each line of a run on the edge after it (upper boundary value)": {
@@ -55,8 +63,10 @@ func TestRunAppliesADisableToItsEdge(t *testing.T) {
 			Source: "@startuml\nstate \"s0\" as s0\n[*] --> s0\n' CSDF-LINT-DISABLE self-transition-repeatable fair\n' CSDF-LINT-DISABLE post-leaves-variable-free why\ns0 --> s0 : a\n@enduml\n",
 			Rules:  []lint.Rule{lint.SelfTransitionRepeatableRule{}, lint.PostLeavesVariableFreeRule{Spell: core.AsWritten}},
 			Want: []lint.Finding{{
-				File: "a.puml", StartLine: 5, EndLine: 5, RuleID: "unused-lint-disable", Severity: lint.SeverityWarn,
-				Message: "This CSDF-LINT-DISABLE disables `post-leaves-variable-free` on the edge of line 6, but the rule reports nothing there. Remove the line, or move it before the edge the rule reports.",
+				Row: lintreport.Row{
+					File: "a.puml", StartLine: 5, EndLine: 5, RuleID: "unused-lint-disable", Severity: lint.SeverityWarn,
+					Message: "This CSDF-LINT-DISABLE disables `post-leaves-variable-free` on the edge of line 6, but the rule reports nothing there. Remove the line, or move it before the edge the rule reports.",
+				},
 			}},
 		},
 	}

@@ -18,13 +18,17 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfreplweb/csdfreplwebcmd"
+	"github.com/Kuniwak/puml-parallel/v14/tools/pageload"
 	"github.com/Kuniwak/puml-parallel/v14/version"
 )
 
 func NewMainFunc() cli.MainFunc[*Options] {
-	return newMainFunc(csdfreplwebcmd.RunPlantUML, func(opts *Options) engineload.Source { return csdfreplwebcmd.EngineOf(opts.Engine) }, func(opts *Options) scriptload.Source {
-		return scriptload.Of(opts.TscCmd, tutorial.ScriptSources()...)
-	})
+	return func(opts *Options, inout *cli.ProcInout) error {
+		engineOf := func(opts *Options) engineload.Source { return pageload.Engine(opts.Engine, inout.Environ()) }
+		return newMainFunc(csdfreplwebcmd.RunPlantUML, engineOf, func(opts *Options) scriptload.Source {
+			return pageload.Scripts(opts.TscCmd, pageload.TutorialSources())
+		})(opts, inout)
+	}
 }
 
 func newMainFunc(render csdfreplwebcmd.RenderSVG, chooseEngine func(*Options) engineload.Source, chooseScripts func(*Options) scriptload.Source) cli.MainFunc[*Options] {
@@ -48,15 +52,15 @@ func newMainFunc(render csdfreplwebcmd.RenderSVG, chooseEngine func(*Options) en
 			}
 			pages[name] = page
 		}
-		engine, err := csdfreplwebcmd.LoadEngine(chooseEngine(opts))
+		engine, err := pageload.LoadEngine("csdftutor", chooseEngine(opts))
 		if err != nil {
 			return err
 		}
-		scripts, err := csdfreplwebcmd.LoadScripts(chooseScripts(opts))
+		scripts, err := pageload.LoadScripts(chooseScripts(opts))
 		if err != nil {
 			return err
 		}
-		return tutorial.WriteTutorial(inout.Stdout, s, opts.Language, pages, engine, scripts)
+		return tutorial.WriteTutorial(inout.Stdout, s, opts.Language, pages, "csdftutor "+version.Version, engine, scripts)
 	}
 }
 

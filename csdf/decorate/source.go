@@ -26,13 +26,24 @@ func WriteFile(path string, data []byte) error {
 
 // Source is source decorated in w, its !include lines read by include: a
 // plain diagram's every edge, a promoted one's edges it writes itself
-// (coreio.ReadSourceDiagram, Decorate).
+// (Tree).
 func Source(source string, include coreio.Include, lift coreio.Lift, w Words, spell core.Spell) (string, error) {
-	d, err := coreio.ReadSourceDiagram(source, include, lift)
+	tree, err := csdf.Parse("", source)
 	if err != nil {
 		return "", err
 	}
-	return Decorate(source, d, w, spell)
+	return Tree(source, tree, include, lift, w, spell)
+}
+
+// Tree is source, of the syntax tree tree, decorated in w, its !include
+// lines read by include and its clauses lifted by lift, as the diagram
+// coreio.ReadTreeDiagram reads (Decorate).
+func Tree(source string, tree *csdf.SyntaxTree, include coreio.Include, lift coreio.Lift, w Words, spell core.Spell) (string, error) {
+	d, err := coreio.ReadTreeDiagram(tree, include, lift)
+	if err != nil {
+		return "", err
+	}
+	return Decorate(source, tree, d, w, spell)
 }
 
 // File is source, its !include lines read relative to dir, decorated in w
@@ -56,11 +67,7 @@ func WithIncludes(source string, include coreio.Include, includer func(dir strin
 	if err != nil {
 		return "", err
 	}
-	d, err := coreio.ReadTreeDiagram(tree, include, lift)
-	if err != nil {
-		return "", err
-	}
-	out, err := Decorate(source, d, w, spell)
+	out, err := Tree(source, tree, include, lift, w, spell)
 	if err != nil {
 		return "", err
 	}
@@ -83,7 +90,9 @@ func WithIncludes(source string, include coreio.Include, includer func(dir strin
 		if err := write(target, []byte(local)); err != nil {
 			return "", err
 		}
-		lines[p.Line-1] = lines[p.Line-1][:p.Col-1] + "!include " + target
+		if err := (csdf.Span{At: p.Pos, EndLine: p.Line}).Rewrite(lines, "!include "+target); err != nil {
+			return "", fmt.Errorf("line %d: %w", p.Line, err)
+		}
 	}
 	return strings.Join(lines, "\n"), nil
 }

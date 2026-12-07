@@ -8,6 +8,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/pngsrc"
 	"github.com/Kuniwak/puml-parallel/v14/puml/layout"
 	"github.com/Kuniwak/puml-parallel/v14/puml/state"
+	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/Kuniwak/puml-parallel/v14/version"
 )
 
@@ -25,27 +26,13 @@ func NewMainFunc() cli.MainFunc[*Options] {
 		if err != nil {
 			return fmt.Errorf("pumllayoutcmd.NewMainFunc: reading PlantUML source: %w", err)
 		}
-		files := state.FileIncluder(opts.Base)
-		// The diagram's own !include lines are read relative to -base, those
-		// of an included file relative to that file.
-		include := func(from, path string) (string, []byte, error) {
-			if from == opts.Path {
-				from = ""
-			}
-			return files(from, path)
-		}
-		d, err := state.Parse(opts.Path, []byte(source), include)
+		include := state.MainFileIncluder(opts.Path, opts.Base)
+		doc, warnings, err := layout.LayoutSource(opts.Path, source, include, layout.Options{Direction: opts.Direction})
 		if err != nil {
 			return fmt.Errorf("pumllayoutcmd.NewMainFunc: %w", err)
 		}
-		for _, w := range d.Warnings {
-			where := fmt.Sprintf("line %d", w.Line)
-			if w.File != "" {
-				where = fmt.Sprintf("%s: line %d", w.File, w.Line)
-			}
-			fmt.Fprintf(inout.Stderr, "Warning: %s: %s\n", where, w.Text)
-		}
-		raw, err := json.Marshal(layout.Layout(d, layout.Options{Direction: opts.Direction}))
+		tools.WriteWarnings(inout.Warnings, warnings)
+		raw, err := json.Marshal(doc)
 		if err != nil {
 			return fmt.Errorf("pumllayoutcmd.NewMainFunc: %w", err)
 		}

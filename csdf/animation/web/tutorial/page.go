@@ -13,15 +13,24 @@ import (
 	"text/template"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web"
-	"github.com/Kuniwak/puml-parallel/v14/version"
 )
 
 //go:embed assets/tutorial.html.tmpl assets/tutorial.css assets/*.ts
 var assets embed.FS
 
-// ScriptNames are the names of the scripts a tutorial reads of the
-// scripts it is given (WriteTutorial): those of its animators and its own.
-var ScriptNames = append(append([]string{}, web.ScriptNames...), "tutorial.js", "tutorial_page.js", "tutorial_messages.js")
+// The scripts of a tutorial besides the kit of its animators.
+const (
+	messagesScript = "tutorial_messages.js"
+	tutorialScript = "tutorial.js"
+	pageScript     = "tutorial_page.js"
+)
+
+// ScriptNames are the names of the scripts WriteTutorial reads of the
+// scripts it is given: those of the kit of its animators
+// (web.KitScriptNames) and its own.
+func ScriptNames() []string {
+	return append(web.KitScriptNames(), messagesScript, tutorialScript, pageScript)
+}
 
 // ScriptSources are the TypeScript of the scripts of a tutorial, which
 // one tsc compiles (scriptload.Tsc): package web's, which its animators
@@ -79,8 +88,9 @@ type pageData struct {
 // its page in pages, by its name, and the steps, each text rendered as
 // HTML, and the kit of the animators, of engine and scripts, carried once
 // with the tutorial's own scripts: scripts are those ScriptSources
-// compiles, by their names (ScriptNames).
-func WriteTutorial(w io.Writer, s *Scenario, lang string, pages map[string]web.Page, engine web.Engine, scripts fs.FS) error {
+// compiles, by their names (ScriptNames). Its generator meta element names
+// generator, the program that wrote it.
+func WriteTutorial(w io.Writer, s *Scenario, lang string, pages map[string]web.Page, generator string, engine web.Engine, scripts fs.FS) error {
 	kit, err := web.KitOf(engine, scripts)
 	if err != nil {
 		return fmt.Errorf("tutorial.WriteTutorial: %w", err)
@@ -98,7 +108,7 @@ func WriteTutorial(w io.Writer, s *Scenario, lang string, pages map[string]web.P
 	data := pageData{
 		Kit:       kit,
 		Lang:      html.EscapeString(lang),
-		Generator: html.EscapeString("csdftutor " + version.Version),
+		Generator: html.EscapeString(generator),
 		Title:     html.EscapeString(shown.Title),
 		Scenario:  string(encoded),
 	}
@@ -121,9 +131,9 @@ func WriteTutorial(w io.Writer, s *Scenario, lang string, pages map[string]web.P
 	}
 	data.TutorialCSS = string(css)
 	for path, field := range map[string]*string{
-		"tutorial_messages.js": &data.TutorialMessages,
-		"tutorial.js":          &data.TutorialScript,
-		"tutorial_page.js":     &data.TutorialPage,
+		messagesScript: &data.TutorialMessages,
+		tutorialScript: &data.TutorialScript,
+		pageScript:     &data.TutorialPage,
 	} {
 		bs, err := fs.ReadFile(scripts, path)
 		if err != nil {

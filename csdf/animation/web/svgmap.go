@@ -18,6 +18,7 @@ import (
 	"strings"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/puml/svgclass"
 )
 
 // Highlights tells the page which element of the SVG draws what: States,
@@ -215,14 +216,14 @@ func readDrawing(svg []byte) (drawing, error) {
 			attrs[attr.Name.Local] = attr.Value
 		}
 		switch attrs["class"] {
-		case "link":
+		case svgclass.Link:
 			l := link{id: attrs["id"], from: attrs["data-entity-1"], to: attrs["data-entity-2"]}
 			if line, err := strconv.Atoi(attrs["data-source-line"]); err == nil {
 				l.line = line + 1
 			}
 			dr.links = append(dr.links, l)
-		case "entity", "cluster", "start_entity":
-			dr.entities = append(dr.entities, entity{id: attrs["id"], name: attrs["data-qualified-name"], start: attrs["class"] == "start_entity"})
+		case svgclass.Entity, svgclass.Cluster, svgclass.Start:
+			dr.entities = append(dr.entities, entity{id: attrs["id"], name: attrs["data-qualified-name"], start: attrs["class"] == svgclass.Start})
 		}
 	}
 }

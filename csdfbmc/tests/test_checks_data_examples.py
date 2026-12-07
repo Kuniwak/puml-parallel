@@ -52,11 +52,13 @@ class SplitExamplesTest(unittest.TestCase):
         for name, (diagram, module, data, defs, flags) in EXAMPLES.items():
             for walked in ((), flags) if flags else ((),):
                 with self.subTest(name, flags=walked):
+                    # Setup: the walk of the checks module the data splits.
+                    want = walk(diagram, module, module, *walked)
+
                     # Execute
                     got = walk(diagram, data, defs, *walked)
 
                     # Assert
-                    want = walk(diagram, module, module, *walked)
                     self.assertNotEqual(2, got[0], got[2])
                     self.assertEqual(want, got)
 

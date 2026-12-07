@@ -120,11 +120,11 @@ func TestNewParseOptionsFuncMode(t *testing.T) {
 		Want  tracechk.Mode
 	}{
 		"present by default, under the may reading": {
-			Want: newMode(t, tracechk.ReadingMay, tracechk.ExpectPresent),
+			Want: tracechk.MustNewMode(tracechk.ReadingMay, tracechk.ExpectPresent),
 		},
 		"-expect absent": {
 			Flags: []string{"-expect", "absent"},
-			Want:  newMode(t, tracechk.ReadingMay, tracechk.ExpectAbsent),
+			Want:  tracechk.MustNewMode(tracechk.ReadingMay, tracechk.ExpectAbsent),
 		},
 	}
 
@@ -165,13 +165,4 @@ func TestNewParseOptionsFuncNG(t *testing.T) {
 			}
 		})
 	}
-}
-
-func newMode(t *testing.T, r tracechk.Reading, e tracechk.Expect) tracechk.Mode {
-	t.Helper()
-	m, err := tracechk.NewMode(r, e)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return m
 }

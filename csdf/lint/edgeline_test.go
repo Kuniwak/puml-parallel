@@ -7,6 +7,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/lint"
+	"github.com/Kuniwak/puml-parallel/v14/lintreport"
 )
 
 func TestEveryFindingOnAnEdgeCarriesTheEdgeLine(t *testing.T) {
@@ -43,7 +44,7 @@ func TestEveryFindingOnAnEdgeCarriesTheEdgeLine(t *testing.T) {
 func TestRunMatchesADisableByTheEdgeLineNotTheStartLine(t *testing.T) {
 	// Setup: a rule reporting the edge of line 5 from line 3.
 	in := mustInput(t, "a.puml", []byte(loopOnA), coreio.NoLift)
-	rule := fixedRule{id: "self-transition-repeatable", finding: lint.Finding{File: "a.puml", StartLine: 3, EndLine: 3, EdgeLine: 5, RuleID: "self-transition-repeatable", Severity: lint.SeverityHint}}
+	rule := fixedRule{id: "self-transition-repeatable", finding: lint.Finding{Row: lintreport.Row{File: "a.puml", StartLine: 3, EndLine: 3, RuleID: "self-transition-repeatable", Severity: lint.SeverityHint}, EdgeLine: 5}}
 
 	// Execute
 	findings := lint.Run([]lint.Rule{rule}, in)

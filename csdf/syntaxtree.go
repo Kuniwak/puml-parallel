@@ -13,10 +13,11 @@ import (
 // says. Whitespace is not kept.
 
 // SyntaxTreeKind and SyntaxTreeVersion name the JSON of a SyntaxTree,
-// apart from core.DiagramDoc's.
+// apart from core.DiagramDoc's. Version 5 added the name_pos and end_line
+// of a state_var.
 const (
 	SyntaxTreeKind    = "csdf-syntax-tree"
-	SyntaxTreeVersion = 4
+	SyntaxTreeVersion = 5
 )
 
 // Pos is a position in the source: its 1-based line, and its 1-based column
@@ -180,6 +181,12 @@ type StateVarSyntax struct {
 	State string
 	Name  string
 	Type  string
+	// NamePos is where Name is written, the label of the line beginning
+	// there.
+	NamePos Pos
+	// EndLine is the line the declaration ends on: its own, unless a block
+	// comment in it continues onto later lines.
+	EndLine int
 }
 
 // ClauseSyntax is a clause as written: its text and its syntax tree.
@@ -231,12 +238,12 @@ func firstPost(segments []SegmentSyntax) *ClauseSyntax {
 	return segments[0].Post
 }
 
-// label is what holds segments: an edge of any kind, a sync, a constrain
+// Label is what holds segments: an edge of any kind, a sync, a constrain
 // or an assume. Name names it, as "edge s --> t" or "constrain put"; Line
 // and EndLine are the lines it is written on; HasEvent is whether it has an
 // event its segments follow, which a start or an end edge and an assume
 // have not. An assume's segments hold no clause.
-type label struct {
+type Label struct {
 	Name     string
 	Line     int
 	EndLine  int
@@ -244,27 +251,27 @@ type label struct {
 	HasEvent bool
 }
 
-// labelOf is the label of e when e holds segments.
-func labelOf(e Element) (label, bool) {
+// LabelOf is the label of e when e holds segments.
+func LabelOf(e Element) (Label, bool) {
 	switch e := e.(type) {
 	case *StartEdgeSyntax:
-		return label{Name: "edge [*] --> " + e.Dst, Line: e.Line, EndLine: e.EndLine, Segments: e.Segments}, true
+		return Label{Name: "edge [*] --> " + e.Dst, Line: e.Line, EndLine: e.EndLine, Segments: e.Segments}, true
 	case *EdgeSyntax:
-		return label{Name: "edge " + e.Src + " --> " + e.Dst, Line: e.Line, EndLine: e.EndLine, Segments: e.Segments, HasEvent: true}, true
+		return Label{Name: "edge " + e.Src + " --> " + e.Dst, Line: e.Line, EndLine: e.EndLine, Segments: e.Segments, HasEvent: true}, true
 	case *EndEdgeSyntax:
-		return label{Name: "edge " + e.Src + " --> [*]", Line: e.Line, EndLine: e.EndLine, Segments: e.Segments}, true
+		return Label{Name: "edge " + e.Src + " --> [*]", Line: e.Line, EndLine: e.EndLine, Segments: e.Segments}, true
 	case *SyncSyntax:
-		return label{Name: "sync " + e.Event, Line: e.Line, EndLine: e.EndLine, Segments: e.Segments, HasEvent: true}, true
+		return Label{Name: "sync " + e.Event, Line: e.Line, EndLine: e.EndLine, Segments: e.Segments, HasEvent: true}, true
 	case *ConstrainSyntax:
-		return label{Name: "constrain " + e.Event.Text, Line: e.Line, EndLine: e.EndLine, Segments: e.Segments, HasEvent: true}, true
+		return Label{Name: "constrain " + e.Event.Text, Line: e.Line, EndLine: e.EndLine, Segments: e.Segments, HasEvent: true}, true
 	case *AssumeSyntax:
 		segments := make([]SegmentSyntax, 0, len(e.Segments))
 		for _, t := range e.Segments {
 			segments = append(segments, SegmentSyntax{Pos: t.Pos})
 		}
-		return label{Name: "assume", Line: e.Line, EndLine: e.EndLine, Segments: segments}, true
+		return Label{Name: "assume", Line: e.Line, EndLine: e.EndLine, Segments: segments}, true
 	}
-	return label{}, false
+	return Label{}, false
 }
 
 // StartEdgeSyntax is "[*] --> Dst", and ": Post" if written, a segment per
@@ -610,10 +617,12 @@ func (v *StateVarSyntax) MarshalJSON() ([]byte, error) {
 	return json.Marshal(struct {
 		Kind string `json:"kind"`
 		Pos
-		State string `json:"state"`
-		Name  string `json:"name"`
-		Type  string `json:"type,omitempty"`
-	}{"state_var", v.Pos, v.State, v.Name, v.Type})
+		EndLine int    `json:"end_line"`
+		State   string `json:"state"`
+		Name    string `json:"name"`
+		NamePos Pos    `json:"name_pos"`
+		Type    string `json:"type,omitempty"`
+	}{"state_var", v.Pos, v.EndLine, v.State, v.Name, v.NamePos, v.Type})
 }
 
 func (c *ClauseSyntax) MarshalJSON() ([]byte, error) {

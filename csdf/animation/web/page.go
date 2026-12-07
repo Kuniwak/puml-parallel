@@ -16,8 +16,6 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/bmc"
 	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
-
-	"github.com/Kuniwak/puml-parallel/v14/version"
 )
 
 //go:embed assets/*.html.tmpl assets/style.css assets/wasm_exec.js assets/icons/*.svg assets/*.ts assets/tsconfig.json
@@ -33,9 +31,23 @@ var appScripts = []string{
 	"app.js",
 }
 
-// ScriptNames are the names of the scripts a page reads of the scripts it
-// is given (KitOf, WriteStaticPage).
-var ScriptNames = append([]string{"messages.js", "worker.js", "page.js"}, appScripts...)
+// The scripts of a page besides those of its animator: its messages, its
+// engine's worker, and what starts the page of csdfreplweb.
+const (
+	messagesScript = "messages.js"
+	workerScript   = "worker.js"
+	pageScript     = "page.js"
+)
+
+// KitScriptNames are the names of the scripts KitOf reads of the scripts
+// it is given.
+func KitScriptNames() []string {
+	return append([]string{messagesScript, workerScript}, appScripts...)
+}
+
+// ScriptNames are the names of the scripts WriteStaticPage reads of the
+// scripts it is given: those of the kit, and page.js.
+func ScriptNames() []string { return append(KitScriptNames(), pageScript) }
 
 // ScriptSources are the sources of the scripts of a page, a TypeScript
 // project whose tsconfig.json is at its root, which tsc compiles to the
@@ -236,7 +248,7 @@ func KitOf(engine Engine, scripts fs.FS) (Kit, error) {
 	if engine.Glue == nil {
 		return Kit{}, errors.New("web.KitOf: the engine has no wasm_exec.js to run it")
 	}
-	worker, err := fs.ReadFile(scripts, "worker.js")
+	worker, err := fs.ReadFile(scripts, workerScript)
 	if err != nil {
 		return Kit{}, err
 	}
@@ -246,7 +258,7 @@ func KitOf(engine Engine, scripts fs.FS) (Kit, error) {
 		return Kit{}, err
 	}
 	kit.CSS = string(css)
-	messages, err := fs.ReadFile(scripts, "messages.js")
+	messages, err := fs.ReadFile(scripts, messagesScript)
 	if err != nil {
 		return Kit{}, err
 	}
@@ -321,15 +333,16 @@ func WriteAnimator(w io.Writer, page Page) error {
 
 // WriteStaticPage writes the page as one HTML file that needs nothing but a
 // browser: it carries the engine, compiled to WebAssembly, which holds the
-// session in the browser, and its scripts, read from scripts.
-func WriteStaticPage(w io.Writer, page Page, engine Engine, scripts fs.FS) error {
-	if err := writePage(w, page, engine, scripts); err != nil {
+// session in the browser, and its scripts, read from scripts. Its generator
+// meta element names generator, the program that wrote it.
+func WriteStaticPage(w io.Writer, page Page, generator string, engine Engine, scripts fs.FS) error {
+	if err := writePage(w, page, generator, engine, scripts); err != nil {
 		return fmt.Errorf("web.WriteStaticPage: %w", err)
 	}
 	return nil
 }
 
-func writePage(w io.Writer, page Page, engine Engine, scripts fs.FS) error {
+func writePage(w io.Writer, page Page, generator string, engine Engine, scripts fs.FS) error {
 	encoded, err := ConfigOf(page)
 	if err != nil {
 		return err
@@ -338,18 +351,18 @@ func writePage(w io.Writer, page Page, engine Engine, scripts fs.FS) error {
 	if err != nil {
 		return err
 	}
-	pageScript, err := fs.ReadFile(scripts, "page.js")
+	started, err := fs.ReadFile(scripts, pageScript)
 	if err != nil {
 		return err
 	}
 	data := pageData{
 		Kit:       kit,
-		Generator: html.EscapeString("csdfreplweb " + version.Version),
+		Generator: html.EscapeString(generator),
 		Lang:      html.EscapeString(page.Language),
 		Title:     html.EscapeString(page.Title),
 		SVG:       string(page.SVG),
 		Config:    string(encoded),
-		App:       kit.Scripts + "\n" + string(pageScript),
+		App:       kit.Scripts + "\n" + string(started),
 	}
 	tmpl, err := templates()
 	if err != nil {

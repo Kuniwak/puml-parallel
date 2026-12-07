@@ -11,6 +11,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/bmc"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web"
 	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 )
@@ -167,7 +168,7 @@ Examples:
 		tools.DeclareCommonOptions(flags, &commonRawOpts)
 		engine := flags.String("engine", "", "WebAssembly file (gzipped or not) of the engine the page carries, instead of the embedded or built one")
 		pumlExec := flags.String("puml-exec", DefaultPumlExec, "command that reads PlantUML source on its standard input and writes SVG on its standard output")
-		tsc := tools.DeclareTscOption(flags)
+		tsc := tools.DeclareTscOption(flags, "tsc")
 		var checker bmc.Checker
 		tools.DeclareCheckerOptions(flags, &checker)
 		shapes := flags.String("shapes", "", "JSON file csdfirbmc shapes prints of the diagram, whose shapes of the types the page shows by the inputs")
@@ -230,14 +231,9 @@ Examples:
 	}
 }
 
-// GoGlueOptions are the Go glue as csdfirbmc go takes it: the directories
-// of the definitions (Defs, package defs) and of the checks module
-// (Module, package module), the go command that builds them (Go, or ""
-// for $CSDFBMC_GO, else go on the PATH), and where they are kept built
-// (Cache).
-type GoGlueOptions struct {
-	Defs, Module, Go, Cache string
-}
+// GoGlueOptions are the Go glue -go-defs, -go-module, -go and -go-cache
+// give.
+type GoGlueOptions = web.GoGlueFiles
 
 // goGlueOf is the Go glue -go-defs, -go-module, -go and -go-cache give,
 // nil when none is, kept in defaultCache unless -go-cache says otherwise,

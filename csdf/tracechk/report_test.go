@@ -255,7 +255,7 @@ A --> B : q ; $n = 0
 			var sb strings.Builder
 
 			// Execute
-			err := tracechk.WriteMarkdown(&sb, d, tracechk.Check(tc.Reading, d, tracechk.Trace{Name: "trace.tsv", Events: tc.Trace, Refusals: tc.Refusals}), newMode(t, tc.Reading, tc.Expect))
+			err := tracechk.WriteMarkdown(&sb, d, tracechk.Check(tc.Reading, d, tracechk.Trace{Name: "trace.tsv", Events: tc.Trace, Refusals: tc.Refusals}), tracechk.MustNewMode(tc.Reading, tc.Expect))
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -314,7 +314,7 @@ func TestWriteMarkdownSpellsWhatEachObligationReads(t *testing.T) {
 			var sb strings.Builder
 
 			// Execute
-			err := tracechk.WriteMarkdown(&sb, d, r, newMode(t, tracechk.ReadingMust, tracechk.ExpectPresent))
+			err := tracechk.WriteMarkdown(&sb, d, r, tracechk.MustNewMode(tracechk.ReadingMust, tracechk.ExpectPresent))
 
 			// Assert
 			if err != nil {
@@ -325,13 +325,4 @@ func TestWriteMarkdownSpellsWhatEachObligationReads(t *testing.T) {
 			}
 		})
 	}
-}
-
-func newMode(t *testing.T, r tracechk.Reading, e tracechk.Expect) tracechk.Mode {
-	t.Helper()
-	m, err := tracechk.NewMode(r, e)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return m
 }

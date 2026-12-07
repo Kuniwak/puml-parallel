@@ -1,15 +1,12 @@
 package csdfirbmccmd
 
 import (
-	"errors"
 	"flag"
 	"fmt"
 	"io"
 	"os"
 	"os/exec"
-	"os/signal"
 	"slices"
-	"syscall"
 
 	pumlparallel "github.com/Kuniwak/puml-parallel/v14"
 	"github.com/Kuniwak/puml-parallel/v14/cli"
@@ -102,22 +99,11 @@ func runGo(args []string, inout *cli.ProcInout) error {
 	if err := compile.Check(data, o.source); err != nil {
 		return &tools.ExitStatusError{Status: 2, Message: err.Error()}
 	}
-	b := compile.Builder{Go: goCmd, Cache: o.cache, Sources: pumlparallel.CheckerSources, ModulePath: pumlparallel.ModulePath, Environ: os.Environ(), Target: compile.Native}
+	b := compile.Builder{Go: goCmd, Cache: o.cache, Sources: pumlparallel.CheckerSources, ModulePath: pumlparallel.ModulePath, Environ: inout.Environ(), Target: compile.Native}
 	exe, err := b.Build(compile.Inputs{Diagram: data, File: o.source, Defs: o.defs, Module: o.module})
 	if err != nil {
 		return &tools.ExitStatusError{Status: 2, Message: err.Error()}
 	}
 	cmd := exec.Command(exe, slices.Concat(o.sub, []string{o.diagram}, o.rest)...)
-	cmd.Stdin, cmd.Stdout, cmd.Stderr = inout.Stdin, inout.Stdout, inout.Stderr
-	signals := make(chan os.Signal, 1)
-	signal.Notify(signals, os.Interrupt, syscall.SIGTERM)
-	defer signal.Stop(signals)
-	if err := runRelaying(cmd, signals); err != nil {
-		var exit *exec.ExitError
-		if errors.As(err, &exit) {
-			return &tools.ExitStatusError{Status: exit.ExitCode()}
-		}
-		return &tools.ExitStatusError{Status: 2, Message: fmt.Sprintf("cannot run %s: %v", exe, err)}
-	}
-	return nil
+	return tools.RunPassthrough(cmd, inout, csdfbmc.RunRelayingInterrupts, fmt.Sprintf("cannot run %s", exe))
 }

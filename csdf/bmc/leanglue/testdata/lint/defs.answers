@@ -46,6 +46,8 @@
 {"ok": true}
 {"ok": false, "why": "the atom '$0 ⊕' does not parse as a term of Lean: at column 5: unexpected end of input"}
 {"ok": false, "why": "is a next-state function reading a value after the step, which it returns instead"}
+{"ok": false, "why": "is a next-state function reading a value after the step, which it returns instead"}
+{"error": "KeyError: 'primed'"}
 {"error": "ValueError: lint_function asks of an atom in the role 'post', not 'guard'"}
 {"error": "malformed request: a request 'lint_function' carries 'role'"}
 {"error": "TypeError: list indices must be integers or slices, not str"}

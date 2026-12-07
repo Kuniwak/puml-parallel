@@ -888,8 +888,14 @@ asking it. The role `inputs`, for the atom of a `CSDF-INPUTS` line, joins
 language reading only holes, names of its language and names of its
 DEFS, as `lint` does of a guard, and refuses an atom with a primed hole,
 since a next-state function reads the values before the step and returns
-those after it; whether it returns states is a check of
-types, left to the run-time checks below until the type a next-state
+those after it. It checks in this order, so that every glue gives one
+answer of an atom failing more than one: the role, then the primed holes,
+then the atom as `lint` checks it. One answer is its kind (`ok`, a
+refusal with `why`, or an `error`), and the `why` refusing a primed hole,
+which every glue spells alike; the `why` of an atom it does not read is
+its language's, and the text of an `error`, of a malformed request such
+as an atom without `primed`, the glue's own. Whether it returns states is
+a check of types, left to the run-time checks below until the type a next-state
 function returns is fixed in each language (S0, S4), and for Lean until
 the glue elaborates. Every glue answering `lint` answers it.
 

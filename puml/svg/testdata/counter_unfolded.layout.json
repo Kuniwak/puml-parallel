@@ -1,8 +1,9 @@
 {
  "kind": "puml-layout",
- "version": 1,
+ "version": 2,
  "width": 214,
  "height": 465.5,
+ "direction": "TB",
  "font": {
   "family": "Helvetica, Arial, 'Hiragino Sans', 'Noto Sans CJK JP', sans-serif",
   "mono": "Menlo, Consolas, 'Courier New', monospace",
@@ -28,9 +29,7 @@
      "w": 50,
      "h": 30.2,
      "r": 10,
-     "fill": "#F1F1F1",
-     "stroke": "#181818",
-     "strokeWidth": 0.5
+     "part": "body"
     },
     {
      "kind": "text",
@@ -65,9 +64,7 @@
      "w": 50,
      "h": 30.2,
      "r": 10,
-     "fill": "#F1F1F1",
-     "stroke": "#181818",
-     "strokeWidth": 0.5
+     "part": "body"
     },
     {
      "kind": "text",
@@ -102,9 +99,7 @@
      "w": 50,
      "h": 30.2,
      "r": 10,
-     "fill": "#F1F1F1",
-     "stroke": "#181818",
-     "strokeWidth": 0.5
+     "part": "body"
     },
     {
      "kind": "text",
@@ -139,9 +134,7 @@
      "w": 50,
      "h": 30.2,
      "r": 10,
-     "fill": "#F1F1F1",
-     "stroke": "#181818",
-     "strokeWidth": 0.5
+     "part": "body"
     },
     {
      "kind": "text",
@@ -174,7 +167,7 @@
      "cy": 21,
      "rx": 9,
      "ry": 9,
-     "fill": "#181818"
+     "part": "dot"
     }
    ]
   },
@@ -213,8 +206,7 @@
        ]
       }
      ],
-     "stroke": "#181818",
-     "strokeWidth": 1
+     "part": "line"
     },
     {
      "kind": "polygon",
@@ -232,9 +224,7 @@
        "y": 57
       }
      ],
-     "fill": "#181818",
-     "stroke": "#181818",
-     "strokeWidth": 1
+     "part": "head"
     }
    ]
   },
@@ -297,8 +287,7 @@
        ]
       }
      ],
-     "stroke": "#181818",
-     "strokeWidth": 1
+     "part": "line"
     },
     {
      "kind": "polygon",
@@ -316,9 +305,7 @@
        "y": 176.1
       }
      ],
-     "fill": "#181818",
-     "stroke": "#181818",
-     "strokeWidth": 1
+     "part": "head"
     },
     {
      "kind": "text",
@@ -393,8 +380,7 @@
        ]
       }
      ],
-     "stroke": "#181818",
-     "strokeWidth": 1
+     "part": "line"
     },
     {
      "kind": "polygon",
@@ -412,9 +398,7 @@
        "y": 295.2
       }
      ],
-     "fill": "#181818",
-     "stroke": "#181818",
-     "strokeWidth": 1
+     "part": "head"
     },
     {
      "kind": "text",
@@ -489,8 +473,7 @@
        ]
       }
      ],
-     "stroke": "#181818",
-     "strokeWidth": 1
+     "part": "line"
     },
     {
      "kind": "polygon",
@@ -508,9 +491,7 @@
        "y": 414.3
       }
      ],
-     "fill": "#181818",
-     "stroke": "#181818",
-     "strokeWidth": 1
+     "part": "head"
     },
     {
      "kind": "text",
@@ -561,9 +542,7 @@
        "y": 452.85
       }
      ],
-     "fill": "#FEFFDD",
-     "stroke": "#181818",
-     "strokeWidth": 0.5
+     "part": "body"
     },
     {
      "kind": "path",
@@ -596,8 +575,7 @@
        ]
       }
      ],
-     "stroke": "#181818",
-     "strokeWidth": 0.5
+     "part": "fold"
     },
     {
      "kind": "text",
@@ -617,9 +595,7 @@
      "y1": 438.4,
      "x2": 62,
      "y2": 438.4,
-     "stroke": "#181818",
-     "strokeWidth": 0.5,
-     "dash": "4 3"
+     "part": "connector"
     }
    ]
   }

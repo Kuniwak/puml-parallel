@@ -93,7 +93,7 @@ keeps every element in the order written, each with its `line` and `col`
 
 ```console
 $ csdfparse examples/csdfparallel/user.puml | jq -c '.body |= .[:2]'
-{"kind":"csdf-syntax-tree","version":4,"path":"examples/csdfparallel/user.puml","name":"","line":1,"col":1,"body":[{"kind":"state","line":3,"col":1,"id":"userIdle","label":"userIdle"},{"kind":"state_var","line":4,"col":1,"state":"userIdle","name":"wanted","type":"ProductSet"}]}
+{"kind":"csdf-syntax-tree","version":5,"path":"examples/csdfparallel/user.puml","name":"","line":1,"col":1,"body":[{"kind":"state","line":3,"col":1,"id":"userIdle","label":"userIdle"},{"kind":"state_var","line":4,"col":1,"end_line":4,"state":"userIdle","name":"wanted","name_pos":{"line":4,"col":12},"type":"ProductSet"}]}
 ```
 
 `csdfcstinclude` resolves the `!include` lines of that tree and prints the tree
@@ -111,7 +111,7 @@ $ csdfparse examples/csdfpromote/RECEIPTS.puml | csdfcstinclude
 $ csdfparse < examples/csdfpromote/RECEIPTS.puml | csdfcstinclude -base examples/csdfpromote
 ```
 
-The diagram `csdfirbmc` reads is another JSON, `"version": 3`
+The diagram `csdfirbmc` reads is another JSON, `"version": 4`
 of the shape `core.DiagramDoc` (`csdf/core/json.go`), which
 `csdfpromote -format json` writes of a diagram, plain or global, its
 `!include` lines resolved (`csdfpromote -evaluator-go -format json x.puml`):
@@ -124,15 +124,17 @@ with its `channel`, its `fields` (each a `dir`, `?` or `!`, and a `name`), its
 `guard`, its `post` and its `line`, and, for an edge of a global diagram
 made of local edges, their `origins`, each the `file` the `!include` of its
 family names, as written, and its `line` there, in the order of the local
-diagrams' moves (left out for any other edge); the end edges `ends`; the assume notes
+diagrams' moves (left out for any other edge); the end edges `ends`,
+each with its `src`, its `guard` and its `line`; the assume notes
 `assumes`; and `families`, the family of each map: the `map`, its `key` (the
 ID parameter of the promote directive) and `key_type` (the type of the IDs,
 which keys the map), the local `states` in order, the local
 start state `init` among them, which is absence, and the `vars` of each local
 state with their types, the fields an instance there holds (empty for a
 diagram no promotion made). A type is written as
-docs/SYNTAX.md writes it (`K ⇸ V` for a map type). Version 2 added `families`
-and version 3 the `key` of each and the declared types; a reader refuses any
+docs/SYNTAX.md writes it (`K ⇸ V` for a map type). Version 2 added `families`,
+version 3 the `key` of each and the declared types, and version 4 the
+`line` of each end edge; a reader refuses any
 other version, so a JSON written by an older release is written again. A clause is a list of its conjuncts, each a tagged union with a
 `kind`: an `atom`, its text as it holds it (`pieces`), the argument each hole
 reads (`holes`) and the terms they stand for (`args`); a `builtin`, its `op`
@@ -527,12 +529,12 @@ $ git diff -U0 origin/master -- examples/csdfparallel/vending_machine.puml \
 `csdfdecorate` prints a diagram with the label of each edge, the start edge
 and each end edge written for people in PlantUML's Creole: a line each for
 the event, the condition, the change and the variables kept (a marker of
-`eq`, such as the Go glue's `csdfbuiltin.Eq($x', $x)`) or emptied (a marker
-of `empty`, such as `csdfbuiltin.Empty($x')`), one conjunct to a line.
+`eq`, such as the Go glue's `csdfbuiltin.Eq($x', $x)`), one conjunct to a
+line.
 These lines are read from the conjuncts the glue lifts: a clause written as
 one atom of the glue's conjunction (`… && …`), as `csdflint -rewrite` and
 the composing tools write it, is split at it as one written with ` ∧ ` is,
-and each conjunct other than a kept or emptied variable is printed as the
+and each conjunct other than a kept variable is printed as the
 diagram writes it, a construct as its marker
 (docs/NO_BUILTIN_SYNTAX.md, Display). A hole is drawn as its term,
 without `$` or braces. Each variable and field
@@ -540,8 +542,10 @@ a hole's term names is in colour, followed, small and grey, by where it
 comes from: after the step when primed, the event for a field of the event,
 before the step otherwise. A name written without `$` is the atom's text
 and is drawn as written, so write a variable as a hole for it to show, as
-`$y' is $y`. The kept and the emptied lines name their variables without an
-origin. `-lang` picks the words, `en` (the default) or `ja`. Every line
+`$y' is $y`. The kept line names its variables without an origin. A line
+declaring a variable of a state, `s : x ; T`, is written with `x` in the
+same colour, followed by its type, `x : T`; a line in a `CSDF-IGNORE`
+region stays as it is. `-lang` picks the words, `en` (the default) or `ja`. Every line
 stays where it was, so a drawing of the output maps to the diagram as a
 drawing of the diagram does, and `csdfreplweb` can draw with it.
 It takes a glue by `-evaluator-go`, `-evaluator` or `-evaluator-module`
@@ -575,10 +579,14 @@ between them may change, and the tools still draw with PlantUML unless
 told otherwise (`-puml-exec`).
 
 `pumllayout` lays a diagram out and prints the drawing as JSON
-(`"kind": "puml-layout"`, version 1): each state, edge, note and the title
+(`"kind": "puml-layout"`, version 2): each state, edge, note and the title
 a group of the shapes that draw it, at its place (`layout.Doc` in
-`puml/layout`). `pumllayoutsvg` writes that as SVG by `puml/svg/render.ts`,
-which it carries and runs by a JavaScript runtime that runs TypeScript
+`puml/layout`), each shape but text naming its part, such as a state's body
+or an edge's head, and none painted; and the PlantUML it is laid out
+from, with the text each `!include` read, so that the drawing, edited, can
+be checked against it. `pumllayoutsvg` writes that as SVG by
+`puml/svg/render.ts`, which paints each part as PlantUML does; it carries
+`render.ts` and runs it by a JavaScript runtime that runs TypeScript
 (`-js-cmd`: `node`, 23.6 or later, by default; `"deno run"` and `"bun run"`
 also do), and a web page runs the same `render.ts`, so a page draws a
 diagram without laying it out again, which is the slow part.
@@ -605,7 +613,7 @@ warned of; a line PlantUML would refuse is refused.
 - A state's self-loops each go out to a label of their own, stacked beside
   the state.
 - A state variable (`s : x ; T`) is written `x : T` under the state's name,
-  `x` in the colour `csdfdecorate` gives a variable in a label.
+  in the colour of the text: colouring is `csdfdecorate`'s.
 - `-direction TB` or `-direction LR` lays the ranks out top to bottom or
   left to right, whatever the diagram says.
 
@@ -620,6 +628,53 @@ $ csdfreplweb -puml-exec "sh -c 'pumllayout | pumllayoutsvg'" examples/csdfpromo
 $ csdfreplweb -puml-exec "sh -c 'pumllayout | pumllayoutsvg -js-cmd \"deno run\"'" examples/csdfpromote/OPENCLOSE.puml > OPENCLOSE.html
 $ csdfreplweb -puml-exec "sh -c 'csdfdecorate -lang ja -includes \"\$(mktemp -d)\" | pumllayout | pumllayoutsvg'" \
     examples/csdfpromote/OPENCLOSE.puml > OPENCLOSE.html
+```
+
+A drawing edited by hand is read as it is written: `pumllayoutsvg` and
+`pumllayoutsync` refuse one with a path of no segment, one that does not
+start with `M`, or a segment of another op than `M`, `L` and `C` or of
+another number of points than it takes (1, 1 and 3), naming where it is,
+such as `groups[4] (lnk0002) shapes[0] d[1]: the segment "C" has 1
+point(s), not 3`; `render.ts` refuses it alike.
+
+A drawing is meant to be edited as it is, and `pumllayoutsync` (beta)
+checks one, edited or not, against the PlantUML it carries: it writes, as
+`csdflint` does, a TSV table of each state and edge the source has and the
+drawing does not draw, each the drawing draws and the source does not have,
+and each edge drawn with another label than the source's, and exits 1 when
+there is any. A state is matched by its qualified name; an edge by the names
+of its ends, first with an edge of the same label, then, of those left, in
+the order written, so that edges swapped keep their routes and an edge
+relabelled keeps its own:
+
+```console
+$ pumllayout diagram.puml > layout.json && pumllayoutsync layout.json
+file	start_line	end_line	rule	severity	message
+```
+
+With `-rewrite` it writes instead the drawing made to agree with its source,
+moving as little as it can: what the source lacks is removed, moving nothing
+else; an outdated label is replaced where it was; and what the drawing lacks
+is added below what its composite state draws, or below the drawing, the
+composite state growing and what is below it moving down, an edge added
+drawn straight. The source is read, never laid out again, and rewriting a
+drawing rewritten changes nothing:
+
+```console
+$ pumllayoutsync -rewrite layout.json > mended.json && pumllayoutsync mended.json
+file	start_line	end_line	rule	severity	message
+```
+
+The source compared is the one the drawing carries, which an editor of the
+drawing edits; `pumllayoutsync` reads no `.puml` file. To bring a drawing in
+step with a `.puml` file edited since, put the file in it with `jq`, and to
+run the other tools on the source a drawing carries, take it out the same
+way (the files its `!include` lines read are in `.source.includes`, and must
+be on disk for the tools to read them):
+
+```console
+$ jq --rawfile s diagram.puml '.source.text = $s' layout.json | pumllayoutsync -rewrite > mended.json
+$ jq -r .source.text layout.json | csdflint
 ```
 
 `internal/rendersheet` checks every diagram of `examples` and of the
@@ -1651,7 +1706,7 @@ which `csdfircover traces` reads by `-traces -`. An event is written as
 value an event cannot hold, holding `?` or `!`, is refused with exit
 status 2. An edge no explored state takes, a `tau` edge no visible event
 follows and an end reached by `tau` steps only are warned of on stderr,
-the exit status still 0; a model without the edge labels is refused with exit status 2.
+the exit status still 0.
 
 ```console
 $ ./model/check --witness w --max-states 100000 | csdfircover traces d.json -traces - \

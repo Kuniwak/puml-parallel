@@ -16,8 +16,8 @@ import (
 // diamond is s0 -a-> s1 -c-> s3, s0 -b-> s2 -d-> s3, s3 -τ-> s4 and
 // s3 -put?x!y-> s3 with the values put gives, ending at s4, and an edge
 // from a state never reached.
-func diamond(put ...*value.Value) modeltest.Labelled {
-	return modeltest.Labelled{Graph: &modeltest.Graph{
+func diamond(put ...*value.Value) *modeltest.Graph {
+	return &modeltest.Graph{
 		Starts: []string{"s0"},
 		Labels: []model.Edge{
 			{Channel: "a"}, {Channel: "b"}, {Channel: "c"}, {Channel: "d"}, {Channel: "tau"},
@@ -31,12 +31,12 @@ func diamond(put ...*value.Value) modeltest.Labelled {
 			"s3": {{Edge: 4, Next: "s4"}, {Edge: 5, Values: put, Next: "s3"}},
 			"s4": {modeltest.End},
 		},
-	}}
+	}
 }
 
 // tauFirst is s0 -τ-> s1 -τ-> s2 -a-> s3, ending at s3.
-func tauFirst() modeltest.Labelled {
-	return modeltest.Labelled{Graph: &modeltest.Graph{
+func tauFirst() *modeltest.Graph {
+	return &modeltest.Graph{
 		Starts: []string{"s0"},
 		Labels: []model.Edge{{Channel: "tau"}, {Channel: "tau"}, {Channel: "a"}},
 		Pairs: map[string][]modeltest.Pair{
@@ -45,7 +45,7 @@ func tauFirst() modeltest.Labelled {
 			"s2": {{Edge: 2, Next: "s3"}},
 			"s3": {modeltest.End},
 		},
-	}}
+	}
 }
 
 func readFiles(t *testing.T, dir string) map[string]string {
@@ -82,7 +82,7 @@ func TestSearchAndWriteGiveAShortestTracePerEdgeAndEnd(t *testing.T) {
 		"warning: the end at s4 has no witness: every trace found reaching it takes a tau step last, after which csdfircover traces counts no end",
 	}
 	tests := map[string]struct {
-		model     modeltest.Labelled
+		model     *modeltest.Graph
 		maxStates int
 		jobs      int
 		// want are the files and wantOrder the order of their paths on
@@ -120,7 +120,7 @@ func TestSearchAndWriteGiveAShortestTracePerEdgeAndEnd(t *testing.T) {
 			}
 
 			// Execute
-			w, err := Search(tc.model, tc.model, tc.maxStates, tc.jobs)
+			w, err := Search(tc.model, tc.maxStates, tc.jobs)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -145,7 +145,7 @@ func TestSearchAndWriteGiveAShortestTracePerEdgeAndEnd(t *testing.T) {
 
 func TestSearchFailsOnAValueItCannotWrite(t *testing.T) {
 	tests := map[string]struct {
-		model   modeltest.Labelled
+		model   *modeltest.Graph
 		wantErr string
 	}{
 		"a value an event cannot hold": {model: diamond(value.Int(1), value.String("a?b")),
@@ -159,7 +159,7 @@ func TestSearchFailsOnAValueItCannotWrite(t *testing.T) {
 			maxStates, jobs := 100, 1
 
 			// Execute
-			_, err := Search(tc.model, tc.model, maxStates, jobs)
+			_, err := Search(tc.model, maxStates, jobs)
 
 			// Verify
 			if err == nil || !strings.Contains(err.Error(), tc.wantErr) {

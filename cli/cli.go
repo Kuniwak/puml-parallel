@@ -4,8 +4,12 @@ import (
 	"bytes"
 	"fmt"
 	"io"
+	"maps"
 	"os"
+	"slices"
+	"strings"
 	"sync"
+	"syscall"
 )
 
 type EnvFunc func(name string) string
@@ -45,13 +49,54 @@ func (s FDWriterStub) Fd() uintptr { return s.fd }
 func StubStdout(w io.Writer) FDWriter { return FDWriterStub{w, 1} }
 func StubStderr(w io.Writer) FDWriter { return FDWriterStub{w, 2} }
 
+// EnvironFunc is the whole environment, each variable as NAME=value, as
+// os.Environ gives it.
+type EnvironFunc func() []string
+
+// NewEnvironFunc is the environment of the variables of env, sorted by
+// name.
+func NewEnvironFunc(env map[string]string) EnvironFunc {
+	return func() []string {
+		environ := make([]string, 0, len(env))
+		for _, name := range slices.Sorted(maps.Keys(env)) {
+			environ = append(environ, name+"="+env[name])
+		}
+		return environ
+	}
+}
+
+// EnvMapOf is the variables of environ, each NAME=value, by name: the map
+// NewEnvFunc and NewEnvironFunc take.
+func EnvMapOf(environ []string) map[string]string {
+	env := make(map[string]string, len(environ))
+	for _, kv := range environ {
+		name, value, _ := strings.Cut(kv, "=")
+		env[name] = value
+	}
+	return env
+}
+
+// ClosedAfter is a writer whose reader goes away after N writes: each later
+// write fails as a write to a closed pipe does.
+type ClosedAfter struct{ N int }
+
+func (w *ClosedAfter) Write(p []byte) (int, error) {
+	if w.N == 0 {
+		return 0, syscall.EPIPE
+	}
+	w.N--
+	return len(p), nil
+}
+
 // ProcInout is what a run of a tool reads and writes: its streams, its
-// environment, and Warnings, the warnings it says on Stderr once each.
+// environment, a variable at a time (Env) or whole (Environ), for a
+// process it starts, and Warnings, the warnings it says on Stderr once each.
 type ProcInout struct {
 	Stdin    FDReader
 	Stdout   FDWriter
 	Stderr   FDWriter
 	Env      EnvFunc
+	Environ  EnvironFunc
 	Warnings *Warner
 }
 
@@ -61,6 +106,7 @@ func NewProcInout() *ProcInout {
 		Stdout:   os.Stdout,
 		Stderr:   os.Stderr,
 		Env:      os.Getenv,
+		Environ:  os.Environ,
 		Warnings: NewWarner(os.Stderr),
 	}
 }
@@ -71,6 +117,7 @@ func StubProcInout(r io.Reader, env map[string]string) *ProcInout {
 		Stdout:   StubStdout(io.Discard),
 		Stderr:   StubStdout(io.Discard),
 		Env:      NewEnvFunc(env),
+		Environ:  NewEnvironFunc(env),
 		Warnings: NewWarner(io.Discard),
 	}
 }
@@ -118,6 +165,7 @@ func (s *ProcInoutSpy) New() *ProcInout {
 		Stdout:   StubStdout(s.Stdout),
 		Stderr:   StubStderr(s.Stderr),
 		Env:      NewEnvFunc(s.Env),
+		Environ:  NewEnvironFunc(s.Env),
 		Warnings: NewWarner(s.Stderr),
 	}
 }

@@ -9,6 +9,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/lint"
+	"github.com/Kuniwak/puml-parallel/v14/lintreport"
 	"github.com/google/go-cmp/cmp"
 )
 
@@ -40,8 +41,8 @@ func TestAtomNotInLanguageRule(t *testing.T) {
 	// Assert
 	message := "The guard atom `$n > LIMIT` is not one the glue reads: not a guard. Write it in the glue's language, or fix the glue's arguments if it reads a name they should define."
 	want := []lint.Finding{
-		{File: "a.puml", StartLine: 5, EndLine: 5, EdgeLine: 5, RuleID: "atom-not-in-language", Severity: lint.SeverityError, Message: message},
-		{File: "a.puml", StartLine: 6, EndLine: 6, EdgeLine: 6, RuleID: "atom-not-in-language", Severity: lint.SeverityError, Message: message},
+		{Row: lintreport.Row{File: "a.puml", StartLine: 5, EndLine: 5, RuleID: "atom-not-in-language", Severity: lint.SeverityError, Message: message}, EdgeLine: 5},
+		{Row: lintreport.Row{File: "a.puml", StartLine: 6, EndLine: 6, RuleID: "atom-not-in-language", Severity: lint.SeverityError, Message: message}, EdgeLine: 6},
 	}
 	if diff := cmp.Diff(want, findings); diff != "" {
 		t.Errorf("findings mismatch (-want +got):\n%s", diff)
@@ -104,8 +105,8 @@ func TestAtomNotInLanguageRuleAsksANextStatePostByLintFunction(t *testing.T) {
 
 	// Assert
 	want := []lint.Finding{
-		{File: "a.puml", StartLine: 6, EndLine: 6, EdgeLine: 6, RuleID: "atom-not-in-language", Severity: lint.SeverityError,
-			Message: "The next-state function `Dec` is not one the glue reads: Dec is not defined. Write it in the glue's language, or fix the glue's arguments if it reads a name they should define."},
+		{Row: lintreport.Row{File: "a.puml", StartLine: 6, EndLine: 6, RuleID: "atom-not-in-language", Severity: lint.SeverityError,
+			Message: "The next-state function `Dec` is not one the glue reads: Dec is not defined. Write it in the glue's language, or fix the glue's arguments if it reads a name they should define."}, EdgeLine: 6},
 	}
 	if diff := cmp.Diff(want, findings); diff != "" {
 		t.Errorf("findings mismatch (-want +got):\n%s", diff)
@@ -125,13 +126,19 @@ func TestAtomLanguageUncheckedRuleSaysOnceOfAFileWithAtomsThatTheyAreNotChecked(
 	}{
 		"atoms": {
 			source: "@startuml\nstate \"s0\" as s0\ns0 : n ; Nat\n[*] --> s0 : $n' == 0\ns0 --> s0 : a ; $n > 0 ; $n' == $n\n@enduml\n",
-			want: []lint.Finding{{File: "a.puml", StartLine: 4, EndLine: 4, RuleID: "atom-language-unchecked", Severity: lint.SeverityHint,
-				Message: "The atoms are not checked against the lean language: the lean glue does not answer lint, so atom-not-in-language does not run on them."}},
+			want: []lint.Finding{{
+				Row: lintreport.Row{File: "a.puml", StartLine: 4, EndLine: 4, RuleID: "atom-language-unchecked", Severity: lint.SeverityHint,
+					Message: "The atoms are not checked against the lean language: the lean glue does not answer lint, so atom-not-in-language does not run on them.",
+				},
+			}},
 		},
 		"atoms of a diagram in the post mode next-state-func, of no edge": {
 			source: "@startuml\n' CSDF-POST-MODE next-state-func\nstate \"s0\" as s0\ns0 : n ; Nat\n[*] --> s0 : Init\ns0 --> s0 : a ; $n > 0 ; Dec\n@enduml\n",
-			want: []lint.Finding{{File: "a.puml", StartLine: 5, EndLine: 5, RuleID: "atom-language-unchecked", Severity: lint.SeverityHint,
-				Message: "The atoms are not checked against the lean language: the lean glue does not answer lint, so atom-not-in-language does not run on them."}},
+			want: []lint.Finding{{
+				Row: lintreport.Row{File: "a.puml", StartLine: 5, EndLine: 5, RuleID: "atom-language-unchecked", Severity: lint.SeverityHint,
+					Message: "The atoms are not checked against the lean language: the lean glue does not answer lint, so atom-not-in-language does not run on them.",
+				},
+			}},
 		},
 		"no atom": {
 			source: "@startuml\nstate \"s0\" as s0\n[*] --> s0\ns0 --> s0 : a\n@enduml\n",

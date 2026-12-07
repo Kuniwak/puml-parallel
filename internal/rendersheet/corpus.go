@@ -60,27 +60,15 @@ func Collect(root, tmp string) ([]Entry, error) {
 			return nil, err
 		}
 		dir := filepath.Dir(path)
-		out = append(out, Entry{Path: rel, Variant: "as written", Source: src, Include: relativeTo(rel, dir)})
+		out = append(out, Entry{Path: rel, Variant: "as written", Source: src, Include: state.MainFileIncluder(rel, dir)})
 		lang := LanguageOf(rel, src)
 		dec := Entry{Path: rel, Variant: "decorated, " + lang}
 		includes := filepath.Join(tmp, fmt.Sprintf("%03d", i))
 		dec.Source, dec.Refused = decorate(path, lang, includes)
-		dec.Include = relativeTo(rel, dir)
+		dec.Include = state.MainFileIncluder(rel, dir)
 		out = append(out, dec)
 	}
 	return out, nil
-}
-
-// relativeTo reads the !include lines of the diagram read as name
-// relative to dir, as PlantUML run in the diagram's directory does.
-func relativeTo(name, dir string) state.Includer {
-	files := state.FileIncluder(dir)
-	return func(from, p string) (string, []byte, error) {
-		if from == name {
-			from = ""
-		}
-		return files(from, p)
-	}
 }
 
 // LanguageOf is the language a diagram is decorated in: that of the

@@ -109,7 +109,7 @@ func TestModeViolated(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			// Setup
 			d := step2test.MustRead(t, tc.Diagram)
-			m := newMode(t, tc.Reading, tc.Expect)
+			m := tracechk.MustNewMode(tc.Reading, tc.Expect)
 			results := tracechk.CheckAll(m, d, tc.Traces)
 
 			// Execute
@@ -162,14 +162,14 @@ func TestTheMustReadingIsTheTraceWithNoFailureOfTheNextEvent(t *testing.T) {
 			t.Run(name+"/"+strings.Join(events, " "), func(t *testing.T) {
 				// Setup
 				d := step2test.MustRead(t, src)
-				want := run(t, newMode(t, tracechk.ReadingMay, tracechk.ExpectPresent), d, tracechk.Trace{Events: events})
+				want := run(t, tracechk.MustNewMode(tracechk.ReadingMay, tracechk.ExpectPresent), d, tracechk.Trace{Events: events})
 				for i := range events {
 					failure := tracechk.Trace{Events: events[:i], Refusals: []tracechk.Refusal{{After: i, Events: events[i : i+1]}}}
-					want = want || run(t, newMode(t, tracechk.ReadingMay, tracechk.ExpectAbsent), d, failure)
+					want = want || run(t, tracechk.MustNewMode(tracechk.ReadingMay, tracechk.ExpectAbsent), d, failure)
 				}
 
 				// Execute
-				got := run(t, newMode(t, tracechk.ReadingMust, tracechk.ExpectPresent), d, tracechk.Trace{Events: events})
+				got := run(t, tracechk.MustNewMode(tracechk.ReadingMust, tracechk.ExpectPresent), d, tracechk.Trace{Events: events})
 
 				// Assert
 				if got != want {
@@ -177,5 +177,36 @@ func TestTheMustReadingIsTheTraceWithNoFailureOfTheNextEvent(t *testing.T) {
 				}
 			})
 		}
+	}
+}
+
+func TestMustNewMode(t *testing.T) {
+	testCases := map[string]struct {
+		Reading   tracechk.Reading
+		Expect    tracechk.Expect
+		WantPanic bool
+	}{
+		"may, absent":  {Reading: tracechk.ReadingMay, Expect: tracechk.ExpectAbsent},
+		"must, absent": {Reading: tracechk.ReadingMust, Expect: tracechk.ExpectAbsent, WantPanic: true},
+	}
+	for name, tc := range testCases {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			want, wantErr := tracechk.NewMode(tc.Reading, tc.Expect)
+
+			// Execute
+			got, panicked := func() (m tracechk.Mode, panicked bool) {
+				defer func() { panicked = recover() != nil }()
+				return tracechk.MustNewMode(tc.Reading, tc.Expect), false
+			}()
+
+			// Assert
+			if panicked != tc.WantPanic || panicked != (wantErr != nil) {
+				t.Fatalf("want a panic %v as NewMode's error %v, got %v", tc.WantPanic, wantErr, panicked)
+			}
+			if got != want {
+				t.Errorf("want NewMode's mode %#v, got %#v", want, got)
+			}
+		})
 	}
 }

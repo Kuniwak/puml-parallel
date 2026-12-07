@@ -63,7 +63,8 @@ atom the request is about, as in protocol 3.
 (docs/NEXT_STATE_FUNCTIONS.md, Delegated to the glue): csdflint asks it of
 every post of a diagram in the post mode next-state-func, with the role
 `"post"`, and every glue answering `lint` answers it, checking what it
-checks of a guard and refusing an atom reading a value after the step. Given a glue answering `lint` but not `lint_function`,
+checks of a guard and refusing an atom reading a value after the step,
+in the order docs/NEXT_STATE_FUNCTIONS.md gives. Given a glue answering `lint` but not `lint_function`,
 csdflint says the posts are not checked (`function-language-unchecked`).
 
 

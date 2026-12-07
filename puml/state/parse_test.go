@@ -1,7 +1,6 @@
 package state
 
 import (
-	"errors"
 	"strings"
 	"testing"
 
@@ -223,14 +222,10 @@ c -[#red]-> a
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			inc := func(from, path string) (string, []byte, error) {
-				src, ok := tt.includes[path]
-				if !ok {
-					return "", nil, errors.New("no such file")
-				}
-				return path, []byte(src), nil
-			}
-			d, err := Parse("", []byte(tt.src), inc)
+			// Execute
+			d, err := Parse("", []byte(tt.src), MapIncluder(tt.includes))
+
+			// Assert
 			if err != nil {
 				t.Fatalf("Parse() error = %v", err)
 			}
@@ -246,7 +241,7 @@ func TestParseKeepsAnEscapedBackslashFromCreole(t *testing.T) {
 	src := "@startuml\nstate \"a\\\\nb\" as a\n[*] --> a\nnote \"x\\\\ly\" as n\n@enduml\n"
 
 	// Execute
-	d, err := Parse("", []byte(src), nil)
+	d, err := Parse("", []byte(src), NoIncluder)
 
 	// Assert
 	if err != nil {
@@ -290,9 +285,9 @@ func TestParseRefuses(t *testing.T) {
 			src:  "@startuml\nnote as n\n  x\n@enduml\n",
 			want: "line 2",
 		},
-		"an include that cannot be read": {
-			src:  "@startuml\n!include nowhere.puml\n@enduml\n",
-			want: "line 2",
+		"an include that cannot be read, named by its path": {
+			src:  "@startuml\n!include \"lib.puml\"\n@enduml\n",
+			want: "line 2: cannot !include lib.puml: no file is read here",
 		},
 		"no @startuml": {
 			src:  "[*] --> a\n@enduml\n",
@@ -313,8 +308,10 @@ func TestParseRefuses(t *testing.T) {
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			inc := func(from, path string) (string, []byte, error) { return "", nil, errors.New("no such file") }
-			_, err := Parse("", []byte(tt.src), inc)
+			// Execute
+			_, err := Parse("", []byte(tt.src), NoIncluder)
+
+			// Assert
 			if err == nil {
 				t.Fatal("want an error")
 			}
@@ -326,8 +323,13 @@ func TestParseRefuses(t *testing.T) {
 }
 
 func TestParseWarnsOfWhatItDoesNotDraw(t *testing.T) {
+	// Setup
 	src := "@startuml\nskinparam backgroundColor #EEEBDC\nskinparam state {\n  BackgroundColor red\n}\nhide empty description\n[*] --> a\n@enduml\n"
-	d, err := Parse("", []byte(src), nil)
+
+	// Execute
+	d, err := Parse("", []byte(src), NoIncluder)
+
+	// Assert
 	if err != nil {
 		t.Fatalf("Parse() error = %v", err)
 	}

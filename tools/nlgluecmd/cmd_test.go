@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/gluetest"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/nlglue"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/Kuniwak/puml-parallel/v14/tools/nlgluecmd"
@@ -18,8 +19,6 @@ func run(language, stdin string, args ...string) (int, *cli.ProcInoutSpy) {
 	return status, spy
 }
 
-const hello = `{"op": "hello", "protocol": 3}` + "\n"
-
 func TestTheGlueRendersAConstructInItsLanguage(t *testing.T) {
 	tests := map[string]struct{ language, want string }{
 		"ja": {"ja", `{"atom": {"text": ["{|", " は空である|}"], "holes": [0], "primed": [false]}}`},
@@ -29,7 +28,7 @@ func TestTheGlueRendersAConstructInItsLanguage(t *testing.T) {
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			status, spy := run(tt.language, hello+render)
+			status, spy := run(tt.language, gluetest.Hello+render)
 
 			// Assert
 			lines := strings.Split(strings.TrimSuffix(spy.Stdout.String(), "\n"), "\n")
@@ -42,7 +41,7 @@ func TestTheGlueRendersAConstructInItsLanguage(t *testing.T) {
 
 func TestAnyDEFSIsRefusedWithExit2BeforeHello(t *testing.T) {
 	// Execute
-	status, spy := run("ja", hello, "defs.txt")
+	status, spy := run("ja", gluetest.Hello, "defs.txt")
 
 	// Assert
 	want := "csdfglue-ja: takes no DEFS, as it provides rendering only, which reads none; given defs.txt"

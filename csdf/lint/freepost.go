@@ -7,6 +7,7 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/lintreport"
 )
 
 // PostLeavesVariableFreeRule reports a post that never names a state
@@ -90,7 +91,7 @@ func (r PostLeavesVariableFreeRule) checkNextStateFuncs(file string, d *core.Dia
 		if len(post.Conjuncts) > 0 || len(vars) == 0 {
 			return
 		}
-		findings = append(findings, Finding{File: file, StartLine: line, EndLine: line, EdgeLine: edgeLine, RuleID: r.ID(), Severity: SeverityError, Message: message})
+		findings = append(findings, Finding{Row: lintreport.Row{File: file, StartLine: line, EndLine: line, RuleID: r.ID(), Severity: SeverityError, Message: message}, EdgeLine: edgeLine})
 	}
 	missing(d.InitLine, d.InitLine, d.InitPost, d.Vars[d.Init], fmt.Sprintf(
 		"The start edge to state `%s` names no next-state function, so it gives no value to %s at the start: in the post mode next-state-func a post keeps nothing by default (docs/NEXT_STATE_FUNCTIONS.md). Name the function that returns the start states in the post.",
@@ -110,7 +111,7 @@ func (r PostLeavesVariableFreeRule) checkNextStateFuncs(file string, d *core.Dia
 // spells it and the choice of the first of free, or the ERROR saying
 // either cannot be written.
 func (r PostLeavesVariableFreeRule) finding(file string, d *core.Diagram, line, edgeLine int, post clause.And, free []string, message func(post, choice string) string) Finding {
-	f := Finding{File: file, StartLine: line, EndLine: line, EdgeLine: edgeLine, RuleID: r.ID(), Severity: SeverityHint}
+	f := Finding{Row: lintreport.Row{File: file, StartLine: line, EndLine: line, RuleID: r.ID(), Severity: SeverityHint}, EdgeLine: edgeLine}
 	printed, err := r.write(d, post)
 	var choice string
 	if err == nil {

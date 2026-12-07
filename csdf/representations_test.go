@@ -73,7 +73,7 @@ func TestParseReadsTheSegmentsOfALabel(t *testing.T) {
 			}
 			var got []SegmentSyntax
 			if err := Walk(tree.Body, func(e Element) error {
-				if l, ok := labelOf(e); ok {
+				if l, ok := LabelOf(e); ok {
 					got = l.Segments
 				}
 				return nil
@@ -407,14 +407,14 @@ func TestSyntaxTreeJSONOfTheSegmentsOfANoteDirectiveReadsBack(t *testing.T) {
 			}
 			var directive Element
 			for _, l := range back.Body[2].(*NoteSyntax).Lines {
-				if _, ok := labelOf(l); ok {
+				if _, ok := LabelOf(l); ok {
 					directive = l
 				}
 			}
 			if diff := cmp.Diff([]string{"a", "b"}, noteSegmentTexts(directive)); diff != "" {
 				t.Errorf("segments read back differ (-want +got):\n%s\n%s", diff, bs)
 			}
-			if l, _ := labelOf(directive); l.Line != 5 || l.EndLine != 6 {
+			if l, _ := LabelOf(directive); l.Line != 5 || l.EndLine != 6 {
 				t.Errorf("lines read back = %d to %d, want 5 to 6: %s", l.Line, l.EndLine, bs)
 			}
 		})
@@ -474,4 +474,40 @@ func TestParseRepresentationsPlacesTheSegmentsOfANoteDirectiveWhereWritten(t *te
 			// Teardown: no resources to release.
 		})
 	}
+}
+
+func TestElementsOfAreTheElementsOfAKindInStateBlocksTooInTheOrderWalked(t *testing.T) {
+	// Setup
+	tree, err := Parse("", "@startuml\nstate \"A\" as a {\n  x : n ; N\n  [*] --> x : $n' == 0\n}\nb : m ; N\na --> b : go ; ; $m' == 1\n@enduml\n")
+	if err != nil {
+		t.Fatal(err)
+	}
+	tests := map[string]struct {
+		lines func() []int
+		want  []int
+	}{
+		"declarations, the one in a state block first": {lines: func() []int { return linesOf(ElementsOf[*StateVarSyntax](tree.Body)) }, want: []int{3, 6}},
+		"edges":       {lines: func() []int { return linesOf(ElementsOf[*EdgeSyntax](tree.Body)) }, want: []int{7}},
+		"a kind none": {lines: func() []int { return linesOf(ElementsOf[*EndEdgeSyntax](tree.Body)) }, want: nil},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			got := tt.lines()
+
+			// Assert
+			if diff := cmp.Diff(tt.want, got); diff != "" {
+				t.Errorf("ElementsOf() lines mismatch (-want +got):\n%s", diff)
+			}
+		})
+	}
+}
+
+// linesOf are the lines of els.
+func linesOf[E Element](els []E) []int {
+	var out []int
+	for _, e := range els {
+		out = append(out, e.Position().Line)
+	}
+	return out
 }
