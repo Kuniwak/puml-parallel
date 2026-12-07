@@ -7,6 +7,7 @@ import (
 	"github.com/google/go-cmp/cmp"
 	"github.com/google/go-cmp/cmp/cmpopts"
 
+	"github.com/Kuniwak/puml-parallel/v14/csdf"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
@@ -528,7 +529,11 @@ func TestWriteRecordsTheLanguage(t *testing.T) {
 
 func TestReadRefusesAnInputFunctionInACSDFRecordingNoPostMode(t *testing.T) {
 	// Execute
-	_, err := step2test.Read("test.puml", "@startuml\nstate \"A\" as a\na : n\n[*] --> a\na --> a : c?x ; @inputs(Jobs | n | x)\nnote as channels\n  channel c : X\nend note\n@enduml\n")
+	tree, err := csdf.ParseStep2("test.puml", "@startuml\nstate \"A\" as a\na : n ; N\n[*] --> a\na --> a : c?x ; @inputs(Jobs | n | x)\nnote as channels\n  channel c : X\nend note\n@enduml\n")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = coreio.LowerAccepting("test.puml", tree, coreio.NoLift, core.AllPostModes)
 
 	// Assert
 	if err == nil || !strings.Contains(err.Error(), "@inputs is written by the tools") {

@@ -466,6 +466,16 @@ s --> s : inc ; ; Inc
 			source: nextStateFunc,
 			want:   core.PostModeNextStateFunc,
 		},
+		"ReadBytesTree reads a diagram recording none in next-state-func": {
+			read:   readBytesTree,
+			source: "@startuml\nstate \"s\" as s\n[*] --> s\n@enduml\n",
+			want:   core.PostModeNextStateFunc,
+		},
+		"Read refuses a diagram recording none, naming the directive of predicate posts": {
+			read:    readTool,
+			source:  "@startuml\nstate \"s\" as s\n[*] --> s\n@enduml\n",
+			wantErr: "the diagram records no CSDF-POST-MODE, so it is in the post mode next-state-func, which this tool does not read yet: this tool reads every post as a predicate; a diagram in predicate posts says so by \"' CSDF-POST-MODE predicate\", which csdflint -rewrite writes",
+		},
 	}
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {
@@ -495,15 +505,15 @@ func TestReadRefusesAFamilyItCannotTellWhatAnInstanceIs(t *testing.T) {
 		source, want string
 	}{
 		"a map no state declares": {
-			source: "@startuml\nstate \"running\" as running {\n" + block + " {\n    state \"n\" as n\n    [*] --> n\n  }\n}\n[*] --> running\n@enduml\n",
+			source: "@startuml\nstate \"running\" as running {\n" + block + " {\n    state \"n\" as n\n    [*] --> n\n  }\n}\n[*] --> running\n' CSDF-POST-MODE predicate\n@enduml\n",
 			want:   "which no state declares",
 		},
 		"no block writing the local diagram": {
-			source: "@startuml\nstate \"running\" as running {\n  running : users ; UserId ⇸ User\n" + block + "\n}\n[*] --> running\n@enduml\n",
+			source: "@startuml\nstate \"running\" as running {\n  running : users ; UserId ⇸ User\n" + block + "\n}\n[*] --> running\n' CSDF-POST-MODE predicate\n@enduml\n",
 			want:   "no <<family>> block of users writes its local diagram",
 		},
 		"an edge between local states": {
-			source: "@startuml\nstate \"running\" as running {\n  running : users ; UserId ⇸ User\n" + block + " {\n    state \"n\" as n\n    state \"o\" as o\n    [*] --> n\n    n --> o : go\n  }\n}\n[*] --> running\n@enduml\n",
+			source: "@startuml\nstate \"running\" as running {\n  running : users ; UserId ⇸ User\n" + block + " {\n    state \"n\" as n\n    state \"o\" as o\n    [*] --> n\n    n --> o : go\n  }\n}\n[*] --> running\n' CSDF-POST-MODE predicate\n@enduml\n",
 			want:   "holds its local states, their variables, its start edge and its observation only",
 		},
 	}

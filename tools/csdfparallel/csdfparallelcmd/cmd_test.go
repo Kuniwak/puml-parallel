@@ -305,7 +305,7 @@ func expandedWith(s, m, p string) string {
 	return "@startuml\nstate \"" + s + "\" as " + s + " {\n  " + s + " : " + m + " ; K ⇸ V\n" +
 		"  state \"" + m + " : (k : K) ⇸ V\" as " + s + "Block <<family>> {\n" +
 		"    state \"" + p + "None\" as " + p + "None\n    state \"" + p + "On\" as " + p + "On\n    [*] --> " + p + "None\n  }\n}\n" +
-		"[*] --> " + s + "\n" + s + " --> " + s + " : tick" + p + "\n@enduml\n"
+		"[*] --> " + s + "\n" + s + " --> " + s + " : tick" + p + "\n' CSDF-POST-MODE predicate\n@enduml\n"
 }
 
 func TestNewMainFuncKeepsTheFamiliesOfBothSides(t *testing.T) {

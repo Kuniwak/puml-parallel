@@ -94,7 +94,7 @@ func TestBuild(t *testing.T) {
 		},
 		"a tau step before the event binds the values after it, and an unstable state refuses nothing": {
 			Diagram: "@startuml\nstate \"S0\" as s0\ns0 : n ; n\nstate \"S1\" as s1\ns1 : n ; n\nstate \"S2\" as s2\n" +
-				"[*] --> s0 : $n' = 0\ns0 --> s1 : tau ; $n > 0 ; @eq(n', n)\ns1 --> s2 : a ; $n > 1\n@enduml\n",
+				"[*] --> s0 : $n' = 0\ns0 --> s1 : tau ; $n > 0 ; @eq(n', n)\ns1 --> s2 : a ; $n > 1\n' CSDF-POST-MODE predicate\n@enduml\n",
 			Conditions: transtable.ConditionsFull,
 			Want: map[string][]string{
 				"s0 a": {
@@ -116,7 +116,7 @@ func TestBuild(t *testing.T) {
 		},
 		"a tau whose post binds a hidden field, read by the guard after it": {
 			Diagram: "@startuml\nstate \"S0\" as s0\ns0 : n ; n\nstate \"S1\" as s1\ns1 : n ; n\n[*] --> s0 : $n' = 0\n" +
-				"s0 --> s1 : tau ; ; @exists(k : n) (@eq(n', k))\ns1 --> s1 : a ; $n > 1\n@enduml\n",
+				"s0 --> s1 : tau ; ; @exists(k : n) (@eq(n', k))\ns1 --> s1 : a ; $n > 1\n' CSDF-POST-MODE predicate\n@enduml\n",
 			Conditions: transtable.ConditionsEnabling,
 			Want: map[string][]string{
 				"s0 a": {
@@ -133,7 +133,7 @@ func TestBuild(t *testing.T) {
 		},
 		"two edges of one column sending different values, each refused but where its value is sent": {
 			Diagram: "@startuml\nstate \"S0\" as s0\ns0 : n ; N\ns0 : m ; N\nstate \"S1\" as s1\nstate \"S2\" as s2\n[*] --> s0 : $n' = 0 ∧ $m' = 1\n" +
-				"s0 --> s1 : out!n ; g1\ns0 --> s2 : out!m ; g2\nnote as channels\n  channel out : N\nend note\n@enduml\n",
+				"s0 --> s1 : out!n ; g1\ns0 --> s2 : out!m ; g2\nnote as channels\n  channel out : N\nend note\n' CSDF-POST-MODE predicate\n@enduml\n",
 			Conditions: transtable.ConditionsFull,
 			Want: map[string][]string{
 				"s0 out!n2": {`["g1" ∧ n2 = n] → s1`, `["g2" ∧ n2 = m] → s2`, `[¬("g1" ∧ n2 = n) ∧ ¬("g2" ∧ n2 = m)] ×`},
@@ -142,7 +142,7 @@ func TestBuild(t *testing.T) {
 		},
 		"one shape in two states naming its field apart, the second over the first's name": {
 			Diagram: "@startuml\nstate \"S0\" as s0\nstate \"S1\" as s1\nstate \"S2\" as s2\ns2 : k ; k\n[*] --> s0\ns0 --> s1 : a?k\n" +
-				"s1 --> s2 : go ; ; $k' = 0\ns2 --> s2 : a?j ; $j < $k ; @eq(k', j)\nnote as channels\n  channel a : k\nend note\n@enduml\n",
+				"s1 --> s2 : go ; ; $k' = 0\ns2 --> s2 : a?j ; $j < $k ; @eq(k', j)\nnote as channels\n  channel a : k\nend note\n' CSDF-POST-MODE predicate\n@enduml\n",
 			Conditions: transtable.ConditionsEnabling,
 			Want: map[string][]string{
 				"s0 a?k2": {"→ s1"}, "s1 a?k2": {"×"},

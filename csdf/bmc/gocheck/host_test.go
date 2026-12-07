@@ -43,7 +43,7 @@ func TestHostAnswersNextOfADiagramWrittenWithMarkersAsOfItsBuiltins(t *testing.T
 	for name, clause := range map[string]string{"builtins": "@eq(n', 3)", "markers": "csdfbuiltin.Eq($n', csdfbuiltin.Int(3))"} {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			d, err := step2test.ReadBytes("test.puml", []byte("@startuml\n' CSDF-LANGUAGE go 2\nstate \"S\" as s0\ns0 : n ; Nat\n[*] --> s0 : "+clause+"\n@enduml\n"), coreio.NoLift)
+			d, err := step2test.ReadBytes("test.puml", []byte("@startuml\n' CSDF-LANGUAGE go 2\nstate \"S\" as s0\ns0 : n ; Nat\n[*] --> s0 : "+clause+"\n' CSDF-POST-MODE predicate\n@enduml\n"), coreio.NoLift)
 			if err != nil {
 				t.Fatal(err)
 			}
