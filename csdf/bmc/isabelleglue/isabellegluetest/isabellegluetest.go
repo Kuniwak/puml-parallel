@@ -4,7 +4,6 @@
 package isabellegluetest
 
 import (
-	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -13,6 +12,7 @@ import (
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/proverenv"
+	"github.com/Kuniwak/puml-parallel/v14/internal/gobuild"
 )
 
 var (
@@ -71,10 +71,8 @@ func build() (string, error) {
 	}
 	_, here, _, _ := runtime.Caller(0)
 	out := filepath.Join(dir, "glue")
-	cmd := exec.Command("go", "build", "-o", out, command)
-	cmd.Dir = filepath.Dir(here)
-	if msg, err := cmd.CombinedOutput(); err != nil {
-		return "", fmt.Errorf("go build: %w\n%s", err, msg)
+	if err := gobuild.Build(filepath.Dir(here), command, out); err != nil {
+		return "", err
 	}
 	return out, nil
 }

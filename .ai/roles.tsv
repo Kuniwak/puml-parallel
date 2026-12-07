@@ -97,6 +97,7 @@ internal/buildengine	command building the web page's engine for WebAssembly
 internal/buildscripts	command compiling the web pages' scripts from TypeScript
 internal/diagramtest	test comparison of diagrams by what they mean
 internal/examplemanifest	reader of an example directory's COMMANDS manifest
+internal/gobuild	builder of a Go command for a test to run
 internal/pythontest	locator of python3 for tests
 internal/rendercheck	tests rendering the hand-written global diagrams through PlantUML
 internal/rendersheet	draws every repository diagram, checks the drawings, and writes a review sheet
