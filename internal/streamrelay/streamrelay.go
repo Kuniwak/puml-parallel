@@ -7,7 +7,6 @@ import (
 	"errors"
 	"io"
 	"net"
-	"os"
 	"os/exec"
 	"strconv"
 )
@@ -16,17 +15,14 @@ import (
 // for the program cmd runs to connect back to, and Serves stdin and stdout
 // over that connection. Its result is cmd's exit status (ExitStatus), and
 // whether the program connected before it ended: a caller says what the
-// program wrote elsewhere only when it did not. The environment of cmd is
-// the process's when cmd.Env is nil.
+// program wrote elsewhere only when it did not. cmd.Env, which the
+// variable is added to, is the whole environment the program runs in.
 func Run(cmd *exec.Cmd, variable string, stdin io.Reader, stdout io.Writer) (int, bool, error) {
 	listener, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
 		return 0, false, err
 	}
 	defer listener.Close()
-	if cmd.Env == nil {
-		cmd.Env = os.Environ()
-	}
 	cmd.Env = append(cmd.Env, variable+"="+strconv.Itoa(listener.Addr().(*net.TCPAddr).Port))
 	if err := cmd.Start(); err != nil {
 		return 0, false, err
