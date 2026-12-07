@@ -18,6 +18,12 @@ import (
 type Options = tools.DefsOptions
 
 // NewParseOptionsFunc parses the options of the command of g.
+// NewCommandFunc composes the bundled glue g's command function, for its main package,
+// csdfhelp's registry and the tests.
+func NewCommandFunc(g csdfbmc.BundledGlue) cli.CommandFunc {
+	return tools.NewCommandFunc(NewParseOptionsFunc(g), NewMainFunc(g))
+}
+
 func NewParseOptionsFunc(g csdfbmc.BundledGlue) cli.ParseOptionsFunc[*Options] {
 	return func(args []string, inout *cli.ProcInout) (*Options, error) {
 		flags := flag.NewFlagSet(g.Name, flag.ContinueOnError)

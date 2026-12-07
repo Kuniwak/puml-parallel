@@ -8,19 +8,14 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/gluetest"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/leanglue/leangluetest"
-	"github.com/Kuniwak/puml-parallel/v14/tools"
 )
-
-func run(env map[string]string, stdin string, args ...string) (int, *cli.ProcInoutSpy) {
-	return cli.RunSpied(tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc()), env, stdin, args...)
-}
 
 func TestItRunsTheLeanGlueItFinds(t *testing.T) {
 	// Setup
 	env := map[string]string{"CSDF_LEAN_GLUE": leangluetest.Glue(t)}
 
 	// Execute
-	status, spy := run(env, gluetest.Hello)
+	status, spy := cli.RunSpied(NewCommandFunc(), env, gluetest.Hello)
 
 	// Assert
 	var answer struct {
@@ -49,7 +44,7 @@ func TestAGlueItCannotStartIsExit2BeforeHello(t *testing.T) {
 			env := map[string]string{"CSDF_LEAN_GLUE": tt.glue(t)}
 
 			// Execute
-			status, spy := run(env, gluetest.Hello, tt.args...)
+			status, spy := cli.RunSpied(NewCommandFunc(), env, gluetest.Hello, tt.args...)
 
 			// Assert
 			if status != 2 || spy.Stdout.String() != "" {

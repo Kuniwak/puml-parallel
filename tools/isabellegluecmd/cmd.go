@@ -25,6 +25,12 @@ const Summary = "Runs the proof glue of Isabelle, answering prelude and define w
 type Options = tools.DefsOptions
 
 // NewParseOptionsFunc parses the command's options.
+// NewCommandFunc composes csdfglue-isabelle's command function, for its main package,
+// csdfhelp's registry and the tests.
+func NewCommandFunc() cli.CommandFunc {
+	return tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())
+}
+
 func NewParseOptionsFunc() cli.ParseOptionsFunc[*Options] {
 	return func(args []string, inout *cli.ProcInout) (*Options, error) {
 		flags := flag.NewFlagSet(Name, flag.ContinueOnError)

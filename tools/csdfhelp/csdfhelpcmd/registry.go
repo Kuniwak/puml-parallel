@@ -211,23 +211,23 @@ func Registry() []toolsdoc.Entry {
 		entries = append(entries, toolsdoc.Entry{
 			Name:    g.Name,
 			Summary: g.Summary,
-			Run:     tools.NewCommandFunc(gluecmd.NewParseOptionsFunc(g), gluecmd.NewMainFunc(g)),
+			Run:     gluecmd.NewCommandFunc(g),
 		})
 	}
 	entries = append(entries, toolsdoc.Entry{
 		Name:    isabellegluecmd.Name,
 		Summary: isabellegluecmd.Summary,
-		Run:     tools.NewCommandFunc(isabellegluecmd.NewParseOptionsFunc(), isabellegluecmd.NewMainFunc()),
+		Run:     isabellegluecmd.NewCommandFunc(),
 	}, toolsdoc.Entry{
 		Name:    leangluecmd.Name,
 		Summary: leangluecmd.Summary,
-		Run:     tools.NewCommandFunc(leangluecmd.NewParseOptionsFunc(), leangluecmd.NewMainFunc()),
+		Run:     leangluecmd.NewCommandFunc(),
 	})
 	for _, language := range nlglue.Languages() {
 		entries = append(entries, toolsdoc.Entry{
 			Name:    nlgluecmd.Name(language),
 			Summary: nlgluecmd.Summary(language),
-			Run:     tools.NewCommandFunc(nlgluecmd.NewParseOptionsFunc(language), nlgluecmd.NewMainFunc(language)),
+			Run:     nlgluecmd.NewCommandFunc(language),
 		})
 	}
 	return append(entries, []toolsdoc.Entry{

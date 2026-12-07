@@ -7,13 +7,8 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/gluetest"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/nlglue"
-	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/Kuniwak/puml-parallel/v14/tools/nlgluecmd"
 )
-
-func run(language, stdin string, args ...string) (int, *cli.ProcInoutSpy) {
-	return cli.RunSpied(tools.NewCommandFunc(nlgluecmd.NewParseOptionsFunc(language), nlgluecmd.NewMainFunc(language)), map[string]string{}, stdin, args...)
-}
 
 func TestTheGlueRendersAConstructInItsLanguage(t *testing.T) {
 	tests := map[string]struct{ language, want string }{
@@ -24,7 +19,7 @@ func TestTheGlueRendersAConstructInItsLanguage(t *testing.T) {
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			status, spy := run(tt.language, gluetest.Hello+render)
+			status, spy := cli.RunSpied(nlgluecmd.NewCommandFunc(tt.language), map[string]string{}, gluetest.Hello+render)
 
 			// Assert
 			lines := strings.Split(strings.TrimSuffix(spy.Stdout.String(), "\n"), "\n")
@@ -55,7 +50,7 @@ func TestTheGlueSaysBeforeHello(t *testing.T) {
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			status, spy := run(tt.language, tt.stdin, tt.args...)
+			status, spy := cli.RunSpied(nlgluecmd.NewCommandFunc(tt.language), map[string]string{}, tt.stdin, tt.args...)
 
 			// Assert
 			if status != tt.wantStatus || spy.Stdout.String() != "" {

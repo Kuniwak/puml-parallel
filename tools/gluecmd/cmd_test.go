@@ -10,13 +10,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/gluetest"
 	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
 	"github.com/Kuniwak/puml-parallel/v14/internal/pythontest"
-	"github.com/Kuniwak/puml-parallel/v14/tools"
 )
-
-func run(t *testing.T, g csdfbmc.BundledGlue, env map[string]string, stdin string, args ...string) (int, *cli.ProcInoutSpy) {
-	t.Helper()
-	return cli.RunSpied(tools.NewCommandFunc(NewParseOptionsFunc(g), NewMainFunc(g)), env, stdin, args...)
-}
 
 func TestThePythonGlueEvaluatesAnAtomWithItsDEFS(t *testing.T) {
 	// Setup
@@ -28,7 +22,7 @@ func TestThePythonGlueEvaluatesAnAtomWithItsDEFS(t *testing.T) {
 	guard := `{"op": "guard", "atom": {"text": ["step(", ") == 2"], "holes": [0], "primed": [false]}, "values": [[1]]}` + "\n"
 
 	// Execute
-	status, spy := run(t, csdfbmc.GluePython, map[string]string{"CSDF_CACHE": t.TempDir()}, gluetest.Hello+guard, defs)
+	status, spy := cli.RunSpied(NewCommandFunc(csdfbmc.GluePython), map[string]string{"CSDF_CACHE": t.TempDir()}, gluetest.Hello+guard, defs)
 
 	// Assert
 	if status != 0 || !strings.HasSuffix(spy.Stdout.String(), `{"results": [true]}`+"\n") {
@@ -58,7 +52,7 @@ func TestDEFSRefusedAreExit2BeforeHello(t *testing.T) {
 			env := map[string]string{"CSDF_CACHE": t.TempDir()}
 
 			// Execute
-			status, spy := run(t, c.glue, env, gluetest.Hello, c.defs)
+			status, spy := cli.RunSpied(NewCommandFunc(c.glue), env, gluetest.Hello, c.defs)
 
 			// Assert
 			if status != 2 || spy.Stdout.String() != "" || !strings.Contains(spy.Stderr.String(), c.defs) {
@@ -88,7 +82,7 @@ func TestTheGlueSaysOfItsOptions(t *testing.T) {
 			env := map[string]string{"CSDF_CACHE": t.TempDir()}
 
 			// Execute
-			status, spy := run(t, tt.glue, env, tt.stdin, tt.args...)
+			status, spy := cli.RunSpied(NewCommandFunc(tt.glue), env, tt.stdin, tt.args...)
 
 			// Assert
 			if status != tt.wantStatus || spy.Stdout.String() != "" {
@@ -110,7 +104,7 @@ func TestAMissingInterpreterIsReportedWithExit2(t *testing.T) {
 	env := map[string]string{"CSDF_CACHE": t.TempDir(), "CSDF_PYTHON": "/no/such/python3"}
 
 	// Execute
-	status, spy := run(t, csdfbmc.GluePython, env, gluetest.Hello)
+	status, spy := cli.RunSpied(NewCommandFunc(csdfbmc.GluePython), env, gluetest.Hello)
 
 	// Assert
 	if status != 2 || !strings.Contains(spy.Stderr.String(), "/no/such/python3") {
