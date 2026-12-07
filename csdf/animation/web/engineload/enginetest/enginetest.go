@@ -1,6 +1,6 @@
 // Package enginetest stands in for the engine a test of a page would
-// otherwise build. It is apart from webtest, which package web's own tests
-// use, for it imports package web.
+// otherwise build. It imports package web, so package web's own tests
+// cannot use it.
 package enginetest
 
 import (

@@ -14,7 +14,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web/engineload"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web/engineload/enginetest"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web/scriptload"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web/webtest"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web/scriptload/scripttest"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/Kuniwak/puml-parallel/v14/usererr"
 	"github.com/google/go-cmp/cmp"
@@ -410,4 +410,4 @@ func TestMainCarriesTheGoGlueCompiledToWebAssembly(t *testing.T) {
 
 // fakeScripts gives stubs of the scripts of a page, which these tests do
 // not run.
-func fakeScripts(*Options) scriptload.Source { return webtest.Scripts(web.ScriptNames()) }
+func fakeScripts(*Options) scriptload.Source { return scripttest.Scripts(web.ScriptNames()) }

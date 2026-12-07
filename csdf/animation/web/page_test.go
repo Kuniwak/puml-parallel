@@ -12,7 +12,7 @@ import (
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/bmc"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web/webtest"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web/scriptload/scripttest"
 	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
 	"github.com/google/go-cmp/cmp"
 )
@@ -21,7 +21,7 @@ import (
 // not run.
 func stubScripts(t *testing.T) fs.FS {
 	t.Helper()
-	scripts, err := webtest.Scripts(ScriptNames())()
+	scripts, err := scripttest.Scripts(ScriptNames())()
 	if err != nil {
 		t.Fatal(err)
 	}
