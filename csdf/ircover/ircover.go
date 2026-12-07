@@ -49,10 +49,15 @@ func startKey(d *core.Diagram) cover.Key {
 	return cover.Key{Criterion: CriterionStartEnd, Item: item}
 }
 
-// endKey is the item of the end edges from src, named "src --> [*]": an
-// end edge records no line, so the end edges of a state are one item.
-func endKey(src string) cover.Key {
-	return cover.Key{Criterion: CriterionStartEnd, Item: src + " --> [*]"}
+// endKey is the item of the end edge e, the i-th of its diagram, named as
+// edgeKey names an edge: "src --> [*] (L<n>)", or "src --> [*] (#<i>)" for
+// an end edge no reader read.
+func endKey(e core.End, i int) cover.Key {
+	where := line(e.Line)
+	if e.Line == 0 {
+		where = fmt.Sprintf(" (#%d)", i)
+	}
+	return cover.Key{Criterion: CriterionStartEnd, Item: e.Src + " --> [*]" + where}
 }
 
 // line is " (L<n>)", where a reader read an edge, or nothing for one no
@@ -151,10 +156,8 @@ func (it *Items) Universe() []cover.Key { return it.universe }
 func universeOf(d *core.Diagram, edges []cover.Key) []cover.Key {
 	keys := slices.Clone(edges)
 	keys = append(keys, startKey(d))
-	for _, e := range d.Ends {
-		if k := endKey(e.Src); !slices.Contains(keys, k) {
-			keys = append(keys, k)
-		}
+	for i, e := range d.Ends {
+		keys = append(keys, endKey(e, i))
 	}
 	return append(keys, refusalKeys(d)...)
 }
@@ -343,8 +346,8 @@ func (it *Items) inUniverseOrder(keys []cover.Key, extra map[cover.Key]bool) []c
 	return out
 }
 
-// itemsOf are the items run covers: its edges, the start edge, and the end
-// edges of the state it ends in, which may end the run there.
+// itemsOf are the items run covers: its edges, the start edge, and every end
+// edge of the state it ends in, any of which may end the run there.
 func (it *Items) itemsOf(run tracechk.Path) map[cover.Key]bool {
 	items := map[cover.Key]bool{startKey(it.d): true}
 	last := it.d.Init
@@ -352,8 +355,10 @@ func (it *Items) itemsOf(run tracechk.Path) map[cover.Key]bool {
 		items[it.edgeKeyOf(e)] = true
 		last = e.Dst
 	}
-	if slices.ContainsFunc(it.d.Ends, func(e core.End) bool { return e.Src == last }) {
-		items[endKey(last)] = true
+	for i, e := range it.d.Ends {
+		if e.Src == last {
+			items[endKey(e, i)] = true
+		}
 	}
 	return items
 }

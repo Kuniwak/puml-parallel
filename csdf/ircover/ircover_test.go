@@ -15,6 +15,7 @@ import (
 const (
 	forked  = "@startuml\nstate \"A\" as A\nstate \"B\" as B\nstate \"C\" as C\n[*] --> A\nA --> B : p\nA --> C : p\nC --> A : tau\n@enduml\n"
 	ended   = "@startuml\nstate \"A\" as A\nstate \"B\" as B\nstate \"C\" as C\n[*] --> A\nA --> B : p\nB --> A : q\nA --> C : r\nC --> [*]\n@enduml\n"
+	twoEnds = "@startuml\nstate \"A\" as A\nstate \"C\" as C\n[*] --> A\nA --> C : r\nC --> [*]\nC --> [*]\n@enduml\n"
 	refuser = "@startuml\nstate \"A\" as A\nstate \"B\" as B\nstate \"C\" as C\n[*] --> A\nA --> B : in?k\nB --> C : tau\nC --> A : out\nC --> C : in?j\nnote as channels\n  channel in : Nat\nend note\n@enduml\n"
 )
 
@@ -40,12 +41,32 @@ func TestUniverse(t *testing.T) {
 				{Criterion: "edge", Item: "B --> A : q (L7)"},
 				{Criterion: "edge", Item: "A --> C : r (L8)"},
 				{Criterion: "start-end", Item: "[*] --> A (L5)"},
-				{Criterion: "start-end", Item: "C --> [*]"},
+				{Criterion: "start-end", Item: "C --> [*] (L9)"},
 				{Criterion: "refusal", Item: "A refuses q"},
 				{Criterion: "refusal", Item: "B refuses p"},
 				{Criterion: "refusal", Item: "B refuses r"},
 				{Criterion: "refusal", Item: "C refuses p"},
 				{Criterion: "refusal", Item: "C refuses q"},
+				{Criterion: "refusal", Item: "C refuses r"},
+			},
+		},
+		"each end edge is its own item, named by its line": {
+			Diagram: reading(twoEnds),
+			Want: []cover.Key{
+				{Criterion: "edge", Item: "A --> C : r (L5)"},
+				{Criterion: "start-end", Item: "[*] --> A (L4)"},
+				{Criterion: "start-end", Item: "C --> [*] (L6)"},
+				{Criterion: "start-end", Item: "C --> [*] (L7)"},
+				{Criterion: "refusal", Item: "C refuses r"},
+			},
+		},
+		"an end edge with no line is named by its index": {
+			Diagram: linelessEnds,
+			Want: []cover.Key{
+				{Criterion: "edge", Item: "A --> C : r (L5)"},
+				{Criterion: "start-end", Item: "[*] --> A (L4)"},
+				{Criterion: "start-end", Item: "C --> [*] (#0)"},
+				{Criterion: "start-end", Item: "C --> [*] (#1)"},
 				{Criterion: "refusal", Item: "C refuses r"},
 			},
 		},
@@ -99,6 +120,15 @@ func lineless(t *testing.T) *core.Diagram {
 	d.InitLine = 0
 	for i := range d.Edges {
 		d.Edges[i].Line = 0
+	}
+	return d
+}
+
+func linelessEnds(t *testing.T) *core.Diagram {
+	t.Helper()
+	d := step2test.MustRead(t, twoEnds)
+	for i := range d.Ends {
+		d.Ends[i].Line = 0
 	}
 	return d
 }
@@ -166,7 +196,18 @@ func TestRows(t *testing.T) {
 			WantRows: []cover.Row{
 				{Candidate: "t", Criterion: "edge", Item: "A --> C : r (L8)"},
 				{Candidate: "t", Criterion: "start-end", Item: "[*] --> A (L5)"},
-				{Candidate: "t", Criterion: "start-end", Item: "C --> [*]"},
+				{Candidate: "t", Criterion: "start-end", Item: "C --> [*] (L9)"},
+			},
+			WantOK: true,
+		},
+		"a run ending in a state covers each of its end edges, any of which may end it": {
+			Diagram: reading(twoEnds),
+			Trace:   []string{"r"},
+			WantRows: []cover.Row{
+				{Candidate: "t", Criterion: "edge", Item: "A --> C : r (L5)"},
+				{Candidate: "t", Criterion: "start-end", Item: "[*] --> A (L4)"},
+				{Candidate: "t", Criterion: "start-end", Item: "C --> [*] (L6)"},
+				{Candidate: "t", Criterion: "start-end", Item: "C --> [*] (L7)"},
 			},
 			WantOK: true,
 		},
@@ -454,7 +495,7 @@ func TestUncoveredAreTheItemsNoTraceCoversInTheOrderOfTheUniverse(t *testing.T) 
 		"no trace covers every item": {
 			Want: []cover.Key{{Criterion: "edge", Item: "A --> B : p (L6)"}, {Criterion: "edge", Item: "B --> A : q (L7)"},
 				{Criterion: "edge", Item: "A --> C : r (L8)"},
-				{Criterion: "start-end", Item: "[*] --> A (L5)"}, {Criterion: "start-end", Item: "C --> [*]"},
+				{Criterion: "start-end", Item: "[*] --> A (L5)"}, {Criterion: "start-end", Item: "C --> [*] (L9)"},
 				{Criterion: "refusal", Item: "A refuses q"}, {Criterion: "refusal", Item: "B refuses p"},
 				{Criterion: "refusal", Item: "B refuses r"}, {Criterion: "refusal", Item: "C refuses p"},
 				{Criterion: "refusal", Item: "C refuses q"}, {Criterion: "refusal", Item: "C refuses r"}},
