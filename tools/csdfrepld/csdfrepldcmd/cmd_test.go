@@ -7,8 +7,6 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/proto"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
 	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/Kuniwak/puml-parallel/v14/tools/lifttest"
@@ -16,21 +14,22 @@ import (
 
 func TestServiceOfShowsEachConjunctWrittenBackAsTheDiagramSpellsIt(t *testing.T) {
 	// Setup
-	opts := &Options{Common: &tools.CommonOptions{}}
-	var created, resp proto.Response
+	lift, spell, end := tools.Spelling(csdfbmc.GlueCommand{}, cli.SpyProcInout().New())
+	t.Cleanup(func() {
+		if err := end(); err != nil {
+			t.Error(err)
+		}
+	})
+	service := serviceOf(&Options{Common: &tools.CommonOptions{}}, lift, spell)
+	created := service.Handle(proto.Request{Command: proto.CommandSessionNew, Path: "d.puml", Content: []byte(lifttest.GoMarkers)})
+	if !created.OK {
+		t.Fatalf("session_new failed: %s", created.Error)
+	}
 
 	// Execute
-	err := tools.WithSpelling(csdfbmc.GlueCommand{}, cli.SpyProcInout().New(), func(lift coreio.Lift, spell core.Spell) error {
-		service := serviceOf(opts, lift, spell)
-		created = service.Handle(proto.Request{Command: proto.CommandSessionNew, Path: "d.puml", Content: []byte(lifttest.GoMarkers)})
-		resp = service.Handle(proto.Request{Command: proto.CommandRead, Session: created.Session})
-		return nil
-	})
+	resp := service.Handle(proto.Request{Command: proto.CommandRead, Session: created.Session})
 
 	// Assert
-	if err != nil || !created.OK {
-		t.Fatalf("session_new failed: %v %s", err, created.Error)
-	}
 	var view proto.View
 	if err := json.Unmarshal(resp.Data, &view); err != nil {
 		t.Fatal(err)
@@ -42,4 +41,6 @@ func TestServiceOfShowsEachConjunctWrittenBackAsTheDiagramSpellsIt(t *testing.T)
 	if !strings.Contains(resp.Output, "Post Condition:\n  "+want+"\n") {
 		t.Errorf("the value prompt does not show the post as the diagram writes it:\n%s", resp.Output)
 	}
+
+	// Teardown: t.Cleanup ends the glue the lift and the spell would start.
 }

@@ -47,25 +47,23 @@ func WithLift(g csdfbmc.GlueCommand, inout *cli.ProcInout, f func(coreio.Lift) e
 
 // WithSpelling runs f as WithLift does, with the spell that writes a
 // clause lifted so back as its diagram spells it, through the same glue
-// (csdfbmc.WithSpelling); a *rendering.Error ends the tool with exit 2,
-// naming the options that give a glue when none is given.
+// (Spelling); a *rendering.Error ends the tool with exit 2 (RenderingExit).
 func WithSpelling(g csdfbmc.GlueCommand, inout *cli.ProcInout, f func(coreio.Lift, core.Spell) error) error {
-	err := csdfbmc.WithSpelling(g, inout.Env, inout.Stderr, f)
-	if noGlue := (*csdfbmc.NoGlueError)(nil); errors.As(err, &noGlue) {
-		err = noGlueOptionsError{err: err}
-	}
-	return renderingExit(err)
+	lift, spell, end := Spelling(g, inout)
+	err := f(lift, spell)
+	return RenderingExit(errors.Join(err, end()))
 }
 
-// noGlueOptionsError is err, which refuses a diagram whose language no
-// glue is given for, naming the options that give one.
-type noGlueOptionsError struct{ err error }
-
-func (e noGlueOptionsError) Error() string {
-	return e.err.Error() + ": give -evaluator or -evaluator-module"
+// Spelling is the lift and the spell WithSpelling runs its function with,
+// and end, which ends the glue g names if they started it
+// (csdfbmc.Spelling); the glue is started, and asked for rendering, only
+// when a diagram recording a language other than go is met. A caller calls
+// end once it is done with both, and ends on what it and end fail with as
+// RenderingExit gives it, as WithSpelling does, a glue that fails ending it
+// with exit 2.
+func Spelling(g csdfbmc.GlueCommand, inout *cli.ProcInout) (lift coreio.Lift, spell core.Spell, end func() error) {
+	return csdfbmc.Spelling(g, inout.Env, inout.Stderr)
 }
-func (e noGlueOptionsError) Unwrap() error { return e.err }
-func (noGlueOptionsError) UserFacing()     {}
 
 // ReadBytesLifted is the diagram in raw as coreio.ReadBytes reads it, its
 // markers lifted as WithLift lifts them through the glue g names.

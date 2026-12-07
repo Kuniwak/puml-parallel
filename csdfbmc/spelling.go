@@ -13,44 +13,60 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/rendering"
 )
 
-// WithSpelling runs f with the lift that reads the markers of a diagram
+// WithSpelling runs f with the lift and the spell Spelling gives, and
+// ends the glue they started after f.
+func WithSpelling(g GlueCommand, env func(string) string, stderr io.Writer, f func(coreio.Lift, core.Spell) error) error {
+	lift, spell, end := Spelling(g, env, stderr)
+	return errors.Join(f(lift, spell), end())
+}
+
+// Spelling is the lift that reads the markers of a diagram
 // (gomarkers.LiftRecorded) and the spell that writes a clause lifted so
 // back as its diagram spells it (gomarkers.SpellRecorded): those of a
 // diagram recording the language go by the Go glue's table, in-process;
 // those of another language through the glue g names, started, reading
 // the environment by env and writing its standard error to stderr, and
-// asked for rendering, only when such a diagram is met, and ended after f
-// (docs/NO_BUILTIN_SYNTAX.md, Display). A glue not given, one that does
-// not start and one providing no rendering are a *rendering.Error.
-func WithSpelling(g GlueCommand, env func(string) string, stderr io.Writer, f func(coreio.Lift, core.Spell) error) error {
-	return WithSpellingBy(func(*core.Language) GlueCommand { return g }, env, stderr, f)
+// asked for rendering, only when such a diagram is met
+// (docs/NO_BUILTIN_SYNTAX.md, Display); and end, which ends the glue if
+// they started it, for a caller to call once it is done with both. A glue
+// not given, one that does not start and one providing no rendering are a
+// *rendering.Error.
+func Spelling(g GlueCommand, env func(string) string, stderr io.Writer) (lift coreio.Lift, spell core.Spell, end func() error) {
+	return SpellingBy(func(*core.Language) GlueCommand { return g }, env, stderr)
 }
 
 // GlueOf names the glue the markers of a diagram recording the language l,
 // other than go, are read through; the zero GlueCommand names none.
 type GlueOf func(l *core.Language) GlueCommand
 
-// WithSpellingBy runs f as WithSpelling does, the markers of a diagram
-// recording a language other than go read through the glue glueOf names
-// for it, each glue started once, when first needed.
+// WithSpellingBy runs f with the lift and the spell SpellingBy gives, and
+// ends the glues they started after f.
 func WithSpellingBy(glueOf GlueOf, env func(string) string, stderr io.Writer, f func(coreio.Lift, core.Spell) error) error {
+	lift, spell, end := SpellingBy(glueOf, env, stderr)
+	return errors.Join(f(lift, spell), end())
+}
+
+// SpellingBy is the lift and the spell Spelling gives, the markers of a
+// diagram recording a language other than go read through the glue glueOf
+// names for it, each glue started once, when first needed; and end, which
+// ends every glue they started.
+func SpellingBy(glueOf GlueOf, env func(string) string, stderr io.Writer) (lift coreio.Lift, spell core.Spell, end func() error) {
 	glues := &recordedGlues{glueOf: glueOf, env: env, stderr: stderr, started: map[GlueCommand]*recordedGlue{}}
-	lift := func(c clause.And, role core.Role, l *core.Language) (clause.And, error) {
+	lifted := func(c clause.And, role core.Role, l *core.Language) (clause.And, error) {
 		r, err := glues.rendering(l)
 		if err != nil {
 			return clause.And{}, err
 		}
 		return rendering.LiftWith(r)(c, role, l)
 	}
-	spell := func(c clause.And, role core.Role, l *core.Language) (clause.And, error) {
+	spelled := func(c clause.And, role core.Role, l *core.Language) (clause.And, error) {
 		r, err := glues.rendering(l)
 		if err != nil {
 			return clause.And{}, err
 		}
 		return rendering.SpellWith(r)(c, role, l)
 	}
-	err := f(gomarkers.LiftRecorded(lift), gomarkers.SpellRecorded(spell))
-	return errors.Join(err, glues.close())
+	return gomarkers.LiftRecorded(lifted), gomarkers.SpellRecorded(spelled), glues.close
 }
 
 // NoGlueError refuses a diagram recording Language, other than go, whose

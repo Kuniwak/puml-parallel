@@ -46,7 +46,8 @@ and Practice of Concurrency), as FDR explores it: a state for each process term
 it reaches, labelled with the term in CSPm, the state of a name labelled with
 the name; the marks of Creole a term may hold, the [[ of a renaming and a run of
 underscores, are escaped by ~, so that PlantUML draws the term as written. A τ, of |~|, of ;, of a hiding or of a side of a parallel
-terminating, is an edge on tau, and termination (✓) is the end edge; a term in
+terminating, is an edge on tau, and termination (✓) is the end edge, a ✓
+beside another step out being a tau edge into the state SKIP; a term in
 which a side of a parallel has terminated writes the side ✓. The definitions
 the process refers to follow, in a note for the reader inside a CSDF-IGNORE
 region. Refused: a name not defined, an event not declared, a channel CSDF

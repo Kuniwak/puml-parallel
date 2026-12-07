@@ -23,7 +23,9 @@ a_cut --> a : w
 a --> b : x
 b --> c : y ; ; $n' = 1
 c --> c : z ; ; $n' = $n
-c --> [*]
+state "done" as c_done
+c --> c_done : tau
+c_done --> [*]
 note as channels
   channel w
   channel x
@@ -41,9 +43,11 @@ end note
 state "B" as b
 state "C" as c
 c : n ; N
+state "done" as c_done
 b --> c : y ; ; $n' = 1
+c --> c_done : tau
 c --> c : z ; ; $n' = $n
-c --> [*]
+c_done --> [*]
 note as channels
   channel y
   channel z
@@ -101,12 +105,14 @@ a_cut : m ; N
 state "B" as b
 state "C" as c
 c : n ; N
+state "done" as c_done
 [*] --> a_cut : $m' = 0
 a --> b : x
 a_cut --> a : w
 b --> c : y ; ; $n' = 1
+c --> c_done : tau
 c --> c : z ; ; $n' = $n
-c --> [*]
+c_done --> [*]
 note as channels
   channel w
   channel x

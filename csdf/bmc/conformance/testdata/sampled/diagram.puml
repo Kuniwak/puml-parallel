@@ -13,7 +13,9 @@ stopped : n ; Count
 ' CSDF-LINT-DISABLE self-transition-repeatable A counter takes values until it stops.
 counting --> counting : set?v ; csdfbuiltin.Ne($v, $n) ∧ csdfbuiltin.Ne($n, csdfbuiltin.Int(2)) ; csdfbuiltin.Eq($n', $v)
 counting --> stopped : jump?v ; csdfbuiltin.Eq($n, csdfbuiltin.Int(2)) ∧ csdfbuiltin.Eq($v, csdfbuiltin.Int(5)) ; csdfbuiltin.Eq($n', $v)
-counting --> [*] : csdfbuiltin.Eq($n, csdfbuiltin.Int(0))
+state "done" as counting_done
+counting --> counting_done : tau ; csdfbuiltin.Eq($n, csdfbuiltin.Int(0))
+counting_done --> [*]
 
 note as channels
   channel set : Count

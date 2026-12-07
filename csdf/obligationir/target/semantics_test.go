@@ -25,8 +25,8 @@ func TestARefinementMeansWhatCSPSays(t *testing.T) {
 			Want: `(? ev:{ev. ev = Alphabet Ev_go \<and> (\<exists>(csdf_v_n_u27u::val). csdf_type_n csdf_v_n_u27u \<and> csdf_wf csdf_v_n_u27u \<and> ((\<not> (csdf_v_n = csdf_v_n)) \<and> csdf_v_n_u27u = csdf_v_n))} -> `,
 		},
 		"an end edge is SKIP when its guard holds, and STOP otherwise": {
-			Impl: "@startuml\nstate \"a\" as a\n[*] --> a\na --> a : go\na --> [*] : 終わってよい\n@enduml\n",
-			Want: "\n     [+]\n     (IF (csdf_atom__u7d42u_u308fu_u3063u_u3066u_u3088u_u3044u) THEN SKIP ELSE STOP)\"",
+			Impl: "@startuml\nstate \"a\" as a\nstate \"b\" as b\n[*] --> a\na --> b : go\nb --> [*] : 終わってよい\n@enduml\n",
+			Want: "\"procfun (I_b) =\n     (IF (csdf_atom__u7d42u_u308fu_u3063u_u3066u_u3088u_u3044u) THEN SKIP ELSE STOP)\"",
 		},
 	}
 	spec := "@startuml\nstate \"s\" as s\n[*] --> s\ns --> s : go\n@enduml\n"

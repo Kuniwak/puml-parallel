@@ -28,19 +28,21 @@ func written(t *testing.T) []struct {
 		{
 			name: "end edges from several states, as PlantUML writes them",
 			d: &core.Diagram{
-				States: []string{"a", "b"},
+				States: []string{"a", "b", "c"},
 				Vars:   map[string][]string{},
 				Init:   "a",
-				Edges:  []core.Edge{{Src: "a", Dst: "b", Event: core.Event{Channel: "e"}}},
-				Ends:   []core.End{{Src: "a"}, {Src: "b"}},
+				Edges:  []core.Edge{{Src: "a", Dst: "b", Event: core.Event{Channel: "e"}}, {Src: "a", Dst: "c", Event: core.Event{Channel: "f"}}},
+				Ends:   []core.End{{Src: "b"}, {Src: "c"}},
 			},
 			want: `@startuml
 state "a" as a
 state "b" as b
+state "c" as c
 [*] --> a
 a --> b : e
-a --> [*]
+a --> c : f
 b --> [*]
+c --> [*]
 @enduml
 `,
 		},
@@ -350,20 +352,20 @@ func TestReadOfWriteKeepsWhatPlantUMLWouldReadAsMarkup(t *testing.T) {
 		{
 			name: "an edge label that holds markup",
 			d: &core.Diagram{
-				States:   []string{"a"},
-				Vars:     map[string][]string{"a": {"x"}},
+				States:   []string{"a", "e"},
+				Vars:     map[string][]string{"a": {"x"}, "e": {"x"}},
 				Types:    map[string]types.Type{"x": types.Named("N")},
 				Init:     "a",
 				InitPost: mustParse(t, "-$x' = 1"),
-				Edges: []core.Edge{{Src: "a", Dst: "a", Event: core.Event{Channel: "b__c__d"},
+				Edges: []core.Edge{{Src: "a", Dst: "e", Event: core.Event{Channel: "b__c__d"},
 					Guard: mustParse(t, "f($x ** 2 ** 3)"), Post: mustParse(t, "g($x' // 2 // 3)")}},
-				Ends:    []core.End{{Src: "a", Guard: mustParse(t, "*$x")}},
+				Ends:    []core.End{{Src: "e", Guard: mustParse(t, "*$x")}},
 				Assumes: []core.Assumption{{ID: "fair", Text: "x ** 2 ** 3"}},
 			},
 			holds: []string{
 				"[*] --> a : &#45;$x' = 1\n",
-				"a --> a : b~__c__d ; f($x ~** 2 ** 3) ; g($x' ~// 2 // 3)\n",
-				"a --> [*] : &#42;$x\n",
+				"a --> e : b~__c__d ; f($x ~** 2 ** 3) ; g($x' ~// 2 // 3)\n",
+				"e --> [*] : &#42;$x\n",
 				"  assume x ~** 2 ** 3\n",
 			},
 		},

@@ -24,7 +24,9 @@ state "A" as a {
 }
 [*] --> a
 a --> a : e ; $x \@ 1 ; @exists(m : N) (@in(m, s))
-a --> [*] : @at(a, A)
+state "done" as a_done
+a --> a_done : tau ; @at(a, A)
+a_done --> [*]
 @enduml
 `,
 			want: []step2Use{
@@ -32,7 +34,7 @@ a --> [*] : @at(a, A)
 				{Line: 7, Construct: `\@`},
 				{Line: 7, Construct: "@exists"},
 				{Line: 7, Construct: "@in"},
-				{Line: 8, Construct: "@at"},
+				{Line: 9, Construct: "@at"},
 			},
 		},
 		"an escape of @ starting a conjunct, which the grammar of step 2 requires (boundary value)": {
