@@ -288,11 +288,7 @@ func (w *walk) run() (*report.Result, error) {
 			}
 		}
 		if len(nexts) == 0 {
-			ends, err := w.canEnd(s)
-			if err != nil {
-				return nil, err
-			}
-			if !ends {
+			if !w.canEnd(s) {
 				witness, err := w.boundWitness(s)
 				if err != nil {
 					return nil, err
@@ -598,11 +594,7 @@ func (w *walk) boundWitness(s value.State) (string, error) {
 	if w.wider == nil {
 		w.wider = walkOver(w.m, w.checks, w.side, Options{MaxStates: w.max, Env: w.env}, typeSet{types: w.checks.Types, wide: true}, w.leftOut)
 	}
-	ends, err := w.wider.canEnd(s)
-	if err != nil {
-		return "", err
-	}
-	if ends {
+	if w.wider.canEnd(s) {
 		return "the end edge", nil
 	}
 	sid, _, _ := w.parts(s)
@@ -618,16 +610,9 @@ func (w *walk) boundWitness(s value.State) (string, error) {
 	return "", nil
 }
 
-func (w *walk) canEnd(s value.State) (bool, error) {
-	sid, vars, _ := w.parts(s)
-	for _, e := range w.m.ends {
-		if e.src != sid {
-			continue
-		}
-		ok, err := w.ev.holds(e.guard, scope{before: w.before(sid, vars, nil)})
-		if err != nil || ok {
-			return ok, err
-		}
-	}
-	return false, nil
+// canEnd is whether s is in a state with an end edge, which has no guard
+// and is always taken.
+func (w *walk) canEnd(s value.State) bool {
+	sid, _, _ := w.parts(s)
+	return slices.ContainsFunc(w.m.ends, func(e end) bool { return e.src == sid })
 }

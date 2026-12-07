@@ -64,13 +64,13 @@ func TestEndsAloneWritesAnEndEdgeBesideOtherEdgesAsATauEdgeIntoAStateThatOnlyTer
 		done string
 		want *Diagram
 	}{
-		"done not held: written, labelled, the guard on the tau edge": {
+		"done not held: written, labelled": {
 			done: "done",
 			d: &Diagram{States: []string{"a", "b"}, Init: "a",
 				Edges: []Edge{{Src: "a", Dst: "b", Event: Event{Channel: "go"}}},
-				Ends:  []End{{Src: "a", Guard: mustParse(t, "$x < 1")}, {Src: "b"}}},
+				Ends:  []End{{Src: "a"}, {Src: "b"}}},
 			want: &Diagram{States: []string{"a", "b", "done"}, Init: "a", Labels: map[string]string{"done": "SKIP"},
-				Edges: []Edge{{Src: "a", Dst: "b", Event: Event{Channel: "go"}}, {Src: "a", Dst: "done", Event: Event{Channel: Tau}, Guard: mustParse(t, "$x < 1")}},
+				Edges: []Edge{{Src: "a", Dst: "b", Event: Event{Channel: "go"}}, {Src: "a", Dst: "done", Event: Event{Channel: Tau}}},
 				Ends:  []End{{Src: "b"}, {Src: "done"}}},
 		},
 		"done held, a state that only terminates: the tau edge into it": {

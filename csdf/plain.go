@@ -84,7 +84,7 @@ func Plain(tree *SyntaxTree) (*Diagram, error) {
 			d.Edges = append(d.Edges, PlainEdge(e))
 		case *EndEdgeSyntax:
 			ends = append(ends, e)
-			d.EndEdges = append(d.EndEdges, EndEdge{Src: StateID(e.Src), Guard: e.Guard(), Line: e.Line})
+			d.EndEdges = append(d.EndEdges, EndEdge{Src: StateID(e.Src), Line: e.Line})
 		case *NoteSyntax:
 			if err := plainNote(d, e, r); err != nil {
 				return nil, err

@@ -164,11 +164,7 @@ func (a *Adapted) LabelledTransitions(s model.State) ([]model.Labelled, error) {
 			sid, vars, ghosts := w.parts(t.state)
 			out = append(out, model.Labelled{Transition: model.Transition{Event: t.label, Next: model.State{Control: sid, Values: vars, Ghosts: ghosts}}, Edge: t.edge, Values: a.valuesOf(t)})
 		}
-		ends, err := w.canEnd(vs)
-		if err != nil {
-			return nil, fmt.Errorf("explore.Adapted.Transitions: %w", err)
-		}
-		if ends {
+		if w.canEnd(vs) {
 			out = append(out, model.Labelled{Transition: model.Transition{Event: model.Tick, Next: model.Terminated}, Edge: -1})
 		}
 		return out, nil

@@ -121,7 +121,7 @@ func terminating(d *Diagram) (*Diagram, string) {
 	out.Labels[done] = lts.Tick
 	out.Edges = slices.Clone(d.Edges)
 	for _, e := range d.Ends {
-		out.Edges = append(out.Edges, Edge{Src: e.Src, Dst: done, Event: Event{Channel: Tau}, Guard: e.Guard})
+		out.Edges = append(out.Edges, Edge{Src: e.Src, Dst: done, Event: Event{Channel: Tau}})
 	}
 	out.Ends = nil
 	return &out, done
@@ -218,11 +218,7 @@ func renamedApart(l, r *Diagram) *Diagram {
 		}
 		out.Edges[i] = e
 	}
-	out.Ends = make([]End, len(r.Ends))
-	for i, e := range r.Ends {
-		e.Guard = in(e.Guard, nil)
-		out.Ends[i] = e
-	}
+	out.Ends = slices.Clone(r.Ends)
 	return &out
 }
 

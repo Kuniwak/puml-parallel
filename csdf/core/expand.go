@@ -11,8 +11,7 @@ import (
 // Expand is the meaning of d (docs/CLAUSE_DESIGN.md): the graph without
 // state variables, over the values env gives. A label is the channel and
 // the values of the event's fields, joined by "."; an internal event is τ,
-// and an end edge whose guard holds is ✓, to a state where nothing happens
-// (SKIP).
+// and an end edge is ✓, to a state where nothing happens (SKIP).
 func Expand(d *Diagram, env Env) (*lts.LTS, error) {
 	if err := d.wellFormed(); err != nil {
 		return nil, fmt.Errorf("core.Expand: %w", err)
@@ -81,14 +80,6 @@ func (x *expander) step(out *lts.LTS, cur lts.State) error {
 	n := x.nodes[cur]
 	for _, e := range x.d.Ends {
 		if e.Src != n.state {
-			continue
-		}
-		ev := evaluator{env: x.env, families: x.families, val: valuation{before: n.vars}}
-		ok, err := ev.holds(e.Guard, nil)
-		if err != nil {
-			return fmt.Errorf("%s --> [*]: the guard: %w", e.Src, err)
-		}
-		if !ok {
 			continue
 		}
 		if x.terminated < 0 {

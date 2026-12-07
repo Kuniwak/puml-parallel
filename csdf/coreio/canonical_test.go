@@ -40,18 +40,17 @@ func TestCanonicalOrdersStatesAndEdgesAsTheOldToolsPrinted(t *testing.T) {
 	}
 }
 
-func TestCanonicalOrdersTheEndEdgesBySourceThenGuard(t *testing.T) {
+func TestCanonicalOrdersTheEndEdgesBySource(t *testing.T) {
 	// Setup
 	d := &core.Diagram{
 		States: []string{"a", "b"},
 		Init:   "a",
 		Ends: []core.End{
-			{Src: "b"},
-			{Src: "a", Guard: mustParse(t, "$v < 2")},
-			{Src: "a", Guard: mustParse(t, "$v < 1")},
+			{Src: "b", Line: 5},
+			{Src: "a", Line: 6},
 		},
 	}
-	want := []core.End{d.Ends[2], d.Ends[1], d.Ends[0]}
+	want := []core.End{d.Ends[1], d.Ends[0]}
 
 	// Execute
 	got, err := coreio.Canonical(d)

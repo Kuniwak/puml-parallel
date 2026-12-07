@@ -1570,14 +1570,13 @@ the columns, as the TSV does; `result` is `goto` with `state`, `terminate` or
 `true`, `false`, `atom` (with `name`, `quoted` and `args`), `not`, `and`,
 `or`, `implies` (with `operands`), `exists` or `forall` (with `vars` and
 `operands`). Whether an atom is a guard or a postcondition is told by what it
-is applied to: a guard reads two variables, or one for an end edge, and a
-postcondition three. The lists of the table, of a row and of a cell are
-lists, never `null`, even when empty; in a tree, a field its `op` has no use
-for is absent, and so are the `args` of an atom applied to nothing and a
-`quoted` that is false. Columns are told apart by `kind`, so no event clashes
-with one, and `-expr-mode` does not apply. The encoding carries no version of
-its own: like the rest of the output, it is that of the `csdftranstable`
-release, as `-version` prints it.
+is applied to: a guard reads two variables and a postcondition three. The
+lists of the table, of a row and of a cell are lists, never `null`, even when
+empty; in a tree, a field its `op` has no use for is absent, and so are the
+`args` of an atom applied to nothing and a `quoted` that is false. Columns
+are told apart by `kind`, so no event clashes with one, and `-expr-mode` does
+not apply. The encoding carries no version of its own: like the rest of the
+output, it is that of the `csdftranstable` release, as `-version` prints it.
 
 The table rests on one premise: every postcondition admits some values after
 its step, whatever the parameters and the values before. Under it an edge is
@@ -1693,27 +1692,26 @@ by the index of its first edge alone, and covers every edge of the group: the
 
 ## Finding witnesses
 
-The program of a model `csdfiremit` writes (see
-[Bounded model checking](#bounded-model-checking)) finds, with
-`--witness DIR`, a shortest trace covering each edge and each end of the
-diagram, the candidates of `csdfcoverselect`. It explores the model
-breadth first within `--max-states`, with `--jobs` as for the report, and
-keeps for each edge the trace that first takes it and for each state with
-an end edge the trace that first reaches it, holding the end's guard, by a
-visible event last (or none): shortest in steps, ties broken by the order
-of exploration, alike with any `--jobs`. A witness of a `tau` edge goes on
-to the visible event that first follows it after `tau` steps alone, since
-`csdfircover traces` counts no step after a trace's last event, nor an end
-reached by `tau` steps after it. It writes them under DIR, new or empty, as
-trace TSVs of the column `event`: `start.tsv`, the empty trace,
-`edge-I.tsv` for the edge of index I of the IR and `end-S.tsv` for the end
-at the state S, and prints their paths as a TSV of the column `path`,
-which `csdfircover traces` reads by `-traces -`. An event is written as
-`csdftracechk` reads it, `channel?v!w`, with the value of each field; a
-value an event cannot hold, holding `?` or `!`, is refused with exit
-status 2. An edge no explored state takes, a `tau` edge no visible event
-follows and an end reached by `tau` steps only are warned of on stderr,
-the exit status still 0.
+The program of a model `csdfiremit` writes (see [Bounded model
+checking](#bounded-model-checking)) finds, with `--witness DIR`, a shortest
+trace covering each edge and each end of the diagram, the candidates of
+`csdfcoverselect`. It explores the model breadth first within
+`--max-states`, with `--jobs` as for the report, and keeps for each edge
+the trace that first takes it and for each state with an end edge the trace
+that first reaches it, by a visible event last (or none): shortest in
+steps, ties broken by the order of exploration, alike with any `--jobs`. A
+witness of a `tau` edge goes on to the visible event that first follows it
+after `tau` steps alone, since `csdfircover traces` counts no step after a
+trace's last event, nor an end reached by `tau` steps after it. It writes
+them under DIR, new or empty, as trace TSVs of the column `event`:
+`start.tsv`, the empty trace, `edge-I.tsv` for the edge of index I of the
+IR and `end-S.tsv` for the end at the state S, and prints their paths as a
+TSV of the column `path`, which `csdfircover traces` reads by `-traces -`.
+An event is written as `csdftracechk` reads it, `channel?v!w`, with the
+value of each field; a value an event cannot hold, holding `?` or `!`, is
+refused with exit status 2. An edge no explored state takes, a `tau` edge
+no visible event follows and an end reached by `tau` steps only are warned
+of on stderr, the exit status still 0.
 
 ```console
 $ ./model/check --witness w --max-states 100000 | csdfircover traces d.json -traces - \
@@ -2126,23 +2124,22 @@ states apart by, so a total that grows without bound is cut by
 of its fields. `SYMMETRIC` lists the types whose values `--symmetry` may
 rename.
 
-The walk is breadth-first over (control state, valuation, ghosts) triples, up to
-`--max-states`. It reports every reachable state with no enabled transition and
-no end edge whose guard holds as a deadlock, with the trace that reached it,
-and every cycle of `tau` transitions among the reachable states as a tau
-cycle. With `--avoid EVENT` it also reports every cycle among the reachable
-states that never performs that event: under a fairness assumption written
-as a finite bound (a resend count in the types), such a cycle is a run that
-never gets to the event, which is the livelock the `assume` note was about.
-It also reports every (state, event) where the guard held but the post
-admitted no successor ("post admits no successor"), which counts for the
-exit status only as a deadlock it leaves. Findings of one shape are reported
-once, with their count and the shortest trace: deadlocks by control state
-and the event that led there, broken invariants by invariant and control
-state, cycles by the control states they run through, empty posts by event.
-`--all` lists every finding; `--first` stops the walk at the first deadlock
-or broken invariant (cycles need the whole space and are then not looked
-for).
+The walk is breadth-first over (control state, valuation, ghosts) triples, up
+to `--max-states`. It reports every reachable state with no enabled transition
+and no end edge as a deadlock, with the trace that reached it, and every cycle
+of `tau` transitions among the reachable states as a tau cycle. With `--avoid
+EVENT` it also reports every cycle among the reachable states that never
+performs that event: under a fairness assumption written as a finite bound (a
+resend count in the types), such a cycle is a run that never gets to the event,
+which is the livelock the `assume` note was about. It also reports every
+(state, event) where the guard held but the post admitted no successor ("post
+admits no successor"), which counts for the exit status only as a deadlock it
+leaves. Findings of one shape are reported once, with their count and the
+shortest trace: deadlocks by control state and the event that led there, broken
+invariants by invariant and control state, cycles by the control states they
+run through, empty posts by event. `--all` lists every finding; `--first` stops
+the walk at the first deadlock or broken invariant (cycles need the whole space
+and are then not looked for).
 
 A finite bound can end a run the diagram would go on with: once every ID of
 a finite type is used up, nothing is enabled, though a fresh ID would be.
@@ -2906,14 +2903,14 @@ keeps the value the guard says it holds before; one neither given nor
 kept is refused, since nothing chooses its value. The stubs of an edge the
 expansion made, which has no line, are named after its channel.
 
-An end edge whose guard holds offers `Tick`, ✓, and the process returns
-once it happens, as `SKIP` does. Every parallel synchronises on ✓, whatever
-its set, and no hiding hides it, so a tree terminates once all its
-processes do, and the environment takes part in it too: it waits for the
-end with `env.Choose(Offer{Channel: Tick})`. In CSP a process may also
-terminate alone, by an internal step, and leave the others blocked on an
-event they share; the program never takes that step, but waits for every
-process to offer ✓ at once, which is a refinement of the CSP meaning.
+An end edge offers `Tick`, ✓, and the process returns once it happens, as
+`SKIP` does. Every parallel synchronises on ✓, whatever its set, and no
+hiding hides it, so a tree terminates once all its processes do, and the
+environment takes part in it too: it waits for the end with
+`env.Choose(Offer{Channel: Tick})`. In CSP a process may also terminate
+alone, by an internal step, and leave the others blocked on an event they
+share; the program never takes that step, but waits for every process to
+offer ✓ at once, which is a refinement of the CSP meaning.
 
 A field of a hidden channel that no process under the hiding is sure to
 fix, by sending it on every edge of the channel while it takes part in

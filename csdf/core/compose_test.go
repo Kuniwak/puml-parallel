@@ -298,10 +298,6 @@ func TestComposeTerminatesAsCSPDoesOnceBothSidesHave(t *testing.T) {
 		{"one side terminating alone may deadlock the other", orSkip, thenSkip, handLTS(tr{0, "a", 1}, tr{0, lts.Tau, 2})},
 		{"✓ happens once both sides have terminated", skip, bThenSkip, handLTS(tr{0, "b", 1}, tr{1, lts.Tick, 2})},
 		{"a side that never terminates keeps ✓ from happening", skip, oneState(t, "x", nil, "", loop(t, "x", ev("b"), "", "")), handLTS(tr{0, "b", 0})},
-		// Each side terminates once its own n is on; the right side's n is
-		// renamed in its end edge too.
-		{"a state variable both sides hold is two variables in end edges too", switchUntilOn(t, "a", "onA"), switchUntilOn(t, "b", "onB"),
-			handLTS(tr{0, "onA", 1}, tr{0, "onB", 2}, tr{1, "onB", 3}, tr{2, "onA", 3}, tr{3, lts.Tick, 4})},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -325,13 +321,6 @@ func TestComposeTerminatesAsCSPDoesOnceBothSidesHave(t *testing.T) {
 			}
 		})
 	}
-}
-
-// switchUntilOn turns its n on by on, once, and then may terminate.
-func switchUntilOn(t *testing.T, state, on string) *Diagram {
-	d := oneState(t, state, []string{"n"}, "$n' = 0", loop(t, state, ev(on), "$n = 0", "$n' = 1"))
-	d.Ends = []End{{Src: state, Guard: mustParse(t, "$n = 1")}}
-	return d
 }
 
 func TestComposeMovesTheBlocksOfEachFamilyToThePairsOfItsStates(t *testing.T) {

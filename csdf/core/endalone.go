@@ -75,11 +75,12 @@ func (e *EndGuardError) Error() string {
 }
 
 // EndsAlone is d with each end edge from a state with another edge out
-// written as a tau edge, the end edge's guard on it, after the last edge
-// out of its state, into the state done, whose end edge it is (docs/CLAUSE_DESIGN.md, termination). When d holds
-// done, done is a state with an end edge and no edge out, and is refused
-// otherwise; when d does not, done is written, labelled label, with an end
-// edge of its own. d itself when no end edge is beside other edges.
+// written as a tau edge, after the last edge out of its state, into the
+// state done, whose end edge it is (docs/CLAUSE_DESIGN.md, termination).
+// When d holds done, done is a state with an end edge and no edge out, and
+// is refused otherwise; when d does not, done is written, labelled label,
+// with an end edge of its own. d itself when no end edge is beside other
+// edges.
 func EndsAlone(d *Diagram, done, label string) (*Diagram, error) {
 	srcs := Sources(d.Edges, Edge.Source)
 	var ends, beside []End
@@ -106,7 +107,7 @@ func EndsAlone(d *Diagram, done, label string) (*Diagram, error) {
 		}
 		for _, end := range beside {
 			if end.Src == e.Src {
-				out.Edges = append(out.Edges, Edge{Src: end.Src, Dst: done, Event: Event{Channel: Tau}, Guard: end.Guard})
+				out.Edges = append(out.Edges, Edge{Src: end.Src, Dst: done, Event: Event{Channel: Tau}})
 			}
 		}
 	}

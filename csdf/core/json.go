@@ -633,11 +633,7 @@ func diagramDocOf(d *Diagram) (DiagramDoc, error) {
 		doc.Edges = append(doc.Edges, ed)
 	}
 	for _, e := range d.Ends {
-		guard, err := formulaDocsOf(e.Guard)
-		if err != nil {
-			return DiagramDoc{}, fmt.Errorf("the end edge from %s: %w", e.Src, err)
-		}
-		doc.Ends = append(doc.Ends, EndDoc{Src: e.Src, Guard: guard, Line: e.Line})
+		doc.Ends = append(doc.Ends, EndDoc{Src: e.Src, Guard: []FormulaDoc{}, Line: e.Line})
 	}
 	for _, a := range d.Assumes {
 		doc.Assumes = append(doc.Assumes, AssumptionDoc{ID: a.ID, Text: a.Text})
@@ -718,11 +714,10 @@ func (doc DiagramDoc) diagram() (*Diagram, error) {
 		d.Edges = append(d.Edges, e)
 	}
 	for _, ed := range doc.Ends {
-		guard, err := formulaOfDocs(ed.Guard)
-		if err != nil {
-			return nil, fmt.Errorf("the end edge from %s: %w", ed.Src, err)
+		if len(ed.Guard) > 0 {
+			return nil, &EndGuardError{End: EndName(ed.Src), State: ed.Src}
 		}
-		d.Ends = append(d.Ends, End{Src: ed.Src, Guard: guard, Line: ed.Line})
+		d.Ends = append(d.Ends, End{Src: ed.Src, Line: ed.Line})
 	}
 	for _, a := range doc.Assumes {
 		d.Assumes = append(d.Assumes, Assumption{ID: a.ID, Text: a.Text})

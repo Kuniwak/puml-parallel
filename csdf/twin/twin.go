@@ -148,10 +148,6 @@ func WithClauses(d, other *core.Diagram, name string) (*core.Diagram, error) {
 	for i := range out.Edges {
 		out.Edges[i].Guard, out.Edges[i].Post = other.Edges[pairs[i]].Guard, other.Edges[pairs[i]].Post
 	}
-	out.Ends = slices.Clone(d.Ends)
-	for i := range out.Ends {
-		out.Ends[i].Guard = other.Ends[i].Guard
-	}
 	return &out, nil
 }
 

@@ -58,25 +58,25 @@ const (
 )
 
 // Decorate is source, the text tree is the syntax tree of and d the
-// diagram read from, with the label of each edge, the start edge and each
-// end edge decorated, and each variable a state declares coloured, every
-// line in its place; an error when a clause cannot be spelled in w, when d
-// has an edge, a start edge or an end edge on a line where tree writes none
-// of its kind, or when tree places a label where source has none
+// diagram read from, with the label of each edge and the start edge
+// decorated, and each variable a state declares coloured, every line in
+// its place; an error when a clause cannot be spelled in w, when d has an
+// edge or a start edge on a line where tree writes none of its kind, or
+// when tree places a label where source has none
 // (csdf.Span.Rewrite). A label is written again
 // where the parser read it begin, up to the end of the line its element
 // ends on, the lines a block comment in it ran on to left blank; an element
 // that writes no label, and a line the parser does not read, in a
-// CSDF-IGNORE region, are left as they are, and the start edge, an edge or
-// an end edge of d on line 0, one a tool made rather than read, is written
-// nowhere. d is
+// CSDF-IGNORE region, are left as they are, and the start edge or an edge
+// of d on line 0, one a tool made rather than read, is written nowhere. An
+// end edge has no label (docs/CLAUSE_DESIGN.md) and is left as it is. d is
 // read with its markers lifted (docs/NO_BUILTIN_SYNTAX.md): an edge's
 // variables kept are read from its post, and every other conjunct of its
 // clauses is drawn on a line of its own as spell writes it back, as the
 // diagram spells it (Display).
 func Decorate(source string, tree *csdf.SyntaxTree, d *core.Diagram, w Words, spell core.Spell) (string, error) {
 	lines := strings.Split(source, "\n")
-	starts, edges, ends := labelsOf[*csdf.StartEdgeSyntax](tree), labelsOf[*csdf.EdgeSyntax](tree), labelsOf[*csdf.EndEdgeSyntax](tree)
+	starts, edges := labelsOf[*csdf.StartEdgeSyntax](tree), labelsOf[*csdf.EdgeSyntax](tree)
 	relabel := func(labels map[int]*csdf.Span, what string, line int, label string, err error) error {
 		if err != nil {
 			return fmt.Errorf("decorate.Decorate: line %d: %w", line, err)
@@ -105,12 +105,6 @@ func Decorate(source string, tree *csdf.SyntaxTree, d *core.Diagram, w Words, sp
 		}
 		label, err := block(w, &e.Event, e.Src, e.Dst, d.Vars, e.Guard, e.Post, kept, spell, d.Language)
 		if err := relabel(edges, "edge", e.Line, label, err); err != nil {
-			return "", err
-		}
-	}
-	for _, end := range d.Ends {
-		label, err := block(w, nil, end.Src, "", d.Vars, end.Guard, clause.And{}, nil, spell, d.Language)
-		if err := relabel(ends, "end edge", end.Line, label, err); err != nil {
 			return "", err
 		}
 	}
@@ -155,9 +149,9 @@ func declared(name, typ string) string {
 }
 
 // block is the decorated label of an edge from src to dst on ev (none for
-// the start and the end edges), with guard and post, whose conjuncts spell
-// writes back as the language l, the diagram's, spells them, and the
-// variables kept besides those post keeps.
+// the start edge), with guard and post, whose conjuncts spell writes back
+// as the language l, the diagram's, spells them, and the variables kept
+// besides those post keeps.
 func block(w Words, ev *core.Event, src, dst string, vars map[string][]string, guard, post clause.And, kept []string, spell core.Spell, l *core.Language) (string, error) {
 	n := names{vars: map[string]bool{}, fields: map[string]bool{}}
 	for _, st := range []string{src, dst} {
