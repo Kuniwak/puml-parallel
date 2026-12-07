@@ -217,12 +217,13 @@ interface Ctx {
   proseOfEdge(src: string, index: number): ProseClauses | null;
   proseOfEnd(src: string, index: number): ProseClauses | null;
   proseOfPending(pending: Pending): ProseClauses | null;
-  clauseRows(keys: ClauseKey[], formal: FormalClauses, written: ProseClauses | null, names: Names | null): [string, string | Node][];
+  clauseRows(keys: ClauseKey[], formal: FormalClauses, written: ProseClauses | null, marking: Marking): [string, string | Node][];
   namesOf(vars: string[], event?: string | null): Names;
+  markingOf(names: Names): Marking;
   origin(dollar: string, name: string, primed: string | undefined, names: Names): string;
-  markedLines(lines: Conjunct[], names: Names | null, and: string): HTMLElement;
+  markedLines(lines: Conjunct[], marking: Marking, lead: Lead): HTMLElement;
   markedName(name: string, from: string): HTMLElement;
-  markedNames(vars: string[], names: Names): HTMLElement;
+  markedNames(vars: string[]): HTMLElement;
   formalClauses(keys: ClauseKey[], formal: FormalClauses, written: ProseClauses | null): HTMLElement | null;
   stateVars(state: { values?: { name: string }[] }): string[];
 
@@ -418,7 +419,7 @@ interface Placed {
 }
 
 type ViewsParts = Pick<Ctx, "setView" | "renderViews" | "focusLines">;
-type ClausesParts = Pick<Ctx, "clause" | "shownProse" | "proseOfEdge" | "proseOfEnd" | "proseOfPending" | "clauseRows" | "namesOf" | "origin" | "markedLines" | "markedName" | "markedNames" | "formalClauses" | "stateVars">;
+type ClausesParts = Pick<Ctx, "clause" | "shownProse" | "proseOfEdge" | "proseOfEnd" | "proseOfPending" | "clauseRows" | "namesOf" | "markingOf" | "origin" | "markedLines" | "markedName" | "markedNames" | "formalClauses" | "stateVars">;
 
 // ClauseKey names a clause of an edge.
 type ClauseKey = "guard" | "post";
@@ -431,6 +432,16 @@ interface FormalClauses {
   post?: string;
   post_frame?: Frame;
 }
+
+// Marking is how a clause's text and a list of variables are shown: the
+// names in them marked (markingOf), or as they are (UNMARKED).
+interface Marking {
+  text(into: HTMLElement, text: string): HTMLElement;
+  vars(vars: string[]): string | Node;
+}
+
+// Lead is what leads a conjunct of a clause after the first.
+type Lead = () => Node[];
 
 // Names are the names a clause may mention: the state variables and the
 // fields of the event.
