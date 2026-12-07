@@ -358,7 +358,7 @@ func (it *Items) inUniverseOrder(keys []cover.Key, extra map[cover.Key]bool) []c
 func (it *Items) itemsOf(run tracechk.Path) map[cover.Key]bool {
 	items := map[cover.Key]bool{startKey(it.d): true}
 	for _, e := range run {
-		if e.Dst == core.Omega {
+		if tracechk.Terminates(e) {
 			items[it.endKeyOf(e)] = true
 			continue
 		}

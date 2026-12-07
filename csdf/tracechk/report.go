@@ -469,7 +469,7 @@ func writePathTable(sb *strings.Builder, d *core.Diagram, path Path) error {
 
 	fmt.Fprintf(sb, "- after step 0: %s (%s)\n", d.Init, valuesOf(d, d.Init, 0))
 	for i, e := range path {
-		if terminates(e) {
+		if Terminates(e) {
 			continue
 		}
 		fmt.Fprintf(sb, "- after step %d: %s (%s)\n", i+1, e.Dst, valuesOf(d, e.Dst, i+1))
@@ -489,21 +489,16 @@ func edgeCells(e core.Edge) (string, error) {
 		return "", err
 	}
 	dst := e.Dst
-	if terminates(e) {
+	if Terminates(e) {
 		dst = core.Pseudo
 	}
 	return fmt.Sprintf("`%s --> %s`%s | %s | %s", e.Src, dst, line(e.Line), guard, post), nil
 }
 
-// terminates says whether e is an end edge, which Graph reads as ✓ into
-// core.Omega: a report writes it as drawn, Src --> [*], names no state after
-// it, and it has no clause, so it adds none to a path.
-func terminates(e core.Edge) bool { return e.Dst == core.Omega }
-
 // enabled is when e is enabled (obligation.Enabled): always, for an end
-// edge, which has no guard (terminates).
+// edge, which has no guard (Terminates).
 func enabled(d *core.Diagram, e core.Edge) (logic.Formula, error) {
-	if terminates(e) {
+	if Terminates(e) {
 		return logic.True, nil
 	}
 	return obligation.Enabled(*d, e)
@@ -663,7 +658,7 @@ func (r run) pathClauses(d *core.Diagram, path Path) (logic.Formula, error) {
 	}
 	conjuncts := []logic.Formula{start}
 	for i, e := range path {
-		if terminates(e) {
+		if Terminates(e) {
 			continue
 		}
 		step, err := obligation.Step(*d, e)

@@ -16,6 +16,11 @@ import (
 // refuses ✓.
 type Graph map[string][]core.Edge
 
+// Terminates says whether e is the ✓ edge of an end edge in a Graph, into
+// core.Omega: a report writes it as drawn, Src --> [*], names no state after
+// it, and it has no clause.
+func Terminates(e core.Edge) bool { return e.Dst == core.Omega }
+
 // GraphOf is the graph of d.
 func GraphOf(d *core.Diagram) Graph {
 	g := Graph{}
