@@ -53,28 +53,30 @@ Decision
 
 A tool names a glue in exactly two ways:
 
-- `-evaluator CMD`: a glue a tool renders and lifts the constructs
-  through, evaluates atoms through, and asks the checks of; csdfirbmc spells
-  it `--evaluator CMD`;
-- `-prover CMD`: a proof glue an obligation tool asks for its prelude and
-  definitions (`prelude`, `define`).
+- `-evaluator LANG=CMD`: the glue of the language LANG a tool renders
+  and lifts the constructs through, evaluates atoms through, and asks
+  the checks of; csdfirbmc spells it `--evaluator LANG=CMD`;
+- `-prover LANG=CMD`: the proof glue of the language LANG an obligation
+  tool asks for its prelude and definitions (`prelude`, `define`).
 
-CMD is a command line, split into words as a shell splits them but
-without a shell. Each option may be given more than once. A tool starts
-every glue given and reads the `language` of its hello; it uses, for a
-diagram, the glue whose language is the diagram's `CSDF-LANGUAGE`, and
-for a prose version, the glue of the language that version records (its
-`CSDF-LANGUAGE`; `-prose LANG` names the language the page is shown in,
-not a glue; whether LANG must equal the language the version records is
-outside this record). Two glues of one language among all those given to
-one option, needed by the run or not, are refused with exit 2, naming
-the language; a glue of a language the run does not need is started, its
-hello checked, and not asked anything else. A language the run needs
-that no glue given serves is served by its default glue (Default glues).
-A glue given that fails before it answers hello is refused with exit 2,
-naming its command line, its standard error, which is the tool's, saying
-why. `-prover` chooses the same way, by the language of the target
-(`-target isabelle` uses the proof glue whose language is `isabelle`).
+LANG is a language (below) and CMD a command line, split into words as
+a shell splits them but without a shell. A word without `=`, a glue
+named with no language, is refused with exit 2. Each option may be given
+more than once, once for each language: one LANG given twice to one
+option is refused with exit 2, naming the language. A tool uses, for a
+diagram, the glue given for the diagram's `CSDF-LANGUAGE`, and for a
+prose version, the glue given for the language that version records
+(its `CSDF-LANGUAGE`; `-prose LANG` names the language the page is shown
+in, not a glue; whether LANG must equal the language the version
+records is outside this record). It starts a glue given when the run
+first needs its language, and starts none for a language the run does
+not need. A glue whose hello reports a language other than the LANG it
+was given for is refused with exit 2, naming both; so is one that fails
+before it answers hello, naming its command line, its standard error,
+which is the tool's, saying why. A language the run needs that no glue
+is given for is served by its default glue (Default glues). `-prover`
+chooses the same way, by the language of the target (`-target isabelle`
+uses the proof glue given for `isabelle`).
 
 No tool takes `-prose-evaluator`, `-prose-evaluator-module`,
 `-evaluator-go`, `-evaluator-module`, `-prover-module`, `-python`,
@@ -89,7 +91,7 @@ Drivers): they name a built model, not a glue, so the list of the
 options removed is unchanged.
 
 ```console
-$ csdfreplweb -evaluator 'csdfglue-python csdf-defs.py' -evaluator csdfglue-ja \
+$ csdfreplweb -evaluator 'python=csdfglue-python csdf-defs.py' -evaluator ja=csdfglue-ja \
     -prose ja=a.ja.puml a.puml > a.html
 $ csdfreplweb -prose ja=a.ja.puml a.puml > a.html
 ```
@@ -113,8 +115,8 @@ $ csdfreplweb -model-worker model/wasm -prose ja=a.ja.puml a.puml > a.html
 The default glue of a language LANG is the command `csdfglue-LANG` found
 on the PATH, started with no argument. A tool starts it for a language
 the run needs, one that a diagram it reads records or a prose version
-records (`-evaluator`) or that `-target` names (`-prover`), that no glue
-given to the option serves. It starts the default glue when it first
+records (`-evaluator`) or that `-target` names (`-prover`), for which no glue
+is given to the option. It starts the default glue when it first
 meets the language, and keeps it, for every diagram of that language, to
 the end of the run, as it keeps a glue given; it starts none for a
 language the run does not need. A default glue is the option's: a run
@@ -126,15 +128,17 @@ answers hello, or whose hello reports a language other than LANG is
 refused with exit 2, naming the language and the command looked for. A
 diagram that records no language has no default glue: a tool that needs
 a glue to read it refuses it with exit 2, saying to record the language
-by `csdflint -rewrite`. For such a diagram `-rewrite` needs its glue
-given by `-evaluator`, and writes the glue's `CSDF-LANGUAGE` whether or
-not it writes a marker; for a diagram recording a language it takes the
+by `csdflint -rewrite`. For such a diagram `-rewrite` needs one glue
+given by `-evaluator`, and writes the `CSDF-LANGUAGE` of its LANG,
+whether or not it writes a marker, refusing two or more glues given with
+exit 2, which leave the language to write undecided; for a diagram
+recording a language it takes the
 default glue of that language as any tool does
 (docs/NO_BUILTIN_SYNTAX.md, The language of a CSDF).
 
-So a glue given to `-evaluator` or `-prover` takes the place of the
-default glue of the language its hello reports, and of no other; the
-defaults of the other languages stay. No option turns a default glue
+So a glue given to `-evaluator` or `-prover` for LANG takes the place of
+the default glue of LANG, and of no other; the defaults of the other
+languages stay. No option turns a default glue
 off, and none is needed: a default glue is started only for a language
 the run needs, which no glue given serves, and without it the run is
 refused.
@@ -160,7 +164,17 @@ allowed (Definitions), not from its command line alone.
 
 A language, wherever it is read (a `CSDF-LANGUAGE` directive, a glue's
 hello, `-prose LANG`, `-target`), is a word matching
-`[a-z0-9][a-z0-9-]*`; any other is refused with exit 2.
+`[a-z0-9][a-z0-9-]*`; any other is refused with exit 2. The LANG of
+`-evaluator` and `-prover` is such a word too.
+
+Rationale for LANG=CMD. A glue's language is the user's to say, on the
+command line, not the tool's to learn from the glue: a glue chosen by
+the language its hello reports, given for one language but reporting
+another, would leave that language to its default glue without a word,
+the glue given unused. With the language written beside the glue, a
+mismatch is refused, and a tool starts only the glues of the languages
+the run needs, not every glue given to learn its language.
+`-prose-evaluator LANG=CMD` named a glue so before this record.
 
 **Security.** The command name is made of the language a CSDF records,
 which is the file's text. The grammar above leaves it no path
@@ -230,9 +244,9 @@ glue of a third party is a command speaking the protocol, named by the
 same convention, and is given to the tools as the bundled ones are:
 
 ```console
-$ csdfparallel -evaluator 'csdfglue-python defs.py' a.puml b.puml
-$ csdfirbmc printer.json checks.json --evaluator 'csdfglue-go defs.go'
-$ csdflivelockfree -target isabelle -prover 'csdfglue-isabelle defs.thy' a.puml
+$ csdfparallel -evaluator 'python=csdfglue-python defs.py' a.puml b.puml
+$ csdfirbmc printer.json checks.json --evaluator 'go=csdfglue-go defs.go'
+$ csdflivelockfree -target isabelle -prover 'isabelle=csdfglue-isabelle defs.thy' a.puml
 $ csdfpromote local.puml global.puml
 ```
 
@@ -307,7 +321,7 @@ in its help; no tool knows it. A DEFS of another name, or more than one
 file, is given as the glue's arguments, and a glue given arguments reads
 no file of the convention; so a run with no definitions where the file
 of the convention exists gives an empty file, as
-`-evaluator 'csdfglue-python /dev/null'`. Below, "without DEFS" means a
+`-evaluator 'python=csdfglue-python /dev/null'`. Below, "without DEFS" means a
 glue having no DEFS, neither given nor found.
 
 #### Allowing the file of the convention
@@ -750,7 +764,7 @@ csdf/bmc/godriver). csdfglue-python will gain `emit` and a driver of
 Python (planned), its files a Python package of the same shape:
 
 ```console
-$ csdfiremit -evaluator 'csdfglue-go defs.go' -o model printer.json checks.json
+$ csdfiremit -evaluator 'go=csdfglue-go defs.go' -o model printer.json checks.json
 $ (cd model && go build -o check .) && ./model/check
 ```
 
@@ -911,7 +925,7 @@ createGlue(options) -> Promise<{handle(request, signal?) -> Promise<answer>, clo
 ```
 
 whose requests and answers are the protocol's JSON. csdfreplweb takes
-its glues by `-evaluator CMD`, as every tool does, starts each, asks
+its glues by `-evaluator LANG=CMD`, as every tool does, starts each, asks
 `web` when it builds the page, and bundles the files returned, unread,
 into its static output; the page runs each module in a Web Worker. The
 page stays files a static host such as GitHub Pages serves, with no
@@ -958,27 +972,27 @@ the tutorial and the examples give each removed spelling its replacement:
 
 | Removed | Written instead |
 |---|---|
-| `-evaluator-go` | `-evaluator csdfglue-go` |
-| `-evaluator-module "csdfbmc.python_glue defs.py"` with `-python P` | `-evaluator 'csdfglue-python defs.py'` with `CSDF_PYTHON=P` |
-| `-evaluator-module "csdfbmc.nl_glue ja"` | `-evaluator csdfglue-ja` |
-| `-prose-evaluator LANG=CMD`, `-prose-evaluator-module LANG=MODULE` | another `-evaluator CMD`, its glue's language LANG |
-| `-prover-module "csdfbmc.prover_glue isabelle defs.py"` | `-prover 'csdfglue-isabelle defs.thy'`, the definitions moved into the theory text |
-| `csdfirbmc go DIAGRAM DEFS-DIR MODULE-DIR` | `csdfiremit -evaluator 'csdfglue-go DEFS-DIR/*.go' -o DIR DIAGRAM checks.json`, then `go build` in DIR |
+| `-evaluator-go` | `-evaluator go=csdfglue-go` |
+| `-evaluator-module "csdfbmc.python_glue defs.py"` with `-python P` | `-evaluator 'python=csdfglue-python defs.py'` with `CSDF_PYTHON=P` |
+| `-evaluator-module "csdfbmc.nl_glue ja"` | `-evaluator ja=csdfglue-ja` |
+| `-prose-evaluator LANG=CMD`, `-prose-evaluator-module LANG=MODULE` | another `-evaluator LANG=CMD`, its glue's language LANG |
+| `-prover-module "csdfbmc.prover_glue isabelle defs.py"` | `-prover 'isabelle=csdfglue-isabelle defs.thy'`, the definitions moved into the theory text |
+| `csdfirbmc go DIAGRAM DEFS-DIR MODULE-DIR` | `csdfiremit -evaluator 'go=csdfglue-go DEFS-DIR/*.go' -o DIR DIAGRAM checks.json`, then `go build` in DIR |
 | a checks module `checks.py` | `checks.json` and the functions it names in the DEFS |
 | `CSDFBMC_PYTHON`, `CSDFBMC_GO`, `CSDFBMC_CACHE` | `CSDF_PYTHON`, `CSDF_GO`, `CSDF_CACHE` |
-| csdfreplweb `-go-defs`, `-go-module`, `-go-cache` | `-evaluator 'csdfglue-go DEFS.go...'` |
-| csdfreplweb `-pyodide URL` | `-evaluator 'csdfglue-python --pyodide URL defs.py'` |
+| csdfreplweb `-go-defs`, `-go-module`, `-go-cache` | `-evaluator 'go=csdfglue-go DEFS.go...'` |
+| csdfreplweb `-pyodide URL` | `-evaluator 'python=csdfglue-python --pyodide URL defs.py'` |
 
 `-python` of csdflivelockfree and csdfrefinement, which ran both of their
 glues, goes with the rest.
 
-A replacement `-evaluator CMD` or `-prover CMD` is left out when CMD is
+A replacement `-evaluator LANG=CMD` or `-prover LANG=CMD` is left out when CMD is
 `csdfglue-LANG` of the language the diagram records (for `-prover`, the
 language `-target` names) and its DEFS, if any, is the file of the
 convention, allowed (Default glues, Definitions). A `csdfglue-NAME`
 given or started with no argument reads the file of its convention when
 the current directory holds one, which the removed spelling did not:
-`-evaluator-go` read no definitions, while `-evaluator csdfglue-go`
+`-evaluator-go` read no definitions, while `-evaluator go=csdfglue-go`
 compiles `csdf-defs.go` if it is there and allowed, and refuses the run
 with exit 2 if it is there and not allowed.
 

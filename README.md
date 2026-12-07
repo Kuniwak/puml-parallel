@@ -37,7 +37,7 @@ expands each subcommand's own help.
 ## Usage
 
 ```console
-$ csdfparallel (-evaluator-go | -evaluator CMD | -evaluator-module MODULE) [--sync channel1;channel2;...] <file1.puml> [file2.puml] ...
+$ csdfparallel (-evaluator-go | -evaluator LANG=CMD | -evaluator-module MODULE) [--sync channel1;channel2;...] <file1.puml> [file2.puml] ...
 ```
 
 ### Options
@@ -47,8 +47,8 @@ $ csdfparallel (-evaluator-go | -evaluator CMD | -evaluator-module MODULE) [--sy
   the glue's markers, recording its language
   ([NO_BUILTIN_SYNTAX.md](./docs/NO_BUILTIN_SYNTAX.md)). One is required:
   `csdfparallel`, `csdfhide` and `csdfpromote` exit 2 without one. From the
-  major release a glue is named only by `-evaluator CMD`, the bundled glues
-  being commands (`-evaluator csdfglue-go`, `-evaluator 'csdfglue-python
+  major release a glue is named only by `-evaluator LANG=CMD`, the bundled glues
+  being commands (`-evaluator go=csdfglue-go`, `-evaluator 'python=csdfglue-python
   defs.py'`), and `-evaluator-go` and `-evaluator-module` are removed
   ([docs/GLUE_COMMANDS.md](./docs/GLUE_COMMANDS.md)).
 - `--sync`: Semicolon-separated list of the channels to synchronise on (interface
@@ -253,8 +253,8 @@ declarations of the hidden channels are dropped. The result is printed as
 PlantUML.
 
 ```console
-$ csdfhide -evaluator csdfglue-en -channels 'showPurchasable' examples/csdfparallel/vending_machine.puml
-$ csdfparallel -evaluator csdfglue-en -sync 'insert;showAvailable;showPurchasable;choose;drop' examples/csdfparallel/user.puml examples/csdfparallel/vending_machine.puml | csdfhide -evaluator csdfglue-en -channels 'showAvailable;showPurchasable' -
+$ csdfhide -evaluator en=csdfglue-en -channels 'showPurchasable' examples/csdfparallel/vending_machine.puml
+$ csdfparallel -evaluator en=csdfglue-en -sync 'insert;showAvailable;showPurchasable;choose;drop' examples/csdfparallel/user.puml examples/csdfparallel/vending_machine.puml | csdfhide -evaluator en=csdfglue-en -channels 'showAvailable;showPurchasable' -
 ```
 
 Channels that do not occur in the diagram are ignored. A file argument, a `-`
@@ -273,8 +273,8 @@ state per map, a note per `sync` or `constrain` — so the hand-written global
 diagram still renders, and the picture shows the promotion.
 
 ```console
-$ csdfpromote -evaluator csdfglue-ja examples/csdfpromote/RECEIPTS.puml
-$ csdfpromote -evaluator csdfglue-ja -lint-only -Werror examples/csdfpromote/RECEIPTS.puml
+$ csdfpromote -evaluator ja=csdfglue-ja examples/csdfpromote/RECEIPTS.puml
+$ csdfpromote -evaluator ja=csdfglue-ja -lint-only -Werror examples/csdfpromote/RECEIPTS.puml
 ```
 
 Every predicate of the expansion is its clauses joined by the glue's `and`:
@@ -299,7 +299,7 @@ The PUML expansion is read by `csdflivelockfree`, `csdfrefinement`,
 `csdftracechk`, `csdffailurechk`, `csdftracesamp`, `csdfrefusals` and `csdftranstable`.
 
 ```console
-$ csdfpromote -evaluator csdfglue-ja -format json examples/csdfpromote/RECEIPTS.puml
+$ csdfpromote -evaluator ja=csdfglue-ja -format json examples/csdfpromote/RECEIPTS.puml
 ```
 
 #### Dropping maps
@@ -311,7 +311,7 @@ families and the variables of the maps `$drop` names, and every conjunct of
 a guard or a post whose arguments, at any depth, read one of them.
 
 ```console
-$ csdfpromote -evaluator csdfglue-ja -format json examples/csdfpromote/RECEIPTS.puml \
+$ csdfpromote -evaluator ja=csdfglue-ja -format json examples/csdfpromote/RECEIPTS.puml \
     | jq --argjson drop '["cycles"]' -f examples/csdfpromote/drop_maps.jq
 ```
 
@@ -340,8 +340,8 @@ on their shared channels, piped to `csdfhide -channels
 through a glue providing `rendering`.
 
 ```console
-$ csdfcompplantuml -evaluator csdfglue-en examples/csdfparallel/user_vending_machine_tree.json
-$ csdfcompplantuml -evaluator csdfglue-en -base examples/csdfparallel < examples/csdfparallel/user_vending_machine_tree.json
+$ csdfcompplantuml -evaluator en=csdfglue-en examples/csdfparallel/user_vending_machine_tree.json
+$ csdfcompplantuml -evaluator en=csdfglue-en -base examples/csdfparallel < examples/csdfparallel/user_vending_machine_tree.json
 ```
 
 ```json
@@ -396,8 +396,8 @@ name.
 instead they record the command that generated it:
 
 ```console
-$ csdfparallel -evaluator csdfglue-en -sync 'insert;showAvailable;showPurchasable;choose;drop' examples/csdfparallel/user.puml examples/csdfparallel/vending_machine.puml | head -1
-@startuml auto-generated-by: csdfparallel -evaluator csdfglue-en -sync 'insert;showAvailable;showPurchasable;choose;drop' examples/csdfparallel/user.puml examples/csdfparallel/vending_machine.puml
+$ csdfparallel -evaluator en=csdfglue-en -sync 'insert;showAvailable;showPurchasable;choose;drop' examples/csdfparallel/user.puml examples/csdfparallel/vending_machine.puml | head -1
+@startuml auto-generated-by: csdfparallel -evaluator en=csdfglue-en -sync 'insert;showAvailable;showPurchasable;choose;drop' examples/csdfparallel/user.puml examples/csdfparallel/vending_machine.puml
 ```
 
 Arguments are quoted the way a POSIX shell needs them, so the recorded line can
@@ -718,7 +718,7 @@ So a message says what is suspicious *and what would settle it*.
 
 No rule evaluates an atom: an atom is text a language interprets, and a rule
 concludes only what the builtins and the shape of a formula decide. Only when
-a glue is named (see bounded model checking), by `-evaluator CMD` or by
+a glue is named (see bounded model checking), by `-evaluator LANG=CMD` or by
 `-evaluator-module "MODULE ARGS..."` as csdfirbmc names them, does csdflint ask
 the language, and then without values: the rule `atom-not-in-language` asks
 the glue's `lint` whether it reads each atom of every guard and post, as
@@ -735,7 +735,7 @@ elaborating it (docs/GLUE_CAPABILITIES.md). Of a glue that does not answer
 other rule, and the rule `atom-language-unchecked` says, once per file holding
 atoms, that they are not checked; so it does given `-evaluator-go`, the Go
 glue's table in-process, which answers no `lint` (the go glue answering
-`lint` is the command `-evaluator csdfglue-go`). csdflint takes its glue by
+`lint` is the command `-evaluator go=csdfglue-go`). csdflint takes its glue by
 the options the composing tools share: one of `-evaluator-go`, `-evaluator`
 and `-evaluator-module`, two refused. A glue that cannot be started or fails on
 the way exits csdflint with status 2, since the atoms are then not all
@@ -862,7 +862,7 @@ language, is carried only by a glue of that language, and csdflint exits
 ```console
 $ csdflint -rewrite -evaluator-go old.puml
 $ csdflint -rewrite -evaluator-module csdfbmc.python_glue old.puml
-$ csdflint -rewrite -evaluator csdfglue-ja old.puml
+$ csdflint -rewrite -evaluator ja=csdfglue-ja old.puml
 ```
 
 ## Livelock freedom
@@ -887,7 +887,7 @@ $ csdflivelockfree examples/csdfparallel/vending_machine.puml
 $ csdflivelockfree -target lean examples/csdfparallel/vending_machine.puml
 $ csdflivelockfree -target isabelle examples/csdfparallel/vending_machine.puml
 $ csdfparallel -evaluator-go a.puml b.puml | csdflivelockfree -
-$ csdfpromote -evaluator csdfglue-ja examples/csdfpromote/RECEIPTS.puml | csdflivelockfree -evaluator csdfglue-ja -target lean -
+$ csdfpromote -evaluator ja=csdfglue-ja examples/csdfpromote/RECEIPTS.puml | csdflivelockfree -evaluator ja=csdfglue-ja -target lean -
 ```
 
 [examples/csdflivelockfree](./examples/csdflivelockfree) holds a countdown
@@ -915,7 +915,7 @@ the unrestricted theorem false even for a diagram that is livelock free. Isabell
 equivalent because `Reachable` is closed under `step`. When the diagram is structurally
 livelock free the obligation is already discharged, so only a note is emitted instead.
 
-Given a proof glue with `-prover COMMAND` or `-prover-module MODULE`, `csdflivelockfree`,
+Given a proof glue with `-prover LANG=COMMAND` or `-prover-module MODULE`, `csdflivelockfree`,
 `csdfrefinement` and `obligationirc` ask it, for `-target isabelle` or `lean`, for the
 definition of each atom, function and type of the environment (the `define` request of
 docs/GLUE_CAPABILITIES.md, Proving with atoms), and write `definition`/`def` in place of
@@ -933,7 +933,7 @@ parameters, and of a type by `null`. So `csdf_fn_next p1` is defined as `next p1
 the value type and its builtins are reserved; DEFS defines none of them:
 
 ```
-$ csdflivelockfree -target isabelle -prover 'csdfglue-isabelle defs.thy' a.puml
+$ csdflivelockfree -target isabelle -prover 'isabelle=csdfglue-isabelle defs.thy' a.puml
 ```
 
 csdfglue-lean runs the Lean glue, a program of Lean 4 that `go install` cannot ship.
@@ -943,7 +943,7 @@ it with `CSDF_LEAN_GLUE` (or put it on the PATH as `leanglue`):
 ```
 $ (cd csdf/bmc/leanglue && lake build)
 $ export CSDF_LEAN_GLUE=$PWD/csdf/bmc/leanglue/.lake/build/bin/leanglue
-$ csdflivelockfree -target lean -prover 'csdfglue-lean defs.lean' a.puml
+$ csdflivelockfree -target lean -prover 'lean=csdfglue-lean defs.lean' a.puml
 ```
 
 Given the checks data with `-checks checks.json` ([docs/GLUE_COMMANDS.md](docs/GLUE_COMMANDS.md),
@@ -1877,18 +1877,18 @@ witnesses (see [Finding witnesses](#finding-witnesses)), refusing every other op
 
 ```console
 $ csdfirbmc examples/csdfirbmc/printer_retry_go/printer_retry_go.json examples/csdfirbmc/printer_retry_go/checks.json \
-    --evaluator 'csdfglue-go examples/csdfirbmc/printer_retry_go/defs/defs.go' --max-states 100000
+    --evaluator 'go=csdfglue-go examples/csdfirbmc/printer_retry_go/defs/defs.go' --max-states 100000
 states: 2830
 ```
 
-`csdfiremit -evaluator CMD -o DIR DIAGRAM CHECKS` asks the glue CMD,
+`csdfiremit -evaluator LANG=CMD -o DIR DIAGRAM CHECKS` asks the glue CMD,
 whose language is the diagram's (a diagram recording none is read in it),
 for that model and writes its files under DIR, new or
 empty; the files are built with the language's own tools (docs/GLUE_COMMANDS.md,
 Emitted models):
 
 ```console
-$ csdfiremit -evaluator 'csdfglue-go examples/csdfirbmc/printer_retry_go/defs/defs.go' -o model \
+$ csdfiremit -evaluator 'go=csdfglue-go examples/csdfirbmc/printer_retry_go/defs/defs.go' -o model \
     examples/csdfirbmc/printer_retry_go/printer_retry_go.json examples/csdfirbmc/printer_retry_go/checks.json
 $ (cd model && go build -o check .) && ./model/check --max-states 100000 | head -c 40
 {"states": 2830, "truncated": false, "bo
@@ -1929,7 +1929,7 @@ none of them. An instance of a family reaches a glue as the map of its
 fields: its local state is a position, which only the construct `at` reads.
 Atoms must be pure: the checker asks about an atom once per list of values.
 `csdfbmc/protocol.py` states the protocol in full. Anyone may add a language
-by writing a glue; `--evaluator CMD` starts it, and `--evaluator-module
+by writing a glue; `--evaluator LANG=CMD` starts it, and `--evaluator-module
 MODULE` loads a glue written in Python in-process, with no round trip. One of
 the two is needed. Protocol 1, which named clauses and asked `analyse` and
 `beyond`, is no longer spoken.
@@ -2189,7 +2189,7 @@ allows is still a witness. What csdfirbmc cannot check is that the values
 `beyond` are values of the real type: that is the user's to keep, as it is
 that the sample is.
 
-`csdfirbmc next <diagram.json> <checks.py> (--evaluator CMD | --evaluator-module
+`csdfirbmc next <diagram.json> <checks.py> (--evaluator LANG=CMD | --evaluator-module
 MODULE) (--initial | --state JSON --edge N)` answers what a REPL asks at a
 value prompt — the values the clauses admit for the start state, or after the
 N-th outgoing edge of a runtime state — which `csdfrepl -checks` and
@@ -2316,7 +2316,7 @@ one absent. The Go driver of an emitted model takes no `--cone`: run
 `csdfircone` before emitting the model.
 
 ```console
-$ csdfircone -evaluator 'csdfglue-go defs.go' checks.json < d.json > coned.json
+$ csdfircone -evaluator 'go=csdfglue-go defs.go' checks.json < d.json > coned.json
 ```
 
 A reduction keeps the findings, not their counts: the walk reports the
@@ -2615,7 +2615,7 @@ State: 印刷中
 ...
 ```
 
-With `-checks CHECKS.py` and a glue (`-evaluator CMD` or `-evaluator-module
+With `-checks CHECKS.py` and a glue (`-evaluator LANG=CMD` or `-evaluator-module
 MODULE`), every value prompt also asks `csdfirbmc` (on the PATH or beside the
 binary) what values the clauses admit for the pending transition, shows them
 numbered, and takes `#N` in place of the values. The checker reads the diagram
