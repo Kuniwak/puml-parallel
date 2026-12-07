@@ -552,6 +552,11 @@ It takes a glue by `-evaluator-go`, `-evaluator` or `-evaluator-module`
 (one of them, as the composing tools take it); the markers of a diagram
 recording `go` are read by the Go glue's table, those of another language
 by the glue `-evaluator` or `-evaluator-module` names.
+A plain diagram recording `' CSDF-POST-MODE next-state-func` is decorated
+too ([NEXT_STATE_FUNCTIONS.md](./docs/NEXT_STATE_FUNCTIONS.md)): a post,
+a next-state function, is printed on the change line as the diagram writes
+it, and an omitted post, the identity on the variables of the edge's
+target, as those variables kept.
 
 A diagram holding promotion directives has the edges it writes itself
 decorated and its `!include` lines left. `-includes DIR` writes each local
@@ -781,7 +786,8 @@ self-transition's post keeps its guard: that is a judgement of values, and
 no glue can make it from the syntax of the atoms.
 
 A diagram recording `' CSDF-POST-MODE next-state-func` is read by
-csdflint alone; every other tool refuses it. There a post is a next-state
+csdflint, and drawn by csdfdecorate (above); every other tool refuses it.
+There a post is a next-state
 function, which returns the states after the step
 ([NEXT_STATE_FUNCTIONS.md](./docs/NEXT_STATE_FUNCTIONS.md)), and the rules
 judge it so: `post-leaves-variable-free` reports no free variable, since a
