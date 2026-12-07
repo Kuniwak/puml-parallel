@@ -20,7 +20,8 @@ var ErrGlueSpelled = errors.New("an any_value has no spelling of its own; a glue
 // builtin and no ∃. A
 // bound variable is printed with its hint unless that would capture a free
 // variable or an enclosing binder's name; then with a fresh name. A formula
-// that is not well formed is an error.
+// that is not well formed is an error. An apply is written as its atom:
+// its hints are the lines of its edge, which the writer of a diagram writes.
 func Print(f Formula) (string, error) {
 	if err := shaped(f); err != nil {
 		return "", fmt.Errorf("clause.Print: %w", err)
@@ -53,7 +54,7 @@ func NeedsStep2(f Formula) (bool, error) {
 			needs = needs || n
 		}
 		return needs, nil
-	case Atom:
+	case Atom, Apply:
 		return false, nil
 	case Builtin, Exists:
 		return true, nil
@@ -117,6 +118,8 @@ func (pr *printer) conjunct(f Formula, after rune) (string, error) {
 		return pr.builtin(f)
 	case Atom:
 		return pr.atom(f, after)
+	case Apply:
+		return pr.atom(f.Post, after)
 	case AnyValue:
 		return "", fmt.Errorf("clause.Print: %w", ErrGlueSpelled)
 	}
