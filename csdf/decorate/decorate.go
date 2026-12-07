@@ -254,7 +254,7 @@ func variable(v clause.Free, w Words, n names) string {
 	}
 	s := coloured(v.Name)
 	if o := origin(v.Name, v.Primed, w, n); o != "" {
-		s += "<size:9>" + creole.Colour(originColour, o) + "</size>"
+		s += creole.Size(9, creole.Colour(originColour, o))
 	}
 	return s
 }
