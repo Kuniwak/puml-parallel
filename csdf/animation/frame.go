@@ -8,11 +8,10 @@ import (
 )
 
 // Frame is a post split for people: the variables its conjuncts @eq(x', x),
-// either way round, keep, and the rest of its conjuncts as ClauseText writes them (Rest) and a conjunct to
-// a line (RestLines), those written back as the diagram spells them when a
+// either way round, keep, and the rest of its conjuncts a conjunct to a
+// line (RestLines), those written back as the diagram spells them when a
 // Display gives them (docs/NO_BUILTIN_SYNTAX.md, Display).
 type Frame struct {
-	Rest      string   `json:"rest"`
 	RestLines []string `json:"rest_lines,omitempty"`
 	Unchanged []string `json:"unchanged,omitempty"`
 }
@@ -20,7 +19,7 @@ type Frame struct {
 // FrameOf is post split into its Frame, conjuncts of nested ∧ included.
 func FrameOf(post clause.And) Frame {
 	unchanged, rest := SplitFrame(post)
-	return Frame{Rest: ClauseText(rest), RestLines: ClauseLines(rest), Unchanged: unchanged}
+	return Frame{RestLines: ClauseLines(rest), Unchanged: unchanged}
 }
 
 // SplitFrame is post split as FrameOf splits it: the variables kept, and the

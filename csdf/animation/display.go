@@ -30,8 +30,7 @@ type EdgeLines struct {
 // DisplayOf is the Display of d, a diagram with its markers lifted, whose
 // clauses spell writes back in the language d records: the lines of each
 // guard, written back, and of the rest of each post once its frame is read
-// from it (SplitFrame), written back; the rest's text as ClauseText writes
-// it, as the other texts of a view are. An error names the line of the
+// from it (SplitFrame), written back. An error names the line of the
 // clause spell cannot write back.
 func DisplayOf(d *core.Diagram, spell core.Spell) (*Display, error) {
 	lines := func(c clause.And, role core.Role, line int) ([]string, error) {
@@ -47,7 +46,7 @@ func DisplayOf(d *core.Diagram, spell core.Spell) (*Display, error) {
 		if err != nil {
 			return Frame{}, err
 		}
-		return Frame{Rest: ClauseText(rest), RestLines: restLines, Unchanged: unchanged}, nil
+		return Frame{RestLines: restLines, Unchanged: unchanged}, nil
 	}
 	init, err := frame(d.InitPost, d.InitLine)
 	if err != nil {

@@ -43,7 +43,6 @@ interface EngineState {
 // Frame says what a post leaves of the variables: the rest of it, the
 // variables it keeps, and the rows every display tool shows them in.
 interface Frame {
-  rest: string;
   rest_lines?: string[];
   unchanged?: string[];
   rows: FrameRow[];
