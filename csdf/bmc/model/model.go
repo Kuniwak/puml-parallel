@@ -56,7 +56,7 @@ func (t Transition) Follow() (State, bool) { return t.Next, t.Event != Tick }
 
 // Model is the parts of a model: the three of the labelled transition
 // system, its initial states, its transitioner and its inputter, the
-// names of its ghosts, which a report prints, and the further parts,
+// layout of its states, and the further parts,
 // each of which a model having nothing of answers empty. Each part
 // answers a list, its order the order of exploration. Every part is safe
 // for concurrent use: a driver asks them from several goroutines at
@@ -64,8 +64,8 @@ func (t Transition) Follow() (State, bool) { return t.Next, t.Event != Tick }
 // alone. WithEnvironment is the exception: a driver asks it once, before
 // any other part.
 type Model interface {
-	// Ghosts are the names of the ghosts of a state, in order.
-	Ghosts() []string
+	// Schema is the layout of a state: the names of its ghosts.
+	Schema() Schema
 	// Initial are the states the diagram starts in.
 	Initial() ([]State, error)
 	// Transitions are the pairs out of s, τ and ✓ among them; an edge
@@ -108,6 +108,12 @@ func WithoutEnvironment(m Model, env map[string]bool) (Model, error) {
 		return m, nil
 	}
 	return nil, fmt.Errorf("the model has no function of the environment %s", quoted.List(slices.Sorted(maps.Keys(env))))
+}
+
+// Schema is the layout of a state of a model: the names of its ghosts,
+// in the order of the checks data, which a report prints.
+type Schema struct {
+	Ghosts []string
 }
 
 // Labelled is a pair of the transitioner, the index of its edge and the

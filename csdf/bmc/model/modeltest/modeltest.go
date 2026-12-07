@@ -37,7 +37,7 @@ type Graph struct {
 	Pairs  map[string][]Pair
 }
 
-func (g *Graph) Ghosts() []string { return nil }
+func (g *Graph) Schema() model.Schema { return model.Schema{} }
 
 func (g *Graph) Initial() ([]model.State, error) {
 	var out []model.State

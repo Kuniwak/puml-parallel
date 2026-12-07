@@ -55,7 +55,7 @@ func mainCheck(args []string, stdout, stderr io.Writer, m model.Model, needs mod
 		fmt.Fprintln(stderr, err)
 		return 2
 	}
-	report.WriteJSON(stdout, r, report.Report{Ghosts: m.Ghosts(), Bound: o.maxStates})
+	report.WriteJSON(stdout, r, report.Report{Ghosts: m.Schema().Ghosts, Bound: o.maxStates})
 	if r.Found() {
 		return 1
 	}

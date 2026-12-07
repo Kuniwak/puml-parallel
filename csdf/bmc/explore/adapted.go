@@ -44,7 +44,7 @@ func Adapt(m *Model, checks glue.Checks, sides func() Side, env map[string]bool)
 
 // Open is the model of a diagram whose checks leave functions of the
 // environment to Options.Env: WithEnvironment gives the model to explore,
-// Ghosts, Edges and Removed answer as that model does, and every other
+// Schema, Edges and Removed answer as that model does, and every other
 // part refuses, naming the functions nothing decides.
 type Open struct {
 	m      *Model
@@ -70,7 +70,7 @@ func (o *Open) WithEnvironment(env map[string]bool) (model.Model, error) {
 	return Adapt(o.m, o.checks, o.sides, env)
 }
 
-func (o *Open) Ghosts() []string                                     { return ghostNames(o.checks) }
+func (o *Open) Schema() model.Schema                                 { return schemaOf(o.checks) }
 func (o *Open) Initial() ([]model.State, error)                      { return nil, o.left }
 func (o *Open) Transitions(model.State) ([]model.Transition, error)  { return nil, o.left }
 func (o *Open) Inputs(model.State, string) ([][]*value.Value, error) { return nil, o.left }
@@ -108,15 +108,16 @@ func with[T any](a *Adapted, f func(w *walk) (T, error)) (T, error) {
 	return f(w)
 }
 
-func (a *Adapted) Ghosts() []string { return ghostNames(a.checks) }
+func (a *Adapted) Schema() model.Schema { return schemaOf(a.checks) }
 
-// ghostNames are the names of the ghosts of checks, in order.
-func ghostNames(checks glue.Checks) []string {
-	out := make([]string, len(checks.Ghosts))
+// schemaOf is the layout of a state of checks: the names of its ghosts,
+// in order.
+func schemaOf(checks glue.Checks) model.Schema {
+	ghosts := make([]string, len(checks.Ghosts))
 	for i, g := range checks.Ghosts {
-		out[i] = g.Name
+		ghosts[i] = g.Name
 	}
-	return out
+	return model.Schema{Ghosts: ghosts}
 }
 
 func (a *Adapted) Initial() ([]model.State, error) {
