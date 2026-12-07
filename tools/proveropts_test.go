@@ -2,6 +2,8 @@ package tools_test
 
 import (
 	"errors"
+	"flag"
+	"io"
 	"strings"
 	"testing"
 
@@ -155,6 +157,50 @@ func TestWithProverAsksTheGlueOrNothing(t *testing.T) {
 			}
 			if (got == nil) != (tc.Want == nil) || got != nil && *got != *tc.Want {
 				t.Errorf("want %v, got %v", tc.Want, got)
+			}
+		})
+	}
+}
+
+func TestDeclareProverOptionsTakesLangEqualsCmdForTheTargetOnly(t *testing.T) {
+	type testCase struct {
+		Args     []string
+		Target   target.Name
+		Want     map[string]string
+		WantSaid string
+	}
+	testCases := map[string]testCase{
+		"one glue of the target": {Args: []string{"-prover", "isabelle=csdfglue-isabelle defs.thy"}, Target: target.NameIsabelle, Want: map[string]string{"isabelle": "csdfglue-isabelle defs.thy"}},
+		"no language":            {Args: []string{"-prover", "csdfglue-isabelle"}, Target: target.NameIsabelle, WantSaid: "want LANG=CMD"},
+		"a language twice":       {Args: []string{"-prover", "lean=a", "-prover", "lean=b"}, Target: target.NameLean, WantSaid: "a glue of lean is given twice"},
+		"another language only":  {Args: []string{"-prover", "lean=csdfglue-lean"}, Target: target.NameIsabelle, WantSaid: "a proof glue of lean is given, but the target is isabelle"},
+	}
+	for name, tc := range testCases {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			flags := flag.NewFlagSet("t", flag.ContinueOnError)
+			flags.SetOutput(io.Discard)
+			var o tools.ProverOptions
+			tools.DeclareProverOptions(flags, &o)
+
+			// Execute
+			err := flags.Parse(tc.Args)
+			if err == nil {
+				err = tools.ValidateProverOptions(o, tc.Target)
+			}
+
+			// Assert
+			if tc.WantSaid != "" {
+				if err == nil || !strings.Contains(err.Error(), tc.WantSaid) {
+					t.Errorf("want an error holding %q, got %v", tc.WantSaid, err)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			if diff := cmp.Diff(tc.Want, o.Provers); diff != "" {
+				t.Errorf("mismatch (-want +got):\n%s", diff)
 			}
 		})
 	}

@@ -39,6 +39,12 @@ func DeclareLiftOptions(flags *flag.FlagSet, g *csdfbmc.GivenGlues) {
 // language given a glue twice are refused (docs/GLUE_COMMANDS.md, Naming
 // a glue).
 func GiveEvaluator(g *csdfbmc.GivenGlues, word string) error {
+	return giveGlue(&g.Evaluators, word)
+}
+
+// giveGlue puts in glues, by language, the glue word gives, LANG=CMD, as
+// GiveEvaluator says.
+func giveGlue(glues *map[string]string, word string) error {
 	lang, line, ok := strings.Cut(word, "=")
 	if !ok || line == "" {
 		return fmt.Errorf("want LANG=CMD, the language of the glue and its command line, got %q", word)
@@ -46,13 +52,13 @@ func GiveEvaluator(g *csdfbmc.GivenGlues, word string) error {
 	if err := csdfbmc.ValidLanguage(lang); err != nil {
 		return err
 	}
-	if _, ok := g.Evaluators[lang]; ok {
+	if _, ok := (*glues)[lang]; ok {
 		return fmt.Errorf("a glue of %s is given twice: give one glue of each language", lang)
 	}
-	if g.Evaluators == nil {
-		g.Evaluators = map[string]string{}
+	if *glues == nil {
+		*glues = map[string]string{}
 	}
-	g.Evaluators[lang] = line
+	(*glues)[lang] = line
 	return nil
 }
 

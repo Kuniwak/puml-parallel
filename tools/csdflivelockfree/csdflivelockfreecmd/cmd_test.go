@@ -106,7 +106,7 @@ func TestNewMainFuncCompilesToTheTarget(t *testing.T) {
 // the definition the glue gives in place of the declaration.
 func TestNewMainFuncDefinesWhatTheProofGlueDefines(t *testing.T) {
 	// Execute
-	exitStatus, spy := run("", []string{"-target", "isabelle", "-prover", gluetest.ProofGlue(t, "isabelle"), filepath.Join("testdata", "define.puml")})
+	exitStatus, spy := run("", []string{"-target", "isabelle", "-prover", "isabelle="+gluetest.ProofGlue(t, "isabelle"), filepath.Join("testdata", "define.puml")})
 
 	// Assert
 	if exitStatus != 0 {
@@ -231,7 +231,7 @@ func TestNewMainFuncWritesTheProofGluesPrelude(t *testing.T) {
 	glue := gluetest.ProofGlue(t, "isabelle")
 
 	// Execute
-	exitStatus, spy := run("", []string{"-target", "isabelle", "-prover", glue, filepath.Join("testdata", "define.puml")})
+	exitStatus, spy := run("", []string{"-target", "isabelle", "-prover", "isabelle="+glue, filepath.Join("testdata", "define.puml")})
 
 	// Assert
 	if exitStatus != 0 {
