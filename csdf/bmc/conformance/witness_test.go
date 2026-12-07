@@ -51,10 +51,10 @@ func TestTheWitnessesCoverTheEdgesAndEndsAsCsdfircoverJudgesThem(t *testing.T) {
 			uncovered = append(uncovered, k.Item)
 		}
 	}
-	// The end is reached by a tau step after the last event, which no trace
-	// without ✓ covers, so neither it nor that step has a witness until
-	// witnesses end in ✓ (#429).
-	want := []string{"counting --> stopped : jump?v (L15)", "counting --> counting_done : tau (L17)", "counting_done --> [*] (L18)"}
+	// The witness of the end ends in ✓, so it covers the end and the tau
+	// step into its state; only the jump, which the sample leaves disabled,
+	// is uncovered.
+	want := []string{"counting --> stopped : jump?v (L15)"}
 	if diff := cmp.Diff(want, uncovered); diff != "" {
 		t.Errorf("items no witness covers (-want +got):\n%s", diff)
 	}

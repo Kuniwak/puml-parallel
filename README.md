@@ -1729,20 +1729,20 @@ trace covering each edge and each end of the diagram, the candidates of
 `csdfcoverselect`. It explores the model breadth first within
 `--max-states`, with `--jobs` as for the report, and keeps for each edge
 the trace that first takes it and for each state with an end edge the trace
-that first reaches it, by a visible event last (or none): shortest in
-steps, ties broken by the order of exploration, alike with any `--jobs`. A
-witness of a `tau` edge goes on to the visible event that first follows it
-after `tau` steps alone, since `csdfircover traces` counts no step after a
-trace's last event, nor an end reached by `tau` steps after it. It writes
+that first reaches it, then `✓`: shortest in steps, ties broken by the
+order of exploration, alike with any `--jobs`. A witness of a `tau` edge
+goes on to the visible event or `✓` that first follows it after `tau`
+steps alone, since `csdfircover traces` counts no step after a trace's
+last event. It writes
 them under DIR, new or empty, as trace TSVs of the column `event`:
 `start.tsv`, the empty trace, `edge-I.tsv` for the edge of index I of the
 IR and `end-S.tsv` for the end at the state S, and prints their paths as a
 TSV of the column `path`, which `csdfircover traces` reads by `-traces -`.
 An event is written as `csdftracechk` reads it, `channel?v!w`, with the
 value of each field; a value an event cannot hold, holding `?` or `!`, is
-refused with exit status 2. An edge no explored state takes, a `tau` edge
-no visible event follows and an end reached by `tau` steps only are warned
-of on stderr, the exit status still 0.
+refused with exit status 2. An edge no explored state takes and a `tau`
+edge neither a visible event nor `✓` follows are warned of on stderr, the
+exit status still 0.
 
 ```console
 $ ./model/check --witness w --max-states 100000 | csdfircover traces d.json -traces - \
