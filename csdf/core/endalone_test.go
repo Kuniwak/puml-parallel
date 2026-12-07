@@ -3,6 +3,8 @@ package core
 import (
 	"testing"
 
+	"github.com/Kuniwak/puml-parallel/v14/csdf/ident"
+
 	"github.com/google/go-cmp/cmp"
 	"github.com/google/go-cmp/cmp/cmpopts"
 )
@@ -171,5 +173,11 @@ func TestNameIsAnEdgeAsADiagramWritesIt(t *testing.T) {
 	// Assert
 	if want := "idle --> busy : coin?n"; got != want {
 		t.Errorf("Name() = %q, want %q", got, want)
+	}
+}
+
+func TestOmegaIsNoStateADiagramCanName(t *testing.T) {
+	if ident.Is(Omega) {
+		t.Errorf("Omega = %q is an identifier, which a state ID may be", Omega)
 	}
 }
