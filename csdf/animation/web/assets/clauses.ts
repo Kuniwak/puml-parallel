@@ -57,8 +57,8 @@
     // clauseRows are the rows of the clauses keys names (guard, post) of an
     // edge: the prose version's when it writes them, else formal's, the
     // engine's.
-    // The engine's post is shown as its frame: the rest, then what it keeps
-    // on a row of its own. Given names (namesOf), a clause is
+    // The engine's post is shown by the rows of its frame, which the engine
+    // lays out as every display tool does. Given names (namesOf), a clause is
     // shown marked: the engine's by its text (marked), the prose version's
     // by its lines (markedLines); without, as written.
     function clauseRows(keys: ClauseKey[], formal: FormalClauses, written: ProseClauses | null, names: Names | null): [string, string | Node][] {
@@ -76,14 +76,19 @@
         const plain = clause(text, noneId);
         return names && plain === text ? markedLines((lines || []).map((line) => ({ text: line })), names, "∧") : plain;
       };
+      // shownLines is the lines of an engine's clause, the conjuncts it
+      // gives a line each, marked; without names, as the engine writes them.
+      const shownLines = (lines: string[] | undefined, noneId: string): string | Node => {
+        if (!lines || lines.length === 0) return t(noneId);
+        return names ? markedLines(lines.map((line) => ({ text: line })), names, "∧") : lines.join(" ∧ ");
+      };
       const listed = (vars: string[]): string | Node => names ? markedNames(vars, names) : vars.join(t("list.separator"));
       return keys.flatMap((k): [string, string | Node][] => {
         const frame = k === "post" && !written ? formal.post_frame : null;
         if (!frame) return [[t(CLAUSE_LABELS[k]), written ? shownSpelled(written[k]!, NONE_IDS[k]) : shownFormal(formal[k]!, formal.guard_lines, NONE_IDS[k])]];
-        const rows: [string, string | Node][] = [];
-        if (frame.unchanged) rows.push([t("clause.unchanged"), listed(frame.unchanged)]);
-        if (rows.length === 0 || frame.rest !== "(none)") rows.unshift([t(CLAUSE_LABELS[k]), shown(frame.rest, NONE_IDS[k])]);
-        return rows;
+        return frame.rows.map((row): [string, string | Node] => row.kind === "kept"
+          ? [t("clause.unchanged"), listed(row.lines || [])]
+          : [t(CLAUSE_LABELS[k]), shownLines(row.lines, NONE_IDS[k])]);
       });
     }
 

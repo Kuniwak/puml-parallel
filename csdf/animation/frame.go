@@ -70,7 +70,7 @@ func (k FrameRowKind) MarshalText() ([]byte, error) {
 // end labels it with.
 type FrameRow struct {
 	Kind  FrameRowKind `json:"kind"`
-	Lines []string     `json:"lines"`
+	Lines []string     `json:"lines,omitempty"`
 }
 
 // MarshalJSON writes f with its Rows, for a front end to lay f out as

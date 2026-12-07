@@ -1,11 +1,11 @@
 @startuml
 ' CSDF-LANGUAGE go 2
-' A step whose guard, the engine's, is an ∃ of two conjuncts and another
-' conjunct: shown a conjunct to a line, the ∃ on one.
+' A step whose guard and post, the engine's, are each an ∃ of two conjuncts
+' and another conjunct: shown a conjunct to a line, the ∃ on one.
 state "Idle" as idle
 idle : n ; Int
 state "Done" as done
 done : n ; Int
 [*] --> idle : csdfbuiltin.Eq($n', csdfbuiltin.Int(1))
-idle --> done : pick ; csdfbuiltin.Exists("Int", ?k, csdfbuiltin.Eq(?k, $n) && csdfbuiltin.Ne(?k, csdfbuiltin.Int(0))) && csdfbuiltin.Ne($n, csdfbuiltin.Int(2)) ; csdfbuiltin.Eq($n', $n)
+idle --> done : pick ; csdfbuiltin.Exists("Int", ?k, csdfbuiltin.Eq(?k, $n) && csdfbuiltin.Ne(?k, csdfbuiltin.Int(0))) && csdfbuiltin.Ne($n, csdfbuiltin.Int(2)) ; csdfbuiltin.Exists("Int", ?v, csdfbuiltin.Eq($n', ?v) && csdfbuiltin.Ne(?v, csdfbuiltin.Int(0))) && csdfbuiltin.Ne($n', csdfbuiltin.Int(2))
 @enduml

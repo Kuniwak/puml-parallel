@@ -427,8 +427,22 @@ test("the engine's guard is shown a conjunct to a line as the engine gives them,
   await page.ready(1);
 
   // Assert
-  const lines = all(page.choice("pick"), ".marked > .conjunct");
-  assert.deepEqual(lines.map((l) => l.textContent), ["@exists(v : Int) (@eq(v, n) ∧ @ne(v, 0))", "∧@ne(n, 2)"]);
+  const guard = all(page.choice("pick"), ".marked")[0];
+  assert.deepEqual(all(guard, ":scope > .conjunct").map((l) => l.textContent), ["@exists(v : Int) (@eq(v, n) ∧ @ne(v, 0))", "∧@ne(n, 2)"]);
+});
+
+test("the rest of the engine's post is shown a conjunct to a line as the engine gives them, an ∃ of two conjuncts on one", async () => {
+  // Setup
+  const page = await Page.open("csdf/animation/web/testdata/exists_formal.puml", drawn("csdf/animation/web/testdata/exists_formal.puml"));
+  await page.details();
+
+  // Execute
+  await page.enter("1");
+  await page.ready(1);
+
+  // Assert
+  const post = all(page.choice("pick"), ".marked")[1];
+  assert.deepEqual(all(post, ":scope > .conjunct").map((l) => l.textContent), ["@exists(v : Int) (@eq(nafter, v) ∧ @ne(v, 0))", "∧@ne(nafter, 2)"]);
 });
 
 test("a value of a type whose values are known is picked from a list", async () => {
