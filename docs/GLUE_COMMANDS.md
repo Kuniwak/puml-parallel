@@ -1093,6 +1093,8 @@ Consequences
   (docs/COMPILED_MODEL.md, Constructors and the oracle).
 - A web page works with a glue only if that glue provides `web`; one
   that does not is reached through csdfbridge-http.
+  Revised by docs/COMPILED_MODEL.md: the page runs the worker of the
+  built model, which `-model-worker DIR` names, and no glue's `web`.
 - **Security**: a backend served by csdfbridge-http evaluates the
   requests of any page that reaches it, with the user's DEFS; whom it
   answers is the bridge's authentication and CORS settings.

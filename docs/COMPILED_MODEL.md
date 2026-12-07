@@ -142,7 +142,9 @@ when none), the channels with their fields, and `Chosen`, per edge index
 the names a step of the edge leaves to choice with their types; it
 replaces `Ghosts()`. Since `Chosen` is in the schema, `ChooserOf`, `Own`
 and `Transitions` need `Core` alone, and a lint reading a model's own
-transitions is written against `Core`.
+transitions is written against `Core`. An edge in next-state-function
+mode leaves no variable open, so its `Chosen` holds only the received
+fields no input function gives.
 
 Each part comes from a requirement:
 
@@ -242,6 +244,57 @@ it, `τ` and `✓` among them; a labelled transition is
 `{"edge": INDEX, "event": EVENT, "values": [...], "next": STATE}`.
 
 ### The generated package
+
+**The IR read.** `emit` reads the diagram's IR with `post_mode`, a
+required field, and chooses the mode of each post by it alone, never by
+the shape of a clause. In next-state-function mode an edge's post is
+
+```
+{"apply": {"post": ATOM, "out": [[INDEX, KEY], ...], "unchanged": [...], "copies": [...], "reads": [...]}}
+```
+
+(docs/NEXT_STATE_FUNCTIONS.md): the function's atom, the variable of the
+target each out key gives by its index, and the hints. An omitted post is
+the identity on the target's variables (`core.Diagram.Identity`), which
+`emit` writes as code and for which no stub is generated. The composed
+terms around `@apply`, `@join`, `@hide`, `@promote`, `@create` and
+`@remove`, arrive with S2 and S6 of docs/NEXT_STATE_FUNCTIONS.md; until
+then, writing the transitions as code refuses an edge holding one, by
+its shape, as it refuses every edge of a shape not yet written
+(docs/GLUE_COMMANDS.md, Implementation order, step 6).
+
+**Preconditions.** The hints of a next-state function,
+`CSDF-HINT-UNCHANGED`, `CSDF-HINT-COPIES` and `CSDF-HINT-READS`, are
+checked on every call, and so is each record returned holding exactly
+the out keys k1 … kn. A breach stops the check: it is not a result
+dropped, nor a transition not taken. `LabelledTransitions` returns it as
+the typed error
+
+```go
+type PreconditionError struct { // csdf/bmc/model
+	Edge  int    // the edge's index
+	Hint  string // the hint broken, or "keys" when a record's keys differ
+	Key   string // the key concerned, "" when none
+	State State  // the state before the step
+}
+```
+
+```python
+@dataclass(frozen=True)
+class PreconditionError(Exception):  # csdfbmc.model
+    edge: int
+    hint: str
+    key: str
+    state: State
+```
+
+and every driver reports it as such, its edge's line, hint, key and
+state named, apart from an error of its context or stop token: the
+bounded model checker with exit 2 and the trace to the state, the
+animation as an answer `{"id": N, "error": MESSAGE, "code":
+"precondition", "edge", "hint", "key", "state"}`, which `model.Remote`
+gives back as a `PreconditionError`, and the differential test as a
+failure of the model breaching it.
 
 `emit` writes source only: a module whose model package is named
 `csdfmodel`, apart from csdf/bmc/model, which it implements, and a main
@@ -431,11 +484,15 @@ edge and the atom's place among the clause's prose atoms from 1, its text
 and line in a comment, its parameters the atom's holes, its body a panic:
 
 ```go
-// printer.puml:123, post, atom 1
-// n' = n + 1
-func PostL123_1(n *value.Value) map[string]*value.Value {
+// printer.puml:123, post, atom 1 (next-state-function mode)
+// next(n) = {n + 1}
+func PostL123_1(n *value.Value) []map[string]*value.Value {
 	panic("unimplemented: printer.puml:123")
 }
+
+// printer.puml:130, post, atom 1 (predicate mode)
+// n' > n
+func PostL130_1(n, n_ *value.Value) bool { panic("unimplemented: printer.puml:130") }
 
 // printer.puml:123, guard, atom 1
 // n < 3
@@ -447,9 +504,19 @@ from different files on one line (an `!include`) are told apart by the
 included file's base name after the line (`PostL12_door_1`); a start
 edge's line is its own. Parameters and results are `*value.Value`, as
 every function of the DEFS is (docs/GO_GLUE.md). A guard's stub returns
-`bool`; a post's returns the variables it writes after the step, by
-name, one entry each, even when it writes one; an input function's
-(`InputsL40_1`) returns `[][]*value.Value`, the tuples of the fields.
+`bool`; an input function's (`InputsL40_1`) returns
+`[][]*value.Value`, the tuples of the fields. A post's stub has the
+shape of its edge's `post_mode`:
+
+- in next-state-function mode it returns the set of records after the
+  step, `[]map[string]*value.Value` (Python: `list[dict]`), each record
+  keyed by the out keys of its `@apply`, which are the record's strings,
+  not necessarily names of variables;
+- in predicate mode it is a predicate of the values before and after the
+  step, its parameters the atom's holes with the primed ones after
+  (`n_` for `n'`), and returns `bool`.
+
+An omitted post has no stub (The generated package, The IR read).
 
 Rationale. Maintainability: the tool has no logic of merging, and a file
 the user filled is never at risk. Functionality: the agent sees both the
@@ -660,7 +727,9 @@ csdfirbmc's Python walk is replaced by Python's compiled `emit`, no tool
 asks a glue to evaluate over the protocol: `guard`, `post`, `inputs`,
 `decide`, `apply`, `ghosts`, `invariants` and `transform` have no user and
 are removed; the static requests (`render`, `lift`, `boundaries`,
-`checks`, `lint`, `lint_function`, `term`, `define`, `prelude`) remain.
+`checks`, `lint`, `lint_function`, `term`, `define`, and `prelude`, to
+be replaced by `defs` (`{"files": {BASENAME: TEXT}}`, the record of the
+definitions of a prover)) remain.
 
 ### Models and drivers of a prover's language
 
@@ -911,6 +980,9 @@ docs/GLUE_COMMANDS.md:
 - :975-976 and :984-985, Consequences: evaluation no longer crosses a
   process boundary for a model; a model just in time is meant for the
   animation and small bounds.
+- :988-989, Consequences, "A web page works with a glue only if that
+  glue provides `web`": the page runs the worker of the built model,
+  which `-model-worker DIR` names.
 
 docs/GLUE_CAPABILITIES.md:
 
