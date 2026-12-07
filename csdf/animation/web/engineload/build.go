@@ -12,6 +12,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web"
 )
 
@@ -35,9 +36,9 @@ type Go interface {
 type ExecGo struct{ Environ []string }
 
 func (g ExecGo) Run(dir string, env []string, args ...string) ([]byte, error) {
-	bin, err := g.lookGo()
+	bin, err := cli.LookPath(g.Environ, "go")
 	if err != nil {
-		return nil, err
+		return nil, ErrNoGo
 	}
 	cmd := exec.Command(bin, args...)
 	cmd.Dir = dir
@@ -51,31 +52,6 @@ func (g ExecGo) Run(dir string, env []string, args ...string) ([]byte, error) {
 		return nil, fmt.Errorf("go %s failed: %w: %s", strings.Join(args, " "), err, strings.TrimSpace(stderr.String()))
 	}
 	return stdout.Bytes(), nil
-}
-
-// lookGo is the go command in the first directory of the PATH of
-// g.Environ holding one.
-func (g ExecGo) lookGo() (string, error) {
-	for _, dir := range filepath.SplitList(environValue(g.Environ, "PATH")) {
-		if dir == "" {
-			continue
-		}
-		if bin, err := exec.LookPath(filepath.Join(dir, "go")); err == nil {
-			return bin, nil
-		}
-	}
-	return "", ErrNoGo
-}
-
-// environValue is the value environ gives key, the last when it gives
-// several, as the process it starts reads it; "" when it gives none.
-func environValue(environ []string, key string) string {
-	for i := len(environ) - 1; i >= 0; i-- {
-		if v, ok := strings.CutPrefix(environ[i], key+"="); ok {
-			return v
-		}
-	}
-	return ""
 }
 
 // Module is the main module of a binary: its path and version.
