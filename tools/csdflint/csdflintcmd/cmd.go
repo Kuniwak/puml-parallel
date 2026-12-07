@@ -33,8 +33,7 @@ func NewMainFunc() cli.MainFunc[*Options] {
 		}
 
 		var glueErr error
-		glueRules := &glueRulesByLanguage{glue: opts.Glue, inout: inout, rules: map[string][]lint.Rule{}, fail: func(err error) { glueErr = errors.Join(glueErr, err) }}
-		defer glueRules.close()
+		glueRules := csdfbmc.NewLintRules(opts.Glue, inout.Env, inout.Stderr, func(err error) { glueErr = errors.Join(glueErr, err) })
 
 		var findings []lint.Finding
 		err := tools.WithSpelling(opts.Glue.Glues, inout, func(lift coreio.Lift, spell core.Spell) error {
@@ -54,7 +53,11 @@ func NewMainFunc() cli.MainFunc[*Options] {
 				return fmt.Errorf("csdflintcmd.NewMainFunc: %w", err)
 			}
 			for _, in := range inputs {
-				rules, err := glueRules.of(in)
+				var recorded *core.Language
+				if in.Diagram != nil {
+					recorded = in.Diagram.Language
+				}
+				rules, err := glueRules.Of(recorded)
 				if err != nil {
 					return &tools.ExitStatusError{Status: 2, Message: fmt.Sprintf("%s: %s", in.File, tools.UserFacingError(err, false))}
 				}
@@ -62,7 +65,7 @@ func NewMainFunc() cli.MainFunc[*Options] {
 			}
 			return nil
 		})
-		if err != nil {
+		if err := errors.Join(err, glueRules.Close()); err != nil {
 			return err
 		}
 
@@ -97,53 +100,4 @@ func rewriteInput(opts *Options, inout *cli.ProcInout) error {
 	}
 	fmt.Fprint(inout.Stdout, out)
 	return nil
-}
-
-// glueRulesByLanguage are the rules of the glue of each language the inputs
-// record (lint.GlueRules), the glue started once for its language, given
-// or its default; lint.NoGlueRules of a language recorded whose glue is
-// not found,
-// so one run lints whatever it can and says what it did not.
-type glueRulesByLanguage struct {
-	glue   csdfbmc.RenderingGlue
-	inout  *cli.ProcInout
-	rules  map[string][]lint.Rule
-	fail   func(error)
-	closes []func() error
-}
-
-// of are the glue rules of the language in records, "" for none.
-func (g *glueRulesByLanguage) of(in *lint.Input) ([]lint.Rule, error) {
-	language := ""
-	if in.Diagram != nil && in.Diagram.Language != nil {
-		language = in.Diagram.Language.Name
-	}
-	if rules, ok := g.rules[language]; ok {
-		return rules, nil
-	}
-	c, closeGlue, err := csdfbmc.LintGlue(g.glue, language, g.inout.Env, g.inout.Stderr)
-	var notFound *csdfbmc.GlueNotFoundError
-	if errors.As(err, &notFound) {
-		// A file recording no language has nothing to check its atoms
-		// against, until such a file is refused (#427).
-		if language == "" {
-			g.rules[language] = nil
-			return nil, nil
-		}
-		g.rules[language] = lint.NoGlueRules(language, notFound.Error())
-		return g.rules[language], nil
-	}
-	if err != nil {
-		return nil, err
-	}
-	g.closes = append(g.closes, closeGlue)
-	g.rules[language] = lint.GlueRules(c, g.fail)
-	return g.rules[language], nil
-}
-
-// close ends every glue started.
-func (g *glueRulesByLanguage) close() {
-	for _, c := range g.closes {
-		c()
-	}
 }
