@@ -357,3 +357,22 @@ func TestCompileWritesTheSameBaseTheoryForEveryDiagram(t *testing.T) {
 func defsOf(file string) func() (map[string]string, error) {
 	return func() (map[string]string, error) { return map[string]string{file: ""}, nil }
 }
+
+func TestDefsOnlyDefinesNothingAndGivesItsDEFS(t *testing.T) {
+	// Setup
+	files := map[string]string{"CsdfDefs.thy": "theory CsdfDefs imports Csdf_Value begin\nend\n"}
+	define := target.DefsOnly(files)
+	syms := []obligationir.Symbol{{Kind: obligationir.KindAtom, Name: "a", Text: "$_0 > 0", Arity: 1}}
+
+	// Execute
+	defs, err := define.Definitions(syms, target.NameIsabelle)
+	got, defsErr := define.Defs()
+
+	// Assert
+	if err != nil || len(defs) != 0 {
+		t.Errorf("Definitions = %v, %v; want none and no error", defs, err)
+	}
+	if defsErr != nil || !cmp.Equal(got, files) {
+		t.Errorf("Defs = %v, %v; want %v", got, defsErr, files)
+	}
+}

@@ -63,6 +63,18 @@ func (noDefinitions) Definitions([]obligationir.Symbol, Name) (obligationir.Defi
 
 func (noDefinitions) Defs() (map[string]string, error) { return map[string]string{}, nil }
 
+// DefsOnly is the definer that defines nothing, every constant staying
+// declared, and whose DEFS are files, by their names.
+func DefsOnly(files map[string]string) Definer { return defsOnly(files) }
+
+type defsOnly map[string]string
+
+func (defsOnly) Definitions([]obligationir.Symbol, Name) (obligationir.Definitions, error) {
+	return obligationir.Definitions{}, nil
+}
+
+func (d defsOnly) Defs() (map[string]string, error) { return d, nil }
+
 // Files are the files of a skeleton by their paths under its directory.
 type Files map[string][]byte
 
