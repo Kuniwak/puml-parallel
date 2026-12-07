@@ -20,7 +20,7 @@ jobs:
       contents: read
 
     env:
-      ISABELLE_VERSION: Isabelle2025
+      ISABELLE_VERSION: Isabelle2025-2
       # Without this a runner that lost its library would skip every check and
       # report a pass. Only this job's prover is required: the other's checks
       # skip here, as they should.
@@ -86,6 +86,9 @@ jobs:
         env:
           CSDF_CSP_PROVER: ${{ github.workspace }}/csp-prover
         run: go test -v -timeout 40m ./csdf/obligationir/provercheck/
+
+      - name: Test the Isabelle glue
+        run: go test -v -timeout 20m ./csdf/bmc/isabelleglue/... ./tools/isabellegluecmd/
 
   lean:
     name: Lean

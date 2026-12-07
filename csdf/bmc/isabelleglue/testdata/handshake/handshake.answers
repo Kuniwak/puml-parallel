@@ -1,0 +1,12 @@
+{"error": "say hello first: the protocol is agreed on by hello"}
+{"error": "this glue speaks protocol 3, not 2"}
+{"error": "this glue speaks protocol 3, not 1"}
+{"language": "isabelle", "protocol": 3, "provides": ["proof", "rendering"], "markers": "2", "reads": ["1", "2"], "supports": ["lift"]}
+{"text": "(* DEFS the handshake session is started with: prelude answers it\n   verbatim, \"ü\", a tab\tand a quote \" included. *)\nfun num :: \"val \\<Rightarrow> int\" where\n  \"num (ValInt i) = i\" | \"num _ = 0\"\n"}
+{"definition": "x > y'"}
+{"definition": "true"}
+{"error": "this glue reads isabelle, not lean"}
+{"definition": "Plus m' m k n"}
+{"definition": "F"}
+{"definition": null}
+{"error": "this proof glue has no request 'nosuch'"}

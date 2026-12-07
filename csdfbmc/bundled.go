@@ -23,33 +23,15 @@ type BundledGlue struct {
 
 // BundledGlues are the bundled glues written in Python, in the order
 // csdfhelp lists them.
-var BundledGlues = []BundledGlue{GluePython, GlueIsabelle}
+var BundledGlues = []BundledGlue{GluePython}
 
-// The bundled glues written in Python.
-var (
-	GluePython = BundledGlue{Name: "csdfglue-python", Language: "python", Module: "csdfbmc.python_glue",
-		Summary: "Runs the glue of atoms written in Python, its DEFS executed into their namespace, speaking the evaluator protocol (Python, carried by the binary).",
-		Definitions: `DEFS are Python files of the pure subset, executed in order into the
+// GluePython is the glue of atoms written in Python.
+var GluePython = BundledGlue{Name: "csdfglue-python", Language: "python", Module: "csdfbmc.python_glue",
+	Summary: "Runs the glue of atoms written in Python, its DEFS executed into their namespace, speaking the evaluator protocol (Python, carried by the binary).",
+	Definitions: `DEFS are Python files of the pure subset, executed in order into the
 namespace the atoms are evaluated in. An error in them is refused with
 exit 2 before hello is answered.`,
-		Option: "-evaluator", Example: "csdfhide -evaluator 'python=csdfglue-python' -channels 'sync' a.puml"}
-	GlueIsabelle = proofGlue("isabelle", "Isabelle", "theory text with no header", "defs.thy")
-)
-
-func proofGlue(prover, title, text, file string) BundledGlue {
-	return BundledGlue{Name: "csdfglue-" + prover, Language: prover, Module: "csdfbmc.prover_glue", Args: []string{prover},
-		Summary: "Runs the proof glue of " + title + ", answering prelude with its DEFS and define with the atoms' texts and the functions' calls (Python, carried by the binary).",
-		Definitions: `DEFS is at most one file, ` + text + `, such as ` + file + `,
-written by the user. The glue answers prelude with it verbatim, the empty
-text without it, which the tool puts after the skeleton's value type and
-builtins; it does not parse it, the prover does. A name of the skeleton
-begins csdf_, and val, Val and the other names of the value type and the
-builtins are reserved: DEFS defines none of them. define answers an atom by
-its text and a function by its call, the function of DEFS of that name
-applied to the parameters; a type stays declared. DEFS that cannot be read
-is refused with exit 2 before hello is answered.`,
-		Option: "-prover", Example: "csdflivelockfree -target " + prover + " -prover '" + prover + "=csdfglue-" + prover + " " + file + "' a.puml"}
-}
+	Option: "-evaluator", Example: "csdfhide -evaluator 'python=csdfglue-python' -channels 'sync' a.puml"}
 
 // Command is the command running g with python and defs, the package
 // unpacked under root (ModuleCommand).

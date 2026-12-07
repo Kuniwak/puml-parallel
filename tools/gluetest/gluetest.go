@@ -10,6 +10,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Kuniwak/puml-parallel/v14/internal/gobuild"
 	"github.com/Kuniwak/puml-parallel/v14/internal/pythontest"
 )
 
@@ -82,8 +83,8 @@ func BuiltGoGlue(t testing.TB) string {
 	RequireGoBuild(t)
 	_, here, _, _ := runtime.Caller(0)
 	bin := t.TempDir()
-	if out, err := exec.Command("go", "build", "-o", bin, filepath.Join(filepath.Dir(here), "..", "csdfglue-go")).CombinedOutput(); err != nil {
-		t.Fatalf("go build csdfglue-go: %v\n%s", err, out)
+	if err := gobuild.Build(filepath.Dir(here), filepath.Join("..", "csdfglue-go"), bin); err != nil {
+		t.Fatal(err)
 	}
 	return filepath.Join(bin, "csdfglue-go")
 }

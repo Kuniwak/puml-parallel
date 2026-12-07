@@ -1,0 +1,117 @@
+{"language": "isabelle", "protocol": 3, "provides": ["proof", "rendering"], "markers": "2", "reads": ["1", "2"], "supports": ["lift"]}
+{"atom": {"text": ["csdf_eq ", " ", ""], "holes": [0, 1], "primed": [true, false]}}
+{"atom": {"text": ["csdf_ne ", " ", ""], "holes": [0, 1], "primed": [false, false]}}
+{"atom": {"text": ["csdf_in ", " ", ""], "holes": [0, 1], "primed": [false, false]}}
+{"atom": {"text": ["csdf_notin ", " ", ""], "holes": [0, 1], "primed": [false, false]}}
+{"atom": {"text": ["csdf_eq ", " (ValInt 0)"], "holes": [0], "primed": [true]}}
+{"atom": {"text": ["csdf_eq ", " (ValInt (-1))"], "holes": [0], "primed": [true]}}
+{"atom": {"text": ["csdf_eq ", " (ValFloat False 3 (-1))"], "holes": [0], "primed": [true]}}
+{"atom": {"text": ["csdf_eq ", " (ValString [CHR 0xE5, CHR 0xBE, CHR 0x85, CHR 0xE6, CHR 0xA9, CHR 0x9F, CHR 0x20, CHR 0x22, CHR 0x61, CHR 0x22])"], "holes": [0], "primed": [true]}}
+{"atom": {"text": ["csdf_eq ", " (ValBool True)"], "holes": [0], "primed": [true]}}
+{"atom": {"text": ["csdf_eq ", " (F(", "))"], "holes": [0, 1], "primed": [true, false]}}
+{"atom": {"text": ["csdf_at ", " [''Busy'']"], "holes": [0], "primed": [false]}}
+{"atom": {"text": ["csdf_at ", " [''Busy'', ''Done'']"], "holes": [0], "primed": [false]}}
+{"atom": {"text": ["csdf_at (csdf_index ", " ", ") [''Busy'']"], "holes": [0, 1], "primed": [false, false]}}
+{"atom": {"text": ["csdf_eq ", " (csdf_field (csdf_index ", " ", ") ''f'')"], "holes": [0, 1, 2], "primed": [true, false, false]}}
+{"atom": {"text": ["csdf_eq ", " (csdf_index ", " (csdf_field ", " ''k''))"], "holes": [0, 1, 2], "primed": [true, false, false]}}
+{"atom": {"text": ["csdf_update ", " ", " ", " ", ""], "holes": [0, 1, 2, 3], "primed": [true, false, false, false]}}
+{"atom": {"text": ["csdf_frame ", " ", " []"], "holes": [0, 1], "primed": [true, false]}}
+{"atom": {"text": ["csdf_frame ", " ", " [", ", ", "]"], "holes": [0, 1, 2, 3], "primed": [true, false, false, false]}}
+{"atom": {"text": ["csdf_empty ", ""], "holes": [0], "primed": [true]}}
+{"atom": {"text": ["csdf_exists ''Job'' ", " (csdf_in ", " ", ")"], "holes": [1, 1, 0], "primed": [false, false]}}
+{"atom": {"text": ["csdf_exists ''Nat'' ", " (Gt(", ", ", "))"], "holes": [1, 1, 0], "primed": [false, false]}}
+{"atom": {"text": ["csdf_apply ''f'' [", "] [", ", ", "] [] [(", ", ", ")]"], "holes": [0, 1, 2, 3, 4], "primed": [false, true, true, true, false]}}
+{"atom": {"text": ["csdf_inputs ''Jobs'' [", "] [", "]"], "holes": [0, 1], "primed": [false, false]}}
+{"atom": {"text": ["csdf_promote_inputs (csdf_eq ", " ", ") ", " ", ""], "holes": [0, 1, 2, 3], "primed": [true, false, false, false]}}
+{"atom": {"text": ["csdf_promote (csdf_eq ", " ", ") ", " ", ""], "holes": [0, 1, 2, 3], "primed": [true, false, false, false]}}
+{"atom": {"text": ["csdf_create (csdf_eq ", " ", ") ", " ", ""], "holes": [0, 1, 2, 3], "primed": [true, false, false, false]}}
+{"atom": {"text": ["csdf_remove ", " ", ""], "holes": [0, 1], "primed": [false, false]}}
+{"atom": {"text": ["csdf_join (csdf_eq ", " ", ") (csdf_empty ", ")"], "holes": [0, 1, 2], "primed": [true, false, true]}}
+{"atom": {"text": ["csdf_hide (csdf_eq ", " ", ") ", ""], "holes": [0, 1, 1], "primed": [true, false]}}
+{"atom": {"text": ["csdf_let (Gt(", ", ", ")) [(", ", (csdf_index ", " ", "))]"], "holes": [0, 1, 0, 2, 3], "primed": [false, false, false, false]}}
+{"atom": {"text": ["csdf_let (Gt(", ", ", ")) [(", ", (csdf_field (csdf_index ", " ", ") ''n'')), (", ", (csdf_field (csdf_index ", " ", ") ''n''))]"], "holes": [0, 1, 0, 2, 4, 1, 3, 4], "primed": [false, true, false, true, false]}}
+{"atom": {"text": ["csdf_any_value ", " ''Nat''"], "holes": [0], "primed": [true]}}
+{"atom": {"text": ["csdf_eq ", " ", " \\<and> (Gt(", ", 0)) \\<and> csdf_at ", " [''Busy'']"], "holes": [0, 1, 1, 2], "primed": [true, false, false]}}
+{"atom": {"text": ["csdf_eq ", " ", " \\<and> (csdf_empty ", " \\<and> (G(", ")))"], "holes": [0, 1, 0, 1], "primed": [true, false]}}
+{"atom": {"text": ["csdf_eq ", " (ValInt 0)"], "holes": [0], "primed": [false]}}
+{"atom": {"text": ["csdf_at (ValInt 0) [''S'']"], "holes": [], "primed": [false]}}
+{"atom": {"text": ["csdf_eq ", " (ValInt (-1))"], "holes": [0], "primed": [false]}}
+{"atom": {"text": ["csdf_at (ValInt (-1)) [''S'']"], "holes": [], "primed": [false]}}
+{"atom": {"text": ["csdf_eq ", " (ValInt 7)"], "holes": [0], "primed": [false]}}
+{"atom": {"text": ["csdf_at (ValInt 7) [''S'']"], "holes": [], "primed": [false]}}
+{"atom": {"text": ["csdf_eq ", " (ValInt 1000000000000000000000000000000)"], "holes": [0], "primed": [false]}}
+{"atom": {"text": ["csdf_at (ValInt 1000000000000000000000000000000) [''S'']"], "holes": [], "primed": [false]}}
+{"atom": {"text": ["csdf_eq ", " (ValInt (-1000000000000000000000000000000))"], "holes": [0], "primed": [false]}}
+{"atom": {"text": ["csdf_at (ValInt (-1000000000000000000000000000000)) [''S'']"], "holes": [], "primed": [false]}}
+{"atom": {"text": ["csdf_eq ", " (ValFloat False 1 0)"], "holes": [0], "primed": [false]}}
+{"atom": {"text": ["csdf_at (ValFloat False 1 0) [''S'']"], "holes": [], "primed": [false]}}
+{"atom": {"text": ["csdf_eq ", " (ValFloat False 0 0)"], "holes": [0], "primed": [false]}}
+{"atom": {"text": ["csdf_at (ValFloat False 0 0) [''S'']"], "holes": [], "primed": [false]}}
+{"atom": {"text": ["csdf_eq ", " (ValFloat False 1 (-1))"], "holes": [0], "primed": [false]}}
+{"atom": {"text": ["csdf_at (ValFloat False 1 (-1)) [''S'']"], "holes": [], "primed": [false]}}
+{"atom": {"text": ["csdf_eq ", " (ValFloat True 1 (-2))"], "holes": [0], "primed": [false]}}
+{"atom": {"text": ["csdf_at (ValFloat True 1 (-2)) [''S'']"], "holes": [], "primed": [false]}}
+{"atom": {"text": ["csdf_eq ", " (ValFloat False 152587890625 16)"], "holes": [0], "primed": [false]}}
+{"atom": {"text": ["csdf_at (ValFloat False 152587890625 16) [''S'']"], "holes": [], "primed": [false]}}
+{"atom": {"text": ["csdf_eq ", " (ValFloat False 5902958103587057 (-69))"], "holes": [0], "primed": [false]}}
+{"atom": {"text": ["csdf_at (ValFloat False 5902958103587057 (-69)) [''S'']"], "holes": [], "primed": [false]}}
+{"atom": {"text": ["csdf_eq ", " (ValFloat False 8483885939586761 (-36))"], "holes": [0], "primed": [false]}}
+{"atom": {"text": ["csdf_at (ValFloat False 8483885939586761 (-36)) [''S'']"], "holes": [], "primed": [false]}}
+{"atom": {"text": ["csdf_eq ", " (ValFloat False 5043654821435445 945)"], "holes": [0], "primed": [false]}}
+{"atom": {"text": ["csdf_at (ValFloat False 5043654821435445 945) [''S'']"], "holes": [], "primed": [false]}}
+{"atom": {"text": ["csdf_eq ", " (ValFloat False 1 (-1074))"], "holes": [0], "primed": [false]}}
+{"atom": {"text": ["csdf_at (ValFloat False 1 (-1074)) [''S'']"], "holes": [], "primed": [false]}}
+{"atom": {"text": ["csdf_eq ", " (ValFloat False 1 (-1022))"], "holes": [0], "primed": [false]}}
+{"atom": {"text": ["csdf_at (ValFloat False 1 (-1022)) [''S'']"], "holes": [], "primed": [false]}}
+{"atom": {"text": ["csdf_eq ", " (ValFloat False 3602879701896397 (-55))"], "holes": [0], "primed": [false]}}
+{"atom": {"text": ["csdf_at (ValFloat False 3602879701896397 (-55)) [''S'']"], "holes": [], "primed": [false]}}
+{"atom": {"text": ["csdf_eq ", " (ValFloat False 6004799503160661 (-54))"], "holes": [0], "primed": [false]}}
+{"atom": {"text": ["csdf_at (ValFloat False 6004799503160661 (-54)) [''S'']"], "holes": [], "primed": [false]}}
+{"atom": {"text": ["csdf_eq ", " (ValString ''a'')"], "holes": [0], "primed": [false]}}
+{"atom": {"text": ["csdf_at (ValString ''a'') [''S'']"], "holes": [], "primed": [false]}}
+{"atom": {"text": ["csdf_eq ", " (ValString '''')"], "holes": [0], "primed": [false]}}
+{"atom": {"text": ["csdf_at (ValString '''') [''S'']"], "holes": [], "primed": [false]}}
+{"atom": {"text": ["csdf_eq ", " (ValString [CHR 0x69, CHR 0x74, CHR 0x27, CHR 0x73])"], "holes": [0], "primed": [false]}}
+{"atom": {"text": ["csdf_at (ValString [CHR 0x69, CHR 0x74, CHR 0x27, CHR 0x73]) [''S'']"], "holes": [], "primed": [false]}}
+{"atom": {"text": ["csdf_eq ", " (ValString ''say \"hi\"'')"], "holes": [0], "primed": [false]}}
+{"atom": {"text": ["csdf_at (ValString ''say \"hi\"'') [''S'']"], "holes": [], "primed": [false]}}
+{"atom": {"text": ["csdf_eq ", " (ValString [CHR 0x62, CHR 0x61, CHR 0x63, CHR 0x6B, CHR 0x5C, CHR 0x73, CHR 0x6C, CHR 0x61, CHR 0x73, CHR 0x68])"], "holes": [0], "primed": [false]}}
+{"atom": {"text": ["csdf_at (ValString [CHR 0x62, CHR 0x61, CHR 0x63, CHR 0x6B, CHR 0x5C, CHR 0x73, CHR 0x6C, CHR 0x61, CHR 0x73, CHR 0x68]) [''S'']"], "holes": [], "primed": [false]}}
+{"atom": {"text": ["csdf_eq ", " (ValString [CHR 0x74, CHR 0x61, CHR 0x62, CHR 0x09, CHR 0x6E, CHR 0x65, CHR 0x77, CHR 0x0A, CHR 0x6C, CHR 0x69, CHR 0x6E, CHR 0x65])"], "holes": [0], "primed": [false]}}
+{"atom": {"text": ["csdf_at (ValString [CHR 0x74, CHR 0x61, CHR 0x62, CHR 0x09, CHR 0x6E, CHR 0x65, CHR 0x77, CHR 0x0A, CHR 0x6C, CHR 0x69, CHR 0x6E, CHR 0x65]) [''S'']"], "holes": [], "primed": [false]}}
+{"atom": {"text": ["csdf_eq ", " (ValString [CHR 0x01])"], "holes": [0], "primed": [false]}}
+{"atom": {"text": ["csdf_at (ValString [CHR 0x01]) [''S'']"], "holes": [], "primed": [false]}}
+{"atom": {"text": ["csdf_eq ", " (ValString [CHR 0x7F])"], "holes": [0], "primed": [false]}}
+{"atom": {"text": ["csdf_at (ValString [CHR 0x7F]) [''S'']"], "holes": [], "primed": [false]}}
+{"atom": {"text": ["csdf_eq ", " (ValString [CHR 0xE6, CHR 0x97, CHR 0xA5, CHR 0xE6, CHR 0x9C, CHR 0xAC, CHR 0xE8, CHR 0xAA, CHR 0x9E])"], "holes": [0], "primed": [false]}}
+{"atom": {"text": ["csdf_at (ValString [CHR 0xE6, CHR 0x97, CHR 0xA5, CHR 0xE6, CHR 0x9C, CHR 0xAC, CHR 0xE8, CHR 0xAA, CHR 0x9E]) [''S'']"], "holes": [], "primed": [false]}}
+{"atom": {"text": ["csdf_eq ", " (ValString ''~'')"], "holes": [0], "primed": [false]}}
+{"atom": {"text": ["csdf_at (ValString ''~'') [''S'']"], "holes": [], "primed": [false]}}
+{"atom": {"text": ["csdf_eq ", " (ValBool True)"], "holes": [0], "primed": [false]}}
+{"atom": {"text": ["csdf_at (ValBool True) [''S'']"], "holes": [], "primed": [false]}}
+{"atom": {"text": ["csdf_eq ", " (ValBool False)"], "holes": [0], "primed": [false]}}
+{"atom": {"text": ["csdf_at (ValBool False) [''S'']"], "holes": [], "primed": [false]}}
+{"error": "ValueError: [] is not a value in the tagged encoding: a scalar, or one of ['tuple', 'set', 'map', 'instance'] as the only key"}
+{"error": "ValueError: [] is not a value in the tagged encoding: a scalar, or one of ['tuple', 'set', 'map', 'instance'] as the only key"}
+{"error": "ValueError: [1, 'a'] is not a value in the tagged encoding: a scalar, or one of ['tuple', 'set', 'map', 'instance'] as the only key"}
+{"error": "ValueError: [1, 'a'] is not a value in the tagged encoding: a scalar, or one of ['tuple', 'set', 'map', 'instance'] as the only key"}
+{"error": "ValueError: {} is not a value in the tagged encoding: a scalar, or one of ['tuple', 'set', 'map', 'instance'] as the only key"}
+{"error": "ValueError: {} is not a value in the tagged encoding: a scalar, or one of ['tuple', 'set', 'map', 'instance'] as the only key"}
+{"error": "ValueError: {'b': 1, 'a': [True]} is not a value in the tagged encoding: a scalar, or one of ['tuple', 'set', 'map', 'instance'] as the only key"}
+{"error": "ValueError: {'b': 1, 'a': [True]} is not a value in the tagged encoding: a scalar, or one of ['tuple', 'set', 'map', 'instance'] as the only key"}
+{"atom": {"text": ["csdf_eq ", " (ValArray [ValInt 1, ValInt 2])"], "holes": [0], "primed": [false]}}
+{"atom": {"text": ["csdf_eq ", " (ValArray [])"], "holes": [0], "primed": [false]}}
+{"error": "ValueError: {1, 2} has no literal in the markers: a literal is an integer, a float, a string, a truth value, or an array or an object of literals"}
+{"atom": {"text": ["csdf_eq ", " (ValDict [(''a'', ValInt 2), (''b'', ValInt 1)])"], "holes": [0], "primed": [false]}}
+{"error": "ValueError: {1: 1} has no literal in the markers: a literal is an integer, a float, a string, a truth value, or an array or an object of literals"}
+{"error": "malformed request: a request 'render' carries 'primed'"}
+{"error": "ValueError: the construct eq takes no 1 arguments"}
+{"error": "ValueError: -1 is not the index of an argument"}
+{"error": "ValueError: no construct 'nothing'; the constructs are eq, ne, in, notin, at, update, frame, empty, exists, apply, inputs, promote_inputs, promote, index, field, create, remove, join, hide, let, any_value"}
+{"error": "ValueError: a form or a term is an object of one key, not {'eq': [], 'ne': []}"}
+{"error": "ValueError: the construct index is a TERM, which does not stand as a conjunct"}
+{"error": "ValueError: 1 is not a name, which a marker writes as a string"}
+{"error": "ValueError: the construct at takes no 1 arguments"}
+{"error": "ValueError: an atom has one piece of text more than it has holes, not 2 pieces for 0 holes"}
+{"atom": {"text": [""], "holes": [], "primed": []}}
+{"error": "ValueError: nan is not a value in the tagged encoding: a scalar, or one of ['tuple', 'set', 'map', 'instance'] as the only key"}

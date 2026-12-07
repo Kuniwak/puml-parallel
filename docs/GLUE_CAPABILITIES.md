@@ -298,8 +298,10 @@ the builtins it already defines; it writes no lifted form of an atom
 ### The reference proof glue
 
 `csdfglue-isabelle [DEFS]` and `csdfglue-lean [DEFS]` are the proof glues
-of Isabelle and Lean (csdfbmc.prover_glue, and csdf/bmc/leanglue, a
-program of Lean answering as csdfbmc.prover_glue lean does), each naming its prover as its
+of Isabelle and Lean (csdf/bmc/isabelleglue, a program of Isabelle/ML
+reading atoms with Isabelle's own inner syntax, and csdf/bmc/leanglue, a
+program of Lean answering as csdfbmc.prover_glue lean does; csdfbmc.prover_glue
+is the reference both are tested against), each naming its prover as its
 `language` in hello and providing `proof` and `rendering`. Each answers
 `define` of an atom with the atom's text, each hole replaced by the name in
 `params` of the argument it reads, so the atoms of the diagram are written
@@ -309,8 +311,8 @@ that name applied to `params`; and of a type with `null`. It answers
 given nor the file of its convention, docs/GLUE_COMMANDS.md,
 Definitions), which the tool
 puts after the skeleton's value type and builtins
-(docs/GLUE_COMMANDS.md, Proof definitions). csdfglue-isabelle checks no text is a term
-of Isabelle; csdfglue-lean answers `lint` by parsing an atom as a term of
+(docs/GLUE_COMMANDS.md, Proof definitions). csdfglue-isabelle answers no `lint`,
+though a marker it lifts has to parse as a term of Isabelle; csdfglue-lean answers `lint` by parsing an atom as a term of
 Lean under the notation of DEFS, without elaborating it. Neither checks
 DEFS: the prover does when it reads the skeleton.
 

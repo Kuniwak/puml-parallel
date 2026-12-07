@@ -1,0 +1,66 @@
+package isabellegluecmd
+
+import (
+	"encoding/json"
+	"strings"
+	"testing"
+
+	"github.com/Kuniwak/puml-parallel/v14/cli"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/gluetest"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/isabelleglue/isabellegluetest"
+)
+
+func TestItRunsTheIsabelleGlueByTheIsabelleItFinds(t *testing.T) {
+	// Setup
+	env := isabellegluetest.Env(t)
+
+	// Execute
+	status, spy := cli.RunSpied(NewCommandFunc(), env, gluetest.Hello)
+
+	// Assert
+	var answer struct{ Language string }
+	if err := json.Unmarshal([]byte(spy.Stdout.String()), &answer); status != 0 || err != nil || answer.Language != "isabelle" {
+		t.Errorf("status = %d, stdout %q, stderr %q; want hello answered in isabelle", status, spy.Stdout.String(), spy.Stderr.String())
+	}
+
+	// Teardown: nothing to undo.
+}
+
+func TestItExitsBeforeHelloSayingWhyOnHelpOrARefusal(t *testing.T) {
+	// Setup
+	cases := map[string]struct {
+		isabelle   bool
+		env        map[string]string
+		args       []string
+		wantStatus int
+		wantStderr []string
+	}{
+		"help":                       {env: map[string]string{}, args: []string{"-h"}, wantStatus: 0, wantStderr: []string{"Usage: csdfglue-isabelle", "DEFS"}},
+		"DEFS it cannot read":        {isabelle: true, args: []string{"/no/such/defs.thy"}, wantStatus: 2, wantStderr: []string{"/no/such/defs.thy"}},
+		"an isabelle it cannot find": {env: map[string]string{"CSDF_ISABELLE": "/no/such/isabelle"}, wantStatus: 2, wantStderr: []string{"CSDF_ISABELLE"}},
+		"more than one DEFS":         {env: map[string]string{"CSDF_ISABELLE": "/no/such/isabelle"}, args: []string{"a.thy", "b.thy"}, wantStatus: 1, wantStderr: []string{"at most one DEFS"}},
+	}
+	for name, c := range cases {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			env := c.env
+			if c.isabelle {
+				env = isabellegluetest.Env(t)
+			}
+
+			// Execute
+			status, spy := cli.RunSpied(NewCommandFunc(), env, gluetest.Hello, c.args...)
+
+			// Assert
+			said := true
+			for _, w := range c.wantStderr {
+				said = said && strings.Contains(spy.Stderr.String(), w)
+			}
+			if status != c.wantStatus || spy.Stdout.String() != "" || !said {
+				t.Errorf("status = %d, stdout %q, stderr %q; want %d, nothing answered, and %q said", status, spy.Stdout.String(), spy.Stderr.String(), c.wantStatus, c.wantStderr)
+			}
+
+			// Teardown: nothing to undo.
+		})
+	}
+}

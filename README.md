@@ -941,6 +941,19 @@ the value type and its builtins are reserved; DEFS defines none of them:
 $ csdflivelockfree -target isabelle -prover 'isabelle=csdfglue-isabelle defs.thy' a.puml
 ```
 
+csdfglue-isabelle runs the Isabelle glue, written in Isabelle/ML and carried by the binary,
+in `isabelle ML_process` on the heap of HOL: it needs Isabelle2025-2 or later installed
+(Isabelle2025 has no `ML_process`), its `isabelle` on
+the PATH or named with `CSDF_ISABELLE`, and nothing built. So writing an Isabelle obligation
+with it needs Isabelle even where the theory is checked elsewhere, and each run starts
+Isabelle, which takes a few seconds. Without Isabelle, for now give the reference glue the
+binary carries in Python, which reads the same DEFS but parses no atom with Isabelle; a
+command of its own, which needs no Isabelle, is to take its place:
+
+```
+$ csdflivelockfree -target isabelle -prover-module 'csdfbmc.prover_glue isabelle defs.thy' a.puml
+```
+
 csdfglue-lean runs the Lean glue, a program of Lean 4 that `go install` cannot ship.
 Build it in a checkout with [elan](https://github.com/leanprover/elan) installed, and name
 it with `CSDF_LEAN_GLUE` (or put it on the PATH as `leanglue`):

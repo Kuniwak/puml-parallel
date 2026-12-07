@@ -1,5 +1,5 @@
 // Package gluecmd is the command of a bundled glue written in Python
-// (csdfbmc.BundledGlue): csdfglue-python and csdfglue-isabelle.
+// (csdfbmc.BundledGlue): csdfglue-python.
 package gluecmd
 
 import (
@@ -16,6 +16,12 @@ import (
 // Options are the command's: the common options and DEFS, the paths
 // given.
 type Options = tools.DefsOptions
+
+// NewCommandFunc composes the bundled glue g's command function,
+// for its main package, csdfhelp's registry and the tests.
+func NewCommandFunc(g csdfbmc.BundledGlue) cli.CommandFunc {
+	return tools.NewCommandFunc(NewParseOptionsFunc(g), NewMainFunc(g))
+}
 
 // NewParseOptionsFunc parses the options of the command of g.
 func NewParseOptionsFunc(g csdfbmc.BundledGlue) cli.ParseOptionsFunc[*Options] {

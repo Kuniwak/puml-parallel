@@ -31,6 +31,12 @@ func Summary(language string) string {
 // given.
 type Options = tools.DefsOptions
 
+// NewCommandFunc composes the glue of a natural language's command function,
+// for its main package, csdfhelp's registry and the tests.
+func NewCommandFunc(language string) cli.CommandFunc {
+	return tools.NewCommandFunc(NewParseOptionsFunc(language), NewMainFunc(language))
+}
+
 // NewParseOptionsFunc parses the options of the command of the glue of
 // language.
 func NewParseOptionsFunc(language string) cli.ParseOptionsFunc[*Options] {

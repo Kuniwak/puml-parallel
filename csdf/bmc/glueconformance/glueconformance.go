@@ -77,3 +77,19 @@ func Golden(t testing.TB, path string, update bool, got []byte) []byte {
 	}
 	return Read(t, path)
 }
+
+// ErrorsOnly is answers with the message of every error dropped, for a test
+// holding a glue to another's answers but for the words of its errors.
+func ErrorsOnly(answers []byte) []byte {
+	lines := bytes.SplitAfter(answers, []byte("\n"))
+	for i, l := range lines {
+		if bytes.HasPrefix(l, []byte(`{"error": `)) {
+			lines[i] = []byte("{\"error\": ...}\n")
+		}
+	}
+	return bytes.Join(lines, nil)
+}
+
+// Verbatim is answers as they are, for a test holding a glue to another's
+// answers byte for byte; ErrorsOnly is its counterpart.
+func Verbatim(answers []byte) []byte { return answers }

@@ -1,7 +1,6 @@
 package gluecmd
 
 import (
-	"encoding/json"
 	"os"
 	"path/filepath"
 	"strings"
@@ -11,17 +10,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/gluetest"
 	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
 	"github.com/Kuniwak/puml-parallel/v14/internal/pythontest"
-	"github.com/Kuniwak/puml-parallel/v14/tools"
 )
-
-func run(t *testing.T, g csdfbmc.BundledGlue, env map[string]string, stdin string, args ...string) (int, *cli.ProcInoutSpy) {
-	t.Helper()
-	spy := cli.SpyProcInout()
-	spy.Stdin = strings.NewReader(stdin)
-	spy.Env = env
-	status := tools.NewCommandFunc(NewParseOptionsFunc(g), NewMainFunc(g))(args, spy.New())
-	return status, spy
-}
 
 func TestThePythonGlueEvaluatesAnAtomWithItsDEFS(t *testing.T) {
 	// Setup
@@ -33,7 +22,7 @@ func TestThePythonGlueEvaluatesAnAtomWithItsDEFS(t *testing.T) {
 	guard := `{"op": "guard", "atom": {"text": ["step(", ") == 2"], "holes": [0], "primed": [false]}, "values": [[1]]}` + "\n"
 
 	// Execute
-	status, spy := run(t, csdfbmc.GluePython, map[string]string{"CSDF_CACHE": t.TempDir()}, gluetest.Hello+guard, defs)
+	status, spy := cli.RunSpied(NewCommandFunc(csdfbmc.GluePython), map[string]string{"CSDF_CACHE": t.TempDir()}, gluetest.Hello+guard, defs)
 
 	// Assert
 	if status != 0 || !strings.HasSuffix(spy.Stdout.String(), `{"results": [true]}`+"\n") {
@@ -54,7 +43,7 @@ func TestDEFSRefusedAreExit2BeforeHello(t *testing.T) {
 		defs string
 	}{
 		"DEFS with an error to csdfglue-python": {csdfbmc.GluePython, broken},
-		"DEFS unread to csdfglue-isabelle":      {csdfbmc.GlueIsabelle, "/no/such/defs.thy"},
+		"DEFS unread to csdfglue-python":        {csdfbmc.GluePython, "/no/such/defs.py"},
 	}
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {
@@ -63,7 +52,7 @@ func TestDEFSRefusedAreExit2BeforeHello(t *testing.T) {
 			env := map[string]string{"CSDF_CACHE": t.TempDir()}
 
 			// Execute
-			status, spy := run(t, c.glue, env, gluetest.Hello, c.defs)
+			status, spy := cli.RunSpied(NewCommandFunc(c.glue), env, gluetest.Hello, c.defs)
 
 			// Assert
 			if status != 2 || spy.Stdout.String() != "" || !strings.Contains(spy.Stderr.String(), c.defs) {
@@ -85,7 +74,7 @@ func TestTheGlueSaysOfItsOptions(t *testing.T) {
 		said       []string
 	}{
 		"an unknown option, a usage error": {glue: csdfbmc.GluePython, stdin: gluetest.Hello, args: []string{"-bogus"}, wantStatus: 1, said: []string{"-bogus"}},
-		"-h, saying the glue's DEFS":       {glue: csdfbmc.GlueIsabelle, args: []string{"-h"}, said: []string{"Usage: csdfglue-isabelle", csdfbmc.GlueIsabelle.Definitions}},
+		"-h, saying the glue's DEFS":       {glue: csdfbmc.GluePython, args: []string{"-h"}, said: []string{"Usage: csdfglue-python", csdfbmc.GluePython.Definitions}},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
@@ -93,7 +82,7 @@ func TestTheGlueSaysOfItsOptions(t *testing.T) {
 			env := map[string]string{"CSDF_CACHE": t.TempDir()}
 
 			// Execute
-			status, spy := run(t, tt.glue, env, tt.stdin, tt.args...)
+			status, spy := cli.RunSpied(NewCommandFunc(tt.glue), env, tt.stdin, tt.args...)
 
 			// Assert
 			if status != tt.wantStatus || spy.Stdout.String() != "" {
@@ -115,7 +104,7 @@ func TestAMissingInterpreterIsReportedWithExit2(t *testing.T) {
 	env := map[string]string{"CSDF_CACHE": t.TempDir(), "CSDF_PYTHON": "/no/such/python3"}
 
 	// Execute
-	status, spy := run(t, csdfbmc.GluePython, env, gluetest.Hello)
+	status, spy := cli.RunSpied(NewCommandFunc(csdfbmc.GluePython), env, gluetest.Hello)
 
 	// Assert
 	if status != 2 || !strings.Contains(spy.Stderr.String(), "/no/such/python3") {
@@ -123,26 +112,4 @@ func TestAMissingInterpreterIsReportedWithExit2(t *testing.T) {
 	}
 
 	// Teardown: nothing to undo.
-}
-
-func TestAProofGlueAnswersPreludeWithItsDEFSVerbatim(t *testing.T) {
-	// Setup
-	pythontest.Require(t)
-	text := "definition Waste :: \"val \\<Rightarrow> bool\" where \"Waste v \\<equiv> True\"\n"
-	defs := filepath.Join(t.TempDir(), "defs.thy")
-	if err := os.WriteFile(defs, []byte(text), 0o644); err != nil {
-		t.Fatal(err)
-	}
-
-	// Execute
-	status, spy := run(t, csdfbmc.GlueIsabelle, map[string]string{"CSDF_CACHE": t.TempDir()}, gluetest.Hello+`{"op": "prelude"}`+"\n", defs)
-
-	// Assert
-	lines := strings.Split(strings.TrimSuffix(spy.Stdout.String(), "\n"), "\n")
-	var answer struct{ Text string }
-	if status != 0 || len(lines) != 2 || json.Unmarshal([]byte(lines[1]), &answer) != nil || answer.Text != text {
-		t.Errorf("status = %d, stdout %q, stderr %q", status, spy.Stdout.String(), spy.Stderr.String())
-	}
-
-	// Teardown: t.TempDir removes the DEFS and the unpacked sources.
 }

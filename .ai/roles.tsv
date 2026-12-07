@@ -34,6 +34,8 @@ csdf/bmc/gomarkers	markers of the Go glue: constructs spelled as calls of the ma
 csdf/bmc/gomarkers/gomarkerstest	test fixtures of diagrams spelled by the Go glue's markers
 csdf/bmc/gosymmetry	analysis of Go source deciding whether it tells apart IDs that symmetry reduction would rename
 csdf/bmc/inprocess	explore.Side answered in-process by a compiled Go glue
+csdf/bmc/isabelleglue	Isabelle/ML proof glue run in isabelle ML_process over a loopback socket
+csdf/bmc/isabelleglue/isabellegluetest	builder and locator of the Isabelle glue's command for tests
 csdf/bmc/leanglue	Lean 4 proof glue built by lake, run by csdfglue-lean
 csdf/bmc/leanglue/leangluetest	locator of the built Lean glue for tests
 csdf/bmc/model	state-transition model of a diagram as the emitted-model drivers read it
@@ -97,10 +99,12 @@ internal/buildengine	command building the web page's engine for WebAssembly
 internal/buildscripts	command compiling the web pages' scripts from TypeScript
 internal/diagramtest	test comparison of diagrams by what they mean
 internal/examplemanifest	reader of an example directory's COMMANDS manifest
+internal/gobuild	builder of a Go command for a test to run
 internal/pythontest	locator of python3 for tests
 internal/rendercheck	tests rendering the hand-written global diagrams through PlantUML
 internal/rendersheet	draws every repository diagram, checks the drawings, and writes a review sheet
 internal/step2test	test reader of diagrams in the step-2 builtin grammar
+internal/streamrelay	relay of a process's standard streams over a socket to a program connecting back
 internal/tsctest	locator of the work tree's tsc for tests
 lintreport	report format shared by the linters: severities, findings table
 pngsrc	extractor of PlantUML source from PNG bytes
@@ -129,7 +133,7 @@ tools/csdffailurechk/csdffailurechkcmd	command csdffailurechk: checks whether st
 tools/csdfglue-en	main of csdfglue-en, wiring the shared command package (tools/nlgluecmd)
 tools/csdfglue-go	main of csdfglue-go, wiring its command package to the process
 tools/csdfglue-go/csdfgluegocmd	command csdfglue-go: runs the Go glue over the evaluator protocol
-tools/csdfglue-isabelle	main of csdfglue-isabelle, wiring the shared command package (tools/gluecmd)
+tools/csdfglue-isabelle	main of csdfglue-isabelle, wiring the shared command package (tools/isabellegluecmd)
 tools/csdfglue-ja	main of csdfglue-ja, wiring the shared command package (tools/nlgluecmd)
 tools/csdfglue-lean	main of csdfglue-lean, wiring the shared command package (tools/leangluecmd)
 tools/csdfglue-python	main of csdfglue-python, wiring the shared command package (tools/gluecmd)
@@ -189,6 +193,7 @@ tools/cspmparse	main of cspmparse, wiring its command package to the process
 tools/cspmparse/cspmparsecmd	command cspmparse: parses a CSPm script into its syntax tree JSON
 tools/gluecmd	command of a bundled Python glue
 tools/gluetest	glues a composing tool's tests run with
+tools/isabellegluecmd	command csdfglue-isabelle running the Isabelle glue
 tools/leangluecmd	command csdfglue-lean running the Lean glue
 tools/lifttest	tests that a tool lifts the markers of the diagrams it reads
 tools/nlgluecmd	commands csdfglue-ja/csdfglue-en

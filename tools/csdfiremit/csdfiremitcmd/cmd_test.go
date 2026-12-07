@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
+	"github.com/Kuniwak/puml-parallel/v14/internal/gobuild"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/Kuniwak/puml-parallel/v14/tools/gluetest"
 )
@@ -74,10 +75,8 @@ func TestMainWritesAModelOfCsdfglueGoThatGoBuildsAndThatReportsAsExpected(t *tes
 	if status != 0 {
 		t.Fatalf("status = %d; stderr %q", status, spy.Stderr.String())
 	}
-	build := exec.Command("go", "build", "-o", "check", ".")
-	build.Dir = out
-	if b, err := build.CombinedOutput(); err != nil {
-		t.Fatalf("go build of the files written: %v\n%s", err, b)
+	if err := gobuild.Build(out, ".", "check"); err != nil {
+		t.Fatalf("the files written: %v", err)
 	}
 	got, err := exec.Command(filepath.Join(out, "check")).Output()
 	if err != nil || string(got) != string(want) {

@@ -38,3 +38,28 @@ func TestAssertSameLinesFailsCleanlyOnAnAnswerPastTheRequests(t *testing.T) {
 		t.Errorf("got failures %q; want one naming request 2 as no request", r.errors)
 	}
 }
+
+func TestErrorsOnlyAndVerbatimShowTheAnswersAsTheirComparisonSays(t *testing.T) {
+	// Setup
+	answers := []byte("{\"error\": \"a\"}\n{\"lifted\": null}\n{\"error\": \"b\"}\n")
+	tests := map[string]struct {
+		as   func([]byte) []byte
+		want string
+	}{
+		"ErrorsOnly drops the message of every error": {glueconformance.ErrorsOnly, "{\"error\": ...}\n{\"lifted\": null}\n{\"error\": ...}\n"},
+		"Verbatim keeps the answers as they are":      {glueconformance.Verbatim, string(answers)},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			got := tt.as(answers)
+
+			// Assert
+			if string(got) != tt.want {
+				t.Errorf("got %q; want %q", got, tt.want)
+			}
+
+			// Teardown: nothing to undo.
+		})
+	}
+}
