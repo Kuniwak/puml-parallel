@@ -78,6 +78,12 @@ class Page {
   // enter types texts into the boxes of the value form and continues: into
   // a box of text, or as JSON into the editor of a known shape.
   async enter(...texts: string[]) {
+    this.submit(...texts);
+    await settle();
+  }
+
+  // submit is enter without letting the page finish what it starts.
+  submit(...texts: string[]) {
     texts.forEach((text, i) => {
       const box = this.byId("value-" + i);
       if (box.matches("input")) { (box as HTMLInputElement).value = text; return; }
@@ -85,7 +91,7 @@ class Page {
       json.value = text;
       json.dispatchEvent(new this.window.Event("input"));
     });
-    await this.click(one(this.doc, "[data-part=controls] form button[type=submit]"));
+    one(this.doc, "[data-part=controls] form button[type=submit]").click();
   }
 }
 
