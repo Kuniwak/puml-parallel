@@ -424,3 +424,28 @@ func TestChooseUnlessRefusedWaitsForAPartyAnEventWoke(t *testing.T) {
 		t.Errorf("want c, which b offers once x woke it, got the offer %d", i)
 	}
 }
+
+func TestChooseUnlessRefusedWaitsForAPartyThatCanBeCancelled(t *testing.T) {
+	// Setup: a waits on d, which nothing offers, until cancelled, and then
+	// offers c.
+	a, b := NewParty(), NewParty()
+	n := NewNetwork(Parallel([]string{"c", "d"}, a, b))
+	cancel := make(chan struct{})
+	go func() {
+		a.ChooseOr(cancel, Offer{Channel: "d"})
+		a.Choose(Offer{Channel: "c"})
+	}()
+	waitUntil(n, func() bool { return a.waiting })
+	go func() {
+		waitUntil(n, func() bool { return b.waiting })
+		close(cancel)
+	}()
+
+	// Execute
+	i, _ := b.ChooseUnlessRefused(Offer{Channel: "c"})
+
+	// Assert
+	if i != 0 {
+		t.Errorf("want c, which a offers once cancelled, got the offer %d", i)
+	}
+}

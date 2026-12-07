@@ -206,8 +206,8 @@ func (p *Party) ChooseOr(cancel <-chan struct{}, offers ...Offer) (int, []any) {
 // of them can happen any more: when p waits and every other party of the
 // network waits too, or is done after ✓, so that no party runs code that
 // could offer one. A party taking tau endlessly runs, and so does one
-// blocked outside a choice, as on input: offers they could still take part
-// in are never refused.
+// blocked outside a choice, as on input, or waiting in ChooseOr, which its
+// cancel may end: offers they could still take part in are never refused.
 func (p *Party) ChooseUnlessRefused(offers ...Offer) (int, []any) {
 	return p.choose(nil, make(chan struct{}, 1), offers)
 }
@@ -220,7 +220,9 @@ func (p *Party) choose(cancel <-chan struct{}, refused chan struct{}, offers []O
 		p.offers = offers
 		p.waiting = true
 		p.refused = refused
-		n.setRunning(p, false)
+		// A party that can be cancelled may withdraw and run on its own, so
+		// it waits running.
+		n.setRunning(p, cancel != nil)
 		n.tellIfRefused()
 	}
 	n.mu.Unlock()
