@@ -76,6 +76,7 @@ Always write one test at a time, make it run, then improve structure. Always run
 
 - Every pull request passes the design-review agent (.ai/agents/design-review.md) on the diff of its current head commit, before it is opened as ready for review and before it is merged.
 - Run it on the pull request's whole diff, fix every NG it reports, and run it again until it reports none.
+- Run gcrhhint with the package roles, `gcrhhint -roles .ai/roles.tsv <range>`, so the visibility-placement hints know each package's role; keep `.ai/roles.tsv` at one line per Go package, js/wasm-only ones included (`dir<TAB>one-line role`), and treat a role that needs "and" as a sign the package should be split.
 - Record the result in the pull request body as a line `design-review: PASS (<commit>)`, naming the last commit reviewed. A pull request without that line, or whose line names an older commit than its head, is not ready.
 - When existing code and a design rule disagree, follow the rule (CONTRIBUTING.md, Consistency); do not copy the existing code's weakness to stay alike.
 
