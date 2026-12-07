@@ -602,6 +602,11 @@ looks built. `compile.Builder.Build` gives the executable's path.
 
 ### The executable
 
+Transitional: the executable and its `next` are removed by the major
+release with `csdfirbmc go` (docs/GLUE_COMMANDS.md, Migration); what
+`next` answers, the animation driver of the emitted model answers
+(docs/COMPILED_MODEL.md, Drivers).
+
 The executable takes the arguments of csdfirbmc it supports:
 
 ```
@@ -669,6 +674,11 @@ examples/csdfirbmc/printer_retry_go is examples/csdfirbmc/printer_retry_formal i
 glue, its checks given by checks.json.
 
 ### WebAssembly
+
+Transitional: this build is removed by the major release with
+`-go-defs`; the page runs `cmd/wasm` of the emitted model instead, the
+user's build or the `wasm` target of csdfglue-go's `build`
+(docs/COMPILED_MODEL.md, The generated package).
 
 With the target `compile.WebAssembly` (`compile.Builder.Target`, `compile.Native` by
 csdfirbmc go), the build is WebAssembly for a web page
@@ -768,6 +778,11 @@ refused. It answers:
   driver; a driver writes no progress to stdout. Its reports are tested against the conformance suite
   (csdf/bmc/conformance). `csdfiremit -evaluator 'csdfglue-go DEFS.go'
   -o DIR DIAGRAM CHECKS` sends it and writes the files under DIR.
+  From docs/COMPILED_MODEL.md the drivers take `--checkpoint`,
+  `--checkpoint-every` and `--resume` (Dumps and resumption), which leave
+  the options they do not plan to take; csdfglue-go provides `build`
+  too, which `csdfiremit --build TARGET...` sends; and csdfglue-go takes
+  `--convention`, printing `csdf-defs.go`.
 
 It builds with `$CSDF_GO`, else the go on the PATH, and keeps what it
 builds under `$CSDF_CACHE/csdfglue-go`, else under the user cache
