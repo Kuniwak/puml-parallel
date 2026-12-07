@@ -58,7 +58,7 @@ func applyOf(post clause.And, out []clause.Output, edge string, start bool) (cla
 	if len(post.Conjuncts) > 1 || !ok {
 		return clause.And{}, fmt.Errorf("%s: a next-state function is one atom of the glue's language, and its post is not: a conjunction or a construct", edge)
 	}
-	name, bound, err := boundHole(a)
+	name, bound, err := clause.FirstBoundHole(a)
 	if err != nil {
 		return clause.And{}, fmt.Errorf("%s: %w", edge, err)
 	}
@@ -78,20 +78,4 @@ func applyOf(post clause.And, out []clause.Output, edge string, start bool) (cla
 		}
 	}
 	return clause.And{Conjuncts: []clause.Formula{clause.Apply{Post: a, Out: out}}}, nil
-}
-
-// boundHole is the name of the first bound hole ?name a's text writes, ok
-// false when it writes none.
-func boundHole(a clause.Atom) (string, bool, error) {
-	w, terms, err := clause.Wire(a)
-	if err != nil {
-		return "", false, err
-	}
-	_, cut := clause.CutBoundHoles(w, terms, clause.EveryName)
-	for _, t := range cut[len(terms):] {
-		if name, _, ok := clause.BoundHoleOf(t); ok {
-			return name, true, nil
-		}
-	}
-	return "", false, nil
 }
