@@ -8,10 +8,10 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
-	"strings"
 	"sync"
 	"testing"
 
+	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/proverenv"
 	"github.com/Kuniwak/puml-parallel/v14/internal/gobuild"
 )
@@ -83,12 +83,7 @@ func build() (string, error) {
 // isabelle runs in.
 func Env(t testing.TB) map[string]string {
 	t.Helper()
-	env := map[string]string{}
-	for _, kv := range os.Environ() {
-		if k, v, ok := strings.Cut(kv, "="); ok {
-			env[k] = v
-		}
-	}
+	env := cli.EnvMapOf(os.Environ())
 	env["CSDF_ISABELLE"] = Require(t)
 	return env
 }
