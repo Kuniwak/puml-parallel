@@ -1,4 +1,4 @@
-package obligationir
+package irname
 
 import (
 	"strconv"
@@ -32,7 +32,7 @@ import (
 // The result is NOT an identifier on its own: it may start with a digit, and it
 // may spell a keyword of either prover or a name the generator itself declares.
 // Every emitted identifier therefore carries a category prefix - EventCtor,
-// Side.Ctor, VarName, pred_, guard_/post_/init_ - which is what makes it a legal
+// Side.Ctor, VarName, the csdf_* names of names.go, guard_/post_/init_ - which is what makes it a legal
 // identifier distinct from the generator's own vocabulary. Prefixing every
 // category rather than keeping a table of words to avoid is deliberate: a table
 // is only as good as its last update, and the categories are finitely many.

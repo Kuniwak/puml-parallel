@@ -62,7 +62,8 @@ csdf/logic	first-order logic over opaque predicates
 csdf/lts	finite labelled transition systems with the CSP operators on them
 csdf/ltsrefine	comparison of finite labelled transition systems in the CSP traces model or the stable-failures model
 csdf/obligation	proof obligations of a clause-formula diagram as csdf/logic formulas
-csdf/obligationir	prover-neutral proof-obligation IR, and the symbol naming its backends share
+csdf/obligationir	prover-neutral proof-obligation IR
+csdf/obligationir/irname	symbol naming the obligation IR backends share
 csdf/obligationir/irjson	ir-json backend: the canonical JSON encoding of the obligation IR
 csdf/obligationir/isabelle	Isabelle backend writing the obligation IR as a theory
 csdf/obligationir/lean	Lean backend writing the obligation IR as a Lean file

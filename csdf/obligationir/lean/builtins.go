@@ -2,6 +2,7 @@ package lean
 
 import (
 	"fmt"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir/irname"
 	"io"
 	"strings"
 
@@ -168,7 +169,7 @@ func WriteLemmas(w io.Writer, lemmas []logic.Tree) error {
 		case obligationir.LemmaApart:
 			proof = fmt.Sprintf("by\n    intro t h\n    cases t <;> simp_all [csdf_at, %s, %s]\n    all_goals (obtain ⟨rfl, h2⟩ := h; simp at h2)", states[0], states[1])
 		}
-		fmt.Fprintf(w, "theorem %s : %s :=\n  %s\n\n", obligationir.LemmaName(i+1), f, proof)
+		fmt.Fprintf(w, "theorem %s : %s :=\n  %s\n\n", irname.LemmaName(i+1), f, proof)
 	}
 	return nil
 }

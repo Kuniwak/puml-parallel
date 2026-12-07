@@ -1,6 +1,7 @@
 package obligationir_test
 
 import (
+	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir/irname"
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/gomarkers"
@@ -89,7 +90,7 @@ func TestRefinementSymbolsAreThoseOfEverythingEitherSideReads(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(syms) != 1 || syms[0].Name != obligationir.AtomName("終わってよい") {
+	if len(syms) != 1 || syms[0].Name != irname.AtomName("終わってよい") {
 		t.Errorf("symbols = %v, want the atom of the impl's edge", syms)
 	}
 }
