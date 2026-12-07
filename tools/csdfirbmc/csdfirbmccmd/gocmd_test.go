@@ -38,7 +38,7 @@ func TestGoCompilesTheGoGlueAndWalksWithIt(t *testing.T) {
 	if status != 1 {
 		t.Fatalf("status = %d, want 1 (a deadlock found)\nstderr: %s", status, spy.Stderr.String())
 	}
-	if out := spy.Stdout.String(); !strings.HasPrefix(out, "states: 2616\n") {
+	if out := spy.Stdout.String(); !strings.HasPrefix(out, "states: 2830\n") {
 		t.Errorf("stdout: %s", out)
 	}
 }
@@ -51,7 +51,7 @@ func TestGoWalksADiagramWrittenWithMarkersAsItsBuiltins(t *testing.T) {
 	if status != 1 {
 		t.Fatalf("status = %d, want 1 (a deadlock found)\nstderr: %s", status, spy.Stderr.String())
 	}
-	if out := spy.Stdout.String(); !strings.HasPrefix(out, "states: 2616\n") {
+	if out := spy.Stdout.String(); !strings.HasPrefix(out, "states: 2830\n") {
 		t.Errorf("stdout: %s", out)
 	}
 }

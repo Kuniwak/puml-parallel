@@ -43,7 +43,11 @@ func Write(env *opsem.Env, name string, maxStates int) (string, error) {
 }
 
 // Diagram is l as a diagram titled name: the state Ω, which only ✓ leads
-// to, is left out, and each ✓ is an end edge.
+// to, is left out, and each ✓ is an end edge. A ✓ from a state with
+// another step out is a tau edge into the state SKIP, written for it when
+// the process does not reach SKIP, whose end edge it is (core.EndsAlone):
+// a state that can terminate may refuse every other event, and an end
+// edge leaves only a state with no other edge out.
 func Diagram(name string, l *opsem.LTS) (*core.Diagram, error) {
 	omega := map[int]bool{}
 	for _, t := range l.Trans {
@@ -57,7 +61,7 @@ func Diagram(name string, l *opsem.LTS) (*core.Diagram, error) {
 		if omega[i] {
 			continue
 		}
-		id := "s" + strconv.Itoa(len(d.States))
+		id := nextID(d)
 		ids[i] = id
 		d.States = append(d.States, id)
 		d.Labels[id] = label
@@ -76,7 +80,28 @@ func Diagram(name string, l *opsem.LTS) (*core.Diagram, error) {
 			d.Edges = append(d.Edges, core.Edge{Src: ids[t.Src], Dst: ids[t.Dst], Event: core.Event{Channel: t.Label.Event}})
 		}
 	}
+	d, err := core.EndsAlone(d, skipOf(d), "SKIP")
+	if err != nil {
+		return nil, fmt.Errorf("tocsdf.Diagram: %w", err)
+	}
 	return d, nil
+}
+
+// skipOf is the state of d whose term is SKIP, or the name of a state d
+// does not hold yet when the process does not reach SKIP.
+func skipOf(d *core.Diagram) string {
+	for _, id := range d.States {
+		if d.Labels[id] == "SKIP" {
+			return id
+		}
+	}
+	return nextID(d)
+}
+
+// nextID is the name of the next state d is given: s0, s1, … in the order
+// the states are written.
+func nextID(d *core.Diagram) string {
+	return "s" + strconv.Itoa(len(d.States))
 }
 
 // checkChannel refuses a channel CSDF cannot name.

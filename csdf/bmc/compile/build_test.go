@@ -96,7 +96,7 @@ func TestBuildCompilesAnExecutableThatWalksTheDiagram(t *testing.T) {
 
 	// Assert
 	out, _ := exec.Command(exe, exampleDiagram).Output()
-	if !strings.HasPrefix(string(out), "states: 2616\n") {
+	if !strings.HasPrefix(string(out), "states: 2830\n") {
 		t.Errorf("the executable printed %q", out)
 	}
 }
@@ -151,7 +151,7 @@ func TestBuildLeavesAnAtomENVIRONMENTDeclaresToTheEnvironment(t *testing.T) {
 		t.Fatal(err)
 	}
 	out, _ := exec.Command(exe, diagram).Output()
-	if !strings.HasPrefix(string(out), "states: 2616\n") {
+	if !strings.HasPrefix(string(out), "states: 2830\n") {
 		t.Errorf("the executable printed %q", out)
 	}
 }

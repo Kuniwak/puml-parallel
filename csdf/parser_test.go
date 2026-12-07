@@ -1,6 +1,7 @@
 package csdf
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -8,6 +9,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/google/go-cmp/cmp"
 )
 
@@ -163,11 +165,13 @@ func TestParseReadsSeveralEndEdgesAmongTheEdges(t *testing.T) {
 	input := `@startuml
 state "Done" as done
 state "Idle" as idle
+state "Halted" as halted
 [*] --> idle
-idle --> [*]
+halted --> [*]
 idle --> done : finish
 done --> [*] : ready
 done --> [*]
+idle --> halted : halt
 @enduml
 `
 
@@ -182,12 +186,73 @@ done --> [*]
 	for _, e := range diagram.EndEdges {
 		got = append(got, fmt.Sprintf("%s:%s:%d", e.Src, textOf(e.Guard), e.Line))
 	}
-	want := []string{"idle::5", "done:ready:7", "done::8"}
+	want := []string{"halted::6", "done:ready:8", "done::9"}
 	if diff := cmp.Diff(want, got); diff != "" {
 		t.Errorf("EndEdges mismatch (-want +got):\n%s", diff)
 	}
-	if len(diagram.Edges) != 1 {
-		t.Errorf("Edges = %v, want the one edge", diagram.Edges)
+	if len(diagram.Edges) != 2 {
+		t.Errorf("Edges = %v, want the two edges", diagram.Edges)
+	}
+}
+
+// TestPlainRefusesEndEdgeNotAlone refuses, at its position, an end edge
+// from a state with another edge out, by the error core refuses it with
+// (core.EndBesideError), its edges named with their lines.
+func TestPlainRefusesEndEdgeNotAlone(t *testing.T) {
+	tests := map[string]struct {
+		input string
+		line  int
+		out   string
+	}{
+		"from a state with an event edge out": {
+			input: "@startuml\nstate \"Idle\" as idle\nstate \"Busy\" as busy\n[*] --> idle\nidle --> busy : coin\nbusy --> idle : done\nidle --> [*]\n@enduml\n",
+			line:  7,
+			out:   "idle --> busy : coin at line 5",
+		},
+		"from a state with a tau edge out": {
+			input: "@startuml\nstate \"Idle\" as idle\nstate \"Busy\" as busy\n[*] --> idle\nidle --> busy : tau\nbusy --> idle : done\nidle --> [*]\n@enduml\n",
+			line:  7,
+			out:   "idle --> busy : tau at line 5",
+		},
+		"from a state with a self-loop": {
+			input: "@startuml\nstate \"Idle\" as idle\n[*] --> idle\nidle --> idle : tick\nidle --> [*]\n@enduml\n",
+			line:  5,
+			out:   "idle --> idle : tick at line 4",
+		},
+		"a guarded end edge": {
+			input: "@startuml\nstate \"Idle\" as idle\n[*] --> idle\nidle --> idle : tick\nidle --> [*] : ready\n@enduml\n",
+			line:  5,
+			out:   "idle --> idle : tick at line 4",
+		},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			parser := newParser(tt.input)
+
+			// Execute
+			_, err := parser.parse()
+
+			// Assert
+			var pe *ParseError
+			if !errors.As(err, &pe) {
+				t.Fatalf("parse() error = %v, want a ParseError refusing the end edge", err)
+			}
+			if pe.Line != tt.line || pe.Col != 1 {
+				t.Errorf("refused at line %d, col %d, want the end edge's line %d, col 1", pe.Line, pe.Col, tt.line)
+			}
+			var be *core.EndBesideError
+			if !errors.As(err, &be) {
+				t.Fatalf("parse() error = %v, want it to wrap a core.EndBesideError", err)
+			}
+			wantBeside := core.EndBesideError{End: fmt.Sprintf("the end edge from idle at line %d", tt.line), Edge: tt.out}
+			if *be != wantBeside {
+				t.Errorf("core.EndBesideError = %+v, want %+v", *be, wantBeside)
+			}
+			if want := "csdf.Plain: " + wantBeside.Error(); err.Error() != want {
+				t.Errorf("parse() error = %q, want %q", err, want)
+			}
+		})
 	}
 }
 
@@ -752,7 +817,7 @@ s0 --> s1 : go ; s == "a;b" ∧ t == "a\;b"
 // in the label of each edge, as PlantUML draws them.
 func TestParseReadsAnEdgeLabelAsPlantUMLDrawsIt(t *testing.T) {
 	// Setup
-	input := "@startuml\nstate \"S\" as s\n[*] --> s : $x' = 1 ~** 2 ** 3\ns --> s : e ; $x &#62; 0 ; $x' = $x ~// 2 // 3\ns --> [*] : &#45;$x < 0\n@enduml\n"
+	input := "@startuml\nstate \"S\" as s\nstate \"T\" as t\n[*] --> s : $x' = 1 ~** 2 ** 3\ns --> t : e ; $x &#62; 0 ; $x' = $x ~// 2 // 3\nt --> [*] : &#45;$x < 0\n@enduml\n"
 
 	// Execute
 	diagram, err := newParser(input).parse()

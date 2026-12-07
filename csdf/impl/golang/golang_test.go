@@ -346,7 +346,9 @@ state "a" as a
 a : n ; Nat
 [*] --> a : @eq(n', 0)
 a --> a : set?m ; ; @eq(n', m)
-a --> [*] : @eq(n, 2)
+state "done" as a_done
+a --> a_done : tau ; @eq(n, 2)
+a_done --> [*]
 
 note as channels
   channel set : Nat

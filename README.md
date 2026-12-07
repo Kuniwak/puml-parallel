@@ -1873,7 +1873,7 @@ witnesses (see [Finding witnesses](#finding-witnesses)), refusing every other op
 ```console
 $ csdfirbmc examples/csdfirbmc/printer_retry_go/printer_retry_go.json examples/csdfirbmc/printer_retry_go/checks.json \
     --evaluator 'csdfglue-go examples/csdfirbmc/printer_retry_go/defs/defs.go' --max-states 100000
-states: 2616
+states: 2830
 ```
 
 `csdfiremit -evaluator CMD -o DIR DIAGRAM CHECKS` asks the glue CMD,
@@ -1886,7 +1886,7 @@ Emitted models):
 $ csdfiremit -evaluator 'csdfglue-go examples/csdfirbmc/printer_retry_go/defs/defs.go' -o model \
     examples/csdfirbmc/printer_retry_go/printer_retry_go.json examples/csdfirbmc/printer_retry_go/checks.json
 $ (cd model && go build -o check .) && ./model/check --max-states 100000 | head -c 40
-{"states": 2616, "truncated": false, "bo
+{"states": 2830, "truncated": false, "bo
 ```
 
 The Go tools own
