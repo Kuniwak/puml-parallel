@@ -6,7 +6,7 @@ What a clause reads is its free names: the holes of its atoms and the terms
 of its builtins, which the tools know without asking a glue. The variables
 kept, R, are the least set holding
 
-- every name a guard reads, of an edge or an end edge;
+- every name a guard reads;
 - every name an invariant or a ghost update reads, by its signature;
 - every state variable an event sends, whose value is part of the event;
 - the map of every family;
@@ -47,8 +47,6 @@ def left_out(d: Diagram, checks: Checks) -> tuple[str, ...]:
     for e in d.edges:
         kept |= free_names(e.guard)
         kept |= {n for n in e.sent if n in variables}
-    for x in d.ends:
-        kept |= free_names(x.guard)
     copies: list[tuple[str, str]] = []
     for post in [d.start_post] + [e.post for e in d.edges]:
         writers: dict[str, int] = {}

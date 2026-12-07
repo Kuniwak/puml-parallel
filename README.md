@@ -125,7 +125,7 @@ with its `channel`, its `fields` (each a `dir`, `?` or `!`, and a `name`), its
 made of local edges, their `origins`, each the `file` the `!include` of its
 family names, as written, and its `line` there, in the order of the local
 diagrams' moves (left out for any other edge); the end edges `ends`,
-each with its `src`, its `guard` and its `line`; the assume notes
+each with its `src` and its `line`, and no guard (docs/CLAUSE_DESIGN.md); the assume notes
 `assumes`; and `families`, the family of each map: the `map`, its `key` (the
 ID parameter of the promote directive) and `key_type` (the type of the IDs,
 which keys the map), the local `states` in order, the local
@@ -134,7 +134,7 @@ state with their types, the fields an instance there holds (empty for a
 diagram no promotion made). A type is written as
 docs/SYNTAX.md writes it (`K ⇸ V` for a map type). Version 2 added `families`,
 version 3 the `key` of each and the declared types, and version 4 the
-`line` of each end edge; a reader refuses any
+`line` of each end edge, with no `guard`; a reader refuses any
 other version, so a JSON written by an older release is written again. A clause is a list of its conjuncts, each a tagged union with a
 `kind`: an `atom`, its text as it holds it (`pieces`), the argument each hole
 reads (`holes`) and the terms they stand for (`args`); a `builtin`, its `op`
@@ -2288,19 +2288,19 @@ bound reached ×19 at running after DONE; first after […] (SUBMIT(試行ID=t4,
 ```
 
 `--cone` walks fewer states and finds the same. It leaves out every state
-variable outside the cone of influence, which nothing that decides a step
-or a property reads: what a clause reads is its free names, the holes of its
-atoms and the terms of its builtins, so no glue is asked. A variable is kept
-when a guard or an end guard reads it, an invariant or a ghost update names
-it as a parameter, an event sends it, it is the map of a family, or a
-conjunct of a post reads it before the step; a copy `csdfbuiltin.Eq($x', $y)` that is the
-only conjunct of its post giving `x` a value reads `y` only if `x` is kept.
-A left-out variable is kept at one value, printed `{"left_out": true}` in
-`--json`, and the variables left out are listed (`cone of influence leaves
-out: …`, `left_out` in `--json`). `csdfrepl -replay` refuses a finding holding a
-value left out, since no value of the variable stands for it; run csdfirbmc
-without `--cone` to replay it. An invariant or a ghost update that takes
-any keyword is refused with `--cone`, since what it reads cannot be told.
+variable outside the cone of influence, which nothing that decides a step or a
+property reads: what a clause reads is its free names, the holes of its atoms
+and the terms of its builtins, so no glue is asked. A variable is kept when a
+guard reads it, an invariant or a ghost update names it as a parameter, an
+event sends it, it is the map of a family, or a conjunct of a post reads it
+before the step; a copy `csdfbuiltin.Eq($x', $y)` that is the only conjunct of
+its post giving `x` a value reads `y` only if `x` is kept. A left-out variable
+is kept at one value, printed `{"left_out": true}` in `--json`, and the
+variables left out are listed (`cone of influence leaves out: …`, `left_out` in
+`--json`). `csdfrepl -replay` refuses a finding holding a value left out, since
+no value of the variable stands for it; run csdfirbmc without `--cone` to
+replay it. An invariant or a ghost update that takes any keyword is refused
+with `--cone`, since what it reads cannot be told.
 
 `csdfircone` does the same ahead of the walk, as a pass over the diagram's
 JSON: it reads the diagram on its standard input and writes it without the

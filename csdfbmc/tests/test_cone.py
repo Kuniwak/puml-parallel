@@ -37,7 +37,6 @@ class LeftOutTest(unittest.TestCase):
     def test_a_variable_that_decides_something_is_kept(self):
         tests = {
             "read by a guard": (with_edge(MEMO, 2, edge("a", "b", "stop", guard=[atom("$n == 0"), atom("$memo >= 0")])), Checks(code=NO_CODE, types=MEMO_TYPES)),
-            "read by an end edge": (dict(MEMO, ends=[fixture.end("a", [atom("$memo == 3")])]), Checks(code=NO_CODE, types=MEMO_TYPES)),
             "read by an invariant": (MEMO, fixture.local_checks(types=MEMO_TYPES, invariants={"small": lambda memo: memo < 3})),
             "read by a ghost update": (MEMO, fixture.local_checks(types=MEMO_TYPES, ghosts={"g": (0, {"dec": lambda memo: memo})})),
             "sent by an event": (with_edge(MEMO, 0, edge("a", "a", "dec!memo", guard=[atom("$n > 0")], post=[atom("$n' == $n - 1"), eq("memo'", "memo")])), Checks(code=NO_CODE, types=MEMO_TYPES)),

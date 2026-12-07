@@ -538,7 +538,6 @@ class Explorer:
         """Refuses an ∃ over the type any, whose values the walk would have
         to enumerate (docs/CLAUSE_DESIGN.md, Types)."""
         clauses = [("the start edge", self.d.start_post)] + [(e.describe(), c) for e in self.d.edges for c in (e.guard, e.post)]
-        clauses += [(f"the end edge from {x.src}", x.guard) for x in self.d.ends]
         for where, clause in clauses:
             for _, types in conjuncts(clause):
                 if ANY in types:
@@ -550,7 +549,6 @@ class Explorer:
         does not give, the type any, one never listed, and one that is or is
         built of a sample, which the walk never ranges an any_value over."""
         clauses = [("the start edge", self.d.start_post)] + [(e.describe(), c) for e in self.d.edges for c in (e.guard, e.post)]
-        clauses += [(f"the end edge from {x.src}", x.guard) for x in self.d.ends]
 
         def within(where, clause):
             for c in clause:
@@ -585,7 +583,6 @@ class Explorer:
         declare is refused where it is needed."""
         clauses = [("the start edge", self.d.start_post, {})]
         clauses += [(e.describe(), c, {n: self.d.field_type(e, n) for _, n in e.fields}) for e in self.d.edges for c in (e.guard, e.post)]
-        clauses += [(f"the end edge from {x.src}", x.guard, {}) for x in self.d.ends]
         samples = self.checks.samples
         for where, clause, fields in clauses:
             for c, types in conjuncts(clause):
@@ -1333,7 +1330,7 @@ class Explorer:
                 "sample(values, beyond=[...]) for a value outside it to tell the bound from a deadlock")
 
     def can_end(self, state: State) -> bool:
-        return any(end.src == state[0] and self.ev.holds(end.guard, self._before(state)) for end in self.d.ends)
+        return any(end.src == state[0] for end in self.d.ends)
 
     # -- what a REPL asks at a value prompt ------------------------------------
 

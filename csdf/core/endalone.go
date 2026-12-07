@@ -64,7 +64,8 @@ func (e *EndBesideError) Error() string {
 // guard: State has no edge out (EndBesideError), so its values cannot
 // change there, and a guard on its end edge could only choose between
 // terminating and deadlocking, which the guards of the edges into State
-// say already.
+// say already. csdf.Plain refuses with it; the diagram JSON has no field
+// for a guard on an end edge, and its reader refuses one as unknown.
 type EndGuardError struct {
 	End   string
 	State string

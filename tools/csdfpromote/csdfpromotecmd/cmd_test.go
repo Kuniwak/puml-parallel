@@ -156,7 +156,7 @@ func TestNewMainFunc(t *testing.T) {
 		"-format json prints a diagram with no directive as it is, its end edge included": {
 			args:       []string{"-format", "json"},
 			file:       "../../../csdf/testdata/valid/skip.puml",
-			wantStdout: []string{`"version":4`, `"ends":[{"src":"s0","guard":[],"line":6}]`},
+			wantStdout: []string{`"version":4`, `"ends":[{"src":"s0","line":6}]`},
 		},
 		"an input function of a local diagram is promoted by substitution into its inputs, in a CSDF recording its post mode": {
 			args: []string{"-evaluator-module", "csdfbmc.python_glue"},

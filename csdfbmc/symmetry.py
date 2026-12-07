@@ -142,7 +142,7 @@ class Symmetry:
         # Read by _scalar while they grow.
         self.maps, self.fields = maps, fields
         ids |= maps
-        clauses = [d.start_post] + [c for e in d.edges for c in (e.guard, e.post)] + [x.guard for x in d.ends]
+        clauses = [d.start_post] + [c for e in d.edges for c in (e.guard, e.post)]
         grown = True
         while grown:
             before = (len(ids), len(fields), len(maps))
@@ -297,7 +297,7 @@ class Symmetry:
     def _check_literals(self, d: Diagram) -> None:
         """Refuses a literal of a clause that holds an ID: it names one ID
         as a constant, which renaming would not follow."""
-        clauses = [d.start_post] + [c for e in d.edges for c in (e.guard, e.post)] + [x.guard for x in d.ends]
+        clauses = [d.start_post] + [c for e in d.edges for c in (e.guard, e.post)]
         for t in (t for clause in clauses for t in terms(clause)):
             if isinstance(t, Lit) and (i := self._named(t.value)) is not None:
                 raise ValueError(f"the literal {t.text} names the symmetric ID {i!r}, which tells the IDs apart; "
@@ -320,7 +320,7 @@ class Symmetry:
     def _check_atoms(self, d: Diagram, checks: Checks, client: ClientLike, environment: Environment) -> None:
         asked: set = set()
         groups = [sorted(g) for g in self.groups]
-        for clause in [d.start_post] + [c for e in d.edges for c in (e.guard, e.post)] + [x.guard for x in d.ends]:
+        for clause in [d.start_post] + [c for e in d.edges for c in (e.guard, e.post)]:
             for c, types in conjuncts(clause, ()):
                 for t in terms(c):
                     if isinstance(t, App) and any(self._carries(a, types, self.ids, self.fields) for a in t.args):

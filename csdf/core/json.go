@@ -27,7 +27,8 @@ const DiagramJSONVersion = 4
 // each map (FamilyDoc), none for another. Every clause is a list of its
 // conjuncts (FormulaDoc), and a type is written as types.Parse reads it.
 // Version 2 added the families; version 3, the key of each and the
-// declared types; version 4, the line of each end edge.
+// declared types; version 4, the line of each end edge, which has no
+// guard.
 type DiagramDoc struct {
 	Version  int                 `json:"version"`
 	Name     string              `json:"name"`
@@ -205,11 +206,11 @@ type FieldDoc struct {
 	Name string `json:"name"`
 }
 
-// EndDoc is an end edge, Line the line it is written on (End).
+// EndDoc is an end edge, Line the line it is written on (End). It has no
+// guard (docs/CLAUSE_DESIGN.md).
 type EndDoc struct {
-	Src   string       `json:"src"`
-	Guard []FormulaDoc `json:"guard"`
-	Line  int          `json:"line"`
+	Src  string `json:"src"`
+	Line int    `json:"line"`
 }
 
 // AssumptionDoc is an assume note.
@@ -633,7 +634,7 @@ func diagramDocOf(d *Diagram) (DiagramDoc, error) {
 		doc.Edges = append(doc.Edges, ed)
 	}
 	for _, e := range d.Ends {
-		doc.Ends = append(doc.Ends, EndDoc{Src: e.Src, Guard: []FormulaDoc{}, Line: e.Line})
+		doc.Ends = append(doc.Ends, EndDoc{Src: e.Src, Line: e.Line})
 	}
 	for _, a := range d.Assumes {
 		doc.Assumes = append(doc.Assumes, AssumptionDoc{ID: a.ID, Text: a.Text})
@@ -714,9 +715,6 @@ func (doc DiagramDoc) diagram() (*Diagram, error) {
 		d.Edges = append(d.Edges, e)
 	}
 	for _, ed := range doc.Ends {
-		if len(ed.Guard) > 0 {
-			return nil, &EndGuardError{End: EndName(ed.Src), State: ed.Src}
-		}
 		d.Ends = append(d.Ends, End{Src: ed.Src, Line: ed.Line})
 	}
 	for _, a := range doc.Assumes {

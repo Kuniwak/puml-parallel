@@ -209,7 +209,7 @@ func jsonDiagrams(t *testing.T) map[string]struct {
 				Ends: []End{{Src: "s0", Line: 7}}},
 			want: `{"version": 4, "name": "", "states": ["s0"], "labels": {}, "vars": {"s0": []}, "channels": {},
 "init": "s0", "init_post": [], "init_line": 0, "edges": [],
-"ends": [{"src": "s0", "guard": [], "line": 7}],
+"ends": [{"src": "s0", "line": 7}],
 "assumes": [], "families": []}`,
 		},
 		"a promoted diagram with the local states of its family": {
@@ -454,7 +454,7 @@ func TestUnmarshalDiagramRefuses(t *testing.T) {
 			edit: func(v map[string]any) {
 				v["ends"].([]any)[0].(map[string]any)["guard"] = v["edges"].([]any)[0].(map[string]any)["guard"]
 			},
-			want: "has a guard, which an end edge does not have",
+			want: `unknown field "guard"`,
 		},
 		"another version": {
 			edit: func(v map[string]any) { v["version"] = 1 },
