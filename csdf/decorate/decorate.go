@@ -9,6 +9,7 @@ package decorate
 
 import (
 	"fmt"
+	"github.com/Kuniwak/puml-parallel/v14/puml/creole"
 	"maps"
 	"regexp"
 	"slices"
@@ -58,25 +59,25 @@ const (
 )
 
 // Decorate is source, the text tree is the syntax tree of and d the
-// diagram read from, with the label of each edge, the start edge and each
-// end edge decorated, and each variable a state declares coloured, every
-// line in its place; an error when a clause cannot be spelled in w, when d
-// has an edge, a start edge or an end edge on a line where tree writes none
-// of its kind, or when tree places a label where source has none
+// diagram read from, with the label of each edge and the start edge
+// decorated, and each variable a state declares coloured, every line in
+// its place; an error when a clause cannot be spelled in w, when d has an
+// edge or a start edge on a line where tree writes none of its kind, or
+// when tree places a label where source has none
 // (csdf.Span.Rewrite). A label is written again
 // where the parser read it begin, up to the end of the line its element
 // ends on, the lines a block comment in it ran on to left blank; an element
 // that writes no label, and a line the parser does not read, in a
-// CSDF-IGNORE region, are left as they are, and the start edge, an edge or
-// an end edge of d on line 0, one a tool made rather than read, is written
-// nowhere. d is
+// CSDF-IGNORE region, are left as they are, and the start edge or an edge
+// of d on line 0, one a tool made rather than read, is written nowhere. An
+// end edge has no label (docs/CLAUSE_DESIGN.md) and is left as it is. d is
 // read with its markers lifted (docs/NO_BUILTIN_SYNTAX.md): an edge's
 // variables kept are read from its post, and every other conjunct of its
 // clauses is drawn on a line of its own as spell writes it back, as the
 // diagram spells it (Display).
 func Decorate(source string, tree *csdf.SyntaxTree, d *core.Diagram, w Words, spell core.Spell) (string, error) {
 	lines := strings.Split(source, "\n")
-	starts, edges, ends := labelsOf[*csdf.StartEdgeSyntax](tree), labelsOf[*csdf.EdgeSyntax](tree), labelsOf[*csdf.EndEdgeSyntax](tree)
+	starts, edges := labelsOf[*csdf.StartEdgeSyntax](tree), labelsOf[*csdf.EdgeSyntax](tree)
 	relabel := func(labels map[int]*csdf.Span, what string, line int, label string, err error) error {
 		if err != nil {
 			return fmt.Errorf("decorate.Decorate: line %d: %w", line, err)
@@ -91,11 +92,10 @@ func Decorate(source string, tree *csdf.SyntaxTree, d *core.Diagram, w Words, sp
 		}
 		return rewrite(lines, span, label)
 	}
-	back := func(c clause.And, role core.Role) (clause.And, error) { return spell(c, role, d.Language) }
 	if err := d.CheckInitPost(); err != nil {
 		return "", fmt.Errorf("decorate.Decorate: %w", err)
 	}
-	label, err := block(w, nil, d.Init, "", d.Vars, clause.And{}, d.InitPost, nil, back)
+	label, err := block(w, nil, d.Init, "", d.Vars, clause.And{}, d.InitPost, nil, spell, d.Language)
 	if err := relabel(starts, "start edge", d.InitLine, label, err); err != nil {
 		return "", err
 	}
@@ -104,14 +104,8 @@ func Decorate(source string, tree *csdf.SyntaxTree, d *core.Diagram, w Words, sp
 		if err != nil {
 			return "", fmt.Errorf("decorate.Decorate: %w", err)
 		}
-		label, err := block(w, &e.Event, e.Src, e.Dst, d.Vars, e.Guard, e.Post, kept, back)
+		label, err := block(w, &e.Event, e.Src, e.Dst, d.Vars, e.Guard, e.Post, kept, spell, d.Language)
 		if err := relabel(edges, "edge", e.Line, label, err); err != nil {
-			return "", err
-		}
-	}
-	for _, end := range d.Ends {
-		label, err := block(w, nil, end.Src, "", d.Vars, end.Guard, clause.And{}, nil, back)
-		if err := relabel(ends, "end edge", end.Line, label, err); err != nil {
 			return "", err
 		}
 	}
@@ -152,14 +146,14 @@ func labelsOf[E csdf.Element](tree *csdf.SyntaxTree) map[int]*csdf.Span {
 // typ, both as the parser reads them, as PlantUML draws them: the variable
 // drawn as it is in a label, its type after it in the type's colour.
 func declared(name, typ string) string {
-	return coloured(name) + fmt.Sprintf("<color:%s> : %s</color>", typeColour, escape(typ))
+	return coloured(name) + creole.Colour(typeColour, " : "+escape(typ))
 }
 
 // block is the decorated label of an edge from src to dst on ev (none for
-// the start and the end edges), with guard and post, whose conjuncts back
-// writes as the diagram spells them, and the variables kept besides those
-// post keeps.
-func block(w Words, ev *core.Event, src, dst string, vars map[string][]string, guard, post clause.And, kept []string, back func(clause.And, core.Role) (clause.And, error)) (string, error) {
+// the start edge), with guard and post, whose conjuncts spell writes back
+// as the language l, the diagram's, spells them, and the variables kept
+// besides those post keeps.
+func block(w Words, ev *core.Event, src, dst string, vars map[string][]string, guard, post clause.And, kept []string, spell core.Spell, l *core.Language) (string, error) {
 	n := names{vars: map[string]bool{}, fields: map[string]bool{}}
 	for _, st := range []string{src, dst} {
 		for _, v := range vars[st] {
@@ -177,15 +171,15 @@ func block(w Words, ev *core.Event, src, dst string, vars map[string][]string, g
 		}
 		sb.WriteString("</b>")
 	}
-	unchanged, rest := animation.SplitFrame(post)
-	unchanged = append(kept, unchanged...)
-	guard, err := back(guard, core.RoleGuard)
+	guard, err := spell(guard, core.RoleGuard, l)
 	if err != nil {
 		return "", err
 	}
-	if rest, err = back(rest, core.RolePost); err != nil {
+	unchanged, rest, err := animation.SpellFrame(post, spell, l)
+	if err != nil {
 		return "", err
 	}
+	unchanged = append(kept, unchanged...)
 	avoid := map[string]bool{}
 	for nm := range n.vars {
 		avoid[nm] = true
@@ -260,17 +254,17 @@ func variable(v clause.Free, w Words, n names) string {
 	}
 	s := coloured(v.Name)
 	if o := origin(v.Name, v.Primed, w, n); o != "" {
-		s += fmt.Sprintf("<size:9><color:%s>%s</color></size>", originColour, o)
+		s += creole.Size(9, creole.Colour(originColour, o))
 	}
 	return s
 }
 
 func head(word string) string {
-	return fmt.Sprintf("<color:%s>%s:</color> ", headColour, word)
+	return creole.Colour(headColour, word+":") + " "
 }
 
 func coloured(name string) string {
-	return fmt.Sprintf("<color:%s>%s</color>", varColour, escape(name))
+	return creole.Colour(varColour, escape(name))
 }
 
 // section writes a line headed word for the first of parts and an
@@ -321,11 +315,11 @@ func origin(nm string, primed bool, w Words, n names) string {
 	return w.Before
 }
 
-// creole are the marks Creole reads in a label, each escaped by a ~, the
+// creoleMarks are the marks Creole reads in a label, each escaped by a ~, the
 // opening of a link ([[) among them. == and ^^ are not among them:
 // PlantUML draws them in a label as written, and a ~ before them as a ~
 // too.
-var creole = []string{"**", "//", `""`, "--", "__", "##", "[["}
+var creoleMarks = []string{"**", "//", `""`, "--", "__", "##", "[["}
 
 // references are the characters written as decimal character references:
 // a ~, which written as itself would escape what follows it, a mark or the
@@ -345,14 +339,14 @@ func escape(text string) string {
 			i++
 			continue
 		}
-		j := slices.IndexFunc(creole, func(m string) bool { return strings.HasPrefix(text[i:], m) })
+		j := slices.IndexFunc(creoleMarks, func(m string) bool { return strings.HasPrefix(text[i:], m) })
 		if j < 0 {
 			sb.WriteByte(text[i])
 			i++
 			continue
 		}
-		sb.WriteString("~" + creole[j])
-		i += len(creole[j])
+		sb.WriteString("~" + creoleMarks[j])
+		i += len(creoleMarks[j])
 	}
 	return sb.String()
 }

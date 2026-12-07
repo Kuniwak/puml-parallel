@@ -25,7 +25,7 @@ type Options struct {
 	Pyodide string
 	// Glue lifts the markers of a diagram recording a language other than
 	// go; ProseGlues those of the prose versions, by language.
-	Glue       csdfbmc.GlueCommand
+	Glue       csdfbmc.GivenGlues
 	ProseGlues tools.ProseGlues
 }
 
@@ -114,7 +114,7 @@ Examples:
 		lang := flags.String("lang", "en", "the language the tutorial is written in: en or ja")
 		pyodide := flags.String("pyodide", web.DefaultPyodide, "URL of the directory holding pyodide.js, which the page loads to run csdfirbmc when a diagram has a checks module")
 
-		var glue csdfbmc.GlueCommand
+		var glue csdfbmc.GivenGlues
 		tools.DeclareLiftOptions(flags, &glue)
 		tools.DeclarePythonOption(flags, &glue.Python)
 		proseGlues := tools.ProseGlues{}

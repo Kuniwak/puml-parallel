@@ -34,13 +34,13 @@ func TestNewParseOptionsFuncOK(t *testing.T) {
 		"a checks module and the glue csdfirbmc reads the clauses through": {
 			Args: []string{"-checks", "c.py", "-evaluator-module", "csdfbmc.python_glue", "a.puml"},
 			Expected: &Options{Common: tools.NewCommonOptionsDefault(), File: "a.puml",
-				Glue:    csdfbmc.RenderingGlue{Command: csdfbmc.GlueCommand{EvaluatorModule: "csdfbmc.python_glue"}},
+				Glue:    csdfbmc.RenderingGlue{Glues: csdfbmc.GivenGlues{EvaluatorModule: "csdfbmc.python_glue"}},
 				Checker: bmc.Checker{Checks: "c.py", EvaluatorModule: "csdfbmc.python_glue"}},
 		},
 		"the environment csdfirbmc walks": {
 			Args: []string{"-checks", "c.py", "-evaluator-module", "g", "-env", "f=false", "a.puml"},
 			Expected: &Options{Common: tools.NewCommonOptionsDefault(), File: "a.puml",
-				Glue:    csdfbmc.RenderingGlue{Command: csdfbmc.GlueCommand{EvaluatorModule: "g"}},
+				Glue:    csdfbmc.RenderingGlue{Glues: csdfbmc.GivenGlues{EvaluatorModule: "g"}},
 				Checker: bmc.Checker{Checks: "c.py", EvaluatorModule: "g", Env: []bmc.Binding{{Name: "f", Value: false}}}},
 		},
 	}
@@ -77,9 +77,6 @@ func TestNewParseOptionsFuncNG(t *testing.T) {
 		},
 		"too many arguments (representative value)": {
 			Args: []string{"a.puml", "b.puml"},
-		},
-		"a checks module without a glue": {
-			Args: []string{"-checks", "c.py", "a.puml"},
 		},
 		"a function without a checks module": {
 			Args: []string{"-env", "f=true", "a.puml"},
@@ -119,10 +116,10 @@ func TestNewParseOptionsFuncRefusesTheCheckerBeforeTheFiles(t *testing.T) {
 	spy := cli.SpyProcInout()
 
 	// Act
-	_, err := parseOptions([]string{"-checks", "c.py"}, spy.New())
+	_, err := parseOptions([]string{"-env", "f=true"}, spy.New())
 
 	// Assert
-	if err == nil || !strings.Contains(err.Error(), "-checks needs") {
+	if err == nil || !strings.Contains(err.Error(), "-env needs -checks") {
 		t.Errorf("want the checker's error, as csdfrepld reports it, got %v", err)
 	}
 }

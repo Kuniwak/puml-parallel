@@ -90,15 +90,15 @@ class WalkTest(unittest.TestCase):
         self.assertEqual([("b", (), ())], result.deadlocks)
         self.assertEqual(["dec", "dec", "stop"], result.trace_to(result.deadlocks[0]))
 
-    def test_an_end_edge_whose_guard_holds_is_a_way_out(self):
-        tests = {"an end edge": ([end("b")], []), "one whose guard does not hold": ([end("b", [atom("1 > 2")])], [("b", (), ())])}
-        for name, (ends, want) in tests.items():
-            with self.subTest(name):
-                # Execute
-                result = fixture.explorer(dict(COUNTER, ends=ends), fixture.NO_CHECKS).run()
+    def test_an_end_edge_is_a_way_out(self):
+        # Setup
+        d = dict(COUNTER, ends=[end("b")])
 
-                # Assert
-                self.assertEqual(want, result.deadlocks)
+        # Execute
+        result = fixture.explorer(d, fixture.NO_CHECKS).run()
+
+        # Assert
+        self.assertEqual([], result.deadlocks)
 
     def test_finds_a_tau_cycle_among_the_reachable_states(self):
         # Setup
@@ -1504,19 +1504,6 @@ class SampleTest(unittest.TestCase):
 
         # Assert
         self.assertEqual(([], [(("a", ("b",), ()), "c(k=b)")]), (result.deadlocks, result.bound_reached))
-
-    def test_an_end_edge_the_values_beyond_enable_is_the_witness(self):
-        # Setup
-        # The end edge is open only for a key b not in m, which no value of
-        # the sample is.
-        d = dict(OPENING, edges=OPENING["edges"][:2], ends=[end("r", guard=[exists("k", builtin("notin", bound(0), "m"), atom("${} == 'b'", bound(0)))])])
-        checks = Checks(code=NO_CODE, types={"k": sample(["a"], beyond=["b"])})
-
-        # Execute
-        result = fixture.explorer(d, checks).run()
-
-        # Assert
-        self.assertEqual(([], ["the end edge"]), (result.deadlocks, [w for _, w in result.bound_reached]))
 
     def test_a_type_built_of_a_sample_takes_the_values_beyond_it(self):
         # OPEN receives a record whose id is the key, not the key itself.

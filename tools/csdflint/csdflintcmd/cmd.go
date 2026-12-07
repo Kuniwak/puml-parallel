@@ -32,20 +32,11 @@ func NewMainFunc() cli.MainFunc[*Options] {
 			return rewriteInput(opts, inout)
 		}
 
-		var glueRules []lint.Rule
 		var glueErr error
-		if opts.Glue.Given() {
-			g, closeGlue, err := csdfbmc.LintGlue(opts.Glue, inout.Env, inout.Stderr)
-			if err != nil {
-				return &tools.ExitStatusError{Status: 2, Message: err.Error()}
-			}
-			defer closeGlue()
-			glueRules = lint.GlueRules(g, func(err error) { glueErr = errors.Join(glueErr, err) })
-		}
+		glueRules := csdfbmc.NewLintRules(opts.Glue, inout.Env, inout.Stderr, func(err error) { glueErr = errors.Join(glueErr, err) })
 
 		var findings []lint.Finding
-		err := tools.WithSpelling(opts.Glue.Command, inout, func(lift coreio.Lift, spell core.Spell) error {
-			rules := append(lint.DefaultRules(spell), glueRules...)
+		err := tools.WithSpelling(opts.Glue.Glues, inout, func(lift coreio.Lift, spell core.Spell) error {
 			sources := make([]lint.Source, 0, len(opts.Inputs))
 			for _, input := range opts.Inputs {
 				sources = append(sources, lint.Source{File: input.Name, Content: input.Bytes})
@@ -61,10 +52,20 @@ func NewMainFunc() cli.MainFunc[*Options] {
 			case err != nil:
 				return fmt.Errorf("csdflintcmd.NewMainFunc: %w", err)
 			}
-			findings = lint.RunAll(rules, inputs)
+			for _, in := range inputs {
+				var recorded *core.Language
+				if in.Diagram != nil {
+					recorded = in.Diagram.Language
+				}
+				rules, err := glueRules.Of(recorded)
+				if err != nil {
+					return &tools.ExitStatusError{Status: 2, Message: fmt.Sprintf("%s: %s", in.File, tools.UserFacingError(err, false))}
+				}
+				findings = append(findings, lint.Run(append(lint.DefaultRules(spell), rules...), in)...)
+			}
 			return nil
 		})
-		if err != nil {
+		if err := errors.Join(err, glueRules.Close()); err != nil {
 			return err
 		}
 

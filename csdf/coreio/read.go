@@ -207,11 +207,7 @@ func lowerTree(tree *csdf.SyntaxTree, of func(clause.Syntax) (clause.And, error)
 		d.Assumes = append(d.Assumes, core.Assumption{ID: a.ID, Text: string(a.Text)})
 	}
 	for _, e := range src.EndEdges {
-		guard, err := formulaAt(e.Guard, e.Line, core.RoleGuard, formula)
-		if err != nil {
-			return nil, err
-		}
-		d.Ends = append(d.Ends, core.End{Src: string(e.Src), Guard: guard, Line: e.Line})
+		d.Ends = append(d.Ends, core.End{Src: string(e.Src), Line: e.Line})
 	}
 	d.Observes = observationOf(src.Observes)
 	if d.Families, err = familiesOf(src.Families, d.Types); err != nil {

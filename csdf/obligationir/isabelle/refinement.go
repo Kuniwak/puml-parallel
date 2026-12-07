@@ -2,6 +2,7 @@ package isabelle
 
 import (
 	"fmt"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir/irname"
 	"io"
 	"strings"
 
@@ -121,15 +122,15 @@ func writeAlphabet(w io.Writer, alphabet []obligationir.Channel) {
 		if i > 0 {
 			io.WriteString(w, "\n  |")
 		}
-		io.WriteString(w, " "+obligationir.EventCtor(csdf.Event(c.Name))+strings.Repeat(" val", c.Arity))
-		if obligationir.IsMangled(c.Name) {
+		io.WriteString(w, " "+irname.EventCtor(csdf.Event(c.Name))+strings.Repeat(" val", c.Arity))
+		if irname.IsMangled(c.Name) {
 			io.WriteString(w, " "+comment(c.Name))
 		}
 	}
 	if len(alphabet) > 0 {
 		io.WriteString(w, "\n  |")
 	}
-	io.WriteString(w, " "+obligationir.TauCtor+`
+	io.WriteString(w, " "+irname.TauCtor+`
 
 (* Internal only indexes the replicated internal choices below, via
    Rep_int_choice_f; no process performs it, so it changes no trace and no
@@ -151,7 +152,7 @@ func writeProcessNames(w io.Writer, sides []side) {
 			}
 			first = false
 			io.WriteString(w, " "+s.names.Ctor(csdf.StateID(st.Name))+strings.Repeat(" val", len(st.Vars)))
-			if obligationir.IsMangled(st.Name) || len(st.Vars) > 0 {
+			if irname.IsMangled(st.Name) || len(st.Vars) > 0 {
 				io.WriteString(w, " "+comment(st.Name+obligationir.VarsComment(st.Vars)))
 			}
 		}
@@ -186,11 +187,7 @@ func writeProcFun(w io.Writer, sides []side) error {
 				if e.Src != st.Name {
 					continue
 				}
-				guard, err := Notation.SpellFormula(e.Guard)
-				if err != nil {
-					return fmt.Errorf("%s: the end edge from %s: %w", s.label, e.Src, err)
-				}
-				branches = append(branches, "(IF ("+guard+") THEN SKIP ELSE STOP)")
+				branches = append(branches, "SKIP")
 			}
 			body := "STOP"
 			if len(branches) > 0 {
@@ -211,7 +208,7 @@ func processName(names obligationir.Side, st obligationir.State, primed bool) st
 		if primed {
 			v += "'"
 		}
-		parts = append(parts, obligationir.VarName(v))
+		parts = append(parts, irname.VarName(v))
 	}
 	return strings.Join(parts, " ")
 }
@@ -228,9 +225,9 @@ func branch(s side, states map[string]obligationir.State, e obligationir.Edge) (
 // eventTerm is the event e performs, as a value of event.
 func eventTerm(e obligationir.Edge) string {
 	if e.Tau() {
-		return "Alphabet " + obligationir.TauCtor
+		return "Alphabet " + irname.TauCtor
 	}
-	ctor := obligationir.EventCtor(csdf.Event(e.Channel))
+	ctor := irname.EventCtor(csdf.Event(e.Channel))
 	if len(e.Fields) == 0 {
 		return "Alphabet " + ctor
 	}
@@ -267,7 +264,7 @@ func writeProc(w io.Writer, s side) error {
 	} else {
 		p = successor(s.names, start, vars, body)
 	}
-	fmt.Fprintf(w, "definition %s :: \"(PN, event) proc\"\n  where \"%s \\<equiv> %s -- {Alphabet %s}\"\n\n", s.proc, s.proc, p, obligationir.TauCtor)
+	fmt.Fprintf(w, "definition %s :: \"(PN, event) proc\"\n  where \"%s \\<equiv> %s -- {Alphabet %s}\"\n\n", s.proc, s.proc, p, irname.TauCtor)
 	return nil
 }
 

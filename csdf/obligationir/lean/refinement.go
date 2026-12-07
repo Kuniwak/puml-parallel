@@ -2,6 +2,7 @@ package lean
 
 import (
 	"fmt"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir/irname"
 	"io"
 	"strings"
 
@@ -129,16 +130,16 @@ namespace %s
 func writeAlphabet(w io.Writer, alphabet []obligationir.Channel) {
 	io.WriteString(w, "inductive alphabet where\n")
 	for _, c := range alphabet {
-		io.WriteString(w, "  | "+obligationir.EventCtor(csdf.Event(c.Name)))
+		io.WriteString(w, "  | "+irname.EventCtor(csdf.Event(c.Name)))
 		for i := range c.Arity {
 			fmt.Fprintf(w, " (a%d : Val)", i+1)
 		}
-		if obligationir.IsMangled(c.Name) {
+		if irname.IsMangled(c.Name) {
 			io.WriteString(w, " -- "+SanitizeComment(c.Name))
 		}
 		io.WriteString(w, "\n")
 	}
-	io.WriteString(w, "  | "+obligationir.TauCtor+`
+	io.WriteString(w, "  | "+irname.TauCtor+`
 deriving Inhabited
 
 -- Internal only indexes the replicated internal choices below, via
@@ -158,9 +159,9 @@ func writeProcessNames(w io.Writer, sides []side) {
 		for _, st := range s.ir.States {
 			io.WriteString(w, "  | "+s.names.Ctor(csdf.StateID(st.Name)))
 			for _, v := range st.Names() {
-				io.WriteString(w, " ("+obligationir.VarName(v)+" : Val)")
+				io.WriteString(w, " ("+irname.VarName(v)+" : Val)")
 			}
-			if obligationir.IsMangled(st.Name) || len(st.Vars) > 0 {
+			if irname.IsMangled(st.Name) || len(st.Vars) > 0 {
 				io.WriteString(w, " -- "+SanitizeComment(st.Name+obligationir.VarsComment(st.Vars)))
 			}
 			io.WriteString(w, "\n")
@@ -189,11 +190,7 @@ func writeProcFun(w io.Writer, sides []side) error {
 				if e.Src != st.Name {
 					continue
 				}
-				guard, err := Notation.SpellFormula(e.Guard)
-				if err != nil {
-					return fmt.Errorf("%s: the end edge from %s: %w", s.label, e.Src, err)
-				}
-				branches = append(branches, "procIte ("+guard+") proc.SKIP proc.STOP")
+				branches = append(branches, "proc.SKIP")
 			}
 			body := "proc.STOP"
 			if len(branches) > 0 {
@@ -214,7 +211,7 @@ func processName(names obligationir.Side, st obligationir.State, primed bool) st
 		if primed {
 			v += "'"
 		}
-		parts = append(parts, obligationir.VarName(v))
+		parts = append(parts, irname.VarName(v))
 	}
 	return strings.Join(parts, " ")
 }
@@ -232,9 +229,9 @@ func branch(s side, states map[string]obligationir.State, e obligationir.Edge) (
 // eventTerm is the event e performs, as a value of event.
 func eventTerm(e obligationir.Edge) string {
 	if e.Tau() {
-		return "event.Alphabet alphabet." + obligationir.TauCtor
+		return "event.Alphabet alphabet." + irname.TauCtor
 	}
-	ctor := "alphabet." + obligationir.EventCtor(csdf.Event(e.Channel))
+	ctor := "alphabet." + irname.EventCtor(csdf.Event(e.Channel))
 	if len(e.Fields) == 0 {
 		return "event.Alphabet " + ctor
 	}
@@ -270,7 +267,7 @@ func writeProc(w io.Writer, s side) error {
 	} else {
 		p = successor(s.names, start, vars, body)
 	}
-	fmt.Fprintf(w, "def %s : proc PN event :=\n  proc.Hiding\n    (%s)\n    {event.Alphabet alphabet.%s}\n\n", s.proc, p, obligationir.TauCtor)
+	fmt.Fprintf(w, "def %s : proc PN event :=\n  proc.Hiding\n    (%s)\n    {event.Alphabet alphabet.%s}\n\n", s.proc, p, irname.TauCtor)
 	return nil
 }
 

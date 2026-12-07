@@ -3,6 +3,9 @@ the environment, and the glue the atoms are read through."""
 from __future__ import annotations
 
 import argparse
+import json
+import os
+import re
 import shlex
 from contextlib import contextmanager
 from typing import Callable, Iterator
@@ -39,7 +42,10 @@ def add_inputs(ap: argparse.ArgumentParser) -> None:
     ap.add_argument("--env", action="append", default=[], metavar="NAME=true|false",
                     help="give the function of the environment NAME, which the checks module's ENVIRONMENT declares, the value true or false (repeatable)")
     glue = ap.add_mutually_exclusive_group()
-    glue.add_argument("--evaluator", metavar="CMD", help="read every atom the environment does not declare through the glue this command line starts (the evaluator protocol)")
+    glue.add_argument("--evaluator", metavar="LANG=CMD", action="append",
+                      help="read every atom the environment does not declare through the glue of the language LANG the diagram records, "
+                           "the command line CMD starts (the evaluator protocol); repeatable, once for each language "
+                           "(default: csdfglue-LANG on the PATH)")
     glue.add_argument("--evaluator-module", metavar="MODULE", help="read every atom the environment does not declare through the glue this Python module and its arguments load in-process")
 
 
@@ -55,16 +61,65 @@ def environment(a: argparse.Namespace, checks: Checks) -> Environment:
     return environments.over(checks.environment, given)
 
 
+_LANGUAGE = re.compile(r"[a-z0-9][a-z0-9-]*")
+
+
+def evaluators(words: list[str]) -> dict[str, str]:
+    """The command lines --evaluator gives, by language, each word LANG=CMD:
+    a word with no language, a language not of the grammar and a language
+    given twice are refused (docs/GLUE_COMMANDS.md, Naming a glue)."""
+    given: dict[str, str] = {}
+    for word in words:
+        language, sep, line = word.partition("=")
+        if not sep or not line:
+            raise ValueError(f"want LANG=CMD, the language of the glue and its command line, got {word!r}")
+        if not _LANGUAGE.fullmatch(language):
+            raise ValueError(f"the language {language!r} is not of the grammar [a-z0-9][a-z0-9-]*")
+        if language in given:
+            raise ValueError(f"a glue of {language} is given twice: give one glue of each language")
+        given[language] = line
+    return given
+
+
+def glue_command(given: dict[str, str], recorded: str | None, path: str) -> tuple[list[str], str]:
+    """The command line of the glue of a diagram recording the language
+    recorded, None for none, and the language it is to report: the one
+    given for it, else csdfglue-LANG in an absolute entry of path; of a
+    diagram recording none, the one glue given. A glue given of another
+    language only, which the walk would not use, is refused."""
+    if recorded is None:
+        if len(given) != 1:
+            many = "more than one glue is given" if given else "not one glue is given"
+            raise ValueError(f"the diagram records no language, and {many} to read it in: give one glue, "
+                             "or record the language (csdflint -rewrite)")
+        (language, line), = given.items()
+        return shlex.split(line), language
+    if recorded in given:
+        return shlex.split(given[recorded]), recorded
+    if given:
+        raise ValueError(f"the diagram records the language {recorded}, but the glue given reads {', '.join(sorted(given))}")
+    name = "csdfglue-" + recorded
+    for entry in path.split(os.pathsep):
+        candidate = os.path.join(entry, name)
+        if os.path.isabs(entry) and os.path.isfile(candidate) and os.access(candidate, os.X_OK):
+            return [candidate], recorded
+    raise ValueError(f"no glue given reports the language {recorded}, and {name} is not on the PATH")
+
+
 @contextmanager
 def opened(a: argparse.Namespace) -> Iterator[tuple[Diagram, Checks, object, Environment]]:
     """The diagram, the checks, the glue (checked) and the environment, as
     the parsed arguments name them; the glue started for them is closed on
     leaving."""
-    if a.evaluator is None and a.evaluator_module is None:
-        raise ValueError("a walk needs a glue: csdfirbmc reads every clause through one; pass --evaluator CMD or "
-                         "--evaluator-module MODULE (csdfbmc.python_glue reads Python)")
-    if a.evaluator is not None:
-        client = start_command(shlex.split(a.evaluator))
+    if a.evaluator_module is None:
+        given = evaluators(a.evaluator or [])
+        with open(a.diagram, encoding="utf-8") as f:
+            recorded = (json.load(f).get("language") or {}).get("name")
+        argv, language = glue_command(given, recorded, os.environ.get("PATH", ""))
+        client = start_command(argv)
+        if client.language != language:
+            client.close()
+            raise ValueError(f"the glue given for {language} reports the language {client.language}")
     else:
         words = shlex.split(a.evaluator_module)
         if not words:

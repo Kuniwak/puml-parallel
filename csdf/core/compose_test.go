@@ -10,6 +10,7 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/lts"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/ltsrefine"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/types"
 )
 
@@ -122,7 +123,7 @@ func TestComposeIsTheParallelOfTheMeanings(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if !lts.StableFailuresEqual(got, c.want) {
+			if !ltsrefine.StableFailuresEqual(got, c.want) {
 				t.Errorf("not stable-failures equivalent:\ngot  %#v\nwant %#v", got.Trans, c.want.Trans)
 			}
 		})
@@ -194,7 +195,7 @@ func TestComposeKeepsAStateWithoutVariables(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !lts.StableFailuresEqual(got, want) {
+	if !ltsrefine.StableFailuresEqual(got, want) {
 		t.Errorf("not stable-failures equivalent: %#v", got.Trans)
 	}
 }
@@ -273,10 +274,11 @@ func TestTypesDeclaredRefusesAnEventThatRepeatsAFieldName(t *testing.T) {
 }
 
 func TestComposeTerminatesAsCSPDoesOnceBothSidesHave(t *testing.T) {
-	// a → STOP □ SKIP
-	orSkip := &Diagram{States: []string{"p", "stop"}, Init: "p",
-		Edges: []Edge{{Src: "p", Dst: "stop", Event: ev("a")}},
-		Ends:  []End{{Src: "p"}}}
+	// a → STOP □ SKIP, its step to termination a τ edge to a state that
+	// only terminates (docs/CLAUSE_DESIGN.md)
+	orSkip := &Diagram{States: []string{"p", "stop", "p_done"}, Init: "p",
+		Edges: []Edge{{Src: "p", Dst: "stop", Event: ev("a")}, {Src: "p", Dst: "p_done", Event: Event{Channel: Tau}}},
+		Ends:  []End{{Src: "p_done"}}}
 	// a → SKIP
 	thenSkip := &Diagram{States: []string{"q", "done"}, Init: "q",
 		Edges: []Edge{{Src: "q", Dst: "done", Event: ev("a")}},
@@ -297,10 +299,6 @@ func TestComposeTerminatesAsCSPDoesOnceBothSidesHave(t *testing.T) {
 		{"one side terminating alone may deadlock the other", orSkip, thenSkip, handLTS(tr{0, "a", 1}, tr{0, lts.Tau, 2})},
 		{"✓ happens once both sides have terminated", skip, bThenSkip, handLTS(tr{0, "b", 1}, tr{1, lts.Tick, 2})},
 		{"a side that never terminates keeps ✓ from happening", skip, oneState(t, "x", nil, "", loop(t, "x", ev("b"), "", "")), handLTS(tr{0, "b", 0})},
-		// Each side terminates once its own n is on; the right side's n is
-		// renamed in its end edge too.
-		{"a state variable both sides hold is two variables in end edges too", switchUntilOn(t, "a", "onA"), switchUntilOn(t, "b", "onB"),
-			handLTS(tr{0, "onA", 1}, tr{0, "onB", 2}, tr{1, "onB", 3}, tr{2, "onA", 3}, tr{3, lts.Tick, 4})},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -319,18 +317,41 @@ func TestComposeTerminatesAsCSPDoesOnceBothSidesHave(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if !lts.StableFailuresEqual(got, c.want) {
+			if !ltsrefine.StableFailuresEqual(got, c.want) {
 				t.Errorf("not stable-failures equivalent:\ngot  %#v\nwant %#v", got.Trans, c.want.Trans)
 			}
 		})
 	}
 }
 
-// switchUntilOn turns its n on by on, once, and then may terminate.
-func switchUntilOn(t *testing.T, state, on string) *Diagram {
-	d := oneState(t, state, []string{"n"}, "$n' = 0", loop(t, state, ev(on), "$n = 0", "$n' = 1"))
-	d.Ends = []End{{Src: state, Guard: mustParse(t, "$n = 1")}}
-	return d
+func TestComposeEndsAtEachPairOfStatesThatOnlyTerminate(t *testing.T) {
+	// Setup: each side ends at either of two states, and synchronises on
+	// nothing.
+	l := &Diagram{States: []string{"a", "a1", "a2"}, Init: "a",
+		Edges: []Edge{{Src: "a", Dst: "a1", Event: ev("x")}, {Src: "a", Dst: "a2", Event: ev("y")}},
+		Ends:  []End{{Src: "a1"}, {Src: "a2"}}}
+	r := &Diagram{States: []string{"b", "b1"}, Init: "b",
+		Edges: []Edge{{Src: "b", Dst: "b1", Event: ev("z")}},
+		Ends:  []End{{Src: "b1"}, {Src: "b1"}}}
+	wantStates := []string{"a_b", "a_b1", "a1_b", "a1_b1", "a2_b", "a2_b1"}
+	wantEnds := []End{{Src: "a1_b1"}, {Src: "a2_b1"}}
+
+	// Execute
+	got, err := Compose(l, r, nil)
+
+	// Assert
+	if err != nil {
+		t.Fatal(err)
+	}
+	if diff := cmp.Diff(wantStates, got.States); diff != "" {
+		t.Errorf("States (-want +got):\n%s", diff)
+	}
+	if diff := cmp.Diff(wantEnds, got.Ends); diff != "" {
+		t.Errorf("Ends (-want +got):\n%s", diff)
+	}
+	if err := got.wellFormed(); err != nil {
+		t.Errorf("wellFormed() = %v, want the composite well-formed", err)
+	}
 }
 
 func TestComposeMovesTheBlocksOfEachFamilyToThePairsOfItsStates(t *testing.T) {

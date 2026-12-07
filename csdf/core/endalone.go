@@ -22,6 +22,13 @@ func EdgeName(src, dst, label string) string {
 	return fmt.Sprintf("%s --> %s : %s", src, dst, label)
 }
 
+// Name is e as the errors refusing it name it (EndName).
+func (e End) Name() string { return EndName(e.Src) }
+
+// EndName is the end edge from src as the errors refusing it name it:
+// EndBesideError and EndGuardError.
+func EndName(src string) string { return "the end edge from " + src }
+
 // Sources are the sources of edges, each told by source, in their order:
 // the srcs EdgeOutOf reads.
 func Sources[E any](edges []E, source SourceOf[E]) []string {
@@ -53,12 +60,28 @@ func (e *EndBesideError) Error() string {
 	return fmt.Sprintf("%s leaves a state with another edge out, %s: a state that can terminate may refuse every other event, so that step to termination is a tau edge to a state of its own (docs/CLAUSE_DESIGN.md)", e.End, e.Edge)
 }
 
+// EndGuardError refuses the end edge End, from the state State, for its
+// guard: State has no edge out (EndBesideError), so its values cannot
+// change there, and a guard on its end edge could only choose between
+// terminating and deadlocking, which the guards of the edges into State
+// say already. csdf.Plain refuses with it; the diagram JSON has no field
+// for a guard on an end edge, and its reader refuses one as unknown.
+type EndGuardError struct {
+	End   string
+	State string
+}
+
+func (e *EndGuardError) Error() string {
+	return fmt.Sprintf("%s has a guard, which an end edge does not have: guard the edges into %s instead (docs/CLAUSE_DESIGN.md)", e.End, e.State)
+}
+
 // EndsAlone is d with each end edge from a state with another edge out
-// written as a tau edge, the end edge's guard on it, after the last edge
-// out of its state, into the state done, whose end edge it is (docs/CLAUSE_DESIGN.md, termination). When d holds
-// done, done is a state with an end edge and no edge out, and is refused
-// otherwise; when d does not, done is written, labelled label, with an end
-// edge of its own. d itself when no end edge is beside other edges.
+// written as a tau edge, after the last edge out of its state, into the
+// state done, whose end edge it is (docs/CLAUSE_DESIGN.md, termination).
+// When d holds done, done is a state with an end edge and no edge out, and
+// is refused otherwise; when d does not, done is written, labelled label,
+// with an end edge of its own. d itself when no end edge is beside other
+// edges.
 func EndsAlone(d *Diagram, done, label string) (*Diagram, error) {
 	srcs := Sources(d.Edges, Edge.Source)
 	var ends, beside []End
@@ -85,7 +108,7 @@ func EndsAlone(d *Diagram, done, label string) (*Diagram, error) {
 		}
 		for _, end := range beside {
 			if end.Src == e.Src {
-				out.Edges = append(out.Edges, Edge{Src: end.Src, Dst: done, Event: Event{Channel: Tau}, Guard: end.Guard})
+				out.Edges = append(out.Edges, Edge{Src: end.Src, Dst: done, Event: Event{Channel: Tau}})
 			}
 		}
 	}

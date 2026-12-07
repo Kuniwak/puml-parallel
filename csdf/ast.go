@@ -190,7 +190,6 @@ func (e Edge) Source() string { return string(e.Src) }
 func (e Edge) Name() string { return core.EdgeName(string(e.Src), string(e.Dst), string(e.Event)) }
 
 type EndEdge struct {
-	Src   StateID       `json:"src"`
-	Guard *ClauseSyntax `json:"guard"`
-	Line  int           `json:"line"` // 1-based source line of the transition.
+	Src  StateID `json:"src"`
+	Line int     `json:"line"` // 1-based source line of the transition.
 }

@@ -195,3 +195,16 @@ func lineEnd(source string, off int) int {
 	}
 	return len(source)
 }
+
+// RecordedLanguage is the name of the language source records by its
+// CSDF-LANGUAGE, "" when it records none.
+func RecordedLanguage(source string) (string, error) {
+	tree, err := csdf.ParseStep2("", source)
+	if err != nil {
+		return "", fmt.Errorf("rewrite.RecordedLanguage: %w", err)
+	}
+	if l := languageOf(tree.Body); l != nil {
+		return l.Name, nil
+	}
+	return "", nil
+}

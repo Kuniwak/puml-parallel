@@ -9,16 +9,20 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir/target"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/rendering"
 )
 
 // ProverOptions name the proof glue an obligation tool asks for the
 // definitions of the environment (docs/GLUE_CAPABILITIES.md, Proving with
-// atoms): -prover its command line, or -prover-module its Python module,
-// run by -python.
+// atoms): -prover LANG=CMD the command line of the glue of the target's
+// language, or -prover-module its Python module, run by -python.
 type ProverOptions struct {
 	GlueOptions
+	// Provers are the command lines -prover gives, by language: only the
+	// target's is used, so another is refused.
+	Provers glue.Lines
 	// Checks is the path of the checks data whose types define the type
 	// predicates of the skeleton, if any.
 	Checks string
@@ -26,8 +30,8 @@ type ProverOptions struct {
 
 // ProverUsage says what the options DeclareProverOptions declares do, for a
 // tool's usage.
-const ProverUsage = `Given -prover or -prover-module with -target isabelle or lean, the tool asks
-that proof glue for the definition of each atom, function and type of the
+const ProverUsage = `Given -prover LANG=CMD, LANG the target's language, or -prover-module with
+-target isabelle or lean, the tool asks that proof glue for the definition of each atom, function and type of the
 environment with the define request, and writes the definition it gives in
 place of the declaration's TODO(csdf) marker and declaration; one the glue
 answers null for stays declared. It asks the glue for its prelude too, the
@@ -52,7 +56,9 @@ not JSON, and malformed data exit 2.
 // DeclareProverOptions declares -prover, -prover-module and -python on
 // flags, filling in o.
 func DeclareProverOptions(flags *flag.FlagSet, o *ProverOptions) {
-	flags.StringVar(&o.Line, "prover", "", "the command line of a proof glue asked for the definitions of the atoms, functions and types (define)")
+	flags.Func("prover", "LANG=CMD: the command line of the proof glue of the target's language LANG, asked for the definitions of the atoms, functions and types (define); none by default", func(word string) error {
+		return o.Provers.Give(word)
+	})
 	flags.StringVar(&o.Module, "prover-module", "", "the Python module (and its arguments) of a proof glue, such as \"csdfbmc.prover_glue isabelle defs.py\"")
 	flags.StringVar(&o.Python, "python", "", "with -prover-module, the interpreter to run, a path or a name on the PATH (default: $CSDFBMC_PYTHON, else python3)")
 	flags.StringVar(&o.Checks, "checks", "", "the checks data (checks.json) whose types define the type predicates of the skeleton by their values")
@@ -62,6 +68,12 @@ func DeclareProverOptions(flags *flag.FlagSet, o *ProverOptions) {
 // could not run with: the glue has one form, -python runs a module, and
 // only a prover's target has definitions.
 func ValidateProverOptions(o ProverOptions, t target.Name) error {
+	for lang := range o.Provers {
+		if lang != string(t) {
+			return fmt.Errorf("a proof glue of %s is given, but the target is %s: give -prover %s=CMD, or none", lang, t, t)
+		}
+	}
+	o = o.chosen(t)
 	switch {
 	case o.Line != "" && o.Module != "":
 		return errors.New("give -prover or -prover-module, not both")
@@ -76,6 +88,14 @@ func ValidateProverOptions(o ProverOptions, t target.Name) error {
 }
 
 func (o ProverOptions) named() bool { return o.Line != "" || o.Module != "" }
+
+// chosen is o with the -prover given for t as its command line.
+func (o ProverOptions) chosen(t target.Name) ProverOptions {
+	if line, ok := o.Provers[string(t)]; ok {
+		o.Line = line
+	}
+	return o
+}
 
 // Prover is what an obligation tool reads and writes through the proof glue
 // it is given: Define the definitions of the environment, and Lift how it
@@ -98,6 +118,7 @@ type Prover struct {
 // prelude, which it is asked once before f runs; a marker it cannot lift is
 // refused with exit status 2 too; and an error stopping the glue is f's too.
 func WithProver(o ProverOptions, t target.Name, inout *cli.ProcInout, f func(Prover) error) error {
+	o = o.chosen(t)
 	if o.Checks != "" {
 		d, err := ReadChecksData(o.Checks)
 		if err != nil {

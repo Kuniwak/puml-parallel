@@ -52,19 +52,22 @@ csdf/decorate	writer of a diagram's edge labels as Creole for people
 csdf/eventlist	writer of the list of channels or events of diagrams
 csdf/glue	client of the evaluator protocol to a glue run as a command
 csdf/glue/gluetest	proof glue for tests
+csdf/guardtree	truth trees of guards with their MC/DC decision
 csdf/guardtrees	asks a glue for the truth structures of a diagram's guards
 csdf/ident	the one identifier rule of CSDF
 csdf/impl/golang	extractor of a Go program from a diagram, a goroutine per process
 csdf/impl/golang/csp	CSP event runtime of the Go programs csdfimpl generates
 csdf/internal/difflib	port of the part of Python's difflib the glues score text with
 csdf/internal/pyvalue	JSON values handled (read, written, printed) as Python does
-csdf/ircover	names a diagram's coverage items, and judges which of them a trace covers
+csdf/ircover	coverage of a diagram's items by traces
 csdf/jsonstrict	strict JSON decoding refusing unknown or duplicate keys
 csdf/lint	checker reporting what is wrong in a Composable State Diagram
 csdf/logic	first-order logic over opaque predicates
-csdf/lts	finite labelled transition systems, and their stable-failures equivalence
+csdf/lts	finite labelled transition systems with the CSP operators on them
+csdf/ltsrefine	comparison of finite labelled transition systems in the CSP traces model or the stable-failures model
 csdf/obligation	proof obligations of a clause-formula diagram as csdf/logic formulas
-csdf/obligationir	prover-neutral proof-obligation IR, and the symbol naming its backends share
+csdf/obligationir	prover-neutral proof-obligation IR
+csdf/obligationir/irname	symbol naming the obligation IR backends share
 csdf/obligationir/irjson	ir-json backend: the canonical JSON encoding of the obligation IR
 csdf/obligationir/isabelle	Isabelle backend writing the obligation IR as a theory
 csdf/obligationir/lean	Lean backend writing the obligation IR as a Lean file
@@ -102,7 +105,7 @@ internal/streamrelay	relay of a process's standard streams over a socket to a pr
 internal/tsctest	locator of the work tree's tsc for tests
 lintreport	report format shared by the linters: severities, findings table
 pngsrc	extractor of PlantUML source from PNG bytes
-puml/creole	reader of the Creole inline markup in PlantUML labels
+puml/creole	codec of the Creole inline markup in PlantUML labels
 puml/layout	layout of a state diagram as a drawing, and checks and mending of drawings
 puml/layoutsync	differences of a drawing from the source it carries, as lint rows
 puml/state	reader of the PlantUML state-diagram subset this repository uses

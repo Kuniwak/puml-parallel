@@ -31,7 +31,7 @@ var GluePython = BundledGlue{Name: "csdfglue-python", Language: "python", Module
 	Definitions: `DEFS are Python files of the pure subset, executed in order into the
 namespace the atoms are evaluated in. An error in them is refused with
 exit 2 before hello is answered.`,
-	Option: "-evaluator", Example: "csdfhide -evaluator 'csdfglue-python' -channels 'sync' a.puml"}
+	Option: "-evaluator", Example: "csdfhide -evaluator 'python=csdfglue-python' -channels 'sync' a.puml"}
 
 // Command is the command running g with python and defs, the package
 // unpacked under root (ModuleCommand).

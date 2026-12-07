@@ -1,4 +1,4 @@
-"""python -m csdfbmc.next <diagram.json> <checks.py> (--evaluator CMD | --evaluator-module MODULE) (--initial | --state JSON --edge N)
+"""python -m csdfbmc.next <diagram.json> <checks.py> [--evaluator LANG=CMD... | --evaluator-module MODULE] (--initial | --state JSON --edge N)
 
 What a REPL asks the checker at a value prompt: with --initial, the values of
 the start state the clauses admit; with --state and --edge, the values after

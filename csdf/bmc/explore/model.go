@@ -185,8 +185,7 @@ func checkInputs(e *edge) error {
 func (e *edge) describe() string { return e.described }
 
 type end struct {
-	src   string
-	guard []formula
+	src string
 }
 
 // Load reads a diagram as csdfpromote -format json prints it.
@@ -254,11 +253,7 @@ func modelOf(d *core.Diagram) (*Model, error) {
 		m.edges = append(m.edges, e)
 	}
 	for _, de := range d.Ends {
-		guard, err := m.clause(de.Guard)
-		if err != nil {
-			return nil, fmt.Errorf("the end edge from %s: %w", de.Src, err)
-		}
-		m.ends = append(m.ends, end{src: de.Src, guard: guard})
+		m.ends = append(m.ends, end{src: de.Src})
 	}
 	return m, nil
 }

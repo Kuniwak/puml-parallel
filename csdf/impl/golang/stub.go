@@ -304,9 +304,6 @@ func goPostValue(a clause.Atom, args []clause.Term, names []string) (string, boo
 // clause is the guard, or else the post, of the edge of v at, as the twin
 // writes it.
 func (v version) clause(at site, guard bool) string {
-	if at.end {
-		return printed(v.d.Ends[at.edge].Guard)
-	}
 	if at.edge < 0 {
 		return printed(v.d.InitPost)
 	}

@@ -2,6 +2,7 @@ package lean
 
 import (
 	"fmt"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir/irname"
 	"io"
 	"strconv"
 	"strings"
@@ -157,9 +158,9 @@ func writeStates(w io.Writer, side obligationir.Side, ss []obligationir.State) {
 	for _, s := range ss {
 		io.WriteString(w, "  | "+side.Ctor(csdf.StateID(s.Name)))
 		for _, v := range s.Names() {
-			io.WriteString(w, " ("+obligationir.VarName(v)+" : Val)")
+			io.WriteString(w, " ("+irname.VarName(v)+" : Val)")
 		}
-		if obligationir.IsMangled(s.Name) || len(s.Vars) > 0 {
+		if irname.IsMangled(s.Name) || len(s.Vars) > 0 {
 			io.WriteString(w, " -- "+SanitizeComment(s.Name+obligationir.VarsComment(s.Vars)))
 		}
 		io.WriteString(w, "\n")

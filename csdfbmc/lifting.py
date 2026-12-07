@@ -196,7 +196,6 @@ def with_clauses(doc: dict, clause: Callable[[list, str], list]) -> dict:
     makes of it and its role, guard or post."""
     out = dict(doc, init_post=clause(doc["init_post"], "post"))
     out["edges"] = [dict(e, guard=clause(e["guard"], "guard"), post=clause(e["post"], "post")) for e in doc["edges"]]
-    out["ends"] = [dict(x, guard=clause(x["guard"], "guard")) for x in doc["ends"]]
     return out
 
 

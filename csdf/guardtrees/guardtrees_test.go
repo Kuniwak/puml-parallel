@@ -10,8 +10,8 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/guardtree"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/guardtrees"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/ircover"
 	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
 	"github.com/google/go-cmp/cmp"
 )
@@ -40,8 +40,8 @@ func TestTreesTakesAConjunctThatIsNoAtomAsOneLeafAndWarnsOfIt(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	leaf := ircover.Tree{Leaf: true}
-	want := [][]ircover.Tree{{leaf, leaf, leaf}, {leaf}, {leaf}}
+	leaf := guardtree.Leaf()
+	want := [][]guardtree.Tree{{leaf, leaf, leaf}, {leaf}, {leaf}}
 	if diff := cmp.Diff(want, got); diff != "" {
 		t.Errorf("(-want +got):\n%s", diff)
 	}
@@ -61,7 +61,7 @@ func TestCheckGlue(t *testing.T) {
 			Want: &guardtrees.NoBoundariesError{Language: "Go"},
 		},
 		"a glue command is left to Trees to ask": {
-			Glue: csdfbmc.RenderingGlue{Command: csdfbmc.GlueCommand{Evaluator: "glue"}},
+			Glue: csdfbmc.RenderingGlue{Glues: csdfbmc.GivenGlues{Evaluators: map[string]string{"python": "glue"}}},
 		},
 	}
 	for name, tc := range testCases {
@@ -89,7 +89,7 @@ func TestTreesFromGlueRefusesAGlueItCannotAsk(t *testing.T) {
 			WantNoBoundaries: true,
 		},
 		"a glue command that does not start": {
-			Glue: csdfbmc.RenderingGlue{Command: csdfbmc.GlueCommand{Evaluator: "/nonexistent/glue"}},
+			Glue: csdfbmc.RenderingGlue{Glues: csdfbmc.GivenGlues{Evaluators: map[string]string{"python": "/nonexistent/glue"}}},
 		},
 	}
 	for name, tc := range testCases {

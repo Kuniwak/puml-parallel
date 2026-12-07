@@ -16,7 +16,7 @@ import (
 type Options struct {
 	Common *tools.CommonOptions
 	// Glue names the glue lifting the markers of a language other than go.
-	Glue    csdfbmc.GlueCommand
+	Glue    csdfbmc.GivenGlues
 	Diagram []byte
 	// Traces are the trace TSVs as read; they are parsed by the main function.
 	Traces []tools.FileInput
@@ -70,7 +70,7 @@ checks run on them and what they print.
 		var commonRawOpts tools.CommonRawOptions
 		tools.DeclareCommonOptions(flags, &commonRawOpts)
 
-		var glue csdfbmc.GlueCommand
+		var glue csdfbmc.GivenGlues
 		tools.DeclareLiftOptions(flags, &glue)
 		tools.DeclarePythonOption(flags, &glue.Python)
 

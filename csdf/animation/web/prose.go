@@ -13,17 +13,15 @@ import (
 
 // Prose is the clauses of another version of a diagram, written for people,
 // which the page shows in place of the diagram's own: the post of the start
-// edge, and the clauses of the edges and the guards of the end edges of
-// each state, by the ID of the state, in the order the engine numbers its
-// outgoing ones. Each is spelled in the language of the prose
-// (animation.SpellClause): its text, and its lines, which the page shows
-// one to a line, each after the first led by And, the language's word for
-// "and".
+// edge, and the clauses of the edges of each state, by the ID of the
+// state, in the order the engine numbers its outgoing ones. Each is spelled
+// in the language of the prose (animation.SpellClause): its text, and its
+// lines, which the page shows one to a line, each after the first led by
+// And, the language's word for "and".
 type Prose struct {
-	InitPost animation.Spelled              `json:"init_post"`
-	Edges    map[string][]Clauses           `json:"edges,omitempty"`
-	Ends     map[string][]animation.Spelled `json:"ends,omitempty"`
-	And      string                         `json:"and"`
+	InitPost animation.Spelled    `json:"init_post"`
+	Edges    map[string][]Clauses `json:"edges,omitempty"`
+	And      string               `json:"and"`
 }
 
 // Clauses are the guard and the post of an edge.
@@ -59,16 +57,6 @@ func ProseOf(d, prose *core.Diagram, phrases animation.Phrases) (*Prose, error) 
 			return nil, fmt.Errorf("line %d: %w", p.Line, err)
 		}
 		out.Edges[e.Src] = append(out.Edges[e.Src], Clauses{Guard: guard, Post: post})
-	}
-	for _, e := range prose.Ends {
-		if out.Ends == nil {
-			out.Ends = map[string][]animation.Spelled{}
-		}
-		guard, err := animation.SpellClause(e.Guard, phrases, namesOf(prose, nil, e.Src))
-		if err != nil {
-			return nil, fmt.Errorf("the end edge from %s: %w", e.Src, err)
-		}
-		out.Ends[e.Src] = append(out.Ends[e.Src], guard)
 	}
 	return out, nil
 }

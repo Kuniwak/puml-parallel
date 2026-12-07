@@ -11,9 +11,8 @@ import (
 // AtomsOf are the atoms of the diagram data, as csdfpromote -format json
 // prints it and explore.Load reads it, its markers lifted
 // (gomarkers.Diagram), in the order of its clauses: the
-// start edge's, each edge's guard and post, each end edge's. file is
-// where the diagram is written; each atom is at the line of its edge, 0
-// for an end edge, whose line the diagram does not keep.
+// start edge's, then each edge's guard and post. file is where the
+// diagram is written; each atom is at the line of its edge.
 func AtomsOf(data []byte, file string) ([]Atom, error) {
 	d, err := gomarkers.Diagram(data)
 	if err != nil {
@@ -42,11 +41,6 @@ func AtomsOf(data []byte, file string) ([]Atom, error) {
 			return nil, err
 		}
 		if err := add(e.Post, e.Line); err != nil {
-			return nil, err
-		}
-	}
-	for _, e := range d.Ends {
-		if err := add(e.Guard, 0); err != nil {
 			return nil, err
 		}
 	}

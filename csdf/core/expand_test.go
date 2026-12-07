@@ -6,6 +6,7 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/lts"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/ltsrefine"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/types"
 )
 
@@ -60,7 +61,7 @@ func TestExpandWalksTheValues(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !lts.StableFailuresEqual(got, want) {
+	if !ltsrefine.StableFailuresEqual(got, want) {
 		t.Errorf("not stable-failures equivalent: %#v", got.Trans)
 	}
 }
@@ -152,22 +153,21 @@ func TestExpandRefusesAClauseThatIsNotWellFormed(t *testing.T) {
 	}
 }
 
-func TestExpandTerminatesByAnEndEdgeWhoseGuardHolds(t *testing.T) {
+func TestExpandTerminatesByAnEndEdge(t *testing.T) {
 	// Setup
 	d, env := counter(t)
 	d.States = append(d.States, "t")
 	d.Vars["t"] = []string{"x"}
-	d.Edges = append(d.Edges, Edge{Src: "s", Dst: "t", Event: Event{Channel: "stop"}})
-	d.Ends = []End{{Src: "t", Guard: mustParse(t, "$x < 1")}}
+	d.Edges = append(d.Edges, Edge{Src: "s", Dst: "t", Event: Event{Channel: "stop"}, Post: mustParse(t, "$x' < 1")})
+	d.Ends = []End{{Src: "t"}}
 	want := lts.New(0)
 	want.Add(0, "inc.0", 1)
 	want.Add(0, "reset", 0)
 	want.Add(1, "reset", 0)
 	for _, s := range []lts.State{0, 1} {
 		want.Add(s, "stop", 2)
-		want.Add(s, "stop", 3)
 	}
-	want.Add(2, lts.Tick, 4)
+	want.Add(2, lts.Tick, 3)
 
 	// Execute
 	got, err := Expand(d, env)
@@ -176,7 +176,7 @@ func TestExpandTerminatesByAnEndEdgeWhoseGuardHolds(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !lts.StableFailuresEqual(got, want) {
+	if !ltsrefine.StableFailuresEqual(got, want) {
 		t.Errorf("not stable-failures equivalent: %#v", got.Trans)
 	}
 }

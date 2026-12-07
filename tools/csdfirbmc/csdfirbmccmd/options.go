@@ -20,7 +20,7 @@ type Options struct {
 // CommonOptions returns the parsed common options.
 func (o *Options) CommonOptions() *tools.CommonOptions { return o.Common }
 
-const usage = `Usage: csdfirbmc [launcher options] <diagram.json> (<checks.json> | <checks.py>) (--evaluator CMD | --evaluator-module MODULE) [checker options]
+const usage = `Usage: csdfirbmc [launcher options] <diagram.json> (<checks.json> | <checks.py>) [--evaluator LANG=CMD... | --evaluator-module MODULE] [checker options]
 
 Runs csdfirbmc, the bounded model checker, on a diagram as csdfpromote -format
 json prints it, plain or expanded, its clauses as formulas: the checker evaluates the builtins and ∃, the atoms the checks
@@ -39,13 +39,17 @@ Launcher options:
   -silent       silent mode
 
 Checker options (the checker's --help lists them in full):
-  --evaluator CMD      read every atom the environment does not declare
-                       through the glue CMD starts, which speaks the
-                       evaluator protocol
+  --evaluator LANG=CMD read every atom the environment does not declare
+                       through the glue of the language LANG the diagram
+                       records, which CMD starts and which speaks the
+                       evaluator protocol; repeatable, once for each
+                       language; with none given for the diagram's
+                       language, csdfglue-LANG on the PATH; a diagram
+                       recording no language takes the one glue given
   --evaluator-module MODULE
-                       the same, with a glue written in Python loaded
-                       in-process; "csdfbmc.python_glue DEFS.py..." reads
-                       atoms written in Python. One of the two is needed.
+                       in place of --evaluator, a glue written in Python
+                       loaded in-process; "csdfbmc.python_glue DEFS.py..."
+                       reads atoms written in Python
   --max-states N       stop after this many states (default 100000)
   --env NAME=true|false
                        give the declared function NAME the value true or
@@ -93,8 +97,8 @@ GHOSTS and INVARIANTS. A variable no post determines ranges over
 its type. A run reports the given functions, which reproduce it; a
 declared function nothing gives is refused, never chosen.
 
-"csdfirbmc next <diagram.json> <checks.py> (--evaluator CMD | --evaluator-module
-MODULE) (--initial | --state JSON --edge N)" answers what a REPL asks at a
+"csdfirbmc next <diagram.json> <checks.py> [--evaluator LANG=CMD... |
+--evaluator-module MODULE] (--initial | --state JSON --edge N)" answers what a REPL asks at a
 value prompt: the values the clauses admit for the start state, or after the
 N-th outgoing edge of the given runtime state, as
 {"candidates": [{"params": {...}, "values": [...]}, ...]}. csdfrepl and

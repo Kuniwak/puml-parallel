@@ -16,7 +16,7 @@ import (
 type Options struct {
 	Common *tools.CommonOptions
 	// Glue names the glue lifting the markers of a language other than go.
-	Glue   csdfbmc.GlueCommand
+	Glue   csdfbmc.GivenGlues
 	Target target.Name
 	// Prover names the proof glue asked for definitions, if any.
 	Prover tools.ProverOptions
@@ -98,7 +98,7 @@ See examples/csdflivelockfree/ for a diagram, the commands run on it and what th
 		var commonRawOpts tools.CommonRawOptions
 		tools.DeclareCommonOptions(flags, &commonRawOpts)
 
-		var glue csdfbmc.GlueCommand
+		var glue csdfbmc.GivenGlues
 		tools.DeclareLiftOptions(flags, &glue)
 
 		if err := flags.Parse(args); err != nil {

@@ -60,7 +60,7 @@ Options:
 			flags.PrintDefaults()
 			fmt.Fprintf(w, `
 Examples:
-  $ csdflivelockfree -target lean -prover '%s defs.lean' a.puml
+  $ csdflivelockfree -target lean -prover 'lean=%s defs.lean' a.puml
 `, Name)
 		}
 		opts, err := tools.ParseDefsOptions(flags, args)

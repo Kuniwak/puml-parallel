@@ -28,8 +28,8 @@ idle --> busy : print?n ; $n <= $paper ; $paper' == $paper - $n
 idle --> idle : refill ; ; $paper' == $paper + 1
 busy --> idle : done
 idle --> halted : halt
-busy --> stopped : stop ; ; $paper' == $paper
-stopped --> [*] : $paper == 0
+busy --> stopped : stop ; $paper == 0 ; $paper' == $paper
+stopped --> [*]
 note as channels
   channel print : Nat
 end note
@@ -50,8 +50,8 @@ idle --> busy : print?n ; enough paper for n sheets ; n sheets fewer ∧ none ja
 idle --> idle : refill ; ; one sheet more
 busy --> idle : done
 idle --> halted : halt
-busy --> stopped : stop ; ; the paper stays
-stopped --> [*] : the tray is empty
+busy --> stopped : stop ; the tray is empty ; the paper stays
+stopped --> [*]
 note as channels
   channel print : Nat
 end note
@@ -92,11 +92,10 @@ func TestProseOfGivesTheClausesOfTheOtherVersionByEdge(t *testing.T) {
 			},
 			"busy": {
 				{Guard: spelledOf("(none)"), Post: spelledOf("(none)")},
-				{Guard: spelledOf("(none)"), Post: spelledOf("the paper stays", "the paper stays")},
+				{Guard: spelledOf("the tray is empty", "the tray is empty"), Post: spelledOf("the paper stays", "the paper stays")},
 			},
 		},
-		Ends: map[string][]animation.Spelled{"stopped": {spelledOf("the tray is empty", "the tray is empty")}},
-		And:  "and",
+		And: "and",
 	}
 	if diff := cmp.Diff(want, got); diff != "" {
 		t.Errorf("ProseOf mismatch (-want +got):\n%s", diff)
@@ -162,7 +161,7 @@ func TestProseOfRefusesAnotherDiagram(t *testing.T) {
 			want: `the 1st end edge leaves stopped here, halted in the prose`,
 		},
 		"an end edge fewer": {
-			old:  "stopped --> [*] : the tray is empty\n",
+			old:  "stopped --> [*]\n",
 			new:  "",
 			want: `the diagram has 1 end edges, the prose version 0`,
 		},

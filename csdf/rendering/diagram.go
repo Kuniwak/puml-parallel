@@ -104,11 +104,6 @@ func Mark(d *core.Diagram, g Glue) (*core.Diagram, error) {
 		}
 	}
 	out.Ends = slices.Clone(d.Ends)
-	for i, e := range d.Ends {
-		if out.Ends[i].Guard, err = mark(e.Guard, core.RoleGuard, "the end edge from "+e.Src); err != nil {
-			return nil, fmt.Errorf("rendering.Mark: %w", err)
-		}
-	}
 	out.Language = &l
 	return &out, nil
 }

@@ -207,7 +207,7 @@ func holds(f logic.Formula) conjunct { return conjunct{formula: f} }
 
 // takes lists the ways u may perform c, in the order of the diagram. An edge
 // for an event reads the fields the environment offers; an end edge has no
-// event and reads the values only, and it has no post.
+// event, no guard and no post, and is always taken.
 func (ix index) takes(u string, c Column) []take {
 	ec, ok := c.(EventColumn)
 	if !ok {
@@ -216,17 +216,8 @@ func (ix index) takes(u string, c Column) []take {
 			if end.Src != u {
 				continue
 			}
-			guard := func(k int) (logic.Formula, error) {
-				f, err := clauseFormula(end.Guard)
-				if err != nil {
-					return nil, err
-				}
-				return logic.Rename(f, ix.before(u, k)), nil
-			}
-			taken := func(k int) ([]conjunct, error) {
-				g, err := guard(k)
-				return []conjunct{holds(g)}, err
-			}
+			guard := func(int) (logic.Formula, error) { return logic.True, nil }
+			taken := func(int) ([]conjunct, error) { return []conjunct{holds(logic.True)}, nil }
 			ts = append(ts, take{guard: guard, taken: taken, result: Terminate{}})
 		}
 		return ts

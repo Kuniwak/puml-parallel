@@ -775,7 +775,10 @@ Consequences
   increments each a failing test first:
   - S0. The `apply` term in the internal form, in every glue's marker.
   - S1. Lowering and the IR accept the mode, its default `next-state-func`;
-    an omitted post is the identity; `csdflint -rewrite` writes
+    an omitted post is the identity, whose variables csdfrepl, csdfrepld
+    and csdfreplweb's page list on the Kept row of the edge as csdfdecorate
+    does (animation.DisplayOf, docs/NO_BUILTIN_SYNTAX.md, Display);
+    `csdflint -rewrite` writes
     `CSDF-POST-MODE predicate`, and the examples and testdata migrated;
     README.md (the premise that only csdflint reads a next-state-func
     diagram) and docs/SYNTAX.md (the `post_mode` node, written by a tool

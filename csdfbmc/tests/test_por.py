@@ -118,7 +118,10 @@ class SameFindingsTest(unittest.TestCase):
             "an empty post": (dict(ONE_WAY, edges=[OPEN, with_post(CLOSE, atom("${} in ()", fld(idx("m'", "k"), "cnt")))]), Checks(code=NO_CODE, types=IDS), {}),
             "a guard that never holds": (dict(ONE_WAY, edges=[OPEN, stuck]), Checks(code=NO_CODE, types=IDS), {}),
             "the bound reached": (ONE_WAY, Checks(code=NO_CODE, types={"k": sample(["a", "b"], beyond=["c"])}), {}),
-            "an end edge": (dict(ONE_WAY, ends=[end("r", [builtin("empty", "m")])]), Checks(code=NO_CODE, types=IDS), {}),
+            "an end edge": (
+                dict(ONE_WAY, states=["r", "r_done"], vars=dict(ONE_WAY["vars"], r_done=[]),
+                     edges=[OPEN, CLOSE, edge("r", "r_done", "tau", guard=[builtin("empty", "m")])], ends=[end("r_done")]),
+                Checks(code=NO_CODE, types=IDS), {}),
         }
         for name, (d, checks, options) in tests.items():
             with self.subTest(name):

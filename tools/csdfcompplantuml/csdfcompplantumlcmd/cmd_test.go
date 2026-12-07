@@ -102,8 +102,8 @@ func TestNewMainFuncRefusesATreeItCannotCompose(t *testing.T) {
 		"a broken tree, naming the unknown op (representative value)": {
 			Args: []string{"-"}, Stdin: `{"op": "SEQ"}`, WantExit: 1, WantStderr: "SEQ",
 		},
-		"no glue, naming the service rendering (representative value)": {
-			Args: []string{"../../../csdf/coreio/testdata/in_out_tree.json"}, WantExit: 2, WantStderr: "rendering",
+		"no glue, saying none is given (representative value)": {
+			Args: []string{"../../../csdf/coreio/testdata/in_out_tree.json"}, WantExit: 2, WantStderr: "not one glue is given",
 		},
 	}
 	for name, tc := range testCases {

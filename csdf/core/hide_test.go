@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/lts"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/ltsrefine"
 )
 
 func TestHideIsTheHidingOfTheMeaning(t *testing.T) {
@@ -42,7 +43,7 @@ func TestHideIsTheHidingOfTheMeaning(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if !lts.StableFailuresEqual(got, c.want) {
+			if !ltsrefine.StableFailuresEqual(got, c.want) {
 				t.Errorf("not stable-failures equivalent:\ngot  %#v\nwant %#v", got.Trans, c.want.Trans)
 			}
 		})

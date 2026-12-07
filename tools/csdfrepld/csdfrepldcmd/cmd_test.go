@@ -14,7 +14,7 @@ import (
 
 func TestServiceOfShowsEachConjunctWrittenBackAsTheDiagramSpellsIt(t *testing.T) {
 	// Setup
-	lift, spell, end := tools.Spelling(csdfbmc.GlueCommand{}, cli.SpyProcInout().New())
+	lift, spell, end := tools.Spelling(csdfbmc.GivenGlues{}, cli.SpyProcInout().New())
 	t.Cleanup(func() {
 		if err := end(); err != nil {
 			t.Error(err)

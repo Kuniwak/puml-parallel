@@ -2,6 +2,7 @@ package obligationir
 
 import (
 	"fmt"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir/irname"
 	"maps"
 	"slices"
 	"strings"
@@ -11,70 +12,6 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/obligation"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/types"
 )
-
-// The identifiers a formula's symbols become in a prover. Each category has a
-// prefix of its own under csdf_, the prefix of every name of the skeleton, so
-// that no name a user's definitions give meets one (docs/GLUE_COMMANDS.md,
-// Proof definitions); no prefix begins another, and none meets the vocabulary
-// a back end declares itself (step, init, reachable, St_, assume_); the name
-// after it is Mangled, which is injective, so no two symbols meet.
-//
-//	csdf_atom_<text>   the predicate an atom is, named by its text with $_i marks
-//	csdf_fn_<name>     a function of the environment
-//	csdf_state_<name>  a state of a local diagram, as csdf_at names it
-//	csdf_field_<name>  the field name of a record
-//	csdf_type_<name>   that a value is of the type name
-//	csdf_v_<name>      a variable, primed or not (Mangle spells the prime)
-//
-// IndexSymbol is the entry of a map under a key. The csdf_* predicates keep
-// their names, but csdf_frame takes the number of its keys after it, since
-// a prover's constant has one arity.
-const (
-	AtomPrefix  = "csdf_atom_"
-	FnPrefix    = "csdf_fn_"
-	StatePrefix = "csdf_state_"
-	FieldPrefix = "csdf_field_"
-	TypePrefix  = "csdf_type_"
-	IndexSymbol = "csdf_index"
-	LemmaPrefix = "csdf_lemma_"
-)
-
-// AtomName is the predicate the atom of text is.
-func AtomName(text string) string { return AtomPrefix + Mangle(text) }
-
-// TypeName is the predicate that a value is of the type typ.
-func TypeName(typ string) string { return TypePrefix + Mangle(typ) }
-
-// FieldName is the function the field name of a record is.
-func FieldName(name string) string { return FieldPrefix + Mangle(name) }
-
-// FunctionName is the constant a function of the logic is: a state of a
-// local diagram when csdf/obligation named it so (isState), and otherwise a
-// function of the environment.
-func FunctionName(fn string) string {
-	if isState(fn) {
-		return StatePrefix + Mangle(strings.TrimPrefix(fn, obligation.StatePrefix))
-	}
-	return FnPrefix + Mangle(fn)
-}
-
-// isState reports whether fn is a constant obligation.StateConstant names: it
-// begins with obligation.StatePrefix and holds a dot, which no function of
-// the environment does, since its name is an identifier.
-func isState(fn string) bool {
-	return strings.HasPrefix(fn, obligation.StatePrefix) && strings.Contains(fn, ".")
-}
-
-// LemmaName is the lemma the i-th meaning of the builtins an obligation proves is, from 1.
-func LemmaName(i int) string { return fmt.Sprintf("%s%d", LemmaPrefix, i) }
-
-// PredName is the predicate a csdf_* predicate of n arguments is.
-func PredName(name string, n int) string {
-	if name == obligation.PredFrame {
-		return fmt.Sprintf("%s%d", name, n-2)
-	}
-	return name
-}
 
 // Symbol is a constant a formula reads that a back end declares: Name is its
 // identifier, Arity the number of its arguments, Text what it was named in
@@ -130,22 +67,22 @@ func Symbols(types []string, fs ...logic.Tree) ([]Symbol, error) {
 	}
 	for _, typ := range types {
 		if typed(typ) {
-			add(Symbol{Name: TypeName(typ), Text: typ, Arity: 1, Pred: true, Kind: KindType})
+			add(Symbol{Name: irname.TypeName(typ), Text: typ, Arity: 1, Pred: true, Kind: KindType})
 		}
 	}
 	var term func(t logic.TermTree)
 	term = func(t logic.TermTree) {
 		switch t.Op {
 		case logic.TermIndex:
-			add(Symbol{Name: IndexSymbol, Arity: 2, Kind: KindIndex})
+			add(Symbol{Name: irname.IndexSymbol, Arity: 2, Kind: KindIndex})
 		case logic.TermField:
-			add(Symbol{Name: FieldName(t.Name), Text: t.Name, Arity: 1, Kind: KindField})
+			add(Symbol{Name: irname.FieldName(t.Name), Text: t.Name, Arity: 1, Kind: KindField})
 		case logic.TermApply:
 			kind := KindFunction
-			if isState(t.Name) {
+			if irname.IsState(t.Name) {
 				kind = KindState
 			}
-			add(Symbol{Name: FunctionName(t.Name), Text: t.Name, Arity: len(t.Args), Kind: kind})
+			add(Symbol{Name: irname.FunctionName(t.Name), Text: t.Name, Arity: len(t.Args), Kind: kind})
 		}
 		for _, a := range t.Args {
 			term(a)
@@ -160,14 +97,14 @@ func Symbols(types []string, fs ...logic.Tree) ([]Symbol, error) {
 				for i, a := range t.Terms {
 					primed[i] = isPrimed(a)
 				}
-				add(Symbol{Name: AtomName(t.Name), Text: t.Name, Arity: len(t.Terms), Pred: true, Kind: KindAtom, Primed: primed})
+				add(Symbol{Name: irname.AtomName(t.Name), Text: t.Name, Arity: len(t.Terms), Pred: true, Kind: KindAtom, Primed: primed})
 			} else {
-				add(Symbol{Name: PredName(t.Name, len(t.Terms)), Arity: len(t.Terms), Pred: true, Kind: KindBuiltin})
+				add(Symbol{Name: irname.PredName(t.Name, len(t.Terms)), Arity: len(t.Terms), Pred: true, Kind: KindBuiltin})
 			}
 		case logic.OpExists, logic.OpForall:
 			for _, typ := range t.Types {
 				if relativized(typ) {
-					add(Symbol{Name: TypeName(typ), Text: typ, Arity: 1, Pred: true, Kind: KindType})
+					add(Symbol{Name: irname.TypeName(typ), Text: typ, Arity: 1, Pred: true, Kind: KindType})
 				}
 			}
 		}
@@ -219,7 +156,7 @@ func typed(typ string) bool { return relativized(typ) && typ != types.AnyName }
 
 // Notation is how a prover spells the connectives and the binders. Every
 // value is of one type, ValType; a quantifier over a type is relativized to
-// the values of that type (TypeName), so that the obligation reads as the
+// the values of that type (irname.TypeName), so that the obligation reads as the
 // clauses do whatever a prover makes of types.
 type Notation struct {
 	And, Or, Not, Implies, True, False string
@@ -240,7 +177,7 @@ type Notation struct {
 func (n Notation) SpellFormula(f logic.Tree) (string, error) { return n.formula(f) }
 
 // SpellVar is the identifier a variable of the logic is.
-func SpellVar(v logic.Var) string { return VarName(string(v)) }
+func SpellVar(v logic.Var) string { return irname.VarName(string(v)) }
 
 // Relativize is that each of vars is of the type at its position, conjoined
 // with body for ∃ and assumed of it for ∀: the formula a quantifier over
@@ -257,7 +194,7 @@ func (n Notation) Relativize(forall bool, vars []string, types []string, body st
 			return "", fmt.Errorf("obligationir.Relativize: %s has no type", v)
 		}
 		if typed(types[i]) {
-			guards = append(guards, TypeName(types[i])+" "+v)
+			guards = append(guards, irname.TypeName(types[i])+" "+v)
 		}
 		if relativized(types[i]) && n.Wellformed != "" {
 			guards = append(guards, n.Wellformed+" "+v)
@@ -288,9 +225,9 @@ func (n Notation) formula(t logic.Tree) (string, error) {
 		if t.Name == "" {
 			return "", fmt.Errorf("obligationir.Notation: an atom with no name")
 		}
-		name := AtomName(t.Name)
+		name := irname.AtomName(t.Name)
 		if !t.Quoted {
-			name = PredName(t.Name, len(t.Terms))
+			name = irname.PredName(t.Name, len(t.Terms))
 		}
 		return n.applied(name, t.Terms)
 	case logic.OpEq:
@@ -393,17 +330,17 @@ func (n Notation) spellTerm(t logic.TermTree) (string, error) {
 		if err := args(2); err != nil {
 			return "", err
 		}
-		return n.applied(IndexSymbol, t.Args)
+		return n.applied(irname.IndexSymbol, t.Args)
 	case logic.TermField:
 		if err := args(1); err != nil {
 			return "", err
 		}
-		return n.applied(FieldName(t.Name), t.Args)
+		return n.applied(irname.FieldName(t.Name), t.Args)
 	case logic.TermApply:
 		if t.Name == "" {
 			return "", fmt.Errorf("obligationir.Notation: a function with no name")
 		}
-		return n.applied(FunctionName(t.Name), t.Args)
+		return n.applied(irname.FunctionName(t.Name), t.Args)
 	case logic.TermLit:
 		if len(t.Args) > 0 || n.Literal.Int == nil {
 			return "", fmt.Errorf("obligationir.Notation: a literal %q of %d terms, or a notation spelling no literal", t.Name, len(t.Args))
@@ -437,14 +374,11 @@ func (n Notation) applied(name string, args []logic.TermTree) (string, error) {
 }
 
 // Formulas are every formula ir states: the start post, the step of each
-// edge, the guard of each end edge and the axioms.
+// edge and the axioms.
 func (ir LivelockFree) Formulas() []logic.Tree {
 	fs := []logic.Tree{ir.InitPost}
 	for _, e := range ir.Edges {
 		fs = append(fs, e.Step)
-	}
-	for _, e := range ir.Ends {
-		fs = append(fs, e.Guard)
 	}
 	return append(fs, ir.Lemmas...)
 }
@@ -708,7 +642,7 @@ func BuiltinDefs(n Notation, b Builtins) ([]BuiltinDef, error) {
 	}
 	for _, k := range b.Frames {
 		ps, body := obligation.FrameMeaning(k)
-		defs = append(defs, def{PredName(obligation.PredFrame, k+2), 2, ps, body})
+		defs = append(defs, def{irname.PredName(obligation.PredFrame, k+2), 2, ps, body})
 	}
 	out := make([]BuiltinDef, len(defs))
 	for i, d := range defs {
@@ -762,7 +696,7 @@ func LemmaShape(t logic.Tree) (LemmaKind, int, [2]string, error) {
 			if at.Op != logic.OpAtom || len(at.Terms) != 2 {
 				return 0, 0, states, fmt.Errorf("obligationir.LemmaShape: no csdf_at")
 			}
-			states[i] = FunctionName(at.Terms[1].Name)
+			states[i] = irname.FunctionName(at.Terms[1].Name)
 		}
 		return LemmaApart, len(t.Vars), states, nil
 	}

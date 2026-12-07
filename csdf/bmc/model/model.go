@@ -86,9 +86,8 @@ type Model interface {
 	// s, in order; none when it gives none.
 	Broken(s State) ([]string, error)
 	// Witness is, for s with no pair, the first step a value of a received
-	// field outside the inputter's sample enables, as taken, or "the end
-	// edge" when such a value enables ✓; "" when none enables anything, as
-	// with no sample.
+	// field outside the inputter's sample enables, as taken; "" when none
+	// enables anything, as with no sample.
 	Witness(s State) (string, error)
 	// WithEnvironment is the model in which each function of the
 	// environment the checks data leaves to --env has its value in env;

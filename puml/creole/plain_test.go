@@ -4,6 +4,8 @@ import (
 	"math/rand"
 	"strings"
 	"testing"
+
+	"github.com/google/go-cmp/cmp"
 )
 
 func TestPlainReadsTheTextPlantUMLDraws(t *testing.T) {
@@ -213,4 +215,26 @@ func drawTexts(r *rand.Rand, n int) []string {
 		texts[i] = b.String()
 	}
 	return texts
+}
+
+func TestATagWriterShouldWriteTextThatParseReadsInItsStyle(t *testing.T) {
+	tests := map[string]struct {
+		written string
+		want    Style
+	}{
+		"Colour": {written: Colour("#888", "Guard:"), want: Style{Color: "#888"}},
+		"Size":   {written: Size(9, "Guard:"), want: Style{Size: 9}},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			got := Parse(tt.written)
+
+			// Assert
+			want := []Line{{Align: Center, Spans: []Span{{Text: "Guard:", Style: tt.want}}}}
+			if diff := cmp.Diff(want, got); diff != "" {
+				t.Errorf("Parse(%q) mismatch (-want +got):\n%s", tt.written, diff)
+			}
+		})
+	}
 }

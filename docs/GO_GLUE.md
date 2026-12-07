@@ -776,7 +776,7 @@ refused. It answers:
   `--within`, `--first`, `--all`, `--progress`, `--checkpoint`,
   `--checkpoint-every`, `--resume`), or that it is the option of another
   driver; a driver writes no progress to stdout. Its reports are tested against the conformance suite
-  (csdf/bmc/conformance). `csdfiremit -evaluator 'csdfglue-go DEFS.go'
+  (csdf/bmc/conformance). `csdfiremit -evaluator 'go=csdfglue-go DEFS.go'
   -o DIR DIAGRAM CHECKS` sends it and writes the files under DIR.
   From docs/COMPILED_MODEL.md the drivers take `--checkpoint`,
   `--checkpoint-every` and `--resume` (Dumps and resumption), which leave

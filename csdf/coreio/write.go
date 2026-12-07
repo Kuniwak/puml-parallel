@@ -74,11 +74,7 @@ func writeBody(b *strings.Builder, d *core.Diagram, gloss func(i int, e core.Edg
 		}
 	}
 	for _, e := range d.Ends {
-		guard, err := clause.Print(e.Guard)
-		if err != nil {
-			return fmt.Errorf("coreio.Write: the end edge from %s: %w", e.Src, err)
-		}
-		b.WriteString(e.Src + " --> [*]" + labelled(guard) + "\n")
+		b.WriteString(e.Src + " --> [*]\n")
 	}
 	for _, a := range d.Assumes {
 		fmt.Fprintf(b, "note as %s\n  %s\nend note\n", a.ID, noteLine("assume "+a.Text))

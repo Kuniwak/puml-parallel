@@ -2,6 +2,7 @@ package isabelle
 
 import (
 	"fmt"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir/irname"
 	"io"
 	"strconv"
 	"strings"
@@ -164,7 +165,7 @@ func writeStates(w io.Writer, side obligationir.Side, ss []obligationir.State) {
 		for range s.Vars {
 			io.WriteString(w, " val")
 		}
-		if obligationir.IsMangled(s.Name) || len(s.Vars) > 0 {
+		if irname.IsMangled(s.Name) || len(s.Vars) > 0 {
 			io.WriteString(w, " "+comment(s.Name+obligationir.VarsComment(s.Vars)))
 		}
 	}

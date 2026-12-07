@@ -140,11 +140,31 @@ jobs:
           key: ${{ runner.os }}-lean-csp-prover-build-${{ hashFiles('lean-csp-prover/lean-toolchain', 'lean-csp-prover/lake-manifest.json', 'lean-csp-prover/**/*.lean') }}
           restore-keys: ${{ runner.os }}-lean-csp-prover-build-
 
+      # Mathlib's cache tool downloads leantar into ~/.cache/mathlib and
+      # unpacks it there; that unpacking fails now and then (#294). Keeping
+      # leantar in the Actions cache skips the download on most runs.
+      - name: Cache leantar
+        uses: actions/cache@v4.2.3
+        with:
+          path: ~/.cache/mathlib/leantar-*
+          key: ${{ runner.os }}-leantar-${{ hashFiles('lean-csp-prover/lean-toolchain', 'lean-csp-prover/lake-manifest.json') }}
+
+      # A failed leantar unpack leaves a broken leantar behind, so it is removed
+      # before trying again (#294).
       - name: Build lean-csp-prover
         working-directory: lean-csp-prover
         run: |
           set -euo pipefail
-          lake exe cache get
+          for attempt in 1 2 3; do
+            if lake exe cache get; then
+              break
+            fi
+            if [ "$attempt" -eq 3 ]; then
+              echo "lake exe cache get failed 3 times" >&2
+              exit 1
+            fi
+            rm -rf "$HOME"/.cache/mathlib/leantar-*
+          done
           lake build
 
       - name: Check the generated obligations

@@ -163,7 +163,7 @@ func mustRead(path string) string {
 // the definition the glue gives in place of the declaration.
 func TestNewMainFuncDefinesWhatTheProofGlueDefines(t *testing.T) {
 	// Execute
-	exitStatus, spy := run("", []string{"-evaluator-module", "csdfbmc.nl_glue ja", "-m", "t", "-target", "lean", "-prover", gluetest.ProofGlue(t, "lean"), formula("map_ja.puml"), formula("map_ja.puml")})
+	exitStatus, spy := run("", []string{"-evaluator-module", "csdfbmc.nl_glue ja", "-m", "t", "-target", "lean", "-prover", "lean=" + gluetest.ProofGlue(t, "lean"), formula("map_ja.puml"), formula("map_ja.puml")})
 
 	// Assert
 	if exitStatus != 0 {
