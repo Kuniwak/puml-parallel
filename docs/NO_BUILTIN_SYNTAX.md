@@ -479,10 +479,13 @@ only where one edge empties several, and would set one construct apart
 from the rest. A post's rows are its changes, then its kept variables;
 the changes are left out when there are none and kept variables follow.
 Every display tool, csdfdecorate, csdfrepl, csdfrepld and csdfreplweb's
-page, reads the kept variables from one split of the post
-(animation.SplitFrame), and every one but the page lays the rows out by
-one rule (animation.Frame.Rows); the page lays them out itself until it
-reads the lines csdfrepld gives.
+page, reads the kept variables from one split of the post, its rest
+written back (animation.SpellFrame), and lays the rows out by one rule
+(animation.Frame.Rows): csdfrepld writes a post's frame with its rows,
+and the page shows the rows and the lines its engine gives, deciding
+neither the layout nor where a conjunct ends. The page's engine, in the
+browser, writes the clauses back as they are until the page records them
+written back where the glue is, as it records them lifted.
 
 ### One language per CSDF
 
