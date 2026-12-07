@@ -6,9 +6,11 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
+	"github.com/Kuniwak/puml-parallel/v14/cli/clitest"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web/dircache"
 )
@@ -23,32 +25,51 @@ func TestReleaseOfABinaryEmbeddingNoEngineBuildsIt(t *testing.T) {
 	}
 }
 
-func TestOfWithoutAWorkingDirectoryFailsOnlyToBuild(t *testing.T) {
+func TestOfWithoutAWorkingDirectoryReadsAnEngineGiven(t *testing.T) {
 	// Setup
 	file := filepath.Join(t.TempDir(), "engine.wasm")
 	if err := os.WriteFile(file, []byte(wasmMagic), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	noWd := func() (string, error) { return "", errors.New("getwd: no such file or directory") }
-	tests := map[string]struct {
-		path     string
-		wantFail bool
-	}{
-		"an engine given":    {path: file, wantFail: false},
-		"an engine to build": {path: "", wantFail: true},
-	}
-	for name, tt := range tests {
-		t.Run(name, func(t *testing.T) {
-			// Execute
-			_, err := Of(tt.path, nil, noWd, dircache.None[web.Engine])()
 
-			// Assert
-			if failed := err != nil; failed != tt.wantFail {
-				t.Errorf("error = %v, want one: %t", err, tt.wantFail)
-			}
-			if tt.wantFail && (err == nil || !strings.Contains(err.Error(), "working directory")) {
-				t.Errorf("error = %v, want one about the working directory", err)
-			}
-		})
+	// Execute
+	_, err := Of(file, nil, noWorkingDirectory, dircache.None[web.Engine])()
+
+	// Assert
+	if err != nil {
+		t.Errorf("error = %v, want none", err)
+	}
+}
+
+func TestOfWithoutAWorkingDirectoryFailsToBuild(t *testing.T) {
+	// Execute
+	_, err := Of("", nil, noWorkingDirectory, dircache.None[web.Engine])()
+
+	// Assert
+	if err == nil || !strings.Contains(err.Error(), "working directory") {
+		t.Errorf("error = %v, want one about the working directory", err)
+	}
+}
+
+// noWorkingDirectory is a getwd for a process whose working directory is
+// gone.
+func noWorkingDirectory() (string, error) {
+	return "", errors.New("getwd: no such file or directory")
+}
+
+func TestOfBuildsAnEngineByTheGoOfTheEnvironmentGiven(t *testing.T) {
+	// Setup
+	if runtime.GOOS == "windows" {
+		t.Skip("the go command here is a shell script")
+	}
+	ran := filepath.Join(t.TempDir(), "ran")
+	environ := []string{"PATH=" + filepath.Dir(clitest.Script(t, "go", "echo \"$@\" >> '"+ran+"'; exit 1"))}
+
+	// Execute
+	_, _ = Of("", environ, os.Getwd, dircache.None[web.Engine])()
+
+	// Assert
+	if b, err := os.ReadFile(ran); err != nil || len(b) == 0 {
+		t.Errorf("the go of the environment given did not run: %v", err)
 	}
 }

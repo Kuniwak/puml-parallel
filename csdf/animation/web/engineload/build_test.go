@@ -5,9 +5,11 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
+	"github.com/Kuniwak/puml-parallel/v14/cli/clitest"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web/dircache"
 	"github.com/google/go-cmp/cmp"
@@ -63,7 +65,7 @@ func newGoroot(t *testing.T) string {
 func TestBuilderBuildsAReleasedVersionFromTheModuleCache(t *testing.T) {
 	// Setup
 	g := &fakeGo{downloadDir: "/modcache/m@v3.1.0", goroot: newGoroot(t)}
-	b := Builder{Go: g, Module: Module{Path: modulePath, Version: "v3.1.0"}, WorkDir: "/work", Cache: dircache.None[web.Engine]}
+	b := Builder{Go: g.Run, Module: Module{Path: modulePath, Version: "v3.1.0"}, WorkDir: "/work", Cache: dircache.None[web.Engine]}
 
 	// Execute
 	engine, err := b.Source()()
@@ -88,7 +90,7 @@ func TestBuilderBuildsADevelVersionFromTheWorkTree(t *testing.T) {
 		t.Run(version, func(t *testing.T) {
 			// Setup
 			g := &fakeGo{listOut: modulePath + " /work/root", goroot: newGoroot(t)}
-			b := Builder{Go: g, Module: Module{Path: modulePath, Version: version}, WorkDir: "/work/root/sub", Cache: dircache.None[web.Engine]}
+			b := Builder{Go: g.Run, Module: Module{Path: modulePath, Version: version}, WorkDir: "/work/root/sub", Cache: dircache.None[web.Engine]}
 
 			// Execute
 			_, err := b.Source()()
@@ -107,7 +109,7 @@ func TestBuilderBuildsADevelVersionFromTheWorkTree(t *testing.T) {
 func TestBuilderBuildsAVersionTheProxyDoesNotHoldFromTheWorkTree(t *testing.T) {
 	// Setup
 	g := &fakeGo{listOut: modulePath + " /work/root", goroot: newGoroot(t)}
-	b := Builder{Go: g, Module: Module{Path: modulePath, Version: "v3.1.1-0.20261118000000-abcdefabcdef"}, WorkDir: "/work/root", Cache: dircache.None[web.Engine]}
+	b := Builder{Go: g.Run, Module: Module{Path: modulePath, Version: "v3.1.1-0.20261118000000-abcdefabcdef"}, WorkDir: "/work/root", Cache: dircache.None[web.Engine]}
 
 	// Execute
 	_, err := b.Source()()
@@ -124,7 +126,7 @@ func TestBuilderBuildsAVersionTheProxyDoesNotHoldFromTheWorkTree(t *testing.T) {
 func TestBuilderRefusesADevelVersionOutsideItsWorkTree(t *testing.T) {
 	// Setup
 	g := &fakeGo{listOut: "example.com/other /elsewhere", goroot: newGoroot(t)}
-	b := Builder{Go: g, Module: Module{Path: modulePath, Version: "(devel)"}, WorkDir: "/elsewhere", Cache: dircache.None[web.Engine]}
+	b := Builder{Go: g.Run, Module: Module{Path: modulePath, Version: "(devel)"}, WorkDir: "/elsewhere", Cache: dircache.None[web.Engine]}
 
 	// Execute
 	_, err := b.Source()()
@@ -138,7 +140,7 @@ func TestBuilderRefusesADevelVersionOutsideItsWorkTree(t *testing.T) {
 func TestBuilderBuildsAReleasedVersionOnce(t *testing.T) {
 	// Setup
 	g := &fakeGo{downloadDir: "/modcache/m@v3.1.0", goroot: newGoroot(t)}
-	b := Builder{Go: g, Module: Module{Path: modulePath, Version: "v3.1.0"}, Cache: Cached(t.TempDir())}
+	b := Builder{Go: g.Run, Module: Module{Path: modulePath, Version: "v3.1.0"}, Cache: Cached(t.TempDir())}
 
 	// Execute
 	first, err1 := b.Source()()
@@ -159,7 +161,7 @@ func TestBuilderBuildsAReleasedVersionOnce(t *testing.T) {
 func TestBuilderDoesNotCacheADevelVersion(t *testing.T) {
 	// Setup
 	g := &fakeGo{listOut: modulePath + " /work/root", goroot: newGoroot(t)}
-	b := Builder{Go: g, Module: Module{Path: modulePath, Version: "(devel)"}, Cache: Cached(t.TempDir())}
+	b := Builder{Go: g.Run, Module: Module{Path: modulePath, Version: "(devel)"}, Cache: Cached(t.TempDir())}
 
 	// Execute
 	_, err1 := b.Source()()
@@ -174,15 +176,14 @@ func TestBuilderDoesNotCacheADevelVersion(t *testing.T) {
 	}
 }
 
-type noGo struct{}
-
-func (noGo) Run(string, []string, ...string) ([]byte, error) { return nil, ErrNoGo }
+// noGo is a Go with no go command to run.
+func noGo(string, []string, ...string) ([]byte, error) { return nil, ErrNoGo }
 
 func TestBuilderSaysWhenThereIsNoGo(t *testing.T) {
 	for _, version := range []string{"v3.1.0", "(devel)"} {
 		t.Run(version, func(t *testing.T) {
 			// Setup
-			b := Builder{Go: noGo{}, Module: Module{Path: modulePath, Version: version}, Cache: dircache.None[web.Engine]}
+			b := Builder{Go: noGo, Module: Module{Path: modulePath, Version: version}, Cache: dircache.None[web.Engine]}
 
 			// Execute
 			_, err := b.Source()()
@@ -204,7 +205,7 @@ func TestBuilderBuildsTheEngineOfThisWorkTree(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	b := Builder{Go: ExecGo{Environ: os.Environ()}, Module: Module{Path: "github.com/Kuniwak/puml-parallel/v14", Version: "(devel)"}, WorkDir: wd, Cache: dircache.None[web.Engine]}
+	b := Builder{Go: ExecGo(os.Environ()), Module: Module{Path: "github.com/Kuniwak/puml-parallel/v14", Version: "(devel)"}, WorkDir: wd, Cache: dircache.None[web.Engine]}
 
 	// Execute
 	engine, err := b.Source()()
@@ -223,13 +224,42 @@ func TestExecGoRunsGoInItsEnvironment(t *testing.T) {
 	if _, err := exec.LookPath("go"); err != nil {
 		t.Skip("no go command on the PATH")
 	}
-	g := ExecGo{Environ: []string{"HOME=" + t.TempDir(), "GOFLAGS=-mod=mod"}}
+	g := ExecGo([]string{"PATH=" + os.Getenv("PATH"), "HOME=" + t.TempDir(), "GOFLAGS=-mod=mod"})
 
 	// Execute
-	out, err := g.Run(t.TempDir(), []string{"GOWORK=off"}, "env", "GOFLAGS")
+	out, err := g(t.TempDir(), []string{"GOWORK=off"}, "env", "GOFLAGS")
 
 	// Assert
 	if err != nil || strings.TrimSpace(string(out)) != "-mod=mod" {
 		t.Errorf("go env GOFLAGS = %q, %v; want -mod=mod", out, err)
+	}
+}
+
+func TestExecGoRunsTheGoOnThePathOfItsEnvironment(t *testing.T) {
+	// Setup
+	if runtime.GOOS == "windows" {
+		t.Skip("the go command here is a shell script")
+	}
+	g := ExecGo([]string{"PATH=" + filepath.Dir(clitest.Script(t, "go", "echo from-environ"))})
+
+	// Execute
+	out, err := g(t.TempDir(), nil, "version")
+
+	// Assert
+	if err != nil || strings.TrimSpace(string(out)) != "from-environ" {
+		t.Errorf("go version = %q, %v; want the go on the PATH of the environment", out, err)
+	}
+}
+
+func TestExecGoOfAnEnvironmentWithoutAPathFindsNoGo(t *testing.T) {
+	// Setup
+	g := ExecGo(nil)
+
+	// Execute
+	_, err := g(t.TempDir(), nil, "version")
+
+	// Assert
+	if !errors.Is(err, ErrNoGo) {
+		t.Errorf("error = %v, want ErrNoGo", err)
 	}
 }
