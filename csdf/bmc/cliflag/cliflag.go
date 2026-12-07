@@ -2,7 +2,8 @@
 // its --env NAME=true|false, as csdfirbmc go (csdf/bmc/gocheck), the Go
 // driver of emitted models (csdf/bmc/godriver) and the REPL family's -env
 // (tools) take it, and its flags among the positional arguments
-// (ParseInterspersed).
+// (ParseInterspersed), and the options of each Go driver, refusing by name
+// every option of csdfirbmc it does not take (ParseCheck, ParseWitness).
 package cliflag
 
 import (

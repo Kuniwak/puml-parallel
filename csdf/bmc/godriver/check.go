@@ -2,57 +2,31 @@ package godriver
 
 import (
 	"context"
-	"errors"
-	"flag"
 	"fmt"
 	"io"
-	"slices"
 
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/cliflag"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/driver/bmc"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/model"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/report"
 )
 
-// checkRefusals are csdfirbmc's options the bounded model checker does
-// not take.
-var checkRefusals = slices.Concat(notYetOf(checkerOptions), notPlanned, []refusal{cone}, randomWalk)
-
-// parseCheck reads the bounded model checker's options.
-func parseCheck(args []string, stderr io.Writer) (*common, error) {
-	o := &common{}
-	json := true
-	err := parse("driver", args, stderr, func(fs *flag.FlagSet) {
-		o.declare(fs)
-		fs.BoolVar(&json, "json", true, "print the report as JSON, the only form the driver prints")
-	}, checkRefusals)
-	if err != nil {
-		return nil, err
-	}
-	if !json {
-		return nil, errors.New("--json=false: the driver prints the JSON report only")
-	}
-	if err := o.check(); err != nil {
-		return nil, err
-	}
-	return o, nil
-}
-
 // mainCheck is the bounded model checker: it explores m by args,
-// csdfirbmc's options of the exploration, and prints the report to stdout; the exit
-// status: 0 when it found nothing, 1 when it found a deadlock or a broken
-// invariant, 2 when it could not explore.
+// csdfirbmc's options of the exploration (cliflag.ParseCheck), and prints
+// the report to stdout; the exit status: 0 when it found nothing, 1 when
+// it found a deadlock or a broken invariant, 2 when it could not explore.
 func mainCheck(args []string, stdout, stderr io.Writer, m model.Model) int {
-	o, err := parseCheck(args, stderr)
+	o, err := cliflag.ParseCheck(args, stderr)
 	if err != nil {
 		fmt.Fprintln(stderr, err)
 		return 2
 	}
-	r, err := bmc.Run(context.Background(), m, bmc.Options{MaxStates: o.maxStates, Jobs: o.jobs, Env: o.env})
+	r, err := bmc.Run(context.Background(), m, bmc.Options{MaxStates: o.MaxStates, Jobs: o.Jobs, Env: o.Env})
 	if err != nil {
 		fmt.Fprintln(stderr, err)
 		return 2
 	}
-	report.WriteJSON(stdout, r, report.Report{Ghosts: m.Schema().Ghosts, Bound: o.maxStates})
+	report.WriteJSON(stdout, r, report.Report{Ghosts: m.Schema().Ghosts, Bound: o.MaxStates})
 	if r.Found() {
 		return 1
 	}
