@@ -5,6 +5,7 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/bmc"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web"
 	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/google/go-cmp/cmp"
@@ -101,7 +102,7 @@ func TestNewParseOptionsFuncTakesTheChecker(t *testing.T) {
 	}{
 		"no checker": {
 			args:        []string{"d.puml"},
-			wantPyodide: DefaultPyodide,
+			wantPyodide: web.DefaultPyodide,
 		},
 		"a checker with a glue module and the environment": {
 			args: []string{"-checks", "c.py", "-evaluator-module", "csdfbmc.python_glue c.py", "-env", "$_0 ok=true",

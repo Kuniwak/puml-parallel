@@ -8,9 +8,9 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web"
 	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
-	"github.com/Kuniwak/puml-parallel/v14/tools/csdfreplweb/csdfreplwebcmd"
 )
 
 type Options struct {
@@ -112,7 +112,7 @@ Examples:
 		tools.DeclareCommonOptions(flags, &commonRawOpts)
 		render := tools.DeclareRenderOptions(flags)
 		lang := flags.String("lang", "en", "the language the tutorial is written in: en or ja")
-		pyodide := flags.String("pyodide", csdfreplwebcmd.DefaultPyodide, "URL of the directory holding pyodide.js, which the page loads to run csdfirbmc when a diagram has a checks module")
+		pyodide := flags.String("pyodide", web.DefaultPyodide, "URL of the directory holding pyodide.js, which the page loads to run csdfirbmc when a diagram has a checks module")
 
 		var glue csdfbmc.GlueCommand
 		tools.DeclareLiftOptions(flags, &glue)
