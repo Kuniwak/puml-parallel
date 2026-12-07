@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 )
 
 // Frame is a post split for people: the variables its conjuncts @eq(x', x),
@@ -35,6 +36,15 @@ func SplitFrame(post clause.And) (unchanged []string, rest clause.And) {
 		}
 	}
 	return unchanged, rest
+}
+
+// SpellFrame is post split as SplitFrame splits it, its rest written back
+// by spell as the language l records spells a post (docs/NO_BUILTIN_SYNTAX.md,
+// Display).
+func SpellFrame(post clause.And, spell core.Spell, l *core.Language) (unchanged []string, rest clause.And, err error) {
+	unchanged, rest = SplitFrame(post)
+	rest, err = spell(rest, core.RolePost, l)
+	return unchanged, rest, err
 }
 
 // keeps says whether a and b are x and x', either way round.

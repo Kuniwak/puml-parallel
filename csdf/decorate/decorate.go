@@ -91,11 +91,10 @@ func Decorate(source string, tree *csdf.SyntaxTree, d *core.Diagram, w Words, sp
 		}
 		return rewrite(lines, span, label)
 	}
-	back := func(c clause.And, role core.Role) (clause.And, error) { return spell(c, role, d.Language) }
 	if err := d.CheckInitPost(); err != nil {
 		return "", fmt.Errorf("decorate.Decorate: %w", err)
 	}
-	label, err := block(w, nil, d.Init, "", d.Vars, clause.And{}, d.InitPost, nil, back)
+	label, err := block(w, nil, d.Init, "", d.Vars, clause.And{}, d.InitPost, nil, spell, d.Language)
 	if err := relabel(starts, "start edge", d.InitLine, label, err); err != nil {
 		return "", err
 	}
@@ -104,13 +103,13 @@ func Decorate(source string, tree *csdf.SyntaxTree, d *core.Diagram, w Words, sp
 		if err != nil {
 			return "", fmt.Errorf("decorate.Decorate: %w", err)
 		}
-		label, err := block(w, &e.Event, e.Src, e.Dst, d.Vars, e.Guard, e.Post, kept, back)
+		label, err := block(w, &e.Event, e.Src, e.Dst, d.Vars, e.Guard, e.Post, kept, spell, d.Language)
 		if err := relabel(edges, "edge", e.Line, label, err); err != nil {
 			return "", err
 		}
 	}
 	for _, end := range d.Ends {
-		label, err := block(w, nil, end.Src, "", d.Vars, end.Guard, clause.And{}, nil, back)
+		label, err := block(w, nil, end.Src, "", d.Vars, end.Guard, clause.And{}, nil, spell, d.Language)
 		if err := relabel(ends, "end edge", end.Line, label, err); err != nil {
 			return "", err
 		}
@@ -156,10 +155,10 @@ func declared(name, typ string) string {
 }
 
 // block is the decorated label of an edge from src to dst on ev (none for
-// the start and the end edges), with guard and post, whose conjuncts back
-// writes as the diagram spells them, and the variables kept besides those
-// post keeps.
-func block(w Words, ev *core.Event, src, dst string, vars map[string][]string, guard, post clause.And, kept []string, back func(clause.And, core.Role) (clause.And, error)) (string, error) {
+// the start and the end edges), with guard and post, whose conjuncts spell
+// writes back as the language l, the diagram's, spells them, and the
+// variables kept besides those post keeps.
+func block(w Words, ev *core.Event, src, dst string, vars map[string][]string, guard, post clause.And, kept []string, spell core.Spell, l *core.Language) (string, error) {
 	n := names{vars: map[string]bool{}, fields: map[string]bool{}}
 	for _, st := range []string{src, dst} {
 		for _, v := range vars[st] {
@@ -177,15 +176,15 @@ func block(w Words, ev *core.Event, src, dst string, vars map[string][]string, g
 		}
 		sb.WriteString("</b>")
 	}
-	unchanged, rest := animation.SplitFrame(post)
-	unchanged = append(kept, unchanged...)
-	guard, err := back(guard, core.RoleGuard)
+	guard, err := spell(guard, core.RoleGuard, l)
 	if err != nil {
 		return "", err
 	}
-	if rest, err = back(rest, core.RolePost); err != nil {
+	unchanged, rest, err := animation.SpellFrame(post, spell, l)
+	if err != nil {
 		return "", err
 	}
+	unchanged = append(kept, unchanged...)
 	avoid := map[string]bool{}
 	for nm := range n.vars {
 		avoid[nm] = true
