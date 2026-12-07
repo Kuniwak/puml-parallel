@@ -185,7 +185,7 @@ func TestAPageOfTheGoGlueSuggestsWhatCsdfbmcNextSuggestsOfTheExampleInPython(t *
 	if err != nil {
 		t.Skip("node is not on the PATH")
 	}
-	_, d, err := web.ReadPage(filepath.Join(printerRetryGo, "printer_retry_go.puml"), web.Lift)
+	_, d, err := web.ReadPage(filepath.Join(printerRetryGo, "printer_retry_go.puml"), web.Lift, core.AsWritten)
 	if err != nil {
 		t.Fatal(err)
 	}

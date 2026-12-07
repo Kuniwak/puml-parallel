@@ -73,9 +73,9 @@ func newMainFunc(render tools.RenderSVG, chooseEngine func(*Options) engineload.
 func pageOf(files tutorial.DiagramFiles, opts *Options, render tools.RenderSVG, inout *cli.ProcInout) (web.Page, error) {
 	var page web.Page
 	var d *core.Diagram
-	err := tools.WithLift(opts.Glue, inout, func(lift coreio.Lift) error {
+	err := tools.WithSpelling(opts.Glue, inout, func(lift coreio.Lift, spell core.Spell) error {
 		var err error
-		page, d, err = web.ReadPage(files.Formal, lift)
+		page, d, err = web.ReadPage(files.Formal, lift, spell)
 		return err
 	})
 	if err != nil {
