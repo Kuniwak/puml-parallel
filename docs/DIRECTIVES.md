@@ -56,10 +56,11 @@ One diagram has one post mode. `-post-mode` applies to every
 representation, and a representation's `CSDF-POST-MODE` differing from
 another's is refused with exit 2, naming both.
 
-A diagram with no `CSDF-POST-MODE` line is read in next-state-func
-mode, never with a silent change of meaning: a predicate post read so is
-refused (docs/NEXT_STATE_FUNCTIONS.md, Consequences), naming
-`csdflint -rewrite`.
+A diagram with no `CSDF-POST-MODE` line and no `-post-mode` is read in
+next-state-func mode; no tool guesses the mode from the posts
+(docs/NEXT_STATE_FUNCTIONS.md, Consequences). A diagram in predicate
+posts says so by `' CSDF-POST-MODE predicate`, which `csdflint -rewrite`
+writes, or is given `-post-mode predicate`.
 
 ### Diagrams of several representations
 
