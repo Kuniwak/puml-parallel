@@ -1,17 +1,120 @@
-// Package isabelleglue is the Isabelle glue, the program csdfglue-isabelle
-// runs (docs/GLUE_COMMANDS.md, Proof definitions): a proof glue written in
-// Isabelle/ML, in this directory, which bin/isabelleglue loads into
-// isabelle ML_process on the heap of HOL. It answers as the Python glue
-// csdfbmc.prover_glue isabelle answers, byte for byte (testdata).
+// Package isabelleglue is the Isabelle glue (docs/GLUE_COMMANDS.md, Proof
+// definitions): a proof glue written in Isabelle/ML, the *.ML files of this
+// directory, which Run loads into isabelle ML_process on the heap of HOL.
+// It answers as the Python glue csdfbmc.prover_glue isabelle answers, byte
+// for byte (testdata).
+//
+// isabelle ML_process does not give the ML process its standard input, so
+// Run listens on a port of 127.0.0.1 that the ML process connects to, and
+// copies its standard streams to and from that connection: a socket, unlike
+// a named pipe, is alike on every platform Isabelle runs on.
 package isabelleglue
 
-import "github.com/Kuniwak/puml-parallel/v14/csdfbmc"
+import (
+	"embed"
+	"errors"
+	"fmt"
+	"io"
+	"net"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strconv"
+)
 
-// Choice is how csdfglue-isabelle finds the Isabelle glue:
-// $CSDF_ISABELLE_GLUE, a path or a name on the PATH, else isabelleglue on
-// the PATH.
-var Choice = csdfbmc.Choice{Variable: "CSDF_ISABELLE_GLUE", Default: "isabelleglue"}
+//go:embed *.ML
+var sources embed.FS
 
-// Script is the script running the Isabelle glue, relative to this
-// directory.
-const Script = "bin/isabelleglue"
+// Main is the ML file Run loads, which loads the others.
+const Main = "Glue.ML"
+
+// Run runs the Isabelle glue with args, its DEFS, by the isabelle command
+// isabelle, answering the requests of stdin on stdout; what the glue says
+// on its standard error goes to stderr. Its result is the glue's exit
+// status, or an error when the glue cannot be started.
+func Run(isabelle string, args []string, stdin io.Reader, stdout, stderr io.Writer) (int, error) {
+	home, err := os.MkdirTemp("", "isabelleglue")
+	if err != nil {
+		return 0, err
+	}
+	defer os.RemoveAll(home)
+	if err := unpack(home); err != nil {
+		return 0, err
+	}
+	listener, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		return 0, err
+	}
+	defer listener.Close()
+
+	defs := ""
+	if len(args) > 0 {
+		defs = args[0]
+	}
+	cmd := exec.Command(isabelle, "ML_process", "-l", "HOL", "-f", filepath.Join(home, Main))
+	cmd.Env = append(os.Environ(),
+		"CSDF_GLUE_HOME="+home,
+		"CSDF_GLUE_PORT="+strconv.Itoa(listener.Addr().(*net.TCPAddr).Port),
+		"CSDF_GLUE_ARGS_COUNT="+strconv.Itoa(len(args)),
+		"CSDF_GLUE_DEFS="+defs)
+	// What ML_process writes on its standard output is the ML toplevel's
+	// echo of the files loaded, not the glue's.
+	cmd.Stdout = io.Discard
+	cmd.Stderr = stderr
+	if err := cmd.Start(); err != nil {
+		return 0, fmt.Errorf("cannot run %s ML_process: %w", isabelle, err)
+	}
+	exited := make(chan error, 1)
+	go func() { exited <- cmd.Wait() }()
+
+	accepted := make(chan net.Conn, 1)
+	go func() {
+		if conn, err := listener.Accept(); err == nil {
+			accepted <- conn
+		}
+	}()
+	select {
+	case conn := <-accepted:
+		serve(conn, stdin, stdout)
+		return status(<-exited)
+	case err := <-exited:
+		// The ML process ended without connecting: it failed to load.
+		return status(err)
+	}
+}
+
+// serve copies stdin to conn, closing its writing side at the end of stdin,
+// and conn to stdout until the glue closes it.
+func serve(conn net.Conn, stdin io.Reader, stdout io.Writer) {
+	defer conn.Close()
+	go func() {
+		_, _ = io.Copy(conn, stdin)
+		_ = conn.(*net.TCPConn).CloseWrite()
+	}()
+	_, _ = io.Copy(stdout, conn)
+}
+
+func status(err error) (int, error) {
+	var exit *exec.ExitError
+	if errors.As(err, &exit) {
+		return exit.ExitCode(), nil
+	}
+	return 0, err
+}
+
+func unpack(dir string) error {
+	entries, err := sources.ReadDir(".")
+	if err != nil {
+		return err
+	}
+	for _, e := range entries {
+		data, err := sources.ReadFile(e.Name())
+		if err != nil {
+			return err
+		}
+		if err := os.WriteFile(filepath.Join(dir, e.Name()), data, 0o644); err != nil {
+			return err
+		}
+	}
+	return nil
+}
