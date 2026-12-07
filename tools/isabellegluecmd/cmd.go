@@ -24,13 +24,13 @@ const Summary = "Runs the proof glue of Isabelle, answering prelude and define w
 // given.
 type Options = tools.DefsOptions
 
-// NewParseOptionsFunc parses the command's options.
-// NewCommandFunc composes csdfglue-isabelle's command function, for its main package,
-// csdfhelp's registry and the tests.
+// NewCommandFunc composes csdfglue-isabelle's command function,
+// for its main package, csdfhelp's registry and the tests.
 func NewCommandFunc() cli.CommandFunc {
 	return tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())
 }
 
+// NewParseOptionsFunc parses the command's options.
 func NewParseOptionsFunc() cli.ParseOptionsFunc[*Options] {
 	return func(args []string, inout *cli.ProcInout) (*Options, error) {
 		flags := flag.NewFlagSet(Name, flag.ContinueOnError)
@@ -95,7 +95,7 @@ func NewMainFunc() cli.MainFunc[*Options] {
 		if err != nil {
 			return &tools.ExitStatusError{Status: 2, Message: fmt.Sprintf("%s: %v (%s -h)", Name, err, Name)}
 		}
-		status, err := isabelleglue.Run(isabelle, opts.DEFS, inout.Stdin, inout.Stdout, inout.Stderr)
+		status, err := isabelleglue.Run(isabelle, inout.Environ(), opts.DEFS, inout.Stdin, inout.Stdout, inout.Stderr)
 		if err != nil {
 			return &tools.ExitStatusError{Status: 2, Message: fmt.Sprintf("%s: cannot run the glue by %s: %v", Name, isabelle, err)}
 		}

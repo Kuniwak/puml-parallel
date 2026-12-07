@@ -12,7 +12,7 @@ import (
 
 func TestItRunsTheIsabelleGlueByTheIsabelleItFinds(t *testing.T) {
 	// Setup
-	env := map[string]string{"CSDF_ISABELLE": isabellegluetest.Require(t)}
+	env := isabellegluetest.Env(t)
 
 	// Execute
 	status, spy := cli.RunSpied(NewCommandFunc(), env, gluetest.Hello)
@@ -45,7 +45,7 @@ func TestItExitsBeforeHelloSayingWhyOnHelpOrARefusal(t *testing.T) {
 			// Setup
 			env := c.env
 			if c.isabelle {
-				env = map[string]string{"CSDF_ISABELLE": isabellegluetest.Require(t)}
+				env = isabellegluetest.Env(t)
 			}
 
 			// Execute

@@ -47,10 +47,11 @@ func CheckDEFS(defs []string) error {
 }
 
 // Run runs the Isabelle glue with defs, at most one path of DEFS, by the
-// isabelle command isabelle, answering the requests of stdin on stdout;
-// what the glue says on its standard error goes to stderr. Its result is
+// isabelle command isabelle run in the environment env (NAME=VALUE, as
+// os.Environ gives it), answering the requests of stdin on stdout; what
+// the glue says on its standard error goes to stderr. Its result is
 // the glue's exit status, or an error when the glue cannot be started.
-func Run(isabelle string, defs []string, stdin io.Reader, stdout, stderr io.Writer) (int, error) {
+func Run(isabelle string, env, defs []string, stdin io.Reader, stdout, stderr io.Writer) (int, error) {
 	if err := CheckDEFS(defs); err != nil {
 		return 0, err
 	}
@@ -63,7 +64,7 @@ func Run(isabelle string, defs []string, stdin io.Reader, stdout, stderr io.Writ
 		return 0, err
 	}
 	cmd := exec.Command(isabelle, "ML_process", "-l", "HOL", "-f", filepath.Join(home, Main))
-	cmd.Env = append(os.Environ(), "CSDF_GLUE_HOME="+home)
+	cmd.Env = append(append([]string{}, env...), "CSDF_GLUE_HOME="+home)
 	for _, d := range defs {
 		cmd.Env = append(cmd.Env, "CSDF_GLUE_DEFS="+d)
 	}

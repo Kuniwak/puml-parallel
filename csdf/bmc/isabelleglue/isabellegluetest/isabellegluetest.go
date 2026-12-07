@@ -8,6 +8,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"strings"
 	"sync"
 	"testing"
 
@@ -75,4 +76,19 @@ func build() (string, error) {
 		return "", err
 	}
 	return out, nil
+}
+
+// Env is the environment of the test process with CSDF_ISABELLE naming the
+// isabelle Require finds, for a test giving a command the environment
+// isabelle runs in.
+func Env(t testing.TB) map[string]string {
+	t.Helper()
+	env := map[string]string{}
+	for _, kv := range os.Environ() {
+		if k, v, ok := strings.Cut(kv, "="); ok {
+			env[k] = v
+		}
+	}
+	env["CSDF_ISABELLE"] = Require(t)
+	return env
 }
