@@ -327,8 +327,11 @@ return, and no variable ranges unless the next-state function enumerates it.
 
 To enumerate a type, a glue offers a helper returning the values of a type
 of TYPES, as the checker enumerates them today (its samples, where TYPES
-gives a sample): `TypeValues("T")` in csdf/bmc/spec for the Go glue, and
-`type_values("T")` in the Python glue. It is a function of the glue's
+gives a sample): `TypeValues("T")` for the Go glue and `type_values("T")` for the Python
+glue. Today they live in csdf/bmc/spec and csdfbmc/values.py, reading a
+table of the process; the target is a generated package (Go) or module
+(Python) of types in an emitted model (docs/GLUE_COMMANDS.md, Emitted
+models, where how the definitions reach it is an open question). It is a function of the glue's
 language, usable inside next-state functions and input functions, not a builtin of
 CSDF. TYPES stays the one source of the values of a type: the range of a
 received field no input function gives, the range `TypeValues` returns, and the
@@ -336,8 +339,9 @@ samples of the invariant, lift, definition and symmetry tests. A
 next-state function that leaves `z` free over `T` returns one state per value of
 `TypeValues("T")`.
 
-The helper reads the TYPES of the checks module the checker walks with,
-which the checker gives the glue before it calls a function of it. In
+The helper reads the TYPES of the checks data the glue compiled, or, when
+it evaluates over the protocol, today, as the `checks` request gives it
+(open, docs/GLUE_COMMANDS.md, Emitted models). In
 both glues it raises, as Python names the kinds:
 
 | case | kind |
