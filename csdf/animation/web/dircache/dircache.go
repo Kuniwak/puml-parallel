@@ -38,6 +38,11 @@ func Dir[T any](dir string, read func(dir string) (T, error), write func(v T, di
 			if err != nil {
 				return zero, err
 			}
+			// An entry read could not read is removed for Stage to put the
+			// one built in its place. A run reading it between the two
+			// finds none and builds it too; one whose Stage comes second
+			// leaves the first's, which is as good, as Stage does. A
+			// failure to keep it only builds it again the next time.
 			_ = os.RemoveAll(kept)
 			_ = Stage(kept, func(staged string) error { return write(v, staged) })
 			return v, nil
