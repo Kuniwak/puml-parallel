@@ -120,7 +120,7 @@ func TestSearchAndWriteGiveAShortestTracePerEdgeAndEnd(t *testing.T) {
 			}
 
 			// Execute
-			w, err := Search(tc.model, tc.maxStates, tc.jobs)
+			w, err := Search(t.Context(), tc.model, tc.maxStates, tc.jobs)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -159,7 +159,7 @@ func TestSearchFailsOnAValueItCannotWrite(t *testing.T) {
 			maxStates, jobs := 100, 1
 
 			// Execute
-			_, err := Search(tc.model, maxStates, jobs)
+			_, err := Search(t.Context(), tc.model, maxStates, jobs)
 
 			// Verify
 			if err == nil || !strings.Contains(err.Error(), tc.wantErr) {

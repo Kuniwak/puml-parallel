@@ -1,6 +1,7 @@
 package godriver
 
 import (
+	"context"
 	"errors"
 	"flag"
 	"fmt"
@@ -49,7 +50,7 @@ func mainCheck(args []string, stdout, stderr io.Writer, m model.Model) int {
 		fmt.Fprintln(stderr, err)
 		return 2
 	}
-	r, err := check.Explore(m, o.maxStates, o.jobs)
+	r, err := check.Explore(context.Background(), m, o.maxStates, o.jobs)
 	if err != nil {
 		fmt.Fprintln(stderr, err)
 		return 2

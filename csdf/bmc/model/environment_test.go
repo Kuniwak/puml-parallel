@@ -54,8 +54,8 @@ func TestTransitionsAreTheLabelledTransitionsWithoutTheirEdges(t *testing.T) {
 	g := modeltest.Chain(2).EndingAt("s1")
 
 	// Execute
-	got0, err0 := model.Transitions(g, modeltest.State("s0"))
-	got1, err1 := model.Transitions(g, modeltest.State("s1"))
+	got0, err0 := model.Transitions(t.Context(), g, modeltest.State("s0"))
+	got1, err1 := model.Transitions(t.Context(), g, modeltest.State("s1"))
 
 	// Verify
 	if err0 != nil || err1 != nil {

@@ -8,6 +8,7 @@
 package model
 
 import (
+	"context"
 	"fmt"
 	"maps"
 	"slices"
@@ -61,16 +62,17 @@ func (t Transition) Follow() (State, bool) { return t.Next, t.Event != Tick }
 // answers a list, its order the order of exploration. Every part is safe
 // for concurrent use: a driver asks them from several goroutines at
 // once, of the states it expands at once, and each answers as it answers
-// alone. WithEnvironment is the exception: a driver asks it once, before
+// alone. Each part asked of a state takes the context of the driver's
+// walk. WithEnvironment is the exception: a driver asks it once, before
 // any other part.
 type Model interface {
 	// Schema is the layout of a state: the names of its ghosts.
 	Schema() Schema
 	// Initial are the states the diagram starts in.
-	Initial() ([]State, error)
+	Initial(ctx context.Context) ([]State, error)
 	// Inputs are the tuples of values of the fields an event on channel
 	// receives at s, in the order of the fields, each once.
-	Inputs(s State, channel string) ([][]*value.Value, error)
+	Inputs(ctx context.Context, s State, channel string) ([][]*value.Value, error)
 
 	// Edges are the edges of the diagram's IR, by index: material for a
 	// driver, not a part of the meaning, which observes events only.
@@ -78,14 +80,14 @@ type Model interface {
 	// LabelledTransitions are the pairs out of s, τ and ✓ among them,
 	// each with the index of its edge, -1 for ✓; an edge receiving fields
 	// gives a pair for each tuple of their values the inputter gives.
-	LabelledTransitions(s State) ([]Labelled, error)
+	LabelledTransitions(ctx context.Context, s State) ([]Labelled, error)
 	// Broken are the names of the invariants of the checks data broken at
 	// s, in order; none when it gives none.
-	Broken(s State) ([]string, error)
+	Broken(ctx context.Context, s State) ([]string, error)
 	// Witness is, for s with no pair, the first step a value of a received
 	// field outside the inputter's sample enables, as taken; "" when none
 	// enables anything, as with no sample.
-	Witness(s State) (string, error)
+	Witness(ctx context.Context, s State) (string, error)
 	// WithEnvironment is the model in which each function of the
 	// environment the checks data leaves to --env has its value in env;
 	// a model of no such function is itself for env giving none and
@@ -102,8 +104,8 @@ type Model interface {
 
 // Transitions are the pairs of m.LabelledTransitions(s), without their
 // edges: derived, so a model cannot give two answers that disagree.
-func Transitions(m Model, s State) ([]Transition, error) {
-	ls, err := m.LabelledTransitions(s)
+func Transitions(ctx context.Context, m Model, s State) ([]Transition, error) {
+	ls, err := m.LabelledTransitions(ctx, s)
 	if err != nil {
 		return nil, err
 	}

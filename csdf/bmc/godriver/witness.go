@@ -1,6 +1,7 @@
 package godriver
 
 import (
+	"context"
 	"errors"
 	"flag"
 	"fmt"
@@ -61,7 +62,7 @@ func mainWitness(args []string, stdout, stderr io.Writer, m model.Model) int {
 		fmt.Fprintf(stderr, "--witness: %v\n", err)
 		return 2
 	}
-	w, err := witness.Search(m, o.maxStates, o.jobs)
+	w, err := witness.Search(context.Background(), m, o.maxStates, o.jobs)
 	if err == nil {
 		err = witness.Write(o.dir, w, stdout)
 	}

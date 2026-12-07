@@ -1,6 +1,7 @@
 package explore
 
 import (
+	"context"
 	"fmt"
 	"maps"
 	"slices"
@@ -70,16 +71,18 @@ func (o *Open) WithEnvironment(env map[string]bool) (model.Model, error) {
 	return Adapt(o.m, o.checks, o.sides, env)
 }
 
-func (o *Open) Schema() model.Schema                                 { return schemaOf(o.checks) }
-func (o *Open) Initial() ([]model.State, error)                      { return nil, o.left }
-func (o *Open) Inputs(model.State, string) ([][]*value.Value, error) { return nil, o.left }
-func (o *Open) Edges() []model.Edge                                  { return edgesOf(o.m, o.checks) }
-func (o *Open) LabelledTransitions(model.State) ([]model.Labelled, error) {
+func (o *Open) Schema() model.Schema                           { return schemaOf(o.checks) }
+func (o *Open) Initial(context.Context) ([]model.State, error) { return nil, o.left }
+func (o *Open) Inputs(context.Context, model.State, string) ([][]*value.Value, error) {
 	return nil, o.left
 }
-func (o *Open) Broken(model.State) ([]string, error) { return nil, o.left }
-func (o *Open) Witness(model.State) (string, error)  { return "", o.left }
-func (o *Open) Removed() map[string][]string         { return o.m.removed }
+func (o *Open) Edges() []model.Edge { return edgesOf(o.m, o.checks) }
+func (o *Open) LabelledTransitions(context.Context, model.State) ([]model.Labelled, error) {
+	return nil, o.left
+}
+func (o *Open) Broken(context.Context, model.State) ([]string, error) { return nil, o.left }
+func (o *Open) Witness(context.Context, model.State) (string, error)  { return "", o.left }
+func (o *Open) Removed() map[string][]string                          { return o.m.removed }
 
 // WithEnvironment is the model of the same diagram in which each function
 // of the environment env gives has its value, as Options.Env gives it.
@@ -122,7 +125,7 @@ func schemaOf(checks glue.Checks) model.Schema {
 	return model.Schema{Ghosts: ghosts}
 }
 
-func (a *Adapted) Initial() ([]model.State, error) {
+func (a *Adapted) Initial(context.Context) ([]model.State, error) {
 	return with(a, func(w *walk) ([]model.State, error) {
 		starts, err := w.successorValues(a.m.initPost, map[string]*value.Value{}, a.m.init, "the start edge")
 		if err != nil {
@@ -140,7 +143,7 @@ func (a *Adapted) Initial() ([]model.State, error) {
 	})
 }
 
-func (a *Adapted) LabelledTransitions(s model.State) ([]model.Labelled, error) {
+func (a *Adapted) LabelledTransitions(_ context.Context, s model.State) ([]model.Labelled, error) {
 	if s.Control == model.Tick {
 		return nil, nil
 	}
@@ -172,7 +175,7 @@ func (a *Adapted) valuesOf(t transition) []*value.Value {
 	return out
 }
 
-func (a *Adapted) Inputs(s model.State, channel string) ([][]*value.Value, error) {
+func (a *Adapted) Inputs(_ context.Context, s model.State, channel string) ([][]*value.Value, error) {
 	return with(a, func(w *walk) ([][]*value.Value, error) {
 		var out [][]*value.Value
 		seen := value.NewVisited(value.NewInterner())
@@ -227,7 +230,7 @@ func edgesOf(m *Model, checks glue.Checks) []model.Edge {
 	return out
 }
 
-func (a *Adapted) Broken(s model.State) ([]string, error) {
+func (a *Adapted) Broken(_ context.Context, s model.State) ([]string, error) {
 	if len(a.checks.Invariants) == 0 {
 		return nil, nil
 	}
@@ -240,7 +243,7 @@ func (a *Adapted) Broken(s model.State) ([]string, error) {
 	})
 }
 
-func (a *Adapted) Witness(s model.State) (string, error) {
+func (a *Adapted) Witness(_ context.Context, s model.State) (string, error) {
 	return with(a, func(w *walk) (string, error) {
 		witness, err := w.boundWitness(w.stateOf(s.Control, s.Values, s.Ghosts))
 		if err != nil {

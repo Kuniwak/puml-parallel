@@ -1,6 +1,7 @@
 package explore
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/report"
@@ -20,12 +21,12 @@ import (
 // first, and those with no pair, in the order met.
 func reachable(t *testing.T, mo model.Model) (states, stuck []model.State) {
 	t.Helper()
-	initial, err := mo.Initial()
+	initial, err := mo.Initial(t.Context())
 	if err != nil {
 		t.Fatal(err)
 	}
 	isStuck := func(_ model.State, ts []model.Transition) (bool, error) { return len(ts) == 0, nil }
-	r, err := bfs.Traverse(initial, math.MaxInt, 1, func(s model.State) ([]model.Transition, error) { return model.Transitions(mo, s) }, model.Transition.Follow, isStuck, func(id int, stuckAt bool, r *bfs.Record[model.Transition]) error {
+	r, err := bfs.Traverse(initial, math.MaxInt, 1, func(s model.State) ([]model.Transition, error) { return model.Transitions(t.Context(), mo, s) }, model.Transition.Follow, isStuck, func(id int, stuckAt bool, r *bfs.Record[model.Transition]) error {
 		if stuckAt {
 			stuck = append(stuck, r.State(id))
 		}
@@ -104,7 +105,7 @@ func TestAdaptedGivesTickWhereAnEndEdgeHolds(t *testing.T) {
 	// Execute
 	pairs := make([][]model.Transition, len(states))
 	for i, s := range states {
-		if pairs[i], err = model.Transitions(mo, s); err != nil {
+		if pairs[i], err = model.Transitions(t.Context(), mo, s); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -131,17 +132,17 @@ func TestAdaptedGivesTickWhereAnEndEdgeHolds(t *testing.T) {
 func TestAdaptedLabelsEachPairByItsEdge(t *testing.T) {
 	// Setup
 	m, mo := adaptedPrinter(t)
-	initial, err := mo.Initial()
+	initial, err := mo.Initial(t.Context())
 	if err != nil {
 		t.Fatal(err)
 	}
 
 	// Execute
-	ls, err := mo.LabelledTransitions(initial[0])
+	ls, err := mo.LabelledTransitions(t.Context(), initial[0])
 	if err != nil {
 		t.Fatal(err)
 	}
-	ts, err := model.Transitions(mo, initial[0])
+	ts, err := model.Transitions(t.Context(), mo, initial[0])
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -166,13 +167,13 @@ func TestAdaptedLabelsEachPairByItsEdge(t *testing.T) {
 func TestAdaptedInputsAreTheFieldsTheEdgesOfAChannelReceive(t *testing.T) {
 	// Setup
 	_, mo := adaptedPrinter(t)
-	initial, err := mo.Initial()
+	initial, err := mo.Initial(t.Context())
 	if err != nil {
 		t.Fatal(err)
 	}
 
 	// Execute
-	got, err := mo.Inputs(initial[0], "印刷")
+	got, err := mo.Inputs(t.Context(), initial[0], "印刷")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -190,13 +191,13 @@ func TestAdaptedInputsAreTheFieldsTheEdgesOfAChannelReceive(t *testing.T) {
 func TestAdaptedBreaksTheInvariantsTheSideSaysBroken(t *testing.T) {
 	// Setup
 	_, mo := adaptedPrinter(t, "never")
-	initial, err := mo.Initial()
+	initial, err := mo.Initial(t.Context())
 	if err != nil {
 		t.Fatal(err)
 	}
 
 	// Execute
-	got, err := mo.Broken(initial[0])
+	got, err := mo.Broken(t.Context(), initial[0])
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -209,7 +210,7 @@ func TestAdaptedBreaksTheInvariantsTheSideSaysBroken(t *testing.T) {
 
 // pairs are the pairs out of s, each as its event and next state.
 func pairs(mo *Adapted, s model.State, _ bool) ([]string, error) {
-	ts, err := model.Transitions(mo, s)
+	ts, err := model.Transitions(context.Background(), mo, s)
 	var out []string
 	for _, tr := range ts {
 		out = append(out, tr.Event+" "+value.PythonList(tr.Next.Key()))
@@ -221,7 +222,7 @@ func pairs(mo *Adapted, s model.State, _ bool) ([]string, error) {
 // of s: each labelled pair as its edge, event and next state, the
 // invariants broken and, of a stuck state, the witness.
 func labelsBreaksAndWitness(mo *Adapted, s model.State, stuck bool) ([]string, error) {
-	ls, err := mo.LabelledTransitions(s)
+	ls, err := mo.LabelledTransitions(context.Background(), s)
 	if err != nil {
 		return nil, err
 	}
@@ -229,11 +230,11 @@ func labelsBreaksAndWitness(mo *Adapted, s model.State, stuck bool) ([]string, e
 	for _, l := range ls {
 		out = append(out, fmt.Sprintf("%d %s %s", l.Edge, l.Event, value.PythonList(l.Next.Key())))
 	}
-	broken, err := mo.Broken(s)
+	broken, err := mo.Broken(context.Background(), s)
 	if err != nil || !stuck {
 		return append(out, broken...), err
 	}
-	witness, err := mo.Witness(s)
+	witness, err := mo.Witness(context.Background(), s)
 	return append(append(out, broken...), witness), err
 }
 
@@ -340,7 +341,7 @@ func TestAdaptOpenRefusesToExploreUntilTheEnvironmentIsGiven(t *testing.T) {
 	}
 
 	// Execute
-	_, err = mo.Initial()
+	_, err = mo.Initial(t.Context())
 
 	// Verify
 	var undecided *UndecidedError
@@ -367,13 +368,13 @@ func TestNeedsSayWhatTheEnvironmentDeclaresAndLeavesToEnv(t *testing.T) {
 func TestAdaptedGivesTheChannelAndFieldsOfEachEdgeAndTheirValuesOfEachPair(t *testing.T) {
 	// Setup
 	m, mo := adaptedPrinter(t)
-	initial, err := mo.Initial()
+	initial, err := mo.Initial(t.Context())
 	if err != nil {
 		t.Fatal(err)
 	}
 
 	// Execute
-	ls, err := mo.LabelledTransitions(initial[0])
+	ls, err := mo.LabelledTransitions(t.Context(), initial[0])
 	if err != nil {
 		t.Fatal(err)
 	}
