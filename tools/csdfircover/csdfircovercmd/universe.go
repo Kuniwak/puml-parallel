@@ -40,9 +40,9 @@ it, as CSDF-COVER JSON Lines of {"criterion", "item"}: csdfcoverselect's
   edge       every edge, named "src --> dst : label (L<n>)", n the line
              it was read at, or "src --> dst : label (#<i>)", i its index
              in the diagram's list of edges, when it records no line
-  start-end  the start edge, "[*] --> init (L<n>)", and the end edges of
-             each state with any, "src --> [*]": an end edge records no
-             line, so the end edges of a state are one item
+  start-end  the start edge, "[*] --> init (L<n>)", and every end edge,
+             "src --> [*] (L<n>)", or "src --> [*] (#<i>)", i its index in
+             the diagram's list of end edges, when it records no line
   refusal    each visible event a stable state (one with no tau edge) has
              no edge for, "state refuses event", an event per shape
              spelled and sorted as csdfevents -fields spells them
