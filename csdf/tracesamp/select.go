@@ -9,6 +9,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/lts"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/tracechk"
 )
 
 // Distinct says which visited traces give a sample.
@@ -64,16 +65,15 @@ func ParseEntry(text string) (Entry, error) {
 	return Entry{Text: text}, nil
 }
 
-// Alphabet is the visible events of d, an event per shape named after its
-// first edge and sorted as core.Diagram.Events gives them, then ✓
-// (lts.Tick), which a state may refuse too (tracechk.Graph).
+// Alphabet is tracechk.Alphabet of d as entries: its visible events, an
+// event per shape named after its first edge, then ✓.
 func Alphabet(d *core.Diagram) []Entry {
-	shapes := d.Events()
-	alphabet := make([]Entry, 0, len(shapes)+1)
-	for _, e := range shapes {
-		alphabet = append(alphabet, Entry{Text: e.Label()})
+	events := tracechk.Alphabet(d)
+	alphabet := make([]Entry, len(events))
+	for i, e := range events {
+		alphabet[i] = Entry{Text: e.Label()}
 	}
-	return append(alphabet, Entry{Text: lts.Tick})
+	return alphabet
 }
 
 // AlphabetSource says where an alphabet comes from: the diagram's events

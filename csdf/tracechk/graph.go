@@ -16,6 +16,13 @@ import (
 // refuses ✓.
 type Graph map[string][]core.Edge
 
+// Alphabet are the events a state of d may perform or refuse: its visible
+// events, an event per shape, named and sorted as core.Diagram.Events names
+// and sorts them, then ✓ (lts.Tick), the event of an end edge.
+func Alphabet(d *core.Diagram) []core.Event {
+	return append(d.Events(), core.Event{Channel: lts.Tick})
+}
+
 // Terminates says whether e is the ✓ edge of an end edge in a Graph, into
 // core.Omega: a report writes it as drawn, Src --> [*], names no state after
 // it, and it has no clause.
