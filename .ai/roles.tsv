@@ -49,13 +49,14 @@ csdf/decorate	writer of a diagram's edge labels as Creole for people
 csdf/eventlist	writer of the list of channels or events of diagrams
 csdf/glue	client of the evaluator protocol to a glue run as a command
 csdf/glue/gluetest	proof glue for tests
+csdf/guardtree	truth trees of guards with their MC/DC decision
 csdf/guardtrees	asks a glue for the truth structures of a diagram's guards
 csdf/ident	the one identifier rule of CSDF
 csdf/impl/golang	extractor of a Go program from a diagram, a goroutine per process
 csdf/impl/golang/csp	CSP event runtime of the Go programs csdfimpl generates
 csdf/internal/difflib	port of the part of Python's difflib the glues score text with
 csdf/internal/pyvalue	JSON values handled (read, written, printed) as Python does
-csdf/ircover	names a diagram's coverage items, and judges which of them a trace covers
+csdf/ircover	coverage of a diagram's items by traces
 csdf/jsonstrict	strict JSON decoding refusing unknown or duplicate keys
 csdf/lint	checker reporting what is wrong in a Composable State Diagram
 csdf/logic	first-order logic over opaque predicates
