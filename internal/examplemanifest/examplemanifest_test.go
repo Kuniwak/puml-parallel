@@ -34,6 +34,14 @@ func TestParseCommand(t *testing.T) {
 			Line:    "csdfswitch a.puml",
 			WantErr: true,
 		},
+		"a directory written by -o and no output (representative value)": {
+			Line: "csdflivelockfree -target lean -o lean a.puml",
+			Want: examplemanifest.Command{Tool: "csdflivelockfree", Args: []string{"-target", "lean", "-o", "lean", "a.puml"}},
+		},
+		"-o with no directory and no output (boundary value)": {
+			Line:    "csdflivelockfree -target lean a.puml -o",
+			WantErr: true,
+		},
 		"a quoted word (representative value)": {
 			Line:    "csdflint -evaluator-module 'csdfbmc.nl_glue en' a.puml > out.tsv",
 			WantErr: true,

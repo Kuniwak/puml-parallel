@@ -51,25 +51,25 @@ func (c *Client) Define(r DefineRequest) (*string, error) {
 	return &text, nil
 }
 
-// Prelude returns the text a proof glue gives to be put before the
-// skeleton's declarations, after its value type and builtins
-// (docs/GLUE_COMMANDS.md, Proof definitions): its DEFS verbatim, or the
-// empty text. An error is a glue that answered with one, or did not answer.
-func (c *Client) Prelude() (string, error) {
+// Defs returns the files of a proof glue's DEFS by their names, each a
+// theory or a module the skeleton imports (docs/GLUE_COMMANDS.md, Proof
+// definitions): none without DEFS. An error is a glue that answered with
+// one, or did not answer.
+func (c *Client) Defs() (map[string]string, error) {
 	var answer struct {
-		Text  *string `json:"text"`
-		Error *string `json:"error"`
+		Files map[string]string `json:"files"`
+		Error *string           `json:"error"`
 	}
 	if err := c.request(struct {
 		Op string `json:"op"`
-	}{Op: "prelude"}, &answer); err != nil {
-		return "", fmt.Errorf("glue.Client.Prelude: %w", err)
+	}{Op: "defs"}, &answer); err != nil {
+		return nil, fmt.Errorf("glue.Client.Defs: %w", err)
 	}
 	switch {
 	case answer.Error != nil:
-		return "", fmt.Errorf("glue.Client.Prelude: an error: %s", *answer.Error)
-	case answer.Text == nil:
-		return "", fmt.Errorf("glue.Client.Prelude: the answer to prelude says neither a text nor an error")
+		return nil, fmt.Errorf("glue.Client.Defs: an error: %s", *answer.Error)
+	case answer.Files == nil:
+		return nil, fmt.Errorf("glue.Client.Defs: the answer to defs says neither files nor an error")
 	}
-	return *answer.Text, nil
+	return answer.Files, nil
 }

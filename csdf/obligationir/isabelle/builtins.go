@@ -26,8 +26,8 @@ const ValPrelude = `datatype val = ValInt int
   | ValMap "(val \<times> val) list"`
 
 // LibraryImports are the theories of the library the model of the builtins
-// rests on: Countable, to order every value. A session building an
-// obligation declares LibrarySession, as Root does.
+// rests on: Countable, to order every value. A session building the base
+// theory declares LibrarySession, as Root does.
 const LibraryImports = `"HOL-Library.Countable"`
 
 // LibrarySession is the session holding LibraryImports.
@@ -41,6 +41,23 @@ func Root(session, parent, theory string) string {
 	w.WriteString("    \"" + LibrarySession + "\"\n")
 	w.WriteString("  theories\n    " + theory + "\n")
 	return w.String()
+}
+
+// BaseTheory is the name of the base theory (docs/GLUE_COMMANDS.md, Proof
+// definitions): the value type, what a map is and the builtins every
+// obligation defines, which DEFS and the obligation import.
+const BaseTheory = "Csdf_Value"
+
+// Base is the text of the base theory, the same for every diagram.
+func Base() string {
+	return "theory " + BaseTheory + "\n  imports Main " + LibraryImports + "\nbegin\n\n" + ValPrelude + "\n\n" + mapPrelude + "end\n"
+}
+
+// Header is the header of the theory named theory importing first, then
+// the base theory, then imports (Supplied.Imports).
+func Header(theory string, first []string, imports []string) string {
+	all := append(append(append([]string{}, first...), BaseTheory), imports...)
+	return "theory " + theory + "\n  imports " + strings.Join(all, " ") + "\nbegin\n\n"
 }
 
 // mapPrelude says what a map is - a list of its entries, of distinct keys
@@ -141,13 +158,11 @@ const atDef = `definition csdf_at :: "val \<Rightarrow> val \<Rightarrow> bool"
 
 `
 
-// WriteBuiltins defines the builtins b reads: a builtin is a definition,
-// not an assumption, so no obligation rests on an axiom of it. What a map
-// is comes first in every obligation, for a quantifier over a type is
-// restricted to well-formed values. A state constant is a number of its
-// own, so two are apart.
+// WriteBuiltins defines the builtins b reads beyond those of the base
+// theory: a builtin is a definition, not an assumption, so no obligation
+// rests on an axiom of it. A state constant is a number of its own, so two
+// are apart.
 func WriteBuiltins(w io.Writer, b obligationir.Builtins) error {
-	io.WriteString(w, mapPrelude)
 	defs, err := obligationir.BuiltinDefs(Notation, b)
 	if err != nil {
 		return fmt.Errorf("isabelle.WriteBuiltins: %w", err)

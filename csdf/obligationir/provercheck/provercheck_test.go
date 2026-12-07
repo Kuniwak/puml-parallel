@@ -23,11 +23,13 @@ package provercheck
 
 import (
 	"context"
+	"fmt"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir/irname"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"sort"
 	"strings"
 	"testing"
 	"time"
@@ -66,25 +68,59 @@ const proverTimeout = 15 * time.Minute
 
 // obligation is one generated artifact together with what the prover needs to
 // know about it: the theory name Isabelle requires the file to be named after,
-// and the session its ROOT has to extend.
+// the session its ROOT has to extend, and the theories, or modules, it imports
+// by their file names: the base theory and DEFS (docs/GLUE_COMMANDS.md, Proof
+// definitions).
 type obligation struct {
-	name    string
-	theory  string
-	parent  string
-	leanSrc string
-	isaSrc  string
+	name      string
+	theory    string
+	parent    string
+	leanSrc   string
+	isaSrc    string
+	leanFiles map[string]string
+	isaFiles  map[string]string
 }
 
-// supplied is what a proof glue gives each prover.
+// supplied is the DEFS a proof glue gives each prover, by file name.
 type supplied struct {
-	lean, isabelle obligationir.Supplied
+	lean, isabelle map[string]string
 }
 
-// preludeReadingABuiltin is a prelude reading a builtin, csdf_in, that every
-// obligation defines (docs/GLUE_COMMANDS.md, Proof definitions).
-var preludeReadingABuiltin = supplied{
-	lean:     obligationir.Supplied{Prelude: "def Holds (k m : Val) : Prop := csdf_in k m\n"},
-	isabelle: obligationir.Supplied{Prelude: "definition Holds :: \"val \\<Rightarrow> val \\<Rightarrow> bool\" where \"Holds k m \\<equiv> csdf_in k m\"\n"},
+// imports are the theories of the DEFS files, sorted, as the obligation
+// tools import them.
+func imports(files map[string]string) obligationir.Supplied {
+	var names []string
+	for f := range files {
+		names = append(names, strings.TrimSuffix(strings.TrimSuffix(f, ".thy"), ".lean"))
+	}
+	sort.Strings(names)
+	return obligationir.Supplied{Imports: names}
+}
+
+// withBase are the files of DEFS and the base theory, or module.
+func withBase(defs map[string]string, base, text string) map[string]string {
+	files := map[string]string{base: text}
+	for f, t := range defs {
+		files[f] = t
+	}
+	return files
+}
+
+// defsReadingABuiltin is DEFS reading a builtin, csdf_in, that the base
+// theory defines (docs/GLUE_COMMANDS.md, Proof definitions).
+var defsReadingABuiltin = supplied{
+	lean:     map[string]string{"Defs.lean": "import CsdfValue\n\ndef Holds (k m : Val) : Prop := csdf_in k m\n"},
+	isabelle: map[string]string{"Defs.thy": "theory Defs\n  imports Csdf_Value\nbegin\n\ndefinition Holds :: \"val \\<Rightarrow> val \\<Rightarrow> bool\" where \"Holds k m \\<equiv> csdf_in k m\"\n\nend\n"},
+}
+
+// defsImportingALibrary is DEFS importing a theory of a library beside the
+// base theory, which DEFS written after the skeleton's header could not:
+// finite sets, of HOL-Library and of Mathlib.
+var defsImportingALibrary = supplied{
+	lean: map[string]string{"Lib_Defs.lean": "import CsdfValue\nimport Mathlib.Data.Finset.Basic\n\n" +
+		"def Held (k m : Val) (s : Finset Val) : Prop := csdf_in k m ∧ k ∈ s\n"},
+	isabelle: map[string]string{"Lib_Defs.thy": "theory Lib_Defs\n  imports Csdf_Value \"HOL-Library.FSet\"\nbegin\n\n" +
+		"definition Held :: \"val \\<Rightarrow> val \\<Rightarrow> val fset \\<Rightarrow> bool\" where \"Held k m s \\<equiv> csdf_in k m \\<and> k |\\<in>| s\"\n\nend\n"},
 }
 
 // livelockObligation builds the livelock-freedom obligation for one diagram,
@@ -97,18 +133,20 @@ func livelockObligation(t *testing.T, name, path string, s supplied) obligation 
 	}
 
 	var leanBuf, isaBuf strings.Builder
-	if err := lean.WriteLivelockFreeDefined(&leanBuf, ir, s.lean); err != nil {
+	if err := lean.WriteLivelockFreeDefined(&leanBuf, ir, imports(s.lean)); err != nil {
 		t.Fatalf("lean.WriteLivelockFreeDefined(%s) error = %v", name, err)
 	}
-	if err := isabelle.WriteLivelockFreeDefined(&isaBuf, ir, s.isabelle); err != nil {
+	if err := isabelle.WriteLivelockFreeDefined(&isaBuf, ir, imports(s.isabelle)); err != nil {
 		t.Fatalf("isabelle.WriteLivelockFreeDefined(%s) error = %v", name, err)
 	}
 	return obligation{
-		name:    name,
-		theory:  "Livelock_Obligation",
-		parent:  "HOL",
-		leanSrc: leanBuf.String(),
-		isaSrc:  isaBuf.String(),
+		name:      name,
+		theory:    "Livelock_Obligation",
+		parent:    "HOL",
+		leanSrc:   leanBuf.String(),
+		isaSrc:    isaBuf.String(),
+		leanFiles: withBase(s.lean, lean.BaseModule+".lean", lean.Base()),
+		isaFiles:  withBase(s.isabelle, isabelle.BaseTheory+".thy", isabelle.Base()),
 	}
 }
 
@@ -122,24 +160,22 @@ func refinementObligation(t *testing.T, name string, mode obligationir.IRRefinem
 	}
 
 	var leanBuf, isaBuf strings.Builder
-	if err := lean.WriteRefinementEdited(&leanBuf, ir, lean.Edits{Supplied: s.lean}); err != nil {
+	if err := lean.WriteRefinementEdited(&leanBuf, ir, lean.Edits{Supplied: imports(s.lean)}); err != nil {
 		t.Fatalf("lean.WriteRefinementEdited(%s) error = %v", name, err)
 	}
-	if err := isabelle.WriteRefinementEdited(&isaBuf, ir, isabelle.Edits{Supplied: s.isabelle}); err != nil {
+	if err := isabelle.WriteRefinementEdited(&isaBuf, ir, isabelle.Edits{Supplied: imports(s.isabelle)}); err != nil {
 		t.Fatalf("isabelle.WriteRefinementEdited(%s) error = %v", name, err)
 	}
 
 	// The T model lives in its own CSP-Prover session; F backs both f and fd.
-	parent := "CSP_F"
-	if mode == obligationir.IRRefinementModeTrace {
-		parent = "CSP_T"
-	}
 	return obligation{
-		name:    name,
-		theory:  "Refinement_Obligation",
-		parent:  parent,
-		leanSrc: leanBuf.String(),
-		isaSrc:  isaBuf.String(),
+		name:      name,
+		theory:    "Refinement_Obligation",
+		parent:    isabelle.RefinementSession(mode),
+		leanSrc:   leanBuf.String(),
+		isaSrc:    isaBuf.String(),
+		leanFiles: withBase(s.lean, lean.BaseModule+".lean", lean.Base()),
+		isaFiles:  withBase(s.isabelle, isabelle.BaseTheory+".thy", isabelle.Base()),
 	}
 }
 
@@ -175,9 +211,11 @@ func obligations(t *testing.T) []obligation {
 		livelockObligation(t, "livelock_literals", "../testdata/formula/literals.puml", supplied{}),
 		livelockObligation(t, "livelock_nested_maps", "../testdata/formula/nested.puml", supplied{}),
 		livelockObligation(t, "livelock_hostile_names", hostileSpec, supplied{}),
-		livelockObligation(t, "livelock_prelude_reading_a_builtin", countdown, preludeReadingABuiltin),
-		refinementObligation(t, "refinement_prelude_reading_a_builtin_t", obligationir.IRRefinementModeTrace, counter, countdown, preludeReadingABuiltin),
-		refinementObligation(t, "refinement_prelude_reading_a_builtin_f", obligationir.IRRefinementModeStableFailure, counter, counter, preludeReadingABuiltin),
+		livelockObligation(t, "livelock_defs_reading_a_builtin", countdown, defsReadingABuiltin),
+		refinementObligation(t, "refinement_defs_reading_a_builtin_t", obligationir.IRRefinementModeTrace, counter, countdown, defsReadingABuiltin),
+		refinementObligation(t, "refinement_defs_reading_a_builtin_f", obligationir.IRRefinementModeStableFailure, counter, counter, defsReadingABuiltin),
+		livelockObligation(t, "livelock_defs_importing_a_library", countdown, defsImportingALibrary),
+		refinementObligation(t, "refinement_defs_importing_a_library_f", obligationir.IRRefinementModeStableFailure, counter, counter, defsImportingALibrary),
 		refinementObligation(t, "refinement_ground_f", obligationir.IRRefinementModeStableFailure, groundSpec, groundImpl, supplied{}),
 		refinementObligation(t, "refinement_values_t", obligationir.IRRefinementModeTrace, counter, countdown, supplied{}),
 		refinementObligation(t, "refinement_values_f", obligationir.IRRefinementModeStableFailure, counter, counter, supplied{}),
@@ -195,9 +233,8 @@ func TestLeanAcceptsTheGeneratedObligations(t *testing.T) {
 	leanDir := requireEnv(t, proverLean, envLean)
 	for _, o := range obligations(t) {
 		t.Run(o.name, func(t *testing.T) {
-			t.Parallel()
-			src := o.leanSrc + printAxioms(o.leanSrc)
-			out, err := runLean(t, leanDir, o.name+".lean", src)
+			src := o.leanSrc + printAxioms(o.leanFiles[lean.BaseModule+".lean"]) + printAxioms(o.leanSrc)
+			out, err := runLean(t, leanDir, o.leanFiles, o.theory, src)
 			if err != nil {
 				t.Fatalf("lean rejected the obligation: %v\n%s\n--- source ---\n%s", err, out, src)
 			}
@@ -238,7 +275,7 @@ func TestLeanAcceptsTheShippedArtifacts(t *testing.T) {
 			if err != nil {
 				t.Fatalf("ReadFile(%q) error = %v", path, err)
 			}
-			out, err := runLean(t, leanDir, filepath.Base(path), string(src))
+			out, err := runLean(t, leanDir, nil, strings.TrimSuffix(filepath.Base(path), ".lean"), string(src))
 			if err != nil {
 				t.Fatalf("lean rejected %s: %v\n%s", path, err, out)
 			}
@@ -261,28 +298,50 @@ func TestLeanAcceptsTheDefinitionsOfTheVendingMachine(t *testing.T) {
 	pythontest.Must(t)
 	dir := filepath.Join("..", "..", "..", "examples", "csdfswitch")
 	diagram := filepath.Join(dir, "vending_machine.lean.puml")
+	out := filepath.Join(t.TempDir(), "obligation")
 	spy := cli.SpyProcInout()
 
 	// Execute
 	status := tools.NewCommandFunc(csdfrefinementcmd.NewParseOptionsFunc(), csdfrefinementcmd.NewMainFunc())(
-		[]string{"-m", "t", "-target", "lean", "-prover-module", "csdfbmc.prover_glue lean " + filepath.Join(dir, "vending_machine_defs.lean"), diagram, diagram},
+		[]string{"-m", "t", "-target", "lean", "-o", out, "-prover-module", "csdfbmc.prover_glue lean " + filepath.Join(dir, "VendingMachineDefs.lean"), diagram, diagram},
 		spy.New())
 
 	// Assert
 	if status != 0 {
 		t.Fatalf("csdfrefinement exited %d: %s", status, spy.Stderr.String())
 	}
-	src := spy.Stdout.String()
+	files := readDir(t, out)
+	src := files["Refinement_Obligation.lean"]
 	if opaquePredicate.MatchString(src) || strings.Contains(src, "opaque csdf_atom_") {
 		t.Fatalf("an atom is left undefined:\n%s", src)
 	}
-	out, err := runLean(t, leanDir, "Vending_Machine.lean", src)
+	delete(files, "Refinement_Obligation.lean")
+	delete(files, "lakefile.toml")
+	diags, err := runLean(t, leanDir, files, "Refinement_Obligation", src)
 	if err != nil {
-		t.Fatalf("lean rejected the obligation: %v\n%s\n--- source ---\n%s", err, out, src)
+		t.Fatalf("lean rejected the obligation: %v\n%s\n--- source ---\n%s", err, diags, src)
 	}
-	if diags := unexpectedLeanDiagnostics(out); len(diags) > 0 {
-		t.Errorf("lean reported %v\n--- source ---\n%s", diags, src)
+	if bad := unexpectedLeanDiagnostics(diags); len(bad) > 0 {
+		t.Errorf("lean reported %v\n--- source ---\n%s", bad, src)
 	}
+}
+
+// readDir are the files of dir by their names.
+func readDir(t *testing.T, dir string) map[string]string {
+	t.Helper()
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	files := map[string]string{}
+	for _, e := range entries {
+		b, err := os.ReadFile(filepath.Join(dir, e.Name()))
+		if err != nil {
+			t.Fatal(err)
+		}
+		files[e.Name()] = string(b)
+	}
+	return files
 }
 
 func TestIsabelleAcceptsTheShippedArtifacts(t *testing.T) {
@@ -340,7 +399,7 @@ func TestLeanProvesTheRefinementOfAnInternalChoiceByAnExternalOne(t *testing.T) 
 	o := refinementObligation(t, "refinement_choice_f", obligationir.IRRefinementModeStableFailure, "testdata/choice_spec.puml", "testdata/choice_impl.puml", supplied{})
 	src := shippedProof(t, proofPath, o.leanSrc, theorem+"\n  sorry", []string{theorem, "theorem not_refines_f_reverse : ¬ refFfix ImplProc SpecProc := by"}, []string{"sorry", "admit"})
 	src += "\n#print axioms Refinement_Obligation.refines_f\n#print axioms Refinement_Obligation.not_refines_f_reverse\n"
-	out, err := runLean(t, leanDir, filepath.Base(proofPath), src)
+	out, err := runLean(t, leanDir, o.leanFiles, strings.TrimSuffix(filepath.Base(proofPath), ".lean"), src)
 	if err != nil {
 		t.Fatalf("lean rejected %s: %v\n%s", proofPath, err, out)
 	}
@@ -400,7 +459,7 @@ func TestLeanRejectsABrokenObligation(t *testing.T) {
 	if broken == o.leanSrc {
 		t.Fatal("the obligation no longer contains the text this control breaks")
 	}
-	if out, err := runLean(t, leanDir, "broken.lean", broken); err == nil {
+	if out, err := runLean(t, leanDir, o.leanFiles, o.theory, broken); err == nil {
 		t.Errorf("lean accepted a deliberately broken obligation\n%s", out)
 	}
 }
@@ -458,7 +517,7 @@ func TestLeanCannotDischargeAnUnformalisedPredicate(t *testing.T) {
 		t.Fatal("could not place the probe: the namespace footer is gone")
 	}
 
-	if out, err := runLean(t, leanDir, "unformalised.lean", withProbe); err == nil {
+	if out, err := runLean(t, leanDir, o.leanFiles, o.theory, withProbe); err == nil {
 		t.Errorf("lean discharged the enabledness of an unformalised guard\n%s", out)
 	}
 
@@ -468,7 +527,7 @@ func TestLeanCannotDischargeAnUnformalisedPredicate(t *testing.T) {
 	if asTrue == withProbe {
 		t.Fatal("the obligation no longer declares an opaque nullary predicate")
 	}
-	if out, err := runLean(t, leanDir, "unformalised_as_true.lean", asTrue); err != nil {
+	if out, err := runLean(t, leanDir, o.leanFiles, o.theory, asTrue); err != nil {
 		t.Errorf("the control did not reproduce the True-placeholder proof, so the probe above proves nothing: %v\n%s", err, out)
 	}
 }
@@ -477,31 +536,62 @@ func TestLeanCannotDischargeAnUnformalisedPredicate(t *testing.T) {
 // which the soundness control rewrites into True definitions.
 var opaquePredicate = regexp.MustCompile(`(?m)^opaque (csdf_atom_\w+) : Prop$`)
 
-// runLean elaborates src inside the lean-csp-prover checkout, which is what puts
-// the library and Mathlib on the search path.
-func runLean(t *testing.T, leanDir, name, src string) (string, error) {
+// runLean elaborates the module named module, of the text src, after the
+// modules it imports, files by their file names: the base module first,
+// then the others in the order of their names. Each is compiled inside the
+// lean-csp-prover checkout, which is what puts the library and Mathlib on
+// the search path, with the directory of the modules on it too, so a module
+// imports those compiled before it.
+func runLean(t *testing.T, leanDir string, files map[string]string, module, src string) (string, error) {
 	t.Helper()
-	path := filepath.Join(t.TempDir(), name)
-	if err := os.WriteFile(path, []byte(src), 0o644); err != nil {
-		t.Fatalf("WriteFile(%q) error = %v", path, err)
+	dir := t.TempDir()
+	var order []string
+	for name, text := range files {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(text), 0o644); err != nil {
+			t.Fatalf("WriteFile(%q) error = %v", name, err)
+		}
+		if name != lean.BaseModule+".lean" {
+			order = append(order, strings.TrimSuffix(name, ".lean"))
+		}
 	}
+	sort.Strings(order)
+	if _, ok := files[lean.BaseModule+".lean"]; ok {
+		order = append([]string{lean.BaseModule}, order...)
+	}
+	if err := os.WriteFile(filepath.Join(dir, module+".lean"), []byte(src), 0o644); err != nil {
+		t.Fatalf("WriteFile(%q) error = %v", module, err)
+	}
+	order = append(order, module)
 
-	ctx, cancel := context.WithTimeout(context.Background(), proverTimeout)
-	defer cancel()
-	cmd := exec.CommandContext(ctx, "lake", "env", "lean", path)
-	cmd.Dir = leanDir
-	out, err := cmd.CombinedOutput()
-	return string(out), err
+	var all strings.Builder
+	for _, m := range order {
+		ctx, cancel := context.WithTimeout(context.Background(), proverTimeout)
+		cmd := exec.CommandContext(ctx, "lake", "env", "sh", "-c", `LEAN_PATH="$LEAN_PATH:$0" exec lean -R "$0" -o "$1" "$2"`,
+			dir, filepath.Join(dir, m+".olean"), filepath.Join(dir, m+".lean"))
+		cmd.Dir = leanDir
+		out, err := cmd.CombinedOutput()
+		cancel()
+		all.Write(out)
+		if err != nil {
+			return all.String(), fmt.Errorf("%s: %w", m, err)
+		}
+	}
+	return all.String(), nil
 }
 
-// runIsabelle builds a session holding just this theory on top of the session its
-// imports need. The file has to be named after the theory, and the session name
+// runIsabelle builds a session holding this theory, and the theories it
+// imports beside it (o.isaFiles), on top of the session its imports need. The file has to be named after the theory, and the session name
 // has to be an identifier, so both are derived rather than taken verbatim.
 func runIsabelle(t *testing.T, cspDir string, o obligation, src string) (string, error) {
 	t.Helper()
 	dir := t.TempDir()
 	if err := os.WriteFile(filepath.Join(dir, o.theory+".thy"), []byte(src), 0o644); err != nil {
 		t.Fatalf("WriteFile error = %v", err)
+	}
+	for name, text := range o.isaFiles {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(text), 0o644); err != nil {
+			t.Fatalf("WriteFile error = %v", err)
+		}
 	}
 	session := "Csdf_" + irname.Mangle(o.name)
 	root := isabelle.Root(session, o.parent, o.theory)
@@ -571,7 +661,7 @@ func TestTheProversDoNotDischargeAFalseRefinement(t *testing.T) {
 		if src == o.leanSrc {
 			t.Fatal("the obligation no longer states refines_t as this control expects")
 		}
-		if out, err := runLean(t, leanDir, "false_refinement.lean", src); err == nil {
+		if out, err := runLean(t, leanDir, o.leanFiles, o.theory, src); err == nil {
 			t.Errorf("lean discharged a false refinement\n%s", out)
 		}
 	})
@@ -827,14 +917,15 @@ qed`},
 	if err := isabelle.WriteRefinementEdited(&isaSrc, ir, isaEdits); err != nil {
 		t.Fatal(err)
 	}
-	o := obligation{name: "builtins_model", theory: "Refinement_Obligation", parent: "CSP_T"}
+	o := obligation{name: "builtins_model", theory: "Refinement_Obligation", parent: "CSP_T",
+		leanFiles: withBase(nil, lean.BaseModule+".lean", lean.Base()), isaFiles: withBase(nil, isabelle.BaseTheory+".thy", isabelle.Base())}
 
 	t.Run("lean", func(t *testing.T) {
 		leanDir := requireEnv(t, proverLean, envLean)
 
 		// Execute
 		src := leanSrc.String() + "\n" + printAxioms.String() + "#print axioms Refinement_Obligation.initialisable_S\n"
-		out, err := runLean(t, leanDir, "builtins_model.lean", src)
+		out, err := runLean(t, leanDir, o.leanFiles, o.theory, src)
 
 		// Assert
 		if err != nil {
@@ -882,7 +973,8 @@ func printAxioms(src string) string {
 func TestNoObligationDeclaresAnAxiom(t *testing.T) {
 	for _, o := range obligations(t) {
 		t.Run(o.name, func(t *testing.T) {
-			if regexp.MustCompile(`(?m)^axiomatization|^axiom `).MatchString(o.isaSrc + o.leanSrc) {
+			all := o.isaSrc + o.leanSrc + o.isaFiles[isabelle.BaseTheory+".thy"] + o.leanFiles[lean.BaseModule+".lean"]
+			if regexp.MustCompile(`(?m)^axiomatization|^axiom `).MatchString(all) {
 				t.Errorf("%s declares an axiom", o.name)
 			}
 		})

@@ -8,7 +8,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir"
 )
 
-func TestWriteDeclarationsShouldWriteTheValueTypeTheBuiltinsThePreludeTheDeclarationsAndTheLemmasInOrder(t *testing.T) {
+func TestWriteDeclarationsShouldWriteTheBuiltinsTheDeclarationsAndTheLemmasInOrder(t *testing.T) {
 	// setup
 	var w strings.Builder
 	ds := []obligationir.Declaration{{Kind: obligationir.KindState, Name: "s0"}}
@@ -23,13 +23,13 @@ func TestWriteDeclarationsShouldWriteTheValueTypeTheBuiltinsThePreludeTheDeclara
 	}
 
 	// execute
-	err := obligationir.WriteDeclarations(&w, "value", ds, obligationir.Supplied{Prelude: "prelude"}, writeBuiltins, declare, writeLemmas)
+	err := obligationir.WriteDeclarations(&w, ds, writeBuiltins, declare, writeLemmas)
 
 	// assert
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := "value\n\nbuiltins s0\nprelude\n\ndeclarations\nlemmas s0\n"
+	want := "builtins s0\ndeclarations\nlemmas s0\n"
 	if got := w.String(); got != want {
 		t.Errorf("got %q, want %q", got, want)
 	}

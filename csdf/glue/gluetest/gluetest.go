@@ -18,8 +18,11 @@ func ProofGlue(t testing.TB, language string) string {
 	return "python3 -E -s -B " + filepath.Join(filepath.Dir(file), "proof_glue.py") + " " + language
 }
 
-// Prelude is the text the glue ProofGlue gives answers prelude with, for
-// the prover language, as proof_glue.py's PRELUDES says.
-func Prelude(language string) string {
-	return map[string]string{"isabelle": "(* the prelude *)\n", "lean": "-- the prelude\n"}[language]
+// Defs are the files the glue ProofGlue gives answers defs with, for the
+// prover language, as proof_glue.py's DEFS says.
+func Defs(language string) map[string]string {
+	return map[string]map[string]string{
+		"isabelle": {"Test_Defs.thy": "theory Test_Defs imports Csdf_Value begin\nend\n"},
+		"lean":     {"TestDefs.lean": "import CsdfValue\n"},
+	}[language]
 }

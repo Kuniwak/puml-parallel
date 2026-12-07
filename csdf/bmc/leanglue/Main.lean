@@ -25,6 +25,30 @@ def mkLint (defs path : String) : IO Protocol.Lint := do
     let env ← IO.ofExcept built
     return Lint.check env pieces holes
 
+/-- Whether name is the name of a module of Lean a DEFS may have: an
+identifier of ASCII letters, digits and underscores, not beginning with
+a digit, as csdfbmc.prover_glue reads it. -/
+def moduleName (name : String) : Bool :=
+  match name.toList with
+  | c :: cs => (c.isAlpha || c == '_') && cs.all fun c => c.isAlphanum || c == '_'
+  | [] => false
+
+/-- The base module the skeleton writes, whose name no DEFS has. -/
+def baseModule : String := "CsdfValue"
+
+/-- Why the DEFS at path is not named after a module of its own, as
+csdfbmc.prover_glue words it, none when it is. -/
+def misnamed (path : String) : Option String :=
+  let file := (System.FilePath.mk path).fileName.getD path
+  let unnamed := s!"the DEFS {path} is not named after a module of lean: a DEFS is a file NAME.lean, NAME the name of its module"
+  match file.dropSuffix? ".lean" with
+  | some m =>
+    let m := m.toString
+    if !moduleName m then some unnamed
+    else if m == baseModule then some s!"the DEFS {path} is named after the base module {baseModule}; rename it"
+    else none
+  | none => some unnamed
+
 /-- leanglue [DEFS]: answers the requests of standard input, one JSON line
 each, on standard output (docs/GLUE_COMMANDS.md, Proof definitions). -/
 unsafe def main (args : List String) : IO UInt32 := do
@@ -33,19 +57,22 @@ unsafe def main (args : List String) : IO UInt32 := do
     stderr.putStrLn "usage: leanglue [DEFS]"
     return 1
   let path := args.head?.getD "<no DEFS>"
-  let prelude ← match args.head? with
-    | none => pure ""
+  let defs ← match args.head? with
+    | none => pure []
     | some p =>
+      if let some why := misnamed p then
+        stderr.putStrLn s!"csdfglue-lean: {why}"
+        return 2
       match ← (IO.FS.readFile p).toBaseIO with
-      | .ok text => pure text
+      | .ok text => pure [((System.FilePath.mk p).fileName.getD p, text)]
       | .error e =>
         stderr.putStrLn s!"csdfglue-lean: cannot read the DEFS {p}: {strerror e}"
         return 2
   Lean.enableInitializersExecution
-  let lint ← mkLint prelude path
+  let lint ← mkLint ((defs.head?.map (·.2)).getD "") path
   let stdin ← IO.getStdin
   let stdout ← IO.getStdout
-  let mut session : Protocol.Session := { prelude, lint }
+  let mut session : Protocol.Session := { defs, lint }
   repeat
     let line ← stdin.getLine
     if line.isEmpty then break

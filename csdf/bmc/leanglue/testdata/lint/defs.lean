@@ -1,3 +1,5 @@
+import CsdfValue
+
 -- DEFS declaring notation, which the atoms of lint.jsonl use: lint parses
 -- an atom under it.
 def csdf_plus (a b : Val) : Val := a

@@ -1,5 +1,6 @@
 """The reference proof glue answers define: an atom by its text, a function
-by its call; and prelude by its DEFS, theory text of its prover."""
+by its call; and defs by its DEFS, a theory of its prover, under its base
+name."""
 import io
 import json
 import os
@@ -13,18 +14,19 @@ def atom(text: list[str], holes: list[int], primed: list[bool]) -> dict:
     return {"text": text, "holes": holes, "primed": primed}
 
 
-DEFS = 'definition next :: "val \\<Rightarrow> val" where "next v \\<equiv> v"\n'
+DEFS = 'theory Defs imports Csdf_Value begin\ndefinition next :: "val \\<Rightarrow> val" where "next v \\<equiv> v"\nend\n'
 
 
 class ProverGlueTest(unittest.TestCase):
     def setUp(self):
-        fd, self.defs = tempfile.mkstemp(suffix=".thy")
-        with os.fdopen(fd, "w") as f:
+        self.dir = tempfile.TemporaryDirectory()
+        self.defs = os.path.join(self.dir.name, "Defs.thy")
+        with open(self.defs, "w", encoding="utf-8") as f:
             f.write(DEFS)
         self.handle = evaluator(["isabelle", self.defs])
 
     def tearDown(self):
-        os.remove(self.defs)
+        self.dir.cleanup()
 
     def test_hello_names_the_prover_and_provides_proof(self):
         # Setup: setUp starts the glue of isabelle with DEFS.
@@ -70,7 +72,28 @@ class ProverGlueTest(unittest.TestCase):
         self.assertIn("error", answer)
         self.assertIn("lean", answer["error"])
 
-    def test_prelude_is_the_defs_verbatim(self):
+    def test_defs_is_the_defs_verbatim_under_its_base_name(self):
+        # Setup
+        self.handle({"op": "hello", "protocol": 3})
+
+        # Execute
+        answer = self.handle({"op": "defs"})
+
+        # Assert
+        self.assertEqual({"files": {"Defs.thy": DEFS}}, answer)
+
+    def test_without_defs_defs_is_no_file(self):
+        # Setup
+        handle = evaluator(["lean"])
+        handle({"op": "hello", "protocol": 3})
+
+        # Execute
+        answer = handle({"op": "defs"})
+
+        # Assert
+        self.assertEqual({"files": {}}, answer)
+
+    def test_prelude_is_no_request_of_it(self):
         # Setup
         self.handle({"op": "hello", "protocol": 3})
 
@@ -78,18 +101,7 @@ class ProverGlueTest(unittest.TestCase):
         answer = self.handle({"op": "prelude"})
 
         # Assert
-        self.assertEqual({"text": DEFS}, answer)
-
-    def test_without_defs_prelude_is_the_empty_text(self):
-        # Setup
-        handle = evaluator(["lean"])
-        handle({"op": "hello", "protocol": 3})
-
-        # Execute
-        answer = handle({"op": "prelude"})
-
-        # Assert
-        self.assertEqual({"text": ""}, answer)
+        self.assertIn("error", answer)
 
     def test_a_prover_it_does_not_know_is_refused(self):
         # Setup: no glue is started.
@@ -122,6 +134,31 @@ class CommandTest(unittest.TestCase):
                 self.assertEqual("", stdout.getvalue())
                 for said in want_said:
                     self.assertIn(said, stderr.getvalue())
+
+    def test_a_defs_not_named_after_a_theory_of_its_own_exits_2_before_hello(self):
+        tests = {
+            "a name no theory has": ("isabelle", "csdf-defs.thy", "csdf-defs"),
+            "a name no module has": ("lean", "csdf-defs.lean", "csdf-defs"),
+            "a name beginning with a digit": ("isabelle", "1Defs.thy", "1Defs"),
+            "a file of another prover": ("isabelle", "Defs.lean", "Defs.lean"),
+            "the base theory's name": ("isabelle", "Csdf_Value.thy", "Csdf_Value"),
+            "the base module's name": ("lean", "CsdfValue.lean", "CsdfValue"),
+        }
+        for name, (prover, base, want_said) in tests.items():
+            with self.subTest(name), tempfile.TemporaryDirectory() as d:
+                # Setup
+                path = os.path.join(d, base)
+                with open(path, "w", encoding="utf-8") as f:
+                    f.write("")
+                stdout, stderr = io.StringIO(), io.StringIO()
+
+                # Execute
+                status = command([prover, path], io.StringIO('{"op": "hello", "protocol": 3}\n'), stdout, stderr)
+
+                # Assert
+                self.assertEqual(2, status)
+                self.assertEqual("", stdout.getvalue())
+                self.assertIn(want_said, stderr.getvalue())
 
     def test_its_hello_says_its_prover(self):
         for prover in ("isabelle", "lean"):

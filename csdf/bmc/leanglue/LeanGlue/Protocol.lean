@@ -16,10 +16,10 @@ def language : String := "lean"
 /-- The lint of an atom: why it is not a term of Lean, none when it is. -/
 abbrev Lint := Array String → Array Nat → IO (Option String)
 
-/-- One session of the glue: DEFS, the text prelude answers, whether hello
-has been answered, and the lint of an atom. -/
+/-- One session of the glue: DEFS, the files defs answers by their base
+names, whether hello has been answered, and the lint of an atom. -/
 structure Session where
-  prelude : String
+  defs : List (String × String)
   lint : Lint
   greeted : Bool := false
 
@@ -130,7 +130,7 @@ def handle (s : Session) (r : PyVal) : IO (Session × Py PyVal) := do
     return (s, .ok (obj [("error", .str "say hello first: the protocol is agreed on by hello")]))
   match op with
   | .str "define" => return (s, define r)
-  | .str "prelude" => return (s, .ok (obj [("text", .str s.prelude)]))
+  | .str "defs" => return (s, .ok (obj [("files", obj (s.defs.map fun (name, text) => (name, .str text)))]))
   | .str "render" => return (s, do return obj [("atom", ← Markers.render (← field r "form") (← field r "primed"))])
   | .str "lift" =>
     return (s, do

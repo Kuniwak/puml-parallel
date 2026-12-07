@@ -3,13 +3,17 @@
 Run as `python3 proof_glue.py LANGUAGE`. It answers define: an atom by its
 text with each hole replaced by the name in params of the argument it reads,
 a type by True, and a function by null, which keeps the constant; and it
-answers prelude with a comment of LANGUAGE, PRELUDES says which. A request
+answers defs with a theory of LANGUAGE importing the base theory, DEFS says
+which. A request
 whose target is not LANGUAGE is answered with an error.
 """
 import json
 import sys
 
-PRELUDES = {"isabelle": "(* the prelude *)\n", "lean": "-- the prelude\n"}
+DEFS = {
+    "isabelle": {"Test_Defs.thy": "theory Test_Defs imports Csdf_Value begin\nend\n"},
+    "lean": {"TestDefs.lean": "import CsdfValue\n"},
+}
 
 
 def define(language, request):
@@ -34,8 +38,8 @@ def main():
         request = json.loads(line)
         if request["op"] == "hello":
             answer = {"language": language, "protocol": 3, "provides": ["proof"]}
-        elif request["op"] == "prelude":
-            answer = {"text": PRELUDES[language]}
+        elif request["op"] == "defs":
+            answer = {"files": DEFS[language]}
         elif request["op"] == "define":
             answer = define(language, request)
         else:

@@ -65,19 +65,21 @@ func TestNewParseOptionsFuncOK(t *testing.T) {
 		},
 		"-target isabelle": {
 			Stdin: "@startuml\n@enduml\n",
-			Args:  []string{"-target", "isabelle"},
+			Args:  []string{"-target", "isabelle", "-o", "out"},
 			Expected: &Options{
 				Common: tools.NewCommonOptionsDefault(),
 				Target: target.NameIsabelle,
+				Prover: tools.ProverOptions{Out: "out"},
 				Bytes:  []byte("@startuml\n@enduml\n"),
 			},
 		},
 		"-target lean": {
 			Stdin: "@startuml\n@enduml\n",
-			Args:  []string{"-target", "lean"},
+			Args:  []string{"-target", "lean", "-o", "out"},
 			Expected: &Options{
 				Common: tools.NewCommonOptionsDefault(),
 				Target: target.NameLean,
+				Prover: tools.ProverOptions{Out: "out"},
 				Bytes:  []byte("@startuml\n@enduml\n"),
 			},
 		},

@@ -29,7 +29,7 @@ func NewMainFunc() cli.MainFunc[*Options] {
 				if err != nil {
 					return fmt.Errorf("csdflivelockfreecmd.NewMainFunc: %w", err)
 				}
-				if err := target.CompileDiagram(inout.Stdout, diagram, opts.Target, p.Define); err != nil {
+				if err := target.CompileDiagram(p.Out, diagram, opts.Target, p.Define); err != nil {
 					return fmt.Errorf("csdflivelockfreecmd.NewMainFunc: %w", err)
 				}
 				return nil

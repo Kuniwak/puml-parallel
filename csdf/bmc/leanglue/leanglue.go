@@ -1,7 +1,7 @@
 // Package leanglue is the Lean glue, the program csdfglue-lean runs
 // (docs/GLUE_COMMANDS.md, Proof definitions): a proof glue written in Lean
 // 4, in this directory, that `lake build` writes to .lake/build/bin/leanglue.
-// It answers prelude, define, render and lift as the Python glue
+// It answers defs, define, render and lift as the Python glue
 // csdfbmc.prover_glue lean answers them, byte for byte
 // (testdata/conformance), hello too but for lint in its supports, and lint, which parses an atom as a term of
 // Lean under the notation of its DEFS without elaborating it

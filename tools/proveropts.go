@@ -11,6 +11,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir/target"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/outdir"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/rendering"
 )
 
@@ -23,6 +24,9 @@ type ProverOptions struct {
 	// Provers are the command lines -prover gives, by language: only the
 	// target's is used, so another is refused.
 	Provers glue.Lines
+	// Out is the directory -o names, which a prover's skeleton is written
+	// under.
+	Out string
 	// Checks is the path of the checks data whose types define the type
 	// predicates of the skeleton, if any.
 	Checks string
@@ -30,15 +34,35 @@ type ProverOptions struct {
 
 // ProverUsage says what the options DeclareProverOptions declares do, for a
 // tool's usage.
-const ProverUsage = `Given -prover LANG=CMD, LANG the target's language, or -prover-module with
+const ProverUsage = `With -target isabelle or lean the tool writes the skeleton under -o DIR, a
+directory new or empty, refusing any other with exit 1, as three theories, or
+modules (docs/GLUE_COMMANDS.md, Proof definitions):
+
+  the base theory   Csdf_Value.thy (Lean CsdfValue.lean): the value type, what
+                    a map is and the builtins every obligation defines, the
+                    same for every diagram;
+  DEFS              the files the proof glue answers defs with, verbatim;
+  the obligation    importing the base theory and every DEFS, holding the
+                    builtins the diagram reads, the declarations, the
+                    definitions and the theorem;
+
+and the file building them in DIR: a ROOT of the session Csdf_Obligation
+(isabelle build -d DIR Csdf_Obligation, with -d of CSP-Prover for a
+refinement), or a lakefile.toml of a package requiring Mathlib, and
+lean-csp-prover for a refinement (lake build in DIR). A session or a package
+DEFS imports beyond those is the user's to add. Nothing is built. Without -o
+such a target exits 1; -target ir-json writes to standard output and takes no
+-o.
+
+Given -prover LANG=CMD, LANG the target's language, or -prover-module with
 -target isabelle or lean, the tool asks that proof glue for the definition of each atom, function and type of the
 environment with the define request, and writes the definition it gives in
 place of the declaration's TODO(csdf) marker and declaration; one the glue
-answers null for stays declared. It asks the glue for its prelude too, the
-text it writes after the skeleton's value type and builtins, before its first
-csdf_ declaration: csdfglue-isabelle and csdfglue-lean answer it with their
-DEFS. prelude is required of a proof glue: one answering it with an error, or
-not at all, exits 2 before anything is written. The glue has to provide proof and read the target's language. A glue providing rendering too, such as csdfglue-isabelle,
+answers null for stays declared. It asks the glue for its DEFS too (defs), the
+files of theories, or modules, it writes beside the base theory and the
+obligation, which imports them: csdfglue-isabelle and csdfglue-lean answer it
+with their DEFS. defs is required of a proof glue: one answering it with an
+error, or not at all, exits 2 before anything is written. The glue has to provide proof and read the target's language. A glue providing rendering too, such as csdfglue-isabelle,
 lifts the markers of a diagram written in the prover's language
 (CSDF-LANGUAGE isabelle or lean), applications of the skeleton's csdf_*
 constants, into the constructs the @ builtins give, so the obligation is that
@@ -61,6 +85,7 @@ func DeclareProverOptions(flags *flag.FlagSet, o *ProverOptions) {
 	})
 	flags.StringVar(&o.Module, "prover-module", "", "the Python module (and its arguments) of a proof glue, such as \"csdfbmc.prover_glue isabelle defs.py\"")
 	flags.StringVar(&o.Python, "python", "", "with -prover-module, the interpreter to run, a path or a name on the PATH (default: $CSDFBMC_PYTHON, else python3)")
+	flags.StringVar(&o.Out, "o", "", "with -target isabelle or lean, the directory, new or empty, the skeleton is written under (required)")
 	flags.StringVar(&o.Checks, "checks", "", "the checks data (checks.json) whose types define the type predicates of the skeleton by their values")
 }
 
@@ -83,6 +108,10 @@ func ValidateProverOptions(o ProverOptions, t target.Name) error {
 		return errors.New("-prover and -prover-module need -target isabelle or lean, whose skeletons a proof glue defines")
 	case o.Checks != "" && t != target.NameIsabelle && t != target.NameLean:
 		return errors.New("-checks needs -target isabelle or lean, whose skeletons its types define")
+	case o.Out != "" && t != target.NameIsabelle && t != target.NameLean:
+		return errors.New("-o needs -target isabelle or lean, whose skeletons are files; -target ir-json writes to standard output")
+	case o.Out == "" && (t == target.NameIsabelle || t == target.NameLean):
+		return fmt.Errorf("-target %s writes a skeleton of several files; give -o DIR, a directory new or empty", t)
 	}
 	return nil
 }
@@ -98,11 +127,13 @@ func (o ProverOptions) chosen(t target.Name) ProverOptions {
 }
 
 // Prover is what an obligation tool reads and writes through the proof glue
-// it is given: Define the definitions of the environment, and Lift how it
-// reads the markers of a diagram's clauses.
+// it is given: Define the definitions of the environment, Lift how it
+// reads the markers of a diagram's clauses, and Out where it writes the
+// obligation.
 type Prover struct {
 	Define target.Definer
 	Lift   coreio.Lift
+	Out    target.Out
 }
 
 // WithProver runs f with the proof glue o names, then stops the glue, the
@@ -115,20 +146,36 @@ type Prover struct {
 // Proof glues); one providing none lifts none. A glue that cannot start,
 // that does not provide proof or that reads another prover than t is
 // refused with exit status 2 before f runs, and so is one not answering
-// prelude, which it is asked once before f runs; a marker it cannot lift is
+// defs, which it is asked once before f runs; a marker it cannot lift is
 // refused with exit status 2 too; and an error stopping the glue is f's too.
+// f writes the obligation by its Out: ir-json to standard output, a
+// prover's skeleton under o.Out, refused before anything runs unless it is
+// new or empty.
 func WithProver(o ProverOptions, t target.Name, inout *cli.ProcInout, f func(Prover) error) error {
 	o = o.chosen(t)
+	if o.Out != "" {
+		if err := outdir.NewOrEmpty(o.Out); err != nil {
+			return fmt.Errorf("-o %w", err)
+		}
+	}
+	out := target.Out{Stdout: inout.Stdout, Write: func(files target.Files) error {
+		return outdir.WriteFiles(o.Out, files)
+	}}
+	inner := f
+	f = func(p Prover) error {
+		p.Out = out
+		return inner(p)
+	}
 	if o.Checks != "" {
 		d, err := ReadChecksData(o.Checks)
 		if err != nil {
 			return &ExitStatusError{Status: 2, Message: "-checks: " + err.Error()}
 		}
 		types := d.LiteralTypes()
-		inner := f
+		withOut := f
 		f = func(p Prover) error {
 			p.Define = target.DefineTypes(types, p.Define)
-			return inner(p)
+			return withOut(p)
 		}
 	}
 	if !o.named() {
@@ -146,9 +193,9 @@ func WithProver(o ProverOptions, t target.Name, inout *cli.ProcInout, f func(Pro
 	if err := c.RequireLanguage(string(t)); err != nil {
 		return &ExitStatusError{Status: 2, Message: errors.Join(fmt.Errorf("%w, the target", err), c.Close()).Error()}
 	}
-	prelude, err := c.Prelude()
+	defs, err := c.Defs()
 	if err != nil {
-		err = fmt.Errorf("prelude is a request every proof glue has to answer (docs/GLUE_COMMANDS.md, Proof definitions); the %s glue did not: %w", c.Language(), err)
+		err = fmt.Errorf("defs is a request every proof glue has to answer (docs/GLUE_COMMANDS.md, Proof definitions); the %s glue did not: %w", c.Language(), err)
 		return &ExitStatusError{Status: 2, Message: errors.Join(err, c.Close()).Error()}
 	}
 	lift := coreio.NoLift
@@ -159,7 +206,7 @@ func WithProver(o ProverOptions, t target.Name, inout *cli.ProcInout, f func(Pro
 		}
 		lift = rendering.LiftWith(r)
 	}
-	err = f(Prover{Define: target.Ask{Define: c.Define, AskPrelude: func() (string, error) { return prelude, nil }}, Lift: lift})
+	err = f(Prover{Define: target.Ask{Define: c.Define, AskDefs: func() (map[string]string, error) { return defs, nil }}, Lift: lift})
 	if rerr := (*rendering.Error)(nil); errors.As(err, &rerr) {
 		err = &ExitStatusError{Status: 2, Message: err.Error()}
 	}

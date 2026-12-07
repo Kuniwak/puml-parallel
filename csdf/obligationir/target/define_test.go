@@ -2,7 +2,7 @@ package target_test
 
 import (
 	"errors"
-	"regexp"
+	"sort"
 	"strings"
 	"testing"
 
@@ -20,13 +20,13 @@ const defineSrc = "@startuml\nstate \"s\" as s\ns : n ; Nat\n[*] --> s : @eq(n',
 
 // compilersOf are the obligations of d, each by its name: the livelock
 // freedom of d, and the trace refinement of d by itself.
-func compilersOf(d *core.Diagram) map[string]func(w *strings.Builder, n target.Name, define target.Definer) error {
-	return map[string]func(w *strings.Builder, n target.Name, define target.Definer) error{
-		"livelock freedom": func(w *strings.Builder, n target.Name, define target.Definer) error {
-			return target.CompileDiagram(w, d, n, define)
+func compilersOf(d *core.Diagram) map[string]func(o target.Out, n target.Name, define target.Definer) error {
+	return map[string]func(o target.Out, n target.Name, define target.Definer) error{
+		"livelock freedom": func(o target.Out, n target.Name, define target.Definer) error {
+			return target.CompileDiagram(o, d, n, define)
 		},
-		"refinement": func(w *strings.Builder, n target.Name, define target.Definer) error {
-			return target.CompileDiagrams(w, obligationir.IRRefinementModeTrace, d, d, n, define)
+		"refinement": func(o target.Out, n target.Name, define target.Definer) error {
+			return target.CompileDiagrams(o, obligationir.IRRefinementModeTrace, d, d, n, define)
 		},
 	}
 }
@@ -73,7 +73,7 @@ func TestCompileAsksTheDefinerOfEachConstantOfTheEnvironment(t *testing.T) {
 				var sb strings.Builder
 
 				// Execute
-				err := compile(&sb, tc.Target, target.Ask{Define: s.define, AskPrelude: target.NoPrelude})
+				err := compile(to(&sb), tc.Target, target.Ask{Define: s.define, AskDefs: target.NoDefs})
 
 				// Assert
 				if err != nil {
@@ -108,7 +108,7 @@ func TestCompileFailsWritingNothing(t *testing.T) {
 		"when the definer fails": {
 			Source:  defineSrc,
 			Target:  target.NameLean,
-			Ask:     target.Ask{Define: failing, AskPrelude: target.NoPrelude},
+			Ask:     target.Ask{Define: failing, AskDefs: target.NoDefs},
 			WantErr: errFailed.Error(),
 		},
 		// The guard and the post are one atom text, read before the step and
@@ -116,37 +116,73 @@ func TestCompileFailsWritingNothing(t *testing.T) {
 		"an atom read before and after the step, to define": {
 			Source:  "@startuml\nstate \"s\" as s\ns : n ; Nat\n[*] --> s : @eq(n', 0)\ns --> s : tau ; $n > 0 ; $n' > 0\n@enduml\n",
 			Target:  target.NameIsabelle,
-			Ask:     target.Ask{Define: (&spy{}).define, AskPrelude: target.NoPrelude},
+			Ask:     target.Ask{Define: (&spy{}).define, AskDefs: target.NoDefs},
 			WantErr: "the atom $_0 > 0 is read with an argument after the step in one clause and before it in another",
 		},
-		"when the prelude fails": {
+		"when defs fails": {
 			Source:  defineSrc,
 			Target:  target.NameIsabelle,
-			Ask:     target.Ask{Define: (&spy{}).define, AskPrelude: func() (string, error) { return "", errFailed }},
+			Ask:     target.Ask{Define: (&spy{}).define, AskDefs: func() (map[string]string, error) { return nil, errFailed }},
 			WantErr: errFailed.Error(),
 		},
-		"an ask with no prelude": {
+		"an ask with no DEFS": {
 			Source:  defineSrc,
 			Target:  target.NameIsabelle,
 			Ask:     target.Ask{Define: (&spy{}).define},
-			WantErr: "prelude",
+			WantErr: "DEFS",
+		},
+		"a DEFS named after the base theory": {
+			Source:  defineSrc,
+			Target:  target.NameIsabelle,
+			Ask:     target.Ask{Define: (&spy{}).define, AskDefs: defsOf("Csdf_Value.thy")},
+			WantErr: "Csdf_Value",
+		},
+		"a DEFS named after the base module": {
+			Source:  defineSrc,
+			Target:  target.NameLean,
+			Ask:     target.Ask{Define: (&spy{}).define, AskDefs: defsOf("CsdfValue.lean")},
+			WantErr: "CsdfValue",
+		},
+		"a DEFS named after the obligation": {
+			Source:  defineSrc,
+			Target:  target.NameIsabelle,
+			Ask:     target.Ask{Define: (&spy{}).define, AskDefs: defsOf("Livelock_Obligation.thy")},
+			WantErr: "Livelock_Obligation",
+		},
+		"a DEFS of another prover": {
+			Source:  defineSrc,
+			Target:  target.NameLean,
+			Ask:     target.Ask{Define: (&spy{}).define, AskDefs: defsOf("Defs.thy")},
+			WantErr: "Defs.thy",
+		},
+		"a DEFS under a directory": {
+			Source:  defineSrc,
+			Target:  target.NameIsabelle,
+			Ask:     target.Ask{Define: (&spy{}).define, AskDefs: defsOf("sub/Defs.thy")},
+			WantErr: "sub/Defs.thy",
+		},
+		"a DEFS named by its extension alone": {
+			Source:  defineSrc,
+			Target:  target.NameLean,
+			Ask:     target.Ask{Define: (&spy{}).define, AskDefs: defsOf(".lean")},
+			WantErr: ".lean",
 		},
 	}
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
 			d := step2test.MustRead(t, tc.Source)
-			var sb strings.Builder
+			var files target.Files
 
 			// Execute
-			err := target.CompileDiagram(&sb, d, tc.Target, tc.Ask)
+			err := target.CompileDiagram(into(&files), d, tc.Target, tc.Ask)
 
 			// Assert
 			if err == nil || !strings.Contains(err.Error(), tc.WantErr) {
 				t.Errorf("want an error containing %q, got %v", tc.WantErr, err)
 			}
-			if sb.Len() != 0 {
-				t.Errorf("want nothing written, got %q", sb.String())
+			if files != nil {
+				t.Errorf("want nothing written, got %v", files)
 			}
 		})
 	}
@@ -158,7 +194,7 @@ func TestCompileKeepsAnAtomReadBeforeAndAfterTheStepWithNoDefinitions(t *testing
 	var sb strings.Builder
 
 	// Execute
-	err := target.CompileDiagram(&sb, step2test.MustRead(t, src), target.NameIsabelle, target.NoDefinitions)
+	err := target.CompileDiagram(to(&sb), step2test.MustRead(t, src), target.NameIsabelle, target.NoDefinitions)
 
 	// Assert
 	if err != nil {
@@ -175,7 +211,7 @@ func TestCompileToIRJSONAsksNoDefiner(t *testing.T) {
 	var sb strings.Builder
 
 	// Execute
-	err := target.CompileDiagram(&sb, step2test.MustRead(t, defineSrc), target.NameIRJSON, target.Ask{Define: s.define, AskPrelude: target.NoPrelude})
+	err := target.CompileDiagram(to(&sb), step2test.MustRead(t, defineSrc), target.NameIRJSON, target.Ask{Define: s.define, AskDefs: target.NoDefs})
 
 	// Assert
 	if err != nil {
@@ -188,74 +224,136 @@ func TestCompileToIRJSONAsksNoDefiner(t *testing.T) {
 
 var errFailed = errors.New("the definer failed")
 
-// TestCompilePutsThePreludeAfterTheBuiltinsBeforeTheFirstDeclaration holds
-// the prelude a proof glue gives to its place: after the header, the value
-// type and the builtins, before the first declaration of the skeleton that
-// is no builtin, of its states or its alphabet (docs/GLUE_COMMANDS.md,
-// Proof definitions). The prelude reads a builtin, as a prelude may.
-func TestCompilePutsThePreludeAfterTheBuiltinsBeforeTheFirstDeclaration(t *testing.T) {
+// TestCompileWritesTheBaseTheoryDEFSAndTheObligationImportingThem holds a
+// prover's skeleton to its three theories, or modules, and the file
+// building them (docs/GLUE_COMMANDS.md, Proof definitions): the base
+// theory holds the value type and the builtins of maps, the same for
+// every diagram; DEFS is written verbatim; the obligation imports both and
+// declares neither the value type nor the builtins of maps.
+func TestCompileWritesTheBaseTheoryDEFSAndTheObligationImportingThem(t *testing.T) {
 	type testCase struct {
-		Target       target.Name
-		Prelude      string
-		ValueTypeEnd string
-		In, Index    string
+		Target     target.Name
+		Defs       map[string]string
+		Obligation string
+		Imports    string
+		Build      string
+		BuildHas   []string
+		ValueType  string
 	}
-	testCases := map[string]testCase{
-		"isabelle": {
-			Target:       target.NameIsabelle,
-			Prelude:      "definition Holds :: \"val \\<Rightarrow> val \\<Rightarrow> bool\" where \"Holds k m \\<equiv> csdf_in k m\"\n",
-			ValueTypeEnd: `| ValMap "(val \<times> val) list"`,
-			In:           "definition csdf_in ::",
-			Index:        "definition csdf_index ::",
-		},
-		"lean": {
-			Target:       target.NameLean,
-			Prelude:      "def Holds (k m : Val) : Prop := csdf_in k m\n",
-			ValueTypeEnd: "| ValMap (kvs : List (Val × Val))",
-			In:           "def csdf_in ",
-			Index:        "def csdf_index ",
-		},
+	isabelleDefs := map[string]string{"Defs.thy": "theory Defs imports Csdf_Value \"HOL-Library.FSet\" begin\nend\n"}
+	leanDefs := map[string]string{"Defs.lean": "import CsdfValue\nimport Mathlib.Data.Finset.Basic\n"}
+	testCases := map[string]struct {
+		testCase
+		compile func(o target.Out, n target.Name, define target.Definer) error
+	}{
+		"isabelle livelock freedom": {testCase{Target: target.NameIsabelle, Defs: isabelleDefs, Obligation: "Livelock_Obligation.thy",
+			Imports: "theory Livelock_Obligation\n  imports Csdf_Value Defs\nbegin\n", Build: "ROOT",
+			BuildHas: []string{"session Csdf_Obligation = HOL +", "Livelock_Obligation"}, ValueType: "datatype val ="}, livelockOf(t)},
+		"isabelle refinement": {testCase{Target: target.NameIsabelle, Defs: isabelleDefs, Obligation: "Refinement_Obligation.thy",
+			Imports: "theory Refinement_Obligation\n  imports CSP_T.CSP_T Csdf_Value Defs\nbegin\n", Build: "ROOT",
+			BuildHas: []string{"session Csdf_Obligation = CSP_T +", "Refinement_Obligation"}, ValueType: "datatype val ="}, refinementOf(t)},
+		"lean livelock freedom": {testCase{Target: target.NameLean, Defs: leanDefs, Obligation: "Livelock_Obligation.lean",
+			Imports: "import CsdfValue\nimport Defs\n", Build: "lakefile.toml",
+			BuildHas: []string{`name = "mathlib"`, `roots = ["CsdfValue", "Defs", "Livelock_Obligation"]`}, ValueType: "inductive Val where"}, livelockOf(t)},
+		"lean refinement": {testCase{Target: target.NameLean, Defs: leanDefs, Obligation: "Refinement_Obligation.lean",
+			Imports: "import LeanCspProver.CSP_T.CSP_T_Main\nimport CsdfValue\nimport Defs\n", Build: "lakefile.toml",
+			BuildHas: []string{`name = "mathlib"`, `name = "lean-csp-prover"`, `roots = ["CsdfValue", "Defs", "Refinement_Obligation"]`}, ValueType: "inductive Val where"}, refinementOf(t)},
 	}
-	compilers := compilersOf(step2test.MustRead(t, defineSrc))
 	for name, tc := range testCases {
-		for obligation, compile := range compilers {
-			t.Run(name+" "+obligation, func(t *testing.T) {
-				// Setup
-				var s spy
-				var sb strings.Builder
-				ask := target.Ask{Define: s.define, AskPrelude: func() (string, error) { return tc.Prelude, nil }}
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			var s spy
+			var files target.Files
+			ask := target.Ask{Define: s.define, AskDefs: func() (map[string]string, error) { return tc.Defs, nil }}
 
-				// Execute
-				err := compile(&sb, tc.Target, ask)
+			// Execute
+			err := tc.compile(into(&files), tc.Target, ask)
 
-				// Assert
-				if err != nil {
-					t.Fatal(err)
+			// Assert
+			if err != nil {
+				t.Fatal(err)
+			}
+			base := map[target.Name]string{target.NameIsabelle: "Csdf_Value.thy", target.NameLean: "CsdfValue.lean"}[tc.Target]
+			var paths []string
+			for p := range files {
+				paths = append(paths, p)
+			}
+			sort.Strings(paths)
+			want := []string{base, tc.Build, tc.Obligation}
+			for p := range tc.Defs {
+				want = append(want, p)
+			}
+			sort.Strings(want)
+			if diff := cmp.Diff(want, paths); diff != "" {
+				t.Fatalf("files (-want +got):\n%s", diff)
+			}
+			for p, text := range tc.Defs {
+				if string(files[p]) != text {
+					t.Errorf("want the DEFS %s verbatim, got %q", p, files[p])
 				}
-				out := sb.String()
-				first := -1
-				if loc := firstDeclaration.FindStringIndex(out); loc != nil {
-					first = loc[0]
+			}
+			obligation := string(files[tc.Obligation])
+			if !strings.HasPrefix(obligation, tc.Imports) {
+				t.Errorf("want the obligation to begin %q, got\n%s", tc.Imports, obligation)
+			}
+			for _, def := range []string{tc.ValueType, "csdf_map_ext", "csdf_index ::", "def csdf_index"} {
+				if strings.Contains(obligation, def) {
+					t.Errorf("want %q in the base theory alone, found it in the obligation\n%s", def, obligation)
 				}
-				order := []int{strings.Index(out, tc.ValueTypeEnd), strings.Index(out, tc.In), strings.Index(out, tc.Index), strings.Index(out, tc.Prelude), first}
-				if !inOrder(order) {
-					t.Errorf("want the value type, csdf_in, csdf_index, the prelude and the first declaration of the skeleton in this order, got them at %v in\n%s", order, out)
+			}
+			for _, def := range []string{tc.ValueType, "csdf_map_ext", "csdf_in"} {
+				if !strings.Contains(string(files[base]), def) {
+					t.Errorf("want %q in the base theory, got\n%s", def, files[base])
 				}
-			})
-		}
+			}
+			for _, has := range tc.BuildHas {
+				if !strings.Contains(string(files[tc.Build]), has) {
+					t.Errorf("want %q in %s, got\n%s", has, tc.Build, files[tc.Build])
+				}
+			}
+		})
 	}
 }
 
-// firstDeclaration finds the first declaration of a skeleton that is no
-// builtin: of its states or of its alphabet.
-var firstDeclaration = regexp.MustCompile(`(?m)^(datatype|inductive) (st|St|alphabet)\b`)
-
-// inOrder is whether every index is found and each is after the one before.
-func inOrder(indexes []int) bool {
-	for i, at := range indexes {
-		if at < 0 || (i > 0 && at <= indexes[i-1]) {
-			return false
-		}
+func livelockOf(t *testing.T) func(o target.Out, n target.Name, define target.Definer) error {
+	return func(o target.Out, n target.Name, define target.Definer) error {
+		return target.CompileDiagram(o, step2test.MustRead(t, defineSrc), n, define)
 	}
-	return true
+}
+
+func refinementOf(t *testing.T) func(o target.Out, n target.Name, define target.Definer) error {
+	return func(o target.Out, n target.Name, define target.Definer) error {
+		return target.CompileDiagrams(o, obligationir.IRRefinementModeTrace, step2test.MustRead(t, defineSrc), step2test.MustRead(t, defineSrc), n, define)
+	}
+}
+
+// TestCompileWritesTheSameBaseTheoryForEveryDiagram holds the base theory
+// to text depending on the target alone.
+func TestCompileWritesTheSameBaseTheoryForEveryDiagram(t *testing.T) {
+	for _, tc := range []struct {
+		Target target.Name
+		Base   string
+	}{{target.NameIsabelle, "Csdf_Value.thy"}, {target.NameLean, "CsdfValue.lean"}} {
+		t.Run(string(tc.Target), func(t *testing.T) {
+			// Setup
+			var a, b target.Files
+
+			// Execute
+			errA := target.CompileDiagram(into(&a), step2test.MustRead(t, defineSrc), tc.Target, target.NoDefinitions)
+			errB := target.CompileDiagrams(into(&b), obligationir.IRRefinementModeFailuresDivergence, step2test.MustRead(t, defineSrc), step2test.MustRead(t, "@startuml\nstate \"t\" as t\n[*] --> t\nt --> t : go\n@enduml\n"), tc.Target, target.NoDefinitions)
+
+			// Assert
+			if errA != nil || errB != nil {
+				t.Fatal(errA, errB)
+			}
+			if diff := cmp.Diff(string(a[tc.Base]), string(b[tc.Base])); diff != "" {
+				t.Error(diff)
+			}
+		})
+	}
+}
+
+// defsOf is the AskDefs of a DEFS of one empty file named file.
+func defsOf(file string) func() (map[string]string, error) {
+	return func() (map[string]string, error) { return map[string]string{file: ""}, nil }
 }

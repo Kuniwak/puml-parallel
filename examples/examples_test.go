@@ -4,6 +4,7 @@
 //
 //	TOOL ARG... > OUTPUT
 //	! TOOL ARG... > OUTPUT
+//	TOOL ARG... -o DIR ARG...
 //
 // A line starting with "! " records a command expected to fail: as in a
 // POSIX shell, the line succeeds when the tool exits with a non-zero status,
@@ -15,8 +16,8 @@
 // the tool csdfhelp bundles of that name, and compares what it prints with
 // the file OUTPUT byte for byte, and a command writing into a directory with
 // -o DIR runs with DIR removed and has what it wrote there compared with DIR
-// file by file; go test ./examples -update writes the files
-// anew.
+// file by file, a command recording no OUTPUT printing nothing; go test
+// ./examples -update writes the files anew.
 package examples_test
 
 import (
@@ -166,13 +167,19 @@ func TestExamples(t *testing.T) {
 					t.Errorf("%s %v: an example prints nothing on standard error, got:\n%s", cmd.Tool, cmd.Args, stderr)
 				}
 				got := []byte(spy.Stdout.String())
-				// Later commands read what this one wrote.
-				if err := os.WriteFile(cmd.Output, got, 0o644); err != nil {
+				if cmd.Output == "" {
+					if len(got) > 0 {
+						t.Errorf("%s %v: a command recording no output prints nothing on standard output, got:\n%s", cmd.Tool, cmd.Args, got)
+					}
+				} else if err := os.WriteFile(cmd.Output, got, 0o644); err != nil {
+					// Later commands read what this one wrote.
 					t.Fatal(err)
 				}
 				if *update {
-					if err := os.WriteFile(filepath.Join(realDir, cmd.Output), got, 0o644); err != nil {
-						t.Fatal(err)
+					if cmd.Output != "" {
+						if err := os.WriteFile(filepath.Join(realDir, cmd.Output), got, 0o644); err != nil {
+							t.Fatal(err)
+						}
 					}
 					if outDir != "" {
 						if err := os.RemoveAll(filepath.Join(realDir, outDir)); err != nil {
@@ -184,13 +191,15 @@ func TestExamples(t *testing.T) {
 					}
 					continue
 				}
-				want, err := os.ReadFile(filepath.Join(realDir, cmd.Output))
-				if err != nil {
-					t.Fatalf("%v (go test ./examples -update writes it)", err)
-				}
-				if !bytes.Equal(want, got) {
-					t.Errorf("%s/%s differs from what %s %v prints (go test ./examples -update writes it):\n%s",
-						dir, cmd.Output, cmd.Tool, cmd.Args, cmp.Diff(string(want), string(got)))
+				if cmd.Output != "" {
+					want, err := os.ReadFile(filepath.Join(realDir, cmd.Output))
+					if err != nil {
+						t.Fatalf("%v (go test ./examples -update writes it)", err)
+					}
+					if !bytes.Equal(want, got) {
+						t.Errorf("%s/%s differs from what %s %v prints (go test ./examples -update writes it):\n%s",
+							dir, cmd.Output, cmd.Tool, cmd.Args, cmp.Diff(string(want), string(got)))
+					}
 				}
 				if outDir != "" {
 					if diff := cmp.Diff(readTree(t, filepath.Join(realDir, outDir)), readTree(t, outDir)); diff != "" {

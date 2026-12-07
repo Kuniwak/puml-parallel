@@ -36,6 +36,27 @@ const LibraryImports = "import Mathlib.Data.List.Sort\nimport Mathlib.Order.RelC
 // behind a prefix of its kind, and a mangled name holds "__".
 const nameCheckOff = "set_option linter.style.nameCheck false"
 
+// BaseModule is the name of the base module (docs/GLUE_COMMANDS.md, Proof
+// definitions): the value type, what a map is and the builtins every
+// obligation defines, which DEFS and the obligation import.
+const BaseModule = "CsdfValue"
+
+// Base is the text of the base module, the same for every diagram.
+func Base() string {
+	return LibraryImports + "\n\n" + nameCheckOff + "\n\n" + ValPrelude + "\n\n" + InhabitedVal + "\n\n" + mapPrelude
+}
+
+// Imports are the imports of an obligation importing first, then the base
+// module, then imports (Supplied.Imports).
+func Imports(first []string, imports []string) string {
+	all := append(append(append([]string{}, first...), BaseModule), imports...)
+	var b strings.Builder
+	for _, m := range all {
+		b.WriteString("import " + m + "\n")
+	}
+	return b.String()
+}
+
 // mapPrelude says what a map is - a list of its entries, of distinct keys
 // sorted in a linear order of every value - and what it holds, and proves
 // that two maps holding the same entries are one (csdf_map_ext).
@@ -126,11 +147,9 @@ const atDef = `def csdf_at : Val → Val → Prop
 
 `
 
-// WriteBuiltins defines the builtins b reads, as the Isabelle back end does
-// (isabelle.WriteBuiltins). What a map is comes first in every obligation,
-// for a quantifier over a type is restricted to well-formed values.
+// WriteBuiltins defines the builtins b reads beyond those of the base
+// module, as the Isabelle back end does (isabelle.WriteBuiltins).
 func WriteBuiltins(w io.Writer, b obligationir.Builtins) error {
-	io.WriteString(w, mapPrelude)
 	defs, err := obligationir.BuiltinDefs(Notation, b)
 	if err != nil {
 		return fmt.Errorf("lean.WriteBuiltins: %w", err)
