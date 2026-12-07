@@ -5,7 +5,7 @@ import { engine, diagramConfig } from "./engine.mts";
 import { waitFor, lineOf } from "./harness.mts";
 
 import "../session.ts";
-const { createSession, nextToAsk, admitsKey } = globalThis.CSDFREPL;
+const { createTurns, createSession, nextToAsk, admitsKey } = globalThis.CSDFREPL;
 
 // silent are hooks that tell nothing.
 const silent: SessionHooks = { describe: () => "", changed() {}, refreshing() {}, moving() {}, admitted() {} };
@@ -27,6 +27,35 @@ async function opened() {
   assert.ok(created.ok, created.ok ? "" : created.error);
   await session.refresh();
   return { session, told };
+}
+
+// Steps taken in turn, the first slower than the second and failing or
+// not: the second starts once the first is done, and the first's caller
+// is told what it did.
+for (const [name, fails] of [
+  ["done", false],
+  ["failed", true],
+] as [string, boolean][]) {
+  test("a step taken in turn starts once the step asked before it has " + name, async () => {
+    // Setup
+    const inTurn = createTurns();
+    const told: string[] = [];
+    const step = (name: string, ms: number, fails: boolean) => inTurn(async () => {
+      told.push(name + " starts");
+      await new Promise((resolve) => setTimeout(resolve, ms));
+      told.push(name + " ends");
+      if (fails) throw new Error(name + " failed");
+    });
+
+    // Execute
+    const first = step("first", 20, fails)().then(() => "done", (e: Error) => e.message);
+    const second = step("second", 0, false)();
+
+    // Assert
+    await second;
+    assert.deepEqual(told, ["first starts", "first ends", "second starts", "second ends"]);
+    assert.equal(await first, fails ? "first failed" : "done");
+  });
 }
 
 const eventsOf = (session: Session) => session.state.view!.transitions!.map((tr) => tr.event);
