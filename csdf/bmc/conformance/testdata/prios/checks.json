@@ -1,0 +1,9 @@
+{
+  "csdf-checks": 1,
+  "types": {
+    "N": {"values": [0, 1, 2, 3, 4, 5, 6, 7]},
+    "Prio": {"values": [0, 1]},
+    "Lane": {"values": ["a", "b", "c"]}
+  },
+  "invariants": [{"name": "load <= 3", "holds": "LoadWithinThree"}]
+}

@@ -1,0 +1,23 @@
+@startuml CANDIDATES
+' csdf/bmc/compile/testdata/candidates/CANDIDATES.puml as a case: the global input
+' function Pairs of defs gives the candidates of b and i from the maps.
+' CSDF-INPUTS put = Pairs; 1, 2
+state "running" as running {
+  state "boxes : (b : B) ⇸ Box" as runningBoxes <<promote>> {
+    !include local/BOX.puml
+  }
+  state "items : (i : I) ⇸ Item" as runningItems <<promote>> {
+    !include local/ITEM.puml
+  }
+}
+[*] --> running
+note as put
+  sync put : boxes(b).fill, items(i).use
+end note
+note as fewBoxes
+  constrain open?b ; Lt(Int(int64(Len($boxes))), Int(2))
+end note
+note as fewItems
+  constrain make?i ; Lt(Int(int64(Len($items))), Int(2))
+end note
+@enduml
