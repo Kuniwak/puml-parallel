@@ -276,6 +276,7 @@ func TestNewMainFuncWritesTheSkeletonUnderTheOutDirectory(t *testing.T) {
 }
 
 func TestNewMainFuncRefusesAProversTargetWithoutAnOutDirectoryOrWithOneNotEmpty(t *testing.T) {
+	// Setup: a directory holding a file, and the cases.
 	notEmpty := t.TempDir()
 	if err := os.WriteFile(filepath.Join(notEmpty, "kept"), nil, 0o644); err != nil {
 		t.Fatal(err)
