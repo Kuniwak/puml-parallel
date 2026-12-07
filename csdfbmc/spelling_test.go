@@ -218,3 +218,56 @@ func TestWithSpellingWritesAConstructBackByTheLanguageRecorded(t *testing.T) {
 		})
 	}
 }
+
+// countedGlue is a glue of the protocol providing no rendering, writing a
+// line to starts each time it starts.
+func countedGlue(starts string) csdfbmc.GlueCommand {
+	return csdfbmc.GlueCommand{Evaluator: `sh -c 'echo started >> ` + starts + `; read line; echo "{\"protocol\": 3, \"language\": \"plain\"}"; cat > /dev/null'`}
+}
+
+func TestWithSpellingByStartsEachGlueItNamesOnce(t *testing.T) {
+	python := &core.Language{Name: "python", Version: "2"}
+	ja := &core.Language{Name: "ja", Version: "2"}
+	tests := map[string]struct {
+		sameGlue   bool
+		wantStarts map[string]int
+	}{
+		"a glue of each language": {sameGlue: false, wantStarts: map[string]int{"python": 1, "ja": 1}},
+		"one glue of both":        {sameGlue: true, wantStarts: map[string]int{"python": 1, "ja": 0}},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			dir := t.TempDir()
+			glueOf := func(l *core.Language) csdfbmc.GlueCommand {
+				if tt.sameGlue {
+					return countedGlue(filepath.Join(dir, "python"))
+				}
+				return countedGlue(filepath.Join(dir, l.Name))
+			}
+			f, err := clause.Parse("$n' == 0")
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			// Execute
+			err = csdfbmc.WithSpellingBy(glueOf, noEnv, io.Discard, func(lift coreio.Lift, _ core.Spell) error {
+				for _, l := range []*core.Language{python, ja, python, ja} {
+					_, _ = lift(f, core.RolePost, l)
+				}
+				return nil
+			})
+
+			// Assert
+			if err != nil {
+				t.Fatalf("WithSpellingBy() error = %v", err)
+			}
+			for glue, want := range tt.wantStarts {
+				got, _ := os.ReadFile(filepath.Join(dir, glue))
+				if n := strings.Count(string(got), "started"); n != want {
+					t.Errorf("the glue %s started %d times, want %d", glue, n, want)
+				}
+			}
+		})
+	}
+}

@@ -23,27 +23,69 @@ import (
 // (docs/NO_BUILTIN_SYNTAX.md, Display). A glue not given, one that does
 // not start and one providing no rendering are a *rendering.Error.
 func WithSpelling(g GlueCommand, env func(string) string, stderr io.Writer, f func(coreio.Lift, core.Spell) error) error {
-	recorded := &recordedGlue{command: g, env: env, stderr: stderr}
+	return WithSpellingBy(func(*core.Language) GlueCommand { return g }, env, stderr, f)
+}
+
+// GlueOf names the glue the markers of a diagram recording the language l,
+// other than go, are read through; the zero GlueCommand names none.
+type GlueOf func(l *core.Language) GlueCommand
+
+// WithSpellingBy runs f as WithSpelling does, the markers of a diagram
+// recording a language other than go read through the glue glueOf names
+// for it, each glue started once, when first needed.
+func WithSpellingBy(glueOf GlueOf, env func(string) string, stderr io.Writer, f func(coreio.Lift, core.Spell) error) error {
+	glues := &recordedGlues{glueOf: glueOf, env: env, stderr: stderr, started: map[GlueCommand]*recordedGlue{}}
 	lift := func(c clause.And, role core.Role, l *core.Language) (clause.And, error) {
-		r, err := recorded.rendering(l)
+		r, err := glues.rendering(l)
 		if err != nil {
 			return clause.And{}, err
 		}
 		return rendering.LiftWith(r)(c, role, l)
 	}
 	spell := func(c clause.And, role core.Role, l *core.Language) (clause.And, error) {
-		r, err := recorded.rendering(l)
+		r, err := glues.rendering(l)
 		if err != nil {
 			return clause.And{}, err
 		}
 		return rendering.SpellWith(r)(c, role, l)
 	}
 	err := f(gomarkers.LiftRecorded(lift), gomarkers.SpellRecorded(spell))
-	return errors.Join(err, recorded.close())
+	return errors.Join(err, glues.close())
 }
 
-// recordedGlue is the glue a tool reading constructs reads the markers of
-// a language other than go by: the glue command names, started, and asked
+// recordedGlues are the glues the markers of the languages other than go
+// are read by: each glue glueOf names, started, and asked for rendering,
+// when first needed.
+type recordedGlues struct {
+	glueOf  GlueOf
+	env     func(string) string
+	stderr  io.Writer
+	started map[GlueCommand]*recordedGlue
+}
+
+// rendering is the glue of the language l, other than go, which a diagram
+// records (recordedGlue.rendering).
+func (gs *recordedGlues) rendering(l *core.Language) (rendering.Glue, error) {
+	command := gs.glueOf(l)
+	r, ok := gs.started[command]
+	if !ok {
+		r = &recordedGlue{command: command, env: gs.env, stderr: gs.stderr}
+		gs.started[command] = r
+	}
+	return r.rendering(l)
+}
+
+// close ends every glue started.
+func (gs *recordedGlues) close() error {
+	var errs []error
+	for _, r := range gs.started {
+		errs = append(errs, r.close())
+	}
+	return errors.Join(errs...)
+}
+
+// recordedGlue is a glue a tool reading constructs reads the markers of a
+// language other than go by: the glue command names, started, and asked
 // for rendering, when first needed.
 type recordedGlue struct {
 	command  GlueCommand
