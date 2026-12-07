@@ -567,7 +567,7 @@ It takes a glue by `-evaluator-go`, `-evaluator` or `-evaluator-module`
 (one of them, as the composing tools take it); the markers of a diagram
 recording `go` are read by the Go glue's table, those of another language
 by the glue `-evaluator` or `-evaluator-module` names.
-A plain diagram recording `' CSDF-POST-MODE next-state-func` is decorated
+A plain diagram in the post mode `next-state-func` is decorated
 too ([NEXT_STATE_FUNCTIONS.md](./docs/NEXT_STATE_FUNCTIONS.md)): a post,
 a next-state function, is printed on the change line as the diagram writes
 it, and an omitted post, the identity on the variables of the edge's
@@ -805,8 +805,14 @@ observable self-transition whatever its guard. No rule judges whether a
 self-transition's post keeps its guard: that is a judgement of values, and
 no glue can make it from the syntax of the atoms.
 
-A diagram recording `' CSDF-POST-MODE next-state-func` is read by
-csdflint, and drawn by csdfdecorate (above); every other tool refuses it.
+A diagram in the post mode `next-state-func`, by its
+`' CSDF-POST-MODE next-state-func` or by recording no post mode
+([DIRECTIVES.md](./docs/DIRECTIVES.md)), is read by csdflint, and drawn by
+csdfdecorate (above); every other tool refuses it, one recording no post
+mode naming `' CSDF-POST-MODE predicate` and `csdflint -rewrite`.
+`csdflint -post-mode predicate|next-state-func` reads every representation
+of a diagram recording none in that mode; one recording another is
+refused with exit 2, naming both.
 There a post is a next-state
 function, which returns the states after the step
 ([NEXT_STATE_FUNCTIONS.md](./docs/NEXT_STATE_FUNCTIONS.md)), and the rules
@@ -873,7 +879,10 @@ post an `any_value` of each variable of the edge's target the post does
 not name after the step, an edge written with no post given one, so the
 rewritten diagram keeps its meaning once a post keeps every variable it
 does not name; a global diagram's maps, which promotion keeps, get none,
-and in the post mode `next-state-func` a post leaves none free. A free
+and in the post mode `next-state-func` a post leaves none free. A
+diagram recording no post mode gets the line `' CSDF-POST-MODE predicate`
+before `@enduml`, or the mode `-post-mode` gives, so it is read as it was
+written now that a diagram recording none is in `next-state-func`. A free
 variable declared with no type is refused with exit 2, naming it. A clause the glue does
 not read back so, a construct beside or around an atom of another
 language, is carried only by a glue of that language, and csdflint exits
