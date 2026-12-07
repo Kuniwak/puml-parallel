@@ -167,13 +167,22 @@ func printedAtom(a clause.Atom) string {
 // is a HINT: nothing is found wrong in the diagram, but a reader is not to
 // take a clean run for one whose atoms were checked.
 type AtomLanguageUncheckedRule struct {
+	// Language is the language the atoms are not checked against.
 	Language string
+	// Because says why, "" for the glue of Language not answering lint.
+	Because string
+}
+
+// NoGlueRules are the rules of a file whose language has no glue found, because says why: AtomLanguageUncheckedRule, so a clean run
+// is not taken for one whose atoms were checked.
+func NoGlueRules(language, because string) []Rule {
+	return []Rule{AtomLanguageUncheckedRule{Language: language, Because: because}}
 }
 
 func (AtomLanguageUncheckedRule) ID() string { return "atom-language-unchecked" }
 
 func (AtomLanguageUncheckedRule) Description() string {
-	return "The atoms of a file, when the glue given by -evaluator-go, -evaluator or -evaluator-module does not answer lint, so atom-not-in-language does not run on them."
+	return "The atoms of a file, when the glue of its language does not answer lint or is not found, so atom-not-in-language does not run on them."
 }
 
 func (r AtomLanguageUncheckedRule) Check(in *Input) []Finding {
@@ -199,9 +208,16 @@ func (r AtomLanguageUncheckedRule) Check(in *Input) []Finding {
 	}
 	return []Finding{{
 		Row: lintreport.Row{File: in.File, StartLine: line, EndLine: line, RuleID: r.ID(), Severity: SeverityHint,
-			Message: fmt.Sprintf("The atoms are not checked against the %s language: the %s glue does not answer lint, so atom-not-in-language does not run on them.", r.Language, r.Language),
+			Message: fmt.Sprintf("The atoms are not checked against the %s language: %s, so atom-not-in-language does not run on them.", r.Language, r.because()),
 		},
 	}}
+}
+
+func (r AtomLanguageUncheckedRule) because() string {
+	if r.Because == "" {
+		return "the " + r.Language + " glue does not answer lint"
+	}
+	return r.Because
 }
 
 // FunctionLanguageUncheckedRule says of a file in the post mode

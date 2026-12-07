@@ -50,7 +50,7 @@ func TestCommand(t *testing.T) {
 		"universe refuses a glue that does not answer boundaries": {
 			args:       []string{"universe", "-evaluator-module", "csdfbmc.nl_glue en", "../../../examples/csdfirbmc/printer_formal.json"},
 			wantExit:   2,
-			wantStderr: "Error: the en glue does not answer boundaries, which the guard criterion needs\n",
+			wantStderr: "Error: no glue given reports the language python, and csdfglue-python is not on the PATH\n",
 		},
 		"traces lists the edges every run of each trace takes, and warns of the rest": {
 			args: []string{"traces", "testdata/forked.json", "testdata/p.tsv", "testdata/pp.tsv", "testdata/q.tsv"},

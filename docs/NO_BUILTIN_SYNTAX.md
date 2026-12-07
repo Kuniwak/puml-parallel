@@ -52,7 +52,7 @@ Open, outside this record:
   of the Increments removes `post-leaves-variable-free` and rewrites
   `self-transition-repeatable`'s.
 
-The composing tools take a glue as csdflint does, by `-evaluator CMD` or
+The composing tools take a glue as csdflint does, by `-evaluator LANG=CMD` or
 `-evaluator-module MODULE` (with `-python`), and the Go glue's table by
 `-evaluator-go`. Given one, a tool lifts every clause of its operands before
 it checks the names they read, so an author-written `exists` marker binds
@@ -82,8 +82,8 @@ records.
 it, since they need the static table alone. csdflint and csdfirbmc take no
 `-evaluator-go`: csdflint's rule asks `lint` of a glue of the protocol, and
 csdfirbmc walks atoms of Go through `csdfirbmc go`, which compiles them.
-From the major release, a tool names a glue only by `-evaluator CMD` and
-`-prover CMD`, and lifts no language in-process (docs/GLUE_COMMANDS.md).
+From the major release, a tool names a glue only by `-evaluator LANG=CMD` and
+`-prover LANG=CMD`, and lifts no language in-process (docs/GLUE_COMMANDS.md).
 
 Context
 -------
@@ -766,15 +766,15 @@ holes as its reads, nothing determined.
   glosses the builtins today; where a natural-language glue renders the
   clauses themselves, a gloss adds nothing.
 - **From the major release**, the glue of every tool above is named by
-  `-evaluator CMD` and a proof glue by `-prover CMD`, each repeatable and
-  chosen by the language of the glue's hello (a prose version's glue
-  among them), the default glue `csdfglue-LANG` serving a language no
-  glue given serves (docs/GLUE_COMMANDS.md, Default glues), and nothing
+  `-evaluator LANG=CMD` and a proof glue by `-prover LANG=CMD`, each repeatable and
+  chosen by the LANG it is given for, its hello checked against it (a
+  prose version's glue among them), the default glue `csdfglue-LANG`
+  serving a language no `-evaluator` given serves (docs/GLUE_COMMANDS.md, Default glues), and nothing
   else: `-prose-evaluator`,
   `-prose-evaluator-module`, `-evaluator-go`, `-evaluator-module`,
   `-prover-module`, `-python` and the in-process lift
   of a diagram recording `go` are removed, a diagram recording `go` being
-  lifted through `-evaluator csdfglue-go` (docs/GLUE_COMMANDS.md).
+  lifted through `-evaluator go=csdfglue-go` (docs/GLUE_COMMANDS.md).
 - **Proof skeletons** (csdf/obligationir) are built from the lifted tree,
   so `csdf_at`, the map lemmas and the next-state sets are what they are
   today.

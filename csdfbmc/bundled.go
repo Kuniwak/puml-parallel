@@ -32,7 +32,7 @@ var (
 		Definitions: `DEFS are Python files of the pure subset, executed in order into the
 namespace the atoms are evaluated in. An error in them is refused with
 exit 2 before hello is answered.`,
-		Option: "-evaluator", Example: "csdfhide -evaluator 'csdfglue-python' -channels 'sync' a.puml"}
+		Option: "-evaluator", Example: "csdfhide -evaluator 'python=csdfglue-python' -channels 'sync' a.puml"}
 	GlueIsabelle = proofGlue("isabelle", "Isabelle", "theory text with no header", "defs.thy")
 )
 
@@ -48,7 +48,7 @@ builtins are reserved: DEFS defines none of them. define answers an atom by
 its text and a function by its call, the function of DEFS of that name
 applied to the parameters; a type stays declared. DEFS that cannot be read
 is refused with exit 2 before hello is answered.`,
-		Option: "-prover", Example: "csdflivelockfree -target " + prover + " -prover 'csdfglue-" + prover + " " + file + "' a.puml"}
+		Option: "-prover", Example: "csdflivelockfree -target " + prover + " -prover '" + prover + "=csdfglue-" + prover + " " + file + "' a.puml"}
 }
 
 // Command is the command running g with python and defs, the package

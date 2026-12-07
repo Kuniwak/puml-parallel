@@ -48,7 +48,8 @@ func newMainFunc(render tools.RenderSVG, chooseEngine ChooseEngine, chooseScript
 
 		var page web.Page
 		var d *core.Diagram
-		glue := csdfbmc.GlueCommand{Evaluator: opts.Checker.Evaluator, EvaluatorModule: opts.Checker.EvaluatorModule}
+		// -evaluator is refused here: a browser starts no command.
+		glue := csdfbmc.GivenGlues{EvaluatorModule: opts.Checker.EvaluatorModule}
 		err := tools.WithLift(glue, inout, func(lift coreio.Lift) error {
 			var err error
 			page, d, err = web.ReadPage(opts.File, lift)

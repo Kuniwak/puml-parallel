@@ -19,7 +19,7 @@ const defaultRandomCount = 100
 type Options struct {
 	Common *tools.CommonOptions
 	// Glue names the glue lifting the markers of a language other than go.
-	Glue     csdfbmc.GlueCommand
+	Glue     csdfbmc.GivenGlues
 	Diagram  []byte
 	Out      string
 	Strategy tracesamp.Strategy
@@ -159,7 +159,7 @@ checks run on them and what they print.
 		var commonRawOpts tools.CommonRawOptions
 		tools.DeclareCommonOptions(flags, &commonRawOpts)
 
-		var glue csdfbmc.GlueCommand
+		var glue csdfbmc.GivenGlues
 		tools.DeclareLiftOptions(flags, &glue)
 		tools.DeclarePythonOption(flags, &glue.Python)
 

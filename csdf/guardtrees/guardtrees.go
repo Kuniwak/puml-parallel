@@ -31,19 +31,22 @@ func CheckGlue(g csdfbmc.RenderingGlue) error {
 	return nil
 }
 
-// TreesFromGlue are Trees as the glue g names answers them: the glue
-// command started as csdfbmc.StartGlue starts it, given env and stderr,
-// and closed after. A glue CheckGlue refuses, and one that does not start,
+// TreesFromGlue are Trees as the glue of d's language among those g names
+// answers them (csdfbmc.ClientOf), given env and stderr, and closed after. A glue CheckGlue refuses, and one that does not start,
 // are an error.
 func TreesFromGlue(g csdfbmc.RenderingGlue, env func(string) string, stderr io.Writer, d *core.Diagram) ([][]ircover.Tree, []string, error) {
 	if err := CheckGlue(g); err != nil {
 		return nil, nil, err
 	}
-	c, err := csdfbmc.StartGlue(g.Command, env, stderr)
+	language := ""
+	if d.Language != nil {
+		language = d.Language.Name
+	}
+	c, closeGlue, err := csdfbmc.ClientOf(g, language, env, stderr)
 	if err != nil {
 		return nil, nil, err
 	}
-	defer c.Close()
+	defer closeGlue()
 	return Trees(c, d)
 }
 

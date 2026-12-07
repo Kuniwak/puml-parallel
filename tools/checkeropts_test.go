@@ -20,7 +20,7 @@ func TestDeclareCheckerOptions(t *testing.T) {
 		wantErr string
 	}{
 		"none":                      {args: nil, want: bmc.Checker{}},
-		"checks and a glue command": {args: []string{"-checks", "c.py", "-evaluator", "glue"}, want: bmc.Checker{Checks: "c.py", Evaluator: "glue"}},
+		"checks and a glue command": {args: []string{"-checks", "c.py", "-evaluator", "python=glue"}, want: bmc.Checker{Checks: "c.py", Evaluators: map[string]string{"python": "glue"}}},
 		"checks and a glue module":  {args: []string{"-checks", "c.py", "-evaluator-module", "csdfbmc.python_glue"}, want: bmc.Checker{Checks: "c.py", EvaluatorModule: "csdfbmc.python_glue"}},
 		"functions in the order given": {
 			args: []string{"-env", "$_0 が 正=true", "-env", "f=false"},
@@ -67,11 +67,11 @@ func TestValidateCheckerOptions(t *testing.T) {
 		wantErr bool
 	}{
 		"none":                      {checker: bmc.Checker{}},
-		"checks and a glue command": {checker: bmc.Checker{Checks: "c.py", Evaluator: "glue"}},
+		"checks and a glue command": {checker: bmc.Checker{Checks: "c.py", Evaluators: map[string]string{"python": "glue"}}},
 		"checks and a glue module":  {checker: bmc.Checker{Checks: "c.py", EvaluatorModule: "csdfbmc.python_glue"}},
 		"checks without a glue":     {checker: bmc.Checker{Checks: "c.py"}, wantErr: true},
 		"a glue without checks":     {checker: bmc.Checker{EvaluatorModule: "m"}},
-		"both forms of the glue":    {checker: bmc.Checker{Checks: "c.py", Evaluator: "a", EvaluatorModule: "b"}, wantErr: true},
+		"both forms of the glue":    {checker: bmc.Checker{Checks: "c.py", Evaluators: map[string]string{"python": "a"}, EvaluatorModule: "b"}, wantErr: true},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
@@ -86,14 +86,14 @@ func TestValidateCheckerOptions(t *testing.T) {
 	}
 }
 
-// The message is csdfirbmc's own for a walk without a glue
-// (csdfbmc/tests/test_labels.py), so the REPLs and the checker say the same.
-func TestValidateCheckerOptionsWithoutAGlueSaysWhatCsdfbmcSays(t *testing.T) {
+// A page's checker, in the browser, starts no command: it names the glue
+// module it needs.
+func TestValidateCheckerOptionsWithoutAGlueAsksForAGlueModule(t *testing.T) {
 	// Execute
 	err := tools.ValidateCheckerOptions(bmc.Checker{Checks: "c.py"})
 
 	// Assert
-	if err == nil || !strings.Contains(err.Error(), "csdfirbmc reads every clause through one; pass -evaluator or -evaluator-module") {
+	if err == nil || !strings.Contains(err.Error(), "pass -evaluator-module") {
 		t.Errorf("ValidateCheckerOptions() = %v", err)
 	}
 }
@@ -123,18 +123,19 @@ func TestCheckerOf(t *testing.T) {
 		Want   bmc.Checker
 	}
 
-	module := csdfbmc.RenderingGlue{Command: csdfbmc.GlueCommand{EvaluatorModule: "csdfbmc.python_glue"}}
+	module := csdfbmc.RenderingGlue{Glues: csdfbmc.GivenGlues{EvaluatorModule: "csdfbmc.python_glue"}}
 	testCases := map[string]testCase{
 		"checks and a glue module run by an interpreter": {
-			Checks: "c.py", Glue: csdfbmc.RenderingGlue{Command: csdfbmc.GlueCommand{EvaluatorModule: "csdfbmc.python_glue", Python: "python3.12"}},
+			Checks: "c.py", Glue: csdfbmc.RenderingGlue{Glues: csdfbmc.GivenGlues{EvaluatorModule: "csdfbmc.python_glue", Python: "python3.12"}},
 			Want: bmc.Checker{Checks: "c.py", EvaluatorModule: "csdfbmc.python_glue", Python: "python3.12"},
 		},
-		"nothing":           {Want: bmc.Checker{}},
-		"a glue alone":      {Glue: module, Want: bmc.Checker{EvaluatorModule: "csdfbmc.python_glue"}},
+		"nothing": {Want: bmc.Checker{}},
+		"checks without a glue, csdfirbmc taking the default glue": {Checks: "c.py", Want: bmc.Checker{Checks: "c.py"}},
+		"a glue alone":      {Glue: module, Want: bmc.Checker{}},
 		"the Go glue alone": {Glue: csdfbmc.RenderingGlue{Go: true}, Want: bmc.Checker{}},
 		"checks and a glue command": {
-			Checks: "c.py", Glue: csdfbmc.RenderingGlue{Command: csdfbmc.GlueCommand{Evaluator: "glue"}},
-			Want: bmc.Checker{Checks: "c.py", Evaluator: "glue"},
+			Checks: "c.py", Glue: csdfbmc.RenderingGlue{Glues: csdfbmc.GivenGlues{Evaluators: map[string]string{"python": "glue"}}},
+			Want: bmc.Checker{Checks: "c.py", Evaluators: map[string]string{"python": "glue"}},
 		},
 		"checks, a glue module and the environment": {
 			Checks: "c.py", Env: []bmc.Binding{{Name: "f", Value: true}}, Glue: module,
@@ -170,7 +171,6 @@ func TestCheckerOfRefuses(t *testing.T) {
 	}
 
 	testCases := map[string]testCase{
-		"checks without a glue": {Checks: "c.py", Want: tools.ErrChecksNeedGlue},
 		"checks with the Go glue": {
 			Checks: "c.py", Glue: csdfbmc.RenderingGlue{Go: true}, Want: tools.ErrChecksNeedGlueCommand,
 		},
@@ -198,7 +198,7 @@ func TestCheckerOfRefuses(t *testing.T) {
 // The glue and the checker csdfrepl and csdfrepld take: the glue options,
 // -checks and -env, the checker read through the glue command.
 func TestValidateGlueCheckerOptions(t *testing.T) {
-	const twoGlues = "give one of -evaluator-go, -evaluator and -evaluator-module"
+	const twoGlues = "give -evaluator-go, or -evaluator and -evaluator-module, not both"
 	tests := map[string]struct {
 		args        []string
 		wantGlue    csdfbmc.RenderingGlue
@@ -212,22 +212,20 @@ func TestValidateGlueCheckerOptions(t *testing.T) {
 		},
 		"-evaluator-module with -python": {
 			args:        []string{"-checks", "c.py", "-evaluator-module", "csdfbmc.python_glue", "-python", "python3"},
-			wantGlue:    csdfbmc.RenderingGlue{Command: csdfbmc.GlueCommand{EvaluatorModule: "csdfbmc.python_glue", Python: "python3"}},
+			wantGlue:    csdfbmc.RenderingGlue{Glues: csdfbmc.GivenGlues{EvaluatorModule: "csdfbmc.python_glue", Python: "python3"}},
 			wantChecker: bmc.Checker{Checks: "c.py", EvaluatorModule: "csdfbmc.python_glue", Python: "python3"},
 		},
 		"a function of the environment": {
 			args:        []string{"-checks", "c.py", "-evaluator-module", "g", "-env", "f=true"},
-			wantGlue:    csdfbmc.RenderingGlue{Command: csdfbmc.GlueCommand{EvaluatorModule: "g"}},
+			wantGlue:    csdfbmc.RenderingGlue{Glues: csdfbmc.GivenGlues{EvaluatorModule: "g"}},
 			wantChecker: bmc.Checker{Checks: "c.py", EvaluatorModule: "g", Env: []bmc.Binding{{Name: "f", Value: true}}},
 		},
-		"-evaluator and -evaluator-module": {args: []string{"-evaluator", "glue", "-evaluator-module", "csdfbmc.python_glue"}, wantErr: twoGlues},
-		"-evaluator-go and -evaluator":     {args: []string{"-evaluator-go", "-evaluator", "glue"}, wantErr: twoGlues},
+		"-evaluator-go and -evaluator": {args: []string{"-evaluator-go", "-evaluator", "python=glue"}, wantErr: twoGlues},
 		"-python without -evaluator-module": {
-			args:    []string{"-evaluator", "glue", "-python", "python3"},
+			args:    []string{"-evaluator", "python=glue", "-python", "python3"},
 			wantErr: "-python names the interpreter of -evaluator-module, which is not given",
 		},
 		"-checks with -evaluator-go":         {args: []string{"-checks", "c.py", "-evaluator-go"}, wantErr: tools.ErrChecksNeedGlueCommand.Error()},
-		"-checks without a glue":             {args: []string{"-checks", "c.py"}, wantErr: tools.ErrChecksNeedGlue.Error()},
 		"a function without a checks module": {args: []string{"-env", "f=true"}, wantErr: tools.ErrEnvNeedsChecks.Error()},
 	}
 	for name, tt := range tests {

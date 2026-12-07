@@ -174,7 +174,7 @@ func TestThePrinterRetryExampleReportsADeadlockAfterTheRetries(t *testing.T) {
 func TestThePrinterExampleReportsADeadlockThroughTheGlue(t *testing.T) {
 	py := python(t)
 	for _, glue := range [][]string{
-		{"--evaluator", shellWords(append([]string{py}, watched(secondsLeft(t), csdfbmc.ModuleArgs(".", "csdfbmc.python_glue", "examples/csdfirbmc/printer_formal_defs.py"))...))},
+		{"--evaluator", "python=" + shellWords(append([]string{py}, watched(secondsLeft(t), csdfbmc.ModuleArgs(".", "csdfbmc.python_glue", "examples/csdfirbmc/printer_formal_defs.py"))...))},
 		{"--evaluator-module", "csdfbmc.python_glue examples/csdfirbmc/printer_formal_defs.py"},
 	} {
 		t.Run(glue[0], func(t *testing.T) {

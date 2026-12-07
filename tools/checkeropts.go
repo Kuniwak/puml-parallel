@@ -13,7 +13,9 @@ import (
 // and -env on flags, filling in checker. -env is csdfirbmc's --env: a REPL
 // given it walks the environment csdfirbmc walks with it. It has no default.
 func DeclareCheckerOptions(flags *flag.FlagSet, checker *bmc.Checker) {
-	flags.StringVar(&checker.Evaluator, "evaluator", "", "the command line of the glue lifting the markers of a diagram recording its language, and with -checks the one csdfirbmc reads the clauses through")
+	flags.Func("evaluator", "LANG=CMD: the command line of the glue of the language LANG, lifting the markers of a diagram recording LANG, and with -checks the one csdfirbmc reads the clauses through; repeatable, once for each language", func(word string) error {
+		return checker.Evaluators.Give(word)
+	})
 	flags.StringVar(&checker.EvaluatorModule, "evaluator-module", "", "the Python module (and its arguments) of such a glue, such as csdfbmc.python_glue")
 	DeclareChecksOptions(flags, &checker.Checks, &checker.Env)
 }
@@ -42,9 +44,9 @@ func parseBinding(word string) (bmc.Binding, error) {
 	return bmc.Binding{Name: name, Value: value}, nil
 }
 
-// ErrChecksNeedGlue refuses checks given without a glue command, which
-// csdfirbmc reads every clause through.
-var ErrChecksNeedGlue = errors.New("-checks needs a glue: csdfirbmc reads every clause through one; pass -evaluator or -evaluator-module (csdfbmc.python_glue reads Python)")
+// ErrChecksNeedGlue refuses checks given to a page with no glue module,
+// which the checker in the browser reads every clause through.
+var ErrChecksNeedGlue = errors.New("-checks needs a glue: the checker reads every clause through one; pass -evaluator-module (csdfbmc.python_glue reads Python)")
 
 // ErrEnvNeedsChecks refuses -env given without checks, whose environment
 // declares the functions it decides.
@@ -55,9 +57,9 @@ var ErrEnvNeedsChecks = errors.New("-env needs -checks, whose environment declar
 // decides the functions a checks module declares. A glue without a checks
 // module lifts the markers of its language only (WithLift).
 func ValidateCheckerOptions(c bmc.Checker) error {
-	glue := c.Evaluator != "" || c.EvaluatorModule != ""
+	glue := len(c.Evaluators) > 0 || c.EvaluatorModule != ""
 	switch {
-	case c.Evaluator != "" && c.EvaluatorModule != "":
+	case len(c.Evaluators) > 0 && c.EvaluatorModule != "":
 		return errors.New("give -evaluator or -evaluator-module, not both")
 	case c.Checks != "" && !glue:
 		return ErrChecksNeedGlue
@@ -80,12 +82,12 @@ func CheckerOf(checks string, env []bmc.Binding, g csdfbmc.RenderingGlue) (bmc.C
 	switch {
 	case checks != "" && g.Go:
 		return bmc.Checker{}, ErrChecksNeedGlueCommand
-	case checks != "" && !g.Command.Given():
-		return bmc.Checker{}, ErrChecksNeedGlue
 	case len(env) > 0 && checks == "":
 		return bmc.Checker{}, ErrEnvNeedsChecks
+	case checks == "":
+		return bmc.Checker{}, nil
 	}
-	return bmc.Checker{Checks: checks, Evaluator: g.Command.Evaluator, EvaluatorModule: g.Command.EvaluatorModule, Python: g.Command.Python, Env: env}, nil
+	return bmc.Checker{Checks: checks, Evaluators: g.Glues.Evaluators, EvaluatorModule: g.Glues.EvaluatorModule, Python: g.Glues.Python, Env: env}, nil
 }
 
 // GlueCheckerRawOptions are the options of a REPL tool's glue and checker

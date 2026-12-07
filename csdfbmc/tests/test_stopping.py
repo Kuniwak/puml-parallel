@@ -246,7 +246,7 @@ class SignalledCommandTest(unittest.TestCase):
         import shlex
         import sys
         module = ("--evaluator-module", "csdfbmc.tests.slow_glue MARKER")
-        command = ("--evaluator", shlex.join([sys.executable, "-E", "-s", "-B", "-m", "csdfbmc.tests.slow_glue", "MARKER"]))
+        command = ("--evaluator", "python=" + shlex.join([sys.executable, "-E", "-s", "-B", "-m", "csdfbmc.tests.slow_glue", "MARKER"]))
         tests = {
             "random walks, SIGTERM": (signal.SIGTERM, *module, "--random-walk", "--seed", "1", "--walks", "4"),
             "random walks, SIGINT": (signal.SIGINT, *module, "--random-walk", "--seed", "1", "--walks", "4"),

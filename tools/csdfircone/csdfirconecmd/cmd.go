@@ -17,6 +17,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/explore"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
+	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/Kuniwak/puml-parallel/v14/version"
 )
@@ -30,9 +31,9 @@ const Summary = "Removes from a diagram's JSON the state variables outside the c
 // Options are the command's.
 type Options struct {
 	Common *tools.CommonOptions
-	// Evaluator is the command line of the glue telling what the functions
-	// the checks data names read; empty for none.
-	Evaluator string
+	// Glues are the glues given by -evaluator LANG=CMD, telling what the
+	// functions the checks data names read.
+	Glues csdfbmc.GivenGlues
 	// Checks is the path of the checks data.
 	Checks string
 }
@@ -62,23 +63,28 @@ diagram is annotated with them ("annotations": {"csdfircone": {"removed":
 reader tells a variable not in the model from one absent. The states and
 the traces a walk finds are those of csdfirbmc --cone.
 
-What a function the checks data names reads is told by its glue, given
-by -evaluator; checks data naming an update of a ghost or an invariant
-without it is refused with exit 2, and so are a property reading any
-name, and a post giving a removed variable otherwise than by one value.
+What a function the checks data names reads is told by the glue of the
+language the diagram records: the one -evaluator gives for it, else
+csdfglue-LANG on the PATH; a diagram recording no language takes the one
+glue given. Checks data naming an update of a ghost or an invariant with
+no such glue is refused with exit 2, and so are a glue given of another
+language only, a property reading any name, and a post giving a removed
+variable otherwise than by one value.
 
 Options:
 `, Name)
 			flags.PrintDefaults()
 			fmt.Fprintf(w, `
 Examples:
-  $ %[1]s -evaluator 'csdfglue-go defs.go' checks.json < printer.json > coned.json
-  $ csdfiremit -evaluator 'csdfglue-go defs.go' -o model coned.json checks.json
+  $ %[1]s -evaluator 'go=csdfglue-go defs.go' checks.json < printer.json > coned.json
+  $ csdfiremit -evaluator 'go=csdfglue-go defs.go' -o model coned.json checks.json
 `, Name)
 		}
 		var raw tools.CommonRawOptions
 		tools.DeclareCommonOptions(flags, &raw)
-		flags.StringVar(&o.Evaluator, "evaluator", "", "the command line of the glue of the diagram's language, telling what the functions the checks data names read")
+		flags.Func("evaluator", "LANG=CMD: the command line of the glue of the language LANG the diagram records, telling what the functions the checks data names read (default: csdfglue-LANG on the PATH)", func(word string) error {
+			return o.Glues.Evaluators.Give(word)
+		})
 		if err := flags.Parse(args); err != nil {
 			if errors.Is(err, flag.ErrHelp) {
 				return &Options{Common: tools.CommonOptionsHelp}, nil
@@ -140,7 +146,7 @@ func cone(opts *Options, inout *cli.ProcInout) error {
 	if err != nil {
 		return err
 	}
-	reads, err := propertyReads(opts.Evaluator, d, parsed, data, inout.Stderr)
+	reads, err := propertyReads(opts.Glues, d, parsed, data, inout.Env, inout.Stderr)
 	if err != nil {
 		return err
 	}
@@ -153,29 +159,19 @@ func cone(opts *Options, inout *cli.ProcInout) error {
 }
 
 // propertyReads are what the updates of the ghosts and the invariants of
-// the checks data data, parsed, read, as the glue of the command line
-// evaluator, of d's language, says; with none, data naming any is
-// refused.
-func propertyReads(evaluator string, d *core.Diagram, parsed *checks.Data, data []byte, stderr io.Writer) (glue.Checks, error) {
+// the checks data data, parsed, read, as the glue of d's language among
+// given says (csdfbmc.SoleClientOf).
+func propertyReads(given csdfbmc.GivenGlues, d *core.Diagram, parsed *checks.Data, data []byte, env func(string) string, stderr io.Writer) (glue.Checks, error) {
 	if len(parsed.Ghosts) == 0 && len(parsed.Invariants) == 0 {
 		return glue.Checks{}, nil
 	}
-	if evaluator == "" {
-		return glue.Checks{}, errors.New("the checks data names updates of ghosts or invariants, whose reads only their glue tells: give it by -evaluator CMD")
-	}
-	if d.Language == nil {
-		return glue.Checks{}, errors.New("the diagram records no language, so no glue tells what the functions of the checks data read")
-	}
-	c, err := glue.StartCommandLine(evaluator, stderr)
+	c, closeGlue, err := csdfbmc.SoleClientOf(given, d.Language, env, stderr)
 	if err != nil {
-		return glue.Checks{}, fmt.Errorf("-evaluator: %w", err)
-	}
-	if err := c.RequireLanguage(d.Language.Name); err != nil {
-		return glue.Checks{}, errors.Join(fmt.Errorf("-evaluator: %w, the diagram's language", err), c.Close())
+		return glue.Checks{}, fmt.Errorf("the checks data names updates of ghosts or invariants, whose reads only their glue tells: %w", err)
 	}
 	code, err := c.ChecksCode(data)
 	if err != nil {
-		return glue.Checks{}, errors.Join(fmt.Errorf("-evaluator: %w", err), c.Close())
+		return glue.Checks{}, errors.Join(err, closeGlue())
 	}
-	return code, c.Close()
+	return code, closeGlue()
 }

@@ -34,7 +34,7 @@ class GlueTest(unittest.TestCase):
     def test_the_checker_reads_the_atoms_through_either_form_of_the_glue(self):
         # The command finds the package through PYTHONPATH (so no -E), wherever the test runs.
         command = shlex.join(["env", f"PYTHONPATH={ROOT}", sys.executable, "-s", "-B", "-m", "csdfbmc.python_glue"])
-        for flag, value in (("--evaluator", command), ("--evaluator-module", "csdfbmc.python_glue")):
+        for flag, value in (("--evaluator", "python=" + command), ("--evaluator-module", "csdfbmc.python_glue")):
             with self.subTest(flag=flag):
                 # Execute
                 code, out, err = walk(self, flag, value)
@@ -45,7 +45,7 @@ class GlueTest(unittest.TestCase):
 
     def test_what_it_cannot_start_or_read_is_a_loading_error(self):
         tests = {
-            "no glue": ((), "csdfirbmc reads every clause through one"),
+            "no glue": ((), "not one glue is given"),
             "a glue that cannot start": (("--evaluator-module", "no.such.glue"), "no.such.glue"),
             "an empty glue module": (("--evaluator-module", ""), "MODULE"),
         }
@@ -606,10 +606,10 @@ class ChecksDataTest(unittest.TestCase):
         glue = ["env", f"PYTHONPATH={ROOT}", sys.executable, "-s", "-B", "-m", "csdfbmc.python_glue"]
         tests = {
             "a glue run as a command is asked the code": (
-                COUNTER, json.dumps(data), defs, lambda defs_path: ["--evaluator", shlex.join(glue + [defs_path])],
+                COUNTER, json.dumps(data), defs, lambda defs_path: ["--evaluator", "python=" + shlex.join(glue + [defs_path])],
                 "invariant 'few' broken at a [0] {'seen': {1, 2}}"),
             "a glue run as a command is given the types of data naming no function": (
-                counting, json.dumps(typed), "", lambda _: ["--evaluator", shlex.join(glue)],
+                counting, json.dumps(typed), "", lambda _: ["--evaluator", "python=" + shlex.join(glue)],
                 "deadlock at b [] after ['dec', 'dec', 'stop']"),
             "a checks module is told by its content whatever its name": (
                 COUNTER, 'TYPES = {}\nINVARIANTS = {"small": lambda n: n < 2}\n', "",
@@ -631,3 +631,71 @@ class ChecksDataTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class LanguageGlueTest(unittest.TestCase):
+    """--evaluator LANG=CMD, repeatable, chooses the glue of the language
+    the diagram records, else csdfglue-LANG on the PATH (docs/GLUE_COMMANDS.md,
+    Naming a glue, Default glues)."""
+
+    def test_the_glue_of_the_diagrams_language_is_chosen(self):
+        from csdfbmc.cli import glue_command
+        bin_dir = tempfile.mkdtemp()
+        self.addCleanup(lambda: __import__("shutil").rmtree(bin_dir))
+        default = os.path.join(bin_dir, "csdfglue-python")
+        with open(default, "w") as f:
+            f.write("#!/bin/sh\n")
+        os.chmod(default, 0o755)
+        tests = {
+            "the glue given for the language": ({"python": "g p", "ja": "g j"}, "python", "", ["g", "p"]),
+            "the one glue given, of a diagram recording none": ({"python": "g p"}, None, "", ["g", "p"]),
+            "the default glue on the PATH": ({}, "python", bin_dir, [default]),
+            "a relative entry of the PATH skipped": ({}, "python", "rel" + os.pathsep + bin_dir, [default]),
+        }
+        for name, (given, language, path, want) in tests.items():
+            with self.subTest(name):
+                # Execute
+                got = glue_command(given, language, path)
+
+                # Assert
+                self.assertEqual((want, language or next(iter(given), None)), got)
+
+    def test_a_glue_it_would_not_use_or_cannot_find_is_refused(self):
+        from csdfbmc.cli import glue_command
+        tests = {
+            "none of the language, none on the PATH": ({}, "python", "", "csdfglue-python is not on the PATH"),
+            "only another language given": ({"go": "g"}, "python", "", "the diagram records the language python, but the glue given reads go"),
+            "two glues, a diagram recording no language": ({"go": "a", "python": "b"}, None, "", "more than one glue is given"),
+            "no glue, a diagram recording no language": ({}, None, "", "not one glue is given"),
+        }
+        for name, (given, language, path, said) in tests.items():
+            with self.subTest(name):
+                # Execute, Assert
+                with self.assertRaises(ValueError) as cm:
+                    glue_command(given, language, path)
+                self.assertIn(said, str(cm.exception))
+
+    def test_the_evaluator_is_lang_equals_cmd(self):
+        tests = {
+            "no language": (("--evaluator", "csdfglue-python"), "want LANG=CMD"),
+            "a language twice": (("--evaluator", "python=a", "--evaluator", "python=b"), "a glue of python is given twice"),
+            "a language not of the grammar": (("--evaluator", "Py=a"), "language"),
+        }
+        for name, (args, said) in tests.items():
+            with self.subTest(name):
+                # Execute
+                code, _, err = walk(self, *args)
+
+                # Assert
+                self.assertEqual(2, code)
+                self.assertIn(said, err)
+
+    def test_a_glue_reporting_another_language_than_given_is_refused(self):
+        command = shlex.join(["env", f"PYTHONPATH={ROOT}", sys.executable, "-s", "-B", "-m", "csdfbmc.python_glue"])
+
+        # Execute
+        code, _, err = walk(self, "--evaluator", "ja=" + command)
+
+        # Assert
+        self.assertEqual(2, code)
+        self.assertIn("the glue given for ja reports the language python", err)

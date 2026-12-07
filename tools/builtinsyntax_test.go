@@ -41,7 +41,7 @@ func TestReadingTheBuiltinSyntaxIsRefusedNamingTheRewriteMode(t *testing.T) {
 }
 
 // A composing tool started without a glue refuses to start with exit 2,
-// naming the service a glue must provide; given one, it composes.
+// saying no glue is given; given one, it composes.
 func TestComposingWithoutAGlueIsRefused(t *testing.T) {
 	tests := map[string]struct {
 		args []string
@@ -63,8 +63,8 @@ func TestComposingWithoutAGlueIsRefused(t *testing.T) {
 			if exit != tt.want {
 				t.Fatalf("want %d, got %d: %s", tt.want, exit, spy.Stderr.String())
 			}
-			if tt.want == 2 && !strings.Contains(spy.Stderr.String(), "rendering") {
-				t.Errorf("want the service rendering named, got %q", spy.Stderr.String())
+			if tt.want == 2 && !strings.Contains(spy.Stderr.String(), "not one glue is given") {
+				t.Errorf("want the missing glue named, got %q", spy.Stderr.String())
 			}
 		})
 	}

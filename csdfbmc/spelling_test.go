@@ -19,7 +19,7 @@ import (
 func lifted(t *testing.T, f clause.And, recorded *core.Language) (clause.And, error) {
 	t.Helper()
 	var got clause.And
-	err := csdfbmc.WithSpelling(csdfbmc.GlueCommand{}, noEnv, io.Discard, func(lift coreio.Lift, _ core.Spell) error {
+	err := csdfbmc.WithSpelling(csdfbmc.GivenGlues{}, noEnv, io.Discard, func(lift coreio.Lift, _ core.Spell) error {
 		var err error
 		got, err = lift(f, core.RolePost, recorded)
 		return err
@@ -73,8 +73,9 @@ func TestWithSpellingLiftsByTheLanguageRecorded(t *testing.T) {
 // noEnv is an environment holding no variable.
 func noEnv(string) string { return "" }
 
-// plain is a glue of the protocol providing no rendering.
-const plain = `sh -c 'read line; echo "{\"protocol\": 3, \"language\": \"plain\"}"; cat > /dev/null'`
+// plain is a glue of the protocol of the language python providing no
+// rendering.
+const plain = `sh -c 'read line; echo "{\"protocol\": 3, \"language\": \"python\"}"; cat > /dev/null'`
 
 func TestWithSpellingLiftAsksTheGlueForRenderingOnlyWhenAForeignDiagramIsMet(t *testing.T) {
 	tests := map[string]struct {
@@ -82,9 +83,10 @@ func TestWithSpellingLiftAsksTheGlueForRenderingOnlyWhenAForeignDiagramIsMet(t *
 		// wantErr is what the error says; "" for none.
 		wantErr string
 	}{
-		"a diagram of the Go glue":     {recorded: &core.Language{Name: "go", Version: "2"}},
-		"a diagram of no language":     {recorded: nil},
-		"a diagram of the Python glue": {recorded: &core.Language{Name: "python", Version: "2"}, wantErr: "rendering"},
+		"a diagram of the Go glue":                                      {recorded: &core.Language{Name: "go", Version: "2"}},
+		"a diagram of no language":                                      {recorded: nil},
+		"a diagram of the Python glue":                                  {recorded: &core.Language{Name: "python", Version: "2"}, wantErr: "rendering"},
+		"a diagram of a language no glue given reports, by its default": {recorded: &core.Language{Name: "ja", Version: "2"}, wantErr: "csdfglue-ja"},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
@@ -95,7 +97,7 @@ func TestWithSpellingLiftAsksTheGlueForRenderingOnlyWhenAForeignDiagramIsMet(t *
 			}
 
 			// Execute
-			err = csdfbmc.WithSpelling(csdfbmc.GlueCommand{Evaluator: plain}, noEnv, io.Discard, func(lift coreio.Lift, _ core.Spell) error {
+			err = csdfbmc.WithSpelling(csdfbmc.GivenGlues{Evaluators: map[string]string{"python": plain}}, noEnv, io.Discard, func(lift coreio.Lift, _ core.Spell) error {
 				_, err := lift(f, core.RolePost, tt.recorded)
 				return err
 			})
@@ -113,7 +115,7 @@ func TestWithSpellingLiftAsksTheGlueForRenderingOnlyWhenAForeignDiagramIsMet(t *
 func spelled(t *testing.T, f clause.And, recorded *core.Language) (clause.And, error) {
 	t.Helper()
 	var got clause.And
-	err := csdfbmc.WithSpelling(csdfbmc.GlueCommand{}, noEnv, io.Discard, func(_ coreio.Lift, spell core.Spell) error {
+	err := csdfbmc.WithSpelling(csdfbmc.GivenGlues{}, noEnv, io.Discard, func(_ coreio.Lift, spell core.Spell) error {
 		var err error
 		got, err = spell(f, core.RolePost, recorded)
 		return err

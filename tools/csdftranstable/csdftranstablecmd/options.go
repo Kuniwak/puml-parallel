@@ -15,7 +15,7 @@ import (
 type Options struct {
 	Common *tools.CommonOptions
 	// Glue names the glue lifting the markers of a language other than go.
-	Glue csdfbmc.GlueCommand
+	Glue csdfbmc.GivenGlues
 	// Notation spells the conditions when Output spells them.
 	Notation   logic.Notation
 	Conditions transtable.Conditions
@@ -131,7 +131,7 @@ Examples:
 		var commonRawOpts tools.CommonRawOptions
 		tools.DeclareCommonOptions(flags, &commonRawOpts)
 
-		var glue csdfbmc.GlueCommand
+		var glue csdfbmc.GivenGlues
 		tools.DeclareLiftOptions(flags, &glue)
 		tools.DeclarePythonOption(flags, &glue.Python)
 

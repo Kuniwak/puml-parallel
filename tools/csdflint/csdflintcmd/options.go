@@ -19,9 +19,9 @@ type Options struct {
 	// constructs spelled as the glue's markers (rendering.Rewrite), instead
 	// of a run of the rules.
 	Rewrite bool
-	// Glue is the glue named: the one -rewrite spells markers through, and
-	// one of the evaluator protocol every atom is asked about (rule
-	// atom-not-in-language); naming none, nothing is asked of the atoms.
+	// Glue are the glues named: the one -rewrite spells markers through,
+	// and those every atom is asked about (rule atom-not-in-language),
+	// each file's language not named taking its default glue.
 	Glue   csdfbmc.RenderingGlue
 	Inputs []tools.FileInput
 }
@@ -49,14 +49,16 @@ Checks Composable State Diagrams and writes what it finds as a TSV table with
 the columns file, start_line, end_line, rule, severity and message.
 No file argument, and a "-" argument, both mean standard input. No rule
 evaluates an atom: a rule concludes only what the constructs and the shape
-of a clause decide (docs/NO_BUILTIN_SYNTAX.md). Given -evaluator or
--evaluator-module, csdflint also asks that glue, without values, whether it
-reads each atom, as csdfirbmc would read it, and walks no state: lint of a
+of a clause decide (docs/NO_BUILTIN_SYNTAX.md). csdflint also asks the glue
+of the language each file records, the one -evaluator gives for it, else
+csdfglue-LANG on the PATH, without values, whether it reads each atom, as
+csdfirbmc would read it, and walks no state: lint of a
 guard and of a post read as a predicate, lint_function of a next-state
 function, which function-language-unchecked says is not checked of a glue
 answering lint alone; of a glue that does not answer lint, such as a prover glue, csdflint still lifts the
 markers and runs the other rules, and atom-language-unchecked says the atoms
-are not checked. Given -evaluator-go, whose table answers no lint, csdflint
+are not checked; so it does of a language whose glue is not found, and of a
+file recording no language nothing is asked. Given -evaluator-go, whose table answers no lint, csdflint
 likewise runs the other rules and atom-language-unchecked says so.
 
 A message is written to be read by a person and by an AI reviewing a diagram it

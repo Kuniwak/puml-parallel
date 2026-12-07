@@ -158,7 +158,8 @@ func TestRewriteWritesTheBoundNameOfVersion1AsABoundHole(t *testing.T) {
 }
 
 // -rewrite needs a glue providing rendering, and refuses a diagram
-// recording another language with exit 2.
+// recording a language no glue is given for and whose default glue is not
+// on the PATH, with exit 2.
 func TestRewriteRefusesWhatItCannotRewrite(t *testing.T) {
 	tests := map[string]struct {
 		source string
@@ -167,12 +168,12 @@ func TestRewriteRefusesWhatItCannotRewrite(t *testing.T) {
 	}{
 		"no glue (lower boundary value)": {
 			source: "@startuml\nstate \"A\" as a\n[*] --> a\n@enduml\n",
-			want:   "-rewrite needs a glue",
+			want:   "not one glue is given to read it in",
 		},
 		"another language (representative value)": {
 			source: "@startuml\n' CSDF-LANGUAGE go 1\nstate \"A\" as a\n[*] --> a : @eq(n', 0)\n@enduml\n",
 			args:   []string{"-evaluator-module", "csdfbmc.python_glue"},
-			want:   "records the language go",
+			want:   "csdfglue-go is not on the PATH",
 		},
 		"a ∃ whose body holds an atom the glue cannot parse (representative value)": {
 			source: "@startuml\nstate \"A\" as a\na : n ; N\n[*] --> a : @exists(m : N) (@eq(n', m) ∧ $m は偶数である)\n@enduml\n",
