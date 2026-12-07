@@ -72,6 +72,9 @@ func NewMainFunc(g csdfbmc.BundledGlue) cli.MainFunc[*Options] {
 			fmt.Fprintln(inout.Stdout, version.Version)
 			return nil
 		}
+		if tools.Convention(g.Convention).Print(opts, inout) {
+			return nil
+		}
 		python, err := csdfbmc.Command(csdfbmc.Choice{Variable: "CSDF_PYTHON", Default: "python3"}, inout.Env)
 		if err != nil {
 			return &tools.ExitStatusError{Status: 2, Message: err.Error()}

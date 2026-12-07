@@ -91,6 +91,9 @@ func NewMainFunc() cli.MainFunc[*Options] {
 			fmt.Fprintln(inout.Stdout, version.Version)
 			return nil
 		}
+		if tools.Convention("csdf-defs.thy").Print(opts, inout) {
+			return nil
+		}
 		isabelle, err := csdfbmc.Command(isabelleglue.Isabelle, inout.Env)
 		if err != nil {
 			return &tools.ExitStatusError{Status: 2, Message: fmt.Sprintf("%s: %v (%s -h)", Name, err, Name)}

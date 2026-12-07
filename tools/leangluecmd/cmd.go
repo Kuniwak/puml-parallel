@@ -89,6 +89,9 @@ func NewMainFunc() cli.MainFunc[*Options] {
 			fmt.Fprintln(inout.Stdout, version.Version)
 			return nil
 		}
+		if tools.Convention("csdf-defs.lean").Print(opts, inout) {
+			return nil
+		}
 		glue, err := csdfbmc.Command(leanglue.Choice, inout.Env)
 		if err != nil {
 			return &tools.ExitStatusError{Status: 2, Message: fmt.Sprintf("%s: %v; build the Lean glue with lake build in csdf/bmc/leanglue (%s -h)", Name, err, Name)}
