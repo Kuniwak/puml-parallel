@@ -4,34 +4,18 @@
 package tracedir
 
 import (
-	"errors"
 	"fmt"
 	"io"
-	"io/fs"
 	"os"
 	"path/filepath"
 
+	"github.com/Kuniwak/puml-parallel/v14/csdf/outdir"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/tracechk"
 )
 
-// NewOrEmpty refuses dir unless it does not exist or is an empty directory,
-// so that what is written into it is all it holds.
-func NewOrEmpty(dir string) error {
-	entries, err := os.ReadDir(dir)
-	switch {
-	case errors.Is(err, fs.ErrNotExist):
-		return nil
-	case err != nil:
-		return fmt.Errorf("%s: %w; give a directory new or empty", dir, err)
-	case len(entries) > 0:
-		return fmt.Errorf("%s is not empty; give a directory new or empty", dir)
-	}
-	return nil
-}
-
-// Prepare makes dir, refusing it as NewOrEmpty does.
+// Prepare makes dir, refusing it as outdir.NewOrEmpty does.
 func Prepare(dir string) error {
-	if err := NewOrEmpty(dir); err != nil {
+	if err := outdir.NewOrEmpty(dir); err != nil {
 		return err
 	}
 	return os.MkdirAll(dir, 0o755)
