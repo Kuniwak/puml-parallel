@@ -43,6 +43,27 @@ C --> D : q
 			Trace:  []string{"p", "q"},
 			Golden: "refusing.md",
 		},
+		"a run ending in ✓ names the end edge it takes, and no state after it": {
+			Reading: tracechk.ReadingMay,
+			Diagram: `@startuml
+state "a" as a
+a : n ; n
+state "b" as b
+b : n ; n
+[*] --> a : $n' = 0
+a --> b : x ; ; $n' = $n + 1
+b --> [*]
+@enduml
+`,
+			Trace:  []string{"x", "✓"},
+			Golden: "terminated.md",
+		},
+		"a state with an end edge, never refusing ✓, adds no clause to the obligation of its path": {
+			Reading: tracechk.ReadingMust,
+			Diagram: "@startuml\nstate \"a\" as a\na : n ; n\nstate \"b\" as b\nb : n ; n\n[*] --> a : $n' = 0\na --> b : x ; ; $n' = $n + 1\nb --> [*]\n@enduml\n",
+			Trace:   []string{"x", "✓"},
+			Golden:  "terminatedmust.md",
+		},
 		"a refusing branch along a path with no clause fails the requirement whatever the clauses": {
 			Reading: tracechk.ReadingMust,
 			Diagram: "@startuml\nstate \"A\" as A\nstate \"B\" as B\nstate \"C\" as C\nstate \"D\" as D\n[*] --> A\nA --> B : p\nA --> C : p\nC --> D : q\n@enduml\n",

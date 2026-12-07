@@ -337,7 +337,7 @@ func RefusalFormula(d *core.Diagram, p RefusalPath) (logic.Formula, error) {
 	}
 	conjuncts := []logic.Formula{along}
 	for _, b := range p.Blockers {
-		enabled, err := obligation.Enabled(*d, b)
+		enabled, err := enabled(d, b)
 		if err != nil {
 			return nil, fmt.Errorf("tracechk.RefusalFormula: %w", err)
 		}
@@ -469,6 +469,9 @@ func writePathTable(sb *strings.Builder, d *core.Diagram, path Path) error {
 
 	fmt.Fprintf(sb, "- after step 0: %s (%s)\n", d.Init, valuesOf(d, d.Init, 0))
 	for i, e := range path {
+		if terminates(e) {
+			continue
+		}
 		fmt.Fprintf(sb, "- after step %d: %s (%s)\n", i+1, e.Dst, valuesOf(d, e.Dst, i+1))
 	}
 	sb.WriteString("\n")
@@ -485,7 +488,25 @@ func edgeCells(e core.Edge) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	return fmt.Sprintf("`%s --> %s`%s | %s | %s", e.Src, e.Dst, line(e.Line), guard, post), nil
+	dst := e.Dst
+	if terminates(e) {
+		dst = "[*]"
+	}
+	return fmt.Sprintf("`%s --> %s`%s | %s | %s", e.Src, dst, line(e.Line), guard, post), nil
+}
+
+// terminates says whether e is an end edge, which Graph reads as ✓ into
+// core.Omega: a report writes it as drawn, Src --> [*], names no state after
+// it, and it has no clause, so it adds none to a path.
+func terminates(e core.Edge) bool { return e.Dst == core.Omega }
+
+// enabled is when e is enabled (obligation.Enabled): always, for an end
+// edge, which has no guard (terminates).
+func enabled(d *core.Diagram, e core.Edge) (logic.Formula, error) {
+	if terminates(e) {
+		return logic.True, nil
+	}
+	return obligation.Enabled(*d, e)
 }
 
 // writeObligation states, for one prefix path, that the values it reaches
@@ -513,7 +534,7 @@ func writeObligation(sb *strings.Builder, d *core.Diagram, p PrefixPath) error {
 	r := run{}
 	var conclusion []logic.Formula
 	for _, e := range append(append([]core.Edge{}, p.Taus...), p.Next...) {
-		enabled, err := obligation.Enabled(*d, e)
+		enabled, err := enabled(d, e)
 		if err != nil {
 			return err
 		}
@@ -642,6 +663,9 @@ func (r run) pathClauses(d *core.Diagram, path Path) (logic.Formula, error) {
 	}
 	conjuncts := []logic.Formula{start}
 	for i, e := range path {
+		if terminates(e) {
+			continue
+		}
 		step, err := obligation.Step(*d, e)
 		if err != nil {
 			return nil, err
