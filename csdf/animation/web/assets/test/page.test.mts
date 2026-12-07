@@ -157,6 +157,30 @@ test("back goes to the state before the last step, and to the start from further
   assert.equal((page.byId("to-start") as HTMLButtonElement).disabled, true);
 });
 
+test("back clicked while the values entered are being taken goes back from the step they take", async () => {
+  // Setup
+  const page = await Page.open(...VENDING);
+  await page.details();
+  await page.enter('["cola"]');
+  await page.ready(2);
+  await page.click(page.choice("insert"));
+  await page.asking("availableProducts", "coins");
+
+  // Execute
+  // Clicked without settling, so that back is clicked before the engine
+  // has taken the values.
+  page.submit('["cola"]', '["c1"]');
+  await page.click(page.byId("back"));
+
+  // Assert
+  await page.at("vmIdle");
+  await page.ready(2);
+  // The step was taken, then gone back from: its state is visited.
+  assert.deepEqual(page.marked("csdf-visited-state"), ["vmIdle", "vmCoinsInserted"]);
+  assert.deepEqual(page.historyHeads(), ["StartstatevmIdleYou are here"]);
+  assert.equal((page.byId("to-start") as HTMLButtonElement).disabled, true);
+});
+
 test("choosing something else drops the transition chosen", async () => {
   const page = await Page.open(...VENDING);
   await page.details();

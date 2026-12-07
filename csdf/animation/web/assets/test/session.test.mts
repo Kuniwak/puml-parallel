@@ -70,9 +70,11 @@ test("the path to the current entry is the file csdfrepl -replay walks", async (
   });
 });
 
-// When going back is asked: after the values of the step are taken.
+// When going back is asked: after the values of the step are taken, or
+// while the engine is still taking them.
 for (const [when, enter] of [
   ["after the values of the step are taken", async (session: Session, texts: string[]) => { await session.enterValues(texts); }],
+  ["while the values of the step are being taken", async (session: Session, texts: string[]) => { void session.enterValues(texts); }],
 ] as [string, (session: Session, texts: string[]) => Promise<void>][]) {
   test("going back " + when + " jumps to the entry before, which the path then ends at", async () => {
     // Setup

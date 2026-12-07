@@ -380,8 +380,25 @@ interface CsdfRepl {
       await refresh();
     }
 
+    // steps is the step last asked, which the next waits for.
+    let steps: Promise<void> = Promise.resolve();
+
+    // inTurn is step taken in turn: once the steps asked before it are done,
+    // so that it reads the session as they leave it. A step asked while the
+    // engine is answering another, such as going back clicked while the
+    // values entered are taken, goes on from where the other ends.
+    function inTurn<A extends unknown[]>(step: (...args: A) => Promise<void>): (...args: A) => Promise<void> {
+      return (...args) => {
+        const taken = steps.then(() => step(...args));
+        steps = taken.catch(() => {});
+        return taken;
+      };
+    }
+
     return {
-      state, open, reset, refresh, askFirst, admitsOf, admitsNone, choose, enterValues, cancelChoice, finish, jump, goBack, goToStart,
+      state, open, reset: inTurn(reset), refresh, askFirst, admitsOf, admitsNone,
+      choose: inTurn(choose), enterValues: inTurn(enterValues), cancelChoice: inTurn(cancelChoice), finish: inTurn(finish),
+      jump: inTurn(jump), goBack: inTurn(goBack), goToStart: inTurn(goToStart),
       canGoToStart, canGoBack, chainOf, originOf, pathReport, fail,
     };
   }
