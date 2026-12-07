@@ -102,20 +102,55 @@ func leanLayout(module string, csp bool) layout {
 		}}
 }
 
+// layoutOf is the layout of the obligation named obligation for the
+// prover name, an error for a target with no skeleton.
+func layoutOf(name Name, obligation string) (layout, error) {
+	switch name {
+	case NameIsabelle:
+		return isabelleLayout(obligation, "HOL"), nil
+	case NameLean:
+		return leanLayout(obligation, false), nil
+	}
+	return layout{}, fmt.Errorf("the target %q writes no skeleton", name)
+}
+
+// ValidateDefsFile refuses the file name of a DEFS of the prover name
+// beside the obligation named obligation (docs/GLUE_COMMANDS.md, Proof
+// definitions) unless it is a file of a theory, or module, of its own in
+// the directory of the skeleton: of the prover's extension, not under a
+// directory, and named after neither the base theory nor the obligation.
+func ValidateDefsFile(name Name, obligation, file string) error {
+	l, err := layoutOf(name, obligation)
+	if err != nil {
+		return fmt.Errorf("target.ValidateDefsFile: %w", err)
+	}
+	_, err = l.theoryOf(file)
+	return err
+}
+
+// theoryOf is the name of the theory of the DEFS file, an error when
+// ValidateDefsFile refuses it.
+func (l layout) theoryOf(file string) (string, error) {
+	theory, ok := strings.CutSuffix(file, l.ext)
+	if !ok || theory == "" || strings.ContainsAny(file, `/\`) || theory != filepath.Base(theory) {
+		return "", fmt.Errorf("a DEFS is a file named after its theory, of the extension %s, not %q", l.ext, file)
+	}
+	if theory == l.base || theory == l.obligation {
+		return "", fmt.Errorf("the DEFS %s is named after a theory of the skeleton, %s; rename it", file, theory)
+	}
+	return theory, nil
+}
+
 // defsFiles are the files of the DEFS texts by their names and the names
-// of their theories, sorted, the imports of the obligation; a name that
-// is no file name of a theory of l, or names a theory of l's own, is an
-// error.
+// of their theories, sorted, the imports of the obligation; a name
+// ValidateDefsFile refuses is an error.
 func defsFiles(l layout, texts map[string]string) (Files, []string, error) {
 	files := Files{}
 	var imports []string
 	for file, text := range texts {
-		theory, ok := strings.CutSuffix(file, l.ext)
-		if !ok || theory == "" || strings.ContainsAny(file, `/\`) || theory != filepath.Base(theory) {
-			return nil, nil, fmt.Errorf("a DEFS is a file named after its theory, of the extension %s, not %q", l.ext, file)
-		}
-		if theory == l.base || theory == l.obligation {
-			return nil, nil, fmt.Errorf("the DEFS %s is named after a theory of the skeleton, %s; rename it", file, theory)
+		theory, err := l.theoryOf(file)
+		if err != nil {
+			return nil, nil, err
 		}
 		imports = append(imports, theory)
 		files[file] = []byte(text)
@@ -124,101 +159,135 @@ func defsFiles(l layout, texts map[string]string) (Files, []string, error) {
 	return files, imports, nil
 }
 
-// writeSkeleton writes by o the files of the skeleton laid out by l for
-// the prover name: the base theory, DEFS and the obligation, which write
-// writes with what define supplies reading syms, and the file building
-// them. Nothing is written when any of them fails.
-func writeSkeleton(o Out, l layout, name Name, syms []obligationir.Symbol, define Definer, write func(io.Writer, obligationir.Supplied) error) error {
+// skeleton is the files of the skeleton laid out by l for the prover name:
+// the base theory, DEFS and the obligation, which write writes with what
+// define supplies reading syms, and the file building them.
+func skeleton(l layout, name Name, syms []obligationir.Symbol, define Definer, write func(io.Writer, obligationir.Supplied) error) (Files, error) {
 	defs, err := define.Definitions(syms, name)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	texts, err := define.Defs()
 	if err != nil {
-		return err
+		return nil, err
 	}
 	files, imports, err := defsFiles(l, texts)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	var text strings.Builder
 	if err := write(&text, obligationir.Supplied{Imports: imports, Definitions: defs}); err != nil {
-		return err
+		return nil, err
 	}
 	files[l.base+l.ext] = []byte(l.baseText)
 	files[l.obligation+l.ext] = []byte(text.String())
 	path, build := l.build(imports)
 	files[path] = []byte(build)
-	return o.Write(files)
+	return files, nil
 }
 
-// CompileRefinement writes ir by o in the format named by name, asking
-// define for the definitions of the constants of the environment and for
-// DEFS.
-func CompileRefinement(o Out, ir obligationir.Refinement, name Name, define Definer) error {
+// RefinementSkeleton is the files of the skeleton of ir for the prover
+// name, isabelle or lean, asking define for the definitions of the
+// constants of the environment and for DEFS (docs/GLUE_COMMANDS.md, Proof
+// definitions).
+func RefinementSkeleton(ir obligationir.Refinement, name Name, define Definer) (Files, error) {
 	if err := ir.Validate(); err != nil {
-		return fmt.Errorf("target.CompileRefinement: %w", err)
+		return nil, fmt.Errorf("target.RefinementSkeleton: %w", err)
 	}
-	var err error
+	syms, err := ir.Symbols()
+	if err != nil {
+		return nil, fmt.Errorf("target.RefinementSkeleton: %w", err)
+	}
+	var files Files
 	switch name {
-	case NameIsabelle, NameLean:
-		var syms []obligationir.Symbol
+	case NameIsabelle:
+		files, err = skeleton(isabelleLayout(isabelle.RefinementTheory, isabelle.RefinementSession(ir.Mode)), name, syms, define, func(w io.Writer, s obligationir.Supplied) error {
+			return isabelle.WriteRefinementEdited(w, ir, isabelle.Edits{Supplied: s})
+		})
+	case NameLean:
+		files, err = skeleton(leanLayout(lean.Namespace, true), name, syms, define, func(w io.Writer, s obligationir.Supplied) error {
+			return lean.WriteRefinementEdited(w, ir, lean.Edits{Supplied: s})
+		})
+	default:
+		err = fmt.Errorf("the target %q writes no skeleton", name)
+	}
+	if err != nil {
+		return nil, fmt.Errorf("target.RefinementSkeleton: %w", err)
+	}
+	return files, nil
+}
+
+// Skeleton is the files of the skeleton of the livelock-freedom
+// obligation ir for the prover name, isabelle or lean, asking define as
+// RefinementSkeleton does.
+func Skeleton(ir obligationir.LivelockFree, name Name, define Definer) (Files, error) {
+	if err := ir.Validate(); err != nil {
+		return nil, fmt.Errorf("target.Skeleton: %w", err)
+	}
+	var syms []obligationir.Symbol
+	if !ir.Structurally {
+		var err error
 		if syms, err = ir.Symbols(); err != nil {
-			break
+			return nil, fmt.Errorf("target.Skeleton: %w", err)
 		}
-		if name == NameIsabelle {
-			err = writeSkeleton(o, isabelleLayout(isabelle.RefinementTheory, isabelle.RefinementSession(ir.Mode)), name, syms, define, func(w io.Writer, s obligationir.Supplied) error {
-				return isabelle.WriteRefinementEdited(w, ir, isabelle.Edits{Supplied: s})
-			})
-		} else {
-			err = writeSkeleton(o, leanLayout(lean.Namespace, true), name, syms, define, func(w io.Writer, s obligationir.Supplied) error {
-				return lean.WriteRefinementEdited(w, ir, lean.Edits{Supplied: s})
-			})
-		}
-	case NameIRJSON:
-		return irjson.WriteRefinement(o.Stdout, ir)
-	default:
-		err = fmt.Errorf("unknown target %q", name)
 	}
-	if err != nil {
-		return fmt.Errorf("target.CompileRefinement: %w", err)
-	}
-	return nil
-}
-
-// Compile writes ir by o in the format named by name, asking define for
-// the definitions of the constants of the environment and for DEFS.
-func Compile(o Out, ir obligationir.LivelockFree, name Name, define Definer) error {
-	if err := ir.Validate(); err != nil {
-		return fmt.Errorf("target.Compile: %w", err)
-	}
+	var files Files
 	var err error
 	switch name {
-	case NameIsabelle, NameLean:
-		var syms []obligationir.Symbol
-		if !ir.Structurally {
-			if syms, err = ir.Symbols(); err != nil {
-				break
-			}
-		}
-		if name == NameIsabelle {
-			err = writeSkeleton(o, isabelleLayout(isabelle.LivelockTheory, "HOL"), name, syms, define, func(w io.Writer, s obligationir.Supplied) error {
-				return isabelle.WriteLivelockFreeDefined(w, ir, s)
-			})
-		} else {
-			err = writeSkeleton(o, leanLayout(lean.LivelockModule, false), name, syms, define, func(w io.Writer, s obligationir.Supplied) error {
-				return lean.WriteLivelockFreeDefined(w, ir, s)
-			})
-		}
-	case NameIRJSON:
-		return irjson.WriteLivelockFree(o.Stdout, ir)
+	case NameIsabelle:
+		files, err = skeleton(isabelleLayout(isabelle.LivelockTheory, "HOL"), name, syms, define, func(w io.Writer, s obligationir.Supplied) error {
+			return isabelle.WriteLivelockFreeDefined(w, ir, s)
+		})
+	case NameLean:
+		files, err = skeleton(leanLayout(lean.LivelockModule, false), name, syms, define, func(w io.Writer, s obligationir.Supplied) error {
+			return lean.WriteLivelockFreeDefined(w, ir, s)
+		})
 	default:
-		err = fmt.Errorf("unknown target %q", name)
+		err = fmt.Errorf("the target %q writes no skeleton", name)
 	}
 	if err != nil {
-		return fmt.Errorf("target.Compile: %w", err)
+		return nil, fmt.Errorf("target.Skeleton: %w", err)
 	}
-	return nil
+	return files, nil
+}
+
+// CompileRefinement writes ir by o in the format named by name: the IR to
+// o.Stdout, a prover's skeleton (RefinementSkeleton) by o.Write, nothing
+// when it fails.
+func CompileRefinement(o Out, ir obligationir.Refinement, name Name, define Definer) error {
+	switch name {
+	case NameIRJSON:
+		if err := ir.Validate(); err != nil {
+			return fmt.Errorf("target.CompileRefinement: %w", err)
+		}
+		return irjson.WriteRefinement(o.Stdout, ir)
+	case NameIsabelle, NameLean:
+		files, err := RefinementSkeleton(ir, name, define)
+		if err != nil {
+			return fmt.Errorf("target.CompileRefinement: %w", err)
+		}
+		return o.Write(files)
+	}
+	return fmt.Errorf("target.CompileRefinement: unknown target %q", name)
+}
+
+// Compile writes ir by o in the format named by name, as
+// CompileRefinement does, a prover's skeleton being Skeleton's.
+func Compile(o Out, ir obligationir.LivelockFree, name Name, define Definer) error {
+	switch name {
+	case NameIRJSON:
+		if err := ir.Validate(); err != nil {
+			return fmt.Errorf("target.Compile: %w", err)
+		}
+		return irjson.WriteLivelockFree(o.Stdout, ir)
+	case NameIsabelle, NameLean:
+		files, err := Skeleton(ir, name, define)
+		if err != nil {
+			return fmt.Errorf("target.Compile: %w", err)
+		}
+		return o.Write(files)
+	}
+	return fmt.Errorf("target.Compile: unknown target %q", name)
 }
 
 // CompileDiagram states the livelock-freedom obligation of d and writes it

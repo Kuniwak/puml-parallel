@@ -98,26 +98,36 @@ func TestNewMainFuncTellsAStructuralCandidate(t *testing.T) {
 }
 
 // TestNewMainFuncCompilesToTheTarget holds -target to the obligation
-// expected of the diagram in that format.
+// expected of the diagram in that format: the IR on standard output, a
+// prover's obligation among the files under -o.
 func TestNewMainFuncCompilesToTheTarget(t *testing.T) {
-	for name, ext := range map[string]string{"ir-json": ".json", "isabelle": ".thy", "lean": ".lean"} {
+	irJSON := func(t *testing.T, args []string) (int, *cli.ProcInoutSpy, string) {
+		exitStatus, spy := run("", args)
+		return exitStatus, spy, spy.Stdout.String()
+	}
+	underOut := func(ext string) func(t *testing.T, args []string) (int, *cli.ProcInoutSpy, string) {
+		return func(t *testing.T, args []string) (int, *cli.ProcInoutSpy, string) {
+			return runTo(t, "", args, ext)
+		}
+	}
+	testCases := map[string]struct {
+		Want string
+		Run  func(t *testing.T, args []string) (int, *cli.ProcInoutSpy, string)
+	}{
+		"ir-json":  {Want: "countdown.json", Run: irJSON},
+		"isabelle": {Want: "countdown.thy", Run: underOut(".thy")},
+		"lean":     {Want: "countdown.lean", Run: underOut(".lean")},
+	}
+	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			want, err := os.ReadFile(formula("countdown" + ext))
+			want, err := os.ReadFile(formula(tc.Want))
 			if err != nil {
 				t.Fatal(err)
 			}
 
 			// Execute
-			var exitStatus int
-			var spy *cli.ProcInoutSpy
-			var got string
-			if name == "ir-json" {
-				exitStatus, spy = run("", []string{"-target", name, formula("countdown.puml")})
-				got = spy.Stdout.String()
-			} else {
-				exitStatus, spy, got = runTo(t, "", []string{"-target", name, formula("countdown.puml")}, ext)
-			}
+			exitStatus, spy, got := tc.Run(t, []string{"-target", name, formula("countdown.puml")})
 
 			// Assert
 			if exitStatus != 0 {
