@@ -133,6 +133,9 @@ type Network struct {
 	mu      sync.Mutex
 	root    *node
 	parties []*Party
+	// running is how many parties run their own code, not waiting in a
+	// choice nor done after ✓.
+	running int
 }
 
 // NewNetwork is the network of the process tree root. A party is in one
@@ -147,6 +150,8 @@ func NewNetwork(root Process) *Network {
 			}
 			nd.party.net = n
 			n.parties = append(n.parties, nd.party)
+			nd.party.running = true
+			n.running++
 		}
 		for _, c := range nd.children {
 			c.parent = nd
@@ -164,6 +169,10 @@ type Party struct {
 	offers  []Offer
 	waiting bool
 	result  chan outcome
+	running bool
+	// refused, when the party chooses unless refused, is told that no
+	// party runs any more while it waits.
+	refused chan struct{}
 }
 
 // NewParty is a party of no network yet.
@@ -190,27 +199,77 @@ func (p *Party) Choose(offers ...Offer) (int, []any) {
 // of them has happened yet, and is then -1: the environment changing its
 // mind, as it may.
 func (p *Party) ChooseOr(cancel <-chan struct{}, offers ...Offer) (int, []any) {
+	return p.choose(cancel, nil, offers)
+}
+
+// ChooseUnlessRefused is Choose, but withdraws offers and is -1 once none
+// of them can happen any more: when p waits and every other party of the
+// network waits too, or is done after ✓, so that no party runs code that
+// could offer one. A party taking tau endlessly runs, and so does one
+// blocked outside a choice, as on input: offers they could still take part
+// in are never refused.
+func (p *Party) ChooseUnlessRefused(offers ...Offer) (int, []any) {
+	return p.choose(nil, make(chan struct{}, 1), offers)
+}
+
+func (p *Party) choose(cancel <-chan struct{}, refused chan struct{}, offers []Offer) (int, []any) {
 	n := p.net
 	n.mu.Lock()
 	p.result = make(chan outcome, 1)
 	if !n.commitAny(p, offers) {
 		p.offers = offers
 		p.waiting = true
+		p.refused = refused
+		n.setRunning(p, false)
+		n.tellIfRefused()
 	}
 	n.mu.Unlock()
 	select {
 	case r := <-p.result:
 		return r.index, r.values
 	case <-cancel:
-		n.mu.Lock()
-		withdrawn := p.waiting
-		p.waiting, p.offers = false, nil
-		n.mu.Unlock()
-		if withdrawn {
-			return -1, nil
+	case <-refused:
+	}
+	n.mu.Lock()
+	withdrawn := p.waiting
+	p.waiting, p.offers, p.refused = false, nil, nil
+	if withdrawn {
+		n.setRunning(p, true)
+	}
+	n.mu.Unlock()
+	if withdrawn {
+		return -1, nil
+	}
+	r := <-p.result
+	return r.index, r.values
+}
+
+// setRunning says whether p runs its own code.
+func (n *Network) setRunning(p *Party, running bool) {
+	if p.running == running {
+		return
+	}
+	p.running = running
+	if running {
+		n.running++
+	} else {
+		n.running--
+	}
+}
+
+// tellIfRefused tells every party waiting unless refused that its offers
+// are, once no party runs.
+func (n *Network) tellIfRefused() {
+	if n.running > 0 {
+		return
+	}
+	for _, q := range n.parties {
+		if q.waiting && q.refused != nil {
+			select {
+			case q.refused <- struct{}{}:
+			default:
+			}
 		}
-		r := <-p.result
-		return r.index, r.values
 	}
 }
 
@@ -253,7 +312,10 @@ func (n *Network) commit(p *Party, i int, o Offer) bool {
 			if ch.party != p {
 				ch.party.waiting = false
 				ch.party.offers = nil
+				ch.party.refused = nil
 			}
+			// A party runs on after the event, but is done after ✓.
+			n.setRunning(ch.party, o.Channel != Tick)
 			ch.party.result <- outcome{index: ch.index, values: values}
 		}
 		return true

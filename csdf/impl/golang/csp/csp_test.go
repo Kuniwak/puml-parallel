@@ -140,6 +140,19 @@ func TestAHiddenEventIsNotOfferedOutside(t *testing.T) {
 }
 
 // waitUntilWaiting blocks until k parties of n wait in Choose.
+// waitUntil waits until ready holds of the parties of n.
+func waitUntil(n *Network, ready func() bool) {
+	for {
+		n.mu.Lock()
+		ok := ready()
+		n.mu.Unlock()
+		if ok {
+			return
+		}
+		runtime.Gosched()
+	}
+}
+
 func waitUntilWaiting(t *testing.T, n *Network, k int) {
 	t.Helper()
 	for {
@@ -296,5 +309,118 @@ func TestChooseOrIsChooseUntilCancelled(t *testing.T) {
 	}
 	if diff := cmp.Diff([]any{1}, vs); diff != "" {
 		t.Error(diff)
+	}
+}
+
+func TestChooseUnlessRefusedIsRefusedOnceNoPartyCanMoveAny(t *testing.T) {
+	// Setup
+	a, b := NewParty(), NewParty()
+	NewNetwork(Parallel([]string{"c", "d"}, a, b))
+	go b.Choose(Offer{Channel: "d"})
+
+	// Execute
+	i, _ := a.ChooseUnlessRefused(Offer{Channel: "c"})
+
+	// Assert
+	if i != -1 {
+		t.Errorf("want -1, c refused, got the offer %d", i)
+	}
+}
+
+func TestChooseUnlessRefusedWaitsForAPartyStillRunning(t *testing.T) {
+	// Setup
+	a, b := NewParty(), NewParty()
+	NewNetwork(Parallel([]string{"c"}, a, b))
+	go func() {
+		runtime.Gosched()
+		b.Choose(Offer{Channel: "c"})
+	}()
+
+	// Execute
+	i, _ := a.ChooseUnlessRefused(Offer{Channel: "c"})
+
+	// Assert
+	if i != 0 {
+		t.Errorf("want c, which b offers once it runs, got the offer %d", i)
+	}
+}
+
+func TestChooseUnlessRefusedWaitsForAPartyTakingTau(t *testing.T) {
+	// Setup
+	a, b := NewParty(), NewParty()
+	NewNetwork(Parallel([]string{"c"}, a, b))
+	go func() {
+		b.Choose(Offer{Channel: Tau})
+		b.Choose(Offer{Channel: "c"})
+	}()
+
+	// Execute
+	i, _ := a.ChooseUnlessRefused(Offer{Channel: "c"})
+
+	// Assert
+	if i != 0 {
+		t.Errorf("want c, which b offers after tau, got the offer %d", i)
+	}
+}
+
+func TestChooseUnlessRefusedLeavesTheOffersWithdrawn(t *testing.T) {
+	// Setup
+	a, b := NewParty(), NewParty()
+	NewNetwork(Parallel([]string{"c", "d"}, a, b))
+	go b.Choose(Offer{Channel: "d"})
+	a.ChooseUnlessRefused(Offer{Channel: "c"})
+
+	// Execute
+	i, _ := a.ChooseUnlessRefused(Offer{Channel: "c"}, Offer{Channel: "d"})
+
+	// Assert
+	if i != 1 {
+		t.Errorf("want d, got the offer %d", i)
+	}
+}
+
+func TestChooseUnlessRefusedIsRefusedAfterTick(t *testing.T) {
+	// Setup
+	a, b := NewParty(), NewParty()
+	NewNetwork(Parallel([]string{"c"}, a, b))
+	go b.Choose(Offer{Channel: Tick})
+	a.Choose(Offer{Channel: Tick})
+
+	// Execute
+	i, _ := a.ChooseUnlessRefused(Offer{Channel: "c"})
+
+	// Assert
+	if i != -1 {
+		t.Errorf("want -1, c refused after ✓, got the offer %d", i)
+	}
+}
+
+func TestChooseUnlessRefusedWaitsForAPartyAnEventWoke(t *testing.T) {
+	// Setup: b waits on x; q takes x with it, waking b, and waits on y,
+	// which nothing offers; b offers c only once a and q both wait.
+	a, b, q := NewParty(), NewParty(), NewParty()
+	n := NewNetwork(Parallel([]string{"c"}, a, Parallel([]string{"x", "y"}, b, q)))
+	offered := make(chan struct{})
+	go func() {
+		b.Choose(Offer{Channel: "x"})
+		<-offered
+		b.Choose(Offer{Channel: "c"})
+	}()
+	waitUntilWaiting(t, n, 1)
+	go func() {
+		q.Choose(Offer{Channel: "x"})
+		q.Choose(Offer{Channel: "y"})
+	}()
+	go func() {
+		waitUntil(n, func() bool { return a.waiting && q.waiting && !b.waiting })
+		close(offered)
+	}()
+
+	// Execute
+	i, _ := a.ChooseUnlessRefused(Offer{Channel: "c"})
+
+	// Assert
+	if i != 0 {
+		t.Errorf("want c, which b offers once x woke it, got the offer %d", i)
 	}
 }
