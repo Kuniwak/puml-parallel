@@ -7,6 +7,7 @@ import (
 	"fmt"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf"
+	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
 	"github.com/Kuniwak/puml-parallel/v14/usererr"
 )
 
@@ -22,7 +23,7 @@ func Message(err error, debug bool) string {
 	if debug {
 		return err.Error()
 	}
-	return withPromotionAdvice(usererr.Message(err), err)
+	return withGlueAdvice(withPromotionAdvice(usererr.Message(err), err), err)
 }
 
 // withPromotionAdvice names the tool that expands a promotion. csdf reports the
@@ -33,6 +34,17 @@ func withPromotionAdvice(message string, err error) string {
 	var hinted *csdf.PromotionHintError
 	if errors.As(err, &hinted) {
 		return fmt.Sprintf("%s; expand it first: csdfpromote x.puml", message)
+	}
+	return message
+}
+
+// withGlueAdvice names the options that give a glue when err refuses a
+// diagram whose language no glue is given for (csdfbmc.NoGlueError), which
+// names none, below the command line.
+func withGlueAdvice(message string, err error) string {
+	var noGlue *csdfbmc.NoGlueError
+	if errors.As(err, &noGlue) {
+		return message + ": give -evaluator or -evaluator-module"
 	}
 	return message
 }
