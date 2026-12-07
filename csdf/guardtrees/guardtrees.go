@@ -68,7 +68,7 @@ func Trees(c *glue.Client, d *core.Diagram) ([][]guardtree.Tree, []string, error
 		for j, f := range e.Guard.Conjuncts {
 			a, ok := f.(clause.Atom)
 			if !ok {
-				if firstOf(items, i) == i {
+				if items.IsFirst(i) {
 					warnings = append(warnings, fmt.Sprintf("conjunct %d of the guard of edge %q is not an atom: one leaf, not asked of the glue", j, items.EdgeKey(i).Item))
 				}
 				guards[i] = append(guards[i], guardtree.Leaf())
@@ -82,16 +82,6 @@ func Trees(c *glue.Client, d *core.Diagram) ([][]guardtree.Tree, []string, error
 		}
 	}
 	return guards, warnings, nil
-}
-
-// firstOf is the index of the first edge whose item is that of the i-th.
-func firstOf(items *ircover.Items, i int) int {
-	for j := 0; j < i; j++ {
-		if items.EdgeKey(j) == items.EdgeKey(i) {
-			return j
-		}
-	}
-	return i
 }
 
 // atomTree is the truth structure of the guard atom a as c answers it: one
