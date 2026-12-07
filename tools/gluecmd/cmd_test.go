@@ -1,7 +1,6 @@
 package gluecmd
 
 import (
-	"encoding/json"
 	"os"
 	"path/filepath"
 	"strings"
@@ -54,7 +53,7 @@ func TestDEFSRefusedAreExit2BeforeHello(t *testing.T) {
 		defs string
 	}{
 		"DEFS with an error to csdfglue-python": {csdfbmc.GluePython, broken},
-		"DEFS unread to csdfglue-isabelle":      {csdfbmc.GlueIsabelle, "/no/such/defs.thy"},
+		"DEFS unread to csdfglue-python":        {csdfbmc.GluePython, "/no/such/defs.py"},
 	}
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {
@@ -110,34 +109,12 @@ func TestHelpSaysTheGluesDEFS(t *testing.T) {
 	env := map[string]string{}
 
 	// Execute
-	status, spy := run(t, csdfbmc.GlueIsabelle, env, "", "-h")
+	status, spy := run(t, csdfbmc.GluePython, env, "", "-h")
 
 	// Assert
-	if status != 0 || !strings.Contains(spy.Stderr.String(), "Usage: csdfglue-isabelle") || !strings.Contains(spy.Stderr.String(), csdfbmc.GlueIsabelle.Definitions) {
+	if status != 0 || !strings.Contains(spy.Stderr.String(), "Usage: csdfglue-python") || !strings.Contains(spy.Stderr.String(), csdfbmc.GluePython.Definitions) {
 		t.Errorf("status = %d, stderr %q", status, spy.Stderr.String())
 	}
 
 	// Teardown: nothing to undo.
-}
-
-func TestAProofGlueAnswersPreludeWithItsDEFSVerbatim(t *testing.T) {
-	// Setup
-	pythontest.Require(t)
-	text := "definition Waste :: \"val \\<Rightarrow> bool\" where \"Waste v \\<equiv> True\"\n"
-	defs := filepath.Join(t.TempDir(), "defs.thy")
-	if err := os.WriteFile(defs, []byte(text), 0o644); err != nil {
-		t.Fatal(err)
-	}
-
-	// Execute
-	status, spy := run(t, csdfbmc.GlueIsabelle, map[string]string{"CSDF_CACHE": t.TempDir()}, gluetest.Hello+`{"op": "prelude"}`+"\n", defs)
-
-	// Assert
-	lines := strings.Split(strings.TrimSuffix(spy.Stdout.String(), "\n"), "\n")
-	var answer struct{ Text string }
-	if status != 0 || len(lines) != 2 || json.Unmarshal([]byte(lines[1]), &answer) != nil || answer.Text != text {
-		t.Errorf("status = %d, stdout %q, stderr %q", status, spy.Stdout.String(), spy.Stderr.String())
-	}
-
-	// Teardown: t.TempDir removes the DEFS and the unpacked sources.
 }

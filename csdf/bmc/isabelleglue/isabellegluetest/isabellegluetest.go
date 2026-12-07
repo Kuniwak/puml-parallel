@@ -25,17 +25,26 @@ var (
 // which fails t instead.
 func Glue(t testing.TB) string {
 	t.Helper()
-	if _, err := exec.LookPath("isabelle"); err != nil {
-		if proverenv.Required("isabelle") {
-			t.Fatalf("%s requires isabelle but it is not found: %v", proverenv.Variable, err)
-		}
-		t.Skipf("isabelle is not found: %v", err)
-	}
+	Require(t)
 	once.Do(func() { built, buildErr = build() })
 	if buildErr != nil {
 		t.Fatalf("cannot build the Isabelle glue's command: %v", buildErr)
 	}
 	return built
+}
+
+// Require is the path of isabelle on the PATH. Without it t is skipped,
+// unless CSDF_REQUIRE_PROVERS names isabelle or all, which fails t instead.
+func Require(t testing.TB) string {
+	t.Helper()
+	path, err := exec.LookPath("isabelle")
+	if err != nil {
+		if proverenv.Required("isabelle") {
+			t.Fatalf("%s requires isabelle but it is not found: %v", proverenv.Variable, err)
+		}
+		t.Skipf("isabelle is not found: %v", err)
+	}
+	return path
 }
 
 func build() (string, error) {

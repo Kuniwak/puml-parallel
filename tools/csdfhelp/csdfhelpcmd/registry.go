@@ -38,6 +38,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/tools/cspmcsdf/cspmcsdfcmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/cspmparse/cspmparsecmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/gluecmd"
+	"github.com/Kuniwak/puml-parallel/v14/tools/isabellegluecmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/leangluecmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/nlgluecmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/obligationirc/obligationirccmd"
@@ -214,6 +215,10 @@ func Registry() []toolsdoc.Entry {
 		})
 	}
 	entries = append(entries, toolsdoc.Entry{
+		Name:    isabellegluecmd.Name,
+		Summary: isabellegluecmd.Summary,
+		Run:     tools.NewCommandFunc(isabellegluecmd.NewParseOptionsFunc(), isabellegluecmd.NewMainFunc()),
+	}, toolsdoc.Entry{
 		Name:    leangluecmd.Name,
 		Summary: leangluecmd.Summary,
 		Run:     tools.NewCommandFunc(leangluecmd.NewParseOptionsFunc(), leangluecmd.NewMainFunc()),

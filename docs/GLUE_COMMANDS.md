@@ -190,9 +190,15 @@ records it:
 csdflint asks `lint` of every atom (docs/GLUE_CAPABILITIES.md); of a glue
 answering no, it says the atoms are not checked (`atom-language-unchecked`).
 
-csdfbmc.python_glue is csdfglue-python, and csdfbmc.prover_glue isabelle
-is csdfglue-isabelle, each running the Python sources the binary
-carries. csdfglue-lean runs the Lean glue, a program of Lean 4
+csdfbmc.python_glue is csdfglue-python, running the Python sources the
+binary carries. csdfglue-isabelle runs the Isabelle glue, written in
+Isabelle/ML (csdf/bmc/isabelleglue), which the binary carries too and runs
+in `isabelle ML_process` on the heap of HOL, by `$CSDF_ISABELLE`, else
+`isabelle` on the PATH; it reads an atom with Isabelle's own inner syntax
+(Syntax.tokenize, Syntax.parse_term). It renders as csdfbmc.prover_glue
+isabelle renders, byte for byte, and lifts every FORM back to itself, as
+it does; an atom it refuses, it refuses too, though in words of its own.
+csdfglue-lean runs the Lean glue, a program of Lean 4
 (csdf/bmc/leanglue) answering every request as csdfbmc.prover_glue lean
 answers it, byte for byte, but for `lint`, which it alone answers and
 lists in hello. A command of DEFS that does not parse makes `lint`

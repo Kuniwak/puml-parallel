@@ -1,8 +1,11 @@
 // Package isabelleglue is the Isabelle glue (docs/GLUE_COMMANDS.md, Proof
 // definitions): a proof glue written in Isabelle/ML, the *.ML files of this
 // directory, which Run loads into isabelle ML_process on the heap of HOL.
-// It answers as the Python glue csdfbmc.prover_glue isabelle answers, byte
-// for byte (testdata).
+// It reads an atom with Isabelle's own inner syntax (Syntax.tokenize,
+// Syntax.parse_term). It is tested against the Python glue
+// csdfbmc.prover_glue isabelle (testdata): it renders as it does, byte for
+// byte, and lifts as it does, an atom either refuses refused by both,
+// whatever the words.
 //
 // isabelle ML_process does not give the ML process its standard input, so
 // Run listens on a port of 127.0.0.1 that the ML process connects to, and
@@ -22,6 +25,7 @@ import (
 	"path/filepath"
 	"strconv"
 
+	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
 	"github.com/Kuniwak/puml-parallel/v14/csdfbmc/constructs"
 )
 
@@ -129,3 +133,8 @@ func unpack(dir string) error {
 	}
 	return nil
 }
+
+// Isabelle is how csdfglue-isabelle finds the isabelle command it runs the
+// glue by: $CSDF_ISABELLE, a path or a name on the PATH, else isabelle on
+// the PATH.
+var Isabelle = csdfbmc.Choice{Variable: "CSDF_ISABELLE", Default: "isabelle"}

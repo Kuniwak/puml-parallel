@@ -930,6 +930,10 @@ the value type and its builtins are reserved; DEFS defines none of them:
 $ csdflivelockfree -target isabelle -prover 'csdfglue-isabelle defs.thy' a.puml
 ```
 
+csdfglue-isabelle runs the Isabelle glue, written in Isabelle/ML and carried by the binary,
+in `isabelle ML_process` on the heap of HOL: it needs Isabelle installed, its `isabelle` on
+the PATH or named with `CSDF_ISABELLE`, and nothing built.
+
 csdfglue-lean runs the Lean glue, a program of Lean 4 that `go install` cannot ship.
 Build it in a checkout with [elan](https://github.com/leanprover/elan) installed, and name
 it with `CSDF_LEAN_GLUE` (or put it on the PATH as `leanglue`):
