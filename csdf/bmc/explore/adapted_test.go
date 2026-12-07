@@ -208,9 +208,9 @@ func TestAdaptedBreaksTheInvariantsTheSideSaysBroken(t *testing.T) {
 	}
 }
 
-// pairs are the pairs out of s, each as its event and next state.
-func pairs(mo *Adapted, s model.State, _ bool) ([]string, error) {
-	ts, err := model.Transitions(context.Background(), mo, s)
+// pairs are the pairs out of s, asked with ctx, each as its event and next state.
+func pairs(ctx context.Context, mo *Adapted, s model.State, _ bool) ([]string, error) {
+	ts, err := model.Transitions(ctx, mo, s)
 	var out []string
 	for _, tr := range ts {
 		out = append(out, tr.Event+" "+value.PythonList(tr.Next.Key()))
@@ -221,8 +221,8 @@ func pairs(mo *Adapted, s model.State, _ bool) ([]string, error) {
 // labelsBreaksAndWitness are what the further parts a visitor asks answer
 // of s: each labelled pair as its edge, event and next state, the
 // invariants broken and, of a stuck state, the witness.
-func labelsBreaksAndWitness(mo *Adapted, s model.State, stuck bool) ([]string, error) {
-	ls, err := mo.LabelledTransitions(context.Background(), s)
+func labelsBreaksAndWitness(ctx context.Context, mo *Adapted, s model.State, stuck bool) ([]string, error) {
+	ls, err := mo.LabelledTransitions(ctx, s)
 	if err != nil {
 		return nil, err
 	}
@@ -230,16 +230,16 @@ func labelsBreaksAndWitness(mo *Adapted, s model.State, stuck bool) ([]string, e
 	for _, l := range ls {
 		out = append(out, fmt.Sprintf("%d %s %s", l.Edge, l.Event, value.PythonList(l.Next.Key())))
 	}
-	broken, err := mo.Broken(context.Background(), s)
+	broken, err := mo.Broken(ctx, s)
 	if err != nil || !stuck {
 		return append(out, broken...), err
 	}
-	witness, err := mo.Witness(context.Background(), s)
+	witness, err := mo.Witness(ctx, s)
 	return append(append(out, broken...), witness), err
 }
 
 func TestAdaptedAnswersFromManyGoroutinesAsFromOne(t *testing.T) {
-	tests := map[string]func(mo *Adapted, s model.State, stuck bool) ([]string, error){
+	tests := map[string]func(ctx context.Context, mo *Adapted, s model.State, stuck bool) ([]string, error){
 		"the pairs":                            pairs,
 		"the labels, the breaks and witnesses": labelsBreaksAndWitness,
 	}
@@ -252,7 +252,7 @@ func TestAdaptedAnswersFromManyGoroutinesAsFromOne(t *testing.T) {
 			want := make([][]string, len(all))
 			for i, s := range all {
 				var err error
-				if want[i], err = ask(mo, s, i >= len(states)); err != nil {
+				if want[i], err = ask(t.Context(), mo, s, i >= len(states)); err != nil {
 					t.Fatal(err)
 				}
 			}
@@ -262,7 +262,7 @@ func TestAdaptedAnswersFromManyGoroutinesAsFromOne(t *testing.T) {
 			errs := make([]error, len(all))
 			var wg sync.WaitGroup
 			for i, s := range all {
-				wg.Go(func() { got[i], errs[i] = ask(mo, s, i >= len(states)) })
+				wg.Go(func() { got[i], errs[i] = ask(t.Context(), mo, s, i >= len(states)) })
 			}
 			wg.Wait()
 
