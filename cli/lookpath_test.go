@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
+	"github.com/Kuniwak/puml-parallel/v14/cli/clitest"
 )
 
 func TestLookPathIsTheFileInTheFirstAbsoluteDirectoryOfThePathHoldingIt(t *testing.T) {
@@ -17,12 +18,8 @@ func TestLookPathIsTheFileInTheFirstAbsoluteDirectoryOfThePathHoldingIt(t *testi
 	if runtime.GOOS == "windows" {
 		t.Skip("the command here has no extension")
 	}
-	empty, first, second := t.TempDir(), t.TempDir(), t.TempDir()
-	for _, dir := range []string{first, second} {
-		if err := os.WriteFile(filepath.Join(dir, "tool"), []byte("#!/bin/sh\n"), 0o755); err != nil {
-			t.Fatal(err)
-		}
-	}
+	empty := t.TempDir()
+	first, second := filepath.Dir(clitest.Script(t, "tool", "")), filepath.Dir(clitest.Script(t, "tool", ""))
 	rel, err := filepath.Rel(mustGetwd(t), first)
 	if err != nil {
 		t.Fatal(err)

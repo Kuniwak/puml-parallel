@@ -1,5 +1,6 @@
 .	Go sources of the checker that the Go glue compiler builds an executable of
 cli	process I/O abstractions (stdin/stdout/stderr, env, exit status) that make a command function testable
+cli/clitest	fake commands for tests of code that runs commands
 cover	greedy weighted set cover: picks candidates within a budget that cover the most weight
 csdf	concrete syntax tree of a CSDF diagram, its parser, and the diagram and composition-expression types it yields
 csdf/animation	interactive exploration engine stepping through the paths of a CSDF diagram

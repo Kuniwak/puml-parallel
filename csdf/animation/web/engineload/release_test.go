@@ -10,6 +10,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Kuniwak/puml-parallel/v14/cli/clitest"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web/dircache"
 )
@@ -62,7 +63,7 @@ func TestOfBuildsAnEngineByTheGoOfTheEnvironmentGiven(t *testing.T) {
 		t.Skip("the go command here is a shell script")
 	}
 	ran := filepath.Join(t.TempDir(), "ran")
-	environ := []string{"PATH=" + scriptGo(t, "echo \"$@\" >> '"+ran+"'; exit 1")}
+	environ := []string{"PATH=" + filepath.Dir(clitest.Script(t, "go", "echo \"$@\" >> '"+ran+"'; exit 1"))}
 
 	// Execute
 	_, _ = Of("", environ, os.Getwd, dircache.None[web.Engine])()

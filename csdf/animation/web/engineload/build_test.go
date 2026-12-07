@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Kuniwak/puml-parallel/v14/cli/clitest"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web/dircache"
 	"github.com/google/go-cmp/cmp"
@@ -240,7 +241,7 @@ func TestExecGoRunsTheGoOnThePathOfItsEnvironment(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("the go command here is a shell script")
 	}
-	g := ExecGo{Environ: []string{"PATH=" + scriptGo(t, "echo from-environ")}}
+	g := ExecGo{Environ: []string{"PATH=" + filepath.Dir(clitest.Script(t, "go", "echo from-environ"))}}
 
 	// Execute
 	out, err := g.Run(t.TempDir(), nil, "version")
@@ -262,15 +263,4 @@ func TestExecGoOfAnEnvironmentWithoutAPathFindsNoGo(t *testing.T) {
 	if !errors.Is(err, ErrNoGo) {
 		t.Errorf("error = %v, want ErrNoGo", err)
 	}
-}
-
-// scriptGo is a directory holding a go command, a shell script running
-// body.
-func scriptGo(t *testing.T, body string) string {
-	t.Helper()
-	dir := t.TempDir()
-	if err := os.WriteFile(filepath.Join(dir, "go"), []byte("#!/bin/sh\n"+body+"\n"), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	return dir
 }
