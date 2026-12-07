@@ -26,6 +26,8 @@ func TestValidateDefsFile(t *testing.T) {
 		"under a directory":          {Target: target.NameIsabelle, File: "sub/Defs.thy", WantErr: "sub/Defs.thy"},
 		"the extension alone":        {Target: target.NameLean, File: ".lean", WantErr: ".lean"},
 		"a target of no skeleton":    {Target: target.NameIRJSON, File: "Defs.thy", WantErr: "ir-json"},
+		"a name no theory has":       {Target: target.NameIsabelle, File: "csdf-defs.thy", WantErr: "csdf-defs.thy"},
+		"a name no module has":       {Target: target.NameLean, File: "my defs.lean", WantErr: "my defs.lean"},
 	}
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {

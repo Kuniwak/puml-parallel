@@ -6,7 +6,7 @@ package target
 import (
 	"fmt"
 	"io"
-	"path/filepath"
+	"regexp"
 	"sort"
 	"strings"
 
@@ -80,13 +80,21 @@ type Out struct {
 // given the imports of DEFS (an Isabelle ROOT, a Lean lakefile.toml).
 type layout struct {
 	base, baseText, ext, obligation string
+	name                            *regexp.Regexp
 	build                           func(imports []string) (string, string)
 }
+
+// The names a theory of Isabelle, or a module of Lean, a DEFS may have, as
+// the proof glues read them (csdfbmc.prover_glue).
+var (
+	isabelleTheoryName = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9_']*$`)
+	leanModuleName     = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
+)
 
 // isabelleLayout lays out the theory named theory, built in a session
 // extending parent.
 func isabelleLayout(theory, parent string) layout {
-	return layout{base: isabelle.BaseTheory, baseText: isabelle.Base(), ext: ".thy", obligation: theory,
+	return layout{base: isabelle.BaseTheory, baseText: isabelle.Base(), ext: ".thy", obligation: theory, name: isabelleTheoryName,
 		build: func([]string) (string, string) {
 			return "ROOT", isabelle.Root("Csdf_Obligation", parent, theory)
 		}}
@@ -95,7 +103,7 @@ func isabelleLayout(theory, parent string) layout {
 // leanLayout lays out the module named module, in a package requiring
 // lean-csp-prover too when csp is set.
 func leanLayout(module string, csp bool) layout {
-	return layout{base: lean.BaseModule, baseText: lean.Base(), ext: ".lean", obligation: module,
+	return layout{base: lean.BaseModule, baseText: lean.Base(), ext: ".lean", obligation: module, name: leanModuleName,
 		build: func(imports []string) (string, string) {
 			roots := append(append([]string{lean.BaseModule}, imports...), module)
 			return "lakefile.toml", lean.Lakefile(roots, csp)
@@ -128,8 +136,9 @@ func ObligationFile(name Name, obligation string) (string, error) {
 // ValidateDefsFile refuses the file name of a DEFS of the prover name
 // beside the obligation named obligation (docs/GLUE_COMMANDS.md, Proof
 // definitions) unless it is a file of a theory, or module, of its own in
-// the directory of the skeleton: of the prover's extension, not under a
-// directory, and named after neither the base theory nor the obligation.
+// the directory of the skeleton: of the prover's extension, its base name
+// a name of a theory (module) as the proof glues read it, and named after
+// neither the base theory nor the obligation.
 func ValidateDefsFile(name Name, obligation, file string) error {
 	l, err := layoutOf(name, obligation)
 	if err != nil {
@@ -143,7 +152,7 @@ func ValidateDefsFile(name Name, obligation, file string) error {
 // ValidateDefsFile refuses it.
 func (l layout) theoryOf(file string) (string, error) {
 	theory, ok := strings.CutSuffix(file, l.ext)
-	if !ok || theory == "" || strings.ContainsAny(file, `/\`) || theory != filepath.Base(theory) {
+	if !ok || !l.name.MatchString(theory) {
 		return "", fmt.Errorf("a DEFS is a file named after its theory, of the extension %s, not %q", l.ext, file)
 	}
 	if theory == l.base || theory == l.obligation {
