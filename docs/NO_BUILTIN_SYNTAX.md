@@ -472,7 +472,12 @@ cannot read is shown as unreadable, never as a guess.
 
 Of a post, a display tool lists apart, on a row of its own, only the
 variables it keeps (a conjunct `eq` of `$x'` and `$x`, either way round),
-and, with the implicit frame (Posts), those it keeps implicitly. Every
+those an omitted post keeps in next-state-func mode
+(core.Diagram.Identity, docs/NEXT_STATE_FUNCTIONS.md, An omitted post),
+and, with the implicit frame (Posts), those it keeps implicitly. Of
+these, csdfdecorate alone lists those an omitted post keeps today: the
+other display tools refuse a next-state-func diagram, and list them when
+they read one (animation.DisplayOf). Every
 other conjunct, an `empty` among them, is a change and shown as one, in
 the glue's spelling: a row of the maps a post empties would save a line
 only where one edge empties several, and would set one construct apart
