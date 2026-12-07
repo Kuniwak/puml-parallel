@@ -77,51 +77,43 @@ func TestFrameRowsShouldShowTheRestThenTheKeptVariablesLeavingOutAnEmptyRestBefo
 	}
 }
 
-func TestFrameShouldBeWrittenInJSONWithItsRowsSoAFrontEndLaysThemOutAsEveryDisplayToolDoes(t *testing.T) {
-	// Setup
-	f := Frame{RestLines: []string{"@eq(n', 1)"}, Unchanged: []string{"m"}}
+func TestFrameShouldBeWrittenInJSONByItsLinesWithItsRowsAndNoTextOfItsRest(t *testing.T) {
+	tests := map[string]struct {
+		frame Frame
+		want  string
+	}{
+		"a rest and kept variables": {
+			frame: Frame{RestLines: []string{"@eq(n', 1)"}, Unchanged: []string{"m"}},
+			want:  `{"rest_lines":["@eq(n', 1)"],"unchanged":["m"],"rows":[{"kind":"rest","lines":["@eq(n', 1)"]},{"kind":"kept","lines":["m"]}]}`,
+		},
+		"only kept variables": {
+			frame: Frame{Unchanged: []string{"m"}},
+			want:  `{"unchanged":["m"],"rows":[{"kind":"kept","lines":["m"]}]}`,
+		},
+		"nothing": {
+			frame: Frame{},
+			want:  `{"rows":[{"kind":"rest"}]}`,
+		},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			got, err := json.Marshal(tt.frame)
 
-	// Execute
-	got, err := json.Marshal(f)
-
-	// Assert
-	if err != nil {
-		t.Fatal(err)
-	}
-	var decoded struct {
-		Rows []struct {
-			Kind  string   `json:"kind"`
-			Lines []string `json:"lines"`
-		} `json:"rows"`
-	}
-	if err := json.Unmarshal(got, &decoded); err != nil {
-		t.Fatal(err)
-	}
-	want := []struct {
-		Kind  string   `json:"kind"`
-		Lines []string `json:"lines"`
-	}{{Kind: "rest", Lines: []string{"@eq(n', 1)"}}, {Kind: "kept", Lines: []string{"m"}}}
-	if diff := cmp.Diff(want, decoded.Rows); diff != "" {
-		t.Errorf("rows mismatch (-want +got):\n%s\nin %s", diff, got)
-	}
-}
-
-func TestFrameShouldBeWrittenInJSONByItsLinesAloneWithoutTheTextOfItsRest(t *testing.T) {
-	// Setup
-	f := Frame{RestLines: []string{"@eq(n', 1)"}, Unchanged: []string{"m"}}
-
-	// Execute
-	got, err := json.Marshal(f)
-
-	// Assert
-	if err != nil {
-		t.Fatal(err)
-	}
-	var fields map[string]json.RawMessage
-	if err := json.Unmarshal(got, &fields); err != nil {
-		t.Fatal(err)
-	}
-	if _, ok := fields["rest"]; ok {
-		t.Errorf("the frame is written with the text of its rest: %s", got)
+			// Assert
+			if err != nil {
+				t.Fatal(err)
+			}
+			var gotFields, wantFields any
+			if err := json.Unmarshal(got, &gotFields); err != nil {
+				t.Fatal(err)
+			}
+			if err := json.Unmarshal([]byte(tt.want), &wantFields); err != nil {
+				t.Fatal(err)
+			}
+			if diff := cmp.Diff(wantFields, gotFields); diff != "" {
+				t.Errorf("JSON of the frame mismatch (-want +got):\n%s", diff)
+			}
+		})
 	}
 }
