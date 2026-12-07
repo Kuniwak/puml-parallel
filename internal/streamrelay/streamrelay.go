@@ -9,6 +9,7 @@ import (
 	"net"
 	"os/exec"
 	"strconv"
+	"time"
 )
 
 // Run starts cmd with variable set to the port of 127.0.0.1 it listens on,
@@ -29,21 +30,33 @@ func Run(cmd *exec.Cmd, variable string, stdin io.Reader, stdout io.Writer) (int
 	}
 	exited := make(chan error, 1)
 	go func() { exited <- cmd.Wait() }()
-	accepted := make(chan net.Conn, 1)
+	type accept struct {
+		conn net.Conn
+		err  error
+	}
+	accepted := make(chan accept, 1)
 	go func() {
-		if conn, err := listener.Accept(); err == nil {
-			accepted <- conn
-		}
+		conn, err := listener.Accept()
+		accepted <- accept{conn, err}
 	}()
+	var a accept
 	select {
-	case conn := <-accepted:
-		Serve(conn.(*net.TCPConn), stdin, stdout)
-		status, err := ExitStatus(<-exited)
-		return status, true, err
+	case a = <-accepted:
 	case err := <-exited:
-		status, err := ExitStatus(err)
+		// The program may have connected before it ended, its connection
+		// waiting to be accepted: Accept is made to take it if so, and to
+		// give up at once otherwise.
+		_ = listener.(*net.TCPListener).SetDeadline(time.Now())
+		a = <-accepted
+		exited <- err
+	}
+	if a.err != nil {
+		status, err := ExitStatus(<-exited)
 		return status, false, err
 	}
+	Serve(a.conn.(*net.TCPConn), stdin, stdout)
+	status, err := ExitStatus(<-exited)
+	return status, true, err
 }
 
 // Serve copies stdin to conn, closing conn's writing side at the end of
