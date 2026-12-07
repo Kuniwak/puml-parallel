@@ -95,8 +95,7 @@ func TestProseOfGivesTheClausesOfTheOtherVersionByEdge(t *testing.T) {
 				{Guard: spelledOf("the tray is empty", "the tray is empty"), Post: spelledOf("the paper stays", "the paper stays")},
 			},
 		},
-		Ends: map[string][]animation.Spelled{"stopped": {spelledOf("(none)")}},
-		And:  "and",
+		And: "and",
 	}
 	if diff := cmp.Diff(want, got); diff != "" {
 		t.Errorf("ProseOf mismatch (-want +got):\n%s", diff)

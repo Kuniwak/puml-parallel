@@ -549,7 +549,7 @@ s0 --> [*]
 	}
 	ended := "Ended: the run terminates at Idle. Jump to a history entry (j INDEX) to go on.\n"
 	for _, want := range []string{
-		"Ends:\n  [0] end the run\n      Guard: (none)\n",
+		"Ends:\n  [0] end the run\n",
 		"Error: Index out of range\n",
 		ended,
 		"Error: the run has ended; jump to a history entry (j INDEX) to go on\n",
@@ -561,7 +561,7 @@ s0 --> [*]
 	if n := strings.Count(out, ended); n != 2 {
 		t.Errorf("stdout shows the end %d times, want 2 (after e, after l):\n%s", n, out)
 	}
-	if !strings.HasSuffix(out, "Ends:\n  [0] end the run\n      Guard: (none)\n\ncommand> ") {
+	if !strings.HasSuffix(out, "Ends:\n  [0] end the run\n\ncommand> ") {
 		t.Errorf("stdout does not end at the state jumped to:\n%s", out)
 	}
 }

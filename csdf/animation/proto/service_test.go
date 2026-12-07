@@ -677,10 +677,10 @@ func TestHandleEndEndsTheRunAtAnEndEdge(t *testing.T) {
 	again := service.Handle(Request{Command: CommandEnd, Session: id, Index: intPtr(0)})
 
 	// Assert
-	if strings.Contains(read.Output, "Deadlock") || !strings.Contains(read.Output, "Ends:\n  [0] end the run\n      Guard: (none)\n") {
+	if strings.Contains(read.Output, "Deadlock") || !strings.Contains(read.Output, "Ends:\n  [0] end the run\n") {
 		t.Errorf("read output = %q, want the end edge and no deadlock", read.Output)
 	}
-	if diff := cmp.Diff([]End{{Index: 0, Guard: "(none)"}}, decodeView(t, read).Ends); diff != "" {
+	if diff := cmp.Diff([]End{{Index: 0}}, decodeView(t, read).Ends); diff != "" {
 		t.Errorf("ends mismatch (-want +got):\n%s", diff)
 	}
 	if !ended.OK || decodeView(t, ended).Mode != "ended" || !strings.Contains(ended.Output, "Ended: the run terminates at Idle.") {

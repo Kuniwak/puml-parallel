@@ -38,14 +38,6 @@
       return prose ? ((prose.edges || {})[src] || [])[index] || null : null;
     }
 
-    // proseOfEnd is the guard the prose version writes of the index-th end
-    // edge out of the state src, or null.
-    function proseOfEnd(src: string, index: number): ProseClauses | null {
-      const prose = shownProse();
-      const guard = prose ? ((prose.ends || {})[src] || [])[index] : undefined;
-      return guard === undefined ? null : { guard };
-    }
-
     // proseOfPending is the clauses the prose version writes of the edge a
     // value prompt follows, or null.
     function proseOfPending(pending: Pending): ProseClauses | null {
@@ -184,7 +176,7 @@
       return (state.values || []).map((v) => v.name);
     }
 
-    return { clause, shownProse, proseOfEdge, proseOfEnd, proseOfPending, clauseRows, namesOf, markingOf, origin, markedLines, markedName, markedNames, formalClauses, stateVars };
+    return { clause, shownProse, proseOfEdge, proseOfPending, clauseRows, namesOf, markingOf, origin, markedLines, markedName, markedNames, formalClauses, stateVars };
   }
 
   ns.createClauses = createClauses;

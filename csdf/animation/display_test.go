@@ -53,7 +53,6 @@ func TestDisplayOfShouldWriteEachClauseBackAConjunctToALineItsFrameReadFromTheLi
 				{PostFrame: Frame{Unchanged: []string{"x"}}},
 			},
 		},
-		Ends: map[string][][]string{"b": {nil}},
 	}
 	if diff := cmp.Diff(want, got); diff != "" {
 		t.Errorf("DisplayOf() mismatch (-want +got):\n%s", diff)

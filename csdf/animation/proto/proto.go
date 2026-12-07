@@ -125,14 +125,10 @@ type FamilyView struct {
 	Labels    map[string]string   `json:"labels,omitempty"`
 }
 
-// End is one end edge from the current state, which end takes: its guard
-// as Transition writes one.
+// End is one end edge from the current state, which end takes by its
+// index.
 type End struct {
-	Index int    `json:"index"`
-	Guard string `json:"guard"`
-	// GuardLines are Guard a conjunct to a line, each written back as
-	// the diagram spells it (docs/NO_BUILTIN_SYNTAX.md, Display).
-	GuardLines []string `json:"guard_lines,omitempty"`
+	Index int `json:"index"`
 }
 
 // Transition is one selectable outgoing edge from the current state: its

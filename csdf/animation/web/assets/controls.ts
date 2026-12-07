@@ -51,7 +51,6 @@
     const part: Ctx["part"] = (...args) => ctx.part(...args);
     const possible: Ctx["possible"] = (...args) => ctx.possible(...args);
     const proseOfEdge: Ctx["proseOfEdge"] = (...args) => ctx.proseOfEdge(...args);
-    const proseOfEnd: Ctx["proseOfEnd"] = (...args) => ctx.proseOfEnd(...args);
     const proseOfPending: Ctx["proseOfPending"] = (...args) => ctx.proseOfPending(...args);
     const renderDiagram: Ctx["renderDiagram"] = (...args) => ctx.renderDiagram(...args);
     const show: Ctx["show"] = (...args) => ctx.show(...args);
@@ -116,10 +115,7 @@
         for (const end of ends) {
           root.appendChild(el("button", { type: "button", class: "choice", onclick: () => finish(end) }, [
             el("div", { class: "event", text: t("controls.finish") }),
-            clausesList(clauseRows(["guard"], end, proseOfEnd(state.state_id, end.index), markingOf(namesOf(stateVars(state), null)))),
           ]));
-          const formal = formalClauses(["guard"], end, proseOfEnd(state.state_id, end.index));
-          if (formal) root.appendChild(formal);
         }
       }
     }
