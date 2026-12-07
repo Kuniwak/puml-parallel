@@ -61,7 +61,7 @@ func TestCheckGlue(t *testing.T) {
 			Want: &guardtrees.NoBoundariesError{Language: "Go"},
 		},
 		"a glue command is left to Trees to ask": {
-			Glue: csdfbmc.RenderingGlue{Command: csdfbmc.GlueCommand{Evaluator: "glue"}},
+			Glue: csdfbmc.RenderingGlue{Glues: csdfbmc.GivenGlues{Evaluators: map[string]string{"python": "glue"}}},
 		},
 	}
 	for name, tc := range testCases {
@@ -89,7 +89,7 @@ func TestTreesFromGlueRefusesAGlueItCannotAsk(t *testing.T) {
 			WantNoBoundaries: true,
 		},
 		"a glue command that does not start": {
-			Glue: csdfbmc.RenderingGlue{Command: csdfbmc.GlueCommand{Evaluator: "/nonexistent/glue"}},
+			Glue: csdfbmc.RenderingGlue{Glues: csdfbmc.GivenGlues{Evaluators: map[string]string{"python": "/nonexistent/glue"}}},
 		},
 	}
 	for name, tc := range testCases {

@@ -33,7 +33,7 @@ func (g Glue) Require(t testing.TB) {
 // takes it, root being the repository root relative to the test.
 func PythonGlues(root string) []Glue {
 	return []Glue{
-		{Name: "-evaluator", Args: []string{"-evaluator", "sh -c 'cd " + root + " && exec python3 -E -s -B -m csdfbmc.python_glue'"}, NeedsPython: true},
+		{Name: "-evaluator", Args: []string{"-evaluator", "python=sh -c 'cd " + root + " && exec python3 -E -s -B -m csdfbmc.python_glue'"}, NeedsPython: true},
 		{Name: "-evaluator-module", Args: []string{"-evaluator-module", "csdfbmc.python_glue"}, NeedsPython: true},
 	}
 }

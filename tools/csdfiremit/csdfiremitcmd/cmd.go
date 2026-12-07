@@ -13,8 +13,8 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/checks"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/compile"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/tracedir"
+	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/Kuniwak/puml-parallel/v14/version"
 )
@@ -28,8 +28,8 @@ const Summary = "Writes the model of a diagram as source of its glue's language,
 // Options are the command's.
 type Options struct {
 	Common *tools.CommonOptions
-	// Evaluator is the command line of the glue.
-	Evaluator string
+	// Glues are the glues given by -evaluator LANG=CMD.
+	Glues csdfbmc.GivenGlues
 	// Out is the directory the files are written under.
 	Out string
 	// Diagram and Checks are the paths of the diagram and the checks data.
@@ -47,7 +47,7 @@ func NewParseOptionsFunc() cli.ParseOptionsFunc[*Options] {
 		o := &Options{}
 		flags.Usage = func() {
 			w := flags.Output()
-			fmt.Fprintf(w, `Usage: %s [options] -evaluator CMD -o DIR DIAGRAM CHECKS
+			fmt.Fprintf(w, `Usage: %s [options] [-evaluator LANG=CMD]... -o DIR DIAGRAM CHECKS
 
 Writes the model of DIAGRAM, as csdfpromote -format json prints it, with the
 checks data CHECKS (docs/GLUE_COMMANDS.md, Emitted models) under DIR, a
@@ -57,9 +57,11 @@ running a driver that explores it, taking csdfirbmc's options of the
 exploration it supports and printing csdfirbmc's JSON report. The files
 are built with the language's own tools, outside puml-parallel.
 
-CMD is the command line of a glue of the evaluator protocol whose
-language is the one DIAGRAM records and which provides emit; another glue, a
-diagram recording no language, checks data csdfirbmc refuses and a DIR
+The glue of the language DIAGRAM records, of the evaluator protocol
+providing emit, is the one -evaluator gives for it, else csdfglue-LANG on
+the PATH; a DIAGRAM recording no language takes the one glue given. A
+glue given of another language only, a glue whose hello reports another
+language, checks data csdfirbmc refuses and a DIR
 that is not a directory new or empty are refused with exit 2, before the
 glue is started when they can be.
 
@@ -68,13 +70,15 @@ Options:
 			flags.PrintDefaults()
 			fmt.Fprintf(w, `
 Examples:
-  $ %[1]s -evaluator 'csdfglue-go defs.go' -o model printer.json checks.json
+  $ %[1]s -evaluator 'go=csdfglue-go defs.go' -o model printer.json checks.json
   $ (cd model && go build -o check .) && ./model/check --max-states 100000
 `, Name)
 		}
 		var raw tools.CommonRawOptions
 		tools.DeclareCommonOptions(flags, &raw)
-		flags.StringVar(&o.Evaluator, "evaluator", "", "the command line of the glue of the diagram's language, providing emit")
+		flags.Func("evaluator", "LANG=CMD: the command line of the glue of the language LANG the diagram records, providing emit (default: csdfglue-LANG on the PATH)", func(word string) error {
+			return tools.GiveEvaluator(&o.Glues, word)
+		})
 		flags.StringVar(&o.Out, "o", "", "the directory the files are written under, new or empty")
 		if err := flags.Parse(args); err != nil {
 			if errors.Is(err, flag.ErrHelp) {
@@ -91,8 +95,6 @@ Examples:
 			return o, nil
 		}
 		switch {
-		case o.Evaluator == "":
-			return nil, errors.New("give the glue of the diagram's language by -evaluator CMD")
 		case o.Out == "":
 			return nil, errors.New("give the directory the files are written under by -o DIR")
 		case flags.NArg() != 2:
@@ -139,27 +141,16 @@ func emit(opts *Options, inout *cli.ProcInout) error {
 	if err := tracedir.NewOrEmpty(opts.Out); err != nil {
 		return fmt.Errorf("-o %w", err)
 	}
-	c, err := glue.StartCommandLine(opts.Evaluator, inout.Stderr)
-	if err != nil {
-		return fmt.Errorf("-evaluator: %w", err)
-	}
-	files, err := emitted(c, d.Language, diagram, checksData)
+	c, closeGlue, err := csdfbmc.SoleClientOf(opts.Glues, d.Language, inout.Env, inout.Stderr)
 	if err != nil {
 		return err
 	}
-	return compile.WriteFiles(opts.Out, files)
-}
-
-// emitted are the files the glue c emits of diagram and checksData, the
-// diagram recording the language recorded, nil for none, which c reads
-// (core.ResolveLanguage); c is closed.
-func emitted(c *glue.Client, recorded *core.Language, diagram, checksData []byte) (map[string][]byte, error) {
-	if _, err := core.ResolveLanguage(recorded, c.Language()); err != nil {
-		return nil, errors.Join(err, c.Close())
-	}
 	files, err := c.Emit(diagram, checksData)
 	if err != nil {
-		return nil, errors.Join(err, c.Close())
+		return errors.Join(err, closeGlue())
 	}
-	return files, c.Close()
+	if err := closeGlue(); err != nil {
+		return err
+	}
+	return compile.WriteFiles(opts.Out, files)
 }

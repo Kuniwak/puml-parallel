@@ -6,6 +6,8 @@ import (
 	"io"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/gomarkers"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/rendering"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/rewrite"
@@ -58,71 +60,153 @@ func StartGlue(g GlueCommand, env func(string) string, stderr io.Writer) (*glue.
 	return c, nil
 }
 
-// RenderingGlue names the glue a composing tool reads and spells
-// constructs through (docs/NO_BUILTIN_SYNTAX.md): Go the Go glue, its
-// static table in-process, or Command a glue of the evaluator protocol
-// providing rendering; naming neither, none.
+// RenderingGlue names the glues a tool reading and writing constructs
+// through one glue chooses from (docs/NO_BUILTIN_SYNTAX.md): Go the Go
+// glue, its static table in-process, until #431 removes -evaluator-go;
+// else the glue of the language the diagram records among Glues, else its
+// default (LanguageGlues).
 type RenderingGlue struct {
-	Go      bool
-	Command GlueCommand
+	Go    bool
+	Glues GivenGlues
 }
 
 // Given says whether r names a glue.
-func (r RenderingGlue) Given() bool { return r.Go || r.Command.Given() }
+func (r RenderingGlue) Given() bool { return r.Go || r.Glues.Given() }
 
-// Rewrite is source rewritten through the rendering of the glue r names
-// (rewrite.Rewrite): the Go glue's table in-process, or a glue command
-// started as StartGlue starts it. No glue, one that does not start or
-// provides no rendering, and a diagram it cannot rewrite are a
-// *rendering.Error.
+// Rewrite is source rewritten through the rendering of the glue of the
+// language it records (rewrite.Rewrite), or, recording none, of the one
+// glue given: the Go glue's table in-process, or a glue started as
+// LanguageGlues starts it. No glue, more than one for a diagram recording
+// no language, one that does not start or provides no rendering, and a
+// diagram it cannot rewrite are a *rendering.Error.
 func Rewrite(r RenderingGlue, env func(string) string, stderr io.Writer, source string) (string, error) {
 	if r.Go {
 		return rewrite.Rewrite(source, gomarkers.Glue{}, gomarkers.Reads)
 	}
-	if !r.Command.Given() {
-		return "", &rendering.Error{Err: errors.New("-rewrite needs a glue providing rendering: give -evaluator-go, -evaluator or -evaluator-module")}
-	}
-	client, err := StartGlue(r.Command, env, stderr)
+	language, err := rewrite.RecordedLanguage(source)
 	if err != nil {
 		return "", &rendering.Error{Err: err}
 	}
-	defer client.Close()
-	g, err := client.Rendering()
+	glues := NewLanguageGlues(r.Glues, env, stderr)
+	defer glues.Close()
+	g, err := renderingOf(glues, r.Glues, language)
 	if err != nil {
 		return "", &rendering.Error{Err: err}
 	}
 	return rewrite.Rewrite(source, g, g.Reads())
 }
 
-// Rendering is the rendering of the glue r names: the Go glue's table
-// in-process, or the glue command started as StartGlue starts it; close
-// ends the glue. r naming no glue, or one providing no rendering, is an
-// error.
-func Rendering(r RenderingGlue, env func(string) string, stderr io.Writer) (g rendering.Glue, close func() error, err error) {
-	switch {
-	case r.Go:
-		return gomarkers.Glue{}, func() error { return nil }, nil
-	case r.Command.Given():
-		client, err := StartGlue(r.Command, env, stderr)
-		if err != nil {
-			return nil, nil, err
-		}
-		g, err := client.Rendering()
-		if err != nil {
-			client.Close()
-			return nil, nil, err
-		}
-		return g, client.Close, nil
+// renderingOf is the rendering of the glue of language among glues, or,
+// language "", of the one glue given (clientOf).
+func renderingOf(glues *LanguageGlues, given GivenGlues, language string) (glue.Rendering, error) {
+	c, err := clientOf(glues, given, language)
+	if err != nil {
+		return glue.Rendering{}, err
 	}
-	return nil, nil, errors.New("rendering needs a glue providing the service rendering: give -evaluator-go, -evaluator or -evaluator-module")
+	return c.Rendering()
 }
 
-// Composing is how a tool composes through the glue r names, its
-// rendering as Rendering gives it; close ends the glue.
-func Composing(r RenderingGlue, env func(string) string, stderr io.Writer) (c rendering.Composing, close func() error, err error) {
-	g, close, err := Rendering(r, env, stderr)
-	if err != nil {
-		return rendering.Composing{}, nil, err
+// clientOf is the glue of language among glues, or, language "", that of
+// a diagram recording no language: the one glue given.
+func clientOf(glues *LanguageGlues, given GivenGlues, language string) (*glue.Client, error) {
+	if language != "" {
+		return glues.Of(language)
 	}
-	return rendering.ComposingWith(g), close, nil
+	one, err := given.only()
+	if errors.Is(err, errUnnamedOnly) {
+		return glues.startModule()
+	}
+	if err != nil {
+		return nil, err
+	}
+	return glues.Of(one)
+}
+
+// ClientOf is the glue of language among those r names, not the Go glue's
+// table, or, language "", the one glue given (RenderingGlue), started as
+// LanguageGlues starts it; close ends it.
+func ClientOf(r RenderingGlue, language string, env func(string) string, stderr io.Writer) (c *glue.Client, close func() error, err error) {
+	glues := NewLanguageGlues(r.Glues, env, stderr)
+	c, err = clientOf(glues, r.Glues, language)
+	if err != nil {
+		return nil, nil, errors.Join(err, glues.Close())
+	}
+	return c, glues.Close, nil
+}
+
+// Composing is how a tool composes through the glue of the language its
+// operands record, among those r names (RenderingGlue), each started when
+// first needed; close ends them. Operands recording no language are
+// composed through the one glue given.
+func Composing(r RenderingGlue, env func(string) string, stderr io.Writer) (c rendering.Composing, close func() error, err error) {
+	if r.Go {
+		return rendering.ComposingWith(gomarkers.Glue{}), func() error { return nil }, nil
+	}
+	glues := NewLanguageGlues(r.Glues, env, stderr)
+	composingOf := func(l *core.Language) (rendering.Composing, error) {
+		name := ""
+		if l != nil {
+			name = l.Name
+		}
+		g, err := renderingOf(glues, r.Glues, name)
+		if err != nil {
+			return rendering.Composing{}, &rendering.Error{Err: err}
+		}
+		return rendering.ComposingWith(g), nil
+	}
+	return rendering.Composing{
+		Lift: func(f clause.And, role core.Role, recorded *core.Language) (clause.And, error) {
+			c, err := composingOf(recorded)
+			if err != nil {
+				return clause.And{}, err
+			}
+			return c.Lift(f, role, recorded)
+		},
+		Language: func(ds []*core.Diagram) (*core.Language, error) {
+			var recorded *core.Language
+			for _, d := range ds {
+				if d.Language != nil {
+					recorded = d.Language
+					break
+				}
+			}
+			c, err := composingOf(recorded)
+			if err != nil {
+				return nil, err
+			}
+			return c.Language(ds)
+		},
+		Write: func(d *core.Diagram, l *core.Language) (*core.Diagram, error) {
+			c, err := composingOf(l)
+			if err != nil {
+				return nil, err
+			}
+			return c.Write(d, l)
+		},
+		WriteJSON: func(raw []byte) ([]byte, error) { return raw, nil },
+	}, glues.Close, nil
+}
+
+// SoleClientOf is the glue of a tool reading one diagram, recording the
+// language recorded, nil for none, through one glue: that of its language
+// among given, else csdfglue-LANG on the PATH, or, recording none, the one
+// glue given (ClientOf). Glues given of other languages only are refused:
+// none of them would be used. The glue started reports the language the
+// diagram records (core.ResolveLanguage); close ends it.
+func SoleClientOf(given GivenGlues, recorded *core.Language, env func(string) string, stderr io.Writer) (c *glue.Client, close func() error, err error) {
+	language := ""
+	if recorded != nil {
+		language = recorded.Name
+	}
+	if err := given.covers(language); err != nil {
+		return nil, nil, err
+	}
+	c, close, err = ClientOf(RenderingGlue{Glues: given}, language, env, stderr)
+	if err != nil {
+		return nil, nil, err
+	}
+	if _, err := core.ResolveLanguage(recorded, c.Language()); err != nil {
+		return nil, nil, errors.Join(err, close())
+	}
+	return c, close, nil
 }

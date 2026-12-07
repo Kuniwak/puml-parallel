@@ -3,6 +3,7 @@ package tools
 import (
 	"errors"
 	"flag"
+	"fmt"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/bmc"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/cliflag"
@@ -80,12 +81,16 @@ func CheckerOf(checks string, env []bmc.Binding, g csdfbmc.RenderingGlue) (bmc.C
 	switch {
 	case checks != "" && g.Go:
 		return bmc.Checker{}, ErrChecksNeedGlueCommand
-	case checks != "" && !g.Command.Given():
-		return bmc.Checker{}, ErrChecksNeedGlue
 	case len(env) > 0 && checks == "":
 		return bmc.Checker{}, ErrEnvNeedsChecks
+	case checks == "":
+		return bmc.Checker{}, nil
 	}
-	return bmc.Checker{Checks: checks, Evaluator: g.Command.Evaluator, EvaluatorModule: g.Command.EvaluatorModule, Python: g.Command.Python, Env: env}, nil
+	command, err := g.Glues.Only()
+	if err != nil {
+		return bmc.Checker{}, fmt.Errorf("%w: %w", ErrChecksNeedGlue, err)
+	}
+	return bmc.Checker{Checks: checks, Evaluator: command.Evaluator, EvaluatorModule: command.EvaluatorModule, Python: command.Python, Env: env}, nil
 }
 
 // GlueCheckerRawOptions are the options of a REPL tool's glue and checker

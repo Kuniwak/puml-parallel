@@ -12,6 +12,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/leanglue/leangluetest"
 	"github.com/Kuniwak/puml-parallel/v14/internal/diagramtest"
+	"github.com/Kuniwak/puml-parallel/v14/tools/gluetest"
 )
 
 // lintHeader is what csdflint prints when it finds nothing.
@@ -21,6 +22,10 @@ var (
 	languageLine        = regexp.MustCompile(`(?m)^' CSDF-LANGUAGE (\S+)`)
 	representationsLine = regexp.MustCompile(`(?m)^' CSDF-REPRESENTATIONS (.+)$`)
 )
+
+// goGlue is the path of csdfglue-go, built, which TestExamplesAreLintClean
+// lints a diagram recording go through.
+var goGlue string
 
 // recordedLanguage is the language a diagram records, or "" for none.
 func recordedLanguage(src string) string {
@@ -51,12 +56,13 @@ func fileExists(path string) bool {
 // language, nil for a language read without a glue module. No rule of
 // csdflint evaluates an atom; only atom-not-in-language consults a glue,
 // asking it without values whether it reads each atom (csdf/lint). A
-// diagram recording go is linted without it, since csdflint takes
-// -evaluator-go for -rewrite only, and one recording no language has no
-// glue to ask; the lean representation is linted through the Lean glue
-// (leanGlue).
+// diagram recording go is linted through csdfglue-go, built (goGlue), one
+// recording no language has no glue to ask, and the lean representation is
+// linted through the Lean glue (leanGlue).
 func moduleGlue(language, defs string) []string {
 	switch language {
+	case "go":
+		return []string{"-evaluator", "go=" + goGlue}
 	case "python":
 		module := "csdfbmc.python_glue"
 		if defs != "" {
@@ -78,9 +84,9 @@ func leanGlue(t *testing.T, path string) []string {
 	glue := leangluetest.Glue(t)
 	stem := strings.ToLower(strings.TrimSuffix(filepath.Base(path), ".puml"))
 	if defs := filepath.Join(filepath.Dir(path), stem+"_defs.lean"); fileExists(defs) {
-		return []string{"-evaluator", glue + " " + defs}
+		return []string{"-evaluator", "lean=" + glue + " " + defs}
 	}
-	return []string{"-evaluator", glue}
+	return []string{"-evaluator", "lean=" + glue}
 }
 
 // promoteGlue are the arguments csdfpromote, which requires a glue, is
@@ -194,6 +200,7 @@ var notYetLintable = map[string]string{}
 // their own; an expansion is not linted, since its self-loops are there by
 // construction, and a recorded expansion (*.expanded.puml) is skipped.
 func TestExamplesAreLintClean(t *testing.T) {
+	goGlue = gluetest.BuiltGoGlue(t)
 	var paths []string
 	err := filepath.WalkDir(".", func(path string, d fs.DirEntry, err error) error {
 		if err != nil {

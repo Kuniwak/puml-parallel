@@ -2,6 +2,7 @@ package csdflintcmd_test
 
 import (
 	"fmt"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -12,6 +13,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/lintreport"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdflint/csdflintcmd"
+	"github.com/Kuniwak/puml-parallel/v14/tools/gluetest"
 	"github.com/google/go-cmp/cmp"
 )
 
@@ -21,9 +23,19 @@ func run(args ...string) (int, *cli.ProcInoutSpy) {
 	return cmdFunc(args, spy.New()), spy
 }
 
+// runWithGoGlue runs csdflint on args with csdfglue-go, built, on the
+// PATH, the default glue of a file recording go.
+func runWithGoGlue(t *testing.T, args ...string) (int, *cli.ProcInoutSpy) {
+	t.Helper()
+	cmdFunc := tools.NewCommandFunc(csdflintcmd.NewParseOptionsFunc(), csdflintcmd.NewMainFunc())
+	spy := cli.SpyProcInout()
+	spy.Env = map[string]string{"PATH": filepath.Dir(gluetest.BuiltGoGlue(t))}
+	return cmdFunc(args, spy.New()), spy
+}
+
 func TestNewMainFuncWritesOnlyTheHeaderForACleanDiagram(t *testing.T) {
 	// Execute
-	exitStatus, spy := run(filepath.Join("testdata", "clean.puml"))
+	exitStatus, spy := runWithGoGlue(t, filepath.Join("testdata", "clean.puml"))
 
 	// Assert
 	if exitStatus != 0 {
@@ -42,7 +54,7 @@ func TestNewMainFuncLeavesATauSelfTransitionToCsdflivelockfree(t *testing.T) {
 	path := filepath.Join("testdata", "selfloop.puml")
 
 	// Execute
-	exitStatus, spy := run(path)
+	exitStatus, spy := runWithGoGlue(t, path)
 
 	// Assert: neither a warning nor a hint is a failure.
 	if exitStatus != 0 {
@@ -176,7 +188,7 @@ func TestNewMainFuncReportsTheAtomsTheGlueDoesNotRead(t *testing.T) {
 	path := filepath.Join("testdata", "atoms.puml")
 
 	// Execute
-	exitStatus, spy := run("-evaluator", pythonGlue(t), path)
+	exitStatus, spy := run("-evaluator", "python="+pythonGlue(t), path)
 
 	// Assert
 	if exitStatus != 1 {
@@ -215,7 +227,7 @@ func TestNewMainFuncSaysTheAtomsAreNotCheckedOfAGlueThatDoesNotAnswerLint(t *tes
 		Language string
 	}{
 		"a glue command that does not answer lint": {
-			Args:     []string{"-evaluator", `sh -c 'read line; echo "{\"language\": \"fake\", \"protocol\": 3}"; cat > /dev/null'`},
+			Args:     []string{"-evaluator", `fake=sh -c 'read line; echo "{\"language\": \"fake\", \"protocol\": 3}"; cat > /dev/null'`},
 			Language: "fake",
 		},
 		"the Go glue": {Args: []string{"-evaluator-go"}, Language: "go"},
@@ -254,7 +266,7 @@ func TestNewMainFuncFailsWithTwoOnAGlueItCannotUse(t *testing.T) {
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			exitStatus, spy := run("-evaluator", tc.Evaluator, filepath.Join("testdata", "atoms.puml"))
+			exitStatus, spy := run("-evaluator", "fake="+tc.Evaluator, filepath.Join("testdata", "atoms.puml"))
 
 			// Assert
 			if exitStatus != 2 {
@@ -387,6 +399,42 @@ func TestNewMainFuncWritesThePostAndItsAnyValueAsTheDiagramSpellsThem(t *testing
 			}
 			if !strings.Contains(spy.Stdout.String(), testCase.Want) {
 				t.Errorf("want %q in\n%s", testCase.Want, spy.Stdout.String())
+			}
+		})
+	}
+}
+
+// With no glue given, the atoms are checked through the default glue of the
+// language the file records, csdfglue-LANG on the PATH, and said not to be
+// checked when there is none: one run lints everything it can.
+func TestNewMainFuncChecksTheAtomsThroughTheDefaultGlueOfTheLanguageRecorded(t *testing.T) {
+	// Setup
+	bin := t.TempDir()
+	glue := filepath.Join(bin, "csdfglue-go")
+	if err := os.WriteFile(glue, []byte("#!/bin/sh\nread line; echo '{\"language\": \"go\", \"protocol\": 3}'; cat > /dev/null\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	testCases := map[string]struct {
+		Path, Because string
+	}{
+		"the default glue on the PATH": {Path: bin, Because: "the go glue does not answer lint"},
+		"none on the PATH":             {Path: t.TempDir(), Because: "csdfglue-go is not on the PATH"},
+	}
+	for name, tc := range testCases {
+		t.Run(name, func(t *testing.T) {
+			cmdFunc := tools.NewCommandFunc(csdflintcmd.NewParseOptionsFunc(), csdflintcmd.NewMainFunc())
+			spy := cli.SpyProcInout()
+			spy.Env = map[string]string{"PATH": tc.Path}
+
+			// Execute
+			exitStatus := cmdFunc([]string{filepath.Join("testdata", "recorded.puml")}, spy.New())
+
+			// Assert
+			if exitStatus != 0 {
+				t.Errorf("want 0, got %d; stderr %q", exitStatus, spy.Stderr.String())
+			}
+			if !strings.Contains(spy.Stdout.String(), "atom-language-unchecked\tHINT\tThe atoms are not checked against the go language: ") || !strings.Contains(spy.Stdout.String(), tc.Because) {
+				t.Errorf("want the atoms said unchecked because %q, got %q", tc.Because, spy.Stdout.String())
 			}
 		})
 	}

@@ -8,6 +8,8 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"sort"
+	"strings"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
 )
@@ -109,7 +111,7 @@ func (g *LanguageGlues) startDefault(language string) (*glue.Client, error) {
 	name := "csdfglue-" + language
 	path, err := lookPath(name, g.env("PATH"))
 	if err != nil {
-		return nil, fmt.Errorf("no glue given reports the language %s, and %w", language, err)
+		return nil, &GlueNotFoundError{Err: fmt.Errorf("no glue given reports the language %s, and %w", language, err)}
 	}
 	cmd := exec.Command(path)
 	cmd.Stderr = g.stderr
@@ -162,7 +164,80 @@ type GivenGlues struct {
 	Unnamed string
 }
 
+// errUnnamedOnly says the one glue given names no language: the
+// -evaluator-module, or the -evaluator CMD of a tool not yet taking
+// LANG=CMD, until #431.
+var errUnnamedOnly = errors.New("the one glue given names no language")
+
+// only is the language of the one glue g gives, refusing none or more
+// than one: the glue of a diagram recording no language.
+func (g GivenGlues) only() (string, error) {
+	if len(g.Evaluators) == 1 && g.EvaluatorModule == "" && g.Unnamed == "" {
+		for lang := range g.Evaluators {
+			return lang, nil
+		}
+	}
+	if len(g.Evaluators) == 0 && (g.EvaluatorModule != "" || g.Unnamed != "") {
+		return "", errUnnamedOnly
+	}
+	if len(g.Evaluators) == 0 {
+		return "", &GlueNotFoundError{Err: errors.New("the diagram records no language, and not one glue is given to read it in: give one glue, or record the language (csdflint -rewrite)")}
+	}
+	return "", errors.New("the diagram records no language, and more than one glue is given to read it in: give one glue, or record the language (csdflint -rewrite)")
+}
+
+// Only is the one glue g gives, refusing none or more than one: the glue
+// csdfirbmc reads every clause through, until it takes --evaluator
+// LANG=CMD.
+func (g GivenGlues) Only() (GlueCommand, error) {
+	given := len(g.Evaluators)
+	if g.EvaluatorModule != "" {
+		given++
+	}
+	if g.Unnamed != "" {
+		given++
+	}
+	if given != 1 {
+		return GlueCommand{}, fmt.Errorf("%d glues are given, not one", given)
+	}
+	for _, line := range g.Evaluators {
+		return GlueCommand{Evaluator: line}, nil
+	}
+	return GlueCommand{Evaluator: g.Unnamed, EvaluatorModule: g.EvaluatorModule, Python: g.Python}, nil
+}
+
+// Given says whether g gives a glue.
+func (g GivenGlues) Given() bool {
+	return len(g.Evaluators) > 0 || g.EvaluatorModule != "" || g.Unnamed != ""
+}
+
 // Alone are the glues given of c alone.
 func (c GlueCommand) Alone() GivenGlues {
 	return GivenGlues{EvaluatorModule: c.EvaluatorModule, Python: c.Python, Unnamed: c.Evaluator}
 }
+
+// covers refuses glues g gives, all named, none of language: a tool
+// reading one diagram of language would use none of them.
+func (g GivenGlues) covers(language string) error {
+	if language == "" || len(g.Evaluators) == 0 || g.EvaluatorModule != "" || g.Unnamed != "" {
+		return nil
+	}
+	if _, ok := g.Evaluators[language]; ok {
+		return nil
+	}
+	langs := make([]string, 0, len(g.Evaluators))
+	for l := range g.Evaluators {
+		langs = append(langs, l)
+	}
+	sort.Strings(langs)
+	return fmt.Errorf("the diagram records the language %s, but the glue given reads %s", language, strings.Join(langs, ", "))
+}
+
+// GlueNotFoundError says no glue is found of a diagram: none of its
+// language is given or on the PATH, or it records none and none is given.
+// A glue found but not starting, or not of the language, is no such error.
+type GlueNotFoundError struct{ Err error }
+
+func (e *GlueNotFoundError) Error() string { return e.Err.Error() }
+
+func (e *GlueNotFoundError) Unwrap() error { return e.Err }
