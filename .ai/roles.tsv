@@ -33,7 +33,6 @@ csdf/bmc/gosymmetry	analysis of Go source deciding whether it tells apart IDs th
 csdf/bmc/inprocess	explore.Side answered in-process by a compiled Go glue
 csdf/bmc/isabelleglue	Isabelle/ML proof glue run in isabelle ML_process over a loopback socket
 csdf/bmc/isabelleglue/isabellegluetest	builder and locator of the Isabelle glue's command for tests
-csdf/bmc/isabelleglue/isabellegluetest/glue	main of the Isabelle glue's command the tests run
 csdf/bmc/leanglue	Lean 4 proof glue built by lake, run by csdfglue-lean
 csdf/bmc/leanglue/leangluetest	locator of the built Lean glue for tests
 csdf/bmc/model	state-transition model of a diagram as the emitted-model drivers read it

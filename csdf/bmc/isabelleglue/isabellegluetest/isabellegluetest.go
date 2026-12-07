@@ -1,6 +1,6 @@
 // Package isabellegluetest gives a test the Isabelle glue
-// (csdf/bmc/isabelleglue) as a command, built once by go build from
-// isabellegluetest/glue.
+// (csdf/bmc/isabelleglue) as the command users run, csdfglue-isabelle,
+// built once by go build.
 package isabellegluetest
 
 import (
@@ -60,6 +60,9 @@ func Require(t testing.TB) string {
 	return path
 }
 
+// command is the package of the command Glue builds.
+const command = "github.com/Kuniwak/puml-parallel/v14/tools/csdfglue-isabelle"
+
 func build() (string, error) {
 	var err error
 	dir, err = os.MkdirTemp("", "isabellegluetest")
@@ -68,8 +71,8 @@ func build() (string, error) {
 	}
 	_, here, _, _ := runtime.Caller(0)
 	out := filepath.Join(dir, "glue")
-	cmd := exec.Command("go", "build", "-o", out, ".")
-	cmd.Dir = filepath.Join(filepath.Dir(here), "glue")
+	cmd := exec.Command("go", "build", "-o", out, command)
+	cmd.Dir = filepath.Dir(here)
 	if msg, err := cmd.CombinedOutput(); err != nil {
 		return "", fmt.Errorf("go build: %w\n%s", err, msg)
 	}
