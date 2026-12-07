@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/lts"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/ltsrefine"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/types"
 )
 
@@ -22,7 +23,7 @@ func TestExpandRangesOverTheDeclaredTypes(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := handLTS(tr{0, lts.Tau, 1}, tr{1, "put.0", 1}, tr{1, "put.1", 2}, tr{2, "put.0", 1}, tr{2, "put.1", 2})
-	if !lts.StableFailuresEqual(got, want) {
+	if !ltsrefine.StableFailuresEqual(got, want) {
 		t.Errorf("not stable-failures equivalent:\ngot  %#v\nwant %#v", got.Trans, want.Trans)
 	}
 }

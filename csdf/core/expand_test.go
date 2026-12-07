@@ -6,6 +6,7 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/lts"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/ltsrefine"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/types"
 )
 
@@ -60,7 +61,7 @@ func TestExpandWalksTheValues(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !lts.StableFailuresEqual(got, want) {
+	if !ltsrefine.StableFailuresEqual(got, want) {
 		t.Errorf("not stable-failures equivalent: %#v", got.Trans)
 	}
 }
@@ -176,7 +177,7 @@ func TestExpandTerminatesByAnEndEdgeWhoseGuardHolds(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !lts.StableFailuresEqual(got, want) {
+	if !ltsrefine.StableFailuresEqual(got, want) {
 		t.Errorf("not stable-failures equivalent: %#v", got.Trans)
 	}
 }

@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/lts"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/ltsrefine"
 )
 
 // toLTS is l as csdf/lts has it, whose τ and ✓ Label.String writes.
@@ -52,10 +53,10 @@ func TestExploreKeepsTheLawsOfCSP(t *testing.T) {
 			l, r := toLTS(explore(t, script, "L")), toLTS(explore(t, script, "R"))
 
 			// Verify
-			if !lts.TracesRefines(l, r) || !lts.TracesRefines(r, l) {
+			if !ltsrefine.TracesRefines(l, r) || !ltsrefine.TracesRefines(r, l) {
 				t.Errorf("the traces of %s and of %s differ", tt.lhs, tt.rhs)
 			}
-			if got := lts.StableFailuresEqual(l, r); got == tt.failuresDiffer {
+			if got := ltsrefine.StableFailuresEqual(l, r); got == tt.failuresDiffer {
 				t.Errorf("StableFailuresEqual(%s, %s) = %v, want %v", tt.lhs, tt.rhs, got, !tt.failuresDiffer)
 			}
 		})

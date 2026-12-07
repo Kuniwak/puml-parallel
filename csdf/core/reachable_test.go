@@ -5,7 +5,7 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
-	"github.com/Kuniwak/puml-parallel/v14/csdf/lts"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/ltsrefine"
 )
 
 func TestReachableKeepsWhatAStepCanReachAndTheMeaning(t *testing.T) {
@@ -45,7 +45,7 @@ func TestReachableKeepsWhatAStepCanReachAndTheMeaning(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !lts.StableFailuresEqual(full, pruned) {
+	if !ltsrefine.StableFailuresEqual(full, pruned) {
 		t.Error("the meaning changed")
 	}
 }

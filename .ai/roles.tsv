@@ -59,7 +59,8 @@ csdf/ircover	names a diagram's coverage items, and judges which of them a trace 
 csdf/jsonstrict	strict JSON decoding refusing unknown or duplicate keys
 csdf/lint	checker reporting what is wrong in a Composable State Diagram
 csdf/logic	first-order logic over opaque predicates
-csdf/lts	finite labelled transition systems, and their stable-failures equivalence
+csdf/lts	finite labelled transition systems with the CSP operators on them
+csdf/ltsrefine	comparison of finite labelled transition systems in the CSP traces model or the stable-failures model
 csdf/obligation	proof obligations of a clause-formula diagram as csdf/logic formulas
 csdf/obligationir	prover-neutral proof-obligation IR, and the symbol naming its backends share
 csdf/obligationir/irjson	ir-json backend: the canonical JSON encoding of the obligation IR
