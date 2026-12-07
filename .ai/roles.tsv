@@ -2,48 +2,48 @@
 cli	process I/O abstractions (stdin/stdout/stderr, env, exit status) that make a command function testable
 cover	greedy weighted set cover: picks candidates within a budget that cover the most weight
 csdf	concrete syntax tree of a CSDF diagram, its parser, and the diagram and composition-expression types it yields
-csdf/animation	interactive exploration engine stepping through a CSDF diagram's states, transitions and history
+csdf/animation	interactive exploration engine stepping through the paths of a CSDF diagram
 csdf/animation/bmc	animation.Suggester that asks csdfirbmc next for the values a value prompt admits
 csdf/animation/proto	remote API of animation sessions: message contract, JSONL framing, server handler and client stub
-csdf/animation/web	web page of the spec animator that draws a diagram and drives a session through the proto API
+csdf/animation/web	spec animator web page: a front end of the proto API drawing the diagram explored
 csdf/animation/web/checkerhost	value suggester backed by the checker running inside the page (Python or Go glue in WebAssembly)
 csdf/animation/web/dircache	best-effort keyed on-disk cache of what a source builds
 csdf/animation/web/engine	WebAssembly exploration engine of the web page, answering its requests in the browser
 csdf/animation/web/engineload	source of the page's exploration engine: from a file, embedded, or built by the Go toolchain
 csdf/animation/web/engineload/enginetest	test double for the engine a page test would otherwise build
 csdf/animation/web/scriptload	source of the page's scripts: compiled by tsc or embedded from a release
-csdf/animation/web/tutorial	tutorial page writer: reads a tutorial scenario and writes its chaptered web page
+csdf/animation/web/tutorial	writer of a tutorial web page from its scenario
 csdf/animation/web/webtest	test doubles for compiled page assets, and writer of a tutorial scenario's files
 csdf/bmc/bfs	bounded breadth-first traversal of a model shared by the drivers
 csdf/bmc/check	bounded model checker over any model.Model, folding a BFS into csdfirbmc's result
 csdf/bmc/checks	schema of a Go glue checks module (types, ghosts, invariants, environment, symmetry)
 csdf/bmc/cliflag	parsing of csdfirbmc's command-line flags shared by the Go command lines
-csdf/bmc/compile	build targets and file names for compiling Go glue executables and emitted models
-csdf/bmc/conformance	conformance suite of models and expected reports for the drivers of emitted models
+csdf/bmc/compile	Go build targets of the glue: native checker, evaluator, emitted model
+csdf/bmc/conformance	conformance suite (models with expected reports) of the emitted-model drivers
 csdf/bmc/csdfbuiltin	marker package whose functions the Go glue's markers call
 csdf/bmc/explore	in-process breadth-first walk of a diagram's reachable states, asking a side process about atoms
 csdf/bmc/gluetest	glue conformance runner comparing answers to a request file, and fake glues for tests
 csdf/bmc/gocheck	csdfirbmc's CLI over a walk whose glue side is compiled in
-csdf/bmc/godriver	Go drivers of an emitted model: the bounded checker and the witness search
+csdf/bmc/godriver	Go drivers of an emitted model: the bounded checker, and the witness search
 csdf/bmc/goglue	csdfglue-go: the Go glue speaking the evaluator protocol
 csdf/bmc/gomarkers	markers of the Go glue: constructs spelled as calls of the marker package
 csdf/bmc/gomarkers/gomarkerstest	test fixtures of diagrams spelled by the Go glue's markers
 csdf/bmc/gosymmetry	analysis of Go source deciding whether it tells apart IDs that symmetry reduction would rename
-csdf/bmc/inprocess	explore.Side answered in-process by a compiled Go glue's atoms and checks module
+csdf/bmc/inprocess	explore.Side answered in-process by a compiled Go glue
 csdf/bmc/leanglue	Lean 4 proof glue built by lake, run by csdfglue-lean
 csdf/bmc/leanglue/leangluetest	locator of the built Lean glue for tests
 csdf/bmc/model	state-transition model of a diagram as the emitted-model drivers read it
 csdf/bmc/model/modeltest	control-state-only models for the drivers' tests
-csdf/bmc/nlglue	natural-language glues (ja, en) that render constructs as phrases and lift them back
-csdf/bmc/report	findings of a csdfirbmc walk and their text or JSON report
+csdf/bmc/nlglue	natural-language glues (ja/en) rendering constructs as phrases, lifting them back
+csdf/bmc/report	report of a csdfirbmc walk's findings, in text or JSON
 csdf/bmc/spec	operations an atom, definition or checks module of the Go glue is written with
 csdf/bmc/value	values of the bounded model checker
 csdf/bmc/witness	search of a model for shortest witness traces of coverage items
 csdf/clause	internal representation of a clause: a logical skeleton over atoms
 csdf/composition	runs the composing tools' steps through a glue's rendering
-csdf/core	clause-level constructors (composition, hiding, promotion) and their LTS meaning for tests
+csdf/core	clause-level constructors (composition, hiding, promotion), and the LTS expansion their tests check them against
 csdf/core/coretest	builder of diagram JSON for tests from Go values
-csdf/coreio	reader and writer of csdf/core diagrams in .puml syntax
+csdf/coreio	reading/writing csdf/core diagrams in .puml syntax
 csdf/decorate	writer of a diagram's edge labels as Creole for people
 csdf/eventlist	writer of the list of channels or events of diagrams
 csdf/glue	client of the evaluator protocol to a glue run as a command
@@ -53,14 +53,14 @@ csdf/ident	the one identifier rule of CSDF
 csdf/impl/golang	extractor of a Go program from a diagram, a goroutine per process
 csdf/impl/golang/csp	CSP event runtime of the Go programs csdfimpl generates
 csdf/internal/difflib	port of the part of Python's difflib the glues score text with
-csdf/internal/pyvalue	JSON values read, written and printed as Python does
-csdf/ircover	coverage items of a diagram and which a trace covers
-csdf/jsonstrict	strict JSON decoding refusing unknown and duplicate keys
+csdf/internal/pyvalue	JSON values handled (read, written, printed) as Python does
+csdf/ircover	names a diagram's coverage items, and judges which of them a trace covers
+csdf/jsonstrict	strict JSON decoding refusing unknown or duplicate keys
 csdf/lint	checker reporting what is wrong in a Composable State Diagram
 csdf/logic	first-order logic over opaque predicates
-csdf/lts	finite labelled transition systems and stable-failures equivalence
+csdf/lts	finite labelled transition systems, and their stable-failures equivalence
 csdf/obligation	proof obligations of a clause-formula diagram as csdf/logic formulas
-csdf/obligationir	prover-neutral proof-obligation IR and the naming shared by its backends
+csdf/obligationir	prover-neutral proof-obligation IR, and the symbol naming its backends share
 csdf/obligationir/irjson	ir-json backend: the canonical JSON encoding of the obligation IR
 csdf/obligationir/isabelle	Isabelle backend writing the obligation IR as a theory
 csdf/obligationir/lean	Lean backend writing the obligation IR as a Lean file
@@ -70,16 +70,16 @@ csdf/proverenv	which provers a test environment requires
 csdf/pumlline	shapes a global diagram writes inside the text of a PlantUML element
 csdf/quoted	writes names as Go string literals
 csdf/refusals	refusals a diagram may make after a trace, guards taken as true
-csdf/rendering	reader and writer of clause constructs through a glue rendering (Lift and Mark)
+csdf/rendering	reading/writing clause constructs through a glue rendering (Lift, Mark)
 csdf/rewrite	rewrite of a diagram through a glue's rendering (csdflint -rewrite)
-csdf/setfamily	maximal, minimal and transversal computations over families of finite subsets
+csdf/setfamily	subset-maximal/minimal members, minimal transversals of finite set families
 csdf/tracechk	checks whether an event sequence is a trace of a diagram, guards taken as true
 csdf/tracedir	writer of traces into a directory with their trace list
 csdf/tracesamp	sampler of a diagram's traces, guards taken as true
 csdf/transtable	state transition table of a diagram
-csdf/twin	pairing of diagrams and composition trees with their twin versions
-csdf/types	types a diagram declares for its state variables and channel fields
-csdfbmc	holder of the Python bounded model checker (no Go code)
+csdf/twin	twin pairing of a diagram or composition tree with its other version
+csdf/types	declared types of a diagram (state variables, channel fields)
+csdfbmc	embedded Python bounded model checker, and the Go launcher of its glues
 csdfbmc/constructs	table of constructs every glue's markers read
 csdfbmc/messages	texts the glues share in every language
 cspm	parser of CSPm scripts into a syntax tree
@@ -95,16 +95,16 @@ internal/rendercheck	tests rendering the hand-written global diagrams through Pl
 internal/rendersheet	draws every repository diagram, checks the drawings, and writes a review sheet
 internal/step2test	test reader of diagrams in the step-2 builtin grammar
 internal/tsctest	locator of the work tree's tsc for tests
-lintreport	severities and findings table shared by the linters
+lintreport	report format shared by the linters: severities, findings table
 pngsrc	extractor of PlantUML source from PNG bytes
 puml/creole	reader of the Creole inline markup in PlantUML labels
 puml/layout	layout of a state diagram as a drawing, and checks and mending of drawings
-puml/layoutsync	differences between a drawing and the source it carries, as lint rows
+puml/layoutsync	differences of a drawing from the source it carries, as lint rows
 puml/state	reader of the PlantUML state-diagram subset this repository uses
 puml/svg	writer of a laid-out drawing as SVG
 puml/svgclass	class names of the groups of a state diagram's SVG
 slograw	slog handler writing raw records
-slogtest	slog handlers logging to testing, fuzz and rapid tests
+slogtest	slog handlers logging to Go test runners (testing, fuzz, rapid)
 toolmsg	writes an error as a tool shows it to its user
 tools	shared CLI plumbing: option declaration and validation, input reading, glue, prover and PlantUML startup, socket paths
 tools/csdfcompplantuml	main of csdfcompplantuml, wiring its command package to the process
@@ -119,13 +119,13 @@ tools/csdfevents	main of csdfevents, wiring its command package to the process
 tools/csdfevents/csdfeventscmd	command csdfevents: prints the channels or events used across diagrams
 tools/csdffailurechk	main of csdffailurechk, wiring its command package to the process
 tools/csdffailurechk/csdffailurechkcmd	command csdffailurechk: checks whether stable failures are failures of a diagram
-tools/csdfglue-en	main of csdfglue-en, wiring its command package to the process
+tools/csdfglue-en	main of csdfglue-en, wiring the shared command package (tools/nlgluecmd)
 tools/csdfglue-go	main of csdfglue-go, wiring its command package to the process
 tools/csdfglue-go/csdfgluegocmd	command csdfglue-go: runs the Go glue over the evaluator protocol
-tools/csdfglue-isabelle	main of csdfglue-isabelle, wiring its command package to the process
-tools/csdfglue-ja	main of csdfglue-ja, wiring its command package to the process
-tools/csdfglue-lean	main of csdfglue-lean, wiring its command package to the process
-tools/csdfglue-python	main of csdfglue-python, wiring its command package to the process
+tools/csdfglue-isabelle	main of csdfglue-isabelle, wiring the shared command package (tools/gluecmd)
+tools/csdfglue-ja	main of csdfglue-ja, wiring the shared command package (tools/nlgluecmd)
+tools/csdfglue-lean	main of csdfglue-lean, wiring the shared command package (tools/leangluecmd)
+tools/csdfglue-python	main of csdfglue-python, wiring the shared command package (tools/gluecmd)
 tools/csdfhelp	main of csdfhelp, wiring its command package to the process
 tools/csdfhelp/csdfhelpcmd	command csdfhelp: prints the help of every tool of the suite
 tools/csdfhide	main of csdfhide, wiring its command package to the process
@@ -137,7 +137,7 @@ tools/csdfirbmc/csdfirbmccmd	command csdfirbmc: runs the bounded model checker o
 tools/csdfircone	main of csdfircone, wiring its command package to the process
 tools/csdfircone/csdfirconecmd	command csdfircone: drops state variables outside the cone of influence of the checks
 tools/csdfircover	main of csdfircover, wiring its command package to the process
-tools/csdfircover/csdfircovercmd	command csdfircover: prints a diagram's coverage items and what each trace covers
+tools/csdfircover/csdfircovercmd	command csdfircover: prints coverage items of a diagram or of each trace
 tools/csdfiremit	main of csdfiremit, wiring its command package to the process
 tools/csdfiremit/csdfiremitcmd	command csdfiremit: writes the model files of a diagram via its language's glue
 tools/csdflint	main of csdflint, wiring its command package to the process
@@ -184,10 +184,10 @@ tools/gluecmd	command of a bundled Python glue
 tools/gluetest	glues a composing tool's tests run with
 tools/leangluecmd	command csdfglue-lean running the Lean glue
 tools/lifttest	tests that a tool lifts the markers of the diagrams it reads
-tools/nlgluecmd	commands csdfglue-ja and csdfglue-en
+tools/nlgluecmd	commands csdfglue-ja/csdfglue-en
 tools/obligationirc	main of obligationirc, wiring its command package to the process
 tools/obligationirc/obligationirccmd	command obligationirc: compiles the obligation IR JSON to a prover target
-tools/pageload	loader of the engine and scripts of the pages, with guidance when they cannot be built
+tools/pageload	loader of the pages' engine/scripts, guiding the user when they cannot be built
 tools/pageprose	reader of a page's prose diagram versions through their glues
 tools/pipetest	in-process shell pipeline of tools for tests
 tools/pumllayout	main of pumllayout, wiring its command package to the process
@@ -198,6 +198,6 @@ tools/pumllayoutsync	main of pumllayoutsync, wiring its command package to the p
 tools/pumllayoutsync/pumllayoutsynccmd	command pumllayoutsync: (beta) checks a pumllayout drawing against its source
 tools/toolsdoc	documentation of a catalog of CLI tools
 tools/toolsdoc/toolsdoctest	stub command functions for testing a tool catalog
-tools/tracechkcli	command line shared by csdftracechk and csdffailurechk
+tools/tracechkcli	command line shared by csdftracechk/csdffailurechk
 usererr	one-line message of an error for its reader
 version	version string of the build
