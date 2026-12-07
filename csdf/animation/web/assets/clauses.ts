@@ -70,10 +70,16 @@
         const plain = clause(spelled.text, noneId);
         return names && plain === spelled.text ? markedLines(spelled.lines, names, shownProse()!.and) : plain;
       };
+      // shownFormal is an engine's clause, text, shown by its lines, the
+      // conjuncts the engine gives a line each, when marked.
+      const shownFormal = (text: string, lines: string[] | undefined, noneId: string): string | Node => {
+        const plain = clause(text, noneId);
+        return names && plain === text ? markedLines((lines || []).map((line) => ({ text: line })), names, "∧") : plain;
+      };
       const listed = (vars: string[]): string | Node => names ? markedNames(vars, names) : vars.join(t("list.separator"));
       return keys.flatMap((k): [string, string | Node][] => {
         const frame = k === "post" && !written ? formal.post_frame : null;
-        if (!frame) return [[t(CLAUSE_LABELS[k]), written ? shownSpelled(written[k]!, NONE_IDS[k]) : shown(formal[k]!, NONE_IDS[k])]];
+        if (!frame) return [[t(CLAUSE_LABELS[k]), written ? shownSpelled(written[k]!, NONE_IDS[k]) : shownFormal(formal[k]!, formal.guard_lines, NONE_IDS[k])]];
         const rows: [string, string | Node][] = [];
         if (frame.unchanged) rows.push([t("clause.unchanged"), listed(frame.unchanged)]);
         if (rows.length === 0 || frame.rest !== "(none)") rows.unshift([t(CLAUSE_LABELS[k]), shown(frame.rest, NONE_IDS[k])]);

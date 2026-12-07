@@ -417,6 +417,20 @@ test("an ∃ of a prose clause is shown by its head, its body's conjuncts indent
   assert.deepEqual(all(guard, ".body > .conjunct").map((l) => l.textContent), ["x is on the shelf", "andx is not taken"]);
 });
 
+test("the engine's guard is shown a conjunct to a line as the engine gives them, an ∃ of two conjuncts on one", async () => {
+  // Setup
+  const page = await Page.open("csdf/animation/web/testdata/exists_formal.puml", drawn("csdf/animation/web/testdata/exists_formal.puml"));
+  await page.details();
+
+  // Execute
+  await page.enter("1");
+  await page.ready(1);
+
+  // Assert
+  const lines = all(page.choice("pick"), ".marked > .conjunct");
+  assert.deepEqual(lines.map((l) => l.textContent), ["@exists(v : Int) (@eq(v, n) ∧ @ne(v, 0))", "∧@ne(n, 2)"]);
+});
+
 test("a value of a type whose values are known is picked from a list", async () => {
   const page = await Page.open(...TWIN);
   await page.insertCoin();

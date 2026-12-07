@@ -52,7 +52,7 @@ interface View {
   mode: "values" | "command" | "ended";
   state?: EngineState;
   transitions?: Transition[];
-  ends?: { index: number; guard: string }[];
+  ends?: { index: number; guard: string; guard_lines?: string[] }[];
   pending?: Pending;
   families?: FamilyView[];
 }
@@ -72,6 +72,7 @@ interface Transition {
   dst: string;
   dst_name: string;
   guard: string;
+  guard_lines?: string[];
   post: string;
   post_frame: Frame;
   line?: number;
@@ -92,6 +93,7 @@ interface Pending {
   previous?: EngineState;
   group: { state_id: string; state_name: string; vars: string[]; types?: Record<string, string> };
   guard: string;
+  guard_lines?: string[];
   post: string;
   post_frame: Frame;
   edge: number;

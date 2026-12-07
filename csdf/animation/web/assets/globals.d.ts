@@ -428,6 +428,7 @@ type ClauseKey = "guard" | "post";
 // frame.
 interface FormalClauses {
   guard?: string;
+  guard_lines?: string[];
   post?: string;
   post_frame?: Frame;
 }

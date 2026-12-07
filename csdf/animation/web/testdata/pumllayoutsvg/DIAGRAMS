@@ -6,3 +6,4 @@ examples/csdfparallel/vending_machine.puml
 csdf/animation/web/testdata/choice.puml
 csdf/animation/web/testdata/exists.puml
 csdf/animation/web/testdata/many.puml
+csdf/animation/web/testdata/exists_formal.puml
