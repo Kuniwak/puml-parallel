@@ -24,8 +24,8 @@ func identity(answers []byte) []byte { return answers }
 func TestTheGluesAnswerEveryRequestAsTheConformanceAnswersSay(t *testing.T) {
 	// The Python glue writes the answers with -update and is held to them
 	// byte for byte; the Isabelle glue, after it, is held to them as as
-	// says: render and define byte for byte, lift but for the words of an
-	// error.
+	// says: the handshake byte for byte, render and lift but for the words
+	// of an error, which it only has to refuse alike.
 	tests := []struct {
 		name string
 		defs []string

@@ -45,6 +45,7 @@ func TestServeCopiesTheStreamsAndClosesWritingAtTheEndOfInput(t *testing.T) {
 }
 
 func TestExitStatusIsTheCodeOfAnExitErrorAndAnyOtherErrorItself(t *testing.T) {
+	// Setup
 	exited := exec.Command("sh", "-c", "exit 3").Run()
 	other := errors.New("cannot start")
 	cases := map[string]struct {

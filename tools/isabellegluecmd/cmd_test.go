@@ -35,36 +35,6 @@ func TestItRunsTheIsabelleGlueByTheIsabelleItFinds(t *testing.T) {
 	// Teardown: nothing to undo.
 }
 
-func TestDEFSItCannotReadAreExit2BeforeHello(t *testing.T) {
-	// Setup
-	env := map[string]string{"CSDF_ISABELLE": isabellegluetest.Require(t)}
-
-	// Execute
-	status, spy := run(env, gluetest.Hello, "/no/such/defs.thy")
-
-	// Assert
-	if status != 2 || spy.Stdout.String() != "" || !strings.Contains(spy.Stderr.String(), "/no/such/defs.thy") {
-		t.Errorf("status = %d, stdout %q, stderr %q; want 2, nothing answered, and the DEFS named", status, spy.Stdout.String(), spy.Stderr.String())
-	}
-
-	// Teardown: nothing to undo.
-}
-
-func TestAnIsabelleItCannotFindIsExit2NamingTheVariable(t *testing.T) {
-	// Setup
-	env := map[string]string{"CSDF_ISABELLE": "/no/such/isabelle"}
-
-	// Execute
-	status, spy := run(env, gluetest.Hello)
-
-	// Assert
-	if status != 2 || spy.Stdout.String() != "" || !strings.Contains(spy.Stderr.String(), "CSDF_ISABELLE") {
-		t.Errorf("status = %d, stdout %q, stderr %q; want 2, naming $CSDF_ISABELLE", status, spy.Stdout.String(), spy.Stderr.String())
-	}
-
-	// Teardown: nothing to undo.
-}
-
 func TestHelpSaysTheGluesDEFS(t *testing.T) {
 	// Setup
 	env := map[string]string{}
@@ -80,17 +50,36 @@ func TestHelpSaysTheGluesDEFS(t *testing.T) {
 	// Teardown: nothing to undo.
 }
 
-func TestMoreThanOneDEFSIsAUsageErrorWithExit1(t *testing.T) {
+func TestARefusalExitsBeforeHelloSayingWhy(t *testing.T) {
 	// Setup
-	env := map[string]string{"CSDF_ISABELLE": "/no/such/isabelle"}
-
-	// Execute
-	status, spy := run(env, gluetest.Hello, "a.thy", "b.thy")
-
-	// Assert
-	if status != 1 || spy.Stdout.String() != "" || !strings.Contains(spy.Stderr.String(), "at most one DEFS") {
-		t.Errorf("status = %d, stdout %q, stderr %q; want 1, saying at most one DEFS", status, spy.Stdout.String(), spy.Stderr.String())
+	cases := map[string]struct {
+		isabelle   bool
+		env        map[string]string
+		args       []string
+		wantStatus int
+		wantStderr string
+	}{
+		"DEFS it cannot read":        {isabelle: true, args: []string{"/no/such/defs.thy"}, wantStatus: 2, wantStderr: "/no/such/defs.thy"},
+		"an isabelle it cannot find": {env: map[string]string{"CSDF_ISABELLE": "/no/such/isabelle"}, wantStatus: 2, wantStderr: "CSDF_ISABELLE"},
+		"more than one DEFS":         {env: map[string]string{"CSDF_ISABELLE": "/no/such/isabelle"}, args: []string{"a.thy", "b.thy"}, wantStatus: 1, wantStderr: "at most one DEFS"},
 	}
+	for name, c := range cases {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			env := c.env
+			if c.isabelle {
+				env = map[string]string{"CSDF_ISABELLE": isabellegluetest.Require(t)}
+			}
 
-	// Teardown: nothing to undo.
+			// Execute
+			status, spy := run(env, gluetest.Hello, c.args...)
+
+			// Assert
+			if status != c.wantStatus || spy.Stdout.String() != "" || !strings.Contains(spy.Stderr.String(), c.wantStderr) {
+				t.Errorf("status = %d, stdout %q, stderr %q; want %d, nothing answered, and %q said", status, spy.Stdout.String(), spy.Stderr.String(), c.wantStatus, c.wantStderr)
+			}
+
+			// Teardown: nothing to undo.
+		})
+	}
 }
