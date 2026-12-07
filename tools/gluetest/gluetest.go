@@ -7,6 +7,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"strings"
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/internal/pythontest"
@@ -33,7 +34,7 @@ func (g Glue) Require(t testing.TB) {
 // takes it, root being the repository root relative to the test.
 func PythonGlues(root string) []Glue {
 	return []Glue{
-		{Name: "-evaluator", Args: []string{"-evaluator", "sh -c 'cd " + root + " && exec python3 -E -s -B -m csdfbmc.python_glue'"}, NeedsPython: true},
+		{Name: "-evaluator", Args: []string{"-evaluator", "python=sh -c 'cd " + root + " && exec python3 -E -s -B -m csdfbmc.python_glue'"}, NeedsPython: true},
 		{Name: "-evaluator-module", Args: []string{"-evaluator-module", "csdfbmc.python_glue"}, NeedsPython: true},
 	}
 }
@@ -85,4 +86,29 @@ func BuiltGoGlue(t testing.TB) string {
 		t.Fatalf("go build csdfglue-go: %v\n%s", err, out)
 	}
 	return filepath.Join(bin, "csdfglue-go")
+}
+
+// FakeGlue writes, in dir, the script name of a glue whose hello reports
+// language, providing and supporting nothing, which records its arguments
+// in dir when it starts (Started), and is its path.
+func FakeGlue(t testing.TB, dir, name, language string) string {
+	t.Helper()
+	path := filepath.Join(dir, name)
+	script := `#!/bin/sh
+echo "$@" > "` + filepath.Join(dir, name+".started") + `"
+read line
+printf '{"protocol": 3, "language": "` + language + `", "provides": []}\n'
+while read line; do printf '{"error": "unasked"}\n'; done
+`
+	if err := os.WriteFile(path, []byte(script), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	return path
+}
+
+// Started says whether the fake glue name of dir (FakeGlue) was started,
+// and with what arguments.
+func Started(dir, name string) (string, bool) {
+	bs, err := os.ReadFile(filepath.Join(dir, name+".started"))
+	return strings.TrimSpace(string(bs)), err == nil
 }

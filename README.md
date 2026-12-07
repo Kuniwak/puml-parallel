@@ -37,7 +37,7 @@ expands each subcommand's own help.
 ## Usage
 
 ```console
-$ csdfparallel (-evaluator-go | -evaluator CMD | -evaluator-module MODULE) [--sync channel1;channel2;...] <file1.puml> [file2.puml] ...
+$ csdfparallel (-evaluator-go | -evaluator LANG=CMD | -evaluator-module MODULE) [--sync channel1;channel2;...] <file1.puml> [file2.puml] ...
 ```
 
 ### Options
@@ -47,8 +47,8 @@ $ csdfparallel (-evaluator-go | -evaluator CMD | -evaluator-module MODULE) [--sy
   the glue's markers, recording its language
   ([NO_BUILTIN_SYNTAX.md](./docs/NO_BUILTIN_SYNTAX.md)). One is required:
   `csdfparallel`, `csdfhide` and `csdfpromote` exit 2 without one. From the
-  major release a glue is named only by `-evaluator CMD`, the bundled glues
-  being commands (`-evaluator csdfglue-go`, `-evaluator 'csdfglue-python
+  major release a glue is named only by `-evaluator LANG=CMD`, the bundled glues
+  being commands (`-evaluator go=csdfglue-go`, `-evaluator 'python=csdfglue-python
   defs.py'`), and `-evaluator-go` and `-evaluator-module` are removed
   ([docs/GLUE_COMMANDS.md](./docs/GLUE_COMMANDS.md)).
 - `--sync`: Semicolon-separated list of the channels to synchronise on (interface
@@ -125,7 +125,7 @@ with its `channel`, its `fields` (each a `dir`, `?` or `!`, and a `name`), its
 made of local edges, their `origins`, each the `file` the `!include` of its
 family names, as written, and its `line` there, in the order of the local
 diagrams' moves (left out for any other edge); the end edges `ends`,
-each with its `src`, its `guard` and its `line`; the assume notes
+each with its `src` and its `line`, and no guard (docs/CLAUSE_DESIGN.md); the assume notes
 `assumes`; and `families`, the family of each map: the `map`, its `key` (the
 ID parameter of the promote directive) and `key_type` (the type of the IDs,
 which keys the map), the local `states` in order, the local
@@ -134,7 +134,7 @@ state with their types, the fields an instance there holds (empty for a
 diagram no promotion made). A type is written as
 docs/SYNTAX.md writes it (`K ⇸ V` for a map type). Version 2 added `families`,
 version 3 the `key` of each and the declared types, and version 4 the
-`line` of each end edge; a reader refuses any
+`line` of each end edge, with no `guard`; a reader refuses any
 other version, so a JSON written by an older release is written again. A clause is a list of its conjuncts, each a tagged union with a
 `kind`: an `atom`, its text as it holds it (`pieces`), the argument each hole
 reads (`holes`) and the terms they stand for (`args`); a `builtin`, its `op`
@@ -253,8 +253,8 @@ declarations of the hidden channels are dropped. The result is printed as
 PlantUML.
 
 ```console
-$ csdfhide -evaluator csdfglue-en -channels 'showPurchasable' examples/csdfparallel/vending_machine.puml
-$ csdfparallel -evaluator csdfglue-en -sync 'insert;showAvailable;showPurchasable;choose;drop' examples/csdfparallel/user.puml examples/csdfparallel/vending_machine.puml | csdfhide -evaluator csdfglue-en -channels 'showAvailable;showPurchasable' -
+$ csdfhide -evaluator en=csdfglue-en -channels 'showPurchasable' examples/csdfparallel/vending_machine.puml
+$ csdfparallel -evaluator en=csdfglue-en -sync 'insert;showAvailable;showPurchasable;choose;drop' examples/csdfparallel/user.puml examples/csdfparallel/vending_machine.puml | csdfhide -evaluator en=csdfglue-en -channels 'showAvailable;showPurchasable' -
 ```
 
 Channels that do not occur in the diagram are ignored. A file argument, a `-`
@@ -273,8 +273,8 @@ state per map, a note per `sync` or `constrain` — so the hand-written global
 diagram still renders, and the picture shows the promotion.
 
 ```console
-$ csdfpromote -evaluator csdfglue-ja examples/csdfpromote/RECEIPTS.puml
-$ csdfpromote -evaluator csdfglue-ja -lint-only -Werror examples/csdfpromote/RECEIPTS.puml
+$ csdfpromote -evaluator ja=csdfglue-ja examples/csdfpromote/RECEIPTS.puml
+$ csdfpromote -evaluator ja=csdfglue-ja -lint-only -Werror examples/csdfpromote/RECEIPTS.puml
 ```
 
 Every predicate of the expansion is its clauses joined by the glue's `and`:
@@ -299,7 +299,7 @@ The PUML expansion is read by `csdflivelockfree`, `csdfrefinement`,
 `csdftracechk`, `csdffailurechk`, `csdftracesamp`, `csdfrefusals` and `csdftranstable`.
 
 ```console
-$ csdfpromote -evaluator csdfglue-ja -format json examples/csdfpromote/RECEIPTS.puml
+$ csdfpromote -evaluator ja=csdfglue-ja -format json examples/csdfpromote/RECEIPTS.puml
 ```
 
 #### Dropping maps
@@ -311,7 +311,7 @@ families and the variables of the maps `$drop` names, and every conjunct of
 a guard or a post whose arguments, at any depth, read one of them.
 
 ```console
-$ csdfpromote -evaluator csdfglue-ja -format json examples/csdfpromote/RECEIPTS.puml \
+$ csdfpromote -evaluator ja=csdfglue-ja -format json examples/csdfpromote/RECEIPTS.puml \
     | jq --argjson drop '["cycles"]' -f examples/csdfpromote/drop_maps.jq
 ```
 
@@ -340,8 +340,8 @@ on their shared channels, piped to `csdfhide -channels
 through a glue providing `rendering`.
 
 ```console
-$ csdfcompplantuml -evaluator csdfglue-en examples/csdfparallel/user_vending_machine_tree.json
-$ csdfcompplantuml -evaluator csdfglue-en -base examples/csdfparallel < examples/csdfparallel/user_vending_machine_tree.json
+$ csdfcompplantuml -evaluator en=csdfglue-en examples/csdfparallel/user_vending_machine_tree.json
+$ csdfcompplantuml -evaluator en=csdfglue-en -base examples/csdfparallel < examples/csdfparallel/user_vending_machine_tree.json
 ```
 
 ```json
@@ -396,8 +396,8 @@ name.
 instead they record the command that generated it:
 
 ```console
-$ csdfparallel -evaluator csdfglue-en -sync 'insert;showAvailable;showPurchasable;choose;drop' examples/csdfparallel/user.puml examples/csdfparallel/vending_machine.puml | head -1
-@startuml auto-generated-by: csdfparallel -evaluator csdfglue-en -sync 'insert;showAvailable;showPurchasable;choose;drop' examples/csdfparallel/user.puml examples/csdfparallel/vending_machine.puml
+$ csdfparallel -evaluator en=csdfglue-en -sync 'insert;showAvailable;showPurchasable;choose;drop' examples/csdfparallel/user.puml examples/csdfparallel/vending_machine.puml | head -1
+@startuml auto-generated-by: csdfparallel -evaluator en=csdfglue-en -sync 'insert;showAvailable;showPurchasable;choose;drop' examples/csdfparallel/user.puml examples/csdfparallel/vending_machine.puml
 ```
 
 Arguments are quoted the way a POSIX shell needs them, so the recorded line can
@@ -717,10 +717,12 @@ status, and an AI reviewing a diagram it wrote itself, which reads the messages.
 So a message says what is suspicious *and what would settle it*.
 
 No rule evaluates an atom: an atom is text a language interprets, and a rule
-concludes only what the builtins and the shape of a formula decide. Only when
-a glue is named (see bounded model checking), by `-evaluator CMD` or by
-`-evaluator-module "MODULE ARGS..."` as csdfirbmc names them, does csdflint ask
-the language, and then without values: the rule `atom-not-in-language` asks
+concludes only what the builtins and the shape of a formula decide. csdflint
+asks the language of a file through the glue of the language it records (see
+bounded model checking): the one `-evaluator LANG=CMD` gives for it, else
+`csdfglue-LANG` on the PATH, so one run checks every file it can without a
+glue named; it asks without values, and no atom is evaluated, so a default
+glue runs no definitions of the diagram's own. The rule `atom-not-in-language` asks
 the glue's `lint` whether it reads each atom of every guard and post, as
 csdfirbmc would read it, and walks no state, so it answers before csdfirbmc
 would build its start state. Which atoms are environment functions is not
@@ -733,11 +735,14 @@ the atom as a term of Lean under the notation of its DEFS, without
 elaborating it (docs/GLUE_CAPABILITIES.md). Of a glue that does not answer
 `lint`, such as csdfglue-isabelle, csdflint still lifts the markers through it and runs every
 other rule, and the rule `atom-language-unchecked` says, once per file holding
-atoms, that they are not checked; so it does given `-evaluator-go`, the Go
-glue's table in-process, which answers no `lint` (the go glue answering
-`lint` is the command `-evaluator csdfglue-go`). csdflint takes its glue by
-the options the composing tools share: one of `-evaluator-go`, `-evaluator`
-and `-evaluator-module`, two refused. A glue that cannot be started or fails on
+atoms, that they are not checked; so it does of a language recorded whose
+glue is neither given nor on the PATH, saying why, and given `-evaluator-go`,
+the Go glue's table in-process, which answers no `lint` (the go glue
+answering `lint` is the command `csdfglue-go`). A file recording no language
+has no language to check its atoms against, and nothing is said of them.
+csdflint takes its glues by the options the composing tools share:
+`-evaluator LANG=CMD`, once for each language, or one of `-evaluator-go` and
+`-evaluator-module`. A glue that cannot be started or fails on
 the way exits csdflint with status 2, since the atoms are then not all
 checked. An end edge keeps no line, so a finding on
 its guard has the line 0. A glue module runs from the sources csdflint
@@ -751,7 +756,7 @@ checkout. The rules are:
 | `syntax-error` | `ERROR` | a file the reader refuses, at the line it stopped, or at the line of the edge whose clause it refused |
 | `post-leaves-variable-free` | `HINT` | an edge, the start edge included, whose post never names a variable `v` of its target as `v'`, so after the step `v` may be any value of its type (`docs/NO_BUILTIN_SYNTAX.md` gives the coming change of how a post is read) |
 | `atom-not-in-language` | `ERROR` | with a glue answering `lint` only, an atom the glue's `lint` refuses; what it checks differs by glue (docs/GLUE_CAPABILITIES.md) |
-| `atom-language-unchecked` | `HINT` | with a glue that does not answer `lint` only, once per file at its first atom: the atoms are not checked against the glue's language; of no edge, so no line disables it |
+| `atom-language-unchecked` | `HINT` | of a file recording a language whose glue does not answer `lint` or is not found, once per file at its first atom: the atoms are not checked against the language, and why; of no edge, so no line disables it |
 | `function-language-unchecked` | `HINT` | with a glue answering `lint` but not `lint_function` only, once per file in the post mode next-state-func at its first post: the next-state functions are not checked against the glue's language; of no edge, so no line disables it |
 | `self-transition-repeatable` | `HINT` | every self-transition on an event other than `tau`: it can occur again and again while its guard holds |
 | `unused-lint-disable` | `WARN` | a `CSDF-LINT-DISABLE` line whose rule ran and reports nothing on its edge; always on, and no line can disable it |
@@ -862,7 +867,7 @@ language, is carried only by a glue of that language, and csdflint exits
 ```console
 $ csdflint -rewrite -evaluator-go old.puml
 $ csdflint -rewrite -evaluator-module csdfbmc.python_glue old.puml
-$ csdflint -rewrite -evaluator csdfglue-ja old.puml
+$ csdflint -rewrite -evaluator ja=csdfglue-ja old.puml
 ```
 
 ## Livelock freedom
@@ -887,7 +892,7 @@ $ csdflivelockfree examples/csdfparallel/vending_machine.puml
 $ csdflivelockfree -target lean examples/csdfparallel/vending_machine.puml
 $ csdflivelockfree -target isabelle examples/csdfparallel/vending_machine.puml
 $ csdfparallel -evaluator-go a.puml b.puml | csdflivelockfree -
-$ csdfpromote -evaluator csdfglue-ja examples/csdfpromote/RECEIPTS.puml | csdflivelockfree -evaluator csdfglue-ja -target lean -
+$ csdfpromote -evaluator ja=csdfglue-ja examples/csdfpromote/RECEIPTS.puml | csdflivelockfree -evaluator ja=csdfglue-ja -target lean -
 ```
 
 [examples/csdflivelockfree](./examples/csdflivelockfree) holds a countdown
@@ -915,7 +920,7 @@ the unrestricted theorem false even for a diagram that is livelock free. Isabell
 equivalent because `Reachable` is closed under `step`. When the diagram is structurally
 livelock free the obligation is already discharged, so only a note is emitted instead.
 
-Given a proof glue with `-prover COMMAND` or `-prover-module MODULE`, `csdflivelockfree`,
+Given a proof glue with `-prover LANG=COMMAND` or `-prover-module MODULE`, `csdflivelockfree`,
 `csdfrefinement` and `obligationirc` ask it, for `-target isabelle` or `lean`, for the
 definition of each atom, function and type of the environment (the `define` request of
 docs/GLUE_CAPABILITIES.md, Proving with atoms), and write `definition`/`def` in place of
@@ -933,7 +938,7 @@ parameters, and of a type by `null`. So `csdf_fn_next p1` is defined as `next p1
 the value type and its builtins are reserved; DEFS defines none of them:
 
 ```
-$ csdflivelockfree -target isabelle -prover 'csdfglue-isabelle defs.thy' a.puml
+$ csdflivelockfree -target isabelle -prover 'isabelle=csdfglue-isabelle defs.thy' a.puml
 ```
 
 csdfglue-lean runs the Lean glue, a program of Lean 4 that `go install` cannot ship.
@@ -943,7 +948,7 @@ it with `CSDF_LEAN_GLUE` (or put it on the PATH as `leanglue`):
 ```
 $ (cd csdf/bmc/leanglue && lake build)
 $ export CSDF_LEAN_GLUE=$PWD/csdf/bmc/leanglue/.lake/build/bin/leanglue
-$ csdflivelockfree -target lean -prover 'csdfglue-lean defs.lean' a.puml
+$ csdflivelockfree -target lean -prover 'lean=csdfglue-lean defs.lean' a.puml
 ```
 
 Given the checks data with `-checks checks.json` ([docs/GLUE_COMMANDS.md](docs/GLUE_COMMANDS.md),
@@ -1570,14 +1575,13 @@ the columns, as the TSV does; `result` is `goto` with `state`, `terminate` or
 `true`, `false`, `atom` (with `name`, `quoted` and `args`), `not`, `and`,
 `or`, `implies` (with `operands`), `exists` or `forall` (with `vars` and
 `operands`). Whether an atom is a guard or a postcondition is told by what it
-is applied to: a guard reads two variables, or one for an end edge, and a
-postcondition three. The lists of the table, of a row and of a cell are
-lists, never `null`, even when empty; in a tree, a field its `op` has no use
-for is absent, and so are the `args` of an atom applied to nothing and a
-`quoted` that is false. Columns are told apart by `kind`, so no event clashes
-with one, and `-expr-mode` does not apply. The encoding carries no version of
-its own: like the rest of the output, it is that of the `csdftranstable`
-release, as `-version` prints it.
+is applied to: a guard reads two variables and a postcondition three. The
+lists of the table, of a row and of a cell are lists, never `null`, even when
+empty; in a tree, a field its `op` has no use for is absent, and so are the
+`args` of an atom applied to nothing and a `quoted` that is false. Columns
+are told apart by `kind`, so no event clashes with one, and `-expr-mode` does
+not apply. The encoding carries no version of its own: like the rest of the
+output, it is that of the `csdftranstable` release, as `-version` prints it.
 
 The table rests on one premise: every postcondition admits some values after
 its step, whatever the parameters and the values before. Under it an edge is
@@ -1638,8 +1642,9 @@ prints the coverage items, `traces` the items each trace covers. The
 criterion `edge` names an edge as `src --> dst : label (L<n>)` (or `(#<i>)`,
 its index, for an edge that records no line); edges that differ only in
 where they were written, their origins included, are one item, named by the
-first, and `universe` warns of them, naming every edge of the group. The criterion `start-end` lists the start edge and the end edges of each state, which a
-trace covers when it ends in that state. `universe` also lists `refusal`, each
+first, and `universe` warns of them, naming every edge of the group. The criterion `start-end` lists the start edge and every end edge, named as an
+edge is (`src --> [*] (L<n>)`, or `(#<i>)` for one that records no line); a
+trace covers every end edge of the state it ends in. `universe` also lists `refusal`, each
 event a stable state has no edge for, as `state refuses event`: an event per
 shape, spelled and sorted as `csdfevents -fields` and `csdftranstable` spell
 and sort them. A refusal the trace states in its `refuse` column covers `S refuses e` when one of its events
@@ -1692,27 +1697,26 @@ by the index of its first edge alone, and covers every edge of the group: the
 
 ## Finding witnesses
 
-The program of a model `csdfiremit` writes (see
-[Bounded model checking](#bounded-model-checking)) finds, with
-`--witness DIR`, a shortest trace covering each edge and each end of the
-diagram, the candidates of `csdfcoverselect`. It explores the model
-breadth first within `--max-states`, with `--jobs` as for the report, and
-keeps for each edge the trace that first takes it and for each state with
-an end edge the trace that first reaches it, holding the end's guard, by a
-visible event last (or none): shortest in steps, ties broken by the order
-of exploration, alike with any `--jobs`. A witness of a `tau` edge goes on
-to the visible event that first follows it after `tau` steps alone, since
-`csdfircover traces` counts no step after a trace's last event, nor an end
-reached by `tau` steps after it. It writes them under DIR, new or empty, as
-trace TSVs of the column `event`: `start.tsv`, the empty trace,
-`edge-I.tsv` for the edge of index I of the IR and `end-S.tsv` for the end
-at the state S, and prints their paths as a TSV of the column `path`,
-which `csdfircover traces` reads by `-traces -`. An event is written as
-`csdftracechk` reads it, `channel?v!w`, with the value of each field; a
-value an event cannot hold, holding `?` or `!`, is refused with exit
-status 2. An edge no explored state takes, a `tau` edge no visible event
-follows and an end reached by `tau` steps only are warned of on stderr,
-the exit status still 0.
+The program of a model `csdfiremit` writes (see [Bounded model
+checking](#bounded-model-checking)) finds, with `--witness DIR`, a shortest
+trace covering each edge and each end of the diagram, the candidates of
+`csdfcoverselect`. It explores the model breadth first within
+`--max-states`, with `--jobs` as for the report, and keeps for each edge
+the trace that first takes it and for each state with an end edge the trace
+that first reaches it, by a visible event last (or none): shortest in
+steps, ties broken by the order of exploration, alike with any `--jobs`. A
+witness of a `tau` edge goes on to the visible event that first follows it
+after `tau` steps alone, since `csdfircover traces` counts no step after a
+trace's last event, nor an end reached by `tau` steps after it. It writes
+them under DIR, new or empty, as trace TSVs of the column `event`:
+`start.tsv`, the empty trace, `edge-I.tsv` for the edge of index I of the
+IR and `end-S.tsv` for the end at the state S, and prints their paths as a
+TSV of the column `path`, which `csdfircover traces` reads by `-traces -`.
+An event is written as `csdftracechk` reads it, `channel?v!w`, with the
+value of each field; a value an event cannot hold, holding `?` or `!`, is
+refused with exit status 2. An edge no explored state takes, a `tau` edge
+no visible event follows and an end reached by `tau` steps only are warned
+of on stderr, the exit status still 0.
 
 ```console
 $ ./model/check --witness w --max-states 100000 | csdfircover traces d.json -traces - \
@@ -1767,7 +1771,7 @@ refusal (the choice over the empty set is `STOP`). The successor is a replicated
 choice over the values after it that the event, the guard and the post admit, since the
 diagram — not the environment — picks one. A `tau` edge becomes a prefix on the reserved
 event `HTau`, hidden once at the outermost level, which is what produces instability and,
-on an infinite `tau` run, divergence. An end edge becomes `IF <guard> THEN SKIP ELSE STOP`.
+on an infinite `tau` run, divergence. An end edge becomes `SKIP`.
 The start edge becomes the replicated internal choice over the initial valuations its post
 admits; when it admits none that choice is over the empty set, which is `DIV` — a diagram
 that cannot start diverges. A diagram without state variables follows the same rule.
@@ -1878,18 +1882,18 @@ witnesses (see [Finding witnesses](#finding-witnesses)), refusing every other op
 
 ```console
 $ csdfirbmc examples/csdfirbmc/printer_retry_go/printer_retry_go.json examples/csdfirbmc/printer_retry_go/checks.json \
-    --evaluator 'csdfglue-go examples/csdfirbmc/printer_retry_go/defs/defs.go' --max-states 100000
+    --evaluator 'go=csdfglue-go examples/csdfirbmc/printer_retry_go/defs/defs.go' --max-states 100000
 states: 2830
 ```
 
-`csdfiremit -evaluator CMD -o DIR DIAGRAM CHECKS` asks the glue CMD,
+`csdfiremit -evaluator LANG=CMD -o DIR DIAGRAM CHECKS` asks the glue CMD,
 whose language is the diagram's (a diagram recording none is read in it),
 for that model and writes its files under DIR, new or
 empty; the files are built with the language's own tools (docs/GLUE_COMMANDS.md,
 Emitted models):
 
 ```console
-$ csdfiremit -evaluator 'csdfglue-go examples/csdfirbmc/printer_retry_go/defs/defs.go' -o model \
+$ csdfiremit -evaluator 'go=csdfglue-go examples/csdfirbmc/printer_retry_go/defs/defs.go' -o model \
     examples/csdfirbmc/printer_retry_go/printer_retry_go.json examples/csdfirbmc/printer_retry_go/checks.json
 $ (cd model && go build -o check .) && ./model/check --max-states 100000 | head -c 40
 {"states": 2830, "truncated": false, "bo
@@ -1930,7 +1934,7 @@ none of them. An instance of a family reaches a glue as the map of its
 fields: its local state is a position, which only the construct `at` reads.
 Atoms must be pure: the checker asks about an atom once per list of values.
 `csdfbmc/protocol.py` states the protocol in full. Anyone may add a language
-by writing a glue; `--evaluator CMD` starts it, and `--evaluator-module
+by writing a glue; `--evaluator LANG=CMD` starts it, and `--evaluator-module
 MODULE` loads a glue written in Python in-process, with no round trip. One of
 the two is needed. Protocol 1, which named clauses and asked `analyse` and
 `beyond`, is no longer spoken.
@@ -2125,39 +2129,37 @@ states apart by, so a total that grows without bound is cut by
 of its fields. `SYMMETRIC` lists the types whose values `--symmetry` may
 rename.
 
-The walk is breadth-first over (control state, valuation, ghosts) triples, up to
-`--max-states`. It reports every reachable state with no enabled transition and
-no end edge whose guard holds as a deadlock, with the trace that reached it,
-and every cycle of `tau` transitions among the reachable states as a tau
-cycle. With `--avoid EVENT` it also reports every cycle among the reachable
-states that never performs that event: under a fairness assumption written
-as a finite bound (a resend count in the types), such a cycle is a run that
-never gets to the event, which is the livelock the `assume` note was about.
-It also reports every (state, event) where the guard held but the post
-admitted no successor ("post admits no successor"), which counts for the
-exit status only as a deadlock it leaves. Findings of one shape are reported
-once, with their count and the shortest trace: deadlocks by control state
-and the event that led there, broken invariants by invariant and control
-state, cycles by the control states they run through, empty posts by event.
-`--all` lists every finding; `--first` stops the walk at the first deadlock
-or broken invariant (cycles need the whole space and are then not looked
-for).
+The walk is breadth-first over (control state, valuation, ghosts) triples, up
+to `--max-states`. It reports every reachable state with no enabled transition
+and no end edge as a deadlock, with the trace that reached it, and every cycle
+of `tau` transitions among the reachable states as a tau cycle. With `--avoid
+EVENT` it also reports every cycle among the reachable states that never
+performs that event: under a fairness assumption written as a finite bound (a
+resend count in the types), such a cycle is a run that never gets to the event,
+which is the livelock the `assume` note was about. It also reports every
+(state, event) where the guard held but the post admitted no successor ("post
+admits no successor"), which counts for the exit status only as a deadlock it
+leaves. Findings of one shape are reported once, with their count and the
+shortest trace: deadlocks by control state and the event that led there, broken
+invariants by invariant and control state, cycles by the control states they
+run through, empty posts by event. `--all` lists every finding; `--first` stops
+the walk at the first deadlock or broken invariant (cycles need the whole space
+and are then not looked for).
 
-A finite bound can end a run the diagram would go on with: once every ID of
-a finite type is used up, nothing is enabled, though a fresh ID would be.
-For a type given as a sample, a state with no enabled transition and no end
-edge whose guard holds is tried once more, with each sample extended by all
-its values `beyond` at once, and every type `record(…)`,
-`on_demand_record(…)` or `partial_map(…)` built of the sample built again of the wider one, so that a record whose
-field is of the sample also takes them. A type derived some other way, a
-comprehension over a sample say, is not widened. If an end edge or an edge
-is then enabled, the state is reported as `bound reached … (W is enabled by
-a value beyond a sample)`, W the witness: `the end edge`, or the first step
-enabled, as taken, with the value beyond it bound — `bound_reached` in
-`--json`, each with its `witness`, and a group of kind `bound_reached`. It
-is no finding, so it does not set the exit status. Otherwise it is a
-deadlock. The values are only tried: the walk adds no state for them, so
-the state count is the same.
+A finite bound can end a run the diagram would go on with: once every ID of a
+finite type is used up, nothing is enabled, though a fresh ID would be. For a
+type given as a sample, a state with no enabled transition and no end edge is
+tried once more, with each sample extended by all its values `beyond` at once,
+and every type `record(…)`, `on_demand_record(…)` or `partial_map(…)` built of
+the sample built again of the wider one, so that a record whose field is of the
+sample also takes them. A type derived some other way, a comprehension over a
+sample say, is not widened. If an edge is then enabled, the state is reported
+as `bound reached … (W is enabled by a value beyond a sample)`, W the witness:
+the first step enabled, as taken, with the value beyond it bound —
+`bound_reached` in `--json`, each with its `witness`, and a group of kind
+`bound_reached`. It is no finding, so it does not set the exit status.
+Otherwise it is a deadlock. The values are only tried: the walk adds no state
+for them, so the state count is the same.
 
 Only the values listed in `beyond` are tried, no other value outside the
 sample: with `sample([0, 1, 2, 3], beyond=[4])`, a state whose way out
@@ -2192,7 +2194,7 @@ allows is still a witness. What csdfirbmc cannot check is that the values
 `beyond` are values of the real type: that is the user's to keep, as it is
 that the sample is.
 
-`csdfirbmc next <diagram.json> <checks.py> (--evaluator CMD | --evaluator-module
+`csdfirbmc next <diagram.json> <checks.py> (--evaluator LANG=CMD | --evaluator-module
 MODULE) (--initial | --state JSON --edge N)` answers what a REPL asks at a
 value prompt — the values the clauses admit for the start state, or after the
 N-th outgoing edge of a runtime state — which `csdfrepl -checks` and
@@ -2290,19 +2292,19 @@ bound reached ×19 at running after DONE; first after […] (SUBMIT(試行ID=t4,
 ```
 
 `--cone` walks fewer states and finds the same. It leaves out every state
-variable outside the cone of influence, which nothing that decides a step
-or a property reads: what a clause reads is its free names, the holes of its
-atoms and the terms of its builtins, so no glue is asked. A variable is kept
-when a guard or an end guard reads it, an invariant or a ghost update names
-it as a parameter, an event sends it, it is the map of a family, or a
-conjunct of a post reads it before the step; a copy `csdfbuiltin.Eq($x', $y)` that is the
-only conjunct of its post giving `x` a value reads `y` only if `x` is kept.
-A left-out variable is kept at one value, printed `{"left_out": true}` in
-`--json`, and the variables left out are listed (`cone of influence leaves
-out: …`, `left_out` in `--json`). `csdfrepl -replay` refuses a finding holding a
-value left out, since no value of the variable stands for it; run csdfirbmc
-without `--cone` to replay it. An invariant or a ghost update that takes
-any keyword is refused with `--cone`, since what it reads cannot be told.
+variable outside the cone of influence, which nothing that decides a step or a
+property reads: what a clause reads is its free names, the holes of its atoms
+and the terms of its builtins, so no glue is asked. A variable is kept when a
+guard reads it, an invariant or a ghost update names it as a parameter, an
+event sends it, it is the map of a family, or a conjunct of a post reads it
+before the step; a copy `csdfbuiltin.Eq($x', $y)` that is the only conjunct of
+its post giving `x` a value reads `y` only if `x` is kept. A left-out variable
+is kept at one value, printed `{"left_out": true}` in `--json`, and the
+variables left out are listed (`cone of influence leaves out: …`, `left_out` in
+`--json`). `csdfrepl -replay` refuses a finding holding a value left out, since
+no value of the variable stands for it; run csdfirbmc without `--cone` to
+replay it. An invariant or a ghost update that takes any keyword is refused
+with `--cone`, since what it reads cannot be told.
 
 `csdfircone` does the same ahead of the walk, as a pass over the diagram's
 JSON: it reads the diagram on its standard input and writes it without the
@@ -2319,7 +2321,7 @@ one absent. The Go driver of an emitted model takes no `--cone`: run
 `csdfircone` before emitting the model.
 
 ```console
-$ csdfircone -evaluator 'csdfglue-go defs.go' checks.json < d.json > coned.json
+$ csdfircone -evaluator 'go=csdfglue-go defs.go' checks.json < d.json > coned.json
 ```
 
 A reduction keeps the findings, not their counts: the walk reports the
@@ -2618,7 +2620,7 @@ State: 印刷中
 ...
 ```
 
-With `-checks CHECKS.py` and a glue (`-evaluator CMD` or `-evaluator-module
+With `-checks CHECKS.py` and a glue (`-evaluator LANG=CMD` or `-evaluator-module
 MODULE`), every value prompt also asks `csdfirbmc` (on the PATH or beside the
 binary) what values the clauses admit for the pending transition, shows them
 numbered, and takes `#N` in place of the values. The checker reads the diagram
@@ -2905,14 +2907,14 @@ keeps the value the guard says it holds before; one neither given nor
 kept is refused, since nothing chooses its value. The stubs of an edge the
 expansion made, which has no line, are named after its channel.
 
-An end edge whose guard holds offers `Tick`, ✓, and the process returns
-once it happens, as `SKIP` does. Every parallel synchronises on ✓, whatever
-its set, and no hiding hides it, so a tree terminates once all its
-processes do, and the environment takes part in it too: it waits for the
-end with `env.Choose(Offer{Channel: Tick})`. In CSP a process may also
-terminate alone, by an internal step, and leave the others blocked on an
-event they share; the program never takes that step, but waits for every
-process to offer ✓ at once, which is a refinement of the CSP meaning.
+An end edge offers `Tick`, ✓, and the process returns once it happens, as
+`SKIP` does. Every parallel synchronises on ✓, whatever its set, and no
+hiding hides it, so a tree terminates once all its processes do, and the
+environment takes part in it too: it waits for the end with
+`env.Choose(Offer{Channel: Tick})`. In CSP a process may also terminate
+alone, by an internal step, and leave the others blocked on an event they
+share; the program never takes that step, but waits for every process to
+offer ✓ at once, which is a refinement of the CSP meaning.
 
 A field of a hidden channel that no process under the hiding is sure to
 fix, by sending it on every edge of the channel while it takes part in

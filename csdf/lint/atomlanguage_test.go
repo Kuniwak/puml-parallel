@@ -248,3 +248,30 @@ func TestGlueRulesAskTheNextStatePostsOfAGlueAnsweringLintFunction(t *testing.T)
 		})
 	}
 }
+
+func TestNoGlueRulesSayWhyTheAtomsAreNotChecked(t *testing.T) {
+	tests := map[string]struct {
+		language, because string
+		want              string
+	}{
+		"a language whose glue is not found": {
+			language: "go", because: "no glue of it is given, and csdfglue-go is not on the PATH",
+			want: "The atoms are not checked against the go language: no glue of it is given, and csdfglue-go is not on the PATH, so atom-not-in-language does not run on them.",
+		},
+	}
+	source := "@startuml\nstate \"s0\" as s0\ns0 : n ; Nat\n[*] --> s0 : $n' == 0\n@enduml\n"
+	for name, tc := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			findings := lint.Run(lint.NoGlueRules(tc.language, tc.because), step2Input(t, "a.puml", []byte(source)))
+
+			// Assert
+			want := []lint.Finding{{
+				Row: lintreport.Row{File: "a.puml", StartLine: 4, EndLine: 4, RuleID: "atom-language-unchecked", Severity: lint.SeverityHint, Message: tc.want},
+			}}
+			if diff := cmp.Diff(want, findings); diff != "" {
+				t.Errorf("findings mismatch (-want +got):\n%s", diff)
+			}
+		})
+	}
+}

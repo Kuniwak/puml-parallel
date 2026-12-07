@@ -30,7 +30,7 @@ func NewMainFunc() cli.MainFunc[*Options] {
 			return err
 		}
 		run := runOptions{Replay: replay, Suggesters: animation.NoSuggesters,
-			Glue: opts.Glue.Command}
+			Glue: opts.Glue.Glues}
 		if checker.Asks() {
 			run.Suggesters = checker.Suggesters(bmc.RunCsdfbmc)
 		}

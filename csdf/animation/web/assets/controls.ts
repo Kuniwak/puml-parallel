@@ -46,11 +46,11 @@
     const localStateLabel: Ctx["localStateLabel"] = (...args) => ctx.localStateLabel(...args);
     const markHovered: Ctx["markHovered"] = (...args) => ctx.markHovered(...args);
     const namesOf: Ctx["namesOf"] = (...args) => ctx.namesOf(...args);
+    const markingOf: Ctx["markingOf"] = (...args) => ctx.markingOf(...args);
     const paramsView: Ctx["paramsView"] = (...args) => ctx.paramsView(...args);
     const part: Ctx["part"] = (...args) => ctx.part(...args);
     const possible: Ctx["possible"] = (...args) => ctx.possible(...args);
     const proseOfEdge: Ctx["proseOfEdge"] = (...args) => ctx.proseOfEdge(...args);
-    const proseOfEnd: Ctx["proseOfEnd"] = (...args) => ctx.proseOfEnd(...args);
     const proseOfPending: Ctx["proseOfPending"] = (...args) => ctx.proseOfPending(...args);
     const renderDiagram: Ctx["renderDiagram"] = (...args) => ctx.renderDiagram(...args);
     const show: Ctx["show"] = (...args) => ctx.show(...args);
@@ -115,10 +115,7 @@
         for (const end of ends) {
           root.appendChild(el("button", { type: "button", class: "choice", onclick: () => finish(end) }, [
             el("div", { class: "event", text: t("controls.finish") }),
-            clausesList(clauseRows(["guard"], end, proseOfEnd(state.state_id, end.index), namesOf(stateVars(state), null))),
           ]));
-          const formal = formalClauses(["guard"], end, proseOfEnd(state.state_id, end.index));
-          if (formal) root.appendChild(formal);
         }
       }
     }
@@ -137,15 +134,15 @@
       const details = app.tab === "details";
       const state = sess.view!.state!;
       const written = proseOfEdge(state.state_id, tr.index);
-      const names = namesOf(stateVars(state), tr.event);
+      const marking = markingOf(namesOf(stateVars(state), tr.event));
       const admits = admitsOf(tr);
       const blocked = admits === "none";
       const checking = admits === "checking";
       // Where it goes is said only when it leaves the current state.
       const goesTo: [string, string][] = tr.dst !== state.state_id ? [[t("controls.goesTo"), tr.dst_name]] : [];
       const rows = details
-        ? [...clauseRows(["guard", "post"], tr, written, names), ...goesTo]
-        : [...(blocked ? clauseRows(["guard"], tr, written, names) : []), ...goesTo];
+        ? [...clauseRows(["guard", "post"], tr, written, marking), ...goesTo]
+        : [...(blocked ? clauseRows(["guard"], tr, written, marking) : []), ...goesTo];
       const button = el("button", {
         type: "button", class: blocked ? "choice blocked" : checking ? "choice checking" : "choice", onclick: () => chooseByHand(tr),
         onmouseenter: () => hover(tr), onmouseleave: () => hover(null),
@@ -393,7 +390,7 @@
       const keys: ClauseKey[] = pending.previous ? ["guard", "post"] : ["post"];
       const written = proseOfPending(pending);
       const before = pending.previous ? stateVars(pending.previous) : [];
-      rows.push(...clauseRows(keys, pending, written, namesOf(before.concat(vars), sess.choice ? sess.choice.transition.event : null)));
+      rows.push(...clauseRows(keys, pending, written, markingOf(namesOf(before.concat(vars), sess.choice ? sess.choice.transition.event : null))));
       root.appendChild(clausesList(rows));
       const formal = formalClauses(keys, pending, written);
       if (formal) root.appendChild(formal);

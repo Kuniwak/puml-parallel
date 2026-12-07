@@ -189,7 +189,7 @@ Examples:
 				return nil, fmt.Errorf("csdfreplwebcmd.NewParseOptionsFunc: %w", err)
 			}
 		}
-		if checker.Evaluator != "" {
+		if len(checker.Evaluators) > 0 {
 			return nil, errors.New("csdfreplwebcmd.NewParseOptionsFunc: -evaluator starts a command, which a browser cannot; give the glue as a Python module with -evaluator-module")
 		}
 
@@ -230,7 +230,7 @@ func goGlueOf(o GoGlueOptions, defaultCache func() (string, error), checker *bmc
 	switch {
 	case o.Defs == "" || o.Module == "":
 		return nil, errors.New("the Go glue needs both -go-defs and -go-module, as csdfirbmc go takes <defs-dir> <module-dir>")
-	case checker.Checks != "" || checker.Evaluator != "" || checker.EvaluatorModule != "":
+	case checker.Checks != "" || len(checker.Evaluators) > 0 || checker.EvaluatorModule != "":
 		return nil, errors.New("give the Go glue (-go-defs, -go-module) or -checks with -evaluator-module, not both: -go-module is the checks module of the Go glue")
 	}
 	checker.GoModule = o.Module

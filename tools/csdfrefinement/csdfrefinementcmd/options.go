@@ -17,7 +17,7 @@ import (
 type Options struct {
 	Common *tools.CommonOptions
 	// Glue names the glue lifting the markers of a language other than go.
-	Glue   csdfbmc.GlueCommand
+	Glue   csdfbmc.GivenGlues
 	Mode   obligationir.IRRefinementMode
 	Target target.Name
 	// Prover names the proof glue asked for definitions, if any.
@@ -93,7 +93,7 @@ channel is the channel applied to them, so inc?k with k = 1 and with k = 2 are
 two events. Each edge of a state is an external choice of the events it can
 perform - its received fields of their types, for which some values after it
 pass its guard and post - followed by an internal choice of those values after
-it; an end edge is SKIP when its guard holds. A channel with one number of
+it; an end edge is SKIP. A channel with one number of
 fields in one place and another elsewhere is refused. The builtins are defined
 and what they mean proved, as for csdflivelockfree. The refinement is stated
 under no hypothesis, and so is
@@ -153,7 +153,7 @@ Examples:
 		var commonRawOpts tools.CommonRawOptions
 		tools.DeclareCommonOptions(flags, &commonRawOpts)
 
-		var glue csdfbmc.GlueCommand
+		var glue csdfbmc.GivenGlues
 		tools.DeclareLiftOptions(flags, &glue)
 
 		if err := flags.Parse(args); err != nil {

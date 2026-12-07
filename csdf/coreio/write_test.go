@@ -157,14 +157,14 @@ end note
 					{Src: "a", Dst: "b", Event: core.Event{Channel: "put", Fields: []core.Field{{Name: "k"}}},
 						Guard: mustParse(t, "@exists(y : Y) ($y < $k)")},
 				},
-				Ends: []core.End{{Src: "b", Guard: mustParse(t, "片付いている")}},
+				Ends: []core.End{{Src: "b"}},
 			},
 			want: `@startuml
 state "a" as a
 state "b" as b
 [*] --> a
 a --> b : put?k ; @exists(y : Y) ($y < $k)
-b --> [*] : 片付いている
+b --> [*]
 note as channels
   channel put : K
 end note
@@ -359,13 +359,12 @@ func TestReadOfWriteKeepsWhatPlantUMLWouldReadAsMarkup(t *testing.T) {
 				InitPost: mustParse(t, "-$x' = 1"),
 				Edges: []core.Edge{{Src: "a", Dst: "e", Event: core.Event{Channel: "b__c__d"},
 					Guard: mustParse(t, "f($x ** 2 ** 3)"), Post: mustParse(t, "g($x' // 2 // 3)")}},
-				Ends:    []core.End{{Src: "e", Guard: mustParse(t, "*$x")}},
+				Ends:    []core.End{{Src: "e"}},
 				Assumes: []core.Assumption{{ID: "fair", Text: "x ** 2 ** 3"}},
 			},
 			holds: []string{
 				"[*] --> a : &#45;$x' = 1\n",
 				"a --> e : b~__c__d ; f($x ~** 2 ** 3) ; g($x' ~// 2 // 3)\n",
-				"e --> [*] : &#42;$x\n",
 				"  assume x ~** 2 ** 3\n",
 			},
 		},

@@ -88,7 +88,7 @@ func TestAPromotedInputFunctionIsReadBackFromThePlantUMLCsdfpromotePrints(t *tes
 	if !strings.Contains(printed, "' CSDF-POST-MODE predicate\n") {
 		t.Errorf("csdfpromote printed no CSDF-POST-MODE line:\n%s", printed)
 	}
-	g := csdfbmc.RenderingGlue{Command: csdfbmc.GlueCommand{EvaluatorModule: python[1]}}
+	g := csdfbmc.RenderingGlue{Glues: csdfbmc.GivenGlues{EvaluatorModule: python[1]}}
 	want, got := liftedThrough(t, g, recorded), liftedThrough(t, g, []byte(again))
 	// PlantUML keeps no families and no lines; the guards are what an
 	// input function is in.
@@ -120,11 +120,15 @@ func pipe(t *testing.T, run func([]string, *cli.ProcInout) int, args []string, s
 // the glue g, as rendering.Lifted reads them.
 func liftedThrough(t *testing.T, g csdfbmc.RenderingGlue, raw []byte) *core.Diagram {
 	t.Helper()
-	r, closeGlue, err := csdfbmc.Rendering(g, os.Getenv, os.Stderr)
+	c, closeGlue, err := csdfbmc.ClientOf(g, "", os.Getenv, os.Stderr)
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer func() { _ = closeGlue() }()
+	r, err := c.Rendering()
+	if err != nil {
+		t.Fatal(err)
+	}
 	lifted, err := rendering.Lifted(raw, r)
 	if err != nil {
 		t.Fatal(err)

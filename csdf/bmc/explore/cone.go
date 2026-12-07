@@ -11,9 +11,9 @@ import (
 // The cone of influence (csdfbmc/cone.py): the state variables whose
 // values can decide, along some path, whether a step can be taken, what it
 // leads to in them, or what a property says. The variables kept are the
-// least set holding every name a guard or an end guard reads, every name an
-// invariant or a ghost update reads, every state variable an event sends,
-// the map of every family, and every name a conjunct of a post reads
+// least set holding every name a guard reads, every name an invariant or a
+// ghost update reads, every state variable an event sends, the map of every
+// family, and every name a conjunct of a post reads
 // before the step, except a copy @eq(x', y) of a variable y into a variable
 // x' no other conjunct of the post gives a value: y is kept only when x is.
 
@@ -109,9 +109,6 @@ func leftOut(m *Model, checks glue.Checks) ([]string, error) {
 				kept[f.Name] = true
 			}
 		}
-	}
-	for _, x := range m.ends {
-		addAll(kept, namesRead(x.guard, eitherPrimed))
 	}
 	type copying struct{ x, y string }
 	var copies []copying

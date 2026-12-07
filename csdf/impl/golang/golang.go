@@ -90,14 +90,10 @@ func Generate(d *core.Diagram, opts Options) ([]byte, error) {
 type site struct {
 	edge, line          int
 	event, channel, src string
-	// end is whether the edge is an end edge, edge its index among them.
-	end bool
 }
 
 func (s site) String() string {
 	switch {
-	case s.end:
-		return "the end edge from " + s.src
 	case s.line > 0:
 		return fmt.Sprintf("line %d", s.line)
 	case s.edge < 0:
@@ -110,8 +106,6 @@ func (s site) String() string {
 // line, or else its channel.
 func (s site) tag() string {
 	switch {
-	case s.end:
-		return "End" + exportedName(s.src)
 	case s.line > 0:
 		return fmt.Sprintf("L%d", s.line)
 	case s.edge < 0:
@@ -367,16 +361,11 @@ func (g *process) run(b *strings.Builder) error {
 			offers = append(offers, offer)
 			cases = append(cases, fmt.Sprintf("case %d:\n%s", len(cases), step))
 		}
-		for i, e := range g.d.Ends {
+		for _, e := range g.d.Ends {
 			if e.Src != st {
 				continue
 			}
-			at := site{edge: i, end: true, src: e.Src}
-			offer, err := g.end(at, e)
-			if err != nil {
-				return lineError{at: at, err: err}
-			}
-			offers = append(offers, offer)
+			offers = append(offers, "Offer{Channel: Tick},\n")
 			cases = append(cases, fmt.Sprintf("case %d:\nreturn\n", len(cases)))
 		}
 		if len(offers) == 0 {
@@ -392,19 +381,6 @@ func (g *process) run(b *strings.Builder) error {
 	}
 	b.WriteString("\t\t}\n\t}\n}\n\n")
 	return nil
-}
-
-// end is the offer of ✓ of the end edge e, which returns from the process
-// once it happens.
-func (g *process) end(at site, e core.End) (string, error) {
-	cond, err := g.newScope(at, e.Src, nil).guard(e.Guard)
-	if err != nil {
-		return "", err
-	}
-	if cond == "true" {
-		return "Offer{Channel: Tick},\n", nil
-	}
-	return fmt.Sprintf("Offer{Channel: Tick, Guard: func(vs []any) bool {\nreturn %s\n}},\n", cond), nil
 }
 
 // edge is the offer of e, and the step that takes it once it happens with

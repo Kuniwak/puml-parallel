@@ -69,12 +69,12 @@ func TestBuildRefinementTakesTheChannelsOfBothSides(t *testing.T) {
 }
 
 func TestRefinementSymbolsAreThoseOfEverythingEitherSideReads(t *testing.T) {
-	// Setup: the impl alone reads an atom, in the guard of an end edge.
+	// Setup: the impl alone reads an atom, in the guard of an edge.
 	spec, err := step2test.Read("@startuml\nstate \"a\" as a\n[*] --> a\n@enduml\n")
 	if err != nil {
 		t.Fatal(err)
 	}
-	impl, err := step2test.Read("@startuml\nstate \"a\" as a\n[*] --> a\na --> [*] : 終わってよい\n@enduml\n")
+	impl, err := step2test.Read("@startuml\nstate \"a\" as a\nstate \"b\" as b\n[*] --> a\na --> b : go ; 終わってよい\n@enduml\n")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -91,7 +91,7 @@ func TestRefinementSymbolsAreThoseOfEverythingEitherSideReads(t *testing.T) {
 		t.Fatal(err)
 	}
 	if len(syms) != 1 || syms[0].Name != irname.AtomName("終わってよい") {
-		t.Errorf("symbols = %v, want the atom of the impl's end edge", syms)
+		t.Errorf("symbols = %v, want the atom of the impl's edge", syms)
 	}
 }
 

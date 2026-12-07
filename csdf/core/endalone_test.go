@@ -31,17 +31,30 @@ func TestEdgeOutOfFindsTheFirstEdgeOutOfAState(t *testing.T) {
 	}
 }
 
-func TestEndBesideErrorGivesTheReason(t *testing.T) {
-	// Setup
-	err := &EndBesideError{End: "the end edge from a", Edge: "a --> b : go"}
+func TestEndErrorsGiveTheReason(t *testing.T) {
+	tests := map[string]struct {
+		err  error
+		want string
+	}{
+		"an end edge beside another edge": {
+			err:  &EndBesideError{End: "the end edge from a", Edge: "a --> b : go"},
+			want: "the end edge from a leaves a state with another edge out, a --> b : go: a state that can terminate may refuse every other event, so that step to termination is a tau edge to a state of its own (docs/CLAUSE_DESIGN.md)",
+		},
+		"an end edge with a guard": {
+			err:  &EndGuardError{End: "the end edge from done", State: "done"},
+			want: "the end edge from done has a guard, which an end edge does not have: guard the edges into done instead (docs/CLAUSE_DESIGN.md)",
+		},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			got := tt.err.Error()
 
-	// Execute
-	got := err.Error()
-
-	// Assert
-	want := "the end edge from a leaves a state with another edge out, a --> b : go: a state that can terminate may refuse every other event, so that step to termination is a tau edge to a state of its own (docs/CLAUSE_DESIGN.md)"
-	if got != want {
-		t.Errorf("Error() = %q, want %q", got, want)
+			// Assert
+			if got != tt.want {
+				t.Errorf("Error() = %q, want %q", got, tt.want)
+			}
+		})
 	}
 }
 
@@ -51,13 +64,13 @@ func TestEndsAloneWritesAnEndEdgeBesideOtherEdgesAsATauEdgeIntoAStateThatOnlyTer
 		done string
 		want *Diagram
 	}{
-		"done not held: written, labelled, the guard on the tau edge": {
+		"done not held: written, labelled": {
 			done: "done",
 			d: &Diagram{States: []string{"a", "b"}, Init: "a",
 				Edges: []Edge{{Src: "a", Dst: "b", Event: Event{Channel: "go"}}},
-				Ends:  []End{{Src: "a", Guard: mustParse(t, "$x < 1")}, {Src: "b"}}},
+				Ends:  []End{{Src: "a"}, {Src: "b"}}},
 			want: &Diagram{States: []string{"a", "b", "done"}, Init: "a", Labels: map[string]string{"done": "SKIP"},
-				Edges: []Edge{{Src: "a", Dst: "b", Event: Event{Channel: "go"}}, {Src: "a", Dst: "done", Event: Event{Channel: Tau}, Guard: mustParse(t, "$x < 1")}},
+				Edges: []Edge{{Src: "a", Dst: "b", Event: Event{Channel: "go"}}, {Src: "a", Dst: "done", Event: Event{Channel: Tau}}},
 				Ends:  []End{{Src: "b"}, {Src: "done"}}},
 		},
 		"done held, a state that only terminates: the tau edge into it": {

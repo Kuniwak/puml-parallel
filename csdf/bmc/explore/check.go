@@ -93,9 +93,6 @@ func (m *Model) clauses() []placedClause {
 		}
 		out = append(out, placedClause{e.describe(), e.guard, fields}, placedClause{e.describe(), e.post, fields})
 	}
-	for _, x := range m.ends {
-		out = append(out, placedClause{where: "the end edge from " + x.src, clause: x.guard})
-	}
 	return out
 }
 

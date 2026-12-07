@@ -187,11 +187,7 @@ func writeProcFun(w io.Writer, sides []side) error {
 				if e.Src != st.Name {
 					continue
 				}
-				guard, err := Notation.SpellFormula(e.Guard)
-				if err != nil {
-					return fmt.Errorf("%s: the end edge from %s: %w", s.label, e.Src, err)
-				}
-				branches = append(branches, "(IF ("+guard+") THEN SKIP ELSE STOP)")
+				branches = append(branches, "SKIP")
 			}
 			body := "STOP"
 			if len(branches) > 0 {

@@ -32,9 +32,9 @@ type LivelockFree struct {
 	Init     string     `json:"init"`
 	InitPost logic.Tree `json:"init_post"`
 	Edges    []Edge     `json:"edges"`
-	// Ends are the end edges: the diagram may terminate from Src when Guard
-	// holds of its values. Termination is no tau step, so the livelock
-	// obligation reads none of them; a refinement does.
+	// Ends are the end edges: the diagram may terminate from Src.
+	// Termination is no tau step, so the livelock obligation reads none of
+	// them; a refinement does.
 	Ends []End `json:"ends"`
 	// Lemmas are what the csdf_* predicates of the clauses mean
 	// (obligation.Lemmas). A back end defines the builtins and proves them,
@@ -48,7 +48,7 @@ type LivelockFree struct {
 // IRVersion is the version of the encoding of LivelockFree. It changes
 // whenever a field changes meaning, so that an IR stored by another release
 // is refused rather than misread.
-const IRVersion = 3
+const IRVersion = 4
 
 // Validate reports, as an error, what makes ir no obligation of a diagram: an
 // encoding of another version, a state named twice or by no name, a start
@@ -208,10 +208,10 @@ type Edge struct {
 	Step    logic.Tree `json:"step"`
 }
 
-// End is an end edge: Src --> [*] : Guard, over the values of Src.
+// End is an end edge: Src --> [*], which has no guard
+// (docs/CLAUSE_DESIGN.md).
 type End struct {
-	Src   string     `json:"src"`
-	Guard logic.Tree `json:"guard"`
+	Src string `json:"src"`
 }
 
 // Field is a field of an event, of the type Type its channel declares at
@@ -284,12 +284,7 @@ func BuildLivelockFree(d *core.Diagram) (LivelockFree, error) {
 	}
 	ends := make([]End, 0, len(d.Ends))
 	for _, e := range d.Ends {
-		guard, err := endGuard(d, e)
-		if err != nil {
-			return LivelockFree{}, fmt.Errorf("obligationir.BuildLivelockFree: %w", err)
-		}
-		ends = append(ends, End{Src: e.Src, Guard: logic.TreeOf(guard)})
-		clauses = append(clauses, e.Guard)
+		ends = append(ends, End{Src: e.Src})
 	}
 	states := make([]State, len(d.States))
 	for i, s := range d.States {
@@ -317,24 +312,6 @@ func BuildLivelockFree(d *core.Diagram) (LivelockFree, error) {
 		Lemmas:       logic.Trees(obligation.Lemmas(clauses...)),
 		Assumptions:  assumptions,
 	}, nil
-}
-
-// endGuard is the guard of an end edge, which reads only the values of the
-// state it leaves.
-func endGuard(d *core.Diagram, e core.End) (logic.Formula, error) {
-	if !slices.Contains(d.States, e.Src) {
-		return nil, fmt.Errorf("no state %s, which an end edge leaves", e.Src)
-	}
-	for _, v := range clause.FreeVars(e.Guard) {
-		if v.Primed || !slices.Contains(d.Vars[e.Src], v.Name) {
-			return nil, fmt.Errorf("the end edge from %s reads %s, which %s does not hold", e.Src, obligation.Var(v), e.Src)
-		}
-	}
-	f, err := obligation.Formula(e.Guard)
-	if err != nil {
-		return nil, fmt.Errorf("the end edge from %s: %w", e.Src, err)
-	}
-	return logic.Simplify(f), nil
 }
 
 // initPost is the post of the start edge, which reads only the values after

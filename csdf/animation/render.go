@@ -143,9 +143,7 @@ func RenderState(w io.Writer, diagram *core.Diagram, display *Display, state Sta
 		_, _ = fmt.Fprintln(w, "Ends:")
 	}
 	for i := range ends {
-		_, _ = fmt.Fprintf(w, "  [%d] end the run\n", i)
-		renderLines(w, "      Guard: ", display.End(state.ID, i))
-		_, _ = fmt.Fprintln(w)
+		_, _ = fmt.Fprintf(w, "  [%d] end the run\n\n", i)
 	}
 }
 

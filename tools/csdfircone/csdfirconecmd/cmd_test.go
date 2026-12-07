@@ -67,7 +67,7 @@ func TestCsdfircone(t *testing.T) {
 		"properties without their glue": {
 			checks:     `{"csdf-checks": 1, "types": {}, "invariants": [{"name": "small", "holds": "Small"}]}`,
 			wantStatus: 2,
-			want:       []string{"give it by -evaluator CMD"},
+			want:       []string{"csdfglue-go is not on the PATH"},
 		},
 	}
 	for name, tc := range tests {

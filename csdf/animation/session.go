@@ -138,9 +138,7 @@ func (s *Session) Ends() []core.End {
 }
 
 // End takes the idx-th end edge from the current state: the run ends there
-// (ModeEnded), as csdfirbmc ends it. An end edge a builtin of whose guard is
-// false of the current values (AdmitByBuiltins) is a *RefusedValuesError,
-// and the session is unchanged; the atoms of the guard are not evaluated.
+// (ModeEnded), as csdfirbmc ends it.
 func (s *Session) End(idx int) error {
 	if s.mode == ModeEnded {
 		return ErrEnded
@@ -151,10 +149,6 @@ func (s *Session) End(idx int) error {
 	ends := s.Ends()
 	if idx < 0 || idx >= len(ends) {
 		return ErrIndexOutOfRange
-	}
-	current := s.current
-	if err := AdmitByBuiltins(s.diagram, Pending{Guard: ends[idx].Guard, Prev: &current}, nil); err != nil {
-		return err
 	}
 	s.mode = ModeEnded
 	return nil

@@ -21,7 +21,7 @@ import (
 type Options struct {
 	Common *tools.CommonOptions
 	// Glue names the glue lifting the markers of a language other than go.
-	Glue    csdfbmc.GlueCommand
+	Glue    csdfbmc.GivenGlues
 	Mode    tracechk.Mode
 	Diagram []byte
 	// Traces are the trace TSVs as read; they are parsed by the main function.
@@ -36,7 +36,7 @@ type RawOptions struct {
 	expect    string
 	traceList string
 	common    tools.CommonRawOptions
-	glue      csdfbmc.GlueCommand
+	glue      csdfbmc.GivenGlues
 }
 
 // Declare declares on flags the options the tools share: -expect, -traces,

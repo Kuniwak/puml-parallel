@@ -95,24 +95,11 @@ func TestParseInvalidExamples(t *testing.T) {
 
 func TestParseEndEdge(t *testing.T) {
 	tests := []struct {
-		name      string
-		input     string
-		wantSrc   StateID
-		wantGuard string
-		wantLine  int
+		name     string
+		input    string
+		wantSrc  StateID
+		wantLine int
 	}{
-		{
-			name: "with guard",
-			input: `@startuml
-state "SKIP" as s0
-[*] --> s0
-s0 --> [*] : true
-@enduml
-`,
-			wantSrc:   StateID("s0"),
-			wantGuard: "true",
-			wantLine:  4,
-		},
 		{
 			name: "without guard",
 			input: `@startuml
@@ -144,9 +131,6 @@ done --> [*]
 			if diagram.EndEdges[0].Src != tt.wantSrc {
 				t.Errorf("parseAccepting() EndEdge.Src = %q, want %q", diagram.EndEdges[0].Src, tt.wantSrc)
 			}
-			if textOf(diagram.EndEdges[0].Guard) != Predicate(tt.wantGuard) {
-				t.Errorf("parseAccepting() EndEdge.Guard = %q, want %q", textOf(diagram.EndEdges[0].Guard), tt.wantGuard)
-			}
 			// The line the declaration starts on, like every other edge: it names
 			// the end edge's generated predicate aliases downstream.
 			if diagram.EndEdges[0].Line != tt.wantLine {
@@ -169,7 +153,7 @@ state "Halted" as halted
 [*] --> idle
 halted --> [*]
 idle --> done : finish
-done --> [*] : ready
+done --> [*]
 done --> [*]
 idle --> halted : halt
 @enduml
@@ -184,9 +168,9 @@ idle --> halted : halt
 	}
 	var got []string
 	for _, e := range diagram.EndEdges {
-		got = append(got, fmt.Sprintf("%s:%s:%d", e.Src, textOf(e.Guard), e.Line))
+		got = append(got, fmt.Sprintf("%s:%d", e.Src, e.Line))
 	}
-	want := []string{"halted::6", "done:ready:8", "done::9"}
+	want := []string{"halted:6", "done:8", "done:9"}
 	if diff := cmp.Diff(want, got); diff != "" {
 		t.Errorf("EndEdges mismatch (-want +got):\n%s", diff)
 	}
@@ -195,34 +179,35 @@ idle --> halted : halt
 	}
 }
 
-// TestPlainRefusesEndEdgeNotAlone refuses, at its position, an end edge
-// from a state with another edge out, by the error core refuses it with
-// (core.EndBesideError), its edges named with their lines.
-func TestPlainRefusesEndEdgeNotAlone(t *testing.T) {
+// TestPlainRefusesAnEndEdgeByTheErrorCoreRefusesItWith refuses, at its
+// position, an end edge from a state with another edge out
+// (core.EndBesideError) and an end edge with a guard (core.EndGuardError),
+// wrapped, each edge named with its line.
+func TestPlainRefusesAnEndEdgeByTheErrorCoreRefusesItWith(t *testing.T) {
 	tests := map[string]struct {
 		input string
 		line  int
-		out   string
+		want  error
 	}{
 		"from a state with an event edge out": {
 			input: "@startuml\nstate \"Idle\" as idle\nstate \"Busy\" as busy\n[*] --> idle\nidle --> busy : coin\nbusy --> idle : done\nidle --> [*]\n@enduml\n",
 			line:  7,
-			out:   "idle --> busy : coin at line 5",
+			want:  &core.EndBesideError{End: "the end edge from idle at line 7", Edge: "idle --> busy : coin at line 5"},
 		},
 		"from a state with a tau edge out": {
 			input: "@startuml\nstate \"Idle\" as idle\nstate \"Busy\" as busy\n[*] --> idle\nidle --> busy : tau\nbusy --> idle : done\nidle --> [*]\n@enduml\n",
 			line:  7,
-			out:   "idle --> busy : tau at line 5",
+			want:  &core.EndBesideError{End: "the end edge from idle at line 7", Edge: "idle --> busy : tau at line 5"},
 		},
 		"from a state with a self-loop": {
 			input: "@startuml\nstate \"Idle\" as idle\n[*] --> idle\nidle --> idle : tick\nidle --> [*]\n@enduml\n",
 			line:  5,
-			out:   "idle --> idle : tick at line 4",
+			want:  &core.EndBesideError{End: "the end edge from idle at line 5", Edge: "idle --> idle : tick at line 4"},
 		},
-		"a guarded end edge": {
-			input: "@startuml\nstate \"Idle\" as idle\n[*] --> idle\nidle --> idle : tick\nidle --> [*] : ready\n@enduml\n",
-			line:  5,
-			out:   "idle --> idle : tick at line 4",
+		"with a guard": {
+			input: "@startuml\nstate \"Busy\" as busy\nstate \"Done\" as done\n[*] --> busy\nbusy --> done : finish\ndone --> [*] : ok\n@enduml\n",
+			line:  6,
+			want:  &core.EndGuardError{End: "the end edge from done at line 6", State: "done"},
 		},
 	}
 	for name, tt := range tests {
@@ -241,19 +226,27 @@ func TestPlainRefusesEndEdgeNotAlone(t *testing.T) {
 			if pe.Line != tt.line || pe.Col != 1 {
 				t.Errorf("refused at line %d, col %d, want the end edge's line %d, col 1", pe.Line, pe.Col, tt.line)
 			}
-			var be *core.EndBesideError
-			if !errors.As(err, &be) {
-				t.Fatalf("parse() error = %v, want it to wrap a core.EndBesideError", err)
+			if diff := cmp.Diff(tt.want, endRefusal(err)); diff != "" {
+				t.Errorf("the core error it wraps (-want +got):\n%s", diff)
 			}
-			wantBeside := core.EndBesideError{End: fmt.Sprintf("the end edge from idle at line %d", tt.line), Edge: tt.out}
-			if *be != wantBeside {
-				t.Errorf("core.EndBesideError = %+v, want %+v", *be, wantBeside)
-			}
-			if want := "csdf.Plain: " + wantBeside.Error(); err.Error() != want {
+			if want := "csdf.Plain: " + tt.want.Error(); err.Error() != want {
 				t.Errorf("parse() error = %q, want %q", err, want)
 			}
 		})
 	}
+}
+
+// endRefusal is the core error err wraps refusing an end edge, nil for none.
+func endRefusal(err error) error {
+	var be *core.EndBesideError
+	if errors.As(err, &be) {
+		return be
+	}
+	var ge *core.EndGuardError
+	if errors.As(err, &ge) {
+		return ge
+	}
+	return nil
 }
 
 func TestParseCommentsAndTypedStateVars(t *testing.T) {
@@ -273,7 +266,7 @@ state "Done" as s1
 ' before regular edge
 s0 /' before arrow '/ --> /' before destination '/ s1 /' before colon '/ : /' before event '/ finish/' before field '/?result/' between fields '/?code /' before guard '/ ; /' before guard text '/ ready/' inside guard '/&& done /' before post '/ ; /' before post text '/ complete/' inside post '/now
 ' before end edge
-s1 /' before arrow '/ --> /' before destination '/ [*] /' before colon '/ : /' before guard '/ "guard /' literal '/"
+s1 /' before arrow '/ --> /' before destination '/ [*] /' after the end '/
 ' comments are allowed after the end edge
 /' final block comment '/
 @enduml
@@ -321,10 +314,6 @@ s1 /' before arrow '/ --> /' before destination '/ [*] /' before colon '/ : /' b
 	}
 	if len(diagram.EndEdges) != 1 {
 		t.Fatal("parseAccepting() end edge = nil")
-	}
-	// A clause language's quotes are not the tools': the comment is removed.
-	if textOf(diagram.EndEdges[0].Guard) != `"guard "` {
-		t.Errorf("parseAccepting() end guard = %q", textOf(diagram.EndEdges[0].Guard))
 	}
 
 	// Teardown: no resources to release.
@@ -731,7 +720,7 @@ func TestParseUnicodeIdentifiers(t *testing.T) {
 [*] --> 受付済み
 state "受付済み" as 受付済み
 受付済み : 受付内容 ; 受付内容
-受付済み --> [*]: 完了
+受付済み --> [*]
 @enduml
 `
 
@@ -776,7 +765,7 @@ state "Initial" as s0
 state "Done" as s1
 [*] --> s0 : ok
 s0 --> s1 : go ; f(x) \; g(x) ∧ h ; a \∧ b
-s1 --> [*] : mail \@ host
+s1 --> [*]
 @enduml
 `)
 
@@ -817,7 +806,7 @@ s0 --> s1 : go ; s == "a;b" ∧ t == "a\;b"
 // in the label of each edge, as PlantUML draws them.
 func TestParseReadsAnEdgeLabelAsPlantUMLDrawsIt(t *testing.T) {
 	// Setup
-	input := "@startuml\nstate \"S\" as s\nstate \"T\" as t\n[*] --> s : $x' = 1 ~** 2 ** 3\ns --> t : e ; $x &#62; 0 ; $x' = $x ~// 2 // 3\nt --> [*] : &#45;$x < 0\n@enduml\n"
+	input := "@startuml\nstate \"S\" as s\nstate \"T\" as t\n[*] --> s : $x' = 1 ~** 2 ** 3\ns --> t : e ; &#45;$x &#62; 0 ; $x' = $x ~// 2 // 3\nt --> [*]\n@enduml\n"
 
 	// Execute
 	diagram, err := newParser(input).parse()
@@ -826,8 +815,8 @@ func TestParseReadsAnEdgeLabelAsPlantUMLDrawsIt(t *testing.T) {
 	if err != nil {
 		t.Fatalf("parse() error = %v", err)
 	}
-	got := []Predicate{textOf(diagram.StartEdge.Post), textOf(diagram.Edges[0].Guard), textOf(diagram.Edges[0].Post), textOf(diagram.EndEdges[0].Guard)}
-	want := []Predicate{`$x' = 1 ** 2 ** 3`, `$x > 0`, `$x' = $x // 2 // 3`, `-$x < 0`}
+	got := []Predicate{textOf(diagram.StartEdge.Post), textOf(diagram.Edges[0].Guard), textOf(diagram.Edges[0].Post)}
+	want := []Predicate{`$x' = 1 ** 2 ** 3`, `-$x > 0`, `$x' = $x // 2 // 3`}
 	if diff := cmp.Diff(want, got); diff != "" {
 		t.Errorf("clauses mismatch (-want +got):\n%s", diff)
 	}

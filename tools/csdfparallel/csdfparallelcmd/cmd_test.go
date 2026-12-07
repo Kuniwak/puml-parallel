@@ -238,16 +238,16 @@ func TestNewMainFuncRefusesAGlueProvidingNoRendering(t *testing.T) {
 	// Setup
 	cmdFunc := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())
 	spy := cli.SpyProcInout()
-	glue := `sh -c 'read line; echo "{\"protocol\": 3, \"language\": \"plain\"}"; cat > /dev/null'`
+	glue := `sh -c 'read line; echo "{\"protocol\": 3, \"language\": \"python\"}"; cat > /dev/null'`
 
 	// Execute
-	exitStatus := cmdFunc([]string{"-evaluator", glue, "testdata/hidden_python.puml"}, spy.New())
+	exitStatus := cmdFunc([]string{"-evaluator", "python=" + glue, "testdata/hidden_python.puml"}, spy.New())
 
 	// Assert
 	if exitStatus != 2 {
 		t.Errorf("want 2, got %d", exitStatus)
 	}
-	if want := "the plain glue does not provide rendering"; !strings.Contains(spy.Stderr.String(), want) {
+	if want := "the python glue does not provide rendering"; !strings.Contains(spy.Stderr.String(), want) {
 		t.Errorf("want %q in %q", want, spy.Stderr.String())
 	}
 }

@@ -21,9 +21,9 @@ const (
 	unrecorded = "testdata/unrecorded.json"
 )
 
-// glueOf is the command line of the test glue of language, providing
+// glueOf is the -evaluator LANG=CMD of the test glue of language, providing
 // emit.
-func glueOf(language string) string { return "sh testdata/emitglue.sh " + language }
+func glueOf(language string) string { return language + "=sh testdata/emitglue.sh " + language }
 
 func run(args ...string) (int, *cli.ProcInoutSpy) {
 	spy := cli.SpyProcInout()
@@ -68,7 +68,7 @@ func TestMainWritesAModelOfCsdfglueGoThatGoBuildsAndThatReportsAsExpected(t *tes
 	out := filepath.Join(t.TempDir(), "model")
 
 	// Execute
-	status, spy := run("-evaluator", glue, "-o", out, diagram, checksData)
+	status, spy := run("-evaluator", "go="+glue, "-o", out, diagram, checksData)
 
 	// Verify
 	if status != 0 {
@@ -100,7 +100,7 @@ func TestMainRefusesWhatItCannotEmit(t *testing.T) {
 		status int
 		want   string
 	}{
-		"no glue":                    {args: []string{"-o", out, diagram, checksData}, status: 1, want: "-evaluator"},
+		"no glue, none on the PATH":  {args: []string{"-o", out, diagram, checksData}, status: 2, want: "csdfglue-go"},
 		"a glue by a Python module":  {args: []string{"-evaluator-module", "m", "-o", out, diagram, checksData}, status: 1, want: "-evaluator-module"},
 		"no directory":               {args: []string{"-evaluator", glueOf("go"), diagram, checksData}, status: 1, want: "-o"},
 		"no checks data":             {args: []string{"-evaluator", glueOf("go"), "-o", out, diagram}, status: 1, want: "DIAGRAM CHECKS"},

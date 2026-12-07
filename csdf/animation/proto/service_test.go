@@ -212,7 +212,7 @@ func TestHandleSelectShowsTheClausesCanonically(t *testing.T) {
 
 	// Assert
 	want := []Transition{{Index: 0, Event: "insert?coin", Channel: "insert", Fields: []EventField{{Dir: "?", Name: "coin"}}, Dst: "s1", DstName: "Done",
-		Guard: "@ne(count, 9) ∧ $count >= 0", GuardLines: []string{"@ne(count, 9)", "$count >= 0"}, Post: "$result' is done", PostFrame: animation.Frame{Rest: "$result' is done", RestLines: []string{"$result' is done"}}, Line: 8}}
+		Guard: "@ne(count, 9) ∧ $count >= 0", GuardLines: []string{"@ne(count, 9)", "$count >= 0"}, Post: "$result' is done", PostFrame: animation.Frame{RestLines: []string{"$result' is done"}}, Line: 8}}
 	if diff := cmp.Diff(want, decodeView(t, resp).Transitions); diff != "" {
 		t.Errorf("transitions mismatch (-want +got):\n%s", diff)
 	}
@@ -657,7 +657,7 @@ func TestHandleReplayRefusesAnEnvironmentTheDaemonDoesNotWalk(t *testing.T) {
 	}
 }
 
-const endingDiagram = "@startuml\n' CSDF-LANGUAGE go 2\nstate \"Idle\" as s0\ns0 : a ; a\n[*] --> s0 : $a' == 0\ns0 --> [*] : csdfbuiltin.Eq($a, $a)\n@enduml\n"
+const endingDiagram = "@startuml\n' CSDF-LANGUAGE go 2\nstate \"Idle\" as s0\ns0 : a ; a\n[*] --> s0 : $a' == 0\ns0 --> [*]\n@enduml\n"
 
 func TestHandleEndEndsTheRunAtAnEndEdge(t *testing.T) {
 	// Setup
@@ -677,10 +677,10 @@ func TestHandleEndEndsTheRunAtAnEndEdge(t *testing.T) {
 	again := service.Handle(Request{Command: CommandEnd, Session: id, Index: intPtr(0)})
 
 	// Assert
-	if strings.Contains(read.Output, "Deadlock") || !strings.Contains(read.Output, "Ends:\n  [0] end the run\n      Guard: @eq(a, a)\n") {
+	if strings.Contains(read.Output, "Deadlock") || !strings.Contains(read.Output, "Ends:\n  [0] end the run\n") {
 		t.Errorf("read output = %q, want the end edge and no deadlock", read.Output)
 	}
-	if diff := cmp.Diff([]End{{Index: 0, Guard: "@eq(a, a)", GuardLines: []string{"@eq(a, a)"}}}, decodeView(t, read).Ends); diff != "" {
+	if diff := cmp.Diff([]End{{Index: 0}}, decodeView(t, read).Ends); diff != "" {
 		t.Errorf("ends mismatch (-want +got):\n%s", diff)
 	}
 	if !ended.OK || decodeView(t, ended).Mode != "ended" || !strings.Contains(ended.Output, "Ended: the run terminates at Idle.") {

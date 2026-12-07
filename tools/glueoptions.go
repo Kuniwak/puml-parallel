@@ -11,35 +11,31 @@ import (
 
 // GlueRawOptions are the glue options as the flags hold them.
 type GlueRawOptions struct {
-	Go                                 bool
-	Evaluator, EvaluatorModule, Python string
+	Go    bool
+	Glues csdfbmc.GivenGlues
 }
 
 // DeclareGlueOptions declares the glue options of a composing tool on
 // flags, those naming a glue of the protocol as csdflint declares them.
 func DeclareGlueOptions(flags *flag.FlagSet, raw *GlueRawOptions) {
 	flags.BoolVar(&raw.Go, "evaluator-go", false, "read and write the constructs as markers of the Go glue (docs/GO_GLUE.md), its table in-process, recording its language")
-	flags.StringVar(&raw.Evaluator, "evaluator", "", "the command line of a glue of the evaluator protocol providing rendering, which reads and writes the constructs as its markers, recording its language")
-	flags.StringVar(&raw.EvaluatorModule, "evaluator-module", "", "the Python module (and its arguments) of such a glue, as csdfirbmc --evaluator-module names it, such as \"csdfbmc.python_glue defs.py\"")
-	flags.StringVar(&raw.Python, "python", "", "with -evaluator-module, the interpreter to run, a path or a name on the PATH (default: $CSDFBMC_PYTHON, else python3)")
+	flags.Func("evaluator", "LANG=CMD: the command line of the glue of the language LANG, of the evaluator protocol providing rendering, which reads and writes the constructs of a diagram recording LANG as its markers; repeatable, once for each language (default: csdfglue-LANG on the PATH)", func(word string) error {
+		return raw.Glues.Evaluators.Give(word)
+	})
+	flags.StringVar(&raw.Glues.EvaluatorModule, "evaluator-module", "", "the Python module (and its arguments) of such a glue, as csdfirbmc --evaluator-module names it, such as \"csdfbmc.python_glue defs.py\"")
+	flags.StringVar(&raw.Glues.Python, "python", "", "with -evaluator-module, the interpreter to run, a path or a name on the PATH (default: $CSDFBMC_PYTHON, else python3)")
 }
 
-// ValidateGlueOptions are the glue raw names: one glue at most, and an
+// ValidateGlueOptions are the glue raw names: -evaluator-go alone, and an
 // interpreter only for a module.
 func ValidateGlueOptions(raw *GlueRawOptions) (csdfbmc.RenderingGlue, error) {
-	given := 0
-	for _, g := range []bool{raw.Go, raw.Evaluator != "", raw.EvaluatorModule != ""} {
-		if g {
-			given++
-		}
-	}
 	switch {
-	case given > 1:
-		return csdfbmc.RenderingGlue{}, errors.New("give one of -evaluator-go, -evaluator and -evaluator-module")
-	case raw.Python != "" && raw.EvaluatorModule == "":
+	case raw.Go && (len(raw.Glues.Evaluators) > 0 || raw.Glues.EvaluatorModule != ""):
+		return csdfbmc.RenderingGlue{}, errors.New("give -evaluator-go, or -evaluator and -evaluator-module, not both")
+	case raw.Glues.Python != "" && raw.Glues.EvaluatorModule == "":
 		return csdfbmc.RenderingGlue{}, errors.New("-python names the interpreter of -evaluator-module, which is not given")
 	}
-	return csdfbmc.RenderingGlue{Go: raw.Go, Command: csdfbmc.GlueCommand{Evaluator: raw.Evaluator, EvaluatorModule: raw.EvaluatorModule, Python: raw.Python}}, nil
+	return csdfbmc.RenderingGlue{Go: raw.Go, Glues: raw.Glues}, nil
 }
 
 // WithComposing runs compose with how a tool composes through the glue g

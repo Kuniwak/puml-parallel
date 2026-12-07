@@ -281,8 +281,8 @@ PlantUML draws is before it: that `;` is a clause's escaped `;`, as in
 and cut at its `;`. A reference to a `;` where it would end a part is
 refused; write `;`. A label starts a line, where PlantUML also reads a first `~`, `#`,
 `+`, `-` or `*` as the visibility of a member of a class: a post of a start
-edge or a guard of an end edge starting with one is written as a character
-reference, such as `&#45;$x < 0`.
+edge starting with one is written as a character reference, such as
+`&#45;$x' = 1`.
 
 It holds too for a state variable, `s : x ; T`, whose name and type
 PlantUML draws in the state: the name is a name as drawn, and the type is
@@ -371,7 +371,7 @@ Semantics
 | `stateVarDecl`                             | `StateVar`         | Represents a state variable name and its type.                                                                                                                             |
 | `startEdgeDecl`                            | `StartEdge`        | Represents a declaration of transition to the initial state.                                                                                                             |
 | `edgeDecl`                                 | `Edge`             | Represents a declaration of a directed edge.                                                                                                                             |
-| `endEdgeDecl`                              | `EndEdge`          | Represents a declaration of transition to the end state. It leaves a state with no other edge out, and a diagram whose end edge leaves a state with one is refused: a state that can terminate may refuse every other event (docs/CLAUSE_DESIGN.md), so a step to termination beside other edges is written as a `tau` edge to a state of its own. |
+| `endEdgeDecl`                              | `EndEdge`          | Represents a declaration of transition to the end state. It leaves a state with no other edge out, and a diagram whose end edge leaves a state with one is refused: a state that can terminate may refuse every other event (docs/CLAUSE_DESIGN.md), so a step to termination beside other edges is written as a `tau` edge to a state of its own. It has no guard, and a diagram whose end edge has one is refused: the guards of the edges into its state say when it terminates (docs/CLAUSE_DESIGN.md). |
 | `assumeDecl`                               | `Assumption`       | Represents an assumption about the runs of the diagram as a whole, written as a floating note holding one `assume` line. `noteID` names it; `assumption` is its natural-language text. |
 | `stateName`                                | `string`           | State name. Represents a string with leading and trailing double quotes removed and escapes resolved.                                                                    |
 | `escape_backslash`                         | `rune`             | Represents `\`.                                                                                                                                                          |
@@ -694,7 +694,7 @@ is the list of elements. Each element has a `kind`:
 | `state_var`  | `end_line`, `state`, `name`, `name_pos`, `type` | `state : name ; type`; `name_pos` is `{"line", "col"}`, where `name` is written; `type` is left out when not written. |
 | `start_edge` | `end_line`, `dst`, `segments`            | `[*] --> dst : post \n post …`; `segments` is its posts, in the order written, `[]` when none is written. |
 | `edge`       | `src`, `dst`, `event`, `segments`, `end_line` | `src --> dst : event ; guard ; post \n ; guard ; post …`; `segments` is its segments, each `{"line", "col", "guard", "post"}`, in the order written, `[]` when no clause is written. |
-| `end_edge`   | `end_line`, `src`, `segments`            | `src --> [*] : guard \n guard …`; `segments` is its guards, in the order written, `[]` when none is written. |
+| `end_edge`   | `end_line`, `src`, `segments`            | `src --> [*] : guard \n guard …`; `segments` is its guards, in the order written, `[]` when none is written; csdf.Plain refuses an end edge with a guard (docs/CLAUSE_DESIGN.md). |
 | `note`       | `id`, or `side` and `of`, `lines`        | `note as id`, `note side` (with no `of`), or `note side of of`, and its lines up to `end note`, blank ones left out and line comments among them where written. |
 
 An `event` is `{"line", "col", "text", "channel", "fields"}`, each field

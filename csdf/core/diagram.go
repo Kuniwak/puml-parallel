@@ -99,12 +99,11 @@ type Origin struct {
 	Line int
 }
 
-// End is an end edge: Src --> [*] : Guard, written on Line, 0 for one a
-// tool made rather than read.
+// End is an end edge: Src --> [*], written on Line, 0 for one a tool made
+// rather than read. It has no guard (docs/CLAUSE_DESIGN.md).
 type End struct {
-	Src   string
-	Guard clause.And
-	Line  int
+	Src  string
+	Line int
 }
 
 // Diagram is a diagram whose clauses are formulas. States are its states;
@@ -512,12 +511,9 @@ func (d *Diagram) wellFormed() error {
 	}
 	srcs := Sources(d.Edges, Edge.Source)
 	for _, e := range d.Ends {
-		if err := clause.WellFormed(e.Guard); err != nil {
-			return fmt.Errorf("the end edge from %s: %w", e.Src, err)
-		}
 		if i, ok := EdgeOutOf(e.Src, srcs); ok {
 			o := d.Edges[i]
-			return &EndBesideError{End: "the end edge from " + e.Src, Edge: o.Name()}
+			return &EndBesideError{End: e.Name(), Edge: o.Name()}
 		}
 	}
 	if err := d.atsWellFormed(); err != nil {
@@ -548,12 +544,6 @@ func (d *Diagram) NamesBound() error {
 		}
 		if err := sc.check("post", e.Post); err != nil {
 			return fmt.Errorf("%s --> %s : %s: %w", e.Src, e.Dst, e.Event.Channel, err)
-		}
-	}
-	for _, e := range d.Ends {
-		sc := scope{src: "of " + e.Src, before: d.Vars[e.Src], dst: "after the end"}
-		if err := sc.check("guard", e.Guard); err != nil {
-			return fmt.Errorf("the end edge from %s: %w", e.Src, err)
 		}
 	}
 	return nil
@@ -602,12 +592,6 @@ func (d *Diagram) BindersApart() error {
 			if err := sc.apart(c, fns); err != nil {
 				return fmt.Errorf("line %d: %s --> %s : %s: %w", e.Line, e.Src, e.Dst, e.Event.Label(), err)
 			}
-		}
-	}
-	for _, e := range d.Ends {
-		sc := scope{src: "of " + e.Src, before: d.Vars[e.Src]}
-		if err := sc.apart(e.Guard, fns); err != nil {
-			return fmt.Errorf("the end edge from %s: %w", e.Src, err)
 		}
 	}
 	return nil
@@ -683,11 +667,6 @@ func (d *Diagram) atsWellFormed() error {
 			}
 		}
 	}
-	for _, e := range d.Ends {
-		if err := d.atsIn(e.Guard); err != nil {
-			return fmt.Errorf("the end edge from %s: %w", e.Src, err)
-		}
-	}
 	return nil
 }
 
@@ -738,9 +717,6 @@ func (d *Diagram) clauses() []clause.And {
 	fs := []clause.And{d.InitPost}
 	for _, e := range d.Edges {
 		fs = append(fs, e.Guard, e.Post)
-	}
-	for _, e := range d.Ends {
-		fs = append(fs, e.Guard)
 	}
 	return fs
 }
