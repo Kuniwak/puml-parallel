@@ -87,16 +87,6 @@ type supplied struct {
 	lean, isabelle map[string]string
 }
 
-// defsOnly is a definer of no definitions whose DEFS are the files given,
-// so the skeleton is laid out as the obligation tools lay it out.
-type defsOnly map[string]string
-
-func (defsOnly) Definitions([]obligationir.Symbol, target.Name) (obligationir.Definitions, error) {
-	return obligationir.Definitions{}, nil
-}
-
-func (d defsOnly) Defs() (map[string]string, error) { return d, nil }
-
 // split is the text of the obligation named theory of the skeleton files
 // and the files it imports, the file building them (ROOT, lakefile.toml)
 // left out, as the prover checks run them.
@@ -141,11 +131,11 @@ func livelockObligation(t *testing.T, name, path string, s supplied) obligation 
 		t.Fatalf("BuildLivelockFree(%s) error = %v", name, err)
 	}
 
-	leanFiles, err := target.Skeleton(ir, target.NameLean, defsOnly(s.lean))
+	leanFiles, err := target.Skeleton(ir, target.NameLean, target.DefsOnly(s.lean))
 	if err != nil {
 		t.Fatalf("target.Skeleton(%s, lean) error = %v", name, err)
 	}
-	isaFiles, err := target.Skeleton(ir, target.NameIsabelle, defsOnly(s.isabelle))
+	isaFiles, err := target.Skeleton(ir, target.NameIsabelle, target.DefsOnly(s.isabelle))
 	if err != nil {
 		t.Fatalf("target.Skeleton(%s, isabelle) error = %v", name, err)
 	}
@@ -164,11 +154,11 @@ func refinementObligation(t *testing.T, name string, mode obligationir.IRRefinem
 		t.Fatalf("BuildRefinement(%s) error = %v", name, err)
 	}
 
-	leanFiles, err := target.RefinementSkeleton(ir, target.NameLean, defsOnly(s.lean))
+	leanFiles, err := target.RefinementSkeleton(ir, target.NameLean, target.DefsOnly(s.lean))
 	if err != nil {
 		t.Fatalf("target.RefinementSkeleton(%s, lean) error = %v", name, err)
 	}
-	isaFiles, err := target.RefinementSkeleton(ir, target.NameIsabelle, defsOnly(s.isabelle))
+	isaFiles, err := target.RefinementSkeleton(ir, target.NameIsabelle, target.DefsOnly(s.isabelle))
 	if err != nil {
 		t.Fatalf("target.RefinementSkeleton(%s, isabelle) error = %v", name, err)
 	}
