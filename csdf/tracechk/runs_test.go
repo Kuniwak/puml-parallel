@@ -5,6 +5,7 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/tracechk"
+	"github.com/Kuniwak/puml-parallel/v14/internal/step2test"
 	"github.com/google/go-cmp/cmp"
 )
 
@@ -60,7 +61,7 @@ func TestRuns(t *testing.T) {
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			d := read(t, tc.Diagram)
+			d := step2test.MustRead(t, tc.Diagram)
 
 			// Execute
 			got := tracechk.Runs(d, tc.Trace)

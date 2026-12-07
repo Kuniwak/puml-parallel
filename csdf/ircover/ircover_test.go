@@ -12,15 +12,6 @@ import (
 	"github.com/google/go-cmp/cmp"
 )
 
-func read(t *testing.T, src string) *core.Diagram {
-	t.Helper()
-	d, err := step2test.Read(src)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return d
-}
-
 const (
 	forked  = "@startuml\nstate \"A\" as A\nstate \"B\" as B\nstate \"C\" as C\n[*] --> A\nA --> B : p\nA --> C : p\nC --> A : tau\n@enduml\n"
 	ended   = "@startuml\nstate \"A\" as A\nstate \"B\" as B\n[*] --> A\nA --> B : p\nB --> A : q\nB --> [*]\n@enduml\n"
@@ -92,14 +83,14 @@ func TestUniverse(t *testing.T) {
 
 // reading is the diagram src as read.
 func reading(src string) func(t *testing.T) *core.Diagram {
-	return func(t *testing.T) *core.Diagram { return read(t, src) }
+	return func(t *testing.T) *core.Diagram { return step2test.MustRead(t, src) }
 }
 
 // lineless is a diagram no reader read, as a composition may make one: its
 // edges record no line, and two of them are alike but for their guards.
 func lineless(t *testing.T) *core.Diagram {
 	t.Helper()
-	d := read(t, "@startuml\nstate \"A\" as A\nstate \"B\" as B\n[*] --> A\nA --> B : p ; g1\nA --> B : p ; g2\n@enduml\n")
+	d := step2test.MustRead(t, "@startuml\nstate \"A\" as A\nstate \"B\" as B\n[*] --> A\nA --> B : p ; g1\nA --> B : p ; g2\n@enduml\n")
 	d.InitLine = 0
 	for i := range d.Edges {
 		d.Edges[i].Line = 0
@@ -109,7 +100,7 @@ func lineless(t *testing.T) *core.Diagram {
 
 func TestUniverseNamesARefusedEventAsCoreDiagramEventsDoes(t *testing.T) {
 	// Setup
-	d := read(t, "@startuml\nstate \"A\" as A\nstate \"B\" as B\nstate \"C\" as C\n[*] --> A\nC --> C : in?j\nA --> B : in?k\nB --> A : zz\nB --> B : aa\nnote as channels\n  channel in : Nat\nend note\n@enduml\n")
+	d := step2test.MustRead(t, "@startuml\nstate \"A\" as A\nstate \"B\" as B\nstate \"C\" as C\n[*] --> A\nC --> C : in?j\nA --> B : in?k\nB --> A : zz\nB --> B : aa\nnote as channels\n  channel in : Nat\nend note\n@enduml\n")
 
 	// Execute
 	var got []string
@@ -290,7 +281,7 @@ func TestIdenticalEdgesAreOneItem(t *testing.T) {
 		WantCoverage []cover.Row
 	}{
 		"edges alike but for their lines": {
-			Diagram: func(t *testing.T) *core.Diagram { return read(t, twice) },
+			Diagram: func(t *testing.T) *core.Diagram { return step2test.MustRead(t, twice) },
 			WantEdges: []cover.Key{
 				{Criterion: "edge", Item: "A --> B : p (L5)"},
 				{Criterion: "edge", Item: "B --> A : q (L6)"},
@@ -300,7 +291,7 @@ func TestIdenticalEdgesAreOneItem(t *testing.T) {
 		},
 		"edges recording no line, alike but for their positions": {
 			Diagram: func(t *testing.T) *core.Diagram {
-				d := read(t, twice)
+				d := step2test.MustRead(t, twice)
 				for i := range d.Edges {
 					d.Edges[i].Line = 0
 				}
@@ -315,7 +306,7 @@ func TestIdenticalEdgesAreOneItem(t *testing.T) {
 		},
 		"edges alike but for the hint of a hole of a guard": {
 			Diagram: func(t *testing.T) *core.Diagram {
-				d := read(t, "@startuml\nstate \"A\" as A\nA : n ; N\nstate \"B\" as B\n[*] --> A\nA --> B : p ; $n > 0\nB --> A : q\nA --> B : p ; $n > 0\n@enduml\n")
+				d := step2test.MustRead(t, "@startuml\nstate \"A\" as A\nA : n ; N\nstate \"B\" as B\n[*] --> A\nA --> B : p ; $n > 0\nB --> A : q\nA --> B : p ; $n > 0\n@enduml\n")
 				a := d.Edges[2].Guard.Conjuncts[0].(clause.Atom)
 				h := a.Parts[0].(clause.Hole)
 				parts := append([]clause.Part{clause.Hole{Term: h.Term, Hint: "x"}}, a.Parts[1:]...)
@@ -399,7 +390,7 @@ func TestUnmadeRefusals(t *testing.T) {
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			items := ircover.New(read(t, tc.Diagram))
+			items := ircover.New(step2test.MustRead(t, tc.Diagram))
 
 			// Execute
 			got, err := items.UnmadeRefusals(tc.Trace)
@@ -417,7 +408,7 @@ func TestUnmadeRefusals(t *testing.T) {
 
 func TestUnmadeRefusalsRefuseAPrefixTheDiagramCannotPerform(t *testing.T) {
 	// Setup
-	items := ircover.New(read(t, forked))
+	items := ircover.New(step2test.MustRead(t, forked))
 	trace := tracechk.Trace{Events: []string{"q"}, Refusals: []tracechk.Refusal{{After: 1, Events: []string{"p"}}}}
 
 	// Execute
@@ -431,7 +422,7 @@ func TestUnmadeRefusalsRefuseAPrefixTheDiagramCannotPerform(t *testing.T) {
 
 func TestEdgesIdenticalButForTheirOriginsAreOneItem(t *testing.T) {
 	// Setup: three edges alike but for the local edges they came from.
-	d := read(t, "@startuml\nstate \"A\" as A\nstate \"B\" as B\n[*] --> A\nA --> B : p\nA --> B : p\nA --> B : p\n@enduml\n")
+	d := step2test.MustRead(t, "@startuml\nstate \"A\" as A\nstate \"B\" as B\n[*] --> A\nA --> B : p\nA --> B : p\nA --> B : p\n@enduml\n")
 	d.InitLine = 0
 	for i := range d.Edges {
 		d.Edges[i].Line = 0
@@ -470,7 +461,7 @@ func TestUncoveredAreTheItemsNoTraceCoversInTheOrderOfTheUniverse(t *testing.T) 
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			items := ircover.New(read(t, ended))
+			items := ircover.New(step2test.MustRead(t, ended))
 			var traces []tracechk.Trace
 			for _, events := range tc.Traces {
 				traces = append(traces, tracechk.Trace{Name: "t", Events: events})

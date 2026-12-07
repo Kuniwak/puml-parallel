@@ -25,18 +25,10 @@ func liftedEdgePost(t *testing.T, text string) (*core.Diagram, error) {
 	d := &core.Diagram{States: []string{"a"}, Vars: map[string][]string{"a": {"n"}}, Types: map[string]types.Type{"n": types.Named("N")},
 		Init: "a", InitPost: start, Edges: []core.Edge{{Src: "a", Dst: "a", Event: core.Event{Channel: "GO"}, Post: post}},
 		Language: &core.Language{Name: gomarkers.Language, Version: gomarkers.Markers}}
-	raw, err := core.MarshalDiagram(d)
-	if err != nil {
-		t.Fatal(err)
-	}
-	lifted, err := rendering.Lifted(raw, gomarkers.Glue{})
-	if err != nil {
-		return nil, err
-	}
-	return core.UnmarshalDiagram(lifted)
+	return rendering.LiftDiagram(d, gomarkers.Glue{})
 }
 
-func TestLiftedReadsAnAnyValueAsTheVariableAfterTheStepRangingOverTheType(t *testing.T) {
+func TestLiftDiagramReadsAnAnyValueAsTheVariableAfterTheStepRangingOverTheType(t *testing.T) {
 	// Execute
 	got, err := liftedEdgePost(t, `csdfbuiltin.AnyValue($n', "N")`)
 
@@ -50,32 +42,12 @@ func TestLiftedReadsAnAnyValueAsTheVariableAfterTheStepRangingOverTheType(t *tes
 	}
 }
 
-func TestLiftedRefusesAnAnyValueOfAVariableBeforeTheStep(t *testing.T) {
+func TestLiftDiagramRefusesAnAnyValueOfAVariableBeforeTheStep(t *testing.T) {
 	// Execute
 	_, err := liftedEdgePost(t, `csdfbuiltin.AnyValue($n, "N")`)
 
 	// Assert
 	if err == nil || !strings.Contains(err.Error(), "not a variable after the step") {
 		t.Errorf("want an error naming a variable not after the step, got %v", err)
-	}
-}
-
-func TestWriteClauseWritesAnAnyValueAsItsMarker(t *testing.T) {
-	// Setup
-	f := clause.And{Conjuncts: []clause.Formula{clause.AnyValue{Var: clause.Free{Name: "n", Primed: true}, Type: "N"}}}
-
-	// Execute
-	got, err := rendering.WriteClause(gomarkers.Glue{}, f, core.RolePost)
-
-	// Assert
-	if err != nil {
-		t.Fatal(err)
-	}
-	text, err := clause.Print(got)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if want := `csdfbuiltin.AnyValue($n', "N")`; text != want {
-		t.Errorf("want %s, got %s", want, text)
 	}
 }

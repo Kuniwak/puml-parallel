@@ -7,6 +7,7 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir/target"
+	"github.com/Kuniwak/puml-parallel/v14/internal/step2test"
 )
 
 func TestDefineTypesDefinesATypeByItsValuesAndAsksTheRestOfTheDefiner(t *testing.T) {
@@ -27,7 +28,7 @@ func TestDefineTypesDefinesATypeByItsValuesAndAsksTheRestOfTheDefiner(t *testing
 			define := target.DefineTypes(map[string][]string{"Nat": {"0", "1"}, "Unread": {"2"}}, target.Ask{Define: s.define, AskPrelude: target.NoPrelude})
 
 			// Execute
-			err := target.CompileDiagram(&sb, read(t, defineSrc), tc.Target, define)
+			err := target.CompileDiagram(&sb, step2test.MustRead(t, defineSrc), tc.Target, define)
 
 			// Assert
 			if err != nil {
@@ -52,7 +53,7 @@ func TestDefineTypesDefinesATypeOfNoValuesFalse(t *testing.T) {
 	define := target.DefineTypes(map[string][]string{"Nat": {}}, target.NoDefinitions)
 
 	// Execute
-	err := target.CompileDiagram(&sb, read(t, defineSrc), target.NameLean, define)
+	err := target.CompileDiagram(&sb, step2test.MustRead(t, defineSrc), target.NameLean, define)
 
 	// Assert
 	if err != nil {

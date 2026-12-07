@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/tracechk"
+	"github.com/Kuniwak/puml-parallel/v14/internal/step2test"
 	"github.com/google/go-cmp/cmp"
 )
 
@@ -249,7 +250,7 @@ A --> B : q ; $n = 0
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			d := read(t, tc.Diagram)
+			d := step2test.MustRead(t, tc.Diagram)
 			golden := filepath.Join("testdata", tc.Golden)
 			var sb strings.Builder
 
@@ -308,7 +309,7 @@ func TestWriteMarkdownSpellsWhatEachObligationReads(t *testing.T) {
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			d := read(t, tc.Diagram)
+			d := step2test.MustRead(t, tc.Diagram)
 			r := tracechk.Check(tracechk.ReadingMust, d, tracechk.Trace{Name: "trace.tsv", Events: tc.Trace})
 			var sb strings.Builder
 

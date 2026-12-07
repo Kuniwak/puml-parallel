@@ -7,14 +7,29 @@ import (
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir/target"
+	"github.com/Kuniwak/puml-parallel/v14/internal/step2test"
 	"github.com/google/go-cmp/cmp"
 )
 
 // defineSrc reads an atom, a function and a type.
 const defineSrc = "@startuml\nstate \"s\" as s\ns : n ; Nat\n[*] --> s : @eq(n', 0)\ns --> s : tau ; $n > 0 ; @eq(n', next(n))\n@enduml\n"
+
+// compilersOf are the obligations of d, each by its name: the livelock
+// freedom of d, and the trace refinement of d by itself.
+func compilersOf(d *core.Diagram) map[string]func(w *strings.Builder, n target.Name, define target.Definer) error {
+	return map[string]func(w *strings.Builder, n target.Name, define target.Definer) error{
+		"livelock freedom": func(w *strings.Builder, n target.Name, define target.Definer) error {
+			return target.CompileDiagram(w, d, n, define)
+		},
+		"refinement": func(w *strings.Builder, n target.Name, define target.Definer) error {
+			return target.CompileDiagrams(w, obligationir.IRRefinementModeTrace, d, d, n, define)
+		},
+	}
+}
 
 // spy is a definer that records the requests and answers the atom with
 // its text, the holes replaced by params, and anything else with null.
@@ -49,14 +64,7 @@ func TestCompileAsksTheDefinerOfEachConstantOfTheEnvironment(t *testing.T) {
 			"opaque csdf_type_Nat : Val → Prop\n",
 		}},
 	}
-	compilers := map[string]func(w *strings.Builder, n target.Name, define target.Definer) error{
-		"livelock freedom": func(w *strings.Builder, n target.Name, define target.Definer) error {
-			return target.CompileDiagram(w, read(t, defineSrc), n, define)
-		},
-		"refinement": func(w *strings.Builder, n target.Name, define target.Definer) error {
-			return target.CompileDiagrams(w, obligationir.IRRefinementModeTrace, read(t, defineSrc), read(t, defineSrc), n, define)
-		},
-	}
+	compilers := compilersOf(step2test.MustRead(t, defineSrc))
 	for name, tc := range testCases {
 		for obligation, compile := range compilers {
 			t.Run(name+" "+obligation, func(t *testing.T) {
@@ -89,39 +97,58 @@ func TestCompileAsksTheDefinerOfEachConstantOfTheEnvironment(t *testing.T) {
 	}
 }
 
-func TestCompileFailsWhenTheDefinerFails(t *testing.T) {
-	// Setup
+func TestCompileFailsWritingNothing(t *testing.T) {
 	failing := func(glue.DefineRequest) (*string, error) { return nil, errFailed }
-	var sb strings.Builder
-
-	// Execute
-	err := target.CompileDiagram(&sb, read(t, defineSrc), target.NameLean, target.Ask{Define: failing, AskPrelude: target.NoPrelude})
-
-	// Assert
-	if err == nil || !strings.Contains(err.Error(), errFailed.Error()) {
-		t.Errorf("want the definer's error, got %v", err)
+	testCases := map[string]struct {
+		Source  string
+		Target  target.Name
+		Ask     target.Ask
+		WantErr string
+	}{
+		"when the definer fails": {
+			Source:  defineSrc,
+			Target:  target.NameLean,
+			Ask:     target.Ask{Define: failing, AskPrelude: target.NoPrelude},
+			WantErr: errFailed.Error(),
+		},
+		// The guard and the post are one atom text, read before the step and
+		// after it.
+		"an atom read before and after the step, to define": {
+			Source:  "@startuml\nstate \"s\" as s\ns : n ; Nat\n[*] --> s : @eq(n', 0)\ns --> s : tau ; $n > 0 ; $n' > 0\n@enduml\n",
+			Target:  target.NameIsabelle,
+			Ask:     target.Ask{Define: (&spy{}).define, AskPrelude: target.NoPrelude},
+			WantErr: "the atom $_0 > 0 is read with an argument after the step in one clause and before it in another",
+		},
+		"when the prelude fails": {
+			Source:  defineSrc,
+			Target:  target.NameIsabelle,
+			Ask:     target.Ask{Define: (&spy{}).define, AskPrelude: func() (string, error) { return "", errFailed }},
+			WantErr: errFailed.Error(),
+		},
+		"an ask with no prelude": {
+			Source:  defineSrc,
+			Target:  target.NameIsabelle,
+			Ask:     target.Ask{Define: (&spy{}).define},
+			WantErr: "prelude",
+		},
 	}
-	if sb.Len() != 0 {
-		t.Errorf("want nothing written, got %q", sb.String())
-	}
-}
+	for name, tc := range testCases {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			d := step2test.MustRead(t, tc.Source)
+			var sb strings.Builder
 
-func TestCompileRefusesToDefineAnAtomReadBeforeAndAfterTheStep(t *testing.T) {
-	// Setup: the guard and the post are one atom text, read before the step
-	// and after it.
-	src := "@startuml\nstate \"s\" as s\ns : n ; Nat\n[*] --> s : @eq(n', 0)\ns --> s : tau ; $n > 0 ; $n' > 0\n@enduml\n"
-	var s spy
-	var sb strings.Builder
+			// Execute
+			err := target.CompileDiagram(&sb, d, tc.Target, tc.Ask)
 
-	// Execute
-	err := target.CompileDiagram(&sb, read(t, src), target.NameIsabelle, target.Ask{Define: s.define, AskPrelude: target.NoPrelude})
-
-	// Assert
-	if err == nil || !strings.Contains(err.Error(), "the atom $_0 > 0 is read with an argument after the step in one clause and before it in another") {
-		t.Errorf("want the atom refused, got %v", err)
-	}
-	if sb.Len() != 0 {
-		t.Errorf("want nothing written, got %q", sb.String())
+			// Assert
+			if err == nil || !strings.Contains(err.Error(), tc.WantErr) {
+				t.Errorf("want an error containing %q, got %v", tc.WantErr, err)
+			}
+			if sb.Len() != 0 {
+				t.Errorf("want nothing written, got %q", sb.String())
+			}
+		})
 	}
 }
 
@@ -131,7 +158,7 @@ func TestCompileKeepsAnAtomReadBeforeAndAfterTheStepWithNoDefinitions(t *testing
 	var sb strings.Builder
 
 	// Execute
-	err := target.CompileDiagram(&sb, read(t, src), target.NameIsabelle, target.NoDefinitions)
+	err := target.CompileDiagram(&sb, step2test.MustRead(t, src), target.NameIsabelle, target.NoDefinitions)
 
 	// Assert
 	if err != nil {
@@ -148,7 +175,7 @@ func TestCompileToIRJSONAsksNoDefiner(t *testing.T) {
 	var sb strings.Builder
 
 	// Execute
-	err := target.CompileDiagram(&sb, read(t, defineSrc), target.NameIRJSON, target.Ask{Define: s.define, AskPrelude: target.NoPrelude})
+	err := target.CompileDiagram(&sb, step2test.MustRead(t, defineSrc), target.NameIRJSON, target.Ask{Define: s.define, AskPrelude: target.NoPrelude})
 
 	// Assert
 	if err != nil {
@@ -189,14 +216,7 @@ func TestCompilePutsThePreludeAfterTheBuiltinsBeforeTheFirstDeclaration(t *testi
 			Index:        "def csdf_index ",
 		},
 	}
-	compilers := map[string]func(w *strings.Builder, n target.Name, define target.Definer) error{
-		"livelock freedom": func(w *strings.Builder, n target.Name, define target.Definer) error {
-			return target.CompileDiagram(w, read(t, defineSrc), n, define)
-		},
-		"refinement": func(w *strings.Builder, n target.Name, define target.Definer) error {
-			return target.CompileDiagrams(w, obligationir.IRRefinementModeTrace, read(t, defineSrc), read(t, defineSrc), n, define)
-		},
-	}
+	compilers := compilersOf(step2test.MustRead(t, defineSrc))
 	for name, tc := range testCases {
 		for obligation, compile := range compilers {
 			t.Run(name+" "+obligation, func(t *testing.T) {
@@ -238,39 +258,4 @@ func inOrder(indexes []int) bool {
 		}
 	}
 	return true
-}
-
-func TestCompileFailsWhenThePreludeFails(t *testing.T) {
-	// Setup
-	var s spy
-	var sb strings.Builder
-	ask := target.Ask{Define: s.define, AskPrelude: func() (string, error) { return "", errFailed }}
-
-	// Execute
-	err := target.CompileDiagram(&sb, read(t, defineSrc), target.NameIsabelle, ask)
-
-	// Assert
-	if err == nil || !strings.Contains(err.Error(), errFailed.Error()) {
-		t.Errorf("want the prelude's error, got %v", err)
-	}
-	if sb.Len() != 0 {
-		t.Errorf("want nothing written, got %q", sb.String())
-	}
-}
-
-func TestCompileRefusesAnAskWithNoPrelude(t *testing.T) {
-	// Setup
-	var s spy
-	var sb strings.Builder
-
-	// Execute
-	err := target.CompileDiagram(&sb, read(t, defineSrc), target.NameIsabelle, target.Ask{Define: s.define})
-
-	// Assert
-	if err == nil || !strings.Contains(err.Error(), "prelude") {
-		t.Errorf("want the missing prelude refused, got %v", err)
-	}
-	if sb.Len() != 0 {
-		t.Errorf("want nothing written, got %q", sb.String())
-	}
 }

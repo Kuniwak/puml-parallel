@@ -7,8 +7,8 @@ import (
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
+	"github.com/Kuniwak/puml-parallel/v14/internal/diagramtest"
 	"github.com/Kuniwak/puml-parallel/v14/internal/step2test"
-	"github.com/Kuniwak/puml-parallel/v14/tools/diagramtest"
 	"github.com/google/go-cmp/cmp"
 )
 

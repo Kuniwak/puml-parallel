@@ -27,7 +27,7 @@ func TestDefaultRulesReportAPostThatLeavesAVariableFree(t *testing.T) {
 	}, "\n")
 
 	// Execute
-	findings := lint.Run(lint.DefaultRules(core.AsWritten), step2Input("a.puml", []byte(source)))
+	findings := lint.Run(lint.DefaultRules(core.AsWritten), step2Input(t, "a.puml", []byte(source)))
 
 	// Assert
 	if !slices.ContainsFunc(findings, func(f lint.Finding) bool {
@@ -120,7 +120,7 @@ func TestPostLeavesVariableFreeRule(t *testing.T) {
 	for name, testCase := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			in := step2Input("a.puml", []byte(testCase.Source))
+			in := step2Input(t, "a.puml", []byte(testCase.Source))
 			if in.ParseErr != nil {
 				t.Fatal(in.ParseErr)
 			}

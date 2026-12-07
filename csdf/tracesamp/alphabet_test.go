@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/tracesamp"
+	"github.com/Kuniwak/puml-parallel/v14/internal/step2test"
 	"github.com/google/go-cmp/cmp"
 )
 
@@ -62,19 +63,26 @@ func TestParseAlphabet(t *testing.T) {
 }
 
 func TestParseStrategyAndDistinctRefuseAnUnknownName(t *testing.T) {
-	// Execute
-	_, errStrategy := tracesamp.ParseStrategy("bogus")
-	_, errDistinct := tracesamp.ParseDistinct("bogus")
+	testCases := map[string]func(string) error{
+		"a strategy": func(name string) error { _, err := tracesamp.ParseStrategy(name); return err },
+		"a distinct": func(name string) error { _, err := tracesamp.ParseDistinct(name); return err },
+	}
+	for name, parse := range testCases {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			err := parse("bogus")
 
-	// Assert
-	if errStrategy == nil || errDistinct == nil {
-		t.Errorf("want errors, got %v and %v", errStrategy, errDistinct)
+			// Assert
+			if err == nil {
+				t.Error("want an error")
+			}
+		})
 	}
 }
 
 func TestTheZeroAlphabetSourcePanics(t *testing.T) {
 	// Setup
-	d := read(t, branching)
+	d := step2test.MustRead(t, branching)
 	defer func() {
 		// Assert
 		if recover() == nil {

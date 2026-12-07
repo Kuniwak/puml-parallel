@@ -9,18 +9,9 @@ import (
 	"github.com/google/go-cmp/cmp"
 )
 
-func read(t *testing.T, src string) *core.Diagram {
-	t.Helper()
-	d, err := step2test.Read(src)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return d
-}
-
 func TestRefusingStatesRefusesAPrefixTheDiagramCannotPerform(t *testing.T) {
 	// Setup
-	d := read(t, "@startuml\nstate \"A\" as A\nstate \"B\" as B\n[*] --> A\nA --> B : p\n@enduml\n")
+	d := step2test.MustRead(t, "@startuml\nstate \"A\" as A\nstate \"B\" as B\n[*] --> A\nA --> B : p\n@enduml\n")
 
 	// Execute
 	_, _, _, err := tracechk.RefusingStates(d, []string{"q"}, []string{"p"})
@@ -125,7 +116,7 @@ func TestCheck(t *testing.T) {
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			d := read(t, tc.Diagram)
+			d := step2test.MustRead(t, tc.Diagram)
 
 			// Execute
 			result := tracechk.Check(tracechk.ReadingMust, d, tracechk.Trace{Events: tc.Trace})
@@ -332,7 +323,7 @@ func TestCheckRefusals(t *testing.T) {
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			d := read(t, tc.Diagram)
+			d := step2test.MustRead(t, tc.Diagram)
 
 			// Execute
 			got := tracechk.Check(tc.Reading, d, tc.Trace)

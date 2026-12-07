@@ -38,7 +38,7 @@ func TestMarkRefusesAClauseItsGlueDoesNotReadBackNamingItsPlace(t *testing.T) {
 	}
 }
 
-func TestLiftedReadsAConjunctionOfNoMarkerAsItsConjunctsWhereALanguageIsRecorded(t *testing.T) {
+func TestLiftDiagramReadsAConjunctionOfNoMarkerAsItsConjunctsWhereALanguageIsRecorded(t *testing.T) {
 	tests := map[string]struct {
 		language *core.Language
 		want     int
@@ -59,19 +59,11 @@ func TestLiftedReadsAConjunctionOfNoMarkerAsItsConjunctsWhereALanguageIsRecorded
 			}
 			d := &core.Diagram{States: []string{"a"}, Vars: map[string][]string{"a": {"n"}}, Types: map[string]types.Type{"n": any},
 				Init: "a", InitPost: post, Language: tt.language}
-			raw, err := core.MarshalDiagram(d)
-			if err != nil {
-				t.Fatal(err)
-			}
 
 			// Execute
-			lifted, err := rendering.Lifted(raw, gomarkers.Glue{})
+			got, err := rendering.LiftDiagram(d, gomarkers.Glue{})
 
 			// Assert
-			if err != nil {
-				t.Fatal(err)
-			}
-			got, err := core.UnmarshalDiagram(lifted)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -82,70 +74,48 @@ func TestLiftedReadsAConjunctionOfNoMarkerAsItsConjunctsWhereALanguageIsRecorded
 	}
 }
 
-func TestWriteClauseWritesAnAtomOfHintedHolesAsALetOfItsHints(t *testing.T) {
+func TestWriteClause(t *testing.T) {
 	m, k, x := clause.Free{Name: "m"}, clause.Free{Name: "k"}, clause.Free{Name: "x"}
 	at := clause.Index{Map: m, Key: k}
 	after := clause.Index{Map: clause.Free{Name: "m", Primed: true}, Key: k}
 	atom := func(parts ...clause.Part) clause.And {
 		return clause.And{Conjuncts: []clause.Formula{clause.Atom{Parts: parts}}}
 	}
-	tests := map[string]struct {
-		f    clause.And
-		want string
-	}{
-		"a hinted hole (representative value)": {
-			atom(clause.Hole{Term: at, Hint: "x"}, clause.Text(" > 0")),
-			"csdfbuiltin.Let($x > 0, $x, csdfbuiltin.Index($m, $k))",
-		},
-		"a hinted hole after the step, primed as the root of its term": {
-			atom(clause.Hole{Term: after, Hint: "x"}, clause.Text(" > "), clause.Hole{Term: at, Hint: "x"}),
-			"csdfbuiltin.Let($x' > $x, $x', csdfbuiltin.Index($m', $k), $x, csdfbuiltin.Index($m, $k))",
-		},
-		"a hint that would capture a free hole of the atom, renamed": {
-			atom(clause.Hole{Term: at, Hint: "x"}, clause.Text(" > "), clause.Hole{Term: x}),
-			"csdfbuiltin.Let($x2 > $x, $x2, csdfbuiltin.Index($m, $k))",
-		},
-		"one hint of two terms, the second renamed": {
-			atom(clause.Hole{Term: at, Hint: "x"}, clause.Text(" > "), clause.Hole{Term: clause.Index{Map: m, Key: x}, Hint: "x"}),
-			"csdfbuiltin.Let($x > $x2, $x, csdfbuiltin.Index($m, $k), $x2, csdfbuiltin.Index($m, $x))",
-		},
-	}
-	for name, tt := range tests {
-		t.Run(name, func(t *testing.T) {
-			// Execute
-			got, err := rendering.WriteClause(gomarkers.Glue{}, tt.f, core.RolePost)
-
-			// Assert
-			if err != nil {
-				t.Fatal(err)
-			}
-			text, err := clause.Print(got)
-			if err != nil {
-				t.Fatal(err)
-			}
-			if text != tt.want {
-				t.Errorf("want %s, got %s", tt.want, text)
-			}
-		})
-	}
-}
-
-func TestWriteClauseWritesTheBinderOfAnExistsAsABoundHoleFreshAgainstTheWordsOfItsBody(t *testing.T) {
-	x := clause.Free{Name: "x", Primed: true}
 	exists := func(parts ...clause.Part) clause.And {
 		return clause.And{Conjuncts: []clause.Formula{clause.Exists{Hint: "k", Type: "Nat", Body: clause.And{Conjuncts: []clause.Formula{clause.Atom{Parts: parts}}}}}}
 	}
+	primed := clause.Free{Name: "x", Primed: true}
 	tests := map[string]struct {
 		f    clause.And
 		want string
 	}{
-		"a binder of its hint (representative value)": {
-			exists(clause.Hole{Term: x}, clause.Text(" == "), clause.Hole{Term: clause.Bound{Index: 0}}),
+		"an atom of a hinted hole, as a let of its hint (representative value)": {
+			atom(clause.Hole{Term: at, Hint: "x"}, clause.Text(" > 0")),
+			"csdfbuiltin.Let($x > 0, $x, csdfbuiltin.Index($m, $k))",
+		},
+		"an atom of a hinted hole after the step, primed as the root of its term": {
+			atom(clause.Hole{Term: after, Hint: "x"}, clause.Text(" > "), clause.Hole{Term: at, Hint: "x"}),
+			"csdfbuiltin.Let($x' > $x, $x', csdfbuiltin.Index($m', $k), $x, csdfbuiltin.Index($m, $k))",
+		},
+		"an atom of a hint that would capture a free hole of the atom, renamed": {
+			atom(clause.Hole{Term: at, Hint: "x"}, clause.Text(" > "), clause.Hole{Term: x}),
+			"csdfbuiltin.Let($x2 > $x, $x2, csdfbuiltin.Index($m, $k))",
+		},
+		"an atom of one hint of two terms, the second renamed": {
+			atom(clause.Hole{Term: at, Hint: "x"}, clause.Text(" > "), clause.Hole{Term: clause.Index{Map: m, Key: x}, Hint: "x"}),
+			"csdfbuiltin.Let($x > $x2, $x, csdfbuiltin.Index($m, $k), $x2, csdfbuiltin.Index($m, $x))",
+		},
+		"the binder of an exists, as a bound hole of its hint": {
+			exists(clause.Hole{Term: primed}, clause.Text(" == "), clause.Hole{Term: clause.Bound{Index: 0}}),
 			`csdfbuiltin.Exists("Nat", ?k, $x' == ?k)`,
 		},
-		"a binder whose hint the body's text writes as ?k, renamed": {
-			exists(clause.Hole{Term: x}, clause.Text(` == len("?k") + `), clause.Hole{Term: clause.Bound{Index: 0}}),
+		"the binder of an exists whose hint the body's text writes as ?k, renamed": {
+			exists(clause.Hole{Term: primed}, clause.Text(` == len("?k") + `), clause.Hole{Term: clause.Bound{Index: 0}}),
 			`csdfbuiltin.Exists("Nat", ?k2, $x' == len("?k") + ?k2)`,
+		},
+		"an any value, as its marker": {
+			clause.And{Conjuncts: []clause.Formula{clause.AnyValue{Var: clause.Free{Name: "n", Primed: true}, Type: "N"}}},
+			`csdfbuiltin.AnyValue($n', "N")`,
 		},
 	}
 	for name, tt := range tests {

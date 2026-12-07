@@ -66,10 +66,17 @@ func TestStartEdgeSyntaxSaysWhetherItWritesItsSeparator(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
+			var start *csdf.StartEdgeSyntax
 			for _, e := range tree.Body {
-				if x, ok := e.(*csdf.StartEdgeSyntax); ok && x.WritesPostSeparator() != tt.want {
-					t.Errorf("want %v, got %v", tt.want, x.WritesPostSeparator())
+				if x, ok := e.(*csdf.StartEdgeSyntax); ok {
+					start = x
 				}
+			}
+			if start == nil {
+				t.Fatal("want a start edge, got none")
+			}
+			if got := start.WritesPostSeparator(); got != tt.want {
+				t.Errorf("want %v, got %v", tt.want, got)
 			}
 		})
 	}
