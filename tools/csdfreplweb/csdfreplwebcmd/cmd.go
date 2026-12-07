@@ -27,9 +27,11 @@ type ChooseScripts func(opts *Options) scriptload.Source
 
 func NewMainFunc() cli.MainFunc[*Options] {
 	return func(opts *Options, inout *cli.ProcInout) error {
-		engineOf := func(opts *Options) engineload.Source { return pageload.Engine(opts.Engine, inout.Environ()) }
+		engineOf := func(opts *Options) engineload.Source {
+			return pageload.Engine("csdfreplweb", opts.Engine, inout.Environ())
+		}
 		return newMainFunc(tools.RunPlantUML, engineOf, func(opts *Options) scriptload.Source {
-			return pageload.Scripts(opts.TscCmd, pageload.PageSources())
+			return pageload.Scripts("csdfreplweb", opts.TscCmd, pageload.PageSources())
 		})(opts, inout)
 	}
 }

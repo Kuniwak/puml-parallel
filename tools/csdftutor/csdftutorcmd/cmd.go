@@ -24,9 +24,11 @@ import (
 
 func NewMainFunc() cli.MainFunc[*Options] {
 	return func(opts *Options, inout *cli.ProcInout) error {
-		engineOf := func(opts *Options) engineload.Source { return pageload.Engine(opts.Engine, inout.Environ()) }
+		engineOf := func(opts *Options) engineload.Source {
+			return pageload.Engine("csdftutor", opts.Engine, inout.Environ())
+		}
 		return newMainFunc(tools.RunPlantUML, engineOf, func(opts *Options) scriptload.Source {
-			return pageload.Scripts(opts.TscCmd, pageload.TutorialSources())
+			return pageload.Scripts("csdftutor", opts.TscCmd, pageload.TutorialSources())
 		})(opts, inout)
 	}
 }
