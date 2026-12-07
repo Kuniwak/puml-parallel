@@ -13,6 +13,13 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/tracedir"
 )
 
+// DirError is Run's error of a directory it could not prepare
+// (tracedir.Prepare), which the caller names as it was given.
+type DirError struct{ Err error }
+
+func (e *DirError) Error() string { return e.Err.Error() }
+func (e *DirError) Unwrap() error { return e.Err }
+
 // Options are the witness search's, with no default: the bound of the
 // states, the states expanded at once, each positive, the values of the
 // functions of the environment the model's checks data leaves to them,
@@ -29,7 +36,7 @@ type Options struct {
 // has the values o.Env gives (model.Prepare), breadth first within
 // o.MaxStates states, o.Jobs at once (witness.Search), asking its parts
 // with ctx, writes them under o.Dir, which it prepares first
-// (tracedir.Prepare), listing them on stdout (witness.Write), and gives
+// (tracedir.Prepare, a DirError when it cannot), listing them on stdout (witness.Write), and gives
 // them, whose Warnings tell what has no witness. It refuses a bound or a
 // number of jobs not positive, and env as model.Prepare does.
 func Run(ctx context.Context, m model.Model, o Options, stdout io.Writer) (*witness.Witnesses, error) {
@@ -44,7 +51,7 @@ func Run(ctx context.Context, m model.Model, o Options, stdout io.Writer) (*witn
 		return nil, err
 	}
 	if err := tracedir.Prepare(o.Dir); err != nil {
-		return nil, fmt.Errorf("--witness: %w", err)
+		return nil, &DirError{Err: err}
 	}
 	w, err := witness.Search(ctx, m, o.MaxStates, o.Jobs)
 	if err != nil {

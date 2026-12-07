@@ -2,6 +2,7 @@ package witness_test
 
 import (
 	"bytes"
+	"errors"
 	"os"
 	"path/filepath"
 	"testing"
@@ -52,5 +53,22 @@ func TestRunRefusesOptionsWithoutABoundOrAJobAndAnEnvironmentTheModelDoesNotTake
 				t.Errorf("Run() error = %v, want %q", err, tc.want)
 			}
 		})
+	}
+}
+
+func TestRunGivesADirErrorOfADirectoryNotEmpty(t *testing.T) {
+	// Setup
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "x"), nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	// Execute
+	_, err := witness.Run(t.Context(), modeltest.Chain(2), witness.Options{MaxStates: 1, Jobs: 1, Dir: dir}, &bytes.Buffer{})
+
+	// Verify
+	var dirErr *witness.DirError
+	if !errors.As(err, &dirErr) {
+		t.Errorf("Run() error = %v, want a *witness.DirError", err)
 	}
 }
