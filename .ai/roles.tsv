@@ -23,7 +23,8 @@ csdf/bmc/compile	Go build targets of the glue: native checker, evaluator, emitte
 csdf/bmc/conformance	conformance suite (models with expected reports) of the emitted-model drivers
 csdf/bmc/csdfbuiltin	marker package whose functions the Go glue's markers call
 csdf/bmc/explore	in-process breadth-first walk of a diagram's reachable states, asking a side process about atoms
-csdf/bmc/gluetest	glue conformance runner comparing answers to a request file, and fake glues for tests
+csdf/bmc/glueconformance	glue conformance runner comparing answers to a request file
+csdf/bmc/gluetest	reference and fake glues for tests
 csdf/bmc/gocheck	csdfirbmc's CLI over a walk whose glue side is compiled in
 csdf/bmc/godriver	Go drivers of an emitted model: the bounded checker, and the witness search
 csdf/bmc/goglue	csdfglue-go: the Go glue speaking the evaluator protocol

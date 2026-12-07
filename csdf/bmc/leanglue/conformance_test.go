@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/glueconformance"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/gluetest"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/leanglue/leangluetest"
 )
@@ -25,7 +26,7 @@ func pythonAnswers(t *testing.T) []byte {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return gluetest.Answers(t, gluetest.Python(t, "csdfbmc.prover_glue", "lean", defs), filepath.Join(conformance, "lean.jsonl"))
+	return glueconformance.Answers(t, gluetest.Python(t, "csdfbmc.prover_glue", "lean", defs), filepath.Join(conformance, "lean.jsonl"))
 }
 
 // withLint is the answers of the Python glue as the Lean glue gives them:
@@ -37,7 +38,7 @@ func withLint(answers []byte) []byte {
 
 func leanAnswers(t *testing.T) []byte {
 	t.Helper()
-	return gluetest.Answers(t, exec.Command(leangluetest.Glue(t), filepath.Join(conformance, "defs.lean")), filepath.Join(conformance, "lean.jsonl"))
+	return glueconformance.Answers(t, exec.Command(leangluetest.Glue(t), filepath.Join(conformance, "defs.lean")), filepath.Join(conformance, "lean.jsonl"))
 }
 
 func TestTheGluesAnswerEveryRequestAsTheConformanceAnswersSay(t *testing.T) {
@@ -49,8 +50,10 @@ func TestTheGluesAnswerEveryRequestAsTheConformanceAnswersSay(t *testing.T) {
 		want    func(t *testing.T, path string, got []byte) []byte
 		as      func(answers []byte) []byte
 	}{
-		{name: "python", answers: pythonAnswers, want: func(t *testing.T, path string, got []byte) []byte { return gluetest.Golden(t, path, *update, got) }, as: func(answers []byte) []byte { return answers }},
-		{name: "lean", answers: leanAnswers, want: func(t *testing.T, path string, _ []byte) []byte { return gluetest.Read(t, path) }, as: withLint},
+		{name: "python", answers: pythonAnswers, want: func(t *testing.T, path string, got []byte) []byte {
+			return glueconformance.Golden(t, path, *update, got)
+		}, as: func(answers []byte) []byte { return answers }},
+		{name: "lean", answers: leanAnswers, want: func(t *testing.T, path string, _ []byte) []byte { return glueconformance.Read(t, path) }, as: withLint},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -58,7 +61,7 @@ func TestTheGluesAnswerEveryRequestAsTheConformanceAnswersSay(t *testing.T) {
 			got := tt.answers(t)
 
 			// Assert
-			gluetest.AssertSameLines(t, filepath.Join(conformance, "lean.jsonl"), got, tt.as(tt.want(t, filepath.Join(conformance, "lean.answers"), got)))
+			glueconformance.AssertSameLines(t, filepath.Join(conformance, "lean.jsonl"), got, tt.as(tt.want(t, filepath.Join(conformance, "lean.answers"), got)))
 		})
 	}
 }
@@ -73,10 +76,10 @@ func TestTheLeanGlueLintsAnAtomByItsSyntaxUnderTheNotationOfItsDEFS(t *testing.T
 	for name, args := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			got := gluetest.Answers(t, exec.Command(glue, args...), filepath.Join(lintData, "lint.jsonl"))
+			got := glueconformance.Answers(t, exec.Command(glue, args...), filepath.Join(lintData, "lint.jsonl"))
 
 			// Assert
-			gluetest.AssertSameLines(t, filepath.Join(lintData, "lint.jsonl"), got, gluetest.Golden(t, filepath.Join(lintData, name), *update, got))
+			glueconformance.AssertSameLines(t, filepath.Join(lintData, "lint.jsonl"), got, glueconformance.Golden(t, filepath.Join(lintData, name), *update, got))
 		})
 	}
 }
