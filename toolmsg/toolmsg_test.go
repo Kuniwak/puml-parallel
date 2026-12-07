@@ -1,4 +1,4 @@
-package tools
+package toolmsg
 
 import (
 	"errors"
@@ -6,7 +6,7 @@ import (
 	"testing"
 )
 
-func TestUserFacingError(t *testing.T) {
+func TestMessage(t *testing.T) {
 	wrapped := fmt.Errorf("coreio.Read: invalid JSON array: %w", errors.New("top-level value must be an array"))
 	deep := fmt.Errorf("a: %w", fmt.Errorf("b: %w", errors.New("c")))
 
@@ -27,8 +27,8 @@ func TestUserFacingError(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			if got := UserFacingError(tt.err, tt.debug); got != tt.want {
-				t.Errorf("UserFacingError(%v, %v) = %q, want %q", tt.err, tt.debug, got, tt.want)
+			if got := Message(tt.err, tt.debug); got != tt.want {
+				t.Errorf("Message(%v, %v) = %q, want %q", tt.err, tt.debug, got, tt.want)
 			}
 		})
 	}
@@ -42,10 +42,10 @@ func (e *userFacingError) UserFacing()   {}
 
 // An error that says it is written for the reader is where unwrapping stops.
 // Otherwise what it adds would be dropped on the way to the terminal.
-func TestUserFacingErrorStopsAtAUserFacingError(t *testing.T) {
+func TestMessageStopsAtAUserFacingError(t *testing.T) {
 	err := fmt.Errorf("outer: %w", &userFacingError{err: errors.New("inner")})
 
-	if got, want := UserFacingError(err, false), "inner: and here is what to do"; got != want {
-		t.Errorf("UserFacingError() = %q, want %q", got, want)
+	if got, want := Message(err, false), "inner: and here is what to do"; got != want {
+		t.Errorf("Message() = %q, want %q", got, want)
 	}
 }
