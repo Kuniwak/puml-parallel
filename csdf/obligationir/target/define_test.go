@@ -152,14 +152,14 @@ func TestCompileFailsWritingNothing(t *testing.T) {
 		"a DEFS of another prover": {
 			Source:  defineSrc,
 			Target:  target.NameLean,
-			Ask:     target.Ask{Define: (&spy{}).define, AskDefs: defsOf("Defs.thy")},
-			WantErr: "Defs.thy",
+			Ask:     target.Ask{Define: (&spy{}).define, AskDefs: defsOf("CsdfDefs.thy")},
+			WantErr: "CsdfDefs.thy",
 		},
 		"a DEFS under a directory": {
 			Source:  defineSrc,
 			Target:  target.NameIsabelle,
-			Ask:     target.Ask{Define: (&spy{}).define, AskDefs: defsOf("sub/Defs.thy")},
-			WantErr: "sub/Defs.thy",
+			Ask:     target.Ask{Define: (&spy{}).define, AskDefs: defsOf("sub/CsdfDefs.thy")},
+			WantErr: "sub/CsdfDefs.thy",
 		},
 		"a DEFS named by its extension alone": {
 			Source:  defineSrc,
@@ -240,24 +240,24 @@ func TestCompileWritesTheBaseTheoryDEFSAndTheObligationImportingThem(t *testing.
 		BuildHas   []string
 		ValueType  string
 	}
-	isabelleDefs := map[string]string{"Defs.thy": "theory Defs imports Csdf_Value \"HOL-Library.FSet\" begin\nend\n"}
-	leanDefs := map[string]string{"Defs.lean": "import CsdfValue\nimport Mathlib.Data.Finset.Basic\n"}
+	isabelleDefs := map[string]string{"CsdfDefs.thy": "theory CsdfDefs imports Csdf_Value \"HOL-Library.FSet\" begin\nend\n"}
+	leanDefs := map[string]string{"CsdfDefs.lean": "import CsdfValue\nimport Mathlib.Data.Finset.Basic\n"}
 	testCases := map[string]struct {
 		testCase
 		compile func(o target.Out, n target.Name, define target.Definer) error
 	}{
 		"isabelle livelock freedom": {testCase{Target: target.NameIsabelle, Defs: isabelleDefs, Obligation: "Livelock_Obligation.thy",
-			Imports: "theory Livelock_Obligation\n  imports Csdf_Value Defs\nbegin\n", Build: "ROOT",
+			Imports: "theory Livelock_Obligation\n  imports Csdf_Value CsdfDefs\nbegin\n", Build: "ROOT",
 			BuildHas: []string{"session Csdf_Obligation = HOL +", "Livelock_Obligation"}, ValueType: "datatype val ="}, livelockOf(t)},
 		"isabelle refinement": {testCase{Target: target.NameIsabelle, Defs: isabelleDefs, Obligation: "Refinement_Obligation.thy",
-			Imports: "theory Refinement_Obligation\n  imports CSP_T.CSP_T Csdf_Value Defs\nbegin\n", Build: "ROOT",
+			Imports: "theory Refinement_Obligation\n  imports CSP_T.CSP_T Csdf_Value CsdfDefs\nbegin\n", Build: "ROOT",
 			BuildHas: []string{"session Csdf_Obligation = CSP_T +", "Refinement_Obligation"}, ValueType: "datatype val ="}, refinementOf(t)},
 		"lean livelock freedom": {testCase{Target: target.NameLean, Defs: leanDefs, Obligation: "Livelock_Obligation.lean",
-			Imports: "import CsdfValue\nimport Defs\n", Build: "lakefile.toml",
-			BuildHas: []string{`name = "mathlib"`, `roots = ["CsdfValue", "Defs", "Livelock_Obligation"]`}, ValueType: "inductive Val where"}, livelockOf(t)},
+			Imports: "import CsdfValue\nimport CsdfDefs\n", Build: "lakefile.toml",
+			BuildHas: []string{`name = "mathlib"`, `roots = ["CsdfValue", "CsdfDefs", "Livelock_Obligation"]`}, ValueType: "inductive Val where"}, livelockOf(t)},
 		"lean refinement": {testCase{Target: target.NameLean, Defs: leanDefs, Obligation: "Refinement_Obligation.lean",
-			Imports: "import LeanCspProver.CSP_T.CSP_T_Main\nimport CsdfValue\nimport Defs\n", Build: "lakefile.toml",
-			BuildHas: []string{`name = "mathlib"`, `name = "lean-csp-prover"`, `roots = ["CsdfValue", "Defs", "Refinement_Obligation"]`}, ValueType: "inductive Val where"}, refinementOf(t)},
+			Imports: "import LeanCspProver.CSP_T.CSP_T_Main\nimport CsdfValue\nimport CsdfDefs\n", Build: "lakefile.toml",
+			BuildHas: []string{`name = "mathlib"`, `name = "lean-csp-prover"`, `roots = ["CsdfValue", "CsdfDefs", "Refinement_Obligation"]`}, ValueType: "inductive Val where"}, refinementOf(t)},
 	}
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {

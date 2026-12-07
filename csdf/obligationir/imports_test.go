@@ -42,25 +42,25 @@ func TestTheBackEndsShouldImportTheBaseTheoryThenTheSuppliedOnes(t *testing.T) {
 			Write: livelockOf(func(w *strings.Builder, ir obligationir.LivelockFree, s obligationir.Supplied) error {
 				return isabelle.WriteLivelockFreeDefined(w, ir, s)
 			}),
-			Imports: "theory Livelock_Obligation\n  imports Csdf_Value Defs More_Defs\nbegin\n",
+			Imports: "theory Livelock_Obligation\n  imports Csdf_Value CsdfDefs More_Defs\nbegin\n",
 		},
 		"isabelle refinement": {
 			Write: refinementOf(func(w *strings.Builder, r obligationir.Refinement, s obligationir.Supplied) error {
 				return isabelle.WriteRefinementEdited(w, r, isabelle.Edits{Supplied: s})
 			}),
-			Imports: "theory Refinement_Obligation\n  imports CSP_T.CSP_T Csdf_Value Defs More_Defs\nbegin\n",
+			Imports: "theory Refinement_Obligation\n  imports CSP_T.CSP_T Csdf_Value CsdfDefs More_Defs\nbegin\n",
 		},
 		"lean livelock freedom": {
 			Write: livelockOf(func(w *strings.Builder, ir obligationir.LivelockFree, s obligationir.Supplied) error {
 				return lean.WriteLivelockFreeDefined(w, ir, s)
 			}),
-			Imports: "import CsdfValue\nimport Defs\nimport More_Defs\n\n",
+			Imports: "import CsdfValue\nimport CsdfDefs\nimport More_Defs\n\n",
 		},
 		"lean refinement": {
 			Write: refinementOf(func(w *strings.Builder, r obligationir.Refinement, s obligationir.Supplied) error {
 				return lean.WriteRefinementEdited(w, r, lean.Edits{Supplied: s})
 			}),
-			Imports: "import LeanCspProver.CSP_T.CSP_T_Main\nimport CsdfValue\nimport Defs\nimport More_Defs\n\n",
+			Imports: "import LeanCspProver.CSP_T.CSP_T_Main\nimport CsdfValue\nimport CsdfDefs\nimport More_Defs\n\n",
 		},
 	}
 	for name, tc := range testCases {
@@ -73,7 +73,7 @@ func TestTheBackEndsShouldImportTheBaseTheoryThenTheSuppliedOnes(t *testing.T) {
 			var sb strings.Builder
 
 			// Execute
-			err = tc.Write(&sb, d, obligationir.Supplied{Imports: []string{"Defs", "More_Defs"}})
+			err = tc.Write(&sb, d, obligationir.Supplied{Imports: []string{"CsdfDefs", "More_Defs"}})
 
 			// Assert
 			if err != nil {

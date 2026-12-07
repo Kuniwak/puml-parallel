@@ -46,11 +46,12 @@ line of its -prover, or of its -evaluator for rendering and lint.
 
 DEFS is at most one file, a Lean module, imports included, importing the
 base module CsdfValue when it uses the value type or the builtins, such as
-Defs.lean, written by the user. The glue answers defs with it verbatim
+CsdfDefs.lean, written by the user. The glue answers defs with it verbatim
 under its base name, no file without it, which the tool writes beside the
-skeleton's base module and obligation, the obligation importing it. A name of the skeleton begins csdf_, and val, Val and the other
-names of the value type and the builtins are reserved: DEFS defines none of
-them. define answers an atom by its text and a function by its call, the
+skeleton's base module and obligation, the obligation importing it. A
+name of the skeleton begins csdf_, and val, Val and the other names of the
+value type and the builtins are reserved: DEFS defines none of them.
+define answers an atom by its text and a function by its call, the
 function of DEFS of that name applied to the parameters; a type stays
 declared. lint parses an atom as a term of Lean under the notation the
 commands of DEFS after its header declare, not reading the modules it
@@ -69,7 +70,7 @@ Options:
 			flags.PrintDefaults()
 			fmt.Fprintf(w, `
 Examples:
-  $ csdflivelockfree -target lean -prover 'lean=%s defs.lean' a.puml
+  $ csdflivelockfree -target lean -prover 'lean=%s CsdfDefs.lean' -o obligation a.puml
 `, Name)
 		}
 		opts, err := tools.ParseDefsOptions(flags, args)

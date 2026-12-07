@@ -22,7 +22,7 @@ const (
 
 func pythonAnswers(t *testing.T) []byte {
 	t.Helper()
-	defs, err := filepath.Abs(filepath.Join(conformance, "defs.lean"))
+	defs, err := filepath.Abs(filepath.Join(conformance, "CsdfDefs.lean"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -38,7 +38,7 @@ func withLint(answers []byte) []byte {
 
 func leanAnswers(t *testing.T) []byte {
 	t.Helper()
-	return glueconformance.Answers(t, exec.Command(leangluetest.Glue(t), filepath.Join(conformance, "defs.lean")), filepath.Join(conformance, "lean.jsonl"))
+	return glueconformance.Answers(t, exec.Command(leangluetest.Glue(t), filepath.Join(conformance, "CsdfDefs.lean")), filepath.Join(conformance, "lean.jsonl"))
 }
 
 func TestTheGluesAnswerEveryRequestAsTheConformanceAnswersSay(t *testing.T) {
@@ -69,7 +69,7 @@ func TestTheGluesAnswerEveryRequestAsTheConformanceAnswersSay(t *testing.T) {
 func TestTheLeanGlueLintsAnAtomByItsSyntaxUnderTheNotationOfItsDEFS(t *testing.T) {
 	glue := leangluetest.Glue(t)
 	tests := map[string][]string{
-		"defs.answers":   {filepath.Join(lintData, "defs.lean")},
+		"defs.answers":   {filepath.Join(lintData, "CsdfDefs.lean")},
 		"nodefs.answers": nil,
 		"broken.answers": {filepath.Join(lintData, "broken.lean")},
 	}

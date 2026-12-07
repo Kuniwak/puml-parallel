@@ -11,8 +11,8 @@ import json
 import sys
 
 DEFS = {
-    "isabelle": {"Test_Defs.thy": "theory Test_Defs imports Csdf_Value begin\nend\n"},
-    "lean": {"TestDefs.lean": "import CsdfValue\n"},
+    "isabelle": {"CsdfDefs.thy": "theory CsdfDefs imports Csdf_Value begin\nend\n"},
+    "lean": {"CsdfDefs.lean": "import CsdfValue\n"},
 }
 
 

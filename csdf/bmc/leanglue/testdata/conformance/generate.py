@@ -1,6 +1,6 @@
 """Writes lean.jsonl, the requests of one session of the Lean proof glue
 that the conformance test asks of both csdfbmc.prover_glue lean and the
-Lean glue (csdf/bmc/leanglue), each started with defs.lean as its DEFS:
+Lean glue (csdf/bmc/leanglue), each started with CsdfDefs.lean as its DEFS:
 the shared forms rendered and their renderings lifted; those renderings
 mutated, to reach the errors and the near misses; literals of every kind;
 define, defs and prelude, no request now; and malformed requests.

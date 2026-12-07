@@ -17,15 +17,15 @@ func TestValidateDefsFile(t *testing.T) {
 		File    string
 		WantErr string
 	}{
-		"a theory of its own":        {Target: target.NameIsabelle, File: "Defs.thy"},
-		"a module of its own":        {Target: target.NameLean, File: "Defs.lean"},
+		"a theory of its own":        {Target: target.NameIsabelle, File: "CsdfDefs.thy"},
+		"a module of its own":        {Target: target.NameLean, File: "CsdfDefs.lean"},
 		"the base theory":            {Target: target.NameIsabelle, File: "Csdf_Value.thy", WantErr: "Csdf_Value"},
 		"the base module":            {Target: target.NameLean, File: "CsdfValue.lean", WantErr: "CsdfValue"},
 		"the obligation":             {Target: target.NameIsabelle, File: "Livelock_Obligation.thy", WantErr: "Livelock_Obligation"},
-		"another prover's extension": {Target: target.NameLean, File: "Defs.thy", WantErr: "Defs.thy"},
-		"under a directory":          {Target: target.NameIsabelle, File: "sub/Defs.thy", WantErr: "sub/Defs.thy"},
+		"another prover's extension": {Target: target.NameLean, File: "CsdfDefs.thy", WantErr: "CsdfDefs.thy"},
+		"under a directory":          {Target: target.NameIsabelle, File: "sub/CsdfDefs.thy", WantErr: "sub/CsdfDefs.thy"},
 		"the extension alone":        {Target: target.NameLean, File: ".lean", WantErr: ".lean"},
-		"a target of no skeleton":    {Target: target.NameIRJSON, File: "Defs.thy", WantErr: "ir-json"},
+		"a target of no skeleton":    {Target: target.NameIRJSON, File: "CsdfDefs.thy", WantErr: "ir-json"},
 		"a name no theory has":       {Target: target.NameIsabelle, File: "csdf-defs.thy", WantErr: "csdf-defs.thy"},
 		"a name no module has":       {Target: target.NameLean, File: "my defs.lean", WantErr: "my defs.lean"},
 	}

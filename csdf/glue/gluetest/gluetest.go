@@ -22,7 +22,7 @@ func ProofGlue(t testing.TB, language string) string {
 // prover language, as proof_glue.py's DEFS says.
 func Defs(language string) map[string]string {
 	return map[string]map[string]string{
-		"isabelle": {"Test_Defs.thy": "theory Test_Defs imports Csdf_Value begin\nend\n"},
-		"lean":     {"TestDefs.lean": "import CsdfValue\n"},
+		"isabelle": {"CsdfDefs.thy": "theory CsdfDefs imports Csdf_Value begin\nend\n"},
+		"lean":     {"CsdfDefs.lean": "import CsdfValue\n"},
 	}[language]
 }

@@ -241,8 +241,8 @@ func withoutDeprecations(stderr string) string {
 // Proof definitions), and nothing to standard output.
 func TestNewMainFuncWritesTheSkeletonUnderTheOutDirectory(t *testing.T) {
 	for prover, files := range map[string][]string{
-		"isabelle": {"Csdf_Value.thy", "Livelock_Obligation.thy", "ROOT", "Test_Defs.thy"},
-		"lean":     {"CsdfValue.lean", "Livelock_Obligation.lean", "TestDefs.lean", "lakefile.toml"},
+		"isabelle": {"CsdfDefs.thy", "Csdf_Value.thy", "Livelock_Obligation.thy", "ROOT"},
+		"lean":     {"CsdfDefs.lean", "CsdfValue.lean", "Livelock_Obligation.lean", "lakefile.toml"},
 	} {
 		t.Run(prover, func(t *testing.T) {
 			// Setup: the test glue answers defs with gluetest.Defs.

@@ -3,7 +3,7 @@
 {"error": "this glue speaks protocol 3, not 1"}
 {"language": "lean", "protocol": 3, "provides": ["proof", "rendering"], "markers": "2", "reads": ["1", "2"], "supports": ["lift"]}
 {"language": "lean", "protocol": 3, "provides": ["proof", "rendering"], "markers": "2", "reads": ["1", "2"], "supports": ["lift"]}
-{"files": {"defs.lean": "import CsdfValue\n\n-- DEFS the conformance session is started with: defs answers it\n-- verbatim, \"ü\", a tab\tand a quote \" included.\ndef Val.num : Val → Int\n  | .ValInt i => i\n  | _ => 0\n"}}
+{"files": {"CsdfDefs.lean": "import CsdfValue\n\n-- DEFS the conformance session is started with: defs answers it\n-- verbatim, \"ü\", a tab\tand a quote \" included.\ndef Val.num : Val → Int\n  | .ValInt i => i\n  | _ => 0\n"}}
 {"error": "this proof glue has no request 'prelude'"}
 {"definition": "x > y'"}
 {"definition": "Full stock'"}

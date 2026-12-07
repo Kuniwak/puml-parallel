@@ -109,8 +109,8 @@ func withBase(defs map[string]string, base, text string) map[string]string {
 // defsReadingABuiltin is DEFS reading a builtin, csdf_in, that the base
 // theory defines (docs/GLUE_COMMANDS.md, Proof definitions).
 var defsReadingABuiltin = supplied{
-	lean:     map[string]string{"Defs.lean": "import CsdfValue\n\ndef Holds (k m : Val) : Prop := csdf_in k m\n"},
-	isabelle: map[string]string{"Defs.thy": "theory Defs\n  imports Csdf_Value\nbegin\n\ndefinition Holds :: \"val \\<Rightarrow> val \\<Rightarrow> bool\" where \"Holds k m \\<equiv> csdf_in k m\"\n\nend\n"},
+	lean:     map[string]string{"CsdfDefs.lean": "import CsdfValue\n\ndef Holds (k m : Val) : Prop := csdf_in k m\n"},
+	isabelle: map[string]string{"CsdfDefs.thy": "theory CsdfDefs\n  imports Csdf_Value\nbegin\n\ndefinition Holds :: \"val \\<Rightarrow> val \\<Rightarrow> bool\" where \"Holds k m \\<equiv> csdf_in k m\"\n\nend\n"},
 }
 
 // defsImportingALibrary is DEFS importing a theory of a library beside the

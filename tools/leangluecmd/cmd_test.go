@@ -27,6 +27,19 @@ func TestItRunsTheLeanGlueItFinds(t *testing.T) {
 	}
 }
 
+func TestHelpNamesTheDefaultDEFS(t *testing.T) {
+	// Setup
+	env := map[string]string{"CSDF_LEAN_GLUE": "/no/such/leanglue"}
+
+	// Execute
+	status, spy := cli.RunSpied(NewCommandFunc(), env, "", "-h")
+
+	// Assert
+	if status != 0 || !strings.Contains(spy.Stderr.String(), "CsdfDefs.lean") {
+		t.Errorf("status = %d, stderr %q; want 0 and CsdfDefs.lean named", status, spy.Stderr.String())
+	}
+}
+
 // A glue the launcher cannot start is exit 2 before gluetest.Hello, answering
 // nothing and saying why.
 func TestAGlueItCannotStartIsExit2BeforeHello(t *testing.T) {

@@ -14,13 +14,13 @@ def atom(text: list[str], holes: list[int], primed: list[bool]) -> dict:
     return {"text": text, "holes": holes, "primed": primed}
 
 
-DEFS = 'theory Defs imports Csdf_Value begin\ndefinition next :: "val \\<Rightarrow> val" where "next v \\<equiv> v"\nend\n'
+DEFS = 'theory CsdfDefs imports Csdf_Value begin\ndefinition next :: "val \\<Rightarrow> val" where "next v \\<equiv> v"\nend\n'
 
 
 class ProverGlueTest(unittest.TestCase):
     def setUp(self):
         self.dir = tempfile.TemporaryDirectory()
-        self.defs = os.path.join(self.dir.name, "Defs.thy")
+        self.defs = os.path.join(self.dir.name, "CsdfDefs.thy")
         with open(self.defs, "w", encoding="utf-8") as f:
             f.write(DEFS)
         self.handle = evaluator(["isabelle", self.defs])
@@ -80,7 +80,7 @@ class ProverGlueTest(unittest.TestCase):
         answer = self.handle({"op": "defs"})
 
         # Assert
-        self.assertEqual({"files": {"Defs.thy": DEFS}}, answer)
+        self.assertEqual({"files": {"CsdfDefs.thy": DEFS}}, answer)
 
     def test_without_defs_defs_is_no_file(self):
         # Setup
@@ -140,7 +140,7 @@ class CommandTest(unittest.TestCase):
             "a name no theory has": ("isabelle", "csdf-defs.thy", "csdf-defs"),
             "a name no module has": ("lean", "csdf-defs.lean", "csdf-defs"),
             "a name beginning with a digit": ("isabelle", "1Defs.thy", "1Defs"),
-            "a file of another prover": ("isabelle", "Defs.lean", "Defs.lean"),
+            "a file of another prover": ("isabelle", "CsdfDefs.lean", "CsdfDefs.lean"),
             "the base theory's name": ("isabelle", "Csdf_Value.thy", "Csdf_Value"),
             "the base module's name": ("lean", "CsdfValue.lean", "CsdfValue"),
         }
