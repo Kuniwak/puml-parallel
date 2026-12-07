@@ -11,6 +11,7 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/logic"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/lts"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/obligation"
 )
 
@@ -39,11 +40,11 @@ type Column interface {
 type EventColumn struct{ Event core.Event }
 
 // TerminationColumn is the column of successful termination, which an end
-// edge performs. Its header is spelled the way PlantUML spells the end.
+// edge performs. Its header is ✓ (lts.Tick), as traces spell termination.
 type TerminationColumn struct{}
 
 func (c EventColumn) Header() string     { return c.Event.Label() }
-func (TerminationColumn) Header() string { return "[*]" }
+func (TerminationColumn) Header() string { return lts.Tick }
 func (EventColumn) isColumn()            {}
 func (TerminationColumn) isColumn()      {}
 
