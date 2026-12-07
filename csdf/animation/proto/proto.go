@@ -44,8 +44,8 @@ type Request struct {
 	// that lifted them where the glue is, such as csdfreplweb's page.
 	// Content is read with them in place of the service's own lift.
 	Lifted json.RawMessage `json:"lifted,omitempty"`
-	Index  *int            `json:"index,omitempty"`  // select (optional) / jump, end, suggest (required)
-	Values string          `json:"values,omitempty"` // statevar: JSON-array text
+	Index   *int            `json:"index,omitempty"`  // select (optional) / jump, end, suggest (required)
+	Values  string          `json:"values,omitempty"` // statevar: JSON-array text
 	// Pick enters the N-th suggestion of the pending prompt instead of Values
 	// (statevar), when the daemon has a checker to suggest from.
 	Pick *int `json:"pick,omitempty"`
@@ -288,9 +288,28 @@ type SessionInfo struct {
 // RecordingLift is lift recording each clause it gives, in the order it is
 // asked; recorded is what it gave so far, as the lifted of a session_new.
 func RecordingLift(lift coreio.Lift) (recording coreio.Lift, recorded func() ([]byte, error)) {
+	return recordingClauses(lift)
+}
+
+// ReplayedLift gives, clause by clause, the clauses RecordingLift recorded
+// in raw, for a reading of the same source in the same order; a reading
+// asking for more is an error.
+func ReplayedLift(raw []byte) (core.Lift, error) {
+	return replayedClauses[core.Lift](raw, "proto.ReplayedLift", "lifted")
+}
+
+// clauseFunc is a function giving a clause for a clause of a role, in a
+// diagram recording a language: a lift or a spell.
+type clauseFunc interface {
+	~func(clause.And, core.Role, *core.Language) (clause.And, error)
+}
+
+// recordingClauses is f recording each clause it gives, in the order it is
+// asked; recorded is what it gave so far.
+func recordingClauses[F clauseFunc](f F) (recording F, recorded func() ([]byte, error)) {
 	var clauses [][]core.FormulaDoc
-	recording = func(f clause.And, role core.Role, l *core.Language) (clause.And, error) {
-		out, err := lift(f, role, l)
+	recording = func(c clause.And, role core.Role, l *core.Language) (clause.And, error) {
+		out, err := f(c, role, l)
 		if err != nil {
 			return clause.And{}, err
 		}
@@ -304,18 +323,18 @@ func RecordingLift(lift coreio.Lift) (recording coreio.Lift, recorded func() ([]
 	return recording, func() ([]byte, error) { return json.Marshal(clauses) }
 }
 
-// ReplayedLift gives, clause by clause, the clauses RecordingLift recorded
-// in raw, for a reading of the same source in the same order; a reading
-// asking for more is an error.
-func ReplayedLift(raw []byte) (core.Lift, error) {
+// replayedClauses gives, clause by clause, the clauses recordingClauses
+// recorded in raw, which done names; asking for more is an error, named by
+// who.
+func replayedClauses[F clauseFunc](raw []byte, who, done string) (F, error) {
 	var clauses [][]core.FormulaDoc
 	if err := json.Unmarshal(raw, &clauses); err != nil {
-		return nil, fmt.Errorf("proto.ReplayedLift: %w", err)
+		return nil, fmt.Errorf("%s: %w", who, err)
 	}
 	next := 0
 	return func(clause.And, core.Role, *core.Language) (clause.And, error) {
 		if next >= len(clauses) {
-			return clause.And{}, fmt.Errorf("proto.ReplayedLift: %d clauses lifted, but more asked", len(clauses))
+			return clause.And{}, fmt.Errorf("%s: %d clauses %s, but more asked", who, len(clauses), done)
 		}
 		next++
 		return core.FormulaOfDocs(clauses[next-1])
