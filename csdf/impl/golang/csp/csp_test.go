@@ -139,7 +139,6 @@ func TestAHiddenEventIsNotOfferedOutside(t *testing.T) {
 	}
 }
 
-// waitUntilWaiting blocks until k parties of n wait in Choose.
 // waitUntil waits until ready holds of the parties of n.
 func waitUntil(n *Network, ready func() bool) {
 	for {
@@ -153,6 +152,7 @@ func waitUntil(n *Network, ready func() bool) {
 	}
 }
 
+// waitUntilWaiting blocks until k parties of n wait in Choose.
 func waitUntilWaiting(t *testing.T, n *Network, k int) {
 	t.Helper()
 	for {
@@ -328,11 +328,11 @@ func TestChooseUnlessRefusedIsRefusedOnceNoPartyCanMoveAny(t *testing.T) {
 }
 
 func TestChooseUnlessRefusedWaitsForAPartyStillRunning(t *testing.T) {
-	// Setup
+	// Setup: b runs its own code until a waits, and then offers c.
 	a, b := NewParty(), NewParty()
-	NewNetwork(Parallel([]string{"c"}, a, b))
+	n := NewNetwork(Parallel([]string{"c"}, a, b))
 	go func() {
-		runtime.Gosched()
+		waitUntil(n, func() bool { return a.waiting })
 		b.Choose(Offer{Channel: "c"})
 	}()
 
