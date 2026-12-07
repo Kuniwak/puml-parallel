@@ -1,0 +1,117 @@
+{"op": "hello", "protocol": 3}
+{"op": "render", "form": {"eq": [{"arg": 0}, {"arg": 1}]}, "role": "guard", "primed": [true, false]}
+{"op": "render", "form": {"ne": [{"arg": 0}, {"arg": 1}]}, "role": "guard", "primed": [false, false]}
+{"op": "render", "form": {"in": [{"arg": 0}, {"arg": 1}]}, "role": "guard", "primed": [false, false]}
+{"op": "render", "form": {"notin": [{"arg": 0}, {"arg": 1}]}, "role": "guard", "primed": [false, false]}
+{"op": "render", "form": {"eq": [{"arg": 0}, {"value": 0}]}, "role": "guard", "primed": [true]}
+{"op": "render", "form": {"eq": [{"arg": 0}, {"value": -1}]}, "role": "guard", "primed": [true]}
+{"op": "render", "form": {"eq": [{"arg": 0}, {"value": 1.5}]}, "role": "guard", "primed": [true]}
+{"op": "render", "form": {"eq": [{"arg": 0}, {"value": "待機 \"a\""}]}, "role": "guard", "primed": [true]}
+{"op": "render", "form": {"eq": [{"arg": 0}, {"value": true}]}, "role": "guard", "primed": [true]}
+{"op": "render", "form": {"eq": [{"arg": 0}, {"term": {"text": ["F(", ")"], "holes": [1], "primed": [true, false]}}]}, "role": "guard", "primed": [true, false]}
+{"op": "render", "form": {"at": [{"arg": 0}, "Busy"]}, "role": "guard", "primed": [false]}
+{"op": "render", "form": {"at": [{"arg": 0}, "Busy", "Done"]}, "role": "guard", "primed": [false]}
+{"op": "render", "form": {"at": [{"index": {"map": {"arg": 0}, "key": {"arg": 1}}}, "Busy"]}, "role": "guard", "primed": [false, false]}
+{"op": "render", "form": {"eq": [{"arg": 0}, {"field": {"of": {"index": {"map": {"arg": 1}, "key": {"arg": 2}}}, "name": "f"}}]}, "role": "guard", "primed": [true, false, false]}
+{"op": "render", "form": {"eq": [{"arg": 0}, {"index": {"map": {"arg": 1}, "key": {"field": {"of": {"arg": 2}, "name": "k"}}}}]}, "role": "guard", "primed": [true, false, false]}
+{"op": "render", "form": {"update": [{"arg": 0}, {"arg": 1}, {"arg": 2}, {"arg": 3}]}, "role": "guard", "primed": [true, false, false, false]}
+{"op": "render", "form": {"frame": [{"arg": 0}, {"arg": 1}]}, "role": "guard", "primed": [true, false]}
+{"op": "render", "form": {"frame": [{"arg": 0}, {"arg": 1}, {"arg": 2}, {"arg": 3}]}, "role": "guard", "primed": [true, false, false, false]}
+{"op": "render", "form": {"empty": [{"arg": 0}]}, "role": "guard", "primed": [true]}
+{"op": "render", "form": {"exists": {"type": "Job", "bound": 1, "body": {"in": [{"arg": 1}, {"arg": 0}]}}}, "role": "guard", "primed": [false, false]}
+{"op": "render", "form": {"exists": {"type": "Nat", "bound": 1, "body": {"atom": {"text": ["Gt(", ", ", ")"], "holes": [1, 0], "primed": [false, false]}}}}, "role": "guard", "primed": [false, false]}
+{"op": "render", "form": {"apply": {"function": "f", "in": [0], "out": [1, 2], "unchanged": [], "copies": [[3, 4]]}}, "role": "guard", "primed": [false, true, true, true, false]}
+{"op": "render", "form": {"inputs": {"function": "Jobs", "in": [0], "fields": [1]}}, "role": "guard", "primed": [false, false]}
+{"op": "render", "form": {"promote_inputs": {"body": {"eq": [{"arg": 0}, {"arg": 1}]}, "map": {"arg": 2}, "key": {"arg": 3}}}, "role": "guard", "primed": [true, false, false, false]}
+{"op": "render", "form": {"promote": {"body": {"eq": [{"arg": 0}, {"arg": 1}]}, "map": {"arg": 2}, "key": {"arg": 3}}}, "role": "guard", "primed": [true, false, false, false]}
+{"op": "render", "form": {"create": {"body": {"eq": [{"arg": 0}, {"arg": 1}]}, "map": {"arg": 2}, "key": {"arg": 3}}}, "role": "guard", "primed": [true, false, false, false]}
+{"op": "render", "form": {"remove": {"map": {"arg": 0}, "key": {"arg": 1}}}, "role": "guard", "primed": [false, false]}
+{"op": "render", "form": {"join": [{"eq": [{"arg": 0}, {"arg": 1}]}, {"empty": [{"arg": 2}]}]}, "role": "guard", "primed": [true, false, true]}
+{"op": "render", "form": {"hide": {"body": {"eq": [{"arg": 0}, {"arg": 1}]}, "field": 1}}, "role": "guard", "primed": [true, false]}
+{"op": "render", "form": {"let": {"body": {"atom": {"text": ["Gt(", ", ", ")"], "holes": [0, 1], "primed": [false, false, false, false]}}, "bindings": [{"hole": 0, "primed": false, "term": {"index": {"map": {"arg": 2}, "key": {"arg": 3}}}}]}}, "role": "guard", "primed": [false, false, false, false]}
+{"op": "render", "form": {"let": {"body": {"atom": {"text": ["Gt(", ", ", ")"], "holes": [0, 1], "primed": [false, true, false, true, false]}}, "bindings": [{"hole": 0, "primed": false, "term": {"field": {"of": {"index": {"map": {"arg": 2}, "key": {"arg": 4}}}, "name": "n"}}}, {"hole": 1, "primed": true, "term": {"field": {"of": {"index": {"map": {"arg": 3}, "key": {"arg": 4}}}, "name": "n"}}}]}}, "role": "guard", "primed": [false, true, false, true, false]}
+{"op": "render", "form": {"any_value": {"var": 0, "type": "Nat"}}, "role": "guard", "primed": [true]}
+{"op": "render", "form": {"and": [{"eq": [{"arg": 0}, {"arg": 1}]}, {"atom": {"text": ["Gt(", ", 0)"], "holes": [1], "primed": [true, false, false]}}, {"at": [{"arg": 2}, "Busy"]}]}, "role": "guard", "primed": [true, false, false]}
+{"op": "render", "form": {"and": [{"eq": [{"arg": 0}, {"arg": 1}]}, {"and": [{"empty": [{"arg": 0}]}, {"atom": {"text": ["G(", ")"], "holes": [1], "primed": [true, false]}}]}]}, "role": "guard", "primed": [true, false]}
+{"op": "render", "form": {"eq": [{"arg": 0}, {"value": 0}]}, "role": "guard", "primed": [false]}
+{"op": "render", "form": {"at": [{"value": 0}, "S"]}, "role": "guard", "primed": [false]}
+{"op": "render", "form": {"eq": [{"arg": 0}, {"value": -1}]}, "role": "guard", "primed": [false]}
+{"op": "render", "form": {"at": [{"value": -1}, "S"]}, "role": "guard", "primed": [false]}
+{"op": "render", "form": {"eq": [{"arg": 0}, {"value": 7}]}, "role": "guard", "primed": [false]}
+{"op": "render", "form": {"at": [{"value": 7}, "S"]}, "role": "guard", "primed": [false]}
+{"op": "render", "form": {"eq": [{"arg": 0}, {"value": 1000000000000000000000000000000}]}, "role": "guard", "primed": [false]}
+{"op": "render", "form": {"at": [{"value": 1000000000000000000000000000000}, "S"]}, "role": "guard", "primed": [false]}
+{"op": "render", "form": {"eq": [{"arg": 0}, {"value": -1000000000000000000000000000000}]}, "role": "guard", "primed": [false]}
+{"op": "render", "form": {"at": [{"value": -1000000000000000000000000000000}, "S"]}, "role": "guard", "primed": [false]}
+{"op": "render", "form": {"eq": [{"arg": 0}, {"value": 1.0}]}, "role": "guard", "primed": [false]}
+{"op": "render", "form": {"at": [{"value": 1.0}, "S"]}, "role": "guard", "primed": [false]}
+{"op": "render", "form": {"eq": [{"arg": 0}, {"value": -0.0}]}, "role": "guard", "primed": [false]}
+{"op": "render", "form": {"at": [{"value": -0.0}, "S"]}, "role": "guard", "primed": [false]}
+{"op": "render", "form": {"eq": [{"arg": 0}, {"value": 0.5}]}, "role": "guard", "primed": [false]}
+{"op": "render", "form": {"at": [{"value": 0.5}, "S"]}, "role": "guard", "primed": [false]}
+{"op": "render", "form": {"eq": [{"arg": 0}, {"value": -0.25}]}, "role": "guard", "primed": [false]}
+{"op": "render", "form": {"at": [{"value": -0.25}, "S"]}, "role": "guard", "primed": [false]}
+{"op": "render", "form": {"eq": [{"arg": 0}, {"value": 1e+16}]}, "role": "guard", "primed": [false]}
+{"op": "render", "form": {"at": [{"value": 1e+16}, "S"]}, "role": "guard", "primed": [false]}
+{"op": "render", "form": {"eq": [{"arg": 0}, {"value": 1e-05}]}, "role": "guard", "primed": [false]}
+{"op": "render", "form": {"at": [{"value": 1e-05}, "S"]}, "role": "guard", "primed": [false]}
+{"op": "render", "form": {"eq": [{"arg": 0}, {"value": 123456.789}]}, "role": "guard", "primed": [false]}
+{"op": "render", "form": {"at": [{"value": 123456.789}, "S"]}, "role": "guard", "primed": [false]}
+{"op": "render", "form": {"eq": [{"arg": 0}, {"value": 1.5e+300}]}, "role": "guard", "primed": [false]}
+{"op": "render", "form": {"at": [{"value": 1.5e+300}, "S"]}, "role": "guard", "primed": [false]}
+{"op": "render", "form": {"eq": [{"arg": 0}, {"value": 5e-324}]}, "role": "guard", "primed": [false]}
+{"op": "render", "form": {"at": [{"value": 5e-324}, "S"]}, "role": "guard", "primed": [false]}
+{"op": "render", "form": {"eq": [{"arg": 0}, {"value": 2.2250738585072014e-308}]}, "role": "guard", "primed": [false]}
+{"op": "render", "form": {"at": [{"value": 2.2250738585072014e-308}, "S"]}, "role": "guard", "primed": [false]}
+{"op": "render", "form": {"eq": [{"arg": 0}, {"value": 0.1}]}, "role": "guard", "primed": [false]}
+{"op": "render", "form": {"at": [{"value": 0.1}, "S"]}, "role": "guard", "primed": [false]}
+{"op": "render", "form": {"eq": [{"arg": 0}, {"value": 0.3333333333333333}]}, "role": "guard", "primed": [false]}
+{"op": "render", "form": {"at": [{"value": 0.3333333333333333}, "S"]}, "role": "guard", "primed": [false]}
+{"op": "render", "form": {"eq": [{"arg": 0}, {"value": "a"}]}, "role": "guard", "primed": [false]}
+{"op": "render", "form": {"at": [{"value": "a"}, "S"]}, "role": "guard", "primed": [false]}
+{"op": "render", "form": {"eq": [{"arg": 0}, {"value": ""}]}, "role": "guard", "primed": [false]}
+{"op": "render", "form": {"at": [{"value": ""}, "S"]}, "role": "guard", "primed": [false]}
+{"op": "render", "form": {"eq": [{"arg": 0}, {"value": "it's"}]}, "role": "guard", "primed": [false]}
+{"op": "render", "form": {"at": [{"value": "it's"}, "S"]}, "role": "guard", "primed": [false]}
+{"op": "render", "form": {"eq": [{"arg": 0}, {"value": "say \"hi\""}]}, "role": "guard", "primed": [false]}
+{"op": "render", "form": {"at": [{"value": "say \"hi\""}, "S"]}, "role": "guard", "primed": [false]}
+{"op": "render", "form": {"eq": [{"arg": 0}, {"value": "back\\slash"}]}, "role": "guard", "primed": [false]}
+{"op": "render", "form": {"at": [{"value": "back\\slash"}, "S"]}, "role": "guard", "primed": [false]}
+{"op": "render", "form": {"eq": [{"arg": 0}, {"value": "tab\tnew\nline"}]}, "role": "guard", "primed": [false]}
+{"op": "render", "form": {"at": [{"value": "tab\tnew\nline"}, "S"]}, "role": "guard", "primed": [false]}
+{"op": "render", "form": {"eq": [{"arg": 0}, {"value": "\u0001"}]}, "role": "guard", "primed": [false]}
+{"op": "render", "form": {"at": [{"value": "\u0001"}, "S"]}, "role": "guard", "primed": [false]}
+{"op": "render", "form": {"eq": [{"arg": 0}, {"value": ""}]}, "role": "guard", "primed": [false]}
+{"op": "render", "form": {"at": [{"value": ""}, "S"]}, "role": "guard", "primed": [false]}
+{"op": "render", "form": {"eq": [{"arg": 0}, {"value": "日本語"}]}, "role": "guard", "primed": [false]}
+{"op": "render", "form": {"at": [{"value": "日本語"}, "S"]}, "role": "guard", "primed": [false]}
+{"op": "render", "form": {"eq": [{"arg": 0}, {"value": "~"}]}, "role": "guard", "primed": [false]}
+{"op": "render", "form": {"at": [{"value": "~"}, "S"]}, "role": "guard", "primed": [false]}
+{"op": "render", "form": {"eq": [{"arg": 0}, {"value": true}]}, "role": "guard", "primed": [false]}
+{"op": "render", "form": {"at": [{"value": true}, "S"]}, "role": "guard", "primed": [false]}
+{"op": "render", "form": {"eq": [{"arg": 0}, {"value": false}]}, "role": "guard", "primed": [false]}
+{"op": "render", "form": {"at": [{"value": false}, "S"]}, "role": "guard", "primed": [false]}
+{"op": "render", "form": {"eq": [{"arg": 0}, {"value": []}]}, "role": "guard", "primed": [false]}
+{"op": "render", "form": {"at": [{"value": []}, "S"]}, "role": "guard", "primed": [false]}
+{"op": "render", "form": {"eq": [{"arg": 0}, {"value": [1, "a"]}]}, "role": "guard", "primed": [false]}
+{"op": "render", "form": {"at": [{"value": [1, "a"]}, "S"]}, "role": "guard", "primed": [false]}
+{"op": "render", "form": {"eq": [{"arg": 0}, {"value": {}}]}, "role": "guard", "primed": [false]}
+{"op": "render", "form": {"at": [{"value": {}}, "S"]}, "role": "guard", "primed": [false]}
+{"op": "render", "form": {"eq": [{"arg": 0}, {"value": {"b": 1, "a": [true]}}]}, "role": "guard", "primed": [false]}
+{"op": "render", "form": {"at": [{"value": {"b": 1, "a": [true]}}, "S"]}, "role": "guard", "primed": [false]}
+{"op": "render", "form": {"eq": [{"arg": 0}, {"value": {"tuple": [1, 2]}}]}, "role": "guard", "primed": [false]}
+{"op": "render", "form": {"eq": [{"arg": 0}, {"value": {"tuple": []}}]}, "role": "guard", "primed": [false]}
+{"op": "render", "form": {"eq": [{"arg": 0}, {"value": {"set": [1, 2]}}]}, "role": "guard", "primed": [false]}
+{"op": "render", "form": {"eq": [{"arg": 0}, {"value": {"map": [["b", 1], ["a", 2]]}}]}, "role": "guard", "primed": [false]}
+{"op": "render", "form": {"eq": [{"arg": 0}, {"value": {"map": [[1, 1]]}}]}, "role": "guard", "primed": [false]}
+{"op": "render", "form": {"eq": [{"arg": 0}, {"arg": 1}]}, "role": "guard"}
+{"op": "render", "form": {"eq": [{"arg": 0}]}, "role": "guard", "primed": [false]}
+{"op": "render", "form": {"eq": [{"arg": -1}, {"arg": 0}]}, "role": "guard", "primed": [false]}
+{"op": "render", "form": {"nothing": []}, "role": "guard", "primed": []}
+{"op": "render", "form": {"eq": [], "ne": []}, "role": "guard", "primed": []}
+{"op": "render", "form": {"index": {"map": {"arg": 0}, "key": {"arg": 0}}}, "role": "guard", "primed": [false]}
+{"op": "render", "form": {"exists": {"type": 1, "bound": 0, "body": {"atom": {"text": ["x"], "holes": [], "primed": []}}}}, "role": "guard", "primed": [false]}
+{"op": "render", "form": {"at": [{"arg": 0}]}, "role": "guard", "primed": [false]}
+{"op": "render", "form": {"atom": {"text": ["a", "b"], "holes": [], "primed": []}}, "role": "guard", "primed": []}
+{"op": "render", "form": {"and": []}, "role": "guard", "primed": []}
+{"op": "render", "form": {"eq": [{"arg": 0}, {"value": NaN}]}, "role": "guard", "primed": [false]}

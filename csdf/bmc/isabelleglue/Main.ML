@@ -80,8 +80,10 @@ fun main () =
               send connection (out ^ "\n");
               loop s'
             end);
+    val constructs =
+      Csdf_Markers.read_constructs (Csdf_Json.loads (read_file (OS.Path.concat (env "CSDF_GLUE_HOME", "constructs.json"))));
   in
-    loop (Csdf_Protocol.session prelude);
+    loop (Csdf_Protocol.session constructs prelude);
     Socket.close (#sock connection);
     stop 0
   end;

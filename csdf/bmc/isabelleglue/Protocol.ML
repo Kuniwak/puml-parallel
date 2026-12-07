@@ -5,7 +5,7 @@
 signature CSDF_PROTOCOL =
 sig
   type session
-  val session: string -> session
+  val session: Csdf_Markers.construct list -> string -> session
   val answer: session -> string -> session * string
 end;
 
@@ -17,9 +17,9 @@ open Csdf_Json;
 val protocol = 3;
 val language = "isabelle";
 
-type session = {prelude: string, greeted: bool};
+type session = {constructs: Csdf_Markers.construct list, prelude: string, greeted: bool};
 
-fun session prelude = {prelude = prelude, greeted = false};
+fun session constructs prelude = {constructs = constructs, prelude = prelude, greeted = false};
 
 (* A request the glue refuses: its message, said after "malformed request: ". *)
 exception Malformed of string;
@@ -88,7 +88,7 @@ fun hello () =
 fun handle_request (s: session) r =
   let val op_ = the_default Null (get r "op") in
     if equal (op_, Str "hello") then
-      if equal (the_default Null (get r "protocol"), Int protocol) then ({prelude = #prelude s, greeted = true}, hello ())
+      if equal (the_default Null (get r "protocol"), Int protocol) then ({constructs = #constructs s, prelude = #prelude s, greeted = true}, hello ())
       else (s, error ("this glue speaks protocol " ^ string_of_int protocol ^ ", not " ^
         (case get r "protocol" of SOME v => repr v | NONE => "1")))
     else if not (#greeted s) then (s, error "say hello first: the protocol is agreed on by hello")
@@ -97,6 +97,9 @@ fun handle_request (s: session) r =
         (case op_ of
           Str "define" => define r
         | Str "prelude" => Dict [("text", Str (#prelude s))]
+        | Str "render" =>
+            (Dict [("atom", Csdf_Markers.render (#constructs s) (field r "form") (field r "primed"))]
+              handle Csdf_Markers.Refused msg => error ("ValueError: " ^ msg))
         | _ => error ("this proof glue has no request " ^ repr op_))
         handle Malformed msg => error ("malformed request: " ^ msg))
   end;

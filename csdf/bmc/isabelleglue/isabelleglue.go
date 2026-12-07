@@ -11,6 +11,7 @@
 package isabelleglue
 
 import (
+	"bytes"
 	"embed"
 	"errors"
 	"fmt"
@@ -20,6 +21,8 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strconv"
+
+	"github.com/Kuniwak/puml-parallel/v14/csdfbmc/constructs"
 )
 
 //go:embed *.ML
@@ -58,8 +61,10 @@ func Run(isabelle string, args []string, stdin io.Reader, stdout, stderr io.Writ
 		"CSDF_GLUE_ARGS_COUNT="+strconv.Itoa(len(args)),
 		"CSDF_GLUE_DEFS="+defs)
 	// What ML_process writes on its standard output is the ML toplevel's
-	// echo of the files loaded, not the glue's.
-	cmd.Stdout = io.Discard
+	// echo of the files loaded, not the glue's: it is said only when the
+	// glue fails to load.
+	var toplevel bytes.Buffer
+	cmd.Stdout = &toplevel
 	cmd.Stderr = stderr
 	if err := cmd.Start(); err != nil {
 		return 0, fmt.Errorf("cannot run %s ML_process: %w", isabelle, err)
@@ -79,6 +84,7 @@ func Run(isabelle string, args []string, stdin io.Reader, stdout, stderr io.Writ
 		return status(<-exited)
 	case err := <-exited:
 		// The ML process ended without connecting: it failed to load.
+		_, _ = stderr.Write(toplevel.Bytes())
 		return status(err)
 	}
 }
@@ -102,7 +108,12 @@ func status(err error) (int, error) {
 	return 0, err
 }
 
+// unpack writes the ML sources and the construct table the markers read
+// to dir.
 func unpack(dir string) error {
+	if err := os.WriteFile(filepath.Join(dir, "constructs.json"), constructs.JSON, 0o644); err != nil {
+		return err
+	}
 	entries, err := sources.ReadDir(".")
 	if err != nil {
 		return err
