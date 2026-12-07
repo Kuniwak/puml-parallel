@@ -8,23 +8,18 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 )
 
-// Frame is a post split for people: the variables its conjuncts @eq(x', x),
-// either way round, keep, and the rest of its conjuncts a conjunct to a
-// line (RestLines), those written back as the diagram spells them when a
-// Display gives them (docs/NO_BUILTIN_SYNTAX.md, Display).
+// Frame is a post as a Display shows it: the variables it keeps
+// (SplitFrame), and the rest of its conjuncts a conjunct to a line
+// (RestLines), written back as the diagram spells them (SpellFrame,
+// docs/NO_BUILTIN_SYNTAX.md, Display).
 type Frame struct {
 	RestLines []string `json:"rest_lines,omitempty"`
 	Unchanged []string `json:"unchanged,omitempty"`
 }
 
-// FrameOf is post split into its Frame, conjuncts of nested ∧ included.
-func FrameOf(post clause.And) Frame {
-	unchanged, rest := SplitFrame(post)
-	return Frame{RestLines: ClauseLines(rest), Unchanged: unchanged}
-}
-
-// SplitFrame is post split as FrameOf splits it: the variables kept, and the
-// rest of its conjuncts as a clause.
+// SplitFrame is post split for people: the variables its conjuncts
+// @eq(x', x), either way round, keep, and the rest of its conjuncts, those
+// of nested ∧ included, as a clause.
 func SplitFrame(post clause.And) (unchanged []string, rest clause.And) {
 	for _, c := range clause.Flat(post) {
 		b, ok := c.(clause.Builtin)

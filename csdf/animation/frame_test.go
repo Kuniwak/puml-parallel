@@ -7,31 +7,38 @@ import (
 	"github.com/google/go-cmp/cmp"
 )
 
-func TestFrameOfShouldSeparateTheUnchangedVariablesLeavingWhatAPostEmptiesInTheRest(t *testing.T) {
-	// Setup
-	c := post(t, `@empty(a') ∧ @eq(b', b) ∧ @eq(c, c') ∧ @eq(d', "on") ∧ @eq(e', f)`)
-
-	// Execute
-	got := FrameOf(c)
-
-	// Assert
-	want := Frame{RestLines: []string{"@empty(a')", `@eq(d', "on")`, "@eq(e', f)"}, Unchanged: []string{"b", "c"}}
-	if diff := cmp.Diff(want, got); diff != "" {
-		t.Errorf("FrameOf() mismatch (-want +got):\n%s", diff)
+func TestSplitFrameShouldSeparateTheKeptVariablesFromTheRestOfAPost(t *testing.T) {
+	tests := map[string]struct {
+		post          string
+		wantUnchanged []string
+		wantRest      []string
+	}{
+		"what a post empties left in the rest": {
+			post:          `@empty(a') ∧ @eq(b', b) ∧ @eq(c, c') ∧ @eq(d', "on") ∧ @eq(e', f)`,
+			wantUnchanged: []string{"b", "c"},
+			wantRest:      []string{"@empty(a')", `@eq(d', "on")`, "@eq(e', f)"},
+		},
+		"no rest when all is kept": {
+			post:          `@eq(a, a') ∧ @eq(b', b)`,
+			wantUnchanged: []string{"a", "b"},
+		},
 	}
-}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			c := post(t, tt.post)
 
-func TestFrameOfShouldLeaveNoneWhenAllIsFrame(t *testing.T) {
-	// Setup
-	c := post(t, `@eq(a, a') ∧ @eq(b', b)`)
+			// Execute
+			unchanged, rest := SplitFrame(c)
 
-	// Execute
-	got := FrameOf(c)
-
-	// Assert
-	want := Frame{Unchanged: []string{"a", "b"}}
-	if diff := cmp.Diff(want, got); diff != "" {
-		t.Errorf("FrameOf() mismatch (-want +got):\n%s", diff)
+			// Assert
+			if diff := cmp.Diff(tt.wantUnchanged, unchanged); diff != "" {
+				t.Errorf("SplitFrame() kept mismatch (-want +got):\n%s", diff)
+			}
+			if diff := cmp.Diff(tt.wantRest, ClauseLines(rest)); diff != "" {
+				t.Errorf("SplitFrame() rest mismatch (-want +got):\n%s", diff)
+			}
+		})
 	}
 }
 
@@ -101,7 +108,7 @@ func TestFrameShouldBeWrittenInJSONWithItsRowsSoAFrontEndLaysThemOutAsEveryDispl
 
 func TestFrameShouldBeWrittenInJSONByItsLinesAloneWithoutTheTextOfItsRest(t *testing.T) {
 	// Setup
-	f := FrameOf(post(t, `@eq(n', 1) ∧ @eq(m', m)`))
+	f := Frame{RestLines: []string{"@eq(n', 1)"}, Unchanged: []string{"m"}}
 
 	// Execute
 	got, err := json.Marshal(f)
