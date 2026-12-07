@@ -1,7 +1,8 @@
-// Package proto is the remote API for driving animation sessions: the request
-// and response message contract, JSONL framing, the server-side request handler
-// (Service), and a client round-trip stub (Do). It is transport-agnostic so a
-// Unix-socket daemon and a future HTTP/WebSocket server can both reuse it.
+// Package proto is the wire contract of the remote API for driving animation
+// sessions: the request and response messages, their JSONL framing, and a
+// client round-trip stub (Do). It is transport-agnostic so a Unix-socket
+// daemon and a future HTTP/WebSocket server can both speak it; the server-side
+// handler is package protoserver.
 package proto
 
 import (
@@ -282,14 +283,6 @@ type SessionInfo struct {
 	Mode      string `json:"mode"`
 	StateID   string `json:"state_id"`
 	StateName string `json:"state_name"`
-}
-
-func mustData(v any) json.RawMessage {
-	encoded, err := json.Marshal(v)
-	if err != nil {
-		return nil
-	}
-	return encoded
 }
 
 // RecordingLift is lift recording each clause it gives, in the order it is

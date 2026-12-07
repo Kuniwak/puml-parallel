@@ -1,4 +1,7 @@
-package proto
+// Package protoserver is the server side of the animation sessions' remote API
+// (package proto): Service answers each proto.Request with a proto.Response,
+// keeping the sessions it opened.
+package protoserver
 
 import (
 	"bytes"
@@ -10,6 +13,7 @@ import (
 	"sync"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/proto"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
 	"github.com/Kuniwak/puml-parallel/v14/toolmsg"
@@ -53,7 +57,7 @@ type Service struct {
 }
 
 // CheckerSuggesters builds the suggesters of a session from the checker it
-// names (Request.Checker), as JSON.
+// names (proto.Request.Checker), as JSON.
 type CheckerSuggesters func(checker json.RawMessage) (animation.SuggesterFactory, error)
 
 // WithCheckers makes s take the checker a new session names, its
@@ -97,45 +101,45 @@ func NewService(version string, debug bool, environmentCheck EnvironmentCheck, s
 }
 
 // Handle dispatches one request and returns its response.
-func (s *Service) Handle(req Request) Response {
+func (s *Service) Handle(req proto.Request) proto.Response {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
 	switch req.Command {
-	case CommandSessionNew:
+	case proto.CommandSessionNew:
 		return s.handleSessionNew(req)
-	case CommandSessionList:
+	case proto.CommandSessionList:
 		return s.handleSessionList()
-	case CommandSessionRm:
+	case proto.CommandSessionRm:
 		return s.handleSessionRm(req)
-	case CommandRead:
+	case proto.CommandRead:
 		return s.handleRead(req)
-	case CommandSelect:
+	case proto.CommandSelect:
 		return s.handleSelect(req)
-	case CommandStatevar:
+	case proto.CommandStatevar:
 		return s.handleStatevar(req)
-	case CommandTrace:
+	case proto.CommandTrace:
 		return s.handleTrace(req)
-	case CommandHistory:
+	case proto.CommandHistory:
 		return s.handleHistory(req)
-	case CommandJump:
+	case proto.CommandJump:
 		return s.handleJump(req)
-	case CommandEnd:
+	case proto.CommandEnd:
 		return s.handleEnd(req)
-	case CommandBack:
+	case proto.CommandBack:
 		return s.handleBack(req)
-	case CommandReplay:
+	case proto.CommandReplay:
 		return s.handleReplay(req)
-	case CommandSuggest:
+	case proto.CommandSuggest:
 		return s.handleSuggest(req)
-	case CommandServerVersion:
+	case proto.CommandServerVersion:
 		return s.handleServerVersion()
 	default:
 		return errorResponse(fmt.Sprintf("unknown command %q", req.Command))
 	}
 }
 
-func (s *Service) handleSessionNew(req Request) Response {
+func (s *Service) handleSessionNew(req proto.Request) proto.Response {
 	diagram, warnings, err := s.diagramOf(req)
 	if err != nil {
 		return s.errorFromErr(err)
@@ -167,14 +171,14 @@ func (s *Service) handleSessionNew(req Request) Response {
 	e.id = strconv.Itoa(s.nextID)
 	s.sessions[e.id] = e
 	s.order = append(s.order, e.id)
-	return Response{OK: true, Session: e.id, Output: e.id + "\n", Data: mustData(SessionRef{Session: e.id}), Warnings: warningLines(warnings)}
+	return proto.Response{OK: true, Session: e.id, Output: e.id + "\n", Data: mustData(proto.SessionRef{Session: e.id}), Warnings: warningLines(warnings)}
 }
 
 // diagramOf is the diagram a session_new asks to explore: Content read, its
 // clauses those Lifted gives, else lifted by s's lift.
-func (s *Service) diagramOf(req Request) (*core.Diagram, []core.Warning, error) {
+func (s *Service) diagramOf(req proto.Request) (*core.Diagram, []core.Warning, error) {
 	if len(req.Lifted) > 0 {
-		lift, err := ReplayedLift(req.Lifted)
+		lift, err := proto.ReplayedLift(req.Lifted)
 		if err != nil {
 			return nil, nil, err
 		}
@@ -183,8 +187,8 @@ func (s *Service) diagramOf(req Request) (*core.Diagram, []core.Warning, error) 
 	return animation.ReadDiagram(req.Content, coreio.SourcesIncluder(req.Includes), s.lift)
 }
 
-func (s *Service) handleSessionList() Response {
-	infos := make([]SessionInfo, 0, len(s.order))
+func (s *Service) handleSessionList() proto.Response {
+	infos := make([]proto.SessionInfo, 0, len(s.order))
 	var buf bytes.Buffer
 	if len(s.order) > 0 {
 		w := csv.NewWriter(&buf)
@@ -197,10 +201,10 @@ func (s *Service) handleSessionList() Response {
 		}
 		w.Flush()
 	}
-	return Response{OK: true, Output: buf.String(), Data: mustData(SessionListData{Sessions: infos})}
+	return proto.Response{OK: true, Output: buf.String(), Data: mustData(proto.SessionListData{Sessions: infos})}
 }
 
-func (s *Service) handleSessionRm(req Request) Response {
+func (s *Service) handleSessionRm(req proto.Request) proto.Response {
 	e, err := s.resolve(req.Session)
 	if err != nil {
 		return s.errorFromErr(err)
@@ -208,10 +212,10 @@ func (s *Service) handleSessionRm(req Request) Response {
 	delete(s.sessions, e.id)
 	s.order = removeString(s.order, e.id)
 	e.cleanup()
-	return Response{OK: true, Session: e.id, Output: "removed " + e.id + "\n", Data: mustData(SessionRef{Session: e.id})}
+	return proto.Response{OK: true, Session: e.id, Output: "removed " + e.id + "\n", Data: mustData(proto.SessionRef{Session: e.id})}
 }
 
-func (s *Service) handleSelect(req Request) Response {
+func (s *Service) handleSelect(req proto.Request) proto.Response {
 	e, err := s.resolve(req.Session)
 	if err != nil {
 		return s.errorFromErr(err)
@@ -226,7 +230,7 @@ func (s *Service) handleSelect(req Request) Response {
 	return viewResponse(e)
 }
 
-func (s *Service) handleStatevar(req Request) Response {
+func (s *Service) handleStatevar(req proto.Request) proto.Response {
 	e, err := s.resolve(req.Session)
 	if err != nil {
 		return s.errorFromErr(err)
@@ -255,7 +259,7 @@ func (s *Service) handleStatevar(req Request) Response {
 	return viewResponse(e)
 }
 
-func (s *Service) handleTrace(req Request) Response {
+func (s *Service) handleTrace(req proto.Request) proto.Response {
 	e, err := s.resolve(req.Session)
 	if err != nil {
 		return s.errorFromErr(err)
@@ -263,10 +267,10 @@ func (s *Service) handleTrace(req Request) Response {
 	trace := e.session.Trace()
 	var buf bytes.Buffer
 	animation.RenderTrace(&buf, trace)
-	return Response{OK: true, Session: e.id, Output: buf.String(), Data: mustData(TraceData{Trace: trace})}
+	return proto.Response{OK: true, Session: e.id, Output: buf.String(), Data: mustData(proto.TraceData{Trace: trace})}
 }
 
-func (s *Service) handleHistory(req Request) Response {
+func (s *Service) handleHistory(req proto.Request) proto.Response {
 	e, err := s.resolve(req.Session)
 	if err != nil {
 		return s.errorFromErr(err)
@@ -274,10 +278,10 @@ func (s *Service) handleHistory(req Request) Response {
 	history := e.session.History()
 	var buf bytes.Buffer
 	animation.RenderHistory(&buf, history)
-	return Response{OK: true, Session: e.id, Output: buf.String(), Data: mustData(HistoryData{History: history})}
+	return proto.Response{OK: true, Session: e.id, Output: buf.String(), Data: mustData(proto.HistoryData{History: history})}
 }
 
-func (s *Service) handleJump(req Request) Response {
+func (s *Service) handleJump(req proto.Request) proto.Response {
 	e, err := s.resolve(req.Session)
 	if err != nil {
 		return s.errorFromErr(err)
@@ -292,7 +296,7 @@ func (s *Service) handleJump(req Request) Response {
 }
 
 // handleEnd takes an end edge from the current state: the run ends there.
-func (s *Service) handleEnd(req Request) Response {
+func (s *Service) handleEnd(req proto.Request) proto.Response {
 	e, err := s.resolve(req.Session)
 	if err != nil {
 		return s.errorFromErr(err)
@@ -308,7 +312,7 @@ func (s *Service) handleEnd(req Request) Response {
 
 // handleBack drops the pending transition and returns to the state last
 // explored, as an interrupt at csdfrepl's value prompt does.
-func (s *Service) handleBack(req Request) Response {
+func (s *Service) handleBack(req proto.Request) proto.Response {
 	e, err := s.resolve(req.Session)
 	if err != nil {
 		return s.errorFromErr(err)
@@ -322,7 +326,7 @@ func (s *Service) handleBack(req Request) Response {
 // handleReplay walks a fresh session along the recorded path and shows where
 // it got to. A step that cannot be taken is an error, and the session is left
 // at the last state reached, so the user can look at it.
-func (s *Service) handleReplay(req Request) Response {
+func (s *Service) handleReplay(req proto.Request) proto.Response {
 	e, err := s.resolve(req.Session)
 	if err != nil {
 		return s.errorFromErr(err)
@@ -341,7 +345,7 @@ func (s *Service) handleReplay(req Request) Response {
 
 // handleSuggest asks the checker what the transition of the index admits
 // from the current state, without selecting it.
-func (s *Service) handleSuggest(req Request) Response {
+func (s *Service) handleSuggest(req proto.Request) proto.Response {
 	e, err := s.resolve(req.Session)
 	if err != nil {
 		return s.errorFromErr(err)
@@ -353,11 +357,11 @@ func (s *Service) handleSuggest(req Request) Response {
 	if err != nil {
 		return s.errorFromErr(err)
 	}
-	return Response{OK: true, Session: e.id, Data: mustData(SuggestData{Suggestions: suggestions})}
+	return proto.Response{OK: true, Session: e.id, Data: mustData(proto.SuggestData{Suggestions: suggestions})}
 }
 
 // handleRead resolves the session and renders its current position.
-func (s *Service) handleRead(req Request) Response {
+func (s *Service) handleRead(req proto.Request) proto.Response {
 	e, err := s.resolve(req.Session)
 	if err != nil {
 		return s.errorFromErr(err)
@@ -365,8 +369,8 @@ func (s *Service) handleRead(req Request) Response {
 	return viewResponse(e)
 }
 
-func (s *Service) handleServerVersion() Response {
-	return Response{OK: true, Output: s.version + "\n", Data: mustData(VersionData{Version: s.version})}
+func (s *Service) handleServerVersion() proto.Response {
+	return proto.Response{OK: true, Output: s.version + "\n", Data: mustData(proto.VersionData{Version: s.version})}
 }
 
 // resolve returns the requested session, or the single session when id is empty.
@@ -388,16 +392,16 @@ func (s *Service) resolve(id string) (*entry, error) {
 	return e, nil
 }
 
-func viewResponse(e *entry) Response {
+func viewResponse(e *entry) proto.Response {
 	sess := e.session
 	var buf bytes.Buffer
-	view := View{}
+	view := proto.View{}
 	if sess.Mode() == animation.ModeValues {
 		pending := sess.Pending()
 		animation.RenderStateValuePrompt(&buf, sess.Diagram(), e.display, pending)
 		view.Mode = "values"
 		guardLines, postFrame := e.display.Pending(pending)
-		view.Pending = &Pending{Previous: pending.Prev, Group: pending.Target, Guard: animation.ClauseText(pending.Guard), GuardLines: guardLines, Post: animation.ClauseText(pending.Post), PostFrame: postFrame, Edge: pending.Edge, Determined: animation.Determined(pending)}
+		view.Pending = &proto.Pending{Previous: pending.Prev, Group: pending.Target, Guard: animation.ClauseText(pending.Guard), GuardLines: guardLines, Post: animation.ClauseText(pending.Post), PostFrame: postFrame, Edge: pending.Edge, Determined: animation.Determined(pending)}
 		for _, name := range pending.Target.Vars {
 			if f, ok := animation.Family(sess.Diagram(), name); ok {
 				view.Pending.Families = append(view.Pending.Families, name)
@@ -429,26 +433,26 @@ func viewResponse(e *entry) Response {
 		view.Transitions = transitionsOf(sess, e.display)
 		view.Ends = endsOf(sess)
 	}
-	return Response{OK: true, Session: e.id, Output: buf.String(), Data: mustData(view)}
+	return proto.Response{OK: true, Session: e.id, Output: buf.String(), Data: mustData(view)}
 }
 
-func eventFields(e core.Event) []EventField {
-	var out []EventField
+func eventFields(e core.Event) []proto.EventField {
+	var out []proto.EventField
 	for _, f := range e.Fields {
-		out = append(out, EventField{Dir: f.Dir(), Name: f.Name})
+		out = append(out, proto.EventField{Dir: f.Dir(), Name: f.Name})
 	}
 	return out
 }
 
 // transitionsOf are the transitions sess offers, the lines of their clauses
 // as display shows them.
-func transitionsOf(sess *animation.Session, display *animation.Display) []Transition {
+func transitionsOf(sess *animation.Session, display *animation.Display) []proto.Transition {
 	current, _ := sess.Current()
 	edges := sess.Transitions()
-	out := make([]Transition, len(edges))
+	out := make([]proto.Transition, len(edges))
 	for i, edge := range edges {
 		shown := display.Edge(current.ID, i)
-		out[i] = Transition{
+		out[i] = proto.Transition{
 			Index:      i,
 			Event:      edge.Event.Label(),
 			Channel:    edge.Event.Channel,
@@ -468,20 +472,20 @@ func transitionsOf(sess *animation.Session, display *animation.Display) []Transi
 
 // movesOf are the local edges edge of d is made of, each named by the block
 // that draws its family in the mode edge leaves.
-func movesOf(d *core.Diagram, edge core.Edge) []Move {
-	var out []Move
+func movesOf(d *core.Diagram, edge core.Edge) []proto.Move {
+	var out []proto.Move
 	for _, m := range edge.Moves {
 		f, _ := animation.Family(d, m.Map)
 		block := f.Blocks[edge.Src]
-		out = append(out, Move{Map: m.Map, Block: block, LocalEdge: m.Edge, Src: m.Src, Dst: m.Dst, Parallel: m.Parallel, Kind: kindNames[m.Kind]})
+		out = append(out, proto.Move{Map: m.Map, Block: block, LocalEdge: m.Edge, Src: m.Src, Dst: m.Dst, Parallel: m.Parallel, Kind: kindNames[m.Kind]})
 	}
 	return out
 }
 
 // familiesOf are where the instances of each family of d are in state.
 // shapeOf is how an instance of f is written.
-func shapeOf(f core.FamilyStates) InstanceShape {
-	out := InstanceShape{Map: f.Map, States: []LocalShape{}}
+func shapeOf(f core.FamilyStates) proto.InstanceShape {
+	out := proto.InstanceShape{Map: f.Map, States: []proto.LocalShape{}}
 	if !f.KeyType.IsZero() {
 		out.KeyType = f.KeyType.String()
 	}
@@ -493,9 +497,9 @@ func shapeOf(f core.FamilyStates) InstanceShape {
 		if l, ok := f.Labels[st]; ok && l != "" {
 			name = l
 		}
-		local := LocalShape{State: st, Name: name}
+		local := proto.LocalShape{State: st, Name: name}
 		for _, v := range f.Vars[st] {
-			field := Field{Name: v}
+			field := proto.Field{Name: v}
 			if typ, ok := f.Types[v]; ok && !typ.IsZero() {
 				field.Type = typ.String()
 			}
@@ -506,30 +510,30 @@ func shapeOf(f core.FamilyStates) InstanceShape {
 	return out
 }
 
-func familiesOf(d *core.Diagram, state animation.State) []FamilyView {
-	var out []FamilyView
+func familiesOf(d *core.Diagram, state animation.State) []proto.FamilyView {
+	var out []proto.FamilyView
 	for _, v := range state.Values {
 		if f, ok := animation.Family(d, v.Name); ok {
-			out = append(out, FamilyView{Map: f.Map, Block: f.Blocks[state.ID], Instances: animation.Instances(v.Value), Labels: f.Labels})
+			out = append(out, proto.FamilyView{Map: f.Map, Block: f.Blocks[state.ID], Instances: animation.Instances(v.Value), Labels: f.Labels})
 		}
 	}
 	return out
 }
 
-// kindNames are the names Move.Kind gives the kinds of a move.
+// kindNames are the names proto.Move.Kind gives the kinds of a move.
 var kindNames = map[core.MoveKind]string{core.Stay: "stay", core.Creation: "creation", core.Deletion: "deletion"}
 
 // endsOf are the end edges sess offers.
-func endsOf(sess *animation.Session) []End {
-	out := make([]End, len(sess.Ends()))
+func endsOf(sess *animation.Session) []proto.End {
+	out := make([]proto.End, len(sess.Ends()))
 	for i := range out {
-		out[i] = End{Index: i}
+		out[i] = proto.End{Index: i}
 	}
 	return out
 }
 
-func sessionInfo(e *entry) SessionInfo {
-	info := SessionInfo{Session: e.id, Path: e.path}
+func sessionInfo(e *entry) proto.SessionInfo {
+	info := proto.SessionInfo{Session: e.id, Path: e.path}
 	if e.session.Mode() == animation.ModeValues {
 		target := e.session.Pending().Target
 		info.Mode = "values"
@@ -547,18 +551,18 @@ func sessionInfo(e *entry) SessionInfo {
 	return info
 }
 
-func errorResponse(message string) Response {
-	return Response{OK: false, Error: message}
+func errorResponse(message string) proto.Response {
+	return proto.Response{OK: false, Error: message}
 }
 
 // errorFromErr surfaces err with the deepest (prefix-free) message by default,
 // or the full wrapped chain when the service is in debug mode.
-func (s *Service) errorFromErr(err error) Response {
+func (s *Service) errorFromErr(err error) proto.Response {
 	resp := errorResponse(toolmsg.Message(err, s.debug))
 	var refused *animation.RefusedValuesError
 	switch {
 	case errors.As(err, &refused):
-		resp.Code = ErrorCodeRefusedValues
+		resp.Code = proto.ErrorCodeRefusedValues
 		resp.Args = map[string]string{"reason": refused.Reason}
 		if refused.Code != "" {
 			resp.Code = refused.Code
@@ -567,11 +571,11 @@ func (s *Service) errorFromErr(err error) Response {
 			}
 		}
 	case errors.Is(err, animation.ErrIndexOutOfRange):
-		resp.Code = ErrorCodeIndexOutOfRange
+		resp.Code = proto.ErrorCodeIndexOutOfRange
 	case errors.Is(err, animation.ErrEnded):
-		resp.Code = ErrorCodeEnded
+		resp.Code = proto.ErrorCodeEnded
 	case errors.Is(err, animation.ErrNoSuggester):
-		resp.Code = ErrorCodeNoChecker
+		resp.Code = proto.ErrorCodeNoChecker
 	}
 	return resp
 }
@@ -593,4 +597,31 @@ func warningLines(warnings []core.Warning) []string {
 		lines = append(lines, w.String())
 	}
 	return lines
+}
+
+// HandleJSON answers one request, as JSON, with the response, as JSON: the
+// whole of a transport that carries the requests as text, such as a browser
+// calling the service compiled to WebAssembly or an HTTP handler. A request
+// that is no JSON is answered with an error.
+func HandleJSON(s *Service, request []byte) []byte {
+	var req proto.Request
+	resp := errorResponse("")
+	if err := json.Unmarshal(request, &req); err != nil {
+		resp.Error = "the request is no JSON: " + err.Error()
+	} else {
+		resp = s.Handle(req)
+	}
+	encoded, err := json.Marshal(resp)
+	if err != nil {
+		return []byte(`{"ok":false,"error":"cannot encode the response"}`)
+	}
+	return encoded
+}
+
+func mustData(v any) json.RawMessage {
+	encoded, err := json.Marshal(v)
+	if err != nil {
+		return nil
+	}
+	return encoded
 }

@@ -1,4 +1,4 @@
-package proto
+package protoserver
 
 import (
 	"encoding/json"
@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/proto"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/gomarkers"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
@@ -45,7 +46,7 @@ func newSession(t *testing.T) (*Service, string) {
 func newSessionChecking(t *testing.T, check EnvironmentCheck) (*Service, string) {
 	t.Helper()
 	service := newService("test-version", false, check, animation.NoSuggesters)
-	resp := service.Handle(Request{Command: CommandSessionNew, Path: "diagram.puml", Content: []byte(twoStateDiagram)})
+	resp := service.Handle(proto.Request{Command: proto.CommandSessionNew, Path: "diagram.puml", Content: []byte(twoStateDiagram)})
 	if !resp.OK {
 		t.Fatalf("session_new failed: %s", resp.Error)
 	}
@@ -57,16 +58,16 @@ func newSessionChecking(t *testing.T, check EnvironmentCheck) (*Service, string)
 func advance(t *testing.T) (*Service, string) {
 	t.Helper()
 	service, id := newSession(t)
-	resp := service.Handle(Request{Command: CommandStatevar, Session: id, Values: "[0]"})
+	resp := service.Handle(proto.Request{Command: proto.CommandStatevar, Session: id, Values: "[0]"})
 	if !resp.OK {
 		t.Fatalf("statevar failed: %s", resp.Error)
 	}
 	return service, id
 }
 
-func decodeView(t *testing.T, resp Response) View {
+func decodeView(t *testing.T, resp proto.Response) proto.View {
 	t.Helper()
-	var view View
+	var view proto.View
 	if err := json.Unmarshal(resp.Data, &view); err != nil {
 		t.Fatalf("decoding view: %v", err)
 	}
@@ -75,14 +76,14 @@ func decodeView(t *testing.T, resp Response) View {
 
 func TestHandleSessionNewReturnsID(t *testing.T) {
 	service := newService("dev", false, AnyEnvironment, animation.NoSuggesters)
-	resp := service.Handle(Request{Command: CommandSessionNew, Content: []byte(twoStateDiagram)})
+	resp := service.Handle(proto.Request{Command: proto.CommandSessionNew, Content: []byte(twoStateDiagram)})
 	if !resp.OK {
 		t.Fatalf("session_new failed: %s", resp.Error)
 	}
 	if resp.Session != "1" || resp.Output != "1\n" {
 		t.Errorf("session_new = (session %q, output %q), want (\"1\", \"1\\n\")", resp.Session, resp.Output)
 	}
-	var ref SessionRef
+	var ref proto.SessionRef
 	if err := json.Unmarshal(resp.Data, &ref); err != nil || ref.Session != "1" {
 		t.Errorf("session_new data = %s (err %v), want session 1", resp.Data, err)
 	}
@@ -90,7 +91,7 @@ func TestHandleSessionNewReturnsID(t *testing.T) {
 
 func TestHandleSessionNewRejectsBadContent(t *testing.T) {
 	service := newService("dev", false, AnyEnvironment, animation.NoSuggesters)
-	resp := service.Handle(Request{Command: CommandSessionNew, Content: []byte("not plantuml")})
+	resp := service.Handle(proto.Request{Command: proto.CommandSessionNew, Content: []byte("not plantuml")})
 	if resp.OK {
 		t.Fatalf("session_new OK = true, want failure")
 	}
@@ -98,7 +99,7 @@ func TestHandleSessionNewRejectsBadContent(t *testing.T) {
 
 func TestHandleReadShowsValuePromptInValuesMode(t *testing.T) {
 	service, id := newSession(t)
-	resp := service.Handle(Request{Command: CommandRead, Session: id})
+	resp := service.Handle(proto.Request{Command: proto.CommandRead, Session: id})
 	if !resp.OK {
 		t.Fatalf("read failed: %s", resp.Error)
 	}
@@ -113,7 +114,7 @@ func TestHandleReadShowsValuePromptInValuesMode(t *testing.T) {
 
 func TestHandleStatevarAdvancesToCommand(t *testing.T) {
 	service, id := newSession(t)
-	resp := service.Handle(Request{Command: CommandStatevar, Session: id, Values: "[0]"})
+	resp := service.Handle(proto.Request{Command: proto.CommandStatevar, Session: id, Values: "[0]"})
 	if !resp.OK {
 		t.Fatalf("statevar failed: %s", resp.Error)
 	}
@@ -134,14 +135,14 @@ func TestATransitionTellsTheChannelAndFieldsOfItsEvent(t *testing.T) {
 	service, id := newSession(t)
 
 	// Execute
-	view := decodeView(t, service.Handle(Request{Command: CommandStatevar, Session: id, Values: "[0]"}))
+	view := decodeView(t, service.Handle(proto.Request{Command: proto.CommandStatevar, Session: id, Values: "[0]"}))
 
 	// Assert
 	if len(view.Transitions) != 1 {
 		t.Fatalf("transitions = %+v, want one", view.Transitions)
 	}
 	tr := view.Transitions[0]
-	want := []EventField{{Dir: "?", Name: "coin"}}
+	want := []proto.EventField{{Dir: "?", Name: "coin"}}
 	if tr.Channel != "insert" {
 		t.Errorf("channel = %q, want insert", tr.Channel)
 	}
@@ -163,7 +164,7 @@ func TestHandleStatevarReportsSolverErrors(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			service, id := newSession(t)
-			resp := service.Handle(Request{Command: CommandStatevar, Session: id, Values: tt.values})
+			resp := service.Handle(proto.Request{Command: proto.CommandStatevar, Session: id, Values: tt.values})
 			if resp.OK {
 				t.Fatalf("statevar OK = true, want failure")
 			}
@@ -190,7 +191,7 @@ func TestHandleSessionNewErrorDebugSurfacesChain(t *testing.T) {
 			service := newService("dev", tt.debug, AnyEnvironment, animation.NoSuggesters)
 
 			// Execute
-			resp := service.Handle(Request{Command: CommandSessionNew, Path: "d.puml", Content: []byte(oldSyntax)})
+			resp := service.Handle(proto.Request{Command: proto.CommandSessionNew, Path: "d.puml", Content: []byte(oldSyntax)})
 
 			// Assert
 			if resp.OK || !strings.Contains(resp.Error, tt.wantPart) {
@@ -208,10 +209,10 @@ func TestHandleSelectShowsTheClausesCanonically(t *testing.T) {
 	service, id := advance(t)
 
 	// Execute
-	resp := service.Handle(Request{Command: CommandRead, Session: id})
+	resp := service.Handle(proto.Request{Command: proto.CommandRead, Session: id})
 
 	// Assert
-	want := []Transition{{Index: 0, Event: "insert?coin", Channel: "insert", Fields: []EventField{{Dir: "?", Name: "coin"}}, Dst: "s1", DstName: "Done",
+	want := []proto.Transition{{Index: 0, Event: "insert?coin", Channel: "insert", Fields: []proto.EventField{{Dir: "?", Name: "coin"}}, Dst: "s1", DstName: "Done",
 		Guard: "@ne(count, 9) ∧ $count >= 0", GuardLines: []string{"@ne(count, 9)", "$count >= 0"}, Post: "$result' is done", PostFrame: animation.Frame{RestLines: []string{"$result' is done"}}, Line: 8}}
 	if diff := cmp.Diff(want, decodeView(t, resp).Transitions); diff != "" {
 		t.Errorf("transitions mismatch (-want +got):\n%s", diff)
@@ -223,7 +224,7 @@ func TestAnEmptyClauseIsNoneInTheViewAsInTheText(t *testing.T) {
 	service, id := newSession(t)
 
 	// Execute
-	resp := service.Handle(Request{Command: CommandRead, Session: id})
+	resp := service.Handle(proto.Request{Command: proto.CommandRead, Session: id})
 
 	// Assert
 	view := decodeView(t, resp)
@@ -264,9 +265,9 @@ func TestHandleSessionNewExploresTheExpansionOfAPromotion(t *testing.T) {
 	service := newService("dev", false, AnyEnvironment, animation.NoSuggesters)
 
 	// Execute
-	resp := service.Handle(Request{Command: CommandSessionNew, Path: "g.puml", Content: []byte(promotionGlobal),
+	resp := service.Handle(proto.Request{Command: proto.CommandSessionNew, Path: "g.puml", Content: []byte(promotionGlobal),
 		Includes: map[string]string{"item.puml": promotionLocal}})
-	taken := service.Handle(Request{Command: CommandStatevar, Session: resp.Session, Values: `[{}]`})
+	taken := service.Handle(proto.Request{Command: proto.CommandStatevar, Session: resp.Session, Values: `[{}]`})
 
 	// Assert
 	if !resp.OK {
@@ -283,14 +284,14 @@ func TestHandleSessionNewExploresTheExpansionOfAPromotion(t *testing.T) {
 func TestATransitionOfAPromotionNamesTheLocalEdgesItMoves(t *testing.T) {
 	// Setup
 	service := newService("dev", false, AnyEnvironment, animation.NoSuggesters)
-	resp := service.Handle(Request{Command: CommandSessionNew, Content: []byte(promotionGlobal),
+	resp := service.Handle(proto.Request{Command: proto.CommandSessionNew, Content: []byte(promotionGlobal),
 		Includes: map[string]string{"item.puml": promotionLocal}})
 
 	// Execute
-	view := decodeView(t, service.Handle(Request{Command: CommandStatevar, Session: resp.Session, Values: `[{}]`}))
+	view := decodeView(t, service.Handle(proto.Request{Command: proto.CommandStatevar, Session: resp.Session, Values: `[{}]`}))
 
 	// Assert
-	want := []Move{{Map: "items", Block: "runItems", LocalEdge: 0, Src: "itNone", Dst: "itMade", Parallel: 0, Kind: "creation"}}
+	want := []proto.Move{{Map: "items", Block: "runItems", LocalEdge: 0, Src: "itNone", Dst: "itMade", Parallel: 0, Kind: "creation"}}
 	if len(view.Transitions) != 1 {
 		t.Fatalf("transitions = %+v, want MAKE alone", view.Transitions)
 	}
@@ -302,18 +303,18 @@ func TestATransitionOfAPromotionNamesTheLocalEdgesItMoves(t *testing.T) {
 func TestTheViewOfAPromotionPlacesTheInstancesAtTheirLocalStates(t *testing.T) {
 	// Setup
 	service := newService("dev", false, AnyEnvironment, animation.NoSuggesters)
-	resp := service.Handle(Request{Command: CommandSessionNew, Content: []byte(promotionGlobal),
+	resp := service.Handle(proto.Request{Command: proto.CommandSessionNew, Content: []byte(promotionGlobal),
 		Includes: map[string]string{"item.puml": promotionLocal}})
 
-	service.Handle(Request{Command: CommandStatevar, Session: resp.Session, Values: `[{}]`})
-	service.Handle(Request{Command: CommandSelect, Session: resp.Session, Index: intPtr(0)})
+	service.Handle(proto.Request{Command: proto.CommandStatevar, Session: resp.Session, Values: `[{}]`})
+	service.Handle(proto.Request{Command: proto.CommandSelect, Session: resp.Session, Index: intPtr(0)})
 
 	// Execute
-	view := decodeView(t, service.Handle(Request{Command: CommandStatevar, Session: resp.Session,
+	view := decodeView(t, service.Handle(proto.Request{Command: proto.CommandStatevar, Session: resp.Session,
 		Values: `[{"b": {"at": "itMade", "fields": {"n": 0}}, "a": {"at": "itMade", "fields": {"n": 1}}}]`}))
 
 	// Assert
-	want := []FamilyView{{Map: "items", Block: "runItems", Instances: map[string][]string{"itMade": {"a", "b"}},
+	want := []proto.FamilyView{{Map: "items", Block: "runItems", Instances: map[string][]string{"itMade": {"a", "b"}},
 		Labels: map[string]string{"itNone": "none", "itMade": "made"}}}
 	if diff := cmp.Diff(want, view.Families); diff != "" {
 		t.Errorf("families (-want +got):\n%s", diff)
@@ -325,7 +326,7 @@ func TestHandleSessionNewRefusesAnIncludeTheRequestDoesNotCarry(t *testing.T) {
 	service := newService("dev", false, AnyEnvironment, animation.NoSuggesters)
 
 	// Execute
-	resp := service.Handle(Request{Command: CommandSessionNew, Path: "g.puml", Content: []byte(promotionGlobal)})
+	resp := service.Handle(proto.Request{Command: proto.CommandSessionNew, Path: "g.puml", Content: []byte(promotionGlobal)})
 
 	// Assert
 	if resp.OK || !strings.Contains(resp.Error, "item.puml") {
@@ -335,7 +336,7 @@ func TestHandleSessionNewRefusesAnIncludeTheRequestDoesNotCarry(t *testing.T) {
 
 func TestHandleStatevarRejectedInCommandMode(t *testing.T) {
 	service, id := advance(t)
-	resp := service.Handle(Request{Command: CommandStatevar, Session: id, Values: "[0]"})
+	resp := service.Handle(proto.Request{Command: proto.CommandStatevar, Session: id, Values: "[0]"})
 	if resp.OK {
 		t.Fatalf("statevar OK = true, want failure in command mode")
 	}
@@ -346,7 +347,7 @@ func TestHandleStatevarRejectedInCommandMode(t *testing.T) {
 
 func TestHandleSelectMovesToValues(t *testing.T) {
 	service, id := advance(t)
-	resp := service.Handle(Request{Command: CommandSelect, Session: id, Index: intPtr(0)})
+	resp := service.Handle(proto.Request{Command: proto.CommandSelect, Session: id, Index: intPtr(0)})
 	if !resp.OK {
 		t.Fatalf("select failed: %s", resp.Error)
 	}
@@ -367,13 +368,13 @@ func TestHandleSuggestTellsWhatATransitionAdmitsWithoutSelectingIt(t *testing.T)
 	service := newService("test-version", false, AnyEnvironment, func(*core.Diagram) (animation.Suggester, func(), error) {
 		return noneAdmitted{}, animation.NoCleanup, nil
 	})
-	id := service.Handle(Request{Command: CommandSessionNew, Content: []byte(twoStateDiagram)}).Session
-	if resp := service.Handle(Request{Command: CommandStatevar, Session: id, Values: "[0]"}); !resp.OK {
+	id := service.Handle(proto.Request{Command: proto.CommandSessionNew, Content: []byte(twoStateDiagram)}).Session
+	if resp := service.Handle(proto.Request{Command: proto.CommandStatevar, Session: id, Values: "[0]"}); !resp.OK {
 		t.Fatalf("statevar failed: %s", resp.Error)
 	}
 
 	// Execute
-	resp := service.Handle(Request{Command: CommandSuggest, Session: id, Index: intPtr(0)})
+	resp := service.Handle(proto.Request{Command: proto.CommandSuggest, Session: id, Index: intPtr(0)})
 
 	// Assert
 	if !resp.OK {
@@ -382,22 +383,22 @@ func TestHandleSuggestTellsWhatATransitionAdmitsWithoutSelectingIt(t *testing.T)
 	if string(resp.Data) != `{"suggestions":[]}` {
 		t.Errorf("data = %s, want no suggestions", resp.Data)
 	}
-	if view := decodeView(t, service.Handle(Request{Command: CommandRead, Session: id})); view.Mode != "command" {
+	if view := decodeView(t, service.Handle(proto.Request{Command: proto.CommandRead, Session: id})); view.Mode != "command" {
 		t.Errorf("mode = %q, want command: nothing is selected", view.Mode)
 	}
 }
 
 func TestHandleSuggestWithoutACheckerSaysSo(t *testing.T) {
 	service, id := advance(t)
-	resp := service.Handle(Request{Command: CommandSuggest, Session: id, Index: intPtr(0)})
-	if resp.OK || resp.Code != ErrorCodeNoChecker {
-		t.Errorf("suggest = %+v, want a failure of code %q", resp, ErrorCodeNoChecker)
+	resp := service.Handle(proto.Request{Command: proto.CommandSuggest, Session: id, Index: intPtr(0)})
+	if resp.OK || resp.Code != proto.ErrorCodeNoChecker {
+		t.Errorf("suggest = %+v, want a failure of code %q", resp, proto.ErrorCodeNoChecker)
 	}
 }
 
 func TestHandleSelectOutOfRange(t *testing.T) {
 	service, id := advance(t)
-	resp := service.Handle(Request{Command: CommandSelect, Session: id, Index: intPtr(9)})
+	resp := service.Handle(proto.Request{Command: proto.CommandSelect, Session: id, Index: intPtr(9)})
 	if resp.OK || resp.Error != "Index out of range" {
 		t.Errorf("select(9) = (ok %v, error %q), want failure \"Index out of range\"", resp.OK, resp.Error)
 	}
@@ -405,7 +406,7 @@ func TestHandleSelectOutOfRange(t *testing.T) {
 
 func TestHandleSelectWithoutIndexShowsView(t *testing.T) {
 	service, id := advance(t)
-	resp := service.Handle(Request{Command: CommandSelect, Session: id})
+	resp := service.Handle(proto.Request{Command: proto.CommandSelect, Session: id})
 	if !resp.OK {
 		t.Fatalf("select without index failed: %s", resp.Error)
 	}
@@ -417,14 +418,14 @@ func TestHandleSelectWithoutIndexShowsView(t *testing.T) {
 
 func TestHandleTraceAfterSelectStatevar(t *testing.T) {
 	service, id := advance(t)
-	service.Handle(Request{Command: CommandSelect, Session: id, Index: intPtr(0)})
-	service.Handle(Request{Command: CommandStatevar, Session: id, Values: `["ok"]`})
+	service.Handle(proto.Request{Command: proto.CommandSelect, Session: id, Index: intPtr(0)})
+	service.Handle(proto.Request{Command: proto.CommandStatevar, Session: id, Values: `["ok"]`})
 
-	resp := service.Handle(Request{Command: CommandTrace, Session: id})
+	resp := service.Handle(proto.Request{Command: proto.CommandTrace, Session: id})
 	if !resp.OK {
 		t.Fatalf("trace failed: %s", resp.Error)
 	}
-	var data TraceData
+	var data proto.TraceData
 	if err := json.Unmarshal(resp.Data, &data); err != nil {
 		t.Fatalf("decoding trace: %v", err)
 	}
@@ -435,11 +436,11 @@ func TestHandleTraceAfterSelectStatevar(t *testing.T) {
 
 func TestHandleHistory(t *testing.T) {
 	service, id := advance(t)
-	resp := service.Handle(Request{Command: CommandHistory, Session: id})
+	resp := service.Handle(proto.Request{Command: proto.CommandHistory, Session: id})
 	if !resp.OK {
 		t.Fatalf("history failed: %s", resp.Error)
 	}
-	var data HistoryData
+	var data proto.HistoryData
 	if err := json.Unmarshal(resp.Data, &data); err != nil {
 		t.Fatalf("decoding history: %v", err)
 	}
@@ -450,10 +451,10 @@ func TestHandleHistory(t *testing.T) {
 
 func TestHandleJump(t *testing.T) {
 	service, id := advance(t)
-	service.Handle(Request{Command: CommandSelect, Session: id, Index: intPtr(0)})
-	service.Handle(Request{Command: CommandStatevar, Session: id, Values: `["ok"]`})
+	service.Handle(proto.Request{Command: proto.CommandSelect, Session: id, Index: intPtr(0)})
+	service.Handle(proto.Request{Command: proto.CommandStatevar, Session: id, Values: `["ok"]`})
 
-	resp := service.Handle(Request{Command: CommandJump, Session: id, Index: intPtr(0)})
+	resp := service.Handle(proto.Request{Command: proto.CommandJump, Session: id, Index: intPtr(0)})
 	if !resp.OK {
 		t.Fatalf("jump failed: %s", resp.Error)
 	}
@@ -465,7 +466,7 @@ func TestHandleJump(t *testing.T) {
 
 func TestHandleJumpRequiresIndex(t *testing.T) {
 	service, id := advance(t)
-	resp := service.Handle(Request{Command: CommandJump, Session: id})
+	resp := service.Handle(proto.Request{Command: proto.CommandJump, Session: id})
 	if resp.OK || !strings.Contains(resp.Error, "requires a history index") {
 		t.Errorf("jump without index = (ok %v, error %q), want failure", resp.OK, resp.Error)
 	}
@@ -475,18 +476,18 @@ func TestSessionResolution(t *testing.T) {
 	service, _ := newSession(t)
 
 	// Exactly one session: empty session id resolves to it.
-	if resp := service.Handle(Request{Command: CommandRead}); !resp.OK {
+	if resp := service.Handle(proto.Request{Command: proto.CommandRead}); !resp.OK {
 		t.Fatalf("read with single session failed: %s", resp.Error)
 	}
 
 	// A second session makes the empty id ambiguous.
-	service.Handle(Request{Command: CommandSessionNew, Content: []byte(twoStateDiagram)})
-	if resp := service.Handle(Request{Command: CommandRead}); resp.OK || !strings.Contains(resp.Error, "multiple sessions") {
+	service.Handle(proto.Request{Command: proto.CommandSessionNew, Content: []byte(twoStateDiagram)})
+	if resp := service.Handle(proto.Request{Command: proto.CommandRead}); resp.OK || !strings.Contains(resp.Error, "multiple sessions") {
 		t.Errorf("read with two sessions = (ok %v, error %q), want \"multiple sessions\"", resp.OK, resp.Error)
 	}
 
 	// An unknown id is rejected.
-	if resp := service.Handle(Request{Command: CommandRead, Session: "nope"}); resp.OK || !strings.Contains(resp.Error, "no such session") {
+	if resp := service.Handle(proto.Request{Command: proto.CommandRead, Session: "nope"}); resp.OK || !strings.Contains(resp.Error, "no such session") {
 		t.Errorf("read unknown session = (ok %v, error %q), want \"no such session\"", resp.OK, resp.Error)
 	}
 }
@@ -494,8 +495,8 @@ func TestSessionResolution(t *testing.T) {
 func TestSessionListAndRemove(t *testing.T) {
 	service, id := newSession(t)
 
-	list := service.Handle(Request{Command: CommandSessionList})
-	var data SessionListData
+	list := service.Handle(proto.Request{Command: proto.CommandSessionList})
+	var data proto.SessionListData
 	if err := json.Unmarshal(list.Data, &data); err != nil {
 		t.Fatalf("decoding list: %v", err)
 	}
@@ -507,11 +508,11 @@ func TestSessionListAndRemove(t *testing.T) {
 		t.Errorf("session_list text = %q, want header + row %q", list.Output, wantText)
 	}
 
-	if resp := service.Handle(Request{Command: CommandSessionRm, Session: id}); !resp.OK {
+	if resp := service.Handle(proto.Request{Command: proto.CommandSessionRm, Session: id}); !resp.OK {
 		t.Fatalf("session_rm failed: %s", resp.Error)
 	}
 
-	empty := service.Handle(Request{Command: CommandSessionList})
+	empty := service.Handle(proto.Request{Command: proto.CommandSessionList})
 	_ = json.Unmarshal(empty.Data, &data)
 	if len(data.Sessions) != 0 {
 		t.Errorf("session_list after rm = %+v, want empty", data.Sessions)
@@ -520,7 +521,7 @@ func TestSessionListAndRemove(t *testing.T) {
 
 func TestHandleServerVersion(t *testing.T) {
 	service := newService("v1.2.3", false, AnyEnvironment, animation.NoSuggesters)
-	resp := service.Handle(Request{Command: CommandServerVersion})
+	resp := service.Handle(proto.Request{Command: proto.CommandServerVersion})
 	if !resp.OK || resp.Output != "v1.2.3\n" {
 		t.Errorf("server_version = (ok %v, output %q), want \"v1.2.3\\n\"", resp.OK, resp.Output)
 	}
@@ -528,7 +529,7 @@ func TestHandleServerVersion(t *testing.T) {
 
 func TestHandleUnknownCommand(t *testing.T) {
 	service := newService("dev", false, AnyEnvironment, animation.NoSuggesters)
-	resp := service.Handle(Request{Command: "bogus"})
+	resp := service.Handle(proto.Request{Command: "bogus"})
 	if resp.OK || !strings.Contains(resp.Error, "unknown command") {
 		t.Errorf("unknown command = (ok %v, error %q), want failure", resp.OK, resp.Error)
 	}
@@ -537,7 +538,7 @@ func TestHandleUnknownCommand(t *testing.T) {
 func TestHandleReplayWalksAFreshSessionToTheFinding(t *testing.T) {
 	service, id := newSession(t)
 	replay := animation.Replay{Initial: []byte(`[0]`), Steps: []animation.ReplayStep{{Event: "insert?coin", Src: "s0", Dst: "s1", Line: 8, Values: []byte(`["ok"]`)}}}
-	resp := service.Handle(Request{Command: CommandReplay, Session: id, Replay: &replay})
+	resp := service.Handle(proto.Request{Command: proto.CommandReplay, Session: id, Replay: &replay})
 	if !resp.OK {
 		t.Fatalf("replay failed: %s", resp.Error)
 	}
@@ -545,7 +546,7 @@ func TestHandleReplayWalksAFreshSessionToTheFinding(t *testing.T) {
 	if view.Mode != "command" || view.State == nil || view.State.ID != "s1" {
 		t.Errorf("replay view = %+v, want command mode at s1", view)
 	}
-	hist := service.Handle(Request{Command: CommandHistory, Session: id})
+	hist := service.Handle(proto.Request{Command: proto.CommandHistory, Session: id})
 	if !strings.Contains(hist.Output, "insert?coin") {
 		t.Errorf("history after replay = %q, want the replayed event", hist.Output)
 	}
@@ -554,11 +555,11 @@ func TestHandleReplayWalksAFreshSessionToTheFinding(t *testing.T) {
 func TestHandleReplayReportsAStepThatCannotBeTaken(t *testing.T) {
 	service, id := newSession(t)
 	replay := animation.Replay{Initial: []byte(`[0]`), Steps: []animation.ReplayStep{{Event: "eject", Src: "s0", Dst: "s1", Values: []byte(`[]`)}}}
-	resp := service.Handle(Request{Command: CommandReplay, Session: id, Replay: &replay})
+	resp := service.Handle(proto.Request{Command: proto.CommandReplay, Session: id, Replay: &replay})
 	if resp.OK || !strings.Contains(resp.Error, "eject") {
 		t.Errorf("replay = %+v, want an error naming the step", resp)
 	}
-	read := service.Handle(Request{Command: CommandRead, Session: id})
+	read := service.Handle(proto.Request{Command: proto.CommandRead, Session: id})
 	if view := decodeView(t, read); view.Mode != "command" || view.State == nil || view.State.ID != "s0" {
 		t.Errorf("after a failed replay the session is %+v, want command mode at s0", view)
 	}
@@ -581,31 +582,31 @@ func TestSuggestionsShowAtThePromptAndCanBePicked(t *testing.T) {
 	service := newService("test-version", false, AnyEnvironment, func(*core.Diagram) (animation.Suggester, func(), error) {
 		return fakeSuggester{values: `[0]`}, func() { cleaned = true }, nil
 	})
-	resp := service.Handle(Request{Command: CommandSessionNew, Path: "diagram.puml", Content: []byte(twoStateDiagram)})
+	resp := service.Handle(proto.Request{Command: proto.CommandSessionNew, Path: "diagram.puml", Content: []byte(twoStateDiagram)})
 	if !resp.OK {
 		t.Fatalf("session_new failed: %s", resp.Error)
 	}
 	id := resp.Session
 
-	read := service.Handle(Request{Command: CommandRead, Session: id})
+	read := service.Handle(proto.Request{Command: proto.CommandRead, Session: id})
 	if !strings.Contains(read.Output, "[#0] [0]") {
 		t.Errorf("read output = %q, want the suggestion", read.Output)
 	}
 	if view := decodeView(t, read); view.Pending == nil || len(view.Pending.Suggestions) != 1 {
 		t.Errorf("read view = %+v, want one suggestion", view)
 	}
-	if resp := service.Handle(Request{Command: CommandStatevar, Session: id, Pick: intPtr(0)}); !resp.OK {
+	if resp := service.Handle(proto.Request{Command: proto.CommandStatevar, Session: id, Pick: intPtr(0)}); !resp.OK {
 		t.Fatalf("statevar -pick 0 failed: %s", resp.Error)
 	}
-	service.Handle(Request{Command: CommandSelect, Session: id, Index: intPtr(0)})
-	resp = service.Handle(Request{Command: CommandStatevar, Session: id, Pick: intPtr(0)})
+	service.Handle(proto.Request{Command: proto.CommandSelect, Session: id, Index: intPtr(0)})
+	resp = service.Handle(proto.Request{Command: proto.CommandStatevar, Session: id, Pick: intPtr(0)})
 	if !resp.OK || !strings.Contains(resp.Output, `result = "picked"`) {
 		t.Errorf("statevar -pick after select = %+v, want the picked value entered", resp)
 	}
-	if resp := service.Handle(Request{Command: CommandStatevar, Session: id, Pick: intPtr(4)}); resp.OK {
+	if resp := service.Handle(proto.Request{Command: proto.CommandStatevar, Session: id, Pick: intPtr(4)}); resp.OK {
 		t.Error("picking a suggestion that does not exist succeeded")
 	}
-	service.Handle(Request{Command: CommandSessionRm, Session: id})
+	service.Handle(proto.Request{Command: proto.CommandSessionRm, Session: id})
 	if !cleaned {
 		t.Error("removing the session did not run the suggester's cleanup")
 	}
@@ -613,7 +614,7 @@ func TestSuggestionsShowAtThePromptAndCanBePicked(t *testing.T) {
 
 func TestPickWithoutACheckerIsRefused(t *testing.T) {
 	service, id := newSession(t)
-	resp := service.Handle(Request{Command: CommandStatevar, Session: id, Pick: intPtr(0)})
+	resp := service.Handle(proto.Request{Command: proto.CommandStatevar, Session: id, Pick: intPtr(0)})
 	if resp.OK || !strings.Contains(resp.Error, "-checks") {
 		t.Errorf("statevar -pick without a checker = %+v, want a refusal naming -checks", resp)
 	}
@@ -637,7 +638,7 @@ func TestHandleReplayRefusesAnEnvironmentTheDaemonDoesNotWalk(t *testing.T) {
 			replay := animation.Replay{Initial: []byte(`[0]`)}
 
 			// Execute
-			resp := service.Handle(Request{Command: CommandReplay, Session: id, Replay: &replay, Environment: &animation.Environment{Given: []string{"f"}, Env: map[string]bool{"f": true}}})
+			resp := service.Handle(proto.Request{Command: proto.CommandReplay, Session: id, Replay: &replay, Environment: &animation.Environment{Given: []string{"f"}, Env: map[string]bool{"f": true}}})
 
 			// Assert
 			if tt.wantErr == "" {
@@ -649,7 +650,7 @@ func TestHandleReplayRefusesAnEnvironmentTheDaemonDoesNotWalk(t *testing.T) {
 			if resp.OK || !strings.Contains(resp.Error, tt.wantErr) {
 				t.Fatalf("replay = %+v, want an error saying %q", resp, tt.wantErr)
 			}
-			read := service.Handle(Request{Command: CommandRead, Session: id})
+			read := service.Handle(proto.Request{Command: proto.CommandRead, Session: id})
 			if view := decodeView(t, read); view.Mode != "values" {
 				t.Errorf("after a refused replay the session is %+v, want it untouched", view)
 			}
@@ -662,25 +663,25 @@ const endingDiagram = "@startuml\n' CSDF-LANGUAGE go 2\nstate \"Idle\" as s0\ns0
 func TestHandleEndEndsTheRunAtAnEndEdge(t *testing.T) {
 	// Setup
 	service := newService("dev", false, AnyEnvironment, animation.NoSuggesters)
-	resp := service.Handle(Request{Command: CommandSessionNew, Path: "e.puml", Content: []byte(endingDiagram)})
+	resp := service.Handle(proto.Request{Command: proto.CommandSessionNew, Path: "e.puml", Content: []byte(endingDiagram)})
 	if !resp.OK {
 		t.Fatalf("Setup: session_new failed: %s", resp.Error)
 	}
 	id := resp.Session
-	read := service.Handle(Request{Command: CommandStatevar, Session: id, Values: "[0]"})
+	read := service.Handle(proto.Request{Command: proto.CommandStatevar, Session: id, Values: "[0]"})
 	if !read.OK {
 		t.Fatalf("Setup: statevar failed: %s", read.Error)
 	}
 
 	// Execute
-	ended := service.Handle(Request{Command: CommandEnd, Session: id, Index: intPtr(0)})
-	again := service.Handle(Request{Command: CommandEnd, Session: id, Index: intPtr(0)})
+	ended := service.Handle(proto.Request{Command: proto.CommandEnd, Session: id, Index: intPtr(0)})
+	again := service.Handle(proto.Request{Command: proto.CommandEnd, Session: id, Index: intPtr(0)})
 
 	// Assert
 	if strings.Contains(read.Output, "Deadlock") || !strings.Contains(read.Output, "Ends:\n  [0] end the run\n") {
 		t.Errorf("read output = %q, want the end edge and no deadlock", read.Output)
 	}
-	if diff := cmp.Diff([]End{{Index: 0}}, decodeView(t, read).Ends); diff != "" {
+	if diff := cmp.Diff([]proto.End{{Index: 0}}, decodeView(t, read).Ends); diff != "" {
 		t.Errorf("ends mismatch (-want +got):\n%s", diff)
 	}
 	if !ended.OK || decodeView(t, ended).Mode != "ended" || !strings.Contains(ended.Output, "Ended: the run terminates at Idle.") {
@@ -702,13 +703,13 @@ func TestASuggesterThatFailsSaysWhyInTheView(t *testing.T) {
 	service := newService("dev", false, AnyEnvironment, func(*core.Diagram) (animation.Suggester, func(), error) {
 		return failingSuggester{}, animation.NoCleanup, nil
 	})
-	resp := service.Handle(Request{Command: CommandSessionNew, Path: "diagram.puml", Content: []byte(twoStateDiagram)})
+	resp := service.Handle(proto.Request{Command: proto.CommandSessionNew, Path: "diagram.puml", Content: []byte(twoStateDiagram)})
 	if !resp.OK {
 		t.Fatalf("session_new failed: %s", resp.Error)
 	}
 
 	// Execute
-	read := service.Handle(Request{Command: CommandRead, Session: resp.Session})
+	read := service.Handle(proto.Request{Command: proto.CommandRead, Session: resp.Session})
 
 	// Assert
 	if view := decodeView(t, read); view.Pending == nil || view.Pending.SuggestError != "the checker broke" {
@@ -719,11 +720,11 @@ func TestASuggesterThatFailsSaysWhyInTheView(t *testing.T) {
 func TestThePromptOfAPromotionSaysTheValuesThePostDetermines(t *testing.T) {
 	// Setup
 	service := newService("dev", false, AnyEnvironment, animation.NoSuggesters)
-	resp := service.Handle(Request{Command: CommandSessionNew, Content: []byte(promotionGlobal),
+	resp := service.Handle(proto.Request{Command: proto.CommandSessionNew, Content: []byte(promotionGlobal),
 		Includes: map[string]string{"item.puml": promotionLocal}})
 
 	// Execute
-	read := service.Handle(Request{Command: CommandRead, Session: resp.Session})
+	read := service.Handle(proto.Request{Command: proto.CommandRead, Session: resp.Session})
 
 	// Assert
 	view := decodeView(t, read)
@@ -739,11 +740,11 @@ func TestThePromptOfAPromotionSaysTheValuesThePostDetermines(t *testing.T) {
 func TestThePromptOfAPromotionShowsWhatItsPostEmptiesAmongTheLinesOfItsPost(t *testing.T) {
 	// Setup
 	service := newService("dev", false, AnyEnvironment, animation.NoSuggesters)
-	resp := service.Handle(Request{Command: CommandSessionNew, Content: []byte(promotionGlobal),
+	resp := service.Handle(proto.Request{Command: proto.CommandSessionNew, Content: []byte(promotionGlobal),
 		Includes: map[string]string{"item.puml": promotionLocal}})
 
 	// Execute
-	read := service.Handle(Request{Command: CommandRead, Session: resp.Session})
+	read := service.Handle(proto.Request{Command: proto.CommandRead, Session: resp.Session})
 
 	// Assert
 	view := decodeView(t, read)
@@ -758,11 +759,11 @@ func TestThePromptOfAPromotionShowsWhatItsPostEmptiesAmongTheLinesOfItsPost(t *t
 func TestThePromptOfAPromotionNamesTheMapsOfInstances(t *testing.T) {
 	// Setup
 	service := newService("dev", false, AnyEnvironment, animation.NoSuggesters)
-	resp := service.Handle(Request{Command: CommandSessionNew, Content: []byte(promotionGlobal),
+	resp := service.Handle(proto.Request{Command: proto.CommandSessionNew, Content: []byte(promotionGlobal),
 		Includes: map[string]string{"item.puml": promotionLocal}})
 
 	// Execute
-	read := service.Handle(Request{Command: CommandRead, Session: resp.Session})
+	read := service.Handle(proto.Request{Command: proto.CommandRead, Session: resp.Session})
 
 	// Assert
 	view := decodeView(t, read)
@@ -777,19 +778,19 @@ func TestThePromptOfAPromotionNamesTheMapsOfInstances(t *testing.T) {
 func TestThePromptOfAPromotionTellsTheShapeOfEachInstance(t *testing.T) {
 	// Setup
 	service := newService("dev", false, AnyEnvironment, animation.NoSuggesters)
-	resp := service.Handle(Request{Command: CommandSessionNew, Content: []byte(promotionGlobal),
+	resp := service.Handle(proto.Request{Command: proto.CommandSessionNew, Content: []byte(promotionGlobal),
 		Includes: map[string]string{"item.puml": promotionLocal}})
 
 	// Execute
-	read := service.Handle(Request{Command: CommandRead, Session: resp.Session})
+	read := service.Handle(proto.Request{Command: proto.CommandRead, Session: resp.Session})
 
 	// Assert
 	view := decodeView(t, read)
 	if view.Pending == nil {
 		t.Fatalf("read view = %+v, want a prompt", view)
 	}
-	want := []InstanceShape{{Map: "items", KeyType: "ID", States: []LocalShape{
-		{State: "itMade", Name: "made", Fields: []Field{{Name: "n", Type: "n"}}},
+	want := []proto.InstanceShape{{Map: "items", KeyType: "ID", States: []proto.LocalShape{
+		{State: "itMade", Name: "made", Fields: []proto.Field{{Name: "n", Type: "n"}}},
 	}}}
 	if diff := cmp.Diff(want, view.Pending.Shapes); diff != "" {
 		t.Errorf("Pending.Shapes mismatch (-want +got):\n%s", diff)
@@ -798,20 +799,20 @@ func TestThePromptOfAPromotionTellsTheShapeOfEachInstance(t *testing.T) {
 
 func TestThePromptNamesTheEdgeItFollows(t *testing.T) {
 	tests := map[string]struct {
-		prepare func(t *testing.T) (*Service, string, Request)
+		prepare func(t *testing.T) (*Service, string, proto.Request)
 		want    int
 	}{
 		"the start edge": {
-			prepare: func(t *testing.T) (*Service, string, Request) {
+			prepare: func(t *testing.T) (*Service, string, proto.Request) {
 				service, id := newSession(t)
-				return service, id, Request{Command: CommandRead, Session: id}
+				return service, id, proto.Request{Command: proto.CommandRead, Session: id}
 			},
 			want: -1,
 		},
 		"an outgoing edge": {
-			prepare: func(t *testing.T) (*Service, string, Request) {
+			prepare: func(t *testing.T) (*Service, string, proto.Request) {
 				service, id := advance(t)
-				return service, id, Request{Command: CommandSelect, Session: id, Index: intPtr(0)}
+				return service, id, proto.Request{Command: proto.CommandSelect, Session: id, Index: intPtr(0)}
 			},
 			want: 0,
 		},
@@ -840,14 +841,14 @@ func TestASessionNamingItsCheckerSuggestsWithIt(t *testing.T) {
 			return fakeSuggester{values: `[7]`}, func() {}, nil
 		}, nil
 	})
-	resp := service.Handle(Request{Command: CommandSessionNew, Content: []byte(twoStateDiagram), Checker: json.RawMessage(`{"checks":"c.py"}`)})
+	resp := service.Handle(proto.Request{Command: proto.CommandSessionNew, Content: []byte(twoStateDiagram), Checker: json.RawMessage(`{"checks":"c.py"}`)})
 	if !resp.OK {
 		t.Fatalf("session_new failed: %s", resp.Error)
 	}
 	if asked != `{"checks":"c.py"}` {
 		t.Errorf("checker asked = %q", asked)
 	}
-	view := decodeView(t, service.Handle(Request{Command: CommandRead, Session: resp.Session}))
+	view := decodeView(t, service.Handle(proto.Request{Command: proto.CommandRead, Session: resp.Session}))
 	if view.Pending == nil || len(view.Pending.Suggestions) != 1 || string(view.Pending.Suggestions[0].Values) != `[7]` {
 		t.Errorf("view = %+v, want the suggestion of the session's checker", view.Pending)
 	}
@@ -860,7 +861,7 @@ func TestASessionNamingNoCheckerSuggestsWithTheServices(t *testing.T) {
 		t.Error("a session naming no checker asked for one")
 		return animation.NoSuggesters, nil
 	})
-	resp := service.Handle(Request{Command: CommandSessionNew, Content: []byte(twoStateDiagram)})
+	resp := service.Handle(proto.Request{Command: proto.CommandSessionNew, Content: []byte(twoStateDiagram)})
 	if !resp.OK {
 		t.Fatalf("session_new failed: %s", resp.Error)
 	}
@@ -868,7 +869,7 @@ func TestASessionNamingNoCheckerSuggestsWithTheServices(t *testing.T) {
 
 func TestAServiceTakingNoCheckerOfASessionRefusesOne(t *testing.T) {
 	service := newService("dev", false, AnyEnvironment, animation.NoSuggesters)
-	resp := service.Handle(Request{Command: CommandSessionNew, Content: []byte(twoStateDiagram), Checker: json.RawMessage(`{"checks":"c.py"}`)})
+	resp := service.Handle(proto.Request{Command: proto.CommandSessionNew, Content: []byte(twoStateDiagram), Checker: json.RawMessage(`{"checks":"c.py"}`)})
 	if resp.OK || !strings.Contains(resp.Error, "checker") {
 		t.Errorf("session_new = %+v, want a refusal of the checker", resp)
 	}
@@ -882,7 +883,7 @@ func TestSessionNewReadsTheMarkersOfTheDiagramByTheServicesLift(t *testing.T) {
 	}, core.AsWritten)
 
 	// Execute
-	resp := service.Handle(Request{Command: CommandSessionNew, Content: []byte(twoStateDiagram)})
+	resp := service.Handle(proto.Request{Command: proto.CommandSessionNew, Content: []byte(twoStateDiagram)})
 
 	// Assert
 	if resp.OK || !strings.Contains(resp.Error, "lifted") {
@@ -894,7 +895,7 @@ func TestSessionNewReadsTheContentWithTheClausesLiftedInPlaceOfItsOwnLift(t *tes
 	// Setup: the clauses lifted are recorded by a lift that tells them
 	// apart; the service's own lift would fail.
 	source := "@startuml\nstate \"A\" as a\na : n ; n\n[*] --> a : $n' == 0\na --> a : tick\n@enduml\n"
-	recording, recorded := RecordingLift(coreio.NoLift)
+	recording, recorded := proto.RecordingLift(coreio.NoLift)
 	if _, _, err := step2test.ReadExpandedBytes([]byte(source), nil, recording); err != nil {
 		t.Fatal(err)
 	}
@@ -907,7 +908,7 @@ func TestSessionNewReadsTheContentWithTheClausesLiftedInPlaceOfItsOwnLift(t *tes
 	}, core.AsWritten)
 
 	// Execute
-	resp := service.Handle(Request{Command: CommandSessionNew, Content: []byte(source), Lifted: lifted})
+	resp := service.Handle(proto.Request{Command: proto.CommandSessionNew, Content: []byte(source), Lifted: lifted})
 
 	// Assert
 	if !resp.OK {
@@ -944,13 +945,13 @@ func marked(f clause.And, _ core.Role, _ *core.Language) (clause.And, error) {
 func TestHandleShowsThePendingPostAConjunctToALineAsTheServicesSpellWritesItBack(t *testing.T) {
 	// Setup
 	service := NewService("test-version", false, AnyEnvironment, animation.NoSuggesters, testLift, marked)
-	created := service.Handle(Request{Command: CommandSessionNew, Path: "diagram.puml", Content: []byte(twoStateDiagram)})
+	created := service.Handle(proto.Request{Command: proto.CommandSessionNew, Path: "diagram.puml", Content: []byte(twoStateDiagram)})
 	if !created.OK {
 		t.Fatalf("session_new failed: %s", created.Error)
 	}
 
 	// Execute
-	start := service.Handle(Request{Command: CommandRead, Session: created.Session})
+	start := service.Handle(proto.Request{Command: proto.CommandRead, Session: created.Session})
 
 	// Assert
 	pending := decodeView(t, start).Pending
@@ -965,13 +966,13 @@ func TestHandleShowsThePendingPostAConjunctToALineAsTheServicesSpellWritesItBack
 func TestHandleShowsATransitionsClausesAConjunctToALineAsTheServicesSpellWritesThemBack(t *testing.T) {
 	// Setup
 	service := NewService("test-version", false, AnyEnvironment, animation.NoSuggesters, testLift, marked)
-	created := service.Handle(Request{Command: CommandSessionNew, Path: "diagram.puml", Content: []byte(twoStateDiagram)})
+	created := service.Handle(proto.Request{Command: proto.CommandSessionNew, Path: "diagram.puml", Content: []byte(twoStateDiagram)})
 	if !created.OK {
 		t.Fatalf("session_new failed: %s", created.Error)
 	}
 
 	// Execute
-	entered := service.Handle(Request{Command: CommandStatevar, Session: created.Session, Values: "[0]"})
+	entered := service.Handle(proto.Request{Command: proto.CommandStatevar, Session: created.Session, Values: "[0]"})
 
 	// Assert
 	tr := decodeView(t, entered).Transitions[0]

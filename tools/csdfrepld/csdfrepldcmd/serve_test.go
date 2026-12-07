@@ -13,6 +13,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/proto"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/proto/protoserver"
 )
 
 const twoStateDiagram = `@startuml
@@ -63,7 +64,7 @@ func TestServeRoundTripAndShutdown(t *testing.T) {
 	spy := cli.SpyProcInout()
 	done := make(chan error, 1)
 	go func() {
-		done <- serve(sock, proto.NewService("test-version", false, proto.AnyEnvironment, animation.NoSuggesters, coreio.NoLift, core.AsWritten), spy.New(), interrupts)
+		done <- serve(sock, protoserver.NewService("test-version", false, protoserver.AnyEnvironment, animation.NoSuggesters, coreio.NoLift, core.AsWritten), spy.New(), interrupts)
 	}()
 	waitForDaemon(t, sock)
 
@@ -100,7 +101,7 @@ func TestServeRemovesStaleSocket(t *testing.T) {
 	interrupts := make(chan os.Signal, 1)
 	done := make(chan error, 1)
 	go func() {
-		done <- serve(sock, proto.NewService("test", false, proto.AnyEnvironment, animation.NoSuggesters, coreio.NoLift, core.AsWritten), cli.SpyProcInout().New(), interrupts)
+		done <- serve(sock, protoserver.NewService("test", false, protoserver.AnyEnvironment, animation.NoSuggesters, coreio.NoLift, core.AsWritten), cli.SpyProcInout().New(), interrupts)
 	}()
 	waitForDaemon(t, sock)
 
@@ -119,7 +120,7 @@ func TestServeRejectsLiveDaemon(t *testing.T) {
 	interrupts := make(chan os.Signal, 1)
 	done := make(chan error, 1)
 	go func() {
-		done <- serve(sock, proto.NewService("test", false, proto.AnyEnvironment, animation.NoSuggesters, coreio.NoLift, core.AsWritten), cli.SpyProcInout().New(), interrupts)
+		done <- serve(sock, protoserver.NewService("test", false, protoserver.AnyEnvironment, animation.NoSuggesters, coreio.NoLift, core.AsWritten), cli.SpyProcInout().New(), interrupts)
 	}()
 	waitForDaemon(t, sock)
 	defer func() {
@@ -127,7 +128,7 @@ func TestServeRejectsLiveDaemon(t *testing.T) {
 		<-done
 	}()
 
-	err := serve(sock, proto.NewService("test", false, proto.AnyEnvironment, animation.NoSuggesters, coreio.NoLift, core.AsWritten), cli.SpyProcInout().New(), make(chan os.Signal, 1))
+	err := serve(sock, protoserver.NewService("test", false, protoserver.AnyEnvironment, animation.NoSuggesters, coreio.NoLift, core.AsWritten), cli.SpyProcInout().New(), make(chan os.Signal, 1))
 	if err == nil || !strings.Contains(err.Error(), "already listening") {
 		t.Errorf("second serve() error = %v, want \"already listening\"", err)
 	}

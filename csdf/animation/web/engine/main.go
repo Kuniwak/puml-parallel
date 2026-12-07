@@ -2,7 +2,7 @@
 
 // Command engine is the exploration engine of the web page compiled to
 // WebAssembly: it holds the sessions in the browser and answers the page's
-// requests as proto.HandleJSON does. It sets globalThis.csdfreplEngine to
+// requests as protoserver.HandleJSON does. It sets globalThis.csdfreplEngine to
 // an object whose handle(requestJSON) returns the response JSON. A session
 // suggests values when the page has set globalThis.csdfreplChecker, the
 // checker that runs csdfirbmc next (checkerhost.Global), by the time it starts:
@@ -13,7 +13,7 @@ package main
 import (
 	"syscall/js"
 
-	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/proto"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/proto/protoserver"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web/checkerhost"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
@@ -22,12 +22,12 @@ import (
 
 func main() {
 	checker := checkerhost.Global("csdfreplChecker")
-	service := proto.NewService(version.Version, false, proto.AnyEnvironment, checkerhost.Suggesters(checker), web.Lift, core.AsWritten).WithCheckers(checkerhost.CheckerSuggesters(checkerhost.GlobalFor("csdfreplChecker")))
+	service := protoserver.NewService(version.Version, false, protoserver.AnyEnvironment, checkerhost.Suggesters(checker), web.Lift, core.AsWritten).WithCheckers(checkerhost.CheckerSuggesters(checkerhost.GlobalFor("csdfreplChecker")))
 	handle := js.FuncOf(func(_ js.Value, args []js.Value) any {
 		if len(args) != 1 {
 			return `{"ok":false,"error":"handle takes one request"}`
 		}
-		return string(proto.HandleJSON(service, []byte(args[0].String())))
+		return string(protoserver.HandleJSON(service, []byte(args[0].String())))
 	})
 	engine := js.Global().Get("Object").New()
 	engine.Set("handle", handle)
