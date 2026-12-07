@@ -3,6 +3,7 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 	"os"
 
@@ -11,6 +12,10 @@ import (
 
 func main() {
 	status, err := isabelleglue.Run("isabelle", os.Args[1:], os.Stdin, os.Stdout, os.Stderr)
+	if errors.Is(err, isabelleglue.ErrTooManyDEFS) {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(2)

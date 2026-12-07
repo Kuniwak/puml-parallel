@@ -65,6 +65,9 @@ Examples:
 		if err != nil {
 			return nil, fmt.Errorf("isabellegluecmd.NewParseOptionsFunc: %w", err)
 		}
+		if err := isabelleglue.CheckDEFS(opts.DEFS); err != nil {
+			return nil, fmt.Errorf("isabellegluecmd.NewParseOptionsFunc: %w", err)
+		}
 		return opts, nil
 	}
 }
@@ -83,7 +86,7 @@ func NewMainFunc() cli.MainFunc[*Options] {
 		}
 		isabelle, err := csdfbmc.Command(isabelleglue.Isabelle, inout.Env)
 		if err != nil {
-			return &tools.ExitStatusError{Status: 2, Message: fmt.Sprintf("%s: %v; install Isabelle or name its isabelle with $%s (%s -h)", Name, err, isabelleglue.Isabelle.Variable, Name)}
+			return &tools.ExitStatusError{Status: 2, Message: fmt.Sprintf("%s: %v (%s -h)", Name, err, Name)}
 		}
 		status, err := isabelleglue.Run(isabelle, opts.DEFS, inout.Stdin, inout.Stdout, inout.Stderr)
 		if err != nil {

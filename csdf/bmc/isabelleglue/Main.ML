@@ -3,16 +3,31 @@
    connection (docs/GLUE_COMMANDS.md, Proof definitions). The launcher
    (isabelleglue.Run) listens there and copies its standard streams to and
    from it, as isabelle ML_process does not give the ML process its
-   standard input; $CSDF_GLUE_ARGS_COUNT is the number of its arguments and
-   $CSDF_GLUE_DEFS the first. *)
+   standard input. $CSDF_GLUE_HOME is the directory of the construct
+   table, and $CSDF_GLUE_DEFS, when set, the path of DEFS. *)
 
 structure Isabelle_Glue =
 struct
 
-fun env name = the_default "" (OS.Process.getEnv name);
-
 
 fun stop status = (TextIO.flushOut TextIO.stdErr; Posix.Process.exit (Word8.fromInt status));
+
+fun fail status msg = (TextIO.output (TextIO.stdErr, "csdfglue-isabelle: " ^ msg ^ "\n"); stop status);
+
+(* A variable the launcher sets: one missing is the launcher's fault, and
+   the glue stops with exit 2 naming it. *)
+fun required name =
+  (case OS.Process.getEnv name of
+    SOME v => v
+  | NONE => fail 2 ("$" ^ name ^ " is not set: run the glue by isabelleglue.Run"));
+
+fun required_port name =
+  let val v = required name in
+    (case Int.fromString v of
+      SOME n => if n > 0 andalso n < 65536 andalso Int.toString n = v then n
+                else fail 2 ("$" ^ name ^ " is no port: " ^ v)
+    | NONE => fail 2 ("$" ^ name ^ " is no port: " ^ v))
+  end;
 
 fun read_file path =
   let val f = TextIO.openIn path in
@@ -61,15 +76,13 @@ fun main () =
   let
     (* The connection is made first, so that the launcher is never left
        waiting for it, whatever happens after. *)
-    val connection = connect (the_default 0 (Int.fromString (env "CSDF_GLUE_PORT")));
-    val count = the_default 0 (Int.fromString (env "CSDF_GLUE_ARGS_COUNT"));
-    val _ = if count > 1 then (TextIO.output (TextIO.stdErr, "usage: isabelleglue [DEFS]\n"); stop 1) else ();
-    val defs = env "CSDF_GLUE_DEFS";
+    val connection = connect (required_port "CSDF_GLUE_PORT");
+    val home = required "CSDF_GLUE_HOME";
     val prelude =
-      if count = 0 then ""
-      else read_file defs handle e as IO.Io _ =>
-        (TextIO.output (TextIO.stdErr, "csdfglue-isabelle: cannot read the DEFS " ^ defs ^ ": " ^ strerror e ^ "\n");
-         stop 2);
+      (case OS.Process.getEnv "CSDF_GLUE_DEFS" of
+        NONE => ""
+      | SOME defs =>
+          read_file defs handle e as IO.Io _ => fail 2 ("cannot read the DEFS " ^ defs ^ ": " ^ strerror e));
     fun loop s =
       (case receive_line connection of
         NONE => ()
@@ -81,7 +94,7 @@ fun main () =
               loop s'
             end);
     val constructs =
-      Csdf_Markers.read_constructs (Csdf_Json.loads (read_file (OS.Path.concat (env "CSDF_GLUE_HOME", "constructs.json"))));
+      Csdf_Markers.read_constructs (Csdf_Json.loads (read_file (OS.Path.concat (home, "constructs.json"))));
   in
     loop (Csdf_Protocol.session constructs prelude);
     Socket.close (#sock connection);

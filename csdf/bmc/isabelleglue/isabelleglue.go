@@ -27,6 +27,7 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
 	"github.com/Kuniwak/puml-parallel/v14/csdfbmc/constructs"
+	"github.com/Kuniwak/puml-parallel/v14/internal/streamrelay"
 )
 
 //go:embed *.ML
@@ -35,11 +36,26 @@ var sources embed.FS
 // Main is the ML file Run loads, which loads the others.
 const Main = "Glue.ML"
 
-// Run runs the Isabelle glue with args, its DEFS, by the isabelle command
-// isabelle, answering the requests of stdin on stdout; what the glue says
-// on its standard error goes to stderr. Its result is the glue's exit
-// status, or an error when the glue cannot be started.
-func Run(isabelle string, args []string, stdin io.Reader, stdout, stderr io.Writer) (int, error) {
+// ErrTooManyDEFS is the error of more than one DEFS.
+var ErrTooManyDEFS = errors.New("the Isabelle glue takes at most one DEFS")
+
+// CheckDEFS is ErrTooManyDEFS when defs, paths of DEFS, are more than one,
+// nil otherwise: the Isabelle glue takes at most one.
+func CheckDEFS(defs []string) error {
+	if len(defs) > 1 {
+		return ErrTooManyDEFS
+	}
+	return nil
+}
+
+// Run runs the Isabelle glue with defs, at most one path of DEFS, by the
+// isabelle command isabelle, answering the requests of stdin on stdout;
+// what the glue says on its standard error goes to stderr. Its result is
+// the glue's exit status, or an error when the glue cannot be started.
+func Run(isabelle string, defs []string, stdin io.Reader, stdout, stderr io.Writer) (int, error) {
+	if err := CheckDEFS(defs); err != nil {
+		return 0, err
+	}
 	home, err := os.MkdirTemp("", "isabelleglue")
 	if err != nil {
 		return 0, err
@@ -54,16 +70,13 @@ func Run(isabelle string, args []string, stdin io.Reader, stdout, stderr io.Writ
 	}
 	defer listener.Close()
 
-	defs := ""
-	if len(args) > 0 {
-		defs = args[0]
-	}
 	cmd := exec.Command(isabelle, "ML_process", "-l", "HOL", "-f", filepath.Join(home, Main))
 	cmd.Env = append(os.Environ(),
 		"CSDF_GLUE_HOME="+home,
-		"CSDF_GLUE_PORT="+strconv.Itoa(listener.Addr().(*net.TCPAddr).Port),
-		"CSDF_GLUE_ARGS_COUNT="+strconv.Itoa(len(args)),
-		"CSDF_GLUE_DEFS="+defs)
+		"CSDF_GLUE_PORT="+strconv.Itoa(listener.Addr().(*net.TCPAddr).Port))
+	for _, d := range defs {
+		cmd.Env = append(cmd.Env, "CSDF_GLUE_DEFS="+d)
+	}
 	// What ML_process writes on its standard output is the ML toplevel's
 	// echo of the files loaded, not the glue's: it is said only when the
 	// glue fails to load.
@@ -84,32 +97,13 @@ func Run(isabelle string, args []string, stdin io.Reader, stdout, stderr io.Writ
 	}()
 	select {
 	case conn := <-accepted:
-		serve(conn, stdin, stdout)
-		return status(<-exited)
+		streamrelay.Serve(conn.(*net.TCPConn), stdin, stdout)
+		return streamrelay.ExitStatus(<-exited)
 	case err := <-exited:
 		// The ML process ended without connecting: it failed to load.
 		_, _ = stderr.Write(toplevel.Bytes())
-		return status(err)
+		return streamrelay.ExitStatus(err)
 	}
-}
-
-// serve copies stdin to conn, closing its writing side at the end of stdin,
-// and conn to stdout until the glue closes it.
-func serve(conn net.Conn, stdin io.Reader, stdout io.Writer) {
-	defer conn.Close()
-	go func() {
-		_, _ = io.Copy(conn, stdin)
-		_ = conn.(*net.TCPConn).CloseWrite()
-	}()
-	_, _ = io.Copy(stdout, conn)
-}
-
-func status(err error) (int, error) {
-	var exit *exec.ExitError
-	if errors.As(err, &exit) {
-		return exit.ExitCode(), nil
-	}
-	return 0, err
 }
 
 // unpack writes the ML sources and the construct table the markers read
