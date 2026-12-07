@@ -32,8 +32,7 @@ type EdgeLines struct {
 // guard, written back, and of the rest of each post once its frame is read
 // from it (SplitFrame), written back; the rest's text as ClauseText writes
 // it, as the other texts of a view are. An error names the line of the
-// clause spell cannot write back, but for an end edge's guard, which has
-// none.
+// clause spell cannot write back.
 func DisplayOf(d *core.Diagram, spell core.Spell) (*Display, error) {
 	lines := func(c clause.And, role core.Role, line int) ([]string, error) {
 		written, err := spell(c, role, d.Language)
@@ -71,14 +70,14 @@ func DisplayOf(d *core.Diagram, spell core.Spell) (*Display, error) {
 			out.Edges[s] = append(out.Edges[s], EdgeLines{GuardLines: guard, PostFrame: post})
 		}
 		for _, end := range EndsFrom(d, s) {
-			written, err := spell(end.Guard, core.RoleGuard, d.Language)
+			guard, err := lines(end.Guard, core.RoleGuard, end.Line)
 			if err != nil {
 				return nil, err
 			}
 			if out.Ends == nil {
 				out.Ends = map[string][][]string{}
 			}
-			out.Ends[s] = append(out.Ends[s], ClauseLines(written))
+			out.Ends[s] = append(out.Ends[s], guard)
 		}
 	}
 	return out, nil
