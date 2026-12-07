@@ -753,13 +753,15 @@ Consequences
   of the default for every existing diagram, in the current major
   release. `csdflint -rewrite` writes the directive into a diagram that
   has none, and the examples and testdata are migrated in step S1.
-  Predicate posts keep their meaning exactly. A diagram with no `CSDF-POST-MODE` line is read in next-state-func mode,
-  but never with a silent change of meaning: a predicate post read so is
-  refused, since a next-state-func post holds no primed hole and is one
-  atom, not several conjuncts, and the refusal names `csdflint -rewrite`,
-  which writes `' CSDF-POST-MODE predicate`. From S0 until S1, the tools
-  writing a CSDF already record the resolved mode, so their outputs carry
-  the line.
+  Predicate posts keep their meaning exactly. A diagram is read in the
+  mode its directive, or the option of a tool having one, gives, and in
+  next-state-func mode when neither gives one; no tool guesses the mode
+  from the posts, and none reads a post in a mode it was not given. A
+  diagram in predicate posts and with no directive is thus read as
+  next-state functions; the remedy is to write
+  `' CSDF-POST-MODE predicate`, which `csdflint -rewrite` does, or to give
+  the option. Every tool writing a CSDF records the resolved mode, so its
+  output carries the line.
 - **Older tools.** An older tool skips the directive as a comment, so it
   reads a migrated predicate diagram as before, and reads a
   next-state-func diagram wrongly: a break of forward compatibility.
