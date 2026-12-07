@@ -39,7 +39,7 @@ func Source(source string, include coreio.Include, lift coreio.Lift, w Words, sp
 // lines read by include and its clauses lifted by lift, as the diagram
 // coreio.ReadTreeDiagram reads (Decorate).
 func Tree(source string, tree *csdf.SyntaxTree, include coreio.Include, lift coreio.Lift, w Words, spell core.Spell) (string, error) {
-	d, err := coreio.ReadTreeDiagram(tree, include, lift)
+	d, err := coreio.ReadTreeDiagram(tree, include, lift, core.PredicatePostModes)
 	if err != nil {
 		return "", err
 	}
