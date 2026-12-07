@@ -51,7 +51,7 @@ type Channel struct {
 
 // BuildRefinement states spec ⊑ impl in mode. A channel with one
 // number of fields in one place and another elsewhere is refused, since its
-// events would be of no one type. An end edge is SKIP when its guard holds.
+// events would be of no one type. An end edge is SKIP.
 func BuildRefinement(mode IRRefinementMode, spec, impl *core.Diagram) (Refinement, error) {
 	specIR, err := BuildLivelockFree(spec)
 	if err != nil {

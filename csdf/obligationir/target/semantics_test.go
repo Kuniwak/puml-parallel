@@ -26,7 +26,7 @@ func TestARefinementMeansWhatCSPSays(t *testing.T) {
 		},
 		"an end edge is SKIP": {
 			Impl: "@startuml\nstate \"a\" as a\nstate \"b\" as b\n[*] --> a\na --> b : go\nb --> [*]\n@enduml\n",
-			Want: "\"procfun (I_b) =\n     (IF (True) THEN SKIP ELSE STOP)\"",
+			Want: "\"procfun (I_b) =\n     SKIP\"",
 		},
 	}
 	spec := "@startuml\nstate \"s\" as s\n[*] --> s\ns --> s : go\n@enduml\n"

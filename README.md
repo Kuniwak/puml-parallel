@@ -1768,7 +1768,7 @@ refusal (the choice over the empty set is `STOP`). The successor is a replicated
 choice over the values after it that the event, the guard and the post admit, since the
 diagram — not the environment — picks one. A `tau` edge becomes a prefix on the reserved
 event `HTau`, hidden once at the outermost level, which is what produces instability and,
-on an infinite `tau` run, divergence. An end edge becomes `IF <guard> THEN SKIP ELSE STOP`.
+on an infinite `tau` run, divergence. An end edge becomes `SKIP`.
 The start edge becomes the replicated internal choice over the initial valuations its post
 admits; when it admits none that choice is over the empty set, which is `DIV` — a diagram
 that cannot start diverges. A diagram without state variables follows the same rule.
