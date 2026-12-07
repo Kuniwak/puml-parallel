@@ -191,7 +191,7 @@ next-state terms:
 | `frame` | TERM after, TERM before, TERM key, … | `@frame` |
 | `empty` | TERM | `@empty` |
 | `exists` | TYPE, bound hole, FORM | `@exists`, the ∃ of hiding and promotion |
-| `apply` | ATOM (the post, its holes the reads), PAIRS out (primed hole, key), NAMES unchanged, PAIRS copies, reads (key, holes) | `@apply` |
+| `apply` | ATOM (the post, its holes the reads), PAIRS out (primed hole, key), NAMES unchanged, PAIRS copies, reads (key, holes); internal only, no marker (below) | `@apply` |
 | `inputs` | ATOM (the input function, its holes the reads), NAMES fields | `@inputs` |
 | `promote_inputs` | FORM, TERM map, TERM key | `@promote_inputs` |
 | `join` | FORM, FORM | `@join` |
@@ -203,6 +203,23 @@ next-state terms:
 | `field` | TERM of, NAME | `${m[k].f}`, `${r.k}` |
 | `let` | FORM, PAIRS (hole, TERM) | promotion's substitution into an atom |
 | `any_value` | hole (primed), TYPE | a post leaving a variable free |
+
+What the parser gets from an edge's post, the author's atom, and from
+its directive lines (`CSDF-HINT-UNCHANGED`, `CSDF-HINT-COPIES`,
+`CSDF-HINT-READS`, `CSDF-INPUTS`) is never spelled as a marker, in any
+glue's language: it has a surface form already, and a second spelling
+would give an author two. Markers exist only for the constructs the tools
+generate that have no surface form (`at`, `exists`, `let`, `promote`,
+`join`, `hide`, …). `apply` is therefore internal only: the parser builds
+it from an edge's post and the edge's hint lines, and a tool writing a
+CSDF writes it back as that post's atom and those directive lines before
+the edge, also when it is nested in a generated term such as `promote`,
+`join` or `hide`, whose FORM argument is then the plain atom. No glue
+renders or lifts it. Which hints a composed edge carries when two edges'
+`@apply` meet in one edge, as `join` makes them, where two `reads` may
+name one key, is open until step S6 (docs/NEXT_STATE_FUNCTIONS.md,
+Consequences). `inputs` has the same surface form, its `CSDF-INPUTS`
+line, and loses its marker in step S7.
 
 `index` is a TERM, the entry at a key of a map; its key is any TERM, a
 `field` or another `index` included. `field` is a TERM, the field NAME of
@@ -384,7 +401,7 @@ The brackets are ASCII and shared by every natural-language glue:
 | `(\| … \|)` | a group, a conjunction nested in a marker |
 | `<\| … \|>` | a name: a state name or a type name |
 
-A list of holes (the fields of `inputs`, the names of `apply`) is enclosed in the
+A list of holes (the fields of `inputs`) is enclosed in the
 language's own list brackets, full-width `［ … ］` in Japanese, which
 rarely occur in Japanese prose, and `[ … ]` in English.
 
@@ -622,6 +639,11 @@ name a construct reads or binds is a hole and the tools rename it by
 substitution, never reading the text. The `{"atom": ...}` left in a form
 are opaque atoms of the glue's language.
 
+`apply` is a FORM of the tools' internal form only: no `render` request
+holds it and no `lift` answer gives it, since it has no marker
+(Constructs). A tool rendering a FORM that holds an `apply`, as the
+body of a `promote`, sends the plain atom of its `post` in its place.
+
 A `{"term": ATOM}` argument of a construct, an expression of the glue's
 language such as `$n + 1`, is refused by the tools with exit 2, naming the
 atom: the `@` syntax has no such term either, and the tree the analyses
@@ -671,7 +693,7 @@ tool generates one, and when csdflint converts an author's diagram
   evaluate a marker (`eq`, `in`, `at`, …), the checker tests at start, on
   the samples of TYPES, that the glue's `guard` and `post` of the marker
   agree with the construct's meaning (docs/GLUE_CAPABILITIES.md, Checking
-  a lift). The constructs only the tools can evaluate (`apply`, `inputs`,
+  a lift). The constructs only the tools can evaluate (`inputs`,
   `promote_inputs`, `join`, `hide`, `promote`, `create`, `remove`) raise
   in the glue's library.
 - The round trip and the sample test are tests of the glue's
@@ -938,9 +960,10 @@ it: a major release. It is reached in three steps, each a release:
    writes markers instead of `@` constructs, and reads both. A CSDF
    holding markers is read wrongly by an older tool, which takes a marker
    for an opaque atom: a break of forward compatibility, which is minor.
-   The next-state terms not yet implemented (`@apply`, `@promote_inputs`,
+   The next-state terms not yet implemented (`@promote_inputs`,
    `@join`, `@hide`, `@promote`, `@create`, `@remove`) are implemented as
-   markers only and never get an `@` spelling. csdflint gains a mode
+   markers only and never get an `@` spelling; `@apply` gets neither, its
+   surface form being the post and its hint lines (Constructs). csdflint gains a mode
    rewriting a diagram's `@` constructs into markers through `render`.
 2. **Minor.** Reading any `@` construct, author-written or tool-written,
    warns on standard error once per construct and run, naming the file,
