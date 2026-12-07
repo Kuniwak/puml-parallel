@@ -10,7 +10,6 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/types"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/lts"
 )
 
 // Compose is the interface parallel of l and r synchronised on the channels
@@ -23,13 +22,13 @@ import (
 // sides hold.
 //
 // The composite terminates as CSP's does, once both sides have (Roscoe's
-// distributed termination): an end edge of a side is a τ step of the
-// composite to a state where that side has terminated, and the composite
-// has one end edge, from the state where both have.
+// distributed termination). An end edge leaves a state with no other edge
+// out (docs/CLAUSE_DESIGN.md), where a side takes no event but ✓, as a side
+// that has terminated takes none; so the composite has an end edge from
+// each pair of such states, one of each side, and no state of its own for
+// a side that has terminated.
 func Compose(l, r *Diagram, sync []string) (*Diagram, error) {
 	r = renamedApart(l, r)
-	l, lt := terminating(l)
-	r, rt := terminating(r)
 	channels, err := sharedChannels(l.Channels, r.Channels)
 	if err != nil {
 		return nil, fmt.Errorf("core.Compose: %w", err)
@@ -94,37 +93,14 @@ func Compose(l, r *Diagram, sync []string) (*Diagram, error) {
 			out.Edges = append(out.Edges, e)
 		}
 	}
-	if lt != "" && rt != "" {
-		out.Ends = []End{{Src: pair(lt, rt)}}
+	for _, le := range l.Ends {
+		for _, re := range r.Ends {
+			if src := pair(le.Src, re.Src); !slices.ContainsFunc(out.Ends, func(e End) bool { return e.Src == src }) {
+				out.Ends = append(out.Ends, End{Src: src})
+			}
+		}
 	}
 	return out, nil
-}
-
-// terminating is d with each end edge a τ edge to a state where d has
-// terminated, which holds no variable and has no edge out, and that state;
-// d itself and "" when d has no end edge.
-func terminating(d *Diagram) (*Diagram, string) {
-	if len(d.Ends) == 0 {
-		return d, ""
-	}
-	taken := map[string]bool{}
-	for _, s := range d.States {
-		taken[s] = true
-	}
-	done := clause.Fresh(taken, "terminated")
-	out := *d
-	out.States = append(slices.Clone(d.States), done)
-	out.Labels = maps.Clone(d.Labels)
-	if out.Labels == nil {
-		out.Labels = map[string]string{}
-	}
-	out.Labels[done] = lts.Tick
-	out.Edges = slices.Clone(d.Edges)
-	for _, e := range d.Ends {
-		out.Edges = append(out.Edges, Edge{Src: e.Src, Dst: done, Event: Event{Channel: Tau}})
-	}
-	out.Ends = nil
-	return &out, done
 }
 
 // renamedApart is r with each state variable that l also holds renamed to

@@ -90,9 +90,12 @@ terminating and deadlocking, which the guards of the edges into the state
 say already: `idle --> idle_done : tau ; g` with `idle_done --> [*]`, not
 `idle_done --> [*] : g`, which deadlocks in `idle_done` when `g` is false.
 
-A parallel terminates, as CSP's does, once all its operands have: an
-operand terminating alone is an internal step, after which it takes no
-event, and the other operand may then be blocked on an event they share.
+A parallel terminates, as CSP's does, once all its operands have. An
+operand in a state that only terminates takes no event, as one that has
+terminated takes none, so the other operand may then be blocked on an
+event they share; the parallel has an end edge from each state where
+every operand is in a state that only terminates, and no state of its own
+for an operand that has terminated.
 
 Any representation of a clause, text or JSON, is acceptable as long as it
 determines that meaning by itself.

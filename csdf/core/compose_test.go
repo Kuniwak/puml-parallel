@@ -274,10 +274,11 @@ func TestTypesDeclaredRefusesAnEventThatRepeatsAFieldName(t *testing.T) {
 }
 
 func TestComposeTerminatesAsCSPDoesOnceBothSidesHave(t *testing.T) {
-	// a → STOP □ SKIP
-	orSkip := &Diagram{States: []string{"p", "stop"}, Init: "p",
-		Edges: []Edge{{Src: "p", Dst: "stop", Event: ev("a")}},
-		Ends:  []End{{Src: "p"}}}
+	// a → STOP □ SKIP, its step to termination a τ edge to a state that
+	// only terminates (docs/CLAUSE_DESIGN.md)
+	orSkip := &Diagram{States: []string{"p", "stop", "p_done"}, Init: "p",
+		Edges: []Edge{{Src: "p", Dst: "stop", Event: ev("a")}, {Src: "p", Dst: "p_done", Event: Event{Channel: Tau}}},
+		Ends:  []End{{Src: "p_done"}}}
 	// a → SKIP
 	thenSkip := &Diagram{States: []string{"q", "done"}, Init: "q",
 		Edges: []Edge{{Src: "q", Dst: "done", Event: ev("a")}},
@@ -320,6 +321,36 @@ func TestComposeTerminatesAsCSPDoesOnceBothSidesHave(t *testing.T) {
 				t.Errorf("not stable-failures equivalent:\ngot  %#v\nwant %#v", got.Trans, c.want.Trans)
 			}
 		})
+	}
+}
+
+func TestComposeEndsAtEachPairOfStatesThatOnlyTerminate(t *testing.T) {
+	// Setup: each side ends at either of two states, and synchronises on
+	// nothing.
+	l := &Diagram{States: []string{"a", "a1", "a2"}, Init: "a",
+		Edges: []Edge{{Src: "a", Dst: "a1", Event: ev("x")}, {Src: "a", Dst: "a2", Event: ev("y")}},
+		Ends:  []End{{Src: "a1"}, {Src: "a2"}}}
+	r := &Diagram{States: []string{"b", "b1"}, Init: "b",
+		Edges: []Edge{{Src: "b", Dst: "b1", Event: ev("z")}},
+		Ends:  []End{{Src: "b1"}, {Src: "b1"}}}
+	wantStates := []string{"a_b", "a_b1", "a1_b", "a1_b1", "a2_b", "a2_b1"}
+	wantEnds := []End{{Src: "a1_b1"}, {Src: "a2_b1"}}
+
+	// Execute
+	got, err := Compose(l, r, nil)
+
+	// Assert
+	if err != nil {
+		t.Fatal(err)
+	}
+	if diff := cmp.Diff(wantStates, got.States); diff != "" {
+		t.Errorf("States (-want +got):\n%s", diff)
+	}
+	if diff := cmp.Diff(wantEnds, got.Ends); diff != "" {
+		t.Errorf("Ends (-want +got):\n%s", diff)
+	}
+	if err := got.wellFormed(); err != nil {
+		t.Errorf("wellFormed() = %v, want the composite well-formed", err)
 	}
 }
 
