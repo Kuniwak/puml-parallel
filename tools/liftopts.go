@@ -53,23 +53,34 @@ func WithLift(g csdfbmc.GlueCommand, inout *cli.ProcInout, f func(coreio.Lift) e
 // clause lifted so back as its diagram spells it (gomarkers.SpellRecorded),
 // through the same glue (docs/NO_BUILTIN_SYNTAX.md, Display).
 func WithSpelling(g csdfbmc.GlueCommand, inout *cli.ProcInout, f func(coreio.Lift, core.Spell) error) error {
+	lift, spell, end := Spelling(g, inout)
+	err := f(lift, spell)
+	return RenderingExit(errors.Join(err, end()))
+}
+
+// Spelling is the lift and the spell WithSpelling runs its function with,
+// and end, which ends the glue g names if they started it; the glue is
+// started, and asked for rendering, only when a diagram recording a
+// language other than go is met. A caller calls end once it is done with
+// both, and ends on what it and end fail with as RenderingExit gives it, as
+// WithSpelling does, a glue that fails ending it with exit 2.
+func Spelling(g csdfbmc.GlueCommand, inout *cli.ProcInout) (lift coreio.Lift, spell core.Spell, end func() error) {
 	recorded := &recordedGlue{command: g, inout: inout}
-	lift := func(c clause.And, role core.Role, l *core.Language) (clause.And, error) {
+	lifted := func(c clause.And, role core.Role, l *core.Language) (clause.And, error) {
 		r, err := recorded.rendering(l)
 		if err != nil {
 			return clause.And{}, err
 		}
 		return rendering.LiftWith(r)(c, role, l)
 	}
-	spell := func(c clause.And, role core.Role, l *core.Language) (clause.And, error) {
+	spelled := func(c clause.And, role core.Role, l *core.Language) (clause.And, error) {
 		r, err := recorded.rendering(l)
 		if err != nil {
 			return clause.And{}, err
 		}
 		return rendering.SpellWith(r)(c, role, l)
 	}
-	err := f(gomarkers.LiftRecorded(lift), gomarkers.SpellRecorded(spell))
-	return renderingExit(errors.Join(err, recorded.close()))
+	return gomarkers.LiftRecorded(lifted), gomarkers.SpellRecorded(spelled), recorded.close
 }
 
 // recordedGlue is the glue a tool reading constructs reads the markers of
