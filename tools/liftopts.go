@@ -52,20 +52,17 @@ func WithLift(g csdfbmc.GlueCommand, inout *cli.ProcInout, f func(coreio.Lift) e
 func WithSpelling(g csdfbmc.GlueCommand, inout *cli.ProcInout, f func(coreio.Lift, core.Spell) error) error {
 	err := csdfbmc.WithSpelling(g, inout.Env, inout.Stderr, f)
 	if noGlue := (*csdfbmc.NoGlueError)(nil); errors.As(err, &noGlue) {
-		err = noGlueOptionsError{noGlue: noGlue, err: err}
+		err = noGlueOptionsError{err: err}
 	}
 	return renderingExit(err)
 }
 
-// noGlueOptionsError names the options that give the glue a diagram's
-// language needs, when none is given.
-type noGlueOptionsError struct {
-	noGlue *csdfbmc.NoGlueError
-	err    error
-}
+// noGlueOptionsError is err, which refuses a diagram whose language no
+// glue is given for, naming the options that give one.
+type noGlueOptionsError struct{ err error }
 
 func (e noGlueOptionsError) Error() string {
-	return e.noGlue.Error() + ": give -evaluator or -evaluator-module"
+	return e.err.Error() + ": give -evaluator or -evaluator-module"
 }
 func (e noGlueOptionsError) Unwrap() error { return e.err }
 func (noGlueOptionsError) UserFacing()     {}

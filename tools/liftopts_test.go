@@ -2,7 +2,7 @@ package tools_test
 
 import (
 	"errors"
-	"strings"
+	"fmt"
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
@@ -13,7 +13,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 )
 
-func TestWithLiftEndsTheToolWithExit2OnADiagramItsGlueCannotRead(t *testing.T) {
+func TestWithLiftEndsTheToolWithExit2SayingWhereADiagramNoGlueReadsIsRefused(t *testing.T) {
 	// Setup
 	f, err := clause.Parse("csdfbuiltin.eq($n', 0)")
 	if err != nil {
@@ -23,12 +23,15 @@ func TestWithLiftEndsTheToolWithExit2OnADiagramItsGlueCannotRead(t *testing.T) {
 	// Execute
 	err = tools.WithLift(csdfbmc.GlueCommand{}, cli.SpyProcInout().New(), func(lift coreio.Lift) error {
 		_, err := lift(f, core.RolePost, &core.Language{Name: "python", Version: "2"})
-		return err
+		return fmt.Errorf("line 28, the post: %w", err)
 	})
 
 	// Assert
 	var exit *tools.ExitStatusError
-	if !errors.As(err, &exit) || exit.Status != 2 || !strings.Contains(exit.Message, "-evaluator-module") {
-		t.Errorf("want exit 2 naming the options, got %v", err)
+	if !errors.As(err, &exit) || exit.Status != 2 {
+		t.Fatalf("want exit 2, got %v", err)
+	}
+	if want := "line 28, the post: the diagram records the language python 2, whose markers only its glue reads: give -evaluator or -evaluator-module"; exit.Message != want {
+		t.Errorf("exit message = %q, want %q, where the diagram refuses it and the options", exit.Message, want)
 	}
 }
