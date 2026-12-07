@@ -94,7 +94,7 @@ func (Goto) Accepted() bool      { return true }
 func (Terminate) Accepted() bool { return true }
 func (Refuse) Accepted() bool    { return false }
 func (g Goto) String() string    { return "→ " + g.State }
-func (Terminate) String() string { return "→ [*]" }
+func (Terminate) String() string { return lts.Tick }
 func (Refuse) String() string    { return "×" }
 func (Goto) isResult()           {}
 func (Terminate) isResult()      {}

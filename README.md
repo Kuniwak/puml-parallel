@@ -1506,7 +1506,8 @@ the column's and, for each field it sends, the condition that the column's
 value there is the one it sends.
 
 A cell holds one outcome per line, `[C] → s` (the event may be accepted, and
-the diagram be in `s`) or `[C] ×` (the event may be refused), each when its
+the diagram be in `s`), `[C] ×` (the event may be refused) or, in the `✓`
+column, `[C] ✓` (the diagram may terminate), each when its
 condition `C` holds; a line without one happens unconditionally. Every line
 holds on its own, so a cell is the set of what may happen, and several edges
 for one event are simply several lines, whether their guards exclude one

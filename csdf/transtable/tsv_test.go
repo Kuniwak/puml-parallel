@@ -54,7 +54,7 @@ func TestWriteTSV(t *testing.T) {
 			Format: format(transtable.NotationNatural),
 			Want: "state\tname\ta\t✓\n" +
 				"s0\tS0\t\"[\"\"product is available\"\"(c, x)] → s1\n[not \"\"product is available\"\"(c, x)] ×\"\t×\n" +
-				"s1\tS1\t×\t\"[\"\"g\"\"(x)] → [*]\n[not \"\"g\"\"(x)] ×\"\n",
+				"s1\tS1\t×\t\"[\"\"g\"\"(x)] ✓\n[not \"\"g\"\"(x)] ×\"\n",
 		},
 		"the natural notation spells the connectives as words": {
 			Table: &transtable.Table{

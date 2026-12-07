@@ -47,6 +47,7 @@ A cell is read in the stable-failures sense, and holds one outcome per line:
 
   [C] → s   the event may be accepted, and the diagram be in s
   [C] ×     the event may be refused
+  [C] ✓     the diagram may terminate (in the ✓ column)
 
 each when its condition C holds; a line without [C] happens unconditionally.
 Every line holds on its own: a cell is the set of what may happen, and a line
