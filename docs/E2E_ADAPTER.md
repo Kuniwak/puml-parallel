@@ -40,6 +40,11 @@ Decision
 The tool evaluates the diagram's guards and posts through the glues given
 by `-evaluator CMD`, as every tool does (docs/GLUE_COMMANDS.md).
 
+Revised by docs/COMPILED_MODEL.md: the guards and posts are evaluated by
+the model emitted of the diagram, its core (initial states and
+transitioner), not through a glue of `evaluation`; csdftracechk shares
+the computation.
+
 ```console
 $ csdfe2e -evaluator 'csdfglue-python defs.py' -adapter './vending-adapter' \
     vending_machine.puml cases.jsonl > verdicts.tsv
