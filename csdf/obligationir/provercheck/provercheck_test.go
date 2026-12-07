@@ -41,6 +41,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir/isabelle"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir/lean"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir/target"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/proverenv"
 	"github.com/Kuniwak/puml-parallel/v14/internal/pythontest"
 	"github.com/Kuniwak/puml-parallel/v14/internal/step2test"
@@ -86,24 +87,32 @@ type supplied struct {
 	lean, isabelle map[string]string
 }
 
-// imports are the theories of the DEFS files, sorted, as the obligation
-// tools import them.
-func imports(files map[string]string) obligationir.Supplied {
-	var names []string
-	for f := range files {
-		names = append(names, strings.TrimSuffix(strings.TrimSuffix(f, ".thy"), ".lean"))
-	}
-	sort.Strings(names)
-	return obligationir.Supplied{Imports: names}
+// defsOnly is a definer of no definitions whose DEFS are the files given,
+// so the skeleton is laid out as the obligation tools lay it out.
+type defsOnly map[string]string
+
+func (defsOnly) Definitions([]obligationir.Symbol, target.Name) (obligationir.Definitions, error) {
+	return obligationir.Definitions{}, nil
 }
 
-// withBase are the files of DEFS and the base theory, or module.
-func withBase(defs map[string]string, base, text string) map[string]string {
-	files := map[string]string{base: text}
-	for f, t := range defs {
-		files[f] = t
+func (d defsOnly) Defs() (map[string]string, error) { return d, nil }
+
+// split is the text of the obligation named theory of the skeleton files
+// and the files it imports, the file building them (ROOT, lakefile.toml)
+// left out, as the prover checks run them.
+func split(t *testing.T, name target.Name, theory string, files target.Files) (string, map[string]string) {
+	t.Helper()
+	main, err := target.ObligationFile(name, theory)
+	if err != nil {
+		t.Fatalf("target.ObligationFile error = %v", err)
 	}
-	return files
+	rest := map[string]string{}
+	for f, text := range files {
+		if f != main && f != "ROOT" && f != "lakefile.toml" {
+			rest[f] = string(text)
+		}
+	}
+	return string(files[main]), rest
 }
 
 // defsReadingABuiltin is DEFS reading a builtin, csdf_in, that the base
@@ -132,22 +141,18 @@ func livelockObligation(t *testing.T, name, path string, s supplied) obligation 
 		t.Fatalf("BuildLivelockFree(%s) error = %v", name, err)
 	}
 
-	var leanBuf, isaBuf strings.Builder
-	if err := lean.WriteLivelockFreeDefined(&leanBuf, ir, imports(s.lean)); err != nil {
-		t.Fatalf("lean.WriteLivelockFreeDefined(%s) error = %v", name, err)
+	leanFiles, err := target.Skeleton(ir, target.NameLean, defsOnly(s.lean))
+	if err != nil {
+		t.Fatalf("target.Skeleton(%s, lean) error = %v", name, err)
 	}
-	if err := isabelle.WriteLivelockFreeDefined(&isaBuf, ir, imports(s.isabelle)); err != nil {
-		t.Fatalf("isabelle.WriteLivelockFreeDefined(%s) error = %v", name, err)
+	isaFiles, err := target.Skeleton(ir, target.NameIsabelle, defsOnly(s.isabelle))
+	if err != nil {
+		t.Fatalf("target.Skeleton(%s, isabelle) error = %v", name, err)
 	}
-	return obligation{
-		name:      name,
-		theory:    "Livelock_Obligation",
-		parent:    "HOL",
-		leanSrc:   leanBuf.String(),
-		isaSrc:    isaBuf.String(),
-		leanFiles: withBase(s.lean, lean.BaseModule+".lean", lean.Base()),
-		isaFiles:  withBase(s.isabelle, isabelle.BaseTheory+".thy", isabelle.Base()),
-	}
+	o := obligation{name: name, theory: isabelle.LivelockTheory, parent: "HOL"}
+	o.leanSrc, o.leanFiles = split(t, target.NameLean, lean.LivelockModule, leanFiles)
+	o.isaSrc, o.isaFiles = split(t, target.NameIsabelle, isabelle.LivelockTheory, isaFiles)
+	return o
 }
 
 // refinementObligation builds the refinement obligation for one pair of diagrams
@@ -159,24 +164,20 @@ func refinementObligation(t *testing.T, name string, mode obligationir.IRRefinem
 		t.Fatalf("BuildRefinement(%s) error = %v", name, err)
 	}
 
-	var leanBuf, isaBuf strings.Builder
-	if err := lean.WriteRefinementEdited(&leanBuf, ir, lean.Edits{Supplied: imports(s.lean)}); err != nil {
-		t.Fatalf("lean.WriteRefinementEdited(%s) error = %v", name, err)
+	leanFiles, err := target.RefinementSkeleton(ir, target.NameLean, defsOnly(s.lean))
+	if err != nil {
+		t.Fatalf("target.RefinementSkeleton(%s, lean) error = %v", name, err)
 	}
-	if err := isabelle.WriteRefinementEdited(&isaBuf, ir, isabelle.Edits{Supplied: imports(s.isabelle)}); err != nil {
-		t.Fatalf("isabelle.WriteRefinementEdited(%s) error = %v", name, err)
+	isaFiles, err := target.RefinementSkeleton(ir, target.NameIsabelle, defsOnly(s.isabelle))
+	if err != nil {
+		t.Fatalf("target.RefinementSkeleton(%s, isabelle) error = %v", name, err)
 	}
 
 	// The T model lives in its own CSP-Prover session; F backs both f and fd.
-	return obligation{
-		name:      name,
-		theory:    "Refinement_Obligation",
-		parent:    isabelle.RefinementSession(mode),
-		leanSrc:   leanBuf.String(),
-		isaSrc:    isaBuf.String(),
-		leanFiles: withBase(s.lean, lean.BaseModule+".lean", lean.Base()),
-		isaFiles:  withBase(s.isabelle, isabelle.BaseTheory+".thy", isabelle.Base()),
-	}
+	o := obligation{name: name, theory: isabelle.RefinementTheory, parent: isabelle.RefinementSession(mode)}
+	o.leanSrc, o.leanFiles = split(t, target.NameLean, lean.Namespace, leanFiles)
+	o.isaSrc, o.isaFiles = split(t, target.NameIsabelle, isabelle.RefinementTheory, isaFiles)
+	return o
 }
 
 func load(t *testing.T, path string) *core.Diagram {
@@ -918,7 +919,7 @@ qed`},
 		t.Fatal(err)
 	}
 	o := obligation{name: "builtins_model", theory: "Refinement_Obligation", parent: "CSP_T",
-		leanFiles: withBase(nil, lean.BaseModule+".lean", lean.Base()), isaFiles: withBase(nil, isabelle.BaseTheory+".thy", isabelle.Base())}
+		leanFiles: map[string]string{lean.BaseModule + ".lean": lean.Base()}, isaFiles: map[string]string{isabelle.BaseTheory + ".thy": isabelle.Base()}}
 
 	t.Run("lean", func(t *testing.T) {
 		leanDir := requireEnv(t, proverLean, envLean)
