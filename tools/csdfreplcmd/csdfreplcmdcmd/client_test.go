@@ -12,6 +12,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/proto"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/proto/protoserver"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 )
 
@@ -28,7 +29,7 @@ end note
 @enduml
 `
 
-// startDaemon serves an in-process proto.Service on a temp Unix socket and
+// startDaemon serves an in-process protoserver.Service on a temp Unix socket and
 // returns its path.
 func startDaemon(t *testing.T) string {
 	t.Helper()
@@ -37,7 +38,7 @@ func startDaemon(t *testing.T) string {
 	if err != nil {
 		t.Fatalf("Listen() error = %v", err)
 	}
-	service := proto.NewService("client-test", false, proto.AnyEnvironment, animation.NoSuggesters, coreio.NoLift, core.AsWritten)
+	service := protoserver.NewService("client-test", false, protoserver.AnyEnvironment, animation.NoSuggesters, coreio.NoLift, core.AsWritten)
 	go func() {
 		for {
 			conn, err := listener.Accept()

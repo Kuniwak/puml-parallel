@@ -11,11 +11,12 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/proto"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/proto/protoserver"
 )
 
 // serve listens on the Unix socket and serves one request per connection until
 // an interrupt arrives, at which point it stops accepting and removes the socket.
-func serve(sock string, service *proto.Service, inout *cli.ProcInout, interrupts <-chan os.Signal) error {
+func serve(sock string, service *protoserver.Service, inout *cli.ProcInout, interrupts <-chan os.Signal) error {
 	if err := ensureSocketFree(sock); err != nil {
 		return err
 	}
@@ -73,7 +74,7 @@ func ensureSocketFree(sock string) error {
 	return nil
 }
 
-func handleConn(conn net.Conn, service *proto.Service) {
+func handleConn(conn net.Conn, service *protoserver.Service) {
 	defer func() { _ = conn.Close() }()
 
 	req, err := proto.ReadRequest(conn)

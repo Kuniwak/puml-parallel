@@ -2,6 +2,7 @@ package proto
 
 import (
 	"bytes"
+	"encoding/json"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
@@ -29,7 +30,7 @@ func TestRequestRoundTrip(t *testing.T) {
 }
 
 func TestResponseRoundTrip(t *testing.T) {
-	resp := Response{OK: true, Session: "1", Output: "State: Initial (s0)\n", Data: mustData(VersionData{Version: "dev"})}
+	resp := Response{OK: true, Session: "1", Output: "State: Initial (s0)\n", Data: json.RawMessage(`{"version":"dev"}`)}
 
 	var buf bytes.Buffer
 	if err := WriteResponse(&buf, resp); err != nil {

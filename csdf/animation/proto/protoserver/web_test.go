@@ -1,4 +1,4 @@
-package proto
+package protoserver
 
 import (
 	"encoding/json"
@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/proto"
 	"github.com/google/go-cmp/cmp"
 )
 
@@ -16,7 +17,7 @@ func TestHandleReadViewCarriesTheLineOfEachTransition(t *testing.T) {
 	service, id := advance(t)
 
 	// Execute
-	resp := service.Handle(Request{Command: CommandRead, Session: id})
+	resp := service.Handle(proto.Request{Command: proto.CommandRead, Session: id})
 
 	// Assert
 	view := decodeView(t, resp)
@@ -28,12 +29,12 @@ func TestHandleReadViewCarriesTheLineOfEachTransition(t *testing.T) {
 func TestHandleBackDropsThePendingTransition(t *testing.T) {
 	// Setup
 	service, id := advance(t)
-	if resp := service.Handle(Request{Command: CommandSelect, Session: id, Index: intPtr(0)}); !resp.OK {
+	if resp := service.Handle(proto.Request{Command: proto.CommandSelect, Session: id, Index: intPtr(0)}); !resp.OK {
 		t.Fatalf("select failed: %s", resp.Error)
 	}
 
 	// Execute
-	resp := service.Handle(Request{Command: CommandBack, Session: id})
+	resp := service.Handle(proto.Request{Command: proto.CommandBack, Session: id})
 
 	// Assert
 	if !resp.OK {
@@ -47,30 +48,30 @@ func TestHandleBackDropsThePendingTransition(t *testing.T) {
 
 func TestHandleErrorsCarryACode(t *testing.T) {
 	tests := map[string]struct {
-		prepare  []Request
-		request  Request
+		prepare  []proto.Request
+		request  proto.Request
 		wantCode string
 		wantArgs map[string]string
 	}{
 		"refused values": {
-			request:  Request{Command: CommandStatevar, Values: "[1, 2]"},
-			wantCode: ErrorCodeRefusedValues,
+			request:  proto.Request{Command: proto.CommandStatevar, Values: "[1, 2]"},
+			wantCode: proto.ErrorCodeRefusedValues,
 			wantArgs: map[string]string{"reason": "expected 1 value(s) for [count], got 2"},
 		},
 		"an index out of range": {
-			prepare:  []Request{{Command: CommandStatevar, Values: "[0]"}},
-			request:  Request{Command: CommandSelect, Index: intPtr(5)},
-			wantCode: ErrorCodeIndexOutOfRange,
+			prepare:  []proto.Request{{Command: proto.CommandStatevar, Values: "[0]"}},
+			request:  proto.Request{Command: proto.CommandSelect, Index: intPtr(5)},
+			wantCode: proto.ErrorCodeIndexOutOfRange,
 		},
 		"a run that ended": {
-			prepare: []Request{
-				{Command: CommandStatevar, Values: "[0]"},
-				{Command: CommandSelect, Index: intPtr(0)},
-				{Command: CommandStatevar, Values: `["done"]`},
-				{Command: CommandEnd, Index: intPtr(0)},
+			prepare: []proto.Request{
+				{Command: proto.CommandStatevar, Values: "[0]"},
+				{Command: proto.CommandSelect, Index: intPtr(0)},
+				{Command: proto.CommandStatevar, Values: `["done"]`},
+				{Command: proto.CommandEnd, Index: intPtr(0)},
 			},
-			request:  Request{Command: CommandSelect, Index: intPtr(0)},
-			wantCode: ErrorCodeEnded,
+			request:  proto.Request{Command: proto.CommandSelect, Index: intPtr(0)},
+			wantCode: proto.ErrorCodeEnded,
 		},
 	}
 	for name, tt := range tests {
@@ -78,7 +79,7 @@ func TestHandleErrorsCarryACode(t *testing.T) {
 			// Setup
 			service := NewService("test-version", false, AnyEnvironment, animation.NoSuggesters, coreio.NoLift, core.AsWritten)
 			diagram := strings.Replace(twoStateDiagram, "note as", "s1 --> [*]\nnote as", 1)
-			id := service.Handle(Request{Command: CommandSessionNew, Content: []byte(diagram)}).Session
+			id := service.Handle(proto.Request{Command: proto.CommandSessionNew, Content: []byte(diagram)}).Session
 			for _, req := range tt.prepare {
 				req.Session = id
 				if resp := service.Handle(req); !resp.OK {
@@ -126,7 +127,7 @@ func TestHandleJSONRefusesARequestThatIsNoJSON(t *testing.T) {
 	got := HandleJSON(service, []byte(`{`))
 
 	// Assert
-	var resp Response
+	var resp proto.Response
 	if err := json.Unmarshal(got, &resp); err != nil {
 		t.Fatalf("HandleJSON = %s, not a response: %v", got, err)
 	}
@@ -140,7 +141,7 @@ func TestHandleBackRefusesWithNoHistory(t *testing.T) {
 	service, id := newSession(t)
 
 	// Execute
-	resp := service.Handle(Request{Command: CommandBack, Session: id})
+	resp := service.Handle(proto.Request{Command: proto.CommandBack, Session: id})
 
 	// Assert
 	if resp.OK {

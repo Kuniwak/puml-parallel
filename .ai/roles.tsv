@@ -5,7 +5,8 @@ cover	greedy weighted set cover: picks candidates within a budget that cover the
 csdf	concrete syntax tree of a CSDF diagram, its parser, and the diagram and composition-expression types it yields
 csdf/animation	interactive exploration engine stepping through the paths of a CSDF diagram
 csdf/animation/bmc	animation.Suggester that asks csdfirbmc next for the values a value prompt admits
-csdf/animation/proto	remote API of animation sessions: message contract, JSONL framing, server handler and client stub
+csdf/animation/proto	wire contract of the animation sessions' remote API: messages, their JSONL framing, the client round trip
+csdf/animation/proto/protoserver	server of the animation sessions' remote API: answers each request over the sessions it keeps
 csdf/animation/web	spec animator web page: a front end of the proto API drawing the diagram explored
 csdf/animation/web/checkerhost	value suggester backed by the checker running inside the page (Python or Go glue in WebAssembly)
 csdf/animation/web/dircache	best-effort keyed on-disk cache of what a source builds
