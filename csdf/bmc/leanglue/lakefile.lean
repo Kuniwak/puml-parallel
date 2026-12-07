@@ -5,7 +5,18 @@ open Lake DSL
 -- `lake build` writes .lake/build/bin/leanglue.
 package leanglue
 
-lean_lib LeanGlue
+-- The tables LeanGlue reads with include_str, which lake does not track:
+-- needed, so that a change of one rebuilds the library.
+input_file messagesJson where
+  path := "../../../csdfbmc/messages/messages.json"
+  text := true
+
+input_file constructsJson where
+  path := "../../../csdfbmc/constructs/constructs.json"
+  text := true
+
+lean_lib LeanGlue where
+  needs := #[messagesJson, constructsJson]
 
 @[default_target] lean_exe leanglue where
   root := `Main
