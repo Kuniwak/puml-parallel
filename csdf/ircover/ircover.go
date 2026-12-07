@@ -35,11 +35,7 @@ const CriterionStartEnd = "start-end"
 // named by its index instead, "src --> dst : label (#<i>)", so that edges
 // alike stay apart.
 func edgeKey(e core.Edge, i int) cover.Key {
-	where := line(e.Line)
-	if e.Line == 0 {
-		where = fmt.Sprintf(" (#%d)", i)
-	}
-	return cover.Key{Criterion: CriterionEdge, Item: fmt.Sprintf("%s --> %s : %s%s", e.Src, e.Dst, e.Event.Label(), where)}
+	return cover.Key{Criterion: CriterionEdge, Item: fmt.Sprintf("%s --> %s : %s%s", e.Src, e.Dst, e.Event.Label(), where(e.Line, i))}
 }
 
 // startKey is the item of the start edge of d, named "[*] --> init" and
@@ -53,11 +49,16 @@ func startKey(d *core.Diagram) cover.Key {
 // edgeKey names an edge: "src --> [*] (L<n>)", or "src --> [*] (#<i>)" for
 // an end edge no reader read.
 func endKey(e core.End, i int) cover.Key {
-	where := line(e.Line)
-	if e.Line == 0 {
-		where = fmt.Sprintf(" (#%d)", i)
+	return cover.Key{Criterion: CriterionStartEnd, Item: e.Src + " --> [*]" + where(e.Line, i)}
+}
+
+// where is " (L<n>)", n the line a reader read an edge at, or " (#<i>)",
+// i its index, for one no reader read, so that edges alike stay apart.
+func where(n, i int) string {
+	if n == 0 {
+		return fmt.Sprintf(" (#%d)", i)
 	}
-	return cover.Key{Criterion: CriterionStartEnd, Item: e.Src + " --> [*]" + where}
+	return line(n)
 }
 
 // line is " (L<n>)", where a reader read an edge, or nothing for one no
