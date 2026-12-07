@@ -767,9 +767,9 @@ holes as its reads, nothing determined.
   clauses themselves, a gloss adds nothing.
 - **From the major release**, the glue of every tool above is named by
   `-evaluator LANG=CMD` and a proof glue by `-prover LANG=CMD`, each repeatable and
-  chosen by the language of the glue's hello (a prose version's glue
-  among them), the default glue `csdfglue-LANG` serving a language no
-  glue given serves (docs/GLUE_COMMANDS.md, Default glues), and nothing
+  chosen by the LANG it is given for, its hello checked against it (a
+  prose version's glue among them), the default glue `csdfglue-LANG`
+  serving a language no `-evaluator` given serves (docs/GLUE_COMMANDS.md, Default glues), and nothing
   else: `-prose-evaluator`,
   `-prose-evaluator-module`, `-evaluator-go`, `-evaluator-module`,
   `-prover-module`, `-python` and the in-process lift

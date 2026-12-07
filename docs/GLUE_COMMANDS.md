@@ -74,9 +74,13 @@ not need. A glue whose hello reports a language other than the LANG it
 was given for is refused with exit 2, naming both; so is one that fails
 before it answers hello, naming its command line, its standard error,
 which is the tool's, saying why. A language the run needs that no glue
-is given for is served by its default glue (Default glues). `-prover`
-chooses the same way, by the language of the target (`-target isabelle`
-uses the proof glue given for `isabelle`).
+is given for is served by its default glue (Default glues). `-prover` chooses by
+the language of the target (`-target isabelle` uses the proof glue
+given for `isabelle`); a `-prover` given for another language only is
+refused with exit 2, since the run would not use it. `-prover` has no
+default glue: with none given for the target, the tool writes the
+skeleton with its declarations undefined, as it does today, since what
+a proof glue is asked may change (#529).
 
 No tool takes `-prose-evaluator`, `-prose-evaluator-module`,
 `-evaluator-go`, `-evaluator-module`, `-prover-module`, `-python`,
@@ -115,13 +119,10 @@ $ csdfreplweb -model-worker model/wasm -prose ja=a.ja.puml a.puml > a.html
 The default glue of a language LANG is the command `csdfglue-LANG` found
 on the PATH, started with no argument. A tool starts it for a language
 the run needs, one that a diagram it reads records or a prose version
-records (`-evaluator`) or that `-target` names (`-prover`), for which no glue
-is given to the option. It starts the default glue when it first
+records (`-evaluator`), for which no glue is given to the option. It starts the default glue when it first
 meets the language, and keeps it, for every diagram of that language, to
 the end of the run, as it keeps a glue given; it starts none for a
-language the run does not need. A default glue is the option's: a run
-needing `isabelle` of both `-evaluator` and `-prover` starts
-`csdfglue-isabelle` once for each.
+language the run does not need.
 
 A default glue whose command is not on the PATH, that fails before it
 answers hello, or whose hello reports a language other than LANG is
@@ -136,7 +137,7 @@ recording a language it takes the
 default glue of that language as any tool does
 (docs/NO_BUILTIN_SYNTAX.md, The language of a CSDF).
 
-So a glue given to `-evaluator` or `-prover` for LANG takes the place of
+So a glue given to `-evaluator` for LANG takes the place of
 the default glue of LANG, and of no other; the defaults of the other
 languages stay. No option turns a default glue
 off, and none is needed: a default glue is started only for a language
@@ -988,9 +989,8 @@ the tutorial and the examples give each removed spelling its replacement:
 `-python` of csdflivelockfree and csdfrefinement, which ran both of their
 glues, goes with the rest.
 
-A replacement `-evaluator LANG=CMD` or `-prover LANG=CMD` is left out when CMD is
-`csdfglue-LANG` of the language the diagram records (for `-prover`, the
-language `-target` names) and its DEFS, if any, is the file of the
+A replacement `-evaluator LANG=CMD` is left out when CMD is
+`csdfglue-LANG` of the language the diagram records and its DEFS, if any, is the file of the
 convention, allowed (Default glues, Definitions). A `csdfglue-NAME`
 given or started with no argument reads the file of its convention when
 the current directory holds one, which the removed spelling did not:
