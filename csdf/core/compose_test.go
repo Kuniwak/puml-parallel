@@ -10,6 +10,7 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/lts"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/ltsrefine"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/types"
 )
 
@@ -122,7 +123,7 @@ func TestComposeIsTheParallelOfTheMeanings(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if !lts.StableFailuresEqual(got, c.want) {
+			if !ltsrefine.StableFailuresEqual(got, c.want) {
 				t.Errorf("not stable-failures equivalent:\ngot  %#v\nwant %#v", got.Trans, c.want.Trans)
 			}
 		})
@@ -194,7 +195,7 @@ func TestComposeKeepsAStateWithoutVariables(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !lts.StableFailuresEqual(got, want) {
+	if !ltsrefine.StableFailuresEqual(got, want) {
 		t.Errorf("not stable-failures equivalent: %#v", got.Trans)
 	}
 }
@@ -319,7 +320,7 @@ func TestComposeTerminatesAsCSPDoesOnceBothSidesHave(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if !lts.StableFailuresEqual(got, c.want) {
+			if !ltsrefine.StableFailuresEqual(got, c.want) {
 				t.Errorf("not stable-failures equivalent:\ngot  %#v\nwant %#v", got.Trans, c.want.Trans)
 			}
 		})
