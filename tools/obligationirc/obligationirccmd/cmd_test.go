@@ -85,7 +85,7 @@ func TestNewMainFuncInvalidJSONFails(t *testing.T) {
 // the definition the glue gives in place of the declaration.
 func TestNewMainFuncDefinesWhatTheProofGlueDefines(t *testing.T) {
 	// Execute
-	exitStatus, spy := run("", []string{"-target", "isabelle", "-prover", "isabelle="+gluetest.ProofGlue(t, "isabelle"), formula("map.json")})
+	exitStatus, spy := run("", []string{"-target", "isabelle", "-prover", "isabelle=" + gluetest.ProofGlue(t, "isabelle"), formula("map.json")})
 
 	// Assert
 	if exitStatus != 0 {

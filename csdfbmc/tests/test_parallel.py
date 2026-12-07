@@ -201,7 +201,7 @@ class SigwaitTest(unittest.TestCase):
 
         # Execute
         with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
-            main([path, checks, "--evaluator", glue, "--jobs", "2"])
+            main([path, checks, "--evaluator", "python=" + glue, "--jobs", "2"])
 
         # Assert
         # The main process's glue and a worker's start; a pool ending before

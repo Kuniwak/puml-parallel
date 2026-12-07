@@ -18,9 +18,10 @@ import (
 )
 
 // Checker is what csdfirbmc reads besides the diagram: the checks module of
-// the domains, ghosts and invariants; the glue every clause is read
-// through, as a command line (Evaluator) or a Python module and its
-// arguments (EvaluatorModule), and the interpreter csdfirbmc runs, as its
+// the domains, ghosts and invariants; the glues every clause is read
+// through, as command lines by language (Evaluators, csdfirbmc choosing
+// the one of the diagram's language, else its default) or a Python module
+// and its arguments (EvaluatorModule), and the interpreter csdfirbmc runs, as its
 // -python takes it (Python, empty for its default); and the environment,
 // as csdfirbmc takes it: Env (--env, in the order given). GoModule, in
 // place of Checks and the glue, is the directory of the checks module of
@@ -28,12 +29,12 @@ import (
 // (csdfirbmc go), which takes neither; a Checker with both asks nothing it
 // can (Mixed). The zero Checker asks nothing.
 type Checker struct {
-	Checks          string    `json:"checks"`
-	Evaluator       string    `json:"evaluator,omitempty"`
-	EvaluatorModule string    `json:"evaluator_module,omitempty"`
-	Python          string    `json:"python,omitempty"`
-	GoModule        string    `json:"go_module,omitempty"`
-	Env             []Binding `json:"env,omitempty"`
+	Checks          string            `json:"checks"`
+	Evaluators      map[string]string `json:"evaluators,omitempty"`
+	EvaluatorModule string            `json:"evaluator_module,omitempty"`
+	Python          string            `json:"python,omitempty"`
+	GoModule        string            `json:"go_module,omitempty"`
+	Env             []Binding         `json:"env,omitempty"`
 }
 
 // Binding gives a function of the environment, named as csdfirbmc names it
@@ -53,7 +54,7 @@ func (c Checker) Asks() bool { return c.Checks != "" || c.GoModule != "" }
 // Mixed reports whether c names both the Go glue and a checks module or a
 // glue of csdfirbmc's, which no checker reads together.
 func (c Checker) Mixed() bool {
-	return c.GoModule != "" && (c.Checks != "" || c.Evaluator != "" || c.EvaluatorModule != "")
+	return c.GoModule != "" && (c.Checks != "" || len(c.Evaluators) > 0 || c.EvaluatorModule != "")
 }
 
 // NextArgs are the arguments of "csdfirbmc next" for the diagram JSON at path,
@@ -66,10 +67,18 @@ func (c Checker) NextArgs(diagram string) []string {
 	args = append(args, "next", diagram)
 	switch {
 	case c.GoModule != "": // the executable of the Go glue holds its checks module and glue
-	case c.Evaluator != "":
-		args = append(args, c.Checks, "--evaluator", c.Evaluator)
-	default:
+	case c.EvaluatorModule != "":
 		args = append(args, c.Checks, "--evaluator-module", c.EvaluatorModule)
+	default:
+		args = append(args, c.Checks)
+		langs := make([]string, 0, len(c.Evaluators))
+		for lang := range c.Evaluators {
+			langs = append(langs, lang)
+		}
+		sort.Strings(langs)
+		for _, lang := range langs {
+			args = append(args, "--evaluator", lang+"="+c.Evaluators[lang])
+		}
 	}
 	for _, b := range c.Env {
 		args = append(args, "--env", b.String())

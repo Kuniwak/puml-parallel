@@ -78,9 +78,6 @@ func TestNewParseOptionsFuncNG(t *testing.T) {
 		"too many arguments (representative value)": {
 			Args: []string{"a.puml", "b.puml"},
 		},
-		"a checks module without a glue": {
-			Args: []string{"-checks", "c.py", "a.puml"},
-		},
 		"a function without a checks module": {
 			Args: []string{"-env", "f=true", "a.puml"},
 		},
@@ -119,10 +116,10 @@ func TestNewParseOptionsFuncRefusesTheCheckerBeforeTheFiles(t *testing.T) {
 	spy := cli.SpyProcInout()
 
 	// Act
-	_, err := parseOptions([]string{"-checks", "c.py"}, spy.New())
+	_, err := parseOptions([]string{"-env", "f=true"}, spy.New())
 
 	// Assert
-	if err == nil || !strings.Contains(err.Error(), "-checks needs") {
+	if err == nil || !strings.Contains(err.Error(), "-env needs -checks") {
 		t.Errorf("want the checker's error, as csdfrepld reports it, got %v", err)
 	}
 }
