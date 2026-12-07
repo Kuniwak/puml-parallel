@@ -45,7 +45,7 @@ func withPromotionAdvice(message string, err error) string {
 func withGlueAdvice(message string, err error) string {
 	var noGlue *csdfbmc.NoGlueError
 	if errors.As(err, &noGlue) {
-		return message + ": give -evaluator or -evaluator-module"
+		return message + ": give -evaluator or -evaluator-module, or install csdfglue-" + noGlue.Language.Name
 	}
 	return message
 }

@@ -17,7 +17,7 @@ import (
 type Options struct {
 	Common *tools.CommonOptions
 	// Glue names the glue lifting the markers of a language other than go.
-	Glue   csdfbmc.GlueCommand
+	Glue   csdfbmc.GivenGlues
 	Mode   obligationir.IRRefinementMode
 	Target target.Name
 	// Prover names the proof glue asked for definitions, if any.
@@ -153,7 +153,7 @@ Examples:
 		var commonRawOpts tools.CommonRawOptions
 		tools.DeclareCommonOptions(flags, &commonRawOpts)
 
-		var glue csdfbmc.GlueCommand
+		var glue csdfbmc.GivenGlues
 		tools.DeclareLiftOptions(flags, &glue)
 
 		if err := flags.Parse(args); err != nil {

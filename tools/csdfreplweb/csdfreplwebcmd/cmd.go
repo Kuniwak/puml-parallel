@@ -49,7 +49,7 @@ func newMainFunc(render tools.RenderSVG, chooseEngine ChooseEngine, chooseScript
 		var page web.Page
 		var d *core.Diagram
 		glue := csdfbmc.GlueCommand{Evaluator: opts.Checker.Evaluator, EvaluatorModule: opts.Checker.EvaluatorModule}
-		err := tools.WithLift(glue, inout, func(lift coreio.Lift) error {
+		err := tools.WithLift(glue.Alone(), inout, func(lift coreio.Lift) error {
 			var err error
 			page, d, err = web.ReadPage(opts.File, lift)
 			return err

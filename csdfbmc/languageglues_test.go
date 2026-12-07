@@ -35,13 +35,13 @@ func started(dir, name string) (string, bool) {
 	return strings.TrimSpace(string(bs)), err == nil
 }
 
-func TestLanguageGluesChooseAGivenGlueByTheLanguageItsHelloReports(t *testing.T) {
+func TestLanguageGluesChooseTheGlueGivenForALanguageStartingNoOther(t *testing.T) {
 	// Setup
 	dir := t.TempDir()
-	given := []csdfbmc.GlueCommand{
-		{Evaluator: fakeGlue(t, dir, "a", "python")},
-		{Evaluator: fakeGlue(t, dir, "b", "lean")},
-	}
+	given := csdfbmc.GivenGlues{Evaluators: map[string]string{
+		"python": fakeGlue(t, dir, "a", "python"),
+		"lean":   fakeGlue(t, dir, "b", "lean"),
+	}}
 	glues := csdfbmc.NewLanguageGlues(given, envOf(nil), io.Discard)
 	defer glues.Close()
 
@@ -55,12 +55,15 @@ func TestLanguageGluesChooseAGivenGlueByTheLanguageItsHelloReports(t *testing.T)
 	if c.Language() != "lean" {
 		t.Errorf("want the glue of lean, got one of %s", c.Language())
 	}
+	if _, ok := started(dir, "a"); ok {
+		t.Error("want the glue of python not started, python not asked")
+	}
 }
 
 func TestLanguageGluesStartNoGlueUntilALanguageIsAsked(t *testing.T) {
 	// Setup
 	dir := t.TempDir()
-	given := []csdfbmc.GlueCommand{{Evaluator: fakeGlue(t, dir, "a", "python")}}
+	given := csdfbmc.GivenGlues{Evaluators: map[string]string{"python": fakeGlue(t, dir, "a", "python")}}
 
 	// Execute
 	glues := csdfbmc.NewLanguageGlues(given, envOf(nil), io.Discard)
@@ -75,11 +78,50 @@ func TestLanguageGluesStartNoGlueUntilALanguageIsAsked(t *testing.T) {
 	}
 }
 
-func TestLanguageGluesStartTheDefaultGlueOfALanguageNoGivenGlueReports(t *testing.T) {
+func TestLanguageGluesRefuseAGlueGivenForALanguageItsHelloDoesNotReport(t *testing.T) {
+	// Setup
+	bin, dir := t.TempDir(), t.TempDir()
+	fakeGlue(t, bin, "csdfglue-python", "python")
+	given := csdfbmc.GivenGlues{Evaluators: map[string]string{"python": fakeGlue(t, dir, "a", "lean")}}
+	glues := csdfbmc.NewLanguageGlues(given, envOf(map[string]string{"PATH": bin}), io.Discard)
+	defer glues.Close()
+
+	// Execute
+	_, err := glues.Of("python")
+
+	// Assert
+	if err == nil || !strings.Contains(err.Error(), "python") || !strings.Contains(err.Error(), "lean") {
+		t.Errorf("want the glue given for python refused, naming python and lean, got %v", err)
+	}
+	if _, ok := started(bin, "csdfglue-python"); ok {
+		t.Error("want the default of python not started in place of the glue given")
+	}
+}
+
+func TestLanguageGluesChooseTheModuleByTheLanguageItsHelloReports(t *testing.T) {
+	// Setup: -evaluator-module, which names no language, until #431
+	// removes it.
+	given := csdfbmc.GivenGlues{EvaluatorModule: "csdfbmc.python_glue"}
+	glues := csdfbmc.NewLanguageGlues(given, envOf(map[string]string{"PATH": os.Getenv("PATH")}), io.Discard)
+	defer glues.Close()
+
+	// Execute
+	c, err := glues.Of("python")
+
+	// Assert
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c.Language() != "python" {
+		t.Errorf("want the module's glue, of python, got one of %s", c.Language())
+	}
+}
+
+func TestLanguageGluesStartTheDefaultGlueOfALanguageNoGlueIsGivenFor(t *testing.T) {
 	// Setup
 	bin, other := t.TempDir(), t.TempDir()
 	fakeGlue(t, bin, "csdfglue-lean", "lean")
-	given := []csdfbmc.GlueCommand{{Evaluator: fakeGlue(t, other, "a", "python")}}
+	given := csdfbmc.GivenGlues{Evaluators: map[string]string{"python": fakeGlue(t, other, "a", "python")}}
 	glues := csdfbmc.NewLanguageGlues(given, envOf(map[string]string{"PATH": bin}), io.Discard)
 	defer glues.Close()
 
@@ -102,7 +144,7 @@ func TestLanguageGluesPreferAGivenGlueToTheDefault(t *testing.T) {
 	// Setup
 	bin, other := t.TempDir(), t.TempDir()
 	fakeGlue(t, bin, "csdfglue-lean", "lean")
-	given := []csdfbmc.GlueCommand{{Evaluator: fakeGlue(t, other, "a", "lean")}}
+	given := csdfbmc.GivenGlues{Evaluators: map[string]string{"lean": fakeGlue(t, other, "a", "lean")}}
 	glues := csdfbmc.NewLanguageGlues(given, envOf(map[string]string{"PATH": bin}), io.Discard)
 	defer glues.Close()
 
@@ -126,7 +168,7 @@ func TestLanguageGluesSkipAnEntryOfThePathThatIsNotAbsolute(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	glues := csdfbmc.NewLanguageGlues(nil, envOf(map[string]string{"PATH": rel}), io.Discard)
+	glues := csdfbmc.NewLanguageGlues(csdfbmc.GivenGlues{}, envOf(map[string]string{"PATH": rel}), io.Discard)
 	defer glues.Close()
 
 	// Execute
@@ -141,7 +183,7 @@ func TestLanguageGluesSkipAnEntryOfThePathThatIsNotAbsolute(t *testing.T) {
 func TestLanguageGluesRefuseALanguageOfAnotherGrammar(t *testing.T) {
 	// Setup
 	bin := t.TempDir()
-	glues := csdfbmc.NewLanguageGlues(nil, envOf(map[string]string{"PATH": bin}), io.Discard)
+	glues := csdfbmc.NewLanguageGlues(csdfbmc.GivenGlues{}, envOf(map[string]string{"PATH": bin}), io.Discard)
 	defer glues.Close()
 
 	// Execute
@@ -150,25 +192,6 @@ func TestLanguageGluesRefuseALanguageOfAnotherGrammar(t *testing.T) {
 	// Assert
 	if err == nil || !strings.Contains(err.Error(), "[a-z0-9][a-z0-9-]*") {
 		t.Errorf("want the language refused by its grammar, got %v", err)
-	}
-}
-
-func TestLanguageGluesRefuseTwoGivenGluesOfOneLanguage(t *testing.T) {
-	// Setup
-	dir := t.TempDir()
-	given := []csdfbmc.GlueCommand{
-		{Evaluator: fakeGlue(t, dir, "a", "lean")},
-		{Evaluator: fakeGlue(t, dir, "b", "lean")},
-	}
-	glues := csdfbmc.NewLanguageGlues(given, envOf(nil), io.Discard)
-	defer glues.Close()
-
-	// Execute
-	_, err := glues.Of("lean")
-
-	// Assert
-	if err == nil || !strings.Contains(err.Error(), "lean") {
-		t.Errorf("want two glues of lean refused, got %v", err)
 	}
 }
 

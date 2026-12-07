@@ -13,6 +13,6 @@ import (
 // through the glue glues names for its language, started by inout.
 func Of(prose map[string]string, glues tools.ProseGlues, d *core.Diagram, inout *cli.ProcInout) (map[string]*web.Prose, error) {
 	return web.ProseOfFiles(prose, d, func(lang string, read func(core.Lift) error) error {
-		return tools.WithLift(glues[lang], inout, read)
+		return tools.WithLift(glues[lang].Alone(), inout, read)
 	})
 }

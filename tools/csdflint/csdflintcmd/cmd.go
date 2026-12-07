@@ -44,7 +44,7 @@ func NewMainFunc() cli.MainFunc[*Options] {
 		}
 
 		var findings []lint.Finding
-		err := tools.WithSpelling(opts.Glue.Command, inout, func(lift coreio.Lift, spell core.Spell) error {
+		err := tools.WithSpelling(opts.Glue.Command.Alone(), inout, func(lift coreio.Lift, spell core.Spell) error {
 			rules := append(lint.DefaultRules(spell), glueRules...)
 			sources := make([]lint.Source, 0, len(opts.Inputs))
 			for _, input := range opts.Inputs {

@@ -26,7 +26,7 @@ import (
 type runOptions struct {
 	Replay     *animation.Replay
 	Suggesters animation.SuggesterFactory
-	Glue       csdfbmc.GlueCommand
+	Glue       csdfbmc.GivenGlues
 }
 
 // runREPL runs the REPL on file, a promotion explored as its expansion.
