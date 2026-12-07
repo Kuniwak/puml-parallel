@@ -932,7 +932,14 @@ $ csdflivelockfree -target isabelle -prover 'csdfglue-isabelle defs.thy' a.puml
 
 csdfglue-isabelle runs the Isabelle glue, written in Isabelle/ML and carried by the binary,
 in `isabelle ML_process` on the heap of HOL: it needs Isabelle installed, its `isabelle` on
-the PATH or named with `CSDF_ISABELLE`, and nothing built.
+the PATH or named with `CSDF_ISABELLE`, and nothing built. So writing an Isabelle obligation
+with it needs Isabelle even where the theory is checked elsewhere, and each run starts
+Isabelle, which takes a few seconds. Without Isabelle, give the reference glue the binary
+carries in Python, which reads the same DEFS but parses no atom with Isabelle:
+
+```
+$ csdflivelockfree -target isabelle -prover-module 'csdfbmc.prover_glue isabelle defs.thy' a.puml
+```
 
 csdfglue-lean runs the Lean glue, a program of Lean 4 that `go install` cannot ship.
 Build it in a checkout with [elan](https://github.com/leanprover/elan) installed, and name
