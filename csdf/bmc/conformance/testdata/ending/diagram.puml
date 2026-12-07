@@ -1,0 +1,18 @@
+@startuml ENDING
+' CSDF-LANGUAGE go 2
+' A counter of single guards and single posts, from its start edge to its
+' end edge: it counts to 2 and ends, the ghost steps counting each inc and
+' breaking the invariant steps < 2. The end edge leaves a state no other
+' edge leaves.
+state "counting" as counting
+counting : n ; Count
+state "counted" as counted
+counted : n ; Count
+
+[*] --> counting : csdfbuiltin.Eq($n', csdfbuiltin.Int(0))
+
+' CSDF-LINT-DISABLE self-transition-repeatable A counter counts until it is done.
+counting --> counting : inc ; Below($n) ; Eq($n', Add($n, Int(1)))
+counting --> counted : done ; csdfbuiltin.Eq($n, csdfbuiltin.Int(2)) ; csdfbuiltin.Eq($n', $n)
+counted --> [*]
+@enduml
