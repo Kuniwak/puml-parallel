@@ -48,15 +48,6 @@ func (g *Graph) Initial() ([]model.State, error) {
 	return out, nil
 }
 
-func (g *Graph) Transitions(s model.State) ([]model.Transition, error) {
-	ls, err := g.LabelledTransitions(s)
-	var out []model.Transition
-	for _, l := range ls {
-		out = append(out, l.Transition)
-	}
-	return out, err
-}
-
 func (g *Graph) Inputs(model.State, string) ([][]*value.Value, error) { return nil, nil }
 
 func (g *Graph) Edges() []model.Edge { return g.Labels }

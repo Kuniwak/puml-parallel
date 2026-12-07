@@ -72,7 +72,6 @@ func (o *Open) WithEnvironment(env map[string]bool) (model.Model, error) {
 
 func (o *Open) Schema() model.Schema                                 { return schemaOf(o.checks) }
 func (o *Open) Initial() ([]model.State, error)                      { return nil, o.left }
-func (o *Open) Transitions(model.State) ([]model.Transition, error)  { return nil, o.left }
 func (o *Open) Inputs(model.State, string) ([][]*value.Value, error) { return nil, o.left }
 func (o *Open) Edges() []model.Edge                                  { return edgesOf(o.m, o.checks) }
 func (o *Open) LabelledTransitions(model.State) ([]model.Labelled, error) {
@@ -139,18 +138,6 @@ func (a *Adapted) Initial() ([]model.State, error) {
 		}
 		return out, nil
 	})
-}
-
-func (a *Adapted) Transitions(s model.State) ([]model.Transition, error) {
-	ls, err := a.LabelledTransitions(s)
-	if err != nil {
-		return nil, err
-	}
-	out := make([]model.Transition, len(ls))
-	for i, l := range ls {
-		out[i] = l.Transition
-	}
-	return out, nil
 }
 
 func (a *Adapted) LabelledTransitions(s model.State) ([]model.Labelled, error) {

@@ -25,7 +25,7 @@ func reachable(t *testing.T, mo model.Model) (states, stuck []model.State) {
 		t.Fatal(err)
 	}
 	isStuck := func(_ model.State, ts []model.Transition) (bool, error) { return len(ts) == 0, nil }
-	r, err := bfs.Traverse(initial, math.MaxInt, 1, mo.Transitions, model.Transition.Follow, isStuck, func(id int, stuckAt bool, r *bfs.Record[model.Transition]) error {
+	r, err := bfs.Traverse(initial, math.MaxInt, 1, func(s model.State) ([]model.Transition, error) { return model.Transitions(mo, s) }, model.Transition.Follow, isStuck, func(id int, stuckAt bool, r *bfs.Record[model.Transition]) error {
 		if stuckAt {
 			stuck = append(stuck, r.State(id))
 		}
@@ -104,7 +104,7 @@ func TestAdaptedGivesTickWhereAnEndEdgeHolds(t *testing.T) {
 	// Execute
 	pairs := make([][]model.Transition, len(states))
 	for i, s := range states {
-		if pairs[i], err = mo.Transitions(s); err != nil {
+		if pairs[i], err = model.Transitions(mo, s); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -141,7 +141,7 @@ func TestAdaptedLabelsEachPairByItsEdge(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	ts, err := mo.Transitions(initial[0])
+	ts, err := model.Transitions(mo, initial[0])
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -209,7 +209,7 @@ func TestAdaptedBreaksTheInvariantsTheSideSaysBroken(t *testing.T) {
 
 // pairs are the pairs out of s, each as its event and next state.
 func pairs(mo *Adapted, s model.State, _ bool) ([]string, error) {
-	ts, err := mo.Transitions(s)
+	ts, err := model.Transitions(mo, s)
 	var out []string
 	for _, tr := range ts {
 		out = append(out, tr.Event+" "+value.PythonList(tr.Next.Key()))

@@ -3,6 +3,8 @@ package model_test
 import (
 	"testing"
 
+	"github.com/google/go-cmp/cmp"
+
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/model"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/model/modeltest"
 )
@@ -44,5 +46,27 @@ func TestWithEnvironmentOfAModelOfNoFunctionIsItselfOrRefusesTheFunctionsItHasNo
 				t.Errorf("WithEnvironment() error = %q, want %q", gotErr, tc.wantErr)
 			}
 		})
+	}
+}
+
+func TestTransitionsAreTheLabelledTransitionsWithoutTheirEdges(t *testing.T) {
+	// Setup
+	g := modeltest.Chain(2).EndingAt("s1")
+
+	// Execute
+	got0, err0 := model.Transitions(g, modeltest.State("s0"))
+	got1, err1 := model.Transitions(g, modeltest.State("s1"))
+
+	// Verify
+	if err0 != nil || err1 != nil {
+		t.Fatal(err0, err1)
+	}
+	want0 := []model.Transition{{Event: "e0", Next: modeltest.State("s1")}}
+	want1 := []model.Transition{{Event: model.Tick, Next: model.Terminated}}
+	if diff := cmp.Diff(want0, got0); diff != "" {
+		t.Errorf("Transitions(s0) (-want +got):\n%s", diff)
+	}
+	if diff := cmp.Diff(want1, got1); diff != "" {
+		t.Errorf("Transitions(s1) (-want +got):\n%s", diff)
 	}
 }

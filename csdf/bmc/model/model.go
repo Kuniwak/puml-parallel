@@ -68,10 +68,6 @@ type Model interface {
 	Schema() Schema
 	// Initial are the states the diagram starts in.
 	Initial() ([]State, error)
-	// Transitions are the pairs out of s, τ and ✓ among them; an edge
-	// receiving fields gives a pair for each tuple of their values the
-	// inputter gives.
-	Transitions(s State) ([]Transition, error)
 	// Inputs are the tuples of values of the fields an event on channel
 	// receives at s, in the order of the fields, each once.
 	Inputs(s State, channel string) ([][]*value.Value, error)
@@ -79,8 +75,9 @@ type Model interface {
 	// Edges are the edges of the diagram's IR, by index: material for a
 	// driver, not a part of the meaning, which observes events only.
 	Edges() []Edge
-	// LabelledTransitions are Transitions(s), each with the index of its
-	// edge, -1 for ✓.
+	// LabelledTransitions are the pairs out of s, τ and ✓ among them,
+	// each with the index of its edge, -1 for ✓; an edge receiving fields
+	// gives a pair for each tuple of their values the inputter gives.
 	LabelledTransitions(s State) ([]Labelled, error)
 	// Broken are the names of the invariants of the checks data broken at
 	// s, in order; none when it gives none.
@@ -101,6 +98,20 @@ type Model interface {
 	// removed from it, by the pass's name, which a report says: not in
 	// the model, rather than absent; nil when no pass says so.
 	Removed() map[string][]string
+}
+
+// Transitions are the pairs of m.LabelledTransitions(s), without their
+// edges: derived, so a model cannot give two answers that disagree.
+func Transitions(m Model, s State) ([]Transition, error) {
+	ls, err := m.LabelledTransitions(s)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]Transition, len(ls))
+	for i, l := range ls {
+		out[i] = l.Transition
+	}
+	return out, nil
 }
 
 // WithoutEnvironment is WithEnvironment of m having no function of the
