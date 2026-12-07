@@ -24,13 +24,13 @@ const Summary = "Runs the proof glue of Lean, answering prelude and define with 
 // given.
 type Options = tools.DefsOptions
 
-// NewParseOptionsFunc parses the command's options.
-// NewCommandFunc composes csdfglue-lean's command function, for its main package,
-// csdfhelp's registry and the tests.
+// NewCommandFunc composes csdfglue-lean's command function,
+// for its main package, csdfhelp's registry and the tests.
 func NewCommandFunc() cli.CommandFunc {
 	return tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())
 }
 
+// NewParseOptionsFunc parses the command's options.
 func NewParseOptionsFunc() cli.ParseOptionsFunc[*Options] {
 	return func(args []string, inout *cli.ProcInout) (*Options, error) {
 		flags := flag.NewFlagSet(Name, flag.ContinueOnError)

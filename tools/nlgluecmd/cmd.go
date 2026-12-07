@@ -31,14 +31,14 @@ func Summary(language string) string {
 // given.
 type Options = tools.DefsOptions
 
-// NewParseOptionsFunc parses the options of the command of the glue of
-// language.
-// NewCommandFunc composes the glue of a natural language's command function, for its main package,
-// csdfhelp's registry and the tests.
+// NewCommandFunc composes the glue of a natural language's command function,
+// for its main package, csdfhelp's registry and the tests.
 func NewCommandFunc(language string) cli.CommandFunc {
 	return tools.NewCommandFunc(NewParseOptionsFunc(language), NewMainFunc(language))
 }
 
+// NewParseOptionsFunc parses the options of the command of the glue of
+// language.
 func NewParseOptionsFunc(language string) cli.ParseOptionsFunc[*Options] {
 	return func(args []string, inout *cli.ProcInout) (*Options, error) {
 		flags := flag.NewFlagSet(Name(language), flag.ContinueOnError)
