@@ -60,6 +60,8 @@ func wellFormed(f Formula) error {
 		return nil
 	case Builtin:
 		return wellFormedBuiltin(f)
+	case Apply:
+		return wellFormedApply(f)
 	case AnyValue:
 		if v, ok := f.Var.(Free); !ok || !v.Primed {
 			return fmt.Errorf("an any_value of %#v, not a variable after the step", f.Var)
@@ -70,6 +72,47 @@ func wellFormed(f Formula) error {
 		return nil
 	}
 	return fmt.Errorf("an unknown formula %#v", f)
+}
+
+// wellFormedApply refuses an apply whose atom is not well formed or reads
+// a primed hole, whose outputs are not distinct primed variables under
+// distinct keys, whose hints name a variable that is not one before the
+// step, or whose reads name a key it does not bind.
+func wellFormedApply(f Apply) error {
+	if err := wellFormed(f.Post); err != nil {
+		return fmt.Errorf("the post of an apply: %w", err)
+	}
+	for _, t := range f.Post.Args() {
+		if v, ok := t.(Free); ok && v.Primed {
+			return fmt.Errorf("the post of an apply reads %s', a variable after the step", v.Name)
+		}
+	}
+	keys := map[string]bool{}
+	for _, o := range f.Out {
+		if v, ok := o.Var.(Free); !ok || !v.Primed {
+			return fmt.Errorf("an apply binds %#v to the key %q, not a variable after the step", o.Var, o.Key)
+		}
+		if o.Key == "" || keys[o.Key] {
+			return fmt.Errorf("an apply binds the key %q twice or empty", o.Key)
+		}
+		keys[o.Key] = true
+	}
+	var hinted []Term
+	hinted = append(hinted, f.Unchanged...)
+	for _, c := range f.Copies {
+		hinted = append(hinted, c.To, c.From)
+	}
+	for _, t := range hinted {
+		if v, ok := t.(Free); !ok || v.Primed {
+			return fmt.Errorf("an apply hints %#v, not a variable before the step", t)
+		}
+	}
+	for _, r := range f.Reads {
+		if !keys[r.Key] {
+			return fmt.Errorf("an apply declares the reads of the key %q, which it does not bind", r.Key)
+		}
+	}
+	return nil
 }
 
 func wellFormedBuiltin(b Builtin) error {
@@ -209,6 +252,13 @@ func shaped(f Formula) error {
 		return nil
 	case AnyValue:
 		return shapedTerm(f.Var)
+	case Apply:
+		for _, t := range applyTerms(f) {
+			if err := shapedTerm(t); err != nil {
+				return err
+			}
+		}
+		return shaped(f.Post)
 	}
 	return fmt.Errorf("an unknown formula %#v", f)
 }
