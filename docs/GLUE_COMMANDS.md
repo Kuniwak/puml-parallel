@@ -27,6 +27,11 @@ in one of several ways, and some ways are of one language only:
 - csdfreplweb's `-go-defs`, `-go-module` and `-go-cache`, the Go glue built
   to WebAssembly, and its Python glue run in Pyodide.
 
+From docs/COMPILED_MODEL.md, the REPL family and csdfreplweb take the
+model built of the diagram, `-model CMD` (csdfrepl, csdfrepld,
+csdfreplcmd) and `-model-worker DIR` (csdfreplweb), in place of their
+checker options; they name no glue by them.
+
 The checks module mixes two things: data that no language is needed to
 write (the types and their samples, the symmetric types, the initial
 values of the ghosts, the truth values of the environment) and code of
@@ -79,6 +84,10 @@ diagram in-process by its recorded language: a diagram recording
 as one recording any other language. csdfirbmc has no subcommand `go`. A
 tool knows no language by name; it knows the protocol.
 
+`-model` and `-model-worker` are taken (docs/COMPILED_MODEL.md,
+Drivers): they name a built model, not a glue, so the list of the
+options removed is unchanged.
+
 ```console
 $ csdfreplweb -evaluator 'csdfglue-python csdf-defs.py' -evaluator csdfglue-ja \
     -prose ja=a.ja.puml a.puml > a.html
@@ -90,6 +99,14 @@ records `ja` and `csdf-defs.py` is in the current directory, allowed
 (`csdfglue-python --allow`, Definitions): the second
 starts the default glues csdfglue-python and csdfglue-ja, and
 csdfglue-python reads `csdf-defs.py` by its convention (Definitions).
+
+The page answers the value prompts of the model the user built
+(docs/COMPILED_MODEL.md, Drivers), given by `-model-worker`; the
+`-evaluator` above still lifts the clauses:
+
+```console
+$ csdfreplweb -model-worker model/wasm -prose ja=a.ja.puml a.puml > a.html
+```
 
 ### Default glues
 
@@ -159,6 +176,12 @@ convention only once the user has allowed it, by its contents
 no file of the convention the user has not allowed.
 The file names of the conventions (`csdf-defs.*`) are the tools' own, so
 that a file written for another purpose is not loaded by chance.
+
+This holds of the glue. `csdfiremit`, for `emit` and `build` alone,
+names the file of the convention to the glue as DEFS, which needs no
+allowing, and running the model built runs it, as `go build` or `make`
+in a checkout does (docs/COMPILED_MODEL.md, The generated package,
+Allowing).
 
 Nothing else of the current directory runs: a glue looks up the commands
 it runs (the interpreter, `go`, the Lean glue) by the same rule of the
@@ -230,6 +253,10 @@ csdf/bmc/compile does (docs/GO_GLUE.md, Compilation), and keeps the
 result under `$CSDF_CACHE/csdfglue-go`; the tools neither build nor cache
 anything of a glue.
 
+This holds: a glue's `build` makes the default build of a model, and
+otherwise the user builds it (docs/COMPILED_MODEL.md, The generated
+package).
+
 A glue may answer through a language model, such as a natural-language
 glue backed by an `llm` command evaluating prose atoms to animate a
 specification in the REPL, or a proof glue answering `define` by
@@ -237,6 +264,11 @@ translating a prose atom into a term of the prover. The protocol does not
 tell such a glue from another; no hello field marks it. Its model and
 command are its own options or environment (`csdfglue-ja --llm CMD`); the
 tools know none.
+
+A model of natural language evaluated just in time is the exception: its
+language model is `CSDF_LLM`, read by the main the glue's `emit` writes,
+which no tool knows either (docs/COMPILED_MODEL.md, Constructors and the
+oracle).
 
 ### Definitions
 
@@ -257,6 +289,14 @@ no tool reads or generates it:
 | csdfglue-isabelle | theory text with no header, such as `csdf-defs.thy` | returned by `prelude`, which the tool puts after the skeleton's value type and builtins |
 | csdfglue-lean | Lean text with no `import`, such as `csdf-defs.lean` | the same |
 | csdfglue-ja, csdfglue-en | none; a DEFS is refused | |
+
+No tool reads or generates DEFS, with one exception and one
+clarification (docs/COMPILED_MODEL.md): `emit --aot` of csdfglue-ja and
+csdfglue-en generates stubs that become DEFS of the target language,
+filled in by the user, while those glues still refuse DEFS of their own;
+and `csdfiremit` locates the file of a glue's convention by the name
+`csdfglue-NAME --convention` prints and passes its path on, neither
+reading nor parsing it.
 
 Given no argument, a glue reading definitions reads as DEFS the file of
 its convention in the current directory, the tool's, which it inherits:
@@ -292,6 +332,14 @@ allows it. The tool refuses the run with exit 2, naming the command it
 started, as for any glue, given or default, that fails before hello. A
 DEFS given as the glue's arguments needs no allowing: the user named it.
 
+Every `csdfglue-NAME` takes `--convention`, printing the name of the
+file of its convention, or nothing, and exiting 0, serving nothing and
+loading no file. `csdfiremit`, for `emit` and `build` alone and only
+when the command line of `-evaluator` is a command's name with no
+argument, asks it, and names the file found to the glue as DEFS; a glue
+refusing `--convention` as unknown has, to csdfiremit, no file of the
+convention (docs/COMPILED_MODEL.md, The generated package, Allowing).
+
 The record is the glue's, as its convention is: no tool reads it or
 takes an option of it, and every glue reading definitions (csdfglue-python,
 csdfglue-go, csdfglue-isabelle, csdfglue-lean) keeps its own. Allowing
@@ -303,6 +351,11 @@ cache, forgets every file allowed, which is then refused until allowed
 again; clearing a glue's other caches keeps it. Allowing is the one
 consent asked: it covers a page csdfreplweb builds carrying the file
 (the service `web`) as it covers running the file.
+
+From docs/COMPILED_MODEL.md the service `web` is gone, and allowing does
+not cover `emit` or `build`, which carry the file as named DEFS and
+print the DEFS they carry; it covers loading the file in the implicit
+uses (lint, render, lift and the other static requests) alone.
 
 Rationale. A glue's standard input and output carry the protocol, so a
 glue cannot ask the user while it serves; a glue opening the terminal
@@ -530,6 +583,11 @@ A glue of rendering only, such as csdfglue-ja and csdfglue-en, neither
 lifts nor evaluates; it keeps refusing to render a term of another
 language, which a natural language has no expression for.
 
+Through `emit`, csdfglue-ja and csdfglue-en give a model just in time,
+evaluated through a language model, and stubs ahead of time
+(docs/COMPILED_MODEL.md, Constructors and the oracle, Stubs ahead of
+time); they still evaluate no request of the protocol.
+
 Rationale. Consistency: no new form is added, and an atom in value
 position is handled as an atom in predicate position is, by every tool
 and every glue of evaluation alike. Maintainability: DEFS stays a header that a glue
@@ -554,6 +612,10 @@ tools, outside puml-parallel, and runs it. The model is read by a driver,
 a native package of the language that explores the model and prints
 csdfirbmc's JSON report, taking csdfirbmc's options of the exploration. A
 state costs no request, and no tool knows the language.
+
+The glue writes source only, and the user builds it; a glue may also
+provide `build`, the default build of fixed toolchain and flags
+(docs/COMPILED_MODEL.md, The generated package).
 
 The files are the model compiled into a native package of the language:
 the diagram's transitions (its edges, guards, posts, start and end
@@ -616,6 +678,9 @@ of every model and never asks whether a model has one:
 
 - **the state space**: the type of the states, for a language that
   declares it;
+  From docs/COMPILED_MODEL.md the state space is a part of every model,
+  whatever its language: the schema of the states and the values of
+  each type (`Schema`, `Values`).
 - **the alphabet**: the events the model may engage in, by channel and
   fields, the channels it names those the inputter is asked of;
 - **edge labels**: the edge of the diagram's IR each pair of the
@@ -661,6 +726,10 @@ over the protocol, as do `guard`, `post` and `inputs` of a tool asking
 of one clause at a time (csdfirbmc over the protocol, the REPL family),
 which keeps evaluation by the glue.
 
+Transitional: from docs/COMPILED_MODEL.md the REPL family reads the
+built model and asks no `guard`, `post` or `inputs`, and once Python's
+`emit` is compiled no tool asks a glue to evaluate.
+
 csdfiremit sends the request to the glue of the diagram's language and
 writes the files under a directory.
 
@@ -683,6 +752,15 @@ Python (planned), its files a Python package of the same shape:
 ```console
 $ csdfiremit -evaluator 'csdfglue-go defs.go' -o model printer.json checks.json
 $ (cd model && go build -o check .) && ./model/check
+```
+
+From docs/COMPILED_MODEL.md the module has a main per driver, and
+`csdfiremit` also asks the default build or stubs ahead of time:
+
+```console
+$ (cd model && go build -o bmc ./cmd/bmc) && ./model/bmc
+$ csdfiremit -evaluator 'csdfglue-go defs.go' --build bmc anim wasm -o model printer.json checks.json
+$ csdfiremit -evaluator csdfglue-ja --aot go -o model printer.json checks.json
 ```
 
 A driver of another language is a package of that language and an `emit`
@@ -727,6 +805,10 @@ adds), that it does not plan to take it, or that it is the option of another dri
 do not plan to take `--avoid`, `--within`, `--first`, `--all`,
 `--progress`, `--checkpoint`, `--checkpoint-every` and `--resume`; a driver writes nothing to stdout but its output, no
 progress among it.
+
+Revised by docs/COMPILED_MODEL.md (Dumps and resumption): the bounded
+model checker takes `--checkpoint`, `--checkpoint-every` and `--resume`,
+which leave the list above, and step 7 adds them.
 
 A driver is a traversal, visitors and a folder:
 
@@ -785,6 +867,8 @@ How today's Go code meets this:
   edge labels (`Model.Edges`); it becomes a part of its own, the
   channels it names those the inputter is asked of. The state space is
   the fixed `State` (control state, values, ghosts).
+  Revised by docs/COMPILED_MODEL.md: `Schema` replaces `Ghosts` and the
+  fixed `State` layout, and `Values` gives the values of a type.
 - csdf/bmc/bfs is the breadth-first traversal (`bfs.Traverse`), shared
   by the two drivers and by the witness search's look for the visible
   event after a τ step: it records how it first reached each state
@@ -805,6 +889,12 @@ How today's Go code meets this:
   a state takes and its folder the first trace to each edge and end.
 
 ### Web forms
+
+Transitional: docs/COMPILED_MODEL.md replaces this section. `web` and
+`createGlue` answering the protocol give way to the `wasm` target of a
+glue's `build`, or the user's own build of the emitted model, which
+csdfreplweb takes by `-model-worker DIR`; the page's worker answers the
+model protocol.
 
 Whether a glue has a web form depends on whether its language runs in a
 browser; a glue that has one provides the service `web` in its hello's
@@ -857,6 +947,9 @@ a browser still serves a static page, against a backend hosted where the
 user chooses. Authentication and CORS are options of the bridge; no
 tool and no other glue knows of them.
 
+From docs/COMPILED_MODEL.md, csdfbridge-http relays the model protocol
+of a built model rather than a glue's protocol.
+
 ### Migration
 
 Every option removed is a break of backward compatibility, in the major
@@ -888,6 +981,10 @@ the current directory holds one, which the removed spelling did not:
 `-evaluator-go` read no definitions, while `-evaluator csdfglue-go`
 compiles `csdf-defs.go` if it is there and allowed, and refuses the run
 with exit 2 if it is there and not allowed.
+
+This holds of every request but `emit` and `build` through `csdfiremit`,
+which compile `csdf-defs.go` unallowed as named DEFS
+(docs/COMPILED_MODEL.md, Allowing).
 
 
 Implementation order
@@ -936,6 +1033,9 @@ increments each a failing test first and one commit:
    be explored by an emitted model (Consistency).
 8. The web forms: `web` of csdfglue-python (the Pyodide path moved out of
    csdfreplweb) and of csdfglue-go, and csdfreplweb bundling them.
+   Revised by docs/COMPILED_MODEL.md: step 8 is the model's worker and
+   the animation driver, after the compiled `emit` of step 6; step 7
+   adds `--checkpoint`, `--checkpoint-every` and `--resume`.
 9. The special cases removed from the tools: one option set declaring
    the repeatable `-evaluator` and `-prover` shared by every tool, the
    glue chosen by language, the default glues (Default glues),
@@ -969,11 +1069,15 @@ Consequences
   CSDF from elsewhere runs a `csdfglue-*` installed on the PATH; the
   tool starts no command of another name, and the glue loads no file of
   the convention in the current directory that the user has not allowed.
+  This holds of the glue; `csdfiremit` names the file of the convention
+  to it for `emit` and `build` (docs/COMPILED_MODEL.md, Allowing).
 - Each edit of a file of the convention is followed by `--allow`; a DEFS
   named as an argument avoids it.
 - A glue's settings are its own; a tool's usage lists none of them.
 - Every composition and every evaluation crosses a process boundary,
   in-process Go and Python included, at the cost step 2 measures.
+  A model evaluates in its own process, crossing none
+  (docs/COMPILED_MODEL.md).
 - The checks of a model are data any tool reads and code only its glue
   runs; the same checks data serves the checker and the provers.
 - A Python checks module, a Python dict of prover definitions and a
@@ -985,8 +1089,12 @@ Consequences
   checking in practice. A prover checks that a term it defines is well
   formed, not that it is faithful to the prose; the obligation text
   written into the skeleton is what a person reviews.
+  A model just in time is meant for the animation and small bounds
+  (docs/COMPILED_MODEL.md, Constructors and the oracle).
 - A web page works with a glue only if that glue provides `web`; one
   that does not is reached through csdfbridge-http.
+  Revised by docs/COMPILED_MODEL.md: the page runs the worker of the
+  built model, which `-model-worker DIR` names, and no glue's `web`.
 - **Security**: a backend served by csdfbridge-http evaluates the
   requests of any page that reaches it, with the user's DEFS; whom it
   answers is the bridge's authentication and CORS settings.
