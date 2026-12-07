@@ -472,17 +472,25 @@ cannot read is shown as unreadable, never as a guess.
 
 Of a post, a display tool lists apart, on a row of its own, only the
 variables it keeps (a conjunct `eq` of `$x'` and `$x`, either way round),
-and, with the implicit frame (Posts), those it keeps implicitly. Every
+those an omitted post keeps in next-state-func mode
+(core.Diagram.Identity, docs/NEXT_STATE_FUNCTIONS.md, An omitted post),
+and, with the implicit frame (Posts), those it keeps implicitly. Of
+these, csdfdecorate alone lists those an omitted post keeps today: the
+other display tools refuse a next-state-func diagram, and list them when
+they read one (animation.DisplayOf). Every
 other conjunct, an `empty` among them, is a change and shown as one, in
 the glue's spelling: a row of the maps a post empties would save a line
 only where one edge empties several, and would set one construct apart
 from the rest. A post's rows are its changes, then its kept variables;
 the changes are left out when there are none and kept variables follow.
 Every display tool, csdfdecorate, csdfrepl, csdfrepld and csdfreplweb's
-page, reads the kept variables from one split of the post
-(animation.SplitFrame), and every one but the page lays the rows out by
-one rule (animation.Frame.Rows); the page lays them out itself until it
-reads the lines csdfrepld gives.
+page, reads the kept variables from one split of the post, its rest
+written back (animation.SpellFrame), and lays the rows out by one rule
+(animation.Frame.Rows): csdfrepld writes a post's frame with its rows,
+and the page shows the rows and the lines its engine gives, deciding
+neither the layout nor where a conjunct ends. The page's engine, in the
+browser, writes the clauses back as they are until the page records them
+written back where the glue is, as it records them lifted.
 
 ### One language per CSDF
 

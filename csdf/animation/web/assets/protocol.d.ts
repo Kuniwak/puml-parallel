@@ -40,10 +40,19 @@ interface EngineState {
   values: { name: string; value: unknown }[];
 }
 
-// Frame says what a post leaves of the variables.
+// Frame says what a post leaves of the variables: the rest of it, the
+// variables it keeps, and the rows every display tool shows them in.
 interface Frame {
-  rest: string;
+  rest_lines?: string[];
   unchanged?: string[];
+  rows: FrameRow[];
+}
+
+// FrameRow is a row a post's frame is shown in: its rest, a conjunct to a
+// line, or the variables it keeps, one to a line.
+interface FrameRow {
+  kind: "rest" | "kept";
+  lines?: string[];
 }
 
 // View is where the session is: choosing a command, giving values, or
@@ -52,7 +61,7 @@ interface View {
   mode: "values" | "command" | "ended";
   state?: EngineState;
   transitions?: Transition[];
-  ends?: { index: number; guard: string }[];
+  ends?: { index: number; guard: string; guard_lines?: string[] }[];
   pending?: Pending;
   families?: FamilyView[];
 }
@@ -72,6 +81,7 @@ interface Transition {
   dst: string;
   dst_name: string;
   guard: string;
+  guard_lines?: string[];
   post: string;
   post_frame: Frame;
   line?: number;
@@ -92,6 +102,7 @@ interface Pending {
   previous?: EngineState;
   group: { state_id: string; state_name: string; vars: string[]; types?: Record<string, string> };
   guard: string;
+  guard_lines?: string[];
   post: string;
   post_frame: Frame;
   edge: number;

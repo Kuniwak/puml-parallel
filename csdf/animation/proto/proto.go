@@ -153,9 +153,10 @@ type Transition struct {
 	// the diagram spells it (docs/NO_BUILTIN_SYNTAX.md, Display).
 	GuardLines []string `json:"guard_lines,omitempty"`
 	Post       string   `json:"post"`
-	// PostFrame is Post split for people: its frame, its rest as Post
-	// writes it, and its rest's lines written back as GuardLines are
-	// (animation.DisplayOf).
+	// PostFrame is Post split for people: the variables it keeps, and
+	// its rest's lines written back as GuardLines are, with the rows
+	// every display tool shows them in (animation.DisplayOf,
+	// animation.Frame.Rows).
 	PostFrame animation.Frame `json:"post_frame"`
 	// Line is where the reader read the edge, as core.Edge.Line is: 0 when
 	// it has none, as in an expansion.
@@ -198,9 +199,10 @@ type Pending struct {
 	// the diagram spells it (docs/NO_BUILTIN_SYNTAX.md, Display).
 	GuardLines []string `json:"guard_lines,omitempty"`
 	Post       string   `json:"post"`
-	// PostFrame is Post split for people: its frame, its rest as Post
-	// writes it, and its rest's lines written back as GuardLines are
-	// (animation.DisplayOf).
+	// PostFrame is Post split for people: the variables it keeps, and
+	// its rest's lines written back as GuardLines are, with the rows
+	// every display tool shows them in (animation.DisplayOf,
+	// animation.Frame.Rows).
 	PostFrame animation.Frame `json:"post_frame"`
 	// Edge is the index of the edge the prompt follows among the outgoing
 	// edges of Previous, as Transition.Index numbers them; -1 for the start

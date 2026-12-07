@@ -57,27 +57,28 @@
     // clauseRows are the rows of the clauses keys names (guard, post) of an
     // edge: the prose version's when it writes them, else formal's, the
     // engine's.
-    // The engine's post is shown as its frame: the rest, then what it keeps
-    // on a row of its own. Given names (namesOf), a clause is
-    // shown marked: the engine's by its text (marked), the prose version's
-    // by its lines (markedLines); without, as written.
-    function clauseRows(keys: ClauseKey[], formal: FormalClauses, written: ProseClauses | null, names: Names | null): [string, string | Node][] {
-      const shown = (text: string, noneId: string): string | Node => {
-        const plain = clause(text, noneId);
-        return names && plain === text ? marked(text, names) : plain;
-      };
+    // The engine's clauses are shown by the lines it gives, its post by the
+    // rows of its frame, which the engine lays out as every display tool
+    // does. A clause and the variables kept are shown as marking marks
+    // them (markingOf, UNMARKED).
+    function clauseRows(keys: ClauseKey[], formal: FormalClauses, written: ProseClauses | null, marking: Marking): [string, string | Node][] {
       const shownSpelled = (spelled: Spelled, noneId: string): string | Node => {
         const plain = clause(spelled.text, noneId);
-        return names && plain === spelled.text ? markedLines(spelled.lines, names, shownProse()!.and) : plain;
+        return plain === spelled.text ? markedLines(spelled.lines, marking, ledBy(shownProse()!.and)) : plain;
       };
-      const listed = (vars: string[]): string | Node => names ? markedNames(vars, names) : vars.join(t("list.separator"));
+      // shownLines is the lines of an engine's clause, the conjuncts it
+      // gives a line each, led by no word of the page's own.
+      const shownLines = (lines: string[] | undefined, noneId: string): string | Node => {
+        if (!lines || lines.length === 0) return t(noneId);
+        return markedLines(lines.map((line) => ({ text: line })), marking, unled);
+      };
+      const listed = (vars: string[]): string | Node => marking.vars(vars);
       return keys.flatMap((k): [string, string | Node][] => {
-        const frame = k === "post" && !written ? formal.post_frame : null;
-        if (!frame) return [[t(CLAUSE_LABELS[k]), written ? shownSpelled(written[k]!, NONE_IDS[k]) : shown(formal[k]!, NONE_IDS[k])]];
-        const rows: [string, string | Node][] = [];
-        if (frame.unchanged) rows.push([t("clause.unchanged"), listed(frame.unchanged)]);
-        if (rows.length === 0 || frame.rest !== "(none)") rows.unshift([t(CLAUSE_LABELS[k]), shown(frame.rest, NONE_IDS[k])]);
-        return rows;
+        if (written) return [[t(CLAUSE_LABELS[k]), shownSpelled(written[k]!, NONE_IDS[k])]];
+        if (k === "guard") return [[t(CLAUSE_LABELS[k]), shownLines(formal.guard_lines, NONE_IDS[k])]];
+        return formal.post_frame!.rows.map((row): [string, string | Node] => row.kind === "kept"
+          ? [t("clause.unchanged"), listed(row.lines || [])]
+          : [t(CLAUSE_LABELS[k]), shownLines(row.lines, NONE_IDS[k])]);
       });
     }
 
@@ -100,26 +101,44 @@
       return dollar ? "before" : "";
     }
 
-    // marked is text, the engine's, marked as markedLines marks it, its
-    // conjuncts those it writes ∧ between.
-    function marked(text: string, names: Names): HTMLElement {
-      return markedLines(text.split(" ∧ ").map((part) => ({ text: part })), names, "∧");
+    // markingOf marks the variables and event fields names holds: in a
+    // clause's text each in the variables' colour, followed by its origin,
+    // small and grey (markedText), and a list of variables (markedNames).
+    function markingOf(names: Names): Marking {
+      return { text: (into, text) => markedText(into, text, names), vars: (vars) => markedNames(vars) };
     }
+
+    // UNMARKED marks nothing: a clause's text as it is, and a list of
+    // variables as words.
+    const UNMARKED: Marking = {
+      text: (into, text) => {
+        into.appendChild(document.createTextNode(text));
+        return into;
+      },
+      vars: (vars) => vars.join(t("list.separator")),
+    };
+
+    // ledBy leads a conjunct after the first by and, the word for "and" of
+    // the prose version; unled leads it by nothing, as the engine's.
+    function ledBy(and: string): Lead {
+      return () => [el("span", { class: "and", text: and })];
+    }
+
+    const unled: Lead = () => [];
 
     // markedLines is lines, the conjuncts of a clause, one to a line, each
-    // after the first led by and, an ∃'s body indented under its head, and
-    // the variables and event fields each mentions in the variables'
-    // colour, each followed by its origin, small and grey.
-    function markedLines(lines: Conjunct[], names: Names, and: string): HTMLElement {
-      return el("span", { class: "marked" }, conjunctLines(lines, names, and));
+    // after the first led as lead leads it, an ∃'s body indented under its
+    // head, and the text of each marked as marking marks it.
+    function markedLines(lines: Conjunct[], marking: Marking, lead: Lead): HTMLElement {
+      return el("span", { class: "marked" }, conjunctLines(lines, marking, lead));
     }
 
-    function conjunctLines(lines: Conjunct[], names: Names, and: string): HTMLElement[] {
+    function conjunctLines(lines: Conjunct[], marking: Marking, lead: Lead): HTMLElement[] {
       return lines.map((cj, i) => {
-        const line = el("span", { class: "conjunct" }, i > 0 ? [el("span", { class: "and", text: and })] : []);
-        if (cj.exists === undefined) return markedText(line, cj.text, names);
-        line.appendChild(markedText(el("span", { class: "head" }), cj.exists, names));
-        line.appendChild(el("span", { class: "body" }, conjunctLines(cj.body || [], names, and)));
+        const line = el("span", { class: "conjunct" }, i > 0 ? lead() : []);
+        if (cj.exists === undefined) return marking.text(line, cj.text);
+        line.appendChild(marking.text(el("span", { class: "head" }), cj.exists));
+        line.appendChild(el("span", { class: "body" }, conjunctLines(cj.body || [], marking, lead)));
         return line;
       });
     }
@@ -142,7 +161,7 @@
       return el("span", {}, [el("span", { class: "var", text: name }), from ? el("span", { class: "origin", text: t("origin." + from) }) : null]);
     }
 
-    function markedNames(vars: string[], names: Names): HTMLElement {
+    function markedNames(vars: string[]): HTMLElement {
       const out = el("span");
       vars.forEach((v, i) => {
         if (i > 0) out.appendChild(document.createTextNode(t("list.separator")));
@@ -157,7 +176,7 @@
       if (!written) return null;
       return el("details", { class: "formal" }, [
         el("summary", { text: t("clause.formal") }),
-        clausesList(clauseRows(keys, formal, null, null)),
+        clausesList(clauseRows(keys, formal, null, UNMARKED)),
       ]);
     }
 
@@ -165,7 +184,7 @@
       return (state.values || []).map((v) => v.name);
     }
 
-    return { clause, shownProse, proseOfEdge, proseOfEnd, proseOfPending, clauseRows, namesOf, origin, marked, markedLines, markedName, markedNames, formalClauses, stateVars };
+    return { clause, shownProse, proseOfEdge, proseOfEnd, proseOfPending, clauseRows, namesOf, markingOf, origin, markedLines, markedName, markedNames, formalClauses, stateVars };
   }
 
   ns.createClauses = createClauses;
