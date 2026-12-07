@@ -153,7 +153,13 @@ func (s *Service) handleSessionNew(req proto.Request) proto.Response {
 			return s.errorFromErr(err)
 		}
 	}
-	display, err := animation.DisplayOf(diagram, s.spell)
+	spell := s.spell
+	if len(req.Spelled) > 0 {
+		if spell, err = proto.ReplayedSpell(req.Spelled); err != nil {
+			return s.errorFromErr(err)
+		}
+	}
+	display, err := animation.DisplayOf(diagram, spell)
 	if err != nil {
 		return s.errorFromErr(err)
 	}

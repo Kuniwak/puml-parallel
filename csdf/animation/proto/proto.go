@@ -44,6 +44,12 @@ type Request struct {
 	// that lifted them where the glue is, such as csdfreplweb's page.
 	// Content is read with them in place of the service's own lift.
 	Lifted json.RawMessage `json:"lifted,omitempty"`
+	// Spelled (session_new) is the clauses of Content written back for
+	// display, in the order its display asks for them, as RecordingSpell
+	// records them: a front end that spelled them where the glue is, such
+	// as csdfreplweb's page. They are shown in place of the service's own
+	// spell's.
+	Spelled json.RawMessage `json:"spelled,omitempty"`
 	Index   *int            `json:"index,omitempty"`  // select (optional) / jump, end, suggest (required)
 	Values  string          `json:"values,omitempty"` // statevar: JSON-array text
 	// Pick enters the N-th suggestion of the pending prompt instead of Values
@@ -296,6 +302,20 @@ func RecordingLift(lift coreio.Lift) (recording coreio.Lift, recorded func() ([]
 // asking for more is an error.
 func ReplayedLift(raw []byte) (core.Lift, error) {
 	return replayedClauses[core.Lift](raw, "proto.ReplayedLift", "lifted")
+}
+
+// RecordingSpell is spell recording each clause it writes back, in the
+// order it is asked; recorded is what it wrote so far, as the spelled of a
+// session_new.
+func RecordingSpell(spell core.Spell) (recording core.Spell, recorded func() ([]byte, error)) {
+	return recordingClauses(spell)
+}
+
+// ReplayedSpell writes back, clause by clause, the clauses RecordingSpell
+// recorded in raw, for a display of the same diagram (animation.DisplayOf)
+// asking in the same order; a display asking for more is an error.
+func ReplayedSpell(raw []byte) (core.Spell, error) {
+	return replayedClauses[core.Spell](raw, "proto.ReplayedSpell", "spelled")
 }
 
 // clauseFunc is a function giving a clause for a clause of a role, in a

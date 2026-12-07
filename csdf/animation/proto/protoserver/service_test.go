@@ -916,6 +916,38 @@ func TestSessionNewReadsTheContentWithTheClausesLiftedInPlaceOfItsOwnLift(t *tes
 	}
 }
 
+func TestSessionNewShowsTheClausesWithTheClausesSpelledInPlaceOfItsOwnSpell(t *testing.T) {
+	// Setup: the clauses spelled are recorded by a spell that marks them;
+	// the service's own spell would fail.
+	d, _, err := animation.ReadDiagram([]byte(twoStateDiagram), coreio.SourcesIncluder(nil), testLift)
+	if err != nil {
+		t.Fatal(err)
+	}
+	recording, recorded := proto.RecordingSpell(marked)
+	if _, err := animation.DisplayOf(d, recording); err != nil {
+		t.Fatal(err)
+	}
+	spelled, err := recorded()
+	if err != nil {
+		t.Fatal(err)
+	}
+	service := NewService("test-version", false, AnyEnvironment, animation.NoSuggesters, testLift, func(clause.And, core.Role, *core.Language) (clause.And, error) {
+		return clause.And{}, errors.New("spelled again")
+	})
+	created := service.Handle(proto.Request{Command: proto.CommandSessionNew, Content: []byte(twoStateDiagram), Spelled: spelled})
+	if !created.OK {
+		t.Fatalf("session_new failed: %s", created.Error)
+	}
+
+	// Execute
+	start := service.Handle(proto.Request{Command: proto.CommandRead, Session: created.Session})
+
+	// Assert
+	if diff := cmp.Diff([]string{"$count' = 0 !"}, decodeView(t, start).Pending.PostFrame.RestLines); diff != "" {
+		t.Errorf("pending post lines mismatch (-want +got):\n%s", diff)
+	}
+}
+
 // testLift reads the Go glue's markers of the diagrams of these tests.
 var testLift = gomarkers.LiftRecorded(func(clause.And, core.Role, *core.Language) (clause.And, error) {
 	return clause.And{}, errors.New("a test diagram records a language other than go")
