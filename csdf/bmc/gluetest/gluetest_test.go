@@ -95,3 +95,19 @@ func TestFakeThenSaysHelloAndRunsTheScript(t *testing.T) {
 		t.Errorf("got %q, want %q", out, want)
 	}
 }
+
+func TestErrorsOnlyDropsTheMessageOfEveryErrorAndKeepsTheOtherAnswers(t *testing.T) {
+	// Setup
+	answers := []byte("{\"error\": \"a\"}\n{\"lifted\": null}\n{\"error\": \"b\"}\n")
+
+	// Execute
+	got := gluetest.ErrorsOnly(answers)
+
+	// Assert
+	want := "{\"error\": ...}\n{\"lifted\": null}\n{\"error\": ...}\n"
+	if string(got) != want {
+		t.Errorf("got %q; want %q", got, want)
+	}
+
+	// Teardown: nothing to undo.
+}

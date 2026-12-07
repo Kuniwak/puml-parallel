@@ -16,11 +16,23 @@ import (
 
 var (
 	once     sync.Once
+	dir      string
 	built    string
 	buildErr error
 )
 
-// Glue is the path of the Isabelle glue's command. Without isabelle on the
+// Main runs the tests of m and then removes the glue's command Glue built,
+// for the TestMain of a package testing with it.
+func Main(m *testing.M) int {
+	code := m.Run()
+	if dir != "" {
+		_ = os.RemoveAll(dir)
+	}
+	return code
+}
+
+// Glue is the path of the Isabelle glue's command, which Main removes
+// after the tests. Without isabelle on the
 // PATH t is skipped, unless CSDF_REQUIRE_PROVERS names isabelle or all,
 // which fails t instead.
 func Glue(t testing.TB) string {
@@ -48,7 +60,8 @@ func Require(t testing.TB) string {
 }
 
 func build() (string, error) {
-	dir, err := os.MkdirTemp("", "isabellegluetest")
+	var err error
+	dir, err = os.MkdirTemp("", "isabellegluetest")
 	if err != nil {
 		return "", err
 	}

@@ -118,3 +118,25 @@ func Golden(t testing.TB, path string, update bool, got []byte) []byte {
 	}
 	return Read(t, path)
 }
+
+// ErrorsOnly is answers with the message of every error dropped, for a test
+// holding a glue to another's answers but for the words of its errors.
+func ErrorsOnly(answers []byte) []byte {
+	lines := bytes.SplitAfter(answers, []byte("\n"))
+	for i, l := range lines {
+		if bytes.HasPrefix(l, []byte(`{"error": `)) {
+			lines[i] = []byte("{\"error\": ...}\n")
+		}
+	}
+	return bytes.Join(lines, nil)
+}
+
+// Abs is the absolute path of path, failing t when there is none.
+func Abs(t testing.TB, path string) string {
+	t.Helper()
+	p, err := filepath.Abs(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return p
+}
