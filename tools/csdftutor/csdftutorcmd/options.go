@@ -8,6 +8,7 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation"
+	csdfglue "github.com/Kuniwak/puml-parallel/v14/csdf/glue"
 	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfreplweb/csdfreplwebcmd"
@@ -148,9 +149,12 @@ Examples:
 		if err != nil {
 			return nil, fmt.Errorf("csdftutorcmd.NewParseOptionsFunc: %w", err)
 		}
-		argv, err := csdfreplwebcmd.SplitCommandLine(*pumlExec)
+		argv, err := csdfglue.SplitCommand(*pumlExec)
 		if err != nil {
 			return nil, fmt.Errorf("csdftutorcmd.NewParseOptionsFunc: -puml-exec: %w", err)
+		}
+		if len(argv) == 0 {
+			return nil, errors.New("csdftutorcmd.NewParseOptionsFunc: -puml-exec: names no command")
 		}
 		if flags.NArg() != 1 {
 			return nil, errors.New("csdftutorcmd.NewParseOptionsFunc: exactly one scenario file is required")

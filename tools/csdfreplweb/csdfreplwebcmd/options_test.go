@@ -37,6 +37,10 @@ func TestNewParseOptionsFunc(t *testing.T) {
 			args:    []string{"-puml-exec", `java "x`, "d.puml"},
 			wantErr: true,
 		},
+		"a PlantUML command of no words": {
+			args:    []string{"-puml-exec", "  ", "d.puml"},
+			wantErr: true,
+		},
 		"no diagram": {
 			args:    []string{},
 			wantErr: true,

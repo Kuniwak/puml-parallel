@@ -26,8 +26,9 @@ func TestNewParseOptionsFunc(t *testing.T) {
 			wantExec:   []string{"java", "-jar", "a b.jar", "-pipe", "-tsvg"},
 			wantEngine: "e.wasm.gz",
 		},
-		"no scenario":   {args: []string{}, wantErr: true},
-		"two scenarios": {args: []string{"a.json", "b.json"}, wantErr: true},
+		"a PlantUML command of no words": {args: []string{"-puml-exec", "  ", "s.json"}, wantErr: true},
+		"no scenario":                    {args: []string{}, wantErr: true},
+		"two scenarios":                  {args: []string{"a.json", "b.json"}, wantErr: true},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {

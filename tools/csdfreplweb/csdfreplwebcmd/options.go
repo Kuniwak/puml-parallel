@@ -12,6 +12,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/bmc"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web"
+	csdfglue "github.com/Kuniwak/puml-parallel/v14/csdf/glue"
 	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 )
@@ -216,9 +217,12 @@ Examples:
 		if err != nil {
 			return nil, fmt.Errorf("csdfreplwebcmd.NewParseOptionsFunc: %w", err)
 		}
-		argv, err := SplitCommandLine(*pumlExec)
+		argv, err := csdfglue.SplitCommand(*pumlExec)
 		if err != nil {
 			return nil, fmt.Errorf("csdfreplwebcmd.NewParseOptionsFunc: -puml-exec: %w", err)
+		}
+		if len(argv) == 0 {
+			return nil, errors.New("csdfreplwebcmd.NewParseOptionsFunc: -puml-exec: names no command")
 		}
 		if flags.NArg() != 1 {
 			return nil, errors.New("csdfreplwebcmd.NewParseOptionsFunc: exactly one CSDF file is required")
