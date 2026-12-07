@@ -160,14 +160,11 @@ func refusedEvents(field string) ([]string, error) {
 	return events, nil
 }
 
-// drawnEnd is the target of an end edge as a diagram draws it.
-const drawnEnd = "[*]"
-
 // notEndSpelling refuses [*], the target of an end edge, as an event: the
 // event of termination is ✓ (lts.Tick).
 func notEndSpelling(event string) error {
-	if event == drawnEnd {
-		return fmt.Errorf("%q is no event: termination is %q", drawnEnd, lts.Tick)
+	if event == core.Pseudo {
+		return fmt.Errorf("%q is no event: termination is %q", core.Pseudo, lts.Tick)
 	}
 	return nil
 }

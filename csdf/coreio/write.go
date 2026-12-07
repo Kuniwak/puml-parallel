@@ -74,7 +74,7 @@ func writeBody(b *strings.Builder, d *core.Diagram, gloss func(i int, e core.Edg
 		}
 	}
 	for _, e := range d.Ends {
-		b.WriteString(e.Src + " --> [*]\n")
+		b.WriteString(e.Src + " --> " + core.Pseudo + "\n")
 	}
 	for _, a := range d.Assumes {
 		fmt.Fprintf(b, "note as %s\n  %s\nend note\n", a.ID, noteLine("assume "+a.Text))
@@ -196,7 +196,7 @@ func writeFamily(b *strings.Builder, d *core.Diagram, f core.FamilyStates, s str
 		fmt.Fprintf(b, "    state %s as %s\n", name, ls)
 		writeVars(b, "    ", local, ls)
 	}
-	fmt.Fprintf(b, "    [*] --> %s\n  }\n", f.Init)
+	fmt.Fprintf(b, "    %s --> %s\n  }\n", core.Pseudo, f.Init)
 	return nil
 }
 
@@ -218,7 +218,7 @@ func writeStart(b *strings.Builder, init string, post clause.And) error {
 	if err != nil {
 		return fmt.Errorf("the start edge: %w", err)
 	}
-	b.WriteString("[*] --> " + init + labelled(text) + "\n")
+	b.WriteString(core.Pseudo + " --> " + init + labelled(text) + "\n")
 	return nil
 }
 

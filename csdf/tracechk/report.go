@@ -457,7 +457,7 @@ func writePathTable(sb *strings.Builder, d *core.Diagram, path Path) error {
 	if err != nil {
 		return err
 	}
-	fmt.Fprintf(sb, "| 0 | (start) | `[*] --> %s`%s |  | %s |\n", d.Init, line(d.InitLine), post)
+	fmt.Fprintf(sb, "| 0 | (start) | `%s --> %s`%s |  | %s |\n", core.Pseudo, d.Init, line(d.InitLine), post)
 	for i, e := range path {
 		row, err := edgeCells(e)
 		if err != nil {
@@ -490,7 +490,7 @@ func edgeCells(e core.Edge) (string, error) {
 	}
 	dst := e.Dst
 	if terminates(e) {
-		dst = drawnEnd
+		dst = core.Pseudo
 	}
 	return fmt.Sprintf("`%s --> %s`%s | %s | %s", e.Src, dst, line(e.Line), guard, post), nil
 }

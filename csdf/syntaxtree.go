@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 )
 
 // The concrete syntax tree of a diagram (docs/SYNTAX.md, docs/PROMOTION.md):
@@ -255,11 +256,11 @@ type Label struct {
 func LabelOf(e Element) (Label, bool) {
 	switch e := e.(type) {
 	case *StartEdgeSyntax:
-		return Label{Name: "edge [*] --> " + e.Dst, Line: e.Line, EndLine: e.EndLine, Segments: e.Segments}, true
+		return Label{Name: "edge " + core.Pseudo + " --> " + e.Dst, Line: e.Line, EndLine: e.EndLine, Segments: e.Segments}, true
 	case *EdgeSyntax:
 		return Label{Name: "edge " + e.Src + " --> " + e.Dst, Line: e.Line, EndLine: e.EndLine, Segments: e.Segments, HasEvent: true}, true
 	case *EndEdgeSyntax:
-		return Label{Name: "edge " + e.Src + " --> [*]", Line: e.Line, EndLine: e.EndLine, Segments: e.Segments}, true
+		return Label{Name: "edge " + e.Src + " --> " + core.Pseudo, Line: e.Line, EndLine: e.EndLine, Segments: e.Segments}, true
 	case *SyncSyntax:
 		return Label{Name: "sync " + e.Event, Line: e.Line, EndLine: e.EndLine, Segments: e.Segments, HasEvent: true}, true
 	case *ConstrainSyntax:

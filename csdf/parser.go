@@ -9,6 +9,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/ident"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/types"
 	"github.com/Kuniwak/puml-parallel/v14/puml/creole"
@@ -161,7 +162,7 @@ func (p *sourceParser) parseElement() (Element, error) {
 		return p.parseState()
 	case p.peekString("note"):
 		return p.parseNote()
-	case p.peekString("[*]"):
+	case p.peekString(core.Pseudo):
 		return p.parseStartEdge()
 	}
 	isEdge, err := p.isEdge()
@@ -362,8 +363,8 @@ func (p *sourceParser) parseStateName() (string, error) {
 
 func (p *sourceParser) parseStartEdge() (*StartEdgeSyntax, error) {
 	at := p.here()
-	if !p.expectString("[*]") {
-		return nil, fmt.Errorf("csdf.Parser.parseStartEdge: expected '[*]' at line %d, col %d", p.line, p.col)
+	if !p.expectString(core.Pseudo) {
+		return nil, fmt.Errorf("csdf.Parser.parseStartEdge: expected '%s' at line %d, col %d", core.Pseudo, p.line, p.col)
 	}
 	if err := p.skipInlineTrivia(); err != nil {
 		return nil, fmt.Errorf("csdf.Parser.parseStartEdge: %w", err)
@@ -837,7 +838,7 @@ func (p *sourceParser) isEndEdge() (bool, error) {
 	if err := probe.skipInlineTrivia(); err != nil {
 		return false, fmt.Errorf("csdf.Parser.isEndEdge: %w", err)
 	}
-	return probe.peekString("[*]"), nil
+	return probe.peekString(core.Pseudo), nil
 }
 
 func (p *sourceParser) isStateVar() (bool, error) {
@@ -1869,8 +1870,8 @@ func (p *sourceParser) parseEndEdge() (*EndEdgeSyntax, error) {
 		return nil, fmt.Errorf("csdf.Parser.parseEndEdge: %w", err)
 	}
 
-	if !p.expectString("[*]") {
-		return nil, fmt.Errorf("csdf.Parser.parseEndEdge: expected '[*]' at line %d, col %d", p.line, p.col)
+	if !p.expectString(core.Pseudo) {
+		return nil, fmt.Errorf("csdf.Parser.parseEndEdge: expected '%s' at line %d, col %d", core.Pseudo, p.line, p.col)
 	}
 	if err := p.skipInlineTrivia(); err != nil {
 		return nil, fmt.Errorf("csdf.Parser.parseEndEdge: %w", err)

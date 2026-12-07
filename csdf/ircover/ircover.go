@@ -40,10 +40,10 @@ func edgeKey(e core.Edge, i int) cover.Key {
 	return cover.Key{Criterion: CriterionEdge, Item: fmt.Sprintf("%s --> %s : %s%s", e.Src, e.Dst, e.Event.Label(), where(e.Line, i))}
 }
 
-// startKey is the item of the start edge of d, named "[*] --> init" and
+// startKey is the item of the start edge of d, named "[*] --> init" (core.Pseudo) and
 // its line as edgeKey names an edge; a diagram has one start edge.
 func startKey(d *core.Diagram) cover.Key {
-	item := "[*] --> " + d.Init + line(d.InitLine)
+	item := core.Pseudo + " --> " + d.Init + line(d.InitLine)
 	return cover.Key{Criterion: CriterionStartEnd, Item: item}
 }
 
@@ -51,7 +51,7 @@ func startKey(d *core.Diagram) cover.Key {
 // edgeKey names an edge: "src --> [*] (L<n>)", or "src --> [*] (#<i>)" for
 // an end edge no reader read.
 func endKey(e core.End, i int) cover.Key {
-	return cover.Key{Criterion: CriterionStartEnd, Item: e.Src + " --> [*]" + where(e.Line, i)}
+	return cover.Key{Criterion: CriterionStartEnd, Item: e.Src + " --> " + core.Pseudo + where(e.Line, i)}
 }
 
 // where is " (L<n>)", n the line a reader read an edge at, or " (#<i>)",
