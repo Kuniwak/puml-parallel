@@ -113,7 +113,7 @@ func clientOf(glues *LanguageGlues, given GivenGlues, language string) (*glue.Cl
 		return glues.Of(language)
 	}
 	one, err := given.only()
-	if errors.Is(err, errUnnamedOnly) {
+	if errors.Is(err, errModuleOnly) {
 		return glues.startModule()
 	}
 	if err != nil {

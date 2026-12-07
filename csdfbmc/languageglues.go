@@ -88,10 +88,9 @@ func (g *LanguageGlues) start(language string) (*glue.Client, error) {
 	return g.startDefault(language)
 }
 
-// startModule starts the glue of -evaluator-module, or the one given with
-// no language, once, if given.
+// startModule starts the glue of -evaluator-module once, if given.
 func (g *LanguageGlues) startModule() (*glue.Client, error) {
-	command := GlueCommand{Evaluator: g.given.Unnamed, EvaluatorModule: g.given.EvaluatorModule, Python: g.given.Python}
+	command := GlueCommand{EvaluatorModule: g.given.EvaluatorModule, Python: g.given.Python}
 	if !command.Given() || g.moduleTried {
 		return g.module, g.moduleFailed
 	}
@@ -158,27 +157,22 @@ type GivenGlues struct {
 	Evaluators      map[string]string
 	EvaluatorModule string
 	Python          string
-	// Unnamed is a glue given with no language, chosen by the language
-	// its hello reports, as EvaluatorModule is: the -evaluator CMD of a
-	// tool not yet taking LANG=CMD (Alone).
-	Unnamed string
 }
 
-// errUnnamedOnly says the one glue given names no language: the
-// -evaluator-module, or the -evaluator CMD of a tool not yet taking
-// LANG=CMD, until #431.
-var errUnnamedOnly = errors.New("the one glue given names no language")
+// errModuleOnly says the one glue given names no language: the
+// -evaluator-module, until #431.
+var errModuleOnly = errors.New("the one glue given names no language")
 
 // only is the language of the one glue g gives, refusing none or more
 // than one: the glue of a diagram recording no language.
 func (g GivenGlues) only() (string, error) {
-	if len(g.Evaluators) == 1 && g.EvaluatorModule == "" && g.Unnamed == "" {
+	if len(g.Evaluators) == 1 && g.EvaluatorModule == "" {
 		for lang := range g.Evaluators {
 			return lang, nil
 		}
 	}
-	if len(g.Evaluators) == 0 && (g.EvaluatorModule != "" || g.Unnamed != "") {
-		return "", errUnnamedOnly
+	if len(g.Evaluators) == 0 && g.EvaluatorModule != "" {
+		return "", errModuleOnly
 	}
 	if len(g.Evaluators) == 0 {
 		return "", &GlueNotFoundError{Err: errors.New("the diagram records no language, and not one glue is given to read it in: give one glue, or record the language (csdflint -rewrite)")}
@@ -186,40 +180,15 @@ func (g GivenGlues) only() (string, error) {
 	return "", errors.New("the diagram records no language, and more than one glue is given to read it in: give one glue, or record the language (csdflint -rewrite)")
 }
 
-// Only is the one glue g gives, refusing none or more than one: the glue
-// csdfirbmc reads every clause through, until it takes --evaluator
-// LANG=CMD.
-func (g GivenGlues) Only() (GlueCommand, error) {
-	given := len(g.Evaluators)
-	if g.EvaluatorModule != "" {
-		given++
-	}
-	if g.Unnamed != "" {
-		given++
-	}
-	if given != 1 {
-		return GlueCommand{}, fmt.Errorf("%d glues are given, not one", given)
-	}
-	for _, line := range g.Evaluators {
-		return GlueCommand{Evaluator: line}, nil
-	}
-	return GlueCommand{Evaluator: g.Unnamed, EvaluatorModule: g.EvaluatorModule, Python: g.Python}, nil
-}
-
 // Given says whether g gives a glue.
 func (g GivenGlues) Given() bool {
-	return len(g.Evaluators) > 0 || g.EvaluatorModule != "" || g.Unnamed != ""
-}
-
-// Alone are the glues given of c alone.
-func (c GlueCommand) Alone() GivenGlues {
-	return GivenGlues{EvaluatorModule: c.EvaluatorModule, Python: c.Python, Unnamed: c.Evaluator}
+	return len(g.Evaluators) > 0 || g.EvaluatorModule != ""
 }
 
 // covers refuses glues g gives, all named, none of language: a tool
 // reading one diagram of language would use none of them.
 func (g GivenGlues) covers(language string) error {
-	if language == "" || len(g.Evaluators) == 0 || g.EvaluatorModule != "" || g.Unnamed != "" {
+	if language == "" || len(g.Evaluators) == 0 || g.EvaluatorModule != "" {
 		return nil
 	}
 	if _, ok := g.Evaluators[language]; ok {
