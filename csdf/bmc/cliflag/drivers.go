@@ -137,8 +137,10 @@ var randomWalk = ofAnother("csdfirbmc's random walk, which no Go driver provides
 })
 
 // CheckRefusals are csdfirbmc's options the bounded model checker does
-// not take.
-var CheckRefusals = slices.Concat(notYetOf(checkerOptions), notPlanned, []Refusal{cone}, randomWalk)
+// not take, a new slice each call.
+func CheckRefusals() []Refusal {
+	return slices.Concat(notYetOf(checkerOptions), notPlanned, []Refusal{cone}, randomWalk)
+}
 
 // ParseCheck reads the bounded model checker's options.
 func ParseCheck(args []string, stderr io.Writer) (*Common, error) {
@@ -147,7 +149,7 @@ func ParseCheck(args []string, stderr io.Writer) (*Common, error) {
 	err := parse("driver", args, stderr, func(fs *flag.FlagSet) {
 		o.declare(fs)
 		fs.BoolVar(&json, "json", true, "print the report as JSON, the only form the driver prints")
-	}, CheckRefusals)
+	}, CheckRefusals())
 	if err != nil {
 		return nil, err
 	}
@@ -161,10 +163,12 @@ func ParseCheck(args []string, stderr io.Writer) (*Common, error) {
 }
 
 // WitnessRefusals are csdfirbmc's options the witness search does not
-// take.
-var WitnessRefusals = slices.Concat(
-	ofAnother(checker, append([]Refusal{{Name: "json", IsBool: true}}, checkerOptions...)),
-	notPlanned, []Refusal{cone}, randomWalk)
+// take, a new slice each call.
+func WitnessRefusals() []Refusal {
+	return slices.Concat(
+		ofAnother(checker, append([]Refusal{{Name: "json", IsBool: true}}, checkerOptions...)),
+		notPlanned, []Refusal{cone}, randomWalk)
+}
 
 // WitnessOptions are the witness search's: the common options and the
 // directory --witness gives.
@@ -179,7 +183,7 @@ func ParseWitness(args []string, stderr io.Writer) (*WitnessOptions, error) {
 	err := parse("witness", args, stderr, func(fs *flag.FlagSet) {
 		o.declare(fs)
 		fs.StringVar(&o.Dir, "witness", "", "write under this directory, new or empty, a shortest trace covering each edge and each end, as csdftracechk reads a trace")
-	}, WitnessRefusals)
+	}, WitnessRefusals())
 	if err != nil {
 		return nil, err
 	}
