@@ -5,7 +5,7 @@ import { engine, diagramConfig } from "./engine.mts";
 import { waitFor, lineOf } from "./harness.mts";
 
 import "../session.ts";
-const { createSession, nextToAsk, admitsKey } = globalThis.CSDFREPL;
+const { createTurns, createSession, nextToAsk, admitsKey } = globalThis.CSDFREPL;
 
 // silent are hooks that tell nothing.
 const silent: SessionHooks = { describe: () => "", changed() {}, refreshing() {}, moving() {}, admitted() {} };
@@ -27,6 +27,35 @@ async function opened() {
   assert.ok(created.ok, created.ok ? "" : created.error);
   await session.refresh();
   return { session, told };
+}
+
+// Steps taken in turn, the first slower than the second and failing or
+// not: the second starts once the first is done, and the first's caller
+// is told what it did.
+for (const [name, fails] of [
+  ["done", false],
+  ["failed", true],
+] as [string, boolean][]) {
+  test("a step taken in turn starts once the step asked before it has " + name, async () => {
+    // Setup
+    const inTurn = createTurns();
+    const told: string[] = [];
+    const step = (name: string, ms: number, fails: boolean) => inTurn(async () => {
+      told.push(name + " starts");
+      await new Promise((resolve) => setTimeout(resolve, ms));
+      told.push(name + " ends");
+      if (fails) throw new Error(name + " failed");
+    });
+
+    // Execute
+    const first = step("first", 20, fails)().then(() => "done", (e: Error) => e.message);
+    const second = step("second", 0, false)();
+
+    // Assert
+    await second;
+    assert.deepEqual(told, ["first starts", "first ends", "second starts", "second ends"]);
+    assert.equal(await first, fails ? "first failed" : "done");
+  });
 }
 
 const eventsOf = (session: Session) => session.state.view!.transitions!.map((tr) => tr.event);
@@ -70,17 +99,29 @@ test("the path to the current entry is the file csdfrepl -replay walks", async (
   });
 });
 
-test("going back jumps to the entry before, which the path then ends at", async () => {
-  const { session } = await opened();
-  await session.enterValues(['["cola"]']);
-  await session.choose(transition(session, "insert?coin"));
-  await session.enterValues(['["cola"]', '["c1"]']);
-  await session.goBack();
-  assert.equal(session.state.view!.state!.state_id, "vmIdle");
-  assert.deepEqual(session.chainOf(session.state.current), [2]);
-  assert.equal(session.originOf(session.state.current), 0);
-  assert.equal(session.canGoToStart(), false);
-});
+// When going back is asked: after the values of the step are taken, or
+// while the engine is still taking them.
+for (const [when, enter] of [
+  ["after the values of the step are taken", async (session: Session, texts: string[]) => { await session.enterValues(texts); }],
+  ["while the values of the step are being taken", async (session: Session, texts: string[]) => { void session.enterValues(texts); }],
+] as [string, (session: Session, texts: string[]) => Promise<void>][]) {
+  test("going back " + when + " jumps to the entry before, which the path then ends at", async () => {
+    // Setup
+    const { session } = await opened();
+    await session.enterValues(['["cola"]']);
+    await session.choose(transition(session, "insert?coin"));
+
+    // Execute
+    await enter(session, ['["cola"]', '["c1"]']);
+    await session.goBack();
+
+    // Assert
+    assert.equal(session.state.view!.state!.state_id, "vmIdle");
+    assert.deepEqual(session.chainOf(session.state.current), [2]);
+    assert.equal(session.originOf(session.state.current), 0);
+    assert.equal(session.canGoToStart(), false);
+  });
+}
 
 test("values the engine refuses are kept as the error, told as a change", async () => {
   const { session, told } = await opened();

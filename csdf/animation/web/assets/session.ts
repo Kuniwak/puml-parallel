@@ -88,7 +88,11 @@ interface Session {
   fail(text: string): void;
 }
 
+// InTurn makes of step a step taken in turn (createTurns).
+type InTurn = <A extends unknown[]>(step: (...args: A) => Promise<void>) => (...args: A) => Promise<void>;
+
 interface CsdfRepl {
+  createTurns(): InTurn;
   createSession(hooks: SessionHooks): Session;
   nextToAsk(v: View, admits: Map<string, Admits>, first: string[]): Transition | undefined;
   admitsKey(s: EngineState | undefined, index: number): string;
@@ -112,6 +116,19 @@ interface CsdfRepl {
     const unanswered = (v.transitions || []).filter((tr) => !admits.has(admitsKey(v.state, tr.index)));
     const shown = first.map((k) => unanswered.find((tr) => admitsKey(v.state, tr.index) === k)).find((tr) => tr);
     return shown || unanswered[0];
+  }
+
+  // createTurns makes inTurn, which makes of step a step taken in turn:
+  // once every step inTurn made that was asked before it is done, whether
+  // it failed or not. A step taken in turn fails as step does.
+  function createTurns(): InTurn {
+    // last is the step last asked, which the next waits for.
+    let last: Promise<void> = Promise.resolve();
+    return (step) => (...args) => {
+      const taken = last.then(() => step(...args));
+      last = taken.catch(() => {});
+      return taken;
+    };
   }
 
   // createSession makes the session state of an animator, whose steps
@@ -380,12 +397,21 @@ interface CsdfRepl {
       await refresh();
     }
 
+    // The steps are taken in turn, so that each reads the session as the
+    // steps asked before it leave it: going back clicked while the values
+    // entered are taken goes back from the step they take. refresh, which
+    // only reads the engine, is not a step: the steps call it, and the page
+    // calls it once to start, before it offers any step.
+    const inTurn = createTurns();
     return {
-      state, open, reset, refresh, askFirst, admitsOf, admitsNone, choose, enterValues, cancelChoice, finish, jump, goBack, goToStart,
+      state, open, reset: inTurn(reset), refresh, askFirst, admitsOf, admitsNone,
+      choose: inTurn(choose), enterValues: inTurn(enterValues), cancelChoice: inTurn(cancelChoice), finish: inTurn(finish),
+      jump: inTurn(jump), goBack: inTurn(goBack), goToStart: inTurn(goToStart),
       canGoToStart, canGoBack, chainOf, originOf, pathReport, fail,
     };
   }
 
+  ns.createTurns = createTurns;
   ns.createSession = createSession;
   ns.nextToAsk = nextToAsk;
   ns.admitsKey = admitsKey;

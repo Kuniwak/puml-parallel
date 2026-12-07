@@ -75,9 +75,26 @@ class Page {
 
   async details() { await this.click(this.byId("tab-details")); }
 
+  // insertCoin, on a page of the vending machine or of its formal twin,
+  // starts with cola in the machine, in the details tab, and chooses to
+  // insert a coin, waiting for the boxes of the values it leads to.
+  async insertCoin() {
+    await this.details();
+    await this.enter('["cola"]');
+    await this.ready(2);
+    await this.click(this.choice("insert"));
+    await this.asking("availableProducts", "coins");
+  }
+
   // enter types texts into the boxes of the value form and continues: into
   // a box of text, or as JSON into the editor of a known shape.
   async enter(...texts: string[]) {
+    this.submit(...texts);
+    await settle();
+  }
+
+  // submit is enter without letting the page finish what it starts.
+  submit(...texts: string[]) {
     texts.forEach((text, i) => {
       const box = this.byId("value-" + i);
       if (box.matches("input")) { (box as HTMLInputElement).value = text; return; }
@@ -85,7 +102,7 @@ class Page {
       json.value = text;
       json.dispatchEvent(new this.window.Event("input"));
     });
-    await this.click(one(this.doc, "[data-part=controls] form button[type=submit]"));
+    one(this.doc, "[data-part=controls] form button[type=submit]").click();
   }
 }
 
@@ -116,11 +133,7 @@ test("the start values lead to the events out of the start state, marked on the 
 
 test("a transition chosen asks the values of the state it goes to", async () => {
   const page = await Page.open(...VENDING);
-  await page.details();
-  await page.enter('["cola"]');
-  await page.ready(2);
-  await page.click(page.choice("insert"));
-  await page.asking("availableProducts", "coins");
+  await page.insertCoin();
   assert.deepEqual(page.labels(), ["availableProducts", "coins"]);
   assert.deepEqual(page.marked("csdf-pending"), ["vmCoinsInserted"]);
   await page.enter('["cola"]', '["c1"]');
@@ -132,11 +145,7 @@ test("a transition chosen asks the values of the state it goes to", async () => 
 
 test("back goes to the state before the last step, and to the start from further on", async () => {
   const page = await Page.open(...VENDING);
-  await page.details();
-  await page.enter('["cola"]');
-  await page.ready(2);
-  await page.click(page.choice("insert"));
-  await page.asking("availableProducts", "coins");
+  await page.insertCoin();
   await page.enter('["cola"]', '["c1"]');
   await page.at("vmCoinsInserted");
   await page.click(page.choice("showPurchasable"));
@@ -151,13 +160,29 @@ test("back goes to the state before the last step, and to the start from further
   assert.equal((page.byId("to-start") as HTMLButtonElement).disabled, true);
 });
 
+test("back clicked while the values entered are being taken goes back from the step they take", async () => {
+  // Setup
+  const page = await Page.open(...VENDING);
+  await page.insertCoin();
+
+  // Execute
+  // Clicked without settling, so that back is clicked before the engine
+  // has taken the values.
+  page.submit('["cola"]', '["c1"]');
+  await page.click(page.byId("back"));
+
+  // Assert
+  await page.at("vmIdle");
+  await page.ready(2);
+  // The step was taken, then gone back from: its state is visited.
+  assert.deepEqual(page.marked("csdf-visited-state"), ["vmIdle", "vmCoinsInserted"]);
+  assert.deepEqual(page.historyHeads(), ["StartstatevmIdleYou are here"]);
+  assert.equal((page.byId("to-start") as HTMLButtonElement).disabled, true);
+});
+
 test("choosing something else drops the transition chosen", async () => {
   const page = await Page.open(...VENDING);
-  await page.details();
-  await page.enter('["cola"]');
-  await page.ready(2);
-  await page.click(page.choice("insert"));
-  await page.asking("availableProducts", "coins");
+  await page.insertCoin();
   await page.click(all(page.doc, "[data-part=controls] button").find((b) => b.textContent === "Choose something else")!);
   await page.ready(2);
   assert.deepEqual(page.marked("csdf-current"), ["vmIdle"]);
@@ -166,11 +191,7 @@ test("choosing something else drops the transition chosen", async () => {
 
 test("clicking a step of the history jumps back to it", async () => {
   const page = await Page.open(...VENDING);
-  await page.details();
-  await page.enter('["cola"]');
-  await page.ready(2);
-  await page.click(page.choice("insert"));
-  await page.asking("availableProducts", "coins");
+  await page.insertCoin();
   await page.enter('["cola"]', '["c1"]');
   await page.at("vmCoinsInserted");
   await page.click(one(page.doc, "[data-part=history] > li"));
@@ -398,11 +419,7 @@ test("an ∃ of a prose clause is shown by its head, its body's conjuncts indent
 
 test("a value of a type whose values are known is picked from a list", async () => {
   const page = await Page.open(...TWIN);
-  await page.details();
-  await page.enter('["cola"]');
-  await page.ready(2);
-  await page.click(page.choice("insert"));
-  await page.asking("availableProducts", "coins");
+  await page.insertCoin();
   await page.enter('["cola"]', "[50]");
   await page.offering("showPurchasable");
   await page.click(page.choice("showPurchasable"));
