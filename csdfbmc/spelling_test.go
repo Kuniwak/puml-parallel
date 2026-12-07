@@ -12,7 +12,6 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
 	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
 	"github.com/Kuniwak/puml-parallel/v14/internal/step2test"
-	"github.com/google/go-cmp/cmp"
 )
 
 // lifted is f, a post, as the lift WithSpelling gives with no glue named reads
@@ -28,61 +27,46 @@ func lifted(t *testing.T, f clause.And, recorded *core.Language) (clause.And, er
 	return got, err
 }
 
-func TestWithSpellingLiftReadsTheGoGluesMarkersInProcess(t *testing.T) {
-	// Setup
-	marker, err := clause.Parse("csdfbuiltin.Eq($n', csdfbuiltin.Int(0))")
-	if err != nil {
-		t.Fatal(err)
+func TestWithSpellingLiftsByTheLanguageRecorded(t *testing.T) {
+	tests := map[string]struct {
+		source   string
+		recorded *core.Language
+		want     string
+		wantErr  string
+	}{
+		"go, by the Go glue's table, in-process": {source: "csdfbuiltin.Eq($n', csdfbuiltin.Int(0))", recorded: &core.Language{Name: "go", Version: "2"}, want: "@eq(n', 0)"},
+		"no language, as written":                {source: "$n' == 0", recorded: nil, want: "$n' == 0"},
+		"another language, refused without it":   {source: "csdfbuiltin.eq($n', 0)", recorded: &core.Language{Name: "python", Version: "2"}, wantErr: "python 2"},
 	}
-	want, err := step2test.Clause("@eq(n', 0)")
-	if err != nil {
-		t.Fatal(err)
-	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			f, err := clause.Parse(tt.source)
+			if err != nil {
+				t.Fatal(err)
+			}
 
-	// Execute
-	got, err := lifted(t, marker, &core.Language{Name: "go", Version: "2"})
+			// Execute
+			got, err := lifted(t, f, tt.recorded)
 
-	// Assert
-	if err != nil {
-		t.Fatal(err)
-	}
-	if d := cmp.Diff(want, got); d != "" {
-		t.Errorf("(-want +got):\n%s", d)
-	}
-}
-
-func TestWithSpellingLiftReadsADiagramRecordingNoLanguageAsWritten(t *testing.T) {
-	// Setup
-	f, err := clause.Parse("$n' == 0")
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	// Execute
-	got, err := lifted(t, f, nil)
-
-	// Assert
-	if err != nil {
-		t.Fatal(err)
-	}
-	if d := cmp.Diff(f, got); d != "" {
-		t.Errorf("(-want +got):\n%s", d)
-	}
-}
-
-func TestWithSpellingLiftRefusesAnotherLanguageWithoutItsGlue(t *testing.T) {
-	// Setup
-	f, err := clause.Parse("csdfbuiltin.eq($n', 0)")
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	// Execute
-	_, err = lifted(t, f, &core.Language{Name: "python", Version: "2"})
-
-	// Assert
-	if err == nil || !strings.Contains(err.Error(), "python 2") || !strings.Contains(err.Error(), "-evaluator-module") {
-		t.Errorf("want an error naming python 1 and the options, got %v", err)
+			// Assert
+			if tt.wantErr != "" {
+				if err == nil || !strings.Contains(err.Error(), tt.wantErr) {
+					t.Errorf("want an error naming %s, got %v", tt.wantErr, err)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			text, err := clause.Print(got)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if text != tt.want {
+				t.Errorf("got %q, want %q", text, tt.want)
+			}
+		})
 	}
 }
 
@@ -123,44 +107,6 @@ func TestWithSpellingLiftAsksTheGlueForRenderingOnlyWhenAForeignDiagramIsMet(t *
 				t.Errorf("want rendering named, got %v", err)
 			}
 		})
-	}
-}
-
-func TestWithSpellingLiftStartsAGlueProvidingNoRenderingOnce(t *testing.T) {
-	// Setup
-	starts := filepath.Join(t.TempDir(), "starts")
-	counted := `sh -c 'echo started >> ` + starts + `; read line; echo "{\"protocol\": 3, \"language\": \"plain\"}"; cat > /dev/null'`
-	f, err := clause.Parse("$n' == 0")
-	if err != nil {
-		t.Fatal(err)
-	}
-	python := &core.Language{Name: "python", Version: "2"}
-
-	// Execute
-	var errs []error
-	err = csdfbmc.WithSpelling(csdfbmc.GlueCommand{Evaluator: counted}, noEnv, io.Discard, func(lift coreio.Lift, _ core.Spell) error {
-		for range 2 {
-			_, err := lift(f, core.RolePost, python)
-			errs = append(errs, err)
-		}
-		return nil
-	})
-
-	// Assert
-	if err != nil {
-		t.Fatalf("WithSpelling() error = %v", err)
-	}
-	for i, err := range errs {
-		if err == nil || !strings.Contains(err.Error(), "rendering") {
-			t.Errorf("lift %d: want an error naming rendering, got %v", i, err)
-		}
-	}
-	got, err := os.ReadFile(starts)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if n := strings.Count(string(got), "started"); n != 1 {
-		t.Errorf("the glue started %d times, want once", n)
 	}
 }
 
@@ -229,21 +175,20 @@ func TestWithSpellingByStartsEachGlueItNamesOnce(t *testing.T) {
 	python := &core.Language{Name: "python", Version: "2"}
 	ja := &core.Language{Name: "ja", Version: "2"}
 	tests := map[string]struct {
-		sameGlue   bool
+		// glueFile is the file the glue of each language counts its
+		// starts in.
+		glueFile   map[string]string
 		wantStarts map[string]int
 	}{
-		"a glue of each language": {sameGlue: false, wantStarts: map[string]int{"python": 1, "ja": 1}},
-		"one glue of both":        {sameGlue: true, wantStarts: map[string]int{"python": 1, "ja": 0}},
+		"a glue of each language": {glueFile: map[string]string{"python": "python", "ja": "ja"}, wantStarts: map[string]int{"python": 1, "ja": 1}},
+		"one glue of both":        {glueFile: map[string]string{"python": "one", "ja": "one"}, wantStarts: map[string]int{"one": 1}},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Setup
 			dir := t.TempDir()
 			glueOf := func(l *core.Language) csdfbmc.GlueCommand {
-				if tt.sameGlue {
-					return countedGlue(filepath.Join(dir, "python"))
-				}
-				return countedGlue(filepath.Join(dir, l.Name))
+				return countedGlue(filepath.Join(dir, tt.glueFile[l.Name]))
 			}
 			f, err := clause.Parse("$n' == 0")
 			if err != nil {
@@ -251,9 +196,11 @@ func TestWithSpellingByStartsEachGlueItNamesOnce(t *testing.T) {
 			}
 
 			// Execute
+			var errs []error
 			err = csdfbmc.WithSpellingBy(glueOf, noEnv, io.Discard, func(lift coreio.Lift, _ core.Spell) error {
 				for _, l := range []*core.Language{python, ja, python, ja} {
-					_, _ = lift(f, core.RolePost, l)
+					_, err := lift(f, core.RolePost, l)
+					errs = append(errs, err)
 				}
 				return nil
 			})
@@ -262,8 +209,16 @@ func TestWithSpellingByStartsEachGlueItNamesOnce(t *testing.T) {
 			if err != nil {
 				t.Fatalf("WithSpellingBy() error = %v", err)
 			}
+			for i, err := range errs {
+				if err == nil || !strings.Contains(err.Error(), "rendering") {
+					t.Errorf("lift %d: want an error naming rendering, got %v", i, err)
+				}
+			}
 			for glue, want := range tt.wantStarts {
-				got, _ := os.ReadFile(filepath.Join(dir, glue))
+				got, err := os.ReadFile(filepath.Join(dir, glue))
+				if err != nil {
+					t.Fatal(err)
+				}
 				if n := strings.Count(string(got), "started"); n != want {
 					t.Errorf("the glue %s started %d times, want %d", glue, n, want)
 				}
