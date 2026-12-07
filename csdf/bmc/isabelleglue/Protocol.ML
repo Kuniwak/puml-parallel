@@ -53,6 +53,17 @@ fun field r name =
     SOME v => v
   | NONE => raise Malformed ("a request " ^ repr (the_default Null (get r "op")) ^ " carries " ^ repr (Str name)));
 
+(* The context atoms are read in: Main's, built at the first atom read. *)
+val context =
+  let val ctxt = Unsynchronized.ref NONE in
+    fn () =>
+      (case ! ctxt of
+        SOME c => c
+      | NONE =>
+          let val c = Proof_Context.init_global (Theory.begin_theory ("Csdf_Glue", Position.none) [Thy_Info.get_theory "Main"])
+          in ctxt := SOME c; c end)
+  end;
+
 fun error msg = Dict [("error", Str msg)];
 
 fun strings (List vs) = map (fn Str s => s | v => raise Malformed ("not a text: " ^ repr v)) vs
@@ -97,6 +108,9 @@ fun handle_request (s: session) r =
         (case op_ of
           Str "define" => define r
         | Str "prelude" => Dict [("text", Str (#prelude s))]
+        | Str "lift" =>
+            (Dict [("lifted", Csdf_Markers.lift (context ()) (#constructs s) (field r "atom"))]
+              handle Csdf_Markers.Refused msg => error msg)
         | Str "render" =>
             (Dict [("atom", Csdf_Markers.render (#constructs s) (field r "form") (field r "primed"))]
               handle Csdf_Markers.Refused msg => error ("ValueError: " ^ msg))

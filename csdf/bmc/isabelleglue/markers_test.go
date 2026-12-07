@@ -35,3 +35,17 @@ func TestTheIsabelleGlueRendersAFormAsThePythonGlueDoes(t *testing.T) {
 		gluetest.AssertSameLines(t, requests, asErrors(got), asErrors(gluetest.Read(t, answers)))
 	})
 }
+
+func TestTheIsabelleGlueLiftsAnAtomAsThePythonGlueDoes(t *testing.T) {
+	dir := "testdata/lift"
+	requests := filepath.Join(dir, "lift.jsonl")
+	answers := filepath.Join(dir, "lift.answers")
+	t.Run("python", func(t *testing.T) {
+		got := gluetest.Answers(t, gluetest.Python(t, "csdfbmc.prover_glue", "isabelle"), requests)
+		gluetest.AssertSameLines(t, requests, got, gluetest.Golden(t, answers, *update, got))
+	})
+	t.Run("isabelle", func(t *testing.T) {
+		got := gluetest.Answers(t, exec.Command(isabellegluetest.Glue(t)), requests)
+		gluetest.AssertSameLines(t, requests, asErrors(got), asErrors(gluetest.Read(t, answers)))
+	})
+}

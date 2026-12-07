@@ -219,13 +219,44 @@ fun quote s =
       | esc c = if Char.ord c < 0x20 then "\\u" ^ hex4 (Char.ord c) else String.str c;
   in "\"" ^ String.translate esc s ^ "\"" end;
 
+(* Python's repr of a finite float: the fewest significant digits that read
+   back as it, written positionally when its exponent is from -4 to 15,
+   else as d.ddde+XX. *)
+fun float_repr r =
+  if Real.== (r, 0.0) then (if Real.signBit r then "-0.0" else "0.0")
+  else
+    let
+      fun sci p = Real.fmt (StringCvt.SCI (SOME p)) (Real.abs r);
+      fun shortest p = if p >= 16 orelse (case Real.fromString (sci p) of SOME x => Real.== (x, Real.abs r) | NONE => false) then sci p else shortest (p + 1);
+      val s = shortest 0;
+      val (mant, e) = (case String.fields (fn c => c = #"E") s of [m, e] => (m, e) | _ => (s, "0"));
+      val e = the (Int.fromString e);
+      val digits = String.translate (fn #"." => "" | c => String.str c) mant;
+      val digits = (case String.explode digits of
+          [] => "0"
+        | ds => String.implode (rev (case rev ds of xs => let fun trim (#"0" :: (ys as _ :: _)) = trim ys | trim ys = ys in trim xs end)));
+      val n = size digits;
+      val sign = if r < 0.0 then "-" else "";
+      val body =
+        if e >= ~4 andalso e < 16 then
+          if e >= n - 1 then digits ^ StringCvt.padLeft #"0" (e - n + 1) "" ^ ".0"
+          else if e >= 0 then String.substring (digits, 0, e + 1) ^ "." ^ String.extract (digits, e + 1, NONE)
+          else "0." ^ StringCvt.padLeft #"0" (~ e - 1) "" ^ digits
+        else
+          (if n = 1 then digits else String.substring (digits, 0, 1) ^ "." ^ String.extract (digits, 1, NONE)) ^
+          "e" ^ (if e < 0 then "-" else "+") ^ StringCvt.padLeft #"0" 2 (Int.toString (abs e));
+    in sign ^ body end;
+
 fun int_string i = if i < 0 then "-" ^ IntInf.toString (~ i) else IntInf.toString i;
 
 fun dumps Null = "null"
   | dumps (Bool true) = "true"
   | dumps (Bool false) = "false"
   | dumps (Int i) = int_string i
-  | dumps (Float r) = Real.toString r (* replaced by Python's repr in a later step *)
+  | dumps (Float r) =
+      if Real.isNan r then "NaN"
+      else if Real.isFinite r then float_repr r
+      else if r > 0.0 then "Infinity" else "-Infinity"
   | dumps (Str s) = quote s
   | dumps (List vs) = "[" ^ space_implode ", " (map dumps vs) ^ "]"
   | dumps (Dict kvs) = "{" ^ space_implode ", " (map (fn (k, v) => quote k ^ ": " ^ dumps v) kvs) ^ "}";
