@@ -6,12 +6,13 @@ import (
 )
 
 // ReadTreeDiagram is the diagram tree writes, its clauses read lifted by
-// lift: a plain diagram lowered (Lower), a global one (docs/PROMOTION.md)
-// with each !include read by include, as the edges it writes itself, its
-// start edge's line among them (ReadPromotionTree).
-func ReadTreeDiagram(tree *csdf.SyntaxTree, include Include, lift Lift) (*core.Diagram, error) {
+// lift: a plain diagram lowered for a reader accepting the post modes
+// accept (LowerAccepting), a global one (docs/PROMOTION.md) with each
+// !include read by include, as the edges it writes itself, its start
+// edge's line among them (ReadPromotionTree).
+func ReadTreeDiagram(tree *csdf.SyntaxTree, include Include, lift Lift, accept core.PostModes) (*core.Diagram, error) {
 	if !csdf.HoldsDirectives(tree.Body) {
-		return Lower(tree, lift)
+		return LowerAccepting(tree, lift, accept)
 	}
 	resolved, err := ResolveIncludes(tree, include)
 	if err != nil {

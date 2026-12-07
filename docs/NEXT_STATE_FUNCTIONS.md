@@ -18,7 +18,9 @@ refusals of Input functions; the `CSDF-POST-MODE` line in predicate
 mode, which a tool writes only when its output holds `@inputs`; the
 helper enumerating a type, `TypeValues("T")` of the Go glue and
 `type_values("T")` of the Python glue; and the reading of a diagram in
-next-state-func mode by csdflint (csdflint, the rules of today).
+next-state-func mode by csdflint (csdflint, the rules of today) and by
+csdfdecorate, which prints a post as written and an omitted post as the
+variables of its target kept.
 
 Not yet, in the order of Consequences (Order of implementation):
 everything else here. The resolution of a directive against its option

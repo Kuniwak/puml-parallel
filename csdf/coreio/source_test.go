@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
 )
 
@@ -59,7 +60,7 @@ func TestReadTreeDiagram(t *testing.T) {
 			}
 
 			// Execute
-			d, err := coreio.ReadTreeDiagram(tree, include, coreio.NoLift)
+			d, err := coreio.ReadTreeDiagram(tree, include, coreio.NoLift, core.PredicatePostModes)
 
 			// Assert
 			if err != nil {

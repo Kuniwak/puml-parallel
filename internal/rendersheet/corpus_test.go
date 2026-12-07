@@ -1,12 +1,16 @@
 package rendersheet
 
 import (
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
+	"github.com/Kuniwak/puml-parallel/v14/csdf"
 	"github.com/Kuniwak/puml-parallel/v14/internal/pythontest"
 	"github.com/Kuniwak/puml-parallel/v14/puml/layout"
 	"github.com/Kuniwak/puml-parallel/v14/puml/state"
+	"github.com/google/go-cmp/cmp"
 )
 
 func collect(t *testing.T) []Entry {
@@ -45,18 +49,60 @@ func TestEveryDiagramIsDrawnWithoutAFault(t *testing.T) {
 	}
 }
 
-// TestADiagramRecordingPythonIsDecoratedThroughItsGlue decorates a diagram
-// recording the language python through the Python glue, as one recording
-// go is decorated by the Go glue's table, rather than refusing it.
-func TestADiagramRecordingPythonIsDecoratedThroughItsGlue(t *testing.T) {
+// TestDecoratedEntriesDecorateEachRepresentation decorates a diagram once,
+// through the glue of its language, and one declaring representations
+// once in each, as csdfswitch prints it, rather than refusing it.
+func TestDecoratedEntriesDecorateEachRepresentation(t *testing.T) {
+	tests := map[string]struct {
+		path, lang   string
+		wantVariants []string
+	}{
+		"a diagram recording python, once":             {path: "examples/csdfirbmc/vending_stock_formal.puml", lang: "en", wantVariants: []string{"decorated, en"}},
+		"a diagram declaring representations, in each": {path: "examples/csdfswitch/vending_machine.puml", lang: "ja", wantVariants: []string{"decorated, ja, en", "decorated, ja, ja", "decorated, ja, go", "decorated, ja, lean"}},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			pythontest.Require(t)
+
+			// Execute
+			entries := decoratedEntries(filepath.Join("../..", tt.path), tt.path, tt.lang, t.TempDir())
+
+			// Assert
+			var variants []string
+			for _, e := range entries {
+				variants = append(variants, e.Variant)
+				if e.Refused != nil {
+					t.Errorf("%s: refused: %v", e.Name(), e.Refused)
+				}
+			}
+			if d := cmp.Diff(tt.wantVariants, variants); d != "" {
+				t.Errorf("variants (-want +got):\n%s", d)
+			}
+		})
+	}
+}
+
+// TestDecoratedEntriesRefuseADiagramWhoseRepresentationsCannotBeRead
+// refuses a diagram whose CSDF-REPRESENTATIONS line cannot be read for
+// that reason, not as a diagram declaring none.
+func TestDecoratedEntriesRefuseADiagramWhoseRepresentationsCannotBeRead(t *testing.T) {
 	// Setup
-	pythontest.Require(t)
+	path := filepath.Join(t.TempDir(), "d.puml")
+	src := "@startuml\n' CSDF-REPRESENTATIONS ja ja\nstate \"S\" as s\n[*] --> s\n@enduml\n"
+	if err := os.WriteFile(path, []byte(src), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	_, want := csdf.ParseRepresentations(path, src)
+	if want == nil {
+		t.Fatal("csdf.ParseRepresentations read the representations; the test needs a line it refuses")
+	}
 
 	// Execute
-	_, err := decorate("../../examples/csdfirbmc/vending_stock_formal.puml", "en", t.TempDir())
+	entries := decoratedEntries(path, "d.puml", "ja", t.TempDir())
 
 	// Assert
-	if err != nil {
-		t.Errorf("decorate() error = %v, want none", err)
+	if len(entries) != 1 || entries[0].Variant != "decorated, ja" || entries[0].Refused == nil || entries[0].Refused.Error() != want.Error() {
+		t.Errorf("entries = %+v, want one decorated, ja refused by %v", entries, want)
 	}
 }
