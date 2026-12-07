@@ -1,6 +1,7 @@
 package tools
 
 import (
+	"errors"
 	"flag"
 	"fmt"
 	"strings"
@@ -46,10 +47,28 @@ func WithLift(g csdfbmc.GlueCommand, inout *cli.ProcInout, f func(coreio.Lift) e
 
 // WithSpelling runs f as WithLift does, with the spell that writes a
 // clause lifted so back as its diagram spells it, through the same glue
-// (csdfbmc.WithSpelling); a *rendering.Error ends the tool with exit 2.
+// (csdfbmc.WithSpelling); a *rendering.Error ends the tool with exit 2,
+// naming the options that give a glue when none is given.
 func WithSpelling(g csdfbmc.GlueCommand, inout *cli.ProcInout, f func(coreio.Lift, core.Spell) error) error {
-	return renderingExit(csdfbmc.WithSpelling(g, inout.Env, inout.Stderr, f))
+	err := csdfbmc.WithSpelling(g, inout.Env, inout.Stderr, f)
+	if noGlue := (*csdfbmc.NoGlueError)(nil); errors.As(err, &noGlue) {
+		err = noGlueOptionsError{noGlue: noGlue, err: err}
+	}
+	return renderingExit(err)
 }
+
+// noGlueOptionsError names the options that give the glue a diagram's
+// language needs, when none is given.
+type noGlueOptionsError struct {
+	noGlue *csdfbmc.NoGlueError
+	err    error
+}
+
+func (e noGlueOptionsError) Error() string {
+	return e.noGlue.Error() + ": give -evaluator or -evaluator-module"
+}
+func (e noGlueOptionsError) Unwrap() error { return e.err }
+func (noGlueOptionsError) UserFacing()     {}
 
 // ReadBytesLifted is the diagram in raw as coreio.ReadBytes reads it, its
 // markers lifted as WithLift lifts them through the glue g names.

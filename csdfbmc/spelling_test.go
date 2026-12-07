@@ -131,7 +131,7 @@ func TestWithSpellingWritesAConstructBackByTheLanguageRecorded(t *testing.T) {
 	}{
 		"go, by the Go glue's table":           {recorded: &core.Language{Name: "go", Version: "2"}, want: "csdfbuiltin.Eq($n', $n)"},
 		"no language, as it is":                {recorded: nil, want: "@eq(n', n)"},
-		"another language, refused without it": {recorded: &core.Language{Name: "python", Version: "2"}, wantErr: "-evaluator-module"},
+		"another language, refused without it": {recorded: &core.Language{Name: "python", Version: "2"}, wantErr: "python 2"},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {

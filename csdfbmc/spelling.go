@@ -53,6 +53,14 @@ func WithSpellingBy(glueOf GlueOf, env func(string) string, stderr io.Writer, f 
 	return errors.Join(err, glues.close())
 }
 
+// NoGlueError refuses a diagram recording Language, other than go, whose
+// markers only its glue reads, when no glue of it is given.
+type NoGlueError struct{ Language core.Language }
+
+func (e *NoGlueError) Error() string {
+	return fmt.Sprintf("the diagram records the language %s %s, whose markers only its glue reads", e.Language.Name, e.Language.Version)
+}
+
 // recordedGlues are the glues the markers of the languages other than go
 // are read by: each glue glueOf names, started, and asked for rendering,
 // when first needed.
@@ -61,6 +69,8 @@ type recordedGlues struct {
 	env     func(string) string
 	stderr  io.Writer
 	started map[GlueCommand]*recordedGlue
+	// order is the glues started, in the order they were first needed.
+	order []*recordedGlue
 }
 
 // rendering is the glue of the language l, other than go, which a diagram
@@ -71,14 +81,15 @@ func (gs *recordedGlues) rendering(l *core.Language) (rendering.Glue, error) {
 	if !ok {
 		r = &recordedGlue{command: command, env: gs.env, stderr: gs.stderr}
 		gs.started[command] = r
+		gs.order = append(gs.order, r)
 	}
 	return r.rendering(l)
 }
 
-// close ends every glue started.
+// close ends every glue started, in the order they were first needed.
 func (gs *recordedGlues) close() error {
 	var errs []error
-	for _, r := range gs.started {
+	for _, r := range gs.order {
 		errs = append(errs, r.close())
 	}
 	return errors.Join(errs...)
@@ -111,7 +122,7 @@ func (r *recordedGlue) rendering(l *core.Language) (rendering.Glue, error) {
 // glue that provides none.
 func (r *recordedGlue) start(l *core.Language) (rendering.Glue, error) {
 	if !r.command.Given() {
-		return nil, &rendering.Error{Err: fmt.Errorf("the diagram records the language %s %s, whose markers only its glue reads: give -evaluator or -evaluator-module", l.Name, l.Version)}
+		return nil, &rendering.Error{Err: &NoGlueError{Language: *l}}
 	}
 	client, err := StartGlue(r.command, r.env, r.stderr)
 	if err != nil {
