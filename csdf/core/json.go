@@ -16,7 +16,7 @@ import (
 
 // DiagramJSONVersion is the version of the shape DiagramDoc writes; a
 // reader refuses another.
-const DiagramJSONVersion = 5
+const DiagramJSONVersion = 6
 
 // DiagramDoc is a diagram in JSON, for a program such as csdfirbmc: its
 // states in order, the labels of those labelled apart from their IDs, and
@@ -30,9 +30,13 @@ const DiagramJSONVersion = 5
 // Version 2 added the families; version 3, the key of each and the
 // declared types; version 4, the line of each end edge, which has no
 // guard; version 5, the positions each edge, end edge and the start edge
-// was drawn at (PositionDoc) in place of their lines and origins.
+// was drawn at (PositionDoc) in place of their lines and origins; version 6,
+// the post mode, and the apply conjunct of a post in next-state-func mode.
 type DiagramDoc struct {
-	Version   int                 `json:"version"`
+	Version int `json:"version"`
+	// PostMode is how the diagram's posts read, predicate or
+	// next-state-func, always written (Diagram.PostMode).
+	PostMode  PostMode            `json:"post_mode"`
 	Name      string              `json:"name"`
 	States    []string            `json:"states"`
 	Labels    map[string]string   `json:"labels"`
@@ -248,6 +252,36 @@ type FormulaDoc struct {
 	Builtin  *BuiltinDoc
 	Exists   *ExistsDoc
 	AnyValue *AnyValueDoc
+	Apply    *ApplyDoc
+}
+
+// ApplyDoc is an apply (clause.Apply): Post the atom of the edge's post,
+// Out the variable after the step each key of a returned record binds, and
+// the edge's hints.
+type ApplyDoc struct {
+	Post      AtomDoc     `json:"post"`
+	Out       []OutputDoc `json:"out"`
+	Unchanged []TermDoc   `json:"unchanged"`
+	Copies    []CopyDoc   `json:"copies"`
+	Reads     []ReadDoc   `json:"reads"`
+}
+
+// OutputDoc binds the value at Key to the variable Var (clause.Output).
+type OutputDoc struct {
+	Var TermDoc `json:"var"`
+	Key string  `json:"key"`
+}
+
+// CopyDoc says To after the step is From before it (clause.Copy).
+type CopyDoc struct {
+	To   TermDoc `json:"to"`
+	From TermDoc `json:"from"`
+}
+
+// ReadDoc says the value at Key reads the holes Holes only (clause.Read).
+type ReadDoc struct {
+	Key   string    `json:"key"`
+	Holes []TermDoc `json:"holes"`
 }
 
 // AnyValueDoc is an any_value: the variable after the step Var takes any value of
@@ -383,7 +417,7 @@ type AppDoc struct {
 func (f FormulaDoc) MarshalJSON() ([]byte, error) {
 	return marshalTagged("conjunct", []variant{
 		{"atom", f.Atom != nil, f.Atom}, {"builtin", f.Builtin != nil, f.Builtin}, {"exists", f.Exists != nil, f.Exists},
-		{"any_value", f.AnyValue != nil, f.AnyValue},
+		{"any_value", f.AnyValue != nil, f.AnyValue}, {"apply", f.Apply != nil, f.Apply},
 	})
 }
 
@@ -394,7 +428,8 @@ func (f *FormulaDoc) UnmarshalJSON(raw []byte) error {
 	var b BuiltinDoc
 	var e ExistsDoc
 	var y AnyValueDoc
-	kind, err := unmarshalTagged(raw, "conjunct", []variant{{"atom", true, &a}, {"builtin", true, &b}, {"exists", true, &e}, {"any_value", true, &y}})
+	var p ApplyDoc
+	kind, err := unmarshalTagged(raw, "conjunct", []variant{{"atom", true, &a}, {"builtin", true, &b}, {"exists", true, &e}, {"any_value", true, &y}, {"apply", true, &p}})
 	if err != nil {
 		return err
 	}
@@ -406,6 +441,8 @@ func (f *FormulaDoc) UnmarshalJSON(raw []byte) error {
 		f.Builtin = &b
 	case "any_value":
 		f.AnyValue = &y
+	case "apply":
+		f.Apply = &p
 	default:
 		f.Exists = &e
 	}
@@ -595,14 +632,11 @@ func diagramDocOf(d *Diagram) (DiagramDoc, error) {
 	if err := d.wellFormed(); err != nil {
 		return DiagramDoc{}, err
 	}
-	if d.PostMode == PostModeNextStateFunc {
-		return DiagramDoc{}, fmt.Errorf("the post mode next-state-func is not supported yet: a document holds every post as a predicate")
-	}
 	if err := TypesDeclared(d); err != nil {
 		return DiagramDoc{}, err
 	}
 	doc := DiagramDoc{
-		Version: DiagramJSONVersion, Name: d.Name, States: append([]string{}, d.States...),
+		Version: DiagramJSONVersion, PostMode: d.PostMode.Resolved(), Name: d.Name, States: append([]string{}, d.States...),
 		Labels: map[string]string{}, Vars: map[string][]VarDoc{}, Channels: map[string][]string{},
 		Init: d.Init, InitDrawn: PositionDocsOf(d.InitDrawn),
 		Edges: []EdgeDoc{}, Ends: []EndDoc{}, Assumes: []AssumptionDoc{}, Families: []FamilyDoc{},
@@ -674,7 +708,10 @@ func (doc DiagramDoc) diagram() (*Diagram, error) {
 	if doc.Version != DiagramJSONVersion {
 		return nil, fmt.Errorf("version %d, but this reads version %d", doc.Version, DiagramJSONVersion)
 	}
-	d := &Diagram{Name: doc.Name, States: append([]string{}, doc.States...), Vars: map[string][]string{},
+	if doc.PostMode != PostModePredicate && doc.PostMode != PostModeNextStateFunc {
+		return nil, fmt.Errorf("the post mode %q is neither %s nor %s", doc.PostMode, PostModePredicate, PostModeNextStateFunc)
+	}
+	d := &Diagram{PostMode: doc.PostMode, Name: doc.Name, States: append([]string{}, doc.States...), Vars: map[string][]string{},
 		Init: doc.Init, InitDrawn: PositionsOf(doc.InitDrawn), Language: doc.Language, Annotations: compacted(doc.Annotations)}
 	if len(doc.Labels) > 0 {
 		d.Labels = make(map[string]string, len(doc.Labels))
@@ -783,18 +820,17 @@ func formulaDocs(f clause.And) ([]FormulaDoc, error) {
 	for _, c := range f.Conjuncts {
 		switch c := c.(type) {
 		case clause.Atom:
-			w, terms, err := clause.Wire(c)
+			a, err := atomDoc(c)
 			if err != nil {
 				return nil, err
 			}
-			fn, err := clause.FunctionOf(c)
+			out = append(out, FormulaDoc{Atom: &a})
+		case clause.Apply:
+			p, err := applyDoc(c)
 			if err != nil {
 				return nil, err
 			}
-			out = append(out, FormulaDoc{Atom: &AtomDoc{
-				Pieces: clause.Pieces(c), Holes: w.Holes, Hints: hintsOf(c), Args: termDocs(terms),
-				Text: w.Text, Primed: w.Primed, Function: fn.Name,
-			}})
+			out = append(out, FormulaDoc{Apply: &p})
 		case clause.Builtin:
 			out = append(out, FormulaDoc{Builtin: builtinDoc(c)})
 		case clause.Exists:
@@ -808,6 +844,41 @@ func formulaDocs(f clause.And) ([]FormulaDoc, error) {
 		}
 	}
 	return out, nil
+}
+
+// atomDoc is the document of a.
+func atomDoc(a clause.Atom) (AtomDoc, error) {
+	w, terms, err := clause.Wire(a)
+	if err != nil {
+		return AtomDoc{}, err
+	}
+	fn, err := clause.FunctionOf(a)
+	if err != nil {
+		return AtomDoc{}, err
+	}
+	return AtomDoc{
+		Pieces: clause.Pieces(a), Holes: w.Holes, Hints: hintsOf(a), Args: termDocs(terms),
+		Text: w.Text, Primed: w.Primed, Function: fn.Name,
+	}, nil
+}
+
+// applyDoc is the document of f, every list written, empty or not.
+func applyDoc(f clause.Apply) (ApplyDoc, error) {
+	post, err := atomDoc(f.Post)
+	if err != nil {
+		return ApplyDoc{}, err
+	}
+	doc := ApplyDoc{Post: post, Out: []OutputDoc{}, Unchanged: termDocs(f.Unchanged), Copies: []CopyDoc{}, Reads: []ReadDoc{}}
+	for _, o := range f.Out {
+		doc.Out = append(doc.Out, OutputDoc{Var: termDoc(o.Var), Key: o.Key})
+	}
+	for _, c := range f.Copies {
+		doc.Copies = append(doc.Copies, CopyDoc{To: termDoc(c.To), From: termDoc(c.From)})
+	}
+	for _, r := range f.Reads {
+		doc.Reads = append(doc.Reads, ReadDoc{Key: r.Key, Holes: termDocs(r.Holes)})
+	}
+	return doc, nil
 }
 
 // hintsOf are the hints of the holes of a in order, nil when none has one.
@@ -874,30 +945,9 @@ func formulaOfDocs(docs []FormulaDoc) (clause.And, error) {
 func (doc FormulaDoc) formula() (clause.Formula, error) {
 	switch {
 	case doc.Atom != nil:
-		args, err := termsOfDocs(doc.Atom.Args)
-		if err != nil {
-			return nil, err
-		}
-		a, err := clause.AtomOf(doc.Atom.Pieces, doc.Atom.Holes, args)
-		if err != nil {
-			return nil, err
-		}
-		w, terms, err := clause.Wire(a)
-		if err != nil {
-			return nil, err
-		}
-		fn, err := clause.FunctionOf(a)
-		if err != nil {
-			return nil, err
-		}
-		if !slices.Equal(w.Holes, doc.Atom.Holes) || !slices.EqualFunc(terms, args, func(a, b clause.Term) bool { return reflect.DeepEqual(a, b) }) {
-			return nil, fmt.Errorf("the atom %s: its holes and arguments are not those it reads", fn.Name)
-		}
-		if !slices.Equal(w.Text, doc.Atom.Text) || !slices.Equal(w.Primed, doc.Atom.Primed) || fn.Name != doc.Atom.Function {
-			return nil, fmt.Errorf("the atom %s: its text, primed or function is not what its pieces, holes and arguments make (%q, %v, %q)",
-				fn.Name, doc.Atom.Text, doc.Atom.Primed, doc.Atom.Function)
-		}
-		return withHints(a, doc.Atom.Hints)
+		return doc.Atom.atom()
+	case doc.Apply != nil:
+		return doc.Apply.apply()
 	case doc.Builtin != nil:
 		args, err := termsOfDocs(doc.Builtin.Args)
 		if err != nil {
@@ -925,6 +975,73 @@ func (doc FormulaDoc) formula() (clause.Formula, error) {
 		}
 		return clause.Exists{Type: doc.Exists.Type, Body: body}, nil
 	}
+}
+
+// atom is the atom doc is; what it derives other than what the rest makes
+// is an error.
+func (doc AtomDoc) atom() (clause.Atom, error) {
+	args, err := termsOfDocs(doc.Args)
+	if err != nil {
+		return clause.Atom{}, err
+	}
+	a, err := clause.AtomOf(doc.Pieces, doc.Holes, args)
+	if err != nil {
+		return clause.Atom{}, err
+	}
+	w, terms, err := clause.Wire(a)
+	if err != nil {
+		return clause.Atom{}, err
+	}
+	fn, err := clause.FunctionOf(a)
+	if err != nil {
+		return clause.Atom{}, err
+	}
+	if !slices.Equal(w.Holes, doc.Holes) || !slices.EqualFunc(terms, args, func(a, b clause.Term) bool { return reflect.DeepEqual(a, b) }) {
+		return clause.Atom{}, fmt.Errorf("the atom %s: its holes and arguments are not those it reads", fn.Name)
+	}
+	if !slices.Equal(w.Text, doc.Text) || !slices.Equal(w.Primed, doc.Primed) || fn.Name != doc.Function {
+		return clause.Atom{}, fmt.Errorf("the atom %s: its text, primed or function is not what its pieces, holes and arguments make (%q, %v, %q)",
+			fn.Name, doc.Text, doc.Primed, doc.Function)
+	}
+	return withHints(a, doc.Hints)
+}
+
+// apply is the apply doc is, in normal form.
+func (doc ApplyDoc) apply() (clause.Formula, error) {
+	post, err := doc.Post.atom()
+	if err != nil {
+		return nil, err
+	}
+	f := clause.Apply{Post: post}
+	if f.Unchanged, err = termsOfDocs(doc.Unchanged); err != nil {
+		return nil, err
+	}
+	for _, o := range doc.Out {
+		v, err := o.Var.term()
+		if err != nil {
+			return nil, err
+		}
+		f.Out = append(f.Out, clause.Output{Var: v, Key: o.Key})
+	}
+	for _, c := range doc.Copies {
+		to, err := c.To.term()
+		if err != nil {
+			return nil, err
+		}
+		from, err := c.From.term()
+		if err != nil {
+			return nil, err
+		}
+		f.Copies = append(f.Copies, clause.Copy{To: to, From: from})
+	}
+	for _, r := range doc.Reads {
+		holes, err := termsOfDocs(r.Holes)
+		if err != nil {
+			return nil, err
+		}
+		f.Reads = append(f.Reads, clause.Read{Key: r.Key, Holes: holes})
+	}
+	return clause.Normalize(f).Conjuncts[0], nil
 }
 
 func termDocs(ts []clause.Term) []TermDoc {

@@ -260,6 +260,17 @@ var PredicatePostModes = PostModes{PostModeUnrecorded, PostModePredicate}
 // the mode its diagram records.
 var AllPostModes = PostModes{PostModeUnrecorded, PostModePredicate, PostModeNextStateFunc}
 
+// Resolved is the mode m says, a diagram a tool built recording none
+// being in predicate posts, as every tool building one reads them until it
+// gains the post mode (docs/NEXT_STATE_FUNCTIONS.md, Order of
+// implementation).
+func (m PostMode) Resolved() PostMode {
+	if m == PostModeUnrecorded {
+		return PostModePredicate
+	}
+	return m
+}
+
 // Accepts reports whether m is one of ms.
 func (ms PostModes) Accepts(m PostMode) bool { return slices.Contains(ms, m) }
 
