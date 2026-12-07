@@ -150,3 +150,19 @@ func BoundHoleOf(t Term) (name string, primed bool, ok bool) {
 	name, ok = strings.CutPrefix(f.Name, string(boundSigil))
 	return name, f.Primed, ok
 }
+
+// FirstBoundHole is the name of the first bound hole ?name a's text writes, ok
+// false when it writes none.
+func FirstBoundHole(a Atom) (string, bool, error) {
+	w, terms, err := Wire(a)
+	if err != nil {
+		return "", false, err
+	}
+	_, cut := CutBoundHoles(w, terms, EveryName)
+	for _, t := range cut[len(terms):] {
+		if name, _, ok := BoundHoleOf(t); ok {
+			return name, true, nil
+		}
+	}
+	return "", false, nil
+}
