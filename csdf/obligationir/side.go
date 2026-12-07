@@ -1,6 +1,7 @@
 package obligationir
 
 import (
+	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir/irname"
 	"strconv"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf"
@@ -38,23 +39,8 @@ var (
 	SideImplStates = Side{Suffix: "_I", CtorPrefix: "St_I_"}
 )
 
-// TauCtor is the event a tau edge performs. Hiding it is what makes it internal:
-// a hidden event produces instability and, on an infinite run of them, divergence,
-// which is exactly what a tau edge means. The name is reserved and cannot clash
-// with a user event, because "tau" itself never becomes a constructor.
-const TauCtor = "HTau"
-
-// EventCtor is the event datatype constructor standing for an event.
-// It is not side-qualified: the two diagrams are compared over one alphabet.
-func EventCtor(e csdf.Event) string {
-	if e == csdf.Tau {
-		return TauCtor
-	}
-	return "Ev_" + Mangle(string(e))
-}
-
 // Ctor is the state datatype constructor standing for the state id.
-func (s Side) Ctor(id csdf.StateID) string { return s.CtorPrefix + Mangle(string(id)) }
+func (s Side) Ctor(id csdf.StateID) string { return s.CtorPrefix + irname.Mangle(string(id)) }
 
 // Qualify side-qualifies a declaration name shared by both sides (st, step,
 // tau_step, reachable, init, ...).
@@ -63,7 +49,7 @@ func (s Side) Qualify(name string) string { return name + s.Suffix }
 // AssumptionName is the proposition standing for an assume note, named after
 // the note's id. The id is a CSDF name, so it is mangled, and the name is
 // side-qualified: an assumption belongs to the diagram that states it.
-func (s Side) AssumptionName(id string) string { return s.Qualify("assume_" + Mangle(id)) }
+func (s Side) AssumptionName(id string) string { return s.Qualify("assume_" + irname.Mangle(id)) }
 
 // GuardName is the alias of an edge's guard predicate, named after its source line.
 func (s Side) GuardName(line int) string { return s.alias("guard", line) }

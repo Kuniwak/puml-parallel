@@ -23,6 +23,7 @@ package provercheck
 
 import (
 	"context"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir/irname"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -502,7 +503,7 @@ func runIsabelle(t *testing.T, cspDir string, o obligation, src string) (string,
 	if err := os.WriteFile(filepath.Join(dir, o.theory+".thy"), []byte(src), 0o644); err != nil {
 		t.Fatalf("WriteFile error = %v", err)
 	}
-	session := "Csdf_" + obligationir.Mangle(o.name)
+	session := "Csdf_" + irname.Mangle(o.name)
 	root := isabelle.Root(session, o.parent, o.theory)
 	if err := os.WriteFile(filepath.Join(dir, "ROOT"), []byte(root), 0o644); err != nil {
 		t.Fatalf("WriteFile error = %v", err)

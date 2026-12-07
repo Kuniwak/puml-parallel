@@ -1,4 +1,4 @@
-package obligationir
+package irname
 
 import (
 	"strconv"
