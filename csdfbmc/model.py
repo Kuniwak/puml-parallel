@@ -1,5 +1,5 @@
 """The diagram as csdfpromote -format json prints it (core.DiagramDoc,
-version 4), with the types it declares of its variables and its channels' fields: its
+version 5), with the types it declares of its variables and its channels' fields: its
 clauses are formulas, a skeleton of ∧, ∃ and builtins over terms, with
 atoms a glue or the environment gives the meaning of (docs/CLAUSE_DESIGN.md);
 and, for a promoted diagram, the family of each map: what an instance in the
@@ -16,7 +16,7 @@ from dataclasses import dataclass, field
 
 from csdfbmc.values import FrozenMap, freeze, unsigned_zero
 
-VERSION = 4
+VERSION = 5
 
 RECEIVED, SENT = "?", "!"
 TAU = "tau"
@@ -644,7 +644,10 @@ class Diagram:
         if not isinstance(d, dict) or d.get("version") != VERSION:
             raise ValueError(f"the diagram JSON is version {d.get('version') if isinstance(d, dict) else None!r}, but csdfirbmc reads "
                              f"version {VERSION}; write it with csdfpromote -format json of this release")
-        _fields(d, "the diagram", ("version", "name", "states", "labels", "vars", "channels", "init", "init_post", "init_line", "edges", "ends", "assumes", "families"),
+        if d.get("post_mode") != "predicate":
+            raise ValueError(f"the diagram JSON records the post mode {d.get('post_mode')!r}, but csdfirbmc reads every post as a predicate; "
+                             f"next-state functions are not supported yet")
+        _fields(d, "the diagram", ("version", "post_mode", "name", "states", "labels", "vars", "channels", "init", "init_post", "init_line", "edges", "ends", "assumes", "families"),
                 ("language", "annotations"))
         types: dict[str, str] = {}
         vars_ = {s: _typed_vars(d["vars"][s], f"the state {s}", types) for s in d["states"]}

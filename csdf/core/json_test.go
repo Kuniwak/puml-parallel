@@ -158,7 +158,7 @@ func jsonDiagrams(t *testing.T) map[string]struct {
 		want string
 	}{
 		"an edge with its event, guard and post": {
-			d: &Diagram{
+			d: &Diagram{PostMode: PostModePredicate,
 				Name: "D", States: []string{"s0", "s1"}, Vars: map[string][]string{"s1": {"n", "m"}},
 				Types:    map[string]types.Type{"n": types.Named("N"), "m": types.MapOf(types.Named("K"), types.Named("V"))},
 				Channels: map[string][]types.Type{"c": {types.Named("N"), types.Named("N")}},
@@ -171,7 +171,7 @@ func jsonDiagrams(t *testing.T) map[string]struct {
 				Assumes: []Assumption{{ID: "fair", Text: "いつか完了する"}},
 			},
 			want: `{
-"version": 4, "name": "D", "states": ["s0", "s1"], "labels": {}, "vars": {"s0": [], "s1": [{"name": "n", "type": "N"}, {"name": "m", "type": "K ⇸ V"}]},
+"version": 5, "post_mode": "predicate", "name": "D", "states": ["s0", "s1"], "labels": {}, "vars": {"s0": [], "s1": [{"name": "n", "type": "N"}, {"name": "m", "type": "K ⇸ V"}]},
 "channels": {"c": ["N", "N"]},
 "init": "s0", "init_post": [], "init_line": 3,
 "edges": [{"src": "s0", "dst": "s1", "channel": "c",
@@ -183,72 +183,83 @@ func jsonDiagrams(t *testing.T) map[string]struct {
 }`,
 		},
 		"an edge promoted from local edges, with their origins": {
-			d: &Diagram{States: []string{"s0"}, Vars: map[string][]string{}, Init: "s0", InitPost: clause.And{},
+			d: &Diagram{PostMode: PostModePredicate, States: []string{"s0"}, Vars: map[string][]string{}, Init: "s0", InitPost: clause.And{},
 				Edges: []Edge{{Src: "s0", Dst: "s0", Event: Event{Channel: "c"}, Guard: clause.And{}, Post: clause.And{},
 					Origins: []Origin{{File: "local/a.puml", Line: 5}, {File: "b.puml", Line: 7}}}}},
-			want: `{"version": 4, "name": "", "states": ["s0"], "labels": {}, "vars": {"s0": []}, "channels": {},
+			want: `{"version": 5, "post_mode": "predicate", "name": "", "states": ["s0"], "labels": {}, "vars": {"s0": []}, "channels": {},
 "init": "s0", "init_post": [], "init_line": 0,
 "edges": [{"src": "s0", "dst": "s0", "channel": "c", "fields": [], "label": "c", "guard": [], "post": [], "line": 0,
   "origins": [{"file": "local/a.puml", "line": 5}, {"file": "b.puml", "line": 7}]}],
 "ends": [], "assumes": [], "families": []}`,
 		},
 		"a start edge with a post": {
-			d: &Diagram{States: []string{"s0"}, Vars: map[string][]string{"s0": {"m"}}, Types: map[string]types.Type{"m": types.AnyType}, Init: "s0", InitPost: mustParse(t, "@empty(m')")},
-			want: `{"version": 4, "name": "", "states": ["s0"], "labels": {}, "vars": {"s0": [{"name": "m", "type": "any"}]}, "channels": {},
+			d: &Diagram{PostMode: PostModePredicate, States: []string{"s0"}, Vars: map[string][]string{"s0": {"m"}}, Types: map[string]types.Type{"m": types.AnyType}, Init: "s0", InitPost: mustParse(t, "@empty(m')")},
+			want: `{"version": 5, "post_mode": "predicate", "name": "", "states": ["s0"], "labels": {}, "vars": {"s0": [{"name": "m", "type": "any"}]}, "channels": {},
 "init": "s0", "init_post": [{"kind": "builtin", "op": "empty", "args": [{"kind": "free", "name": "m", "primed": true}]}], "init_line": 0,
 "edges": [], "ends": [], "assumes": [], "families": []}`,
 		},
 		"a start edge with an ∃": {
-			d: &Diagram{States: []string{"s0"}, Vars: map[string][]string{"s0": {"n"}}, Types: map[string]types.Type{"n": types.Named("N")}, Init: "s0", InitPost: mustParse(t, "@exists(v : N) (@eq(n', v))")},
-			want: `{"version": 4, "name": "", "states": ["s0"], "labels": {}, "vars": {"s0": [{"name": "n", "type": "N"}]}, "channels": {},
+			d: &Diagram{PostMode: PostModePredicate, States: []string{"s0"}, Vars: map[string][]string{"s0": {"n"}}, Types: map[string]types.Type{"n": types.Named("N")}, Init: "s0", InitPost: mustParse(t, "@exists(v : N) (@eq(n', v))")},
+			want: `{"version": 5, "post_mode": "predicate", "name": "", "states": ["s0"], "labels": {}, "vars": {"s0": [{"name": "n", "type": "N"}]}, "channels": {},
 "init": "s0", "init_post": [{"kind": "exists", "type": "N", "body": [{"kind": "builtin", "op": "eq", "args": [{"kind": "free", "name": "n", "primed": true}, {"kind": "bound", "index": 0}]}]}], "init_line": 0,
 "edges": [], "ends": [], "assumes": [], "families": []}`,
 		},
 		"an end edge": {
-			d: &Diagram{States: []string{"s0"}, Vars: map[string][]string{}, Init: "s0", InitPost: clause.And{},
+			d: &Diagram{PostMode: PostModePredicate, States: []string{"s0"}, Vars: map[string][]string{}, Init: "s0", InitPost: clause.And{},
 				Ends: []End{{Src: "s0", Line: 7}}},
-			want: `{"version": 4, "name": "", "states": ["s0"], "labels": {}, "vars": {"s0": []}, "channels": {},
+			want: `{"version": 5, "post_mode": "predicate", "name": "", "states": ["s0"], "labels": {}, "vars": {"s0": []}, "channels": {},
 "init": "s0", "init_post": [], "init_line": 0, "edges": [],
 "ends": [{"src": "s0", "line": 7}],
 "assumes": [], "families": []}`,
 		},
 		"a promoted diagram with the local states of its family": {
-			d: &Diagram{States: []string{"G"}, Vars: map[string][]string{"G": {"m"}}, Types: map[string]types.Type{"m": types.MapOf(types.Named("K"), types.Named("Member"))}, Init: "G", InitPost: clause.And{},
+			d: &Diagram{PostMode: PostModePredicate, States: []string{"G"}, Vars: map[string][]string{"G": {"m"}}, Types: map[string]types.Type{"m": types.MapOf(types.Named("K"), types.Named("Member"))}, Init: "G", InitPost: clause.And{},
 				Families: []FamilyStates{{Map: "m", Key: "k", KeyType: types.Named("K"), Init: "none", States: []string{"none", "open"}, Vars: map[string][]string{"open": {"cnt"}}, Types: map[string]types.Type{"cnt": types.Named("N")}}}},
-			want: `{"version": 4, "name": "", "states": ["G"], "labels": {}, "vars": {"G": [{"name": "m", "type": "K ⇸ Member"}]}, "channels": {},
+			want: `{"version": 5, "post_mode": "predicate", "name": "", "states": ["G"], "labels": {}, "vars": {"G": [{"name": "m", "type": "K ⇸ Member"}]}, "channels": {},
 "init": "G", "init_post": [], "init_line": 0, "edges": [], "ends": [], "assumes": [],
 "families": [{"map": "m", "key": "k", "key_type": "K", "init": "none", "states": ["none", "open"], "vars": {"none": [], "open": [{"name": "cnt", "type": "N"}]}}]}`,
 		},
 		"a promoted diagram whose family observes a view and a variable": {
-			d: &Diagram{States: []string{"G"}, Vars: map[string][]string{"G": {"m"}}, Types: map[string]types.Type{"m": types.MapOf(types.Named("K"), types.Named("Member"))}, Init: "G", InitPost: clause.And{},
+			d: &Diagram{PostMode: PostModePredicate, States: []string{"G"}, Vars: map[string][]string{"G": {"m"}}, Types: map[string]types.Type{"m": types.MapOf(types.Named("K"), types.Named("Member"))}, Init: "G", InitPost: clause.And{},
 				Families: []FamilyStates{{Map: "m", Key: "k", KeyType: types.Named("K"), Init: "none", States: []string{"none", "open"}, Vars: map[string][]string{"open": {"cnt"}}, Types: map[string]types.Type{"cnt": types.Named("N")},
 					Observes: &Observation{Observables: []Observable{{Name: "live", States: []string{"open"}}, {Name: "cnt"}, {Name: "gone", States: []string{}}}}}}},
-			want: `{"version": 4, "name": "", "states": ["G"], "labels": {}, "vars": {"G": [{"name": "m", "type": "K ⇸ Member"}]}, "channels": {},
+			want: `{"version": 5, "post_mode": "predicate", "name": "", "states": ["G"], "labels": {}, "vars": {"G": [{"name": "m", "type": "K ⇸ Member"}]}, "channels": {},
 "init": "G", "init_post": [], "init_line": 0, "edges": [], "ends": [], "assumes": [],
 "families": [{"map": "m", "key": "k", "key_type": "K", "init": "none", "states": ["none", "open"], "vars": {"none": [], "open": [{"name": "cnt", "type": "N"}]},
   "observes": [{"view": "live", "states": ["open"]}, {"var": "cnt"}, {"view": "gone", "states": []}]}]}`,
 		},
 		"an @at over several states of a family": {
-			d: &Diagram{States: []string{"G"}, Vars: map[string][]string{"G": {"m", "x"}}, Types: map[string]types.Type{"m": types.MapOf(types.Named("K"), types.Named("Member")), "x": types.Named("K")}, Init: "G", InitPost: clause.And{},
+			d: &Diagram{PostMode: PostModePredicate, States: []string{"G"}, Vars: map[string][]string{"G": {"m", "x"}}, Types: map[string]types.Type{"m": types.MapOf(types.Named("K"), types.Named("Member")), "x": types.Named("K")}, Init: "G", InitPost: clause.And{},
 				Edges:    []Edge{{Src: "G", Dst: "G", Event: Event{Channel: "c"}, Guard: mustParse(t, "@at(m[x], open, shut)"), Post: clause.And{}}},
 				Families: []FamilyStates{{Map: "m", Key: "k", KeyType: types.Named("K"), Init: "none", States: []string{"none", "open", "shut"}, Vars: map[string][]string{}, Types: map[string]types.Type{}}}},
-			want: `{"version": 4, "name": "", "states": ["G"], "labels": {}, "vars": {"G": [{"name": "m", "type": "K ⇸ Member"}, {"name": "x", "type": "K"}]}, "channels": {},
+			want: `{"version": 5, "post_mode": "predicate", "name": "", "states": ["G"], "labels": {}, "vars": {"G": [{"name": "m", "type": "K ⇸ Member"}, {"name": "x", "type": "K"}]}, "channels": {},
 "init": "G", "init_post": [], "init_line": 0,
 "edges": [{"src": "G", "dst": "G", "channel": "c", "fields": [], "label": "c", "guard": [{"kind": "builtin", "op": "at", "args": [{"kind": "index", "map": {"kind": "free", "name": "m"}, "key": {"kind": "free", "name": "x"}}], "states": ["open", "shut"]}], "post": [], "line": 0}],
 "ends": [], "assumes": [],
 "families": [{"map": "m", "key": "k", "key_type": "K", "init": "none", "states": ["none", "open", "shut"], "vars": {"none": [], "open": [], "shut": []}}]}`,
 		},
 		"labels only of the states labelled apart from their IDs": {
-			d: &Diagram{States: []string{"s0", "s1"}, Labels: map[string]string{"s1": "完了"}, Vars: map[string][]string{}, Init: "s0", InitPost: clause.And{}},
-			want: `{"version": 4, "name": "", "states": ["s0", "s1"], "labels": {"s1": "完了"}, "vars": {"s0": [], "s1": []}, "channels": {},
+			d: &Diagram{PostMode: PostModePredicate, States: []string{"s0", "s1"}, Labels: map[string]string{"s1": "完了"}, Vars: map[string][]string{}, Init: "s0", InitPost: clause.And{}},
+			want: `{"version": 5, "post_mode": "predicate", "name": "", "states": ["s0", "s1"], "labels": {"s1": "完了"}, "vars": {"s0": [], "s1": []}, "channels": {},
 "init": "s0", "init_post": [], "init_line": 0, "edges": [], "ends": [], "assumes": [], "families": []}`,
 		},
 		"an annotation of a pass": {
-			d: &Diagram{States: []string{"s0"}, Vars: map[string][]string{}, Init: "s0", InitPost: clause.And{},
+			d: &Diagram{PostMode: PostModePredicate, States: []string{"s0"}, Vars: map[string][]string{}, Init: "s0", InitPost: clause.And{},
 				Annotations: map[string]json.RawMessage{"csdfircone": json.RawMessage(`{"removed":["x"]}`)}},
-			want: `{"version": 4, "name": "", "states": ["s0"], "labels": {}, "vars": {"s0": []}, "channels": {},
+			want: `{"version": 5, "post_mode": "predicate", "name": "", "states": ["s0"], "labels": {}, "vars": {"s0": []}, "channels": {},
 "init": "s0", "init_post": [], "init_line": 0, "edges": [], "ends": [], "assumes": [], "families": [],
 "annotations": {"csdfircone": {"removed": ["x"]}}}`,
+		},
+		"a diagram of next-state functions": {
+			d: &Diagram{PostMode: PostModeNextStateFunc, States: []string{"s0"}, Vars: map[string][]string{"s0": {"n"}}, Types: map[string]types.Type{"n": types.Named("N")}, Init: "s0",
+				InitPost: clause.And{Conjuncts: []clause.Formula{clause.Apply{
+					Post: clause.Atom{Parts: []clause.Part{clause.Text("Start()")}},
+					Out:  []clause.Output{{Var: clause.Free{Name: "n", Primed: true}, Key: "n"}},
+				}}}},
+			want: `{"version": 5, "post_mode": "next-state-func", "name": "", "states": ["s0"], "labels": {}, "vars": {"s0": [{"name": "n", "type": "N"}]}, "channels": {},
+"init": "s0", "init_post": [{"kind": "apply", "post": {"function": "Start()", "pieces": ["Start()"], "text": ["Start()"], "holes": [], "primed": [], "args": []},
+"out": [{"var": {"kind": "free", "name": "n", "primed": true}, "key": "n"}], "unchanged": [], "copies": [], "reads": []}],
+"init_line": 0, "edges": [], "ends": [], "assumes": [], "families": []}`,
 		},
 	}
 }
@@ -295,10 +306,6 @@ func TestMarshalDiagramRefusesADiagramThatIsNotWellFormed(t *testing.T) {
 		"an undeclared state": {
 			d:    &Diagram{States: []string{"s0"}, Init: "s9"},
 			want: "no state s9",
-		},
-		"the post mode next-state-func, which a document cannot record yet": {
-			d:    &Diagram{States: []string{"s0"}, Init: "s0", PostMode: PostModeNextStateFunc},
-			want: "the post mode next-state-func is not supported yet",
 		},
 		"a clause that is not well formed": {
 			d: &Diagram{States: []string{"s0"}, Init: "s0", Edges: []Edge{{Src: "s0", Dst: "s0", Event: Event{Channel: "c"},
@@ -458,7 +465,15 @@ func TestUnmarshalDiagramRefuses(t *testing.T) {
 		},
 		"another version": {
 			edit: func(v map[string]any) { v["version"] = 1 },
-			want: "version 1, but this reads version 4",
+			want: "version 1, but this reads version 5",
+		},
+		"no post mode": {
+			edit: func(v map[string]any) { delete(v, "post_mode") },
+			want: `the post mode "" is neither predicate nor next-state-func`,
+		},
+		"an unknown post mode": {
+			edit: func(v map[string]any) { v["post_mode"] = "guess" },
+			want: `the post mode "guess" is neither predicate nor next-state-func`,
 		},
 		"an unknown key of a family": {
 			edit: func(v map[string]any) {
@@ -533,7 +548,7 @@ func TestUnmarshalDiagramRefuses(t *testing.T) {
 		},
 		"a conjunct of a kind it does not know": {
 			edit: func(v map[string]any) { initPost(v)["kind"] = "or" },
-			want: `the kind "or" is none of atom, builtin, exists and any_value`,
+			want: `the kind "or" is none of atom, builtin, exists, any_value and apply`,
 		},
 		"a conjunct with a key of another kind": {
 			edit: func(v map[string]any) { initPost(v)["type"] = "T" },
@@ -651,6 +666,22 @@ func TestAFormulaIsWrittenAndReadBack(t *testing.T) {
 			name: "an any value",
 			f:    clause.And{Conjuncts: []clause.Formula{clause.AnyValue{Var: clause.Free{Name: "n", Primed: true}, Type: "N"}}},
 			want: `[{"kind":"any_value","var":{"kind":"free","name":"n","primed":true},"type":"N"}]`,
+		},
+		{
+			name: "an apply",
+			f: clause.And{Conjuncts: []clause.Formula{clause.Apply{
+				Post:      clause.Atom{Parts: []clause.Part{clause.Text("Step("), clause.Hole{Term: clause.Free{Name: "n"}}, clause.Text(")")}},
+				Out:       []clause.Output{{Var: clause.Free{Name: "n", Primed: true}, Key: "n"}, {Var: clause.Free{Name: "m", Primed: true}, Key: "m"}},
+				Unchanged: []clause.Term{clause.Free{Name: "m"}},
+				Copies:    []clause.Copy{{To: clause.Free{Name: "n"}, From: clause.Free{Name: "m"}}},
+				Reads:     []clause.Read{{Key: "n", Holes: []clause.Term{clause.Free{Name: "n"}}}, {Key: "m"}},
+			}}},
+			want: `[{"kind":"apply",` +
+				`"post":{"function":"Step($_0)","pieces":["Step(",")"],"text":["Step(",")"],"holes":[0],"primed":[false],"args":[{"kind":"free","name":"n"}]},` +
+				`"out":[{"var":{"kind":"free","name":"n","primed":true},"key":"n"},{"var":{"kind":"free","name":"m","primed":true},"key":"m"}],` +
+				`"unchanged":[{"kind":"free","name":"m"}],` +
+				`"copies":[{"to":{"kind":"free","name":"n"},"from":{"kind":"free","name":"m"}}],` +
+				`"reads":[{"key":"n","holes":[{"kind":"free","name":"n"}]},{"key":"m","holes":[]}]}]`,
 		},
 	}
 	for _, c := range cases {

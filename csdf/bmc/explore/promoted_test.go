@@ -65,7 +65,7 @@ func promotedDiagram(t testing.TB, name string, states []string, stateVars map[s
 	channels["make"] = []string{"K"}
 	stateVars["none"] = []any{}
 	d := map[string]any{
-		"version": 4, "name": name, "states": []string{"running"}, "labels": map[string]any{},
+		"version": 5, "post_mode": "predicate", "name": name, "states": []string{"running"}, "labels": map[string]any{},
 		"vars":     map[string]any{"running": []any{map[string]any{"name": "cs", "type": "K ⇸ Cell"}}},
 		"channels": channels, "init": "running", "init_line": 0,
 		"init_post": []any{map[string]any{"kind": "builtin", "op": "empty", "args": []any{primed("cs")}}},

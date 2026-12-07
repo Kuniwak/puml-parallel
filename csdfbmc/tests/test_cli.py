@@ -76,7 +76,15 @@ class GlueTest(unittest.TestCase):
 
         # Assert
         self.assertEqual(2, code)
-        self.assertIn("csdfirbmc reads version 4", err)
+        self.assertIn("csdfirbmc reads version 5", err)
+
+    def test_a_diagram_of_next_state_functions_is_a_loading_error(self):
+        # Execute
+        code, _, err = walk(self, "--evaluator-module", "csdfbmc.python_glue", d=dict(COUNTER, post_mode="next-state-func"))
+
+        # Assert
+        self.assertEqual(2, code)
+        self.assertIn("csdfirbmc reads every post as a predicate", err)
 
     def test_both_glues_are_refused(self):
         for name, args in {"both forms": ("--evaluator", "x", "--evaluator-module", "y")}.items():
