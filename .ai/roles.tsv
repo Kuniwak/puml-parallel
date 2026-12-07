@@ -13,8 +13,9 @@ csdf/animation/web/engine	WebAssembly exploration engine of the web page, answer
 csdf/animation/web/engineload	source of the page's exploration engine: from a file, embedded, or built by the Go toolchain
 csdf/animation/web/engineload/enginetest	test double for the engine a page test would otherwise build
 csdf/animation/web/scriptload	source of the page's scripts: compiled by tsc or embedded from a release
+csdf/animation/web/scriptload/scripttest	test double for the scripts a page test would otherwise compile
 csdf/animation/web/tutorial	writer of a tutorial web page from its scenario
-csdf/animation/web/webtest	test doubles for compiled page assets, and writer of a tutorial scenario's files
+csdf/animation/web/webtest	writer of a tutorial scenario's files for a test
 csdf/bmc/bfs	bounded breadth-first traversal of a model shared by the drivers
 csdf/bmc/check	bounded model checker over any model.Model, folding a BFS into csdfirbmc's result
 csdf/bmc/checks	schema of a Go glue checks module (types, ghosts, invariants, environment, symmetry)

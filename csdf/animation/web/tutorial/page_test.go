@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web/scriptload/scripttest"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web/webtest"
 )
 
@@ -20,7 +21,7 @@ func TestWriteTutorialCarriesAnAnimatorADiagramAndTheStepsWithTheirTextsRendered
 	}
 	pages := map[string]web.Page{"vm": {Title: "vm", SVG: []byte(`<svg id="drawing"></svg>`)}}
 	var buf bytes.Buffer
-	scripts, err := webtest.Scripts(ScriptNames())()
+	scripts, err := scripttest.Scripts(ScriptNames())()
 	if err != nil {
 		t.Fatal(err)
 	}

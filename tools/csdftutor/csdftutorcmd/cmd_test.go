@@ -10,6 +10,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web/engineload"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web/engineload/enginetest"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web/scriptload"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web/scriptload/scripttest"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web/tutorial"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web/webtest"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
@@ -162,4 +163,4 @@ func TestMainRefusesADiagramWithChecksRecordingALanguageItsCheckerDoesNotRead(t 
 
 // fakeScripts gives stubs of the scripts of a tutorial, which these tests
 // do not run.
-func fakeScripts(*Options) scriptload.Source { return webtest.Scripts(tutorial.ScriptNames()) }
+func fakeScripts(*Options) scriptload.Source { return scripttest.Scripts(tutorial.ScriptNames()) }
