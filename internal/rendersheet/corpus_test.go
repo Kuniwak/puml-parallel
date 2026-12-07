@@ -1,10 +1,12 @@
 package rendersheet
 
 import (
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 
+	"github.com/Kuniwak/puml-parallel/v14/csdf"
 	"github.com/Kuniwak/puml-parallel/v14/internal/pythontest"
 	"github.com/Kuniwak/puml-parallel/v14/puml/layout"
 	"github.com/Kuniwak/puml-parallel/v14/puml/state"
@@ -78,5 +80,29 @@ func TestDecoratedEntriesDecorateEachRepresentation(t *testing.T) {
 				t.Errorf("variants (-want +got):\n%s", d)
 			}
 		})
+	}
+}
+
+// TestDecoratedEntriesRefuseADiagramWhoseRepresentationsCannotBeRead
+// refuses a diagram whose CSDF-REPRESENTATIONS line cannot be read for
+// that reason, not as a diagram declaring none.
+func TestDecoratedEntriesRefuseADiagramWhoseRepresentationsCannotBeRead(t *testing.T) {
+	// Setup
+	path := filepath.Join(t.TempDir(), "d.puml")
+	src := "@startuml\n' CSDF-REPRESENTATIONS ja ja\nstate \"S\" as s\n[*] --> s\n@enduml\n"
+	if err := os.WriteFile(path, []byte(src), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	_, want := csdf.ParseRepresentations(path, src)
+	if want == nil {
+		t.Fatal("csdf.ParseRepresentations read the representations; the test needs a line it refuses")
+	}
+
+	// Execute
+	entries := decoratedEntries(path, "d.puml", "ja", t.TempDir())
+
+	// Assert
+	if len(entries) != 1 || entries[0].Variant != "decorated, ja" || entries[0].Refused == nil || entries[0].Refused.Error() != want.Error() {
+		t.Errorf("entries = %+v, want one decorated, ja refused by %v", entries, want)
 	}
 }

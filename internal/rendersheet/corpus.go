@@ -92,7 +92,10 @@ func decoratedEntries(path, rel, lang, includes string) []Entry {
 		return []Entry{{Path: rel, Variant: "decorated, " + lang, Refused: err}}
 	}
 	include := state.MainFileIncluder(rel, filepath.Dir(path))
-	names := representations(path, src)
+	names, err := representations(path, src)
+	if err != nil {
+		return []Entry{{Path: rel, Variant: "decorated, " + lang, Refused: err}}
+	}
 	if len(names) == 0 {
 		dec := Entry{Path: rel, Variant: "decorated, " + lang, Include: include}
 		dec.Source, dec.Refused = decorate(path, src, lang, includes)
@@ -113,14 +116,14 @@ func decoratedEntries(path, rel, lang, includes string) []Entry {
 }
 
 // representations are the representations the diagram src at path
-// declares, none when it declares none or is not read, which decorate then
-// refuses.
-func representations(path, src string) []string {
+// declares, none when it declares none; a diagram whose representations
+// cannot be read is refused.
+func representations(path, src string) ([]string, error) {
 	tree, err := csdf.ParseRepresentations(path, src)
 	if err != nil {
-		return nil
+		return nil, err
 	}
-	return csdf.Representations(tree)
+	return csdf.Representations(tree), nil
 }
 
 // decorate is src, the diagram at path, decorated in lang, its local
