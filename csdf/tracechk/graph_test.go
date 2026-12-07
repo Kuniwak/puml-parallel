@@ -114,3 +114,16 @@ func TestGraphBlockers(t *testing.T) {
 		t.Error(diff)
 	}
 }
+
+func TestGraphEndsAtOmegaAfterTermination(t *testing.T) {
+	// Setup
+	g := tracechk.GraphOf(step2test.MustRead(t, "@startuml\nstate \"a\" as a\n[*] --> a\na --> [*]\n@enduml\n"))
+
+	// Execute
+	got := g.After(map[string]bool{"a": true}, "✓")
+
+	// Assert
+	if diff := cmp.Diff(map[string]bool{core.Omega: true}, got); diff != "" {
+		t.Error(diff)
+	}
+}

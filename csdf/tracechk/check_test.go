@@ -335,3 +335,35 @@ func TestCheckRefusals(t *testing.T) {
 		})
 	}
 }
+
+func TestCheckReadsAnEndEdgeAsTermination(t *testing.T) {
+	ends := "@startuml\nstate \"a\" as a\nstate \"b\" as b\n[*] --> a\na --> b : x\nb --> [*]\n@enduml\n"
+	testCases := map[string]struct {
+		Trace           []string
+		WantUnperformed *tracechk.Unperformed
+	}{
+		"✓ from a state with an end edge is performed": {Trace: []string{"x", "✓"}},
+		"✓ from a state with no end edge is not": {
+			Trace:           []string{"✓"},
+			WantUnperformed: &tracechk.Unperformed{Index: 0, Event: "✓", States: []string{"a"}, Enabled: []string{"x"}},
+		},
+		"a state with an end edge performs no visible event": {
+			Trace:           []string{"x", "x"},
+			WantUnperformed: &tracechk.Unperformed{Index: 1, Event: "x", States: []string{"b"}, Enabled: []string{"✓"}},
+		},
+	}
+	for name, tc := range testCases {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			d := step2test.MustRead(t, ends)
+
+			// Execute
+			r := tracechk.Check(tracechk.ReadingMust, d, tracechk.Trace{Name: "t", Events: tc.Trace})
+
+			// Assert
+			if diff := cmp.Diff(tc.WantUnperformed, r.Unperformed); diff != "" {
+				t.Error(diff)
+			}
+		})
+	}
+}

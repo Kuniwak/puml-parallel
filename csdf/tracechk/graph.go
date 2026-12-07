@@ -4,10 +4,16 @@ import (
 	"slices"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/lts"
 )
 
 // Graph is the edges of a diagram by source, in the order the diagram lists
 // them: its structure, read with every guard taken as true.
+//
+// An end edge from q is an edge from q on ✓ (lts.Tick), after the edges the
+// diagram lists, into core.Omega, in which nothing happens. q has no other edge
+// out, so it refuses every visible event, and every other stable state
+// refuses ✓.
 type Graph map[string][]core.Edge
 
 // GraphOf is the graph of d.
@@ -15,6 +21,9 @@ func GraphOf(d *core.Diagram) Graph {
 	g := Graph{}
 	for _, e := range d.Edges {
 		g[e.Src] = append(g[e.Src], e)
+	}
+	for _, e := range d.Ends {
+		g[e.Src] = append(g[e.Src], core.Edge{Src: e.Src, Dst: core.Omega, Event: core.Event{Channel: lts.Tick}, Line: e.Line})
 	}
 	return g
 }
