@@ -1,0 +1,42 @@
+// Package bmc is the bounded model checker as a library function of a
+// model (docs/COMPILED_MODEL.md, Drivers): a main parses its options with
+// csdf/bmc/cliflag and calls Run, and so does a test.
+package bmc
+
+import (
+	"context"
+	"fmt"
+
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/check"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/model"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/report"
+)
+
+// Options are the bounded model checker's, with no default: the bound of
+// the states, the states expanded at once, each positive, and the values
+// of the functions of the environment the model's checks data leaves to
+// them, nil giving none.
+type Options struct {
+	MaxStates int
+	Jobs      int
+	Env       map[string]bool
+}
+
+// Run explores the model of m in which the environment has the values
+// o.Env gives (model.Prepare), breadth first within o.MaxStates states,
+// o.Jobs at once (check.Explore), asking its parts with ctx. It refuses
+// a bound or a number of jobs not positive, and env as model.Prepare
+// does.
+func Run(ctx context.Context, m model.Model, o Options) (*report.Result, error) {
+	if o.MaxStates <= 0 {
+		return nil, fmt.Errorf("bmc.Run: MaxStates %d is not positive", o.MaxStates)
+	}
+	if o.Jobs <= 0 {
+		return nil, fmt.Errorf("bmc.Run: Jobs %d is not positive", o.Jobs)
+	}
+	m, err := model.Prepare(m, o.Env)
+	if err != nil {
+		return nil, err
+	}
+	return check.Explore(ctx, m, o.MaxStates, o.Jobs)
+}

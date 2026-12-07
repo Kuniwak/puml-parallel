@@ -1,5 +1,5 @@
 // Package check is the bounded model checker over any model.Model, which
-// the Go driver of emitted models (csdf/bmc/godriver) runs: a
+// the bounded model checker as a library (csdf/bmc/driver/bmc) runs: a
 // breadth-first traversal (csdf/bmc/bfs) whose findings it folds into
 // csdfirbmc's result (csdf/bmc/report).
 package check

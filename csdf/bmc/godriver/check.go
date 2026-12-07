@@ -8,7 +8,7 @@ import (
 	"io"
 	"slices"
 
-	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/check"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/driver/bmc"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/model"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/report"
 )
@@ -43,14 +43,11 @@ func parseCheck(args []string, stderr io.Writer) (*common, error) {
 // invariant, 2 when it could not explore.
 func mainCheck(args []string, stdout, stderr io.Writer, m model.Model) int {
 	o, err := parseCheck(args, stderr)
-	if err == nil {
-		m, err = model.Prepare(m, o.env)
-	}
 	if err != nil {
 		fmt.Fprintln(stderr, err)
 		return 2
 	}
-	r, err := check.Explore(context.Background(), m, o.maxStates, o.jobs)
+	r, err := bmc.Run(context.Background(), m, bmc.Options{MaxStates: o.maxStates, Jobs: o.jobs, Env: o.env})
 	if err != nil {
 		fmt.Fprintln(stderr, err)
 		return 2
