@@ -307,9 +307,8 @@ is the reference both are tested against), each naming its prover as its
 `params` of the argument it reads, so the atoms of the diagram are written
 in the prover's language; of a function with its call, the function of
 that name applied to `params`; and of a type with `null`. It answers
-`prelude` with DEFS verbatim, the empty text when it has none (neither
-given nor the file of its convention, docs/GLUE_COMMANDS.md,
-Definitions), which the tool
+`prelude` with DEFS verbatim, the empty text when it has none (none
+given, docs/GLUE_COMMANDS.md, Definitions), which the tool
 puts after the skeleton's value type and builtins
 (docs/GLUE_COMMANDS.md, Proof definitions). csdfglue-isabelle answers no `lint`,
 though a marker it lifts has to parse as a term of Isabelle; csdfglue-lean answers `lint` by parsing an atom as a term of

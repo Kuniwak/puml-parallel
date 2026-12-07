@@ -135,9 +135,8 @@ release it is the glue given, or else the default glue of the language
 the operands record, `csdfglue-LANG` on the PATH (docs/GLUE_COMMANDS.md,
 Default glues). Whether a step needs a glue does not depend on the
 diagram; which glue serves it depends on the command line, the language
-the diagram records, the commands on the PATH and the files of
-definitions in the current directory that the user allowed
-(docs/GLUE_COMMANDS.md, Definitions).
+the diagram records and the commands on the PATH
+(docs/GLUE_COMMANDS.md, Default glues).
 
 ### What stays CSDF structure
 

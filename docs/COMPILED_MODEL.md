@@ -339,18 +339,12 @@ $ csdfiremit -evaluator 'csdfglue-go defs.go' --build bmc anim wasm -o model pri
 $ csdfiremit -evaluator csdfglue-ja --aot go -o model printer.json checks.json
 ```
 
-**Allowing.** Neither `emit` nor `build` needs a file of a glue's
-convention allowed. Allowing exists so that a glue does not run a file
-of DEFS the user never chose, a script run implicitly, as a lint or a
-render runs it. Emitting and building are the user's explicit acts, and
-the user runs what they or the glue built, as one runs `go build` or
-`make` in a checkout. Allowing stays for the implicit uses: `lint`,
-`render`, `lift` and the other static requests.
-
-The exception rides on the rule that DEFS given as a glue's arguments
-need no allowing (Definitions, Allowing the file of the convention). The
-glue itself never loads a file of its convention that is not allowed.
-Instead `csdfiremit`, for `emit` and for `--build` alike, when no DEFS is
+**The file of the convention.** A glue never reads the file of its
+convention by itself; started with no argument it has no DEFS
+(docs/GLUE_COMMANDS.md, Definitions). Neither `emit` nor `build` runs
+DEFS: they carry DEFS and the data of the checks into the package, and
+the user runs them by their own `go build` and by the model built, as
+one runs `make` in a checkout. Instead `csdfiremit`, for `emit` and for `--build` alike, when no DEFS is
 given, that is when the command line of `-evaluator` is a command's name
 alone, with no argument (or no `-evaluator` is given and the default
 glue is started):
@@ -363,7 +357,7 @@ glue is started):
 2. looks for a file of that name in the current directory, by its name
    alone, neither reading nor parsing it;
 3. starts the glue once, with the file's path as its DEFS argument when
-   there is one, which needs no allowing, and sends it `emit` or `build`.
+   there is one, and sends it `emit` or `build`.
 
 When the command line of `-evaluator` holds any argument, DEFS or an
 option of the glue, csdfiremit asks no `--convention` and starts it as
@@ -391,8 +385,8 @@ csdfiremit: DEFS: ./csdf-defs.go (the file of csdfglue-go's convention)
 
 `emit --aot` of a glue of natural language carries no DEFS.
 
-Rationale. The glue never loads its file unallowed, as before; the tool
-names it as the user would. `--convention` is an option of the command,
+Rationale. The glue never reads its file by itself; the tool names it
+as the user would. `--convention` is an option of the command,
 not a request of the protocol, so hello and its versions are unchanged,
 and its answer changes nothing. Starting the command twice, once to ask
 and once to serve, costs one process start, which an emit or a build,
@@ -923,11 +917,10 @@ docs/GLUE_COMMANDS.md:
   taken, apart from the glues; the list of those removed is unchanged.
 - :83-91, the csdfreplweb example: `-model-worker DIR` added, the
   `-evaluator` of the language of the clauses kept for the lift.
-- :155-159, "a glue loads the file of its convention only once the user
-  has allowed it …; a checkout from elsewhere runs no file of the
-  convention the user has not allowed": holds of the glue; but `emit` and
-  `build` through csdfiremit carry the file of the convention as named
-  DEFS (Allowing), and running the model built runs it, as `go build` or
+- Security, "That glue never reads the file of its convention by
+  itself": holds of the glue; `emit` and `build` through csdfiremit
+  carry the file of the convention as named DEFS (The file of the
+  convention), and running the model built runs it, as `go build` or
   `make` in a checkout does.
 - :230-231, "the tools neither build nor cache anything of a glue":
   holds; a glue's `build` makes the default build, and the user builds
@@ -942,17 +935,11 @@ docs/GLUE_COMMANDS.md:
   no tool reads DEFS still.
 - :259, csdfglue-ja and csdfglue-en "none; a DEFS is refused": holds of
   their own DEFS; their stubs are DEFS of the target language.
-- :273-293, Allowing the file of the convention: a glue loads the file
-  only if allowed, and DEFS named as arguments need none; add that
-  csdfiremit, for `emit` and `build` alone, names the file of the
-  convention as DEFS (Allowing), and every `csdfglue-NAME` takes
-  `--convention`, printing the name of the file of its convention or
-  nothing and exiting 0 without serving; a glue that does not take it
-  has, to csdfiremit, no file of the convention.
-- :303-305, "it covers a page csdfreplweb builds carrying the file (the
-  service `web`)": the service `web` is gone, and allowing does not cover
-  `emit` or `build`, which print the DEFS they carry (Allowing); it
-  covers running the file in the implicit uses alone.
+- Definitions: csdfiremit, for `emit` and `build` alone, names the file
+  of the convention as DEFS (The file of the convention), and every
+  `csdfglue-NAME` takes `--convention`, printing the name of the file of
+  its convention or nothing and exiting 0 without serving; a glue that
+  does not take it has, to csdfiremit, no file of the convention.
 - :529-531, "A glue of rendering only, such as csdfglue-ja and
   csdfglue-en, neither lifts nor evaluates": they provide `emit`, just in
   time and ahead of time.
@@ -972,15 +959,14 @@ docs/GLUE_COMMANDS.md:
   replaced by `build` of the target `wasm`, or the user's build, given to
   csdfreplweb by `-model-worker DIR`.
 - :842-855: csdfbridge-http relays the model protocol.
-- :885-890, "`-evaluator csdfglue-go` compiles `csdf-defs.go` if it is
-  there and allowed, and refuses the run with exit 2 if it is there and
-  not allowed": holds of every request but `emit` and `build` through
-  csdfiremit, which compile it unallowed as named DEFS (Allowing).
+- Migration, "neither does `-evaluator go=csdfglue-go`": holds of every
+  request but `emit` and `build` through csdfiremit, which name
+  `csdf-defs.go` as DEFS (The file of the convention).
 - :937-938, step 8: the model's worker and the animation driver, after
   the compiled `emit` of step 6; step 7 adds the dump's options.
-- :962-972, Consequences, "the glue loads no file of the convention in
-  the current directory that the user has not allowed": holds of the
-  glue; csdfiremit names it to the glue for `emit` and `build`.
+- Consequences, "the glue never reads the file of its convention by
+  itself": holds of the glue; csdfiremit names it to the glue for `emit`
+  and `build`.
 - :975-976 and :984-985, Consequences: evaluation no longer crosses a
   process boundary for a model; a model just in time is meant for the
   animation and small bounds.
@@ -1075,9 +1061,9 @@ Consequences
 - A model of natural language runs only with an oracle or with its stubs
   filled; neither is checked to be faithful to the prose. Each version of
   stubs is filled again by the user's agent.
-- A checkout from elsewhere no longer runs nothing it was not allowed to:
-  `csdfiremit` in it emits and builds the file of the convention
-  unallowed, and running the model built runs its definitions, as
+- A checkout from elsewhere runs its definitions only when the user
+  builds and runs it: `csdfiremit` in it emits and builds the file of
+  the convention, and running the model built runs its definitions, as
   `go build` or `make` in a checkout would. The DEFS csdfiremit prints
   are what the user is shown of it.
 - A dump is taken up only by the model and the language it was written

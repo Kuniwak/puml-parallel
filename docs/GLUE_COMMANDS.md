@@ -100,11 +100,10 @@ $ csdfreplweb -evaluator 'python=csdfglue-python csdf-defs.py' -evaluator ja=csd
 $ csdfreplweb -prose ja=a.ja.puml a.puml > a.html
 ```
 
-The two runs are alike when `a.puml` records `python`, `a.ja.puml`
-records `ja` and `csdf-defs.py` is in the current directory, allowed
-(`csdfglue-python --allow`, Definitions): the second
-starts the default glues csdfglue-python and csdfglue-ja, and
-csdfglue-python reads `csdf-defs.py` by its convention (Definitions).
+When `a.puml` records `python` and `a.ja.puml` records `ja`, the second
+starts the default glues csdfglue-python and csdfglue-ja; csdfglue-python
+started so has no DEFS, since a glue never reads the file of its
+convention by itself (Definitions), so the first names `csdf-defs.py`.
 
 The page answers the value prompts of the model the user built
 (docs/COMPILED_MODEL.md, Drivers), given by `-model-worker`; the
@@ -159,9 +158,8 @@ records, but starts every glue it names on every run, fails where one of
 them is not installed, and has each load its definitions; the default
 starts the glue of a language only when a diagram records it. A
 pipeline is then predictable from its command line, the languages its
-diagrams record, the `csdfglue-*` commands on the PATH, the files of
-the conventions in the current directory and the records of those
-allowed (Definitions), not from its command line alone.
+diagrams record and the `csdfglue-*` commands on the PATH, not from its
+command line alone.
 
 A language, wherever it is read (a `CSDF-LANGUAGE` directive, a glue's
 hello, `-prose LANG`, `-target`), is a word matching
@@ -182,21 +180,14 @@ which is the file's text. The grammar above leaves it no path
 separator and no leading `-`. The command is looked up on the PATH only:
 a PATH entry that is not absolute, such as `.` or an empty entry, is
 skipped and the lookup goes on with the next entry, so a diagram starts
-only a `csdfglue-*` the user installed. That glue
-then loads the definitions of its convention from the current directory
-(Definitions), which a glue executes, compiles or has its prover read,
-and a prover's theory can run code too. So a glue loads the file of its
-convention only once the user has allowed it, by its contents
-(Allowing the file of the convention); a checkout from elsewhere runs
-no file of the convention the user has not allowed.
-The file names of the conventions (`csdf-defs.*`) are the tools' own, so
-that a file written for another purpose is not loaded by chance.
-
-This holds of the glue. `csdfiremit`, for `emit` and `build` alone,
-names the file of the convention to the glue as DEFS, which needs no
-allowing, and running the model built runs it, as `go build` or `make`
-in a checkout does (docs/COMPILED_MODEL.md, The generated package,
-Allowing).
+only a `csdfglue-*` the user installed. That glue never reads the file
+of its convention by itself (Definitions), so a checkout from elsewhere
+runs none of its definitions by starting a default glue.
+`csdfiremit`, for `emit` and `build` alone, names the file of the
+convention to the glue as DEFS, which the glue carries into the package
+without running it; the user's own `go build` and the model built run
+it, as `make` in a checkout does (docs/COMPILED_MODEL.md, The generated
+package).
 
 Nothing else of the current directory runs: a glue looks up the commands
 it runs (the interpreter, `go`, the Lean glue) by the same rule of the
@@ -268,7 +259,7 @@ reads, never an option of a tool:
 | `CSDF_LEAN_GLUE` | csdfglue-lean | the Lean glue, a path or a name on the PATH; default `leanglue` |
 | `LEAN_SYSROOT` | the Lean glue | the toolchain whose Init it parses atoms under; default the one it was built with |
 | `CSDF_GO` | csdfglue-go | the go command; default the `go` on the PATH |
-| `CSDF_CACHE` | every command keeping a cache | the root of the caches, each command's under a directory named after it, the record of the files a glue was allowed to load among them (Definitions); default the user cache directory (Go's `os.UserCacheDir`) |
+| `CSDF_CACHE` | every command keeping a cache | the root of the caches, each command's under a directory named after it; default the user cache directory (Go's `os.UserCacheDir`) |
 | `CSDF_PYODIDE` | csdfglue-python | the URL its web form loads Pyodide from; also its option `--pyodide URL` |
 
 csdfglue-go compiles the atoms it is asked of with its definitions, as
@@ -321,92 +312,59 @@ and `csdfiremit` locates the file of a glue's convention by the name
 `csdfglue-NAME --convention` prints and passes its path on, neither
 reading nor parsing it.
 
-Given no argument, a glue reading definitions reads as DEFS the file of
-its convention in the current directory, the tool's, which it inherits:
+A glue reading definitions has a file of its convention:
 `csdf-defs.py` (csdfglue-python), `csdf-defs.go` (csdfglue-go),
 `csdf-defs.thy` (csdfglue-isabelle) and `csdf-defs.lean` (csdfglue-lean).
-With no such file it has no DEFS. The convention is the glue's, written
-in its help; no tool knows it. A DEFS of another name, or more than one
-file, is given as the glue's arguments, and a glue given arguments reads
-no file of the convention; so a run with no definitions where the file
-of the convention exists gives an empty file, as
-`-evaluator 'python=csdfglue-python /dev/null'`. Below, "without DEFS" means a
-glue having no DEFS, neither given nor found.
-
-#### Allowing the file of the convention
-
-A glue loads the file of its convention only if the user allowed it,
-as direnv loads an `.envrc` only after `direnv allow`:
-
-```console
-$ csdfglue-python --allow
-```
-
-`csdfglue-NAME --allow` records the path of the file of its convention
-in the current directory, absolute with every symbolic link resolved,
-together with the SHA-256 of its contents, in
-`$CSDF_CACHE/csdfglue-NAME/allowed`, and exits without serving; with no
-such file, or with DEFS given besides, it exits 2. Started to serve, a
-glue reads the file of its convention once, and loads the bytes it read
-only if their path and SHA-256 are recorded so: a file never allowed, or
-changed since, makes it exit 2 before it answers hello, saying on its
-standard error, which is the tool's, the file and the command that
-allows it. The tool refuses the run with exit 2, naming the command it
-started, as for any glue, given or default, that fails before hello. A
-DEFS given as the glue's arguments needs no allowing: the user named it.
+The convention is the glue's, written in its help; no tool knows it. A
+glue never reads the file of its convention by itself: its DEFS are the
+files given as its arguments, and a glue started with no argument has
+no DEFS. Below, "without DEFS" means a glue given no DEFS.
 
 Every `csdfglue-NAME` takes `--convention`, printing the name of the
-file of its convention, or nothing, and exiting 0, serving nothing and
-loading no file. `csdfiremit`, for `emit` and `build` alone and only
-when the command line of `-evaluator` is a command's name with no
-argument, asks it, and names the file found to the glue as DEFS; a glue
-refusing `--convention` as unknown has, to csdfiremit, no file of the
-convention (docs/COMPILED_MODEL.md, The generated package, Allowing).
+file of its convention, or nothing when it has none, and exiting 0,
+serving nothing and loading no file. `csdfiremit`, for `emit` and
+`build` alone and only when the command line of `-evaluator` is a
+command's name with no argument, asks it, and names the file found in
+the current directory to the glue as DEFS; a glue refusing
+`--convention` as unknown has, to csdfiremit, no file of the convention
+(docs/COMPILED_MODEL.md, The generated package).
 
-The record is the glue's, as its convention is: no tool reads it or
-takes an option of it, and every glue reading definitions (csdfglue-python,
-csdfglue-go, csdfglue-isabelle, csdfglue-lean) keeps its own. Allowing
-asks the user nothing while a tool runs, so it serves a pipeline, a
-continuous integration job (which runs `--allow`, or names its DEFS) and
-a tool with no terminal (csdfrepld, csdfreplweb) alike. No command
-forgets one file: removing `$CSDF_CACHE/csdfglue-NAME/allowed`, or the
-cache, forgets every file allowed, which is then refused until allowed
-again; clearing a glue's other caches keeps it. Allowing is the one
-consent asked: it covers a page csdfreplweb builds carrying the file
-(the service `web`) as it covers running the file.
+Until the evaluation services of the glues (`guard`, `evaluate`,
+`checks`, used by csdfirbmc `-evaluator`, the REPLs and `-checks`) are
+removed (#431, #515), a run that needs definitions there names them as
+the glue's arguments, as
+`-evaluator 'python=csdfglue-python csdf-defs.py'`; such a run is
+explicit, as running a checker is.
 
-From docs/COMPILED_MODEL.md the service `web` is gone, and allowing does
-not cover `emit` or `build`, which carry the file as named DEFS and
-print the DEFS they carry; it covers loading the file in the implicit
-uses (lint, render, lift and the other static requests) alone.
-
-Rationale. A glue's standard input and output carry the protocol, so a
-glue cannot ask the user while it serves; a glue opening the terminal
-itself would fail where there is none and interleave with other glues
-and the tool. If a consent asked while a tool runs is ever needed, it
-is a request of the protocol that the glue sends and the tool relays to
-the user, not a terminal a glue opens; until then a glue asks nothing.
+Rationale. A glue runs no definitions the user did not name to it, and
+once the evaluation services are removed it runs none at all: `emit`
+carries DEFS and the data of the checks into the package it writes, and
+they run only by the user's own `go build` and by the model built, as
+`make` in a checkout. Since no glue loads the file of its convention
+implicitly, no tool starting a glue (csdflint starts the default glues
+on its own) can run it, and no consent is asked; a glue has no
+`--allow` and keeps no record of files allowed. The file names of the
+conventions (`csdf-defs.*`) are the tools' own, so that a file written
+for another purpose is not taken by chance.
 
 The workflow is: the user writes DEFS, as the file of the glue's
-convention or under a name of their own passed as `csdfglue-NAME DEFS`,
-the CMD of `-evaluator` or `-prover`; the glue loads DEFS when it starts,
+convention or under a name of their own, passed as `csdfglue-NAME DEFS`,
+the CMD of `-evaluator` or `-prover` (csdfiremit passes the file of the
+convention itself); the glue loads DEFS when it starts,
 and fails then, with exit 2 and before answering hello, on any error in
 them; the tool sends atoms and the glue answers. A user starts from an
 empty DEFS, or none, and adds the names the glue or the prover reports
-undefined; no command writes a scaffold of DEFS. Each edit of the file
-of the convention is followed by `--allow`, since its SHA-256 changes;
-a DEFS named as an argument needs none.
+undefined; no command writes a scaffold of DEFS.
 
 DEFS is optional. It is used only by the services that need it,
 evaluation, checks and proof, but a glue reading definitions loads it
 when it starts (csdfglue-python executes it, csdfglue-go compiles it, a
 proof glue reads its text), whatever it is asked: a DEFS that does not
-load, the file of the convention included, fails every run starting
+load fails every run starting
 that glue, one that only renders among them. Without DEFS a glue
 still renders and lifts; an atom calling a name no DEFS defines is an
-error of evaluation, naming it and the files of DEFS the glue read, or,
-having read none, the file of the convention it looked for, so that a
-file misnamed or out of the current directory is told from a definition
+error of evaluation, naming it and the files of DEFS the glue read, or
+saying it read none, so that DEFS not given is told from a definition
 missing. A glue providing
 no service that reads definitions refuses any DEFS.
 
@@ -947,10 +905,8 @@ lift) but not the page.
 - csdfglue-go provides `web` by its atoms and DEFS built with
   `GOOS=js GOARCH=wasm` (docs/GO_GLUE.md, WebAssembly).
 
-The module `web` returns carries the DEFS the glue has, the file of its
-convention included, so a page built in a directory holding one, which
-the user allowed, publishes it; a
-page built from it keeps them until it is built again.
+The module `web` returns carries the DEFS the glue was given, so a page
+built with them publishes them; a page built from it keeps them until it is built again.
 
 **The HTTP bridge.** `csdfbridge-http` is a command of its own wrapping any
 glue command. It is a glue when it wraps one, but of the wrapped glue's
@@ -996,17 +952,14 @@ the tutorial and the examples give each removed spelling its replacement:
 glues, goes with the rest.
 
 A replacement `-evaluator LANG=CMD` is left out when CMD is
-`csdfglue-LANG` of the language the diagram records and its DEFS, if any, is the file of the
-convention, allowed (Default glues, Definitions). A `csdfglue-NAME`
-given or started with no argument reads the file of its convention when
-the current directory holds one, which the removed spelling did not:
-`-evaluator-go` read no definitions, while `-evaluator go=csdfglue-go`
-compiles `csdf-defs.go` if it is there and allowed, and refuses the run
-with exit 2 if it is there and not allowed.
-
-This holds of every request but `emit` and `build` through `csdfiremit`,
-which compile `csdf-defs.go` unallowed as named DEFS
-(docs/COMPILED_MODEL.md, Allowing).
+`csdfglue-LANG` of the language the diagram records and it is given no
+DEFS (Default glues, Definitions). A `csdfglue-NAME` started with no
+argument has no DEFS, as the removed spelling: `-evaluator-go` read no
+definitions, and neither does `-evaluator go=csdfglue-go`; definitions
+are named, as `-evaluator 'go=csdfglue-go csdf-defs.go'`. `emit` and
+`build` through `csdfiremit` alone name `csdf-defs.go` to the glue as
+DEFS when it is in the current directory (docs/COMPILED_MODEL.md, The
+generated package).
 
 
 Implementation order
@@ -1067,8 +1020,7 @@ increments each a failing test first and one commit:
    `-go-defs`, `-go-module`, `-go-cache` and `-pyodide`, and the
    in-process lift of `go` removed; `csdfirbmc go` removed. Gate: the
    in-process paths are not removed until step 7 is done. Each glue's
-   file of convention and its `--allow` (Definitions) change no tool and
-   may land before.
+   `--convention` (Definitions) changes no tool and may land before.
 10. csdfbridge-http, the bridge.
 11. The examples, the tutorial and the README migrated, with the notes of
     Migration, and `csdflint -rewrite` run over the diagrams where their
@@ -1080,21 +1032,19 @@ Consequences
 
 - A tool's command line names a glue in one way for every language, and
   a language is added by shipping a command.
-- A run whose glues are on the PATH and whose definitions are in the
-  files of the conventions, allowed, names no glue; naming one is needed
-  only for a glue of another command or definitions of another name.
+- A run whose glues are on the PATH and that needs no definitions names
+  no glue; naming one is needed for a glue of another command or for
+  definitions, which a glue reads only when named, `emit` and `build`
+  through `csdfiremit` aside.
 - A pipeline is predictable from its command line, the languages its
-  diagrams record, the `csdfglue-*` commands on the PATH, the files of
-  the conventions in the current directory and the records of those
-  allowed, not from its command line alone (Default glues).
+  diagrams record and the `csdfglue-*` commands on the PATH, not from
+  its command line alone (Default glues).
 - A diagram starts the default glue of the language it records, so a
   CSDF from elsewhere runs a `csdfglue-*` installed on the PATH; the
-  tool starts no command of another name, and the glue loads no file of
-  the convention in the current directory that the user has not allowed.
-  This holds of the glue; `csdfiremit` names the file of the convention
-  to it for `emit` and `build` (docs/COMPILED_MODEL.md, Allowing).
-- Each edit of a file of the convention is followed by `--allow`; a DEFS
-  named as an argument avoids it.
+  tool starts no command of another name, and the glue never reads the
+  file of its convention by itself. `csdfiremit` names the file of the
+  convention to it for `emit` and `build`, which carry it into the
+  package unrun (docs/COMPILED_MODEL.md, The generated package).
 - A glue's settings are its own; a tool's usage lists none of them.
 - Every composition and every evaluation crosses a process boundary,
   in-process Go and Python included, at the cost step 2 measures.
