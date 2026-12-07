@@ -940,7 +940,7 @@ target's language, or the tool refuses to start with exit status 2.
 The proof glues are the commands `csdfglue-isabelle` and `csdfglue-lean`
 ([docs/GLUE_COMMANDS.md](docs/GLUE_COMMANDS.md), Proof definitions). Each takes at most one
 DEFS, a theory (Lean: a module) of its own written by the user, header included, such as
-`Defs.thy` (`theory Defs imports Csdf_Value "HOL-Library.FSet" begin … end`) or `Defs.lean`
+`CsdfDefs.thy` (`theory CsdfDefs imports Csdf_Value "HOL-Library.FSet" begin … end`) or `CsdfDefs.lean`
 (`import CsdfValue` among its imports), and answers `defs` with it verbatim under its file
 name; its base name is the name of its theory, and not `Csdf_Value`, `CsdfValue` or the
 obligation's. It answers `define` of an atom by the atom's text, of a function by its call,
@@ -951,7 +951,7 @@ reserved; DEFS defines none of them. A session or a package DEFS imports beyond 
 or Mathlib is the user's to add to the `ROOT` or the `lakefile.toml`:
 
 ```
-$ csdflivelockfree -target isabelle -prover 'isabelle=csdfglue-isabelle Defs.thy' -o obligation a.puml
+$ csdflivelockfree -target isabelle -prover 'isabelle=csdfglue-isabelle CsdfDefs.thy' -o obligation a.puml
 ```
 
 csdfglue-isabelle runs the Isabelle glue, written in Isabelle/ML and carried by the binary,
@@ -964,7 +964,7 @@ binary carries in Python, which reads the same DEFS but parses no atom with Isab
 command of its own, which needs no Isabelle, is to take its place:
 
 ```
-$ csdflivelockfree -target isabelle -prover-module 'csdfbmc.prover_glue isabelle Defs.thy' -o obligation a.puml
+$ csdflivelockfree -target isabelle -prover-module 'csdfbmc.prover_glue isabelle CsdfDefs.thy' -o obligation a.puml
 ```
 
 csdfglue-lean runs the Lean glue, a program of Lean 4 that `go install` cannot ship.
@@ -974,7 +974,7 @@ it with `CSDF_LEAN_GLUE` (or put it on the PATH as `leanglue`):
 ```
 $ (cd csdf/bmc/leanglue && lake build)
 $ export CSDF_LEAN_GLUE=$PWD/csdf/bmc/leanglue/.lake/build/bin/leanglue
-$ csdflivelockfree -target lean -prover 'lean=csdfglue-lean Defs.lean' -o obligation a.puml
+$ csdflivelockfree -target lean -prover 'lean=csdfglue-lean CsdfDefs.lean' -o obligation a.puml
 ```
 
 Given the checks data with `-checks checks.json` ([docs/GLUE_COMMANDS.md](docs/GLUE_COMMANDS.md),

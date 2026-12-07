@@ -246,7 +246,7 @@ same convention, and is given to the tools as the bundled ones are:
 ```console
 $ csdfparallel -evaluator 'python=csdfglue-python defs.py' a.puml b.puml
 $ csdfirbmc printer.json checks.json --evaluator 'go=csdfglue-go defs.go'
-$ csdflivelockfree -target isabelle -prover 'isabelle=csdfglue-isabelle Defs.thy' -o obligation a.puml
+$ csdflivelockfree -target isabelle -prover 'isabelle=csdfglue-isabelle CsdfDefs.thy' -o obligation a.puml
 $ csdfpromote local.puml global.puml
 ```
 
@@ -300,8 +300,8 @@ no tool reads or generates it:
 |---|---|---|
 | csdfglue-python | one or more `.py` files, such as `csdf-defs.py` | executed, in order, into the namespace the atoms are evaluated in |
 | csdfglue-go | one or more `.go` files of package `defs` (files, not a directory) | compiled with the functions generated of the atoms |
-| csdfglue-isabelle | one theory file, header included, such as `Defs.thy` | returned by `defs`; the skeleton imports it (Proof definitions) |
-| csdfglue-lean | one Lean module, `import`s included, such as `Defs.lean` | the same |
+| csdfglue-isabelle | one theory file, header included, such as `CsdfDefs.thy` | returned by `defs`; the skeleton imports it (Proof definitions) |
+| csdfglue-lean | one Lean module, `import`s included, such as `CsdfDefs.lean` | the same |
 | csdfglue-ja, csdfglue-en | none; a DEFS is refused | |
 
 No tool reads or generates DEFS, with one exception and one
@@ -378,8 +378,8 @@ A proof glue answers two requests of definitions:
 ```
 
 DEFS of a proof glue is a theory of its own, header included: an
-Isabelle theory file (`Defs.thy`, `theory Defs imports Csdf_Value
-"HOL-Library.FSet" begin … end`) or a Lean module (`Defs.lean`,
+Isabelle theory file (`CsdfDefs.thy`, `theory CsdfDefs imports Csdf_Value
+"HOL-Library.FSet" begin … end`) or a Lean module (`CsdfDefs.lean`,
 `import CsdfValue` among its `import`s). `defs` answers each DEFS file
 verbatim under its base name, `{}` without DEFS; the glue reads no DEFS,
 and refuses at start, with exit 2, a DEFS whose base name is not a name
@@ -979,7 +979,7 @@ the tutorial and the examples give each removed spelling its replacement:
 | `-evaluator-module "csdfbmc.python_glue defs.py"` with `-python P` | `-evaluator 'python=csdfglue-python defs.py'` with `CSDF_PYTHON=P` |
 | `-evaluator-module "csdfbmc.nl_glue ja"` | `-evaluator ja=csdfglue-ja` |
 | `-prose-evaluator LANG=CMD`, `-prose-evaluator-module LANG=MODULE` | another `-evaluator LANG=CMD`, its glue's language LANG |
-| `-prover-module "csdfbmc.prover_glue isabelle defs.py"` | `-prover 'isabelle=csdfglue-isabelle Defs.thy' -o DIR`, the definitions moved into a theory importing `Csdf_Value` |
+| `-prover-module "csdfbmc.prover_glue isabelle defs.py"` | `-prover 'isabelle=csdfglue-isabelle CsdfDefs.thy' -o DIR`, the definitions moved into a theory importing `Csdf_Value` |
 | `csdfirbmc go DIAGRAM DEFS-DIR MODULE-DIR` | `csdfiremit -evaluator 'go=csdfglue-go DEFS-DIR/*.go' -o DIR DIAGRAM checks.json`, then `go build` in DIR |
 | a checks module `checks.py` | `checks.json` and the functions it names in the DEFS |
 | `CSDFBMC_PYTHON`, `CSDFBMC_GO`, `CSDFBMC_CACHE` | `CSDF_PYTHON`, `CSDF_GO`, `CSDF_CACHE` |

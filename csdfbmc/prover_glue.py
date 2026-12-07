@@ -7,7 +7,7 @@ definitions).
 
 PROVER is isabelle or lean, the language of the atoms and of DEFS. DEFS is
 a theory of its own written by the user, header included: an Isabelle
-theory file (Defs.thy) or a Lean module (Defs.lean), importing the base
+theory file (CsdfDefs.thy) or a Lean module (CsdfDefs.lean), importing the base
 theory Csdf_Value (CsdfValue) when it uses the value type or the builtins.
 The glue reads it whole when it starts and answers defs with it verbatim
 under its base name, no file without DEFS, for the tool to write beside
