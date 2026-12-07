@@ -86,3 +86,39 @@ func TestWithIncludesShouldWriteTheLocalDiagramsDecoratedAtThePathsUnderDir(t *t
 		})
 	}
 }
+
+// nextStateFuncs is a diagram whose posts are next-state functions
+// (docs/NEXT_STATE_FUNCTIONS.md): the post of inc a function, that of stay
+// omitted, the identity on the variables of its target.
+const nextStateFuncs = `@startuml
+' CSDF-POST-MODE next-state-func
+state "counting" as c
+c : n ; int
+[*] --> c : [{'n': 0}]
+c --> c : inc ; $n < 3 ; [{'n': $n + 1}]
+c --> c : stay
+@enduml
+`
+
+func TestSourceDecoratesADiagramOfNextStateFunctions(t *testing.T) {
+	tests := map[string]struct {
+		want string
+	}{
+		"a post, the function under Change":       {want: `c --> c : <color:#888>Event:</color> <b>inc</b>\l<color:#888>Condition:</color> <color:#0b57d0>n</color><size:9><color:#555>before</color></size> &#60; 3\l<color:#888>Change:</color> [{'n': <color:#0b57d0>n</color><size:9><color:#555>before</color></size> + 1}]\l`},
+		"an omitted post, the target's vars kept": {want: `c --> c : <color:#888>Event:</color> <b>stay</b>\l<color:#888>Kept:</color> <color:#0b57d0>n</color>\l`},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			out, err := Source(nextStateFuncs, coreio.SourcesIncluder(nil), coreio.NoLift, English, core.AsWritten)
+
+			// Assert
+			if err != nil {
+				t.Fatalf("Source() error = %v", err)
+			}
+			if !strings.Contains(out, tt.want) {
+				t.Errorf("Source() = %q, want it to hold %q", out, tt.want)
+			}
+		})
+	}
+}

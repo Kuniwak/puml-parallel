@@ -37,9 +37,10 @@ func Source(source string, include coreio.Include, lift coreio.Lift, w Words, sp
 
 // Tree is source, of the syntax tree tree, decorated in w, its !include
 // lines read by include and its clauses lifted by lift, as the diagram
-// coreio.ReadTreeDiagram reads (Decorate).
+// coreio.ReadTreeDiagram reads (Decorate), its posts predicates or
+// next-state functions as it records (core.AllPostModes).
 func Tree(source string, tree *csdf.SyntaxTree, include coreio.Include, lift coreio.Lift, w Words, spell core.Spell) (string, error) {
-	d, err := coreio.ReadTreeDiagram(tree, include, lift, core.PredicatePostModes)
+	d, err := coreio.ReadTreeDiagram(tree, include, lift, core.AllPostModes)
 	if err != nil {
 		return "", err
 	}
