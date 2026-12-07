@@ -12,11 +12,11 @@ import (
 // because state ids and line numbers collide between two input files; the empty
 // side is the single-diagram case and keeps the unqualified spelling.
 //
-// Predicate names (pred_<id>) are deliberately *not* qualified: the id hashes the
-// text and argument types, so a predicate occurring in both diagrams dedupes into
-// one placeholder that is filled once (which holds as long as no two predicates
-// collide under that hash; see PredicateSet). Every backend must agree on these
-// spellings.
+// The names of a formula's symbols (irname.AtomName, irname.FunctionName,
+// irname.PredName, ...) are deliberately *not* qualified: they are the
+// environment both diagrams read, so a symbol occurring in both diagrams is
+// one symbol. Every backend must agree on these spellings, which is why
+// irname is their single definition.
 type Side struct {
 	Suffix     string // appended to declaration names: "" | "_S" | "_I"
 	CtorPrefix string // prepended to state constructors: "" | "S_" | "I_"
