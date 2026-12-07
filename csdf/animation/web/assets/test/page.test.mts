@@ -417,33 +417,27 @@ test("an ∃ of a prose clause is shown by its head, its body's conjuncts indent
   assert.deepEqual(all(guard, ".body > .conjunct").map((l) => l.textContent), ["x is on the shelf", "andx is not taken"]);
 });
 
-test("the engine's guard is shown a conjunct to a line as the engine gives them, an ∃ of two conjuncts on one", async () => {
-  // Setup
-  const page = await Page.open("csdf/animation/web/testdata/exists_formal.puml", drawn("csdf/animation/web/testdata/exists_formal.puml"));
-  await page.details();
+// The engine's clauses of an edge, each shown a conjunct to a line as the
+// engine gives them, an ∃ of two conjuncts on one: the guard first, then
+// the rest of the post.
+for (const [name, index, lines] of [
+  ["guard", 0, ["@exists(v : Int) (@eq(v, n) ∧ @ne(v, 0))", "∧@ne(n, 2)"]],
+  ["rest of the post", 1, ["@exists(v : Int) (@eq(nafter, v) ∧ @ne(v, 0))", "∧@ne(nafter, 2)"]],
+] as [string, number, string[]][]) {
+  test("the " + name + " of the engine is shown a conjunct to a line as the engine gives them, an ∃ of two conjuncts on one", async () => {
+    // Setup
+    const page = await Page.open("csdf/animation/web/testdata/exists_formal.puml", drawn("csdf/animation/web/testdata/exists_formal.puml"));
+    await page.details();
 
-  // Execute
-  await page.enter("1");
-  await page.ready(1);
+    // Execute
+    await page.enter("1");
+    await page.ready(1);
 
-  // Assert
-  const guard = all(page.choice("pick"), ".marked")[0];
-  assert.deepEqual(all(guard, ":scope > .conjunct").map((l) => l.textContent), ["@exists(v : Int) (@eq(v, n) ∧ @ne(v, 0))", "∧@ne(n, 2)"]);
-});
-
-test("the rest of the engine's post is shown a conjunct to a line as the engine gives them, an ∃ of two conjuncts on one", async () => {
-  // Setup
-  const page = await Page.open("csdf/animation/web/testdata/exists_formal.puml", drawn("csdf/animation/web/testdata/exists_formal.puml"));
-  await page.details();
-
-  // Execute
-  await page.enter("1");
-  await page.ready(1);
-
-  // Assert
-  const post = all(page.choice("pick"), ".marked")[1];
-  assert.deepEqual(all(post, ":scope > .conjunct").map((l) => l.textContent), ["@exists(v : Int) (@eq(nafter, v) ∧ @ne(v, 0))", "∧@ne(nafter, 2)"]);
-});
+    // Assert
+    const clause = all(page.choice("pick"), ".marked")[index];
+    assert.deepEqual(all(clause, ":scope > .conjunct").map((l) => l.textContent), lines);
+  });
+}
 
 test("a value of a type whose values are known is picked from a list", async () => {
   const page = await Page.open(...TWIN);
