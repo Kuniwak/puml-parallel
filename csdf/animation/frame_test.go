@@ -1,6 +1,7 @@
 package animation
 
 import (
+	"encoding/json"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
@@ -66,5 +67,34 @@ func TestFrameRowsShouldShowTheRestThenTheKeptVariablesLeavingOutAnEmptyRestBefo
 				t.Errorf("Frame.Rows() mismatch (-want +got):\n%s", diff)
 			}
 		})
+	}
+}
+
+func TestFrameShouldBeWrittenInJSONWithItsRowsSoAFrontEndLaysThemOutAsEveryDisplayToolDoes(t *testing.T) {
+	// Setup
+	f := Frame{RestLines: []string{"@eq(n', 1)"}, Unchanged: []string{"m"}}
+
+	// Execute
+	got, err := json.Marshal(f)
+
+	// Assert
+	if err != nil {
+		t.Fatal(err)
+	}
+	var decoded struct {
+		Rows []struct {
+			Kind  string   `json:"kind"`
+			Lines []string `json:"lines"`
+		} `json:"rows"`
+	}
+	if err := json.Unmarshal(got, &decoded); err != nil {
+		t.Fatal(err)
+	}
+	want := []struct {
+		Kind  string   `json:"kind"`
+		Lines []string `json:"lines"`
+	}{{Kind: "rest", Lines: []string{"@eq(n', 1)"}}, {Kind: "kept", Lines: []string{"m"}}}
+	if diff := cmp.Diff(want, decoded.Rows); diff != "" {
+		t.Errorf("rows mismatch (-want +got):\n%s\nin %s", diff, got)
 	}
 }

@@ -1,6 +1,11 @@
 package animation
 
-import "github.com/Kuniwak/puml-parallel/v14/csdf/clause"
+import (
+	"encoding/json"
+	"fmt"
+
+	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
+)
 
 // Frame is a post split for people: the variables its conjuncts @eq(x', x),
 // either way round, keep, and the rest of its conjuncts as ClauseText writes them (Rest) and a conjunct to
@@ -50,11 +55,32 @@ const (
 	RowKept
 )
 
+// MarshalText writes k as JSON names it: rest or kept.
+func (k FrameRowKind) MarshalText() ([]byte, error) {
+	switch k {
+	case RowRest:
+		return []byte("rest"), nil
+	case RowKept:
+		return []byte("kept"), nil
+	}
+	return nil, fmt.Errorf("animation.FrameRowKind: no name for %d", int(k))
+}
+
 // FrameRow is a row a post's frame is shown in, without the words a front
 // end labels it with.
 type FrameRow struct {
-	Kind  FrameRowKind
-	Lines []string
+	Kind  FrameRowKind `json:"kind"`
+	Lines []string     `json:"lines"`
+}
+
+// MarshalJSON writes f with its Rows, for a front end to lay f out as
+// every display tool does without deciding the layout itself.
+func (f Frame) MarshalJSON() ([]byte, error) {
+	type plain Frame
+	return json.Marshal(struct {
+		plain
+		Rows []FrameRow `json:"rows"`
+	}{plain(f), f.Rows()})
 }
 
 // Rows are the rows every display tool shows f in
