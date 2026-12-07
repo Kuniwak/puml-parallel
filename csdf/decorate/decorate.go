@@ -145,7 +145,7 @@ func labelsOf[E csdf.Element](tree *csdf.SyntaxTree) map[int]*csdf.Span {
 // typ, both as the parser reads them, as PlantUML draws them: the variable
 // drawn as it is in a label, its type after it in the type's colour.
 func declared(name, typ string) string {
-	return coloured(name) + colour(typeColour, " : "+escape(typ))
+	return coloured(name) + Colour(typeColour, " : "+escape(typ))
 }
 
 // block is the decorated label of an edge from src to dst on ev (none for
@@ -253,17 +253,17 @@ func variable(v clause.Free, w Words, n names) string {
 	}
 	s := coloured(v.Name)
 	if o := origin(v.Name, v.Primed, w, n); o != "" {
-		s += "<size:9>" + colour(originColour, o) + "</size>"
+		s += "<size:9>" + Colour(originColour, o) + "</size>"
 	}
 	return s
 }
 
 func head(word string) string {
-	return colour(headColour, word+":") + " "
+	return Colour(headColour, word+":") + " "
 }
 
 func coloured(name string) string {
-	return colour(varColour, escape(name))
+	return Colour(varColour, escape(name))
 }
 
 // section writes a line headed word for the first of parts and an
@@ -350,8 +350,8 @@ func escape(text string) string {
 	return sb.String()
 }
 
-// colour is text, written as PlantUML writes it, drawn in the colour c: the
+// Colour is text, written as PlantUML writes it, drawn in the colour c: the
 // one place a label writes PlantUML's colour markup.
-func colour(c, text string) string {
+func Colour(c, text string) string {
 	return "<color:" + c + ">" + text + "</color>"
 }

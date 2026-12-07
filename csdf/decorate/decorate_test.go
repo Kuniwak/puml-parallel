@@ -462,3 +462,13 @@ func TestDecorateShouldLeaveTheSourceOfAnEdgeTheDiagramMakesAsItIs(t *testing.T)
 		})
 	}
 }
+
+func TestColourShouldDrawTextInTheColourAsPlantUMLWritesIt(t *testing.T) {
+	// Execute
+	got := Colour("#888", "Guard:")
+
+	// Assert
+	if want := "<color:#888>Guard:</color>"; got != want {
+		t.Errorf("Colour() = %q, want %q", got, want)
+	}
+}
