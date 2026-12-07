@@ -61,7 +61,7 @@ func Diagram(name string, l *opsem.LTS) (*core.Diagram, error) {
 		if omega[i] {
 			continue
 		}
-		id := "s" + strconv.Itoa(len(d.States))
+		id := nextID(d)
 		ids[i] = id
 		d.States = append(d.States, id)
 		d.Labels[id] = label
@@ -95,6 +95,12 @@ func skipOf(d *core.Diagram) string {
 			return id
 		}
 	}
+	return nextID(d)
+}
+
+// nextID is the name of the next state d is given: s0, s1, … in the order
+// the states are written.
+func nextID(d *core.Diagram) string {
 	return "s" + strconv.Itoa(len(d.States))
 }
 
