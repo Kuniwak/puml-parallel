@@ -14,14 +14,15 @@ import (
 // Message formats err for end-user display. With debug it returns the
 // full wrapped chain (err.Error()); otherwise it unwraps to the deepest error
 // that is either the last one or a UserFacing one, and returns its message,
-// hiding internal package-qualified context. A nil error yields the empty
-// string.
+// hiding internal package-qualified context. Either names the options that
+// give a glue when err refuses a diagram whose language no glue is given
+// for. A nil error yields the empty string.
 func Message(err error, debug bool) string {
 	if err == nil {
 		return ""
 	}
 	if debug {
-		return err.Error()
+		return withGlueAdvice(err.Error(), err)
 	}
 	return withGlueAdvice(withPromotionAdvice(usererr.Message(err), err), err)
 }

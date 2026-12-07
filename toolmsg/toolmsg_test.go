@@ -32,6 +32,7 @@ func TestMessage(t *testing.T) {
 		// stops. Otherwise what it adds would be dropped on the way to the
 		// terminal.
 		{name: "a language no glue is given for, the options", err: fmt.Errorf("line 28: %w", &rendering.Error{Err: &csdfbmc.NoGlueError{Language: core.Language{Name: "python", Version: "2"}}}), debug: false, want: "the diagram records the language python 2, whose markers only its glue reads: give -evaluator or -evaluator-module"},
+		{name: "a language no glue is given for, debug, the full chain and the options", err: fmt.Errorf("line 28: %w", &rendering.Error{Err: &csdfbmc.NoGlueError{Language: core.Language{Name: "python", Version: "2"}}}), debug: true, want: "line 28: the diagram records the language python 2, whose markers only its glue reads: give -evaluator or -evaluator-module"},
 		{name: "stops at a UserFacing error", err: fmt.Errorf("outer: %w", &userFacingError{err: errors.New("inner")}), debug: false, want: "inner: and here is what to do"},
 	}
 	for _, tt := range tests {
