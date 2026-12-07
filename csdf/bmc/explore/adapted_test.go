@@ -355,7 +355,7 @@ func TestNeedsSayWhatTheEnvironmentDeclaresAndLeavesToEnv(t *testing.T) {
 	checks := glue.Checks{Environment: map[string]glue.Given{"c": {}, "a": {Truth: &yes}, "b": {Function: true}, "d": {}}}
 
 	// Execute
-	got := Needs(checks)
+	got := needsOf(checks)
 
 	// Verify
 	want := model.Needs{Declared: []string{"a", "b", "c", "d"}, LeftToEnv: []string{"c", "d"}}

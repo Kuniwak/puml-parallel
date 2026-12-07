@@ -94,6 +94,9 @@ type Model interface {
 	// a model of no such function is itself for env giving none and
 	// refuses any other (WithoutEnvironment).
 	WithEnvironment(env map[string]bool) (Model, error)
+	// Needs are what the checks data needs of the environment, which
+	// a driver prepares the model by (Prepare).
+	Needs() Needs
 	// Removed are the variables each pass over the model's diagram
 	// removed from it, by the pass's name, which a report says: not in
 	// the model, rather than absent; nil when no pass says so.
@@ -157,8 +160,10 @@ type Needs struct {
 // Prepare is the model a driver explores of m, env giving the functions
 // of the environment: m, or, when the checks data leaves a function of
 // the environment to env, the model m.WithEnvironment gives for env. It
-// refuses env as CheckEnvironment does and as m.WithEnvironment does.
-func (n Needs) Prepare(m Model, env map[string]bool) (Model, error) {
+// refuses env as CheckEnvironment does of m.Needs() and as
+// m.WithEnvironment does.
+func Prepare(m Model, env map[string]bool) (Model, error) {
+	n := m.Needs()
 	if err := CheckEnvironment(n.Declared, n.LeftToEnv, env); err != nil {
 		return nil, err
 	}

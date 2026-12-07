@@ -59,18 +59,18 @@ func cases(t *testing.T) []testCase {
 }
 
 // modelOfConstructs is the model of the case c, of constructs alone, in
-// process, and the parts its checks data needs.
-func modelOfConstructs(t *testing.T, c testCase) (model.Model, model.Needs) {
+// process.
+func modelOfConstructs(t *testing.T, c testCase) model.Model {
 	t.Helper()
 	module, err := checks.ModuleOf(c.checks, checks.Functions{})
 	if err != nil {
 		t.Fatal(err)
 	}
-	m, needs, err := inprocess.Model(c.diagram, inprocess.Atoms{}, module)
+	m, err := inprocess.Model(c.diagram, inprocess.Atoms{}, module)
 	if err != nil {
 		t.Fatal(err)
 	}
-	return m, needs
+	return m
 }
 
 // caseOf is the case of the directory testdata/name.
@@ -188,12 +188,12 @@ func ofConstructs(t *testing.T) map[string]struct {
 // extra.
 func driven(t *testing.T, c testCase, module checks.Module, extra ...string) (int, string, string) {
 	t.Helper()
-	m, needs, err := inprocess.Model(c.diagram, inprocess.Atoms{}, module)
+	m, err := inprocess.Model(c.diagram, inprocess.Atoms{}, module)
 	if err != nil {
 		t.Fatal(err)
 	}
 	var stdout, stderr bytes.Buffer
-	status := godriver.Main(slices.Concat(extra, c.args), &stdout, &stderr, m, needs)
+	status := godriver.Main(slices.Concat(extra, c.args), &stdout, &stderr, m)
 	return status, stdout.String(), stderr.String()
 }
 

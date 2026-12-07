@@ -139,11 +139,11 @@ import (
 var diagram []byte
 
 func main() {
-	m, needs, err := inprocess.Model(diagram, defs.CsdfAtoms(), module.Module())
+	m, err := inprocess.Model(diagram, defs.CsdfAtoms(), module.Module())
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(2)
 	}
-	os.Exit(godriver.Main(os.Args[1:], os.Stdout, os.Stderr, m, needs))
+	os.Exit(godriver.Main(os.Args[1:], os.Stdout, os.Stderr, m))
 }
 `

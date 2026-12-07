@@ -48,10 +48,10 @@ func parseWitness(args []string, stderr io.Writer) (*witnessOptions, error) {
 // on stdout (witness.Write), warning on stderr of what has no witness
 // (witness.Witnesses.Warnings); the exit status: 0 when written, 2 when
 // the search failed.
-func mainWitness(args []string, stdout, stderr io.Writer, m model.Model, needs model.Needs) int {
+func mainWitness(args []string, stdout, stderr io.Writer, m model.Model) int {
 	o, err := parseWitness(args, stderr)
 	if err == nil {
-		m, err = needs.Prepare(m, o.env)
+		m, err = model.Prepare(m, o.env)
 	}
 	if err != nil {
 		fmt.Fprintln(stderr, err)

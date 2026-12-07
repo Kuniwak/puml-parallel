@@ -30,11 +30,12 @@ var End = Pair{Edge: -1}
 // Graph is a model of control states alone, of no ghost: its start
 // states, its edges by index and the pairs out of each control state.
 // It has no invariant, no sample, no function of the environment and
-// nothing removed.
+// nothing removed; it needs of the environment what Needed says.
 type Graph struct {
 	Starts []string
 	Labels []model.Edge
 	Pairs  map[string][]Pair
+	Needed model.Needs
 }
 
 func (g *Graph) Schema() model.Schema { return model.Schema{} }
@@ -81,6 +82,14 @@ func (g *Graph) WithEnvironment(env map[string]bool) (model.Model, error) {
 }
 
 func (g *Graph) Removed() map[string][]string { return nil }
+
+func (g *Graph) Needs() model.Needs { return g.Needed }
+
+// Needing is g needing n of the environment.
+func (g *Graph) Needing(n model.Needs) *Graph {
+	g.Needed = n
+	return g
+}
 
 // Chain is s0 -e0-> s1 -e1-> … of n states, the last stuck.
 func Chain(n int) *Graph {

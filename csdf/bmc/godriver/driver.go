@@ -16,13 +16,12 @@ import (
 
 // Main explores m by the driver args select, the witness search when they
 // give --witness, the bounded model checker otherwise, with the options
-// args give it; needs says what the checks data needs of the
-// environment.
-func Main(args []string, stdout, stderr io.Writer, m model.Model, needs model.Needs) int {
+// args give it.
+func Main(args []string, stdout, stderr io.Writer, m model.Model) int {
 	if givesWitness(args) {
-		return mainWitness(args, stdout, stderr, m, needs)
+		return mainWitness(args, stdout, stderr, m)
 	}
-	return mainCheck(args, stdout, stderr, m, needs)
+	return mainCheck(args, stdout, stderr, m)
 }
 
 // givesWitness says args give --witness before the end of the options.

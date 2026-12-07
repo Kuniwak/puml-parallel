@@ -88,8 +88,11 @@ func (a *Adapted) WithEnvironment(env map[string]bool) (model.Model, error) {
 	return Adapt(a.m, a.checks, a.sides, env)
 }
 
-// Needs are what checks needs of the environment.
-func Needs(checks glue.Checks) model.Needs {
+func (o *Open) Needs() model.Needs    { return needsOf(o.checks) }
+func (a *Adapted) Needs() model.Needs { return needsOf(a.checks) }
+
+// needsOf are what checks needs of the environment.
+func needsOf(checks glue.Checks) model.Needs {
 	declared, left := environmentOf(checks.Environment)
 	return model.Needs{Declared: declared, LeftToEnv: left}
 }

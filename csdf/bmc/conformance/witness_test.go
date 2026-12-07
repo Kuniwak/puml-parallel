@@ -17,12 +17,12 @@ func TestTheWitnessesCoverTheEdgesAndEndsAsCsdfircoverJudgesThem(t *testing.T) {
 	// Setup: the sampled counter, whose jump only a value beyond the
 	// sample enables.
 	c := caseOf(t, "sampled")
-	m, needs := modelOfConstructs(t, c)
+	m := modelOfConstructs(t, c)
 	out := t.TempDir()
 	var stdout, stderr bytes.Buffer
 
 	// Execute
-	status := godriver.Main([]string{"--witness", out}, &stdout, &stderr, m, needs)
+	status := godriver.Main([]string{"--witness", out}, &stdout, &stderr, m)
 
 	// Verify
 	if status != 0 {

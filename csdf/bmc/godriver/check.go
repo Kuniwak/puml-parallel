@@ -37,14 +37,13 @@ func parseCheck(args []string, stderr io.Writer) (*common, error) {
 }
 
 // mainCheck is the bounded model checker: it explores m by args,
-// csdfirbmc's options of the exploration, needs saying what the checks
-// data needs of the environment, and prints the report to stdout; the exit
+// csdfirbmc's options of the exploration, and prints the report to stdout; the exit
 // status: 0 when it found nothing, 1 when it found a deadlock or a broken
 // invariant, 2 when it could not explore.
-func mainCheck(args []string, stdout, stderr io.Writer, m model.Model, needs model.Needs) int {
+func mainCheck(args []string, stdout, stderr io.Writer, m model.Model) int {
 	o, err := parseCheck(args, stderr)
 	if err == nil {
-		m, err = needs.Prepare(m, o.env)
+		m, err = model.Prepare(m, o.env)
 	}
 	if err != nil {
 		fmt.Fprintln(stderr, err)
