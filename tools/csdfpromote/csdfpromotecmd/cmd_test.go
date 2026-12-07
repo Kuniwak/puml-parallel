@@ -338,6 +338,7 @@ note as channels
   channel stop : Count
 end note
 ' CSDF-LANGUAGE go 2
+' CSDF-POST-MODE predicate
 @enduml
 `,
 			base:            "../../../examples/csdfparallel",
@@ -362,6 +363,7 @@ note as channels
   channel stop : Count
 end note
 ' CSDF-LANGUAGE go 2
+' CSDF-POST-MODE predicate
 @enduml
 `,
 			base:            "../../../examples/csdfparallel",
@@ -386,6 +388,7 @@ note as channels
   channel stop : Count
 end note
 ' CSDF-LANGUAGE go 2
+' CSDF-POST-MODE predicate
 @enduml
 `,
 			base:            "../../../examples/csdfparallel",
@@ -410,6 +413,7 @@ note as channels
   channel stop : Count
 end note
 ' CSDF-LANGUAGE go 2
+' CSDF-POST-MODE predicate
 @enduml
 `,
 			base:            "../../../examples/csdfparallel",
@@ -435,6 +439,7 @@ note as channels
   channel stop : Count
 end note
 ' CSDF-LANGUAGE go 2
+' CSDF-POST-MODE predicate
 @enduml
 `,
 			base:            "../../../examples/csdfparallel",
@@ -461,7 +466,7 @@ end note
 			base:       "../../../examples/csdfparallel",
 			wantStdout: []string{`{"args":[{"kind":"free","name":"n"},{"kind":"free","name":"job"}],"function":"Jobs","inputs":1,"kind":"builtin","op":"inputs"}`},
 		},
-		"an input function in a CSDF recording no post mode is refused": {
+		"a CSDF recording no post mode is refused, in next-state-func mode": {
 			args: []string{"-format", "json"},
 			stdin: `@startuml
 state "Idle" as idle
@@ -479,7 +484,7 @@ end note
 			base:            "../../../examples/csdfparallel",
 			wantExit:        1,
 			wantStdoutEmpty: true,
-			wantStderr:      "@inputs is written by the tools",
+			wantStderr:      "the diagram records no CSDF-POST-MODE, so it is in the post mode next-state-func",
 		},
 		"the language a CSDF-LANGUAGE line records is in the JSON": {
 			args: []string{"-format", "json"},

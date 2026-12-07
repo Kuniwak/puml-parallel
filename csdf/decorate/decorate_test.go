@@ -126,7 +126,7 @@ func TestDecorateShouldLabelEachEdgeByItsSectionsWithNoBlankLineBetween(t *testi
 // variable's or a field's, as k' in a string of the atom's language.
 func TestDecorateShouldSpellTheClausesOfAnEdgeColouringTheNamesOfTheHolesAlone(t *testing.T) {
 	const head = "@startuml\nstate \"idle\" as idle\nidle : cash ; Nat\nidle : m ; Nat\n[*] --> idle : $cash' is zero ∧ $m' is zero\n"
-	const tail = "\nnote as channels\n  channel put : Nat\nend note\n@enduml\n"
+	const tail = "\nnote as channels\n  channel put : Nat\nend note\n' CSDF-POST-MODE predicate\n@enduml\n"
 	// holed is a diagram of the one edge edge.
 	holed := func(edge string) string { return head + edge + tail }
 	tests := map[string]struct {
@@ -348,7 +348,7 @@ func TestDecorateShouldColourEachDeclarationAndRelabelEachEdgeWhereTheParserRead
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			source := "@startuml\nstate \"idle\" as idle\nidle : n ; Nat\n" + tt.body + "\n[*] --> idle : $n' is zero\n@enduml\n"
+			source := "@startuml\nstate \"idle\" as idle\nidle : n ; Nat\n" + tt.body + "\n[*] --> idle : $n' is zero\n' CSDF-POST-MODE predicate\n@enduml\n"
 			tree, d := read(t, source)
 
 			// Execute

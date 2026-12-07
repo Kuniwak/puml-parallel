@@ -165,9 +165,10 @@ representation, separated by `\n`, which PlantUML draws as a line break
 
 ```
 ' CSDF-REPRESENTATIONS ja python
+' CSDF-POST-MODE ja next-state-func
 ' CSDF-POST-MODE python next-state-func
 ' CSDF-LANGUAGE python python 2
-counting --> counting : inc ; $n は $limit 未満 ; $n' は $n に 1 を足したもの ∧ $limit' は $limit のまま \n ; $n < $limit ; [{'n': $n + 1, 'limit': $limit}]
+counting --> counting : inc ; $n は $limit 未満 ; n は $n に 1 を足したもの、limit は $limit のまま \n ; $n < $limit ; [{'n': $n + 1, 'limit': $limit}]
 ```
 
 Every tool but `csdfparse` refuses such a diagram. `csdfswitch` prints it in

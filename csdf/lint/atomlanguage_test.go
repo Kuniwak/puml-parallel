@@ -22,7 +22,7 @@ func TestAtomNotInLanguageRule(t *testing.T) {
 		"[*] --> s0 : $n' == 0",
 		"s0 --> s0 : a ; $n > LIMIT ; $n' == $n",
 		"s0 --> s0 : b ; $n > LIMIT ; $n' == $n",
-		"@enduml",
+		"' CSDF-POST-MODE predicate\n@enduml",
 		"",
 	}, "\n")
 	// A glue refusing every atom whose text holds LIMIT.

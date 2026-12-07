@@ -492,7 +492,7 @@ func TestTheStubsOfATreeOfSeveralDiagramsAreNamedAfterTheirProcesses(t *testing.
 		t.Fatal(err)
 	}
 	diagram := func(name string) string {
-		return "@startuml " + name + "\nstate \"s\" as s\n[*] --> s\ns --> s : go ; the light is green\n@enduml\n"
+		return "@startuml " + name + "\nstate \"s\" as s\n[*] --> s\ns --> s : go ; the light is green\n' CSDF-POST-MODE predicate\n@enduml\n"
 	}
 
 	src, err := GenerateTree(expr, sourcesLoader(t, map[string]string{"a.puml": diagram("Alice"), "b.puml": diagram("Bob")}), TreeOptions{Package: "lights", Name: "Lights"})
@@ -554,7 +554,7 @@ func TestAStubOfATreeSaysTheProcessOfEachLineInTheFormalTwins(t *testing.T) {
 		t.Fatal(err)
 	}
 	diagram := func(name, guard string) string {
-		return "@startuml " + name + "\nstate \"s\" as s\n[*] --> s\ns --> s : go ; " + guard + "\n@enduml\n"
+		return "@startuml " + name + "\nstate \"s\" as s\n[*] --> s\ns --> s : go ; " + guard + "\n' CSDF-POST-MODE predicate\n@enduml\n"
 	}
 	load := sourcesLoader(t, map[string]string{
 		"a.puml": diagram("Alice", "the light is green"), "b.puml": diagram("Bob", "the light is green"),
