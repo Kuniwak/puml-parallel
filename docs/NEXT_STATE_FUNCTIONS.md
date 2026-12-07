@@ -337,8 +337,9 @@ samples of the invariant, lift, definition and symmetry tests. A
 next-state function that leaves `z` free over `T` returns one state per value of
 `TypeValues("T")`.
 
-The helper reads the TYPES of the checks data the glue compiled, or was
-given by the `checks` request when it evaluates over the protocol. In
+The helper reads the TYPES of the checks data the glue compiled, or, when
+it evaluates over the protocol, today, as the `checks` request gives it
+(open, docs/GLUE_COMMANDS.md, Emitted models). In
 both glues it raises, as Python names the kinds:
 
 | case | kind |
