@@ -217,13 +217,24 @@ func drawTexts(r *rand.Rand, n int) []string {
 	return texts
 }
 
-func TestColourShouldWriteTextThatParseReadsInTheColour(t *testing.T) {
-	// Execute
-	got := Parse(Colour("#888", "Guard:"))
+func TestATagWriterShouldWriteTextThatParseReadsInItsStyle(t *testing.T) {
+	tests := map[string]struct {
+		written string
+		want    Style
+	}{
+		"Colour": {written: Colour("#888", "Guard:"), want: Style{Color: "#888"}},
+		"Size":   {written: Size(9, "Guard:"), want: Style{Size: 9}},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			got := Parse(tt.written)
 
-	// Assert
-	want := []Line{{Align: Center, Spans: []Span{{Text: "Guard:", Style: Style{Color: "#888"}}}}}
-	if diff := cmp.Diff(want, got); diff != "" {
-		t.Errorf("Parse(Colour()) mismatch (-want +got):\n%s", diff)
+			// Assert
+			want := []Line{{Align: Center, Spans: []Span{{Text: "Guard:", Style: tt.want}}}}
+			if diff := cmp.Diff(want, got); diff != "" {
+				t.Errorf("Parse(%q) mismatch (-want +got):\n%s", tt.written, diff)
+			}
+		})
 	}
 }

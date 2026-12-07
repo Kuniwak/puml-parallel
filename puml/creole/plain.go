@@ -3,6 +3,7 @@ package creole
 import (
 	"fmt"
 	"regexp"
+	"strconv"
 	"strings"
 )
 
@@ -310,4 +311,11 @@ func markupAt(rest string) *MarkupError {
 // caller escapes it first where it must read as written (Escape).
 func Colour(c, text string) string {
 	return "<color:" + c + ">" + text + "</color>"
+}
+
+// Size is text drawn at the size n, written as the tag <size:n> that Parse
+// reads: the one writer of that tag. Text is written as it is, as Colour
+// writes it.
+func Size(n int, text string) string {
+	return "<size:" + strconv.Itoa(n) + ">" + text + "</size>"
 }
