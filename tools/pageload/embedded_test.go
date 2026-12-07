@@ -3,6 +3,7 @@
 package pageload
 
 import (
+	"fmt"
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web/scriptload"
@@ -12,12 +13,14 @@ import (
 
 func TestReleaseEmbedsTheScriptsOfEachSetOfEmbeddedSources(t *testing.T) {
 	for i, sources := range EmbeddedSources() {
-		// Execute
-		_, err := scriptload.Release(sources, nil)()
+		t.Run(fmt.Sprintf("set %d", i), func(t *testing.T) {
+			// Execute
+			_, err := scriptload.Release(sources, nil)()
 
-		// Assert
-		if err != nil {
-			t.Errorf("set %d: %v", i, err)
-		}
+			// Assert
+			if err != nil {
+				t.Error(err)
+			}
+		})
 	}
 }
