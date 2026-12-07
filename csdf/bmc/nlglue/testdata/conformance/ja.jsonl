@@ -24,7 +24,6 @@
 {"op": "render", "form": {"empty": [{"arg": 0}]}, "role": "guard", "primed": [true]}
 {"op": "render", "form": {"exists": {"type": "Job", "bound": 1, "body": {"in": [{"arg": 1}, {"arg": 0}]}}}, "role": "guard", "primed": [false, false]}
 {"op": "render", "form": {"exists": {"type": "Nat", "bound": 1, "body": {"atom": {"text": ["Gt(", ", ", ")"], "holes": [1, 0], "primed": [false, false]}}}}, "role": "guard", "primed": [false, false]}
-{"op": "render", "form": {"apply": {"function": "f", "in": [0], "out": [1, 2], "unchanged": [], "copies": [[3, 4]]}}, "role": "guard", "primed": [false, true, true, true, false]}
 {"op": "render", "form": {"inputs": {"function": "Jobs", "in": [0], "fields": [1]}}, "role": "guard", "primed": [false, false]}
 {"op": "render", "form": {"promote_inputs": {"body": {"eq": [{"arg": 0}, {"arg": 1}]}, "map": {"arg": 2}, "key": {"arg": 3}}}, "role": "guard", "primed": [true, false, false, false]}
 {"op": "render", "form": {"promote": {"body": {"eq": [{"arg": 0}, {"arg": 1}]}, "map": {"arg": 2}, "key": {"arg": 3}}}, "role": "guard", "primed": [true, false, false, false]}
@@ -203,90 +202,83 @@
 {"op": "lift", "atom": {"text": ["〔『Nat』型の", " が存在して「Gt(", ", ", "」)〕"], "holes": [1, 1, 0], "primed": [false, false]}, "role": "post", "markers": "1"}
 {"op": "lift", "atom": {"text": ["〔『Nat』型の", " が"], "holes": [1], "primed": [false, false]}, "role": "post", "markers": "1"}
 {"op": "lift", "atom": {"text": ["〔『Nat』型の", " が存在して「〔Gt(", ", ", ")」〕"], "holes": [1, 1, 0], "primed": [false, false]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["{|関数<|f|>は［", "］から［", "、", "］を与え、［］を変えず、［［", "、", "］］を写す|}"], "holes": [0, 1, 2, 3, 4], "primed": [false, true, true, true, false]}, "role": "guard"}
-{"op": "lift", "atom": {"text": ["{|関数<|f|>は［", "］から", "、", "］を与え、［］を変えず、［［", "、", "］］を写す|}"], "holes": [0, 1, 2, 3, 4], "primed": [false, true, true, true, false]}, "role": "post", "markers": "2"}
-{"op": "lift", "atom": {"text": ["{|関数<|f|>は［", "］から［", "、", "］を与え、［］を変えず、［［", "、", "］］を〕写す|}"], "holes": [0, 1, 2, 3, 4], "primed": [false, true, true, true, false]}, "role": "post", "markers": "2"}
-{"op": "lift", "atom": {"text": ["{|関数<|f|>は［", "］から［", "、", "］|>を与え、［］を変えず、［［", "、", "］］を写す|}"], "holes": [0, 1, 2, 3, 4], "primed": [false, true, true, true, false]}, "role": "post", "markers": "2"}
-{"op": "lift", "atom": {"text": ["〔関数『f』は［", "］から［", "、", "］を与え、［］を変えず、［［", "、", "］］を写す〕"], "holes": [0, 1, 2, 3, 4], "primed": [false, true, true, true, false]}, "role": "guard", "markers": "1"}
-{"op": "lift", "atom": {"text": ["〔関数『f』は［", "］から［", "、", "］を"], "holes": [0, 1, 2], "primed": [false, true, true, true, false]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["〔関数『f』は［", "］から［", "、", "］を与え、［］を〕変えず、［［", "、", "］］を写す〕"], "holes": [0, 1, 2, 3, 4], "primed": [false, true, true, true, false]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["〔関数『f』は［", "］から［", "、", "］を与え[|、［］を変えず、［［", "、", "］］を写す〕"], "holes": [0, 1, 2, 3, 4], "primed": [false, true, true, true, false]}, "role": "post", "markers": "1"}
 {"op": "lift", "atom": {"text": ["{|入力関数<|Jobs|>は［", "］から［", "］を与える|}"], "holes": [0, 1], "primed": [false, false]}, "role": "guard"}
-{"op": "lift", "atom": {"text": ["{|入力関数<|Jobs|>は［", "か］ら［", "］を与える|}"], "holes": [0, 1], "primed": [false, false]}, "role": "post", "markers": "2"}
-{"op": "lift", "atom": {"text": ["{|入力関数<|Jobs|>は［", "］から［", "］を与える|}"], "holes": [0, 1], "primed": [false, false]}, "role": "post", "markers": "2"}
-{"op": "lift", "atom": {"text": ["{|入力関"], "holes": [], "primed": [false, false]}, "role": "post", "markers": "2"}
+{"op": "lift", "atom": {"text": ["{|入力関数<|Jobs|>は［", "］から［", "］を与える|}〕"], "holes": [0, 1], "primed": [false, false]}, "role": "post", "markers": "2"}
+{"op": "lift", "atom": {"text": ["{|入力関数<|Jobs|>は［", "］から［", "|>］を与える|}"], "holes": [0, 1], "primed": [false, false]}, "role": "post", "markers": "2"}
 {"op": "lift", "atom": {"text": ["〔入力関数『Jobs』は［", "］から［", "］を与える〕"], "holes": [0, 1], "primed": [false, false]}, "role": "guard", "markers": "1"}
-{"op": "lift", "atom": {"text": ["〔入力関数『Jobs』は［1.5", "］から［", "］を与える〕"], "holes": [0, 1], "primed": [false, false]}, "role": "post", "markers": "1"}
+{"op": "lift", "atom": {"text": ["〔入力関数『Jobs』は［", "］から［", "］〔を与える〕"], "holes": [0, 1], "primed": [false, false]}, "role": "post", "markers": "1"}
+{"op": "lift", "atom": {"text": ["〔入力関数『|]Jobs』は［", "］から［", "］を与える〕"], "holes": [0, 1], "primed": [false, false]}, "role": "post", "markers": "1"}
 {"op": "lift", "atom": {"text": ["{|", " の", " について入力{|", " は", " に等しい|}が成り立つ|}"], "holes": [2, 3, 0, 1], "primed": [true, false, false, false]}, "role": "guard"}
-{"op": "lift", "atom": {"text": ["{|〕", " の", " について入力{|", " は", " に等しい|}が成り立つ|}"], "holes": [2, 3, 0, 1], "primed": [true, false, false, false]}, "role": "post", "markers": "2"}
-{"op": "lift", "atom": {"text": ["{|", " の", " について入力{|", " は", " に等し|]い|}が成り立つ|}"], "holes": [2, 3, 0, 1], "primed": [true, false, false, false]}, "role": "post", "markers": "2"}
-{"op": "lift", "atom": {"text": ["{|", " の", " につい"], "holes": [2, 3], "primed": [true, false, false, false]}, "role": "post", "markers": "2"}
+{"op": "lift", "atom": {"text": ["{|", " の", " について入力{|", " は", " に等しい|}が成り立つ〕|}"], "holes": [2, 3, 0, 1], "primed": [true, false, false, false]}, "role": "post", "markers": "2"}
 {"op": "lift", "atom": {"text": ["〔", " の", " について入力〔", " は", " に等しい〕が成り立つ〕"], "holes": [2, 3, 0, 1], "primed": [true, false, false, false]}, "role": "guard", "markers": "1"}
-{"op": "lift", "atom": {"text": ["〔", " の", " につ, いて入力〔", " は", " に等しい〕が成り立つ〕"], "holes": [2, 3, 0, 1], "primed": [true, false, false, false]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["〔", " の", " について入力〔", " は", " に等しい〕が成り立つ〕|]"], "holes": [2, 3, 0, 1], "primed": [true, false, false, false]}, "role": "post", "markers": "1"}
 {"op": "lift", "atom": {"text": ["〔", " の", " について入力〔", " は", " に等いし〕が成り立つ〕"], "holes": [2, 3, 0, 1], "primed": [true, false, false, false]}, "role": "post", "markers": "1"}
+{"op": "lift", "atom": {"text": ["〔", " の", " について入力〔", " は", " に等し⟦い〕が成り立つ〕"], "holes": [2, 3, 0, 1], "primed": [true, false, false, false]}, "role": "post", "markers": "1"}
 {"op": "lift", "atom": {"text": ["{|", " の", " について{|", " は", " に等しい|}が成り立つ|}"], "holes": [2, 3, 0, 1], "primed": [true, false, false, false]}, "role": "guard"}
-{"op": "lift", "atom": {"text": ["{|", " の", " について{|", " は", " に等いし|}が成り立つ|}"], "holes": [2, 3, 0, 1], "primed": [true, false, false, false]}, "role": "post", "markers": "2"}
+{"op": "lift", "atom": {"text": ["{|", " の", " について{|", " は", " に等しい||]}が成り立つ|}"], "holes": [2, 3, 0, 1], "primed": [true, false, false, false]}, "role": "post", "markers": "2"}
+{"op": "lift", "atom": {"text": ["{|", " の", " につい"], "holes": [2, 3], "primed": [true, false, false, false]}, "role": "post", "markers": "2"}
 {"op": "lift", "atom": {"text": ["〔", " の", " について〔", " は", " に等しい〕が成り立つ〕"], "holes": [2, 3, 0, 1], "primed": [true, false, false, false]}, "role": "guard", "markers": "1"}
-{"op": "lift", "atom": {"text": ["〔", " の"], "holes": [2], "primed": [true, false, false, false]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["〔", " の", " に"], "holes": [2, 3], "primed": [true, false, false, false]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["〔", " の", " について〔", " は", " に等〔しい〕が成り立つ〕"], "holes": [2, 3, 0, 1], "primed": [true, false, false, false]}, "role": "post", "markers": "1"}
+{"op": "lift", "atom": {"text": ["〔", " の", " につ, いて〔", " は", " に等しい〕が成り立つ〕"], "holes": [2, 3, 0, 1], "primed": [true, false, false, false]}, "role": "post", "markers": "1"}
+{"op": "lift", "atom": {"text": ["〔", " の", " に、ついて〔", " は", " に等しい〕が成り立つ〕"], "holes": [2, 3, 0, 1], "primed": [true, false, false, false]}, "role": "post", "markers": "1"}
+{"op": "lift", "atom": {"text": ["〔", " の", " について〔", " は", " に等しいが〕成り立つ〕"], "holes": [2, 3, 0, 1], "primed": [true, false, false, false]}, "role": "post", "markers": "1"}
+{"op": "lift", "atom": {"text": ["〔", "〔 の", " について〔", " は", " に等しい〕が成り立つ〕"], "holes": [2, 3, 0, 1], "primed": [true, false, false, false]}, "role": "post", "markers": "1"}
 {"op": "lift", "atom": {"text": ["{|", " に", " が作られ、{|", " は", " に等しい|}が成り立つ|}"], "holes": [2, 3, 0, 1], "primed": [true, false, false, false]}, "role": "guard"}
-{"op": "lift", "atom": {"text": ["{|", " ", " が作られ、{|", " は", " に等しい|}が成り立つ|}"], "holes": [2, 3, 0, 1], "primed": [true, false, false, false]}, "role": "post", "markers": "2"}
-{"op": "lift", "atom": {"text": ["{|", " に", " が作られ、{|", " は", " に等しい|}が成り立<|つ|}"], "holes": [2, 3, 0, 1], "primed": [true, false, false, false]}, "role": "post", "markers": "2"}
-{"op": "lift", "atom": {"text": ["{|", " に", " が作られ、{|", " は", " に等し, い|}が成り立つ|}"], "holes": [2, 3, 0, 1], "primed": [true, false, false, false]}, "role": "post", "markers": "2"}
+{"op": "lift", "atom": {"text": ["{|", " に", " が作られ、{|", " は", " にし等い|}が成り立つ|}"], "holes": [2, 3, 0, 1], "primed": [true, false, false, false]}, "role": "post", "markers": "2"}
+{"op": "lift", "atom": {"text": ["{|", " に", " が作られ、-{|", " は", " に等しい|}が成り立つ|}"], "holes": [2, 3, 0, 1], "primed": [true, false, false, false]}, "role": "post", "markers": "2"}
 {"op": "lift", "atom": {"text": ["〔", " に", " が作られ、〔", " は", " に等しい〕が成り立つ〕"], "holes": [2, 3, 0, 1], "primed": [true, false, false, false]}, "role": "guard", "markers": "1"}
-{"op": "lift", "atom": {"text": ["〔", " に", " が作られ、〔", " は", ""], "holes": [2, 3, 0, 1], "primed": [true, false, false, false]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["〔", " に", " が作られ、〔", " は", " に等し(|い〕が成り立つ〕"], "holes": [2, 3, 0, 1], "primed": [true, false, false, false]}, "role": "post", "markers": "1"}
+{"op": "lift", "atom": {"text": ["〔", " に"], "holes": [2], "primed": [true, false, false, false]}, "role": "post", "markers": "1"}
+{"op": "lift", "atom": {"text": ["〔", " に", " が"], "holes": [2, 3], "primed": [true, false, false, false]}, "role": "post", "markers": "1"}
+{"op": "lift", "atom": {"text": ["〔", " に", " が作られ、〔", " は", " に〔等しい〕が成り立つ〕"], "holes": [2, 3, 0, 1], "primed": [true, false, false, false]}, "role": "post", "markers": "1"}
 {"op": "lift", "atom": {"text": ["{|", " から", " が除かれる|}"], "holes": [0, 1], "primed": [false, false]}, "role": "guard"}
-{"op": "lift", "atom": {"text": ["{|", " から", " がか除れる|}"], "holes": [0, 1], "primed": [false, false]}, "role": "post", "markers": "2"}
-{"op": "lift", "atom": {"text": ["{|", " から", " が除かれる|}"], "holes": [0, 1], "primed": [false, false]}, "role": "post", "markers": "2"}
-{"op": "lift", "atom": {"text": ["{|", " から", " が除れる|}"], "holes": [0, 1], "primed": [false, false]}, "role": "post", "markers": "2"}
+{"op": "lift", "atom": {"text": ["{|", " から", " が除かれる|<|}"], "holes": [0, 1], "primed": [false, false]}, "role": "post", "markers": "2"}
+{"op": "lift", "atom": {"text": ["{|", " から", " が除か, れる|}"], "holes": [0, 1], "primed": [false, false]}, "role": "post", "markers": "2"}
+{"op": "lift", "atom": {"text": ["{|", " から", " "], "holes": [0, 1], "primed": [false, false]}, "role": "post", "markers": "2"}
 {"op": "lift", "atom": {"text": ["〔", " から", " が除かれる〕"], "holes": [0, 1], "primed": [false, false]}, "role": "guard", "markers": "1"}
-{"op": "lift", "atom": {"text": ["〔", " から", " 1.5が除かれる〕"], "holes": [0, 1], "primed": [false, false]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["〔", " から", " が除{|かれる〕"], "holes": [0, 1], "primed": [false, false]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["〔", " から", " が"], "holes": [0, 1], "primed": [false, false]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["〔", " から", " が除かれ⟧る〕"], "holes": [0, 1], "primed": [false, false]}, "role": "post", "markers": "1"}
+{"op": "lift", "atom": {"text": ["〔", " から", " が除か(|れる〕"], "holes": [0, 1], "primed": [false, false]}, "role": "post", "markers": "1"}
+{"op": "lift", "atom": {"text": ["〔", " から", " 除かれる〕"], "holes": [0, 1], "primed": [false, false]}, "role": "post", "markers": "1"}
+{"op": "lift", "atom": {"text": ["〔", " から", "(| が除かれる〕"], "holes": [0, 1], "primed": [false, false]}, "role": "post", "markers": "1"}
 {"op": "lift", "atom": {"text": ["{|{|", " は", " に等しい|}と{|", " は空である|}がともに成り立つ|}"], "holes": [0, 1, 2], "primed": [true, false, true]}, "role": "guard"}
-{"op": "lift", "atom": {"text": ["{|{|", " は", " に等しい|}と{|", " は空である|}"], "holes": [0, 1, 2], "primed": [true, false, true]}, "role": "post", "markers": "2"}
-{"op": "lift", "atom": {"text": ["{|{|", " は", " に等しい|}と{|", " は空である|}がともに成り立|}"], "holes": [0, 1, 2], "primed": [true, false, true]}, "role": "post", "markers": "2"}
-{"op": "lift", "atom": {"text": ["{{|", " は", " に等しい|}と{|", " は空である|}がともに成り立つ|}"], "holes": [0, 1, 2], "primed": [true, false, true]}, "role": "post", "markers": "2"}
-{"op": "lift", "atom": {"text": ["{|{|", " は", " に等しい|}と{|", ",  は空である|}がともに成り立つ|}"], "holes": [0, 1, 2], "primed": [true, false, true]}, "role": "post", "markers": "2"}
+{"op": "lift", "atom": {"text": ["{|{|", " は", " に等しい|}と{1.5|", " は空である|}がともに成り立つ|}"], "holes": [0, 1, 2], "primed": [true, false, true]}, "role": "post", "markers": "2"}
+{"op": "lift", "atom": {"text": ["{|{|", " は", " に等しい|}と{|", " は空でる|}がともに成り立つ|}"], "holes": [0, 1, 2], "primed": [true, false, true]}, "role": "post", "markers": "2"}
+{"op": "lift", "atom": {"text": ["{|{|", " は", " に等しい|}と{|1.5", " は空である|}がともに成り立つ|}"], "holes": [0, 1, 2], "primed": [true, false, true]}, "role": "post", "markers": "2"}
 {"op": "lift", "atom": {"text": ["〔〔", " は", " に等しい〕と〔", " は空である〕がともに成り立つ〕"], "holes": [0, 1, 2], "primed": [true, false, true]}, "role": "guard", "markers": "1"}
+{"op": "lift", "atom": {"text": ["〔〔", " は", " に等しい〕と〔", " は空である{|〕がともに成り立つ〕"], "holes": [0, 1, 2], "primed": [true, false, true]}, "role": "post", "markers": "1"}
+{"op": "lift", "atom": {"text": ["〔〔", " は", " に等しい〕と〔", " は空で"], "holes": [0, 1, 2], "primed": [true, false, true]}, "role": "post", "markers": "1"}
+{"op": "lift", "atom": {"text": ["〔〔", " は", " に等しい〕と〔", " は空である〕がともに成り立つ〕〕"], "holes": [0, 1, 2], "primed": [true, false, true]}, "role": "post", "markers": "1"}
 {"op": "lift", "atom": {"text": ["〔〔", " は", " に等しい〕と〔", " は空である〕がともに成り立つ〕"], "holes": [0, 1, 2], "primed": [true, false, true]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["〔〔", " は", " に等しい〕と〔", " は空である〕がともに成"], "holes": [0, 1, 2], "primed": [true, false, true]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["〔〔", "は", " に等しい〕と〔", " は空である〕がともに成り立つ〕"], "holes": [0, 1, 2], "primed": [true, false, true]}, "role": "post", "markers": "1"}
 {"op": "lift", "atom": {"text": ["{|", " を隠して{|", " は", " に等しい|}が成り立つ|}"], "holes": [1, 0, 1], "primed": [true, false]}, "role": "guard"}
-{"op": "lift", "atom": {"text": ["{|", " を隠して{|", " は", " に等し"], "holes": [1, 0, 1], "primed": [true, false]}, "role": "post", "markers": "2"}
+{"op": "lift", "atom": {"text": ["|", " を隠して{|", " は", " に等しい|}が成り立つ|}"], "holes": [1, 0, 1], "primed": [true, false]}, "role": "post", "markers": "2"}
+{"op": "lift", "atom": {"text": ["{|0", " を隠して{|", " は", " に等しい|}が成り立つ|}"], "holes": [1, 0, 1], "primed": [true, false]}, "role": "post", "markers": "2"}
+{"op": "lift", "atom": {"text": ["|{", " を隠して{|", " は", " に等しい|}が成り立つ|}"], "holes": [1, 0, 1], "primed": [true, false]}, "role": "post", "markers": "2"}
 {"op": "lift", "atom": {"text": ["〔", " を隠して〔", " は", " に等しい〕が成り立つ〕"], "holes": [1, 0, 1], "primed": [true, false]}, "role": "guard", "markers": "1"}
-{"op": "lift", "atom": {"text": ["〔", " を隠して〔", " は", " に等しい〕が成りつ立〕"], "holes": [1, 0, 1], "primed": [true, false]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["〔", " を隠して〔", " は", " に等しい〕成がり立つ〕"], "holes": [1, 0, 1], "primed": [true, false]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["〔", " を隠して〔", " は", " にし等い〕が成り立つ〕"], "holes": [1, 0, 1], "primed": [true, false]}, "role": "post", "markers": "1"}
+{"op": "lift", "atom": {"text": ["〔", " を隠して〔", " は", " に等しい〕がり成立つ〕"], "holes": [1, 0, 1], "primed": [true, false]}, "role": "post", "markers": "1"}
+{"op": "lift", "atom": {"text": ["〔", " を隠|)して〔", " は", " に等しい〕が成り立つ〕"], "holes": [1, 0, 1], "primed": [true, false]}, "role": "post", "markers": "1"}
 {"op": "lift", "atom": {"text": ["{|[|Gt(", ", ", ")|]、ただし ", " は ", " の ", " 番目|}"], "holes": [0, 1, 0, 2, 3], "primed": [false, false, false, false]}, "role": "guard"}
-{"op": "lift", "atom": {"text": ["{|[|Gt(", ", ", ")|]、ただし ", " は ", " の ", " 番目|{|}"], "holes": [0, 1, 0, 2, 3], "primed": [false, false, false, false]}, "role": "post", "markers": "2"}
-{"op": "lift", "atom": {"text": ["{|[|Gt(", ", ", ")|]、ただし ", " は ", " の ", " 番|}"], "holes": [0, 1, 0, 2, 3], "primed": [false, false, false, false]}, "role": "post", "markers": "2"}
-{"op": "lift", "atom": {"text": ["{|[|Gt(", ", ", ")|]、ただし ", " は ", " の 0", " 番目|}"], "holes": [0, 1, 0, 2, 3], "primed": [false, false, false, false]}, "role": "post", "markers": "2"}
+{"op": "lift", "atom": {"text": ["{|[|Gt(", ", ", ")x|]、ただし ", " は ", " の ", " 番目|}"], "holes": [0, 1, 0, 2, 3], "primed": [false, false, false, false]}, "role": "post", "markers": "2"}
 {"op": "lift", "atom": {"text": ["{|[|Gt(", ", ", ")|]、ただし ", " は ", " の ", " 番目の<|n|>、", " は ", " の ", " 番目の<|n|>|}"], "holes": [0, 1, 0, 2, 4, 1, 3, 4], "primed": [false, true, false, true, false]}, "role": "guard"}
-{"op": "lift", "atom": {"text": ["{|[|t(", ", ", ")|]、ただし ", " は ", " の ", " 番目の<|n|>、", " は ", " の ", " 番目の<|n|>|}"], "holes": [0, 1, 0, 2, 4, 1, 3, 4], "primed": [false, true, false, true, false]}, "role": "post", "markers": "2"}
-{"op": "lift", "atom": {"text": ["{|[|Gt(", ", ", ")|]、ただし ", " は ", " の ", " 番目の<|n|>", " は ", " の ", " 番目の<|n|>|}"], "holes": [0, 1, 0, 2, 4, 1, 3, 4], "primed": [false, true, false, true, false]}, "role": "post", "markers": "2"}
-{"op": "lift", "atom": {"text": ["{|[|Gt(", ", ", ")|]、ただし ", " は ", " の ", " 番目の<|n|>、", " は ", " の ", " 番目の<n|>|}"], "holes": [0, 1, 0, 2, 4, 1, 3, 4], "primed": [false, true, false, true, false]}, "role": "post", "markers": "2"}
+{"op": "lift", "atom": {"text": ["{|[|Gt(", ", ", ")|]、ただし ", " は ", " の ", " 番{|目の<|n|>、", " は ", " の ", " 番目の<|n|>|}"], "holes": [0, 1, 0, 2, 4, 1, 3, 4], "primed": [false, true, false, true, false]}, "role": "post", "markers": "2"}
+{"op": "lift", "atom": {"text": ["{|[|Gt("], "holes": [], "primed": [false, true, false, true, false]}, "role": "post", "markers": "2"}
+{"op": "lift", "atom": {"text": ["{|[|Gt(", ", ", ")|]、ただし ", " は ", " の ", " 番目の<|n|>、", " は ", " の [|", " 番目の<|n|>|}"], "holes": [0, 1, 0, 2, 4, 1, 3, 4], "primed": [false, true, false, true, false]}, "role": "post", "markers": "2"}
+{"op": "lift", "atom": {"text": ["{|[|Gt(", ", ", ")|]、ただし ", " は ", " の ", " 番目の<|n|>、", " は ", " の ", " 番目の<|n|>|}"], "holes": [0, 1, 0, 2, 4, 1, 3, 4], "primed": [false, true, false, true, false]}, "role": "post", "markers": "2"}
 {"op": "lift", "atom": {"text": ["{|", " は<|Nat|>型の任意の値|}"], "holes": [0], "primed": [true]}, "role": "guard"}
-{"op": "lift", "atom": {"text": ["{|", " は"], "holes": [0], "primed": [true]}, "role": "post", "markers": "2"}
-{"op": "lift", "atom": {"text": ["{|", " は<|Nat|>型の任意値の|}"], "holes": [0], "primed": [true]}, "role": "post", "markers": "2"}
+{"op": "lift", "atom": {"text": ["{", " は<|Nat|>型の任意の値|}"], "holes": [0], "primed": [true]}, "role": "post", "markers": "2"}
+{"op": "lift", "atom": {"text": ["{|", " は<|Na|>型の任意の値|}"], "holes": [0], "primed": [true]}, "role": "post", "markers": "2"}
+{"op": "lift", "atom": {"text": ["{|", " は<|Nat|>の型任意の値|}"], "holes": [0], "primed": [true]}, "role": "post", "markers": "2"}
+{"op": "lift", "atom": {"text": ["{|", " は<|Nat|>型の任の値|}"], "holes": [0], "primed": [true]}, "role": "post", "markers": "2"}
 {"op": "lift", "atom": {"text": ["〔", " は『Nat』型の任意の値〕"], "holes": [0], "primed": [true]}, "role": "guard", "markers": "1"}
-{"op": "lift", "atom": {"text": ["〔", " は『Nat』型の任意の値"], "holes": [0], "primed": [true]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["〔", " は『Nat』型の任意値〕"], "holes": [0], "primed": [true]}, "role": "post", "markers": "1"}
+{"op": "lift", "atom": {"text": ["〔", " は『"], "holes": [0], "primed": [true]}, "role": "post", "markers": "1"}
+{"op": "lift", "atom": {"text": ["〔", "は 『Nat』型の任意の値〕"], "holes": [0], "primed": [true]}, "role": "post", "markers": "1"}
+{"op": "lift", "atom": {"text": ["〔", " (|は『Nat』型の任意の値〕"], "holes": [0], "primed": [true]}, "role": "post", "markers": "1"}
 {"op": "lift", "atom": {"text": ["{|", " は", " に等しい|} かつ [|Gt(", ", 0)|] かつ {|", " は<|Busy|>のいずれかの状態にある|}"], "holes": [0, 1, 1, 2], "primed": [true, false, false]}, "role": "guard"}
-{"op": "lift", "atom": {"text": ["{|", " は", " に等しい|} かつ [|Gt(", ",|> 0)|] かつ {|", " は<|Busy|>のいずれかの状態にある|}"], "holes": [0, 1, 1, 2], "primed": [true, false, false]}, "role": "post", "markers": "2"}
-{"op": "lift", "atom": {"text": ["{|", " は", " に等しい|} かつ [|\\[|Gt(", ", 0)|] かつ {|", " は<|Busy|>のいずれかの状態にある|}"], "holes": [0, 1, 1, 2], "primed": [true, false, false]}, "role": "post", "markers": "2"}
+{"op": "lift", "atom": {"text": ["{|", " は", " に等しい|} かつ [|Gt(", ", 0)|] かつ {|", " は<|Busy|>のいずれかの状にある|}"], "holes": [0, 1, 1, 2], "primed": [true, false, false]}, "role": "post", "markers": "2"}
+{"op": "lift", "atom": {"text": ["{|", " は", " に等い|} かつ [|Gt(", ", 0)|] かつ {|", " は<|Busy|>のいずれかの状態にある|}"], "holes": [0, 1, 1, 2], "primed": [true, false, false]}, "role": "post", "markers": "2"}
 {"op": "lift", "atom": {"text": ["〔", " は", " に等しい〕かつ「Gt(", ", 0)」かつ〔", " は『Busy』のいずれかの状態にある〕"], "holes": [0, 1, 1, 2], "primed": [true, false, false]}, "role": "guard", "markers": "1"}
-{"op": "lift", "atom": {"text": ["〔", " は", " に等しい〕かつ「Gt(", ", 0」)かつ〔", " は『Busy』のいずれかの状態にある〕"], "holes": [0, 1, 1, 2], "primed": [true, false, false]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["〔", " は", " に等しい〕かつ「Gt(", ", 0)」かつ〔", " は『Busy』のい かつ ずれかの状態にある〕"], "holes": [0, 1, 1, 2], "primed": [true, false, false]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["〔", " は", " に等しい〕かつ「Gt(", ", 0)」かつ〔", " は『Bu<|sy』のいずれかの状態にある〕"], "holes": [0, 1, 1, 2], "primed": [true, false, false]}, "role": "post", "markers": "1"}
+{"op": "lift", "atom": {"text": ["〔", " は", " に等しい〕かつ「Gt(", ", 0)」かつ〔", " は『Busy』のいれかの状態にある〕"], "holes": [0, 1, 1, 2], "primed": [true, false, false]}, "role": "post", "markers": "1"}
+{"op": "lift", "atom": {"text": ["〔", " は", " に等しい|]〕かつ「Gt(", ", 0)」かつ〔", " は『Busy』のいずれかの状態にある〕"], "holes": [0, 1, 1, 2], "primed": [true, false, false]}, "role": "post", "markers": "1"}
+{"op": "lift", "atom": {"text": ["〔", " は", " に等しい〕かつ「Gt(", ", 0)|]」かつ〔", " は『Busy』のいずれかの状態にある〕"], "holes": [0, 1, 1, 2], "primed": [true, false, false]}, "role": "post", "markers": "1"}
 {"op": "lift", "atom": {"text": ["〔", " は", " に等しい〕かつ（〔", " は空である〕かつ「G(", ")」）"], "holes": [0, 1, 0, 1], "primed": [true, false]}, "role": "guard", "markers": "1"}
+{"op": "lift", "atom": {"text": ["〔", " は", " に等しい〕かつ（〔", " は空であ かつ る〕かつ「G(", ")」）"], "holes": [0, 1, 0, 1], "primed": [true, false]}, "role": "post", "markers": "1"}
+{"op": "lift", "atom": {"text": ["〔", " は", " に等しい〕かつ（〔", " は空である〕かつ「G(", ")」）<|"], "holes": [0, 1, 0, 1], "primed": [true, false]}, "role": "post", "markers": "1"}
 {"op": "lift", "atom": {"text": ["〔", " は", " に等しい〕かつ（〔", " は空である〕か「G(", ")」）"], "holes": [0, 1, 0, 1], "primed": [true, false]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["〔", " は", " に等しい〕かつ（〔", " 0は空である〕かつ「G(", ")」）"], "holes": [0, 1, 0, 1], "primed": [true, false]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["〔", " は", " に等しい〕かつ（〔", " は空である〕かつ「G(", ")」）"], "holes": [0, 1, 0, 1], "primed": [true, false]}, "role": "post", "markers": "1"}
 {"op": "render", "form": {"eq": [{"arg": 0}, {"value": 0}]}, "role": "guard", "primed": [false]}
 {"op": "lift", "atom": {"text": ["{|", " は0に等しい|}"], "holes": [0], "primed": [false]}, "role": "guard"}
 {"op": "render", "form": {"at": [{"value": 0}, "S"]}, "role": "guard", "primed": [false]}

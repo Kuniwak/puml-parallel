@@ -24,7 +24,6 @@
 {"atom": {"text": ["{|", " は空である|}"], "holes": [0], "primed": [true]}}
 {"atom": {"text": ["{|<|Job|>型の", " が存在して{|", " は", " に含まれる|}|}"], "holes": [1, 1, 0], "primed": [false, false]}}
 {"atom": {"text": ["{|<|Nat|>型の", " が存在して[|Gt(", ", ", ")|]|}"], "holes": [1, 1, 0], "primed": [false, false]}}
-{"atom": {"text": ["{|関数<|f|>は［", "］から［", "、", "］を与え、［］を変えず、［［", "、", "］］を写す|}"], "holes": [0, 1, 2, 3, 4], "primed": [false, true, true, true, false]}}
 {"atom": {"text": ["{|入力関数<|Jobs|>は［", "］から［", "］を与える|}"], "holes": [0, 1], "primed": [false, false]}}
 {"atom": {"text": ["{|", " の", " について入力{|", " は", " に等しい|}が成り立つ|}"], "holes": [2, 3, 0, 1], "primed": [true, false, false, false]}}
 {"atom": {"text": ["{|", " の", " について{|", " は", " に等しい|}が成り立つ|}"], "holes": [2, 3, 0, 1], "primed": [true, false, false, false]}}
@@ -203,90 +202,83 @@
 {"error": "ValueError: the atom '〔『Nat』型の$ が存在して「Gt($, $」)〕' holds 〔〕, which the ja glue reserves for its markers, but is no phrase of a construct: nearest is the construct exists, written 〔{0}型の{1}が存在して{2}〕"}
 {"error": "ValueError: the atom '〔『Nat』型の$ が' holds 〔〕, which the ja glue reserves for its markers, but is no phrase of a construct: nearest is the construct exists, written 〔{0}型の{1}が存在して{2}〕"}
 {"error": "ValueError: the atom '〔Gt(\\ue0001\\ue001, \\ue0000\\ue001)' holds 〔〕, which the ja glue reserves for its markers"}
-{"lifted": {"apply": {"function": "f", "in": [0], "out": [1, 2], "unchanged": [], "copies": [[3, 4]]}}}
-{"error": "ValueError: the atom '{|関数<|f|>は［$］から$、$］を与え、［］を変えず、［［$、$］］を写す|}' holds {||}, which the ja glue reserves for its markers, but is no phrase of a construct: nearest is the construct apply, written {|関数{0}は{1}から{2}を与え、{3}を変えず、{4}を写す|}"}
-{"error": "ValueError: the atom '{|関数<|f|>は［$］から［$、$］を与え、［］を変えず、［［$、$］］を〕写す|}' holds {||}, which the ja glue reserves for its markers, but is no phrase of a construct: nearest is the construct apply, written {|関数{0}は{1}から{2}を与え、{3}を変えず、{4}を写す|}"}
-{"error": "ValueError: the atom '{|関数<|f|>は［$］から［$、$］|>を与え、［］を変えず、［［$、$］］を写す|}' holds {||}, which the ja glue reserves for its markers, but is no phrase of a construct: nearest is the construct apply, written {|関数{0}は{1}から{2}を与え、{3}を変えず、{4}を写す|}"}
-{"lifted": {"apply": {"function": "f", "in": [0], "out": [1, 2], "unchanged": [], "copies": [[3, 4]]}}}
-{"error": "ValueError: the atom '〔関数『f』は［$］から［$、$］を' holds 〔〕, which the ja glue reserves for its markers, but is no phrase of a construct: nearest is the construct inputs, written 〔入力関数{0}は{1}から{2}を与える〕"}
-{"error": "ValueError: the atom '〔関数『f』は［$］から［$、$］を与え、［］を〕変えず、［［$、$］］を写す〕' holds 〔〕, which the ja glue reserves for its markers, but is no phrase of a construct: nearest is the construct apply, written 〔関数{0}は{1}から{2}を与え、{3}を変えず、{4}を写す〕"}
-{"error": "ValueError: the atom '〔関数『f』は［$］から［$、$］を与え[|、［］を変えず、［［$、$］］を写す〕' holds 〔〕, which the ja glue reserves for its markers, but is no phrase of a construct: nearest is the construct apply, written 〔関数{0}は{1}から{2}を与え、{3}を変えず、{4}を写す〕"}
 {"lifted": {"inputs": {"function": "Jobs", "in": [0], "fields": [1]}}}
-{"error": "ValueError: the atom '{|入力関数<|Jobs|>は［$か］ら［$］を与える|}' holds {||}, which the ja glue reserves for its markers, but is no phrase of a construct: nearest is the construct inputs, written {|入力関数{0}は{1}から{2}を与える|}"}
+{"error": "ValueError: the atom '{|入力関数<|Jobs|>は［$］から［$］を与える|}〕' holds {||}, which the ja glue reserves for its markers, but is no phrase of a construct: nearest is the construct inputs, written {|入力関数{0}は{1}から{2}を与える|}"}
+{"error": "ValueError: the atom '{|入力関数<|Jobs|>は［$］から［$|>］を与える|}' holds {||}, which the ja glue reserves for its markers, but is no phrase of a construct: nearest is the construct inputs, written {|入力関数{0}は{1}から{2}を与える|}"}
 {"lifted": {"inputs": {"function": "Jobs", "in": [0], "fields": [1]}}}
-{"error": "ValueError: the atom '{|入力関' holds {||}, which the ja glue reserves for its markers, but is no phrase of a construct: nearest is the construct inputs, written {|入力関数{0}は{1}から{2}を与える|}"}
-{"lifted": {"inputs": {"function": "Jobs", "in": [0], "fields": [1]}}}
-{"error": "ValueError: the atom '〔入力関数『Jobs』は［1.5$］から［$］を与える〕' holds 〔〕, which the ja glue reserves for its markers, but is no phrase of a construct: nearest is the construct inputs, written 〔入力関数{0}は{1}から{2}を与える〕"}
+{"error": "ValueError: the atom '〔入力関数『Jobs』は［$］から［$］〔を与える〕' holds 〔〕, which the ja glue reserves for its markers, but is no phrase of a construct: nearest is the construct inputs, written 〔入力関数{0}は{1}から{2}を与える〕"}
+{"lifted": {"inputs": {"function": "|]Jobs", "in": [0], "fields": [1]}}}
 {"lifted": {"promote_inputs": {"body": {"eq": [{"arg": 0}, {"arg": 1}]}, "map": {"arg": 2}, "key": {"arg": 3}}}}
-{"error": "ValueError: the atom '{|〕$ の$ について入力{|$ は$ に等しい|}が成り立つ|}' holds {||}, which the ja glue reserves for its markers, but is no phrase of a construct: nearest is the construct promote_inputs, written {|{1}の{2}について入力{0}が成り立つ|}"}
-{"error": "ValueError: the atom '{|$ の$ について入力{|$ は$ に等し|]い|}が成り立つ|}' holds {||}, which the ja glue reserves for its markers, but is no phrase of a construct: nearest is the construct promote_inputs, written {|{1}の{2}について入力{0}が成り立つ|}"}
-{"error": "ValueError: the atom '{|$ の$ につい' holds {||}, which the ja glue reserves for its markers, but is no phrase of a construct: nearest is the construct promote, written {|{1}の{2}について{0}が成り立つ|}"}
+{"error": "ValueError: the atom '{|$ の$ について入力{|$ は$ に等しい|}が成り立つ〕|}' holds {||}, which the ja glue reserves for its markers, but is no phrase of a construct: nearest is the construct promote_inputs, written {|{1}の{2}について入力{0}が成り立つ|}"}
 {"lifted": {"promote_inputs": {"body": {"eq": [{"arg": 0}, {"arg": 1}]}, "map": {"arg": 2}, "key": {"arg": 3}}}}
-{"error": "ValueError: the atom '〔$ の$ につ, いて入力〔$ は$ に等しい〕が成り立つ〕' holds 〔〕, which the ja glue reserves for its markers, but is no phrase of a construct: nearest is the construct promote_inputs, written 〔{1}の{2}について入力{0}が成り立つ〕"}
-{"error": "ValueError: the atom '〔$ の$ について入力〔$ は$ に等しい〕が成り立つ〕|]' holds 〔〕, which the ja glue reserves for its markers, but is no phrase of a construct: nearest is the construct promote_inputs, written 〔{1}の{2}について入力{0}が成り立つ〕"}
 {"error": "ValueError: the atom '〔$ の$ について入力〔$ は$ に等いし〕が成り立つ〕' holds 〔〕, which the ja glue reserves for its markers, but is no phrase of a construct: nearest is the construct promote_inputs, written 〔{1}の{2}について入力{0}が成り立つ〕"}
+{"error": "ValueError: the atom '〔$ の$ について入力〔$ は$ に等し⟦い〕が成り立つ〕' holds 〔〕, which the ja glue reserves for its markers, but is no phrase of a construct: nearest is the construct promote_inputs, written 〔{1}の{2}について入力{0}が成り立つ〕"}
 {"lifted": {"promote": {"body": {"eq": [{"arg": 0}, {"arg": 1}]}, "map": {"arg": 2}, "key": {"arg": 3}}}}
-{"error": "ValueError: the atom '{|$ の$ について{|$ は$ に等いし|}が成り立つ|}' holds {||}, which the ja glue reserves for its markers, but is no phrase of a construct: nearest is the construct promote, written {|{1}の{2}について{0}が成り立つ|}"}
+{"error": "ValueError: the atom '{|$ の$ について{|$ は$ に等しい||]}が成り立つ|}' holds {||}, which the ja glue reserves for its markers, but is no phrase of a construct: nearest is the construct promote, written {|{1}の{2}について{0}が成り立つ|}"}
+{"error": "ValueError: the atom '{|$ の$ につい' holds {||}, which the ja glue reserves for its markers, but is no phrase of a construct: nearest is the construct promote, written {|{1}の{2}について{0}が成り立つ|}"}
 {"lifted": {"promote": {"body": {"eq": [{"arg": 0}, {"arg": 1}]}, "map": {"arg": 2}, "key": {"arg": 3}}}}
-{"error": "ValueError: the atom '〔$ の' holds 〔〕, which the ja glue reserves for its markers, but is no phrase of a construct: nearest is the construct field, written 〔{0}の{1}〕"}
-{"error": "ValueError: the atom '〔$ の$ に' holds 〔〕, which the ja glue reserves for its markers, but is no phrase of a construct: nearest is the construct index, written 〔{0} の {1} 番目〕"}
-{"error": "ValueError: the atom '〔$ の$ について〔$ は$ に等〔しい〕が成り立つ〕' holds 〔〕, which the ja glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written 〔{0}は{1}に等しい〕"}
+{"error": "ValueError: the atom '〔$ の$ につ, いて〔$ は$ に等しい〕が成り立つ〕' holds 〔〕, which the ja glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written 〔{0}は{1}に等しい〕"}
+{"error": "ValueError: the atom '〔$ の$ に、ついて〔$ は$ に等しい〕が成り立つ〕' holds 〔〕, which the ja glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written 〔{0}は{1}に等しい〕"}
+{"error": "ValueError: the atom '〔$ の$ について〔$ は$ に等しいが〕成り立つ〕' holds 〔〕, which the ja glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written 〔{0}は{1}に等しい〕"}
+{"error": "ValueError: the atom '〔$〔 の$ について〔$ は$ に等しい〕が成り立つ〕' holds 〔〕, which the ja glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written 〔{0}は{1}に等しい〕"}
 {"lifted": {"create": {"body": {"eq": [{"arg": 0}, {"arg": 1}]}, "map": {"arg": 2}, "key": {"arg": 3}}}}
-{"error": "ValueError: the atom '{|$ $ が作られ、{|$ は$ に等しい|}が成り立つ|}' holds {||}, which the ja glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written {|{0}は{1}に等しい|}"}
-{"error": "ValueError: the atom '{|$ に$ が作られ、{|$ は$ に等しい|}が成り立<|つ|}' holds {||}, which the ja glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written {|{0}は{1}に等しい|}"}
-{"error": "ValueError: the atom '{|$ に$ が作られ、{|$ は$ に等し, い|}が成り立つ|}' holds {||}, which the ja glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written {|{0}は{1}に等しい|}"}
+{"error": "ValueError: the atom '{|$ に$ が作られ、{|$ は$ にし等い|}が成り立つ|}' holds {||}, which the ja glue reserves for its markers, but is no phrase of a construct: nearest is the construct create, written {|{1}に{2}が作られ、{0}が成り立つ|}"}
+{"error": "ValueError: the atom '{|$ に$ が作られ、-{|$ は$ に等しい|}が成り立つ|}' holds {||}, which the ja glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written {|{0}は{1}に等しい|}"}
 {"lifted": {"create": {"body": {"eq": [{"arg": 0}, {"arg": 1}]}, "map": {"arg": 2}, "key": {"arg": 3}}}}
-{"error": "ValueError: the atom '〔$ に$ が作られ、〔$ は$' holds 〔〕, which the ja glue reserves for its markers, but is no phrase of a construct: nearest is the construct create, written 〔{1}に{2}が作られ、{0}が成り立つ〕"}
-{"error": "ValueError: the atom '〔$ に$ が作られ、〔$ は$ に等し(|い〕が成り立つ〕' holds 〔〕, which the ja glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written 〔{0}は{1}に等しい〕"}
+{"error": "ValueError: the atom '〔$ に' holds 〔〕, which the ja glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written 〔{0}は{1}に等しい〕"}
+{"error": "ValueError: the atom '〔$ に$ が' holds 〔〕, which the ja glue reserves for its markers, but is no phrase of a construct: nearest is the construct index, written 〔{0} の {1} 番目〕"}
+{"error": "ValueError: the atom '〔$ に$ が作られ、〔$ は$ に〔等しい〕が成り立つ〕' holds 〔〕, which the ja glue reserves for its markers, but is no phrase of a construct: nearest is the construct create, written 〔{1}に{2}が作られ、{0}が成り立つ〕"}
 {"lifted": {"remove": {"map": {"arg": 0}, "key": {"arg": 1}}}}
-{"error": "ValueError: the atom '{|$ から$ がか除れる|}' holds {||}, which the ja glue reserves for its markers, but is no phrase of a construct: nearest is the construct remove, written {|{0}から{1}が除かれる|}"}
+{"error": "ValueError: the atom '{|$ から$ が除かれる|<|}' holds {||}, which the ja glue reserves for its markers, but is no phrase of a construct: nearest is the construct remove, written {|{0}から{1}が除かれる|}"}
+{"error": "ValueError: the atom '{|$ から$ が除か, れる|}' holds {||}, which the ja glue reserves for its markers, but is no phrase of a construct: nearest is the construct remove, written {|{0}から{1}が除かれる|}"}
+{"error": "ValueError: the atom '{|$ から$ ' holds {||}, which the ja glue reserves for its markers, but is no phrase of a construct: nearest is the construct index, written {|{0} の {1} 番目|}"}
 {"lifted": {"remove": {"map": {"arg": 0}, "key": {"arg": 1}}}}
-{"error": "ValueError: the atom '{|$ から$ が除れる|}' holds {||}, which the ja glue reserves for its markers, but is no phrase of a construct: nearest is the construct remove, written {|{0}から{1}が除かれる|}"}
-{"lifted": {"remove": {"map": {"arg": 0}, "key": {"arg": 1}}}}
-{"error": "ValueError: the atom '〔$ から$ 1.5が除かれる〕' holds 〔〕, which the ja glue reserves for its markers, but is no phrase of a construct: nearest is the construct remove, written 〔{0}から{1}が除かれる〕"}
-{"error": "ValueError: the atom '〔$ から$ が除{|かれる〕' holds 〔〕, which the ja glue reserves for its markers, but is no phrase of a construct: nearest is the construct remove, written 〔{0}から{1}が除かれる〕"}
-{"error": "ValueError: the atom '〔$ から$ が' holds 〔〕, which the ja glue reserves for its markers, but is no phrase of a construct: nearest is the construct remove, written 〔{0}から{1}が除かれる〕"}
-{"error": "ValueError: the atom '〔$ から$ が除かれ⟧る〕' holds 〔〕, which the ja glue reserves for its markers, but is no phrase of a construct: nearest is the construct remove, written 〔{0}から{1}が除かれる〕"}
+{"error": "ValueError: the atom '〔$ から$ が除か(|れる〕' holds 〔〕, which the ja glue reserves for its markers, but is no phrase of a construct: nearest is the construct remove, written 〔{0}から{1}が除かれる〕"}
+{"error": "ValueError: the atom '〔$ から$ 除かれる〕' holds 〔〕, which the ja glue reserves for its markers, but is no phrase of a construct: nearest is the construct remove, written 〔{0}から{1}が除かれる〕"}
+{"error": "ValueError: the atom '〔$ から$(| が除かれる〕' holds 〔〕, which the ja glue reserves for its markers, but is no phrase of a construct: nearest is the construct remove, written 〔{0}から{1}が除かれる〕"}
 {"lifted": {"join": [{"eq": [{"arg": 0}, {"arg": 1}]}, {"empty": [{"arg": 2}]}]}}
-{"error": "ValueError: the atom '{|{|$ は$ に等しい|}と{|$ は空である|}' holds {||}, which the ja glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written {|{0}は{1}に等しい|}"}
-{"error": "ValueError: the atom '{|{|$ は$ に等しい|}と{|$ は空である|}がともに成り立|}' holds {||}, which the ja glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written {|{0}は{1}に等しい|}"}
-{"error": "ValueError: the atom '{{|$ は$ に等しい|}と{|$ は空である|}がともに成り立つ|}' holds {||}, which the ja glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written {|{0}は{1}に等しい|}"}
-{"error": "ValueError: the atom '{|{|$ は$ に等しい|}と{|$,  は空である|}がともに成り立つ|}' holds {||}, which the ja glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written {|{0}は{1}に等しい|}"}
+{"error": "ValueError: the atom '{|{|$ は$ に等しい|}と{1.5|$ は空である|}がともに成り立つ|}' holds {||}, which the ja glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written {|{0}は{1}に等しい|}"}
+{"error": "ValueError: the atom '{|{|$ は$ に等しい|}と{|$ は空でる|}がともに成り立つ|}' holds {||}, which the ja glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written {|{0}は{1}に等しい|}"}
+{"error": "ValueError: the atom '{|{|$ は$ に等しい|}と{|1.5$ は空である|}がともに成り立つ|}' holds {||}, which the ja glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written {|{0}は{1}に等しい|}"}
 {"lifted": {"join": [{"eq": [{"arg": 0}, {"arg": 1}]}, {"empty": [{"arg": 2}]}]}}
+{"error": "ValueError: the atom '〔〔$ は$ に等しい〕と〔$ は空である{|〕がともに成り立つ〕' holds 〔〕, which the ja glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written 〔{0}は{1}に等しい〕"}
+{"error": "ValueError: the atom '〔〔$ は$ に等しい〕と〔$ は空で' holds 〔〕, which the ja glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written 〔{0}は{1}に等しい〕"}
+{"error": "ValueError: the atom '〔〔$ は$ に等しい〕と〔$ は空である〕がともに成り立つ〕〕' holds 〔〕, which the ja glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written 〔{0}は{1}に等しい〕"}
 {"lifted": {"join": [{"eq": [{"arg": 0}, {"arg": 1}]}, {"empty": [{"arg": 2}]}]}}
-{"error": "ValueError: the atom '〔〔$ は$ に等しい〕と〔$ は空である〕がともに成' holds 〔〕, which the ja glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written 〔{0}は{1}に等しい〕"}
-{"error": "ValueError: the atom '〔〔$は$ に等しい〕と〔$ は空である〕がともに成り立つ〕' holds 〔〕, which the ja glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written 〔{0}は{1}に等しい〕"}
 {"lifted": {"hide": {"body": {"eq": [{"arg": 0}, {"arg": 1}]}, "field": 1}}}
-{"error": "ValueError: the atom '{|$ を隠して{|$ は$ に等し' holds {||}, which the ja glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written {|{0}は{1}に等しい|}"}
+{"error": "ValueError: the atom '|$ を隠して{|$ は$ に等しい|}が成り立つ|}' holds {||}, which the ja glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written {|{0}は{1}に等しい|}"}
+{"error": "ValueError: the atom '{|0$ を隠して{|$ は$ に等しい|}が成り立つ|}' holds {||}, which the ja glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written {|{0}は{1}に等しい|}"}
+{"error": "ValueError: the atom '|{$ を隠して{|$ は$ に等しい|}が成り立つ|}' holds {||}, which the ja glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written {|{0}は{1}に等しい|}"}
 {"lifted": {"hide": {"body": {"eq": [{"arg": 0}, {"arg": 1}]}, "field": 1}}}
-{"error": "ValueError: the atom '〔$ を隠して〔$ は$ に等しい〕が成りつ立〕' holds 〔〕, which the ja glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written 〔{0}は{1}に等しい〕"}
-{"error": "ValueError: the atom '〔$ を隠して〔$ は$ に等しい〕成がり立つ〕' holds 〔〕, which the ja glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written 〔{0}は{1}に等しい〕"}
-{"error": "ValueError: the atom '〔$ を隠して〔$ は$ にし等い〕が成り立つ〕' holds 〔〕, which the ja glue reserves for its markers, but is no phrase of a construct: nearest is the construct hide, written 〔{1}を隠して{0}が成り立つ〕"}
+{"error": "ValueError: the atom '〔$ を隠して〔$ は$ に等しい〕がり成立つ〕' holds 〔〕, which the ja glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written 〔{0}は{1}に等しい〕"}
+{"error": "ValueError: the atom '〔$ を隠|)して〔$ は$ に等しい〕が成り立つ〕' holds 〔〕, which the ja glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written 〔{0}は{1}に等しい〕"}
 {"lifted": {"let": {"body": {"atom": {"text": ["Gt(", ", ", ")"], "holes": [0, 1], "primed": [false, false, false, false]}}, "bindings": [{"hole": 0, "primed": false, "term": {"index": {"map": {"arg": 2}, "key": {"arg": 3}}}}]}}}
-{"error": "ValueError: the atom '{|[|Gt($, $)|]、ただし $ は $ の $ 番目|{|}' holds {||}, which the ja glue reserves for its markers, but is no phrase of a construct: nearest is the construct index, written {|{0} の {1} 番目|}"}
-{"error": "ValueError: the atom '{|[|Gt($, $)|]、ただし $ は $ の $ 番|}' holds {||}, which the ja glue reserves for its markers, but is no phrase of a construct: nearest is the construct let, written {|{0}、ただし {1}|}"}
-{"error": "ValueError: the atom '{|[|Gt($, $)|]、ただし $ は $ の 0$ 番目|}' holds {||}, which the ja glue reserves for its markers, but is no phrase of a construct: nearest is the construct index, written {|{0} の {1} 番目|}"}
+{"lifted": {"let": {"body": {"atom": {"text": ["Gt(", ", ", ")x"], "holes": [0, 1], "primed": [false, false, false, false]}}, "bindings": [{"hole": 0, "primed": false, "term": {"index": {"map": {"arg": 2}, "key": {"arg": 3}}}}]}}}
 {"lifted": {"let": {"body": {"atom": {"text": ["Gt(", ", ", ")"], "holes": [0, 1], "primed": [false, true, false, true, false]}}, "bindings": [{"hole": 0, "primed": false, "term": {"field": {"of": {"index": {"map": {"arg": 2}, "key": {"arg": 4}}}, "name": "n"}}}, {"hole": 1, "primed": true, "term": {"field": {"of": {"index": {"map": {"arg": 3}, "key": {"arg": 4}}}, "name": "n"}}}]}}}
-{"lifted": {"let": {"body": {"atom": {"text": ["t(", ", ", ")"], "holes": [0, 1], "primed": [false, true, false, true, false]}}, "bindings": [{"hole": 0, "primed": false, "term": {"field": {"of": {"index": {"map": {"arg": 2}, "key": {"arg": 4}}}, "name": "n"}}}, {"hole": 1, "primed": true, "term": {"field": {"of": {"index": {"map": {"arg": 3}, "key": {"arg": 4}}}, "name": "n"}}}]}}}
-{"error": "ValueError: the atom '{|[|Gt($, $)|]、ただし $ は $ の $ 番目の<|n|>$ は $ の $ 番目の<|n|>|}' holds {||}, which the ja glue reserves for its markers, but is no phrase of a construct: nearest is the construct index, written {|{0} の {1} 番目|}"}
-{"error": "ValueError: the atom '{|[|Gt($, $)|]、ただし $ は $ の $ 番目の<|n|>、$ は $ の $ 番目の<n|>|}' holds {||}, which the ja glue reserves for its markers, but is no phrase of a construct: nearest is the construct index, written {|{0} の {1} 番目|}"}
+{"error": "ValueError: the atom '{|[|Gt($, $)|]、ただし $ は $ の $ 番{|目の<|n|>、$ は $ の $ 番目の<|n|>|}' holds {||}, which the ja glue reserves for its markers, but is no phrase of a construct: nearest is the construct index, written {|{0} の {1} 番目|}"}
+{"error": "ValueError: the atom '{|[|Gt(' holds {||}, which the ja glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written {|{0}は{1}に等しい|}"}
+{"error": "ValueError: the atom '{|[|Gt($, $)|]、ただし $ は $ の $ 番目の<|n|>、$ は $ の [|$ 番目の<|n|>|}' holds {||}, which the ja glue reserves for its markers, but is no phrase of a construct: nearest is the construct index, written {|{0} の {1} 番目|}"}
+{"lifted": {"let": {"body": {"atom": {"text": ["Gt(", ", ", ")"], "holes": [0, 1], "primed": [false, true, false, true, false]}}, "bindings": [{"hole": 0, "primed": false, "term": {"field": {"of": {"index": {"map": {"arg": 2}, "key": {"arg": 4}}}, "name": "n"}}}, {"hole": 1, "primed": true, "term": {"field": {"of": {"index": {"map": {"arg": 3}, "key": {"arg": 4}}}, "name": "n"}}}]}}}
 {"lifted": {"any_value": {"var": 0, "type": "Nat"}}}
-{"error": "ValueError: the atom '{|$ は' holds {||}, which the ja glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written {|{0}は{1}に等しい|}"}
-{"error": "ValueError: the atom '{|$ は<|Nat|>型の任意値の|}' holds {||}, which the ja glue reserves for its markers, but is no phrase of a construct: nearest is the construct any_value, written {|{0}は{1}型の任意の値|}"}
+{"error": "ValueError: the atom '{$ は<|Nat|>型の任意の値|}' holds {||}, which the ja glue reserves for its markers, but is no phrase of a construct: nearest is the construct any_value, written {|{0}は{1}型の任意の値|}"}
+{"lifted": {"any_value": {"var": 0, "type": "Na"}}}
+{"error": "ValueError: the atom '{|$ は<|Nat|>の型任意の値|}' holds {||}, which the ja glue reserves for its markers, but is no phrase of a construct: nearest is the construct any_value, written {|{0}は{1}型の任意の値|}"}
+{"error": "ValueError: the atom '{|$ は<|Nat|>型の任の値|}' holds {||}, which the ja glue reserves for its markers, but is no phrase of a construct: nearest is the construct any_value, written {|{0}は{1}型の任意の値|}"}
 {"lifted": {"any_value": {"var": 0, "type": "Nat"}}}
-{"error": "ValueError: the atom '〔$ は『Nat』型の任意の値' holds 〔〕, which the ja glue reserves for its markers, but is no phrase of a construct: nearest is the construct any_value, written 〔{0}は{1}型の任意の値〕"}
-{"error": "ValueError: the atom '〔$ は『Nat』型の任意値〕' holds 〔〕, which the ja glue reserves for its markers, but is no phrase of a construct: nearest is the construct any_value, written 〔{0}は{1}型の任意の値〕"}
+{"error": "ValueError: the atom '〔$ は『' holds 〔〕, which the ja glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written 〔{0}は{1}に等しい〕"}
+{"error": "ValueError: the atom '〔$は 『Nat』型の任意の値〕' holds 〔〕, which the ja glue reserves for its markers, but is no phrase of a construct: nearest is the construct any_value, written 〔{0}は{1}型の任意の値〕"}
+{"error": "ValueError: the atom '〔$ (|は『Nat』型の任意の値〕' holds 〔〕, which the ja glue reserves for its markers, but is no phrase of a construct: nearest is the construct any_value, written 〔{0}は{1}型の任意の値〕"}
 {"lifted": {"and": [{"eq": [{"arg": 0}, {"arg": 1}]}, {"atom": {"text": ["Gt(", ", 0)"], "holes": [1], "primed": [true, false, false]}}, {"at": [{"arg": 2}, "Busy"]}]}}
-{"lifted": {"and": [{"eq": [{"arg": 0}, {"arg": 1}]}, {"atom": {"text": ["Gt(", ",|> 0)"], "holes": [1], "primed": [true, false, false]}}, {"at": [{"arg": 2}, "Busy"]}]}}
-{"lifted": {"and": [{"eq": [{"arg": 0}, {"arg": 1}]}, {"atom": {"text": ["\\[|Gt(", ", 0)"], "holes": [1], "primed": [true, false, false]}}, {"at": [{"arg": 2}, "Busy"]}]}}
+{"error": "ValueError: the atom '{|$ は$ に等しい|} かつ [|Gt($, 0)|] かつ {|$ は<|Busy|>のいずれかの状にある|}' holds {||}, which the ja glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written {|{0}は{1}に等しい|}"}
+{"error": "ValueError: the atom '{|$ は$ に等い|} かつ [|Gt($, 0)|] かつ {|$ は<|Busy|>のいずれかの状態にある|}' holds {||}, which the ja glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written {|{0}は{1}に等しい|}"}
 {"lifted": {"and": [{"eq": [{"arg": 0}, {"arg": 1}]}, {"atom": {"text": ["Gt(", ", 0)"], "holes": [1], "primed": [true, false, false]}}, {"at": [{"arg": 2}, "Busy"]}]}}
-{"error": "ValueError: the atom '〔$ は$ に等しい〕かつ「Gt($, 0」)かつ〔$ は『Busy』のいずれかの状態にある〕' holds 〔〕, which the ja glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written 〔{0}は{1}に等しい〕"}
-{"error": "ValueError: the atom '〔$ は$ に等しい〕かつ「Gt($, 0)」かつ〔$ は『Busy』のい かつ ずれかの状態にある〕' holds 〔〕, which the ja glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written 〔{0}は{1}に等しい〕"}
-{"lifted": {"and": [{"eq": [{"arg": 0}, {"arg": 1}]}, {"atom": {"text": ["Gt(", ", 0)"], "holes": [1], "primed": [true, false, false]}}, {"at": [{"arg": 2}, "Bu<|sy"]}]}}
+{"error": "ValueError: the atom '〔$ は$ に等しい〕かつ「Gt($, 0)」かつ〔$ は『Busy』のいれかの状態にある〕' holds 〔〕, which the ja glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written 〔{0}は{1}に等しい〕"}
+{"error": "ValueError: the atom '〔$ は$ に等しい|]〕かつ「Gt($, 0)」かつ〔$ は『Busy』のいずれかの状態にある〕' holds 〔〕, which the ja glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written 〔{0}は{1}に等しい〕"}
+{"lifted": {"and": [{"eq": [{"arg": 0}, {"arg": 1}]}, {"atom": {"text": ["Gt(", ", 0)|]"], "holes": [1], "primed": [true, false, false]}}, {"at": [{"arg": 2}, "Busy"]}]}}
 {"lifted": {"and": [{"eq": [{"arg": 0}, {"arg": 1}]}, {"and": [{"empty": [{"arg": 0}]}, {"atom": {"text": ["G(", ")"], "holes": [1], "primed": [true, false]}}]}]}}
+{"error": "ValueError: the atom '〔$ は$ に等しい〕かつ（〔$ は空であ かつ る〕かつ「G($)」）' holds 〔〕, which the ja glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written 〔{0}は{1}に等しい〕"}
+{"error": "ValueError: the atom '〔$ は$ に等しい〕かつ（〔$ は空である〕かつ「G($)」）<|' holds 〔〕, which the ja glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written 〔{0}は{1}に等しい〕"}
 {"error": "ValueError: the atom '〔$ は$ に等しい〕かつ（〔$ は空である〕か「G($)」）' holds 〔〕, which the ja glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written 〔{0}は{1}に等しい〕"}
-{"error": "ValueError: the atom '〔$ は$ に等しい〕かつ（〔$ 0は空である〕かつ「G($)」）' holds 〔〕, which the ja glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written 〔{0}は{1}に等しい〕"}
-{"lifted": {"and": [{"eq": [{"arg": 0}, {"arg": 1}]}, {"and": [{"empty": [{"arg": 0}]}, {"atom": {"text": ["G(", ")"], "holes": [1], "primed": [true, false]}}]}]}}
 {"atom": {"text": ["{|", " は0に等しい|}"], "holes": [0], "primed": [false]}}
 {"lifted": {"eq": [{"arg": 0}, {"value": 0}]}}
 {"atom": {"text": ["{|0は<|S|>のいずれかの状態にある|}"], "holes": [], "primed": [false]}}
@@ -478,7 +470,7 @@
 {"error": "ValueError: the construct eq takes no 1 arguments: {'eq': [{'arg': 0}]}"}
 {"error": "ValueError: the form reads an argument beyond the 1 primed says"}
 {"error": "ValueError: the construct index is a TERM, which does not stand as a conjunct"}
-{"error": "ValueError: no construct 'nothing'; the constructs are eq, ne, in, notin, at, update, frame, empty, exists, apply, inputs, promote_inputs, promote, create, remove, join, hide, let, any_value"}
+{"error": "ValueError: no construct 'nothing'; the constructs are eq, ne, in, notin, at, update, frame, empty, exists, inputs, promote_inputs, promote, create, remove, join, hide, let, any_value"}
 {"error": "ValueError: the arguments of a construct are a list, not 1"}
 {"error": "KeyError: 'bound'"}
 {"error": "ValueError: the name 'T|>' holds |>: a name of the ja glue holds no bracket"}

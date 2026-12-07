@@ -13,7 +13,6 @@
 //	| frame | csdfbuiltin.Frame(T after, T before, T key, ...) |
 //	| empty | csdfbuiltin.Empty(T) |
 //	| exists | csdfbuiltin.Exists("TYPE", ?bound, FORM) |
-//	| apply | csdfbuiltin.Apply("FUNCTION", csdfbuiltin.Names(_in, ...), csdfbuiltin.Names(_out, ...), csdfbuiltin.Names(_unchanged, ...), csdfbuiltin.Pairs(csdfbuiltin.Names(_to, _from), ...)) |
 //	| inputs | csdfbuiltin.Inputs("FUNCTION", csdfbuiltin.Names(_in, ...), csdfbuiltin.Names(_field, ...)) |
 //	| promote_inputs, promote, create | csdfbuiltin.PromoteInputs(FORM, T map, T key), .Promote, .Create |
 //	| remove | csdfbuiltin.Remove(T map, T key) |
