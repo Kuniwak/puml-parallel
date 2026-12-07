@@ -1,18 +1,13 @@
 package tools
 
 import (
-	"errors"
 	"flag"
 	"fmt"
 	"strings"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/gomarkers"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/rendering"
 	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
 )
 
@@ -50,74 +45,10 @@ func WithLift(g csdfbmc.GlueCommand, inout *cli.ProcInout, f func(coreio.Lift) e
 }
 
 // WithSpelling runs f as WithLift does, with the spell that writes a
-// clause lifted so back as its diagram spells it (gomarkers.SpellRecorded),
-// through the same glue (docs/NO_BUILTIN_SYNTAX.md, Display).
+// clause lifted so back as its diagram spells it, through the same glue
+// (csdfbmc.WithSpelling); a *rendering.Error ends the tool with exit 2.
 func WithSpelling(g csdfbmc.GlueCommand, inout *cli.ProcInout, f func(coreio.Lift, core.Spell) error) error {
-	recorded := &recordedGlue{command: g, inout: inout}
-	lift := func(c clause.And, role core.Role, l *core.Language) (clause.And, error) {
-		r, err := recorded.rendering(l)
-		if err != nil {
-			return clause.And{}, err
-		}
-		return rendering.LiftWith(r)(c, role, l)
-	}
-	spell := func(c clause.And, role core.Role, l *core.Language) (clause.And, error) {
-		r, err := recorded.rendering(l)
-		if err != nil {
-			return clause.And{}, err
-		}
-		return rendering.SpellWith(r)(c, role, l)
-	}
-	err := f(gomarkers.LiftRecorded(lift), gomarkers.SpellRecorded(spell))
-	return renderingExit(errors.Join(err, recorded.close()))
-}
-
-// recordedGlue is the glue a tool reading constructs reads the markers of
-// a language other than go by: the glue command names, started, and asked
-// for rendering, when first needed.
-type recordedGlue struct {
-	command  csdfbmc.GlueCommand
-	inout    *cli.ProcInout
-	started  *glue.Client
-	rendered rendering.Glue
-	// failed is why the glue gives no rendering, once it was asked.
-	failed error
-}
-
-// rendering is the glue of the language l, other than go, which a
-// diagram records; a glue not given, one that does not start and one
-// providing no rendering are a *rendering.Error, the same on every call.
-func (r *recordedGlue) rendering(l *core.Language) (rendering.Glue, error) {
-	if r.rendered == nil && r.failed == nil {
-		r.rendered, r.failed = r.start(l)
-	}
-	return r.rendered, r.failed
-}
-
-// start starts the glue command names and asks it for rendering, ending a
-// glue that provides none.
-func (r *recordedGlue) start(l *core.Language) (rendering.Glue, error) {
-	if !r.command.Given() {
-		return nil, &rendering.Error{Err: fmt.Errorf("the diagram records the language %s %s, whose markers only its glue reads: give -evaluator or -evaluator-module", l.Name, l.Version)}
-	}
-	client, err := csdfbmc.StartGlue(r.command, r.inout.Env, r.inout.Stderr)
-	if err != nil {
-		return nil, &rendering.Error{Err: err}
-	}
-	rendered, err := client.Rendering()
-	if err != nil {
-		return nil, &rendering.Error{Err: errors.Join(err, client.Close())}
-	}
-	r.started = client
-	return rendered, nil
-}
-
-// close ends the glue rendering started, if any.
-func (r *recordedGlue) close() error {
-	if r.started == nil {
-		return nil
-	}
-	return r.started.Close()
+	return renderingExit(csdfbmc.WithSpelling(g, inout.Env, inout.Stderr, f))
 }
 
 // ReadBytesLifted is the diagram in raw as coreio.ReadBytes reads it, its

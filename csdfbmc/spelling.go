@@ -1,0 +1,92 @@
+package csdfbmc
+
+import (
+	"errors"
+	"fmt"
+	"io"
+
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/gomarkers"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/rendering"
+)
+
+// WithSpelling runs f with the lift that reads the markers of a diagram
+// (gomarkers.LiftRecorded) and the spell that writes a clause lifted so
+// back as its diagram spells it (gomarkers.SpellRecorded): those of a
+// diagram recording the language go by the Go glue's table, in-process;
+// those of another language through the glue g names, started, reading
+// the environment by env and writing its standard error to stderr, and
+// asked for rendering, only when such a diagram is met, and ended after f
+// (docs/NO_BUILTIN_SYNTAX.md, Display). A glue not given, one that does
+// not start and one providing no rendering are a *rendering.Error.
+func WithSpelling(g GlueCommand, env func(string) string, stderr io.Writer, f func(coreio.Lift, core.Spell) error) error {
+	recorded := &recordedGlue{command: g, env: env, stderr: stderr}
+	lift := func(c clause.And, role core.Role, l *core.Language) (clause.And, error) {
+		r, err := recorded.rendering(l)
+		if err != nil {
+			return clause.And{}, err
+		}
+		return rendering.LiftWith(r)(c, role, l)
+	}
+	spell := func(c clause.And, role core.Role, l *core.Language) (clause.And, error) {
+		r, err := recorded.rendering(l)
+		if err != nil {
+			return clause.And{}, err
+		}
+		return rendering.SpellWith(r)(c, role, l)
+	}
+	err := f(gomarkers.LiftRecorded(lift), gomarkers.SpellRecorded(spell))
+	return errors.Join(err, recorded.close())
+}
+
+// recordedGlue is the glue a tool reading constructs reads the markers of
+// a language other than go by: the glue command names, started, and asked
+// for rendering, when first needed.
+type recordedGlue struct {
+	command  GlueCommand
+	env      func(string) string
+	stderr   io.Writer
+	started  *glue.Client
+	rendered rendering.Glue
+	// failed is why the glue gives no rendering, once it was asked.
+	failed error
+}
+
+// rendering is the glue of the language l, other than go, which a
+// diagram records; a glue not given, one that does not start and one
+// providing no rendering are a *rendering.Error, the same on every call.
+func (r *recordedGlue) rendering(l *core.Language) (rendering.Glue, error) {
+	if r.rendered == nil && r.failed == nil {
+		r.rendered, r.failed = r.start(l)
+	}
+	return r.rendered, r.failed
+}
+
+// start starts the glue command names and asks it for rendering, ending a
+// glue that provides none.
+func (r *recordedGlue) start(l *core.Language) (rendering.Glue, error) {
+	if !r.command.Given() {
+		return nil, &rendering.Error{Err: fmt.Errorf("the diagram records the language %s %s, whose markers only its glue reads: give -evaluator or -evaluator-module", l.Name, l.Version)}
+	}
+	client, err := StartGlue(r.command, r.env, r.stderr)
+	if err != nil {
+		return nil, &rendering.Error{Err: err}
+	}
+	rendered, err := client.Rendering()
+	if err != nil {
+		return nil, &rendering.Error{Err: errors.Join(err, client.Close())}
+	}
+	r.started = client
+	return rendered, nil
+}
+
+// close ends the glue rendering started, if any.
+func (r *recordedGlue) close() error {
+	if r.started == nil {
+		return nil
+	}
+	return r.started.Close()
+}
