@@ -10,8 +10,8 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/guardtree"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/guardtrees"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/ircover"
 	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
 	"github.com/google/go-cmp/cmp"
 )
@@ -40,8 +40,8 @@ func TestTreesTakesAConjunctThatIsNoAtomAsOneLeafAndWarnsOfIt(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	leaf := ircover.Tree{Leaf: true}
-	want := [][]ircover.Tree{{leaf, leaf, leaf}, {leaf}, {leaf}}
+	leaf := guardtree.Tree{Leaf: true}
+	want := [][]guardtree.Tree{{leaf, leaf, leaf}, {leaf}, {leaf}}
 	if diff := cmp.Diff(want, got); diff != "" {
 		t.Errorf("(-want +got):\n%s", diff)
 	}

@@ -10,6 +10,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/cover"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/guardtree"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/tracechk"
 )
 
@@ -106,7 +107,7 @@ func New(d *core.Diagram) *Items {
 // NewWithGuards names the coverage items of d as New does, and those of the
 // guard criterion: guards[i] the truth structures of the conjuncts of the
 // guard of its i-th edge, in order, one per edge of d.
-func NewWithGuards(d *core.Diagram, guards [][]Tree) *Items {
+func NewWithGuards(d *core.Diagram, guards [][]guardtree.Tree) *Items {
 	it := New(d)
 	for i, trees := range guards {
 		if slices.Index(it.edges, it.edges[i]) == i {
