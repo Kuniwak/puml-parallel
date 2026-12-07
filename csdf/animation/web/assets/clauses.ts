@@ -57,24 +57,14 @@
     // clauseRows are the rows of the clauses keys names (guard, post) of an
     // edge: the prose version's when it writes them, else formal's, the
     // engine's.
-    // The engine's post is shown by the rows of its frame, which the engine
-    // lays out as every display tool does. Given names (namesOf), a clause is
-    // shown marked: the engine's by its text (marked), the prose version's
-    // by its lines (markedLines); without, as written.
+    // The engine's clauses are shown by the lines it gives, its post by the
+    // rows of its frame, which the engine lays out as every display tool
+    // does. Given names (namesOf), a clause is shown marked (markedLines);
+    // without, as written.
     function clauseRows(keys: ClauseKey[], formal: FormalClauses, written: ProseClauses | null, names: Names | null): [string, string | Node][] {
-      const shown = (text: string, noneId: string): string | Node => {
-        const plain = clause(text, noneId);
-        return names && plain === text ? marked(text, names) : plain;
-      };
       const shownSpelled = (spelled: Spelled, noneId: string): string | Node => {
         const plain = clause(spelled.text, noneId);
         return names && plain === spelled.text ? markedLines(spelled.lines, names, shownProse()!.and) : plain;
-      };
-      // shownFormal is an engine's clause, text, shown by its lines, the
-      // conjuncts the engine gives a line each, when marked.
-      const shownFormal = (text: string, lines: string[] | undefined, noneId: string): string | Node => {
-        const plain = clause(text, noneId);
-        return names && plain === text ? markedLines((lines || []).map((line) => ({ text: line })), names, "∧") : plain;
       };
       // shownLines is the lines of an engine's clause, the conjuncts it
       // gives a line each, marked; without names, as the engine writes them.
@@ -84,9 +74,9 @@
       };
       const listed = (vars: string[]): string | Node => names ? markedNames(vars, names) : vars.join(t("list.separator"));
       return keys.flatMap((k): [string, string | Node][] => {
-        const frame = k === "post" && !written ? formal.post_frame : null;
-        if (!frame) return [[t(CLAUSE_LABELS[k]), written ? shownSpelled(written[k]!, NONE_IDS[k]) : shownFormal(formal[k]!, formal.guard_lines, NONE_IDS[k])]];
-        return frame.rows.map((row): [string, string | Node] => row.kind === "kept"
+        if (written) return [[t(CLAUSE_LABELS[k]), shownSpelled(written[k]!, NONE_IDS[k])]];
+        if (k === "guard") return [[t(CLAUSE_LABELS[k]), shownLines(formal.guard_lines, NONE_IDS[k])]];
+        return formal.post_frame!.rows.map((row): [string, string | Node] => row.kind === "kept"
           ? [t("clause.unchanged"), listed(row.lines || [])]
           : [t(CLAUSE_LABELS[k]), shownLines(row.lines, NONE_IDS[k])]);
       });
@@ -109,12 +99,6 @@
       if (primed) return "after";
       if (names.fields.has(name)) return "event";
       return dollar ? "before" : "";
-    }
-
-    // marked is text, the engine's, marked as markedLines marks it, its
-    // conjuncts those it writes ∧ between.
-    function marked(text: string, names: Names): HTMLElement {
-      return markedLines(text.split(" ∧ ").map((part) => ({ text: part })), names, "∧");
     }
 
     // markedLines is lines, the conjuncts of a clause, one to a line, each
@@ -176,7 +160,7 @@
       return (state.values || []).map((v) => v.name);
     }
 
-    return { clause, shownProse, proseOfEdge, proseOfEnd, proseOfPending, clauseRows, namesOf, origin, marked, markedLines, markedName, markedNames, formalClauses, stateVars };
+    return { clause, shownProse, proseOfEdge, proseOfEnd, proseOfPending, clauseRows, namesOf, origin, markedLines, markedName, markedNames, formalClauses, stateVars };
   }
 
   ns.createClauses = createClauses;

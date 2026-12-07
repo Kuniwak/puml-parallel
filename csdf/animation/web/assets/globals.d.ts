@@ -220,7 +220,6 @@ interface Ctx {
   clauseRows(keys: ClauseKey[], formal: FormalClauses, written: ProseClauses | null, names: Names | null): [string, string | Node][];
   namesOf(vars: string[], event?: string | null): Names;
   origin(dollar: string, name: string, primed: string | undefined, names: Names): string;
-  marked(text: string, names: Names): HTMLElement;
   markedLines(lines: Conjunct[], names: Names, and: string): HTMLElement;
   markedName(name: string, from: string): HTMLElement;
   markedNames(vars: string[], names: Names): HTMLElement;
@@ -419,7 +418,7 @@ interface Placed {
 }
 
 type ViewsParts = Pick<Ctx, "setView" | "renderViews" | "focusLines">;
-type ClausesParts = Pick<Ctx, "clause" | "shownProse" | "proseOfEdge" | "proseOfEnd" | "proseOfPending" | "clauseRows" | "namesOf" | "origin" | "marked" | "markedLines" | "markedName" | "markedNames" | "formalClauses" | "stateVars">;
+type ClausesParts = Pick<Ctx, "clause" | "shownProse" | "proseOfEdge" | "proseOfEnd" | "proseOfPending" | "clauseRows" | "namesOf" | "origin" | "markedLines" | "markedName" | "markedNames" | "formalClauses" | "stateVars">;
 
 // ClauseKey names a clause of an edge.
 type ClauseKey = "guard" | "post";
