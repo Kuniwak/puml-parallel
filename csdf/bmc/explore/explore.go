@@ -584,8 +584,8 @@ func (w *walk) successorValues(post []formula, before map[string]*value.Value, d
 }
 
 // boundWitness is, for the state s with no way out, the first step the
-// values beyond the samples enable, as taken, or "the end edge" when they
-// enable it: the bound ends s, not the diagram. Empty when they enable
+// values beyond the samples enable, as taken: the bound ends s, not the
+// diagram. Empty when they enable
 // nothing, and s is a deadlock. No state is added for them.
 func (w *walk) boundWitness(s value.State) (string, error) {
 	if !w.types.hasSamples() {
@@ -593,9 +593,6 @@ func (w *walk) boundWitness(s value.State) (string, error) {
 	}
 	if w.wider == nil {
 		w.wider = walkOver(w.m, w.checks, w.side, Options{MaxStates: w.max, Env: w.env}, typeSet{types: w.checks.Types, wide: true}, w.leftOut)
-	}
-	if w.wider.canEnd(s) {
-		return "the end edge", nil
 	}
 	sid, _, _ := w.parts(s)
 	for _, i := range w.m.out[sid] {

@@ -2141,21 +2141,20 @@ run through, empty posts by event. `--all` lists every finding; `--first` stops
 the walk at the first deadlock or broken invariant (cycles need the whole space
 and are then not looked for).
 
-A finite bound can end a run the diagram would go on with: once every ID of
-a finite type is used up, nothing is enabled, though a fresh ID would be.
-For a type given as a sample, a state with no enabled transition and no end
-edge whose guard holds is tried once more, with each sample extended by all
-its values `beyond` at once, and every type `record(…)`,
-`on_demand_record(…)` or `partial_map(…)` built of the sample built again of the wider one, so that a record whose
-field is of the sample also takes them. A type derived some other way, a
-comprehension over a sample say, is not widened. If an end edge or an edge
-is then enabled, the state is reported as `bound reached … (W is enabled by
-a value beyond a sample)`, W the witness: `the end edge`, or the first step
-enabled, as taken, with the value beyond it bound — `bound_reached` in
-`--json`, each with its `witness`, and a group of kind `bound_reached`. It
-is no finding, so it does not set the exit status. Otherwise it is a
-deadlock. The values are only tried: the walk adds no state for them, so
-the state count is the same.
+A finite bound can end a run the diagram would go on with: once every ID of a
+finite type is used up, nothing is enabled, though a fresh ID would be. For a
+type given as a sample, a state with no enabled transition and no end edge is
+tried once more, with each sample extended by all its values `beyond` at once,
+and every type `record(…)`, `on_demand_record(…)` or `partial_map(…)` built of
+the sample built again of the wider one, so that a record whose field is of the
+sample also takes them. A type derived some other way, a comprehension over a
+sample say, is not widened. If an edge is then enabled, the state is reported
+as `bound reached … (W is enabled by a value beyond a sample)`, W the witness:
+the first step enabled, as taken, with the value beyond it bound —
+`bound_reached` in `--json`, each with its `witness`, and a group of kind
+`bound_reached`. It is no finding, so it does not set the exit status.
+Otherwise it is a deadlock. The values are only tried: the walk adds no state
+for them, so the state count is the same.
 
 Only the values listed in `beyond` are tried, no other value outside the
 sample: with `sample([0, 1, 2, 3], beyond=[4])`, a state whose way out

@@ -86,8 +86,8 @@ class Result:
     stopped_by: str | None = None
     # bound_reached: states with no way out that a value beyond a sample
     # (csdfbmc.values.sample) gives one, with the witness, the step it
-    # enables or "the end edge": the bound, not the diagram, ends them, so
-    # they are not deadlocks.
+    # enables: the bound, not the diagram, ends them, so they are not
+    # deadlocks.
     bound_reached: list[tuple[State, str]] = field(default_factory=list)
     # left_out: the variables the cone of influence left out, each kept
     # at csdfbmc.values.LEFT_OUT.
@@ -1257,16 +1257,13 @@ class Explorer:
 
     def bound_witness(self, state: State) -> str | None:
         """For a state with no way out, the step the values beyond the
-        samples enable, as taken, or "the end edge" when they enable it:
-        a witness that a value of the real type gives the state a way out,
-        so the bound ends it, not the diagram. None when they enable
-        nothing, and the state is a deadlock. The values are only tried; no
+        samples enable, as taken: a witness that a value of the real type
+        gives the state a way out, so the bound ends it, not the diagram.
+        None when they enable nothing, and the state is a deadlock. The values are only tried; no
         state is added for them."""
         if not self.checks.samples:
             return None
         wider = self._wider
-        if wider.can_end(state):
-            return "the end edge"
         for e in self.d.out_edges(state[0]):
             with answering_for(e.describe()):
                 taken = wider._enabling(state, e)
