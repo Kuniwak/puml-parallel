@@ -256,9 +256,9 @@ the shape of a clause. In next-state-function mode an edge's post is
 (docs/NEXT_STATE_FUNCTIONS.md): the function's atom, the variable of the
 target each out key gives by its index, and the hints. An omitted post is
 the identity on the target's variables (`core.Diagram.Identity`), which
-`emit` writes as code and for which no stub is generated. The composed
-terms around `@apply`, `@join`, `@hide`, `@promote`, `@create` and
-`@remove`, arrive with S2 and S6 of docs/NEXT_STATE_FUNCTIONS.md; until
+`emit` writes as code and for which no stub is generated. Composed
+terms around `@apply` (`@join`, `@hide`, `@promote`, `@create`,
+`@remove`) arrive with S2 and S6 of docs/NEXT_STATE_FUNCTIONS.md; until
 then, writing the transitions as code refuses an edge holding one, by
 its shape, as it refuses every edge of a shape not yet written
 (docs/GLUE_COMMANDS.md, Implementation order, step 6).
@@ -291,9 +291,14 @@ class PreconditionError(Exception):  # csdfbmc.model
 and every driver reports it as such, its edge's line, hint, key and
 state named, apart from an error of its context or stop token: the
 bounded model checker with exit 2 and the trace to the state, the
-animation as an answer `{"id": N, "error": MESSAGE, "code":
-"precondition", "edge", "hint", "key", "state"}`, which `model.Remote`
-gives back as a `PreconditionError`, and the differential test as a
+animation as an answer
+
+```
+{"id": N, "error": MESSAGE, "code": "precondition", "edge": INDEX, "hint": HINT, "key": KEY, "state": STATE}
+```
+
+which `model.Remote` gives back as a `PreconditionError`, and the
+differential test as a
 failure of the model breaching it.
 
 `emit` writes source only: a module whose model package is named
@@ -727,9 +732,8 @@ csdfirbmc's Python walk is replaced by Python's compiled `emit`, no tool
 asks a glue to evaluate over the protocol: `guard`, `post`, `inputs`,
 `decide`, `apply`, `ghosts`, `invariants` and `transform` have no user and
 are removed; the static requests (`render`, `lift`, `boundaries`,
-`checks`, `lint`, `lint_function`, `term`, `define`, and `prelude`, to
-be replaced by `defs` (`{"files": {BASENAME: TEXT}}`, the record of the
-definitions of a prover)) remain.
+`checks`, `lint`, `lint_function`, `term`, `define` and `prelude`)
+remain.
 
 ### Models and drivers of a prover's language
 
