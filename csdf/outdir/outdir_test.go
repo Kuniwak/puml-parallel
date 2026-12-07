@@ -10,6 +10,7 @@ import (
 )
 
 func TestNewOrEmpty(t *testing.T) {
+	// Setup: a directory holding a file, and the file.
 	full := t.TempDir()
 	if err := os.WriteFile(filepath.Join(full, "x"), nil, 0o644); err != nil {
 		t.Fatal(err)
@@ -52,7 +53,7 @@ func TestWriteFilesWritesEachFileUnderTheDirectoryByItsSlashSeparatedPath(t *tes
 	// Execute
 	err := outdir.WriteFiles(dir, files)
 
-	// Verify
+	// Assert
 	if err != nil {
 		t.Fatal(err)
 	}
