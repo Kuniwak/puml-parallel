@@ -760,26 +760,19 @@ end note
 @enduml
 `, `package main
 
-import (
-	"fmt"
-	"time"
-)
+import "fmt"
 
 type Nat = int
 
 func main() {
 	env := StartPeek()
-	done := make(chan any)
-	go func() {
-		_, vs := env.Choose(Offer{Channel: "peek", Fields: []Field{Any}})
-		done <- vs[0]
-	}()
-	select {
-	case v := <-done:
-		fmt.Println(v)
-	case <-time.After(2 * time.Second):
+	i, vs := env.ChooseUnlessRefused(Offer{Channel: "peek", Fields: []Field{Any}})
+	if i < 0 {
 		fmt.Println("deadlock")
+		return
 	}
+	v := vs[0]
+	fmt.Println(v)
 }
 `)
 	if got, want := strings.TrimSpace(out), "3"; got != want {
@@ -799,26 +792,19 @@ end note
 @enduml
 `, `package main
 
-import (
-	"fmt"
-	"time"
-)
+import "fmt"
 
 type Nat int
 
 func main() {
 	env := StartPin()
-	done := make(chan any)
-	go func() {
-		_, vs := env.Choose(Offer{Channel: "c", Fields: []Field{Any}})
-		done <- vs[0]
-	}()
-	select {
-	case v := <-done:
-		fmt.Printf("%T %v\n", v, v)
-	case <-time.After(2 * time.Second):
+	i, vs := env.ChooseUnlessRefused(Offer{Channel: "c", Fields: []Field{Any}})
+	if i < 0 {
 		fmt.Println("deadlock")
+		return
 	}
+	v := vs[0]
+	fmt.Printf("%T %v\n", v, v)
 }
 `)
 	if got, want := strings.TrimSpace(out), "main.Nat 1"; got != want {
