@@ -84,6 +84,6 @@ func Of(path string, environ []string, getwd func() (string, error), cache Cache
 		if err != nil {
 			return web.Engine{}, fmt.Errorf("engineload.Of: no working directory to build the engine in: %w", err)
 		}
-		return Builder{Go: ExecGo{Environ: environ}, Module: ThisModule(), WorkDir: wd, Cache: cache}.Source()()
+		return Builder{Go: ExecGo(environ), Module: ThisModule(), WorkDir: wd, Cache: cache}.Source()()
 	}))
 }
