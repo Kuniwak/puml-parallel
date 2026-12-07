@@ -40,21 +40,27 @@ type Disable = cst.LintDisable
 // that does not read is an input whose ParseErr says why; a file whose
 // CSDF-LINT-DISABLE line names a rule csdflint does not have or
 // unused-lint-disable, gives no reason, or is not followed by an edge is
-// refused with the error, naming the file and the line.
-func NewInput(file string, content []byte, lift coreio.Lift) (*Input, error) {
+// refused with the error, naming the file and the line. postMode is the
+// post mode an option gives, "" for none (core.ResolvePostMode).
+func NewInput(file string, content []byte, lift coreio.Lift, postMode string) (*Input, error) {
 	tree, err := coreio.ParseBytes("", content)
 	if err != nil {
 		return &Input{File: file, ParseErr: fmt.Errorf("lint.NewInput: %w", err)}, nil
 	}
-	return NewInputFrom(file, tree, lift)
+	return NewInputFrom(file, tree, lift, postMode)
 }
 
 // NewInputFrom is NewInput of a file already parsed into tree, its clauses
-// lowered as formulas (coreio.LowerAccepting) by lift: a tree that does not
-// lower is an input whose ParseErr says why, and a malformed
-// CSDF-LINT-DISABLE line is refused as NewInput refuses it.
-func NewInputFrom(file string, tree *cst.SyntaxTree, lift coreio.Lift) (*Input, error) {
-	d, err := coreio.LowerAccepting(file, tree, lift, core.AllPostModes)
+// lowered as formulas (coreio.LowerResolving) by lift: a tree that does not
+// lower is an input whose ParseErr says why; a post mode postMode gives
+// against the diagram's (core.DirectiveConflict) and a malformed
+// CSDF-LINT-DISABLE line are refused as NewInput refuses it.
+func NewInputFrom(file string, tree *cst.SyntaxTree, lift coreio.Lift, postMode string) (*Input, error) {
+	d, err := coreio.LowerResolving(file, tree, lift, core.AllPostModes, postMode)
+	var conflict *core.DirectiveConflict
+	if errors.As(err, &conflict) {
+		return nil, err
+	}
 	if err != nil {
 		return &Input{File: file, ParseErr: fmt.Errorf("lint.NewInputFrom: %w", err)}, nil
 	}
@@ -66,10 +72,12 @@ func NewInputFrom(file string, tree *cst.SyntaxTree, lift coreio.Lift) (*Input, 
 }
 
 // Source is a file to lint: the name the findings point at, "-" for
-// standard input, and its content.
+// standard input, its content, and the post mode an option gives, "" for
+// none.
 type Source struct {
-	File    string
-	Content []byte
+	File     string
+	Content  []byte
+	PostMode string
 }
 
 // InputError is an input NewInput refuses: File names it, and Err says
@@ -108,7 +116,7 @@ func ReadFiles(sources []Source, lift coreio.Lift) ([]File, error) {
 				file.Inputs = append(file.Inputs, &Input{File: r.File, ParseErr: fmt.Errorf("lint.ReadFiles: %w", r.err)})
 				continue
 			}
-			in, err := NewInput(r.File, r.Content, lift)
+			in, err := NewInput(r.File, r.Content, lift, src.PostMode)
 			if err != nil {
 				return nil, &InputError{File: r.File, Err: err}
 			}

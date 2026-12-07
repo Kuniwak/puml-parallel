@@ -65,6 +65,16 @@ func Lower(file string, tree *cst.SyntaxTree, lift Lift) (*core.Diagram, error) 
 	return d, nil
 }
 
+// LowerResolving is LowerAccepting, the post mode of a diagram recording
+// none given by an option, "" for none (core.ResolvePostMode).
+func LowerResolving(file string, tree *cst.SyntaxTree, lift Lift, accept core.PostModes, given string) (*core.Diagram, error) {
+	d, err := lowerTree(file, tree, clause.FormulaOf, lift, accept, given)
+	if err != nil {
+		return nil, fmt.Errorf("coreio.LowerResolving: %w", err)
+	}
+	return d, nil
+}
+
 // LowerAccepting is Lower for a reader declaring the post modes it accepts:
 // a diagram recording another is refused, and the diagram's PostMode says
 // how its posts read.

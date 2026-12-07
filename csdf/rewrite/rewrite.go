@@ -35,8 +35,9 @@ import (
 // A diagram recording another language, or a version not among reads, is
 // a *rendering.Error; so is a clause g cannot carry, and one whose text is
 // not as written in source, such as one holding a block comment, which is
-// to be rewritten by hand.
-func Rewrite(source string, g rendering.Glue, reads []string) (string, error) {
+// to be rewritten by hand. A diagram recording no post mode is given the
+// line recording mode.
+func Rewrite(source string, g rendering.Glue, reads []string, mode core.PostMode) (string, error) {
 	tree, err := csdf.ParseStep2("", source)
 	if err != nil {
 		return "", fmt.Errorf("rewrite.Rewrite: %w", err)
@@ -80,7 +81,7 @@ func Rewrite(source string, g rendering.Glue, reads []string) (string, error) {
 		}
 	}
 	if !recordsPostMode(tree.Body) {
-		edits = append(edits, lineBeforeEnd(source, "' CSDF-POST-MODE "+core.PostModePredicate.String()))
+		edits = append(edits, lineBeforeEnd(source, "' CSDF-POST-MODE "+mode.String()))
 	}
 	switch {
 	case migrating:

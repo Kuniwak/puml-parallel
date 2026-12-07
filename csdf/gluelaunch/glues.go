@@ -80,10 +80,11 @@ func (r RenderingGlue) Given() bool { return r.Go || r.Glues.Given() }
 // recording none, of the one glue given: the Go glue's table in-process, or a glue started as
 // LanguageGlues starts it. No glue, more than one for a diagram recording
 // no language, one that does not start or provides no rendering, and a
-// diagram it cannot rewrite are a *rendering.Error.
-func Rewrite(r RenderingGlue, env func(string) string, stderr io.Writer, source string) (string, error) {
+// diagram it cannot rewrite are a *rendering.Error. A diagram recording
+// no post mode is given the line recording mode.
+func Rewrite(r RenderingGlue, env func(string) string, stderr io.Writer, source string, mode core.PostMode) (string, error) {
 	if r.Go {
-		return rewrite.RewriteThrough(source, rewrite.Only(gomarkers.Glue{}, gomarkers.Reads))
+		return rewrite.RewriteThrough(source, rewrite.Only(gomarkers.Glue{}, gomarkers.Reads), mode)
 	}
 	glues := NewLanguageGlues(r.Glues, env, stderr)
 	defer glues.Close()
@@ -93,7 +94,7 @@ func Rewrite(r RenderingGlue, env func(string) string, stderr io.Writer, source 
 			return nil, nil, &rendering.Error{Err: err}
 		}
 		return g, g.Reads(), nil
-	})
+	}, mode)
 }
 
 // renderingOf is the rendering of the glue of language among glues, or,
