@@ -15,7 +15,7 @@ csdf/animation/web/engineload/enginetest	test double for the engine a page test 
 csdf/animation/web/scriptload	source of the page's scripts: compiled by tsc or embedded from a release
 csdf/animation/web/scriptload/scripttest	test double for the scripts a page test would otherwise compile
 csdf/animation/web/tutorial	writer of a tutorial web page from its scenario
-csdf/animation/web/webtest	writer of a tutorial scenario's files for a test
+csdf/animation/web/tutorial/tutorialtest	writer of a tutorial scenario's files for a test
 csdf/bmc/bfs	bounded breadth-first traversal of a model shared by the drivers
 csdf/bmc/check	bounded model checker over any model.Model, folding a BFS into csdfirbmc's result
 csdf/bmc/checks	schema of a Go glue checks module (types, ghosts, invariants, environment, symmetry)

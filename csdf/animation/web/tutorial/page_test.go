@@ -9,12 +9,12 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web/scriptload/scripttest"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web/webtest"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web/tutorial/tutorialtest"
 )
 
 func TestWriteTutorialCarriesAnAnimatorADiagramAndTheStepsWithTheirTextsRendered(t *testing.T) {
 	// Setup
-	path := webtest.WriteScenario(t, map[string]string{"scenario.json": oneStep, "1.md": "# 状態とは\n", "vm.puml": "x"})
+	path := tutorialtest.WriteScenario(t, map[string]string{"scenario.json": oneStep, "1.md": "# 状態とは\n", "vm.puml": "x"})
 	s, err := ReadScenario(path)
 	if err != nil {
 		t.Fatal(err)

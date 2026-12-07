@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web/webtest"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web/tutorial/tutorialtest"
 )
 
 const oneStep = `{
@@ -21,7 +21,7 @@ const oneStep = `{
 
 func TestReadScenarioReadsTheStepsAndTheirTextsRelativeToIt(t *testing.T) {
 	// Setup
-	path := webtest.WriteScenario(t, map[string]string{"scenario.json": oneStep, "1.md": "# 状態とは\n", "vm.puml": "x"})
+	path := tutorialtest.WriteScenario(t, map[string]string{"scenario.json": oneStep, "1.md": "# 状態とは\n", "vm.puml": "x"})
 
 	// Execute
 	s, err := ReadScenario(path)
@@ -92,7 +92,7 @@ func TestReadScenarioRefusesWhatItCannotTake(t *testing.T) {
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			path := webtest.WriteScenario(t, map[string]string{"scenario.json": tt.scenario, "1.md": "", "vm.puml": "x"})
+			path := tutorialtest.WriteScenario(t, map[string]string{"scenario.json": tt.scenario, "1.md": "", "vm.puml": "x"})
 
 			// Execute
 			_, err := ReadScenario(path)
@@ -108,7 +108,7 @@ func TestReadScenarioRefusesWhatItCannotTake(t *testing.T) {
 func TestReadScenarioReadsATwinRelativeToIt(t *testing.T) {
 	// Setup
 	scenario := strings.Replace(oneStep, `"diagrams": {"vm": "vm.puml"}`, `"diagrams": {"vm": {"formal": "vm_formal.puml", "prose": "vm_ja.puml", "checks": "checks.py"}}`, 1)
-	path := webtest.WriteScenario(t, map[string]string{"scenario.json": scenario, "1.md": ""})
+	path := tutorialtest.WriteScenario(t, map[string]string{"scenario.json": scenario, "1.md": ""})
 
 	// Execute
 	s, err := ReadScenario(path)
@@ -126,7 +126,7 @@ func TestReadScenarioReadsATwinRelativeToIt(t *testing.T) {
 func TestReadScenarioRefusesATwinWithoutItsFormalFile(t *testing.T) {
 	// Setup
 	scenario := strings.Replace(oneStep, `"diagrams": {"vm": "vm.puml"}`, `"diagrams": {"vm": {"prose": "vm_ja.puml"}}`, 1)
-	path := webtest.WriteScenario(t, map[string]string{"scenario.json": scenario, "1.md": ""})
+	path := tutorialtest.WriteScenario(t, map[string]string{"scenario.json": scenario, "1.md": ""})
 
 	// Execute
 	_, err := ReadScenario(path)

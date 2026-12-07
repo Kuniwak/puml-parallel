@@ -1,5 +1,5 @@
-// Package webtest writes the files of a tutorial scenario it reads.
-package webtest
+// Package tutorialtest writes the files of a tutorial scenario it reads.
+package tutorialtest
 
 import (
 	"os"
