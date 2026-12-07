@@ -418,11 +418,12 @@ test("an ∃ of a prose clause is shown by its head, its body's conjuncts indent
 });
 
 // The engine's clauses of an edge, each shown a conjunct to a line as the
-// engine gives them, an ∃ of two conjuncts on one: the guard first, then
-// the rest of the post.
+// engine gives them, an ∃ of two conjuncts on one, and no word of the
+// page's own for "and" leading a line, as every display tool shows them:
+// the guard first, then the rest of the post.
 for (const [name, index, lines] of [
-  ["guard", 0, ["@exists(v : Int) (@eq(v, n) ∧ @ne(v, 0))", "∧@ne(n, 2)"]],
-  ["rest of the post", 1, ["@exists(v : Int) (@eq(nafter, v) ∧ @ne(v, 0))", "∧@ne(nafter, 2)"]],
+  ["guard", 0, ["@exists(v : Int) (@eq(v, n) ∧ @ne(v, 0))", "@ne(n, 2)"]],
+  ["rest of the post", 1, ["@exists(v : Int) (@eq(nafter, v) ∧ @ne(v, 0))", "@ne(nafter, 2)"]],
 ] as [string, number, string[]][]) {
   test("the " + name + " of the engine is shown a conjunct to a line as the engine gives them, an ∃ of two conjuncts on one", async () => {
     // Setup

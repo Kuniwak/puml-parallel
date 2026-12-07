@@ -70,7 +70,7 @@
       // gives a line each, marked; without names, as the engine writes them.
       const shownLines = (lines: string[] | undefined, noneId: string): string | Node => {
         if (!lines || lines.length === 0) return t(noneId);
-        return names ? markedLines(lines.map((line) => ({ text: line })), names, "∧") : lines.join(" ∧ ");
+        return names ? markedLines(lines.map((line) => ({ text: line })), names, "") : lines.join(" ∧ ");
       };
       const listed = (vars: string[]): string | Node => names ? markedNames(vars, names) : vars.join(t("list.separator"));
       return keys.flatMap((k): [string, string | Node][] => {
@@ -102,16 +102,17 @@
     }
 
     // markedLines is lines, the conjuncts of a clause, one to a line, each
-    // after the first led by and, an ∃'s body indented under its head, and
-    // the variables and event fields each mentions in the variables'
-    // colour, each followed by its origin, small and grey.
+    // after the first led by and when there is a word for it, an ∃'s body
+    // indented under its head, and the variables and event fields each
+    // mentions in the variables' colour, each followed by its origin, small
+    // and grey.
     function markedLines(lines: Conjunct[], names: Names, and: string): HTMLElement {
       return el("span", { class: "marked" }, conjunctLines(lines, names, and));
     }
 
     function conjunctLines(lines: Conjunct[], names: Names, and: string): HTMLElement[] {
       return lines.map((cj, i) => {
-        const line = el("span", { class: "conjunct" }, i > 0 ? [el("span", { class: "and", text: and })] : []);
+        const line = el("span", { class: "conjunct" }, i > 0 && and ? [el("span", { class: "and", text: and })] : []);
         if (cj.exists === undefined) return markedText(line, cj.text, names);
         line.appendChild(markedText(el("span", { class: "head" }), cj.exists, names));
         line.appendChild(el("span", { class: "body" }, conjunctLines(cj.body || [], names, and)));
