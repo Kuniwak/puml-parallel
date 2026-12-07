@@ -283,7 +283,12 @@ fun tokenize ctxt text =
             else if s <> "" andalso CharVector.all Char.isDigit s then KNum
             else KOp)
       end;
-    fun offset p = the_default 1 (Position.offset_of p) - 1;
+    (* Every token of text exploded from Position.start has an offset; one
+       without is a fault of this code, not of the atom. *)
+    fun offset p =
+      (case Position.offset_of p of
+        SOME i => i - 1
+      | NONE => error "Csdf_Markers: a token of Syntax.tokenize has no offset");
     fun token t =
       let val (p, q) = Lexicon.range_of_token t; val s = Lexicon.str_of_token t in
         {kind = kind t, text = s, hole = the_default ~1 (hole_of s), a = offset p, b = offset q}
