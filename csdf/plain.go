@@ -119,9 +119,13 @@ func endEdgeAlone(d *Diagram, srcs []string, e *EndEdgeSyntax, r refuser) error 
 		return nil
 	}
 	o := d.Edges[i]
-	err := &core.EndBesideError{End: fmt.Sprintf("the end edge from %s at line %d", e.Src, e.Line), Edge: fmt.Sprintf("%s at line %d", o.Name(), o.Line)}
+	err := &core.EndBesideError{End: atLine(core.EndName(e.Src), e.Line), Edge: atLine(o.Name(), o.Line)}
 	return r.refuse(e, e.Pos, "%w", err)
 }
+
+// atLine is the element name written on line, as csdf.Plain's refusals
+// name it.
+func atLine(name string, line int) string { return fmt.Sprintf("%s at line %d", name, line) }
 
 // refuser refuses an element of a diagram, global when the diagram holds
 // promotion directives.

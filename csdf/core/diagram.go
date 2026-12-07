@@ -517,7 +517,7 @@ func (d *Diagram) wellFormed() error {
 		}
 		if i, ok := EdgeOutOf(e.Src, srcs); ok {
 			o := d.Edges[i]
-			return &EndBesideError{End: "the end edge from " + e.Src, Edge: o.Name()}
+			return &EndBesideError{End: e.Name(), Edge: o.Name()}
 		}
 	}
 	if err := d.atsWellFormed(); err != nil {

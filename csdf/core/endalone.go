@@ -22,6 +22,13 @@ func EdgeName(src, dst, label string) string {
 	return fmt.Sprintf("%s --> %s : %s", src, dst, label)
 }
 
+// Name is e as the errors refusing it name it (EndName).
+func (e End) Name() string { return EndName(e.Src) }
+
+// EndName is the end edge from src as the errors refusing it name it:
+// EndBesideError and EndGuardError.
+func EndName(src string) string { return "the end edge from " + src }
+
 // Sources are the sources of edges, each told by source, in their order:
 // the srcs EdgeOutOf reads.
 func Sources[E any](edges []E, source SourceOf[E]) []string {
