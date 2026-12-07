@@ -2797,7 +2797,8 @@ as the `csdfreplweb-engine_<version>.wasm.gz` attached to every release.
 The page's scripts are TypeScript, compiled to JavaScript. The release
 binaries of `csdfreplweb` and `csdftutor` embed them compiled. A binary built
 by `go install` or run by `go run` compiles them with `tsc` (TypeScript), kept
-under the user cache directory (`csdfreplweb/scripts`): install TypeScript
+under the user cache directory (`csdfreplweb/scripts`, or `csdftutor/scripts`
+for `csdftutor`): install TypeScript
 (`npm install -g typescript`), or name another tsc with `-tsc-cmd`, such as
 `-tsc-cmd "npx tsc"` in a work tree after `npm ci`.
 

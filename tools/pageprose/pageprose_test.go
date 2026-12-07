@@ -1,4 +1,4 @@
-package csdfreplwebcmd
+package pageprose_test
 
 import (
 	"strings"
@@ -9,14 +9,15 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/internal/pythontest"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/Kuniwak/puml-parallel/v14/tools/lifttest"
+	"github.com/Kuniwak/puml-parallel/v14/tools/pageprose"
 )
 
 // A prose version written in a natural-language glue's phrases is lifted
 // through the glue named for its language, so its ∃ is spelled as one.
-func TestProseOfLiftsAProseVersionThroughItsNaturalLanguageGlue(t *testing.T) {
+func TestOfLiftsAProseVersionThroughItsNaturalLanguageGlue(t *testing.T) {
 	// Setup
 	pythontest.Require(t)
-	_, _, d, err := web.ReadDiagram("../../../csdf/animation/web/testdata/exists.puml")
+	_, _, d, err := web.ReadDiagram("../../csdf/animation/web/testdata/exists.puml")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -30,7 +31,7 @@ idle --> done : pick ; {|there is ?x of type <|Item|> such that (|[|x is on the 
 `)
 
 	// Execute
-	got, err := ProseOf(map[string]string{"en": prose}, tools.ProseGlues{"en": {EvaluatorModule: "csdfbmc.nl_glue en"}}, d, cli.SpyProcInout().New())
+	got, err := pageprose.Of(map[string]string{"en": prose}, tools.ProseGlues{"en": {EvaluatorModule: "csdfbmc.nl_glue en"}}, d, cli.SpyProcInout().New())
 
 	// Assert
 	if err != nil {
@@ -44,15 +45,15 @@ idle --> done : pick ; {|there is ?x of type <|Item|> such that (|[|x is on the 
 
 // A prose version recording a language no glue is named for is refused,
 // naming the language.
-func TestProseOfRefusesAProseVersionOfALanguageNoGlueIsNamedFor(t *testing.T) {
+func TestOfRefusesAProseVersionOfALanguageNoGlueIsNamedFor(t *testing.T) {
 	// Setup
-	_, _, d, err := web.ReadDiagram("../../../csdf/animation/web/testdata/exists.puml")
+	_, _, d, err := web.ReadDiagram("../../csdf/animation/web/testdata/exists.puml")
 	if err != nil {
 		t.Fatal(err)
 	}
 
 	// Execute
-	_, err = ProseOf(map[string]string{"en": "../../../csdf/animation/web/testdata/exists_prose.puml"}, tools.ProseGlues{}, d, cli.SpyProcInout().New())
+	_, err = pageprose.Of(map[string]string{"en": "../../csdf/animation/web/testdata/exists_prose.puml"}, tools.ProseGlues{}, d, cli.SpyProcInout().New())
 
 	// Assert
 	if err == nil || !strings.Contains(err.Error(), "en 2") {

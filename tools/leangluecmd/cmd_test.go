@@ -36,28 +36,34 @@ func TestItRunsTheLeanGlueItFinds(t *testing.T) {
 	}
 }
 
-func TestDEFSItCannotReadAreExit2BeforeHello(t *testing.T) {
-	// Setup
-	env := map[string]string{"CSDF_LEAN_GLUE": leangluetest.Glue(t)}
-
-	// Execute
-	status, spy := run(env, gluetest.Hello, "/no/such/defs.lean")
-
-	// Assert
-	if status != 2 || spy.Stdout.String() != "" || !strings.Contains(spy.Stderr.String(), "/no/such/defs.lean") {
-		t.Errorf("status = %d, stdout %q, stderr %q; want 2, nothing answered, and the DEFS named", status, spy.Stdout.String(), spy.Stderr.String())
+// A glue the launcher cannot start is exit 2 before gluetest.Hello, answering
+// nothing and saying why.
+func TestAGlueItCannotStartIsExit2BeforeHello(t *testing.T) {
+	tests := map[string]struct {
+		glue func(t testing.TB) string
+		args []string
+		said []string
+	}{
+		"DEFS it cannot read":        {glue: leangluetest.Glue, args: []string{"/no/such/defs.lean"}, said: []string{"/no/such/defs.lean"}},
+		"a Lean glue it cannot find": {glue: func(testing.TB) string { return "/no/such/leanglue" }, said: []string{"lake build", "CSDF_LEAN_GLUE"}},
 	}
-}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			env := map[string]string{"CSDF_LEAN_GLUE": tt.glue(t)}
 
-func TestALeanGlueItCannotFindIsExit2SayingHowToBuildIt(t *testing.T) {
-	// Setup
-	env := map[string]string{"CSDF_LEAN_GLUE": "/no/such/leanglue"}
+			// Execute
+			status, spy := run(env, gluetest.Hello, tt.args...)
 
-	// Execute
-	status, spy := run(env, gluetest.Hello)
-
-	// Assert
-	if status != 2 || spy.Stdout.String() != "" || !strings.Contains(spy.Stderr.String(), "lake build") || !strings.Contains(spy.Stderr.String(), "CSDF_LEAN_GLUE") {
-		t.Errorf("status = %d, stdout %q, stderr %q; want 2, naming lake build and $CSDF_LEAN_GLUE", status, spy.Stdout.String(), spy.Stderr.String())
+			// Assert
+			if status != 2 || spy.Stdout.String() != "" {
+				t.Errorf("status = %d, stdout %q; want 2 and nothing answered", status, spy.Stdout.String())
+			}
+			for _, word := range tt.said {
+				if !strings.Contains(spy.Stderr.String(), word) {
+					t.Errorf("stderr %q; want %q said", spy.Stderr.String(), word)
+				}
+			}
+		})
 	}
 }

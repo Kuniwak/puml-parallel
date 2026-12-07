@@ -17,21 +17,23 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
-	"github.com/Kuniwak/puml-parallel/v14/tools/csdfreplweb/csdfreplwebcmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/pageload"
+	"github.com/Kuniwak/puml-parallel/v14/tools/pageprose"
 	"github.com/Kuniwak/puml-parallel/v14/version"
 )
 
 func NewMainFunc() cli.MainFunc[*Options] {
 	return func(opts *Options, inout *cli.ProcInout) error {
-		engineOf := func(opts *Options) engineload.Source { return pageload.Engine(opts.Engine, inout.Environ()) }
-		return newMainFunc(csdfreplwebcmd.RunPlantUML, engineOf, func(opts *Options) scriptload.Source {
-			return pageload.Scripts(opts.TscCmd, pageload.TutorialSources())
+		engineOf := func(opts *Options) engineload.Source {
+			return pageload.Engine("csdftutor", opts.Engine, inout.Environ())
+		}
+		return newMainFunc(tools.RunPlantUML, engineOf, func(opts *Options) scriptload.Source {
+			return pageload.Scripts("csdftutor", opts.TscCmd, pageload.TutorialSources())
 		})(opts, inout)
 	}
 }
 
-func newMainFunc(render csdfreplwebcmd.RenderSVG, chooseEngine func(*Options) engineload.Source, chooseScripts func(*Options) scriptload.Source) cli.MainFunc[*Options] {
+func newMainFunc(render tools.RenderSVG, chooseEngine func(*Options) engineload.Source, chooseScripts func(*Options) scriptload.Source) cli.MainFunc[*Options] {
 	return func(opts *Options, inout *cli.ProcInout) error {
 		if opts.Common.Help {
 			return nil
@@ -68,7 +70,7 @@ func newMainFunc(render csdfreplwebcmd.RenderSVG, chooseEngine func(*Options) en
 // file explored, drawn by render, of its prose when it is a twin, whose
 // source and clauses, in the language of the tutorial, it shows too, its
 // diagrams lifted through the glues opts names, started by inout.
-func pageOf(files tutorial.DiagramFiles, opts *Options, render csdfreplwebcmd.RenderSVG, inout *cli.ProcInout) (web.Page, error) {
+func pageOf(files tutorial.DiagramFiles, opts *Options, render tools.RenderSVG, inout *cli.ProcInout) (web.Page, error) {
 	var page web.Page
 	var d *core.Diagram
 	err := tools.WithLift(opts.Glue, inout, func(lift coreio.Lift) error {
@@ -81,7 +83,7 @@ func pageOf(files tutorial.DiagramFiles, opts *Options, render csdfreplwebcmd.Re
 	}
 	drawn, source := files.Formal, page.Diagram
 	if files.Prose != "" {
-		prose, err := csdfreplwebcmd.ProseOf(map[string]string{opts.Language: files.Prose}, opts.ProseGlues, d, inout)
+		prose, err := pageprose.Of(map[string]string{opts.Language: files.Prose}, opts.ProseGlues, d, inout)
 		if err != nil {
 			return web.Page{}, err
 		}
@@ -105,7 +107,7 @@ func pageOf(files tutorial.DiagramFiles, opts *Options, render csdfreplwebcmd.Re
 			return web.Page{}, checksError{file: files.Checks, err: err}
 		}
 		checker := bmc.Checker{Checks: files.Checks, EvaluatorModule: "csdfbmc.python_glue " + strconv.Quote(files.Checks)}
-		if page.Python, err = csdfreplwebcmd.PythonOf(checker, opts.Pyodide); err != nil {
+		if page.Python, err = web.PythonOf(checker, opts.Pyodide); err != nil {
 			return web.Page{}, err
 		}
 	}

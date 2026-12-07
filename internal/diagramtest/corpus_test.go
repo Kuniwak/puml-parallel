@@ -2,24 +2,42 @@ package diagramtest
 
 import (
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 )
 
-func TestCorpusDiagramsYieldsADiagramOfEveryRoot(t *testing.T) {
-	paths, err := CorpusDiagrams("../..")
-	if err != nil {
-		t.Fatal(err)
+func TestDiagramsYieldADiagramOfEveryDirectory(t *testing.T) {
+	tests := map[string]struct {
+		diagrams func(root string) ([]string, error)
+		dirs     []string
+	}{
+		"CorpusDiagrams, of every root":                {diagrams: CorpusDiagrams, dirs: CorpusRoots},
+		"GlobalDiagrams, of every promotion directory": {diagrams: GlobalDiagrams, dirs: PromotionDirs},
 	}
-	for _, root := range CorpusRoots {
-		if !containsUnder(paths, "../../"+root+"/") {
-			t.Errorf("no diagram under %s", root)
-		}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			paths, err := tt.diagrams("../..")
+
+			// Assert
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, dir := range tt.dirs {
+				if !slices.ContainsFunc(paths, func(p string) bool { return strings.HasPrefix(p, "../../"+dir+"/") }) {
+					t.Errorf("no diagram under %s", dir)
+				}
+			}
+		})
 	}
 }
 
-func TestGlobalDiagramsYieldsADiagramOfEveryDirectory(t *testing.T) {
+func TestGlobalDiagramsYieldNoRecordedExpansion(t *testing.T) {
+	// Execute
 	paths, err := GlobalDiagrams("../..")
+
+	// Assert
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -28,21 +46,21 @@ func TestGlobalDiagramsYieldsADiagramOfEveryDirectory(t *testing.T) {
 			t.Errorf("%s is a recorded expansion", p)
 		}
 	}
-	for _, dir := range PromotionDirs {
-		if !containsUnder(paths, "../../"+dir+"/") {
-			t.Errorf("no global diagram in %s", dir)
-		}
-	}
 }
 
 func TestRecordedExpansionsNameEveryGlobalDiagram(t *testing.T) {
-	paths, err := GlobalDiagrams("../..")
-	if err != nil {
-		t.Fatal(err)
-	}
+	// Setup
 	recorded := map[string]bool{}
 	for _, r := range RecordedExpansions {
 		recorded[r.Diagram] = true
+	}
+
+	// Execute
+	paths, err := GlobalDiagrams("../..")
+
+	// Assert
+	if err != nil {
+		t.Fatal(err)
 	}
 	found := map[string]bool{}
 	for _, p := range paths {
@@ -57,13 +75,4 @@ func TestRecordedExpansionsNameEveryGlobalDiagram(t *testing.T) {
 			t.Errorf("RecordedExpansions names %s, which is no global diagram of the promotion directories", r.Diagram)
 		}
 	}
-}
-
-func containsUnder(paths []string, prefix string) bool {
-	for _, p := range paths {
-		if strings.HasPrefix(p, prefix) {
-			return true
-		}
-	}
-	return false
 }

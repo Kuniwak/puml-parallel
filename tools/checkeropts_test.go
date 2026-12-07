@@ -3,12 +3,12 @@ package tools_test
 import (
 	"errors"
 	"flag"
-	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
 	"io"
 	"strings"
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/bmc"
+	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/google/go-cmp/cmp"
 )
@@ -190,6 +190,69 @@ func TestCheckerOfRefuses(t *testing.T) {
 			// Assert
 			if !errors.Is(err, testCase.Want) {
 				t.Errorf("want %v, got %v (%#v)", testCase.Want, err, got)
+			}
+		})
+	}
+}
+
+// The glue and the checker csdfrepl and csdfrepld take: the glue options,
+// -checks and -env, the checker read through the glue command.
+func TestValidateGlueCheckerOptions(t *testing.T) {
+	const twoGlues = "give one of -evaluator-go, -evaluator and -evaluator-module"
+	tests := map[string]struct {
+		args        []string
+		wantGlue    csdfbmc.RenderingGlue
+		wantChecker bmc.Checker
+		wantErr     string
+	}{
+		"no glue": {},
+		"-evaluator-go": {
+			args:     []string{"-evaluator-go"},
+			wantGlue: csdfbmc.RenderingGlue{Go: true},
+		},
+		"-evaluator-module with -python": {
+			args:        []string{"-checks", "c.py", "-evaluator-module", "csdfbmc.python_glue", "-python", "python3"},
+			wantGlue:    csdfbmc.RenderingGlue{Command: csdfbmc.GlueCommand{EvaluatorModule: "csdfbmc.python_glue", Python: "python3"}},
+			wantChecker: bmc.Checker{Checks: "c.py", EvaluatorModule: "csdfbmc.python_glue", Python: "python3"},
+		},
+		"a function of the environment": {
+			args:        []string{"-checks", "c.py", "-evaluator-module", "g", "-env", "f=true"},
+			wantGlue:    csdfbmc.RenderingGlue{Command: csdfbmc.GlueCommand{EvaluatorModule: "g"}},
+			wantChecker: bmc.Checker{Checks: "c.py", EvaluatorModule: "g", Env: []bmc.Binding{{Name: "f", Value: true}}},
+		},
+		"-evaluator and -evaluator-module": {args: []string{"-evaluator", "glue", "-evaluator-module", "csdfbmc.python_glue"}, wantErr: twoGlues},
+		"-evaluator-go and -evaluator":     {args: []string{"-evaluator-go", "-evaluator", "glue"}, wantErr: twoGlues},
+		"-python without -evaluator-module": {
+			args:    []string{"-evaluator", "glue", "-python", "python3"},
+			wantErr: "-python names the interpreter of -evaluator-module, which is not given",
+		},
+		"-checks with -evaluator-go":         {args: []string{"-checks", "c.py", "-evaluator-go"}, wantErr: tools.ErrChecksNeedGlueCommand.Error()},
+		"-checks without a glue":             {args: []string{"-checks", "c.py"}, wantErr: tools.ErrChecksNeedGlue.Error()},
+		"a function without a checks module": {args: []string{"-env", "f=true"}, wantErr: tools.ErrEnvNeedsChecks.Error()},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			flags := flag.NewFlagSet("test", flag.ContinueOnError)
+			flags.SetOutput(io.Discard)
+			var raw tools.GlueCheckerRawOptions
+			tools.DeclareGlueCheckerOptions(flags, &raw)
+			if err := flags.Parse(tt.args); err != nil {
+				t.Fatal(err)
+			}
+
+			// Execute
+			glue, checker, err := tools.ValidateGlueCheckerOptions(&raw)
+
+			// Assert
+			if (err != nil) != (tt.wantErr != "") || err != nil && !strings.Contains(err.Error(), tt.wantErr) {
+				t.Fatalf("want an error saying %q, got %v", tt.wantErr, err)
+			}
+			if diff := cmp.Diff(tt.wantGlue, glue); diff != "" {
+				t.Errorf("glue mismatch (-want +got):\n%s", diff)
+			}
+			if diff := cmp.Diff(tt.wantChecker, checker); diff != "" {
+				t.Errorf("checker mismatch (-want +got):\n%s", diff)
 			}
 		})
 	}

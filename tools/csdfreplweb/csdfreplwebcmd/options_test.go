@@ -5,54 +5,37 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/bmc"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web"
 	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
+	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/google/go-cmp/cmp"
 )
 
 func TestNewParseOptionsFunc(t *testing.T) {
+	plantuml := []string{"plantuml", "-pipe", "-tsvg"}
 	tests := map[string]struct {
 		args       []string
 		wantFile   string
-		wantExec   []string
-		wantEngine string
+		wantRender tools.RenderOptions
 		wantErr    bool
 	}{
-		"a diagram": {
-			args:     []string{"d.puml"},
-			wantFile: "d.puml",
-			wantExec: []string{"plantuml", "-pipe", "-tsvg"},
-		},
-		"a PlantUML command quoting a path": {
-			args:     []string{"-puml-exec", `java -jar "my dir/plantuml.jar" -pipe -tsvg`, "d.puml"},
-			wantFile: "d.puml",
-			wantExec: []string{"java", "-jar", "my dir/plantuml.jar", "-pipe", "-tsvg"},
-		},
-		"an engine": {
-			args:       []string{"-engine", "e.wasm.gz", "d.puml"},
+		"a file": {
+			args:       []string{"d.puml"},
 			wantFile:   "d.puml",
-			wantExec:   []string{"plantuml", "-pipe", "-tsvg"},
-			wantEngine: "e.wasm.gz",
+			wantRender: tools.RenderOptions{PumlExec: plantuml, TscCmd: []string{"tsc"}},
 		},
-		"a PlantUML command whose quote is not closed": {
-			args:    []string{"-puml-exec", `java "x`, "d.puml"},
-			wantErr: true,
+		"a PlantUML command, a tsc and an engine": {
+			args:       []string{"-puml-exec", `java -jar "a b.jar" -pipe -tsvg`, "-tsc-cmd", "npx tsc", "-engine", "e.wasm.gz", "d.puml"},
+			wantFile:   "d.puml",
+			wantRender: tools.RenderOptions{PumlExec: []string{"java", "-jar", "a b.jar", "-pipe", "-tsvg"}, TscCmd: []string{"npx", "tsc"}, Engine: "e.wasm.gz"},
 		},
-		"no diagram": {
-			args:    []string{},
-			wantErr: true,
-		},
-		"two diagrams": {
-			args:    []string{"a.puml", "b.puml"},
-			wantErr: true,
-		},
+		"no file":   {args: []string{}, wantErr: true},
+		"two files": {args: []string{"a", "b"}, wantErr: true},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			// Setup
-			spy := cli.SpyProcInout()
-
 			// Execute
-			opts, err := NewParseOptionsFunc()(tt.args, spy.New())
+			opts, err := NewParseOptionsFunc()(tt.args, cli.SpyProcInout().New())
 
 			// Assert
 			if tt.wantErr {
@@ -67,22 +50,30 @@ func TestNewParseOptionsFunc(t *testing.T) {
 			if opts.File != tt.wantFile {
 				t.Errorf("File = %q, want %q", opts.File, tt.wantFile)
 			}
-			if opts.Engine != tt.wantEngine {
-				t.Errorf("Engine = %q, want %q", opts.Engine, tt.wantEngine)
-			}
-			if diff := cmp.Diff(tt.wantExec, opts.PumlExec); diff != "" {
-				t.Errorf("PumlExec mismatch (-want +got):\n%s", diff)
+			if diff := cmp.Diff(tt.wantRender, opts.RenderOptions); diff != "" {
+				t.Errorf("RenderOptions mismatch (-want +got):\n%s", diff)
 			}
 		})
 	}
 }
 
+// -puml-exec "sh -c 'pumllayout | pumllayoutsvg'" draws as -renderer and
+// -js-cmd did, so they are refused.
 func TestNewParseOptionsFuncRefusesTheRendererAndTheJSRuntime(t *testing.T) {
-	// -puml-exec "sh -c 'pumllayout | pumllayoutsvg'" draws as they did.
-	for _, args := range [][]string{{"-renderer", "pumllayoutsvg", "d.puml"}, {"-js-cmd", "node", "d.puml"}} {
-		if _, err := NewParseOptionsFunc()(args, cli.SpyProcInout().New()); err == nil {
-			t.Errorf("%q: want an error, got nil", args)
-		}
+	tests := map[string][]string{
+		"-renderer": {"-renderer", "pumllayoutsvg", "d.puml"},
+		"-js-cmd":   {"-js-cmd", "node", "d.puml"},
+	}
+	for name, args := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			_, err := NewParseOptionsFunc()(args, cli.SpyProcInout().New())
+
+			// Assert
+			if err == nil {
+				t.Error("want an error, got nil")
+			}
+		})
 	}
 }
 
@@ -111,7 +102,7 @@ func TestNewParseOptionsFuncTakesTheChecker(t *testing.T) {
 	}{
 		"no checker": {
 			args:        []string{"d.puml"},
-			wantPyodide: DefaultPyodide,
+			wantPyodide: web.DefaultPyodide,
 		},
 		"a checker with a glue module and the environment": {
 			args: []string{"-checks", "c.py", "-evaluator-module", "csdfbmc.python_glue c.py", "-env", "$_0 ok=true",
@@ -310,38 +301,4 @@ func defaultGoCache(t *testing.T) string {
 		t.Fatal(err)
 	}
 	return cache
-}
-
-func TestNewParseOptionsFuncTakesTheTsc(t *testing.T) {
-	tests := map[string]struct {
-		args []string
-		want []string
-	}{
-		"tsc by default": {args: []string{"d.puml"}, want: []string{"tsc"}},
-		"split in words": {args: []string{"-tsc-cmd", "npx tsc", "d.puml"}, want: []string{"npx", "tsc"}},
-	}
-	for name, tt := range tests {
-		t.Run(name, func(t *testing.T) {
-			// Execute
-			opts, err := NewParseOptionsFunc()(tt.args, cli.SpyProcInout().New())
-
-			// Assert
-			if err != nil {
-				t.Fatal(err)
-			}
-			if diff := cmp.Diff(tt.want, opts.TscCmd); diff != "" {
-				t.Errorf("TscCmd mismatch (-want +got):\n%s", diff)
-			}
-		})
-	}
-}
-
-func TestNewParseOptionsFuncRefusesATscCmdItCannotSplit(t *testing.T) {
-	// Execute
-	_, err := NewParseOptionsFunc()([]string{"-tsc-cmd", "npx '", "d.puml"}, cli.SpyProcInout().New())
-
-	// Assert
-	if err == nil {
-		t.Error("want an error for a command line it cannot split")
-	}
 }
