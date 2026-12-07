@@ -46,7 +46,8 @@ it, as CSDF-COVER JSON Lines of {"criterion", "item"}: csdfcoverselect's
              the diagram's list of end edges, when it records no line
   refusal    each visible event a stable state (one with no tau edge) has
              no edge for, "state refuses event", an event per shape
-             spelled and sorted as csdfevents -fields spells them
+             spelled and sorted as csdfevents -fields spells them, then
+             ✓ for a stable state with no end edge
   guard      with a glue (-evaluator or -evaluator-module) answering
              boundaries, each leaf of the truth structure of each conjunct
              of each guard, true and false, named "edge / conjunct <i> /

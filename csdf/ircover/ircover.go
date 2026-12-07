@@ -11,6 +11,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/guardtree"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/lts"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/tracechk"
 )
 
@@ -332,7 +333,7 @@ func (it *Items) UnmadeRefusals(trace tracechk.Trace) ([]tracechk.Refusal, error
 // refusalOf says whether k is the refusal item of s for an event of the
 // diagram some of events is.
 func (it *Items) refusalOf(k cover.Key, s string, events []string) bool {
-	for _, ev := range it.d.Events() {
+	for _, ev := range refusable(it.d) {
 		if k == refusalKey(s, ev) && slices.ContainsFunc(events, func(x string) bool { return tracechk.Matches(ev, x) }) {
 			return true
 		}
@@ -381,28 +382,31 @@ func (it *Items) edgeKeyOf(e core.Edge) cover.Key {
 }
 
 // refusalKeys are, for each stable state of d (one with no tau edge), the
-// visible events of d it has no edge for, named "state refuses event":
-// an event per shape, named and sorted as core.Diagram.Events names and
-// sorts them, as csdftranstable and csdfevents name them.
+// events of refusable(d) it has no edge for, named "state refuses event":
+// a state with an end edge refuses every visible event, and every other
+// stable state ✓ (tracechk.Graph).
 func refusalKeys(d *core.Diagram) []cover.Key {
+	g := tracechk.GraphOf(d)
 	var keys []cover.Key
 	for _, s := range d.States {
-		var out []core.Edge
-		for _, e := range d.Edges {
-			if e.Src == s {
-				out = append(out, e)
-			}
-		}
-		if slices.ContainsFunc(out, func(e core.Edge) bool { return e.Event.Channel == core.Tau }) {
+		if !g.Stable(s) {
 			continue
 		}
-		for _, ev := range d.Events() {
-			if !slices.ContainsFunc(out, func(e core.Edge) bool { return e.Event.SameShape(ev) }) {
+		for _, ev := range refusable(d) {
+			if !slices.ContainsFunc(g[s], func(e core.Edge) bool { return e.Event.SameShape(ev) }) {
 				keys = append(keys, refusalKey(s, ev))
 			}
 		}
 	}
 	return keys
+}
+
+// refusable are the events a state of d may refuse: its visible events, an
+// event per shape, named and sorted as core.Diagram.Events names and sorts
+// them, as csdftranstable and csdfevents name them, then ✓ (lts.Tick), as
+// the default alphabet of csdfrefusals is.
+func refusable(d *core.Diagram) []core.Event {
+	return append(d.Events(), core.Event{Channel: lts.Tick})
 }
 
 // refusalKey is the item that the state s refuses ev, named "s refuses

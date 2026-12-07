@@ -1673,7 +1673,8 @@ edge is (`src --> [*] (L<n>)`, or `(#<i>)` for one that records no line); a
 trace covers an end edge only by taking it, as its last event, `✓`. `universe` also lists `refusal`, each
 event a stable state has no edge for, as `state refuses event`: an event per
 shape, spelled and sorted as `csdfevents -fields` and `csdftranstable` spell
-and sort them. A refusal the trace states in its `refuse` column covers `S refuses e` when one of its events
+and sort them, then `✓` for a stable state with no end edge, as the default
+alphabet of `csdfrefusals` holds it. A refusal the trace states in its `refuse` column covers `S refuses e` when one of its events
 is performed by the edges of `e` (as `csdftracechk` matches a trace event) and `S`, a stable state the diagram may be in after its prefix
 (`tau` edges after the last event followed), has no edge for any of them;
 every run makes it there when `S` is the only stable state there. A refusal
