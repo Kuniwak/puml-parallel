@@ -89,7 +89,7 @@ func TestConventionPrintsItsFile(t *testing.T) {
 			spy := cli.SpyProcInout()
 
 			// Execute
-			done := tc.convention.Print(&tc.opts, spy.New())
+			done := tc.convention.Print(tc.opts.Convention, spy.Stdout)
 
 			// Assert
 			if done != tc.wantDone || spy.Stdout.String() != tc.wantStdout {

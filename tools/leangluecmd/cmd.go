@@ -89,7 +89,7 @@ func NewMainFunc() cli.MainFunc[*Options] {
 			fmt.Fprintln(inout.Stdout, version.Version)
 			return nil
 		}
-		if tools.Convention("csdf-defs.lean").Print(opts, inout) {
+		if tools.Convention(leanglue.Convention).Print(opts.Convention, inout.Stdout) {
 			return nil
 		}
 		glue, err := csdfbmc.Command(leanglue.Choice, inout.Env)

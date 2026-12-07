@@ -4,7 +4,7 @@ import (
 	"errors"
 	"flag"
 	"fmt"
-	"github.com/Kuniwak/puml-parallel/v14/cli"
+	"io"
 )
 
 // DefsOptions are the options of a glue command (docs/GLUE_COMMANDS.md):
@@ -46,14 +46,14 @@ func ParseDefsOptions(flags *flag.FlagSet, args []string) (*DefsOptions, error) 
 // --convention and names it to the glue as DEFS (docs/COMPILED_MODEL.md).
 type Convention string
 
-// Print prints c for -convention, saying the glue is done; asked for
-// nothing else, it prints nothing and the glue serves.
-func (c Convention) Print(opts *DefsOptions, inout *cli.ProcInout) (done bool) {
-	if !opts.Convention {
+// Print prints c to w when asked, by -convention, saying the glue is
+// done; not asked, it prints nothing and the glue serves.
+func (c Convention) Print(asked bool, w io.Writer) (done bool) {
+	if !asked {
 		return false
 	}
 	if c != "" {
-		fmt.Fprintln(inout.Stdout, c)
+		fmt.Fprintln(w, c)
 	}
 	return true
 }

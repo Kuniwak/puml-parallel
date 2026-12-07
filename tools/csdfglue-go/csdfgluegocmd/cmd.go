@@ -87,7 +87,7 @@ func NewMainFunc() cli.MainFunc[*Options] {
 			fmt.Fprintln(inout.Stdout, version.Version)
 			return nil
 		}
-		if tools.Convention("csdf-defs.go").Print(opts, inout) {
+		if tools.Convention(goglue.Convention).Print(opts.Convention, inout.Stdout) {
 			return nil
 		}
 		if err := goglue.CheckDEFS(opts.DEFS); err != nil {
