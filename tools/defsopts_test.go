@@ -1,11 +1,10 @@
 package tools
 
 import (
-	"reflect"
-
+	"bytes"
 	"flag"
-	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"io"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -75,25 +74,25 @@ func TestParseDefsOptionsConvention(t *testing.T) {
 func TestConventionPrintsItsFile(t *testing.T) {
 	testCases := map[string]struct {
 		convention Convention
-		opts       DefsOptions
+		asked      bool
 		wantDone   bool
 		wantStdout string
 	}{
-		"--convention":                  {convention: "csdf-defs.py", opts: DefsOptions{Convention: true}, wantDone: true, wantStdout: "csdf-defs.py\n"},
-		"--convention of no convention": {opts: DefsOptions{Convention: true}, wantDone: true},
-		"serving":                       {convention: "csdf-defs.py", opts: DefsOptions{DEFS: []string{"a.py"}}},
+		"--convention":                  {convention: "csdf-defs.py", asked: true, wantDone: true, wantStdout: "csdf-defs.py\n"},
+		"--convention of no convention": {asked: true, wantDone: true},
+		"serving":                       {convention: "csdf-defs.py"},
 	}
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			spy := cli.SpyProcInout()
+			var stdout bytes.Buffer
 
 			// Execute
-			done := tc.convention.Print(tc.opts.Convention, spy.Stdout)
+			done := tc.convention.Print(tc.asked, &stdout)
 
 			// Assert
-			if done != tc.wantDone || spy.Stdout.String() != tc.wantStdout {
-				t.Errorf("done %v, stdout %q; want %v, %q", done, spy.Stdout.String(), tc.wantDone, tc.wantStdout)
+			if done != tc.wantDone || stdout.String() != tc.wantStdout {
+				t.Errorf("done %v, stdout %q; want %v, %q", done, stdout.String(), tc.wantDone, tc.wantStdout)
 			}
 
 			// Teardown: nothing to undo.

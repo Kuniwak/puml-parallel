@@ -26,6 +26,11 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdfbmc/messages"
 )
 
+// Convention is the name of the file of the convention of the
+// natural-language glues: none, as they read no definitions
+// (docs/GLUE_COMMANDS.md, Definitions).
+const Convention = ""
+
 // Protocol is the version of the evaluator protocol the glue speaks.
 const Protocol = glue.Protocol
 

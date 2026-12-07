@@ -84,7 +84,7 @@ func NewMainFunc(language string) cli.MainFunc[*Options] {
 			fmt.Fprintln(inout.Stdout, version.Version)
 			return nil
 		}
-		if tools.Convention("").Print(opts.Convention, inout.Stdout) {
+		if tools.Convention(nlglue.Convention).Print(opts.Convention, inout.Stdout) {
 			return nil
 		}
 		if len(opts.DEFS) > 0 {

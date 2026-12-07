@@ -12,9 +12,9 @@ import (
 // command, Language the language of its hello, and Module and Args the
 // module of the package it runs and the arguments put before its DEFS,
 // and Convention the name of the file of its convention
-// (docs/GLUE_COMMANDS.md, Definitions). Summary is the line csdfhelp says it in, Definitions says what its DEFS
-// are, Option the option of a tool it is given by, and Example a command
-// line giving it, for its usage.
+// (docs/GLUE_COMMANDS.md, Definitions). Summary is the line csdfhelp says
+// it in, Definitions says what its DEFS are, Option the option of a tool
+// it is given by, and Example a command line giving it, for its usage.
 type BundledGlue struct {
 	Name, Language, Module string
 	Convention             string
