@@ -79,11 +79,12 @@ const plain = `sh -c 'read line; echo "{\"protocol\": 3, \"language\": \"plain\"
 func TestWithSpellingLiftAsksTheGlueForRenderingOnlyWhenAForeignDiagramIsMet(t *testing.T) {
 	tests := map[string]struct {
 		recorded *core.Language
-		wantErr  bool
+		// wantErr is what the error says; "" for none.
+		wantErr string
 	}{
 		"a diagram of the Go glue":     {recorded: &core.Language{Name: "go", Version: "2"}},
 		"a diagram of no language":     {recorded: nil},
-		"a diagram of the Python glue": {recorded: &core.Language{Name: "python", Version: "2"}, wantErr: true},
+		"a diagram of the Python glue": {recorded: &core.Language{Name: "python", Version: "2"}, wantErr: "rendering"},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
@@ -100,11 +101,8 @@ func TestWithSpellingLiftAsksTheGlueForRenderingOnlyWhenAForeignDiagramIsMet(t *
 			})
 
 			// Assert
-			if (err != nil) != tt.wantErr {
-				t.Errorf("want an error %v, got %v", tt.wantErr, err)
-			}
-			if tt.wantErr && !strings.Contains(err.Error(), "rendering") {
-				t.Errorf("want rendering named, got %v", err)
+			if (err != nil) != (tt.wantErr != "") || err != nil && !strings.Contains(err.Error(), tt.wantErr) {
+				t.Errorf("want an error saying %q, got %v", tt.wantErr, err)
 			}
 		})
 	}

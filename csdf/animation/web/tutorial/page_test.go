@@ -13,7 +13,7 @@ import (
 
 func TestWriteTutorialCarriesAnAnimatorADiagramAndTheStepsWithTheirTextsRendered(t *testing.T) {
 	// Setup
-	path := writeScenario(t, map[string]string{"scenario.json": oneStep, "1.md": "# 状態とは\n", "vm.puml": "x"})
+	path := webtest.WriteScenario(t, map[string]string{"scenario.json": oneStep, "1.md": "# 状態とは\n", "vm.puml": "x"})
 	s, err := ReadScenario(path)
 	if err != nil {
 		t.Fatal(err)

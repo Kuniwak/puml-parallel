@@ -69,44 +69,49 @@ func matching(patterns []string) func(string) bool {
 
 // randomDriver is a program that starts the process by the function start
 // and offers it, at each step, every one of offers, Go expressions of type
-// Offer, in a random order, printing the event that happens, until none
-// happens for a while, when it prints that the process refuses them;
-// decls declare the types the process names.
+// Offer, in a random order, printing the event that happens, until none can
+// happen any more, when it prints that the process refuses them; decls
+// declare the types the process names. It prints first the seed of its
+// order, which $CSDF_SEED gives it again to replay a run.
 func randomDriver(start, decls string, offers ...string) string {
 	return `package main
 
 import (
 	"fmt"
 	"math/rand/v2"
+	"os"
+	"strconv"
 	"strings"
-	"time"
 )
 
 ` + decls + `
 
 func main() {
+	seed := rand.Uint64()
+	if s := os.Getenv("CSDF_SEED"); s != "" {
+		var err error
+		if seed, err = strconv.ParseUint(s, 10, 64); err != nil {
+			panic(err)
+		}
+	}
+	fmt.Println("seed", seed)
+	random := rand.New(rand.NewPCG(seed, seed))
 	env := ` + start + `()
 	offers := []Offer{
 		` + strings.Join(offers, ",\n\t\t") + `,
 	}
 	for range 40 {
-		rand.Shuffle(len(offers), func(i, j int) { offers[i], offers[j] = offers[j], offers[i] })
-		done := make(chan string, 1)
-		go func() {
-			i, vs := env.Choose(offers...)
-			parts := []string{offers[i].Channel}
-			for _, v := range vs {
-				parts = append(parts, fmt.Sprint(v))
-			}
-			done <- strings.Join(parts, ".")
-		}()
-		select {
-		case label := <-done:
-			fmt.Println(label)
-		case <-time.After(50 * time.Millisecond):
+		random.Shuffle(len(offers), func(i, j int) { offers[i], offers[j] = offers[j], offers[i] })
+		i, vs := env.ChooseUnlessRefused(offers...)
+		if i < 0 {
 			fmt.Println(refused(offers))
 			return
 		}
+		parts := []string{offers[i].Channel}
+		for _, v := range vs {
+			parts = append(parts, fmt.Sprint(v))
+		}
+		fmt.Println(strings.Join(parts, "."))
 	}
 }
 
@@ -146,7 +151,8 @@ func assertRunsAreTracesOf(t *testing.T, spec *lts.LTS, refused []string, seen s
 	// has taken an event starting with seen, so that a random walk that
 	// misses it now and then does not fail the test.
 	for k := 0; k < 5 || (seens == 0 && k < 20); k++ {
-		trace := strings.Split(strings.TrimSpace(run()), "\n")
+		lines := strings.Split(strings.TrimSpace(run()), "\n")
+		seed, trace := strings.TrimPrefix(lines[0], "seed "), lines[1:]
 		var refusal []string
 		ended := "the limit of steps"
 		if last := trace[len(trace)-1]; strings.HasPrefix(last, "refused") {
@@ -154,9 +160,9 @@ func assertRunsAreTracesOf(t *testing.T, spec *lts.LTS, refused []string, seen s
 			ended = "a refusal"
 		}
 		if err := spec.CheckTrace(trace); err != nil {
-			t.Errorf("run %d: %v", k, err)
+			t.Errorf("run %d (CSDF_SEED=%s): %v", k, seed, err)
 		} else if err := spec.CheckRefusal(trace, matching(refusal)); err != nil {
-			t.Errorf("run %d: %v", k, err)
+			t.Errorf("run %d (CSDF_SEED=%s): %v", k, seed, err)
 		}
 		n := 0
 		for _, label := range trace {
@@ -168,7 +174,7 @@ func assertRunsAreTracesOf(t *testing.T, spec *lts.LTS, refused []string, seen s
 		// Each run logs its length, how it ended and how many events
 		// starting with seen it took, so that a run taking none tells
 		// whether it was cut by a refusal or walked every step without one.
-		t.Logf("run %d: %d labels, %d starting with %s, ended by %s", k, len(trace), n, seen, ended)
+		t.Logf("run %d (CSDF_SEED=%s): %d labels, %d starting with %s, ended by %s", k, seed, len(trace), n, seen, ended)
 		runs = append(runs, fmt.Sprintf("run %d (ended by %s): %s", k, ended, strings.Join(trace, " ")))
 	}
 	if seens == 0 {

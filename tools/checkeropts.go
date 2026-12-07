@@ -88,6 +88,36 @@ func CheckerOf(checks string, env []bmc.Binding, g csdfbmc.RenderingGlue) (bmc.C
 	return bmc.Checker{Checks: checks, Evaluator: g.Command.Evaluator, EvaluatorModule: g.Command.EvaluatorModule, Python: g.Command.Python, Env: env}, nil
 }
 
+// GlueCheckerRawOptions are the options of a REPL tool's glue and checker
+// as DeclareGlueCheckerOptions declares them.
+type GlueCheckerRawOptions struct {
+	Glue   GlueRawOptions
+	Checks string
+	Env    []bmc.Binding
+}
+
+// DeclareGlueCheckerOptions declares on flags the glue options
+// (DeclareGlueOptions), -checks and -env (DeclareChecksOptions), filling in
+// raw.
+func DeclareGlueCheckerOptions(flags *flag.FlagSet, raw *GlueCheckerRawOptions) {
+	DeclareGlueOptions(flags, &raw.Glue)
+	DeclareChecksOptions(flags, &raw.Checks, &raw.Env)
+}
+
+// ValidateGlueCheckerOptions is the glue raw names (ValidateGlueOptions)
+// and the checker of its checks read through it (CheckerOf).
+func ValidateGlueCheckerOptions(raw *GlueCheckerRawOptions) (csdfbmc.RenderingGlue, bmc.Checker, error) {
+	glue, err := ValidateGlueOptions(&raw.Glue)
+	if err != nil {
+		return csdfbmc.RenderingGlue{}, bmc.Checker{}, err
+	}
+	checker, err := CheckerOf(raw.Checks, raw.Env, glue)
+	if err != nil {
+		return csdfbmc.RenderingGlue{}, bmc.Checker{}, err
+	}
+	return glue, checker, nil
+}
+
 // GoGlueChecksUsage is the help paragraph of a REPL tool taking its glue
 // by ValidateGlueOptions and its checker by CheckerOf.
 func GoGlueChecksUsage(tool string) string {

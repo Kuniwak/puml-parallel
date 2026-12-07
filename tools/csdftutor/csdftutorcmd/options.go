@@ -8,25 +8,16 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web"
 	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
-	"github.com/Kuniwak/puml-parallel/v14/tools/csdfreplweb/csdfreplwebcmd"
 )
 
 type Options struct {
 	Common *tools.CommonOptions
 	// Scenario is the scenario file of the tutorial.
 	Scenario string
-	// PumlExec is the command, split into words, that reads PlantUML source
-	// on its standard input and writes the SVG of it, as csdfreplweb
-	// -puml-exec takes it.
-	PumlExec []string
-	// TscCmd is the tsc, split into words, that compiles the scripts of the
-	// page when the binary embeds none.
-	TscCmd []string
-	// Engine is the WebAssembly file of the engine the page carries, or ""
-	// for the one the binary embeds or builds, as csdfreplweb -engine.
-	Engine string
+	tools.RenderOptions
 	// Language is the language the tutorial is written in, en or ja.
 	Language string
 	// Pyodide is where the page loads Python from, when a diagram has a
@@ -119,11 +110,9 @@ Examples:
 
 		var commonRawOpts tools.CommonRawOptions
 		tools.DeclareCommonOptions(flags, &commonRawOpts)
-		engine := flags.String("engine", "", "WebAssembly file (gzipped or not) of the engine the page carries, instead of the embedded or built one")
-		pumlExec := flags.String("puml-exec", csdfreplwebcmd.DefaultPumlExec, "command that reads PlantUML source on its standard input and writes SVG on its standard output")
-		tsc := tools.DeclareTscOption(flags, "tsc")
+		render := tools.DeclareRenderOptions(flags)
 		lang := flags.String("lang", "en", "the language the tutorial is written in: en or ja")
-		pyodide := flags.String("pyodide", csdfreplwebcmd.DefaultPyodide, "URL of the directory holding pyodide.js, which the page loads to run csdfirbmc when a diagram has a checks module")
+		pyodide := flags.String("pyodide", web.DefaultPyodide, "URL of the directory holding pyodide.js, which the page loads to run csdfirbmc when a diagram has a checks module")
 
 		var glue csdfbmc.GlueCommand
 		tools.DeclareLiftOptions(flags, &glue)
@@ -144,13 +133,9 @@ Examples:
 		if commonOpts.Version {
 			return &Options{Common: tools.CommonOptionsVersion}, nil
 		}
-		tscArgv, err := tsc()
+		r, err := render()
 		if err != nil {
 			return nil, fmt.Errorf("csdftutorcmd.NewParseOptionsFunc: %w", err)
-		}
-		argv, err := csdfreplwebcmd.SplitCommandLine(*pumlExec)
-		if err != nil {
-			return nil, fmt.Errorf("csdftutorcmd.NewParseOptionsFunc: -puml-exec: %w", err)
 		}
 		if flags.NArg() != 1 {
 			return nil, errors.New("csdftutorcmd.NewParseOptionsFunc: exactly one scenario file is required")
@@ -158,6 +143,6 @@ Examples:
 		if _, ok := animation.PhrasesOf(*lang); !ok {
 			return nil, fmt.Errorf("csdftutorcmd.NewParseOptionsFunc: -lang %q: want %s", *lang, strings.Join(animation.Languages(), " or "))
 		}
-		return &Options{Common: commonOpts, Scenario: flags.Arg(0), PumlExec: argv, TscCmd: tscArgv, Engine: *engine, Language: *lang, Pyodide: *pyodide, Glue: glue, ProseGlues: proseGlues}, nil
+		return &Options{Common: commonOpts, Scenario: flags.Arg(0), RenderOptions: r, Language: *lang, Pyodide: *pyodide, Glue: glue, ProseGlues: proseGlues}, nil
 	}
 }

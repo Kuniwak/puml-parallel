@@ -28,8 +28,8 @@ func main() {
 }
 
 func run(out, version string) error {
-	g := engineload.ExecGo{Environ: cli.NewProcInout().Environ()}
-	mod, err := g.Run(".", []string{"GOWORK=off"}, "list", "-m", "-f", "{{.Path}} {{.Dir}}")
+	g := engineload.ExecGo(cli.NewProcInout().Environ())
+	mod, err := g(".", []string{"GOWORK=off"}, "list", "-m", "-f", "{{.Path}} {{.Dir}}")
 	if err != nil {
 		return err
 	}

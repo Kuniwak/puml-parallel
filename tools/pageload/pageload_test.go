@@ -3,6 +3,8 @@ package pageload
 import (
 	"errors"
 	"io/fs"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -58,12 +60,12 @@ func TestCachesOfAUserWithNoCacheDirectoryKeepNothing(t *testing.T) {
 	key := func() (string, error) { return "k", nil }
 	tests := map[string]func(asked *int) error{
 		"the engine": func(asked *int) error {
-			engines, _ := Caches()
+			engines, _ := Caches("csdfreplweb")
 			_, err := engines(key, func() (web.Engine, error) { *asked++; return web.Engine{}, nil })()
 			return err
 		},
 		"the scripts": func(asked *int) error {
-			_, scripts := Caches()
+			_, scripts := Caches("csdfreplweb")
 			_, err := scripts(key, func() (fs.FS, error) { *asked++; return fstest.MapFS{}, nil })()
 			return err
 		},
@@ -88,5 +90,30 @@ func TestCachesOfAUserWithNoCacheDirectoryKeepNothing(t *testing.T) {
 				t.Errorf("asked the source %d times, want 2", asked)
 			}
 		})
+	}
+}
+
+func TestCachesKeepUnderTheUserCacheDirectoryOfTheTool(t *testing.T) {
+	// Setup
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("XDG_CACHE_HOME", filepath.Join(home, "cache"))
+	t.Setenv("LocalAppData", filepath.Join(home, "cache"))
+	root, err := os.UserCacheDir()
+	if err != nil {
+		t.Fatal(err)
+	}
+	key := func() (string, error) { return "k", nil }
+	engines, _ := Caches("csdftutor")
+
+	// Execute
+	_, err = engines(key, func() (web.Engine, error) { return web.Engine{WasmGz: []byte("w"), Glue: []byte("g")}, nil })()
+
+	// Assert
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(filepath.Join(root, "csdftutor", "k", "engine.wasm.gz")); err != nil {
+		t.Errorf("the engine is not kept under the tool's directory: %v", err)
 	}
 }

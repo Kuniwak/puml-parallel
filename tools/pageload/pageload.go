@@ -18,16 +18,16 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web/tutorial"
 )
 
-// Caches are where csdfreplweb and csdftutor keep the engine and the
-// scripts they build for a page: under the user's cache directory
-// (csdfreplweb), or nowhere when the user has none, which only makes them
+// Caches are where the tool, csdfreplweb or csdftutor, keeps the engine
+// and the scripts it builds for a page: under the user's cache directory
+// (by the tool's name), or nowhere when the user has none, which only makes them
 // build again each time.
-func Caches() (engineload.Cache, scriptload.Cache) {
+func Caches(tool string) (engineload.Cache, scriptload.Cache) {
 	dir, err := os.UserCacheDir()
 	if err != nil {
 		return dircache.None[web.Engine], dircache.None[fs.FS]
 	}
-	root := filepath.Join(dir, "csdfreplweb")
+	root := filepath.Join(dir, tool)
 	return engineload.Cached(root), scriptload.Cached(filepath.Join(root, "scripts"))
 }
 
@@ -44,17 +44,18 @@ func EmbeddedSources() [][]fs.FS { return [][]fs.FS{PageSources(), TutorialSourc
 
 // Engine is the Source of the engine of a page (engineload.Of): the file
 // at path if one is given, else the one the binary embeds, else the one Go
-// builds in environ, the tool's, in the working directory, kept by Caches.
-func Engine(path string, environ []string) engineload.Source {
-	cache, _ := Caches()
+// builds in environ, the tool's, in the working directory, kept by the
+// tool's Caches.
+func Engine(tool, path string, environ []string) engineload.Source {
+	cache, _ := Caches(tool)
 	return engineload.Of(path, environ, os.Getwd, cache)
 }
 
 // Scripts is the Source of the scripts of a page whose TypeScript is
 // sources (scriptload.Of): those the binary embeds, else those the tsc
-// tscCmd names compiles, kept by Caches.
-func Scripts(tscCmd []string, sources []fs.FS) scriptload.Source {
-	_, cache := Caches()
+// tscCmd names compiles, kept by the tool's Caches.
+func Scripts(tool string, tscCmd []string, sources []fs.FS) scriptload.Source {
+	_, cache := Caches(tool)
 	return scriptload.Of(tscCmd, cache, sources...)
 }
 

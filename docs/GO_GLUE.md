@@ -288,7 +288,7 @@ input function is pure and deterministic, as an atom is.
 
 ### TypeValues
 
-`spec.TypeValues("T")` is the tuple of the values of the type T of the
+`TypeValues("T")` is the tuple of the values of the type T of the
 checks module's `Types`, as the walk enumerates them (its sample, where
 `Types` gives one), as `type_values("T")` of csdfbmc.python_glue is. A
 function of the definitions, an input function or an atom, calls it to
@@ -302,13 +302,15 @@ func Jobs(n, load *value.Value) *value.Value {
 }
 ```
 
-A process walks one checks module: the executable the compiler builds is
-compiled from one, and so is a worker running it. The walk
-(`inprocess.Walk`, `inprocess.Candidates`) gives spec the types of that
-module once per process (`spec.UseTypes` of `checks.Module.TypeValues`)
-before it calls any function of the definitions; a walk of a module of
-other `TYPES` in the same process is an error (`inprocess.ErrAnotherModule`).
-So a function of the definitions calls `TypeValues("T")` with the name
+In the target, an emitted model's `TypeValues` is not of a table global
+to the process: the values of each type of the checks data are a
+generated package of types the definitions reach; how they import it,
+and whether the evaluator over the protocol is compiled with one too,
+are open (docs/GLUE_COMMANDS.md, Emitted models). Today the walk (`inprocess.Walk`, `inprocess.Candidates`) gives
+spec the types of its module once per process (`spec.UseTypes` of
+`checks.Module.TypeValues`), a walk of a module of other `TYPES` in the
+same process an error (`inprocess.ErrAnotherModule`); that is a
+transitional implementation to be replaced, not extended. So a function of the definitions calls `TypeValues("T")` with the name
 alone, as `type_values("T")` is called in Python, and takes no argument
 carrying the types: the call reads the same in both glues. The errors
 it raises are those of docs/NEXT_STATE_FUNCTIONS.md (Decision).
@@ -600,6 +602,11 @@ looks built. `compile.Builder.Build` gives the executable's path.
 
 ### The executable
 
+Transitional: the executable and its `next` are removed by the major
+release with `csdfirbmc go` (docs/GLUE_COMMANDS.md, Migration); what
+`next` answers, the animation driver of the emitted model answers
+(docs/COMPILED_MODEL.md, Drivers).
+
 The executable takes the arguments of csdfirbmc it supports:
 
 ```
@@ -667,6 +674,11 @@ examples/csdfirbmc/printer_retry_go is examples/csdfirbmc/printer_retry_formal i
 glue, its checks given by checks.json.
 
 ### WebAssembly
+
+Transitional: this build is removed by the major release with
+`-go-defs`; the page runs `cmd/wasm` of the emitted model instead, the
+user's build or the `wasm` target of csdfglue-go's `build`
+(docs/COMPILED_MODEL.md, The generated package).
 
 With the target `compile.WebAssembly` (`compile.Builder.Target`, `compile.Native` by
 csdfirbmc go), the build is WebAssembly for a web page
@@ -740,9 +752,12 @@ refused. It answers:
   prints it, and the checks data (docs/GLUE_COMMANDS.md, Emitted models),
   by the files of a Go module (`compile.Builder.Emit`): the atoms and
   input functions of the diagram compiled with DEFS and the checks data,
-  the diagram embedded as `diagram.json`, and a main program giving its
-  model (`inprocess.Model`, the walk presented as the interface of
-  csdf/bmc/model by `explore.AdaptOpen`) to the Go
+  the diagram's transitions compiled into code implementing
+  csdf/bmc/model, calling the atoms and DEFS directly (today it embeds
+  the diagram as `diagram.json` and the checks data as `checks.json` and
+  walks them through `explore.AdaptOpen`, a transitional implementation
+  to be replaced, docs/GLUE_COMMANDS.md, Emitted models), and a main
+  program giving that model to the Go
   drivers (csdf/bmc/godriver), each the breadth-first traversal
   (csdf/bmc/bfs) with a visitor and a folder of its own. The module
   requires the checker by a `replace` of its sources, which it carries
@@ -763,6 +778,11 @@ refused. It answers:
   driver; a driver writes no progress to stdout. Its reports are tested against the conformance suite
   (csdf/bmc/conformance). `csdfiremit -evaluator 'csdfglue-go DEFS.go'
   -o DIR DIAGRAM CHECKS` sends it and writes the files under DIR.
+  From docs/COMPILED_MODEL.md the drivers take `--checkpoint`,
+  `--checkpoint-every` and `--resume` (Dumps and resumption), which leave
+  the options they do not plan to take; csdfglue-go provides `build`
+  too, which `csdfiremit --build TARGET...` sends; and csdfglue-go takes
+  `--convention`, printing `csdf-defs.go`.
 
 It builds with `$CSDF_GO`, else the go on the PATH, and keeps what it
 builds under `$CSDF_CACHE/csdfglue-go`, else under the user cache

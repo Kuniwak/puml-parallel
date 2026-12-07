@@ -4,8 +4,6 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v14/csdf/animation"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/proto"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/gomarkers"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
@@ -38,11 +36,7 @@ func TestReadPageCarriesTheClausesLiftedByTheLiftGiven(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	replayed, err := proto.ReplayedLift(page.Lifted)
-	if err != nil {
-		t.Fatal(err)
-	}
-	d, _, err := animation.ReadDiagram(page.Diagram, nil, replayed)
+	d, _, err := page.ReadDiagram()
 	if err != nil {
 		t.Fatal(err)
 	}

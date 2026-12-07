@@ -552,6 +552,11 @@ It takes a glue by `-evaluator-go`, `-evaluator` or `-evaluator-module`
 (one of them, as the composing tools take it); the markers of a diagram
 recording `go` are read by the Go glue's table, those of another language
 by the glue `-evaluator` or `-evaluator-module` names.
+A plain diagram recording `' CSDF-POST-MODE next-state-func` is decorated
+too ([NEXT_STATE_FUNCTIONS.md](./docs/NEXT_STATE_FUNCTIONS.md)): a post,
+a next-state function, is printed on the change line as the diagram writes
+it, and an omitted post, the identity on the variables of the edge's
+target, as those variables kept.
 
 A diagram holding promotion directives has the edges it writes itself
 decorated and its `!include` lines left. `-includes DIR` writes each local
@@ -781,7 +786,8 @@ self-transition's post keeps its guard: that is a judgement of values, and
 no glue can make it from the syntax of the atoms.
 
 A diagram recording `' CSDF-POST-MODE next-state-func` is read by
-csdflint alone; every other tool refuses it. There a post is a next-state
+csdflint, and drawn by csdfdecorate (above); every other tool refuses it.
+There a post is a next-state
 function, which returns the states after the step
 ([NEXT_STATE_FUNCTIONS.md](./docs/NEXT_STATE_FUNCTIONS.md)), and the rules
 judge it so: `post-leaves-variable-free` reports no free variable, since a
@@ -2211,6 +2217,11 @@ at in the REPL; an instance is written `{"at": STATE, "fields": {…}}`. The
 exit status is 1 when something was found, 2 when the inputs could not be
 read.
 
+From the major release (docs/COMPILED_MODEL.md, Drivers) the REPL family
+asks the animation driver of the emitted model, which `-model CMD`
+names, in place of `csdfirbmc next`; the Go form `csdfirbmc go ... next`
+goes with `csdfirbmc go`.
+
 `csdfirbmc shapes <diagram.json> [<checks.py>]` prints what the clauses, written in Python,
 reveal of the values of the diagram's types: the attributes they read
 (`$x['a']['b']`, and builtin terms such as `$x.a`), the keys of the dicts a
@@ -2502,6 +2513,11 @@ change the walk it was written for, and is refused for others; a glue
 that reads its atoms otherwise is not told. A checkpoint is a Python
 pickle, which runs code as it is read: take up only those you wrote.
 
+The emitted model's driver writes a dump in MessagePack, which runs no
+code when read and is the same in every language
+(docs/COMPILED_MODEL.md, Dumps and resumption); csdfirbmc's checkpoint
+becomes that dump when Python's `emit` is compiled.
+
 SIGINT (^C) or SIGTERM stops a walk, breadth-first or random, in the
 middle of the state or walk it is taking, however long that takes, and
 leaves that one out: it reports what it found until then, its first line saying `(stopped by
@@ -2641,6 +2657,11 @@ is refused; make it again with this release's `csdfirbmc --json`. `csdfrepld` ca
 report's environment, so it refuses a replay of a report whose `--env`
 values are not exactly its own `-env`.
 
+From the major release (docs/COMPILED_MODEL.md, Drivers) csdfrepl starts
+the built model `-model CMD` names, in place of `-checks` reaching
+`csdfirbmc next`, and gives `-env` as the model protocol's `environment`
+request.
+
 ```console
 $ csdfrepl -checks examples/csdfirbmc/printer_formal_defs.py \
     -evaluator-module "csdfbmc.python_glue examples/csdfirbmc/printer_formal_defs.py" examples/csdfirbmc/printer_formal.puml
@@ -2719,6 +2740,11 @@ file, read relative to the current directory as `csdfirbmc` reads them. The glue
 must be a Python module: `-evaluator` is refused, for a browser starts no
 command. Without the network, the page says it cannot suggest and takes typed
 values.
+
+From the major release (docs/COMPILED_MODEL.md, Drivers) the page runs
+the built model's worker that `-model-worker DIR` names, in place of
+`csdfirbmc next` in Pyodide; `-pyodide` is removed
+(docs/GLUE_COMMANDS.md, Migration).
 
 ```console
 $ csdfreplweb -checks examples/csdfirbmc/printer_formal_defs.py \
@@ -2808,7 +2834,8 @@ as the `csdfreplweb-engine_<version>.wasm.gz` attached to every release.
 The page's scripts are TypeScript, compiled to JavaScript. The release
 binaries of `csdfreplweb` and `csdftutor` embed them compiled. A binary built
 by `go install` or run by `go run` compiles them with `tsc` (TypeScript), kept
-under the user cache directory (`csdfreplweb/scripts`): install TypeScript
+under the user cache directory (`csdfreplweb/scripts`, or `csdftutor/scripts`
+for `csdftutor`): install TypeScript
 (`npm install -g typescript`), or name another tsc with `-tsc-cmd`, such as
 `-tsc-cmd "npx tsc"` in a work tree after `npm ci`.
 

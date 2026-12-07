@@ -1,0 +1,204 @@
+.	Go sources of the checker that the Go glue compiler builds an executable of
+cli	process I/O abstractions (stdin/stdout/stderr, env, exit status) that make a command function testable
+cli/clitest	fake commands for tests of code that runs commands
+cover	greedy weighted set cover: picks candidates within a budget that cover the most weight
+csdf	concrete syntax tree of a CSDF diagram, its parser, and the diagram and composition-expression types it yields
+csdf/animation	interactive exploration engine stepping through the paths of a CSDF diagram
+csdf/animation/bmc	animation.Suggester that asks csdfirbmc next for the values a value prompt admits
+csdf/animation/proto	remote API of animation sessions: message contract, JSONL framing, server handler and client stub
+csdf/animation/web	spec animator web page: a front end of the proto API drawing the diagram explored
+csdf/animation/web/checkerhost	value suggester backed by the checker running inside the page (Python or Go glue in WebAssembly)
+csdf/animation/web/dircache	best-effort keyed on-disk cache of what a source builds
+csdf/animation/web/engine	WebAssembly exploration engine of the web page, answering its requests in the browser
+csdf/animation/web/engineload	source of the page's exploration engine: from a file, embedded, or built by the Go toolchain
+csdf/animation/web/engineload/enginetest	test double for the engine a page test would otherwise build
+csdf/animation/web/scriptload	source of the page's scripts: compiled by tsc or embedded from a release
+csdf/animation/web/tutorial	writer of a tutorial web page from its scenario
+csdf/animation/web/webtest	test doubles for compiled page assets, and writer of a tutorial scenario's files
+csdf/bmc/bfs	bounded breadth-first traversal of a model shared by the drivers
+csdf/bmc/check	bounded model checker over any model.Model, folding a BFS into csdfirbmc's result
+csdf/bmc/checks	schema of a Go glue checks module (types, ghosts, invariants, environment, symmetry)
+csdf/bmc/cliflag	parsing of csdfirbmc's command-line flags shared by the Go command lines
+csdf/bmc/compile	Go build targets of the glue: native checker, evaluator, emitted model
+csdf/bmc/conformance	conformance suite (models with expected reports) of the emitted-model drivers
+csdf/bmc/csdfbuiltin	marker package whose functions the Go glue's markers call
+csdf/bmc/explore	in-process breadth-first walk of a diagram's reachable states, asking a side process about atoms
+csdf/bmc/gluetest	glue conformance runner comparing answers to a request file, and fake glues for tests
+csdf/bmc/gocheck	csdfirbmc's CLI over a walk whose glue side is compiled in
+csdf/bmc/godriver	Go drivers of an emitted model: the bounded checker, and the witness search
+csdf/bmc/goglue	csdfglue-go: the Go glue speaking the evaluator protocol
+csdf/bmc/gomarkers	markers of the Go glue: constructs spelled as calls of the marker package
+csdf/bmc/gomarkers/gomarkerstest	test fixtures of diagrams spelled by the Go glue's markers
+csdf/bmc/gosymmetry	analysis of Go source deciding whether it tells apart IDs that symmetry reduction would rename
+csdf/bmc/inprocess	explore.Side answered in-process by a compiled Go glue
+csdf/bmc/leanglue	Lean 4 proof glue built by lake, run by csdfglue-lean
+csdf/bmc/leanglue/leangluetest	locator of the built Lean glue for tests
+csdf/bmc/model	state-transition model of a diagram as the emitted-model drivers read it
+csdf/bmc/model/modeltest	control-state-only models for the drivers' tests
+csdf/bmc/nlglue	natural-language glues (ja/en) rendering constructs as phrases, lifting them back
+csdf/bmc/report	report of a csdfirbmc walk's findings, in text or JSON
+csdf/bmc/spec	operations an atom, definition or checks module of the Go glue is written with
+csdf/bmc/value	values of the bounded model checker
+csdf/bmc/witness	search of a model for shortest witness traces of coverage items
+csdf/clause	internal representation of a clause: a logical skeleton over atoms
+csdf/composition	runs the composing tools' steps through a glue's rendering
+csdf/core	clause-level constructors (composition, hiding, promotion), and the LTS expansion their tests check them against
+csdf/core/coretest	builder of diagram JSON for tests from Go values
+csdf/coreio	reading/writing csdf/core diagrams in .puml syntax
+csdf/decorate	writer of a diagram's edge labels as Creole for people
+csdf/eventlist	writer of the list of channels or events of diagrams
+csdf/glue	client of the evaluator protocol to a glue run as a command
+csdf/glue/gluetest	proof glue for tests
+csdf/guardtrees	asks a glue for the truth structures of a diagram's guards
+csdf/ident	the one identifier rule of CSDF
+csdf/impl/golang	extractor of a Go program from a diagram, a goroutine per process
+csdf/impl/golang/csp	CSP event runtime of the Go programs csdfimpl generates
+csdf/internal/difflib	port of the part of Python's difflib the glues score text with
+csdf/internal/pyvalue	JSON values handled (read, written, printed) as Python does
+csdf/ircover	names a diagram's coverage items, and judges which of them a trace covers
+csdf/jsonstrict	strict JSON decoding refusing unknown or duplicate keys
+csdf/lint	checker reporting what is wrong in a Composable State Diagram
+csdf/logic	first-order logic over opaque predicates
+csdf/lts	finite labelled transition systems, and their stable-failures equivalence
+csdf/obligation	proof obligations of a clause-formula diagram as csdf/logic formulas
+csdf/obligationir	prover-neutral proof-obligation IR, and the symbol naming its backends share
+csdf/obligationir/irjson	ir-json backend: the canonical JSON encoding of the obligation IR
+csdf/obligationir/isabelle	Isabelle backend writing the obligation IR as a theory
+csdf/obligationir/lean	Lean backend writing the obligation IR as a Lean file
+csdf/obligationir/provercheck	tests running generated obligations through the provers themselves
+csdf/obligationir/target	dispatch of the obligation IR to a prover backend by target name
+csdf/proverenv	which provers a test environment requires
+csdf/pumlline	shapes a global diagram writes inside the text of a PlantUML element
+csdf/quoted	writes names as Go string literals
+csdf/refusals	refusals a diagram may make after a trace, guards taken as true
+csdf/rendering	reading/writing clause constructs through a glue rendering (Lift, Mark)
+csdf/rewrite	rewrite of a diagram through a glue's rendering (csdflint -rewrite)
+csdf/setfamily	subset-maximal/minimal members, minimal transversals of finite set families
+csdf/tracechk	checks whether an event sequence is a trace of a diagram, guards taken as true
+csdf/tracedir	writer of traces into a directory with their trace list
+csdf/tracesamp	sampler of a diagram's traces, guards taken as true
+csdf/transtable	state transition table of a diagram
+csdf/twin	twin pairing of a diagram or composition tree with its other version
+csdf/types	declared types of a diagram (state variables, channel fields)
+csdfbmc	embedded Python bounded model checker, and the Go launcher of its glues
+csdfbmc/constructs	table of constructs every glue's markers read
+csdfbmc/messages	texts the glues share in every language
+cspm	parser of CSPm scripts into a syntax tree
+cspm/opsem	operational semantics exploring a CSPm process into an LTS
+cspm/tocsdf	writer of an explored CSPm process as a Composable State Diagram
+examples	tests that each example directory records what its commands print
+internal/buildengine	command building the web page's engine for WebAssembly
+internal/buildscripts	command compiling the web pages' scripts from TypeScript
+internal/diagramtest	test comparison of diagrams by what they mean
+internal/examplemanifest	reader of an example directory's COMMANDS manifest
+internal/pythontest	locator of python3 for tests
+internal/rendercheck	tests rendering the hand-written global diagrams through PlantUML
+internal/rendersheet	draws every repository diagram, checks the drawings, and writes a review sheet
+internal/step2test	test reader of diagrams in the step-2 builtin grammar
+internal/tsctest	locator of the work tree's tsc for tests
+lintreport	report format shared by the linters: severities, findings table
+pngsrc	extractor of PlantUML source from PNG bytes
+puml/creole	reader of the Creole inline markup in PlantUML labels
+puml/layout	layout of a state diagram as a drawing, and checks and mending of drawings
+puml/layoutsync	differences of a drawing from the source it carries, as lint rows
+puml/state	reader of the PlantUML state-diagram subset this repository uses
+puml/svg	writer of a laid-out drawing as SVG
+puml/svgclass	class names of the groups of a state diagram's SVG
+slograw	slog handler writing raw records
+slogtest	slog handlers logging to Go test runners (testing, fuzz, rapid)
+toolmsg	writes an error as a tool shows it to its user
+tools	shared CLI plumbing: option declaration and validation, input reading, glue, prover and PlantUML startup, socket paths
+tools/csdfcompplantuml	main of csdfcompplantuml, wiring its command package to the process
+tools/csdfcompplantuml/csdfcompplantumlcmd	command csdfcompplantuml: composes the diagrams a composition tree refers to
+tools/csdfcoverselect	main of csdfcoverselect, wiring its command package to the process
+tools/csdfcoverselect/csdfcoverselectcmd	command csdfcoverselect: selects within a budget the candidates covering the most coverage weight
+tools/csdfcstinclude	main of csdfcstinclude, wiring its command package to the process
+tools/csdfcstinclude/csdfcstincludecmd	command csdfcstinclude: resolves the !include lines of a csdfparse syntax tree
+tools/csdfdecorate	main of csdfdecorate, wiring its command package to the process
+tools/csdfdecorate/csdfdecoratecmd	command csdfdecorate: prints a diagram with edge labels written for people
+tools/csdfevents	main of csdfevents, wiring its command package to the process
+tools/csdfevents/csdfeventscmd	command csdfevents: prints the channels or events used across diagrams
+tools/csdffailurechk	main of csdffailurechk, wiring its command package to the process
+tools/csdffailurechk/csdffailurechkcmd	command csdffailurechk: checks whether stable failures are failures of a diagram
+tools/csdfglue-en	main of csdfglue-en, wiring the shared command package (tools/nlgluecmd)
+tools/csdfglue-go	main of csdfglue-go, wiring its command package to the process
+tools/csdfglue-go/csdfgluegocmd	command csdfglue-go: runs the Go glue over the evaluator protocol
+tools/csdfglue-isabelle	main of csdfglue-isabelle, wiring the shared command package (tools/gluecmd)
+tools/csdfglue-ja	main of csdfglue-ja, wiring the shared command package (tools/nlgluecmd)
+tools/csdfglue-lean	main of csdfglue-lean, wiring the shared command package (tools/leangluecmd)
+tools/csdfglue-python	main of csdfglue-python, wiring the shared command package (tools/gluecmd)
+tools/csdfhelp	main of csdfhelp, wiring its command package to the process
+tools/csdfhelp/csdfhelpcmd	command csdfhelp: prints the help of every tool of the suite
+tools/csdfhide	main of csdfhide, wiring its command package to the process
+tools/csdfhide/csdfhidecmd	command csdfhide: hides channels of a diagram by CSP hiding
+tools/csdfimpl	main of csdfimpl, wiring its command package to the process
+tools/csdfimpl/csdfimplcmd	command csdfimpl: generates a Go program from a diagram
+tools/csdfirbmc	main of csdfirbmc, wiring its command package to the process
+tools/csdfirbmc/csdfirbmccmd	command csdfirbmc: runs the bounded model checker on a diagram
+tools/csdfircone	main of csdfircone, wiring its command package to the process
+tools/csdfircone/csdfirconecmd	command csdfircone: drops state variables outside the cone of influence of the checks
+tools/csdfircover	main of csdfircover, wiring its command package to the process
+tools/csdfircover/csdfircovercmd	command csdfircover: prints coverage items of a diagram or of each trace
+tools/csdfiremit	main of csdfiremit, wiring its command package to the process
+tools/csdfiremit/csdfiremitcmd	command csdfiremit: writes the model files of a diagram via its language's glue
+tools/csdflint	main of csdflint, wiring its command package to the process
+tools/csdflint/csdflintcmd	command csdflint: lints diagrams into a TSV findings table
+tools/csdflivelockfree	main of csdflivelockfree, wiring its command package to the process
+tools/csdflivelockfree/csdflivelockfreecmd	command csdflivelockfree: compiles a livelock-freedom proof obligation for a diagram
+tools/csdfparallel	main of csdfparallel, wiring its command package to the process
+tools/csdfparallel/csdfparallelcmd	command csdfparallel: composes diagrams by CSP interface parallel
+tools/csdfparse	main of csdfparse, wiring its command package to the process
+tools/csdfparse/csdfparsecmd	command csdfparse: parses a diagram into its concrete syntax tree JSON
+tools/csdfpromote	main of csdfpromote, wiring its command package to the process
+tools/csdfpromote/csdfpromotecmd	command csdfpromote: expands the promotion directives of a global diagram
+tools/csdfrefinement	main of csdfrefinement, wiring its command package to the process
+tools/csdfrefinement/csdfrefinementcmd	command csdfrefinement: compiles a refinement proof obligation for two diagrams
+tools/csdfrefusals	main of csdfrefusals, wiring its command package to the process
+tools/csdfrefusals/csdfrefusalscmd	command csdfrefusals: writes the refusals of a diagram after each trace
+tools/csdfrepl	main of csdfrepl, wiring its command package to the process
+tools/csdfrepl/csdfreplcmd	command csdfrepl: explores a diagram interactively in the terminal
+tools/csdfreplcmd	main of csdfreplcmd, wiring its command package to the process
+tools/csdfreplcmd/csdfreplcmdcmd	command csdfreplcmd: one-shot client sending a request to the csdfrepld daemon
+tools/csdfrepld	main of csdfrepld, wiring its command package to the process
+tools/csdfrepld/csdfrepldcmd	command csdfrepld: REPL daemon holding exploration sessions on a Unix socket
+tools/csdfreplweb	main of csdfreplweb, wiring its command package to the process
+tools/csdfreplweb/csdfreplwebcmd	command csdfreplweb: writes a web page exploring a diagram
+tools/csdfslice	main of csdfslice, wiring its command package to the process
+tools/csdfslice/csdfslicecmd	command csdfslice: prints the part of a diagram around given states
+tools/csdfsort	main of csdfsort, wiring its command package to the process
+tools/csdfsort/csdfsortcmd	command csdfsort: prints a diagram in canonical order
+tools/csdfswitch	main of csdfswitch, wiring its command package to the process
+tools/csdfswitch/csdfswitchcmd	command csdfswitch: prints a diagram in one of its declared representations
+tools/csdftracechk	main of csdftracechk, wiring its command package to the process
+tools/csdftracechk/csdftracechkcmd	command csdftracechk: checks whether traces are traces of a diagram
+tools/csdftracesamp	main of csdftracesamp, wiring its command package to the process
+tools/csdftracesamp/csdftracesampcmd	command csdftracesamp: samples traces of a diagram
+tools/csdftranstable	main of csdftranstable, wiring its command package to the process
+tools/csdftranstable/csdftranstablecmd	command csdftranstable: writes a diagram's state transition table as TSV
+tools/csdftutor	main of csdftutor, wiring its command package to the process
+tools/csdftutor/csdftutorcmd	command csdftutor: writes a tutorial web page walking through diagrams
+tools/cspmcsdf	main of cspmcsdf, wiring its command package to the process
+tools/cspmcsdf/cspmcsdfcmd	command cspmcsdf: writes a CSPm process as a diagram
+tools/cspmparse	main of cspmparse, wiring its command package to the process
+tools/cspmparse/cspmparsecmd	command cspmparse: parses a CSPm script into its syntax tree JSON
+tools/gluecmd	command of a bundled Python glue
+tools/gluetest	glues a composing tool's tests run with
+tools/leangluecmd	command csdfglue-lean running the Lean glue
+tools/lifttest	tests that a tool lifts the markers of the diagrams it reads
+tools/nlgluecmd	commands csdfglue-ja/csdfglue-en
+tools/obligationirc	main of obligationirc, wiring its command package to the process
+tools/obligationirc/obligationirccmd	command obligationirc: compiles the obligation IR JSON to a prover target
+tools/pageload	loader of the pages' engine/scripts, guiding the user when they cannot be built
+tools/pageprose	reader of a page's prose diagram versions through their glues
+tools/pipetest	in-process shell pipeline of tools for tests
+tools/pumllayout	main of pumllayout, wiring its command package to the process
+tools/pumllayout/pumllayoutcmd	command pumllayout: (beta) lays out a PlantUML state diagram as layout JSON
+tools/pumllayoutsvg	main of pumllayoutsvg, wiring its command package to the process
+tools/pumllayoutsvg/pumllayoutsvgcmd	command pumllayoutsvg: (beta) writes a pumllayout drawing as SVG
+tools/pumllayoutsync	main of pumllayoutsync, wiring its command package to the process
+tools/pumllayoutsync/pumllayoutsynccmd	command pumllayoutsync: (beta) checks a pumllayout drawing against its source
+tools/toolsdoc	documentation of a catalog of CLI tools
+tools/toolsdoc/toolsdoctest	stub command functions for testing a tool catalog
+tools/tracechkcli	command line shared by csdftracechk/csdffailurechk
+usererr	one-line message of an error for its reader
+version	version string of the build

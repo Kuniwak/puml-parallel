@@ -2,11 +2,11 @@ package csdfbmc_test
 
 import (
 	"errors"
-	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 
+	"github.com/Kuniwak/puml-parallel/v14/cli/clitest"
 	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
 )
 
@@ -14,14 +14,7 @@ import (
 func fakeGo(t *testing.T) string { return fakeCommand(t, "go") }
 
 // fakeCommand is an executable file named name in a directory of its own.
-func fakeCommand(t *testing.T, name string) string {
-	t.Helper()
-	path := filepath.Join(t.TempDir(), name)
-	if err := os.WriteFile(path, []byte("#!/bin/sh\n"), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	return path
-}
+func fakeCommand(t *testing.T, name string) string { return clitest.Script(t, name, "") }
 
 // envOf is an environment of the variables vars and no other.
 func envOf(vars map[string]string) func(string) string {

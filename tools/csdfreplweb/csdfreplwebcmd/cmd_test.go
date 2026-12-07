@@ -4,7 +4,6 @@ import (
 	"errors"
 	"io/fs"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -39,7 +38,7 @@ func TestMainWritesThePageOfTheDiagram(t *testing.T) {
 		gotArgv, gotDir, gotSource = argv, dir, string(source)
 		return []byte(fakeSVG), nil
 	}
-	opts := &Options{Common: &tools.CommonOptions{}, File: vendingMachine, PumlExec: []string{"plantuml", "-pipe", "-tsvg"}}
+	opts := &Options{Common: &tools.CommonOptions{}, File: vendingMachine, RenderOptions: tools.RenderOptions{PumlExec: []string{"plantuml", "-pipe", "-tsvg"}}}
 
 	// Execute
 	err := newMainFunc(render, fakeEngine, fakeScripts)(opts, spy.New())
@@ -68,7 +67,7 @@ func TestMainHighlightsTheLocalDiagramsOfAPromotion(t *testing.T) {
 	// Setup
 	spy := cli.SpyProcInout()
 	render := func([]string, string, []byte) ([]byte, error) { return []byte(fakePromotionSVG), nil }
-	opts := &Options{Common: &tools.CommonOptions{}, File: "../../../examples/csdfpromote/MEMBERS.puml", PumlExec: []string{"x"}}
+	opts := &Options{Common: &tools.CommonOptions{}, File: "../../../examples/csdfpromote/MEMBERS.puml", RenderOptions: tools.RenderOptions{PumlExec: []string{"x"}}}
 
 	// Execute
 	err := newMainFunc(render, fakeEngine, fakeScripts)(opts, spy.New())
@@ -86,7 +85,7 @@ func TestMainCarriesTheIndexTheTableAndTheSourceOfTheDiagram(t *testing.T) {
 	// Setup
 	spy := cli.SpyProcInout()
 	render := func([]string, string, []byte) ([]byte, error) { return []byte(fakeSVG), nil }
-	opts := &Options{Common: &tools.CommonOptions{}, File: vendingMachine, PumlExec: []string{"x"}}
+	opts := &Options{Common: &tools.CommonOptions{}, File: vendingMachine, RenderOptions: tools.RenderOptions{PumlExec: []string{"x"}}}
 
 	// Execute
 	err := newMainFunc(render, fakeEngine, fakeScripts)(opts, spy.New())
@@ -110,7 +109,7 @@ func TestMainRefusesADiagramItCannotRead(t *testing.T) {
 	// Setup
 	spy := cli.SpyProcInout()
 	render := func([]string, string, []byte) ([]byte, error) { return []byte(fakeSVG), nil }
-	opts := &Options{Common: &tools.CommonOptions{}, File: "no-such.puml", PumlExec: []string{"x"}}
+	opts := &Options{Common: &tools.CommonOptions{}, File: "no-such.puml", RenderOptions: tools.RenderOptions{PumlExec: []string{"x"}}}
 
 	// Execute
 	err := newMainFunc(render, fakeEngine, fakeScripts)(opts, spy.New())
@@ -118,32 +117,6 @@ func TestMainRefusesADiagramItCannotRead(t *testing.T) {
 	// Assert
 	if err == nil {
 		t.Error("want an error, got nil")
-	}
-}
-
-func TestRunPlantUMLRendersSVG(t *testing.T) {
-	if _, err := exec.LookPath("plantuml"); err != nil {
-		t.Skip("plantuml is not on the PATH")
-	}
-	// Execute
-	svg, err := RunPlantUML([]string{"plantuml", "-pipe", "-tsvg"}, ".", []byte("@startuml\nstate a\n[*] --> a\n@enduml\n"))
-
-	// Assert
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !strings.Contains(string(svg), "<svg") {
-		t.Errorf("output = %.100q, want SVG", svg)
-	}
-}
-
-func TestRunPlantUMLSaysWhatTheCommandWrote(t *testing.T) {
-	// Execute
-	_, err := RunPlantUML([]string{"sh", "-c", "echo broken >&2; exit 3"}, ".", nil)
-
-	// Assert
-	if err == nil || !strings.Contains(err.Error(), "broken") {
-		t.Errorf("error = %v, want one holding the standard error", err)
 	}
 }
 
@@ -173,7 +146,7 @@ func TestMainRefusesAPageWhoseEngineOrScriptsItCannotLoadSayingWhatToDo(t *testi
 			// Setup
 			spy := cli.SpyProcInout()
 			render := func([]string, string, []byte) ([]byte, error) { return []byte(fakeSVG), nil }
-			opts := &Options{Common: &tools.CommonOptions{}, File: vendingMachine, PumlExec: []string{"x"}}
+			opts := &Options{Common: &tools.CommonOptions{}, File: vendingMachine, RenderOptions: tools.RenderOptions{PumlExec: []string{"x"}}}
 
 			// Execute
 			err := newMainFunc(render, tt.engine, tt.scripts)(opts, spy.New())
@@ -212,7 +185,7 @@ func TestMainCarriesTheCheckerAndTheFilesItNames(t *testing.T) {
 	spy := cli.SpyProcInout()
 	render := func([]string, string, []byte) ([]byte, error) { return []byte("<svg></svg>"), nil }
 	checker := bmc.Checker{Checks: printerDefs, EvaluatorModule: "csdfbmc.python_glue " + printerDefs}
-	opts := &Options{Common: &tools.CommonOptions{}, File: printerFormal, PumlExec: []string{"x"}, Checker: checker, Pyodide: "https://example.com/py/"}
+	opts := &Options{Common: &tools.CommonOptions{}, File: printerFormal, RenderOptions: tools.RenderOptions{PumlExec: []string{"x"}}, Checker: checker, Pyodide: "https://example.com/py/"}
 
 	// Execute
 	err := newMainFunc(render, fakeEngine, fakeScripts)(opts, spy.New())
@@ -234,7 +207,7 @@ func TestMainCarriesNoPythonWithoutAChecker(t *testing.T) {
 	// Setup
 	spy := cli.SpyProcInout()
 	render := func([]string, string, []byte) ([]byte, error) { return []byte("<svg></svg>"), nil }
-	opts := &Options{Common: &tools.CommonOptions{}, File: printerFormal, Checker: liftingPython, PumlExec: []string{"x"}, Pyodide: DefaultPyodide}
+	opts := &Options{Common: &tools.CommonOptions{}, File: printerFormal, Checker: liftingPython, RenderOptions: tools.RenderOptions{PumlExec: []string{"x"}}, Pyodide: web.DefaultPyodide}
 
 	// Execute
 	err := newMainFunc(render, fakeEngine, fakeScripts)(opts, spy.New())
@@ -253,7 +226,7 @@ func TestMainFailsOnAChecksModuleItCannotRead(t *testing.T) {
 	spy := cli.SpyProcInout()
 	render := func([]string, string, []byte) ([]byte, error) { return []byte("<svg></svg>"), nil }
 	checker := bmc.Checker{Checks: "no/such/checks.py", EvaluatorModule: "csdfbmc.python_glue"}
-	opts := &Options{Common: &tools.CommonOptions{}, File: printerFormal, PumlExec: []string{"x"}, Checker: checker, Pyodide: DefaultPyodide}
+	opts := &Options{Common: &tools.CommonOptions{}, File: printerFormal, RenderOptions: tools.RenderOptions{PumlExec: []string{"x"}}, Checker: checker, Pyodide: web.DefaultPyodide}
 
 	// Execute
 	err := newMainFunc(render, fakeEngine, fakeScripts)(opts, spy.New())
@@ -272,7 +245,7 @@ func TestMainCarriesTheShapes(t *testing.T) {
 	if err := os.WriteFile(shapes, []byte(`{"types": {"Nat": {"kind": "scalar", "numeric": true}}, "vars": {}}`), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	opts := &Options{Common: &tools.CommonOptions{}, File: printerFormal, Checker: liftingPython, PumlExec: []string{"x"}, Pyodide: DefaultPyodide, Shapes: shapes}
+	opts := &Options{Common: &tools.CommonOptions{}, File: printerFormal, Checker: liftingPython, RenderOptions: tools.RenderOptions{PumlExec: []string{"x"}}, Pyodide: web.DefaultPyodide, Shapes: shapes}
 
 	// Execute
 	err := newMainFunc(render, fakeEngine, fakeScripts)(opts, spy.New())
@@ -294,7 +267,7 @@ func TestMainRefusesShapesThatAreNoJSON(t *testing.T) {
 	if err := os.WriteFile(shapes, []byte(`{"types":`), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	opts := &Options{Common: &tools.CommonOptions{}, File: printerFormal, Checker: liftingPython, PumlExec: []string{"x"}, Pyodide: DefaultPyodide, Shapes: shapes}
+	opts := &Options{Common: &tools.CommonOptions{}, File: printerFormal, Checker: liftingPython, RenderOptions: tools.RenderOptions{PumlExec: []string{"x"}}, Pyodide: web.DefaultPyodide, Shapes: shapes}
 
 	// Execute
 	err := newMainFunc(render, fakeEngine, fakeScripts)(opts, spy.New())
@@ -333,7 +306,7 @@ func TestMainCarriesTheClausesOfTheProse(t *testing.T) {
 	spy := cli.SpyProcInout()
 	render := func([]string, string, []byte) ([]byte, error) { return []byte("<svg></svg>"), nil }
 	prose := writeProse(t, "$用紙' == INITIAL", "用紙は初期枚数")
-	opts := &Options{Common: &tools.CommonOptions{}, File: printerFormal, Checker: liftingPython, PumlExec: []string{"x"}, Pyodide: DefaultPyodide, Prose: map[string]string{"ja": prose}, ProseGlues: proseGlues}
+	opts := &Options{Common: &tools.CommonOptions{}, File: printerFormal, Checker: liftingPython, RenderOptions: tools.RenderOptions{PumlExec: []string{"x"}}, Pyodide: web.DefaultPyodide, Prose: map[string]string{"ja": prose}, ProseGlues: proseGlues}
 
 	// Execute
 	err := newMainFunc(render, fakeEngine, fakeScripts)(opts, spy.New())
@@ -352,7 +325,7 @@ func TestMainRefusesAProseOfALanguageWithoutPhrases(t *testing.T) {
 	spy := cli.SpyProcInout()
 	render := func([]string, string, []byte) ([]byte, error) { return []byte("<svg></svg>"), nil }
 	prose := writeProse(t, "$用紙' == INITIAL", "用紙は初期枚数")
-	opts := &Options{Common: &tools.CommonOptions{}, File: printerFormal, Checker: liftingPython, PumlExec: []string{"x"}, Pyodide: DefaultPyodide, Prose: map[string]string{"fr": prose}, ProseGlues: proseGlues}
+	opts := &Options{Common: &tools.CommonOptions{}, File: printerFormal, Checker: liftingPython, RenderOptions: tools.RenderOptions{PumlExec: []string{"x"}}, Pyodide: web.DefaultPyodide, Prose: map[string]string{"fr": prose}, ProseGlues: proseGlues}
 
 	// Execute
 	err := newMainFunc(render, fakeEngine, fakeScripts)(opts, spy.New())
@@ -368,7 +341,7 @@ func TestMainRefusesAProseOfAnotherDiagram(t *testing.T) {
 	spy := cli.SpyProcInout()
 	render := func([]string, string, []byte) ([]byte, error) { return []byte("<svg></svg>"), nil }
 	prose := writeProse(t, "printing --> idle : 排紙", "printing --> printing : 排紙")
-	opts := &Options{Common: &tools.CommonOptions{}, File: printerFormal, Checker: liftingPython, PumlExec: []string{"x"}, Pyodide: DefaultPyodide, Prose: map[string]string{"ja": prose}, ProseGlues: proseGlues}
+	opts := &Options{Common: &tools.CommonOptions{}, File: printerFormal, Checker: liftingPython, RenderOptions: tools.RenderOptions{PumlExec: []string{"x"}}, Pyodide: web.DefaultPyodide, Prose: map[string]string{"ja": prose}, ProseGlues: proseGlues}
 
 	// Execute
 	err := newMainFunc(render, fakeEngine, fakeScripts)(opts, spy.New())
@@ -385,7 +358,7 @@ func TestMainCarriesTheProseOfEachLanguageByTheLanguageGivenNotItsFileName(t *te
 	render := func([]string, string, []byte) ([]byte, error) { return []byte("<svg></svg>"), nil }
 	en := writeProseAs(t, "printer_ja.puml", "$用紙' == INITIAL", "the tray holds the initial sheets")
 	ja := writeProseAs(t, "printer_en.puml", "$用紙' == INITIAL", "用紙は初期枚数")
-	opts := &Options{Common: &tools.CommonOptions{}, File: printerFormal, Checker: liftingPython, PumlExec: []string{"x"}, Pyodide: DefaultPyodide, Prose: map[string]string{"en": en, "ja": ja}, ProseGlues: proseGlues}
+	opts := &Options{Common: &tools.CommonOptions{}, File: printerFormal, Checker: liftingPython, RenderOptions: tools.RenderOptions{PumlExec: []string{"x"}}, Pyodide: web.DefaultPyodide, Prose: map[string]string{"en": en, "ja": ja}, ProseGlues: proseGlues}
 
 	// Execute
 	err := newMainFunc(render, fakeEngine, fakeScripts)(opts, spy.New())
@@ -414,8 +387,8 @@ func TestMainCarriesTheGoGlueCompiledToWebAssembly(t *testing.T) {
 	render := func([]string, string, []byte) ([]byte, error) { return []byte("<svg></svg>"), nil }
 	glue := &GoGlueOptions{Defs: filepath.Join(printerRetryGo, "defs"), Module: filepath.Join(printerRetryGo, "checks.json"), Cache: t.TempDir()}
 	checker := bmc.Checker{GoModule: glue.Module}
-	opts := &Options{Common: &tools.CommonOptions{}, File: filepath.Join(printerRetryGo, "printer_retry_go.puml"), PumlExec: []string{"x"},
-		Checker: checker, GoGlue: glue, Pyodide: DefaultPyodide}
+	opts := &Options{Common: &tools.CommonOptions{}, File: filepath.Join(printerRetryGo, "printer_retry_go.puml"), RenderOptions: tools.RenderOptions{PumlExec: []string{"x"}},
+		Checker: checker, GoGlue: glue, Pyodide: web.DefaultPyodide}
 
 	// Execute
 	err := newMainFunc(render, fakeEngine, fakeScripts)(opts, spy.New())

@@ -12,6 +12,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web"
 )
 
@@ -22,31 +23,32 @@ const enginePackage = "./csdf/animation/web/engine"
 // the PATH.
 var ErrNoGo = errors.New("no go command is on the PATH to build the engine with")
 
-// Go runs the go command.
-type Go interface {
-	// Run runs go with args in dir, with env added to the environment, and
-	// returns what it writes on its standard output.
-	Run(dir string, env []string, args ...string) ([]byte, error)
-}
+// Go runs the go command with args in dir, with env added to its
+// environment, and is what it writes on its standard output.
+type Go func(dir string, env []string, args ...string) ([]byte, error)
 
-// ExecGo is the Go that runs the go command on the PATH in Environ, the
-// environment it is given, as os.Environ gives one.
-type ExecGo struct{ Environ []string }
-
-func (g ExecGo) Run(dir string, env []string, args ...string) ([]byte, error) {
-	bin, err := exec.LookPath("go")
-	if err != nil {
-		return nil, ErrNoGo
+// ExecGo is the Go that runs the go command on the PATH of environ, as
+// os.Environ gives one, in that environment and no other: an environment
+// without a PATH has no go command.
+func ExecGo(environ []string) Go {
+	return func(dir string, env []string, args ...string) ([]byte, error) {
+		bin, err := cli.LookPath(cli.EnvMapOf(environ)["PATH"], "go")
+		if err != nil {
+			return nil, ErrNoGo
+		}
+		cmd := exec.Command(bin, args...)
+		cmd.Dir = dir
+		cmd.Env = append(slices.Clone(environ), env...)
+		if cmd.Env == nil {
+			cmd.Env = []string{}
+		}
+		var stdout, stderr bytes.Buffer
+		cmd.Stdout, cmd.Stderr = &stdout, &stderr
+		if err := cmd.Run(); err != nil {
+			return nil, fmt.Errorf("go %s failed: %w: %s", strings.Join(args, " "), err, strings.TrimSpace(stderr.String()))
+		}
+		return stdout.Bytes(), nil
 	}
-	cmd := exec.Command(bin, args...)
-	cmd.Dir = dir
-	cmd.Env = append(slices.Clone(g.Environ), env...)
-	var stdout, stderr bytes.Buffer
-	cmd.Stdout, cmd.Stderr = &stdout, &stderr
-	if err := cmd.Run(); err != nil {
-		return nil, fmt.Errorf("go %s failed: %w: %s", strings.Join(args, " "), err, strings.TrimSpace(stderr.String()))
-	}
-	return stdout.Bytes(), nil
 }
 
 // Module is the main module of a binary: its path and version.
@@ -124,7 +126,7 @@ func (b Builder) released() (web.Engine, error) {
 }
 
 func (b Builder) download() (string, error) {
-	out, err := b.Go.Run(b.WorkDir, []string{"GOWORK=off"}, "mod", "download", "-json", b.Module.Path+"@"+b.Module.Version)
+	out, err := b.Go(b.WorkDir, []string{"GOWORK=off"}, "mod", "download", "-json", b.Module.Path+"@"+b.Module.Version)
 	if err != nil {
 		return "", err
 	}
@@ -139,7 +141,7 @@ func (b Builder) download() (string, error) {
 }
 
 func (b Builder) workTree() (string, error) {
-	out, err := b.Go.Run(b.WorkDir, []string{"GOWORK=off"}, "list", "-m", "-f", "{{.Path}} {{.Dir}}")
+	out, err := b.Go(b.WorkDir, []string{"GOWORK=off"}, "list", "-m", "-f", "{{.Path}} {{.Dir}}")
 	if errors.Is(err, ErrNoGo) {
 		return "", err
 	}
@@ -168,7 +170,7 @@ func Build(g Go, dir, modulePath, version string) (web.Engine, error) {
 		ldflags += " -X " + modulePath + "/version.Version=" + version
 	}
 	env := []string{"GOOS=js", "GOARCH=wasm", "CGO_ENABLED=0", "GOWORK=off"}
-	if _, err := g.Run(dir, env, "build", "-trimpath", "-buildvcs=false", "-ldflags="+ldflags, "-o", wasm, enginePackage); err != nil {
+	if _, err := g(dir, env, "build", "-trimpath", "-buildvcs=false", "-ldflags="+ldflags, "-o", wasm, enginePackage); err != nil {
 		return web.Engine{}, err
 	}
 	raw, err := os.ReadFile(wasm)
@@ -179,7 +181,7 @@ func Build(g Go, dir, modulePath, version string) (web.Engine, error) {
 	if err != nil {
 		return web.Engine{}, err
 	}
-	goroot, err := g.Run(dir, env, "env", "GOROOT")
+	goroot, err := g(dir, env, "env", "GOROOT")
 	if err != nil {
 		return web.Engine{}, err
 	}
