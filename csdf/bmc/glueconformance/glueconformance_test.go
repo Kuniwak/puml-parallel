@@ -39,33 +39,27 @@ func TestAssertSameLinesFailsCleanlyOnAnAnswerPastTheRequests(t *testing.T) {
 	}
 }
 
-func TestErrorsOnlyDropsTheMessageOfEveryErrorAndKeepsTheOtherAnswers(t *testing.T) {
+func TestErrorsOnlyAndVerbatimShowTheAnswersAsTheirComparisonSays(t *testing.T) {
 	// Setup
 	answers := []byte("{\"error\": \"a\"}\n{\"lifted\": null}\n{\"error\": \"b\"}\n")
-
-	// Execute
-	got := glueconformance.ErrorsOnly(answers)
-
-	// Assert
-	want := "{\"error\": ...}\n{\"lifted\": null}\n{\"error\": ...}\n"
-	if string(got) != want {
-		t.Errorf("got %q; want %q", got, want)
+	tests := map[string]struct {
+		as   func([]byte) []byte
+		want string
+	}{
+		"ErrorsOnly drops the message of every error": {glueconformance.ErrorsOnly, "{\"error\": ...}\n{\"lifted\": null}\n{\"error\": ...}\n"},
+		"Verbatim keeps the answers as they are":      {glueconformance.Verbatim, string(answers)},
 	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			got := tt.as(answers)
 
-	// Teardown: nothing to undo.
-}
+			// Assert
+			if string(got) != tt.want {
+				t.Errorf("got %q; want %q", got, tt.want)
+			}
 
-func TestVerbatimKeepsTheAnswersAsTheyAre(t *testing.T) {
-	// Setup
-	answers := []byte("{\"error\": \"a\"}\n{\"lifted\": null}\n")
-
-	// Execute
-	got := glueconformance.Verbatim(answers)
-
-	// Assert
-	if string(got) != string(answers) {
-		t.Errorf("got %q; want %q", got, answers)
+			// Teardown: nothing to undo.
+		})
 	}
-
-	// Teardown: nothing to undo.
 }
