@@ -4,6 +4,7 @@
 package rewrite
 
 import (
+	"errors"
 	"fmt"
 	"regexp"
 	"slices"
@@ -36,8 +37,8 @@ import (
 // a *rendering.Error; so is a clause g cannot carry, and one whose text is
 // not as written in source, such as one holding a block comment, which is
 // to be rewritten by hand. A diagram recording no post mode is given the
-// line recording mode.
-func Rewrite(source string, g rendering.Glue, reads []string, mode core.PostMode) (string, error) {
+// line recording the mode given, nil for none (RecordedPostMode).
+func Rewrite(source string, g rendering.Glue, reads []string, given *core.PostMode) (string, error) {
 	tree, err := csdf.ParseStep2("", source)
 	if err != nil {
 		return "", fmt.Errorf("rewrite.Rewrite: %w", err)
@@ -81,7 +82,11 @@ func Rewrite(source string, g rendering.Glue, reads []string, mode core.PostMode
 		}
 	}
 	if !recordsPostMode(tree.Body) {
-		edits = append(edits, lineBeforeEnd(source, "' CSDF-POST-MODE "+mode.String()))
+		e, err := lineBeforeEnd(source, "' CSDF-POST-MODE "+RecordedPostMode(given).String())
+		if err != nil {
+			return "", err
+		}
+		edits = append(edits, e)
 	}
 	switch {
 	case migrating:
@@ -120,16 +125,30 @@ var endLine = regexp.MustCompile(`(?m)^[ \t]*@enduml`)
 
 // lineBeforeEnd is the edit adding text as a line before the last @enduml
 // of source, ending it as that line ends, so that no line moves for it.
-func lineBeforeEnd(source string, text string) edit {
-	at := len(source)
-	if ms := endLine.FindAllStringIndex(source, -1); len(ms) > 0 {
-		at = ms[len(ms)-1][0]
+// A source with no @enduml is refused, there being no line to add it
+// before.
+func lineBeforeEnd(source string, text string) (edit, error) {
+	ms := endLine.FindAllStringIndex(source, -1)
+	if len(ms) == 0 {
+		return edit{}, errors.New("rewrite.Rewrite: the diagram has no @enduml to record its post mode before")
 	}
+	at := ms[len(ms)-1][0]
 	newline := "\n"
 	if end := lineEnd(source, at); end > 0 && source[end-1] == '\r' {
 		newline = "\r\n"
 	}
-	return edit{start: at, end: at, text: text + newline}
+	return edit{start: at, end: at, text: text + newline}, nil
+}
+
+// RecordedPostMode is the post mode a rewrite records in a diagram
+// recording none: given, or predicate when no option gives one, since a
+// diagram written before the post mode is in predicate posts
+// (docs/DIRECTIVES.md).
+func RecordedPostMode(given *core.PostMode) core.PostMode {
+	if given != nil {
+		return *given
+	}
+	return core.PostModePredicate
 }
 
 // lineAfter is the edit adding text as a line after the line line of

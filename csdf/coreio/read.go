@@ -54,7 +54,7 @@ func Read(source string) (*core.Diagram, error) {
 // reading through Lower reads every post as a predicate: Lower is
 // LowerAccepting of core.PredicatePostModes.
 func Lower(tree *cst.SyntaxTree, lift Lift) (*core.Diagram, error) {
-	d, err := lowerTree(tree, clause.FormulaOf, lift, core.PredicatePostModes, "")
+	d, err := lowerTree(tree, clause.FormulaOf, lift, core.PredicatePostModes, nil)
 	if err != nil {
 		return nil, fmt.Errorf("coreio.Lower: %w", err)
 	}
@@ -62,8 +62,8 @@ func Lower(tree *cst.SyntaxTree, lift Lift) (*core.Diagram, error) {
 }
 
 // LowerResolving is LowerAccepting, the post mode of a diagram recording
-// none given by an option, "" for none (core.ResolvePostMode).
-func LowerResolving(tree *cst.SyntaxTree, lift Lift, accept core.PostModes, given string) (*core.Diagram, error) {
+// none given by an option, nil for none (core.ResolvePostMode).
+func LowerResolving(tree *cst.SyntaxTree, lift Lift, accept core.PostModes, given *core.PostMode) (*core.Diagram, error) {
 	d, err := lowerTree(tree, clause.FormulaOf, lift, accept, given)
 	if err != nil {
 		return nil, fmt.Errorf("coreio.LowerResolving: %w", err)
@@ -75,7 +75,7 @@ func LowerResolving(tree *cst.SyntaxTree, lift Lift, accept core.PostModes, give
 // a diagram recording another is refused, and the diagram's PostMode says
 // how its posts read.
 func LowerAccepting(tree *cst.SyntaxTree, lift Lift, accept core.PostModes) (*core.Diagram, error) {
-	d, err := lowerTree(tree, clause.FormulaOf, lift, accept, "")
+	d, err := lowerTree(tree, clause.FormulaOf, lift, accept, nil)
 	if err != nil {
 		return nil, fmt.Errorf("coreio.LowerAccepting: %w", err)
 	}
@@ -101,7 +101,7 @@ func LowerAuthored(tree *cst.SyntaxTree) (*core.Diagram, error) {
 
 // lowerAuthored is LowerAuthored with each clause's markers read by lift.
 func lowerAuthored(tree *cst.SyntaxTree, lift Lift) (*core.Diagram, error) {
-	d, err := lowerTree(tree, clause.AuthoredFormulaOf, lift, core.PredicatePostModes, "")
+	d, err := lowerTree(tree, clause.AuthoredFormulaOf, lift, core.PredicatePostModes, nil)
 	if err != nil {
 		return nil, err
 	}
@@ -136,9 +136,9 @@ func lifted(formula func(clause.Syntax) (clause.And, error), lift Lift, recorded
 
 // lowerTree is the diagram tree says, each clause turned into a formula by
 // of, its markers read by lift; a diagram recording a post mode not in
-// accept is refused; given is the post mode an option gives, "" for
+// accept is refused; given is the post mode an option gives, nil for
 // none (core.ResolvePostMode).
-func lowerTree(tree *cst.SyntaxTree, of func(clause.Syntax) (clause.And, error), lift Lift, accept core.PostModes, given string) (*core.Diagram, error) {
+func lowerTree(tree *cst.SyntaxTree, of func(clause.Syntax) (clause.And, error), lift Lift, accept core.PostModes, given *core.PostMode) (*core.Diagram, error) {
 	src, err := csdf.Plain(tree)
 	if err != nil {
 		return nil, err

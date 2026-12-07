@@ -90,14 +90,7 @@ func NewMainFunc() cli.MainFunc[*Options] {
 // (gluelaunch.Rewrite); a *rendering.Error ends it with exit 2.
 func rewriteInput(opts *Options, inout *cli.ProcInout) error {
 	input := opts.Inputs[0]
-	mode := core.PostModePredicate
-	if opts.PostMode != "" {
-		var err error
-		if mode, err = core.ParsePostMode(opts.PostMode); err != nil {
-			return err
-		}
-	}
-	out, err := gluelaunch.Rewrite(opts.Glue, inout.Env, inout.Stderr, string(input.Bytes), mode)
+	out, err := gluelaunch.Rewrite(opts.Glue, inout.Env, inout.Stderr, string(input.Bytes), opts.PostMode)
 	if err != nil {
 		var r *rendering.Error
 		if errors.As(err, &r) {

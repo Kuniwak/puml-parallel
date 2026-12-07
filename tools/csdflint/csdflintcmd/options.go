@@ -25,9 +25,9 @@ type Options struct {
 	// each file's language not named taking its default glue.
 	Glue gluelaunch.RenderingGlue
 	// PostMode is the post mode -post-mode gives every representation of
-	// every input, "" for none: a diagram recording none is read in it, and
+	// every input, nil for none: a diagram recording none is read in it, and
 	// one recording another is refused (core.ResolvePostMode).
-	PostMode string
+	PostMode *core.PostMode
 	Inputs   []tools.FileInput
 }
 
@@ -147,14 +147,17 @@ Examples:
 		if err != nil {
 			return nil, fmt.Errorf("csdflintcmd.NewParseOptionsFunc: validate arguments failed: %w", err)
 		}
+		var mode *core.PostMode
 		if postMode != "" {
-			if _, err := core.ParsePostMode(postMode); err != nil {
+			m, err := core.ParsePostMode(postMode)
+			if err != nil {
 				return nil, fmt.Errorf("csdflintcmd.NewParseOptionsFunc: -post-mode: %w", err)
 			}
+			mode = &m
 		}
 		if rewrite && len(inputs) != 1 {
 			return nil, errors.New("csdflintcmd.NewParseOptionsFunc: -rewrite takes one input")
 		}
-		return &Options{Common: commonOpts, Rewrite: rewrite, Glue: glue, PostMode: postMode, Inputs: inputs}, nil
+		return &Options{Common: commonOpts, Rewrite: rewrite, Glue: glue, PostMode: mode, Inputs: inputs}, nil
 	}
 }
