@@ -348,3 +348,19 @@ func TestRewriteRefusesAFreeVariableOfNoType(t *testing.T) {
 		t.Errorf("want 2 naming n, got %d: %s", exit, stderr)
 	}
 }
+
+// -rewrite records the post mode -post-mode gives in a diagram recording
+// none, as it records predicate when the option gives none.
+func TestRewriteRecordsThePostModeTheOptionGives(t *testing.T) {
+	// Execute
+	exit, out, errOut := rewrite("@startuml\nstate \"A\" as a\n[*] --> a : Start()\n@enduml\n", "-evaluator-go", "-post-mode", "next-state-func")
+
+	// Assert
+	if exit != 0 {
+		t.Fatalf("want 0, got %d: %s", exit, errOut)
+	}
+	want := "@startuml\nstate \"A\" as a\n[*] --> a : Start()\n' CSDF-POST-MODE next-state-func\n@enduml\n"
+	if out != want {
+		t.Errorf("got %q, want %q", out, want)
+	}
+}

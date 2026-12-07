@@ -20,7 +20,7 @@ func step2Input(t *testing.T, file string, content []byte) *lint.Input {
 	if err != nil {
 		return &lint.Input{File: file, ParseErr: err}
 	}
-	in, err := lint.NewInputFrom(file, tree, coreio.NoLift)
+	in, err := lint.NewInputFrom(file, tree, coreio.NoLift, "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -31,7 +31,7 @@ func step2Input(t *testing.T, file string, content []byte) *lint.Input {
 // CSDF-LINT-DISABLE line.
 func mustInput(t *testing.T, file string, content []byte, lift coreio.Lift) *lint.Input {
 	t.Helper()
-	in, err := lint.NewInput(file, content, lift)
+	in, err := lint.NewInput(file, content, lift, "")
 	if err != nil {
 		t.Fatal(err)
 	}
