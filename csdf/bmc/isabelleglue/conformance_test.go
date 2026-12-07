@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/glueconformance"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/gluetest"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/isabelleglue/isabellegluetest"
 )
@@ -18,8 +19,6 @@ var update = flag.Bool("update", false, "write testdata/*/*.answers from csdfbmc
 func TestMain(m *testing.M) {
 	os.Exit(isabellegluetest.Main(m))
 }
-
-func identity(answers []byte) []byte { return answers }
 
 func TestTheGluesAnswerEveryRequestAsTheConformanceAnswersSay(t *testing.T) {
 	// The Python glue writes the answers with -update and is held to them
@@ -31,9 +30,9 @@ func TestTheGluesAnswerEveryRequestAsTheConformanceAnswersSay(t *testing.T) {
 		defs []string
 		as   func(answers []byte) []byte
 	}{
-		{name: "handshake", defs: []string{"defs.thy"}, as: identity},
-		{name: "render", as: gluetest.ErrorsOnly},
-		{name: "lift", as: gluetest.ErrorsOnly},
+		{name: "handshake", defs: []string{"defs.thy"}, as: glueconformance.Verbatim},
+		{name: "render", as: glueconformance.ErrorsOnly},
+		{name: "lift", as: glueconformance.ErrorsOnly},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -43,24 +42,29 @@ func TestTheGluesAnswerEveryRequestAsTheConformanceAnswersSay(t *testing.T) {
 			answers := filepath.Join(dir, tt.name+".answers")
 			var defs []string
 			for _, d := range tt.defs {
-				defs = append(defs, gluetest.Abs(t, filepath.Join(dir, d)))
+				// Absolute, for the Python glue runs where csdfbmc is.
+				def, err := filepath.Abs(filepath.Join(dir, d))
+				if err != nil {
+					t.Fatal(err)
+				}
+				defs = append(defs, def)
 			}
 
 			t.Run("python", func(t *testing.T) {
 				// Execute
-				got := gluetest.Answers(t, gluetest.Python(t, "csdfbmc.prover_glue", append([]string{"isabelle"}, defs...)...), requests)
+				got := glueconformance.Answers(t, gluetest.Python(t, "csdfbmc.prover_glue", append([]string{"isabelle"}, defs...)...), requests)
 
 				// Assert
-				gluetest.AssertSameLines(t, requests, got, gluetest.Golden(t, answers, *update, got))
+				glueconformance.AssertSameLines(t, requests, got, glueconformance.Golden(t, answers, *update, got))
 
 				// Teardown: nothing to undo.
 			})
 			t.Run("isabelle", func(t *testing.T) {
 				// Execute
-				got := gluetest.Answers(t, exec.Command(isabellegluetest.Glue(t), defs...), requests)
+				got := glueconformance.Answers(t, exec.Command(isabellegluetest.Glue(t), defs...), requests)
 
 				// Assert
-				gluetest.AssertSameLines(t, requests, tt.as(got), tt.as(gluetest.Read(t, answers)))
+				glueconformance.AssertSameLines(t, requests, tt.as(got), tt.as(glueconformance.Read(t, answers)))
 
 				// Teardown: TestMain removes the glue's command.
 			})

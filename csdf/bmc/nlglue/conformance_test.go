@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/glueconformance"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/gluetest"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/nlglue"
 )
@@ -21,7 +22,7 @@ const conformance = "testdata/conformance"
 // skipping t when python3 is not on the PATH.
 func pythonAnswers(t *testing.T, language string) []byte {
 	t.Helper()
-	return gluetest.Answers(t, gluetest.Python(t, "csdfbmc.nl_glue", language), requestsPath(language))
+	return glueconformance.Answers(t, gluetest.Python(t, "csdfbmc.nl_glue", language), requestsPath(language))
 }
 
 // requestsPath is the file of the requests of language.
@@ -61,8 +62,10 @@ var glues = []struct {
 	answers func(t *testing.T, language string) []byte
 	want    func(t *testing.T, path string, got []byte) []byte
 }{
-	{name: "python", answers: pythonAnswers, want: func(t *testing.T, path string, got []byte) []byte { return gluetest.Golden(t, path, *update, got) }},
-	{name: "go", answers: goAnswers, want: func(t *testing.T, path string, _ []byte) []byte { return gluetest.Read(t, path) }},
+	{name: "python", answers: pythonAnswers, want: func(t *testing.T, path string, got []byte) []byte {
+		return glueconformance.Golden(t, path, *update, got)
+	}},
+	{name: "go", answers: goAnswers, want: func(t *testing.T, path string, _ []byte) []byte { return glueconformance.Read(t, path) }},
 }
 
 func TestTheGluesAnswerEveryRequestAsTheConformanceAnswersSay(t *testing.T) {
@@ -73,7 +76,7 @@ func TestTheGluesAnswerEveryRequestAsTheConformanceAnswersSay(t *testing.T) {
 				got := glue.answers(t, language)
 
 				// Assert
-				gluetest.AssertSameLines(t, requestsPath(language), got, glue.want(t, answersPath(language), got))
+				glueconformance.AssertSameLines(t, requestsPath(language), got, glue.want(t, answersPath(language), got))
 			})
 		}
 	}
