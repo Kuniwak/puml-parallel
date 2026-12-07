@@ -717,10 +717,12 @@ status, and an AI reviewing a diagram it wrote itself, which reads the messages.
 So a message says what is suspicious *and what would settle it*.
 
 No rule evaluates an atom: an atom is text a language interprets, and a rule
-concludes only what the builtins and the shape of a formula decide. Only when
-a glue is named (see bounded model checking), by `-evaluator LANG=CMD` or by
-`-evaluator-module "MODULE ARGS..."` as csdfirbmc names them, does csdflint ask
-the language, and then without values: the rule `atom-not-in-language` asks
+concludes only what the builtins and the shape of a formula decide. csdflint
+asks the language of a file through the glue of the language it records (see
+bounded model checking): the one `-evaluator LANG=CMD` gives for it, else
+`csdfglue-LANG` on the PATH, so one run checks every file it can without a
+glue named; it asks without values, and no atom is evaluated, so a default
+glue runs no definitions of the diagram's own. The rule `atom-not-in-language` asks
 the glue's `lint` whether it reads each atom of every guard and post, as
 csdfirbmc would read it, and walks no state, so it answers before csdfirbmc
 would build its start state. Which atoms are environment functions is not
@@ -733,11 +735,14 @@ the atom as a term of Lean under the notation of its DEFS, without
 elaborating it (docs/GLUE_CAPABILITIES.md). Of a glue that does not answer
 `lint`, such as csdfglue-isabelle, csdflint still lifts the markers through it and runs every
 other rule, and the rule `atom-language-unchecked` says, once per file holding
-atoms, that they are not checked; so it does given `-evaluator-go`, the Go
-glue's table in-process, which answers no `lint` (the go glue answering
-`lint` is the command `-evaluator go=csdfglue-go`). csdflint takes its glue by
-the options the composing tools share: one of `-evaluator-go`, `-evaluator`
-and `-evaluator-module`, two refused. A glue that cannot be started or fails on
+atoms, that they are not checked; so it does of a language recorded whose
+glue is neither given nor on the PATH, saying why, and given `-evaluator-go`,
+the Go glue's table in-process, which answers no `lint` (the go glue
+answering `lint` is the command `csdfglue-go`). A file recording no language
+has no language to check its atoms against, and nothing is said of them.
+csdflint takes its glues by the options the composing tools share:
+`-evaluator LANG=CMD`, once for each language, or one of `-evaluator-go` and
+`-evaluator-module`. A glue that cannot be started or fails on
 the way exits csdflint with status 2, since the atoms are then not all
 checked. An end edge keeps no line, so a finding on
 its guard has the line 0. A glue module runs from the sources csdflint
@@ -751,7 +756,7 @@ checkout. The rules are:
 | `syntax-error` | `ERROR` | a file the reader refuses, at the line it stopped, or at the line of the edge whose clause it refused |
 | `post-leaves-variable-free` | `HINT` | an edge, the start edge included, whose post never names a variable `v` of its target as `v'`, so after the step `v` may be any value of its type (`docs/NO_BUILTIN_SYNTAX.md` gives the coming change of how a post is read) |
 | `atom-not-in-language` | `ERROR` | with a glue answering `lint` only, an atom the glue's `lint` refuses; what it checks differs by glue (docs/GLUE_CAPABILITIES.md) |
-| `atom-language-unchecked` | `HINT` | with a glue that does not answer `lint` only, once per file at its first atom: the atoms are not checked against the glue's language; of no edge, so no line disables it |
+| `atom-language-unchecked` | `HINT` | of a file recording a language whose glue does not answer `lint` or is not found, once per file at its first atom: the atoms are not checked against the language, and why; of no edge, so no line disables it |
 | `function-language-unchecked` | `HINT` | with a glue answering `lint` but not `lint_function` only, once per file in the post mode next-state-func at its first post: the next-state functions are not checked against the glue's language; of no edge, so no line disables it |
 | `self-transition-repeatable` | `HINT` | every self-transition on an event other than `tau`: it can occur again and again while its guard holds |
 | `unused-lint-disable` | `WARN` | a `CSDF-LINT-DISABLE` line whose rule ran and reports nothing on its edge; always on, and no line can disable it |

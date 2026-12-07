@@ -224,8 +224,10 @@ records it:
 | `csdfglue-ja` | `ja` | rendering | yes |
 | `csdfglue-en` | `en` | rendering | yes |
 
-csdflint asks `lint` of every atom (docs/GLUE_CAPABILITIES.md); of a glue
-answering no, it says the atoms are not checked (`atom-language-unchecked`).
+csdflint asks `lint` of every atom (docs/GLUE_CAPABILITIES.md), through
+the glue of the language a file records, given or its default, with no
+glue named; of a glue answering no, or of none found, it says the atoms
+are not checked (`atom-language-unchecked`).
 
 csdfbmc.python_glue is csdfglue-python, and csdfbmc.prover_glue isabelle
 is csdfglue-isabelle, each running the Python sources the binary
