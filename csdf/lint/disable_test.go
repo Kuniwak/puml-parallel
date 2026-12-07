@@ -148,7 +148,7 @@ func TestNewInputValidatesDisables(t *testing.T) {
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			_, err := lint.NewInput("a.puml", []byte(tc.Source), coreio.NoLift, "")
+			_, err := lint.NewInput("a.puml", []byte(tc.Source), coreio.NoLift, nil)
 
 			// Assert
 			got := ""

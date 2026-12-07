@@ -247,11 +247,15 @@ const (
 )
 
 // String is m as CSDF-POST-MODE and the diagram JSON write it.
+// A value naming no post mode is written as such, never as a mode.
 func (m PostMode) String() string {
-	if m == PostModeNextStateFunc {
+	switch m {
+	case PostModePredicate:
+		return "predicate"
+	case PostModeNextStateFunc:
 		return "next-state-func"
 	}
-	return "predicate"
+	return fmt.Sprintf("PostMode(%d)", int(m))
 }
 
 // ParsePostMode is the post mode s writes, as String writes it.
@@ -913,16 +917,17 @@ func UnnamedAfter(post clause.And, vars []string) []string {
 }
 
 // ResolvePostMode is the post mode of a diagram recording recorded, by its
-// CSDF-POST-MODE line, where the option -post-mode gives given, each ""
-// for none, resolved by the rule of every directive (ResolveDirective):
-// next-state-func when neither gives one.
-func ResolvePostMode(recorded, given string) (PostMode, error) {
+// CSDF-POST-MODE line, "" for none, where the option -post-mode gives
+// given, nil for none, resolved by the rule of every directive
+// (ResolveDirective): next-state-func when neither gives one.
+func ResolvePostMode(recorded string, given *PostMode) (PostMode, error) {
 	var fromDiagram, fromCLI *string
 	if recorded != "" {
 		fromDiagram = &recorded
 	}
-	if given != "" {
-		fromCLI = &given
+	if given != nil {
+		name := given.String()
+		fromCLI = &name
 	}
 	name, err := ResolveDirective("CSDF-POST-MODE", "-post-mode", fromDiagram, fromCLI, PostModeNextStateFunc.String())
 	if err != nil {

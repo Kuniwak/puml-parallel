@@ -5,7 +5,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/gomarkers"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/rendering"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/rewrite"
@@ -46,7 +45,7 @@ func TestRewriteRaisesAMarkerVersionTheGlueStillReads(t *testing.T) {
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			got, err := rewrite.Rewrite(tt.source, gomarkers.Glue{}, []string{"0", "1", "2"}, core.PostModePredicate)
+			got, err := rewrite.Rewrite(tt.source, gomarkers.Glue{}, []string{"0", "1", "2"}, nil)
 
 			// Assert
 			if err != nil {
@@ -97,7 +96,7 @@ func TestRewriteRefusesWhatTheGlueCannotRewrite(t *testing.T) {
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			_, err := rewrite.Rewrite(tt.source, gomarkers.Glue{}, []string{"1"}, core.PostModePredicate)
+			_, err := rewrite.Rewrite(tt.source, gomarkers.Glue{}, []string{"1"}, nil)
 
 			// Assert
 			var r *rendering.Error
@@ -126,7 +125,7 @@ func TestRewriteWritesAConjunctionAsTheGluesAnd(t *testing.T) {
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			got, err := rewrite.Rewrite(tt.source, gomarkers.Glue{}, []string{"2"}, core.PostModePredicate)
+			got, err := rewrite.Rewrite(tt.source, gomarkers.Glue{}, []string{"2"}, nil)
 
 			// Assert
 			if err != nil {
@@ -200,7 +199,7 @@ func TestRewriteWritesAnAnyValueForEveryVariableAPostLeavesFree(t *testing.T) {
 	for name, tt := range anyValueCases {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			got, err := rewrite.Rewrite(tt.source, gomarkers.Glue{}, []string{"2"}, core.PostModePredicate)
+			got, err := rewrite.Rewrite(tt.source, gomarkers.Glue{}, []string{"2"}, nil)
 
 			// Assert
 			if err != nil {
@@ -217,7 +216,7 @@ func TestRewriteOfAnAnyValueRewriteIsItself(t *testing.T) {
 	for name, tt := range anyValueCases {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			twice, err := rewrite.Rewrite(tt.want, gomarkers.Glue{}, []string{"2"}, core.PostModePredicate)
+			twice, err := rewrite.Rewrite(tt.want, gomarkers.Glue{}, []string{"2"}, nil)
 
 			// Assert
 			if err != nil {
@@ -248,7 +247,7 @@ func TestRewriteRecordsThePostModePredicateInADiagramRecordingNone(t *testing.T)
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			got, err := rewrite.Rewrite(tt.source, gomarkers.Glue{}, []string{"2"}, core.PostModePredicate)
+			got, err := rewrite.Rewrite(tt.source, gomarkers.Glue{}, []string{"2"}, nil)
 
 			// Assert
 			if err != nil {

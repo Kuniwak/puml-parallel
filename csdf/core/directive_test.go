@@ -43,17 +43,18 @@ func TestResolveDirective(t *testing.T) {
 }
 
 func TestResolvePostModeByTheRuleOfEveryDirective(t *testing.T) {
+	predicate, nextStateFunc := PostModePredicate, PostModeNextStateFunc
 	cases := map[string]struct {
-		recorded, given string
-		want            PostMode
-		wantErr         string
+		recorded string
+		given    *PostMode
+		want     PostMode
+		wantErr  string
 	}{
-		"neither, the default":              {want: PostModeNextStateFunc},
-		"the diagram alone":                 {recorded: "predicate", want: PostModePredicate},
-		"the option alone":                  {given: "predicate", want: PostModePredicate},
-		"both agreeing":                     {recorded: "next-state-func", given: "next-state-func", want: PostModeNextStateFunc},
-		"both disagreeing, refused":         {recorded: "predicate", given: "next-state-func", wantErr: "the diagram gives ' CSDF-POST-MODE predicate, but -post-mode gives next-state-func"},
-		"an option naming no mode, refused": {given: "guess", wantErr: `the post mode "guess" is neither predicate nor next-state-func`},
+		"neither, the default":      {want: PostModeNextStateFunc},
+		"the diagram alone":         {recorded: "predicate", want: PostModePredicate},
+		"the option alone":          {given: &predicate, want: PostModePredicate},
+		"both agreeing":             {recorded: "next-state-func", given: &nextStateFunc, want: PostModeNextStateFunc},
+		"both disagreeing, refused": {recorded: "predicate", given: &nextStateFunc, wantErr: "the diagram gives ' CSDF-POST-MODE predicate, but -post-mode gives next-state-func"},
 	}
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {
@@ -74,5 +75,15 @@ func TestResolvePostModeByTheRuleOfEveryDirective(t *testing.T) {
 				t.Errorf("got %s, want %s", got, c.want)
 			}
 		})
+	}
+}
+
+func TestPostModeStringNamesNoModeForAValueNamingNone(t *testing.T) {
+	// Execute
+	got := PostMode(7).String()
+
+	// Assert
+	if got != "PostMode(7)" {
+		t.Errorf("got %q, want %q", got, "PostMode(7)")
 	}
 }
