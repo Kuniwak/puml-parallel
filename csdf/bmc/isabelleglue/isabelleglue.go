@@ -19,11 +19,9 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"net"
 	"os"
 	"os/exec"
 	"path/filepath"
-	"strconv"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
 	"github.com/Kuniwak/puml-parallel/v14/csdfbmc/constructs"
@@ -64,46 +62,25 @@ func Run(isabelle string, defs []string, stdin io.Reader, stdout, stderr io.Writ
 	if err := Unpack(home); err != nil {
 		return 0, err
 	}
-	listener, err := net.Listen("tcp", "127.0.0.1:0")
-	if err != nil {
-		return 0, err
-	}
-	defer listener.Close()
-
 	cmd := exec.Command(isabelle, "ML_process", "-l", "HOL", "-f", filepath.Join(home, Main))
-	cmd.Env = append(os.Environ(),
-		"CSDF_GLUE_HOME="+home,
-		"CSDF_GLUE_PORT="+strconv.Itoa(listener.Addr().(*net.TCPAddr).Port))
+	cmd.Env = append(os.Environ(), "CSDF_GLUE_HOME="+home)
 	for _, d := range defs {
 		cmd.Env = append(cmd.Env, "CSDF_GLUE_DEFS="+d)
 	}
 	// What ML_process writes on its standard output is the ML toplevel's
 	// echo of the files loaded, not the glue's: it is said only when the
-	// glue fails to load.
+	// glue fails to load, ending without connecting back.
 	var toplevel bytes.Buffer
 	cmd.Stdout = &toplevel
 	cmd.Stderr = stderr
-	if err := cmd.Start(); err != nil {
+	status, connected, err := streamrelay.Run(cmd, "CSDF_GLUE_PORT", stdin, stdout)
+	if err != nil {
 		return 0, fmt.Errorf("cannot run %s ML_process: %w", isabelle, err)
 	}
-	exited := make(chan error, 1)
-	go func() { exited <- cmd.Wait() }()
-
-	accepted := make(chan net.Conn, 1)
-	go func() {
-		if conn, err := listener.Accept(); err == nil {
-			accepted <- conn
-		}
-	}()
-	select {
-	case conn := <-accepted:
-		streamrelay.Serve(conn.(*net.TCPConn), stdin, stdout)
-		return streamrelay.ExitStatus(<-exited)
-	case err := <-exited:
-		// The ML process ended without connecting: it failed to load.
+	if !connected {
 		_, _ = stderr.Write(toplevel.Bytes())
-		return streamrelay.ExitStatus(err)
 	}
+	return status, nil
 }
 
 // Unpack writes the ML sources of the glue and the construct table its
