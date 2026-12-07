@@ -1,9 +1,12 @@
 package tools
 
 import (
+	"bytes"
 	"errors"
 	"flag"
 	"fmt"
+	"os/exec"
+	"strings"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
 )
@@ -49,4 +52,21 @@ func DeclareRenderOptions(flags *flag.FlagSet) func() (RenderOptions, error) {
 		}
 		return RenderOptions{PumlExec: argv, TscCmd: tscArgv, Engine: *engine}, nil
 	}
+}
+
+// RenderSVG runs argv in dir with source on its standard input and returns
+// the SVG it writes.
+type RenderSVG func(argv []string, dir string, source []byte) ([]byte, error)
+
+// RunPlantUML is the RenderSVG that runs the command, with no shell.
+func RunPlantUML(argv []string, dir string, source []byte) ([]byte, error) {
+	cmd := exec.Command(argv[0], argv[1:]...)
+	cmd.Dir = dir
+	cmd.Stdin = bytes.NewReader(source)
+	var stdout, stderr bytes.Buffer
+	cmd.Stdout, cmd.Stderr = &stdout, &stderr
+	if err := cmd.Run(); err != nil {
+		return nil, fmt.Errorf("tools.RunPlantUML: %s failed: %w: %s", strings.Join(argv, " "), err, strings.TrimSpace(stderr.String()))
+	}
+	return stdout.Bytes(), nil
 }

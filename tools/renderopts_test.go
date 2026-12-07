@@ -3,6 +3,7 @@ package tools_test
 import (
 	"flag"
 	"io"
+	"os/exec"
 	"strings"
 	"testing"
 
@@ -54,5 +55,33 @@ func TestDeclareRenderOptions(t *testing.T) {
 				t.Errorf("(-want +got):\n%s", diff)
 			}
 		})
+	}
+}
+
+func TestRunPlantUMLRendersSVG(t *testing.T) {
+	// Setup
+	if _, err := exec.LookPath("plantuml"); err != nil {
+		t.Skip("plantuml is not on the PATH")
+	}
+
+	// Execute
+	svg, err := tools.RunPlantUML([]string{"plantuml", "-pipe", "-tsvg"}, ".", []byte("@startuml\nstate a\n[*] --> a\n@enduml\n"))
+
+	// Assert
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(svg), "<svg") {
+		t.Errorf("output = %.100q, want SVG", svg)
+	}
+}
+
+func TestRunPlantUMLSaysWhatTheCommandWrote(t *testing.T) {
+	// Execute
+	_, err := tools.RunPlantUML([]string{"sh", "-c", "echo broken >&2; exit 3"}, ".", nil)
+
+	// Assert
+	if err == nil || !strings.Contains(err.Error(), "broken") {
+		t.Errorf("error = %v, want one holding the standard error", err)
 	}
 }
