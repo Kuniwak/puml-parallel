@@ -19,16 +19,16 @@ func TestRewriteRepresentation(t *testing.T) {
 		wantRendering      bool
 	}{
 		"a representation recording its language": {
-			source: "@startuml\n' CSDF-LANGUAGE go 2\nstate \"S\" as s\ns : n ; N\ns --> s : e ; ; @eq(n', n)\n@enduml\n", name: "a",
-			want: "@startuml\n' CSDF-LANGUAGE go 2\nstate \"S\" as s\ns : n ; N\ns --> s : e ; ; csdfbuiltin.Eq($n', $n)\n@enduml\n",
+			source: "@startuml\n' CSDF-LANGUAGE go 2\nstate \"S\" as s\ns : n ; N\ns --> s : e ; ; @eq(n', n)\n' CSDF-POST-MODE predicate\n@enduml\n", name: "a",
+			want: "@startuml\n' CSDF-LANGUAGE go 2\nstate \"S\" as s\ns : n ; N\ns --> s : e ; ; csdfbuiltin.Eq($n', $n)\n' CSDF-POST-MODE predicate\n@enduml\n",
 		},
 		"a representation recording no language": {
-			source: "@startuml\nstate \"S\" as s\ns : n ; N\ns --> s : e ; ; @eq(n', n)\n@enduml\n", name: "a",
+			source: "@startuml\nstate \"S\" as s\ns : n ; N\ns --> s : e ; ; @eq(n', n)\n' CSDF-POST-MODE predicate\n@enduml\n", name: "a",
 			wantRendering: true,
 		},
 		"a diagram of no representation recording no language": {
-			source: "@startuml\nstate \"S\" as s\ns : n ; N\ns --> s : e ; ; @eq(n', n)\n@enduml\n",
-			want:   "@startuml\n' CSDF-LANGUAGE go 2\nstate \"S\" as s\ns : n ; N\ns --> s : e ; ; csdfbuiltin.Eq($n', $n)\n@enduml\n",
+			source: "@startuml\nstate \"S\" as s\ns : n ; N\ns --> s : e ; ; @eq(n', n)\n' CSDF-POST-MODE predicate\n@enduml\n",
+			want:   "@startuml\n' CSDF-LANGUAGE go 2\nstate \"S\" as s\ns : n ; N\ns --> s : e ; ; csdfbuiltin.Eq($n', $n)\n' CSDF-POST-MODE predicate\n@enduml\n",
 		},
 	}
 	for name, tt := range tests {

@@ -25,7 +25,10 @@ import (
 // has the clauses holding markers rendered again in the version g renders,
 // lifted in the recorded version (rendering.Reader).
 // The directive ' CSDF-LANGUAGE is added after @startuml, or its version
-// raised, when the result holds a marker. Everything else, lines and
+// raised, when the result holds a marker; ' CSDF-POST-MODE predicate is
+// added after it, or after @startuml, when the diagram records no post
+// mode, which would read it as next-state functions
+// (docs/NEXT_STATE_FUNCTIONS.md, Consequences). Everything else, lines and
 // comments, stays as written, so the rewrite of a rewrite is itself.
 //
 // A diagram recording another language, or a version not among reads, is
@@ -75,6 +78,17 @@ func Rewrite(source string, g rendering.Glue, reads []string) (string, error) {
 			marks = marks || e.marks
 		}
 	}
+	if !recordsPostMode(tree.Body) {
+		anchor := tree.Line
+		if recorded != nil {
+			anchor = recorded.Line
+		}
+		e, err := lineAfter(source, anchor, "' CSDF-POST-MODE "+csdf.PostModePredicate)
+		if err != nil {
+			return "", err
+		}
+		edits = append(edits, e)
+	}
 	switch {
 	case migrating:
 		// Only the version is replaced, so what follows it on the line,
@@ -88,23 +102,39 @@ func Rewrite(source string, g rendering.Glue, reads []string) (string, error) {
 		at := start + name + strings.Index(line[name:], recorded.Version)
 		edits = append(edits, edit{start: at, end: at + len(recorded.Version), text: want.Version})
 	case recorded == nil && marks:
-		start, err := csdf.Offset(source, cst.Pos{Line: tree.Line, Col: 1})
+		e, err := lineAfter(source, tree.Line, "' CSDF-LANGUAGE "+want.Name+" "+want.Version)
 		if err != nil {
 			return "", err
 		}
-		end := lineEnd(source, start)
-		newline := "\n"
-		if end > 0 && source[end-1] == '\r' {
-			end, newline = end-1, "\r\n"
-		}
-		edits = append(edits, edit{start: end, end: end, text: newline + "' CSDF-LANGUAGE " + want.Name + " " + want.Version})
+		edits = append(edits, e)
 	}
-	slices.SortFunc(edits, func(a, b edit) int { return b.start - a.start })
+	// Of two lines added after one, the one added last comes first.
+	slices.SortStableFunc(edits, func(a, b edit) int { return b.start - a.start })
 	out := source
 	for _, e := range edits {
 		out = out[:e.start] + e.text + out[e.end:]
 	}
 	return out, nil
+}
+
+// recordsPostMode says whether body records a post mode.
+func recordsPostMode(body []cst.Element) bool {
+	return len(cst.ElementsOf[*cst.PostModeSyntax](body)) > 0
+}
+
+// lineAfter is the edit adding text as a line after the line line of
+// source, ending it as that line ends.
+func lineAfter(source string, line int, text string) (edit, error) {
+	start, err := csdf.Offset(source, cst.Pos{Line: line, Col: 1})
+	if err != nil {
+		return edit{}, err
+	}
+	end := lineEnd(source, start)
+	newline := "\n"
+	if end > 0 && source[end-1] == '\r' {
+		end, newline = end-1, "\r\n"
+	}
+	return edit{start: end, end: end, text: newline + text}, nil
 }
 
 // edit replaces source[start:end] with text; marks says whether text

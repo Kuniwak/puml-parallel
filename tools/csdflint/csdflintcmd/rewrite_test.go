@@ -37,6 +37,7 @@ idle --> idle : tock ; ; @exists(m : Count) (@eq(n', m))
 `,
 			want: `@startuml
 ' CSDF-LANGUAGE python 2
+' CSDF-POST-MODE predicate
 ' a comment kept
 state "Idle" as idle
 idle : n ; Count
@@ -48,7 +49,7 @@ idle --> idle : tock ; ; csdfbuiltin.exists("Count", ?m, csdfbuiltin.eq($n', ?m)
 		},
 		"no @ construct is the file as it is (lower boundary value)": {
 			source: "@startuml\nstate \"A\" as a\n[*] --> a : $n' == 0\n@enduml\n",
-			want:   "@startuml\nstate \"A\" as a\n[*] --> a : $n' == 0\n@enduml\n",
+			want:   "@startuml\n' CSDF-POST-MODE predicate\nstate \"A\" as a\n[*] --> a : $n' == 0\n@enduml\n",
 		},
 	}
 	for name, tt := range tests {
@@ -111,7 +112,7 @@ func TestRewriteWritesAnOlderMarkerVersionInTheGluesVersion(t *testing.T) {
 	if exit != 0 {
 		t.Fatalf("want 0, got %d: %s", exit, stderr)
 	}
-	want := "@startuml\n' CSDF-LANGUAGE ja 2\nstate \"Idle\" as idle\nidle : n ; Count\n[*] --> idle : {|$n' は0に等しい|} かつ [|$n は古い|]\n@enduml\n"
+	want := "@startuml\n' CSDF-LANGUAGE ja 2\n' CSDF-POST-MODE predicate\nstate \"Idle\" as idle\nidle : n ; Count\n[*] --> idle : {|$n' は0に等しい|} かつ [|$n は古い|]\n@enduml\n"
 	if diff := cmp.Diff(want, got); diff != "" {
 		t.Errorf("mismatch (-want +got):\n%s", diff)
 	}
@@ -129,12 +130,12 @@ func TestRewriteWritesTheBoundNameOfVersion1AsABoundHole(t *testing.T) {
 		"the Go glue (representative value)": {
 			source: "@startuml\n' CSDF-LANGUAGE go 1\nstate \"A\" as a\na : n ; Nat\n[*] --> a : csdfbuiltin.Exists(\"Nat\", $k, csdfbuiltin.Eq($n', $k))\n@enduml\n",
 			args:   []string{"-evaluator-go"},
-			want:   "@startuml\n' CSDF-LANGUAGE go 2\nstate \"A\" as a\na : n ; Nat\n[*] --> a : csdfbuiltin.Exists(\"Nat\", ?k, csdfbuiltin.Eq($n', ?k))\n@enduml\n",
+			want:   "@startuml\n' CSDF-LANGUAGE go 2\n' CSDF-POST-MODE predicate\nstate \"A\" as a\na : n ; Nat\n[*] --> a : csdfbuiltin.Exists(\"Nat\", ?k, csdfbuiltin.Eq($n', ?k))\n@enduml\n",
 		},
 		"the Python glue": {
 			source: "@startuml\n' CSDF-LANGUAGE python 1\nstate \"A\" as a\na : n ; Nat\n[*] --> a : csdfbuiltin.exists(\"Nat\", $k, csdfbuiltin.eq($n', $k))\n@enduml\n",
 			args:   []string{"-evaluator-module", "csdfbmc.python_glue"},
-			want:   "@startuml\n' CSDF-LANGUAGE python 2\nstate \"A\" as a\na : n ; Nat\n[*] --> a : csdfbuiltin.exists(\"Nat\", ?k, csdfbuiltin.eq($n', ?k))\n@enduml\n",
+			want:   "@startuml\n' CSDF-LANGUAGE python 2\n' CSDF-POST-MODE predicate\nstate \"A\" as a\na : n ; Nat\n[*] --> a : csdfbuiltin.exists(\"Nat\", ?k, csdfbuiltin.eq($n', ?k))\n@enduml\n",
 		},
 	}
 	for name, tt := range tests {
@@ -214,7 +215,7 @@ func TestRewriteSpellsTheBuiltinsAsTheGoGluesMarkers(t *testing.T) {
 	if exit != 0 {
 		t.Fatalf("want 0, got %d: %s", exit, stderr)
 	}
-	want := "@startuml\n' CSDF-LANGUAGE go 2\nstate \"A\" as a\na : n ; Count\n[*] --> a : csdfbuiltin.Eq($n', csdfbuiltin.Int(0))\n@enduml\n"
+	want := "@startuml\n' CSDF-LANGUAGE go 2\n' CSDF-POST-MODE predicate\nstate \"A\" as a\na : n ; Count\n[*] --> a : csdfbuiltin.Eq($n', csdfbuiltin.Int(0))\n@enduml\n"
 	if d := cmp.Diff(want, out); d != "" {
 		t.Errorf("(-want +got):\n%s", d)
 	}
@@ -231,12 +232,12 @@ func TestRewriteKeepsTheParenthesesOfADisjunctBesideAMarker(t *testing.T) {
 		"the Go glue (representative value)": {
 			source: "@startuml\nstate \"A\" as a\na : n ; Count\n[*] --> a : @eq(n', 0) ∧ ($n < 1 || $n > 2)\n@enduml\n",
 			glue:   gluetest.Glue{Args: []string{"-evaluator-go"}},
-			want:   "@startuml\n' CSDF-LANGUAGE go 2\nstate \"A\" as a\na : n ; Count\n[*] --> a : csdfbuiltin.Eq($n', csdfbuiltin.Int(0)) && ($n < 1 || $n > 2)\n@enduml\n",
+			want:   "@startuml\n' CSDF-LANGUAGE go 2\n' CSDF-POST-MODE predicate\nstate \"A\" as a\na : n ; Count\n[*] --> a : csdfbuiltin.Eq($n', csdfbuiltin.Int(0)) && ($n < 1 || $n > 2)\n@enduml\n",
 		},
 		"the Python glue": {
 			source: "@startuml\nstate \"A\" as a\na : n ; Count\n[*] --> a : @eq(n', 0) ∧ ($n < 1 or $n > 2)\n@enduml\n",
 			glue:   gluetest.Glue{Args: []string{"-evaluator-module", "csdfbmc.python_glue"}, NeedsPython: true},
-			want:   "@startuml\n' CSDF-LANGUAGE python 2\nstate \"A\" as a\na : n ; Count\n[*] --> a : csdfbuiltin.eq($n', 0) and ($n < 1 or $n > 2)\n@enduml\n",
+			want:   "@startuml\n' CSDF-LANGUAGE python 2\n' CSDF-POST-MODE predicate\nstate \"A\" as a\na : n ; Count\n[*] --> a : csdfbuiltin.eq($n', 0) and ($n < 1 or $n > 2)\n@enduml\n",
 		},
 	}
 	for name, tt := range tests {
@@ -268,15 +269,15 @@ func TestRewriteWritesEveryEscapeOfAtAsAt(t *testing.T) {
 	tests := map[string]struct{ source, want string }{
 		"escapes beside a construct (representative value)": {
 			source: "@startuml\nstate \"A\" as a\na : n ; Count\n[*] --> a : @eq(n', 0)\na --> a : e ; \\@x ; $n' \\@ 2\n@enduml\n",
-			want:   "@startuml\n' CSDF-LANGUAGE go 2\nstate \"A\" as a\na : n ; Count\n[*] --> a : csdfbuiltin.Eq($n', csdfbuiltin.Int(0))\na --> a : e ; @x ; $n' @ 2\n@enduml\n",
+			want:   "@startuml\n' CSDF-LANGUAGE go 2\n' CSDF-POST-MODE predicate\nstate \"A\" as a\na : n ; Count\n[*] --> a : csdfbuiltin.Eq($n', csdfbuiltin.Int(0))\na --> a : e ; @x ; $n' @ 2\n@enduml\n",
 		},
 		"an escape alone, which needs no glue's marker (boundary value)": {
 			source: "@startuml\nstate \"A\" as a\n[*] --> a : \\@x\n@enduml\n",
-			want:   "@startuml\nstate \"A\" as a\n[*] --> a : @x\n@enduml\n",
+			want:   "@startuml\n' CSDF-POST-MODE predicate\nstate \"A\" as a\n[*] --> a : @x\n@enduml\n",
 		},
 		"an escape before a tool word and a parenthesis, which stays text (boundary value)": {
 			source: "@startuml\nstate \"A\" as a\n[*] --> a : \\@eq(x)\n@enduml\n",
-			want:   "@startuml\nstate \"A\" as a\n[*] --> a : @eq\\(x)\n@enduml\n",
+			want:   "@startuml\n' CSDF-POST-MODE predicate\nstate \"A\" as a\n[*] --> a : @eq\\(x)\n@enduml\n",
 		},
 	}
 	for name, tt := range tests {
@@ -307,12 +308,12 @@ func TestRewriteWritesTheAndAndTheAnyValueInTheGluesSpelling(t *testing.T) {
 		"the Python glue (representative value)": {
 			source: "@startuml\nstate \"A\" as a\na : n ; Nat\na : m ; Nat\n[*] --> a : $n' == 0 ∧ $m' == 0\na --> a : e ; ; $n' == $n + 1\n@enduml\n",
 			args:   []string{"-evaluator-module", "csdfbmc.python_glue"},
-			want:   "@startuml\n' CSDF-LANGUAGE python 2\nstate \"A\" as a\na : n ; Nat\na : m ; Nat\n[*] --> a : $n' == 0 and $m' == 0\na --> a : e ; ; $n' == $n + 1 and csdfbuiltin.any_value($m', \"Nat\")\n@enduml\n",
+			want:   "@startuml\n' CSDF-LANGUAGE python 2\n' CSDF-POST-MODE predicate\nstate \"A\" as a\na : n ; Nat\na : m ; Nat\n[*] --> a : $n' == 0 and $m' == 0\na --> a : e ; ; $n' == $n + 1 and csdfbuiltin.any_value($m', \"Nat\")\n@enduml\n",
 		},
 		"the Japanese glue (representative value)": {
 			source: "@startuml\nstate \"A\" as a\na : n ; Nat\na : m ; Nat\n[*] --> a : $n' は0 ∧ $m' は0\na --> a : e ; ; $n' は $n の次\n@enduml\n",
 			args:   []string{"-evaluator-module", "csdfbmc.nl_glue ja"},
-			want:   "@startuml\n' CSDF-LANGUAGE ja 2\nstate \"A\" as a\na : n ; Nat\na : m ; Nat\n[*] --> a : [|$n' は0|] かつ [|$m' は0|]\na --> a : e ; ; [|$n' は $n の次|] かつ {|$m' は<|Nat|>型の任意の値|}\n@enduml\n",
+			want:   "@startuml\n' CSDF-LANGUAGE ja 2\n' CSDF-POST-MODE predicate\nstate \"A\" as a\na : n ; Nat\na : m ; Nat\n[*] --> a : [|$n' は0|] かつ [|$m' は0|]\na --> a : e ; ; [|$n' は $n の次|] かつ {|$m' は<|Nat|>型の任意の値|}\n@enduml\n",
 		},
 	}
 	for name, tt := range tests {
