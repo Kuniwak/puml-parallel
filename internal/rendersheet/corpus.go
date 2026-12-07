@@ -86,18 +86,10 @@ func LanguageOf(path string, src []byte) string {
 	return "en"
 }
 
-// glueOf is the glue a diagram of the repository recording the language l
-// is decorated through: the Python glue for python, else the glue of the
-// natural language (csdfbmc.nl_glue).
-func glueOf(l *core.Language) csdfbmc.GlueCommand {
-	if l.Name == csdfbmc.GluePython.Language {
-		return csdfbmc.GlueCommand{EvaluatorModule: csdfbmc.GluePython.Module}
-	}
-	return csdfbmc.GlueCommand{EvaluatorModule: "csdfbmc.nl_glue " + l.Name}
-}
-
 // decorate is the diagram at path decorated in lang, its local diagrams
-// decorated under includes, as render.sh decorates one by csdfdecorate.
+// decorated under includes, as csdfdecorate decorates one, the markers of
+// each language read through the glue the binary carries of it
+// (csdfbmc.BundledGlueOf).
 func decorate(path, lang, includes string) ([]byte, error) {
 	src, err := pngsrc.ReadFile(path)
 	if err != nil {
@@ -108,7 +100,7 @@ func decorate(path, lang, includes string) ([]byte, error) {
 		return nil, fmt.Errorf("no words for language %q", lang)
 	}
 	var out string
-	err = csdfbmc.WithSpellingBy(glueOf, os.Getenv, os.Stderr, func(lift coreio.Lift, spell core.Spell) error {
+	err = csdfbmc.WithSpellingBy(csdfbmc.BundledGlueOf, os.Getenv, os.Stderr, func(lift coreio.Lift, spell core.Spell) error {
 		var err error
 		out, err = csdfdecorate.File(src, filepath.Dir(path), includes, lift, w, spell, csdfdecorate.WriteFile)
 		return err
