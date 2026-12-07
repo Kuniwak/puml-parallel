@@ -29,24 +29,53 @@ type Go interface {
 	Run(dir string, env []string, args ...string) ([]byte, error)
 }
 
-// ExecGo is the Go that runs the go command on the PATH in Environ, the
-// environment it is given, as os.Environ gives one.
+// ExecGo is the Go that runs the go command on the PATH of Environ, the
+// environment it is given, as os.Environ gives one, in that environment
+// and no other: an environment without a PATH has no go command.
 type ExecGo struct{ Environ []string }
 
 func (g ExecGo) Run(dir string, env []string, args ...string) ([]byte, error) {
-	bin, err := exec.LookPath("go")
+	bin, err := g.lookGo()
 	if err != nil {
-		return nil, ErrNoGo
+		return nil, err
 	}
 	cmd := exec.Command(bin, args...)
 	cmd.Dir = dir
 	cmd.Env = append(slices.Clone(g.Environ), env...)
+	if cmd.Env == nil {
+		cmd.Env = []string{}
+	}
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &stdout, &stderr
 	if err := cmd.Run(); err != nil {
 		return nil, fmt.Errorf("go %s failed: %w: %s", strings.Join(args, " "), err, strings.TrimSpace(stderr.String()))
 	}
 	return stdout.Bytes(), nil
+}
+
+// lookGo is the go command in the first directory of the PATH of
+// g.Environ holding one.
+func (g ExecGo) lookGo() (string, error) {
+	for _, dir := range filepath.SplitList(environValue(g.Environ, "PATH")) {
+		if dir == "" {
+			continue
+		}
+		if bin, err := exec.LookPath(filepath.Join(dir, "go")); err == nil {
+			return bin, nil
+		}
+	}
+	return "", ErrNoGo
+}
+
+// environValue is the value environ gives key, the last when it gives
+// several, as the process it starts reads it; "" when it gives none.
+func environValue(environ []string, key string) string {
+	for i := len(environ) - 1; i >= 0; i-- {
+		if v, ok := strings.CutPrefix(environ[i], key+"="); ok {
+			return v
+		}
+	}
+	return ""
 }
 
 // Module is the main module of a binary: its path and version.

@@ -5,6 +5,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -223,7 +224,7 @@ func TestExecGoRunsGoInItsEnvironment(t *testing.T) {
 	if _, err := exec.LookPath("go"); err != nil {
 		t.Skip("no go command on the PATH")
 	}
-	g := ExecGo{Environ: []string{"HOME=" + t.TempDir(), "GOFLAGS=-mod=mod"}}
+	g := ExecGo{Environ: []string{"PATH=" + os.Getenv("PATH"), "HOME=" + t.TempDir(), "GOFLAGS=-mod=mod"}}
 
 	// Execute
 	out, err := g.Run(t.TempDir(), []string{"GOWORK=off"}, "env", "GOFLAGS")
@@ -232,4 +233,44 @@ func TestExecGoRunsGoInItsEnvironment(t *testing.T) {
 	if err != nil || strings.TrimSpace(string(out)) != "-mod=mod" {
 		t.Errorf("go env GOFLAGS = %q, %v; want -mod=mod", out, err)
 	}
+}
+
+func TestExecGoRunsTheGoOnThePathOfItsEnvironment(t *testing.T) {
+	// Setup
+	if runtime.GOOS == "windows" {
+		t.Skip("the go command here is a shell script")
+	}
+	g := ExecGo{Environ: []string{"PATH=" + scriptGo(t, "echo from-environ")}}
+
+	// Execute
+	out, err := g.Run(t.TempDir(), nil, "version")
+
+	// Assert
+	if err != nil || strings.TrimSpace(string(out)) != "from-environ" {
+		t.Errorf("go version = %q, %v; want the go on the PATH of the environment", out, err)
+	}
+}
+
+func TestExecGoOfAnEnvironmentWithoutAPathFindsNoGo(t *testing.T) {
+	// Setup
+	g := ExecGo{}
+
+	// Execute
+	_, err := g.Run(t.TempDir(), nil, "version")
+
+	// Assert
+	if !errors.Is(err, ErrNoGo) {
+		t.Errorf("error = %v, want ErrNoGo", err)
+	}
+}
+
+// scriptGo is a directory holding a go command, a shell script running
+// body.
+func scriptGo(t *testing.T, body string) string {
+	t.Helper()
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "go"), []byte("#!/bin/sh\n"+body+"\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	return dir
 }

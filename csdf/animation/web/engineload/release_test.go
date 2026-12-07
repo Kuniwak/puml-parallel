@@ -6,6 +6,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -53,4 +54,21 @@ func TestOfWithoutAWorkingDirectoryFailsToBuild(t *testing.T) {
 // gone.
 func noWorkingDirectory() (string, error) {
 	return "", errors.New("getwd: no such file or directory")
+}
+
+func TestOfBuildsAnEngineByTheGoOfTheEnvironmentGiven(t *testing.T) {
+	// Setup
+	if runtime.GOOS == "windows" {
+		t.Skip("the go command here is a shell script")
+	}
+	ran := filepath.Join(t.TempDir(), "ran")
+	environ := []string{"PATH=" + scriptGo(t, "echo \"$@\" >> '"+ran+"'; exit 1")}
+
+	// Execute
+	_, _ = Of("", environ, os.Getwd, dircache.None[web.Engine])()
+
+	// Assert
+	if b, err := os.ReadFile(ran); err != nil || len(b) == 0 {
+		t.Errorf("the go of the environment given did not run: %v", err)
+	}
 }
