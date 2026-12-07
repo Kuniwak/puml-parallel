@@ -59,7 +59,7 @@ Options:
 			flags.PrintDefaults()
 			fmt.Fprintf(w, `
 Examples:
-  $ csdflivelockfree -target isabelle -prover '%s defs.thy' a.puml
+  $ csdflivelockfree -target isabelle -prover 'isabelle=%s defs.thy' a.puml
 `, Name)
 		}
 		opts, err := tools.ParseDefsOptions(flags, args)
