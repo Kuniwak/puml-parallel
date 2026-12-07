@@ -70,17 +70,27 @@ test("the path to the current entry is the file csdfrepl -replay walks", async (
   });
 });
 
-test("going back jumps to the entry before, which the path then ends at", async () => {
-  const { session } = await opened();
-  await session.enterValues(['["cola"]']);
-  await session.choose(transition(session, "insert?coin"));
-  await session.enterValues(['["cola"]', '["c1"]']);
-  await session.goBack();
-  assert.equal(session.state.view!.state!.state_id, "vmIdle");
-  assert.deepEqual(session.chainOf(session.state.current), [2]);
-  assert.equal(session.originOf(session.state.current), 0);
-  assert.equal(session.canGoToStart(), false);
-});
+// When going back is asked: after the values of the step are taken.
+for (const [when, enter] of [
+  ["after the values of the step are taken", async (session: Session, texts: string[]) => { await session.enterValues(texts); }],
+] as [string, (session: Session, texts: string[]) => Promise<void>][]) {
+  test("going back " + when + " jumps to the entry before, which the path then ends at", async () => {
+    // Setup
+    const { session } = await opened();
+    await session.enterValues(['["cola"]']);
+    await session.choose(transition(session, "insert?coin"));
+
+    // Execute
+    await enter(session, ['["cola"]', '["c1"]']);
+    await session.goBack();
+
+    // Assert
+    assert.equal(session.state.view!.state!.state_id, "vmIdle");
+    assert.deepEqual(session.chainOf(session.state.current), [2]);
+    assert.equal(session.originOf(session.state.current), 0);
+    assert.equal(session.canGoToStart(), false);
+  });
+}
 
 test("values the engine refuses are kept as the error, told as a change", async () => {
   const { session, told } = await opened();
