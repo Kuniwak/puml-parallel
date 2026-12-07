@@ -84,7 +84,7 @@ func Plain(tree *SyntaxTree) (*Diagram, error) {
 			d.Edges = append(d.Edges, PlainEdge(e))
 		case *EndEdgeSyntax:
 			ends = append(ends, e)
-			d.EndEdges = append(d.EndEdges, EndEdge{Src: StateID(e.Src), Guard: e.Guard(), Line: e.Line})
+			d.EndEdges = append(d.EndEdges, EndEdge{Src: StateID(e.Src), Line: e.Line})
 		case *NoteSyntax:
 			if err := plainNote(d, e, r); err != nil {
 				return nil, err
@@ -96,6 +96,10 @@ func Plain(tree *SyntaxTree) (*Diagram, error) {
 	}
 	srcs := core.Sources(d.Edges, Edge.Source)
 	for _, e := range ends {
+		if len(e.Segments) > 0 {
+			err := &core.EndGuardError{End: atLine(core.EndName(e.Src), e.Line), State: e.Src}
+			return nil, r.refuse(e, e.Pos, "%w", err)
+		}
 		if err := endEdgeAlone(d, srcs, e, r); err != nil {
 			return nil, err
 		}
@@ -119,9 +123,13 @@ func endEdgeAlone(d *Diagram, srcs []string, e *EndEdgeSyntax, r refuser) error 
 		return nil
 	}
 	o := d.Edges[i]
-	err := &core.EndBesideError{End: fmt.Sprintf("the end edge from %s at line %d", e.Src, e.Line), Edge: fmt.Sprintf("%s at line %d", o.Name(), o.Line)}
+	err := &core.EndBesideError{End: atLine(core.EndName(e.Src), e.Line), Edge: atLine(o.Name(), o.Line)}
 	return r.refuse(e, e.Pos, "%w", err)
 }
+
+// atLine is the element name written on line, as csdf.Plain's refusals
+// name it.
+func atLine(name string, line int) string { return fmt.Sprintf("%s at line %d", name, line) }
 
 // refuser refuses an element of a diagram, global when the diagram holds
 // promotion directives.

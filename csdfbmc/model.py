@@ -424,7 +424,6 @@ class Edge:
 @dataclass(frozen=True)
 class End:
     src: str
-    guard: tuple
     line: int
 
 
@@ -658,7 +657,7 @@ class Diagram:
             fields = tuple((f["dir"], f["name"]) for f in (_fields(f, "a field", ("dir", "name")) for f in e["fields"]))
             edges.append(Edge(src=e["src"], dst=e["dst"], name=e["channel"], fields=fields, event=e["label"],
                               guard=formula_of(e["guard"]), post=formula_of(e["post"]), line=e["line"]))
-        ends = [End(x["src"], formula_of(x["guard"]), x["line"]) for x in (_fields(x, "an end edge", ("src", "guard", "line")) for x in d["ends"])]
+        ends = [End(x["src"], x["line"]) for x in (_fields(x, "an end edge", ("src", "line")) for x in d["ends"])]
         for e in edges:
             names = [n for _, n in e.fields]
             repeated = next((n for i, n in enumerate(names) if n in names[:i]), None)
@@ -684,8 +683,6 @@ class Diagram:
         for e in edges:
             for c in (e.guard, e.post):
                 _check_at(c, families, f"{e.src} --> {e.dst} : {e.event}")
-        for x in ends:
-            _check_at(x.guard, families, f"the end edge from {x.src}")
         return cls(name=d["name"], states=list(d["states"]), labels=dict(d["labels"]),
                    vars=vars_, start=d["init"], start_post=start_post,
                    edges=edges, ends=ends, assumptions=[_fields(a, "an assume note", ("id", "text")) for a in d["assumes"]],
@@ -727,7 +724,7 @@ class Diagram:
         each with the number of its arguments. One name has one arity: a
         function applied with two, or named like an atom's function of
         other arguments, is refused."""
-        clauses = [self.start_post] + [c for e in self.edges for c in (e.guard, e.post)] + [x.guard for x in self.ends]
+        clauses = [self.start_post] + [c for e in self.edges for c in (e.guard, e.post)]
         arity = {a.function: len(a.args) for a, _, _ in self.atoms()}
         applied: dict[str, int] = {}
         for t in (t for clause in clauses for t in terms(clause) if isinstance(t, App)):
@@ -739,8 +736,8 @@ class Diagram:
         return applied
 
     def atoms(self) -> list[tuple[Atom, Edge | None, str]]:
-        """Every atom of the diagram, with its edge (None for the start and
-        end edges) and the role of its clause, guard or post."""
+        """Every atom of the diagram, with its edge (None for the start edge)
+        and the role of its clause, guard or post."""
         out = []
 
         def walk(fs, edge, role):
@@ -753,6 +750,4 @@ class Diagram:
         for e in self.edges:
             walk(e.guard, e, "guard")
             walk(e.post, e, "post")
-        for e in self.ends:
-            walk(e.guard, None, "guard")
         return out

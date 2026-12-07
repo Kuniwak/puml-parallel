@@ -100,7 +100,7 @@ state "b" as b
 b : m ; K ⇸ V
 [*] --> a : @empty(m')
 a --> b : put?k?v ; @notin(k, m) ; @update(m', m, k, v)
-b --> [*] : 片付いている
+b --> [*]
 note as channels
   channel put : K.V
 end note
@@ -118,7 +118,7 @@ end note
 						{Src: "a", Dst: "b", Event: core.Event{Channel: "put", Fields: []core.Field{{Name: "k"}, {Name: "v"}}},
 							Guard: mustParse(t, "@notin(k, m)"), Post: mustParse(t, "@update(m', m, k, v)")},
 					},
-					Ends: []core.End{{Src: "b", Guard: mustParse(t, "片付いている")}},
+					Ends: []core.End{{Src: "b"}},
 				}
 			},
 		},
@@ -233,17 +233,6 @@ s : n ; N
 @enduml
 `,
 			want: "@exists binds n, which is a state variable of s; give it another name",
-		},
-		{
-			name: "an ∃ binding a state variable on the end edge",
-			source: `@startuml
-state "s" as s
-s : n ; N
-[*] --> s : @eq(n', 0)
-s --> [*] : @exists(n : N) (@eq(n, 0))
-@enduml
-`,
-			want: "the end edge from s: @exists binds n, which is a state variable of s; give it another name",
 		},
 		{
 			name: "an edge whose ∃ binds a field, named by its line and event",

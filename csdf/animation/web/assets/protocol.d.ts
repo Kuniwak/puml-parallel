@@ -61,7 +61,7 @@ interface View {
   mode: "values" | "command" | "ended";
   state?: EngineState;
   transitions?: Transition[];
-  ends?: { index: number; guard: string; guard_lines?: string[] }[];
+  ends?: { index: number }[];
   pending?: Pending;
   families?: FamilyView[];
 }

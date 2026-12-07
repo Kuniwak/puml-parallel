@@ -119,11 +119,11 @@ class RandomWalkTest(unittest.TestCase):
 
     def test_the_progress_counts_no_bound_reached_as_a_finding(self):
         from csdfbmc.checks import NO_CODE, Checks
-        from csdfbmc.tests.fixture import atom, bound, builtin, end, exists
+        from csdfbmc.tests.fixture import atom, bound, builtin, edge, end, exists
         from csdfbmc.values import sample
         from csdfbmc.tests.test_explore import OPENING
         # Setup
-        d = dict(OPENING, edges=OPENING["edges"][:2], ends=[end("r", guard=[exists("k", builtin("notin", bound(0), "m"), atom("${} == 'b'", bound(0)))])])
+        d = dict(OPENING, edges=OPENING["edges"][:2] + [edge("r", "s", "tau", guard=[exists("k", builtin("notin", bound(0), "m"), atom("${} == 'b'", bound(0)))])], ends=[end("s")])
         updates = []
 
         # Execute

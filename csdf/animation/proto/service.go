@@ -427,7 +427,7 @@ func viewResponse(e *entry) Response {
 		view.State = &current
 		view.Families = familiesOf(sess.Diagram(), current)
 		view.Transitions = transitionsOf(sess, e.display)
-		view.Ends = endsOf(sess, e.display)
+		view.Ends = endsOf(sess)
 	}
 	return Response{OK: true, Session: e.id, Output: buf.String(), Data: mustData(view)}
 }
@@ -519,14 +519,11 @@ func familiesOf(d *core.Diagram, state animation.State) []FamilyView {
 // kindNames are the names Move.Kind gives the kinds of a move.
 var kindNames = map[core.MoveKind]string{core.Stay: "stay", core.Creation: "creation", core.Deletion: "deletion"}
 
-// endsOf are the end edges sess offers, the lines of their guards as
-// display shows them.
-func endsOf(sess *animation.Session, display *animation.Display) []End {
-	current, _ := sess.Current()
-	ends := sess.Ends()
-	out := make([]End, len(ends))
-	for i, end := range ends {
-		out[i] = End{Index: i, Guard: animation.ClauseText(end.Guard), GuardLines: display.End(current.ID, i)}
+// endsOf are the end edges sess offers.
+func endsOf(sess *animation.Session) []End {
+	out := make([]End, len(sess.Ends()))
+	for i := range out {
+		out[i] = End{Index: i}
 	}
 	return out
 }

@@ -16,9 +16,6 @@ type Display struct {
 	// Edges are the clauses of the edges out of each state, in the order
 	// Outgoing gives them.
 	Edges map[string][]EdgeLines `json:"edges,omitempty"`
-	// Ends are the guards of the end edges out of each state, in the order
-	// EndsFrom gives them.
-	Ends map[string][][]string `json:"ends,omitempty"`
 }
 
 // EdgeLines are the clauses of an edge as Display shows them.
@@ -67,26 +64,12 @@ func DisplayOf(d *core.Diagram, spell core.Spell) (*Display, error) {
 			}
 			out.Edges[s] = append(out.Edges[s], EdgeLines{GuardLines: guard, PostFrame: post})
 		}
-		for _, end := range EndsFrom(d, s) {
-			guard, err := lines(end.Guard, core.RoleGuard, end.Line)
-			if err != nil {
-				return nil, err
-			}
-			if out.Ends == nil {
-				out.Ends = map[string][][]string{}
-			}
-			out.Ends[s] = append(out.Ends[s], guard)
-		}
 	}
 	return out, nil
 }
 
 // Edge is the lines of the i-th edge out of state, as Outgoing numbers it.
 func (d *Display) Edge(state string, i int) EdgeLines { return d.Edges[state][i] }
-
-// End is the lines of the guard of the i-th end edge out of state, as
-// EndsFrom numbers it.
-func (d *Display) End(state string, i int) []string { return d.Ends[state][i] }
 
 // Pending is the lines of the guard and the frame of the post of the edge p
 // follows: no guard and the start edge's post when it follows none.

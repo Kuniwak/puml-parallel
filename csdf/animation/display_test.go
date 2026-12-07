@@ -20,7 +20,7 @@ b : x ; Nat
 [*] --> a : @eq(x', 0) ∧ @eq(y', 0)
 a --> a : t ; @ne(x, 1) ; @eq(x', 1) ∧ @eq(y', y)
 a --> b : u ; ; @eq(x', x)
-b --> [*] : @eq(x, 1) ∧ @ne(x, 2)
+b --> [*]
 @enduml
 `
 
@@ -53,7 +53,6 @@ func TestDisplayOfShouldWriteEachClauseBackAConjunctToALineItsFrameReadFromTheLi
 				{PostFrame: Frame{Unchanged: []string{"x"}}},
 			},
 		},
-		Ends: map[string][][]string{"b": {{"@EQ(X, 1)", "@NE(X, 2)"}}},
 	}
 	if diff := cmp.Diff(want, got); diff != "" {
 		t.Errorf("DisplayOf() mismatch (-want +got):\n%s", diff)
@@ -68,7 +67,6 @@ func TestDisplayOfShouldNameTheLineOfAClauseItCannotWriteBack(t *testing.T) {
 		"a post":                {refused: "@eq(x', 1)", line: "line 8"},
 		"a guard":               {refused: "@ne(x, 1)", line: "line 8"},
 		"the start edge's post": {refused: "@eq(x', 0)", line: "line 7"},
-		"an end edge's guard":   {refused: "@ne(x, 2)", line: "line 10"},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {

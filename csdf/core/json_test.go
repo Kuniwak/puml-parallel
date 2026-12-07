@@ -204,20 +204,12 @@ func jsonDiagrams(t *testing.T) map[string]struct {
 "init": "s0", "init_post": [{"kind": "exists", "type": "N", "body": [{"kind": "builtin", "op": "eq", "args": [{"kind": "free", "name": "n", "primed": true}, {"kind": "bound", "index": 0}]}]}], "init_line": 0,
 "edges": [], "ends": [], "assumes": [], "families": []}`,
 		},
-		"an end edge with a guard that reads nothing": {
+		"an end edge": {
 			d: &Diagram{States: []string{"s0"}, Vars: map[string][]string{}, Init: "s0", InitPost: clause.And{},
-				Ends: []End{{Src: "s0", Guard: mustParse(t, "True")}}},
+				Ends: []End{{Src: "s0", Line: 7}}},
 			want: `{"version": 4, "name": "", "states": ["s0"], "labels": {}, "vars": {"s0": []}, "channels": {},
 "init": "s0", "init_post": [], "init_line": 0, "edges": [],
-"ends": [{"src": "s0", "guard": [{"kind": "atom", "pieces": ["True"], "holes": [], "args": [], "text": ["True"], "primed": [], "function": "True"}], "line": 0}],
-"assumes": [], "families": []}`,
-		},
-		"an end edge with a guard": {
-			d: &Diagram{States: []string{"s0"}, Vars: map[string][]string{"s0": {"n"}}, Types: map[string]types.Type{"n": types.Named("N")}, Init: "s0", InitPost: clause.And{},
-				Ends: []End{{Src: "s0", Guard: mustParse(t, "$n == 0"), Line: 7}}},
-			want: `{"version": 4, "name": "", "states": ["s0"], "labels": {}, "vars": {"s0": [{"name": "n", "type": "N"}]}, "channels": {},
-"init": "s0", "init_post": [], "init_line": 0, "edges": [],
-"ends": [{"src": "s0", "guard": [{"kind": "atom", "pieces": ["", " == 0"], "holes": [0], "args": [{"kind": "free", "name": "n"}], "text": ["", " == 0"], "primed": [false], "function": "$_0 == 0"}], "line": 7}],
+"ends": [{"src": "s0", "line": 7}],
 "assumes": [], "families": []}`,
 		},
 		"a promoted diagram with the local states of its family": {
@@ -238,12 +230,12 @@ func jsonDiagrams(t *testing.T) map[string]struct {
 		},
 		"an @at over several states of a family": {
 			d: &Diagram{States: []string{"G"}, Vars: map[string][]string{"G": {"m", "x"}}, Types: map[string]types.Type{"m": types.MapOf(types.Named("K"), types.Named("Member")), "x": types.Named("K")}, Init: "G", InitPost: clause.And{},
-				Ends:     []End{{Src: "G", Guard: mustParse(t, "@at(m[x], open, shut)")}},
+				Edges:    []Edge{{Src: "G", Dst: "G", Event: Event{Channel: "c"}, Guard: mustParse(t, "@at(m[x], open, shut)"), Post: clause.And{}}},
 				Families: []FamilyStates{{Map: "m", Key: "k", KeyType: types.Named("K"), Init: "none", States: []string{"none", "open", "shut"}, Vars: map[string][]string{}, Types: map[string]types.Type{}}}},
 			want: `{"version": 4, "name": "", "states": ["G"], "labels": {}, "vars": {"G": [{"name": "m", "type": "K ⇸ Member"}, {"name": "x", "type": "K"}]}, "channels": {},
-"init": "G", "init_post": [], "init_line": 0, "edges": [],
-"ends": [{"src": "G", "guard": [{"kind": "builtin", "op": "at", "args": [{"kind": "index", "map": {"kind": "free", "name": "m"}, "key": {"kind": "free", "name": "x"}}], "states": ["open", "shut"]}], "line": 0}],
-"assumes": [],
+"init": "G", "init_post": [], "init_line": 0,
+"edges": [{"src": "G", "dst": "G", "channel": "c", "fields": [], "label": "c", "guard": [{"kind": "builtin", "op": "at", "args": [{"kind": "index", "map": {"kind": "free", "name": "m"}, "key": {"kind": "free", "name": "x"}}], "states": ["open", "shut"]}], "post": [], "line": 0}],
+"ends": [], "assumes": [],
 "families": [{"map": "m", "key": "k", "key_type": "K", "init": "none", "states": ["none", "open", "shut"], "vars": {"none": [], "open": [], "shut": []}}]}`,
 		},
 		"labels only of the states labelled apart from their IDs": {
@@ -367,27 +359,23 @@ func TestMarshalDiagramRefusesADiagramThatIsNotWellFormed(t *testing.T) {
 			d:    &Diagram{States: []string{"s0"}, Vars: map[string][]string{"s0": {"n"}}, Init: "s0", InitPost: mustParse(t, "@eq(n', m)")},
 			want: "the start edge: the post reads m, which is no state variable before the start, no field of the event and bound by no ∃",
 		},
-		"an end guard reading a name its state does not hold": {
-			d:    &Diagram{States: []string{"s0"}, Init: "s0", Ends: []End{{Src: "s0", Guard: mustParse(t, "@eq(z, 0)")}}},
-			want: "the end edge from s0: the guard reads z, which is no state variable of s0, no field of the event and bound by no ∃",
-		},
 		"an @at in a guard at no state of its family": {
 			d: &Diagram{States: []string{"s0"}, Vars: map[string][]string{"s0": {"m", "k"}}, Init: "s0", InitPost: clause.And{},
-				Ends:     []End{{Src: "s0", Guard: mustParse(t, "@at(m[k], gone)")}},
+				Edges:    []Edge{{Src: "s0", Dst: "s0", Event: Event{Channel: "c"}, Guard: mustParse(t, "@at(m[k], gone)")}},
 				Families: []FamilyStates{{Map: "m", Key: "k", Init: "none", States: []string{"none", "open"}}}},
-			want: "the end edge from s0: @at(m[…], gone), but gone is no state of the family of m",
+			want: "s0 --> s0 : c: @at(m[…], gone), but gone is no state of the family of m",
 		},
 		"an @at over several states, one of them no state of its family": {
 			d: &Diagram{States: []string{"s0"}, Vars: map[string][]string{"s0": {"m", "k"}}, Init: "s0", InitPost: clause.And{},
-				Ends:     []End{{Src: "s0", Guard: mustParse(t, "@at(m[k], open, gone)")}},
+				Edges:    []Edge{{Src: "s0", Dst: "s0", Event: Event{Channel: "c"}, Guard: mustParse(t, "@at(m[k], open, gone)")}},
 				Families: []FamilyStates{{Map: "m", Key: "k", Init: "none", States: []string{"none", "open"}}}},
-			want: "the end edge from s0: @at(m[…], open, gone), but gone is no state of the family of m",
+			want: "s0 --> s0 : c: @at(m[…], open, gone), but gone is no state of the family of m",
 		},
 		"an @at over several states, one of them the start state of its family": {
 			d: &Diagram{States: []string{"s0"}, Vars: map[string][]string{"s0": {"m", "k"}}, Init: "s0", InitPost: clause.And{},
-				Ends:     []End{{Src: "s0", Guard: mustParse(t, "@at(m[k], open, none)")}},
+				Edges:    []Edge{{Src: "s0", Dst: "s0", Event: Event{Channel: "c"}, Guard: mustParse(t, "@at(m[k], open, none)")}},
 				Families: []FamilyStates{{Map: "m", Key: "k", Init: "none", States: []string{"none", "open"}}}},
-			want: "the end edge from s0: none is the start state of the family of m, which is absence; say @notin",
+			want: "s0 --> s0 : c: none is the start state of the family of m, which is absence; say @notin",
 		},
 	}
 	for name, tt := range tests {
@@ -461,6 +449,12 @@ func TestUnmarshalDiagramRefuses(t *testing.T) {
 		"an end edge from a state with another edge out": {
 			edit: func(v map[string]any) { v["ends"].([]any)[0].(map[string]any)["src"] = "s0" },
 			want: "the end edge from s0 leaves a state with another edge out, s0 --> s0 : c",
+		},
+		"a guard on an end edge": {
+			edit: func(v map[string]any) {
+				v["ends"].([]any)[0].(map[string]any)["guard"] = v["edges"].([]any)[0].(map[string]any)["guard"]
+			},
+			want: `unknown field "guard"`,
 		},
 		"another version": {
 			edit: func(v map[string]any) { v["version"] = 1 },

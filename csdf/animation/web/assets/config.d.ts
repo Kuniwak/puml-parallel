@@ -66,7 +66,6 @@ interface IndexedLocalEdge {
 interface Prose {
   init_post: Spelled;
   edges?: Record<string, ProseClauses[]>;
-  ends?: Record<string, Spelled[]>;
   and: string;
 }
 

@@ -288,11 +288,7 @@ func (w *walk) run() (*report.Result, error) {
 			}
 		}
 		if len(nexts) == 0 {
-			ends, err := w.canEnd(s)
-			if err != nil {
-				return nil, err
-			}
-			if !ends {
+			if !w.canEnd(s) {
 				witness, err := w.boundWitness(s)
 				if err != nil {
 					return nil, err
@@ -588,8 +584,8 @@ func (w *walk) successorValues(post []formula, before map[string]*value.Value, d
 }
 
 // boundWitness is, for the state s with no way out, the first step the
-// values beyond the samples enable, as taken, or "the end edge" when they
-// enable it: the bound ends s, not the diagram. Empty when they enable
+// values beyond the samples enable, as taken: the bound ends s, not the
+// diagram. Empty when they enable
 // nothing, and s is a deadlock. No state is added for them.
 func (w *walk) boundWitness(s value.State) (string, error) {
 	if !w.types.hasSamples() {
@@ -597,13 +593,6 @@ func (w *walk) boundWitness(s value.State) (string, error) {
 	}
 	if w.wider == nil {
 		w.wider = walkOver(w.m, w.checks, w.side, Options{MaxStates: w.max, Env: w.env}, typeSet{types: w.checks.Types, wide: true}, w.leftOut)
-	}
-	ends, err := w.wider.canEnd(s)
-	if err != nil {
-		return "", err
-	}
-	if ends {
-		return "the end edge", nil
 	}
 	sid, _, _ := w.parts(s)
 	for _, i := range w.m.out[sid] {
@@ -618,16 +607,9 @@ func (w *walk) boundWitness(s value.State) (string, error) {
 	return "", nil
 }
 
-func (w *walk) canEnd(s value.State) (bool, error) {
-	sid, vars, _ := w.parts(s)
-	for _, e := range w.m.ends {
-		if e.src != sid {
-			continue
-		}
-		ok, err := w.ev.holds(e.guard, scope{before: w.before(sid, vars, nil)})
-		if err != nil || ok {
-			return ok, err
-		}
-	}
-	return false, nil
+// canEnd is whether s is in a state with an end edge, which has no guard
+// and is always taken.
+func (w *walk) canEnd(s value.State) bool {
+	sid, _, _ := w.parts(s)
+	return slices.ContainsFunc(w.m.ends, func(e end) bool { return e.src == sid })
 }

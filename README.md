@@ -125,7 +125,7 @@ with its `channel`, its `fields` (each a `dir`, `?` or `!`, and a `name`), its
 made of local edges, their `origins`, each the `file` the `!include` of its
 family names, as written, and its `line` there, in the order of the local
 diagrams' moves (left out for any other edge); the end edges `ends`,
-each with its `src`, its `guard` and its `line`; the assume notes
+each with its `src` and its `line`, and no guard (docs/CLAUSE_DESIGN.md); the assume notes
 `assumes`; and `families`, the family of each map: the `map`, its `key` (the
 ID parameter of the promote directive) and `key_type` (the type of the IDs,
 which keys the map), the local `states` in order, the local
@@ -134,7 +134,7 @@ state with their types, the fields an instance there holds (empty for a
 diagram no promotion made). A type is written as
 docs/SYNTAX.md writes it (`K ⇸ V` for a map type). Version 2 added `families`,
 version 3 the `key` of each and the declared types, and version 4 the
-`line` of each end edge; a reader refuses any
+`line` of each end edge, with no `guard`; a reader refuses any
 other version, so a JSON written by an older release is written again. A clause is a list of its conjuncts, each a tagged union with a
 `kind`: an `atom`, its text as it holds it (`pieces`), the argument each hole
 reads (`holes`) and the terms they stand for (`args`); a `builtin`, its `op`
@@ -1570,14 +1570,13 @@ the columns, as the TSV does; `result` is `goto` with `state`, `terminate` or
 `true`, `false`, `atom` (with `name`, `quoted` and `args`), `not`, `and`,
 `or`, `implies` (with `operands`), `exists` or `forall` (with `vars` and
 `operands`). Whether an atom is a guard or a postcondition is told by what it
-is applied to: a guard reads two variables, or one for an end edge, and a
-postcondition three. The lists of the table, of a row and of a cell are
-lists, never `null`, even when empty; in a tree, a field its `op` has no use
-for is absent, and so are the `args` of an atom applied to nothing and a
-`quoted` that is false. Columns are told apart by `kind`, so no event clashes
-with one, and `-expr-mode` does not apply. The encoding carries no version of
-its own: like the rest of the output, it is that of the `csdftranstable`
-release, as `-version` prints it.
+is applied to: a guard reads two variables and a postcondition three. The
+lists of the table, of a row and of a cell are lists, never `null`, even when
+empty; in a tree, a field its `op` has no use for is absent, and so are the
+`args` of an atom applied to nothing and a `quoted` that is false. Columns
+are told apart by `kind`, so no event clashes with one, and `-expr-mode` does
+not apply. The encoding carries no version of its own: like the rest of the
+output, it is that of the `csdftranstable` release, as `-version` prints it.
 
 The table rests on one premise: every postcondition admits some values after
 its step, whatever the parameters and the values before. Under it an edge is
@@ -1693,27 +1692,26 @@ by the index of its first edge alone, and covers every edge of the group: the
 
 ## Finding witnesses
 
-The program of a model `csdfiremit` writes (see
-[Bounded model checking](#bounded-model-checking)) finds, with
-`--witness DIR`, a shortest trace covering each edge and each end of the
-diagram, the candidates of `csdfcoverselect`. It explores the model
-breadth first within `--max-states`, with `--jobs` as for the report, and
-keeps for each edge the trace that first takes it and for each state with
-an end edge the trace that first reaches it, holding the end's guard, by a
-visible event last (or none): shortest in steps, ties broken by the order
-of exploration, alike with any `--jobs`. A witness of a `tau` edge goes on
-to the visible event that first follows it after `tau` steps alone, since
-`csdfircover traces` counts no step after a trace's last event, nor an end
-reached by `tau` steps after it. It writes them under DIR, new or empty, as
-trace TSVs of the column `event`: `start.tsv`, the empty trace,
-`edge-I.tsv` for the edge of index I of the IR and `end-S.tsv` for the end
-at the state S, and prints their paths as a TSV of the column `path`,
-which `csdfircover traces` reads by `-traces -`. An event is written as
-`csdftracechk` reads it, `channel?v!w`, with the value of each field; a
-value an event cannot hold, holding `?` or `!`, is refused with exit
-status 2. An edge no explored state takes, a `tau` edge no visible event
-follows and an end reached by `tau` steps only are warned of on stderr,
-the exit status still 0.
+The program of a model `csdfiremit` writes (see [Bounded model
+checking](#bounded-model-checking)) finds, with `--witness DIR`, a shortest
+trace covering each edge and each end of the diagram, the candidates of
+`csdfcoverselect`. It explores the model breadth first within
+`--max-states`, with `--jobs` as for the report, and keeps for each edge
+the trace that first takes it and for each state with an end edge the trace
+that first reaches it, by a visible event last (or none): shortest in
+steps, ties broken by the order of exploration, alike with any `--jobs`. A
+witness of a `tau` edge goes on to the visible event that first follows it
+after `tau` steps alone, since `csdfircover traces` counts no step after a
+trace's last event, nor an end reached by `tau` steps after it. It writes
+them under DIR, new or empty, as trace TSVs of the column `event`:
+`start.tsv`, the empty trace, `edge-I.tsv` for the edge of index I of the
+IR and `end-S.tsv` for the end at the state S, and prints their paths as a
+TSV of the column `path`, which `csdfircover traces` reads by `-traces -`.
+An event is written as `csdftracechk` reads it, `channel?v!w`, with the
+value of each field; a value an event cannot hold, holding `?` or `!`, is
+refused with exit status 2. An edge no explored state takes, a `tau` edge
+no visible event follows and an end reached by `tau` steps only are warned
+of on stderr, the exit status still 0.
 
 ```console
 $ ./model/check --witness w --max-states 100000 | csdfircover traces d.json -traces - \
@@ -1768,7 +1766,7 @@ refusal (the choice over the empty set is `STOP`). The successor is a replicated
 choice over the values after it that the event, the guard and the post admit, since the
 diagram — not the environment — picks one. A `tau` edge becomes a prefix on the reserved
 event `HTau`, hidden once at the outermost level, which is what produces instability and,
-on an infinite `tau` run, divergence. An end edge becomes `IF <guard> THEN SKIP ELSE STOP`.
+on an infinite `tau` run, divergence. An end edge becomes `SKIP`.
 The start edge becomes the replicated internal choice over the initial valuations its post
 admits; when it admits none that choice is over the empty set, which is `DIV` — a diagram
 that cannot start diverges. A diagram without state variables follows the same rule.
@@ -2126,39 +2124,37 @@ states apart by, so a total that grows without bound is cut by
 of its fields. `SYMMETRIC` lists the types whose values `--symmetry` may
 rename.
 
-The walk is breadth-first over (control state, valuation, ghosts) triples, up to
-`--max-states`. It reports every reachable state with no enabled transition and
-no end edge whose guard holds as a deadlock, with the trace that reached it,
-and every cycle of `tau` transitions among the reachable states as a tau
-cycle. With `--avoid EVENT` it also reports every cycle among the reachable
-states that never performs that event: under a fairness assumption written
-as a finite bound (a resend count in the types), such a cycle is a run that
-never gets to the event, which is the livelock the `assume` note was about.
-It also reports every (state, event) where the guard held but the post
-admitted no successor ("post admits no successor"), which counts for the
-exit status only as a deadlock it leaves. Findings of one shape are reported
-once, with their count and the shortest trace: deadlocks by control state
-and the event that led there, broken invariants by invariant and control
-state, cycles by the control states they run through, empty posts by event.
-`--all` lists every finding; `--first` stops the walk at the first deadlock
-or broken invariant (cycles need the whole space and are then not looked
-for).
+The walk is breadth-first over (control state, valuation, ghosts) triples, up
+to `--max-states`. It reports every reachable state with no enabled transition
+and no end edge as a deadlock, with the trace that reached it, and every cycle
+of `tau` transitions among the reachable states as a tau cycle. With `--avoid
+EVENT` it also reports every cycle among the reachable states that never
+performs that event: under a fairness assumption written as a finite bound (a
+resend count in the types), such a cycle is a run that never gets to the event,
+which is the livelock the `assume` note was about. It also reports every
+(state, event) where the guard held but the post admitted no successor ("post
+admits no successor"), which counts for the exit status only as a deadlock it
+leaves. Findings of one shape are reported once, with their count and the
+shortest trace: deadlocks by control state and the event that led there, broken
+invariants by invariant and control state, cycles by the control states they
+run through, empty posts by event. `--all` lists every finding; `--first` stops
+the walk at the first deadlock or broken invariant (cycles need the whole space
+and are then not looked for).
 
-A finite bound can end a run the diagram would go on with: once every ID of
-a finite type is used up, nothing is enabled, though a fresh ID would be.
-For a type given as a sample, a state with no enabled transition and no end
-edge whose guard holds is tried once more, with each sample extended by all
-its values `beyond` at once, and every type `record(…)`,
-`on_demand_record(…)` or `partial_map(…)` built of the sample built again of the wider one, so that a record whose
-field is of the sample also takes them. A type derived some other way, a
-comprehension over a sample say, is not widened. If an end edge or an edge
-is then enabled, the state is reported as `bound reached … (W is enabled by
-a value beyond a sample)`, W the witness: `the end edge`, or the first step
-enabled, as taken, with the value beyond it bound — `bound_reached` in
-`--json`, each with its `witness`, and a group of kind `bound_reached`. It
-is no finding, so it does not set the exit status. Otherwise it is a
-deadlock. The values are only tried: the walk adds no state for them, so
-the state count is the same.
+A finite bound can end a run the diagram would go on with: once every ID of a
+finite type is used up, nothing is enabled, though a fresh ID would be. For a
+type given as a sample, a state with no enabled transition and no end edge is
+tried once more, with each sample extended by all its values `beyond` at once,
+and every type `record(…)`, `on_demand_record(…)` or `partial_map(…)` built of
+the sample built again of the wider one, so that a record whose field is of the
+sample also takes them. A type derived some other way, a comprehension over a
+sample say, is not widened. If an edge is then enabled, the state is reported
+as `bound reached … (W is enabled by a value beyond a sample)`, W the witness:
+the first step enabled, as taken, with the value beyond it bound —
+`bound_reached` in `--json`, each with its `witness`, and a group of kind
+`bound_reached`. It is no finding, so it does not set the exit status.
+Otherwise it is a deadlock. The values are only tried: the walk adds no state
+for them, so the state count is the same.
 
 Only the values listed in `beyond` are tried, no other value outside the
 sample: with `sample([0, 1, 2, 3], beyond=[4])`, a state whose way out
@@ -2291,19 +2287,19 @@ bound reached ×19 at running after DONE; first after […] (SUBMIT(試行ID=t4,
 ```
 
 `--cone` walks fewer states and finds the same. It leaves out every state
-variable outside the cone of influence, which nothing that decides a step
-or a property reads: what a clause reads is its free names, the holes of its
-atoms and the terms of its builtins, so no glue is asked. A variable is kept
-when a guard or an end guard reads it, an invariant or a ghost update names
-it as a parameter, an event sends it, it is the map of a family, or a
-conjunct of a post reads it before the step; a copy `csdfbuiltin.Eq($x', $y)` that is the
-only conjunct of its post giving `x` a value reads `y` only if `x` is kept.
-A left-out variable is kept at one value, printed `{"left_out": true}` in
-`--json`, and the variables left out are listed (`cone of influence leaves
-out: …`, `left_out` in `--json`). `csdfrepl -replay` refuses a finding holding a
-value left out, since no value of the variable stands for it; run csdfirbmc
-without `--cone` to replay it. An invariant or a ghost update that takes
-any keyword is refused with `--cone`, since what it reads cannot be told.
+variable outside the cone of influence, which nothing that decides a step or a
+property reads: what a clause reads is its free names, the holes of its atoms
+and the terms of its builtins, so no glue is asked. A variable is kept when a
+guard reads it, an invariant or a ghost update names it as a parameter, an
+event sends it, it is the map of a family, or a conjunct of a post reads it
+before the step; a copy `csdfbuiltin.Eq($x', $y)` that is the only conjunct of
+its post giving `x` a value reads `y` only if `x` is kept. A left-out variable
+is kept at one value, printed `{"left_out": true}` in `--json`, and the
+variables left out are listed (`cone of influence leaves out: …`, `left_out` in
+`--json`). `csdfrepl -replay` refuses a finding holding a value left out, since
+no value of the variable stands for it; run csdfirbmc without `--cone` to
+replay it. An invariant or a ghost update that takes any keyword is refused
+with `--cone`, since what it reads cannot be told.
 
 `csdfircone` does the same ahead of the walk, as a pass over the diagram's
 JSON: it reads the diagram on its standard input and writes it without the
@@ -2906,14 +2902,14 @@ keeps the value the guard says it holds before; one neither given nor
 kept is refused, since nothing chooses its value. The stubs of an edge the
 expansion made, which has no line, are named after its channel.
 
-An end edge whose guard holds offers `Tick`, ✓, and the process returns
-once it happens, as `SKIP` does. Every parallel synchronises on ✓, whatever
-its set, and no hiding hides it, so a tree terminates once all its
-processes do, and the environment takes part in it too: it waits for the
-end with `env.Choose(Offer{Channel: Tick})`. In CSP a process may also
-terminate alone, by an internal step, and leave the others blocked on an
-event they share; the program never takes that step, but waits for every
-process to offer ✓ at once, which is a refinement of the CSP meaning.
+An end edge offers `Tick`, ✓, and the process returns once it happens, as
+`SKIP` does. Every parallel synchronises on ✓, whatever its set, and no
+hiding hides it, so a tree terminates once all its processes do, and the
+environment takes part in it too: it waits for the end with
+`env.Choose(Offer{Channel: Tick})`. In CSP a process may also terminate
+alone, by an internal step, and leave the others blocked on an event they
+share; the program never takes that step, but waits for every process to
+offer ✓ at once, which is a refinement of the CSP meaning.
 
 A field of a hidden channel that no process under the hiding is sure to
 fix, by sending it on every edge of the channel while it takes part in

@@ -12,10 +12,10 @@ import (
 )
 
 // Canonical is d with its states ordered by ID and its edges by source,
-// event, destination, guard and post, and its end edges by source and
-// guard, as Write writes them: the order the
-// tools before csdf/core printed in, so that what a tool prints depends on
-// the diagram and not on how it was built. Order means nothing to a
+// event, destination, guard and post, and its end edges by source, as
+// Write writes them: the order the tools before csdf/core printed in, so
+// that what a tool prints depends on the diagram and not on how it was
+// built. Order means nothing to a
 // diagram, so this changes only how it reads.
 func Canonical(d *core.Diagram) (*core.Diagram, error) {
 	type keyed struct {
@@ -42,12 +42,8 @@ func Canonical(d *core.Diagram) (*core.Diagram, error) {
 		}
 		return 0
 	})
-	ends, err := canonicalEnds(d.Ends)
-	if err != nil {
-		return nil, fmt.Errorf("coreio.Canonical: %w", err)
-	}
 	out := *d
-	out.Ends = ends
+	out.Ends = canonicalEnds(d.Ends)
 	out.States = slices.Sorted(slices.Values(d.States))
 	out.Edges = make([]core.Edge, len(edges))
 	for i, k := range edges {
@@ -56,31 +52,14 @@ func Canonical(d *core.Diagram) (*core.Diagram, error) {
 	return &out, nil
 }
 
-// canonicalEnds is ends ordered by source, then guard.
-func canonicalEnds(ends []core.End) ([]core.End, error) {
+// canonicalEnds is ends ordered by source.
+func canonicalEnds(ends []core.End) []core.End {
 	if ends == nil {
-		return nil, nil
+		return nil
 	}
-	type keyed struct {
-		e          core.End
-		src, guard string
-	}
-	keys := make([]keyed, len(ends))
-	for i, e := range ends {
-		guard, err := clause.Print(e.Guard)
-		if err != nil {
-			return nil, err
-		}
-		keys[i] = keyed{e, e.Src, guard}
-	}
-	slices.SortStableFunc(keys, func(a, b keyed) int {
-		return cmp.Or(cmp.Compare(a.src, b.src), cmp.Compare(a.guard, b.guard))
-	})
-	out := make([]core.End, len(keys))
-	for i, k := range keys {
-		out[i] = k.e
-	}
-	return out, nil
+	out := slices.Clone(ends)
+	slices.SortStableFunc(out, func(a, b core.End) int { return cmp.Compare(a.Src, b.Src) })
+	return out
 }
 
 // WriteCanonical writes d in its canonical order, as Write writes

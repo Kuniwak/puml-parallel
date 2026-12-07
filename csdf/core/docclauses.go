@@ -23,8 +23,8 @@ func ReadDiagramDoc(raw []byte) (DiagramDoc, error) {
 	return doc, nil
 }
 
-// Clauses are the clauses of doc in order: the start edge's post, each
-// edge's guard and post, each end edge's guard. Unlike Diagram, it does
+// Clauses are the clauses of doc in order: the start edge's post, then each
+// edge's guard and post. Unlike Diagram, it does
 // not check the names the clauses read, so a clause may read a name a
 // glue's marker binds (docs/NO_BUILTIN_SYNTAX.md, Binders).
 func (doc DiagramDoc) Clauses() ([]clause.And, error) {
@@ -82,11 +82,6 @@ func RewriteClauses(doc *DiagramDoc, rewrite func(clause.And, Role) (clause.And,
 			return false, err
 		}
 		if err := one(&e.Post, RolePost, where); err != nil {
-			return false, err
-		}
-	}
-	for i := range doc.Ends {
-		if err := one(&doc.Ends[i].Guard, RoleGuard, "the end edge from "+doc.Ends[i].Src); err != nil {
 			return false, err
 		}
 	}

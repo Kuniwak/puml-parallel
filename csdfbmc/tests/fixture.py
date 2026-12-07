@@ -121,8 +121,8 @@ def edge(src, dst, event, guard=(), post=(), line=0):
             "label": event, "guard": list(guard), "post": list(post), "line": line}
 
 
-def end(src, guard=(), line=0):
-    return {"src": src, "guard": list(guard), "line": line}
+def end(src, line=0):
+    return {"src": src, "line": line}
 
 
 def _typed(vs, types):

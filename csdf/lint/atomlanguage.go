@@ -122,10 +122,6 @@ func (r AtomNotInLanguageRule) Check(in *Input) []Finding {
 		check(e.Guard, RoleGuard, e.Line, e.Line)
 		post(e.Post, RolePost, e.Line, e.Line)
 	}
-	for _, e := range d.Ends {
-		// An end edge keeps no line.
-		check(e.Guard, RoleGuard, 0, 0)
-	}
 	return findings
 }
 
@@ -197,9 +193,6 @@ func (r AtomLanguageUncheckedRule) Check(in *Input) []Finding {
 	for _, e := range d.Edges {
 		first(e.Guard, e.Line)
 		first(e.Post, e.Line)
-	}
-	for _, e := range d.Ends {
-		first(e.Guard, 0)
 	}
 	if !found {
 		return nil
