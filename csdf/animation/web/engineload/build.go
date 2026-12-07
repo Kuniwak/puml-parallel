@@ -36,7 +36,7 @@ type Go interface {
 type ExecGo struct{ Environ []string }
 
 func (g ExecGo) Run(dir string, env []string, args ...string) ([]byte, error) {
-	bin, err := cli.LookPath(g.Environ, "go")
+	bin, err := cli.LookPath(cli.EnvMapOf(g.Environ)["PATH"], "go")
 	if err != nil {
 		return nil, ErrNoGo
 	}

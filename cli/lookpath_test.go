@@ -6,12 +6,13 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"strings"
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 )
 
-func TestLookPathFindsTheFileInTheFirstDirectoryOfThePathOfTheEnvironment(t *testing.T) {
+func TestLookPathIsTheFileInTheFirstAbsoluteDirectoryOfThePathHoldingIt(t *testing.T) {
 	// Setup
 	if runtime.GOOS == "windows" {
 		t.Skip("the command here has no extension")
@@ -22,23 +23,40 @@ func TestLookPathFindsTheFileInTheFirstDirectoryOfThePathOfTheEnvironment(t *tes
 			t.Fatal(err)
 		}
 	}
-	environ := []string{"PATH=" + filepath.Join(t.TempDir(), "gone"), "PATH=" + empty + string(filepath.ListSeparator) + first + string(filepath.ListSeparator) + second}
+	rel, err := filepath.Rel(mustGetwd(t), first)
+	if err != nil {
+		t.Fatal(err)
+	}
+	tests := map[string]struct {
+		path    []string
+		want    string
+		wantErr error
+	}{
+		"the first directory holding it":   {path: []string{empty, first, second}, want: filepath.Join(first, "tool")},
+		"an empty entry passed over":       {path: []string{"", second}, want: filepath.Join(second, "tool")},
+		"a relative entry passed over":     {path: []string{rel, second}, want: filepath.Join(second, "tool")},
+		"no directory holding it":          {path: []string{empty}, wantErr: exec.ErrNotFound},
+		"no PATH":                          {path: nil, wantErr: exec.ErrNotFound},
+		"only a relative entry holding it": {path: []string{rel}, wantErr: exec.ErrNotFound},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			got, err := cli.LookPath(strings.Join(tt.path, string(filepath.ListSeparator)), "tool")
 
-	// Execute
-	got, err := cli.LookPath(environ, "tool")
-
-	// Assert
-	if err != nil || got != filepath.Join(first, "tool") {
-		t.Errorf("LookPath() = %q, %v; want %q", got, err, filepath.Join(first, "tool"))
+			// Assert
+			if got != tt.want || !errors.Is(err, tt.wantErr) {
+				t.Errorf("LookPath() = %q, %v; want %q, %v", got, err, tt.want, tt.wantErr)
+			}
+		})
 	}
 }
 
-func TestLookPathOfAnEnvironmentWithoutAPathFindsNothing(t *testing.T) {
-	// Execute
-	_, err := cli.LookPath(nil, "go")
-
-	// Assert
-	if !errors.Is(err, exec.ErrNotFound) {
-		t.Errorf("error = %v, want exec.ErrNotFound", err)
+func mustGetwd(t *testing.T) string {
+	t.Helper()
+	wd, err := os.Getwd()
+	if err != nil {
+		t.Fatal(err)
 	}
+	return wd
 }
