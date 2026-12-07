@@ -14,7 +14,6 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
 	csdfdecorate "github.com/Kuniwak/puml-parallel/v14/csdf/decorate"
@@ -22,7 +21,6 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/internal/diagramtest"
 	"github.com/Kuniwak/puml-parallel/v14/pngsrc"
 	"github.com/Kuniwak/puml-parallel/v14/puml/state"
-	"github.com/Kuniwak/puml-parallel/v14/tools"
 )
 
 // Entry is a diagram to draw: the file, as written or decorated, its
@@ -88,6 +86,16 @@ func LanguageOf(path string, src []byte) string {
 	return "en"
 }
 
+// glueOf is the glue a diagram of the repository recording the language l
+// is decorated through: the Python glue for python, else the glue of the
+// natural language (csdfbmc.nl_glue).
+func glueOf(l *core.Language) csdfbmc.GlueCommand {
+	if l.Name == csdfbmc.GluePython.Language {
+		return csdfbmc.GlueCommand{EvaluatorModule: csdfbmc.GluePython.Module}
+	}
+	return csdfbmc.GlueCommand{EvaluatorModule: "csdfbmc.nl_glue " + l.Name}
+}
+
 // decorate is the diagram at path decorated in lang, its local diagrams
 // decorated under includes, as render.sh decorates one by csdfdecorate.
 func decorate(path, lang, includes string) ([]byte, error) {
@@ -100,7 +108,7 @@ func decorate(path, lang, includes string) ([]byte, error) {
 		return nil, fmt.Errorf("no words for language %q", lang)
 	}
 	var out string
-	err = tools.WithSpelling(csdfbmc.GlueCommand{}, cli.NewProcInout(), func(lift coreio.Lift, spell core.Spell) error {
+	err = csdfbmc.WithSpellingBy(glueOf, os.Getenv, os.Stderr, func(lift coreio.Lift, spell core.Spell) error {
 		var err error
 		out, err = csdfdecorate.File(src, filepath.Dir(path), includes, lift, w, spell, csdfdecorate.WriteFile)
 		return err

@@ -4,6 +4,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Kuniwak/puml-parallel/v14/internal/pythontest"
 	"github.com/Kuniwak/puml-parallel/v14/puml/layout"
 	"github.com/Kuniwak/puml-parallel/v14/puml/state"
 )
@@ -41,5 +42,21 @@ func TestEveryDiagramIsDrawnWithoutAFault(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+// TestADiagramRecordingPythonIsDecoratedThroughItsGlue decorates a diagram
+// recording the language python through the Python glue, as one recording
+// go is decorated by the Go glue's table, rather than refusing it.
+func TestADiagramRecordingPythonIsDecoratedThroughItsGlue(t *testing.T) {
+	// Setup
+	pythontest.Require(t)
+
+	// Execute
+	_, err := decorate("../../examples/csdfirbmc/vending_stock_formal.puml", "en", t.TempDir())
+
+	// Assert
+	if err != nil {
+		t.Errorf("decorate() error = %v, want none", err)
 	}
 }
