@@ -14,6 +14,7 @@ import (
 	"strings"
 	"unicode"
 
+	"github.com/Kuniwak/puml-parallel/v14/csdf"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
 	csdfdecorate "github.com/Kuniwak/puml-parallel/v14/csdf/decorate"
@@ -59,12 +60,7 @@ func Collect(root, tmp string) ([]Entry, error) {
 		}
 		dir := filepath.Dir(path)
 		out = append(out, Entry{Path: rel, Variant: "as written", Source: src, Include: state.MainFileIncluder(rel, dir)})
-		lang := LanguageOf(rel, src)
-		dec := Entry{Path: rel, Variant: "decorated, " + lang}
-		includes := filepath.Join(tmp, fmt.Sprintf("%03d", i))
-		dec.Source, dec.Refused = decorate(path, lang, includes)
-		dec.Include = state.MainFileIncluder(rel, dir)
-		out = append(out, dec)
+		out = append(out, decoratedEntries(path, rel, LanguageOf(rel, src), filepath.Join(tmp, fmt.Sprintf("%03d", i)))...)
 	}
 	return out, nil
 }
@@ -86,21 +82,58 @@ func LanguageOf(path string, src []byte) string {
 	return "en"
 }
 
-// decorate is the diagram at path decorated in lang, its local diagrams
-// decorated under includes, as csdfdecorate decorates one, the markers of
-// each language read through the glue the binary carries of it
-// (csdfbmc.BundledGlueOf).
-func decorate(path, lang, includes string) ([]byte, error) {
+// decoratedEntries are the diagram at path, rel from the root, decorated
+// in lang: once, or once in each representation it declares, as csdfswitch
+// prints it; the decorated local diagrams of a promotion written under
+// includes.
+func decoratedEntries(path, rel, lang, includes string) []Entry {
 	src, err := pngsrc.ReadFile(path)
 	if err != nil {
-		return nil, err
+		return []Entry{{Path: rel, Variant: "decorated, " + lang, Refused: err}}
 	}
+	include := state.MainFileIncluder(rel, filepath.Dir(path))
+	names := representations(path, src)
+	if len(names) == 0 {
+		dec := Entry{Path: rel, Variant: "decorated, " + lang, Include: include}
+		dec.Source, dec.Refused = decorate(path, src, lang, includes)
+		return []Entry{dec}
+	}
+	var out []Entry
+	for _, name := range names {
+		dec := Entry{Path: rel, Variant: "decorated, " + lang + ", " + name, Include: include}
+		switched, err := csdf.Switch(path, src, name)
+		if err != nil {
+			dec.Refused = err
+		} else {
+			dec.Source, dec.Refused = decorate(path, switched, lang, filepath.Join(includes, name))
+		}
+		out = append(out, dec)
+	}
+	return out
+}
+
+// representations are the representations the diagram src at path
+// declares, none when it declares none or is not read, which decorate then
+// refuses.
+func representations(path, src string) []string {
+	tree, err := csdf.ParseRepresentations(path, src)
+	if err != nil {
+		return nil
+	}
+	return csdf.Representations(tree)
+}
+
+// decorate is src, the diagram at path, decorated in lang, its local
+// diagrams decorated under includes, as csdfdecorate decorates one, the
+// markers of each language read through the glue the binary carries of it
+// (csdfbmc.BundledGlueOf).
+func decorate(path, src, lang, includes string) ([]byte, error) {
 	w, ok := csdfdecorate.WordsOf(lang)
 	if !ok {
 		return nil, fmt.Errorf("no words for language %q", lang)
 	}
 	var out string
-	err = csdfbmc.WithSpellingBy(csdfbmc.BundledGlueOf, os.Getenv, os.Stderr, func(lift coreio.Lift, spell core.Spell) error {
+	err := csdfbmc.WithSpellingBy(csdfbmc.BundledGlueOf, os.Getenv, os.Stderr, func(lift coreio.Lift, spell core.Spell) error {
 		var err error
 		out, err = csdfdecorate.File(src, filepath.Dir(path), includes, lift, w, spell, csdfdecorate.WriteFile)
 		return err
