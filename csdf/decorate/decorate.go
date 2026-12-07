@@ -9,6 +9,7 @@ package decorate
 
 import (
 	"fmt"
+	"github.com/Kuniwak/puml-parallel/v14/puml/creole"
 	"maps"
 	"regexp"
 	"slices"
@@ -145,7 +146,7 @@ func labelsOf[E csdf.Element](tree *csdf.SyntaxTree) map[int]*csdf.Span {
 // typ, both as the parser reads them, as PlantUML draws them: the variable
 // drawn as it is in a label, its type after it in the type's colour.
 func declared(name, typ string) string {
-	return coloured(name) + fmt.Sprintf("<color:%s> : %s</color>", typeColour, escape(typ))
+	return coloured(name) + creole.Colour(typeColour, " : "+escape(typ))
 }
 
 // block is the decorated label of an edge from src to dst on ev (none for
@@ -253,17 +254,17 @@ func variable(v clause.Free, w Words, n names) string {
 	}
 	s := coloured(v.Name)
 	if o := origin(v.Name, v.Primed, w, n); o != "" {
-		s += fmt.Sprintf("<size:9><color:%s>%s</color></size>", originColour, o)
+		s += creole.Size(9, creole.Colour(originColour, o))
 	}
 	return s
 }
 
 func head(word string) string {
-	return fmt.Sprintf("<color:%s>%s:</color> ", headColour, word)
+	return creole.Colour(headColour, word+":") + " "
 }
 
 func coloured(name string) string {
-	return fmt.Sprintf("<color:%s>%s</color>", varColour, escape(name))
+	return creole.Colour(varColour, escape(name))
 }
 
 // section writes a line headed word for the first of parts and an
@@ -314,11 +315,11 @@ func origin(nm string, primed bool, w Words, n names) string {
 	return w.Before
 }
 
-// creole are the marks Creole reads in a label, each escaped by a ~, the
+// creoleMarks are the marks Creole reads in a label, each escaped by a ~, the
 // opening of a link ([[) among them. == and ^^ are not among them:
 // PlantUML draws them in a label as written, and a ~ before them as a ~
 // too.
-var creole = []string{"**", "//", `""`, "--", "__", "##", "[["}
+var creoleMarks = []string{"**", "//", `""`, "--", "__", "##", "[["}
 
 // references are the characters written as decimal character references:
 // a ~, which written as itself would escape what follows it, a mark or the
@@ -338,14 +339,14 @@ func escape(text string) string {
 			i++
 			continue
 		}
-		j := slices.IndexFunc(creole, func(m string) bool { return strings.HasPrefix(text[i:], m) })
+		j := slices.IndexFunc(creoleMarks, func(m string) bool { return strings.HasPrefix(text[i:], m) })
 		if j < 0 {
 			sb.WriteByte(text[i])
 			i++
 			continue
 		}
-		sb.WriteString("~" + creole[j])
-		i += len(creole[j])
+		sb.WriteString("~" + creoleMarks[j])
+		i += len(creoleMarks[j])
 	}
 	return sb.String()
 }

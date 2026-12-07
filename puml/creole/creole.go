@@ -1,4 +1,4 @@
-// Package creole reads the inline markup of PlantUML's Creole that a label
+// Package creole reads, and writes, the inline markup of PlantUML's Creole that a label
 // of a state diagram may hold: line breaks (\n, \l, \r), the tags <b>, <i>,
 // <u>, <s>, <color:…>, <size:…> and <back:…>, the wiki markers **, //, "",
 // __, -- and ~~, links ([[target label]]), decimal character references (&#126;), and the escape ~ before one of the characters PlantUML escapes
