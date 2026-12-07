@@ -15,11 +15,7 @@ import (
 
 func run(t *testing.T, g csdfbmc.BundledGlue, env map[string]string, stdin string, args ...string) (int, *cli.ProcInoutSpy) {
 	t.Helper()
-	spy := cli.SpyProcInout()
-	spy.Stdin = strings.NewReader(stdin)
-	spy.Env = env
-	status := tools.NewCommandFunc(NewParseOptionsFunc(g), NewMainFunc(g))(args, spy.New())
-	return status, spy
+	return cli.RunSpied(tools.NewCommandFunc(NewParseOptionsFunc(g), NewMainFunc(g)), env, stdin, args...)
 }
 
 func TestThePythonGlueEvaluatesAnAtomWithItsDEFS(t *testing.T) {

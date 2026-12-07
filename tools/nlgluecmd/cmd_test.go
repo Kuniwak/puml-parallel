@@ -12,11 +12,7 @@ import (
 )
 
 func run(language, stdin string, args ...string) (int, *cli.ProcInoutSpy) {
-	spy := cli.SpyProcInout()
-	spy.Stdin = strings.NewReader(stdin)
-	spy.Env = map[string]string{}
-	status := tools.NewCommandFunc(nlgluecmd.NewParseOptionsFunc(language), nlgluecmd.NewMainFunc(language))(args, spy.New())
-	return status, spy
+	return cli.RunSpied(tools.NewCommandFunc(nlgluecmd.NewParseOptionsFunc(language), nlgluecmd.NewMainFunc(language)), map[string]string{}, stdin, args...)
 }
 
 func TestTheGlueRendersAConstructInItsLanguage(t *testing.T) {

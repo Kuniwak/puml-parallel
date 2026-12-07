@@ -12,11 +12,7 @@ import (
 )
 
 func run(env map[string]string, stdin string, args ...string) (int, *cli.ProcInoutSpy) {
-	spy := cli.SpyProcInout()
-	spy.Stdin = strings.NewReader(stdin)
-	spy.Env = env
-	status := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())(args, spy.New())
-	return status, spy
+	return cli.RunSpied(tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc()), env, stdin, args...)
 }
 
 func TestItRunsTheLeanGlueItFinds(t *testing.T) {
