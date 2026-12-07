@@ -7,8 +7,6 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"regexp"
-	"sort"
 	"strings"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
@@ -41,20 +39,9 @@ func NewLanguageGlues(given GivenGlues, env func(string) string, stderr io.Write
 	return &LanguageGlues{given: given, env: env, stderr: stderr, byLanguage: map[string]*glue.Client{}}
 }
 
-// languageName is the grammar of a language wherever it is read.
-var languageName = regexp.MustCompile(`^[a-z0-9][a-z0-9-]*$`)
-
-// ValidLanguage refuses a language not of the grammar [a-z0-9][a-z0-9-]*.
-func ValidLanguage(language string) error {
-	if !languageName.MatchString(language) {
-		return fmt.Errorf("the language %q is not of the grammar [a-z0-9][a-z0-9-]*", language)
-	}
-	return nil
-}
-
 // Of is the glue of language.
 func (g *LanguageGlues) Of(language string) (*glue.Client, error) {
-	if err := ValidLanguage(language); err != nil {
+	if err := glue.ValidLanguage(language); err != nil {
 		return nil, err
 	}
 	if c, ok := g.byLanguage[language]; ok {
@@ -154,7 +141,7 @@ func (g *LanguageGlues) Close() error {
 // EvaluatorModule a Python module of a glue, with Python its interpreter
 // when named, until #431 removes -evaluator-module.
 type GivenGlues struct {
-	Evaluators      map[string]string
+	Evaluators      glue.Lines
 	EvaluatorModule string
 	Python          string
 }
@@ -194,12 +181,7 @@ func (g GivenGlues) covers(language string) error {
 	if _, ok := g.Evaluators[language]; ok {
 		return nil
 	}
-	langs := make([]string, 0, len(g.Evaluators))
-	for l := range g.Evaluators {
-		langs = append(langs, l)
-	}
-	sort.Strings(langs)
-	return fmt.Errorf("the diagram records the language %s, but the glue given reads %s", language, strings.Join(langs, ", "))
+	return fmt.Errorf("the diagram records the language %s, but the glue given reads %s", language, strings.Join(g.Evaluators.Languages(), ", "))
 }
 
 // GlueNotFoundError says no glue is found of a diagram: none of its

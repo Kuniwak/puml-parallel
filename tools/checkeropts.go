@@ -14,7 +14,7 @@ import (
 // given it walks the environment csdfirbmc walks with it. It has no default.
 func DeclareCheckerOptions(flags *flag.FlagSet, checker *bmc.Checker) {
 	flags.Func("evaluator", "LANG=CMD: the command line of the glue of the language LANG, lifting the markers of a diagram recording LANG, and with -checks the one csdfirbmc reads the clauses through; repeatable, once for each language", func(word string) error {
-		return giveGlue(&checker.Evaluators, word)
+		return checker.Evaluators.Give(word)
 	})
 	flags.StringVar(&checker.EvaluatorModule, "evaluator-module", "", "the Python module (and its arguments) of such a glue, such as csdfbmc.python_glue")
 	DeclareChecksOptions(flags, &checker.Checks, &checker.Env)

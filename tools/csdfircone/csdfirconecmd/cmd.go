@@ -83,7 +83,7 @@ Examples:
 		var raw tools.CommonRawOptions
 		tools.DeclareCommonOptions(flags, &raw)
 		flags.Func("evaluator", "LANG=CMD: the command line of the glue of the language LANG the diagram records, telling what the functions the checks data names read (default: csdfglue-LANG on the PATH)", func(word string) error {
-			return tools.GiveEvaluator(&o.Glues, word)
+			return o.Glues.Evaluators.Give(word)
 		})
 		if err := flags.Parse(args); err != nil {
 			if errors.Is(err, flag.ErrHelp) {

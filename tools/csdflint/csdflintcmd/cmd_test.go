@@ -2,7 +2,6 @@ package csdflintcmd_test
 
 import (
 	"fmt"
-	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -18,8 +17,17 @@ import (
 )
 
 func run(args ...string) (int, *cli.ProcInoutSpy) {
+	return runOnPath("", args...)
+}
+
+// runOnPath runs csdflint on args with path as its PATH, where it finds
+// the default glues.
+func runOnPath(path string, args ...string) (int, *cli.ProcInoutSpy) {
 	cmdFunc := tools.NewCommandFunc(csdflintcmd.NewParseOptionsFunc(), csdflintcmd.NewMainFunc())
 	spy := cli.SpyProcInout()
+	if path != "" {
+		spy.Env = map[string]string{"PATH": path}
+	}
 	return cmdFunc(args, spy.New()), spy
 }
 
@@ -27,10 +35,7 @@ func run(args ...string) (int, *cli.ProcInoutSpy) {
 // PATH, the default glue of a file recording go.
 func runWithGoGlue(t *testing.T, args ...string) (int, *cli.ProcInoutSpy) {
 	t.Helper()
-	cmdFunc := tools.NewCommandFunc(csdflintcmd.NewParseOptionsFunc(), csdflintcmd.NewMainFunc())
-	spy := cli.SpyProcInout()
-	spy.Env = map[string]string{"PATH": filepath.Dir(gluetest.BuiltGoGlue(t))}
-	return cmdFunc(args, spy.New()), spy
+	return runOnPath(filepath.Dir(gluetest.BuiltGoGlue(t)), args...)
 }
 
 func TestNewMainFuncWritesOnlyTheHeaderForACleanDiagram(t *testing.T) {
@@ -410,10 +415,7 @@ func TestNewMainFuncWritesThePostAndItsAnyValueAsTheDiagramSpellsThem(t *testing
 func TestNewMainFuncChecksTheAtomsThroughTheDefaultGlueOfTheLanguageRecorded(t *testing.T) {
 	// Setup
 	bin := t.TempDir()
-	glue := filepath.Join(bin, "csdfglue-go")
-	if err := os.WriteFile(glue, []byte("#!/bin/sh\nread line; echo '{\"language\": \"go\", \"protocol\": 3}'; cat > /dev/null\n"), 0o755); err != nil {
-		t.Fatal(err)
-	}
+	gluetest.FakeGlue(t, bin, "csdfglue-go", "go")
 	testCases := map[string]struct {
 		Path, Because string
 	}{
@@ -422,12 +424,8 @@ func TestNewMainFuncChecksTheAtomsThroughTheDefaultGlueOfTheLanguageRecorded(t *
 	}
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
-			cmdFunc := tools.NewCommandFunc(csdflintcmd.NewParseOptionsFunc(), csdflintcmd.NewMainFunc())
-			spy := cli.SpyProcInout()
-			spy.Env = map[string]string{"PATH": tc.Path}
-
 			// Execute
-			exitStatus := cmdFunc([]string{filepath.Join("testdata", "recorded.puml")}, spy.New())
+			exitStatus, spy := runOnPath(tc.Path, filepath.Join("testdata", "recorded.puml"))
 
 			// Assert
 			if exitStatus != 0 {

@@ -11,10 +11,12 @@ import (
 	"os/exec"
 	"path/filepath"
 	"sort"
+
 	"strconv"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
 )
 
 // Checker is what csdfirbmc reads besides the diagram: the checks module of
@@ -29,12 +31,12 @@ import (
 // (csdfirbmc go), which takes neither; a Checker with both asks nothing it
 // can (Mixed). The zero Checker asks nothing.
 type Checker struct {
-	Checks          string            `json:"checks"`
-	Evaluators      map[string]string `json:"evaluators,omitempty"`
-	EvaluatorModule string            `json:"evaluator_module,omitempty"`
-	Python          string            `json:"python,omitempty"`
-	GoModule        string            `json:"go_module,omitempty"`
-	Env             []Binding         `json:"env,omitempty"`
+	Checks          string     `json:"checks"`
+	Evaluators      glue.Lines `json:"evaluators,omitempty"`
+	EvaluatorModule string     `json:"evaluator_module,omitempty"`
+	Python          string     `json:"python,omitempty"`
+	GoModule        string     `json:"go_module,omitempty"`
+	Env             []Binding  `json:"env,omitempty"`
 }
 
 // Binding gives a function of the environment, named as csdfirbmc names it
@@ -71,13 +73,8 @@ func (c Checker) NextArgs(diagram string) []string {
 		args = append(args, c.Checks, "--evaluator-module", c.EvaluatorModule)
 	default:
 		args = append(args, c.Checks)
-		langs := make([]string, 0, len(c.Evaluators))
-		for lang := range c.Evaluators {
-			langs = append(langs, lang)
-		}
-		sort.Strings(langs)
-		for _, lang := range langs {
-			args = append(args, "--evaluator", lang+"="+c.Evaluators[lang])
+		for _, word := range c.Evaluators.Words() {
+			args = append(args, "--evaluator", word)
 		}
 	}
 	for _, b := range c.Env {

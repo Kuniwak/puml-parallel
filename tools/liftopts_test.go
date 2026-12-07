@@ -12,6 +12,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
 	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/google/go-cmp/cmp"
@@ -53,7 +54,7 @@ func TestDeclareLiftOptionsTakesAGlueOfEachLanguageByARepeatedEvaluator(t *testi
 	if err != nil {
 		t.Fatal(err)
 	}
-	if diff := cmp.Diff(map[string]string{"python": "csdfglue-python defs.py", "lean": "csdfglue-lean defs.lean"}, glues.Evaluators); diff != "" {
+	if diff := cmp.Diff(glue.Lines{"python": "csdfglue-python defs.py", "lean": "csdfglue-lean defs.lean"}, glues.Evaluators); diff != "" {
 		t.Error(diff)
 	}
 }

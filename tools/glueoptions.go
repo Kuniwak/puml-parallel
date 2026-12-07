@@ -20,7 +20,7 @@ type GlueRawOptions struct {
 func DeclareGlueOptions(flags *flag.FlagSet, raw *GlueRawOptions) {
 	flags.BoolVar(&raw.Go, "evaluator-go", false, "read and write the constructs as markers of the Go glue (docs/GO_GLUE.md), its table in-process, recording its language")
 	flags.Func("evaluator", "LANG=CMD: the command line of the glue of the language LANG, of the evaluator protocol providing rendering, which reads and writes the constructs of a diagram recording LANG as its markers; repeatable, once for each language (default: csdfglue-LANG on the PATH)", func(word string) error {
-		return GiveEvaluator(&raw.Glues, word)
+		return raw.Glues.Evaluators.Give(word)
 	})
 	flags.StringVar(&raw.Glues.EvaluatorModule, "evaluator-module", "", "the Python module (and its arguments) of such a glue, as csdfirbmc --evaluator-module names it, such as \"csdfbmc.python_glue defs.py\"")
 	flags.StringVar(&raw.Glues.Python, "python", "", "with -evaluator-module, the interpreter to run, a path or a name on the PATH (default: $CSDFBMC_PYTHON, else python3)")

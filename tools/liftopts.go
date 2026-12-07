@@ -29,37 +29,9 @@ such a diagram is refused with exit 2.
 // the interpreter of -evaluator-module.
 func DeclareLiftOptions(flags *flag.FlagSet, g *csdfbmc.GivenGlues) {
 	flags.Func("evaluator", "LANG=CMD: the command line of the glue of the language LANG, of the evaluator protocol providing rendering, which lifts the markers of a diagram recording LANG; repeatable, once for each language (default: csdfglue-LANG on the PATH)", func(word string) error {
-		return GiveEvaluator(g, word)
+		return g.Evaluators.Give(word)
 	})
 	flags.StringVar(&g.EvaluatorModule, "evaluator-module", "", "the Python module (and its arguments) of such a glue, as csdfirbmc --evaluator-module names it, such as \"csdfbmc.python_glue\"")
-}
-
-// GiveEvaluator puts in g the glue word gives, LANG=CMD as -evaluator
-// takes it: a word with no language, a language not of the grammar, and a
-// language given a glue twice are refused (docs/GLUE_COMMANDS.md, Naming
-// a glue).
-func GiveEvaluator(g *csdfbmc.GivenGlues, word string) error {
-	return giveGlue(&g.Evaluators, word)
-}
-
-// giveGlue puts in glues, by language, the glue word gives, LANG=CMD, as
-// GiveEvaluator says.
-func giveGlue(glues *map[string]string, word string) error {
-	lang, line, ok := strings.Cut(word, "=")
-	if !ok || line == "" {
-		return fmt.Errorf("want LANG=CMD, the language of the glue and its command line, got %q", word)
-	}
-	if err := csdfbmc.ValidLanguage(lang); err != nil {
-		return err
-	}
-	if _, ok := (*glues)[lang]; ok {
-		return fmt.Errorf("a glue of %s is given twice: give one glue of each language", lang)
-	}
-	if *glues == nil {
-		*glues = map[string]string{}
-	}
-	(*glues)[lang] = line
-	return nil
 }
 
 // DeclarePythonOption declares -python on flags, the interpreter a glue
