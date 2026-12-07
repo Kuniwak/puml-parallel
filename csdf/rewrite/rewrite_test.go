@@ -15,31 +15,31 @@ func TestRewriteRaisesAMarkerVersionTheGlueStillReads(t *testing.T) {
 	tests := map[string]struct{ source, want string }{
 		"an older version with a marker and a builtin (representative value)": {
 			source: "@startuml\n' CSDF-LANGUAGE go 0\nstate \"A\" as a\na : n ; Nat\n[*] --> a : csdfbuiltin.Eq($n', $n)\na --> a : e ; ; @eq(n', n)\n@enduml\n",
-			want:   "@startuml\n' CSDF-LANGUAGE go 2\nstate \"A\" as a\na : n ; Nat\n[*] --> a : csdfbuiltin.Eq($n', $n)\na --> a : e ; ; csdfbuiltin.Eq($n', $n)\n@enduml\n",
+			want:   "@startuml\n' CSDF-LANGUAGE go 2\n' CSDF-POST-MODE predicate\nstate \"A\" as a\na : n ; Nat\n[*] --> a : csdfbuiltin.Eq($n', $n)\na --> a : e ; ; csdfbuiltin.Eq($n', $n)\n@enduml\n",
 		},
 		"the version the glue renders is left as it is (boundary value)": {
 			source: "@startuml\n' CSDF-LANGUAGE go 2\nstate \"A\" as a\na : n ; Nat\n[*] --> a : csdfbuiltin.Eq($n', $n)\n@enduml\n",
-			want:   "@startuml\n' CSDF-LANGUAGE go 2\nstate \"A\" as a\na : n ; Nat\n[*] --> a : csdfbuiltin.Eq($n', $n)\n@enduml\n",
+			want:   "@startuml\n' CSDF-LANGUAGE go 2\n' CSDF-POST-MODE predicate\nstate \"A\" as a\na : n ; Nat\n[*] --> a : csdfbuiltin.Eq($n', $n)\n@enduml\n",
 		},
 		"a bound name of version 1 is written as a bound hole (representative value)": {
 			source: "@startuml\n' CSDF-LANGUAGE go 1\nstate \"A\" as a\na : n ; Nat\n[*] --> a : csdfbuiltin.Exists(\"Nat\", $k, csdfbuiltin.Eq($n', $k))\n@enduml\n",
-			want:   "@startuml\n' CSDF-LANGUAGE go 2\nstate \"A\" as a\na : n ; Nat\n[*] --> a : csdfbuiltin.Exists(\"Nat\", ?k, csdfbuiltin.Eq($n', ?k))\n@enduml\n",
+			want:   "@startuml\n' CSDF-LANGUAGE go 2\n' CSDF-POST-MODE predicate\nstate \"A\" as a\na : n ; Nat\n[*] --> a : csdfbuiltin.Exists(\"Nat\", ?k, csdfbuiltin.Eq($n', ?k))\n@enduml\n",
 		},
 		"what follows the version on its line stays (representative value)": {
 			source: "@startuml\n' CSDF-LANGUAGE go 0  \nstate \"A\" as a\na : n ; Nat\n[*] --> a : csdfbuiltin.Eq($n', $n)\n@enduml\n",
-			want:   "@startuml\n' CSDF-LANGUAGE go 2  \nstate \"A\" as a\na : n ; Nat\n[*] --> a : csdfbuiltin.Eq($n', $n)\n@enduml\n",
+			want:   "@startuml\n' CSDF-LANGUAGE go 2  \n' CSDF-POST-MODE predicate\nstate \"A\" as a\na : n ; Nat\n[*] --> a : csdfbuiltin.Eq($n', $n)\n@enduml\n",
 		},
 		"CRLF line endings are kept (representative value)": {
 			source: "@startuml\r\nstate \"A\" as a\r\na : n ; Nat\r\n[*] --> a : @eq(n', n)\r\n@enduml\r\n",
-			want:   "@startuml\r\n' CSDF-LANGUAGE go 2\r\nstate \"A\" as a\r\na : n ; Nat\r\n[*] --> a : csdfbuiltin.Eq($n', $n)\r\n@enduml\r\n",
+			want:   "@startuml\r\n' CSDF-LANGUAGE go 2\r\n' CSDF-POST-MODE predicate\r\nstate \"A\" as a\r\na : n ; Nat\r\n[*] --> a : csdfbuiltin.Eq($n', $n)\r\n@enduml\r\n",
 		},
 		"a clause written with an escape of Creole is found, and written back escaped": {
 			source: "@startuml\nstate \"A\" as a\na : n ; Nat\n[*] --> a : @eq(n', 0)\na --> a : e ; ; @eq(n', n) ∧ g($n ~** 2 ** 3)\n@enduml\n",
-			want:   "@startuml\n' CSDF-LANGUAGE go 2\nstate \"A\" as a\na : n ; Nat\n[*] --> a : csdfbuiltin.Eq($n', csdfbuiltin.Int(0))\na --> a : e ; ; csdfbuiltin.Eq($n', $n) && g($n ~** 2 ** 3)\n@enduml\n",
+			want:   "@startuml\n' CSDF-LANGUAGE go 2\n' CSDF-POST-MODE predicate\nstate \"A\" as a\na : n ; Nat\n[*] --> a : csdfbuiltin.Eq($n', csdfbuiltin.Int(0))\na --> a : e ; ; csdfbuiltin.Eq($n', $n) && g($n ~** 2 ** 3)\n@enduml\n",
 		},
 		"a guard of a directive, placed at the directive (representative value)": {
 			source: "@startuml\nstate \"A\" as a\na : m ; K ⇸ T\n[*] --> a\nnote as constraints\n  constrain E?k ; @in(k, m)\nend note\n@enduml\n",
-			want:   "@startuml\n' CSDF-LANGUAGE go 2\nstate \"A\" as a\na : m ; K ⇸ T\n[*] --> a : csdfbuiltin.AnyValue($m', \"K ⇸ T\")\nnote as constraints\n  constrain E?k ; csdfbuiltin.In($k, $m)\nend note\n@enduml\n",
+			want:   "@startuml\n' CSDF-LANGUAGE go 2\n' CSDF-POST-MODE predicate\nstate \"A\" as a\na : m ; K ⇸ T\n[*] --> a : csdfbuiltin.AnyValue($m', \"K ⇸ T\")\nnote as constraints\n  constrain E?k ; csdfbuiltin.In($k, $m)\nend note\n@enduml\n",
 		},
 	}
 	for name, tt := range tests {
@@ -111,15 +111,15 @@ func TestRewriteWritesAConjunctionAsTheGluesAnd(t *testing.T) {
 	tests := map[string]struct{ source, want string }{
 		"a conjunction of atoms in a diagram recording no language (representative value)": {
 			source: "@startuml\nstate \"A\" as a\na : n ; Nat\n[*] --> a : $n' == 0\na --> a : e ; $n < 3 ∧ $n > 0 ; $n' == $n + 1\n@enduml\n",
-			want:   "@startuml\n' CSDF-LANGUAGE go 2\nstate \"A\" as a\na : n ; Nat\n[*] --> a : $n' == 0\na --> a : e ; $n < 3 && $n > 0 ; $n' == $n + 1\n@enduml\n",
+			want:   "@startuml\n' CSDF-LANGUAGE go 2\n' CSDF-POST-MODE predicate\nstate \"A\" as a\na : n ; Nat\n[*] --> a : $n' == 0\na --> a : e ; $n < 3 && $n > 0 ; $n' == $n + 1\n@enduml\n",
 		},
 		"a conjunction beside a marker in a diagram recording the language (representative value)": {
 			source: "@startuml\n' CSDF-LANGUAGE go 2\nstate \"A\" as a\na : n ; Nat\n[*] --> a : csdfbuiltin.Eq($n', $n) ∧ $n > 0\n@enduml\n",
-			want:   "@startuml\n' CSDF-LANGUAGE go 2\nstate \"A\" as a\na : n ; Nat\n[*] --> a : csdfbuiltin.Eq($n', $n) && $n > 0\n@enduml\n",
+			want:   "@startuml\n' CSDF-LANGUAGE go 2\n' CSDF-POST-MODE predicate\nstate \"A\" as a\na : n ; Nat\n[*] --> a : csdfbuiltin.Eq($n', $n) && $n > 0\n@enduml\n",
 		},
 		"one atom is left as it is (boundary value)": {
 			source: "@startuml\nstate \"A\" as a\na : n ; Nat\n[*] --> a : $n' == 0 && $n' < 1\n@enduml\n",
-			want:   "@startuml\nstate \"A\" as a\na : n ; Nat\n[*] --> a : $n' == 0 && $n' < 1\n@enduml\n",
+			want:   "@startuml\n' CSDF-POST-MODE predicate\nstate \"A\" as a\na : n ; Nat\n[*] --> a : $n' == 0 && $n' < 1\n@enduml\n",
 		},
 	}
 	for name, tt := range tests {
@@ -143,51 +143,51 @@ func TestRewriteWritesAConjunctionAsTheGluesAnd(t *testing.T) {
 var anyValueCases = map[string]struct{ source, want string }{
 	"a post naming one of two variables (representative value)": {
 		source: "@startuml\n' CSDF-LANGUAGE go 2\nstate \"A\" as a\na : n ; Nat\na : m ; Nat\n[*] --> a : $n' == 0 ∧ $m' == 0\na --> a : e ; ; $n' == $n + 1\n@enduml\n",
-		want:   "@startuml\n' CSDF-LANGUAGE go 2\nstate \"A\" as a\na : n ; Nat\na : m ; Nat\n[*] --> a : $n' == 0 && $m' == 0\na --> a : e ; ; $n' == $n + 1 && csdfbuiltin.AnyValue($m', \"Nat\")\n@enduml\n",
+		want:   "@startuml\n' CSDF-LANGUAGE go 2\n' CSDF-POST-MODE predicate\nstate \"A\" as a\na : n ; Nat\na : m ; Nat\n[*] --> a : $n' == 0 && $m' == 0\na --> a : e ; ; $n' == $n + 1 && csdfbuiltin.AnyValue($m', \"Nat\")\n@enduml\n",
 	},
 	"the variables of the target, not of the source (representative value)": {
 		source: "@startuml\nstate \"A\" as a\nstate \"B\" as b\nb : n ; Nat\n[*] --> a\na --> b : e ; ; $n' == 0\nb --> a : f\n@enduml\n",
-		want:   "@startuml\nstate \"A\" as a\nstate \"B\" as b\nb : n ; Nat\n[*] --> a\na --> b : e ; ; $n' == 0\nb --> a : f\n@enduml\n",
+		want:   "@startuml\n' CSDF-POST-MODE predicate\nstate \"A\" as a\nstate \"B\" as b\nb : n ; Nat\n[*] --> a\na --> b : e ; ; $n' == 0\nb --> a : f\n@enduml\n",
 	},
 	"no post written (lower boundary value)": {
 		source: "@startuml\nstate \"A\" as a\na : n ; Nat\n[*] --> a\na --> a : e\na --> a : f ; $n > 0\na --> a : g ; $n > 1 ;\n@enduml\n",
-		want:   "@startuml\n' CSDF-LANGUAGE go 2\nstate \"A\" as a\na : n ; Nat\n[*] --> a : csdfbuiltin.AnyValue($n', \"Nat\")\na --> a : e ; ; csdfbuiltin.AnyValue($n', \"Nat\")\na --> a : f ; $n > 0 ; csdfbuiltin.AnyValue($n', \"Nat\")\na --> a : g ; $n > 1 ; csdfbuiltin.AnyValue($n', \"Nat\")\n@enduml\n",
+		want:   "@startuml\n' CSDF-LANGUAGE go 2\n' CSDF-POST-MODE predicate\nstate \"A\" as a\na : n ; Nat\n[*] --> a : csdfbuiltin.AnyValue($n', \"Nat\")\na --> a : e ; ; csdfbuiltin.AnyValue($n', \"Nat\")\na --> a : f ; $n > 0 ; csdfbuiltin.AnyValue($n', \"Nat\")\na --> a : g ; $n > 1 ; csdfbuiltin.AnyValue($n', \"Nat\")\n@enduml\n",
 	},
 	"no post written: an event alone (boundary value)": {
 		source: "@startuml\nstate \"A\" as a\na : n ; Nat\n[*] --> a : $n' == 0\na --> a : e\n@enduml\n",
-		want:   "@startuml\n' CSDF-LANGUAGE go 2\nstate \"A\" as a\na : n ; Nat\n[*] --> a : $n' == 0\na --> a : e ; ; csdfbuiltin.AnyValue($n', \"Nat\")\n@enduml\n",
+		want:   "@startuml\n' CSDF-LANGUAGE go 2\n' CSDF-POST-MODE predicate\nstate \"A\" as a\na : n ; Nat\n[*] --> a : $n' == 0\na --> a : e ; ; csdfbuiltin.AnyValue($n', \"Nat\")\n@enduml\n",
 	},
 	"no post written: one separator (boundary value)": {
 		source: "@startuml\nstate \"A\" as a\na : n ; Nat\n[*] --> a : $n' == 0\na --> a : e ;\n@enduml\n",
-		want:   "@startuml\n' CSDF-LANGUAGE go 2\nstate \"A\" as a\na : n ; Nat\n[*] --> a : $n' == 0\na --> a : e ; ; csdfbuiltin.AnyValue($n', \"Nat\")\n@enduml\n",
+		want:   "@startuml\n' CSDF-LANGUAGE go 2\n' CSDF-POST-MODE predicate\nstate \"A\" as a\na : n ; Nat\n[*] --> a : $n' == 0\na --> a : e ; ; csdfbuiltin.AnyValue($n', \"Nat\")\n@enduml\n",
 	},
 	"no post written: two separators (boundary value)": {
 		source: "@startuml\nstate \"A\" as a\na : n ; Nat\n[*] --> a : $n' == 0\na --> a : e ; ;\n@enduml\n",
-		want:   "@startuml\n' CSDF-LANGUAGE go 2\nstate \"A\" as a\na : n ; Nat\n[*] --> a : $n' == 0\na --> a : e ; ; csdfbuiltin.AnyValue($n', \"Nat\")\n@enduml\n",
+		want:   "@startuml\n' CSDF-LANGUAGE go 2\n' CSDF-POST-MODE predicate\nstate \"A\" as a\na : n ; Nat\n[*] --> a : $n' == 0\na --> a : e ; ; csdfbuiltin.AnyValue($n', \"Nat\")\n@enduml\n",
 	},
 	"no post written: a guard (boundary value)": {
 		source: "@startuml\nstate \"A\" as a\na : n ; Nat\n[*] --> a : $n' == 0\na --> a : e ; $n > 0\n@enduml\n",
-		want:   "@startuml\n' CSDF-LANGUAGE go 2\nstate \"A\" as a\na : n ; Nat\n[*] --> a : $n' == 0\na --> a : e ; $n > 0 ; csdfbuiltin.AnyValue($n', \"Nat\")\n@enduml\n",
+		want:   "@startuml\n' CSDF-LANGUAGE go 2\n' CSDF-POST-MODE predicate\nstate \"A\" as a\na : n ; Nat\n[*] --> a : $n' == 0\na --> a : e ; $n > 0 ; csdfbuiltin.AnyValue($n', \"Nat\")\n@enduml\n",
 	},
 	"no post written: a guard and a separator (boundary value)": {
 		source: "@startuml\nstate \"A\" as a\na : n ; Nat\n[*] --> a : $n' == 0\na --> a : e ; $n > 0 ;\n@enduml\n",
-		want:   "@startuml\n' CSDF-LANGUAGE go 2\nstate \"A\" as a\na : n ; Nat\n[*] --> a : $n' == 0\na --> a : e ; $n > 0 ; csdfbuiltin.AnyValue($n', \"Nat\")\n@enduml\n",
+		want:   "@startuml\n' CSDF-LANGUAGE go 2\n' CSDF-POST-MODE predicate\nstate \"A\" as a\na : n ; Nat\n[*] --> a : $n' == 0\na --> a : e ; $n > 0 ; csdfbuiltin.AnyValue($n', \"Nat\")\n@enduml\n",
 	},
 	"no post written: one separator and trailing spaces (boundary value)": {
 		source: "@startuml\nstate \"A\" as a\na : n ; Nat\n[*] --> a : $n' == 0\na --> a : e ;   \n@enduml\n",
-		want:   "@startuml\n' CSDF-LANGUAGE go 2\nstate \"A\" as a\na : n ; Nat\n[*] --> a : $n' == 0\na --> a : e ; ; csdfbuiltin.AnyValue($n', \"Nat\")\n@enduml\n",
+		want:   "@startuml\n' CSDF-LANGUAGE go 2\n' CSDF-POST-MODE predicate\nstate \"A\" as a\na : n ; Nat\n[*] --> a : $n' == 0\na --> a : e ; ; csdfbuiltin.AnyValue($n', \"Nat\")\n@enduml\n",
 	},
 	"no post written: two separators and trailing spaces (boundary value)": {
 		source: "@startuml\nstate \"A\" as a\na : n ; Nat\n[*] --> a : $n' == 0\na --> a : e ; ;  \n@enduml\n",
-		want:   "@startuml\n' CSDF-LANGUAGE go 2\nstate \"A\" as a\na : n ; Nat\n[*] --> a : $n' == 0\na --> a : e ; ; csdfbuiltin.AnyValue($n', \"Nat\")\n@enduml\n",
+		want:   "@startuml\n' CSDF-LANGUAGE go 2\n' CSDF-POST-MODE predicate\nstate \"A\" as a\na : n ; Nat\n[*] --> a : $n' == 0\na --> a : e ; ; csdfbuiltin.AnyValue($n', \"Nat\")\n@enduml\n",
 	},
 	"a map of a global diagram, which promotion keeps, gets none (representative value)": {
 		source: "@startuml\nstate \"R\" as r {\n  r : jobs ; K ⇸ J\n  r : c ; Nat\n  state \"jobs : (k : K) ⇸ J\" as rJobs <<promote>> {\n    !include local/JOB.puml\n  }\n}\n[*] --> r\n@enduml\n",
-		want:   "@startuml\n' CSDF-LANGUAGE go 2\nstate \"R\" as r {\n  r : jobs ; K ⇸ J\n  r : c ; Nat\n  state \"jobs : (k : K) ⇸ J\" as rJobs <<promote>> {\n    !include local/JOB.puml\n  }\n}\n[*] --> r : csdfbuiltin.AnyValue($c', \"Nat\")\n@enduml\n",
+		want:   "@startuml\n' CSDF-LANGUAGE go 2\n' CSDF-POST-MODE predicate\nstate \"R\" as r {\n  r : jobs ; K ⇸ J\n  r : c ; Nat\n  state \"jobs : (k : K) ⇸ J\" as rJobs <<promote>> {\n    !include local/JOB.puml\n  }\n}\n[*] --> r : csdfbuiltin.AnyValue($c', \"Nat\")\n@enduml\n",
 	},
 	"a variable named as a map, of a state no mode, gets one (boundary value)": {
 		source: "@startuml\nstate \"R\" as r {\n  r : jobs ; K ⇸ J\n  state \"jobs : (k : K) ⇸ J\" as rJobs <<promote>> {\n    !include local/JOB.puml\n  }\n  state \"I\" as i\n  i : jobs ; Nat\n}\n[*] --> r\nr --> i : e\n@enduml\n",
-		want:   "@startuml\n' CSDF-LANGUAGE go 2\nstate \"R\" as r {\n  r : jobs ; K ⇸ J\n  state \"jobs : (k : K) ⇸ J\" as rJobs <<promote>> {\n    !include local/JOB.puml\n  }\n  state \"I\" as i\n  i : jobs ; Nat\n}\n[*] --> r\nr --> i : e ; ; csdfbuiltin.AnyValue($jobs', \"Nat\")\n@enduml\n",
+		want:   "@startuml\n' CSDF-LANGUAGE go 2\n' CSDF-POST-MODE predicate\nstate \"R\" as r {\n  r : jobs ; K ⇸ J\n  state \"jobs : (k : K) ⇸ J\" as rJobs <<promote>> {\n    !include local/JOB.puml\n  }\n  state \"I\" as i\n  i : jobs ; Nat\n}\n[*] --> r\nr --> i : e ; ; csdfbuiltin.AnyValue($jobs', \"Nat\")\n@enduml\n",
 	},
 	"the post mode next-state-func, whose post leaves none free (boundary value)": {
 		source: "@startuml\n' CSDF-POST-MODE next-state-func\nstate \"A\" as a\na : n ; Nat\n[*] --> a : start($n')\n@enduml\n",
@@ -224,6 +224,37 @@ func TestRewriteOfAnAnyValueRewriteIsItself(t *testing.T) {
 			}
 			if d := cmp.Diff(tt.want, twice); d != "" {
 				t.Errorf("the rewrite of the rewrite differs (-once +twice):\n%s", d)
+			}
+		})
+	}
+}
+
+func TestRewriteRecordsThePostModePredicateInADiagramRecordingNone(t *testing.T) {
+	tests := map[string]struct{ source, want string }{
+		"a diagram recording no post mode (representative value)": {
+			source: "@startuml\n' CSDF-LANGUAGE go 2\nstate \"A\" as a\na : n ; Nat\n[*] --> a : csdfbuiltin.Eq($n', csdfbuiltin.Int(0))\n@enduml\n",
+			want:   "@startuml\n' CSDF-LANGUAGE go 2\n' CSDF-POST-MODE predicate\nstate \"A\" as a\na : n ; Nat\n[*] --> a : csdfbuiltin.Eq($n', csdfbuiltin.Int(0))\n@enduml\n",
+		},
+		"a diagram recording predicate is left as it is (boundary value)": {
+			source: "@startuml\n' CSDF-LANGUAGE go 2\nstate \"A\" as a\na : n ; Nat\n[*] --> a : csdfbuiltin.Eq($n', csdfbuiltin.Int(0))\n' CSDF-POST-MODE predicate\n@enduml\n",
+			want:   "@startuml\n' CSDF-LANGUAGE go 2\nstate \"A\" as a\na : n ; Nat\n[*] --> a : csdfbuiltin.Eq($n', csdfbuiltin.Int(0))\n' CSDF-POST-MODE predicate\n@enduml\n",
+		},
+		"a diagram recording next-state-func is left as it is (boundary value)": {
+			source: "@startuml\n' CSDF-POST-MODE next-state-func\nstate \"A\" as a\na : n ; Nat\n[*] --> a : Start()\n@enduml\n",
+			want:   "@startuml\n' CSDF-POST-MODE next-state-func\nstate \"A\" as a\na : n ; Nat\n[*] --> a : Start()\n@enduml\n",
+		},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			got, err := rewrite.Rewrite(tt.source, gomarkers.Glue{}, []string{"2"})
+
+			// Assert
+			if err != nil {
+				t.Fatal(err)
+			}
+			if d := cmp.Diff(tt.want, got); d != "" {
+				t.Errorf("(-want +got):\n%s", d)
 			}
 		})
 	}
