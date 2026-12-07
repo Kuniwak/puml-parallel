@@ -114,6 +114,17 @@ func layoutOf(name Name, obligation string) (layout, error) {
 	return layout{}, fmt.Errorf("the target %q writes no skeleton", name)
 }
 
+// ObligationFile is the path, in the directory of a skeleton of the
+// prover name, of the file of the obligation named obligation
+// (isabelle.LivelockTheory, isabelle.RefinementTheory, ...).
+func ObligationFile(name Name, obligation string) (string, error) {
+	l, err := layoutOf(name, obligation)
+	if err != nil {
+		return "", fmt.Errorf("target.ObligationFile: %w", err)
+	}
+	return obligation + l.ext, nil
+}
+
 // ValidateDefsFile refuses the file name of a DEFS of the prover name
 // beside the obligation named obligation (docs/GLUE_COMMANDS.md, Proof
 // definitions) unless it is a file of a theory, or module, of its own in

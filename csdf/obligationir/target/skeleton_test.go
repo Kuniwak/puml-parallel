@@ -82,3 +82,28 @@ func TestSkeletonGivesTheFilesWithoutWritingThem(t *testing.T) {
 		})
 	}
 }
+
+func TestObligationFile(t *testing.T) {
+	testCases := map[string]struct {
+		Target  target.Name
+		Want    string
+		WantErr bool
+	}{
+		"isabelle": {Target: target.NameIsabelle, Want: "Livelock_Obligation.thy"},
+		"lean":     {Target: target.NameLean, Want: "Livelock_Obligation.lean"},
+		"ir-json":  {Target: target.NameIRJSON, WantErr: true},
+	}
+	for name, tc := range testCases {
+		t.Run(name, func(t *testing.T) {
+			// Setup: nothing beyond the case.
+
+			// Execute
+			got, err := target.ObligationFile(tc.Target, "Livelock_Obligation")
+
+			// Assert
+			if (err != nil) != tc.WantErr || got != tc.Want {
+				t.Errorf("got %q, %v; want %q, error %v", got, err, tc.Want, tc.WantErr)
+			}
+		})
+	}
+}

@@ -9,8 +9,11 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/gluetest"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir/isabelle"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir/target"
 	"github.com/Kuniwak/puml-parallel/v14/internal/pythontest"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
+	"github.com/Kuniwak/puml-parallel/v14/tools/obligationtest"
 	"github.com/Kuniwak/puml-parallel/v14/version"
 	"github.com/google/go-cmp/cmp"
 )
@@ -29,56 +32,39 @@ func run(stdin string, args []string) (int, *cli.ProcInoutSpy) {
 	return exitStatus, spy
 }
 
-// runOut runs the command on args and stdin, with -o of a new directory
-// for a prover's target, and gives the obligation it writes: standard
-// output for ir-json, the file of the obligation, Refinement_Obligation, for a
-// prover.
-func runOut(t *testing.T, stdin string, args []string) (int, *cli.ProcInoutSpy, string) {
+// runOut runs the command as obligationtest.Run does, its obligation
+// isabelle.RefinementTheory.
+func runOut(t *testing.T, stdin string, tg target.Name, args []string) (int, *cli.ProcInoutSpy, string) {
 	t.Helper()
-	ext := ""
-	for i, a := range args {
-		if a == "-target" && i+1 < len(args) {
-			ext = map[string]string{"isabelle": ".thy", "lean": ".lean"}[args[i+1]]
-		}
-	}
-	if ext == "" {
-		exitStatus, spy := run(stdin, args)
-		return exitStatus, spy, spy.Stdout.String()
-	}
-	dir := filepath.Join(t.TempDir(), "obligation")
-	exitStatus, spy := run(stdin, append([]string{"-o", dir}, args...))
-	if exitStatus != 0 {
-		return exitStatus, spy, ""
-	}
-	text, err := os.ReadFile(filepath.Join(dir, "Refinement_Obligation"+ext))
-	if err != nil {
-		t.Fatal(err)
-	}
-	return exitStatus, spy, string(text)
+	return obligationtest.Run(t, tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc()), stdin, tg, isabelle.RefinementTheory, args)
 }
 
 // TestNewMainFuncCompilesToTheTarget holds -m and -target to the obligation
 // expected of the pair, the abstract diagram first.
 func TestNewMainFuncCompilesToTheTarget(t *testing.T) {
 	type testCase struct {
-		Args  []string
-		Stdin string
-		Want  string
+		Target target.Name
+		Args   []string
+		Stdin  string
+		Want   string
 	}
 
 	testCases := map[string]testCase{
 		"traces, as JSON": {
-			Args: []string{"-m", "t", formula("counter.puml"), formula("countdown.puml")},
-			Want: "refinement/counter_countdown.t.json",
+			Target: target.NameIRJSON,
+			Args:   []string{"-m", "t", formula("counter.puml"), formula("countdown.puml")},
+			Want:   "refinement/counter_countdown.t.json",
 		},
 		"stable failures, for Isabelle": {
-			Args: []string{"-m", "f", "-target", "isabelle", formula("counter.puml"), formula("counter.puml")},
-			Want: "refinement/counter_counter.f.thy",
+			Target: target.NameIsabelle,
+			Args:   []string{"-m", "f", formula("counter.puml"), formula("counter.puml")},
+			Want:   "refinement/counter_counter.f.thy",
 		},
 		"failures-divergences, for Lean, the impl from standard input": {
-			Args:  []string{"-evaluator-module", "csdfbmc.nl_glue ja", "-m", "fd", "-target", "lean", formula("map_ja.puml"), "-"},
-			Stdin: mustRead(formula("countdown.puml")),
-			Want:  "refinement/map_countdown.fd.lean",
+			Target: target.NameLean,
+			Args:   []string{"-evaluator-module", "csdfbmc.nl_glue ja", "-m", "fd", formula("map_ja.puml"), "-"},
+			Stdin:  mustRead(formula("countdown.puml")),
+			Want:   "refinement/map_countdown.fd.lean",
 		},
 	}
 
@@ -88,7 +74,7 @@ func TestNewMainFuncCompilesToTheTarget(t *testing.T) {
 			want := mustRead(formula(tc.Want))
 
 			// Execute
-			exitStatus, spy, got := runOut(t, tc.Stdin, tc.Args)
+			exitStatus, spy, got := runOut(t, tc.Stdin, tc.Target, tc.Args)
 
 			// Assert
 			if exitStatus != 0 {
@@ -131,11 +117,11 @@ func TestNewMainFuncReadsTheProversMarkersAsTheBuiltins(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			// Setup
 			pythontest.Require(t)
-			args := []string{"-m", "fd", "-target", tc.Prover, "-prover-module", "csdfbmc.prover_glue " + tc.Prover}
+			args := []string{"-m", "fd", "-prover-module", "csdfbmc.prover_glue " + tc.Prover}
 
 			// Execute
-			wantStatus, wantSpy, want := runOut(t, "", slices.Concat(args, glueOf(tc.Spec, tc.Impl), []string{formula(plain[tc.Spec]), formula(plain[tc.Impl])}))
-			gotStatus, gotSpy, got := runOut(t, "", slices.Concat(args, glueOf(tc.Unmarked...), tc.Marked))
+			wantStatus, wantSpy, want := runOut(t, "", target.Name(tc.Prover), slices.Concat(args, glueOf(tc.Spec, tc.Impl), []string{formula(plain[tc.Spec]), formula(plain[tc.Impl])}))
+			gotStatus, gotSpy, got := runOut(t, "", target.Name(tc.Prover), slices.Concat(args, glueOf(tc.Unmarked...), tc.Marked))
 
 			// Assert
 			if wantStatus != 0 || gotStatus != 0 {
@@ -191,7 +177,7 @@ func mustRead(path string) string {
 // the definition the glue gives in place of the declaration.
 func TestNewMainFuncDefinesWhatTheProofGlueDefines(t *testing.T) {
 	// Execute
-	exitStatus, spy, got := runOut(t, "", []string{"-evaluator-module", "csdfbmc.nl_glue ja", "-m", "t", "-target", "lean", "-prover", "lean" + "=" + gluetest.ProofGlue(t, "lean"), formula("map_ja.puml"), formula("map_ja.puml")})
+	exitStatus, spy, got := runOut(t, "", target.NameLean, []string{"-evaluator-module", "csdfbmc.nl_glue ja", "-m", "t", "-prover", "lean" + "=" + gluetest.ProofGlue(t, "lean"), formula("map_ja.puml"), formula("map_ja.puml")})
 
 	// Assert
 	if exitStatus != 0 {
