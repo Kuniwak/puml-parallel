@@ -288,7 +288,7 @@ input function is pure and deterministic, as an atom is.
 
 ### TypeValues
 
-`spec.TypeValues("T")` is the tuple of the values of the type T of the
+`TypeValues("T")` is the tuple of the values of the type T of the
 checks module's `Types`, as the walk enumerates them (its sample, where
 `Types` gives one), as `type_values("T")` of csdfbmc.python_glue is. A
 function of the definitions, an input function or an atom, calls it to
@@ -302,13 +302,16 @@ func Jobs(n, load *value.Value) *value.Value {
 }
 ```
 
-A process walks one checks module: the executable the compiler builds is
-compiled from one, and so is a worker running it. The walk
-(`inprocess.Walk`, `inprocess.Candidates`) gives spec the types of that
-module once per process (`spec.UseTypes` of `checks.Module.TypeValues`)
-before it calls any function of the definitions; a walk of a module of
-other `TYPES` in the same process is an error (`inprocess.ErrAnotherModule`).
-So a function of the definitions calls `TypeValues("T")` with the name
+`TypeValues` is not of a table global to the process: the values of
+each type of the checks data are a generated package of types the
+definitions reach, which imports nothing of the definitions, and an
+emitted model and the evaluator are each compiled with such a package;
+how the definitions import it is open (docs/GLUE_COMMANDS.md, Emitted
+models). Today the walk (`inprocess.Walk`, `inprocess.Candidates`) gives
+spec the types of its module once per process (`spec.UseTypes` of
+`checks.Module.TypeValues`), a walk of a module of other `TYPES` in the
+same process an error (`inprocess.ErrAnotherModule`); that is a
+transitional implementation to be replaced, not extended. So a function of the definitions calls `TypeValues("T")` with the name
 alone, as `type_values("T")` is called in Python, and takes no argument
 carrying the types: the call reads the same in both glues. The errors
 it raises are those of docs/NEXT_STATE_FUNCTIONS.md (Decision).
@@ -740,9 +743,12 @@ refused. It answers:
   prints it, and the checks data (docs/GLUE_COMMANDS.md, Emitted models),
   by the files of a Go module (`compile.Builder.Emit`): the atoms and
   input functions of the diagram compiled with DEFS and the checks data,
-  the diagram embedded as `diagram.json`, and a main program giving its
-  model (`inprocess.Model`, the walk presented as the interface of
-  csdf/bmc/model by `explore.AdaptOpen`) to the Go
+  the diagram's transitions compiled into code implementing
+  csdf/bmc/model, calling the atoms and DEFS directly (today it embeds
+  the diagram as `diagram.json` and the checks data as `checks.json` and
+  walks them through `explore.AdaptOpen`, a transitional implementation
+  to be replaced, docs/GLUE_COMMANDS.md, Emitted models), and a main
+  program giving that model to the Go
   drivers (csdf/bmc/godriver), each the breadth-first traversal
   (csdf/bmc/bfs) with a visitor and a folder of its own. The module
   requires the checker by a `replace` of its sources, which it carries

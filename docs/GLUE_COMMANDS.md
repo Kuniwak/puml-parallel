@@ -443,8 +443,10 @@ data,
 ```
 
 so that the glue knows the types its DEFS enumerates (`type_values("T")`,
-`spec.TypeValues("T")`) and the functions the data names, and refuses a
-FUNCTION its DEFS does not define; `decide`, `apply`, `ghosts`,
+`TypeValues("T")`) and the functions the data names, and refuses a
+FUNCTION its DEFS does not define (an emitted model gives DEFS the types
+by a generated package of types; a glue evaluating over the protocol
+gives them as the `checks` request carries them); `decide`, `apply`, `ghosts`,
 `invariants` and `module_symmetric` are answered as today. Checks
 naming no function, of the data or of a module, tell no IDs apart: no
 code of them reads one, so `--symmetry` asks nothing of them. A tool sends
@@ -552,6 +554,34 @@ a native package of the language that explores the model and prints
 csdfirbmc's JSON report, taking csdfirbmc's options of the exploration. A
 state costs no request, and no tool knows the language.
 
+The files are the model compiled into a native package of the language:
+the diagram's transitions (its edges, guards, posts, start and end
+edges), its input functions (`CSDF-INPUTS`) and the checks data (the
+types, the invariants, the ghosts, the environment and the needs) are
+source of the language calling the atoms and DEFS directly, and the
+driver is called from that package. Nothing of the diagram or of the
+checks data is read or interpreted when the model runs: the files hold
+neither the diagram's JSON nor the checks data's, and no table of types
+is global to the process; the values of each type are a generated
+package of types the definitions reach. This is what makes a fast
+bounded model checker possible in a compiled language that has no eval,
+and it is the direction of every glue's `emit`, Go's and Python's alike,
+not an optimisation of one.
+
+The current Go `emit` is a transitional implementation to be replaced:
+it embeds `diagram.json` and `checks.json`, walks them at run time
+through an adapter (`explore.AdaptOpen` over `inprocess.Model`) and
+gives the types through a variable of the process (`spec.UseTypes`).
+New work does not extend it.
+
+Open questions:
+
+- how the definitions reach `TypeValues`: an explicit import of the
+  generated package of types, or one supplied by the generator;
+- whether the planner of csdf/bmc/explore runs when the model is
+  emitted;
+- when gocheck and `inprocess.Walk` are deleted.
+
 The model is the labelled transition system of the diagram, given as
 three parts:
 
@@ -621,22 +651,28 @@ refuses them.
 
 Its report is csdfirbmc's. An emitted model asks no `decide`, `apply`,
 `ghosts` or `invariants` request; those stay requests for a tool walking
-over the protocol.
+over the protocol, as do `guard`, `post` and `inputs` of a tool asking
+of one clause at a time (csdfirbmc over the protocol, the REPL family),
+which keeps evaluation by the glue.
 
 csdfiremit sends the request to the glue of the diagram's language and
 writes the files under a directory.
 
 In Go the model is one interface of every part, each further part a
-method a model having nothing of it answers empty. An adapter presents
-the walk of csdf/bmc/explore as a model of that interface; a new driver
-reads any model of the interface. The environment part's model is a
+method a model having nothing of it answers empty; a new driver reads
+any model of the interface. The emitted package implements it, its
+control states and edges written as code of Go; the adapter presenting
+the walk of csdf/bmc/explore as a model of the interface is the
+transitional implementation above. The environment part's model is a
 model of the same interface. The first driver takes `--max-states` and `--jobs` and prints csdfirbmc's
 JSON report; it takes the other options of the exploration as step 7 of
 Implementation order adds them, refusing each until then. The witness
 search, a second driver (Drivers), takes `--witness DIR` and writes
 traces in place of the report; csdfirbmc does not take `--witness`. csdfglue-go
 provides `emit`, its files a Go package
-importing the interface and the driver:
+importing the interface and the driver (csdf/bmc/model and
+csdf/bmc/godriver). csdfglue-python will gain `emit` and a driver of
+Python (planned), its files a Python package of the same shape:
 
 ```console
 $ csdfiremit -evaluator 'csdfglue-go defs.go' -o model printer.json checks.json
@@ -651,15 +687,20 @@ each must equal the expected one.
 
 The measurement of step 2 found a Go walk over requests 1.9 to 2.1 times
 slower than in-process even with the requests batched and the ghosts and
-invariants cached; an emitted model keeps the in-process speed.
+invariants cached; an emitted model runs no walk over the diagram's JSON
+and asks no request, so it is at least as fast as the walk in-process.
 
 Rationale. Consistency: every language's driver reads the same three
 parts, so the Go model is the interface of them rather than the walk's own
 representation; every model gives every part, so no driver asks whether
 a model has one, and no driver refuses a model for lacking one.
-Maintainability: the adapter keeps the walk of today as it is, so the new
-driver grows option by option against the conformance suite instead of
-rewriting the walk at once; the edge labels stay outside the semantics,
+Direction: the model is compiled, not interpreted, so a driver can be
+written in a compiled language with no eval and still explore a model as
+fast as native code, and every language's glue emits the same shape: the
+diagram, its inputs and its checks as a package of the language, explored
+by a driver of the language. Maintainability: the driver grows option by
+option against the conformance suite, which holds of an emitted model and
+of a walk over the protocol alike; the edge labels stay outside the semantics,
 which observes events only. The environment is a part rather than values
 fixed by `emit`, so the same checks data means the same with every tool
 and `--env` stays an option of the driver.
@@ -870,6 +911,14 @@ increments each a failing test first and one commit:
    Go driver and the conformance suite, reading the diagram with its
    markers lifted (csdfpromote's JSON with a bound of ∃ is emitted as it
    is).
+   Then `emit` compiled: the types, the checks data and the transitions
+   of the diagram written as code of the language, edge shape by edge
+   shape against the conformance suite, an edge of a shape not yet
+   written refused rather than interpreted; then the transitional
+   adapter (`explore.AdaptOpen`, `inprocess.Model`, the embedded
+   `diagram.json` and `checks.json`) and the process-wide types
+   (`spec.UseTypes`) removed. The same for csdfglue-python, with its
+   `emit` and its driver.
 7. The Go driver extended option by option: `--env`, then `--por`
    (the cone of influence being the pass `csdfircone`), then `--symmetry` and `--stats`, each against the conformance
    suite. `--env` comes first: until then the driver refuses `--env` as an
