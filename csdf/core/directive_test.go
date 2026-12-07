@@ -2,6 +2,7 @@ package core
 
 import (
 	"errors"
+	"strings"
 	"testing"
 )
 
@@ -36,6 +37,41 @@ func TestResolveDirective(t *testing.T) {
 			}
 			if err != nil || got != tt.want {
 				t.Fatalf("want %q, got %q, %v", tt.want, got, err)
+			}
+		})
+	}
+}
+
+func TestResolvePostModeByTheRuleOfEveryDirective(t *testing.T) {
+	cases := map[string]struct {
+		recorded, given string
+		want            PostMode
+		wantErr         string
+	}{
+		"neither, the default":              {want: PostModeNextStateFunc},
+		"the diagram alone":                 {recorded: "predicate", want: PostModePredicate},
+		"the option alone":                  {given: "predicate", want: PostModePredicate},
+		"both agreeing":                     {recorded: "next-state-func", given: "next-state-func", want: PostModeNextStateFunc},
+		"both disagreeing, refused":         {recorded: "predicate", given: "next-state-func", wantErr: "the diagram gives ' CSDF-POST-MODE predicate, but -post-mode gives next-state-func"},
+		"an option naming no mode, refused": {given: "guess", wantErr: `the post mode "guess" is neither predicate nor next-state-func`},
+	}
+	for name, c := range cases {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			got, err := ResolvePostMode(c.recorded, c.given)
+
+			// Assert
+			if c.wantErr != "" {
+				if err == nil || !strings.Contains(err.Error(), c.wantErr) {
+					t.Errorf("error = %v, want it to contain %q", err, c.wantErr)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got != c.want {
+				t.Errorf("got %s, want %s", got, c.want)
 			}
 		})
 	}

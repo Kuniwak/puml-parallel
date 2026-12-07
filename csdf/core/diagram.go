@@ -911,3 +911,22 @@ func UnnamedAfter(post clause.And, vars []string) []string {
 	}
 	return free
 }
+
+// ResolvePostMode is the post mode of a diagram recording recorded, by its
+// CSDF-POST-MODE line, where the option -post-mode gives given, each ""
+// for none, resolved by the rule of every directive (ResolveDirective):
+// next-state-func when neither gives one.
+func ResolvePostMode(recorded, given string) (PostMode, error) {
+	var fromDiagram, fromCLI *string
+	if recorded != "" {
+		fromDiagram = &recorded
+	}
+	if given != "" {
+		fromCLI = &given
+	}
+	name, err := ResolveDirective("CSDF-POST-MODE", "-post-mode", fromDiagram, fromCLI, PostModeNextStateFunc.String())
+	if err != nil {
+		return 0, err
+	}
+	return ParsePostMode(name)
+}
