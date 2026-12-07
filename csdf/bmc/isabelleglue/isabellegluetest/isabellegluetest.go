@@ -4,6 +4,7 @@
 package isabellegluetest
 
 import (
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -70,14 +71,7 @@ func build() (string, error) {
 	cmd := exec.Command("go", "build", "-o", out, ".")
 	cmd.Dir = filepath.Join(filepath.Dir(here), "glue")
 	if msg, err := cmd.CombinedOutput(); err != nil {
-		return "", &buildError{err: err, output: string(msg)}
+		return "", fmt.Errorf("go build: %w\n%s", err, msg)
 	}
 	return out, nil
 }
-
-type buildError struct {
-	err    error
-	output string
-}
-
-func (e *buildError) Error() string { return e.err.Error() + "\n" + e.output }

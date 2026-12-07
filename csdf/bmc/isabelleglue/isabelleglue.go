@@ -61,7 +61,7 @@ func Run(isabelle string, defs []string, stdin io.Reader, stdout, stderr io.Writ
 		return 0, err
 	}
 	defer os.RemoveAll(home)
-	if err := unpack(home); err != nil {
+	if err := Unpack(home); err != nil {
 		return 0, err
 	}
 	listener, err := net.Listen("tcp", "127.0.0.1:0")
@@ -106,9 +106,9 @@ func Run(isabelle string, defs []string, stdin io.Reader, stdout, stderr io.Writ
 	}
 }
 
-// unpack writes the ML sources and the construct table the markers read
-// to dir.
-func unpack(dir string) error {
+// Unpack writes the ML sources of the glue and the construct table its
+// markers read to dir, for isabelle ML_process to load Main from there.
+func Unpack(dir string) error {
 	if err := os.WriteFile(filepath.Join(dir, "constructs.json"), constructs.JSON, 0o644); err != nil {
 		return err
 	}
