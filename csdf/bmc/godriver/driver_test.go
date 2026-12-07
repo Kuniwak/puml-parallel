@@ -13,9 +13,9 @@ import (
 	"github.com/google/go-cmp/cmp"
 )
 
-func run(args []string, m model.Model) (int, string, string) {
+func run(t *testing.T, args []string, m model.Model) (int, string, string) {
 	var stdout, stderr bytes.Buffer
-	status := Main(args, &stdout, &stderr, m)
+	status := Main(t.Context(), args, &stdout, &stderr, m)
 	return status, stdout.String(), stderr.String()
 }
 
@@ -126,7 +126,7 @@ func TestMainReportsWhatTheDriverItsOptionsSelectFindsOrRefusesWhatItCannotDo(t 
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			status, stdout, stderr := run(tc.args, tc.model)
+			status, stdout, stderr := run(t, tc.args, tc.model)
 
 			// Verify
 			if status != tc.wantStatus {

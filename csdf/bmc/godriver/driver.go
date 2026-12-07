@@ -8,6 +8,7 @@
 package godriver
 
 import (
+	"context"
 	"io"
 	"strings"
 
@@ -16,12 +17,12 @@ import (
 
 // Main explores m by the driver args select, the witness search when they
 // give --witness, the bounded model checker otherwise, with the options
-// args give it.
-func Main(args []string, stdout, stderr io.Writer, m model.Model) int {
+// args give it, asking the parts of m with ctx.
+func Main(ctx context.Context, args []string, stdout, stderr io.Writer, m model.Model) int {
 	if givesWitness(args) {
-		return mainWitness(args, stdout, stderr, m)
+		return mainWitness(ctx, args, stdout, stderr, m)
 	}
-	return mainCheck(args, stdout, stderr, m)
+	return mainCheck(ctx, args, stdout, stderr, m)
 }
 
 // givesWitness says args give --witness before the end of the options.

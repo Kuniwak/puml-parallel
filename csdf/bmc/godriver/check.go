@@ -15,13 +15,13 @@ import (
 // csdfirbmc's options of the exploration (cliflag.ParseCheck), and prints
 // the report to stdout; the exit status: 0 when it found nothing, 1 when
 // it found a deadlock or a broken invariant, 2 when it could not explore.
-func mainCheck(args []string, stdout, stderr io.Writer, m model.Model) int {
+func mainCheck(ctx context.Context, args []string, stdout, stderr io.Writer, m model.Model) int {
 	o, err := cliflag.ParseCheck(args, stderr)
 	if err != nil {
 		fmt.Fprintln(stderr, err)
 		return 2
 	}
-	r, err := bmc.Run(context.Background(), m, bmc.Options{MaxStates: o.MaxStates, Jobs: o.Jobs, Env: o.Env})
+	r, err := bmc.Run(ctx, m, bmc.Options{MaxStates: o.MaxStates, Jobs: o.Jobs, Env: o.Env})
 	if err != nil {
 		fmt.Fprintln(stderr, err)
 		return 2

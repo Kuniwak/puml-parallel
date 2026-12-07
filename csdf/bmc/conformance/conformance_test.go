@@ -193,7 +193,7 @@ func driven(t *testing.T, c testCase, module checks.Module, extra ...string) (in
 		t.Fatal(err)
 	}
 	var stdout, stderr bytes.Buffer
-	status := godriver.Main(slices.Concat(extra, c.args), &stdout, &stderr, m)
+	status := godriver.Main(t.Context(), slices.Concat(extra, c.args), &stdout, &stderr, m)
 	return status, stdout.String(), stderr.String()
 }
 

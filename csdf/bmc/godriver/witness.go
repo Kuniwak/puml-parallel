@@ -15,13 +15,13 @@ import (
 // (witness.Run), which it writes under the directory --witness gives,
 // listing them on stdout, warning on stderr of what has no witness; the
 // exit status: 0 when written, 2 when the search failed.
-func mainWitness(args []string, stdout, stderr io.Writer, m model.Model) int {
+func mainWitness(ctx context.Context, args []string, stdout, stderr io.Writer, m model.Model) int {
 	o, err := cliflag.ParseWitness(args, stderr)
 	if err != nil {
 		fmt.Fprintln(stderr, err)
 		return 2
 	}
-	w, err := witness.Run(context.Background(), m, witness.Options{MaxStates: o.MaxStates, Jobs: o.Jobs, Env: o.Env, Dir: o.Dir}, stdout)
+	w, err := witness.Run(ctx, m, witness.Options{MaxStates: o.MaxStates, Jobs: o.Jobs, Env: o.Env, Dir: o.Dir}, stdout)
 	if err != nil {
 		fmt.Fprintln(stderr, err)
 		return 2

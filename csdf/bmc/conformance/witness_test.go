@@ -22,7 +22,7 @@ func TestTheWitnessesCoverTheEdgesAndEndsAsCsdfircoverJudgesThem(t *testing.T) {
 	var stdout, stderr bytes.Buffer
 
 	// Execute
-	status := godriver.Main([]string{"--witness", out}, &stdout, &stderr, m)
+	status := godriver.Main(t.Context(), []string{"--witness", out}, &stdout, &stderr, m)
 
 	// Verify
 	if status != 0 {
