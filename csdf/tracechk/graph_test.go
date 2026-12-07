@@ -7,6 +7,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/tracechk"
 	"github.com/Kuniwak/puml-parallel/v14/internal/step2test"
 	"github.com/google/go-cmp/cmp"
+	"github.com/google/go-cmp/cmp/cmpopts"
 )
 
 func TestGraphEnabledShapes(t *testing.T) {
@@ -24,32 +25,92 @@ func TestGraphEnabledShapes(t *testing.T) {
 	}
 }
 
-func TestGraphStructure(t *testing.T) {
+// cycle is a diagram where a does x into b, b steps by tau into c, and c does
+// y back into a.
+const cycle = "@startuml\nstate \"a\" as a\nstate \"b\" as b\nstate \"c\" as c\n[*] --> a\na --> b : x\nb --> c : tau\nc --> a : y\n@enduml\n"
+
+func TestGraphAfter(t *testing.T) {
+	testCases := map[string]struct {
+		Event string
+		Want  map[string]bool
+	}{
+		"an event is followed by the tau closure of its targets": {Event: "x", Want: map[string]bool{"b": true, "c": true}},
+		"an event no state has an edge for leads nowhere":        {Event: "y", Want: map[string]bool{}},
+	}
+	for name, tc := range testCases {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			g := tracechk.GraphOf(step2test.MustRead(t, cycle))
+
+			// Execute
+			got := g.After(map[string]bool{"a": true}, tc.Event)
+
+			// Assert
+			if diff := cmp.Diff(tc.Want, got, cmpopts.EquateEmpty()); diff != "" {
+				t.Error(diff)
+			}
+		})
+	}
+}
+
+func TestGraphStable(t *testing.T) {
+	testCases := map[string]struct {
+		State string
+		Want  bool
+	}{
+		"a state with a tau edge is unstable": {State: "b", Want: false},
+		"a state with no tau edge is stable":  {State: "c", Want: true},
+	}
+	for name, tc := range testCases {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			g := tracechk.GraphOf(step2test.MustRead(t, cycle))
+
+			// Execute
+			got := g.Stable(tc.State)
+
+			// Assert
+			if got != tc.Want {
+				t.Errorf("Stable(%q) = %v, want %v", tc.State, got, tc.Want)
+			}
+		})
+	}
+}
+
+func TestGraphRefuses(t *testing.T) {
+	testCases := map[string]struct {
+		Event string
+		Want  bool
+	}{
+		"a state refuses an event it has no edge for": {Event: "x", Want: true},
+		"a state does not refuse an event it does":    {Event: "y", Want: false},
+	}
+	for name, tc := range testCases {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			g := tracechk.GraphOf(step2test.MustRead(t, cycle))
+
+			// Execute
+			got := g.Refuses("c", []string{tc.Event})
+
+			// Assert
+			if got != tc.Want {
+				t.Errorf("Refuses(c, %q) = %v, want %v", tc.Event, got, tc.Want)
+			}
+		})
+	}
+}
+
+func TestGraphBlockers(t *testing.T) {
 	// Setup
-	d := step2test.MustRead(t, "@startuml\nstate \"a\" as a\nstate \"b\" as b\nstate \"c\" as c\n[*] --> a\na --> b : x\nb --> c : tau\nc --> a : y\n@enduml\n")
+	d := step2test.MustRead(t, cycle)
 	g := tracechk.GraphOf(d)
 
 	// Execute
-	after := g.After(map[string]bool{"a": true}, "x")
-	none := g.After(map[string]bool{"a": true}, "y")
-	bStable, cStable := g.Stable("b"), g.Stable("c")
-	blockers := g.Blockers("b", []string{"y"})
-	cRefusesX, cRefusesY := g.Refuses("c", []string{"x"}), g.Refuses("c", []string{"y"})
+	got := g.Blockers("b", []string{"y"})
 
 	// Assert
-	if diff := cmp.Diff(map[string]bool{"b": true, "c": true}, after); diff != "" {
-		t.Errorf("After: %s", diff)
-	}
-	if len(none) != 0 {
-		t.Errorf("After an event no state has an edge for: %v", none)
-	}
-	if bStable || !cStable {
-		t.Error("b has a tau edge and c none")
-	}
-	if diff := cmp.Diff([]core.Edge{edge(t, d, "b --> c")}, blockers); diff != "" {
-		t.Errorf("Blockers: %s", diff)
-	}
-	if !cRefusesX || cRefusesY {
-		t.Error("c refuses x and not y")
+	if diff := cmp.Diff([]core.Edge{edge(t, d, "b --> c")}, got); diff != "" {
+		t.Error(diff)
 	}
 }
