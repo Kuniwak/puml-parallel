@@ -92,12 +92,19 @@ func Decorate(source string, tree *csdf.SyntaxTree, d *core.Diagram, w Words, sp
 		return rewrite(lines, span, label)
 	}
 	back := func(c clause.And, role core.Role) (clause.And, error) { return spell(c, role, d.Language) }
+	if err := d.CheckInitPost(); err != nil {
+		return "", fmt.Errorf("decorate.Decorate: %w", err)
+	}
 	label, err := block(w, nil, d.Init, "", d.Vars, clause.And{}, d.InitPost, nil, back)
 	if err := relabel(starts, "start edge", d.InitLine, label, err); err != nil {
 		return "", err
 	}
 	for _, e := range d.Edges {
-		label, err := block(w, &e.Event, e.Src, e.Dst, d.Vars, e.Guard, e.Post, identity(d, e), back)
+		kept, err := d.Identity(e)
+		if err != nil {
+			return "", fmt.Errorf("decorate.Decorate: %w", err)
+		}
+		label, err := block(w, &e.Event, e.Src, e.Dst, d.Vars, e.Guard, e.Post, kept, back)
 		if err := relabel(edges, "edge", e.Line, label, err); err != nil {
 			return "", err
 		}
@@ -146,16 +153,6 @@ func labelsOf[E csdf.Element](tree *csdf.SyntaxTree) map[int]*csdf.Span {
 // drawn as it is in a label, its type after it in the type's colour.
 func declared(name, typ string) string {
 	return coloured(name) + fmt.Sprintf("<color:%s> : %s</color>", typeColour, escape(typ))
-}
-
-// identity is the variables the post of e keeps as the identity: those of
-// its target when d's posts are next-state functions and e omits its post
-// (docs/NEXT_STATE_FUNCTIONS.md, An omitted post), none otherwise.
-func identity(d *core.Diagram, e core.Edge) []string {
-	if d.PostMode != core.PostModeNextStateFunc || len(e.Post.Conjuncts) > 0 {
-		return nil
-	}
-	return d.Vars[e.Dst]
 }
 
 // block is the decorated label of an edge from src to dst on ev (none for
