@@ -12,7 +12,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
-	"github.com/Kuniwak/puml-parallel/v14/tools"
+	"github.com/Kuniwak/puml-parallel/v14/toolmsg"
 )
 
 // entry is one live session with its origin label.
@@ -557,7 +557,7 @@ func errorResponse(message string) Response {
 // errorFromErr surfaces err with the deepest (prefix-free) message by default,
 // or the full wrapped chain when the service is in debug mode.
 func (s *Service) errorFromErr(err error) Response {
-	resp := errorResponse(tools.UserFacingError(err, s.debug))
+	resp := errorResponse(toolmsg.Message(err, s.debug))
 	var refused *animation.RefusedValuesError
 	switch {
 	case errors.As(err, &refused):

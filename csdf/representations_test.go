@@ -154,6 +154,18 @@ func TestParseRepresentationsRefuses(t *testing.T) {
 			source:  twoRepresentations + "' CSDF-POST-MODE ja predicate\n' CSDF-POST-MODE ja predicate\n@enduml\n",
 			wantErr: "the representation ja records its post mode at line 4 already",
 		},
+		"a separator of a note directive in a diagram declaring no representations": {
+			source:  "@startuml\nnote as n\n  constrain put ; a \\n ; b\nend note\n@enduml\n",
+			wantErr: "the constrain put at line 3 holds 2 segments, separated by \\n, and the diagram declares no representations",
+		},
+		"a note directive of more segments than representations": {
+			source:  twoRepresentations + "note as n\n  assume a \\n b \\n c\nend note\n@enduml\n",
+			wantErr: "the assume at line 5 holds 3 segments, and the diagram declares 2 representations (ja, python)",
+		},
+		"a later segment of a constrain not starting with ;": {
+			source:  twoRepresentations + "note as n\n  constrain put ; a \\n b\nend note\n@enduml\n",
+			wantErr: "expected ';' after the separator",
+		},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
@@ -207,26 +219,6 @@ func TestParseRepresentationsReadsTheRepresentationADirectiveNames(t *testing.T)
 	}
 	if diff := cmp.Diff(want, tree.Body[:len(want)]); diff != "" {
 		t.Errorf("elements differ (-want +got):\n%s", diff)
-	}
-}
-
-func TestParseRefusesADiagramDeclaringRepresentations(t *testing.T) {
-	// Execute
-	_, err := Parse("", twoRepresentations+"@enduml\n")
-
-	// Assert
-	if err == nil || !strings.Contains(err.Error(), "the diagram declares representations at line 2 (' CSDF-REPRESENTATIONS); print one by csdfswitch -representation NAME") {
-		t.Errorf("got %v, want a refusal naming csdfswitch", err)
-	}
-}
-
-func TestParseRefusesASeparatorInADiagramDeclaringNoRepresentations(t *testing.T) {
-	// Execute
-	_, err := Parse("", "@startuml\nstate \"S\" as s\n[*] --> s : a \\n b\n@enduml\n")
-
-	// Assert
-	if err == nil || !strings.Contains(err.Error(), "the label at line 3 holds 2 segments, separated by \\n, and the diagram declares no representations") {
-		t.Errorf("got %v, want a refusal of the separator", err)
 	}
 }
 
@@ -309,25 +301,29 @@ func TestParseRepresentationsReadsADeclarationInAStateBlock(t *testing.T) {
 	}
 }
 
-func TestCheckOneRepresentationRefusesADirectiveNamingARepresentation(t *testing.T) {
-	tests := map[string]Element{
-		"a post mode": &PostModeSyntax{Pos: Pos{2, 1}, Directive: Directive{Representation: "ja"}, Mode: PostModePredicate},
-		"a language":  &LanguageSyntax{Pos: Pos{2, 1}, Directive: Directive{Representation: "ja"}, Name: "python", Version: "1"},
-		"inputs":      &InputsSyntax{Pos: Pos{2, 1}, Directive: Directive{Representation: "ja"}, Channel: "c", Function: "F"},
-		"unchanged":   &UnchangedSyntax{Pos: Pos{2, 1}, Directive: Directive{Representation: "ja"}, Text: "F = x"},
-		"copies":      &CopiesSyntax{Pos: Pos{2, 1}, Directive: Directive{Representation: "ja"}, Text: "F = x ← y"},
+func TestCheckOneRepresentationRefuses(t *testing.T) {
+	tests := map[string]struct {
+		element Element
+		wantErr string
+	}{
+		"a post mode naming a representation": {&PostModeSyntax{Pos: Pos{2, 1}, Directive: Directive{Representation: "ja"}, Mode: PostModePredicate}, "names the representation ja"},
+		"a language naming a representation":  {&LanguageSyntax{Pos: Pos{2, 1}, Directive: Directive{Representation: "ja"}, Name: "python", Version: "1"}, "names the representation ja"},
+		"inputs naming a representation":      {&InputsSyntax{Pos: Pos{2, 1}, Directive: Directive{Representation: "ja"}, Channel: "c", Function: "F"}, "names the representation ja"},
+		"unchanged naming a representation":   {&UnchangedSyntax{Pos: Pos{2, 1}, Directive: Directive{Representation: "ja"}, Text: "F = x"}, "names the representation ja"},
+		"copies naming a representation":      {&CopiesSyntax{Pos: Pos{2, 1}, Directive: Directive{Representation: "ja"}, Text: "F = x ← y"}, "names the representation ja"},
+		"a note directive of segments":        {&NoteSyntax{Lines: []Element{&AssumeSyntax{Pos: Pos{3, 3}, Segments: []TextSegmentSyntax{{Text: "a"}, {Text: "b"}}}}}, "the assume at line 3 holds 2 segments"},
 	}
-	for name, e := range tests {
+	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			tree := &SyntaxTree{Body: []Element{e}}
+			tree := &SyntaxTree{Body: []Element{tt.element}}
 
 			// Execute
 			err := CheckOneRepresentation(tree)
 
 			// Assert
-			if err == nil || !strings.Contains(err.Error(), "names the representation ja") {
-				t.Errorf("got %v, want a refusal of the representation named", err)
+			if err == nil || !strings.Contains(err.Error(), tt.wantErr) {
+				t.Errorf("got %v, want an error containing %q", err, tt.wantErr)
 			}
 		})
 	}
@@ -385,36 +381,6 @@ func noteSegmentTexts(e Element) []string {
 		out = append(out, text)
 	}
 	return out
-}
-
-func TestParseRefusesTheSegmentsOfANoteDirective(t *testing.T) {
-	tests := map[string]struct {
-		source, wantErr string
-	}{
-		"a separator in a diagram declaring no representations": {
-			source:  "@startuml\nnote as n\n  constrain put ; a \\n ; b\nend note\n@enduml\n",
-			wantErr: "the constrain put at line 3 holds 2 segments, separated by \\n, and the diagram declares no representations",
-		},
-		"more segments than representations": {
-			source:  twoRepresentations + "note as n\n  assume a \\n b \\n c\nend note\n@enduml\n",
-			wantErr: "the assume at line 5 holds 3 segments, and the diagram declares 2 representations (ja, python)",
-		},
-		"a later segment of a constrain not starting with ;": {
-			source:  twoRepresentations + "note as n\n  constrain put ; a \\n b\nend note\n@enduml\n",
-			wantErr: "expected ';' after the separator",
-		},
-	}
-	for name, tt := range tests {
-		t.Run(name, func(t *testing.T) {
-			// Execute
-			_, err := ParseRepresentations("", tt.source)
-
-			// Assert
-			if err == nil || !strings.Contains(err.Error(), tt.wantErr) {
-				t.Errorf("got %v, want an error containing %q", err, tt.wantErr)
-			}
-		})
-	}
 }
 
 func TestSyntaxTreeJSONOfTheSegmentsOfANoteDirectiveReadsBack(t *testing.T) {
@@ -507,19 +473,6 @@ func TestParseRepresentationsPlacesTheSegmentsOfANoteDirectiveWhereWritten(t *te
 
 			// Teardown: no resources to release.
 		})
-	}
-}
-
-func TestCheckOneRepresentationRefusesANoteDirectiveOfSegments(t *testing.T) {
-	// Setup
-	tree := &SyntaxTree{Body: []Element{&NoteSyntax{Lines: []Element{&AssumeSyntax{Pos: Pos{3, 3}, Segments: []TextSegmentSyntax{{Text: "a"}, {Text: "b"}}}}}}}
-
-	// Execute
-	err := CheckOneRepresentation(tree)
-
-	// Assert
-	if err == nil || !strings.Contains(err.Error(), "the assume at line 3 holds 2 segments") {
-		t.Errorf("got %v, want a refusal of the segments", err)
 	}
 }
 

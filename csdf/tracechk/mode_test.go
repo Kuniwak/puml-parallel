@@ -7,6 +7,7 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/tracechk"
+	"github.com/Kuniwak/puml-parallel/v14/internal/step2test"
 )
 
 func TestNewMode(t *testing.T) {
@@ -107,7 +108,7 @@ func TestModeViolated(t *testing.T) {
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			d := read(t, tc.Diagram)
+			d := step2test.MustRead(t, tc.Diagram)
 			m := tracechk.MustNewMode(tc.Reading, tc.Expect)
 			results := tracechk.CheckAll(m, d, tc.Traces)
 
@@ -160,7 +161,7 @@ func TestTheMustReadingIsTheTraceWithNoFailureOfTheNextEvent(t *testing.T) {
 		for _, events := range traces {
 			t.Run(name+"/"+strings.Join(events, " "), func(t *testing.T) {
 				// Setup
-				d := read(t, src)
+				d := step2test.MustRead(t, src)
 				want := run(t, tracechk.MustNewMode(tracechk.ReadingMay, tracechk.ExpectPresent), d, tracechk.Trace{Events: events})
 				for i := range events {
 					failure := tracechk.Trace{Events: events[:i], Refusals: []tracechk.Refusal{{After: i, Events: events[i : i+1]}}}

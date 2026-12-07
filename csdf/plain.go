@@ -26,6 +26,7 @@ func Plain(tree *SyntaxTree) (*Diagram, error) {
 	}
 	// current is the state whose variables may come next, "" for none.
 	current := StateID("")
+	var ends []*EndEdgeSyntax
 	for _, e := range tree.Body {
 		switch e := e.(type) {
 		case *CommentSyntax, *IgnoreSyntax, *UnchangedSyntax, *CopiesSyntax, *LintDisableSyntax:
@@ -82,6 +83,7 @@ func Plain(tree *SyntaxTree) (*Diagram, error) {
 		case *EdgeSyntax:
 			d.Edges = append(d.Edges, PlainEdge(e))
 		case *EndEdgeSyntax:
+			ends = append(ends, e)
 			d.EndEdges = append(d.EndEdges, EndEdge{Src: StateID(e.Src), Guard: e.Guard(), Line: e.Line})
 		case *NoteSyntax:
 			if err := plainNote(d, e, r); err != nil {
@@ -92,6 +94,12 @@ func Plain(tree *SyntaxTree) (*Diagram, error) {
 		}
 		current = next
 	}
+	srcs := core.Sources(d.Edges, Edge.Source)
+	for _, e := range ends {
+		if err := endEdgeAlone(d, srcs, e, r); err != nil {
+			return nil, err
+		}
+	}
 	if err := observesWellFormed(d); err != nil {
 		return nil, fmt.Errorf("csdf.Plain: %w", err)
 	}
@@ -99,6 +107,20 @@ func Plain(tree *SyntaxTree) (*Diagram, error) {
 		return nil, fmt.Errorf("csdf.Plain: %w", err)
 	}
 	return d, nil
+}
+
+// endEdgeAlone refuses the end edge e unless it leaves a state with no
+// other edge out (core.EdgeOutOf), by the error core refuses it with
+// (core.EndBesideError), wrapped. srcs are the sources of the edges of d,
+// which are all read.
+func endEdgeAlone(d *Diagram, srcs []string, e *EndEdgeSyntax, r refuser) error {
+	i, ok := core.EdgeOutOf(e.Src, srcs)
+	if !ok {
+		return nil
+	}
+	o := d.Edges[i]
+	err := &core.EndBesideError{End: fmt.Sprintf("the end edge from %s at line %d", e.Src, e.Line), Edge: fmt.Sprintf("%s at line %d", o.Name(), o.Line)}
+	return r.refuse(e, e.Pos, "%w", err)
 }
 
 // refuser refuses an element of a diagram, global when the diagram holds

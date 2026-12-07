@@ -6,6 +6,7 @@ package step2test
 
 import (
 	"fmt"
+	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
@@ -23,14 +24,20 @@ func Read(source string) (*core.Diagram, error) {
 	return coreio.Lower(tree, coreio.NoLift)
 }
 
+// MustRead is Read of source, failing t when it cannot be read.
+func MustRead(t *testing.T, source string) *core.Diagram {
+	t.Helper()
+	d, err := Read(source)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return d
+}
+
 // ReadBytes is coreio.ReadBytes of raw written in the grammar of step 2,
 // each clause's markers read by lift.
 func ReadBytes(raw []byte, lift coreio.Lift) (*core.Diagram, error) {
-	src, err := pngsrc.Extract(raw)
-	if err != nil {
-		return nil, fmt.Errorf("step2.ReadBytes: %w", err)
-	}
-	tree, err := csdf.ParseStep2("", src)
+	tree, err := coreio.ParseBytesWith("", raw, csdf.ParseStep2)
 	if err != nil {
 		return nil, fmt.Errorf("step2.ReadBytes: %w", err)
 	}
@@ -40,11 +47,7 @@ func ReadBytes(raw []byte, lift coreio.Lift) (*core.Diagram, error) {
 // ReadExpandedBytes is coreio.ReadExpandedBytes of raw written in the
 // grammar of step 2; the files include gives are read in it too.
 func ReadExpandedBytes(raw []byte, include coreio.Include, lift coreio.Lift) (*core.Diagram, []core.Warning, error) {
-	src, err := pngsrc.Extract(raw)
-	if err != nil {
-		return nil, nil, fmt.Errorf("step2.ReadExpandedBytes: %w", err)
-	}
-	parsed, err := csdf.ParseStep2("", src)
+	parsed, err := coreio.ParseBytesWith("", raw, csdf.ParseStep2)
 	if err != nil {
 		return nil, nil, fmt.Errorf("step2.ReadExpandedBytes: %w", err)
 	}

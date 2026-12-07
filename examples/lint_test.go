@@ -11,7 +11,7 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/leanglue/leangluetest"
-	"github.com/Kuniwak/puml-parallel/v14/tools/diagramtest"
+	"github.com/Kuniwak/puml-parallel/v14/internal/diagramtest"
 )
 
 // lintHeader is what csdflint prints when it finds nothing.

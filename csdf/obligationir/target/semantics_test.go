@@ -4,20 +4,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir/target"
 	"github.com/Kuniwak/puml-parallel/v14/internal/step2test"
 )
-
-func read(t *testing.T, src string) *core.Diagram {
-	t.Helper()
-	d, err := step2test.Read(src)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return d
-}
 
 // TestARefinementMeansWhatCSPSays holds the Isabelle encoding to the CSP each
 // construct means, written by hand rather than read off the generator.
@@ -35,8 +25,8 @@ func TestARefinementMeansWhatCSPSays(t *testing.T) {
 			Want: `(? ev:{ev. ev = Alphabet Ev_go \<and> (\<exists>(csdf_v_n_u27u::val). csdf_type_n csdf_v_n_u27u \<and> csdf_wf csdf_v_n_u27u \<and> ((\<not> (csdf_v_n = csdf_v_n)) \<and> csdf_v_n_u27u = csdf_v_n))} -> `,
 		},
 		"an end edge is SKIP when its guard holds, and STOP otherwise": {
-			Impl: "@startuml\nstate \"a\" as a\n[*] --> a\na --> a : go\na --> [*] : 終わってよい\n@enduml\n",
-			Want: "\n     [+]\n     (IF (csdf_atom__u7d42u_u308fu_u3063u_u3066u_u3088u_u3044u) THEN SKIP ELSE STOP)\"",
+			Impl: "@startuml\nstate \"a\" as a\nstate \"b\" as b\n[*] --> a\na --> b : go\nb --> [*] : 終わってよい\n@enduml\n",
+			Want: "\"procfun (I_b) =\n     (IF (csdf_atom__u7d42u_u308fu_u3063u_u3066u_u3088u_u3044u) THEN SKIP ELSE STOP)\"",
 		},
 	}
 	spec := "@startuml\nstate \"s\" as s\n[*] --> s\ns --> s : go\n@enduml\n"
@@ -47,7 +37,7 @@ func TestARefinementMeansWhatCSPSays(t *testing.T) {
 			var sb strings.Builder
 
 			// Execute
-			err := target.CompileDiagrams(&sb, obligationir.IRRefinementModeStableFailure, read(t, spec), read(t, tc.Impl), target.NameIsabelle, target.NoDefinitions)
+			err := target.CompileDiagrams(&sb, obligationir.IRRefinementModeStableFailure, step2test.MustRead(t, spec), step2test.MustRead(t, tc.Impl), target.NameIsabelle, target.NoDefinitions)
 
 			// Assert
 			if err != nil {
@@ -66,7 +56,7 @@ func TestARefinementRefusesAChannelOfTwoArities(t *testing.T) {
 	impl := "@startuml\nstate \"a\" as a\n[*] --> a\na --> a : go\n@enduml\n"
 
 	// Execute
-	_, err := obligationir.BuildRefinement(obligationir.IRRefinementModeTrace, read(t, spec), read(t, impl))
+	_, err := obligationir.BuildRefinement(obligationir.IRRefinementModeTrace, step2test.MustRead(t, spec), step2test.MustRead(t, impl))
 
 	// Assert
 	if err == nil || !strings.Contains(err.Error(), "the channel go has") {
@@ -80,7 +70,7 @@ func TestARefinementProvesALemmaBothSidesNeedOnce(t *testing.T) {
 	var sb strings.Builder
 
 	// Execute
-	err := target.CompileDiagrams(&sb, obligationir.IRRefinementModeTrace, read(t, src), read(t, src), target.NameIsabelle, target.NoDefinitions)
+	err := target.CompileDiagrams(&sb, obligationir.IRRefinementModeTrace, step2test.MustRead(t, src), step2test.MustRead(t, src), target.NameIsabelle, target.NoDefinitions)
 
 	// Assert
 	if err != nil {

@@ -3,20 +3,10 @@ package refusals_test
 import (
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/refusals"
 	"github.com/Kuniwak/puml-parallel/v14/internal/step2test"
 	"github.com/google/go-cmp/cmp"
 )
-
-func read(t *testing.T, src string) *core.Diagram {
-	t.Helper()
-	d, err := step2test.Read(src)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return d
-}
 
 // choice goes from A by tau to B or to C, B goes on by a and C by b: an
 // internal choice between a and b.
@@ -33,7 +23,7 @@ func TestStableStatesAreTheStatesWithNoTauEdgeAfterTheTrace(t *testing.T) {
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			d := read(t, choice)
+			d := step2test.MustRead(t, choice)
 
 			// Execute
 			got, err := refusals.StableStates(d, tc.Trace)
@@ -51,7 +41,7 @@ func TestStableStatesAreTheStatesWithNoTauEdgeAfterTheTrace(t *testing.T) {
 
 func TestStableStatesRefusesANonTraceNamingTheEventNoStateCanPerform(t *testing.T) {
 	// Setup
-	d := read(t, choice)
+	d := step2test.MustRead(t, choice)
 
 	// Execute
 	_, err := refusals.StableStates(d, []string{"a", "b"})
@@ -110,7 +100,7 @@ func TestMaximalRefusalsAreTheSubsetMaximalRefusalsOfTheStates(t *testing.T) {
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			d := read(t, tc.Diagram)
+			d := step2test.MustRead(t, tc.Diagram)
 
 			// Execute
 			got := refusals.MaximalRefusals(d, tc.States, tc.Alphabet)
@@ -168,7 +158,7 @@ func TestMinimalNonRefusalsAreTheMinimalSetsMeetingWhatEveryStateAccepts(t *test
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			d := read(t, tc.Diagram)
+			d := step2test.MustRead(t, tc.Diagram)
 
 			// Execute
 			got := refusals.MinimalNonRefusals(d, tc.States, tc.Alphabet)

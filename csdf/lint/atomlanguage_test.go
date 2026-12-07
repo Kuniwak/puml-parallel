@@ -36,7 +36,7 @@ func TestAtomNotInLanguageRule(t *testing.T) {
 	}
 
 	// Execute
-	findings := lint.Run([]lint.Rule{lint.AtomNotInLanguageRule{Lint: refusing}}, step2Input("a.puml", []byte(source)))
+	findings := lint.Run([]lint.Rule{lint.AtomNotInLanguageRule{Lint: refusing}}, step2Input(t, "a.puml", []byte(source)))
 
 	// Assert
 	message := "The guard atom `$n > LIMIT` is not one the glue reads: not a guard. Write it in the glue's language, or fix the glue's arguments if it reads a name they should define."
@@ -63,7 +63,7 @@ func TestAtomNotInLanguageRuleHandsAGlueFailureToFail(t *testing.T) {
 	}
 
 	// Execute
-	findings := lint.Run([]lint.Rule{rule}, step2Input("a.puml", []byte(source)))
+	findings := lint.Run([]lint.Rule{rule}, step2Input(t, "a.puml", []byte(source)))
 
 	// Assert
 	if len(findings) != 0 {
@@ -132,6 +132,14 @@ func TestAtomLanguageUncheckedRuleSaysOnceOfAFileWithAtomsThatTheyAreNotChecked(
 				},
 			}},
 		},
+		"atoms of a diagram in the post mode next-state-func, of no edge": {
+			source: "@startuml\n' CSDF-POST-MODE next-state-func\nstate \"s0\" as s0\ns0 : n ; Nat\n[*] --> s0 : Init\ns0 --> s0 : a ; $n > 0 ; Dec\n@enduml\n",
+			want: []lint.Finding{{
+				Row: lintreport.Row{File: "a.puml", StartLine: 5, EndLine: 5, RuleID: "atom-language-unchecked", Severity: lint.SeverityHint,
+					Message: "The atoms are not checked against the lean language: the lean glue does not answer lint, so atom-not-in-language does not run on them.",
+				},
+			}},
+		},
 		"no atom": {
 			source: "@startuml\nstate \"s0\" as s0\n[*] --> s0\ns0 --> s0 : a\n@enduml\n",
 			want:   nil,
@@ -140,31 +148,13 @@ func TestAtomLanguageUncheckedRuleSaysOnceOfAFileWithAtomsThatTheyAreNotChecked(
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			findings := lint.Run([]lint.Rule{lint.AtomLanguageUncheckedRule{Language: "lean"}}, step2Input("a.puml", []byte(tc.source)))
+			findings := lint.Run([]lint.Rule{lint.AtomLanguageUncheckedRule{Language: "lean"}}, step2Input(t, "a.puml", []byte(tc.source)))
 
 			// Assert
 			if diff := cmp.Diff(tc.want, findings); diff != "" {
 				t.Errorf("findings mismatch (-want +got):\n%s", diff)
 			}
 		})
-	}
-}
-
-func TestAtomLanguageUncheckedRuleSaysOnceOfADiagramInThePostModeNextStateFunc(t *testing.T) {
-	// Setup: a file-wide finding, of no edge, whatever the post mode.
-	source := "@startuml\n' CSDF-POST-MODE next-state-func\nstate \"s0\" as s0\ns0 : n ; Nat\n[*] --> s0 : Init\ns0 --> s0 : a ; $n > 0 ; Dec\n@enduml\n"
-
-	// Execute
-	findings := lint.Run([]lint.Rule{lint.AtomLanguageUncheckedRule{Language: "lean"}}, mustInput(t, "a.puml", []byte(source), coreio.NoLift))
-
-	// Assert
-	want := []lint.Finding{{
-		Row: lintreport.Row{File: "a.puml", StartLine: 5, EndLine: 5, RuleID: "atom-language-unchecked", Severity: lint.SeverityHint,
-			Message: "The atoms are not checked against the lean language: the lean glue does not answer lint, so atom-not-in-language does not run on them.",
-		},
-	}}
-	if diff := cmp.Diff(want, findings); diff != "" {
-		t.Errorf("findings mismatch (-want +got):\n%s", diff)
 	}
 }
 

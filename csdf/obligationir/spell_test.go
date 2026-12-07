@@ -259,18 +259,26 @@ func TestRelativizeKeepsAValueOfAnyWellFormed(t *testing.T) {
 // skeleton to the prefix csdf_, so that no name a user's definitions give
 // meets one (docs/GLUE_COMMANDS.md, Proof definitions).
 func TestTheSkeletonsNamesAreUnderTheCsdfPrefix(t *testing.T) {
-	testCases := map[string]struct{ Got, Want string }{
-		"an atom":    {obligationir.AtomName("x"), "csdf_atom_x"},
-		"a function": {obligationir.FunctionName("x"), "csdf_fn_x"},
-		"a state":    {obligationir.FunctionName(obligation.StateConstant("m", "x")), "csdf_state_m_u2eux"},
-		"a field":    {obligationir.FieldName("x"), "csdf_field_x"},
-		"a type":     {obligationir.TypeName("x"), "csdf_type_x"},
-		"a variable": {obligationir.VarName("x"), "csdf_v_x"},
+	testCases := map[string]struct {
+		Name func(string) string
+		Arg  string
+		Want string
+	}{
+		"an atom":    {obligationir.AtomName, "x", "csdf_atom_x"},
+		"a function": {obligationir.FunctionName, "x", "csdf_fn_x"},
+		"a state":    {obligationir.FunctionName, obligation.StateConstant("m", "x"), "csdf_state_m_u2eux"},
+		"a field":    {obligationir.FieldName, "x", "csdf_field_x"},
+		"a type":     {obligationir.TypeName, "x", "csdf_type_x"},
+		"a variable": {obligationir.VarName, "x", "csdf_v_x"},
 	}
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
-			if tc.Got != tc.Want {
-				t.Errorf("got %q, want %q", tc.Got, tc.Want)
+			// Execute
+			got := tc.Name(tc.Arg)
+
+			// Assert
+			if got != tc.Want {
+				t.Errorf("got %q, want %q", got, tc.Want)
 			}
 		})
 	}

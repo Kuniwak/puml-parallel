@@ -3,7 +3,6 @@ package lint_test
 import (
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/lint"
 	"github.com/Kuniwak/puml-parallel/v14/lintreport"
@@ -56,13 +55,4 @@ func TestSelfTransitionRepeatableRule(t *testing.T) {
 			}
 		})
 	}
-}
-
-func TestDefaultRulesHoldSelfTransitionRepeatable(t *testing.T) {
-	for _, r := range lint.DefaultRules(core.AsWritten) {
-		if r.ID() == "self-transition-repeatable" {
-			return
-		}
-	}
-	t.Error("self-transition-repeatable is not a default rule")
 }

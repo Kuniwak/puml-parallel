@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v14/tools/diagramtest"
+	"github.com/Kuniwak/puml-parallel/v14/internal/diagramtest"
 )
 
 // TestParseReadsEveryDiagramOfTheRepository reads every diagram the

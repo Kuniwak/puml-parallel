@@ -20,7 +20,9 @@ paying : credit ; Nat
 [*] --> idle : $cash' is zero
 idle --> paying : insert?coin ; $coin is small ; $credit' is $coin ∧ $cash' is $cash
 paying --> idle : cancel ; ; @eq(cash', cash)
-paying --> [*] : $credit is zero
+state "done" as paying_done
+paying --> paying_done : tau ; $credit is zero
+paying_done --> [*]
 note as channels
   channel insert : Nat
 end note
@@ -95,9 +97,9 @@ func TestDecorateShouldLabelEachEdgeByItsSectionsWithNoBlankLineBetween(t *testi
 			words: Japanese, line: 9,
 			want: `paying --> idle : <color:#888>イベント:</color> <b>cancel</b>\l<color:#888>維持:</color> <color:#0b57d0>cash</color>\l`,
 		},
-		"an end edge, by its condition": {
-			words: English, line: 10,
-			want: `paying --> [*] : <color:#888>Condition:</color> <color:#0b57d0>credit</color><size:9><color:#555>before</color></size> is zero\l`,
+		"an end edge, of no section": {
+			words: English, line: 12,
+			want: `paying_done --> [*]`,
 		},
 	}
 	for name, tt := range tests {

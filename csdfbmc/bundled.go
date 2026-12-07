@@ -1,6 +1,11 @@
 package csdfbmc
 
-import "os/exec"
+import (
+	"os/exec"
+
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdfbmc/constructs"
+)
 
 // BundledGlue is a glue written in Python that a release bundles as a
 // command of its own (docs/GLUE_COMMANDS.md, Bundled glues): Name the
@@ -50,4 +55,18 @@ is refused with exit 2 before hello is answered.`,
 // unpacked under root (ModuleCommand).
 func (g BundledGlue) Command(python, root string, defs []string) (*exec.Cmd, error) {
 	return ModuleCommand(python, root, g.Module, append(append([]string{}, g.Args...), defs...)...)
+}
+
+// BundledGlueOf is the GlueOf of the glues the binary carries: the Python
+// glue for a diagram recording python, the glue of a natural language
+// (csdfbmc.nl_glue) for one recording a language and marker version
+// constructs.Languages gives the punctuation of, and none for another.
+func BundledGlueOf(l *core.Language) GlueCommand {
+	if l.Name == GluePython.Language {
+		return GlueCommand{EvaluatorModule: GluePython.Module}
+	}
+	if _, ok := constructs.Languages()[l.Version][l.Name]; ok {
+		return GlueCommand{EvaluatorModule: "csdfbmc.nl_glue " + l.Name}
+	}
+	return GlueCommand{}
 }

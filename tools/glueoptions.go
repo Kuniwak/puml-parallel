@@ -51,12 +51,14 @@ func WithComposing(g csdfbmc.RenderingGlue, inout *cli.ProcInout, compose func(r
 		return &ExitStatusError{Status: 2, Message: UserFacingError(err, false)}
 	}
 	defer closeGlue()
-	return renderingExit(compose(composing))
+	return RenderingExit(compose(composing))
 }
 
-// renderingExit is err as a composing tool ends on it: a *rendering.Error,
-// a diagram the tool cannot read or write through the glue, with exit 2.
-func renderingExit(err error) error {
+// RenderingExit is err as a tool reading or writing through a glue ends on
+// it: a *rendering.Error, a diagram the tool cannot read or write through
+// the glue, with exit 2. A tool ending the glue of Spelling itself ends on
+// its error as RenderingExit gives it, as WithSpelling does.
+func RenderingExit(err error) error {
 	var r *rendering.Error
 	if errors.As(err, &r) {
 		return &ExitStatusError{Status: 2, Message: UserFacingError(err, false)}

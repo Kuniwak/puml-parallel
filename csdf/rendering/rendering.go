@@ -120,12 +120,7 @@ func Lifted(diagram []byte, g Glue) ([]byte, error) {
 	if err != nil {
 		return nil, fmt.Errorf("rendering.Lifted: %w", err)
 	}
-	if err := Recorded(doc.Language, g); err != nil {
-		return nil, fmt.Errorf("rendering.Lifted: %w", err)
-	}
-	changed, err := core.RewriteClauses(&doc, func(f clause.And, role core.Role) (clause.And, bool, error) {
-		return liftClause(g, f, role, doc.Language)
-	})
+	changed, err := liftDoc(&doc, g)
 	if err != nil {
 		return nil, fmt.Errorf("rendering.Lifted: %w", err)
 	}
@@ -137,6 +132,35 @@ func Lifted(diagram []byte, g Glue) ([]byte, error) {
 		return nil, fmt.Errorf("rendering.Lifted: %w", err)
 	}
 	return out, nil
+}
+
+// LiftDiagram is Lifted of d: d with every atom holding a marker read
+// through g as the conjuncts the builtins of the same constructs give, and
+// an error where Lifted gives one.
+func LiftDiagram(d *core.Diagram, g Glue) (*core.Diagram, error) {
+	doc, err := core.DiagramDocOf(d)
+	if err != nil {
+		return nil, fmt.Errorf("rendering.LiftDiagram: %w", err)
+	}
+	if _, err := liftDoc(&doc, g); err != nil {
+		return nil, fmt.Errorf("rendering.LiftDiagram: %w", err)
+	}
+	lifted, err := doc.Diagram()
+	if err != nil {
+		return nil, fmt.Errorf("rendering.LiftDiagram: %w", err)
+	}
+	return lifted, nil
+}
+
+// liftDoc reads every clause of doc through g in place, saying whether any
+// changed.
+func liftDoc(doc *core.DiagramDoc, g Glue) (bool, error) {
+	if err := Recorded(doc.Language, g); err != nil {
+		return false, err
+	}
+	return core.RewriteClauses(doc, func(f clause.And, role core.Role) (clause.And, bool, error) {
+		return liftClause(g, f, role, doc.Language)
+	})
 }
 
 // Recorded refuses a language l recorded by a diagram that is not g's,

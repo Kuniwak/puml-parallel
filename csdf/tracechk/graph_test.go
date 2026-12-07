@@ -5,12 +5,13 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/tracechk"
+	"github.com/Kuniwak/puml-parallel/v14/internal/step2test"
 	"github.com/google/go-cmp/cmp"
 )
 
 func TestGraphEnabledShapes(t *testing.T) {
 	// Setup
-	d := read(t, "@startuml\nstate \"a\" as a\nstate \"b\" as b\nb : n ; n\nstate \"c\" as c\n[*] --> a\na --> b : in?k ; ; $n' = $k\na --> c : in?j\na --> c : tau\nb --> a : out!n\nnote as channels\n  channel in : k\n  channel out : n\nend note\n@enduml\n")
+	d := step2test.MustRead(t, "@startuml\nstate \"a\" as a\nstate \"b\" as b\nb : n ; n\nstate \"c\" as c\n[*] --> a\na --> b : in?k ; ; $n' = $k\na --> c : in?j\na --> c : tau\nb --> a : out!n\nnote as channels\n  channel in : k\n  channel out : n\nend note\n@enduml\n")
 	g := tracechk.GraphOf(d)
 
 	// Execute
@@ -25,12 +26,15 @@ func TestGraphEnabledShapes(t *testing.T) {
 
 func TestGraphStructure(t *testing.T) {
 	// Setup
-	d := read(t, "@startuml\nstate \"a\" as a\nstate \"b\" as b\nstate \"c\" as c\n[*] --> a\na --> b : x\nb --> c : tau\nc --> a : y\n@enduml\n")
+	d := step2test.MustRead(t, "@startuml\nstate \"a\" as a\nstate \"b\" as b\nstate \"c\" as c\n[*] --> a\na --> b : x\nb --> c : tau\nc --> a : y\n@enduml\n")
 	g := tracechk.GraphOf(d)
 
 	// Execute
 	after := g.After(map[string]bool{"a": true}, "x")
 	none := g.After(map[string]bool{"a": true}, "y")
+	bStable, cStable := g.Stable("b"), g.Stable("c")
+	blockers := g.Blockers("b", []string{"y"})
+	cRefusesX, cRefusesY := g.Refuses("c", []string{"x"}), g.Refuses("c", []string{"y"})
 
 	// Assert
 	if diff := cmp.Diff(map[string]bool{"b": true, "c": true}, after); diff != "" {
@@ -39,13 +43,13 @@ func TestGraphStructure(t *testing.T) {
 	if len(none) != 0 {
 		t.Errorf("After an event no state has an edge for: %v", none)
 	}
-	if g.Stable("b") || !g.Stable("c") {
+	if bStable || !cStable {
 		t.Error("b has a tau edge and c none")
 	}
-	if diff := cmp.Diff([]core.Edge{edge(t, d, "b --> c")}, g.Blockers("b", []string{"y"})); diff != "" {
+	if diff := cmp.Diff([]core.Edge{edge(t, d, "b --> c")}, blockers); diff != "" {
 		t.Errorf("Blockers: %s", diff)
 	}
-	if !g.Refuses("c", []string{"x"}) || g.Refuses("c", []string{"y"}) {
+	if !cRefusesX || cRefusesY {
 		t.Error("c refuses x and not y")
 	}
 }
