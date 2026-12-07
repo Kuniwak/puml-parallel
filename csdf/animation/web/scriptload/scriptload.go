@@ -89,7 +89,7 @@ func (c Tsc) Source() Source {
 func Cached(dir string) Cache {
 	return dircache.Dir(dir,
 		func(kept string) (fs.FS, error) { return readAll(os.DirFS(kept)) },
-		writeScripts)
+		Copy)
 }
 
 // version is what the tsc says its version is.
@@ -175,11 +175,12 @@ func disjoint(sources []fs.FS) error {
 // own beside dir (dircache.Stage), so that a run reading dir never sees it
 // half written. It leaves a dir already there as it is.
 func Write(scripts fs.FS, dir string) error {
-	return dircache.Stage(dir, func(staged string) error { return writeScripts(scripts, staged) })
+	return dircache.Stage(dir, func(staged string) error { return Copy(scripts, staged) })
 }
 
-// writeScripts writes scripts into the directory dir, which is not there.
-func writeScripts(scripts fs.FS, dir string) error { return os.CopyFS(dir, scripts) }
+// Copy writes scripts into the directory dir, made if it is not there; a
+// script already there is not overwritten, but refused (os.CopyFS).
+func Copy(scripts fs.FS, dir string) error { return os.CopyFS(dir, scripts) }
 
 // digestOf is the SHA-256 of the paths and the contents of the files of
 // fsys, in hexadecimal.
