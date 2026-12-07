@@ -490,7 +490,7 @@ func edgeCells(e core.Edge) (string, error) {
 	}
 	dst := e.Dst
 	if terminates(e) {
-		dst = "[*]"
+		dst = drawnEnd
 	}
 	return fmt.Sprintf("`%s --> %s`%s | %s | %s", e.Src, dst, line(e.Line), guard, post), nil
 }
