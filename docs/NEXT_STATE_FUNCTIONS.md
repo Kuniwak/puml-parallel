@@ -325,10 +325,11 @@ return, and no variable ranges unless the next-state function enumerates it.
 
 To enumerate a type, a glue offers a helper returning the values of a type
 of TYPES, as the checker enumerates them today (its samples, where TYPES
-gives a sample): `TypeValues("T")` of the generated package of types for the Go glue, and
-`type_values("T")` of the generated module of types for the Python glue
-(how the definitions reach it is open, docs/GLUE_COMMANDS.md, Emitted
-models). It is a function of the glue's
+gives a sample): `TypeValues("T")` for the Go glue and `type_values("T")` for the Python
+glue. Today they live in csdf/bmc/spec and csdfbmc/values.py, reading a
+table of the process; the target is a generated package (Go) or module
+(Python) of types in an emitted model (docs/GLUE_COMMANDS.md, Emitted
+models, where how the definitions reach it is an open question). It is a function of the glue's
 language, usable inside next-state functions and input functions, not a builtin of
 CSDF. TYPES stays the one source of the values of a type: the range of a
 received field no input function gives, the range `TypeValues` returns, and the
@@ -778,7 +779,7 @@ Consequences
     only) updated.
   - S2. csdfpromote.
   - S3. `transform` in csdfglue-go.
-  - S4. The Go walk and driver evaluate `apply`, and emit compiles it.
+  - S4. The Go walk, driver and emit evaluate `apply`.
   - S5. Hints bound to an edge, `reads` among them.
   - S6. csdfparallel, csdfhide and sync, with the field-level order.
   - S7. `CSDF-INPUTS` over holes (major).

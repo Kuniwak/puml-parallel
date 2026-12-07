@@ -444,9 +444,10 @@ data,
 
 so that the glue knows the types its DEFS enumerates (`type_values("T")`,
 `TypeValues("T")`) and the functions the data names, and refuses a
-FUNCTION its DEFS does not define (an emitted model gives DEFS the types
-by a generated package of types; a glue evaluating over the protocol
-gives them as the `checks` request carries them); `decide`, `apply`, `ghosts`,
+FUNCTION its DEFS does not define (today the helper is `spec.TypeValues`
+in Go and `type_values` of csdfbmc/values.py in Python, reading the types
+the `checks` request carries; the target for an emitted model is a
+generated package of types, Emitted models); `decide`, `apply`, `ghosts`,
 `invariants` and `module_symmetric` are answered as today. Checks
 naming no function, of the data or of a module, tell no IDs apart: no
 code of them reads one, so `--symmetry` asks nothing of them. A tool sends
@@ -578,6 +579,11 @@ Open questions:
 
 - how the definitions reach `TypeValues`: an explicit import of the
   generated package of types, or one supplied by the generator;
+- whether the generated package of types imports nothing of the
+  definitions;
+- whether a glue evaluating over the protocol keeps taking the types
+  from the `checks` request or is compiled with a generated package of
+  types;
 - whether the planner of csdf/bmc/explore runs when the model is
   emitted;
 - when gocheck and `inprocess.Walk` are deleted.
@@ -688,7 +694,8 @@ each must equal the expected one.
 The measurement of step 2 found a Go walk over requests 1.9 to 2.1 times
 slower than in-process even with the requests batched and the ghosts and
 invariants cached; an emitted model runs no walk over the diagram's JSON
-and asks no request, so it is at least as fast as the walk in-process.
+and asks no request; its speed is measured when the compiled `emit` is
+implemented.
 
 Rationale. Consistency: every language's driver reads the same three
 parts, so the Go model is the interface of them rather than the walk's own
@@ -916,8 +923,9 @@ increments each a failing test first and one commit:
    shape against the conformance suite, an edge of a shape not yet
    written refused rather than interpreted; then the transitional
    adapter (`explore.AdaptOpen`, `inprocess.Model`, the embedded
-   `diagram.json` and `checks.json`) and the process-wide types
-   (`spec.UseTypes`) removed. The same for csdfglue-python, with its
+   `diagram.json` and `checks.json`) removed. The process-wide types
+   (`spec.UseTypes`) are removed once the open question of
+   `inprocess.Walk`, which calls it, is decided. The same for csdfglue-python, with its
    `emit` and its driver.
 7. The Go driver extended option by option: `--env`, then `--por`
    (the cone of influence being the pass `csdfircone`), then `--symmetry` and `--stats`, each against the conformance

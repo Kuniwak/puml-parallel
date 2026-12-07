@@ -302,12 +302,11 @@ func Jobs(n, load *value.Value) *value.Value {
 }
 ```
 
-`TypeValues` is not of a table global to the process: the values of
-each type of the checks data are a generated package of types the
-definitions reach, which imports nothing of the definitions, and an
-emitted model and the evaluator are each compiled with such a package;
-how the definitions import it is open (docs/GLUE_COMMANDS.md, Emitted
-models). Today the walk (`inprocess.Walk`, `inprocess.Candidates`) gives
+In the target, an emitted model's `TypeValues` is not of a table global
+to the process: the values of each type of the checks data are a
+generated package of types the definitions reach; how they import it,
+and whether the evaluator over the protocol is compiled with one too,
+are open (docs/GLUE_COMMANDS.md, Emitted models). Today the walk (`inprocess.Walk`, `inprocess.Candidates`) gives
 spec the types of its module once per process (`spec.UseTypes` of
 `checks.Module.TypeValues`), a walk of a module of other `TYPES` in the
 same process an error (`inprocess.ErrAnotherModule`); that is a
