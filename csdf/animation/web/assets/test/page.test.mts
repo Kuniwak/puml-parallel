@@ -440,6 +440,20 @@ for (const [name, index, lines] of [
   });
 }
 
+test("the engine's clauses folded under the prose version's are shown a conjunct to a line as the engine gives them", async () => {
+  // Setup
+  const page = await Page.open("csdf/animation/web/testdata/exists_formal.puml", drawn("csdf/animation/web/testdata/exists_formal.puml"), { args: ["-prose-evaluator-module", "en=csdfbmc.nl_glue en", "-prose", "en=csdf/animation/web/testdata/exists_formal_prose.puml"] });
+  await page.details();
+
+  // Execute
+  await page.enter("1");
+  await page.ready(1);
+
+  // Assert
+  const guard = one(one(page.choice("pick").closest(".choice-item")!, "details.formal"), "dd");
+  assert.deepEqual(all(guard, ".conjunct").map((l) => l.textContent), ["@exists(v : Int) (@eq(v, n) ∧ @ne(v, 0))", "@ne(n, 2)"]);
+});
+
 test("a value of a type whose values are known is picked from a list", async () => {
   const page = await Page.open(...TWIN);
   await page.insertCoin();

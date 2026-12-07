@@ -220,7 +220,7 @@ interface Ctx {
   clauseRows(keys: ClauseKey[], formal: FormalClauses, written: ProseClauses | null, names: Names | null): [string, string | Node][];
   namesOf(vars: string[], event?: string | null): Names;
   origin(dollar: string, name: string, primed: string | undefined, names: Names): string;
-  markedLines(lines: Conjunct[], names: Names, and: string): HTMLElement;
+  markedLines(lines: Conjunct[], names: Names | null, and: string): HTMLElement;
   markedName(name: string, from: string): HTMLElement;
   markedNames(vars: string[], names: Names): HTMLElement;
   formalClauses(keys: ClauseKey[], formal: FormalClauses, written: ProseClauses | null): HTMLElement | null;

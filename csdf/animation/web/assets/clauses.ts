@@ -67,10 +67,10 @@
         return names && plain === spelled.text ? markedLines(spelled.lines, names, shownProse()!.and) : plain;
       };
       // shownLines is the lines of an engine's clause, the conjuncts it
-      // gives a line each, marked; without names, as the engine writes them.
+      // gives a line each, marked when there are names.
       const shownLines = (lines: string[] | undefined, noneId: string): string | Node => {
         if (!lines || lines.length === 0) return t(noneId);
-        return names ? markedLines(lines.map((line) => ({ text: line })), names, "") : lines.join(" ∧ ");
+        return markedLines(lines.map((line) => ({ text: line })), names, "");
       };
       const listed = (vars: string[]): string | Node => names ? markedNames(vars, names) : vars.join(t("list.separator"));
       return keys.flatMap((k): [string, string | Node][] => {
@@ -105,12 +105,12 @@
     // after the first led by and when there is a word for it, an ∃'s body
     // indented under its head, and the variables and event fields each
     // mentions in the variables' colour, each followed by its origin, small
-    // and grey.
-    function markedLines(lines: Conjunct[], names: Names, and: string): HTMLElement {
+    // and grey; without names, nothing marked.
+    function markedLines(lines: Conjunct[], names: Names | null, and: string): HTMLElement {
       return el("span", { class: "marked" }, conjunctLines(lines, names, and));
     }
 
-    function conjunctLines(lines: Conjunct[], names: Names, and: string): HTMLElement[] {
+    function conjunctLines(lines: Conjunct[], names: Names | null, and: string): HTMLElement[] {
       return lines.map((cj, i) => {
         const line = el("span", { class: "conjunct" }, i > 0 && and ? [el("span", { class: "and", text: and })] : []);
         if (cj.exists === undefined) return markedText(line, cj.text, names);
@@ -120,8 +120,13 @@
       });
     }
 
-    // markedText is into with text appended, the names it mentions marked.
-    function markedText(into: HTMLElement, text: string, names: Names): HTMLElement {
+    // markedText is into with text appended, the names it mentions marked;
+    // without names, as it is.
+    function markedText(into: HTMLElement, text: string, names: Names | null): HTMLElement {
+      if (!names) {
+        into.appendChild(document.createTextNode(text));
+        return into;
+      }
       let at = 0;
       for (const m of text.matchAll(NAME)) {
         const [whole, dollar, name, primed] = m;
