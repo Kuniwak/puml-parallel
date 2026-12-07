@@ -50,7 +50,8 @@ Isabelle's inner syntax under Main. DEFS that cannot be read is refused with
 exit 2 before hello is answered.
 
 The glue is written in Isabelle/ML and carried by this binary; it runs in
-isabelle ML_process on the heap of HOL an installation of Isabelle carries,
+isabelle ML_process on the heap of HOL an installation of Isabelle2025-2 or
+later carries,
 by $%s, a path or a name on the PATH, else isabelle on the PATH.
 
 Options:

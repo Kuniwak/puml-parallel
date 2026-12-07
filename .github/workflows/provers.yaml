@@ -20,7 +20,7 @@ jobs:
       contents: read
 
     env:
-      ISABELLE_VERSION: Isabelle2025
+      ISABELLE_VERSION: Isabelle2025-2
       # Without this a runner that lost its library would skip every check and
       # report a pass. Only this job's prover is required: the other's checks
       # skip here, as they should.

@@ -937,7 +937,8 @@ $ csdflivelockfree -target isabelle -prover 'csdfglue-isabelle defs.thy' a.puml
 ```
 
 csdfglue-isabelle runs the Isabelle glue, written in Isabelle/ML and carried by the binary,
-in `isabelle ML_process` on the heap of HOL: it needs Isabelle installed, its `isabelle` on
+in `isabelle ML_process` on the heap of HOL: it needs Isabelle2025-2 or later installed
+(Isabelle2025 has no `ML_process`), its `isabelle` on
 the PATH or named with `CSDF_ISABELLE`, and nothing built. So writing an Isabelle obligation
 with it needs Isabelle even where the theory is checked elsewhere, and each run starts
 Isabelle, which takes a few seconds. Without Isabelle, for now give the reference glue the
