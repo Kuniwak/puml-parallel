@@ -886,18 +886,27 @@ The output format is chosen with `-target`:
 - `isabelle` — an Isabelle/HOL proof-obligation skeleton.
 - `lean` — a Lean 4 proof-obligation skeleton.
 
+The IR is written to standard output. A skeleton is written under `-o DIR`, a directory
+new or empty, as three theories (Lean: modules): the base theory `Csdf_Value.thy`
+(`CsdfValue.lean`), the value type and the builtins of maps, the same for every diagram;
+the DEFS of the proof glue, if any; and the obligation `Livelock_Obligation.thy`
+(`.lean`), importing both. Beside them it writes the file building them: a `ROOT` of the
+session `Csdf_Obligation` (`isabelle build -d DIR Csdf_Obligation`), or a `lakefile.toml`
+of a package requiring Mathlib (`lake build` in DIR). Nothing is built; without `-o` a
+prover's target exits 1.
+
 ```console
 $ csdflivelockfree examples/csdfparallel/vending_machine.puml
 {"structurally":true,"states":[...],"init":"vmIdle","init_post":{...},"edges":[...],"ends":[],"lemmas":[],"assumptions":[]}
-$ csdflivelockfree -target lean examples/csdfparallel/vending_machine.puml
-$ csdflivelockfree -target isabelle examples/csdfparallel/vending_machine.puml
+$ csdflivelockfree -target lean -o obligation examples/csdfparallel/vending_machine.puml
+$ csdflivelockfree -target isabelle -o obligation examples/csdfparallel/vending_machine.puml
 $ csdfparallel -evaluator-go a.puml b.puml | csdflivelockfree -
-$ csdfpromote -evaluator ja=csdfglue-ja examples/csdfpromote/RECEIPTS.puml | csdflivelockfree -evaluator ja=csdfglue-ja -target lean -
+$ csdfpromote -evaluator ja=csdfglue-ja examples/csdfpromote/RECEIPTS.puml | csdflivelockfree -evaluator ja=csdfglue-ja -target lean -o obligation -
 ```
 
 [examples/csdflivelockfree](./examples/csdflivelockfree) holds a countdown
-with a cycle of `tau` and the Lean and Isabelle obligations `csdflivelockfree`
-prints for it.
+with a cycle of `tau` and the Lean and Isabelle skeletons `csdflivelockfree`
+writes for it, under `lean/` and `isabelle/`.
 
 The JSON IR lists the states with their variables, the start state and the post of the
 start edge, and each edge with the fields its event receives and its guard and post as
@@ -925,20 +934,24 @@ Given a proof glue with `-prover LANG=COMMAND` or `-prover-module MODULE`, `csdf
 definition of each atom, function and type of the environment (the `define` request of
 docs/GLUE_CAPABILITIES.md, Proving with atoms), and write `definition`/`def` in place of
 `consts`/`opaque` and its `TODO(csdf)` marker; a constant the glue answers `null` for stays
-declared. It asks the glue for its `prelude` too, and writes it after the header, the value
-type and its builtins, before the first `csdf_` declaration. The glue has to provide
-`proof` and read the target's language, or the tool refuses to start with exit status 2.
+declared. It asks the glue for its DEFS too (`defs`), and writes them beside the base
+theory, the obligation importing them. The glue has to provide `proof` and read the
+target's language, or the tool refuses to start with exit status 2.
 The proof glues are the commands `csdfglue-isabelle` and `csdfglue-lean`
 ([docs/GLUE_COMMANDS.md](docs/GLUE_COMMANDS.md), Proof definitions). Each takes at most one
-DEFS, text of its prover written by the user with no header (no `theory … begin`, no
-`import`), and answers `prelude` with it verbatim; it answers `define` of an atom by the
-atom's text, of a function by its call, the function of that name applied to the
-parameters, and of a type by `null`. So `csdf_fn_next p1` is defined as `next p1`, the
-`next` of DEFS. Every name of the skeleton begins `csdf_`, and `val`, `Val` and the names of
-the value type and its builtins are reserved; DEFS defines none of them:
+DEFS, a theory (Lean: a module) of its own written by the user, header included, such as
+`Defs.thy` (`theory Defs imports Csdf_Value "HOL-Library.FSet" begin … end`) or `Defs.lean`
+(`import CsdfValue` among its imports), and answers `defs` with it verbatim under its file
+name; its base name is the name of its theory, and not `Csdf_Value`, `CsdfValue` or the
+obligation's. It answers `define` of an atom by the atom's text, of a function by its call,
+the function of that name applied to the parameters, and of a type by `null`. So
+`csdf_fn_next p1` is defined as `next p1`, the `next` of DEFS. Every name of the skeleton
+begins `csdf_`, and `val`, `Val` and the names of the value type and its builtins are
+reserved; DEFS defines none of them. A session or a package DEFS imports beyond HOL-Library
+or Mathlib is the user's to add to the `ROOT` or the `lakefile.toml`:
 
 ```
-$ csdflivelockfree -target isabelle -prover 'isabelle=csdfglue-isabelle defs.thy' a.puml
+$ csdflivelockfree -target isabelle -prover 'isabelle=csdfglue-isabelle Defs.thy' -o obligation a.puml
 ```
 
 csdfglue-isabelle runs the Isabelle glue, written in Isabelle/ML and carried by the binary,
@@ -951,7 +964,7 @@ binary carries in Python, which reads the same DEFS but parses no atom with Isab
 command of its own, which needs no Isabelle, is to take its place:
 
 ```
-$ csdflivelockfree -target isabelle -prover-module 'csdfbmc.prover_glue isabelle defs.thy' a.puml
+$ csdflivelockfree -target isabelle -prover-module 'csdfbmc.prover_glue isabelle Defs.thy' -o obligation a.puml
 ```
 
 csdfglue-lean runs the Lean glue, a program of Lean 4 that `go install` cannot ship.
@@ -961,7 +974,7 @@ it with `CSDF_LEAN_GLUE` (or put it on the PATH as `leanglue`):
 ```
 $ (cd csdf/bmc/leanglue && lake build)
 $ export CSDF_LEAN_GLUE=$PWD/csdf/bmc/leanglue/.lake/build/bin/leanglue
-$ csdflivelockfree -target lean -prover 'lean=csdfglue-lean defs.lean' a.puml
+$ csdflivelockfree -target lean -prover 'lean=csdfglue-lean Defs.lean' -o obligation a.puml
 ```
 
 Given the checks data with `-checks checks.json` ([docs/GLUE_COMMANDS.md](docs/GLUE_COMMANDS.md),
@@ -973,7 +986,7 @@ list, and one of values no literal writes, such as a set, stay declared or are a
 proof glue. They read nothing else of the data; a checks module, not JSON, exits 2:
 
 ```
-$ csdflivelockfree -target lean -checks checks.json a.puml
+$ csdflivelockfree -target lean -checks checks.json -o obligation a.puml
 ```
 
 The clauses are spelled, not left opaque. Every value is of one datatype `val`/`Val`, and
@@ -1757,14 +1770,16 @@ The model is chosen with `-m`, which is mandatory because each model is a differ
 
 The output format is chosen with `-target`: `ir-json` (default), `isabelle` (an Isabelle/HOL
 theory importing [CSP-Prover](https://github.com/yoshinao-isobe/CSP-Prover)), or `lean` (a
-Lean 4 file importing `lean-csp-prover`, the Lean translation of the same library). The two
+Lean 4 module importing `lean-csp-prover`, the Lean translation of the same library). The two
 prover skeletons mirror each other declaration for declaration, so they can be read side by
-side.
+side. A skeleton is written under `-o DIR` as `csdflivelockfree` writes one, its obligation
+`Refinement_Obligation.thy` (`.lean`); the session of its `ROOT` extends CSP_T or CSP_F, and
+its `lakefile.toml` requires lean-csp-prover too.
 
 ```console
 $ csdfrefinement -m t abs.puml detail.puml
 {"version":2,"mode":"trace","alphabet":[{"name":"a","arity":0}],"spec":{...},"impl":{...}}
-$ csdfrefinement -m fd -target isabelle abs.puml detail.puml
+$ csdfrefinement -m fd -target isabelle -o obligation abs.puml detail.puml
 $ csdfparallel -evaluator-go a.puml b.puml | csdfrefinement -m f abs.puml -
 ```
 
@@ -1861,8 +1876,8 @@ avoids passing without checking anything.
 are equivalent:
 
 ```console
-$ csdflivelockfree -target lean examples/csdfparallel/vending_machine.puml
-$ csdflivelockfree examples/csdfparallel/vending_machine.puml | obligationirc -target lean
+$ csdflivelockfree -target lean -o obligation examples/csdfparallel/vending_machine.puml
+$ csdflivelockfree examples/csdfparallel/vending_machine.puml | obligationirc -target lean -o obligation
 ```
 
 This is handy when the IR is produced or stored separately. A file argument, a `-`
