@@ -56,19 +56,28 @@ func unixSeconds(t time.Time) string {
 }
 
 // secondsLeft is how long a run may take: until a minute before the test
-// binary's deadline, or a day when it has none (go test -timeout 0).
+// binary's deadline, or a day when it has none (go test -timeout 0). With
+// less than that minute left, the test skips: the watchdog would have no
+// time to give the run, and a run without one could not name where it hangs.
 func secondsLeft(t *testing.T) float64 {
+	t.Helper()
 	deadline, ok := t.Deadline()
-	return secondsBefore(deadline, ok, time.Now())
+	seconds, enough := secondsBefore(deadline, ok, time.Now())
+	if !enough {
+		t.Skipf("less than a minute is left before the test binary's deadline %s; run this test alone or with a longer -timeout", deadline.Format(time.RFC3339))
+	}
+	return seconds
 }
 
 // secondsBefore is how long a run starting at now may take: until a minute
-// before deadline, or a day when there is none (ok is false).
-func secondsBefore(deadline time.Time, ok bool, now time.Time) float64 {
+// before deadline, or a day when there is none (ok is false). enough is
+// false when no time is left.
+func secondsBefore(deadline time.Time, ok bool, now time.Time) (seconds float64, enough bool) {
 	if !ok {
-		return (24 * time.Hour).Seconds()
+		return (24 * time.Hour).Seconds(), true
 	}
-	return deadline.Add(-time.Minute).Sub(now).Seconds()
+	seconds = deadline.Add(-time.Minute).Sub(now).Seconds()
+	return seconds, seconds > 0
 }
 
 // watchdog runs the code after it once it has set faulthandler to write the
@@ -231,5 +240,44 @@ func TestAWatchedRunPastItsTimeWritesWhereItWaits(t *testing.T) {
 	}
 	if !strings.Contains(string(out), "waiting_here") {
 		t.Errorf("want the traceback to name waiting_here, got:\n%s", out)
+	}
+}
+
+// A run started when less than a minute of the test binary's time is left
+// skips instead of failing: the watchdog has no time to give it.
+func TestARunWithNoTimeLeftSkips(t *testing.T) {
+	gotool, err := exec.LookPath("go")
+	if err != nil {
+		t.Skip("go is not on PATH")
+	}
+	cmd := exec.Command(gotool, "test", "-count=1", "-v", "-timeout", "30s", "-run", "^TestThePromotedExampleStopsOnlyWhenEveryIDIsDone$", ".")
+
+	out, err := cmd.CombinedOutput()
+
+	if err != nil {
+		t.Fatalf("want the test to pass, got %v\n%s", err, out)
+	}
+	if !strings.Contains(string(out), "--- SKIP") {
+		t.Errorf("want the test skipped, got:\n%s", out)
+	}
+}
+
+func TestSecondsBeforeIsNotPositiveWithinAMinuteOfTheDeadline(t *testing.T) {
+	now := time.Now()
+
+	_, enough := secondsBefore(now.Add(30*time.Second), true, now)
+
+	if enough {
+		t.Error("want too little time left 30s before the deadline")
+	}
+}
+
+func TestSecondsBeforeLeavesAMinuteBeforeTheDeadline(t *testing.T) {
+	now := time.Now()
+
+	seconds, enough := secondsBefore(now.Add(3*time.Minute), true, now)
+
+	if !enough || seconds != 120 {
+		t.Errorf("want 120 seconds, got %v (enough %v)", seconds, enough)
 	}
 }
