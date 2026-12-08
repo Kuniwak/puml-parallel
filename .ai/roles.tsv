@@ -65,6 +65,7 @@ csdf/impl/golang/csp	CSP event runtime of the Go programs csdfimpl generates
 csdf/internal/difflib	port of the part of Python's difflib the glues score text with
 csdf/internal/pyprotocol	one session of the evaluator protocol answered as csdfbmc.protocol answers it
 csdf/internal/pyvalue	JSON values handled (read, written, printed) as Python does
+csdf/internal/pyunicode	the character classes of Python's str methods, as tables of the Lean glue's
 csdf/ircover	coverage of a diagram's items by traces
 csdf/jsonstrict	strict JSON decoding refusing unknown or duplicate keys
 csdf/lint	checker reporting what is wrong in a Composable State Diagram
