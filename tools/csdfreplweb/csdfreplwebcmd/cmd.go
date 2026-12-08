@@ -15,6 +15,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/gluelaunch"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/Kuniwak/puml-parallel/v14/tools/pageload"
+	"github.com/Kuniwak/puml-parallel/v14/tools/pageopts"
 	"github.com/Kuniwak/puml-parallel/v14/tools/pageprose"
 	"github.com/Kuniwak/puml-parallel/v14/version"
 )
@@ -30,13 +31,13 @@ func NewMainFunc() cli.MainFunc[*Options] {
 		engineOf := func(opts *Options) engineload.Source {
 			return pageload.Engine("csdfreplweb", opts.Engine, inout.Environ())
 		}
-		return newMainFunc(tools.RunPlantUML, engineOf, func(opts *Options) scriptload.Source {
+		return newMainFunc(pageopts.RunPlantUML, engineOf, func(opts *Options) scriptload.Source {
 			return pageload.Scripts("csdfreplweb", opts.TscCmd, pageload.PageSources())
 		})(opts, inout)
 	}
 }
 
-func newMainFunc(render tools.RenderSVG, chooseEngine ChooseEngine, chooseScripts ChooseScripts) cli.MainFunc[*Options] {
+func newMainFunc(render pageopts.RenderSVG, chooseEngine ChooseEngine, chooseScripts ChooseScripts) cli.MainFunc[*Options] {
 	return func(opts *Options, inout *cli.ProcInout) error {
 		if opts.Common.Help {
 			return nil

@@ -11,13 +11,14 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/gluelaunch"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
+	"github.com/Kuniwak/puml-parallel/v14/tools/pageopts"
 )
 
 type Options struct {
 	Common *tools.CommonOptions
 	// Scenario is the scenario file of the tutorial.
 	Scenario string
-	tools.RenderOptions
+	pageopts.RenderOptions
 	// Language is the language the tutorial is written in, en or ja.
 	Language string
 	// Pyodide is where the page loads Python from, when a diagram has a
@@ -110,7 +111,7 @@ Examples:
 
 		var commonRawOpts tools.CommonRawOptions
 		tools.DeclareCommonOptions(flags, &commonRawOpts)
-		render := tools.DeclareRenderOptions(flags)
+		render := pageopts.DeclareRenderOptions(flags)
 		lang := flags.String("lang", "en", "the language the tutorial is written in: en or ja")
 		pyodide := flags.String("pyodide", web.DefaultPyodide, "URL of the directory holding pyodide.js, which the page loads to run csdfirbmc when a diagram has a checks module")
 

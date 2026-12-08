@@ -18,6 +18,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/Kuniwak/puml-parallel/v14/tools/pageload"
+	"github.com/Kuniwak/puml-parallel/v14/tools/pageopts"
 	"github.com/Kuniwak/puml-parallel/v14/tools/pageprose"
 	"github.com/Kuniwak/puml-parallel/v14/version"
 )
@@ -27,13 +28,13 @@ func NewMainFunc() cli.MainFunc[*Options] {
 		engineOf := func(opts *Options) engineload.Source {
 			return pageload.Engine("csdftutor", opts.Engine, inout.Environ())
 		}
-		return newMainFunc(tools.RunPlantUML, engineOf, func(opts *Options) scriptload.Source {
+		return newMainFunc(pageopts.RunPlantUML, engineOf, func(opts *Options) scriptload.Source {
 			return pageload.Scripts("csdftutor", opts.TscCmd, pageload.TutorialSources())
 		})(opts, inout)
 	}
 }
 
-func newMainFunc(render tools.RenderSVG, chooseEngine func(*Options) engineload.Source, chooseScripts func(*Options) scriptload.Source) cli.MainFunc[*Options] {
+func newMainFunc(render pageopts.RenderSVG, chooseEngine func(*Options) engineload.Source, chooseScripts func(*Options) scriptload.Source) cli.MainFunc[*Options] {
 	return func(opts *Options, inout *cli.ProcInout) error {
 		if opts.Common.Help {
 			return nil
@@ -70,7 +71,7 @@ func newMainFunc(render tools.RenderSVG, chooseEngine func(*Options) engineload.
 // file explored, drawn by render, of its prose when it is a twin, whose
 // source and clauses, in the language of the tutorial, it shows too, its
 // diagrams lifted through the glues opts names, started by inout.
-func pageOf(files tutorial.DiagramFiles, opts *Options, render tools.RenderSVG, inout *cli.ProcInout) (web.Page, error) {
+func pageOf(files tutorial.DiagramFiles, opts *Options, render pageopts.RenderSVG, inout *cli.ProcInout) (web.Page, error) {
 	var page web.Page
 	var d *core.Diagram
 	err := tools.WithSpelling(opts.Glue, inout, func(lift coreio.Lift, spell core.Spell) error {

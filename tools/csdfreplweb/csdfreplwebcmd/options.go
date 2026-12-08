@@ -14,12 +14,13 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/gluelaunch"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
+	"github.com/Kuniwak/puml-parallel/v14/tools/pageopts"
 )
 
 type Options struct {
 	Common *tools.CommonOptions
 	File   string
-	tools.RenderOptions
+	pageopts.RenderOptions
 	// Checker is what the page's Python reads to suggest values, as
 	// csdfrepl -checks does; it asks nothing when -checks is not given.
 	Checker bmc.Checker
@@ -149,7 +150,7 @@ Examples:
 
 		var commonRawOpts tools.CommonRawOptions
 		tools.DeclareCommonOptions(flags, &commonRawOpts)
-		render := tools.DeclareRenderOptions(flags)
+		render := pageopts.DeclareRenderOptions(flags)
 		var checker bmc.Checker
 		tools.DeclareCheckerOptions(flags, &checker)
 		shapes := flags.String("shapes", "", "JSON file csdfirbmc shapes prints of the diagram, whose shapes of the types the page shows by the inputs")

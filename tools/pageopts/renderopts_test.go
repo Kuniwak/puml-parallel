@@ -1,4 +1,4 @@
-package tools_test
+package pageopts_test
 
 import (
 	"flag"
@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v14/tools"
+	"github.com/Kuniwak/puml-parallel/v14/tools/pageopts"
 	"github.com/google/go-cmp/cmp"
 )
 
@@ -17,14 +17,14 @@ func TestDeclareRenderOptions(t *testing.T) {
 	plantuml := []string{"plantuml", "-pipe", "-tsvg"}
 	tests := map[string]struct {
 		args    []string
-		want    tools.RenderOptions
+		want    pageopts.RenderOptions
 		wantErr string
 	}{
-		"none":                              {want: tools.RenderOptions{PumlExec: plantuml, TscCmd: []string{"tsc"}}},
-		"a PlantUML command quoting a path": {args: []string{"-puml-exec", `java -jar "my dir/plantuml.jar" -pipe -tsvg`}, want: tools.RenderOptions{PumlExec: []string{"java", "-jar", "my dir/plantuml.jar", "-pipe", "-tsvg"}, TscCmd: []string{"tsc"}}},
-		"an engine":                         {args: []string{"-engine", "e.wasm.gz"}, want: tools.RenderOptions{PumlExec: plantuml, TscCmd: []string{"tsc"}, Engine: "e.wasm.gz"}},
-		"a TypeScript compiler":             {args: []string{"-tsc-cmd", "npx tsc"}, want: tools.RenderOptions{PumlExec: plantuml, TscCmd: []string{"npx", "tsc"}}},
-		"a PlantUML command of words separated by a carriage return": {args: []string{"-puml-exec", "plantuml\r-pipe\r\n-tsvg"}, want: tools.RenderOptions{PumlExec: plantuml, TscCmd: []string{"tsc"}}},
+		"none":                              {want: pageopts.RenderOptions{PumlExec: plantuml, TscCmd: []string{"tsc"}}},
+		"a PlantUML command quoting a path": {args: []string{"-puml-exec", `java -jar "my dir/plantuml.jar" -pipe -tsvg`}, want: pageopts.RenderOptions{PumlExec: []string{"java", "-jar", "my dir/plantuml.jar", "-pipe", "-tsvg"}, TscCmd: []string{"tsc"}}},
+		"an engine":                         {args: []string{"-engine", "e.wasm.gz"}, want: pageopts.RenderOptions{PumlExec: plantuml, TscCmd: []string{"tsc"}, Engine: "e.wasm.gz"}},
+		"a TypeScript compiler":             {args: []string{"-tsc-cmd", "npx tsc"}, want: pageopts.RenderOptions{PumlExec: plantuml, TscCmd: []string{"npx", "tsc"}}},
+		"a PlantUML command of words separated by a carriage return": {args: []string{"-puml-exec", "plantuml\r-pipe\r\n-tsvg"}, want: pageopts.RenderOptions{PumlExec: plantuml, TscCmd: []string{"tsc"}}},
 		"a PlantUML command whose quote is not closed":               {args: []string{"-puml-exec", `java "x`}, wantErr: `-puml-exec: glue.SplitCommand: "java \"x" has no closing double quote`},
 		"a PlantUML command of no words":                             {args: []string{"-puml-exec", "  "}, wantErr: "-puml-exec: names no command"},
 	}
@@ -33,7 +33,7 @@ func TestDeclareRenderOptions(t *testing.T) {
 			// Setup
 			flags := flag.NewFlagSet("test", flag.ContinueOnError)
 			flags.SetOutput(io.Discard)
-			render := tools.DeclareRenderOptions(flags)
+			render := pageopts.DeclareRenderOptions(flags)
 			if err := flags.Parse(tt.args); err != nil {
 				t.Fatal(err)
 			}
@@ -65,7 +65,7 @@ func TestRunPlantUMLRendersSVG(t *testing.T) {
 	}
 
 	// Execute
-	svg, err := tools.RunPlantUML([]string{"plantuml", "-pipe", "-tsvg"}, ".", []byte("@startuml\nstate a\n[*] --> a\n@enduml\n"))
+	svg, err := pageopts.RunPlantUML([]string{"plantuml", "-pipe", "-tsvg"}, ".", []byte("@startuml\nstate a\n[*] --> a\n@enduml\n"))
 
 	// Assert
 	if err != nil {
@@ -78,7 +78,7 @@ func TestRunPlantUMLRendersSVG(t *testing.T) {
 
 func TestRunPlantUMLSaysWhatTheCommandWrote(t *testing.T) {
 	// Execute
-	_, err := tools.RunPlantUML([]string{"sh", "-c", "echo broken >&2; exit 3"}, ".", nil)
+	_, err := pageopts.RunPlantUML([]string{"sh", "-c", "echo broken >&2; exit 3"}, ".", nil)
 
 	// Assert
 	if err == nil || !strings.Contains(err.Error(), "broken") {
