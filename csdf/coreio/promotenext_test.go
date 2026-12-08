@@ -87,17 +87,6 @@ func entry(v string, primed bool) clause.Term {
 	return clause.Field{Of: clause.Index{Map: clause.Free{Name: "stocks", Primed: primed}, Key: clause.Free{Name: "k"}}, Name: v}
 }
 
-// applies are the applies among the conjuncts of post.
-func applies(post clause.And) []clause.Apply {
-	var out []clause.Apply
-	for _, c := range clause.Flat(post) {
-		if a, ok := c.(clause.Apply); ok {
-			out = append(out, a)
-		}
-	}
-	return out
-}
-
 func TestExpandTreeWritesWhatALocalNextStateFunctionReturnsIntoTheEntryOfItsInstance(t *testing.T) {
 	// Execute
 	d, err := expandedNext(t, stocks, stock)
@@ -106,7 +95,7 @@ func TestExpandTreeWritesWhatALocalNextStateFunctionReturnsIntoTheEntryOfItsInst
 	if err != nil {
 		t.Fatal(err)
 	}
-	got := applies(postOf(t, d, "ARRIVE"))
+	got := clause.Applies(postOf(t, d, "ARRIVE"))
 	want := []clause.Apply{{Post: clause.Atom{Parts: []clause.Part{clause.Text("Arrive("), clause.Hole{Term: entry("n", false)}, clause.Text(")")}}, Out: []clause.Output{{Var: entry("n", true), Key: "n"}}}}
 	if diff := cmp.Diff(want, got); diff != "" {
 		t.Errorf("(-want +got):\n%s", diff)
@@ -162,11 +151,11 @@ func TestExpandTreeReadsTheControllersPostsAsNextStateFunctionsOfItsOwnVariables
 	}
 	c := clause.Free{Name: "c", Primed: true}
 	tick := []clause.Apply{{Post: clause.Atom{Parts: []clause.Part{clause.Text("Tick("), clause.Hole{Term: clause.Free{Name: "c"}}, clause.Text(")")}}, Out: []clause.Output{{Var: c, Key: "c"}}}}
-	if diff := cmp.Diff(tick, applies(postOf(t, d, "TICK"))); diff != "" {
+	if diff := cmp.Diff(tick, clause.Applies(postOf(t, d, "TICK"))); diff != "" {
 		t.Errorf("TICK (-want +got):\n%s", diff)
 	}
 	zero := []clause.Apply{{Post: clause.Atom{Parts: []clause.Part{clause.Text("Zero()")}}, Out: []clause.Output{{Var: c, Key: "c"}}}}
-	if diff := cmp.Diff(zero, applies(d.InitPost)); diff != "" {
+	if diff := cmp.Diff(zero, clause.Applies(d.InitPost)); diff != "" {
 		t.Errorf("the start (-want +got):\n%s", diff)
 	}
 }
@@ -220,7 +209,7 @@ func TestExpandTreePromotesAFieldALocalNextStateFunctionGives(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := []clause.Output{{Var: entry("n", true), Key: "n"}, {Var: clause.Free{Name: "r"}, Key: "r"}}
-	got := applies(postOf(t, d, "REPORT"))
+	got := clause.Applies(postOf(t, d, "REPORT"))
 	if len(got) != 1 || !cmp.Equal(want, got[0].Out) {
 		t.Errorf("got %v, want one apply binding %v", got, want)
 	}

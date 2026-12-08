@@ -269,11 +269,7 @@ func writableEdge(e core.Edge) error {
 // is written as its atom, and the reader binds each key of an atom to a
 // variable of the target, so the entry has no surface form yet.
 func boundEntry(post clause.And) (clause.Term, bool) {
-	for _, c := range clause.Flat(post) {
-		a, ok := c.(clause.Apply)
-		if !ok {
-			continue
-		}
+	for _, a := range clause.Applies(post) {
 		for _, o := range a.Out {
 			if _, ok := o.Var.(clause.Free); !ok {
 				return o.Var, true

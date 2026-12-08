@@ -800,12 +800,10 @@ func carried(m move) ([]Field, clause.And, error) {
 			bound[fl.Name] = true
 		}
 	}
-	for _, c := range clause.Flat(m.e.Post) {
-		if a, ok := c.(clause.Apply); ok {
-			for _, o := range a.Out {
-				if v, ok := o.Var.(clause.Free); ok && !v.Primed {
-					bound[v.Name] = true // given by the next-state function
-				}
+	for _, a := range clause.Applies(m.e.Post) {
+		for _, o := range a.Out {
+			if v, ok := o.Var.(clause.Free); ok && !v.Primed {
+				bound[v.Name] = true // given by the next-state function
 			}
 		}
 	}
