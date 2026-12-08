@@ -87,6 +87,9 @@ func NewMainFunc() cli.MainFunc[*Options] {
 			fmt.Fprintln(inout.Stdout, version.Version)
 			return nil
 		}
+		if tools.Convention(goglue.Convention).Print(opts.Convention, inout.Stdout) {
+			return nil
+		}
 		if err := goglue.CheckDEFS(opts.DEFS); err != nil {
 			return &tools.ExitStatusError{Status: 2, Message: err.Error()}
 		}

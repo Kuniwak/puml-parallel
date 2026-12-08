@@ -64,3 +64,15 @@ func TestItExitsBeforeHelloSayingWhyOnHelpOrARefusal(t *testing.T) {
 		})
 	}
 }
+
+func TestItNamesItsConvention(t *testing.T) {
+	// Execute
+	status, spy := cli.RunSpied(NewCommandFunc(), map[string]string{}, "", "--convention")
+
+	// Assert
+	if status != 0 || spy.Stdout.String() != "csdf-defs.thy\n" {
+		t.Errorf("status = %d, stdout %q", status, spy.Stdout.String())
+	}
+
+	// Teardown: nothing to undo.
+}

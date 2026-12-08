@@ -26,6 +26,10 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/rendering"
 )
 
+// Convention is the name of the file of the Go glue's convention
+// (docs/GLUE_COMMANDS.md, Definitions).
+const Convention = "csdf-defs.go"
+
 // Protocol is the version of the evaluator protocol the glue speaks.
 const Protocol = 3
 

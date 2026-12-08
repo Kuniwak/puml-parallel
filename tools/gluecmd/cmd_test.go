@@ -113,3 +113,15 @@ func TestAMissingInterpreterIsReportedWithExit2(t *testing.T) {
 
 	// Teardown: nothing to undo.
 }
+
+func TestThePythonGlueNamesItsConvention(t *testing.T) {
+	// Execute
+	status, spy := cli.RunSpied(NewCommandFunc(csdfbmc.GluePython), map[string]string{}, "", "--convention")
+
+	// Assert
+	if status != 0 || spy.Stdout.String() != "csdf-defs.py\n" {
+		t.Errorf("status = %d, stdout %q", status, spy.Stdout.String())
+	}
+
+	// Teardown: nothing to undo.
+}

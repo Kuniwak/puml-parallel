@@ -82,3 +82,15 @@ func TestEveryLanguageOfAGlueHasASummary(t *testing.T) {
 		}
 	}
 }
+
+func TestTheGlueNamesNoConvention(t *testing.T) {
+	// Execute
+	status, spy := cli.RunSpied(nlgluecmd.NewCommandFunc("ja"), map[string]string{}, "", "--convention")
+
+	// Assert
+	if status != 0 || spy.Stdout.String() != "" {
+		t.Errorf("status = %d, stdout %q; want nothing printed", status, spy.Stdout.String())
+	}
+
+	// Teardown: nothing to undo.
+}

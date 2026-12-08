@@ -84,6 +84,9 @@ func NewMainFunc(language string) cli.MainFunc[*Options] {
 			fmt.Fprintln(inout.Stdout, version.Version)
 			return nil
 		}
+		if tools.Convention(nlglue.Convention).Print(opts.Convention, inout.Stdout) {
+			return nil
+		}
 		if len(opts.DEFS) > 0 {
 			return &tools.ExitStatusError{Status: 2, Message: fmt.Sprintf("%s: takes no DEFS, as it provides rendering only, which reads none; given %s",
 				Name(language), strings.Join(opts.DEFS, " "))}

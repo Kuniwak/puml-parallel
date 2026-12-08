@@ -134,3 +134,15 @@ func buildEnv(t *testing.T) map[string]string {
 	env["CSDF_CACHE"] = t.TempDir()
 	return env
 }
+
+func TestTheGoGlueNamesItsConvention(t *testing.T) {
+	// Execute
+	status, spy := run(t, map[string]string{}, "", "--convention")
+
+	// Assert
+	if status != 0 || spy.Stdout.String() != "csdf-defs.go\n" {
+		t.Errorf("status = %d, stdout %q", status, spy.Stdout.String())
+	}
+
+	// Teardown: nothing to undo.
+}
