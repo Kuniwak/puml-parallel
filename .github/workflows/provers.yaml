@@ -88,10 +88,13 @@ jobs:
       - name: Build CSP_F
         run: isabelle build -d csp-prover -b CSP_F
 
+      # Each obligation is an isabelle build of its own, and with one per core
+      # the runner's 16GB ran down to under 300MB available, and now and then
+      # out, which stopped the step with exit 143 or left the runner hung (#550).
       - name: Check the generated obligations
         env:
           CSDF_CSP_PROVER: ${{ github.workspace }}/csp-prover
-        run: go test -v -timeout 40m ./csdf/obligationir/provercheck/
+        run: go test -v -timeout 40m -parallel 2 ./csdf/obligationir/provercheck/
 
       - name: Test the Isabelle glue
         run: go test -v -timeout 20m ./csdf/bmc/isabelleglue/... ./tools/isabellegluecmd/
