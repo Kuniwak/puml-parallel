@@ -106,9 +106,15 @@ func TestWellFormedRefusesAnApplyThatNoEdgeCouldGive(t *testing.T) {
 // Promoted, a next-state function returns the variables of an instance,
 // each bound to its entry in the map after the step.
 func TestWellFormedAcceptsAnApplyBindingAKeyToTheEntryOfAMapAfterTheStep(t *testing.T) {
+	// Setup
 	f := Apply{Post: atom(Text("Step("), hole(Field{Of: Index{Map: pre("m"), Key: pre("k")}, Name: "n"}), Text(")")),
 		Out: []Output{{Var: Field{Of: Index{Map: post("m"), Key: pre("k")}, Name: "n"}, Key: "n"}}}
-	if err := WellFormed(f); err != nil {
+
+	// Execute
+	err := WellFormed(f)
+
+	// Assert
+	if err != nil {
 		t.Error(err)
 	}
 }

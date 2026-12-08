@@ -331,6 +331,20 @@ func TestWriteRefuses(t *testing.T) {
 			},
 			want: `no state has a block of the family xs, and the start state "z" is none of the states to write one in`,
 		},
+		{
+			name: "a diagram a tool built naming no post mode, which no CSDF-POST-MODE line could record",
+			d:    &core.Diagram{States: []string{"a"}, Init: "a", Vars: map[string][]string{}},
+			want: "names no post mode",
+		},
+		{
+			name: "a next-state function binding the entry of a map, which has no surface form yet",
+			d: &core.Diagram{States: []string{"a"}, Vars: map[string][]string{"a": {"m"}}, Types: map[string]types.Type{"m": types.MapOf(types.Named("K"), types.Named("V"))}, Init: "a", PostMode: core.PostModeNextStateFunc,
+				Edges: []core.Edge{{Src: "a", Dst: "a", Event: core.Event{Channel: "c", Fields: []core.Field{{Name: "k"}}}, Post: clause.And{Conjuncts: []clause.Formula{clause.Apply{
+					Post: clause.Atom{Parts: []clause.Part{clause.Text("Step()")}},
+					Out:  []clause.Output{{Var: clause.Field{Of: clause.Index{Map: clause.Free{Name: "m", Primed: true}, Key: clause.Free{Name: "k"}}, Name: "n"}, Key: "n"}},
+				}}}}}},
+			want: "a --> a : c: a next-state function binding the entry m'[k].n has no surface form yet",
+		},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -564,15 +578,5 @@ func TestWriteWritesAFamilyOfNoBlockInTheStartState(t *testing.T) {
 	}
 	if len(got.Families) != 1 || got.Families[0].Map != "xs" || got.Families[0].Blocks["a"] == "" {
 		t.Errorf("read back the families %+v of\n%s", got.Families, text)
-	}
-}
-
-// A diagram a tool built without saying how its posts read is never
-// written: no CSDF-POST-MODE line could record it.
-func TestWriteRefusesADiagramNamingNoPostMode(t *testing.T) {
-	t.Parallel()
-	_, err := coreio.Write(&core.Diagram{States: []string{"a"}, Init: "a", Vars: map[string][]string{}})
-	if err == nil || !strings.Contains(err.Error(), "names no post mode") {
-		t.Errorf("got %v, want a refusal naming no post mode", err)
 	}
 }

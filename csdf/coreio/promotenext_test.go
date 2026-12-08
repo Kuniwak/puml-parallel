@@ -87,130 +87,126 @@ func entry(v string, primed bool) clause.Term {
 	return clause.Field{Of: clause.Index{Map: clause.Free{Name: "stocks", Primed: primed}, Key: clause.Free{Name: "k"}}, Name: v}
 }
 
-func TestExpandTreeWritesWhatALocalNextStateFunctionReturnsIntoTheEntryOfItsInstance(t *testing.T) {
-	// Execute
-	d, err := expandedNext(t, stocks, stock)
-
-	// Assert
-	if err != nil {
-		t.Fatal(err)
+// atomOf is the atom of the parts ps, each a string of text or a hole's
+// term.
+func atomOf(ps ...any) clause.Atom {
+	var parts []clause.Part
+	for _, p := range ps {
+		if text, ok := p.(string); ok {
+			parts = append(parts, clause.Text(text))
+		} else {
+			parts = append(parts, clause.Hole{Term: p.(clause.Term)})
+		}
 	}
-	got := clause.Applies(postOf(t, d, "ARRIVE"))
-	want := []clause.Apply{{Post: clause.Atom{Parts: []clause.Part{clause.Text("Arrive("), clause.Hole{Term: entry("n", false)}, clause.Text(")")}}, Out: []clause.Output{{Var: entry("n", true), Key: "n"}}}}
-	if diff := cmp.Diff(want, got); diff != "" {
-		t.Errorf("(-want +got):\n%s", diff)
+	return clause.Atom{Parts: parts}
+}
+
+// withController is stocks whose mode holds c, started by start and
+// stepped by the edge tick.
+func withController(start, tick string) string {
+	return strings.Replace(stocks, "[*] --> running\n", "running : c ; N\n[*] --> running"+start+"\n"+tick, 1)
+}
+
+// A local next-state function writes the entry of its instance, reading
+// it; a controller's returns its own variables, never the maps, which are
+// not its to write, and so does its start (docs/NEXT_STATE_FUNCTIONS.md,
+// Promotion).
+func TestExpandTreePromotesEachNextStateFunctionIntoWhatItWrites(t *testing.T) {
+	c := clause.Free{Name: "c", Primed: true}
+	cases := map[string]struct {
+		global, local string
+		channel       string // the edge whose post is asked, "" for the start
+		want          []clause.Apply
+	}{
+		"a local function, into the entry of its instance": {
+			global: stocks, local: stock, channel: "ARRIVE",
+			want: []clause.Apply{{Post: atomOf("Arrive(", entry("n", false), ")"), Out: []clause.Output{{Var: entry("n", true), Key: "n"}}}}},
+		"a local function giving a sent field, the field as it is": {
+			global: stocks, local: strings.Replace(stock, "free --> none", "free --> free : REPORT!r ; ; Report($n)\nnote as channels\n  channel REPORT : N\nend note\nfree --> none", 1), channel: "REPORT",
+			want: []clause.Apply{{Post: atomOf("Report(", entry("n", false), ")"), Out: []clause.Output{{Var: entry("n", true), Key: "n"}, {Var: clause.Free{Name: "r"}, Key: "r"}}}}},
+		"the controller's function, into its own variables": {
+			global: withController(" : Zero()", "running --> running : TICK ; ; Tick($c)\n"), local: stock, channel: "TICK",
+			want: []clause.Apply{{Post: atomOf("Tick(", clause.Free{Name: "c"}, ")"), Out: []clause.Output{{Var: c, Key: "c"}}}}},
+		"the controller's start, into its own variables": {
+			global: withController(" : Zero()", ""), local: stock,
+			want: []clause.Apply{{Post: atomOf("Zero()"), Out: []clause.Output{{Var: c, Key: "c"}}}}},
+	}
+	for name, tc := range cases {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			d, err := expandedNext(t, tc.global, tc.local)
+
+			// Assert
+			if err != nil {
+				t.Fatal(err)
+			}
+			post := d.InitPost
+			if tc.channel != "" {
+				post = postOf(t, d, tc.channel)
+			}
+			if diff := cmp.Diff(tc.want, clause.Applies(post)); diff != "" {
+				t.Errorf("(-want +got):\n%s", diff)
+			}
+		})
 	}
 }
 
-// An omitted local post is the identity on the variables of its target,
-// which, promoted, keeps them in the entry of the instance.
-func TestExpandTreeKeepsTheEntryOfAnInstanceWhoseLocalPostIsOmitted(t *testing.T) {
-	// Execute
-	d, err := expandedNext(t, stocks, stock)
-
-	// Assert
-	if err != nil {
-		t.Fatal(err)
+// An omitted post is the identity on the variables of its target
+// (docs/NEXT_STATE_FUNCTIONS.md, An omitted post): promoted, a local one
+// keeps the entry of its instance, and the controller's its own variables.
+func TestExpandTreeKeepsWhatAnOmittedPostKeeps(t *testing.T) {
+	cases := map[string]struct {
+		global, channel string
+		keep            clause.Formula
+	}{
+		"a local post, the entry of its instance": {
+			global: stocks, channel: "DEPART",
+			keep: clause.Builtin{Op: clause.OpEq, Args: []clause.Term{entry("n", true), entry("n", false)}}},
+		"the controller's post, its own variables": {
+			global: withController(" : Zero()", "running --> running : TICK\n"), channel: "TICK",
+			keep: clause.Builtin{Op: clause.OpEq, Args: []clause.Term{clause.Free{Name: "c", Primed: true}, clause.Free{Name: "c"}}}},
 	}
-	keep := clause.Builtin{Op: clause.OpEq, Args: []clause.Term{entry("n", true), entry("n", false)}}
-	post := postOf(t, d, "DEPART")
-	if !slices.ContainsFunc(clause.Flat(post), func(c clause.Formula) bool { return cmp.Equal(c, clause.Formula(keep)) }) {
-		t.Errorf("the post %v keeps no stocks[k].n", post)
+	for name, tc := range cases {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			d, err := expandedNext(t, tc.global, stock)
+
+			// Assert
+			if err != nil {
+				t.Fatal(err)
+			}
+			post := postOf(t, d, tc.channel)
+			if !slices.ContainsFunc(clause.Flat(post), func(f clause.Formula) bool { return cmp.Equal(f, tc.keep) }) {
+				t.Errorf("the post %v holds no %v", post, tc.keep)
+			}
+		})
 	}
 }
 
 // A sync joins the results of next-state functions, which step S6 brings
 // (docs/NEXT_STATE_FUNCTIONS.md, Order of implementation): until then it is
-// refused, not read as a conjunction.
-func TestExpandTreeRefusesASyncOfNextStateFunctions(t *testing.T) {
-	// Setup
-	global := strings.Replace(stocks, "[*] --> running\n", "[*] --> running\nnote as n\n  sync MOVE : stocks(a).DEPART, stocks(b).ARRIVE\nend note\n", 1)
-
-	// Execute
-	_, err := expandedNext(t, global, stock)
-
-	// Assert
-	if err == nil || !strings.Contains(err.Error(), "sync MOVE: a sync of next-state functions is not supported yet") {
-		t.Errorf("got %v, want a refusal of the sync", err)
+// refused, not read as a conjunction. A start omitting its post keeps
+// nothing, there being no state before it.
+func TestExpandTreeRefusesWhatNoNextStateFunctionGives(t *testing.T) {
+	cases := map[string]struct {
+		global, want string
+	}{
+		"a sync": {
+			global: strings.Replace(stocks, "[*] --> running\n", "[*] --> running\nnote as n\n  sync MOVE : stocks(a).DEPART, stocks(b).ARRIVE\nend note\n", 1),
+			want:   "sync MOVE: a sync of next-state functions is not supported yet"},
+		"a start omitting its post to a mode holding a variable": {
+			global: withController("", ""),
+			want:   "the start edge to running: an omitted post keeps nothing at the start, and running holds c"},
 	}
-}
+	for name, tc := range cases {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			_, err := expandedNext(t, tc.global, stock)
 
-// A controller's next-state function returns its own variables, never the
-// maps, which are not its to write (docs/NEXT_STATE_FUNCTIONS.md,
-// Promotion); its start returns them, the maps starting empty.
-func TestExpandTreeReadsTheControllersPostsAsNextStateFunctionsOfItsOwnVariables(t *testing.T) {
-	// Setup
-	global := strings.Replace(stocks, "[*] --> running\n", "running : c ; N\n[*] --> running : Zero()\nrunning --> running : TICK ; ; Tick($c)\n", 1)
-
-	// Execute
-	d, err := expandedNext(t, global, stock)
-
-	// Assert
-	if err != nil {
-		t.Fatal(err)
-	}
-	c := clause.Free{Name: "c", Primed: true}
-	tick := []clause.Apply{{Post: clause.Atom{Parts: []clause.Part{clause.Text("Tick("), clause.Hole{Term: clause.Free{Name: "c"}}, clause.Text(")")}}, Out: []clause.Output{{Var: c, Key: "c"}}}}
-	if diff := cmp.Diff(tick, clause.Applies(postOf(t, d, "TICK"))); diff != "" {
-		t.Errorf("TICK (-want +got):\n%s", diff)
-	}
-	zero := []clause.Apply{{Post: clause.Atom{Parts: []clause.Part{clause.Text("Zero()")}}, Out: []clause.Output{{Var: c, Key: "c"}}}}
-	if diff := cmp.Diff(zero, clause.Applies(d.InitPost)); diff != "" {
-		t.Errorf("the start (-want +got):\n%s", diff)
-	}
-}
-
-// An omitted post of the controller keeps its own variables, as an
-// omitted post does (docs/NEXT_STATE_FUNCTIONS.md, An omitted post).
-func TestExpandTreeKeepsTheControllersVariablesOnAnEdgeOmittingItsPost(t *testing.T) {
-	// Setup
-	global := strings.Replace(stocks, "[*] --> running\n", "running : c ; N\n[*] --> running : Zero()\nrunning --> running : TICK\n", 1)
-
-	// Execute
-	d, err := expandedNext(t, global, stock)
-
-	// Assert
-	if err != nil {
-		t.Fatal(err)
-	}
-	keep := clause.Builtin{Op: clause.OpEq, Args: []clause.Term{clause.Free{Name: "c", Primed: true}, clause.Free{Name: "c"}}}
-	post := postOf(t, d, "TICK")
-	if !slices.ContainsFunc(clause.Flat(post), func(f clause.Formula) bool { return cmp.Equal(f, clause.Formula(keep)) }) {
-		t.Errorf("the post %v keeps no c", post)
-	}
-}
-
-// A start edge omitting its post keeps nothing, there being no state
-// before it, so the controller's variables would have no value.
-func TestExpandTreeRefusesAGlobalStartOmittingItsPostToAModeHoldingAVariable(t *testing.T) {
-	// Setup
-	global := strings.Replace(stocks, "[*] --> running\n", "running : c ; N\n[*] --> running\n", 1)
-
-	// Execute
-	_, err := expandedNext(t, global, stock)
-
-	// Assert
-	if err == nil || !strings.Contains(err.Error(), "the start edge to running: an omitted post keeps nothing at the start, and running holds c") {
-		t.Errorf("got %v, want the start refused", err)
-	}
-}
-
-// A next-state function gives a sent field naming no variable, so its
-// local edge may send it, promoted as it is.
-func TestExpandTreePromotesAFieldALocalNextStateFunctionGives(t *testing.T) {
-	// Setup
-	local := strings.Replace(stock, "free --> none", "free --> free : REPORT!r ; ; Report($n)\nnote as channels\n  channel REPORT : N\nend note\nfree --> none", 1)
-
-	// Execute
-	d, err := expandedNext(t, stocks, local)
-
-	// Assert
-	if err != nil {
-		t.Fatal(err)
-	}
-	want := []clause.Output{{Var: entry("n", true), Key: "n"}, {Var: clause.Free{Name: "r"}, Key: "r"}}
-	got := clause.Applies(postOf(t, d, "REPORT"))
-	if len(got) != 1 || !cmp.Equal(want, got[0].Out) {
-		t.Errorf("got %v, want one apply binding %v", got, want)
+			// Assert
+			if err == nil || !strings.Contains(err.Error(), tc.want) {
+				t.Errorf("got %v, want an error mentioning %q", err, tc.want)
+			}
+		})
 	}
 }

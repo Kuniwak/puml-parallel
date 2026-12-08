@@ -87,13 +87,3 @@ func TestPostModeStringNamesNoModeForAValueNamingNone(t *testing.T) {
 		t.Errorf("got %q, want %q", got, "PostMode(7)")
 	}
 }
-
-// A diagram a tool built without saying how its posts read names no post
-// mode, and is refused rather than written in one.
-func TestMarshalDiagramRefusesADiagramNamingNoPostMode(t *testing.T) {
-	t.Parallel()
-	_, err := MarshalDiagram(&Diagram{States: []string{"a"}, Init: "a", Vars: map[string][]string{}})
-	if err == nil || !strings.Contains(err.Error(), "names no post mode") {
-		t.Errorf("got %v, want a refusal naming no post mode", err)
-	}
-}
