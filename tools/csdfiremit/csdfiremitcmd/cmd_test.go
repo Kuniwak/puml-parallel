@@ -121,3 +121,23 @@ func TestMainRefusesWhatItCannotEmit(t *testing.T) {
 		})
 	}
 }
+
+func TestMainNamesTheFileOfTheConventionToTheGlueAsDEFS(t *testing.T) {
+	// Setup
+	emitglue, diagramPath, checksPath := gluetest.Abs(t, "testdata/emitglue.sh"), gluetest.Abs(t, diagram), gluetest.Abs(t, checksData)
+	bin := t.TempDir()
+	path := gluetest.ConventionGlue(t, bin, "csdfglue-go", "echo csdf-defs.go; exit 0", `exec sh "`+emitglue+`" go`)
+	gluetest.InWorkDir(t, "csdf-defs.go")
+
+	// Execute
+	status, spy := run("-evaluator", "go="+path, "-o", filepath.Join(t.TempDir(), "model"), diagramPath, checksPath)
+
+	// Assert
+	args, started := gluetest.Started(bin, "csdfglue-go")
+	want := "csdfiremit: DEFS: ./csdf-defs.go (the file of csdfglue-go's convention)\n"
+	if status != 0 || !started || args != "./csdf-defs.go" || !strings.Contains(spy.Stderr.String(), want) {
+		t.Errorf("status = %d, glue's arguments %q, stderr %q; want ./csdf-defs.go, saying %q", status, args, spy.Stderr.String(), want)
+	}
+
+	// Teardown: t.TempDir and t.Chdir undo what Setup made.
+}

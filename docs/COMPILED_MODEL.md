@@ -355,7 +355,8 @@ glue is started):
    none, as a glue of natural language, and exits 0, serving nothing and
    loading no file;
 2. looks for a file of that name in the current directory, by its name
-   alone, neither reading nor parsing it;
+   alone, neither reading nor parsing it; a name there that is not a
+   regular file, or that cannot be looked at, stops csdfiremit with exit 2;
 3. starts the glue once, with the file's path as its DEFS argument when
    there is one, and sends it `emit` or `build`.
 

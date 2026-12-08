@@ -195,9 +195,9 @@ func Composing(r RenderingGlue, env func(string) string, stderr io.Writer) (c re
 // none of them would be used. The glue started reports the language the
 // diagram records (core.ResolveLanguage); close ends it.
 func SoleClientOf(given GivenGlues, recorded *core.Language, env func(string) string, stderr io.Writer) (c *glue.Client, close func() error, err error) {
-	language := ""
-	if recorded != nil {
-		language = recorded.Name
+	language, err := given.LanguageOf(recorded)
+	if err != nil {
+		return nil, nil, err
 	}
 	if err := given.covers(language); err != nil {
 		return nil, nil, err
@@ -210,4 +210,19 @@ func SoleClientOf(given GivenGlues, recorded *core.Language, env func(string) st
 		return nil, nil, errors.Join(err, close())
 	}
 	return c, close, nil
+}
+
+// LanguageOf is the language of the glue of a diagram recording recorded:
+// its name; for nil, that of the one glue g gives, "" for the glue of
+// -evaluator-module alone, which names none until #431; no glue given, or
+// more than one, is an error.
+func (g GivenGlues) LanguageOf(recorded *core.Language) (string, error) {
+	if recorded != nil {
+		return recorded.Name, nil
+	}
+	language, err := g.only()
+	if errors.Is(err, errModuleOnly) {
+		return "", nil
+	}
+	return language, err
 }

@@ -113,3 +113,61 @@ func Started(dir, name string) (string, bool) {
 	bs, err := os.ReadFile(filepath.Join(dir, name+".started"))
 	return strings.TrimSpace(string(bs)), err == nil
 }
+
+// ConventionGlue writes, in dir, the script name of a glue answering
+// --convention by answer, a shell fragment ending in its exit, recording
+// that it was asked (Asked); started otherwise it records its arguments in
+// dir (Started) and runs serve, a shell fragment, or exits 3 for none. It
+// is the script's path.
+func ConventionGlue(t testing.TB, dir, name, answer, serve string) string {
+	t.Helper()
+	path := filepath.Join(dir, name)
+	if serve == "" {
+		serve = "exit 3"
+	}
+	script := `#!/bin/sh
+if [ "$1" = "--convention" ]; then
+  : > "` + path + `.asked"
+  ` + answer + `
+fi
+echo "$@" > "` + path + `.started"
+` + serve + `
+`
+	if err := os.WriteFile(path, []byte(script), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	return path
+}
+
+// Asked says whether the glue name of dir (ConventionGlue) was asked
+// --convention.
+func Asked(dir, name string) bool {
+	_, err := os.Stat(filepath.Join(dir, name+".asked"))
+	return err == nil
+}
+
+// InWorkDir makes a directory of t's the current directory, holding each
+// file named, of no matter what contents, and is its path; t.TempDir and
+// t.Chdir undo it.
+func InWorkDir(t *testing.T, files ...string) string {
+	t.Helper()
+	dir := t.TempDir()
+	t.Chdir(dir)
+	for _, f := range files {
+		if err := os.WriteFile(filepath.Join(dir, f), []byte("package defs\n"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return dir
+}
+
+// Abs is path, relative to the test's directory, made absolute, for a
+// test changing its current directory.
+func Abs(t testing.TB, path string) string {
+	t.Helper()
+	abs, err := filepath.Abs(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return abs
+}
