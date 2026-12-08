@@ -1,4 +1,4 @@
-package tools_test
+package toolprover_test
 
 import (
 	"errors"
@@ -11,6 +11,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir/target"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
+	"github.com/Kuniwak/puml-parallel/v14/tools/toolprover"
 )
 
 func writeChecks(t *testing.T, text string) string {
@@ -28,14 +29,14 @@ func typeSymbol(name string) obligationir.Symbol {
 
 func TestWithProverDefinesTheTypesTheChecksDataListsEveryValueOf(t *testing.T) {
 	// Setup
-	o := tools.ProverOptions{Checks: writeChecks(t, `{"csdf-checks": 1, "types": {
+	o := toolprover.ProverOptions{Checks: writeChecks(t, `{"csdf-checks": 1, "types": {
 	  "Nat": {"values": [0, 1]},
 	  "ID": {"sample": {"values": ["a"], "beyond": {"values": ["b"]}}},
 	  "Set": {"values": [{"set": [1]}]}}}`)}
 
 	// Execute
 	var got obligationir.Definitions
-	err := tools.WithProver(o, target.NameLean, cli.SpyProcInout().New(), func(p tools.Prover) error {
+	err := toolprover.WithProver(o, target.NameLean, cli.SpyProcInout().New(), func(p toolprover.Prover) error {
 		var err error
 		got, err = p.Define.Definitions([]obligationir.Symbol{typeSymbol("Nat"), typeSymbol("ID"), typeSymbol("Set"), typeSymbol("Other")}, target.NameLean)
 		return err
@@ -63,11 +64,11 @@ func TestWithProverRefusesChecksItCannotRead(t *testing.T) {
 	for name, text := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			o := tools.ProverOptions{Checks: writeChecks(t, text)}
+			o := toolprover.ProverOptions{Checks: writeChecks(t, text)}
 
 			// Execute
 			ran := false
-			err := tools.WithProver(o, target.NameLean, cli.SpyProcInout().New(), func(tools.Prover) error { ran = true; return nil })
+			err := toolprover.WithProver(o, target.NameLean, cli.SpyProcInout().New(), func(toolprover.Prover) error { ran = true; return nil })
 
 			// Assert
 			var exit *tools.ExitStatusError
@@ -80,7 +81,7 @@ func TestWithProverRefusesChecksItCannotRead(t *testing.T) {
 
 func TestValidateProverOptionsRefusesChecksForIRJSON(t *testing.T) {
 	// Execute
-	err := tools.ValidateProverOptions(tools.ProverOptions{Checks: "checks.json"}, target.NameIRJSON)
+	err := toolprover.ValidateProverOptions(toolprover.ProverOptions{Checks: "checks.json"}, target.NameIRJSON)
 
 	// Assert
 	if err == nil || !strings.Contains(err.Error(), "-checks") {
