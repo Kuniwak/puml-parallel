@@ -929,7 +929,7 @@ the unrestricted theorem false even for a diagram that is livelock free. Isabell
 equivalent because `Reachable` is closed under `step`. When the diagram is structurally
 livelock free the obligation is already discharged, so only a note is emitted instead.
 
-Given a proof glue with `-prover LANG=COMMAND` or `-prover-module MODULE`, `csdflivelockfree`,
+Given a proof glue with `-prover LANG=COMMAND`, `csdflivelockfree`,
 `csdfrefinement` and `obligationirc` ask it, for `-target isabelle` or `lean`, for the
 definition of each atom, function and type of the environment (the `define` request of
 docs/GLUE_CAPABILITIES.md, Proving with atoms), and write `definition`/`def` in place of
@@ -937,7 +937,7 @@ docs/GLUE_CAPABILITIES.md, Proving with atoms), and write `definition`/`def` in 
 declared. It asks the glue for its DEFS too (`defs`), and writes them beside the base
 theory, the obligation importing them. The glue has to provide `proof` and read the
 target's language, or the tool refuses to start with exit status 2.
-The proof glues are the commands `csdfglue-isabelle` and `csdfglue-lean`
+The proof glues are the commands `csdfglue-isabelle`, `csdfglue-lean` and `csdfglue-prover`
 ([docs/GLUE_COMMANDS.md](docs/GLUE_COMMANDS.md), Proof definitions). Each takes at most one
 DEFS, a theory (Lean: a module) of its own written by the user, header included, such as
 `CsdfDefs.thy` (`theory CsdfDefs imports Csdf_Value "HOL-Library.FSet" begin … end`) or `CsdfDefs.lean`
@@ -959,12 +959,13 @@ on the heap of HOL: it needs a release of Isabelle it supports installed (Isabel
 `csdfglue-isabelle -h` lists them, and another is refused naming its release), its `isabelle` on
 the PATH or named with `CSDF_ISABELLE`, and nothing built. So writing an Isabelle obligation
 with it needs Isabelle even where the theory is checked elsewhere, and each run starts
-Isabelle, which takes a few seconds. Without Isabelle, for now give the reference glue the
-binary carries in Python, which reads the same DEFS but parses no atom with Isabelle; a
-command of its own, which needs no Isabelle, is to take its place:
+Isabelle, which takes a few seconds. Without Isabelle (or Lean), give `csdfglue-prover`,
+the proof glue that needs no prover: it reads the same DEFS and answers alike, but parses no
+atom with the prover, so a marker the prover would refuse is only found when the theory is
+checked:
 
 ```
-$ csdflivelockfree -target isabelle -prover-module 'csdfbmc.prover_glue isabelle CsdfDefs.thy' -o obligation a.puml
+$ csdflivelockfree -target isabelle -prover 'isabelle=csdfglue-prover isabelle CsdfDefs.thy' -o obligation a.puml
 ```
 
 csdfglue-lean runs the Lean glue, a program of Lean 4 that `go install` cannot ship.
