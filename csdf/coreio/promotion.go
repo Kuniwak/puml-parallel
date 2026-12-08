@@ -55,7 +55,11 @@ func ReadPromotion(source string, include Include) (core.Promotion, error) {
 // (core.ResolvePostMode); each local diagram is read in it, one recording
 // another refused.
 func ReadPromotionTree(tree *cst.SyntaxTree, lift Lift, given *core.PostMode) (core.Promotion, error) {
-	mode, err := core.ResolvePostMode(RecordedPostMode(tree), given)
+	recorded, err := RecordedPostMode(tree)
+	if err != nil {
+		return core.Promotion{}, fmt.Errorf("coreio.ReadPromotionTree: %w", err)
+	}
+	mode, err := core.ResolvePostMode(recorded, given)
 	if err != nil {
 		return core.Promotion{}, fmt.Errorf("coreio.ReadPromotionTree: %w", err)
 	}
@@ -88,14 +92,20 @@ func readPromotion(tree *cst.SyntaxTree, local localDiagram, lift Lift) (*promot
 }
 
 // RecordedPostMode is the post mode the CSDF-POST-MODE line of tree's body
-// records, "" for none.
-func RecordedPostMode(tree *cst.SyntaxTree) string {
-	for _, e := range tree.Body {
-		if m, ok := e.(*cst.PostModeSyntax); ok {
-			return m.Mode
+// records, "" for none; a second line is refused, as a plain diagram's is
+// (cst.Plain).
+func RecordedPostMode(tree *cst.SyntaxTree) (string, error) {
+	var first *cst.PostModeSyntax
+	for _, m := range cst.ElementsOf[*cst.PostModeSyntax](tree.Body) {
+		if first != nil {
+			return "", fmt.Errorf("line %d: the CSDF-POST-MODE at line %d: the diagram records its post mode at line %d already", m.Line, m.Line, first.Line)
 		}
+		first = m
 	}
-	return ""
+	if first == nil {
+		return "", nil
+	}
+	return first.Mode, nil
 }
 
 // RecordedLanguage is the language the CSDF-LANGUAGE line of tree's body
@@ -128,7 +138,11 @@ func lowerIncluded(lift Lift, mode core.PostMode) localDiagram {
 		if p.Tree == nil {
 			return nil, UnresolvedInclude(pumlline.Unquote(p.Arg))
 		}
-		if recorded := RecordedPostMode(p.Tree); recorded != "" && recorded != mode.String() {
+		recorded, err := RecordedPostMode(p.Tree)
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", p.Arg, err)
+		}
+		if recorded != "" && recorded != mode.String() {
 			return nil, fmt.Errorf("%s: the diagram records CSDF-POST-MODE %s, but the global diagram is in %s, the one post mode of a promotion", p.Arg, recorded, mode)
 		}
 		d, err := lowerAuthoredIn(p.Tree, lift, mode)

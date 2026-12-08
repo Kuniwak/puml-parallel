@@ -41,7 +41,11 @@ func ReadPromotionAsWritten(source string) (WrittenPromotion, error) {
 	if err != nil {
 		return WrittenPromotion{}, fmt.Errorf("coreio.ReadPromotionAsWritten: %w", err)
 	}
-	if r.p.PostMode, err = core.ResolvePostMode(RecordedPostMode(tree), nil); err != nil {
+	recorded, err := RecordedPostMode(tree)
+	if err != nil {
+		return WrittenPromotion{}, fmt.Errorf("coreio.ReadPromotionAsWritten: %w", err)
+	}
+	if r.p.PostMode, err = core.ResolvePostMode(recorded, nil); err != nil {
 		return WrittenPromotion{}, fmt.Errorf("coreio.ReadPromotionAsWritten: %w", err)
 	}
 	return WrittenPromotion{

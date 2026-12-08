@@ -821,6 +821,9 @@ func TestReadPromotionReadsEveryDiagramInThePostModeOfTheGlobalDiagram(t *testin
 		"the global diagram recording none, read in the default": {
 			global: strings.Replace(promoting("[*] --> running\n"), "' CSDF-POST-MODE predicate\n", "", 1), local: shipment,
 			wantErr: "S.puml: the diagram records CSDF-POST-MODE predicate, but the global diagram is in next-state-func"},
+		"a global diagram recording two post modes": {
+			global: promoting("[*] --> running\n' CSDF-POST-MODE next-state-func\n"), local: shipment,
+			wantErr: "the diagram records its post mode at line 8 already"},
 		"an option against the global diagram's record": {
 			global: promoting("[*] --> running\n"), local: shipment, given: &nextStateFunc,
 			wantErr: "CSDF-POST-MODE"},
