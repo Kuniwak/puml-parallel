@@ -177,3 +177,25 @@ func TestEndOf(t *testing.T) {
 		})
 	}
 }
+
+func TestEnded(t *testing.T) {
+	testCases := map[string]struct {
+		Events []string
+		Want   bool
+	}{
+		"the empty trace has not ended":     {Events: []string{}, Want: false},
+		"a trace of visible events has not": {Events: []string{"x"}, Want: false},
+		"a trace ending in ✓ has":           {Events: []string{"x", "✓"}, Want: true},
+	}
+	for name, tc := range testCases {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			got := tracechk.Ended(tc.Events)
+
+			// Assert
+			if got != tc.Want {
+				t.Errorf("Ended(%q) = %v, want %v", tc.Events, got, tc.Want)
+			}
+		})
+	}
+}

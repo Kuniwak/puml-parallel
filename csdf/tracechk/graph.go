@@ -30,6 +30,12 @@ func Alphabet(d *core.Diagram) []core.Event {
 // it, and it has no clause.
 func Terminates(e core.Edge) bool { return e.Dst == core.Omega }
 
+// Ended reports whether events ends in ✓ (lts.Tick), after which nothing
+// happens in a trace.
+func Ended(events []string) bool {
+	return len(events) > 0 && events[len(events)-1] == lts.Tick
+}
+
 // EndOf is the index in d.Ends of the end edge whose ✓ edge in GraphOf(d)
 // is e, the end edge with e's source and line; false when e is no ✓ edge of
 // d (Terminates).

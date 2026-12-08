@@ -130,7 +130,7 @@ func (a AlphabetSource) Of(d *core.Diagram) []Entry {
 // follows ✓ in a trace.
 func (s *Sampler) SelectComplement(distinct Distinct, alphabet []Entry, emit func(trace []string) bool) Visit {
 	return s.selectBy(distinct, func(n Node) bool {
-		if len(n.Trace) > 0 && n.Trace[len(n.Trace)-1] == lts.Tick {
+		if tracechk.Ended(n.Trace) {
 			return true
 		}
 		for _, a := range alphabet {

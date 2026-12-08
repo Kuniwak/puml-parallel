@@ -88,7 +88,7 @@ func readTSV(r io.Reader) (Trace, error) {
 		if err := notEndSpelling(event); err != nil {
 			return Trace{}, fmt.Errorf("row %d: %w", row, err)
 		}
-		if event != "" && len(t.Events) > 0 && t.Events[len(t.Events)-1] == lts.Tick {
+		if event != "" && Ended(t.Events) {
 			return Trace{}, fmt.Errorf("row %d: nothing happens after %q, which may only end a trace", row, lts.Tick)
 		}
 		refused := ""
