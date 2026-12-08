@@ -40,13 +40,14 @@ the environment offers that event in that state. It is there to make refusals
 visible, so that "this state should not refuse that" is easy to notice.
 
 The columns are "state" (the state ID), "name" (the state name), the visible
-events, and "[*]" when a reachable state has an end edge. States and events
+events, and "✓" when a reachable state has an end edge. States and events
 come in the order a breadth-first walk from the start state meets them.
 
 A cell is read in the stable-failures sense, and holds one outcome per line:
 
   [C] → s   the event may be accepted, and the diagram be in s
   [C] ×     the event may be refused
+  [C] ✓     the diagram may terminate (in the ✓ column)
 
 each when its condition C holds; a line without [C] happens unconditionally.
 Every line holds on its own: a cell is the set of what may happen, and a line
@@ -85,8 +86,8 @@ and whether the guards cover every case is left to the reader. A reachable tau
 cycle may make the diagram diverge, which a table of refusals cannot show, so
 such a diagram is refused, and so is one naming a state it never declares.
 Unreachable states have no row, and their IDs are written to standard error.
-An event spelled "state", "name" or "[*]" would be read as that column of the
-TSV, so it is an error there.
+An event spelled "state", "name" or "✓" would be read as that column of the
+TSV, so it is an error there, and so is one spelled "[*]", as in trace TSVs.
 
 With -format json, the table is written as JSON instead, for a program to read:
 

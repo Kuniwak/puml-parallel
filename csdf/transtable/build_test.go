@@ -162,14 +162,14 @@ func TestBuild(t *testing.T) {
 			Diagram:    "@startuml\nstate \"S0\" as s0\nstate \"S1\" as s1\n[*] --> s0\ns0 --> s1 : tau ; g\ns1 --> [*]\n@enduml\n",
 			Conditions: transtable.ConditionsFull,
 			Want: map[string][]string{
-				"s0 [*]": {`[¬"g"] ×`, `["g"] → [*]`},
-				"s1 [*]": {"→ [*]"},
+				"s0 ✓": {`[¬"g"] ×`, `["g"] ✓`},
+				"s1 ✓": {"✓"},
 			},
 		},
 		"an end edge is a column of termination": {
 			Diagram:    "@startuml\nstate \"S0\" as s0\n[*] --> s0\ns0 --> [*]\n@enduml\n",
 			Conditions: transtable.ConditionsFull,
-			Want:       map[string][]string{"s0 [*]": {"→ [*]"}},
+			Want:       map[string][]string{"s0 ✓": {"✓"}},
 		},
 	}
 

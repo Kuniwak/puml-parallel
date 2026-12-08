@@ -1493,7 +1493,7 @@ a line break for each line of a cell):
 | vmWaitingChoosing | vmWaitingChoosing | × | ["$_0 is $_1 with $_2 added"(coins', coins, coin) and "$_0 is $_1"(availableProducts', availableProducts)] → vmCoinsInserted | × | ["$_0 contains $_1"(availableProducts, product) and "$_0 is $_1"(dispensing', product)] → vmDropping<br>[not "$_0 contains $_1"(availableProducts, product)] × | × |
 | vmDropping | vmDropping | × | × | × | × | ["$_0 is $_1"(product, dispensing) and "$_0 is $_1 minus $_2"(availableProducts', availableProducts, product)] → vmIdle<br>[not "$_0 is $_1"(product, dispensing)] × |
 
-The columns are `state` (the ID), `name`, the visible events, and `[*]` when a
+The columns are `state` (the ID), `name`, the visible events, and `✓` when a
 reachable state has an end edge. States come in the canonical order, sorted by
 their IDs, and events in the order the states and their edges come, so the
 same diagram always gives the same bytes. A column is an event: its channel and a
@@ -1506,7 +1506,8 @@ the column's and, for each field it sends, the condition that the column's
 value there is the one it sends.
 
 A cell holds one outcome per line, `[C] → s` (the event may be accepted, and
-the diagram be in `s`) or `[C] ×` (the event may be refused), each when its
+the diagram be in `s`), `[C] ×` (the event may be refused) or, in the `✓`
+column, `[C] ✓` (the diagram may terminate), each when its
 condition `C` holds; a line without one happens unconditionally. Every line
 holds on its own, so a cell is the set of what may happen, and several edges
 for one event are simply several lines, whether their guards exclude one
@@ -1643,8 +1644,8 @@ states take no part in the behaviour, so they have no row, their events no
 column, and their IDs are written to standard error. A state an edge names but
 the diagram never declares has no name and no state variables to tabulate, so
 it is an error. An event spelled
-`state`, `name` or `[*]` would be read as the column of that name, so in TSV it
-is an error. For a promotion, tabulate the local diagrams: the expansion is one state
+`state`, `name` or `✓` would be read as the column of that name, so in TSV it
+is an error, and so is one spelled `[*]`, as in trace TSVs. For a promotion, tabulate the local diagrams: the expansion is one state
 with a self-loop per local edge.
 
 ## Selecting test cases

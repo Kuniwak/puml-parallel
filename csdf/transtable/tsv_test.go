@@ -52,9 +52,9 @@ func TestWriteTSV(t *testing.T) {
 				},
 			},
 			Format: format(transtable.NotationNatural),
-			Want: "state\tname\ta\t[*]\n" +
+			Want: "state\tname\ta\t✓\n" +
 				"s0\tS0\t\"[\"\"product is available\"\"(c, x)] → s1\n[not \"\"product is available\"\"(c, x)] ×\"\t×\n" +
-				"s1\tS1\t×\t\"[\"\"g\"\"(x)] → [*]\n[not \"\"g\"\"(x)] ×\"\n",
+				"s1\tS1\t×\t\"[\"\"g\"\"(x)] ✓\n[not \"\"g\"\"(x)] ×\"\n",
 		},
 		"the natural notation spells the connectives as words": {
 			Table: &transtable.Table{
@@ -136,6 +136,7 @@ func TestWriteTSVRefuses(t *testing.T) {
 		"an event spelled state": {Table: eventNamed("state"), Format: format(transtable.NotationNatural), WantInError: `"state"`},
 		"an event spelled name":  {Table: eventNamed("name"), Format: format(transtable.NotationNatural), WantInError: `"name"`},
 		"an event spelled [*]":   {Table: eventNamed("[*]"), Format: format(transtable.NotationNatural), WantInError: `"[*]"`},
+		"an event spelled ✓":     {Table: eventNamed("✓"), Format: format(transtable.NotationNatural), WantInError: `"✓"`},
 		"the zero notation":      {Table: eventNamed("b"), Format: transtable.Format{}, WantInError: "zero notation"},
 	}
 
