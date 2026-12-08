@@ -5,6 +5,8 @@
 // glue reads text as a Python glue does.
 package pyunicode
 
+//go:generate go run ./pyunicodegen/genpyunicode ../../bmc/leanglue/LeanGlue/Unicode.lean tables.go
+
 import "sort"
 
 func in(ranges [][2]rune, r rune) bool {
