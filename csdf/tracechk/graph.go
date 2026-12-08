@@ -4,7 +4,9 @@ import (
 	"slices"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/logic"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/lts"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/obligation"
 )
 
 // Graph is the edges of a diagram by source, in the order the diagram lists
@@ -27,6 +29,27 @@ func Alphabet(d *core.Diagram) []core.Event {
 // core.Omega: a report writes it as drawn, Src --> [*], names no state after
 // it, and it has no clause.
 func Terminates(e core.Edge) bool { return e.Dst == core.Omega }
+
+// EndOf is the index in d.Ends of the end edge whose ✓ edge in GraphOf(d)
+// is e, the end edge with e's source and line; false when e is no ✓ edge of
+// d (Terminates).
+func EndOf(d *core.Diagram, e core.Edge) (int, bool) {
+	if !Terminates(e) {
+		return -1, false
+	}
+	i := slices.IndexFunc(d.Ends, func(end core.End) bool { return end.Src == e.Src && end.Line == e.Line })
+	return i, i >= 0
+}
+
+// Enabled is when the edge e of GraphOf(d) is enabled: always, for the ✓
+// edge of an end edge, which has no guard (Terminates), and otherwise as
+// obligation.Enabled says.
+func Enabled(d *core.Diagram, e core.Edge) (logic.Formula, error) {
+	if Terminates(e) {
+		return logic.True, nil
+	}
+	return obligation.Enabled(*d, e)
+}
 
 // GraphOf is the graph of d.
 func GraphOf(d *core.Diagram) Graph {

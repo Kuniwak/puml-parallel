@@ -1,9 +1,12 @@
 package tracechk_test
 
 import (
+	"reflect"
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/logic"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/obligation"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/tracechk"
 	"github.com/Kuniwak/puml-parallel/v14/internal/step2test"
 	"github.com/google/go-cmp/cmp"
@@ -125,5 +128,60 @@ func TestGraphEndsAtOmegaAfterTermination(t *testing.T) {
 	// Assert
 	if diff := cmp.Diff(map[string]bool{core.Omega: true}, got); diff != "" {
 		t.Error(diff)
+	}
+}
+
+func TestEnabled(t *testing.T) {
+	d := step2test.MustRead(t, "@startuml\nstate \"a\" as a\nstate \"b\" as b\n[*] --> a\na --> b : x ; false\nb --> [*]\n@enduml\n")
+	guarded := edge(t, d, "a --> b")
+	byObligation, err := obligation.Enabled(*d, guarded)
+	if err != nil {
+		t.Fatal(err)
+	}
+	testCases := map[string]struct {
+		Edge core.Edge
+		Want logic.Formula
+	}{
+		"an edge is enabled as obligation.Enabled says": {Edge: guarded, Want: byObligation},
+		"the ✓ edge of an end edge always is":           {Edge: tracechk.GraphOf(d)["b"][0], Want: logic.True},
+	}
+	for name, tc := range testCases {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			got, err := tracechk.Enabled(d, tc.Edge)
+
+			// Assert
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !reflect.DeepEqual(got, tc.Want) {
+				t.Errorf("Enabled = %#v, want %#v", got, tc.Want)
+			}
+		})
+	}
+}
+
+func TestEndOf(t *testing.T) {
+	d := step2test.MustRead(t, "@startuml\nstate \"a\" as a\nstate \"b\" as b\nstate \"c\" as c\n[*] --> a\na --> b : x\na --> c : y\nb --> [*]\nc --> [*]\n@enduml\n")
+	g := tracechk.GraphOf(d)
+	testCases := map[string]struct {
+		Edge   core.Edge
+		Want   int
+		WantOK bool
+	}{
+		"the ✓ edge of the first end edge":    {Edge: g["b"][0], Want: 0, WantOK: true},
+		"the ✓ edge of the second end edge":   {Edge: g["c"][0], Want: 1, WantOK: true},
+		"an edge of the diagram is no ✓ edge": {Edge: g["a"][0], Want: -1, WantOK: false},
+	}
+	for name, tc := range testCases {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			got, ok := tracechk.EndOf(d, tc.Edge)
+
+			// Assert
+			if got != tc.Want || ok != tc.WantOK {
+				t.Errorf("EndOf = %d, %v, want %d, %v", got, ok, tc.Want, tc.WantOK)
+			}
+		})
 	}
 }

@@ -323,10 +323,10 @@ edges disabled.
 // RefusalFormula is the formula that the diagram, along p, reaches a state
 // that refuses the events of its refusal:
 //
-//	∃ v@0 k#1 v@1 … . clauses along p ∧ ¬enabled(b_1) ∧ ¬enabled(b_2) ∧ …
+//	∃ v@0 k#1 v@1 … . clauses along p ∧ ¬Enabled(b_1) ∧ ¬Enabled(b_2) ∧ …
 //
-// over the blockers b_j of p, each enabled(b_j) (obligation.Enabled) read
-// at the values after the last step of p. A tau edge is a blocker, so the
+// over the blockers b_j of p, each Enabled(b_j) read at the values after the
+// last step of p. A tau edge is a blocker, so the
 // state is stable exactly when every tau edge out of it is disabled. With no
 // blocker it is the feasibility of p.
 func RefusalFormula(d *core.Diagram, p RefusalPath) (logic.Formula, error) {
@@ -337,7 +337,7 @@ func RefusalFormula(d *core.Diagram, p RefusalPath) (logic.Formula, error) {
 	}
 	conjuncts := []logic.Formula{along}
 	for _, b := range p.Blockers {
-		enabled, err := enabled(d, b)
+		enabled, err := Enabled(d, b)
 		if err != nil {
 			return nil, fmt.Errorf("tracechk.RefusalFormula: %w", err)
 		}
@@ -495,15 +495,6 @@ func edgeCells(e core.Edge) (string, error) {
 	return fmt.Sprintf("`%s --> %s`%s | %s | %s", e.Src, dst, line(e.Line), guard, post), nil
 }
 
-// enabled is when e is enabled (obligation.Enabled): always, for an end
-// edge, which has no guard (Terminates).
-func enabled(d *core.Diagram, e core.Edge) (logic.Formula, error) {
-	if Terminates(e) {
-		return logic.True, nil
-	}
-	return obligation.Enabled(*d, e)
-}
-
 // writeObligation states, for one prefix path, that the values it reaches
 // are unstable or enable the next event.
 func writeObligation(sb *strings.Builder, d *core.Diagram, p PrefixPath) error {
@@ -529,7 +520,7 @@ func writeObligation(sb *strings.Builder, d *core.Diagram, p PrefixPath) error {
 	r := run{}
 	var conclusion []logic.Formula
 	for _, e := range append(append([]core.Edge{}, p.Taus...), p.Next...) {
-		enabled, err := enabled(d, e)
+		enabled, err := Enabled(d, e)
 		if err != nil {
 			return err
 		}
