@@ -176,10 +176,10 @@ func TestDeclareProverOptionsTakesLangEqualsCmdForTheTargetOnly(t *testing.T) {
 		WantSaid string
 	}
 	testCases := map[string]testCase{
-		"one glue of the target": {Args: []string{"-prover", "isabelle=csdfglue-isabelle defs.thy"}, Target: target.NameIsabelle, Want: glue.Lines{"isabelle": "csdfglue-isabelle defs.thy"}},
-		"no language":            {Args: []string{"-prover", "csdfglue-isabelle"}, Target: target.NameIsabelle, WantSaid: "want LANG=CMD"},
-		"a language twice":       {Args: []string{"-prover", "lean=a", "-prover", "lean=b"}, Target: target.NameLean, WantSaid: "a glue of lean is given twice"},
-		"another language only":  {Args: []string{"-prover", "lean=csdfglue-lean"}, Target: target.NameIsabelle, WantSaid: "a proof glue of lean is given, but the target is isabelle"},
+		"one glue of the target": {Args: []string{"-o", "obligation", "-prover", "isabelle=csdfglue-isabelle defs.thy"}, Target: target.NameIsabelle, Want: glue.Lines{"isabelle": "csdfglue-isabelle defs.thy"}},
+		"no language":            {Args: []string{"-o", "obligation", "-prover", "csdfglue-isabelle"}, Target: target.NameIsabelle, WantSaid: "want LANG=CMD"},
+		"a language twice":       {Args: []string{"-o", "obligation", "-prover", "lean=a", "-prover", "lean=b"}, Target: target.NameLean, WantSaid: "a glue of lean is given twice"},
+		"another language only":  {Args: []string{"-o", "obligation", "-prover", "lean=csdfglue-lean"}, Target: target.NameIsabelle, WantSaid: "a proof glue of lean is given, but the target is isabelle"},
 	}
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
