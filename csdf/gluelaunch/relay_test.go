@@ -1,6 +1,6 @@
 //go:build !windows
 
-package csdfbmc
+package gluelaunch
 
 import (
 	"errors"

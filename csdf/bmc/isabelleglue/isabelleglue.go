@@ -23,7 +23,7 @@ import (
 	"os/exec"
 	"path/filepath"
 
-	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/gluelaunch"
 	"github.com/Kuniwak/puml-parallel/v14/csdfbmc/constructs"
 	"github.com/Kuniwak/puml-parallel/v14/internal/streamrelay"
 )
@@ -113,4 +113,4 @@ func Unpack(dir string) error {
 // Isabelle is how csdfglue-isabelle finds the isabelle command it runs the
 // glue by: $CSDF_ISABELLE, a path or a name on the PATH, else isabelle on
 // the PATH.
-var Isabelle = csdfbmc.Choice{Variable: "CSDF_ISABELLE", Default: "isabelle"}
+var Isabelle = gluelaunch.Choice{Variable: "CSDF_ISABELLE", Default: "isabelle"}

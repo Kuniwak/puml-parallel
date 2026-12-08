@@ -9,7 +9,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web"
-	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/gluelaunch"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 )
 
@@ -25,7 +25,7 @@ type Options struct {
 	Pyodide string
 	// Glue lifts the markers of a diagram recording a language other than
 	// go; ProseGlues those of the prose versions, by language.
-	Glue       csdfbmc.GivenGlues
+	Glue       gluelaunch.GivenGlues
 	ProseGlues tools.ProseGlues
 }
 
@@ -114,7 +114,7 @@ Examples:
 		lang := flags.String("lang", "en", "the language the tutorial is written in: en or ja")
 		pyodide := flags.String("pyodide", web.DefaultPyodide, "URL of the directory holding pyodide.js, which the page loads to run csdfirbmc when a diagram has a checks module")
 
-		var glue csdfbmc.GivenGlues
+		var glue gluelaunch.GivenGlues
 		tools.DeclareLiftOptions(flags, &glue)
 		tools.DeclarePythonOption(flags, &glue.Python)
 		proseGlues := tools.ProseGlues{}

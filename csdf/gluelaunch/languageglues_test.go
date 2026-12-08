@@ -1,4 +1,4 @@
-package csdfbmc_test
+package gluelaunch_test
 
 import (
 	"io"
@@ -8,7 +8,7 @@ import (
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
-	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/gluelaunch"
 	"github.com/Kuniwak/puml-parallel/v14/tools/gluetest"
 )
 
@@ -45,14 +45,14 @@ func TestLanguageGluesChooseTheGlueOfALanguage(t *testing.T) {
 			// Setup: one directory, the PATH, holding the glues given and
 			// the defaults.
 			dir := t.TempDir()
-			given := csdfbmc.GivenGlues{Evaluators: glue.Lines{}}
+			given := gluelaunch.GivenGlues{Evaluators: glue.Lines{}}
 			for lang, g := range tc.given {
 				given.Evaluators[lang] = gluetest.FakeGlue(t, dir, g.name, g.reports)
 			}
 			for _, lang := range tc.defaults {
 				gluetest.FakeGlue(t, dir, "csdfglue-"+lang, lang)
 			}
-			glues := csdfbmc.NewLanguageGlues(given, envOf(map[string]string{"PATH": dir}), io.Discard)
+			glues := gluelaunch.NewLanguageGlues(given, envOf(map[string]string{"PATH": dir}), io.Discard)
 			defer glues.Close()
 
 			// Execute
@@ -97,7 +97,7 @@ func TestLanguageGluesRefuseALanguageTheyCannotServe(t *testing.T) {
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			glues := csdfbmc.NewLanguageGlues(csdfbmc.GivenGlues{}, envOf(map[string]string{"PATH": tc.path}), io.Discard)
+			glues := gluelaunch.NewLanguageGlues(gluelaunch.GivenGlues{}, envOf(map[string]string{"PATH": tc.path}), io.Discard)
 			defer glues.Close()
 
 			// Execute
@@ -114,10 +114,10 @@ func TestLanguageGluesRefuseALanguageTheyCannotServe(t *testing.T) {
 func TestLanguageGluesStartNoGlueUntilALanguageIsAsked(t *testing.T) {
 	// Setup
 	dir := t.TempDir()
-	given := csdfbmc.GivenGlues{Evaluators: glue.Lines{"python": gluetest.FakeGlue(t, dir, "a", "python")}}
+	given := gluelaunch.GivenGlues{Evaluators: glue.Lines{"python": gluetest.FakeGlue(t, dir, "a", "python")}}
 
 	// Execute
-	glues := csdfbmc.NewLanguageGlues(given, envOf(nil), io.Discard)
+	glues := gluelaunch.NewLanguageGlues(given, envOf(nil), io.Discard)
 	err := glues.Close()
 
 	// Assert
@@ -133,8 +133,8 @@ func TestLanguageGluesRefuseAGlueGivenForALanguageItsHelloDoesNotReport(t *testi
 	// Setup
 	bin, dir := t.TempDir(), t.TempDir()
 	gluetest.FakeGlue(t, bin, "csdfglue-python", "python")
-	given := csdfbmc.GivenGlues{Evaluators: glue.Lines{"python": gluetest.FakeGlue(t, dir, "a", "lean")}}
-	glues := csdfbmc.NewLanguageGlues(given, envOf(map[string]string{"PATH": bin}), io.Discard)
+	given := gluelaunch.GivenGlues{Evaluators: glue.Lines{"python": gluetest.FakeGlue(t, dir, "a", "lean")}}
+	glues := gluelaunch.NewLanguageGlues(given, envOf(map[string]string{"PATH": bin}), io.Discard)
 	defer glues.Close()
 
 	// Execute
@@ -152,8 +152,8 @@ func TestLanguageGluesRefuseAGlueGivenForALanguageItsHelloDoesNotReport(t *testi
 func TestLanguageGluesChooseTheModuleByTheLanguageItsHelloReports(t *testing.T) {
 	// Setup: -evaluator-module, which names no language, until #431
 	// removes it.
-	given := csdfbmc.GivenGlues{EvaluatorModule: "csdfbmc.python_glue"}
-	glues := csdfbmc.NewLanguageGlues(given, envOf(map[string]string{"PATH": os.Getenv("PATH")}), io.Discard)
+	given := gluelaunch.GivenGlues{EvaluatorModule: "csdfbmc.python_glue"}
+	glues := gluelaunch.NewLanguageGlues(given, envOf(map[string]string{"PATH": os.Getenv("PATH")}), io.Discard)
 	defer glues.Close()
 
 	// Execute

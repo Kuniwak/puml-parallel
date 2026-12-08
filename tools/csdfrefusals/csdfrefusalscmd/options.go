@@ -6,9 +6,9 @@ import (
 	"fmt"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/gluelaunch"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/refusals"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/tracesamp"
-	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 )
 
@@ -16,7 +16,7 @@ import (
 type Options struct {
 	Common *tools.CommonOptions
 	// Glue names the glue lifting the markers of a language other than go.
-	Glue    csdfbmc.GivenGlues
+	Glue    gluelaunch.GivenGlues
 	Diagram []byte
 	// Traces are the trace TSVs as read; they are parsed by the main function.
 	Traces []tools.FileInput
@@ -70,7 +70,7 @@ checks run on them and what they print.
 		var commonRawOpts tools.CommonRawOptions
 		tools.DeclareCommonOptions(flags, &commonRawOpts)
 
-		var glue csdfbmc.GivenGlues
+		var glue gluelaunch.GivenGlues
 		tools.DeclareLiftOptions(flags, &glue)
 		tools.DeclarePythonOption(flags, &glue.Python)
 

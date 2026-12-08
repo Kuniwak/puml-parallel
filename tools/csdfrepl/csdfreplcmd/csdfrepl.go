@@ -14,7 +14,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
-	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/gluelaunch"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"golang.org/x/term"
 )
@@ -26,7 +26,7 @@ import (
 type runOptions struct {
 	Replay     *animation.Replay
 	Suggesters animation.SuggesterFactory
-	Glue       csdfbmc.GivenGlues
+	Glue       gluelaunch.GivenGlues
 }
 
 // runREPL runs the REPL on file, a promotion explored as its expansion.

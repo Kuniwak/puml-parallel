@@ -1,4 +1,4 @@
-package csdfbmc
+package gluelaunch
 
 import (
 	"errors"

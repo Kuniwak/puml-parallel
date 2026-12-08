@@ -9,7 +9,7 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/isabelleglue"
-	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/gluelaunch"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/Kuniwak/puml-parallel/v14/version"
 )
@@ -97,7 +97,7 @@ func NewMainFunc() cli.MainFunc[*Options] {
 		if tools.Convention(isabelleglue.Convention).Print(opts.Convention, inout.Stdout) {
 			return nil
 		}
-		isabelle, err := csdfbmc.Command(isabelleglue.Isabelle, inout.Env)
+		isabelle, err := gluelaunch.Command(isabelleglue.Isabelle, inout.Env)
 		if err != nil {
 			return &tools.ExitStatusError{Status: 2, Message: fmt.Sprintf("%s: %v (%s -h)", Name, err, Name)}
 		}

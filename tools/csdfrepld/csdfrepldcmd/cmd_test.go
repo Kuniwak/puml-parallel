@@ -7,14 +7,14 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/proto"
-	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/gluelaunch"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/Kuniwak/puml-parallel/v14/tools/lifttest"
 )
 
 func TestServiceOfShowsEachConjunctWrittenBackAsTheDiagramSpellsIt(t *testing.T) {
 	// Setup
-	lift, spell, end := tools.Spelling(csdfbmc.GivenGlues{}, cli.SpyProcInout().New())
+	lift, spell, end := tools.Spelling(gluelaunch.GivenGlues{}, cli.SpyProcInout().New())
 	t.Cleanup(func() {
 		if err := end(); err != nil {
 			t.Error(err)

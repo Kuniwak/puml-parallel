@@ -9,9 +9,9 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/gluelaunch"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/guardtree"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/ircover"
-	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
 )
 
 // NoBoundariesError is a glue that does not answer boundaries, which the
@@ -25,7 +25,7 @@ func (e *NoBoundariesError) Error() string {
 // CheckGlue says whether the glue g names can answer the guard criterion
 // before it is started: the Go glue, which answers no boundaries, is a
 // *NoBoundariesError; a glue command is asked by Trees.
-func CheckGlue(g csdfbmc.RenderingGlue) error {
+func CheckGlue(g gluelaunch.RenderingGlue) error {
 	if g.Go {
 		return &NoBoundariesError{Language: "Go"}
 	}
@@ -33,9 +33,9 @@ func CheckGlue(g csdfbmc.RenderingGlue) error {
 }
 
 // TreesFromGlue are Trees as the glue of d's language among those g names
-// answers them (csdfbmc.ClientOf), given env and stderr, and closed after. A glue CheckGlue refuses, and one that does not start,
+// answers them (gluelaunch.ClientOf), given env and stderr, and closed after. A glue CheckGlue refuses, and one that does not start,
 // are an error.
-func TreesFromGlue(g csdfbmc.RenderingGlue, env func(string) string, stderr io.Writer, d *core.Diagram) ([][]guardtree.Tree, []string, error) {
+func TreesFromGlue(g gluelaunch.RenderingGlue, env func(string) string, stderr io.Writer, d *core.Diagram) ([][]guardtree.Tree, []string, error) {
 	if err := CheckGlue(g); err != nil {
 		return nil, nil, err
 	}
@@ -43,7 +43,7 @@ func TreesFromGlue(g csdfbmc.RenderingGlue, env func(string) string, stderr io.W
 	if d.Language != nil {
 		language = d.Language.Name
 	}
-	c, closeGlue, err := csdfbmc.ClientOf(g, language, env, stderr)
+	c, closeGlue, err := gluelaunch.ClientOf(g, language, env, stderr)
 	if err != nil {
 		return nil, nil, err
 	}

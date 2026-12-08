@@ -1,8 +1,9 @@
-package csdfbmc
+package gluelaunch
 
 import (
 	"errors"
 	"fmt"
+	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
 	"io"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/gomarkers"
@@ -48,7 +49,7 @@ func StartGlue(g GlueCommand, env func(string) string, stderr io.Writer) (*glue.
 	if err != nil {
 		return nil, fmt.Errorf("-evaluator-module: %w", err)
 	}
-	cmd, err := ModuleCommand(python, root, ModuleServe, words...)
+	cmd, err := ModuleCommand(python, root, csdfbmc.ModuleServe, words...)
 	if err != nil {
 		return nil, fmt.Errorf("-evaluator-module: %w", err)
 	}

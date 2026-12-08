@@ -1,17 +1,17 @@
-package csdfbmc_test
+package gluelaunch_test
 
 import (
 	"io"
 	"strings"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/gluelaunch"
 )
 
 // -rewrite with no glue names every option that gives one.
 func TestRewriteOfADiagramRecordingNoLanguageWithNoGlueAsksForOne(t *testing.T) {
 	// Execute
-	_, err := csdfbmc.Rewrite(csdfbmc.RenderingGlue{}, func(string) string { return "" }, io.Discard, "@startuml\n@enduml\n")
+	_, err := gluelaunch.Rewrite(gluelaunch.RenderingGlue{}, func(string) string { return "" }, io.Discard, "@startuml\n@enduml\n")
 
 	// Assert
 	if err == nil || !strings.Contains(err.Error(), "records no language, and not one glue is given") {

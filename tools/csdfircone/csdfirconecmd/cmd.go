@@ -17,7 +17,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/explore"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
-	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/gluelaunch"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/Kuniwak/puml-parallel/v14/version"
 )
@@ -33,7 +33,7 @@ type Options struct {
 	Common *tools.CommonOptions
 	// Glues are the glues given by -evaluator LANG=CMD, telling what the
 	// functions the checks data names read.
-	Glues csdfbmc.GivenGlues
+	Glues gluelaunch.GivenGlues
 	// Checks is the path of the checks data.
 	Checks string
 }
@@ -160,12 +160,12 @@ func cone(opts *Options, inout *cli.ProcInout) error {
 
 // propertyReads are what the updates of the ghosts and the invariants of
 // the checks data data, parsed, read, as the glue of d's language among
-// given says (csdfbmc.SoleClientOf).
-func propertyReads(given csdfbmc.GivenGlues, d *core.Diagram, parsed *checks.Data, data []byte, env func(string) string, stderr io.Writer) (glue.Checks, error) {
+// given says (gluelaunch.SoleClientOf).
+func propertyReads(given gluelaunch.GivenGlues, d *core.Diagram, parsed *checks.Data, data []byte, env func(string) string, stderr io.Writer) (glue.Checks, error) {
 	if len(parsed.Ghosts) == 0 && len(parsed.Invariants) == 0 {
 		return glue.Checks{}, nil
 	}
-	c, closeGlue, err := csdfbmc.SoleClientOf(given, d.Language, env, stderr)
+	c, closeGlue, err := gluelaunch.SoleClientOf(given, d.Language, env, stderr)
 	if err != nil {
 		return glue.Checks{}, fmt.Errorf("the checks data names updates of ghosts or invariants, whose reads only their glue tells: %w", err)
 	}

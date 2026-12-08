@@ -7,14 +7,14 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/csdf"
-	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/gluelaunch"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 )
 
 type Options struct {
 	Common *tools.CommonOptions
 	// Glue is the glue the composite's constructs are written through.
-	Glue csdfbmc.RenderingGlue
+	Glue gluelaunch.RenderingGlue
 	// BaseDir is the directory the paths of REFER expressions are resolved against.
 	BaseDir string
 	Bytes   []byte

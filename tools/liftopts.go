@@ -9,7 +9,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
-	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/gluelaunch"
 )
 
 // LiftUsage says how a tool reading constructs reads markers, for its
@@ -27,7 +27,7 @@ such a diagram is refused with exit 2.
 // lifts the markers of a diagram recording a language other than go
 // through, each by the language its hello reports; DeclarePythonOption declares
 // the interpreter of -evaluator-module.
-func DeclareLiftOptions(flags *flag.FlagSet, g *csdfbmc.GivenGlues) {
+func DeclareLiftOptions(flags *flag.FlagSet, g *gluelaunch.GivenGlues) {
 	flags.Func("evaluator", "LANG=CMD: the command line of the glue of the language LANG, of the evaluator protocol providing rendering, which lifts the markers of a diagram recording LANG; repeatable, once for each language (default: csdfglue-LANG on the PATH)", func(word string) error {
 		return g.Evaluators.Give(word)
 	})
@@ -45,14 +45,14 @@ func DeclarePythonOption(flags *flag.FlagSet, python *string) {
 // when a diagram recording a language other than go is met, and ended
 // after f. A glue that does not start or provides no rendering, and a
 // marker no glue lifts, end the tool with exit 2.
-func WithLift(g csdfbmc.GivenGlues, inout *cli.ProcInout, f func(coreio.Lift) error) error {
+func WithLift(g gluelaunch.GivenGlues, inout *cli.ProcInout, f func(coreio.Lift) error) error {
 	return WithSpelling(g, inout, func(lift coreio.Lift, _ core.Spell) error { return f(lift) })
 }
 
 // WithSpelling runs f as WithLift does, with the spell that writes a
 // clause lifted so back as its diagram spells it, through the same glue
 // (Spelling); a *rendering.Error ends the tool with exit 2 (RenderingExit).
-func WithSpelling(g csdfbmc.GivenGlues, inout *cli.ProcInout, f func(coreio.Lift, core.Spell) error) error {
+func WithSpelling(g gluelaunch.GivenGlues, inout *cli.ProcInout, f func(coreio.Lift, core.Spell) error) error {
 	lift, spell, end := Spelling(g, inout)
 	err := f(lift, spell)
 	return RenderingExit(errors.Join(err, end()))
@@ -60,18 +60,18 @@ func WithSpelling(g csdfbmc.GivenGlues, inout *cli.ProcInout, f func(coreio.Lift
 
 // Spelling is the lift and the spell WithSpelling runs its function with,
 // and end, which ends the glue g names if they started it
-// (csdfbmc.Spelling); the glue is started, and asked for rendering, only
+// (gluelaunch.Spelling); the glue is started, and asked for rendering, only
 // when a diagram recording a language other than go is met. A caller calls
 // end once it is done with both, and ends on what it and end fail with as
 // RenderingExit gives it, as WithSpelling does, a glue that fails ending it
 // with exit 2.
-func Spelling(g csdfbmc.GivenGlues, inout *cli.ProcInout) (lift coreio.Lift, spell core.Spell, end func() error) {
-	return csdfbmc.Spelling(g, inout.Env, inout.Stderr)
+func Spelling(g gluelaunch.GivenGlues, inout *cli.ProcInout) (lift coreio.Lift, spell core.Spell, end func() error) {
+	return gluelaunch.Spelling(g, inout.Env, inout.Stderr)
 }
 
 // ReadBytesLifted is the diagram in raw as coreio.ReadBytes reads it, its
 // markers lifted as WithLift lifts them through the glue g names.
-func ReadBytesLifted(g csdfbmc.GivenGlues, inout *cli.ProcInout, raw []byte) (*core.Diagram, error) {
+func ReadBytesLifted(g gluelaunch.GivenGlues, inout *cli.ProcInout, raw []byte) (*core.Diagram, error) {
 	var d *core.Diagram
 	err := WithLift(g, inout, func(lift coreio.Lift) error {
 		var err error
@@ -83,13 +83,13 @@ func ReadBytesLifted(g csdfbmc.GivenGlues, inout *cli.ProcInout, raw []byte) (*c
 
 // ProseGlues are the glues lifting the markers of the prose versions of a
 // diagram, by the language of each.
-type ProseGlues map[string]csdfbmc.GlueCommand
+type ProseGlues map[string]gluelaunch.GlueCommand
 
 // DeclareProseGlueOptions declares -prose-evaluator and
 // -prose-evaluator-module on flags, each LANG=GLUE and repeatable, naming
 // in g the glue the prose version in LANG is lifted through.
 func DeclareProseGlueOptions(flags *flag.FlagSet, g ProseGlues) {
-	set := func(word string, put func(*csdfbmc.GlueCommand, string)) error {
+	set := func(word string, put func(*gluelaunch.GlueCommand, string)) error {
 		lang, glue, ok := strings.Cut(word, "=")
 		if !ok || lang == "" || glue == "" {
 			return fmt.Errorf("want LANG=GLUE, got %q", word)
@@ -100,9 +100,9 @@ func DeclareProseGlueOptions(flags *flag.FlagSet, g ProseGlues) {
 		return nil
 	}
 	flags.Func("prose-evaluator", "LANG=CMD: the command line of the glue the prose version in LANG is lifted through (repeatable)", func(w string) error {
-		return set(w, func(c *csdfbmc.GlueCommand, v string) { c.Evaluator = v })
+		return set(w, func(c *gluelaunch.GlueCommand, v string) { c.Evaluator = v })
 	})
 	flags.Func("prose-evaluator-module", "LANG=MODULE: the Python module (and its arguments) of the glue the prose version in LANG is lifted through, such as \"en=csdfbmc.nl_glue en\" (repeatable)", func(w string) error {
-		return set(w, func(c *csdfbmc.GlueCommand, v string) { c.EvaluatorModule = v })
+		return set(w, func(c *gluelaunch.GlueCommand, v string) { c.EvaluatorModule = v })
 	})
 }

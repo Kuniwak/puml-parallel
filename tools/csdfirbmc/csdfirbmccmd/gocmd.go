@@ -11,7 +11,7 @@ import (
 	pumlparallel "github.com/Kuniwak/puml-parallel/v14"
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/compile"
-	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/gluelaunch"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 )
 
@@ -58,7 +58,7 @@ func parseGo(args []string, env func(string) string, stderr io.Writer) (*goOptio
 		return nil, err
 	}
 	if o.cache == "" {
-		cache, err := csdfbmc.GoCache(env)
+		cache, err := gluelaunch.GoCache(env)
 		if err != nil {
 			return nil, err
 		}
@@ -87,7 +87,7 @@ func runGo(args []string, inout *cli.ProcInout) error {
 	if err != nil {
 		return &tools.ExitStatusError{Status: 2, Message: err.Error()}
 	}
-	goCmd, err := csdfbmc.GoCommand(o.goCmd, inout.Env)
+	goCmd, err := gluelaunch.GoCommand(o.goCmd, inout.Env)
 	if err != nil {
 		return &tools.ExitStatusError{Status: 2, Message: err.Error()}
 	}
@@ -105,5 +105,5 @@ func runGo(args []string, inout *cli.ProcInout) error {
 		return &tools.ExitStatusError{Status: 2, Message: err.Error()}
 	}
 	cmd := exec.Command(exe, slices.Concat(o.sub, []string{o.diagram}, o.rest)...)
-	return tools.RunPassthrough(cmd, inout, csdfbmc.RunRelayingInterrupts, fmt.Sprintf("cannot run %s", exe))
+	return tools.RunPassthrough(cmd, inout, gluelaunch.RunRelayingInterrupts, fmt.Sprintf("cannot run %s", exe))
 }

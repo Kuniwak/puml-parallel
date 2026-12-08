@@ -9,7 +9,7 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/goglue"
-	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/gluelaunch"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/Kuniwak/puml-parallel/v14/version"
 )
@@ -93,11 +93,11 @@ func NewMainFunc() cli.MainFunc[*Options] {
 		if err := goglue.CheckDEFS(opts.DEFS); err != nil {
 			return &tools.ExitStatusError{Status: 2, Message: err.Error()}
 		}
-		goCmd, err := csdfbmc.Command(csdfbmc.Choice{Variable: "CSDF_GO", Default: "go"}, inout.Env)
+		goCmd, err := gluelaunch.Command(gluelaunch.Choice{Variable: "CSDF_GO", Default: "go"}, inout.Env)
 		if err != nil {
 			return &tools.ExitStatusError{Status: 2, Message: err.Error()}
 		}
-		root, err := csdfbmc.CacheRoot(inout.Env, "CSDF_CACHE")
+		root, err := gluelaunch.CacheRoot(inout.Env, "CSDF_CACHE")
 		if err != nil {
 			return &tools.ExitStatusError{Status: 2, Message: err.Error()}
 		}

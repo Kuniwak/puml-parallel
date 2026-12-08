@@ -12,8 +12,8 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/checks"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/gluelaunch"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/outdir"
-	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/Kuniwak/puml-parallel/v14/version"
 )
@@ -28,7 +28,7 @@ const Summary = "Writes the model of a diagram as source of its glue's language,
 type Options struct {
 	Common *tools.CommonOptions
 	// Glues are the glues given by -evaluator LANG=CMD.
-	Glues csdfbmc.GivenGlues
+	Glues gluelaunch.GivenGlues
 	// Out is the directory the files are written under.
 	Out string
 	// Diagram and Checks are the paths of the diagram and the checks data.
@@ -140,7 +140,7 @@ func emit(opts *Options, inout *cli.ProcInout) error {
 	if err := outdir.NewOrEmpty(opts.Out); err != nil {
 		return fmt.Errorf("-o %w", err)
 	}
-	c, closeGlue, err := csdfbmc.SoleClientOf(opts.Glues, d.Language, inout.Env, inout.Stderr)
+	c, closeGlue, err := gluelaunch.SoleClientOf(opts.Glues, d.Language, inout.Env, inout.Stderr)
 	if err != nil {
 		return err
 	}

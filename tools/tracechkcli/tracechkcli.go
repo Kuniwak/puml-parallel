@@ -10,8 +10,8 @@ import (
 	"fmt"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/gluelaunch"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/tracechk"
-	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/Kuniwak/puml-parallel/v14/usererr"
 	"github.com/Kuniwak/puml-parallel/v14/version"
@@ -21,7 +21,7 @@ import (
 type Options struct {
 	Common *tools.CommonOptions
 	// Glue names the glue lifting the markers of a language other than go.
-	Glue    csdfbmc.GivenGlues
+	Glue    gluelaunch.GivenGlues
 	Mode    tracechk.Mode
 	Diagram []byte
 	// Traces are the trace TSVs as read; they are parsed by the main function.
@@ -36,7 +36,7 @@ type RawOptions struct {
 	expect    string
 	traceList string
 	common    tools.CommonRawOptions
-	glue      csdfbmc.GivenGlues
+	glue      gluelaunch.GivenGlues
 }
 
 // Declare declares on flags the options the tools share: -expect, -traces,

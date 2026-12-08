@@ -1,4 +1,4 @@
-package csdfbmc_test
+package gluelaunch_test
 
 import (
 	"io"
@@ -7,14 +7,16 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/gluelaunch"
 	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
+	"github.com/Kuniwak/puml-parallel/v14/internal/pythontest"
 )
 
 // pythonGlue is the command line of the reference glue of Python, run
 // from the sources of this package.
 func pythonGlue(t *testing.T) string {
 	t.Helper()
-	return glue.ShellWords(append([]string{python(t)}, csdfbmc.ModuleArgs("..", "csdfbmc.python_glue")...))
+	return glue.ShellWords(append([]string{pythontest.Require(t)}, csdfbmc.ModuleArgs("../..", "csdfbmc.python_glue")...))
 }
 
 func TestComposingWritesTheLanguageTheOperandsRecordThroughItsGlue(t *testing.T) {
@@ -32,7 +34,7 @@ func TestComposingWritesTheLanguageTheOperandsRecordThroughItsGlue(t *testing.T)
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			composing, closeGlue, err := csdfbmc.Composing(csdfbmc.RenderingGlue{Glues: csdfbmc.GivenGlues{Evaluators: tt.evaluators}}, noEnv, io.Discard)
+			composing, closeGlue, err := gluelaunch.Composing(gluelaunch.RenderingGlue{Glues: gluelaunch.GivenGlues{Evaluators: tt.evaluators}}, noEnv, io.Discard)
 			if err != nil {
 				t.Fatal(err)
 			}

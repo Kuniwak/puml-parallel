@@ -10,9 +10,9 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/gluelaunch"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/guardtree"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/guardtrees"
-	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
 	"github.com/google/go-cmp/cmp"
 )
 
@@ -53,15 +53,15 @@ func TestTreesTakesAConjunctThatIsNoAtomAsOneLeafAndWarnsOfIt(t *testing.T) {
 
 func TestCheckGlue(t *testing.T) {
 	testCases := map[string]struct {
-		Glue csdfbmc.RenderingGlue
+		Glue gluelaunch.RenderingGlue
 		Want error
 	}{
 		"the Go glue answers no boundaries": {
-			Glue: csdfbmc.RenderingGlue{Go: true},
+			Glue: gluelaunch.RenderingGlue{Go: true},
 			Want: &guardtrees.NoBoundariesError{Language: "Go"},
 		},
 		"a glue command is left to Trees to ask": {
-			Glue: csdfbmc.RenderingGlue{Glues: csdfbmc.GivenGlues{Evaluators: map[string]string{"python": "glue"}}},
+			Glue: gluelaunch.RenderingGlue{Glues: gluelaunch.GivenGlues{Evaluators: map[string]string{"python": "glue"}}},
 		},
 	}
 	for name, tc := range testCases {
@@ -81,15 +81,15 @@ func TestCheckGlue(t *testing.T) {
 
 func TestTreesFromGlueRefusesAGlueItCannotAsk(t *testing.T) {
 	testCases := map[string]struct {
-		Glue             csdfbmc.RenderingGlue
+		Glue             gluelaunch.RenderingGlue
 		WantNoBoundaries bool
 	}{
 		"the Go glue, which answers no boundaries": {
-			Glue:             csdfbmc.RenderingGlue{Go: true},
+			Glue:             gluelaunch.RenderingGlue{Go: true},
 			WantNoBoundaries: true,
 		},
 		"a glue command that does not start": {
-			Glue: csdfbmc.RenderingGlue{Glues: csdfbmc.GivenGlues{Evaluators: map[string]string{"python": "/nonexistent/glue"}}},
+			Glue: gluelaunch.RenderingGlue{Glues: gluelaunch.GivenGlues{Evaluators: map[string]string{"python": "/nonexistent/glue"}}},
 		},
 	}
 	for name, tc := range testCases {

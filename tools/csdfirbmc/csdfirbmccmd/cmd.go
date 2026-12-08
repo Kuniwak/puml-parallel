@@ -4,6 +4,7 @@ import (
 	"fmt"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/gluelaunch"
 	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/Kuniwak/puml-parallel/v14/version"
@@ -22,7 +23,7 @@ func NewMainFunc() cli.MainFunc[*Options] {
 			return runGo(opts.Args[1:], inout)
 		}
 
-		python, err := csdfbmc.Interpreter(opts.Python, inout.Env)
+		python, err := gluelaunch.Interpreter(opts.Python, inout.Env)
 		if err != nil {
 			return &tools.ExitStatusError{Status: 2, Message: err.Error()}
 		}
@@ -32,15 +33,15 @@ func NewMainFunc() cli.MainFunc[*Options] {
 				module, args = sub, args[1:]
 			}
 		}
-		root, err := csdfbmc.CacheRoot(inout.Env, "CSDFBMC_CACHE")
+		root, err := gluelaunch.CacheRoot(inout.Env, "CSDFBMC_CACHE")
 		if err != nil {
 			return &tools.ExitStatusError{Status: 2, Message: err.Error()}
 		}
-		cmd, err := csdfbmc.ModuleCommand(python, root, module, args...)
+		cmd, err := gluelaunch.ModuleCommand(python, root, module, args...)
 		if err != nil {
 			return fmt.Errorf("csdfirbmccmd.NewMainFunc: %w", err)
 		}
-		return tools.RunPassthrough(cmd, inout, csdfbmc.RunRelayingInterrupts, fmt.Sprintf("cannot run %s", python))
+		return tools.RunPassthrough(cmd, inout, gluelaunch.RunRelayingInterrupts, fmt.Sprintf("cannot run %s", python))
 	}
 }
 
