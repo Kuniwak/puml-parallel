@@ -132,10 +132,12 @@ state variable.
 **Its internal form.** The parser elaborates the post A of an edge to
 the construct `apply` in the JSON form of docs/NO_BUILTIN_SYNTAX.md
 (Constructs): an atom over holes, `{"apply": {"post": ATOM, "out":
-[[INDEX, KEY], ...], ...}}`, whose output keys are strings. Every glue's
-marker spells this form; the Go glue's marker, which names a function
-and its inputs and outputs by position, is changed to it. Its arguments
-are
+[[INDEX, KEY], ...], "unchanged": [INDEX, ...], "copies": [[INDEX,
+INDEX], ...], "reads": [[KEY, [INDEX, ...]], ...]}}`, whose keys are
+strings. It is internal only and no glue spells it as a marker: what the
+parser gets from an edge's post and its directive lines is never a marker
+in any glue's language (docs/NO_BUILTIN_SYNTAX.md, Constructs). Its
+arguments are
 
 - the atom A, whose holes are the reads;
 - one pair per key, `$o′ ← "k"`, binding the value a returned record
@@ -148,13 +150,16 @@ are
 
 A composing tool renames the holes of A and the names of the pairs and
 hints by substitution, never the keys, which are the glue's text: renamed
-apart, `n` is still read from the key `"n"`. Every next-state term below
-is a construct, which a glue renders and recognises as a marker
-(docs/NO_BUILTIN_SYNTAX.md, Markers); a programming-language glue
-renders A inside the marker as an expression of its language, as it
+apart, `n` is still read from the key `"n"`. A tool writing a CSDF
+writes an `@apply` back as its surface form: the atom A as the edge's
+post and its hints as the edge's `CSDF-HINT-UNCHANGED`, `CSDF-HINT-COPIES`
+and `CSDF-HINT-READS` lines, also when the `@apply` is nested in a
+generated term, whose FORM argument is then the plain atom A. Every other
+next-state term below is a construct, which a glue renders and recognises
+as a marker (docs/NO_BUILTIN_SYNTAX.md, Markers); a programming-language
+glue renders A inside the marker as an expression of its language, as it
 renders the body of `exists`, and a natural-language glue encloses it in
-`[| |]`. A composing tool writes only the construct. An author writes
-only the post. The constructs are accepted only in a CSDF carrying a
+`[| |]`. An author writes only the post. The constructs are accepted only in a CSDF carrying a
 `' CSDF-POST-MODE` directive, which every tool writes in its output in
 either mode; elsewhere they are refused. An author chooses the mode by
 the option and writes neither the directive nor the constructs, so an
@@ -280,9 +285,10 @@ state variable of both the edge's source and its target; a hinted
 variable, x or y, that the edge's post does not read as a hole `$x`; a
 variable both unchanged and a copy target; a hint on an edge with no
 post, which is the identity already. The parser moves the hints into the
-`@apply` it elaborates, and a composing tool writes them only there,
-renamed with the term's names, never as directive lines. A hint is thus a
-property of one term.
+`@apply` it elaborates, and a composing tool keeps them there, renamed
+with the term's names, writing them out only as the directive lines of
+the edge whose post holds the term (Its internal form). A hint is
+thus a property of one term.
 
 ### Next-state functions
 
@@ -773,7 +779,8 @@ Consequences
   mode has no such restriction.
 - **Order of implementation.** Each step a stacked pull request, its
   increments each a failing test first:
-  - S0. The `apply` term in the internal form, in every glue's marker.
+  - S0. The `apply` term in the internal form; the `apply` marker
+    removed from every glue, since `apply` has a surface form.
   - S1. Lowering and the IR accept the mode, its default `next-state-func`;
     an omitted post is the identity, whose variables csdfrepl, csdfrepld
     and csdfreplweb's page list on the Kept row of the edge as csdfdecorate
@@ -788,6 +795,8 @@ Consequences
   - S4. The Go walk, driver and emit evaluate `apply`.
   - S5. Hints bound to an edge, `reads` among them.
   - S6. csdfparallel, csdfhide and sync, with the field-level order.
+    Open: writing the hints of two edges' `@apply` as the directive lines
+    of one composed edge may give two `CSDF-HINT-READS` of one key.
   - S7. `CSDF-INPUTS` over holes (major).
   - S8. csdfirbmc in Python.
   - S9. The lint without a glue.
@@ -847,7 +856,7 @@ Language-neutral, reading the diagrams and the names only:
   reported as the composing tool refuses it (Input functions);
 - mixed modes: two diagrams, or a diagram and the option, recording
   different post modes; a post in next-state-func mode holding a primed
-  or bound hole, or a start edge's post holding a hole; an internal form (`@apply`, `@inputs`, …)
+  or bound hole, or a start edge's post holding a hole; an internal form (`@inputs`, `@join`, …)
   in a file carrying no `' CSDF-POST-MODE` directive (Grammar);
 - the names against the diagram: `CSDF-HINT-UNCHANGED` and `CSDF-HINT-COPIES`
   naming a variable that is not a state variable of both ends of their

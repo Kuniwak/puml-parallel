@@ -54,7 +54,6 @@ var names = csdfbuiltin.Names(i(0))
 // tools evaluate, by its spelling.
 var byTheTools = map[string]func() bool{
 	"Exists":        func() bool { return csdfbuiltin.Exists("Nat", i(0), true) },
-	"Apply":         func() bool { return csdfbuiltin.Apply("f", names, names, names, csdfbuiltin.Pairs(names)) },
 	"Inputs":        func() bool { return csdfbuiltin.Inputs("f", names, names) },
 	"PromoteInputs": func() bool { return csdfbuiltin.PromoteInputs(true, m(), i(0)) },
 	"Promote":       func() bool { return csdfbuiltin.Promote(true, m(), i(0)) },

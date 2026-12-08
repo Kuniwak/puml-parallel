@@ -163,8 +163,6 @@ func TestAConstructRendersAsItsMarker(t *testing.T) {
 		"eq":     {gomarkers.Form{"eq": []any{arg(0), map[string]any{"value": json.Number("1")}}}, "csdfbuiltin.Eq($0, csdfbuiltin.Int(1))"},
 		"at":     {gomarkers.Form{"at": []any{arg(0), "Busy", "Done"}}, `csdfbuiltin.At($0, "Busy", "Done")`},
 		"exists": {gomarkers.Form{"exists": map[string]any{"type": "Job", "bound": 1, "body": gomarkers.Form{"in": []any{arg(1), arg(0)}}}}, `csdfbuiltin.Exists("Job", $1, csdfbuiltin.In($1, $0))`},
-		"apply": {gomarkers.Form{"apply": map[string]any{"function": "f", "in": []int{0}, "out": []int{1}, "unchanged": []int{}, "copies": [][]int{{2, 3}}}},
-			`csdfbuiltin.Apply("f", csdfbuiltin.Names($0), csdfbuiltin.Names($1), csdfbuiltin.Names(), csdfbuiltin.Pairs(csdfbuiltin.Names($2, $3)))`},
 		"a conjunction holding a disjunction": {gomarkers.Form{"and": []any{
 			gomarkers.Form{"empty": []any{arg(0)}},
 			gomarkers.Form{"atom": map[string]any{"text": []string{"A(", ") || B(", ")"}, "holes": []int{0, 0}, "primed": []bool{true}}},

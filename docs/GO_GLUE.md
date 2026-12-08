@@ -109,7 +109,6 @@ of the marker package, its marker version 2, `go 2` in a diagram's
 | frame | `csdfbuiltin.Frame(T after, T before, T key, ...)` |
 | empty | `csdfbuiltin.Empty(T)` |
 | exists | `csdfbuiltin.Exists("TYPE", ?bound, FORM)` |
-| apply | `csdfbuiltin.Apply(ATOM, csdfbuiltin.Pairs(csdfbuiltin.Out($out', "KEY"), ...), csdfbuiltin.Names($unchanged, ...), csdfbuiltin.Pairs(csdfbuiltin.Names($to, $from), ...))` |
 | inputs | `csdfbuiltin.Inputs(ATOM, csdfbuiltin.Names($field, ...))` |
 | promote_inputs, promote, create | `csdfbuiltin.PromoteInputs(FORM, T map, T key)`, `.Promote`, `.Create` |
 | remove | `csdfbuiltin.Remove(T map, T key)` |

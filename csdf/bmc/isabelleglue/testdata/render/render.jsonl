@@ -20,7 +20,6 @@
 {"op": "render", "form": {"empty": [{"arg": 0}]}, "role": "guard", "primed": [true]}
 {"op": "render", "form": {"exists": {"type": "Job", "bound": 1, "body": {"in": [{"arg": 1}, {"arg": 0}]}}}, "role": "guard", "primed": [false, false]}
 {"op": "render", "form": {"exists": {"type": "Nat", "bound": 1, "body": {"atom": {"text": ["Gt(", ", ", ")"], "holes": [1, 0], "primed": [false, false]}}}}, "role": "guard", "primed": [false, false]}
-{"op": "render", "form": {"apply": {"function": "f", "in": [0], "out": [1, 2], "unchanged": [], "copies": [[3, 4]]}}, "role": "guard", "primed": [false, true, true, true, false]}
 {"op": "render", "form": {"inputs": {"function": "Jobs", "in": [0], "fields": [1]}}, "role": "guard", "primed": [false, false]}
 {"op": "render", "form": {"promote_inputs": {"body": {"eq": [{"arg": 0}, {"arg": 1}]}, "map": {"arg": 2}, "key": {"arg": 3}}}, "role": "guard", "primed": [true, false, false, false]}
 {"op": "render", "form": {"promote": {"body": {"eq": [{"arg": 0}, {"arg": 1}]}, "map": {"arg": 2}, "key": {"arg": 3}}}, "role": "guard", "primed": [true, false, false, false]}

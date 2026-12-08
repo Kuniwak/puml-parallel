@@ -20,7 +20,6 @@
 {"atom": {"text": ["csdf_empty ", ""], "holes": [0], "primed": [true]}}
 {"atom": {"text": ["csdf_exists ''Job'' ", " (csdf_in ", " ", ")"], "holes": [1, 1, 0], "primed": [false, false]}}
 {"atom": {"text": ["csdf_exists ''Nat'' ", " (Gt(", ", ", "))"], "holes": [1, 1, 0], "primed": [false, false]}}
-{"atom": {"text": ["csdf_apply ''f'' [", "] [", ", ", "] [] [(", ", ", ")]"], "holes": [0, 1, 2, 3, 4], "primed": [false, true, true, true, false]}}
 {"atom": {"text": ["csdf_inputs ''Jobs'' [", "] [", "]"], "holes": [0, 1], "primed": [false, false]}}
 {"atom": {"text": ["csdf_promote_inputs (csdf_eq ", " ", ") ", " ", ""], "holes": [0, 1, 2, 3], "primed": [true, false, false, false]}}
 {"atom": {"text": ["csdf_promote (csdf_eq ", " ", ") ", " ", ""], "holes": [0, 1, 2, 3], "primed": [true, false, false, false]}}
@@ -107,7 +106,7 @@
 {"error": "malformed request: a request 'render' carries 'primed'"}
 {"error": "ValueError: the construct eq takes no 1 arguments"}
 {"error": "ValueError: -1 is not the index of an argument"}
-{"error": "ValueError: no construct 'nothing'; the constructs are eq, ne, in, notin, at, update, frame, empty, exists, apply, inputs, promote_inputs, promote, index, field, create, remove, join, hide, let, any_value"}
+{"error": "ValueError: no construct 'nothing'; the constructs are eq, ne, in, notin, at, update, frame, empty, exists, inputs, promote_inputs, promote, index, field, create, remove, join, hide, let, any_value"}
 {"error": "ValueError: a form or a term is an object of one key, not {'eq': [], 'ne': []}"}
 {"error": "ValueError: the construct index is a TERM, which does not stand as a conjunct"}
 {"error": "ValueError: 1 is not a name, which a marker writes as a string"}

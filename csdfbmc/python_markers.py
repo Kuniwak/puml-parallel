@@ -10,7 +10,6 @@ its arguments in the order of the construct.
 | frame | csdfbuiltin.frame(T after, T before, T key, ...) |
 | empty | csdfbuiltin.empty(T) |
 | exists | csdfbuiltin.exists("TYPE", ?bound, FORM) |
-| apply | csdfbuiltin.apply("FUNCTION", ($in, ...), ($out, ...), ($unchanged, ...), (($to, $from), ...)) |
 | inputs | csdfbuiltin.inputs("FUNCTION", ($in, ...), ($field, ...)) |
 | promote_inputs, promote, create | csdfbuiltin.promote(FORM, T map, T key), ... |
 | remove | csdfbuiltin.remove(T map, T key) |

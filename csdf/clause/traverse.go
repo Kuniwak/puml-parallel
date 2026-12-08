@@ -53,8 +53,34 @@ func MapFormula(f Formula, depth int, leaf func(v Term, depth int) Term) Formula
 		return AnyValue{Var: MapTerm(f.Var, depth, leaf), Type: f.Type}
 	case Builtin:
 		return Builtin{Op: f.Op, Args: mapTermList(f.Args, depth, leaf), States: f.States, Function: f.Function, Inputs: f.Inputs}
+	case Apply:
+		return mapApply(f, depth, leaf)
 	}
 	panic("clause.MapFormula: unknown formula")
+}
+
+// mapApply is f with every name it reads or binds mapped through leaf, its
+// keys as they are.
+func mapApply(f Apply, depth int, leaf func(v Term, depth int) Term) Apply {
+	out := make([]Output, len(f.Out))
+	for i, o := range f.Out {
+		out[i] = Output{Var: MapTerm(o.Var, depth, leaf), Key: o.Key}
+	}
+	copies := make([]Copy, len(f.Copies))
+	for i, c := range f.Copies {
+		copies[i] = Copy{To: MapTerm(c.To, depth, leaf), From: MapTerm(c.From, depth, leaf)}
+	}
+	reads := make([]Read, len(f.Reads))
+	for i, r := range f.Reads {
+		reads[i] = Read{Key: r.Key, Holes: mapTermList(r.Holes, depth, leaf)}
+	}
+	return Apply{
+		Post:      MapFormula(f.Post, depth, leaf).(Atom),
+		Out:       out,
+		Unchanged: mapTermList(f.Unchanged, depth, leaf),
+		Copies:    copies,
+		Reads:     reads,
+	}
 }
 
 func mapAnd(f And, depth int, leaf func(v Term, depth int) Term) And {

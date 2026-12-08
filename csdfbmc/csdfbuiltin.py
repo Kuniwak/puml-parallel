@@ -70,7 +70,6 @@ def _by_the_tools(name: str):
 
 
 exists = _by_the_tools("exists")
-apply = _by_the_tools("apply")
 inputs = _by_the_tools("inputs")
 promote_inputs = _by_the_tools("promote_inputs")
 join = _by_the_tools("join")

@@ -17,6 +17,7 @@ func TestFieldsAreTheKeysOfAConstructsForm(t *testing.T) {
 		"field":                        {"field", []string{"of", "name"}, true},
 		"a construct of a list":        {"eq", nil, false},
 		"no construct":                 {"nothing", nil, false},
+		"apply, which has a surface form and no marker": {"apply", nil, false},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {

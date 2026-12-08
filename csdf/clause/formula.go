@@ -48,7 +48,40 @@ type AnyValue struct {
 	Type string
 }
 
+// Apply is an edge's post in next-state-func mode
+// (docs/NEXT_STATE_FUNCTIONS.md, Its internal form): Post, the author's
+// atom, whose holes are what it reads; Out, the name after the step each key
+// of a returned record binds; and the edge's hints. Only the parser writes
+// it, from the post and the edge's hint lines, and it has no marker
+// (docs/NO_BUILTIN_SYNTAX.md, Constructs). Its names are renamed by
+// substitution; its keys, text of the glue, never are.
+type Apply struct {
+	Post      Atom
+	Out       []Output
+	Unchanged []Term
+	Copies    []Copy
+	Reads     []Read
+}
+
+// Output binds the value a returned record holds at Key to Var, a primed
+// Free.
+type Output struct {
+	Var Term
+	Key string
+}
+
+// Copy says every returned state holds as To the value From had before the
+// step.
+type Copy struct{ To, From Term }
+
+// Read says the value at Key depends on the holes Holes and no other.
+type Read struct {
+	Key   string
+	Holes []Term
+}
+
 func (AnyValue) isFormula() {}
+func (Apply) isFormula()    {}
 func (And) isFormula()      {}
 func (Exists) isFormula()   {}
 func (Atom) isFormula()     {}

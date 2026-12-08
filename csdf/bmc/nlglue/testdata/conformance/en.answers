@@ -24,7 +24,6 @@
 {"atom": {"text": ["{|", " is empty|}"], "holes": [0], "primed": [true]}}
 {"atom": {"text": ["{|there is ", " of type <|Job|> such that {|", " is in ", "|}|}"], "holes": [1, 1, 0], "primed": [false, false]}}
 {"atom": {"text": ["{|there is ", " of type <|Nat|> such that [|Gt(", ", ", ")|]|}"], "holes": [1, 1, 0], "primed": [false, false]}}
-{"atom": {"text": ["{|the function <|f|> gives [", ", ", "] of [", "], keeps [] and copies [[", ", ", "]]|}"], "holes": [1, 2, 0, 3, 4], "primed": [false, true, true, true, false]}}
 {"atom": {"text": ["{|the input function <|Jobs|> gives [", "] of [", "]|}"], "holes": [1, 0], "primed": [false, false]}}
 {"atom": {"text": ["{|for ", " of ", ", the inputs {|", " equals ", "|} hold|}"], "holes": [3, 2, 0, 1], "primed": [true, false, false, false]}}
 {"atom": {"text": ["{|for ", " of ", ", {|", " equals ", "|} holds|}"], "holes": [3, 2, 0, 1], "primed": [true, false, false, false]}}
@@ -38,267 +37,252 @@
 {"atom": {"text": ["{|", " equals ", "|} and [|Gt(", ", 0)|] and {|", " is in the state <|Busy|>|}"], "holes": [0, 1, 1, 2], "primed": [true, false, false]}}
 {"error": "ValueError: the en glue writes a conjunction of markers and atoms, not one holding a conjunction as a conjunct: {'and': [{'eq': [{'arg': 0}, {'arg': 1}]}, {'and': [{'empty': [{'arg': 0}]}, {'atom': {'text': ['G(', ')'], 'holes': [1], 'primed': [True, False]}}]}]}"}
 {"lifted": {"eq": [{"arg": 0}, {"arg": 1}]}}
+{"error": "ValueError: the atom '{|$ equal0s $|}' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written {|{0} equals {1}|}"}
+{"error": "ValueError: the atom '{|$ equls $|}' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written {|{0} equals {1}|}"}
 {"error": "ValueError: the atom '{|$equals $|}' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written {|{0} equals {1}|}"}
 {"error": "ValueError: the atom '{|$|> equals $|}' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written {|{0} equals {1}|}"}
-{"error": "ValueError: the atom '{|' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written {|{0} equals {1}|}"}
 {"lifted": {"eq": [{"arg": 0}, {"arg": 1}]}}
 {"error": "ValueError: the atom '⟦$ equa ls $⟧' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written ⟦{0} equals {1}⟧"}
-{"lifted": null}
 {"lifted": {"ne": [{"arg": 0}, {"arg": 1}]}}
-{"error": "ValueError: the atom '{|$ d|}oes not equal $|}' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct field, written {|{1} of {0}|}"}
-{"error": "ValueError: the atom '{|$ does n' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct ne, written {|{0} does not equal {1}|}"}
-{"error": "ValueError: the atom '{|$d oes not equal $|}' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct ne, written {|{0} does not equal {1}|}"}
-{"error": "ValueError: the atom '{|$ does not and  equal $|}' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct ne, written {|{0} does not equal {1}|}"}
+{"error": "ValueError: the atom '{|$ does not equal1.5 $|}' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct ne, written {|{0} does not equal {1}|}"}
 {"lifted": {"ne": [{"arg": 0}, {"arg": 1}]}}
-{"error": "ValueError: the atom '⟦$ does not equal $⟧⟦' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct ne, written ⟦{0} does not equal {1}⟧"}
-{"error": "ValueError: the atom '⟦$ does not equa|]l $⟧' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct ne, written ⟦{0} does not equal {1}⟧"}
-{"error": "ValueError: the atom '⟦$ does not equl $⟧' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct ne, written ⟦{0} does not equal {1}⟧"}
+{"lifted": {"ne": [{"arg": 0}, {"arg": 1}]}}
+{"error": "ValueError: the atom '⟦$ do|}es not equal $⟧' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct ne, written ⟦{0} does not equal {1}⟧"}
+{"error": "ValueError: the atom '⟦$ does no' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct ne, written ⟦{0} does not equal {1}⟧"}
+{"error": "ValueError: the atom '⟦$ odes not equal $⟧' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct ne, written ⟦{0} does not equal {1}⟧"}
+{"error": "ValueError: the atom '⟦$ does not  and equal $⟧' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct ne, written ⟦{0} does not equal {1}⟧"}
 {"lifted": {"in": [{"arg": 0}, {"arg": 1}]}}
-{"error": "ValueError: the atom '{|$ is in $ かつ |}' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct in, written {|{0} is in {1}|}"}
+{"error": "ValueError: the atom '{|$ is in ' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct in, written {|{0} is in {1}|}"}
+{"error": "ValueError: the atom '{|$ i\\\\[|s in $|}' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct in, written {|{0} is in {1}|}"}
+{"error": "ValueError: the atom '\"{|$ is in $|}' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct in, written {|{0} is in {1}|}"}
 {"lifted": {"in": [{"arg": 0}, {"arg": 1}]}}
-{"error": "ValueError: the atom '⟦$ is i' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct in, written ⟦{0} is in {1}⟧"}
-{"error": "ValueError: the atom '⟦$ is in $|>⟧' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct in, written ⟦{0} is in {1}⟧"}
+{"error": "ValueError: the atom '⟦$is in $⟧' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct in, written ⟦{0} is in {1}⟧"}
+{"error": "ValueError: the atom '⟦$ is ni $⟧' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct in, written ⟦{0} is in {1}⟧"}
 {"lifted": {"notin": [{"arg": 0}, {"arg": 1}]}}
-{"error": "ValueError: the atom '{|$ is not' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct notin, written {|{0} is not in {1}|}"}
+{"error": "ValueError: the atom '{|$ is not i' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct notin, written {|{0} is not in {1}|}"}
 {"lifted": {"notin": [{"arg": 0}, {"arg": 1}]}}
+{"error": "ValueError: the atom '⟦$ is not in $' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct notin, written ⟦{0} is not in {1}⟧"}
 {"error": "ValueError: the atom '⟦$ is n|]ot in $⟧' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct notin, written ⟦{0} is not in {1}⟧"}
-{"error": "ValueError: the atom '⟦$ is not in $ and ⟧' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct notin, written ⟦{0} is not in {1}⟧"}
-{"lifted": {"notin": [{"arg": 0}, {"arg": 1}]}}
-{"error": "ValueError: the atom '⟦$ is nto in $⟧' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct notin, written ⟦{0} is not in {1}⟧"}
 {"lifted": {"eq": [{"arg": 0}, {"value": 0}]}}
-{"error": "ValueError: the atom '{|$ equals0 |}' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written {|{0} equals {1}|}"}
-{"error": "ValueError: the atom '{|$ equ' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written {|{0} equals {1}|}"}
-{"error": "ValueError: the atom '{|$ e' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written {|{0} equals {1}|}"}
-{"error": "ValueError: the atom '{|$' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written {|{0} equals {1}|}"}
+{"error": "ValueError: the atom '{|$ equals 0|' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written {|{0} equals {1}|}"}
+{"error": "ValueError: the atom '{|$ equal' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written {|{0} equals {1}|}"}
+{"error": "ValueError: the atom '{|$ equ1.5als 0|}' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written {|{0} equals {1}|}"}
 {"lifted": {"eq": [{"arg": 0}, {"value": 0}]}}
+{"error": "ValueError: the atom '⟦$ equasl 0⟧' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written ⟦{0} equals {1}⟧"}
 {"error": "ValueError: the atom '⟦$ equals 0⟧〔' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written ⟦{0} equals {1}⟧"}
-{"error": "ValueError: the atom '⟦$ eqauls 0⟧' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written ⟦{0} equals {1}⟧"}
-{"error": "ValueError: the atom '⟦$ equals 0' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written ⟦{0} equals {1}⟧"}
-{"error": "ValueError: the atom '⟦$ qeuals 0⟧' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written ⟦{0} equals {1}⟧"}
 {"lifted": {"eq": [{"arg": 0}, {"value": -1}]}}
-{"error": "ValueError: the atom '{|$ equals - かつ 1|}' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written {|{0} equals {1}|}"}
-{"error": "ValueError: the atom '{|\\\\[|$ equals -1|}' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written {|{0} equals {1}|}"}
-{"error": "ValueError: the atom '{|$ euals -1|}' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written {|{0} equals {1}|}"}
-{"error": "ValueError: the atom '{|$ qeuals -1|}' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written {|{0} equals {1}|}"}
+{"error": "ValueError: the atom '{|$ equals -1}|' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written {|{0} equals {1}|}"}
+{"error": "ValueError: the atom '{$ equals -1|}' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written {|{0} equals {1}|}"}
+{"error": "ValueError: the atom '{|$ equals -|1}' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written {|{0} equals {1}|}"}
 {"lifted": {"eq": [{"arg": 0}, {"value": -1}]}}
-{"error": "ValueError: the atom '⟦$ equals -⟧' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written ⟦{0} equals {1}⟧"}
-{"error": "ValueError: the atom '⟦$ equals -1〕⟧' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written ⟦{0} equals {1}⟧"}
-{"error": "ValueError: the atom '⟦$ equals' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written ⟦{0} equals {1}⟧"}
+{"error": "ValueError: the atom '⟦$ eq' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written ⟦{0} equals {1}⟧"}
+{"error": "ValueError: the atom '⟦$ eqals -1⟧' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written ⟦{0} equals {1}⟧"}
+{"error": "ValueError: the atom '⟦$ equlas -1⟧' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written ⟦{0} equals {1}⟧"}
+{"error": "ValueError: the atom '⟦$ exquals -1⟧' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written ⟦{0} equals {1}⟧"}
 {"lifted": {"eq": [{"arg": 0}, {"value": 1.5}]}}
+{"error": "ValueError: the atom '{|$ equals 1〕.5|}' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written {|{0} equals {1}|}"}
+{"error": "ValueError: the atom '{|$ equal' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written {|{0} equals {1}|}"}
 {"error": "ValueError: the atom '{|$e quals 1.5|}' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written {|{0} equals {1}|}"}
-{"error": "ValueError: the atom '{|$ equals 1.5[||}' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written {|{0} equals {1}|}"}
-{"error": "ValueError: the atom '{|$ equa|]ls 1.5|}' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written {|{0} equals {1}|}"}
-{"error": "ValueError: the atom '{|$ equals 1.' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written {|{0} equals {1}|}"}
 {"lifted": {"eq": [{"arg": 0}, {"value": 1.5}]}}
+{"error": "ValueError: the atom '⟦$ equals 1.5⟧[|' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written ⟦{0} equals {1}⟧"}
+{"error": "ValueError: the atom '⟦$ equal|]s 1.5⟧' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written ⟦{0} equals {1}⟧"}
+{"error": "ValueError: the atom '⟦$ equals 1.5' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written ⟦{0} equals {1}⟧"}
 {"error": "ValueError: the atom '⟦$ equals1.5⟧' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written ⟦{0} equals {1}⟧"}
-{"error": "ValueError: the atom '⟦$ equls 1.5⟧' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written ⟦{0} equals {1}⟧"}
-{"error": "ValueError: the atom '⟦$ equals 1.\"5⟧' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written ⟦{0} equals {1}⟧"}
-{"error": "ValueError: the atom '⟦$ equals .15⟧' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written ⟦{0} equals {1}⟧"}
 {"lifted": {"eq": [{"arg": 0}, {"value": "待機 \"a\""}]}}
-{"error": "ValueError: the atom '{|$ equal s\"待機 \\\\\"a\\\\\"\"|}' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written {|{0} equals {1}|}"}
-{"error": "ValueError: the atom '{|$ equalsx \"待機 \\\\\"a\\\\\"\"|}' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written {|{0} equals {1}|}"}
-{"error": "ValueError: the atom '{|$ equ' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written {|{0} equals {1}|}"}
-{"error": "ValueError: the atom '{|$ equals \"待機 \"a\\\\\"\"|}' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written {|{0} equals {1}|}"}
+{"error": "ValueError: the atom '{|$ equals \"\"待機 \\\\\"a\\\\\"\"|}' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written {|{0} equals {1}|}"}
+{"error": "ValueError: the atom '{|$ equals \"待機 ' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written {|{0} equals {1}|}"}
+{"error": "ValueError: the atom '{|$ equals \"待機 \"\\\\a\\\\\"\"|}' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written {|{0} equals {1}|}"}
 {"lifted": {"eq": [{"arg": 0}, {"value": "待機 \"a\""}]}}
-{"error": "ValueError: the atom '⟦$|] equals \"待機 \\\\\"a\\\\\"\"⟧' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written ⟦{0} equals {1}⟧"}
-{"error": "ValueError: the atom '⟦$ equals |>\"待機 \\\\\"a\\\\\"\"⟧' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written ⟦{0} equals {1}⟧"}
-{"error": "ValueError: the atom '⟦$ equals \"待機 \\\\\"a\\\\\"⟧' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written ⟦{0} equals {1}⟧"}
+{"error": "ValueError: the atom '⟦$ equals\" 待機 \\\\\"a\\\\\"\"⟧' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written ⟦{0} equals {1}⟧"}
+{"error": "ValueError: the atom '⟦$ equals x\"待機 \\\\\"a\\\\\"\"⟧' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written ⟦{0} equals {1}⟧"}
+{"error": "ValueError: the atom '⟦$ equa' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written ⟦{0} equals {1}⟧"}
+{"error": "ValueError: the atom '⟦$ equals \"待機 \\\\a\\\\\"\"⟧' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written ⟦{0} equals {1}⟧"}
 {"lifted": {"eq": [{"arg": 0}, {"value": true}]}}
-{"error": "ValueError: the atom '{|$ euqals true|}' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written {|{0} equals {1}|}"}
-{"error": "ValueError: the atom '{|$ equals <|true|}' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written {|{0} equals {1}|}"}
-{"error": "ValueError: the atom '{|\"$ equals true|}' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written {|{0} equals {1}|}"}
-{"error": "ValueError: the atom '{|$ equa⟦ls true|}' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written {|{0} equals {1}|}"}
+{"error": "ValueError: the atom '{|$ equals|> true|}' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written {|{0} equals {1}|}"}
+{"error": "ValueError: the atom '|$ equals true|}' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written {|{0} equals {1}|}"}
+{"error": "ValueError: the atom '{|$ eqauls true|}' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written {|{0} equals {1}|}"}
 {"lifted": {"eq": [{"arg": 0}, {"value": true}]}}
-{"error": "ValueError: the atom '<|⟦$ equals true⟧' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written ⟦{0} equals {1}⟧"}
-{"error": "ValueError: the atom '⟦$ equa〕ls true⟧' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written ⟦{0} equals {1}⟧"}
-{"error": "ValueError: the atom '⟦$ equal〕s true⟧' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written ⟦{0} equals {1}⟧"}
+{"error": "ValueError: the atom '⟦$ equ<|als true⟧' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written ⟦{0} equals {1}⟧"}
+{"error": "ValueError: the atom '⟦$  equals true⟧' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written ⟦{0} equals {1}⟧"}
+{"error": "ValueError: the atom '⟦$ equals |)true⟧' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written ⟦{0} equals {1}⟧"}
+{"error": "ValueError: the atom '⟦$ equals tru' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written ⟦{0} equals {1}⟧"}
 {"lifted": {"at": [{"arg": 0}, "Busy"]}}
-{"error": "ValueError: the atom '{|$ is in the state(| <|Busy|>|}' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct at, written {|{0} is in the state {...}|}"}
-{"error": "ValueError: the atom '{|$ is in、 the state <|Busy|>|}' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct at, written {|{0} is in the state {...}|}"}
-{"error": "ValueError: the atom '{|$ isin the state <|Busy|>|}' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct at, written {|{0} is in the state {...}|}"}
-{"error": "ValueError: the atom '{|$ is in the state〕 <|Busy|>|}' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct at, written {|{0} is in the state {...}|}"}
+{"error": "ValueError: the atom '<|{|$ is in the state <|Busy|>|}' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct at, written {|{0} is in the state {...}|}"}
+{"error": "ValueError: the atom '{|$ is in the st〕ate <|Busy|>|}' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct at, written {|{0} is in the state {...}|}"}
+{"error": "ValueError: the atom '{|$ is in the stat〕e <|Busy|>|}' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct at, written {|{0} is in the state {...}|}"}
 {"lifted": {"at": [{"arg": 0}, "Busy"]}}
-{"error": "ValueError: the atom '⟦$ is in thes tate ‘Busy’⟧' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct at, written ⟦{0} is in the state {...}⟧"}
-{"error": "ValueError: the atom '⟦$ is in the state' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct at, written ⟦{0} is in the state {...}⟧"}
-{"error": "ValueError: the atom '⟦$1.5 is in the state ‘Busy’⟧' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct at, written ⟦{0} is in the state {...}⟧"}
-{"error": "ValueError: the atom '⟦$ is in the s〔tate ‘Busy’⟧' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct at, written ⟦{0} is in the state {...}⟧"}
+{"lifted": {"at": [{"arg": 0}, "Buys"]}}
+{"error": "ValueError: the atom '⟦$ is in the state ‘Busy’⟧(|' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct at, written ⟦{0} is in the state {...}⟧"}
+{"error": "ValueError: the atom '⟦$ 、is in the state ‘Busy’⟧' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct at, written ⟦{0} is in the state {...}⟧"}
+{"error": "ValueError: the atom '⟦$ is in the s|}tate ‘Busy’⟧' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct at, written ⟦{0} is in the state {...}⟧"}
 {"lifted": {"at": [{"arg": 0}, "Busy", "Done"]}}
-{"error": "ValueError: the atom '{|$ is in the state <|Busy|> or <|Don' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct at, written {|{0} is in the state {...}|}"}
-{"error": "ValueError: the atom '{|$ is in the state <|Busy|> or <|D|)one|>|}' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct at, written {|{0} is in the state {...}|}"}
-{"error": "ValueError: the atom ' {|$ is in the state <|Busy|> or <|Done|>|}' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct at, written {|{0} is in the state {...}|}"}
-{"error": "ValueError: the atom '{|$ |)is in the state <|Busy|> or <|Done|>|}' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct at, written {|{0} is in the state {...}|}"}
+{"error": "ValueError: the atom '{|$ is in the state〕 <|Busy|> or <|Done|>|}' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct at, written {|{0} is in the state {...}|}"}
+{"error": "ValueError: the atom '{|$ is in the stat⟧e <|Busy|> or <|Done|>|}' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct at, written {|{0} is in the state {...}|}"}
+{"error": "ValueError: the atom '{|$ is 1.5in the state <|Busy|> or <|Done|>|}' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct at, written {|{0} is in the state {...}|}"}
+{"error": "ValueError: the atom '{|$ is in the state <|Busy|> o〔r <|Done|>|}' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct at, written {|{0} is in the state {...}|}"}
 {"lifted": {"at": [{"arg": 0}, "Busy", "Done"]}}
-{"error": "ValueError: the atom '⟦$ is in the state 1.5‘Busy’ or ‘Done’⟧' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct at, written ⟦{0} is in the state {...}⟧"}
-{"error": "ValueError: the atom '⟦$ is in th' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct in, written ⟦{0} is in {1}⟧"}
-{"lifted": {"at": [{"arg": 0}, "Busy", "Do, ne"]}}
-{"error": "ValueError: the atom '⟦' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written ⟦{0} equals {1}⟧"}
+{"error": "ValueError: the atom '⟦$ is in the state ‘Busy’ or ‘Don' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct at, written ⟦{0} is in the state {...}⟧"}
+{"error": "ValueError: the atom '⟦$ is in the state ‘Busy’ o ‘Done’⟧' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct at, written ⟦{0} is in the state {...}⟧"}
+{"error": "ValueError: the atom '⟦$ i|)s in the state ‘Busy’ or ‘Done’⟧' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct at, written ⟦{0} is in the state {...}⟧"}
 {"lifted": {"at": [{"index": {"map": {"arg": 0}, "key": {"arg": 1}}}, "Busy"]}}
-{"error": "ValueError: the atom '{|entry $ of $ is in the state <|Busy||>}' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct at, written {|{0} is in the state {...}|}"}
-{"error": "ValueError: the atom '{|entry $ of $ is in the state' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct at, written {|{0} is in the state {...}|}"}
-{"error": "ValueError: the atom '{|entry $ of $ is in the' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct index, written {|entry {1} of {0}|}"}
-{"error": "ValueError: the atom '{|entry $ of $ is in the state <|Busy|>|<|}' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct at, written {|{0} is in the state {...}|}"}
+{"error": "ValueError: the atom '{|entry $ of $ is1.5 in the state <|Busy|>|}' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct at, written {|{0} is in the state {...}|}"}
+{"error": "ValueError: the atom '{|entry $ of $ is in the state <|Busy|>\\\\[||}' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct at, written {|{0} is in the state {...}|}"}
+{"error": "ValueError: the atom '{|entry $ of $ is in the state,  <|Busy|>|}' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct at, written {|{0} is in the state {...}|}"}
+{"lifted": null}
 {"lifted": {"at": [{"index": {"map": {"arg": 0}, "key": {"arg": 1}}}, "Busy"]}}
-{"error": "ValueError: the atom '⟦entry $ of $ ' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct index, written ⟦entry {1} of {0}⟧"}
-{"error": "ValueError: the atom '⟦entry $ of $ is i the state ‘Busy’⟧' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct at, written ⟦{0} is in the state {...}⟧"}
-{"error": "ValueError: the atom '⟦entry $ of $ is in the state‘ Busy’⟧' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct at, written ⟦{0} is in the state {...}⟧"}
-{"lifted": {"at": [{"index": {"map": {"arg": 0}, "key": {"arg": 1}}}, "B, usy"]}}
+{"error": "ValueError: the atom '⟦entry $ of $ is in the state B‘usy’⟧' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct at, written ⟦{0} is in the state {...}⟧"}
+{"error": "ValueError: the atom '⟦entry $ of $ is in the state ⟧‘Busy’⟧' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct at, written ⟦{0} is in the state {...}⟧"}
+{"error": "ValueError: the atom 'e⟦ntry $ of $ is in the state ‘Busy’⟧' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct at, written ⟦{0} is in the state {...}⟧"}
 {"lifted": {"eq": [{"arg": 0}, {"field": {"of": {"index": {"map": {"arg": 1}, "key": {"arg": 2}}}, "name": "f"}}]}}
-{"error": "ValueError: the atom '{$ equals <|f|> of entry $ of $|}' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct index, written {|entry {1} of {0}|}"}
-{"error": "ValueError: the atom '{|$ equals <|f|> of entry $of $|}' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct index, written {|entry {1} of {0}|}"}
+{"error": "ValueError: the atom '{|$ equals <|f|> of entry $ o f$|}' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct index, written {|entry {1} of {0}|}"}
 {"lifted": {"eq": [{"arg": 0}, {"field": {"of": {"index": {"map": {"arg": 1}, "key": {"arg": 2}}}, "name": "f"}}]}}
+{"error": "ValueError: the atom '⟦$ equals ‘f’ of entry $ of$⟧' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct index, written ⟦entry {1} of {0}⟧"}
 {"error": "ValueError: the atom '⟦$ equals ‘f’ of entry $ 0of $⟧' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct index, written ⟦entry {1} of {0}⟧"}
 {"error": "ValueError: the atom '⟦$ equals ‘f’ of entry $' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written ⟦{0} equals {1}⟧"}
-{"error": "ValueError: the atom '⟦$ equals‘ f’ of entry $ of $⟧' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct index, written ⟦entry {1} of {0}⟧"}
-{"error": "ValueError: the atom '⟦$ equals ‘f ’of entry $ of $⟧' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct index, written ⟦entry {1} of {0}⟧"}
 {"lifted": {"eq": [{"arg": 0}, {"index": {"map": {"arg": 1}, "key": {"field": {"of": {"arg": 2}, "name": "k"}}}}]}}
+{"error": "ValueError: the atom '{|$ equal sentry <|k|> of $ of $|}' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct index, written {|entry {1} of {0}|}"}
+{"error": "ValueError: the atom '{|$ equals etnry <|k|> of $ of $|}' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct index, written {|entry {1} of {0}|}"}
 {"error": "ValueError: the atom '{|$ equals entry <|k|> of $ 0of $|}' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct index, written {|entry {1} of {0}|}"}
-{"error": "ValueError: the atom '{|$ equals entr <|k|> of $ of $|}' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct index, written {|entry {1} of {0}|}"}
-{"error": "ValueError: the atom '{|$ equasl entry <|k|> of $ of $|}' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct index, written {|entry {1} of {0}|}"}
 {"lifted": {"eq": [{"arg": 0}, {"index": {"map": {"arg": 1}, "key": {"field": {"of": {"arg": 2}, "name": "k"}}}}]}}
+{"error": "ValueError: the atom '⟦$ equals entry‘k’ of $ of $⟧' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct index, written ⟦entry {1} of {0}⟧"}
+{"error": "ValueError: the atom '⟦$ equal sentry ‘k’ of $ of $⟧' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct index, written ⟦entry {1} of {0}⟧"}
 {"error": "ValueError: the atom '⟦$equals entry ‘k’ of $ of $⟧' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct index, written ⟦entry {1} of {0}⟧"}
 {"error": "ValueError: the atom '⟦$ equals e' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written ⟦{0} equals {1}⟧"}
-{"error": "ValueError: the atom '⟦$ equals entry‘k’ of $ of $⟧' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct index, written ⟦entry {1} of {0}⟧"}
 {"lifted": {"update": [{"arg": 0}, {"arg": 1}, {"arg": 2}, {"arg": 3}]}}
+{"error": "ValueError: the atom '{|$ is $ with $ updtaed to $|}' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct update, written {|{0} is {1} with {2} updated to {3}|}"}
+{"error": "ValueError: the atom '{|$ is $ with$ updated to $|}' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct update, written {|{0} is {1} with {2} updated to {3}|}"}
 {"error": "ValueError: the atom '{|$ si $ with $ updated to $|}' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct update, written {|{0} is {1} with {2} updated to {3}|}"}
-{"error": "ValueError: the atom '{|$ is $ with $ pudated to $|}' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct update, written {|{0} is {1} with {2} updated to {3}|}"}
-{"error": "ValueError: the atom '{|$ is $ with $ updated (|to $|}' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct update, written {|{0} is {1} with {2} updated to {3}|}"}
 {"lifted": {"update": [{"arg": 0}, {"arg": 1}, {"arg": 2}, {"arg": 3}]}}
+{"error": "ValueError: the atom '⟦$ is $ with $ udpated to $⟧' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct update, written ⟦{0} is {1} with {2} updated to {3}⟧"}
+{"error": "ValueError: the atom '⟦$ is $ with $ updated t(|o $⟧' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct update, written ⟦{0} is {1} with {2} updated to {3}⟧"}
 {"error": "ValueError: the atom '⟦$ is $ with $ up' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct update, written ⟦{0} is {1} with {2} updated to {3}⟧"}
 {"error": "ValueError: the atom '⟦$ is $ with $ updated to$⟧' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct update, written ⟦{0} is {1} with {2} updated to {3}⟧"}
-{"error": "ValueError: the atom '⟦[|$ is $ with $ updated to $⟧' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct update, written ⟦{0} is {1} with {2} updated to {3}⟧"}
-{"error": "ValueError: the atom '⟦$ is $ 〕with $ updated to $⟧' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct update, written ⟦{0} is {1} with {2} updated to {3}⟧"}
+{"lifted": {"frame": [{"arg": 0}, {"arg": 1}]}}
+{"error": "ValueError: the atom '{|$ keeps $ bu for |}' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct frame, written {|{0} keeps {1} but for {...}|}"}
+{"error": "ValueError: the atom '{|$ |]keeps $ but for |}' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct frame, written {|{0} keeps {1} but for {...}|}"}
+{"error": "ValueError: the atom '{|$ keeps $- but for |}' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct frame, written {|{0} keeps {1} but for {...}|}"}
 {"lifted": {"frame": [{"arg": 0}, {"arg": 1}]}}
 {"lifted": {"frame": [{"arg": 0}, {"arg": 1}]}}
-{"error": "ValueError: the atom '{|$ keeps $ but foxr |}' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct frame, written {|{0} keeps {1} but for {...}|}"}
-{"lifted": {"frame": [{"arg": 0}, {"arg": 1}]}}
-{"error": "ValueError: the atom '⟦$〔 keeps $ but for ⟧' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct frame, written ⟦{0} keeps {1} but for {...}⟧"}
-{"error": "ValueError: the atom '⟦$ keeps $ b〔ut for ⟧' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct frame, written ⟦{0} keeps {1} but for {...}⟧"}
+{"error": "ValueError: the atom '⟦$' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written ⟦{0} equals {1}⟧"}
+{"error": "ValueError: the atom '⟦$ keeps $ but forx ⟧' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct frame, written ⟦{0} keeps {1} but for {...}⟧"}
 {"lifted": {"frame": [{"arg": 0}, {"arg": 1}, {"arg": 2}, {"arg": 3}]}}
+{"error": "ValueError: the atom '{|$ kee〔ps $ but for $, $|}' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct frame, written {|{0} keeps {1} but for {...}|}"}
+{"error": "ValueError: the atom '{|$ keeps $ but for $, $〔|}' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct frame, written {|{0} keeps {1} but for {...}|}"}
+{"error": "ValueError: the atom '{|$keeps $ but for $, $|}' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct frame, written {|{0} keeps {1} but for {...}|}"}
 {"error": "ValueError: the atom '{|$ keeps $ but for $, $(||}' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct frame, written {|{0} keeps {1} but for {...}|}"}
-{"error": "ValueError: the atom '{|$ keepsx $ but for $, $|}' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct frame, written {|{0} keeps {1} but for {...}|}"}
-{"error": "ValueError: the atom '{|$ keeps $ but ofr $, $|}' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct frame, written {|{0} keeps {1} but for {...}|}"}
-{"error": "ValueError: the atom '{|$ keeps $ but for$, $|}' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct frame, written {|{0} keeps {1} but for {...}|}"}
 {"lifted": {"frame": [{"arg": 0}, {"arg": 1}, {"arg": 2}, {"arg": 3}]}}
+{"error": "ValueError: the atom '⟦$ keeps x$ but for $, $⟧' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct frame, written ⟦{0} keeps {1} but for {...}⟧"}
 {"lifted": {"frame": [{"arg": 0}, {"arg": 1}, {"arg": 2}, {"arg": 3}]}}
-{"error": "ValueError: the atom '⟦' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written ⟦{0} equals {1}⟧"}
-{"error": "ValueError: the atom '⟦$ kepes $ but for $, $⟧' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct frame, written ⟦{0} keeps {1} but for {...}⟧"}
 {"lifted": {"empty": [{"arg": 0}]}}
-{"error": "ValueError: the atom '{|$ i[|s empty|}' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct empty, written {|{0} is empty|}"}
-{"lifted": {"empty": [{"arg": 0}]}}
-{"lifted": {"empty": [{"arg": 0}]}}
-{"error": "ValueError: the atom '⟦$ , is empty⟧' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct empty, written ⟦{0} is empty⟧"}
-{"error": "ValueError: the atom '⟦$ is empty⟧|)' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct empty, written ⟦{0} is empty⟧"}
-{"error": "ValueError: the atom '⟦$ is mpty⟧' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct empty, written ⟦{0} is empty⟧"}
-{"lifted": {"exists": {"type": "Job", "bound": 1, "body": {"in": [{"arg": 1}, {"arg": 0}]}}}}
-{"error": "ValueError: the atom '{|there is $ of type <|Job|> such that {|$ is in $|}|}<|' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct exists, written {|there is {1} of type {0} such that {2}|}"}
-{"error": "ValueError: the atom '{|there is $ of' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct exists, written {|there is {1} of type {0} such that {2}|}"}
-{"error": "ValueError: the atom '{|there、 is $ of type <|Job|> such that {|$ is in $|}|}' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct exists, written {|there is {1} of type {0} such that {2}|}"}
-{"lifted": {"exists": {"type": "Job", "bound": 1, "body": {"in": [{"arg": 1}, {"arg": 0}]}}}}
-{"error": "ValueError: the atom '⟦there is $ of type ‘Job such that ⟦$ is in $⟧⟧' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct exists, written ⟦there is {1} of type {0} such that {2}⟧"}
-{"error": "ValueError: the atom '⟦thereis $ of type ‘Job’ such that ⟦$ is in $⟧⟧' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct exists, written ⟦there is {1} of type {0} such that {2}⟧"}
-{"lifted": {"exists": {"type": "Nat", "bound": 1, "body": {"atom": {"text": ["Gt(", ", ", ")"], "holes": [1, 0], "primed": [false, false]}}}}}
-{"error": "ValueError: the atom '{|there is $ of type <|Nat| such that [|Gt($, $)|]|}' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct exists, written {|there is {1} of type {0} such that {2}|}"}
-{"error": "ValueError: the atom '{|there is $ of type <|Nat|> such th かつ at [|Gt($, $)|]|}' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct exists, written {|there is {1} of type {0} such that {2}|}"}
-{"lifted": {"exists": {"type": "Nat", "bound": 1, "body": {"atom": {"text": ["G|}t(", ", ", ")"], "holes": [1, 0], "primed": [false, false]}}}}}
-{"lifted": {"exists": {"type": "Nat", "bound": 1, "body": {"atom": {"text": ["Gt(", ", ", ")"], "holes": [1, 0], "primed": [false, false]}}}}}
-{"error": "ValueError: the atom '⟦there is $ of type‘Nat’ such that “Gt($, $)”⟧' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct exists, written ⟦there is {1} of type {0} such that {2}⟧"}
-{"lifted": {"exists": {"type": "Nat", "bound": 1, "body": {"atom": {"text": ["Gt(", ",", ")"], "holes": [1, 0], "primed": [false, false]}}}}}
-{"lifted": {"apply": {"function": "f", "in": [0], "out": [1, 2], "unchanged": [], "copies": [[3, 4]]}}}
-{"error": "ValueError: the atom '{|the function <|f|> gives [$, $] of [$], keeps [] an' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct apply, written {|the function {0} gives {2} of {1}, keeps {3} and copies {4}|}"}
-{"error": "ValueError: the atom '{|the function <|f|> gives [$, $] of [$], keeps [] and coipes [[$, $]]|}' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct apply, written {|the function {0} gives {2} of {1}, keeps {3} and copies {4}|}"}
-{"error": "ValueError: the atom '{|the function <|f|> gives [$, $] of [$], keeps [] and co' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct apply, written {|the function {0} gives {2} of {1}, keeps {3} and copies {4}|}"}
-{"lifted": {"apply": {"function": "f", "in": [0], "out": [1, 2], "unchanged": [], "copies": [[3, 4]]}}}
-{"error": "ValueError: the atom '⟦the function ‘f’ gives [$, $] of [$], keeps [] and|> copies [[$, $]]⟧' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct apply, written ⟦the function {0} gives {2} of {1}, keeps {3} and copies {4}⟧"}
-{"error": "ValueError: the atom '⟦the function ‘f’ gives [$, $] of [$], keeps (|[] and copies [[$, $]]⟧' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct apply, written ⟦the function {0} gives {2} of {1}, keeps {3} and copies {4}⟧"}
-{"lifted": {"inputs": {"function": "Jobs", "in": [0], "fields": [1]}}}
-{"error": "ValueError: the atom '{|te input function <|Jobs|> gives [$] of [$]|}' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct inputs, written {|the input function {0} gives {2} of {1}|}"}
-{"error": "ValueError: the atom '{|the input function <|Jobs|> g ives [$] of [$]|}' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct inputs, written {|the input function {0} gives {2} of {1}|}"}
-{"error": "ValueError: the atom '{|the input functio n<|Jobs|> gives [$] of [$]|}' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct inputs, written {|the input function {0} gives {2} of {1}|}"}
-{"error": "ValueError: the atom '{|the input function <|Jobs|> give s[$] of [$]|}' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct inputs, written {|the input function {0} gives {2} of {1}|}"}
-{"lifted": {"inputs": {"function": "Jobs", "in": [0], "fields": [1]}}}
-{"error": "ValueError: the atom '⟦the input functoin ‘Jobs’ gives [$] of [$]⟧' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct inputs, written ⟦the input function {0} gives {2} of {1}⟧"}
-{"error": "ValueError: the atom '⟦the inp1.5ut function ‘Jobs’ gives [$] of [$]⟧' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct inputs, written ⟦the input function {0} gives {2} of {1}⟧"}
-{"error": "ValueError: the atom '⟦the input function ‘Jobs’ gives ' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct inputs, written ⟦the input function {0} gives {2} of {1}⟧"}
-{"lifted": {"promote_inputs": {"body": {"eq": [{"arg": 0}, {"arg": 1}]}, "map": {"arg": 2}, "key": {"arg": 3}}}}
-{"error": "ValueError: the atom '|{for $ of $, the inputs {|$ equals $|} hold|}' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written {|{0} equals {1}|}"}
-{"error": "ValueError: the atom '{|for $ of $, the inputs {|$ equas $|} hold|}' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct promote_inputs, written {|for {2} of {1}, the inputs {0} hold|}"}
-{"error": "ValueError: the atom '{|for $ of $, the [|inputs {|$ equals $|} hold|}' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct promote_inputs, written {|for {2} of {1}, the inputs {0} hold|}"}
-{"error": "ValueError: the atom '{|for $ of $, <|the inputs {|$ equals $|} hold|}' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct promote_inputs, written {|for {2} of {1}, the inputs {0} hold|}"}
-{"lifted": {"promote_inputs": {"body": {"eq": [{"arg": 0}, {"arg": 1}]}, "map": {"arg": 2}, "key": {"arg": 3}}}}
-{"error": "ValueError: the atom '⟦for $ of $, the inputs ⟦$e quals $⟧ hold⟧' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct promote_inputs, written ⟦for {2} of {1}, the inputs {0} hold⟧"}
-{"error": "ValueError: the atom '⟦for $ of $, the inputs ⟦$ equals $⟧ h〔old⟧' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct promote_inputs, written ⟦for {2} of {1}, the inputs {0} hold⟧"}
-{"error": "ValueError: the atom '⟦for $ of $, the inputs ⟦$ equals $⟧、 hold⟧' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct promote_inputs, written ⟦for {2} of {1}, the inputs {0} hold⟧"}
-{"error": "ValueError: the atom '⟦for $ of $, the in' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct promote_inputs, written ⟦for {2} of {1}, the inputs {0} hold⟧"}
-{"lifted": {"promote": {"body": {"eq": [{"arg": 0}, {"arg": 1}]}, "map": {"arg": 2}, "key": {"arg": 3}}}}
-{"error": "ValueError: the atom '{|for $ of $, {|$ equals $| }holds|}' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct promote, written {|for {2} of {1}, {0} holds|}"}
-{"error": "ValueError: the atom '{|ofr $ of $, {|$ equals $|} holds|}' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct promote, written {|for {2} of {1}, {0} holds|}"}
-{"lifted": {"promote": {"body": {"eq": [{"arg": 0}, {"arg": 1}]}, "map": {"arg": 2}, "key": {"arg": 3}}}}
-{"error": "ValueError: the atom '1.5⟦for $ of $, ⟦$ equals $⟧ holds⟧' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct promote, written ⟦for {2} of {1}, {0} holds⟧"}
-{"error": "ValueError: the atom '⟦fro $ of $, ⟦$ equals $⟧ holds⟧' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct promote, written ⟦for {2} of {1}, {0} holds⟧"}
-{"error": "ValueError: the atom '⟦for $ of $, ⟦$ equ' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct promote, written ⟦for {2} of {1}, {0} holds⟧"}
-{"lifted": {"create": {"body": {"eq": [{"arg": 0}, {"arg": 1}]}, "map": {"arg": 2}, "key": {"arg": 3}}}}
-{"error": "ValueError: the atom '{|$ is creaetd in $ and {|$ equals $|} holds|}' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct create, written {|{2} is created in {1} and {0} holds|}"}
-{"error": "ValueError: the atom '{|$ is created in $ and {|$ eq-uals $|} holds|}' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct create, written {|{2} is created in {1} and {0} holds|}"}
-{"error": "ValueError: the atom '{|$ is created in $ and {|$ equals $|} holsd|}' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct create, written {|{2} is created in {1} and {0} holds|}"}
-{"error": "ValueError: the atom '{|$ is creaetd in $ and {|$ equals $|} holds|}' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct create, written {|{2} is created in {1} and {0} holds|}"}
-{"lifted": {"create": {"body": {"eq": [{"arg": 0}, {"arg": 1}]}, "map": {"arg": 2}, "key": {"arg": 3}}}}
-{"error": "ValueError: the atom '⟦$ is cr[|eated in $ and ⟦$ equals $⟧ holds⟧' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct create, written ⟦{2} is created in {1} and {0} holds⟧"}
-{"error": "ValueError: the atom '⟦$ is created in $ and ' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct create, written ⟦{2} is created in {1} and {0} holds⟧"}
-{"error": "ValueError: the atom '⟦$ is created in $ and ⟦$ equals $⟧ hold' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct create, written ⟦{2} is created in {1} and {0} holds⟧"}
-{"lifted": {"remove": {"map": {"arg": 0}, "key": {"arg": 1}}}}
-{"error": "ValueError: the atom '{|$ is rem0oved from $|}' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct remove, written {|{1} is removed from {0}|}"}
-{"error": "ValueError: the atom '{|$ is re、moved from $|}' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct remove, written {|{1} is removed from {0}|}"}
-{"lifted": {"remove": {"map": {"arg": 0}, "key": {"arg": 1}}}}
-{"error": "ValueError: the atom '⟦$ is|} removed from $⟧' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct remove, written ⟦{1} is removed from {0}⟧"}
-{"error": "ValueError: the atom '⟦$ i〔s removed from $⟧' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct remove, written ⟦{1} is removed from {0}⟧"}
-{"error": "ValueError: the atom '⟦$ is removed from 〔$⟧' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct remove, written ⟦{1} is removed from {0}⟧"}
-{"lifted": {"join": [{"eq": [{"arg": 0}, {"arg": 1}]}, {"empty": [{"arg": 2}]}]}}
-{"error": "ValueError: the atom '{|both {|$ equals $|} and {|$ is  かつ empty|} hold|}' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written {|{0} equals {1}|}"}
-{"error": "ValueError: the atom '{|both {|$ equals $|} and {|$ is empty|} hold|}<|' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written {|{0} equals {1}|}"}
-{"lifted": {"join": [{"eq": [{"arg": 0}, {"arg": 1}]}, {"empty": [{"arg": 2}]}]}}
-{"error": "ValueError: the atom '⟦both ⟦$ equals $⟧ and⟦$ is empty⟧ hold⟧' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written ⟦{0} equals {1}⟧"}
-{"error": "ValueError: the atom '⟦both ⟦$equals $⟧ and ⟦$ is empty⟧ hold⟧' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written ⟦{0} equals {1}⟧"}
-{"error": "ValueError: the atom '⟦both ⟦$ equals $⟧ a and nd ⟦$ is empty⟧ hold⟧' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written ⟦{0} equals {1}⟧"}
-{"error": "ValueError: the atom '⟦both ⟦$ equals $⟧ and ⟦$ is em0pty⟧ hold⟧' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written ⟦{0} equals {1}⟧"}
-{"lifted": {"hide": {"body": {"eq": [{"arg": 0}, {"arg": 1}]}, "field": 1}}}
-{"error": "ValueError: the atom '{|with $ hidden, {|$ equal' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct hide, written {|with {1} hidden, {0} holds|}"}
 {"lifted": null}
-{"error": "ValueError: the atom '{|with $ hidden, {|$ equals $| }holds|}' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct hide, written {|with {1} hidden, {0} holds|}"}
+{"error": "ValueError: the atom '{ かつ |$ is empty|}' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct empty, written {|{0} is empty|}"}
+{"lifted": {"empty": [{"arg": 0}]}}
+{"error": "ValueError: the atom '⟦$ is empty|}⟧' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct empty, written ⟦{0} is empty⟧"}
+{"error": "ValueError: the atom '⟦$ is ' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct in, written ⟦{0} is in {1}⟧"}
+{"lifted": {"exists": {"type": "Job", "bound": 1, "body": {"in": [{"arg": 1}, {"arg": 0}]}}}}
+{"error": "ValueError: the atom '{|there is $ of ty, pe <|Job|> such that {|$ is in $|}|}' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct exists, written {|there is {1} of type {0} such that {2}|}"}
+{"error": "ValueError: the atom '{|there is $ of type <|Job|> such that {|$ is in $|)|}|}' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct exists, written {|there is {1} of type {0} such that {2}|}"}
+{"error": "ValueError: the atom '{|there is $ of type <|Job|> suchthat {|$ is in $|}|}' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct exists, written {|there is {1} of type {0} such that {2}|}"}
+{"error": "ValueError: the atom '{|there is $ of type <|Job|> such that {|$ is in $|}|}<|' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct exists, written {|there is {1} of type {0} such that {2}|}"}
+{"lifted": {"exists": {"type": "Job", "bound": 1, "body": {"in": [{"arg": 1}, {"arg": 0}]}}}}
+{"error": "ValueError: the atom '⟦there is $ of ' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct exists, written ⟦there is {1} of type {0} such that {2}⟧"}
+{"error": "ValueError: the atom '⟦there is $ of type ‘Job’ such that ⟦$ i⟧s in $⟧⟧' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct exists, written ⟦there is {1} of type {0} such that {2}⟧"}
+{"error": "ValueError: the atom '⟦there 、is $ of type ‘Job’ such that ⟦$ is in $⟧⟧' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct exists, written ⟦there is {1} of type {0} such that {2}⟧"}
+{"error": "ValueError: the atom '⟦there is $ of type ‘Job such that ⟦$ is in $⟧⟧' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct exists, written ⟦there is {1} of type {0} such that {2}⟧"}
+{"lifted": {"exists": {"type": "Nat", "bound": 1, "body": {"atom": {"text": ["Gt(", ", ", ")"], "holes": [1, 0], "primed": [false, false]}}}}}
+{"error": "ValueError: the atom '{|ther is $ of type <|Nat|> such that [|Gt($, $)|]|}' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct exists, written {|there is {1} of type {0} such that {2}|}"}
+{"error": "ValueError: the atom '{|there is $ of type <|Nat|> such that かつ  [|Gt($, $)|]|}' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct exists, written {|there is {1} of type {0} such that {2}|}"}
+{"error": "ValueError: the atom '{|there is $ of type <|Nat| such that [|Gt($, $)|]|}' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct exists, written {|there is {1} of type {0} such that {2}|}"}
+{"lifted": {"exists": {"type": "Nat", "bound": 1, "body": {"atom": {"text": ["Gt(", ", ", ")"], "holes": [1, 0], "primed": [false, false]}}}}}
+{"error": "ValueError: the atom '⟦there is $ of type ‘Nat’ such that  かつ “Gt($, $)”⟧' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct exists, written ⟦there is {1} of type {0} such that {2}⟧"}
+{"lifted": {"inputs": {"function": "Jobs", "in": [0], "fields": [1]}}}
+{"error": "ValueError: the atom '{|the input function |Jobs|> gives [$] of [$]|}' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct inputs, written {|the input function {0} gives {2} of {1}|}"}
+{"error": "ValueError: the atom '{|the input function <|Jobs|> gives [$] of- [$]|}' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct inputs, written {|the input function {0} gives {2} of {1}|}"}
+{"error": "ValueError: the atom '{|the input function <|Jobs|>' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct inputs, written {|the input function {0} gives {2} of {1}|}"}
+{"lifted": {"inputs": {"function": "Jobs", "in": [0], "fields": [1]}}}
+{"error": "ValueError: the atom '⟦the input function ‘Jobs’ give s[$] of [$]⟧' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct inputs, written ⟦the input function {0} gives {2} of {1}⟧"}
+{"error": "ValueError: the atom '⟦the input function ‘Jobs’ give' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct inputs, written ⟦the input function {0} gives {2} of {1}⟧"}
+{"error": "ValueError: the atom '⟦the input fun\\\\[|ction ‘Jobs’ gives [$] of [$]⟧' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct inputs, written ⟦the input function {0} gives {2} of {1}⟧"}
+{"error": "ValueError: the atom '⟦the input function ‘Jobs’ gives [' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct inputs, written ⟦the input function {0} gives {2} of {1}⟧"}
+{"lifted": {"promote_inputs": {"body": {"eq": [{"arg": 0}, {"arg": 1}]}, "map": {"arg": 2}, "key": {"arg": 3}}}}
+{"error": "ValueError: the atom '{|for $ of $, the inputs {|$ equals $0|} hold|}' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct promote_inputs, written {|for {2} of {1}, the inputs {0} hold|}"}
+{"error": "ValueError: the atom '{|for $ of $, the inputs 0{|$ equals $|} hold|}' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct promote_inputs, written {|for {2} of {1}, the inputs {0} hold|}"}
+{"error": "ValueError: the atom '{|for $ of $, ' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct promote, written {|for {2} of {1}, {0} holds|}"}
+{"lifted": {"promote_inputs": {"body": {"eq": [{"arg": 0}, {"arg": 1}]}, "map": {"arg": 2}, "key": {"arg": 3}}}}
+{"error": "ValueError: the atom '〔⟦for $ of $, the inputs ⟦$ equals $⟧ hold⟧' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct promote_inputs, written ⟦for {2} of {1}, the inputs {0} hold⟧"}
+{"error": "ValueError: the atom '⟦for $ of $, th einputs ⟦$ equals $⟧ hold⟧' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct promote_inputs, written ⟦for {2} of {1}, the inputs {0} hold⟧"}
+{"error": "ValueError: the atom '⟦for $ of $, the inputs ⟦$ euqals $⟧ hold⟧' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct promote_inputs, written ⟦for {2} of {1}, the inputs {0} hold⟧"}
+{"lifted": {"promote": {"body": {"eq": [{"arg": 0}, {"arg": 1}]}, "map": {"arg": 2}, "key": {"arg": 3}}}}
+{"error": "ValueError: the atom '{|for $ of $, {|$ equals $|} holds|' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct promote, written {|for {2} of {1}, {0} holds|}"}
+{"error": "ValueError: the atom '{|for $ of $ ,{|$ equals $|} holds|}' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct promote, written {|for {2} of {1}, {0} holds|}"}
+{"lifted": {"promote": {"body": {"eq": [{"arg": 0}, {"arg": 1}]}, "map": {"arg": 2}, "key": {"arg": 3}}}}
+{"error": "ValueError: the atom 'f⟦or $ of $, ⟦$ equals $⟧ holds⟧' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct promote, written ⟦for {2} of {1}, {0} holds⟧"}
+{"error": "ValueError: the atom '⟦for $ of $, ⟦$ equals $⟧ holds' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct promote, written ⟦for {2} of {1}, {0} holds⟧"}
+{"error": "ValueError: the atom '⟦for $ of $, ⟦$ [|equals $⟧ holds⟧' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct promote, written ⟦for {2} of {1}, {0} holds⟧"}
+{"error": "ValueError: the atom '⟦for $ of $, ⟦<|$ equals $⟧ holds⟧' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct promote, written ⟦for {2} of {1}, {0} holds⟧"}
+{"lifted": {"create": {"body": {"eq": [{"arg": 0}, {"arg": 1}]}, "map": {"arg": 2}, "key": {"arg": 3}}}}
+{"error": "ValueError: the atom '{|$ is created in $ and {|$ equals $|}〔 holds|}' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct create, written {|{2} is created in {1} and {0} holds|}"}
+{"error": "ValueError: the atom '{|$ is created in $ and {|$ equals $、|} holds|}' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct create, written {|{2} is created in {1} and {0} holds|}"}
+{"error": "ValueError: the atom '{|$ is created in $' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct create, written {|{2} is created in {1} and {0} holds|}"}
+{"lifted": {"create": {"body": {"eq": [{"arg": 0}, {"arg": 1}]}, "map": {"arg": 2}, "key": {"arg": 3}}}}
+{"error": "ValueError: the atom '⟦$ is created in $ and ⟦$ ' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct create, written ⟦{2} is created in {1} and {0} holds⟧"}
+{"error": "ValueError: the atom '⟦$ is created in $ and ⟦$ equlas $⟧ holds⟧' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct create, written ⟦{2} is created in {1} and {0} holds⟧"}
+{"error": "ValueError: the atom '⟦$ is created in $1.5 and ⟦$ equals $⟧ holds⟧' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct create, written ⟦{2} is created in {1} and {0} holds⟧"}
+{"lifted": {"remove": {"map": {"arg": 0}, "key": {"arg": 1}}}}
+{"error": "ValueError: the atom '{|$ is emoved from $|}' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct remove, written {|{1} is removed from {0}|}"}
+{"error": "ValueError: the atom '1.5{|$ is removed from $|}' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct remove, written {|{1} is removed from {0}|}"}
+{"lifted": {"remove": {"map": {"arg": 0}, "key": {"arg": 1}}}}
+{"error": "ValueError: the atom '⟦$ i sremoved from $⟧' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct remove, written ⟦{1} is removed from {0}⟧"}
+{"error": "ValueError: the atom '⟦$ is removed fr-om $⟧' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct remove, written ⟦{1} is removed from {0}⟧"}
+{"error": "ValueError: the atom '⟦$ is reomved from $⟧' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct remove, written ⟦{1} is removed from {0}⟧"}
+{"error": "ValueError: the atom '⟦$ is [|removed from $⟧' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct remove, written ⟦{1} is removed from {0}⟧"}
+{"lifted": {"join": [{"eq": [{"arg": 0}, {"arg": 1}]}, {"empty": [{"arg": 2}]}]}}
+{"error": "ValueError: the atom '{|both {|<|$ equals $|} and {|$ is empty|} hold|}' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written {|{0} equals {1}|}"}
+{"error": "ValueError: the atom '{|both {|$ equals x$|} and {|$ is empty|} hold|}' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written {|{0} equals {1}|}"}
+{"error": "ValueError: the atom '{|both {|$ equals $|} and {|$ is empty|} ho, ld|}' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written {|{0} equals {1}|}"}
+{"lifted": {"join": [{"eq": [{"arg": 0}, {"arg": 1}]}, {"empty": [{"arg": 2}]}]}}
+{"error": "ValueError: the atom '⟦both ⟦$ equals $⟧ a0nd ⟦$ is empty⟧ hold⟧' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written ⟦{0} equals {1}⟧"}
+{"error": "ValueError: the atom '⟦both ⟦$ equals $⟧ 、and ⟦$ is empty⟧ hold⟧' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written ⟦{0} equals {1}⟧"}
+{"error": "ValueError: the atom '⟦both ⟦$ equals $⟧ and ⟦$ is empty⟧ hod⟧' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written ⟦{0} equals {1}⟧"}
 {"lifted": {"hide": {"body": {"eq": [{"arg": 0}, {"arg": 1}]}, "field": 1}}}
-{"error": "ValueError: the atom '⟦with $ h[|idden, ⟦$ equals $⟧ holds⟧' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct hide, written ⟦with {1} hidden, {0} holds⟧"}
-{"error": "ValueError: the atom '⟦with $ hidde,n ⟦$ equals $⟧ holds⟧' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct hide, written ⟦with {1} hidden, {0} holds⟧"}
-{"error": "ValueError: the atom '⟦with $ hiden, ⟦$ equals $⟧ holds⟧' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct hide, written ⟦with {1} hidden, {0} holds⟧"}
+{"error": "ValueError: the atom '{|with $ hid|}den, {|$ equals $|} holds|}' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct hide, written {|with {1} hidden, {0} holds|}"}
+{"error": "ValueError: the atom '{|with $ h〔idden, {|$ equals $|} holds|}' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct hide, written {|with {1} hidden, {0} holds|}"}
+{"error": "ValueError: the atom '{|with $ hidden, {|$ equals $|} hold〔s|}' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct hide, written {|with {1} hidden, {0} holds|}"}
+{"lifted": {"hide": {"body": {"eq": [{"arg": 0}, {"arg": 1}]}, "field": 1}}}
+{"error": "ValueError: the atom '⟦with $ hidden, ⟦$ equals $⟧ hold かつ s⟧' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct hide, written ⟦with {1} hidden, {0} holds⟧"}
+{"error": "ValueError: the atom '⟦with $ hidd-en, ⟦$ equals $⟧ holds⟧' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct hide, written ⟦with {1} hidden, {0} holds⟧"}
+{"error": "ValueError: the atom '⟦with $ hidden, ⟦$ equ〔als $⟧ holds⟧' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct hide, written ⟦with {1} hidden, {0} holds⟧"}
+{"error": "ValueError: the atom '⟦w{|ith $ hidden, ⟦$ equals $⟧ holds⟧' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct hide, written ⟦with {1} hidden, {0} holds⟧"}
 {"lifted": {"let": {"body": {"atom": {"text": ["Gt(", ", ", ")"], "holes": [0, 1], "primed": [false, false, false, false]}}, "bindings": [{"hole": 0, "primed": false, "term": {"index": {"map": {"arg": 2}, "key": {"arg": 3}}}}]}}}
-{"error": "ValueError: the atom '{|[|Gt($, $)|], here $ is entry $ of $|}' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct index, written {|entry {1} of {0}|}"}
-{"error": "ValueError: the atom '{|[|Gt($, $)|], were $ is entry $ of $|}' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct index, written {|entry {1} of {0}|}"}
-{"lifted": {"let": {"body": {"atom": {"text": ["G〕t(", ", ", ")"], "holes": [0, 1], "primed": [false, false, false, false]}}, "bindings": [{"hole": 0, "primed": false, "term": {"index": {"map": {"arg": 2}, "key": {"arg": 3}}}}]}}}
-{"lifted": {"let": {"body": {"atom": {"text": ["Gt(", ",\\[| ", ")"], "holes": [0, 1], "primed": [false, false, false, false]}}, "bindings": [{"hole": 0, "primed": false, "term": {"index": {"map": {"arg": 2}, "key": {"arg": 3}}}}]}}}
+{"error": "ValueError: the atom '{|[|Gt($, $)|], wher and e $ is entry $ of $|}' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct inputs, written {|the input function {0} gives {2} of {1}|}"}
+{"error": "ValueError: the atom '{|[|Gt($, $)|], where $ is entr0y $ of $|}' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct index, written {|entry {1} of {0}|}"}
+{"error": "ValueError: the atom '{|[|Gt($, $)|], where $ ' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct let, written {|{0}, where {1}|}"}
+{"lifted": null}
 {"lifted": {"let": {"body": {"atom": {"text": ["Gt(", ", ", ")"], "holes": [0, 1], "primed": [false, true, false, true, false]}}, "bindings": [{"hole": 0, "primed": false, "term": {"field": {"of": {"index": {"map": {"arg": 2}, "key": {"arg": 4}}}, "name": "n"}}}, {"hole": 1, "primed": true, "term": {"field": {"of": {"index": {"map": {"arg": 3}, "key": {"arg": 4}}}, "name": "n"}}}]}}}
-{"error": "ValueError: the atom '{|[|Gt($, $)|], where $ is <' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct let, written {|{0}, where {1}|}"}
-{"error": "ValueError: the atom '{|[|Gt($, $)|], where $ is <|n|> of entry $ of $, $ is <|n|> of e(|ntry $ of $|}' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct exists, written {|there is {1} of type {0} such that {2}|}"}
-{"error": "ValueError: the atom '{|[|Gt($, $)|], where $ is  <|n|> of entry $ of $, $ is <|n|> of entry $ of $|}' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct exists, written {|there is {1} of type {0} such that {2}|}"}
-{"error": "ValueError: the atom '{|[|Gt($, $)|], where $ is <|n|> of entr' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct exists, written {|there is {1} of type {0} such that {2}|}"}
+{"error": "ValueError: the atom '{|[|Gt($, $)|], where $ is <|n|> of entry $ of $, $ is <|n|> fo entry $ of $|}' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct exists, written {|there is {1} of type {0} such that {2}|}"}
+{"error": "ValueError: the atom '{|[|Gt($, $)|], where $ is <|n|> of en' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct exists, written {|there is {1} of type {0} such that {2}|}"}
+{"error": "ValueError: the atom '{|[|Gt($, $)|], wh[|ere $ is <|n|> of entry $ of $, $ is <|n|> of entry $ of $|}' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct exists, written {|there is {1} of type {0} such that {2}|}"}
 {"lifted": {"any_value": {"var": 0, "type": "Nat"}}}
-{"error": "ValueError: the atom '{|-$ is any value of type <|Nat|>|}' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct any_value, written {|{0} is any value of type {1}|}"}
-{"error": "ValueError: the atom '{|$ is any value o ftype <|Nat|>|}' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct any_value, written {|{0} is any value of type {1}|}"}
+{"error": "ValueError: the atom '{|$ is any va|}lue of type <|Nat|>|}' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct in, written {|{0} is in {1}|}"}
 {"error": "ValueError: the atom '{|$ i' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct in, written {|{0} is in {1}|}"}
+{"error": "ValueError: the atom '{|$ is any value o type <|Nat|>|}' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct any_value, written {|{0} is any value of type {1}|}"}
+{"error": "ValueError: the atom '{|$ is any value oftype <|Nat|>|}' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct any_value, written {|{0} is any value of type {1}|}"}
 {"lifted": {"any_value": {"var": 0, "type": "Nat"}}}
-{"error": "ValueError: the atom '⟦$ is any value of type' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct any_value, written ⟦{0} is any value of type {1}⟧"}
-{"error": "ValueError: the atom '⟦$ is any value of type ‘Nat’' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct any_value, written ⟦{0} is any value of type {1}⟧"}
-{"error": "ValueError: the atom '⟦$ is any valueo f type ‘Nat’⟧' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct any_value, written ⟦{0} is any value of type {1}⟧"}
+{"error": "ValueError: the atom '⟦$ 〕is any value of type ‘Nat’⟧' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct any_value, written ⟦{0} is any value of type {1}⟧"}
+{"error": "ValueError: the atom '⟦$ is any\\\\[| value of type ‘Nat’⟧' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct any_value, written ⟦{0} is any value of type {1}⟧"}
+{"error": "ValueError: the atom '⟦$ is any value' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct any_value, written ⟦{0} is any value of type {1}⟧"}
+{"error": "ValueError: the atom '⟦$ is any value of type ‘Na’t⟧' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct any_value, written ⟦{0} is any value of type {1}⟧"}
 {"lifted": {"and": [{"eq": [{"arg": 0}, {"arg": 1}]}, {"atom": {"text": ["Gt(", ", 0)"], "holes": [1], "primed": [true, false, false]}}, {"at": [{"arg": 2}, "Busy"]}]}}
-{"error": "ValueError: the atom '{|$ equals $|} and [|Gt($, 0)|] and {|$ is in the sta' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written {|{0} equals {1}|}"}
-{"error": "ValueError: the atom '{|$ equal s$|} and [|Gt($, 0)|] and {|$ is in the state <|Busy|>|}' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written {|{0} equals {1}|}"}
-{"error": "ValueError: the atom '{$ equals $|} and [|Gt($, 0)|] and {|$ is in the state <|Busy|>|}' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct at, written {|{0} is in the state {...}|}"}
+{"lifted": {"and": [{"eq": [{"arg": 0}, {"arg": 1}]}, {"atom": {"text": ["Gt(", ",  0)"], "holes": [1], "primed": [true, false, false]}}, {"at": [{"arg": 2}, "Busy"]}]}}
+{"error": "ValueError: the atom '{|$- equals $|} and [|Gt($, 0)|] and {|$ is in the state <|Busy|>|}' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written {|{0} equals {1}|}"}
+{"error": "ValueError: the atom '{|$ equals $|} and [|Gt($, 0)|] an d{|$ is in the state <|Busy|>|}' holds {||}, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written {|{0} equals {1}|}"}
 {"lifted": {"and": [{"eq": [{"arg": 0}, {"arg": 1}]}, {"atom": {"text": ["Gt(", ", 0)"], "holes": [1], "primed": [true, false, false]}}, {"at": [{"arg": 2}, "Busy"]}]}}
-{"error": "ValueError: the atom '⟦$ equals $⟧ and “Gt($, 0)” and ⟦$ is in' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written ⟦{0} equals {1}⟧"}
-{"lifted": {"and": [{"eq": [{"arg": 0}, {"arg": 1}]}, {"atom": {"text": ["Gt(", ", 0)"], "holes": [1], "primed": [true, false, false]}}, {"at": [{"arg": 2}, "uBsy"]}]}}
-{"error": "ValueError: the atom '⟦$ equals $⟧ a' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written ⟦{0} equals {1}⟧"}
-{"error": "ValueError: the atom '⟦$ equals $⟧ and “Gt($, 0)” and ⟦$ is in th state ‘Busy’⟧' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written ⟦{0} equals {1}⟧"}
+{"error": "ValueError: the atom '⟦$ equals $⟧ and “Gt($, 0)” and ⟦$ is in t' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written ⟦{0} equals {1}⟧"}
+{"lifted": {"and": [{"eq": [{"arg": 0}, {"arg": 1}]}, {"atom": {"text": ["Gt(", ", 0)"], "holes": [1], "primed": [true, false, false]}}, {"at": [{"arg": 2}, "Buy"]}]}}
 {"lifted": {"and": [{"eq": [{"arg": 0}, {"arg": 1}]}, {"and": [{"empty": [{"arg": 0}]}, {"atom": {"text": ["G(", ")"], "holes": [1], "primed": [true, false]}}]}]}}
-{"error": "ValueError: the atom '⟦$ equals $⟧ and (⟦$ i⟦s empty⟧ and “G($)”)' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written ⟦{0} equals {1}⟧"}
-{"error": "ValueError: the atom '$ equals $⟧ and (⟦$ is empty⟧ and “G($)”)' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct empty, written ⟦{0} is empty⟧"}
-{"error": "ValueError: the atom '⟦$ equa' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written ⟦{0} equals {1}⟧"}
+{"error": "ValueError: the atom '⟦$ equals $⟧ and (⟦$ is empt⟧y and “G($)”)' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written ⟦{0} equals {1}⟧"}
+{"error": "ValueError: the atom '⟦$ equals $⟧ and (⟦$ is ' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written ⟦{0} equals {1}⟧"}
+{"error": "ValueError: the atom '⟦$ qeuals $⟧ and (⟦$ is empty⟧ and “G($)”)' holds ⟦⟧, which the en glue reserves for its markers, but is no phrase of a construct: nearest is the construct eq, written ⟦{0} equals {1}⟧"}
 {"atom": {"text": ["{|", " equals 0|}"], "holes": [0], "primed": [false]}}
 {"lifted": {"eq": [{"arg": 0}, {"value": 0}]}}
 {"atom": {"text": ["{|0 is in the state <|S|>|}"], "holes": [], "primed": [false]}}
@@ -490,7 +474,7 @@
 {"error": "ValueError: the construct eq takes no 1 arguments: {'eq': [{'arg': 0}]}"}
 {"error": "ValueError: the form reads an argument beyond the 1 primed says"}
 {"error": "ValueError: the construct index is a TERM, which does not stand as a conjunct"}
-{"error": "ValueError: no construct 'nothing'; the constructs are eq, ne, in, notin, at, update, frame, empty, exists, apply, inputs, promote_inputs, promote, create, remove, join, hide, let, any_value"}
+{"error": "ValueError: no construct 'nothing'; the constructs are eq, ne, in, notin, at, update, frame, empty, exists, inputs, promote_inputs, promote, create, remove, join, hide, let, any_value"}
 {"error": "ValueError: the arguments of a construct are a list, not 1"}
 {"error": "KeyError: 'bound'"}
 {"error": "ValueError: the name 'T|>' holds |>: a name of the en glue holds no bracket"}

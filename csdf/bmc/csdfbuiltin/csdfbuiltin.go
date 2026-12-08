@@ -105,11 +105,6 @@ func byTheTools(name string) bool {
 // Exists is evaluated by the tools: it panics.
 func Exists(typ string, bound *value.Value, body bool) bool { return byTheTools("Exists") }
 
-// Apply is evaluated by the tools: it panics.
-func Apply(function string, in, out, unchanged NameList, copies PairList) bool {
-	return byTheTools("Apply")
-}
-
 // Inputs is evaluated by the tools: it panics.
 func Inputs(function string, in, fields NameList) bool { return byTheTools("Inputs") }
 
