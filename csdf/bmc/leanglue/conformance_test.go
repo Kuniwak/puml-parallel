@@ -13,25 +13,17 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/leanglue/leangluetest"
 )
 
-var update = flag.Bool("update", false, "write testdata/conformance/lean.answers from csdfbmc.prover_glue lean, and testdata/lint/*.answers from the Lean glue")
+var update = flag.Bool("update", false, "write testdata/lint/*.answers from the Lean glue (csdfglue-prover writes testdata/conformance/lean.answers, csdf/bmc/proverglue)")
 
 const (
 	conformance = "testdata/conformance"
 	lintData    = "testdata/lint"
 )
 
-func pythonAnswers(t *testing.T) []byte {
-	t.Helper()
-	defs, err := filepath.Abs(filepath.Join(conformance, "CsdfDefs.lean"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	return glueconformance.Answers(t, gluetest.Python(t, "csdfbmc.prover_glue", "lean", defs), filepath.Join(conformance, "lean.jsonl"))
-}
-
-// withLint is the answers of the Python glue as the Lean glue gives them:
-// the one difference, the only line not byte for byte the same, is gluetest.Hello,
-// whose supports lists lint and lint_function too, which only the Lean glue answers.
+// withLint is the answers of the reference glue, csdfglue-prover, as the
+// Lean glue gives them: the one difference, the only line not byte for byte
+// the same, is gluetest.Hello, whose supports lists lint and lint_function
+// too, which only the Lean glue answers.
 func withLint(answers []byte) []byte {
 	return bytes.ReplaceAll(answers, []byte(`"reads": ["1", "2"], "supports": ["lift"]}`), []byte(`"reads": ["1", "2"], "supports": ["lift", "lint", "lint_function"]}`))
 }
@@ -41,29 +33,16 @@ func leanAnswers(t *testing.T) []byte {
 	return glueconformance.Answers(t, exec.Command(leangluetest.Glue(t), filepath.Join(conformance, "CsdfDefs.lean")), filepath.Join(conformance, "lean.jsonl"))
 }
 
-func TestTheGluesAnswerEveryRequestAsTheConformanceAnswersSay(t *testing.T) {
-	// In order: with -update the Python glue writes lean.answers, which the
-	// Lean glue, tested after, is held to.
-	tests := []struct {
-		name    string
-		answers func(t *testing.T) []byte
-		want    func(t *testing.T, path string, got []byte) []byte
-		as      func(answers []byte) []byte
-	}{
-		{name: "python", answers: pythonAnswers, want: func(t *testing.T, path string, got []byte) []byte {
-			return glueconformance.Golden(t, path, *update, got)
-		}, as: func(answers []byte) []byte { return answers }},
-		{name: "lean", answers: leanAnswers, want: func(t *testing.T, path string, _ []byte) []byte { return glueconformance.Read(t, path) }, as: withLint},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			// Execute
-			got := tt.answers(t)
+func TestTheLeanGlueAnswersEveryRequestAsTheConformanceAnswersSay(t *testing.T) {
+	// The answers are the reference glue's, csdfglue-prover's
+	// (csdf/bmc/proverglue, which writes them with -update), which the Lean
+	// glue is held to byte for byte but for its hello (withLint).
 
-			// Assert
-			glueconformance.AssertSameLines(t, filepath.Join(conformance, "lean.jsonl"), got, tt.as(tt.want(t, filepath.Join(conformance, "lean.answers"), got)))
-		})
-	}
+	// Execute
+	got := leanAnswers(t)
+
+	// Assert
+	glueconformance.AssertSameLines(t, filepath.Join(conformance, "lean.jsonl"), got, withLint(glueconformance.Read(t, filepath.Join(conformance, "lean.answers"))))
 }
 
 func TestTheLeanGlueLintsAnAtomByItsSyntaxUnderTheNotationOfItsDEFS(t *testing.T) {

@@ -1,6 +1,7 @@
 """Writes lean.jsonl, the requests of one session of the Lean proof glue
-that the conformance test asks of both csdfbmc.prover_glue lean and the
-Lean glue (csdf/bmc/leanglue), each started with CsdfDefs.lean as its DEFS:
+that the conformance test asks of both csdfglue-prover lean, the reference
+glue (csdf/bmc/proverglue), and the Lean glue (csdf/bmc/leanglue), each
+started with CsdfDefs.lean as its DEFS:
 the shared forms rendered and their renderings lifted; those renderings
 mutated, to reach the errors and the near misses; literals of every kind;
 define, defs and prelude, no request now; and malformed requests.
@@ -10,19 +11,37 @@ define, defs and prelude, no request now; and malformed requests.
 It leaves out lint, which only the Lean glue answers (testdata/lint), and
 requests whose answer is a message of Python's that its versions word
 differently, such as an unhashable op. It runs from the repository root,
-reading csdfbmc.prover_markers only to know the texts to lift; the
+asking csdfglue-prover lean (go run) only to know the texts to lift; the
 answers are the test's.
 """
 import json
 import os
 import random
-import sys
-
-sys.path.insert(0, os.getcwd())
-from csdfbmc.prover_markers import Markers  # noqa: E402
+import subprocess
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 FORMS = os.path.join("csdfbmc", "tests", "marker_forms.json")
+
+
+class Markers:
+    """The renderings of csdfglue-prover lean, one session of it."""
+
+    def __init__(self):
+        self.glue = subprocess.Popen(["go", "run", "./tools/csdfglue-prover", "lean"], stdin=subprocess.PIPE,
+                                     stdout=subprocess.PIPE, text=True, encoding="utf-8")
+        self.ask({"op": "hello", "protocol": 3})
+
+    def ask(self, request):
+        self.glue.stdin.write(json.dumps(request, ensure_ascii=False) + "\n")
+        self.glue.stdin.flush()
+        return json.loads(self.glue.stdout.readline())
+
+    def render(self, form, primed):
+        """The atom form renders as, raising ValueError when it renders as none."""
+        answer = self.ask({"op": "render", "form": form, "role": "guard", "primed": primed})
+        if "atom" not in answer:
+            raise ValueError(answer.get("error"))
+        return answer["atom"]
 
 
 def atom(text, holes, primed):
@@ -50,7 +69,7 @@ def main():
     with open(FORMS, encoding="utf-8") as f:
         forms = json.load(f)
     rng = random.Random(20261206)
-    markers = Markers("lean")
+    markers = Markers()
     lines = [
         {"op": "render", "form": {"eq": [{"arg": 0}, {"arg": 1}]}, "role": "guard", "primed": [False, False]},
         {"op": "hello", "protocol": 2},

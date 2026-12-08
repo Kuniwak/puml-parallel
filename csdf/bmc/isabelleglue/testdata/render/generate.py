@@ -1,8 +1,8 @@
 """Writes render.jsonl, the requests of one session of the Isabelle glue
-(csdf/bmc/isabelleglue) that its render test asks of it and of
-csdfbmc.prover_glue isabelle: the shared forms (csdfbmc/tests/
-marker_forms.json), literals of every kind, the tagged values of the wire,
-and malformed forms.
+(csdf/bmc/isabelleglue) that its render test asks of it, and the reference
+glue, csdfglue-prover isabelle (csdf/bmc/proverglue), answers: the shared
+forms (csdfbmc/tests/marker_forms.json), literals of every kind, the tagged
+values of the wire, and malformed forms.
 
     python3 csdf/bmc/isabelleglue/testdata/render/generate.py
 

@@ -2,6 +2,7 @@ package proverglue_test
 
 import (
 	"bytes"
+	"flag"
 	"os"
 	"path/filepath"
 	"testing"
@@ -9,6 +10,8 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/glueconformance"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/proverglue"
 )
+
+var update = flag.Bool("update", false, "write the conformance answers of the Isabelle and the Lean glue (csdf/bmc/isabelleglue, csdf/bmc/leanglue, testdata) from this glue")
 
 // answers is what the glue of prover, started with the DEFS defs (none
 // when empty), answers the requests of the file at requests.
@@ -37,6 +40,9 @@ func answers(t *testing.T, prover, defs, requests string) []byte {
 	return out.Bytes()
 }
 
+// The glue is the reference of the Isabelle and the Lean glue: with
+// -update it writes the answers they are held to, byte for byte but as
+// their tests say.
 func TestTheGlueAnswersEveryRequestAsTheConformanceAnswersSayByteForByte(t *testing.T) {
 	isabelle := filepath.Join("..", "isabelleglue", "testdata")
 	lean := filepath.Join("..", "leanglue", "testdata", "conformance")
@@ -54,7 +60,7 @@ func TestTheGlueAnswersEveryRequestAsTheConformanceAnswersSayByteForByte(t *test
 			got := answers(t, tt.prover, tt.defs, tt.requests)
 
 			// Assert
-			glueconformance.AssertSameLines(t, tt.requests, got, glueconformance.Read(t, tt.answers))
+			glueconformance.AssertSameLines(t, tt.requests, got, glueconformance.Golden(t, tt.answers, *update, got))
 		})
 	}
 }
