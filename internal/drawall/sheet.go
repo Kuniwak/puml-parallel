@@ -1,4 +1,4 @@
-package rendersheet
+package drawall
 
 import (
 	"encoding/json"
@@ -59,11 +59,11 @@ func RowOf(e Entry, dirs []state.Direction, render svg.Render) (Row, error) {
 		doc := layout.Layout(d, layout.Options{Direction: dir})
 		raw, err := json.Marshal(doc)
 		if err != nil {
-			return Row{}, fmt.Errorf("rendersheet.RowOf: %s: %w", e.Name(), err)
+			return Row{}, fmt.Errorf("drawall.RowOf: %s: %w", e.Name(), err)
 		}
 		drawing, err := render(raw)
 		if err != nil {
-			return Row{}, fmt.Errorf("rendersheet.RowOf: %s: %w", e.Name(), err)
+			return Row{}, fmt.Errorf("drawall.RowOf: %s: %w", e.Name(), err)
 		}
 		v := View{Direction: string(dir), SVG: string(drawing)}
 		for _, p := range layout.Check(doc) {

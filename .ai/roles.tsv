@@ -98,11 +98,11 @@ examples	tests that each example directory records what its commands print
 internal/buildengine	command building the web page's engine for WebAssembly
 internal/buildscripts	command compiling the web pages' scripts from TypeScript
 internal/diagramtest	test comparison of diagrams by what they mean
+internal/drawall	sheet of every repository diagram drawn, as written and decorated, for a person to review
 internal/examplemanifest	reader of an example directory's COMMANDS manifest
 internal/gobuild	builder of a Go command for a test to run
 internal/pythontest	locator of python3 for tests
 internal/rendercheck	tests rendering the hand-written global diagrams through PlantUML
-internal/rendersheet	draws every repository diagram, checks the drawings, and writes a review sheet
 internal/step2test	test reader of diagrams in the step-2 builtin grammar
 internal/streamrelay	relay of a process's standard streams over a socket to a program connecting back
 internal/tsctest	locator of the work tree's tsc for tests

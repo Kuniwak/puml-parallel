@@ -1,10 +1,9 @@
-// Package rendersheet draws every diagram of the repository, those of
-// examples and of the tutorial, by pumllayout's layout and the SVG
-// renderers, as written and as csdfdecorate decorates it for the animator,
-// and checks the drawings: by Go tests, for the faults layout.Check finds,
-// and by a sheet, an HTML page of every drawing with what was checked of
-// it, for a person to look at and judge (CSDF_RENDER_SHEET, sheet_test.go).
-package rendersheet
+// Package drawall is the sheet of every diagram of the repository, those
+// of examples and of the tutorial, drawn by pumllayout's layout and the SVG
+// renderers, as written and as csdfdecorate decorates it for the animator:
+// an HTML page of every drawing with what layout.Check finds of it, for a
+// person to look at and judge (CSDF_RENDER_SHEET, sheet_test.go).
+package drawall
 
 import (
 	"fmt"
