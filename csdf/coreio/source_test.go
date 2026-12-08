@@ -20,6 +20,7 @@ state "off" as off {
 }
 [*] --> on
 on --> off : PAUSE
+' CSDF-POST-MODE predicate
 @enduml
 `
 

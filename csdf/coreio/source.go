@@ -19,7 +19,7 @@ func ReadTreeDiagram(tree *cst.SyntaxTree, include Include, lift Lift, accept co
 	if err != nil {
 		return nil, err
 	}
-	p, err := ReadPromotionTree(resolved, lift)
+	p, err := ReadPromotionTree(resolved, lift, nil)
 	if err != nil {
 		return nil, err
 	}

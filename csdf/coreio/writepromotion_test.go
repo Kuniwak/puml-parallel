@@ -51,6 +51,7 @@ note as c
   constrain BEGIN?r?m ; $m は y
   prose under the directive
 end note
+' CSDF-POST-MODE predicate
 @enduml
 `
 	p, err := coreio.ReadPromotionAsWritten(source)
@@ -100,6 +101,7 @@ end note
 note as z
   assume fair
 end note
+' CSDF-POST-MODE predicate
 @enduml
 `
 	if diff := cmp.Diff(want, got); diff != "" {
@@ -118,6 +120,7 @@ state "稼働中" as running {
 ' CSDF-INPUTS start = Jobs; 2, 1
 ' CSDF-INPUTS make = Keys; 1
 [*] --> running
+' CSDF-POST-MODE predicate
 @enduml
 `
 	p, err := coreio.ReadPromotionAsWritten(source)
@@ -203,6 +206,7 @@ state "稼働中" as constrain1 {
 note bottom of rR
   constrain RECEIVE?r ; $r は x
 end note
+' CSDF-POST-MODE predicate
 @enduml
 `)
 	if err != nil {
@@ -230,6 +234,7 @@ state "稼働中" as running {
 note bottom
   sync RECEIVE : receipts(r)
 end note
+' CSDF-POST-MODE predicate
 @enduml
 `)
 	if err != nil {

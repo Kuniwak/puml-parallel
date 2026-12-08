@@ -86,7 +86,7 @@ func TestRewriteRefusesWhatTheGlueCannotRewrite(t *testing.T) {
 			want:   "the variable n of a:",
 		},
 		"a <<promote>> block whose title names no map": {
-			source: "@startuml\nstate \"R\" as r {\n  r : c ; Nat\n  state \"jobs\" as rJobs <<promote>> {\n    !include local/JOB.puml\n  }\n}\n[*] --> r\n@enduml\n",
+			source: "@startuml\nstate \"R\" as r {\n  r : c ; Nat\n  state \"jobs\" as rJobs <<promote>> {\n    !include local/JOB.puml\n  }\n}\n[*] --> r\n' CSDF-POST-MODE predicate\n@enduml\n",
 			want:   "names no map",
 		},
 		"an edge with no post whose label goes on past its line": {
@@ -183,11 +183,11 @@ var anyValueCases = map[string]struct{ source, want string }{
 		want:   "@startuml\n' CSDF-LANGUAGE go 2\nstate \"A\" as a\na : n ; Nat\n[*] --> a : $n' == 0\na --> a : e ; ; csdfbuiltin.AnyValue($n', \"Nat\")\n' CSDF-POST-MODE predicate\n@enduml\n",
 	},
 	"a map of a global diagram, which promotion keeps, gets none (representative value)": {
-		source: "@startuml\nstate \"R\" as r {\n  r : jobs ; K ⇸ J\n  r : c ; Nat\n  state \"jobs : (k : K) ⇸ J\" as rJobs <<promote>> {\n    !include local/JOB.puml\n  }\n}\n[*] --> r\n@enduml\n",
+		source: "@startuml\nstate \"R\" as r {\n  r : jobs ; K ⇸ J\n  r : c ; Nat\n  state \"jobs : (k : K) ⇸ J\" as rJobs <<promote>> {\n    !include local/JOB.puml\n  }\n}\n[*] --> r\n' CSDF-POST-MODE predicate\n@enduml\n",
 		want:   "@startuml\n' CSDF-LANGUAGE go 2\nstate \"R\" as r {\n  r : jobs ; K ⇸ J\n  r : c ; Nat\n  state \"jobs : (k : K) ⇸ J\" as rJobs <<promote>> {\n    !include local/JOB.puml\n  }\n}\n[*] --> r : csdfbuiltin.AnyValue($c', \"Nat\")\n' CSDF-POST-MODE predicate\n@enduml\n",
 	},
 	"a variable named as a map, of a state no mode, gets one (boundary value)": {
-		source: "@startuml\nstate \"R\" as r {\n  r : jobs ; K ⇸ J\n  state \"jobs : (k : K) ⇸ J\" as rJobs <<promote>> {\n    !include local/JOB.puml\n  }\n  state \"I\" as i\n  i : jobs ; Nat\n}\n[*] --> r\nr --> i : e\n@enduml\n",
+		source: "@startuml\nstate \"R\" as r {\n  r : jobs ; K ⇸ J\n  state \"jobs : (k : K) ⇸ J\" as rJobs <<promote>> {\n    !include local/JOB.puml\n  }\n  state \"I\" as i\n  i : jobs ; Nat\n}\n[*] --> r\nr --> i : e\n' CSDF-POST-MODE predicate\n@enduml\n",
 		want:   "@startuml\n' CSDF-LANGUAGE go 2\nstate \"R\" as r {\n  r : jobs ; K ⇸ J\n  state \"jobs : (k : K) ⇸ J\" as rJobs <<promote>> {\n    !include local/JOB.puml\n  }\n  state \"I\" as i\n  i : jobs ; Nat\n}\n[*] --> r\nr --> i : e ; ; csdfbuiltin.AnyValue($jobs', \"Nat\")\n' CSDF-POST-MODE predicate\n@enduml\n",
 	},
 	"the post mode next-state-func, whose post leaves none free (boundary value)": {

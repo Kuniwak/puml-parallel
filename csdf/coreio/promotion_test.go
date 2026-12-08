@@ -8,6 +8,7 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
+	"github.com/Kuniwak/puml-parallel/v14/csdf"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
@@ -87,6 +88,7 @@ state "稼働中" as running {
 note as move
   sync MOVE : shipments(s).SHIP, locations(from).DEPART, locations(to).ARRIVE ; ${locations[from].在庫} > 1
 end note
+' CSDF-POST-MODE predicate
 @enduml
 `,
 			want: core.Promotion{
@@ -124,6 +126,7 @@ note bottom of runningShipments
   sync SHIP : shipments(s)
   出荷する
 end note
+' CSDF-POST-MODE predicate
 @enduml
 `,
 			want: core.Promotion{
@@ -148,6 +151,7 @@ end note
 note bottom
   sync SHIP : shipments(s)
 end note
+' CSDF-POST-MODE predicate
 @enduml
 `,
 			want: core.Promotion{
@@ -169,6 +173,7 @@ state "稼働中" as running {
 note as n
   sync SHIP : shipments(s)
 end note
+' CSDF-POST-MODE predicate
 @enduml
 `,
 			want: core.Promotion{
@@ -194,6 +199,7 @@ maint : 理由 ; 理由
 [*] --> running : @empty(shipments') ∧ $件数' = 0
 running --> maint : HALT ; ; $理由' = 停止
 maint --> running : RESUME ; ; $件数' = 0
+' CSDF-POST-MODE predicate
 @enduml
 `,
 			want: core.Promotion{
@@ -222,6 +228,7 @@ note bottom of runningShipments
   constrain ORDER?s ; @empty(shipments)
   一度に一件
 end note
+' CSDF-POST-MODE predicate
 @enduml
 `,
 			want: core.Promotion{
@@ -245,6 +252,7 @@ note bottom of runningShipments
   constrain ORDER?s ; @empty(shipments)
   ' a remark
 end note
+' CSDF-POST-MODE predicate
 @enduml
 `,
 			want: core.Promotion{
@@ -281,6 +289,7 @@ end note
 note as fair
   assume いずれ RESUME が起きる
 end note
+' CSDF-POST-MODE predicate
 @enduml
 `,
 			want: core.Promotion{
@@ -326,7 +335,8 @@ state "稼働中" as running {
     !include S.puml
   }
 }
-%s@enduml
+%s' CSDF-POST-MODE predicate
+@enduml
 `, body)
 }
 
@@ -499,6 +509,7 @@ state "稼働中" as running {
 note as order
   sync ORDER : shipments(s), senders(t)
 end note
+' CSDF-POST-MODE predicate
 @enduml
 `
 	p, err := step2test.ReadPromotion(global, files(map[string]string{"S.puml": ordering, "T.puml": sending}))
@@ -625,6 +636,7 @@ state "稼働中" as running {
   }
 }
 [*] --> running
+' CSDF-POST-MODE predicate
 @enduml
 `
 	p, err := step2test.ReadPromotion(global, files(map[string]string{"T.puml": sending}))
@@ -679,6 +691,7 @@ state "稼働中" as running {
 note as n
   sync MOVE : locations(from).DEPART, locations(to).ARRIVE
 end note
+' CSDF-POST-MODE predicate
 @enduml
 `},
 		{"controller variables", `@startuml
@@ -694,6 +707,7 @@ maint : 件数 ; 件数
 [*] --> running : $件数' = 0
 running --> maint : HALT ; $件数 = 0 ; $件数' = 1
 maint --> running : RESUME ; ; $件数' = $件数
+' CSDF-POST-MODE predicate
 @enduml
 `},
 		{"two modes, a frozen family and an assumption", `@startuml
@@ -711,6 +725,7 @@ maint --> running : RESUME
 note as fair
   assume いずれ RESUME が起きる
 end note
+' CSDF-POST-MODE predicate
 @enduml
 `},
 	}
@@ -754,6 +769,7 @@ maint --> running : RESUME
 note as ch
   channel HALT : 場所ID
 end note
+' CSDF-POST-MODE predicate
 @enduml
 `
 	}
@@ -782,6 +798,60 @@ end note
 			}
 			if err == nil || !strings.Contains(err.Error(), c.want) {
 				t.Errorf("err = %v, want one containing %q", err, c.want)
+			}
+		})
+	}
+}
+
+// A promotion has one post mode, that of its global diagram, which each
+// local diagram reads in: one recording another is refused.
+func TestReadPromotionReadsEveryDiagramInThePostModeOfTheGlobalDiagram(t *testing.T) {
+	nextStateFunc := core.PostModeNextStateFunc
+	cases := map[string]struct {
+		global, local string
+		given         *core.PostMode
+		want          core.PostMode
+		wantErr       string
+	}{
+		"both recording predicate": {
+			global: promoting("[*] --> running\n"), local: shipment, want: core.PostModePredicate},
+		"a local diagram recording another post mode": {
+			global: promoting("[*] --> running\n"), local: strings.Replace(shipment, "predicate", "next-state-func", 1),
+			wantErr: "S.puml: the diagram records CSDF-POST-MODE next-state-func, but the global diagram is in predicate"},
+		"the global diagram recording none, read in the default": {
+			global: strings.Replace(promoting("[*] --> running\n"), "' CSDF-POST-MODE predicate\n", "", 1), local: shipment,
+			wantErr: "the global diagram is in the post mode next-state-func"},
+		"an option against the global diagram's record": {
+			global: promoting("[*] --> running\n"), local: shipment, given: &nextStateFunc,
+			wantErr: "CSDF-POST-MODE"},
+	}
+	for name, c := range cases {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			parsed, err := csdf.Parse("", c.global)
+			if err != nil {
+				t.Fatal(err)
+			}
+			tree, err := coreio.ResolveIncludes(parsed, files(map[string]string{"S.puml": c.local}))
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			// Execute
+			got, err := coreio.ReadPromotionTree(tree, coreio.NoLift, c.given)
+
+			// Assert
+			if c.wantErr != "" {
+				if err == nil || !strings.Contains(err.Error(), c.wantErr) {
+					t.Fatalf("got %v, want an error mentioning %q", err, c.wantErr)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got.PostMode != c.want {
+				t.Errorf("got %s, want %s", got.PostMode, c.want)
 			}
 		})
 	}

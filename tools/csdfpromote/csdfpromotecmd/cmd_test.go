@@ -135,6 +135,25 @@ func TestNewMainFunc(t *testing.T) {
 			wantStdoutEmpty: true,
 			wantStderr:      "flag provided but not defined: -no-comments",
 		},
+		"-post-mode against the post mode the global diagram records is refused with exit 2": {
+			args:            []string{"-post-mode", "next-state-func"},
+			file:            membersPath,
+			wantExit:        2,
+			wantStdoutEmpty: true,
+			wantStderr:      "the diagram gives ' CSDF-POST-MODE predicate, but -post-mode gives next-state-func",
+		},
+		"-post-mode agreeing with the global diagram writes its post mode": {
+			args:       []string{"-post-mode", "predicate"},
+			file:       "testdata/INPUTS_GO.puml",
+			wantStdout: []string{"' CSDF-POST-MODE predicate\n@enduml\n"},
+		},
+		"-post-mode naming no post mode is refused": {
+			args:            []string{"-post-mode", "relation"},
+			file:            membersPath,
+			wantExit:        1,
+			wantStdoutEmpty: true,
+			wantStderr:      `the post mode "relation" is neither predicate nor next-state-func`,
+		},
 		"-lint-only prints nothing": {
 			args:            []string{"-lint-only"},
 			file:            membersPath,
@@ -235,6 +254,7 @@ state "稼働中" as running {
 note as s
   sync OPEN : reviews(審査ID)
 end note
+' CSDF-POST-MODE predicate
 @enduml
 `,
 			wantExit:        1,
@@ -248,7 +268,7 @@ end note
 		},
 		"the !include of a diagram on standard input is resolved against -base": {
 			args:       []string{"-format", "json"},
-			stdin:      "@startuml G\nstate \"R\" as r {\n  state \"members : (会員ID : 会員ID) ⇸ Member\" as m <<promote>> {\n    !include local/MEMBER.puml\n  }\n}\n[*] --> r\n@enduml\n",
+			stdin:      "@startuml G\nstate \"R\" as r {\n  state \"members : (会員ID : 会員ID) ⇸ Member\" as m <<promote>> {\n    !include local/MEMBER.puml\n  }\n}\n[*] --> r\n' CSDF-POST-MODE predicate\n@enduml\n",
 			base:       "../../../examples/csdfpromote",
 			wantStdout: []string{`"version":5`, `"families":[{`},
 		},

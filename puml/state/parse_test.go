@@ -137,6 +137,7 @@ running --> degraded : DEGRADE
 note bottom of runningUsers
   constrain JOIN?利用者ID ; ok
 end note
+' CSDF-POST-MODE predicate
 @enduml
 `,
 			includes: map[string]string{

@@ -41,6 +41,9 @@ func ReadPromotionAsWritten(source string) (WrittenPromotion, error) {
 	if err != nil {
 		return WrittenPromotion{}, fmt.Errorf("coreio.ReadPromotionAsWritten: %w", err)
 	}
+	if r.p.PostMode, err = core.ResolvePostMode(RecordedPostMode(tree), nil); err != nil {
+		return WrittenPromotion{}, fmt.Errorf("coreio.ReadPromotionAsWritten: %w", err)
+	}
 	return WrittenPromotion{
 		p: r.p, declared: r.declared, types: r.types, aliases: r.aliases,
 		includes: r.includes, includeIn: r.includeIn, syncIDs: r.syncIDs, constrainIDs: r.constrainIDs,
@@ -54,7 +57,7 @@ func ReadPromotionAsWritten(source string) (WrittenPromotion, error) {
 // it declares in their order and its <<promote>> blocks by map, the
 // !include in the block that has it; the start edge, the hand-written
 // edges as Canonical orders them, the sync notes by event, the constrain
-// notes by their line, the assume notes and the channels. Aliases and note
+// notes by their line, the assume notes, the channels and the post mode. Aliases and note
 // IDs are kept; a note written anchored floats, under the ID sync_<event>
 // or constrain<n>, n its place among the constrain notes, and an ID so made
 // that is taken already is an error. Comments, notes for the picture, prose
@@ -117,6 +120,7 @@ func WritePromotion(w WrittenPromotion) (string, error) {
 		fmt.Fprintf(&b, "note as %s\n  %s\nend note\n", a.ID, noteLine("assume "+a.Text))
 	}
 	writeChannels(&b, d.Channels)
+	b.WriteString("' CSDF-POST-MODE " + w.p.PostMode.String() + "\n")
 	b.WriteString("@enduml\n")
 	return b.String(), nil
 }

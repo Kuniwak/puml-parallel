@@ -181,7 +181,7 @@ func ReadExpandedBytes(raw []byte, include Include, lift Lift) (*core.Diagram, [
 	if err != nil {
 		return nil, nil, fmt.Errorf("coreio.ReadExpandedBytes: %w", err)
 	}
-	d, warnings, err := ExpandTree(tree, lift)
+	d, warnings, err := ExpandTree(tree, lift, nil)
 	if err != nil {
 		return nil, nil, fmt.Errorf("coreio.ReadExpandedBytes: %w", err)
 	}
@@ -205,7 +205,7 @@ func ReadExpanded(path, source string, lift Lift) (*core.Diagram, error) {
 	if err != nil {
 		return nil, fmt.Errorf("coreio.ReadExpanded: %s: %w", path, err)
 	}
-	d, _, err := ExpandTree(resolved, lift)
+	d, _, err := ExpandTree(resolved, lift, nil)
 	if err != nil {
 		return nil, fmt.Errorf("coreio.ReadExpanded: %s: %w", path, err)
 	}
@@ -246,16 +246,17 @@ func ReadDiagram(path string, raw []byte, base Base) (*cst.SyntaxTree, error) {
 // when it holds no promotion directive (csdf.HoldsDirectives), with no
 // warnings; otherwise the expansion of the global diagram it is
 // (ReadPromotionTree, its !include lines resolved, then Expand), with the
-// warnings of the promotion; each clause's markers read by lift.
-func ExpandTree(tree *cst.SyntaxTree, lift Lift) (*core.Diagram, []core.Warning, error) {
+// warnings of the promotion; each clause's markers read by lift, in the
+// post mode given gives where tree records none, nil for none.
+func ExpandTree(tree *cst.SyntaxTree, lift Lift, given *core.PostMode) (*core.Diagram, []core.Warning, error) {
 	if !csdf.HoldsDirectives(tree.Body) {
-		d, err := Lower(tree, lift)
+		d, err := LowerResolving(tree, lift, core.PredicatePostModes, given)
 		if err != nil {
 			return nil, nil, fmt.Errorf("coreio.ExpandTree: %w", err)
 		}
 		return d, nil, nil
 	}
-	prom, err := ReadPromotionTree(tree, lift)
+	prom, err := ReadPromotionTree(tree, lift, given)
 	if err != nil {
 		return nil, nil, fmt.Errorf("coreio.ExpandTree: %w", err)
 	}

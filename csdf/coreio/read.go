@@ -101,7 +101,19 @@ func LowerAuthored(tree *cst.SyntaxTree) (*core.Diagram, error) {
 
 // lowerAuthored is LowerAuthored with each clause's markers read by lift.
 func lowerAuthored(tree *cst.SyntaxTree, lift Lift) (*core.Diagram, error) {
-	d, err := lowerTree(tree, clause.AuthoredFormulaOf, lift, core.PredicatePostModes, nil)
+	return lowerAuthoredResolving(tree, lift, nil)
+}
+
+// lowerAuthoredIn is lowerAuthored of a diagram read in the post mode
+// mode when it records none.
+func lowerAuthoredIn(tree *cst.SyntaxTree, lift Lift, mode core.PostMode) (*core.Diagram, error) {
+	return lowerAuthoredResolving(tree, lift, &mode)
+}
+
+// lowerAuthoredResolving is lowerAuthored, given the post mode an option
+// gives, nil for none.
+func lowerAuthoredResolving(tree *cst.SyntaxTree, lift Lift, given *core.PostMode) (*core.Diagram, error) {
+	d, err := lowerTree(tree, clause.AuthoredFormulaOf, lift, core.PredicatePostModes, given)
 	if err != nil {
 		return nil, err
 	}

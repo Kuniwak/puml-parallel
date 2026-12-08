@@ -53,10 +53,14 @@ func mainFormula(opts *Options, composing rendering.Composing, inout *cli.ProcIn
 		templates = &loaded
 	}
 
-	expansion, err := composition.Expand(composing, tree)
+	expansion, err := composition.Expand(composing, tree, opts.PostMode)
 	var sent *core.SentInputError
 	if errors.As(err, &sent) {
 		return &tools.ExitStatusError{Status: 2, Message: sent.Error()}
+	}
+	var conflict *core.DirectiveConflict
+	if errors.As(err, &conflict) && conflict.Directive == core.PostModeDirective {
+		return &tools.ExitStatusError{Status: 2, Message: conflict.Error()}
 	}
 	if err != nil {
 		return fmt.Errorf("csdfpromotecmd.NewMainFunc: %w", err)

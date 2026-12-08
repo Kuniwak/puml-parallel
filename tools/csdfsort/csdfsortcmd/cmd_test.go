@@ -235,6 +235,7 @@ end note
 note as constrain2
   constrain RECEIVE?入荷ID?数量 ; $数量 は箱入数の倍数である
 end note
+' CSDF-POST-MODE predicate
 @enduml
 `
 	if diff := cmp.Diff(want, spy.Stdout.String()); diff != "" {

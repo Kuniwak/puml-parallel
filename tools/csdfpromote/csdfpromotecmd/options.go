@@ -6,6 +6,7 @@ import (
 	"fmt"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/gluelaunch"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
@@ -56,6 +57,10 @@ type Options struct {
 	// Glue names the glue the expansion reads and writes constructs
 	// through.
 	Glue gluelaunch.RenderingGlue
+	// PostMode is the post mode -post-mode gives the promotion, nil when
+	// it is not given; a global diagram recording another is refused
+	// (core.ResolvePostMode).
+	PostMode *core.PostMode
 }
 
 // CommonOptions returns the parsed common options.
@@ -100,6 +105,12 @@ expansion, the generated ones among them, is written as a marker of the
 glue, recording its language (docs/NO_BUILTIN_SYNTAX.md); -template glosses
 the constructs the markers spell.
 
+A promotion has one post mode: that its global diagram records by
+CSDF-POST-MODE or -post-mode gives, next-state-func when neither does; a
+global diagram recording another mode than -post-mode exits 2, and a local
+diagram recording another mode than the global diagram is refused. Only
+predicate is read yet. The expansion records the mode.
+
 -format json prints the expansion as JSON (core.DiagramDoc, version 3), its
 clauses as formulas, with the local states of each family and the
 variables each holds, which an instance in the map is: the shape csdfirbmc
@@ -129,6 +140,7 @@ See examples/csdfpromote/ for diagrams to run it on.
 		werror := flags.Bool("Werror", false, "treat warnings as errors")
 		lintOnly := flags.Bool("lint-only", false, "check the directives without printing the expansion")
 		base := flags.String("base", "", `directory the paths of !include lines are resolved against (default: the directory of the diagram file, or "." for standard input)`)
+		postMode := flags.String("post-mode", "", "read the global diagram and its local diagrams in this post mode, predicate or next-state-func, where the global diagram records none; one recording another is refused (docs/DIRECTIVES.md)")
 		var format string
 		flags.StringVar(&format, "format", OutputNamePUML, "what the expansion is written as: puml (for the other tools) or json (core.DiagramDoc, for a program such as csdfirbmc)")
 
@@ -162,9 +174,15 @@ See examples/csdfpromote/ for diagrams to run it on.
 			return nil, fmt.Errorf("csdfpromotecmd.NewParseOptionsFunc: %w", err)
 		}
 
+		mode, err := tools.ValidatePostModeOption(*postMode)
+		if err != nil {
+			return nil, fmt.Errorf("csdfpromotecmd.NewParseOptionsFunc: %w", err)
+		}
+
 		return &Options{
 			Common:   commonOpts,
 			Glue:     glue,
+			PostMode: mode,
 			Template: *templatePath,
 			Werror:   *werror,
 			LintOnly: *lintOnly,

@@ -247,6 +247,7 @@ state "Run" as run {
   }
 }
 [*] --> run
+' CSDF-POST-MODE predicate
 @enduml
 `
 

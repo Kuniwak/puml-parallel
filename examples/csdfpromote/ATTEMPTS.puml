@@ -20,4 +20,5 @@ end note
 note as fair
   assume 優先度を上げた置換を続ければ、いつかいずれかの試行が〈完了〉になる
 end note
+' CSDF-POST-MODE predicate
 @enduml
