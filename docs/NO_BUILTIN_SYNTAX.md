@@ -487,9 +487,10 @@ page, reads the kept variables from one split of the post, its rest
 written back (animation.SpellFrame), and lays the rows out by one rule
 (animation.Frame.Rows): csdfrepld writes a post's frame with its rows,
 and the page shows the rows and the lines its engine gives, deciding
-neither the layout nor where a conjunct ends. The page's engine, in the
-browser, writes the clauses back as they are until the page records them
-written back where the glue is, as it records them lifted.
+neither the layout nor where a conjunct ends. The page records its
+clauses written back where the glue is, when it is built, as it records
+them lifted, and its engine, in the browser, shows those; the engine
+writes the clauses back as they are only for a page recording none.
 
 ### One language per CSDF
 
@@ -734,8 +735,9 @@ holes as its reads, nothing determined.
   language. csdfreplweb lifts the diagram when it builds the page, through
   the glue its checker names for a language other than go, and the page
   carries the clauses lifted, in the order the reading asks for them, with
-  which the browser reads the diagram, so the browser needs no glue to
-  lift. A prose version given by `-prose LANG=FILE` is
+  which the browser reads the diagram, and its clauses written back by the
+  same glue, in the order its display asks for them, which the browser
+  shows, so the browser needs no glue to lift or to spell. A prose version given by `-prose LANG=FILE` is
   lifted through the glue `-prose-evaluator` or `-prose-evaluator-module`
   names for LANG, such as `csdfglue-LANG`, so that its constructs
   are shown as such. Until the major release, no tool chooses a glue of

@@ -50,9 +50,9 @@ func newMainFunc(render tools.RenderSVG, chooseEngine ChooseEngine, chooseScript
 		var d *core.Diagram
 		// -evaluator is refused here: a browser starts no command.
 		glue := gluelaunch.GivenGlues{EvaluatorModule: opts.Checker.EvaluatorModule}
-		err := tools.WithLift(glue, inout, func(lift coreio.Lift) error {
+		err := tools.WithSpelling(glue, inout, func(lift coreio.Lift, spell core.Spell) error {
 			var err error
-			page, d, err = web.ReadPage(opts.File, lift)
+			page, d, err = web.ReadPage(opts.File, lift, spell)
 			return err
 		})
 		if err != nil {

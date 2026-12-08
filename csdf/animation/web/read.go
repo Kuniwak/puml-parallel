@@ -51,14 +51,23 @@ func ReadDiagramLifted(file string, lift coreio.Lift) (string, map[string]string
 
 // ReadPage reads the page of the diagram file as ReadDiagram reads it: all
 // of it but its drawing, which Drawn gives it, its markers read by lift,
-// and the clauses lifted carried by Lifted. It answers the diagram too.
-func ReadPage(file string, lift coreio.Lift) (Page, *core.Diagram, error) {
+// the clauses lifted carried by Lifted, and its clauses written back for
+// display by spell carried by Spelled. It answers the diagram too.
+func ReadPage(file string, lift coreio.Lift, spell core.Spell) (Page, *core.Diagram, error) {
 	recording, recorded := proto.RecordingLift(lift)
 	source, includes, d, err := ReadDiagramLifted(file, recording)
 	if err != nil {
 		return Page{}, nil, err
 	}
 	lifted, err := recorded()
+	if err != nil {
+		return Page{}, nil, err
+	}
+	spelling, spelled := proto.RecordingSpell(spell)
+	if _, err := animation.DisplayOf(d, spelling); err != nil {
+		return Page{}, nil, fmt.Errorf("%q: %w", file, err)
+	}
+	written, err := spelled()
 	if err != nil {
 		return Page{}, nil, err
 	}
@@ -72,7 +81,7 @@ func ReadPage(file string, lift coreio.Lift) (Page, *core.Diagram, error) {
 		return Page{}, nil, err
 	}
 	return Page{
-		Title: title, Path: name, Diagram: []byte(source), Includes: includes, Lifted: lifted,
+		Title: title, Path: name, Diagram: []byte(source), Includes: includes, Lifted: lifted, Spelled: written,
 		Index: IndexOf(d), Table: TableOf(d), Source: src,
 	}, d, nil
 }

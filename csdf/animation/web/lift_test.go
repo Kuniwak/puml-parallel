@@ -4,6 +4,10 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/google/go-cmp/cmp"
+
+	"github.com/Kuniwak/puml-parallel/v14/csdf/animation"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/proto"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/gomarkers"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
@@ -30,7 +34,7 @@ func TestReadPageCarriesTheClausesLiftedByTheLiftGiven(t *testing.T) {
 	})
 
 	// Execute
-	page, _, err := ReadPage(lifttest.Written(t, lifttest.GoMarkers), lift)
+	page, _, err := ReadPage(lifttest.Written(t, lifttest.GoMarkers), lift, core.AsWritten)
 
 	// Assert
 	if err != nil {
@@ -42,5 +46,31 @@ func TestReadPageCarriesTheClausesLiftedByTheLiftGiven(t *testing.T) {
 	}
 	if _, ok := d.InitPost.Conjuncts[0].(clause.Builtin); !ok {
 		t.Errorf("want the start edge's post lifted to a builtin, got %#v", d.InitPost)
+	}
+}
+
+func TestReadPageCarriesTheClausesSpelledByTheSpellGiven(t *testing.T) {
+	// Setup: a spell writing every clause back as one word.
+	spell := func(clause.And, core.Role, *core.Language) (clause.And, error) {
+		return clause.And{Conjuncts: []clause.Formula{clause.Atom{Parts: []clause.Part{clause.Text("spelled")}}}}, nil
+	}
+
+	// Execute
+	page, d, err := ReadPage(lifttest.Written(t, lifttest.GoMarkers), Lift, spell)
+
+	// Assert
+	if err != nil {
+		t.Fatal(err)
+	}
+	replayed, err := proto.ReplayedSpell(page.Spelled)
+	if err != nil {
+		t.Fatal(err)
+	}
+	display, err := animation.DisplayOf(d, replayed)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if diff := cmp.Diff([]string{"spelled"}, display.InitPost.RestLines); diff != "" {
+		t.Errorf("start post lines mismatch (-want +got):\n%s", diff)
 	}
 }

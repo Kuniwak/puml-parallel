@@ -418,12 +418,13 @@ test("an ∃ of a prose clause is shown by its head, its body's conjuncts indent
 });
 
 // The engine's clauses of an edge, each shown a conjunct to a line as the
-// engine gives them, an ∃ of two conjuncts on one, and no word of the
+// glue of the diagram writes them back when the page is built (the Go
+// glue's markers here), an ∃ of two conjuncts on one, and no word of the
 // page's own for "and" leading a line, as every display tool shows them:
 // the guard first, then the rest of the post.
 for (const [name, index, lines] of [
-  ["guard", 0, ["@exists(v : Int) (@eq(v, n) ∧ @ne(v, 0))", "@ne(n, 2)"]],
-  ["rest of the post", 1, ["@exists(v : Int) (@eq(nafter, v) ∧ @ne(v, 0))", "@ne(nafter, 2)"]],
+  ["guard", 0, ['csdfbuiltin.Exists("Int", ?k, csdfbuiltin.Eq(?k, nbefore) && csdfbuiltin.Ne(?k, csdfbuiltin.Int(0)))', "csdfbuiltin.Ne(nbefore, csdfbuiltin.Int(2))"]],
+  ["rest of the post", 1, ['csdfbuiltin.Exists("Int", ?v, csdfbuiltin.Eq(nafter, ?v) && csdfbuiltin.Ne(?v, csdfbuiltin.Int(0)))', "csdfbuiltin.Ne(nafter, csdfbuiltin.Int(2))"]],
 ] as [string, number, string[]][]) {
   test("the " + name + " of the engine is shown a conjunct to a line as the engine gives them, an ∃ of two conjuncts on one", async () => {
     // Setup
@@ -451,7 +452,7 @@ test("the engine's clauses folded under the prose version's are shown a conjunct
 
   // Assert
   const guard = one(one(page.choice("pick").closest(".choice-item")!, "details.formal"), "dd");
-  assert.deepEqual(all(guard, ".conjunct").map((l) => l.textContent), ["@exists(v : Int) (@eq(v, n) ∧ @ne(v, 0))", "@ne(n, 2)"]);
+  assert.deepEqual(all(guard, ".conjunct").map((l) => l.textContent), ['csdfbuiltin.Exists("Int", ?k, csdfbuiltin.Eq(?k, $n) && csdfbuiltin.Ne(?k, csdfbuiltin.Int(0)))', "csdfbuiltin.Ne($n, csdfbuiltin.Int(2))"]);
 });
 
 test("a value of a type whose values are known is picked from a list", async () => {

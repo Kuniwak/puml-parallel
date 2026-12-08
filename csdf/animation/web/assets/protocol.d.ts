@@ -8,6 +8,7 @@ interface EngineRequest {
   path?: string;
   content?: string;
   lifted?: unknown;
+  spelled?: unknown;
   index?: number;
   values?: string;
   includes?: Record<string, string>;
