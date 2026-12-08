@@ -5,7 +5,7 @@
 signature CSDF_PROTOCOL =
 sig
   type session
-  val session: Csdf_Markers.construct list -> string -> session
+  val session: Csdf_Markers.construct list -> (string * string) list -> session
   val answer: session -> string -> session * string
 end;
 
@@ -17,9 +17,11 @@ open Csdf_Json;
 val protocol = 3;
 val language = "isabelle";
 
-type session = {constructs: Csdf_Markers.construct list, prelude: string, greeted: bool};
+(* A session: the construct table, the files of DEFS by their names, and
+   whether hello has been answered. *)
+type session = {constructs: Csdf_Markers.construct list, files: (string * string) list, greeted: bool};
 
-fun session constructs prelude = {constructs = constructs, prelude = prelude, greeted = false};
+fun session constructs files = {constructs = constructs, files = files, greeted = false};
 
 (* A request the glue refuses: its message, said after "malformed request: ". *)
 exception Malformed of string;
@@ -99,7 +101,7 @@ fun hello () =
 fun handle_request (s: session) r =
   let val op_ = the_default Null (get r "op") in
     if equal (op_, Str "hello") then
-      if equal (the_default Null (get r "protocol"), Int protocol) then ({constructs = #constructs s, prelude = #prelude s, greeted = true}, hello ())
+      if equal (the_default Null (get r "protocol"), Int protocol) then ({constructs = #constructs s, files = #files s, greeted = true}, hello ())
       else (s, error ("this glue speaks protocol " ^ string_of_int protocol ^ ", not " ^
         (case get r "protocol" of SOME v => repr v | NONE => "1")))
     else if not (#greeted s) then (s, error "say hello first: the protocol is agreed on by hello")
@@ -107,7 +109,7 @@ fun handle_request (s: session) r =
       (s,
         (case op_ of
           Str "define" => define r
-        | Str "prelude" => Dict [("text", Str (#prelude s))]
+        | Str "defs" => Dict [("files", Dict (map (fn (name, text) => (name, Str text)) (#files s)))]
         | Str "lift" =>
             (Dict [("lifted", Csdf_Markers.lift (context ()) (#constructs s) (field r "atom"))]
               handle Csdf_Markers.Refused msg => error msg)

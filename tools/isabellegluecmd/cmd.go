@@ -18,7 +18,7 @@ import (
 const Name = "csdfglue-isabelle"
 
 // Summary is the line csdfhelp says the command in.
-const Summary = "Runs the proof glue of Isabelle, answering prelude and define with its DEFS and rendering and lifting markers with Isabelle's own inner syntax (Isabelle/ML, carried by the binary, run by isabelle)."
+const Summary = "Runs the proof glue of Isabelle, answering defs with its DEFS and define with the atoms' texts and the functions' calls, and rendering and lifting markers with Isabelle's own inner syntax (Isabelle/ML, carried by the binary, run by isabelle)."
 
 // Options are the command's: the common options and DEFS, the paths
 // given.
@@ -44,16 +44,19 @@ protocol (docs/GLUE_CAPABILITIES.md): one JSON request per line on standard
 input, one JSON answer per line on standard output. A tool starts it as the
 command line of its -prover, or of its -evaluator for rendering.
 
-DEFS is at most one file, theory text with no header, such as defs.thy,
-written by the user. The glue answers prelude with it verbatim, the empty
-text without it, which the tool puts after the skeleton's value type and
-builtins; it does not parse it, the prover does. A name of the skeleton
-begins csdf_, and val, Val and the other names of the value type and the
-builtins are reserved: DEFS defines none of them. define answers an atom by
-its text and a function by its call, the function of DEFS of that name
-applied to the parameters; a type stays declared. lift reads an atom with
-Isabelle's inner syntax under Main. DEFS that cannot be read is refused with
-exit 2 before hello is answered.
+DEFS is at most one file, an Isabelle theory, header included, importing
+the base theory Csdf_Value when it uses the value type or the builtins, such
+as CsdfDefs.thy, written by the user. The glue answers defs with it verbatim
+under its base name, no file without it, which the tool writes beside the
+skeleton's base theory and obligation, the obligation importing it; it does
+not parse it, the prover does. A name of the skeleton begins csdf_, and val,
+Val and the other names of the value type and the builtins are reserved:
+DEFS defines none of them. define answers an atom by its text and a
+function by its call, the function of DEFS of that name applied to the
+parameters; a type stays declared. lift reads an atom with Isabelle's inner
+syntax under Main. DEFS whose base name is not the name of a theory, or is
+the base theory's, or that cannot be read, is refused with exit 2 before
+hello is answered.
 
 The glue is written in Isabelle/ML and carried by this binary; it runs in
 isabelle ML_process on the heap of HOL an installation of Isabelle2025-2 or
@@ -65,7 +68,7 @@ Options:
 			flags.PrintDefaults()
 			fmt.Fprintf(w, `
 Examples:
-  $ csdflivelockfree -target isabelle -prover 'isabelle=%s defs.thy' a.puml
+  $ csdflivelockfree -target isabelle -prover 'isabelle=%s CsdfDefs.thy' -o obligation a.puml
 `, Name)
 		}
 		opts, err := tools.ParseDefsOptions(flags, args)
