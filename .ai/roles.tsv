@@ -63,6 +63,7 @@ csdf/ident	the one identifier rule of CSDF
 csdf/impl/golang	extractor of a Go program from a diagram, a goroutine per process
 csdf/impl/golang/csp	CSP event runtime of the Go programs csdfimpl generates
 csdf/internal/difflib	port of the part of Python's difflib the glues score text with
+csdf/internal/pyprotocol	one session of the evaluator protocol answered as csdfbmc.protocol answers it
 csdf/internal/pyvalue	JSON values handled (read, written, printed) as Python does
 csdf/ircover	coverage of a diagram's items by traces
 csdf/jsonstrict	strict JSON decoding refusing unknown or duplicate keys
