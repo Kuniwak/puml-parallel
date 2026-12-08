@@ -89,10 +89,16 @@ lifted stays opaque, as an uninterpreted function of its arguments (P15).
 
 ```
 {"op": "lift", "atom": ATOM, "role": "guard" | "post"}
--> {"lifted": FORM} | {"lifted": null}
+-> {"lifted": FORM, "conjuncts": [ATOM, ...]} | {"lifted": null}
 ```
 
-`null` means the glue keeps the atom opaque. A FORM is one of:
+`null` means the glue keeps the atom opaque. `conjuncts` are the
+top-level conjuncts of FORM, nested `and` flattened, in FORM's order,
+each written in the glue's language as an ATOM over the lifted atom's
+arguments; a FORM that is no `and` has one. They are what a display tool
+shows (docs/NO_BUILTIN_SYNTAX.md, Display). Each, lifted again, must be
+FORM's conjunct in its place; a tool checks it by a round trip and stops
+with exit 2 when it fails (docs/NO_BUILTIN_SYNTAX.md, Soundness). A FORM is one of:
 
 | FORM | Means |
 |---|---|

@@ -479,12 +479,20 @@ name, not a sentence to leave uninterpreted.
 
 A display tool splits a clause only at the top-level `and` that `lift`
 returns, one conjunct per line; a clause that lifts to no `and` is one
-line. Each conjunct is written in the spelling of the glue that lifted
-it: an atom as it is, a construct, and a `let`, rendered back by that
-glue. The natural-language brackets are not shown as glyphs: only some
-languages' glues write them, so a tool drawing them would know languages
-by name; if they are ever shown, the glue gives them. A post a tool
-cannot read is shown as unreadable, never as a guess.
+line. Each conjunct is shown as the `conjuncts` of the lift give it
+(Requests), written by the glue that lifted it; an atom the glue keeps
+opaque (`{"lifted": null}`) is shown as it is. No display tool writes a
+conjunct itself or asks the glue to write it again. The natural-language
+brackets are not shown as glyphs: only some languages' glues write them,
+so a tool drawing them would know languages by name; if they are ever
+shown, the glue gives them. A clause the glue cannot lift, its `lift`
+answered with an error or failing a round trip (Soundness), stops the
+tool with exit 2, naming its line: it is never shown as a guess.
+
+Values a tool refuses because a conjunct of the guard or post is false of
+them are refused naming that conjunct by its place, the guard or the post
+and its index among the conjuncts, and quoting it as the lift wrote it; a
+conjunct shown on the kept row is named by the variable it keeps.
 
 Of a post, a display tool lists apart, on a row of its own, only the
 variables it keeps (a conjunct `eq` of `$x'` and `$x`, either way round),
@@ -500,14 +508,12 @@ only where one edge empties several, and would set one construct apart
 from the rest. A post's rows are its changes, then its kept variables;
 the changes are left out when there are none and kept variables follow.
 Every display tool, csdfdecorate, csdfrepl, csdfrepld and csdfreplweb's
-page, reads the kept variables from one split of the post, its rest
-written back (animation.SpellFrame), and lays the rows out by one rule
-(animation.Frame.Rows): csdfrepld writes a post's frame with its rows,
-and the page shows the rows and the lines its engine gives, deciding
-neither the layout nor where a conjunct ends. The page records its
-clauses written back where the glue is, when it is built, as it records
-them lifted, and its engine, in the browser, shows those; the engine
-writes the clauses back as they are only for a page recording none.
+page, reads the kept variables from one split of the post's conjuncts,
+and lays the rows out by one rule (animation.Frame.Rows): csdfrepld
+writes a post's frame with its rows, and the page shows the rows and the
+lines its engine gives, deciding neither the layout nor where a conjunct
+ends. The page records its clauses lifted, their conjuncts with them, when
+it is built, and its engine, in the browser, shows those conjuncts.
 
 ### One language per CSDF
 
@@ -591,8 +597,17 @@ A new service, `rendering`, extends the evaluator protocol 3
 -> {"atom": ATOM}
 
 {"op": "lift", "atom": ATOM, "role": "guard" | "post", "markers": VERSION}
--> {"lifted": FORM} | {"lifted": null}
+-> {"lifted": FORM, "conjuncts": [ATOM, ...]} | {"lifted": null}
 ```
+
+`conjuncts` are the top-level conjuncts of FORM, nested `and` flattened,
+in FORM's order, each written in the glue's language as an ATOM over the
+lifted atom's arguments, as an inner ATOM is (docs/GLUE_CAPABILITIES.md);
+a FORM that is no `and` has one. Each, lifted again, is the conjunct of
+FORM in its place: the glue's obligation, checked by a round trip
+(Soundness). A display tool shows them
+(Display), so no tool asks `render` to show a clause it read: `render`
+writes only the clauses a tool makes (Tools).
 
 `markers` is optional: the version, one of the glue's `reads`, whose
 markers `lift` reads, the version the glue renders when absent. The tools
@@ -685,7 +700,11 @@ tool generates one, and when csdflint converts an author's diagram
   compared, so a marker spaced or quoted otherwise than the glue renders
   it is read alike. A marker whose round trip fails is a
   defect of the glue: the tool stops with exit 2, naming the atom and the
-  glue, and does not fall back to reading the atom as opaque. An atom
+  glue, and does not fall back to reading the atom as opaque. The tool
+  checks the `conjuncts` of a lift (Requests) alike: each lifted back
+  must be the conjunct of F in its place, holes and primed included, or
+  the tool stops with exit 2, naming the atom and the glue, and shows no
+  conjunct it writes itself. An atom
   holding no marker is opaque, an uninterpreted function of its holes
   (P15), as today.
 - The tools evaluate a lifted construct themselves, with the meaning of
@@ -756,10 +775,9 @@ holes as its reads, nothing determined.
   asked for `rendering` then; without one the tool exits 2, naming the
   language. csdfreplweb lifts the diagram when it builds the page, through
   the glue its checker names for a language other than go, and the page
-  carries the clauses lifted, in the order the reading asks for them, with
-  which the browser reads the diagram, and its clauses written back by the
-  same glue, in the order its display asks for them, which the browser
-  shows, so the browser needs no glue to lift or to spell. A prose version given by `-prose LANG=FILE` is
+  carries the clauses lifted, their conjuncts with them, in the order the
+  reading asks for them, with which the browser reads and shows the
+  diagram, so the browser needs no glue. A prose version given by `-prose LANG=FILE` is
   lifted through the glue `-prose-evaluator` or `-prose-evaluator-module`
   names for LANG, such as `csdfglue-LANG`, so that its constructs
   are shown as such. Until the major release, no tool chooses a glue of
@@ -1115,7 +1133,16 @@ the behaviour it prepares:
     splitting the printed clause on ` ∧ ` (csdf/animation/web/assets/clauses.ts),
     so that a clause lifted to two conjuncts, an `exists` whose body is an
     `and` and an atom, shows as two rows. A diagram recording no language
-    is shown as written. Then an unreadable post shown as such.
+    is shown as written. Then the conjuncts of the lift, one increment
+    each:
+    - 10a. Behavioural: every glue (Go, Python, the natural-language and
+      the proof glues) answering `lift` with its `conjuncts`, checked by
+      their round trip (Soundness);
+    - 10b. Behavioural: the display tools showing the `conjuncts`, and
+      the page recording them with its lifted clauses in place of its
+      clauses written back by `render` (`Request.Spelled`, removed);
+    - 10c. Behavioural: values refused by a false conjunct naming it by
+      its place and quoting it (Display).
 11. Done: the `any_value` construct in every glue and in the tree; csdfirbmc and the Go
     walk refusing it over a type they cannot enumerate.
 12. Done: `csdflint -rewrite` writing `and` and `any_value` (`index` and
