@@ -80,3 +80,25 @@ func TestLoadsFailsAsPythonFails(t *testing.T) {
 		})
 	}
 }
+
+func TestToWireEncodesATupleAndAMapAsTaggedObjects(t *testing.T) {
+	cases := map[string]struct {
+		value any
+		want  string
+	}{
+		"a tuple":       {pyvalue.Tuple{pyvalue.IntOf(1), "a"}, `{"tuple": [1, "a"]}`},
+		"an empty map":  {pyvalue.Mapping{}, `{"map": []}`},
+		"a map, nested": {pyvalue.Mapping{Keys: []any{"a"}, Vals: []any{pyvalue.Tuple{true}}}, `{"map": [["a", {"tuple": [true]}]]}`},
+	}
+	for name, c := range cases {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			got, err := pyvalue.ToWire(c.value)
+
+			// Assert
+			if err != nil || pyvalue.Dumps(got) != c.want {
+				t.Errorf("ToWire(%s) = %v, %v; want %s", pyvalue.Repr(c.value), got, err, c.want)
+			}
+		})
+	}
+}
