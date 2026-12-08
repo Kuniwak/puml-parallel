@@ -1,7 +1,6 @@
 package provermarkers
 
 import (
-	"fmt"
 	"math"
 	"math/big"
 	"slices"
@@ -9,6 +8,7 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/internal/pyvalue"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir/isabelle"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir/lean"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir/target"
 )
@@ -351,37 +351,13 @@ func (m *Markers) truth(b bool) string {
 	return m.syntax.false
 }
 
-// string is s as the prover writes it in the markers: in Isabelle ”s”
-// when it can be, else the list of its bytes; in Lean as the obligations
-// write it.
+// string is s as the prover writes it in the markers: in Isabelle as
+// isabelle.String writes it, in Lean as lean.Quoted does.
 func (m *Markers) string(s string) string {
 	if m.prover == target.NameIsabelle {
-		return isabelleString(s)
+		return isabelle.String(s)
 	}
 	return lean.Quoted(s)
-}
-
-// isabelleString is s as Isabelle writes it in the markers.
-func isabelleString(s string) string {
-	if isabelleQuotable(s) {
-		return "''" + s + "''"
-	}
-	var bytes []string
-	for _, b := range []byte(s) {
-		bytes = append(bytes, fmt.Sprintf("CHR 0x%02X", b))
-	}
-	return "[" + strings.Join(bytes, ", ") + "]"
-}
-
-// isabelleQuotable says whether s is written as ”s” in Isabelle:
-// printable ASCII but quotes and backslashes.
-func isabelleQuotable(s string) bool {
-	for _, r := range s {
-		if r < ' ' || r > '~' || r == '\'' || r == '\\' {
-			return false
-		}
-	}
-	return true
 }
 
 func signed(n *big.Int) string {

@@ -55,6 +55,43 @@ func boolean(b bool) string {
 	return "False"
 }
 
+// String is s as a term of Isabelle/HOL: quoted between two pairs of
+// single quotes when Quotable, else the list of its bytes (chars).
+func String(s string) string {
+	if Quotable(s) {
+		return "''" + s + "''"
+	}
+	return chars(s)
+}
+
+// Quotable says whether Isabelle can quote s: printable ASCII but quotes
+// and backslashes.
+func Quotable(s string) bool {
+	for _, r := range s {
+		if r < ' ' || r > '~' || r == '\'' || r == '\\' {
+			return false
+		}
+	}
+	return true
+}
+
+// QuotedLiteral is Literal writing its strings, keys included, by String,
+// as the markers of the proof glue do (csdf/bmc/provermarkers).
+var QuotedLiteral = quotedLiteral()
+
+func quotedLiteral() obligationir.LiteralSpeller {
+	sp := Literal
+	sp.String = func(s string) string { return "ValString " + String(s) }
+	sp.Object = func(keys, values []string) string {
+		entries := make([]string, len(keys))
+		for i := range keys {
+			entries[i] = "(" + String(keys[i]) + ", " + values[i] + ")"
+		}
+		return "ValDict [" + strings.Join(entries, ", ") + "]"
+	}
+	return sp
+}
+
 // chars is s as a string of Isabelle/HOL, the list of its bytes.
 func chars(s string) string {
 	cs := make([]string, len(s))

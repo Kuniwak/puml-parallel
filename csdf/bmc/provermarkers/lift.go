@@ -10,6 +10,7 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/internal/pyunicode"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/internal/pyvalue"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir/isabelle"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir/target"
 	"github.com/Kuniwak/puml-parallel/v14/csdfbmc/constructs"
 )
@@ -222,7 +223,7 @@ func (m *Markers) scan(s seq) ([]token, error) {
 				return nil, markerError("holds an unclosed string")
 			}
 			text := s.text(i+2, j)
-			if !isabelleQuotable(text) {
+			if !isabelle.Quotable(text) {
 				return nil, markerError("holds the string ''%s'', which the markers write as the list of its bytes, [CHR 0x.., ...]: only printable ASCII but quotes and backslashes is written in quotes", text)
 			}
 			tokens = append(tokens, token{kind: kindString, val: text, start: i, stop: j + 2})
@@ -1033,7 +1034,7 @@ func (v *values) string() (any, error) {
 		return nil, markerError("holds a list of bytes that is no UTF-8")
 	}
 	text := string(raw)
-	if isabelleQuotable(text) {
+	if isabelle.Quotable(text) {
 		return nil, markerError("holds the string %s as a list of bytes, which the markers write in quotes", pyvalue.StrRepr(text))
 	}
 	return text, nil

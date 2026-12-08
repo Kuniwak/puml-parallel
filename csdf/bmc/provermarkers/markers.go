@@ -27,10 +27,11 @@
 // an integer, a float of its canonical parts, a string, a truth value, an
 // array or an object of literals; NaN and the infinities have none.
 //
-// A string has one spelling. In Isabelle it is ”TEXT” when TEXT is
+// A string has one spelling. In Isabelle it is TEXT between two pairs of
+// single quotes when TEXT is
 // printable ASCII holding no quote or backslash, and otherwise only the
 // list of its UTF-8 bytes, [CHR 0xE9, ...] (two upper-case hexadecimal
-// digits); ”鍵” and [CHR 0x41] are errors. In Lean it is "TEXT" escaping
+// digits); 鍵 so quoted and [CHR 0x41] are errors. In Lean it is "TEXT" escaping
 // only \" , \\ and a control character as \xhh (two lower-case digits);
 // any other escape is an error.
 //
@@ -98,23 +99,10 @@ var syntaxes = map[target.Name]syntax{
 }
 
 // spellers are the literals' spellers of the provers: the obligations',
-// Isabelle's writing a string ”s” when it can (isabelleString).
+// Isabelle's quoting a string when it can (isabelle.QuotedLiteral).
 var spellers = map[target.Name]obligationir.LiteralSpeller{
-	target.NameIsabelle: isabelleSpeller(),
+	target.NameIsabelle: isabelle.QuotedLiteral,
 	target.NameLean:     lean.Literal,
-}
-
-func isabelleSpeller() obligationir.LiteralSpeller {
-	sp := isabelle.Literal
-	sp.String = func(s string) string { return "ValString " + isabelleString(s) }
-	sp.Object = func(keys, values []string) string {
-		entries := make([]string, len(keys))
-		for i := range keys {
-			entries[i] = "(" + isabelleString(keys[i]) + ", " + values[i] + ")"
-		}
-		return "ValDict [" + strings.Join(entries, ", ") + "]"
-	}
-	return sp
 }
 
 // Markers is the markers of the proof glue of a prover.
@@ -124,7 +112,7 @@ type Markers struct {
 	byName     map[string]constructs.Row
 	bySpelling map[string]constructs.Row
 	// speller spells the literals, as the obligations of the prover do
-	// but for Isabelle's strings (isabelleString).
+	// but for Isabelle's strings (isabelle.QuotedLiteral).
 	speller obligationir.LiteralSpeller
 	// names are the names of the constructs in the table's order, and
 	// constants their spellings sorted, as errors list them.
