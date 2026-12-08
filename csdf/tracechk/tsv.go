@@ -85,7 +85,7 @@ func readTSV(r io.Reader) (Trace, error) {
 		if event == core.Tau {
 			return Trace{}, fmt.Errorf("row %d: %q is internal and cannot appear in a trace", row, core.Tau)
 		}
-		if err := notEndSpelling(event); err != nil {
+		if err := RefusePseudo(event); err != nil {
 			return Trace{}, fmt.Errorf("row %d: %w", row, err)
 		}
 		if event != "" && Ended(t.Events) {
@@ -153,20 +153,11 @@ func refusedEvents(field string) ([]string, error) {
 		if e == core.Tau {
 			return nil, fmt.Errorf("%q is internal and cannot be refused", core.Tau)
 		}
-		if err := notEndSpelling(e); err != nil {
+		if err := RefusePseudo(e); err != nil {
 			return nil, err
 		}
 	}
 	return events, nil
-}
-
-// notEndSpelling refuses [*], the target of an end edge, as an event: the
-// event of termination is ✓ (lts.Tick).
-func notEndSpelling(event string) error {
-	if event == core.Pseudo {
-		return fmt.Errorf("%q is no event: termination is %q", core.Pseudo, lts.Tick)
-	}
-	return nil
 }
 
 // TraceListHeader is the only column of a trace list TSV.

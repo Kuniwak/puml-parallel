@@ -199,3 +199,25 @@ func TestEnded(t *testing.T) {
 		})
 	}
 }
+
+func TestRefusePseudo(t *testing.T) {
+	testCases := map[string]struct {
+		Event   string
+		WantErr bool
+	}{
+		"a visible event is let through": {Event: "x", WantErr: false},
+		"✓ is let through":               {Event: "✓", WantErr: false},
+		"[*] is refused":                 {Event: "[*]", WantErr: true},
+	}
+	for name, tc := range testCases {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			err := tracechk.RefusePseudo(tc.Event)
+
+			// Assert
+			if (err != nil) != tc.WantErr {
+				t.Errorf("RefusePseudo(%q) = %v, want an error: %v", tc.Event, err, tc.WantErr)
+			}
+		})
+	}
+}

@@ -1,6 +1,7 @@
 package tracechk
 
 import (
+	"fmt"
 	"slices"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
@@ -29,6 +30,15 @@ func Alphabet(d *core.Diagram) []core.Event {
 // core.Omega: a report writes it as drawn, Src --> [*], names no state after
 // it, and it has no clause.
 func Terminates(e core.Edge) bool { return e.Dst == core.Omega }
+
+// RefusePseudo refuses core.Pseudo, [*], the target of an end edge, as an
+// event: the event of termination is ✓ (lts.Tick).
+func RefusePseudo(event string) error {
+	if event == core.Pseudo {
+		return fmt.Errorf("%q is no event: termination is %q", core.Pseudo, lts.Tick)
+	}
+	return nil
+}
 
 // Ended reports whether events ends in ✓ (lts.Tick), after which nothing
 // happens in a trace.
