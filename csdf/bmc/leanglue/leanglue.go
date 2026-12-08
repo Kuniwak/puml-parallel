@@ -12,7 +12,7 @@ import "github.com/Kuniwak/puml-parallel/v14/csdfbmc"
 
 // Convention is the name of the file of the Lean glue's convention
 // (docs/GLUE_COMMANDS.md, Definitions).
-const Convention = "csdf-defs.lean"
+const Convention = "CsdfDefs.lean"
 
 // Choice is how csdfglue-lean finds the Lean glue: $CSDF_LEAN_GLUE, a path
 // or a name on the PATH, else leanglue on the PATH.

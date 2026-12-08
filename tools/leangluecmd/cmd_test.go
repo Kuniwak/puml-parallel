@@ -77,7 +77,7 @@ func TestItNamesItsConvention(t *testing.T) {
 	status, spy := cli.RunSpied(NewCommandFunc(), map[string]string{}, "", "--convention")
 
 	// Assert
-	if status != 0 || spy.Stdout.String() != "csdf-defs.lean\n" {
+	if status != 0 || spy.Stdout.String() != "CsdfDefs.lean\n" {
 		t.Errorf("status = %d, stdout %q", status, spy.Stdout.String())
 	}
 
