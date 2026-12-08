@@ -42,13 +42,13 @@ import (
 )
 
 // nouns are what a DEFS of each prover is, a theory or a module.
-var nouns = map[string]string{provermarkers.Isabelle: "theory", provermarkers.Lean: "module"}
+var nouns = map[target.Name]string{target.NameIsabelle: "theory", target.NameLean: "module"}
 
 // Convention is the name of the file of the convention of the glue of
 // prover (docs/GLUE_COMMANDS.md, Definitions): a theory of its own,
 // CsdfDefs, in a file of the prover.
-func Convention(prover string) string {
-	n, _ := target.DefsNameOf(target.Name(prover))
+func Convention(prover target.Name) string {
+	n, _ := target.DefsNameOf(prover)
 	return "CsdfDefs" + n.Ext
 }
 
@@ -61,8 +61,8 @@ func (e *DefsError) Error() string { return e.Msg }
 // Files is what defs answers of the DEFS at path, its text by its base
 // name. A base name no theory of prover has, or the base theory's, is a
 // *DefsError; a file that cannot be read an error of os.ReadFile.
-func Files(prover, path string) (map[string]string, error) {
-	n, _ := target.DefsNameOf(target.Name(prover))
+func Files(prover target.Name, path string) (map[string]string, error) {
+	n, _ := target.DefsNameOf(prover)
 	noun := nouns[prover]
 	file := filepath.Base(path)
 	name, ok := strings.CutSuffix(file, n.Ext)
@@ -81,7 +81,7 @@ func Files(prover, path string) (map[string]string, error) {
 
 // Glue is the proof glue of a prover, answering one session.
 type Glue struct {
-	prover  string
+	prover  target.Name
 	files   map[string]string
 	markers *provermarkers.Markers
 	session *pyprotocol.Session
@@ -89,7 +89,7 @@ type Glue struct {
 
 // New is the glue of prover, one of provermarkers.Provers, answering defs
 // with files.
-func New(prover string, files map[string]string) (*Glue, error) {
+func New(prover target.Name, files map[string]string) (*Glue, error) {
 	markers, err := provermarkers.New(prover)
 	if err != nil {
 		return nil, fmt.Errorf("proverglue.New: %w", err)
@@ -100,7 +100,7 @@ func New(prover string, files map[string]string) (*Glue, error) {
 		reads = append(reads, r)
 	}
 	g.session = &pyprotocol.Session{
-		Language: prover,
+		Language: string(prover),
 		Hello:    pyvalue.Obj("provides", pyvalue.List{"proof", "rendering"}, "markers", provermarkers.Version, "reads", reads, "supports", pyvalue.List{"lift"}),
 		Requests: map[string]pyprotocol.Handler{"define": g.define, "defs": g.defs, "render": g.render, "lift": g.lift},
 		Unknown: func(r *pyvalue.Object) (*pyvalue.Object, error) {
@@ -156,8 +156,8 @@ func (g *Glue) lift(r *pyvalue.Object) (*pyvalue.Object, error) {
 }
 
 func (g *Glue) define(r *pyvalue.Object) (*pyvalue.Object, error) {
-	if target, ok := r.Get("target"); ok && target != nil && !pyvalue.Equal(target, g.prover) {
-		return pyvalue.Obj("error", fmt.Sprintf("this glue reads %s, not %s", g.prover, pyvalue.Str(target))), nil
+	if want, ok := r.Get("target"); ok && want != nil && !pyvalue.Equal(want, string(g.prover)) {
+		return pyvalue.Obj("error", fmt.Sprintf("this glue reads %s, not %s", g.prover, pyvalue.Str(want))), nil
 	}
 	params, err := pyprotocol.Field(r, "params")
 	if err != nil {

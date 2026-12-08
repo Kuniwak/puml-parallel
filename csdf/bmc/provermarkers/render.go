@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/internal/pyvalue"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir/target"
 )
 
 // piece is a character of an atom's text, or a hole, the argument it reads.
@@ -127,7 +128,7 @@ func (m *Markers) construct(name string, x any) (seq, error) {
 	if len(args) < n || (c.Rest == "" && len(args) > n) || (c.Rest != "" && len(args)-n < c.Least) {
 		return nil, pyvalue.ValueError("the construct %s takes no %d arguments", name, len(args))
 	}
-	out := chars(c.Spellings[m.prover])
+	out := chars(c.Spellings[string(m.prover)])
 	for k, shape := range c.Shapes {
 		s, err := m.arg(shape, args[k])
 		if err != nil {
@@ -350,7 +351,7 @@ func (m *Markers) truth(b bool) string {
 
 // string is s as the prover writes it in the markers.
 func (m *Markers) string(s string) string {
-	if m.prover == Isabelle {
+	if m.prover == target.NameIsabelle {
 		if isabelleQuotable(s) {
 			return "''" + s + "''"
 		}

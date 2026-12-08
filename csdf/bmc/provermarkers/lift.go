@@ -11,6 +11,7 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/internal/pyunicode"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/internal/pyvalue"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir/target"
 	"github.com/Kuniwak/puml-parallel/v14/csdfbmc/constructs"
 )
 
@@ -205,7 +206,7 @@ func (m *Markers) scan(s seq) ([]token, error) {
 		case strings.ContainsRune("()[],", x):
 			tokens = append(tokens, token{kind: kindPunct, val: string(x), start: i, stop: i + 1})
 			i++
-		case m.prover == Isabelle && x == '\'' && next == '\'' && !s[i+1].isHole:
+		case m.prover == target.NameIsabelle && x == '\'' && next == '\'' && !s[i+1].isHole:
 			j := i + 2
 			for j < n {
 				if r, ok := s.at(j); ok && r == '\'' {
@@ -227,7 +228,7 @@ func (m *Markers) scan(s seq) ([]token, error) {
 			}
 			tokens = append(tokens, token{kind: kindString, val: text, start: i, stop: j + 2})
 			i = j + 2
-		case m.prover == Lean && x == '"':
+		case m.prover == target.NameLean && x == '"':
 			j := i + 1
 			var cs strings.Builder
 			closed := false
@@ -602,7 +603,7 @@ func (l *lifter) values(c constructs.Row, args []span) ([]any, error) {
 }
 
 func (l *lifter) signature(c constructs.Row) string {
-	words := []string{c.Spellings[l.m.prover]}
+	words := []string{c.Spellings[string(l.m.prover)]}
 	for _, s := range c.Shapes {
 		words = append(words, strings.ToUpper(s))
 	}
@@ -1042,7 +1043,7 @@ func (v *values) string() (any, error) {
 		v.k++
 		return t.val, nil
 	}
-	if v.m.prover != Isabelle {
+	if v.m.prover != target.NameIsabelle {
 		return nil, errNotValue
 	}
 	bytes, err := v.sequence(func() (any, error) {

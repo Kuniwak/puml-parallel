@@ -9,11 +9,11 @@ import (
 	"fmt"
 	"io/fs"
 	"slices"
-	"strings"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/proverglue"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/provermarkers"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir/target"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/Kuniwak/puml-parallel/v14/version"
 )
@@ -28,7 +28,7 @@ const Summary = "Runs the proof glue of Isabelle or Lean that needs no prover, a
 // the path given, if any.
 type Options struct {
 	*tools.DefsOptions
-	Prover string
+	Prover target.Name
 }
 
 // NewCommandFunc composes csdfglue-prover's command function, for its main
@@ -43,7 +43,7 @@ func NewParseOptionsFunc() cli.ParseOptionsFunc[*Options] {
 	return func(args []string, inout *cli.ProcInout) (*Options, error) {
 		flags := flag.NewFlagSet(Name, flag.ContinueOnError)
 		flags.SetOutput(inout.Stderr)
-		provers := strings.Join(provermarkers.Provers, ", ")
+		provers := provermarkers.ProverList()
 		flags.Usage = func() {
 			w := flags.Output()
 			fmt.Fprintf(w, `Usage: %[1]s [options] PROVER [DEFS]
@@ -86,7 +86,7 @@ Examples:
 		if len(opts.DEFS) == 0 {
 			return nil, fmt.Errorf("provergluecmd.NewParseOptionsFunc: no PROVER: give one of %s", provers)
 		}
-		prover, defs := opts.DEFS[0], opts.DEFS[1:]
+		prover, defs := target.Name(opts.DEFS[0]), opts.DEFS[1:]
 		if !slices.Contains(provermarkers.Provers, prover) {
 			return nil, fmt.Errorf("provergluecmd.NewParseOptionsFunc: no proof glue of %q: the provers are %s", prover, provers)
 		}

@@ -53,17 +53,12 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir/target"
 	"github.com/Kuniwak/puml-parallel/v14/csdfbmc/constructs"
 )
 
-// The provers of a proof glue.
-const (
-	Isabelle = "isabelle"
-	Lean     = "lean"
-)
-
 // Provers are the provers of the proof glues, in order.
-var Provers = []string{Isabelle, Lean}
+var Provers = []target.Name{target.NameIsabelle, target.NameLean}
 
 // Version is the version of the spellings Render writes; Reads are those
 // Lift reads.
@@ -91,17 +86,17 @@ type syntax struct {
 	true, false string
 }
 
-var syntaxes = map[string]syntax{
-	Isabelle: {conjunction: `\<and>`, looser: []string{`\<or>`, `\<longrightarrow>`, `\<longleftrightarrow>`, `\<Longrightarrow>`,
+var syntaxes = map[target.Name]syntax{
+	target.NameIsabelle: {conjunction: `\<and>`, looser: []string{`\<or>`, `\<longrightarrow>`, `\<longleftrightarrow>`, `\<Longrightarrow>`,
 		`\<forall>`, `\<exists>`, `\<lambda>`, `\<equiv>`, "|", "-->", "<->", "&", "if", "let", "case", "ALL", "EX"},
 		val: "", true: "True", false: "False"},
-	Lean: {conjunction: "∧", looser: []string{"∨", "→", "↔", "∀", "∃", "λ", "fun", "||", "&&", "->", "<->", "if", "let", "match"},
+	target.NameLean: {conjunction: "∧", looser: []string{"∨", "→", "↔", "∀", "∃", "λ", "fun", "||", "&&", "->", "<->", "if", "let", "match"},
 		val: "Val.", true: "true", false: "false"},
 }
 
 // Markers is the markers of the proof glue of a prover.
 type Markers struct {
-	prover     string
+	prover     target.Name
 	syntax     syntax
 	byName     map[string]constructs.Row
 	bySpelling map[string]constructs.Row
@@ -111,15 +106,15 @@ type Markers struct {
 }
 
 // New is the markers of prover, one of Provers.
-func New(prover string) (*Markers, error) {
+func New(prover target.Name) (*Markers, error) {
 	s, ok := syntaxes[prover]
 	if !ok {
-		return nil, fmt.Errorf("provermarkers.New: no proof glue of %q; the provers are %s", prover, strings.Join(Provers, ", "))
+		return nil, fmt.Errorf("provermarkers.New: no proof glue of %q; the provers are %s", prover, ProverList())
 	}
 	m := &Markers{prover: prover, syntax: s, byName: map[string]constructs.Row{}, bySpelling: map[string]constructs.Row{}}
 	var names, constants []string
 	for _, r := range constructs.Rows() {
-		spelling, ok := r.Spellings[prover]
+		spelling, ok := r.Spellings[string(prover)]
 		if !ok {
 			return nil, fmt.Errorf("provermarkers.New: the table of the constructs spells %s in no %s", r.Name, prover)
 		}
@@ -134,7 +129,16 @@ func New(prover string) (*Markers, error) {
 }
 
 // Prover is the prover the markers are of.
-func (m *Markers) Prover() string { return m.prover }
+func (m *Markers) Prover() target.Name { return m.prover }
+
+// ProverList is Provers, joined by commas, as errors list them.
+func ProverList() string {
+	names := make([]string, len(Provers))
+	for i, p := range Provers {
+		names[i] = string(p)
+	}
+	return strings.Join(names, ", ")
+}
 
 // MarkerError is a csdf_ constant of no construct, or applied to arguments
 // not of the shape of its construct.

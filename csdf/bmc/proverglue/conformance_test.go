@@ -9,13 +9,14 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/glueconformance"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/proverglue"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir/target"
 )
 
 var update = flag.Bool("update", false, "write the conformance answers of the Isabelle and the Lean glue (csdf/bmc/isabelleglue, csdf/bmc/leanglue, testdata) from this glue")
 
 // answers is what the glue of prover, started with the DEFS defs (none
 // when empty), answers the requests of the file at requests.
-func answers(t *testing.T, prover, defs, requests string) []byte {
+func answers(t *testing.T, prover target.Name, defs, requests string) []byte {
 	t.Helper()
 	files := map[string]string{}
 	if defs != "" {
@@ -47,7 +48,9 @@ func TestTheGlueAnswersEveryRequestAsTheConformanceAnswersSayByteForByte(t *test
 	isabelle := filepath.Join("..", "isabelleglue", "testdata")
 	lean := filepath.Join("..", "leanglue", "testdata", "conformance")
 	tests := []struct {
-		name, prover, defs, requests, answers string
+		name                    string
+		prover                  target.Name
+		defs, requests, answers string
 	}{
 		{"isabelle handshake", "isabelle", filepath.Join(isabelle, "handshake", "CsdfDefs.thy"), filepath.Join(isabelle, "handshake", "handshake.jsonl"), filepath.Join(isabelle, "handshake", "handshake.answers")},
 		{"isabelle render", "isabelle", "", filepath.Join(isabelle, "render", "render.jsonl"), filepath.Join(isabelle, "render", "render.answers")},

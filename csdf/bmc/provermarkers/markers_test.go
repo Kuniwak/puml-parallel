@@ -39,7 +39,7 @@ func TestEverySharedFormLiftsFromItsRenderingInEachProver(t *testing.T) {
 		}
 		for _, c := range cases.(pyvalue.List) {
 			name, _ := pyvalue.Item(c, "name")
-			t.Run(prover+": "+name.(string), func(t *testing.T) {
+			t.Run(string(prover)+": "+name.(string), func(t *testing.T) {
 				// Setup
 				f, _ := pyvalue.Item(c, "form")
 				primed, _ := pyvalue.Item(c, "primed")
