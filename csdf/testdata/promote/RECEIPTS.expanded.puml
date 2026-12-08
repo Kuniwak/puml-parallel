@@ -33,4 +33,5 @@ note as channels
   channel REPORT : Date
   channel SHELVE : ReceiptId
 end note
+' CSDF-POST-MODE predicate
 @enduml

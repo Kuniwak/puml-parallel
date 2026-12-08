@@ -23,4 +23,5 @@ cycFixed --> cycIdle : REPORT
 note as cycleChannels
   channel LOG : Quantity
 end note
+' CSDF-POST-MODE predicate
 @enduml

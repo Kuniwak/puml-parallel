@@ -8,4 +8,5 @@ open --> open : leave?id ; csdfbuiltin.In($id, $members) ; csdfbuiltin.Frame($me
 note as channels
   channel leave : ID
 end note
+' CSDF-POST-MODE predicate
 @enduml

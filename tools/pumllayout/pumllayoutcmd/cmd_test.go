@@ -38,7 +38,7 @@ func names(t *testing.T, out string) map[string]layout.Group {
 }
 
 func TestNewMainFuncLaysOutTheDiagramOnStandardInput(t *testing.T) {
-	status, out, stderr := run(t, nil, "@startuml\n[*] --> a\na --> b : go\n@enduml\n")
+	status, out, stderr := run(t, nil, "@startuml\n[*] --> a\na --> b : go\n' CSDF-POST-MODE predicate\n@enduml\n")
 	if status != 0 {
 		t.Fatalf("want 0, got %d: %s", status, stderr)
 	}
@@ -52,7 +52,7 @@ func TestNewMainFuncLaysOutTheDiagramOnStandardInput(t *testing.T) {
 }
 
 func TestNewMainFuncGoesTheWayTold(t *testing.T) {
-	status, out, stderr := run(t, []string{"-direction", "LR"}, "@startuml\n[*] --> a\na --> b : go\n@enduml\n")
+	status, out, stderr := run(t, []string{"-direction", "LR"}, "@startuml\n[*] --> a\na --> b : go\n' CSDF-POST-MODE predicate\n@enduml\n")
 	if status != 0 {
 		t.Fatalf("want 0, got %d: %s", status, stderr)
 	}
@@ -84,7 +84,7 @@ func TestNewMainFuncReadsAnIncludeRelativeToBase(t *testing.T) {
 }
 
 func TestNewMainFuncWarnsOfWhatItDoesNotDraw(t *testing.T) {
-	status, _, stderr := run(t, nil, "@startuml\nskinparam backgroundColor red\n[*] --> a\n@enduml\n")
+	status, _, stderr := run(t, nil, "@startuml\nskinparam backgroundColor red\n[*] --> a\n' CSDF-POST-MODE predicate\n@enduml\n")
 	if status != 0 {
 		t.Fatalf("want 0, got %d: %s", status, stderr)
 	}
@@ -99,8 +99,8 @@ func TestNewMainFuncRefuses(t *testing.T) {
 		stdin string
 		want  string
 	}{
-		"a line it cannot read": {stdin: "@startuml\nwhat\n@enduml\n", want: "line 2"},
-		"an unknown direction":  {args: []string{"-direction", "UP"}, stdin: "@startuml\n@enduml\n", want: "-direction"},
+		"a line it cannot read": {stdin: "@startuml\nwhat\n' CSDF-POST-MODE predicate\n@enduml\n", want: "line 2"},
+		"an unknown direction":  {args: []string{"-direction", "UP"}, stdin: "@startuml\n' CSDF-POST-MODE predicate\n@enduml\n", want: "-direction"},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {

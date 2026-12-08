@@ -4,4 +4,5 @@
 state "p" as p
 [*] --> p
 p --> p : a ; the machine is out of order ; nothing changes
+' CSDF-POST-MODE predicate
 @enduml

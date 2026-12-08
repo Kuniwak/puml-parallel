@@ -2,4 +2,5 @@
 state a
 [*] --> a
 note "x\"y" as n
+' CSDF-POST-MODE predicate
 @enduml

@@ -4,4 +4,5 @@ state "B" as B
 [*] --> A
 A --> B : x
 B --> B : tau
+' CSDF-POST-MODE predicate
 @enduml

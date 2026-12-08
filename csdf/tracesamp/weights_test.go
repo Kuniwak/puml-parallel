@@ -53,7 +53,7 @@ func TestReadWeights(t *testing.T) {
 }
 
 func TestWeightByChannel(t *testing.T) {
-	diagram := "@startuml\nstate \"a\" as a\n[*] --> a\na --> a : z\na --> a : in?k\nnote as channels\n  channel in : K\nend note\n@enduml\n"
+	diagram := "@startuml\nstate \"a\" as a\n[*] --> a\na --> a : z\na --> a : in?k\nnote as channels\n  channel in : K\nend note\n' CSDF-POST-MODE predicate\n@enduml\n"
 
 	testCases := map[string]struct {
 		Weights map[string]float64

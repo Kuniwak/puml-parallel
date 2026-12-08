@@ -69,7 +69,7 @@ func TestNewMainFunc(t *testing.T) {
 			wantStderr: "no base directory",
 		},
 		"a tree with no !include is printed as it is": {
-			stdin:      syntaxTreeOf(t, "", "@startuml\nstate \"S\" as s0\n[*] --> s0\n@enduml\n"),
+			stdin:      syntaxTreeOf(t, "", "@startuml\nstate \"S\" as s0\n[*] --> s0\n' CSDF-POST-MODE predicate\n@enduml\n"),
 			wantStdout: `"body":[{"kind":"state"`,
 		},
 		"a tree with no path has its !include resolved against the current directory": {

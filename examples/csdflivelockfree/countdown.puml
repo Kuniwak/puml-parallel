@@ -9,4 +9,5 @@ counting --> counting : tau ; $n > 0 ; $n' = $n - 1
 state "done" as counting_done
 counting --> counting_done : tau ; $n = 0
 counting_done --> [*]
+' CSDF-POST-MODE predicate
 @enduml

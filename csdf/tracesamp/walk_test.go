@@ -21,14 +21,14 @@ func traces(walk tracesamp.Walk) [][]string {
 }
 
 // forked goes by tau to A, then p to B or to C, and only C goes on with q.
-const forked = "@startuml\nstate \"I\" as I\nstate \"A\" as A\nstate \"B\" as B\nstate \"C\" as C\nstate \"D\" as D\n[*] --> I\nI --> A : tau\nA --> B : p\nA --> C : p\nC --> D : q\n@enduml\n"
+const forked = "@startuml\nstate \"I\" as I\nstate \"A\" as A\nstate \"B\" as B\nstate \"C\" as C\nstate \"D\" as D\n[*] --> I\nI --> A : tau\nA --> B : p\nA --> C : p\nC --> D : q\n' CSDF-POST-MODE predicate\n@enduml\n"
 
 // shapes goes from I by c?x to A or by c?y to B, two edges of one shape, and
 // only B goes on with q.
-const shapes = "@startuml\nstate \"I\" as I\nstate \"A\" as A\nstate \"B\" as B\nstate \"C\" as C\n[*] --> I\nI --> A : c?x\nI --> B : c?y\nB --> C : q\nnote as channels\n  channel c : T\nend note\n@enduml\n"
+const shapes = "@startuml\nstate \"I\" as I\nstate \"A\" as A\nstate \"B\" as B\nstate \"C\" as C\n[*] --> I\nI --> A : c?x\nI --> B : c?y\nB --> C : q\nnote as channels\n  channel c : T\nend note\n' CSDF-POST-MODE predicate\n@enduml\n"
 
 // branching takes x or y forever.
-const branching = "@startuml\nstate \"a\" as a\n[*] --> a\na --> a : x\na --> a : y\n@enduml\n"
+const branching = "@startuml\nstate \"a\" as a\n[*] --> a\na --> a : x\na --> a : y\n' CSDF-POST-MODE predicate\n@enduml\n"
 
 // exhaustive are the walks visiting every trace up to a depth.
 var exhaustive = map[string]func(s *tracesamp.Sampler, depth int) tracesamp.Walk{
@@ -45,7 +45,7 @@ func TestExhaustiveWalks(t *testing.T) {
 	}{
 		"bfs: a linear diagram up to the depth": {
 			Walk:    "bfs",
-			Diagram: "@startuml\nstate \"a\" as a\nstate \"b\" as b\n[*] --> a\na --> b : x\nb --> a : y\n@enduml\n",
+			Diagram: "@startuml\nstate \"a\" as a\nstate \"b\" as b\n[*] --> a\na --> b : x\nb --> a : y\n' CSDF-POST-MODE predicate\n@enduml\n",
 			Depth:   3,
 			Want:    [][]string{{}, {"x"}, {"x", "y"}, {"x", "y", "x"}},
 		},
@@ -55,7 +55,7 @@ func TestExhaustiveWalks(t *testing.T) {
 		},
 		"bfs: the events of a state set in sorted order, with their fields": {
 			Walk:    "bfs",
-			Diagram: "@startuml\nstate \"a\" as a\n[*] --> a\na --> a : z\na --> a : in?k\nnote as channels\n  channel in : K\nend note\n@enduml\n",
+			Diagram: "@startuml\nstate \"a\" as a\n[*] --> a\na --> a : z\na --> a : in?k\nnote as channels\n  channel in : K\nend note\n' CSDF-POST-MODE predicate\n@enduml\n",
 			Depth:   1,
 			Want:    [][]string{{}, {"in?k"}, {"z"}},
 		},

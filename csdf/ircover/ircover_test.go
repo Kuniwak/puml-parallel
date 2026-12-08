@@ -13,10 +13,10 @@ import (
 )
 
 const (
-	forked  = "@startuml\nstate \"A\" as A\nstate \"B\" as B\nstate \"C\" as C\n[*] --> A\nA --> B : p\nA --> C : p\nC --> A : tau\n@enduml\n"
-	ended   = "@startuml\nstate \"A\" as A\nstate \"B\" as B\nstate \"C\" as C\n[*] --> A\nA --> B : p\nB --> A : q\nA --> C : r\nC --> [*]\n@enduml\n"
-	twoEnds = "@startuml\nstate \"A\" as A\nstate \"C\" as C\n[*] --> A\nA --> C : r\nC --> [*]\nC --> [*]\n@enduml\n"
-	refuser = "@startuml\nstate \"A\" as A\nstate \"B\" as B\nstate \"C\" as C\n[*] --> A\nA --> B : in?k\nB --> C : tau\nC --> A : out\nC --> C : in?j\nnote as channels\n  channel in : Nat\nend note\n@enduml\n"
+	forked  = "@startuml\nstate \"A\" as A\nstate \"B\" as B\nstate \"C\" as C\n[*] --> A\nA --> B : p\nA --> C : p\nC --> A : tau\n' CSDF-POST-MODE predicate\n@enduml\n"
+	ended   = "@startuml\nstate \"A\" as A\nstate \"B\" as B\nstate \"C\" as C\n[*] --> A\nA --> B : p\nB --> A : q\nA --> C : r\nC --> [*]\n' CSDF-POST-MODE predicate\n@enduml\n"
+	twoEnds = "@startuml\nstate \"A\" as A\nstate \"C\" as C\n[*] --> A\nA --> C : r\nC --> [*]\nC --> [*]\n' CSDF-POST-MODE predicate\n@enduml\n"
+	refuser = "@startuml\nstate \"A\" as A\nstate \"B\" as B\nstate \"C\" as C\n[*] --> A\nA --> B : in?k\nB --> C : tau\nC --> A : out\nC --> C : in?j\nnote as channels\n  channel in : Nat\nend note\n' CSDF-POST-MODE predicate\n@enduml\n"
 )
 
 func TestUniverse(t *testing.T) {
@@ -126,7 +126,7 @@ func reading(src string) func(t *testing.T) *core.Diagram {
 // edges record no line, and two of them are alike but for their guards.
 func lineless(t *testing.T) *core.Diagram {
 	t.Helper()
-	d := step2test.MustRead(t, "@startuml\nstate \"A\" as A\nstate \"B\" as B\n[*] --> A\nA --> B : p ; g1\nA --> B : p ; g2\n@enduml\n")
+	d := step2test.MustRead(t, "@startuml\nstate \"A\" as A\nstate \"B\" as B\n[*] --> A\nA --> B : p ; g1\nA --> B : p ; g2\n' CSDF-POST-MODE predicate\n@enduml\n")
 	d.InitLine = 0
 	for i := range d.Edges {
 		d.Edges[i].Line = 0
@@ -145,7 +145,7 @@ func linelessEnds(t *testing.T) *core.Diagram {
 
 func TestUniverseNamesARefusedEventAsCoreDiagramEventsDoes(t *testing.T) {
 	// Setup
-	d := step2test.MustRead(t, "@startuml\nstate \"A\" as A\nstate \"B\" as B\nstate \"C\" as C\n[*] --> A\nC --> C : in?j\nA --> B : in?k\nB --> A : zz\nB --> B : aa\nnote as channels\n  channel in : Nat\nend note\n@enduml\n")
+	d := step2test.MustRead(t, "@startuml\nstate \"A\" as A\nstate \"B\" as B\nstate \"C\" as C\n[*] --> A\nC --> C : in?j\nA --> B : in?k\nB --> A : zz\nB --> B : aa\nnote as channels\n  channel in : Nat\nend note\n' CSDF-POST-MODE predicate\n@enduml\n")
 
 	// Execute
 	var got []string
@@ -290,7 +290,7 @@ func TestRows(t *testing.T) {
 			WantOK: true,
 		},
 		"a refusal every run makes is no longer partial for another only some make": {
-			Diagram:  reading("@startuml\nstate \"A\" as A\nstate \"S\" as S\nstate \"T\" as T\n[*] --> A\nA --> S : p\nA --> T : p\nT --> S : q\n@enduml\n"),
+			Diagram:  reading("@startuml\nstate \"A\" as A\nstate \"S\" as S\nstate \"T\" as T\n[*] --> A\nA --> S : p\nA --> T : p\nT --> S : q\n' CSDF-POST-MODE predicate\n@enduml\n"),
 			Trace:    []string{"p", "q"},
 			Refusals: []tracechk.Refusal{{After: 1, Events: []string{"p"}}, {After: 2, Events: []string{"p"}}},
 			WantRows: []cover.Row{
@@ -303,7 +303,7 @@ func TestRows(t *testing.T) {
 			WantOK:      true,
 		},
 		"a refusal after a prefix into divergence, with no stable state, covers nothing": {
-			Diagram:  reading("@startuml\nstate \"A\" as A\nstate \"B\" as B\n[*] --> A\nA --> B : p\nB --> B : tau\n@enduml\n"),
+			Diagram:  reading("@startuml\nstate \"A\" as A\nstate \"B\" as B\n[*] --> A\nA --> B : p\nB --> B : tau\n' CSDF-POST-MODE predicate\n@enduml\n"),
 			Trace:    []string{"p"},
 			Refusals: []tracechk.Refusal{{After: 1, Events: []string{"p"}}},
 			WantRows: []cover.Row{
@@ -345,7 +345,7 @@ func TestRows(t *testing.T) {
 }
 
 func TestIdenticalEdgesAreOneItem(t *testing.T) {
-	const twice = "@startuml\nstate \"A\" as A\nstate \"B\" as B\n[*] --> A\nA --> B : p ; g\nB --> A : q\nA --> B : p ; g\n@enduml\n"
+	const twice = "@startuml\nstate \"A\" as A\nstate \"B\" as B\n[*] --> A\nA --> B : p ; g\nB --> A : q\nA --> B : p ; g\n' CSDF-POST-MODE predicate\n@enduml\n"
 	testCases := map[string]struct {
 		Diagram      func(t *testing.T) *core.Diagram
 		WantEdges    []cover.Key
@@ -378,7 +378,7 @@ func TestIdenticalEdgesAreOneItem(t *testing.T) {
 		},
 		"edges alike but for the hint of a hole of a guard": {
 			Diagram: func(t *testing.T) *core.Diagram {
-				d := step2test.MustRead(t, "@startuml\nstate \"A\" as A\nA : n ; N\nstate \"B\" as B\n[*] --> A\nA --> B : p ; $n > 0\nB --> A : q\nA --> B : p ; $n > 0\n@enduml\n")
+				d := step2test.MustRead(t, "@startuml\nstate \"A\" as A\nA : n ; N\nstate \"B\" as B\n[*] --> A\nA --> B : p ; $n > 0\nB --> A : q\nA --> B : p ; $n > 0\n' CSDF-POST-MODE predicate\n@enduml\n")
 				a := d.Edges[2].Guard.Conjuncts[0].(clause.Atom)
 				h := a.Parts[0].(clause.Hole)
 				parts := append([]clause.Part{clause.Hole{Term: h.Term, Hint: "x"}}, a.Parts[1:]...)
@@ -449,7 +449,7 @@ func TestUnmadeRefusals(t *testing.T) {
 			Trace:   tracechk.Trace{Events: []string{"p"}, Refusals: []tracechk.Refusal{{After: 1, Events: []string{"p"}}}},
 		},
 		"a refusal after a prefix into divergence is unmade": {
-			Diagram:    "@startuml\nstate \"A\" as A\nstate \"B\" as B\n[*] --> A\nA --> B : p\nB --> B : tau\n@enduml\n",
+			Diagram:    "@startuml\nstate \"A\" as A\nstate \"B\" as B\n[*] --> A\nA --> B : p\nB --> B : tau\n' CSDF-POST-MODE predicate\n@enduml\n",
 			Trace:      tracechk.Trace{Events: []string{"p"}, Refusals: []tracechk.Refusal{{After: 1, Events: []string{"p"}}}},
 			WantUnmade: []tracechk.Refusal{{After: 1, Events: []string{"p"}}},
 		},
@@ -494,7 +494,7 @@ func TestUnmadeRefusalsRefuseAPrefixTheDiagramCannotPerform(t *testing.T) {
 
 func TestEdgesIdenticalButForTheirOriginsAreOneItem(t *testing.T) {
 	// Setup: three edges alike but for the local edges they came from.
-	d := step2test.MustRead(t, "@startuml\nstate \"A\" as A\nstate \"B\" as B\n[*] --> A\nA --> B : p\nA --> B : p\nA --> B : p\n@enduml\n")
+	d := step2test.MustRead(t, "@startuml\nstate \"A\" as A\nstate \"B\" as B\n[*] --> A\nA --> B : p\nA --> B : p\nA --> B : p\n' CSDF-POST-MODE predicate\n@enduml\n")
 	d.InitLine = 0
 	for i := range d.Edges {
 		d.Edges[i].Line = 0

@@ -10,7 +10,7 @@ import (
 
 func TestRequestRoundTrip(t *testing.T) {
 	idx := 3
-	req := Request{Command: CommandSelect, Session: "2", Index: &idx, Content: []byte("@startuml\n@enduml\n")}
+	req := Request{Command: CommandSelect, Session: "2", Index: &idx, Content: []byte("@startuml\n' CSDF-POST-MODE predicate\n@enduml\n")}
 
 	var buf bytes.Buffer
 	if err := WriteRequest(&buf, req); err != nil {

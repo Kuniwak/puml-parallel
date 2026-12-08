@@ -21,6 +21,7 @@ b : x ; Nat
 a --> a : t ; @ne(x, 1) ; @eq(x', 1) ∧ @eq(y', y)
 a --> b : u ; ; @eq(x', x)
 b --> [*]
+' CSDF-POST-MODE predicate
 @enduml
 `
 

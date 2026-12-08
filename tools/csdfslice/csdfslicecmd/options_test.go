@@ -28,23 +28,23 @@ func TestNewParseOptionsFuncOK(t *testing.T) {
 			Expected: &Options{Common: tools.CommonOptionsVersion},
 		},
 		"no -context means 1 (representative value)": {
-			Stdin: "@startuml\n@enduml\n",
+			Stdin: "@startuml\n' CSDF-POST-MODE predicate\n@enduml\n",
 			Args:  []string{"-states", "s0"},
 			Expected: &Options{
 				Common:  tools.NewCommonOptionsDefault(),
 				States:  []string{"s0"},
 				Context: 1,
-				Bytes:   []byte("@startuml\n@enduml\n"),
+				Bytes:   []byte("@startuml\n' CSDF-POST-MODE predicate\n@enduml\n"),
 			},
 		},
 		"-context 0 and two states (lower boundary value)": {
-			Stdin: "@startuml\n@enduml\n",
+			Stdin: "@startuml\n' CSDF-POST-MODE predicate\n@enduml\n",
 			Args:  []string{"-states", "s0,s1", "-context", "0", "-"},
 			Expected: &Options{
 				Common:  tools.NewCommonOptionsDefault(),
 				States:  []string{"s0", "s1"},
 				Context: 0,
-				Bytes:   []byte("@startuml\n@enduml\n"),
+				Bytes:   []byte("@startuml\n' CSDF-POST-MODE predicate\n@enduml\n"),
 			},
 		},
 		"file argument (representative value)": {
@@ -53,7 +53,7 @@ func TestNewParseOptionsFuncOK(t *testing.T) {
 				Common:  tools.NewCommonOptionsDefault(),
 				States:  []string{"s0"},
 				Context: 1,
-				Bytes:   []byte("@startuml\n@enduml\n"),
+				Bytes:   []byte("@startuml\n' CSDF-POST-MODE predicate\n@enduml\n"),
 			},
 		},
 	}

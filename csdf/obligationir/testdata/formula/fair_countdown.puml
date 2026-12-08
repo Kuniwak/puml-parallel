@@ -7,4 +7,5 @@ a --> a : tau ; $n > 0 ; $n' = $n - 1
 note as steady
   assume n が飛ばされない
 end note
+' CSDF-POST-MODE predicate
 @enduml

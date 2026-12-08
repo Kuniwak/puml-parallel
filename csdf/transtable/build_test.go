@@ -57,17 +57,17 @@ func TestBuild(t *testing.T) {
 
 	testCases := map[string]testCase{
 		"a state without edges is a row without cells": {
-			Diagram:    "@startuml\nstate \"Idle\" as s0\n[*] --> s0\n@enduml\n",
+			Diagram:    "@startuml\nstate \"Idle\" as s0\n[*] --> s0\n' CSDF-POST-MODE predicate\n@enduml\n",
 			Conditions: transtable.ConditionsFull,
 			Want:       map[string][]string{},
 		},
 		"an edge is accepted where it starts and refused where it does not": {
-			Diagram:    "@startuml\nstate \"S0\" as s0\nstate \"S1\" as s1\n[*] --> s0\ns0 --> s1 : a\n@enduml\n",
+			Diagram:    "@startuml\nstate \"S0\" as s0\nstate \"S1\" as s1\n[*] --> s0\ns0 --> s1 : a\n' CSDF-POST-MODE predicate\n@enduml\n",
 			Conditions: transtable.ConditionsFull,
 			Want:       map[string][]string{"s0 a": {"→ s1"}, "s1 a": {"×"}},
 		},
 		"a guarded edge is accepted when its guard holds of the values and the offered field, and refused otherwise": {
-			Diagram:    "@startuml\nstate \"S0\" as s0\ns0 : n ; n\nstate \"S1\" as s1\n[*] --> s0 : $n' = 0\ns0 --> s1 : a?k ; $k < $n\nnote as channels\n  channel a : k\nend note\n@enduml\n",
+			Diagram:    "@startuml\nstate \"S0\" as s0\ns0 : n ; n\nstate \"S1\" as s1\n[*] --> s0 : $n' = 0\ns0 --> s1 : a?k ; $k < $n\nnote as channels\n  channel a : k\nend note\n' CSDF-POST-MODE predicate\n@enduml\n",
 			Conditions: transtable.ConditionsFull,
 			Want: map[string][]string{
 				"s0 a?k": {`["$_0 < $_1"(k, n)] → s1`, `[¬"$_0 < $_1"(k, n)] ×`},
@@ -75,7 +75,7 @@ func TestBuild(t *testing.T) {
 			},
 		},
 		"edges for one event are all listed, and refused only when none of their guards holds": {
-			Diagram:    "@startuml\nstate \"S0\" as s0\nstate \"S1\" as s1\nstate \"S2\" as s2\n[*] --> s0\ns0 --> s1 : a ; g1\ns0 --> s2 : a ; g2\n@enduml\n",
+			Diagram:    "@startuml\nstate \"S0\" as s0\nstate \"S1\" as s1\nstate \"S2\" as s2\n[*] --> s0\ns0 --> s1 : a ; g1\ns0 --> s2 : a ; g2\n' CSDF-POST-MODE predicate\n@enduml\n",
 			Conditions: transtable.ConditionsFull,
 			Want: map[string][]string{
 				"s0 a": {`["g1"] → s1`, `["g2"] → s2`, `[¬"g1" ∧ ¬"g2"] ×`},
@@ -83,12 +83,12 @@ func TestBuild(t *testing.T) {
 			},
 		},
 		"the post of an accepted event says what the values after it are, and the full conditions keep it": {
-			Diagram:    "@startuml\nstate \"S0\" as s0\ns0 : n ; n\n[*] --> s0 : $n' = 0\ns0 --> s0 : inc ; ; $n' = $n + 1\n@enduml\n",
+			Diagram:    "@startuml\nstate \"S0\" as s0\ns0 : n ; n\n[*] --> s0 : $n' = 0\ns0 --> s0 : inc ; ; $n' = $n + 1\n' CSDF-POST-MODE predicate\n@enduml\n",
 			Conditions: transtable.ConditionsFull,
 			Want:       map[string][]string{"s0 inc": {`["$_0 = $_1 + 1"(n', n)] → s0`}},
 		},
 		"the enabling conditions leave out the post nothing reads": {
-			Diagram:    "@startuml\nstate \"S0\" as s0\ns0 : n ; n\n[*] --> s0 : $n' = 0\ns0 --> s0 : inc ; ; $n' = $n + 1\n@enduml\n",
+			Diagram:    "@startuml\nstate \"S0\" as s0\ns0 : n ; n\n[*] --> s0 : $n' = 0\ns0 --> s0 : inc ; ; $n' = $n + 1\n' CSDF-POST-MODE predicate\n@enduml\n",
 			Conditions: transtable.ConditionsEnabling,
 			Want:       map[string][]string{"s0 inc": {"→ s0"}},
 		},
@@ -107,7 +107,7 @@ func TestBuild(t *testing.T) {
 			},
 		},
 		"edges of one shape are one column, each field named as the column names it": {
-			Diagram:    "@startuml\nstate \"S0\" as s0\nstate \"S1\" as s1\nstate \"S2\" as s2\n[*] --> s0\ns0 --> s1 : a?k ; $k > 0\ns0 --> s2 : a?j ; $j < 0\nnote as channels\n  channel a : k\nend note\n@enduml\n",
+			Diagram:    "@startuml\nstate \"S0\" as s0\nstate \"S1\" as s1\nstate \"S2\" as s2\n[*] --> s0\ns0 --> s1 : a?k ; $k > 0\ns0 --> s2 : a?j ; $j < 0\nnote as channels\n  channel a : k\nend note\n' CSDF-POST-MODE predicate\n@enduml\n",
 			Conditions: transtable.ConditionsFull,
 			Want: map[string][]string{
 				"s0 a?k": {`["$_0 > 0"(k)] → s1`, `["$_0 < 0"(k)] → s2`, `[¬"$_0 > 0"(k) ∧ ¬"$_0 < 0"(k)] ×`},
@@ -127,7 +127,7 @@ func TestBuild(t *testing.T) {
 			},
 		},
 		"a sent field is a value of the column the edge sends its own value as": {
-			Diagram:    "@startuml\nstate \"S0\" as s0\ns0 : n ; n\n[*] --> s0 : $n' = 0\ns0 --> s0 : show!n ; $n > 0 ; @eq(n', n)\nnote as channels\n  channel show : n\nend note\n@enduml\n",
+			Diagram:    "@startuml\nstate \"S0\" as s0\ns0 : n ; n\n[*] --> s0 : $n' = 0\ns0 --> s0 : show!n ; $n > 0 ; @eq(n', n)\nnote as channels\n  channel show : n\nend note\n' CSDF-POST-MODE predicate\n@enduml\n",
 			Conditions: transtable.ConditionsFull,
 			Want:       map[string][]string{"s0 show!n2": {`["$_0 > 0"(n) ∧ n2 = n ∧ n' = n] → s0`, `[¬("$_0 > 0"(n) ∧ n2 = n)] ×`}},
 		},
@@ -151,7 +151,7 @@ func TestBuild(t *testing.T) {
 			},
 		},
 		"two fields swapped by name between edges are read by position": {
-			Diagram:    "@startuml\nstate \"S0\" as s0\nstate \"S1\" as s1\nstate \"S2\" as s2\n[*] --> s0\ns0 --> s1 : p?x?y ; $x < $y\ns0 --> s2 : p?y?x ; $x < $y\nnote as channels\n  channel p : N.N\nend note\n@enduml\n",
+			Diagram:    "@startuml\nstate \"S0\" as s0\nstate \"S1\" as s1\nstate \"S2\" as s2\n[*] --> s0\ns0 --> s1 : p?x?y ; $x < $y\ns0 --> s2 : p?y?x ; $x < $y\nnote as channels\n  channel p : N.N\nend note\n' CSDF-POST-MODE predicate\n@enduml\n",
 			Conditions: transtable.ConditionsEnabling,
 			Want: map[string][]string{
 				"s0 p?x2?y2": {`["$_0 < $_1"(x2, y2)] → s1`, `["$_0 < $_1"(y2, x2)] → s2`, `[¬"$_0 < $_1"(x2, y2) ∧ ¬"$_0 < $_1"(y2, x2)] ×`},
@@ -159,7 +159,7 @@ func TestBuild(t *testing.T) {
 			},
 		},
 		"termination after a tau step": {
-			Diagram:    "@startuml\nstate \"S0\" as s0\nstate \"S1\" as s1\n[*] --> s0\ns0 --> s1 : tau ; g\ns1 --> [*]\n@enduml\n",
+			Diagram:    "@startuml\nstate \"S0\" as s0\nstate \"S1\" as s1\n[*] --> s0\ns0 --> s1 : tau ; g\ns1 --> [*]\n' CSDF-POST-MODE predicate\n@enduml\n",
 			Conditions: transtable.ConditionsFull,
 			Want: map[string][]string{
 				"s0 [*]": {`[¬"g"] ×`, `["g"] → [*]`},
@@ -167,7 +167,7 @@ func TestBuild(t *testing.T) {
 			},
 		},
 		"an end edge is a column of termination": {
-			Diagram:    "@startuml\nstate \"S0\" as s0\n[*] --> s0\ns0 --> [*]\n@enduml\n",
+			Diagram:    "@startuml\nstate \"S0\" as s0\n[*] --> s0\ns0 --> [*]\n' CSDF-POST-MODE predicate\n@enduml\n",
 			Conditions: transtable.ConditionsFull,
 			Want:       map[string][]string{"s0 [*]": {"→ [*]"}},
 		},
@@ -198,7 +198,7 @@ func TestBuildRefusesADiagramItCannotTabulate(t *testing.T) {
 		Want    any
 	}{
 		"a reachable tau cycle, which may diverge": {
-			Diagram: "@startuml\nstate \"a\" as a\nstate \"b\" as b\n[*] --> a\na --> b : tau\nb --> a : tau\n@enduml\n",
+			Diagram: "@startuml\nstate \"a\" as a\nstate \"b\" as b\n[*] --> a\na --> b : tau\nb --> a : tau\n' CSDF-POST-MODE predicate\n@enduml\n",
 			Want:    &transtable.LivelockError{},
 		},
 	}
@@ -233,7 +233,7 @@ func TestBuildRefusesAnUndeclaredState(t *testing.T) {
 
 func TestBuildRefusesConditionsItDoesNotKnow(t *testing.T) {
 	// Execute
-	_, err := transtable.Build(step2test.MustRead(t, "@startuml\nstate \"A\" as A\n[*] --> A\n@enduml\n"), 0)
+	_, err := transtable.Build(step2test.MustRead(t, "@startuml\nstate \"A\" as A\n[*] --> A\n' CSDF-POST-MODE predicate\n@enduml\n"), 0)
 
 	// Assert
 	if err == nil {
@@ -243,7 +243,7 @@ func TestBuildRefusesConditionsItDoesNotKnow(t *testing.T) {
 
 func TestBuildListsTheUnreachableStates(t *testing.T) {
 	// Execute
-	table, err := transtable.Build(step2test.MustRead(t, "@startuml\nstate \"S0\" as s0\nstate \"Z\" as z\n[*] --> s0\n@enduml\n"), transtable.ConditionsFull)
+	table, err := transtable.Build(step2test.MustRead(t, "@startuml\nstate \"S0\" as s0\nstate \"Z\" as z\n[*] --> s0\n' CSDF-POST-MODE predicate\n@enduml\n"), transtable.ConditionsFull)
 
 	// Assert
 	if err != nil {
@@ -256,7 +256,7 @@ func TestBuildListsTheUnreachableStates(t *testing.T) {
 
 func TestBuildTypesTheValuesItBinds(t *testing.T) {
 	// Setup
-	d := step2test.MustRead(t, "@startuml\nstate \"S0\" as s0\ns0 : n ; n\nstate \"S1\" as s1\ns1 : n ; n\n[*] --> s0 : $n' = 0\ns0 --> s1 : tau ; ; @eq(n', n)\ns1 --> s1 : a ; $n > 1\n@enduml\n")
+	d := step2test.MustRead(t, "@startuml\nstate \"S0\" as s0\ns0 : n ; n\nstate \"S1\" as s1\ns1 : n ; n\n[*] --> s0 : $n' = 0\ns0 --> s1 : tau ; ; @eq(n', n)\ns1 --> s1 : a ; $n > 1\n' CSDF-POST-MODE predicate\n@enduml\n")
 
 	// Execute
 	table, err := transtable.Build(d, transtable.ConditionsFull)

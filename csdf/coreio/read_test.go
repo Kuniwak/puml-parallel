@@ -43,7 +43,7 @@ var whateverLine = cmp.Options{
 
 func TestReadKeepsTheLineOfEachEdge(t *testing.T) {
 	// Execute
-	d, err := step2test.Read("@startuml\nstate \"a\" as a\n[*] --> a\na --> a : x\n\na --> a : y\n@enduml\n")
+	d, err := step2test.Read("@startuml\nstate \"a\" as a\n[*] --> a\na --> a : x\n\na --> a : y\n' CSDF-POST-MODE predicate\n@enduml\n")
 
 	// Assert
 	if err != nil {
@@ -71,6 +71,7 @@ s --> s : reset ; ; $x' = 0
 note as channels
   channel inc : N
 end note
+' CSDF-POST-MODE predicate
 @enduml
 `,
 			want: func(t *testing.T) *core.Diagram {
@@ -104,6 +105,7 @@ b --> [*]
 note as channels
   channel put : K.V
 end note
+' CSDF-POST-MODE predicate
 @enduml
 `,
 			want: func(t *testing.T) *core.Diagram {
@@ -149,6 +151,7 @@ state "s" as s
 s : n ; N
 [*] --> s : @exists(x : N) (@eq(n', x))
 s --> s : a ; ; @exists(y : N) (@eq(n', y))
+' CSDF-POST-MODE predicate
 @enduml
 `
 	want := mustParse(t, "@exists(y : N) (@eq(n', y))")
@@ -178,6 +181,7 @@ state "t" as t
 t : m ; N
 [*] --> s : @eq(n', 0)
 s --> t : a ; ; @exists(n : N) (@eq(m', n))
+' CSDF-POST-MODE predicate
 @enduml
 `,
 			want: "@exists binds n, which is a state variable of s; give it another name",
@@ -191,6 +195,7 @@ state "t" as t
 t : m ; N
 [*] --> s : @eq(n', 0)
 s --> t : a ; ; @exists(m : N) (@eq(n, m))
+' CSDF-POST-MODE predicate
 @enduml
 `,
 			want: "@exists binds m, which is a state variable of t; give it another name",
@@ -207,6 +212,7 @@ s --> t : c?k ; ; @exists(k : N) (@eq(m', k))
 note as channels
   channel c : N
 end note
+' CSDF-POST-MODE predicate
 @enduml
 `,
 			want: "@exists binds k, which is a field of the event; give it another name",
@@ -220,6 +226,7 @@ state "t" as t
 t : m ; N
 [*] --> s : @eq(n', 0)
 s --> t : a ; ; @exists(f : N) (@eq(m', f(n)))
+' CSDF-POST-MODE predicate
 @enduml
 `,
 			want: "@exists binds f, which is an environment function; give it another name",
@@ -230,6 +237,7 @@ s --> t : a ; ; @exists(f : N) (@eq(m', f(n)))
 state "s" as s
 s : n ; N
 [*] --> s : @exists(n : N) (@eq(n, 0))
+' CSDF-POST-MODE predicate
 @enduml
 `,
 			want: "@exists binds n, which is a state variable of s; give it another name",
@@ -244,6 +252,7 @@ s --> s : c?k ; @exists(k : N) (@eq(n, k))
 note as channels
   channel c : N
 end note
+' CSDF-POST-MODE predicate
 @enduml
 `,
 			want: "line 5: s --> s : c?k: @exists binds k",
@@ -257,6 +266,7 @@ state "t" as t
 t : m ; N
 [*] --> s : @eq(n', 0)
 s --> t : a ; ; @exists(true : N) (@eq(m', 0))
+' CSDF-POST-MODE predicate
 @enduml
 `,
 			want: "true is a reserved word",
@@ -270,6 +280,7 @@ state "t" as t
 t : m ; N
 [*] --> s : @eq(n', 0)
 s --> t : a ; ; @exists(x : N) (@exists(x : N) (@eq(m', x)))
+' CSDF-POST-MODE predicate
 @enduml
 `,
 			want: "x is bound by an enclosing @exists",
@@ -280,6 +291,7 @@ s --> t : a ; ; @exists(x : N) (@exists(x : N) (@eq(m', x)))
 state "s" as s
 [*] --> s
 s --> s : a ; @opaque
+' CSDF-POST-MODE predicate
 @enduml
 `,
 			want: "@opaque",
@@ -291,6 +303,7 @@ state "s" as s
 s : n ; n
 [*] --> s : @eq(n', 0)
 s --> s : a ; @eq(n, zero)
+' CSDF-POST-MODE predicate
 @enduml
 `,
 			want: "the guard reads zero, which is no state variable of s, no field of the event and bound by no ∃",
@@ -315,6 +328,7 @@ func TestReadReadsWhatToolsWrite(t *testing.T) {
 state "s" as s
 [*] --> s
 s --> s : a ; @exists(y : Y) ($y が大きい)
+' CSDF-POST-MODE predicate
 @enduml
 `
 	want := mustParse(t, "@exists(y : Y) ($y が大きい)")
@@ -350,8 +364,8 @@ func TestReadHintsAtPromotionForAGlobalDiagram(t *testing.T) {
 
 func TestReadRefusesAFieldReceivedOverAStateVariable(t *testing.T) {
 	testCases := map[string]string{
-		"of the source":      "@startuml\nstate \"a\" as a\na : k ; k\nstate \"b\" as b\n[*] --> a\na --> b : in?k\nnote as channels\n  channel in : k\nend note\n@enduml\n",
-		"of the destination": "@startuml\nstate \"a\" as a\nstate \"b\" as b\nb : k ; k\n[*] --> a\na --> b : in?k\nnote as channels\n  channel in : k\nend note\n@enduml\n",
+		"of the source":      "@startuml\nstate \"a\" as a\na : k ; k\nstate \"b\" as b\n[*] --> a\na --> b : in?k\nnote as channels\n  channel in : k\nend note\n' CSDF-POST-MODE predicate\n@enduml\n",
+		"of the destination": "@startuml\nstate \"a\" as a\nstate \"b\" as b\nb : k ; k\n[*] --> a\na --> b : in?k\nnote as channels\n  channel in : k\nend note\n' CSDF-POST-MODE predicate\n@enduml\n",
 	}
 	for name, src := range testCases {
 		t.Run(name, func(t *testing.T) {
@@ -369,7 +383,7 @@ func TestReadRefusesAFieldReceivedOverAStateVariable(t *testing.T) {
 func TestReadTagsARefusedClauseWithTheLineOfItsEdge(t *testing.T) {
 	// Execute: the clause on the fourth line is the old @opaque, which the
 	// formula reader refuses after the parser has read past that line.
-	_, err := step2test.Read("@startuml\nstate \"s0\" as s0\n[*] --> s0\ns0 --> s0 : a ; @opaque\n\n@enduml\n")
+	_, err := step2test.Read("@startuml\nstate \"s0\" as s0\n[*] --> s0\ns0 --> s0 : a ; @opaque\n\n' CSDF-POST-MODE predicate\n@enduml\n")
 
 	// Assert
 	var parseErr *csdf.ParseError
@@ -389,12 +403,12 @@ func TestReadAuthoredKeepsTheObservations(t *testing.T) {
 	}{
 		{
 			name:   "none declared",
-			source: "@startuml\nstate \"n\" as n\nstate \"a\" as a\na : x ; any\n[*] --> n\nn --> a : MAKE\n@enduml\n",
+			source: "@startuml\nstate \"n\" as n\nstate \"a\" as a\na : x ; any\n[*] --> n\nn --> a : MAKE\n' CSDF-POST-MODE predicate\n@enduml\n",
 			want:   nil,
 		},
 		{
 			name:   "a view and a variable",
-			source: "@startuml\n' CSDF-OBSERVE live = a\n' CSDF-OBSERVE x\nstate \"n\" as n\nstate \"a\" as a\na : x ; any\n[*] --> n\nn --> a : MAKE\n@enduml\n",
+			source: "@startuml\n' CSDF-OBSERVE live = a\n' CSDF-OBSERVE x\nstate \"n\" as n\nstate \"a\" as a\na : x ; any\n[*] --> n\nn --> a : MAKE\n' CSDF-POST-MODE predicate\n@enduml\n",
 			want:   &core.Observation{Observables: []core.Observable{{Name: "live", States: []string{"a"}}, {Name: "x"}}},
 		},
 	}

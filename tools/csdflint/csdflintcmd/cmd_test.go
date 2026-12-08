@@ -132,7 +132,7 @@ func TestNewMainFuncNamesStandardInputAsDash(t *testing.T) {
 	// Setup
 	cmdFunc := tools.NewCommandFunc(csdflintcmd.NewParseOptionsFunc(), csdflintcmd.NewMainFunc())
 	spy := cli.SpyProcInout()
-	spy.Stdin = strings.NewReader("@startuml\nstate \"s0\" as s0\n[*] --> s0\ns0 --> s0 : a\n@enduml\n")
+	spy.Stdin = strings.NewReader("@startuml\nstate \"s0\" as s0\n[*] --> s0\ns0 --> s0 : a\n' CSDF-POST-MODE predicate\n@enduml\n")
 
 	// Execute
 	exitStatus := cmdFunc(nil, spy.New())

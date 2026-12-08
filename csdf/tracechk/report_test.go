@@ -38,6 +38,7 @@ state "D" as D
 A --> B : p ; $n = 0
 A --> C : p
 C --> D : q
+' CSDF-POST-MODE predicate
 @enduml
 `,
 			Trace:  []string{"p", "q"},
@@ -66,7 +67,7 @@ b --> [*]
 		},
 		"a refusing branch along a path with no clause fails the requirement whatever the clauses": {
 			Reading: tracechk.ReadingMust,
-			Diagram: "@startuml\nstate \"A\" as A\nstate \"B\" as B\nstate \"C\" as C\nstate \"D\" as D\n[*] --> A\nA --> B : p\nA --> C : p\nC --> D : q\n@enduml\n",
+			Diagram: "@startuml\nstate \"A\" as A\nstate \"B\" as B\nstate \"C\" as C\nstate \"D\" as D\n[*] --> A\nA --> B : p\nA --> C : p\nC --> D : q\n' CSDF-POST-MODE predicate\n@enduml\n",
 			Trace:   []string{"p", "q"},
 			Golden:  "requirementfails.md",
 		},
@@ -86,6 +87,7 @@ a --> a : y ; $n > 0 ; @eq(n', n)
 note as channels
   channel x : k
 end note
+' CSDF-POST-MODE predicate
 @enduml
 `,
 			Trace:  []string{"x?k", "y"},
@@ -99,6 +101,7 @@ state "B" as B
 [*] --> A
 A --> B : p
 B --> A : q
+' CSDF-POST-MODE predicate
 @enduml
 `,
 			Trace:    []string{"p"},
@@ -107,7 +110,7 @@ B --> A : q
 		},
 		"a refusal no state makes because each diverges says so": {
 			Reading:  tracechk.ReadingMust,
-			Diagram:  "@startuml\nstate \"A\" as A\n[*] --> A\nA --> A : tau\n@enduml\n",
+			Diagram:  "@startuml\nstate \"A\" as A\n[*] --> A\nA --> A : tau\n' CSDF-POST-MODE predicate\n@enduml\n",
 			Refusals: []tracechk.Refusal{{After: 0, Events: []string{"x"}}},
 			Golden:   "diverging.md",
 		},
@@ -119,6 +122,7 @@ A : n ; n
 state "B" as B
 [*] --> A : $n' = 0
 A --> B : q ; $n = 0
+' CSDF-POST-MODE predicate
 @enduml
 `,
 			Refusals: []tracechk.Refusal{{After: 0, Events: []string{"q"}}},
@@ -137,6 +141,7 @@ C : n ; n
 A --> B : p ; $n = 0 ; @eq(n', n)
 A --> C : p ; ; @eq(n', n)
 C --> A : q ; ; @eq(n', n)
+' CSDF-POST-MODE predicate
 @enduml
 `,
 			Trace:    []string{"p"},
@@ -154,6 +159,7 @@ state "D" as D
 A --> B : p ; $n = 0
 A --> C : p
 C --> D : q
+' CSDF-POST-MODE predicate
 @enduml
 `,
 			Reading: tracechk.ReadingMay,
@@ -175,6 +181,7 @@ A --> C : p ; $n > 0 ; @eq(n', n)
 A --> D : p
 C --> A : q ; ; @eq(n', n)
 D --> A : q ; ; $n' = 1
+' CSDF-POST-MODE predicate
 @enduml
 `,
 			Reading:  tracechk.ReadingMay,
@@ -193,6 +200,7 @@ state "D" as D
 A --> B : p ; $n = 0
 A --> C : p
 C --> D : q
+' CSDF-POST-MODE predicate
 @enduml
 `,
 			Reading: tracechk.ReadingMay,
@@ -201,7 +209,7 @@ C --> D : q
 			Golden:  "absentrejected.md",
 		},
 		"expecting absence, a refusal the diagram cannot make is absent": {
-			Diagram:  "@startuml\nstate \"A\" as A\nstate \"B\" as B\n[*] --> A\nA --> B : p\nB --> A : q\n@enduml\n",
+			Diagram:  "@startuml\nstate \"A\" as A\nstate \"B\" as B\n[*] --> A\nA --> B : p\nB --> A : q\n' CSDF-POST-MODE predicate\n@enduml\n",
 			Reading:  tracechk.ReadingMay,
 			Expect:   tracechk.ExpectAbsent,
 			Trace:    []string{"p"},
@@ -223,6 +231,7 @@ A --> C : p ; $n > 0 ; @eq(n', n)
 A --> D : p
 C --> A : q ; ; @eq(n', n)
 D --> A : q ; ; $n' = 1
+' CSDF-POST-MODE predicate
 @enduml
 `,
 			Reading:  tracechk.ReadingMay,
@@ -244,6 +253,7 @@ state "F" as F
 A --> B : p ; $n = 1 ; @eq(n', n)
 A --> E : p ; ; @eq(n', n)
 E --> F : q ; $n > 5
+' CSDF-POST-MODE predicate
 @enduml
 `,
 			Reading:  tracechk.ReadingMay,
@@ -259,6 +269,7 @@ A : n ; n
 state "B" as B
 [*] --> A : $n' = 0
 A --> B : q ; $n = 0
+' CSDF-POST-MODE predicate
 @enduml
 `,
 			Reading:  tracechk.ReadingMay,
@@ -311,17 +322,17 @@ func TestWriteMarkdownSpellsWhatEachObligationReads(t *testing.T) {
 		Want    string
 	}{
 		"a sent field is the value the step holds, and no field of its own": {
-			Diagram: "@startuml\nstate \"a\" as a\na : n ; n\n[*] --> a : $n' = 0\na --> a : out!n ; ; @eq(n', n)\nnote as channels\n  channel out : n\nend note\n@enduml\n",
+			Diagram: "@startuml\nstate \"a\" as a\na : n ; n\n[*] --> a : $n' = 0\na --> a : out!n ; ; @eq(n', n)\nnote as channels\n  channel out : n\nend note\n' CSDF-POST-MODE predicate\n@enduml\n",
 			Trace:   []string{"out!n", "out!n"},
 			Want:    "Obligation: ∀ n@0 n@1. \"$_0 = 0\"(n@0) ∧ n@1 = n@0 → ∃ n'. n' = n@1",
 		},
 		"a received field is a value of its step": {
-			Diagram: "@startuml\nstate \"a\" as a\na : n ; n\n[*] --> a : $n' = 0\na --> a : in?k ; ; $n' = $k\nnote as channels\n  channel in : k\nend note\n@enduml\n",
+			Diagram: "@startuml\nstate \"a\" as a\na : n ; n\n[*] --> a : $n' = 0\na --> a : in?k ; ; $n' = $k\nnote as channels\n  channel in : k\nend note\n' CSDF-POST-MODE predicate\n@enduml\n",
 			Trace:   []string{"in?k", "in?k"},
 			Want:    "Obligation: ∀ n@0 n@1 k#1. \"$_0 = 0\"(n@0) ∧ \"$_0 = $_1\"(n@1, k#1) → ∃ k n'. \"$_0 = $_1\"(n', k)",
 		},
 		"a quantifier a disjunct follows is parenthesised": {
-			Diagram: "@startuml\nstate \"a\" as a\na : n ; n\nstate \"b\" as b\nb : n ; n\n[*] --> a : $n' = 0\na --> b : tau ; ; $n' = 1\na --> a : go ; ; $n' = 2\nb --> b : go ; ; @eq(n', n)\n@enduml\n",
+			Diagram: "@startuml\nstate \"a\" as a\na : n ; n\nstate \"b\" as b\nb : n ; n\n[*] --> a : $n' = 0\na --> b : tau ; ; $n' = 1\na --> a : go ; ; $n' = 2\nb --> b : go ; ; @eq(n', n)\n' CSDF-POST-MODE predicate\n@enduml\n",
 			Trace:   []string{"go"},
 			Want:    "Obligation: ∀ n@0. \"$_0 = 0\"(n@0) → (∃ n'. \"$_0 = 1\"(n')) ∨ ∃ n'. \"$_0 = 2\"(n')",
 		},

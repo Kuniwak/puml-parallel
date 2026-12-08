@@ -36,26 +36,26 @@ func TestNewParseOptionsFuncOK(t *testing.T) {
 			Expected: &Options{Common: tools.CommonOptionsVersion},
 		},
 		"no args means stdin (representative value)": {
-			Stdin: "@startuml\n@enduml\n",
+			Stdin: "@startuml\n' CSDF-POST-MODE predicate\n@enduml\n",
 			Args:  []string{},
 			Expected: &Options{
 				Common: tools.NewCommonOptionsDefault(),
-				Bytes:  []byte("@startuml\n@enduml\n"),
+				Bytes:  []byte("@startuml\n' CSDF-POST-MODE predicate\n@enduml\n"),
 			},
 		},
 		"dash means stdin (representative value)": {
-			Stdin: "@startuml\n@enduml\n",
+			Stdin: "@startuml\n' CSDF-POST-MODE predicate\n@enduml\n",
 			Args:  []string{"-"},
 			Expected: &Options{
 				Common: tools.NewCommonOptionsDefault(),
-				Bytes:  []byte("@startuml\n@enduml\n"),
+				Bytes:  []byte("@startuml\n' CSDF-POST-MODE predicate\n@enduml\n"),
 			},
 		},
 		"file argument (representative value)": {
 			Args: []string{filepath.Join("testdata", "a.puml")},
 			Expected: &Options{
 				Common: tools.NewCommonOptionsDefault(),
-				Bytes:  []byte("@startuml\n@enduml\n"),
+				Bytes:  []byte("@startuml\n' CSDF-POST-MODE predicate\n@enduml\n"),
 			},
 		},
 	}

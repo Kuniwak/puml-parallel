@@ -42,6 +42,7 @@ busy --> idle : done
 idle --> idle : tick
 idle --> idle : tock\nand more
 busy --> [*]
+' CSDF-POST-MODE predicate
 @enduml
 `
 
@@ -99,13 +100,13 @@ func TestLayoutWritesAStateVariableAsOne(t *testing.T) {
 }
 
 func TestLayoutGoesAsTheDiagramSaysOrAsToldAndRecordsTheWay(t *testing.T) {
-	const lr = "@startuml\nleft to right direction\n[*] --> a\na --> b\n@enduml\n"
+	const lr = "@startuml\nleft to right direction\n[*] --> a\na --> b\n' CSDF-POST-MODE predicate\n@enduml\n"
 	tests := map[string]struct {
 		src  string
 		opts layout.Options
 		want state.Direction
 	}{
-		"top to bottom by default": {src: "@startuml\n[*] --> a\na --> b\n@enduml\n", want: state.TopToBottom},
+		"top to bottom by default": {src: "@startuml\n[*] --> a\na --> b\n' CSDF-POST-MODE predicate\n@enduml\n", want: state.TopToBottom},
 		"as the diagram says":      {src: lr, want: state.LeftToRight},
 		"as told, top to bottom":   {src: lr, opts: layout.Options{Direction: state.TopToBottom}, want: state.TopToBottom},
 		"as told, left to right":   {src: lr, opts: layout.Options{Direction: state.LeftToRight}, want: state.LeftToRight},
@@ -151,7 +152,7 @@ note as channels
 end note
 @enduml
 `
-	user := "@startuml\nstate \"None\" as none\n[*] --> none\nnone --> none : JOIN\n@enduml\n"
+	user := "@startuml\nstate \"None\" as none\n[*] --> none\nnone --> none : JOIN\n' CSDF-POST-MODE predicate\n@enduml\n"
 	for _, dir := range []state.Direction{state.TopToBottom, state.LeftToRight} {
 		t.Run(string(dir), func(t *testing.T) {
 			doc := layout.Layout(parse(t, src, state.MapIncluder(map[string]string{"USER.puml": user})), layout.Options{Direction: dir})
@@ -229,7 +230,7 @@ func TestLayoutPutsANoteAttachedToNothingOnItsSideOfTheDiagram(t *testing.T) {
 }
 
 func TestLayoutDrawsTheTitleAboveAll(t *testing.T) {
-	doc := layout.Layout(parse(t, "@startuml\ntitle T\n[*] --> a\n@enduml\n", state.NoIncluder), layout.Options{})
+	doc := layout.Layout(parse(t, "@startuml\ntitle T\n[*] --> a\n' CSDF-POST-MODE predicate\n@enduml\n", state.NoIncluder), layout.Options{})
 	titles := doc.GroupsOf(svgclass.Title)
 	if len(titles) != 1 || titles[0].Text() != "T" {
 		t.Fatalf("titles %v", titles)
@@ -245,7 +246,7 @@ func TestLayoutDrawsTheTitleAboveAll(t *testing.T) {
 // state, whichever state the diagram writes first: the cycles are broken
 // from the start, so the state it leads to comes first.
 func TestLayoutPutsTheStartFirst(t *testing.T) {
-	src := "@startuml\nstate \"B\" as b\nstate \"A\" as a\n[*] --> a\na --> b : x\nb --> a : y\n@enduml\n"
+	src := "@startuml\nstate \"B\" as b\nstate \"A\" as a\n[*] --> a\na --> b : x\nb --> a : y\n' CSDF-POST-MODE predicate\n@enduml\n"
 	for _, dir := range []state.Direction{state.TopToBottom, state.LeftToRight} {
 		t.Run(string(dir), func(t *testing.T) {
 			doc := layout.Layout(parse(t, src, state.NoIncluder), layout.Options{Direction: dir})
@@ -267,7 +268,7 @@ func TestLayoutPutsTheStartFirst(t *testing.T) {
 // the ranks go down, as a small ear on the right of its state, level with
 // the first line of its own label, the state as tall as its labels.
 func TestLayoutDrawsASelfLoopAsAnEarBesideItsLabel(t *testing.T) {
-	src := "@startuml\n[*] --> s\ns --> s : a\\nmore\\nand more\ns --> s : b\\nmore\\nand more\ns --> s : c\n@enduml\n"
+	src := "@startuml\n[*] --> s\ns --> s : a\\nmore\\nand more\ns --> s : b\\nmore\\nand more\ns --> s : c\n' CSDF-POST-MODE predicate\n@enduml\n"
 	doc := layout.Layout(parse(t, src, state.NoIncluder), layout.Options{})
 	s := stateNamed(t, doc, "s").Box
 	right := s.X + s.W
@@ -315,6 +316,7 @@ waiting --> succeeded : Event: successReply
 waiting --> failed : Event: failureReply
 succeeded --> idle : Event: showSuccess
 failed --> idle : Event: showFailure
+' CSDF-POST-MODE predicate
 @enduml
 `
 	doc := layout.Layout(parse(t, src, state.NoIncluder), layout.Options{})
@@ -343,6 +345,7 @@ func TestLayoutKeepsEachLineOfALabelNextToItsLine(t *testing.T) {
 a --> b : a long first line\lx\lyy\l
 a --> c : another long first line\lz\l
 a --> d : a third long first line\lw\l
+' CSDF-POST-MODE predicate
 @enduml
 `
 	for _, dir := range []state.Direction{state.TopToBottom, state.LeftToRight} {
@@ -368,6 +371,7 @@ outer --> [*]
 note right of outer
   a note
 end note
+' CSDF-POST-MODE predicate
 @enduml
 `
 	doc := layout.Layout(parse(t, src, state.NoIncluder), layout.Options{})
@@ -392,7 +396,7 @@ end note
 }
 
 func TestLayoutWritesTheGroupsInTheOrderOfTheirClasses(t *testing.T) {
-	src := "@startuml\ntitle T\nstate \"O\" as o {\n  [*] --> x\n}\n[*] --> o\no --> [*] : done\nnote right of o : n\n@enduml\n"
+	src := "@startuml\ntitle T\nstate \"O\" as o {\n  [*] --> x\n}\n[*] --> o\no --> [*] : done\nnote right of o : n\n' CSDF-POST-MODE predicate\n@enduml\n"
 
 	doc := layout.Layout(parse(t, src, state.NoIncluder), layout.Options{})
 
@@ -416,7 +420,7 @@ var sourcesIncluding = map[string]struct {
 	read []layout.Included
 }{
 	"no !include": {
-		src: "@startuml\n[*] --> a\na --> b\n@enduml\n",
+		src: "@startuml\n[*] --> a\na --> b\n' CSDF-POST-MODE predicate\n@enduml\n",
 	},
 	"an !include of the diagram": {
 		src:  "@startuml\n[*] --> a\na --> b\n!include more.puml\n@enduml\n",

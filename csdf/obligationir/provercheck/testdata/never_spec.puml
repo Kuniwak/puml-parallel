@@ -2,4 +2,5 @@
 ' Never does anything.
 state "s" as s
 [*] --> s
+' CSDF-POST-MODE predicate
 @enduml

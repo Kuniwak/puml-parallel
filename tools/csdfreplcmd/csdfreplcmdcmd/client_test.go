@@ -26,6 +26,7 @@ s0 --> s1 : insert?coin ; $count >= 0 ; $result' is done
 note as channels
   channel insert : coin
 end note
+' CSDF-POST-MODE predicate
 @enduml
 `
 
@@ -336,7 +337,7 @@ func TestEndEndsTheRunAtAnEndEdge(t *testing.T) {
 	// Setup
 	sock := startDaemon(t)
 	path := filepath.Join(t.TempDir(), "ending.puml")
-	if err := os.WriteFile(path, []byte("@startuml\nstate \"Idle\" as s0\n[*] --> s0\ns0 --> [*]\n@enduml\n"), 0o600); err != nil {
+	if err := os.WriteFile(path, []byte("@startuml\nstate \"Idle\" as s0\n[*] --> s0\ns0 --> [*]\n' CSDF-POST-MODE predicate\n@enduml\n"), 0o600); err != nil {
 		t.Fatalf("Setup: %v", err)
 	}
 	if code, _, stderr := run(t, sock, "session", "new", path); code != 0 {

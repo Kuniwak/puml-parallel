@@ -23,8 +23,8 @@ func TestNewParseOptionsFuncOK(t *testing.T) {
 
 	spec := filepath.Join("testdata", "spec.puml")
 	impl := filepath.Join("testdata", "impl.puml")
-	specBytes := []byte("@startuml\nstate \"s0\" as s0\n[*] --> s0\ns0 --> s0 : a\n@enduml\n")
-	implBytes := []byte("@startuml\nstate \"t0\" as t0\n[*] --> t0\nt0 --> t0 : a\n@enduml\n")
+	specBytes := []byte("@startuml\nstate \"s0\" as s0\n[*] --> s0\ns0 --> s0 : a\n' CSDF-POST-MODE predicate\n@enduml\n")
+	implBytes := []byte("@startuml\nstate \"t0\" as t0\n[*] --> t0\nt0 --> t0 : a\n' CSDF-POST-MODE predicate\n@enduml\n")
 
 	testCases := map[string]testCase{
 		"-h (representative value)": {
@@ -126,13 +126,13 @@ func TestNewParseOptionsFuncOK(t *testing.T) {
 			},
 		},
 		"dash means stdin (representative value)": {
-			Stdin: "@startuml\n@enduml\n",
+			Stdin: "@startuml\n' CSDF-POST-MODE predicate\n@enduml\n",
 			Args:  []string{"-m", "t", "-", impl},
 			Expected: &Options{
 				Common: tools.NewCommonOptionsDefault(),
 				Mode:   obligationir.IRRefinementModeTrace,
 				Target: target.NameIRJSON,
-				Spec:   []byte("@startuml\n@enduml\n"),
+				Spec:   []byte("@startuml\n' CSDF-POST-MODE predicate\n@enduml\n"),
 				Impl:   implBytes,
 			},
 		},

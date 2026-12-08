@@ -10,7 +10,7 @@ import (
 	"github.com/google/go-cmp/cmp"
 )
 
-const drawn = "@startuml\n[*] --> a\na --> b : x\n@enduml\n"
+const drawn = "@startuml\n[*] --> a\na --> b : x\n' CSDF-POST-MODE predicate\n@enduml\n"
 
 // found is a row told by its rule, its lines, its file and its severity.
 type found struct {
@@ -30,22 +30,22 @@ func TestCheckTellsEachDifferenceByItsRuleAtItsLine(t *testing.T) {
 			want: nil,
 		},
 		"a state added to the source": {
-			src:  "@startuml\n[*] --> a\na --> b : x\nstate c\n@enduml\n",
+			src:  "@startuml\n[*] --> a\na --> b : x\nstate c\n' CSDF-POST-MODE predicate\n@enduml\n",
 			want: []found{{Rule: StateNotDrawn, Start: 4, End: 4, File: "d.puml", Severity: lintreport.SeverityError}},
 		},
 		"an edge added to the source": {
-			src:  "@startuml\n[*] --> a\na --> b : x\nb --> a\n@enduml\n",
+			src:  "@startuml\n[*] --> a\na --> b : x\nb --> a\n' CSDF-POST-MODE predicate\n@enduml\n",
 			want: []found{{Rule: EdgeNotDrawn, Start: 4, End: 4, File: "d.puml", Severity: lintreport.SeverityError}},
 		},
 		"a state and its edge removed from the source": {
-			src: "@startuml\n[*] --> a\n@enduml\n",
+			src: "@startuml\n[*] --> a\n' CSDF-POST-MODE predicate\n@enduml\n",
 			want: []found{
 				{Rule: StateNotInSource, Start: 3, End: 3, File: "d.puml", Severity: lintreport.SeverityError},
 				{Rule: EdgeNotInSource, Start: 3, End: 3, File: "d.puml", Severity: lintreport.SeverityError},
 			},
 		},
 		"an edge relabelled in the source": {
-			src:  "@startuml\n[*] --> a\na --> b : y\n@enduml\n",
+			src:  "@startuml\n[*] --> a\na --> b : y\n' CSDF-POST-MODE predicate\n@enduml\n",
 			want: []found{{Rule: EdgeLabelOutdated, Start: 3, End: 3, File: "d.puml", Severity: lintreport.SeverityError}},
 		},
 	}

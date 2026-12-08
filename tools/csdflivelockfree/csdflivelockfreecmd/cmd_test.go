@@ -58,11 +58,11 @@ func TestNewMainFuncTellsAStructuralCandidate(t *testing.T) {
 			Want: false,
 		},
 		"a tau self-loop whose guard is false is still a candidate, and exits 0": {
-			Stdin: "@startuml\n' CSDF-LANGUAGE go 2\nstate \"a\" as a\na : n ; n\n[*] --> a : csdfbuiltin.Eq($n', $n')\na --> a : tau ; csdfbuiltin.Ne($n, $n) ; csdfbuiltin.Eq($n', $n)\n@enduml\n",
+			Stdin: "@startuml\n' CSDF-LANGUAGE go 2\nstate \"a\" as a\na : n ; n\n[*] --> a : csdfbuiltin.Eq($n', $n')\na --> a : tau ; csdfbuiltin.Ne($n, $n) ; csdfbuiltin.Eq($n', $n)\n' CSDF-POST-MODE predicate\n@enduml\n",
 			Want:  false,
 		},
 		"standard input is a file": {
-			Stdin: "@startuml\nstate \"s0\" as s0\nstate \"s1\" as s1\n[*] --> s0\ns0 --> s1 : a\n@enduml\n",
+			Stdin: "@startuml\nstate \"s0\" as s0\nstate \"s1\" as s1\n[*] --> s0\ns0 --> s1 : a\n' CSDF-POST-MODE predicate\n@enduml\n",
 			Want:  true,
 		},
 	}
@@ -193,7 +193,7 @@ func TestNewMainFuncReadsTheProversMarkersAsTheBuiltins(t *testing.T) {
 func TestNewMainFuncRefusesAMarkerTheProofGlueCannotLift(t *testing.T) {
 	// Setup
 	pythontest.Require(t)
-	stdin := "@startuml\n' CSDF-LANGUAGE isabelle 2\nstate \"a\" as a\na : n ; n\n[*] --> a : csdf_nothing $n'\n@enduml\n"
+	stdin := "@startuml\n' CSDF-LANGUAGE isabelle 2\nstate \"a\" as a\na : n ; n\n[*] --> a : csdf_nothing $n'\n' CSDF-POST-MODE predicate\n@enduml\n"
 
 	// Execute
 	exitStatus, spy := run(stdin, []string{"-target", "isabelle", "-o", t.TempDir(), "-prover-module", "csdfbmc.prover_glue isabelle"})

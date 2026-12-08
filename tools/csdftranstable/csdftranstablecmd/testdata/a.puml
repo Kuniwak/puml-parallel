@@ -8,4 +8,5 @@ b --> a : reset
 note as channels
   channel insert : coin
 end note
+' CSDF-POST-MODE predicate
 @enduml

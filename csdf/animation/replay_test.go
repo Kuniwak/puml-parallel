@@ -14,6 +14,7 @@ state "stopped" as b
 [*] --> a : $n' = 2
 a --> a : dec ; $n > 0 ; $n' = $n - 1
 a --> b : stop ; $n = 0
+' CSDF-POST-MODE predicate
 @enduml
 `
 
@@ -61,6 +62,7 @@ s : n ; n
 [*] --> s : $n' = 0
 s --> s : tick ; $n = 0 ; $n' = 1
 s --> s : tick ; $n = 0 ; $n' = 2
+' CSDF-POST-MODE predicate
 @enduml
 `
 	sess := newSession(t, source)

@@ -24,18 +24,18 @@ func TestSelfTransitionRepeatableRule(t *testing.T) {
 		Want   []lint.Finding
 	}{
 		"an observable self-transition (representative value)": {
-			Source: "@startuml\nstate \"s0\" as s0\n[*] --> s0\ns0 --> s0 : a\n@enduml\n",
+			Source: "@startuml\nstate \"s0\" as s0\n[*] --> s0\ns0 --> s0 : a\n' CSDF-POST-MODE predicate\n@enduml\n",
 			Want:   []lint.Finding{repeatable(4, "a")},
 		},
 		"a guarded self-transition is reported whatever its guard (representative value)": {
-			Source: "@startuml\nstate \"s0\" as s0\n[*] --> s0\ns0 --> s0 : a ; the door is open\n@enduml\n",
+			Source: "@startuml\nstate \"s0\" as s0\n[*] --> s0\ns0 --> s0 : a ; the door is open\n' CSDF-POST-MODE predicate\n@enduml\n",
 			Want:   []lint.Finding{repeatable(4, "a")},
 		},
 		"a tau self-transition (lower boundary value)": {
-			Source: "@startuml\nstate \"s0\" as s0\n[*] --> s0\ns0 --> s0 : tau\n@enduml\n",
+			Source: "@startuml\nstate \"s0\" as s0\n[*] --> s0\ns0 --> s0 : tau\n' CSDF-POST-MODE predicate\n@enduml\n",
 		},
 		"an edge to another state (lower boundary value)": {
-			Source: "@startuml\nstate \"s0\" as s0\nstate \"s1\" as s1\n[*] --> s0\ns0 --> s1 : a\n@enduml\n",
+			Source: "@startuml\nstate \"s0\" as s0\nstate \"s1\" as s1\n[*] --> s0\ns0 --> s1 : a\n' CSDF-POST-MODE predicate\n@enduml\n",
 		},
 	}
 	for name, tc := range testCases {

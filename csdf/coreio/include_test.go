@@ -45,7 +45,7 @@ func under(dir string, include coreio.Include) coreio.Include {
 func TestResolveIncludes(t *testing.T) {
 	sources := map[string]string{
 		"local/A.puml":     "@startuml A\n!include sub/B.puml\n@enduml\n",
-		"local/sub/B.puml": "@startuml B\n@enduml\n",
+		"local/sub/B.puml": "@startuml B\n' CSDF-POST-MODE predicate\n@enduml\n",
 	}
 	cases := map[string]struct {
 		source   string
@@ -160,7 +160,7 @@ func TestResolveIncludesLeavesTheTreeGivenAsItIs(t *testing.T) {
 	}
 
 	// Execute
-	if _, err := step2test.ResolveIncludes(tree, coreio.SourcesIncluder(map[string]string{"A.puml": "@startuml A\n@enduml\n"})); err != nil {
+	if _, err := step2test.ResolveIncludes(tree, coreio.SourcesIncluder(map[string]string{"A.puml": "@startuml A\n' CSDF-POST-MODE predicate\n@enduml\n"})); err != nil {
 		t.Fatal(err)
 	}
 
@@ -209,7 +209,7 @@ func TestResolveIncludesRefuses(t *testing.T) {
 			wantShown: "a cycle of !include: A.puml, sub/B.puml, A.puml",
 		},
 		"a file that does not parse, naming it": {
-			sources:   map[string]string{"A.puml": "@startuml A\n[*] -->\n@enduml\n"},
+			sources:   map[string]string{"A.puml": "@startuml A\n[*] -->\n' CSDF-POST-MODE predicate\n@enduml\n"},
 			wantLine:  2,
 			wantArg:   "A.puml",
 			wantShown: "line 2: !include A.puml: A.puml: ",

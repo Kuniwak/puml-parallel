@@ -10,4 +10,5 @@ B --> C : q
 note as channels
   channel c : T
 end note
+' CSDF-POST-MODE predicate
 @enduml

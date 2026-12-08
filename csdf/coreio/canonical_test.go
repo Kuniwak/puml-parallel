@@ -87,6 +87,7 @@ state "b" as b
 [*] --> a
 a --> b : y
 b --> a : x
+' CSDF-POST-MODE predicate
 @enduml
 `,
 		},

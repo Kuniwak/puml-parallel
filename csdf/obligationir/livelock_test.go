@@ -20,19 +20,19 @@ func TestBuildLivelockFreeTellsAReachableTauCycle(t *testing.T) {
 
 	testCases := map[string]testCase{
 		"a tau self-loop at the start": {
-			Source: "@startuml\nstate \"a\" as a\nstate \"b\" as b\nstate \"c\" as c\n[*] --> a\na --> a : tau\n@enduml\n",
+			Source: "@startuml\nstate \"a\" as a\nstate \"b\" as b\nstate \"c\" as c\n[*] --> a\na --> a : tau\n' CSDF-POST-MODE predicate\n@enduml\n",
 			Want:   false,
 		},
 		"a tau cycle of two states after a visible edge": {
-			Source: "@startuml\nstate \"a\" as a\nstate \"b\" as b\nstate \"c\" as c\n[*] --> a\na --> b : go\nb --> c : tau\nc --> b : tau\n@enduml\n",
+			Source: "@startuml\nstate \"a\" as a\nstate \"b\" as b\nstate \"c\" as c\n[*] --> a\na --> b : go\nb --> c : tau\nc --> b : tau\n' CSDF-POST-MODE predicate\n@enduml\n",
 			Want:   false,
 		},
 		"a tau cycle no edge reaches": {
-			Source: "@startuml\nstate \"a\" as a\nstate \"b\" as b\nstate \"c\" as c\n[*] --> a\nb --> b : tau\n@enduml\n",
+			Source: "@startuml\nstate \"a\" as a\nstate \"b\" as b\nstate \"c\" as c\n[*] --> a\nb --> b : tau\n' CSDF-POST-MODE predicate\n@enduml\n",
 			Want:   true,
 		},
 		"a cycle that is not all tau": {
-			Source: "@startuml\nstate \"a\" as a\nstate \"b\" as b\nstate \"c\" as c\n[*] --> a\na --> b : tau\nb --> a : go\n@enduml\n",
+			Source: "@startuml\nstate \"a\" as a\nstate \"b\" as b\nstate \"c\" as c\n[*] --> a\na --> b : tau\nb --> a : go\n' CSDF-POST-MODE predicate\n@enduml\n",
 			Want:   true,
 		},
 	}
@@ -78,7 +78,7 @@ func TestBuildLivelockFreeRefusesAStartPostReadingBeforeTheStart(t *testing.T) {
 
 func TestFormulaLivelockFreeReadsBackFromJSON(t *testing.T) {
 	// Setup
-	d, err := step2test.Read("@startuml\nstate \"a\" as a\na : n ; n\n[*] --> a : $n' = 10\na --> a : tau ; @exists(k : K) ($k < $n) ; $n' = $n - 1\n@enduml\n")
+	d, err := step2test.Read("@startuml\nstate \"a\" as a\na : n ; n\n[*] --> a : $n' = 10\na --> a : tau ; @exists(k : K) ($k < $n) ; $n' = $n - 1\n' CSDF-POST-MODE predicate\n@enduml\n")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -106,7 +106,7 @@ func TestFormulaLivelockFreeReadsBackFromJSON(t *testing.T) {
 
 func TestBuildLivelockFreeCarriesTheDeclaredTypes(t *testing.T) {
 	// Setup
-	d, err := step2test.Read("@startuml\nstate \"a\" as a\na : n ; Count\n[*] --> a : @eq(n', 0)\na --> a : put?k ; ; @eq(n', k)\nnote as channels\n  channel put : Count\nend note\n@enduml\n")
+	d, err := step2test.Read("@startuml\nstate \"a\" as a\na : n ; Count\n[*] --> a : @eq(n', 0)\na --> a : put?k ; ; @eq(n', k)\nnote as channels\n  channel put : Count\nend note\n' CSDF-POST-MODE predicate\n@enduml\n")
 	if err != nil {
 		t.Fatal(err)
 	}

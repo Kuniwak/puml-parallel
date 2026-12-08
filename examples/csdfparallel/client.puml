@@ -41,4 +41,5 @@ note as channels
   channel userInput
   channel returnText
 end note
+' CSDF-POST-MODE predicate
 @enduml

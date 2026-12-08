@@ -5,6 +5,7 @@ package rewrite
 
 import (
 	"fmt"
+	"regexp"
 	"slices"
 	"strings"
 
@@ -26,9 +27,9 @@ import (
 // lifted in the recorded version (rendering.Reader).
 // The directive ' CSDF-LANGUAGE is added after @startuml, or its version
 // raised, when the result holds a marker; ' CSDF-POST-MODE predicate is
-// added after it, or after @startuml, when the diagram records no post
-// mode, which would read it as next-state functions
-// (docs/NEXT_STATE_FUNCTIONS.md, Consequences). Everything else, lines and
+// added before @enduml, as a tool writing a CSDF writes it, when the
+// diagram records no post mode, which would read it as next-state
+// functions (docs/NEXT_STATE_FUNCTIONS.md, Consequences). Everything else, lines and
 // comments, stays as written, so the rewrite of a rewrite is itself.
 //
 // A diagram recording another language, or a version not among reads, is
@@ -79,15 +80,7 @@ func Rewrite(source string, g rendering.Glue, reads []string) (string, error) {
 		}
 	}
 	if !recordsPostMode(tree.Body) {
-		anchor := tree.Line
-		if recorded != nil {
-			anchor = recorded.Line
-		}
-		e, err := lineAfter(source, anchor, "' CSDF-POST-MODE "+csdf.PostModePredicate)
-		if err != nil {
-			return "", err
-		}
-		edits = append(edits, e)
+		edits = append(edits, lineBeforeEnd(source, "' CSDF-POST-MODE "+core.PostModePredicate.String()))
 	}
 	switch {
 	case migrating:
@@ -108,8 +101,7 @@ func Rewrite(source string, g rendering.Glue, reads []string) (string, error) {
 		}
 		edits = append(edits, e)
 	}
-	// Of two lines added after one, the one added last comes first.
-	slices.SortStableFunc(edits, func(a, b edit) int { return b.start - a.start })
+	slices.SortFunc(edits, func(a, b edit) int { return b.start - a.start })
 	out := source
 	for _, e := range edits {
 		out = out[:e.start] + e.text + out[e.end:]
@@ -120,6 +112,23 @@ func Rewrite(source string, g rendering.Glue, reads []string) (string, error) {
 // recordsPostMode says whether body records a post mode.
 func recordsPostMode(body []cst.Element) bool {
 	return len(cst.ElementsOf[*cst.PostModeSyntax](body)) > 0
+}
+
+// endLine matches the @enduml line.
+var endLine = regexp.MustCompile(`(?m)^[ \t]*@enduml`)
+
+// lineBeforeEnd is the edit adding text as a line before the last @enduml
+// of source, ending it as that line ends, so that no line moves for it.
+func lineBeforeEnd(source string, text string) edit {
+	at := len(source)
+	if ms := endLine.FindAllStringIndex(source, -1); len(ms) > 0 {
+		at = ms[len(ms)-1][0]
+	}
+	newline := "\n"
+	if end := lineEnd(source, at); end > 0 && source[end-1] == '\r' {
+		newline = "\r\n"
+	}
+	return edit{start: at, end: at, text: text + newline}
 }
 
 // lineAfter is the edit adding text as a line after the line line of

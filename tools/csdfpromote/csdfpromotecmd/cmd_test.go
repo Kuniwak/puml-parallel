@@ -182,7 +182,7 @@ func TestNewMainFunc(t *testing.T) {
 		},
 		"a bound hole read after the step inside its exists is refused with exit 2": {
 			args:            []string{"-evaluator-go"},
-			stdin:           "@startuml\n' CSDF-LANGUAGE go 2\nstate \"A\" as a\na : n ; Nat\n[*] --> a : csdfbuiltin.Exists(\"Nat\", ?k, csdfbuiltin.Eq($n', ?k'))\n@enduml\n",
+			stdin:           "@startuml\n' CSDF-LANGUAGE go 2\nstate \"A\" as a\na : n ; Nat\n[*] --> a : csdfbuiltin.Exists(\"Nat\", ?k, csdfbuiltin.Eq($n', ?k'))\n' CSDF-POST-MODE predicate\n@enduml\n",
 			wantExit:        2,
 			wantStdoutEmpty: true,
 			wantStderr:      "?k' is bound by an exists, which has no value after the step",
@@ -276,7 +276,7 @@ end note
 			wantStderr:      "want the diagram (PlantUML or PNG), not JSON",
 		},
 		"a diagram with more than one representation is refused": {
-			stdin:           "@startuml\nstate \"S\" as s0\n[*] --> s0 : $x == 1\\n$x == 1\n@enduml\n",
+			stdin:           "@startuml\nstate \"S\" as s0\n[*] --> s0 : $x == 1\\n$x == 1\n' CSDF-POST-MODE predicate\n@enduml\n",
 			wantExit:        1,
 			wantStdoutEmpty: true,
 			wantStderr:      "representation",
@@ -298,6 +298,7 @@ note as channels
   channel stop : Count
 end note
 ' CSDF-LANGUAGE go 2
+' CSDF-POST-MODE predicate
 @enduml
 `,
 			base:       "../../../examples/csdfparallel",
@@ -314,6 +315,7 @@ note as channels
   channel start : Job
 end note
 ' CSDF-LANGUAGE go 2
+' CSDF-POST-MODE predicate
 @enduml
 `,
 			base:       "../../../examples/csdfparallel",
@@ -443,7 +445,6 @@ end note
 		"an input function a tool wrote is read back": {
 			args: []string{"-format", "json"},
 			stdin: `@startuml
-' CSDF-POST-MODE predicate
 state "Idle" as idle
 idle : n ; Count
 state "Busy" as busy
@@ -454,6 +455,7 @@ note as channels
   channel start : Job
 end note
 ' CSDF-LANGUAGE go 2
+' CSDF-POST-MODE predicate
 @enduml
 `,
 			base:       "../../../examples/csdfparallel",
@@ -486,6 +488,7 @@ state "Idle" as idle
 idle : n ; Count
 [*] --> idle : csdfbuiltin.Eq($n', csdfbuiltin.Int(0))
 ' CSDF-LANGUAGE go 2
+' CSDF-POST-MODE predicate
 @enduml
 `,
 			base:       "../../../examples/csdfparallel",
@@ -498,6 +501,7 @@ state "Idle" as idle
 idle : n ; Count
 [*] --> idle : csdfbuiltin.Exists("Count", ?k, csdfbuiltin.Eq($n', ?k))
 ' CSDF-LANGUAGE go 2
+' CSDF-POST-MODE predicate
 @enduml
 `,
 			base:       "../../../examples/csdfparallel",
@@ -521,6 +525,7 @@ idle : n ; Count
 state "Idle" as idle
 idle : n ; Count
 [*] --> idle : csdfbuiltin.eq($n', 0)
+' CSDF-POST-MODE predicate
 @enduml
 `,
 			base:            "../../../examples/csdfparallel",

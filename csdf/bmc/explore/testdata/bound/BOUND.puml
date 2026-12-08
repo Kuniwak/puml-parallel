@@ -16,4 +16,5 @@ a --> b : c?x ; $x > 0 ∧ csdfbuiltin.eq($x, $n)
 note as channels
   channel c : Small
 end note
+' CSDF-POST-MODE predicate
 @enduml

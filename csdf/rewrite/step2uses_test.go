@@ -13,7 +13,7 @@ func TestStep2UsesAreTheBuiltinsAndEscapesOfEveryClause(t *testing.T) {
 		want   []step2Use
 	}{
 		"no clause holds the @ syntax (lower boundary value)": {
-			source: "@startuml\nstate \"A\" as a\n[*] --> a : $n' == 0\n@enduml\n",
+			source: "@startuml\nstate \"A\" as a\n[*] --> a : $n' == 0\n' CSDF-POST-MODE predicate\n@enduml\n",
 			want:   nil,
 		},
 		"a builtin in a ∃ body, an escape and a builtin in a state's body (representative value)": {
@@ -27,6 +27,7 @@ a --> a : e ; $x \@ 1 ; @exists(m : N) (@in(m, s))
 state "done" as a_done
 a --> a_done : tau ; @at(a, A)
 a_done --> [*]
+' CSDF-POST-MODE predicate
 @enduml
 `,
 			want: []step2Use{
@@ -38,11 +39,11 @@ a_done --> [*]
 			},
 		},
 		"an escape of @ starting a conjunct, which the grammar of step 2 requires (boundary value)": {
-			source: "@startuml\nstate \"A\" as a\n[*] --> a : \\@x ∧ $y == 1 ∧ \\@z\n@enduml\n",
+			source: "@startuml\nstate \"A\" as a\n[*] --> a : \\@x ∧ $y == 1 ∧ \\@z\n' CSDF-POST-MODE predicate\n@enduml\n",
 			want:   []step2Use{{Line: 3, Construct: `\@`}},
 		},
 		"an escaped backslash before an @ that is text is no escape of @ (boundary value)": {
-			source: "@startuml\nstate \"A\" as a\n[*] --> a : $x == \"\\\\\" ∧ $y == '@'\n@enduml\n",
+			source: "@startuml\nstate \"A\" as a\n[*] --> a : $x == \"\\\\\" ∧ $y == '@'\n' CSDF-POST-MODE predicate\n@enduml\n",
 			want:   nil,
 		},
 	}

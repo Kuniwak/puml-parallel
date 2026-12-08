@@ -16,6 +16,7 @@ state "idle" as idle
 idle : n ; N
 [*] --> idle : $n' == 0
 idle --> idle : tick ; ; csdfbuiltin.Eq($n', $n)
+' CSDF-POST-MODE predicate
 @enduml
 `
 
@@ -74,6 +75,7 @@ state "active" as memActive
 memActive : n ; Nat
 [*] --> memNone
 memNone --> memActive : OPEN ; ; $n' は 0
+' CSDF-POST-MODE predicate
 @enduml
 `
 

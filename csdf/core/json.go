@@ -34,7 +34,7 @@ type DiagramDoc struct {
 	Version int `json:"version"`
 	// PostMode is how the diagram's posts read, predicate or
 	// next-state-func, always written (Diagram.PostMode).
-	PostMode PostMode            `json:"post_mode"`
+	PostMode string              `json:"post_mode"`
 	Name     string              `json:"name"`
 	States   []string            `json:"states"`
 	Labels   map[string]string   `json:"labels"`
@@ -615,7 +615,7 @@ func diagramDocOf(d *Diagram) (DiagramDoc, error) {
 		return DiagramDoc{}, err
 	}
 	doc := DiagramDoc{
-		Version: DiagramJSONVersion, PostMode: d.PostMode.Resolved(), Name: d.Name, States: append([]string{}, d.States...),
+		Version: DiagramJSONVersion, PostMode: d.PostMode.String(), Name: d.Name, States: append([]string{}, d.States...),
 		Labels: map[string]string{}, Vars: map[string][]VarDoc{}, Channels: map[string][]string{},
 		Init: d.Init, InitLine: d.InitLine,
 		Edges: []EdgeDoc{}, Ends: []EndDoc{}, Assumes: []AssumptionDoc{}, Families: []FamilyDoc{},
@@ -690,10 +690,11 @@ func (doc DiagramDoc) diagram() (*Diagram, error) {
 	if doc.Version != DiagramJSONVersion {
 		return nil, fmt.Errorf("version %d, but this reads version %d", doc.Version, DiagramJSONVersion)
 	}
-	if doc.PostMode != PostModePredicate && doc.PostMode != PostModeNextStateFunc {
-		return nil, fmt.Errorf("the post mode %q is neither %s nor %s", doc.PostMode, PostModePredicate, PostModeNextStateFunc)
+	mode, err := ParsePostMode(doc.PostMode)
+	if err != nil {
+		return nil, err
 	}
-	d := &Diagram{PostMode: doc.PostMode, Name: doc.Name, States: append([]string{}, doc.States...), Vars: map[string][]string{},
+	d := &Diagram{PostMode: mode, Name: doc.Name, States: append([]string{}, doc.States...), Vars: map[string][]string{},
 		Init: doc.Init, InitLine: doc.InitLine, Language: doc.Language, Annotations: compacted(doc.Annotations)}
 	if len(doc.Labels) > 0 {
 		d.Labels = make(map[string]string, len(doc.Labels))
@@ -724,7 +725,6 @@ func (doc DiagramDoc) diagram() (*Diagram, error) {
 		}
 		d.Channels[c] = fields
 	}
-	var err error
 	if d.InitPost, err = formulaOfDocs(doc.InitPost); err != nil {
 		return nil, fmt.Errorf("the start edge: %w", err)
 	}

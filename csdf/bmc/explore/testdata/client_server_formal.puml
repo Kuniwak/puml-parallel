@@ -89,4 +89,5 @@ c2_s3 --> c3_s5 : toolsCallReq ; $tools != set() ; csdfbuiltin.eq($server', $ser
 c1_s4 --> c2_s4 : inputPrompt ; ; csdfbuiltin.eq($server', $server) ∧ csdfbuiltin.eq($tools', $tools) ∧ csdfbuiltin.eq($state', $state)
 c3_s5 --> c2_s3 : toolsCallRes ; $tools != set() ; csdfbuiltin.eq($server', $server) ∧ csdfbuiltin.eq($tools', $tools) ∧ $state' in STATES
 c2_s4 --> c1_s4 : returnText ; ; csdfbuiltin.eq($server', $server) ∧ csdfbuiltin.eq($tools', $tools) ∧ csdfbuiltin.eq($state', $state)
+' CSDF-POST-MODE predicate
 @enduml
