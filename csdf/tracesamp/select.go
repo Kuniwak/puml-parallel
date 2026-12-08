@@ -55,6 +55,9 @@ func ParseEntry(text string) (Entry, error) {
 	if text == lts.Tick {
 		return Entry{Text: text}, nil
 	}
+	if err := tracechk.RefusePseudo(text); err != nil {
+		return Entry{}, fmt.Errorf("tracesamp.ParseEntry: %w", err)
+	}
 	e, err := core.ParseEvent(text)
 	if err != nil {
 		return Entry{}, fmt.Errorf("tracesamp.ParseEntry: %w", err)

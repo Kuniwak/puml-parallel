@@ -3,6 +3,7 @@ package tracesamp_test
 import (
 	"math/rand/v2"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/tracesamp"
@@ -151,6 +152,16 @@ func TestParseEntryRefusesWhatIsNoEvent(t *testing.T) {
 				t.Errorf("want an error for %q", text)
 			}
 		})
+	}
+}
+
+func TestParseEntryNamesTheSpellingOfTermination(t *testing.T) {
+	// Execute
+	_, err := tracesamp.ParseEntry("[*]")
+
+	// Assert
+	if err == nil || !strings.Contains(err.Error(), "termination is \"✓\"") {
+		t.Errorf("want an error naming ✓ as termination, got %v", err)
 	}
 }
 
