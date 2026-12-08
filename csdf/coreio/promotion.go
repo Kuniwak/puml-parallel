@@ -59,14 +59,16 @@ func ReadPromotionTree(tree *cst.SyntaxTree, lift Lift, given *core.PostMode) (c
 	if err != nil {
 		return core.Promotion{}, fmt.Errorf("coreio.ReadPromotionTree: %w", err)
 	}
-	if !core.PredicatePostModes.Accepts(mode) {
-		return core.Promotion{}, fmt.Errorf("coreio.ReadPromotionTree: the global diagram is in the post mode %s, which csdfpromote does not read yet", mode)
-	}
 	r, err := readPromotion(tree, lowerIncluded(lift, mode), lift)
 	if err != nil {
 		return core.Promotion{}, fmt.Errorf("coreio.ReadPromotionTree: %w", err)
 	}
 	r.p.PostMode = mode
+	if mode == core.PostModeNextStateFunc {
+		if err := elaborateController(&r.p, csdf.StartLine(tree.Body)); err != nil {
+			return core.Promotion{}, fmt.Errorf("coreio.ReadPromotionTree: %w", err)
+		}
+	}
 	return r.p, nil
 }
 

@@ -108,8 +108,13 @@ the constructs the markers spell.
 A promotion has one post mode: that its global diagram records by
 CSDF-POST-MODE or -post-mode gives, next-state-func when neither does; a
 global diagram recording another mode than -post-mode exits 2, and a local
-diagram recording another mode than the global diagram is refused. Only
-predicate is read yet. The expansion records the mode.
+diagram recording another mode than the global diagram is refused. The
+expansion records the mode. In next-state-func mode each local
+next-state function is promoted into the entry of its instance, an omitted
+post keeping it, and the controller's return its own variables; a sync of
+next-state functions is refused until step S6, and the PUML output, which
+has no surface form yet for an entry a next-state function binds, is
+refused: print it with -format json.
 
 -format json prints the expansion as JSON (core.DiagramDoc, version 3), its
 clauses as formulas, with the local states of each family and the

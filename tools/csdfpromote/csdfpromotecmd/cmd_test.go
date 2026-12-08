@@ -154,6 +154,17 @@ func TestNewMainFunc(t *testing.T) {
 			wantStdoutEmpty: true,
 			wantStderr:      `the post mode "relation" is neither predicate nor next-state-func`,
 		},
+		"a promotion of next-state functions is not written as PlantUML yet, its applies binding entries having no surface form": {
+			file:            "testdata/NEXT.puml",
+			wantExit:        1,
+			wantStdoutEmpty: true,
+			wantStderr:      "running --> running : inc: a next-state function binding the entry cs'[k].n has no surface form yet; print it with -format json",
+		},
+		"a promotion of next-state functions prints each as an apply binding the entry of its instance in JSON": {
+			args:       []string{"-format", "json"},
+			file:       "testdata/NEXT.puml",
+			wantStdout: []string{`"post_mode":"next-state-func"`, `"kind":"apply","out":[{"var":{"kind":"field","name":"n","of":{"key":{"kind":"free","name":"k"},"kind":"index","map":{"kind":"free","name":"cs","primed":true}}},"key":"n"}]`},
+		},
 		"-lint-only prints nothing": {
 			args:            []string{"-lint-only"},
 			file:            membersPath,

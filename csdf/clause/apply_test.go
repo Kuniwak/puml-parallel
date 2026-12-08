@@ -83,11 +83,12 @@ func TestWellFormedRefusesAnApplyThatNoEdgeCouldGive(t *testing.T) {
 	step := atom(Text("Step("), hole(pre("n")), Text(")"))
 	out := []Output{{Var: post("n"), Key: "n"}}
 	cases := map[string]Apply{
-		"a primed hole in the post":   {Post: atom(Text("Step("), hole(post("n")), Text(")")), Out: out},
-		"a key bound to no variable":  {Post: step, Out: []Output{{Var: Lit{Text: "1"}, Key: "n"}}},
-		"a key bound twice":           {Post: step, Out: []Output{{Var: post("n"), Key: "n"}, {Var: post("m"), Key: "n"}}},
-		"an unchanged after the step": {Post: step, Out: out, Unchanged: []Term{post("n")}},
-		"reads of a key not bound":    {Post: step, Out: out, Reads: []Read{{Key: "m"}}},
+		"a primed hole in the post":                         {Post: atom(Text("Step("), hole(post("n")), Text(")")), Out: out},
+		"a key bound to no variable":                        {Post: step, Out: []Output{{Var: Lit{Text: "1"}, Key: "n"}}},
+		"a key bound twice":                                 {Post: step, Out: []Output{{Var: post("n"), Key: "n"}, {Var: post("m"), Key: "n"}}},
+		"an unchanged after the step":                       {Post: step, Out: out, Unchanged: []Term{post("n")}},
+		"reads of a key not bound":                          {Post: step, Out: out, Reads: []Read{{Key: "m"}}},
+		"a key bound to the entry of a map before the step": {Post: step, Out: []Output{{Var: Field{Of: Index{Map: pre("m"), Key: pre("k")}, Name: "n"}, Key: "n"}}},
 	}
 	for name, f := range cases {
 		t.Run(name, func(t *testing.T) {
@@ -99,6 +100,16 @@ func TestWellFormedRefusesAnApplyThatNoEdgeCouldGive(t *testing.T) {
 				t.Errorf("WellFormed(%#v) = nil, want an error", f)
 			}
 		})
+	}
+}
+
+// Promoted, a next-state function returns the variables of an instance,
+// each bound to its entry in the map after the step.
+func TestWellFormedAcceptsAnApplyBindingAKeyToTheEntryOfAMapAfterTheStep(t *testing.T) {
+	f := Apply{Post: atom(Text("Step("), hole(Field{Of: Index{Map: pre("m"), Key: pre("k")}, Name: "n"}), Text(")")),
+		Out: []Output{{Var: Field{Of: Index{Map: post("m"), Key: pre("k")}, Name: "n"}, Key: "n"}}}
+	if err := WellFormed(f); err != nil {
+		t.Error(err)
 	}
 }
 

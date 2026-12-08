@@ -227,12 +227,60 @@ func writeEdge(b *strings.Builder, e core.Edge) error {
 	if hinted(e.Post) {
 		return fmt.Errorf("%s --> %s : %s: the hints of a next-state function are not written yet", e.Src, e.Dst, e.Event.Channel)
 	}
+	if err := writableEdge(e); err != nil {
+		return err
+	}
 	post, err := clause.Print(e.Post)
 	if err != nil {
 		return fmt.Errorf("%s --> %s : %s: %w", e.Src, e.Dst, e.Event.Channel, err)
 	}
 	fmt.Fprintf(b, "%s --> %s : %s\n", e.Src, e.Dst, edgeLabel(event(e.Event), guard, post))
 	return nil
+}
+
+// Writable refuses a diagram holding what the PlantUML a tool writes cannot
+// say yet: a next-state function binding an entry of a map, as promotion
+// makes one (boundEntry). A tool rendering a diagram through a glue asks
+// it before rendering, which writes an apply as its atom.
+func Writable(d *core.Diagram) error {
+	for _, e := range d.Edges {
+		if err := writableEdge(e); err != nil {
+			return fmt.Errorf("coreio.Writable: %w", err)
+		}
+	}
+	return nil
+}
+
+// writableEdge is Writable of the edge e.
+func writableEdge(e core.Edge) error {
+	t, ok := boundEntry(e.Post)
+	if !ok {
+		return nil
+	}
+	entry, err := clause.PrintTerm(t)
+	if err != nil {
+		return fmt.Errorf("%s --> %s : %s: %w", e.Src, e.Dst, e.Event.Channel, err)
+	}
+	return fmt.Errorf("%s --> %s : %s: a next-state function binding the entry %s has no surface form yet; print it with -format json", e.Src, e.Dst, e.Event.Channel, entry)
+}
+
+// boundEntry is the first entry of a map an apply of post binds, as
+// promotion makes it (docs/NEXT_STATE_FUNCTIONS.md, Promotion): its post
+// is written as its atom, and the reader binds each key of an atom to a
+// variable of the target, so the entry has no surface form yet.
+func boundEntry(post clause.And) (clause.Term, bool) {
+	for _, c := range clause.Flat(post) {
+		a, ok := c.(clause.Apply)
+		if !ok {
+			continue
+		}
+		for _, o := range a.Out {
+			if _, ok := o.Var.(clause.Free); !ok {
+				return o.Var, true
+			}
+		}
+	}
+	return nil, false
 }
 
 // hinted says whether post holds an apply with hints, which are the

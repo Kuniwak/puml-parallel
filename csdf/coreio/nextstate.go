@@ -79,3 +79,24 @@ func applyOf(post clause.And, out []clause.Output, edge string, start bool) (cla
 	}
 	return clause.And{Conjuncts: []clause.Formula{clause.Apply{Post: a, Out: out}}}, nil
 }
+
+// elaborateController turns each post of the controller of p, a promotion
+// in next-state-func mode, into the apply it means, as elaborate does, each
+// key bound to a variable of the controller's target mode: the maps are
+// not the controller's to write (docs/NEXT_STATE_FUNCTIONS.md, Promotion).
+// initLine is the line of the global start edge.
+func elaborateController(p *core.Promotion, initLine int) error {
+	post, err := applyOf(p.InitPost, outputs(p.Vars[p.Init], nil, nil), fmt.Sprintf("line %d: the start edge to %s", initLine, p.Init), true)
+	if err != nil {
+		return err
+	}
+	p.InitPost = post
+	for i, e := range p.Edges {
+		post, err := applyOf(e.Post, outputs(p.Vars[e.Dst], p.Vars[e.Src], e.Event.Fields), fmt.Sprintf("line %d: %s", e.Line, e.Name()), false)
+		if err != nil {
+			return err
+		}
+		p.Edges[i].Post = post
+	}
+	return nil
+}
