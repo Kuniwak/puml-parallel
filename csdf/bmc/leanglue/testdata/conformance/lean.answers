@@ -3,7 +3,8 @@
 {"error": "this glue speaks protocol 3, not 1"}
 {"language": "lean", "protocol": 3, "provides": ["proof", "rendering"], "markers": "2", "reads": ["1", "2"], "supports": ["lift"]}
 {"language": "lean", "protocol": 3, "provides": ["proof", "rendering"], "markers": "2", "reads": ["1", "2"], "supports": ["lift"]}
-{"text": "-- DEFS the conformance session is started with: prelude answers it\n-- verbatim, \"ü\", a tab\tand a quote \" included.\ndef Val.num : Val → Int\n  | .ValInt i => i\n  | _ => 0\n"}
+{"files": {"CsdfDefs.lean": "import CsdfValue\n\n-- DEFS the conformance session is started with: defs answers it\n-- verbatim, \"ü\", a tab\tand a quote \" included.\ndef Val.num : Val → Int\n  | .ValInt i => i\n  | _ => 0\n"}}
+{"error": "this proof glue has no request 'prelude'"}
 {"definition": "x > y'"}
 {"definition": "Full stock'"}
 {"definition": "true"}
@@ -589,5 +590,5 @@
 {"error": "ValueError: inf is not a value in the tagged encoding: a scalar, or one of ['tuple', 'set', 'map', 'instance'] as the only key"}
 {"atom": {"text": ["csdf_eq ", " (Val.ValFloat false 1 (-1074))"], "holes": [0], "primed": [false]}}
 {"atom": {"text": ["csdf_eq ", " (Val.ValString \"😀é/\")"], "holes": [0], "primed": [false]}}
-{"error": "JSONDecodeError: Extra data: line 1 column 19 (char 18)"}
+{"error": "JSONDecodeError: Extra data: line 1 column 16 (char 15)"}
 {"error": "JSONDecodeError: Expecting value: line 2 column 1 (char 8)"}

@@ -35,7 +35,7 @@ func NewMainFunc() cli.MainFunc[*Options] {
 				if err != nil {
 					return fmt.Errorf("csdfrefinementcmd.NewMainFunc: impl: %w", err)
 				}
-				if err := target.CompileDiagrams(inout.Stdout, opts.Mode, spec, impl, opts.Target, p.Define); err != nil {
+				if err := target.CompileDiagrams(p.Out, opts.Mode, spec, impl, opts.Target, p.Define); err != nil {
 					return fmt.Errorf("csdfrefinementcmd.NewMainFunc: %w", err)
 				}
 				return nil

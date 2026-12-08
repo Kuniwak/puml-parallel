@@ -11,17 +11,19 @@ namespace LeanGlue.Lint
 
 open Lean
 
-/-- The environment atoms are parsed in: Init, then DEFS run as commands,
-so that the syntax and the notation it declares parse. What DEFS fails to
-elaborate, such as a definition over the skeleton's Val, which is not
-there, is no matter: only its syntax is read. -/
+/-- The environment atoms are parsed in: Init, then the commands of DEFS
+after its header run, so that the syntax and the notation it declares
+parse. The modules its header imports are not read, and what DEFS fails
+to elaborate, such as a definition over the base module's Val, which is
+not there, is no matter: only its syntax is read. -/
 def environment (defs : String) (path : String) : IO Environment := do
   let root ← sysroot
   initSearchPath root
   let env ← try importModules #[{ module := `Init }] {} (loadExts := true)
     catch e => throw (IO.userError s!"cannot import Init of the toolchain {root} (set $LEAN_SYSROOT to the toolchain the glue was built with): {e}")
   let inputCtx := Parser.mkInputContext defs path
-  let s ← Elab.IO.processCommands inputCtx {} (Elab.Command.mkState env {} {})
+  let (_, afterHeader, _) ← Parser.parseHeader inputCtx
+  let s ← Elab.IO.processCommands inputCtx afterHeader (Elab.Command.mkState env {} {})
   -- A command of DEFS that does not parse declares no notation, so every
   -- atom using it would be refused for the atom's fault: DEFS is refused.
   if let some cmd := s.commands.find? (·.hasMissing) then

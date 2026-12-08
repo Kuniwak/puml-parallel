@@ -104,21 +104,23 @@ func TestNewParseOptionsFuncOK(t *testing.T) {
 			},
 		},
 		"-target isabelle": {
-			Args: []string{"-m", "t", "-target", "isabelle", spec, impl},
+			Args: []string{"-m", "t", "-target", "isabelle", "-o", "out", spec, impl},
 			Expected: &Options{
 				Common: tools.NewCommonOptionsDefault(),
 				Mode:   obligationir.IRRefinementModeTrace,
 				Target: target.NameIsabelle,
+				Prover: tools.ProverOptions{Out: "out"},
 				Spec:   specBytes,
 				Impl:   implBytes,
 			},
 		},
 		"-target lean": {
-			Args: []string{"-m", "t", "-target", "lean", spec, impl},
+			Args: []string{"-m", "t", "-target", "lean", "-o", "out", spec, impl},
 			Expected: &Options{
 				Common: tools.NewCommonOptionsDefault(),
 				Mode:   obligationir.IRRefinementModeTrace,
 				Target: target.NameLean,
+				Prover: tools.ProverOptions{Out: "out"},
 				Spec:   specBytes,
 				Impl:   implBytes,
 			},

@@ -4,8 +4,10 @@
 //
 //	TOOL ARG... > OUTPUT
 //	! TOOL ARG... > OUTPUT
+//	TOOL ARG... -o DIR ARG...
 //
-// A line starting with "! " records a command expected to fail. The words
+// The last form records a command writing its files under DIR and nothing
+// on standard output. A line starting with "! " records a command expected to fail. The words
 // are separated by spaces and hold no quote, backslash or other character a
 // POSIX shell treats specially, so that the line, pasted into a shell in
 // that directory, runs the same command. A blank line and a line starting
@@ -22,7 +24,8 @@ import (
 const Name = "COMMANDS"
 
 // Command is one line of a manifest: the Tool run on Args, its standard
-// output written to Output, expected to exit non-zero when Fails.
+// output written to Output, "" for a command writing nothing there but
+// files under -o, expected to exit non-zero when Fails.
 type Command struct {
 	Fails  bool
 	Tool   string
@@ -42,15 +45,22 @@ func ParseCommand(line string) (Command, error) {
 	if fails {
 		words = words[1:]
 	}
-	if len(words) < 3 || words[len(words)-2] != ">" {
-		return Command{}, fmt.Errorf("want TOOL ARG... > OUTPUT, got %q", line)
+	cmd := Command{Fails: fails}
+	switch {
+	case len(words) >= 3 && words[len(words)-2] == ">":
+		cmd.Output = words[len(words)-1]
+		words = words[:len(words)-2]
+	case len(words) >= 2 && OutputDir(words[1:]) != "":
+	default:
+		return Command{}, fmt.Errorf("want TOOL ARG... > OUTPUT or TOOL ARG... -o DIR ARG..., got %q", line)
 	}
-	for _, w := range append(words[:len(words)-2:len(words)-2], words[len(words)-1]) {
+	for _, w := range append(words[:len(words):len(words)], cmd.Output) {
 		if strings.ContainsAny(w, shellSpecial) {
 			return Command{}, fmt.Errorf("the word %q holds a character the manifest refuses (one of %s), in %q", w, shellSpecial, line)
 		}
 	}
-	return Command{Fails: fails, Tool: words[0], Args: words[1 : len(words)-2], Output: words[len(words)-1]}, nil
+	cmd.Tool, cmd.Args = words[0], words[1:]
+	return cmd, nil
 }
 
 // Parse reads the commands of a manifest, skipping blank lines and lines

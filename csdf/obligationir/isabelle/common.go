@@ -158,8 +158,8 @@ func WriteNewLine(w io.Writer, n int) {
 // WriteDeclarations writes what an obligation declares before its
 // processes, as obligationir.WriteDeclarations orders them for every back
 // end, with the builtins and the lemmas on them spelled for this one.
-func WriteDeclarations(w io.Writer, valueType string, ds []obligationir.Declaration, s obligationir.Supplied, declare func(io.Writer), lemmas []logic.Tree) error {
-	return obligationir.WriteDeclarations(w, valueType, ds, s, WriteBuiltins, declare, func(w io.Writer, b obligationir.Builtins) error {
+func WriteDeclarations(w io.Writer, ds []obligationir.Declaration, declare func(io.Writer), lemmas []logic.Tree) error {
+	return obligationir.WriteDeclarations(w, ds, WriteBuiltins, declare, func(w io.Writer, b obligationir.Builtins) error {
 		return WriteLemmas(w, b, lemmas)
 	})
 }

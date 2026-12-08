@@ -4,7 +4,8 @@
    (isabelleglue.Run) listens there and copies its standard streams to and
    from it, as isabelle ML_process does not give the ML process its
    standard input. $CSDF_GLUE_HOME is the directory of the construct
-   table, and $CSDF_GLUE_DEFS, when set, the path of DEFS. *)
+   table, and $CSDF_GLUE_DEFS, when set, the path of DEFS, a theory of its
+   own the glue answers defs with under its file name. *)
 
 structure Isabelle_Glue =
 struct
@@ -37,6 +38,24 @@ fun read_file path =
 fun strerror (OS.SysErr (msg, _)) = msg
   | strerror (IO.Io {cause, ...}) = strerror cause
   | strerror e = General.exnMessage e;
+
+(* The theory a DEFS at path is a file of, by its base name: NAME.thy, NAME
+   a name of a theory and not the base theory's, as csdfbmc.prover_glue
+   reads it; any other is refused with exit 2. *)
+fun theory_file path =
+  let
+    val file = OS.Path.file path;
+    val theory = if String.isSuffix ".thy" file then String.substring (file, 0, size file - 4) else "";
+    fun name_char c = Char.isAlphaNum c orelse c = #"_" orelse c = #"'";
+    val named = size theory > 0 andalso Char.isAlpha (String.sub (theory, 0))
+      andalso CharVector.all (fn c => Char.ord c < 128 andalso name_char c) theory;
+  in
+    if not named then
+      fail 2 ("the DEFS " ^ path ^ " is not named after a theory of isabelle: a DEFS is a file NAME.thy, NAME the name of its theory")
+    else if theory = "Csdf_Value" then
+      fail 2 ("the DEFS " ^ path ^ " is named after the base theory Csdf_Value; rename it")
+    else file
+  end;
 
 (* A connection: its socket and what has been received of it past the
    last line taken. *)
@@ -78,11 +97,12 @@ fun main () =
        waiting for it, whatever happens after. *)
     val connection = connect (required_port "CSDF_GLUE_PORT");
     val home = required "CSDF_GLUE_HOME";
-    val prelude =
+    val files =
       (case OS.Process.getEnv "CSDF_GLUE_DEFS" of
-        NONE => ""
+        NONE => []
       | SOME defs =>
-          read_file defs handle e as IO.Io _ => fail 2 ("cannot read the DEFS " ^ defs ^ ": " ^ strerror e));
+          [(theory_file defs,
+            read_file defs handle e as IO.Io _ => fail 2 ("cannot read the DEFS " ^ defs ^ ": " ^ strerror e))]);
     fun loop s =
       (case receive_line connection of
         NONE => ()
@@ -96,7 +116,7 @@ fun main () =
     val constructs =
       Csdf_Markers.read_constructs (Csdf_Json.loads (read_file (OS.Path.concat (home, "constructs.json"))));
   in
-    loop (Csdf_Protocol.session constructs prelude);
+    loop (Csdf_Protocol.session constructs files);
     Socket.close (#sock connection);
     stop 0
   end;

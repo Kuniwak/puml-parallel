@@ -16,40 +16,25 @@ type Definition struct {
 }
 
 // Supplied is what a proof glue supplies a skeleton (docs/GLUE_COMMANDS.md,
-// Proof definitions): Prelude, the text written after the value type and
-// the builtins, and Definitions, written in place of the declarations of
-// the constants they define.
+// Proof definitions): Imports, the names of the theories, or modules, of
+// its DEFS, which the obligation imports after the base theory, in order;
+// and Definitions, written in place of the declarations of the constants
+// they define.
 type Supplied struct {
-	Prelude     string
+	Imports     []string
 	Definitions Definitions
 }
 
-// PreludeBlock is the block s.Prelude is written as: the text, unread,
-// ending in a line break and followed by an empty line, or nothing when it
-// is empty.
-func (s Supplied) PreludeBlock() string {
-	text := s.Prelude
-	if text == "" {
-		return ""
-	}
-	if !strings.HasSuffix(text, "\n") {
-		text += "\n"
-	}
-	return text + "\n"
-}
-
 // WriteDeclarations writes what an obligation declares before its
-// processes, in the order every back end shares: the value type, the
-// builtins ds read as writeBuiltins writes them, the prelude s gives, so
-// that it may read the value type and the builtins, the declarations of the
-// skeleton declare writes and the lemmas on the builtins writeLemmas writes.
-func WriteDeclarations(w io.Writer, valueType string, ds []Declaration, s Supplied, writeBuiltins func(io.Writer, Builtins) error, declare func(io.Writer), writeLemmas func(io.Writer, Builtins) error) error {
-	io.WriteString(w, valueType+"\n\n")
+// processes, after its header importing the base theory and DEFS, in the
+// order every back end shares: the builtins ds read beyond the base
+// theory's, as writeBuiltins writes them, the declarations of the skeleton
+// declare writes and the lemmas on the builtins writeLemmas writes.
+func WriteDeclarations(w io.Writer, ds []Declaration, writeBuiltins func(io.Writer, Builtins) error, declare func(io.Writer), writeLemmas func(io.Writer, Builtins) error) error {
 	builtins := BuiltinsOf(ds)
 	if err := writeBuiltins(w, builtins); err != nil {
 		return err
 	}
-	io.WriteString(w, s.PreludeBlock())
 	declare(w)
 	return writeLemmas(w, builtins)
 }

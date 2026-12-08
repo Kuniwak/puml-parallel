@@ -11,9 +11,8 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/checks"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/compile"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/tracedir"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/outdir"
 	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/Kuniwak/puml-parallel/v14/version"
@@ -138,7 +137,7 @@ func emit(opts *Options, inout *cli.ProcInout) error {
 	if _, err := checks.ReadData(checksData); err != nil {
 		return fmt.Errorf("%s: %w", opts.Checks, err)
 	}
-	if err := tracedir.NewOrEmpty(opts.Out); err != nil {
+	if err := outdir.NewOrEmpty(opts.Out); err != nil {
 		return fmt.Errorf("-o %w", err)
 	}
 	c, closeGlue, err := csdfbmc.SoleClientOf(opts.Glues, d.Language, inout.Env, inout.Stderr)
@@ -152,5 +151,5 @@ func emit(opts *Options, inout *cli.ProcInout) error {
 	if err := closeGlue(); err != nil {
 		return err
 	}
-	return compile.WriteFiles(opts.Out, files)
+	return outdir.WriteFiles(opts.Out, files)
 }

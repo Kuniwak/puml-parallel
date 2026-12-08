@@ -19,7 +19,7 @@ Services
 | Service | Requests | Example glues |
 |---|---|---|
 | `evaluation` | `guard`, `post`, optionally `lift`, `term` | Python (the reference), Go |
-| `proof` | `define`, `prelude` | Isabelle and Lean (`csdfglue-isabelle`, `csdfglue-lean`) |
+| `proof` | `define`, `defs` | Isabelle and Lean (`csdfglue-isabelle`, `csdfglue-lean`) |
 | `rendering` | `render`, and `lift` of every marker | Python, Go; Japanese and English (natural language, no evaluation) |
 | `emit` | `emit`, with `--aot LANG` of a glue of natural language (docs/COMPILED_MODEL.md) | Go, Python; Japanese and English |
 | `build` | `build`, the default build of an emitted model (docs/COMPILED_MODEL.md) | Go, Python |
@@ -307,12 +307,14 @@ is the reference both are tested against), each naming its prover as its
 `params` of the argument it reads, so the atoms of the diagram are written
 in the prover's language; of a function with its call, the function of
 that name applied to `params`; and of a type with `null`. It answers
-`prelude` with DEFS verbatim, the empty text when it has none (none
-given, docs/GLUE_COMMANDS.md, Definitions), which the tool
-puts after the skeleton's value type and builtins
+`defs` with DEFS verbatim, a theory or module of its own under its base
+name, `{}` when it has none (none given,
+docs/GLUE_COMMANDS.md, Definitions); the skeleton imports
+it, and it imports the base theory of the value type and the builtins
 (docs/GLUE_COMMANDS.md, Proof definitions). csdfglue-isabelle answers no `lint`,
 though a marker it lifts has to parse as a term of Isabelle; csdfglue-lean answers `lint` by parsing an atom as a term of
-Lean under the notation of DEFS, without elaborating it. Neither checks
+Lean under the notation of the commands of DEFS after its header, not
+of the modules it imports, without elaborating it. Neither checks
 DEFS: the prover does when it reads the skeleton.
 
 ### Differential test
@@ -385,14 +387,15 @@ every other sample. Agreement on samples is a test, not a proof.
 Versioning
 ----------
 
-Every request here but `prelude` is optional and every hello field added
+Every request here but `defs` is optional and every hello field added
 has a default: a glue answering none of them answers protocol 3
 unchanged, and a tool not sending them works with any glue. The protocol
 stays 3.
 
-`prelude` is required of every glue providing `proof`, and is not listed
+`defs` is required of every glue providing `proof`, and is not listed
 in `supports`: an obligation tool given a proof glue asks it once before
 writing anything, and refuses a glue that answers it with an error, exit
-status 2. A proof glue that does not answer `prelude` therefore breaks,
-so `prelude` lands in the major release (docs/GLUE_COMMANDS.md, Proof
-definitions); the other requests here land in minor releases.
+status 2. A proof glue answering `prelude` and not `defs` breaks, and a
+DEFS with no header is not a theory, so `defs` lands in the major
+release (docs/GLUE_COMMANDS.md, Proof definitions); the other requests
+here land in minor releases.

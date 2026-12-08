@@ -1,11 +1,15 @@
+import CsdfValue
+
 -- The definitions the Lean clauses of vending_machine.puml use, over the
--- skeleton's Val, csdf_in and csdf_index. Stock and cash are maps
+-- Val, csdf_in and csdf_index of the base module, CsdfValue. Stock and cash are maps
 -- from a product or a coin's key to a count. Change is paid greedily,
 -- 100-yen coins first, which is exact for these two coins. Full,
 -- InitialCash, KEY, PRICE and Val.num agree with
 -- examples/csdfirbmc/vending_stock_formal_defs.py on the values of the declared
 -- types (Stock, Cash, Coin, Product, Amount) only: of any other value they
 -- give what Python would not, such as 0 or yen100.
+
+noncomputable section
 
 -- The integer v holds, 0 of any other value.
 def Val.num : Val → Int
@@ -59,3 +63,5 @@ def CanPay (cash : Val) (amount : Int) : Prop :=
 def Pay (cash' cash : Val) (amount : Int) : Prop :=
   ∃ m, Plus m cash yen100 (-HundredsPaid cash amount) ∧
     Plus cash' m yen50 (-((amount - 100 * HundredsPaid cash amount) / 50))
+
+end
