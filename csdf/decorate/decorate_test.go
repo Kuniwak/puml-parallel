@@ -1,7 +1,6 @@
 package decorate
 
 import (
-	"github.com/Kuniwak/puml-parallel/v14/csdf/cst"
 	"strings"
 	"testing"
 
@@ -9,6 +8,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/cst"
 	"github.com/google/go-cmp/cmp"
 )
 

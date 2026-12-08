@@ -2,7 +2,6 @@ package csdf
 
 import (
 	"fmt"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/cst"
 	"regexp"
 	"slices"
 	"strconv"
@@ -11,6 +10,7 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/cst"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/ident"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/types"
 	"github.com/Kuniwak/puml-parallel/v14/puml/creole"

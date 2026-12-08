@@ -2,9 +2,10 @@ package tools
 
 import (
 	"flag"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/cst"
 	"io"
 	"testing"
+
+	"github.com/Kuniwak/puml-parallel/v14/csdf/cst"
 )
 
 func TestBaseOption(t *testing.T) {

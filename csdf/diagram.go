@@ -5,8 +5,9 @@ package csdf
 import (
 	"errors"
 	"fmt"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/cst"
 	"strings"
+
+	"github.com/Kuniwak/puml-parallel/v14/csdf/cst"
 )
 
 // PromotionHintError is a refusal of a diagram that still holds promotion

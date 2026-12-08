@@ -2,7 +2,6 @@ package decorate
 
 import (
 	"fmt"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/cst"
 	"os"
 	"path/filepath"
 	"strings"
@@ -10,6 +9,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/cst"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/pumlline"
 )
 

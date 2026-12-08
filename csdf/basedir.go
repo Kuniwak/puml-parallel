@@ -1,8 +1,9 @@
 package csdf
 
 import (
-	"github.com/Kuniwak/puml-parallel/v14/csdf/cst"
 	"path/filepath"
+
+	"github.com/Kuniwak/puml-parallel/v14/csdf/cst"
 )
 
 // BaseDirOf returns the directory the relative paths of REFER expressions are

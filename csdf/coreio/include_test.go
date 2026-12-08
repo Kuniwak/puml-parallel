@@ -2,13 +2,13 @@ package coreio_test
 
 import (
 	"errors"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/cst"
 	"path/filepath"
 	"strings"
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/cst"
 	"github.com/Kuniwak/puml-parallel/v14/internal/step2test"
 	"github.com/Kuniwak/puml-parallel/v14/usererr"
 )

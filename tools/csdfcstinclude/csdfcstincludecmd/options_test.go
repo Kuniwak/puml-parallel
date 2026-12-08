@@ -1,11 +1,11 @@
 package csdfcstincludecmd
 
 import (
-	"github.com/Kuniwak/puml-parallel/v14/csdf/cst"
 	"strings"
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/cst"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/google/go-cmp/cmp"
 	"github.com/google/go-cmp/cmp/cmpopts"

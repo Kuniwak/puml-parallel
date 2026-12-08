@@ -3,12 +3,12 @@ package coreio
 import (
 	"errors"
 	"fmt"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/cst"
 	"path/filepath"
 	"slices"
 	"strings"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/cst"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/pumlline"
 	"github.com/Kuniwak/puml-parallel/v14/usererr"
 )

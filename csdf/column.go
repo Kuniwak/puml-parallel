@@ -3,9 +3,10 @@ package csdf
 import (
 	"errors"
 	"fmt"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/cst"
 	"strings"
 	"unicode/utf8"
+
+	"github.com/Kuniwak/puml-parallel/v14/csdf/cst"
 )
 
 // ByteOffset is the byte offset in line of the column col, counted in code

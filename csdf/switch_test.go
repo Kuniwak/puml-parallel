@@ -1,11 +1,11 @@
 package csdf
 
 import (
-	"github.com/Kuniwak/puml-parallel/v14/csdf/cst"
 	"os"
 	"strings"
 	"testing"
 
+	"github.com/Kuniwak/puml-parallel/v14/csdf/cst"
 	"github.com/google/go-cmp/cmp"
 )
 

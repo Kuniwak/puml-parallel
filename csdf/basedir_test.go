@@ -1,8 +1,9 @@
 package csdf
 
 import (
-	"github.com/Kuniwak/puml-parallel/v14/csdf/cst"
 	"testing"
+
+	"github.com/Kuniwak/puml-parallel/v14/csdf/cst"
 )
 
 func TestBaseDirOf(t *testing.T) {

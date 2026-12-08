@@ -4,12 +4,12 @@ package coreio
 
 import (
 	"fmt"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/cst"
 	"slices"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/cst"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/pumlline"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/types"
 )

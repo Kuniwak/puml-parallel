@@ -1,12 +1,12 @@
 package coreio_test
 
 import (
-	"github.com/Kuniwak/puml-parallel/v14/csdf/cst"
 	"strings"
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/cst"
 )
 
 func TestReadTreeJSONTellsJSONByItsOpeningBrace(t *testing.T) {

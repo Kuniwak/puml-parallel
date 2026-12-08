@@ -5,13 +5,13 @@ package rewrite
 
 import (
 	"fmt"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/cst"
 	"slices"
 	"strings"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/cst"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/rendering"
 	"github.com/Kuniwak/puml-parallel/v14/puml/creole"
 )

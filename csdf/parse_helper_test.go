@@ -2,6 +2,7 @@ package csdf
 
 import (
 	"fmt"
+
 	"github.com/Kuniwak/puml-parallel/v14/csdf/cst"
 )
 

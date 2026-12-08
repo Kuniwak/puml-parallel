@@ -3,10 +3,10 @@ package lint
 import (
 	"errors"
 	"fmt"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/cst"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/cst"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/rendering"
 )
 

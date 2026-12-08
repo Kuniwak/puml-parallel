@@ -1,10 +1,10 @@
 package csdf_test
 
 import (
-	"github.com/Kuniwak/puml-parallel/v14/csdf/cst"
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/cst"
 )
 
 func TestEdgeSyntaxSaysWhichSeparatorsItWrites(t *testing.T) {

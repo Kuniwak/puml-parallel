@@ -1,10 +1,10 @@
 package csdf_test
 
 import (
-	"github.com/Kuniwak/puml-parallel/v14/csdf/cst"
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/cst"
 	"github.com/Kuniwak/puml-parallel/v14/puml/creole"
 	"github.com/google/go-cmp/cmp"
 )

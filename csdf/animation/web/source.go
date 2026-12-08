@@ -2,12 +2,12 @@ package web
 
 import (
 	"fmt"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/cst"
 	"maps"
 	"slices"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/cst"
 )
 
 // Source is the source of a diagram as the page shows it beside the

@@ -2,9 +2,10 @@ package csdf
 
 import (
 	"fmt"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/cst"
 	"slices"
 	"strings"
+
+	"github.com/Kuniwak/puml-parallel/v14/csdf/cst"
 )
 
 // Switch is source, a diagram declaring representations, in the

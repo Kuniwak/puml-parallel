@@ -2,11 +2,11 @@ package csdf
 
 import (
 	"errors"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/cst"
 	"os"
 	"strings"
 	"testing"
 
+	"github.com/Kuniwak/puml-parallel/v14/csdf/cst"
 	"github.com/Kuniwak/puml-parallel/v14/internal/diagramtest"
 	"github.com/google/go-cmp/cmp"
 )

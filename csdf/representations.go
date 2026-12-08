@@ -2,11 +2,11 @@ package csdf
 
 import (
 	"fmt"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/cst"
 	"slices"
 	"strings"
 	"unicode/utf8"
 
+	"github.com/Kuniwak/puml-parallel/v14/csdf/cst"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/ident"
 )
 

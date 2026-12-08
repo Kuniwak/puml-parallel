@@ -1,13 +1,13 @@
 package coreio_test
 
 import (
-	"github.com/Kuniwak/puml-parallel/v14/csdf/cst"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/cst"
 )
 
 func TestReadDiagramResolvesIncludesAgainstTheBaseItIsGiven(t *testing.T) {

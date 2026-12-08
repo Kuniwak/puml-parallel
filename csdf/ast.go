@@ -2,10 +2,10 @@ package csdf
 
 import (
 	"cmp"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/cst"
 	"slices"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/cst"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/types"
 )
 
