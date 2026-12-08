@@ -58,7 +58,11 @@ are built with the language's own tools, outside puml-parallel.
 
 The glue of the language DIAGRAM records, of the evaluator protocol
 providing emit, is the one -evaluator gives for it, else csdfglue-LANG on
-the PATH; a DIAGRAM recording no language takes the one glue given. A
+the PATH; a DIAGRAM recording no language takes the one glue given.
+When the glue's command line is its command alone, csdfiremit asks it
+--convention and names the file of that name in the current directory,
+if any, to it as DEFS, saying so on standard error (docs/COMPILED_MODEL.md,
+The file of the convention). A
 glue given of another language only, a glue whose hello reports another
 language, checks data csdfirbmc refuses and a DIR
 that is not a directory new or empty are refused with exit 2, before the
@@ -140,7 +144,14 @@ func emit(opts *Options, inout *cli.ProcInout) error {
 	if err := outdir.NewOrEmpty(opts.Out); err != nil {
 		return fmt.Errorf("-o %w", err)
 	}
-	c, closeGlue, err := gluelaunch.SoleClientOf(opts.Glues, d.Language, inout.Env, inout.Stderr)
+	glues, note, err := gluelaunch.WithConvention(opts.Glues, d.Language, inout.Env)
+	if err != nil {
+		return err
+	}
+	if note != "" {
+		fmt.Fprintf(inout.Stderr, "%s: %s\n", Name, note)
+	}
+	c, closeGlue, err := gluelaunch.SoleClientOf(glues, d.Language, inout.Env, inout.Stderr)
 	if err != nil {
 		return err
 	}
