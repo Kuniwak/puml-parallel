@@ -59,10 +59,16 @@ func unixSeconds(t time.Time) string {
 // binary's deadline, or a day when it has none (go test -timeout 0).
 func secondsLeft(t *testing.T) float64 {
 	deadline, ok := t.Deadline()
+	return secondsBefore(deadline, ok, time.Now())
+}
+
+// secondsBefore is how long a run starting at now may take: until a minute
+// before deadline, or a day when there is none (ok is false).
+func secondsBefore(deadline time.Time, ok bool, now time.Time) float64 {
 	if !ok {
 		return (24 * time.Hour).Seconds()
 	}
-	return time.Until(deadline.Add(-time.Minute)).Seconds()
+	return deadline.Add(-time.Minute).Sub(now).Seconds()
 }
 
 // watchdog runs the code after it once it has set faulthandler to write the
