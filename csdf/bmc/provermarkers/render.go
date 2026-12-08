@@ -30,7 +30,7 @@ func chars(s string) seq {
 func holeOf(i pyvalue.Int) piece { return piece{hole: i, isHole: true} }
 
 // Render is the atom spelling form, its arguments primed as primed says,
-// as csdfbmc.prover_markers.Markers.render answers it.
+// as the proof glues answer render.
 func (m *Markers) Render(form, primed any) (*pyvalue.Object, error) {
 	s, err := m.top(form)
 	if err != nil {

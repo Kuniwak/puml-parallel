@@ -3,9 +3,10 @@
 // construct is spelled as an application of the skeleton's csdf_* constant
 // the construct table names for the prover (csdfbmc/constructs, "spellings"),
 // its arguments in the order of the construct, separated by spaces, and
-// exactly those applications are lifted back. Render and Lift answer as
-// csdfbmc.prover_markers did, the words of their errors included, over the
-// values of csdf/internal/pyvalue.
+// exactly those applications are lifted back. Render and Lift answer as the
+// conformance answers of the proof glues say (csdf/bmc/proverglue), the
+// words of their errors included, Python's, over the values of
+// csdf/internal/pyvalue.
 //
 //	| Shape | Isabelle | Lean |
 //	|---|---|---|

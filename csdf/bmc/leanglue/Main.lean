@@ -27,7 +27,7 @@ def mkLint (defs path : String) : IO Protocol.Lint := do
 
 /-- Whether name is the name of a module of Lean a DEFS may have: an
 identifier of ASCII letters, digits and underscores, not beginning with
-a digit, as csdfbmc.prover_glue reads it. -/
+a digit, as csdfglue-prover reads it. -/
 def moduleName (name : String) : Bool :=
   match name.toList with
   | c :: cs => (c.isAlpha || c == '_') && cs.all fun c => c.isAlphanum || c == '_'
@@ -37,7 +37,7 @@ def moduleName (name : String) : Bool :=
 def baseModule : String := "CsdfValue"
 
 /-- Why the DEFS at path is not named after a module of its own, as
-csdfbmc.prover_glue words it, none when it is. -/
+csdfglue-prover words it, none when it is. -/
 def misnamed (path : String) : Option String :=
   let file := (System.FilePath.mk path).fileName.getD path
   let unnamed := s!"the DEFS {path} is not named after a module of lean: a DEFS is a file NAME.lean, NAME the name of its module"

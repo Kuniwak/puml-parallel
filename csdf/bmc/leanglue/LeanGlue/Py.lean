@@ -2,7 +2,7 @@ import LeanGlue.Double
 import LeanGlue.Unichar
 
 /-! The values the glue reads and writes, as Python's json module reads and
-writes them, so that the glue answers what csdfbmc.prover_glue answers
+writes them, so that the glue answers what csdfglue-prover answers
 byte for byte, and the exceptions of Python it answers with. -/
 
 namespace LeanGlue
@@ -27,7 +27,7 @@ inductive PyVal where
 
 /-- What the glue raises: an exception of Python of a class, a request
 lacking a field (csdfbmc.protocol.MalformedRequest), or a marker the
-markers do not read (csdfbmc.prover_markers.MarkerError). -/
+markers do not read (provermarkers.MarkerError). -/
 inductive Err where
   | py (cls msg : String)
   | malformed (msg : String)

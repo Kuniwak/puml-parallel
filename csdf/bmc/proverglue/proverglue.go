@@ -1,9 +1,10 @@
 // Package proverglue is the proof glue of a prover that needs no prover,
 // csdfglue-prover (docs/GLUE_COMMANDS.md, Proof definitions): it provides
 // proof and rendering, as the glues csdfglue-isabelle and csdfglue-lean do,
-// but reads nothing in the prover's language. It answers every request as
-// csdfbmc.prover_glue did, byte for byte (csdf/bmc/isabelleglue,
-// csdf/bmc/leanglue, testdata), which those glues are tested against.
+// but reads nothing in the prover's language. It is the reference those
+// glues are tested against: it writes the conformance answers
+// (csdf/bmc/isabelleglue, csdf/bmc/leanglue, testdata), every request
+// answered as a Python glue answers it, the words of its errors included.
 //
 // It answers define: of an atom, the atom's text with each hole replaced by
 // the name in params of the argument it reads; of a function, its call, the

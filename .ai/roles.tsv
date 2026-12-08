@@ -41,7 +41,7 @@ csdf/bmc/leanglue/leangluetest	locator of the built Lean glue for tests
 csdf/bmc/model	state-transition model of a diagram as the emitted-model drivers read it
 csdf/bmc/model/modeltest	control-state-only models for the drivers' tests
 csdf/bmc/nlglue	natural-language glues (ja/en) rendering constructs as phrases, lifting them back
-csdf/bmc/proverglue	the proof glue of a prover that needs no prover, answering as csdfbmc.prover_glue did
+csdf/bmc/proverglue	the proof glue of a prover that needs no prover, the reference of the Isabelle and the Lean glue
 csdf/bmc/provermarkers	the markers of the proof glues (Isabelle, Lean): render and lift of csdf_* applications
 csdf/bmc/report	report of a csdfirbmc walk's findings, in text or JSON
 csdf/bmc/spec	operations an atom, definition or checks module of the Go glue is written with

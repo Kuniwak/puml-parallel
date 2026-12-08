@@ -2,10 +2,10 @@
 // definitions): a proof glue written in Isabelle/ML, the *.ML files of this
 // directory, which Run loads into isabelle ML_process on the heap of HOL.
 // It reads an atom with Isabelle's own inner syntax (Syntax.tokenize,
-// Syntax.parse_term). It is tested against the Python glue
-// csdfbmc.prover_glue isabelle (testdata): it renders as it does, byte for
-// byte, and lifts as it does, an atom either refuses refused by both,
-// whatever the words.
+// Syntax.parse_term). It is tested against the reference glue
+// csdfglue-prover isabelle (csdf/bmc/proverglue, testdata): it renders as
+// it does, byte for byte, and lifts as it does, an atom either refuses
+// refused by both, whatever the words.
 //
 // isabelle ML_process does not give the ML process its standard input, so
 // Run listens on a port of 127.0.0.1 that the ML process connects to, and

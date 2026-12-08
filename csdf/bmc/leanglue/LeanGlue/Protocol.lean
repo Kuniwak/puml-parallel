@@ -3,8 +3,8 @@ import LeanGlue.Messages
 import LeanGlue.Wire
 
 /-! The requests of the evaluator protocol the Lean proof glue answers, as
-csdfbmc.prover_glue lean answers them through csdfbmc.protocol
-(request_handler, serve), and lint, which only this glue answers. -/
+csdfglue-prover lean answers them (csdf/bmc/proverglue,
+csdf/internal/pyprotocol), and lint, which only this glue answers. -/
 
 namespace LeanGlue.Protocol
 

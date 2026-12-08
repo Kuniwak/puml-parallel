@@ -104,6 +104,7 @@ See examples/csdflivelockfree/ for a diagram, the commands run on it and what th
 
 		var glue gluelaunch.GivenGlues
 		toolglue.DeclareLiftOptions(flags, &glue)
+		toolglue.DeclarePythonOption(flags, &glue.Python)
 
 		if err := flags.Parse(args); err != nil {
 			if errors.Is(err, flag.ErrHelp) {
@@ -131,7 +132,6 @@ See examples/csdflivelockfree/ for a diagram, the commands run on it and what th
 		if err != nil {
 			return nil, fmt.Errorf("csdflivelockfreecmd.NewParseOptionsFunc: validate arguments failed: %w", err)
 		}
-		glue.Python = prover.Python
 		return &Options{Glue: glue, Common: commonOpts, Target: target.Name(tgt), Prover: prover, Bytes: bs}, nil
 	}
 }

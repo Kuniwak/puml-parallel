@@ -40,7 +40,7 @@ fun strerror (OS.SysErr (msg, _)) = msg
   | strerror e = General.exnMessage e;
 
 (* The theory a DEFS at path is a file of, by its base name: NAME.thy, NAME
-   a name of a theory and not the base theory's, as csdfbmc.prover_glue
+   a name of a theory and not the base theory's, as csdfglue-prover
    reads it; any other is refused with exit 2. *)
 fun theory_file path =
   let
