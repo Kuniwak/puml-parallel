@@ -1,4 +1,4 @@
-package godriver
+package cliflag
 
 import (
 	"os"
@@ -34,17 +34,17 @@ func TestEveryOptionOfCsdfirbmcIsTakenOrRefusedByNameByEachDriver(t *testing.T) 
 	glue := []string{"evaluator", "evaluator-module"}
 	drivers := map[string]struct {
 		taken    []string
-		refusals []refusal
+		refusals []Refusal
 	}{
-		"the bounded model checker": {taken: []string{"max-states", "jobs", "json", "env"}, refusals: checkRefusals},
-		"the witness search":        {taken: []string{"max-states", "jobs", "env"}, refusals: witnessRefusals},
+		"the bounded model checker": {taken: []string{"max-states", "jobs", "json", "env"}, refusals: CheckRefusals()},
+		"the witness search":        {taken: []string{"max-states", "jobs", "env"}, refusals: WitnessRefusals()},
 	}
 	for name, d := range drivers {
 		t.Run(name, func(t *testing.T) {
 			// Execute: the options both or neither taken and refused.
 			var got []string
 			for _, o := range options {
-				refused := slices.ContainsFunc(d.refusals, func(r refusal) bool { return r.name == o })
+				refused := slices.ContainsFunc(d.refusals, func(r Refusal) bool { return r.Name == o })
 				if refused == (slices.Contains(d.taken, o) || slices.Contains(glue, o)) {
 					got = append(got, o)
 				}

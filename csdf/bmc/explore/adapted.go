@@ -1,6 +1,7 @@
 package explore
 
 import (
+	"context"
 	"fmt"
 	"maps"
 	"slices"
@@ -44,7 +45,7 @@ func Adapt(m *Model, checks glue.Checks, sides func() Side, env map[string]bool)
 
 // Open is the model of a diagram whose checks leave functions of the
 // environment to Options.Env: WithEnvironment gives the model to explore,
-// Ghosts, Edges and Removed answer as that model does, and every other
+// Schema, Edges and Removed answer as that model does, and every other
 // part refuses, naming the functions nothing decides.
 type Open struct {
 	m      *Model
@@ -70,17 +71,18 @@ func (o *Open) WithEnvironment(env map[string]bool) (model.Model, error) {
 	return Adapt(o.m, o.checks, o.sides, env)
 }
 
-func (o *Open) Ghosts() []string                                     { return ghostNames(o.checks) }
-func (o *Open) Initial() ([]model.State, error)                      { return nil, o.left }
-func (o *Open) Transitions(model.State) ([]model.Transition, error)  { return nil, o.left }
-func (o *Open) Inputs(model.State, string) ([][]*value.Value, error) { return nil, o.left }
-func (o *Open) Edges() []model.Edge                                  { return edgesOf(o.m, o.checks) }
-func (o *Open) LabelledTransitions(model.State) ([]model.Labelled, error) {
+func (o *Open) Schema() model.Schema                           { return schemaOf(o.checks) }
+func (o *Open) Initial(context.Context) ([]model.State, error) { return nil, o.left }
+func (o *Open) Inputs(context.Context, model.State, string) ([][]*value.Value, error) {
 	return nil, o.left
 }
-func (o *Open) Broken(model.State) ([]string, error) { return nil, o.left }
-func (o *Open) Witness(model.State) (string, error)  { return "", o.left }
-func (o *Open) Removed() map[string][]string         { return o.m.removed }
+func (o *Open) Edges() []model.Edge { return edgesOf(o.m, o.checks) }
+func (o *Open) LabelledTransitions(context.Context, model.State) ([]model.Labelled, error) {
+	return nil, o.left
+}
+func (o *Open) Broken(context.Context, model.State) ([]string, error) { return nil, o.left }
+func (o *Open) Witness(context.Context, model.State) (string, error)  { return "", o.left }
+func (o *Open) Removed() map[string][]string                          { return o.m.removed }
 
 // WithEnvironment is the model of the same diagram in which each function
 // of the environment env gives has its value, as Options.Env gives it.
@@ -88,8 +90,11 @@ func (a *Adapted) WithEnvironment(env map[string]bool) (model.Model, error) {
 	return Adapt(a.m, a.checks, a.sides, env)
 }
 
-// Needs are what checks needs of the environment.
-func Needs(checks glue.Checks) model.Needs {
+func (o *Open) Needs() model.Needs    { return needsOf(o.checks) }
+func (a *Adapted) Needs() model.Needs { return needsOf(a.checks) }
+
+// needsOf are what checks needs of the environment.
+func needsOf(checks glue.Checks) model.Needs {
 	declared, left := environmentOf(checks.Environment)
 	return model.Needs{Declared: declared, LeftToEnv: left}
 }
@@ -108,18 +113,19 @@ func with[T any](a *Adapted, f func(w *walk) (T, error)) (T, error) {
 	return f(w)
 }
 
-func (a *Adapted) Ghosts() []string { return ghostNames(a.checks) }
+func (a *Adapted) Schema() model.Schema { return schemaOf(a.checks) }
 
-// ghostNames are the names of the ghosts of checks, in order.
-func ghostNames(checks glue.Checks) []string {
-	out := make([]string, len(checks.Ghosts))
+// schemaOf is the layout of a state of checks: the names of its ghosts,
+// in order.
+func schemaOf(checks glue.Checks) model.Schema {
+	ghosts := make([]string, len(checks.Ghosts))
 	for i, g := range checks.Ghosts {
-		out[i] = g.Name
+		ghosts[i] = g.Name
 	}
-	return out
+	return model.Schema{Ghosts: ghosts}
 }
 
-func (a *Adapted) Initial() ([]model.State, error) {
+func (a *Adapted) Initial(context.Context) ([]model.State, error) {
 	return with(a, func(w *walk) ([]model.State, error) {
 		starts, err := w.successorValues(a.m.initPost, map[string]*value.Value{}, a.m.init, "the start edge")
 		if err != nil {
@@ -137,19 +143,7 @@ func (a *Adapted) Initial() ([]model.State, error) {
 	})
 }
 
-func (a *Adapted) Transitions(s model.State) ([]model.Transition, error) {
-	ls, err := a.LabelledTransitions(s)
-	if err != nil {
-		return nil, err
-	}
-	out := make([]model.Transition, len(ls))
-	for i, l := range ls {
-		out[i] = l.Transition
-	}
-	return out, nil
-}
-
-func (a *Adapted) LabelledTransitions(s model.State) ([]model.Labelled, error) {
+func (a *Adapted) LabelledTransitions(_ context.Context, s model.State) ([]model.Labelled, error) {
 	if s.Control == model.Tick {
 		return nil, nil
 	}
@@ -181,7 +175,7 @@ func (a *Adapted) valuesOf(t transition) []*value.Value {
 	return out
 }
 
-func (a *Adapted) Inputs(s model.State, channel string) ([][]*value.Value, error) {
+func (a *Adapted) Inputs(_ context.Context, s model.State, channel string) ([][]*value.Value, error) {
 	return with(a, func(w *walk) ([][]*value.Value, error) {
 		var out [][]*value.Value
 		seen := value.NewVisited(value.NewInterner())
@@ -236,7 +230,7 @@ func edgesOf(m *Model, checks glue.Checks) []model.Edge {
 	return out
 }
 
-func (a *Adapted) Broken(s model.State) ([]string, error) {
+func (a *Adapted) Broken(_ context.Context, s model.State) ([]string, error) {
 	if len(a.checks.Invariants) == 0 {
 		return nil, nil
 	}
@@ -249,7 +243,7 @@ func (a *Adapted) Broken(s model.State) ([]string, error) {
 	})
 }
 
-func (a *Adapted) Witness(s model.State) (string, error) {
+func (a *Adapted) Witness(_ context.Context, s model.State) (string, error) {
 	return with(a, func(w *walk) (string, error) {
 		witness, err := w.boundWitness(w.stateOf(s.Control, s.Values, s.Ghosts))
 		if err != nil {

@@ -1,26 +1,27 @@
 // Package check is the bounded model checker over any model.Model, which
-// the Go driver of emitted models (csdf/bmc/godriver) runs: a
+// the bounded model checker as a library (csdf/bmc/driver/bmc) runs: a
 // breadth-first traversal (csdf/bmc/bfs) whose findings it folds into
 // csdfirbmc's result (csdf/bmc/report).
 package check
 
 import (
+	"context"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/bfs"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/model"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/report"
 )
 
-// Explore explores m breadth first, adding at most maxStates states, the
+// Explore explores m breadth first, asking its parts with ctx, adding at most maxStates states, the
 // pairs of jobs states asked at once; the result is the same with any
 // jobs. It is the breadth-first traversal (bfs.Traverse), the bounded
 // model checker's visitor (visitor.visit) and its folder (folder.fold).
-func Explore(m model.Model, maxStates, jobs int) (*report.Result, error) {
-	initial, err := m.Initial()
+func Explore(ctx context.Context, m model.Model, maxStates, jobs int) (*report.Result, error) {
+	initial, err := m.Initial(ctx)
 	if err != nil {
 		return nil, err
 	}
 	f := &folder{}
-	r, err := bfs.Traverse(initial, maxStates, jobs, m.Transitions, model.Transition.Follow, visitor{m}.visit, f.fold)
+	r, err := bfs.Traverse(initial, maxStates, jobs, func(s model.State) ([]model.Transition, error) { return model.Transitions(ctx, m, s) }, model.Transition.Follow, visitor{ctx, m}.visit, f.fold)
 	if err != nil {
 		return nil, err
 	}
@@ -42,11 +43,14 @@ type found struct {
 // visitor is the bounded model checker's visitor of the states of m,
 // called from several goroutines at once: it keeps nothing, and asks m's
 // parts, which are safe for concurrent use (model.Model).
-type visitor struct{ m model.Model }
+type visitor struct {
+	ctx context.Context
+	m   model.Model
+}
 
 func (v visitor) visit(s model.State, ts []model.Transition) (found, error) {
 	var f found
-	broken, err := v.m.Broken(s)
+	broken, err := v.m.Broken(v.ctx, s)
 	if err != nil {
 		return found{}, err
 	}
@@ -55,7 +59,7 @@ func (v visitor) visit(s model.State, ts []model.Transition) (found, error) {
 		return f, nil
 	}
 	f.stuck = true
-	if f.witness, err = v.m.Witness(s); err != nil {
+	if f.witness, err = v.m.Witness(v.ctx, s); err != nil {
 		return found{}, err
 	}
 	return f, nil

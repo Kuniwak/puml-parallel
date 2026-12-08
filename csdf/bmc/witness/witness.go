@@ -4,6 +4,7 @@
 package witness
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"io"
@@ -39,6 +40,7 @@ type Witnesses struct {
 
 // search is the witnesses found so far.
 type search struct {
+	ctx   context.Context
 	m     model.Model
 	max   int
 	jobs  int
@@ -47,7 +49,7 @@ type search struct {
 	found Witnesses
 }
 
-// Search explores m breadth first, adding at most maxStates states, the
+// Search explores m breadth first, asking its parts with ctx, adding at most maxStates states, the
 // pairs of jobs states asked at once, and keeps for each edge and each
 // end the trace that first reaches it: a shortest one, in steps, ties
 // broken by the order of exploration. A witness of an edge of τ goes on
@@ -58,15 +60,15 @@ type search struct {
 // value an event cannot hold, is an error. It is the breadth-first
 // traversal (bfs.Traverse), the visitor of the edges a state takes
 // (search.visit) and the folder of the witnesses (search.fold).
-func Search(m model.Model, maxStates, jobs int) (*Witnesses, error) {
+func Search(ctx context.Context, m model.Model, maxStates, jobs int) (*Witnesses, error) {
 	edges := m.Edges()
-	x := &search{m: m, max: maxStates, jobs: jobs, edges: edges,
+	x := &search{ctx: ctx, m: m, max: maxStates, jobs: jobs, edges: edges,
 		found: Witnesses{Edges: make([][]string, len(edges)), Ends: map[string][]string{}}}
-	initial, err := m.Initial()
+	initial, err := m.Initial(ctx)
 	if err != nil {
 		return nil, err
 	}
-	r, err := bfs.Traverse(initial, maxStates, jobs, m.LabelledTransitions, follow, x.visit, x.fold)
+	r, err := bfs.Traverse(initial, maxStates, jobs, x.transitions, follow, x.visit, x.fold)
 	if err != nil {
 		return nil, fmt.Errorf("witness.Search: %w", err)
 	}
@@ -79,6 +81,11 @@ func Search(m model.Model, maxStates, jobs int) (*Witnesses, error) {
 	}
 	x.found.Truncated = r.Truncated
 	return &x.found, nil
+}
+
+// transitions are the pairs out of s, asked of x.m with x.ctx.
+func (x *search) transitions(s model.State) ([]model.Labelled, error) {
+	return x.m.LabelledTransitions(x.ctx, s)
 }
 
 // follow is the state l leads to, none after ✓.
@@ -185,7 +192,7 @@ func (x *search) extendTaus() error {
 			}
 			return nil
 		}
-		_, err := bfs.Traverse([]model.State{t.next}, x.max, x.jobs, x.m.LabelledTransitions, follow, x.visit, fold)
+		_, err := bfs.Traverse([]model.State{t.next}, x.max, x.jobs, x.transitions, follow, x.visit, fold)
 		if err != nil && !errors.Is(err, errFollowed) {
 			return err
 		}

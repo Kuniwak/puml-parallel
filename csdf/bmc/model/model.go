@@ -8,6 +8,7 @@
 package model
 
 import (
+	"context"
 	"fmt"
 	"maps"
 	"slices"
@@ -56,48 +57,63 @@ func (t Transition) Follow() (State, bool) { return t.Next, t.Event != Tick }
 
 // Model is the parts of a model: the three of the labelled transition
 // system, its initial states, its transitioner and its inputter, the
-// names of its ghosts, which a report prints, and the further parts,
+// layout of its states, and the further parts,
 // each of which a model having nothing of answers empty. Each part
 // answers a list, its order the order of exploration. Every part is safe
 // for concurrent use: a driver asks them from several goroutines at
 // once, of the states it expands at once, and each answers as it answers
-// alone. WithEnvironment is the exception: a driver asks it once, before
+// alone. Each part asked of a state takes the context of the driver's
+// walk. WithEnvironment is the exception: a driver asks it once, before
 // any other part.
 type Model interface {
-	// Ghosts are the names of the ghosts of a state, in order.
-	Ghosts() []string
+	// Schema is the layout of a state: the names of its ghosts.
+	Schema() Schema
 	// Initial are the states the diagram starts in.
-	Initial() ([]State, error)
-	// Transitions are the pairs out of s, τ and ✓ among them; an edge
-	// receiving fields gives a pair for each tuple of their values the
-	// inputter gives.
-	Transitions(s State) ([]Transition, error)
+	Initial(ctx context.Context) ([]State, error)
 	// Inputs are the tuples of values of the fields an event on channel
 	// receives at s, in the order of the fields, each once.
-	Inputs(s State, channel string) ([][]*value.Value, error)
+	Inputs(ctx context.Context, s State, channel string) ([][]*value.Value, error)
 
 	// Edges are the edges of the diagram's IR, by index: material for a
 	// driver, not a part of the meaning, which observes events only.
 	Edges() []Edge
-	// LabelledTransitions are Transitions(s), each with the index of its
-	// edge, -1 for ✓.
-	LabelledTransitions(s State) ([]Labelled, error)
+	// LabelledTransitions are the pairs out of s, τ and ✓ among them,
+	// each with the index of its edge, -1 for ✓; an edge receiving fields
+	// gives a pair for each tuple of their values the inputter gives.
+	LabelledTransitions(ctx context.Context, s State) ([]Labelled, error)
 	// Broken are the names of the invariants of the checks data broken at
 	// s, in order; none when it gives none.
-	Broken(s State) ([]string, error)
+	Broken(ctx context.Context, s State) ([]string, error)
 	// Witness is, for s with no pair, the first step a value of a received
 	// field outside the inputter's sample enables, as taken; "" when none
 	// enables anything, as with no sample.
-	Witness(s State) (string, error)
+	Witness(ctx context.Context, s State) (string, error)
 	// WithEnvironment is the model in which each function of the
 	// environment the checks data leaves to --env has its value in env;
 	// a model of no such function is itself for env giving none and
 	// refuses any other (WithoutEnvironment).
 	WithEnvironment(env map[string]bool) (Model, error)
+	// Needs are what the checks data needs of the environment, which
+	// a driver prepares the model by (Prepare).
+	Needs() Needs
 	// Removed are the variables each pass over the model's diagram
 	// removed from it, by the pass's name, which a report says: not in
 	// the model, rather than absent; nil when no pass says so.
 	Removed() map[string][]string
+}
+
+// Transitions are the pairs of m.LabelledTransitions(s), without their
+// edges: derived, so a model cannot give two answers that disagree.
+func Transitions(ctx context.Context, m Model, s State) ([]Transition, error) {
+	ls, err := m.LabelledTransitions(ctx, s)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]Transition, len(ls))
+	for i, l := range ls {
+		out[i] = l.Transition
+	}
+	return out, nil
 }
 
 // WithoutEnvironment is WithEnvironment of m having no function of the
@@ -108,6 +124,12 @@ func WithoutEnvironment(m Model, env map[string]bool) (Model, error) {
 		return m, nil
 	}
 	return nil, fmt.Errorf("the model has no function of the environment %s", quoted.List(slices.Sorted(maps.Keys(env))))
+}
+
+// Schema is the layout of a state of a model: the names of its ghosts,
+// in the order of the checks data, which a report prints.
+type Schema struct {
+	Ghosts []string
 }
 
 // Labelled is a pair of the transitioner, the index of its edge and the
@@ -151,8 +173,10 @@ type Needs struct {
 // Prepare is the model a driver explores of m, env giving the functions
 // of the environment: m, or, when the checks data leaves a function of
 // the environment to env, the model m.WithEnvironment gives for env. It
-// refuses env as CheckEnvironment does and as m.WithEnvironment does.
-func (n Needs) Prepare(m Model, env map[string]bool) (Model, error) {
+// refuses env as CheckEnvironment does of m.Needs() and as
+// m.WithEnvironment does.
+func Prepare(m Model, env map[string]bool) (Model, error) {
+	n := m.Needs()
 	if err := CheckEnvironment(n.Declared, n.LeftToEnv, env); err != nil {
 		return nil, err
 	}

@@ -5,6 +5,7 @@
 package modeltest
 
 import (
+	"context"
 	"fmt"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/model"
@@ -30,16 +31,17 @@ var End = Pair{Edge: -1}
 // Graph is a model of control states alone, of no ghost: its start
 // states, its edges by index and the pairs out of each control state.
 // It has no invariant, no sample, no function of the environment and
-// nothing removed.
+// nothing removed; it needs of the environment what Needed says.
 type Graph struct {
 	Starts []string
 	Labels []model.Edge
 	Pairs  map[string][]Pair
+	Needed model.Needs
 }
 
-func (g *Graph) Ghosts() []string { return nil }
+func (g *Graph) Schema() model.Schema { return model.Schema{} }
 
-func (g *Graph) Initial() ([]model.State, error) {
+func (g *Graph) Initial(context.Context) ([]model.State, error) {
 	var out []model.State
 	for _, c := range g.Starts {
 		out = append(out, State(c))
@@ -47,20 +49,13 @@ func (g *Graph) Initial() ([]model.State, error) {
 	return out, nil
 }
 
-func (g *Graph) Transitions(s model.State) ([]model.Transition, error) {
-	ls, err := g.LabelledTransitions(s)
-	var out []model.Transition
-	for _, l := range ls {
-		out = append(out, l.Transition)
-	}
-	return out, err
+func (g *Graph) Inputs(context.Context, model.State, string) ([][]*value.Value, error) {
+	return nil, nil
 }
-
-func (g *Graph) Inputs(model.State, string) ([][]*value.Value, error) { return nil, nil }
 
 func (g *Graph) Edges() []model.Edge { return g.Labels }
 
-func (g *Graph) LabelledTransitions(s model.State) ([]model.Labelled, error) {
+func (g *Graph) LabelledTransitions(_ context.Context, s model.State) ([]model.Labelled, error) {
 	var out []model.Labelled
 	for _, p := range g.Pairs[s.Control] {
 		if p.Edge < 0 {
@@ -72,15 +67,23 @@ func (g *Graph) LabelledTransitions(s model.State) ([]model.Labelled, error) {
 	return out, nil
 }
 
-func (g *Graph) Broken(model.State) ([]string, error) { return nil, nil }
+func (g *Graph) Broken(context.Context, model.State) ([]string, error) { return nil, nil }
 
-func (g *Graph) Witness(model.State) (string, error) { return "", nil }
+func (g *Graph) Witness(context.Context, model.State) (string, error) { return "", nil }
 
 func (g *Graph) WithEnvironment(env map[string]bool) (model.Model, error) {
 	return model.WithoutEnvironment(g, env)
 }
 
 func (g *Graph) Removed() map[string][]string { return nil }
+
+func (g *Graph) Needs() model.Needs { return g.Needed }
+
+// Needing is g needing n of the environment.
+func (g *Graph) Needing(n model.Needs) *Graph {
+	g.Needed = n
+	return g
+}
 
 // Chain is s0 -e0-> s1 -e1-> … of n states, the last stuck.
 func Chain(n int) *Graph {
@@ -125,7 +128,9 @@ func (c *Checked) WithEnvironment(env map[string]bool) (model.Model, error) {
 	return model.WithoutEnvironment(c, env)
 }
 
-func (c *Checked) Broken(s model.State) ([]string, error) { return c.ByControl[s.Control], nil }
+func (c *Checked) Broken(_ context.Context, s model.State) ([]string, error) {
+	return c.ByControl[s.Control], nil
+}
 
 // Sampled is a graph with a sample: Witness says the
 // step a value beyond it enables at a control state.
@@ -138,7 +143,9 @@ func (s *Sampled) WithEnvironment(env map[string]bool) (model.Model, error) {
 	return model.WithoutEnvironment(s, env)
 }
 
-func (s *Sampled) Witness(st model.State) (string, error) { return s.ByControl[st.Control], nil }
+func (s *Sampled) Witness(_ context.Context, st model.State) (string, error) {
+	return s.ByControl[st.Control], nil
+}
 
 // Gated is a graph with a function of the environment: the model in which
 // the function "open" has a value is Open's graph by that value.
