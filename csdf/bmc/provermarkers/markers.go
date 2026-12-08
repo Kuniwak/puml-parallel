@@ -53,6 +53,9 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir/isabelle"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir/lean"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir/target"
 	"github.com/Kuniwak/puml-parallel/v14/csdfbmc/constructs"
 )
@@ -94,12 +97,35 @@ var syntaxes = map[target.Name]syntax{
 		val: "Val.", true: "true", false: "false"},
 }
 
+// spellers are the literals' spellers of the provers: the obligations',
+// Isabelle's writing a string ”s” when it can (isabelleString).
+var spellers = map[target.Name]obligationir.LiteralSpeller{
+	target.NameIsabelle: isabelleSpeller(),
+	target.NameLean:     lean.Literal,
+}
+
+func isabelleSpeller() obligationir.LiteralSpeller {
+	sp := isabelle.Literal
+	sp.String = func(s string) string { return "ValString " + isabelleString(s) }
+	sp.Object = func(keys, values []string) string {
+		entries := make([]string, len(keys))
+		for i := range keys {
+			entries[i] = "(" + isabelleString(keys[i]) + ", " + values[i] + ")"
+		}
+		return "ValDict [" + strings.Join(entries, ", ") + "]"
+	}
+	return sp
+}
+
 // Markers is the markers of the proof glue of a prover.
 type Markers struct {
 	prover     target.Name
 	syntax     syntax
 	byName     map[string]constructs.Row
 	bySpelling map[string]constructs.Row
+	// speller spells the literals, as the obligations of the prover do
+	// but for Isabelle's strings (isabelleString).
+	speller obligationir.LiteralSpeller
 	// names are the names of the constructs in the table's order, and
 	// constants their spellings sorted, as errors list them.
 	names, constants string
@@ -111,7 +137,7 @@ func New(prover target.Name) (*Markers, error) {
 	if !ok {
 		return nil, fmt.Errorf("provermarkers.New: no proof glue of %q; the provers are %s", prover, ProverList())
 	}
-	m := &Markers{prover: prover, syntax: s, byName: map[string]constructs.Row{}, bySpelling: map[string]constructs.Row{}}
+	m := &Markers{prover: prover, syntax: s, speller: spellers[prover], byName: map[string]constructs.Row{}, bySpelling: map[string]constructs.Row{}}
 	var names, constants []string
 	for _, r := range constructs.Rows() {
 		spelling, ok := r.Spellings[string(prover)]

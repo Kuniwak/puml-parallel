@@ -7,7 +7,9 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/internal/pyvalue"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir/lean"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir/target"
 )
 
@@ -277,22 +279,22 @@ func seqList(items []seq) seq {
 	return append(out, chars("]")...)
 }
 
-// literal is the value v as the skeleton's val constructors spell it.
+// literal is the value v as the skeleton's val constructors spell it, by
+// the obligations' speller of the prover (Markers.speller).
 func (m *Markers) literal(v any) (string, error) {
-	val := m.syntax.val
+	sp := m.speller
 	switch x := v.(type) {
 	case bool:
-		return fmt.Sprintf("%sValBool %s", val, m.truth(x)), nil
+		return sp.Bool(x), nil
 	case pyvalue.Int:
-		return fmt.Sprintf("%sValInt %s", val, signed(x.N)), nil
+		return sp.Int(x.N.String()), nil
 	case float64:
 		if math.IsNaN(x) || math.IsInf(x, 0) {
 			return "", pyvalue.ValueError("%s has no literal in the markers", pyvalue.Repr(x))
 		}
-		neg, sig, exp := floatParts(x)
-		return fmt.Sprintf("%sValFloat %s %d %s", val, m.truth(neg), sig, signed(big.NewInt(int64(exp)))), nil
+		return sp.Float(clause.FloatParts(x)), nil
 	case string:
-		return fmt.Sprintf("%sValString %s", val, m.string(x)), nil
+		return sp.String(x), nil
 	case pyvalue.List, pyvalue.Tuple:
 		var xs []any
 		if l, ok := x.(pyvalue.List); ok {
@@ -308,7 +310,7 @@ func (m *Markers) literal(v any) (string, error) {
 			}
 			parts[k] = l
 		}
-		return fmt.Sprintf("%sValArray [%s]", val, strings.Join(parts, ", ")), nil
+		return sp.Array(parts), nil
 	case pyvalue.Mapping, pyvalue.Instance:
 		mapping, ok := x.(pyvalue.Mapping)
 		if !ok {
@@ -325,15 +327,15 @@ func (m *Markers) literal(v any) (string, error) {
 			byKey[s] = mapping.Vals[k]
 		}
 		slices.Sort(keys)
-		entries := make([]string, len(keys))
+		values := make([]string, len(keys))
 		for k, key := range keys {
 			l, err := m.literal(byKey[key])
 			if err != nil {
 				return "", err
 			}
-			entries[k] = fmt.Sprintf("(%s, %s)", m.string(key), l)
+			values[k] = l
 		}
-		return fmt.Sprintf("%sValDict [%s]", val, strings.Join(entries, ", ")), nil
+		return sp.Object(keys, values), nil
 	}
 	return "", m.noLiteral(v)
 }
@@ -349,33 +351,26 @@ func (m *Markers) truth(b bool) string {
 	return m.syntax.false
 }
 
-// string is s as the prover writes it in the markers.
+// string is s as the prover writes it in the markers: in Isabelle ”s”
+// when it can be, else the list of its bytes; in Lean as the obligations
+// write it.
 func (m *Markers) string(s string) string {
 	if m.prover == target.NameIsabelle {
-		if isabelleQuotable(s) {
-			return "''" + s + "''"
-		}
-		var bytes []string
-		for _, b := range []byte(s) {
-			bytes = append(bytes, fmt.Sprintf("CHR 0x%02X", b))
-		}
-		return "[" + strings.Join(bytes, ", ") + "]"
+		return isabelleString(s)
 	}
-	var b strings.Builder
-	b.WriteByte('"')
-	for _, r := range s {
-		switch {
-		case r == '"' || r == '\\':
-			b.WriteRune('\\')
-			b.WriteRune(r)
-		case escaped(r):
-			fmt.Fprintf(&b, "\\x%02x", r)
-		default:
-			b.WriteRune(r)
-		}
+	return lean.Quoted(s)
+}
+
+// isabelleString is s as Isabelle writes it in the markers.
+func isabelleString(s string) string {
+	if isabelleQuotable(s) {
+		return "''" + s + "''"
 	}
-	b.WriteByte('"')
-	return b.String()
+	var bytes []string
+	for _, b := range []byte(s) {
+		bytes = append(bytes, fmt.Sprintf("CHR 0x%02X", b))
+	}
+	return "[" + strings.Join(bytes, ", ") + "]"
 }
 
 // isabelleQuotable says whether s is written as ”s” in Isabelle:
@@ -387,24 +382,6 @@ func isabelleQuotable(s string) bool {
 		}
 	}
 	return true
-}
-
-// escaped says whether a Lean string writes r as \xhh: a control character.
-func escaped(r rune) bool { return r < 0x20 || r == 0x7f }
-
-// floatParts is the finite f as (-1)^neg · sig · 2^exp, sig odd or f zero.
-func floatParts(f float64) (bool, uint64, int) {
-	if f == 0 {
-		return false, 0, 0
-	}
-	frac, exp := math.Frexp(math.Abs(f))
-	sig := uint64(math.Ldexp(frac, 53))
-	exp -= 53
-	for sig%2 == 0 {
-		sig /= 2
-		exp++
-	}
-	return f < 0, sig, exp
 }
 
 func signed(n *big.Int) string {

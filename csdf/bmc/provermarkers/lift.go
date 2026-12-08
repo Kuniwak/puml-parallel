@@ -1038,3 +1038,6 @@ func (v *values) string() (any, error) {
 	}
 	return text, nil
 }
+
+// escaped says whether a Lean string writes r as \xhh: a control character.
+func escaped(r rune) bool { return r < 0x20 || r == 0x7f }
