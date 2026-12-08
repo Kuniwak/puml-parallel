@@ -44,8 +44,8 @@ A trace is a TSV as csdffailurechk reads it, its refuse column optional,
 and its events are looked up in the diagram as csdftracechk and
 csdffailurechk look them up. A run of the trace is a
 path from the start state performing its events, the tau edges before each
-event included and none after the last; it covers the end edges of the
-state it ends in. A refusal of the trace (its refuse column) covers
+event included and none after the last; it covers an end edge only by
+taking it, as its last event, ✓. A refusal of the trace (its refuse column) covers
 "S refuses e" when e is one of its events and S, a stable state the
 diagram may be in after its prefix (tau edges after the last event
 followed), has no edge for any of them; every run makes it there when S is

@@ -31,6 +31,14 @@ appear. A TSV may have a column "refuse" too, as csdffailurechk reads it,
 but a TSV that states a refusal in it is refused: refusals make failures,
 which are csdffailurechk's to check.
 
+An end edge q --> [*] is an edge from q on termination, written ✓ in a
+trace, after which nothing happens: q, which has no other edge out,
+refuses every visible event and accepts ✓, and every other stable state
+refuses ✓. ✓ may only be the last event of a trace, and [*] is no event.
+A trace ending in ✓ is one of the diagram when some run takes an end edge
+last; the report writes that step as the end edge drawn and names no state
+after it.
+
 The check takes every guard as true, following tau edges silently and
 keeping every state a nondeterministic diagram may be in. A trace is
 rejected, with exit status 1, when no state the diagram may be in after a

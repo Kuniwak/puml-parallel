@@ -323,10 +323,10 @@ edges disabled.
 // RefusalFormula is the formula that the diagram, along p, reaches a state
 // that refuses the events of its refusal:
 //
-//	∃ v@0 k#1 v@1 … . clauses along p ∧ ¬enabled(b_1) ∧ ¬enabled(b_2) ∧ …
+//	∃ v@0 k#1 v@1 … . clauses along p ∧ ¬Enabled(b_1) ∧ ¬Enabled(b_2) ∧ …
 //
-// over the blockers b_j of p, each enabled(b_j) (obligation.Enabled) read
-// at the values after the last step of p. A tau edge is a blocker, so the
+// over the blockers b_j of p, each Enabled(b_j) read at the values after the
+// last step of p. A tau edge is a blocker, so the
 // state is stable exactly when every tau edge out of it is disabled. With no
 // blocker it is the feasibility of p.
 func RefusalFormula(d *core.Diagram, p RefusalPath) (logic.Formula, error) {
@@ -337,7 +337,7 @@ func RefusalFormula(d *core.Diagram, p RefusalPath) (logic.Formula, error) {
 	}
 	conjuncts := []logic.Formula{along}
 	for _, b := range p.Blockers {
-		enabled, err := obligation.Enabled(*d, b)
+		enabled, err := Enabled(d, b)
 		if err != nil {
 			return nil, fmt.Errorf("tracechk.RefusalFormula: %w", err)
 		}
@@ -457,7 +457,7 @@ func writePathTable(sb *strings.Builder, d *core.Diagram, path Path) error {
 	if err != nil {
 		return err
 	}
-	fmt.Fprintf(sb, "| 0 | (start) | `[*] --> %s`%s |  | %s |\n", d.Init, line(d.InitLine), post)
+	fmt.Fprintf(sb, "| 0 | (start) | `%s --> %s`%s |  | %s |\n", core.Pseudo, d.Init, line(d.InitLine), post)
 	for i, e := range path {
 		row, err := edgeCells(e)
 		if err != nil {
@@ -469,6 +469,9 @@ func writePathTable(sb *strings.Builder, d *core.Diagram, path Path) error {
 
 	fmt.Fprintf(sb, "- after step 0: %s (%s)\n", d.Init, valuesOf(d, d.Init, 0))
 	for i, e := range path {
+		if Terminates(e) {
+			continue
+		}
 		fmt.Fprintf(sb, "- after step %d: %s (%s)\n", i+1, e.Dst, valuesOf(d, e.Dst, i+1))
 	}
 	sb.WriteString("\n")
@@ -485,7 +488,11 @@ func edgeCells(e core.Edge) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	return fmt.Sprintf("`%s --> %s`%s | %s | %s", e.Src, e.Dst, line(e.Line), guard, post), nil
+	dst := e.Dst
+	if Terminates(e) {
+		dst = core.Pseudo
+	}
+	return fmt.Sprintf("`%s --> %s`%s | %s | %s", e.Src, dst, line(e.Line), guard, post), nil
 }
 
 // writeObligation states, for one prefix path, that the values it reaches
@@ -513,7 +520,7 @@ func writeObligation(sb *strings.Builder, d *core.Diagram, p PrefixPath) error {
 	r := run{}
 	var conclusion []logic.Formula
 	for _, e := range append(append([]core.Edge{}, p.Taus...), p.Next...) {
-		enabled, err := obligation.Enabled(*d, e)
+		enabled, err := Enabled(d, e)
 		if err != nil {
 			return err
 		}
@@ -642,6 +649,9 @@ func (r run) pathClauses(d *core.Diagram, path Path) (logic.Formula, error) {
 	}
 	conjuncts := []logic.Formula{start}
 	for i, e := range path {
+		if Terminates(e) {
+			continue
+		}
 		step, err := obligation.Step(*d, e)
 		if err != nil {
 			return nil, err

@@ -99,6 +99,17 @@ type Origin struct {
 	Line int
 }
 
+// Omega is the state after an end edge's ✓, in which nothing happens: no
+// diagram has it, since an end edge leads to no state of its own
+// (docs/CLAUSE_DESIGN.md, termination), and no report names it. It is
+// spelled as no state ID is (ident.Is), so it is no state of any diagram.
+const Omega = "[Ω]"
+
+// Pseudo is the pseudo-state a diagram draws for its start and its ends,
+// [*]: the start edge is Pseudo --> Init and an end edge Src --> Pseudo.
+// It is no state, and no event.
+const Pseudo = "[*]"
+
 // End is an end edge: Src --> [*], written on Line, 0 for one a tool made
 // rather than read. It has no guard (docs/CLAUSE_DESIGN.md).
 type End struct {

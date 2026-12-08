@@ -1,20 +1,80 @@
 package tracechk
 
 import (
+	"fmt"
 	"slices"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/logic"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/lts"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/obligation"
 )
 
 // Graph is the edges of a diagram by source, in the order the diagram lists
 // them: its structure, read with every guard taken as true.
+//
+// An end edge from q is an edge from q on ✓ (lts.Tick), after the edges the
+// diagram lists, into core.Omega, in which nothing happens. q has no other edge
+// out, so it refuses every visible event, and every other stable state
+// refuses ✓.
 type Graph map[string][]core.Edge
+
+// Alphabet are the events a state of d may perform or refuse: its visible
+// events, an event per shape, named and sorted as core.Diagram.Events names
+// and sorts them, then ✓ (lts.Tick), the event of an end edge.
+func Alphabet(d *core.Diagram) []core.Event {
+	return append(d.Events(), core.Event{Channel: lts.Tick})
+}
+
+// Terminates says whether e is the ✓ edge of an end edge in a Graph, into
+// core.Omega: a report writes it as drawn, Src --> [*], names no state after
+// it, and it has no clause.
+func Terminates(e core.Edge) bool { return e.Dst == core.Omega }
+
+// RefusePseudo refuses core.Pseudo, [*], the target of an end edge, as an
+// event: the event of termination is ✓ (lts.Tick).
+func RefusePseudo(event string) error {
+	if event == core.Pseudo {
+		return fmt.Errorf("%q is no event: termination is %q", core.Pseudo, lts.Tick)
+	}
+	return nil
+}
+
+// Ended reports whether events ends in ✓ (lts.Tick), after which nothing
+// happens in a trace.
+func Ended(events []string) bool {
+	return len(events) > 0 && events[len(events)-1] == lts.Tick
+}
+
+// EndOf is the index in d.Ends of the end edge whose ✓ edge in GraphOf(d)
+// is e, the end edge with e's source and line; false when e is no ✓ edge of
+// d (Terminates).
+func EndOf(d *core.Diagram, e core.Edge) (int, bool) {
+	if !Terminates(e) {
+		return -1, false
+	}
+	i := slices.IndexFunc(d.Ends, func(end core.End) bool { return end.Src == e.Src && end.Line == e.Line })
+	return i, i >= 0
+}
+
+// Enabled is when the edge e of GraphOf(d) is enabled: always, for the ✓
+// edge of an end edge, which has no guard (Terminates), and otherwise as
+// obligation.Enabled says.
+func Enabled(d *core.Diagram, e core.Edge) (logic.Formula, error) {
+	if Terminates(e) {
+		return logic.True, nil
+	}
+	return obligation.Enabled(*d, e)
+}
 
 // GraphOf is the graph of d.
 func GraphOf(d *core.Diagram) Graph {
 	g := Graph{}
 	for _, e := range d.Edges {
 		g[e.Src] = append(g[e.Src], e)
+	}
+	for _, e := range d.Ends {
+		g[e.Src] = append(g[e.Src], core.Edge{Src: e.Src, Dst: core.Omega, Event: core.Event{Channel: lts.Tick}, Line: e.Line})
 	}
 	return g
 }

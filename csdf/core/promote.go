@@ -617,7 +617,7 @@ type Warning struct {
 func dropped(f Family) []Warning {
 	var ws []Warning
 	if len(f.Local.InitPost.Conjuncts) > 0 {
-		ws = append(ws, Warning{Map: f.Map, Event: "[*]", Text: "the post of the start edge says nothing: the start state means that the instance does not exist"})
+		ws = append(ws, Warning{Map: f.Map, Event: Pseudo, Text: "the post of the start edge says nothing: the start state means that the instance does not exist"})
 	}
 	for _, e := range f.Local.Edges {
 		if e.Dst == f.Local.Init && len(e.Post.Conjuncts) > 0 {

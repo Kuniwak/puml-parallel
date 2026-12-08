@@ -30,6 +30,7 @@ func TestIs(t *testing.T) {
 		"an underscore alone":     {s: "_", want: true},
 		"a digit alone":           {s: "1", want: true},
 		"fullwidth Latin letters": {s: "ＡＢ", want: true},
+		"✓, a symbol":             {s: "✓", want: false},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {

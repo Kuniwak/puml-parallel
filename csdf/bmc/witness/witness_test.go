@@ -15,7 +15,7 @@ import (
 
 // diamond is s0 -a-> s1 -c-> s3, s0 -b-> s2 -d-> s3, s3 -τ-> s4 and
 // s3 -put?x!y-> s3 with the values put gives, ending at s4, and an edge
-// from a state never reached.
+// from a state never reached: s4 is entered by τ, which ✓ follows.
 func diamond(put ...*value.Value) *modeltest.Graph {
 	return &modeltest.Graph{
 		Starts: []string{"s0"},
@@ -73,13 +73,13 @@ func TestSearchAndWriteGiveAShortestTracePerEdgeAndEnd(t *testing.T) {
 		"edge-1.tsv": "event\nb\n",
 		"edge-2.tsv": "event\na\nc\n",
 		"edge-3.tsv": "event\nb\nd\n",
+		"edge-4.tsv": "event\na\nc\n✓\n",
 		"edge-5.tsv": "event\na\nc\nput?1!b\n",
+		"end-s4.tsv": "event\na\nc\n✓\n",
 	}
-	allOrder := []string{"start.tsv", "edge-0.tsv", "edge-1.tsv", "edge-2.tsv", "edge-3.tsv", "edge-5.tsv"}
+	allOrder := []string{"start.tsv", "edge-0.tsv", "edge-1.tsv", "edge-2.tsv", "edge-3.tsv", "edge-4.tsv", "edge-5.tsv", "end-s4.tsv"}
 	diamondWarnings := []string{
-		"warning: edge #4 (tau) has no witness: no visible event follows it among the states explored",
 		"warning: edge #6 (never) has no witness among the states explored",
-		"warning: the end at s4 has no witness: every trace found reaching it takes a tau step last, after which csdfircover traces counts no end",
 	}
 	tests := map[string]struct {
 		model     *modeltest.Graph
@@ -104,8 +104,8 @@ func TestSearchAndWriteGiveAShortestTracePerEdgeAndEnd(t *testing.T) {
 				"warning: edge #5 (put?x!y) has no witness among the states explored, --max-states 2 leaving states out",
 				"warning: edge #6 (never) has no witness among the states explored, --max-states 2 leaving states out",
 			}},
-		"a witness of τ going on to the visible event after it, an end reached by it": {model: tauFirst(), maxStates: 100, jobs: 1,
-			want:         map[string]string{"start.tsv": "event\n", "edge-0.tsv": "event\na\n", "edge-1.tsv": "event\na\n", "edge-2.tsv": "event\na\n", "end-s3.tsv": "event\na\n"},
+		"a witness of τ going on to the visible event after it, an end ending in ✓": {model: tauFirst(), maxStates: 100, jobs: 1,
+			want:         map[string]string{"start.tsv": "event\n", "edge-0.tsv": "event\na\n", "edge-1.tsv": "event\na\n", "edge-2.tsv": "event\na\n", "end-s3.tsv": "event\na\n✓\n"},
 			wantOrder:    []string{"start.tsv", "edge-0.tsv", "edge-1.tsv", "edge-2.tsv", "end-s3.tsv"},
 			wantWarnings: []string{}},
 	}

@@ -8,6 +8,8 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/lts"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/tracechk"
 )
 
 // Distinct says which visited traces give a sample.
@@ -48,8 +50,14 @@ type Entry struct {
 }
 
 // ParseEntry reads an alphabet entry written as a trace event is: a channel,
-// then ?x or !x for each field.
+// then ?x or !x for each field, or ✓ (lts.Tick), termination.
 func ParseEntry(text string) (Entry, error) {
+	if text == lts.Tick {
+		return Entry{Text: text}, nil
+	}
+	if err := tracechk.RefusePseudo(text); err != nil {
+		return Entry{}, fmt.Errorf("tracesamp.ParseEntry: %w", err)
+	}
 	e, err := core.ParseEvent(text)
 	if err != nil {
 		return Entry{}, fmt.Errorf("tracesamp.ParseEntry: %w", err)
@@ -60,13 +68,13 @@ func ParseEntry(text string) (Entry, error) {
 	return Entry{Text: text}, nil
 }
 
-// Alphabet is the visible events of d, an event per shape named after its
-// first edge and sorted, as core.Diagram.Events names and sorts them.
+// Alphabet is tracechk.Alphabet of d as entries: its visible events, an
+// event per shape named after its first edge, then ✓.
 func Alphabet(d *core.Diagram) []Entry {
-	shapes := d.Events()
-	alphabet := make([]Entry, 0, len(shapes))
-	for _, e := range shapes {
-		alphabet = append(alphabet, Entry{Text: e.Label()})
+	events := tracechk.Alphabet(d)
+	alphabet := make([]Entry, len(events))
+	for i, e := range events {
+		alphabet[i] = Entry{Text: e.Label()}
 	}
 	return alphabet
 }
@@ -121,9 +129,13 @@ func (a AlphabetSource) Of(d *core.Diagram) []Entry {
 // sample of a visited node as Select takes it, the trace followed by each
 // entry of alphabet, in order, that no state of the node's state set has an
 // edge for: a trace the diagram does not have whatever its guards, since a
-// guard only removes edges.
+// guard only removes edges. A sample ending in ✓ has none, since nothing
+// follows ✓ in a trace.
 func (s *Sampler) SelectComplement(distinct Distinct, alphabet []Entry, emit func(trace []string) bool) Visit {
 	return s.selectBy(distinct, func(n Node) bool {
+		if tracechk.Ended(n.Trace) {
+			return true
+		}
 		for _, a := range alphabet {
 			if s.hasEdgeFor(n, a) {
 				continue

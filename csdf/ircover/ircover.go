@@ -39,10 +39,10 @@ func edgeKey(e core.Edge, i int) cover.Key {
 	return cover.Key{Criterion: CriterionEdge, Item: fmt.Sprintf("%s --> %s : %s%s", e.Src, e.Dst, e.Event.Label(), where(e.Line, i))}
 }
 
-// startKey is the item of the start edge of d, named "[*] --> init" and
+// startKey is the item of the start edge of d, named "[*] --> init" (core.Pseudo) and
 // its line as edgeKey names an edge; a diagram has one start edge.
 func startKey(d *core.Diagram) cover.Key {
-	item := "[*] --> " + d.Init + line(d.InitLine)
+	item := core.Pseudo + " --> " + d.Init + line(d.InitLine)
 	return cover.Key{Criterion: CriterionStartEnd, Item: item}
 }
 
@@ -50,7 +50,7 @@ func startKey(d *core.Diagram) cover.Key {
 // edgeKey names an edge: "src --> [*] (L<n>)", or "src --> [*] (#<i>)" for
 // an end edge no reader read.
 func endKey(e core.End, i int) cover.Key {
-	return cover.Key{Criterion: CriterionStartEnd, Item: e.Src + " --> [*]" + where(e.Line, i)}
+	return cover.Key{Criterion: CriterionStartEnd, Item: e.Src + " --> " + core.Pseudo + where(e.Line, i)}
 }
 
 // where is " (L<n>)", n the line a reader read an edge at, or " (#<i>)",
@@ -332,7 +332,7 @@ func (it *Items) UnmadeRefusals(trace tracechk.Trace) ([]tracechk.Refusal, error
 // refusalOf says whether k is the refusal item of s for an event of the
 // diagram some of events is.
 func (it *Items) refusalOf(k cover.Key, s string, events []string) bool {
-	for _, ev := range it.d.Events() {
+	for _, ev := range tracechk.Alphabet(it.d) {
 		if k == refusalKey(s, ev) && slices.ContainsFunc(events, func(x string) bool { return tracechk.Matches(ev, x) }) {
 			return true
 		}
@@ -352,19 +352,16 @@ func (it *Items) inUniverseOrder(keys []cover.Key, extra map[cover.Key]bool) []c
 	return out
 }
 
-// itemsOf are the items run covers: its edges, the start edge, and every end
-// edge of the state it ends in, any of which may end the run there.
+// itemsOf are the items run covers: the start edge, its edges, and the end
+// edge it takes when it ends in ✓ (tracechk.Graph).
 func (it *Items) itemsOf(run tracechk.Path) map[cover.Key]bool {
 	items := map[cover.Key]bool{startKey(it.d): true}
-	last := it.d.Init
 	for _, e := range run {
-		items[it.edgeKeyOf(e)] = true
-		last = e.Dst
-	}
-	for i, e := range it.d.Ends {
-		if e.Src == last {
-			items[endKey(e, i)] = true
+		if i, ok := tracechk.EndOf(it.d, e); ok {
+			items[endKey(it.d.Ends[i], i)] = true
+			continue
 		}
+		items[it.edgeKeyOf(e)] = true
 	}
 	return items
 }
@@ -377,23 +374,18 @@ func (it *Items) edgeKeyOf(e core.Edge) cover.Key {
 }
 
 // refusalKeys are, for each stable state of d (one with no tau edge), the
-// visible events of d it has no edge for, named "state refuses event":
-// an event per shape, named and sorted as core.Diagram.Events names and
-// sorts them, as csdftranstable and csdfevents name them.
+// events of tracechk.Alphabet(d) it has no edge for, named "state refuses event":
+// a state with an end edge refuses every visible event, and every other
+// stable state ✓ (tracechk.Graph).
 func refusalKeys(d *core.Diagram) []cover.Key {
+	g := tracechk.GraphOf(d)
 	var keys []cover.Key
 	for _, s := range d.States {
-		var out []core.Edge
-		for _, e := range d.Edges {
-			if e.Src == s {
-				out = append(out, e)
-			}
-		}
-		if slices.ContainsFunc(out, func(e core.Edge) bool { return e.Event.Channel == core.Tau }) {
+		if !g.Stable(s) {
 			continue
 		}
-		for _, ev := range d.Events() {
-			if !slices.ContainsFunc(out, func(e core.Edge) bool { return e.Event.SameShape(ev) }) {
+		for _, ev := range tracechk.Alphabet(d) {
+			if !slices.ContainsFunc(g[s], func(e core.Edge) bool { return e.Event.SameShape(ev) }) {
 				keys = append(keys, refusalKey(s, ev))
 			}
 		}

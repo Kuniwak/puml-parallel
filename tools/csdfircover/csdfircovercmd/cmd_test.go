@@ -25,7 +25,9 @@ func TestCommand(t *testing.T) {
 {"criterion":"edge","item":"A --> C : p (L7)"}
 {"criterion":"edge","item":"C --> A : tau (L8)"}
 {"criterion":"start-end","item":"[*] --> A (L5)"}
+{"criterion":"refusal","item":"A refuses ✓"}
 {"criterion":"refusal","item":"B refuses p"}
+{"criterion":"refusal","item":"B refuses ✓"}
 `,
 		},
 		"universe with a glue lists each leaf of each guard conjunct true and false": {
@@ -35,8 +37,10 @@ func TestCommand(t *testing.T) {
 {"criterion":"edge","item":"idle --> idle : 補充?補充数 (L17)"}
 {"criterion":"start-end","item":"[*] --> idle (L12)"}
 {"criterion":"refusal","item":"idle refuses 排紙"}
+{"criterion":"refusal","item":"idle refuses ✓"}
 {"criterion":"refusal","item":"printing refuses 印刷?枚数"}
 {"criterion":"refusal","item":"printing refuses 補充?補充数"}
+{"criterion":"refusal","item":"printing refuses ✓"}
 {"criterion":"guard","item":"idle --> printing : 印刷?枚数 (L14) / conjunct 0 / leaf : true"}
 {"criterion":"guard","item":"idle --> printing : 印刷?枚数 (L14) / conjunct 0 / leaf : false"}
 {"criterion":"guard","item":"idle --> printing : 印刷?枚数 (L14) / conjunct 1 / leaf : true"}
@@ -107,7 +111,9 @@ warning: testdata/refused.tsv: some runs of the trace cover refusal "B refuses p
 			args: []string{"universe", "testdata/twice.json"},
 			wantStdout: `{"criterion":"edge","item":"A --> B : p (L5)"}
 {"criterion":"start-end","item":"[*] --> A (L4)"}
+{"criterion":"refusal","item":"A refuses ✓"}
 {"criterion":"refusal","item":"B refuses p"}
+{"criterion":"refusal","item":"B refuses ✓"}
 `,
 			wantStderr: "warning: edges \"A --> B : p (L5)\" and \"A --> B : p (L6)\" are the same edge; counted as one item\n",
 		},

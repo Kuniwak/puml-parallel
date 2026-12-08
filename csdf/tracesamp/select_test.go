@@ -3,6 +3,7 @@ package tracesamp_test
 import (
 	"math/rand/v2"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/tracesamp"
@@ -72,6 +73,10 @@ func TestSelectComplement(t *testing.T) {
 			Diagram: fields, Alphabet: []string{"in", "in?x", "in!x", "in?x?y"},
 			Want: [][]string{{"in"}, {"in!x"}, {"in?x?y"}, {"in?k", "in"}, {"in?k", "in?x"}, {"in?k", "in!x"}, {"in?k", "in?x?y"}},
 		},
+		"✓ is a complement where the state cannot terminate, and nothing follows ✓": {
+			Diagram: "@startuml\nstate \"a\" as a\nstate \"b\" as b\n[*] --> a\na --> b : p\nb --> [*]\n@enduml\n", Alphabet: []string{"p", "✓"},
+			Want: [][]string{{"✓"}, {"p", "p"}},
+		},
 		"an event performed after a trace by an edge of its shape is no complement, whichever edge the trace was named after": {
 			Diagram: shapes, Alphabet: []string{"c?z", "q"},
 			Want: [][]string{{"q"}, {"c?x", "c?z"}},
@@ -108,13 +113,13 @@ func TestAlphabet(t *testing.T) {
 		Source string
 		Want   []string
 	}{
-		"the visible events of the diagram, sorted": {
+		"the visible events of the diagram, sorted, then ✓": {
 			Source: "@startuml\nstate \"a\" as a\n[*] --> a\na --> a : z\na --> a : tau\na --> a : in?k\na --> a : in?k\nnote as channels\n  channel in : K\nend note\n@enduml\n",
-			Want:   []string{"in?k", "z"},
+			Want:   []string{"in?k", "z", "✓"},
 		},
 		"an event per shape, named after its first edge": {
 			Source: "@startuml\nstate \"a\" as a\nstate \"b\" as b\n[*] --> a\na --> b : in?k\nb --> a : in?j\nnote as channels\n  channel in : K\nend note\n@enduml\n",
-			Want:   []string{"in?k"},
+			Want:   []string{"in?k", "✓"},
 		},
 	}
 	for name, tc := range testCases {
@@ -137,7 +142,7 @@ func TestAlphabet(t *testing.T) {
 }
 
 func TestParseEntryRefusesWhatIsNoEvent(t *testing.T) {
-	for _, text := range []string{"", "in?", "tau", "a b"} {
+	for _, text := range []string{"", "in?", "tau", "a b", "[*]", "✓?x"} {
 		t.Run(text, func(t *testing.T) {
 			// Execute
 			_, err := tracesamp.ParseEntry(text)
@@ -147,6 +152,16 @@ func TestParseEntryRefusesWhatIsNoEvent(t *testing.T) {
 				t.Errorf("want an error for %q", text)
 			}
 		})
+	}
+}
+
+func TestParseEntryNamesTheSpellingOfTermination(t *testing.T) {
+	// Execute
+	_, err := tracesamp.ParseEntry("[*]")
+
+	// Assert
+	if err == nil || !strings.Contains(err.Error(), "termination is \"✓\"") {
+		t.Errorf("want an error naming ✓ as termination, got %v", err)
 	}
 }
 

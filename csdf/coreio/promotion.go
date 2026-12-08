@@ -196,7 +196,7 @@ func (r *promotionReader) element(e csdf.Element) error {
 		}
 	case *csdf.EndEdgeSyntax:
 		if r.depth == 0 {
-			return fmt.Errorf("%s --> [*]: a global end edge %s", e.Src, notYetEnd)
+			return fmt.Errorf("%s --> %s: a global end edge %s", e.Src, core.Pseudo, notYetEnd)
 		}
 	case *csdf.NoteSyntax:
 		if r.depth < 2 {
@@ -210,11 +210,11 @@ func (r *promotionReader) element(e csdf.Element) error {
 func elementName(e csdf.Element) string {
 	switch e := e.(type) {
 	case *csdf.StartEdgeSyntax:
-		return "[*] --> " + e.Dst
+		return core.Pseudo + " --> " + e.Dst
 	case *csdf.EdgeSyntax:
 		return e.Src + " --> " + e.Dst
 	case *csdf.EndEdgeSyntax:
-		return e.Src + " --> [*]"
+		return e.Src + " --> " + core.Pseudo
 	case *csdf.NoteSyntax:
 		return "note"
 	}

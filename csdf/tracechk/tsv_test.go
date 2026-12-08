@@ -53,14 +53,24 @@ func TestReadTSV(t *testing.T) {
 				Refusals: []tracechk.Refusal{{After: 0, Events: []string{"c"}}, {After: 1, Events: []string{"d"}}},
 			},
 		},
-		"an empty event without a refusal":      {Input: "event\trefuse\na\t\n\t\n"},
-		"tau is not visible in refuse":          {Input: "event\trefuse\na\ttau\n"},
-		"two spaces in refuse":                  {Input: "event\trefuse\na\tc  d\n"},
-		"a leading space in refuse":             {Input: "event\trefuse\na\t c\n"},
-		"missing header":                        {Input: "insert?coin\n"},
-		"header in the wrong case":              {Input: "Event\ninsert?coin\n"},
-		"tau is not visible":                    {Input: "event\ntau\n"},
-		"two columns under a one-column header": {Input: "event\ninsert?coin\tfoo\n"},
+		"✓ ends a trace, and may be refused": {
+			Input: "event\trefuse\na\t✓\n✓\t\n",
+			Want: &tracechk.Trace{
+				Events:   []string{"a", "✓"},
+				Refusals: []tracechk.Refusal{{After: 1, Events: []string{"✓"}}},
+			},
+		},
+		"✓ before another event":                 {Input: "event\n✓\na\n"},
+		"[*] is not the spelling of termination": {Input: "event\n[*]\n"},
+		"[*] in refuse":                          {Input: "event\trefuse\na\t[*]\n"},
+		"an empty event without a refusal":       {Input: "event\trefuse\na\t\n\t\n"},
+		"tau is not visible in refuse":           {Input: "event\trefuse\na\ttau\n"},
+		"two spaces in refuse":                   {Input: "event\trefuse\na\tc  d\n"},
+		"a leading space in refuse":              {Input: "event\trefuse\na\t c\n"},
+		"missing header":                         {Input: "insert?coin\n"},
+		"header in the wrong case":               {Input: "Event\ninsert?coin\n"},
+		"tau is not visible":                     {Input: "event\ntau\n"},
+		"two columns under a one-column header":  {Input: "event\ninsert?coin\tfoo\n"},
 	}
 
 	for name, testCase := range testCases {
