@@ -3,6 +3,8 @@ package isabelleglue_test
 import (
 	"errors"
 	"os"
+	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -41,4 +43,29 @@ func TestIdentifyFindsTheReleaseOfTheIsabelleItAsksOrRefusesItByName(t *testing.
 			// Teardown: nothing to undo; t's directory is removed.
 		})
 	}
+}
+
+func TestTheCITestsTheGlueOnEveryReleaseItSupports(t *testing.T) {
+	// Setup
+	workflow, err := os.ReadFile(filepath.Join("..", "..", "..", ".github", "workflows", "provers.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Execute
+	m := regexp.MustCompile(`(?m)^\s*isabelle: \[([^\]]*)\]`).FindSubmatch(workflow)
+
+	// Assert
+	if m == nil {
+		t.Fatal("provers.yaml has no matrix isabelle: [...]")
+	}
+	var tested []string
+	for _, r := range strings.Split(string(m[1]), ",") {
+		tested = append(tested, strings.TrimSpace(r))
+	}
+	if got := strings.Join(tested, ", "); got != isabelleglue.Supported() {
+		t.Errorf("the CI tests %s; want the releases supported, %s", got, isabelleglue.Supported())
+	}
+
+	// Teardown: nothing to undo.
 }
