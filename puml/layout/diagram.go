@@ -2,12 +2,12 @@ package layout
 
 import (
 	"fmt"
-	"github.com/Kuniwak/puml-parallel/v14/csdf"
 	"math"
 	"regexp"
 	"slices"
 	"strings"
 
+	"github.com/Kuniwak/puml-parallel/v14/csdf"
 	"github.com/Kuniwak/puml-parallel/v14/puml/creole"
 	"github.com/Kuniwak/puml-parallel/v14/puml/state"
 	"github.com/Kuniwak/puml-parallel/v14/puml/svgclass"
