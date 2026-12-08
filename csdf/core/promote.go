@@ -188,7 +188,7 @@ func Promote(p Promotion) (*Diagram, []Warning, error) {
 	if err != nil {
 		return nil, nil, fmt.Errorf("core.Promote: %w", err)
 	}
-	if err := p.controller(given).CheckInitPost(); err != nil {
+	if err := CheckInitPost(p.PostMode, p.Vars, p.Init, given); err != nil {
 		return nil, nil, fmt.Errorf("core.Promote: %w", err)
 	}
 	out.InitPost = Conj(clause.And{Conjuncts: start}, given)
@@ -481,7 +481,7 @@ func controlled(p Promotion, maps []string, generated []Edge) ([]Edge, error) {
 				return nil, fmt.Errorf("%s reads %s, which is no map, no variable of %s and no field of its event", name, v.Name, e.Src)
 			}
 		}
-		kept, err := p.controller(clause.And{}).Identity(e)
+		kept, err := Identity(p.PostMode, p.Vars, e)
 		if err != nil {
 			return nil, err
 		}
@@ -489,13 +489,6 @@ func controlled(p Promotion, maps []string, generated []Edge) ([]Edge, error) {
 		out = append(out, e)
 	}
 	return out, nil
-}
-
-// controller is the diagram of p's controller, for what an omitted post
-// of it keeps: its modes' own variables, in p's post mode, started by
-// initPost.
-func (p Promotion) controller(initPost clause.And) *Diagram {
-	return &Diagram{PostMode: p.PostMode, Init: p.Init, InitPost: initPost, Vars: p.Vars}
 }
 
 // controllerVars reports, as an error, a controller variable of p that is
