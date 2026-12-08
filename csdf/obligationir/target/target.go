@@ -97,7 +97,7 @@ type layout struct {
 }
 
 // The names a theory of Isabelle, or a module of Lean, a DEFS may have, as
-// the proof glues read them (csdfbmc.prover_glue).
+// the proof glues read them (csdf/bmc/proverglue).
 var (
 	isabelleTheoryName = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9_']*$`)
 	leanModuleName     = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
@@ -132,6 +132,25 @@ func layoutOf(name Name, obligation string) (layout, error) {
 		return leanLayout(obligation, false), nil
 	}
 	return layout{}, fmt.Errorf("the target %q writes no skeleton", name)
+}
+
+// DefsName is how a DEFS of a prover is named (docs/GLUE_COMMANDS.md,
+// Proof definitions): the extension of its file, the name of the base
+// theory (Lean: module), which it may not have, and the names of a theory
+// it may have, as the proof glues read them.
+type DefsName struct {
+	Ext, Base string
+	Theory    *regexp.Regexp
+}
+
+// DefsNameOf is how a DEFS of the prover name is named; ok is false for a
+// target with no skeleton.
+func DefsNameOf(name Name) (DefsName, bool) {
+	l, err := layoutOf(name, "")
+	if err != nil {
+		return DefsName{}, false
+	}
+	return DefsName{Ext: l.ext, Base: l.base, Theory: l.name}, true
 }
 
 // ObligationFile is the path, in the directory of a skeleton of the

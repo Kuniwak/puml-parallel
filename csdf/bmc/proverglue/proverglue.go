@@ -32,31 +32,24 @@ import (
 	"io"
 	"os"
 	"path/filepath"
-	"regexp"
 	"strings"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/provermarkers"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/internal/pyprotocol"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/internal/pyvalue"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir/target"
 )
 
-// theory is what a DEFS of a prover is, a theory or a module, the extension
-// of its file, the name its base theory is reserved for, and the names it
-// may have.
-type theory struct {
-	noun, ext, base string
-	name            *regexp.Regexp
-}
-
-var theories = map[string]theory{
-	provermarkers.Isabelle: {"theory", ".thy", "Csdf_Value", regexp.MustCompile(`^[A-Za-z][A-Za-z0-9_']*$`)},
-	provermarkers.Lean:     {"module", ".lean", "CsdfValue", regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)},
-}
+// nouns are what a DEFS of each prover is, a theory or a module.
+var nouns = map[string]string{provermarkers.Isabelle: "theory", provermarkers.Lean: "module"}
 
 // Convention is the name of the file of the convention of the glue of
 // prover (docs/GLUE_COMMANDS.md, Definitions): a theory of its own,
 // CsdfDefs, in a file of the prover.
-func Convention(prover string) string { return "CsdfDefs" + theories[prover].ext }
+func Convention(prover string) string {
+	n, _ := target.DefsNameOf(target.Name(prover))
+	return "CsdfDefs" + n.Ext
+}
 
 // DefsError is a DEFS the glue does not start with: not named after a
 // theory of its own.
@@ -68,14 +61,15 @@ func (e *DefsError) Error() string { return e.Msg }
 // name. A base name no theory of prover has, or the base theory's, is a
 // *DefsError; a file that cannot be read an error of os.ReadFile.
 func Files(prover, path string) (map[string]string, error) {
-	th := theories[prover]
+	n, _ := target.DefsNameOf(target.Name(prover))
+	noun := nouns[prover]
 	file := filepath.Base(path)
-	name, ok := strings.CutSuffix(file, th.ext)
-	if !ok || !th.name.MatchString(name) {
-		return nil, &DefsError{fmt.Sprintf("the DEFS %s is not named after a %s of %s: a DEFS is a file NAME%s, NAME the name of its %s", path, th.noun, prover, th.ext, th.noun)}
+	name, ok := strings.CutSuffix(file, n.Ext)
+	if !ok || !n.Theory.MatchString(name) {
+		return nil, &DefsError{fmt.Sprintf("the DEFS %s is not named after a %s of %s: a DEFS is a file NAME%s, NAME the name of its %s", path, noun, prover, n.Ext, noun)}
 	}
-	if name == th.base {
-		return nil, &DefsError{fmt.Sprintf("the DEFS %s is named after the base %s %s; rename it", path, th.noun, th.base)}
+	if name == n.Base {
+		return nil, &DefsError{fmt.Sprintf("the DEFS %s is named after the base %s %s; rename it", path, noun, n.Base)}
 	}
 	text, err := os.ReadFile(path)
 	if err != nil {
