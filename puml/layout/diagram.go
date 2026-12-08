@@ -2,6 +2,7 @@ package layout
 
 import (
 	"fmt"
+	"github.com/Kuniwak/puml-parallel/v14/csdf"
 	"math"
 	"regexp"
 	"slices"
@@ -56,8 +57,13 @@ var variable = regexp.MustCompile(`^([\p{L}\p{N}_]+)\s*;\s*(.+)$`)
 // LayoutSource lays out the PlantUML text read by the name name ("" for
 // standard input), its !include lines read by include, and has the drawing
 // carry the source it is laid out from: text and what include read. The
-// warnings are the lines read but not drawn.
+// warnings are the lines read but not drawn. A text declaring the
+// representations of a CSDF is refused (csdf.RefuseRepresentations): it is
+// laid out one representation at a time, after csdfswitch.
 func LayoutSource(name, text string, include state.Includer, opts Options) (Doc, []state.Warning, error) {
+	if err := csdf.RefuseRepresentations(text); err != nil {
+		return Doc{}, nil, fmt.Errorf("layout.LayoutSource: %w", err)
+	}
 	var included []Included
 	d, err := state.Parse(name, []byte(text), RecordingIncluder(include, &included))
 	if err != nil {

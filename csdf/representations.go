@@ -72,6 +72,19 @@ func RepresentationsRefusal(line int) error {
 	return &ParseError{Line: line, err: fmt.Errorf("csdf.Parse: the diagram declares representations at line %d (' %s); print one by csdfswitch -representation NAME", line, representationsMarker)}
 }
 
+// RefuseRepresentations is the refusal of source when a line of it is a
+// CSDF-REPRESENTATIONS line, found line by line without reading the rest
+// of source, for a reader of PlantUML csdf may not read (pumllayout);
+// nil when none is.
+func RefuseRepresentations(source string) error {
+	for i, line := range strings.Split(source, "\n") {
+		if _, ok := markerBodyOf(line, representationsMarker); ok {
+			return RepresentationsRefusal(i + 1)
+		}
+	}
+	return nil
+}
+
 // CheckOneRepresentation refuses tree when it declares representations, a
 // directive of it names a representation, or an edge of it holds more than
 // one segment, as Parse refuses its source.

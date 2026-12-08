@@ -1,6 +1,7 @@
 package csdf
 
 import (
+	"errors"
 	"strings"
 	"testing"
 
@@ -510,4 +511,36 @@ func linesOf[E Element](els []E) []int {
 		out = append(out, e.Position().Line)
 	}
 	return out
+}
+
+func TestRefuseRepresentations(t *testing.T) {
+	tests := map[string]struct {
+		source   string
+		wantLine int
+	}{
+		"a declaration":                          {source: "@startuml\n' CSDF-REPRESENTATIONS a b\n@enduml\n", wantLine: 2},
+		"a declaration in what csdf cannot read": {source: "@startuml\nskinparam x {\n' CSDF-REPRESENTATIONS a b\n@enduml\n", wantLine: 3},
+		"none":                                   {source: "@startuml\n' CSDF-LANGUAGE go 2\n@enduml\n"},
+		"the marker inside a label":              {source: "@startuml\na --> b : ' CSDF-REPRESENTATIONS a b\n@enduml\n"},
+	}
+	for name, tc := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			err := RefuseRepresentations(tc.source)
+
+			// Assert
+			var pe *ParseError
+			if tc.wantLine == 0 {
+				if err != nil {
+					t.Errorf("got %v, want none", err)
+				}
+				return
+			}
+			if !errors.As(err, &pe) || pe.Line != tc.wantLine || !strings.Contains(err.Error(), "csdfswitch -representation") {
+				t.Errorf("got %v, want a refusal at line %d", err, tc.wantLine)
+			}
+
+			// Teardown: nothing to undo.
+		})
+	}
 }

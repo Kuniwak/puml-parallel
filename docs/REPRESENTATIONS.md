@@ -220,7 +220,9 @@ representation in its own language, in the diagram's one post mode, without csdf
 tool that can act on one only refuses a diagram declaring
 representations, as it refuses any diagram it cannot read, its error
 naming `csdfswitch -representation`: csdfirbmc, csdfiremit, the obligation tools, the Go
-driver, pumllayout, and every tool reading a diagram through `csdf.Parse`.
+driver, every tool reading a diagram through `csdf.Parse`, and pumllayout,
+which refuses a `CSDF-REPRESENTATIONS` line whether or not csdf reads the
+rest of the PlantUML it lays out.
 `csdfparse`, `csdfswitch` and csdflint read it by a function of their
 own. A
 directive of one representation is resolved against its option by the

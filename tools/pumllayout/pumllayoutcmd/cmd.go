@@ -5,7 +5,6 @@ import (
 	"fmt"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
-	"github.com/Kuniwak/puml-parallel/v14/csdf"
 	"github.com/Kuniwak/puml-parallel/v14/pngsrc"
 	"github.com/Kuniwak/puml-parallel/v14/puml/layout"
 	"github.com/Kuniwak/puml-parallel/v14/puml/state"
@@ -26,14 +25,6 @@ func NewMainFunc() cli.MainFunc[*Options] {
 		source, err := pngsrc.Extract(opts.Bytes)
 		if err != nil {
 			return fmt.Errorf("pumllayoutcmd.NewMainFunc: reading PlantUML source: %w", err)
-		}
-		// pumllayout lays out PlantUML that csdf may not read; a diagram it
-		// reads declaring representations is refused, as csdf.Parse refuses
-		// it (docs/REPRESENTATIONS.md, Other tools).
-		if tree, err := csdf.ParseRepresentations(opts.Path, source); err == nil {
-			if err := csdf.CheckOneRepresentation(tree); err != nil {
-				return fmt.Errorf("pumllayoutcmd.NewMainFunc: %w", err)
-			}
 		}
 		include := state.MainFileIncluder(opts.Path, opts.Base)
 		doc, warnings, err := layout.LayoutSource(opts.Path, source, include, layout.Options{Direction: opts.Direction})
