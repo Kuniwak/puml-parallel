@@ -11,6 +11,7 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir/target"
+	"github.com/Kuniwak/puml-parallel/v14/tools/gluetest"
 )
 
 // Run runs cmd on stdin and -target tg followed by args, with -o of a new
@@ -41,4 +42,13 @@ func Run(t testing.TB, cmd func([]string, *cli.ProcInout) int, stdin string, tg 
 		t.Fatal(err)
 	}
 	return exitStatus, spy, string(text)
+}
+
+// ProverGlue is the arguments of an obligation tool naming the proof glue
+// csdfglue-prover of prover, built for t, with defs, the path of its DEFS,
+// if any; t is skipped as gluetest.Built says.
+func ProverGlue(t testing.TB, prover string, defs ...string) []string {
+	t.Helper()
+	line := strings.Join(append([]string{gluetest.Built(t, "csdfglue-prover"), prover}, defs...), " ")
+	return []string{"-prover", prover + "=" + line}
 }

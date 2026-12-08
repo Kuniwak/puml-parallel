@@ -170,8 +170,10 @@ func TestNewMainFuncReadsTheProversMarkersAsTheBuiltins(t *testing.T) {
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			pythontest.Require(t)
-			args := []string{"-prover-module", "csdfbmc.prover_glue " + tc.Prover}
+			if tc.Glue != nil {
+				pythontest.Require(t)
+			}
+			args := obligationtest.ProverGlue(t, tc.Prover)
 
 			// Execute
 			wantStatus, wantSpy, want := runOut(t, "", target.Name(tc.Prover), slices.Concat(args, tc.Glue, []string{tc.Plain}))
@@ -192,11 +194,11 @@ func TestNewMainFuncReadsTheProversMarkersAsTheBuiltins(t *testing.T) {
 // csdf_ constant of no construct to exit 2.
 func TestNewMainFuncRefusesAMarkerTheProofGlueCannotLift(t *testing.T) {
 	// Setup
-	pythontest.Require(t)
 	stdin := "@startuml\n' CSDF-LANGUAGE isabelle 2\nstate \"a\" as a\na : n ; n\n[*] --> a : csdf_nothing $n'\n@enduml\n"
+	args := append([]string{"-target", "isabelle", "-o", t.TempDir()}, obligationtest.ProverGlue(t, "isabelle")...)
 
 	// Execute
-	exitStatus, spy := run(stdin, []string{"-target", "isabelle", "-o", t.TempDir(), "-prover-module", "csdfbmc.prover_glue isabelle"})
+	exitStatus, spy := run(stdin, args)
 
 	// Assert
 	if exitStatus != 2 || !strings.Contains(spy.Stderr.String(), "csdf_nothing") {
