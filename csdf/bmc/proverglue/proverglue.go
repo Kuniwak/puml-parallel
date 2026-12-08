@@ -53,6 +53,11 @@ var theories = map[string]theory{
 	provermarkers.Lean:     {"module", ".lean", "CsdfValue", regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)},
 }
 
+// Convention is the name of the file of the convention of the glue of
+// prover (docs/GLUE_COMMANDS.md, Definitions): a theory of its own,
+// CsdfDefs, in a file of the prover.
+func Convention(prover string) string { return "CsdfDefs" + theories[prover].ext }
+
 // DefsError is a DEFS the glue does not start with: not named after a
 // theory of its own.
 type DefsError struct{ Msg string }

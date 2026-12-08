@@ -144,6 +144,7 @@ tools/csdfglue-go/csdfgluegocmd	command csdfglue-go: runs the Go glue over the e
 tools/csdfglue-isabelle	main of csdfglue-isabelle, wiring the shared command package (tools/isabellegluecmd)
 tools/csdfglue-ja	main of csdfglue-ja, wiring the shared command package (tools/nlgluecmd)
 tools/csdfglue-lean	main of csdfglue-lean, wiring the shared command package (tools/leangluecmd)
+tools/csdfglue-prover	main of csdfglue-prover, wiring its command package (tools/provergluecmd)
 tools/csdfglue-python	main of csdfglue-python, wiring the shared command package (tools/gluecmd)
 tools/csdfhelp	main of csdfhelp, wiring its command package to the process
 tools/csdfhelp/csdfhelpcmd	command csdfhelp: prints the help of every tool of the suite
@@ -211,6 +212,7 @@ tools/pageload	loader of the pages' engine/scripts, guiding the user when they c
 tools/pageopts	options a page tool draws its diagrams and builds its page by: the PlantUML command it runs, the tsc, the engine
 tools/pageprose	reader of a page's prose diagram versions through their glues
 tools/pipetest	in-process shell pipeline of tools for tests
+tools/provergluecmd	command csdfglue-prover running the proof glue that needs no prover
 tools/pumllayout	main of pumllayout, wiring its command package to the process
 tools/pumllayout/pumllayoutcmd	command pumllayout: (beta) lays out a PlantUML state diagram as layout JSON
 tools/pumllayoutsvg	main of pumllayoutsvg, wiring its command package to the process
