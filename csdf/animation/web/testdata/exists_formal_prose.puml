@@ -7,4 +7,5 @@ state "Done" as done
 done : n ; Int
 [*] --> idle : [| n becomes one |]
 idle --> done : pick ; [| n is small |] ; [| n stays small |]
+' CSDF-POST-MODE predicate
 @enduml

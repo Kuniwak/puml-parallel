@@ -15,4 +15,5 @@ counted : n ; Count
 counting --> counting : inc ; Below($n) ; Eq($n', Add($n, Int(1)))
 counting --> counted : done ; csdfbuiltin.Eq($n, csdfbuiltin.Int(2)) ; csdfbuiltin.Eq($n', $n)
 counted --> [*]
+' CSDF-POST-MODE predicate
 @enduml

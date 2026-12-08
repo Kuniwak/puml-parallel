@@ -522,7 +522,7 @@ func TestReadRefusesAFamilyItCannotTellWhatAnInstanceIs(t *testing.T) {
 
 func TestReadRecordsWhereEachEdgeWasDrawn(t *testing.T) {
 	// Setup
-	source := "@startuml\nstate \"s\" as s\n[*] --> s\ns --> t : a\nt --> [*]\n@enduml\n"
+	source := "@startuml\nstate \"s\" as s\n[*] --> s\ns --> t : a\nt --> [*]\n' CSDF-POST-MODE predicate\n@enduml\n"
 	at := func(line int) []core.Position { return []core.Position{{File: "dir/a.puml", Line: line}} }
 
 	// Execute

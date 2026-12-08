@@ -1027,11 +1027,11 @@ func TestAStubIsNamedAfterTheChannelOfItsEdgeWhereverTheEdgeWasDrawn(t *testing.
 		want   []string
 	}{
 		"an edge drawn in the file read": {
-			source: "@startuml Clock\nstate \"s\" as s\ns : n ; Nat\n[*] --> s : $n' is 0\ns --> s : tick ; the clock may tick ; $n' is $n plus 1\n@enduml\n",
+			source: "@startuml Clock\nstate \"s\" as s\ns : n ; Nat\n[*] --> s : $n' is 0\ns --> s : tick ; the clock may tick ; $n' is $n plus 1\n' CSDF-POST-MODE predicate\n@enduml\n",
 			want:   []string{"func postStart(", "func guardTick(", "func postTick("},
 		},
 		"two edges of one channel": {
-			source: "@startuml Clock\nstate \"s\" as s\ns : n ; Nat\n[*] --> s : $n' is 0\ns --> s : tick ; the clock may tick ; $n' is $n plus 1\ns --> s : tick ; the clock may tock ; $n' is $n plus 2\n@enduml\n",
+			source: "@startuml Clock\nstate \"s\" as s\ns : n ; Nat\n[*] --> s : $n' is 0\ns --> s : tick ; the clock may tick ; $n' is $n plus 1\ns --> s : tick ; the clock may tock ; $n' is $n plus 2\n' CSDF-POST-MODE predicate\n@enduml\n",
 			want:   []string{"func guardTick(", "func guardTick_2("},
 		},
 	}

@@ -74,7 +74,7 @@ func TestSelectComplement(t *testing.T) {
 			Want: [][]string{{"in"}, {"in!x"}, {"in?x?y"}, {"in?k", "in"}, {"in?k", "in?x"}, {"in?k", "in!x"}, {"in?k", "in?x?y"}},
 		},
 		"✓ is a complement where the state cannot terminate, and nothing follows ✓": {
-			Diagram: "@startuml\nstate \"a\" as a\nstate \"b\" as b\n[*] --> a\na --> b : p\nb --> [*]\n@enduml\n", Alphabet: []string{"p", "✓"},
+			Diagram: "@startuml\nstate \"a\" as a\nstate \"b\" as b\n[*] --> a\na --> b : p\nb --> [*]\n' CSDF-POST-MODE predicate\n@enduml\n", Alphabet: []string{"p", "✓"},
 			Want: [][]string{{"✓"}, {"p", "p"}},
 		},
 		"an event performed after a trace by an edge of its shape is no complement, whichever edge the trace was named after": {
