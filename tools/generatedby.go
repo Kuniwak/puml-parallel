@@ -1,8 +1,9 @@
 package tools
 
 import (
-	"fmt"
 	"strings"
+
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
 )
 
 // GeneratedBy renders the command line that produced a generated diagram, so
@@ -14,25 +15,7 @@ func GeneratedBy(command string, args []string) string {
 	sb.WriteString(command)
 	for _, arg := range args {
 		sb.WriteString(" ")
-		sb.WriteString(shellQuote(arg))
+		sb.WriteString(glue.ShellQuote(arg))
 	}
 	return sb.String()
-}
-
-func shellQuote(s string) string {
-	if s != "" && !strings.ContainsFunc(s, needsShellQuote) {
-		return s
-	}
-	return fmt.Sprintf("'%s'", strings.ReplaceAll(s, "'", `'\''`))
-}
-
-func needsShellQuote(r rune) bool {
-	switch {
-	case r >= 'a' && r <= 'z', r >= 'A' && r <= 'Z', r >= '0' && r <= '9':
-		return false
-	case strings.ContainsRune("_-./=:@,+", r):
-		return false
-	default:
-		return true
-	}
 }
