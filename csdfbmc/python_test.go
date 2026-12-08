@@ -262,22 +262,27 @@ func TestARunWithNoTimeLeftSkips(t *testing.T) {
 	}
 }
 
-func TestSecondsBeforeIsNotPositiveWithinAMinuteOfTheDeadline(t *testing.T) {
+func TestSecondsBefore(t *testing.T) {
 	now := time.Now()
-
-	_, enough := secondsBefore(now.Add(30*time.Second), true, now)
-
-	if enough {
-		t.Error("want too little time left 30s before the deadline")
+	cases := []struct {
+		name        string
+		deadline    time.Time
+		ok          bool
+		wantSeconds float64
+		wantEnough  bool
+	}{
+		{"30s before the deadline, no time is left", now.Add(30 * time.Second), true, -30, false},
+		{"exactly a minute before the deadline, no time is left", now.Add(time.Minute), true, 0, false},
+		{"3m before the deadline, a minute is kept back", now.Add(3 * time.Minute), true, 120, true},
+		{"with no deadline, a day", time.Time{}, false, (24 * time.Hour).Seconds(), true},
 	}
-}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			seconds, enough := secondsBefore(c.deadline, c.ok, now)
 
-func TestSecondsBeforeLeavesAMinuteBeforeTheDeadline(t *testing.T) {
-	now := time.Now()
-
-	seconds, enough := secondsBefore(now.Add(3*time.Minute), true, now)
-
-	if !enough || seconds != 120 {
-		t.Errorf("want 120 seconds, got %v (enough %v)", seconds, enough)
+			if seconds != c.wantSeconds || enough != c.wantEnough {
+				t.Errorf("want %v seconds (enough %v), got %v (enough %v)", c.wantSeconds, c.wantEnough, seconds, enough)
+			}
+		})
 	}
 }
