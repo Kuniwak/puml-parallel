@@ -56,6 +56,7 @@ func TestCheck(t *testing.T) {
 	tauThenX := "@startuml\nstate \"a\" as a\nstate \"b\" as b\nstate \"c\" as c\n[*] --> a\na --> b : tau ; gt ; pt\nb --> c : x\n@enduml\n"
 	tauCycle := "@startuml\nstate \"a\" as a\nstate \"b\" as b\n[*] --> a\na --> b : tau\nb --> a : tau\na --> a : x\nb --> b : x\n@enduml\n"
 	insert := "@startuml\nstate \"a\" as a\nstate \"b\" as b\n[*] --> a\na --> b : insert?coin\nnote as channels\n  channel insert : coin\nend note\n@enduml\n"
+	ends := "@startuml\nstate \"a\" as a\nstate \"b\" as b\n[*] --> a\na --> b : x\nb --> [*]\n@enduml\n"
 
 	testCases := map[string]testCase{
 		"a linear trace is accepted with one path per prefix": {
@@ -110,6 +111,24 @@ func TestCheck(t *testing.T) {
 		"a channel alone is not an event with fields": {
 			Diagram: insert, Trace: []string{"insert"},
 			WantUnperformed: &tracechk.Unperformed{Index: 0, Event: "insert", States: []string{"a"}, Enabled: []string{"insert?coin"}},
+		},
+		"✓ from a state with an end edge is performed": {
+			Diagram: ends, Trace: []string{"x", "✓"},
+			WantSteps: func(es []core.Edge) []tracechk.Step {
+				tick := core.Edge{Src: "b", Dst: core.Omega, Event: core.Event{Channel: "✓"}, Line: 6}
+				return []tracechk.Step{
+					{Index: 0, Event: "x", Paths: []tracechk.PrefixPath{{Dst: "a", Next: []core.Edge{es[0]}}}},
+					{Index: 1, Event: "✓", Paths: []tracechk.PrefixPath{{Path: tracechk.Path{es[0]}, Dst: "b", Next: []core.Edge{tick}}}},
+				}
+			},
+		},
+		"✓ from a state with no end edge is not performed": {
+			Diagram: ends, Trace: []string{"✓"},
+			WantUnperformed: &tracechk.Unperformed{Index: 0, Event: "✓", States: []string{"a"}, Enabled: []string{"x"}},
+		},
+		"a state with an end edge performs no visible event": {
+			Diagram: ends, Trace: []string{"x", "x"},
+			WantUnperformed: &tracechk.Unperformed{Index: 1, Event: "x", States: []string{"b"}, Enabled: []string{"✓"}},
 		},
 	}
 
@@ -330,38 +349,6 @@ func TestCheckRefusals(t *testing.T) {
 
 			// Assert
 			if diff := cmp.Diff(tc.WantResult(t, d, tc.Trace), got); diff != "" {
-				t.Error(diff)
-			}
-		})
-	}
-}
-
-func TestCheckReadsAnEndEdgeAsTermination(t *testing.T) {
-	ends := "@startuml\nstate \"a\" as a\nstate \"b\" as b\n[*] --> a\na --> b : x\nb --> [*]\n@enduml\n"
-	testCases := map[string]struct {
-		Trace           []string
-		WantUnperformed *tracechk.Unperformed
-	}{
-		"✓ from a state with an end edge is performed": {Trace: []string{"x", "✓"}},
-		"✓ from a state with no end edge is not": {
-			Trace:           []string{"✓"},
-			WantUnperformed: &tracechk.Unperformed{Index: 0, Event: "✓", States: []string{"a"}, Enabled: []string{"x"}},
-		},
-		"a state with an end edge performs no visible event": {
-			Trace:           []string{"x", "x"},
-			WantUnperformed: &tracechk.Unperformed{Index: 1, Event: "x", States: []string{"b"}, Enabled: []string{"✓"}},
-		},
-	}
-	for name, tc := range testCases {
-		t.Run(name, func(t *testing.T) {
-			// Setup
-			d := step2test.MustRead(t, ends)
-
-			// Execute
-			r := tracechk.Check(tracechk.ReadingMust, d, tracechk.Trace{Name: "t", Events: tc.Trace})
-
-			// Assert
-			if diff := cmp.Diff(tc.WantUnperformed, r.Unperformed); diff != "" {
 				t.Error(diff)
 			}
 		})
