@@ -218,9 +218,9 @@ starts at.
 A tool that acts on every representation, csdflint, checks each
 representation in its own language, in the diagram's one post mode, without csdfswitch. A
 tool that can act on one only refuses a diagram declaring
-representations with exit 2, its error naming `csdfswitch
--representation`: csdfirbmc, csdfiremit, the obligation tools, the Go
-driver, and every tool reading a diagram through `csdf.Parse`.
+representations, as it refuses any diagram it cannot read, its error
+naming `csdfswitch -representation`: csdfirbmc, csdfiremit, the obligation tools, the Go
+driver, pumllayout, and every tool reading a diagram through `csdf.Parse`.
 `csdfparse`, `csdfswitch` and csdflint read it by a function of their
 own. A
 directive of one representation is resolved against its option by the
