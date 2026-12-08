@@ -9,6 +9,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/bmc"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/gluelaunch"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
+	"github.com/Kuniwak/puml-parallel/v14/tools/repldsock"
 )
 
 type Options struct {
@@ -56,7 +57,7 @@ the post (@eq, @ne, ...) is false of are refused; atoms are not evaluated.
 csdfirbmc's --env, for every session; it has no default. A replay of a
 report whose --env gave a function another value, or a value -env does
 not give here, is refused.
-`, tools.SocketEnv, tools.SocketName, tools.SocketName)
+`, repldsock.SocketEnv, repldsock.SocketName, repldsock.SocketName)
 		}
 
 		var sock string

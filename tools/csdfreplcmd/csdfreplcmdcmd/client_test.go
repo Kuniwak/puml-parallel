@@ -3,6 +3,7 @@ package csdfreplcmdcmd
 import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
+	"github.com/Kuniwak/puml-parallel/v14/tools/repldsock"
 	"net"
 	"os"
 	"path/filepath"
@@ -63,7 +64,7 @@ func startDaemon(t *testing.T) string {
 func run(t *testing.T, sock string, args ...string) (int, string, string) {
 	t.Helper()
 	spy := cli.SpyProcInout()
-	spy.Env = map[string]string{tools.SocketEnv: sock}
+	spy.Env = map[string]string{repldsock.SocketEnv: sock}
 	cmd := tools.NewSubcommandFunc("csdfreplcmd", "", Subcommands())
 	code := cmd(args, spy.New())
 	return code, spy.Stdout.String(), spy.Stderr.String()
