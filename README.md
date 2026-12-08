@@ -800,12 +800,20 @@ no glue can make it from the syntax of the atoms.
 
 A diagram in the post mode `next-state-func`, by its
 `' CSDF-POST-MODE next-state-func` or by recording no post mode
-([DIRECTIVES.md](./docs/DIRECTIVES.md)), is read by csdflint, and drawn by
-csdfdecorate (above); every other tool refuses it, one recording no post
+([DIRECTIVES.md](./docs/DIRECTIVES.md)), is read by csdflint, drawn by
+csdfdecorate (above), and promoted by csdfpromote; every other tool refuses it, one recording no post
 mode naming `' CSDF-POST-MODE predicate` and `csdflint -rewrite`.
 `csdflint -post-mode predicate|next-state-func` reads every representation
 of a diagram recording none in that mode; one recording another is
 refused with exit 2, naming both.
+A promotion has one post mode, that of its global diagram, which records
+it as any CSDF does; `csdfpromote -post-mode` gives it where the global
+diagram records none, a conflict exiting 2, and a local diagram recording
+another mode is refused. Promoted, a local next-state function binds each
+key it returns to the entry `m'[k].v` of its instance, and a controller's
+to its own variables; a sync of next-state functions is refused until S6,
+and the expansion is printed by `-format json` only, the PUML having no
+surface form yet for an entry a next-state function binds.
 There a post is a next-state
 function, which returns the states after the step
 ([NEXT_STATE_FUNCTIONS.md](./docs/NEXT_STATE_FUNCTIONS.md)), and the rules

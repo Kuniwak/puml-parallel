@@ -281,6 +281,16 @@ local diagram declares, the more diagrams can replace it, and the less a
 global clause may read.
 
 
+The post mode
+-------------
+
+A promotion has one post mode (docs/NEXT_STATE_FUNCTIONS.md): the one
+its global diagram records by `' CSDF-POST-MODE`, or `csdfpromote
+-post-mode` gives where it records none, `next-state-func` by default. Each
+local diagram is read in it; one recording another is refused. The
+expansion records it, as every CSDF a tool writes does.
+
+
 Promoting a promoted diagram
 ----------------------------
 

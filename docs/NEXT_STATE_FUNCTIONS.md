@@ -20,7 +20,15 @@ helper enumerating a type, `TypeValues("T")` of the Go glue and
 `type_values("T")` of the Python glue; and the reading of a diagram in
 next-state-func mode by csdflint (csdflint, the rules of today) and by
 csdfdecorate, which prints a post as written and an omitted post as the
-variables of its target kept.
+variables of its target kept; and csdfpromote (S2): one post mode per
+promotion, its global diagram's, resolved with `-post-mode`, a local
+diagram recording another refused; a local next-state function promoted
+as an `@apply` binding each key to the entry m′[k].v, its holes reading
+m[k].v, beside the `@frame` and `@at` of predicate mode, an omitted post
+keeping the entry; the controller's next-state functions over its own
+variables; the expansion printed as JSON only. The zero value of a
+diagram's post mode names none, and a diagram naming none is refused where
+it is written.
 
 Not yet, in the order of Consequences (Order of implementation):
 everything else here. The resolution of a directive against its option
@@ -794,7 +802,10 @@ Consequences
     README.md (the premise that only csdflint reads a next-state-func
     diagram) and docs/SYNTAX.md (the `post_mode` node, written by a tool
     only) updated.
-  - S2. csdfpromote.
+  - S2. csdfpromote. Done but for the `@promote`, `@create` and
+    `@remove` terms: an apply binds the entry m′[k].v under the
+    `@frame` and `@at` of predicate mode, which has no surface form, so
+    the PUML output waits for those terms; a sync waits for `@join` (S6).
   - S3. `transform` in csdfglue-go.
   - S4. The Go walk, driver and emit evaluate `apply`.
   - S5. Hints bound to an edge, `reads` among them.
