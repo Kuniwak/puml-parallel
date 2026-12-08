@@ -28,9 +28,12 @@ type View struct {
 	SVG       string
 }
 
+// drawn tells whether r is drawn, not refused.
+func (r Row) drawn() bool { return r.Refused == "" }
+
 // Faulty tells whether the automatic checks find a fault in r.
 func (r Row) Faulty() bool {
-	if r.Refused != "" {
+	if !r.drawn() {
 		return true
 	}
 	for _, v := range r.Views {
@@ -118,7 +121,7 @@ button { font: inherit; }
 			cls = ` class="faulty"`
 		}
 		fmt.Fprintf(&sb, `<section%s data-name="%s"><h2>%d. %s</h2>`+"\n", cls, html.EscapeString(r.Name), i+1, html.EscapeString(r.Name))
-		if r.Refused != "" {
+		if !r.drawn() {
 			fmt.Fprintf(&sb, `<div class="checks ng">not drawn: %s</div>`+"\n", html.EscapeString(r.Refused))
 		}
 		sb.WriteString(`<div class="checks">`)
