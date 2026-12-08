@@ -219,7 +219,7 @@ func (m *Markers) arg(shape string, a any) (seq, error) {
 		for _, p := range xs {
 			var pair [2]pyvalue.Int
 			for k := range pair {
-				h, err := subscript(p, k)
+				h, err := pyvalue.Index(p, pyvalue.IntOf(k))
 				if err != nil {
 					return nil, err
 				}
@@ -436,7 +436,7 @@ func flatten(atom any) (seq, error) {
 	if nt != nh+1 {
 		return nil, pyvalue.ValueError("an atom has one piece of text more than it has holes, not %d pieces for %d holes", nt, nh)
 	}
-	first, err := subscript(text, 0)
+	first, err := pyvalue.Index(text, pyvalue.IntOf(0))
 	if err != nil {
 		return nil, err
 	}
@@ -513,26 +513,6 @@ func index(i any) (pyvalue.Int, error) {
 		return n, nil
 	}
 	return pyvalue.Int{}, pyvalue.ValueError("%s is not the index of an argument", pyvalue.Repr(i))
-}
-
-// subscript is v[i] of an integer index.
-func subscript(v any, i int) (any, error) {
-	switch x := v.(type) {
-	case pyvalue.List:
-		if i < len(x) {
-			return x[i], nil
-		}
-		return nil, &pyvalue.Error{Class: "IndexError", Msg: "list index out of range"}
-	case string:
-		rs := []rune(x)
-		if i < len(rs) {
-			return string(rs[i]), nil
-		}
-		return nil, &pyvalue.Error{Class: "IndexError", Msg: "string index out of range"}
-	case *pyvalue.Object:
-		return nil, &pyvalue.Error{Class: "KeyError", Msg: fmt.Sprint(i)}
-	}
-	return nil, pyvalue.TypeError("'%s' object is not subscriptable", pyvalue.TypeName(v))
 }
 
 func onlyKey(form any) (string, any, error) {

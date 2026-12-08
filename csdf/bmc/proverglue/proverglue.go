@@ -223,7 +223,7 @@ func defineAtom(atom, params any) (*pyvalue.Object, error) {
 	if err != nil {
 		return nil, err
 	}
-	out, err := pyIndex(text, pyvalue.IntOf(0))
+	out, err := pyvalue.Index(text, pyvalue.IntOf(0))
 	if err != nil {
 		return nil, err
 	}
@@ -235,109 +235,22 @@ func defineAtom(atom, params any) (*pyvalue.Object, error) {
 	if err != nil {
 		return nil, err
 	}
-	pieces, err := tail(text)
+	pieces, err := pyvalue.SliceFrom(text, 1)
 	if err != nil {
 		return nil, err
 	}
 	for k := 0; k < len(hs) && k < len(pieces); k++ {
-		name, err := pySubscript(params, hs[k])
+		name, err := pyvalue.Subscript(params, hs[k])
 		if err != nil {
 			return nil, err
 		}
-		piece, err := add(name, pieces[k], "+")
+		piece, err := pyvalue.Add(name, pieces[k], "+")
 		if err != nil {
 			return nil, err
 		}
-		if out, err = add(out, piece, "+="); err != nil {
+		if out, err = pyvalue.Add(out, piece, "+="); err != nil {
 			return nil, err
 		}
 	}
 	return pyvalue.Obj("definition", out), nil
-}
-
-// add is x + y of two values, as far as define adds them.
-func add(x, y any, op string) (any, error) {
-	switch a := x.(type) {
-	case string:
-		if b, ok := y.(string); ok {
-			return a + b, nil
-		}
-		return nil, pyvalue.TypeError(`can only concatenate str (not "%s") to str`, pyvalue.TypeName(y))
-	case pyvalue.List:
-		if b, ok := y.(pyvalue.List); ok {
-			return append(append(pyvalue.List{}, a...), b...), nil
-		}
-		return nil, pyvalue.TypeError(`can only concatenate list (not "%s") to list`, pyvalue.TypeName(y))
-	}
-	return nil, pyvalue.TypeError("unsupported operand type(s) for %s: '%s' and '%s'", op, pyvalue.TypeName(x), pyvalue.TypeName(y))
-}
-
-// tail is v[1:] of a list or a string.
-func tail(v any) ([]any, error) {
-	switch x := v.(type) {
-	case pyvalue.List:
-		if len(x) == 0 {
-			return nil, nil
-		}
-		return x[1:], nil
-	case string:
-		xs, _ := pyvalue.Items(x)
-		if len(xs) == 0 {
-			return nil, nil
-		}
-		return xs[1:], nil
-	}
-	return nil, pyvalue.TypeError("'%s' object is not subscriptable", pyvalue.TypeName(v))
-}
-
-// pyIndex is v[i] of an integer index, negative from the end.
-func pyIndex(v any, i pyvalue.Int) (any, error) {
-	var xs []any
-	var what string
-	switch x := v.(type) {
-	case pyvalue.List:
-		xs, what = x, "list"
-	case string:
-		xs, _ = pyvalue.Items(x)
-		what = "string"
-	case *pyvalue.Object:
-		return nil, &pyvalue.Error{Class: "KeyError", Msg: pyvalue.Repr(i)}
-	default:
-		return nil, pyvalue.TypeError("'%s' object is not subscriptable", pyvalue.TypeName(v))
-	}
-	k, ok := i.Small()
-	if ok && k < 0 {
-		k += len(xs)
-	}
-	if !ok || k < 0 || k >= len(xs) {
-		return nil, &pyvalue.Error{Class: "IndexError", Msg: what + " index out of range"}
-	}
-	return xs[k], nil
-}
-
-// pySubscript is params[hole].
-func pySubscript(params, hole any) (any, error) {
-	switch params.(type) {
-	case pyvalue.List:
-		switch h := hole.(type) {
-		case pyvalue.Int:
-			return pyIndex(params, h)
-		case bool:
-			if h {
-				return pyIndex(params, pyvalue.IntOf(1))
-			}
-			return pyIndex(params, pyvalue.IntOf(0))
-		}
-		return nil, pyvalue.TypeError("list indices must be integers or slices, not %s", pyvalue.TypeName(hole))
-	case *pyvalue.Object:
-		if k, ok := hole.(string); ok {
-			return pyvalue.Item(params, k)
-		}
-		return nil, &pyvalue.Error{Class: "KeyError", Msg: pyvalue.Repr(hole)}
-	case string:
-		if h, ok := hole.(pyvalue.Int); ok {
-			return pyIndex(params, h)
-		}
-	}
-	return nil, pyvalue.TypeError("'%s' object is not subscriptable", pyvalue.TypeName(params))
 }

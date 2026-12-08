@@ -551,11 +551,11 @@ func joined(atom any) (string, error) {
 		if err != nil {
 			return "", err
 		}
-		t, ok := pieces[k+1].(string)
-		if !ok {
-			return "", pyvalue.TypeError(`can only concatenate str (not "%s") to str`, pyvalue.TypeName(pieces[k+1]))
+		t, err := pyvalue.Add(x, pieces[k+1], "+")
+		if err != nil {
+			return "", err
 		}
-		b.WriteString(x + t)
+		b.WriteString(t.(string))
 	}
 	return b.String(), nil
 }
