@@ -34,6 +34,10 @@ var sources embed.FS
 // Main is the ML file Run loads, which loads the others.
 const Main = "Glue.ML"
 
+// Convention is the name of the file of the Isabelle glue's convention
+// (docs/GLUE_COMMANDS.md, Definitions).
+const Convention = "csdf-defs.thy"
+
 // ErrTooManyDEFS is the error of more than one DEFS.
 var ErrTooManyDEFS = errors.New("the Isabelle glue takes at most one DEFS")
 
