@@ -20,7 +20,6 @@
 {"lifted": {"empty": [{"arg": 0}]}}
 {"lifted": {"exists": {"type": "Job", "bound": 1, "body": {"in": [{"arg": 1}, {"arg": 0}]}}}}
 {"lifted": {"exists": {"type": "Nat", "bound": 1, "body": {"atom": {"text": ["Gt(", ", ", ")"], "holes": [1, 0], "primed": [false, false]}}}}}
-{"lifted": {"apply": {"function": "f", "in": [0], "out": [1, 2], "unchanged": [], "copies": [[3, 4]]}}}
 {"lifted": {"inputs": {"function": "Jobs", "in": [0], "fields": [1]}}}
 {"lifted": {"promote_inputs": {"body": {"eq": [{"arg": 0}, {"arg": 1}]}, "map": {"arg": 2}, "key": {"arg": 3}}}}
 {"lifted": {"promote": {"body": {"eq": [{"arg": 0}, {"arg": 1}]}, "map": {"arg": 2}, "key": {"arg": 3}}}}
@@ -116,14 +115,14 @@
 {"lifted": {"eq": [{"arg": 0}, {"value": 0}]}}
 {"lifted": {"eq": [{"arg": 0}, {"term": {"text": ["f ", ""], "holes": [1], "primed": [false, true, false]}}]}}
 {"lifted": null}
-{"error": "the atom 'x = csdf_eq_not' applies csdf_eq_not, which is no constant of the isabelle markers: the constants are csdf_any_value, csdf_apply, csdf_at, csdf_create, csdf_empty, csdf_eq, csdf_exists, csdf_field, csdf_frame, csdf_hide, csdf_in, csdf_index, csdf_inputs, csdf_join, csdf_let, csdf_ne, csdf_notin, csdf_promote, csdf_promote_inputs, csdf_remove, csdf_update"}
+{"error": "the atom 'x = csdf_eq_not' applies csdf_eq_not, which is no constant of the isabelle markers: the constants are csdf_any_value, csdf_at, csdf_create, csdf_empty, csdf_eq, csdf_exists, csdf_field, csdf_frame, csdf_hide, csdf_in, csdf_index, csdf_inputs, csdf_join, csdf_let, csdf_ne, csdf_notin, csdf_promote, csdf_promote_inputs, csdf_remove, csdf_update"}
 {"lifted": null}
 {"lifted": null}
 {"lifted": null}
 {"lifted": null}
 {"lifted": null}
 {"lifted": {"and": [{"atom": {"text": ["a"], "holes": [], "primed": [false, true, false]}}, {"atom": {"text": ["b \\<or> c"], "holes": [], "primed": [false, true, false]}}]}}
-{"error": "the atom 'csdf_nothing $0' applies csdf_nothing, which is no constant of the isabelle markers: the constants are csdf_any_value, csdf_apply, csdf_at, csdf_create, csdf_empty, csdf_eq, csdf_exists, csdf_field, csdf_frame, csdf_hide, csdf_in, csdf_index, csdf_inputs, csdf_join, csdf_let, csdf_ne, csdf_notin, csdf_promote, csdf_promote_inputs, csdf_remove, csdf_update"}
+{"error": "the atom 'csdf_nothing $0' applies csdf_nothing, which is no constant of the isabelle markers: the constants are csdf_any_value, csdf_at, csdf_create, csdf_empty, csdf_eq, csdf_exists, csdf_field, csdf_frame, csdf_hide, csdf_in, csdf_index, csdf_inputs, csdf_join, csdf_let, csdf_ne, csdf_notin, csdf_promote, csdf_promote_inputs, csdf_remove, csdf_update"}
 {"error": "the atom 'csdf_eq $0' applies csdf_eq to 1 arguments, but it takes 2: want csdf_eq TERM TERM"}
 {"error": "the atom 'csdf_eq $0 $1 $2' applies csdf_eq to 3 arguments, but it takes 2: want csdf_eq TERM TERM"}
 {"lifted": {"index": {"map": {"arg": 0}, "key": {"arg": 1}}}}
