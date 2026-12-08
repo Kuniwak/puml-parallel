@@ -37,8 +37,8 @@ import (
 // a *rendering.Error; so is a clause g cannot carry, and one whose text is
 // not as written in source, such as one holding a block comment, which is
 // to be rewritten by hand. A diagram recording no post mode is given the
-// line recording the mode given, nil for none (RecordedPostMode).
-func Rewrite(source string, g rendering.Glue, reads []string, given *core.PostMode) (string, error) {
+// line recording mode.
+func Rewrite(source string, g rendering.Glue, reads []string, mode core.PostMode) (string, error) {
 	tree, err := csdf.ParseStep2("", source)
 	if err != nil {
 		return "", fmt.Errorf("rewrite.Rewrite: %w", err)
@@ -82,7 +82,7 @@ func Rewrite(source string, g rendering.Glue, reads []string, given *core.PostMo
 		}
 	}
 	if !recordsPostMode(tree.Body) {
-		e, err := lineBeforeEnd(source, "' CSDF-POST-MODE "+RecordedPostMode(given).String())
+		e, err := lineBeforeEnd(source, "' CSDF-POST-MODE "+mode.String())
 		if err != nil {
 			return "", err
 		}
@@ -138,17 +138,6 @@ func lineBeforeEnd(source string, text string) (edit, error) {
 		newline = "\r\n"
 	}
 	return edit{start: at, end: at, text: text + newline}, nil
-}
-
-// RecordedPostMode is the post mode a rewrite records in a diagram
-// recording none: given, or predicate when no option gives one, since a
-// diagram written before the post mode is in predicate posts
-// (docs/DIRECTIVES.md).
-func RecordedPostMode(given *core.PostMode) core.PostMode {
-	if given != nil {
-		return *given
-	}
-	return core.PostModePredicate
 }
 
 // lineAfter is the edit adding text as a line after the line line of
