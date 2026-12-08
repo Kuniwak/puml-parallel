@@ -1,13 +1,13 @@
-// Package rendersheet draws every diagram of the repository, those of
-// examples and of the tutorial, by pumllayout's layout and the SVG
-// renderers, as written and as csdfdecorate decorates it for the animator,
-// and checks the drawings: by Go tests, for the faults layout.Check finds,
-// and by a sheet, an HTML page of every drawing with what was checked of
-// it, for a person to look at and judge (CSDF_RENDER_SHEET, sheet_test.go).
-package rendersheet
+// Package drawall is the sheet of every diagram of the repository, those
+// of examples and of the tutorial, drawn by pumllayout's layout and the SVG
+// renderers, as written and as csdfdecorate decorates it for the animator:
+// an HTML page of every drawing with what layout.Check finds of it, for a
+// person to look at and judge (CSDF_RENDER_SHEET, sheet_test.go).
+package drawall
 
 import (
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"slices"
@@ -40,8 +40,9 @@ func (e Entry) Name() string { return e.Path + " (" + e.Variant + ")" }
 
 // Collect is every diagram under the repository at root, as written and
 // decorated, the decorated local diagrams of a promotion written under
-// tmp.
-func Collect(root, tmp string) ([]Entry, error) {
+// tmp; the glues decorating them read their environment by getenv and
+// write their diagnostics to stderr.
+func Collect(root, tmp string, getenv func(string) string, stderr io.Writer) ([]Entry, error) {
 	paths, err := diagramtest.CorpusDiagrams(root)
 	if err != nil {
 		return nil, err
@@ -60,7 +61,7 @@ func Collect(root, tmp string) ([]Entry, error) {
 		}
 		dir := filepath.Dir(path)
 		out = append(out, Entry{Path: rel, Variant: "as written", Source: src, Include: state.MainFileIncluder(rel, dir)})
-		out = append(out, decoratedEntries(path, rel, LanguageOf(rel, src), filepath.Join(tmp, fmt.Sprintf("%03d", i)))...)
+		out = append(out, decoratedEntries(path, rel, LanguageOf(rel, src), filepath.Join(tmp, fmt.Sprintf("%03d", i)), getenv, stderr)...)
 	}
 	return out, nil
 }
@@ -85,8 +86,8 @@ func LanguageOf(path string, src []byte) string {
 // decoratedEntries are the diagram at path, rel from the root, decorated
 // in lang: once, or once in each representation it declares, as csdfswitch
 // prints it; the decorated local diagrams of a promotion written under
-// includes.
-func decoratedEntries(path, rel, lang, includes string) []Entry {
+// includes, by glues reading getenv and writing to stderr.
+func decoratedEntries(path, rel, lang, includes string, getenv func(string) string, stderr io.Writer) []Entry {
 	src, err := pngsrc.ReadFile(path)
 	if err != nil {
 		return []Entry{{Path: rel, Variant: "decorated, " + lang, Refused: err}}
@@ -98,7 +99,7 @@ func decoratedEntries(path, rel, lang, includes string) []Entry {
 	}
 	if len(names) == 0 {
 		dec := Entry{Path: rel, Variant: "decorated, " + lang, Include: include}
-		dec.Source, dec.Refused = decorate(path, src, lang, includes)
+		dec.Source, dec.Refused = decorate(path, src, lang, includes, getenv, stderr)
 		return []Entry{dec}
 	}
 	var out []Entry
@@ -108,7 +109,7 @@ func decoratedEntries(path, rel, lang, includes string) []Entry {
 		if err != nil {
 			dec.Refused = err
 		} else {
-			dec.Source, dec.Refused = decorate(path, switched, lang, filepath.Join(includes, name))
+			dec.Source, dec.Refused = decorate(path, switched, lang, filepath.Join(includes, name), getenv, stderr)
 		}
 		out = append(out, dec)
 	}
@@ -129,14 +130,14 @@ func representations(path, src string) ([]string, error) {
 // decorate is src, the diagram at path, decorated in lang, its local
 // diagrams decorated under includes, as csdfdecorate decorates one, the
 // markers of each language read through the glue the binary carries of it
-// (csdfbmc.BundledGlueOf).
-func decorate(path, src, lang, includes string) ([]byte, error) {
+// (csdfbmc.BundledGlueOf), which reads getenv and writes to stderr.
+func decorate(path, src, lang, includes string, getenv func(string) string, stderr io.Writer) ([]byte, error) {
 	w, ok := csdfdecorate.WordsOf(lang)
 	if !ok {
 		return nil, fmt.Errorf("no words for language %q", lang)
 	}
 	var out string
-	err := csdfbmc.WithSpellingBy(csdfbmc.BundledGlueOf, os.Getenv, os.Stderr, func(lift coreio.Lift, spell core.Spell) error {
+	err := csdfbmc.WithSpellingBy(csdfbmc.BundledGlueOf, getenv, stderr, func(lift coreio.Lift, spell core.Spell) error {
 		var err error
 		out, err = csdfdecorate.File(src, filepath.Dir(path), includes, lift, w, spell, csdfdecorate.WriteFile)
 		return err

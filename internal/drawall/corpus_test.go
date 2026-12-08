@@ -1,8 +1,10 @@
-package rendersheet
+package drawall
 
 import (
+	"io"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -15,9 +17,10 @@ import (
 
 func collect(t *testing.T) []Entry {
 	t.Helper()
-	entries, err := Collect("../..", t.TempDir())
+	var stderr strings.Builder
+	entries, err := Collect("../..", t.TempDir(), os.Getenv, &stderr)
 	if err != nil {
-		t.Fatal(err)
+		t.Fatalf("%v: %s", err, stderr.String())
 	}
 	return entries
 }
@@ -66,7 +69,7 @@ func TestDecoratedEntriesDecorateEachRepresentation(t *testing.T) {
 			pythontest.Require(t)
 
 			// Execute
-			entries := decoratedEntries(filepath.Join("../..", tt.path), tt.path, tt.lang, t.TempDir())
+			entries := decoratedEntries(filepath.Join("../..", tt.path), tt.path, tt.lang, t.TempDir(), os.Getenv, io.Discard)
 
 			// Assert
 			var variants []string
@@ -76,8 +79,8 @@ func TestDecoratedEntriesDecorateEachRepresentation(t *testing.T) {
 					t.Errorf("%s: refused: %v", e.Name(), e.Refused)
 				}
 			}
-			if d := cmp.Diff(tt.wantVariants, variants); d != "" {
-				t.Errorf("variants (-want +got):\n%s", d)
+			if !slices.Equal(variants, tt.wantVariants) {
+				t.Errorf("variants (-want +got):\n%s", cmp.Diff(tt.wantVariants, variants))
 			}
 		})
 	}
@@ -99,7 +102,7 @@ func TestDecoratedEntriesRefuseADiagramWhoseRepresentationsCannotBeRead(t *testi
 	}
 
 	// Execute
-	entries := decoratedEntries(path, "d.puml", "ja", t.TempDir())
+	entries := decoratedEntries(path, "d.puml", "ja", t.TempDir(), os.Getenv, io.Discard)
 
 	// Assert
 	if len(entries) != 1 || entries[0].Variant != "decorated, ja" || entries[0].Refused == nil || entries[0].Refused.Error() != want.Error() {

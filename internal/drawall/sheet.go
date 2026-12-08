@@ -1,4 +1,4 @@
-package rendersheet
+package drawall
 
 import (
 	"encoding/json"
@@ -28,9 +28,12 @@ type View struct {
 	SVG       string
 }
 
+// drawn tells whether r is drawn, not refused.
+func (r Row) drawn() bool { return r.Refused == "" }
+
 // Faulty tells whether the automatic checks find a fault in r.
 func (r Row) Faulty() bool {
-	if r.Refused != "" {
+	if !r.drawn() {
 		return true
 	}
 	for _, v := range r.Views {
@@ -59,11 +62,11 @@ func RowOf(e Entry, dirs []state.Direction, render svg.Render) (Row, error) {
 		doc := layout.Layout(d, layout.Options{Direction: dir})
 		raw, err := json.Marshal(doc)
 		if err != nil {
-			return Row{}, fmt.Errorf("rendersheet.RowOf: %s: %w", e.Name(), err)
+			return Row{}, fmt.Errorf("drawall.RowOf: %s: %w", e.Name(), err)
 		}
 		drawing, err := render(raw)
 		if err != nil {
-			return Row{}, fmt.Errorf("rendersheet.RowOf: %s: %w", e.Name(), err)
+			return Row{}, fmt.Errorf("drawall.RowOf: %s: %w", e.Name(), err)
 		}
 		v := View{Direction: string(dir), SVG: string(drawing)}
 		for _, p := range layout.Check(doc) {
@@ -118,7 +121,7 @@ button { font: inherit; }
 			cls = ` class="faulty"`
 		}
 		fmt.Fprintf(&sb, `<section%s data-name="%s"><h2>%d. %s</h2>`+"\n", cls, html.EscapeString(r.Name), i+1, html.EscapeString(r.Name))
-		if r.Refused != "" {
+		if !r.drawn() {
 			fmt.Fprintf(&sb, `<div class="checks ng">not drawn: %s</div>`+"\n", html.EscapeString(r.Refused))
 		}
 		sb.WriteString(`<div class="checks">`)

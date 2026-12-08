@@ -682,13 +682,13 @@ $ jq --rawfile s diagram.puml '.source.text = $s' layout.json | pumllayoutsync -
 $ jq -r .source.text layout.json | csdflint
 ```
 
-`internal/rendersheet` checks every diagram of `examples` and of the
-tutorial, as written and decorated, laid out both ways, for a box drawn
-over another and a line drawn through a label or a state, and writes a
-sheet of all the drawings for a person to judge:
+`internal/drawall` writes a sheet of every diagram of `examples` and of
+the tutorial, as written and decorated, laid out both ways, for a person to
+judge. Beside each drawing it shows what `layout.Check` finds: a box drawn
+over another, or a line drawn through a label or a state:
 
 ```console
-$ CSDF_RENDER_SHEET=/tmp/sheet.html go test ./internal/rendersheet -run TestWriteTheSheet
+$ CSDF_RENDER_SHEET=/tmp/sheet.html go test ./internal/drawall -run TestWriteTheSheet
 ```
 
 ## Linting

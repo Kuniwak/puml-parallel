@@ -1,8 +1,9 @@
-package rendersheet
+package drawall
 
 import (
 	"errors"
 	"os"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -41,7 +42,7 @@ func TestWriteSheetShowsEachDiagramWithWhatWasFound(t *testing.T) {
 // TestWriteTheSheet writes the sheet of every diagram to the file
 // CSDF_RENDER_SHEET names, each drawn by render.ts, run by node:
 //
-//	CSDF_RENDER_SHEET=/tmp/sheet.html go test ./internal/rendersheet -run TestWriteTheSheet
+//	CSDF_RENDER_SHEET=/tmp/sheet.html go test ./internal/drawall -run TestWriteTheSheet
 func TestWriteTheSheet(t *testing.T) {
 	// Setup
 	out := os.Getenv("CSDF_RENDER_SHEET")
@@ -120,8 +121,8 @@ func TestRowOf(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if diff := cmp.Diff(c.want, got); diff != "" {
-				t.Errorf("RowOf (-want +got):\n%s", diff)
+			if !reflect.DeepEqual(got, c.want) {
+				t.Errorf("RowOf (-want +got):\n%s", cmp.Diff(c.want, got))
 			}
 		})
 	}
