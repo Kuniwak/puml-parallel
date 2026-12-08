@@ -33,17 +33,20 @@ func TestGraphEnabledShapes(t *testing.T) {
 const cycle = "@startuml\nstate \"a\" as a\nstate \"b\" as b\nstate \"c\" as c\n[*] --> a\na --> b : x\nb --> c : tau\nc --> a : y\n@enduml\n"
 
 func TestGraphAfter(t *testing.T) {
+	terminating := "@startuml\nstate \"a\" as a\n[*] --> a\na --> [*]\n@enduml\n"
 	testCases := map[string]struct {
-		Event string
-		Want  map[string]bool
+		Diagram string
+		Event   string
+		Want    map[string]bool
 	}{
-		"an event is followed by the tau closure of its targets": {Event: "x", Want: map[string]bool{"b": true, "c": true}},
-		"an event no state has an edge for leads nowhere":        {Event: "y", Want: map[string]bool{}},
+		"an event is followed by the tau closure of its targets": {Diagram: cycle, Event: "x", Want: map[string]bool{"b": true, "c": true}},
+		"an event no state has an edge for leads nowhere":        {Diagram: cycle, Event: "y", Want: map[string]bool{}},
+		"✓ leads to Omega": {Diagram: terminating, Event: "✓", Want: map[string]bool{core.Omega: true}},
 	}
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			g := tracechk.GraphOf(step2test.MustRead(t, cycle))
+			g := tracechk.GraphOf(step2test.MustRead(t, tc.Diagram))
 
 			// Execute
 			got := g.After(map[string]bool{"a": true}, tc.Event)
@@ -118,20 +121,8 @@ func TestGraphBlockers(t *testing.T) {
 	}
 }
 
-func TestGraphEndsAtOmegaAfterTermination(t *testing.T) {
-	// Setup
-	g := tracechk.GraphOf(step2test.MustRead(t, "@startuml\nstate \"a\" as a\n[*] --> a\na --> [*]\n@enduml\n"))
-
-	// Execute
-	got := g.After(map[string]bool{"a": true}, "✓")
-
-	// Assert
-	if diff := cmp.Diff(map[string]bool{core.Omega: true}, got); diff != "" {
-		t.Error(diff)
-	}
-}
-
 func TestEnabled(t *testing.T) {
+	// Setup
 	d := step2test.MustRead(t, "@startuml\nstate \"a\" as a\nstate \"b\" as b\n[*] --> a\na --> b : x ; false\nb --> [*]\n@enduml\n")
 	guarded := edge(t, d, "a --> b")
 	byObligation, err := obligation.Enabled(*d, guarded)
@@ -162,6 +153,7 @@ func TestEnabled(t *testing.T) {
 }
 
 func TestEndOf(t *testing.T) {
+	// Setup
 	d := step2test.MustRead(t, "@startuml\nstate \"a\" as a\nstate \"b\" as b\nstate \"c\" as c\n[*] --> a\na --> b : x\na --> c : y\nb --> [*]\nc --> [*]\n@enduml\n")
 	g := tracechk.GraphOf(d)
 	testCases := map[string]struct {
