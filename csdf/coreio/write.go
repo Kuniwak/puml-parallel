@@ -38,10 +38,11 @@ func write(d *core.Diagram, gloss func(i int, e core.Edge) (string, error)) (str
 // the diagram moves for it, and @enduml; a diagram naming no post mode is
 // refused.
 func writeEnd(b *strings.Builder, d *core.Diagram) error {
-	if err := d.PostMode.Named(); err != nil {
+	line, err := d.PostMode.DirectiveLine()
+	if err != nil {
 		return err
 	}
-	b.WriteString("' CSDF-POST-MODE " + d.PostMode.String() + "\n")
+	b.WriteString(line + "\n")
 	b.WriteString("@enduml\n")
 	return nil
 }

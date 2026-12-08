@@ -224,6 +224,15 @@ func (m PostMode) Named() error {
 	return nil
 }
 
+// DirectiveLine is the line recording m, "' CSDF-POST-MODE m", without
+// its line break; a value naming no post mode is refused (Named).
+func (m PostMode) DirectiveLine() (string, error) {
+	if err := m.Named(); err != nil {
+		return "", err
+	}
+	return "' " + PostModeDirective + " " + m.String(), nil
+}
+
 // Accepts reports whether m is one of ms.
 func (ms PostModes) Accepts(m PostMode) bool { return slices.Contains(ms, m) }
 

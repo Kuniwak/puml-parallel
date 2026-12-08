@@ -82,7 +82,11 @@ func Rewrite(source string, g rendering.Glue, reads []string, mode core.PostMode
 		}
 	}
 	if !recordsPostMode(tree.Body) {
-		e, err := lineBeforeEnd(source, "' CSDF-POST-MODE "+mode.String())
+		line, err := mode.DirectiveLine()
+		if err != nil {
+			return "", err
+		}
+		e, err := lineBeforeEnd(source, line)
 		if err != nil {
 			return "", err
 		}

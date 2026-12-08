@@ -120,7 +120,11 @@ func WritePromotion(w WrittenPromotion) (string, error) {
 		fmt.Fprintf(&b, "note as %s\n  %s\nend note\n", a.ID, noteLine("assume "+a.Text))
 	}
 	writeChannels(&b, d.Channels)
-	b.WriteString("' CSDF-POST-MODE " + w.p.PostMode.String() + "\n")
+	line, err := w.p.PostMode.DirectiveLine()
+	if err != nil {
+		return "", fmt.Errorf("coreio.WritePromotion: %w", err)
+	}
+	b.WriteString(line + "\n")
 	b.WriteString("@enduml\n")
 	return b.String(), nil
 }
