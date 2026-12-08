@@ -314,7 +314,8 @@ reading nor parsing it.
 
 A glue reading definitions has a file of its convention:
 `csdf-defs.py` (csdfglue-python), `csdf-defs.go` (csdfglue-go),
-`csdf-defs.thy` (csdfglue-isabelle) and `csdf-defs.lean` (csdfglue-lean).
+`CsdfDefs.thy` (csdfglue-isabelle) and `CsdfDefs.lean` (csdfglue-lean),
+named after the theory or module DEFS is.
 The convention is the glue's, written in its help; no tool knows it. A
 glue never reads the file of its convention by itself: its DEFS are the
 files given as its arguments, and a glue started with no argument has
