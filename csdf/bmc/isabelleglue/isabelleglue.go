@@ -54,9 +54,14 @@ func CheckDEFS(defs []string) error {
 // isabelle command isabelle run in the environment env (NAME=VALUE, as
 // os.Environ gives it), answering the requests of stdin on stdout; what
 // the glue says on its standard error goes to stderr. Its result is
-// the glue's exit status, or an error when the glue cannot be started.
+// the glue's exit status, or an error when the glue cannot be started,
+// an UnsupportedError when isabelle is of none of Releases.
 func Run(isabelle string, env, defs []string, stdin io.Reader, stdout, stderr io.Writer) (int, error) {
 	if err := CheckDEFS(defs); err != nil {
+		return 0, err
+	}
+	release, err := Identify(isabelle, env)
+	if err != nil {
 		return 0, err
 	}
 	home, err := os.MkdirTemp("", "isabelleglue")
@@ -67,7 +72,7 @@ func Run(isabelle string, env, defs []string, stdin io.Reader, stdout, stderr io
 	if err := Unpack(home); err != nil {
 		return 0, err
 	}
-	cmd := exec.Command(isabelle, "ML_process", "-l", "HOL", "-f", filepath.Join(home, Main))
+	cmd := exec.Command(isabelle, release.Tool, "-l", "HOL", "-f", filepath.Join(home, Main))
 	cmd.Env = append(append([]string{}, env...), "CSDF_GLUE_HOME="+home)
 	for _, d := range defs {
 		cmd.Env = append(cmd.Env, "CSDF_GLUE_DEFS="+d)
@@ -80,7 +85,7 @@ func Run(isabelle string, env, defs []string, stdin io.Reader, stdout, stderr io
 	cmd.Stderr = stderr
 	status, connected, err := streamrelay.Run(cmd, "CSDF_GLUE_PORT", stdin, stdout)
 	if err != nil {
-		return 0, fmt.Errorf("cannot run %s ML_process: %w", isabelle, err)
+		return 0, fmt.Errorf("cannot run %s %s: %w", isabelle, release.Tool, err)
 	}
 	if !connected {
 		_, _ = stderr.Write(toplevel.Bytes())

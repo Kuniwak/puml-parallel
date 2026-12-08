@@ -87,3 +87,16 @@ func Env(t testing.TB) map[string]string {
 	env["CSDF_ISABELLE"] = Require(t)
 	return env
 }
+
+// FakeIsabelle is the path of a stand-in for isabelle in a directory of
+// t's, answering isabelle getenv -b ISABELLE_IDENTIFIER with identifier and
+// failing anything else.
+func FakeIsabelle(t testing.TB, identifier string) string {
+	t.Helper()
+	path := filepath.Join(t.TempDir(), "isabelle")
+	script := "#!/bin/sh\n[ \"$*\" = 'getenv -b ISABELLE_IDENTIFIER' ] || exit 1\necho '" + identifier + "'\n"
+	if err := os.WriteFile(path, []byte(script), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	return path
+}

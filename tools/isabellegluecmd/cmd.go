@@ -55,13 +55,14 @@ applied to the parameters; a type stays declared. lift reads an atom with
 Isabelle's inner syntax under Main. DEFS that cannot be read is refused with
 exit 2 before hello is answered.
 
-The glue is written in Isabelle/ML and carried by this binary; it runs in
-isabelle ML_process on the heap of HOL an installation of Isabelle2025-2 or
-later carries,
-by $%s, a path or a name on the PATH, else isabelle on the PATH.
+The glue is written in Isabelle/ML and carried by this binary; it runs on
+the heap of HOL an installation of Isabelle carries, by $%s, a path or a
+name on the PATH, else isabelle on the PATH. The releases of Isabelle it
+supports are %s; another is refused with exit 2 before hello is answered,
+naming its release.
 
 Options:
-`, Name, isabelleglue.Isabelle.Variable)
+`, Name, isabelleglue.Isabelle.Variable, isabelleglue.Supported())
 			flags.PrintDefaults()
 			fmt.Fprintf(w, `
 Examples:

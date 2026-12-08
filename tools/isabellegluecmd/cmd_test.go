@@ -30,15 +30,17 @@ func TestItExitsBeforeHelloSayingWhyOnHelpOrARefusal(t *testing.T) {
 	// Setup
 	cases := map[string]struct {
 		isabelle   bool
+		release    string
 		env        map[string]string
 		args       []string
 		wantStatus int
 		wantStderr []string
 	}{
-		"help":                       {env: map[string]string{}, args: []string{"-h"}, wantStatus: 0, wantStderr: []string{"Usage: csdfglue-isabelle", "DEFS"}},
-		"DEFS it cannot read":        {isabelle: true, args: []string{"/no/such/defs.thy"}, wantStatus: 2, wantStderr: []string{"/no/such/defs.thy"}},
-		"an isabelle it cannot find": {env: map[string]string{"CSDF_ISABELLE": "/no/such/isabelle"}, wantStatus: 2, wantStderr: []string{"CSDF_ISABELLE"}},
-		"more than one DEFS":         {env: map[string]string{"CSDF_ISABELLE": "/no/such/isabelle"}, args: []string{"a.thy", "b.thy"}, wantStatus: 1, wantStderr: []string{"at most one DEFS"}},
+		"help":                               {env: map[string]string{}, args: []string{"-h"}, wantStatus: 0, wantStderr: []string{"Usage: csdfglue-isabelle", "DEFS"}},
+		"DEFS it cannot read":                {isabelle: true, args: []string{"/no/such/defs.thy"}, wantStatus: 2, wantStderr: []string{"/no/such/defs.thy"}},
+		"an isabelle it cannot find":         {env: map[string]string{"CSDF_ISABELLE": "/no/such/isabelle"}, wantStatus: 2, wantStderr: []string{"CSDF_ISABELLE"}},
+		"an unsupported release of Isabelle": {release: "Isabelle2025", wantStatus: 2, wantStderr: []string{"Isabelle2025", "Isabelle2025-2"}},
+		"more than one DEFS":                 {env: map[string]string{"CSDF_ISABELLE": "/no/such/isabelle"}, args: []string{"a.thy", "b.thy"}, wantStatus: 1, wantStderr: []string{"at most one DEFS"}},
 	}
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {
@@ -46,6 +48,9 @@ func TestItExitsBeforeHelloSayingWhyOnHelpOrARefusal(t *testing.T) {
 			env := c.env
 			if c.isabelle {
 				env = isabellegluetest.Env(t)
+			}
+			if c.release != "" {
+				env = map[string]string{"CSDF_ISABELLE": isabellegluetest.FakeIsabelle(t, c.release)}
 			}
 
 			// Execute
