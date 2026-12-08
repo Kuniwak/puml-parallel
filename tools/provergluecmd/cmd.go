@@ -36,8 +36,8 @@ func NewCommandFunc() cli.CommandFunc {
 	return tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())
 }
 
-// NewParseOptionsFunc parses the command's options: PROVER, one of
-// provermarkers.Provers, then at most one DEFS.
+// NewParseOptionsFunc parses the command's options: PROVER, then the
+// DEFS, which proverglue.Open checks.
 func NewParseOptionsFunc() cli.ParseOptionsFunc[*Options] {
 	return func(args []string, inout *cli.ProcInout) (*Options, error) {
 		flags := flag.NewFlagSet(Name, flag.ContinueOnError)
@@ -86,12 +86,6 @@ Examples:
 			return nil, fmt.Errorf("provergluecmd.NewParseOptionsFunc: no PROVER: give one of %s", provers)
 		}
 		prover, defs := target.Name(opts.DEFS[0]), opts.DEFS[1:]
-		if _, err := proverglue.Convention(prover); err != nil {
-			return nil, fmt.Errorf("provergluecmd.NewParseOptionsFunc: %w", err)
-		}
-		if len(defs) > 1 {
-			return nil, fmt.Errorf("provergluecmd.NewParseOptionsFunc: the proof glue takes at most one DEFS, not %d", len(defs))
-		}
 		opts.DEFS = defs
 		return &Options{DefsOptions: opts, Prover: prover}, nil
 	}
