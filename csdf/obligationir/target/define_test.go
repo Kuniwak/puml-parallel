@@ -340,7 +340,7 @@ func TestCompileWritesTheSameBaseTheoryForEveryDiagram(t *testing.T) {
 
 			// Execute
 			errA := target.CompileDiagram(into(&a), step2test.MustRead(t, defineSrc), tc.Target, target.NoDefinitions)
-			errB := target.CompileDiagrams(into(&b), obligationir.IRRefinementModeFailuresDivergence, step2test.MustRead(t, defineSrc), step2test.MustRead(t, "@startuml\nstate \"t\" as t\n[*] --> t\nt --> t : go\n@enduml\n"), tc.Target, target.NoDefinitions)
+			errB := target.CompileDiagrams(into(&b), obligationir.IRRefinementModeFailuresDivergence, step2test.MustRead(t, defineSrc), step2test.MustRead(t, "@startuml\nstate \"t\" as t\n[*] --> t\nt --> t : go\n' CSDF-POST-MODE predicate\n@enduml\n"), tc.Target, target.NoDefinitions)
 
 			// Assert
 			if errA != nil || errB != nil {

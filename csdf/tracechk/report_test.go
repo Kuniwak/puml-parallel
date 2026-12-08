@@ -54,6 +54,7 @@ b : n ; n
 [*] --> a : $n' = 0
 a --> b : x ; ; $n' = $n + 1
 b --> [*]
+' CSDF-POST-MODE predicate
 @enduml
 `,
 			Trace:  []string{"x", "✓"},
@@ -61,7 +62,7 @@ b --> [*]
 		},
 		"a state with an end edge, never refusing ✓, adds no clause to the obligation of its path": {
 			Reading: tracechk.ReadingMust,
-			Diagram: "@startuml\nstate \"a\" as a\na : n ; n\nstate \"b\" as b\nb : n ; n\n[*] --> a : $n' = 0\na --> b : x ; ; $n' = $n + 1\nb --> [*]\n@enduml\n",
+			Diagram: "@startuml\nstate \"a\" as a\na : n ; n\nstate \"b\" as b\nb : n ; n\n[*] --> a : $n' = 0\na --> b : x ; ; $n' = $n + 1\nb --> [*]\n' CSDF-POST-MODE predicate\n@enduml\n",
 			Trace:   []string{"x", "✓"},
 			Golden:  "terminatedmust.md",
 		},

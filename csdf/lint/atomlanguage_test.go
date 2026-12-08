@@ -259,7 +259,7 @@ func TestNoGlueRulesSayWhyTheAtomsAreNotChecked(t *testing.T) {
 			want: "The atoms are not checked against the go language: no glue of it is given, and csdfglue-go is not on the PATH, so atom-not-in-language does not run on them.",
 		},
 	}
-	source := "@startuml\nstate \"s0\" as s0\ns0 : n ; Nat\n[*] --> s0 : $n' == 0\n@enduml\n"
+	source := "@startuml\nstate \"s0\" as s0\ns0 : n ; Nat\n[*] --> s0 : $n' == 0\n' CSDF-POST-MODE predicate\n@enduml\n"
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Execute

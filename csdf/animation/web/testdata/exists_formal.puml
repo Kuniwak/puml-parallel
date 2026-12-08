@@ -8,4 +8,5 @@ state "Done" as done
 done : n ; Int
 [*] --> idle : csdfbuiltin.Eq($n', csdfbuiltin.Int(1))
 idle --> done : pick ; csdfbuiltin.Exists("Int", ?k, csdfbuiltin.Eq(?k, $n) && csdfbuiltin.Ne(?k, csdfbuiltin.Int(0))) && csdfbuiltin.Ne($n, csdfbuiltin.Int(2)) ; csdfbuiltin.Exists("Int", ?v, csdfbuiltin.Eq($n', ?v) && csdfbuiltin.Ne(?v, csdfbuiltin.Int(0))) && csdfbuiltin.Ne($n', csdfbuiltin.Int(2))
+' CSDF-POST-MODE predicate
 @enduml

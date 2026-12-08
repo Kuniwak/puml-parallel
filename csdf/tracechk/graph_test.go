@@ -33,7 +33,7 @@ func TestGraphEnabledShapes(t *testing.T) {
 const cycle = "@startuml\nstate \"a\" as a\nstate \"b\" as b\nstate \"c\" as c\n[*] --> a\na --> b : x\nb --> c : tau\nc --> a : y\n' CSDF-POST-MODE predicate\n@enduml\n"
 
 func TestGraphAfter(t *testing.T) {
-	terminating := "@startuml\nstate \"a\" as a\n[*] --> a\na --> [*]\n@enduml\n"
+	terminating := "@startuml\nstate \"a\" as a\n[*] --> a\na --> [*]\n' CSDF-POST-MODE predicate\n@enduml\n"
 	testCases := map[string]struct {
 		Diagram string
 		Event   string
@@ -123,7 +123,7 @@ func TestGraphBlockers(t *testing.T) {
 
 func TestEnabled(t *testing.T) {
 	// Setup
-	d := step2test.MustRead(t, "@startuml\nstate \"a\" as a\nstate \"b\" as b\n[*] --> a\na --> b : x ; false\nb --> [*]\n@enduml\n")
+	d := step2test.MustRead(t, "@startuml\nstate \"a\" as a\nstate \"b\" as b\n[*] --> a\na --> b : x ; false\nb --> [*]\n' CSDF-POST-MODE predicate\n@enduml\n")
 	guarded := edge(t, d, "a --> b")
 	byObligation, err := obligation.Enabled(*d, guarded)
 	if err != nil {
@@ -154,7 +154,7 @@ func TestEnabled(t *testing.T) {
 
 func TestEndOf(t *testing.T) {
 	// Setup
-	d := step2test.MustRead(t, "@startuml\nstate \"a\" as a\nstate \"b\" as b\nstate \"c\" as c\n[*] --> a\na --> b : x\na --> c : y\nb --> [*]\nc --> [*]\n@enduml\n")
+	d := step2test.MustRead(t, "@startuml\nstate \"a\" as a\nstate \"b\" as b\nstate \"c\" as c\n[*] --> a\na --> b : x\na --> c : y\nb --> [*]\nc --> [*]\n' CSDF-POST-MODE predicate\n@enduml\n")
 	g := tracechk.GraphOf(d)
 	testCases := map[string]struct {
 		Edge   core.Edge
