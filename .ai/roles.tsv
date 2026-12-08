@@ -41,6 +41,8 @@ csdf/bmc/leanglue/leangluetest	locator of the built Lean glue for tests
 csdf/bmc/model	state-transition model of a diagram as the emitted-model drivers read it
 csdf/bmc/model/modeltest	control-state-only models for the drivers' tests
 csdf/bmc/nlglue	natural-language glues (ja/en) rendering constructs as phrases, lifting them back
+csdf/bmc/proverglue	the proof glue of a prover that needs no prover, answering as csdfbmc.prover_glue did
+csdf/bmc/provermarkers	the markers of the proof glues (Isabelle, Lean): render and lift of csdf_* applications
 csdf/bmc/report	report of a csdfirbmc walk's findings, in text or JSON
 csdf/bmc/spec	operations an atom, definition or checks module of the Go glue is written with
 csdf/bmc/value	values of the bounded model checker
@@ -64,8 +66,8 @@ csdf/impl/golang	extractor of a Go program from a diagram, a goroutine per proce
 csdf/impl/golang/csp	CSP event runtime of the Go programs csdfimpl generates
 csdf/internal/difflib	port of the part of Python's difflib the glues score text with
 csdf/internal/pyprotocol	one session of the evaluator protocol answered as csdfbmc.protocol answers it
-csdf/internal/pyvalue	JSON values handled (read, written, printed) as Python does
 csdf/internal/pyunicode	the character classes of Python's str methods, as tables of the Lean glue's
+csdf/internal/pyvalue	JSON values handled (read, written, printed) as Python does
 csdf/ircover	coverage of a diagram's items by traces
 csdf/jsonstrict	strict JSON decoding refusing unknown or duplicate keys
 csdf/lint	checker reporting what is wrong in a Composable State Diagram
