@@ -3,6 +3,7 @@ package coreio
 import (
 	"errors"
 	"fmt"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/cst"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -14,19 +15,19 @@ import (
 
 // ResolveIncludes is tree with each !include resolved: the pragma, its
 // path kept as written, holds the syntax tree of the file it names
-// (csdf.PragmaSyntax.Tree), read by include and parsed, its own !include
+// (cst.PragmaSyntax.Tree), read by include and parsed, its own !include
 // lines resolved in turn. include is given an !include of the outermost
 // tree as written, and one in an included file joined to that file's
 // directory, as written there. The Path of an included tree is the path of
 // the file include read. A cycle of !include is refused. The tree given is
 // left as it is.
-func ResolveIncludes(tree *csdf.SyntaxTree, include Include) (*csdf.SyntaxTree, error) {
+func ResolveIncludes(tree *cst.SyntaxTree, include Include) (*cst.SyntaxTree, error) {
 	return ResolveIncludesWith(tree, include, csdf.Parse)
 }
 
 // ResolveIncludesWith is ResolveIncludes, each included file parsed by
 // parse, such as csdf.ParseStep2.
-func ResolveIncludesWith(tree *csdf.SyntaxTree, include Include, parse func(path, source string) (*csdf.SyntaxTree, error)) (*csdf.SyntaxTree, error) {
+func ResolveIncludesWith(tree *cst.SyntaxTree, include Include, parse func(path, source string) (*cst.SyntaxTree, error)) (*cst.SyntaxTree, error) {
 	r := &includeResolver{include: include, parse: parse}
 	body, err := r.body(tree.Body, "")
 	if err != nil {
@@ -41,18 +42,18 @@ func ResolveIncludesWith(tree *csdf.SyntaxTree, include Include, parse func(path
 // files it is within by the path include is given.
 type includeResolver struct {
 	include Include
-	parse   func(path, source string) (*csdf.SyntaxTree, error)
+	parse   func(path, source string) (*cst.SyntaxTree, error)
 	within  []string
 }
 
 // body is es with each !include resolved; dir is the directory of the
 // included file es is in, as include was given it, "" for the outermost
 // tree.
-func (r *includeResolver) body(es []csdf.Element, dir string) ([]csdf.Element, error) {
-	out := make([]csdf.Element, 0, len(es))
+func (r *includeResolver) body(es []cst.Element, dir string) ([]cst.Element, error) {
+	out := make([]cst.Element, 0, len(es))
 	for _, e := range es {
 		switch e := e.(type) {
-		case *csdf.StateSyntax:
+		case *cst.StateSyntax:
 			inner, err := r.body(e.Body, dir)
 			if err != nil {
 				return nil, err
@@ -62,7 +63,7 @@ func (r *includeResolver) body(es []csdf.Element, dir string) ([]csdf.Element, e
 				s.Body = inner
 			}
 			out = append(out, &s)
-		case *csdf.PragmaSyntax:
+		case *cst.PragmaSyntax:
 			if e.Name != "include" {
 				out = append(out, e)
 				continue
@@ -79,7 +80,7 @@ func (r *includeResolver) body(es []csdf.Element, dir string) ([]csdf.Element, e
 	return out, nil
 }
 
-func (r *includeResolver) pragma(p *csdf.PragmaSyntax, dir string) (*csdf.PragmaSyntax, error) {
+func (r *includeResolver) pragma(p *cst.PragmaSyntax, dir string) (*cst.PragmaSyntax, error) {
 	key := pumlline.Unquote(p.Arg)
 	if !filepath.IsAbs(key) && dir != "" {
 		key = filepath.Join(dir, key)
@@ -110,7 +111,7 @@ func (r *includeResolver) pragma(p *csdf.PragmaSyntax, dir string) (*csdf.Pragma
 // ResolveFileIncludes is ResolveIncludes reading files (FileIncluder)
 // against base, such as csdf.BaseDirOfTree(tree); an empty base is
 // refused.
-func ResolveFileIncludes(tree *csdf.SyntaxTree, base string) (*csdf.SyntaxTree, error) {
+func ResolveFileIncludes(tree *cst.SyntaxTree, base string) (*cst.SyntaxTree, error) {
 	if base == "" {
 		return nil, errors.New("coreio.ResolveFileIncludes: no base directory")
 	}
@@ -128,12 +129,12 @@ type IncludeError struct {
 }
 
 // unreadInclude refuses p, whose file could not be read for err.
-func unreadInclude(p *csdf.PragmaSyntax, err error) *IncludeError {
+func unreadInclude(p *cst.PragmaSyntax, err error) *IncludeError {
 	return &IncludeError{Line: p.Line, Arg: p.Arg, Err: err}
 }
 
 // refusedInclude refuses p for err in in, the file it names.
-func refusedInclude(p *csdf.PragmaSyntax, in string, err error) *IncludeError {
+func refusedInclude(p *cst.PragmaSyntax, in string, err error) *IncludeError {
 	return &IncludeError{Line: p.Line, Arg: p.Arg, In: in, Err: err}
 }
 

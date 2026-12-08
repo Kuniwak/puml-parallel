@@ -1,6 +1,7 @@
 package csdf
 
 import (
+	"github.com/Kuniwak/puml-parallel/v14/csdf/cst"
 	"os"
 	"strings"
 	"testing"
@@ -213,7 +214,7 @@ func TestSwitchDirectiveCountsColumnsWithoutTheCROfACRLF(t *testing.T) {
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			d := &UnchangedSyntax{Pos: Pos{Line: 1, Col: 1}, Directive: Directive{Representation: "python", BodyCol: tt.bodyCol}}
+			d := &cst.UnchangedSyntax{Pos: cst.Pos{Line: 1, Col: 1}, Directive: cst.Directive{Representation: "python", BodyCol: tt.bodyCol}}
 
 			// Execute
 			got, err := switchDirective(line, d, "python")

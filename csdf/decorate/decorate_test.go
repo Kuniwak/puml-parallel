@@ -1,6 +1,7 @@
 package decorate
 
 import (
+	"github.com/Kuniwak/puml-parallel/v14/csdf/cst"
 	"strings"
 	"testing"
 
@@ -31,18 +32,18 @@ end note
 
 // parser parses a source into its syntax tree, as csdf.Parse and
 // csdf.ParseStep2 do.
-type parser func(name, source string) (*csdf.SyntaxTree, error)
+type parser func(name, source string) (*cst.SyntaxTree, error)
 
 // read is the syntax tree of source, in the grammar of step 2, and the
 // diagram it is read as, unlifted.
-func read(t *testing.T, source string) (*csdf.SyntaxTree, *core.Diagram) {
+func read(t *testing.T, source string) (*cst.SyntaxTree, *core.Diagram) {
 	t.Helper()
 	return readBy(t, csdf.ParseStep2, source)
 }
 
 // readBy is the syntax tree parse makes of source and the diagram it is
 // read as, unlifted.
-func readBy(t *testing.T, parse parser, source string) (*csdf.SyntaxTree, *core.Diagram) {
+func readBy(t *testing.T, parse parser, source string) (*cst.SyntaxTree, *core.Diagram) {
 	t.Helper()
 	tree, err := parse("", source)
 	if err != nil {
@@ -57,7 +58,7 @@ func readBy(t *testing.T, parse parser, source string) (*csdf.SyntaxTree, *core.
 
 // decorated is the lines of source, of the tree and the diagram d, decorated
 // in words.
-func decorated(t *testing.T, source string, tree *csdf.SyntaxTree, d *core.Diagram, words Words) []string {
+func decorated(t *testing.T, source string, tree *cst.SyntaxTree, d *core.Diagram, words Words) []string {
 	t.Helper()
 	out, err := Decorate(source, tree, d, words, core.AsWritten)
 	if err != nil {
@@ -378,35 +379,35 @@ func TestDecorateShouldKeepTheEndOfALineWrittenWithCRLF(t *testing.T) {
 
 func TestDecorateShouldRefuseATreeAndADiagramThatDisagree(t *testing.T) {
 	tests := map[string]struct {
-		mutate  func(*csdf.SyntaxTree, *core.Diagram)
+		mutate  func(*cst.SyntaxTree, *core.Diagram)
 		wantErr string
 	}{
 		"an edge on a line the tree writes none on": {
-			mutate:  func(_ *csdf.SyntaxTree, d *core.Diagram) { d.Edges[0].Line = 2 },
+			mutate:  func(_ *cst.SyntaxTree, d *core.Diagram) { d.Edges[0].Line = 2 },
 			wantErr: "line 2 writes no edge",
 		},
 		"an edge on the line of a declaration": {
-			mutate: func(tree *csdf.SyntaxTree, d *core.Diagram) {
-				d.Edges[0].Line = csdf.ElementsOf[*csdf.StateVarSyntax](tree.Body)[0].Position().Line
+			mutate: func(tree *cst.SyntaxTree, d *core.Diagram) {
+				d.Edges[0].Line = cst.ElementsOf[*cst.StateVarSyntax](tree.Body)[0].Position().Line
 			},
 			wantErr: "writes no edge",
 		},
 		"the start edge on the line of an edge": {
-			mutate: func(tree *csdf.SyntaxTree, d *core.Diagram) {
-				d.InitLine = csdf.ElementsOf[*csdf.EdgeSyntax](tree.Body)[0].Position().Line
+			mutate: func(tree *cst.SyntaxTree, d *core.Diagram) {
+				d.InitLine = cst.ElementsOf[*cst.EdgeSyntax](tree.Body)[0].Position().Line
 			},
 			wantErr: "writes no start edge",
 		},
 		"an edge on the line of the start edge": {
-			mutate: func(tree *csdf.SyntaxTree, d *core.Diagram) {
-				d.Edges[0].Line = csdf.ElementsOf[*csdf.StartEdgeSyntax](tree.Body)[0].Position().Line
+			mutate: func(tree *cst.SyntaxTree, d *core.Diagram) {
+				d.Edges[0].Line = cst.ElementsOf[*cst.StartEdgeSyntax](tree.Body)[0].Position().Line
 			},
 			wantErr: "writes no edge",
 		},
 		"a declaration of no position": {
-			mutate: func(tree *csdf.SyntaxTree, _ *core.Diagram) {
-				for _, v := range csdf.ElementsOf[*csdf.StateVarSyntax](tree.Body) {
-					v.NamePos = csdf.Pos{}
+			mutate: func(tree *cst.SyntaxTree, _ *core.Diagram) {
+				for _, v := range cst.ElementsOf[*cst.StateVarSyntax](tree.Body) {
+					v.NamePos = cst.Pos{}
 				}
 			},
 			wantErr: "the text has no position",

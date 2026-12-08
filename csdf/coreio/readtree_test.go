@@ -1,6 +1,7 @@
 package coreio_test
 
 import (
+	"github.com/Kuniwak/puml-parallel/v14/csdf/cst"
 	"strings"
 	"testing"
 
@@ -14,7 +15,7 @@ func TestReadTreeJSONTellsJSONByItsOpeningBrace(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	bs, err := csdf.MarshalSyntaxTree(tree)
+	bs, err := cst.MarshalSyntaxTree(tree)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -56,7 +57,7 @@ func TestReadTreeJSONRefusesATreeDeclaringRepresentations(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	bs, err := csdf.MarshalSyntaxTree(tree)
+	bs, err := cst.MarshalSyntaxTree(tree)
 	if err != nil {
 		t.Fatal(err)
 	}

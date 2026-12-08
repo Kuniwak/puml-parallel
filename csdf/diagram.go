@@ -1,8 +1,11 @@
+// Package csdf reads the source of a CSDF diagram: its parser yields the
+// concrete syntax tree (csdf/cst), and Plain the plain diagram the tree says.
 package csdf
 
 import (
 	"errors"
 	"fmt"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/cst"
 	"strings"
 )
 
@@ -58,7 +61,7 @@ func NewParseError(line, col int, err error) *ParseError {
 //
 // A diagram declaring representations (docs/REPRESENTATIONS.md) is
 // refused, naming csdfswitch; ParseRepresentations reads it.
-func Parse(path, source string) (*SyntaxTree, error) {
+func Parse(path, source string) (*cst.SyntaxTree, error) {
 	return parseSource(path, source, false, false)
 }
 
@@ -66,7 +69,7 @@ func Parse(path, source string) (*SyntaxTree, error) {
 // Parse does, its clauses in the grammar of step 2 of
 // docs/NO_BUILTIN_SYNTAX.md (clause.ParseStep2): what csdflint -rewrite
 // reads.
-func ParseStep2(path, source string) (*SyntaxTree, error) {
+func ParseStep2(path, source string) (*cst.SyntaxTree, error) {
 	return parseSource(path, source, false, true)
 }
 
@@ -78,7 +81,7 @@ func ParseStep2(path, source string) (*SyntaxTree, error) {
 // directives read, and its declaration may come after them, so source is
 // read twice: first for the declaration alone, the directives read as
 // comments and the segments not counted, then for the rest.
-func parseSource(path, source string, representations, step2 bool) (*SyntaxTree, error) {
+func parseSource(path, source string, representations, step2 bool) (*cst.SyntaxTree, error) {
 	probe := newSourceParser(source)
 	probe.step2 = step2
 	probe.probing = true
@@ -86,7 +89,7 @@ func parseSource(path, source string, representations, step2 bool) (*SyntaxTree,
 	if err != nil {
 		return nil, err
 	}
-	names := Representations(declared)
+	names := cst.Representations(declared)
 	if names != nil && !representations {
 		return nil, RepresentationsRefusal(declarationLine(declared))
 	}
@@ -103,7 +106,7 @@ func parseSource(path, source string, representations, step2 bool) (*SyntaxTree,
 
 // runParser reads the tree p reads, its failure a *ParseError tagged with
 // the position p stopped at unless it already says where it is.
-func runParser(p *sourceParser) (*SyntaxTree, error) {
+func runParser(p *sourceParser) (*cst.SyntaxTree, error) {
 	tree, err := p.parse()
 	if err != nil {
 		var tagged *ParseError
@@ -124,11 +127,11 @@ func BlankIgnoreRegions(source string) string {
 	ignoring := false
 	for line := range strings.SplitSeq(source, "\n") {
 		switch strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(line), "'")) {
-		case ignoreBeginMarker:
+		case cst.IgnoreBeginMarker:
 			ignoring = true
 			kept = append(kept, "")
 			continue
-		case ignoreEndMarker:
+		case cst.IgnoreEndMarker:
 			ignoring = false
 			kept = append(kept, "")
 			continue
@@ -148,11 +151,11 @@ func CheckIgnoreRegions(source string) error {
 	open := 0
 	for i, line := range strings.Split(source, "\n") {
 		switch strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(line), "'")) {
-		case ignoreBeginMarker:
+		case cst.IgnoreBeginMarker:
 			if open == 0 {
 				open = i + 1
 			}
-		case ignoreEndMarker:
+		case cst.IgnoreEndMarker:
 			open = 0
 		}
 	}

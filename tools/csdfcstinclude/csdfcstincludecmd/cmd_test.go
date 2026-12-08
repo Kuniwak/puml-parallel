@@ -1,6 +1,7 @@
 package csdfcstincludecmd
 
 import (
+	"github.com/Kuniwak/puml-parallel/v14/csdf/cst"
 	"os"
 	"strings"
 	"testing"
@@ -21,7 +22,7 @@ func syntaxTreeOf(t *testing.T, path, source string) string {
 	if err != nil {
 		t.Fatal(err)
 	}
-	bs, err := csdf.MarshalSyntaxTree(tree)
+	bs, err := cst.MarshalSyntaxTree(tree)
 	if err != nil {
 		t.Fatal(err)
 	}

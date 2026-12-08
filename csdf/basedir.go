@@ -1,6 +1,9 @@
 package csdf
 
-import "path/filepath"
+import (
+	"github.com/Kuniwak/puml-parallel/v14/csdf/cst"
+	"path/filepath"
+)
 
 // BaseDirOf returns the directory the relative paths of REFER expressions are
 // resolved against for a composition tree stored at treePath: the directory
@@ -16,6 +19,6 @@ func BaseDirOf(treePath string) string {
 // BaseDirOfTree returns the directory the relative paths of the !include
 // lines of tree are resolved against, by BaseDirOf's rule: the directory of
 // the file it was parsed from, the current directory when it has no path.
-func BaseDirOfTree(tree *SyntaxTree) string {
+func BaseDirOfTree(tree *cst.SyntaxTree) string {
 	return BaseDirOf(tree.Path)
 }

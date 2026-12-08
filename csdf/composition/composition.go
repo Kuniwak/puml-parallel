@@ -7,8 +7,8 @@ package composition
 import (
 	"fmt"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/compexpr"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/cst"
 
-	"github.com/Kuniwak/puml-parallel/v14/csdf"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/rendering"
@@ -98,7 +98,7 @@ type Expansion struct {
 
 // Expand is the expansion of tree, its
 // clauses read as c says: what csdfpromote expands.
-func Expand(c rendering.Composing, tree *csdf.SyntaxTree) (Expansion, error) {
+func Expand(c rendering.Composing, tree *cst.SyntaxTree) (Expansion, error) {
 	d, warnings, err := coreio.ExpandTree(tree, c.Lift)
 	if err != nil {
 		return Expansion{}, fmt.Errorf("composition.Expand: %w", err)

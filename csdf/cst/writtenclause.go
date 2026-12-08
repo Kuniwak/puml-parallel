@@ -1,4 +1,4 @@
-package csdf
+package cst
 
 import "github.com/Kuniwak/puml-parallel/v14/puml/creole"
 

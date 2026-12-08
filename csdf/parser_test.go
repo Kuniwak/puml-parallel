@@ -3,6 +3,7 @@ package csdf
 import (
 	"errors"
 	"fmt"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/cst"
 	"os"
 	"path/filepath"
 	"slices"
@@ -873,21 +874,21 @@ func TestParseReadsANoteAsPlantUMLDrawsIt(t *testing.T) {
 	}
 	var got []string
 	for _, e := range tree.Body {
-		n, ok := e.(*NoteSyntax)
+		n, ok := e.(*cst.NoteSyntax)
 		if !ok {
 			continue
 		}
 		for _, l := range n.Lines {
 			switch l := l.(type) {
-			case *ChannelSyntax:
+			case *cst.ChannelSyntax:
 				got = append(got, "channel "+l.Name+" : "+strings.Join(l.Fields, "."))
-			case *AssumeSyntax:
+			case *cst.AssumeSyntax:
 				got = append(got, "assume "+l.Text())
-			case *ConstrainSyntax:
+			case *cst.ConstrainSyntax:
 				got = append(got, "constrain "+l.Event.Text+" ; "+string(textOf(l.Segments[0].Guard)))
-			case *SyncSyntax:
+			case *cst.SyncSyntax:
 				got = append(got, "sync "+l.Event+" ; "+string(textOf(l.Segments[0].Guard)))
-			case *ProseSyntax:
+			case *cst.ProseSyntax:
 				got = append(got, "prose "+l.Text)
 			}
 		}

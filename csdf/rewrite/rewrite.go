@@ -5,6 +5,7 @@ package rewrite
 
 import (
 	"fmt"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/cst"
 	"slices"
 	"strings"
 
@@ -58,7 +59,7 @@ func Rewrite(source string, g rendering.Glue, reads []string) (string, error) {
 		return "", &rendering.Error{Err: err}
 	}
 	marks := len(edits) > 0
-	for _, w := range csdf.WrittenClauses(tree.Body) {
+	for _, w := range cst.WrittenClauses(tree.Body) {
 		if !written(w.Clause) {
 			continue // a post left empty is written by unwrittenPosts
 		}
@@ -78,7 +79,7 @@ func Rewrite(source string, g rendering.Glue, reads []string) (string, error) {
 	case migrating:
 		// Only the version is replaced, so what follows it on the line,
 		// such as a comment, stays.
-		start, err := csdf.Offset(source, csdf.Pos{Line: recorded.Line, Col: 1})
+		start, err := csdf.Offset(source, cst.Pos{Line: recorded.Line, Col: 1})
 		if err != nil {
 			return "", err
 		}
@@ -87,7 +88,7 @@ func Rewrite(source string, g rendering.Glue, reads []string) (string, error) {
 		at := start + name + strings.Index(line[name:], recorded.Version)
 		edits = append(edits, edit{start: at, end: at + len(recorded.Version), text: want.Version})
 	case recorded == nil && marks:
-		start, err := csdf.Offset(source, csdf.Pos{Line: tree.Line, Col: 1})
+		start, err := csdf.Offset(source, cst.Pos{Line: tree.Line, Col: 1})
 		if err != nil {
 			return "", err
 		}
@@ -118,7 +119,7 @@ type edit struct {
 // clauseEdit is the edit spelling the clause w through g, its markers
 // lifted in the version recorded records, ok false when RewriteClause
 // leaves it as it is.
-func clauseEdit(source string, g rendering.Glue, w csdf.WrittenClause, vars variables, recorded *core.Language, migrating bool) (edit, bool, error) {
+func clauseEdit(source string, g rendering.Glue, w cst.WrittenClause, vars variables, recorded *core.Language, migrating bool) (edit, bool, error) {
 	role := core.RoleGuard
 	if w.Post {
 		role = core.RolePost
@@ -143,7 +144,7 @@ func clauseEdit(source string, g rendering.Glue, w csdf.WrittenClause, vars vari
 	}
 	// A directive's clause is placed at the directive, so it is looked for
 	// on the rest of its line.
-	from, err := csdf.Offset(source, csdf.Pos{Line: w.Clause.Line, Col: w.Clause.Col})
+	from, err := csdf.Offset(source, cst.Pos{Line: w.Clause.Line, Col: w.Clause.Col})
 	if err != nil {
 		return edit{}, false, err
 	}
@@ -164,7 +165,7 @@ func clauseEdit(source string, g rendering.Glue, w csdf.WrittenClause, vars vari
 
 // conjoined says whether the clause c is a conjunction written with ` ∧ `,
 // which the glue writes as its and.
-func conjoined(c *csdf.ClauseSyntax) bool {
+func conjoined(c *cst.ClauseSyntax) bool {
 	return len(c.Syntax.Conjuncts) > 1
 }
 
@@ -179,9 +180,9 @@ func versionOf(g rendering.Glue, recorded *core.Language) string {
 }
 
 // languageOf is the CSDF-LANGUAGE directive of body, nil when it has none.
-func languageOf(body []csdf.Element) *csdf.LanguageSyntax {
+func languageOf(body []cst.Element) *cst.LanguageSyntax {
 	for _, e := range body {
-		if l, ok := e.(*csdf.LanguageSyntax); ok {
+		if l, ok := e.(*cst.LanguageSyntax); ok {
 			return l
 		}
 	}

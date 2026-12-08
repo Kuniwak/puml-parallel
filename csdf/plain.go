@@ -2,6 +2,7 @@ package csdf
 
 import (
 	"fmt"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/cst"
 	"maps"
 	"slices"
 	"strings"
@@ -16,7 +17,7 @@ import (
 // and is a *PromotionHintError when that element is a promotion directive
 // or holds one: a diagram holding directives is a global one, whose
 // edges are not the whole of its behaviour.
-func Plain(tree *SyntaxTree) (*Diagram, error) {
+func Plain(tree *cst.SyntaxTree) (*Diagram, error) {
 	r := refuser{global: HoldsDirectives(tree.Body)}
 	d := &Diagram{
 		Name:        tree.Name,
@@ -26,27 +27,27 @@ func Plain(tree *SyntaxTree) (*Diagram, error) {
 	}
 	// current is the state whose variables may come next, "" for none.
 	current := StateID("")
-	var ends []*EndEdgeSyntax
+	var ends []*cst.EndEdgeSyntax
 	for _, e := range tree.Body {
 		switch e := e.(type) {
-		case *CommentSyntax, *IgnoreSyntax, *UnchangedSyntax, *CopiesSyntax, *LintDisableSyntax:
+		case *cst.CommentSyntax, *cst.IgnoreSyntax, *cst.UnchangedSyntax, *cst.CopiesSyntax, *cst.LintDisableSyntax:
 			continue
-		case *ObserveSyntax:
+		case *cst.ObserveSyntax:
 			d.Observes = append(d.Observes, observeOf(e))
 			continue
-		case *PostModeSyntax:
+		case *cst.PostModeSyntax:
 			if d.PostMode != "" {
 				return nil, r.refuse(e, e.Pos, "the CSDF-POST-MODE at line %d: the diagram records its post mode at line %d already", e.Line, d.PostModeLine)
 			}
 			d.PostMode, d.PostModeLine = e.Mode, e.Line
 			continue
-		case *LanguageSyntax:
+		case *cst.LanguageSyntax:
 			if d.Language != nil {
 				return nil, r.refuse(e, e.Pos, "the CSDF-LANGUAGE at line %d: the diagram records its language at line %d already", e.Line, d.Language.Line)
 			}
 			d.Language = &Language{Name: e.Name, Version: e.Version, Line: e.Line}
 			continue
-		case *InputsSyntax:
+		case *cst.InputsSyntax:
 			if in, ok := d.Inputs[e.Channel]; ok {
 				return nil, r.refuse(e, e.Pos, "the CSDF-INPUTS of %s at line %d: the channel %s has one at line %d already", e.Channel, e.Line, e.Channel, in.Line)
 			}
@@ -58,7 +59,7 @@ func Plain(tree *SyntaxTree) (*Diagram, error) {
 		}
 		next := StateID("")
 		switch e := e.(type) {
-		case *StateSyntax:
+		case *cst.StateSyntax:
 			if e.Composite && e.Stereotype == "" {
 				if err := plainHolder(d, e, r); err != nil {
 					return nil, err
@@ -70,7 +71,7 @@ func Plain(tree *SyntaxTree) (*Diagram, error) {
 			}
 			d.States[StateID(e.ID)] = State{Name: e.Label, Vars: []StateVar{}, Line: e.Line}
 			next = StateID(e.ID)
-		case *StateVarSyntax:
+		case *cst.StateVarSyntax:
 			if StateID(e.State) != current || current == "" {
 				return nil, r.refuse(e, e.Pos, "unexpected syntax at line %d, col %d", e.Line, e.Col)
 			}
@@ -78,14 +79,14 @@ func Plain(tree *SyntaxTree) (*Diagram, error) {
 			s.Vars = append(s.Vars, StateVar{Name: Var(e.Name), Type: e.Type})
 			d.States[current] = s
 			next = current
-		case *StartEdgeSyntax:
+		case *cst.StartEdgeSyntax:
 			d.StartEdge = StartEdge{Dst: StateID(e.Dst), Post: e.Post(), Line: e.Line}
-		case *EdgeSyntax:
+		case *cst.EdgeSyntax:
 			d.Edges = append(d.Edges, PlainEdge(e))
-		case *EndEdgeSyntax:
+		case *cst.EndEdgeSyntax:
 			ends = append(ends, e)
 			d.EndEdges = append(d.EndEdges, EndEdge{Src: StateID(e.Src), Line: e.Line})
-		case *NoteSyntax:
+		case *cst.NoteSyntax:
 			if err := plainNote(d, e, r); err != nil {
 				return nil, err
 			}
@@ -117,7 +118,7 @@ func Plain(tree *SyntaxTree) (*Diagram, error) {
 // other edge out (core.EdgeOutOf), by the error core refuses it with
 // (core.EndBesideError), wrapped. srcs are the sources of the edges of d,
 // which are all read.
-func endEdgeAlone(d *Diagram, srcs []string, e *EndEdgeSyntax, r refuser) error {
+func endEdgeAlone(d *Diagram, srcs []string, e *cst.EndEdgeSyntax, r refuser) error {
 	i, ok := core.EdgeOutOf(e.Src, srcs)
 	if !ok {
 		return nil
@@ -139,9 +140,9 @@ type refuser struct{ global bool }
 // when of is a promotion directive or holds one, or when the diagram is
 // global and of is what a global diagram has and a plain one does not: a
 // preprocessor line, a state with a stereotype or a block, a note.
-func (r refuser) refuse(of Element, pos Pos, format string, args ...any) error {
+func (r refuser) refuse(of cst.Element, pos cst.Pos, format string, args ...any) error {
 	var err error = &ParseError{Line: pos.Line, Col: pos.Col, err: fmt.Errorf("csdf.Plain: "+format, args...)}
-	if HoldsDirectives([]Element{of}) || r.global && isGlobalSyntax(of) {
+	if HoldsDirectives([]cst.Element{of}) || r.global && isGlobalSyntax(of) {
 		err = &PromotionHintError{err: err}
 	}
 	return err
@@ -150,16 +151,16 @@ func (r refuser) refuse(of Element, pos Pos, format string, args ...any) error {
 // isGlobalSyntax reports whether e is what a global diagram has and a
 // plain one does not. Keep it in step with the global diagram grammar
 // (docs/SYNTAX.md, "Global Diagram Format") and the plain one.
-func isGlobalSyntax(e Element) bool {
+func isGlobalSyntax(e cst.Element) bool {
 	switch e.(type) {
-	case *PragmaSyntax, *StateSyntax, *NoteSyntax:
+	case *cst.PragmaSyntax, *cst.StateSyntax, *cst.NoteSyntax:
 		return true
 	}
 	return false
 }
 
 // PlainEdge is the edge e says, its clauses still syntax trees.
-func PlainEdge(e *EdgeSyntax) Edge {
+func PlainEdge(e *cst.EdgeSyntax) Edge {
 	fields := make([]Field, 0, len(e.Event.Fields))
 	for _, f := range e.Event.Fields {
 		fields = append(fields, Field{Dir: Direction(f.Dir), Name: f.Name})
@@ -174,7 +175,7 @@ func PlainEdge(e *EdgeSyntax) Edge {
 	}
 }
 
-func observeOf(o *ObserveSyntax) Observe {
+func observeOf(o *cst.ObserveSyntax) Observe {
 	out := Observe{Name: o.Name, Line: o.Line}
 	if o.View {
 		out.States = []StateID{}
@@ -189,12 +190,12 @@ func observeOf(o *ObserveSyntax) Observe {
 // note floats and holds one assume directive, or channel declarations; a
 // note for the picture goes in a CSDF-IGNORE region, as every other
 // PlantUML-only line does.
-func plainNote(d *Diagram, n *NoteSyntax, r refuser) error {
+func plainNote(d *Diagram, n *cst.NoteSyntax, r refuser) error {
 	const hint = "a note holds one assume directive (\"note as <id>\", \"assume <text>\", \"end note\") or channel declarations (\"channel <name> : <type>.<type>\"); a note for the picture, floating, at a side of the diagram (\"note bottom\") or of a state (\"note left of <state>\"), goes in a CSDF-IGNORE region"
 	switch n.Kind() {
-	case NoteOfState:
+	case cst.NoteOfState:
 		return r.refuse(n, n.Pos, "the note at line %d is anchored to %s, not floating: %s", n.Line, n.Of, hint)
-	case NoteAtDiagramSide:
+	case cst.NoteAtDiagramSide:
 		return r.refuse(n, n.Pos, "the note at line %d is at a side of the diagram, not floating: %s", n.Line, hint)
 	}
 	lines := n.Content()
@@ -205,7 +206,7 @@ func plainNote(d *Diagram, n *NoteSyntax, r refuser) error {
 	var channels []ChannelDecl
 	for _, l := range lines {
 		switch l := l.(type) {
-		case *AssumeSyntax:
+		case *cst.AssumeSyntax:
 			if assumption != nil {
 				return r.refuse(n, l.Pos, "the note at line %d holds a second assume directive at line %d; write one note per assumption", n.Line, l.Line)
 			}
@@ -216,7 +217,7 @@ func plainNote(d *Diagram, n *NoteSyntax, r refuser) error {
 				return r.refuse(n, l.Pos, "the assume directive at line %d has no text", l.Line)
 			}
 			assumption = &Assumption{ID: n.ID, Text: Predicate(l.Text()), Line: l.Line}
-		case *ChannelSyntax:
+		case *cst.ChannelSyntax:
 			if assumption != nil {
 				return r.refuse(n, l.Pos, "the note at line %d holds an assume directive and declares a channel at line %d; write the assume directive in a note of its own", n.Line, l.Line)
 			}
@@ -240,21 +241,21 @@ func plainNote(d *Diagram, n *NoteSyntax, r refuser) error {
 // global diagram's, docs/PROMOTION.md): a
 // <<promote>> block, an !include, or a note holding a sync or constrain
 // directive.
-func HoldsDirectives(body []Element) bool {
+func HoldsDirectives(body []cst.Element) bool {
 	for _, e := range body {
 		switch e := e.(type) {
-		case *StateSyntax:
+		case *cst.StateSyntax:
 			if e.Stereotype == "promote" || HoldsDirectives(e.Body) {
 				return true
 			}
-		case *PragmaSyntax:
+		case *cst.PragmaSyntax:
 			if e.Name == "include" {
 				return true
 			}
-		case *NoteSyntax:
+		case *cst.NoteSyntax:
 			for _, l := range e.Content() {
 				switch l.(type) {
-				case *SyncSyntax, *ConstrainSyntax:
+				case *cst.SyncSyntax, *cst.ConstrainSyntax:
 					return true
 				}
 			}
@@ -336,23 +337,23 @@ func observesWellFormed(d *Diagram) error {
 
 // plainHolder reads the state s, whose block holds its variables and the
 // <<family>> blocks written in it, into d.
-func plainHolder(d *Diagram, s *StateSyntax, r refuser) error {
+func plainHolder(d *Diagram, s *cst.StateSyntax, r refuser) error {
 	state := State{Name: s.Label, Vars: []StateVar{}, Line: s.Line}
 	for _, e := range s.Body {
 		switch e := e.(type) {
-		case *CommentSyntax:
-		case *StateVarSyntax:
+		case *cst.CommentSyntax:
+		case *cst.StateVarSyntax:
 			if e.State != s.ID {
 				return r.refuse(e, e.Pos, "the variable %s at line %d is of %s, not of %s, whose block it is in", e.Name, e.Line, e.State, s.ID)
 			}
 			state.Vars = append(state.Vars, StateVar{Name: Var(e.Name), Type: e.Type})
-		case *StateSyntax:
+		case *cst.StateSyntax:
 			if e.Stereotype != "family" {
 				return r.refuse(e, e.Pos, "the state %s at line %d, col %d is in the block of %s, which holds its variables and <<family>> blocks only", e.ID, e.Line, e.Col, s.ID)
 			}
 			f := Family{Title: e.Label, Alias: e.ID, State: StateID(s.ID), Line: e.Line}
 			if e.Composite {
-				local, err := Plain(&SyntaxTree{Pos: e.Pos, Body: e.Body})
+				local, err := Plain(&cst.SyntaxTree{Pos: e.Pos, Body: e.Body})
 				if err != nil {
 					return fmt.Errorf("the <<family>> block %s: %w", e.ID, err)
 				}
@@ -371,15 +372,15 @@ func plainHolder(d *Diagram, s *StateSyntax, r refuser) error {
 }
 
 // Includes are the !include lines of body, in the states it holds too.
-func Includes(body []Element) []*PragmaSyntax {
-	var found []*PragmaSyntax
+func Includes(body []cst.Element) []*cst.PragmaSyntax {
+	var found []*cst.PragmaSyntax
 	for _, e := range body {
 		switch e := e.(type) {
-		case *PragmaSyntax:
+		case *cst.PragmaSyntax:
 			if e.Name == "include" {
 				found = append(found, e)
 			}
-		case *StateSyntax:
+		case *cst.StateSyntax:
 			found = append(found, Includes(e.Body)...)
 		}
 	}
@@ -387,9 +388,9 @@ func Includes(body []Element) []*PragmaSyntax {
 }
 
 // StartLine is the line of the start edge among body, or 0.
-func StartLine(body []Element) int {
+func StartLine(body []cst.Element) int {
 	for _, e := range body {
-		if s, ok := e.(*StartEdgeSyntax); ok {
+		if s, ok := e.(*cst.StartEdgeSyntax); ok {
 			return s.Line
 		}
 	}

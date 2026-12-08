@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/cst"
 	"path/filepath"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf"
@@ -126,8 +127,8 @@ func ReadBytes(raw []byte, lift Lift) (*core.Diagram, error) {
 // from, for a reader that also needs what the tree holds and the diagram
 // does not, such as the CSDF-LINT-DISABLE lines, and that declares the
 // post modes it accepts (LowerAccepting).
-func ReadBytesTree(raw []byte, lift Lift, accept core.PostModes) (*csdf.SyntaxTree, *core.Diagram, error) {
-	return readBytesTree("coreio.ReadBytesTree", raw, func(tree *csdf.SyntaxTree, lift Lift) (*core.Diagram, error) {
+func ReadBytesTree(raw []byte, lift Lift, accept core.PostModes) (*cst.SyntaxTree, *core.Diagram, error) {
+	return readBytesTree("coreio.ReadBytesTree", raw, func(tree *cst.SyntaxTree, lift Lift) (*core.Diagram, error) {
 		return LowerAccepting(tree, lift, accept)
 	}, lift)
 }
@@ -137,12 +138,12 @@ func ReadBytesTree(raw []byte, lift Lift, accept core.PostModes) (*csdf.SyntaxTr
 // csdf.Parse. Its errors carry no prefix of their own, so that each caller
 // names itself: a source that cannot be extracted is "reading PlantUML
 // source: ...", and one that does not parse is csdf.Parse's error.
-func ParseBytes(path string, raw []byte) (*csdf.SyntaxTree, error) {
+func ParseBytes(path string, raw []byte) (*cst.SyntaxTree, error) {
 	return ParseBytesWith(path, raw, csdf.Parse)
 }
 
 // ParseBytesWith is ParseBytes, the source parsed by parse.
-func ParseBytesWith(path string, raw []byte, parse func(path, source string) (*csdf.SyntaxTree, error)) (*csdf.SyntaxTree, error) {
+func ParseBytesWith(path string, raw []byte, parse func(path, source string) (*cst.SyntaxTree, error)) (*cst.SyntaxTree, error) {
 	src, err := pngsrc.Extract(raw)
 	if err != nil {
 		return nil, fmt.Errorf("reading PlantUML source: %w", err)
@@ -152,7 +153,7 @@ func ParseBytesWith(path string, raw []byte, parse func(path, source string) (*c
 
 // readBytesTree is ReadBytesTree, its errors prefixed by who, the tree
 // lowered by lower.
-func readBytesTree(who string, raw []byte, lower func(*csdf.SyntaxTree, Lift) (*core.Diagram, error), lift Lift) (*csdf.SyntaxTree, *core.Diagram, error) {
+func readBytesTree(who string, raw []byte, lower func(*cst.SyntaxTree, Lift) (*core.Diagram, error), lift Lift) (*cst.SyntaxTree, *core.Diagram, error) {
 	tree, err := ParseBytes("", raw)
 	if err != nil {
 		return nil, nil, fmt.Errorf("%s: %w", who, err)
@@ -214,19 +215,19 @@ func ReadExpanded(path, source string, lift Lift) (*core.Diagram, error) {
 // Base is the directory the relative paths of the !include lines of a
 // syntax tree are resolved against: the directory of the tree
 // (BaseOfTree) or a given one (BaseDir).
-type Base func(tree *csdf.SyntaxTree) string
+type Base func(tree *cst.SyntaxTree) string
 
 // BaseOfTree is the Base of the directory of the tree, csdf.BaseDirOfTree.
 func BaseOfTree() Base { return csdf.BaseDirOfTree }
 
 // BaseDir is the Base of dir, whatever the tree.
-func BaseDir(dir string) Base { return func(*csdf.SyntaxTree) string { return dir } }
+func BaseDir(dir string) Base { return func(*cst.SyntaxTree) string { return dir } }
 
 // ReadDiagram is the syntax tree of the diagram raw, a .puml text or a
 // .png, read from path ("" for standard input), its !include lines
 // resolved (ResolveFileIncludes) against the directory base says for it.
 // JSON, such as the syntax tree csdfparse prints, is refused.
-func ReadDiagram(path string, raw []byte, base Base) (*csdf.SyntaxTree, error) {
+func ReadDiagram(path string, raw []byte, base Base) (*cst.SyntaxTree, error) {
 	if LooksLikeJSON(raw) {
 		return nil, errors.New("coreio.ReadDiagram: want the diagram (PlantUML or PNG), not JSON")
 	}
@@ -246,7 +247,7 @@ func ReadDiagram(path string, raw []byte, base Base) (*csdf.SyntaxTree, error) {
 // warnings; otherwise the expansion of the global diagram it is
 // (ReadPromotionTree, its !include lines resolved, then Expand), with the
 // warnings of the promotion; each clause's markers read by lift.
-func ExpandTree(tree *csdf.SyntaxTree, lift Lift) (*core.Diagram, []core.Warning, error) {
+func ExpandTree(tree *cst.SyntaxTree, lift Lift) (*core.Diagram, []core.Warning, error) {
 	if !csdf.HoldsDirectives(tree.Body) {
 		d, err := Lower(tree, lift)
 		if err != nil {
@@ -285,11 +286,11 @@ func Expand(prom core.Promotion) (*core.Diagram, []core.Warning, error) {
 // ReadTreeJSON reads the syntax tree csdfparse prints (JSON), after a
 // UTF-8 byte order mark if any; other input, such as PlantUML, is refused,
 // naming csdfparse.
-func ReadTreeJSON(raw []byte) (*csdf.SyntaxTree, error) {
+func ReadTreeJSON(raw []byte) (*cst.SyntaxTree, error) {
 	if !LooksLikeJSON(raw) {
 		return nil, errors.New("coreio.ReadTreeJSON: want the syntax tree csdfparse prints (JSON), not PlantUML; run csdfparse on the diagram first")
 	}
-	tree, err := csdf.UnmarshalSyntaxTree(bytes.TrimPrefix(raw, utf8BOM))
+	tree, err := cst.UnmarshalSyntaxTree(bytes.TrimPrefix(raw, utf8BOM))
 	if err != nil {
 		return nil, fmt.Errorf("coreio.ReadTreeJSON: %w", err)
 	}

@@ -1,6 +1,9 @@
 package csdf
 
-import "testing"
+import (
+	"github.com/Kuniwak/puml-parallel/v14/csdf/cst"
+	"testing"
+)
 
 func TestBaseDirOf(t *testing.T) {
 	testCases := map[string]struct {
@@ -32,7 +35,7 @@ func TestBaseDirOfTree(t *testing.T) {
 	}
 	for name, testCase := range testCases {
 		t.Run(name, func(t *testing.T) {
-			if got := BaseDirOfTree(&SyntaxTree{Path: testCase.Path}); got != testCase.Expected {
+			if got := BaseDirOfTree(&cst.SyntaxTree{Path: testCase.Path}); got != testCase.Expected {
 				t.Errorf("want %q, got %q", testCase.Expected, got)
 			}
 		})

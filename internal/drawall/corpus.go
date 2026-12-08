@@ -7,6 +7,7 @@ package drawall
 
 import (
 	"fmt"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/cst"
 	"io"
 	"os"
 	"path/filepath"
@@ -124,7 +125,7 @@ func representations(path, src string) ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
-	return csdf.Representations(tree), nil
+	return cst.Representations(tree), nil
 }
 
 // decorate is src, the diagram at path, decorated in lang, its local

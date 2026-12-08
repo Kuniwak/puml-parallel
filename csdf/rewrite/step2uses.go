@@ -1,8 +1,8 @@
 package rewrite
 
 import (
-	"github.com/Kuniwak/puml-parallel/v14/csdf"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/cst"
 )
 
 // escapedToolPrefix is the escape of @ in an atom in the grammar of step 2
@@ -20,9 +20,9 @@ type step2Use struct {
 
 // step2Uses are the uses of the grammar of step 2 in every clause of tree,
 // a tree csdf.ParseStep2 read, in the order they are written.
-func step2Uses(tree *csdf.SyntaxTree) []step2Use {
+func step2Uses(tree *cst.SyntaxTree) []step2Use {
 	var uses []step2Use
-	for _, c := range csdf.WrittenClauses(tree.Body) {
+	for _, c := range cst.WrittenClauses(tree.Body) {
 		uses = append(uses, clauseStep2Uses(c.Clause)...)
 	}
 	return uses
@@ -30,7 +30,7 @@ func step2Uses(tree *csdf.SyntaxTree) []step2Use {
 
 // clauseStep2Uses are the uses of the grammar of step 2 in the clause c:
 // its escapes \@ first, then its builtins and ∃ as they nest.
-func clauseStep2Uses(c *csdf.ClauseSyntax) []step2Use {
+func clauseStep2Uses(c *cst.ClauseSyntax) []step2Use {
 	var uses []step2Use
 	if holdsEscapedToolPrefix(c.Text) {
 		uses = append(uses, step2Use{Line: c.Line, Construct: escapedToolPrefix})

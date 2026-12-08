@@ -3,6 +3,7 @@ package csdf
 import (
 	"errors"
 	"fmt"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/cst"
 	"strings"
 	"unicode/utf8"
 )
@@ -25,7 +26,7 @@ func ByteOffset(line string, col int) (int, error) {
 // Offset is the byte offset in text of at, its column counted in code
 // points on its line without the CR of a CRLF (ByteOffset); a position
 // text does not hold is refused.
-func Offset(text string, at Pos) (int, error) {
+func Offset(text string, at cst.Pos) (int, error) {
 	off := 0
 	for l := 1; l < at.Line; l++ {
 		i := strings.IndexByte(text[off:], '\n')
@@ -46,7 +47,7 @@ func Offset(text string, at Pos) (int, error) {
 // end of a line, so that a tool writes the text again in place: the label
 // of an element to the line the element ends on, or a directive.
 type Span struct {
-	At      Pos
+	At      cst.Pos
 	EndLine int
 }
 
@@ -55,16 +56,16 @@ type Span struct {
 // holds one (LabelOf) from its event for an edge or a constrain, else from
 // its first segment; nil when e writes no label, and false when e is
 // neither.
-func SpanOf(e Element) (*Span, bool) {
+func SpanOf(e cst.Element) (*Span, bool) {
 	switch e := e.(type) {
-	case *StateVarSyntax:
+	case *cst.StateVarSyntax:
 		return &Span{At: e.NamePos, EndLine: e.EndLine}, true
-	case *EdgeSyntax:
+	case *cst.EdgeSyntax:
 		return &Span{At: e.Event.Pos, EndLine: e.EndLine}, true
-	case *ConstrainSyntax:
+	case *cst.ConstrainSyntax:
 		return &Span{At: e.Event.Pos, EndLine: e.EndLine}, true
 	}
-	l, ok := LabelOf(e)
+	l, ok := cst.LabelOf(e)
 	if !ok {
 		return nil, false
 	}
