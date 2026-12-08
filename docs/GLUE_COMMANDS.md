@@ -345,8 +345,9 @@ they run only by the user's own `go build` and by the model built, as
 implicitly, no tool starting a glue (csdflint starts the default glues
 on its own) can run it, and no consent is asked; a glue has no
 `--allow` and keeps no record of files allowed. The file names of the
-conventions (`csdf-defs.*`) are the tools' own, so that a file written
-for another purpose is not taken by chance.
+conventions are the tools' own, so that a file written for another
+purpose is not taken by chance: `csdf-defs.*`, and for a prover
+`CsdfDefs.*`, since a theory or module is named after its file.
 
 The workflow is: the user writes DEFS, as the file of the glue's
 convention or under a name of their own, passed as `csdfglue-NAME DEFS`,
