@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/Kuniwak/puml-parallel/v14/puml/layout"
+	"github.com/Kuniwak/puml-parallel/v14/puml/layoutcheck"
 	"github.com/Kuniwak/puml-parallel/v14/puml/state"
 	"github.com/Kuniwak/puml-parallel/v14/puml/svg"
 )
@@ -20,7 +21,7 @@ type Row struct {
 	Views   []View
 }
 
-// View is a drawing of a diagram, one way: the faults layout.Check finds,
+// View is a drawing of a diagram, one way: the faults layoutcheck.Check finds,
 // and the SVG.
 type View struct {
 	Direction string
@@ -46,7 +47,7 @@ func (r Row) Faulty() bool {
 
 // RowOf is the row of e: the reason it is not drawn if csdfdecorate or the
 // parser refuses it, or else a view each way of dirs, laid out, drawn by
-// render and checked by layout.Check.
+// render and checked by layoutcheck.Check.
 func RowOf(e Entry, dirs []state.Direction, render svg.Render) (Row, error) {
 	row := Row{Name: e.Name()}
 	if e.Refused != nil {
@@ -69,7 +70,7 @@ func RowOf(e Entry, dirs []state.Direction, render svg.Render) (Row, error) {
 			return Row{}, fmt.Errorf("drawall.RowOf: %s: %w", e.Name(), err)
 		}
 		v := View{Direction: string(dir), SVG: string(drawing)}
-		for _, p := range layout.Check(doc) {
+		for _, p := range layoutcheck.Check(doc) {
 			v.Problems = append(v.Problems, p.String())
 		}
 		row.Views = append(row.Views, v)

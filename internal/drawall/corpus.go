@@ -1,8 +1,8 @@
 // Package drawall is the sheet of every diagram of the repository, those
 // of examples and of the tutorial, drawn by pumllayout's layout and the SVG
 // renderers, as written and as csdfdecorate decorates it for the animator:
-// an HTML page of every drawing with what layout.Check finds of it, for a
-// person to look at and judge (CSDF_RENDER_SHEET, sheet_test.go).
+// an HTML page of every drawing with what layoutcheck.Check finds of
+// it, for a person to look at and judge (CSDF_RENDER_SHEET, sheet_test.go).
 package drawall
 
 import (

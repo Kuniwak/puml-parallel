@@ -1,4 +1,4 @@
-package layout
+package layout_test
 
 import (
 	"encoding/json"
@@ -8,6 +8,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Kuniwak/puml-parallel/v14/puml/layout"
+	"github.com/Kuniwak/puml-parallel/v14/puml/layoutcheck"
 	"github.com/Kuniwak/puml-parallel/v14/puml/state"
 	"github.com/Kuniwak/puml-parallel/v14/puml/svgclass"
 	"github.com/google/go-cmp/cmp"
@@ -23,9 +25,9 @@ b --> a : back
 
 // drawnFrom is the drawing of src, its source embedded, as pumllayout
 // writes it.
-func drawnFrom(t *testing.T, src string) Doc {
+func drawnFrom(t *testing.T, src string) layout.Doc {
 	t.Helper()
-	doc, _, err := LayoutSource("", src, state.NoIncluder, Options{})
+	doc, _, err := layout.LayoutSource("", src, state.NoIncluder, layout.Options{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -34,8 +36,8 @@ func drawnFrom(t *testing.T, src string) Doc {
 
 // summary is a mismatch told by names: a state by its name, a link by the
 // names of its ends and its label.
-func summary(m Mismatch) map[string][]string {
-	tell := func(its []Item) []string {
+func summary(m layout.Mismatch) map[string][]string {
+	tell := func(its []layout.Item) []string {
 		var out []string
 		for _, it := range its {
 			out = append(out, told(it))
@@ -44,12 +46,12 @@ func summary(m Mismatch) map[string][]string {
 	}
 	out := map[string][]string{"missing": tell(m.Missing), "extra": tell(m.Extra)}
 	for _, r := range m.Relabelled() {
-		out["relabelled"] = append(out["relabelled"], told(Item{Group: r.Drawn, Ends: r.Ends})+" => "+r.Source.Text())
+		out["relabelled"] = append(out["relabelled"], told(layout.Item{Group: r.Drawn, Ends: r.Ends})+" => "+r.Source.Text())
 	}
 	return out
 }
 
-func told(it Item) string {
+func told(it layout.Item) string {
 	if it.Class != svgclass.Link {
 		return it.Name
 	}
@@ -93,7 +95,7 @@ func TestCompareTellsHowTheDrawingDiffersFromItsSource(t *testing.T) {
 			doc.Source.Text = tt.src
 
 			// Execute
-			m, err := Compare(doc)
+			m, err := layout.Compare(doc)
 
 			// Assert
 			if err != nil {
@@ -134,7 +136,7 @@ var edits = map[string]struct{ drawn, src string }{
 
 // editedBy is the drawing of the edit of edits named name, failing t when
 // edits has none of that name.
-func editedBy(t *testing.T, name string) Doc {
+func editedBy(t *testing.T, name string) layout.Doc {
 	t.Helper()
 	e, ok := edits[name]
 	if !ok {
@@ -144,7 +146,7 @@ func editedBy(t *testing.T, name string) Doc {
 }
 
 // edited is the drawing of drawn carrying src as its source.
-func edited(t *testing.T, drawn, src string) Doc {
+func edited(t *testing.T, drawn, src string) layout.Doc {
 	t.Helper()
 	doc := drawnFrom(t, drawn)
 	doc.Source.Text = src
@@ -152,9 +154,9 @@ func edited(t *testing.T, drawn, src string) Doc {
 }
 
 // mend is doc mended, failing t on an error.
-func mend(t *testing.T, doc Doc) Doc {
+func mend(t *testing.T, doc layout.Doc) layout.Doc {
 	t.Helper()
-	out, _, err := Mend(doc)
+	out, _, err := layout.Mend(doc)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -163,10 +165,10 @@ func mend(t *testing.T, doc Doc) Doc {
 
 // overlapsIn are the problems Check finds of a box over another or out of
 // the drawing.
-func overlapsIn(doc Doc) []Problem {
-	var out []Problem
-	for _, p := range Check(doc) {
-		if p.Kind == Overlap || p.Kind == OutOfBounds {
+func overlapsIn(doc layout.Doc) []layoutcheck.Problem {
+	var out []layoutcheck.Problem
+	for _, p := range layoutcheck.Check(doc) {
+		if p.Kind == layoutcheck.Overlap || p.Kind == layoutcheck.OutOfBounds {
 			out = append(out, p)
 		}
 	}
@@ -183,7 +185,7 @@ func TestMendMakesADrawingAgreeWithItsSourceDrawingNoBoxOverAnother(t *testing.T
 			out := mend(t, doc)
 
 			// Assert
-			m, err := Compare(out)
+			m, err := layout.Compare(out)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -240,7 +242,7 @@ func TestMendLeavesTheDrawingItIsGivenAsItWas(t *testing.T) {
 }
 
 // unmoved fails t unless the states of the names are where they were.
-func unmoved(t *testing.T, was, now Doc, names ...string) {
+func unmoved(t *testing.T, was, now layout.Doc, names ...string) {
 	t.Helper()
 	for _, name := range names {
 		if diff := cmp.Diff(stateNamed(t, was, name).Box, stateNamed(t, now, name).Box); diff != "" {
@@ -251,15 +253,15 @@ func unmoved(t *testing.T, was, now Doc, names ...string) {
 
 // laidOutInside checks that the composite state second was added with p
 // and q inside it, q after p as after says the drawing goes.
-func laidOutInside(after func(p, q Rect) bool) func(t *testing.T, was, out Doc) {
-	return func(t *testing.T, _, out Doc) {
+func laidOutInside(after func(p, q layout.Rect) bool) func(t *testing.T, was, out layout.Doc) {
+	return func(t *testing.T, _, out layout.Doc) {
 		second := stateNamed(t, out, "second")
 		if second.Class != svgclass.Cluster {
 			t.Fatalf("second is a %q", second.Class)
 		}
 		p, q := stateNamed(t, out, "second.p").Box, stateNamed(t, out, "second.q").Box
-		for _, r := range []Rect{p, q} {
-			if !inside(r, second.Box) {
+		for _, r := range []layout.Rect{p, q} {
+			if !r.Inside(second.Box) {
 				t.Errorf("%v is not inside second %v", r, second.Box)
 			}
 		}
@@ -273,11 +275,11 @@ func TestMendPlacesWhatItAddsAndRemoves(t *testing.T) {
 	tests := map[string]struct {
 		edit string
 		// check fails t unless out, the drawing was mended, is as the row says.
-		check func(t *testing.T, was, out Doc)
+		check func(t *testing.T, was, out layout.Doc)
 	}{
 		"what the source lacks removed, nothing else moved": {
 			edit: "what the source lacks removed",
-			check: func(t *testing.T, was, out Doc) {
+			check: func(t *testing.T, was, out layout.Doc) {
 				unmoved(t, was, out, "a", ".start.")
 				if n := len(out.GroupsOf(svgclass.Link)); n != 1 {
 					t.Errorf("want the one link left, got %d", n)
@@ -286,7 +288,7 @@ func TestMendPlacesWhatItAddsAndRemoves(t *testing.T) {
 		},
 		"a state added below what the drawing draws, nothing moved": {
 			edit: "a state added at the top",
-			check: func(t *testing.T, was, out Doc) {
+			check: func(t *testing.T, was, out layout.Doc) {
 				unmoved(t, was, out, "a", "b", ".start.")
 				if c, b := stateNamed(t, out, "c").Box, stateNamed(t, was, "b").Box; c.Y < b.Y+b.H {
 					t.Errorf("c is at %v, want it below b, %v", c, b)
@@ -295,9 +297,9 @@ func TestMendPlacesWhatItAddsAndRemoves(t *testing.T) {
 		},
 		"a state added inside its composite state, what is below moved down": {
 			edit: "a state added inside a composite state",
-			check: func(t *testing.T, was, out Doc) {
+			check: func(t *testing.T, was, out layout.Doc) {
 				outer, z := stateNamed(t, out, "outer"), stateNamed(t, out, "outer.z")
-				if !inside(z.Box, outer.Box) {
+				if !z.Box.Inside(outer.Box) {
 					t.Errorf("z %v is not inside outer %v", z.Box, outer.Box)
 				}
 				grown := outer.Box.H - stateNamed(t, was, "outer").Box.H
@@ -312,7 +314,7 @@ func TestMendPlacesWhatItAddsAndRemoves(t *testing.T) {
 		},
 		"a self-loop added around the loops of its state": {
 			edit: "a self-loop added beside one",
-			check: func(t *testing.T, was, out Doc) {
+			check: func(t *testing.T, was, out layout.Doc) {
 				after := stateNamed(t, out, "after").ID
 				var rights []float64
 				for _, g := range out.GroupsOf(svgclass.Link) {
@@ -327,9 +329,9 @@ func TestMendPlacesWhatItAddsAndRemoves(t *testing.T) {
 		},
 		"a link relabelled where it is, its line kept": {
 			edit: "a label rewritten, a line added above",
-			check: func(t *testing.T, was, out Doc) {
+			check: func(t *testing.T, was, out layout.Doc) {
 				links := was.GroupsOf(svgclass.Link)
-				i := slices.IndexFunc(links, func(g Group) bool { return g.Text() == "x" })
+				i := slices.IndexFunc(links, func(g layout.Group) bool { return g.Text() == "x" })
 				if i < 0 {
 					t.Fatal("no link reads x")
 				}
@@ -354,11 +356,11 @@ func TestMendPlacesWhatItAddsAndRemoves(t *testing.T) {
 		},
 		"a composite state added, laid out top to bottom": {
 			edit:  "a composite state added",
-			check: laidOutInside(func(p, q Rect) bool { return q.Y >= p.Y+p.H }),
+			check: laidOutInside(func(p, q layout.Rect) bool { return q.Y >= p.Y+p.H }),
 		},
 		"a composite state added, laid out left to right": {
 			edit:  "a composite state added, left to right",
-			check: laidOutInside(func(p, q Rect) bool { return q.X >= p.X+p.W }),
+			check: laidOutInside(func(p, q layout.Rect) bool { return q.X >= p.X+p.W }),
 		},
 	}
 	for name, tt := range tests {
@@ -380,7 +382,7 @@ func TestCompareReadsTheSourceWithoutLayingItOut(t *testing.T) {
 	doc := editedBy(t, "a state added at the top")
 
 	// Execute
-	m, err := Compare(doc)
+	m, err := layout.Compare(doc)
 
 	// Assert
 	if err != nil {
@@ -397,20 +399,20 @@ func TestCompareReadsTheSourceWithoutLayingItOut(t *testing.T) {
 
 func TestCompareRefusesADrawingItCannotMatchWithItsSource(t *testing.T) {
 	tests := map[string]struct {
-		edit   func(t *testing.T, doc *Doc)
+		edit   func(t *testing.T, doc *layout.Doc)
 		want   string
 		wantIs error
 	}{
 		"a drawing without its source": {
-			edit:   func(_ *testing.T, doc *Doc) { doc.Source = nil },
-			wantIs: ErrNoSource,
+			edit:   func(_ *testing.T, doc *layout.Doc) { doc.Source = nil },
+			wantIs: layout.ErrNoSource,
 		},
 		"a way the ranks go no drawing has": {
-			edit: func(_ *testing.T, doc *Doc) { doc.Direction = "BT" },
+			edit: func(_ *testing.T, doc *layout.Doc) { doc.Direction = "BT" },
 			want: `"BT"`,
 		},
 		"a state drawn twice": {
-			edit: func(t *testing.T, doc *Doc) {
+			edit: func(t *testing.T, doc *layout.Doc) {
 				twice := stateNamed(t, *doc, "a")
 				twice.ID = "ent0099"
 				doc.Groups = append(doc.Groups, twice)
@@ -418,15 +420,15 @@ func TestCompareRefusesADrawingItCannotMatchWithItsSource(t *testing.T) {
 			want: `the state "a" twice`,
 		},
 		"a link from a state not drawn": {
-			edit: func(_ *testing.T, doc *Doc) { linkOf(doc).From = "ent0099" },
+			edit: func(_ *testing.T, doc *layout.Doc) { linkOf(doc).From = "ent0099" },
 			want: `"ent0099"`,
 		},
 		"a link to a state not drawn": {
-			edit: func(_ *testing.T, doc *Doc) { linkOf(doc).To = "ent0099" },
+			edit: func(_ *testing.T, doc *layout.Doc) { linkOf(doc).To = "ent0099" },
 			want: `"ent0099"`,
 		},
 		"a group of a class no drawing has": {
-			edit: func(_ *testing.T, doc *Doc) { doc.Groups[0].Class = "ghost" },
+			edit: func(_ *testing.T, doc *layout.Doc) { doc.Groups[0].Class = "ghost" },
 			want: `"ghost"`,
 		},
 	}
@@ -437,7 +439,7 @@ func TestCompareRefusesADrawingItCannotMatchWithItsSource(t *testing.T) {
 			tt.edit(t, &doc)
 
 			// Execute
-			_, err := Compare(doc)
+			_, err := layout.Compare(doc)
 
 			// Assert
 			if tt.wantIs != nil {
@@ -454,27 +456,27 @@ func TestCompareRefusesADrawingItCannotMatchWithItsSource(t *testing.T) {
 }
 
 // linkOf is the first link doc draws.
-func linkOf(doc *Doc) *Group {
-	return &doc.Groups[slices.IndexFunc(doc.Groups, func(g Group) bool { return g.Class == svgclass.Link })]
+func linkOf(doc *layout.Doc) *layout.Group {
+	return &doc.Groups[slices.IndexFunc(doc.Groups, func(g layout.Group) bool { return g.Class == svgclass.Link })]
 }
 
 func TestMendRefusesToRelabelALinkThatDrawsNoLineAsSegSays(t *testing.T) {
-	tests := map[string]func(shapes []Shape) []Shape{
-		"no line": func(shapes []Shape) []Shape {
-			return slices.DeleteFunc(shapes, func(s Shape) bool { return s.Part == PartLine })
+	tests := map[string]func(shapes []layout.Shape) []layout.Shape{
+		"no line": func(shapes []layout.Shape) []layout.Shape {
+			return slices.DeleteFunc(shapes, func(s layout.Shape) bool { return s.Part == layout.PartLine })
 		},
-		"a line of no points": func(shapes []Shape) []Shape {
+		"a line of no points": func(shapes []layout.Shape) []layout.Shape {
 			for i := range shapes {
-				if shapes[i].Part == PartLine {
+				if shapes[i].Part == layout.PartLine {
 					shapes[i].D = nil
 				}
 			}
 			return shapes
 		},
-		"a line of a curve short of points": func(shapes []Shape) []Shape {
+		"a line of a curve short of points": func(shapes []layout.Shape) []layout.Shape {
 			for i := range shapes {
-				if shapes[i].Part == PartLine && shapes[i].Kind == "path" {
-					shapes[i].D = []Seg{{Op: "M", Pts: []Point{{}}}, {Op: "C", Pts: []Point{{X: 1, Y: 1}}}}
+				if shapes[i].Part == layout.PartLine && shapes[i].Kind == "path" {
+					shapes[i].D = []layout.Seg{{Op: "M", Pts: []layout.Point{{}}}, {Op: "C", Pts: []layout.Point{{X: 1, Y: 1}}}}
 				}
 			}
 			return shapes
@@ -484,11 +486,11 @@ func TestMendRefusesToRelabelALinkThatDrawsNoLineAsSegSays(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			// Setup
 			doc := edited(t, drawnSource, strings.Replace(drawnSource, "a --> b : x\n", "a --> b : x2\n", 1))
-			link := &doc.Groups[slices.IndexFunc(doc.Groups, func(g Group) bool { return g.Text() == "x" })]
+			link := &doc.Groups[slices.IndexFunc(doc.Groups, func(g layout.Group) bool { return g.Text() == "x" })]
 			link.Shapes = unline(slices.Clone(link.Shapes))
 
 			// Execute
-			_, _, err := Mend(doc)
+			_, _, err := layout.Mend(doc)
 
 			// Assert
 			if err == nil || !strings.Contains(err.Error(), link.ID) {

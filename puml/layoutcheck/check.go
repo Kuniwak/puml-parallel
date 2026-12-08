@@ -1,10 +1,14 @@
-package layout
+// Package layoutcheck finds the faults of a drawing a reader would trip
+// over: a thing drawn over another, a line through a thing, a thing out of
+// the drawing, or a label away from its line.
+package layoutcheck
 
 import (
 	"fmt"
 	"math"
 	"strings"
 
+	"github.com/Kuniwak/puml-parallel/v14/puml/layout"
 	"github.com/Kuniwak/puml-parallel/v14/puml/svgclass"
 )
 
@@ -28,7 +32,7 @@ const (
 	// OutOfBounds is a thing drawn outside the drawing.
 	OutOfBounds = "out of bounds"
 	// LabelAway is a label a reader cannot tell the line of: further than
-	// maxLabelDistance from its own line, a line of its text, aligned to a
+	// layout.MaxLabelDistance from its own line, a line of its text, aligned to a
 	// side, ending further than that from its own line running beside it,
 	// or nearer another line than its own, the nearest of them (the least
 	// ID of those as near) then B. A label of a link with no line is
@@ -36,14 +40,11 @@ const (
 	LabelAway = "label away"
 )
 
-// maxLabelDistance is the furthest a label stands from its own line.
-const maxLabelDistance = 2 * labelGap
-
 // item is a box Check looks at: the group, what of it the box is, and the
 // qualified name of the scope it is drawn in.
 type item struct {
 	id    string
-	box   Rect
+	box   layout.Rect
 	scope string
 	// cluster tells whether the box is that of a composite state, which the
 	// things inside it are drawn over.
@@ -52,7 +53,7 @@ type item struct {
 }
 
 // Check finds the problems of doc.
-func Check(doc Doc) []Problem {
+func Check(doc layout.Doc) []Problem {
 	names := doc.Names()
 	var items []item
 	for _, g := range doc.Groups {
@@ -68,16 +69,16 @@ func Check(doc Doc) []Problem {
 		}
 	}
 	var out []Problem
-	bounds := Rect{W: doc.Width, H: doc.Height}
+	bounds := layout.Rect{W: doc.Width, H: doc.Height}
 	for i, a := range items {
-		if !inside(a.box, bounds) {
+		if !a.box.Inside(bounds) {
 			out = append(out, Problem{Kind: OutOfBounds, A: a.id})
 		}
 		for _, b := range items[:i] {
 			if a.id == b.id || within(a, b) || within(b, a) {
 				continue
 			}
-			if overlaps(a.box, b.box) {
+			if a.box.Overlaps(b.box) {
 				out = append(out, Problem{Kind: Overlap, A: b.id, B: a.id})
 			}
 		}
@@ -102,8 +103,8 @@ func Check(doc Doc) []Problem {
 }
 
 // labelsAway finds the labels of doc a reader cannot tell the line of.
-func labelsAway(doc Doc) []Problem {
-	var links []Group
+func labelsAway(doc layout.Doc) []Problem {
+	var links []layout.Group
 	for _, g := range doc.Groups {
 		if g.Class == svgclass.Link {
 			links = append(links, g)
@@ -115,7 +116,7 @@ func labelsAway(doc Doc) []Problem {
 			continue
 		}
 		own := distanceTo(*g.Label, g)
-		if own > maxLabelDistance || raggedFrom(g) {
+		if own > layout.MaxLabelDistance || raggedFrom(g) {
 			out = append(out, Problem{Kind: LabelAway, A: g.ID})
 			continue
 		}
@@ -128,7 +129,7 @@ func labelsAway(doc Doc) []Problem {
 
 // nearestOther is the ID of the line of links, other than that of the link
 // id, nearest r and nearer it than within, the least ID of those as near.
-func nearestOther(r Rect, id string, links []Group, within float64) (string, bool) {
+func nearestOther(r layout.Rect, id string, links []layout.Group, within float64) (string, bool) {
 	best, d := "", within
 	for _, h := range links {
 		if h.ID == id {
@@ -142,10 +143,10 @@ func nearestOther(r Rect, id string, links []Group, within float64) (string, boo
 }
 
 // raggedFrom tells whether a line of the text of the label of g, aligned
-// to a side of the label, ends further than maxLabelDistance from the line
+// to a side of the label, ends further than layout.MaxLabelDistance from the line
 // of g running down beside the label. A centred line is let be, and so is
 // a line of a label above or below its line, as the lines of a text stack.
-func raggedFrom(g Group) bool {
+func raggedFrom(g layout.Group) bool {
 	r := *g.Label
 	at, ok := nearestBeside(r, g)
 	if !ok {
@@ -164,7 +165,7 @@ func raggedFrom(g Group) bool {
 		if at.X >= r.X+r.W {
 			gap = at.X - (s.X + s.W)
 		}
-		if gap > maxLabelDistance {
+		if gap > layout.MaxLabelDistance {
 			return true
 		}
 	}
@@ -173,14 +174,14 @@ func raggedFrom(g Group) bool {
 
 // nearestBeside is the point of a line of the link g nearest r of those
 // level with r and left or right of it, if there is one within
-// maxLabelDistance.
-func nearestBeside(r Rect, g Group) (Point, bool) {
-	best, ok, d := Point{}, false, maxLabelDistance
+// layout.MaxLabelDistance.
+func nearestBeside(r layout.Rect, g layout.Group) (layout.Point, bool) {
+	best, ok, d := layout.Point{}, false, layout.MaxLabelDistance
 	for _, s := range g.Shapes {
 		if s.Kind != "path" {
 			continue
 		}
-		for _, p := range sample(s.D) {
+		for _, p := range layout.Sample(s.D) {
 			if p.Y <= r.Y || p.Y >= r.Y+r.H || (p.X > r.X && p.X < r.X+r.W) {
 				continue
 			}
@@ -192,26 +193,9 @@ func nearestBeside(r Rect, g Group) (Point, bool) {
 	return best, ok
 }
 
-// DistanceTo is how far r is from p, 0 if p is in r.
-func (r Rect) DistanceTo(p Point) float64 {
-	dx := max(r.X-p.X, 0, p.X-r.X-r.W)
-	dy := max(r.Y-p.Y, 0, p.Y-r.Y-r.H)
-	return math.Hypot(dx, dy)
-}
-
-// DistanceToPath is how far r is from the nearest point of the path d,
-// infinite if it draws nothing.
-func (r Rect) DistanceToPath(d []Seg) float64 {
-	out := math.Inf(1)
-	for _, p := range sample(d) {
-		out = min(out, r.DistanceTo(p))
-	}
-	return out
-}
-
 // distanceTo is how far r is from the nearest point of a line of the link
 // g, infinite if it has none.
-func distanceTo(r Rect, g Group) float64 {
+func distanceTo(r layout.Rect, g layout.Group) float64 {
 	d := math.Inf(1)
 	for _, s := range g.Shapes {
 		if s.Kind == "path" {
@@ -255,63 +239,20 @@ func commonScope(a, b string) string {
 	return strings.Join(out, ".")
 }
 
-// overlaps tells whether a and b share more than a border.
-func overlaps(a, b Rect) bool {
-	const eps = 1e-6
-	return a.X < b.X+b.W-eps && b.X < a.X+a.W-eps && a.Y < b.Y+b.H-eps && b.Y < a.Y+a.H-eps
-}
-
-func inside(a, b Rect) bool {
-	const eps = 1e-6
-	return a.X >= b.X-eps && a.Y >= b.Y-eps && a.X+a.W <= b.X+b.W+eps && a.Y+a.H <= b.Y+b.H+eps
-}
-
 // crosses tells whether a line of the link g runs through r, its ends
 // aside: a line leaves and meets a box at its border, and its arrow head
 // lies on that border.
-func crosses(g Group, r Rect) bool {
-	shrunk := Rect{X: r.X + 1, Y: r.Y + 1, W: r.W - 2, H: r.H - 2}
+func crosses(g layout.Group, r layout.Rect) bool {
+	shrunk := layout.Rect{X: r.X + 1, Y: r.Y + 1, W: r.W - 2, H: r.H - 2}
 	for _, s := range g.Shapes {
 		if s.Kind != "path" {
 			continue
 		}
-		for _, p := range sample(s.D) {
+		for _, p := range layout.Sample(s.D) {
 			if p.X > shrunk.X && p.X < shrunk.X+shrunk.W && p.Y > shrunk.Y && p.Y < shrunk.Y+shrunk.H {
 				return true
 			}
 		}
 	}
 	return false
-}
-
-// sample are points along the path d, a few per segment.
-func sample(d []Seg) []Point {
-	var out []Point
-	var at Point
-	for _, s := range d {
-		switch s.Op {
-		case "M":
-			at = s.Pts[0]
-		case "L":
-			b := s.Pts[0]
-			n := int(math.Max(2, math.Hypot(b.X-at.X, b.Y-at.Y)/2))
-			for i := 1; i <= n; i++ {
-				t := float64(i) / float64(n)
-				out = append(out, Point{X: at.X + (b.X-at.X)*t, Y: at.Y + (b.Y-at.Y)*t})
-			}
-			at = b
-		case "C":
-			c1, c2, b := s.Pts[0], s.Pts[1], s.Pts[2]
-			for i := 1; i <= 32; i++ {
-				t := float64(i) / 32
-				u := 1 - t
-				out = append(out, Point{
-					X: u*u*u*at.X + 3*u*u*t*c1.X + 3*u*t*t*c2.X + t*t*t*b.X,
-					Y: u*u*u*at.Y + 3*u*u*t*c1.Y + 3*u*t*t*c2.Y + t*t*t*b.Y,
-				})
-			}
-			at = b
-		}
-	}
-	return out
 }

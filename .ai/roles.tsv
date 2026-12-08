@@ -109,7 +109,8 @@ internal/tsctest	locator of the work tree's tsc for tests
 lintreport	report format shared by the linters: severities, findings table
 pngsrc	extractor of PlantUML source from PNG bytes
 puml/creole	codec of the Creole inline markup in PlantUML labels
-puml/layout	layout of a state diagram as a drawing, and checks and mending of drawings
+puml/layout	layout of a state diagram as a drawing, and mending of drawings
+puml/layoutcheck	faults of a drawing a reader would trip over
 puml/layoutsync	differences of a drawing from the source it carries, as lint rows
 puml/state	reader of the PlantUML state-diagram subset this repository uses
 puml/svg	writer of a laid-out drawing as SVG
