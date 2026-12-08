@@ -3,7 +3,6 @@ package golang
 import (
 	"context"
 	"fmt"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/compexpr"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -11,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/Kuniwak/puml-parallel/v14/csdf/compexpr"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
 	"github.com/Kuniwak/puml-parallel/v14/internal/step2test"

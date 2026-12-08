@@ -9,7 +9,6 @@ package decorate
 
 import (
 	"fmt"
-	"github.com/Kuniwak/puml-parallel/v14/puml/creole"
 	"maps"
 	"regexp"
 	"slices"
@@ -21,6 +20,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/cst"
+	"github.com/Kuniwak/puml-parallel/v14/puml/creole"
 )
 
 // Words are the words a decorated label is written with.

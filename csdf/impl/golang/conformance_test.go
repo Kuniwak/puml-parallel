@@ -2,11 +2,11 @@ package golang
 
 import (
 	"fmt"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/compexpr"
 	"slices"
 	"strings"
 	"testing"
 
+	"github.com/Kuniwak/puml-parallel/v14/csdf/compexpr"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/lts"

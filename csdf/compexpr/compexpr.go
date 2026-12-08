@@ -6,6 +6,7 @@ package compexpr
 import (
 	"encoding/json"
 	"fmt"
+
 	"github.com/Kuniwak/puml-parallel/v14/csdf"
 )
 

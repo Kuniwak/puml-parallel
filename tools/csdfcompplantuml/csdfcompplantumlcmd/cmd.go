@@ -2,9 +2,9 @@ package csdfcompplantumlcmd
 
 import (
 	"fmt"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/compexpr"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/compexpr"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/composition"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/rendering"
 	"github.com/Kuniwak/puml-parallel/v14/tools"

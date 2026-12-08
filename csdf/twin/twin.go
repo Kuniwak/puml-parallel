@@ -6,11 +6,11 @@ package twin
 
 import (
 	"fmt"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/compexpr"
 	"maps"
 	"slices"
 	"strings"
 
+	"github.com/Kuniwak/puml-parallel/v14/csdf/compexpr"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/types"
 )

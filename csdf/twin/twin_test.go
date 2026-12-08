@@ -1,10 +1,11 @@
 package twin
 
 import (
-	"github.com/Kuniwak/puml-parallel/v14/csdf/compexpr"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
+
+	"github.com/Kuniwak/puml-parallel/v14/csdf/compexpr"
 )
 
 func parse(t *testing.T, tree string) compexpr.Expr {

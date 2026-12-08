@@ -2,7 +2,6 @@ package coreio_test
 
 import (
 	"fmt"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/compexpr"
 	"os"
 	"path/filepath"
 	"strings"
@@ -12,6 +11,8 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
 	"github.com/Kuniwak/puml-parallel/v14/internal/step2test"
 	"github.com/google/go-cmp/cmp"
+
+	"github.com/Kuniwak/puml-parallel/v14/csdf/compexpr"
 )
 
 func TestComposeTree(t *testing.T) {
