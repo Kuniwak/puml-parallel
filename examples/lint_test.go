@@ -76,17 +76,31 @@ func moduleGlue(language, defs string) []string {
 }
 
 // leanGlue are the csdflint arguments linting the lean representation of
-// the diagram at path through the Lean glue, given <stem>_defs.lean beside
-// it. Without the glue built t is skipped, or fails as leangluetest.Glue
-// says (csdf/bmc/leanglue).
+// the diagram at path through the Lean glue, given the module leanDefs
+// names beside it. Without the glue built t is skipped, or fails as
+// leangluetest.Glue says (csdf/bmc/leanglue).
 func leanGlue(t *testing.T, path string) []string {
 	t.Helper()
 	glue := leangluetest.Glue(t)
-	stem := strings.ToLower(strings.TrimSuffix(filepath.Base(path), ".puml"))
-	if defs := filepath.Join(filepath.Dir(path), stem+"_defs.lean"); fileExists(defs) {
+	if defs := leanDefs(path); fileExists(defs) {
 		return []string{"-evaluator", "lean=" + glue + " " + defs}
 	}
 	return []string{"-evaluator", "lean=" + glue}
+}
+
+// leanDefs is the path of the DEFS of the diagram at path for the Lean
+// glue: a module named after the diagram's stem in upper camel case, with
+// Defs after it, as vending_machine.puml has VendingMachineDefs.lean,
+// since a DEFS is named after its module.
+func leanDefs(path string) string {
+	stem := strings.TrimSuffix(filepath.Base(path), ".puml")
+	var module strings.Builder
+	for _, word := range strings.Split(stem, "_") {
+		if word != "" {
+			module.WriteString(strings.ToUpper(word[:1]) + word[1:])
+		}
+	}
+	return filepath.Join(filepath.Dir(path), module.String()+"Defs.lean")
 }
 
 // promoteGlue are the arguments csdfpromote, which requires a glue, is
@@ -230,5 +244,21 @@ func TestExamplesAreLintClean(t *testing.T) {
 				t.Error(p)
 			}
 		})
+	}
+}
+
+// TestLeanDefsIsTheModuleBesideTheDiagram checks that leanDefs finds the
+// DEFS of the vending machine, so that its lean representation is linted
+// with them rather than, silently, without.
+func TestLeanDefsIsTheModuleBesideTheDiagram(t *testing.T) {
+	// Setup
+	path := filepath.Join("csdfswitch", "vending_machine.puml")
+
+	// Exercise
+	defs := leanDefs(path)
+
+	// Verify
+	if want := filepath.Join("csdfswitch", "VendingMachineDefs.lean"); defs != want || !fileExists(defs) {
+		t.Errorf("leanDefs(%q) = %q, want %q, an existing file", path, defs, want)
 	}
 }
