@@ -17,7 +17,7 @@ import (
 // composite state added is laid out inside, and only there, the way the
 // drawing's ranks go. A link added
 // goes straight from one state to the other, a self-loop out of its
-// state's right side; a line drawn through something is Check's to tell.
+// state's right side; a line drawn through something is layoutcheck's to tell.
 func add(doc *Doc, m Mismatch, d *state.Diagram) error {
 	if len(m.Missing) == 0 {
 		return nil
@@ -185,7 +185,7 @@ func (d Doc) ContentsBottom(c Group) float64 {
 		}
 	}
 	for _, g := range d.Groups {
-		if g.ID != c.ID && inside(g.Box, c.Box) {
+		if g.ID != c.ID && g.Box.Inside(c.Box) {
 			bottom = max(bottom, g.Box.Y+g.Box.H)
 		}
 	}
@@ -272,7 +272,7 @@ func LabelBeside(mid Point, label Rect) Rect {
 // start as from its end, a curve measured by sampling; d starts with a
 // point.
 func MiddleOf(d []Seg) Point {
-	pts := append([]Point{d[0].Pts[0]}, sample(d)...)
+	pts := append([]Point{d[0].Pts[0]}, Sample(d)...)
 	total := 0.0
 	for i := 1; i < len(pts); i++ {
 		total += math.Hypot(pts[i].X-pts[i-1].X, pts[i].Y-pts[i-1].Y)

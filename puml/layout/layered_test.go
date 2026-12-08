@@ -94,7 +94,7 @@ func TestLayeredKeepsBoxesAndLabelsApart(t *testing.T) {
 			}
 			if e.label != nil {
 				things = append(things, r.label)
-				if d := r.label.DistanceToPath(r.d); d > maxLabelDistance {
+				if d := r.label.DistanceToPath(r.d); d > MaxLabelDistance {
 					t.Fatalf("edge %d has its label %v %v away from its line", i, r.label, d)
 				}
 			}
@@ -107,7 +107,7 @@ func TestLayeredKeepsBoxesAndLabelsApart(t *testing.T) {
 		}
 		for i := range things {
 			for j := range i {
-				if overlaps(things[i], things[j]) {
+				if things[i].Overlaps(things[j]) {
 					t.Fatalf("%v and %v overlap", things[j], things[i])
 				}
 			}
@@ -274,7 +274,7 @@ func TestLayeredPutsALabelOnTheSideItAsksFor(t *testing.T) {
 // label, NaN if it does not.
 func lineBeside(r lRoute) float64 {
 	line := math.NaN()
-	for _, p := range sample(r.d) {
+	for _, p := range Sample(r.d) {
 		if p.Y >= r.label.Y && p.Y <= r.label.Y+r.label.H {
 			line = p.X
 		}

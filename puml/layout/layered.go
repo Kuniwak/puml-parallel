@@ -38,6 +38,10 @@ const (
 	labelGap = 5.0
 )
 
+// MaxLabelDistance is the furthest a label stands from its own line, which
+// the layout keeps to and layoutcheck finds a label beyond.
+const MaxLabelDistance = 2 * labelGap
+
 // lNode is a box to lay out: its size, and its core, the part of it edges
 // run to, relative to its top left.
 type lNode struct {

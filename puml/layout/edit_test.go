@@ -1,4 +1,4 @@
-package layout
+package layout_test
 
 import (
 	"math"
@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Kuniwak/puml-parallel/v14/puml/layout"
 	"github.com/Kuniwak/puml-parallel/v14/puml/state"
 	"github.com/Kuniwak/puml-parallel/v14/puml/svgclass"
 	"github.com/google/go-cmp/cmp"
@@ -13,17 +14,17 @@ import (
 
 func TestFitMakesTheDrawingLargeEnoughForABoxAndItsMargin(t *testing.T) {
 	tests := map[string]struct {
-		r            Rect
+		r            layout.Rect
 		wantW, wantH float64
 	}{
-		"a box inside, nothing grows": {r: Rect{X: 1, Y: 1, W: 1, H: 1}, wantW: 100, wantH: 100},
-		"a box past the right":        {r: Rect{X: 90, Y: 1, W: 20, H: 1}, wantW: 110 + margin, wantH: 100},
-		"a box past the bottom":       {r: Rect{X: 1, Y: 95, W: 1, H: 10}, wantW: 100, wantH: 105 + margin},
+		"a box inside, nothing grows": {r: layout.Rect{X: 1, Y: 1, W: 1, H: 1}, wantW: 100, wantH: 100},
+		"a box past the right":        {r: layout.Rect{X: 90, Y: 1, W: 20, H: 1}, wantW: 110 + layout.Margin, wantH: 100},
+		"a box past the bottom":       {r: layout.Rect{X: 1, Y: 95, W: 1, H: 10}, wantW: 100, wantH: 105 + layout.Margin},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			doc := Doc{Width: 100, Height: 100}
+			doc := layout.Doc{Width: 100, Height: 100}
 
 			// Execute
 			got := doc.Fit(tt.r)
@@ -38,7 +39,7 @@ func TestFitMakesTheDrawingLargeEnoughForABoxAndItsMargin(t *testing.T) {
 
 func TestStatesByNameRefusesADrawingOfAStateDrawnTwice(t *testing.T) {
 	// Setup
-	doc := Doc{Groups: []Group{{Class: svgclass.Entity, ID: "ent0001", Name: "a"}, {Class: svgclass.Entity, ID: "ent0002", Name: "a"}}}
+	doc := layout.Doc{Groups: []layout.Group{{Class: svgclass.Entity, ID: "ent0001", Name: "a"}, {Class: svgclass.Entity, ID: "ent0002", Name: "a"}}}
 
 	// Execute
 	_, err := doc.StatesByName()
@@ -70,16 +71,16 @@ func TestLinksByEndsAreTheLinksByTheNamesOfTheirEndsInTheOrderWritten(t *testing
 
 func TestMiddleOfIsThePointHalfwayAlongAPath(t *testing.T) {
 	tests := map[string]struct {
-		d    []Seg
-		want Point
+		d    []layout.Seg
+		want layout.Point
 	}{
-		"a line":            {d: []Seg{{Op: "M", Pts: []Point{{X: 0, Y: 0}}}, {Op: "L", Pts: []Point{{X: 0, Y: 10}}}}, want: Point{X: 0, Y: 5}},
-		"a line that bends": {d: []Seg{{Op: "M", Pts: []Point{{X: 0, Y: 0}}}, {Op: "L", Pts: []Point{{X: 0, Y: 10}}}, {Op: "L", Pts: []Point{{X: 30, Y: 10}}}}, want: Point{X: 10, Y: 10}},
+		"a line":            {d: []layout.Seg{{Op: "M", Pts: []layout.Point{{X: 0, Y: 0}}}, {Op: "L", Pts: []layout.Point{{X: 0, Y: 10}}}}, want: layout.Point{X: 0, Y: 5}},
+		"a line that bends": {d: []layout.Seg{{Op: "M", Pts: []layout.Point{{X: 0, Y: 0}}}, {Op: "L", Pts: []layout.Point{{X: 0, Y: 10}}}, {Op: "L", Pts: []layout.Point{{X: 30, Y: 10}}}}, want: layout.Point{X: 10, Y: 10}},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			got := MiddleOf(tt.d)
+			got := layout.MiddleOf(tt.d)
 
 			// Assert
 			if math.Abs(got.X-tt.want.X) > 0.5 || math.Abs(got.Y-tt.want.Y) > 0.5 {
@@ -90,32 +91,32 @@ func TestMiddleOfIsThePointHalfwayAlongAPath(t *testing.T) {
 }
 
 func TestStraightLinkDrawsALinkFromTheBorderOfOneBoxToTheOther(t *testing.T) {
-	box := Rect{X: 0, Y: 0, W: 40, H: 40}
+	box := layout.Rect{X: 0, Y: 0, W: 40, H: 40}
 	tests := map[string]struct {
-		to     Rect
+		to     layout.Rect
 		beyond float64
 		// reaches tells whether the link drawn reaches where it should.
-		reaches func(got Group) bool
+		reaches func(got layout.Group) bool
 	}{
 		"to another box, its head on that box's border": {
-			to: Rect{X: 0, Y: 80, W: 40, H: 40},
-			reaches: func(got Group) bool {
-				head := got.Shapes[slices.IndexFunc(got.Shapes, func(s Shape) bool { return s.Part == PartHead })]
-				return slices.ContainsFunc(head.Points, func(p Point) bool { return onBorder(p, Rect{X: 0, Y: 80, W: 40, H: 40}) })
+			to: layout.Rect{X: 0, Y: 80, W: 40, H: 40},
+			reaches: func(got layout.Group) bool {
+				head := got.Shapes[slices.IndexFunc(got.Shapes, func(s layout.Shape) bool { return s.Part == layout.PartHead })]
+				return slices.ContainsFunc(head.Points, func(p layout.Point) bool { return layout.OnBorder(p, layout.Rect{X: 0, Y: 80, W: 40, H: 40}) })
 			},
 		},
 		"to its own box, a loop around what reaches right to beyond": {
 			to: box, beyond: 70,
-			reaches: func(got Group) bool { return got.Box.X+got.Box.W > 70 },
+			reaches: func(got layout.Group) bool { return got.Box.X+got.Box.W > 70 },
 		},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			got := StraightLink(Group{Class: svgclass.Link, Line: 3}, box, tt.to, tt.beyond)
+			got := layout.StraightLink(layout.Group{Class: svgclass.Link, Line: 3}, box, tt.to, tt.beyond)
 
 			// Assert
-			if first := got.Shapes[0].D[0].Pts[0]; !onBorder(first, box) {
+			if first := got.Shapes[0].D[0].Pts[0]; !layout.OnBorder(first, box) {
 				t.Errorf("the line starts at %v, want on the border of %v", first, box)
 			}
 			if !tt.reaches(got) {
@@ -132,15 +133,15 @@ func TestLoopsRightIsHowFarRightTheSelfLoopsOfAStateReach(t *testing.T) {
 	tests := map[string]struct {
 		src string
 		// want is how far right they reach in doc, of the state a.
-		want func(doc Doc, a Group) float64
+		want func(doc layout.Doc, a layout.Group) float64
 	}{
 		"a state with no self-loop, its own right side": {
 			src:  drawnSource,
-			want: func(_ Doc, a Group) float64 { return a.Box.X + a.Box.W },
+			want: func(_ layout.Doc, a layout.Group) float64 { return a.Box.X + a.Box.W },
 		},
 		"a state with a self-loop, the loop's right side": {
 			src: "@startuml\na --> a : again\n@enduml\n",
-			want: func(doc Doc, _ Group) float64 {
+			want: func(doc layout.Doc, _ layout.Group) float64 {
 				loop := doc.GroupsOf(svgclass.Link)[0]
 				return loop.Box.X + loop.Box.W
 			},
@@ -165,11 +166,11 @@ func TestLoopsRightIsHowFarRightTheSelfLoopsOfAStateReach(t *testing.T) {
 
 func TestBottomIsTheBottomOfWhatADrawingDraws(t *testing.T) {
 	tests := map[string]struct {
-		doc  Doc
+		doc  layout.Doc
 		want float64
 	}{
-		"nothing drawn":       {doc: Doc{}, want: 0},
-		"the lowest of boxes": {doc: Doc{Groups: []Group{{Box: Rect{Y: 5, H: 10}}, {Box: Rect{Y: 20, H: 3}}, {Box: Rect{Y: 0, H: 8}}}}, want: 23},
+		"nothing drawn":       {doc: layout.Doc{}, want: 0},
+		"the lowest of boxes": {doc: layout.Doc{Groups: []layout.Group{{Box: layout.Rect{Y: 5, H: 10}}, {Box: layout.Rect{Y: 20, H: 3}}, {Box: layout.Rect{Y: 0, H: 8}}}}, want: 23},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
@@ -206,28 +207,28 @@ func TestContentsBottomIsTheBottomOfWhatACompositeStateDrawsInside(t *testing.T)
 func TestRelabelPlacesTheLabelOfTheOutlinedLink(t *testing.T) {
 	tests := map[string]struct {
 		// links are the link drawn and the link outlined, reading want.
-		links     func(t *testing.T) (drawn, outlined Group)
+		links     func(t *testing.T) (drawn, outlined layout.Group)
 		want      string
-		wantLabel func(drawn, outlined Group) Rect
+		wantLabel func(drawn, outlined layout.Group) layout.Rect
 	}{
 		"where the old label was": {
-			links: func(t *testing.T) (Group, Group) {
-				ab := drawnFrom(t, drawnSource).LinksByEnds()[Ends{From: "a", To: "b"}]
+			links: func(t *testing.T) (layout.Group, layout.Group) {
+				ab := drawnFrom(t, drawnSource).LinksByEnds()[layout.Ends{From: "a", To: "b"}]
 				return ab[0], ab[1]
 			},
 			want: "y",
-			wantLabel: func(drawn, outlined Group) Rect {
-				return Rect{X: drawn.Label.X, Y: drawn.Label.Y, W: outlined.Label.W, H: outlined.Label.H}
+			wantLabel: func(drawn, outlined layout.Group) layout.Rect {
+				return layout.Rect{X: drawn.Label.X, Y: drawn.Label.Y, W: outlined.Label.W, H: outlined.Label.H}
 			},
 		},
 		"of a link that had none, beside the middle of its line": {
-			links: func(t *testing.T) (Group, Group) {
-				e := Ends{From: ".start.", To: "a"}
-				return drawnFrom(t, drawnSource).LinksByEnds()[e][0], Outline(parse(t, "@startuml\n[*] --> a : init\n@enduml\n", state.NoIncluder)).LinksByEnds()[e][0]
+			links: func(t *testing.T) (layout.Group, layout.Group) {
+				e := layout.Ends{From: ".start.", To: "a"}
+				return drawnFrom(t, drawnSource).LinksByEnds()[e][0], layout.Outline(parse(t, "@startuml\n[*] --> a : init\n@enduml\n", state.NoIncluder)).LinksByEnds()[e][0]
 			},
 			want: "init",
-			wantLabel: func(drawn, outlined Group) Rect {
-				return LabelBeside(MiddleOf(drawn.Shapes[0].D), *outlined.Label)
+			wantLabel: func(drawn, outlined layout.Group) layout.Rect {
+				return layout.LabelBeside(layout.MiddleOf(drawn.Shapes[0].D), *outlined.Label)
 			},
 		},
 	}
@@ -255,26 +256,26 @@ func TestRelabelPlacesTheLabelOfTheOutlinedLink(t *testing.T) {
 
 func TestSortedPutsTheGroupsInTheOrderOfTheirClassesKeepingTheirOrderInEach(t *testing.T) {
 	tests := map[string]struct {
-		groups []Group
+		groups []layout.Group
 		want   []string
 	}{
 		"a state appended after the links, before them": {
-			groups: []Group{{ID: "ent1", Class: svgclass.Entity}, {ID: "lnk1", Class: svgclass.Link}, {ID: "ent2", Class: svgclass.Entity}},
+			groups: []layout.Group{{ID: "ent1", Class: svgclass.Entity}, {ID: "lnk1", Class: svgclass.Link}, {ID: "ent2", Class: svgclass.Entity}},
 			want:   []string{"ent1", "ent2", "lnk1"},
 		},
 		"every class, each in the order it was": {
-			groups: []Group{{ID: "title", Class: svgclass.Title}, {ID: "note", Class: svgclass.Note}, {ID: "lnk", Class: svgclass.Link}, {ID: "end", Class: svgclass.End}, {ID: "ent", Class: svgclass.Entity}, {ID: "clu", Class: svgclass.Cluster}},
+			groups: []layout.Group{{ID: "title", Class: svgclass.Title}, {ID: "note", Class: svgclass.Note}, {ID: "lnk", Class: svgclass.Link}, {ID: "end", Class: svgclass.End}, {ID: "ent", Class: svgclass.Entity}, {ID: "clu", Class: svgclass.Cluster}},
 			want:   []string{"clu", "end", "ent", "lnk", "note", "title"},
 		},
 		"a group of a class no drawing has, after the title": {
-			groups: []Group{{ID: "odd", Class: "odd"}, {ID: "title", Class: svgclass.Title}, {ID: "ent", Class: svgclass.Entity}},
+			groups: []layout.Group{{ID: "odd", Class: "odd"}, {ID: "title", Class: svgclass.Title}, {ID: "ent", Class: svgclass.Entity}},
 			want:   []string{"ent", "title", "odd"},
 		},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			doc := Doc{Groups: tt.groups}
+			doc := layout.Doc{Groups: tt.groups}
 
 			// Execute
 			got := doc.Sorted()
@@ -292,32 +293,32 @@ func TestSortedPutsTheGroupsInTheOrderOfTheirClassesKeepingTheirOrderInEach(t *t
 }
 
 func TestStretchMakesRoomAtACutMovingWhatIsPastItAndGrowingWhatCrossesIt(t *testing.T) {
-	before, crossing, past := Rect{X: 0, Y: 0, W: 10, H: 10}, Rect{X: 0, Y: 0, W: 50, H: 50}, Rect{X: 30, Y: 30, W: 10, H: 10}
+	before, crossing, past := layout.Rect{X: 0, Y: 0, W: 10, H: 10}, layout.Rect{X: 0, Y: 0, W: 50, H: 50}, layout.Rect{X: 30, Y: 30, W: 10, H: 10}
 	tests := map[string]struct {
 		alongX                bool
-		want                  []Rect
+		want                  []layout.Rect
 		wantWidth, wantHeight float64
 	}{
 		"down": {
-			want:      []Rect{before, {X: 0, Y: 0, W: 50, H: 55}, {X: 30, Y: 35, W: 10, H: 10}},
+			want:      []layout.Rect{before, {X: 0, Y: 0, W: 50, H: 55}, {X: 30, Y: 35, W: 10, H: 10}},
 			wantWidth: 100, wantHeight: 105,
 		},
 		"right": {
 			alongX:    true,
-			want:      []Rect{before, {X: 0, Y: 0, W: 55, H: 50}, {X: 35, Y: 30, W: 10, H: 10}},
+			want:      []layout.Rect{before, {X: 0, Y: 0, W: 55, H: 50}, {X: 35, Y: 30, W: 10, H: 10}},
 			wantWidth: 105, wantHeight: 100,
 		},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			doc := Doc{Width: 100, Height: 100, Groups: []Group{{Box: before}, {Box: crossing}, {Box: past}}}
+			doc := layout.Doc{Width: 100, Height: 100, Groups: []layout.Group{{Box: before}, {Box: crossing}, {Box: past}}}
 
 			// Execute
 			got := doc.Stretch(tt.alongX, 20, 5)
 
 			// Assert
-			var boxes []Rect
+			var boxes []layout.Rect
 			for _, g := range got.Groups {
 				boxes = append(boxes, g.Box)
 			}
@@ -335,22 +336,22 @@ func TestStretchMakesRoomAtACutMovingWhatIsPastItAndGrowingWhatCrossesIt(t *test
 }
 
 func TestMapAndTranslateMoveEveryPointOfAGroup(t *testing.T) {
-	label := Rect{X: 1, Y: 1, W: 2, H: 2}
-	g := Group{Box: Rect{X: 0, Y: 0, W: 10, H: 10}, Label: &label, Shapes: []Shape{{Kind: "path", D: []Seg{{Op: "M", Pts: []Point{{X: 0, Y: 0}}}, {Op: "L", Pts: []Point{{X: 10, Y: 10}}}}}}}
+	label := layout.Rect{X: 1, Y: 1, W: 2, H: 2}
+	g := layout.Group{Box: layout.Rect{X: 0, Y: 0, W: 10, H: 10}, Label: &label, Shapes: []layout.Shape{{Kind: "path", D: []layout.Seg{{Op: "M", Pts: []layout.Point{{X: 0, Y: 0}}}, {Op: "L", Pts: []layout.Point{{X: 10, Y: 10}}}}}}}
 	tests := map[string]struct {
-		move               func(Group) Group
-		wantBox, wantLabel Rect
-		wantEnd            Point
+		move               func(layout.Group) layout.Group
+		wantBox, wantLabel layout.Rect
+		wantEnd            layout.Point
 	}{
 		"Translate, the sizes kept": {
-			move:    func(g Group) Group { return g.Translate(5, 7) },
-			wantBox: Rect{X: 5, Y: 7, W: 10, H: 10}, wantLabel: Rect{X: 6, Y: 8, W: 2, H: 2}, wantEnd: Point{X: 15, Y: 17},
+			move:    func(g layout.Group) layout.Group { return g.Translate(5, 7) },
+			wantBox: layout.Rect{X: 5, Y: 7, W: 10, H: 10}, wantLabel: layout.Rect{X: 6, Y: 8, W: 2, H: 2}, wantEnd: layout.Point{X: 15, Y: 17},
 		},
 		"Map, a rect by its corners": {
-			move: func(g Group) Group {
-				return g.Map(func(p Point) Point { return Point{X: p.X * 2, Y: p.Y} })
+			move: func(g layout.Group) layout.Group {
+				return g.Map(func(p layout.Point) layout.Point { return layout.Point{X: p.X * 2, Y: p.Y} })
 			},
-			wantBox: Rect{X: 0, Y: 0, W: 20, H: 10}, wantLabel: Rect{X: 2, Y: 1, W: 4, H: 2}, wantEnd: Point{X: 20, Y: 10},
+			wantBox: layout.Rect{X: 0, Y: 0, W: 20, H: 10}, wantLabel: layout.Rect{X: 2, Y: 1, W: 4, H: 2}, wantEnd: layout.Point{X: 20, Y: 10},
 		},
 	}
 	for name, tt := range tests {
@@ -362,7 +363,7 @@ func TestMapAndTranslateMoveEveryPointOfAGroup(t *testing.T) {
 			if got.Box != tt.wantBox || *got.Label != tt.wantLabel || got.Shapes[0].D[1].Pts[0] != tt.wantEnd {
 				t.Errorf("moved to box %v, label %v, end %v, want %v, %v, %v", got.Box, *got.Label, got.Shapes[0].D[1].Pts[0], tt.wantBox, tt.wantLabel, tt.wantEnd)
 			}
-			if *g.Label != label || g.Shapes[0].D[1].Pts[0] != (Point{X: 10, Y: 10}) {
+			if *g.Label != label || g.Shapes[0].D[1].Pts[0] != (layout.Point{X: 10, Y: 10}) {
 				t.Errorf("moving changed the group it was given")
 			}
 		})
@@ -370,28 +371,28 @@ func TestMapAndTranslateMoveEveryPointOfAGroup(t *testing.T) {
 }
 
 func TestWithLabelOfMovesTheLabelOfAGroupOntoAnother(t *testing.T) {
-	label := Rect{X: 0, Y: 0, W: 4, H: 2}
-	text := Shape{Kind: "text", X: 0, Y: 1, Spans: []TextSpan{{Text: "go"}}}
-	link := Group{Box: Rect{X: 10, Y: 10, W: 5, H: 5}, Shapes: []Shape{{Kind: "path", Part: PartLine}}}
+	label := layout.Rect{X: 0, Y: 0, W: 4, H: 2}
+	text := layout.Shape{Kind: "text", X: 0, Y: 1, Spans: []layout.TextSpan{{Text: "go"}}}
+	link := layout.Group{Box: layout.Rect{X: 10, Y: 10, W: 5, H: 5}, Shapes: []layout.Shape{{Kind: "path", Part: layout.PartLine}}}
 	tests := map[string]struct {
-		s         Group
-		wantLabel *Rect
-		wantBox   Rect
+		s         layout.Group
+		wantLabel *layout.Rect
+		wantBox   layout.Rect
 		wantText  string
 	}{
 		"a label, moved to the point": {
-			s:         Group{Label: &label, Shapes: []Shape{text}},
-			wantLabel: &Rect{X: 20, Y: 30, W: 4, H: 2}, wantBox: Rect{X: 10, Y: 10, W: 14, H: 22}, wantText: "go",
+			s:         layout.Group{Label: &label, Shapes: []layout.Shape{text}},
+			wantLabel: &layout.Rect{X: 20, Y: 30, W: 4, H: 2}, wantBox: layout.Rect{X: 10, Y: 10, W: 14, H: 22}, wantText: "go",
 		},
 		"no label, the group as it is": {
-			s:       Group{},
+			s:       layout.Group{},
 			wantBox: link.Box,
 		},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			got := link.WithLabelOf(tt.s, Point{X: 20, Y: 30})
+			got := link.WithLabelOf(tt.s, layout.Point{X: 20, Y: 30})
 
 			// Assert
 			if diff := cmp.Diff(tt.wantLabel, got.Label); diff != "" {
@@ -409,20 +410,20 @@ func TestWithLabelOfMovesTheLabelOfAGroupOntoAnother(t *testing.T) {
 
 func TestArrowedDrawsALineAndAHeadWhoseTipIsTheEndOfTheLine(t *testing.T) {
 	// Setup
-	d := []Seg{{Op: "M", Pts: []Point{{X: 0, Y: 0}}}, {Op: "L", Pts: []Point{{X: 0, Y: 100}}}}
+	d := []layout.Seg{{Op: "M", Pts: []layout.Point{{X: 0, Y: 0}}}, {Op: "L", Pts: []layout.Point{{X: 0, Y: 100}}}}
 
 	// Execute
-	got := Arrowed(d, Point{X: 0, Y: 100}, Point{X: 0, Y: 0})
+	got := layout.Arrowed(d, layout.Point{X: 0, Y: 100}, layout.Point{X: 0, Y: 0})
 
 	// Assert
 	line, head := got[0], got[1]
-	if line.Part != PartLine || head.Part != PartHead || head.Points[0] != (Point{X: 0, Y: 100}) {
+	if line.Part != layout.PartLine || head.Part != layout.PartHead || head.Points[0] != (layout.Point{X: 0, Y: 100}) {
 		t.Errorf("Arrowed() = %v, want a line and a head whose tip is at the end", got)
 	}
 	if end := line.D[1].Pts[0]; end.Y >= 100 {
 		t.Errorf("the line ends at %v, want it moved back to the base of the head", end)
 	}
-	if d[1].Pts[0] != (Point{X: 0, Y: 100}) {
+	if d[1].Pts[0] != (layout.Point{X: 0, Y: 100}) {
 		t.Errorf("Arrowed() changed the line it was given: %v", d)
 	}
 }

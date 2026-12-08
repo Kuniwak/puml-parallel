@@ -11,6 +11,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf"
 	"github.com/Kuniwak/puml-parallel/v14/internal/pythontest"
 	"github.com/Kuniwak/puml-parallel/v14/puml/layout"
+	"github.com/Kuniwak/puml-parallel/v14/puml/layoutcheck"
 	"github.com/Kuniwak/puml-parallel/v14/puml/state"
 	"github.com/google/go-cmp/cmp"
 )
@@ -26,7 +27,7 @@ func collect(t *testing.T) []Entry {
 }
 
 // TestEveryDiagramIsDrawnWithoutAFault lays out every diagram, as written
-// and decorated, both ways, and finds no fault layout.Check knows: no
+// and decorated, both ways, and finds no fault layoutcheck.Check knows: no
 // state, label or note over another, no line through a label or a state.
 func TestEveryDiagramIsDrawnWithoutAFault(t *testing.T) {
 	for _, e := range collect(t) {
@@ -40,7 +41,7 @@ func TestEveryDiagramIsDrawnWithoutAFault(t *testing.T) {
 			}
 			for _, dir := range []state.Direction{state.TopToBottom, state.LeftToRight} {
 				doc := layout.Layout(d, layout.Options{Direction: dir})
-				if problems := layout.Check(doc); len(problems) > 0 {
+				if problems := layoutcheck.Check(doc); len(problems) > 0 {
 					var lines []string
 					for _, p := range problems {
 						lines = append(lines, p.String())
