@@ -35,7 +35,7 @@ func runOnPath(path string, args ...string) (int, *cli.ProcInoutSpy) {
 // PATH, the default glue of a file recording go.
 func runWithGoGlue(t *testing.T, args ...string) (int, *cli.ProcInoutSpy) {
 	t.Helper()
-	return runOnPath(filepath.Dir(gluetest.BuiltGoGlue(t)), args...)
+	return runOnPath(filepath.Dir(gluetest.Built(t, "csdfglue-go")), args...)
 }
 
 func TestNewMainFuncWritesOnlyTheHeaderForACleanDiagram(t *testing.T) {
