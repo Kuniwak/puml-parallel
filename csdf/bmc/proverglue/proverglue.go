@@ -46,10 +46,24 @@ var nouns = map[target.Name]string{target.NameIsabelle: "theory", target.NameLea
 
 // Convention is the name of the file of the convention of the glue of
 // prover (docs/GLUE_COMMANDS.md, Definitions): a theory of its own,
-// CsdfDefs, in a file of the prover.
-func Convention(prover target.Name) string {
-	n, _ := target.DefsNameOf(prover)
-	return "CsdfDefs" + n.Ext
+// CsdfDefs, in a file of the prover. A prover of no proof glue is an
+// error.
+func Convention(prover target.Name) (string, error) {
+	n, err := defsNameOf(prover)
+	if err != nil {
+		return "", fmt.Errorf("proverglue.Convention: %w", err)
+	}
+	return "CsdfDefs" + n.Ext, nil
+}
+
+// defsNameOf is how a DEFS of prover is named, an error for a prover of no
+// proof glue.
+func defsNameOf(prover target.Name) (target.DefsName, error) {
+	n, ok := target.DefsNameOf(prover)
+	if _, known := nouns[prover]; !ok || !known {
+		return target.DefsName{}, fmt.Errorf("no proof glue of %q; the provers are %s", prover, provermarkers.ProverList())
+	}
+	return n, nil
 }
 
 // DefsError is a DEFS the glue does not start with: not named after a
@@ -57,27 +71,6 @@ func Convention(prover target.Name) string {
 type DefsError struct{ Msg string }
 
 func (e *DefsError) Error() string { return e.Msg }
-
-// Files is what defs answers of the DEFS at path, its text by its base
-// name. A base name no theory of prover has, or the base theory's, is a
-// *DefsError; a file that cannot be read an error of os.ReadFile.
-func Files(prover target.Name, path string) (map[string]string, error) {
-	n, _ := target.DefsNameOf(prover)
-	noun := nouns[prover]
-	file := filepath.Base(path)
-	name, ok := strings.CutSuffix(file, n.Ext)
-	if !ok || !n.Theory.MatchString(name) {
-		return nil, &DefsError{fmt.Sprintf("the DEFS %s is not named after a %s of %s: a DEFS is a file NAME%s, NAME the name of its %s", path, noun, prover, n.Ext, noun)}
-	}
-	if name == n.Base {
-		return nil, &DefsError{fmt.Sprintf("the DEFS %s is named after the base %s %s; rename it", path, noun, n.Base)}
-	}
-	text, err := os.ReadFile(path)
-	if err != nil {
-		return nil, err
-	}
-	return map[string]string{file: string(text)}, nil
-}
 
 // Glue is the proof glue of a prover, answering one session.
 type Glue struct {
@@ -87,12 +80,28 @@ type Glue struct {
 	session *pyprotocol.Session
 }
 
-// New is the glue of prover, one of provermarkers.Provers, answering defs
-// with files.
-func New(prover target.Name, files map[string]string) (*Glue, error) {
+// Open is the glue of prover, one of provermarkers.Provers, answering defs
+// with the DEFS defs names, at most one, read whole now, or with no file
+// when none. A DEFS whose base name no theory of prover has, or the base
+// theory's, is a *DefsError; one that cannot be read an error of
+// os.ReadFile; a prover of no proof glue, or more than one DEFS, an error.
+func Open(prover target.Name, defs ...string) (*Glue, error) {
+	n, err := defsNameOf(prover)
+	if err != nil {
+		return nil, fmt.Errorf("proverglue.Open: %w", err)
+	}
+	if len(defs) > 1 {
+		return nil, fmt.Errorf("proverglue.Open: the proof glue takes at most one DEFS, not %d", len(defs))
+	}
+	files := map[string]string{}
+	if len(defs) == 1 {
+		if files, err = readDefs(prover, n, defs[0]); err != nil {
+			return nil, err
+		}
+	}
 	markers, err := provermarkers.New(prover)
 	if err != nil {
-		return nil, fmt.Errorf("proverglue.New: %w", err)
+		return nil, fmt.Errorf("proverglue.Open: %w", err)
 	}
 	g := &Glue{prover: prover, files: files, markers: markers}
 	reads := pyvalue.List{}
@@ -109,6 +118,25 @@ func New(prover target.Name, files map[string]string) (*Glue, error) {
 		},
 	}
 	return g, nil
+}
+
+// readDefs is what defs answers of the DEFS at path, of prover, named as
+// n says: its text by its base name.
+func readDefs(prover target.Name, n target.DefsName, path string) (map[string]string, error) {
+	noun := nouns[prover]
+	file := filepath.Base(path)
+	name, ok := strings.CutSuffix(file, n.Ext)
+	if !ok || !n.Theory.MatchString(name) {
+		return nil, &DefsError{fmt.Sprintf("the DEFS %s is not named after a %s of %s: a DEFS is a file NAME%s, NAME the name of its %s", path, noun, prover, n.Ext, noun)}
+	}
+	if name == n.Base {
+		return nil, &DefsError{fmt.Sprintf("the DEFS %s is named after the base %s %s; rename it", path, noun, n.Base)}
+	}
+	text, err := os.ReadFile(path)
+	if err != nil {
+		return nil, err
+	}
+	return map[string]string{file: string(text)}, nil
 }
 
 // Serve answers each request, one JSON object per line of in, by one line

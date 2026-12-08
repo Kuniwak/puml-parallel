@@ -18,14 +18,11 @@ var update = flag.Bool("update", false, "write the conformance answers of the Is
 // when empty), answers the requests of the file at requests.
 func answers(t *testing.T, prover target.Name, defs, requests string) []byte {
 	t.Helper()
-	files := map[string]string{}
+	var defsArgs []string
 	if defs != "" {
-		var err error
-		if files, err = proverglue.Files(prover, defs); err != nil {
-			t.Fatal(err)
-		}
+		defsArgs = []string{defs}
 	}
-	g, err := proverglue.New(prover, files)
+	g, err := proverglue.Open(prover, defsArgs...)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -8,7 +8,6 @@ import (
 	"flag"
 	"fmt"
 	"io/fs"
-	"slices"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/proverglue"
@@ -87,8 +86,8 @@ Examples:
 			return nil, fmt.Errorf("provergluecmd.NewParseOptionsFunc: no PROVER: give one of %s", provers)
 		}
 		prover, defs := target.Name(opts.DEFS[0]), opts.DEFS[1:]
-		if !slices.Contains(provermarkers.Provers, prover) {
-			return nil, fmt.Errorf("provergluecmd.NewParseOptionsFunc: no proof glue of %q: the provers are %s", prover, provers)
+		if _, err := proverglue.Convention(prover); err != nil {
+			return nil, fmt.Errorf("provergluecmd.NewParseOptionsFunc: %w", err)
 		}
 		if len(defs) > 1 {
 			return nil, fmt.Errorf("provergluecmd.NewParseOptionsFunc: the proof glue takes at most one DEFS, not %d", len(defs))
@@ -109,22 +108,22 @@ func NewMainFunc() cli.MainFunc[*Options] {
 			fmt.Fprintln(inout.Stdout, version.Version)
 			return nil
 		}
-		if tools.Convention(proverglue.Convention(opts.Prover)).Print(opts.Convention, inout.Stdout) {
+		convention, err := proverglue.Convention(opts.Prover)
+		if err != nil {
+			return fmt.Errorf("provergluecmd.NewMainFunc: %w", err)
+		}
+		if tools.Convention(convention).Print(opts.Convention, inout.Stdout) {
 			return nil
 		}
-		files := map[string]string{}
-		if len(opts.DEFS) == 1 {
-			var err error
-			files, err = proverglue.Files(opts.Prover, opts.DEFS[0])
-			var pe *fs.PathError
-			if errors.As(err, &pe) {
-				return &tools.ExitStatusError{Status: 2, Message: fmt.Sprintf("%s: cannot read the DEFS %s: %v", Name, opts.DEFS[0], pe.Err)}
-			}
-			if err != nil {
-				return &tools.ExitStatusError{Status: 2, Message: fmt.Sprintf("%s: %v", Name, err)}
-			}
+		g, err := proverglue.Open(opts.Prover, opts.DEFS...)
+		var pe *fs.PathError
+		if errors.As(err, &pe) {
+			return &tools.ExitStatusError{Status: 2, Message: fmt.Sprintf("%s: cannot read the DEFS %s: %v", Name, opts.DEFS[0], pe.Err)}
 		}
-		g, err := proverglue.New(opts.Prover, files)
+		var de *proverglue.DefsError
+		if errors.As(err, &de) {
+			return &tools.ExitStatusError{Status: 2, Message: fmt.Sprintf("%s: %v", Name, err)}
+		}
 		if err != nil {
 			return fmt.Errorf("provergluecmd.NewMainFunc: %w", err)
 		}
