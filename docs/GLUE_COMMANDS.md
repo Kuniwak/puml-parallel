@@ -224,8 +224,11 @@ are not checked (`atom-language-unchecked`).
 csdfbmc.python_glue is csdfglue-python, running the Python sources the
 binary carries. csdfglue-isabelle runs the Isabelle glue, written in
 Isabelle/ML (csdf/bmc/isabelleglue), which the binary carries too and runs
-in `isabelle ML_process` on the heap of HOL, by `$CSDF_ISABELLE`, else
-`isabelle` on the PATH; it reads an atom with Isabelle's own inner syntax
+on the heap of HOL, by `$CSDF_ISABELLE`, else `isabelle` on the PATH. It
+asks that isabelle its release (`isabelle getenv -b ISABELLE_IDENTIFIER`)
+and runs only on one of isabelleglue.Releases, by the tool the row names
+(`ML_process` on Isabelle2025-2); another release is refused with exit 2
+before hello, naming it. The CI tests the glue on every row. It reads an atom with Isabelle's own inner syntax
 (Syntax.tokenize, Syntax.parse_term). It renders as csdfbmc.prover_glue
 isabelle renders, byte for byte, and lifts every FORM back to itself, as
 it does; an atom it refuses, it refuses too, though in words of its own.

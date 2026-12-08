@@ -13,14 +13,20 @@ on:
 
 jobs:
   isabelle:
-    name: Isabelle
+    name: Isabelle (${{ matrix.isabelle }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # The releases csdfglue-isabelle supports, one per row of
+        # isabelleglue.Releases; a test holds the two alike.
+        isabelle: [Isabelle2025-2]
     timeout-minutes: 45
     permissions:
       contents: read
 
     env:
-      ISABELLE_VERSION: Isabelle2025-2
+      ISABELLE_VERSION: ${{ matrix.isabelle }}
       # Without this a runner that lost its library would skip every check and
       # report a pass. Only this job's prover is required: the other's checks
       # skip here, as they should.
