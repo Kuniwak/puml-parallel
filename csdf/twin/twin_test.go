@@ -3,13 +3,14 @@ package twin
 import (
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v14/csdf"
 	"github.com/google/go-cmp/cmp"
+
+	"github.com/Kuniwak/puml-parallel/v14/csdf/compexpr"
 )
 
-func parse(t *testing.T, tree string) csdf.Expr {
+func parse(t *testing.T, tree string) compexpr.Expr {
 	t.Helper()
-	expr, err := csdf.ParseExpr([]byte(tree))
+	expr, err := compexpr.ParseExpr([]byte(tree))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -22,7 +23,7 @@ func TestPairTreeIsThePathOfTheTwinOfEachREFER(t *testing.T) {
 	goTree := parse(t, `{"op": "HIDE", "channels": ["c"], "proc": {"op": "INTERFACE_PARALLEL", "sync": ["c"], "procs": [{"op": "REFER", "path": "a_go.puml"}, {"op": "REFER", "path": "b_go.puml"}]}}`)
 
 	// Execute
-	pairs, err := PairTree(tree, map[string]csdf.Expr{"go": goTree}, func(lang string) string { return "the " + lang + " twin tree" })
+	pairs, err := PairTree(tree, map[string]compexpr.Expr{"go": goTree}, func(lang string) string { return "the " + lang + " twin tree" })
 
 	// Assert
 	if err != nil {
@@ -44,7 +45,7 @@ func TestPairTreeRefusesATreeOfAnotherShapeByTheNameGiven(t *testing.T) {
 	other := parse(t, `{"op": "INTERFACE_PARALLEL", "sync": [], "procs": [{"op": "REFER", "path": "a.puml"}]}`)
 
 	// Execute
-	_, err := PairTree(tree, map[string]csdf.Expr{"python": other}, func(lang string) string { return "the " + lang + " tree" })
+	_, err := PairTree(tree, map[string]compexpr.Expr{"python": other}, func(lang string) string { return "the " + lang + " tree" })
 
 	// Assert
 	want := "the python tree is not the same tree: an INTERFACE_PARALLEL synchronises on tick here, on nothing in the python tree"

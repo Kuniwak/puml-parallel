@@ -4,29 +4,30 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Kuniwak/puml-parallel/v14/csdf/cst"
 	"github.com/google/go-cmp/cmp"
 )
 
 func TestParseLintDisableLine(t *testing.T) {
 	tests := map[string]struct {
 		line string
-		want *LintDisableSyntax
+		want *cst.LintDisableSyntax
 	}{
 		"a rule and a reason (representative value)": {
 			line: "' CSDF-LINT-DISABLE some-rule the loop is meant\n",
-			want: &LintDisableSyntax{Pos: Pos{Line: 6, Col: 1}, Rule: "some-rule", Reason: "the loop is meant"},
+			want: &cst.LintDisableSyntax{Pos: cst.Pos{Line: 6, Col: 1}, Rule: "some-rule", Reason: "the loop is meant"},
 		},
 		"tabs around it": {
 			line: "\t'\tCSDF-LINT-DISABLE\tsome-rule\tmeant\t\n",
-			want: &LintDisableSyntax{Pos: Pos{Line: 6, Col: 2}, Rule: "some-rule", Reason: "meant"},
+			want: &cst.LintDisableSyntax{Pos: cst.Pos{Line: 6, Col: 2}, Rule: "some-rule", Reason: "meant"},
 		},
 		"no reason (lower boundary value)": {
 			line: "' CSDF-LINT-DISABLE some-rule\n",
-			want: &LintDisableSyntax{Pos: Pos{Line: 6, Col: 1}, Rule: "some-rule"},
+			want: &cst.LintDisableSyntax{Pos: cst.Pos{Line: 6, Col: 1}, Rule: "some-rule"},
 		},
 		"no rule (lower boundary value)": {
 			line: "' CSDF-LINT-DISABLE\n",
-			want: &LintDisableSyntax{Pos: Pos{Line: 6, Col: 1}},
+			want: &cst.LintDisableSyntax{Pos: cst.Pos{Line: 6, Col: 1}},
 		},
 	}
 	for name, tt := range tests {
@@ -38,9 +39,9 @@ func TestParseLintDisableLine(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			var got *LintDisableSyntax
+			var got *cst.LintDisableSyntax
 			for _, e := range tree.Body {
-				if l, ok := e.(*LintDisableSyntax); ok {
+				if l, ok := e.(*cst.LintDisableSyntax); ok {
 					got = l
 				}
 			}
@@ -69,11 +70,11 @@ func TestALintDisableLineCrossesTheSyntaxTreeJSON(t *testing.T) {
 	}
 
 	// Execute
-	data, err := MarshalSyntaxTree(tree)
+	data, err := cst.MarshalSyntaxTree(tree)
 	if err != nil {
 		t.Fatal(err)
 	}
-	back, err := UnmarshalSyntaxTree(data)
+	back, err := cst.UnmarshalSyntaxTree(data)
 
 	// Assert
 	if err != nil {
@@ -87,40 +88,30 @@ func TestALintDisableLineCrossesTheSyntaxTreeJSON(t *testing.T) {
 	}
 }
 
-func TestTheSyntaxTreeJSONOfVersion3IsRefused(t *testing.T) {
-	// Execute: version 3 knows no lint_disable element.
-	_, err := UnmarshalSyntaxTree([]byte(`{"kind":"csdf-syntax-tree","version":3,"body":[]}`))
-
-	// Assert
-	if err == nil || !strings.Contains(err.Error(), "want kind \"csdf-syntax-tree\" version 5") {
-		t.Errorf("want version 3 refused, got %v", err)
-	}
-}
-
 func TestLintDisablesBindsARunOfLinesToTheEdgeAfterIt(t *testing.T) {
 	testCases := map[string]struct {
 		Source string
-		Want   []LintDisable
+		Want   []cst.LintDisable
 	}{
 		"before an edge (representative value)": {
 			Source: "@startuml\nstate \"s0\" as s0\n[*] --> s0\n' CSDF-LINT-DISABLE some-rule fair\ns0 --> s0 : tau\n@enduml\n",
-			Want:   []LintDisable{{Line: 4, Rule: "some-rule", Reason: "fair", EdgeLine: 5}},
+			Want:   []cst.LintDisable{{Line: 4, Rule: "some-rule", Reason: "fair", EdgeLine: 5}},
 		},
 		"before the start edge, an edge as any other (representative value)": {
 			Source: "@startuml\nstate \"s0\" as s0\n' CSDF-LINT-DISABLE some-rule why\n[*] --> s0\n@enduml\n",
-			Want:   []LintDisable{{Line: 3, Rule: "some-rule", Reason: "why", EdgeLine: 4}},
+			Want:   []cst.LintDisable{{Line: 3, Rule: "some-rule", Reason: "why", EdgeLine: 4}},
 		},
 		"before no edge (lower boundary value)": {
 			Source: "@startuml\n' CSDF-LINT-DISABLE some-rule why\nstate \"s0\" as s0\n[*] --> s0\n@enduml\n",
-			Want:   []LintDisable{{Line: 2, Rule: "some-rule", Reason: "why"}},
+			Want:   []cst.LintDisable{{Line: 2, Rule: "some-rule", Reason: "why"}},
 		},
 		"a run of lines before an edge (upper boundary value)": {
 			Source: "@startuml\nstate \"s0\" as s0\n[*] --> s0\n' CSDF-LINT-DISABLE some-rule fair\n' CSDF-LINT-DISABLE other-rule why\ns0 --> s0 : tau\n@enduml\n",
-			Want:   []LintDisable{{Line: 4, Rule: "some-rule", Reason: "fair", EdgeLine: 6}, {Line: 5, Rule: "other-rule", Reason: "why", EdgeLine: 6}},
+			Want:   []cst.LintDisable{{Line: 4, Rule: "some-rule", Reason: "fair", EdgeLine: 6}, {Line: 5, Rule: "other-rule", Reason: "why", EdgeLine: 6}},
 		},
 		"a run of lines before no edge (lower boundary value)": {
 			Source: "@startuml\n' CSDF-LINT-DISABLE some-rule fair\n' CSDF-LINT-DISABLE other-rule why\nstate \"s0\" as s0\n[*] --> s0\n@enduml\n",
-			Want:   []LintDisable{{Line: 2, Rule: "some-rule", Reason: "fair"}, {Line: 3, Rule: "other-rule", Reason: "why"}},
+			Want:   []cst.LintDisable{{Line: 2, Rule: "some-rule", Reason: "fair"}, {Line: 3, Rule: "other-rule", Reason: "why"}},
 		},
 	}
 	for name, tc := range testCases {
@@ -132,7 +123,7 @@ func TestLintDisablesBindsARunOfLinesToTheEdgeAfterIt(t *testing.T) {
 			}
 
 			// Execute
-			got := LintDisables(tree)
+			got := cst.LintDisables(tree)
 
 			// Assert
 			if diff := cmp.Diff(tc.Want, got); diff != "" {

@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+
+	"github.com/Kuniwak/puml-parallel/v14/csdf/cst"
 )
 
 // Switch is source, a diagram declaring representations, in the
@@ -35,8 +37,8 @@ type rewrite struct {
 
 // project is how tree, read from lines, reads in the representation name
 // alone: a rewrite of each line that differs.
-func project(tree *SyntaxTree, lines []string, name string) ([]rewrite, error) {
-	names := Representations(tree)
+func project(tree *cst.SyntaxTree, lines []string, name string) ([]rewrite, error) {
+	names := cst.Representations(tree)
 	if names == nil {
 		return nil, fmt.Errorf("csdf.Switch: the diagram declares no representations; it is in one already")
 	}
@@ -45,19 +47,19 @@ func project(tree *SyntaxTree, lines []string, name string) ([]rewrite, error) {
 		return nil, fmt.Errorf("csdf.Switch: the diagram declares no representation %s (%s)", name, strings.Join(names, ", "))
 	}
 	var out []rewrite
-	err := Walk(tree.Body, func(e Element) error {
+	err := cst.Walk(tree.Body, func(e cst.Element) error {
 		at := e.Position().Line
 		switch e := e.(type) {
-		case *RepresentationsSyntax:
+		case *cst.RepresentationsSyntax:
 			out = append(out, rewrite{Line: at, EndLine: at})
-		case directiveElement:
+		case cst.DirectiveElement:
 			text, err := switchDirective(lines[at-1], e, name)
 			if err != nil {
 				return fmt.Errorf("csdf.Switch: line %d: %w", at, err)
 			}
 			out = append(out, rewrite{Line: at, EndLine: at, Text: text})
 		}
-		if l, ok := LabelOf(e); ok && len(l.Segments) > 0 {
+		if l, ok := cst.LabelOf(e); ok && len(l.Segments) > 0 {
 			r, err := switchLabel(lines[l.Line-1:l.EndLine], l, index, name)
 			if err != nil {
 				return err
@@ -90,8 +92,8 @@ func printRewrites(lines []string, rewrites []rewrite) string {
 // switchDirective is line, where the directive d is written, without the
 // representation d names when that is name, and blank when it is another;
 // its columns counted without the CR of a CRLF, which it keeps.
-func switchDirective(line string, d directiveElement, name string) (string, error) {
-	if d.directiveOf().Representation != name {
+func switchDirective(line string, d cst.DirectiveElement, name string) (string, error) {
+	if d.DirectiveOf().Representation != name {
 		return "", nil
 	}
 	written, cr := strings.CutSuffix(line, "\r")
@@ -99,24 +101,24 @@ func switchDirective(line string, d directiveElement, name string) (string, erro
 	if err != nil {
 		return "", err
 	}
-	body, err := ByteOffset(written, d.directiveOf().BodyCol)
+	body, err := ByteOffset(written, d.DirectiveOf().BodyCol)
 	if err != nil {
 		return "", err
 	}
-	return written[:at] + "' " + d.marker() + " " + written[body:] + crIf(cr), nil
+	return written[:at] + "' " + d.Marker() + " " + written[body:] + crIf(cr), nil
 }
 
 // switchLabel is the rewrite of the label l, written on written, with its
 // segment at index alone. A label with clauses missing the segment, of the
 // representation name, is refused.
-func switchLabel(written []string, l Label, index int, name string) (rewrite, error) {
+func switchLabel(written []string, l cst.Label, index int, name string) (rewrite, error) {
 	if index >= len(l.Segments) {
 		return rewrite{}, &ParseError{Line: l.Line, err: fmt.Errorf("csdf.Switch: the %s at line %d writes no clause in the representation %s", l.Name, l.Line, name)}
 	}
 	last, cr := strings.CutSuffix(written[len(written)-1], "\r")
 	text := strings.Join(append(slices.Clone(written[:len(written)-1]), last), "\n")
-	offset := func(p Pos) (int, error) {
-		at, err := Offset(text, Pos{Line: p.Line - l.Line + 1, Col: p.Col})
+	offset := func(p cst.Pos) (int, error) {
+		at, err := Offset(text, cst.Pos{Line: p.Line - l.Line + 1, Col: p.Col})
 		if err != nil {
 			return 0, fmt.Errorf("csdf.Switch: the label at line %d: %w", l.Line, err)
 		}

@@ -10,7 +10,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/Kuniwak/puml-parallel/v14/csdf"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/compexpr"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/types"
 )
@@ -165,31 +165,31 @@ func (TreeMismatchError) UserFacing() {}
 // each other tree, called name(key) in an error, must have the shape of
 // expr: the same ops, hiding and synchronising on the same channels, with
 // as many processes. It is an error naming the first difference otherwise.
-func PairTree(expr csdf.Expr, others map[string]csdf.Expr, name func(key string) string) (map[*csdf.ReferExpr]map[string]string, error) {
-	out := map[*csdf.ReferExpr]map[string]string{}
-	var walk func(expr csdf.Expr, others map[string]csdf.Expr) error
-	walk = func(expr csdf.Expr, others map[string]csdf.Expr) error {
+func PairTree(expr compexpr.Expr, others map[string]compexpr.Expr, name func(key string) string) (map[*compexpr.ReferExpr]map[string]string, error) {
+	out := map[*compexpr.ReferExpr]map[string]string{}
+	var walk func(expr compexpr.Expr, others map[string]compexpr.Expr) error
+	walk = func(expr compexpr.Expr, others map[string]compexpr.Expr) error {
 		if err := sameNode(expr, others, name); err != nil {
 			return err
 		}
-		sub := func(child func(csdf.Expr) csdf.Expr) map[string]csdf.Expr {
-			out := map[string]csdf.Expr{}
+		sub := func(child func(compexpr.Expr) compexpr.Expr) map[string]compexpr.Expr {
+			out := map[string]compexpr.Expr{}
 			for key, o := range others {
 				out[key] = child(o)
 			}
 			return out
 		}
 		switch e := expr.(type) {
-		case *csdf.ReferExpr:
+		case *compexpr.ReferExpr:
 			out[e] = map[string]string{}
 			for key, o := range others {
-				out[e][key] = o.(*csdf.ReferExpr).Path
+				out[e][key] = o.(*compexpr.ReferExpr).Path
 			}
-		case *csdf.HideExpr:
-			return walk(e.Proc, sub(func(o csdf.Expr) csdf.Expr { return o.(*csdf.HideExpr).Proc }))
-		case *csdf.InterfaceParallelExpr:
+		case *compexpr.HideExpr:
+			return walk(e.Proc, sub(func(o compexpr.Expr) compexpr.Expr { return o.(*compexpr.HideExpr).Proc }))
+		case *compexpr.InterfaceParallelExpr:
 			for i, p := range e.Procs {
-				if err := walk(p, sub(func(o csdf.Expr) csdf.Expr { return o.(*csdf.InterfaceParallelExpr).Procs[i] })); err != nil {
+				if err := walk(p, sub(func(o compexpr.Expr) compexpr.Expr { return o.(*compexpr.InterfaceParallelExpr).Procs[i] })); err != nil {
 					return err
 				}
 			}
@@ -205,35 +205,35 @@ func PairTree(expr csdf.Expr, others map[string]csdf.Expr, name func(key string)
 // sameNode refuses a node of an other tree of another shape than expr, a
 // node of a composition tree, others being the same node of each other tree
 // by its key, called name(key).
-func sameNode(expr csdf.Expr, others map[string]csdf.Expr, name func(string) string) error {
+func sameNode(expr compexpr.Expr, others map[string]compexpr.Expr, name func(string) string) error {
 	for _, key := range slices.Sorted(maps.Keys(others)) {
 		other := name(key)
 		mismatch := func(format string, args ...any) error {
 			return TreeMismatchError{Other: other, Difference: fmt.Sprintf(format, append(args, other)...)}
 		}
 		switch e := expr.(type) {
-		case *csdf.ReferExpr:
-			if _, ok := others[key].(*csdf.ReferExpr); !ok {
-				return mismatch("a %s of %s here is another node in %s", csdf.OpRefer, e.Path)
+		case *compexpr.ReferExpr:
+			if _, ok := others[key].(*compexpr.ReferExpr); !ok {
+				return mismatch("a %s of %s here is another node in %s", compexpr.OpRefer, e.Path)
 			}
-		case *csdf.HideExpr:
-			tw, ok := others[key].(*csdf.HideExpr)
+		case *compexpr.HideExpr:
+			tw, ok := others[key].(*compexpr.HideExpr)
 			if !ok {
-				return mismatch("a %s here is another node in %s", csdf.OpHide)
+				return mismatch("a %s here is another node in %s", compexpr.OpHide)
 			}
 			if !slices.Equal(e.Channels, tw.Channels) {
-				return mismatch("a %s hides %s here, %s in %s", csdf.OpHide, channelsText(e.Channels), channelsText(tw.Channels))
+				return mismatch("a %s hides %s here, %s in %s", compexpr.OpHide, channelsText(e.Channels), channelsText(tw.Channels))
 			}
-		case *csdf.InterfaceParallelExpr:
-			tw, ok := others[key].(*csdf.InterfaceParallelExpr)
+		case *compexpr.InterfaceParallelExpr:
+			tw, ok := others[key].(*compexpr.InterfaceParallelExpr)
 			if !ok {
-				return mismatch("an %s here is another node in %s", csdf.OpInterfaceParallel)
+				return mismatch("an %s here is another node in %s", compexpr.OpInterfaceParallel)
 			}
 			if !slices.Equal(e.Sync, tw.Sync) {
-				return mismatch("an %s synchronises on %s here, on %s in %s", csdf.OpInterfaceParallel, channelsText(e.Sync), channelsText(tw.Sync))
+				return mismatch("an %s synchronises on %s here, on %s in %s", compexpr.OpInterfaceParallel, channelsText(e.Sync), channelsText(tw.Sync))
 			}
 			if len(e.Procs) != len(tw.Procs) {
-				return mismatch("an %s has %d processes here, %d in %s", csdf.OpInterfaceParallel, len(e.Procs), len(tw.Procs))
+				return mismatch("an %s has %d processes here, %d in %s", compexpr.OpInterfaceParallel, len(e.Procs), len(tw.Procs))
 			}
 		}
 	}

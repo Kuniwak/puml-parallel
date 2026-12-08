@@ -1,4 +1,4 @@
-package csdf
+package cst
 
 // LintDisable is a CSDF-LINT-DISABLE line at Line: it disables Rule on the
 // edge at EdgeLine, the line right after the run of CSDF-LINT-DISABLE lines

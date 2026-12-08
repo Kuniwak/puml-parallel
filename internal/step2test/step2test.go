@@ -12,6 +12,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/cst"
 	"github.com/Kuniwak/puml-parallel/v14/pngsrc"
 )
 
@@ -76,7 +77,7 @@ func Clause(text string) (clause.And, error) { return clause.ParseStep2(text) }
 
 // Diagram is the syntax tree of source written in the grammar of step 2,
 // read from path.
-func Diagram(path, source string) (*csdf.SyntaxTree, error) { return csdf.ParseStep2(path, source) }
+func Diagram(path, source string) (*cst.SyntaxTree, error) { return csdf.ParseStep2(path, source) }
 
 // ReadAuthored is coreio.ReadAuthored of source written in the grammar of
 // step 2.
@@ -108,6 +109,6 @@ func ReadPromotion(source string, include coreio.Include) (core.Promotion, error
 
 // ResolveIncludes is coreio.ResolveIncludes of tree, the files include gives
 // read in the grammar of step 2.
-func ResolveIncludes(tree *csdf.SyntaxTree, include coreio.Include) (*csdf.SyntaxTree, error) {
+func ResolveIncludes(tree *cst.SyntaxTree, include coreio.Include) (*cst.SyntaxTree, error) {
 	return coreio.ResolveIncludesWith(tree, include, csdf.ParseStep2)
 }

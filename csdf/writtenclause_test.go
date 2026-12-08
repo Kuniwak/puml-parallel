@@ -4,11 +4,12 @@ import (
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/cst"
 	"github.com/Kuniwak/puml-parallel/v14/puml/creole"
 	"github.com/google/go-cmp/cmp"
 )
 
-// writtenClauseAt is what a test compares of a csdf.WrittenClause: where
+// writtenClauseAt is what a test compares of a cst.WrittenClause: where
 // the clause is and what it is, not its syntax.
 type writtenClauseAt struct {
 	Line  int
@@ -55,7 +56,7 @@ a --> a : e ; $n == 0 ; $n' == 1
 			}
 
 			// Execute
-			got := csdf.WrittenClauses(tree.Body)
+			got := cst.WrittenClauses(tree.Body)
 
 			// Assert
 			var at []writtenClauseAt

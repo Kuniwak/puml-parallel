@@ -5,7 +5,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/Kuniwak/puml-parallel/v14/csdf"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/compexpr"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/quoted"
@@ -30,7 +30,7 @@ type TreeOptions struct {
 // FormalTree is a formal twin of a composition tree, and what reads its
 // REFER paths.
 type FormalTree struct {
-	Expr csdf.Expr
+	Expr compexpr.Expr
 	Load coreio.Loader
 }
 
@@ -40,12 +40,12 @@ type FormalTree struct {
 // starts them and gives the party of their environment, which takes part
 // in every event the tree does not hide. A diagram referred to twice is one
 // process function run by two goroutines.
-func GenerateTree(expr csdf.Expr, load coreio.Loader, opts TreeOptions) ([]byte, error) {
+func GenerateTree(expr compexpr.Expr, load coreio.Loader, opts TreeOptions) ([]byte, error) {
 	if opts.Name == "" {
 		return nil, fmt.Errorf("golang.GenerateTree: %w", ErrNoName)
 	}
-	t := &treeBuilder{pr: &program{stubs: &stubs{}}, load: load, formal: opts.Formal, byPath: map[string]*process{}, refers: map[*csdf.ReferExpr]*process{}}
-	twins := map[string]csdf.Expr{}
+	t := &treeBuilder{pr: &program{stubs: &stubs{}}, load: load, formal: opts.Formal, byPath: map[string]*process{}, refers: map[*compexpr.ReferExpr]*process{}}
+	twins := map[string]compexpr.Expr{}
 	for lang, f := range opts.Formal {
 		twins[lang] = f.Expr
 	}
@@ -80,17 +80,17 @@ type treeBuilder struct {
 	// parties are the process of each party, in the order of the tree, and
 	// refers the process of each REFER.
 	parties []*process
-	refers  map[*csdf.ReferExpr]*process
+	refers  map[*compexpr.ReferExpr]*process
 	// twins are the paths of the formal twins of each REFER, by their
 	// languages.
-	twins map[*csdf.ReferExpr]map[string]string
+	twins map[*compexpr.ReferExpr]map[string]string
 }
 
 // node is the Go expression of the process tree of expr, its parties named
 // p and their index.
-func (t *treeBuilder) node(expr csdf.Expr) (string, error) {
+func (t *treeBuilder) node(expr compexpr.Expr) (string, error) {
 	switch e := expr.(type) {
-	case *csdf.ReferExpr:
+	case *compexpr.ReferExpr:
 		g, err := t.process(e.Path, t.twins[e])
 		if err != nil {
 			return "", err
@@ -98,7 +98,7 @@ func (t *treeBuilder) node(expr csdf.Expr) (string, error) {
 		t.parties = append(t.parties, g)
 		t.refers[e] = g
 		return fmt.Sprintf("p%d", len(t.parties)-1), nil
-	case *csdf.HideExpr:
+	case *compexpr.HideExpr:
 		first := len(t.parties)
 		proc, err := t.node(e.Proc)
 		if err != nil {
@@ -109,7 +109,7 @@ func (t *treeBuilder) node(expr csdf.Expr) (string, error) {
 			return "", err
 		}
 		return fmt.Sprintf("Hide([]string{%s}, %s)", quoted.List(e.Channels), strings.Join(append([]string{proc}, domains...), ", ")), nil
-	case *csdf.InterfaceParallelExpr:
+	case *compexpr.InterfaceParallelExpr:
 		procs := make([]string, len(e.Procs))
 		for i, p := range e.Procs {
 			proc, err := t.node(p)
@@ -131,17 +131,17 @@ func (t *treeBuilder) process(path string, twins map[string]string) (*process, e
 	}
 	d, err := t.load(path)
 	if err != nil {
-		return nil, fmt.Errorf("in a %s expression of %q: %w", csdf.OpRefer, path, err)
+		return nil, fmt.Errorf("in a %s expression of %q: %w", compexpr.OpRefer, path, err)
 	}
 	formal := map[string]*core.Diagram{}
 	for lang, p := range twins {
 		if formal[lang], err = t.formal[lang].Load(p); err != nil {
-			return nil, fmt.Errorf("in a %s expression of %q of the %s twin tree: %w", csdf.OpRefer, p, lang, err)
+			return nil, fmt.Errorf("in a %s expression of %q of the %s twin tree: %w", compexpr.OpRefer, p, lang, err)
 		}
 	}
 	g, err := t.pr.process(d, formal)
 	if err != nil {
-		return nil, fmt.Errorf("in a %s expression of %q: %w", csdf.OpRefer, path, err)
+		return nil, fmt.Errorf("in a %s expression of %q: %w", compexpr.OpRefer, path, err)
 	}
 	t.byPath[path] = g
 	return g, nil
@@ -149,13 +149,13 @@ func (t *treeBuilder) process(path string, twins map[string]string) (*process, e
 
 // visible are the channels of the processes of expr that no hiding of it
 // hides, each once: those its environment takes part in.
-func (t *treeBuilder) visible(expr csdf.Expr) []string {
+func (t *treeBuilder) visible(expr compexpr.Expr) []string {
 	switch e := expr.(type) {
-	case *csdf.ReferExpr:
+	case *compexpr.ReferExpr:
 		return t.refers[e].channels()
-	case *csdf.HideExpr:
+	case *compexpr.HideExpr:
 		return slices.DeleteFunc(t.visible(e.Proc), func(c string) bool { return slices.Contains(e.Channels, c) })
-	case *csdf.InterfaceParallelExpr:
+	case *compexpr.InterfaceParallelExpr:
 		var out []string
 		for _, p := range e.Procs {
 			for _, c := range t.visible(p) {
@@ -196,11 +196,11 @@ func Start%[1]s() *Party {
 // those of its type, as ValuesOf<Type> gives them; a field of a type whose
 // values the program is not given is refused. A field is sure to be fixed
 // when a party that takes part in every event on the channel
-// (csdf.EveryEvent) sends it on every edge of it.
-func domains(h *csdf.HideExpr, parties []*process, refers map[*csdf.ReferExpr]*process) ([]string, error) {
+// (compexpr.EveryEvent) sends it on every edge of it.
+func domains(h *compexpr.HideExpr, parties []*process, refers map[*compexpr.ReferExpr]*process) ([]string, error) {
 	var out []string
 	for _, c := range h.Channels {
-		every, _ := csdf.EveryEvent(h.Proc, c, func(r *csdf.ReferExpr) bool { return refers[r].uses(c) })
+		every, _ := compexpr.EveryEvent(h.Proc, c, func(r *compexpr.ReferExpr) bool { return refers[r].uses(c) })
 		// Composition refuses a channel its diagrams declare apart, so
 		// one declaration of it is that of every party.
 		var fields []types.Type
@@ -210,7 +210,7 @@ func domains(h *csdf.HideExpr, parties []*process, refers map[*csdf.ReferExpr]*p
 			}
 		}
 		for k, t := range fields {
-			if slices.ContainsFunc(every, func(r *csdf.ReferExpr) bool { return sends(refers[r], c, k) }) {
+			if slices.ContainsFunc(every, func(r *compexpr.ReferExpr) bool { return sends(refers[r], c, k) }) {
 				continue
 			}
 			if t.IsAny() || t.IsMap() {

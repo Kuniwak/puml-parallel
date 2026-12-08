@@ -1,4 +1,9 @@
-package csdf
+// Package cst is the concrete syntax tree of a CSDF diagram (docs/SYNTAX.md,
+// docs/PROMOTION.md): what csdf.Parse reads, every element of the source in
+// the order it is written, each with the position it starts at, and nothing
+// of its meaning. A plain diagram and a global one read alike; csdf.Plain is
+// the plain diagram a tree says. Whitespace is not kept.
+package cst
 
 import (
 	"encoding/json"
@@ -6,12 +11,6 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 )
-
-// The concrete syntax tree of a diagram (docs/SYNTAX.md, docs/PROMOTION.md):
-// what Parse reads, every element of the source in the order it is written,
-// each with the position it starts at, and nothing of its meaning. A plain
-// diagram and a global one read alike; Plain is the plain diagram a tree
-// says. Whitespace is not kept.
 
 // SyntaxTreeKind and SyntaxTreeVersion name the JSON of a SyntaxTree,
 // apart from core.DiagramDoc's. Version 5 added the name_pos and end_line
@@ -59,7 +58,7 @@ type CommentSyntax struct {
 }
 
 // PragmaSyntax is a line of PlantUML's preprocessor, "!name arg", such as
-// !include, whose Arg is the path as written, or !define. Parse does not
+// !include, whose Arg is the path as written, or !define. csdf.Parse does not
 // resolve it; an !include resolved (coreio.ResolveIncludes) holds in Tree
 // the tree of the file it names, nil until then; no other pragma holds one.
 type PragmaSyntax struct {
@@ -105,21 +104,22 @@ type Directive struct {
 	BodyCol        int
 }
 
-func (d Directive) directiveOf() Directive { return d }
+// DirectiveOf is d: a directive element answers it by embedding Directive.
+func (d Directive) DirectiveOf() Directive { return d }
 
-// directiveElement is a directive of one representation.
-type directiveElement interface {
+// DirectiveElement is a directive of one representation.
+type DirectiveElement interface {
 	Element
-	directiveOf() Directive
-	// marker is the marker that opens the directive's line.
-	marker() string
+	DirectiveOf() Directive
+	// Marker is the marker that opens the directive's line.
+	Marker() string
 }
 
-func (*PostModeSyntax) marker() string  { return postModeMarker }
-func (*LanguageSyntax) marker() string  { return languageMarker }
-func (*InputsSyntax) marker() string    { return inputsMarker }
-func (*UnchangedSyntax) marker() string { return unchangedMarker }
-func (*CopiesSyntax) marker() string    { return copiesMarker }
+func (*PostModeSyntax) Marker() string  { return PostModeMarker }
+func (*LanguageSyntax) Marker() string  { return LanguageMarker }
+func (*InputsSyntax) Marker() string    { return InputsMarker }
+func (*UnchangedSyntax) Marker() string { return UnchangedMarker }
+func (*CopiesSyntax) Marker() string    { return CopiesMarker }
 
 // UnchangedSyntax is a CSDF-HINT-UNCHANGED line: Text, its body as written,
 // "<function> = <variable>, …" (docs/NEXT_STATE_FUNCTIONS.md).

@@ -7,6 +7,7 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/cst"
 )
 
 // Source is the source of a diagram as the page shows it beside the
@@ -59,7 +60,7 @@ func SourceOf(path, source string, includes map[string]string, d *core.Diagram) 
 		sf := SourceFile{Path: file, Text: text, Map: familyOf(d, blocks, file), States: map[string][]int{}}
 		statesOf(local.Body, sf.States, func(string, string) {})
 		for _, e := range local.Body {
-			if edge, ok := e.(*csdf.EdgeSyntax); ok {
+			if edge, ok := e.(*cst.EdgeSyntax); ok {
 				sf.Edges = append(sf.Edges, edge.Line)
 			}
 		}
@@ -71,21 +72,21 @@ func SourceOf(path, source string, includes map[string]string, d *core.Diagram) 
 // statesOf puts into lines the lines of the states body writes and of their
 // variables, those in state blocks too, and tells include of every file a
 // <<promote>> block includes, with the block's ID.
-func statesOf(body []csdf.Element, lines map[string][]int, include func(block, file string)) {
+func statesOf(body []cst.Element, lines map[string][]int, include func(block, file string)) {
 	for _, e := range body {
 		switch e := e.(type) {
-		case *csdf.StateSyntax:
+		case *cst.StateSyntax:
 			lines[e.ID] = append(lines[e.ID], e.Line)
 			if e.Stereotype == "promote" {
 				for _, inner := range e.Body {
-					if p, ok := inner.(*csdf.PragmaSyntax); ok && p.Name == "include" {
+					if p, ok := inner.(*cst.PragmaSyntax); ok && p.Name == "include" {
 						include(e.ID, p.Arg)
 					}
 				}
 				continue
 			}
 			statesOf(e.Body, lines, include)
-		case *csdf.StateVarSyntax:
+		case *cst.StateVarSyntax:
 			lines[e.State] = append(lines[e.State], e.Line)
 		}
 	}

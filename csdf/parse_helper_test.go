@@ -1,6 +1,10 @@
 package csdf
 
-import "fmt"
+import (
+	"fmt"
+
+	"github.com/Kuniwak/puml-parallel/v14/csdf/cst"
+)
 
 // parseAccepting reads content as a plain diagram: its syntax tree, then
 // the plain diagram the tree says. Its clauses are left to the clause
@@ -34,7 +38,7 @@ func newParser(input string) plainParser {
 }
 
 // textOf is the text of the clause c, "" when it is not written.
-func textOf(c *ClauseSyntax) Predicate {
+func textOf(c *cst.ClauseSyntax) Predicate {
 	if c == nil {
 		return ""
 	}

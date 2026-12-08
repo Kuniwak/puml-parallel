@@ -4,9 +4,9 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/Kuniwak/puml-parallel/v14/csdf"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/cst"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/rendering"
 )
 
@@ -27,8 +27,8 @@ type Input struct {
 }
 
 // Disable is a CSDF-LINT-DISABLE line bound to the edge it disables a
-// rule on (csdf.LintDisable).
-type Disable = csdf.LintDisable
+// rule on (cst.LintDisable).
+type Disable = cst.LintDisable
 
 // NewInput reads .puml text or .png bytes (the embedded PlantUML source is
 // extracted from PNG inputs) as one lint input, its clauses as formulas
@@ -50,12 +50,12 @@ func NewInput(file string, content []byte, lift coreio.Lift) (*Input, error) {
 // lowered as formulas (coreio.LowerAccepting) by lift: a tree that does not
 // lower is an input whose ParseErr says why, and a malformed
 // CSDF-LINT-DISABLE line is refused as NewInput refuses it.
-func NewInputFrom(file string, tree *csdf.SyntaxTree, lift coreio.Lift) (*Input, error) {
+func NewInputFrom(file string, tree *cst.SyntaxTree, lift coreio.Lift) (*Input, error) {
 	d, err := coreio.LowerAccepting(tree, lift, core.AllPostModes)
 	if err != nil {
 		return &Input{File: file, ParseErr: fmt.Errorf("lint.NewInputFrom: %w", err)}, nil
 	}
-	in := &Input{File: file, Diagram: d, disables: csdf.LintDisables(tree)}
+	in := &Input{File: file, Diagram: d, disables: cst.LintDisables(tree)}
 	if err := checkDisables(in); err != nil {
 		return nil, err
 	}

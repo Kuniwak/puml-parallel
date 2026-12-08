@@ -9,7 +9,6 @@ package decorate
 
 import (
 	"fmt"
-	"github.com/Kuniwak/puml-parallel/v14/puml/creole"
 	"maps"
 	"regexp"
 	"slices"
@@ -20,6 +19,8 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/cst"
+	"github.com/Kuniwak/puml-parallel/v14/puml/creole"
 )
 
 // Words are the words a decorated label is written with.
@@ -75,9 +76,9 @@ const (
 // variables kept are read from its post, and every other conjunct of its
 // clauses is drawn on a line of its own as spell writes it back, as the
 // diagram spells it (Display).
-func Decorate(source string, tree *csdf.SyntaxTree, d *core.Diagram, w Words, spell core.Spell) (string, error) {
+func Decorate(source string, tree *cst.SyntaxTree, d *core.Diagram, w Words, spell core.Spell) (string, error) {
 	lines := strings.Split(source, "\n")
-	starts, edges := labelsOf[*csdf.StartEdgeSyntax](tree), labelsOf[*csdf.EdgeSyntax](tree)
+	starts, edges := labelsOf[*cst.StartEdgeSyntax](tree), labelsOf[*cst.EdgeSyntax](tree)
 	relabel := func(labels map[int]*csdf.Span, what string, line int, label string, err error) error {
 		if err != nil {
 			return fmt.Errorf("decorate.Decorate: line %d: %w", line, err)
@@ -109,7 +110,7 @@ func Decorate(source string, tree *csdf.SyntaxTree, d *core.Diagram, w Words, sp
 			return "", err
 		}
 	}
-	for _, v := range csdf.ElementsOf[*csdf.StateVarSyntax](tree.Body) {
+	for _, v := range cst.ElementsOf[*cst.StateVarSyntax](tree.Body) {
 		span, _ := csdf.SpanOf(v)
 		if err := rewrite(lines, span, declared(v.Name, v.Type)); err != nil {
 			return "", err
@@ -133,9 +134,9 @@ func rewrite(lines []string, span *csdf.Span, label string) error {
 // labelsOf are the spans of what the elements of tree of the kind E write,
 // for Decorate to write again, by the line each element begins on, those in
 // state blocks too; nil for an element that writes no label (csdf.SpanOf).
-func labelsOf[E csdf.Element](tree *csdf.SyntaxTree) map[int]*csdf.Span {
+func labelsOf[E cst.Element](tree *cst.SyntaxTree) map[int]*csdf.Span {
 	out := map[int]*csdf.Span{}
-	for _, el := range csdf.ElementsOf[E](tree.Body) {
+	for _, el := range cst.ElementsOf[E](tree.Body) {
 		span, _ := csdf.SpanOf(el)
 		out[el.Position().Line] = span
 	}

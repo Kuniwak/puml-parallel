@@ -8,20 +8,21 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/cst"
 	"github.com/Kuniwak/puml-parallel/v14/internal/step2test"
 	"github.com/Kuniwak/puml-parallel/v14/usererr"
 )
 
 // includeAt is the !include reached from es by indexes, each the place of
 // an element in a body, the body of a state, or the included tree's body.
-func includeAt(t *testing.T, es []csdf.Element, at ...int) *csdf.PragmaSyntax {
+func includeAt(t *testing.T, es []cst.Element, at ...int) *cst.PragmaSyntax {
 	t.Helper()
-	var p *csdf.PragmaSyntax
+	var p *cst.PragmaSyntax
 	for _, i := range at {
 		switch e := es[i].(type) {
-		case *csdf.StateSyntax:
+		case *cst.StateSyntax:
 			es = e.Body
-		case *csdf.PragmaSyntax:
+		case *cst.PragmaSyntax:
 			p = e
 			if e.Tree != nil {
 				es = e.Tree.Body
@@ -164,7 +165,7 @@ func TestResolveIncludesLeavesTheTreeGivenAsItIs(t *testing.T) {
 	}
 
 	// Assert
-	if tree.Body[0].(*csdf.PragmaSyntax).Tree != nil {
+	if tree.Body[0].(*cst.PragmaSyntax).Tree != nil {
 		t.Error("want the tree given left as it was")
 	}
 }

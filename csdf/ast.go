@@ -5,6 +5,7 @@ import (
 	"slices"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/cst"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/types"
 )
 
@@ -169,18 +170,18 @@ func SortedStates(m map[StateID]State) []StateWithID {
 // StartEdge, Edge and EndEdge hold their clauses as syntax trees, nil for a
 // clause not written; lowering turns them into formulas.
 type StartEdge struct {
-	Dst  StateID       `json:"dst"`
-	Post *ClauseSyntax `json:"post"`
-	Line int           `json:"line"` // 1-based source line of the start edge.
+	Dst  StateID           `json:"dst"`
+	Post *cst.ClauseSyntax `json:"post"`
+	Line int               `json:"line"` // 1-based source line of the start edge.
 }
 
 type Edge struct {
-	Src   StateID       `json:"src"`
-	Dst   StateID       `json:"dst"`
-	Event Event         `json:"event"`
-	Guard *ClauseSyntax `json:"guard"`
-	Post  *ClauseSyntax `json:"post"`
-	Line  int           `json:"line"` // 1-based source line of the transition.
+	Src   StateID           `json:"src"`
+	Dst   StateID           `json:"dst"`
+	Event Event             `json:"event"`
+	Guard *cst.ClauseSyntax `json:"guard"`
+	Post  *cst.ClauseSyntax `json:"post"`
+	Line  int               `json:"line"` // 1-based source line of the transition.
 }
 
 // Source is the state e leaves (core.SourceOf).

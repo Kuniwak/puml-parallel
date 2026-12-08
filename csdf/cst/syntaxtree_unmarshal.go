@@ -1,4 +1,4 @@
-package csdf
+package cst
 
 import (
 	"encoding/json"
@@ -23,14 +23,14 @@ func UnmarshalSyntaxTree(bs []byte) (*SyntaxTree, error) {
 		Body    []json.RawMessage `json:"body"`
 	}
 	if err := json.Unmarshal(bs, &raw); err != nil {
-		return nil, fmt.Errorf("csdf.UnmarshalSyntaxTree: %w", err)
+		return nil, fmt.Errorf("cst.UnmarshalSyntaxTree: %w", err)
 	}
 	if raw.Kind != SyntaxTreeKind || raw.Version != SyntaxTreeVersion {
-		return nil, fmt.Errorf("csdf.UnmarshalSyntaxTree: want kind %q version %d, got kind %q version %d", SyntaxTreeKind, SyntaxTreeVersion, raw.Kind, raw.Version)
+		return nil, fmt.Errorf("cst.UnmarshalSyntaxTree: want kind %q version %d, got kind %q version %d", SyntaxTreeKind, SyntaxTreeVersion, raw.Kind, raw.Version)
 	}
 	body, err := elementsOf(raw.Body)
 	if err != nil {
-		return nil, fmt.Errorf("csdf.UnmarshalSyntaxTree: %w", err)
+		return nil, fmt.Errorf("cst.UnmarshalSyntaxTree: %w", err)
 	}
 	return &SyntaxTree{Pos: Pos{raw.Line, raw.Col}, Path: raw.Path, Name: raw.Name, Body: body}, nil
 }

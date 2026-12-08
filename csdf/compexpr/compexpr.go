@@ -1,9 +1,13 @@
-package csdf
+// Package compexpr is the composition expressions of a composition tree
+// (docs/COMPOSITION_TREE.md): REFER, HIDE and INTERFACE_PARALLEL, read from
+// their JSON.
+package compexpr
 
 import (
 	"encoding/json"
 	"fmt"
-	"path/filepath"
+
+	"github.com/Kuniwak/puml-parallel/v14/csdf"
 )
 
 // Op is the tag distinguishing the process expressions of a composition tree.
@@ -53,7 +57,7 @@ func (e *InterfaceParallelExpr) isExpr() {}
 func ParseExpr(bs []byte) (Expr, error) {
 	var raw json.RawMessage
 	if err := json.Unmarshal(bs, &raw); err != nil {
-		return nil, fmt.Errorf("csdf.ParseExpr: %w", err)
+		return nil, fmt.Errorf("compexpr.ParseExpr: %w", err)
 	}
 	return parseExpr(raw)
 }
@@ -90,7 +94,7 @@ func parseExpr(raw json.RawMessage) (Expr, error) {
 			return nil, fmt.Errorf("in the proc of a %s expression: %w", OpHide, err)
 		}
 		for _, c := range e.Channels {
-			if _, err := ParseChannel(c); err != nil {
+			if _, err := csdf.ParseChannel(c); err != nil {
 				return nil, fmt.Errorf("in the channels of a %s expression: %w", OpHide, err)
 			}
 		}
@@ -108,7 +112,7 @@ func parseExpr(raw json.RawMessage) (Expr, error) {
 			return nil, fmt.Errorf("an %s expression requires at least one proc", OpInterfaceParallel)
 		}
 		for _, c := range e.Sync {
-			if _, err := ParseChannel(c); err != nil {
+			if _, err := csdf.ParseChannel(c); err != nil {
 				return nil, fmt.Errorf("in the sync of an %s expression: %w", OpInterfaceParallel, err)
 			}
 		}
@@ -125,22 +129,4 @@ func parseExpr(raw json.RawMessage) (Expr, error) {
 	default:
 		return nil, fmt.Errorf("unknown op: %q", tagged.Op)
 	}
-}
-
-// BaseDirOf returns the directory the relative paths of REFER expressions are
-// resolved against for a composition tree stored at treePath: the directory
-// holding the tree. An empty treePath means the tree has no location of its own
-// (it was read from standard input), whose base is the current directory.
-func BaseDirOf(treePath string) string {
-	if treePath == "" {
-		return "."
-	}
-	return filepath.Dir(treePath)
-}
-
-// BaseDirOfTree returns the directory the relative paths of the !include
-// lines of tree are resolved against, by BaseDirOf's rule: the directory of
-// the file it was parsed from, the current directory when it has no path.
-func BaseDirOfTree(tree *SyntaxTree) string {
-	return BaseDirOf(tree.Path)
 }

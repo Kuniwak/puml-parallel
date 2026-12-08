@@ -4,6 +4,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Kuniwak/puml-parallel/v14/csdf/cst"
 	"github.com/google/go-cmp/cmp"
 )
 
@@ -66,11 +67,11 @@ func TestALanguageLineCrossesTheSyntaxTreeJSON(t *testing.T) {
 	}
 
 	// Execute
-	data, err := MarshalSyntaxTree(tree)
+	data, err := cst.MarshalSyntaxTree(tree)
 	if err != nil {
 		t.Fatal(err)
 	}
-	back, err := UnmarshalSyntaxTree(data)
+	back, err := cst.UnmarshalSyntaxTree(data)
 
 	// Assert
 	if err != nil {

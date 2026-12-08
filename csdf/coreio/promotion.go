@@ -9,6 +9,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/cst"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/ident"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/pumlline"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/types"
@@ -49,7 +50,7 @@ func ReadPromotion(source string, include Include) (core.Promotion, error) {
 // as authored, each clause's markers, of the global diagram and of its local
 // diagrams, read by lift (docs/NO_BUILTIN_SYNTAX.md); a clause of the global
 // diagram is of the language the global diagram records.
-func ReadPromotionTree(tree *csdf.SyntaxTree, lift Lift) (core.Promotion, error) {
+func ReadPromotionTree(tree *cst.SyntaxTree, lift Lift) (core.Promotion, error) {
 	r, err := readPromotion(tree, lowerIncluded(lift), lift)
 	if err != nil {
 		return core.Promotion{}, fmt.Errorf("coreio.ReadPromotionTree: %w", err)
@@ -60,7 +61,7 @@ func ReadPromotionTree(tree *csdf.SyntaxTree, lift Lift) (core.Promotion, error)
 // readPromotion reads tree as ReadPromotionTree does, each local diagram
 // read by local and each clause's markers by lift, the reader kept for
 // what it saw as written.
-func readPromotion(tree *csdf.SyntaxTree, local localDiagram, lift Lift) (*promotionReader, error) {
+func readPromotion(tree *cst.SyntaxTree, local localDiagram, lift Lift) (*promotionReader, error) {
 	r := &promotionReader{local: local, lift: lift, recorded: RecordedLanguage(tree), holds: map[string]map[string]bool{}, moves: map[string]map[string]bool{}, declared: map[string][]string{}, types: map[string]types.Type{}, aliases: map[string]map[string]string{}, includes: map[string]string{}, includeIn: map[string]string{}}
 	r.p.Name = tree.Name
 	if err := r.body(tree.Body); err != nil {
@@ -74,9 +75,9 @@ func readPromotion(tree *csdf.SyntaxTree, local localDiagram, lift Lift) (*promo
 
 // RecordedLanguage is the language the CSDF-LANGUAGE line of tree's body
 // records, nil for none.
-func RecordedLanguage(tree *csdf.SyntaxTree) *core.Language {
+func RecordedLanguage(tree *cst.SyntaxTree) *core.Language {
 	for _, e := range tree.Body {
-		if l, ok := e.(*csdf.LanguageSyntax); ok {
+		if l, ok := e.(*cst.LanguageSyntax); ok {
 			return &core.Language{Name: l.Name, Version: l.Version}
 		}
 	}
@@ -91,13 +92,13 @@ func (r *promotionReader) formula() formulaOf {
 
 // localDiagram reads the local diagram the !include p of a <<promote>>
 // block names; the Diagram it returns is nil when it reads none.
-type localDiagram func(p *csdf.PragmaSyntax) (*core.Diagram, error)
+type localDiagram func(p *cst.PragmaSyntax) (*core.Diagram, error)
 
 // lowerIncluded reads the local diagram of the tree p's resolved !include
 // holds, read as authored, its markers read by lift; an unresolved
 // !include is refused.
 func lowerIncluded(lift Lift) localDiagram {
-	return func(p *csdf.PragmaSyntax) (*core.Diagram, error) {
+	return func(p *cst.PragmaSyntax) (*core.Diagram, error) {
 		if p.Tree == nil {
 			return nil, UnresolvedInclude(pumlline.Unquote(p.Arg))
 		}
@@ -110,7 +111,7 @@ func lowerIncluded(lift Lift) localDiagram {
 }
 
 // leaveUnread reads no local diagram, for a promotion read as written.
-func leaveUnread(*csdf.PragmaSyntax) (*core.Diagram, error) { return nil, nil }
+func leaveUnread(*cst.PragmaSyntax) (*core.Diagram, error) { return nil, nil }
 
 // Include reads the file an !include names, by the path written: its
 // source, and the path of the file read.
@@ -124,7 +125,7 @@ type promotionReader struct {
 	start    string
 	family   *core.Family               // the <<promote>> block being read
 	depth    int                        // how many blocks are open
-	curNote  *csdf.NoteSyntax           // the note being read
+	curNote  *cst.NoteSyntax            // the note being read
 	holds    map[string]map[string]bool // the maps each mode declares or has a block for
 	moves    map[string]map[string]bool // the maps each mode has a block for
 	declared map[string][]string        // the variables each mode declares, in order
@@ -149,7 +150,7 @@ type promotionReader struct {
 
 // body reads the elements of a body, each refusal naming the line of its
 // element.
-func (r *promotionReader) body(es []csdf.Element) error {
+func (r *promotionReader) body(es []cst.Element) error {
 	for _, e := range es {
 		r.lineNo = e.Position().Line
 		if err := r.element(e); err != nil {
@@ -163,42 +164,42 @@ func (r *promotionReader) body(es []csdf.Element) error {
 	return nil
 }
 
-func (r *promotionReader) element(e csdf.Element) error {
+func (r *promotionReader) element(e cst.Element) error {
 	switch e := e.(type) {
-	case *csdf.CommentSyntax, *csdf.IgnoreSyntax, *csdf.ObserveSyntax, *csdf.UnchangedSyntax, *csdf.CopiesSyntax, *csdf.LintDisableSyntax:
+	case *cst.CommentSyntax, *cst.IgnoreSyntax, *cst.ObserveSyntax, *cst.UnchangedSyntax, *cst.CopiesSyntax, *cst.LintDisableSyntax:
 		return nil
-	case *csdf.InputsSyntax:
+	case *cst.InputsSyntax:
 		return r.inputs(e)
-	case *csdf.PostModeSyntax:
+	case *cst.PostModeSyntax:
 		return fmt.Errorf("a CSDF-POST-MODE line of a global diagram is not supported yet")
-	case *csdf.LanguageSyntax:
+	case *cst.LanguageSyntax:
 		if r.languageLine != 0 {
 			return fmt.Errorf("the diagram records its language at line %d already", r.languageLine)
 		}
 		r.languageLine = e.Line
 		return r.language(&core.Language{Name: e.Name, Version: e.Version}, "the global diagram")
-	case *csdf.PragmaSyntax:
+	case *cst.PragmaSyntax:
 		return r.pragma(e)
-	case *csdf.StateSyntax:
+	case *cst.StateSyntax:
 		return r.state(e)
-	case *csdf.StateVarSyntax:
+	case *cst.StateVarSyntax:
 		if r.depth == 1 && e.State == r.mode() || r.depth == 0 && r.holds[e.State] != nil {
 			return r.variable(e)
 		}
 		return fmt.Errorf("unexpected %s : %s", e.State, e.Name)
-	case *csdf.StartEdgeSyntax:
+	case *cst.StartEdgeSyntax:
 		if r.depth == 0 {
 			return r.startEdge(e)
 		}
-	case *csdf.EdgeSyntax:
+	case *cst.EdgeSyntax:
 		if r.depth == 0 {
 			return r.edge(e)
 		}
-	case *csdf.EndEdgeSyntax:
+	case *cst.EndEdgeSyntax:
 		if r.depth == 0 {
 			return fmt.Errorf("%s --> %s: a global end edge %s", e.Src, core.Pseudo, notYetEnd)
 		}
-	case *csdf.NoteSyntax:
+	case *cst.NoteSyntax:
 		if r.depth < 2 {
 			return r.note(e)
 		}
@@ -207,15 +208,15 @@ func (r *promotionReader) element(e csdf.Element) error {
 }
 
 // elementName names e in a refusal.
-func elementName(e csdf.Element) string {
+func elementName(e cst.Element) string {
 	switch e := e.(type) {
-	case *csdf.StartEdgeSyntax:
+	case *cst.StartEdgeSyntax:
 		return core.Pseudo + " --> " + e.Dst
-	case *csdf.EdgeSyntax:
+	case *cst.EdgeSyntax:
 		return e.Src + " --> " + e.Dst
-	case *csdf.EndEdgeSyntax:
+	case *cst.EndEdgeSyntax:
 		return e.Src + " --> " + core.Pseudo
-	case *csdf.NoteSyntax:
+	case *cst.NoteSyntax:
 		return "note"
 	}
 	return "element"
@@ -223,7 +224,7 @@ func elementName(e csdf.Element) string {
 
 // pragma reads a line of PlantUML's preprocessor: the !include of a
 // <<promote>> block, or another for the picture.
-func (r *promotionReader) pragma(p *csdf.PragmaSyntax) error {
+func (r *promotionReader) pragma(p *cst.PragmaSyntax) error {
 	switch {
 	case p.Name == "include":
 		return r.includeLine(p)
@@ -235,7 +236,7 @@ func (r *promotionReader) pragma(p *csdf.PragmaSyntax) error {
 
 // inputs reads a CSDF-INPUTS line of the global diagram; a second line for
 // one channel is refused.
-func (r *promotionReader) inputs(in *csdf.InputsSyntax) error {
+func (r *promotionReader) inputs(in *cst.InputsSyntax) error {
 	for _, prev := range r.p.Inputs {
 		if prev.Channel == in.Channel {
 			return fmt.Errorf("the CSDF-INPUTS of %s at line %d: the channel %s has one at line %d already", in.Channel, in.Line, in.Channel, prev.Line)
@@ -247,7 +248,7 @@ func (r *promotionReader) inputs(in *csdf.InputsSyntax) error {
 
 // state reads a state: a mode, plain or composite, or a <<promote>> block
 // of the mode being read.
-func (r *promotionReader) state(s *csdf.StateSyntax) error {
+func (r *promotionReader) state(s *cst.StateSyntax) error {
 	switch {
 	case s.Stereotype == "promote" && r.depth == 1:
 		if err := r.block(s.Label, s.ID, s.Composite); err != nil {
@@ -282,7 +283,7 @@ func (r *promotionReader) state(s *csdf.StateSyntax) error {
 }
 
 // variable reads a variable a mode declares.
-func (r *promotionReader) variable(v *csdf.StateVarSyntax) error {
+func (r *promotionReader) variable(v *cst.StateVarSyntax) error {
 	mode := v.State
 	if err := ident.CheckAll(v.Name); err != nil {
 		return err
@@ -298,7 +299,7 @@ func (r *promotionReader) variable(v *csdf.StateVarSyntax) error {
 }
 
 // startEdge reads the start edge into a mode.
-func (r *promotionReader) startEdge(e *csdf.StartEdgeSyntax) error {
+func (r *promotionReader) startEdge(e *cst.StartEdgeSyntax) error {
 	if e.Post() != nil {
 		// Every map starts empty; Promote drops it with a warning.
 		g, err := r.formula()(e.Post().Syntax, core.RolePost)
@@ -324,7 +325,7 @@ func (r *promotionReader) declare(mode, v, typ string) error {
 	return core.DeclareType(r.types, v, t)
 }
 
-func (r *promotionReader) includeLine(p *csdf.PragmaSyntax) error {
+func (r *promotionReader) includeLine(p *cst.PragmaSyntax) error {
 	if r.depth != 2 || r.includes[r.family.Map] != "" {
 		return fmt.Errorf("an !include belongs in a <<promote>> block, once")
 	}
@@ -359,17 +360,17 @@ func (r *promotionReader) language(l *core.Language, what string) error {
 // note reads a note. Its first line decides what the note is
 // (docs/PROMOTION.md): a directive, a note of channel declarations, or a
 // note for the picture.
-func (r *promotionReader) note(n *csdf.NoteSyntax) error {
+func (r *promotionReader) note(n *cst.NoteSyntax) error {
 	r.curNote = n
 	lines := n.Content()
 	if len(lines) == 0 {
 		return nil
 	}
 	switch lines[0].(type) {
-	case *csdf.ProseSyntax:
+	case *cst.ProseSyntax:
 		return nil // for the picture
-	case *csdf.ChannelSyntax:
-		if r.curNote.Kind() != csdf.NoteNamed {
+	case *cst.ChannelSyntax:
+		if r.curNote.Kind() != cst.NoteNamed {
 			return fmt.Errorf("a note of channel declarations must float: the channels are of the whole system")
 		}
 		for _, l := range lines {
@@ -383,8 +384,8 @@ func (r *promotionReader) note(n *csdf.NoteSyntax) error {
 		return err
 	}
 	for _, l := range lines[1:] {
-		if _, ok := l.(*csdf.ProseSyntax); !ok {
-			return r.noteLine(l, func(csdf.Element) error {
+		if _, ok := l.(*cst.ProseSyntax); !ok {
+			return r.noteLine(l, func(cst.Element) error {
 				return fmt.Errorf("this note holds a second directive; write one note per directive")
 			})
 		}
@@ -393,7 +394,7 @@ func (r *promotionReader) note(n *csdf.NoteSyntax) error {
 }
 
 // noteLine reads l, a line of a note, by read, a refusal naming its line.
-func (r *promotionReader) noteLine(l csdf.Element, read func(csdf.Element) error) error {
+func (r *promotionReader) noteLine(l cst.Element, read func(cst.Element) error) error {
 	r.lineNo = l.Position().Line
 	if err := read(l); err != nil {
 		return located{fmt.Errorf("line %d: %w", r.lineNo, err)}
@@ -402,17 +403,17 @@ func (r *promotionReader) noteLine(l csdf.Element, read func(csdf.Element) error
 }
 
 // directive reads the directive a note opens with.
-func (r *promotionReader) directive(l csdf.Element) error {
+func (r *promotionReader) directive(l cst.Element) error {
 	switch l := l.(type) {
-	case *csdf.ConstrainSyntax:
+	case *cst.ConstrainSyntax:
 		return r.constrain(l)
-	case *csdf.AssumeSyntax:
-		if r.curNote.Kind() != csdf.NoteNamed {
+	case *cst.AssumeSyntax:
+		if r.curNote.Kind() != cst.NoteNamed {
 			return fmt.Errorf("an assume note must float: an assumption is about the whole system")
 		}
 		r.p.Assumes = append(r.p.Assumes, core.Assumption{ID: r.curNote.ID, Text: l.Text()})
 		return nil
-	case *csdf.SyncSyntax:
+	case *cst.SyncSyntax:
 		return r.sync(l)
 	}
 	return fmt.Errorf("a note holds one directive: sync, constrain or assume")
@@ -420,8 +421,8 @@ func (r *promotionReader) directive(l csdf.Element) error {
 
 // channelLine reads a line of a note of channel declarations: the
 // channels of the hand-written edges.
-func (r *promotionReader) channelLine(l csdf.Element) error {
-	c, ok := l.(*csdf.ChannelSyntax)
+func (r *promotionReader) channelLine(l cst.Element) error {
+	c, ok := l.(*cst.ChannelSyntax)
 	if !ok {
 		return fmt.Errorf("%s in a note of channel declarations, which holds only channel <name> : <type>.<type>", lineText(l))
 	}
@@ -440,8 +441,8 @@ func (r *promotionReader) channelLine(l csdf.Element) error {
 }
 
 // lineText names a line of a note in a refusal.
-func lineText(l csdf.Element) string {
-	if p, ok := l.(*csdf.ProseSyntax); ok {
+func lineText(l cst.Element) string {
+	if p, ok := l.(*cst.ProseSyntax); ok {
 		return fmt.Sprintf("%q", p.Text)
 	}
 	return "a directive"
@@ -449,14 +450,14 @@ func lineText(l csdf.Element) string {
 
 // guardOf is the formula of a guard of the global diagram, true when it
 // is not written.
-func (r *promotionReader) guardOf(g *csdf.ClauseSyntax) (clause.And, error) {
+func (r *promotionReader) guardOf(g *cst.ClauseSyntax) (clause.And, error) {
 	if g == nil {
 		return clause.And{}, nil
 	}
 	return r.formula()(g.Syntax, core.RoleGuard)
 }
 
-func (r *promotionReader) sync(d *csdf.SyncSyntax) error {
+func (r *promotionReader) sync(d *cst.SyncSyntax) error {
 	event := d.Event
 	if err := ident.CheckAll(event); err != nil {
 		return fmt.Errorf("sync %s: %w", event, err)
@@ -491,7 +492,7 @@ func (r *promotionReader) sync(d *csdf.SyncSyntax) error {
 }
 
 // constrain reads `constrain EVENT ; guard` (docs/PROMOTION.md).
-func (r *promotionReader) constrain(c *csdf.ConstrainSyntax) error {
+func (r *promotionReader) constrain(c *cst.ConstrainSyntax) error {
 	head := c.Event.Text
 	if c.Guard() == nil {
 		return fmt.Errorf("constrain %s: expected `constrain EVENT ; guard`", head)
@@ -503,13 +504,13 @@ func (r *promotionReader) constrain(c *csdf.ConstrainSyntax) error {
 	if err != nil {
 		return fmt.Errorf("constrain %s: %w", head, err)
 	}
-	r.p.Constrains = append(r.p.Constrains, core.Constrain{Event: eventOf(csdf.PlainEdge(&csdf.EdgeSyntax{Event: c.Event}).Event), Guard: g})
+	r.p.Constrains = append(r.p.Constrains, core.Constrain{Event: eventOf(csdf.PlainEdge(&cst.EdgeSyntax{Event: c.Event}).Event), Guard: g})
 	r.constrainIDs = append(r.constrainIDs, r.curNote.ID)
 	return nil
 }
 
 // edge reads a hand-written edge between modes.
-func (r *promotionReader) edge(s *csdf.EdgeSyntax) error {
+func (r *promotionReader) edge(s *cst.EdgeSyntax) error {
 	e, err := edgeOf(csdf.PlainEdge(s), r.formula())
 	if err != nil {
 		return located{fmt.Errorf("%s --> %s: %w", s.Src, s.Dst, err)}

@@ -3,6 +3,7 @@ package coreio
 import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/cst"
 )
 
 // ReadTreeDiagram is the diagram tree writes, its clauses read lifted by
@@ -10,7 +11,7 @@ import (
 // accept (LowerAccepting), a global one (docs/PROMOTION.md) with each
 // !include read by include, as the edges it writes itself, its start
 // edge's line among them (ReadPromotionTree).
-func ReadTreeDiagram(tree *csdf.SyntaxTree, include Include, lift Lift, accept core.PostModes) (*core.Diagram, error) {
+func ReadTreeDiagram(tree *cst.SyntaxTree, include Include, lift Lift, accept core.PostModes) (*core.Diagram, error) {
 	if !csdf.HoldsDirectives(tree.Body) {
 		return LowerAccepting(tree, lift, accept)
 	}

@@ -663,7 +663,7 @@ promotion for when it refuses it in a global diagram (`isGlobalSyntax` in
 The Syntax Tree as JSON
 -----------------------
 `csdfparse` prints the concrete syntax tree of a diagram, plain or global
-(`csdf.Parse`, `csdf.SyntaxTree`), as one JSON object. It says what is
+(`csdf.Parse`, `cst.SyntaxTree`), as one JSON object. It says what is
 written and nothing of what it means: no directive is expanded, no
 `!include` resolved (`csdfcstinclude` resolves them, and prints such a tree
 again), and no clause turned into a formula. Every element of

@@ -4,6 +4,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Kuniwak/puml-parallel/v14/csdf/cst"
 	"github.com/google/go-cmp/cmp"
 )
 
@@ -12,53 +13,53 @@ const twoRepresentations = "@startuml\n' CSDF-REPRESENTATIONS ja python\nstate \
 func TestParseReadsTheSegmentsOfALabel(t *testing.T) {
 	tests := map[string]struct {
 		edge string
-		want []SegmentSyntax
+		want []cst.SegmentSyntax
 	}{
 		"an edge": {
 			edge: "s --> s : put?x ; x は小さい ; y は増える \\n ; x < 1 ; y2",
-			want: []SegmentSyntax{
-				{Pos: Pos{4, 17}, Guard: &ClauseSyntax{Text: "x は小さい"}, Post: &ClauseSyntax{Text: "y は増える"}},
-				{Pos: Pos{4, 35}, Guard: &ClauseSyntax{Text: "x < 1"}, Post: &ClauseSyntax{Text: "y2"}},
+			want: []cst.SegmentSyntax{
+				{Pos: cst.Pos{Line: 4, Col: 17}, Guard: &cst.ClauseSyntax{Text: "x は小さい"}, Post: &cst.ClauseSyntax{Text: "y は増える"}},
+				{Pos: cst.Pos{Line: 4, Col: 35}, Guard: &cst.ClauseSyntax{Text: "x < 1"}, Post: &cst.ClauseSyntax{Text: "y2"}},
 			},
 		},
 		"an edge whose first segment writes no clause": {
 			edge: "s --> s : put?x \\n ; x < 1",
-			want: []SegmentSyntax{
-				{Pos: Pos{4, 17}},
-				{Pos: Pos{4, 17}, Guard: &ClauseSyntax{Text: "x < 1"}},
+			want: []cst.SegmentSyntax{
+				{Pos: cst.Pos{Line: 4, Col: 17}},
+				{Pos: cst.Pos{Line: 4, Col: 17}, Guard: &cst.ClauseSyntax{Text: "x < 1"}},
 			},
 		},
 		"a start edge": {
 			edge: "[*] --> s : y は 0 \\n y0",
-			want: []SegmentSyntax{
-				{Pos: Pos{4, 13}, Post: &ClauseSyntax{Text: "y は 0"}},
-				{Pos: Pos{4, 19}, Post: &ClauseSyntax{Text: "y0"}},
+			want: []cst.SegmentSyntax{
+				{Pos: cst.Pos{Line: 4, Col: 13}, Post: &cst.ClauseSyntax{Text: "y は 0"}},
+				{Pos: cst.Pos{Line: 4, Col: 19}, Post: &cst.ClauseSyntax{Text: "y0"}},
 			},
 		},
 		"a start edge with no post in its first representation": {
 			edge: "[*] --> s : \\n y0",
-			want: []SegmentSyntax{
-				{Pos: Pos{4, 13}, Post: &ClauseSyntax{Text: ""}},
-				{Pos: Pos{4, 13}, Post: &ClauseSyntax{Text: "y0"}},
+			want: []cst.SegmentSyntax{
+				{Pos: cst.Pos{Line: 4, Col: 13}, Post: &cst.ClauseSyntax{Text: ""}},
+				{Pos: cst.Pos{Line: 4, Col: 13}, Post: &cst.ClauseSyntax{Text: "y0"}},
 			},
 		},
 		"an end edge": {
 			edge: "s --> [*] : y は 0 \\n y0",
-			want: []SegmentSyntax{
-				{Pos: Pos{4, 13}, Guard: &ClauseSyntax{Text: "y は 0"}},
-				{Pos: Pos{4, 19}, Guard: &ClauseSyntax{Text: "y0"}},
+			want: []cst.SegmentSyntax{
+				{Pos: cst.Pos{Line: 4, Col: 13}, Guard: &cst.ClauseSyntax{Text: "y は 0"}},
+				{Pos: cst.Pos{Line: 4, Col: 19}, Guard: &cst.ClauseSyntax{Text: "y0"}},
 			},
 		},
 		"an escaped backslash before an n": {
 			edge: `s --> s : put?x ; a\\n`,
-			want: []SegmentSyntax{
-				{Pos: Pos{4, 17}, Guard: &ClauseSyntax{Text: `a\n`}},
+			want: []cst.SegmentSyntax{
+				{Pos: cst.Pos{Line: 4, Col: 17}, Guard: &cst.ClauseSyntax{Text: `a\n`}},
 			},
 		},
 		"a separator in a block comment": {
 			edge: `s --> s : put?x ; a /' \n '/ b`,
-			want: []SegmentSyntax{
-				{Pos: Pos{4, 17}, Guard: &ClauseSyntax{Text: "a  b"}},
+			want: []cst.SegmentSyntax{
+				{Pos: cst.Pos{Line: 4, Col: 17}, Guard: &cst.ClauseSyntax{Text: "a  b"}},
 			},
 		},
 	}
@@ -71,24 +72,24 @@ func TestParseReadsTheSegmentsOfALabel(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			var got []SegmentSyntax
-			if err := Walk(tree.Body, func(e Element) error {
-				if l, ok := LabelOf(e); ok {
+			var got []cst.SegmentSyntax
+			if err := cst.Walk(tree.Body, func(e cst.Element) error {
+				if l, ok := cst.LabelOf(e); ok {
 					got = l.Segments
 				}
 				return nil
 			}); err != nil {
 				t.Fatal(err)
 			}
-			texts := func(ss []SegmentSyntax) []SegmentSyntax {
-				out := []SegmentSyntax{}
+			texts := func(ss []cst.SegmentSyntax) []cst.SegmentSyntax {
+				out := []cst.SegmentSyntax{}
 				for _, s := range ss {
-					o := SegmentSyntax{Pos: s.Pos}
+					o := cst.SegmentSyntax{Pos: s.Pos}
 					if s.Guard != nil {
-						o.Guard = &ClauseSyntax{Text: s.Guard.Text}
+						o.Guard = &cst.ClauseSyntax{Text: s.Guard.Text}
 					}
 					if s.Post != nil {
-						o.Post = &ClauseSyntax{Text: s.Post.Text}
+						o.Post = &cst.ClauseSyntax{Text: s.Post.Text}
 					}
 					out = append(out, o)
 				}
@@ -209,13 +210,13 @@ func TestParseRepresentationsReadsTheRepresentationADirectiveNames(t *testing.T)
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := []Element{
-		&RepresentationsSyntax{Pos: Pos{2, 1}, Names: []string{"ja", "python"}},
-		&StateSyntax{Pos: Pos{3, 1}, ID: "s", Label: "S"},
-		&PostModeSyntax{Pos: Pos{4, 1}, Directive: Directive{Representation: "python", BodyCol: 25}, Mode: PostModeNextStateFunc},
-		&LanguageSyntax{Pos: Pos{5, 1}, Directive: Directive{Representation: "python", BodyCol: 24}, Name: "python", Version: "1"},
-		&InputsSyntax{Pos: Pos{6, 1}, Directive: Directive{Representation: "ja", BodyCol: 18}, Channel: "c", Function: "F", Positions: []int{1}},
-		&UnchangedSyntax{Pos: Pos{7, 1}, Directive: Directive{Representation: "python", BodyCol: 30}, Text: "F = x"},
+	want := []cst.Element{
+		&cst.RepresentationsSyntax{Pos: cst.Pos{Line: 2, Col: 1}, Names: []string{"ja", "python"}},
+		&cst.StateSyntax{Pos: cst.Pos{Line: 3, Col: 1}, ID: "s", Label: "S"},
+		&cst.PostModeSyntax{Pos: cst.Pos{Line: 4, Col: 1}, Directive: cst.Directive{Representation: "python", BodyCol: 25}, Mode: PostModeNextStateFunc},
+		&cst.LanguageSyntax{Pos: cst.Pos{Line: 5, Col: 1}, Directive: cst.Directive{Representation: "python", BodyCol: 24}, Name: "python", Version: "1"},
+		&cst.InputsSyntax{Pos: cst.Pos{Line: 6, Col: 1}, Directive: cst.Directive{Representation: "ja", BodyCol: 18}, Channel: "c", Function: "F", Positions: []int{1}},
+		&cst.UnchangedSyntax{Pos: cst.Pos{Line: 7, Col: 1}, Directive: cst.Directive{Representation: "python", BodyCol: 30}, Text: "F = x"},
 	}
 	if diff := cmp.Diff(want, tree.Body[:len(want)]); diff != "" {
 		t.Errorf("elements differ (-want +got):\n%s", diff)
@@ -230,7 +231,7 @@ func TestParseReadsADirectiveAsBeforeInADiagramDeclaringNoRepresentations(t *tes
 	if err != nil {
 		t.Fatal(err)
 	}
-	if diff := cmp.Diff([]Element{&PostModeSyntax{Pos: Pos{2, 1}, Directive: Directive{BodyCol: 18}, Mode: PostModePredicate}}, tree.Body); diff != "" {
+	if diff := cmp.Diff([]cst.Element{&cst.PostModeSyntax{Pos: cst.Pos{Line: 2, Col: 1}, Directive: cst.Directive{BodyCol: 18}, Mode: PostModePredicate}}, tree.Body); diff != "" {
 		t.Errorf("elements differ (-want +got):\n%s", diff)
 	}
 }
@@ -243,11 +244,11 @@ func TestSyntaxTreeJSONOfRepresentationsReadsBack(t *testing.T) {
 	}
 
 	// Execute
-	bs, err := MarshalSyntaxTree(tree)
+	bs, err := cst.MarshalSyntaxTree(tree)
 	if err != nil {
 		t.Fatal(err)
 	}
-	back, err := UnmarshalSyntaxTree(bs)
+	back, err := cst.UnmarshalSyntaxTree(bs)
 
 	// Assert
 	if err != nil {
@@ -262,7 +263,7 @@ func TestSyntaxTreeJSONOfRepresentationsReadsBack(t *testing.T) {
 			t.Errorf("the JSON holds no %s: %s", want, bs)
 		}
 	}
-	if Representations(back) == nil || len(back.Body) != len(tree.Body) {
+	if cst.Representations(back) == nil || len(back.Body) != len(tree.Body) {
 		t.Errorf("the tree read back differs: %s", bs)
 	}
 }
@@ -281,8 +282,8 @@ func TestParseTakesNoDeclarationOutsideTheTreeForOne(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if Representations(tree) != nil {
-				t.Errorf("want no representations, got %v", Representations(tree))
+			if cst.Representations(tree) != nil {
+				t.Errorf("want no representations, got %v", cst.Representations(tree))
 			}
 		})
 	}
@@ -296,27 +297,27 @@ func TestParseRepresentationsReadsADeclarationInAStateBlock(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if diff := cmp.Diff([]string{"ja", "python"}, Representations(tree)); diff != "" {
+	if diff := cmp.Diff([]string{"ja", "python"}, cst.Representations(tree)); diff != "" {
 		t.Error(diff)
 	}
 }
 
 func TestCheckOneRepresentationRefuses(t *testing.T) {
 	tests := map[string]struct {
-		element Element
+		element cst.Element
 		wantErr string
 	}{
-		"a post mode naming a representation": {&PostModeSyntax{Pos: Pos{2, 1}, Directive: Directive{Representation: "ja"}, Mode: PostModePredicate}, "names the representation ja"},
-		"a language naming a representation":  {&LanguageSyntax{Pos: Pos{2, 1}, Directive: Directive{Representation: "ja"}, Name: "python", Version: "1"}, "names the representation ja"},
-		"inputs naming a representation":      {&InputsSyntax{Pos: Pos{2, 1}, Directive: Directive{Representation: "ja"}, Channel: "c", Function: "F"}, "names the representation ja"},
-		"unchanged naming a representation":   {&UnchangedSyntax{Pos: Pos{2, 1}, Directive: Directive{Representation: "ja"}, Text: "F = x"}, "names the representation ja"},
-		"copies naming a representation":      {&CopiesSyntax{Pos: Pos{2, 1}, Directive: Directive{Representation: "ja"}, Text: "F = x ← y"}, "names the representation ja"},
-		"a note directive of segments":        {&NoteSyntax{Lines: []Element{&AssumeSyntax{Pos: Pos{3, 3}, Segments: []TextSegmentSyntax{{Text: "a"}, {Text: "b"}}}}}, "the assume at line 3 holds 2 segments"},
+		"a post mode naming a representation": {&cst.PostModeSyntax{Pos: cst.Pos{Line: 2, Col: 1}, Directive: cst.Directive{Representation: "ja"}, Mode: PostModePredicate}, "names the representation ja"},
+		"a language naming a representation":  {&cst.LanguageSyntax{Pos: cst.Pos{Line: 2, Col: 1}, Directive: cst.Directive{Representation: "ja"}, Name: "python", Version: "1"}, "names the representation ja"},
+		"inputs naming a representation":      {&cst.InputsSyntax{Pos: cst.Pos{Line: 2, Col: 1}, Directive: cst.Directive{Representation: "ja"}, Channel: "c", Function: "F"}, "names the representation ja"},
+		"unchanged naming a representation":   {&cst.UnchangedSyntax{Pos: cst.Pos{Line: 2, Col: 1}, Directive: cst.Directive{Representation: "ja"}, Text: "F = x"}, "names the representation ja"},
+		"copies naming a representation":      {&cst.CopiesSyntax{Pos: cst.Pos{Line: 2, Col: 1}, Directive: cst.Directive{Representation: "ja"}, Text: "F = x ← y"}, "names the representation ja"},
+		"a note directive of segments":        {&cst.NoteSyntax{Lines: []cst.Element{&cst.AssumeSyntax{Pos: cst.Pos{Line: 3, Col: 3}, Segments: []cst.TextSegmentSyntax{{Text: "a"}, {Text: "b"}}}}}, "the assume at line 3 holds 2 segments"},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			tree := &SyntaxTree{Body: []Element{tt.element}}
+			tree := &cst.SyntaxTree{Body: []cst.Element{tt.element}}
 
 			// Execute
 			err := CheckOneRepresentation(tree)
@@ -349,7 +350,7 @@ func TestParseRepresentationsReadsTheSegmentsOfANoteDirective(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if diff := cmp.Diff(tt.want, noteSegmentTexts(tree.Body[2].(*NoteSyntax).Lines[0])); diff != "" {
+			if diff := cmp.Diff(tt.want, noteSegmentTexts(tree.Body[2].(*cst.NoteSyntax).Lines[0])); diff != "" {
 				t.Errorf("segments differ (-want +got):\n%s", diff)
 			}
 		})
@@ -358,18 +359,18 @@ func TestParseRepresentationsReadsTheSegmentsOfANoteDirective(t *testing.T) {
 
 // noteSegmentTexts is the guard or the text of each segment of the note
 // directive e, "" for a guard not written.
-func noteSegmentTexts(e Element) []string {
-	var segments []SegmentSyntax
+func noteSegmentTexts(e cst.Element) []string {
+	var segments []cst.SegmentSyntax
 	switch e := e.(type) {
-	case *AssumeSyntax:
+	case *cst.AssumeSyntax:
 		var out []string
 		for _, s := range e.Segments {
 			out = append(out, s.Text)
 		}
 		return out
-	case *SyncSyntax:
+	case *cst.SyncSyntax:
 		segments = e.Segments
-	case *ConstrainSyntax:
+	case *cst.ConstrainSyntax:
 		segments = e.Segments
 	}
 	var out []string
@@ -395,26 +396,26 @@ func TestSyntaxTreeJSONOfTheSegmentsOfANoteDirectiveReadsBack(t *testing.T) {
 			}
 
 			// Execute
-			bs, err := MarshalSyntaxTree(tree)
+			bs, err := cst.MarshalSyntaxTree(tree)
 			if err != nil {
 				t.Fatal(err)
 			}
-			back, err := UnmarshalSyntaxTree(bs)
+			back, err := cst.UnmarshalSyntaxTree(bs)
 
 			// Assert
 			if err != nil {
 				t.Fatal(err)
 			}
-			var directive Element
-			for _, l := range back.Body[2].(*NoteSyntax).Lines {
-				if _, ok := LabelOf(l); ok {
+			var directive cst.Element
+			for _, l := range back.Body[2].(*cst.NoteSyntax).Lines {
+				if _, ok := cst.LabelOf(l); ok {
 					directive = l
 				}
 			}
 			if diff := cmp.Diff([]string{"a", "b"}, noteSegmentTexts(directive)); diff != "" {
 				t.Errorf("segments read back differ (-want +got):\n%s\n%s", diff, bs)
 			}
-			if l, _ := LabelOf(directive); l.Line != 5 || l.EndLine != 6 {
+			if l, _ := cst.LabelOf(directive); l.Line != 5 || l.EndLine != 6 {
 				t.Errorf("lines read back = %d to %d, want 5 to 6: %s", l.Line, l.EndLine, bs)
 			}
 		})
@@ -424,19 +425,19 @@ func TestSyntaxTreeJSONOfTheSegmentsOfANoteDirectiveReadsBack(t *testing.T) {
 func TestParseRepresentationsPlacesTheSegmentsOfANoteDirectiveWhereWritten(t *testing.T) {
 	tests := map[string]struct {
 		line                  string
-		segments, guards      []Pos
+		segments, guards      []cst.Pos
 		wantLine, wantEndLine int
 	}{
 		"a block comment holding a ;": {
 			line:     "constrain put /' a;b '/ ; g \\n ; h",
-			segments: []Pos{{5, 27}, {5, 31}},
-			guards:   []Pos{{5, 29}, {5, 36}},
+			segments: []cst.Pos{{Line: 5, Col: 27}, {Line: 5, Col: 31}},
+			guards:   []cst.Pos{{Line: 5, Col: 29}, {Line: 5, Col: 36}},
 			wantLine: 5, wantEndLine: 5,
 		},
 		"a block comment continuing onto a later line": {
 			line:     "constrain e /' a\n b '/ ; g \\n ; h",
-			segments: []Pos{{6, 7}, {6, 11}},
-			guards:   []Pos{{6, 9}, {6, 16}},
+			segments: []cst.Pos{{Line: 6, Col: 7}, {Line: 6, Col: 11}},
+			guards:   []cst.Pos{{Line: 6, Col: 9}, {Line: 6, Col: 16}},
 			wantLine: 5, wantEndLine: 6,
 		},
 	}
@@ -451,13 +452,13 @@ func TestParseRepresentationsPlacesTheSegmentsOfANoteDirectiveWhereWritten(t *te
 			if err != nil {
 				t.Fatal(err)
 			}
-			var c *ConstrainSyntax
-			for _, l := range tree.Body[2].(*NoteSyntax).Lines {
-				if l, ok := l.(*ConstrainSyntax); ok {
+			var c *cst.ConstrainSyntax
+			for _, l := range tree.Body[2].(*cst.NoteSyntax).Lines {
+				if l, ok := l.(*cst.ConstrainSyntax); ok {
 					c = l
 				}
 			}
-			var segments, guards []Pos
+			var segments, guards []cst.Pos
 			for _, s := range c.Segments {
 				segments, guards = append(segments, s.Pos), append(guards, s.Guard.Pos)
 			}
@@ -486,9 +487,9 @@ func TestElementsOfAreTheElementsOfAKindInStateBlocksTooInTheOrderWalked(t *test
 		lines func() []int
 		want  []int
 	}{
-		"declarations, the one in a state block first": {lines: func() []int { return linesOf(ElementsOf[*StateVarSyntax](tree.Body)) }, want: []int{3, 6}},
-		"edges":       {lines: func() []int { return linesOf(ElementsOf[*EdgeSyntax](tree.Body)) }, want: []int{7}},
-		"a kind none": {lines: func() []int { return linesOf(ElementsOf[*EndEdgeSyntax](tree.Body)) }, want: nil},
+		"declarations, the one in a state block first": {lines: func() []int { return linesOf(cst.ElementsOf[*cst.StateVarSyntax](tree.Body)) }, want: []int{3, 6}},
+		"edges":       {lines: func() []int { return linesOf(cst.ElementsOf[*cst.EdgeSyntax](tree.Body)) }, want: []int{7}},
+		"a kind none": {lines: func() []int { return linesOf(cst.ElementsOf[*cst.EndEdgeSyntax](tree.Body)) }, want: nil},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
@@ -504,7 +505,7 @@ func TestElementsOfAreTheElementsOfAKindInStateBlocksTooInTheOrderWalked(t *test
 }
 
 // linesOf are the lines of els.
-func linesOf[E Element](els []E) []int {
+func linesOf[E cst.Element](els []E) []int {
 	var out []int
 	for _, e := range els {
 		out = append(out, e.Position().Line)

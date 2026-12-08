@@ -17,6 +17,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/cst"
 	csdfdecorate "github.com/Kuniwak/puml-parallel/v14/csdf/decorate"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/gluelaunch"
 	"github.com/Kuniwak/puml-parallel/v14/internal/diagramtest"
@@ -124,7 +125,7 @@ func representations(path, src string) ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
-	return csdf.Representations(tree), nil
+	return cst.Representations(tree), nil
 }
 
 // decorate is src, the diagram at path, decorated in lang, its local

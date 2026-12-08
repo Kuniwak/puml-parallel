@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v14/csdf"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/cst"
 )
 
 func TestReadDiagramResolvesIncludesAgainstTheBaseItIsGiven(t *testing.T) {
@@ -49,7 +49,7 @@ func TestReadDiagramRefusesJSON(t *testing.T) {
 
 func TestBaseOf(t *testing.T) {
 	// Setup
-	tree := &csdf.SyntaxTree{Path: "dir/G.puml"}
+	tree := &cst.SyntaxTree{Path: "dir/G.puml"}
 	cases := map[string]struct {
 		base coreio.Base
 		want string
