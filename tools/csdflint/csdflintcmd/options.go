@@ -147,13 +147,9 @@ Examples:
 		if err != nil {
 			return nil, fmt.Errorf("csdflintcmd.NewParseOptionsFunc: validate arguments failed: %w", err)
 		}
-		var mode *core.PostMode
-		if postMode != "" {
-			m, err := core.ParsePostMode(postMode)
-			if err != nil {
-				return nil, fmt.Errorf("csdflintcmd.NewParseOptionsFunc: -post-mode: %w", err)
-			}
-			mode = &m
+		mode, err := tools.ValidatePostModeOption(postMode)
+		if err != nil {
+			return nil, fmt.Errorf("csdflintcmd.NewParseOptionsFunc: %w", err)
 		}
 		if rewrite && len(inputs) != 1 {
 			return nil, errors.New("csdflintcmd.NewParseOptionsFunc: -rewrite takes one input")
