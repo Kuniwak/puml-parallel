@@ -101,7 +101,8 @@ func TestParseReadsTheElementsWhereTheyAreWritten(t *testing.T) {
 }
 
 // The JSON of the syntax tree of every diagram of the corpus reads back into a tree whose
-// JSON is the same.
+// JSON is the same. It stays in csdf, not csdf/cst, because Parse gives its
+// fixtures: the trees of the corpus.
 func TestUnmarshalSyntaxTreeReadsBackEveryExample(t *testing.T) {
 	paths, err := diagramtest.CorpusDiagrams("..")
 	if err != nil {
