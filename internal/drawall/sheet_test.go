@@ -3,6 +3,7 @@ package drawall
 import (
 	"errors"
 	"os"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -120,8 +121,8 @@ func TestRowOf(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if diff := cmp.Diff(c.want, got); diff != "" {
-				t.Errorf("RowOf (-want +got):\n%s", diff)
+			if !reflect.DeepEqual(got, c.want) {
+				t.Errorf("RowOf (-want +got):\n%s", cmp.Diff(c.want, got))
 			}
 		})
 	}

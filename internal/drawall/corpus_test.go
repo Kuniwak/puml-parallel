@@ -4,6 +4,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -78,8 +79,8 @@ func TestDecoratedEntriesDecorateEachRepresentation(t *testing.T) {
 					t.Errorf("%s: refused: %v", e.Name(), e.Refused)
 				}
 			}
-			if d := cmp.Diff(tt.wantVariants, variants); d != "" {
-				t.Errorf("variants (-want +got):\n%s", d)
+			if !slices.Equal(variants, tt.wantVariants) {
+				t.Errorf("variants (-want +got):\n%s", cmp.Diff(tt.wantVariants, variants))
 			}
 		})
 	}
