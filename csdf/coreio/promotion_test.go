@@ -309,6 +309,7 @@ end note
 			if err != nil {
 				t.Fatal(err)
 			}
+			c.want.PostMode = core.PostModePredicate
 			if diff := cmp.Diff(c.want, got, sameClauses); diff != "" {
 				t.Errorf("ReadPromotion (-want +got):\n%s", diff)
 			}

@@ -23,5 +23,5 @@ func ReadTreeDiagram(tree *cst.SyntaxTree, include Include, lift Lift, accept co
 	if err != nil {
 		return nil, err
 	}
-	return &core.Diagram{Init: p.Init, InitPost: p.InitPost, InitLine: csdf.StartLine(tree.Body), Edges: p.Edges, Vars: p.Vars, Language: p.Language}, nil
+	return &core.Diagram{Init: p.Init, InitPost: p.InitPost, InitLine: csdf.StartLine(tree.Body), Edges: p.Edges, Vars: p.Vars, Language: p.Language, PostMode: p.PostMode}, nil
 }

@@ -380,3 +380,29 @@ func TestComposeMovesTheBlocksOfEachFamilyToThePairsOfItsStates(t *testing.T) {
 		t.Errorf("the blocks (-want +got):\n%s", diff)
 	}
 }
+
+// Two diagrams whose posts read in different modes have no composite: one
+// post would read in two ways.
+func TestComposeRefusesOperandsOfTwoPostModes(t *testing.T) {
+	t.Parallel()
+	l := &Diagram{PostMode: PostModePredicate, States: []string{"a"}, Init: "a", Vars: map[string][]string{}}
+	r := &Diagram{PostMode: PostModeNextStateFunc, States: []string{"b"}, Init: "b", Vars: map[string][]string{}}
+	_, err := Compose(l, r, nil)
+	if err == nil || !strings.Contains(err.Error(), "post mode") {
+		t.Errorf("got %v, want a refusal naming the post modes", err)
+	}
+}
+
+// A composite's posts read as its operands' do.
+func TestComposeKeepsThePostModeOfItsOperands(t *testing.T) {
+	t.Parallel()
+	l := &Diagram{PostMode: PostModePredicate, States: []string{"a"}, Init: "a", Vars: map[string][]string{}}
+	r := &Diagram{PostMode: PostModePredicate, States: []string{"b"}, Init: "b", Vars: map[string][]string{}}
+	got, err := Compose(l, r, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.PostMode != PostModePredicate {
+		t.Errorf("got %s, want predicate", got.PostMode)
+	}
+}

@@ -28,15 +28,22 @@ func write(d *core.Diagram, gloss func(i int, e core.Edge) (string, error)) (str
 	if err := writeBody(&b, d, gloss, true); err != nil {
 		return "", err
 	}
-	writeEnd(&b, d)
+	if err := writeEnd(&b, d); err != nil {
+		return "", err
+	}
 	return b.String(), nil
 }
 
 // writeEnd writes the post mode of d, as the last line, so that no line of
-// the diagram moves for it, and @enduml.
-func writeEnd(b *strings.Builder, d *core.Diagram) {
+// the diagram moves for it, and @enduml; a diagram naming no post mode is
+// refused.
+func writeEnd(b *strings.Builder, d *core.Diagram) error {
+	if err := d.PostMode.Named(); err != nil {
+		return err
+	}
 	b.WriteString("' CSDF-POST-MODE " + d.PostMode.String() + "\n")
 	b.WriteString("@enduml\n")
+	return nil
 }
 
 // writeBody writes d as write does, but for the closing @enduml, so that a

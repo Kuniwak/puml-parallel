@@ -608,6 +608,9 @@ func DiagramDocOf(d *Diagram) (DiagramDoc, error) {
 }
 
 func diagramDocOf(d *Diagram) (DiagramDoc, error) {
+	if err := d.PostMode.Named(); err != nil {
+		return DiagramDoc{}, err
+	}
 	if err := d.wellFormed(); err != nil {
 		return DiagramDoc{}, err
 	}

@@ -63,7 +63,7 @@ func ReadPromotionTree(tree *cst.SyntaxTree, lift Lift) (core.Promotion, error) 
 // what it saw as written.
 func readPromotion(tree *cst.SyntaxTree, local localDiagram, lift Lift) (*promotionReader, error) {
 	r := &promotionReader{local: local, lift: lift, recorded: RecordedLanguage(tree), holds: map[string]map[string]bool{}, moves: map[string]map[string]bool{}, declared: map[string][]string{}, types: map[string]types.Type{}, aliases: map[string]map[string]string{}, includes: map[string]string{}, includeIn: map[string]string{}}
-	r.p.Name = tree.Name
+	r.p.Name, r.p.PostMode = tree.Name, core.PostModePredicate
 	if err := r.body(tree.Body); err != nil {
 		return nil, err
 	}

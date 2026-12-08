@@ -387,6 +387,9 @@ func TestMarshalDiagramRefusesADiagramThatIsNotWellFormed(t *testing.T) {
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
+			// Setup
+			tt.d.PostMode = PostModePredicate
+
 			// Execute
 			_, err := MarshalDiagram(tt.d)
 
@@ -405,7 +408,7 @@ func TestMarshalDiagramRefusesADiagramThatIsNotWellFormed(t *testing.T) {
 // n, a start post, an edge c?x guarded by an atom, and an end edge.
 func validDoc(t *testing.T) DiagramDoc {
 	t.Helper()
-	doc, err := DiagramDocOf(&Diagram{
+	doc, err := DiagramDocOf(&Diagram{PostMode: PostModePredicate,
 		States: []string{"s0", "s1"}, Vars: map[string][]string{"s0": {"n"}}, Init: "s0", InitPost: mustParse(t, "@eq(n', 0)"),
 		Types: map[string]types.Type{"n": types.Named("N")}, Channels: map[string][]types.Type{"c": {types.Named("N")}},
 		Edges: []Edge{{Src: "s0", Dst: "s0", Event: Event{Channel: "c", Fields: []Field{{Name: "x"}}}, Guard: mustParse(t, "$n > 0")}},

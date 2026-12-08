@@ -88,24 +88,12 @@ func TestPostModeStringNamesNoModeForAValueNamingNone(t *testing.T) {
 	}
 }
 
-func TestRewritePostModeIsTheOneGivenElsePredicate(t *testing.T) {
-	nextStateFunc := PostModeNextStateFunc
-	cases := map[string]struct {
-		given *PostMode
-		want  PostMode
-	}{
-		"none given, predicate":           {want: PostModePredicate},
-		"next-state-func given, as given": {given: &nextStateFunc, want: PostModeNextStateFunc},
-	}
-	for name, c := range cases {
-		t.Run(name, func(t *testing.T) {
-			// Execute
-			got := RewritePostMode(c.given)
-
-			// Assert
-			if got != c.want {
-				t.Errorf("got %s, want %s", got, c.want)
-			}
-		})
+// A diagram a tool built without saying how its posts read names no post
+// mode, and is refused rather than written in one.
+func TestMarshalDiagramRefusesADiagramNamingNoPostMode(t *testing.T) {
+	t.Parallel()
+	_, err := MarshalDiagram(&Diagram{States: []string{"a"}, Init: "a", Vars: map[string][]string{}})
+	if err == nil || !strings.Contains(err.Error(), "names no post mode") {
+		t.Errorf("got %v, want a refusal naming no post mode", err)
 	}
 }

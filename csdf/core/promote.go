@@ -104,6 +104,9 @@ type Promotion struct {
 	// Language is the language the global diagram and its local diagrams
 	// record, nil when none does (Diagram.Language).
 	Language *Language
+	// PostMode is how the posts of the global diagram and of its local
+	// diagrams read, one mode for them all (Diagram.PostMode).
+	PostMode PostMode
 }
 
 // InputFunction is a CSDF-INPUTS line of a global diagram, at Line: on
@@ -132,7 +135,7 @@ type InputFunction struct {
 // name, their order in p being how the diagram was drawn.
 func Promote(p Promotion) (*Diagram, []Warning, error) {
 	p.Families = slices.SortedStableFunc(slices.Values(p.Families), func(a, b Family) int { return cmp.Compare(a.Map, b.Map) })
-	out := &Diagram{States: slices.Clone(p.Modes), Labels: maps.Clone(p.Labels), Init: p.Init, Vars: map[string][]string{}, Assumes: slices.Clone(p.Assumes), Language: p.Language}
+	out := &Diagram{States: slices.Clone(p.Modes), Labels: maps.Clone(p.Labels), Init: p.Init, Vars: map[string][]string{}, Assumes: slices.Clone(p.Assumes), Language: p.Language, PostMode: p.PostMode}
 	out.Types = promotedTypes(p)
 	ch := channelTypes{}
 	for c, ts := range p.Channels {

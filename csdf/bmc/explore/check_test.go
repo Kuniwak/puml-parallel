@@ -35,7 +35,7 @@ func oneEdge(t *testing.T, fields []core.Field, guard, post string) []byte {
 	for i := range chans {
 		chans[i] = types.Named("Small")
 	}
-	d := &core.Diagram{States: []string{"s"}, Vars: map[string][]string{"s": {"n"}}, Types: map[string]types.Type{"n": types.Named("Small")},
+	d := &core.Diagram{PostMode: core.PostModePredicate, States: []string{"s"}, Vars: map[string][]string{"s": {"n"}}, Types: map[string]types.Type{"n": types.Named("Small")},
 		Channels: map[string][]types.Type{"c": chans}, Init: "s", InitPost: parsed(t, "@eq(n', 0)"),
 		Edges: []core.Edge{{Src: "s", Dst: "s", Event: core.Event{Channel: "c", Fields: fields}, Guard: parsed(t, guard), Post: parsed(t, post)}}}
 	data, err := core.MarshalDiagram(d)

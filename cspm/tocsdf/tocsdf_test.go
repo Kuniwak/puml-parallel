@@ -276,7 +276,7 @@ func TestDiagramMakesTheLTSADiagram(t *testing.T) {
 					{Src: 1, Dst: 0, Label: opsem.Label{Kind: opsem.Visible, Event: "a"}},
 				},
 			},
-			want: &core.Diagram{
+			want: &core.Diagram{PostMode: core.PostModePredicate,
 				Name:   "P",
 				States: []string{"s0", "s1"},
 				Labels: map[string]string{"s0": "P", "s1": "a -> P"},
@@ -296,7 +296,7 @@ func TestDiagramMakesTheLTSADiagram(t *testing.T) {
 					{Src: 2, Dst: 1, Label: opsem.Label{Kind: opsem.Tick}},
 				},
 			},
-			want: &core.Diagram{
+			want: &core.Diagram{PostMode: core.PostModePredicate,
 				Name:   "P",
 				States: []string{"s0", "s1"},
 				Labels: map[string]string{"s0": "P", "s1": "SKIP"},
