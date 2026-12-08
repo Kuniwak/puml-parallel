@@ -30,7 +30,7 @@ func TestTheGluesAnswerEveryRequestAsTheConformanceAnswersSay(t *testing.T) {
 		defs []string
 		as   func(answers []byte) []byte
 	}{
-		{name: "handshake", defs: []string{"defs.thy"}, as: glueconformance.Verbatim},
+		{name: "handshake", defs: []string{"CsdfDefs.thy"}, as: glueconformance.Verbatim},
 		{name: "render", as: glueconformance.ErrorsOnly},
 		{name: "lift", as: glueconformance.ErrorsOnly},
 	}
@@ -74,7 +74,7 @@ func TestTheGluesAnswerEveryRequestAsTheConformanceAnswersSay(t *testing.T) {
 
 func TestTheIsabelleGlueRefusesDEFSItCannotReadWithExit2BeforeHello(t *testing.T) {
 	// Setup
-	cmd := exec.Command(isabellegluetest.Glue(t), "/no/such/defs.thy")
+	cmd := exec.Command(isabellegluetest.Glue(t), "/no/such/CsdfDefs.thy")
 	cmd.Stdin = strings.NewReader(gluetest.Hello)
 	var stderr bytes.Buffer
 	cmd.Stderr = &stderr
@@ -84,7 +84,7 @@ func TestTheIsabelleGlueRefusesDEFSItCannotReadWithExit2BeforeHello(t *testing.T
 
 	// Assert
 	exit, ok := err.(*exec.ExitError)
-	if !ok || exit.ExitCode() != 2 || len(out) != 0 || !strings.Contains(stderr.String(), "/no/such/defs.thy") {
+	if !ok || exit.ExitCode() != 2 || len(out) != 0 || !strings.Contains(stderr.String(), "/no/such/CsdfDefs.thy") {
 		t.Errorf("got %v, stdout %q, stderr %q; want exit 2, nothing answered, and the DEFS named", err, out, stderr.String())
 	}
 

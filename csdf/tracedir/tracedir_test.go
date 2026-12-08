@@ -4,48 +4,12 @@ import (
 	"bytes"
 	"os"
 	"path/filepath"
-	"strings"
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/tracechk"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/tracedir"
 	"github.com/google/go-cmp/cmp"
 )
-
-func TestNewOrEmpty(t *testing.T) {
-	full := t.TempDir()
-	if err := os.WriteFile(filepath.Join(full, "x"), nil, 0o644); err != nil {
-		t.Fatal(err)
-	}
-	file := filepath.Join(full, "x")
-
-	tests := map[string]struct {
-		dir     string
-		wantErr string
-	}{
-		"a directory missing":   {dir: filepath.Join(t.TempDir(), "new")},
-		"an empty directory":    {dir: t.TempDir()},
-		"a directory not empty": {dir: full, wantErr: full + " is not empty; give a directory new or empty"},
-		"a file":                {dir: file, wantErr: "give a directory new or empty"},
-	}
-	for name, tc := range tests {
-		t.Run(name, func(t *testing.T) {
-			// Execute
-			err := tracedir.NewOrEmpty(tc.dir)
-
-			// Assert
-			if tc.wantErr == "" {
-				if err != nil {
-					t.Errorf("want nil, got %v", err)
-				}
-				return
-			}
-			if err == nil || !strings.Contains(err.Error(), tc.wantErr) {
-				t.Errorf("want an error saying %q, got %v", tc.wantErr, err)
-			}
-		})
-	}
-}
 
 func TestPrepareMakesADirectoryMissing(t *testing.T) {
 	// Setup

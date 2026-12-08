@@ -18,7 +18,7 @@ import (
 const Name = "csdfglue-lean"
 
 // Summary is the line csdfhelp says the command in.
-const Summary = "Runs the proof glue of Lean, answering prelude and define with its DEFS, rendering and lifting markers, and linting an atom's syntax (Lean, built by lake build)."
+const Summary = "Runs the proof glue of Lean, answering defs and define with its DEFS, rendering and lifting markers, and linting an atom's syntax (Lean, built by lake build)."
 
 // Options are the command's: the common options and DEFS, the paths
 // given.
@@ -44,15 +44,19 @@ Runs the proof glue of the language lean, speaking the evaluator protocol
 JSON answer per line on standard output. A tool starts it as the command
 line of its -prover, or of its -evaluator for rendering and lint.
 
-DEFS is at most one file, Lean text with no import, such as defs.lean,
-written by the user. The glue answers prelude with it verbatim, the empty
-text without it, which the tool puts after the skeleton's value type and
-builtins. A name of the skeleton begins csdf_, and val, Val and the other
-names of the value type and the builtins are reserved: DEFS defines none of
-them. define answers an atom by its text and a function by its call, the
+DEFS is at most one file, a Lean module, imports included, importing the
+base module CsdfValue when it uses the value type or the builtins, such as
+CsdfDefs.lean, written by the user. The glue answers defs with it verbatim
+under its base name, no file without it, which the tool writes beside the
+skeleton's base module and obligation, the obligation importing it. A
+name of the skeleton begins csdf_, and val, Val and the other names of the
+value type and the builtins are reserved: DEFS defines none of them.
+define answers an atom by its text and a function by its call, the
 function of DEFS of that name applied to the parameters; a type stays
-declared. lint parses an atom as a term of Lean under the notation DEFS
-declares, without elaborating it. DEFS that cannot be read is refused with
+declared. lint parses an atom as a term of Lean under the notation the
+commands of DEFS after its header declare, not reading the modules it
+imports, without elaborating it. DEFS whose base name is not the name of a
+module, or is the base module's, or that cannot be read, is refused with
 exit 2 before hello is answered.
 
 The glue is a program of Lean 4, not of this binary: build it with
@@ -66,7 +70,7 @@ Options:
 			flags.PrintDefaults()
 			fmt.Fprintf(w, `
 Examples:
-  $ csdflivelockfree -target lean -prover 'lean=%s defs.lean' a.puml
+  $ csdflivelockfree -target lean -prover 'lean=%s CsdfDefs.lean' -o obligation a.puml
 `, Name)
 		}
 		opts, err := tools.ParseDefsOptions(flags, args)

@@ -1,9 +1,9 @@
 """Writes lean.jsonl, the requests of one session of the Lean proof glue
 that the conformance test asks of both csdfbmc.prover_glue lean and the
-Lean glue (csdf/bmc/leanglue), each started with defs.lean as its DEFS:
+Lean glue (csdf/bmc/leanglue), each started with CsdfDefs.lean as its DEFS:
 the shared forms rendered and their renderings lifted; those renderings
 mutated, to reach the errors and the near misses; literals of every kind;
-define and prelude; and malformed requests.
+define, defs and prelude, no request now; and malformed requests.
 
     python3 csdf/bmc/leanglue/testdata/conformance/generate.py
 
@@ -57,6 +57,7 @@ def main():
         {"op": "hello"},
         {"op": "hello", "protocol": 3.0},
         {"op": "hello", "protocol": 3},
+        {"op": "defs"},
         {"op": "prelude"},
         {"op": "define", "target": "lean", "atom": atom(["", " > ", ""], [0, 1], [False, True]), "params": ["x", "y'"]},
         {"op": "define", "atom": atom(["Full ", ""], [0], [True]), "params": ["stock'"]},
@@ -212,7 +213,7 @@ def main():
         f.write('{"op": "render", "form": {"eq": [{"arg": 0}, {"value": 2.4703282292062328e-324}]}, "role": "guard", "primed": [false]}\n')
         f.write('{"op": "render", "form": {"eq": [{"arg": 0}, {"value": "\\ud83d\\ude00\\u00e9\\/"}]}, "role": "guard", "primed": [false]}\n')
         f.write('  \n')
-        f.write('{"op": "prelude"} {}\n')
+        f.write('{"op": "defs"} {}\n')
         f.write('{"op": \n')
 
 

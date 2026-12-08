@@ -36,8 +36,8 @@ csdflivelockfree) to the target selected by -target and exits 0:
   isabelle  an Isabelle/HOL proof-obligation skeleton
   lean      a Lean 4 proof-obligation skeleton
 
-For isabelle and lean the output is what csdflivelockfree -target writes for the
-same diagram: the clauses spelled as formulas, the environment (atoms, functions,
+For isabelle and lean the files under -o DIR are what csdflivelockfree -target
+writes for the same diagram: the clauses spelled as formulas, the environment (atoms, functions,
 types) declared under TODO(csdf) markers, the builtins defined and their meaning
 proved, and the theorem stated under the diagram's assumptions. Formalising the
 environment and discharging the theorem is left to a human or LLM; treat an
@@ -50,8 +50,8 @@ Options:
 			flags.PrintDefaults()
 			fmt.Fprintf(w, `
 Examples:
-  $ csdflivelockfree path/to/file.puml | obligationirc -target lean
-  $ csdflivelockfree path/to/file.puml | obligationirc -target isabelle
+  $ csdflivelockfree path/to/file.puml | obligationirc -target lean -o obligation
+  $ csdflivelockfree path/to/file.puml | obligationirc -target isabelle -o obligation
   $ obligationirc -target ir-json path/to/ir.json
 `)
 		}

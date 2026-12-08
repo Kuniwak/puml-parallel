@@ -62,9 +62,7 @@ func refinement(r obligationir.Refinement, e Edits) (string, error) {
 		return "", err
 	}
 	var w strings.Builder
-	fmt.Fprintf(&w, `import %s
-%s
-
+	fmt.Fprintf(&w, `%s
 -- Every name is mangled behind a prefix of its kind, and a mangled name holds
 -- "__", which Mathlib's naming linter warns of.
 %s
@@ -77,7 +75,7 @@ noncomputable section
 
 namespace %s
 
-`, refinementImport(r.Mode), LibraryImports, nameCheckOff, Namespace)
+`, Imports([]string{refinementImport(r.Mode)}, e.Imports), nameCheckOff, Namespace)
 	ds, err := r.Declarations(PredicateTODO)
 	if err != nil {
 		return "", err
@@ -86,7 +84,7 @@ namespace %s
 		writeAlphabet(w, r.Alphabet)
 		writeSymbols(w, ds, obligationir.TypeDefinitions(e.Types).With(e.Definitions))
 	}
-	if err := WriteDeclarations(&w, ValPrelude+"\nderiving Inhabited", ds, e.Supplied, declare, r.Lemmas()); err != nil {
+	if err := WriteDeclarations(&w, ds, declare, r.Lemmas()); err != nil {
 		return "", err
 	}
 	sides := sidesOf(r)

@@ -3,6 +3,7 @@
 {"op": "hello"}
 {"op": "hello", "protocol": 3.0}
 {"op": "hello", "protocol": 3}
+{"op": "defs"}
 {"op": "prelude"}
 {"op": "define", "target": "lean", "atom": {"text": ["", " > ", ""], "holes": [0, 1], "primed": [false, true]}, "params": ["x", "y'"]}
 {"op": "define", "atom": {"text": ["Full ", ""], "holes": [0], "primed": [true]}, "params": ["stock'"]}
@@ -590,5 +591,5 @@
 {"op": "render", "form": {"eq": [{"arg": 0}, {"value": 2.4703282292062328e-324}]}, "role": "guard", "primed": [false]}
 {"op": "render", "form": {"eq": [{"arg": 0}, {"value": "\ud83d\ude00\u00e9\/"}]}, "role": "guard", "primed": [false]}
   
-{"op": "prelude"} {}
+{"op": "defs"} {}
 {"op": 

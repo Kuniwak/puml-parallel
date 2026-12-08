@@ -13,23 +13,22 @@ import (
 // Ask is the definer that asks a proof glue: Define, with the define
 // request, of each atom, function and type of the environment once; one
 // Define answers null for stays declared (docs/GLUE_CAPABILITIES.md,
-// Proving with atoms); and AskPrelude once for the text before the
-// declarations (docs/GLUE_COMMANDS.md, Proof definitions). Both are
-// required.
+// Proving with atoms); and AskDefs once for the files of DEFS
+// (docs/GLUE_COMMANDS.md, Proof definitions). Both are required.
 type Ask struct {
-	Define     func(glue.DefineRequest) (*string, error)
-	AskPrelude func() (string, error)
+	Define  func(glue.DefineRequest) (*string, error)
+	AskDefs func() (map[string]string, error)
 }
 
-// NoPrelude is the AskPrelude of a definer giving no prelude.
-func NoPrelude() (string, error) { return "", nil }
+// NoDefs is the AskDefs of a definer giving no DEFS.
+func NoDefs() (map[string]string, error) { return map[string]string{}, nil }
 
-// Prelude is what a.AskPrelude gives; an Ask without it is an error.
-func (a Ask) Prelude() (string, error) {
-	if a.AskPrelude == nil {
-		return "", errors.New("target.Ask.Prelude: the Ask asks for no prelude; every Ask needs AskPrelude, NoPrelude for none")
+// Defs are what a.AskDefs gives; an Ask without it is an error.
+func (a Ask) Defs() (map[string]string, error) {
+	if a.AskDefs == nil {
+		return nil, errors.New("target.Ask.Defs: the Ask asks for no DEFS; every Ask needs AskDefs, NoDefs for none")
 	}
-	return a.AskPrelude()
+	return a.AskDefs()
 }
 
 // Definitions are the definitions a.Define gives the constants among syms.

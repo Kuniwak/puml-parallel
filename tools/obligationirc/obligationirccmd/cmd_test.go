@@ -8,7 +8,10 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/gluetest"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir/isabelle"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir/target"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
+	"github.com/Kuniwak/puml-parallel/v14/tools/obligationtest"
 	"github.com/Kuniwak/puml-parallel/v14/version"
 	"github.com/google/go-cmp/cmp"
 )
@@ -26,6 +29,13 @@ func run(stdin string, args []string) (int, *cli.ProcInoutSpy) {
 	return exitStatus, spy
 }
 
+// runOut runs the command as obligationtest.Run does, its obligation
+// isabelle.LivelockTheory.
+func runOut(t *testing.T, stdin string, tg target.Name, args []string) (int, *cli.ProcInoutSpy, string) {
+	t.Helper()
+	return obligationtest.Run(t, tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc()), stdin, tg, isabelle.LivelockTheory, args)
+}
+
 // TestNewMainFuncCompilesTheIR holds obligationirc to the obligation expected
 // of the IR in each format, which is what csdflivelockfree -target writes, so
 // csdflivelockfree | obligationirc is csdflivelockfree -target.
@@ -39,13 +49,13 @@ func TestNewMainFuncCompilesTheIR(t *testing.T) {
 			}
 
 			// Execute
-			exitStatus, spy := run("", []string{"-target", name, formula("map.json")})
+			exitStatus, spy, got := runOut(t, "", target.Name(name), []string{formula("map.json")})
 
 			// Assert
 			if exitStatus != 0 {
 				t.Fatalf("want exit 0, got %d (stderr: %s)", exitStatus, spy.Stderr.String())
 			}
-			if diff := cmp.Diff(string(want), spy.Stdout.String()); diff != "" {
+			if diff := cmp.Diff(string(want), got); diff != "" {
 				t.Error(diff)
 			}
 		})
@@ -75,7 +85,7 @@ func TestNewMainFuncRefusesAnIRItDoesNotRead(t *testing.T) {
 
 func TestNewMainFuncInvalidJSONFails(t *testing.T) {
 	// Non-JSON input is a hard error (exit 1), unlike opaque-predicate verdicts.
-	exitStatus, spy := run("not json\n", []string{"-target", "lean"})
+	exitStatus, spy := run("not json\n", []string{"-target", "lean", "-o", t.TempDir()})
 	if exitStatus == 0 {
 		t.Errorf("want non-zero exit for invalid IR JSON, got 0\nstdout: %s", spy.Stdout.String())
 	}
@@ -85,15 +95,15 @@ func TestNewMainFuncInvalidJSONFails(t *testing.T) {
 // the definition the glue gives in place of the declaration.
 func TestNewMainFuncDefinesWhatTheProofGlueDefines(t *testing.T) {
 	// Execute
-	exitStatus, spy := run("", []string{"-target", "isabelle", "-prover", "isabelle=" + gluetest.ProofGlue(t, "isabelle"), formula("map.json")})
+	exitStatus, spy, got := runOut(t, "", target.NameIsabelle, []string{"-prover", "isabelle" + "=" + gluetest.ProofGlue(t, "isabelle"), formula("map.json")})
 
 	// Assert
 	if exitStatus != 0 {
 		t.Fatalf("want exit 0, got %d (stderr: %s)", exitStatus, spy.Stderr.String())
 	}
 	want := "\ndefinition csdf_atom__u24u__0_u20u_u306fu_u53e4u_u3044u :: \"val \\<Rightarrow> bool\"\n  where \"csdf_atom__u24u__0_u20u_u306fu_u53e4u_u3044u p1 \\<equiv> p1 は古い\"\n"
-	if !strings.Contains(spy.Stdout.String(), want) {
-		t.Errorf("want %q in\n%s", want, spy.Stdout.String())
+	if !strings.Contains(got, want) {
+		t.Errorf("want %q in\n%s", want, got)
 	}
 }
 

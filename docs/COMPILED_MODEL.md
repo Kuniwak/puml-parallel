@@ -726,7 +726,7 @@ csdfirbmc's Python walk is replaced by Python's compiled `emit`, no tool
 asks a glue to evaluate over the protocol: `guard`, `post`, `inputs`,
 `decide`, `apply`, `ghosts`, `invariants` and `transform` have no user and
 are removed; the static requests (`render`, `lift`, `boundaries`,
-`checks`, `lint`, `lint_function`, `term`, `define` and `prelude`)
+`checks`, `lint`, `lint_function`, `term`, `define` and `defs`)
 remain.
 
 ### Models and drivers of a prover's language

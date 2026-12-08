@@ -1,7 +1,7 @@
 """Writes lint.jsonl, the requests of one session of the Lean glue
-(csdf/bmc/leanglue) that its lint test asks, started with defs.lean as its
+(csdf/bmc/leanglue) that its lint test asks, started with CsdfDefs.lean as its
 DEFS and without DEFS: atoms that parse as terms of Lean, those that do
-not, those that parse only under the notation of defs.lean, and malformed
+not, those that parse only under the notation of CsdfDefs.lean, and malformed
 requests. Only the Lean glue answers lint, so the answers,
 defs.answers and nodefs.answers, are its own, written by the test with
 -update and read by a person.

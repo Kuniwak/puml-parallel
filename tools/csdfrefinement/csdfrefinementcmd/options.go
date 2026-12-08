@@ -119,14 +119,14 @@ decide a refinement whose Spec side diverges.
 
 Checking the emitted theory needs the corresponding library: CSP-Prover for
 isabelle (the Isabelle2025 fork at github.com/Kuniwak/CSP-Prover; build its
-CSP_F session, then extend it from the obligation's ROOT), and lean-csp-prover
-for lean (github.com/Kuniwak/lean-csp-prover). The two skeletons mirror
-each other declaration for declaration, so they can be read side by side.
-The theory imports the libraries the builtins rest on, so the ROOT of the
-session building it, saved as Refinement_Obligation.thy, declares their
-sessions (on CSP_T for -m t):
+CSP_F session; the ROOT under -o extends it), and lean-csp-prover for lean
+(github.com/Kuniwak/lean-csp-prover, which the lakefile.toml under -o
+requires). The two skeletons mirror each other declaration for declaration,
+so they can be read side by side. The obligation is Refinement_Obligation.thy
+or Refinement_Obligation.lean under -o DIR, beside the base theory it imports;
+the session of the ROOT extends CSP_F (CSP_T for -m t):
 
-`+isabelle.Root("Csdf_Obligation", "CSP_F", "Refinement_Obligation")+`
+`+isabelle.Root("Csdf_Obligation", "CSP_F", isabelle.RefinementTheory)+`
 At most one argument may be "-", which reads that diagram from standard input.
 
 `+tools.ProverUsage+`
@@ -137,7 +137,7 @@ Options:
 			fmt.Fprintf(w, `
 Examples:
   $ csdfrefinement -m t abs.puml detail.puml
-  $ csdfrefinement -m fd -target isabelle abs.puml detail.puml
+  $ csdfrefinement -m fd -target isabelle -o obligation abs.puml detail.puml
   $ csdfparallel a.puml b.puml | csdfrefinement -m f abs.puml -
 `)
 		}
