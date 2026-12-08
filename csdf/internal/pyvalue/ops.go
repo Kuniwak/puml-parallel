@@ -1,5 +1,12 @@
 package pyvalue
 
+import (
+	"math"
+	"math/big"
+
+	"github.com/Kuniwak/puml-parallel/v14/csdf/internal/pyunicode"
+)
+
 // Add is x op y, op + or +=, of two strings or two lists, as Python adds
 // them; another pair is the TypeError Python raises.
 func Add(x, y any, op string) (any, error) {
@@ -88,4 +95,42 @@ func Subscript(params, hole any) (any, error) {
 		}
 	}
 	return nil, TypeError("'%s' object is not subscriptable", TypeName(params))
+}
+
+// Ldexp is math.ldexp of Python, sig · 2^exp, sig converted to a float
+// first, an OverflowError as Python raises it.
+func Ldexp(sig, exp *big.Int) (float64, error) {
+	f, _ := new(big.Float).SetInt(sig).Float64()
+	if math.IsInf(f, 0) {
+		return 0, &Error{Class: "OverflowError", Msg: "int too large to convert to float"}
+	}
+	if f == 0 {
+		return 0, nil
+	}
+	const bound = 1 << 20
+	e := bound
+	if exp.IsInt64() && exp.Int64() < bound && exp.Int64() > -bound {
+		e = int(exp.Int64())
+	} else if exp.Sign() < 0 {
+		e = -bound
+	}
+	r := math.Ldexp(f, e)
+	if math.IsInf(r, 0) {
+		return 0, &Error{Class: "OverflowError", Msg: "math range error"}
+	}
+	return r, nil
+}
+
+// ParseInt is int(s) of a string of decimal digits, as Python reads it;
+// another character is the ValueError Python raises.
+func ParseInt(s string) (*big.Int, error) {
+	n := new(big.Int)
+	for _, r := range s {
+		d, ok := pyunicode.Decimal(r)
+		if !ok {
+			return nil, ValueError("invalid literal for int() with base 10: %s", StrRepr(s))
+		}
+		n.Mul(n, big.NewInt(10)).Add(n, big.NewInt(int64(d)))
+	}
+	return n, nil
 }

@@ -1,6 +1,8 @@
 package pyvalue_test
 
 import (
+	"math/big"
+	"strings"
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/internal/pyvalue"
@@ -96,6 +98,57 @@ func TestAddIsWhatPythonSaysOfXPlusY(t *testing.T) {
 			// Assert
 			if got != tt.want {
 				t.Errorf("want %s, got %s", tt.want, got)
+			}
+		})
+	}
+}
+
+func TestLdexpIsWhatPythonSaysOfMathLdexp(t *testing.T) {
+	huge, _ := new(big.Int).SetString("1"+strings.Repeat("0", 400), 10)
+	tests := map[string]struct {
+		sig, exp *big.Int
+		want     string
+	}{
+		"three halves":          {big.NewInt(3), big.NewInt(-1), "1.5"},
+		"zero to any power":     {big.NewInt(0), big.NewInt(1 << 40), "0.0"},
+		"past the floats":       {big.NewInt(1), big.NewInt(2000), "OverflowError: math range error"},
+		"below the floats":      {big.NewInt(1), big.NewInt(-1 << 40), "0.0"},
+		"a significand too big": {huge, big.NewInt(0), "OverflowError: int too large to convert to float"},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			got, err := pyvalue.Ldexp(tt.sig, tt.exp)
+
+			// Assert
+			if s := said(got, err); s != tt.want {
+				t.Errorf("want %s, got %s", tt.want, s)
+			}
+		})
+	}
+}
+
+func TestParseIntIsWhatPythonSaysOfIntOfAString(t *testing.T) {
+	tests := map[string]struct {
+		s    string
+		want string
+	}{
+		"ascii digits":  {"042", "42"},
+		"arabic digits": {"٣٤", "34"},
+		"a superscript": {"²", "ValueError: invalid literal for int() with base 10: '²'"},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			got, err := pyvalue.ParseInt(tt.s)
+
+			// Assert
+			var v any
+			if err == nil {
+				v = pyvalue.Int{N: got}
+			}
+			if s := said(v, err); s != tt.want {
+				t.Errorf("want %s, got %s", tt.want, s)
 			}
 		})
 	}

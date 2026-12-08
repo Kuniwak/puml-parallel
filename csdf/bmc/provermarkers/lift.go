@@ -2,7 +2,6 @@ package provermarkers
 
 import (
 	"errors"
-	"math"
 	"math/big"
 	"regexp"
 	"slices"
@@ -870,7 +869,7 @@ func (v *values) value() (any, error) {
 		if sig.Sign() < 0 || !(odd || sig.Sign() == 0 && exp.Sign() == 0 && !neg) {
 			return nil, errNotValue
 		}
-		f, err := ldexp(sig, exp)
+		f, err := pyvalue.Ldexp(sig, exp)
 		if err != nil {
 			return nil, err
 		}
@@ -924,30 +923,6 @@ func (v *values) value() (any, error) {
 	return nil, errNotValue
 }
 
-// ldexp is math.ldexp of Python, sig · 2^exp, sig converted to a float
-// first.
-func ldexp(sig, exp *big.Int) (float64, error) {
-	f, _ := new(big.Float).SetInt(sig).Float64()
-	if math.IsInf(f, 0) {
-		return 0, &pyvalue.Error{Class: "OverflowError", Msg: "int too large to convert to float"}
-	}
-	if f == 0 {
-		return 0, nil
-	}
-	const bound = 1 << 20
-	e := bound
-	if exp.IsInt64() && exp.Int64() < bound && exp.Int64() > -bound {
-		e = int(exp.Int64())
-	} else if exp.Sign() < 0 {
-		e = -bound
-	}
-	r := math.Ldexp(f, e)
-	if math.IsInf(r, 0) {
-		return 0, &pyvalue.Error{Class: "OverflowError", Msg: "math range error"}
-	}
-	return r, nil
-}
-
 func (v *values) sequence(item func() (any, error)) ([]any, error) {
 	if _, err := v.take(kindPunct, "["); err != nil {
 		return nil, err
@@ -979,7 +954,7 @@ func (v *values) sequence(item func() (any, error)) ([]any, error) {
 func (v *values) integer() (*big.Int, error) {
 	if t, ok := v.peek(); ok && t.kind == kindNum && pyunicode.StrIsDigit(t.val) {
 		v.k++
-		return pyInt(t.val)
+		return pyvalue.ParseInt(t.val)
 	}
 	for _, step := range []struct {
 		k kind
@@ -999,7 +974,7 @@ func (v *values) integer() (*big.Int, error) {
 	if !pyunicode.StrIsDigit(n.val) {
 		return nil, errNotValue
 	}
-	i, err := pyInt(n.val)
+	i, err := pyvalue.ParseInt(n.val)
 	if err != nil {
 		return nil, err
 	}
@@ -1007,19 +982,6 @@ func (v *values) integer() (*big.Int, error) {
 		return nil, errNotValue
 	}
 	return i.Neg(i), nil
-}
-
-// pyInt is int(s) of a string of digits, as Python reads it.
-func pyInt(s string) (*big.Int, error) {
-	n := new(big.Int)
-	for _, r := range s {
-		d, ok := pyunicode.Decimal(r)
-		if !ok {
-			return nil, pyvalue.ValueError("invalid literal for int() with base 10: %s", pyvalue.StrRepr(s))
-		}
-		n.Mul(n, big.NewInt(10)).Add(n, big.NewInt(int64(d)))
-	}
-	return n, nil
 }
 
 func (v *values) boolean() (bool, error) {
