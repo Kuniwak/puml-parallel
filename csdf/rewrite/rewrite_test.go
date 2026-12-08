@@ -232,8 +232,12 @@ func TestRewriteOfAnAnyValueRewriteIsItself(t *testing.T) {
 func TestRewriteRecordsThePostModePredicateInADiagramRecordingNone(t *testing.T) {
 	tests := map[string]struct{ source, want string }{
 		"a diagram recording no post mode (representative value)": {
-			source: "@startuml\n' CSDF-LANGUAGE go 2\nstate \"A\" as a\na : n ; Nat\n[*] --> a : csdfbuiltin.Eq($n', csdfbuiltin.Int(0))\n' CSDF-POST-MODE predicate\n@enduml\n",
+			source: "@startuml\n' CSDF-LANGUAGE go 2\nstate \"A\" as a\na : n ; Nat\n[*] --> a : csdfbuiltin.Eq($n', csdfbuiltin.Int(0))\n@enduml\n",
 			want:   "@startuml\n' CSDF-LANGUAGE go 2\nstate \"A\" as a\na : n ; Nat\n[*] --> a : csdfbuiltin.Eq($n', csdfbuiltin.Int(0))\n' CSDF-POST-MODE predicate\n@enduml\n",
+		},
+		"a diagram recording no post mode in CRLF lines, given the line so ended (boundary value)": {
+			source: "@startuml\r\n' CSDF-LANGUAGE go 2\r\nstate \"A\" as a\r\na : n ; Nat\r\n[*] --> a : csdfbuiltin.Eq($n', csdfbuiltin.Int(0))\r\n@enduml\r\n",
+			want:   "@startuml\r\n' CSDF-LANGUAGE go 2\r\nstate \"A\" as a\r\na : n ; Nat\r\n[*] --> a : csdfbuiltin.Eq($n', csdfbuiltin.Int(0))\r\n' CSDF-POST-MODE predicate\r\n@enduml\r\n",
 		},
 		"a diagram recording predicate is left as it is (boundary value)": {
 			source: "@startuml\n' CSDF-LANGUAGE go 2\nstate \"A\" as a\na : n ; Nat\n[*] --> a : csdfbuiltin.Eq($n', csdfbuiltin.Int(0))\n' CSDF-POST-MODE predicate\n@enduml\n",
