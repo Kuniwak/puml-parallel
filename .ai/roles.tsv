@@ -2,7 +2,7 @@
 cli	process I/O abstractions (stdin/stdout/stderr, env, exit status) that make a command function testable
 cli/clitest	fake commands for tests of code that runs commands
 cover	greedy weighted set cover: picks candidates within a budget that cover the most weight
-csdf	concrete syntax tree of a CSDF diagram, its parser, and the diagram and composition-expression types it yields
+csdf	concrete syntax tree of a CSDF diagram, its parser, and the diagram types it yields
 csdf/animation	interactive exploration engine stepping through the paths of a CSDF diagram
 csdf/animation/bmc	animation.Suggester that asks csdfirbmc next for the values a value prompt admits
 csdf/animation/proto	wire contract of the animation sessions' remote API: messages, their JSONL framing, the client round trip
@@ -46,6 +46,7 @@ csdf/bmc/spec	operations an atom, definition or checks module of the Go glue is 
 csdf/bmc/value	values of the bounded model checker
 csdf/bmc/witness	search of a model for shortest witness traces of coverage items
 csdf/clause	internal representation of a clause: a logical skeleton over atoms
+csdf/compexpr	composition expressions of a composition tree (REFER, HIDE, INTERFACE_PARALLEL) read from their JSON
 csdf/composition	runs the composing tools' steps through a glue's rendering
 csdf/core	clause-level constructors (composition, hiding, promotion), and the LTS expansion their tests check them against
 csdf/core/coretest	builder of diagram JSON for tests from Go values

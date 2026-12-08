@@ -2,6 +2,7 @@ package golang
 
 import (
 	"fmt"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/compexpr"
 	"os"
 	"path/filepath"
 	"strings"
@@ -63,12 +64,12 @@ func GenerateSource(src Source, opts SourceOptions, lift coreio.Lift) ([]byte, [
 // (GenerateTree), named after its file (NameOfFile), with the formal twin
 // trees of its files. Each clause's markers are read by lift.
 func GenerateTreeSource(src Source, opts SourceOptions, lift coreio.Lift) ([]byte, error) {
-	expr, err := csdf.ParseExpr(src.Bytes)
+	expr, err := compexpr.ParseExpr(src.Bytes)
 	if err != nil {
 		return nil, err
 	}
 	formal, err := readFormal(src.Formal, func(raw []byte, base string) (FormalTree, error) {
-		tw, err := csdf.ParseExpr(raw)
+		tw, err := compexpr.ParseExpr(raw)
 		return FormalTree{Expr: tw, Load: coreio.FileLoader(base, lift)}, err
 	})
 	if err != nil {

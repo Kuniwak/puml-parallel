@@ -6,6 +6,7 @@ package composition
 
 import (
 	"fmt"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/compexpr"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
@@ -36,7 +37,7 @@ func Compose(c rendering.Composing, paths []string, sync []string, name string) 
 // ComposeTree is the text of the composition tree expr, its REFER paths
 // read relative to baseDir, titled name, its clauses read and written as c
 // says: what csdfcompplantuml prints.
-func ComposeTree(c rendering.Composing, expr csdf.Expr, baseDir, name string) (string, error) {
+func ComposeTree(c rendering.Composing, expr compexpr.Expr, baseDir, name string) (string, error) {
 	var operands []*core.Diagram
 	load := coreio.FileLoader(baseDir, c.Lift)
 	composite, err := coreio.ComposeTree(expr, func(path string) (*core.Diagram, error) {

@@ -2,9 +2,9 @@ package coreio
 
 import (
 	"fmt"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/compexpr"
 	"path/filepath"
 
-	"github.com/Kuniwak/puml-parallel/v14/csdf"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 )
 
@@ -23,10 +23,10 @@ func FileLoader(baseDir string, lift Lift) Loader {
 	}
 }
 
-// ComposeTree evaluates a composition tree (csdf.ParseExpr) with the
+// ComposeTree evaluates a composition tree (compexpr.ParseExpr) with the
 // constructors of csdf/core: a REFER is the diagram load reads, a HIDE is
 // core.Hide, and an INTERFACE_PARALLEL is core.ComposeAll.
-func ComposeTree(expr csdf.Expr, load Loader) (*core.Diagram, error) {
+func ComposeTree(expr compexpr.Expr, load Loader) (*core.Diagram, error) {
 	d, err := composeTree(expr, load)
 	if err != nil {
 		return nil, fmt.Errorf("coreio.ComposeTree: %w", err)
@@ -34,25 +34,25 @@ func ComposeTree(expr csdf.Expr, load Loader) (*core.Diagram, error) {
 	return d, nil
 }
 
-func composeTree(expr csdf.Expr, load Loader) (*core.Diagram, error) {
+func composeTree(expr compexpr.Expr, load Loader) (*core.Diagram, error) {
 	switch e := expr.(type) {
-	case *csdf.ReferExpr:
+	case *compexpr.ReferExpr:
 		d, err := load(e.Path)
 		if err != nil {
-			return nil, fmt.Errorf("in a %s expression of %q: %w", csdf.OpRefer, e.Path, err)
+			return nil, fmt.Errorf("in a %s expression of %q: %w", compexpr.OpRefer, e.Path, err)
 		}
 		return d, nil
-	case *csdf.HideExpr:
+	case *compexpr.HideExpr:
 		proc, err := composeTree(e.Proc, load)
 		if err != nil {
 			return nil, err
 		}
 		d, err := core.Hide(proc, e.Channels)
 		if err != nil {
-			return nil, fmt.Errorf("in a %s expression: %w", csdf.OpHide, err)
+			return nil, fmt.Errorf("in a %s expression: %w", compexpr.OpHide, err)
 		}
 		return d, nil
-	case *csdf.InterfaceParallelExpr:
+	case *compexpr.InterfaceParallelExpr:
 		procs := make([]*core.Diagram, 0, len(e.Procs))
 		for _, p := range e.Procs {
 			proc, err := composeTree(p, load)
@@ -63,7 +63,7 @@ func composeTree(expr csdf.Expr, load Loader) (*core.Diagram, error) {
 		}
 		d, err := core.ComposeAll(procs, e.Sync)
 		if err != nil {
-			return nil, fmt.Errorf("in an %s expression: %w", csdf.OpInterfaceParallel, err)
+			return nil, fmt.Errorf("in an %s expression: %w", compexpr.OpInterfaceParallel, err)
 		}
 		return d, nil
 	}

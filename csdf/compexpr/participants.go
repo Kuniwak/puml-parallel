@@ -1,4 +1,4 @@
-package csdf
+package compexpr
 
 import "slices"
 
