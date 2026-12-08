@@ -177,7 +177,11 @@ func TestNameIsAnEdgeAsADiagramWritesIt(t *testing.T) {
 }
 
 func TestOmegaIsNoStateADiagramCanName(t *testing.T) {
-	if ident.Is(Omega) {
+	// Execute
+	got := ident.Is(Omega)
+
+	// Assert
+	if got {
 		t.Errorf("Omega = %q is an identifier, which a state ID may be", Omega)
 	}
 }
