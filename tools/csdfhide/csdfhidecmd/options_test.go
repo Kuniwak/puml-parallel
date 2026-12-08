@@ -29,16 +29,16 @@ func TestNewParseOptionsFuncOK(t *testing.T) {
 		},
 		"no events (lower boundary value)": {
 			Args:     []string{"-"},
-			Stdin:    "@startuml\n@enduml\n",
-			Expected: &Options{Common: tools.NewCommonOptionsDefault(), Input: toolinput.FileInput{Name: "-", Bytes: []byte("@startuml\n@enduml\n")}},
+			Stdin:    "@startuml\n' CSDF-POST-MODE predicate\n@enduml\n",
+			Expected: &Options{Common: tools.NewCommonOptionsDefault(), Input: toolinput.FileInput{Name: "-", Bytes: []byte("@startuml\n' CSDF-POST-MODE predicate\n@enduml\n")}},
 		},
 		"two events (representative value)": {
 			Args:  []string{"-channels", "x;y", "-"},
-			Stdin: "@startuml\n@enduml\n",
+			Stdin: "@startuml\n' CSDF-POST-MODE predicate\n@enduml\n",
 			Expected: &Options{
 				Common:   tools.NewCommonOptionsDefault(),
 				Channels: []string{"x", "y"},
-				Input:    toolinput.FileInput{Name: "-", Bytes: []byte("@startuml\n@enduml\n")},
+				Input:    toolinput.FileInput{Name: "-", Bytes: []byte("@startuml\n' CSDF-POST-MODE predicate\n@enduml\n")},
 			},
 		},
 	}

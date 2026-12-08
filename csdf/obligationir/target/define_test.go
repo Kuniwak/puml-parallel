@@ -16,7 +16,7 @@ import (
 )
 
 // defineSrc reads an atom, a function and a type.
-const defineSrc = "@startuml\nstate \"s\" as s\ns : n ; Nat\n[*] --> s : @eq(n', 0)\ns --> s : tau ; $n > 0 ; @eq(n', next(n))\n@enduml\n"
+const defineSrc = "@startuml\nstate \"s\" as s\ns : n ; Nat\n[*] --> s : @eq(n', 0)\ns --> s : tau ; $n > 0 ; @eq(n', next(n))\n' CSDF-POST-MODE predicate\n@enduml\n"
 
 // compilersOf are the obligations of d, each by its name: the livelock
 // freedom of d, and the trace refinement of d by itself.
@@ -114,7 +114,7 @@ func TestCompileFailsWritingNothing(t *testing.T) {
 		// The guard and the post are one atom text, read before the step and
 		// after it.
 		"an atom read before and after the step, to define": {
-			Source:  "@startuml\nstate \"s\" as s\ns : n ; Nat\n[*] --> s : @eq(n', 0)\ns --> s : tau ; $n > 0 ; $n' > 0\n@enduml\n",
+			Source:  "@startuml\nstate \"s\" as s\ns : n ; Nat\n[*] --> s : @eq(n', 0)\ns --> s : tau ; $n > 0 ; $n' > 0\n' CSDF-POST-MODE predicate\n@enduml\n",
 			Target:  target.NameIsabelle,
 			Ask:     target.Ask{Define: (&spy{}).define, AskDefs: target.NoDefs},
 			WantErr: "the atom $_0 > 0 is read with an argument after the step in one clause and before it in another",
@@ -190,7 +190,7 @@ func TestCompileFailsWritingNothing(t *testing.T) {
 
 func TestCompileKeepsAnAtomReadBeforeAndAfterTheStepWithNoDefinitions(t *testing.T) {
 	// Setup
-	src := "@startuml\nstate \"s\" as s\ns : n ; Nat\n[*] --> s : @eq(n', 0)\ns --> s : tau ; $n > 0 ; $n' > 0\n@enduml\n"
+	src := "@startuml\nstate \"s\" as s\ns : n ; Nat\n[*] --> s : @eq(n', 0)\ns --> s : tau ; $n > 0 ; $n' > 0\n' CSDF-POST-MODE predicate\n@enduml\n"
 	var sb strings.Builder
 
 	// Execute

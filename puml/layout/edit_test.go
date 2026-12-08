@@ -140,7 +140,7 @@ func TestLoopsRightIsHowFarRightTheSelfLoopsOfAStateReach(t *testing.T) {
 			want: func(_ layout.Doc, a layout.Group) float64 { return a.Box.X + a.Box.W },
 		},
 		"a state with a self-loop, the loop's right side": {
-			src: "@startuml\na --> a : again\n@enduml\n",
+			src: "@startuml\na --> a : again\n' CSDF-POST-MODE predicate\n@enduml\n",
 			want: func(doc layout.Doc, _ layout.Group) float64 {
 				loop := doc.GroupsOf(svgclass.Link)[0]
 				return loop.Box.X + loop.Box.W
@@ -187,7 +187,7 @@ func TestBottomIsTheBottomOfWhatADrawingDraws(t *testing.T) {
 
 func TestContentsBottomIsTheBottomOfWhatACompositeStateDrawsInside(t *testing.T) {
 	// Setup
-	doc := drawnFrom(t, "@startuml\nstate c {\n  x --> y\n}\nc --> z\n@enduml\n")
+	doc := drawnFrom(t, "@startuml\nstate c {\n  x --> y\n}\nc --> z\n' CSDF-POST-MODE predicate\n@enduml\n")
 	c := doc.GroupsOf(svgclass.Cluster)[0]
 
 	// Execute
@@ -224,7 +224,7 @@ func TestRelabelPlacesTheLabelOfTheOutlinedLink(t *testing.T) {
 		"of a link that had none, beside the middle of its line": {
 			links: func(t *testing.T) (layout.Group, layout.Group) {
 				e := layout.Ends{From: ".start.", To: "a"}
-				return drawnFrom(t, drawnSource).LinksByEnds()[e][0], layout.Outline(parse(t, "@startuml\n[*] --> a : init\n@enduml\n", state.NoIncluder)).LinksByEnds()[e][0]
+				return drawnFrom(t, drawnSource).LinksByEnds()[e][0], layout.Outline(parse(t, "@startuml\n[*] --> a : init\n' CSDF-POST-MODE predicate\n@enduml\n", state.NoIncluder)).LinksByEnds()[e][0]
 			},
 			want: "init",
 			wantLabel: func(drawn, outlined layout.Group) layout.Rect {

@@ -91,7 +91,7 @@ func recordPostModes(source string, tree *cst.SyntaxTree, names []string) (strin
 	var lines []string
 	for _, name := range names {
 		if !recorded[name] {
-			lines = append(lines, "' "+cst.PostModeMarker+" "+name+" "+string(core.PostModePredicate))
+			lines = append(lines, "' "+cst.PostModeMarker+" "+name+" "+core.PostModePredicate.String())
 		}
 	}
 	if len(lines) == 0 {

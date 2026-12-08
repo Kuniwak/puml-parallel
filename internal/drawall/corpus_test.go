@@ -93,7 +93,7 @@ func TestDecoratedEntriesDecorateEachRepresentation(t *testing.T) {
 func TestDecoratedEntriesRefuseADiagramWhoseRepresentationsCannotBeRead(t *testing.T) {
 	// Setup
 	path := filepath.Join(t.TempDir(), "d.puml")
-	src := "@startuml\n' CSDF-REPRESENTATIONS ja ja\nstate \"S\" as s\n[*] --> s\n@enduml\n"
+	src := "@startuml\n' CSDF-REPRESENTATIONS ja ja\nstate \"S\" as s\n[*] --> s\n' CSDF-POST-MODE ja predicate\n' CSDF-POST-MODE ja predicate\n@enduml\n"
 	if err := os.WriteFile(path, []byte(src), 0o644); err != nil {
 		t.Fatal(err)
 	}

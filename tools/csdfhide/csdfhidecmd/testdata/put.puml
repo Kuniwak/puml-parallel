@@ -6,4 +6,5 @@ a --> a : put?k ; $k < 2 ; $x' == $k
 note as channels
   channel put : k
 end note
+' CSDF-POST-MODE predicate
 @enduml

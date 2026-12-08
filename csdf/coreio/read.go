@@ -113,6 +113,15 @@ func refusal(accept core.PostModes) string {
 	return "this tool reads every post as a next-state function"
 }
 
+// postModeOf is the post mode a diagram recording recorded is in,
+// predicate when it records none.
+func postModeOf(recorded string) (core.PostMode, error) {
+	if recorded == "" {
+		return core.PostModePredicate, nil
+	}
+	return core.ParsePostMode(recorded)
+}
+
 // formulaOf turns the syntax tree of a clause of a role into its formula.
 type formulaOf func(clause.Syntax, core.Role) (clause.And, error)
 
@@ -136,7 +145,11 @@ func lowerTree(file string, tree *cst.SyntaxTree, of func(clause.Syntax) (clause
 	if err != nil {
 		return nil, err
 	}
-	if mode := core.PostMode(src.PostMode); !accept.Accepts(mode) {
+	mode, err := postModeOf(src.PostMode)
+	if err != nil {
+		return nil, err
+	}
+	if !accept.Accepts(mode) {
 		return nil, csdf.NewParseError(src.PostModeLine, 1, fmt.Errorf("the CSDF-POST-MODE %s at line %d is not supported yet: %s", mode, src.PostModeLine, refusal(accept)))
 	}
 	var language *core.Language
@@ -159,7 +172,7 @@ func lowerTree(file string, tree *cst.SyntaxTree, of func(clause.Syntax) (clause
 		InitDrawn: core.DrawnAt(file, src.StartEdge.Line),
 		Language:  language,
 
-		PostMode: core.PostMode(src.PostMode),
+		PostMode: mode,
 	}
 	for _, s := range csdf.SortedStates(src.States) {
 		d.States = append(d.States, string(s.ID))

@@ -25,7 +25,7 @@ func TestMessagesNeedNoQuoting(t *testing.T) {
 			"@enduml",
 			"",
 		}, "\n"),
-		"a source that does not parse": "@startuml\nbogus\n@enduml\n",
+		"a source that does not parse": "@startuml\nbogus\n' CSDF-POST-MODE predicate\n@enduml\n",
 	}
 
 	for name, source := range sources {

@@ -29,7 +29,7 @@ const oneStep = `{
   ]}]
 }`
 
-const vmSource = "@startuml\nstate \"Idle\" as idle\nstate \"Paid\" as paid\n[*] --> idle\nidle --> paid : coin\n@enduml\n"
+const vmSource = "@startuml\nstate \"Idle\" as idle\nstate \"Paid\" as paid\n[*] --> idle\nidle --> paid : coin\n' CSDF-POST-MODE predicate\n@enduml\n"
 
 // fakeEngine gives an engine without building one (enginetest.Engine).
 func fakeEngine(*Options) engineload.Source { return enginetest.Engine() }
@@ -63,7 +63,7 @@ func TestMainWritesTheTutorialWithEachDiagramDrawnInItsDirectory(t *testing.T) {
 
 func TestMainSaysWhichDiagramItCannotRead(t *testing.T) {
 	// Setup
-	path := tutorialtest.WriteScenario(t, map[string]string{"scenario.json": oneStep, "1.md": "", "vm.puml": "@startuml\nnot a diagram\n@enduml\n"})
+	path := tutorialtest.WriteScenario(t, map[string]string{"scenario.json": oneStep, "1.md": "", "vm.puml": "@startuml\nnot a diagram\n' CSDF-POST-MODE predicate\n@enduml\n"})
 	render := func([]string, string, []byte) ([]byte, error) { return []byte("<svg></svg>"), nil }
 	opts := &Options{Common: &tools.CommonOptions{}, Scenario: path, RenderOptions: pageopts.RenderOptions{PumlExec: []string{"x"}}}
 
@@ -84,8 +84,8 @@ const twinScenario = `{
 }`
 
 const (
-	vmFormal = "@startuml\nstate \"Idle\" as idle\nstate \"Paid\" as paid\npaid : x ; Nat\n[*] --> idle\nidle --> paid : coin ; ; $x' == 1\n@enduml\n"
-	vmProse  = "@startuml\nstate \"Idle\" as idle\nstate \"Paid\" as paid\npaid : x ; Nat\n[*] --> idle\nidle --> paid : coin ; ; $x' は 1\n@enduml\n"
+	vmFormal = "@startuml\nstate \"Idle\" as idle\nstate \"Paid\" as paid\npaid : x ; Nat\n[*] --> idle\nidle --> paid : coin ; ; $x' == 1\n' CSDF-POST-MODE predicate\n@enduml\n"
+	vmProse  = "@startuml\nstate \"Idle\" as idle\nstate \"Paid\" as paid\npaid : x ; Nat\n[*] --> idle\nidle --> paid : coin ; ; $x' は 1\n' CSDF-POST-MODE predicate\n@enduml\n"
 )
 
 func TestMainDrawsTheProseOfATwinAndExploresItsFormalVersionShowingTheProseClauses(t *testing.T) {

@@ -184,4 +184,5 @@ willDisplayError2 --> waitingCommand : EventDisplayCommandError e ; error = e ; 
 
 willExit --> [*]
 
+' CSDF-POST-MODE predicate
 @enduml

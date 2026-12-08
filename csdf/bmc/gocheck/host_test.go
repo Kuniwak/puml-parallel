@@ -14,7 +14,7 @@ import (
 // start state holding no variable.
 func hostDiagram(t *testing.T) []byte {
 	t.Helper()
-	d, err := step2test.ReadBytes("test.puml", []byte("@startuml\nstate \"S\" as s0\n[*] --> s0\n@enduml\n"), coreio.NoLift)
+	d, err := step2test.ReadBytes("test.puml", []byte("@startuml\nstate \"S\" as s0\n[*] --> s0\n' CSDF-POST-MODE predicate\n@enduml\n"), coreio.NoLift)
 	if err != nil {
 		t.Fatal(err)
 	}

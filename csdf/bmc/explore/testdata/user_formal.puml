@@ -30,4 +30,5 @@ note as channels
   channel showAvailable : ProductSet
   channel showPurchasable : ProductSet
 end note
+' CSDF-POST-MODE predicate
 @enduml

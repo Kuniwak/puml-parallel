@@ -142,6 +142,7 @@ s0 : b ; b
 s0 : m ; m
 [*] --> s0 : @eq(a', b') ∧ @empty(m')
 s0 --> s0 : tick ; @ne(a, b) ; @eq(a', a) ∧ @eq(m', m)
+' CSDF-POST-MODE predicate
 @enduml
 `
 

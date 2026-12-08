@@ -8,4 +8,5 @@ s --> s : show!count
 note as channels
   channel show : Nat
 end note
+' CSDF-POST-MODE predicate
 @enduml

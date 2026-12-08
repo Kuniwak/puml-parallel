@@ -42,6 +42,7 @@ func TestNewMainFuncGivenANaturalLanguageGlueRefusesANearMissOfAPhrase(t *testin
 state "Idle" as idle
 idle : n ; Count
 [*] --> idle : {|$n' は 0に等しい|}
+' CSDF-POST-MODE predicate
 @enduml
 `
 	spy := cli.SpyProcInout()

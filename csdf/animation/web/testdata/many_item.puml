@@ -25,4 +25,5 @@ itemC --> itemB : C4
 itemC --> itemB : C5
 itemC --> itemB : C6
 itemC --> itemB : C7
+' CSDF-POST-MODE predicate
 @enduml

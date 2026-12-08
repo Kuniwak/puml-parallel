@@ -17,19 +17,19 @@ func TestARefinementMeansWhatCSPSays(t *testing.T) {
 		Want string
 	}{
 		"a state with no edge is STOP": {
-			Impl: "@startuml\nstate \"a\" as a\nstate \"b\" as b\n[*] --> a\na --> b : go\n@enduml\n",
+			Impl: "@startuml\nstate \"a\" as a\nstate \"b\" as b\n[*] --> a\na --> b : go\n' CSDF-POST-MODE predicate\n@enduml\n",
 			Want: "\"procfun (I_b) =\n     STOP\"",
 		},
 		"an edge no value enables offers the events of an empty set": {
-			Impl: "@startuml\nstate \"a\" as a\na : n ; n\n[*] --> a : @eq(n', n')\na --> a : go ; @ne(n, n) ; @eq(n', n)\n@enduml\n",
+			Impl: "@startuml\nstate \"a\" as a\na : n ; n\n[*] --> a : @eq(n', n')\na --> a : go ; @ne(n, n) ; @eq(n', n)\n' CSDF-POST-MODE predicate\n@enduml\n",
 			Want: `(? ev:{ev. ev = Alphabet Ev_go \<and> (\<exists>(csdf_v_n_u27u::val). csdf_type_n csdf_v_n_u27u \<and> csdf_wf csdf_v_n_u27u \<and> ((\<not> (csdf_v_n = csdf_v_n)) \<and> csdf_v_n_u27u = csdf_v_n))} -> `,
 		},
 		"an end edge is SKIP": {
-			Impl: "@startuml\nstate \"a\" as a\nstate \"b\" as b\n[*] --> a\na --> b : go\nb --> [*]\n@enduml\n",
+			Impl: "@startuml\nstate \"a\" as a\nstate \"b\" as b\n[*] --> a\na --> b : go\nb --> [*]\n' CSDF-POST-MODE predicate\n@enduml\n",
 			Want: "\"procfun (I_b) =\n     SKIP\"",
 		},
 	}
-	spec := "@startuml\nstate \"s\" as s\n[*] --> s\ns --> s : go\n@enduml\n"
+	spec := "@startuml\nstate \"s\" as s\n[*] --> s\ns --> s : go\n' CSDF-POST-MODE predicate\n@enduml\n"
 
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
@@ -52,8 +52,8 @@ func TestARefinementMeansWhatCSPSays(t *testing.T) {
 
 func TestARefinementRefusesAChannelOfTwoArities(t *testing.T) {
 	// Setup: go carries one field in the spec and none in the impl.
-	spec := "@startuml\nstate \"s\" as s\n[*] --> s\ns --> s : go?k\nnote as channels\n  channel go : k\nend note\n@enduml\n"
-	impl := "@startuml\nstate \"a\" as a\n[*] --> a\na --> a : go\n@enduml\n"
+	spec := "@startuml\nstate \"s\" as s\n[*] --> s\ns --> s : go?k\nnote as channels\n  channel go : k\nend note\n' CSDF-POST-MODE predicate\n@enduml\n"
+	impl := "@startuml\nstate \"a\" as a\n[*] --> a\na --> a : go\n' CSDF-POST-MODE predicate\n@enduml\n"
 
 	// Execute
 	_, err := obligationir.BuildRefinement(obligationir.IRRefinementModeTrace, step2test.MustRead(t, "test.puml", spec), step2test.MustRead(t, "test.puml", impl))
@@ -66,7 +66,7 @@ func TestARefinementRefusesAChannelOfTwoArities(t *testing.T) {
 
 func TestARefinementProvesALemmaBothSidesNeedOnce(t *testing.T) {
 	// Setup: both sides start from an empty map.
-	src := "@startuml\nstate \"a\" as a\na : m ; m\n[*] --> a : @empty(m')\n@enduml\n"
+	src := "@startuml\nstate \"a\" as a\na : m ; m\n[*] --> a : @empty(m')\n' CSDF-POST-MODE predicate\n@enduml\n"
 	var sb strings.Builder
 
 	// Execute

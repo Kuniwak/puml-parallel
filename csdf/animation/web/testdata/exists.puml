@@ -4,4 +4,5 @@ state "Idle" as idle
 state "Done" as done
 [*] --> idle
 idle --> done : pick
+' CSDF-POST-MODE predicate
 @enduml

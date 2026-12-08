@@ -7,7 +7,6 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/Kuniwak/puml-parallel/v14/csdf"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/types"
@@ -16,8 +15,8 @@ import (
 
 // Write writes d in the syntax Read reads, so that Read(Write(d)) is d up to
 // α-equivalence of its clauses: Read keeps the states in the order Write
-// writes them, which is d's. A state is named by its ID. A diagram in the
-// post mode next-state-func is an error.
+// writes them, which is d's. A state is named by its ID. The post mode is
+// written always, before @enduml, and a next-state function as its atom.
 func Write(d *core.Diagram) (string, error) {
 	return write(d, noGloss)
 }
@@ -29,22 +28,23 @@ func write(d *core.Diagram, gloss func(i int, e core.Edge) (string, error)) (str
 	if err := writeBody(&b, d, gloss, true); err != nil {
 		return "", err
 	}
-	b.WriteString("@enduml\n")
+	writeEnd(&b, d)
 	return b.String(), nil
+}
+
+// writeEnd writes the post mode of d, as the last line, so that no line of
+// the diagram moves for it, and @enduml.
+func writeEnd(b *strings.Builder, d *core.Diagram) {
+	b.WriteString("' CSDF-POST-MODE " + d.PostMode.String() + "\n")
+	b.WriteString("@enduml\n")
 }
 
 // writeBody writes d as write does, but for the closing @enduml, so that a
 // caller may add lines before it; it writes the start edge if start.
 func writeBody(b *strings.Builder, d *core.Diagram, gloss func(i int, e core.Edge) (string, error), start bool) error {
-	if d.PostMode == core.PostModeNextStateFunc {
-		return fmt.Errorf("coreio.Write: the post mode next-state-func is not supported yet: the writer writes every post as a predicate")
-	}
 	b.WriteString("@startuml" + titled(d.Name) + "\n")
 	if d.Language != nil {
 		b.WriteString("' CSDF-LANGUAGE " + d.Language.Name + " " + d.Language.Version + "\n")
-	}
-	if holdsInputs(d) || d.PostMode == core.PostModePredicate {
-		b.WriteString("' CSDF-POST-MODE " + csdf.PostModePredicate + "\n")
 	}
 	writeObserves(b, d.Observes)
 	d, err := withBlocks(d)
@@ -81,17 +81,6 @@ func writeBody(b *strings.Builder, d *core.Diagram, gloss func(i int, e core.Edg
 	}
 	writeChannels(b, d.Channels)
 	return nil
-}
-
-// holdsInputs says whether a guard of d holds @inputs, an internal form,
-// which a CSDF carries only beside its post mode (docs/NEXT_STATE_FUNCTIONS.md).
-func holdsInputs(d *core.Diagram) bool {
-	for _, e := range d.Edges {
-		if len(clause.InputFunctions(e.Guard)) > 0 {
-			return true
-		}
-	}
-	return false
 }
 
 // writeObserves writes the CSDF-OBSERVE lines of o, in the order it
@@ -228,12 +217,27 @@ func writeEdge(b *strings.Builder, e core.Edge) error {
 	if err != nil {
 		return fmt.Errorf("%s --> %s : %s: %w", e.Src, e.Dst, e.Event.Channel, err)
 	}
+	if hinted(e.Post) {
+		return fmt.Errorf("%s --> %s : %s: the hints of a next-state function are not written yet", e.Src, e.Dst, e.Event.Channel)
+	}
 	post, err := clause.Print(e.Post)
 	if err != nil {
 		return fmt.Errorf("%s --> %s : %s: %w", e.Src, e.Dst, e.Event.Channel, err)
 	}
 	fmt.Fprintf(b, "%s --> %s : %s\n", e.Src, e.Dst, edgeLabel(event(e.Event), guard, post))
 	return nil
+}
+
+// hinted says whether post holds an apply with hints, which are the
+// directive lines of its edge (docs/NEXT_STATE_FUNCTIONS.md, Its internal
+// form), not written yet.
+func hinted(post clause.And) bool {
+	for _, c := range post.Conjuncts {
+		if a, ok := c.(clause.Apply); ok && (len(a.Unchanged) > 0 || len(a.Copies) > 0 || len(a.Reads) > 0) {
+			return true
+		}
+	}
+	return false
 }
 
 // writeChannels writes the channel note that declares channels, if there

@@ -15,4 +15,5 @@ waiting --> succeeded : successReply
 waiting --> failed : failureReply
 succeeded --> idle : showSuccess
 failed --> idle : showFailure
+' CSDF-POST-MODE predicate
 @enduml

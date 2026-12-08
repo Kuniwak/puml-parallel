@@ -7,4 +7,5 @@ state b
 [*] --> a : ""mono"" __under__ --strike-- <size:9>small</size> <color:Red>red</color>\l~**not bold**\r
 a --> b : a < b & c > d ~~wave~~ ****z
 b --> [*]
+' CSDF-POST-MODE predicate
 @enduml

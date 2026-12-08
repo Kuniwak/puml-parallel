@@ -12,4 +12,5 @@ note as channels
   channel b
   channel c
 end note
+' CSDF-POST-MODE predicate
 @enduml

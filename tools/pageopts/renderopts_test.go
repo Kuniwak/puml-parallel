@@ -65,7 +65,7 @@ func TestRunPlantUMLRendersSVG(t *testing.T) {
 	}
 
 	// Execute
-	svg, err := pageopts.RunPlantUML([]string{"plantuml", "-pipe", "-tsvg"}, ".", []byte("@startuml\nstate a\n[*] --> a\n@enduml\n"))
+	svg, err := pageopts.RunPlantUML([]string{"plantuml", "-pipe", "-tsvg"}, ".", []byte("@startuml\nstate a\n[*] --> a\n' CSDF-POST-MODE predicate\n@enduml\n"))
 
 	// Assert
 	if err != nil {

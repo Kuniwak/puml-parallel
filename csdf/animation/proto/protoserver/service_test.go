@@ -29,6 +29,7 @@ s0 --> s1 : insert?coin ; csdfbuiltin.Ne($count, csdfbuiltin.Int(9)) ∧ $count 
 note as channels
   channel insert : coin
 end note
+' CSDF-POST-MODE predicate
 @enduml
 `
 
@@ -176,7 +177,7 @@ func TestHandleStatevarReportsSolverErrors(t *testing.T) {
 }
 
 func TestHandleSessionNewErrorDebugSurfacesChain(t *testing.T) {
-	oldSyntax := "@startuml\nstate \"S\" as s\n[*] --> s\ns --> s : a ; @eq(x, y)\n@enduml\n"
+	oldSyntax := "@startuml\nstate \"S\" as s\n[*] --> s\ns --> s : a ; @eq(x, y)\n' CSDF-POST-MODE predicate\n@enduml\n"
 	tests := map[string]struct {
 		debug    bool
 		wantPart string
@@ -257,6 +258,7 @@ state "made" as itMade
 itMade : n ; n
 [*] --> itNone : 準備済み
 itNone --> itMade : MAKE ; ; $n' は 0
+' CSDF-POST-MODE predicate
 @enduml
 `
 
@@ -658,7 +660,7 @@ func TestHandleReplayRefusesAnEnvironmentTheDaemonDoesNotWalk(t *testing.T) {
 	}
 }
 
-const endingDiagram = "@startuml\n' CSDF-LANGUAGE go 2\nstate \"Idle\" as s0\ns0 : a ; a\n[*] --> s0 : $a' == 0\ns0 --> [*]\n@enduml\n"
+const endingDiagram = "@startuml\n' CSDF-LANGUAGE go 2\nstate \"Idle\" as s0\ns0 : a ; a\n[*] --> s0 : $a' == 0\ns0 --> [*]\n' CSDF-POST-MODE predicate\n@enduml\n"
 
 func TestHandleEndEndsTheRunAtAnEndEdge(t *testing.T) {
 	// Setup
@@ -894,7 +896,7 @@ func TestSessionNewReadsTheMarkersOfTheDiagramByTheServicesLift(t *testing.T) {
 func TestSessionNewReadsTheContentWithTheClausesLiftedInPlaceOfItsOwnLift(t *testing.T) {
 	// Setup: the clauses lifted are recorded by a lift that tells them
 	// apart; the service's own lift would fail.
-	source := "@startuml\nstate \"A\" as a\na : n ; n\n[*] --> a : $n' == 0\na --> a : tick\n@enduml\n"
+	source := "@startuml\nstate \"A\" as a\na : n ; n\n[*] --> a : $n' == 0\na --> a : tick\n' CSDF-POST-MODE predicate\n@enduml\n"
 	recording, recorded := proto.RecordingLift(coreio.NoLift)
 	if _, _, err := step2test.ReadExpandedBytes("test.puml", []byte(source), nil, recording); err != nil {
 		t.Fatal(err)

@@ -28,4 +28,5 @@ note as channels
   channel RESUBMIT : AttemptId.Resubmission
   channel SUBMIT : AttemptId.NewJob
 end note
+' CSDF-POST-MODE predicate
 @enduml

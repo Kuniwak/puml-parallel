@@ -26,6 +26,7 @@ none --> free : OPEN ; ; $在庫' = 0
 free --> free : DEPART ; $在庫 > 0 ; $在庫' = $在庫 - 1
 free --> free : ARRIVE ; ; $在庫' = $在庫 + 1
 free --> none : CLOSE ; $在庫 = 0
+' CSDF-POST-MODE predicate
 @enduml
 `
 
@@ -37,6 +38,7 @@ state "済み" as done
 [*] --> none
 none --> waiting : ORDER
 waiting --> done : SHIP
+' CSDF-POST-MODE predicate
 @enduml
 `
 
@@ -446,6 +448,7 @@ w --> w : ORDER?x ; ; @eq(n', x)
 note as channels
   channel ORDER : N
 end note
+' CSDF-POST-MODE predicate
 @enduml
 `
 
@@ -460,6 +463,7 @@ r --> r : ORDER!x
 note as channels
   channel ORDER : N
 end note
+' CSDF-POST-MODE predicate
 @enduml
 `
 

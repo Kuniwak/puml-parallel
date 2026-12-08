@@ -17,7 +17,7 @@ import (
 	"github.com/google/go-cmp/cmp"
 )
 
-const source = "@startuml\n[*] --> a\na --> b : go\n@enduml\n"
+const source = "@startuml\n[*] --> a\na --> b : go\n' CSDF-POST-MODE predicate\n@enduml\n"
 
 func run(t *testing.T, args []string, stdin string) (int, string, string) {
 	t.Helper()
@@ -85,12 +85,12 @@ func TestNewMainFuncTellsHowTheDrawingDiffersFromItsSource(t *testing.T) {
 	}{
 		"nothing, the source drawn": {src: source, status: 0},
 		"each mismatch as an error, at its line in the source": {
-			src:    "@startuml\n[*] --> a\na --> b : went\nb --> c\n@enduml\n",
+			src:    "@startuml\n[*] --> a\na --> b : went\nb --> c\n' CSDF-POST-MODE predicate\n@enduml\n",
 			status: 1,
 			want:   []string{"4 4 state-not-drawn ERROR", "4 4 edge-not-drawn ERROR", "3 3 edge-label-outdated ERROR"},
 		},
 		"what the source lacks at the line the drawing says": {
-			src:    "@startuml\n[*] --> a\n@enduml\n",
+			src:    "@startuml\n[*] --> a\n' CSDF-POST-MODE predicate\n@enduml\n",
 			status: 1,
 			want:   []string{"3 3 state-not-in-source ERROR", "3 3 edge-not-in-source ERROR"},
 		},
@@ -124,7 +124,7 @@ func TestNewMainFuncRefuses(t *testing.T) {
 	link := &broken.Groups[slices.IndexFunc(broken.Groups, func(g layout.Group) bool { return g.Class == svgclass.Link && g.Label != nil })]
 	link.Shapes[slices.IndexFunc(link.Shapes, func(s layout.Shape) bool { return s.Kind == "path" })].D = []layout.Seg{{Op: "M", Pts: []layout.Point{{}}}, {Op: "C", Pts: []layout.Point{{X: 1, Y: 1}}}}
 	inputs := map[string]struct{ stdin, want string }{
-		"no JSON":                             {stdin: "@startuml\n@enduml\n", want: "JSON"},
+		"no JSON":                             {stdin: "@startuml\n' CSDF-POST-MODE predicate\n@enduml\n", want: "JSON"},
 		"another version":                     {stdin: `{"kind": "puml-layout", "version": 1}`, want: "reads version 2"},
 		"a drawing without its source":        {stdin: asJSON(t, noSource), want: "lay it out again with pumllayout"},
 		"a link to a state not drawn":         {stdin: asJSON(t, astray), want: `"ent0099"`},
@@ -146,7 +146,7 @@ func TestNewMainFuncRefuses(t *testing.T) {
 	}
 }
 
-const edited = "@startuml\n[*] --> a\na --> b : went\nb --> c\n@enduml\n"
+const edited = "@startuml\n[*] --> a\na --> b : went\nb --> c\n' CSDF-POST-MODE predicate\n@enduml\n"
 
 // rewritten is the drawing of source rewritten to agree with edited.
 func rewritten(t *testing.T) string {

@@ -143,6 +143,7 @@ state "active" as memActive
 memActive : n ; Nat
 [*] --> memNone
 memNone --> memActive : OPEN ; ; csdfbuiltin.Eq($n', csdfbuiltin.Int(0))
+' CSDF-POST-MODE predicate
 @enduml
 `
 

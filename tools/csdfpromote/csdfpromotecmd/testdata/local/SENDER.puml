@@ -8,4 +8,5 @@ ready --> ready : start!job
 note as channels
   channel start : Job
 end note
+' CSDF-POST-MODE predicate
 @enduml

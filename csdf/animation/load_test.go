@@ -23,7 +23,7 @@ func TestReadDiagram(t *testing.T) {
 		wantErr      string
 	}{
 		"a diagram of the Go glue's markers": {
-			source:     "@startuml\n' CSDF-LANGUAGE go 2\nstate \"S\" as s0\ns0 : m ; m\n[*] --> s0 : csdfbuiltin.Empty($m')\n@enduml\n",
+			source:     "@startuml\n' CSDF-LANGUAGE go 2\nstate \"S\" as s0\ns0 : m ; m\n[*] --> s0 : csdfbuiltin.Empty($m')\n' CSDF-POST-MODE predicate\n@enduml\n",
 			wantStates: []string{"s0"},
 		},
 		"a promotion is read as its expansion, families included": {
@@ -32,7 +32,7 @@ func TestReadDiagram(t *testing.T) {
 			wantFamilies: 1,
 		},
 		"a construct of the tools' own syntax is refused as coreio refuses it": {
-			source:  "@startuml\nstate \"S\" as s\n[*] --> s\ns --> s : a ; @eq(x, y)\n@enduml\n",
+			source:  "@startuml\nstate \"S\" as s\n[*] --> s\ns --> s : a ; @eq(x, y)\n' CSDF-POST-MODE predicate\n@enduml\n",
 			wantErr: "csdflint -rewrite",
 		},
 	}

@@ -41,6 +41,7 @@ state "(s2, s2)" as s2_s2
 s0_s0 --> s1_s0 : in
 s1_s0 --> s2_s1 : sync
 s2_s1 --> s2_s2 : out
+' CSDF-POST-MODE predicate
 @enduml
 `,
 		},
@@ -55,6 +56,7 @@ a_b : x ; x
 [*] --> a_b : $x' == 0
 a_b --> a_b : go ; ; csdfbuiltin.Eq($x', $x)
 a_b --> a_b : tau ; csdfbuiltin.Exists("y", ?y, ?y < 2) ; csdfbuiltin.Exists("y", ?y, ?y < 2 && $x' == ?y)
+' CSDF-POST-MODE predicate
 @enduml
 `,
 		},
@@ -63,7 +65,6 @@ a_b --> a_b : tau ; csdfbuiltin.Exists("y", ?y, ?y < 2) ; csdfbuiltin.Exists("y"
 			args: []string{"-evaluator-go", "testdata/inputs.puml", "testdata/other.puml"},
 			want: `@startuml
 ' CSDF-LANGUAGE go 2
-' CSDF-POST-MODE predicate
 state "(a, b)" as a_b
 a_b : n ; N
 [*] --> a_b : csdfbuiltin.Eq($n', csdfbuiltin.Int(0))
@@ -72,6 +73,7 @@ a_b --> a_b : start?job ; csdfbuiltin.Inputs("Jobs", csdfbuiltin.Names($n), csdf
 note as channels
   channel start : Job
 end note
+' CSDF-POST-MODE predicate
 @enduml
 `,
 		},

@@ -11,6 +11,7 @@ s1 --> s3 : tau
 s2 --> s4 : coffee
 s3 --> s4 : tea
 s4 --> s1 : coin
+' CSDF-POST-MODE predicate
 ' CSDF-IGNORE-BEGIN
 note as definitions
   VM = coin -> (tea -> VM [] coffee -> VM)

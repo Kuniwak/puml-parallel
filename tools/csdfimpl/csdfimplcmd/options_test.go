@@ -10,7 +10,7 @@ import (
 )
 
 func TestNewParseOptionsFuncOK(t *testing.T) {
-	diagram := "@startuml\n@enduml\n"
+	diagram := "@startuml\n' CSDF-POST-MODE predicate\n@enduml\n"
 	cases := map[string]struct {
 		args  []string
 		stdin string

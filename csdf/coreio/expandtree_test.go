@@ -18,7 +18,7 @@ func TestExpandTree(t *testing.T) {
 		wantErr    string
 	}{
 		"a plain diagram is lowered as it is": {
-			source:     "@startuml\nstate \"S\" as s0\n[*] --> s0\ns0 --> [*]\n@enduml\n",
+			source:     "@startuml\nstate \"S\" as s0\n[*] --> s0\ns0 --> [*]\n' CSDF-POST-MODE predicate\n@enduml\n",
 			wantStates: []string{"s0"},
 		},
 		"a global diagram is expanded": {

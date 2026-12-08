@@ -9,4 +9,5 @@ state "Succeeded" as succeeded
 idle --> waiting : send
 waiting --> succeeded : tau
 succeeded --> idle : showSuccess
+' CSDF-POST-MODE predicate
 @enduml

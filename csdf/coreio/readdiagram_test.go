@@ -22,7 +22,7 @@ func TestReadDiagramResolvesIncludesAgainstTheBaseItIsGiven(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			// Setup
 			dir := t.TempDir()
-			if err := os.WriteFile(filepath.Join(dir, "S.puml"), []byte("@startuml\nstate \"S\" as s0\n[*] --> s0\n@enduml\n"), 0o644); err != nil {
+			if err := os.WriteFile(filepath.Join(dir, "S.puml"), []byte("@startuml\nstate \"S\" as s0\n[*] --> s0\n' CSDF-POST-MODE predicate\n@enduml\n"), 0o644); err != nil {
 				t.Fatal(err)
 			}
 

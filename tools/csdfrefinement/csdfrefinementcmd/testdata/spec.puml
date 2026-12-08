@@ -2,4 +2,5 @@
 state "s0" as s0
 [*] --> s0
 s0 --> s0 : a
+' CSDF-POST-MODE predicate
 @enduml

@@ -12,4 +12,5 @@ note as channels
   channel inc : k
   channel show : n
 end note
+' CSDF-POST-MODE predicate
 @enduml

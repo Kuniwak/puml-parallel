@@ -5,4 +5,5 @@ state "First" as s0
 s1 --> s0 : b
 s1 --> s0 : a ; g
 s0 --> s1 : a
+' CSDF-POST-MODE predicate
 @enduml

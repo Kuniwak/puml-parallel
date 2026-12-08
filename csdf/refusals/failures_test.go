@@ -10,7 +10,7 @@ import (
 )
 
 // diverge goes from A by x to B, which only diverges.
-const diverge = "@startuml\nstate \"A\" as A\nstate \"B\" as B\n[*] --> A\nA --> B : x\nB --> B : tau\n@enduml\n"
+const diverge = "@startuml\nstate \"A\" as A\nstate \"B\" as B\n[*] --> A\nA --> B : x\nB --> B : tau\n' CSDF-POST-MODE predicate\n@enduml\n"
 
 func TestFailuresPairTheTraceWithEachSetOrSayWhyNone(t *testing.T) {
 	testCases := map[string]struct {

@@ -25,6 +25,7 @@ note as channels
   channel put : Nat
   channel mid : Nat
 end note
+' CSDF-POST-MODE predicate
 @enduml
 `
 
@@ -43,6 +44,7 @@ note as channels
   channel get : Nat
   channel peek : Nat
 end note
+' CSDF-POST-MODE predicate
 @enduml
 `
 
@@ -271,6 +273,7 @@ a_done --> [*]
 note as channels
   channel set : Nat
 end note
+' CSDF-POST-MODE predicate
 @enduml
 `
 
@@ -308,6 +311,7 @@ s1 --> s1 : a
 note as channels
   channel c : Nat
 end note
+' CSDF-POST-MODE predicate
 @enduml
 `
 
@@ -323,6 +327,7 @@ q1 --> q0 : c!w
 note as channels
   channel c : Nat
 end note
+' CSDF-POST-MODE predicate
 @enduml
 `
 

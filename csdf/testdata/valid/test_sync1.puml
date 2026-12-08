@@ -4,4 +4,5 @@ state "Working" as w
 [*] --> r
 r --> w : start ; ; 
 w --> r : done ; ; 
+' CSDF-POST-MODE predicate
 @enduml

@@ -220,10 +220,8 @@ type Diagram struct {
 	// markers, as its CSDF-LANGUAGE line records it; nil when it records
 	// none (docs/NO_BUILTIN_SYNTAX.md, The language of a CSDF).
 	Language *Language
-	// PostMode is the post mode the diagram records
-	// (docs/NEXT_STATE_FUNCTIONS.md), PostModeUnrecorded when it records
-	// none. PostModePredicate is recorded though no @inputs of its clauses
-	// shows it when a glue spelled its input functions as markers.
+	// PostMode is how the diagram's posts read
+	// (docs/NEXT_STATE_FUNCTIONS.md).
 	PostMode PostMode
 	// Annotations are what a pass over the diagram's JSON found and a later
 	// pass or a driver reads, each by the name of the pass that wrote it;
@@ -233,43 +231,50 @@ type Diagram struct {
 }
 
 // PostMode is how a diagram's posts are read (docs/NEXT_STATE_FUNCTIONS.md).
-type PostMode string
+// Its zero value is predicate: a diagram a tool builds is in predicate
+// posts until the tool gains the post mode (docs/NEXT_STATE_FUNCTIONS.md,
+// Order of implementation).
+type PostMode int
 
 const (
-	// PostModeUnrecorded is a diagram recording no post mode: its posts
-	// are predicates.
-	PostModeUnrecorded PostMode = ""
-	// PostModePredicate is a diagram recording that its posts are
-	// predicates over the state before and after the step.
-	PostModePredicate PostMode = "predicate"
-	// PostModeNextStateFunc is a diagram recording that each of its posts
-	// is a next-state function, of the state before the step to the states
+	// PostModePredicate is a diagram whose posts are predicates over the
+	// state before and after the step.
+	PostModePredicate PostMode = iota
+	// PostModeNextStateFunc is a diagram each of whose posts is a
+	// next-state function, of the state before the step to the states
 	// after it, written in the glue's language.
-	PostModeNextStateFunc PostMode = "next-state-func"
+	PostModeNextStateFunc
 )
 
-// PostModes are the post modes a reader accepts, a diagram recording
-// another refused.
+// String is m as CSDF-POST-MODE and the diagram JSON write it.
+func (m PostMode) String() string {
+	if m == PostModeNextStateFunc {
+		return "next-state-func"
+	}
+	return "predicate"
+}
+
+// ParsePostMode is the post mode s writes, as String writes it.
+func ParsePostMode(s string) (PostMode, error) {
+	for _, m := range AllPostModes {
+		if m.String() == s {
+			return m, nil
+		}
+	}
+	return 0, fmt.Errorf("the post mode %q is neither %s nor %s", s, PostModePredicate, PostModeNextStateFunc)
+}
+
+// PostModes are the post modes a reader accepts, a diagram in another
+// refused.
 type PostModes []PostMode
 
 // PredicatePostModes are the post modes of a reader that reads every post
 // as a predicate.
-var PredicatePostModes = PostModes{PostModeUnrecorded, PostModePredicate}
+var PredicatePostModes = PostModes{PostModePredicate}
 
 // AllPostModes are the post modes of a reader that judges each post by
-// the mode its diagram records.
-var AllPostModes = PostModes{PostModeUnrecorded, PostModePredicate, PostModeNextStateFunc}
-
-// Resolved is the mode m says, a diagram a tool built recording none
-// being in predicate posts, as every tool building one reads them until it
-// gains the post mode (docs/NEXT_STATE_FUNCTIONS.md, Order of
-// implementation).
-func (m PostMode) Resolved() PostMode {
-	if m == PostModeUnrecorded {
-		return PostModePredicate
-	}
-	return m
-}
+// the mode of its diagram.
+var AllPostModes = PostModes{PostModePredicate, PostModeNextStateFunc}
 
 // Accepts reports whether m is one of ms.
 func (ms PostModes) Accepts(m PostMode) bool { return slices.Contains(ms, m) }
