@@ -12,7 +12,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web/scriptload"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
-	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/gluelaunch"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/Kuniwak/puml-parallel/v14/tools/pageload"
 	"github.com/Kuniwak/puml-parallel/v14/tools/pageprose"
@@ -49,7 +49,7 @@ func newMainFunc(render tools.RenderSVG, chooseEngine ChooseEngine, chooseScript
 		var page web.Page
 		var d *core.Diagram
 		// -evaluator is refused here: a browser starts no command.
-		glue := csdfbmc.GivenGlues{EvaluatorModule: opts.Checker.EvaluatorModule}
+		glue := gluelaunch.GivenGlues{EvaluatorModule: opts.Checker.EvaluatorModule}
 		err := tools.WithLift(glue, inout, func(lift coreio.Lift) error {
 			var err error
 			page, d, err = web.ReadPage(opts.File, lift)

@@ -1,7 +1,8 @@
-package csdfbmc
+package gluelaunch
 
 import (
 	"fmt"
+	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -86,9 +87,9 @@ func GoCache(env func(string) string) (string, error) {
 // ModuleCommand is the command running module of the package, unpacked
 // under root (Materialize), with python and args (ModuleArgs).
 func ModuleCommand(python, root, module string, args ...string) (*exec.Cmd, error) {
-	dir, err := Materialize(root)
+	dir, err := csdfbmc.Materialize(root)
 	if err != nil {
 		return nil, err
 	}
-	return exec.Command(python, ModuleArgs(dir, module, args...)...), nil
+	return exec.Command(python, csdfbmc.ModuleArgs(dir, module, args...)...), nil
 }

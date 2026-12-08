@@ -9,7 +9,7 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/leanglue"
-	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/gluelaunch"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/Kuniwak/puml-parallel/v14/version"
 )
@@ -96,7 +96,7 @@ func NewMainFunc() cli.MainFunc[*Options] {
 		if tools.Convention(leanglue.Convention).Print(opts.Convention, inout.Stdout) {
 			return nil
 		}
-		glue, err := csdfbmc.Command(leanglue.Choice, inout.Env)
+		glue, err := gluelaunch.Command(leanglue.Choice, inout.Env)
 		if err != nil {
 			return &tools.ExitStatusError{Status: 2, Message: fmt.Sprintf("%s: %v; build the Lean glue with lake build in csdf/bmc/leanglue (%s -h)", Name, err, Name)}
 		}

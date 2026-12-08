@@ -8,7 +8,7 @@
 // (testdata/lint).
 package leanglue
 
-import "github.com/Kuniwak/puml-parallel/v14/csdfbmc"
+import "github.com/Kuniwak/puml-parallel/v14/csdf/gluelaunch"
 
 // Convention is the name of the file of the Lean glue's convention
 // (docs/GLUE_COMMANDS.md, Definitions).
@@ -16,7 +16,7 @@ const Convention = "CsdfDefs.lean"
 
 // Choice is how csdfglue-lean finds the Lean glue: $CSDF_LEAN_GLUE, a path
 // or a name on the PATH, else leanglue on the PATH.
-var Choice = csdfbmc.Choice{Variable: "CSDF_LEAN_GLUE", Default: "leanglue"}
+var Choice = gluelaunch.Choice{Variable: "CSDF_LEAN_GLUE", Default: "leanglue"}
 
 // Built is where `lake build` in this directory writes the Lean glue,
 // relative to it.

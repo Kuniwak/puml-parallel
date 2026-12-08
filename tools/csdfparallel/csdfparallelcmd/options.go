@@ -6,7 +6,7 @@ import (
 	"fmt"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
-	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/gluelaunch"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 )
 
@@ -16,7 +16,7 @@ type Options struct {
 	Files  []string
 	// Glue names the glue the composition reads and writes constructs
 	// through.
-	Glue csdfbmc.RenderingGlue
+	Glue gluelaunch.RenderingGlue
 	// Args is the raw command line, kept to record the command that generated
 	// the composed diagram.
 	Args []string

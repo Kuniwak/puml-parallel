@@ -1,4 +1,4 @@
-package csdfbmc_test
+package gluelaunch_test
 
 import (
 	"encoding/json"
@@ -6,12 +6,12 @@ import (
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/gluetest"
-	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/gluelaunch"
 	"github.com/Kuniwak/puml-parallel/v14/internal/pythontest"
 )
 
 func TestEachBundledGlueAnswersHelloWithItsLanguage(t *testing.T) {
-	for _, g := range csdfbmc.BundledGlues {
+	for _, g := range gluelaunch.BundledGlues {
 		t.Run(g.Name, func(t *testing.T) {
 			// Setup
 			python := pythontest.Require(t)

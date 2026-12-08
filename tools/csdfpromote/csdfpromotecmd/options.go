@@ -7,7 +7,7 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
-	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/gluelaunch"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 )
 
@@ -55,7 +55,7 @@ type Options struct {
 	Bytes []byte
 	// Glue names the glue the expansion reads and writes constructs
 	// through.
-	Glue csdfbmc.RenderingGlue
+	Glue gluelaunch.RenderingGlue
 }
 
 // CommonOptions returns the parsed common options.

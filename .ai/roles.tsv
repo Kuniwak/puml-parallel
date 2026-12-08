@@ -54,6 +54,7 @@ csdf/decorate	writer of a diagram's edge labels as Creole for people
 csdf/eventlist	writer of the list of channels or events of diagrams
 csdf/glue	client of the evaluator protocol to a glue run as a command
 csdf/glue/gluetest	proof glue for tests
+csdf/gluelaunch	launcher of the glues a tool is given, as commands or as modules of the embedded checker
 csdf/guardtree	truth trees of guards with their MC/DC decision
 csdf/guardtrees	asks a glue for the truth structures of a diagram's guards
 csdf/ident	the one identifier rule of CSDF
@@ -88,7 +89,7 @@ csdf/tracesamp	sampler of a diagram's traces, guards taken as true
 csdf/transtable	state transition table of a diagram
 csdf/twin	twin pairing of a diagram or composition tree with its other version
 csdf/types	declared types of a diagram (state variables, channel fields)
-csdfbmc	embedded Python bounded model checker, and the Go launcher of its glues
+csdfbmc	embedded Python bounded model checker
 csdfbmc/constructs	table of constructs every glue's markers read
 csdfbmc/messages	texts the glues share in every language
 cspm	parser of CSPm scripts into a syntax tree

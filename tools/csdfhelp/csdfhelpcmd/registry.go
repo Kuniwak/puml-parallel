@@ -2,7 +2,7 @@ package csdfhelpcmd
 
 import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/nlglue"
-	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/gluelaunch"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfcompplantuml/csdfcompplantumlcmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfcoverselect/csdfcoverselectcmd"
@@ -207,7 +207,7 @@ func Registry() []toolsdoc.Entry {
 			Run:     tools.NewCommandFunc(csdfirbmccmd.NewParseOptionsFunc(), csdfirbmccmd.NewMainFunc()),
 		},
 	}
-	for _, g := range csdfbmc.BundledGlues {
+	for _, g := range gluelaunch.BundledGlues {
 		entries = append(entries, toolsdoc.Entry{
 			Name:    g.Name,
 			Summary: g.Summary,

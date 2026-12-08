@@ -7,8 +7,8 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/gomarkers"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/gluelaunch"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/rendering"
-	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
 	"github.com/Kuniwak/puml-parallel/v14/internal/diagramtest"
 	"github.com/Kuniwak/puml-parallel/v14/internal/pythontest"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
@@ -72,7 +72,7 @@ func TestNewMainFuncGivenANaturalLanguageGlueWritesPhrasesReadBackAsTheBuiltins(
 			if err != nil {
 				t.Fatal(err)
 			}
-			client, err := csdfbmc.StartGlue(csdfbmc.GlueCommand{EvaluatorModule: module}, func(string) string { return "" }, io.Discard)
+			client, err := gluelaunch.StartGlue(gluelaunch.GlueCommand{EvaluatorModule: module}, func(string) string { return "" }, io.Discard)
 			if err != nil {
 				t.Fatal(err)
 			}

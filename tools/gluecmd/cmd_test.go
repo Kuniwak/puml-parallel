@@ -8,7 +8,7 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/gluetest"
-	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/gluelaunch"
 	"github.com/Kuniwak/puml-parallel/v14/internal/pythontest"
 )
 
@@ -22,7 +22,7 @@ func TestThePythonGlueEvaluatesAnAtomWithItsDEFS(t *testing.T) {
 	guard := `{"op": "guard", "atom": {"text": ["step(", ") == 2"], "holes": [0], "primed": [false]}, "values": [[1]]}` + "\n"
 
 	// Execute
-	status, spy := cli.RunSpied(NewCommandFunc(csdfbmc.GluePython), map[string]string{"CSDF_CACHE": t.TempDir()}, gluetest.Hello+guard, defs)
+	status, spy := cli.RunSpied(NewCommandFunc(gluelaunch.GluePython), map[string]string{"CSDF_CACHE": t.TempDir()}, gluetest.Hello+guard, defs)
 
 	// Assert
 	if status != 0 || !strings.HasSuffix(spy.Stdout.String(), `{"results": [true]}`+"\n") {
@@ -39,11 +39,11 @@ func TestDEFSRefusedAreExit2BeforeHello(t *testing.T) {
 		t.Fatal(err)
 	}
 	cases := map[string]struct {
-		glue csdfbmc.BundledGlue
+		glue gluelaunch.BundledGlue
 		defs string
 	}{
-		"DEFS with an error to csdfglue-python": {csdfbmc.GluePython, broken},
-		"DEFS unread to csdfglue-python":        {csdfbmc.GluePython, "/no/such/defs.py"},
+		"DEFS with an error to csdfglue-python": {gluelaunch.GluePython, broken},
+		"DEFS unread to csdfglue-python":        {gluelaunch.GluePython, "/no/such/defs.py"},
 	}
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {
@@ -67,14 +67,14 @@ func TestDEFSRefusedAreExit2BeforeHello(t *testing.T) {
 // What a glue says on standard error of its options, answering nothing.
 func TestTheGlueSaysOfItsOptions(t *testing.T) {
 	tests := map[string]struct {
-		glue       csdfbmc.BundledGlue
+		glue       gluelaunch.BundledGlue
 		stdin      string
 		args       []string
 		wantStatus int
 		said       []string
 	}{
-		"an unknown option, a usage error": {glue: csdfbmc.GluePython, stdin: gluetest.Hello, args: []string{"-bogus"}, wantStatus: 1, said: []string{"-bogus"}},
-		"-h, saying the glue's DEFS":       {glue: csdfbmc.GluePython, args: []string{"-h"}, said: []string{"Usage: csdfglue-python", csdfbmc.GluePython.Definitions}},
+		"an unknown option, a usage error": {glue: gluelaunch.GluePython, stdin: gluetest.Hello, args: []string{"-bogus"}, wantStatus: 1, said: []string{"-bogus"}},
+		"-h, saying the glue's DEFS":       {glue: gluelaunch.GluePython, args: []string{"-h"}, said: []string{"Usage: csdfglue-python", gluelaunch.GluePython.Definitions}},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
@@ -104,7 +104,7 @@ func TestAMissingInterpreterIsReportedWithExit2(t *testing.T) {
 	env := map[string]string{"CSDF_CACHE": t.TempDir(), "CSDF_PYTHON": "/no/such/python3"}
 
 	// Execute
-	status, spy := cli.RunSpied(NewCommandFunc(csdfbmc.GluePython), env, gluetest.Hello)
+	status, spy := cli.RunSpied(NewCommandFunc(gluelaunch.GluePython), env, gluetest.Hello)
 
 	// Assert
 	if status != 2 || !strings.Contains(spy.Stderr.String(), "/no/such/python3") {
@@ -116,7 +116,7 @@ func TestAMissingInterpreterIsReportedWithExit2(t *testing.T) {
 
 func TestThePythonGlueNamesItsConvention(t *testing.T) {
 	// Execute
-	status, spy := cli.RunSpied(NewCommandFunc(csdfbmc.GluePython), map[string]string{}, "", "--convention")
+	status, spy := cli.RunSpied(NewCommandFunc(gluelaunch.GluePython), map[string]string{}, "", "--convention")
 
 	// Assert
 	if status != 0 || spy.Stdout.String() != "csdf-defs.py\n" {

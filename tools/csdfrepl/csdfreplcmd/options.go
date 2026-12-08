@@ -7,7 +7,7 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/bmc"
-	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/gluelaunch"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 )
 
@@ -19,7 +19,7 @@ type Options struct {
 	Replay  string
 	Finding int
 	// Glue names the glue lifting the markers of a language other than go.
-	Glue csdfbmc.RenderingGlue
+	Glue gluelaunch.RenderingGlue
 	// Checker is what csdfirbmc reads to let the value prompt suggest values.
 	Checker bmc.Checker
 }

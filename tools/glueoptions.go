@@ -5,14 +5,14 @@ import (
 	"flag"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/gluelaunch"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/rendering"
-	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
 )
 
 // GlueRawOptions are the glue options as the flags hold them.
 type GlueRawOptions struct {
 	Go    bool
-	Glues csdfbmc.GivenGlues
+	Glues gluelaunch.GivenGlues
 }
 
 // DeclareGlueOptions declares the glue options of a composing tool on
@@ -28,21 +28,21 @@ func DeclareGlueOptions(flags *flag.FlagSet, raw *GlueRawOptions) {
 
 // ValidateGlueOptions are the glue raw names: -evaluator-go alone, and an
 // interpreter only for a module.
-func ValidateGlueOptions(raw *GlueRawOptions) (csdfbmc.RenderingGlue, error) {
+func ValidateGlueOptions(raw *GlueRawOptions) (gluelaunch.RenderingGlue, error) {
 	switch {
 	case raw.Go && (len(raw.Glues.Evaluators) > 0 || raw.Glues.EvaluatorModule != ""):
-		return csdfbmc.RenderingGlue{}, errors.New("give -evaluator-go, or -evaluator and -evaluator-module, not both")
+		return gluelaunch.RenderingGlue{}, errors.New("give -evaluator-go, or -evaluator and -evaluator-module, not both")
 	case raw.Glues.Python != "" && raw.Glues.EvaluatorModule == "":
-		return csdfbmc.RenderingGlue{}, errors.New("-python names the interpreter of -evaluator-module, which is not given")
+		return gluelaunch.RenderingGlue{}, errors.New("-python names the interpreter of -evaluator-module, which is not given")
 	}
-	return csdfbmc.RenderingGlue{Go: raw.Go, Glues: raw.Glues}, nil
+	return gluelaunch.RenderingGlue{Go: raw.Go, Glues: raw.Glues}, nil
 }
 
 // WithComposing runs compose with how a tool composes through the glue g
-// names (csdfbmc.Composing), and ends the glue after it; a glue that does
+// names (gluelaunch.Composing), and ends the glue after it; a glue that does
 // not start, and a *rendering.Error, end the tool with exit 2.
-func WithComposing(g csdfbmc.RenderingGlue, inout *cli.ProcInout, compose func(rendering.Composing) error) error {
-	composing, closeGlue, err := csdfbmc.Composing(g, inout.Env, inout.Stderr)
+func WithComposing(g gluelaunch.RenderingGlue, inout *cli.ProcInout, compose func(rendering.Composing) error) error {
+	composing, closeGlue, err := gluelaunch.Composing(g, inout.Env, inout.Stderr)
 	if err != nil {
 		return &ExitStatusError{Status: 2, Message: UserFacingError(err, false)}
 	}

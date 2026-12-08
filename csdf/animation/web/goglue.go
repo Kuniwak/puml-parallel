@@ -11,7 +11,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/bmc"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/compile"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
-	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/gluelaunch"
 )
 
 // GoGlueFiles are the Go glue as csdfirbmc go takes it: the directories
@@ -27,7 +27,7 @@ type GoGlueFiles struct {
 // which a compile error of an atom names, built by GoGlueOf with checker:
 // the go command chosen by o.Go and env, run in environ.
 func BuildGoGlue(o GoGlueFiles, checker bmc.Checker, d *core.Diagram, file string, env cli.EnvFunc, environ []string) (*GoGlue, error) {
-	goCmd, err := csdfbmc.GoCommand(o.Go, env)
+	goCmd, err := gluelaunch.GoCommand(o.Go, env)
 	if err != nil {
 		return nil, err
 	}

@@ -1,4 +1,4 @@
-package csdfbmc_test
+package gluelaunch_test
 
 import (
 	"errors"
@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli/clitest"
-	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/gluelaunch"
 )
 
 // fakeGo is an executable file named go in a directory of its own.
@@ -42,7 +42,7 @@ func TestGoCommandIsTheNamedOneThenCSDFBMC_GOThenTheGoOnThePATH(t *testing.T) {
 			env := envOf(map[string]string{"CSDFBMC_GO": c.env})
 
 			// Execute
-			got, err := csdfbmc.GoCommand(c.named, env)
+			got, err := gluelaunch.GoCommand(c.named, env)
 
 			// Assert
 			if c.found {
@@ -51,7 +51,7 @@ func TestGoCommandIsTheNamedOneThenCSDFBMC_GOThenTheGoOnThePATH(t *testing.T) {
 				}
 				return
 			}
-			var notFound *csdfbmc.CommandNotFoundError
+			var notFound *gluelaunch.CommandNotFoundError
 			if !errors.As(err, &notFound) || notFound.Command != c.want {
 				t.Errorf("err = %v, want a CommandNotFoundError of %s", err, c.want)
 			}
@@ -78,7 +78,7 @@ func TestInterpreterIsLookedUpAsTheGoCommandIs(t *testing.T) {
 			env := envOf(map[string]string{"CSDFBMC_PYTHON": c.env})
 
 			// Execute
-			got, err := csdfbmc.Interpreter(c.named, env)
+			got, err := gluelaunch.Interpreter(c.named, env)
 
 			// Assert
 			if c.found {
@@ -87,7 +87,7 @@ func TestInterpreterIsLookedUpAsTheGoCommandIs(t *testing.T) {
 				}
 				return
 			}
-			var notFound *csdfbmc.CommandNotFoundError
+			var notFound *gluelaunch.CommandNotFoundError
 			if !errors.As(err, &notFound) || notFound.Command != c.want {
 				t.Errorf("err = %v, want a CommandNotFoundError of %s", err, c.want)
 			}
@@ -100,7 +100,7 @@ func TestGoCacheIsCsdfbmcGoUnderTheCacheRoot(t *testing.T) {
 	env := func(k string) string { return map[string]string{"CSDFBMC_CACHE": "/c"}[k] }
 
 	// Execute
-	got, err := csdfbmc.GoCache(env)
+	got, err := gluelaunch.GoCache(env)
 
 	// Assert
 	if err != nil || got != filepath.Join("/c", "csdfbmc-go") {
@@ -116,7 +116,7 @@ func TestCacheRootWithoutTheVariableOrAUserCacheDirectoryIsAnError(t *testing.T)
 	env := func(string) string { return "" }
 
 	// Execute
-	_, err := csdfbmc.CacheRoot(env, "CSDF_CACHE")
+	_, err := gluelaunch.CacheRoot(env, "CSDF_CACHE")
 
 	// Assert
 	if err == nil || !strings.Contains(err.Error(), "$CSDF_CACHE") {
@@ -129,7 +129,7 @@ func TestACommandChosenByAVariableAloneIsReportedWithoutAnOption(t *testing.T) {
 	env := func(k string) string { return map[string]string{"CSDF_PYTHON": "/no/such/python3"}[k] }
 
 	// Exercise
-	_, err := csdfbmc.Command(csdfbmc.Choice{Variable: "CSDF_PYTHON", Default: "python3"}, env)
+	_, err := gluelaunch.Command(gluelaunch.Choice{Variable: "CSDF_PYTHON", Default: "python3"}, env)
 
 	// Verify
 	if err == nil || !strings.HasSuffix(err.Error(), "install it, or name another with $CSDF_PYTHON") {

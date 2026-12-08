@@ -9,8 +9,8 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/gluelaunch"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/rendering"
-	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfpromote/csdfpromotecmd"
 	"github.com/google/go-cmp/cmp"
@@ -88,7 +88,7 @@ func TestAPromotedInputFunctionIsReadBackFromThePlantUMLCsdfpromotePrints(t *tes
 	if !strings.Contains(printed, "' CSDF-POST-MODE predicate\n") {
 		t.Errorf("csdfpromote printed no CSDF-POST-MODE line:\n%s", printed)
 	}
-	g := csdfbmc.RenderingGlue{Glues: csdfbmc.GivenGlues{EvaluatorModule: python[1]}}
+	g := gluelaunch.RenderingGlue{Glues: gluelaunch.GivenGlues{EvaluatorModule: python[1]}}
 	want, got := liftedThrough(t, g, recorded), liftedThrough(t, g, []byte(again))
 	// PlantUML keeps no families and no lines; the guards are what an
 	// input function is in.
@@ -118,9 +118,9 @@ func pipe(t *testing.T, run func([]string, *cli.ProcInout) int, args []string, s
 
 // liftedThrough is the diagram of the JSON raw with its markers read by
 // the glue g, as rendering.Lifted reads them.
-func liftedThrough(t *testing.T, g csdfbmc.RenderingGlue, raw []byte) *core.Diagram {
+func liftedThrough(t *testing.T, g gluelaunch.RenderingGlue, raw []byte) *core.Diagram {
 	t.Helper()
-	c, closeGlue, err := csdfbmc.ClientOf(g, "", os.Getenv, os.Stderr)
+	c, closeGlue, err := gluelaunch.ClientOf(g, "", os.Getenv, os.Stderr)
 	if err != nil {
 		t.Fatal(err)
 	}

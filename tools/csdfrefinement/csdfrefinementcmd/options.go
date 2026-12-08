@@ -7,17 +7,17 @@ import (
 	"io"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/gluelaunch"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir/isabelle"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir/target"
-	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 )
 
 type Options struct {
 	Common *tools.CommonOptions
 	// Glue names the glue lifting the markers of a language other than go.
-	Glue   csdfbmc.GivenGlues
+	Glue   gluelaunch.GivenGlues
 	Mode   obligationir.IRRefinementMode
 	Target target.Name
 	// Prover names the proof glue asked for definitions, if any.
@@ -153,7 +153,7 @@ Examples:
 		var commonRawOpts tools.CommonRawOptions
 		tools.DeclareCommonOptions(flags, &commonRawOpts)
 
-		var glue csdfbmc.GivenGlues
+		var glue gluelaunch.GivenGlues
 		tools.DeclareLiftOptions(flags, &glue)
 
 		if err := flags.Parse(args); err != nil {

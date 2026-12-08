@@ -8,18 +8,18 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/cover"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/gluelaunch"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/guardtree"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/guardtrees"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/ircover"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/quoted"
-	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/Kuniwak/puml-parallel/v14/version"
 )
 
 type universeOptions struct {
 	Common  *tools.CommonOptions
-	Glue    csdfbmc.RenderingGlue
+	Glue    gluelaunch.RenderingGlue
 	Diagram *core.Diagram
 }
 
@@ -143,7 +143,7 @@ func mainUniverse() cli.MainFunc[*universeOptions] {
 // guardTrees are the truth structures of the guards of d as the glue g
 // names answers them (guardtrees.TreesFromGlue), its warnings printed; an
 // error ends the tool with exit 2.
-func guardTrees(g csdfbmc.RenderingGlue, d *core.Diagram, inout *cli.ProcInout) ([][]guardtree.Tree, error) {
+func guardTrees(g gluelaunch.RenderingGlue, d *core.Diagram, inout *cli.ProcInout) ([][]guardtree.Tree, error) {
 	guards, warnings, err := guardtrees.TreesFromGlue(g, inout.Env, inout.Stderr, d)
 	if err != nil {
 		return nil, &tools.ExitStatusError{Status: 2, Message: tools.UserFacingError(err, false)}

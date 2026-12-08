@@ -6,7 +6,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/bmc"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web"
-	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/gluelaunch"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/google/go-cmp/cmp"
 )
@@ -296,7 +296,7 @@ func TestNewParseOptionsFuncTakesTheGoGlue(t *testing.T) {
 // defaultGoCache is the cache of the Go glue when -go-cache is not given.
 func defaultGoCache(t *testing.T) string {
 	t.Helper()
-	cache, err := csdfbmc.GoCache(func(string) string { return "" })
+	cache, err := gluelaunch.GoCache(func(string) string { return "" })
 	if err != nil {
 		t.Fatal(err)
 	}

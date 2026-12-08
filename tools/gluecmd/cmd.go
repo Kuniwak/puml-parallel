@@ -1,5 +1,5 @@
 // Package gluecmd is the command of a bundled glue written in Python
-// (csdfbmc.BundledGlue): csdfglue-python.
+// (gluelaunch.BundledGlue): csdfglue-python.
 package gluecmd
 
 import (
@@ -8,7 +8,7 @@ import (
 	"os/exec"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
-	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/gluelaunch"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/Kuniwak/puml-parallel/v14/version"
 )
@@ -19,12 +19,12 @@ type Options = tools.DefsOptions
 
 // NewCommandFunc composes the bundled glue g's command function,
 // for its main package, csdfhelp's registry and the tests.
-func NewCommandFunc(g csdfbmc.BundledGlue) cli.CommandFunc {
+func NewCommandFunc(g gluelaunch.BundledGlue) cli.CommandFunc {
 	return tools.NewCommandFunc(NewParseOptionsFunc(g), NewMainFunc(g))
 }
 
 // NewParseOptionsFunc parses the options of the command of g.
-func NewParseOptionsFunc(g csdfbmc.BundledGlue) cli.ParseOptionsFunc[*Options] {
+func NewParseOptionsFunc(g gluelaunch.BundledGlue) cli.ParseOptionsFunc[*Options] {
 	return func(args []string, inout *cli.ProcInout) (*Options, error) {
 		flags := flag.NewFlagSet(g.Name, flag.ContinueOnError)
 		flags.SetOutput(inout.Stderr)
@@ -63,7 +63,7 @@ Examples:
 
 // NewMainFunc runs the glue g, its exit status the glue's; a glue that
 // cannot be started exits 2, as one failing before hello does.
-func NewMainFunc(g csdfbmc.BundledGlue) cli.MainFunc[*Options] {
+func NewMainFunc(g gluelaunch.BundledGlue) cli.MainFunc[*Options] {
 	return func(opts *Options, inout *cli.ProcInout) error {
 		if opts.Common.Help {
 			return nil
@@ -75,11 +75,11 @@ func NewMainFunc(g csdfbmc.BundledGlue) cli.MainFunc[*Options] {
 		if tools.Convention(g.Convention).Print(opts.Convention, inout.Stdout) {
 			return nil
 		}
-		python, err := csdfbmc.Command(csdfbmc.Choice{Variable: "CSDF_PYTHON", Default: "python3"}, inout.Env)
+		python, err := gluelaunch.Command(gluelaunch.Choice{Variable: "CSDF_PYTHON", Default: "python3"}, inout.Env)
 		if err != nil {
 			return &tools.ExitStatusError{Status: 2, Message: err.Error()}
 		}
-		root, err := csdfbmc.CacheRoot(inout.Env, "CSDF_CACHE")
+		root, err := gluelaunch.CacheRoot(inout.Env, "CSDF_CACHE")
 		if err != nil {
 			return &tools.ExitStatusError{Status: 2, Message: err.Error()}
 		}

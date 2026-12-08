@@ -7,9 +7,9 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/gluelaunch"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/lint"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/rendering"
-	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/Kuniwak/puml-parallel/v14/version"
 )
@@ -33,7 +33,7 @@ func NewMainFunc() cli.MainFunc[*Options] {
 		}
 
 		var glueErr error
-		glueRules := csdfbmc.NewLintRules(opts.Glue, inout.Env, inout.Stderr, func(err error) { glueErr = errors.Join(glueErr, err) })
+		glueRules := gluelaunch.NewLintRules(opts.Glue, inout.Env, inout.Stderr, func(err error) { glueErr = errors.Join(glueErr, err) })
 
 		var findings []lint.Finding
 		err := tools.WithSpelling(opts.Glue.Glues, inout, func(lift coreio.Lift, spell core.Spell) error {
@@ -87,10 +87,10 @@ func NewMainFunc() cli.MainFunc[*Options] {
 }
 
 // rewriteInput prints the one input rewritten through the glue opts names
-// (csdfbmc.Rewrite); a *rendering.Error ends it with exit 2.
+// (gluelaunch.Rewrite); a *rendering.Error ends it with exit 2.
 func rewriteInput(opts *Options, inout *cli.ProcInout) error {
 	input := opts.Inputs[0]
-	out, err := csdfbmc.Rewrite(opts.Glue, inout.Env, inout.Stderr, string(input.Bytes))
+	out, err := gluelaunch.Rewrite(opts.Glue, inout.Env, inout.Stderr, string(input.Bytes))
 	if err != nil {
 		var r *rendering.Error
 		if errors.As(err, &r) {

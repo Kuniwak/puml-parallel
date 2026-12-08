@@ -13,7 +13,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
-	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/gluelaunch"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/google/go-cmp/cmp"
 )
@@ -26,7 +26,7 @@ func TestWithLiftEndsTheToolWithExit2SayingWhereADiagramNoGlueReadsIsRefused(t *
 	}
 
 	// Execute
-	err = tools.WithLift(csdfbmc.GivenGlues{}, cli.SpyProcInout().New(), func(lift coreio.Lift) error {
+	err = tools.WithLift(gluelaunch.GivenGlues{}, cli.SpyProcInout().New(), func(lift coreio.Lift) error {
 		_, err := lift(f, core.RolePost, &core.Language{Name: "python", Version: "2"})
 		return fmt.Errorf("line 28, the post: %w", err)
 	})
@@ -44,7 +44,7 @@ func TestWithLiftEndsTheToolWithExit2SayingWhereADiagramNoGlueReadsIsRefused(t *
 func TestDeclareLiftOptionsTakesAGlueOfEachLanguageByARepeatedEvaluator(t *testing.T) {
 	// Setup
 	flags := flag.NewFlagSet("t", flag.ContinueOnError)
-	var glues csdfbmc.GivenGlues
+	var glues gluelaunch.GivenGlues
 	tools.DeclareLiftOptions(flags, &glues)
 
 	// Execute
@@ -74,7 +74,7 @@ func TestDeclareLiftOptionsRefusesAGlueOfNoLanguageAndOneLanguageTwice(t *testin
 			// Setup
 			flags := flag.NewFlagSet("t", flag.ContinueOnError)
 			flags.SetOutput(io.Discard)
-			var glues csdfbmc.GivenGlues
+			var glues gluelaunch.GivenGlues
 			tools.DeclareLiftOptions(flags, &glues)
 
 			// Execute

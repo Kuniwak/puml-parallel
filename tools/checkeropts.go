@@ -6,7 +6,7 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/bmc"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/cliflag"
-	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/gluelaunch"
 )
 
 // DeclareCheckerOptions declares -checks, -evaluator, -evaluator-module
@@ -78,7 +78,7 @@ var ErrChecksNeedGlueCommand = errors.New("-checks with the Go glue needs its de
 // environment env, through the glue command g names. Checks need a glue
 // command, which csdfirbmc next reads every clause through; env needs
 // checks. A glue without checks asks nothing (bmc.Checker.Asks).
-func CheckerOf(checks string, env []bmc.Binding, g csdfbmc.RenderingGlue) (bmc.Checker, error) {
+func CheckerOf(checks string, env []bmc.Binding, g gluelaunch.RenderingGlue) (bmc.Checker, error) {
 	switch {
 	case checks != "" && g.Go:
 		return bmc.Checker{}, ErrChecksNeedGlueCommand
@@ -108,14 +108,14 @@ func DeclareGlueCheckerOptions(flags *flag.FlagSet, raw *GlueCheckerRawOptions) 
 
 // ValidateGlueCheckerOptions is the glue raw names (ValidateGlueOptions)
 // and the checker of its checks read through it (CheckerOf).
-func ValidateGlueCheckerOptions(raw *GlueCheckerRawOptions) (csdfbmc.RenderingGlue, bmc.Checker, error) {
+func ValidateGlueCheckerOptions(raw *GlueCheckerRawOptions) (gluelaunch.RenderingGlue, bmc.Checker, error) {
 	glue, err := ValidateGlueOptions(&raw.Glue)
 	if err != nil {
-		return csdfbmc.RenderingGlue{}, bmc.Checker{}, err
+		return gluelaunch.RenderingGlue{}, bmc.Checker{}, err
 	}
 	checker, err := CheckerOf(raw.Checks, raw.Env, glue)
 	if err != nil {
-		return csdfbmc.RenderingGlue{}, bmc.Checker{}, err
+		return gluelaunch.RenderingGlue{}, bmc.Checker{}, err
 	}
 	return glue, checker, nil
 }

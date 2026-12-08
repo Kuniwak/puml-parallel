@@ -1,19 +1,19 @@
-package csdfbmc_test
+package gluelaunch_test
 
 import (
 	"io"
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/gluelaunch"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/lint"
-	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
 	"github.com/google/go-cmp/cmp"
 )
 
 // The Go glue's table answers no lint, and its language is go.
 func TestLintGlueOfTheGoGlueAnswersNoLint(t *testing.T) {
 	// Execute
-	g, closeGlue, err := csdfbmc.LintGlue(csdfbmc.RenderingGlue{Go: true}, "go", func(string) string { return "" }, io.Discard)
+	g, closeGlue, err := gluelaunch.LintGlue(gluelaunch.RenderingGlue{Go: true}, "go", func(string) string { return "" }, io.Discard)
 	if err != nil {
 		t.Fatalf("want nil, got %v", err)
 	}
@@ -38,7 +38,7 @@ func TestLintRulesOfALanguageWhoseGlueIsNotFound(t *testing.T) {
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			rules := csdfbmc.NewLintRules(csdfbmc.RenderingGlue{}, func(string) string { return "" }, io.Discard, func(error) {})
+			rules := gluelaunch.NewLintRules(gluelaunch.RenderingGlue{}, func(string) string { return "" }, io.Discard, func(error) {})
 
 			// Execute
 			got, err := rules.Of(tc.recorded)

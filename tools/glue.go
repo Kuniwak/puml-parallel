@@ -5,6 +5,7 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/gluelaunch"
 	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
 )
 
@@ -31,15 +32,15 @@ func StartGlue(o GlueOptions, inout *cli.ProcInout) (*glue.Client, error) {
 	if err != nil || len(words) == 0 {
 		return nil, fmt.Errorf("%s expects MODULE [ARGS...], not %q", o.ModuleFlag, o.Module)
 	}
-	python, err := csdfbmc.Interpreter(o.Python, inout.Env)
+	python, err := gluelaunch.Interpreter(o.Python, inout.Env)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", o.ModuleFlag, err)
 	}
-	root, err := csdfbmc.CacheRoot(inout.Env, "CSDFBMC_CACHE")
+	root, err := gluelaunch.CacheRoot(inout.Env, "CSDFBMC_CACHE")
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", o.ModuleFlag, err)
 	}
-	cmd, err := csdfbmc.ModuleCommand(python, root, csdfbmc.ModuleServe, words...)
+	cmd, err := gluelaunch.ModuleCommand(python, root, csdfbmc.ModuleServe, words...)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", o.ModuleFlag, err)
 	}

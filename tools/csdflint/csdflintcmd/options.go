@@ -6,8 +6,8 @@ import (
 	"fmt"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/gluelaunch"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/lint"
-	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 )
 
@@ -22,7 +22,7 @@ type Options struct {
 	// Glue are the glues named: the one -rewrite spells markers through,
 	// and those every atom is asked about (rule atom-not-in-language),
 	// each file's language not named taking its default glue.
-	Glue   csdfbmc.RenderingGlue
+	Glue   gluelaunch.RenderingGlue
 	Inputs []tools.FileInput
 }
 

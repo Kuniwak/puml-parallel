@@ -10,7 +10,7 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/csdf"
-	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/gluelaunch"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 )
 
@@ -19,7 +19,7 @@ import (
 type Options struct {
 	Common *tools.CommonOptions
 	// Glue names the glue lifting the markers of a language other than go.
-	Glue    csdfbmc.GivenGlues
+	Glue    gluelaunch.GivenGlues
 	Lang    string
 	Package string
 	// Tree is whether the input is a composition tree, not a diagram.
@@ -152,7 +152,7 @@ See examples/csdfimpl/ for diagrams to run it on.
 		formal := formalFiles{}
 		flags.Var(formal, "formal", "LANG=FILE: a formal twin of the diagram, the same but for its clauses, written in LANG, such as go or python; repeat it for each language")
 
-		var glue csdfbmc.GivenGlues
+		var glue gluelaunch.GivenGlues
 		tools.DeclareLiftOptions(flags, &glue)
 		tools.DeclarePythonOption(flags, &glue.Python)
 

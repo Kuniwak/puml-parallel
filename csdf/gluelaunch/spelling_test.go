@@ -1,4 +1,4 @@
-package csdfbmc_test
+package gluelaunch_test
 
 import (
 	"io"
@@ -10,7 +10,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
-	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/gluelaunch"
 	"github.com/Kuniwak/puml-parallel/v14/internal/step2test"
 )
 
@@ -19,7 +19,7 @@ import (
 func lifted(t *testing.T, f clause.And, recorded *core.Language) (clause.And, error) {
 	t.Helper()
 	var got clause.And
-	err := csdfbmc.WithSpelling(csdfbmc.GivenGlues{}, noEnv, io.Discard, func(lift coreio.Lift, _ core.Spell) error {
+	err := gluelaunch.WithSpelling(gluelaunch.GivenGlues{}, noEnv, io.Discard, func(lift coreio.Lift, _ core.Spell) error {
 		var err error
 		got, err = lift(f, core.RolePost, recorded)
 		return err
@@ -97,7 +97,7 @@ func TestWithSpellingLiftAsksTheGlueForRenderingOnlyWhenAForeignDiagramIsMet(t *
 			}
 
 			// Execute
-			err = csdfbmc.WithSpelling(csdfbmc.GivenGlues{Evaluators: map[string]string{"python": plain}}, noEnv, io.Discard, func(lift coreio.Lift, _ core.Spell) error {
+			err = gluelaunch.WithSpelling(gluelaunch.GivenGlues{Evaluators: map[string]string{"python": plain}}, noEnv, io.Discard, func(lift coreio.Lift, _ core.Spell) error {
 				_, err := lift(f, core.RolePost, tt.recorded)
 				return err
 			})
@@ -115,7 +115,7 @@ func TestWithSpellingLiftAsksTheGlueForRenderingOnlyWhenAForeignDiagramIsMet(t *
 func spelled(t *testing.T, f clause.And, recorded *core.Language) (clause.And, error) {
 	t.Helper()
 	var got clause.And
-	err := csdfbmc.WithSpelling(csdfbmc.GivenGlues{}, noEnv, io.Discard, func(_ coreio.Lift, spell core.Spell) error {
+	err := gluelaunch.WithSpelling(gluelaunch.GivenGlues{}, noEnv, io.Discard, func(_ coreio.Lift, spell core.Spell) error {
 		var err error
 		got, err = spell(f, core.RolePost, recorded)
 		return err
@@ -167,8 +167,8 @@ func TestWithSpellingWritesAConstructBackByTheLanguageRecorded(t *testing.T) {
 
 // countedGlue is a glue of the protocol providing no rendering, writing a
 // line to starts each time it starts.
-func countedGlue(starts string) csdfbmc.GlueCommand {
-	return csdfbmc.GlueCommand{Evaluator: `sh -c 'echo started >> ` + starts + `; read line; echo "{\"protocol\": 3, \"language\": \"plain\"}"; cat > /dev/null'`}
+func countedGlue(starts string) gluelaunch.GlueCommand {
+	return gluelaunch.GlueCommand{Evaluator: `sh -c 'echo started >> ` + starts + `; read line; echo "{\"protocol\": 3, \"language\": \"plain\"}"; cat > /dev/null'`}
 }
 
 func TestWithSpellingByStartsEachGlueItNamesOnce(t *testing.T) {
@@ -187,7 +187,7 @@ func TestWithSpellingByStartsEachGlueItNamesOnce(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			// Setup
 			dir := t.TempDir()
-			glueOf := func(l *core.Language) csdfbmc.GlueCommand {
+			glueOf := func(l *core.Language) gluelaunch.GlueCommand {
 				return countedGlue(filepath.Join(dir, tt.glueFile[l.Name]))
 			}
 			f, err := clause.Parse("$n' == 0")
@@ -197,7 +197,7 @@ func TestWithSpellingByStartsEachGlueItNamesOnce(t *testing.T) {
 
 			// Execute
 			var errs []error
-			err = csdfbmc.WithSpellingBy(glueOf, noEnv, io.Discard, func(lift coreio.Lift, _ core.Spell) error {
+			err = gluelaunch.WithSpellingBy(glueOf, noEnv, io.Discard, func(lift coreio.Lift, _ core.Spell) error {
 				for _, l := range []*core.Language{python, ja, python, ja} {
 					_, err := lift(f, core.RolePost, l)
 					errs = append(errs, err)

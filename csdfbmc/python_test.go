@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"bytes"
 	"encoding/json"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
 	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
 	"github.com/Kuniwak/puml-parallel/v14/internal/pythontest"
 	"os"
@@ -73,15 +74,6 @@ const watchdog = `import faulthandler, sys; faulthandler.dump_traceback_later(fl
 func watched(seconds float64, args []string) []string {
 	c := slices.Index(args, "-c")
 	return slices.Concat(args[:c+1], []string{watchdog, strconv.FormatFloat(seconds, 'f', -1, 64)}, args[c+1:])
-}
-
-// shellWords joins args as one shell-quoted line, as --evaluator reads it.
-func shellWords(args []string) string {
-	quoted := make([]string, len(args))
-	for i, a := range args {
-		quoted[i] = "'" + strings.ReplaceAll(a, "'", `'\''`) + "'"
-	}
-	return strings.Join(quoted, " ")
 }
 
 // runGlue runs the reference glue as a command, writes each request to it as
@@ -174,7 +166,7 @@ func TestThePrinterRetryExampleReportsADeadlockAfterTheRetries(t *testing.T) {
 func TestThePrinterExampleReportsADeadlockThroughTheGlue(t *testing.T) {
 	py := python(t)
 	for _, glue := range [][]string{
-		{"--evaluator", "python=" + shellWords(append([]string{py}, watched(secondsLeft(t), csdfbmc.ModuleArgs(".", "csdfbmc.python_glue", "examples/csdfirbmc/printer_formal_defs.py"))...))},
+		{"--evaluator", "python=" + glue.ShellWords(append([]string{py}, watched(secondsLeft(t), csdfbmc.ModuleArgs(".", "csdfbmc.python_glue", "examples/csdfirbmc/printer_formal_defs.py"))...))},
 		{"--evaluator-module", "csdfbmc.python_glue examples/csdfirbmc/printer_formal_defs.py"},
 	} {
 		t.Run(glue[0], func(t *testing.T) {

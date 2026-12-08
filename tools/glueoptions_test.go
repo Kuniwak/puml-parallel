@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/gluelaunch"
 )
 
 // ValidateGlueOptions refuses -evaluator-go beside another glue, and an interpreter
@@ -17,15 +17,15 @@ func TestValidateGlueOptionsRefusesWhatItCannotName(t *testing.T) {
 		said string
 	}{
 		"-evaluator-go and -evaluator (representative value)": {
-			raw:  GlueRawOptions{Go: true, Glues: csdfbmc.GivenGlues{Evaluators: map[string]string{"python": "glue"}}},
+			raw:  GlueRawOptions{Go: true, Glues: gluelaunch.GivenGlues{Evaluators: map[string]string{"python": "glue"}}},
 			said: twoGlues,
 		},
 		"-evaluator-go and -evaluator-module (representative value)": {
-			raw:  GlueRawOptions{Go: true, Glues: csdfbmc.GivenGlues{EvaluatorModule: "csdfbmc.python_glue"}},
+			raw:  GlueRawOptions{Go: true, Glues: gluelaunch.GivenGlues{EvaluatorModule: "csdfbmc.python_glue"}},
 			said: twoGlues,
 		},
 		"-python without -evaluator-module (representative value)": {
-			raw:  GlueRawOptions{Glues: csdfbmc.GivenGlues{Evaluators: map[string]string{"python": "glue"}, Python: "python3"}},
+			raw:  GlueRawOptions{Glues: gluelaunch.GivenGlues{Evaluators: map[string]string{"python": "glue"}, Python: "python3"}},
 			said: "-python names the interpreter of -evaluator-module, which is not given",
 		},
 	}

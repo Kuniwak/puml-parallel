@@ -6,7 +6,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
-	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/gluelaunch"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 )
 
@@ -15,7 +15,7 @@ import (
 func Of(prose map[string]string, glues tools.ProseGlues, d *core.Diagram, inout *cli.ProcInout) (map[string]*web.Prose, error) {
 	return web.ProseOfFiles(prose, d, func(lang string, read func(core.Lift) error) error {
 		g := glues[lang]
-		given := csdfbmc.GivenGlues{EvaluatorModule: g.EvaluatorModule, Python: g.Python}
+		given := gluelaunch.GivenGlues{EvaluatorModule: g.EvaluatorModule, Python: g.Python}
 		if g.Evaluator != "" {
 			given.Evaluators = map[string]string{lang: g.Evaluator}
 		}
