@@ -72,6 +72,7 @@ func TestTheConedDiagramReportsWhatCsdfirbmcGoConeReports(t *testing.T) {
 	goCmd := goCommand(t)
 	for _, c := range cases(t) {
 		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
 			// Setup
 			coned, err := explore.Coned(bytes.NewReader(c.diagram), readsOf(t, c))
 			if err != nil {

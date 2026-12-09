@@ -130,6 +130,7 @@ func TestTheReportsExpectedAreCsdfirbmcGos(t *testing.T) {
 	goCmd := goCommand(t)
 	for _, c := range cases(t) {
 		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
 			// Setup
 			exe := nativeBuilt(t, goCmd, c, c.diagram)
 
