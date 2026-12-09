@@ -1,9 +1,12 @@
 package rewrite
 
 import (
+	"errors"
 	"fmt"
+	"strings"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/cst"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/rendering"
 )
@@ -23,7 +26,10 @@ func Only(g rendering.Glue, reads []string) GlueOf {
 // has each rewritten through the glue of the language that representation
 // records, as csdfswitch prints it, and written back into source
 // (csdf.Unswitch); a representation recording no language is a
-// *rendering.Error (docs/REPRESENTATIONS.md, Other tools).
+// *rendering.Error (docs/REPRESENTATIONS.md, Other tools). Each
+// representation recording no post mode is first given the line recording
+// predicate for it, before @enduml: csdf.Unswitch writes back only the
+// lines a representation holds.
 func RewriteThrough(source string, glueOf GlueOf) (string, error) {
 	tree, err := csdf.ParseRepresentationsStep2("", source)
 	if err != nil {
@@ -33,7 +39,10 @@ func RewriteThrough(source string, glueOf GlueOf) (string, error) {
 	if names == nil {
 		return RewriteRepresentation(source, "", glueOf)
 	}
-	out := source
+	out, err := recordPostModes(source, tree, names)
+	if err != nil {
+		return "", err
+	}
 	for _, name := range names {
 		one, err := csdf.SwitchStep2("", out, name)
 		if err != nil {
@@ -69,4 +78,33 @@ func RewriteRepresentation(source, name string, glueOf GlueOf) (string, error) {
 		return "", err
 	}
 	return Rewrite(source, g, reads)
+}
+
+// recordPostModes is source, the diagram tree reads, with a line
+// ' CSDF-POST-MODE NAME predicate before its @enduml for each of the
+// representations names recording no post mode, in their order.
+func recordPostModes(source string, tree *cst.SyntaxTree, names []string) (string, error) {
+	recorded := map[string]bool{}
+	for _, m := range cst.ElementsOf[*cst.PostModeSyntax](tree.Body) {
+		recorded[m.Representation] = true
+	}
+	var lines []string
+	for _, name := range names {
+		if !recorded[name] {
+			lines = append(lines, "' "+cst.PostModeMarker+" "+name+" "+string(core.PostModePredicate))
+		}
+	}
+	if len(lines) == 0 {
+		return source, nil
+	}
+	at := strings.LastIndex(source, "@enduml")
+	if at < 0 {
+		return "", errors.New("rewrite.RewriteThrough: the diagram has no @enduml to record its post modes before")
+	}
+	at = strings.LastIndexByte(source[:at], '\n') + 1
+	newline := "\n"
+	if end := strings.IndexByte(source[at:], '\n'); end > 0 && source[at+end-1] == '\r' {
+		newline = "\r\n"
+	}
+	return source[:at] + strings.Join(lines, newline) + newline + source[at:], nil
 }

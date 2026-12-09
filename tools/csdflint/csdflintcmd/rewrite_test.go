@@ -353,7 +353,7 @@ func TestRewriteRewritesEachRepresentationThroughItsGlue(t *testing.T) {
 	tests := map[string]struct{ source, want string }{
 		"two representations of python (representative value)": {
 			source: "@startuml\n' CSDF-REPRESENTATIONS a b\n' CSDF-LANGUAGE a python 2\n' CSDF-LANGUAGE b python 2\nstate \"S\" as s\ns : n ; N\ns --> s : e ; ; @eq(n', n) \\n ; ; @ne(n', 3)\n@enduml\n",
-			want:   "@startuml\n' CSDF-REPRESENTATIONS a b\n' CSDF-LANGUAGE a python 2\n' CSDF-LANGUAGE b python 2\nstate \"S\" as s\ns : n ; N\ns --> s : e ; ; csdfbuiltin.eq($n', $n) \\n ; ; csdfbuiltin.ne($n', 3)\n@enduml\n",
+			want:   "@startuml\n' CSDF-REPRESENTATIONS a b\n' CSDF-LANGUAGE a python 2\n' CSDF-LANGUAGE b python 2\nstate \"S\" as s\ns : n ; N\ns --> s : e ; ; csdfbuiltin.eq($n', $n) \\n ; ; csdfbuiltin.ne($n', 3)\n' CSDF-POST-MODE a predicate\n' CSDF-POST-MODE b predicate\n@enduml\n",
 		},
 	}
 	for name, tt := range tests {
