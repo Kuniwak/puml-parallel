@@ -2,6 +2,7 @@ package goglue
 
 import (
 	"bytes"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
@@ -112,7 +113,7 @@ func TestRenderAndLiftSpellTheConstructsAsTheMarkersOfTheGoGlue(t *testing.T) {
 	// Assert
 	want := []string{
 		`{"atom":{"text":["csdfbuiltin.Eq(",", csdfbuiltin.Int(1))"],"holes":[0],"primed":[true]}}`,
-		`{"lifted":{"eq":[{"arg":0},{"value":1}]}}`,
+		`{"conjuncts":[{"text":["csdfbuiltin.Eq(",", csdfbuiltin.Int(1))"],"holes":[0],"primed":[true]}],"lifted":{"eq":[{"arg":0},{"value":1}]}}`,
 		`{"lifted":null}`,
 	}
 	if d := cmp.Diff(want, got); d != "" {
@@ -126,7 +127,7 @@ func TestLiftReadsTheBinderOfAnExistsAtABoundHole(t *testing.T) {
 		`{"op": "lift", "atom": {"text": ["csdfbuiltin.Exists(\"Nat\", ", ", csdfbuiltin.Eq(", ", ", "))"], "holes": [1, 0, 1], "primed": [true, false], "bound": [false, true]}, "role": "post"}`)
 
 	// Assert
-	want := []string{`{"lifted":{"exists":{"body":{"eq":[{"arg":0},{"arg":1}]},"bound":1,"type":"Nat"}}}`}
+	want := []string{`{"conjuncts":[{"text":["csdfbuiltin.Exists(\"Nat\", ",", csdfbuiltin.Eq(",", ","))"],"holes":[1,0,1],"primed":[true,false]}],"lifted":{"exists":{"body":{"eq":[{"arg":0},{"arg":1}]},"bound":1,"type":"Nat"}}}`}
 	if d := cmp.Diff(want, got); d != "" {
 		t.Errorf("(-want +got):\n%s", d)
 	}
@@ -353,5 +354,57 @@ func TestLintAndLintFunctionSayWhyAnAtomIsNotOneOfTheGoGlue(t *testing.T) {
 				t.Errorf("(-want +got):\n%s", d)
 			}
 		})
+	}
+}
+
+// liftAnswered is the answer of the glue, decoded, to a lift of the atom in
+// the role post.
+type liftAnswered struct {
+	Lifted    any
+	Conjuncts []json.RawMessage
+}
+
+// decoded is each answer of answers, decoded into a T.
+func decoded[T any](t *testing.T, answers []string) []T {
+	t.Helper()
+	out := make([]T, len(answers))
+	for i, a := range answers {
+		dec := json.NewDecoder(strings.NewReader(a))
+		dec.UseNumber()
+		if err := dec.Decode(&out[i]); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return out
+}
+
+// liftRequest is the request to lift the atom in the role post.
+func liftRequest(atom json.RawMessage) string {
+	return `{"op": "lift", "atom": ` + string(atom) + `, "role": "post"}`
+}
+
+func TestALiftAnswersItsConjunctsEachLiftingBackToTheConjunctInItsPlace(t *testing.T) {
+	// Setup
+	g := New(nil, (&spyStart{}).start)
+	conjunction := `{"and":[{"eq":[{"arg":0},{"value":1}]},{"ne":[{"arg":1},{"value":3}]}]}`
+	rendered := decoded[struct{ Atom json.RawMessage }](t, served(t, g,
+		`{"op": "render", "form": `+conjunction+`, "role": "post", "primed": [true, false]}`))
+	lifted := decoded[liftAnswered](t, served(t, g, liftRequest(rendered[0].Atom)))
+	var requests []string
+	for _, c := range lifted[0].Conjuncts {
+		requests = append(requests, liftRequest(c))
+	}
+
+	// Execute
+	got := decoded[liftAnswered](t, served(t, g, requests...))
+
+	// Assert
+	want := decoded[struct{ And []any }](t, []string{conjunction})[0].And
+	var gotLifted []any
+	for _, a := range got {
+		gotLifted = append(gotLifted, a.Lifted)
+	}
+	if d := cmp.Diff(want, gotLifted); d != "" {
+		t.Errorf("(-want +got):\n%s", d)
 	}
 }
