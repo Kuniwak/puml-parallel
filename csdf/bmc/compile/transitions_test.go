@@ -65,7 +65,7 @@ func TestWriteTransitionsWritesEachEdgeAsAStep(t *testing.T) {
 		want        []string
 		usesDefs    bool
 	}{
-		"the start edge and each edge": {diagram: "ending", change: func(*core.Diagram) {}, usesDefs: true, want: []string{
+		"the start edge and each edge": {diagram: "ending", usesDefs: true, want: []string{
 			"func initial(c emitted.Calls, vars, fields []*value.Value, chosen [][]*value.Value) ([][]*value.Value, error) {",
 			"after := []*value.Value{value.Int(0)}",
 			"func edge0(",
@@ -87,12 +87,12 @@ func TestWriteTransitionsWritesEachEdgeAsAStep(t *testing.T) {
 				clause.Builtin{Op: clause.OpEq, Args: []clause.Term{nAfter, n}},
 				clause.Builtin{Op: clause.OpNe, Args: []clause.Term{nAfter, clause.Lit{Text: "0"}}})
 		}, usesDefs: true, want: []string{"if !(!value.Equal(after[0], value.Int(0))) {\n\t\t\tcontinue\n\t\t}"}},
-		"a post's atom joined on a value another gave": {diagram: "overlap", change: func(*core.Diagram) {}, usesDefs: true, want: []string{
+		"a post's atom joined on a value another gave": {diagram: "overlap", usesDefs: true, want: []string{
 			"return nil, &emitted.ArityError{Function: \"In(Tup($_0, $_1), Pairs($_2))\", Tuple: tuple1, Want: 2}",
 			"if !value.Equal(tuple1[0], tuple0[0]) {",
 			"after := []*value.Value{tuple0[0], tuple1[1]}",
 		}},
-		"a function of the environment asked": {diagram: "environment", environment: []string{"Allowed($_0)"}, change: func(*core.Diagram) {}, want: []string{
+		"a function of the environment asked": {diagram: "environment", environment: []string{"Allowed($_0)"}, want: []string{
 			`if ok, err := c.Decide("Allowed($_0)", fields[0]); err != nil {`,
 		}},
 	}
@@ -100,7 +100,9 @@ func TestWriteTransitionsWritesEachEdgeAsAStep(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			// Setup
 			d, atoms := caseDiagram(t, tc.diagram)
-			tc.change(d)
+			if tc.change != nil {
+				tc.change(d)
+			}
 
 			// Execute
 			code := written(t, d, atoms, tc.environment...)
@@ -168,48 +170,33 @@ func TestWriteTransitionsRefusesAShapeNotWrittenYet(t *testing.T) {
 	}
 }
 
-func TestWriteTransitionsRefusesAClauseReadingANameOfNoVariable(t *testing.T) {
-	// Setup
-	d, atoms := caseDiagram(t, "ending")
-	d.Edges[1].Post = and(clause.Builtin{Op: clause.OpEq, Args: []clause.Term{clause.Free{Name: "n", Primed: true}, clause.Free{Name: "k"}}})
-
-	// Execute
-	_, err := writeTransitions(d, glue.Checks{}, atoms, nil)
-
-	// Verify
-	want := "the edge 1 (line 16): it reads k, which is neither a variable of the source nor a field of the event"
-	if err == nil || err.Error() != want {
-		t.Errorf("writeTransitions error = %v, want %q", err, want)
+func TestWriteTransitionsRefusesADiagramItCannotWrite(t *testing.T) {
+	tests := map[string]struct {
+		change func(d *core.Diagram)
+		want   string
+	}{
+		"a clause reading a name of no variable": {func(d *core.Diagram) {
+			d.Edges[1].Post = and(clause.Builtin{Op: clause.OpEq, Args: []clause.Term{clause.Free{Name: "n", Primed: true}, clause.Free{Name: "k"}}})
+		}, "the edge 1 (line 16): it reads k, which is neither a variable of the source nor a field of the event"},
+		"a received field of no type": {func(d *core.Diagram) { d.Edges[0].Event.Fields = []core.Field{{Name: "x"}} },
+			"the edge 0 (line 15): it receives x, of no type of the channel inc"},
+		"a variable of no type": {func(d *core.Diagram) { delete(d.Types, "n") },
+			"the variable n has no type"},
 	}
-}
+	for name, tc := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			d, atoms := caseDiagram(t, "ending")
+			tc.change(d)
 
-func TestWriteTransitionsRefusesAReceivedFieldOfNoType(t *testing.T) {
-	// Setup
-	d, atoms := caseDiagram(t, "ending")
-	d.Edges[0].Event.Fields = []core.Field{{Name: "x"}}
+			// Execute
+			_, err := writeTransitions(d, glue.Checks{}, atoms, nil)
 
-	// Execute
-	_, err := writeTransitions(d, glue.Checks{}, atoms, nil)
-
-	// Verify
-	want := "the edge 0 (line 15): it receives x, of no type of the channel inc"
-	if err == nil || err.Error() != want {
-		t.Errorf("writeTransitions error = %v, want %q", err, want)
-	}
-}
-
-func TestWriteTransitionsRefusesAVariableOfNoType(t *testing.T) {
-	// Setup
-	d, atoms := caseDiagram(t, "ending")
-	delete(d.Types, "n")
-
-	// Execute
-	_, err := writeTransitions(d, glue.Checks{}, atoms, nil)
-
-	// Verify
-	want := "the variable n has no type"
-	if err == nil || err.Error() != want {
-		t.Errorf("writeTransitions error = %v, want %q", err, want)
+			// Verify
+			if err == nil || err.Error() != tc.want {
+				t.Errorf("writeTransitions error = %v, want %q", err, tc.want)
+			}
+		})
 	}
 }
 

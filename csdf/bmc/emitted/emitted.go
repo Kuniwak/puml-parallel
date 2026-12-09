@@ -101,14 +101,15 @@ type emittedModel struct {
 	declared  []string
 	left      []string
 	undecided error // the functions left to --env, until WithEnvironment gives them
-	broken    error // the diagram New refused, refusing every part
+	broken    error // the diagram New refused, refusing Initial, LabelledTransitions, Broken and Witness
 }
 
 // New is the model of the diagram d, of the checks module and of the
 // identity id. The generated package calls it of what emit wrote and
 // checked, the checks module checked by checks.Data.Module; a field an
 // edge sends naming no variable of its source is a diagram emit did not
-// write, and every part of the model refuses it, giving the error.
+// write, and Initial, LabelledTransitions, Broken and Witness refuse it,
+// giving the error.
 func New(d Diagram, module checks.Module, id string) model.Model {
 	m := &emittedModel{d: d, calls: Calls{module: module}, id: id, out: map[string][]int{}, ends: map[string]bool{}, updated: map[string]bool{}}
 	for i, e := range d.Edges {
@@ -419,9 +420,9 @@ func distinct(afters [][]*value.Value) [][]*value.Value {
 	return out
 }
 
-// refused is why every part of m refuses: the diagram New refused, or
-// the functions left to --env until WithEnvironment gives them; nil when
-// none.
+// refused is why Initial, LabelledTransitions, Broken and Witness of m
+// refuse: the diagram New refused, or the functions left to --env until
+// WithEnvironment gives them; nil when none.
 func (m *emittedModel) refused() error {
 	if m.broken != nil {
 		return m.broken
