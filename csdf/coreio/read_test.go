@@ -508,7 +508,7 @@ func TestReadRefusesAFamilyItCannotTellWhatAnInstanceIs(t *testing.T) {
 
 func TestReadRecordsWhereEachEdgeWasDrawn(t *testing.T) {
 	// Setup
-	source := "@startuml\nstate \"s\" as s\n[*] --> s\ns --> t : a\nt --> [*]\n@enduml\n"
+	source := "@startuml\nstate \"s\" as s\nstate \"t\" as t\n[*] --> s\ns --> t : a\nt --> [*]\n@enduml\n"
 	at := func(line int) []core.Position { return []core.Position{{File: "dir/a.puml", Line: line}} }
 
 	// Execute
@@ -518,13 +518,39 @@ func TestReadRecordsWhereEachEdgeWasDrawn(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if diff := cmp.Diff(at(3), d.InitDrawn); diff != "" {
+	if diff := cmp.Diff(at(4), d.InitDrawn); diff != "" {
 		t.Errorf("the start edge (-want +got):\n%s", diff)
 	}
-	if diff := cmp.Diff(at(4), d.Edges[0].Drawn); diff != "" {
+	if diff := cmp.Diff(at(5), d.Edges[0].Drawn); diff != "" {
 		t.Errorf("the edge (-want +got):\n%s", diff)
 	}
-	if diff := cmp.Diff(at(5), d.Ends[0].Drawn); diff != "" {
+	if diff := cmp.Diff(at(6), d.Ends[0].Drawn); diff != "" {
 		t.Errorf("the end edge (-want +got):\n%s", diff)
+	}
+}
+
+func TestReadRefusesADiagramBreakingARuleOfWellFormed(t *testing.T) {
+	tests := map[string]struct {
+		source, want string
+	}{
+		"an edge into a state not declared": {
+			source: "@startuml\nstate \"A\" as A\n[*] --> A\nA --> B : a\n@enduml\n",
+			want:   "no state B, which the edge on a names",
+		},
+		"an end edge from a state not declared": {
+			source: "@startuml\nstate \"A\" as A\n[*] --> A\nB --> [*]\n@enduml\n",
+			want:   "no state B, which an end edge leaves",
+		},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			_, err := coreio.Read("a.puml", tt.source)
+
+			// Assert
+			if err == nil || !strings.Contains(err.Error(), tt.want) {
+				t.Errorf("err = %v, want one saying %q", err, tt.want)
+			}
+		})
 	}
 }

@@ -287,7 +287,20 @@ func TestUnmarshalDiagram(t *testing.T) {
 	}
 }
 
-func TestMarshalDiagramRefusesADiagramThatIsNotWellFormed(t *testing.T) {
+func TestMarshalDiagramRefusesThePostModeNextStateFunc(t *testing.T) {
+	// Setup
+	d := &Diagram{States: []string{"s0"}, Init: "s0", PostMode: PostModeNextStateFunc}
+
+	// Execute
+	_, err := MarshalDiagram(d)
+
+	// Assert
+	if err == nil || !strings.Contains(err.Error(), "the post mode next-state-func is not supported yet") {
+		t.Fatalf("MarshalDiagram error = %v, want one refusing the post mode", err)
+	}
+}
+
+func TestWellFormedRefusesADiagramBreakingARule(t *testing.T) {
 	tests := map[string]struct {
 		d    *Diagram
 		want string
@@ -295,10 +308,6 @@ func TestMarshalDiagramRefusesADiagramThatIsNotWellFormed(t *testing.T) {
 		"an undeclared state": {
 			d:    &Diagram{States: []string{"s0"}, Init: "s9"},
 			want: "no state s9",
-		},
-		"the post mode next-state-func, which a document cannot record yet": {
-			d:    &Diagram{States: []string{"s0"}, Init: "s0", PostMode: PostModeNextStateFunc},
-			want: "the post mode next-state-func is not supported yet",
 		},
 		"a clause that is not well formed": {
 			d: &Diagram{States: []string{"s0"}, Init: "s0", Edges: []Edge{{Src: "s0", Dst: "s0", Event: Event{Channel: "c"},
@@ -381,14 +390,11 @@ func TestMarshalDiagramRefusesADiagramThatIsNotWellFormed(t *testing.T) {
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			_, err := MarshalDiagram(tt.d)
+			err := tt.d.WellFormed()
 
 			// Assert
 			if err == nil || !strings.Contains(err.Error(), tt.want) {
-				t.Fatalf("MarshalDiagram error = %v, want one mentioning %q", err, tt.want)
-			}
-			if n := strings.Count(err.Error(), "core."); n != 1 {
-				t.Errorf("MarshalDiagram error = %v, want the package named once, not %d times", err, n)
+				t.Fatalf("WellFormed() = %v, want one mentioning %q", err, tt.want)
 			}
 		})
 	}

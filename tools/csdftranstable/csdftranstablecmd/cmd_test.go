@@ -147,7 +147,7 @@ state "A" as A
 A --> B : a
 @enduml
 `,
-			WantStderr: "the states B are named by edges but never declared",
+			WantStderr: "no state B, which the edge on a names",
 		},
 		"a parse error": {
 			Stdin:      "not a diagram\n",
