@@ -1,6 +1,7 @@
 package explore
 
 import (
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"os"
 	"path/filepath"
 	"testing"
@@ -64,7 +65,7 @@ func TestTheModelOfAnAnnotatedDiagramGivesItsIndependence(t *testing.T) {
 	}
 
 	// Verify
-	want := map[string]map[string]map[int]string{"open": {"tickets": {0: "id", 1: "id", 3: "id"}}}
+	want := core.Independence{"open": {"tickets": {0: "id", 1: "id", 3: "id"}}}
 	if diff := cmp.Diff(want, mo.Independent()); diff != "" {
 		t.Errorf("Independent (-want +got):\n%s", diff)
 	}

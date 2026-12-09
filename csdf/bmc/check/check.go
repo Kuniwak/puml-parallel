@@ -22,7 +22,7 @@ func Explore(ctx context.Context, m model.Model, maxStates, jobs int, reduce bfs
 		return nil, err
 	}
 	f := &folder{}
-	r, err := bfs.Traverse(initial, maxStates, jobs, func(s model.State) ([]model.Labelled, error) { return m.LabelledTransitions(ctx, s, model.Own(m)) }, follow, reduce, visitor{ctx, m}.visit, f.fold)
+	r, err := bfs.Traverse(initial, maxStates, jobs, func(s model.State) ([]model.Labelled, error) { return m.LabelledTransitions(ctx, s, model.Own(m)) }, model.Labelled.Follow, reduce, visitor{ctx, m}.visit, f.fold)
 	if err != nil {
 		return nil, err
 	}
@@ -48,9 +48,6 @@ type visitor struct {
 	ctx context.Context
 	m   model.Model
 }
-
-// follow is the state l leads to, none after ✓.
-func follow(l model.Labelled) (model.State, bool) { return l.Transition.Follow() }
 
 func (v visitor) visit(s model.State, ts []model.Labelled) (found, error) {
 	var f found

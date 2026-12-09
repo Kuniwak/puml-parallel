@@ -11,6 +11,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"maps"
 	"slices"
 
@@ -131,7 +132,7 @@ type Labels interface {
 	// index, and the received field naming the instance, as the pass
 	// csdfirpor annotates the model's diagram, which a driver's --por
 	// reduces by; nil when no pass says so.
-	Independent() map[string]map[string]map[int]string
+	Independent() core.Independence
 }
 
 // Inputter gives the tuples of values of the fields an event on channel

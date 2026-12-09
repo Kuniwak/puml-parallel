@@ -1,6 +1,7 @@
 package por
 
 import (
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/model"
@@ -16,7 +17,7 @@ var (
 		{Channel: "CLOSE", Fields: []model.Field{{Name: "id"}}},
 		{Channel: "NOTE", Fields: []model.Field{{Name: "n"}}},
 	}
-	independent = map[string]map[string]map[int]string{"open": {"tickets": {0: "id", 1: "id"}}}
+	independent = core.Independence{"open": {"tickets": {0: "id", 1: "id"}}}
 )
 
 func at(n int64) model.State {

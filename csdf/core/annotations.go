@@ -30,18 +30,24 @@ func (d *Diagram) Removed() (map[string][]string, error) {
 	return out, nil
 }
 
+// Independence is, by control state, the maps whose instances move
+// independently there, each with the edges that move one, by their index
+// among the diagram's edges, and the received field naming the instance
+// each moves: control state -> map -> edge index -> field.
+type Independence map[string]map[string]map[int]string
+
 // Independent are the maps whose instances move independently in each
 // control state of d, each with the edges that move one, by their index,
 // and the received field naming the instance, as the annotation of a pass
 // says ({"independent": ...}, csdfirpor); nil when none says it. Two
 // passes saying it are refused, as is an edge that is no index.
-func (d *Diagram) Independent() (map[string]map[string]map[int]string, error) {
-	var out map[string]map[string]map[int]string
+func (d *Diagram) Independent() (Independence, error) {
+	var out Independence
 	var by string
 	for _, pass := range slices.Sorted(maps.Keys(d.Annotations)) {
 		raw := d.Annotations[pass]
 		var doc struct {
-			Independent *map[string]map[string]map[int]string `json:"independent"`
+			Independent *Independence `json:"independent"`
 		}
 		if err := json.Unmarshal(raw, &doc); err != nil {
 			return nil, fmt.Errorf("core.Diagram.Independent: the annotation %s: %w", pass, err)

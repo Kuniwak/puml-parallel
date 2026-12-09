@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
-	"strconv"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
@@ -46,18 +45,10 @@ func independence(raw []byte, checks glue.Checks) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	table := map[string]map[string]map[string]string{}
+	table := core.Independence{}
 	for g, maps := range po.independent {
-		if len(maps) == 0 {
-			continue
-		}
-		table[g] = map[string]map[string]string{}
-		for x, keys := range maps {
-			byEdge := map[string]string{}
-			for i, k := range keys {
-				byEdge[strconv.Itoa(i)] = k
-			}
-			table[g][x] = byEdge
+		if len(maps) > 0 {
+			table[g] = maps
 		}
 	}
 	var tree map[string]any

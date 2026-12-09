@@ -6,6 +6,7 @@
 package por
 
 import (
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"maps"
 	"slices"
 
@@ -22,7 +23,7 @@ import (
 // first, ties in that order, the first neither leading to the state
 // itself nor to a state met is taken alone, and every transition when
 // none is, or when the group is every transition.
-func Ample(independent map[string]map[string]map[int]string, edges []model.Edge) bfs.Reduce[model.Labelled] {
+func Ample(independent core.Independence, edges []model.Edge) bfs.Reduce[model.Labelled] {
 	return func(s model.State, ts []model.Labelled, met func(model.State) bool) []model.Labelled {
 		byMap := independent[s.Control]
 		if len(byMap) == 0 {

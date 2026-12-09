@@ -41,14 +41,14 @@ func TestRemovedAreTheVariablesEachPassSaysItRemoved(t *testing.T) {
 func TestIndependentIsTheIndependenceAPassAnnotates(t *testing.T) {
 	tests := map[string]struct {
 		annotations map[string]json.RawMessage
-		want        map[string]map[string]map[int]string
+		want        Independence
 		wantErr     bool
 	}{
 		"none": {},
 		"a pass's": {annotations: map[string]json.RawMessage{"csdfirpor": json.RawMessage(`{"independent":{"open":{"tickets":{"0":"id","3":"id"}}}}`)},
-			want: map[string]map[string]map[int]string{"open": {"tickets": {0: "id", 3: "id"}}}},
+			want: Independence{"open": {"tickets": {0: "id", 3: "id"}}}},
 		"a pass finding none": {annotations: map[string]json.RawMessage{"csdfirpor": json.RawMessage(`{"independent":{}}`)},
-			want: map[string]map[string]map[int]string{}},
+			want: Independence{}},
 		"a pass saying another thing": {annotations: map[string]json.RawMessage{"csdfircone": json.RawMessage(`{"removed":[]}`)}},
 		"an edge not an index":        {annotations: map[string]json.RawMessage{"p": json.RawMessage(`{"independent":{"s":{"m":{"x":"id"}}}}`)}, wantErr: true},
 		"two passes saying it": {annotations: map[string]json.RawMessage{"p": json.RawMessage(`{"independent":{}}`), "q": json.RawMessage(`{"independent":{}}`)},
