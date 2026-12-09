@@ -184,9 +184,9 @@ func TestValidateArgsAsInput(t *testing.T) {
 
 	file := writeTempFile(t, "a.puml", "from file")
 	testCases := map[string]testCase{
-		"no argument is standard input, named - (lower boundary value)": {Args: nil, WantName: "-"},
+		"no argument is standard input, named - (lower boundary value)":    {Args: nil, WantName: "-"},
 		`a "-" argument is standard input, named - (representative value)`: {Args: []string{"-"}, WantName: "-"},
-		"a file is named as given (representative value)":                 {Args: []string{file}, WantName: file},
+		"a file is named as given (representative value)":                  {Args: []string{file}, WantName: file},
 		"two arguments are refused (upper boundary value)":                 {Args: []string{file, file}},
 	}
 
