@@ -106,3 +106,26 @@ func TestLowerRefusesANextStateFunctionItCannotRead(t *testing.T) {
 		})
 	}
 }
+
+// TestElaborateTurnsEachPostOfADiagramIntoItsApply elaborates a diagram
+// lowered as it is written, its posts atoms, as Lower does in
+// next-state-func mode.
+func TestElaborateTurnsEachPostOfADiagramIntoItsApply(t *testing.T) {
+	// Setup
+	d, err := coreio.Read("test.puml", "@startuml\nstate \"idle\" as idle\nidle : n ; N\n[*] --> idle : Start()\n' CSDF-POST-MODE predicate\n@enduml\n")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Execute
+	err = coreio.Elaborate(d)
+
+	// Assert
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := clause.And{Conjuncts: []clause.Formula{clause.Apply{Post: clause.Atom{Parts: []clause.Part{clause.Text("Start()")}}, Out: []clause.Output{{Var: free("n", true), Key: "n"}}}}}
+	if diff := cmp.Diff(want, d.InitPost); diff != "" {
+		t.Errorf("the start post (-want +got):\n%s", diff)
+	}
+}

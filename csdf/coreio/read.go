@@ -233,7 +233,7 @@ func lowerTree(file string, tree *cst.SyntaxTree, of func(clause.Syntax) (clause
 		d.Ends = append(d.Ends, core.End{Src: string(e.Src), Drawn: core.DrawnAt(file, e.Line)})
 	}
 	if mode == core.PostModeNextStateFunc {
-		if err := elaborate(d); err != nil {
+		if err := Elaborate(d); err != nil {
 			return nil, err
 		}
 	}

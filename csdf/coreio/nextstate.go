@@ -8,7 +8,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 )
 
-// elaborate turns each post of d, a diagram in next-state-func mode, into
+// Elaborate turns each post of d, a diagram in next-state-func mode, into
 // the apply it means (docs/NEXT_STATE_FUNCTIONS.md, Its internal form): its
 // atom, each key of a returned record bound to a variable of the target,
 // in the order the target declares them, then to each sent field of the
@@ -16,7 +16,7 @@ import (
 // identity (core.Diagram.Identity). A post that is not one atom, or that
 // reads a primed or a bound hole, is refused, naming its edge; so is a
 // start edge's post reading any hole.
-func elaborate(d *core.Diagram) error {
+func Elaborate(d *core.Diagram) error {
 	start := fmt.Sprintf("line %d: the start edge to %s", core.First(d.InitDrawn).Line, d.Init)
 	post, err := applyOf(d.InitPost, outputs(d.Vars[d.Init], nil, nil), start, true)
 	if err != nil {
