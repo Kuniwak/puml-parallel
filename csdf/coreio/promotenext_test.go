@@ -5,7 +5,6 @@ import (
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
-	"github.com/google/go-cmp/cmp/cmpopts"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
@@ -168,7 +167,7 @@ func TestExpandTreePromotesEachNextStateFunctionIntoOneTerm(t *testing.T) {
 			if tc.channel != "" {
 				post = postOf(t, d, tc.channel)
 			}
-			if diff := cmp.Diff(tc.want, post, cmpopts.EquateEmpty()); diff != "" {
+			if diff := cmp.Diff(tc.want, post); diff != "" {
 				t.Errorf("(-want +got):\n%s", diff)
 			}
 		})
@@ -242,11 +241,11 @@ func TestWrittenExpansionOfNextStateFunctionsReadsBackAsItWas(t *testing.T) {
 	if err != nil {
 		t.Fatalf("%v\n%s", err, text)
 	}
-	if diff := cmp.Diff(d.InitPost, got.InitPost, cmpopts.EquateEmpty()); diff != "" {
+	if diff := cmp.Diff(d.InitPost, got.InitPost); diff != "" {
 		t.Errorf("start (-want +got):\n%s", diff)
 	}
 	for _, e := range d.Edges {
-		if diff := cmp.Diff(e.Post, postOf(t, got, e.Event.Channel), cmpopts.EquateEmpty()); diff != "" {
+		if diff := cmp.Diff(e.Post, postOf(t, got, e.Event.Channel)); diff != "" {
 			t.Errorf("%s (-want +got):\n%s", e.Event.Channel, diff)
 		}
 	}

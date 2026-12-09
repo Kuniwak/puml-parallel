@@ -4,7 +4,6 @@ import (
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
-	"github.com/google/go-cmp/cmp/cmpopts"
 )
 
 // step is @promote of Step($n, $job) | m, k, a → b, binding n.
@@ -34,8 +33,8 @@ func TestMapFormulaRenamesEveryNameOfAPromoteButTheLocalNamesItBinds(t *testing.
 	// Assert
 	want := step()
 	want.Map, want.Key = pre("m_1"), pre("k_1")
-	want.Body = And{Conjuncts: []Formula{Apply{Post: atom(Text("Step("), hole(pre("n")), Text(", "), hole(pre("job_1")), Text(")")), Out: []Output{{Var: post("n"), Key: "n"}}}}}
-	if diff := cmp.Diff(want, got, cmpopts.EquateEmpty()); diff != "" {
+	want.Body = And{Conjuncts: []Formula{Apply{Post: atom(Text("Step("), hole(pre("n")), Text(", "), hole(pre("job_1")), Text(")")), Out: []Output{{Var: post("n"), Key: "n"}}, Unchanged: []Term{}, Copies: []Copy{}, Reads: []Read{}}}}
+	if diff := cmp.Diff(want, got); diff != "" {
 		t.Errorf("MapFormula mismatch (-want +got):\n%s", diff)
 	}
 }
