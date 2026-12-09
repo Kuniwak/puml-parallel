@@ -396,3 +396,17 @@ func StartLine(body []cst.Element) int {
 	}
 	return 0
 }
+
+// PostModeOf is the CSDF-POST-MODE line of body, the post mode the diagram
+// records, nil for none; a second line is refused at its position, naming
+// both, in a plain diagram and a global one alike.
+func PostModeOf(body []cst.Element) (*cst.PostModeSyntax, error) {
+	var first *cst.PostModeSyntax
+	for _, m := range cst.ElementsOf[*cst.PostModeSyntax](body) {
+		if first != nil {
+			return nil, &ParseError{Line: m.Pos.Line, Col: m.Pos.Col, err: fmt.Errorf("the CSDF-POST-MODE at line %d: the diagram records its post mode at line %d already", m.Line, first.Line)}
+		}
+		first = m
+	}
+	return first, nil
+}
