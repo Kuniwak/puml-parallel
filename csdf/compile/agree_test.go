@@ -127,7 +127,7 @@ func (v verdict) compacted(t *testing.T) verdict {
 // module, and its diagram as csdfswitch and csdfpromote print it.
 func vendingMachine(t *testing.T) (exe, diagram string) {
 	t.Helper()
-	dir := filepath.Join("..", "..", "..", "examples", "csdfswitch")
+	dir := filepath.Join("..", "..", "examples", "csdfswitch")
 	diagram = filepath.Join(dir, "vending_machine.go.json")
 	in := Inputs{Defs: filepath.Join(dir, "go", "defs"), Module: filepath.Join(dir, "go", "module")}
 	var err error
@@ -194,7 +194,7 @@ func TestTheExecutableFindsWhatCsdfbmcFindsOfTheExamplesInPython(t *testing.T) {
 				exe, diagram := ex.build(t)
 				py := exec.Command(python, append([]string{"-E", "-s", "-B", "-m", "csdfbmc", ex.diagram, ex.checks,
 					"--evaluator-module", "csdfbmc.python_glue " + ex.checks, "--json"}, flags...)...)
-				py.Dir = "../../.."
+				py.Dir = "../.."
 				want := verdictOf(t, py).compacted(t)
 
 				// Execute
@@ -237,7 +237,7 @@ func TestTheExecutablePrintsWhatCsdfbmcPrintsOfTheExampleInPython(t *testing.T) 
 				checks := "examples/csdfirbmc/printer_retry_formal_checks.py"
 				py := exec.Command(python, append([]string{"-E", "-s", "-B", "-m", "csdfbmc", "examples/csdfirbmc/printer_retry_formal.json", checks,
 					"--evaluator-module", "csdfbmc.python_glue " + checks}, args...)...)
-				py.Dir = "../../.."
+				py.Dir = "../.."
 				want, _ := py.Output() // a finding exits 1
 
 				// Execute
@@ -293,7 +293,7 @@ func TestTheExecutableFindsWhatCsdfbmcFindsWithSymmetry(t *testing.T) {
 				csdfirbmc := func(more ...string) *exec.Cmd {
 					cmd := exec.Command(python, slices.Concat([]string{"-E", "-s", "-B", "-m", "csdfbmc", "csdf/bmc/explore/testdata/MEMBERS.json", checks,
 						"--evaluator-module", "csdfbmc.python_glue " + checks}, args, more)...)
-					cmd.Dir = "../../.."
+					cmd.Dir = "../.."
 					return cmd
 				}
 				want := verdictOf(t, csdfirbmc("--json")).compacted(t)
@@ -335,11 +335,11 @@ func TestSymmetryFindsWhatTheUnreducedWalkFindsOfACountADefinitionComputes(t *te
 	if err != nil {
 		t.Fatal(err)
 	}
-	dir := filepath.Join("csdf/bmc/compile", spareDir)
+	dir := filepath.Join("csdf/compile", spareDir)
 	csdfirbmc := func(more ...string) *exec.Cmd {
 		cmd := exec.Command(python, slices.Concat([]string{"-E", "-s", "-B", "-m", "csdfbmc", filepath.Join(dir, "diagram_python.json"),
 			filepath.Join(dir, "checks.py"), "--evaluator-module", "csdfbmc.python_glue " + filepath.Join(dir, "defs.py"), "--json"}, more)...)
-		cmd.Dir = "../../.."
+		cmd.Dir = "../.."
 		return cmd
 	}
 	findings := func(v verdict) verdict {

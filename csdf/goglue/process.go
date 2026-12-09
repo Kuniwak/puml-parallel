@@ -8,7 +8,7 @@ import (
 	"io"
 	"os/exec"
 
-	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/compile"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/compile"
 )
 
 // Process starts the evaluator b builds (compile.Builder.BuildEvaluator)

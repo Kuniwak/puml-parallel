@@ -21,7 +21,7 @@ import (
 
 // conformanceCase is the directory of the case name of the conformance
 // suite.
-func conformanceCase(name string) string { return "../conformance/testdata/" + name }
+func conformanceCase(name string) string { return "../bmc/conformance/testdata/" + name }
 
 // caseDiagram is the diagram of the conformance case name, its markers
 // lifted, and its atoms written by GenerateAtoms.
