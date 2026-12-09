@@ -323,18 +323,24 @@ func (m *Markers) scan(s seq) ([]token, error) {
 // topLevel is the tokens outside any bracket.
 func topLevel(tokens []token) []token {
 	var out []token
+	atTopLevel(tokens, 0, len(tokens), func(k int) { out = append(out, tokens[k]) })
+	return out
+}
+
+// atTopLevel visits, in order, the index of each token of tokens[a:b]
+// outside any bracket opened there, the brackets themselves left out.
+func atTopLevel(tokens []token, a, b int, visit func(k int)) {
 	depth := 0
-	for _, t := range tokens {
-		switch {
+	for k := a; k < b; k++ {
+		switch t := tokens[k]; {
 		case t.isOpening():
 			depth++
 		case t.isClosing():
 			depth--
 		case depth == 0:
-			out = append(out, t)
+			visit(k)
 		}
 	}
-	return out
 }
 
 func checkBalanced(tokens []token) error {
@@ -400,19 +406,13 @@ func (l *lifter) closing(a int) (int, error) {
 
 func (l *lifter) conjuncts(a, b int) ([]span, error) {
 	var out []span
-	depth, start := 0, a
-	for k := a; k < b; k++ {
-		t := l.t[k]
-		switch {
-		case t.isOpening():
-			depth++
-		case t.isClosing():
-			depth--
-		case depth == 0 && t.kind == kindOp && t.val == l.m.syntax.conjunction:
+	start := a
+	atTopLevel(l.t, a, b, func(k int) {
+		if t := l.t[k]; t.kind == kindOp && t.val == l.m.syntax.conjunction {
 			out = append(out, span{start, k})
 			start = k + 1
 		}
-	}
+	})
 	out = append(out, span{start, b})
 	if slices.ContainsFunc(out, func(s span) bool { return s.a == s.b }) {
 		return nil, markerError("holds a conjunction of an empty operand")
@@ -628,19 +628,13 @@ func (l *lifter) items(a, b int, opening string) ([]span, error) {
 		return nil, errShape
 	}
 	var out []span
-	depth, start := 0, a+1
-	for k := a + 1; k < b-1; k++ {
-		t := l.t[k]
-		switch {
-		case t.isOpening():
-			depth++
-		case t.isClosing():
-			depth--
-		case depth == 0 && t.is(","):
+	start := a + 1
+	atTopLevel(l.t, a+1, b-1, func(k int) {
+		if l.t[k].is(",") {
 			out = append(out, span{start, k})
 			start = k + 1
 		}
-	}
+	})
 	if start < b-1 || len(out) > 0 {
 		out = append(out, span{start, b - 1})
 	}
