@@ -250,11 +250,11 @@ required field, and chooses the mode of each post by it alone, never by
 the shape of a clause. In next-state-function mode an edge's post is
 
 ```
-{"apply": {"post": ATOM, "out": [[INDEX, KEY], ...], "unchanged": [...], "copies": [...], "reads": [...]}}
+{"kind": "apply", "post": ATOM, "out": [{"var": TERM, "key": KEY}, ...], "unchanged": [...], "copies": [...], "reads": [...]}
 ```
 
 (docs/NEXT_STATE_FUNCTIONS.md): the function's atom, the variable of the
-target each out key gives by its index, and the hints. An omitted post is
+target each out key gives, and the hints. An omitted post is
 the identity on the target's variables (`core.Diagram.Identity`), which
 `emit` writes as code and for which no stub is generated. Composed
 terms around `@apply` (`@join`, `@hide`, `@promote`, `@create`,

@@ -130,11 +130,13 @@ the edge. A start edge with no post is refused when its target holds a
 state variable.
 
 **Its internal form.** The parser elaborates the post A of an edge to
-the construct `apply` in the JSON form of docs/NO_BUILTIN_SYNTAX.md
-(Constructs): an atom over holes, `{"apply": {"post": ATOM, "out":
-[[INDEX, KEY], ...], "unchanged": [INDEX, ...], "copies": [[INDEX,
-INDEX], ...], "reads": [[KEY, [INDEX, ...]], ...]}}`, whose keys are
-strings. It is internal only and no glue spells it as a marker: what the
+`apply`, a node of the clause tree, which the diagram JSON writes as a
+conjunct (csdf/core/json.go, README): `{"kind": "apply", "post": ATOM,
+"out": [{"var": TERM, "key": KEY}, ...], "unchanged": [TERM, ...],
+"copies": [{"to": TERM, "from": TERM}, ...], "reads": [{"key": KEY,
+"holes": [TERM, ...]}, ...]}`, whose keys are strings. It is no construct
+of docs/NO_BUILTIN_SYNTAX.md: it is internal only, never sent to a glue,
+and no glue spells it as a marker: what the
 parser gets from an edge's post and its directive lines is never a marker
 in any glue's language (docs/NO_BUILTIN_SYNTAX.md, Constructs). Its
 arguments are
@@ -212,7 +214,7 @@ never read the rest of G. Composition conjoins the guards, so a
 synchronised step may carry `@inputs` of both sides on one field; the two
 are then joined on it (Input functions). A hidden field leaves its
 `@inputs`: the field is then a value the `tau` chooses from G's
-valuations. `@inputs` and `@apply` are the tools' constructs, not
+valuations. `@inputs` and `apply` are the tools' own forms, not
 predicates of a glue, and are not among the builtins to be deprecated,
 as `@at` is not.
 
