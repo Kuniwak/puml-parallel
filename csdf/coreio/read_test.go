@@ -547,7 +547,7 @@ func TestReadRefusesADiagramBreakingARuleOfWellFormed(t *testing.T) {
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			_, err := coreio.Read("a.puml", tt.source)
+			_, err := coreio.Read("a.puml", strings.NewReader(tt.source))
 
 			// Assert
 			if err == nil || !strings.Contains(err.Error(), tt.want) {
