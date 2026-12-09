@@ -16,11 +16,16 @@ def language : String := "lean"
 /-- The lint of an atom: why it is not a term of Lean, none when it is. -/
 abbrev Lint := Array String → Array Nat → IO (Option String)
 
+/-- The cutting of an atom into tokens, as Lean's lexer cuts it. -/
+abbrev Scan := Markers.Seq → Py (Array Markers.Token)
+
 /-- One session of the glue: DEFS, the files defs answers by their base
-names, whether hello has been answered, and the lint of an atom. -/
+names, whether hello has been answered, the lint of an atom, and the
+scan lift cuts atoms by. -/
 structure Session where
   defs : List (String × String)
   lint : Lint
+  scan : IO Scan
   greeted : Bool := false
 
 private def malformed (msg : String) : Err := .malformed msg
@@ -133,8 +138,11 @@ def handle (s : Session) (r : PyVal) : IO (Session × Py PyVal) := do
   | .str "defs" => return (s, .ok (obj [("files", obj (s.defs.map fun (name, text) => (name, .str text)))]))
   | .str "render" => return (s, do return obj [("atom", ← Markers.render (← field r "form") (← field r "primed"))])
   | .str "lift" =>
+    match ← s.scan.toBaseIO with
+    | .error e => return (s, .ok (obj [("error", .str s!"cannot lift with Lean: {e}")]))
+    | .ok scan =>
     return (s, do
-      match Markers.lift (← field r "atom") with
+      match Markers.lift scan (← field r "atom") with
       | .error (.marker m) => return obj [("error", .str m)]
       | .error e => throw e
       | .ok v => return obj [("lifted", v)])

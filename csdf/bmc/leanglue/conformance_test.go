@@ -13,10 +13,11 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/leanglue/leangluetest"
 )
 
-var update = flag.Bool("update", false, "write testdata/lint/*.answers from the Lean glue (csdfglue-lean-noprover writes testdata/conformance/lean.answers, csdf/bmc/proverglue)")
+var update = flag.Bool("update", false, "write testdata/lint/*.answers and testdata/lift/lexer.answers from the Lean glue (csdfglue-lean-noprover writes testdata/conformance/lean.answers and testdata/lift/lift.answers, csdf/bmc/proverglue)")
 
 const (
 	conformance = "testdata/conformance"
+	liftData    = "testdata/lift"
 	lintData    = "testdata/lint"
 )
 
@@ -28,21 +29,55 @@ func withLint(answers []byte) []byte {
 	return bytes.ReplaceAll(answers, []byte(`"reads": ["1", "2"], "supports": ["lift"]}`), []byte(`"reads": ["1", "2"], "supports": ["lift", "lint", "lint_function"]}`))
 }
 
-func leanAnswers(t *testing.T) []byte {
-	t.Helper()
-	return glueconformance.Answers(t, exec.Command(leangluetest.Glue(t), filepath.Join(conformance, "CsdfDefs.lean")), filepath.Join(conformance, "lean.jsonl"))
-}
-
 func TestTheLeanGlueAnswersEveryRequestAsTheConformanceAnswersSay(t *testing.T) {
 	// The answers are the reference glue's, csdfglue-lean-noprover's
-	// (csdf/bmc/proverglue, which writes them with -update), which the Lean
-	// glue is held to byte for byte but for its hello (withLint).
+	// (csdf/bmc/proverglue, which writes them with -update); the Lean glue
+	// is held to them but for its hello (withLint), as as says: the
+	// conformance session byte for byte, and lift but for the words of an
+	// error, as it reads an atom by Lean's lexer and only has to refuse
+	// alike.
+	tests := []struct {
+		name, requests string
+		defs           []string
+		as             func(answers []byte) []byte
+	}{
+		{name: "conformance", requests: filepath.Join(conformance, "lean.jsonl"), defs: []string{filepath.Join(conformance, "CsdfDefs.lean")}, as: glueconformance.Verbatim},
+		{name: "lift", requests: filepath.Join(liftData, "lift.jsonl"), as: glueconformance.ErrorsOnly},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			// Setup
+			answers := strings.TrimSuffix(tt.requests, ".jsonl") + ".answers"
 
-	// Execute
-	got := leanAnswers(t)
+			// Execute
+			got := glueconformance.Answers(t, exec.Command(leangluetest.Glue(t), tt.defs...), tt.requests)
 
-	// Assert
-	glueconformance.AssertSameLines(t, filepath.Join(conformance, "lean.jsonl"), got, withLint(glueconformance.Read(t, filepath.Join(conformance, "lean.answers"))))
+			// Assert
+			glueconformance.AssertSameLines(t, tt.requests, tt.as(got), tt.as(withLint(glueconformance.Read(t, answers))))
+		})
+	}
+}
+
+func TestTheLeanGlueLiftsAnAtomAsLeansLexerReadsItWhateverDEFSHolds(t *testing.T) {
+	// The spellings Lean reads otherwise than csdfglue-lean-noprover: its
+	// own answers, written with -update. lift cuts an atom in Init alone,
+	// so a DEFS that does not parse changes none of them.
+	// Setup
+	glue := leangluetest.Glue(t)
+	requests := filepath.Join(liftData, "lexer.jsonl")
+	tests := map[string][]string{
+		"no DEFS":                    nil,
+		"a DEFS that does not parse": {filepath.Join(lintData, "broken.lean")},
+	}
+	for name, args := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			got := glueconformance.Answers(t, exec.Command(glue, args...), requests)
+
+			// Assert
+			glueconformance.AssertSameLines(t, requests, got, glueconformance.Golden(t, filepath.Join(liftData, "lexer.answers"), *update, got))
+		})
+	}
 }
 
 func TestTheLeanGlueLintsAnAtomByItsSyntaxUnderTheNotationOfItsDEFS(t *testing.T) {

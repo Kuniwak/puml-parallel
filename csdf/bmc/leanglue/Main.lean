@@ -1,5 +1,4 @@
-import LeanGlue.Protocol
-import LeanGlue.Lint
+import LeanGlue.Start
 
 open LeanGlue
 
@@ -10,20 +9,6 @@ def strerror : IO.Error → String
   | .alreadyExists .. => "File exists"
   | .otherError _ m => m
   | e => toString e
-
-/-- The lint of a session reading DEFS: the environment is built at the
-first atom it is asked of, so that a session asking none starts at once. -/
-def mkLint (defs path : String) : IO Protocol.Lint := do
-  let cache ← IO.mkRef (none : Option (Except IO.Error Lean.Environment))
-  return fun pieces holes => do
-    let built ← match ← cache.get with
-      | some built => pure built
-      | none =>
-        let built ← (Lint.environment defs path).toBaseIO
-        cache.set (some built)
-        pure built
-    let env ← IO.ofExcept built
-    return Lint.check env pieces holes
 
 /-- Whether name is the name of a module of Lean a DEFS may have: an
 identifier of ASCII letters, digits and underscores, not beginning with
@@ -69,10 +54,9 @@ unsafe def main (args : List String) : IO UInt32 := do
         stderr.putStrLn s!"csdfglue-lean: cannot read the DEFS {p}: {strerror e}"
         return 2
   Lean.enableInitializersExecution
-  let lint ← mkLint ((defs.head?.map (·.2)).getD "") path
   let stdin ← IO.getStdin
   let stdout ← IO.getStdout
-  let mut session : Protocol.Session := { defs, lint }
+  let mut session ← Start.session defs path
   repeat
     let line ← stdin.getLine
     if line.isEmpty then break

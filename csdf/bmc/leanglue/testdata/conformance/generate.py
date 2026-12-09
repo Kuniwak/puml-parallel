@@ -2,61 +2,26 @@
 that the conformance test asks of both csdfglue-lean-noprover, the reference
 glue (csdf/bmc/proverglue), and the Lean glue (csdf/bmc/leanglue), each
 started with CsdfDefs.lean as its DEFS:
-the shared forms rendered and their renderings lifted; those renderings
-mutated, to reach the errors and the near misses; literals of every kind;
-define, defs and prelude, no request now; and malformed requests.
+the shared forms rendered; literals of every kind; define, defs and
+prelude, no request now; and malformed requests. The atoms they render
+are lifted back by the lift test (testdata/lift).
 
     python3 csdf/bmc/leanglue/testdata/conformance/generate.py
 
 It leaves out lint, which only the Lean glue answers (testdata/lint), and
 requests whose answer is a message of Python's that its versions word
-differently, such as an unhashable op. It runs from the repository root,
-asking csdfglue-lean-noprover (go run) only to know the texts to lift; the
-answers are the test's.
+differently, such as an unhashable op. It runs from the repository root;
+the answers are the test's.
 """
 import json
 import os
-import random
-import subprocess
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 FORMS = os.path.join("csdfbmc", "tests", "marker_forms.json")
 
 
-class Markers:
-    """The renderings of csdfglue-lean-noprover, one session of it."""
-
-    def __init__(self):
-        self.glue = subprocess.Popen(["go", "run", "./tools/csdfglue-lean-noprover"], stdin=subprocess.PIPE,
-                                     stdout=subprocess.PIPE, text=True, encoding="utf-8")
-        self.ask({"op": "hello", "protocol": 3})
-
-    def ask(self, request):
-        self.glue.stdin.write(json.dumps(request, ensure_ascii=False) + "\n")
-        self.glue.stdin.flush()
-        return json.loads(self.glue.stdout.readline())
-
-    def render(self, form, primed):
-        """The atom form renders as, raising ValueError when it renders as none."""
-        answer = self.ask({"op": "render", "form": form, "role": "guard", "primed": primed})
-        if "atom" not in answer:
-            raise ValueError(answer.get("error"))
-        return answer["atom"]
-
-
 def atom(text, holes, primed):
     return {"text": text, "holes": holes, "primed": primed}
-
-
-def source_atom(text, primed):
-    """The atom of text, each $N a hole reading the argument N."""
-    pieces = text.split("$")
-    holes = [int(p[0]) for p in pieces[1:]]
-    return atom([pieces[0]] + [p[1:] for p in pieces[1:]], holes, primed)
-
-
-def shown(a):
-    return a["text"][0] + "".join(f"${h}{t}" for h, t in zip(a["holes"], a["text"][1:]))
 
 
 def literals():
@@ -68,8 +33,6 @@ def literals():
 def main():
     with open(FORMS, encoding="utf-8") as f:
         forms = json.load(f)
-    rng = random.Random(20261206)
-    markers = Markers()
     lines = [
         {"op": "render", "form": {"eq": [{"arg": 0}, {"arg": 1}]}, "role": "guard", "primed": [False, False]},
         {"op": "hello", "protocol": 2},
@@ -94,65 +57,11 @@ def main():
         {"op": "guard", "atom": atom(["x"], [], []), "values": [[1]]},
         {"op": "symmetric", "atom": atom(["x"], [], [])},
     ]
-    texts = []
     for case in forms:
-        form, primed = case["form"], case["primed"]
-        lines.append({"op": "render", "form": form, "role": "guard", "primed": primed})
-        try:
-            texts.append((markers.render(form, primed), primed))
-        except Exception:
-            pass
-    for rendered, primed in texts:
-        lines.append({"op": "lift", "atom": rendered, "role": "guard"})
-        text = shown(rendered)
-        for _ in range(6):
-            chars = list(text)
-            k = rng.randrange(len(chars) + 1)
-            kind = rng.randrange(5)
-            if kind == 0 and chars:
-                del chars[min(k, len(chars) - 1)]
-            elif kind == 1:
-                chars.insert(k, rng.choice(["(", ")", "[", "]", ",", " ∧ ", " ∨ ", "csdf_", "csdf_eq ", "\"", "\\", "Val.ValInt 1"]))
-            elif kind == 2 and len(chars) > 1:
-                i = rng.randrange(len(chars) - 1)
-                chars[i], chars[i + 1] = chars[i + 1], chars[i]
-            elif kind == 3:
-                chars.insert(k, rng.choice(["x", " ", "0", "-", "(-1)", "fun", "→", "²", "١"]))
-            else:
-                chars = chars[:k]
-            mutated = "".join(chars)
-            if any(p[:1] not in list("0123456789") for p in mutated.split("$")[1:]):
-                continue
-            lines.append({"op": "lift", "atom": source_atom(mutated, primed), "role": "post", "markers": "1"})
+        lines.append({"op": "render", "form": case["form"], "role": "guard", "primed": case["primed"]})
     for v in literals():
         for form in ({"eq": [{"arg": 0}, {"value": v}]}, {"at": [{"value": v}, "S"]}, {"at": [{"arg": 0}, v]}):
             lines.append({"op": "render", "form": form, "role": "guard", "primed": [False]})
-            try:
-                lines.append({"op": "lift", "atom": markers.render(form, [False]), "role": "guard"})
-            except Exception:
-                pass
-    for text in ("csdf_eq $0 (Val.ValInt 01)", "csdf_eq $0 (Val.ValInt (-0))", "csdf_eq $0 (Val.ValInt (-12))", "csdf_eq $0 (Val.ValInt ²)",
-                 "csdf_eq $0 (Val.ValInt ١٢)", "csdf_eq $0 (Val.ValInt (-²))", "csdf_eq $0 (Val.ValFloat false 3 (-1))",
-                 "csdf_eq $0 (Val.ValFloat true 1 1100)", "csdf_eq $0 (Val.ValFloat false 1 (-1100))", "csdf_eq $0 (Val.ValFloat true 1 (-1100))",
-                 "csdf_eq $0 (Val.ValFloat false 2 0)", "csdf_eq $0 (Val.ValFloat true 0 0)", "csdf_eq $0 (Val.ValFloat false 0 0)",
-                 "csdf_eq $0 (Val.ValFloat false 9007199254740993 0)", "csdf_eq $0 (Val.ValFloat false 1 (-1074))",
-                 "csdf_eq $0 (Val.ValFloat false 3 (-1075))", "csdf_eq $0 (Val.ValFloat false 1 1023)", "csdf_eq $0 (Val.ValFloat false 3 1023)",
-                 "csdf_eq $0 (Val.ValFloat false " + str(2 ** 1100 + 1) + " 0)",
-                 "csdf_eq $0 (Val.ValDict [(\"b\", Val.ValInt 1), (\"a\", Val.ValInt 2)])", "csdf_eq $0 (Val.ValDict [(\"a\", Val.ValInt 1), (\"a\", Val.ValInt 2)])",
-                 "csdf_eq $0 (Val.ValDict [])", "csdf_eq $0 (Val.ValArray [Val.ValBool true, Val.ValString \"\\x01\"])",
-                 "csdf_eq $0 (Val.ValString \"\\x41\")", "csdf_eq $0 (Val.ValString \"\\n\")", "csdf_eq $0 (Val.ValString \"a\tb\")",
-                 "csdf_eq $0 (Val.ValString \"a$1\")", "csdf_eq $0 (Val.ValString \"open)", "csdf_eq $0 (f \\<and> x)", "csdf_eq $0 (f \\<and$1 x)",
-                 "csdf_at $0 []", "csdf_at $0 [\"A\",]", "csdf_at $0 [\"A\" \"B\"]", "csdf_at $0 (\"A\")", "csdf_at $0 [\"A\"]]", "csdf_at $0 [\"A\"",
-                 "csdf_empty $0 ∧ csdf_empty $1", "csdf_empty $0 ∧ ($1 > 0)", "$0 > 0 ∧ $1 < 3", "$0 > 0 ∨ $1 < 3", "$0 > 0 ∧ ∧ $1 < 3",
-                 "($0 > 0 ∧ $1 < 3)", "(csdf_empty $0 ∧ csdf_empty $1)", "csdf_empty $0 ∧", "∀ x, csdf_empty $0 ∧ x", "fun x => csdf_empty $0",
-                 "csdf_empty $0 ∨ csdf_empty $1", "f (csdf_empty $0)", "csdf_index $0 $1", "csdf_index $0 $1 ∧ csdf_empty $0", "csdf_nothing $0",
-                 "csdf_eq $0", "csdf_eq $0 $1 $2", "csdf_hide (csdf_empty $0 ∧ ($1 > 0)) $1", "csdf_hide () $1",
-                 "csdf_let ($0 > 0) [($0, (csdf_index $1 $2)), ($0, ($1))]", "csdf_let ($0 > 0) []", "csdf_let ($0 > 0) [($0, ($1)), ($2, ($1))]",
-                 "csdf_exists \"T\" $1 (csdf_empty $0 ∧ ($1 > 0))", "csdf_apply \"f\" [$0] [$1] [] [($0, $1)]", "csdf_apply \"f\" [$0] [$1] [] [($0, $1, $2)]",
-                 "csdf_eq  $0   (Val.ValInt 0)", "x = \"csdf_eq\"", "x = csdf_eq", "csdf_eq $0 (csdf_field $1 \"a\")", "csdf_eq $0 (csdf_empty $1)",
-                 "plain text", "", "  ", "a ∧ b", "(a) ∧ (b ∧ c)", "a ∧ (b ∨ c)", "if a then b else c ∧ d", "x := 1 ∧ y", "a ∧ [b, (c ∧ d)]",
-                 "a ∧ (b", "a ∧ b)", "\"s ∧ t\" ∧ u", "\"open ∧ u", "\\<and> x"):
-        lines.append({"op": "lift", "atom": source_atom(text, [False, True, False]), "role": "guard"})
     tagged = [{"tuple": [1, 2]}, {"tuple": [1]}, {"tuple": []}, {"set": [1, 1, 2]}, {"set": []}, {"map": [["a", 1], ["a", 2]]},
               {"map": [["b", 1], ["a", {"tuple": [1.5]}]]}, {"map": [[1, 1]]}, {"map": []},
               {"instance": {"fields": [["x", 1]], "at": ["V", "U", "V"], "views": ["U", "V"]}}, {"other": 1}, [1], {"tuple": 1}]

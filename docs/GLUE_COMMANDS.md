@@ -237,7 +237,11 @@ it does; an atom it refuses, it refuses too, though in words of its own.
 csdfglue-lean runs the Lean glue, a program of Lean 4
 (csdf/bmc/leanglue) answering every request as csdfglue-lean-noprover
 answers it, byte for byte, but for `lint`, which it alone answers and
-lists in hello. A command of DEFS that does not parse makes `lint`
+lists in hello, and `lift`: it cuts an atom into tokens with Lean's own
+lexer (Lean.Parser.tokenFn), in Init alone whatever DEFS holds, and lifts every
+FORM back to itself as csdfglue-lean-noprover does; an atom it refuses,
+it refuses too, in words of its own, but for a spelling Lean reads
+otherwise, such as a string's escapes, which it reads as Lean does. A command of DEFS that does not parse makes `lint`
 answer an error naming DEFS. The binary cannot carry it, so `go install`
 and a release give only the command that runs it: build it with `lake
 build` in csdf/bmc/leanglue of a checkout, on the toolchain its

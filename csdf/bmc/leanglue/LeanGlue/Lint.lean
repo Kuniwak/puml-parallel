@@ -11,16 +11,20 @@ namespace LeanGlue.Lint
 
 open Lean
 
-/-- The environment atoms are parsed in: Init, then the commands of DEFS
+/-- The environment of Init, of the toolchain the glue was built with. -/
+def initEnvironment : IO Environment := do
+  let root ← sysroot
+  initSearchPath root
+  try importModules #[{ module := `Init }] {} (loadExts := true)
+  catch e => throw (IO.userError s!"cannot import Init of the toolchain {root} (set $LEAN_SYSROOT to the toolchain the glue was built with): {e}")
+
+/-- The environment atoms are parsed in: init, Init's, then the commands of DEFS
 after its header run, so that the syntax and the notation it declares
 parse. The modules its header imports are not read, and what DEFS fails
 to elaborate, such as a definition over the base module's Val, which is
 not there, is no matter: only its syntax is read. -/
-def environment (defs : String) (path : String) : IO Environment := do
-  let root ← sysroot
-  initSearchPath root
-  let env ← try importModules #[{ module := `Init }] {} (loadExts := true)
-    catch e => throw (IO.userError s!"cannot import Init of the toolchain {root} (set $LEAN_SYSROOT to the toolchain the glue was built with): {e}")
+def environment (init : Environment) (defs : String) (path : String) : IO Environment := do
+  let env := init
   let inputCtx := Parser.mkInputContext defs path
   let (_, afterHeader, _) ← Parser.parseHeader inputCtx
   let s ← Elab.IO.processCommands inputCtx afterHeader (Elab.Command.mkState env {} {})
@@ -36,24 +40,42 @@ def environment (defs : String) (path : String) : IO Environment := do
 /-- The identifier a hole is read as: the hole as it is shown, $N, quoted. -/
 def holeName (i : Nat) : String := s!"«${i}»"
 
-/-- The text of an atom with its holes as identifiers, and for each of its
-characters the column of the atom as shown, its holes as $N, it stands at. -/
-def text (pieces : Array String) (holes : Array Nat) : String × Array Nat := Id.run do
+/-- The hole an identifier is, holeName's inverse; none for any other. -/
+def holeOf (name : String) : Option Nat :=
+  (name.dropPrefix? "«$").bind fun rest => (rest.toString.dropSuffix? "»").bind (·.toString.toNat?)
+
+/-- The text of an atom with its holes as identifiers, each set apart by
+spaces if pad, and for each of its characters the place it comes from in
+the atom's sequence: each character of its pieces and each hole, in turn. -/
+def text (pieces : Array String) (holes : Array Nat) (pad : Bool) : String × Array Nat := Id.run do
   let mut out := ""
+  let mut origin : Array Nat := #[]
+  let mut k := 0
+  for h : p in [0:pieces.size] do
+    for c in pieces[p].toList do
+      out := out.push c
+      origin := origin.push k
+      k := k + 1
+    if let some i := holes[p]? then
+      for c in (if pad then s!" {holeName i} " else holeName i).toList do
+        out := out.push c
+        origin := origin.push k
+      k := k + 1
+  return (out, origin)
+
+/-- The column of the atom as shown, its holes as $N, at which each place of
+its sequence stands, and its end. -/
+def columns (pieces : Array String) (holes : Array Nat) : Array Nat := Id.run do
   let mut cols : Array Nat := #[]
   let mut col := 0
-  for h : k in [0:pieces.size] do
-    for c in pieces[k].toList do
-      out := out.push c
+  for h : p in [0:pieces.size] do
+    for _ in pieces[p].toList do
       cols := cols.push col
       col := col + 1
-    if let some i := holes[k]? then
-      let shown := s!"${i}"
-      for c in (holeName i).toList do
-        out := out.push c
-        cols := cols.push col
-      col := col + shown.length
-  return (out, cols.push col)
+    if let some i := holes[p]? then
+      cols := cols.push col
+      col := col + s!"${i}".length
+  return cols.push col
 
 /-- The index of the character at the byte offset byte of s. -/
 def charIndex (s : String) (byte : Nat) : Nat := Id.run do
@@ -67,7 +89,9 @@ def charIndex (s : String) (byte : Nat) : Nat := Id.run do
 
 /-- Why the atom is no term of Lean, none when it parses as one. -/
 def check (env : Environment) (pieces : Array String) (holes : Array Nat) : Option String := Id.run do
-  let (input, cols) := text pieces holes
+  let (input, origin) := text pieces holes (pad := false)
+  let places := columns pieces holes
+  let cols := (origin.map (places[·]!)).push places.back!
   let shown := pieces[0]!.toList ++ (holes.zip (pieces.extract 1 pieces.size)).toList.flatMap fun (h, p) => s!"${h}".toList ++ p.toList
   let ictx := Parser.mkInputContext input "<atom>"
   let p := Parser.andthenFn Parser.whitespace (Parser.categoryParserFnImpl `term)

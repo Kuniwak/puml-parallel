@@ -1,0 +1,196 @@
+{"language": "lean", "protocol": 3, "provides": ["proof", "rendering"], "markers": "2", "reads": ["1", "2"], "supports": ["lift"]}
+{"lifted": {"eq": [{"arg": 0}, {"arg": 1}]}}
+{"lifted": {"ne": [{"arg": 0}, {"arg": 1}]}}
+{"lifted": {"in": [{"arg": 0}, {"arg": 1}]}}
+{"lifted": {"notin": [{"arg": 0}, {"arg": 1}]}}
+{"lifted": {"eq": [{"arg": 0}, {"value": 0}]}}
+{"lifted": {"eq": [{"arg": 0}, {"value": -1}]}}
+{"lifted": {"eq": [{"arg": 0}, {"value": 1.5}]}}
+{"lifted": {"eq": [{"arg": 0}, {"value": "待機 \"a\""}]}}
+{"lifted": {"eq": [{"arg": 0}, {"value": true}]}}
+{"lifted": {"eq": [{"arg": 0}, {"term": {"text": ["F(", ")"], "holes": [1], "primed": [true, false]}}]}}
+{"lifted": {"at": [{"arg": 0}, "Busy"]}}
+{"lifted": {"at": [{"arg": 0}, "Busy", "Done"]}}
+{"lifted": {"at": [{"index": {"map": {"arg": 0}, "key": {"arg": 1}}}, "Busy"]}}
+{"lifted": {"eq": [{"arg": 0}, {"field": {"of": {"index": {"map": {"arg": 1}, "key": {"arg": 2}}}, "name": "f"}}]}}
+{"lifted": {"eq": [{"arg": 0}, {"index": {"map": {"arg": 1}, "key": {"field": {"of": {"arg": 2}, "name": "k"}}}}]}}
+{"lifted": {"update": [{"arg": 0}, {"arg": 1}, {"arg": 2}, {"arg": 3}]}}
+{"lifted": {"frame": [{"arg": 0}, {"arg": 1}]}}
+{"lifted": {"frame": [{"arg": 0}, {"arg": 1}, {"arg": 2}, {"arg": 3}]}}
+{"lifted": {"empty": [{"arg": 0}]}}
+{"lifted": {"exists": {"type": "Job", "bound": 1, "body": {"in": [{"arg": 1}, {"arg": 0}]}}}}
+{"lifted": {"exists": {"type": "Nat", "bound": 1, "body": {"atom": {"text": ["Gt(", ", ", ")"], "holes": [1, 0], "primed": [false, false]}}}}}
+{"lifted": {"inputs": {"function": "Jobs", "in": [0], "fields": [1]}}}
+{"lifted": {"promote_inputs": {"body": {"eq": [{"arg": 0}, {"arg": 1}]}, "map": {"arg": 2}, "key": {"arg": 3}}}}
+{"lifted": {"promote": {"body": {"eq": [{"arg": 0}, {"arg": 1}]}, "map": {"arg": 2}, "key": {"arg": 3}}}}
+{"lifted": {"create": {"body": {"eq": [{"arg": 0}, {"arg": 1}]}, "map": {"arg": 2}, "key": {"arg": 3}}}}
+{"lifted": {"remove": {"map": {"arg": 0}, "key": {"arg": 1}}}}
+{"lifted": {"join": [{"eq": [{"arg": 0}, {"arg": 1}]}, {"empty": [{"arg": 2}]}]}}
+{"lifted": {"hide": {"body": {"eq": [{"arg": 0}, {"arg": 1}]}, "field": 1}}}
+{"lifted": {"let": {"body": {"atom": {"text": ["Gt(", ", ", ")"], "holes": [0, 1], "primed": [false, false, false, false]}}, "bindings": [{"hole": 0, "primed": false, "term": {"index": {"map": {"arg": 2}, "key": {"arg": 3}}}}]}}}
+{"lifted": {"let": {"body": {"atom": {"text": ["Gt(", ", ", ")"], "holes": [0, 1], "primed": [false, true, false, true, false]}}, "bindings": [{"hole": 0, "primed": false, "term": {"field": {"of": {"index": {"map": {"arg": 2}, "key": {"arg": 4}}}, "name": "n"}}}, {"hole": 1, "primed": true, "term": {"field": {"of": {"index": {"map": {"arg": 3}, "key": {"arg": 4}}}, "name": "n"}}}]}}}
+{"lifted": {"any_value": {"var": 0, "type": "Nat"}}}
+{"lifted": {"and": [{"eq": [{"arg": 0}, {"arg": 1}]}, {"atom": {"text": ["Gt(", ", 0)"], "holes": [1], "primed": [true, false, false]}}, {"at": [{"arg": 2}, "Busy"]}]}}
+{"lifted": {"and": [{"eq": [{"arg": 0}, {"arg": 1}]}, {"and": [{"empty": [{"arg": 0}]}, {"atom": {"text": ["G(", ")"], "holes": [1], "primed": [true, false]}}]}]}}
+{"lifted": {"eq": [{"arg": 0}, {"value": 0}]}}
+{"lifted": {"at": [{"value": 0}, "S"]}}
+{"lifted": {"eq": [{"arg": 0}, {"value": -1}]}}
+{"lifted": {"at": [{"value": -1}, "S"]}}
+{"lifted": {"eq": [{"arg": 0}, {"value": 7}]}}
+{"lifted": {"at": [{"value": 7}, "S"]}}
+{"lifted": {"eq": [{"arg": 0}, {"value": 1000000000000000000000000000000}]}}
+{"lifted": {"at": [{"value": 1000000000000000000000000000000}, "S"]}}
+{"lifted": {"eq": [{"arg": 0}, {"value": -1000000000000000000000000000000}]}}
+{"lifted": {"at": [{"value": -1000000000000000000000000000000}, "S"]}}
+{"lifted": {"eq": [{"arg": 0}, {"value": 1.0}]}}
+{"lifted": {"at": [{"value": 1.0}, "S"]}}
+{"lifted": {"eq": [{"arg": 0}, {"value": 0.0}]}}
+{"lifted": {"at": [{"value": 0.0}, "S"]}}
+{"lifted": {"eq": [{"arg": 0}, {"value": 0.5}]}}
+{"lifted": {"at": [{"value": 0.5}, "S"]}}
+{"lifted": {"eq": [{"arg": 0}, {"value": -0.25}]}}
+{"lifted": {"at": [{"value": -0.25}, "S"]}}
+{"lifted": {"eq": [{"arg": 0}, {"value": 1e+16}]}}
+{"lifted": {"at": [{"value": 1e+16}, "S"]}}
+{"lifted": {"eq": [{"arg": 0}, {"value": 1e-05}]}}
+{"lifted": {"at": [{"value": 1e-05}, "S"]}}
+{"lifted": {"eq": [{"arg": 0}, {"value": 123456.789}]}}
+{"lifted": {"at": [{"value": 123456.789}, "S"]}}
+{"lifted": {"eq": [{"arg": 0}, {"value": 1.5e+300}]}}
+{"lifted": {"at": [{"value": 1.5e+300}, "S"]}}
+{"lifted": {"eq": [{"arg": 0}, {"value": 5e-324}]}}
+{"lifted": {"at": [{"value": 5e-324}, "S"]}}
+{"lifted": {"eq": [{"arg": 0}, {"value": 2.2250738585072014e-308}]}}
+{"lifted": {"at": [{"value": 2.2250738585072014e-308}, "S"]}}
+{"lifted": {"eq": [{"arg": 0}, {"value": 0.1}]}}
+{"lifted": {"at": [{"value": 0.1}, "S"]}}
+{"lifted": {"eq": [{"arg": 0}, {"value": 0.3333333333333333}]}}
+{"lifted": {"at": [{"value": 0.3333333333333333}, "S"]}}
+{"lifted": {"eq": [{"arg": 0}, {"value": 9007199254740992.0}]}}
+{"lifted": {"at": [{"value": 9007199254740992.0}, "S"]}}
+{"lifted": {"eq": [{"arg": 0}, {"value": "a"}]}}
+{"lifted": {"at": [{"value": "a"}, "S"]}}
+{"lifted": {"at": [{"arg": 0}, "a"]}}
+{"lifted": {"eq": [{"arg": 0}, {"value": ""}]}}
+{"lifted": {"at": [{"value": ""}, "S"]}}
+{"lifted": {"at": [{"arg": 0}, ""]}}
+{"lifted": {"eq": [{"arg": 0}, {"value": "it's"}]}}
+{"lifted": {"at": [{"value": "it's"}, "S"]}}
+{"lifted": {"at": [{"arg": 0}, "it's"]}}
+{"lifted": {"eq": [{"arg": 0}, {"value": "say \"hi\""}]}}
+{"lifted": {"at": [{"value": "say \"hi\""}, "S"]}}
+{"lifted": {"at": [{"arg": 0}, "say \"hi\""]}}
+{"lifted": {"eq": [{"arg": 0}, {"value": "back\\slash"}]}}
+{"lifted": {"at": [{"value": "back\\slash"}, "S"]}}
+{"lifted": {"at": [{"arg": 0}, "back\\slash"]}}
+{"lifted": {"eq": [{"arg": 0}, {"value": "tab\tnew\nline"}]}}
+{"lifted": {"at": [{"value": "tab\tnew\nline"}, "S"]}}
+{"lifted": {"at": [{"arg": 0}, "tab\tnew\nline"]}}
+{"lifted": {"eq": [{"arg": 0}, {"value": "\u0001"}]}}
+{"lifted": {"at": [{"value": "\u0001"}, "S"]}}
+{"lifted": {"at": [{"arg": 0}, "\u0001"]}}
+{"lifted": {"eq": [{"arg": 0}, {"value": ""}]}}
+{"lifted": {"at": [{"value": ""}, "S"]}}
+{"lifted": {"at": [{"arg": 0}, ""]}}
+{"lifted": {"eq": [{"arg": 0}, {"value": "日本語"}]}}
+{"lifted": {"at": [{"value": "日本語"}, "S"]}}
+{"lifted": {"at": [{"arg": 0}, "日本語"]}}
+{"lifted": {"eq": [{"arg": 0}, {"value": " "}]}}
+{"lifted": {"at": [{"value": " "}, "S"]}}
+{"lifted": {"at": [{"arg": 0}, " "]}}
+{"lifted": {"eq": [{"arg": 0}, {"value": true}]}}
+{"lifted": {"at": [{"value": true}, "S"]}}
+{"lifted": {"eq": [{"arg": 0}, {"value": false}]}}
+{"lifted": {"at": [{"value": false}, "S"]}}
+{"lifted": {"eq": [{"arg": 0}, {"value": {"tuple": [1, 2]}}]}}
+{"lifted": {"eq": [{"arg": 0}, {"value": {"tuple": [1]}}]}}
+{"lifted": {"eq": [{"arg": 0}, {"value": {"tuple": []}}]}}
+{"lifted": {"eq": [{"arg": 0}, {"value": {"map": [["a", 2]]}}]}}
+{"lifted": {"eq": [{"arg": 0}, {"value": {"map": [["a", {"tuple": [1.5]}], ["b", 1]]}}]}}
+{"lifted": {"eq": [{"arg": 0}, {"value": {"map": []}}]}}
+{"lifted": {"eq": [{"arg": 0}, {"value": {"map": [["x", 1]]}}]}}
+{"lifted": {"exists": {"type": "T\"", "bound": 0, "body": {"atom": {"text": ["x"], "holes": [], "primed": [false]}}}}}
+{"lifted": {"eq": [{"arg": 0}, {"term": {"text": ["f ", ""], "holes": [0], "primed": [false]}}]}}
+{"lifted": null}
+{"lifted": null}
+{"lifted": {"and": [{"atom": {"text": ["x"], "holes": [], "primed": []}}, {"atom": {"text": ["y"], "holes": [], "primed": []}}]}}
+{"lifted": null}
+{"lifted": {"empty": [{"arg": 0}]}}
+{"lifted": {"eq": [{"arg": 0}, {"value": 100.0}]}}
+{"lifted": {"eq": [{"arg": 0}, {"value": 5e-324}]}}
+{"lifted": {"eq": [{"arg": 0}, {"value": "😀é/"}]}}
+{"lifted": {"eq": [{"arg": 0}, {"value": 1}]}}
+{"lifted": {"eq": [{"arg": 0}, {"term": {"text": ["Val.ValInt (-0)"], "holes": [], "primed": [false, true, false]}}]}}
+{"lifted": {"eq": [{"arg": 0}, {"value": -12}]}}
+{"error": "ValueError: invalid literal for int() with base 10: '²'"}
+{"error": "ValueError: invalid literal for int() with base 10: '²'"}
+{"lifted": {"eq": [{"arg": 0}, {"value": 1.5}]}}
+{"error": "OverflowError: math range error"}
+{"lifted": {"eq": [{"arg": 0}, {"value": 0.0}]}}
+{"lifted": {"eq": [{"arg": 0}, {"value": 0.0}]}}
+{"lifted": {"eq": [{"arg": 0}, {"term": {"text": ["Val.ValFloat false 2 0"], "holes": [], "primed": [false, true, false]}}]}}
+{"lifted": {"eq": [{"arg": 0}, {"term": {"text": ["Val.ValFloat true 0 0"], "holes": [], "primed": [false, true, false]}}]}}
+{"lifted": {"eq": [{"arg": 0}, {"value": 0.0}]}}
+{"lifted": {"eq": [{"arg": 0}, {"value": 9007199254740992.0}]}}
+{"lifted": {"eq": [{"arg": 0}, {"value": 5e-324}]}}
+{"lifted": {"eq": [{"arg": 0}, {"value": 1e-323}]}}
+{"lifted": {"eq": [{"arg": 0}, {"value": 8.98846567431158e+307}]}}
+{"error": "OverflowError: math range error"}
+{"error": "OverflowError: int too large to convert to float"}
+{"lifted": {"eq": [{"arg": 0}, {"term": {"text": ["Val.ValDict [(\"b\", Val.ValInt 1), (\"a\", Val.ValInt 2)]"], "holes": [], "primed": [false, true, false]}}]}}
+{"lifted": {"eq": [{"arg": 0}, {"term": {"text": ["Val.ValDict [(\"a\", Val.ValInt 1), (\"a\", Val.ValInt 2)]"], "holes": [], "primed": [false, true, false]}}]}}
+{"lifted": {"eq": [{"arg": 0}, {"value": {"map": []}}]}}
+{"lifted": {"eq": [{"arg": 0}, {"value": {"tuple": [true, "\u0001"]}}]}}
+{"error": "the atom 'csdf_eq $0 (Val.ValString \"a$1\")' holds a hole in a string"}
+{"error": "the atom 'csdf_eq $0 (Val.ValString \"open)' holds an unclosed string"}
+{"lifted": {"eq": [{"arg": 0}, {"term": {"text": ["f \\<and> x"], "holes": [], "primed": [false, true, false]}}]}}
+{"error": "the atom 'csdf_at $0 []' applies csdf_at to arguments of another shape: want csdf_at TERM [STRING, ...]"}
+{"error": "the atom 'csdf_at $0 [\"A\",]' applies csdf_at to arguments of another shape: want csdf_at TERM [STRING, ...]"}
+{"error": "the atom 'csdf_at $0 [\"A\" \"B\"]' applies csdf_at to arguments of another shape: want csdf_at TERM [STRING, ...]"}
+{"error": "the atom 'csdf_at $0 (\"A\")' applies csdf_at to arguments of another shape: want csdf_at TERM [STRING, ...]"}
+{"error": "the atom 'csdf_at $0 [\"A\"]]' holds an unbalanced bracket"}
+{"error": "the atom 'csdf_at $0 [\"A\"' holds an unclosed bracket"}
+{"lifted": {"and": [{"empty": [{"arg": 0}]}, {"empty": [{"arg": 1}]}]}}
+{"lifted": {"and": [{"empty": [{"arg": 0}]}, {"atom": {"text": ["", " > 0"], "holes": [1], "primed": [false, true, false]}}]}}
+{"lifted": {"and": [{"atom": {"text": ["", " > 0"], "holes": [0], "primed": [false, true, false]}}, {"atom": {"text": ["", " < 3"], "holes": [1], "primed": [false, true, false]}}]}}
+{"lifted": null}
+{"lifted": null}
+{"lifted": null}
+{"lifted": null}
+{"error": "the atom 'csdf_empty $0 ∧' holds a conjunction of an empty operand"}
+{"lifted": null}
+{"lifted": null}
+{"lifted": null}
+{"lifted": null}
+{"lifted": {"index": {"map": {"arg": 0}, "key": {"arg": 1}}}}
+{"error": "the atom 'csdf_index $0 $1 ∧ csdf_empty $0' applies csdf_index where a conjunct stands: want csdf_index TERM TERM, a TERM, where a TERM stands"}
+{"error": "the atom 'csdf_nothing $0' applies csdf_nothing, which is no constant of the lean markers: the constants are csdf_any_value, csdf_at, csdf_create, csdf_empty, csdf_eq, csdf_exists, csdf_field, csdf_frame, csdf_hide, csdf_in, csdf_index, csdf_inputs, csdf_join, csdf_let, csdf_ne, csdf_notin, csdf_promote, csdf_promote_inputs, csdf_remove, csdf_update"}
+{"error": "the atom 'csdf_eq $0' applies csdf_eq to 1 arguments, but it takes 2: want csdf_eq TERM TERM"}
+{"error": "the atom 'csdf_eq $0 $1 $2' applies csdf_eq to 3 arguments, but it takes 2: want csdf_eq TERM TERM"}
+{"lifted": {"hide": {"body": {"and": [{"empty": [{"arg": 0}]}, {"atom": {"text": ["", " > 0"], "holes": [1], "primed": [false, true, false]}}]}, "field": 1}}}
+{"error": "the atom 'csdf_hide () $1' applies csdf_hide to arguments of another shape: want csdf_hide FORM HOLE"}
+{"error": "the atom 'csdf_let ($0 > 0) [($0, (csdf_index $1 $2)), ($0, ($1))]' applies csdf_let binding a hole twice: want csdf_let FORM BINDINGS, each hole bound once"}
+{"error": "the atom 'csdf_let ($0 > 0) []' applies csdf_let to arguments of another shape: want csdf_let FORM BINDINGS"}
+{"lifted": {"let": {"body": {"atom": {"text": ["", " > 0"], "holes": [0], "primed": [false, true, false]}}, "bindings": [{"hole": 0, "primed": false, "term": {"term": {"text": ["", ""], "holes": [1], "primed": [false, true, false]}}}, {"hole": 2, "primed": false, "term": {"term": {"text": ["", ""], "holes": [1], "primed": [false, true, false]}}}]}}}
+{"lifted": {"exists": {"type": "T", "bound": 1, "body": {"and": [{"empty": [{"arg": 0}]}, {"atom": {"text": ["", " > 0"], "holes": [1], "primed": [false, true, false]}}]}}}}
+{"error": "the atom 'csdf_apply \"f\" [$0] [$1] [] [($0, $1)]' applies csdf_apply, which is no constant of the lean markers: the constants are csdf_any_value, csdf_at, csdf_create, csdf_empty, csdf_eq, csdf_exists, csdf_field, csdf_frame, csdf_hide, csdf_in, csdf_index, csdf_inputs, csdf_join, csdf_let, csdf_ne, csdf_notin, csdf_promote, csdf_promote_inputs, csdf_remove, csdf_update"}
+{"error": "the atom 'csdf_apply \"f\" [$0] [$1] [] [($0, $1, $2)]' applies csdf_apply, which is no constant of the lean markers: the constants are csdf_any_value, csdf_at, csdf_create, csdf_empty, csdf_eq, csdf_exists, csdf_field, csdf_frame, csdf_hide, csdf_in, csdf_index, csdf_inputs, csdf_join, csdf_let, csdf_ne, csdf_notin, csdf_promote, csdf_promote_inputs, csdf_remove, csdf_update"}
+{"lifted": {"eq": [{"arg": 0}, {"value": 0}]}}
+{"lifted": null}
+{"error": "the atom 'x = csdf_eq' applies csdf_eq to 0 arguments, but it takes 2: want csdf_eq TERM TERM"}
+{"lifted": {"eq": [{"arg": 0}, {"field": {"of": {"arg": 1}, "name": "a"}}]}}
+{"lifted": {"eq": [{"arg": 0}, {"term": {"text": ["csdf_empty ", ""], "holes": [1], "primed": [false, true, false]}}]}}
+{"lifted": null}
+{"lifted": null}
+{"lifted": null}
+{"lifted": {"and": [{"atom": {"text": ["a"], "holes": [], "primed": [false, true, false]}}, {"atom": {"text": ["b"], "holes": [], "primed": [false, true, false]}}]}}
+{"lifted": {"and": [{"atom": {"text": ["a"], "holes": [], "primed": [false, true, false]}}, {"atom": {"text": ["b ∧ c"], "holes": [], "primed": [false, true, false]}}]}}
+{"lifted": {"and": [{"atom": {"text": ["a"], "holes": [], "primed": [false, true, false]}}, {"atom": {"text": ["b ∨ c"], "holes": [], "primed": [false, true, false]}}]}}
+{"lifted": null}
+{"lifted": {"and": [{"atom": {"text": ["x := 1"], "holes": [], "primed": [false, true, false]}}, {"atom": {"text": ["y"], "holes": [], "primed": [false, true, false]}}]}}
+{"lifted": {"and": [{"atom": {"text": ["a"], "holes": [], "primed": [false, true, false]}}, {"atom": {"text": ["[b, (c ∧ d)]"], "holes": [], "primed": [false, true, false]}}]}}
+{"lifted": null}
+{"lifted": null}
+{"lifted": {"and": [{"atom": {"text": ["\"s ∧ t\""], "holes": [], "primed": [false, true, false]}}, {"atom": {"text": ["u"], "holes": [], "primed": [false, true, false]}}]}}
+{"lifted": null}
+{"lifted": null}
