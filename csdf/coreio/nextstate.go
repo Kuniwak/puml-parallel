@@ -1,7 +1,6 @@
 package coreio
 
 import (
-	"errors"
 	"fmt"
 	"slices"
 
@@ -20,25 +19,43 @@ import (
 // reads a primed or a bound hole, is refused, naming its edge; so is a
 // start edge's post reading any hole.
 func elaborate(d *core.Diagram) error {
-	start := fmt.Sprintf("line %d: the start edge to %s", d.InitLine, d.Init)
 	own := func(state string) []string { return unpromoted(d.Families, d.Vars[state]) }
-	post, err := applyOf(d.InitPost, outputs(own(d.Init), nil, nil), start, true)
+	return elaboratePosts(d.Init, d.InitLine, &d.InitPost, d.Edges, own, d.Vars, d.Families)
+}
+
+// elaboratePosts turns the start post, to init at the line initLine, and
+// the post of each of edges into the apply it means, its keys the
+// variables own gives of the target, its sent fields those naming no
+// variable of vars of the source; a post that is one next-state term of
+// promotion is read by termOf, of the families.
+func elaboratePosts(init string, initLine int, initPost *clause.And, edges []core.Edge, own func(string) []string, vars map[string][]string, families []core.FamilyStates) error {
+	post, err := applyOf(*initPost, outputs(own(init), nil, nil), fmt.Sprintf("line %d: the start edge to %s", initLine, init), true)
 	if err != nil {
 		return err
 	}
-	d.InitPost = post
-	for i, e := range d.Edges {
+	*initPost = post
+	for i, e := range edges {
 		edge := fmt.Sprintf("line %d: %s", e.Line, e.Name())
-		post, err := termOf(d.Families, e, edge)
-		if errors.Is(err, errNoTerm) {
-			post, err = applyOf(e.Post, outputs(own(e.Dst), d.Vars[e.Src], e.Event.Fields), edge, false)
+		if t, ok := oneTerm(e.Post); ok {
+			post, err = termOf(families, t, e, edge)
+		} else {
+			post, err = applyOf(e.Post, outputs(own(e.Dst), vars[e.Src], e.Event.Fields), edge, false)
 		}
 		if err != nil {
 			return err
 		}
-		d.Edges[i].Post = post
+		edges[i].Post = post
 	}
 	return nil
+}
+
+// oneTerm is the next-state term post is, when it is one.
+func oneTerm(post clause.And) (clause.Promote, bool) {
+	if len(post.Conjuncts) != 1 {
+		return clause.Promote{}, false
+	}
+	t, ok := post.Conjuncts[0].(clause.Promote)
+	return t, ok
 }
 
 // unpromoted are vars but the maps of families, which a next-state
@@ -50,22 +67,12 @@ func unpromoted(families []core.FamilyStates, vars []string) []string {
 	})
 }
 
-// errNoTerm says a post is no next-state term of promotion.
-var errNoTerm = errors.New("no next-state term")
-
 // termOf is the post of e, the one next-state term promotion wrote
 // (docs/NEXT_STATE_FUNCTIONS.md, Promotion), with the apply its body is
 // and the local names it binds rebuilt from the family of its map: the
 // keys the variables of its target, then the sent fields of e naming none
-// of its variables. A post that is no such term is errNoTerm.
-func termOf(families []core.FamilyStates, e core.Edge, edge string) (clause.And, error) {
-	if len(e.Post.Conjuncts) != 1 {
-		return clause.And{}, errNoTerm
-	}
-	t, ok := e.Post.Conjuncts[0].(clause.Promote)
-	if !ok {
-		return clause.And{}, errNoTerm
-	}
+// of its variables.
+func termOf(families []core.FamilyStates, t clause.Promote, e core.Edge, edge string) (clause.And, error) {
 	m, ok := t.Map.(clause.Free)
 	i := slices.IndexFunc(families, func(f core.FamilyStates) bool { return ok && f.Map == m.Name })
 	if i < 0 {
@@ -144,17 +151,6 @@ func applyOf(post clause.And, out []clause.Output, edge string, start bool) (cla
 // not the controller's to write (docs/NEXT_STATE_FUNCTIONS.md, Promotion).
 // initLine is the line of the global start edge.
 func elaborateController(p *core.Promotion, initLine int) error {
-	post, err := applyOf(p.InitPost, outputs(p.Vars[p.Init], nil, nil), fmt.Sprintf("line %d: the start edge to %s", initLine, p.Init), true)
-	if err != nil {
-		return err
-	}
-	p.InitPost = post
-	for i, e := range p.Edges {
-		post, err := applyOf(e.Post, outputs(p.Vars[e.Dst], p.Vars[e.Src], e.Event.Fields), fmt.Sprintf("line %d: %s", e.Line, e.Name()), false)
-		if err != nil {
-			return err
-		}
-		p.Edges[i].Post = post
-	}
-	return nil
+	own := func(state string) []string { return p.Vars[state] }
+	return elaboratePosts(p.Init, initLine, &p.InitPost, p.Edges, own, p.Vars, nil)
 }

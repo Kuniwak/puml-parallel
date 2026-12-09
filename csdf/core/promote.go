@@ -429,8 +429,8 @@ func constrain(p Promotion, edges []Edge) error {
 // controlled is the hand-written edges of p, each leaving every map
 // unchanged (docs/CLAUSE_DESIGN.md): the steps of a controller that reads
 // the maps as they are, receives its own fields, and writes no instance;
-// in next-state-func mode one omitting its post keeps the controller's
-// variables (Diagram.Identity).
+// in next-state-func mode its post is the controller's next-state function
+// alone, the maps as they were by the meaning of promotion.
 // None is on a channel of the generated edges.
 func controlled(p Promotion, maps []string, generated []Edge) ([]Edge, error) {
 	used := map[string]bool{}
@@ -486,11 +486,7 @@ func controlled(p Promotion, maps []string, generated []Edge) ([]Edge, error) {
 		}
 		e.Post = own
 		if p.PostMode != PostModeNextStateFunc {
-			kept, err := Identity(p.PostMode, p.Vars, e)
-			if err != nil {
-				return nil, err
-			}
-			e.Post = Conj(Unchanged(maps), Conj(own, Unchanged(kept)))
+			e.Post = Conj(Unchanged(maps), own)
 		}
 		out = append(out, e)
 	}
