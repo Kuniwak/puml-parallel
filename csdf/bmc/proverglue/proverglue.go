@@ -41,9 +41,6 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir/target"
 )
 
-// nouns are what a DEFS of each prover is, a theory or a module.
-var nouns = map[target.Name]string{target.NameIsabelle: "theory", target.NameLean: "module"}
-
 // Convention is the name of the file of the convention of the glue of
 // prover (docs/GLUE_COMMANDS.md, Definitions): a theory of its own,
 // CsdfDefs, in a file of the prover. A prover of no proof glue is an
@@ -59,9 +56,9 @@ func Convention(prover target.Name) (string, error) {
 // defsNameOf is how a DEFS of prover is named, an error for a prover of no
 // proof glue.
 func defsNameOf(prover target.Name) (target.DefsName, error) {
-	n, ok := target.DefsNameOf(prover)
-	if _, known := nouns[prover]; !ok || !known {
-		return target.DefsName{}, fmt.Errorf("no proof glue of %q; the provers are %s", prover, provermarkers.ProverList())
+	n, err := target.DefsNameOf(prover)
+	if err != nil {
+		return target.DefsName{}, fmt.Errorf("no proof glue of %q; the provers are %s: %w", prover, provermarkers.ProverList(), err)
 	}
 	return n, nil
 }
@@ -123,7 +120,7 @@ func Open(prover target.Name, defs ...string) (*Glue, error) {
 // readDefs is what defs answers of the DEFS at path, of prover, named as
 // n says: its text by its base name.
 func readDefs(prover target.Name, n target.DefsName, path string) (map[string]string, error) {
-	noun := nouns[prover]
+	noun := n.Noun
 	file := filepath.Base(path)
 	name, ok := strings.CutSuffix(file, n.Ext)
 	if !ok || !n.Theory.MatchString(name) {

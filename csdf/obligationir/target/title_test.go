@@ -28,3 +28,27 @@ func TestTitleIsTheProversNameAsProseWritesIt(t *testing.T) {
 		})
 	}
 }
+
+func TestDefsNameOfSaysWhatADefsOfTheProverIs(t *testing.T) {
+	tests := map[string]struct {
+		name              target.Name
+		wantExt, wantNoun string
+		wantBase          string
+		wantErr           bool
+	}{
+		"isabelle": {name: target.NameIsabelle, wantExt: ".thy", wantNoun: "theory", wantBase: "Csdf_Value"},
+		"lean":     {name: target.NameLean, wantExt: ".lean", wantNoun: "module", wantBase: "CsdfValue"},
+		"ir-json":  {name: target.NameIRJSON, wantErr: true},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			got, err := target.DefsNameOf(tt.name)
+
+			// Assert
+			if (err != nil) != tt.wantErr || got.Ext != tt.wantExt || got.Noun != tt.wantNoun || got.Base != tt.wantBase {
+				t.Errorf("got %+v, %v; want %s %s %s (error %v)", got, err, tt.wantExt, tt.wantNoun, tt.wantBase, tt.wantErr)
+			}
+		})
+	}
+}

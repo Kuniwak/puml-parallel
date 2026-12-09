@@ -104,9 +104,9 @@ type Out struct {
 // obligation's theory, and the path and text of the file building them
 // given the imports of DEFS (an Isabelle ROOT, a Lean lakefile.toml).
 type layout struct {
-	base, baseText, ext, obligation string
-	name                            *regexp.Regexp
-	build                           func(imports []string) (string, string)
+	base, baseText, ext, obligation, noun string
+	name                                  *regexp.Regexp
+	build                                 func(imports []string) (string, string)
 }
 
 // The names a theory of Isabelle, or a module of Lean, a DEFS may have, as
@@ -119,7 +119,7 @@ var (
 // isabelleLayout lays out the theory named theory, built in a session
 // extending parent.
 func isabelleLayout(theory, parent string) layout {
-	return layout{base: isabelle.BaseTheory, baseText: isabelle.Base(), ext: ".thy", obligation: theory, name: isabelleTheoryName,
+	return layout{base: isabelle.BaseTheory, baseText: isabelle.Base(), ext: ".thy", obligation: theory, noun: "theory", name: isabelleTheoryName,
 		build: func([]string) (string, string) {
 			return "ROOT", isabelle.Root("Csdf_Obligation", parent, theory)
 		}}
@@ -128,7 +128,7 @@ func isabelleLayout(theory, parent string) layout {
 // leanLayout lays out the module named module, in a package requiring
 // lean-csp-prover too when csp is set.
 func leanLayout(module string, csp bool) layout {
-	return layout{base: lean.BaseModule, baseText: lean.Base(), ext: ".lean", obligation: module, name: leanModuleName,
+	return layout{base: lean.BaseModule, baseText: lean.Base(), ext: ".lean", obligation: module, noun: "module", name: leanModuleName,
 		build: func(imports []string) (string, string) {
 			roots := append(append([]string{lean.BaseModule}, imports...), module)
 			return "lakefile.toml", lean.Lakefile(roots, csp)
@@ -150,20 +150,21 @@ func layoutOf(name Name, obligation string) (layout, error) {
 // DefsName is how a DEFS of a prover is named (docs/GLUE_COMMANDS.md,
 // Proof definitions): the extension of its file, the name of the base
 // theory (Lean: module), which it may not have, and the names of a theory
-// it may have, as the proof glues read them.
+// it may have, as the proof glues read them, and what the prover calls one,
+// a theory or a module.
 type DefsName struct {
-	Ext, Base string
-	Theory    *regexp.Regexp
+	Ext, Base, Noun string
+	Theory          *regexp.Regexp
 }
 
-// DefsNameOf is how a DEFS of the prover name is named; ok is false for a
-// target with no skeleton.
-func DefsNameOf(name Name) (DefsName, bool) {
+// DefsNameOf is how a DEFS of the prover name is named; a target with no
+// skeleton is an error.
+func DefsNameOf(name Name) (DefsName, error) {
 	l, err := layoutOf(name, "")
 	if err != nil {
-		return DefsName{}, false
+		return DefsName{}, fmt.Errorf("target.DefsNameOf: %w", err)
 	}
-	return DefsName{Ext: l.ext, Base: l.base, Theory: l.name}, true
+	return DefsName{Ext: l.ext, Base: l.base, Noun: l.noun, Theory: l.name}, nil
 }
 
 // ObligationFile is the path, in the directory of a skeleton of the
