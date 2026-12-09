@@ -12,12 +12,14 @@ func TestResolveLanguage(t *testing.T) {
 		recorded      *Language
 		given         string
 		want, wantErr string
+		wantErrIs     error
+		wantConflict  bool
 	}{
 		"recorded alone":   {recorded: &Language{Name: "go", Version: "2"}, want: "go"},
 		"given alone":      {given: "python", want: "python"},
-		"neither":          {want: "en"},
+		"neither":          {wantErr: "the diagram records no language, and no glue is given to read it in", wantErrIs: ErrNoLanguage},
 		"both agreeing":    {recorded: &Language{Name: "ja", Version: "2"}, given: "ja", want: "ja"},
-		"both disagreeing": {recorded: &Language{Name: "go", Version: "2"}, given: "python", wantErr: "the diagram records the language go, but the glue given reads python"},
+		"both disagreeing": {recorded: &Language{Name: "go", Version: "2"}, given: "python", wantErr: "the diagram records the language go, but the glue given reads python", wantConflict: true},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
@@ -30,6 +32,12 @@ func TestResolveLanguage(t *testing.T) {
 			if tt.wantErr != "" {
 				if err == nil || !strings.Contains(err.Error(), tt.wantErr) {
 					t.Fatalf("want an error holding %q, got %v", tt.wantErr, err)
+				}
+				if tt.wantErrIs != nil && !errors.Is(err, tt.wantErrIs) {
+					t.Fatalf("want an error that is %v, got %v", tt.wantErrIs, err)
+				}
+				if !tt.wantConflict {
+					return
 				}
 				var languageConflict *LanguageConflict
 				if !errors.As(err, &languageConflict) {
