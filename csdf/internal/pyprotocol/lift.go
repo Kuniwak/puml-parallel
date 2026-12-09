@@ -1,6 +1,9 @@
 package pyprotocol
 
-import "github.com/Kuniwak/puml-parallel/v14/csdf/internal/pyvalue"
+import (
+	"github.com/Kuniwak/puml-parallel/v14/csdf/forms"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/internal/pyvalue"
+)
 
 // LiftAnswer is the answer to lift of a FORM lifted, nil for an atom kept
 // opaque: with its conjuncts (docs/NO_BUILTIN_SYNTAX.md, Requests), each
@@ -13,7 +16,7 @@ func LiftAnswer(lifted any, render func(form any) (any, error)) (*pyvalue.Object
 	conjuncts := pyvalue.List{}
 	for _, f := range ConjunctsOf(lifted) {
 		if o, ok := f.(*pyvalue.Object); ok {
-			if atom, ok := o.Get("atom"); ok {
+			if atom, ok := o.Get(string(forms.Atom)); ok {
 				conjuncts = append(conjuncts, atom)
 				continue
 			}
@@ -32,7 +35,7 @@ func LiftAnswer(lifted any, render func(form any) (any, error)) (*pyvalue.Object
 // (csdfbmc.protocol.conjuncts_of). A FORM is an object, and the operand
 // of its and a list, as a glue's lift makes them.
 func ConjunctsOf(form any) []any {
-	and, ok := form.(*pyvalue.Object).Get("and")
+	and, ok := form.(*pyvalue.Object).Get(string(forms.And))
 	if !ok {
 		return []any{form}
 	}
