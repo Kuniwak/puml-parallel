@@ -25,7 +25,7 @@ func RewriteThrough(source string, glueOf GlueOf) (string, error) {
 	}
 	names := cst.Representations(tree)
 	if names == nil {
-		return rewriteOne(source, glueOf, "")
+		return RewriteRepresentation(source, "", glueOf)
 	}
 	out := source
 	for _, name := range names {
@@ -33,7 +33,7 @@ func RewriteThrough(source string, glueOf GlueOf) (string, error) {
 		if err != nil {
 			return "", fmt.Errorf("rewrite.RewriteThrough: %w", err)
 		}
-		rewritten, err := rewriteOne(one, glueOf, name)
+		rewritten, err := RewriteRepresentation(one, name, glueOf)
 		if err != nil {
 			return "", err
 		}
@@ -44,10 +44,13 @@ func RewriteThrough(source string, glueOf GlueOf) (string, error) {
 	return out, nil
 }
 
-// rewriteOne is source, a diagram of one representation, of the
-// representation name ("" for a diagram declaring none), rewritten through
-// the glue glueOf gives of the language it records.
-func rewriteOne(source string, glueOf GlueOf, name string) (string, error) {
+// RewriteRepresentation is source, a diagram of one representation, the
+// representation name as csdfswitch prints it or, name "", a diagram
+// declaring none, rewritten (Rewrite) through the glue glueOf gives of the
+// language it records. A representation recording no language is a
+// *rendering.Error: its language cannot be the one glue given, as that of
+// a diagram declaring none is.
+func RewriteRepresentation(source, name string, glueOf GlueOf) (string, error) {
 	language, err := RecordedLanguage(source)
 	if err != nil {
 		return "", &rendering.Error{Err: err}
