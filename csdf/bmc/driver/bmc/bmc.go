@@ -26,21 +26,31 @@ type Options struct {
 	// POR reduces the walk by the independence the model's diagram is
 	// annotated with (model.Labels.Independent, por.Ample).
 	POR bool
+	// Symmetry stores a state by the representative of its renamings
+	// the model gives (model.Labels.Symmetric).
+	Symmetry bool
 	// Stats says what the model counted each edge take
 	// (model.Labels.Counting).
 	Stats bool
 }
+
+// ErrNotRenaming is Run refusing Symmetry of a model that renames nothing
+// (model.Labels.Symmetric).
+var ErrNotRenaming = errors.New("--symmetry: the model renames nothing of its states")
 
 // ErrNotCounting is Run refusing Stats of a model that counts nothing
 // (model.Labels.Counting).
 var ErrNotCounting = errors.New("--stats: the model counts nothing of what its edges take")
 
 // Reductions are the reductions o uses, by the names csdfirbmc's report
-// gives them, in its order: "por" for POR.
+// gives them, in its order: "por" for POR, then "symmetry" for Symmetry.
 func (o Options) Reductions() []string {
 	var out []string
 	if o.POR {
 		out = append(out, "por")
+	}
+	if o.Symmetry {
+		out = append(out, "symmetry")
 	}
 	return out
 }
@@ -77,14 +87,18 @@ func Run(ctx context.Context, m model.Model, o Options) (*report.Result, error) 
 	if err != nil {
 		return nil, err
 	}
+	key, err := keyOf(m, o.Symmetry)
+	if err != nil {
+		return nil, err
+	}
 	if !o.Stats {
-		return check.Explore(ctx, m, check.Options{MaxStates: o.MaxStates, Jobs: o.Jobs, Reduce: reduce})
+		return check.Explore(ctx, m, check.Options{MaxStates: o.MaxStates, Jobs: o.Jobs, Key: key, Reduce: reduce})
 	}
 	m, stats := m.Counting()
 	if stats == nil {
 		return nil, ErrNotCounting
 	}
-	r, err := check.Explore(ctx, m, check.Options{MaxStates: o.MaxStates, Jobs: o.Jobs, Reduce: reduce})
+	r, err := check.Explore(ctx, m, check.Options{MaxStates: o.MaxStates, Jobs: o.Jobs, Key: key, Reduce: reduce})
 	if err != nil {
 		return nil, err
 	}
@@ -92,4 +106,21 @@ func Run(ctx context.Context, m model.Model, o Options) (*report.Result, error) 
 		return nil, err
 	}
 	return r, nil
+}
+
+// keyOf is what the walk of m tells a state by: with symmetry, the
+// representative of its renamings m gives, refusing a model renaming
+// nothing (ErrNotRenaming); each state by itself without.
+func keyOf(m model.Model, symmetry bool) (bfs.Key, error) {
+	if !symmetry {
+		return bfs.AsItIs, nil
+	}
+	representative, err := m.Symmetric()
+	if err != nil {
+		return nil, err
+	}
+	if representative == nil {
+		return nil, ErrNotRenaming
+	}
+	return bfs.ByRepresentative(representative), nil
 }

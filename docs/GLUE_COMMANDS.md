@@ -1080,7 +1080,14 @@ increments each a failing test first and one commit:
    guard evaluated among them, of a model that counts them as it is asked
    (`model.Labels.Counting`, which `explore.Adapted` answers); a model counting nothing
    is refused with `--stats: the model counts nothing of what its edges
-   take`. `--env` comes first: until then the driver refuses `--env` as an
+   take`. `--symmetry` stores a state by the representative of its
+   renamings the model gives (`model.Labels.Symmetric`), decided just in
+   time, when the driver asks it: what tells the IDs apart depends on
+   the functions of the environment `--env` gives, so no emitted model
+   decides it ahead. The emitted model reads for it the files of the
+   checks module and of the definitions it carries (`CsdfSources`,
+   `CsdfDefsSources`); a model renaming nothing is refused with
+   `--symmetry: the model renames nothing of its states`. `--env` comes first: until then the driver refuses `--env` as an
    option it does not support yet, and checks data leaving a function of
    the environment to `--env` with csdfirbmc's refusal of a function
    nothing decides, so such checks data, which csdfirbmc explores, cannot

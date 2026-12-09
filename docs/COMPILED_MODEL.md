@@ -96,6 +96,7 @@ type Labels interface {
 	Removed() map[string][]string
 	Independent() core.Independence
 	Counting() (Model, Counted)
+	Symmetric() (Representative, error)
 }
 type Model interface {
 	Core
@@ -164,9 +165,9 @@ Each part comes from a requirement:
 | `Removed` | the report of `csdfircone`'s pass (Emitted models, removed) |
 | `Independent` | `--por`, of `csdfirpor`'s pass (Emitted models, independent) |
 | `Identity` | resuming a dump only against its model |
+| `Symmetric` | `--symmetry`: the representative of the renamings of a state by the IDs of the types SYMMETRIC declares, which the driver stores a state by, decided when the driver asks it (the functions of the environment `--env` gives among what it reads); nil of a model renaming nothing, whose `--symmetry` the driver refuses, and the refusal of a declaration something tells the IDs apart by |
 | `Counting` | `--stats`: the model counting what each edge takes as it is asked, the conjuncts of a guard evaluated among them, and what it counted; nil of a model counting nothing, whose `--stats` the driver refuses |
 
-The symmetric types are not a part until `--symmetry` is implemented.
 What a display shows of an edge, its label and its clauses, is not a
 part: the animation reads it of the diagram.
 

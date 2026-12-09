@@ -1,0 +1,1 @@
+{"states": 10, "truncated": false, "bound": 100000, "deadlocks": [], "bound_reached": [], "violations": [], "left_out": [], "reductions": ["symmetry"]}
