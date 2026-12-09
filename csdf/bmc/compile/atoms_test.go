@@ -111,3 +111,63 @@ func TestGenerateAtomsRefusesWhatIsNoAtomOfTheGlue(t *testing.T) {
 		})
 	}
 }
+
+func TestAnAtomDrawnNowhereNamesNoPosition(t *testing.T) {
+	tests := map[string]struct {
+		atoms  []Atom
+		inputs []Input
+		want   string
+	}{
+		"an atom the compiler refuses": {atoms: []Atom{{Wire: guard("Lt(", ", ")}}, want: `the atom "Lt($_0, "`},
+	}
+	for name, tc := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			_, err := GenerateAtoms(tc.atoms, tc.inputs)
+
+			// Assert
+			if err == nil || !strings.HasPrefix(err.Error(), tc.want) {
+				t.Errorf("err = %v, want one starting %q, naming no position", err, tc.want)
+			}
+		})
+	}
+}
+
+func TestTheCodeOfAnAtomDrawnNowhereHasNoLineDirective(t *testing.T) {
+	// Setup
+	atoms := []Atom{{Wire: guard("Lt(", ", Int(3))"), Function: "Lt($_0, Int(3))"}}
+	inputs := []Input{{Function: "Promoted", Inputs: 1}}
+
+	// Execute
+	src, err := GenerateAtoms(atoms, inputs)
+
+	// Assert
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(src), ":0") {
+		t.Errorf("want no position of line 0 in\n%s", src)
+	}
+}
+
+func TestAtIsNothingForLineZero(t *testing.T) {
+	tests := map[string]struct {
+		file string
+		line int
+		want string
+	}{
+		"a position":    {file: "d.puml", line: 7, want: "d.puml:7: "},
+		"drawn nowhere": {file: "", line: 0, want: ""},
+	}
+	for name, tc := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			got := At(tc.file, tc.line)
+
+			// Assert
+			if got != tc.want {
+				t.Errorf("got %q, want %q", got, tc.want)
+			}
+		})
+	}
+}

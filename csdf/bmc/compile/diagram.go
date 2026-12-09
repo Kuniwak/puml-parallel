@@ -3,6 +3,7 @@ package compile
 import (
 	"fmt"
 	"slices"
+	"strings"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/gomarkers"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
@@ -24,11 +25,11 @@ func AtomsOf(data []byte) ([]Atom, error) {
 		return eachAtom(f, func(a clause.Atom) error {
 			w, _, err := clause.Wire(a)
 			if err != nil {
-				return fmt.Errorf("compile.AtomsOf: %s:%d: %w", at.File, at.Line, err)
+				return fmt.Errorf("compile.AtomsOf: %s%w", At(at.File, at.Line), err)
 			}
 			fn, err := clause.FunctionOf(a)
 			if err != nil {
-				return fmt.Errorf("compile.AtomsOf: %s:%d: %w", at.File, at.Line, err)
+				return fmt.Errorf("compile.AtomsOf: %s%w", At(at.File, at.Line), err)
 			}
 			out = append(out, Atom{Wire: w, Function: fn.Name, File: at.File, Line: at.Line})
 			return nil
@@ -69,8 +70,8 @@ type Input struct {
 	Line     int
 }
 
-// where is the source position of in.
-func (in Input) where() string { return fmt.Sprintf("%s:%d", in.File, in.Line) }
+// at is what a message of in says first: where it is written (At).
+func (in Input) at() string { return At(in.File, in.Line) }
 
 // InputsOf are the input functions of the diagram data, each once, in the
 // order of the edges whose guards hold them, its markers lifted
@@ -92,8 +93,12 @@ func InputsOf(data []byte) ([]Input, error) {
 				continue
 			}
 			if out[i].Inputs != b.Inputs {
-				return nil, fmt.Errorf("compile.InputsOf: %s:%d: the input function %s is given %d inputs, and %d at %s; a Go function takes one number of arguments",
-					core.First(e.Drawn).File, core.First(e.Drawn).Line, b.Function, b.Inputs, out[i].Inputs, out[i].where())
+				at, before := core.First(e.Drawn), ""
+				if p := strings.TrimSuffix(out[i].at(), ": "); p != "" {
+					before = " at " + p
+				}
+				return nil, fmt.Errorf("compile.InputsOf: %sthe input function %s is given %d inputs, and %d%s; a Go function takes one number of arguments",
+					At(at.File, at.Line), b.Function, b.Inputs, out[i].Inputs, before)
 			}
 		}
 	}
