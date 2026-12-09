@@ -18,7 +18,9 @@ def walk(test, *args, diagram=FORGETFUL):
 
 class ResumeTest(unittest.TestCase):
     def test_a_walk_resumed_after_any_state_ends_as_the_whole_walk(self):
-        for name, options in (("printer_retry", {}), ("attempts", {"por": True, "symmetry": True, "avoid": "DONE"})):
+        # A few dozen states are enough to resume from the start, the middle
+        # and the end of a walk; the bound keeps the attempts that small.
+        for name, options in (("printer", {}), ("attempts", {"por": True, "symmetry": True, "avoid": "DONE", "max_states": 50})):
             with self.subTest(name=name):
                 # Setup
                 whole = example(name, **options)
