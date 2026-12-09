@@ -18,7 +18,7 @@ func TestEmitWritesThePackageOfTypesAndTypeValuesInTheScopeOfTheDefinitions(t *t
 		t.Fatal(err)
 	}
 	types := string(files[TypesFile])
-	for _, want := range []string{`"Prio": wire("{\"tuple\":[0,1]}")`, `"Job": {Kind: spec.TypeError,`} {
+	for _, want := range []string{"case \"Prio\":\n\t\treturn wire(\"{\\\"tuple\\\":[0,1]}\")", "case \"Job\":\n\t\tpanic(&spec.Error{Kind: spec.TypeError,"} {
 		if !strings.Contains(types, want) {
 			t.Errorf("%s holds no %s:\n%s", TypesFile, want, types)
 		}

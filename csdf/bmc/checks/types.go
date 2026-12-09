@@ -6,9 +6,9 @@ import (
 )
 
 // TypeValues is the tuple of the values of the type name of m's Types, as
-// the walk enumerates them (TypeValues of a model's types, TypeLists): a KeyError when Types has
-// not the type, a TypeError when it is an on_demand_record, which is not
-// iterable.
+// the walk enumerates them (TypeValues of a model's types, TypeLists): a
+// KeyError when Types has not the type, a TypeError when it is an
+// on_demand_record, which is not iterable.
 func (m Module) TypeValues(name string) (*value.Value, *spec.Error) {
 	d, ok := m.Types[name]
 	if !ok {

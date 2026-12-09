@@ -179,7 +179,8 @@ func Own(m Core) Sources { return Sources{Inputs: m.Inputs, Choose: ChooserOf(m)
 var ErrUnbounded = errors.New("unbounded")
 
 // Transitions are the pairs of m.LabelledTransitions(s) of m's own
-// sources (Own), without their edges: derived, so a model cannot give two answers that disagree.
+// sources (Own), without their edges: derived, so a model cannot give two
+// answers that disagree.
 func Transitions(ctx context.Context, m Core, s State) ([]Transition, error) {
 	ls, err := m.LabelledTransitions(ctx, s, Own(m))
 	if err != nil {

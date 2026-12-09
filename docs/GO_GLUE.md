@@ -312,8 +312,9 @@ or of its checks module written in Go, whose types the compiler has a
 program of the module write (`checks.WriteTypeLists`). A definition
 calling `TypeValues` while the checks module gives its types is refused
 with a ValueError. The definitions define no `TypeValues` of their own:
-the package would not compile. So a function of the definitions calls `TypeValues("T")` with the name
-alone, as `type_values("T")` is called in Python, and takes no argument
+the package would not compile. So a function of the definitions calls
+`TypeValues("T")` with the name alone, as `type_values("T")` is called
+in Python, and takes no argument
 carrying the types: the call reads the same in both glues. The errors
 it raises are those of docs/NEXT_STATE_FUNCTIONS.md (Decision).
 

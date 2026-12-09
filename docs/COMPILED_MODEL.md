@@ -1043,6 +1043,17 @@ Implementation order
    as code. In this repository `emit` writes the module `csdfgo` with
    its package of types at `types/` and the identity in `identity.go`,
    not yet the layout `csdfmodel/` above.
+
+   The types of a checks module written in Go are built at run time, so
+   the compiler builds and runs a program of the module that writes
+   them (`checks.WriteTypeLists`). Considered instead: a Go checks
+   module declares `TYPES` in a sub-package importing nothing of the
+   definitions, which the generated package of types imports; no
+   program and no extra build, at the cost of a layout every Go checks
+   module must follow. The program was chosen as it takes every checks
+   module of today as written, and the Go checks module is replaced by
+   the checks data, whose types are compiled where they are read, so a
+   constraint on its layout would be one on a form that goes.
 4. The dump in MessagePack, its size and time measured to confirm it, csdf/bmc/dump, the
    folder's `Save` and `Restore`, `Annex`, `--checkpoint`,
    `--checkpoint-every`, `--resume` and the stop on a signal, against the

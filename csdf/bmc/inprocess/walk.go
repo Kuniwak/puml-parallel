@@ -27,7 +27,8 @@ func Walk(diagram []byte, atoms Atoms, module Module, opts explore.Options) (*re
 	return r, nil
 }
 
-// Prepared is the Side of atoms and module: what a process answering the requests of evaluation (Serve) answers by.
+// Prepared is the Side of atoms and module: what a process answering the
+// requests of evaluation (Serve) answers by.
 func Prepared(atoms Atoms, module checks.Module) (*Side, error) {
 	_, side, err := prepared(atoms, module)
 	if err != nil {

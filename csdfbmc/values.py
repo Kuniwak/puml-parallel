@@ -574,7 +574,7 @@ def partial_map(keys: Iterable, values: Iterable, max_size: int | None = None) -
 
 def type_values_of(types: dict | None, name: str) -> tuple:
     """The values of the type name of types, as the checker enumerates them
-    (its sample, where types gives one), as spec.TypeValues of the Go glue:
+    (its sample, where types gives one), as TypeValues of the Go glue:
     a KeyError of a type types has not, a TypeError of an on_demand_record,
     a ValueError when no types are given (docs/NEXT_STATE_FUNCTIONS.md)."""
     if types is None:

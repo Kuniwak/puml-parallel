@@ -537,8 +537,8 @@ so that the glue knows the types its DEFS enumerates (`type_values("T")`,
 FUNCTION its DEFS does not define (a Go evaluator is compiled with the
 generated package of types of the data, Emitted models; Python's
 `type_values` reads the types the `checks` request carried to the
-session); `decide`, `apply`, `ghosts`,
-`invariants` and `module_symmetric` are answered as today. Checks
+session); `decide`, `apply`, `ghosts`, `invariants` and
+`module_symmetric` are answered as today. Checks
 naming no function, of the data or of a module, tell no IDs apart: no
 code of them reads one, so `--symmetry` asks nothing of them. A tool sends
 `checks` before any request of evaluation, to every glue whose hello
@@ -1058,8 +1058,8 @@ increments each a failing test first and one commit:
    written refused rather than interpreted; then the transitional
    adapter (`explore.AdaptOpen`, `inprocess.Model`, the embedded
    `diagram.json` and `checks.json`) removed. The process-wide types
-   (`spec.UseTypes`) are removed (docs/COMPILED_MODEL.md, step 3). The same for csdfglue-python, with its
-   `emit` and its driver.
+   (`spec.UseTypes`) are removed (docs/COMPILED_MODEL.md, step 3). The
+   same for csdfglue-python, with its `emit` and its driver.
 7. The Go driver extended option by option: `--env`, then `--por`
    (the cone of influence being the pass `csdfircone`), then `--symmetry` and `--stats`, each against the conformance
    suite. `--env` comes first: until then the driver refuses `--env` as an

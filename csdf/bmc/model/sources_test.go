@@ -38,11 +38,14 @@ func TestChooserOfIsTheProductOfTheValuesOfTheTypesOfAnEdgesChosenNames(t *testi
 }
 
 func TestChooserOfGivesTheErrorOfTheValuesOfAType(t *testing.T) {
+	// Setup
 	g := modeltest.Chain(2)
 	g.Chosen = [][]model.Typed{{{Name: "x", Type: "Missing"}}}
 
+	// Execute
 	_, err := model.ChooserOf(g)(t.Context(), modeltest.State("s0"), 0)
 
+	// Verify
 	if err == nil {
 		t.Error("ChooserOf(g)(s0, 0) error = nil, want the error of Values")
 	}
