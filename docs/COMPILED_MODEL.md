@@ -1077,9 +1077,10 @@ Implementation order
    promotion, the independence of instances `csdfirpor` annotates (an
    emitted model's `Independent` is none), `∃`, `any_value`, the
    builtins of maps and the terms of maps, records and functions of the
-   environment; `@inputs` and
-   `@apply` are written of the IR of #531, whose `post_mode` they
-   read.
+   environment; an emitted model counts nothing of what its edges take,
+   so the driver's `--stats` refuses it (`bmc.ErrNotCounting`);
+   `@inputs` and `@apply` are written of the IR of #531, whose
+   `post_mode` they read.
    A post's atom gives the values after the step it names, joined on
    those another conjunct gave before it, a tuple kept only where they
    agree, as the walk joins its options; a tuple of other than one value
