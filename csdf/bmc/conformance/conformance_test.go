@@ -275,8 +275,6 @@ var refusedShapes = map[string]struct{ shape, awaits string }{
 	"por":        {"promotion (a family of instances in a map)", ""},
 	"stats":      {"promotion (a family of instances in a map)", ""},
 	"symmetry":   {"promotion (a family of instances in a map)", ""},
-	"lanes":      {"@inputs, an input function", "#531 (post_mode and @apply)"},
-	"prios":      {"@inputs, an input function", "#531 (post_mode and @apply)"},
 }
 
 func TestTheModelsCsdfglueGoEmitsReportWhatIsExpected(t *testing.T) {

@@ -192,6 +192,76 @@ func TestInputsAreTheProductOfTheSamplesOfTheFieldsAChannelReceives(t *testing.T
 	}
 }
 
+// takes is a diagram written as code of an edge receiving take?job?v,
+// job given by an input function of n, the job after it and the one after
+// that but n + v, and v of its type; and of another edge of take
+// receiving job given by a function giving n alone, v again of its type.
+func takes() emitted.Diagram {
+	received := []model.Typed{{Name: "job", Type: "Count"}, {Name: "v", Type: "Count"}}
+	fields := []model.Field{{Name: "job"}, {Name: "v"}}
+	return emitted.Diagram{
+		States:   []string{"taking"},
+		Vars:     map[string][]model.Typed{"taking": count},
+		Channels: map[string][]string{"take": {"Count", "Count"}},
+		Init:     "taking",
+		Edges: []emitted.Edge{
+			{Src: "taking", Dst: "taking", Channel: "take", Fields: fields, Received: received,
+				Given: []emitted.Given{{Fields: []int{0}, Valuations: func(vars, fields []*value.Value) ([][]*value.Value, error) {
+					return [][]*value.Value{{spec.Add(vars[0], value.Int(1))}, {spec.Add(vars[0], fields[1])}}, nil
+				}}}},
+			{Src: "taking", Dst: "taking", Channel: "take", Fields: fields, Received: received,
+				Given: []emitted.Given{{Fields: []int{0}, Valuations: func(vars, _ []*value.Value) ([][]*value.Value, error) {
+					return [][]*value.Value{{vars[0]}}, nil
+				}}}},
+		},
+	}
+}
+
+func TestInputsAreTheValuationsOfTheInputFunctionsOfEachEdgeOfAChannel(t *testing.T) {
+	// Setup
+	m := newModel(t, takes(), module())
+
+	// Execute
+	got, err := m.Inputs(t.Context(), state("taking", 1, 0), "take")
+
+	// Verify
+	if err != nil {
+		t.Fatal(err)
+	}
+	ints := func(a, b int64) []*value.Value { return []*value.Value{value.Int(a), value.Int(b)} }
+	want := [][]*value.Value{ints(2, 0), ints(1, 0), ints(2, 1), ints(1, 1)}
+	if diff := cmp.Diff(want, got, eq); diff != "" {
+		t.Errorf("Inputs(take) (-want +got):\n%s", diff)
+	}
+}
+
+func TestGivesSaysWhetherTheFieldsAreAValuationOfTheInputFunction(t *testing.T) {
+	jobs := func(ins []*value.Value) ([][]*value.Value, error) {
+		return [][]*value.Value{{ins[0], value.Int(0)}, {ins[0], value.Int(1)}}, nil
+	}
+	for name, c := range map[string]struct {
+		fields []*value.Value
+		want   bool
+	}{
+		"a valuation":   {[]*value.Value{value.Int(5), value.Int(1)}, true},
+		"no valuation":  {[]*value.Value{value.Int(5), value.Int(2)}, false},
+		"another input": {[]*value.Value{value.Int(4), value.Int(0)}, false},
+	} {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			got, err := emitted.Gives(jobs, []*value.Value{value.Int(5)}, c.fields)
+
+			// Verify
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got != c.want {
+				t.Errorf("Gives = %v, want %v", got, c.want)
+			}
+		})
+	}
+}
+
 func TestWitnessIsTheFirstStepAValueBeyondTheSampleEnables(t *testing.T) {
 	// Setup
 	m := newCounter(t)

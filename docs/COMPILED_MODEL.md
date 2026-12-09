@@ -1084,8 +1084,13 @@ Implementation order
    builtins of maps and the terms of maps, records and functions of the
    environment; an emitted model counts nothing of what its edges take,
    so the driver's `--stats` refuses it (`bmc.ErrNotCounting`);
-   `@inputs` and `@apply` are written of the IR of #531, whose
-   `post_mode` they read.
+   `@apply` is written of the IR of #531, whose `post_mode` it reads.
+   Step 1.5b writes `@inputs`: the inputter of an edge gives the fields
+   an input function gives of its valuations (`emitted.Given`), the
+   rest of their types, and the guard tests them against the valuations
+   again (`emitted.Gives`, sharing `builtins.InputsHold` with the walk),
+   as a source other than the model's own gives
+   any value.
    A post's atom gives the values after the step it names, joined on
    those another conjunct gave before it, a tuple kept only where they
    agree, as the walk joins its options; a tuple of other than one value

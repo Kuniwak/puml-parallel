@@ -24,7 +24,7 @@ import (
 func conformanceCase(name string) string { return "../bmc/conformance/testdata/" + name }
 
 // caseDiagram is the diagram of the conformance case name, its markers
-// lifted, and its atoms written by GenerateAtoms.
+// lifted, and its atoms and input functions written by GenerateAtoms.
 func caseDiagram(t *testing.T, name string) (*core.Diagram, GeneratedAtoms) {
 	t.Helper()
 	raw, err := os.ReadFile(conformanceCase(name) + "/diagram.json")
@@ -39,7 +39,11 @@ func caseDiagram(t *testing.T, name string) (*core.Diagram, GeneratedAtoms) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	generated, err := GenerateAtoms(atoms, nil)
+	inputs, err := InputsOf(bytes.NewReader(raw))
+	if err != nil {
+		t.Fatal(err)
+	}
+	generated, err := GenerateAtoms(atoms, inputs)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -94,6 +98,11 @@ func TestWriteTransitionsWritesEachEdgeAsAStep(t *testing.T) {
 			"if !value.Equal(tuple1[0], tuple0[0]) {",
 			"after := []*value.Value{tuple0[0], tuple1[1]}",
 		}},
+		"an input function giving the inputter and tested by the guard": {diagram: "lanes", usesDefs: true, want: []string{
+			"if ok, err := emitted.Gives(defs.CsdfInputs0, []*value.Value{vars[0], vars[1]}, []*value.Value{fields[0], fields[2]}); err != nil {",
+			"func edge0Inputs0(vars, fields []*value.Value) ([][]*value.Value, error) {\n\treturn defs.CsdfInputs0([]*value.Value{vars[0], vars[1]})\n}",
+			"Given: []emitted.Given{{Fields: []int{0, 2}, Valuations: edge0Inputs0}}, Step: edge0,",
+		}},
 		"a function of the environment asked": {diagram: "environment", environment: []string{"Allowed($_0)"}, want: []string{
 			`if ok, err := c.Decide("Allowed($_0)", fields[0]); err != nil {`,
 		}},
@@ -135,8 +144,6 @@ func TestWriteTransitionsRefusesAShapeNotWrittenYet(t *testing.T) {
 		}, ShapeError{Where: "the diagram", Shape: "the independence of instances --por reduces by (csdfirpor)"}},
 		"promotion": {func(d *core.Diagram) { d.Families = []core.FamilyStates{{Map: "m"}} },
 			ShapeError{Where: "the diagram", Shape: "promotion (a family of instances in a map)"}},
-		"@inputs": {func(d *core.Diagram) { d.Edges[0].Guard = and(clause.Builtin{Op: clause.OpInputs, Function: "F"}) },
-			ShapeError{Where: "the edge 0", Drawn: drawn(15), Shape: "@inputs, an input function", Awaits: awaitsApply}},
 		"@apply": {func(d *core.Diagram) { d.Edges[0].Post = and(clause.Apply{}) },
 			ShapeError{Where: "the edge 0", Drawn: drawn(15), Shape: "@apply, a next-state function", Awaits: awaitsApply}},
 		"∃": {func(d *core.Diagram) { d.InitPost = and(clause.Exists{Type: "Count", Body: and()}) },
