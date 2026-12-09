@@ -16,7 +16,7 @@ import (
 // as written, so that a line keeps its number. A label with clauses that
 // writes none in name is refused.
 func Switch(path, source, name string) (string, error) {
-	tree, err := ParseRepresentations(path, source)
+	tree, err := ParseRepresentations(path, strings.NewReader(source))
 	if err != nil {
 		return "", err
 	}
@@ -41,7 +41,7 @@ type Switched struct {
 // not read is refused; a representation Switch refuses is a Switched with
 // its Err, the others printed still.
 func SwitchEach(path, source string) ([]Switched, error) {
-	tree, err := ParseRepresentations(path, source)
+	tree, err := ParseRepresentations(path, strings.NewReader(source))
 	if err != nil {
 		return nil, err
 	}

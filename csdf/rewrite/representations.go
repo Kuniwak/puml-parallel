@@ -2,6 +2,7 @@ package rewrite
 
 import (
 	"fmt"
+	"strings"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/cst"
@@ -25,7 +26,7 @@ func Only(g rendering.Glue, reads []string) GlueOf {
 // (csdf.Unswitch); a representation recording no language is a
 // *rendering.Error (docs/REPRESENTATIONS.md, Other tools).
 func RewriteThrough(source string, glueOf GlueOf) (string, error) {
-	tree, err := csdf.ParseRepresentationsStep2("", source)
+	tree, err := csdf.ParseRepresentationsStep2("", strings.NewReader(source))
 	if err != nil {
 		return "", fmt.Errorf("rewrite.RewriteThrough: %w", err)
 	}

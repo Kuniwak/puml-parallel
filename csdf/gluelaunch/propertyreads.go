@@ -1,6 +1,7 @@
 package gluelaunch
 
 import (
+	"bytes"
 	"errors"
 	"fmt"
 	"io"
@@ -16,7 +17,7 @@ import (
 // keeps for the properties (csdfircone, csdfirpor). Checks data of no
 // ghost and no invariant asks no glue and reads nothing.
 func PropertyReads(given GivenGlues, recorded *core.Language, data []byte, env func(string) string, stderr io.Writer) (glue.Checks, error) {
-	parsed, err := checks.ReadData(data)
+	parsed, err := checks.ReadData(bytes.NewReader(data))
 	if err != nil {
 		return glue.Checks{}, err
 	}

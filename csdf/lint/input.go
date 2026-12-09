@@ -1,8 +1,10 @@
 package lint
 
 import (
+	"bytes"
 	"errors"
 	"fmt"
+	"io"
 	"slices"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf"
@@ -41,7 +43,7 @@ type Disable = cst.LintDisable
 // CSDF-LINT-DISABLE line names a rule csdflint does not have or
 // unused-lint-disable, gives no reason, or is not followed by an edge is
 // refused with the error, naming the file and the line.
-func NewInput(file string, content []byte, lift coreio.Lift) (*Input, error) {
+func NewInput(file string, content io.Reader, lift coreio.Lift) (*Input, error) {
 	tree, err := coreio.ParseBytes("", content)
 	if err != nil {
 		return &Input{File: file, ParseErr: fmt.Errorf("lint.NewInput: %w", err)}, nil
@@ -108,7 +110,7 @@ func ReadFiles(sources []Source, lift coreio.Lift) ([]File, error) {
 				file.Inputs = append(file.Inputs, &Input{File: r.File, ParseErr: fmt.Errorf("lint.ReadFiles: %w", r.err)})
 				continue
 			}
-			in, err := NewInput(r.File, r.Content, lift)
+			in, err := NewInput(r.File, bytes.NewReader(r.Content), lift)
 			if err != nil {
 				return nil, &InputError{File: r.File, Err: err}
 			}
@@ -135,7 +137,7 @@ type representation struct {
 // when it declares no representations, or does not read, for NewInput to
 // say why; else one of each representation (csdf.SwitchEach).
 func representations(src Source) []representation {
-	text, err := pngsrc.Extract(src.Content)
+	text, err := pngsrc.Extract(bytes.NewReader(src.Content))
 	if err != nil {
 		return []representation{{Source: src}}
 	}

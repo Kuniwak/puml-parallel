@@ -1,9 +1,11 @@
 package explore_test
 
 import (
+	"bytes"
 	"fmt"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/report"
 	"testing"
+
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/report"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/explore"
 )
@@ -73,7 +75,7 @@ func TestRunWalksTheBusyDiagram(t *testing.T) {
 			t.Parallel()
 			// Setup
 			python(t)
-			m, err := explore.Load(busyDiagram(t, tc.Locals))
+			m, err := explore.Load(bytes.NewReader(busyDiagram(t, tc.Locals)))
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -109,7 +111,7 @@ func TestRunWalksTheBusyDiagram(t *testing.T) {
 // what it tries is built and passes the guard, and each step solves a
 // post that frames the map.
 func BenchmarkRunBusy(b *testing.B) {
-	m, err := explore.Load(busyDiagram(b, 3))
+	m, err := explore.Load(bytes.NewReader(busyDiagram(b, 3)))
 	if err != nil {
 		b.Fatal(err)
 	}

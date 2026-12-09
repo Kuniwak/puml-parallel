@@ -42,13 +42,17 @@ type PNGTextChunk struct {
 	Text    string
 }
 
-// Extract returns the PlantUML source contained in raw.
+// Extract returns the PlantUML source contained in what source reads.
 //
-// When raw is not a PNG, the bytes are returned verbatim as a string.
-// When raw is a PNG, the first tEXt/zTXt/iTXt chunk with keyword "plantuml"
+// When it is not a PNG, the bytes are returned verbatim as a string.
+// When it is a PNG, the first tEXt/zTXt/iTXt chunk with keyword "plantuml"
 // is decoded and returned. PNG inputs without such a chunk yield
 // ErrNoPlantUMLChunk.
-func Extract(raw []byte) (string, error) {
+func Extract(source io.Reader) (string, error) {
+	raw, err := io.ReadAll(source)
+	if err != nil {
+		return "", fmt.Errorf("pngsrc.Extract: %w", err)
+	}
 	if !bytes.HasPrefix(raw, []byte(pngSignature)) {
 		return string(raw), nil
 	}
@@ -70,7 +74,7 @@ func ReadFile(path string) (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("pngsrc.ReadFile: %w", err)
 	}
-	src, err := Extract(raw)
+	src, err := Extract(bytes.NewReader(raw))
 	if err != nil {
 		return "", fmt.Errorf("pngsrc.ReadFile: %s: %w", path, err)
 	}

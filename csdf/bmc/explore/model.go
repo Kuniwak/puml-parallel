@@ -2,6 +2,7 @@ package explore
 
 import (
 	"fmt"
+	"io"
 	"maps"
 	"slices"
 
@@ -190,7 +191,11 @@ type end struct {
 }
 
 // Load reads a diagram as csdfpromote -format json prints it.
-func Load(data []byte) (*Model, error) {
+func Load(source io.Reader) (*Model, error) {
+	data, err := io.ReadAll(source)
+	if err != nil {
+		return nil, fmt.Errorf("explore.Load: %w", err)
+	}
 	d, err := core.UnmarshalDiagram(data)
 	if err != nil {
 		return nil, fmt.Errorf("explore.Load: %w", err)

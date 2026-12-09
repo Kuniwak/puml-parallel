@@ -1,6 +1,7 @@
 package checks
 
 import (
+	"bytes"
 	"fmt"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
@@ -23,7 +24,7 @@ type Functions map[string]Function
 // ModuleOf is the checks module of the checks data raw (ReadData), each
 // FUNCTION it names the function of fs (Data.Module).
 func ModuleOf(raw []byte, fs Functions) (Module, error) {
-	d, err := ReadData(raw)
+	d, err := ReadData(bytes.NewReader(raw))
 	if err != nil {
 		return Module{}, err
 	}

@@ -5,6 +5,7 @@
 package composition
 
 import (
+	"bytes"
 	"fmt"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/compexpr"
@@ -62,7 +63,7 @@ func ComposeTree(c rendering.Composing, expr compexpr.Expr, baseDir, name string
 // file as given, "-" for standard input, with channels hidden, its clauses read and written as c says: what csdfhide
 // prints.
 func Hide(c rendering.Composing, file string, raw []byte, channels []string) (string, error) {
-	diagram, err := coreio.ReadBytes(file, raw, c.Lift)
+	diagram, err := coreio.ReadBytes(file, bytes.NewReader(raw), c.Lift)
 	if err != nil {
 		return "", fmt.Errorf("composition.Hide: %w", err)
 	}

@@ -1,6 +1,7 @@
 package lint_test
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
@@ -148,7 +149,7 @@ func TestNewInputValidatesDisables(t *testing.T) {
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			_, err := lint.NewInput("a.puml", []byte(tc.Source), coreio.NoLift)
+			_, err := lint.NewInput("a.puml", strings.NewReader(tc.Source), coreio.NoLift)
 
 			// Assert
 			got := ""

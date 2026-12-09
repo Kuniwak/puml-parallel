@@ -1,6 +1,7 @@
 package lint_test
 
 import (
+	"bytes"
 	"errors"
 	"testing"
 
@@ -31,7 +32,7 @@ func step2Input(t *testing.T, file string, content []byte) *lint.Input {
 // CSDF-LINT-DISABLE line.
 func mustInput(t *testing.T, file string, content []byte, lift coreio.Lift) *lint.Input {
 	t.Helper()
-	in, err := lint.NewInput(file, content, lift)
+	in, err := lint.NewInput(file, bytes.NewReader(content), lift)
 	if err != nil {
 		t.Fatal(err)
 	}

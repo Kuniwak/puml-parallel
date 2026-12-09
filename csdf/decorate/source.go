@@ -29,7 +29,7 @@ func WriteFile(path string, data []byte) error {
 // decorated in w, its !include lines read by include: a plain diagram's
 // every edge, a promoted one's edges it writes itself (Tree).
 func Source(file, source string, include coreio.Include, lift coreio.Lift, w Words, spell core.Spell) (string, error) {
-	tree, err := csdf.Parse(file, source)
+	tree, err := csdf.Parse(file, strings.NewReader(source))
 	if err != nil {
 		return "", err
 	}
@@ -66,7 +66,7 @@ func File(file, source, dir, includes string, lift coreio.Lift, w Words, spell c
 // dir at the path the !include writes, and each such !include reading it
 // there.
 func WithIncludes(file, source string, include coreio.Include, includer func(dir string) coreio.Include, dir string, lift coreio.Lift, w Words, spell core.Spell, write Write) (string, error) {
-	tree, err := csdf.Parse(file, source)
+	tree, err := csdf.Parse(file, strings.NewReader(source))
 	if err != nil {
 		return "", err
 	}

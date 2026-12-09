@@ -1,6 +1,7 @@
 package coreio_test
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf"
@@ -54,7 +55,7 @@ func TestReadTreeDiagram(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			// Setup
 			include := coreio.SourcesIncluder(map[string]string{"local/M.puml": sourceLocal})
-			tree, err := csdf.Parse("", c.source)
+			tree, err := csdf.Parse("", strings.NewReader(c.source))
 			if err != nil {
 				t.Fatalf("Setup: csdf.Parse error = %v", err)
 			}

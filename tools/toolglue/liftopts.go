@@ -1,6 +1,7 @@
 package toolglue
 
 import (
+	"bytes"
 	"errors"
 	"flag"
 	"fmt"
@@ -77,7 +78,7 @@ func ReadBytesLifted(g gluelaunch.GivenGlues, inout *cli.ProcInout, in toolinput
 	var d *core.Diagram
 	err := WithLift(g, inout, func(lift coreio.Lift) error {
 		var err error
-		d, err = coreio.ReadBytes(in.Name, in.Bytes, lift)
+		d, err = coreio.ReadBytes(in.Name, bytes.NewReader(in.Bytes), lift)
 		return err
 	})
 	return d, err

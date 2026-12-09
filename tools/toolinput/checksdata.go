@@ -1,6 +1,7 @@
 package toolinput
 
 import (
+	"bytes"
 	"fmt"
 	"os"
 
@@ -21,7 +22,7 @@ func ReadChecksData(path string) (*checks.Data, error) {
 	if !coreio.LooksLikeJSON(raw) {
 		return nil, fmt.Errorf("%s is a checks module, not checks data, a JSON object; this tool reads only checks data", path)
 	}
-	d, err := checks.ReadData(raw)
+	d, err := checks.ReadData(bytes.NewReader(raw))
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", path, err)
 	}

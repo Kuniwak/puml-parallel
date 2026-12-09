@@ -2,6 +2,7 @@ package layout
 
 import (
 	"fmt"
+	"io"
 	"math"
 	"regexp"
 	"slices"
@@ -60,12 +61,17 @@ var variable = regexp.MustCompile(`^([\p{L}\p{N}_]+)\s*;\s*(.+)$`)
 // warnings are the lines read but not drawn. A text declaring the
 // representations of a CSDF is refused (csdf.RefuseRepresentations): it is
 // laid out one representation at a time, after csdfswitch.
-func LayoutSource(name, text string, include state.Includer, opts Options) (Doc, []state.Warning, error) {
+func LayoutSource(name string, source io.Reader, include state.Includer, opts Options) (Doc, []state.Warning, error) {
+	raw, err := io.ReadAll(source)
+	if err != nil {
+		return Doc{}, nil, fmt.Errorf("layout.LayoutSource: %w", err)
+	}
+	text := string(raw)
 	if err := csdf.RefuseRepresentations(text); err != nil {
 		return Doc{}, nil, fmt.Errorf("layout.LayoutSource: %w", err)
 	}
 	var included []Included
-	d, err := state.Parse(name, []byte(text), RecordingIncluder(include, &included))
+	d, err := state.Parse(name, strings.NewReader(text), RecordingIncluder(include, &included))
 	if err != nil {
 		return Doc{}, nil, fmt.Errorf("layout.LayoutSource: %w", err)
 	}

@@ -1,6 +1,7 @@
 package csdfcstincludecmd
 
 import (
+	"bytes"
 	"fmt"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
@@ -19,7 +20,7 @@ func NewMainFunc() cli.MainFunc[*Options] {
 			return nil
 		}
 
-		tree, err := coreio.ReadTreeJSON(opts.Bytes)
+		tree, err := coreio.ReadTreeJSON(bytes.NewReader(opts.Bytes))
 		if err != nil {
 			return fmt.Errorf("csdfcstincludecmd.NewMainFunc: %w", err)
 		}

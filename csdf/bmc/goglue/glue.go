@@ -277,7 +277,7 @@ func (g *Glue) checksOf(raw json.RawMessage) ([]byte, error) {
 	if raw == nil {
 		return nil, errors.New("checks carries no checks data; the Go glue reads no checks module")
 	}
-	d, err := checks.ReadData(raw)
+	d, err := checks.ReadData(bytes.NewReader(raw))
 	if err != nil {
 		return nil, err
 	}

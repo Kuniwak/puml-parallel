@@ -185,7 +185,7 @@ func assertRunsAreTracesOf(t *testing.T, spec *lts.LTS, refused []string, seen s
 func TestTheTracesOfTheProgramOfATreeAreTracesOfItsComposition(t *testing.T) {
 	// Setup: the specification, as csdf/core means the diagram.
 	diagrams := map[string]string{"in.puml": bufferIn, "out.puml": bufferOut}
-	expr, err := compexpr.ParseExpr([]byte(buffers))
+	expr, err := compexpr.ParseExpr(strings.NewReader(buffers))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -331,7 +331,7 @@ const takesKeeps = `{"op": "HIDE", "channels": ["c"], "proc": {"op": "INTERFACE_
 func TestTheProgramOfATreeWhoseHiddenFieldNoProcessSendsRefusesWhatItsCompositionDoes(t *testing.T) {
 	// Setup: the specification, as csdf/core means the diagram.
 	diagrams := map[string]string{"takes.puml": takes, "keeps.puml": keeps}
-	expr, err := compexpr.ParseExpr([]byte(takesKeeps))
+	expr, err := compexpr.ParseExpr(strings.NewReader(takesKeeps))
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -1,6 +1,7 @@
 package animation
 
 import (
+	"bytes"
 	"strings"
 	"testing"
 
@@ -82,7 +83,7 @@ func TestLoadReplaysFlattensTheFindings(t *testing.T) {
 	  "replay": {"initial": [2], "steps": [{"event": "dec", "src": "a", "dst": "a", "drawn": [{"file": "test.puml", "line": 6}], "values": [1]}]}}],
 	  "tau_cycles": [], "violations": [{"invariant": "n ≥ 1", "at": {"state": "a", "values": [0]}, "trace": [],
 	  "replay": {"initial": [0], "steps": []}}], "avoiding_cycles": [], "empty_posts": [], "unconstrained": []}`)
-	findings, err := LoadReplays(bs)
+	findings, err := LoadReplays(bytes.NewReader(bs))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -107,7 +108,7 @@ func TestLoadReplaysListsTheBoundReachedLast(t *testing.T) {
 	  "replay": {"initial": [{}], "steps": [{"event": "OPEN?k", "src": "r", "dst": "r", "line": 3, "values": [{}]}]}}]}`)
 
 	// Execute
-	findings, err := LoadReplays(bs)
+	findings, err := LoadReplays(bytes.NewReader(bs))
 
 	// Assert
 	if err != nil {
@@ -126,7 +127,7 @@ func TestLoadReplaysListsThePathsExploredLast(t *testing.T) {
 	  "paths": [{"trace": ["dec"], "replay": {"initial": [2], "steps": [{"event": "dec", "src": "a", "dst": "a", "drawn": [{"file": "test.puml", "line": 6}], "values": [1]}]}}]}`)
 
 	// Execute
-	findings, err := LoadReplays(bs)
+	findings, err := LoadReplays(bytes.NewReader(bs))
 
 	// Assert
 	if err != nil {
@@ -173,7 +174,7 @@ func TestLoadEnvironmentReadsWhatReproducesTheRun(t *testing.T) {
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			got, err := LoadEnvironment([]byte(tt.report))
+			got, err := LoadEnvironment(strings.NewReader(tt.report))
 
 			// Assert
 			if err != nil {
@@ -188,7 +189,7 @@ func TestLoadEnvironmentReadsWhatReproducesTheRun(t *testing.T) {
 
 func TestLoadEnvironmentRefusesWhatIsNotAReport(t *testing.T) {
 	// Execute
-	_, err := LoadEnvironment([]byte("not json"))
+	_, err := LoadEnvironment(strings.NewReader("not json"))
 
 	// Assert
 	if err == nil {
@@ -224,7 +225,7 @@ func TestLoadFindingPicksOneFindingAndTheEnvironment(t *testing.T) {
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			finding, env, err := LoadFinding([]byte(tt.report), tt.n)
+			finding, env, err := LoadFinding(strings.NewReader(tt.report), tt.n)
 
 			// Assert
 			if tt.wantErr != "" {

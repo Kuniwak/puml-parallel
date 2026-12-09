@@ -426,9 +426,11 @@ s : n ; int
 s --> s : inc ; ; Inc
 @enduml
 `
-	readTool := func(source string) (*core.Diagram, error) { return coreio.Read("test.puml", source) }
+	readTool := func(source string) (*core.Diagram, error) {
+		return coreio.Read("test.puml", strings.NewReader(source))
+	}
 	readBytesTree := func(source string) (*core.Diagram, error) {
-		_, d, err := coreio.ReadBytesTree("test.puml", []byte(source), coreio.NoLift, core.AllPostModes)
+		_, d, err := coreio.ReadBytesTree("test.puml", strings.NewReader(source), coreio.NoLift, core.AllPostModes)
 		return d, err
 	}
 	cases := map[string]struct {
@@ -512,7 +514,7 @@ func TestReadRecordsWhereEachEdgeWasDrawn(t *testing.T) {
 	at := func(line int) []core.Position { return []core.Position{{File: "dir/a.puml", Line: line}} }
 
 	// Execute
-	d, err := coreio.Read("dir/a.puml", source)
+	d, err := coreio.Read("dir/a.puml", strings.NewReader(source))
 
 	// Assert
 	if err != nil {

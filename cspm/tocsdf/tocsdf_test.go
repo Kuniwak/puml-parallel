@@ -1,6 +1,7 @@
 package tocsdf
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
@@ -11,7 +12,7 @@ import (
 
 func write(t *testing.T, source, name string) (string, error) {
 	t.Helper()
-	env, err := opsem.LoadSource("", source)
+	env, err := opsem.LoadSource("", strings.NewReader(source))
 	if err != nil {
 		t.Fatalf("LoadSource: %v", err)
 	}
@@ -192,7 +193,7 @@ func TestWriteWritesWhatTheCSDFReaderReadsBack(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Write: %v", err)
 	}
-	d, err := coreio.Read("test.puml", text)
+	d, err := coreio.Read("test.puml", strings.NewReader(text))
 	if err != nil {
 		t.Fatalf("coreio.Read: %v\n%s", err, text)
 	}
@@ -221,7 +222,7 @@ func TestWriteWritesWhatTheCSDFReaderReadsBack(t *testing.T) {
 func TestWriteLabelsAStateWithItsTerm(t *testing.T) {
 	// Setup
 	source := "channel a, b__c___d\nP = ((a -> STOP) [[ a <- b__c___d ]] |~| SKIP) \\ {a}\n"
-	env, err := opsem.LoadSource("", source)
+	env, err := opsem.LoadSource("", strings.NewReader(source))
 	if err != nil {
 		t.Fatalf("LoadSource: %v", err)
 	}
@@ -243,7 +244,7 @@ func TestWriteLabelsAStateWithItsTerm(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Write: %v", err)
 	}
-	d, err := coreio.Read("test.puml", text)
+	d, err := coreio.Read("test.puml", strings.NewReader(text))
 	if err != nil {
 		t.Fatalf("coreio.Read: %v", err)
 	}

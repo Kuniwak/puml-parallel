@@ -1,6 +1,7 @@
 package state
 
 import (
+	"io"
 	"regexp"
 	"strings"
 )
@@ -41,7 +42,11 @@ type parser struct {
 // Parse reads the diagram src, written in the file name ("" for standard
 // input), reading the files its !include lines name by include: by
 // NoIncluder for a diagram read where no file is.
-func Parse(name string, src []byte, include Includer) (*Diagram, error) {
+func Parse(name string, source io.Reader, include Includer) (*Diagram, error) {
+	src, err := io.ReadAll(source)
+	if err != nil {
+		return nil, err
+	}
 	pre := &preprocessor{include: include, defines: map[string]bool{}}
 	if err := pre.file(name, src, 0); err != nil {
 		return nil, err

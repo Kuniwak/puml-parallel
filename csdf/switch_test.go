@@ -126,7 +126,7 @@ s_done --> [*]
 			if diff := cmp.Diff(tt.want, got); diff != "" {
 				t.Errorf("(-want +got):\n%s", diff)
 			}
-			if _, err := Parse("", got); err != nil {
+			if _, err := Parse("", strings.NewReader(got)); err != nil {
 				t.Errorf("the output does not parse: %v", err)
 			}
 
@@ -192,7 +192,7 @@ func TestSwitchPrintsEachRepresentationOfTheExampleAsADiagram(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if _, err := Parse("", got); err != nil {
+			if _, err := Parse("", strings.NewReader(got)); err != nil {
 				t.Errorf("the output does not parse: %v\n%s", err, got)
 			}
 

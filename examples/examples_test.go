@@ -128,7 +128,7 @@ func TestExamples(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			cmds, err := examplemanifest.Parse(bs)
+			cmds, err := examplemanifest.Parse(bytes.NewReader(bs))
 			if err != nil {
 				t.Fatalf("%s: %v", path, err)
 			}

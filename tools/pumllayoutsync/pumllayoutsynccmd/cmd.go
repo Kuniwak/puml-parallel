@@ -1,6 +1,7 @@
 package pumllayoutsynccmd
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -25,7 +26,7 @@ func NewMainFunc() cli.MainFunc[*Options] {
 		if opts.ListRules {
 			return lintreport.WriteCatalog(inout.Stdout, "", layoutsync.Catalog())
 		}
-		read, err := layout.ReadDoc(opts.Bytes)
+		read, err := layout.ReadDoc(bytes.NewReader(opts.Bytes))
 		if err != nil {
 			return &tools.ExitStatusError{Status: 2, Message: err.Error()}
 		}

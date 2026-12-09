@@ -189,9 +189,9 @@ func (s *Service) diagramOf(req proto.Request) (*core.Diagram, []core.Warning, e
 		if err != nil {
 			return nil, nil, err
 		}
-		return animation.ReadDiagram(req.Path, req.Content, coreio.SourcesIncluder(req.Includes), lift)
+		return animation.ReadDiagram(req.Path, bytes.NewReader(req.Content), coreio.SourcesIncluder(req.Includes), lift)
 	}
-	return animation.ReadDiagram(req.Path, req.Content, coreio.SourcesIncluder(req.Includes), s.lift)
+	return animation.ReadDiagram(req.Path, bytes.NewReader(req.Content), coreio.SourcesIncluder(req.Includes), s.lift)
 }
 
 func (s *Service) handleSessionList() proto.Response {

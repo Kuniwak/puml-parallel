@@ -1,6 +1,7 @@
 package compile
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -159,5 +160,5 @@ func (b Builder) dumpedTypes(ctx context.Context, defs, module []sourceFile) (ma
 		}
 		return nil, err
 	}
-	return checks.ReadTypeLists(out)
+	return checks.ReadTypeLists(bytes.NewReader(out))
 }

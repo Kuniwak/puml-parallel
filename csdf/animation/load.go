@@ -2,6 +2,7 @@ package animation
 
 import (
 	"fmt"
+	"io"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
@@ -13,7 +14,7 @@ import (
 // returned, each clause's markers read by lift. A clause of the old syntax
 // is refused with coreio's error. file is the file source was read from,
 // as given, "-" for standard input.
-func ReadDiagram(file string, source []byte, include coreio.Include, lift coreio.Lift) (*core.Diagram, []core.Warning, error) {
+func ReadDiagram(file string, source io.Reader, include coreio.Include, lift coreio.Lift) (*core.Diagram, []core.Warning, error) {
 	d, warnings, err := coreio.ReadExpandedBytes(file, source, include, lift)
 	if err != nil {
 		return nil, nil, fmt.Errorf("animation.ReadDiagram: %w", err)

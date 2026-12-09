@@ -27,7 +27,7 @@ func TestTypeListsAreWhatTypeValuesGivesOfEachTypeAndReadBackAsWritten(t *testin
 	if err := WriteTypeLists(&b, got); err != nil {
 		t.Fatal(err)
 	}
-	read, err := ReadTypeLists(b.Bytes())
+	read, err := ReadTypeLists(bytes.NewReader(b.Bytes()))
 
 	// Verify
 	if err != nil {

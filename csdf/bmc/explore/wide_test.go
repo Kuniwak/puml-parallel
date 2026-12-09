@@ -1,10 +1,12 @@
 package explore_test
 
 import (
+	"bytes"
 	"fmt"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/report"
 	"strings"
 	"testing"
+
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/report"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/explore"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
@@ -139,7 +141,7 @@ func TestRunAsksNoInputFunctionOfADeadEdge(t *testing.T) {
 	// Setup: at the start state no instance is at s0, so every edge from
 	// s0 is dead.
 	python(t)
-	m, err := explore.Load(wideDiagram(t, 1, 2))
+	m, err := explore.Load(bytes.NewReader(wideDiagram(t, 1, 2)))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -183,7 +185,7 @@ func TestRunAsksNoInputFunctionOfADeadEdge(t *testing.T) {
 // what is measured is the walk: building, pruning and dropping the values
 // of the fields.
 func BenchmarkRunWide(b *testing.B) {
-	m, err := explore.Load(wideDiagram(b, 9, 110))
+	m, err := explore.Load(bytes.NewReader(wideDiagram(b, 9, 110)))
 	if err != nil {
 		b.Fatal(err)
 	}

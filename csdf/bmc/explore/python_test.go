@@ -6,13 +6,14 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/report"
-	"github.com/Kuniwak/puml-parallel/v14/internal/pythontest"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strconv"
 	"testing"
+
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/report"
+	"github.com/Kuniwak/puml-parallel/v14/internal/pythontest"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/explore"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
@@ -267,7 +268,7 @@ func encoded(v *value.Value) any {
 // the reference glue when symmetric.
 func goOutcome(t *testing.T, diagram []byte, ex example, opts explore.Options, symmetric bool) outcome {
 	t.Helper()
-	m, err := explore.Load(diagram)
+	m, err := explore.Load(bytes.NewReader(diagram))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -438,7 +439,7 @@ func TestRunRefusesSymmetryAsCsdfbmcRefusesIt(t *testing.T) {
 			var stderr bytes.Buffer
 			cmd.Stderr = &stderr
 			_ = cmd.Run()
-			m, err := explore.Load(diagram)
+			m, err := explore.Load(bytes.NewReader(diagram))
 			if err != nil {
 				t.Fatal(err)
 			}

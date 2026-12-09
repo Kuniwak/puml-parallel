@@ -1,6 +1,7 @@
 package layoutsync
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/lintreport"
@@ -52,7 +53,7 @@ func TestCheckTellsEachDifferenceByItsRuleAtItsLine(t *testing.T) {
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			doc, _, err := layout.LayoutSource("d.puml", drawn, state.NoIncluder, layout.Options{})
+			doc, _, err := layout.LayoutSource("d.puml", strings.NewReader(drawn), state.NoIncluder, layout.Options{})
 			if err != nil {
 				t.Fatalf("Setup: layout.LayoutSource error = %v", err)
 			}

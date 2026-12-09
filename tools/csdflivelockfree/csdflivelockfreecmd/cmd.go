@@ -1,6 +1,7 @@
 package csdflivelockfreecmd
 
 import (
+	"bytes"
 	"fmt"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
@@ -26,7 +27,7 @@ func NewMainFunc() cli.MainFunc[*Options] {
 		// this tool does not interpret, so it never decides the verdict via exit status.
 		return toolprover.WithProver(opts.Prover, opts.Target, inout, func(p toolprover.Prover) error {
 			return toolglue.WithLift(opts.Glue, inout, func(lift coreio.Lift) error {
-				diagram, err := coreio.ReadBytes(opts.Input.Name, opts.Input.Bytes, p.LiftOr(opts.Target, lift))
+				diagram, err := coreio.ReadBytes(opts.Input.Name, bytes.NewReader(opts.Input.Bytes), p.LiftOr(opts.Target, lift))
 				if err != nil {
 					return fmt.Errorf("csdflivelockfreecmd.NewMainFunc: %w", err)
 				}

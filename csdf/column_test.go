@@ -27,7 +27,7 @@ func TestSpanOfIsWhereTheParserReadTheLabelOrTheDeclarationBeginToTheLineItEndsO
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			tree, err := ParseStep2("", "@startuml\nstate \"s\" as s\ns : n ; Nat\n"+tt.line+"\n@enduml\n")
+			tree, err := ParseStep2("", strings.NewReader("@startuml\nstate \"s\" as s\ns : n ; Nat\n"+tt.line+"\n@enduml\n"))
 			if err != nil {
 				t.Fatalf("Setup: ParseStep2 error = %v", err)
 			}

@@ -2,6 +2,7 @@ package compexpr
 
 import (
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
@@ -38,7 +39,7 @@ func TestEveryEventSaysTheRefersThatTakePartInEveryEventOnAChannel(t *testing.T)
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			expr, err := ParseExpr([]byte(c.tree))
+			expr, err := ParseExpr(strings.NewReader(c.tree))
 			if err != nil {
 				t.Fatal(err)
 			}
