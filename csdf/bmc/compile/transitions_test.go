@@ -10,6 +10,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/google/go-cmp/cmp"
+
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
@@ -134,26 +136,26 @@ func TestWriteTransitionsRefusesAShapeNotWrittenYet(t *testing.T) {
 		"promotion": {func(d *core.Diagram) { d.Families = []core.FamilyStates{{Map: "m"}} },
 			ShapeError{Where: "the diagram", Shape: "promotion (a family of instances in a map)"}},
 		"@inputs": {func(d *core.Diagram) { d.Edges[0].Guard = and(clause.Builtin{Op: clause.OpInputs, Function: "F"}) },
-			ShapeError{Where: "the edge 0", Line: 15, Shape: "@inputs, an input function", Awaits: awaitsApply}},
+			ShapeError{Where: "the edge 0", Drawn: drawn(15), Shape: "@inputs, an input function", Awaits: awaitsApply}},
 		"@apply": {func(d *core.Diagram) { d.Edges[0].Post = and(clause.Apply{}) },
-			ShapeError{Where: "the edge 0", Line: 15, Shape: "@apply, a next-state function", Awaits: awaitsApply}},
+			ShapeError{Where: "the edge 0", Drawn: drawn(15), Shape: "@apply, a next-state function", Awaits: awaitsApply}},
 		"∃": {func(d *core.Diagram) { d.InitPost = and(clause.Exists{Type: "Count", Body: and()}) },
-			ShapeError{Where: "the start edge", Line: 12, Shape: "∃"}},
+			ShapeError{Where: "the start edge", Drawn: drawn(12), Shape: "∃"}},
 		"@frame": {func(d *core.Diagram) { d.Edges[1].Guard = and(clause.Builtin{Op: clause.OpFrame}) },
-			ShapeError{Where: "the edge 1", Line: 16, Shape: "@frame"}},
+			ShapeError{Where: "the edge 1", Drawn: drawn(16), Shape: "@frame"}},
 		"an entry of a map": {func(d *core.Diagram) {
 			d.Edges[1].Guard = and(clause.Builtin{Op: clause.OpEq, Args: []clause.Term{clause.Index{Map: n, Key: n}, n}})
-		}, ShapeError{Where: "the edge 1", Line: 16, Shape: "the entry of a map, m[k]"}},
+		}, ShapeError{Where: "the edge 1", Drawn: drawn(16), Shape: "the entry of a map, m[k]"}},
 		"edges of one channel out of one state receiving other fields": {func(d *core.Diagram) {
 			d.Channels = map[string][]types.Type{"inc": {d.Types["n"]}}
 			d.Edges[0].Event.Fields = []core.Field{{Name: "x"}}
 			d.Edges[1].Event = core.Event{Channel: "inc"}
-		}, ShapeError{Where: "the edge 1", Line: 16, Shape: "an edge of the channel inc out of counting receiving other fields than another"}},
+		}, ShapeError{Where: "the edge 1", Drawn: drawn(16), Shape: "an edge of the channel inc out of counting receiving other fields than another"}},
 		"a guard reading a value after the step": {func(d *core.Diagram) {
 			d.Edges[1].Guard = and(clause.Builtin{Op: clause.OpEq, Args: []clause.Term{clause.Free{Name: "n", Primed: true}, n}})
-		}, ShapeError{Where: "the edge 1", Line: 16, Shape: "a guard reading a value after the step"}},
+		}, ShapeError{Where: "the edge 1", Drawn: drawn(16), Shape: "a guard reading a value after the step"}},
 		"a sent field of no variable": {func(d *core.Diagram) { d.Edges[1].Event.Fields = []core.Field{{Name: "x", Send: true}} },
-			ShapeError{Where: "the edge 1", Line: 16, Shape: "the sent field x, which names no variable of counting"}},
+			ShapeError{Where: "the edge 1", Drawn: drawn(16), Shape: "the sent field x, which names no variable of counting"}},
 	}
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {
@@ -166,8 +168,11 @@ func TestWriteTransitionsRefusesAShapeNotWrittenYet(t *testing.T) {
 
 			// Verify
 			var got *ShapeError
-			if !errors.As(err, &got) || *got != tc.want {
-				t.Errorf("writeTransitions error = %v, want %v", err, &tc.want)
+			if !errors.As(err, &got) {
+				t.Fatalf("writeTransitions error = %v, want %v", err, &tc.want)
+			}
+			if diff := cmp.Diff(tc.want, *got); diff != "" {
+				t.Errorf("ShapeError (-want +got):\n%s", diff)
 			}
 		})
 	}
@@ -180,9 +185,9 @@ func TestWriteTransitionsRefusesADiagramItCannotWrite(t *testing.T) {
 	}{
 		"a clause reading a name of no variable": {func(d *core.Diagram) {
 			d.Edges[1].Post = and(clause.Builtin{Op: clause.OpEq, Args: []clause.Term{clause.Free{Name: "n", Primed: true}, clause.Free{Name: "k"}}})
-		}, "the edge 1 (line 16): it reads k, which is neither a variable of the source nor a field of the event"},
+		}, "the edge 1 (" + endingFile + ":L16): it reads k, which is neither a variable of the source nor a field of the event"},
 		"a received field of no type": {func(d *core.Diagram) { d.Edges[0].Event.Fields = []core.Field{{Name: "x"}} },
-			"the edge 0 (line 15): it receives x, of no type of the channel inc"},
+			"the edge 0 (" + endingFile + ":L15): it receives x, of no type of the channel inc"},
 		"a variable of no type": {func(d *core.Diagram) { delete(d.Types, "n") },
 			"the state counted: the variable n has no type"},
 	}
@@ -205,16 +210,23 @@ func TestWriteTransitionsRefusesADiagramItCannotWrite(t *testing.T) {
 
 func TestShapeErrorNamesWhereTheShapeIsAndWhatItAwaits(t *testing.T) {
 	// Setup
-	err := &ShapeError{Where: "the edge 0", Line: 12, Shape: "@inputs, an input function", Awaits: awaitsApply}
+	err := &ShapeError{Where: "the edge 0", Drawn: core.DrawnAt("d.puml", 12), Shape: "@inputs, an input function", Awaits: awaitsApply}
 
 	// Execute
 	got := err.Error()
 
 	// Verify
-	want := "the edge 0 (line 12): @inputs, an input function is of a shape the transitions written as code do not take yet; it is written of the IR of #531 (post_mode and @apply)"
+	want := "the edge 0 (d.puml:L12): @inputs, an input function is of a shape the transitions written as code do not take yet; it is written of the IR of #531 (post_mode and @apply)"
 	if got != want {
 		t.Errorf("Error = %q, want %q", got, want)
 	}
 }
+
+// endingFile is the file the diagram of the conformance case ending was
+// drawn in, as its edges' positions name it.
+const endingFile = "csdf/bmc/conformance/testdata/ending/diagram.puml"
+
+// drawn are the positions of the line line of endingFile.
+func drawn(line int) []core.Position { return core.DrawnAt(endingFile, line) }
 
 func and(cs ...clause.Formula) clause.And { return clause.And{Conjuncts: cs} }

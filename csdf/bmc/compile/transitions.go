@@ -18,20 +18,20 @@ import (
 
 // ShapeError is a part of a diagram of a shape the transitions written
 // as code do not take yet (docs/COMPILED_MODEL.md, Implementation order,
-// step 1.5 of #515): emit refuses the diagram rather than interpret it. Where names
-// the part, "the start edge", "the edge N" or "the diagram", Line its
-// line, 0 when it has none, and Shape what of it is of no shape written
-// yet; Awaits is the pull request the shape is written after, "" when
-// none.
+// step 1.5 of #515): emit refuses the diagram rather than interpret it.
+// Where names the part, "the start edge", "the edge N" or "the diagram",
+// Drawn the positions it was drawn at, none when it has none, and Shape
+// what of it is of no shape written yet; Awaits is the pull request the
+// shape is written after, "" when none.
 type ShapeError struct {
 	Where  string
-	Line   int
+	Drawn  []core.Position
 	Shape  string
 	Awaits string
 }
 
 func (e *ShapeError) Error() string {
-	msg := fmt.Sprintf("%s: %s is of a shape the transitions written as code do not take yet", place{e.Where, e.Line}, e.Shape)
+	msg := fmt.Sprintf("%s: %s is of a shape the transitions written as code do not take yet", place{e.Where, e.Drawn}, e.Shape)
 	if e.Awaits != "" {
 		msg += "; it is written of the IR of " + e.Awaits
 	}
@@ -39,25 +39,20 @@ func (e *ShapeError) Error() string {
 }
 
 // place is where a part of a diagram is: "the start edge", "the edge N",
-// and its line, 0 when it has none.
+// and the positions it was drawn at, none when it has none.
 type place struct {
 	where string
-	line  int
+	drawn []core.Position
 }
 
-// String is p as an error names it: its where, and its line when it
-// has one.
-func (p place) String() string {
-	if p.line > 0 {
-		return fmt.Sprintf("%s (line %d)", p.where, p.line)
-	}
-	return p.where
-}
+// String is p as an error names it: its where, and the positions it was
+// drawn at as a report notes them (core.DrawnNote).
+func (p place) String() string { return p.where + core.DrawnNote(p.drawn) }
 
 // refuse is the ShapeError of the shape at p, written of the IR of
 // awaits, "" for none.
 func (p place) refuse(shape, awaits string) error {
-	return &ShapeError{Where: p.where, Line: p.line, Shape: shape, Awaits: awaits}
+	return &ShapeError{Where: p.where, Drawn: p.drawn, Shape: shape, Awaits: awaits}
 }
 
 // errorf is an error of a diagram at p, not of its shape.
@@ -106,7 +101,7 @@ func writeTransitions(d *core.Diagram, checks glue.Checks, atoms GeneratedAtoms,
 	}
 	w := &transitionsWriter{d: d, atoms: atoms, environment: environment}
 	var steps strings.Builder
-	initChosen, err := w.step(&steps, "initial", place{where: "the start edge", line: core.First(d.InitDrawn).Line}, nil, nil, core.Edge{Dst: d.Init, Post: d.InitPost})
+	initChosen, err := w.step(&steps, "initial", place{where: "the start edge", drawn: d.InitDrawn}, nil, nil, core.Edge{Dst: d.Init, Post: d.InitPost})
 	if err != nil {
 		return transitionsCode{}, err
 	}
@@ -117,7 +112,7 @@ func writeTransitions(d *core.Diagram, checks glue.Checks, atoms GeneratedAtoms,
 	var edges []written
 	received := map[[2]string][]model.Typed{}
 	for i, e := range d.Edges {
-		at := place{where: fmt.Sprintf("the edge %d", i), line: core.First(e.Drawn).Line}
+		at := place{where: fmt.Sprintf("the edge %d", i), drawn: e.Drawn}
 		fields, recv, err := w.fields(at, e)
 		if err != nil {
 			return transitionsCode{}, err
@@ -627,7 +622,7 @@ func goValues(exprs []string) string {
 func (w *transitionsWriter) goVars() (string, error) {
 	var parts []string
 	for _, s := range slices.Sorted(maps.Keys(w.d.Vars)) {
-		typed, err := w.typed(place{where: "the state " + s}, w.d.Vars[s])
+		typed, err := w.typed(place{where: "the state " + s}, w.d.Vars[s]) // the IR records no position of a state
 		if err != nil {
 			return "", err
 		}
