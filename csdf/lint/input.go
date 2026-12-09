@@ -26,9 +26,6 @@ type Input struct {
 	Diagram  *core.Diagram
 	ParseErr error
 	disables []Disable
-	// diagramFile is the file of the diagram the input is a
-	// representation of, "" for an input of its own file (ReadInputs).
-	diagramFile string
 }
 
 // Disable is a CSDF-LINT-DISABLE line bound to the edge it disables a
@@ -72,9 +69,6 @@ func NewInputFrom(file string, tree *cst.SyntaxTree, lift coreio.Lift) (*Input, 
 type Source struct {
 	File    string
 	Content []byte
-	// diagramFile is the file of the diagram the source is a
-	// representation of, "" for a file of its own.
-	diagramFile string
 }
 
 // InputError is an input NewInput refuses: File names it, and Err says
@@ -87,72 +81,66 @@ type InputError struct {
 func (e *InputError) Error() string { return e.Err.Error() }
 func (e *InputError) Unwrap() error { return e.Err }
 
-// ReadInputs are the inputs of sources, in order, each read by NewInput;
-// a source declaring representations is read as one input per
-// representation, in the order it declares them, each as csdfswitch
-// prints it and named FILE#NAME (docs/REPRESENTATIONS.md, Other tools).
-// It refuses an input NewInput refuses with an *InputError, and a file
-// whose markers lift could not read with the *rendering.Error naming the
-// file: a run that cannot read the markers has no findings to give.
-func ReadInputs(sources []Source, lift coreio.Lift) ([]*Input, error) {
-	inputs := make([]*Input, 0, len(sources))
-	for _, src := range expandRepresentations(sources) {
-		in, err := NewInput(src.File, src.Content, lift)
-		if err != nil {
-			return nil, &InputError{File: src.File, Err: err}
-		}
-		in.diagramFile = src.diagramFile
-		var unlifted *rendering.Error
-		if errors.As(in.ParseErr, &unlifted) {
-			return nil, &rendering.Error{Err: fmt.Errorf("%s: %w", src.File, in.ParseErr)}
-		}
-		inputs = append(inputs, in)
-	}
-	return inputs, nil
+// File is a file to lint and its inputs: the file itself, or one input
+// per representation of a diagram declaring representations, each as
+// csdfswitch prints it and named FILE#NAME (docs/REPRESENTATIONS.md, Other
+// tools), in the order declared; a representation csdfswitch refuses is an
+// input whose ParseErr says why.
+type File struct {
+	Name   string
+	Inputs []*Input
 }
 
-// expandRepresentations is sources, each declaring representations
-// replaced by a source of each representation (csdf.Switch), named
-// FILE#NAME. A source that does not read, or that csdf.Switch refuses in a
-// representation, is left as given, for NewInput to say why it does not
-// read.
-func expandRepresentations(sources []Source) []Source {
-	var out []Source
+// ReadFiles are the files of sources, in order, each input read by
+// NewInput. It refuses an input NewInput refuses with an *InputError, and a
+// file whose markers lift could not read with the *rendering.Error naming
+// the file: a run that cannot read the markers has no findings to give.
+func ReadFiles(sources []Source, lift coreio.Lift) ([]File, error) {
+	files := make([]File, 0, len(sources))
 	for _, src := range sources {
-		out = append(out, representationsOf(src)...)
+		file := File{Name: src.File}
+		for _, r := range representations(src) {
+			if r.err != nil {
+				file.Inputs = append(file.Inputs, &Input{File: r.File, ParseErr: fmt.Errorf("lint.ReadFiles: %w", r.err)})
+				continue
+			}
+			in, err := NewInput(r.File, r.Content, lift)
+			if err != nil {
+				return nil, &InputError{File: r.File, Err: err}
+			}
+			var unlifted *rendering.Error
+			if errors.As(in.ParseErr, &unlifted) {
+				return nil, &rendering.Error{Err: fmt.Errorf("%s: %w", r.File, in.ParseErr)}
+			}
+			file.Inputs = append(file.Inputs, in)
+		}
+		files = append(files, file)
 	}
-	return out
+	return files, nil
 }
 
-// representationsOf is src as expandRepresentations reads it.
-func representationsOf(src Source) []Source {
+// representation is a source of one input of a file, or err, why its
+// representation does not read.
+type representation struct {
+	Source
+	err error
+}
+
+// representations are the sources of the inputs of src (File): src itself
+// when it declares no representations, or does not read, for NewInput to
+// say why; else one of each representation (csdf.SwitchEach).
+func representations(src Source) []representation {
 	text, err := pngsrc.Extract(src.Content)
 	if err != nil {
-		return []Source{src}
+		return []representation{{Source: src}}
 	}
-	tree, err := csdf.ParseRepresentations(src.File, text)
-	if err != nil {
-		return []Source{src}
+	each, err := csdf.SwitchEach(src.File, text)
+	if err != nil || each == nil {
+		return []representation{{Source: src}}
 	}
-	names := cst.Representations(tree)
-	if names == nil {
-		return []Source{src}
-	}
-	out := make([]Source, 0, len(names))
-	for _, name := range names {
-		switched, err := csdf.Switch(src.File, text, name)
-		if err != nil {
-			return []Source{src}
-		}
-		out = append(out, Source{File: src.File + "#" + name, Content: []byte(switched), diagramFile: src.File})
+	out := make([]representation, 0, len(each))
+	for _, r := range each {
+		out = append(out, representation{Source: Source{File: src.File + "#" + r.Name, Content: []byte(r.Source)}, err: r.Err})
 	}
 	return out
-}
-
-// of is the file of the diagram of in: diagramFile, else File.
-func (in *Input) of() string {
-	if in.diagramFile != "" {
-		return in.diagramFile
-	}
-	return in.File
 }

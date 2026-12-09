@@ -41,7 +41,7 @@ func NewMainFunc() cli.MainFunc[*Options] {
 			for _, input := range opts.Inputs {
 				sources = append(sources, lint.Source{File: input.Name, Content: input.Bytes})
 			}
-			inputs, err := lint.ReadInputs(sources, lift)
+			files, err := lint.ReadFiles(sources, lift)
 			var unreadable *lint.InputError
 			var unlifted *rendering.Error
 			switch {
@@ -52,19 +52,21 @@ func NewMainFunc() cli.MainFunc[*Options] {
 			case err != nil:
 				return fmt.Errorf("csdflintcmd.NewMainFunc: %w", err)
 			}
-			passes := make([]lint.Pass, 0, len(inputs))
-			for _, in := range inputs {
-				var recorded *core.Language
-				if in.Diagram != nil {
-					recorded = in.Diagram.Language
+			for _, file := range files {
+				passes := make([]lint.Pass, 0, len(file.Inputs))
+				for _, in := range file.Inputs {
+					var recorded *core.Language
+					if in.Diagram != nil {
+						recorded = in.Diagram.Language
+					}
+					rules, err := glueRules.Of(recorded)
+					if err != nil {
+						return &tools.ExitStatusError{Status: 2, Message: fmt.Sprintf("%s: %s", in.File, tools.UserFacingError(err, false))}
+					}
+					passes = append(passes, lint.Pass{Rules: append(lint.DefaultRules(spell), rules...), Input: in})
 				}
-				rules, err := glueRules.Of(recorded)
-				if err != nil {
-					return &tools.ExitStatusError{Status: 2, Message: fmt.Sprintf("%s: %s", in.File, tools.UserFacingError(err, false))}
-				}
-				passes = append(passes, lint.Pass{Rules: append(lint.DefaultRules(spell), rules...), Input: in})
+				findings = append(findings, lint.RunFile(file.Name, passes)...)
 			}
-			findings = lint.RunEach(passes)
 			return nil
 		})
 		if err := errors.Join(err, glueRules.Close()); err != nil {
