@@ -378,24 +378,40 @@ func TestAnEmittedModelCountsNothing(t *testing.T) {
 	}
 }
 
-func TestAmongSaysWhetherValuesAreOneOfTheTuples(t *testing.T) {
-	tuples := [][]*value.Value{{value.Int(0), value.Int(1)}, {value.Int(2), value.Int(3)}}
+func TestHoldsSaysWhetherTheValuesAfterAreAmongThePostsTuples(t *testing.T) {
+	post := func(before []*value.Value) ([][]*value.Value, error) {
+		return [][]*value.Value{{before[0], value.Int(1)}, {value.Int(2), value.Int(3)}}, nil
+	}
 	for name, c := range map[string]struct {
-		values []*value.Value
-		want   bool
+		after []*value.Value
+		want  bool
 	}{
-		"one of them":       {[]*value.Value{value.Int(2), value.Int(3)}, true},
-		"none of them":      {[]*value.Value{value.Int(1), value.Int(0)}, false},
-		"of another length": {[]*value.Value{value.Int(0)}, false},
+		"one of them, of the values before": {[]*value.Value{value.Int(0), value.Int(1)}, true},
+		"one of them":                       {[]*value.Value{value.Int(2), value.Int(3)}, true},
+		"none of them":                      {[]*value.Value{value.Int(1), value.Int(0)}, false},
+		"of another length":                 {[]*value.Value{value.Int(2)}, false},
 	} {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			got := emitted.Among(tuples, c.values...)
+			got, err := emitted.Holds(post, []*value.Value{value.Int(0)}, c.after...)
 
 			// Verify
-			if got != c.want {
-				t.Errorf("Among = %t, want %t", got, c.want)
+			if err != nil || got != c.want {
+				t.Errorf("Holds = %t, %v, want %t", got, err, c.want)
 			}
 		})
+	}
+}
+
+func TestHoldsGivesTheErrorOfThePost(t *testing.T) {
+	// Setup
+	post := func([]*value.Value) ([][]*value.Value, error) { return nil, errors.New("boom") }
+
+	// Execute
+	_, err := emitted.Holds(post, nil)
+
+	// Verify
+	if err == nil {
+		t.Error("Holds error = nil, want the post's")
 	}
 }

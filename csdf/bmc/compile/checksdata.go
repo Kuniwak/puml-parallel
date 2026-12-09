@@ -56,6 +56,10 @@ func checksDataModule(modulePath string, l layout, file string, raw []byte, defs
 	if err != nil {
 		return checksModule{}, fmt.Errorf("%s: %w", file, err)
 	}
+	described, err := m.Glue()
+	if err != nil {
+		return checksModule{}, fmt.Errorf("%s: %w", file, err)
+	}
 	src, err := dataModuleSource(modulePath, l, d, functions)
 	if err != nil {
 		return checksModule{}, err
@@ -66,7 +70,7 @@ func checksDataModule(modulePath string, l layout, file string, raw []byte, defs
 		env = append(env, k)
 	}
 	sort.Strings(env)
-	return checksModule{files: []genFile{gen}, environment: env, sources: []sourceFile{{path: gen.path, file: file, text: gen.content}}, types: m.TypeLists()}, nil
+	return checksModule{files: []genFile{gen}, environment: env, sources: []sourceFile{{path: gen.path, file: file, text: gen.content}}, types: m.TypeLists(), described: described}, nil
 }
 
 // stub is a checks.Function of the shape of f, for Data.Module to check
@@ -156,13 +160,17 @@ type valueImport struct {
 	dot   bool
 }
 
-// valuePackage, checksPackage and gluePackage are the import paths of the
-// packages of the walk's values, of the checks module's schema and of a
-// binding, after the module path of the checker.
+// valuePackage, checksPackage, gluePackage, modelPackage and
+// emittedPackage are the import paths of the packages of the walk's
+// values, of the checks module's schema, of a binding, of the model the
+// drivers read and of the runtime of an emitted model, after the module
+// path of the checker.
 const (
-	valuePackage  = "/csdf/bmc/value"
-	checksPackage = "/csdf/bmc/checks"
-	gluePackage   = "/csdf/glue"
+	valuePackage   = "/csdf/bmc/value"
+	checksPackage  = "/csdf/bmc/checks"
+	gluePackage    = "/csdf/glue"
+	modelPackage   = "/csdf/bmc/model"
+	emittedPackage = "/csdf/bmc/emitted"
 )
 
 func valueNames(file *ast.File) valueImport {

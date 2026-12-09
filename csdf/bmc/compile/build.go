@@ -20,6 +20,7 @@ import (
 	"strings"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/checks"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
 )
 
 // Builder builds the executable of a diagram whose atoms are in the Go
@@ -259,31 +260,35 @@ func (b Builder) generated(ctx context.Context, in Inputs) ([]genFile, error) {
 	if err != nil {
 		return nil, err
 	}
-	return b.assembled(b.Target, defs, module, atoms, inputs)
+	files, _, err := b.assembled(b.Target, defs, module, atoms, inputs)
+	return files, err
 }
 
 // assembled are the files of gen/ but go.mod: defs, module, the types of
-// module (typesFiles), the atoms
-// but those its environment declares, with inputs, and main.go of target.
-func (b Builder) assembled(target Target, defs []sourceFile, module checksModule, atoms []Atom, inputs []Input) ([]genFile, error) {
+// module (typesFiles), the atoms but those its environment declares,
+// with inputs, and main.go of target; and the atoms as written.
+func (b Builder) assembled(target Target, defs []sourceFile, module checksModule, atoms []Atom, inputs []Input) ([]genFile, GeneratedAtoms, error) {
 	atoms = slices.DeleteFunc(slices.Clone(atoms), func(a Atom) bool { return slices.Contains(module.environment, a.Function) })
 	generated, err := GenerateAtoms(atoms, inputs)
 	if err != nil {
-		return nil, err
+		return nil, GeneratedAtoms{}, err
 	}
 	l := target.layout
 	out := slices.Concat(generatedFrom(defs), []genFile{{l.defs.file(AtomsFile), generated.Source}}, typesFiles(b.ModulePath, l, module.types), module.files,
 		[]genFile{{l.checks.file(SourcesFile), []byte(sourcesSource(b.ModulePath, l.checks, module.sources, defs))}})
-	return append(out, genFile{"main.go", []byte(fmt.Sprintf(target.Main, b.ModulePath, l.defs.importPath, l.checks.importPath))}), nil
+	return append(out, genFile{"main.go", []byte(fmt.Sprintf(target.Main, b.ModulePath, l.defs.importPath, l.checks.importPath))}), generated, nil
 }
 
 // checksModule is the package module of gen/: its files, the keys of its
-// environment, and its sources, which symmetry reduction reads.
+// environment, its sources, which symmetry reduction reads, its types,
+// and, of checks data, what the walk reads of it (described), which the
+// labels of an emitted model's edges are made of.
 type checksModule struct {
 	files       []genFile
 	environment []string
 	sources     []sourceFile
 	types       map[string]checks.TypeList
+	described   glue.Checks
 }
 
 // moduleOf is the checks module at at: the package module of a directory,

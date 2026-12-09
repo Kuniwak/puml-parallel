@@ -1,0 +1,219 @@
+package compile
+
+import (
+	"bytes"
+	"errors"
+	"go/parser"
+	"go/token"
+	"os"
+	"strings"
+	"testing"
+
+	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/gomarkers"
+)
+
+// conformanceCase is the directory of the case name of the conformance
+// suite.
+func conformanceCase(name string) string { return "../conformance/testdata/" + name }
+
+// caseDiagram is the diagram of the conformance case name, its markers
+// lifted, and its atoms written by GenerateAtoms.
+func caseDiagram(t *testing.T, name string) (*core.Diagram, GeneratedAtoms) {
+	t.Helper()
+	raw, err := os.ReadFile(conformanceCase(name) + "/diagram.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	d, err := gomarkers.Diagram(bytes.NewReader(raw))
+	if err != nil {
+		t.Fatal(err)
+	}
+	atoms, err := AtomsOf(bytes.NewReader(raw))
+	if err != nil {
+		t.Fatal(err)
+	}
+	generated, err := GenerateAtoms(atoms, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return d, generated
+}
+
+// written is the diagram d written as code, a file of Go that parses.
+func written(t *testing.T, d *core.Diagram, atoms GeneratedAtoms, environment ...string) transitionsCode {
+	t.Helper()
+	code, err := writeTransitions(d, glue.Checks{}, atoms, environment)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := parser.ParseFile(token.NewFileSet(), ModelFile, "package csdfmodel\n"+string(code.source), parser.AllErrors); err != nil {
+		t.Fatalf("not Go: %v\n%s", err, code.source)
+	}
+	return code
+}
+
+func TestWriteTransitionsWritesTheStartEdgeAndEachEdgeAsAStep(t *testing.T) {
+	// Setup
+	d, atoms := caseDiagram(t, "ending")
+
+	// Execute
+	code := written(t, d, atoms)
+
+	// Verify
+	src := string(code.source)
+	for _, want := range []string{
+		"func initial(c emitted.Calls, vars, fields []*value.Value, chosen [][]*value.Value) ([][]*value.Value, error) {",
+		"after := []*value.Value{value.Int(0)}",
+		"func edge0(",
+		"if ok, err := defs.CsdfGuard0([]*value.Value{vars[0]}); err != nil {",
+		"tuples0, err := defs.CsdfPost1([]*value.Value{vars[0]})",
+		"after := []*value.Value{tuple0[0]}",
+		"func edge1(",
+		"if !(value.Equal(vars[0], value.Int(2))) {",
+		"after := []*value.Value{vars[0]}",
+		`Ends: []string{"counted"}`,
+		`Label: model.Edge{Channel: "inc", Fields: nil, SelfLoop: true,`,
+	} {
+		if !strings.Contains(src, want) {
+			t.Errorf("want %q in\n%s", want, src)
+		}
+	}
+	if !code.usesDefs {
+		t.Error("usesDefs = false, want the definitions called")
+	}
+}
+
+func TestWriteTransitionsLeavesToChoiceAVariableNoPostGives(t *testing.T) {
+	// Setup
+	d, atoms := caseDiagram(t, "ending")
+	d.Edges[1].Post = clause.And{}
+
+	// Execute
+	code := written(t, d, atoms)
+
+	// Verify
+	src := string(code.source)
+	for _, want := range []string{
+		`Chosen: []model.Typed{{Name: "n", Type: "Count"}}, Step: edge1`,
+		"for _, choice := range chosen {\n\t\tafter := []*value.Value{choice[0]}",
+	} {
+		if !strings.Contains(src, want) {
+			t.Errorf("want %q in\n%s", want, src)
+		}
+	}
+}
+
+func TestWriteTransitionsTestsAPostsConjunctOfAVariableAnotherGave(t *testing.T) {
+	// Setup
+	d, atoms := caseDiagram(t, "ending")
+	n := clause.Free{Name: "n"}
+	nAfter := clause.Free{Name: "n", Primed: true}
+	d.Edges[1].Post = clause.And{Conjuncts: []clause.Formula{
+		clause.Builtin{Op: clause.OpEq, Args: []clause.Term{nAfter, n}},
+		clause.Builtin{Op: clause.OpNe, Args: []clause.Term{nAfter, clause.Lit{Text: "0"}}},
+	}}
+
+	// Execute
+	code := written(t, d, atoms)
+
+	// Verify
+	if want := "if !(!value.Equal(after[0], value.Int(0))) {\n\t\t\tcontinue\n\t\t}"; !strings.Contains(string(code.source), want) {
+		t.Errorf("want %q in\n%s", want, code.source)
+	}
+}
+
+func TestWriteTransitionsAsksTheEnvironmentOfAFunctionItDeclares(t *testing.T) {
+	// Setup
+	d, atoms := caseDiagram(t, "environment")
+
+	// Execute
+	code := written(t, d, atoms, "Allowed($_0)")
+
+	// Verify
+	if want := `if ok, err := c.Decide("Allowed($_0)", fields[0]); err != nil {`; !strings.Contains(string(code.source), want) {
+		t.Errorf("want %q in\n%s", want, code.source)
+	}
+	if code.usesDefs {
+		t.Error("usesDefs = true, want no call of the definitions")
+	}
+}
+
+func TestWriteTransitionsRefusesAShapeNotWrittenYet(t *testing.T) {
+	n := clause.Free{Name: "n"}
+	tests := map[string]struct {
+		change func(d *core.Diagram)
+		want   ShapeError
+	}{
+		"posts read as next-state functions": {func(d *core.Diagram) { d.PostMode = core.PostModeNextStateFunc },
+			ShapeError{Where: "the diagram", Shape: "a post read as a next-state function (CSDF-POST-MODE next-state-func)", Awaits: awaitsApply}},
+		"promotion": {func(d *core.Diagram) { d.Families = []core.FamilyStates{{Map: "m"}} },
+			ShapeError{Where: "the diagram", Shape: "promotion (a family of instances in a map)"}},
+		"@inputs": {func(d *core.Diagram) { d.Edges[0].Guard = and(clause.Builtin{Op: clause.OpInputs, Function: "F"}) },
+			ShapeError{Where: "the edge 0", Line: 15, Shape: "@inputs, an input function", Awaits: awaitsApply}},
+		"@apply": {func(d *core.Diagram) { d.Edges[0].Post = and(clause.Apply{}) },
+			ShapeError{Where: "the edge 0", Line: 15, Shape: "@apply, a next-state function", Awaits: awaitsApply}},
+		"∃": {func(d *core.Diagram) { d.InitPost = and(clause.Exists{Type: "Count", Body: and()}) },
+			ShapeError{Where: "the start edge", Line: 12, Shape: "∃"}},
+		"@frame": {func(d *core.Diagram) { d.Edges[1].Guard = and(clause.Builtin{Op: clause.OpFrame}) },
+			ShapeError{Where: "the edge 1", Line: 16, Shape: "@frame"}},
+		"an entry of a map": {func(d *core.Diagram) {
+			d.Edges[1].Guard = and(clause.Builtin{Op: clause.OpEq, Args: []clause.Term{clause.Index{Map: n, Key: n}, n}})
+		}, ShapeError{Where: "the edge 1", Line: 16, Shape: "the entry of a map, m[k]"}},
+		"edges of one channel out of one state receiving other fields": {func(d *core.Diagram) {
+			d.Edges[0].Event.Fields = []core.Field{{Name: "x"}}
+			d.Edges[1].Event = core.Event{Channel: "inc"}
+		}, ShapeError{Where: "the edge 1", Line: 16, Shape: "an edge of the channel inc out of counting receiving other fields than another"}},
+		"a sent field of no variable": {func(d *core.Diagram) { d.Edges[1].Event.Fields = []core.Field{{Name: "x", Send: true}} },
+			ShapeError{Where: "the edge 1", Line: 16, Shape: "the sent field x, which names no variable of counting"}},
+	}
+	for name, tc := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			d, atoms := caseDiagram(t, "ending")
+			tc.change(d)
+
+			// Execute
+			_, err := writeTransitions(d, glue.Checks{}, atoms, nil)
+
+			// Verify
+			var got *ShapeError
+			if !errors.As(err, &got) || *got != tc.want {
+				t.Errorf("writeTransitions error = %v, want %v", err, &tc.want)
+			}
+		})
+	}
+}
+
+func TestWriteTransitionsRefusesAClauseReadingANameOfNoVariable(t *testing.T) {
+	// Setup
+	d, atoms := caseDiagram(t, "ending")
+	d.Edges[1].Post = and(clause.Builtin{Op: clause.OpEq, Args: []clause.Term{clause.Free{Name: "n", Primed: true}, clause.Free{Name: "k"}}})
+
+	// Execute
+	_, err := writeTransitions(d, glue.Checks{}, atoms, nil)
+
+	// Verify
+	want := "the edge 1 (line 16): it reads k, which is neither a variable of the source nor a field of the event"
+	if err == nil || err.Error() != want {
+		t.Errorf("writeTransitions error = %v, want %q", err, want)
+	}
+}
+
+func TestShapeErrorNamesWhereTheShapeIsAndWhatItAwaits(t *testing.T) {
+	// Setup
+	err := &ShapeError{Where: "the edge 0", Line: 12, Shape: "@inputs, an input function", Awaits: awaitsApply}
+
+	// Execute
+	got := err.Error()
+
+	// Verify
+	want := "the edge 0 (line 12): @inputs, an input function is of a shape the transitions written as code do not take yet; it is written of the IR of #531 (post_mode and @apply)"
+	if got != want {
+		t.Errorf("Error = %q, want %q", got, want)
+	}
+}
+
+func and(cs ...clause.Formula) clause.And { return clause.And{Conjuncts: cs} }

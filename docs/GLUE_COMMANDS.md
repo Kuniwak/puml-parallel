@@ -672,15 +672,29 @@ bounded model checker possible in a compiled language that has no eval,
 and it is the direction of every glue's `emit`, Go's and Python's alike,
 not an optimisation of one.
 
-The current Go `emit` is a transitional implementation to be replaced:
-it embeds `diagram.json` and walks it at run time through an adapter
-(`explore.AdaptOpen` over `inprocess.Model`). The checks data and the
-values of each type are already code: the checks module's `Module`
-builds its domains, ghosts, invariants and environment of Go literals
-and calls of the definitions, and `TypeValues` returns tuples built by
-Go calls, neither decoding JSON nor holding a variable of the package
-(docs/GO_GLUE.md, Checks data as code).
-New work does not extend it.
+The Go `emit` writes the transitions as code, edge shape by edge shape:
+the package `csdfmodel` holds each edge's guard and post, and the start
+post, as a Go function of the values of a step, calling the atoms and
+the definitions directly and asking the environment of the functions
+the checks data declares, and csdf/bmc/emitted assembles the parts of
+the model of them and of the checks module. The checks data and the
+values of each type are code too: the checks module's `Module` builds
+its domains, ghosts, invariants and environment of Go literals and calls
+of the definitions, and `TypeValues` returns tuples built by Go calls,
+neither decoding JSON nor holding a variable of the package
+(docs/GO_GLUE.md, Checks data as code). The shapes written are an edge
+of received fields, each of the values the inputter gives; a sent field,
+the variable of its source of its name; a guard of atoms, of functions
+of the environment and of `@eq` and `@ne` over names and literals; a
+post of atoms and `@eq` giving variables after the step, the rest left
+to the chooser, and of further conjuncts testing the values after it;
+and the end edges. Every other shape, promotion, `@inputs`, `@apply`,
+`∃`, `any_value`, the builtins of maps and the terms `m[k]`, `t.f` and
+`f(t)`, is refused by a `compile.ShapeError` naming it rather than
+interpreted; `@inputs` and `@apply` are written of the IR of #531
+(`post_mode`). The adapter of the walk (`explore.AdaptOpen` over
+`inprocess.Model`) no emitted model reads any more; the conformance
+suite still reads it in process until it is removed (#515, step 1.6).
 
 The definitions and the atoms reach the types by a name the generator
 puts in their scope, `TypeValues("T")` in Go and `type_values("T")` in
@@ -696,11 +710,13 @@ runs a program that writes its types (`checks.WriteTypeLists`). A
 Python glue's `type_values` reads the types of its session, given by the
 `checks` request; nothing holds types for the process.
 
-Open questions:
+The planner of csdf/bmc/explore does not run when the model is emitted:
+every value of a step not fixed by the state comes from the sources the
+transitioner is given (docs/COMPILED_MODEL.md, The model), so a field a
+guard's equality determines is drawn of the inputter as any other and
+the guard decides.
 
-- whether the planner of csdf/bmc/explore runs when the model is
-  emitted;
-- when gocheck and `inprocess.Walk` are deleted.
+Open question: when gocheck and `inprocess.Walk` are deleted.
 
 The model is the labelled transition system of the diagram, given as
 three parts:

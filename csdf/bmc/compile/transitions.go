@@ -1,0 +1,671 @@
+package compile
+
+import (
+	"fmt"
+	"maps"
+	"slices"
+	"strconv"
+	"strings"
+
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/explore"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/inprocess"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/model"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
+)
+
+// ShapeError is a part of a diagram of a shape the transitions written
+// as code do not take yet (docs/GLUE_COMMANDS.md, Implementation order,
+// step 6): emit refuses the diagram rather than interpret it. Where names
+// the part, "the start edge", "the edge N" or "the diagram", Line its
+// line, 0 when it has none, and Shape what of it is of no shape written
+// yet; Awaits is the pull request the shape is written after, "" when
+// none.
+type ShapeError struct {
+	Where  string
+	Line   int
+	Shape  string
+	Awaits string
+}
+
+func (e *ShapeError) Error() string {
+	where := e.Where
+	if e.Line > 0 {
+		where = fmt.Sprintf("%s (line %d)", e.Where, e.Line)
+	}
+	msg := fmt.Sprintf("%s: %s is of a shape the transitions written as code do not take yet", where, e.Shape)
+	if e.Awaits != "" {
+		msg += "; it is written of the IR of " + e.Awaits
+	}
+	return msg
+}
+
+// place is where a part of a diagram is: "the start edge", "the edge N",
+// and its line, 0 when it has none.
+type place struct {
+	where string
+	line  int
+}
+
+// refuse is the ShapeError of the shape at p, written of the IR of
+// awaits, "" for none.
+func (p place) refuse(shape, awaits string) error {
+	return &ShapeError{Where: p.where, Line: p.line, Shape: shape, Awaits: awaits}
+}
+
+// errorf is an error of a diagram at p, not of its shape.
+func (p place) errorf(format string, args ...any) error {
+	return fmt.Errorf("%s (line %d): %s", p.where, p.line, fmt.Sprintf(format, args...))
+}
+
+// awaitsApply is the pull request whose IR the shapes of next-state
+// functions are written of (docs/COMPILED_MODEL.md, The IR read).
+const awaitsApply = "#531 (post_mode and @apply)"
+
+// transitionsCode is what the transitions of a diagram are written as:
+// the source of the generated model's file of the diagram, and whether it
+// calls the definitions.
+type transitionsCode struct {
+	source   []byte
+	usesDefs bool
+}
+
+// stepScope is what a term of a step reads: each name before the step by
+// its Go expression, and each variable of the target after it.
+type stepScope struct {
+	before map[string]string
+	after  map[string]string
+}
+
+// transitionsWriter writes the transitions of a diagram as Go: atoms the
+// guards and posts of the atoms written in the definitions by their keys
+// (GeneratedAtoms), and environment the functions of the environment.
+type transitionsWriter struct {
+	d           *core.Diagram
+	atoms       GeneratedAtoms
+	environment []string
+	b           strings.Builder
+	usesDefs    bool
+}
+
+// writeTransitions is the diagram d written as code (emitted.Diagram),
+// its labels as the walk gives them of checks, the atoms of the
+// definitions called by the names atoms gives them, those of the
+// functions of environment asked of the environment. A part of a shape
+// not written yet is refused by a ShapeError.
+func writeTransitions(d *core.Diagram, checks glue.Checks, atoms GeneratedAtoms, environment []string) (transitionsCode, error) {
+	if err := checkDiagramShape(d); err != nil {
+		return transitionsCode{}, err
+	}
+	w := &transitionsWriter{d: d, atoms: atoms, environment: environment}
+	var steps strings.Builder
+	initChosen, err := w.step(&steps, "initial", place{where: "the start edge", line: core.First(d.InitDrawn).Line}, nil, nil, core.Edge{Dst: d.Init, Post: d.InitPost})
+	if err != nil {
+		return transitionsCode{}, err
+	}
+	type written struct {
+		fields           []model.Field
+		received, chosen []model.Typed
+	}
+	var edges []written
+	received := map[[2]string][]model.Typed{}
+	for i, e := range d.Edges {
+		at := place{where: fmt.Sprintf("the edge %d", i), line: core.First(e.Drawn).Line}
+		fields, recv, err := w.fields(at, e)
+		if err != nil {
+			return transitionsCode{}, err
+		}
+		key := [2]string{e.Src, e.Event.Channel}
+		if prev, ok := received[key]; ok && !slices.Equal(prev, recv) {
+			return transitionsCode{}, at.refuse(fmt.Sprintf("an edge of the channel %s out of %s receiving other fields than another", e.Event.Channel, e.Src), "")
+		}
+		received[key] = recv
+		chosen, err := w.step(&steps, fmt.Sprintf("edge%d", i), at, w.d.Vars[e.Src], fields, e)
+		if err != nil {
+			return transitionsCode{}, err
+		}
+		edges = append(edges, written{fields, recv, chosen})
+	}
+	walked, err := explore.LoadDiagram(d)
+	if err != nil {
+		return transitionsCode{}, err
+	}
+	removed, err := d.Removed()
+	if err != nil {
+		return transitionsCode{}, err
+	}
+	labels := explore.Edges(walked, checks)
+	var literals strings.Builder
+	for i, e := range d.Edges {
+		fmt.Fprintf(&literals, "\t\t\t{Src: %q, Dst: %q, Channel: %q, Fields: %s, Received: %s, Chosen: %s, Step: edge%d,\n\t\t\t\tLabel: %s},\n",
+			e.Src, e.Dst, e.Event.Channel, goFields(edges[i].fields), goTyped(edges[i].received), goTyped(edges[i].chosen), i, goLabel(labels[i]))
+	}
+	var ends []string
+	for _, e := range d.Ends {
+		ends = append(ends, e.Src)
+	}
+	w.b.WriteString("func diagram() emitted.Diagram {\n\treturn emitted.Diagram{\n")
+	fmt.Fprintf(&w.b, "\t\tStates: %s,\n\t\tVars: %s,\n\t\tChannels: %s,\n\t\tInit: %q,\n\t\tInitChosen: %s,\n\t\tInitial: initial,\n",
+		goStrings(d.States), w.goVars(), w.goChannels(), d.Init, goTyped(initChosen))
+	fmt.Fprintf(&w.b, "\t\tEdges: []emitted.Edge{\n%s\t\t},\n\t\tEnds: %s,\n\t\tRemoved: %s,\n\t}\n}\n", literals.String(), goStrings(ends), goRemoved(removed))
+	w.b.WriteString(steps.String())
+	return transitionsCode{source: []byte(w.b.String()), usesDefs: w.usesDefs}, nil
+}
+
+// checkDiagramShape refuses a diagram of a shape not written yet as a
+// whole: posts read as next-state functions, and promotion.
+func checkDiagramShape(d *core.Diagram) error {
+	at := place{where: "the diagram"}
+	if d.PostMode == core.PostModeNextStateFunc {
+		return at.refuse("a post read as a next-state function (CSDF-POST-MODE next-state-func)", awaitsApply)
+	}
+	if len(d.Families) > 0 {
+		return at.refuse("promotion (a family of instances in a map)", "")
+	}
+	return nil
+}
+
+// fields are the fields of e's event, at at, and those it receives with
+// their types; a field it sends naming no variable of its source is
+// refused.
+func (w *transitionsWriter) fields(at place, e core.Edge) ([]model.Field, []model.Typed, error) {
+	types := w.d.Channels[e.Event.Channel]
+	var fields []model.Field
+	var received []model.Typed
+	for i, f := range e.Event.Fields {
+		fields = append(fields, model.Field{Name: f.Name, Send: f.Send})
+		if f.Send {
+			if !slices.Contains(w.d.Vars[e.Src], f.Name) {
+				return nil, nil, at.refuse(fmt.Sprintf("the sent field %s, which names no variable of %s", f.Name, e.Src), "")
+			}
+			continue
+		}
+		typ := ""
+		if i < len(types) {
+			typ = types[i].String()
+		}
+		received = append(received, model.Typed{Name: f.Name, Type: typ})
+	}
+	return fields, received, nil
+}
+
+// typed are the variables names with their types.
+func (w *transitionsWriter) typed(names []string) []model.Typed {
+	var out []model.Typed
+	for _, n := range names {
+		typ := ""
+		if t, ok := w.d.Types[n]; ok {
+			typ = t.String()
+		}
+		out = append(out, model.Typed{Name: n, Type: typ})
+	}
+	return out
+}
+
+// assignment is what a conjunct of a post gives the variables after the
+// step: call, the Go expression of the tuples of their values, of an atom
+// of the definitions, and per variable, by its place in the target, its
+// place in a tuple; or, of an equality, value, the Go expression of the
+// one value of the one variable at its place, at.
+type assignment struct {
+	call   string
+	places map[int]int
+	value  string
+	at     int
+}
+
+// lines is Go source written a line at a time, each at its depth.
+type lines struct {
+	b     *strings.Builder
+	depth int
+}
+
+func (l *lines) line(format string, args ...any) {
+	l.b.WriteString(strings.Repeat("\t", l.depth))
+	fmt.Fprintf(l.b, format, args...)
+	l.b.WriteString("\n")
+}
+
+// test writes c as a test: fail when it does not hold, after returning an
+// error of its call.
+func (l *lines) test(c condition, fail string) {
+	if !c.errs {
+		l.line("if !(%s) {", c.expr)
+		l.line("\t%s", fail)
+		l.line("}")
+		return
+	}
+	l.line("if ok, err := %s; err != nil {", c.expr)
+	l.line("\treturn nil, err")
+	l.line("} else if !ok {")
+	l.line("\t%s", fail)
+	l.line("}")
+}
+
+// step writes the Step of e, at at, as the Go function name, its source
+// holding vars and its event fields, and gives the variables of e's
+// target its post leaves open, with their types: the guard's conjuncts
+// in order, then a loop over the tuples of each post's atom giving
+// variables none gave before, in order, and over the tuples chosen, each
+// other conjunct of the post a test of the values after.
+func (w *transitionsWriter) step(b *strings.Builder, name string, at place, vars []string, fields []model.Field, e core.Edge) ([]model.Typed, error) {
+	dst := w.d.Vars[e.Dst]
+	sc := stepScope{before: map[string]string{}, after: map[string]string{}}
+	for i, v := range vars {
+		sc.before[v] = fmt.Sprintf("vars[%d]", i)
+	}
+	for j, f := range fields {
+		sc.before[f.Name] = fmt.Sprintf("fields[%d]", j)
+	}
+	for k, v := range dst {
+		sc.after[v] = fmt.Sprintf("after[%d]", k)
+	}
+	var guard []condition
+	for _, c := range clause.Flat(e.Guard) {
+		cond, err := w.condition(c, sc, false, at)
+		if err != nil {
+			return nil, err
+		}
+		guard = append(guard, cond)
+	}
+	given := map[int]string{}
+	var assignments []assignment
+	var filters []condition
+	for _, c := range clause.Flat(e.Post) {
+		a, ok, err := w.assignment(c, sc, dst, given, at)
+		if err != nil {
+			return nil, err
+		}
+		if ok {
+			if a.call == "" {
+				given[a.at] = a.value
+			}
+			for k, j := range a.places {
+				given[k] = fmt.Sprintf("tuple%d[%d]", len(assignments), j)
+			}
+			assignments = append(assignments, a)
+			continue
+		}
+		cond, err := w.condition(c, sc, true, at)
+		if err != nil {
+			return nil, err
+		}
+		filters = append(filters, cond)
+	}
+	var chosen []model.Typed
+	after := make([]string, len(dst))
+	for k, v := range dst {
+		if g, ok := given[k]; ok {
+			after[k] = g
+			continue
+		}
+		after[k] = fmt.Sprintf("choice[%d]", len(chosen))
+		chosen = append(chosen, w.typed([]string{v})...)
+	}
+	l := &lines{b: b}
+	b.WriteString("\n")
+	l.line("func %s(c emitted.Calls, vars, fields []*value.Value, chosen [][]*value.Value) ([][]*value.Value, error) {", name)
+	l.depth++
+	for _, cond := range guard {
+		l.test(cond, "return nil, nil")
+	}
+	l.line("var out [][]*value.Value")
+	loops := 0
+	for i, a := range assignments {
+		if a.call == "" {
+			continue
+		}
+		l.line("tuples%d, err := %s", i, a.call)
+		l.line("if err != nil {")
+		l.line("\treturn nil, err")
+		l.line("}")
+	}
+	for i, a := range assignments {
+		if a.call == "" {
+			continue
+		}
+		l.line("for _, tuple%d := range tuples%d {", i, i)
+		l.depth++
+		loops++
+	}
+	if len(chosen) > 0 {
+		l.line("for _, choice := range chosen {")
+	} else {
+		l.line("for range chosen {")
+	}
+	l.depth++
+	l.line("after := []*value.Value{%s}", strings.Join(after, ", "))
+	for _, cond := range filters {
+		l.test(cond, "continue")
+	}
+	l.line("out = append(out, after)")
+	for range loops + 1 {
+		l.depth--
+		l.line("}")
+	}
+	l.line("return out, nil")
+	l.depth--
+	l.line("}")
+	return chosen, nil
+}
+
+// condition is a conjunct as Go: expr, a bool, or, errs, a (bool, error)
+// of a call.
+type condition struct {
+	expr string
+	errs bool
+}
+
+// condition is the conjunct c of a guard, or, post, of a post, as a test
+// of the values sc names: an atom of the definitions called, a function
+// of the environment decided, a post's atom asked whether the values
+// after the step are among its tuples, and @eq and @ne compared.
+func (w *transitionsWriter) condition(c clause.Formula, sc stepScope, post bool, at place) (condition, error) {
+	switch c := c.(type) {
+	case clause.Atom:
+		wire, args, err := clause.Wire(c)
+		if err != nil {
+			return condition{}, err
+		}
+		fn, err := clause.FunctionOf(c)
+		if err != nil {
+			return condition{}, err
+		}
+		primed := slices.Contains(wire.Primed, true)
+		if primed && !post {
+			return condition{}, at.refuse("a guard reading a value after the step", "")
+		}
+		if slices.Contains(w.environment, fn.Name) {
+			if primed {
+				return condition{}, at.refuse("a function of the environment of a value after the step", "")
+			}
+			terms, err := w.terms(args, sc, at)
+			if err != nil {
+				return condition{}, err
+			}
+			return condition{expr: fmt.Sprintf("c.Decide(%s)", strings.Join(append([]string{strconv.Quote(fn.Name)}, terms...), ", ")), errs: true}, nil
+		}
+		key := inprocess.Key(wire)
+		if !primed {
+			terms, err := w.terms(args, sc, at)
+			if err != nil {
+				return condition{}, err
+			}
+			guard, err := w.function(w.atoms.Guards, key)
+			if err != nil {
+				return condition{}, err
+			}
+			return condition{expr: fmt.Sprintf("%s(%s)", guard, goValues(terms)), errs: true}, nil
+		}
+		before, primedArgs := splitPrimed(wire, args)
+		ins, err := w.terms(before, sc, at)
+		if err != nil {
+			return condition{}, err
+		}
+		outs, err := w.terms(primedArgs, sc, at)
+		if err != nil {
+			return condition{}, err
+		}
+		post, err := w.function(w.atoms.Posts, key)
+		if err != nil {
+			return condition{}, err
+		}
+		return condition{expr: fmt.Sprintf("emitted.Holds(%s, %s, %s)", post, goValues(ins), strings.Join(outs, ", ")), errs: true}, nil
+	case clause.Builtin:
+		switch c.Op {
+		case clause.OpEq, clause.OpNe:
+			terms, err := w.terms(c.Args, sc, at)
+			if err != nil {
+				return condition{}, err
+			}
+			expr := fmt.Sprintf("value.Equal(%s, %s)", terms[0], terms[1])
+			if c.Op == clause.OpNe {
+				expr = "!" + expr
+			}
+			return condition{expr: expr}, nil
+		case clause.OpInputs:
+			return condition{}, at.refuse("@inputs, an input function", awaitsApply)
+		}
+		return condition{}, at.refuse("@"+string(c.Op), "")
+	}
+	return condition{}, shapeOf(c, at)
+}
+
+// assignment is the conjunct c of a post as what it gives the variables
+// of the target, dst, none of which given gives yet, ok false when it
+// gives none so: a post's atom of the definitions giving each value
+// after the step it reads, or an @eq of a variable after the step and a
+// term of the values before it.
+func (w *transitionsWriter) assignment(c clause.Formula, sc stepScope, dst []string, given map[int]string, at place) (assignment, bool, error) {
+	free := func(primed []clause.Term) ([]int, bool) {
+		var targets []int
+		for _, t := range primed {
+			f, ok := t.(clause.Free)
+			k := slices.Index(dst, f.Name)
+			if !ok || !f.Primed || k < 0 || slices.Contains(targets, k) {
+				return nil, false
+			}
+			if _, done := given[k]; done {
+				return nil, false
+			}
+			targets = append(targets, k)
+		}
+		return targets, true
+	}
+	switch c := c.(type) {
+	case clause.Atom:
+		wire, args, err := clause.Wire(c)
+		if err != nil {
+			return assignment{}, false, err
+		}
+		fn, err := clause.FunctionOf(c)
+		if err != nil {
+			return assignment{}, false, err
+		}
+		if !slices.Contains(wire.Primed, true) || slices.Contains(w.environment, fn.Name) {
+			return assignment{}, false, nil
+		}
+		before, primed := splitPrimed(wire, args)
+		targets, ok := free(primed)
+		if !ok {
+			return assignment{}, false, nil
+		}
+		ins, err := w.terms(before, sc, at)
+		if err != nil {
+			return assignment{}, false, err
+		}
+		post, err := w.function(w.atoms.Posts, inprocess.Key(wire))
+		if err != nil {
+			return assignment{}, false, err
+		}
+		a := assignment{call: fmt.Sprintf("%s(%s)", post, goValues(ins)), places: map[int]int{}}
+		for j, k := range targets {
+			a.places[k] = j
+		}
+		return a, true, nil
+	case clause.Builtin:
+		if c.Op != clause.OpEq || len(c.Args) != 2 {
+			return assignment{}, false, nil
+		}
+		for i, t := range c.Args {
+			other := c.Args[1-i]
+			targets, ok := free([]clause.Term{t})
+			if !ok || readsPrimed(other) {
+				continue
+			}
+			v, err := w.term(other, sc, at)
+			if err != nil {
+				return assignment{}, false, err
+			}
+			return assignment{value: v, at: targets[0]}, true, nil
+		}
+	}
+	return assignment{}, false, nil
+}
+
+// readsPrimed says whether t reads a value after the step.
+func readsPrimed(t clause.Term) bool {
+	return slices.ContainsFunc(clause.FreeVarsOfTerms([]clause.Term{t}), func(f clause.Free) bool { return f.Primed })
+}
+
+// splitPrimed are the arguments of the atom wire, args, read before the
+// step and those after it, each in order.
+func splitPrimed(wire clause.AtomWire, args []clause.Term) (before, after []clause.Term) {
+	for i, p := range wire.Primed {
+		if p {
+			after = append(after, args[i])
+		} else {
+			before = append(before, args[i])
+		}
+	}
+	return before, after
+}
+
+// function is the qualified name of the function of the definitions of
+// the atom of key in fns, which the definitions are then imported for.
+func (w *transitionsWriter) function(fns map[string]string, key string) (string, error) {
+	fn, ok := fns[key]
+	if !ok {
+		return "", fmt.Errorf("compile: internal error: no function of the atom %s", key)
+	}
+	w.usesDefs = true
+	return "defs." + fn, nil
+}
+
+// terms are ts as Go (term).
+func (w *transitionsWriter) terms(ts []clause.Term, sc stepScope, at place) ([]string, error) {
+	out := make([]string, len(ts))
+	for i, t := range ts {
+		var err error
+		if out[i], err = w.term(t, sc, at); err != nil {
+			return nil, err
+		}
+	}
+	return out, nil
+}
+
+// term is t as Go of the values sc names: a name, before the step or
+// after it, or a literal written as the Go calls that build it.
+func (w *transitionsWriter) term(t clause.Term, sc stepScope, at place) (string, error) {
+	switch t := t.(type) {
+	case clause.Free:
+		names, name, what := sc.before, t.Name, "neither a variable of the source nor a field of the event"
+		if t.Primed {
+			names, name, what = sc.after, t.Name+"'", "no variable of the target"
+		}
+		expr, ok := names[t.Name]
+		if !ok {
+			return "", at.errorf("it reads %s, which is %s", name, what)
+		}
+		return expr, nil
+	case clause.Lit:
+		v, err := value.FromLiteral(t)
+		if err != nil {
+			return "", err
+		}
+		return value.GoExpr(v), nil
+	case clause.Bound:
+		return "", at.refuse("a variable an ∃ binds", "")
+	case clause.Index:
+		return "", at.refuse("the entry of a map, m[k]", "")
+	case clause.Field:
+		return "", at.refuse("the field of a record, t.f", "")
+	case clause.App:
+		return "", at.refuse("a function of the environment applied, f(t)", "")
+	}
+	return "", at.refuse(fmt.Sprintf("the term %T", t), "")
+}
+
+// shapeOf is the refusal of the conjunct c, of a shape no test is written
+// of.
+func shapeOf(c clause.Formula, at place) error {
+	switch c.(type) {
+	case clause.Exists:
+		return at.refuse("∃", "")
+	case clause.AnyValue:
+		return at.refuse("any_value", "")
+	case clause.Apply:
+		return at.refuse("@apply, a next-state function", awaitsApply)
+	}
+	return at.refuse(fmt.Sprintf("the conjunct %T", c), "")
+}
+
+// goValues is the Go slice of the values exprs.
+func goValues(exprs []string) string {
+	return "[]*value.Value{" + strings.Join(exprs, ", ") + "}"
+}
+
+// goStrings is the Go slice of ss, nil of none.
+func goStrings(ss []string) string {
+	if ss == nil {
+		return "nil"
+	}
+	return value.GoStrings(ss)
+}
+
+// goTyped is the Go slice of ts, nil of none.
+func goTyped(ts []model.Typed) string {
+	if len(ts) == 0 {
+		return "nil"
+	}
+	parts := make([]string, len(ts))
+	for i, t := range ts {
+		parts[i] = fmt.Sprintf("{Name: %q, Type: %q}", t.Name, t.Type)
+	}
+	return "[]model.Typed{" + strings.Join(parts, ", ") + "}"
+}
+
+// goFields is the Go slice of fs, nil of none.
+func goFields(fs []model.Field) string {
+	if len(fs) == 0 {
+		return "nil"
+	}
+	parts := make([]string, len(fs))
+	for i, f := range fs {
+		parts[i] = fmt.Sprintf("{Name: %q, Send: %t}", f.Name, f.Send)
+	}
+	return "[]model.Field{" + strings.Join(parts, ", ") + "}"
+}
+
+// goLabel is the Go literal of e.
+func goLabel(e model.Edge) string {
+	return fmt.Sprintf("model.Edge{Channel: %q, Fields: %s, SelfLoop: %t, ReadOrWritten: %s, Written: %s, Ghosts: %s}",
+		e.Channel, goFields(e.Fields), e.SelfLoop, goStrings(e.ReadOrWritten), goStrings(e.Written), goStrings(e.Ghosts))
+}
+
+// goRemoved is the Go literal of removed, nil of none.
+func goRemoved(removed map[string][]string) string {
+	if removed == nil {
+		return "nil"
+	}
+	var parts []string
+	for _, pass := range slices.Sorted(maps.Keys(removed)) {
+		parts = append(parts, fmt.Sprintf("%q: %s", pass, goStrings(removed[pass])))
+	}
+	return "map[string][]string{" + strings.Join(parts, ", ") + "}"
+}
+
+// goVars is the Go literal of the variables of each state with their
+// types.
+func (w *transitionsWriter) goVars() string {
+	var parts []string
+	for _, s := range slices.Sorted(maps.Keys(w.d.Vars)) {
+		parts = append(parts, fmt.Sprintf("%q: %s", s, goTyped(w.typed(w.d.Vars[s]))))
+	}
+	return "map[string][]model.Typed{" + strings.Join(parts, ", ") + "}"
+}
+
+// goChannels is the Go literal of the type of each field of each channel.
+func (w *transitionsWriter) goChannels() string {
+	var parts []string
+	for _, ch := range slices.Sorted(maps.Keys(w.d.Channels)) {
+		var types []string
+		for _, t := range w.d.Channels[ch] {
+			types = append(types, t.String())
+		}
+		parts = append(parts, fmt.Sprintf("%q: %s", ch, goStrings(types)))
+	}
+	return "map[string][]string{" + strings.Join(parts, ", ") + "}"
+}

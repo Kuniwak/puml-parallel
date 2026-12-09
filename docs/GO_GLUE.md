@@ -771,11 +771,17 @@ refused. It answers:
   by the files of a Go module (`compile.Builder.Emit`): the atoms and
   input functions of the diagram compiled with DEFS and the checks data,
   the diagram's transitions compiled into code implementing
-  csdf/bmc/model, calling the atoms and DEFS directly (today it embeds
-  the diagram as `diagram.json` and the checks data as `checks.json` and
-  walks them through `explore.AdaptOpen`, a transitional implementation
-  to be replaced, docs/GLUE_COMMANDS.md, Emitted models), and a main
-  program giving that model to the Go
+  csdf/bmc/model, calling the atoms and DEFS directly: the package
+  `csdfmodel`, whose `New` gives the model, with the definitions in
+  `csdfmodel/defs`, the checks data as code in `csdfmodel/checks` and the
+  types in `csdfmodel/types` (docs/COMPILED_MODEL.md, The generated
+  package). Each edge's guard and post, and the start post, are a Go
+  function of the values of a step (`emitted.Step`), and the runtime
+  csdf/bmc/emitted assembles the parts of the model of them and of the
+  checks module; the module holds neither the diagram's JSON nor the
+  checks data's. A diagram of a shape not written as code yet is refused
+  by a `compile.ShapeError` (docs/GLUE_COMMANDS.md, Emitted models).
+  A main program gives that model to the Go
   drivers (csdf/bmc/godriver), each the breadth-first traversal
   (csdf/bmc/bfs) with a visitor and a folder of its own. The module
   requires the checker by a `replace` of its sources, which it carries

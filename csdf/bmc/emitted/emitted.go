@@ -418,8 +418,14 @@ func distinct(afters [][]*value.Value) [][]*value.Value {
 	return out
 }
 
-// Among says whether values are one of tuples, in order: a post's atom
-// asked of values after the step that another of its conjuncts gave.
-func Among(tuples [][]*value.Value, values ...*value.Value) bool {
-	return slices.ContainsFunc(tuples, func(t []*value.Value) bool { return slices.EqualFunc(t, values, value.Equal) })
+// Holds says whether the values after the step, after, are among the
+// tuples a post's atom of the definitions, post, gives of the values
+// before it, before: the atom asked of values another conjunct of the
+// post gave.
+func Holds(post func(before []*value.Value) ([][]*value.Value, error), before []*value.Value, after ...*value.Value) (bool, error) {
+	tuples, err := post(before)
+	if err != nil {
+		return false, err
+	}
+	return slices.ContainsFunc(tuples, func(t []*value.Value) bool { return slices.EqualFunc(t, after, value.Equal) }), nil
 }

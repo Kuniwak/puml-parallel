@@ -19,6 +19,20 @@ const (
 	typesImport  = generatedModule + "/" + typesPackageDir
 )
 
+// The directory of the model of an emitted module, under the module, and
+// the import paths of it and of its packages: the definitions, the checks
+// data as code and the types (docs/COMPILED_MODEL.md, The generated
+// package).
+const (
+	modelPackageDir  = "csdfmodel"
+	checksPackageDir = "checks"
+
+	modelImport       = generatedModule + "/" + modelPackageDir
+	modelDefsImport   = modelImport + "/" + defsPackageDir
+	modelChecksImport = modelImport + "/" + checksPackageDir
+	modelTypesImport  = modelImport + "/" + typesPackageDir
+)
+
 // goPackage is a package of a generated module: its directory under the
 // module, its import path and its name.
 type goPackage struct{ dir, importPath, name string }
@@ -30,6 +44,16 @@ func (p goPackage) file(name string) string { return path.Join(p.dir, name) }
 // layout is where a generated module puts the package of the definitions
 // (package defs), the checks module and the types (package types).
 type layout struct{ defs, checks, types goPackage }
+
+// modelLayout is the layout of an emitted module: its packages under
+// csdfmodel/, the checks data as code in csdfmodel/checks.
+func modelLayout() layout {
+	return layout{
+		defs:   goPackage{modelPackageDir + "/" + defsPackageDir, modelDefsImport, "defs"},
+		checks: goPackage{modelPackageDir + "/" + checksPackageDir, modelChecksImport, "checks"},
+		types:  goPackage{modelPackageDir + "/" + typesPackageDir, modelTypesImport, "types"},
+	}
+}
 
 // buildLayout is the layout of a build of the compiler, which a checks
 // module written in Go is a package module of.

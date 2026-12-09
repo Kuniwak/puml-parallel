@@ -57,7 +57,8 @@ func (b Builder) evaluatorFiles(in EvaluatorInputs) ([]genFile, error) {
 	if err != nil {
 		return nil, err
 	}
-	return b.assembled(b.Target, defs, module, in.Atoms, in.InputFunctions)
+	files, _, err := b.assembled(b.Target, defs, module, in.Atoms, in.InputFunctions)
+	return files, err
 }
 
 // defsAndModule are the files of the definitions of defs, none for none,

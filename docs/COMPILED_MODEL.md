@@ -1041,13 +1041,10 @@ Implementation order
    removed. Done: the definitions and the atoms call `TypeValues` /
    `type_values`, a name the generator puts in their scope, backed by the
    generated package of types (docs/GO_GLUE.md, TypeValues); the Python
-   glue reads the types of its session. Until step 1.5 of #515 the
-   adapter (`explore.Adapted`) reads no source and says nothing in
-   `Schema.Chosen`; the schema gives the ghosts and `Chosen` alone, the
-   variables and channels with their types coming with the transitions
-   as code. In this repository `emit` writes the module `csdfgo` with
-   its package of types at `types/` and the identity in `identity.go`,
-   not yet the layout `csdfmodel/` above.
+   glue reads the types of its session. The adapter (`explore.Adapted`)
+   reads no source and says nothing in `Schema.Chosen`; its schema gives
+   the ghosts alone. No emitted model reads it from step 1.5 of #515 on,
+   and it is removed by step 1.6, so it is not taught the sources.
 
    The types of a checks module written in Go are built at run time, so
    the compiler builds and runs a program of the module that writes
@@ -1065,9 +1062,22 @@ Implementation order
    values and calling the definitions directly, and `TypeValues` returns
    tuples built by Go calls; no JSON of the checks data or of a value is
    decoded at run time, and neither package holds a variable
-   (docs/GO_GLUE.md, Checks data as code). The checks module stays at
-   `module/` until the layout `csdfmodel/checks` comes with the
-   transitions as code.
+   (docs/GO_GLUE.md, Checks data as code).
+   Step 1.5 of #515 writes the transitions as code, in the layout
+   `csdfmodel/` above (`csdfmodel/checks` the checks data as code, the
+   identity in `csdfmodel/identity.go`), the main still the module's
+   root until the mains per driver: each edge's guard and post, and the
+   start post, a Go function of the values of a step (`emitted.Step`),
+   the received fields of the inputter and the variables a post leaves
+   open of the chooser (`Schema.Chosen`); the runtime csdf/bmc/emitted
+   assembles the parts of `Model` of them and of the checks module, and
+   gives the schema the control states, the variables and the channels
+   with their types. A diagram of a shape not yet written is refused by
+   `compile.ShapeError` (docs/GLUE_COMMANDS.md, Emitted models):
+   promotion, `∃`, `any_value`, the builtins of maps and the terms of
+   maps, records and functions of the environment; `@inputs` and
+   `@apply` are written of the IR of #531, whose `post_mode` they
+   read.
 4. The dump in MessagePack, its size and time measured to confirm it, csdf/bmc/dump, the
    folder's `Save` and `Restore`, `Annex`, `--checkpoint`,
    `--checkpoint-every`, `--resume` and the stop on a signal, against the
