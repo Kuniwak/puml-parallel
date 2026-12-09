@@ -125,7 +125,7 @@ func vendingMachine(t *testing.T) (exe, diagram string) {
 	t.Helper()
 	dir := filepath.Join("..", "..", "..", "examples", "csdfswitch")
 	diagram = filepath.Join(dir, "vending_machine.go.json")
-	in := Inputs{File: filepath.Join(dir, "vending_machine.go.puml"), Defs: filepath.Join(dir, "go", "defs"), Module: filepath.Join(dir, "go", "module")}
+	in := Inputs{Defs: filepath.Join(dir, "go", "defs"), Module: filepath.Join(dir, "go", "module")}
 	var err error
 	if in.Diagram, err = os.ReadFile(diagram); err != nil {
 		t.Fatal(err)
@@ -138,11 +138,11 @@ func vendingMachine(t *testing.T) (exe, diagram string) {
 
 // builtExample is the executable of the example of testdata/name, written
 // in its file source, and its diagram.
-func builtExample(t *testing.T, name, source string) (exe, diagram string) {
+func builtExample(t *testing.T, name string) (exe, diagram string) {
 	t.Helper()
 	dir := filepath.Join("testdata", name)
 	diagram = filepath.Join(dir, "diagram.json")
-	in := Inputs{File: filepath.Join(dir, source), Defs: filepath.Join(dir, "defs"), Module: filepath.Join(dir, "module")}
+	in := Inputs{Defs: filepath.Join(dir, "defs"), Module: filepath.Join(dir, "module")}
 	var err error
 	if in.Diagram, err = os.ReadFile(diagram); err != nil {
 		t.Fatal(err)
@@ -166,13 +166,13 @@ func TestTheExecutableFindsWhatCsdfbmcFindsOfTheExamplesInPython(t *testing.T) {
 	}{
 		"printer_retry": {func(t *testing.T) (string, string) { return exampleExecutable(t), exampleDiagram },
 			"examples/csdfirbmc/printer_retry_formal.json", "examples/csdfirbmc/printer_retry_formal_checks.py", nil},
-		"lanes": {func(t *testing.T) (string, string) { return builtExample(t, "lanes", "LANES.puml") },
+		"lanes": {func(t *testing.T) (string, string) { return builtExample(t, "lanes") },
 			"csdf/bmc/explore/testdata/LANES.json", "csdf/bmc/explore/testdata/lanes/lanes_checks.py", nil},
-		"prios": {func(t *testing.T) (string, string) { return builtExample(t, "prios", "PRIOS.puml") },
+		"prios": {func(t *testing.T) (string, string) { return builtExample(t, "prios") },
 			"csdf/bmc/explore/testdata/PRIOS.json", "csdf/bmc/explore/testdata/prios/prios_checks.py", nil},
-		"promoted": {func(t *testing.T) (string, string) { return builtExample(t, "promoted", "INPUTS.puml") },
+		"promoted": {func(t *testing.T) (string, string) { return builtExample(t, "promoted") },
 			"csdf/bmc/explore/testdata/INPUTS.json", "csdf/bmc/explore/testdata/inputs/checks.py", nil},
-		"candidates": {func(t *testing.T) (string, string) { return builtExample(t, "candidates", "CANDIDATES.puml") },
+		"candidates": {func(t *testing.T) (string, string) { return builtExample(t, "candidates") },
 			"csdf/bmc/explore/testdata/CANDIDATES.json", "csdf/bmc/explore/testdata/candidates/checks.py", nil},
 		"vending_machine": {vendingMachine,
 			// Its ghosts grow without end: the bound cuts the walk where
@@ -322,7 +322,7 @@ func TestSymmetryFindsWhatTheUnreducedWalkFindsOfACountADefinitionComputes(t *te
 	if err != nil {
 		t.Fatal(err)
 	}
-	exe, err := builder(t, filepath.Join(cacheRoot, "spare")).Build(t.Context(), Inputs{Diagram: data, File: diagram,
+	exe, err := builder(t, filepath.Join(cacheRoot, "spare")).Build(t.Context(), Inputs{Diagram: data,
 		Defs: filepath.Join(spareDir, "defs"), Module: filepath.Join(spareDir, "module")})
 	if err != nil {
 		t.Fatal(err)

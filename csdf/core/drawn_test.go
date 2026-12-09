@@ -105,22 +105,22 @@ func TestPositionsOfReadsWhatPositionDocsOfWrites(t *testing.T) {
 	}
 }
 
-func TestOwnFileIsWhereTheStartEdgeWasDrawn(t *testing.T) {
+func TestFirstIsThePositionAnEdgeWasFirstDrawnAt(t *testing.T) {
 	tests := map[string]struct {
-		d    *core.Diagram
-		want string
+		drawn []core.Position
+		want  core.Position
 	}{
-		"drawn":         {d: &core.Diagram{InitDrawn: twoFiles[:1]}, want: "a.puml"},
-		"drawn nowhere": {d: &core.Diagram{}, want: ""},
+		"none": {drawn: nil, want: core.Position{}},
+		"two":  {drawn: twoFiles, want: twoFiles[0]},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			got := tt.d.OwnFile()
+			got := core.First(tt.drawn)
 
 			// Assert
 			if got != tt.want {
-				t.Errorf("got %q, want %q", got, tt.want)
+				t.Errorf("got %v, want %v", got, tt.want)
 			}
 		})
 	}

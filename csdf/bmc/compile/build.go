@@ -58,15 +58,14 @@ var (
 )
 
 // Inputs are what an executable is built of: the diagram, as
-// csdfpromote -format json prints it; File, where it is written, which a
-// compile error of an atom names; the directory of the definitions
+// csdfpromote -format json prints it, which says where each atom was drawn,
+// as a compile error of an atom names it; the directory of the definitions
 // (package defs); and Module, the directory of the checks module (package
 // module) or the file of the checks data (docs/GLUE_COMMANDS.md, Checks
 // data and checks code), each function it names a function of the
 // definitions.
 type Inputs struct {
 	Diagram []byte
-	File    string
 	Defs    string
 	Module  string
 }
@@ -241,10 +240,6 @@ func (b Builder) sources() ([]genFile, error) {
 // written of the checks data (checksDataModule), the atoms but those its
 // environment declares (EnvironmentOf), and main.go.
 func (b Builder) generated(ctx context.Context, in Inputs) ([]genFile, error) {
-	file, err := filepath.Abs(in.File)
-	if err != nil {
-		return nil, err
-	}
 	defs, err := packageFiles(in.Defs, "defs", b.importable)
 	if err != nil {
 		return nil, err
@@ -253,11 +248,11 @@ func (b Builder) generated(ctx context.Context, in Inputs) ([]genFile, error) {
 	if err != nil {
 		return nil, err
 	}
-	atoms, err := AtomsOf(in.Diagram, file)
+	atoms, err := AtomsOf(in.Diagram)
 	if err != nil {
 		return nil, err
 	}
-	inputs, err := InputsOf(in.Diagram, file)
+	inputs, err := InputsOf(in.Diagram)
 	if err != nil {
 		return nil, err
 	}

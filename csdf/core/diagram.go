@@ -119,14 +119,13 @@ func DrawnNote(drawn []Position) string {
 	return " (" + Where(drawn) + ")"
 }
 
-// OwnFile is the file d was read from, as its start edge was drawn there:
-// "" for a diagram whose start edge was drawn nowhere, as a promotion's.
-// A position in it is on a line of d's own source.
-func (d *Diagram) OwnFile() string {
-	if len(d.InitDrawn) == 0 {
-		return ""
+// First is the position an edge was first drawn at, the one a single
+// place names: the zero Position for one drawn nowhere.
+func First(drawn []Position) Position {
+	if len(drawn) == 0 {
+		return Position{}
 	}
-	return d.InitDrawn[0].File
+	return drawn[0]
 }
 
 // DrawnAt are the positions of what a reader read on line of file: none

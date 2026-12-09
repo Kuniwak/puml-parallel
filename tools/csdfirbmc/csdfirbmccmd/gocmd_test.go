@@ -34,7 +34,7 @@ func TestGoCompilesTheGoGlueAndWalksWithIt(t *testing.T) {
 	gluetest.RequireGo(t)
 	ex := "../../../examples/csdfirbmc/printer_retry_go/"
 	status, spy := cli.RunSpied(t.Context(), command(), buildEnv(t), "",
-		"go", "-source", ex+"printer_retry_go.puml", ex+"printer_retry_go.json", ex+"defs", ex+"checks.json", "--max-states", "100000")
+		"go", ex+"printer_retry_go.json", ex+"defs", ex+"checks.json", "--max-states", "100000")
 	if status != 1 {
 		t.Fatalf("status = %d, want 1 (a deadlock found)\nstderr: %s", status, spy.Stderr.String())
 	}
@@ -47,7 +47,7 @@ func TestGoWalksADiagramWrittenWithMarkersAsItsBuiltins(t *testing.T) {
 	gluetest.RequireGo(t)
 	ex := "../../../examples/csdfirbmc/printer_retry_go/"
 	status, spy := cli.RunSpied(t.Context(), command(), buildEnv(t), "",
-		"go", "-source", ex+"printer_retry_go.puml", ex+"printer_retry_go.json", ex+"defs", ex+"checks.json", "--max-states", "100000")
+		"go", ex+"printer_retry_go.json", ex+"defs", ex+"checks.json", "--max-states", "100000")
 	if status != 1 {
 		t.Fatalf("status = %d, want 1 (a deadlock found)\nstderr: %s", status, spy.Stderr.String())
 	}
@@ -69,7 +69,7 @@ func TestGoNextAnswersWhatTheClausesAdmitAtAValuePrompt(t *testing.T) {
 	gluetest.RequireGo(t)
 	ex := "../../../examples/csdfirbmc/printer_retry_go/"
 	status, spy := cli.RunSpied(t.Context(), command(), buildEnv(t), "",
-		"go", "-source", ex+"printer_retry_go.puml", "next", ex+"printer_retry_go.json", ex+"defs", ex+"checks.json", "--initial")
+		"go", "next", ex+"printer_retry_go.json", ex+"defs", ex+"checks.json", "--initial")
 	if status != 0 {
 		t.Fatalf("status = %d, want 0\nstderr: %s", status, spy.Stderr.String())
 	}
@@ -127,7 +127,7 @@ func TestGoRefusesAnInputFunctionOfTwoNumbersOfInputsBeforeBuilding(t *testing.T
 	}
 
 	// Execute
-	status, spy := cli.RunSpied(t.Context(), command(), map[string]string{"CSDFBMC_CACHE": t.TempDir()}, "", "go", "-source", "d.puml", path, "defs", "module")
+	status, spy := cli.RunSpied(t.Context(), command(), map[string]string{"CSDFBMC_CACHE": t.TempDir()}, "", "go", path, "defs", "module")
 
 	// Assert
 	want := "d.puml:8: the input function Jobs is given 2 inputs, and 1 at d.puml:7; a Go function takes one number of arguments"

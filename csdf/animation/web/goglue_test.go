@@ -34,7 +34,7 @@ func TestGoGlueOfIsTheWebAssemblyTheBuilderBuildsGzippedWithItsGlue(t *testing.T
 	if err != nil {
 		t.Fatal(err)
 	}
-	in := compile.Inputs{Diagram: diagram, File: filepath.Join(example, "printer_retry_go.puml"), Defs: filepath.Join(example, "defs"), Module: filepath.Join(example, "checks.json")}
+	in := compile.Inputs{Diagram: diagram, Defs: filepath.Join(example, "defs"), Module: filepath.Join(example, "checks.json")}
 	checker := bmc.Checker{GoModule: in.Module}
 
 	// Execute
@@ -68,7 +68,7 @@ func TestBuildGoGlueBuildsInTheEnvironmentItIsGiven(t *testing.T) {
 	o := GoGlueFiles{Defs: filepath.Join(example, "defs"), Module: filepath.Join(example, "checks.json"), Go: goCmd, Cache: t.TempDir()}
 
 	// Execute
-	_, err = BuildGoGlue(t.Context(), o, bmc.Checker{GoModule: o.Module}, d, "printer_retry_go.puml", cli.NewEnvFunc(nil), []string{"MARK=given"})
+	_, err = BuildGoGlue(t.Context(), o, bmc.Checker{GoModule: o.Module}, d, cli.NewEnvFunc(nil), []string{"MARK=given"})
 
 	// Assert
 	mark, readErr := recorded()

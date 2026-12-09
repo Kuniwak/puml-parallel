@@ -113,13 +113,12 @@ func ran(t *testing.T, dir, exe string, args ...string) string {
 	return string(out)
 }
 
-// nativeBuilt is the executable csdfirbmc go builds of diagram, written
-// at file, with c's DEFS and checks data.
-func nativeBuilt(t *testing.T, goCmd string, c testCase, diagram []byte, file string) string {
+// nativeBuilt is the executable csdfirbmc go builds of diagram, with c's DEFS and checks data.
+func nativeBuilt(t *testing.T, goCmd string, c testCase, diagram []byte) string {
 	t.Helper()
 	b := compile.Builder{Go: goCmd, Cache: t.TempDir(), Sources: pumlparallel.CheckerSources, ModulePath: pumlparallel.ModulePath,
 		Environ: os.Environ(), Target: compile.Native}
-	exe, err := b.Build(t.Context(), compile.Inputs{Diagram: diagram, File: file, Defs: filepath.Join(c.dir, "go"), Module: filepath.Join(c.dir, "checks.json")})
+	exe, err := b.Build(t.Context(), compile.Inputs{Diagram: diagram, Defs: filepath.Join(c.dir, "go"), Module: filepath.Join(c.dir, "checks.json")})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -131,7 +130,7 @@ func TestTheReportsExpectedAreCsdfirbmcGos(t *testing.T) {
 	for _, c := range cases(t) {
 		t.Run(c.name, func(t *testing.T) {
 			// Setup
-			exe := nativeBuilt(t, goCmd, c, c.diagram, filepath.Join(c.dir, "diagram.json"))
+			exe := nativeBuilt(t, goCmd, c, c.diagram)
 
 			// Execute
 			got := ran(t, ".", exe, append([]string{filepath.Join(c.dir, "diagram.json"), "--json"}, c.args...)...)
@@ -162,7 +161,7 @@ func ofConstructs(t *testing.T) map[string]struct {
 		if err != nil {
 			t.Fatal(err)
 		}
-		atoms, err := compile.AtomsOf(c.diagram, filepath.Join(c.dir, "diagram.json"))
+		atoms, err := compile.AtomsOf(c.diagram)
 		if err != nil {
 			t.Fatal(err)
 		}
