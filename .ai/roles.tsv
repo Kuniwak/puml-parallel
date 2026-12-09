@@ -24,6 +24,8 @@ csdf/bmc/cliflag	parsing of csdfirbmc's command-line flags shared by the Go comm
 csdf/bmc/compile	Go build targets of the glue: native checker, evaluator, emitted model
 csdf/bmc/conformance	conformance suite (models with expected reports) of the emitted-model drivers
 csdf/bmc/csdfbuiltin	marker package whose functions the Go glue's markers call
+csdf/bmc/driver/bmc	the bounded model checker as a library function of a compiled model
+csdf/bmc/driver/witness	the witness search as a library function of a compiled model
 csdf/bmc/explore	in-process breadth-first walk of a diagram's reachable states, asking a side process about atoms
 csdf/bmc/glueconformance	glue conformance runner comparing answers to a request file
 csdf/bmc/gluetest	reference and fake glues for tests
@@ -78,12 +80,13 @@ csdf/lts	finite labelled transition systems with the CSP operators on them
 csdf/ltsrefine	comparison of finite labelled transition systems in the CSP traces model or the stable-failures model
 csdf/obligation	proof obligations of a clause-formula diagram as csdf/logic formulas
 csdf/obligationir	prover-neutral proof-obligation IR
-csdf/obligationir/irname	symbol naming the obligation IR backends share
 csdf/obligationir/irjson	ir-json backend: the canonical JSON encoding of the obligation IR
+csdf/obligationir/irname	symbol naming the obligation IR backends share
 csdf/obligationir/isabelle	Isabelle backend writing the obligation IR as a theory
 csdf/obligationir/lean	Lean backend writing the obligation IR as a Lean file
 csdf/obligationir/provercheck	tests running generated obligations through the provers themselves
 csdf/obligationir/target	dispatch of the obligation IR to a prover backend by target name
+csdf/outdir	writes the files of a tool's -o directory
 csdf/proverenv	which provers a test environment requires
 csdf/pumlline	shapes a global diagram writes inside the text of a PlantUML element
 csdf/quoted	writes names as Go string literals
@@ -144,9 +147,9 @@ tools/csdfglue-en	main of csdfglue-en, wiring the shared command package (tools/
 tools/csdfglue-go	main of csdfglue-go, wiring its command package to the process
 tools/csdfglue-go/csdfgluegocmd	command csdfglue-go: runs the Go glue over the evaluator protocol
 tools/csdfglue-isabelle	main of csdfglue-isabelle, wiring the shared command package (tools/isabellegluecmd)
+tools/csdfglue-isabelle-noprover	main of csdfglue-isabelle-noprover, wiring its command package (tools/provergluecmd)
 tools/csdfglue-ja	main of csdfglue-ja, wiring the shared command package (tools/nlgluecmd)
 tools/csdfglue-lean	main of csdfglue-lean, wiring the shared command package (tools/leangluecmd)
-tools/csdfglue-isabelle-noprover	main of csdfglue-isabelle-noprover, wiring its command package (tools/provergluecmd)
 tools/csdfglue-lean-noprover	main of csdfglue-lean-noprover, wiring its command package (tools/provergluecmd)
 tools/csdfglue-python	main of csdfglue-python, wiring the shared command package (tools/gluecmd)
 tools/csdfhelp	main of csdfhelp, wiring its command package to the process
@@ -211,6 +214,7 @@ tools/lifttest	tests that a tool lifts the markers of the diagrams it reads
 tools/nlgluecmd	commands csdfglue-ja/csdfglue-en
 tools/obligationirc	main of obligationirc, wiring its command package to the process
 tools/obligationirc/obligationirccmd	command obligationirc: compiles the obligation IR JSON to a prover target
+tools/obligationtest	runs an obligation tool in a test, with the glues it is given
 tools/pageload	loader of the pages' engine/scripts, guiding the user when they cannot be built
 tools/pageopts	options a page tool draws its diagrams and builds its page by: the PlantUML command it runs, the tsc, the engine
 tools/pageprose	reader of a page's prose diagram versions through their glues
