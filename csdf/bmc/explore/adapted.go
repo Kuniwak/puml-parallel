@@ -32,9 +32,13 @@ type Adapted struct {
 var _ model.Model = (*Adapted)(nil)
 
 // Symmetric gives what symmetry reduction asks of the glue's language,
-// read when a driver first asks it (Adapted.Symmetric); nil of a model
-// whose glue answers none.
+// read when a driver first asks it (Adapted.Symmetric); nil answers of a
+// glue that answers none (NoSymmetry).
 type Symmetric func() (*Symmetry, error)
+
+// NoSymmetry is the Symmetric of a glue answering nothing of symmetry:
+// its model renames nothing.
+func NoSymmetry() (*Symmetry, error) { return nil, nil }
 
 // Adapt is the model of m, each side sides gives answering the atoms and
 // the checks module, which gave checks, and env the functions of the
@@ -60,12 +64,12 @@ func Adapt(m *Model, checks glue.Checks, sides func() Side, env map[string]bool,
 // Options.Symmetry stores a state by; nil when the glue answers nothing
 // of symmetry, and the walk's refusal of the declaration of SYMMETRIC.
 func (a *Adapted) Symmetric() (model.Representative, error) {
-	if a.symmetry == nil {
-		return nil, nil
-	}
 	answers, err := a.symmetry()
 	if err != nil {
 		return nil, fmt.Errorf("explore.Adapted.Symmetric: %w", err)
+	}
+	if answers == nil {
+		return nil, nil
 	}
 	sy, err := with(a, func(w *walk) (*symmetry, error) {
 		return newSymmetry(a.m, a.checks, w.side, *answers, w.types, w.env)

@@ -194,7 +194,7 @@ func TestAdaptedSymmetricRenamesNothingOrRefusesTheDeclaration(t *testing.T) {
 		symmetry func() (*Symmetry, error)
 		wantErr  string
 	}{
-		"no glue answering symmetry": {checks: memberChecks(true)},
+		"no glue answering symmetry": {checks: memberChecks(true), symmetry: NoSymmetry},
 		"no SYMMETRIC": {checks: memberChecks(false), symmetry: func() (*Symmetry, error) { return &symmetric, nil },
 			wantErr: "--symmetry needs the checks module to declare SYMMETRIC, the types whose values may be renamed"},
 	}

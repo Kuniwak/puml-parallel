@@ -165,3 +165,31 @@ func TestTraverseRefusesAStateItsKeyRefuses(t *testing.T) {
 		t.Errorf("Traverse() error = %v, want no key of d", err)
 	}
 }
+
+func TestByRepresentativeTellsAStateByItsRepresentative(t *testing.T) {
+	tests := map[string]struct {
+		representative model.Representative
+		want           value.State
+		wantErr        string
+	}{
+		"its representative": {representative: func(model.State) (model.State, error) { return state("b"), nil }, want: state("b").Key()},
+		"a refusal":          {representative: func(model.State) (model.State, error) { return model.State{}, fmt.Errorf("no") }, wantErr: "no"},
+	}
+	for name, tc := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			got, err := ByRepresentative(tc.representative)(state("c"))
+
+			// Verify
+			if tc.wantErr != "" {
+				if err == nil || err.Error() != tc.wantErr {
+					t.Errorf("error = %v, want %q", err, tc.wantErr)
+				}
+				return
+			}
+			if err != nil || !got.Equal(tc.want) {
+				t.Errorf("= %v, %v; want %v", got, err, tc.want)
+			}
+		})
+	}
+}

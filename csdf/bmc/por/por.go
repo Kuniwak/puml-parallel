@@ -78,9 +78,20 @@ func Ample(independent core.Independence, edges []model.Edge) (bfs.Reduce[model.
 			if len(g.Transitions) == len(ts) {
 				break
 			}
-			closes, err := closesACycle(s, g.Transitions, met)
-			if err != nil {
-				return nil, err
+			// The cycle proviso: no group of which one transition leads
+			// back to s or to a state met so far.
+			closes := false
+			for _, t := range g.Transitions {
+				if closes = t.Next.Key().Equal(s.Key()); closes {
+					break
+				}
+				var err error
+				if closes, err = met(t.Next); err != nil {
+					return nil, err
+				}
+				if closes {
+					break
+				}
 			}
 			if !closes {
 				return g.Transitions, nil
@@ -88,18 +99,4 @@ func Ample(independent core.Independence, edges []model.Edge) (bfs.Reduce[model.
 		}
 		return ts, nil
 	}, nil
-}
-
-// closesACycle says whether one of ts leads back to s or to a state met
-// so far, which the cycle proviso does not take a group of.
-func closesACycle(s model.State, ts []model.Labelled, met func(model.State) (bool, error)) (bool, error) {
-	for _, t := range ts {
-		if t.Next.Key().Equal(s.Key()) {
-			return true, nil
-		}
-		if ok, err := met(t.Next); err != nil || ok {
-			return ok, err
-		}
-	}
-	return false, nil
 }

@@ -60,7 +60,7 @@ func TestTheModelOfAnAnnotatedDiagramGivesItsIndependence(t *testing.T) {
 	}
 
 	// Execute
-	mo, err := AdaptOpen(m, glue.Checks{}, CachedSides(&fakeSide{}), "", nil)
+	mo, err := AdaptOpen(m, glue.Checks{}, CachedSides(&fakeSide{}), "", NoSymmetry)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -13,7 +13,6 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/model"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/por"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/report"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
 )
 
 // Options are the bounded model checker's, with no default: the bound of
@@ -123,11 +122,5 @@ func keyOf(m model.Model, symmetry bool) (bfs.Key, error) {
 	if representative == nil {
 		return nil, ErrNotRenaming
 	}
-	return func(s model.State) (value.State, error) {
-		r, err := representative(s)
-		if err != nil {
-			return nil, err
-		}
-		return r.Key(), nil
-	}, nil
+	return bfs.ByRepresentative(representative), nil
 }

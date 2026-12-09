@@ -30,6 +30,18 @@ type Key func(model.State) (value.State, error)
 // AsItIs tells each state by itself.
 func AsItIs(s model.State) (value.State, error) { return s.Key(), nil }
 
+// ByRepresentative tells each state by the representative of it r gives
+// (model.Labels.Symmetric), refusing a state r refuses.
+func ByRepresentative(r model.Representative) Key {
+	return func(s model.State) (value.State, error) {
+		rep, err := r(s)
+		if err != nil {
+			return nil, err
+		}
+		return rep.Key(), nil
+	}
+}
+
 // newFrontier is a frontier of no state telling states by key, adding at
 // most maxStates by add.
 func newFrontier(maxStates int, key Key) *Frontier {
