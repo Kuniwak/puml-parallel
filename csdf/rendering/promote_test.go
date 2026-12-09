@@ -18,9 +18,9 @@ func TestLiftDiagramReadsANextStateTermWithItsLocalStates(t *testing.T) {
 		text string
 		want clause.Promote
 	}{
-		"a promote": {text: `csdfbuiltin.Promote(Step($n), $n', $n, "a", "b")`,
+		"a promote": {text: `csdfbuiltin.Promote($n', $n, "a", "b", Step($n))`,
 			want: clause.Promote{Op: clause.OpPromote, Body: clause.And{Conjuncts: []clause.Formula{step}}, Map: cs, Key: k, Source: "a", Target: "b"}},
-		"a create": {text: `csdfbuiltin.Create(Step($n), $n', $n, "b")`,
+		"a create": {text: `csdfbuiltin.Create($n', $n, "b", Step($n))`,
 			want: clause.Promote{Op: clause.OpCreate, Body: clause.And{Conjuncts: []clause.Formula{step}}, Map: cs, Key: k, Target: "b"}},
 		"a remove": {text: `csdfbuiltin.Remove($n', $n, "a")`,
 			want: clause.Promote{Op: clause.OpRemove, Map: cs, Key: k, Source: "a"}},
@@ -53,9 +53,9 @@ func TestSpellWithWritesANextStateTermAsItsMarker(t *testing.T) {
 		want string
 	}{
 		"a promote": {term: clause.Promote{Op: clause.OpPromote, Body: body, Map: cs, Key: k, Source: "a", Target: "b", Locals: []string{"n"}},
-			want: `csdfbuiltin.Promote(Step($n), $cs', $k, "a", "b")`},
+			want: `csdfbuiltin.Promote($cs', $k, "a", "b", Step($n))`},
 		"a create": {term: clause.Promote{Op: clause.OpCreate, Body: body, Map: cs, Key: k, Target: "b", Locals: []string{"n"}},
-			want: `csdfbuiltin.Create(Step($n), $cs', $k, "b")`},
+			want: `csdfbuiltin.Create($cs', $k, "b", Step($n))`},
 		"a remove": {term: clause.Promote{Op: clause.OpRemove, Map: cs, Key: k, Source: "a"},
 			want: `csdfbuiltin.Remove($cs', $k, "a")`},
 	}

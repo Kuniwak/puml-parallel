@@ -112,12 +112,12 @@ func Inputs(function string, in, fields NameList) bool { return byTheTools("Inpu
 func PromoteInputs(body bool, m, key *value.Value) bool { return byTheTools("PromoteInputs") }
 
 // Promote is evaluated by the tools: it panics.
-func Promote(body bool, m, key *value.Value, source, target string) bool {
+func Promote(m, key *value.Value, source, target string, body bool) bool {
 	return byTheTools("Promote")
 }
 
 // Create is evaluated by the tools: it panics.
-func Create(body bool, m, key *value.Value, target string) bool { return byTheTools("Create") }
+func Create(m, key *value.Value, target string, body bool) bool { return byTheTools("Create") }
 
 // Remove is evaluated by the tools: it panics.
 func Remove(m, key *value.Value, source string) bool { return byTheTools("Remove") }

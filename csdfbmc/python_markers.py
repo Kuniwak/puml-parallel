@@ -12,7 +12,7 @@ its arguments in the order of the construct.
 | exists | csdfbuiltin.exists("TYPE", ?bound, FORM) |
 | inputs | csdfbuiltin.inputs("FUNCTION", ($in, ...), ($field, ...)) |
 | promote_inputs | csdfbuiltin.promote_inputs(FORM, T map, T key) |
-| promote, create | csdfbuiltin.promote(FORM, T map, T key, source, target), .create(FORM, T map, T key, target) |
+| promote, create | csdfbuiltin.promote(T map, T key, source, target, FORM), .create(T map, T key, target, FORM) |
 | remove | csdfbuiltin.remove(T map, T key, source) |
 | join | csdfbuiltin.join(FORM, FORM) |
 | hide | csdfbuiltin.hide(FORM, $field) |

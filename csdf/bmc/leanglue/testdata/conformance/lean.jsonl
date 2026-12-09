@@ -43,8 +43,8 @@
 {"op": "render", "form": {"exists": {"type": "Nat", "bound": 1, "body": {"atom": {"text": ["Gt(", ", ", ")"], "holes": [1, 0], "primed": [false, false]}}}}, "role": "guard", "primed": [false, false]}
 {"op": "render", "form": {"inputs": {"function": "Jobs", "in": [0], "fields": [1]}}, "role": "guard", "primed": [false, false]}
 {"op": "render", "form": {"promote_inputs": {"body": {"eq": [{"arg": 0}, {"arg": 1}]}, "map": {"arg": 2}, "key": {"arg": 3}}}, "role": "guard", "primed": [true, false, false, false]}
-{"op": "render", "form": {"promote": {"body": {"eq": [{"arg": 0}, {"arg": 1}]}, "map": {"arg": 2}, "key": {"arg": 3}, "source": "a", "target": "b"}}, "role": "guard", "primed": [true, false, false, false]}
-{"op": "render", "form": {"create": {"body": {"eq": [{"arg": 0}, {"arg": 1}]}, "map": {"arg": 2}, "key": {"arg": 3}, "target": "b"}}, "role": "guard", "primed": [true, false, false, false]}
+{"op": "render", "form": {"promote": {"map": {"arg": 2}, "key": {"arg": 3}, "source": "a", "target": "b", "body": {"eq": [{"arg": 0}, {"arg": 1}]}}}, "role": "guard", "primed": [true, false, false, false]}
+{"op": "render", "form": {"create": {"map": {"arg": 2}, "key": {"arg": 3}, "target": "b", "body": {"eq": [{"arg": 0}, {"arg": 1}]}}}, "role": "guard", "primed": [true, false, false, false]}
 {"op": "render", "form": {"remove": {"map": {"arg": 0}, "key": {"arg": 1}, "source": "a"}}, "role": "guard", "primed": [false, false]}
 {"op": "render", "form": {"join": [{"eq": [{"arg": 0}, {"arg": 1}]}, {"empty": [{"arg": 2}]}]}, "role": "guard", "primed": [true, false, true]}
 {"op": "render", "form": {"hide": {"body": {"eq": [{"arg": 0}, {"arg": 1}]}, "field": 1}}, "role": "guard", "primed": [true, false]}

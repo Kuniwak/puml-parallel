@@ -22,8 +22,8 @@
 {"atom": {"text": ["csdf_exists ''Nat'' ", " (Gt(", ", ", "))"], "holes": [1, 1, 0], "primed": [false, false]}}
 {"atom": {"text": ["csdf_inputs ''Jobs'' [", "] [", "]"], "holes": [0, 1], "primed": [false, false]}}
 {"atom": {"text": ["csdf_promote_inputs (csdf_eq ", " ", ") ", " ", ""], "holes": [0, 1, 2, 3], "primed": [true, false, false, false]}}
-{"atom": {"text": ["csdf_promote (csdf_eq ", " ", ") ", " ", " ''a'' ''b''"], "holes": [0, 1, 2, 3], "primed": [true, false, false, false]}}
-{"atom": {"text": ["csdf_create (csdf_eq ", " ", ") ", " ", " ''b''"], "holes": [0, 1, 2, 3], "primed": [true, false, false, false]}}
+{"atom": {"text": ["csdf_promote ", " ", " ''a'' ''b'' (csdf_eq ", " ", ")"], "holes": [2, 3, 0, 1], "primed": [true, false, false, false]}}
+{"atom": {"text": ["csdf_create ", " ", " ''b'' (csdf_eq ", " ", ")"], "holes": [2, 3, 0, 1], "primed": [true, false, false, false]}}
 {"atom": {"text": ["csdf_remove ", " ", " ''a''"], "holes": [0, 1], "primed": [false, false]}}
 {"atom": {"text": ["csdf_join (csdf_eq ", " ", ") (csdf_empty ", ")"], "holes": [0, 1, 2], "primed": [true, false, true]}}
 {"atom": {"text": ["csdf_hide (csdf_eq ", " ", ") ", ""], "holes": [0, 1, 1], "primed": [true, false]}}
