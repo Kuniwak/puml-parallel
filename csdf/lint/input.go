@@ -26,6 +26,9 @@ type Input struct {
 	Diagram  *core.Diagram
 	ParseErr error
 	disables []Disable
+	// diagramFile is the file of the diagram the input is a
+	// representation of, "" for an input of its own file (ReadInputs).
+	diagramFile string
 }
 
 // Disable is a CSDF-LINT-DISABLE line bound to the edge it disables a
@@ -69,6 +72,9 @@ func NewInputFrom(file string, tree *cst.SyntaxTree, lift coreio.Lift) (*Input, 
 type Source struct {
 	File    string
 	Content []byte
+	// diagramFile is the file of the diagram the source is a
+	// representation of, "" for a file of its own.
+	diagramFile string
 }
 
 // InputError is an input NewInput refuses: File names it, and Err says
@@ -95,6 +101,7 @@ func ReadInputs(sources []Source, lift coreio.Lift) ([]*Input, error) {
 		if err != nil {
 			return nil, &InputError{File: src.File, Err: err}
 		}
+		in.diagramFile = src.diagramFile
 		var unlifted *rendering.Error
 		if errors.As(in.ParseErr, &unlifted) {
 			return nil, &rendering.Error{Err: fmt.Errorf("%s: %w", src.File, in.ParseErr)}
@@ -137,7 +144,15 @@ func representationsOf(src Source) []Source {
 		if err != nil {
 			return []Source{src}
 		}
-		out = append(out, Source{File: src.File + "#" + name, Content: []byte(switched)})
+		out = append(out, Source{File: src.File + "#" + name, Content: []byte(switched), diagramFile: src.File})
 	}
 	return out
+}
+
+// of is the file of the diagram of in: diagramFile, else File.
+func (in *Input) of() string {
+	if in.diagramFile != "" {
+		return in.diagramFile
+	}
+	return in.File
 }

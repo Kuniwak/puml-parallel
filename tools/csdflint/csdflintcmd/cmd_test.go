@@ -465,3 +465,20 @@ func TestNewMainFuncLintsEveryRepresentationOfADiagram(t *testing.T) {
 
 	// Teardown: nothing to undo.
 }
+
+// A CSDF-LINT-DISABLE of a diagram declaring representations is unused
+// only when its rule reports nothing on its edge in every representation.
+func TestNewMainFuncReportsADisableUnusedOnlyWhenUnusedInEveryRepresentation(t *testing.T) {
+	// Setup
+	path := filepath.Join("testdata", "representations_disable.puml")
+
+	// Execute
+	exitStatus, spy := run("-evaluator", "python="+pythonGlue(t), path)
+
+	// Assert
+	if exitStatus != 0 || spy.Stdout.String() != "file\tstart_line\tend_line\trule\tseverity\tmessage\n" {
+		t.Errorf("exit %d, findings %q; want 0 and none\n%s", exitStatus, spy.Stdout.String(), spy.Stderr.String())
+	}
+
+	// Teardown: nothing to undo.
+}

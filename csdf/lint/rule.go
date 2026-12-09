@@ -76,16 +76,54 @@ type Pass struct {
 	Input *Input
 }
 
-// RunEach is Run of each pass, the passes in the order given.
+// RunEach is Run of each pass, the passes in the order given. The passes
+// of the representations of one diagram (ReadInputs) share its
+// CSDF-LINT-DISABLE lines: one is unused, reported once of the diagram's
+// file, when its rule ran in a representation and reports nothing on its
+// edge in any (docs/REPRESENTATIONS.md, Other tools).
 func RunEach(passes []Pass) []Finding {
 	var out []Finding
-	for _, p := range passes {
-		findings, all := check(p.Rules, p.Input)
-		findings = append(findings, p.Input.unusedDisables(p.Rules, all)...)
-		sortFindings(findings)
-		out = append(out, findings...)
+	for len(passes) > 0 {
+		n := 1
+		for n < len(passes) && passes[n].Input.of() == passes[0].Input.of() {
+			n++
+		}
+		out = append(out, runDiagram(passes[:n])...)
+		passes = passes[n:]
 	}
 	return out
+}
+
+// runDiagram is RunEach of the passes of one diagram, each pass's findings
+// in source order, the files in the order of the passes and the diagram's
+// own last.
+func runDiagram(passes []Pass) []Finding {
+	var findings, all []Finding
+	var ran []Rule
+	files := make([]string, 0, len(passes)+1)
+	for _, p := range passes {
+		kept, checked := check(p.Rules, p.Input)
+		findings = append(findings, kept...)
+		all = append(all, checked...)
+		ran = append(ran, p.Rules...)
+		files = append(files, p.Input.File)
+	}
+	diagram := passes[0].Input
+	findings = append(findings, diagram.unusedDisables(ran, all)...)
+	files = append(files, diagram.of())
+	slices.SortStableFunc(findings, func(a, b Finding) int {
+		if c := cmp.Compare(slices.Index(files, a.File), slices.Index(files, b.File)); c != 0 {
+			return c
+		}
+		if c := cmp.Compare(a.StartLine, b.StartLine); c != 0 {
+			return c
+		}
+		if c := cmp.Compare(a.RuleID, b.RuleID); c != 0 {
+			return c
+		}
+		return cmp.Compare(a.Message, b.Message)
+	})
+	return findings
 }
 
 // check is the findings of rules on in but those its CSDF-LINT-DISABLE
@@ -100,19 +138,6 @@ func check(rules []Rule, in *Input) (findings, all []Finding) {
 		}
 	}
 	return findings, all
-}
-
-// sortFindings orders findings by line, ties broken by rule and message.
-func sortFindings(findings []Finding) {
-	slices.SortStableFunc(findings, func(a, b Finding) int {
-		if c := cmp.Compare(a.StartLine, b.StartLine); c != 0 {
-			return c
-		}
-		if c := cmp.Compare(a.RuleID, b.RuleID); c != 0 {
-			return c
-		}
-		return cmp.Compare(a.Message, b.Message)
-	})
 }
 
 // RunAll applies the rules to every input and returns their findings, the
@@ -151,7 +176,7 @@ func (in *Input) unusedDisables(rules []Rule, findings []Finding) []Finding {
 		}
 		out = append(out, Finding{
 			Row: lintreport.Row{
-				File: in.File, StartLine: d.Line, EndLine: d.Line, RuleID: UnusedLintDisableID, Severity: SeverityWarn,
+				File: in.of(), StartLine: d.Line, EndLine: d.Line, RuleID: UnusedLintDisableID, Severity: SeverityWarn,
 				Message: fmt.Sprintf("This CSDF-LINT-DISABLE disables `%s` on the edge of line %d, but the rule reports nothing there. Remove the line, or move it before the edge the rule reports.", d.Rule, d.EdgeLine),
 			},
 		})
