@@ -19,7 +19,9 @@ var (
 	independent = map[string]map[string]map[int]string{"open": {"tickets": {0: "id", 1: "id"}}}
 )
 
-func at(n int64) model.State { return model.State{Control: "open", Values: []*value.Value{value.Int(n)}} }
+func at(n int64) model.State {
+	return model.State{Control: "open", Values: []*value.Value{value.Int(n)}}
+}
 
 func step(edge int, field int64, next int64) model.Labelled {
 	return model.Labelled{Transition: model.Transition{Event: edges[edge].Channel, Next: at(next)}, Edge: edge, Values: []*value.Value{value.Int(field)}}

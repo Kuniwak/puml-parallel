@@ -7,6 +7,7 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/bfs"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/check"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/model"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/report"
@@ -38,5 +39,5 @@ func Run(ctx context.Context, m model.Model, o Options) (*report.Result, error) 
 	if err != nil {
 		return nil, err
 	}
-	return check.Explore(ctx, m, o.MaxStates, o.Jobs)
+	return check.Explore(ctx, m, o.MaxStates, o.Jobs, bfs.Every[model.Labelled])
 }
