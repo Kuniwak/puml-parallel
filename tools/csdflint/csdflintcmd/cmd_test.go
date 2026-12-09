@@ -16,16 +16,9 @@ import (
 	"github.com/google/go-cmp/cmp"
 )
 
-// runWithGoGlue runs csdflint on args with csdfglue-go, built, on the
-// PATH (goGlueEnv), the default glue of a file recording go.
-func runWithGoGlue(t *testing.T, args ...string) (int, *cli.ProcInoutSpy) {
-	t.Helper()
-	return cli.RunSpied(t.Context(), command(), gluetest.RequireBuilt(t, goGlueEnv), "", args...)
-}
-
 func TestNewMainFuncWritesOnlyTheHeaderForACleanDiagram(t *testing.T) {
 	// Execute
-	exitStatus, spy := runWithGoGlue(t, filepath.Join("testdata", "clean.puml"))
+	exitStatus, spy := cli.RunSpied(t.Context(), command(), gluetest.RequireBuilt(t, goGlueEnv), "", filepath.Join("testdata", "clean.puml"))
 
 	// Assert
 	if exitStatus != 0 {
@@ -44,7 +37,7 @@ func TestNewMainFuncLeavesATauSelfTransitionToCsdflivelockfree(t *testing.T) {
 	path := filepath.Join("testdata", "selfloop.puml")
 
 	// Execute
-	exitStatus, spy := runWithGoGlue(t, path)
+	exitStatus, spy := cli.RunSpied(t.Context(), command(), gluetest.RequireBuilt(t, goGlueEnv), "", path)
 
 	// Assert: neither a warning nor a hint is a failure.
 	if exitStatus != 0 {
