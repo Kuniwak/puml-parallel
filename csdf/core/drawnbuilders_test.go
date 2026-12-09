@@ -6,14 +6,6 @@ import (
 	"github.com/google/go-cmp/cmp"
 )
 
-func at(file string, lines ...int) []Position {
-	var out []Position
-	for _, l := range lines {
-		out = append(out, Position{File: file, Line: l})
-	}
-	return out
-}
-
 func TestMergedIsLeftBeforeRightFirstSeenWithoutDuplicates(t *testing.T) {
 	tests := map[string]struct {
 		sides [][]Position
@@ -21,10 +13,10 @@ func TestMergedIsLeftBeforeRightFirstSeenWithoutDuplicates(t *testing.T) {
 	}{
 		"none":             {sides: nil, want: nil},
 		"empty sides":      {sides: [][]Position{nil, nil}, want: nil},
-		"left then right":  {sides: [][]Position{at("l.puml", 3), at("r.puml", 5)}, want: append(at("l.puml", 3), at("r.puml", 5)...)},
-		"a duplicate":      {sides: [][]Position{at("a.puml", 3, 4), at("a.puml", 4, 3, 9)}, want: at("a.puml", 3, 4, 9)},
-		"within one side":  {sides: [][]Position{at("a.puml", 7, 7)}, want: at("a.puml", 7)},
-		"one file, others": {sides: [][]Position{at("a.puml", 2), at("b.puml", 2)}, want: append(at("a.puml", 2), at("b.puml", 2)...)},
+		"left then right":  {sides: [][]Position{[]Position{{File: "l.puml", Line: 3}}, []Position{{File: "r.puml", Line: 5}}}, want: []Position{{File: "l.puml", Line: 3}, {File: "r.puml", Line: 5}}},
+		"a duplicate":      {sides: [][]Position{[]Position{{File: "a.puml", Line: 3}, {File: "a.puml", Line: 4}}, []Position{{File: "a.puml", Line: 4}, {File: "a.puml", Line: 3}, {File: "a.puml", Line: 9}}}, want: []Position{{File: "a.puml", Line: 3}, {File: "a.puml", Line: 4}, {File: "a.puml", Line: 9}}},
+		"within one side":  {sides: [][]Position{[]Position{{File: "a.puml", Line: 7}, {File: "a.puml", Line: 7}}}, want: []Position{{File: "a.puml", Line: 7}}},
+		"one file, others": {sides: [][]Position{[]Position{{File: "a.puml", Line: 2}}, []Position{{File: "b.puml", Line: 2}}}, want: []Position{{File: "a.puml", Line: 2}, {File: "b.puml", Line: 2}}},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
@@ -53,35 +45,35 @@ func drawnOf(d *Diagram) map[string][]Position {
 }
 
 func TestTheBuildersWriteWhereEachEdgeWasDrawn(t *testing.T) {
-	left := &Diagram{States: []string{"a", "b"}, Vars: map[string][]string{}, Init: "a", InitDrawn: at("l.puml", 3),
-		Edges: []Edge{{Src: "a", Dst: "b", Event: Event{Channel: "go"}, Drawn: at("l.puml", 4)}, {Src: "a", Dst: "a", Event: Event{Channel: "x"}, Drawn: at("l.puml", 5)}},
-		Ends:  []End{{Src: "b", Drawn: at("l.puml", 6)}}}
-	right := &Diagram{States: []string{"c"}, Vars: map[string][]string{}, Init: "c", InitDrawn: at("r.puml", 2),
-		Edges: []Edge{{Src: "c", Dst: "c", Event: Event{Channel: "go"}, Drawn: at("r.puml", 3)}},
-		Ends:  []End{{Src: "c", Drawn: at("r.puml", 4)}}}
-	besides := &Diagram{States: []string{"s"}, Vars: map[string][]string{}, Init: "s", InitDrawn: at("e.puml", 2),
-		Edges: []Edge{{Src: "s", Dst: "s", Event: Event{Channel: "x"}, Drawn: at("e.puml", 3)}},
-		Ends:  []End{{Src: "s", Drawn: at("e.puml", 4)}}}
+	left := &Diagram{States: []string{"a", "b"}, Vars: map[string][]string{}, Init: "a", InitDrawn: []Position{{File: "l.puml", Line: 3}},
+		Edges: []Edge{{Src: "a", Dst: "b", Event: Event{Channel: "go"}, Drawn: []Position{{File: "l.puml", Line: 4}}}, {Src: "a", Dst: "a", Event: Event{Channel: "x"}, Drawn: []Position{{File: "l.puml", Line: 5}}}},
+		Ends:  []End{{Src: "b", Drawn: []Position{{File: "l.puml", Line: 6}}}}}
+	right := &Diagram{States: []string{"c"}, Vars: map[string][]string{}, Init: "c", InitDrawn: []Position{{File: "r.puml", Line: 2}},
+		Edges: []Edge{{Src: "c", Dst: "c", Event: Event{Channel: "go"}, Drawn: []Position{{File: "r.puml", Line: 3}}}},
+		Ends:  []End{{Src: "c", Drawn: []Position{{File: "r.puml", Line: 4}}}}}
+	besides := &Diagram{States: []string{"s"}, Vars: map[string][]string{}, Init: "s", InitDrawn: []Position{{File: "e.puml", Line: 2}},
+		Edges: []Edge{{Src: "s", Dst: "s", Event: Event{Channel: "x"}, Drawn: []Position{{File: "e.puml", Line: 3}}}},
+		Ends:  []End{{Src: "s", Drawn: []Position{{File: "e.puml", Line: 4}}}}}
 	tests := map[string]struct {
 		build func() (*Diagram, error)
 		want  map[string][]Position
 	}{
 		"a hiding keeps where a hidden edge was drawn": {
 			build: func() (*Diagram, error) { return Hide(left, []string{"x"}) },
-			want:  map[string][]Position{"[*]": at("l.puml", 3), "a --> b : go": at("l.puml", 4), "a --> a : tau": at("l.puml", 5), "b --> [*]": at("l.puml", 6)},
+			want:  map[string][]Position{"[*]": []Position{{File: "l.puml", Line: 3}}, "a --> b : go": []Position{{File: "l.puml", Line: 4}}, "a --> a : tau": []Position{{File: "l.puml", Line: 5}}, "b --> [*]": []Position{{File: "l.puml", Line: 6}}},
 		},
 		"a composition: alone, together, left before right, and its ends": {
 			build: func() (*Diagram, error) { return Compose(left, right, []string{"go"}) },
 			want: map[string][]Position{
-				"[*]":              append(at("l.puml", 3), at("r.puml", 2)...),
-				"a_c --> a_c : x":  at("l.puml", 5),
-				"a_c --> b_c : go": append(at("l.puml", 4), at("r.puml", 3)...),
-				"b_c --> [*]":      append(at("l.puml", 6), at("r.puml", 4)...),
+				"[*]":              []Position{{File: "l.puml", Line: 3}, {File: "r.puml", Line: 2}},
+				"a_c --> a_c : x":  []Position{{File: "l.puml", Line: 5}},
+				"a_c --> b_c : go": []Position{{File: "l.puml", Line: 4}, {File: "r.puml", Line: 3}},
+				"b_c --> [*]":      []Position{{File: "l.puml", Line: 6}, {File: "r.puml", Line: 4}},
 			},
 		},
 		"an end beside other edges: the tau edge and the end of done both where the end edge was drawn": {
 			build: func() (*Diagram, error) { return EndsAlone(besides, "done", "done") },
-			want:  map[string][]Position{"[*]": at("e.puml", 2), "s --> s : x": at("e.puml", 3), "s --> done : tau": at("e.puml", 4), "done --> [*]": at("e.puml", 4)},
+			want:  map[string][]Position{"[*]": []Position{{File: "e.puml", Line: 2}}, "s --> s : x": []Position{{File: "e.puml", Line: 3}}, "s --> done : tau": []Position{{File: "e.puml", Line: 4}}, "done --> [*]": []Position{{File: "e.puml", Line: 4}}},
 		},
 	}
 	for name, tt := range tests {
