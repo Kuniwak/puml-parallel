@@ -55,10 +55,8 @@ type Transition struct {
 // (bfs.Traverse).
 func (t Transition) Follow() (State, bool) { return t.Next, t.Event != Tick }
 
-// Model is the parts of a model: the three of the labelled transition
-// system, its initial states, its transitioner and its inputter, the
-// layout of its states, and the further parts,
-// each of which a model having nothing of answers empty. Each part
+// Model is the parts of a model, in three groups (Core, Checked and
+// Labels), each of which a model having nothing of answers empty. Each part
 // answers a list, its order the order of exploration. Every part is safe
 // for concurrent use: a driver asks them from several goroutines at
 // once, of the states it expands at once, and each answers as it answers
@@ -66,6 +64,16 @@ func (t Transition) Follow() (State, bool) { return t.Next, t.Event != Tick }
 // walk. WithEnvironment is the exception: a driver asks it once, before
 // any other part.
 type Model interface {
+	Core
+	Checked
+	Labels
+}
+
+// Core is the parts of a model that say what the diagram does: the
+// layout of a state, where it starts and the steps out of a state. A user
+// of no checks and no labels, such as a lint of the state space, takes
+// Core.
+type Core interface {
 	// Schema is the layout of a state: the names of its ghosts.
 	Schema() Schema
 	// Initial are the states the diagram starts in.
@@ -73,14 +81,15 @@ type Model interface {
 	// Inputs are the tuples of values of the fields an event on channel
 	// receives at s, in the order of the fields, each once.
 	Inputs(ctx context.Context, s State, channel string) ([][]*value.Value, error)
-
-	// Edges are the edges of the diagram's IR, by index: material for a
-	// driver, not a part of the meaning, which observes events only.
-	Edges() []Edge
 	// LabelledTransitions are the pairs out of s, τ and ✓ among them,
 	// each with the index of its edge, -1 for ✓; an edge receiving fields
 	// gives a pair for each tuple of their values the inputter gives.
 	LabelledTransitions(ctx context.Context, s State) ([]Labelled, error)
+}
+
+// Checked is the parts of a model of its checks data: its invariants,
+// the bound of its sample and its environment.
+type Checked interface {
 	// Broken are the names of the invariants of the checks data broken at
 	// s, in order; none when it gives none.
 	Broken(ctx context.Context, s State) ([]string, error)
@@ -96,6 +105,13 @@ type Model interface {
 	// Needs are what the checks data needs of the environment, which
 	// a driver prepares the model by (Prepare).
 	Needs() Needs
+}
+
+// Labels is the parts of a model a driver reports by: material for a
+// driver, not a part of the meaning, which observes events only.
+type Labels interface {
+	// Edges are the edges of the diagram's IR, by index.
+	Edges() []Edge
 	// Removed are the variables each pass over the model's diagram
 	// removed from it, by the pass's name, which a report says: not in
 	// the model, rather than absent; nil when no pass says so.
@@ -104,7 +120,7 @@ type Model interface {
 
 // Transitions are the pairs of m.LabelledTransitions(s), without their
 // edges: derived, so a model cannot give two answers that disagree.
-func Transitions(ctx context.Context, m Model, s State) ([]Transition, error) {
+func Transitions(ctx context.Context, m Core, s State) ([]Transition, error) {
 	ls, err := m.LabelledTransitions(ctx, s)
 	if err != nil {
 		return nil, err
