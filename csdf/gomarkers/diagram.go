@@ -33,8 +33,9 @@ func (Glue) Render(form forms.Form, _ core.Role, primed []bool) (clause.AtomWire
 
 // Lift is the form Lift reads of the source of atom: the Go glue's markers
 // are spelled alike in every version it reads.
-func (Glue) Lift(atom clause.AtomWire, _ core.Role, _ string) (forms.Form, bool, error) {
-	return Lift(Source(atom.Text, atom.Holes), atom.Primed)
+func (Glue) Lift(atom clause.AtomWire, _ core.Role, _ string) (rendering.LiftAnswer, bool, error) {
+	form, ok, err := Lift(Source(atom.Text, atom.Holes), atom.Primed)
+	return rendering.LiftAnswer{Form: form}, ok, err
 }
 
 // Lifted is diagram, as csdfpromote -format json prints it, with every atom

@@ -47,7 +47,16 @@ func constructFields(name string) [2]string {
 type Glue interface {
 	Language() core.Language
 	Render(form forms.Form, role core.Role, primed []bool) (clause.AtomWire, error)
-	Lift(atom clause.AtomWire, role core.Role, version string) (form forms.Form, ok bool, err error)
+	Lift(atom clause.AtomWire, role core.Role, version string) (lifted LiftAnswer, ok bool, err error)
+}
+
+// LiftAnswer is what a glue lifts of an atom (docs/NO_BUILTIN_SYNTAX.md,
+// Requests): the Form its markers spell, and its Conjuncts, the top-level
+// conjuncts of Form, nested and flattened, each an atom as the glue writes
+// it.
+type LiftAnswer struct {
+	Form      forms.Form
+	Conjuncts []clause.AtomWire
 }
 
 // Index is the index of an argument i, a FORM's INDEX.
@@ -303,7 +312,8 @@ func (l *lifter) atom(a clause.Atom, role core.Role) ([]clause.Formula, bool, er
 	}
 	back.Primed = w.Primed
 	back.Bound = w.Bound
-	again, ok, err := l.glue.Lift(back, role, lang.Version)
+	againLifted, ok, err := l.glue.Lift(back, role, lang.Version)
+	again := againLifted.Form
 	if err != nil {
 		return nil, false, fmt.Errorf("the atom %s: the %s glue cannot lift its own rendering %q: %w", shown, lang.Name, shownAtom(back), err)
 	}
@@ -337,17 +347,19 @@ const dollarBinders = "1"
 func (l *lifter) lift(w clause.AtomWire, terms []clause.Term, role core.Role) (clause.AtomWire, []clause.Term, forms.Form, bool, error) {
 	cw, cterms := clause.CutBoundHoles(w, terms, clause.EveryName)
 	if len(cterms) == len(terms) || l.version == dollarBinders {
-		form, ok, err := l.glue.Lift(w, role, l.version)
-		return w, terms, form, ok, err
+		lifted, ok, err := l.glue.Lift(w, role, l.version)
+		return w, terms, lifted.Form, ok, err
 	}
-	form, ok, err := l.glue.Lift(cw, role, l.version)
+	lifted, ok, err := l.glue.Lift(cw, role, l.version)
+	form := lifted.Form
 	if err != nil || !ok {
 		return w, terms, form, ok, err
 	}
 	bound := map[string]bool{}
 	boundNames(form, cterms, bound)
 	cw, cterms = clause.CutBoundHoles(w, terms, func(name string) bool { return bound[name] })
-	form, ok, err = l.glue.Lift(cw, role, l.version)
+	lifted, ok, err = l.glue.Lift(cw, role, l.version)
+	form = lifted.Form
 	if err != nil || !ok {
 		return cw, cterms, form, ok, err
 	}

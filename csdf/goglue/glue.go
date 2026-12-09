@@ -167,7 +167,8 @@ func (g *Glue) answer(line []byte) ([]byte, error) {
 		}
 		return json.Marshal(map[string]any{"atom": atom})
 	case "lift":
-		form, ok, err := gomarkers.Glue{}.Lift(r.Atom, r.Role, r.Markers)
+		lifted, ok, err := gomarkers.Glue{}.Lift(r.Atom, r.Role, r.Markers)
+		form := lifted.Form
 		if err != nil {
 			return nil, err
 		}
