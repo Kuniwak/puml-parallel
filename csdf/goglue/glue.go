@@ -14,6 +14,8 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/internal/pyprotocol"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/internal/pyvalue"
 	"io"
 	"slices"
 
@@ -314,10 +316,15 @@ func emitted(emit Emit, defs []string, diagram, checks json.RawMessage) ([]byte,
 }
 
 // lintAnswer is the answer of lint or lint_function whose reason why the
-// atom is refused is why, empty when it is not.
+// atom is refused is why, empty when it is not (pyprotocol.LintAnswer).
 func lintAnswer(why string) ([]byte, error) {
-	if why == "" {
-		return []byte(`{"ok":true}`), nil
+	var reason *string
+	if why != "" {
+		reason = &why
 	}
-	return json.Marshal(map[string]any{"ok": false, "why": why})
+	var out bytes.Buffer
+	if err := json.Compact(&out, []byte(pyvalue.Dumps(pyprotocol.LintAnswer(reason)))); err != nil {
+		return nil, err
+	}
+	return out.Bytes(), nil
 }
