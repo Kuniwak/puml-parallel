@@ -7,8 +7,10 @@ import (
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
 	"github.com/Kuniwak/puml-parallel/v14/internal/pythontest"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
+	"github.com/Kuniwak/puml-parallel/v14/tools/gluetest"
 	"github.com/Kuniwak/puml-parallel/v14/tools/pipetest"
 	"github.com/Kuniwak/puml-parallel/v14/version"
 )
@@ -142,5 +144,23 @@ func TestShapesTakesTheTypesOfAChecksModule(t *testing.T) {
 	}
 	if out := spy.Stdout.String(); !strings.Contains(out, `"values"`) {
 		t.Errorf("shapes printed %q", out)
+	}
+}
+
+func TestAnInputFunctionReadingTheViewsOfInstancesIsAnsweredThroughCsdfglueGo(t *testing.T) {
+	// Setup
+	pythontest.Require(t)
+	goGlue := gluetest.Built(t, "csdfglue-go")
+	dir := "../../../csdf/bmc/conformance/testdata/candidates"
+	env := map[string]string{"CSDFBMC_CACHE": t.TempDir()}
+
+	// Execute
+	status, spy := cli.RunSpied(t.Context(), command(), env, "",
+		filepath.Join(dir, "diagram.json"), filepath.Join(dir, "checks.json"),
+		"--evaluator", "go="+glue.ShellQuote(goGlue)+" "+glue.ShellQuote(filepath.Join(dir, "go", "defs.go")), "--json")
+
+	// Assert
+	if status != 0 || !strings.Contains(spy.Stdout.String(), `"states": 816`) {
+		t.Errorf("status = %d, want 0 and 816 states (#519)\nstdout: %s\nstderr: %s", status, spy.Stdout.String(), spy.Stderr.String())
 	}
 }
