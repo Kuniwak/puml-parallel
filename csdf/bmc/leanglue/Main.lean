@@ -12,16 +12,15 @@ def strerror : IO.Error → String
   | .otherError _ m => m
   | e => toString e
 
-/-- The environment of a session reading DEFS, which lint parses atoms in
-and lift cuts them in: built at the first atom it is asked of, so that a
+/-- build, built once: at the first atom it is asked for, so that a
 session asking none starts at once. -/
-def mkEnvironment (defs path : String) : IO (IO Lean.Environment) := do
+def once (build : IO Lean.Environment) : IO (IO Lean.Environment) := do
   let cache ← IO.mkRef (none : Option (Except IO.Error Lean.Environment))
   return do
     let built ← match ← cache.get with
       | some built => pure built
       | none =>
-        let built ← (Lint.environment defs path).toBaseIO
+        let built ← build.toBaseIO
         cache.set (some built)
         pure built
     IO.ofExcept built
@@ -70,11 +69,14 @@ unsafe def main (args : List String) : IO UInt32 := do
         stderr.putStrLn s!"csdfglue-lean: cannot read the DEFS {p}: {strerror e}"
         return 2
   Lean.enableInitializersExecution
-  let env ← mkEnvironment ((defs.head?.map (·.2)).getD "") path
-  let lint : Protocol.Lint := fun pieces holes => return Lint.check (← env) pieces holes
+  -- lint parses an atom under the notation of DEFS; lift cuts it in Init
+  -- alone, so that it reads a diagram whatever DEFS holds.
+  let initEnv ← once Lint.initEnvironment
+  let defsEnv ← once do Lint.environment (← initEnv) ((defs.head?.map (·.2)).getD "") path
+  let lint : Protocol.Lint := fun pieces holes => return Lint.check (← defsEnv) pieces holes
   let stdin ← IO.getStdin
   let stdout ← IO.getStdout
-  let mut session : Protocol.Session := { defs, lint, scan := return Lexer.scan (← env) }
+  let mut session : Protocol.Session := { defs, lint, scan := return Lexer.scan (← initEnv) }
   repeat
     let line ← stdin.getLine
     if line.isEmpty then break

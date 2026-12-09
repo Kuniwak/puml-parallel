@@ -60,16 +60,25 @@ func TestTheLeanGlueLiftsEveryAtomAsTheLiftAnswersSay(t *testing.T) {
 	glueconformance.AssertSameLines(t, requests, glueconformance.ErrorsOnly(got), glueconformance.ErrorsOnly(withLint(glueconformance.Read(t, filepath.Join(liftData, "lift.answers")))))
 }
 
-func TestTheLeanGlueLiftsAnAtomAsLeansLexerReadsIt(t *testing.T) {
+func TestTheLeanGlueLiftsAnAtomAsLeansLexerReadsItWhateverDEFSHolds(t *testing.T) {
 	// The spellings Lean reads otherwise than csdfglue-lean-noprover: its
-	// own answers, written with -update.
+	// own answers, written with -update. lift cuts an atom in Init alone,
+	// so a DEFS that does not parse changes none of them.
+	glue := leangluetest.Glue(t)
 	requests := filepath.Join(liftData, "lexer.jsonl")
+	tests := map[string][]string{
+		"no DEFS":                    nil,
+		"a DEFS that does not parse": {filepath.Join(lintData, "broken.lean")},
+	}
+	for name, args := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			got := glueconformance.Answers(t, exec.Command(glue, args...), requests)
 
-	// Execute
-	got := glueconformance.Answers(t, exec.Command(leangluetest.Glue(t)), requests)
-
-	// Assert
-	glueconformance.AssertSameLines(t, requests, got, glueconformance.Golden(t, filepath.Join(liftData, "lexer.answers"), *update, got))
+			// Assert
+			glueconformance.AssertSameLines(t, requests, got, glueconformance.Golden(t, filepath.Join(liftData, "lexer.answers"), *update, got))
+		})
+	}
 }
 
 func TestTheLeanGlueLintsAnAtomByItsSyntaxUnderTheNotationOfItsDEFS(t *testing.T) {

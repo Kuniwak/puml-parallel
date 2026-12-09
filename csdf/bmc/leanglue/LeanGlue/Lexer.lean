@@ -2,9 +2,8 @@ import Lean
 import LeanGlue.Markers
 import LeanGlue.Lint
 
-/-! The tokens of an atom as Lean's own lexer cuts them, under the notation
-of the environment lint parses in: each hole read as the identifier
-«$N», which tokens make a conjunct or an argument is then decided on the
+/-! The tokens of an atom as Lean's own lexer cuts them, in the environment
+of Init, whatever DEFS holds: each hole read as the identifier «$N», which tokens make a conjunct or an argument is then decided on the
 tokens (LeanGlue.Markers.lift), as csdf/bmc/provermarkers does. -/
 
 namespace LeanGlue.Lexer

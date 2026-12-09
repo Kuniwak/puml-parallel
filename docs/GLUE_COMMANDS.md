@@ -238,7 +238,7 @@ csdfglue-lean runs the Lean glue, a program of Lean 4
 (csdf/bmc/leanglue) answering every request as csdfglue-lean-noprover
 answers it, byte for byte, but for `lint`, which it alone answers and
 lists in hello, and `lift`: it cuts an atom into tokens with Lean's own
-lexer (Lean.Parser.tokenFn), under the notation of DEFS, and lifts every
+lexer (Lean.Parser.tokenFn), in Init alone whatever DEFS holds, and lifts every
 FORM back to itself as csdfglue-lean-noprover does; an atom it refuses,
 it refuses too, in words of its own, but for a spelling Lean reads
 otherwise, such as a string's escapes, which it reads as Lean does. A command of DEFS that does not parse makes `lint`
