@@ -109,14 +109,13 @@ A promotion has one post mode: that its global diagram records by
 CSDF-POST-MODE or -post-mode gives, next-state-func when neither does; a
 global diagram recording another mode than -post-mode exits 2, and a local
 diagram recording another mode than the global diagram is refused. The
-expansion records the mode. In next-state-func mode each local
-next-state function is promoted into the entry of its instance, an omitted
-post keeping it, and the controller's return its own variables; a sync of
-next-state functions is refused until step S6, and the PUML output, which
-has no surface form yet for an entry a next-state function binds, is
-refused: print it with -format json.
+expansion records the mode. In next-state-func mode each local edge is
+promoted into one next-state term, promote, create or remove, wrapping its
+next-state function with its local states, written as the glue's marker;
+the controller's next-state functions return its own variables, and the
+maps start empty. A sync of next-state functions is refused until step S6.
 
--format json prints the expansion as JSON (core.DiagramDoc, version 3), its
+-format json prints the expansion as JSON (core.DiagramDoc, version 5), its
 clauses as formulas, with the local states of each family and the
 variables each holds, which an instance in the map is: the shape csdfirbmc
 reads. -template is refused with it.

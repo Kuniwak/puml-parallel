@@ -191,7 +191,10 @@ func Promote(p Promotion) (*Diagram, []Warning, error) {
 	if err := CheckInitPost(p.PostMode, p.Vars, p.Init, given); err != nil {
 		return nil, nil, fmt.Errorf("core.Promote: %w", err)
 	}
-	out.InitPost = Conj(clause.And{Conjuncts: start}, given)
+	out.InitPost = given
+	if p.PostMode != PostModeNextStateFunc {
+		out.InitPost = Conj(clause.And{Conjuncts: start}, given)
+	}
 	taken := map[string]bool{}
 	for _, s := range p.Syncs {
 		if p.PostMode == PostModeNextStateFunc {
@@ -481,11 +484,14 @@ func controlled(p Promotion, maps []string, generated []Edge) ([]Edge, error) {
 				return nil, fmt.Errorf("%s reads %s, which is no map, no variable of %s and no field of its event", name, v.Name, e.Src)
 			}
 		}
-		kept, err := Identity(p.PostMode, p.Vars, e)
-		if err != nil {
-			return nil, err
+		e.Post = own
+		if p.PostMode != PostModeNextStateFunc {
+			kept, err := Identity(p.PostMode, p.Vars, e)
+			if err != nil {
+				return nil, err
+			}
+			e.Post = Conj(Unchanged(maps), Conj(own, Unchanged(kept)))
 		}
-		e.Post = Conj(Unchanged(maps), Conj(own, Unchanged(kept)))
 		out = append(out, e)
 	}
 	return out, nil
@@ -746,6 +752,17 @@ func promoteAlone(p Promotion, m move, mode string, ch channelTypes) (Edge, erro
 	if err != nil {
 		return Edge{}, err
 	}
+	nextState := p.PostMode == PostModeNextStateFunc
+	if nextState {
+		if e.Event.Channel == Tau {
+			// A next-state term writes the entry of the received ID; an
+			// internal event receives none (docs/NEXT_STATE_FUNCTIONS.md).
+			return Edge{}, fmt.Errorf("a tau edge from %s: a next-state function of an internal event, whose instance no field names, is not supported yet", e.Src)
+		}
+		if post, err = nextStateTerm(p, m); err != nil {
+			return Edge{}, err
+		}
+	}
 	if e.Event.Channel == Tau {
 		// An internal event carries no fields (docs/SYNTAX.md); hiding binds
 		// a received one by ∃ instead (Hide), so a local τ edge with fields
@@ -775,7 +792,48 @@ func promoteAlone(p Promotion, m move, mode string, ch channelTypes) (Edge, erro
 	if err := ch.declareEvent(ev, map[string]types.Type{f.ID: f.Key}, []move{m}); err != nil {
 		return Edge{}, err
 	}
-	return madeOf(mode, ev, Conj(pins, guard), Conj(post, Unchanged(p.Vars[mode])), []move{m}), nil
+	if !nextState {
+		post = Conj(post, Unchanged(p.Vars[mode]))
+	}
+	return madeOf(mode, ev, Conj(pins, guard), post, []move{m}), nil
+}
+
+// nextStateTerm is the post of the move m in next-state-func mode: the one
+// term of what m does to its instance, wrapping the local next-state
+// function with its local names, every other state variable as it was by
+// the meaning of the term (docs/NEXT_STATE_FUNCTIONS.md, Promotion). A
+// local variable named like a state variable of the global diagram is
+// refused: the term would read the one name as both.
+func nextStateTerm(p Promotion, m move) (clause.And, error) {
+	f := m.f
+	global := map[string]bool{}
+	for _, g := range p.Families {
+		global[g.Map] = true
+	}
+	for _, vars := range p.Vars {
+		for _, v := range vars {
+			global[v] = true
+		}
+	}
+	var locals []string
+	for _, s := range []string{m.e.Src, m.e.Dst} {
+		for _, v := range f.Local.Vars[s] {
+			if global[v] {
+				return clause.And{}, fmt.Errorf("the local variable %s of %s is named like a state variable of the global diagram, which the next-state term would read as both", v, f.Map)
+			}
+			if !slices.Contains(locals, v) {
+				locals = append(locals, v)
+			}
+		}
+	}
+	t := clause.Promote{Op: clause.OpPromote, Body: m.e.Post, Map: clause.Free{Name: f.Map}, Key: clause.Free{Name: m.id}, Source: m.e.Src, Target: m.e.Dst, Locals: locals}
+	switch m.kind {
+	case Creation:
+		t.Op, t.Source = clause.OpCreate, ""
+	case Deletion:
+		t.Op, t.Target, t.Body, t.Locals = clause.OpRemove, "", clause.And{}, nil
+	}
+	return clause.And{Conjuncts: []clause.Formula{t}}, nil
 }
 
 // carried are the fields of m's local event on the global event, and the
@@ -793,17 +851,21 @@ func carried(m move) ([]Field, clause.And, error) {
 			bound[fl.Name] = true
 		}
 	}
+	given := map[string]bool{} // by the next-state function
 	for _, a := range clause.Applies(m.e.Post) {
 		for _, o := range a.Out {
 			if v, ok := o.Var.(clause.Free); ok && !v.Primed {
-				bound[v.Name] = true // given by the next-state function
+				bound[v.Name], given[v.Name] = true, true
 			}
 		}
 	}
 	var fields []Field
 	var pins []clause.Formula
 	for _, fl := range m.e.Event.Fields {
-		fields = append(fields, Field{Name: fl.Name})
+		// A field the next-state function gives stays sent: the term gives
+		// it, and the reader binds it so (docs/NEXT_STATE_FUNCTIONS.md,
+		// Promotion).
+		fields = append(fields, Field{Name: fl.Name, Send: fl.Send && given[fl.Name]})
 		switch {
 		case fl.Send && !vars[fl.Name] && !bound[fl.Name]:
 			// As in the local diagram's own expansion: a send names a value

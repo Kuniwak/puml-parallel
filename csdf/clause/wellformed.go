@@ -76,25 +76,6 @@ func wellFormed(f Formula) error {
 	return fmt.Errorf("an unknown formula %#v", f)
 }
 
-// bindable says whether an apply may bind a key to t: a variable, after
-// the step or a sent field, or, as promotion writes it, the variable of an
-// entry of a map after the step, m'[k].v (docs/NEXT_STATE_FUNCTIONS.md,
-// Promotion).
-func bindable(t Term) bool {
-	switch t := t.(type) {
-	case Free:
-		return true
-	case Field:
-		i, ok := t.Of.(Index)
-		if !ok {
-			return false
-		}
-		m, ok := i.Map.(Free)
-		return ok && m.Primed
-	}
-	return false
-}
-
 // wellFormedApply refuses an apply whose atom is not well formed or reads
 // a primed hole, whose outputs are not distinct variables under distinct
 // keys, whose hints name a variable that is not one before the
@@ -110,8 +91,8 @@ func wellFormedApply(f Apply) error {
 	}
 	keys := map[string]bool{}
 	for _, o := range f.Out {
-		if !bindable(o.Var) {
-			return fmt.Errorf("an apply binds %#v to the key %q, not a variable after the step, a sent field or the variable of an entry of a map after the step", o.Var, o.Key)
+		if _, ok := o.Var.(Free); !ok {
+			return fmt.Errorf("an apply binds %#v to the key %q, not a variable after the step or a sent field", o.Var, o.Key)
 		}
 		if o.Key == "" || keys[o.Key] {
 			return fmt.Errorf("an apply binds the key %q twice or empty", o.Key)

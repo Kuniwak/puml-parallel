@@ -125,9 +125,6 @@ func (e Expansion) JSON(c rendering.Composing) ([]byte, error) {
 
 // PUML is e as csdfpromote prints it, its clauses written as c says.
 func (e Expansion) PUML(c rendering.Composing) (string, error) {
-	if err := coreio.Writable(e.Read); err != nil {
-		return "", fmt.Errorf("composition.Expansion.PUML: %w", err)
-	}
 	written, err := c.Write(e.Read, e.Language)
 	if err != nil {
 		return "", fmt.Errorf("composition.Expansion.PUML: %w", err)
@@ -138,9 +135,6 @@ func (e Expansion) PUML(c rendering.Composing) (string, error) {
 // Glossed is PUML with the constructs of each edge glossed by ts, as they
 // are read.
 func (e Expansion) Glossed(c rendering.Composing, ts coreio.Templates) (string, error) {
-	if err := coreio.Writable(e.Read); err != nil {
-		return "", fmt.Errorf("composition.Expansion.Glossed: %w", err)
-	}
 	written, err := c.Write(e.Read, e.Language)
 	if err != nil {
 		return "", fmt.Errorf("composition.Expansion.Glossed: %w", err)

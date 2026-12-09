@@ -336,15 +336,6 @@ func TestWriteRefuses(t *testing.T) {
 			d:    &core.Diagram{States: []string{"a"}, Init: "a", Vars: map[string][]string{}},
 			want: "names no post mode",
 		},
-		{
-			name: "a next-state function binding the entry of a map, which has no surface form yet",
-			d: &core.Diagram{States: []string{"a"}, Vars: map[string][]string{"a": {"m"}}, Types: map[string]types.Type{"m": types.MapOf(types.Named("K"), types.Named("V"))}, Init: "a", PostMode: core.PostModeNextStateFunc,
-				Edges: []core.Edge{{Src: "a", Dst: "a", Event: core.Event{Channel: "c", Fields: []core.Field{{Name: "k"}}}, Post: clause.And{Conjuncts: []clause.Formula{clause.Apply{
-					Post: clause.Atom{Parts: []clause.Part{clause.Text("Step()")}},
-					Out:  []clause.Output{{Var: clause.Field{Of: clause.Index{Map: clause.Free{Name: "m", Primed: true}, Key: clause.Free{Name: "k"}}, Name: "n"}, Key: "n"}},
-				}}}}}},
-			want: "a --> a : c: a next-state function binding the entry m'[k].n has no surface form yet",
-		},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

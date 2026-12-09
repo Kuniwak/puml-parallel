@@ -1,16 +1,18 @@
 package coreio_test
 
 import (
-	"slices"
 	"strings"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
+	"github.com/google/go-cmp/cmp/cmpopts"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/gomarkers"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/rendering"
 )
 
 // stock is a local diagram of next-state functions: OPEN creates an
@@ -82,11 +84,6 @@ func TestExpandTreeOfNextStateFunctionsIsInThatPostMode(t *testing.T) {
 	}
 }
 
-// entry is stocks[k].v, of the map after the step when primed.
-func entry(v string, primed bool) clause.Term {
-	return clause.Field{Of: clause.Index{Map: clause.Free{Name: "stocks", Primed: primed}, Key: clause.Free{Name: "k"}}, Name: v}
-}
-
 // atomOf is the atom of the parts ps, each a string of text or a hole's
 // term.
 func atomOf(ps ...any) clause.Atom {
@@ -107,29 +104,56 @@ func withController(start, tick string) string {
 	return strings.Replace(stocks, "[*] --> running\n", "running : c ; N\n[*] --> running"+start+"\n"+tick, 1)
 }
 
-// A local next-state function writes the entry of its instance, reading
-// it; a controller's returns its own variables, never the maps, which are
-// not its to write, and so does its start (docs/NEXT_STATE_FUNCTIONS.md,
-// Promotion).
-func TestExpandTreePromotesEachNextStateFunctionIntoWhatItWrites(t *testing.T) {
-	c := clause.Free{Name: "c", Primed: true}
+// one is the and of the one formula f.
+func one(f clause.Formula) clause.And { return clause.And{Conjuncts: []clause.Formula{f}} }
+
+// A local next-state function is promoted into the next-state term of what
+// its edge does to its instance, its holes the local names, and the term
+// is the whole post; a controller's returns its own variables, never the
+// maps, and so does its start, the maps starting empty by the meaning of
+// promotion (docs/NEXT_STATE_FUNCTIONS.md, Promotion).
+func TestExpandTreePromotesEachNextStateFunctionIntoOneTerm(t *testing.T) {
+	n, c := clause.Free{Name: "n"}, clause.Free{Name: "c"}
+	outN := []clause.Output{{Var: clause.Free{Name: "n", Primed: true}, Key: "n"}}
+	term := func(op clause.PromoteOp, source, target string, body ...clause.Formula) clause.And {
+		p := clause.Promote{Op: op, Body: clause.And{Conjuncts: body}, Map: clause.Free{Name: "stocks"}, Key: clause.Free{Name: "k"}, Source: source, Target: target}
+		if op != clause.OpRemove {
+			p.Locals = []string{"n"}
+		}
+		return one(p)
+	}
 	cases := map[string]struct {
 		global, local string
 		channel       string // the edge whose post is asked, "" for the start
-		want          []clause.Apply
+		want          clause.And
 	}{
-		"a local function, into the entry of its instance": {
+		"a creation, into a create": {
+			global: stocks, local: stock, channel: "OPEN",
+			want: term(clause.OpCreate, "", "free", clause.Apply{Post: atomOf("Open()"), Out: outN})},
+		"a step, into a promote": {
 			global: stocks, local: stock, channel: "ARRIVE",
-			want: []clause.Apply{{Post: atomOf("Arrive(", entry("n", false), ")"), Out: []clause.Output{{Var: entry("n", true), Key: "n"}}}}},
-		"a local function giving a sent field, the field as it is": {
+			want: term(clause.OpPromote, "free", "free", clause.Apply{Post: atomOf("Arrive(", n, ")"), Out: outN})},
+		"a step omitting its post, into a promote of no body": {
+			global: stocks, local: stock, channel: "DEPART",
+			want: term(clause.OpPromote, "free", "free")},
+		"a deletion, into a remove": {
+			global: stocks, local: stock, channel: "CLOSE",
+			want: term(clause.OpRemove, "free", "")},
+		"a step giving a sent field, the field as it is": {
 			global: stocks, local: strings.Replace(stock, "free --> none", "free --> free : REPORT!r ; ; Report($n)\nnote as channels\n  channel REPORT : N\nend note\nfree --> none", 1), channel: "REPORT",
-			want: []clause.Apply{{Post: atomOf("Report(", entry("n", false), ")"), Out: []clause.Output{{Var: entry("n", true), Key: "n"}, {Var: clause.Free{Name: "r"}, Key: "r"}}}}},
+			want: term(clause.OpPromote, "free", "free", clause.Apply{Post: atomOf("Report(", n, ")"), Out: append(outN, clause.Output{Var: clause.Free{Name: "r"}, Key: "r"})})},
 		"the controller's function, into its own variables": {
 			global: withController(" : Zero()", "running --> running : TICK ; ; Tick($c)\n"), local: stock, channel: "TICK",
-			want: []clause.Apply{{Post: atomOf("Tick(", clause.Free{Name: "c"}, ")"), Out: []clause.Output{{Var: c, Key: "c"}}}}},
+			want: one(clause.Apply{Post: atomOf("Tick(", c, ")"), Out: []clause.Output{{Var: clause.Free{Name: "c", Primed: true}, Key: "c"}}})},
+		"the controller's function omitted, the identity": {
+			global: withController(" : Zero()", "running --> running : TICK\n"), local: stock, channel: "TICK",
+			want: clause.And{}},
 		"the controller's start, into its own variables": {
 			global: withController(" : Zero()", ""), local: stock,
-			want: []clause.Apply{{Post: atomOf("Zero()"), Out: []clause.Output{{Var: c, Key: "c"}}}}},
+			want: one(clause.Apply{Post: atomOf("Zero()"), Out: []clause.Output{{Var: clause.Free{Name: "c", Primed: true}, Key: "c"}}})},
+		"a start of no controller variable omitting its post": {
+			global: stocks, local: stock,
+			want: clause.And{}},
 	}
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {
@@ -144,40 +168,8 @@ func TestExpandTreePromotesEachNextStateFunctionIntoWhatItWrites(t *testing.T) {
 			if tc.channel != "" {
 				post = postOf(t, d, tc.channel)
 			}
-			if diff := cmp.Diff(tc.want, clause.Applies(post)); diff != "" {
+			if diff := cmp.Diff(tc.want, post, cmpopts.EquateEmpty()); diff != "" {
 				t.Errorf("(-want +got):\n%s", diff)
-			}
-		})
-	}
-}
-
-// An omitted post is the identity on the variables of its target
-// (docs/NEXT_STATE_FUNCTIONS.md, An omitted post): promoted, a local one
-// keeps the entry of its instance, and the controller's its own variables.
-func TestExpandTreeKeepsWhatAnOmittedPostKeeps(t *testing.T) {
-	cases := map[string]struct {
-		global, channel string
-		keep            clause.Formula
-	}{
-		"a local post, the entry of its instance": {
-			global: stocks, channel: "DEPART",
-			keep: clause.Builtin{Op: clause.OpEq, Args: []clause.Term{entry("n", true), entry("n", false)}}},
-		"the controller's post, its own variables": {
-			global: withController(" : Zero()", "running --> running : TICK\n"), channel: "TICK",
-			keep: clause.Builtin{Op: clause.OpEq, Args: []clause.Term{clause.Free{Name: "c", Primed: true}, clause.Free{Name: "c"}}}},
-	}
-	for name, tc := range cases {
-		t.Run(name, func(t *testing.T) {
-			// Execute
-			d, err := expandedNext(t, tc.global, stock)
-
-			// Assert
-			if err != nil {
-				t.Fatal(err)
-			}
-			post := postOf(t, d, tc.channel)
-			if !slices.ContainsFunc(clause.Flat(post), func(f clause.Formula) bool { return cmp.Equal(f, tc.keep) }) {
-				t.Errorf("the post %v holds no %v", post, tc.keep)
 			}
 		})
 	}
@@ -194,6 +186,12 @@ func TestExpandTreeRefusesWhatNoNextStateFunctionGives(t *testing.T) {
 		"a sync": {
 			global: strings.Replace(stocks, "[*] --> running\n", "[*] --> running\nnote as n\n  sync MOVE : stocks(a).DEPART, stocks(b).ARRIVE\nend note\n", 1),
 			want:   "sync MOVE: a sync of next-state functions is not supported yet"},
+		"a local variable named like a map": {
+			global: strings.Replace(stocks, "stocks : (k", "n : (k", 1),
+			want:   "the local variable n of n is named like a state variable of the global diagram, which the next-state term would read as both"},
+		"a local variable named like a controller variable": {
+			global: strings.Replace(withController(" : Zero()", ""), "running : c ; N", "running : n ; N", 1),
+			want:   "the local variable n of stocks is named like a state variable of the global diagram, which the next-state term would read as both"},
 		"a start omitting its post to a mode holding a variable": {
 			global: withController("", ""),
 			want:   "the start edge to running: an omitted post keeps nothing at the start, and running holds c"},
@@ -208,5 +206,48 @@ func TestExpandTreeRefusesWhatNoNextStateFunctionGives(t *testing.T) {
 				t.Errorf("got %v, want an error mentioning %q", err, tc.want)
 			}
 		})
+	}
+}
+
+// The expansion of next-state functions, written through a glue, reads
+// back as it was: each term its marker with its local states, the apply it
+// wraps rebuilt from the family's block and the event
+// (docs/NEXT_STATE_FUNCTIONS.md, Promotion).
+func TestWrittenExpansionOfNextStateFunctionsReadsBackAsItWas(t *testing.T) {
+	// Setup
+	// A local post omitted has no surface form yet: see the report of S2.
+	local := strings.Replace(strings.Replace(stock, "DEPART ; $n > 0", "DEPART ; $n > 0 ; Depart($n)", 1), "free --> none", "free --> free : REPORT!r ; ; Report($n)\nnote as channels\n  channel REPORT : N\nend note\nfree --> none", 1)
+	global := strings.Replace(withController(" : Zero()", "running --> running : TICK ; ; Tick($c)\n"), "@startuml\n", "@startuml\n' CSDF-LANGUAGE go 2\n", 1)
+	d, err := expandedNext(t, global, local)
+	if err != nil {
+		t.Fatal(err)
+	}
+	marked, err := rendering.Mark(d, gomarkers.Glue{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	text, err := coreio.Write(marked)
+	if err != nil {
+		t.Fatal(err)
+	}
+	tree, err := csdf.Parse("", text)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Execute
+	got, err := coreio.LowerAccepting(tree, rendering.LiftWith(gomarkers.Glue{}), core.AllPostModes)
+
+	// Assert
+	if err != nil {
+		t.Fatalf("%v\n%s", err, text)
+	}
+	if diff := cmp.Diff(d.InitPost, got.InitPost, cmpopts.EquateEmpty()); diff != "" {
+		t.Errorf("start (-want +got):\n%s", diff)
+	}
+	for _, e := range d.Edges {
+		if diff := cmp.Diff(e.Post, postOf(t, got, e.Event.Channel), cmpopts.EquateEmpty()); diff != "" {
+			t.Errorf("%s (-want +got):\n%s", e.Event.Channel, diff)
+		}
 	}
 }

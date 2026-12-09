@@ -154,16 +154,15 @@ func TestNewMainFunc(t *testing.T) {
 			wantStdoutEmpty: true,
 			wantStderr:      `the post mode "relation" is neither predicate nor next-state-func`,
 		},
-		"a promotion of next-state functions is not written as PlantUML yet, its applies binding entries having no surface form": {
-			file:            "testdata/NEXT.puml",
-			wantExit:        1,
-			wantStdoutEmpty: true,
-			wantStderr:      "running --> running : inc: a next-state function binding the entry cs'[k].n has no surface form yet; print it with -format json",
+		"a promotion of next-state functions writes each as the glue's marker of its term, with its local states": {
+			args:       []string{"-evaluator-go"},
+			file:       "testdata/NEXT.puml",
+			wantStdout: []string{`running --> running : inc?k ; csdfbuiltin.At(csdfbuiltin.Index($cs, $k), "idle") && csdfbuiltin.Let($n < 3, $n, csdfbuiltin.Field(csdfbuiltin.Index($cs, $k), "n")) ; csdfbuiltin.Promote(Inc($n), $cs, $k, "idle", "idle")`, `running --> running : make?k ; csdfbuiltin.Notin($k, $cs) ; csdfbuiltin.Create(Zero(), $cs, $k, "idle")`, `' CSDF-POST-MODE next-state-func`},
 		},
-		"a promotion of next-state functions prints each as an apply binding the entry of its instance in JSON": {
+		"a promotion of next-state functions prints each term in JSON": {
 			args:       []string{"-format", "json"},
 			file:       "testdata/NEXT.puml",
-			wantStdout: []string{`"post_mode":"next-state-func"`, `"kind":"apply","out":[{"var":{"kind":"field","name":"n","of":{"key":{"kind":"free","name":"k"},"kind":"index","map":{"kind":"free","name":"cs","primed":true}}},"key":"n"}]`},
+			wantStdout: []string{`"post_mode":"next-state-func"`, `"key":{"kind":"free","name":"k"},"kind":"promote","locals":["n"],"map":{"kind":"free","name":"cs"},"source":"idle","target":"idle"`},
 		},
 		"-lint-only prints nothing": {
 			args:            []string{"-lint-only"},

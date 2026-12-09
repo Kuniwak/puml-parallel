@@ -288,7 +288,10 @@ A promotion has one post mode (docs/NEXT_STATE_FUNCTIONS.md): the one
 its global diagram records by `' CSDF-POST-MODE`, or `csdfpromote
 -post-mode` gives where it records none, `next-state-func` by default. Each
 local diagram is read in it; one recording another is refused. The
-expansion records it, as every CSDF a tool writes does.
+expansion records it, as every CSDF a tool writes does. In
+`next-state-func` mode each generated edge's post is one next-state term,
+written as the glue's marker, and the start edge's post is the
+controller's own; docs/NEXT_STATE_FUNCTIONS.md, Promotion, gives both.
 
 
 Promoting a promoted diagram

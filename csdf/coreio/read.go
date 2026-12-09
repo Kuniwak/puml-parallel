@@ -240,14 +240,14 @@ func lowerTree(tree *cst.SyntaxTree, of func(clause.Syntax) (clause.And, error),
 	for _, e := range src.EndEdges {
 		d.Ends = append(d.Ends, core.End{Src: string(e.Src), Line: e.Line})
 	}
+	d.Observes = observationOf(src.Observes)
+	if d.Families, err = familiesOf(src.Families, d.Types); err != nil {
+		return nil, err
+	}
 	if mode == core.PostModeNextStateFunc {
 		if err := elaborate(d); err != nil {
 			return nil, err
 		}
-	}
-	d.Observes = observationOf(src.Observes)
-	if d.Families, err = familiesOf(src.Families, d.Types); err != nil {
-		return nil, err
 	}
 	if err := d.NamesBound(); err != nil {
 		return nil, err

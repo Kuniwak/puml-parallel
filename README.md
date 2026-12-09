@@ -146,7 +146,12 @@ one conjunct of a post in next-state-func mode, an `apply`: the atom of the
 post (`post`, of the fields of an `atom`), the variable after the step each
 key of a record it returns binds (`out`, each a `var` and its `key`), and
 the edge's hints, `unchanged` (terms), `copies` (each a `to` and a `from`)
-and `reads` (each a `key` and the `holes` it reads). A term is
+and `reads` (each a `key` and the `holes` it reads); or, as the one
+conjunct of a generated post of a promotion in next-state-func mode, a
+`promote`, `create` or `remove`: its `body` (a clause, the apply it wraps,
+empty for a removal), the `map` and `key` of the entry it writes, the local
+`source` and `target` it carries, and the local names it binds
+(`locals`). A term is
 `free` (`name`, `primed`), `bound`, `index` (`map`, `key`), `field` (`of`,
 `name`), `app` (`fn`, `args`) or `lit` (`value`, the JSON value of a literal
 in its canonical form: a number with a point or an exponent is a float, any
@@ -809,11 +814,12 @@ refused with exit 2, naming both.
 A promotion has one post mode, that of its global diagram, which records
 it as any CSDF does; `csdfpromote -post-mode` gives it where the global
 diagram records none, a conflict exiting 2, and a local diagram recording
-another mode is refused. Promoted, a local next-state function binds each
-key it returns to the entry `m'[k].v` of its instance, and a controller's
-to its own variables; a sync of next-state functions is refused until S6,
-and the expansion is printed by `-format json` only, the PUML having no
-surface form yet for an entry a next-state function binds.
+another mode is refused. Promoted, a local edge's next-state function is
+wrapped in one next-state term, `promote`, `create` or `remove`, carrying
+its local states and written as the glue's marker
+(docs/NEXT_STATE_FUNCTIONS.md, Promotion); a controller's returns its own
+variables, and the maps start empty. A sync of next-state functions is
+refused until S6.
 There a post is a next-state
 function, which returns the states after the step
 ([NEXT_STATE_FUNCTIONS.md](./docs/NEXT_STATE_FUNCTIONS.md)), and the rules
