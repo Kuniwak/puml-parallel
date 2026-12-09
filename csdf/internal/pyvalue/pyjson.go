@@ -24,6 +24,16 @@ func Loads(s string) (any, error) {
 	return v, nil
 }
 
+// MustLoads is Loads of s, for a text known to be JSON, such as a test's:
+// it panics where Loads fails.
+func MustLoads(s string) any {
+	v, err := Loads(s)
+	if err != nil {
+		panic(err)
+	}
+	return v
+}
+
 // decodeError is the JSONDecodeError of msg at the character pos of rs.
 func decodeError(rs []rune, msg string, pos int) *Error {
 	line, col := 1, pos+1

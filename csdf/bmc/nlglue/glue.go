@@ -139,7 +139,13 @@ func (g *Glue) requests() map[string]pyprotocol.Handler {
 			if err != nil {
 				return nil, err
 			}
-			return pyvalue.Obj("lifted", lifted), nil
+			return pyprotocol.LiftAnswer(lifted, func(form any) (any, error) {
+				primed, err := pyvalue.Item(atom, "primed")
+				if err != nil {
+					return nil, err
+				}
+				return g.render(form, primed)
+			})
 		},
 	}
 }
