@@ -814,15 +814,10 @@ func nextStateTerm(p Promotion, m move) (clause.And, error) {
 			global[v] = true
 		}
 	}
-	var locals []string
-	for _, s := range []string{m.e.Src, m.e.Dst} {
-		for _, v := range f.Local.Vars[s] {
-			if global[v] {
-				return clause.And{}, fmt.Errorf("the local variable %s of %s is named like a state variable of the global diagram, which the next-state term would read as both", v, f.Map)
-			}
-			if !slices.Contains(locals, v) {
-				locals = append(locals, v)
-			}
+	locals := f.States().Locals(m.e.Src, m.e.Dst)
+	for _, v := range locals {
+		if global[v] {
+			return clause.And{}, fmt.Errorf("the local variable %s of %s is named like a state variable of the global diagram, which the next-state term would read as both", v, f.Map)
 		}
 	}
 	t := clause.Promote{Op: clause.OpPromote, Body: m.e.Post, Map: clause.Free{Name: f.Map}, Key: clause.Free{Name: m.id}, Source: m.e.Src, Target: m.e.Dst, Locals: locals}

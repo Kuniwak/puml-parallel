@@ -82,14 +82,7 @@ func termOf(families []core.FamilyStates, t clause.Promote, e core.Edge, edge st
 	if t.Op == clause.OpRemove {
 		return e.Post, nil
 	}
-	t.Locals = nil
-	for _, s := range []string{t.Source, t.Target} {
-		for _, v := range f.Vars[s] {
-			if !slices.Contains(t.Locals, v) {
-				t.Locals = append(t.Locals, v)
-			}
-		}
-	}
+	t.Locals = f.Locals(t.Source, t.Target)
 	body, err := applyOf(t.Body, outputs(f.Vars[t.Target], f.Vars[t.Source], e.Event.Fields), edge, false)
 	if err != nil {
 		return clause.And{}, err
