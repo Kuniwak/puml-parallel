@@ -89,7 +89,7 @@ The expression is read with these names in scope, and no other:
 - `at`, the function `func(r *value.Value, views ...string) bool` that
   says whether the instance r is at one of views of its family (`At` of
   csdf/bmc/spec);
-- `csdfbuiltin`, the marker package csdf/bmc/csdfbuiltin (Markers).
+- `csdfbuiltin`, the marker package csdf/csdfbuiltin (Markers).
 
 A name of the definitions that is also a name of csdf/bmc/spec, or is
 `at`, `csdfbuiltin`, `CsdfAtoms` or `csdfAtomN`, is a compile error,
@@ -733,7 +733,7 @@ the checker its config gives.
 The command csdfglue-go
 -----------------------
 
-`csdfglue-go [DEFS.go...]` (package csdf/bmc/goglue) is the Go glue as a
+`csdfglue-go [DEFS.go...]` (package csdf/goglue) is the Go glue as a
 command of the evaluator protocol (docs/GLUE_COMMANDS.md). DEFS are Go
 files of the package `defs`, as the definitions above; a directory is
 refused. It answers:

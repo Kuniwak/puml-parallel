@@ -23,7 +23,6 @@ csdf/bmc/checks	schema of a Go glue checks module (types, ghosts, invariants, en
 csdf/bmc/cliflag	parsing of csdfirbmc's command-line flags shared by the Go command lines
 csdf/bmc/compile	Go build targets of the glue: native checker, evaluator, emitted model
 csdf/bmc/conformance	conformance suite (models with expected reports) of the emitted-model drivers
-csdf/bmc/csdfbuiltin	marker package whose functions the Go glue's markers call
 csdf/bmc/driver/bmc	the bounded model checker as a library function of a compiled model
 csdf/bmc/driver/witness	the witness search as a library function of a compiled model
 csdf/bmc/explore	in-process breadth-first walk of a diagram's reachable states, asking a side process about atoms
@@ -31,7 +30,6 @@ csdf/bmc/glueconformance	glue conformance runner comparing answers to a request 
 csdf/bmc/gluetest	reference and fake glues for tests
 csdf/bmc/gocheck	csdfirbmc's CLI over a walk whose glue side is compiled in
 csdf/bmc/godriver	Go drivers of an emitted model: the bounded checker, and the witness search
-csdf/bmc/goglue	csdfglue-go: the Go glue speaking the evaluator protocol
 csdf/bmc/gosymmetry	analysis of Go source deciding whether it tells apart IDs that symmetry reduction would rename
 csdf/bmc/inprocess	explore.Side answered in-process by a compiled Go glue
 csdf/bmc/isabelleglue	Isabelle/ML proof glue run on a supported Isabelle release over a loopback socket
@@ -54,6 +52,7 @@ csdf/composition	runs the composing tools' steps through a glue's rendering
 csdf/core	clause-level constructors (composition, hiding, promotion), and the LTS expansion their tests check them against
 csdf/core/coretest	builder of diagram JSON for tests from Go values
 csdf/coreio	reading/writing csdf/core diagrams in .puml syntax
+csdf/csdfbuiltin	marker package whose functions the Go glue's markers call
 csdf/cst	concrete syntax tree of a CSDF diagram: every element as written with its position, its JSON, and walks over it
 csdf/decorate	writer of a diagram's edge labels as Creole for people
 csdf/eventlist	writer of the list of channels or events of diagrams
@@ -62,6 +61,7 @@ csdf/forms/formstest	forms compared in a test, failing it on a form that is no J
 csdf/glue	client of the evaluator protocol to a glue run as a command
 csdf/glue/gluetest	proof glue for tests
 csdf/gluelaunch	launcher of the glues a tool is given, as commands or as modules of the embedded checker
+csdf/goglue	csdfglue-go: the Go glue speaking the evaluator protocol
 csdf/gomarkers	markers of the Go glue: constructs spelled as calls of the marker package
 csdf/gomarkers/gomarkerstest	test fixtures of diagrams spelled by the Go glue's markers
 csdf/guardtree	truth trees of guards with their MC/DC decision

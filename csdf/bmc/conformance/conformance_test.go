@@ -16,9 +16,9 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/compile"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/gocheck"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/godriver"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/goglue"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/inprocess"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/model"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/goglue"
 	"github.com/google/go-cmp/cmp"
 )
 

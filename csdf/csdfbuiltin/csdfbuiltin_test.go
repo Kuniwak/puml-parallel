@@ -4,9 +4,9 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/csdfbuiltin"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/spec"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/csdfbuiltin"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/gomarkers"
 )
 
