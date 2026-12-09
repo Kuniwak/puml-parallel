@@ -315,7 +315,9 @@ $ csdfpromote -evaluator ja=csdfglue-ja -format json examples/csdfpromote/RECEIP
 large promotion, drop the others' maps from its JSON with jq:
 [`examples/csdfpromote/drop_maps.jq`](examples/csdfpromote/drop_maps.jq) removes the
 families and the variables of the maps `$drop` names, and every conjunct of
-a guard or a post whose arguments, at any depth, read one of them.
+a guard or a post whose arguments, at any depth, read one of them. Edges
+left alike, differing only in what was dropped, are merged into one, drawn
+where each was.
 
 ```console
 $ csdfpromote -evaluator ja=csdfglue-ja -format json examples/csdfpromote/RECEIPTS.puml \

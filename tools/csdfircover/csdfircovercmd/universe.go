@@ -12,7 +12,6 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/guardtree"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/guardtrees"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/ircover"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/quoted"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/Kuniwak/puml-parallel/v14/tools/toolglue"
 	"github.com/Kuniwak/puml-parallel/v14/tools/toolinput"
@@ -66,11 +65,8 @@ it, as CSDF-COVER JSON Lines of {"criterion", "item"}: csdfcoverselect's
 Without a glue there are no guard items; a glue that does not answer
 boundaries is refused with exit status 2.
 
-Edges identical but for where they were written (the line, the position,
-the origins of a promoted edge) are one edge, a choice between two equal
-branches being one branch: they are one item, named by the first, which
-covers them all, and each such group is warned of on standard error, the
-name of every edge in it given.
+Each edge is an item of its own: a diagram writing two edges alike is
+refused when it is read (docs/SYNTAX.md).
 
 A file argument, a "-" argument, and standard input are all equivalent.
 
@@ -132,9 +128,6 @@ func mainUniverse() cli.MainFunc[*universeOptions] {
 				return err
 			}
 			items = ircover.NewWithGuards(opts.Diagram, guards)
-		}
-		for _, names := range items.Same() {
-			fmt.Fprintf(inout.Stderr, "warning: edges %s are the same edge; counted as one item\n", quoted.Sentence(names))
 		}
 		if err := cover.WriteKeys(inout.Stdout, items.Universe()); err != nil {
 			return fmt.Errorf("csdfircovercmd.mainUniverse: %w", err)
