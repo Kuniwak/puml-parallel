@@ -350,8 +350,15 @@ var reductions = map[string]struct {
 	"stats por":  {flags: []string{"--por"}, opts: explore.Options{POR: true}, stats: true},
 }
 
+// reducedExamples are the examples a reduction changes the walk of: cone leaves
+// out a variable of client_server, tickets and tickets_watched, and por
+// walks fewer states of inputs and tickets. The others walk alike with
+// every reduction, so walking them again tells nothing new.
+var reducedExamples = []string{"client_server", "inputs", "tickets", "tickets_watched"}
+
 func TestRunFindsWhatCsdfbmcFindsWithTheReductions(t *testing.T) {
-	for name, ex := range examples {
+	for _, name := range reducedExamples {
+		ex := examples[name]
 		for reduced, r := range reductions {
 			t.Run(name+" "+reduced, func(t *testing.T) {
 				t.Parallel()
