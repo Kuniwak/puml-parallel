@@ -216,7 +216,10 @@ starts at.
 ### Other tools
 
 A tool that acts on every representation, csdflint, checks each
-representation in its own language, in the diagram's one post mode, without csdfswitch. A
+representation in its own language, in the diagram's one post mode, without csdfswitch:
+each as `csdfswitch -representation NAME` prints it, a finding naming the
+file `FILE#NAME`, and a `CSDF-LINT-DISABLE` line unused only when its rule
+reports nothing on its edge in every representation. A
 tool that can act on one only refuses a diagram declaring
 representations with exit 2, its error naming `csdfswitch
 -representation`: csdfirbmc, csdfiremit, the obligation tools, the Go
