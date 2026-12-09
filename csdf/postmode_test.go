@@ -59,13 +59,13 @@ func TestParseRefusesPostModeLines(t *testing.T) {
 func TestPostModeOfIsTheOneLineRecordingThePostMode(t *testing.T) {
 	tests := map[string]struct {
 		source   string
-		wantMode string
-		wantLine int
+		wantMode string // "" for no line
+		wantLine int    // the line read, or the line refused
 		wantErr  string
 	}{
 		"none": {source: "@startuml\n[*] --> a\n@enduml\n"},
 		"one":  {source: "@startuml\n[*] --> a\n' CSDF-POST-MODE predicate\n@enduml\n", wantMode: "predicate", wantLine: 3},
-		"two":  {source: "@startuml\n' CSDF-POST-MODE predicate\n[*] --> a\n' CSDF-POST-MODE next-state-func\n@enduml\n", wantErr: "the CSDF-POST-MODE at line 4: the diagram records its post mode at line 2 already"},
+		"two":  {source: "@startuml\n' CSDF-POST-MODE predicate\n[*] --> a\n' CSDF-POST-MODE next-state-func\n@enduml\n", wantLine: 4, wantErr: "the CSDF-POST-MODE at line 4: the diagram records its post mode at line 2 already"},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
@@ -79,24 +79,18 @@ func TestPostModeOfIsTheOneLineRecordingThePostMode(t *testing.T) {
 			got, err := PostModeOf(tree.Body)
 
 			// Assert
-			if tt.wantErr != "" {
-				var parseErr *ParseError
-				if !errors.As(err, &parseErr) || !strings.Contains(err.Error(), tt.wantErr) || parseErr.Line != 4 {
-					t.Fatalf("PostModeOf() = %v, want a ParseError at line 4 mentioning %q", err, tt.wantErr)
-				}
-				return
+			gotMode, gotLine, gotErr := "", 0, ""
+			if got != nil {
+				gotMode, gotLine = got.Mode, got.Line
 			}
-			if err != nil {
-				t.Fatal(err)
+			var parseErr *ParseError
+			if errors.As(err, &parseErr) {
+				gotLine, gotErr = parseErr.Line, err.Error()
+			} else if err != nil {
+				t.Fatalf("PostModeOf() = %v, want a *ParseError or none", err)
 			}
-			if tt.wantMode == "" {
-				if got != nil {
-					t.Fatalf("PostModeOf() = %+v, want nil", got)
-				}
-				return
-			}
-			if got == nil || got.Mode != tt.wantMode || got.Line != tt.wantLine {
-				t.Fatalf("PostModeOf() = %+v, want %s at line %d", got, tt.wantMode, tt.wantLine)
+			if gotMode != tt.wantMode || gotLine != tt.wantLine || !strings.Contains(gotErr, tt.wantErr) || (gotErr == "") != (tt.wantErr == "") {
+				t.Errorf("PostModeOf() = %q at line %d, error %q; want %q at line %d, error %q", gotMode, gotLine, gotErr, tt.wantMode, tt.wantLine, tt.wantErr)
 			}
 		})
 	}
