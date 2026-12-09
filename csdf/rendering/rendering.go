@@ -381,10 +381,10 @@ func boundNames(form any, terms []clause.Term, names map[string]bool) {
 // marker.
 func holdsConstruct(form any) bool {
 	name, args, err := forms.OnlyKey(form)
-	if err != nil || name == "atom" {
+	if err != nil || name == forms.Atom {
 		return false
 	}
-	if name != "and" {
+	if name != forms.And {
 		return true
 	}
 	fs, err := list(args)
@@ -423,7 +423,7 @@ func (c *conjuncts) of(form any) ([]clause.Formula, error) {
 		return nil, err
 	}
 	switch {
-	case name == "and":
+	case name == forms.And:
 		fs, err := list(args)
 		if err != nil {
 			return nil, err
@@ -437,13 +437,13 @@ func (c *conjuncts) of(form any) ([]clause.Formula, error) {
 			out = append(out, cs...)
 		}
 		return out, nil
-	case name == "atom":
+	case name == forms.Atom:
 		a, err := c.atom(args)
 		if err != nil {
 			return nil, err
 		}
 		return []clause.Formula{a}, nil
-	case slices.Contains(builtinOps, name):
+	case slices.Contains(builtinOps, string(name)):
 		ts, err := list(args)
 		if err != nil {
 			return nil, err
@@ -671,13 +671,13 @@ func (c *conjuncts) term(t any) (clause.Term, error) {
 		return nil, err
 	}
 	switch kind {
-	case "arg":
+	case forms.Arg:
 		n, err := c.index(v)
 		if err != nil {
 			return nil, err
 		}
 		return c.terms[n], nil
-	case "value":
+	case forms.Value:
 		data, err := json.Marshal(v)
 		if err != nil {
 			return nil, err
@@ -687,7 +687,7 @@ func (c *conjuncts) term(t any) (clause.Term, error) {
 			return nil, fmt.Errorf("the atom %s: %w", c.shown, err)
 		}
 		return lit, nil
-	case "index":
+	case forms.Index:
 		obj, ok := v.(map[string]any)
 		if !ok {
 			return nil, fmt.Errorf("the atom %s lifts an index %v, not an object", c.shown, v)
@@ -701,7 +701,7 @@ func (c *conjuncts) term(t any) (clause.Term, error) {
 			return nil, err
 		}
 		return clause.Index{Map: m, Key: k}, nil
-	case "field":
+	case forms.Field:
 		obj, ok := v.(map[string]any)
 		if !ok {
 			return nil, fmt.Errorf("the atom %s lifts a field %v, not an object", c.shown, v)

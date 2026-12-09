@@ -22,7 +22,7 @@ func Render(form any) (string, error) {
 		return "", fmt.Errorf("gomarkers.Render: %w", err)
 	}
 	switch name {
-	case "and":
+	case forms.And:
 		fs, err := list(args)
 		if err != nil {
 			return "", err
@@ -34,10 +34,10 @@ func Render(form any) (string, error) {
 			}
 		}
 		return strings.Join(parts, " && "), nil
-	case "atom":
+	case forms.Atom:
 		return atomSource(args)
 	}
-	c, ok := ConstructByName(name)
+	c, ok := ConstructByName(string(name))
 	if ok && c.Term {
 		return "", fmt.Errorf("gomarkers.Render: the construct %s is a TERM, which does not stand as a conjunct", name)
 	}
@@ -172,7 +172,7 @@ func operand(form any) (string, error) {
 		return "", err
 	}
 	name, _, _ := forms.OnlyKey(form)
-	if name == "and" || name == "atom" && loose(source) {
+	if name == forms.And || name == forms.Atom && loose(source) {
 		return "(" + source + ")", nil
 	}
 	return source, nil
@@ -195,14 +195,14 @@ func term(t any) (string, error) {
 		return "", fmt.Errorf("gomarkers.Render: %w", err)
 	}
 	switch kind {
-	case "arg":
+	case forms.Arg:
 		return holeOf(v)
-	case "value":
+	case forms.Value:
 		return literalSource(v)
-	case "index", "field":
-		c, _ := ConstructByName(kind)
+	case forms.Index, forms.Field:
+		c, _ := ConstructByName(string(kind))
 		return call(c, v, t)
-	case "term":
+	case forms.Term:
 		source, err := atomSource(v)
 		if err != nil {
 			return "", err

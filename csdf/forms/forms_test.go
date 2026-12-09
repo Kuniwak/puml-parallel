@@ -12,12 +12,14 @@ import (
 func TestOnlyKeyReadsTheOneKeyOfAFormOrRefusesAnyOther(t *testing.T) {
 	type testCase struct {
 		Form    any
-		WantKey string
+		WantKey forms.Key
 		WantVal any
 		WantErr string
 	}
 	testCases := map[string]testCase{
 		"one key":    {Form: forms.Form{"eq": []any{}}, WantKey: "eq", WantVal: []any{}},
+		"an and":     {Form: forms.Form{"and": []any{}}, WantKey: forms.And, WantVal: []any{}},
+		"an arg":     {Form: forms.Form{"arg": 0}, WantKey: forms.Arg, WantVal: 0},
 		"two keys":   {Form: forms.Form{"eq": 1, "ne": 2}, WantErr: "a form or a term is an object of one key, not map[eq:1 ne:2]"},
 		"no keys":    {Form: forms.Form{}, WantErr: "a form or a term is an object of one key, not map[]"},
 		"not an obj": {Form: "x", WantErr: "a form or a term is an object of one key, not x"},
