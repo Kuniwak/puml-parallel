@@ -162,7 +162,7 @@
 {"lifted": null}
 {"lifted": null}
 {"lifted": null}
-{"lifted": {"index": {"map": {"arg": 0}, "key": {"arg": 1}}}}
+{"error": "the atom 'csdf_index $0 $1' applies csdf_index where a conjunct stands: want csdf_index TERM TERM, a TERM, where a TERM stands"}
 {"error": "the atom 'csdf_index $0 $1 ∧ csdf_empty $0' applies csdf_index where a conjunct stands: want csdf_index TERM TERM, a TERM, where a TERM stands"}
 {"error": "the atom 'csdf_nothing $0' applies csdf_nothing, which is no constant of the lean markers: the constants are csdf_any_value, csdf_at, csdf_create, csdf_empty, csdf_eq, csdf_exists, csdf_field, csdf_frame, csdf_hide, csdf_in, csdf_index, csdf_inputs, csdf_join, csdf_let, csdf_ne, csdf_notin, csdf_promote, csdf_promote_inputs, csdf_remove, csdf_update"}
 {"error": "the atom 'csdf_eq $0' applies csdf_eq to 1 arguments, but it takes 2: want csdf_eq TERM TERM"}

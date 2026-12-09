@@ -103,7 +103,7 @@ func (m *Markers) liftTokens(s seq, tokens []token, primed []any) (any, error) {
 	if !l.startsMarker(0) || end != len(tokens) {
 		return nil, nil
 	}
-	return l.construct(0, len(tokens))
+	return l.operand(0, len(tokens))
 }
 
 func (m *Markers) conjoins(top []token) bool {

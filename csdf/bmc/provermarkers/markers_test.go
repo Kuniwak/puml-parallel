@@ -1,6 +1,7 @@
 package provermarkers_test
 
 import (
+	"errors"
 	"os"
 	"testing"
 
@@ -61,5 +62,30 @@ func TestEverySharedFormLiftsFromItsRenderingInEachProver(t *testing.T) {
 				}
 			})
 		}
+	}
+}
+
+func TestLiftRefusesAnAtomThatIsATermWhereAConjunctStands(t *testing.T) {
+	for _, prover := range provermarkers.Provers {
+		t.Run(string(prover), func(t *testing.T) {
+			// Setup
+			m, err := provermarkers.New(prover)
+			if err != nil {
+				t.Fatal(err)
+			}
+			atom := pyvalue.MustLoads(`{"text": ["csdf_index ", " ", ""], "holes": [0, 1], "primed": [false, false]}`)
+
+			// Execute
+			_, err = m.Lift(atom)
+
+			// Assert
+			var me *provermarkers.MarkerError
+			if !errors.As(err, &me) {
+				t.Fatalf("want a *MarkerError, got %v", err)
+			}
+			if want := "the atom 'csdf_index $0 $1' applies csdf_index where a conjunct stands: want csdf_index TERM TERM, a TERM, where a TERM stands"; me.Msg != want {
+				t.Errorf("got  %s\nwant %s", me.Msg, want)
+			}
+		})
 	}
 }
