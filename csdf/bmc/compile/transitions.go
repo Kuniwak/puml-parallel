@@ -31,11 +31,7 @@ type ShapeError struct {
 }
 
 func (e *ShapeError) Error() string {
-	where := e.Where
-	if e.Line > 0 {
-		where = fmt.Sprintf("%s (line %d)", e.Where, e.Line)
-	}
-	msg := fmt.Sprintf("%s: %s is of a shape the transitions written as code do not take yet", where, e.Shape)
+	msg := fmt.Sprintf("%s: %s is of a shape the transitions written as code do not take yet", place{e.Where, e.Line}, e.Shape)
 	if e.Awaits != "" {
 		msg += "; it is written of the IR of " + e.Awaits
 	}
@@ -49,6 +45,15 @@ type place struct {
 	line  int
 }
 
+// String is p as an error names it: its where, and its line when it
+// has one.
+func (p place) String() string {
+	if p.line > 0 {
+		return fmt.Sprintf("%s (line %d)", p.where, p.line)
+	}
+	return p.where
+}
+
 // refuse is the ShapeError of the shape at p, written of the IR of
 // awaits, "" for none.
 func (p place) refuse(shape, awaits string) error {
@@ -57,11 +62,7 @@ func (p place) refuse(shape, awaits string) error {
 
 // errorf is an error of a diagram at p, not of its shape.
 func (p place) errorf(format string, args ...any) error {
-	where := p.where
-	if p.line > 0 {
-		where = fmt.Sprintf("%s (line %d)", p.where, p.line)
-	}
-	return fmt.Errorf("%s: %s", where, fmt.Sprintf(format, args...))
+	return fmt.Errorf("%s: %s", p, fmt.Sprintf(format, args...))
 }
 
 // awaitsApply is the pull request whose IR the shapes of next-state
@@ -198,8 +199,8 @@ func (w *transitionsWriter) fields(at place, e core.Edge) ([]model.Field, []mode
 	return fields, received, nil
 }
 
-// typed are the variables names, at at, with their types; a variable of
-// no type is refused.
+// typed are the variables names with their types; a variable of no type
+// is refused at at.
 func (w *transitionsWriter) typed(at place, names []string) ([]model.Typed, error) {
 	var out []model.Typed
 	for _, n := range names {
