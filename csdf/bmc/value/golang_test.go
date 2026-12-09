@@ -21,9 +21,11 @@ func TestGoExprWritesAValueAsTheGoCallsThatBuildIt(t *testing.T) {
 		{Instance(Map(), []string{"a"}, []string{"a", "b"}), `value.Instance(value.Map(), []string{"a"}, []string{"a", "b"})`},
 	}
 	for _, c := range cases {
-		if got := GoExpr(c.v); got != c.want {
-			t.Errorf("GoExpr(%v) = %s, want %s", c.v, got, c.want)
-		}
+		t.Run(c.want, func(t *testing.T) {
+			if got := GoExpr(c.v); got != c.want {
+				t.Errorf("GoExpr(%v) = %s, want %s", c.v, got, c.want)
+			}
+		})
 	}
 }
 
@@ -46,6 +48,19 @@ func TestMustIntAndMustFloatPanicOfNoValue(t *testing.T) {
 				}
 			}()
 			f()
+		})
+	}
+}
+
+func TestGoStringsIsNeverNil(t *testing.T) {
+	for _, c := range []struct {
+		ss   []string
+		want string
+	}{{nil, "[]string{}"}, {[]string{"a", "b\""}, `[]string{"a", "b\""}`}} {
+		t.Run(c.want, func(t *testing.T) {
+			if got := GoStrings(c.ss); got != c.want {
+				t.Errorf("GoStrings(%q) = %s, want %s", c.ss, got, c.want)
+			}
 		})
 	}
 }

@@ -211,7 +211,7 @@ func dataModuleSource(modulePath string, d *checks.Data, found map[string]defsFu
 	}
 	b.WriteString("\t\t},\n")
 	if len(d.Symmetric) > 0 {
-		fmt.Fprintf(&b, "\t\tSymmetric: %s,\n", goStrings(d.Symmetric))
+		fmt.Fprintf(&b, "\t\tSymmetric: %s,\n", value.GoStrings(d.Symmetric))
 	}
 	if len(d.Ghosts) > 0 {
 		b.WriteString("\t\tGhosts: []checks.Ghost{\n")
@@ -219,7 +219,7 @@ func dataModuleSource(modulePath string, d *checks.Data, found map[string]defsFu
 			var updates []string
 			for _, ev := range slices.Sorted(maps.Keys(g.Updates)) {
 				f := found[g.Updates[ev]]
-				updates = append(updates, fmt.Sprintf("%q: {Reads: %s, Fn: func(b glue.Binding) *value.Value { return %s }}", ev, goStrings(f.params), boundCall(g.Updates[ev], f)))
+				updates = append(updates, fmt.Sprintf("%q: {Reads: %s, Fn: func(b glue.Binding) *value.Value { return %s }}", ev, value.GoStrings(f.params), boundCall(g.Updates[ev], f)))
 			}
 			fmt.Fprintf(&b, "\t\t\t{Name: %q, Initial: %s, Updates: map[string]checks.Update{%s}},\n", g.Name, value.GoExpr(g.Initial), strings.Join(updates, ", "))
 		}
@@ -229,7 +229,7 @@ func dataModuleSource(modulePath string, d *checks.Data, found map[string]defsFu
 		b.WriteString("\t\tInvariants: []checks.Invariant{\n")
 		for _, inv := range d.Invariants {
 			f := found[inv.Holds]
-			fmt.Fprintf(&b, "\t\t\t{Name: %q, Reads: %s, Holds: func(b glue.Binding) bool { return %s }},\n", inv.Name, goStrings(f.params), boundCall(inv.Holds, f))
+			fmt.Fprintf(&b, "\t\t\t{Name: %q, Reads: %s, Holds: func(b glue.Binding) bool { return %s }},\n", inv.Name, value.GoStrings(f.params), boundCall(inv.Holds, f))
 		}
 		b.WriteString("\t\t},\n")
 	}
@@ -289,11 +289,6 @@ func givenGoExpr(given checks.DataGiven, found map[string]defsFunction) string {
 	return "checks.Leave()"
 }
 
-// goStrings is a Go expression of ss, never nil, as checks.Data.Module
-// gives a function of no parameters Reads.
-func goStrings(ss []string) string {
-	return fmt.Sprintf("%#v", append([]string{}, ss...))
-}
 
 // selectorsUsed are the names of the packages the Go declarations src
 // select of, which a generated file imports.

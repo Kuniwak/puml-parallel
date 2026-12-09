@@ -41,12 +41,16 @@ func GoExpr(v *Value) string {
 		return "value.Map(" + strings.Join(parts, ", ") + ")"
 	case KindRec:
 		return "value.Rec(" + strconv.Quote(v.State()) + ", " + GoExpr(v.Fields()) + ")"
+	case KindInstance:
+		at, views := v.Views()
+		return "value.Instance(" + GoExpr(v.Fields()) + ", " + GoStrings(at) + ", " + GoStrings(views) + ")"
 	}
-	at, views := v.Views()
-	return "value.Instance(" + GoExpr(v.Fields()) + ", " + goStrings(at) + ", " + goStrings(views) + ")"
+	panic(fmt.Sprintf("value.GoExpr: no value of the kind %v", v.Kind()))
 }
 
-func goStrings(ss []string) string {
+// GoStrings is a Go expression of the slice ss, never nil: []string{} of
+// none.
+func GoStrings(ss []string) string {
 	quoted := make([]string, len(ss))
 	for i, s := range ss {
 		quoted[i] = strconv.Quote(s)
