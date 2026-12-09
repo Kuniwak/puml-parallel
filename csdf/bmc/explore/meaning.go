@@ -38,17 +38,17 @@ type asked struct {
 	environment map[string]glue.Given
 	env         map[string]bool
 	carrier     func(typ string) ([]*value.Value, error)
-	seen        map[string]seen
+	seen        map[string]value.Seen
 }
 
-func newAsked(side Side, environment map[string]glue.Given, env map[string]bool, carrier func(string) ([]*value.Value, error), seen map[string]seen) *asked {
+func newAsked(side Side, environment map[string]glue.Given, env map[string]bool, carrier func(string) ([]*value.Value, error), seen map[string]value.Seen) *asked {
 	return &asked{side: side, environment: environment, env: env, carrier: carrier, seen: seen}
 }
 
 func (m *asked) visible(vs []*value.Value) []*value.Value {
 	out := make([]*value.Value, len(vs))
 	for i, v := range vs {
-		out[i] = visible(v, m.seen)
+		out[i] = value.Visible(v, m.seen)
 	}
 	return out
 }
@@ -85,7 +85,7 @@ func (m *asked) guard(a *atom, args []*value.Value) (bool, error) {
 		return m.decide(a.function, args)
 	}
 	for i, v := range args {
-		args[i] = visible(v, m.seen)
+		args[i] = value.Visible(v, m.seen)
 	}
 	var got []bool
 	var err error
@@ -149,7 +149,7 @@ func (m *asked) postHolds(a *atom, args []*value.Value) (bool, error) {
 	var before, after []*value.Value
 	for i, p := range a.wire.Primed {
 		if p {
-			after = append(after, forgetViews(visible(args[i], m.seen)))
+			after = append(after, value.ForgetViews(value.Visible(args[i], m.seen)))
 		} else {
 			before = append(before, args[i])
 		}
@@ -190,7 +190,7 @@ func (m *asked) inputs(fn string, ins []*value.Value) ([][]*value.Value, error) 
 	for i, valuation := range valuations {
 		out[i] = make([]*value.Value, len(valuation))
 		for j, v := range valuation {
-			out[i][j] = forgetViews(v)
+			out[i][j] = value.ForgetViews(v)
 		}
 	}
 	return out, nil

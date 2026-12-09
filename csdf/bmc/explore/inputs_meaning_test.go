@@ -12,7 +12,7 @@ func TestAnInputFunctionReceivesAnInstanceOnlyAsItsObservation(t *testing.T) {
 	// full holds n and secret, of which full observes n alone (#195).
 	var got []*value.Value
 	side := &fakeSide{inputs: func(_ string, vs []*value.Value) [][]*value.Value { got = vs; return nil }}
-	seen := map[string]seen{"full": {fields: map[string]bool{"n": true}, at: []string{"full"}, views: []string{"empty", "full"}}}
+	seen := map[string]value.Seen{"full": {Fields: map[string]bool{"n": true}, At: []string{"full"}, Views: []string{"empty", "full"}}}
 	m := newAsked(side, nil, nil, bits, seen)
 	box := value.Rec("full", value.Map(value.Entry{Key: value.String("n"), Val: value.Int(1)}, value.Entry{Key: value.String("secret"), Val: value.Int(7)}))
 	boxes := value.Map(value.Entry{Key: value.String("b0"), Val: box})

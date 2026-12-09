@@ -27,7 +27,7 @@ type Model struct {
 	lits        map[string]*value.Value // literal text -> its value
 	families    map[string]*family      // map -> its family
 	familyAt    map[string]*family      // local state -> its family
-	seen        map[string]seen         // local state -> what a clause sees of an instance there
+	seen        map[string]value.Seen   // local state -> what a clause sees of an instance there
 	removed     map[string][]string     // pass -> the variables it removed (core.Diagram.Removed)
 	independent core.Independence       // the independence a pass annotates (core.Diagram.Independent)
 }
