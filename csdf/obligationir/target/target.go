@@ -26,6 +26,19 @@ const (
 	NameLean     Name = "lean"
 )
 
+// titles are the provers' names as prose writes them.
+var titles = map[Name]string{NameIsabelle: "Isabelle", NameLean: "Lean"}
+
+// Title is the prover name as prose writes it, such as Isabelle; a target
+// of no prover is an error.
+func Title(name Name) (string, error) {
+	t, ok := titles[name]
+	if !ok {
+		return "", fmt.Errorf("target.Title: %q is no prover", name)
+	}
+	return t, nil
+}
+
 // Validate reports whether name is a known target.
 func Validate(name Name) error {
 	switch name {

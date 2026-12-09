@@ -21,15 +21,13 @@ import (
 // no prover.
 func Name(prover target.Name) string { return "csdfglue-" + string(prover) + "-noprover" }
 
-// titles are the provers' names as the summaries write them.
-var titles = map[target.Name]string{target.NameIsabelle: "Isabelle", target.NameLean: "Lean"}
-
 // Summary is the line csdfhelp says the command of prover in.
 func Summary(prover target.Name) string {
-	if titles[prover] == "" {
-		panic(fmt.Sprintf("provergluecmd: no title of the prover %q", prover))
+	title, err := target.Title(prover)
+	if err != nil {
+		panic(fmt.Sprintf("provergluecmd.Summary: %v", err))
 	}
-	return "Runs the proof glue of " + titles[prover] + " that needs no prover, answering defs with its DEFS and define with the atoms' texts and the functions' calls, and rendering and lifting markers, reading nothing in the prover's language."
+	return "Runs the proof glue of " + title + " that needs no prover, answering defs with its DEFS and define with the atoms' texts and the functions' calls, and rendering and lifting markers, reading nothing in the prover's language."
 }
 
 // Options are the command's: the common options and DEFS, the path
@@ -49,7 +47,14 @@ func NewParseOptionsFunc(prover target.Name) cli.ParseOptionsFunc[*Options] {
 	return func(args []string, inout *cli.ProcInout) (*Options, error) {
 		flags := flag.NewFlagSet(Name(prover), flag.ContinueOnError)
 		flags.SetOutput(inout.Stderr)
-		convention, _ := proverglue.Convention(prover)
+		convention, err := proverglue.Convention(prover)
+		if err != nil {
+			return nil, fmt.Errorf("provergluecmd.NewParseOptionsFunc: %w", err)
+		}
+		title, err := target.Title(prover)
+		if err != nil {
+			return nil, fmt.Errorf("provergluecmd.NewParseOptionsFunc: %w", err)
+		}
 		flags.Usage = func() {
 			w := flags.Output()
 			fmt.Fprintf(w, `Usage: %[1]s [options] [DEFS]
@@ -75,7 +80,7 @@ name of a theory, or is the base theory's, or that cannot be read, is
 refused with exit 2 before hello is answered.
 
 Options:
-`, Name(prover), titles[prover], prover)
+`, Name(prover), title, prover)
 			flags.PrintDefaults()
 			fmt.Fprintf(w, `
 Examples:
