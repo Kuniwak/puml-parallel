@@ -23,12 +23,11 @@ csdfdecorate, which prints a post as written and an omitted post as the
 variables of its target kept; and csdfpromote (S2): one post mode per
 promotion, its global diagram's, resolved with `-post-mode`, a local
 diagram recording another refused; a local next-state function promoted
-as an `@apply` binding each key to the entry m′[k].v, its holes reading
-m[k].v, beside the `@frame` and `@at` of predicate mode, an omitted post
-keeping the entry; the controller's next-state functions over its own
-variables; the expansion printed as JSON only. The zero value of a
-diagram's post mode names none, and a diagram naming none is refused where
-it is written.
+into `@promote`, `@create` or `@remove` (Next-state terms), written as the
+glue's marker and read back (Promotion); the controller's next-state
+functions over its own variables; a sync refused until S6. The zero value
+of a diagram's post mode names none, and a diagram naming none is refused
+where it is written.
 
 Not yet, in the order of Consequences (Order of implementation):
 everything else here. The resolution of a directive against its option
@@ -408,9 +407,9 @@ the step and a valuation s of the sent fields the term gives.
 | `@inputs(G, f₁, …, fₖ)` | the parser, from a `CSDF-INPUTS` line, as a guard conjunct; csdfpromote, from one of a global diagram | the values of G's holes before the step: state variables of the edge's source, or, promoted, m[k].v for each local variable v, reading the received field k, or, of a global diagram, the promoted diagram's state variables of the edge's source | true of a step when the valuation of f₁ … fₖ is among the lists G returns |
 | `@join(T₁, T₂)` | csdfparallel, csdfpromote for a sync | the inputs of both, but a received field the other term gives | the pairs of a result of T₁ and a result of T₂ that agree, by the equality below, on every sent field both give; a field one gives and the other receives is the other's input, evaluated in the field-level order of Composition in next-state-func mode; a cycle of that order is refused; for input functions a composing tool writes no `@join`: it writes the conjunction of the `@inputs`, and csdfirbmc joins their valuations on the fields they share |
 | `@hide(T | f)` | csdfhide | T's inputs but f | f given by T: T's results with f removed; f received by T: the union of T's results over every value of f's type; f neither given nor received by T, a sent field naming a state variable: T unchanged, the field leaving only the event, as the ∃ of hiding binds nothing the clauses read in predicate mode |
-| `@promote(T | m, k)` | csdfpromote | the local state variables of instance k, read from m[k], by T's names, and T's other inputs | per result (x′, s) of T, the map m′ that is m with m′[k] := 〈target, x′〉, and s; the empty list when k ∉ dom m or m[k] is not at the edge's source |
-| `@create(T | m, k)` | csdfpromote, for a creation edge | T's inputs, none of them local state | per result, m′ = m ∪ {k ↦ 〈target, x′〉}; the empty list when k ∈ dom m |
-| `@remove(m, k)` | csdfpromote, for a deletion edge | none | the one result m′ = m ⩤ {k}; the empty list when k ∉ dom m or m[k] is not at the edge's source |
+| `@promote(T | m, k, source, target)` | csdfpromote | the local state variables of instance k, read from m[k], by T's names, and T's other inputs | per result (x′, s) of T, the map m′ that is m with m′[k] := 〈target, x′〉, and s; the empty list when k ∉ dom m or m[k] is not at source |
+| `@create(T | m, k, target)` | csdfpromote, for a creation edge | T's inputs, none of them local state | per result, m′ = m ∪ {k ↦ 〈target, x′〉}; the empty list when k ∈ dom m |
+| `@remove(m, k, source)` | csdfpromote, for a deletion edge | none | the one result m′ = m ⩤ {k}; the empty list when k ∉ dom m or m[k] is not at source |
 
 An `@inputs` on a field that `@hide` hides stays in the guard: the `tau`
 takes a value of the field among the valuations G returns, and the guard
@@ -484,7 +483,38 @@ and lists; the keys of the pairs and the text of the atom are never read. Every 
 a `@promote`, `@create` or `@remove` writes, and every entry of it but k,
 is a result as it was before the step: that is the meaning of the tracker
 writing only m[k] (docs/CLAUSE_DESIGN.md, Semantic ground, What each kind
-of operator must satisfy), not a frame rule applied to F.
+of operator must satisfy), not a frame rule applied to F. So is every
+other state variable of the promoted diagram, the controller's own
+variables among them: promotion is a constructor, ⟦promote(P, G)♯⟧ =SF
+F_G(⟦P♯⟧) (docs/CLAUSE_DESIGN.md, What each kind of operator must
+satisfy), and the controller synchronises on an instance's event without
+a transition of its own there, so its state is unchanged; anything else
+would add behaviour not in F_G. A generated edge's post is the one term,
+never a conjunction with `@eq` of what it keeps: a conjunction is not a
+next-state term.
+
+The source and target are the local states of the edge promoted, which
+the term carries as arguments since promotion makes a self-loop of the
+mode: they are an output of composition, not something the parser gets
+from a post, so the term is written as the glue's marker with them
+(docs/NO_BUILTIN_SYNTAX.md, Constructs). T is written as its plain atom
+A, its holes the local names (`$n`, not `${m[k].n}`), which the term binds
+to the entry's variables; a local variable named like a state variable of
+the global diagram, or like a field of the event, is refused, naming
+both, since inside the term the one name would read two things. Read
+back, the keys A returns are those of the `@apply` it was: the variables
+of the target in the order the family's `<<family>>` block declares them,
+then the sent fields of the event naming none of them; no marker records
+them. An omitted local post is the identity on the target's variables.
+
+The global start edge's post, in next-state-func mode, is the
+controller's next-state function only, returning the controller's own
+variables (Promotion, Controller); that every map starts empty is the
+meaning of F_G, every instance starting at S₀ (docs/CLAUSE_DESIGN.md),
+and is not written. A start edge omitting its post is refused when the
+start mode holds a controller variable, and allowed when it holds none.
+A hand-written edge's next-state function likewise returns the
+controller's variables alone, the maps as they were.
 
 ### Values and their equality
 
@@ -802,10 +832,7 @@ Consequences
     README.md (the premise that only csdflint reads a next-state-func
     diagram) and docs/SYNTAX.md (the `post_mode` node, written by a tool
     only) updated.
-  - S2. csdfpromote. Done but for the `@promote`, `@create` and
-    `@remove` terms: an apply binds the entry m′[k].v under the
-    `@frame` and `@at` of predicate mode, which has no surface form, so
-    the PUML output waits for those terms; a sync waits for `@join` (S6).
+  - S2. csdfpromote.
   - S3. `transform` in csdfglue-go.
   - S4. The Go walk, driver and emit evaluate `apply`.
   - S5. Hints bound to an edge, `reads` among them.

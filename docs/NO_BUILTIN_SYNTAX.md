@@ -195,8 +195,9 @@ next-state terms:
 | `promote_inputs` | FORM, TERM map, TERM key | `@promote_inputs` |
 | `join` | FORM, FORM | `@join` |
 | `hide` | FORM, NAME | `@hide` |
-| `promote`, `create` | FORM, TERM map, TERM key | `@promote`, `@create` |
-| `remove` | TERM map, TERM key | `@remove` |
+| `promote` | FORM, TERM map, TERM key, STATE source, STATE target | `@promote` |
+| `create` | FORM, TERM map, TERM key, STATE target | `@create` |
+| `remove` | TERM map, TERM key, STATE source | `@remove` |
 | `and` | FORM, … | ` ∧ ` |
 | `index` | TERM map, TERM key | `${m[k]}`, `${m[r.k]}` |
 | `field` | TERM of, NAME | `${m[k].f}`, `${r.k}` |
@@ -640,8 +641,10 @@ the FORM of lifting with one object per construct, keyed by its name:
 {"empty": [TERM]}
 {"exists": {"type": TYPE, "bound": INDEX, "body": FORM}}
 {"inputs": {"atom": ATOM, "fields": [INDEX, ...]}}
-{"promote_inputs" | "promote" | "create": {"body": FORM, "map": TERM, "key": TERM}}
-{"remove": {"map": TERM, "key": TERM}}
+{"promote_inputs": {"body": FORM, "map": TERM, "key": TERM}}
+{"promote": {"body": FORM, "map": TERM, "key": TERM, "source": STATE, "target": STATE}}
+{"create": {"body": FORM, "map": TERM, "key": TERM, "target": STATE}}
+{"remove": {"map": TERM, "key": TERM, "source": STATE}}
 {"join": [FORM, FORM]}
 {"hide": {"body": FORM, "field": INDEX}}
 {"let": {"body": FORM, "bindings": [{"hole": INDEX, "primed": BOOL, "term": TERM}, ...]}}
