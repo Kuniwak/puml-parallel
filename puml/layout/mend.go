@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"strings"
 
 	"github.com/Kuniwak/puml-parallel/v14/puml/creole"
 	"github.com/Kuniwak/puml-parallel/v14/puml/state"
@@ -81,7 +82,7 @@ func compared(doc Doc) (Mismatch, *state.Diagram, error) {
 	if doc.Source == nil {
 		return Mismatch{}, nil, ErrNoSource
 	}
-	d, err := state.Parse(doc.Source.Name, []byte(doc.Source.Text), doc.Source.Includer())
+	d, err := state.Parse(doc.Source.Name, strings.NewReader(doc.Source.Text), doc.Source.Includer())
 	if err != nil {
 		return Mismatch{}, nil, fmt.Errorf("layout.Compare: the source of the drawing: %w", err)
 	}

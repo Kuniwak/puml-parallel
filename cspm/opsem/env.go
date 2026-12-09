@@ -2,6 +2,7 @@ package opsem
 
 import (
 	"fmt"
+	"io"
 	"strings"
 
 	"github.com/Kuniwak/puml-parallel/v14/cspm"
@@ -22,7 +23,7 @@ type Env struct {
 
 // LoadSource parses the script source, read from path, and resolves its
 // definitions (cspm.Parse, Load).
-func LoadSource(path, source string) (*Env, error) {
+func LoadSource(path string, source io.Reader) (*Env, error) {
 	s, err := cspm.Parse(path, source)
 	if err != nil {
 		return nil, err

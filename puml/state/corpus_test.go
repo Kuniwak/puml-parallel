@@ -1,6 +1,7 @@
 package state
 
 import (
+	"bytes"
 	"os"
 	"path/filepath"
 	"testing"
@@ -21,7 +22,7 @@ func TestParseReadsEveryDiagramOfTheRepository(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if _, err := Parse(path, src, FileIncluder(filepath.Dir(path))); err != nil {
+			if _, err := Parse(path, bytes.NewReader(src), FileIncluder(filepath.Dir(path))); err != nil {
 				t.Errorf("Parse() error = %v", err)
 			}
 		})
@@ -42,7 +43,7 @@ func TestParseRefusesWhatPlantUMLRefuses(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			_, err = Parse(path, src, NoIncluder)
+			_, err = Parse(path, bytes.NewReader(src), NoIncluder)
 			if want := read[filepath.Base(path)]; (err == nil) != want {
 				t.Errorf("want read %v, got error %v", want, err)
 			}

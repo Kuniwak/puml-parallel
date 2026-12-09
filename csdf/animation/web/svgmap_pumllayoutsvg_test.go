@@ -29,7 +29,7 @@ func TestMapSVGReadsTheDrawingPumllayoutsvgWrites(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			drawn, err := state.Parse("", []byte(source), state.MapIncluder(includes))
+			drawn, err := state.Parse("", strings.NewReader(source), state.MapIncluder(includes))
 			if err != nil {
 				t.Fatal(err)
 			}

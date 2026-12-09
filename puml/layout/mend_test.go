@@ -27,7 +27,7 @@ b --> a : back
 // writes it.
 func drawnFrom(t *testing.T, src string) layout.Doc {
 	t.Helper()
-	doc, _, err := layout.LayoutSource("", src, state.NoIncluder, layout.Options{})
+	doc, _, err := layout.LayoutSource("", strings.NewReader(src), state.NoIncluder, layout.Options{})
 	if err != nil {
 		t.Fatal(err)
 	}

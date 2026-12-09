@@ -2,6 +2,7 @@ package cspm
 
 import (
 	"errors"
+	"strings"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
@@ -105,7 +106,7 @@ func TestParseReadsDeclarationsAsWritten(t *testing.T) {
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Exercise
-			got, err := Parse("", tt.source)
+			got, err := Parse("", strings.NewReader(tt.source))
 
 			// Verify
 			if err != nil {
@@ -154,7 +155,7 @@ func TestParseRefusesWhatItCannotRead(t *testing.T) {
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Exercise
-			_, err := Parse("", tt.source)
+			_, err := Parse("", strings.NewReader(tt.source))
 
 			// Verify
 			if err == nil {

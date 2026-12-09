@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"strings"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/pngsrc"
@@ -28,7 +29,7 @@ func NewMainFunc() cli.MainFunc[*Options] {
 			return fmt.Errorf("pumllayoutcmd.NewMainFunc: reading PlantUML source: %w", err)
 		}
 		include := state.MainFileIncluder(opts.Path, opts.Base)
-		doc, warnings, err := layout.LayoutSource(opts.Path, source, include, layout.Options{Direction: opts.Direction})
+		doc, warnings, err := layout.LayoutSource(opts.Path, strings.NewReader(source), include, layout.Options{Direction: opts.Direction})
 		if err != nil {
 			return fmt.Errorf("pumllayoutcmd.NewMainFunc: %w", err)
 		}
