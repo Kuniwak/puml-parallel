@@ -4,12 +4,15 @@ import (
 	"bytes"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/checks"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/forms"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/forms/formstest"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/gomarkers"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/gomarkers/gomarkerstest"
 	"github.com/Kuniwak/puml-parallel/v14/internal/step2test"
@@ -386,5 +389,28 @@ func TestAConjunctionOfMarkersIsReadAsTheConjunctsTheSplitGives(t *testing.T) {
 	}, diagramOf(t, rest).Edges[0].Post.Conjuncts[1:]...)
 	if d := cmp.Diff(want, diagramOf(t, lifted).Edges[0].Post.Conjuncts); d != "" {
 		t.Errorf("(-want +got):\n%s", d)
+	}
+}
+
+func TestGlueAnswersALiftWithItsConjunctsEachLiftingBackToTheConjunctInItsPlace(t *testing.T) {
+	// Setup
+	g := gomarkers.Glue{}
+	eq := forms.Form{"eq": []any{map[string]any{"arg": 0}, map[string]any{"value": 1}}}
+	atom := clause.AtomWire{Text: []string{"csdfbuiltin.Eq(", ", csdfbuiltin.Int(1)) && ", " > 0"}, Holes: []int{0, 1}, Primed: []bool{true, false}}
+	inner := clause.AtomWire{Text: []string{"", " > 0"}, Holes: []int{1}, Primed: []bool{true, false}}
+
+	// Execute
+	got, ok, err := g.Lift(atom, core.RolePost, gomarkers.Markers)
+
+	// Assert
+	if err != nil || !ok || len(got.Conjuncts) != 2 {
+		t.Fatalf("Lift = %+v, %v, %v; want two conjuncts", got, ok, err)
+	}
+	again, ok, err := g.Lift(got.Conjuncts[0], core.RolePost, gomarkers.Markers)
+	if err != nil || !ok || !formstest.Same(t, eq, again.Form) {
+		t.Errorf("the first conjunct %+v lifts back as %v, %v, %v; want %v", got.Conjuncts[0], again.Form, ok, err, eq)
+	}
+	if !reflect.DeepEqual(got.Conjuncts[1], inner) {
+		t.Errorf("the second conjunct is %+v; want the inner atom %+v as it is", got.Conjuncts[1], inner)
 	}
 }
