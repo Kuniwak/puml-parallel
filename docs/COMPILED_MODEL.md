@@ -94,6 +94,7 @@ type Checked interface {
 type Labels interface {
 	Edges() []Edge
 	Removed() map[string][]string
+	Independent() core.Independence
 }
 type Model interface {
 	Core
