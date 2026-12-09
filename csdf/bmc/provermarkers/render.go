@@ -80,8 +80,8 @@ func (m *Markers) top(form any) (seq, error) {
 	return m.construct(string(name), x)
 }
 
-func (m *Markers) conjunction(forms any) (seq, error) {
-	fs, err := pyvalue.ArgList(forms)
+func (m *Markers) conjunction(conjuncts any) (seq, error) {
+	fs, err := pyvalue.ArgList(conjuncts)
 	if err != nil {
 		return nil, err
 	}
@@ -98,7 +98,7 @@ func (m *Markers) conjunction(forms any) (seq, error) {
 		if err != nil {
 			return nil, err
 		}
-		if name == "and" || name == "atom" {
+		if name == forms.And || name == forms.Atom {
 			s = slices.Concat(chars("("), s, chars(")"))
 		}
 		out = append(out, s...)

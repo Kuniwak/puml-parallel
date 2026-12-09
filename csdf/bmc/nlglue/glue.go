@@ -19,6 +19,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/Kuniwak/puml-parallel/v14/csdf/forms"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/internal/pyprotocol"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/internal/pyvalue"
@@ -121,7 +122,7 @@ func (g *Glue) requests() map[string]pyprotocol.Handler {
 			if err != nil {
 				return nil, err
 			}
-			return pyvalue.Obj("atom", atom), nil
+			return pyvalue.Obj(string(forms.Atom), atom), nil
 		},
 		"lift": func(r *pyvalue.Object) (*pyvalue.Object, error) {
 			atom, err := pyprotocol.Field(r, "atom")
@@ -260,7 +261,7 @@ func (g *Glue) lint(atom, role any) (*string, error) {
 	if !pyvalue.Equal(role, "guard") && !pyvalue.Equal(role, "post") {
 		return nil, pyvalue.ValueError("lint asks of an atom in the role 'guard' or 'post', not %s", pyvalue.Repr(role))
 	}
-	_, err := g.spellings[Markers].text(pyvalue.Obj("and", pyvalue.List{pyvalue.Obj("atom", atom)}))
+	_, err := g.spellings[Markers].text(pyvalue.Obj(string(forms.And), pyvalue.List{pyvalue.Obj(string(forms.Atom), atom)}))
 	if e, ok := err.(*pyvalue.Error); ok && e.Class == "ValueError" {
 		return &e.Msg, nil
 	}

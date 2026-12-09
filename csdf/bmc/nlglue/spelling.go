@@ -191,7 +191,7 @@ func (s *spelling) text(form any) (string, error) {
 	}
 	switch key {
 	case forms.Atom:
-		a, _ := pyvalue.Item(form, "atom")
+		a, _ := pyvalue.Item(form, string(forms.Atom))
 		t, err := joined(a)
 		if err != nil {
 			return "", err
@@ -209,7 +209,7 @@ func (s *spelling) text(form any) (string, error) {
 }
 
 func (s *spelling) conjuncts(form any) (string, error) {
-	and, _ := pyvalue.Item(form, "and")
+	and, _ := pyvalue.Item(form, string(forms.And))
 	fs, err := pyvalue.ArgList(and)
 	if err != nil {
 		return "", err
@@ -220,7 +220,7 @@ func (s *spelling) conjuncts(form any) (string, error) {
 			if err != nil {
 				return "", err
 			}
-			if k == "and" {
+			if k == forms.And {
 				return "", pyvalue.ValueError("the %s glue writes a conjunction of markers and atoms, not one holding a conjunction as a conjunct: %s", s.language, pyvalue.Repr(form))
 			}
 		}
@@ -244,7 +244,7 @@ func (s *spelling) item(form any) (string, error) {
 		t, err := s.conjuncts(form)
 		return s.p.Group[0] + t + s.p.Group[1], err
 	case forms.Atom:
-		a, _ := pyvalue.Item(form, "atom")
+		a, _ := pyvalue.Item(form, string(forms.Atom))
 		t, err := joined(a)
 		if err != nil {
 			return "", err
