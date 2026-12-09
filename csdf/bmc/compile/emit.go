@@ -103,7 +103,7 @@ func (b Builder) BuildEmitted(ctx context.Context, dir string, files map[string]
 	}
 	emitted := b
 	emitted.Target = Emitted
-	cmd := exec.CommandContext(ctx, b.Go, "build", "-o", EmittedExecutable, ".")
+	cmd := exec.CommandContext(ctx, b.Go, "build", "-trimpath", "-o", EmittedExecutable, ".")
 	cmd.Dir = dir
 	cmd.Env = emitted.environ()
 	if out, err := cmd.CombinedOutput(); err != nil {

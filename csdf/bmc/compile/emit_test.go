@@ -50,3 +50,34 @@ func reported(t *testing.T, dir, exe string, args ...string) string {
 	}
 	return string(out)
 }
+
+func TestBuildEmittedLeavesTheDirectoryOutOfTheExecutable(t *testing.T) {
+	// Setup: a model built in another directory then reuses the build
+	// cache, as go build -trimpath leaves the paths of the sources out.
+	b := builder(t, t.TempDir())
+	in := inputs(t, exampleDiagram, "")
+	checks, err := os.ReadFile(in.Module)
+	if err != nil {
+		t.Fatal(err)
+	}
+	files, err := b.Emit(t.Context(), EmitInputs{Diagram: in.Diagram, Defs: []string{filepath.Join(example, "defs", "defs.go")}, Checks: checks})
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir := t.TempDir()
+
+	// Execute
+	exe, err := b.BuildEmitted(t.Context(), dir, files)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Verify
+	data, err := os.ReadFile(exe)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(data), dir) {
+		t.Errorf("the executable holds the directory it was built in, %s", dir)
+	}
+}
