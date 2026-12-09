@@ -45,7 +45,7 @@ func TestRewriteRaisesAMarkerVersionTheGlueStillReads(t *testing.T) {
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			got, err := rewrite.Rewrite(tt.source, gomarkers.Glue{}, []string{"0", "1", "2"})
+			got, err := rewrite.Rewrite(strings.NewReader(tt.source), gomarkers.Glue{}, []string{"0", "1", "2"})
 
 			// Assert
 			if err != nil {
@@ -96,7 +96,7 @@ func TestRewriteRefusesWhatTheGlueCannotRewrite(t *testing.T) {
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			_, err := rewrite.Rewrite(tt.source, gomarkers.Glue{}, []string{"1"})
+			_, err := rewrite.Rewrite(strings.NewReader(tt.source), gomarkers.Glue{}, []string{"1"})
 
 			// Assert
 			var r *rendering.Error
@@ -125,7 +125,7 @@ func TestRewriteWritesAConjunctionAsTheGluesAnd(t *testing.T) {
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			got, err := rewrite.Rewrite(tt.source, gomarkers.Glue{}, []string{"2"})
+			got, err := rewrite.Rewrite(strings.NewReader(tt.source), gomarkers.Glue{}, []string{"2"})
 
 			// Assert
 			if err != nil {
@@ -199,7 +199,7 @@ func TestRewriteWritesAnAnyValueForEveryVariableAPostLeavesFree(t *testing.T) {
 	for name, tt := range anyValueCases {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			got, err := rewrite.Rewrite(tt.source, gomarkers.Glue{}, []string{"2"})
+			got, err := rewrite.Rewrite(strings.NewReader(tt.source), gomarkers.Glue{}, []string{"2"})
 
 			// Assert
 			if err != nil {
@@ -216,7 +216,7 @@ func TestRewriteOfAnAnyValueRewriteIsItself(t *testing.T) {
 	for name, tt := range anyValueCases {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			twice, err := rewrite.Rewrite(tt.want, gomarkers.Glue{}, []string{"2"})
+			twice, err := rewrite.Rewrite(strings.NewReader(tt.want), gomarkers.Glue{}, []string{"2"})
 
 			// Assert
 			if err != nil {

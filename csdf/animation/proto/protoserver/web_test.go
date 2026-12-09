@@ -2,11 +2,12 @@ package protoserver
 
 import (
 	"encoding/json"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/proto"
@@ -111,7 +112,7 @@ func TestHandleJSONAnswersARequestAsJSON(t *testing.T) {
 	service := NewService("v9", false, AnyEnvironment, animation.NoSuggesters, coreio.NoLift, core.AsWritten)
 
 	// Execute
-	got := HandleJSON(service, []byte(`{"command":"server_version"}`))
+	got := HandleJSON(service, strings.NewReader(`{"command":"server_version"}`))
 
 	// Assert
 	want := `{"ok":true,"output":"v9\n","data":{"version":"v9"}}`
@@ -125,7 +126,7 @@ func TestHandleJSONRefusesARequestThatIsNoJSON(t *testing.T) {
 	service := NewService("v9", false, AnyEnvironment, animation.NoSuggesters, coreio.NoLift, core.AsWritten)
 
 	// Execute
-	got := HandleJSON(service, []byte(`{`))
+	got := HandleJSON(service, strings.NewReader(`{`))
 
 	// Assert
 	var resp proto.Response

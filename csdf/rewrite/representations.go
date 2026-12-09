@@ -2,6 +2,7 @@ package rewrite
 
 import (
 	"fmt"
+	"io"
 	"strings"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf"
@@ -25,7 +26,12 @@ func Only(g rendering.Glue, reads []string) GlueOf {
 // records, as csdfswitch prints it, and written back into source
 // (csdf.Unswitch); a representation recording no language is a
 // *rendering.Error (docs/REPRESENTATIONS.md, Other tools).
-func RewriteThrough(source string, glueOf GlueOf) (string, error) {
+func RewriteThrough(r io.Reader, glueOf GlueOf) (string, error) {
+	raw, err := io.ReadAll(r)
+	if err != nil {
+		return "", fmt.Errorf("rewrite.RewriteThrough: %w", err)
+	}
+	source := string(raw)
 	tree, err := csdf.ParseRepresentationsStep2("", strings.NewReader(source))
 	if err != nil {
 		return "", fmt.Errorf("rewrite.RewriteThrough: %w", err)
@@ -58,7 +64,7 @@ func RewriteThrough(source string, glueOf GlueOf) (string, error) {
 // *rendering.Error: its language cannot be the one glue given, as that of
 // a diagram declaring none is.
 func RewriteRepresentation(source, name string, glueOf GlueOf) (string, error) {
-	language, err := RecordedLanguage(source)
+	language, err := RecordedLanguage(strings.NewReader(source))
 	if err != nil {
 		return "", &rendering.Error{Err: err}
 	}
@@ -69,5 +75,5 @@ func RewriteRepresentation(source, name string, glueOf GlueOf) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	return Rewrite(source, g, reads)
+	return Rewrite(strings.NewReader(source), g, reads)
 }

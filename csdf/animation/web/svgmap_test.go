@@ -1,6 +1,7 @@
 package web
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
@@ -32,7 +33,7 @@ func TestMapSVGMapsStatesAndEdgesByTheirSourceLines(t *testing.T) {
 	}
 
 	// Execute
-	got, err := MapSVG("d.puml", []byte(svgOfTwoStates), d)
+	got, err := MapSVG("d.puml", strings.NewReader(svgOfTwoStates), d)
 
 	// Assert
 	if err != nil {
@@ -57,7 +58,7 @@ func TestMapSVGLeavesOutAnEdgeOfNoLink(t *testing.T) {
 	}
 
 	// Execute
-	got, err := MapSVG("d.puml", []byte(svgOfTwoStates), d)
+	got, err := MapSVG("d.puml", strings.NewReader(svgOfTwoStates), d)
 
 	// Assert
 	if err != nil {
@@ -71,7 +72,7 @@ func TestMapSVGLeavesOutAnEdgeOfNoLink(t *testing.T) {
 
 func TestMapSVGRefusesWhatIsNoXML(t *testing.T) {
 	// Execute
-	_, err := MapSVG("d.puml", []byte(`<svg><g class="link"`), &core.Diagram{})
+	_, err := MapSVG("d.puml", strings.NewReader(`<svg><g class="link"`), &core.Diagram{})
 
 	// Assert
 	if err == nil {
@@ -119,7 +120,7 @@ func diagramOfPromotion() *core.Diagram {
 
 func TestMapSVGMapsTheLocalDiagramsOfAPromotion(t *testing.T) {
 	// Execute
-	got, err := MapSVG("d.puml", []byte(svgOfPromotion), diagramOfPromotion())
+	got, err := MapSVG("d.puml", strings.NewReader(svgOfPromotion), diagramOfPromotion())
 
 	// Assert
 	if err != nil {
@@ -149,7 +150,7 @@ func TestMapSVGLeavesOutAFamilyItsBlocksDoNotDraw(t *testing.T) {
 	d.Families[0].Blocks = map[string]string{"m": "elsewhere"}
 
 	// Execute
-	got, err := MapSVG("d.puml", []byte(svgOfPromotion), d)
+	got, err := MapSVG("d.puml", strings.NewReader(svgOfPromotion), d)
 
 	// Assert
 	if err != nil {

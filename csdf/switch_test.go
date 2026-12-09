@@ -252,7 +252,7 @@ func TestSwitchEach(t *testing.T) {
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			got, err := SwitchEach("", tt.source)
+			got, err := SwitchEach("", strings.NewReader(tt.source))
 
 			// Assert
 			var names []string

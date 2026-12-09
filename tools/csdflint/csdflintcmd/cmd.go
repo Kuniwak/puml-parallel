@@ -1,6 +1,7 @@
 package csdflintcmd
 
 import (
+	"bytes"
 	"errors"
 	"fmt"
 
@@ -98,7 +99,7 @@ func NewMainFunc() cli.MainFunc[*Options] {
 // (gluelaunch.Rewrite); a *rendering.Error ends it with exit 2.
 func rewriteInput(opts *Options, inout *cli.ProcInout) error {
 	input := opts.Inputs[0]
-	out, err := gluelaunch.Rewrite(opts.Glue, inout.Env, inout.Stderr, string(input.Bytes))
+	out, err := gluelaunch.Rewrite(opts.Glue, inout.Env, inout.Stderr, bytes.NewReader(input.Bytes))
 	if err != nil {
 		var r *rendering.Error
 		if errors.As(err, &r) {

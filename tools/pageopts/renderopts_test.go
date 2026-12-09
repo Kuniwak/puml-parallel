@@ -1,6 +1,7 @@
 package pageopts_test
 
 import (
+	"bytes"
 	"flag"
 	"io"
 	"os/exec"
@@ -65,7 +66,7 @@ func TestRunPlantUMLRendersSVG(t *testing.T) {
 	}
 
 	// Execute
-	svg, err := pageopts.RunPlantUML([]string{"plantuml", "-pipe", "-tsvg"}, ".", []byte("@startuml\nstate a\n[*] --> a\n@enduml\n"))
+	svg, err := pageopts.RunPlantUML([]string{"plantuml", "-pipe", "-tsvg"}, ".", strings.NewReader("@startuml\nstate a\n[*] --> a\n@enduml\n"))
 
 	// Assert
 	if err != nil {
@@ -78,7 +79,7 @@ func TestRunPlantUMLRendersSVG(t *testing.T) {
 
 func TestRunPlantUMLSaysWhatTheCommandWrote(t *testing.T) {
 	// Execute
-	_, err := pageopts.RunPlantUML([]string{"sh", "-c", "echo broken >&2; exit 3"}, ".", nil)
+	_, err := pageopts.RunPlantUML([]string{"sh", "-c", "echo broken >&2; exit 3"}, ".", bytes.NewReader(nil))
 
 	// Assert
 	if err == nil || !strings.Contains(err.Error(), "broken") {

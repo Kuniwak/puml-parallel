@@ -133,7 +133,12 @@ func runParser(p *sourceParser) (*cst.SyntaxTree, error) {
 // included, replaced by empty lines, so that what is left keeps its line
 // numbers. An unterminated region runs to the end of the source, which the
 // parser refuses anyway.
-func BlankIgnoreRegions(source string) string {
+func BlankIgnoreRegions(r io.Reader) (string, error) {
+	raw, err := io.ReadAll(r)
+	if err != nil {
+		return "", fmt.Errorf("csdf.BlankIgnoreRegions: %w", err)
+	}
+	source := string(raw)
 	var kept []string
 	ignoring := false
 	for line := range strings.SplitSeq(source, "\n") {
@@ -152,13 +157,18 @@ func BlankIgnoreRegions(source string) string {
 		}
 		kept = append(kept, line)
 	}
-	return strings.Join(kept, "\n")
+	return strings.Join(kept, "\n"), nil
 }
 
 // CheckIgnoreRegions reports a CSDF-IGNORE region that is never closed, an
 // error by docs/SYNTAX.md, for readers that blank the regions themselves
 // with BlankIgnoreRegions instead of parsing.
-func CheckIgnoreRegions(source string) error {
+func CheckIgnoreRegions(r io.Reader) error {
+	raw, err := io.ReadAll(r)
+	if err != nil {
+		return fmt.Errorf("csdf.CheckIgnoreRegions: %w", err)
+	}
+	source := string(raw)
 	open := 0
 	for i, line := range strings.Split(source, "\n") {
 		switch strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(line), "'")) {

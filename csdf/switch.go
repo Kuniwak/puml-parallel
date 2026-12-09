@@ -2,6 +2,7 @@ package csdf
 
 import (
 	"fmt"
+	"io"
 	"slices"
 	"strings"
 
@@ -40,7 +41,12 @@ type Switched struct {
 // declared (Switch); nil for a diagram declaring none. A source that does
 // not read is refused; a representation Switch refuses is a Switched with
 // its Err, the others printed still.
-func SwitchEach(path, source string) ([]Switched, error) {
+func SwitchEach(path string, r io.Reader) ([]Switched, error) {
+	raw, err := io.ReadAll(r)
+	if err != nil {
+		return nil, fmt.Errorf("csdf.SwitchEach: %w", err)
+	}
+	source := string(raw)
 	tree, err := ParseRepresentations(path, strings.NewReader(source))
 	if err != nil {
 		return nil, err

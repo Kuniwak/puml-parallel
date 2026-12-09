@@ -1,6 +1,7 @@
 package csdftutorcmd
 
 import (
+	"bytes"
 	"fmt"
 	"maps"
 	"os"
@@ -95,7 +96,7 @@ func pageOf(files tutorial.DiagramFiles, opts *Options, render pageopts.RenderSV
 		}
 		// The prose is the formal file line for line: its source shows
 		// where the formal diagram is as the formal source does.
-		if page.Source, err = web.SourceOf(filepath.Base(files.Prose), string(raw), page.Includes, d); err != nil {
+		if page.Source, err = web.SourceOf(filepath.Base(files.Prose), bytes.NewReader(raw), page.Includes, d); err != nil {
 			return web.Page{}, err
 		}
 		drawn, source = files.Prose, raw
@@ -112,7 +113,7 @@ func pageOf(files tutorial.DiagramFiles, opts *Options, render pageopts.RenderSV
 			return web.Page{}, err
 		}
 	}
-	svg, err := render(opts.PumlExec, filepath.Dir(drawn), source)
+	svg, err := render(opts.PumlExec, filepath.Dir(drawn), bytes.NewReader(source))
 	if err != nil {
 		return web.Page{}, err
 	}

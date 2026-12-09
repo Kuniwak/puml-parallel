@@ -46,7 +46,12 @@ func RepresentationsRefusal(line int) error {
 // CSDF-REPRESENTATIONS line, found line by line without reading the rest
 // of source, for a reader of PlantUML csdf may not read (pumllayout);
 // nil when none is.
-func RefuseRepresentations(source string) error {
+func RefuseRepresentations(r io.Reader) error {
+	raw, err := io.ReadAll(r)
+	if err != nil {
+		return fmt.Errorf("csdf.RefuseRepresentations: %w", err)
+	}
+	source := string(raw)
 	for i, line := range strings.Split(source, "\n") {
 		if _, ok := markerBodyOf(line, cst.RepresentationsMarker); ok {
 			return RepresentationsRefusal(i + 1)

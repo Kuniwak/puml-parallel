@@ -32,7 +32,7 @@ func TestMapSVGTellsParallelLocalEdgesApartAsPlantUMLDrawsThem(t *testing.T) {
 	}
 
 	// Execute
-	got, err := MapSVG("test.puml", svg, d)
+	got, err := MapSVG("test.puml", bytes.NewReader(svg), d)
 
 	// Assert
 	if err != nil {
@@ -70,7 +70,7 @@ func TestMapSVGMapsEveryEdgeOfThePlantUMLDrawings(t *testing.T) {
 			}
 
 			// Execute
-			got, err := MapSVG(c.diagram, svg, d)
+			got, err := MapSVG(c.diagram, bytes.NewReader(svg), d)
 
 			// Assert
 			if err != nil {

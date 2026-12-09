@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"slices"
+	"strings"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
@@ -141,7 +142,7 @@ func representations(src Source) []representation {
 	if err != nil {
 		return []representation{{Source: src}}
 	}
-	each, err := csdf.SwitchEach(src.File, text)
+	each, err := csdf.SwitchEach(src.File, strings.NewReader(text))
 	if err != nil || each == nil {
 		return []representation{{Source: src}}
 	}

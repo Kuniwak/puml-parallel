@@ -1,6 +1,7 @@
 package csdfsortcmd
 
 import (
+	"bytes"
 	"fmt"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
@@ -18,7 +19,7 @@ func NewMainFunc() cli.MainFunc[*Options] {
 			return nil
 		}
 
-		text, err := coreio.WriteCanonicalBytes(opts.Input.Name, opts.Input.Bytes)
+		text, err := coreio.WriteCanonicalBytes(opts.Input.Name, bytes.NewReader(opts.Input.Bytes))
 		if err != nil {
 			return fmt.Errorf("csdfsortcmd.NewMainFunc: %w", err)
 		}
