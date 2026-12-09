@@ -28,6 +28,40 @@ func Switch(path, source, name string) (string, error) {
 	return printRewrites(lines, rewrites), nil
 }
 
+// Switched is a diagram in one of its representations: Source as Switch
+// prints it in Name, or Err, Switch's refusal of it.
+type Switched struct {
+	Name   string
+	Source string
+	Err    error
+}
+
+// SwitchEach is source in each representation it declares, in the order
+// declared (Switch); nil for a diagram declaring none. A source that does
+// not read is refused; a representation Switch refuses is a Switched with
+// its Err, the others printed still.
+func SwitchEach(path, source string) ([]Switched, error) {
+	tree, err := ParseRepresentations(path, source)
+	if err != nil {
+		return nil, err
+	}
+	names := cst.Representations(tree)
+	if names == nil {
+		return nil, nil
+	}
+	lines := strings.Split(source, "\n")
+	out := make([]Switched, 0, len(names))
+	for _, name := range names {
+		rewrites, err := project(tree, lines, name)
+		if err != nil {
+			out = append(out, Switched{Name: name, Err: err})
+			continue
+		}
+		out = append(out, Switched{Name: name, Source: printRewrites(lines, rewrites)})
+	}
+	return out, nil
+}
+
 // rewrite is the text that takes the place of the lines from Line to
 // EndLine, of which it may hold fewer.
 type rewrite struct {

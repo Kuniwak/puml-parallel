@@ -232,3 +232,43 @@ func TestSwitchDirectiveCountsColumnsWithoutTheCROfACRLF(t *testing.T) {
 		})
 	}
 }
+
+// SwitchEach is the diagram in each representation it declares, in order,
+// each as Switch prints it or Switch's refusal of it; nil of a diagram
+// declaring none.
+func TestSwitchEach(t *testing.T) {
+	missingPython := "@startuml\n' CSDF-REPRESENTATIONS ja python\nstate \"S\" as s\n[*] --> s : n は 0\n@enduml\n"
+	tests := map[string]struct {
+		source    string
+		wantNames []string
+		wantErrs  []bool
+		wantErr   bool
+	}{
+		"each representation":             {source: switchSource, wantNames: []string{"ja", "python"}, wantErrs: []bool{false, false}},
+		"one refused, the others printed": {source: missingPython, wantNames: []string{"ja", "python"}, wantErrs: []bool{false, true}},
+		"a diagram declaring none":        {source: "@startuml\n@enduml\n"},
+		"a diagram that does not read":    {source: "@startuml\n' CSDF-REPRESENTATIONS ja\n@enduml\n", wantErr: true},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			got, err := SwitchEach("", tt.source)
+
+			// Assert
+			var names []string
+			var errs []bool
+			for _, r := range got {
+				names = append(names, r.Name)
+				errs = append(errs, r.Err != nil)
+				if want, _ := Switch("", tt.source, r.Name); r.Err == nil && r.Source != want {
+					t.Errorf("%s: got %q, want Switch's %q", r.Name, r.Source, want)
+				}
+			}
+			if (err != nil) != tt.wantErr || !cmp.Equal(names, tt.wantNames) || !cmp.Equal(errs, tt.wantErrs) {
+				t.Errorf("got %v %v, %v; want %v %v, an error %v", names, errs, err, tt.wantNames, tt.wantErrs, tt.wantErr)
+			}
+
+			// Teardown: no resources to release.
+		})
+	}
+}
