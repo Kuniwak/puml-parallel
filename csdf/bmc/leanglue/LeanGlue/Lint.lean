@@ -75,9 +75,10 @@ where
 /-- The environment atoms are parsed in: init, Init's, then the syntax DEFS
 declares, its commands after its header read one by one and only what
 syntaxOf takes of each elaborated, so that no code of DEFS runs. The
-modules its header imports are not read; a command that does not parse,
-or whose elaboration fails, such as a notation naming a definition lint
-skips, is no matter: the syntax it declares, if any, is kept. -/
+modules its header imports are not read. A command whose elaboration
+fails, such as a notation naming a definition lint skips, is no matter:
+the syntax it declares is kept; DEFS with a command that does not parse
+is refused. -/
 def environment (init : Environment) (defs : String) (path : String) : IO Environment := do
   let inputCtx := Parser.mkInputContext defs path
   let (_, afterHeader, _) ← Parser.parseHeader inputCtx
@@ -91,6 +92,13 @@ def environment (init : Environment) (defs : String) (path : String) : IO Enviro
     let (cmd, next, _) := Parser.parseCommand inputCtx pmctx pos {}
     pos := next
     if Parser.isTerminalCommand cmd then break
+    -- A command of DEFS that does not parse declares no syntax, so every
+    -- atom using it would be refused for the atom's fault: DEFS is refused.
+    if cmd.hasMissing then
+      let line := match cmd.getPos? with
+        | some pos => s!" at line {(inputCtx.fileMap.toPosition pos).line}"
+        | none => ""
+      throw (IO.userError s!"the DEFS {path} does not parse as Lean{line}")
     let declare : Elab.Command.CommandElabM Unit := do
       if let some stx ← syntaxOf cmd then Elab.Command.elabCommandTopLevel stx
     -- What elaborating it says, such as an error, is no matter.

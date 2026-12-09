@@ -1,55 +1,55 @@
 {"error": "say hello first: the protocol is agreed on by hello"}
 {"language": "lean", "protocol": 3, "provides": ["proof", "rendering"], "markers": "2", "reads": ["1", "2"], "supports": ["lift", "lint", "lint_function"]}
-{"ok": true}
-{"ok": true}
-{"ok": true}
-{"ok": true}
-{"ok": true}
-{"ok": true}
-{"ok": true}
-{"ok": true}
-{"ok": true}
-{"ok": true}
-{"ok": true}
-{"ok": true}
-{"ok": true}
-{"ok": true}
-{"ok": true}
-{"ok": true}
-{"ok": true}
-{"ok": false, "why": "the atom '⊞$0 = ⊟$1' does not parse as a term of Lean: at column 1: expected token"}
-{"ok": false, "why": "the atom '♯$0 ≈≈ $1' does not parse as a term of Lean: at column 1: expected token"}
-{"ok": false, "why": "the atom '⊠$0' does not parse as a term of Lean: at column 1: expected token"}
-{"ok": false, "why": "the atom '⊡$0' does not parse as a term of Lean: at column 1: expected token"}
-{"ok": false, "why": "the atom '♮ = $0' does not parse as a term of Lean: at column 1: expected token"}
-{"ok": false, "why": "the atom '$0 >' does not parse as a term of Lean: at column 5: unexpected end of input"}
-{"ok": false, "why": "the atom '($0 > 0' does not parse as a term of Lean: at column 8: unexpected end of input; expected ')', ',' or ':'"}
-{"ok": false, "why": "the atom '$0 > 0)' does not parse as a term of Lean: at column 7: expected end of input"}
-{"ok": false, "why": "the atom '∧ $0' does not parse as a term of Lean: at column 1: expected term"}
-{"ok": false, "why": "the atom '$0 ⊕' does not parse as a term of Lean: at column 5: unexpected end of input"}
-{"ok": false, "why": "the atom '‖$0' does not parse as a term of Lean: at column 4: unexpected end of input; expected '‖'"}
-{"ok": true}
-{"ok": false, "why": "the atom '$0 $1 =' does not parse as a term of Lean: at column 8: unexpected end of input"}
-{"ok": false, "why": "the atom 'let x := in x' does not parse as a term of Lean: at column 10: expected term"}
-{"ok": false, "why": "the atom '\"open' does not parse as a term of Lean: at column 1: unterminated string literal"}
-{"ok": false, "why": "the atom '' does not parse as a term of Lean: at column 1: unexpected end of input"}
-{"ok": false, "why": "the atom '  ' does not parse as a term of Lean: at column 3: unexpected end of input"}
-{"ok": false, "why": "the atom 'fun => $0' does not parse as a term of Lean: at column 5: expected '[', '{', '|', '⦃' or term"}
-{"ok": false, "why": "the atom '$0 = 1 2 )' does not parse as a term of Lean: at column 10: expected end of input"}
-{"ok": false, "why": "the atom '$0 >\\n0 +' does not parse as a term of Lean: at line 2, column 4: unexpected end of input"}
-{"ok": false, "why": "the atom '(鍵 ∧ $0' does not parse as a term of Lean: at column 2: expected token"}
-{"ok": false, "why": "the atom '$0 = 1 ∧ ∧ $1 = 2' does not parse as a term of Lean: at column 10: expected term"}
-{"ok": true}
+{"error": "cannot lint with Lean: the DEFS testdata/lint/broken.lean does not parse as Lean at line 2"}
+{"error": "cannot lint with Lean: the DEFS testdata/lint/broken.lean does not parse as Lean at line 2"}
+{"error": "cannot lint with Lean: the DEFS testdata/lint/broken.lean does not parse as Lean at line 2"}
+{"error": "cannot lint with Lean: the DEFS testdata/lint/broken.lean does not parse as Lean at line 2"}
+{"error": "cannot lint with Lean: the DEFS testdata/lint/broken.lean does not parse as Lean at line 2"}
+{"error": "cannot lint with Lean: the DEFS testdata/lint/broken.lean does not parse as Lean at line 2"}
+{"error": "cannot lint with Lean: the DEFS testdata/lint/broken.lean does not parse as Lean at line 2"}
+{"error": "cannot lint with Lean: the DEFS testdata/lint/broken.lean does not parse as Lean at line 2"}
+{"error": "cannot lint with Lean: the DEFS testdata/lint/broken.lean does not parse as Lean at line 2"}
+{"error": "cannot lint with Lean: the DEFS testdata/lint/broken.lean does not parse as Lean at line 2"}
+{"error": "cannot lint with Lean: the DEFS testdata/lint/broken.lean does not parse as Lean at line 2"}
+{"error": "cannot lint with Lean: the DEFS testdata/lint/broken.lean does not parse as Lean at line 2"}
+{"error": "cannot lint with Lean: the DEFS testdata/lint/broken.lean does not parse as Lean at line 2"}
+{"error": "cannot lint with Lean: the DEFS testdata/lint/broken.lean does not parse as Lean at line 2"}
+{"error": "cannot lint with Lean: the DEFS testdata/lint/broken.lean does not parse as Lean at line 2"}
+{"error": "cannot lint with Lean: the DEFS testdata/lint/broken.lean does not parse as Lean at line 2"}
+{"error": "cannot lint with Lean: the DEFS testdata/lint/broken.lean does not parse as Lean at line 2"}
+{"error": "cannot lint with Lean: the DEFS testdata/lint/broken.lean does not parse as Lean at line 2"}
+{"error": "cannot lint with Lean: the DEFS testdata/lint/broken.lean does not parse as Lean at line 2"}
+{"error": "cannot lint with Lean: the DEFS testdata/lint/broken.lean does not parse as Lean at line 2"}
+{"error": "cannot lint with Lean: the DEFS testdata/lint/broken.lean does not parse as Lean at line 2"}
+{"error": "cannot lint with Lean: the DEFS testdata/lint/broken.lean does not parse as Lean at line 2"}
+{"error": "cannot lint with Lean: the DEFS testdata/lint/broken.lean does not parse as Lean at line 2"}
+{"error": "cannot lint with Lean: the DEFS testdata/lint/broken.lean does not parse as Lean at line 2"}
+{"error": "cannot lint with Lean: the DEFS testdata/lint/broken.lean does not parse as Lean at line 2"}
+{"error": "cannot lint with Lean: the DEFS testdata/lint/broken.lean does not parse as Lean at line 2"}
+{"error": "cannot lint with Lean: the DEFS testdata/lint/broken.lean does not parse as Lean at line 2"}
+{"error": "cannot lint with Lean: the DEFS testdata/lint/broken.lean does not parse as Lean at line 2"}
+{"error": "cannot lint with Lean: the DEFS testdata/lint/broken.lean does not parse as Lean at line 2"}
+{"error": "cannot lint with Lean: the DEFS testdata/lint/broken.lean does not parse as Lean at line 2"}
+{"error": "cannot lint with Lean: the DEFS testdata/lint/broken.lean does not parse as Lean at line 2"}
+{"error": "cannot lint with Lean: the DEFS testdata/lint/broken.lean does not parse as Lean at line 2"}
+{"error": "cannot lint with Lean: the DEFS testdata/lint/broken.lean does not parse as Lean at line 2"}
+{"error": "cannot lint with Lean: the DEFS testdata/lint/broken.lean does not parse as Lean at line 2"}
+{"error": "cannot lint with Lean: the DEFS testdata/lint/broken.lean does not parse as Lean at line 2"}
+{"error": "cannot lint with Lean: the DEFS testdata/lint/broken.lean does not parse as Lean at line 2"}
+{"error": "cannot lint with Lean: the DEFS testdata/lint/broken.lean does not parse as Lean at line 2"}
+{"error": "cannot lint with Lean: the DEFS testdata/lint/broken.lean does not parse as Lean at line 2"}
+{"error": "cannot lint with Lean: the DEFS testdata/lint/broken.lean does not parse as Lean at line 2"}
+{"error": "cannot lint with Lean: the DEFS testdata/lint/broken.lean does not parse as Lean at line 2"}
 {"error": "ValueError: lint asks of an atom in the role 'guard' or 'post', not 'other'"}
 {"error": "malformed request: a request 'lint' carries 'role'"}
 {"error": "malformed request: a request 'lint' carries 'atom'"}
 {"error": "ValueError: an atom has one piece of text more than it has holes, not 2 pieces for 0 holes"}
 {"error": "KeyError: 'holes'"}
 {"error": "TypeError: list indices must be integers or slices, not str"}
-{"ok": true}
-{"ok": false, "why": "the atom '{s | s.n = $0 + 1}' does not parse as a term of Lean: at column 18: expected '=>'"}
-{"ok": true}
-{"ok": false, "why": "the atom '$0 ⊕' does not parse as a term of Lean: at column 5: unexpected end of input"}
+{"error": "cannot lint with Lean: the DEFS testdata/lint/broken.lean does not parse as Lean at line 2"}
+{"error": "cannot lint with Lean: the DEFS testdata/lint/broken.lean does not parse as Lean at line 2"}
+{"error": "cannot lint with Lean: the DEFS testdata/lint/broken.lean does not parse as Lean at line 2"}
+{"error": "cannot lint with Lean: the DEFS testdata/lint/broken.lean does not parse as Lean at line 2"}
 {"ok": false, "why": "is a next-state function reading a value after the step, which it returns instead"}
 {"ok": false, "why": "is a next-state function reading a value after the step, which it returns instead"}
 {"error": "KeyError: 'primed'"}
