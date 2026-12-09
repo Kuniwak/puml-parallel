@@ -128,6 +128,21 @@ func First(drawn []Position) Position {
 	return drawn[0]
 }
 
+// Merged are the positions of sides, one edge made of several: those of
+// the first side before those of the next, each position once, where it
+// is first seen.
+func Merged(sides ...[]Position) []Position {
+	var out []Position
+	for _, side := range sides {
+		for _, p := range side {
+			if !slices.Contains(out, p) {
+				out = append(out, p)
+			}
+		}
+	}
+	return out
+}
+
 // DrawnAt are the positions of what a reader read on line of file: none
 // for line 0, which is no line.
 func DrawnAt(file string, line int) []Position {

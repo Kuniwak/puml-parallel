@@ -108,15 +108,21 @@ func EndsAlone(d *Diagram, done, label string) (*Diagram, error) {
 		}
 		for _, end := range beside {
 			if end.Src == e.Src {
-				out.Edges = append(out.Edges, Edge{Src: end.Src, Dst: done, Event: Event{Channel: Tau}})
+				out.Edges = append(out.Edges, Edge{Src: end.Src, Dst: done, Event: Event{Channel: Tau}, Drawn: Merged(end.Drawn)})
 			}
 		}
 	}
-	out.Ends = ends
+	var drawn [][]Position
+	for _, end := range beside {
+		drawn = append(drawn, end.Drawn)
+	}
+	out.Ends = slices.Clone(ends)
 	if slices.Contains(d.States, done) {
 		if _, ok := EdgeOutOf(done, srcs); ok || !slices.ContainsFunc(ends, func(e End) bool { return e.Src == done }) {
 			return nil, fmt.Errorf("core.EndsAlone: the state %s is not one that only terminates", done)
 		}
+		i := slices.IndexFunc(out.Ends, func(e End) bool { return e.Src == done })
+		out.Ends[i].Drawn = Merged(append([][]Position{out.Ends[i].Drawn}, drawn...)...)
 		return &out, nil
 	}
 	out.States = append(slices.Clone(d.States), done)
@@ -125,6 +131,6 @@ func EndsAlone(d *Diagram, done, label string) (*Diagram, error) {
 		out.Labels = map[string]string{}
 	}
 	out.Labels[done] = label
-	out.Ends = append(out.Ends, End{Src: done})
+	out.Ends = append(out.Ends, End{Src: done, Drawn: Merged(drawn...)})
 	return &out, nil
 }

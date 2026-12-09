@@ -52,7 +52,7 @@ func Hide(d *Diagram, channels []string) (*Diagram, error) {
 				return nil, fmt.Errorf("core.Hide: %s: %w", e.Event.Channel, err)
 			}
 		}
-		out.Edges = append(out.Edges, Edge{Src: e.Src, Dst: e.Dst, Event: Event{Channel: Tau}, Guard: guard, Post: post})
+		out.Edges = append(out.Edges, Edge{Src: e.Src, Dst: e.Dst, Event: Event{Channel: Tau}, Guard: guard, Post: post, Drawn: Merged(e.Drawn)})
 	}
 	return out, nil
 }

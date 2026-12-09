@@ -689,7 +689,7 @@ type move struct {
 
 // madeOf is the self-loop on mode of ev, guard and post that moves make:
 // its Moves, and drawn where the local edges of its moves were, in the
-// order of the moves.
+// order of the moves, each position once (Merged).
 func madeOf(mode string, ev Event, guard, post clause.And, moves []move) Edge {
 	e := Edge{Src: mode, Dst: mode, Event: ev, Guard: guard, Post: post}
 	for _, m := range moves {
@@ -700,7 +700,7 @@ func madeOf(mode string, ev Event, guard, post clause.And, moves []move) Edge {
 			}
 		}
 		mv := Move{Map: m.f.Map, Edge: m.index, Src: m.e.Src, Dst: m.e.Dst, Parallel: parallel, Kind: m.kind}
-		e.Drawn = append(e.Drawn, m.e.Drawn...)
+		e.Drawn = Merged(e.Drawn, m.e.Drawn)
 		if len(m.e.Drawn) == 1 {
 			mv.Position = m.e.Drawn[0]
 		}
