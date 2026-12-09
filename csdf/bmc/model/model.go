@@ -13,6 +13,7 @@ import (
 	"fmt"
 	"maps"
 	"slices"
+	"strings"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/quoted"
@@ -178,22 +179,28 @@ func ChooserOf(m Core) Chooser {
 		if chosen := m.Schema().Chosen; edge >= 0 && edge < len(chosen) {
 			names = chosen[edge]
 		}
-		out := [][]*value.Value{{}}
-		for _, n := range names {
-			vs, err := m.Values(ctx, n.Type)
-			if err != nil {
-				return nil, fmt.Errorf("the values of %s, of the type %s: %w", n.Name, n.Type, err)
-			}
-			next := make([][]*value.Value, 0, len(out)*len(vs))
-			for _, prefix := range out {
-				for _, v := range vs {
-					next = append(next, append(slices.Clip(prefix), v))
-				}
-			}
-			out = next
-		}
-		return out, nil
+		return Tuples(ctx, m.Values, names)
 	}
+}
+
+// Tuples are the product of values of the types of names, in their order,
+// the first outermost: one empty tuple of no name.
+func Tuples(ctx context.Context, values func(ctx context.Context, typ string) ([]*value.Value, error), names []Typed) ([][]*value.Value, error) {
+	out := [][]*value.Value{{}}
+	for _, n := range names {
+		vs, err := values(ctx, n.Type)
+		if err != nil {
+			return nil, fmt.Errorf("the values of %s, of the type %s: %w", n.Name, n.Type, err)
+		}
+		next := make([][]*value.Value, 0, len(out)*len(vs))
+		for _, prefix := range out {
+			for _, v := range vs {
+				next = append(next, append(slices.Clip(prefix), v))
+			}
+		}
+		out = next
+	}
+	return out, nil
 }
 
 // Own are m's own sources: its inputter and its chooser (ChooserOf), what
@@ -280,6 +287,20 @@ func (e Edge) FieldIndex(name string) (int, bool) {
 type Field struct {
 	Name string
 	Send bool
+}
+
+// Event is the event of a step on channel as taken, as csdfirbmc writes
+// it: the channel alone of no field, and otherwise each field with the
+// value of values at its place, channel(f=v, ...).
+func Event(channel string, fields []Field, values []*value.Value) string {
+	if len(fields) == 0 {
+		return channel
+	}
+	parts := make([]string, len(fields))
+	for i, f := range fields {
+		parts[i] = f.Name + "=" + value.PythonStr(values[i])
+	}
+	return channel + "(" + strings.Join(parts, ", ") + ")"
 }
 
 // Needs are what the checks data needs of the environment: Declared are
