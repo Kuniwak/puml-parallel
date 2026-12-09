@@ -4,7 +4,9 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
+	"io"
 	"path/filepath"
+	"strings"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
@@ -34,7 +36,7 @@ func Load(path string, lift Lift) (*core.Diagram, error) {
 	if err != nil {
 		return nil, err
 	}
-	tree, err := csdf.Parse(path, src)
+	tree, err := csdf.Parse(path, strings.NewReader(src))
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", path, err)
 	}
@@ -143,12 +145,12 @@ func ParseBytes(path string, raw []byte) (*cst.SyntaxTree, error) {
 }
 
 // ParseBytesWith is ParseBytes, the source parsed by parse.
-func ParseBytesWith(path string, raw []byte, parse func(path, source string) (*cst.SyntaxTree, error)) (*cst.SyntaxTree, error) {
+func ParseBytesWith(path string, raw []byte, parse func(path string, source io.Reader) (*cst.SyntaxTree, error)) (*cst.SyntaxTree, error) {
 	src, err := pngsrc.Extract(raw)
 	if err != nil {
 		return nil, fmt.Errorf("reading PlantUML source: %w", err)
 	}
-	return parse(path, src)
+	return parse(path, strings.NewReader(src))
 }
 
 // readBytesTree is ReadBytesTree, its errors prefixed by who, the tree

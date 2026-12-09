@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"fmt"
 	"slices"
+	"strings"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
@@ -86,7 +87,7 @@ func WriteCanonicalBytes(file string, raw []byte) (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("coreio.WriteCanonicalBytes: reading PlantUML source: %w", err)
 	}
-	tree, err := csdf.Parse(file, src)
+	tree, err := csdf.Parse(file, strings.NewReader(src))
 	if err != nil {
 		return "", fmt.Errorf("coreio.WriteCanonicalBytes: %w", err)
 	}

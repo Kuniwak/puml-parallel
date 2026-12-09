@@ -3,6 +3,7 @@ package coreio
 import (
 	"errors"
 	"fmt"
+	"io"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -27,7 +28,7 @@ func ResolveIncludes(tree *cst.SyntaxTree, include Include) (*cst.SyntaxTree, er
 
 // ResolveIncludesWith is ResolveIncludes, each included file parsed by
 // parse, such as csdf.ParseStep2.
-func ResolveIncludesWith(tree *cst.SyntaxTree, include Include, parse func(path, source string) (*cst.SyntaxTree, error)) (*cst.SyntaxTree, error) {
+func ResolveIncludesWith(tree *cst.SyntaxTree, include Include, parse func(path string, source io.Reader) (*cst.SyntaxTree, error)) (*cst.SyntaxTree, error) {
 	r := &includeResolver{include: include, parse: parse}
 	body, err := r.body(tree.Body, "")
 	if err != nil {
@@ -42,7 +43,7 @@ func ResolveIncludesWith(tree *cst.SyntaxTree, include Include, parse func(path,
 // files it is within by the path include is given.
 type includeResolver struct {
 	include Include
-	parse   func(path, source string) (*cst.SyntaxTree, error)
+	parse   func(path string, source io.Reader) (*cst.SyntaxTree, error)
 	within  []string
 }
 
@@ -92,7 +93,7 @@ func (r *includeResolver) pragma(p *cst.PragmaSyntax, dir string) (*cst.PragmaSy
 	if err != nil {
 		return nil, unreadInclude(p, err)
 	}
-	tree, err := r.parse(path, src)
+	tree, err := r.parse(path, strings.NewReader(src))
 	if err != nil {
 		return nil, refusedInclude(p, path, err)
 	}

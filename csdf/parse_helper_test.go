@@ -2,6 +2,7 @@ package csdf
 
 import (
 	"fmt"
+	"strings"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/cst"
 )
@@ -10,7 +11,7 @@ import (
 // the plain diagram the tree says. Its clauses are left to the clause
 // language's own tests.
 func parseAccepting(content string) (*Diagram, error) {
-	tree, err := Parse("", content)
+	tree, err := Parse("", strings.NewReader(content))
 	if err != nil {
 		return nil, err
 	}

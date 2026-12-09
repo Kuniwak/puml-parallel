@@ -5,6 +5,7 @@ package coreio
 import (
 	"fmt"
 	"slices"
+	"strings"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
@@ -18,7 +19,7 @@ import (
 // as given, "-" for standard input: its syntax tree (csdf.Parse), lowered
 // by LowerAuthored.
 func ReadAuthored(file, source string) (*core.Diagram, error) {
-	tree, err := csdf.Parse(file, source)
+	tree, err := csdf.Parse(file, strings.NewReader(source))
 	if err != nil {
 		return nil, fmt.Errorf("coreio.ReadAuthored: %w", err)
 	}
@@ -33,7 +34,7 @@ func ReadAuthored(file, source string) (*core.Diagram, error) {
 // file as given, "-" for standard input: its syntax tree (csdf.Parse),
 // lowered by Lower.
 func Read(file, source string) (*core.Diagram, error) {
-	tree, err := csdf.Parse(file, source)
+	tree, err := csdf.Parse(file, strings.NewReader(source))
 	if err != nil {
 		return nil, fmt.Errorf("coreio.Read: %w", err)
 	}

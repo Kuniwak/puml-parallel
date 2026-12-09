@@ -121,7 +121,7 @@ func decoratedEntries(path, rel, lang, includes string, getenv func(string) stri
 // declares, none when it declares none; a diagram whose representations
 // cannot be read is refused.
 func representations(path, src string) ([]string, error) {
-	tree, err := csdf.ParseRepresentations(path, src)
+	tree, err := csdf.ParseRepresentations(path, strings.NewReader(src))
 	if err != nil {
 		return nil, err
 	}

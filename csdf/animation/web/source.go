@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"maps"
 	"slices"
+	"strings"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
@@ -34,7 +35,7 @@ type SourceFile struct {
 // with includes, the text of each file it includes by the path its
 // !include writes.
 func SourceOf(path, source string, includes map[string]string, d *core.Diagram) (Source, error) {
-	tree, err := csdf.Parse(path, source)
+	tree, err := csdf.Parse(path, strings.NewReader(source))
 	if err != nil {
 		return Source{}, fmt.Errorf("web.SourceOf: %w", err)
 	}
@@ -53,7 +54,7 @@ func SourceOf(path, source string, includes map[string]string, d *core.Diagram) 
 		if !ok {
 			return Source{}, fmt.Errorf("web.SourceOf: no text of the included %s", file)
 		}
-		local, err := csdf.Parse(file, text)
+		local, err := csdf.Parse(file, strings.NewReader(text))
 		if err != nil {
 			return Source{}, fmt.Errorf("web.SourceOf: %w", err)
 		}

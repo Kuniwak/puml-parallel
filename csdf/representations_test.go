@@ -67,7 +67,7 @@ func TestParseReadsTheSegmentsOfALabel(t *testing.T) {
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			tree, err := ParseRepresentations("", twoRepresentations+tt.edge+"\n@enduml\n")
+			tree, err := ParseRepresentations("", strings.NewReader(twoRepresentations+tt.edge+"\n@enduml\n"))
 
 			// Assert
 			if err != nil {
@@ -172,7 +172,7 @@ func TestParseRepresentationsRefuses(t *testing.T) {
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			_, err := ParseRepresentations("", tt.source)
+			_, err := ParseRepresentations("", strings.NewReader(tt.source))
 
 			// Assert
 			if err == nil || !strings.Contains(err.Error(), tt.wantErr) {
@@ -193,7 +193,7 @@ func TestParseRepresentationsReadsSegmentsOfUnlikeClauses(t *testing.T) {
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			_, err := ParseRepresentations("", twoRepresentations+tt.body+"@enduml\n")
+			_, err := ParseRepresentations("", strings.NewReader(twoRepresentations+tt.body+"@enduml\n"))
 
 			// Assert
 			if err != nil {
@@ -205,7 +205,7 @@ func TestParseRepresentationsReadsSegmentsOfUnlikeClauses(t *testing.T) {
 
 func TestParseRepresentationsReadsTheRepresentationADirectiveNames(t *testing.T) {
 	// Execute
-	tree, err := ParseRepresentations("", twoRepresentations+"' CSDF-POST-MODE python next-state-func\n' CSDF-LANGUAGE python python 1\n' CSDF-INPUTS ja c = F; 1\n' CSDF-HINT-UNCHANGED python F = x\n[*] --> s : a ∧ b \\n c\n@enduml\n")
+	tree, err := ParseRepresentations("", strings.NewReader(twoRepresentations+"' CSDF-POST-MODE python next-state-func\n' CSDF-LANGUAGE python python 1\n' CSDF-INPUTS ja c = F; 1\n' CSDF-HINT-UNCHANGED python F = x\n[*] --> s : a ∧ b \\n c\n@enduml\n"))
 
 	// Assert
 	if err != nil {
@@ -226,7 +226,7 @@ func TestParseRepresentationsReadsTheRepresentationADirectiveNames(t *testing.T)
 
 func TestParseReadsADirectiveAsBeforeInADiagramDeclaringNoRepresentations(t *testing.T) {
 	// Execute
-	tree, err := Parse("", "@startuml\n' CSDF-POST-MODE predicate\n@enduml\n")
+	tree, err := Parse("", strings.NewReader("@startuml\n' CSDF-POST-MODE predicate\n@enduml\n"))
 
 	// Assert
 	if err != nil {
@@ -239,7 +239,7 @@ func TestParseReadsADirectiveAsBeforeInADiagramDeclaringNoRepresentations(t *tes
 
 func TestSyntaxTreeJSONOfRepresentationsReadsBack(t *testing.T) {
 	// Setup
-	tree, err := ParseRepresentations("", twoRepresentations+"' CSDF-POST-MODE python predicate\n[*] --> s : a \\n b\ns --> s : e ; g ; p \\n ; g2 ; p2\ns --> [*] : a \\n b\n@enduml\n")
+	tree, err := ParseRepresentations("", strings.NewReader(twoRepresentations+"' CSDF-POST-MODE python predicate\n[*] --> s : a \\n b\ns --> s : e ; g ; p \\n ; g2 ; p2\ns --> [*] : a \\n b\n@enduml\n"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -277,7 +277,7 @@ func TestParseTakesNoDeclarationOutsideTheTreeForOne(t *testing.T) {
 	for name, source := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			tree, err := Parse("", source)
+			tree, err := Parse("", strings.NewReader(source))
 
 			// Assert
 			if err != nil {
@@ -292,7 +292,7 @@ func TestParseTakesNoDeclarationOutsideTheTreeForOne(t *testing.T) {
 
 func TestParseRepresentationsReadsADeclarationInAStateBlock(t *testing.T) {
 	// Execute
-	tree, err := ParseRepresentations("", "@startuml\nstate \"S\" as s {\n' CSDF-REPRESENTATIONS ja python\n}\n[*] --> s : a \\n b\n@enduml\n")
+	tree, err := ParseRepresentations("", strings.NewReader("@startuml\nstate \"S\" as s {\n' CSDF-REPRESENTATIONS ja python\n}\n[*] --> s : a \\n b\n@enduml\n"))
 
 	// Assert
 	if err != nil {
@@ -345,7 +345,7 @@ func TestParseRepresentationsReadsTheSegmentsOfANoteDirective(t *testing.T) {
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			tree, err := ParseRepresentations("", twoRepresentations+"note as n\n  "+tt.line+"\nend note\n@enduml\n")
+			tree, err := ParseRepresentations("", strings.NewReader(twoRepresentations+"note as n\n  "+tt.line+"\nend note\n@enduml\n"))
 
 			// Assert
 			if err != nil {
@@ -391,7 +391,7 @@ func TestSyntaxTreeJSONOfTheSegmentsOfANoteDirectiveReadsBack(t *testing.T) {
 	for _, line := range []string{"constrain put?x ; a /' c\n d '/ \\n ; b", "sync put : m(k) ; a /' c\n d '/ \\n ; b", "assume a /' c\n d '/ \\n b"} {
 		t.Run(line, func(t *testing.T) {
 			// Setup
-			tree, err := ParseRepresentations("", twoRepresentations+"note as n\n  "+line+"\nend note\n@enduml\n")
+			tree, err := ParseRepresentations("", strings.NewReader(twoRepresentations+"note as n\n  "+line+"\nend note\n@enduml\n"))
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -447,7 +447,7 @@ func TestParseRepresentationsPlacesTheSegmentsOfANoteDirectiveWhereWritten(t *te
 			// Setup: the source is the whole input.
 
 			// Execute
-			tree, err := ParseRepresentations("", twoRepresentations+"note as n\n  "+tt.line+"\nend note\n@enduml\n")
+			tree, err := ParseRepresentations("", strings.NewReader(twoRepresentations+"note as n\n  "+tt.line+"\nend note\n@enduml\n"))
 
 			// Assert
 			if err != nil {
@@ -480,7 +480,7 @@ func TestParseRepresentationsPlacesTheSegmentsOfANoteDirectiveWhereWritten(t *te
 
 func TestElementsOfAreTheElementsOfAKindInStateBlocksTooInTheOrderWalked(t *testing.T) {
 	// Setup
-	tree, err := Parse("", "@startuml\nstate \"A\" as a {\n  x : n ; N\n  [*] --> x : $n' == 0\n}\nb : m ; N\na --> b : go ; ; $m' == 1\n@enduml\n")
+	tree, err := Parse("", strings.NewReader("@startuml\nstate \"A\" as a {\n  x : n ; N\n  [*] --> x : $n' == 0\n}\nb : m ; N\na --> b : go ; ; $m' == 1\n@enduml\n"))
 	if err != nil {
 		t.Fatal(err)
 	}

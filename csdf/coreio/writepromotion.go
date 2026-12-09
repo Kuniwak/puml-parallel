@@ -34,7 +34,7 @@ type WrittenPromotion struct {
 // does, but reads none of the files it includes, keeping the paths instead.
 // file is the file source was read from, as given, "-" for standard input.
 func ReadPromotionAsWritten(file, source string) (WrittenPromotion, error) {
-	tree, err := csdf.Parse(file, source)
+	tree, err := csdf.Parse(file, strings.NewReader(source))
 	if err != nil {
 		return WrittenPromotion{}, fmt.Errorf("coreio.ReadPromotionAsWritten: %w", err)
 	}

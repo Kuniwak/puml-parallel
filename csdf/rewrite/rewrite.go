@@ -33,7 +33,7 @@ import (
 // not as written in source, such as one holding a block comment, which is
 // to be rewritten by hand.
 func Rewrite(source string, g rendering.Glue, reads []string) (string, error) {
-	tree, err := csdf.ParseStep2("", source)
+	tree, err := csdf.ParseStep2("", strings.NewReader(source))
 	if err != nil {
 		return "", fmt.Errorf("rewrite.Rewrite: %w", err)
 	}
@@ -200,7 +200,7 @@ func lineEnd(source string, off int) int {
 // RecordedLanguage is the name of the language source records by its
 // CSDF-LANGUAGE, "" when it records none.
 func RecordedLanguage(source string) (string, error) {
-	tree, err := csdf.ParseStep2("", source)
+	tree, err := csdf.ParseStep2("", strings.NewReader(source))
 	if err != nil {
 		return "", fmt.Errorf("rewrite.RecordedLanguage: %w", err)
 	}

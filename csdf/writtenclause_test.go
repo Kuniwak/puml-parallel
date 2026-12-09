@@ -1,6 +1,7 @@
 package csdf_test
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf"
@@ -50,7 +51,7 @@ a --> a : e ; $n == 0 ; $n' == 1
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			tree, err := csdf.Parse("", tt.source)
+			tree, err := csdf.Parse("", strings.NewReader(tt.source))
 			if err != nil {
 				t.Fatal(err)
 			}

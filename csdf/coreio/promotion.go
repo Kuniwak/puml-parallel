@@ -20,7 +20,7 @@ import (
 // by ReadPromotionTree. file is the file source was read from, as given,
 // "-" for standard input.
 func ReadPromotion(file, source string, include Include) (core.Promotion, error) {
-	parsed, err := csdf.Parse(file, source)
+	parsed, err := csdf.Parse(file, strings.NewReader(source))
 	if err != nil {
 		return core.Promotion{}, fmt.Errorf("coreio.ReadPromotion: %w", err)
 	}

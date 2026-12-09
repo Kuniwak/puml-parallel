@@ -6,6 +6,7 @@ package step2test
 
 import (
 	"fmt"
+	"strings"
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf"
@@ -19,7 +20,7 @@ import (
 // Read is coreio.Read of source, read from file, written in the grammar of
 // step 2.
 func Read(file, source string) (*core.Diagram, error) {
-	tree, err := csdf.ParseStep2(file, source)
+	tree, err := csdf.ParseStep2(file, strings.NewReader(source))
 	if err != nil {
 		return nil, fmt.Errorf("step2.Read: %w", err)
 	}
@@ -68,7 +69,7 @@ func Load(path string, lift coreio.Lift) (*core.Diagram, error) {
 	if err != nil {
 		return nil, err
 	}
-	tree, err := csdf.ParseStep2(path, src)
+	tree, err := csdf.ParseStep2(path, strings.NewReader(src))
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", path, err)
 	}
@@ -80,12 +81,14 @@ func Clause(text string) (clause.And, error) { return clause.ParseStep2(text) }
 
 // Diagram is the syntax tree of source written in the grammar of step 2,
 // read from path.
-func Diagram(path, source string) (*cst.SyntaxTree, error) { return csdf.ParseStep2(path, source) }
+func Diagram(path, source string) (*cst.SyntaxTree, error) {
+	return csdf.ParseStep2(path, strings.NewReader(source))
+}
 
 // ReadAuthored is coreio.ReadAuthored of source, read from file, written in
 // the grammar of step 2.
 func ReadAuthored(file, source string) (*core.Diagram, error) {
-	tree, err := csdf.ParseStep2(file, source)
+	tree, err := csdf.ParseStep2(file, strings.NewReader(source))
 	if err != nil {
 		return nil, fmt.Errorf("step2.ReadAuthored: %w", err)
 	}
@@ -95,7 +98,7 @@ func ReadAuthored(file, source string) (*core.Diagram, error) {
 // ReadPromotion is coreio.ReadPromotion of source, read from file, written
 // in the grammar of step 2; the files include gives are read in it too.
 func ReadPromotion(file, source string, include coreio.Include) (core.Promotion, error) {
-	parsed, err := csdf.ParseStep2(file, source)
+	parsed, err := csdf.ParseStep2(file, strings.NewReader(source))
 	if err != nil {
 		return core.Promotion{}, fmt.Errorf("step2.ReadPromotion: %w", err)
 	}

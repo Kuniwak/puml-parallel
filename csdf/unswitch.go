@@ -2,6 +2,7 @@ package csdf
 
 import (
 	"fmt"
+	"io"
 	"slices"
 	"strings"
 
@@ -73,8 +74,8 @@ func Unswitch(path, source, name, printed string) (string, error) {
 
 // ParseRepresentationsStep2 reads source as ParseRepresentations does, its
 // clauses in the grammar of step 2 (ParseStep2).
-func ParseRepresentationsStep2(path, source string) (*cst.SyntaxTree, error) {
-	tree, err := parseSource(path, source, true, true)
+func ParseRepresentationsStep2(path string, source io.Reader) (*cst.SyntaxTree, error) {
+	tree, err := readSource(path, source, true, true)
 	if err != nil {
 		return nil, err
 	}
@@ -87,7 +88,7 @@ func ParseRepresentationsStep2(path, source string) (*cst.SyntaxTree, error) {
 // projectStep2 reads source by ParseRepresentationsStep2 and projects it
 // on the representation name as Switch does.
 func projectStep2(path, source, name string) (*cst.SyntaxTree, []string, []rewrite, error) {
-	tree, err := ParseRepresentationsStep2(path, source)
+	tree, err := ParseRepresentationsStep2(path, strings.NewReader(source))
 	if err != nil {
 		return nil, nil, nil, err
 	}

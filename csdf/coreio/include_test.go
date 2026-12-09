@@ -78,7 +78,7 @@ func TestResolveIncludes(t *testing.T) {
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			tree, err := csdf.ParseStep2("", c.source)
+			tree, err := csdf.ParseStep2("", strings.NewReader(c.source))
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -127,7 +127,7 @@ func TestResolveFileIncludes(t *testing.T) {
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			tree, err := csdf.ParseStep2(c.treePath, global)
+			tree, err := csdf.ParseStep2(c.treePath, strings.NewReader(global))
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -154,7 +154,7 @@ func TestResolveFileIncludes(t *testing.T) {
 
 func TestResolveIncludesLeavesTheTreeGivenAsItIs(t *testing.T) {
 	// Setup
-	tree, err := csdf.ParseStep2("", "@startuml G\n!include A.puml\n@enduml\n")
+	tree, err := csdf.ParseStep2("", strings.NewReader("@startuml G\n!include A.puml\n@enduml\n"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -218,7 +218,7 @@ func TestResolveIncludesRefuses(t *testing.T) {
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			tree, err := csdf.ParseStep2("", "@startuml G\n!include A.puml\n@enduml\n")
+			tree, err := csdf.ParseStep2("", strings.NewReader("@startuml G\n!include A.puml\n@enduml\n"))
 			if err != nil {
 				t.Fatal(err)
 			}

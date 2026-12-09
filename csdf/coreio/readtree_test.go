@@ -11,7 +11,7 @@ import (
 
 func TestReadTreeJSONTellsJSONByItsOpeningBrace(t *testing.T) {
 	// Setup
-	tree, err := csdf.ParseStep2("", "@startuml\nstate \"S\" as s0\n[*] --> s0\n@enduml\n")
+	tree, err := csdf.ParseStep2("", strings.NewReader("@startuml\nstate \"S\" as s0\n[*] --> s0\n@enduml\n"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -53,7 +53,7 @@ func TestReadTreeJSONTellsJSONByItsOpeningBrace(t *testing.T) {
 
 func TestReadTreeJSONRefusesATreeDeclaringRepresentations(t *testing.T) {
 	// Setup
-	tree, err := csdf.ParseRepresentations("", "@startuml\n' CSDF-REPRESENTATIONS ja python\nstate \"S\" as s0\n[*] --> s0 : a \\n b\n@enduml\n")
+	tree, err := csdf.ParseRepresentations("", strings.NewReader("@startuml\n' CSDF-REPRESENTATIONS ja python\nstate \"S\" as s0\n[*] --> s0 : a \\n b\n@enduml\n"))
 	if err != nil {
 		t.Fatal(err)
 	}

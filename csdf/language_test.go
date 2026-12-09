@@ -61,7 +61,7 @@ func TestParseRefusesLanguageLines(t *testing.T) {
 
 func TestALanguageLineCrossesTheSyntaxTreeJSON(t *testing.T) {
 	// Setup
-	tree, err := Parse("", withInputs("' CSDF-LANGUAGE python 1\n"))
+	tree, err := Parse("", strings.NewReader(withInputs("' CSDF-LANGUAGE python 1\n")))
 	if err != nil {
 		t.Fatal(err)
 	}
