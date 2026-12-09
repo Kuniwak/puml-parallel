@@ -116,7 +116,7 @@ func Index(i any) (int, error) {
 // does not lift back to it (Soundness), and a marker of a construct no
 // builtin reads yet.
 func Lifted(diagram []byte, g Glue) ([]byte, error) {
-	doc, err := core.ReadDiagramDoc(diagram)
+	doc, err := core.ReadDiagramDoc(bytes.NewReader(diagram))
 	if err != nil {
 		return nil, fmt.Errorf("rendering.Lifted: %w", err)
 	}
@@ -1113,7 +1113,7 @@ func (m *marker) form(c clause.Formula, terms *[]clause.Term) (Form, error) {
 func termForm(t clause.Term, terms *[]clause.Term) (map[string]any, error) {
 	switch t := t.(type) {
 	case clause.Lit:
-		d := json.NewDecoder(bytes.NewReader([]byte(t.Text)))
+		d := json.NewDecoder(strings.NewReader(t.Text))
 		d.UseNumber()
 		var v any
 		if err := d.Decode(&v); err != nil {

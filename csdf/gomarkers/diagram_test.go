@@ -1,6 +1,7 @@
 package gomarkers_test
 
 import (
+	"bytes"
 	"os"
 	"path/filepath"
 	"strings"
@@ -82,7 +83,7 @@ func recordingGo(t *testing.T, data []byte) []byte {
 // names.
 func conjunctKinds(t *testing.T, data []byte) map[string]bool {
 	t.Helper()
-	doc, err := core.ReadDiagramDoc(data)
+	doc, err := core.ReadDiagramDoc(bytes.NewReader(data))
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -6,6 +6,7 @@ package compexpr
 import (
 	"encoding/json"
 	"fmt"
+	"io"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf"
 )
@@ -54,7 +55,11 @@ type InterfaceParallelExpr struct {
 func (e *InterfaceParallelExpr) isExpr() {}
 
 // ParseExpr parses the JSON representation of a composition tree.
-func ParseExpr(bs []byte) (Expr, error) {
+func ParseExpr(source io.Reader) (Expr, error) {
+	bs, err := io.ReadAll(source)
+	if err != nil {
+		return nil, fmt.Errorf("compexpr.ParseExpr: %w", err)
+	}
 	var raw json.RawMessage
 	if err := json.Unmarshal(bs, &raw); err != nil {
 		return nil, fmt.Errorf("compexpr.ParseExpr: %w", err)

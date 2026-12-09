@@ -1,6 +1,7 @@
 package compexpr
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
@@ -30,7 +31,7 @@ func TestParseExprReadsProcessExpressions(t *testing.T) {
 
 	for name, testCase := range testCases {
 		t.Run(name, func(t *testing.T) {
-			got, err := ParseExpr([]byte(testCase.Source))
+			got, err := ParseExpr(strings.NewReader(testCase.Source))
 			if err != nil {
 				t.Fatalf("want nil, got %#v", err)
 			}
@@ -54,7 +55,7 @@ func TestParseExprRejectsInvalidTrees(t *testing.T) {
 
 	for name, source := range testCases {
 		t.Run(name, func(t *testing.T) {
-			got, err := ParseExpr([]byte(source))
+			got, err := ParseExpr(strings.NewReader(source))
 			if err == nil {
 				t.Errorf("want not nil, got nil: %#v", got)
 			}

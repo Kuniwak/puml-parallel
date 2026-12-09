@@ -1,6 +1,7 @@
 package compile
 
 import (
+	"bytes"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -97,7 +98,7 @@ func TestTheExecutableAdmitsAtAValuePromptOfTheExampleWithMarkersWhatItAdmitsWit
 	if err != nil {
 		t.Fatal(err)
 	}
-	m, err := explore.Load(data)
+	m, err := explore.Load(bytes.NewReader(data))
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -157,7 +157,7 @@ func ofConstructs(t *testing.T) map[string]struct {
 		module checks.Module
 	}{}
 	for _, c := range cases(t) {
-		d, err := checks.ReadData(c.checks)
+		d, err := checks.ReadData(bytes.NewReader(c.checks))
 		if err != nil {
 			t.Fatal(err)
 		}

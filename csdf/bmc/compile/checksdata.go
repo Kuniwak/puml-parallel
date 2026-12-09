@@ -1,6 +1,7 @@
 package compile
 
 import (
+	"bytes"
 	"fmt"
 	"go/ast"
 	"go/parser"
@@ -36,7 +37,7 @@ type defsFunction struct {
 // *value.Value, giving a bool where a truth value is wanted and a
 // *value.Value where a value is, are refused.
 func checksDataModule(modulePath, file string, raw []byte, defs []sourceFile) (checksModule, error) {
-	d, err := checks.ReadData(raw)
+	d, err := checks.ReadData(bytes.NewReader(raw))
 	if err != nil {
 		return checksModule{}, fmt.Errorf("%s: %w", file, err)
 	}

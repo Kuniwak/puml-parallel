@@ -46,7 +46,7 @@ func TestWriteModuleOfNoFunctionUsesOnlyWhatItWrites(t *testing.T) {
 	}
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {
-			d, err := ReadData([]byte(c.data))
+			d, err := ReadData(strings.NewReader(c.data))
 			if err != nil {
 				t.Fatal(err)
 			}

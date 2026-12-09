@@ -1,10 +1,12 @@
 package explore
 
 import (
+	"bytes"
 	"errors"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/report"
 	"reflect"
 	"testing"
+
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/report"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
@@ -82,7 +84,7 @@ func TestRunRefusesBeforeTheWalkWhatCsdfbmcRefuses(t *testing.T) {
 
 func loaded(t *testing.T, data []byte) *Model {
 	t.Helper()
-	m, err := Load(data)
+	m, err := Load(bytes.NewReader(data))
 	if err != nil {
 		t.Fatal(err)
 	}

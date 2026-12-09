@@ -1,6 +1,7 @@
 package golang
 
 import (
+	"bytes"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -25,7 +26,7 @@ func exampleTree(t *testing.T, dir string) (compexpr.Expr, coreio.Loader) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	expr, err := compexpr.ParseExpr(bs)
+	expr, err := compexpr.ParseExpr(bytes.NewReader(bs))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -257,7 +258,7 @@ func TestTheProgramOfTheTutorialRunsOnTheConsoleAsItSays(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			expr, err := compexpr.ParseExpr(bs)
+			expr, err := compexpr.ParseExpr(bytes.NewReader(bs))
 			if err != nil {
 				t.Fatal(err)
 			}

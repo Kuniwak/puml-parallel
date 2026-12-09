@@ -66,12 +66,12 @@ func GenerateSource(src Source, opts SourceOptions, lift coreio.Lift) ([]byte, [
 // (GenerateTree), named after its file (NameOfFile), with the formal twin
 // trees of its files. Each clause's markers are read by lift.
 func GenerateTreeSource(src Source, opts SourceOptions, lift coreio.Lift) ([]byte, error) {
-	expr, err := compexpr.ParseExpr(src.Bytes)
+	expr, err := compexpr.ParseExpr(bytes.NewReader(src.Bytes))
 	if err != nil {
 		return nil, err
 	}
 	formal, err := readFormal(src.Formal, func(_ string, raw []byte, base string) (FormalTree, error) {
-		tw, err := compexpr.ParseExpr(raw)
+		tw, err := compexpr.ParseExpr(bytes.NewReader(raw))
 		return FormalTree{Expr: tw, Load: coreio.FileLoader(base, lift)}, err
 	})
 	if err != nil {

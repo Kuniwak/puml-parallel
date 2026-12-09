@@ -1,6 +1,7 @@
 package gomarkers
 
 import (
+	"bytes"
 	"fmt"
 	"strings"
 
@@ -42,7 +43,7 @@ func (Glue) Lift(atom clause.AtomWire, _ core.Role, _ string) (rendering.Form, b
 // A diagram recording a language other than the Go glue's, or another
 // version of its markers, is an error, saying what reads it.
 func Lifted(diagram []byte) ([]byte, error) {
-	doc, err := core.ReadDiagramDoc(diagram)
+	doc, err := core.ReadDiagramDoc(bytes.NewReader(diagram))
 	if err != nil {
 		return nil, fmt.Errorf("gomarkers.Lifted: %w", err)
 	}
