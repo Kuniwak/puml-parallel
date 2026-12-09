@@ -102,12 +102,12 @@ func (r Rendering) Lift(atom clause.AtomWire, role core.Role, version string) (f
 func formValues(form any, value func(any) (any, error)) (any, error) {
 	switch x := form.(type) {
 	case map[string]any:
-		if v, ok := x["value"]; ok && len(x) == 1 {
+		if key, v, err := forms.OnlyKey(x); err == nil && key == forms.Value {
 			w, err := value(v)
 			if err != nil {
 				return nil, err
 			}
-			return map[string]any{"value": w}, nil
+			return forms.Of(forms.Value, w), nil
 		}
 		out := map[string]any{}
 		for k, v := range x {

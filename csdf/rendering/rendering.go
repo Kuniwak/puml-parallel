@@ -942,7 +942,8 @@ func isPrimed(t clause.Term) bool {
 func withPrimed(form any, primed []bool) any {
 	switch x := form.(type) {
 	case map[string]any:
-		if a, ok := x["atom"].(map[string]any); ok && len(x) == 1 {
+		key, v, err := forms.OnlyKey(x)
+		if a, ok := v.(map[string]any); err == nil && key == forms.Atom && ok {
 			b := map[string]any{}
 			for k, v := range a {
 				b[k] = v

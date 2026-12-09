@@ -171,7 +171,7 @@ func TestOnlyKeyIsTheKeyAndValueOfAnObjectOfOneKey(t *testing.T) {
 			// Assert
 			got := said(v, err)
 			if err == nil {
-				got = key + " " + got
+				got = string(key) + " " + got
 			}
 			if got != tt.want {
 				t.Errorf("want %s, got %s", tt.want, got)
