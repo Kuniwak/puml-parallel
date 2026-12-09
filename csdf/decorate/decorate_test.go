@@ -49,7 +49,7 @@ func readBy(t *testing.T, parse parser, source string) (*cst.SyntaxTree, *core.D
 	if err != nil {
 		t.Fatalf("Setup: parsing error = %v", err)
 	}
-	d, err := coreio.Lower(tree, coreio.NoLift)
+	d, err := coreio.Lower("test.puml", tree, coreio.NoLift)
 	if err != nil {
 		t.Fatalf("Setup: coreio.Lower error = %v", err)
 	}

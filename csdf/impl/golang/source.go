@@ -39,12 +39,12 @@ type SourceOptions struct {
 // are read by lift.
 func GenerateSource(src Source, opts SourceOptions, lift coreio.Lift) ([]byte, []core.Warning, error) {
 	var warnings []core.Warning
-	read := func(raw []byte, base string) (*core.Diagram, error) {
-		d, ws, err := ReadDiagram(raw, base, lift)
+	read := func(file string, raw []byte, base string) (*core.Diagram, error) {
+		d, ws, err := ReadDiagram(file, raw, base, lift)
 		warnings = append(warnings, ws...)
 		return d, err
 	}
-	diagram, err := read(src.Bytes, src.Base)
+	diagram, err := read(src.Path, src.Bytes, src.Base)
 	if err != nil {
 		return nil, warnings, err
 	}
@@ -68,7 +68,7 @@ func GenerateTreeSource(src Source, opts SourceOptions, lift coreio.Lift) ([]byt
 	if err != nil {
 		return nil, err
 	}
-	formal, err := readFormal(src.Formal, func(raw []byte, base string) (FormalTree, error) {
+	formal, err := readFormal(src.Formal, func(_ string, raw []byte, base string) (FormalTree, error) {
 		tw, err := compexpr.ParseExpr(raw)
 		return FormalTree{Expr: tw, Load: coreio.FileLoader(base, lift)}, err
 	})
@@ -80,9 +80,10 @@ func GenerateTreeSource(src Source, opts SourceOptions, lift coreio.Lift) ([]byt
 
 // ReadDiagram reads the diagram raw holds, the expansion of a promoted
 // one, whose !include lines name files under base, and the warnings of the
-// promotion, each clause's markers read by lift.
-func ReadDiagram(raw []byte, base string, lift coreio.Lift) (*core.Diagram, []core.Warning, error) {
-	return coreio.ReadExpandedBytes(raw, coreio.FileIncluder(base), lift)
+// promotion, each clause's markers read by lift. file is the file raw was
+// read from, as given, "-" for standard input.
+func ReadDiagram(file string, raw []byte, base string, lift coreio.Lift) (*core.Diagram, []core.Warning, error) {
+	return coreio.ReadExpandedBytes(file, raw, coreio.FileIncluder(base), lift)
 }
 
 // NameOfFile is the name of an input read from path that has none: its
@@ -96,13 +97,13 @@ func NameOfFile(path string) string {
 }
 
 // readFormal is the formal twins in the files files, by their languages,
-// each read by read from its bytes and its directory.
-func readFormal[T any](files map[string]string, read func(raw []byte, base string) (T, error)) (map[string]T, error) {
+// each read by read from its file, its bytes and its directory.
+func readFormal[T any](files map[string]string, read func(file string, raw []byte, base string) (T, error)) (map[string]T, error) {
 	out := map[string]T{}
 	for lang, file := range files {
 		raw, err := os.ReadFile(file)
 		if err == nil {
-			out[lang], err = read(raw, csdf.BaseDirOf(file))
+			out[lang], err = read(file, raw, csdf.BaseDirOf(file))
 		}
 		if err != nil {
 			return nil, fmt.Errorf("the formal twin in %s, %s: %w", lang, file, err)

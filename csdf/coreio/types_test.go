@@ -45,7 +45,7 @@ func TestReadAuthoredRefusesWhatTheTypesDoNotDeclare(t *testing.T) {
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			// Execute
-			_, err := step2test.ReadAuthored(c.source)
+			_, err := step2test.ReadAuthored("test.puml", c.source)
 
 			// Assert
 			if err == nil || !strings.Contains(err.Error(), c.want) {
@@ -60,7 +60,7 @@ func TestReadAuthoredAcceptsAnySentOnAnyField(t *testing.T) {
 	source := "@startuml\nstate \"s\" as s\ns : n ; N\n[*] --> s : @eq(n', 0)\ns --> s : put!n ; ; @eq(n', n)\ns --> s : stop\nnote as channels\n  channel put : any\nend note\n@enduml\n"
 
 	// Execute
-	_, err := step2test.ReadAuthored(source)
+	_, err := step2test.ReadAuthored("test.puml", source)
 
 	// Assert
 	if err != nil {

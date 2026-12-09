@@ -43,7 +43,7 @@ var whateverLine = cmp.Options{
 
 func TestReadKeepsTheLineOfEachEdge(t *testing.T) {
 	// Execute
-	d, err := step2test.Read("@startuml\nstate \"a\" as a\n[*] --> a\na --> a : x\n\na --> a : y\n@enduml\n")
+	d, err := step2test.Read("test.puml", "@startuml\nstate \"a\" as a\n[*] --> a\na --> a : x\n\na --> a : y\n@enduml\n")
 
 	// Assert
 	if err != nil {
@@ -129,7 +129,7 @@ end note
 			want := c.want(t)
 
 			// Execute
-			got, err := step2test.ReadAuthored(c.source)
+			got, err := step2test.ReadAuthored("test.puml", c.source)
 
 			// Assert
 			if err != nil {
@@ -154,7 +154,7 @@ s --> s : a ; ; @exists(y : N) (@eq(n', y))
 	want := mustParse(t, "@exists(y : N) (@eq(n', y))")
 
 	// Execute
-	got, err := step2test.ReadAuthored(source)
+	got, err := step2test.ReadAuthored("test.puml", source)
 
 	// Assert
 	if err != nil {
@@ -299,7 +299,7 @@ s --> s : a ; @eq(n, zero)
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			// Execute
-			_, err := step2test.ReadAuthored(c.source)
+			_, err := step2test.ReadAuthored("test.puml", c.source)
 
 			// Assert
 			if err == nil || !strings.Contains(err.Error(), c.want) {
@@ -320,7 +320,7 @@ s --> s : a ; @exists(y : Y) ($y が大きい)
 	want := mustParse(t, "@exists(y : Y) ($y が大きい)")
 
 	// Execute
-	got, err := step2test.Read(source)
+	got, err := step2test.Read("test.puml", source)
 
 	// Assert
 	if err != nil {
@@ -339,7 +339,7 @@ func TestReadHintsAtPromotionForAGlobalDiagram(t *testing.T) {
 	}
 
 	// Execute
-	_, err = step2test.Read(string(src))
+	_, err = step2test.Read("test.puml", string(src))
 
 	// Assert
 	var hinted *csdf.PromotionHintError
@@ -356,7 +356,7 @@ func TestReadRefusesAFieldReceivedOverAStateVariable(t *testing.T) {
 	for name, src := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			_, err := step2test.Read(src)
+			_, err := step2test.Read("test.puml", src)
 
 			// Assert
 			if err == nil || !strings.Contains(err.Error(), "k") {
@@ -369,7 +369,7 @@ func TestReadRefusesAFieldReceivedOverAStateVariable(t *testing.T) {
 func TestReadTagsARefusedClauseWithTheLineOfItsEdge(t *testing.T) {
 	// Execute: the clause on the fourth line is the old @opaque, which the
 	// formula reader refuses after the parser has read past that line.
-	_, err := step2test.Read("@startuml\nstate \"s0\" as s0\n[*] --> s0\ns0 --> s0 : a ; @opaque\n\n@enduml\n")
+	_, err := step2test.Read("test.puml", "@startuml\nstate \"s0\" as s0\n[*] --> s0\ns0 --> s0 : a ; @opaque\n\n@enduml\n")
 
 	// Assert
 	var parseErr *csdf.ParseError
@@ -401,7 +401,7 @@ func TestReadAuthoredKeepsTheObservations(t *testing.T) {
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			// Execute
-			d, err := step2test.ReadAuthored(c.source)
+			d, err := step2test.ReadAuthored("test.puml", c.source)
 
 			// Assert
 			if err != nil {
@@ -426,8 +426,9 @@ s : n ; int
 s --> s : inc ; ; Inc
 @enduml
 `
+	readTool := func(source string) (*core.Diagram, error) { return coreio.Read("test.puml", source) }
 	readBytesTree := func(source string) (*core.Diagram, error) {
-		_, d, err := coreio.ReadBytesTree([]byte(source), coreio.NoLift, core.AllPostModes)
+		_, d, err := coreio.ReadBytesTree("test.puml", []byte(source), coreio.NoLift, core.AllPostModes)
 		return d, err
 	}
 	cases := map[string]struct {
@@ -437,12 +438,12 @@ s --> s : inc ; ; Inc
 		wantErr string
 	}{
 		"Read keeps predicate": {
-			read:   coreio.Read,
+			read:   readTool,
 			source: "@startuml\n' CSDF-POST-MODE predicate\nstate \"s\" as s\n[*] --> s\n@enduml\n",
 			want:   core.PostModePredicate,
 		},
 		"Read refuses next-state-func": {
-			read:    coreio.Read,
+			read:    readTool,
 			source:  nextStateFunc,
 			wantErr: "the CSDF-POST-MODE next-state-func at line 2 is not supported yet: this tool reads every post as a predicate",
 		},
@@ -495,7 +496,7 @@ func TestReadRefusesAFamilyItCannotTellWhatAnInstanceIs(t *testing.T) {
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			_, err := step2test.Read(c.source)
+			_, err := step2test.Read("test.puml", c.source)
 
 			// Assert
 			if err == nil || !strings.Contains(err.Error(), c.want) {

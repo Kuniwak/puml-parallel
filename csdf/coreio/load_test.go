@@ -211,7 +211,7 @@ itNone --> itMade : MAKE ; ; $n' は 0
 	for name, tt := range cases {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			d, warnings, err := coreio.ReadExpandedBytes([]byte(tt.raw), coreio.SourcesIncluder(tt.sources), coreio.NoLift)
+			d, warnings, err := coreio.ReadExpandedBytes("test.puml", []byte(tt.raw), coreio.SourcesIncluder(tt.sources), coreio.NoLift)
 
 			// Assert
 			if tt.wantErr != "" {

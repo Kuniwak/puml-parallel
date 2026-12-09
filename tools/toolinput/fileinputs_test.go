@@ -175,3 +175,46 @@ func TestReadFlagFile(t *testing.T) {
 		})
 	}
 }
+
+func TestValidateArgsAsInput(t *testing.T) {
+	type testCase struct {
+		Args     []string
+		WantName string // "" when an error is wanted.
+	}
+
+	file := writeTempFile(t, "a.puml", "from file")
+	testCases := map[string]testCase{
+		"no argument is standard input, named - (lower boundary value)": {Args: nil, WantName: "-"},
+		`a "-" argument is standard input, named - (representative value)`: {Args: []string{"-"}, WantName: "-"},
+		"a file is named as given (representative value)":                 {Args: []string{file}, WantName: file},
+		"two arguments are refused (upper boundary value)":                 {Args: []string{file, file}},
+	}
+
+	for name, testCase := range testCases {
+		t.Run(name, func(t *testing.T) {
+			// Arrange
+			spy := cli.SpyProcInout()
+			spy.Stdin = strings.NewReader("from stdin")
+
+			// Act
+			input, err := ValidateArgsAsInput(testCase.Args, spy.New(t.Context()))
+
+			// Assert
+			if testCase.WantName == "" {
+				if err == nil {
+					t.Fatalf("want an error, got %v", input)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatalf("want nil, got %#v", err)
+			}
+			if input.Name != testCase.WantName {
+				t.Errorf("want %s, got %s", testCase.WantName, input.Name)
+			}
+			if len(input.Bytes) == 0 {
+				t.Errorf("want the bytes of %s, got none", testCase.WantName)
+			}
+		})
+	}
+}

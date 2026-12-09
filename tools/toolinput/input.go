@@ -15,36 +15,45 @@ import (
 // by args, or from standard input when args is empty or the single argument is
 // "-".
 func ValidateArgsAsFilePath(args []string, inout *cli.ProcInout) ([]byte, error) {
-	_, bs, err := ValidateArgsAsFileInput(args, inout)
-	return bs, err
+	in, err := ValidateArgsAsInput(args, inout)
+	return in.Bytes, err
+}
+
+// ValidateArgsAsInput is ValidateArgsAsFilePath that also names the input,
+// as a reader of a diagram records where it was read from: the file as
+// given, or "-" for standard input.
+func ValidateArgsAsInput(args []string, inout *cli.ProcInout) (FileInput, error) {
+	switch len(args) {
+	case 0:
+		bs, err := readStdin(inout)
+		return FileInput{Name: "-", Bytes: bs}, err
+
+	case 1:
+		bs, err := ReadFileOrStdin(args[0], inout)
+		return FileInput{Name: args[0], Bytes: bs}, err
+
+	default:
+		return FileInput{}, fmt.Errorf("too many arguments")
+	}
 }
 
 // ValidateArgsAsFileInput is ValidateArgsAsFilePath that also reports where the
 // input came from: the path of the file it was read from, or "" for standard
 // input. Tools that resolve paths relative to their input need the location.
 func ValidateArgsAsFileInput(args []string, inout *cli.ProcInout) (string, []byte, error) {
-	switch len(args) {
-	case 0:
-		bs, err := readStdin(inout)
-		return "", bs, err
-
-	case 1:
-		bs, err := ReadFileOrStdin(args[0], inout)
-		if err != nil || args[0] == "-" {
-			return "", bs, err
-		}
-		return args[0], bs, nil
-
-	default:
-		return "", nil, fmt.Errorf("too many arguments")
+	in, err := ValidateArgsAsInput(args, inout)
+	if err != nil || in.Name == "-" {
+		return "", in.Bytes, err
 	}
+	return in.Name, in.Bytes, nil
 }
 
 // ValidateArgsAsTwoFilePaths reads the two files named by args. At most one may
 // be "-": two diagrams cannot be told apart in a single stream, so there is no
 // "read everything from stdin" fallback here.
-func ValidateArgsAsTwoFilePaths(args []string, inout *cli.ProcInout) ([2][]byte, error) {
-	var bss [2][]byte
+// Each keeps its name, "-" for standard input.
+func ValidateArgsAsTwoFilePaths(args []string, inout *cli.ProcInout) ([2]FileInput, error) {
+	var bss [2]FileInput
 
 	if len(args) != 2 {
 		return bss, fmt.Errorf("want exactly 2 file arguments, got %d", len(args))
@@ -58,7 +67,7 @@ func ValidateArgsAsTwoFilePaths(args []string, inout *cli.ProcInout) ([2][]byte,
 		if err != nil {
 			return bss, err
 		}
-		bss[i] = bs
+		bss[i] = FileInput{Name: file, Bytes: bs}
 	}
 	return bss, nil
 }

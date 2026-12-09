@@ -63,7 +63,7 @@ func TestParseOK(t *testing.T) {
 			Args: []string{filepath.Join("testdata", "a.puml"), okTrace.Name},
 			Expected: &tracechkcli.Options{
 				Common: tools.NewCommonOptionsDefault(), Mode: present,
-				Diagram: []byte(diagram), Traces: []toolinput.FileInput{okTrace},
+				Diagram: toolinput.FileInput{Name: filepath.Join("testdata", "a.puml"), Bytes: []byte(diagram)}, Traces: []toolinput.FileInput{okTrace},
 			},
 		},
 		"diagram from stdin and two traces": {
@@ -71,14 +71,14 @@ func TestParseOK(t *testing.T) {
 			Args:  []string{"-", okTrace.Name, ngTrace.Name},
 			Expected: &tracechkcli.Options{
 				Common: tools.NewCommonOptionsDefault(), Mode: present,
-				Diagram: []byte(diagram), Traces: []toolinput.FileInput{okTrace, ngTrace},
+				Diagram: toolinput.FileInput{Name: "-", Bytes: []byte(diagram)}, Traces: []toolinput.FileInput{okTrace, ngTrace},
 			},
 		},
 		"-traces file": {
 			Args: []string{"-traces", filepath.Join("testdata", "traces.tsv"), filepath.Join("testdata", "a.puml")},
 			Expected: &tracechkcli.Options{
 				Common: tools.NewCommonOptionsDefault(), Mode: present,
-				Diagram: []byte(diagram), Traces: []toolinput.FileInput{okTrace, ngTrace},
+				Diagram: toolinput.FileInput{Name: filepath.Join("testdata", "a.puml"), Bytes: []byte(diagram)}, Traces: []toolinput.FileInput{okTrace, ngTrace},
 			},
 		},
 		"-traces from stdin, added to a trace argument": {
@@ -86,7 +86,7 @@ func TestParseOK(t *testing.T) {
 			Args:  []string{"-traces", "-", filepath.Join("testdata", "a.puml"), okTrace.Name},
 			Expected: &tracechkcli.Options{
 				Common: tools.NewCommonOptionsDefault(), Mode: present,
-				Diagram: []byte(diagram), Traces: []toolinput.FileInput{okTrace, ngTrace},
+				Diagram: toolinput.FileInput{Name: filepath.Join("testdata", "a.puml"), Bytes: []byte(diagram)}, Traces: []toolinput.FileInput{okTrace, ngTrace},
 			},
 		},
 		"-expect absent": {
@@ -94,7 +94,7 @@ func TestParseOK(t *testing.T) {
 			Expected: &tracechkcli.Options{
 				Common:  tools.NewCommonOptionsDefault(),
 				Mode:    tracechk.MustNewMode(tracechk.ReadingMay, tracechk.ExpectAbsent),
-				Diagram: []byte(diagram), Traces: []toolinput.FileInput{okTrace},
+				Diagram: toolinput.FileInput{Name: filepath.Join("testdata", "a.puml"), Bytes: []byte(diagram)}, Traces: []toolinput.FileInput{okTrace},
 			},
 		},
 	}

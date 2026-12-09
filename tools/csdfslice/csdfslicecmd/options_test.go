@@ -8,6 +8,7 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
+	"github.com/Kuniwak/puml-parallel/v14/tools/toolinput"
 	"github.com/google/go-cmp/cmp"
 )
 
@@ -34,7 +35,7 @@ func TestNewParseOptionsFuncOK(t *testing.T) {
 				Common:  tools.NewCommonOptionsDefault(),
 				States:  []string{"s0"},
 				Context: 1,
-				Bytes:   []byte("@startuml\n@enduml\n"),
+				Input:   toolinput.FileInput{Name: "-", Bytes: []byte("@startuml\n@enduml\n")},
 			},
 		},
 		"-context 0 and two states (lower boundary value)": {
@@ -44,7 +45,7 @@ func TestNewParseOptionsFuncOK(t *testing.T) {
 				Common:  tools.NewCommonOptionsDefault(),
 				States:  []string{"s0", "s1"},
 				Context: 0,
-				Bytes:   []byte("@startuml\n@enduml\n"),
+				Input:   toolinput.FileInput{Name: "-", Bytes: []byte("@startuml\n@enduml\n")},
 			},
 		},
 		"file argument (representative value)": {
@@ -53,7 +54,7 @@ func TestNewParseOptionsFuncOK(t *testing.T) {
 				Common:  tools.NewCommonOptionsDefault(),
 				States:  []string{"s0"},
 				Context: 1,
-				Bytes:   []byte("@startuml\n@enduml\n"),
+				Input:   toolinput.FileInput{Name: filepath.Join("testdata", "a.puml"), Bytes: []byte("@startuml\n@enduml\n")},
 			},
 		},
 	}

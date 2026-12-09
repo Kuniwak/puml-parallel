@@ -54,7 +54,7 @@ func NewInput(file string, content []byte, lift coreio.Lift) (*Input, error) {
 // lower is an input whose ParseErr says why, and a malformed
 // CSDF-LINT-DISABLE line is refused as NewInput refuses it.
 func NewInputFrom(file string, tree *cst.SyntaxTree, lift coreio.Lift) (*Input, error) {
-	d, err := coreio.LowerAccepting(tree, lift, core.AllPostModes)
+	d, err := coreio.LowerAccepting(file, tree, lift, core.AllPostModes)
 	if err != nil {
 		return &Input{File: file, ParseErr: fmt.Errorf("lint.NewInputFrom: %w", err)}, nil
 	}

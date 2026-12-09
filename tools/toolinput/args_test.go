@@ -31,8 +31,11 @@ func TestValidateArgsAsTwoFilePathsReadsBothFiles(t *testing.T) {
 	if err != nil {
 		t.Fatalf("want nil, got %v", err)
 	}
-	if string(bs[0]) != "first" || string(bs[1]) != "second" {
-		t.Errorf("want [first second], got [%s %s]", bs[0], bs[1])
+	if bs[0].Name != first || bs[1].Name != second {
+		t.Errorf("want [%s %s], got [%s %s]", first, second, bs[0].Name, bs[1].Name)
+	}
+	if string(bs[0].Bytes) != "first" || string(bs[1].Bytes) != "second" {
+		t.Errorf("want [first second], got [%s %s]", bs[0].Bytes, bs[1].Bytes)
 	}
 }
 
@@ -59,8 +62,11 @@ func TestValidateArgsAsTwoFilePathsReadsStdinForDash(t *testing.T) {
 			if args[1] == "-" {
 				wantFirst, wantSecond = "from file", "from stdin"
 			}
-			if string(bs[0]) != wantFirst || string(bs[1]) != wantSecond {
-				t.Errorf("want [%s %s], got [%s %s]", wantFirst, wantSecond, bs[0], bs[1])
+			if string(bs[0].Bytes) != wantFirst || string(bs[1].Bytes) != wantSecond {
+				t.Errorf("want [%s %s], got [%s %s]", wantFirst, wantSecond, bs[0].Bytes, bs[1].Bytes)
+			}
+			if bs[0].Name != args[0] || bs[1].Name != args[1] {
+				t.Errorf("want the names %v, got [%s %s]", args, bs[0].Name, bs[1].Name)
 			}
 		})
 	}

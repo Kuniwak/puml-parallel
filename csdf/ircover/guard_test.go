@@ -12,7 +12,7 @@ import (
 
 func TestUniverseListsEachLeafOfAGuardTrueAndFalse(t *testing.T) {
 	// Setup
-	d := step2test.MustRead(t, forked)
+	d := step2test.MustRead(t, "test.puml", forked)
 	guards := [][]guardtree.Tree{{guardtree.Leaf(), guardtree.Or(guardtree.Leaf(), guardtree.Not(guardtree.Leaf()))}, nil, nil}
 
 	// Execute

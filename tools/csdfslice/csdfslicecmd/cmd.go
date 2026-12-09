@@ -19,7 +19,7 @@ func NewMainFunc() cli.MainFunc[*Options] {
 			return nil
 		}
 
-		diagram, err := coreio.ReadBytes(opts.Bytes, coreio.NoLift)
+		diagram, err := coreio.ReadBytes(opts.Input.Name, opts.Input.Bytes, coreio.NoLift)
 		if err != nil {
 			return fmt.Errorf("csdfslicecmd.NewMainFunc: %w", err)
 		}

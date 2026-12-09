@@ -8,6 +8,7 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
+	"github.com/Kuniwak/puml-parallel/v14/tools/toolinput"
 	"github.com/google/go-cmp/cmp"
 )
 
@@ -40,7 +41,7 @@ func TestNewParseOptionsFuncOK(t *testing.T) {
 			Args:  []string{},
 			Expected: &Options{
 				Common: tools.NewCommonOptionsDefault(),
-				Bytes:  []byte("@startuml\n@enduml\n"),
+				Input:  toolinput.FileInput{Name: "-", Bytes: []byte("@startuml\n@enduml\n")},
 			},
 		},
 		"dash means stdin (representative value)": {
@@ -48,14 +49,14 @@ func TestNewParseOptionsFuncOK(t *testing.T) {
 			Args:  []string{"-"},
 			Expected: &Options{
 				Common: tools.NewCommonOptionsDefault(),
-				Bytes:  []byte("@startuml\n@enduml\n"),
+				Input:  toolinput.FileInput{Name: "-", Bytes: []byte("@startuml\n@enduml\n")},
 			},
 		},
 		"file argument (representative value)": {
 			Args: []string{filepath.Join("testdata", "a.puml")},
 			Expected: &Options{
 				Common: tools.NewCommonOptionsDefault(),
-				Bytes:  []byte("@startuml\n@enduml\n"),
+				Input:  toolinput.FileInput{Name: filepath.Join("testdata", "a.puml"), Bytes: []byte("@startuml\n@enduml\n")},
 			},
 		},
 	}

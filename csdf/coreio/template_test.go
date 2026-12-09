@@ -67,7 +67,7 @@ func TestWriteGlossedGlossesTheBuiltinsAndReadsBackTheSame(t *testing.T) {
 			if c.want == "" && strings.Contains(got, "\n' ") {
 				t.Errorf("WriteGlossed wrote a gloss where no template applies:\n%s", got)
 			}
-			back, err := step2test.Read(got)
+			back, err := step2test.Read("test.puml", got)
 			if err != nil {
 				t.Fatal(err)
 			}

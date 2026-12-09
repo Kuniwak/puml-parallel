@@ -140,7 +140,7 @@ func decorate(path, src, lang, includes string, getenv func(string) string, stde
 	var out string
 	err := gluelaunch.WithSpellingBy(gluelaunch.BundledGlueOf, getenv, stderr, func(lift coreio.Lift, spell core.Spell) error {
 		var err error
-		out, err = csdfdecorate.File(src, filepath.Dir(path), includes, lift, w, spell, csdfdecorate.WriteFile)
+		out, err = csdfdecorate.File(path, src, filepath.Dir(path), includes, lift, w, spell, csdfdecorate.WriteFile)
 		return err
 	})
 	if err != nil {

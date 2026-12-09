@@ -11,6 +11,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir/isabelle"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir/target"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
+	"github.com/Kuniwak/puml-parallel/v14/tools/toolinput"
 	"github.com/Kuniwak/puml-parallel/v14/tools/toolprover"
 	"github.com/google/go-cmp/cmp"
 )
@@ -24,8 +25,8 @@ func TestNewParseOptionsFuncOK(t *testing.T) {
 
 	spec := filepath.Join("testdata", "spec.puml")
 	impl := filepath.Join("testdata", "impl.puml")
-	specBytes := []byte("@startuml\nstate \"s0\" as s0\n[*] --> s0\ns0 --> s0 : a\n@enduml\n")
-	implBytes := []byte("@startuml\nstate \"t0\" as t0\n[*] --> t0\nt0 --> t0 : a\n@enduml\n")
+	specBytes := toolinput.FileInput{Name: spec, Bytes: []byte("@startuml\nstate \"s0\" as s0\n[*] --> s0\ns0 --> s0 : a\n@enduml\n")}
+	implBytes := toolinput.FileInput{Name: impl, Bytes: []byte("@startuml\nstate \"t0\" as t0\n[*] --> t0\nt0 --> t0 : a\n@enduml\n")}
 
 	testCases := map[string]testCase{
 		"-h (representative value)": {
@@ -133,7 +134,7 @@ func TestNewParseOptionsFuncOK(t *testing.T) {
 				Common: tools.NewCommonOptionsDefault(),
 				Mode:   obligationir.IRRefinementModeTrace,
 				Target: target.NameIRJSON,
-				Spec:   []byte("@startuml\n@enduml\n"),
+				Spec:   toolinput.FileInput{Name: "-", Bytes: []byte("@startuml\n@enduml\n")},
 				Impl:   implBytes,
 			},
 		},

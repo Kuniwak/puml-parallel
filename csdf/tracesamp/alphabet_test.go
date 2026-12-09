@@ -82,7 +82,7 @@ func TestParseStrategyAndDistinctRefuseAnUnknownName(t *testing.T) {
 
 func TestTheZeroAlphabetSourcePanics(t *testing.T) {
 	// Setup
-	d := step2test.MustRead(t, branching)
+	d := step2test.MustRead(t, "test.puml", branching)
 	defer func() {
 		// Assert
 		if recover() == nil {

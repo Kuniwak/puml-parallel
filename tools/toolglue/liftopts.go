@@ -10,6 +10,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/gluelaunch"
+	"github.com/Kuniwak/puml-parallel/v14/tools/toolinput"
 )
 
 // LiftUsage says how a tool reading constructs reads markers, for its
@@ -69,13 +70,14 @@ func Spelling(g gluelaunch.GivenGlues, inout *cli.ProcInout) (lift coreio.Lift, 
 	return gluelaunch.Spelling(g, inout.Env, inout.Stderr)
 }
 
-// ReadBytesLifted is the diagram in raw as coreio.ReadBytes reads it, its
-// markers lifted as WithLift lifts them through the glue g names.
-func ReadBytesLifted(g gluelaunch.GivenGlues, inout *cli.ProcInout, raw []byte) (*core.Diagram, error) {
+// ReadBytesLifted is the diagram in, its bytes read from the file it names,
+// as coreio.ReadBytes reads it, its markers lifted as WithLift lifts them
+// through the glue g names.
+func ReadBytesLifted(g gluelaunch.GivenGlues, inout *cli.ProcInout, in toolinput.FileInput) (*core.Diagram, error) {
 	var d *core.Diagram
 	err := WithLift(g, inout, func(lift coreio.Lift) error {
 		var err error
-		d, err = coreio.ReadBytes(raw, lift)
+		d, err = coreio.ReadBytes(in.Name, in.Bytes, lift)
 		return err
 	})
 	return d, err

@@ -117,7 +117,8 @@ type Page struct {
 	Source Source
 }
 
-// ReadDiagram is the diagram the page's session explores: Diagram, its
+// ReadDiagram is the diagram the page's session explores: Diagram, read
+// from Path, its
 // includes Includes, read with the clauses Lifted records, as the session
 // reads it with no glue.
 func (p Page) ReadDiagram() (*core.Diagram, []core.Warning, error) {
@@ -125,7 +126,7 @@ func (p Page) ReadDiagram() (*core.Diagram, []core.Warning, error) {
 	if err != nil {
 		return nil, nil, fmt.Errorf("web.Page.ReadDiagram: %w", err)
 	}
-	return animation.ReadDiagram(p.Diagram, coreio.SourcesIncluder(p.Includes), lift)
+	return animation.ReadDiagram(p.Path, p.Diagram, coreio.SourcesIncluder(p.Includes), lift)
 }
 
 // Python is what the page's Python reads to suggest values: Pyodide from

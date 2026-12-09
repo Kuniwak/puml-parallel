@@ -15,7 +15,7 @@ import (
 
 func TestGraphEnabledShapes(t *testing.T) {
 	// Setup
-	d := step2test.MustRead(t, "@startuml\nstate \"a\" as a\nstate \"b\" as b\nb : n ; n\nstate \"c\" as c\n[*] --> a\na --> b : in?k ; ; $n' = $k\na --> c : in?j\na --> c : tau\nb --> a : out!n\nnote as channels\n  channel in : k\n  channel out : n\nend note\n@enduml\n")
+	d := step2test.MustRead(t, "test.puml", "@startuml\nstate \"a\" as a\nstate \"b\" as b\nb : n ; n\nstate \"c\" as c\n[*] --> a\na --> b : in?k ; ; $n' = $k\na --> c : in?j\na --> c : tau\nb --> a : out!n\nnote as channels\n  channel in : k\n  channel out : n\nend note\n@enduml\n")
 	g := tracechk.GraphOf(d)
 
 	// Execute
@@ -46,7 +46,7 @@ func TestGraphAfter(t *testing.T) {
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			g := tracechk.GraphOf(step2test.MustRead(t, tc.Diagram))
+			g := tracechk.GraphOf(step2test.MustRead(t, "test.puml", tc.Diagram))
 
 			// Execute
 			got := g.After(map[string]bool{"a": true}, tc.Event)
@@ -70,7 +70,7 @@ func TestGraphStable(t *testing.T) {
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			g := tracechk.GraphOf(step2test.MustRead(t, cycle))
+			g := tracechk.GraphOf(step2test.MustRead(t, "test.puml", cycle))
 
 			// Execute
 			got := g.Stable(tc.State)
@@ -94,7 +94,7 @@ func TestGraphRefuses(t *testing.T) {
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			g := tracechk.GraphOf(step2test.MustRead(t, cycle))
+			g := tracechk.GraphOf(step2test.MustRead(t, "test.puml", cycle))
 
 			// Execute
 			got := g.Refuses("c", []string{tc.Event})
@@ -109,7 +109,7 @@ func TestGraphRefuses(t *testing.T) {
 
 func TestGraphBlockers(t *testing.T) {
 	// Setup
-	d := step2test.MustRead(t, cycle)
+	d := step2test.MustRead(t, "test.puml", cycle)
 	g := tracechk.GraphOf(d)
 
 	// Execute
@@ -123,7 +123,7 @@ func TestGraphBlockers(t *testing.T) {
 
 func TestEnabled(t *testing.T) {
 	// Setup
-	d := step2test.MustRead(t, "@startuml\nstate \"a\" as a\nstate \"b\" as b\n[*] --> a\na --> b : x ; false\nb --> [*]\n@enduml\n")
+	d := step2test.MustRead(t, "test.puml", "@startuml\nstate \"a\" as a\nstate \"b\" as b\n[*] --> a\na --> b : x ; false\nb --> [*]\n@enduml\n")
 	guarded := edge(t, d, "a --> b")
 	byObligation, err := obligation.Enabled(*d, guarded)
 	if err != nil {
@@ -154,7 +154,7 @@ func TestEnabled(t *testing.T) {
 
 func TestEndOf(t *testing.T) {
 	// Setup
-	d := step2test.MustRead(t, "@startuml\nstate \"a\" as a\nstate \"b\" as b\nstate \"c\" as c\n[*] --> a\na --> b : x\na --> c : y\nb --> [*]\nc --> [*]\n@enduml\n")
+	d := step2test.MustRead(t, "test.puml", "@startuml\nstate \"a\" as a\nstate \"b\" as b\nstate \"c\" as c\n[*] --> a\na --> b : x\na --> c : y\nb --> [*]\nc --> [*]\n@enduml\n")
 	g := tracechk.GraphOf(d)
 	testCases := map[string]struct {
 		Edge   core.Edge

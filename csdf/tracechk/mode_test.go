@@ -108,7 +108,7 @@ func TestModeViolated(t *testing.T) {
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			d := step2test.MustRead(t, tc.Diagram)
+			d := step2test.MustRead(t, "test.puml", tc.Diagram)
 			m := tracechk.MustNewMode(tc.Reading, tc.Expect)
 			results := tracechk.CheckAll(m, d, tc.Traces)
 
@@ -161,7 +161,7 @@ func TestTheMustReadingIsTheTraceWithNoFailureOfTheNextEvent(t *testing.T) {
 		for _, events := range traces {
 			t.Run(name+"/"+strings.Join(events, " "), func(t *testing.T) {
 				// Setup
-				d := step2test.MustRead(t, src)
+				d := step2test.MustRead(t, "test.puml", src)
 				want := run(t, tracechk.MustNewMode(tracechk.ReadingMay, tracechk.ExpectPresent), d, tracechk.Trace{Events: events})
 				for i := range events {
 					failure := tracechk.Trace{Events: events[:i], Refusals: []tracechk.Refusal{{After: i, Events: events[i : i+1]}}}

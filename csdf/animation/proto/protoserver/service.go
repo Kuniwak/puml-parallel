@@ -180,7 +180,8 @@ func (s *Service) handleSessionNew(req proto.Request) proto.Response {
 	return proto.Response{OK: true, Session: e.id, Output: e.id + "\n", Data: mustData(proto.SessionRef{Session: e.id}), Warnings: warningLines(warnings)}
 }
 
-// diagramOf is the diagram a session_new asks to explore: Content read, its
+// diagramOf is the diagram a session_new asks to explore: Content read
+// from Path, its
 // clauses those Lifted gives, else lifted by s's lift.
 func (s *Service) diagramOf(req proto.Request) (*core.Diagram, []core.Warning, error) {
 	if len(req.Lifted) > 0 {
@@ -188,9 +189,9 @@ func (s *Service) diagramOf(req proto.Request) (*core.Diagram, []core.Warning, e
 		if err != nil {
 			return nil, nil, err
 		}
-		return animation.ReadDiagram(req.Content, coreio.SourcesIncluder(req.Includes), lift)
+		return animation.ReadDiagram(req.Path, req.Content, coreio.SourcesIncluder(req.Includes), lift)
 	}
-	return animation.ReadDiagram(req.Content, coreio.SourcesIncluder(req.Includes), s.lift)
+	return animation.ReadDiagram(req.Path, req.Content, coreio.SourcesIncluder(req.Includes), s.lift)
 }
 
 func (s *Service) handleSessionList() proto.Response {

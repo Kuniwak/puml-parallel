@@ -61,7 +61,7 @@ func TestFailuresPairTheTraceWithEachSetOrSayWhyNone(t *testing.T) {
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			d := step2test.MustRead(t, tc.Diagram)
+			d := step2test.MustRead(t, "test.puml", tc.Diagram)
 
 			// Execute
 			got, reason, err := refusals.Failures(d, tc.Trace, tc.Alphabet, tc.Kind, tc.Bound)

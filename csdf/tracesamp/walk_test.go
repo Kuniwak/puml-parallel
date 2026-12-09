@@ -75,7 +75,7 @@ func TestExhaustiveWalks(t *testing.T) {
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			s := tracesamp.New(step2test.MustRead(t, tc.Diagram))
+			s := tracesamp.New(step2test.MustRead(t, "test.puml", tc.Diagram))
 
 			// Execute
 			got := traces(exhaustive[tc.Walk](s, tc.Depth))
@@ -92,7 +92,7 @@ func TestExhaustiveWalksStopWhenVisitSaysSo(t *testing.T) {
 	for name, walk := range exhaustive {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			s := tracesamp.New(step2test.MustRead(t, branching))
+			s := tracesamp.New(step2test.MustRead(t, "test.puml", branching))
 			n := 0
 
 			// Execute
@@ -116,7 +116,7 @@ func TestExhaustiveWalksSkipTheTracesANodeSkippedBegins(t *testing.T) {
 	for name, walk := range exhaustive {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			s := tracesamp.New(step2test.MustRead(t, branching))
+			s := tracesamp.New(step2test.MustRead(t, "test.puml", branching))
 			got := [][]string{}
 
 			// Execute
@@ -166,7 +166,7 @@ func TestRandomWalk(t *testing.T) {
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			s := tracesamp.New(step2test.MustRead(t, tc.Diagram))
+			s := tracesamp.New(step2test.MustRead(t, "test.puml", tc.Diagram))
 			rng := rand.New(rand.NewPCG(1, 2))
 
 			// Execute
@@ -182,7 +182,7 @@ func TestRandomWalk(t *testing.T) {
 
 func TestRandomWalksVisitTheEndOfEachOfCountWalks(t *testing.T) {
 	// Setup
-	s := tracesamp.New(step2test.MustRead(t, forked))
+	s := tracesamp.New(step2test.MustRead(t, "test.puml", forked))
 	rng := rand.New(rand.NewPCG(1, 2))
 
 	// Execute
@@ -208,7 +208,7 @@ func TestWalkOfIsTheWalkTheStrategyNames(t *testing.T) {
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			s := tracesamp.New(step2test.MustRead(t, branching))
+			s := tracesamp.New(step2test.MustRead(t, "test.puml", branching))
 
 			// Execute
 			walk, err := s.WalkOf(tc.Strategy, 2, tracesamp.RandomParams{Count: 3, Seed: 7, Weights: map[string]float64{}})
@@ -226,7 +226,7 @@ func TestWalkOfIsTheWalkTheStrategyNames(t *testing.T) {
 
 func TestWalkOfRefusesAWeightOfAChannelNoEdgeIsOn(t *testing.T) {
 	// Setup
-	s := tracesamp.New(step2test.MustRead(t, branching))
+	s := tracesamp.New(step2test.MustRead(t, "test.puml", branching))
 
 	// Execute
 	_, err := s.WalkOf(tracesamp.StrategyRandom, 2, tracesamp.RandomParams{Count: 3, Seed: 7, Weights: map[string]float64{"nowhere": 1}})
@@ -272,7 +272,7 @@ func TestBounded(t *testing.T) {
 
 func TestWalkOfPanicsOnAStrategyOfNoName(t *testing.T) {
 	// Setup
-	s := tracesamp.New(step2test.MustRead(t, branching))
+	s := tracesamp.New(step2test.MustRead(t, "test.puml", branching))
 	defer func() {
 		// Assert
 		if recover() == nil {

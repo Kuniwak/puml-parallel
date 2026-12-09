@@ -18,7 +18,7 @@ func NewMainFunc() cli.MainFunc[*Options] {
 			return nil
 		}
 
-		text, err := coreio.WriteCanonicalBytes(opts.Bytes)
+		text, err := coreio.WriteCanonicalBytes(opts.Input.Name, opts.Input.Bytes)
 		if err != nil {
 			return fmt.Errorf("csdfsortcmd.NewMainFunc: %w", err)
 		}

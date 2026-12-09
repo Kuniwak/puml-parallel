@@ -25,7 +25,7 @@ func NewMainFunc() cli.MainFunc[*Options] {
 		var diagram *core.Diagram
 		err := toolglue.WithLift(opts.Glue, inout, func(lift coreio.Lift) error {
 			var err error
-			diagram, err = coreio.ReadBytes(opts.Bytes, lift)
+			diagram, err = coreio.ReadBytes(opts.Input.Name, opts.Input.Bytes, lift)
 			return err
 		})
 		if err != nil {

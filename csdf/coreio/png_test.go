@@ -15,7 +15,7 @@ func TestReadBytesReadsAPlantUMLPNG(t *testing.T) {
 	}
 
 	// Act
-	d, err := coreio.ReadBytes(bs, coreio.NoLift)
+	d, err := coreio.ReadBytes("test.puml", bs, coreio.NoLift)
 
 	// Assert
 	if err != nil {

@@ -12,7 +12,7 @@ import (
 
 type Options struct {
 	Common *tools.CommonOptions
-	Bytes  []byte
+	Input  toolinput.FileInput
 }
 
 // CommonOptions returns the parsed common options.
@@ -65,10 +65,10 @@ Examples:
 			return &Options{Common: tools.CommonOptionsVersion}, nil
 		}
 
-		bs, err := toolinput.ValidateArgsAsFilePath(flags.Args(), inout)
+		in, err := toolinput.ValidateArgsAsInput(flags.Args(), inout)
 		if err != nil {
 			return nil, fmt.Errorf("csdfsortcmd.NewParseOptionsFunc: validate arguments failed: %w", err)
 		}
-		return &Options{Common: commonOpts, Bytes: bs}, nil
+		return &Options{Common: commonOpts, Input: in}, nil
 	}
 }
