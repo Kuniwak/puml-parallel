@@ -7,10 +7,10 @@ package modeltest
 import (
 	"context"
 	"fmt"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/model"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 )
 
 // State is the state of the control state c, of no variable and no ghost.

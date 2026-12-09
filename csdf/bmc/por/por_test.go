@@ -1,12 +1,12 @@
 package por
 
 import (
-	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"strings"
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/model"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/google/go-cmp/cmp"
 )
 

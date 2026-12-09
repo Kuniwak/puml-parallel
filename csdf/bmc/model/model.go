@@ -11,10 +11,10 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"maps"
 	"slices"
 
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/quoted"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"

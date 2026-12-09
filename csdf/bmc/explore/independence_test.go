@@ -1,11 +1,11 @@
 package explore
 
 import (
-	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"os"
 	"path/filepath"
 	"testing"
 
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
 	"github.com/google/go-cmp/cmp"
 )

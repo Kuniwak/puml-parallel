@@ -27,8 +27,9 @@ type Group struct {
 // Groups are the transitions of ts moving an instance of a map of byMap,
 // the maps independent at their state, each with the edges moving one and
 // the received field naming it, grouped by the instance they move, in the
-// order first met; edges are the model's, which byMap's fields are of
-// (Ample checks they are).
+// order first met; edges are the model's. A field of byMap not of its
+// edge panics: Ample, the reduction a driver takes, refuses such an
+// independence before any state.
 func Groups(byMap map[string]map[int]string, edges []model.Edge, ts []model.Labelled) []Group {
 	var groups []Group
 	for _, t := range ts {
