@@ -565,11 +565,11 @@ func TestReadRefusesADiagramBreakingARuleOfWellFormed(t *testing.T) {
 			want:   "no state B, which the edge on a names",
 		},
 		"two edges alike, named by their lines": {
-			source: "@startuml\nstate \"A\" as A\nstate \"B\" as B\n[*] --> A\nA --> B : p ; $x > 0\nB --> A : q\nA --> B : p ; $x > 0\n@enduml\n",
+			source: "@startuml\nstate \"A\" as A\nstate \"B\" as B\n[*] --> A\nA --> B : p ; $x > 0\nB --> A : q\nA --> B : p ; $x > 0\n' CSDF-POST-MODE predicate\n@enduml\n",
 			want:   "A --> B : p (a.puml:L5) and A --> B : p (a.puml:L7) are two edges alike",
 		},
 		"two end edges from one state, named by their lines": {
-			source: "@startuml\nstate \"A\" as A\nstate \"C\" as C\n[*] --> A\nA --> C : r\nC --> [*]\nC --> [*]\n@enduml\n",
+			source: "@startuml\nstate \"A\" as A\nstate \"C\" as C\n[*] --> A\nA --> C : r\nC --> [*]\nC --> [*]\n' CSDF-POST-MODE predicate\n@enduml\n",
 			want:   "the end edge from C (a.puml:L6) and the end edge from C (a.puml:L7) are two edges alike",
 		},
 		"an end edge from a state not declared": {
