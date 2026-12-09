@@ -351,3 +351,44 @@ func TestElaborateControllerBindsTheKeysToTheVariablesOfItsTargetMode(t *testing
 		t.Errorf("STAY (-want +got):\n%s", diff)
 	}
 }
+
+// An authored diagram recording no post mode is read in the one an option
+// gives, and refused by a reader not accepting the one it records.
+func TestLowerAuthoredResolvingReadsInThePostModeGivenOrRecorded(t *testing.T) {
+	nextStateFunc, predicate := core.PostModeNextStateFunc, core.PostModePredicate
+	recordingNone := strings.Replace(stock, "' CSDF-POST-MODE next-state-func\n", "", 1)
+	tests := map[string]struct {
+		source   string
+		accept   core.PostModes
+		given    *core.PostMode
+		wantMode core.PostMode
+		wantErr  string
+	}{
+		"recording none, next-state-func given":                     {source: recordingNone, accept: core.AllPostModes, given: &nextStateFunc, wantMode: core.PostModeNextStateFunc},
+		"recording none, predicate given":                           {source: recordingNone, accept: core.AllPostModes, given: &predicate, wantMode: core.PostModePredicate},
+		"recording next-state-func, read by a reader of predicates": {source: stock, accept: core.PredicatePostModes, wantErr: "is not supported yet: this tool reads every post as a predicate"},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			tree, err := csdf.Parse("test.puml", strings.NewReader(tt.source))
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			// Execute
+			d, err := coreio.LowerAuthoredResolving("test.puml", tree, coreio.NoLift, tt.accept, tt.given)
+
+			// Assert
+			gotMode, gotErr := core.PostMode(0), ""
+			if err != nil {
+				gotErr = err.Error()
+			} else {
+				gotMode = d.PostMode
+			}
+			if gotMode != tt.wantMode || !strings.Contains(gotErr, tt.wantErr) || (gotErr == "") != (tt.wantErr == "") {
+				t.Errorf("LowerAuthoredResolving() = %v, error %q; want %v, error %q", gotMode, gotErr, tt.wantMode, tt.wantErr)
+			}
+		})
+	}
+}
