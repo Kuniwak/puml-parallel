@@ -60,13 +60,19 @@ func TestChecksDataModuleCallsTheDefinitionsTheDataNames(t *testing.T) {
 		t.Errorf("the module is no Go: %v\n%s", err, m.files[0].content)
 	}
 	for _, want := range []string{
-		`"Added": {Params: []string{"total", "n"}, Value: func(args ...*value.Value) *value.Value { return defs.Added(args[0], args[1]) }}`,
-		`"Small": {Params: []string{"total"}, Truth: func(args ...*value.Value) bool { return defs.Small(args[0]) }}`,
+		`"N": checks.Listed(value.Int(0), value.Int(1))`,
+		`{Name: "total", Initial: value.Int(0), Updates: map[string]checks.Update{"add": {Reads: []string{"total", "n"}, Fn: func(b glue.Binding) *value.Value { return defs.Added(b["total"], b["n"]) }}}}`,
+		`{Name: "small", Reads: []string{"total"}, Holds: func(b glue.Binding) bool { return defs.Small(b["total"]) }}`,
+		`"$_0 fits": checks.Decide(func(args ...*value.Value) bool { return defs.Small(args[0]) })`,
+		`"$_0 is open": checks.Leave()`,
 		`"example.com/m/csdf/bmc/checks"`,
 	} {
 		if !strings.Contains(string(m.files[0].content), want) {
 			t.Errorf("want %s in\n%s", want, m.files[0].content)
 		}
+	}
+	if strings.Contains(string(m.files[0].content), "ReadData") {
+		t.Errorf("the module reads the checks data at run time:\n%s\nwant it written as code", m.files[0].content)
 	}
 	if strings.Join(m.environment, ",") != "$_0 fits,$_0 is open" {
 		t.Errorf("environment = %v", m.environment)

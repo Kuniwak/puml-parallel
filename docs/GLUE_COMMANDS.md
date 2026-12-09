@@ -669,8 +669,13 @@ and it is the direction of every glue's `emit`, Go's and Python's alike,
 not an optimisation of one.
 
 The current Go `emit` is a transitional implementation to be replaced:
-it embeds `diagram.json` and `checks.json`, walks them at run time
-through an adapter (`explore.AdaptOpen` over `inprocess.Model`).
+it embeds `diagram.json` and walks it at run time through an adapter
+(`explore.AdaptOpen` over `inprocess.Model`). The checks data and the
+values of each type are already code: the checks module's `Module`
+builds its domains, ghosts, invariants and environment of Go literals
+and calls of the definitions, and `TypeValues` returns tuples built by
+Go calls, neither decoding JSON nor holding a variable of the package
+(docs/GO_GLUE.md, Checks data as code).
 New work does not extend it.
 
 The definitions and the atoms reach the types by a name the generator
@@ -1057,7 +1062,8 @@ increments each a failing test first and one commit:
    shape against the conformance suite, an edge of a shape not yet
    written refused rather than interpreted; then the transitional
    adapter (`explore.AdaptOpen`, `inprocess.Model`, the embedded
-   `diagram.json` and `checks.json`) removed. The process-wide types
+   `diagram.json`) removed. The checks data and the types are written
+   as code (docs/COMPILED_MODEL.md, step 1.4 of #515). The process-wide types
    (`spec.UseTypes`) are removed (docs/COMPILED_MODEL.md, step 3). The
    same for csdfglue-python, with its `emit` and its driver.
 7. The Go driver extended option by option: `--env`, then `--por`
