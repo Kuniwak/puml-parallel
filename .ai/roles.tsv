@@ -32,8 +32,6 @@ csdf/bmc/gluetest	reference and fake glues for tests
 csdf/bmc/gocheck	csdfirbmc's CLI over a walk whose glue side is compiled in
 csdf/bmc/godriver	Go drivers of an emitted model: the bounded checker, and the witness search
 csdf/bmc/goglue	csdfglue-go: the Go glue speaking the evaluator protocol
-csdf/bmc/gomarkers	markers of the Go glue: constructs spelled as calls of the marker package
-csdf/bmc/gomarkers/gomarkerstest	test fixtures of diagrams spelled by the Go glue's markers
 csdf/bmc/gosymmetry	analysis of Go source deciding whether it tells apart IDs that symmetry reduction would rename
 csdf/bmc/inprocess	explore.Side answered in-process by a compiled Go glue
 csdf/bmc/isabelleglue	Isabelle/ML proof glue run on a supported Isabelle release over a loopback socket
@@ -62,6 +60,8 @@ csdf/eventlist	writer of the list of channels or events of diagrams
 csdf/glue	client of the evaluator protocol to a glue run as a command
 csdf/glue/gluetest	proof glue for tests
 csdf/gluelaunch	launcher of the glues a tool is given, as commands or as modules of the embedded checker
+csdf/gomarkers	markers of the Go glue: constructs spelled as calls of the marker package
+csdf/gomarkers/gomarkerstest	test fixtures of diagrams spelled by the Go glue's markers
 csdf/guardtree	truth trees of guards with their MC/DC decision
 csdf/guardtrees	asks a glue for the truth structures of a diagram's guards
 csdf/ident	the one identifier rule of CSDF

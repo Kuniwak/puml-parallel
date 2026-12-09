@@ -5,9 +5,9 @@ import (
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/csdfbuiltin"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/gomarkers"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/spec"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/gomarkers"
 )
 
 func m(kvs ...*value.Value) *value.Value { return spec.Dict(kvs...) }

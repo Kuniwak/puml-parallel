@@ -15,7 +15,7 @@ partly implemented: the `rendering` service, `render` and `lift` in protocol 3,
 the `CSDF-LANGUAGE` directive, the Python glue's markers (version 2,
 csdfbmc/python_markers.py) and its marker package, and csdfirbmc reading
 markers into the tree the builtins give; the Go glue's markers (version 2,
-csdf/bmc/gomarkers) and its marker package (csdf/bmc/csdfbuiltin), and
+csdf/gomarkers) and its marker package (csdf/bmc/csdfbuiltin), and
 the Go walk, csdfirbmc go and the compiled checker reading markers into the
 same tree; csdfparallel, csdfhide and csdfpromote taking a glue
 (csdf/rendering); the Japanese and English natural-language glues (marker
@@ -27,7 +27,7 @@ Python, Go and proof glues' render and lift; and csdflivelockfree and
 csdfrefinement lifting them through the glue -prover names. Not yet:
 
 - the Go glue answering `render` and `lift` as requests of the protocol:
-  a composing tool asks its table, the package csdf/bmc/gomarkers,
+  a composing tool asks its table, the package csdf/gomarkers,
   in-process;
 - the sample test of a glue's evaluation of a marker (Soundness);
 - csdfirbmc and the Go walk reading the constructs that have no builtin (`apply`,
@@ -768,7 +768,7 @@ holes as its reads, nothing determined.
   diagrams it reads before it reads them: csdfcompplantuml, csdfimpl, csdflint,
   csdflivelockfree, csdfrefinement, csdfrepl, csdfreplcmd and csdfrepld,
   csdfreplweb, csdftracechk, csdftracesamp, csdfrefusals and csdftranstable. A diagram recording the language `go`
-  is lifted by the Go glue's table in-process (csdf/bmc/gomarkers); one
+  is lifted by the Go glue's table in-process (csdf/gomarkers); one
   recording another language by the glue `-evaluator` or
   `-evaluator-module` names, started only when such a diagram is met and
   asked for `rendering` then; without one the tool exits 2, naming the

@@ -129,7 +129,7 @@ shape of what it calls (`Names` and `Pairs` only as a construct's
 argument, a literal function only of literals) is an error, exit 2,
 naming the atom and the shape it wants.
 
-The table is the package csdf/bmc/gomarkers, a function of the construct
+The table is the package csdf/gomarkers, a function of the construct
 and its arguments only. The walk reads every diagram through it
 (`gomarkers.Lifted`) before compiling its atoms and again when it runs,
 so a marker is read as the builtin of its construct and evaluated by the
@@ -741,7 +741,7 @@ refused. It answers:
 - `hello` with the language `go`, the services `evaluation`,
   `rendering` and `emit`, and the optional requests `lift`, `boundaries`, `inputs`,
   `checks`, `decide`, `apply`, `ghosts` and `invariants`;
-- `render` and `lift` by the markers of csdf/bmc/gomarkers, in its own
+- `render` and `lift` by the markers of csdf/gomarkers, in its own
   process;
 - `boundaries` of a guard, in its own process: `||`, `&&` and `!` are the
   tree, `In(x, Tup(c, d))` of literals the `||` of `Eq(x, c)` and

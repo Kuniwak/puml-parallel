@@ -1,6 +1,6 @@
 // Package goglue is csdfglue-go (docs/GLUE_COMMANDS.md): the Go glue
 // speaking the evaluator protocol (csdfbmc/protocol.py). It renders and
-// lifts the constructs as the markers of csdf/bmc/gomarkers in its own
+// lifts the constructs as the markers of csdf/gomarkers in its own
 // process, answers lint by parsing the atom (compile.Lint), and answers
 // the requests of evaluation by an Evaluator, the atoms and the input
 // functions it was asked of compiled with its DEFS and the checks data
@@ -19,10 +19,10 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/checks"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/compile"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/gomarkers"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/inprocess"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/gomarkers"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/internal/pyprotocol"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/internal/pyvalue"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/rendering"

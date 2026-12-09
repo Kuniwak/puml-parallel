@@ -1,5 +1,5 @@
 """The forms of marker_forms.json, which the Go glue's markers
-(csdf/bmc/gomarkers) and the proof glues' (csdf/bmc/provermarkers)
+(csdf/gomarkers) and the proof glues' (csdf/bmc/provermarkers)
 round-trip too, round-trip through the Python glue's markers, and render to the skeleton the file gives, the constructs called
 and the holes read in order, which the Go glue's rendering gives too: each
 glue renders and lifts the same FORMs (docs/NO_BUILTIN_SYNTAX.md,
