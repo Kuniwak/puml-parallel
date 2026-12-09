@@ -101,13 +101,14 @@ type emittedModel struct {
 	declared  []string
 	left      []string
 	undecided error // the functions left to --env, until WithEnvironment gives them
+	broken    error // the diagram New refused, refusing every part
 }
 
 // New is the model of the diagram d, of the checks module and of the
 // identity id. The generated package calls it of what emit wrote and
 // checked, the checks module checked by checks.Data.Module; a field an
 // edge sends naming no variable of its source is a diagram emit did not
-// write, and New panics of it.
+// write, and every part of the model refuses it, giving the error.
 func New(d Diagram, module checks.Module, id string) model.Model {
 	m := &emittedModel{d: d, calls: Calls{module: module}, id: id, out: map[string][]int{}, ends: map[string]bool{}, updated: map[string]bool{}}
 	for i, e := range d.Edges {
@@ -119,8 +120,8 @@ func New(d Diagram, module checks.Module, id string) model.Model {
 				continue
 			}
 			sent[j] = slices.IndexFunc(d.Vars[e.Src], func(v model.Typed) bool { return v.Name == f.Name })
-			if sent[j] < 0 {
-				panic(fmt.Sprintf("emitted.New: the edge %d, %s --> %s, sends %s, which is no variable of %s", i, e.Src, e.Dst, f.Name, e.Src))
+			if sent[j] < 0 && m.broken == nil {
+				m.broken = fmt.Errorf("emitted.New: the edge %d, %s --> %s, sends %s, which is no variable of %s", i, e.Src, e.Dst, f.Name, e.Src)
 			}
 		}
 		m.sent = append(m.sent, sent)
@@ -167,8 +168,8 @@ func (m *emittedModel) values(typ string, wide bool) ([]*value.Value, error) {
 }
 
 func (m *emittedModel) Initial(ctx context.Context) ([]model.State, error) {
-	if m.undecided != nil {
-		return nil, m.undecided
+	if err := m.refused(); err != nil {
+		return nil, err
 	}
 	chosen, err := model.Tuples(ctx, m.Values, m.d.InitChosen)
 	if err != nil {
@@ -206,8 +207,8 @@ func (m *emittedModel) inputs(ctx context.Context, s model.State, channel string
 }
 
 func (m *emittedModel) LabelledTransitions(ctx context.Context, s model.State, src model.Sources) ([]model.Labelled, error) {
-	if m.undecided != nil {
-		return nil, m.undecided
+	if err := m.refused(); err != nil {
+		return nil, err
 	}
 	if s.Control == model.Tick {
 		return nil, nil
@@ -320,8 +321,8 @@ func (m *emittedModel) binding(control string, s model.State) glue.Binding {
 }
 
 func (m *emittedModel) Broken(_ context.Context, s model.State) ([]string, error) {
-	if m.undecided != nil {
-		return nil, m.undecided
+	if err := m.refused(); err != nil {
+		return nil, err
 	}
 	if len(m.calls.module.Invariants) == 0 {
 		return nil, nil
@@ -337,8 +338,8 @@ func (m *emittedModel) Broken(_ context.Context, s model.State) ([]string, error
 // beyond their samples, of the inputter and the chooser alike; "" when no
 // type is or is built of a sample.
 func (m *emittedModel) Witness(ctx context.Context, s model.State) (string, error) {
-	if m.undecided != nil {
-		return "", m.undecided
+	if err := m.refused(); err != nil {
+		return "", err
 	}
 	if !m.calls.module.Sampled() {
 		return "", nil
@@ -416,6 +417,16 @@ func distinct(afters [][]*value.Value) [][]*value.Value {
 		out = append(out, a)
 	}
 	return out
+}
+
+// refused is why every part of m refuses: the diagram New refused, or
+// the functions left to --env until WithEnvironment gives them; nil when
+// none.
+func (m *emittedModel) refused() error {
+	if m.broken != nil {
+		return m.broken
+	}
+	return m.undecided
 }
 
 // ArityError is a tuple a post's atom of the definitions, Function, gave

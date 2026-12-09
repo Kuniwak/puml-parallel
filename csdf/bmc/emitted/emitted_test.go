@@ -344,20 +344,23 @@ func TestAFunctionLeftToEnvIsNeeded(t *testing.T) {
 	}
 }
 
-func TestNewPanicsOfASentFieldNamingNoVariableOfItsSource(t *testing.T) {
+func TestASentFieldNamingNoVariableOfItsSourceRefusesEveryPart(t *testing.T) {
 	// Setup
 	d := counter()
 	d.Edges[1].Fields = []model.Field{{Name: "x", Send: true}}
-
-	// Verify
-	defer func() {
-		if recover() == nil {
-			t.Error("New did not panic, want the sent field refused")
-		}
-	}()
+	m, err := model.Prepare(emitted.New(d, module(), "id"), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
 
 	// Execute
-	emitted.New(d, module(), "id")
+	_, err = m.Initial(t.Context())
+
+	// Verify
+	want := "emitted.New: the edge 1, counting --> counted, sends x, which is no variable of counting"
+	if err == nil || err.Error() != want {
+		t.Errorf("Initial error = %v, want %q", err, want)
+	}
 }
 
 func TestASentFieldIsTheVariableOfItsNameInTheSource(t *testing.T) {
