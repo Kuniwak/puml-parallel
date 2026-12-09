@@ -47,7 +47,7 @@ def holeOf (name : String) : Option Nat :=
 /-- The text of an atom with its holes as identifiers, each set apart by
 spaces if pad, and for each of its characters the place it comes from in
 the atom's sequence: each character of its pieces and each hole, in turn. -/
-def text (pieces : Array String) (holes : Array Nat) (pad : Bool := false) : String × Array Nat := Id.run do
+def text (pieces : Array String) (holes : Array Nat) (pad : Bool) : String × Array Nat := Id.run do
   let mut out := ""
   let mut origin : Array Nat := #[]
   let mut k := 0
@@ -89,7 +89,7 @@ def charIndex (s : String) (byte : Nat) : Nat := Id.run do
 
 /-- Why the atom is no term of Lean, none when it parses as one. -/
 def check (env : Environment) (pieces : Array String) (holes : Array Nat) : Option String := Id.run do
-  let (input, origin) := text pieces holes
+  let (input, origin) := text pieces holes (pad := false)
   let places := columns pieces holes
   let cols := (origin.map (places[·]!)).push places.back!
   let shown := pieces[0]!.toList ++ (holes.zip (pieces.extract 1 pieces.size)).toList.flatMap fun (h, p) => s!"${h}".toList ++ p.toList
