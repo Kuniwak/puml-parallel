@@ -40,7 +40,7 @@ func runWith(t *testing.T, source string, formal map[string]string, driver strin
 			t.Fatal(err)
 		}
 	}
-	src, err := Generate(d, Options{File: "test.puml", Package: "main", Name: d.Name, Formal: twins})
+	src, err := Generate(d, Options{Package: "main", Name: d.Name, Formal: twins})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -208,19 +208,19 @@ func TestAnAtomIsAStubThatPanicsWithItsText(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	src, err := Generate(d, Options{File: "test.puml", Package: "vending", Name: d.Name})
+	src, err := Generate(d, Options{Package: "vending", Name: d.Name})
 
 	if err != nil {
 		t.Fatal(err)
 	}
 	for _, want := range []string{
-		`func postL8(stock Stock, product Item) (stockNext Stock) {
+		`func postChoose(stock Stock, product Item) (stockNext Stock) {
 	panic("unimplemented: $stock' is $stock without $product")
 }`,
-		`func guardL8(product Item, stock Stock) bool {
+		`func guardChoose(product Item, stock Stock) bool {
 	panic("unimplemented: $product is in $stock")
 }`,
-		`func postL7() (stockNext Stock) {
+		`func postStart() (stockNext Stock) {
 	panic("unimplemented: $stock' is full")
 }`,
 	} {
@@ -238,7 +238,7 @@ func TestTheProgramPanicsWithTheTextOfTheFirstAtomItEvaluates(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	src, err := Generate(d, Options{File: "test.puml", Package: "main", Name: d.Name})
+	src, err := Generate(d, Options{Package: "main", Name: d.Name})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -302,12 +302,12 @@ func TestAStubShowsTheClausesOfTheFormalTwinsInOtherLanguages(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	src, err := Generate(d, Options{File: "test.puml", Package: "counter", Name: d.Name, Formal: map[string]*core.Diagram{"python": python}})
+	src, err := Generate(d, Options{Package: "counter", Name: d.Name, Formal: map[string]*core.Diagram{"python": python}})
 
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := `// guardL5 is the guard atom
+	want := `// guardTap is the guard atom
 //
 //	$count is below 2
 //
@@ -315,7 +315,7 @@ func TestAStubShowsTheClausesOfTheFormalTwinsInOtherLanguages(t *testing.T) {
 // formal twins:
 //
 //	test.puml:L5, python: $count < 2
-func guardL5(count Nat) bool {
+func guardTap(count Nat) bool {
 	panic("unimplemented: $count is below 2")
 }`
 	if !strings.Contains(string(src), want) {
@@ -333,7 +333,7 @@ func TestATwinOfAnotherDiagramIsRefused(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	_, err = Generate(d, Options{File: "test.puml", Package: "counter", Name: d.Name, Formal: map[string]*core.Diagram{"python": other}})
+	_, err = Generate(d, Options{Package: "counter", Name: d.Name, Formal: map[string]*core.Diagram{"python": other}})
 
 	if want := "the python twin is not the same diagram: the diagram has 2 edges, the python twin 1"; err == nil || !strings.Contains(err.Error(), want) {
 		t.Errorf("err = %v, want one saying %q", err, want)
@@ -492,12 +492,12 @@ func TestTheStubsOfATreeOfSeveralDiagramsAreNamedAfterTheirProcesses(t *testing.
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := `// guardAliceL4 is the guard atom
+	want := `// guardAliceGo is the guard atom
 //
 //	the light is green
 //
 // and every guard atom written as it.
-func guardAliceL4() bool {`
+func guardAliceGo() bool {`
 	if !strings.Contains(string(src), want) {
 		t.Errorf("want\n%s\nin\n%s", want, src)
 	}
@@ -664,14 +664,14 @@ end note
 		t.Fatal(err)
 	}
 
-	src, err := Generate(d, Options{File: "test.puml", Package: "scores", Name: d.Name})
+	src, err := Generate(d, Options{Package: "scores", Name: d.Name})
 
 	if err != nil {
 		t.Fatal(err)
 	}
 	for _, want := range []string{
-		"return Has(s.m, k) && guardL5(s.m[k])",
-		`func guardL5(arg0 Score) bool {
+		"return Has(s.m, k) && guardPass(s.m[k])",
+		`func guardPass(arg0 Score) bool {
 	panic("unimplemented: ${m[k]} is enough")
 }`,
 	} {
@@ -692,7 +692,7 @@ func runPromoted(t *testing.T, name, source string, includes map[string]string, 
 	if err != nil {
 		t.Fatal(err)
 	}
-	src, err := Generate(d, Options{File: "test.puml", Package: "main", Name: name})
+	src, err := Generate(d, Options{Package: "main", Name: name})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -849,7 +849,7 @@ func generatePromoted(t *testing.T, source string, includes map[string]string) (
 	if err != nil {
 		t.Fatal(err)
 	}
-	return Generate(d, Options{File: "test.puml", Package: "library", Name: "Library"})
+	return Generate(d, Options{Package: "library", Name: "Library"})
 }
 
 func TestTheStubsOfAnEdgeAPromotionMadeAreNamedAfterItsChannel(t *testing.T) {
@@ -934,7 +934,7 @@ end note
 		t.Fatal(err)
 	}
 
-	_, err = Generate(d, Options{File: "test.puml", Package: "pick", Name: d.Name})
+	_, err = Generate(d, Options{Package: "pick", Name: d.Name})
 
 	if want := "test.puml:L4: @exists(y : any) (@eq(x, y)) ranges over any, whose values the program is not given"; err == nil || !strings.Contains(err.Error(), want) {
 		t.Errorf("want %q, got %v", want, err)
@@ -947,7 +947,7 @@ func TestTheProgramIsNamedAsTheOptionsSayWhateverTheDiagramIsNamed(t *testing.T)
 		t.Fatal(err)
 	}
 
-	src, err := Generate(d, Options{File: "test.puml", Package: "clock", Name: "wall clock"})
+	src, err := Generate(d, Options{Package: "clock", Name: "wall clock"})
 
 	if err != nil {
 		t.Fatal(err)
@@ -967,7 +967,7 @@ func TestAProgramWithNoNameIsRefused(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	_, errDiagram := Generate(d, Options{File: "test.puml", Package: "clock"})
+	_, errDiagram := Generate(d, Options{Package: "clock"})
 	_, errTree := GenerateTree(expr, sourcesLoader(t, map[string]string{}), TreeOptions{Package: "clock"})
 
 	for _, err := range []error{errDiagram, errTree} {
@@ -986,7 +986,7 @@ func TestTheProgramOfADiagramWithAMainPlaysItsEnvironmentOnTheConsole(t *testing
 	if err != nil {
 		t.Fatal(err)
 	}
-	src, err := Generate(d, Options{File: "test.puml", Package: "main", Name: d.Name, Main: &Main{}})
+	src, err := Generate(d, Options{Package: "main", Name: d.Name, Main: &Main{}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1000,5 +1000,43 @@ func TestTheProgramOfADiagramWithAMainPlaysItsEnvironmentOnTheConsole(t *testing
 	}
 	if want := "set 1\nset two: the field 1: invalid character 'w' in literal true (expecting 'r')\nset 2\n✓\n"; out != want {
 		t.Errorf("want %q, got %q", want, out)
+	}
+}
+
+func TestAStubIsNamedAfterTheChannelOfItsEdgeWhereverTheEdgeWasDrawn(t *testing.T) {
+	tests := map[string]struct {
+		source string
+		want   []string
+	}{
+		"an edge drawn in the file read": {
+			source: "@startuml Clock\nstate \"s\" as s\ns : n ; Nat\n[*] --> s : $n' is 0\ns --> s : tick ; the clock may tick ; $n' is $n plus 1\n@enduml\n",
+			want:   []string{"func postStart(", "func guardTick(", "func postTick("},
+		},
+		"two edges of one channel": {
+			source: "@startuml Clock\nstate \"s\" as s\ns : n ; Nat\n[*] --> s : $n' is 0\ns --> s : tick ; the clock may tick ; $n' is $n plus 1\ns --> s : tick ; the clock may tock ; $n' is $n plus 2\n@enduml\n",
+			want:   []string{"func guardTick(", "func guardTick_2("},
+		},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			d, err := step2test.Read("test.puml", tt.source)
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			// Execute
+			src, err := Generate(d, Options{Package: "clock", Name: d.Name})
+
+			// Assert
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, want := range tt.want {
+				if !strings.Contains(string(src), want) {
+					t.Errorf("want %q in\n%s", want, src)
+				}
+			}
+		})
 	}
 }

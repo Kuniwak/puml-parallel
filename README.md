@@ -2922,7 +2922,10 @@ post that reads no value after the step is checked with the guard, since an
 edge whose post nothing satisfies is not taken. Every atom calls a function
 of its holes, its stub: a predicate for a guard atom, and for a post atom a
 function from the values before the step it reads to those after it. Atoms
-written alike call one stub (docs/CLAUSE_DESIGN.md, P15). A stub panics
+written alike call one stub (docs/CLAUSE_DESIGN.md, P15). A stub is named
+after its role and the channel of its edge (`guardTap`, `postTap`), the
+start edge's after `Start`, numbered apart when two share a name
+(`guardTap_2`), so it keeps its name as the diagram is edited. A stub panics
 with the text of its atom until its body is written.
 
 `-formal LANG=FILE` gives a formal twin of the diagram, as `csdfreplweb
@@ -2954,8 +2957,7 @@ variables of its state by their names and of the state by the key
 `StateKey`, and the program declares the type of the instances so. An
 instance after a step holds each variable of its state the post gives, or
 keeps the value the guard says it holds before; one neither given nor
-kept is refused, since nothing chooses its value. The stubs of an edge the
-expansion made, which has no line, are named after its channel.
+kept is refused, since nothing chooses its value.
 
 An end edge offers `Tick`, ✓, and the process returns once it happens, as
 `SKIP` does. Every parallel synchronises on ✓, whatever its set, and no
