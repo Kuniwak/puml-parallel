@@ -10,6 +10,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/refusals"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/tracesamp"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
+	"github.com/Kuniwak/puml-parallel/v14/tools/toolglue"
 )
 
 // Options are the parsed options of csdfrefusals.
@@ -41,7 +42,7 @@ func NewParseOptionsFunc() cli.ParseOptionsFunc[*Options] {
 		flags.Usage = func() {
 			w := flags.Output()
 			fmt.Fprintf(w, `%s
-`+tools.LiftUsage+`
+`+toolglue.LiftUsage+`
 Options:
 `, usage)
 			flags.PrintDefaults()
@@ -71,8 +72,8 @@ checks run on them and what they print.
 		tools.DeclareCommonOptions(flags, &commonRawOpts)
 
 		var glue gluelaunch.GivenGlues
-		tools.DeclareLiftOptions(flags, &glue)
-		tools.DeclarePythonOption(flags, &glue.Python)
+		toolglue.DeclareLiftOptions(flags, &glue)
+		toolglue.DeclarePythonOption(flags, &glue.Python)
 
 		if err := flags.Parse(args); err != nil {
 			if errors.Is(err, flag.ErrHelp) {

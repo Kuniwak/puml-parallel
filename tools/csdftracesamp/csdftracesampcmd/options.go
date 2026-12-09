@@ -11,6 +11,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/gluelaunch"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/tracesamp"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
+	"github.com/Kuniwak/puml-parallel/v14/tools/toolglue"
 )
 
 // defaultRandomCount is the walks random takes when -count is not given.
@@ -124,7 +125,7 @@ counterexample to refinement whatever the clauses.
 
 The diagram may be "-" or absent for standard input.
 
-`+tools.LiftUsage+`
+`+toolglue.LiftUsage+`
 Options:
 `)
 			flags.PrintDefaults()
@@ -164,8 +165,8 @@ checks run on them and what they print.
 		tools.DeclareCommonOptions(flags, &commonRawOpts)
 
 		var glue gluelaunch.GivenGlues
-		tools.DeclareLiftOptions(flags, &glue)
-		tools.DeclarePythonOption(flags, &glue.Python)
+		toolglue.DeclareLiftOptions(flags, &glue)
+		toolglue.DeclarePythonOption(flags, &glue.Python)
 
 		if err := flags.Parse(args); err != nil {
 			if errors.Is(err, flag.ErrHelp) {

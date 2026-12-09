@@ -15,6 +15,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/gluelaunch"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/Kuniwak/puml-parallel/v14/tools/pageopts"
+	"github.com/Kuniwak/puml-parallel/v14/tools/toolglue"
 )
 
 type Options struct {
@@ -40,7 +41,7 @@ type Options struct {
 	Prose map[string]string
 	// ProseGlues are the glues the prose versions are lifted through, by
 	// language.
-	ProseGlues tools.ProseGlues
+	ProseGlues toolglue.ProseGlues
 	// Language is the language the page shows its words in, en or ja.
 	Language string
 }
@@ -152,12 +153,12 @@ Examples:
 		tools.DeclareCommonOptions(flags, &commonRawOpts)
 		render := pageopts.DeclareRenderOptions(flags)
 		var checker bmc.Checker
-		tools.DeclareCheckerOptions(flags, &checker)
+		toolglue.DeclareCheckerOptions(flags, &checker)
 		shapes := flags.String("shapes", "", "JSON file csdfirbmc shapes prints of the diagram, whose shapes of the types the page shows by the inputs")
 		lang := flags.String("lang", "en", "the language the page shows its words in: en or ja")
 		prose := proseFiles{}
-		proseGlues := tools.ProseGlues{}
-		tools.DeclareProseGlueOptions(flags, proseGlues)
+		proseGlues := toolglue.ProseGlues{}
+		toolglue.DeclareProseGlueOptions(flags, proseGlues)
 		flags.Var(prose, "prose", "LANG=FILE: another version of the diagram, the same but for its clauses, written in LANG (en or ja), whose guards and posts the page shows in place of the diagram's; repeat it for each language")
 		var goGlue GoGlueOptions
 		flags.StringVar(&goGlue.Defs, "go-defs", "", "with -go-module, the directory of the definitions of the Go glue (package defs), as csdfirbmc go takes <defs-dir>: the page suggests values with the Go glue compiled to WebAssembly")
@@ -186,7 +187,7 @@ Examples:
 			return nil, fmt.Errorf("csdfreplwebcmd.NewParseOptionsFunc: %w", err)
 		}
 		if glue == nil {
-			if err := tools.ValidateCheckerOptions(checker); err != nil {
+			if err := toolglue.ValidateCheckerOptions(checker); err != nil {
 				return nil, fmt.Errorf("csdfreplwebcmd.NewParseOptionsFunc: %w", err)
 			}
 		}

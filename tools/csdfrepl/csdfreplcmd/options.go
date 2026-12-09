@@ -9,6 +9,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/bmc"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/gluelaunch"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
+	"github.com/Kuniwak/puml-parallel/v14/tools/toolglue"
 )
 
 type Options struct {
@@ -75,7 +76,7 @@ nothing; an -env value other than the report's, an -env of a function the
 report's --env did not give, or a report that records no environment or
 no env (one that a csdfirbmc before 3.0.0 wrote), is refused; make it again.
 
-`+tools.LiftUsage+tools.GoGlueChecksUsage("csdfrepl")+`
+`+toolglue.LiftUsage+toolglue.GoGlueChecksUsage("csdfrepl")+`
 Options:
 `)
 			flags.PrintDefaults()
@@ -94,8 +95,8 @@ Examples:
 		tools.DeclareCommonOptions(flags, &commonRawOpts)
 		replay := flags.String("replay", "", "csdfirbmc --json output whose finding to walk before the first prompt")
 		finding := flags.Int("finding", 0, "with -replay, which finding to walk, numbered from 0")
-		var glueRaw tools.GlueCheckerRawOptions
-		tools.DeclareGlueCheckerOptions(flags, &glueRaw)
+		var glueRaw toolglue.GlueCheckerRawOptions
+		toolglue.DeclareGlueCheckerOptions(flags, &glueRaw)
 
 		if err := flags.Parse(args); err != nil {
 			if errors.Is(err, flag.ErrHelp) {
@@ -112,7 +113,7 @@ Examples:
 			return &Options{Common: tools.CommonOptionsVersion}, nil
 		}
 
-		glue, checker, err := tools.ValidateGlueCheckerOptions(&glueRaw)
+		glue, checker, err := toolglue.ValidateGlueCheckerOptions(&glueRaw)
 		if err != nil {
 			return nil, fmt.Errorf("csdfreplcmd.NewParseOptionsFunc: %w", err)
 		}

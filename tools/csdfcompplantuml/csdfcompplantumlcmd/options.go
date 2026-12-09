@@ -9,6 +9,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/gluelaunch"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
+	"github.com/Kuniwak/puml-parallel/v14/tools/toolglue"
 )
 
 type Options struct {
@@ -62,8 +63,8 @@ Examples:
 
 		var commonRawOpts tools.CommonRawOptions
 		tools.DeclareCommonOptions(flags, &commonRawOpts)
-		var glueRaw tools.GlueRawOptions
-		tools.DeclareGlueOptions(flags, &glueRaw)
+		var glueRaw toolglue.GlueRawOptions
+		toolglue.DeclareGlueOptions(flags, &glueRaw)
 		baseFlag := flags.String("base", "", `directory the paths of REFER expressions are resolved against (default: the directory of the tree file, or "." for standard input)`)
 
 		if err := flags.Parse(args); err != nil {
@@ -86,7 +87,7 @@ Examples:
 			return nil, fmt.Errorf("csdfcompplantumlcmd.NewParseOptionsFunc: validate arguments failed: %w", err)
 		}
 
-		glue, err := tools.ValidateGlueOptions(&glueRaw)
+		glue, err := toolglue.ValidateGlueOptions(&glueRaw)
 		if err != nil {
 			return nil, fmt.Errorf("csdfcompplantumlcmd.NewParseOptionsFunc: %w", err)
 		}

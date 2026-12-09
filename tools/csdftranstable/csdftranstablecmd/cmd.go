@@ -3,7 +3,7 @@ package csdftranstablecmd
 import (
 	"fmt"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
-	"github.com/Kuniwak/puml-parallel/v14/tools"
+	"github.com/Kuniwak/puml-parallel/v14/tools/toolglue"
 	"strings"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
@@ -23,7 +23,7 @@ func NewMainFunc() cli.MainFunc[*Options] {
 		}
 
 		var diagram *core.Diagram
-		err := tools.WithLift(opts.Glue, inout, func(lift coreio.Lift) error {
+		err := toolglue.WithLift(opts.Glue, inout, func(lift coreio.Lift) error {
 			var err error
 			diagram, err = coreio.ReadBytes(opts.Bytes, lift)
 			return err

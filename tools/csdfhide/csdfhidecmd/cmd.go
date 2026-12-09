@@ -6,7 +6,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/composition"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/rendering"
-	"github.com/Kuniwak/puml-parallel/v14/tools"
+	"github.com/Kuniwak/puml-parallel/v14/tools/toolglue"
 	"github.com/Kuniwak/puml-parallel/v14/version"
 )
 
@@ -20,7 +20,7 @@ func NewMainFunc() cli.MainFunc[*Options] {
 			return nil
 		}
 
-		return tools.WithComposing(opts.Glue, inout, func(composing rendering.Composing) error {
+		return toolglue.WithComposing(opts.Glue, inout, func(composing rendering.Composing) error {
 			if err := hide(opts, composing, inout); err != nil {
 				return fmt.Errorf("csdfhidecmd.NewMainFunc: %w", err)
 			}

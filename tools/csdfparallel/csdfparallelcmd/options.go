@@ -8,6 +8,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/gluelaunch"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
+	"github.com/Kuniwak/puml-parallel/v14/tools/toolglue"
 )
 
 type Options struct {
@@ -56,8 +57,8 @@ See examples/csdfparallel/ for diagrams to run it on.
 
 		var commonRawOpts tools.CommonRawOptions
 		tools.DeclareCommonOptions(flags, &commonRawOpts)
-		var glueRawOpts tools.GlueRawOptions
-		tools.DeclareGlueOptions(flags, &glueRawOpts)
+		var glueRawOpts toolglue.GlueRawOptions
+		toolglue.DeclareGlueOptions(flags, &glueRawOpts)
 		syncFlag := flags.String("sync", "", "semicolon-separated list of the channels to synchronise on")
 
 		if err := flags.Parse(args); err != nil {
@@ -85,7 +86,7 @@ See examples/csdfparallel/ for diagrams to run it on.
 			return nil, fmt.Errorf("csdfparallelcmd.NewParseOptionsFunc: -sync: %w", err)
 		}
 
-		glue, err := tools.ValidateGlueOptions(&glueRawOpts)
+		glue, err := toolglue.ValidateGlueOptions(&glueRawOpts)
 		if err != nil {
 			return nil, fmt.Errorf("csdfparallelcmd.NewParseOptionsFunc: %w", err)
 		}

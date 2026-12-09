@@ -11,6 +11,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/tracechk"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/tracedir"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
+	"github.com/Kuniwak/puml-parallel/v14/tools/toolglue"
 	"github.com/Kuniwak/puml-parallel/v14/tools/tracechkcli"
 	"github.com/Kuniwak/puml-parallel/v14/version"
 )
@@ -26,7 +27,7 @@ func NewMainFunc() cli.MainFunc[*Options] {
 			return nil
 		}
 
-		d, err := tools.ReadBytesLifted(opts.Glue, inout, opts.Diagram)
+		d, err := toolglue.ReadBytesLifted(opts.Glue, inout, opts.Diagram)
 		if err != nil {
 			return fmt.Errorf("csdfrefusalscmd.NewMainFunc: %w", err)
 		}

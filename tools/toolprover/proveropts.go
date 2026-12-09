@@ -16,6 +16,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/outdir"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/rendering"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
+	"github.com/Kuniwak/puml-parallel/v14/tools/toolglue"
 )
 
 // ProverOptions name the proof glue an obligation tool asks for the
@@ -23,7 +24,7 @@ import (
 // atoms): -prover LANG=CMD the command line of the glue of the target's
 // language, or -prover-module its Python module, run by -python.
 type ProverOptions struct {
-	tools.GlueOptions
+	toolglue.GlueOptions
 	// Provers are the command lines -prover gives, by language: only the
 	// target's is used, so another is refused.
 	Provers glue.Lines
@@ -186,7 +187,7 @@ func WithProver(o ProverOptions, t target.Name, inout *cli.ProcInout, f func(Pro
 	}
 	g := o.GlueOptions
 	g.LineFlag, g.ModuleFlag = "-prover", "-prover-module"
-	c, err := tools.StartGlue(g, inout)
+	c, err := toolglue.StartGlue(g, inout)
 	if err != nil {
 		return &tools.ExitStatusError{Status: 2, Message: err.Error()}
 	}

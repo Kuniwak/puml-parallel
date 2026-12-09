@@ -10,6 +10,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/gluelaunch"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/Kuniwak/puml-parallel/v14/tools/repldsock"
+	"github.com/Kuniwak/puml-parallel/v14/tools/toolglue"
 )
 
 type Options struct {
@@ -36,7 +37,7 @@ func NewParseOptionsFunc() cli.ParseOptionsFunc[*Options] {
 Runs the CSDF REPL daemon. It listens on a Unix domain socket and holds
 interactive exploration sessions in memory, which the csdfreplcmd client drives.
 
-`+tools.LiftUsage+tools.GoGlueChecksUsage("csdfrepld")+`
+`+toolglue.LiftUsage+toolglue.GoGlueChecksUsage("csdfrepld")+`
 Options:
 `)
 			flags.PrintDefaults()
@@ -62,8 +63,8 @@ not give here, is refused.
 
 		var sock string
 		flags.StringVar(&sock, "sock", "", "path of the Unix domain socket to listen on")
-		var glueRaw tools.GlueCheckerRawOptions
-		tools.DeclareGlueCheckerOptions(flags, &glueRaw)
+		var glueRaw toolglue.GlueCheckerRawOptions
+		toolglue.DeclareGlueCheckerOptions(flags, &glueRaw)
 
 		var commonRawOpts tools.CommonRawOptions
 		tools.DeclareCommonOptions(flags, &commonRawOpts)
@@ -83,7 +84,7 @@ not give here, is refused.
 			return &Options{Common: tools.CommonOptionsVersion}, nil
 		}
 
-		glue, checker, err := tools.ValidateGlueCheckerOptions(&glueRaw)
+		glue, checker, err := toolglue.ValidateGlueCheckerOptions(&glueRaw)
 		if err != nil {
 			return nil, fmt.Errorf("csdfrepldcmd.NewParseOptionsFunc: %w", err)
 		}

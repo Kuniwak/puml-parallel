@@ -13,6 +13,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/gluelaunch"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/tracechk"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
+	"github.com/Kuniwak/puml-parallel/v14/tools/toolglue"
 	"github.com/Kuniwak/puml-parallel/v14/usererr"
 	"github.com/Kuniwak/puml-parallel/v14/version"
 )
@@ -46,8 +47,8 @@ func Declare(flags *flag.FlagSet) *RawOptions {
 	flags.StringVar(&raw.expect, "expect", "present", "what each trace is expected to be in the diagram: present|absent")
 	tools.DeclareTraceListOption(flags, &raw.traceList)
 	tools.DeclareCommonOptions(flags, &raw.common)
-	tools.DeclareLiftOptions(flags, &raw.glue)
-	tools.DeclarePythonOption(flags, &raw.glue.Python)
+	toolglue.DeclareLiftOptions(flags, &raw.glue)
+	toolglue.DeclarePythonOption(flags, &raw.glue.Python)
 	return raw
 }
 
@@ -108,7 +109,7 @@ func NewMainFunc(accept tracechk.Accept, advice string, violation func(tracechk.
 			return nil
 		}
 
-		diagram, err := tools.ReadBytesLifted(opts.Glue, inout, opts.Diagram)
+		diagram, err := toolglue.ReadBytesLifted(opts.Glue, inout, opts.Diagram)
 		if err != nil {
 			return fmt.Errorf("tracechkcli.NewMainFunc: %w", err)
 		}

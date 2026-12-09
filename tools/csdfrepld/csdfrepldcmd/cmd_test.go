@@ -10,11 +10,12 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/gluelaunch"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/Kuniwak/puml-parallel/v14/tools/lifttest"
+	"github.com/Kuniwak/puml-parallel/v14/tools/toolglue"
 )
 
 func TestServiceOfShowsEachConjunctWrittenBackAsTheDiagramSpellsIt(t *testing.T) {
 	// Setup
-	lift, spell, end := tools.Spelling(gluelaunch.GivenGlues{}, cli.SpyProcInout().New())
+	lift, spell, end := toolglue.Spelling(gluelaunch.GivenGlues{}, cli.SpyProcInout().New())
 	t.Cleanup(func() {
 		if err := end(); err != nil {
 			t.Error(err)

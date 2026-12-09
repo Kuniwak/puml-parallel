@@ -15,14 +15,14 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/gluelaunch"
-	"github.com/Kuniwak/puml-parallel/v14/tools"
+	"github.com/Kuniwak/puml-parallel/v14/tools/toolglue"
 	"golang.org/x/term"
 )
 
 // runOptions is what a run starts with: a replay to walk first (nil for
 // none), what builds the suggester of the value prompts
 // (animation.NoSuggesters when no checker was given), and the glue lifting
-// the markers of a language other than go (tools.WithLift).
+// the markers of a language other than go (toolglue.WithLift).
 type runOptions struct {
 	Replay     *animation.Replay
 	Suggesters animation.SuggesterFactory
@@ -33,7 +33,7 @@ type runOptions struct {
 // With a replay, the session first walks the recorded path and the prompt
 // opens at the state it reaches.
 func runREPL(file string, inout *cli.ProcInout, interrupts <-chan os.Signal, run runOptions) error {
-	return tools.WithSpelling(run.Glue, inout, func(lift coreio.Lift, spell core.Spell) error {
+	return toolglue.WithSpelling(run.Glue, inout, func(lift coreio.Lift, spell core.Spell) error {
 		return runREPLLifted(file, lift, spell, inout, interrupts, run)
 	})
 }

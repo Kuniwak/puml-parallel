@@ -17,6 +17,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web/scriptload/scripttest"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/Kuniwak/puml-parallel/v14/tools/pageopts"
+	"github.com/Kuniwak/puml-parallel/v14/tools/toolglue"
 	"github.com/Kuniwak/puml-parallel/v14/usererr"
 	"github.com/google/go-cmp/cmp"
 )
@@ -175,7 +176,7 @@ var liftingPython = bmc.Checker{EvaluatorModule: "csdfbmc.python_glue"}
 
 // proseGlues lift the prose versions of printerFormal, which record Python,
 // in each language these tests write them in.
-var proseGlues = tools.ProseGlues{
+var proseGlues = toolglue.ProseGlues{
 	"en": {EvaluatorModule: "csdfbmc.python_glue"},
 	"ja": {EvaluatorModule: "csdfbmc.python_glue"},
 	"fr": {EvaluatorModule: "csdfbmc.python_glue"},

@@ -6,7 +6,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir/target"
-	"github.com/Kuniwak/puml-parallel/v14/tools"
+	"github.com/Kuniwak/puml-parallel/v14/tools/toolglue"
 	"github.com/Kuniwak/puml-parallel/v14/tools/toolprover"
 	"github.com/Kuniwak/puml-parallel/v14/version"
 )
@@ -26,7 +26,7 @@ func NewMainFunc() cli.MainFunc[*Options] {
 		// and types - which this tool does not interpret, so it never decides the
 		// verdict via exit status.
 		return toolprover.WithProver(opts.Prover, opts.Target, inout, func(p toolprover.Prover) error {
-			return tools.WithLift(opts.Glue, inout, func(other coreio.Lift) error {
+			return toolglue.WithLift(opts.Glue, inout, func(other coreio.Lift) error {
 				lift := p.LiftOr(opts.Target, other)
 				spec, err := coreio.ReadBytes(opts.Spec, lift)
 				if err != nil {

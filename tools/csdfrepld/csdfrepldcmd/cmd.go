@@ -12,8 +12,8 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/proto/protoserver"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
-	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/Kuniwak/puml-parallel/v14/tools/repldsock"
+	"github.com/Kuniwak/puml-parallel/v14/tools/toolglue"
 	"github.com/Kuniwak/puml-parallel/v14/version"
 )
 
@@ -28,7 +28,7 @@ func NewMainFunc() cli.MainFunc[*Options] {
 		}
 
 		sock := repldsock.ResolveSocketPath(opts.Sock, inout.Env)
-		return tools.WithSpelling(opts.Glue.Glues, inout, func(lift coreio.Lift, spell core.Spell) error {
+		return toolglue.WithSpelling(opts.Glue.Glues, inout, func(lift coreio.Lift, spell core.Spell) error {
 			service := serviceOf(opts, lift, spell)
 
 			interrupts := make(chan os.Signal, 1)

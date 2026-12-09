@@ -8,6 +8,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/gluelaunch"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
+	"github.com/Kuniwak/puml-parallel/v14/tools/toolglue"
 )
 
 type Options struct {
@@ -54,8 +55,8 @@ Examples:
 
 		var commonRawOpts tools.CommonRawOptions
 		tools.DeclareCommonOptions(flags, &commonRawOpts)
-		var glueRawOpts tools.GlueRawOptions
-		tools.DeclareGlueOptions(flags, &glueRawOpts)
+		var glueRawOpts toolglue.GlueRawOptions
+		toolglue.DeclareGlueOptions(flags, &glueRawOpts)
 		channelsFlag := flags.String("channels", "", "semicolon-separated list of the channels to hide")
 
 		if err := flags.Parse(args); err != nil {
@@ -83,7 +84,7 @@ Examples:
 			return nil, fmt.Errorf("csdfhidecmd.NewParseOptionsFunc: -channels: %w", err)
 		}
 
-		glue, err := tools.ValidateGlueOptions(&glueRawOpts)
+		glue, err := toolglue.ValidateGlueOptions(&glueRawOpts)
 		if err != nil {
 			return nil, fmt.Errorf("csdfhidecmd.NewParseOptionsFunc: %w", err)
 		}

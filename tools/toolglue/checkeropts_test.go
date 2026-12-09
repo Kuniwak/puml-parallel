@@ -1,4 +1,4 @@
-package tools_test
+package toolglue_test
 
 import (
 	"errors"
@@ -9,7 +9,7 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/bmc"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/gluelaunch"
-	"github.com/Kuniwak/puml-parallel/v14/tools"
+	"github.com/Kuniwak/puml-parallel/v14/tools/toolglue"
 	"github.com/google/go-cmp/cmp"
 )
 
@@ -39,7 +39,7 @@ func TestDeclareCheckerOptions(t *testing.T) {
 			fs := flag.NewFlagSet("test", flag.ContinueOnError)
 			fs.SetOutput(io.Discard)
 			var checker bmc.Checker
-			tools.DeclareCheckerOptions(fs, &checker)
+			toolglue.DeclareCheckerOptions(fs, &checker)
 
 			// Execute
 			err := fs.Parse(tt.args)
@@ -76,7 +76,7 @@ func TestValidateCheckerOptions(t *testing.T) {
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			err := tools.ValidateCheckerOptions(tt.checker)
+			err := toolglue.ValidateCheckerOptions(tt.checker)
 
 			// Assert
 			if (err != nil) != tt.wantErr {
@@ -90,7 +90,7 @@ func TestValidateCheckerOptions(t *testing.T) {
 // module it needs.
 func TestValidateCheckerOptionsWithoutAGlueAsksForAGlueModule(t *testing.T) {
 	// Execute
-	err := tools.ValidateCheckerOptions(bmc.Checker{Checks: "c.py"})
+	err := toolglue.ValidateCheckerOptions(bmc.Checker{Checks: "c.py"})
 
 	// Assert
 	if err == nil || !strings.Contains(err.Error(), "pass -evaluator-module") {
@@ -105,7 +105,7 @@ func TestValidateCheckerOptionsRefusesAnEnvironmentWithoutChecks(t *testing.T) {
 	for name, checker := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			err := tools.ValidateCheckerOptions(checker)
+			err := toolglue.ValidateCheckerOptions(checker)
 
 			// Assert
 			if err == nil || !strings.Contains(err.Error(), "needs -checks") {
@@ -149,7 +149,7 @@ func TestCheckerOf(t *testing.T) {
 			checks, env, glue := testCase.Checks, testCase.Env, testCase.Glue
 
 			// Execute
-			got, err := tools.CheckerOf(checks, env, glue)
+			got, err := toolglue.CheckerOf(checks, env, glue)
 
 			// Assert
 			if err != nil {
@@ -172,10 +172,10 @@ func TestCheckerOfRefuses(t *testing.T) {
 
 	testCases := map[string]testCase{
 		"checks with the Go glue": {
-			Checks: "c.py", Glue: gluelaunch.RenderingGlue{Go: true}, Want: tools.ErrChecksNeedGlueCommand,
+			Checks: "c.py", Glue: gluelaunch.RenderingGlue{Go: true}, Want: toolglue.ErrChecksNeedGlueCommand,
 		},
 		"the environment without checks": {
-			Env: []bmc.Binding{{Name: "f", Value: true}}, Glue: gluelaunch.RenderingGlue{Go: true}, Want: tools.ErrEnvNeedsChecks,
+			Env: []bmc.Binding{{Name: "f", Value: true}}, Glue: gluelaunch.RenderingGlue{Go: true}, Want: toolglue.ErrEnvNeedsChecks,
 		},
 	}
 
@@ -185,7 +185,7 @@ func TestCheckerOfRefuses(t *testing.T) {
 			checks, env, glue := testCase.Checks, testCase.Env, testCase.Glue
 
 			// Execute
-			got, err := tools.CheckerOf(checks, env, glue)
+			got, err := toolglue.CheckerOf(checks, env, glue)
 
 			// Assert
 			if !errors.Is(err, testCase.Want) {
@@ -225,22 +225,22 @@ func TestValidateGlueCheckerOptions(t *testing.T) {
 			args:    []string{"-evaluator", "python=glue", "-python", "python3"},
 			wantErr: "-python names the interpreter of -evaluator-module, which is not given",
 		},
-		"-checks with -evaluator-go":         {args: []string{"-checks", "c.py", "-evaluator-go"}, wantErr: tools.ErrChecksNeedGlueCommand.Error()},
-		"a function without a checks module": {args: []string{"-env", "f=true"}, wantErr: tools.ErrEnvNeedsChecks.Error()},
+		"-checks with -evaluator-go":         {args: []string{"-checks", "c.py", "-evaluator-go"}, wantErr: toolglue.ErrChecksNeedGlueCommand.Error()},
+		"a function without a checks module": {args: []string{"-env", "f=true"}, wantErr: toolglue.ErrEnvNeedsChecks.Error()},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Setup
 			flags := flag.NewFlagSet("test", flag.ContinueOnError)
 			flags.SetOutput(io.Discard)
-			var raw tools.GlueCheckerRawOptions
-			tools.DeclareGlueCheckerOptions(flags, &raw)
+			var raw toolglue.GlueCheckerRawOptions
+			toolglue.DeclareGlueCheckerOptions(flags, &raw)
 			if err := flags.Parse(tt.args); err != nil {
 				t.Fatal(err)
 			}
 
 			// Execute
-			glue, checker, err := tools.ValidateGlueCheckerOptions(&raw)
+			glue, checker, err := toolglue.ValidateGlueCheckerOptions(&raw)
 
 			// Assert
 			if (err != nil) != (tt.wantErr != "") || err != nil && !strings.Contains(err.Error(), tt.wantErr) {

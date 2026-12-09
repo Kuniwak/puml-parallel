@@ -8,6 +8,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/composition"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/rendering"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
+	"github.com/Kuniwak/puml-parallel/v14/tools/toolglue"
 	"github.com/Kuniwak/puml-parallel/v14/version"
 )
 
@@ -26,7 +27,7 @@ func NewMainFunc() cli.MainFunc[*Options] {
 			return fmt.Errorf("csdfcompplantumlcmd.NewMainFunc: %w", err)
 		}
 
-		return tools.WithComposing(opts.Glue, inout, func(composing rendering.Composing) error {
+		return toolglue.WithComposing(opts.Glue, inout, func(composing rendering.Composing) error {
 			text, err := composition.ComposeTree(composing, expr, opts.BaseDir, tools.GeneratedBy("csdfcompplantuml", opts.Args))
 			if err != nil {
 				return fmt.Errorf("csdfcompplantumlcmd.NewMainFunc: %w", err)

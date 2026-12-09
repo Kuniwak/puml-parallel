@@ -16,10 +16,10 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web/tutorial"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
-	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/Kuniwak/puml-parallel/v14/tools/pageload"
 	"github.com/Kuniwak/puml-parallel/v14/tools/pageopts"
 	"github.com/Kuniwak/puml-parallel/v14/tools/pageprose"
+	"github.com/Kuniwak/puml-parallel/v14/tools/toolglue"
 	"github.com/Kuniwak/puml-parallel/v14/version"
 )
 
@@ -74,7 +74,7 @@ func newMainFunc(render pageopts.RenderSVG, chooseEngine func(*Options) enginelo
 func pageOf(files tutorial.DiagramFiles, opts *Options, render pageopts.RenderSVG, inout *cli.ProcInout) (web.Page, error) {
 	var page web.Page
 	var d *core.Diagram
-	err := tools.WithSpelling(opts.Glue, inout, func(lift coreio.Lift, spell core.Spell) error {
+	err := toolglue.WithSpelling(opts.Glue, inout, func(lift coreio.Lift, spell core.Spell) error {
 		var err error
 		page, d, err = web.ReadPage(files.Formal, lift, spell)
 		return err

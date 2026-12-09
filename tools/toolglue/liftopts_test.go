@@ -1,4 +1,4 @@
-package tools_test
+package toolglue_test
 
 import (
 	"errors"
@@ -15,6 +15,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/gluelaunch"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
+	"github.com/Kuniwak/puml-parallel/v14/tools/toolglue"
 	"github.com/google/go-cmp/cmp"
 )
 
@@ -26,7 +27,7 @@ func TestWithLiftEndsTheToolWithExit2SayingWhereADiagramNoGlueReadsIsRefused(t *
 	}
 
 	// Execute
-	err = tools.WithLift(gluelaunch.GivenGlues{}, cli.SpyProcInout().New(), func(lift coreio.Lift) error {
+	err = toolglue.WithLift(gluelaunch.GivenGlues{}, cli.SpyProcInout().New(), func(lift coreio.Lift) error {
 		_, err := lift(f, core.RolePost, &core.Language{Name: "python", Version: "2"})
 		return fmt.Errorf("line 28, the post: %w", err)
 	})
@@ -45,7 +46,7 @@ func TestDeclareLiftOptionsTakesAGlueOfEachLanguageByARepeatedEvaluator(t *testi
 	// Setup
 	flags := flag.NewFlagSet("t", flag.ContinueOnError)
 	var glues gluelaunch.GivenGlues
-	tools.DeclareLiftOptions(flags, &glues)
+	toolglue.DeclareLiftOptions(flags, &glues)
 
 	// Execute
 	err := flags.Parse([]string{"-evaluator", "python=csdfglue-python defs.py", "-evaluator", "lean=csdfglue-lean defs.lean"})
@@ -75,7 +76,7 @@ func TestDeclareLiftOptionsRefusesAGlueOfNoLanguageAndOneLanguageTwice(t *testin
 			flags := flag.NewFlagSet("t", flag.ContinueOnError)
 			flags.SetOutput(io.Discard)
 			var glues gluelaunch.GivenGlues
-			tools.DeclareLiftOptions(flags, &glues)
+			toolglue.DeclareLiftOptions(flags, &glues)
 
 			// Execute
 			err := flags.Parse(tt.args)
