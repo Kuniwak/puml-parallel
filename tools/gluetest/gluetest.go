@@ -7,7 +7,9 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/internal/gobuild"
@@ -87,6 +89,45 @@ func Built(t testing.TB, tool string) string {
 		t.Fatal(err)
 	}
 	return filepath.Join(bin, tool)
+}
+
+// goGlueOnce builds csdfglue-go once for the test binary (GoGlueEnv).
+var goGlueOnce struct {
+	sync.Once
+	dir string
+	err error
+}
+
+// GoGlueEnv is the environment of a spied tool whose PATH holds only
+// csdfglue-go, built once per test binary into a directory left in the
+// system's temporary directory, so that the tool runs it as the default
+// glue of a diagram recording go, or as -evaluator go=csdfglue-go; t is
+// skipped as RequireGoBuild says.
+func GoGlueEnv(t testing.TB) map[string]string {
+	t.Helper()
+	RequireGoBuild(t)
+	goGlueOnce.Do(func() {
+		_, here, _, _ := runtime.Caller(0)
+		goGlueOnce.dir, goGlueOnce.err = os.MkdirTemp("", "gluetest-csdfglue-go-")
+		if goGlueOnce.err == nil {
+			goGlueOnce.err = gobuild.Build(filepath.Dir(here), filepath.Join("..", "csdfglue-go"), goGlueOnce.dir)
+		}
+	})
+	if goGlueOnce.err != nil {
+		t.Fatal(goGlueOnce.err)
+	}
+	return map[string]string{"PATH": goGlueOnce.dir}
+}
+
+// GoGlueEnvFor is GoGlueEnv when args name csdfglue-go as the glue of go
+// (-evaluator go=csdfglue-go), else none, so that a run of another glue is
+// not skipped under -short.
+func GoGlueEnvFor(t testing.TB, args []string) map[string]string {
+	t.Helper()
+	if slices.Contains(args, "go=csdfglue-go") {
+		return GoGlueEnv(t)
+	}
+	return nil
 }
 
 // FakeGlue writes, in dir, the script name of a glue whose hello reports

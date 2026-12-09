@@ -14,6 +14,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/rendering"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfpromote/csdfpromotecmd"
+	"github.com/Kuniwak/puml-parallel/v14/tools/gluetest"
 	"github.com/google/go-cmp/cmp"
 )
 
@@ -23,7 +24,7 @@ var update = flag.Bool("update", false, "rewrite the JSON of the worked examples
 // today, so the examples csdfbmc walks are the diagrams beside them.
 func TestTheExamplesJSONIsWhatTheToolsPrint(t *testing.T) {
 	python := []string{"-evaluator-module", "csdfbmc.python_glue"}
-	golang := []string{"-evaluator-go"}
+	golang := []string{"-evaluator", "go=csdfglue-go"}
 	tests := map[string]struct {
 		json, puml string
 		glue       []string
@@ -111,6 +112,7 @@ func pipe(t *testing.T, run func([]string, *cli.ProcInout) int, args []string, s
 	t.Helper()
 	spy := cli.SpyProcInout()
 	spy.Stdin = strings.NewReader(stdin)
+	spy.Env = gluetest.GoGlueEnvFor(t, args)
 	if exit := run(args, spy.New(t.Context())); exit != 0 {
 		t.Fatalf("want 0, got %d: %s", exit, spy.Stderr.String())
 	}

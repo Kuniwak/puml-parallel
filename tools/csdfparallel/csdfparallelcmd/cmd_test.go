@@ -30,7 +30,7 @@ func TestNewMainFuncCompose(t *testing.T) {
 	}{
 		{
 			name: "two diagrams synchronised on a channel",
-			args: []string{"-evaluator-go", "-sync", "sync", "../../../csdf/coreio/testdata/in.puml", "../../../csdf/coreio/testdata/out.puml"},
+			args: []string{"-evaluator", "go=csdfglue-go", "-sync", "sync", "../../../csdf/coreio/testdata/in.puml", "../../../csdf/coreio/testdata/out.puml"},
 			want: `@startuml
 ' CSDF-LANGUAGE go 2
 state "(s0, s0)" as s0_s0
@@ -48,7 +48,7 @@ s2_s1 --> s2_s2 : out
 		{
 			// A diagram whose clauses hold ∃, as csdfhide prints them.
 			name: "what csdfhide printed",
-			args: []string{"-evaluator-go", "testdata/hidden.puml", "testdata/other.puml"},
+			args: []string{"testdata/hidden.puml", "testdata/other.puml"},
 			want: `@startuml
 ' CSDF-LANGUAGE go 2
 state "(a, b)" as a_b
@@ -62,7 +62,7 @@ a_b --> a_b : tau ; csdfbuiltin.Exists("y", ?y, ?y < 2) ; csdfbuiltin.Exists("y"
 		},
 		{
 			name: "an input function, its marker written in the guard",
-			args: []string{"-evaluator-go", "testdata/inputs.puml", "testdata/other.puml"},
+			args: []string{"testdata/inputs.puml", "testdata/other.puml"},
 			want: `@startuml
 ' CSDF-LANGUAGE go 2
 state "(a, b)" as a_b
@@ -95,6 +95,7 @@ end note
 			// Setup
 			cmdFunc := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())
 			spy := cli.SpyProcInout()
+			spy.Env = gluetest.GoGlueEnv(t)
 
 			// Execute
 			exitStatus := cmdFunc(c.args, spy.New(t.Context()))
@@ -115,9 +116,10 @@ func TestNewMainFuncRefusesAnInputFunctionOnAFieldTheOtherSideSends(t *testing.T
 	// Setup
 	cmdFunc := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())
 	spy := cli.SpyProcInout()
+	spy.Env = gluetest.GoGlueEnv(t)
 
 	// Execute
-	exitStatus := cmdFunc([]string{"-evaluator-go", "-sync", "start", "testdata/inputs.puml", "testdata/sender.puml"}, spy.New(t.Context()))
+	exitStatus := cmdFunc([]string{"-sync", "start", "testdata/inputs.puml", "testdata/sender.puml"}, spy.New(t.Context()))
 
 	// Assert
 	want := "start!m: the input function Jobs gives the field m of the channel start, which another process sends; an input function gives only an input from the environment"
@@ -133,10 +135,11 @@ func TestNewMainFuncTitlesTheDiagramWithItsCommandLine(t *testing.T) {
 	// Setup
 	cmdFunc := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())
 	spy := cli.SpyProcInout()
-	want := "@startuml auto-generated-by: csdfparallel -evaluator-go -sync sync ../../../csdf/coreio/testdata/in.puml ../../../csdf/coreio/testdata/out.puml\n"
+	spy.Env = gluetest.GoGlueEnv(t)
+	want := "@startuml auto-generated-by: csdfparallel -evaluator go=csdfglue-go -sync sync ../../../csdf/coreio/testdata/in.puml ../../../csdf/coreio/testdata/out.puml\n"
 
 	// Execute
-	cmdFunc([]string{"-evaluator-go", "-sync", "sync", "../../../csdf/coreio/testdata/in.puml", "../../../csdf/coreio/testdata/out.puml"}, spy.New(t.Context()))
+	cmdFunc([]string{"-evaluator", "go=csdfglue-go", "-sync", "sync", "../../../csdf/coreio/testdata/in.puml", "../../../csdf/coreio/testdata/out.puml"}, spy.New(t.Context()))
 
 	// Assert
 	if !strings.HasPrefix(spy.Stdout.String(), want) {
@@ -170,12 +173,12 @@ func TestNewMainFuncGivenAGlueWritesMarkersOfIt(t *testing.T) {
 		wantNone []string
 	}{
 		"∃ and a builtin": {
-			args:     []string{"-evaluator-go", "testdata/hidden_go.puml", "testdata/other.puml"},
+			args:     []string{"testdata/hidden_go.puml", "testdata/other.puml"},
 			want:     []string{"' CSDF-LANGUAGE go 2\n", `csdfbuiltin.Exists("Small", `, `csdfbuiltin.Eq($x', csdfbuiltin.Int(0))`},
 			wantNone: []string{"@exists", "@eq"},
 		},
 		"an input function": {
-			args:     []string{"-evaluator-go", "testdata/inputs.puml", "testdata/other.puml"},
+			args:     []string{"testdata/inputs.puml", "testdata/other.puml"},
 			want:     []string{"' CSDF-LANGUAGE go 2\n", "' CSDF-POST-MODE predicate\n", `csdfbuiltin.Inputs("Jobs", csdfbuiltin.Names($n), csdfbuiltin.Names($job))`},
 			wantNone: []string{"@inputs", "@eq"},
 		},
@@ -185,6 +188,7 @@ func TestNewMainFuncGivenAGlueWritesMarkersOfIt(t *testing.T) {
 			// Setup
 			cmdFunc := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())
 			spy := cli.SpyProcInout()
+			spy.Env = gluetest.GoGlueEnv(t)
 
 			// Execute
 			exitStatus := cmdFunc(c.args, spy.New(t.Context()))
@@ -258,10 +262,12 @@ func TestNewMainFuncGivenAGlueReadsMarkersAsTheBuiltinsTheySpell(t *testing.T) {
 	// Setup
 	cmdFunc := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())
 	fromMarkers, fromBuiltins := cli.SpyProcInout(), cli.SpyProcInout()
+	fromMarkers.Env = gluetest.GoGlueEnv(t)
+	fromBuiltins.Env = gluetest.GoGlueEnv(t)
 
 	// Execute
-	markersExit := cmdFunc([]string{"-evaluator-go", "testdata/marked.puml", "testdata/other.puml"}, fromMarkers.New(t.Context()))
-	builtinsExit := cmdFunc([]string{"-evaluator-go", "testdata/hidden_go.puml", "testdata/other.puml"}, fromBuiltins.New(t.Context()))
+	markersExit := cmdFunc([]string{"testdata/marked.puml", "testdata/other.puml"}, fromMarkers.New(t.Context()))
+	builtinsExit := cmdFunc([]string{"testdata/hidden_go.puml", "testdata/other.puml"}, fromBuiltins.New(t.Context()))
 
 	// Assert
 	if markersExit != 0 || builtinsExit != 0 {
@@ -284,6 +290,7 @@ func TestNewMainFuncRefusesAnOperandOfAnotherLanguage(t *testing.T) {
 			// Setup
 			cmdFunc := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())
 			spy := cli.SpyProcInout()
+			spy.Env = gluetest.GoGlueEnv(t)
 
 			// Execute
 			exitStatus := cmdFunc(c.args, spy.New(t.Context()))
@@ -319,9 +326,10 @@ func TestNewMainFuncKeepsTheFamiliesOfBothSides(t *testing.T) {
 	}
 	cmdFunc := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())
 	spy := cli.SpyProcInout()
+	spy.Env = gluetest.GoGlueEnv(t)
 
 	// Execute
-	status := cmdFunc([]string{"-evaluator-go", left, right}, spy.New(t.Context()))
+	status := cmdFunc([]string{"-evaluator", "go=csdfglue-go", left, right}, spy.New(t.Context()))
 
 	// Assert
 	if status != 0 {

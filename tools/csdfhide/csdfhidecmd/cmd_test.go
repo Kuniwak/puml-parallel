@@ -6,6 +6,7 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
+	"github.com/Kuniwak/puml-parallel/v14/tools/gluetest"
 	"github.com/Kuniwak/puml-parallel/v14/version"
 	"github.com/google/go-cmp/cmp"
 )
@@ -18,7 +19,7 @@ func TestNewMainFuncHide(t *testing.T) {
 	}{
 		{
 			name: "an event without fields becomes tau",
-			args: []string{"-evaluator-go", "-channels", "sync", "../../../csdf/coreio/testdata/in.puml"},
+			args: []string{"-evaluator", "go=csdfglue-go", "-channels", "sync", "../../../csdf/coreio/testdata/in.puml"},
 			want: `@startuml
 ' CSDF-LANGUAGE go 2
 state "s0" as s0
@@ -33,7 +34,7 @@ s1 --> s2 : tau
 		},
 		{
 			name: "a field the guard and post read is bound by ∃ in both",
-			args: []string{"-evaluator-go", "-channels", "put", "testdata/put.puml"},
+			args: []string{"-evaluator", "go=csdfglue-go", "-channels", "put", "testdata/put.puml"},
 			want: `@startuml
 ' CSDF-LANGUAGE go 2
 state "a" as a
@@ -46,7 +47,7 @@ a --> a : tau ; csdfbuiltin.Exists("k", ?k, ?k < 2) ; csdfbuiltin.Exists("k", ?k
 		},
 		{
 			name: "a field an input function gives is bound by ∃ with its @inputs, in a CSDF recording its post mode",
-			args: []string{"-evaluator-go", "-channels", "start", "testdata/inputs.puml"},
+			args: []string{"-channels", "start", "testdata/inputs.puml"},
 			want: `@startuml
 ' CSDF-LANGUAGE go 2
 state "a" as a
@@ -63,6 +64,7 @@ a --> a : tau ; csdfbuiltin.Exists("Job", ?job, csdfbuiltin.Inputs("Jobs", csdfb
 			// Setup
 			cmdFunc := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())
 			spy := cli.SpyProcInout()
+			spy.Env = gluetest.GoGlueEnv(t)
 
 			// Execute
 			exitStatus := cmdFunc(c.args, spy.New(t.Context()))
@@ -83,9 +85,10 @@ func TestNewMainFuncGivenAGlueWritesTheExistsOfHidingAsAMarker(t *testing.T) {
 	// Setup
 	cmdFunc := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())
 	spy := cli.SpyProcInout()
+	spy.Env = gluetest.GoGlueEnv(t)
 
 	// Execute
-	exitStatus := cmdFunc([]string{"-evaluator-go", "-channels", "put", "testdata/put_go.puml"}, spy.New(t.Context()))
+	exitStatus := cmdFunc([]string{"-channels", "put", "testdata/put_go.puml"}, spy.New(t.Context()))
 
 	// Assert
 	if exitStatus != 0 {
@@ -117,6 +120,7 @@ func TestNewMainFuncRefusesADiagramOfAnotherLanguage(t *testing.T) {
 			// Setup
 			cmdFunc := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())
 			spy := cli.SpyProcInout()
+			spy.Env = gluetest.GoGlueEnv(t)
 
 			// Execute
 			exitStatus := cmdFunc(c.args, spy.New(t.Context()))
@@ -155,10 +159,11 @@ func TestNewMainFuncRefusesAnExistsAroundAnAtomOfAnotherLanguage(t *testing.T) {
 	// Setup
 	cmdFunc := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())
 	spy := cli.SpyProcInout()
+	spy.Env = gluetest.GoGlueEnv(t)
 	spy.Stdin = strings.NewReader("@startuml\nstate \"a\" as a\na : x ; Small\n[*] --> a : $x' == 0\na --> a : put?k ; ; $x' becomes $k\nnote as channels\n  channel put : Small\nend note\n' CSDF-POST-MODE predicate\n@enduml\n")
 
 	// Execute
-	exitStatus := cmdFunc([]string{"-evaluator-go", "-channels", "put", "-"}, spy.New(t.Context()))
+	exitStatus := cmdFunc([]string{"-evaluator", "go=csdfglue-go", "-channels", "put", "-"}, spy.New(t.Context()))
 
 	// Assert
 	if exitStatus != 2 || !strings.Contains(spy.Stderr.String(), "give the glue of the language of its atoms") {

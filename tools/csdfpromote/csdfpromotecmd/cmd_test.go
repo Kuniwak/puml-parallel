@@ -13,6 +13,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/internal/diagramtest"
 	"github.com/Kuniwak/puml-parallel/v14/internal/pythontest"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
+	"github.com/Kuniwak/puml-parallel/v14/tools/gluetest"
 	"github.com/Kuniwak/puml-parallel/v14/version"
 	"github.com/google/go-cmp/cmp"
 )
@@ -37,6 +38,7 @@ func TestNewMainFuncExpandsTheRecordedExamples(t *testing.T) {
 			glue := glueOfRecorded(t, golden)
 			cmdFunc := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())
 			spy := cli.SpyProcInout()
+			spy.Env = gluetest.GoGlueEnvFor(t, glue)
 
 			// Execute
 			exitStatus := cmdFunc(append(glue, path), spy.New(t.Context()))
@@ -95,6 +97,7 @@ func jsonOfPromoted(t *testing.T, args []string) map[string]any {
 	t.Helper()
 	cmdFunc := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())
 	spy := cli.SpyProcInout()
+	spy.Env = gluetest.GoGlueEnvFor(t, args)
 	if status := cmdFunc(args, spy.New(t.Context())); status != 0 {
 		t.Fatalf("exit %d: %s", status, spy.Stderr.String())
 	}
@@ -180,7 +183,7 @@ func TestNewMainFunc(t *testing.T) {
 			wantStderr:      "start?j?job: the input function Jobs gives the field job of the channel start, which another process sends",
 		},
 		"a bound hole read after the step inside its exists is refused with exit 2": {
-			args:            []string{"-evaluator-go"},
+			args:            []string{"-evaluator", "go=csdfglue-go"},
 			stdin:           "@startuml\n' CSDF-LANGUAGE go 2\nstate \"A\" as a\na : n ; Nat\n[*] --> a : csdfbuiltin.Exists(\"Nat\", ?k, csdfbuiltin.Eq($n', ?k'))\n' CSDF-POST-MODE predicate\n@enduml\n",
 			wantExit:        2,
 			wantStdoutEmpty: true,
@@ -499,7 +502,7 @@ idle : n ; Count
 			wantStdout: []string{`"language":{"name":"go","version":"2"}`},
 		},
 		"an author-written exists marker binds its name, given the glue": {
-			args: []string{"-evaluator-go", "-format", "json"},
+			args: []string{"-evaluator", "go=csdfglue-go", "-format", "json"},
 			stdin: `@startuml
 state "Idle" as idle
 idle : n ; Count
@@ -512,7 +515,7 @@ idle : n ; Count
 			wantStdout: []string{`"language":{"name":"go","version":"2"}`, `"kind":"exists","type":"Count"`},
 		},
 		"the constructs of a promotion are markers, given the glue": {
-			args:         []string{"-evaluator-go"},
+			args:         []string{"-evaluator", "go=csdfglue-go"},
 			file:         "../../../examples/csdfpromote/OPENCLOSE.puml",
 			wantStdout:   []string{"' CSDF-LANGUAGE go 2\n", "csdfbuiltin.At(", "csdfbuiltin.Frame("},
 			wantNoStdout: []string{"@at", "@update", "@frame", "@in(", "@notin", "@eq"},
@@ -550,6 +553,7 @@ idle : n ; Count
 			spy := cli.SpyProcInout()
 			spy.Stdin = strings.NewReader(c.stdin)
 			args := withAGlue(c.args)
+			spy.Env = gluetest.GoGlueEnvFor(t, args)
 			if c.base != "" {
 				args = append(args, "-base", c.base)
 			}
@@ -586,7 +590,7 @@ idle : n ; Count
 }
 
 // glueOfRecorded is the options naming the glue of the language the
-// CSDF at path records: the Go glue's table for go, else the module of the
+// CSDF at path records: csdfglue-go for go, else the module of the
 // language's reference glue, skipping the test without python3.
 func glueOfRecorded(t *testing.T, path string) []string {
 	t.Helper()
@@ -601,7 +605,7 @@ func glueOfRecorded(t *testing.T, path string) []string {
 	modules := map[string]string{"python": "csdfbmc.python_glue", "ja": "csdfbmc.nl_glue ja", "en": "csdfbmc.nl_glue en"}
 	language := string(m[1])
 	if language == "go" {
-		return []string{"-evaluator-go"}
+		return []string{"-evaluator", "go=csdfglue-go"}
 	}
 	module, ok := modules[language]
 	if !ok {
@@ -618,7 +622,7 @@ func withAGlue(args []string) []string {
 			return args
 		}
 	}
-	return append([]string{"-evaluator-go"}, args...)
+	return append([]string{"-evaluator", "go=csdfglue-go"}, args...)
 }
 
 // A clause the glue cannot write as one atom of its language, conjoining
@@ -627,9 +631,10 @@ func withAGlue(args []string) []string {
 func TestNewMainFuncRefusesAClauseOfAnotherLanguageThanItsGlue(t *testing.T) {
 	// Setup
 	spy := cli.SpyProcInout()
+	spy.Env = gluetest.GoGlueEnv(t)
 
 	// Execute
-	exit := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())([]string{"-evaluator-go", membersPath}, spy.New(t.Context()))
+	exit := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())([]string{"-evaluator", "go=csdfglue-go", membersPath}, spy.New(t.Context()))
 
 	// Assert
 	if exit != 2 {
