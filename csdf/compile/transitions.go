@@ -21,8 +21,8 @@ import (
 // step 1.5 of #515): emit refuses the diagram rather than interpret it.
 // Where names the part, "the start edge", "the edge N" or "the diagram",
 // Drawn the positions it was drawn at, none when it has none, and Shape
-// what of it is of no shape written yet; Awaits is the pull request the
-// shape is written after, "" when none.
+// what of it is of no shape written yet; Awaits is the step the shape is
+// written by, "" when none.
 type ShapeError struct {
 	Where  string
 	Drawn  []core.Position
@@ -33,7 +33,7 @@ type ShapeError struct {
 func (e *ShapeError) Error() string {
 	msg := fmt.Sprintf("%s: %s is of a shape the transitions written as code do not take yet", place{e.Where, e.Drawn}, e.Shape)
 	if e.Awaits != "" {
-		msg += "; it is written of the IR of " + e.Awaits
+		msg += "; it is written by " + e.Awaits
 	}
 	return msg
 }
@@ -49,8 +49,8 @@ type place struct {
 // drawn at as a report notes them (core.DrawnNote).
 func (p place) String() string { return p.where + core.DrawnNote(p.drawn) }
 
-// refuse is the ShapeError of the shape at p, written of the IR of
-// awaits, "" for none.
+// refuse is the ShapeError of the shape at p, written by awaits, "" for
+// none.
 func (p place) refuse(shape, awaits string) error {
 	return &ShapeError{Where: p.where, Drawn: p.drawn, Shape: shape, Awaits: awaits}
 }
@@ -60,9 +60,10 @@ func (p place) errorf(format string, args ...any) error {
 	return fmt.Errorf("%s: %s", p, fmt.Sprintf(format, args...))
 }
 
-// awaitsApply is the pull request whose IR the shapes of next-state
-// functions are written of (docs/COMPILED_MODEL.md, The IR read).
-const awaitsApply = "#531 (post_mode and @apply)"
+// awaitsApply is the step the shapes of next-state functions are written
+// by (docs/COMPILED_MODEL.md, The IR read): the IR of #531 gives them, but
+// neither the walk nor the code written evaluates apply until S4 of #512.
+const awaitsApply = "S4 of #512 (evaluating apply)"
 
 // transitionsCode is what the transitions of a diagram are written as:
 // the source of the generated model's file of the diagram, and whether it

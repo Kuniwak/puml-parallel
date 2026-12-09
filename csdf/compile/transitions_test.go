@@ -217,13 +217,13 @@ func TestWriteTransitionsRefusesADiagramItCannotWrite(t *testing.T) {
 
 func TestShapeErrorNamesWhereTheShapeIsAndWhatItAwaits(t *testing.T) {
 	// Setup
-	err := &ShapeError{Where: "the edge 0", Drawn: core.DrawnAt("d.puml", 12), Shape: "@inputs, an input function", Awaits: awaitsApply}
+	err := &ShapeError{Where: "the edge 0", Drawn: core.DrawnAt("d.puml", 12), Shape: "@apply, a next-state function", Awaits: awaitsApply}
 
 	// Execute
 	got := err.Error()
 
 	// Verify
-	want := "the edge 0 (d.puml:L12): @inputs, an input function is of a shape the transitions written as code do not take yet; it is written of the IR of #531 (post_mode and @apply)"
+	want := "the edge 0 (d.puml:L12): @apply, a next-state function is of a shape the transitions written as code do not take yet; it is written by S4 of #512 (evaluating apply)"
 	if got != want {
 		t.Errorf("Error = %q, want %q", got, want)
 	}

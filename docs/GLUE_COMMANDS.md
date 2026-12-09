@@ -705,8 +705,9 @@ after the step, the rest left to the chooser, and of further conjuncts
 testing the values after it; and the end edges. Every other shape,
 promotion, `@apply`, `∃`, `any_value`, the builtins of maps and the
 terms `m[k]`, `t.f` and `f(t)`, is refused by a `compile.ShapeError`
-naming it rather than interpreted; `@apply` is written of the IR of #531
-(`post_mode`). The adapter of the walk (`explore.AdaptOpen` over
+naming it rather than interpreted; `@apply`, which the IR of #531 gives
+(`post_mode`), is written by S4 of #512, the walk not evaluating it
+either. The adapter of the walk (`explore.AdaptOpen` over
 `inprocess.Model`) no emitted model reads any more; the conformance
 suite still reads it in process until it is removed (#515, step 1.6).
 

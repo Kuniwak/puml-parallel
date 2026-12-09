@@ -1084,7 +1084,8 @@ Implementation order
    builtins of maps and the terms of maps, records and functions of the
    environment; an emitted model counts nothing of what its edges take,
    so the driver's `--stats` refuses it (`bmc.ErrNotCounting`);
-   `@apply` is written of the IR of #531, whose `post_mode` it reads.
+   `@apply`, which the IR of #531 gives (`post_mode`), is written by S4
+   of #512, the walk not evaluating it either.
    Step 1.5b writes `@inputs`: the inputter of an edge gives the fields
    an input function gives of its valuations (`emitted.Given`), the
    rest of their types, and the guard tests them against the valuations
