@@ -82,7 +82,7 @@ type counting struct {
 	stats []report.EdgeStats
 }
 
-func (c counting) Counting() (model.Model, func() ([]report.EdgeStats, error)) {
+func (c counting) Counting() (model.Model, model.Counted) {
 	return c.Graph, func() ([]report.EdgeStats, error) { return c.stats, nil }
 }
 

@@ -17,6 +17,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/quoted"
 
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/report"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/lts"
 )
@@ -133,7 +134,16 @@ type Labels interface {
 	// csdfirpor annotates the model's diagram, which a driver's --por
 	// reduces by; nil when no pass says so.
 	Independent() core.Independence
+	// Counting is the model counting what each edge takes as it is
+	// asked, which a driver's --stats says, and what it counted once
+	// nothing asks it any more; the model itself and nil when it counts
+	// nothing.
+	Counting() (Model, Counted)
 }
+
+// Counted is what a counting model counted each edge take
+// (Labels.Counting), the most valuations checked first.
+type Counted func() ([]report.EdgeStats, error)
 
 // Inputter gives the tuples of values of the fields an event on channel
 // receives at s.
