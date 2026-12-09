@@ -346,3 +346,64 @@ func TestRewriteRefusesAFreeVariableOfNoType(t *testing.T) {
 		t.Errorf("want 2 naming n, got %d: %s", exit, stderr)
 	}
 }
+
+// -rewrite of a diagram declaring representations rewrites each through
+// the glue of the language it records and writes it back into the file:
+// its segments and directives, every other line as written.
+func TestRewriteRewritesEachRepresentationThroughItsGlue(t *testing.T) {
+	tests := map[string]struct{ source, want string }{
+		"two representations of python (representative value)": {
+			source: "@startuml\n' CSDF-REPRESENTATIONS a b\n' CSDF-LANGUAGE a python 2\n' CSDF-LANGUAGE b python 2\nstate \"S\" as s\ns : n ; N\ns --> s : e ; ; @eq(n', n) \\n ; ; @ne(n', 3)\n@enduml\n",
+			want:   "@startuml\n' CSDF-REPRESENTATIONS a b\n' CSDF-LANGUAGE a python 2\n' CSDF-LANGUAGE b python 2\nstate \"S\" as s\ns : n ; N\ns --> s : e ; ; csdfbuiltin.eq($n', $n) \\n ; ; csdfbuiltin.ne($n', 3)\n@enduml\n",
+		},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			exit, got, stderr := rewrite(tt.source, "-evaluator", "python="+pythonGlue(t))
+
+			// Assert
+			if exit != 0 {
+				t.Fatalf("want 0, got %d: %s", exit, stderr)
+			}
+			if d := cmp.Diff(tt.want, got); d != "" {
+				t.Errorf("(-want +got):\n%s", d)
+			}
+
+			// Teardown: nothing to undo.
+		})
+	}
+}
+
+// -rewrite refuses a representation it cannot rewrite with 2, and a
+// diagram that does not read with 1, as one of one representation.
+func TestRewriteRefusesARepresentationItCannotRewrite(t *testing.T) {
+	tests := map[string]struct {
+		source, wantErr string
+		wantExit        int
+	}{
+		"a representation recording no language": {
+			source:   "@startuml\n' CSDF-REPRESENTATIONS a b\n' CSDF-LANGUAGE b python 2\nstate \"S\" as s\ns : n ; N\ns --> s : e ; ; @eq(n', n) \\n ; ; @eq(n', n)\n@enduml\n",
+			wantErr:  "the representation a records no language",
+			wantExit: 2,
+		},
+		"a diagram declaring representations that does not read": {
+			source:   "@startuml\n' CSDF-REPRESENTATIONS a b\n' CSDF-LANGUAGE python 2\nstate \"S\" as s\n@enduml\n",
+			wantErr:  "no representation the diagram declares",
+			wantExit: 1,
+		},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			exit, _, stderr := rewrite(tt.source, "-evaluator", "python="+pythonGlue(t))
+
+			// Assert
+			if exit != tt.wantExit || !strings.Contains(stderr, tt.wantErr) {
+				t.Errorf("want %d and %q, got %d: %s", tt.wantExit, tt.wantErr, exit, stderr)
+			}
+
+			// Teardown: nothing to undo.
+		})
+	}
+}

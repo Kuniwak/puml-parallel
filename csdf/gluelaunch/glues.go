@@ -75,26 +75,27 @@ type RenderingGlue struct {
 func (r RenderingGlue) Given() bool { return r.Go || r.Glues.Given() }
 
 // Rewrite is source rewritten through the rendering of the glue of the
-// language it records (rewrite.Rewrite), or, recording none, of the one
-// glue given: the Go glue's table in-process, or a glue started as
+// language it records, each representation of a diagram declaring them
+// through that of the language it records (rewrite.RewriteThrough), or,
+// recording none, of the one glue given: the Go glue's table in-process, or a glue started as
 // LanguageGlues starts it. No glue, more than one for a diagram recording
 // no language, one that does not start or provides no rendering, and a
 // diagram it cannot rewrite are a *rendering.Error.
 func Rewrite(r RenderingGlue, env func(string) string, stderr io.Writer, source string) (string, error) {
 	if r.Go {
-		return rewrite.Rewrite(source, gomarkers.Glue{}, gomarkers.Reads)
-	}
-	language, err := rewrite.RecordedLanguage(source)
-	if err != nil {
-		return "", &rendering.Error{Err: err}
+		return rewrite.RewriteThrough(source, func(string) (rendering.Glue, []string, error) {
+			return gomarkers.Glue{}, gomarkers.Reads, nil
+		})
 	}
 	glues := NewLanguageGlues(r.Glues, env, stderr)
 	defer glues.Close()
-	g, err := renderingOf(glues, r.Glues, language)
-	if err != nil {
-		return "", &rendering.Error{Err: err}
-	}
-	return rewrite.Rewrite(source, g, g.Reads())
+	return rewrite.RewriteThrough(source, func(language string) (rendering.Glue, []string, error) {
+		g, err := renderingOf(glues, r.Glues, language)
+		if err != nil {
+			return nil, nil, &rendering.Error{Err: err}
+		}
+		return g, g.Reads(), nil
+	})
 }
 
 // renderingOf is the rendering of the glue of language among glues, or,
