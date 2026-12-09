@@ -56,28 +56,23 @@ func unixSeconds(t time.Time) string {
 }
 
 // secondsLeft is how long a run may take: until a minute before the test
-// binary's deadline, or a day when it has none (go test -timeout 0). With
-// less than that minute left, the test skips: the watchdog would have no
-// time to give the run, and a run without one could not name where it hangs.
+// binary's deadline, or half the time left when that is less than two
+// minutes, so the watchdog's time stays above zero while any is left; a day
+// when there is no deadline (go test -timeout 0).
 func secondsLeft(t *testing.T) float64 {
-	t.Helper()
 	deadline, ok := t.Deadline()
-	seconds, enough := secondsBefore(deadline, ok, time.Now())
-	if !enough {
-		t.Skipf("less than a minute is left before the test binary's deadline %s; run this test alone or with a longer -timeout", deadline.Format(time.RFC3339))
-	}
-	return seconds
+	return secondsBefore(deadline, ok, time.Now())
 }
 
-// secondsBefore is how long a run starting at now may take: until a minute
-// before deadline, or a day when there is none (ok is false). enough is
-// false when no time is left.
-func secondsBefore(deadline time.Time, ok bool, now time.Time) (seconds float64, enough bool) {
+// secondsBefore is how long a run starting at now may take: the time left
+// before deadline less min(a minute, half of it), or a day when there is no
+// deadline (ok is false).
+func secondsBefore(deadline time.Time, ok bool, now time.Time) float64 {
 	if !ok {
-		return (24 * time.Hour).Seconds(), true
+		return (24 * time.Hour).Seconds()
 	}
-	seconds = deadline.Add(-time.Minute).Sub(now).Seconds()
-	return seconds, seconds > 0
+	left := deadline.Sub(now)
+	return (left - min(time.Minute, left/2)).Seconds()
 }
 
 // watchdog runs the code after it once it has set faulthandler to write the
@@ -244,8 +239,9 @@ func TestAWatchedRunPastItsTimeWritesWhereItWaits(t *testing.T) {
 }
 
 // A run started when less than a minute of the test binary's time is left
-// skips instead of failing: the watchdog has no time to give it.
-func TestARunWithNoTimeLeftSkips(t *testing.T) {
+// still runs and passes: the watchdog keeps back half the time left instead
+// of a minute, so its time stays above zero.
+func TestARunWithLessThanAMinuteLeftRuns(t *testing.T) {
 	gotool, err := exec.LookPath("go")
 	if err != nil {
 		t.Skip("go is not on PATH")
@@ -257,8 +253,8 @@ func TestARunWithNoTimeLeftSkips(t *testing.T) {
 	if err != nil {
 		t.Fatalf("want the test to pass, got %v\n%s", err, out)
 	}
-	if !strings.Contains(string(out), "--- SKIP") {
-		t.Errorf("want the test skipped, got:\n%s", out)
+	if !strings.Contains(string(out), "--- PASS") {
+		t.Errorf("want the test run and passed, got:\n%s", out)
 	}
 }
 
@@ -269,19 +265,18 @@ func TestSecondsBefore(t *testing.T) {
 		deadline    time.Time
 		ok          bool
 		wantSeconds float64
-		wantEnough  bool
 	}{
-		{"30s before the deadline, no time is left", now.Add(30 * time.Second), true, -30, false},
-		{"exactly a minute before the deadline, no time is left", now.Add(time.Minute), true, 0, false},
-		{"3m before the deadline, a minute is kept back", now.Add(3 * time.Minute), true, 120, true},
-		{"with no deadline, a day", time.Time{}, false, (24 * time.Hour).Seconds(), true},
+		{"30s before the deadline, half is kept back", now.Add(30 * time.Second), true, 15},
+		{"2m before the deadline, a minute is kept back", now.Add(2 * time.Minute), true, 60},
+		{"3m before the deadline, a minute is kept back", now.Add(3 * time.Minute), true, 120},
+		{"with no deadline, a day", time.Time{}, false, (24 * time.Hour).Seconds()},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			seconds, enough := secondsBefore(c.deadline, c.ok, now)
+			seconds := secondsBefore(c.deadline, c.ok, now)
 
-			if seconds != c.wantSeconds || enough != c.wantEnough {
-				t.Errorf("want %v seconds (enough %v), got %v (enough %v)", c.wantSeconds, c.wantEnough, seconds, enough)
+			if seconds != c.wantSeconds {
+				t.Errorf("want %v seconds, got %v", c.wantSeconds, seconds)
 			}
 		})
 	}
