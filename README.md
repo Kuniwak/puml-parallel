@@ -1080,10 +1080,15 @@ predicate.
 [examples/csdftracechk/](./examples/csdftracechk/) shows each check below run on a small specification and its implementations, with what it prints.
 
 `csdftracechk` checks whether an event sequence is a trace of a diagram. The
-sequence is a TSV whose header is the column `event`; every other row is one
+sequence is a trace TSV, version 2: its first row is `csdf-trace` and `2`,
+separated by a tab, then a header of the column `event`; every other row is one
 visible event, and `tau` cannot appear. The TSV is read as CSV with a tab
 delimiter, so a field may be quoted to hold a tab or a newline, and blank
-lines are skipped. A TSV may have a column `refuse` too, as
+lines are skipped. A reader refuses any other first row: a trace TSV of
+version 1, which has no such row, is written again with it first. Every
+tool that reads or writes a trace TSV (`csdftracechk`, `csdffailurechk`,
+`csdfircover traces`, `csdftracesamp`, `csdfrefusals` and the witnesses of
+the bounded model checker) reads and writes version 2. A TSV may have a column `refuse` too, as
 [`csdffailurechk`](#failure-checking) reads it, but one that states a
 refusal in it is refused: refusals make failures, which `csdffailurechk`
 checks. Any number of such files may be given after the diagram, and the
@@ -1253,6 +1258,7 @@ $ csdffailurechk -expect absent impl.puml outside.tsv
 ```
 
 ```tsv
+csdf-trace	2
 event	refuse
 	2
 1	2
@@ -1344,7 +1350,7 @@ $ csdftracesamp -o DIR [options] [diagram.puml|diagram.png|-]
 
 Each sample is written into `DIR`, created if missing and required to be
 empty, as a trace TSV `t000001.tsv`, `t000002.tsv`, … in the order it is
-found: the header `event`, then one event per row. An event stands for the
+found: the row `csdf-trace` `2`, the header `event`, then one event per row. An event stands for the
 edges of its shape, its channel with a field of each direction in order, and
 is spelled after the first such edge, its fields named as `csdfevents
 -fields` names them (`insert?coin`). The empty trace is a sample too, a TSV of the header alone.
@@ -1361,6 +1367,7 @@ t/t000002.tsv
 t/t000003.tsv
 t/t000004.tsv
 $ cat t/t000004.tsv
+csdf-trace	2
 event
 insert?coin
 showPurchasable?purchasableProducts
@@ -1483,6 +1490,7 @@ $ csdfrefusals -o f examples/csdfparallel/vending_machine.puml t/t000002.tsv
 path
 f/t000001.tsv
 $ cat f/t000001.tsv
+csdf-trace	2
 event	refuse
 insert?coin	choose?product drop?product insert?coin showAvailable!availableProducts2 ✓
 ```
@@ -1778,7 +1786,7 @@ order of exploration, alike with any `--jobs`. A witness of a `tau` edge
 goes on to the visible event or `✓` that first follows it after `tau`
 steps alone, since `csdfircover traces` counts no step after a trace's
 last event. It writes
-them under DIR, new or empty, as trace TSVs of the column `event`:
+them under DIR, new or empty, as trace TSVs (version 2) of the column `event`:
 `start.tsv`, the empty trace, `edge-I.tsv` for the edge of index I of the
 IR and `end-S.tsv` for the end at the state S, and prints their paths as a
 TSV of the column `path`, which `csdfircover traces` reads by `-traces -`.

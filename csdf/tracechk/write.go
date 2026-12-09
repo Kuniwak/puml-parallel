@@ -7,7 +7,8 @@ import (
 	"strings"
 )
 
-// WriteTrace writes t as ReadTSV reads it: the column "event", and
+// WriteTrace writes t as ReadTSV reads it: the row of Kind and Version,
+// then the column "event", and
 // "refuse" when t states a refusal, a refusal after an event on its row
 // and every other one on a row of no event, written as CSV with a tab
 // delimiter.
@@ -18,7 +19,7 @@ func WriteTrace(w io.Writer, t Trace) error {
 	for _, r := range t.Refusals {
 		refusals[r.After] = append(refusals[r.After], strings.Join(r.Events, " "))
 	}
-	var records [][]string
+	records := [][]string{{Kind, Version}}
 	if len(t.Refusals) == 0 {
 		records = append(records, []string{TSVHeader})
 		for _, e := range t.Events {

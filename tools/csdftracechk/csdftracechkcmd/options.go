@@ -23,8 +23,8 @@ func NewParseOptionsFunc() cli.ParseOptionsFunc[*Options] {
 			fmt.Fprintf(w, `Usage: csdftracechk [options] <diagram.puml|diagram.png|-> [trace.tsv ...]
 
 Checks whether each trace is a trace of the Composable State Diagram, and
-writes a Markdown report to standard output. A trace is a TSV whose header
-is the column "event"; every other row is one visible event. The TSV is read
+writes a Markdown report to standard output. A trace is a trace TSV of version 2:
+its first row "csdf-trace" and "2", then the header, the column "event"; every other row is one visible event. The TSV is read
 as CSV with a tab delimiter, so a field may be quoted to hold a tab or a
 newline, and blank lines are skipped. The internal event "tau" cannot
 appear. A TSV may have a column "refuse" too, as csdffailurechk reads it,

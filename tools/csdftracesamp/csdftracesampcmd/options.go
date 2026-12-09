@@ -63,7 +63,7 @@ however nondeterministic the diagram is.
 
 Each sample is written into DIR, created if missing and required to be
 empty, as a trace TSV t000001.tsv, t000002.tsv, ... in the order it is
-found: the header "event", then one event per row. An event stands for the
+found: the row "csdf-trace" "2", the header "event", then one event per row. An event stands for the
 edges of its shape, its channel with a field of each direction in order, and
 is spelled after the first such edge, its fields named as csdfevents -fields
 names them (insert?coin). The empty trace is a sample too, a TSV of the

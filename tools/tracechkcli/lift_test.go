@@ -7,6 +7,6 @@ import (
 )
 
 func TestNewMainFuncLiftsTheMarkersOfTheDiagram(t *testing.T) {
-	trace := lifttest.Written(t, "event\nstart\nstop\nstart\n")
+	trace := lifttest.Written(t, "csdf-trace\t2\nevent\nstart\nstop\nstart\n")
 	lifttest.Check(t, command(), func(path string) []string { return []string{path, trace} })
 }

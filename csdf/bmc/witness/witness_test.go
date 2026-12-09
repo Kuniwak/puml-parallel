@@ -68,14 +68,14 @@ func readFiles(t *testing.T, dir string) map[string]string {
 func TestSearchAndWriteGiveAShortestTracePerEdgeAndEnd(t *testing.T) {
 	ok := []*value.Value{value.Int(1), value.String("b")}
 	all := map[string]string{
-		"start.tsv":  "event\n",
-		"edge-0.tsv": "event\na\n",
-		"edge-1.tsv": "event\nb\n",
-		"edge-2.tsv": "event\na\nc\n",
-		"edge-3.tsv": "event\nb\nd\n",
-		"edge-4.tsv": "event\na\nc\n✓\n",
-		"edge-5.tsv": "event\na\nc\nput?1!b\n",
-		"end-s4.tsv": "event\na\nc\n✓\n",
+		"start.tsv":  "csdf-trace\t2\nevent\n",
+		"edge-0.tsv": "csdf-trace\t2\nevent\na\n",
+		"edge-1.tsv": "csdf-trace\t2\nevent\nb\n",
+		"edge-2.tsv": "csdf-trace\t2\nevent\na\nc\n",
+		"edge-3.tsv": "csdf-trace\t2\nevent\nb\nd\n",
+		"edge-4.tsv": "csdf-trace\t2\nevent\na\nc\n✓\n",
+		"edge-5.tsv": "csdf-trace\t2\nevent\na\nc\nput?1!b\n",
+		"end-s4.tsv": "csdf-trace\t2\nevent\na\nc\n✓\n",
 	}
 	allOrder := []string{"start.tsv", "edge-0.tsv", "edge-1.tsv", "edge-2.tsv", "edge-3.tsv", "edge-4.tsv", "edge-5.tsv", "end-s4.tsv"}
 	diamondWarnings := []string{
@@ -96,7 +96,7 @@ func TestSearchAndWriteGiveAShortestTracePerEdgeAndEnd(t *testing.T) {
 		"alike with any jobs": {model: diamond(ok...), maxStates: 100, jobs: 4,
 			want: all, wantOrder: allOrder, wantWarnings: diamondWarnings},
 		"the edges out of the states beyond the bound left out": {model: diamond(ok...), maxStates: 2, jobs: 1,
-			want:      map[string]string{"start.tsv": "event\n", "edge-0.tsv": "event\na\n", "edge-1.tsv": "event\nb\n", "edge-2.tsv": "event\na\nc\n"},
+			want:      map[string]string{"start.tsv": "csdf-trace\t2\nevent\n", "edge-0.tsv": "csdf-trace\t2\nevent\na\n", "edge-1.tsv": "csdf-trace\t2\nevent\nb\n", "edge-2.tsv": "csdf-trace\t2\nevent\na\nc\n"},
 			wantOrder: []string{"start.tsv", "edge-0.tsv", "edge-1.tsv", "edge-2.tsv"},
 			wantWarnings: []string{
 				"warning: edge #3 (d) has no witness among the states explored, --max-states 2 leaving states out",
@@ -105,7 +105,7 @@ func TestSearchAndWriteGiveAShortestTracePerEdgeAndEnd(t *testing.T) {
 				"warning: edge #6 (never) has no witness among the states explored, --max-states 2 leaving states out",
 			}},
 		"a witness of τ going on to the visible event after it, an end ending in ✓": {model: tauFirst(), maxStates: 100, jobs: 1,
-			want:         map[string]string{"start.tsv": "event\n", "edge-0.tsv": "event\na\n", "edge-1.tsv": "event\na\n", "edge-2.tsv": "event\na\n", "end-s3.tsv": "event\na\n✓\n"},
+			want:         map[string]string{"start.tsv": "csdf-trace\t2\nevent\n", "edge-0.tsv": "csdf-trace\t2\nevent\na\n", "edge-1.tsv": "csdf-trace\t2\nevent\na\n", "edge-2.tsv": "csdf-trace\t2\nevent\na\n", "end-s3.tsv": "csdf-trace\t2\nevent\na\n✓\n"},
 			wantOrder:    []string{"start.tsv", "edge-0.tsv", "edge-1.tsv", "edge-2.tsv", "end-s3.tsv"},
 			wantWarnings: []string{}},
 	}

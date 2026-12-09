@@ -14,14 +14,14 @@ func TestWriteTraceIsReadBackAsTheSameTrace(t *testing.T) {
 		trace tracechk.Trace
 		want  string
 	}{
-		"the empty trace": {trace: tracechk.Trace{Events: []string{}}, want: "event\n"},
-		"events only":     {trace: tracechk.Trace{Events: []string{"a", "put?1!x"}}, want: "event\na\nput?1!x\n"},
+		"the empty trace": {trace: tracechk.Trace{Events: []string{}}, want: versionRow + "event\n"},
+		"events only":     {trace: tracechk.Trace{Events: []string{"a", "put?1!x"}}, want: versionRow + "event\na\nput?1!x\n"},
 		"events a TSV quotes": {trace: tracechk.Trace{Events: []string{"say?'a\tb'", `q?"x"`}},
-			want: "event\n\"say?'a\tb'\"\n\"q?\"\"x\"\"\"\n"},
+			want: versionRow + "event\n\"say?'a\tb'\"\n\"q?\"\"x\"\"\"\n"},
 		"refusals before, after and twice after an event": {
 			trace: tracechk.Trace{Events: []string{"a", "b"}, Refusals: []tracechk.Refusal{
 				{After: 0, Events: []string{"c"}}, {After: 1, Events: []string{"c", "d"}}, {After: 1, Events: []string{"e"}}}},
-			want: "event\trefuse\n\tc\na\tc d\n\te\nb\t\n"},
+			want: versionRow + "event\trefuse\n\tc\na\tc d\n\te\nb\t\n"},
 	}
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {

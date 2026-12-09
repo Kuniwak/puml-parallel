@@ -23,7 +23,8 @@ func NewParseOptionsFunc() cli.ParseOptionsFunc[*Options] {
 
 Checks whether stable failures are failures of the Composable State Diagram,
 and writes a Markdown report to standard output. A TSV states a trace and
-failures sharing its prefixes: its header is the column "event" and, in
+failures sharing its prefixes, a trace TSV of version 2: its first row
+"csdf-trace" and "2", then its header, the column "event" and, in
 either order, the column "refuse"; every other row is one visible event,
 then the events, separated by single spaces, the diagram refuses after the
 trace up to and including that event. Each row with a refusal states one

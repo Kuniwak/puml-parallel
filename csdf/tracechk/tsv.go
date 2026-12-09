@@ -8,11 +8,20 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"slices"
 	"strings"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/lts"
 	"github.com/Kuniwak/puml-parallel/v14/usererr"
+)
+
+// Kind and Version are the first row of a trace TSV: the kind of the file
+// and the version of its format. A reader refuses any other row there, so
+// that a trace written by an older release is written again.
+const (
+	Kind    = "csdf-trace"
+	Version = "2"
 )
 
 // TSVHeader is the column of a trace TSV every one has.
@@ -44,8 +53,9 @@ func ReadTrace(name string, r io.Reader) (Trace, error) {
 	return t, nil
 }
 
-// ReadTSV reads a trace: a TSV whose header is the column "event" and, in
-// either order, the column "refuse", if any. It is read as CSV with a tab
+// ReadTSV reads a trace: a TSV whose first row is Kind and Version, and
+// whose header, the next row, is the column "event" and, in either order,
+// the column "refuse", if any. It is read as CSV with a tab
 // delimiter, as ReadSingleColumnTSV reads a TSV, blank lines skipped. Each
 // other row is one event, then the events, separated by single spaces, the
 // diagram refuses after the trace up to that event (Refusal). A row whose
@@ -64,11 +74,17 @@ func ReadTSV(r io.Reader) (Trace, error) {
 func readTSV(r io.Reader) (Trace, error) {
 	cr := csv.NewReader(r)
 	cr.Comma = '\t'
+	// The version row has a width of its own; the header's binds the rest.
+	cr.FieldsPerRecord = -1
 
 	records, err := cr.ReadAll()
 	if err != nil {
 		return Trace{}, err
 	}
+	if err := versionOf(records); err != nil {
+		return Trace{}, err
+	}
+	records = records[1:]
 	if len(records) == 0 {
 		return Trace{}, headerError("nothing")
 	}
@@ -79,7 +95,10 @@ func readTSV(r io.Reader) (Trace, error) {
 
 	t := Trace{Events: []string{}}
 	for i, record := range records[1:] {
-		row := i + 2
+		row := i + 3
+		if len(record) != len(records[0]) {
+			return Trace{}, fmt.Errorf("row %d: %d fields under a header of %d", row, len(record), len(records[0]))
+		}
 		event := record[eventCol]
 		// A trace is what the environment sees, and it never sees tau.
 		if event == core.Tau {
@@ -111,6 +130,20 @@ func readTSV(r io.Reader) (Trace, error) {
 		t.Refusals = append(t.Refusals, Refusal{After: len(t.Events), Events: events})
 	}
 	return t, nil
+}
+
+// versionOf says why the first of records is not the row of Kind and
+// Version, or nil.
+func versionOf(records [][]string) error {
+	want := []string{Kind, Version}
+	if len(records) > 0 && slices.Equal(records[0], want) {
+		return nil
+	}
+	got := "nothing"
+	if len(records) > 0 {
+		got = fmt.Sprintf("%q", strings.Join(records[0], "\t"))
+	}
+	return fmt.Errorf("want the first row %q, a trace TSV of version %s, got %s: a trace of version 1 is written again with the row first", strings.Join(want, "\t"), Version, got)
 }
 
 // traceColumns finds the event and refuse columns of header; refuse is -1
