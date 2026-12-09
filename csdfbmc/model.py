@@ -567,6 +567,14 @@ def _states(doc: dict) -> tuple:
     return tuple(doc.get("states", ()))
 
 
+def _edge_index(i: str, m: str, g: str) -> int:
+    """The index of an edge the independence of the map m at the control
+    state g names as i, refusing one that is no index."""
+    if not i.isdigit():
+        raise ValueError(f"the independence of {m} at {g} names the edge {i!r}, which is no index")
+    return int(i)
+
+
 def _check_at(clause: tuple, families: dict[str, Family], where: str) -> None:
     """Refuses an @at of an entry of a family's map at a state that is not
     one an instance may be at. It mirrors core.Diagram.wellFormed, which
@@ -652,7 +660,7 @@ class Diagram:
                 continue
             if out is not None:
                 raise ValueError(f"the annotations {by} and {p} both say the independence")
-            out, by = {g: {m: {int(i): f for i, f in keys.items()} for m, keys in maps.items()}
+            out, by = {g: {m: {_edge_index(i, m, g): f for i, f in keys.items()} for m, keys in maps.items()}
                        for g, maps in a["independent"].items()}, p
         return out
 
