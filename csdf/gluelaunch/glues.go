@@ -83,9 +83,7 @@ func (r RenderingGlue) Given() bool { return r.Go || r.Glues.Given() }
 // diagram it cannot rewrite are a *rendering.Error.
 func Rewrite(r RenderingGlue, env func(string) string, stderr io.Writer, source string) (string, error) {
 	if r.Go {
-		return rewrite.RewriteThrough(source, func(string) (rendering.Glue, []string, error) {
-			return gomarkers.Glue{}, gomarkers.Reads, nil
-		})
+		return rewrite.RewriteThrough(source, rewrite.Only(gomarkers.Glue{}, gomarkers.Reads))
 	}
 	glues := NewLanguageGlues(r.Glues, env, stderr)
 	defer glues.Close()

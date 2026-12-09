@@ -11,7 +11,7 @@ import (
 )
 
 // goGlue gives the Go glue of every language.
-func goGlue(string) (rendering.Glue, []string, error) { return gomarkers.Glue{}, gomarkers.Reads, nil }
+var goGlue = rewrite.Only(gomarkers.Glue{}, gomarkers.Reads)
 
 func TestRewriteRepresentation(t *testing.T) {
 	tests := map[string]struct {

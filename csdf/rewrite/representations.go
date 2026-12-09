@@ -12,6 +12,12 @@ import (
 // recording none, and the marker versions it reads.
 type GlueOf func(language string) (rendering.Glue, []string, error)
 
+// Only is the GlueOf giving g, reading reads, of every language: a run of
+// one glue, as -evaluator-go names.
+func Only(g rendering.Glue, reads []string) GlueOf {
+	return func(string) (rendering.Glue, []string, error) { return g, reads, nil }
+}
+
 // RewriteThrough is source rewritten (Rewrite) through the glue glueOf
 // gives of the language it records. A diagram declaring representations
 // has each rewritten through the glue of the language that representation
