@@ -101,7 +101,7 @@ func TestRowOf(t *testing.T) {
 		},
 		{
 			name:  "drawn each way",
-			entry: Entry{Path: "b.puml", Variant: "as written", Source: []byte("@startuml\n[*] --> a\n@enduml\n"), Include: state.NoIncluder},
+			entry: Entry{Path: "b.puml", Variant: "as written", Source: []byte("@startuml\n[*] --> a\n' CSDF-POST-MODE predicate\n@enduml\n"), Include: state.NoIncluder},
 			want: Row{Name: "b.puml (as written)", Views: []View{
 				{Direction: "TB", SVG: "<svg/>"},
 				{Direction: "LR", SVG: "<svg/>"},

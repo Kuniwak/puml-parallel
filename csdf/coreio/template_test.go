@@ -64,7 +64,7 @@ func TestWriteGlossedGlossesTheBuiltinsAndReadsBackTheSame(t *testing.T) {
 			if !strings.Contains(got, c.want+"G --> G : OPENS?loc") {
 				t.Errorf("WriteGlossed wrote not %q above the edge:\n%s", c.want, got)
 			}
-			if c.want == "" && strings.Contains(got, "\n' ") {
+			if c.want == "" && strings.Contains(strings.ReplaceAll(got, "\n' CSDF-POST-MODE", ""), "\n' ") {
 				t.Errorf("WriteGlossed wrote a gloss where no template applies:\n%s", got)
 			}
 			back, err := step2test.Read("test.puml", strings.NewReader(got))

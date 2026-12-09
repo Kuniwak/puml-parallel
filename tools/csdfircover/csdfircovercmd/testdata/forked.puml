@@ -6,4 +6,5 @@ state "C" as C
 A --> B : p
 A --> C : p
 C --> A : tau
+' CSDF-POST-MODE predicate
 @enduml

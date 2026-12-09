@@ -28,6 +28,7 @@ paying_done --> [*]
 note as channels
   channel insert : Nat
 end note
+' CSDF-POST-MODE predicate
 @enduml
 `
 
@@ -126,7 +127,7 @@ func TestDecorateShouldLabelEachEdgeByItsSectionsWithNoBlankLineBetween(t *testi
 // variable's or a field's, as k' in a string of the atom's language.
 func TestDecorateShouldSpellTheClausesOfAnEdgeColouringTheNamesOfTheHolesAlone(t *testing.T) {
 	const head = "@startuml\nstate \"idle\" as idle\nidle : cash ; Nat\nidle : m ; Nat\n[*] --> idle : $cash' is zero ∧ $m' is zero\n"
-	const tail = "\nnote as channels\n  channel put : Nat\nend note\n@enduml\n"
+	const tail = "\nnote as channels\n  channel put : Nat\nend note\n' CSDF-POST-MODE predicate\n@enduml\n"
 	// holed is a diagram of the one edge edge.
 	holed := func(edge string) string { return head + edge + tail }
 	tests := map[string]struct {
@@ -158,7 +159,7 @@ func TestDecorateShouldSpellTheClausesOfAnEdgeColouringTheNamesOfTheHolesAlone(t
 		// spells.
 		"the inputs of an edge": {
 			parse:  csdf.Parse,
-			source: "@startuml\nstate \"idle\" as idle\nidle : n ; N\n[*] --> idle : $n' == 0\n' CSDF-INPUTS start = Jobs; 1\nidle --> idle : start?job ; $job == $n + 1 ; $n' == $job\nnote as channels\n  channel start : Job\nend note\n@enduml\n",
+			source: "@startuml\nstate \"idle\" as idle\nidle : n ; N\n[*] --> idle : $n' == 0\n' CSDF-INPUTS start = Jobs; 1\nidle --> idle : start?job ; $job == $n + 1 ; $n' == $job\nnote as channels\n  channel start : Job\nend note\n' CSDF-POST-MODE predicate\n@enduml\n",
 			want:   `\l    <color:#0b57d0>job</color><size:9><color:#555>event</color></size> is among the values of Jobs(<color:#0b57d0>n</color><size:9><color:#555>before</color></size>)\l`,
 		},
 	}
@@ -215,6 +216,7 @@ state "idle" as idle
 idle : cash ; Nat
 [*] --> idle : @eq(cash', 0)
 idle --> idle : refund ; @ne(cash, 0) ; @eq(cash', 0)
+' CSDF-POST-MODE predicate
 @enduml
 `
 
@@ -273,6 +275,7 @@ a : y ; Nat
 a : z ; Nat
 [*] --> a : $x' is zero
 a --> a : t ; ; $x' is $x ∧ @in(z', y) ∧ @eq(y', y)
+' CSDF-POST-MODE predicate
 @enduml
 `
 	tree, lifted := read(t, source)
@@ -346,7 +349,7 @@ func TestDecorateShouldColourEachDeclarationAndRelabelEachEdgeWhereTheParserRead
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			source := "@startuml\nstate \"idle\" as idle\nidle : n ; Nat\n" + tt.body + "\n[*] --> idle : $n' is zero\n@enduml\n"
+			source := "@startuml\nstate \"idle\" as idle\nidle : n ; Nat\n" + tt.body + "\n[*] --> idle : $n' is zero\n' CSDF-POST-MODE predicate\n@enduml\n"
 			tree, d := read(t, source)
 
 			// Execute
@@ -364,7 +367,7 @@ func TestDecorateShouldColourEachDeclarationAndRelabelEachEdgeWhereTheParserRead
 
 func TestDecorateShouldKeepTheEndOfALineWrittenWithCRLF(t *testing.T) {
 	// Setup
-	source := "@startuml\r\nstate \"idle\" as idle\r\nidle : n ; Nat\r\n[*] --> idle : $n' is zero\r\n@enduml\r\n"
+	source := "@startuml\r\nstate \"idle\" as idle\r\nidle : n ; Nat\r\n[*] --> idle : $n' is zero\r\n' CSDF-POST-MODE predicate\r\n@enduml\r\n"
 	tree, d := read(t, source)
 
 	// Execute

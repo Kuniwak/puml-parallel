@@ -18,6 +18,7 @@ state "a" as a
 a : n ; n
 [*] --> a : $n' = 10
 a --> a : tau ; $n > 0 ; $n' = $n - 1
+' CSDF-POST-MODE predicate
 @enduml
 `))
 

@@ -24,6 +24,7 @@ csdf/bmc/cliflag	parsing of csdfirbmc's command-line flags shared by the Go comm
 csdf/bmc/conformance	conformance suite (models with expected reports) of the emitted-model drivers
 csdf/bmc/driver/bmc	the bounded model checker as a library function of a compiled model
 csdf/bmc/driver/witness	the witness search as a library function of a compiled model
+csdf/bmc/emitted	runtime of an emitted model whose transitions are code: its parts assembled of the generated steps and the checks module
 csdf/bmc/explore	in-process breadth-first walk of a diagram's reachable states, asking a side process about atoms
 csdf/bmc/glueconformance	glue conformance runner comparing answers to a request file
 csdf/bmc/gluetest	reference and fake glues for tests

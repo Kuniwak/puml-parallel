@@ -54,7 +54,7 @@ func Adapt(m *Model, checks glue.Checks, sides func() Side, env map[string]bool,
 	if err != nil {
 		return nil, fmt.Errorf("explore.Adapt: %w", err)
 	}
-	a := &Adapted{m: m, checks: checks, sides: sides, edges: edgesOf(m, checks), newWalk: newWalk, id: id, symmetry: symmetry}
+	a := &Adapted{m: m, checks: checks, sides: sides, edges: Edges(m, checks), newWalk: newWalk, id: id, symmetry: symmetry}
 	a.walks.Put(first)
 	return a, nil
 }
@@ -157,7 +157,7 @@ func (o *Open) Initial(context.Context) ([]model.State, error) { return nil, o.l
 func (o *Open) Inputs(context.Context, model.State, string) ([][]*value.Value, error) {
 	return nil, o.left
 }
-func (o *Open) Edges() []model.Edge { return edgesOf(o.m, o.checks) }
+func (o *Open) Edges() []model.Edge { return Edges(o.m, o.checks) }
 func (o *Open) LabelledTransitions(context.Context, model.State, model.Sources) ([]model.Labelled, error) {
 	return nil, o.left
 }
@@ -326,9 +326,9 @@ func (a *Adapted) Removed() map[string][]string { return a.m.removed }
 // Independent is the independence the model's diagram is annotated with.
 func (a *Adapted) Independent() core.Independence { return a.m.independent }
 
-// edgesOf are the edges of m as a driver reads them, checks giving the
-// ghosts each event updates.
-func edgesOf(m *Model, checks glue.Checks) []model.Edge {
+// Edges are the edges of m as a driver reads them (model.Labels), checks
+// giving the ghosts each event updates.
+func Edges(m *Model, checks glue.Checks) []model.Edge {
 	out := make([]model.Edge, len(m.edges))
 	for i := range m.edges {
 		e := &m.edges[i]

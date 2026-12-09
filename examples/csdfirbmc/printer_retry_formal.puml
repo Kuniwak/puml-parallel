@@ -40,4 +40,5 @@ note as channels
   channel 補充 : RefillSize
   channel 印刷 : JobSize
 end note
+' CSDF-POST-MODE predicate
 @enduml

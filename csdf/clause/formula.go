@@ -65,8 +65,9 @@ type Apply struct {
 	Reads     []Read
 }
 
-// Output binds the value a returned record holds at Key to Var, a primed
-// Free.
+// Output binds the value a returned record holds at Key to Var: a primed
+// Free, a state variable after the step, or an unprimed one, a sent field
+// of the event naming no state variable.
 type Output struct {
 	Var Term
 	Key string

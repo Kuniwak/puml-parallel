@@ -256,11 +256,11 @@ required field, and chooses the mode of each post by it alone, never by
 the shape of a clause. In next-state-function mode an edge's post is
 
 ```
-{"apply": {"post": ATOM, "out": [[INDEX, KEY], ...], "unchanged": [...], "copies": [...], "reads": [...]}}
+{"kind": "apply", "post": ATOM, "out": [{"var": TERM, "key": KEY}, ...], "unchanged": [...], "copies": [...], "reads": [...]}
 ```
 
 (docs/NEXT_STATE_FUNCTIONS.md): the function's atom, the variable of the
-target each out key gives by its index, and the hints. An omitted post is
+target each out key gives, and the hints. An omitted post is
 the identity on the target's variables (`core.Diagram.Identity`), which
 `emit` writes as code and for which no stub is generated. Composed
 terms around `@apply` (`@join`, `@hide`, `@promote`, `@create`,
@@ -406,8 +406,8 @@ evaluated just in time takes an oracle, the function its guards and posts
 are asked through:
 
 ```go
-func New() model.Model                  // csdfmodel, ahead of time
-func New(ask oracle.Oracle) model.Model // csdfmodel, just in time
+func New() (model.Model, error)                  // csdfmodel, ahead of time
+func New(ask oracle.Oracle) (model.Model, error) // csdfmodel, just in time
 
 package oracle // csdf/bmc/oracle, importing nothing of this repository
 type Oracle func(ctx context.Context, prompt string, schema json.RawMessage) (json.RawMessage, error)
@@ -1041,13 +1041,10 @@ Implementation order
    removed. Done: the definitions and the atoms call `TypeValues` /
    `type_values`, a name the generator puts in their scope, backed by the
    generated package of types (docs/GO_GLUE.md, TypeValues); the Python
-   glue reads the types of its session. Until step 1.5 of #515 the
-   adapter (`explore.Adapted`) reads no source and says nothing in
-   `Schema.Chosen`; the schema gives the ghosts and `Chosen` alone, the
-   variables and channels with their types coming with the transitions
-   as code. In this repository `emit` writes the module `csdfgo` with
-   its package of types at `types/` and the identity in `identity.go`,
-   not yet the layout `csdfmodel/` above.
+   glue reads the types of its session. The adapter (`explore.Adapted`)
+   reads no source and says nothing in `Schema.Chosen`; its schema gives
+   the ghosts alone. No emitted model reads it from step 1.5 of #515 on,
+   and it is removed by step 1.6, so it is not taught the sources.
 
    The types of a checks module written in Go are built at run time, so
    the compiler builds and runs a program of the module that writes
@@ -1065,9 +1062,37 @@ Implementation order
    values and calling the definitions directly, and `TypeValues` returns
    tuples built by Go calls; no JSON of the checks data or of a value is
    decoded at run time, and neither package holds a variable
-   (docs/GO_GLUE.md, Checks data as code). The checks module stays at
-   `module/` until the layout `csdfmodel/checks` comes with the
-   transitions as code.
+   (docs/GO_GLUE.md, Checks data as code).
+   Step 1.5 of #515 writes the transitions as code, in the layout
+   `csdfmodel/` above (`csdfmodel/checks` the checks data as code, the
+   identity in `csdfmodel/identity.go`), the main still the module's
+   root until the mains per driver: each edge's guard and post, and the
+   start post, a Go function of the values of a step (`emitted.Step`),
+   the received fields of the inputter and the variables a post leaves
+   open of the chooser (`Schema.Chosen`); the runtime csdf/bmc/emitted
+   assembles the parts of `Model` of them and of the checks module, and
+   gives the schema the control states, the variables and the channels
+   with their types. A diagram of a shape not yet written is refused by
+   `compile.ShapeError` (docs/GLUE_COMMANDS.md, Emitted models):
+   promotion, the independence of instances `csdfirpor` annotates (an
+   emitted model's `Independent` is none), `∃`, `any_value`, the
+   builtins of maps and the terms of maps, records and functions of the
+   environment; an emitted model counts nothing of what its edges take,
+   so the driver's `--stats` refuses it (`bmc.ErrNotCounting`);
+   `@inputs` and `@apply` are written of the IR of #531, whose
+   `post_mode` they read.
+   A post's atom gives the values after the step it names, joined on
+   those another conjunct gave before it, a tuple kept only where they
+   agree, as the walk joins its options; a tuple of other than one value
+   for each is refused by the `spec.ValueError` of `inprocess.Allowed`,
+   which the atom's compiled post calls. Which conjuncts give values is
+   decided twice until step 1.6 of #515 removes the walk, by the writer
+   of the transitions (`compile.writeTransitions`) and by the walk
+   (`explore.determines`), a transitional duplicate the conformance case
+   `overlap` pins. A received
+   field a guard fixes, as `@eq($v, 5)`, is drawn of the inputter over its
+   sample and the guard then filters it, where the walk's planner solved
+   it: the same transitions, at the cost of the sample's size.
 4. The dump in MessagePack, its size and time measured to confirm it, csdf/bmc/dump, the
    folder's `Save` and `Restore`, `Annex`, `--checkpoint`,
    `--checkpoint-every`, `--resume` and the stop on a signal, against the

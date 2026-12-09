@@ -21,4 +21,5 @@ note as channels
   channel set : Count
   channel jump : Count
 end note
+' CSDF-POST-MODE predicate
 @enduml

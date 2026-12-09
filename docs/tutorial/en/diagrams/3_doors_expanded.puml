@@ -18,4 +18,5 @@ note as channels
   channel JOIN : UserId
   channel OPEN : UserId
 end note
+' CSDF-POST-MODE predicate
 @enduml

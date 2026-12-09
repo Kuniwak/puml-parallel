@@ -6,4 +6,5 @@ s : count ; Nat
 
 [*] --> s : $count' is 0
 s --> s : tap ; $count is less than 10 ; $count' is $count plus 1
+' CSDF-POST-MODE predicate
 @enduml

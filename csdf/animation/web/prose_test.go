@@ -34,6 +34,7 @@ stopped --> [*]
 note as channels
   channel print : Nat
 end note
+' CSDF-POST-MODE predicate
 @enduml
 `
 
@@ -56,6 +57,7 @@ stopped --> [*]
 note as channels
   channel print : Nat
 end note
+' CSDF-POST-MODE predicate
 @enduml
 `
 

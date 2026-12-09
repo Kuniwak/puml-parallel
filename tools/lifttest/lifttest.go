@@ -23,6 +23,7 @@ busy : n ; Small
 [*] --> idle : csdfbuiltin.Eq($n', csdfbuiltin.Int(0))
 idle --> busy : start ; csdfbuiltin.Ne($n, csdfbuiltin.Int(2)) ; csdfbuiltin.Eq($n', $n)
 busy --> idle : stop ; ; csdfbuiltin.Eq($n', $n)
+' CSDF-POST-MODE predicate
 @enduml
 `
 
@@ -36,6 +37,7 @@ busy : n ; Small
 [*] --> idle : csdfbuiltin.eq($n', 0)
 idle --> busy : start ; csdfbuiltin.ne($n, 2) ; csdfbuiltin.eq($n', $n)
 busy --> idle : stop ; ; csdfbuiltin.eq($n', $n)
+' CSDF-POST-MODE predicate
 @enduml
 `
 

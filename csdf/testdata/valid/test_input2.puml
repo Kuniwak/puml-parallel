@@ -4,4 +4,5 @@ state "On" as on
 [*] --> off
 off --> on : switch ; ; 
 on --> off : switch ; ; 
+' CSDF-POST-MODE predicate
 @enduml

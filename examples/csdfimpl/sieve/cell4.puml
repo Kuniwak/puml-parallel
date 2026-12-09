@@ -31,4 +31,5 @@ note as channels
   channel c5 : Nat
   channel prime : Nat
 end note
+' CSDF-POST-MODE predicate
 @enduml

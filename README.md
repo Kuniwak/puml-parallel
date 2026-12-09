@@ -111,11 +111,12 @@ $ csdfparse examples/csdfpromote/RECEIPTS.puml | csdfcstinclude
 $ csdfparse < examples/csdfpromote/RECEIPTS.puml | csdfcstinclude -base examples/csdfpromote
 ```
 
-The diagram `csdfirbmc` reads is another JSON, `"version": 5`
+The diagram `csdfirbmc` reads is another JSON, `"version": 6`
 of the shape `core.DiagramDoc` (`csdf/core/json.go`), which
 `csdfpromote -format json` writes of a diagram, plain or global, its
 `!include` lines resolved (`csdfpromote -evaluator-go -format json x.puml`):
-the `states` in order,
+its `post_mode`, `predicate` or `next-state-func`, always written
+(docs/NEXT_STATE_FUNCTIONS.md); the `states` in order,
 their `labels` (only those labelled apart from their ID) and `vars`, each a
 `name` and its declared `type` (docs/SYNTAX.md); the `channels` the channel
 notes declare, each with the types of its fields in order; the
@@ -141,12 +142,18 @@ diagram no promotion made). A type is written as
 docs/SYNTAX.md writes it (`K ⇸ V` for a map type). Version 2 added `families`,
 version 3 the `key` of each and the declared types, version 4 the
 `line` of each end edge, with no `guard`, and version 5 `drawn` and
-`init_drawn` in place of `line`, `origins` and `init_line`; a reader refuses any
+`init_drawn` in place of `line`, `origins` and `init_line`, and version 6 the
+`post_mode` and the `apply` conjunct; a reader refuses any
 other version, so a JSON written by an older release is written again. A clause is a list of its conjuncts, each a tagged union with a
 `kind`: an `atom`, its text as it holds it (`pieces`), the argument each hole
 reads (`holes`) and the terms they stand for (`args`); a `builtin`, its `op`
 and `args`; or `exists`, the `type` it ranges over and its `body`, where the
-variable it binds is the term `{"kind": "bound", "index": 0}`. A term is
+variable it binds is the term `{"kind": "bound", "index": 0}`; or, as the
+one conjunct of a post in next-state-func mode, an `apply`: the atom of the
+post (`post`, of the fields of an `atom`), the variable after the step each
+key of a record it returns binds (`out`, each a `var` and its `key`), and
+the edge's hints, `unchanged` (terms), `copies` (each a `to` and a `from`)
+and `reads` (each a `key` and the `holes` it reads). A term is
 `free` (`name`, `primed`), `bound`, `index` (`map`, `key`), `field` (`of`,
 `name`), `app` (`fn`, `args`) or `lit` (`value`, the JSON value of a literal
 in its canonical form: a number with a point or an exponent is a float, any
@@ -165,9 +172,10 @@ representation, separated by `\n`, which PlantUML draws as a line break
 
 ```
 ' CSDF-REPRESENTATIONS ja python
+' CSDF-POST-MODE ja next-state-func
 ' CSDF-POST-MODE python next-state-func
 ' CSDF-LANGUAGE python python 2
-counting --> counting : inc ; $n は $limit 未満 ; $n' は $n に 1 を足したもの ∧ $limit' は $limit のまま \n ; $n < $limit ; [{'n': $n + 1, 'limit': $limit}]
+counting --> counting : inc ; $n は $limit 未満 ; n は $n に 1 を足したもの、limit は $limit のまま \n ; $n < $limit ; [{'n': $n + 1, 'limit': $limit}]
 ```
 
 Every tool but `csdfparse` refuses such a diagram. `csdfswitch` prints it in
@@ -561,7 +569,7 @@ It takes a glue by `-evaluator-go`, `-evaluator` or `-evaluator-module`
 (one of them, as the composing tools take it); the markers of a diagram
 recording `go` are read by the Go glue's table, those of another language
 by the glue `-evaluator` or `-evaluator-module` names.
-A plain diagram recording `' CSDF-POST-MODE next-state-func` is decorated
+A plain diagram in the post mode `next-state-func` is decorated
 too ([NEXT_STATE_FUNCTIONS.md](./docs/NEXT_STATE_FUNCTIONS.md)): a post,
 a next-state function, is printed on the change line as the diagram writes
 it, and an omitted post, the identity on the variables of the edge's
@@ -799,8 +807,14 @@ observable self-transition whatever its guard. No rule judges whether a
 self-transition's post keeps its guard: that is a judgement of values, and
 no glue can make it from the syntax of the atoms.
 
-A diagram recording `' CSDF-POST-MODE next-state-func` is read by
-csdflint, and drawn by csdfdecorate (above); every other tool refuses it.
+A diagram in the post mode `next-state-func`, by its
+`' CSDF-POST-MODE next-state-func` or by recording no post mode
+([DIRECTIVES.md](./docs/DIRECTIVES.md)), is read by csdflint, and drawn by
+csdfdecorate (above); every other tool refuses it, one recording no post
+mode naming `' CSDF-POST-MODE predicate` and `csdflint -rewrite`.
+`csdflint -post-mode predicate|next-state-func` reads every representation
+of a diagram recording none in that mode; one recording another is
+refused with exit 2, naming both.
 There a post is a next-state
 function, which returns the states after the step
 ([NEXT_STATE_FUNCTIONS.md](./docs/NEXT_STATE_FUNCTIONS.md)), and the rules
@@ -867,7 +881,10 @@ post an `any_value` of each variable of the edge's target the post does
 not name after the step, an edge written with no post given one, so the
 rewritten diagram keeps its meaning once a post keeps every variable it
 does not name; a global diagram's maps, which promotion keeps, get none,
-and in the post mode `next-state-func` a post leaves none free. A free
+and in the post mode `next-state-func` a post leaves none free. A
+diagram recording no post mode gets the line `' CSDF-POST-MODE predicate`
+before `@enduml`, or the mode `-post-mode` gives, so it is read as it was
+written now that a diagram recording none is in `next-state-func`. A free
 variable declared with no type is refused with exit 2, naming it. A clause the glue does
 not read back so, a construct beside or around an atom of another
 language, is carried only by a glue of that language, and csdflint exits

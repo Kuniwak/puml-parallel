@@ -20,7 +20,7 @@ func TestNewParseOptionsFuncOK(t *testing.T) {
 		Expected *Options
 	}
 
-	source := "@startuml\n@enduml\n"
+	source := "@startuml\n' CSDF-POST-MODE predicate\n@enduml\n"
 
 	testCases := map[string]testCase{
 		"-h (representative value)": {
@@ -103,7 +103,7 @@ func TestNewParseOptionsFuncNG(t *testing.T) {
 			// Setup
 			parseOptions := NewParseOptionsFunc()
 			spy := cli.SpyProcInout()
-			spy.Stdin = cli.StubStdin(strings.NewReader("@startuml\n@enduml\n"))
+			spy.Stdin = cli.StubStdin(strings.NewReader("@startuml\n' CSDF-POST-MODE predicate\n@enduml\n"))
 
 			// Execute
 			opts, err := parseOptions(testCase.Args, spy.New(t.Context()))

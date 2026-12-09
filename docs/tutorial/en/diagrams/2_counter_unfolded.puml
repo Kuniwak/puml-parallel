@@ -13,4 +13,5 @@ s2 --> s3 : tap
 ' CSDF-IGNORE-BEGIN
 note right of s3 : and so on, forever
 ' CSDF-IGNORE-END
+' CSDF-POST-MODE predicate
 @enduml

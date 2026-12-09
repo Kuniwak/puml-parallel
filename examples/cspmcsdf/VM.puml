@@ -5,6 +5,7 @@ state "tea -> VM [] coffee -> VM" as s1
 s0 --> s1 : coin
 s1 --> s0 : coffee
 s1 --> s0 : tea
+' CSDF-POST-MODE predicate
 ' CSDF-IGNORE-BEGIN
 note as definitions
   VM = coin -> (tea -> VM [] coffee -> VM)

@@ -24,8 +24,8 @@ func TestEntries(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			// Setup
 			diagrams := []*core.Diagram{
-				read(t, "@startuml\nstate \"A\" as A\n[*] --> A\nA --> A : a\nA --> A : b\n@enduml\n"),
-				read(t, "@startuml\nstate \"A\" as A\n[*] --> A\nA --> A : b\nA --> A : c\n@enduml\n"),
+				read(t, "@startuml\nstate \"A\" as A\n[*] --> A\nA --> A : a\nA --> A : b\n' CSDF-POST-MODE predicate\n@enduml\n"),
+				read(t, "@startuml\nstate \"A\" as A\n[*] --> A\nA --> A : b\nA --> A : c\n' CSDF-POST-MODE predicate\n@enduml\n"),
 			}
 
 			// Execute

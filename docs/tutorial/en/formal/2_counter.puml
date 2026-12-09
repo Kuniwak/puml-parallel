@@ -5,4 +5,5 @@ s : count ; Nat
 
 [*] --> s : $count' == 0
 s --> s : tap ; ; $count' == $count + 1
+' CSDF-POST-MODE predicate
 @enduml

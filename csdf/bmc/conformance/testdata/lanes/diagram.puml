@@ -13,4 +13,5 @@ idle --> idle : start?job?prio?lane ; Gt($job, $n) && Ne($lane, Str("c")) ; Eq($
 note as channels
   channel start : N.Prio.Lane
 end note
+' CSDF-POST-MODE predicate
 @enduml

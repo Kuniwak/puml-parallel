@@ -4,4 +4,5 @@ a : n ; n
 state "b" as b
 [*] --> a : $n' = 0
 a --> b : go ; $n = 0
+' CSDF-POST-MODE predicate
 @enduml

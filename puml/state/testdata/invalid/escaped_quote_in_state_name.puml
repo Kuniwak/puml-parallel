@@ -1,4 +1,5 @@
 @startuml
 state "Say \"hi\"" as a
 [*] --> a
+' CSDF-POST-MODE predicate
 @enduml

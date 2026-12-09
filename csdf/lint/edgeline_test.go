@@ -13,7 +13,7 @@ import (
 func TestEveryFindingOnAnEdgeCarriesTheEdgeLine(t *testing.T) {
 	// Setup: lines 5 and 6 are edges, line 4 the start edge, an edge as any
 	// other.
-	source := "@startuml\nstate \"s0\" as s0\ns0 : n ; Nat\n[*] --> s0 : $n' = 0\ns0 --> s0 : tau ; $n > 0 ; $n' = $n - 1\ns0 --> s0 : a\n@enduml\n"
+	source := "@startuml\nstate \"s0\" as s0\ns0 : n ; Nat\n[*] --> s0 : $n' = 0\ns0 --> s0 : tau ; $n > 0 ; $n' = $n - 1\ns0 --> s0 : a\n' CSDF-POST-MODE predicate\n@enduml\n"
 	edges := map[int]bool{4: true, 5: true, 6: true}
 	refuseAll := lint.AtomNotInLanguageRule{
 		Lint: func(clause.AtomWire, lint.Role) (string, error) { return "no", nil },

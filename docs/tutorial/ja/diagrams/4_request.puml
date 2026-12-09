@@ -12,4 +12,5 @@ waiting --> succeeded : tau
 waiting --> failed : tau
 succeeded --> idle : 通信成功
 failed --> idle : 通信失敗
+' CSDF-POST-MODE predicate
 @enduml

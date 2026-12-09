@@ -2,4 +2,5 @@
 state "None" as none
 [*] --> none
 none --> none : JOIN
+' CSDF-POST-MODE predicate
 @enduml

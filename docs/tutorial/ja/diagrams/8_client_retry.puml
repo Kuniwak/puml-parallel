@@ -12,4 +12,5 @@ requesting --> waiting : 要求
 waiting --> succeeded : 成功応答
 waiting --> requesting : 失敗応答
 succeeded --> idle : 通信成功
+' CSDF-POST-MODE predicate
 @enduml

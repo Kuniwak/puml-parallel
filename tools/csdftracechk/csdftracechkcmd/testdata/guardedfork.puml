@@ -8,4 +8,5 @@ state "D" as D
 A --> B : p ; $n = 0
 A --> C : p
 C --> D : q
+' CSDF-POST-MODE predicate
 @enduml

@@ -12,4 +12,5 @@ requesting --> waiting : request
 waiting --> succeeded : successReply
 waiting --> requesting : failureReply
 succeeded --> idle : showSuccess
+' CSDF-POST-MODE predicate
 @enduml

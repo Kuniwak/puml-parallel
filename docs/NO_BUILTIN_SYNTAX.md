@@ -30,8 +30,8 @@ csdfrefinement lifting them through the glue -prover names. Not yet:
   a composing tool asks its table, the package csdf/gomarkers,
   in-process;
 - the sample test of a glue's evaluation of a marker (Soundness);
-- csdfirbmc and the Go walk reading the constructs that have no builtin (`apply`,
-  `promote_inputs`, `join`, `hide`, `promote`, `create`, `remove`), which
+- csdfirbmc and the Go walk reading the internal `apply` and the
+  constructs that have no builtin (`promote_inputs`, `join`, `hide`, `promote`, `create`, `remove`), which
   it refuses with exit 2;
 - the 2026-12-04 revision from item 4 of the Implementation order, below;
 - the glue commands of docs/GLUE_COMMANDS.md, from the major release.
@@ -190,7 +190,6 @@ next-state terms:
 | `frame` | TERM after, TERM before, TERM key, … | `@frame` |
 | `empty` | TERM | `@empty` |
 | `exists` | TYPE, bound hole, FORM | `@exists`, the ∃ of hiding and promotion |
-| `apply` | ATOM (the post, its holes the reads), PAIRS out (primed hole, key), NAMES unchanged, PAIRS copies, reads (key, holes); internal only, no marker (below) | `@apply` |
 | `inputs` | ATOM (the input function, its holes the reads), NAMES fields | `@inputs` |
 | `promote_inputs` | FORM, TERM map, TERM key | `@promote_inputs` |
 | `join` | FORM, FORM | `@join` |
@@ -209,9 +208,14 @@ its directive lines (`CSDF-HINT-UNCHANGED`, `CSDF-HINT-COPIES`,
 glue's language: it has a surface form already, and a second spelling
 would give an author two. Markers exist only for the constructs the tools
 generate that have no surface form (`at`, `exists`, `let`, `promote`,
-`join`, `hide`, …). `apply` is therefore internal only: the parser builds
-it from an edge's post and the edge's hint lines, and a tool writing a
-CSDF writes it back as that post's atom and those directive lines before
+`join`, `hide`, …). `apply`, which `@apply` was, is therefore no
+construct: it is internal only, a node of the clause tree and a conjunct
+of the diagram JSON (`{"kind": "apply", "post": ATOM, "out": [{"var":
+TERM, "key": KEY}, ...], "unchanged": [TERM, ...], "copies": [{"to":
+TERM, "from": TERM}, ...], "reads": [{"key": KEY, "holes": [TERM, ...]},
+...]}`, csdf/core/json.go, README), never a FORM of the glue protocol.
+The parser builds it from an edge's post and the edge's hint lines, and
+a tool writing a CSDF writes it back as that post's atom and those directive lines before
 the edge, also when it is nested in a generated term such as `promote`,
 `join` or `hide`, whose FORM argument is then the plain atom. No glue
 renders or lifts it. Which hints a composed edge carries when two edges'
@@ -634,9 +638,6 @@ the FORM of lifting with one object per construct, keyed by its name:
 {"update": [TERM, TERM, TERM, TERM]}  {"frame": [TERM, TERM, TERM, ...]}
 {"empty": [TERM]}
 {"exists": {"type": TYPE, "bound": INDEX, "body": FORM}}
-{"apply": {"post": ATOM, "out": [[INDEX, KEY], ...],
-           "unchanged": [INDEX, ...], "copies": [[INDEX, INDEX], ...],
-           "reads": [[KEY, [INDEX, ...]], ...]}}
 {"inputs": {"atom": ATOM, "fields": [INDEX, ...]}}
 {"promote_inputs" | "promote" | "create": {"body": FORM, "map": TERM, "key": TERM}}
 {"remove": {"map": TERM, "key": TERM}}
@@ -654,9 +655,8 @@ name a construct reads or binds is a hole and the tools rename it by
 substitution, never reading the text. The `{"atom": ...}` left in a form
 are opaque atoms of the glue's language.
 
-`apply` is a FORM of the tools' internal form only: no `render` request
-holds it and no `lift` answer gives it, since it has no marker
-(Constructs). A tool rendering a FORM that holds an `apply`, as the
+No FORM is an `apply`: no `render` request holds it and no `lift`
+answer gives it, since it is no construct (Constructs). A tool rendering a FORM that holds an `apply`, as the
 body of a `promote`, sends the plain atom of its `post` in its place.
 
 A `{"term": ATOM}` argument of a construct, an expression of the glue's

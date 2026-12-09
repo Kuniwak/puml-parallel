@@ -50,7 +50,7 @@ func TestChecksDataModuleCallsTheDefinitionsTheDataNames(t *testing.T) {
 	  "environment": {"$_0 fits": {"decide": "Small"}, "$_0 is open": null}}`)
 
 	// Execute
-	m, err := checksDataModule("example.com/m", "/c/checks.json", raw, defsFiles())
+	m, err := checksDataModule("example.com/m", buildLayout(), "/c/checks.json", raw, defsFiles())
 
 	// Assert
 	if err != nil {
@@ -81,7 +81,7 @@ func TestChecksDataModuleCallsTheDefinitionsTheDataNames(t *testing.T) {
 
 func TestChecksDataModuleOfNoFunctionImportsNoDefinitions(t *testing.T) {
 	// Execute
-	m, err := checksDataModule("example.com/m", "/c/checks.json", []byte(`{"csdf-checks": 1, "types": {}}`), defsFiles())
+	m, err := checksDataModule("example.com/m", buildLayout(), "/c/checks.json", []byte(`{"csdf-checks": 1, "types": {}}`), defsFiles())
 
 	// Assert
 	if err != nil {
@@ -109,7 +109,7 @@ func TestChecksDataModuleRefusesWhatItCannotCall(t *testing.T) {
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			_, err := checksDataModule("example.com/m", "/c/checks.json", []byte(c.data), defsFiles())
+			_, err := checksDataModule("example.com/m", buildLayout(), "/c/checks.json", []byte(c.data), defsFiles())
 
 			// Assert
 			if err == nil || !strings.Contains(err.Error(), c.want) {

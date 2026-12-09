@@ -33,7 +33,7 @@ type variables map[string][]*cst.StateVarSyntax
 // controller's own variables.
 func variablesOf(tree *cst.SyntaxTree) (variables, error) {
 	for _, e := range tree.Body {
-		if m, ok := e.(*cst.PostModeSyntax); ok && m.Mode == string(core.PostModeNextStateFunc) {
+		if m, ok := e.(*cst.PostModeSyntax); ok && m.Mode == core.PostModeNextStateFunc.String() {
 			return variables{}, nil
 		}
 	}

@@ -71,7 +71,7 @@ func TestWriteStaticPageCarriesTheDiagramAndItsDrawing(t *testing.T) {
 	page := Page{
 		Title:      "vending <machine>",
 		Path:       "vm.puml",
-		Diagram:    []byte("@startuml\n@enduml\n"),
+		Diagram:    []byte("@startuml\n' CSDF-POST-MODE predicate\n@enduml\n"),
 		Includes:   map[string]string{"a.puml": "x"},
 		SVG:        []byte(`<svg id="drawing"></svg>`),
 		Highlights: Highlights{States: map[string]string{"s": "ent1"}, Links: map[int]string{3: "lnk2"}},
@@ -340,7 +340,7 @@ func TestWriteStaticPageCarriesTheTable(t *testing.T) {
 
 func TestWriteStaticPageCarriesTheSource(t *testing.T) {
 	// Setup
-	source := Source{Files: []SourceFile{{Path: "a.puml", Text: "@startuml\n@enduml\n", States: map[string][]int{"s": {2}}}}}
+	source := Source{Files: []SourceFile{{Path: "a.puml", Text: "@startuml\n' CSDF-POST-MODE predicate\n@enduml\n", States: map[string][]int{"s": {2}}}}}
 
 	// Execute
 	html := writeTestPage(t, Page{Title: "t", SVG: []byte("<svg></svg>"), Source: source})

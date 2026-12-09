@@ -7,4 +7,6 @@ s0 : n ; int
 [*] --> s0 : $n' == 0 \n $n' == 0
 ' CSDF-LINT-DISABLE self-transition-repeatable n counts up without bound on purpose.
 s0 --> s0 : a ; $n >= 0 ; $n' == $n + 1 \n ; $n > LIMIT ; $n' == $n + 1
+' CSDF-POST-MODE a predicate
+' CSDF-POST-MODE b predicate
 @enduml

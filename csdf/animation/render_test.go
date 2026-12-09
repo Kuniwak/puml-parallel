@@ -226,7 +226,7 @@ func TestRenderState(t *testing.T) {
 				"\n",
 		},
 		"a state with a transition and a tau step to a state that ends": {
-			source: "@startuml\nstate \"Idle\" as s0\n[*] --> s0\ns0 --> s0 : tick\nstate \"done\" as s0_done\ns0 --> s0_done : tau\ns0_done --> [*]\n@enduml\n",
+			source: "@startuml\nstate \"Idle\" as s0\n[*] --> s0\ns0 --> s0 : tick\nstate \"done\" as s0_done\ns0 --> s0_done : tau\ns0_done --> [*]\n' CSDF-POST-MODE predicate\n@enduml\n",
 			values: "[]",
 			want: "" +
 				"State: Idle\n" +
@@ -245,7 +245,7 @@ func TestRenderState(t *testing.T) {
 				"\n",
 		},
 		"a deadlock": {
-			source: "@startuml\nstate \"End\" as e\n[*] --> e\n@enduml\n",
+			source: "@startuml\nstate \"End\" as e\n[*] --> e\n' CSDF-POST-MODE predicate\n@enduml\n",
 			values: "[]",
 			want: "" +
 				"State: End\n" +
@@ -395,6 +395,7 @@ s0 : m ; m
 [*] --> s0 : @eq(n', 0) ∧ @eq(m', 0)
 s0 --> s0 : tick ; @ne(n, 1) ; @eq(n', 1) ∧ @eq(m', m)
 s0 --> s0 : stay ; ; @eq(n', n) ∧ @eq(m, m')
+' CSDF-POST-MODE predicate
 @enduml
 `
 

@@ -4,8 +4,8 @@ import "testing"
 
 func TestUntitled(t *testing.T) {
 	cases := []struct{ name, puml, want string }{
-		{"a title", "@startuml auto-generated-by: x a.puml\nstate \"a\" as a\n@enduml\n", "@startuml\nstate \"a\" as a\n@enduml\n"},
-		{"no title", "@startuml\n@enduml\n", "@startuml\n@enduml\n"},
+		{"a title", "@startuml auto-generated-by: x a.puml\nstate \"a\" as a\n' CSDF-POST-MODE predicate\n@enduml\n", "@startuml\nstate \"a\" as a\n' CSDF-POST-MODE predicate\n@enduml\n"},
+		{"no title", "@startuml\n' CSDF-POST-MODE predicate\n@enduml\n", "@startuml\n' CSDF-POST-MODE predicate\n@enduml\n"},
 		{"no @startuml line", "text\n", "text\n"},
 	}
 	for _, c := range cases {

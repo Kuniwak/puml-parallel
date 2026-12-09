@@ -106,6 +106,7 @@ state "b" as b
 [*] --> a
 a --> b : tick
 b --> a : tock
+' CSDF-POST-MODE predicate
 @enduml
 `, `package main
 
@@ -138,6 +139,7 @@ note as channels
   channel in : Msg
   channel out : Msg
 end note
+' CSDF-POST-MODE predicate
 @enduml
 `, `package main
 
@@ -167,6 +169,7 @@ a --> a : in?m
 note as channels
   channel in : Msg
 end note
+' CSDF-POST-MODE predicate
 @enduml
 `, `package main
 
@@ -199,6 +202,7 @@ note as channels
   channel choose : Item
   channel drop : Item
 end note
+' CSDF-POST-MODE predicate
 @enduml
 `
 
@@ -289,6 +293,7 @@ s --> s : show!count
 note as channels
   channel show : Nat
 end note
+' CSDF-POST-MODE predicate
 @enduml
 `
 
@@ -353,6 +358,7 @@ a_done --> [*]
 note as channels
   channel set : Nat
 end note
+' CSDF-POST-MODE predicate
 @enduml
 `, `package main
 
@@ -419,6 +425,7 @@ note as channels
   channel res : Nat
   channel show : Nat
 end note
+' CSDF-POST-MODE predicate
 @enduml
 `
 
@@ -435,6 +442,7 @@ note as channels
   channel req : Nat
   channel res : Nat
 end note
+' CSDF-POST-MODE predicate
 @enduml
 `
 
@@ -484,7 +492,7 @@ func TestTheStubsOfATreeOfSeveralDiagramsAreNamedAfterTheirProcesses(t *testing.
 		t.Fatal(err)
 	}
 	diagram := func(name string) string {
-		return "@startuml " + name + "\nstate \"s\" as s\n[*] --> s\ns --> s : go ; the light is green\n@enduml\n"
+		return "@startuml " + name + "\nstate \"s\" as s\n[*] --> s\ns --> s : go ; the light is green\n' CSDF-POST-MODE predicate\n@enduml\n"
 	}
 
 	src, err := GenerateTree(expr, sourcesLoader(t, map[string]string{"a.puml": diagram("Alice"), "b.puml": diagram("Bob")}), TreeOptions{Package: "lights", Name: "Lights"})
@@ -508,7 +516,7 @@ func TestAHiddenFieldNoProcessFixesOfAnyIsRefusedAsNotImplemented(t *testing.T) 
 	if err != nil {
 		t.Fatal(err)
 	}
-	a := "@startuml A\nstate \"s\" as s\n[*] --> s\ns --> s : pick?n\n\nnote as channels\n  channel pick : any\nend note\n@enduml\n"
+	a := "@startuml A\nstate \"s\" as s\n[*] --> s\ns --> s : pick?n\n\nnote as channels\n  channel pick : any\nend note\n' CSDF-POST-MODE predicate\n@enduml\n"
 
 	_, err = GenerateTree(expr, sourcesLoader(t, map[string]string{"a.puml": a}), TreeOptions{Package: "a", Name: "A"})
 
@@ -546,7 +554,7 @@ func TestAStubOfATreeSaysTheProcessOfEachLineInTheFormalTwins(t *testing.T) {
 		t.Fatal(err)
 	}
 	diagram := func(name, guard string) string {
-		return "@startuml " + name + "\nstate \"s\" as s\n[*] --> s\ns --> s : go ; " + guard + "\n@enduml\n"
+		return "@startuml " + name + "\nstate \"s\" as s\n[*] --> s\ns --> s : go ; " + guard + "\n' CSDF-POST-MODE predicate\n@enduml\n"
 	}
 	load := sourcesLoader(t, map[string]string{
 		"a.puml": diagram("Alice", "the light is green"), "b.puml": diagram("Bob", "the light is green"),
@@ -582,6 +590,7 @@ note as channels
   channel ask : Key
   channel ans : Val
 end note
+' CSDF-POST-MODE predicate
 @enduml
 `
 
@@ -621,6 +630,7 @@ note as channels
   channel del : Key
   channel is : Key.Val
 end note
+' CSDF-POST-MODE predicate
 @enduml
 `, `package main
 
@@ -658,6 +668,7 @@ r --> r : pass?k ; ${m[k]} is enough ; @frame(m', m)
 note as channels
   channel pass : Key
 end note
+' CSDF-POST-MODE predicate
 @enduml
 `))
 
@@ -720,6 +731,7 @@ state "Open" as usrOpened
 usrNone --> usrClosed : JOIN
 usrClosed --> usrOpened : OPEN
 usrOpened --> usrClosed : CLOSE
+' CSDF-POST-MODE predicate
 @enduml
 `
 
@@ -758,6 +770,7 @@ a --> a : peek?x ; @eq(x, v)
 note as channels
   channel peek : Nat
 end note
+' CSDF-POST-MODE predicate
 @enduml
 `, `package main
 
@@ -790,6 +803,7 @@ a --> a : c?x ; @eq(x, 1)
 note as channels
   channel c : Nat
 end note
+' CSDF-POST-MODE predicate
 @enduml
 `, `package main
 
@@ -861,6 +875,7 @@ memActive : checkouts ; Nat
 [*] --> memNone
 memNone --> memActive : OPEN ; ; @eq(checkouts', 0)
 memActive --> memNone : CLOSE ; $checkouts is none
+' CSDF-POST-MODE predicate
 @enduml
 `})
 
@@ -879,6 +894,7 @@ state "active" as memActive
 memActive : checkouts ; Nat
 [*] --> memNone
 memNone --> memActive : OPEN ; ; @ne(checkouts', 1)
+' CSDF-POST-MODE predicate
 @enduml
 `})
 
@@ -899,6 +915,7 @@ a --> a : c?x ; @exists(y : Small) (@eq(x, y))
 note as channels
   channel c : Nat
 end note
+' CSDF-POST-MODE predicate
 @enduml
 `, `package main
 
@@ -929,6 +946,7 @@ a --> a : c?x ; @exists(y : any) (@eq(x, y))
 note as channels
   channel c : Nat
 end note
+' CSDF-POST-MODE predicate
 @enduml
 `))
 
@@ -944,7 +962,7 @@ end note
 }
 
 func TestTheProgramIsNamedAsTheOptionsSayWhateverTheDiagramIsNamed(t *testing.T) {
-	d, err := step2test.Read("test.puml", strings.NewReader("@startuml Clock\nstate \"s\" as s\n[*] --> s\ns --> s : tick\n@enduml\n"))
+	d, err := step2test.Read("test.puml", strings.NewReader("@startuml Clock\nstate \"s\" as s\n[*] --> s\ns --> s : tick\n' CSDF-POST-MODE predicate\n@enduml\n"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -960,7 +978,7 @@ func TestTheProgramIsNamedAsTheOptionsSayWhateverTheDiagramIsNamed(t *testing.T)
 }
 
 func TestAProgramWithNoNameIsRefused(t *testing.T) {
-	d, err := step2test.Read("test.puml", strings.NewReader("@startuml Clock\nstate \"s\" as s\n[*] --> s\ns --> s : tick\n@enduml\n"))
+	d, err := step2test.Read("test.puml", strings.NewReader("@startuml Clock\nstate \"s\" as s\n[*] --> s\ns --> s : tick\n' CSDF-POST-MODE predicate\n@enduml\n"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1011,11 +1029,11 @@ func TestAStubIsNamedAfterTheChannelOfItsEdgeWhereverTheEdgeWasDrawn(t *testing.
 		want   []string
 	}{
 		"an edge drawn in the file read": {
-			source: "@startuml Clock\nstate \"s\" as s\ns : n ; Nat\n[*] --> s : $n' is 0\ns --> s : tick ; the clock may tick ; $n' is $n plus 1\n@enduml\n",
+			source: "@startuml Clock\nstate \"s\" as s\ns : n ; Nat\n[*] --> s : $n' is 0\ns --> s : tick ; the clock may tick ; $n' is $n plus 1\n' CSDF-POST-MODE predicate\n@enduml\n",
 			want:   []string{"func postStart(", "func guardTick(", "func postTick("},
 		},
 		"two edges of one channel": {
-			source: "@startuml Clock\nstate \"s\" as s\ns : n ; Nat\n[*] --> s : $n' is 0\ns --> s : tick ; the clock may tick ; $n' is $n plus 1\ns --> s : tick ; the clock may tock ; $n' is $n plus 2\n@enduml\n",
+			source: "@startuml Clock\nstate \"s\" as s\ns : n ; Nat\n[*] --> s : $n' is 0\ns --> s : tick ; the clock may tick ; $n' is $n plus 1\ns --> s : tick ; the clock may tock ; $n' is $n plus 2\n' CSDF-POST-MODE predicate\n@enduml\n",
 			want:   []string{"func guardTick(", "func guardTick_2("},
 		},
 	}

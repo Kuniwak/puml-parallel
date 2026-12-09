@@ -35,6 +35,7 @@ s0 --> s1 : tau
 s0 --> s2 : tau
 s1 --> s0 : a
 s2 --> s0 : b
+' CSDF-POST-MODE predicate
 ' CSDF-IGNORE-BEGIN
 note as definitions
   P = a -> P |~| b -> P
@@ -51,6 +52,7 @@ state "SKIP \ A" as s1
 [*] --> s0
 s0 --> s1 : tau
 s1 --> [*]
+' CSDF-POST-MODE predicate
 ' CSDF-IGNORE-BEGIN
 note as definitions
   A = {a}
@@ -70,6 +72,7 @@ state "SKIP" as s1
 s0 --> s1 : a
 s0 --> s1 : tau
 s1 --> [*]
+' CSDF-POST-MODE predicate
 ' CSDF-IGNORE-BEGIN
 note as definitions
   P = a -> SKIP [] SKIP
@@ -88,6 +91,7 @@ state "SKIP" as s2
 s0 --> s1 : a
 s0 --> s2 : tau
 s2 --> [*]
+' CSDF-POST-MODE predicate
 ' CSDF-IGNORE-BEGIN
 note as definitions
   P = a -> STOP [] SKIP
@@ -107,6 +111,7 @@ s0 --> s1 : a
 s0 --> s2 : tau
 s1 --> [*]
 s2 --> [*]
+' CSDF-POST-MODE predicate
 ' CSDF-IGNORE-BEGIN
 note as definitions
   Q = SKIP
@@ -123,6 +128,7 @@ state "P" as s0
 state "STOP~[[a <- b~__c___d]]" as s1
 [*] --> s0
 s0 --> s1 : b~__c___d
+' CSDF-POST-MODE predicate
 ' CSDF-IGNORE-BEGIN
 note as definitions
   P = (a -> STOP)~[[a <- b~__c___d]]

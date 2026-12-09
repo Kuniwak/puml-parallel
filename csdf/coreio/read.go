@@ -59,9 +59,19 @@ func Read(file string, source io.Reader) (*core.Diagram, error) {
 //
 // file is the file tree was read from, as given, "-" for standard input.
 func Lower(file string, tree *cst.SyntaxTree, lift Lift) (*core.Diagram, error) {
-	d, err := lowerTree(file, tree, clause.FormulaOf, lift, core.PredicatePostModes)
+	d, err := lowerTree(file, tree, clause.FormulaOf, lift, core.PredicatePostModes, nil)
 	if err != nil {
 		return nil, fmt.Errorf("coreio.Lower: %w", err)
+	}
+	return d, nil
+}
+
+// LowerResolving is LowerAccepting, the post mode of a diagram recording
+// none given by an option, nil for none (core.ResolvePostMode).
+func LowerResolving(file string, tree *cst.SyntaxTree, lift Lift, accept core.PostModes, given *core.PostMode) (*core.Diagram, error) {
+	d, err := lowerTree(file, tree, clause.FormulaOf, lift, accept, given)
+	if err != nil {
+		return nil, fmt.Errorf("coreio.LowerResolving: %w", err)
 	}
 	return d, nil
 }
@@ -70,7 +80,7 @@ func Lower(file string, tree *cst.SyntaxTree, lift Lift) (*core.Diagram, error) 
 // a diagram recording another is refused, and the diagram's PostMode says
 // how its posts read.
 func LowerAccepting(file string, tree *cst.SyntaxTree, lift Lift, accept core.PostModes) (*core.Diagram, error) {
-	d, err := lowerTree(file, tree, clause.FormulaOf, lift, accept)
+	d, err := lowerTree(file, tree, clause.FormulaOf, lift, accept, nil)
 	if err != nil {
 		return nil, fmt.Errorf("coreio.LowerAccepting: %w", err)
 	}
@@ -96,7 +106,7 @@ func LowerAuthored(file string, tree *cst.SyntaxTree) (*core.Diagram, error) {
 
 // lowerAuthored is LowerAuthored with each clause's markers read by lift.
 func lowerAuthored(file string, tree *cst.SyntaxTree, lift Lift) (*core.Diagram, error) {
-	d, err := lowerTree(file, tree, clause.AuthoredFormulaOf, lift, core.PredicatePostModes)
+	d, err := lowerTree(file, tree, clause.AuthoredFormulaOf, lift, core.PredicatePostModes, nil)
 	if err != nil {
 		return nil, err
 	}
@@ -131,13 +141,21 @@ func lifted(formula func(clause.Syntax) (clause.And, error), lift Lift, recorded
 
 // lowerTree is the diagram tree, read from file, says, each clause turned
 // into a formula by of, its markers read by lift; a diagram recording a
-// post mode not in accept is refused.
-func lowerTree(file string, tree *cst.SyntaxTree, of func(clause.Syntax) (clause.And, error), lift Lift, accept core.PostModes) (*core.Diagram, error) {
+// post mode not in accept is refused; given is the post mode an option gives, nil for
+// none (core.ResolvePostMode).
+func lowerTree(file string, tree *cst.SyntaxTree, of func(clause.Syntax) (clause.And, error), lift Lift, accept core.PostModes, given *core.PostMode) (*core.Diagram, error) {
 	src, err := csdf.Plain(tree)
 	if err != nil {
 		return nil, err
 	}
-	if mode := core.PostMode(src.PostMode); !accept.Accepts(mode) {
+	mode, err := core.ResolvePostMode(src.PostMode, given)
+	if err != nil {
+		return nil, err
+	}
+	if !accept.Accepts(mode) {
+		if src.PostMode == "" {
+			return nil, fmt.Errorf("the diagram records no CSDF-POST-MODE, so it is in the post mode %s, which this tool does not read yet: %s; a diagram in predicate posts says so by %q, which csdflint -rewrite writes", mode, refusal(accept), cst.PostModeLine("", core.PostModePredicate.String()))
+		}
 		return nil, csdf.NewParseError(src.PostModeLine, 1, fmt.Errorf("the CSDF-POST-MODE %s at line %d is not supported yet: %s", mode, src.PostModeLine, refusal(accept)))
 	}
 	var language *core.Language
@@ -160,7 +178,7 @@ func lowerTree(file string, tree *cst.SyntaxTree, of func(clause.Syntax) (clause
 		InitDrawn: core.DrawnAt(file, src.StartEdge.Line),
 		Language:  language,
 
-		PostMode: core.PostMode(src.PostMode),
+		PostMode: mode,
 	}
 	for _, s := range csdf.SortedStates(src.States) {
 		d.States = append(d.States, string(s.ID))
@@ -214,6 +232,11 @@ func lowerTree(file string, tree *cst.SyntaxTree, of func(clause.Syntax) (clause
 	}
 	for _, e := range src.EndEdges {
 		d.Ends = append(d.Ends, core.End{Src: string(e.Src), Drawn: core.DrawnAt(file, e.Line)})
+	}
+	if mode == core.PostModeNextStateFunc {
+		if err := Elaborate(d); err != nil {
+			return nil, err
+		}
 	}
 	d.Observes = observationOf(src.Observes)
 	if d.Families, err = familiesOf(src.Families, d.Types); err != nil {

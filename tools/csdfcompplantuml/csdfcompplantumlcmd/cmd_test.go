@@ -21,6 +21,7 @@ state "(s2, s2)" as s2_s2
 s0_s0 --> s1_s0 : in
 s1_s0 --> s2_s1 : tau
 s2_s1 --> s2_s2 : out
+' CSDF-POST-MODE predicate
 @enduml
 `
 

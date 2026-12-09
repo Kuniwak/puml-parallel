@@ -31,7 +31,7 @@ func TestValidateArgsAsFileInputs(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			// Arrange
 			spy := cli.SpyProcInout()
-			spy.Stdin = strings.NewReader("@startuml\n@enduml\n")
+			spy.Stdin = strings.NewReader("@startuml\n' CSDF-POST-MODE predicate\n@enduml\n")
 
 			// Act
 			inputs, err := ValidateArgsAsFileInputs(testCase.Args, spy.New(t.Context()))
@@ -131,7 +131,7 @@ func TestReadFileOrStdin(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			// Arrange
 			spy := cli.SpyProcInout()
-			spy.Stdin = strings.NewReader("@startuml\n@enduml\n")
+			spy.Stdin = strings.NewReader("@startuml\n' CSDF-POST-MODE predicate\n@enduml\n")
 
 			// Act
 			bs, err := ReadFileOrStdin(testCase.Path, spy.New(t.Context()))

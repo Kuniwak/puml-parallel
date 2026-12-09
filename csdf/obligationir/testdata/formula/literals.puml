@@ -6,4 +6,5 @@ a : n ; n
 a : r ; r
 [*] --> a : @eq(n', 0) ∧ @eq(r', {"名前": "a\"b", "xs": [1.5, true, -3]})
 a --> a : tau ; @ne(n, 1.0) ∧ @ne(r, [0.1, 5e-324, -2.5e300, "", false, {}]) ; @eq(n', -12345678901234567890) ∧ @eq(r', r)
+' CSDF-POST-MODE predicate
 @enduml

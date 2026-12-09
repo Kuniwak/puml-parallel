@@ -58,4 +58,5 @@ note as channels
   channel toolsListRes : ToolSet
   channel userInput
 end note
+' CSDF-POST-MODE predicate
 @enduml

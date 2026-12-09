@@ -11,4 +11,5 @@ state "closed" as ticketClosed
 ticketNone --> ticketFiled : FILE ; ; $tries' == 0
 ticketFiled --> ticketFiled : RETRY ; $tries == 0 ; $tries' == 1
 ticketFiled --> ticketClosed : CLOSE
+' CSDF-POST-MODE predicate
 @enduml

@@ -1,0 +1,65 @@
+package model
+
+import (
+	"fmt"
+	"maps"
+	"slices"
+	"strings"
+
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
+)
+
+// GoNames is a Go expression of the slice ss, nil of nil: how generated
+// code writes names as code (value.GoStrings writes none as an empty
+// slice).
+func GoNames(ss []string) string {
+	if ss == nil {
+		return "nil"
+	}
+	return value.GoStrings(ss)
+}
+
+// GoTyped is a Go expression of ts, of this package imported as model,
+// nil of none.
+func GoTyped(ts []Typed) string {
+	if len(ts) == 0 {
+		return "nil"
+	}
+	parts := make([]string, len(ts))
+	for i, t := range ts {
+		parts[i] = fmt.Sprintf("{Name: %q, Type: %q}", t.Name, t.Type)
+	}
+	return "[]model.Typed{" + strings.Join(parts, ", ") + "}"
+}
+
+// GoFields is a Go expression of fs, of this package imported as model,
+// nil of none.
+func GoFields(fs []Field) string {
+	if len(fs) == 0 {
+		return "nil"
+	}
+	parts := make([]string, len(fs))
+	for i, f := range fs {
+		parts[i] = fmt.Sprintf("{Name: %q, Send: %t}", f.Name, f.Send)
+	}
+	return "[]model.Field{" + strings.Join(parts, ", ") + "}"
+}
+
+// GoEdge is a Go expression of e, of this package imported as model.
+func GoEdge(e Edge) string {
+	return fmt.Sprintf("model.Edge{Channel: %q, Fields: %s, SelfLoop: %t, ReadOrWritten: %s, Written: %s, Ghosts: %s}",
+		e.Channel, GoFields(e.Fields), e.SelfLoop, GoNames(e.ReadOrWritten), GoNames(e.Written), GoNames(e.Ghosts))
+}
+
+// GoRemoved is a Go expression of the variables each pass removed
+// (Labels.Removed), nil of nil.
+func GoRemoved(removed map[string][]string) string {
+	if removed == nil {
+		return "nil"
+	}
+	var parts []string
+	for _, pass := range slices.Sorted(maps.Keys(removed)) {
+		parts = append(parts, fmt.Sprintf("%q: %s", pass, GoNames(removed[pass])))
+	}
+	return "map[string][]string{" + strings.Join(parts, ", ") + "}"
+}

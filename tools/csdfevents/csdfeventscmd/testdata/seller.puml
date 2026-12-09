@@ -9,4 +9,5 @@ note as channels
   channel show : stock
   channel take : item
 end note
+' CSDF-POST-MODE predicate
 @enduml
