@@ -17,7 +17,7 @@ type Options struct {
 	Files  []string
 	// Glue names the glue the composition reads and writes constructs
 	// through.
-	Glue gluelaunch.RenderingGlue
+	Glue gluelaunch.GivenGlues
 	// Args is the raw command line, kept to record the command that generated
 	// the composed diagram.
 	Args []string

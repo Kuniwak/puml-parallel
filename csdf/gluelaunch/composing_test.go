@@ -34,7 +34,7 @@ func TestComposingWritesTheLanguageTheOperandsRecordThroughItsGlue(t *testing.T)
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			composing, closeGlue, err := gluelaunch.Composing(gluelaunch.RenderingGlue{Glues: gluelaunch.GivenGlues{Evaluators: tt.evaluators}}, noEnv, io.Discard)
+			composing, closeGlue, err := gluelaunch.Composing(gluelaunch.GivenGlues{Evaluators: tt.evaluators}, noEnv, io.Discard)
 			if err != nil {
 				t.Fatal(err)
 			}

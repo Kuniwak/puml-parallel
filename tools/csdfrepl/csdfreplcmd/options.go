@@ -20,7 +20,7 @@ type Options struct {
 	Replay  string
 	Finding int
 	// Glue names the glue lifting the markers of a language other than go.
-	Glue gluelaunch.RenderingGlue
+	Glue gluelaunch.GivenGlues
 	// Checker is what csdfirbmc reads to let the value prompt suggest values.
 	Checker bmc.Checker
 }

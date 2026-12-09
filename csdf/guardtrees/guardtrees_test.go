@@ -54,11 +54,11 @@ func TestTreesTakesAConjunctThatIsNoAtomAsOneLeafAndWarnsOfIt(t *testing.T) {
 
 func TestTreesFromGlueRefusesAGlueItCannotAsk(t *testing.T) {
 	testCases := map[string]struct {
-		Glue             gluelaunch.RenderingGlue
+		Glue             gluelaunch.GivenGlues
 		WantNoBoundaries bool
 	}{
 		"a glue command that does not start": {
-			Glue: gluelaunch.RenderingGlue{Glues: gluelaunch.GivenGlues{Evaluators: map[string]string{"python": "/nonexistent/glue"}}},
+			Glue: gluelaunch.GivenGlues{Evaluators: map[string]string{"python": "/nonexistent/glue"}},
 		},
 	}
 	for name, tc := range testCases {

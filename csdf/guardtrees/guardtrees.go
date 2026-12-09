@@ -25,7 +25,7 @@ func (e *NoBoundariesError) Error() string {
 // TreesFromGlue are Trees as the glue of d's language among those g names
 // answers them (gluelaunch.ClientOf), given env and stderr, and closed after. A glue that does not start,
 // are an error.
-func TreesFromGlue(g gluelaunch.RenderingGlue, env func(string) string, stderr io.Writer, d *core.Diagram) ([][]guardtree.Tree, []string, error) {
+func TreesFromGlue(g gluelaunch.GivenGlues, env func(string) string, stderr io.Writer, d *core.Diagram) ([][]guardtree.Tree, []string, error) {
 	language := ""
 	if d.Language != nil {
 		language = d.Language.Name

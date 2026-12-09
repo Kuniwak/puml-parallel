@@ -62,17 +62,6 @@ func StartGlue(g GlueCommand, env func(string) string, stderr io.Writer) (*glue.
 	return c, nil
 }
 
-// RenderingGlue names the glues a tool reading and writing constructs
-// through one glue chooses from (docs/NO_BUILTIN_SYNTAX.md): the glue of
-// the language the diagram records among Glues, else its default
-// (LanguageGlues).
-type RenderingGlue struct {
-	Glues GivenGlues
-}
-
-// Given says whether r names a glue.
-func (r RenderingGlue) Given() bool { return r.Glues.Given() }
-
 // Rewrite is source rewritten through the rendering of the glue of the
 // language it records, each representation of a diagram declaring them
 // through that of the language it records (rewrite.RewriteThrough), or,
@@ -81,16 +70,16 @@ func (r RenderingGlue) Given() bool { return r.Glues.Given() }
 // no language, one that does not start or provides no rendering, and a
 // diagram it cannot rewrite are a *rendering.Error. given is the post mode
 // an option gives, nil for none (rewrite.RewriteThrough).
-func Rewrite(r RenderingGlue, env func(string) string, stderr io.Writer, input io.Reader, given *core.PostMode) (string, error) {
+func Rewrite(r GivenGlues, env func(string) string, stderr io.Writer, input io.Reader, given *core.PostMode) (string, error) {
 	raw, err := io.ReadAll(input)
 	if err != nil {
 		return "", fmt.Errorf("gluelaunch.Rewrite: %w", err)
 	}
 	source := string(raw)
-	glues := NewLanguageGlues(r.Glues, env, stderr)
+	glues := NewLanguageGlues(r, env, stderr)
 	defer glues.Close()
 	return rewrite.RewriteThrough(strings.NewReader(source), func(language string) (rendering.Glue, []string, error) {
-		g, err := renderingOf(glues, r.Glues, language)
+		g, err := renderingOf(glues, r, language)
 		if err != nil {
 			return nil, nil, &rendering.Error{Err: err}
 		}
@@ -125,11 +114,11 @@ func clientOf(glues *LanguageGlues, given GivenGlues, language string) (*glue.Cl
 	return glues.Of(one)
 }
 
-// ClientOf is the glue of language among those r names, or, language "", the one glue given (RenderingGlue), started as
+// ClientOf is the glue of language among those r names, or, language "", the one glue given (GivenGlues), started as
 // LanguageGlues starts it; close ends it.
-func ClientOf(r RenderingGlue, language string, env func(string) string, stderr io.Writer) (c *glue.Client, close func() error, err error) {
-	glues := NewLanguageGlues(r.Glues, env, stderr)
-	c, err = clientOf(glues, r.Glues, language)
+func ClientOf(r GivenGlues, language string, env func(string) string, stderr io.Writer) (c *glue.Client, close func() error, err error) {
+	glues := NewLanguageGlues(r, env, stderr)
+	c, err = clientOf(glues, r, language)
 	if err != nil {
 		return nil, nil, errors.Join(err, glues.Close())
 	}
@@ -137,17 +126,17 @@ func ClientOf(r RenderingGlue, language string, env func(string) string, stderr 
 }
 
 // Composing is how a tool composes through the glue of the language its
-// operands record, among those r names (RenderingGlue), each started when
+// operands record, among those r names (GivenGlues), each started when
 // first needed; close ends them. Operands recording no language are
 // composed through the one glue given.
-func Composing(r RenderingGlue, env func(string) string, stderr io.Writer) (c rendering.Composing, close func() error, err error) {
-	glues := NewLanguageGlues(r.Glues, env, stderr)
+func Composing(r GivenGlues, env func(string) string, stderr io.Writer) (c rendering.Composing, close func() error, err error) {
+	glues := NewLanguageGlues(r, env, stderr)
 	composingOf := func(l *core.Language) (rendering.Composing, error) {
 		name := ""
 		if l != nil {
 			name = l.Name
 		}
-		g, err := renderingOf(glues, r.Glues, name)
+		g, err := renderingOf(glues, r, name)
 		if err != nil {
 			return rendering.Composing{}, &rendering.Error{Err: err}
 		}
@@ -200,7 +189,7 @@ func SoleClientOf(given GivenGlues, recorded *core.Language, env func(string) st
 	if err := given.covers(language); err != nil {
 		return nil, nil, err
 	}
-	c, close, err = ClientOf(RenderingGlue{Glues: given}, language, env, stderr)
+	c, close, err = ClientOf(given, language, env, stderr)
 	if err != nil {
 		return nil, nil, err
 	}

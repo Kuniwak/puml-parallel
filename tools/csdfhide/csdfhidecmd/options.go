@@ -17,7 +17,7 @@ type Options struct {
 	Channels []string
 	Input    toolinput.FileInput
 	// Glue names the glue the hiding reads and writes constructs through.
-	Glue gluelaunch.RenderingGlue
+	Glue gluelaunch.GivenGlues
 }
 
 // CommonOptions returns the parsed common options.

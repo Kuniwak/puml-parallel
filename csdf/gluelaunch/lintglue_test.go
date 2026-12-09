@@ -23,7 +23,7 @@ func TestLintRulesOfALanguageWhoseGlueIsNotFound(t *testing.T) {
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			rules := gluelaunch.NewLintRules(gluelaunch.RenderingGlue{}, func(string) string { return "" }, io.Discard, func(error) {})
+			rules := gluelaunch.NewLintRules(gluelaunch.GivenGlues{}, func(string) string { return "" }, io.Discard, func(error) {})
 
 			// Execute
 			got, err := rules.Of(tc.recorded)

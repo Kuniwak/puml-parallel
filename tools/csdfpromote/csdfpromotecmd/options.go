@@ -57,7 +57,7 @@ type Options struct {
 	Bytes []byte
 	// Glue names the glue the expansion reads and writes constructs
 	// through.
-	Glue gluelaunch.RenderingGlue
+	Glue gluelaunch.GivenGlues
 }
 
 // CommonOptions returns the parsed common options.

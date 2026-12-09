@@ -25,7 +25,7 @@ type Options struct {
 	// Glue are the glues named: the one -rewrite spells markers through,
 	// and those every atom is asked about (rule atom-not-in-language),
 	// each file's language not named taking its default glue.
-	Glue gluelaunch.RenderingGlue
+	Glue gluelaunch.GivenGlues
 	// PostMode is the post mode -post-mode gives every representation of
 	// every input, nil for none: a diagram recording none is read in it, and
 	// one recording another is refused (core.ResolvePostMode).

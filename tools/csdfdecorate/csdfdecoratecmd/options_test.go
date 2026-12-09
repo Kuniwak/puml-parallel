@@ -12,17 +12,17 @@ import (
 func TestNewParseOptionsFuncTakesTheGlue(t *testing.T) {
 	type testCase struct {
 		Args []string
-		Want gluelaunch.RenderingGlue
+		Want gluelaunch.GivenGlues
 	}
 
 	testCases := map[string]testCase{
 		"no glue": {
 			Args: []string{"-"},
-			Want: gluelaunch.RenderingGlue{},
+			Want: gluelaunch.GivenGlues{},
 		},
 		"-evaluator-module with -python": {
 			Args: []string{"-evaluator-module", "csdfbmc.python_glue", "-python", "python3", "-"},
-			Want: gluelaunch.RenderingGlue{Glues: gluelaunch.GivenGlues{EvaluatorModule: "csdfbmc.python_glue", Python: "python3"}},
+			Want: gluelaunch.GivenGlues{EvaluatorModule: "csdfbmc.python_glue", Python: "python3"},
 		},
 	}
 

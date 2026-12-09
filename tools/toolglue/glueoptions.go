@@ -27,18 +27,18 @@ func DeclareGlueOptions(flags *flag.FlagSet, raw *GlueRawOptions) {
 
 // ValidateGlueOptions are the glue raw names: an interpreter only for a
 // module.
-func ValidateGlueOptions(raw *GlueRawOptions) (gluelaunch.RenderingGlue, error) {
+func ValidateGlueOptions(raw *GlueRawOptions) (gluelaunch.GivenGlues, error) {
 	switch {
 	case raw.Glues.Python != "" && raw.Glues.EvaluatorModule == "":
-		return gluelaunch.RenderingGlue{}, errors.New("-python names the interpreter of -evaluator-module, which is not given")
+		return gluelaunch.GivenGlues{}, errors.New("-python names the interpreter of -evaluator-module, which is not given")
 	}
-	return gluelaunch.RenderingGlue{Glues: raw.Glues}, nil
+	return raw.Glues, nil
 }
 
 // WithComposing runs compose with how a tool composes through the glue g
 // names (gluelaunch.Composing), and ends the glue after it; a glue that does
 // not start, and a *rendering.Error, end the tool with exit 2.
-func WithComposing(g gluelaunch.RenderingGlue, inout *cli.ProcInout, compose func(rendering.Composing) error) error {
+func WithComposing(g gluelaunch.GivenGlues, inout *cli.ProcInout, compose func(rendering.Composing) error) error {
 	composing, closeGlue, err := gluelaunch.Composing(g, inout.Env, inout.Stderr)
 	if err != nil {
 		return &tools.ExitStatusError{Status: 2, Message: tools.UserFacingError(err, false)}
