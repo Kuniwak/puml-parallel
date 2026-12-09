@@ -38,10 +38,7 @@
 package gomarkers
 
 import (
-	"bytes"
-	"encoding/json"
 	"fmt"
-	"reflect"
 	"regexp"
 	"slices"
 	"strconv"
@@ -177,40 +174,6 @@ func (c Construct) bindingsAt() (int, bool) {
 		return 0, false
 	}
 	return n - 1, true
-}
-
-// Form is a FORM of the protocol (docs/NO_BUILTIN_SYNTAX.md, Requests), as
-// encoding/json decodes it with UseNumber: an object of one key. Lift
-// gives the indices of arguments as int, a literal's numbers as
-// json.Number, an atom as {"text": []string, "holes": []int, "primed":
-// []bool}; Render reads those and what encoding/json decodes too.
-type Form = map[string]any
-
-// Equal says whether the forms a and b are one: equal as JSON.
-func Equal(a, b any) bool {
-	na, err := normal(a)
-	if err != nil {
-		return false
-	}
-	nb, err := normal(b)
-	if err != nil {
-		return false
-	}
-	return reflect.DeepEqual(na, nb)
-}
-
-func normal(x any) (any, error) {
-	data, err := json.Marshal(x)
-	if err != nil {
-		return nil, err
-	}
-	d := json.NewDecoder(bytes.NewReader(data))
-	d.UseNumber()
-	var out any
-	if err := d.Decode(&out); err != nil {
-		return nil, err
-	}
-	return out, nil
 }
 
 // holeName is the name _N of a hole.

@@ -4,6 +4,7 @@ import (
 	"math"
 	"math/big"
 
+	"github.com/Kuniwak/puml-parallel/v14/csdf/forms"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/internal/pyunicode"
 )
 
@@ -137,9 +138,9 @@ func ParseInt(s string) (*big.Int, error) {
 
 // OnlyKey is the key and the value of form, an object of one key, as the
 // glues read a form or a term; another value is a ValueError.
-func OnlyKey(form any) (string, any, error) {
+func OnlyKey(form any) (forms.Key, any, error) {
 	if o, ok := form.(*Object); ok && len(o.Keys) == 1 {
-		return o.Keys[0], o.Vals[0], nil
+		return forms.Key(o.Keys[0]), o.Vals[0], nil
 	}
 	return "", nil, ValueError("a form or a term is an object of one key, not %s", Repr(form))
 }

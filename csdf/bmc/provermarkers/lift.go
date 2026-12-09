@@ -8,6 +8,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"github.com/Kuniwak/puml-parallel/v14/csdf/forms"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/internal/pyunicode"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/internal/pyvalue"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir/isabelle"
@@ -456,7 +457,7 @@ func (l *lifter) expr(a, b int) (any, error) {
 		}
 		out = append(out, f)
 	}
-	return pyvalue.Obj("and", out), nil
+	return pyvalue.Obj(string(forms.And), out), nil
 }
 
 func (l *lifter) operand(a, b int) (any, error) {
@@ -479,9 +480,9 @@ func (l *lifter) operand(a, b int) (any, error) {
 		if slices.ContainsFunc(inner, func(s span) bool { return l.startsMarker(s.a) }) {
 			return l.expr(a+1, b-1)
 		}
-		return pyvalue.Obj("atom", l.atom(a+1, b-1)), nil
+		return pyvalue.Obj(string(forms.Atom), l.atom(a+1, b-1)), nil
 	}
-	return pyvalue.Obj("atom", l.atom(a, b)), nil
+	return pyvalue.Obj(string(forms.Atom), l.atom(a, b)), nil
 }
 
 // enclosed says whether the parenthesis at a closes at b - 1.
@@ -672,7 +673,7 @@ func (l *lifter) arg(shape string, a, b int) (any, error) {
 	switch shape {
 	case shapeTerm:
 		if b-a == 1 && l.t[a].kind == kindHole {
-			return pyvalue.Obj("arg", l.t[a].hole), nil
+			return pyvalue.Obj(string(forms.Arg), l.t[a].hole), nil
 		}
 		enclosed, err := l.enclosed(a, b)
 		if err != nil {
@@ -689,9 +690,9 @@ func (l *lifter) arg(shape string, a, b int) (any, error) {
 			return nil, err
 		}
 		if ok {
-			return pyvalue.Obj("value", v), nil
+			return pyvalue.Obj(string(forms.Value), v), nil
 		}
-		return pyvalue.Obj("term", l.atom(a+1, b-1)), nil
+		return pyvalue.Obj(string(forms.Term), l.atom(a+1, b-1)), nil
 	case shapeString:
 		v := &values{m: l.m, t: l.t[a:b]}
 		s, err := v.string()

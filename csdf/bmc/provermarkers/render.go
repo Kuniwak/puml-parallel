@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/forms"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/internal/pyvalue"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir/isabelle"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir/lean"
@@ -68,19 +69,19 @@ func (m *Markers) top(form any) (seq, error) {
 		return nil, err
 	}
 	switch name {
-	case "and":
+	case forms.And:
 		return m.conjunction(x)
-	case "atom":
+	case forms.Atom:
 		return flatten(x)
 	}
-	if c, ok := m.byName[name]; ok && c.Term {
+	if c, ok := m.byName[string(name)]; ok && c.Term {
 		return nil, pyvalue.ValueError("the construct %s is a TERM, which does not stand as a conjunct", name)
 	}
-	return m.construct(name, x)
+	return m.construct(string(name), x)
 }
 
-func (m *Markers) conjunction(forms any) (seq, error) {
-	fs, err := pyvalue.ArgList(forms)
+func (m *Markers) conjunction(conjuncts any) (seq, error) {
+	fs, err := pyvalue.ArgList(conjuncts)
 	if err != nil {
 		return nil, err
 	}
@@ -97,7 +98,7 @@ func (m *Markers) conjunction(forms any) (seq, error) {
 		if err != nil {
 			return nil, err
 		}
-		if name == "and" || name == "atom" {
+		if name == forms.And || name == forms.Atom {
 			s = slices.Concat(chars("("), s, chars(")"))
 		}
 		out = append(out, s...)
@@ -160,25 +161,25 @@ func (m *Markers) arg(shape string, a any) (seq, error) {
 			return nil, err
 		}
 		switch kind {
-		case "arg":
+		case forms.Arg:
 			i, err := index(x)
 			if err != nil {
 				return nil, err
 			}
 			return seq{holeOf(i)}, nil
-		case "value":
+		case forms.Value:
 			l, err := m.literal(x)
 			if err != nil {
 				return nil, err
 			}
 			return chars("(" + l + ")"), nil
-		case "index", "field":
-			s, err := m.construct(kind, x)
+		case forms.Index, forms.Field:
+			s, err := m.construct(string(kind), x)
 			if err != nil {
 				return nil, err
 			}
 			return slices.Concat(chars("("), s, chars(")")), nil
-		case "term":
+		case forms.Term:
 			s, err := flatten(x)
 			if err != nil {
 				return nil, err
