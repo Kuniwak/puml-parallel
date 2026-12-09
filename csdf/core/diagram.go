@@ -921,19 +921,7 @@ func UnnamedAfter(post clause.And, vars []string) []string {
 // given, nil for none, resolved by the rule of every directive
 // (ResolveDirective): next-state-func when neither gives one.
 func ResolvePostMode(recorded string, given *PostMode) (PostMode, error) {
-	var fromDiagram, fromCLI *string
-	if recorded != "" {
-		fromDiagram = &recorded
-	}
-	if given != nil {
-		name := given.String()
-		fromCLI = &name
-	}
-	name, err := ResolveDirective("CSDF-POST-MODE", "-post-mode", fromDiagram, fromCLI, PostModeNextStateFunc.String())
-	if err != nil {
-		return 0, err
-	}
-	return ParsePostMode(name)
+	return resolvePostMode(recorded, given, PostModeNextStateFunc)
 }
 
 // RewritePostMode is the post mode a rewrite records in a diagram
@@ -944,6 +932,12 @@ func ResolvePostMode(recorded string, given *PostMode) (PostMode, error) {
 // (docs/DIRECTIVES.md). It differs from ResolvePostMode, which reads such
 // a diagram in next-state-func.
 func RewritePostMode(recorded string, given *PostMode) (PostMode, error) {
+	return resolvePostMode(recorded, given, PostModePredicate)
+}
+
+// resolvePostMode is the post mode recorded and given resolve to by
+// ResolveDirective, def when neither gives one.
+func resolvePostMode(recorded string, given *PostMode, def PostMode) (PostMode, error) {
 	var fromDiagram, fromCLI *string
 	if recorded != "" {
 		fromDiagram = &recorded
@@ -952,7 +946,7 @@ func RewritePostMode(recorded string, given *PostMode) (PostMode, error) {
 		name := given.String()
 		fromCLI = &name
 	}
-	name, err := ResolveDirective("CSDF-POST-MODE", "-post-mode", fromDiagram, fromCLI, PostModePredicate.String())
+	name, err := ResolveDirective("CSDF-POST-MODE", "-post-mode", fromDiagram, fromCLI, def.String())
 	if err != nil {
 		return 0, err
 	}
