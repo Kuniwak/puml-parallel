@@ -8,9 +8,9 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/composition"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/cst"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/gomarkers"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/rendering"
 )
@@ -43,22 +43,6 @@ state "稼働中" as running {
 @enduml
 `
 
-// expandedNext is the expansion of global, its !include S.puml reading
-// local.
-func expandedNext(t *testing.T, global, local string) (*core.Diagram, error) {
-	t.Helper()
-	parsed, err := csdf.Parse("test.puml", strings.NewReader(global))
-	if err != nil {
-		t.Fatal(err)
-	}
-	tree, err := coreio.ResolveIncludes(parsed, files(map[string]string{"S.puml": local}))
-	if err != nil {
-		t.Fatal(err)
-	}
-	d, _, err := coreio.ExpandTree("test.puml", tree, coreio.NoLift, nil)
-	return d, err
-}
-
 // postOf is the post of the edge of d on channel.
 func postOf(t *testing.T, d *core.Diagram, channel string) clause.And {
 	t.Helper()
@@ -73,7 +57,7 @@ func postOf(t *testing.T, d *core.Diagram, channel string) clause.And {
 
 func TestExpandTreeOfNextStateFunctionsIsInThatPostMode(t *testing.T) {
 	// Execute
-	d, err := expandedNext(t, stocks, stock)
+	d, _, err := coreio.ReadExpandedBytes("test.puml", strings.NewReader(stocks), coreio.SourcesIncluder(map[string]string{"S.puml": stock}), coreio.NoLift)
 
 	// Assert
 	if err != nil {
@@ -158,7 +142,7 @@ func TestExpandTreePromotesEachNextStateFunctionIntoOneTerm(t *testing.T) {
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			d, err := expandedNext(t, tc.global, tc.local)
+			d, _, err := coreio.ReadExpandedBytes("test.puml", strings.NewReader(tc.global), coreio.SourcesIncluder(map[string]string{"S.puml": tc.local}), coreio.NoLift)
 
 			// Assert
 			if err != nil {
@@ -199,7 +183,7 @@ func TestExpandTreeRefusesWhatNoNextStateFunctionGives(t *testing.T) {
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			_, err := expandedNext(t, tc.global, stock)
+			_, _, err := coreio.ReadExpandedBytes("test.puml", strings.NewReader(tc.global), coreio.SourcesIncluder(map[string]string{"S.puml": stock}), coreio.NoLift)
 
 			// Assert
 			if err == nil || !strings.Contains(err.Error(), tc.want) {
@@ -245,15 +229,17 @@ running --> running : TICK ; ; Tick($c)
 @enduml
 `
 
-// writtenThroughGo is d written as the Go glue marks it and parsed back,
-// and the text written.
-func writtenThroughGo(t *testing.T, d *core.Diagram) (*cst.SyntaxTree, string) {
-	t.Helper()
-	marked, err := rendering.Mark(d, gomarkers.Glue{})
+// The expansion of next-state functions, written through a glue, reads
+// back as it was: each term its marker with its local states, the apply it
+// wraps rebuilt from the family's block and the event
+// (docs/NEXT_STATE_FUNCTIONS.md, Promotion).
+func TestWrittenExpansionOfNextStateFunctionsReadsBackAsItWas(t *testing.T) {
+	// Setup
+	d, _, err := coreio.ReadExpandedBytes("test.puml", strings.NewReader(goStocks), coreio.SourcesIncluder(map[string]string{"S.puml": postedStock}), coreio.NoLift)
 	if err != nil {
 		t.Fatal(err)
 	}
-	text, err := coreio.Write(marked)
+	text, err := composition.Expansion{Read: d}.PUML(rendering.ComposingWith(gomarkers.Glue{}))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -261,20 +247,6 @@ func writtenThroughGo(t *testing.T, d *core.Diagram) (*cst.SyntaxTree, string) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return tree, text
-}
-
-// The expansion of next-state functions, written through a glue, reads
-// back as it was: each term its marker with its local states, the apply it
-// wraps rebuilt from the family's block and the event
-// (docs/NEXT_STATE_FUNCTIONS.md, Promotion).
-func TestWrittenExpansionOfNextStateFunctionsReadsBackAsItWas(t *testing.T) {
-	// Setup
-	d, err := expandedNext(t, goStocks, postedStock)
-	if err != nil {
-		t.Fatal(err)
-	}
-	tree, text := writtenThroughGo(t, d)
 
 	// Execute
 	got, err := coreio.LowerAccepting("test.puml", tree, rendering.LiftWith(gomarkers.Glue{}), core.AllPostModes)
