@@ -22,6 +22,12 @@ func TestWriteTraceIsReadBackAsTheSameTrace(t *testing.T) {
 			trace: tracechk.Trace{Events: []string{"a", "b"}, Refusals: []tracechk.Refusal{
 				{After: 0, Events: []string{"c"}}, {After: 1, Events: []string{"c", "d"}}, {After: 1, Events: []string{"e"}}}},
 			want: versionRow + "event\trefuse\n\tc\na\tc d\n\te\nb\t\n"},
+		"guards, a step of no guard written -": {
+			trace: tracechk.Trace{Events: []string{"a", "b"}, Guards: [][]tracechk.GuardStep{{{{true, false}, {true}}, {}}, nil}},
+			want:  versionRow + "event\tguard\na\tTF,T -\nb\t\n"},
+		"guards and refusals": {
+			trace: tracechk.Trace{Events: []string{"a"}, Refusals: []tracechk.Refusal{{After: 0, Events: []string{"c"}}}, Guards: [][]tracechk.GuardStep{{{{false}}}}},
+			want:  versionRow + "event\trefuse\tguard\n\tc\t\na\t\tF\n"},
 	}
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {

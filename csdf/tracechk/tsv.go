@@ -31,6 +31,11 @@ const TSVHeader = "event"
 // TSV may lack it.
 const RefuseHeader = "refuse"
 
+// GuardHeader is the column of a trace TSV that gives the values of the
+// guards of the steps up to each event (Trace.Guards); a trace TSV may lack
+// it.
+const GuardHeader = "guard"
+
 // ReadError says which trace could not be read. Its own message is the one to
 // show: unwrapping to the deepest error would drop the name.
 type ReadError struct {
@@ -54,13 +59,15 @@ func ReadTrace(name string, r io.Reader) (Trace, error) {
 }
 
 // ReadTSV reads a trace: a TSV whose first row is Kind and Version, and
-// whose header, the next row, is the column "event" and, in either order,
-// the column "refuse", if any. It is read as CSV with a tab
+// whose header, the next row, is the column "event" and, in any order,
+// the columns "refuse" and "guard", if any. It is read as CSV with a tab
 // delimiter, as ReadSingleColumnTSV reads a TSV, blank lines skipped. Each
 // other row is one event, then the events, separated by single spaces, the
 // diagram refuses after the trace up to that event (Refusal). A row whose
 // event is empty states a refusal without a new event, so its refuse may not
-// be empty; that is how a refusal before the first event is written. ✓
+// be empty; that is how a refusal before the first event is written. A
+// guard cell gives the steps up to its row's event (readGuard), empty for
+// none; a row of no event has none. ✓
 // (lts.Tick) is termination: it may be refused, and may be an event only
 // as the last; [*] is refused for it. The trace it returns has no name.
 func ReadTSV(r io.Reader) (Trace, error) {
@@ -88,12 +95,15 @@ func readTSV(r io.Reader) (Trace, error) {
 	if len(records) == 0 {
 		return Trace{}, headerError("nothing")
 	}
-	eventCol, refuseCol, err := traceColumns(records[0])
+	eventCol, refuseCol, guardCol, err := traceColumns(records[0])
 	if err != nil {
 		return Trace{}, err
 	}
 
 	t := Trace{Events: []string{}}
+	if guardCol >= 0 {
+		t.Guards = [][]GuardStep{}
+	}
 	for i, record := range records[1:] {
 		row := i + 3
 		if len(record) != len(records[0]) {
@@ -116,6 +126,15 @@ func readTSV(r io.Reader) (Trace, error) {
 		}
 		if event == "" && refused == "" {
 			return Trace{}, fmt.Errorf("row %d: an empty %q needs a %q", row, TSVHeader, RefuseHeader)
+		}
+		if guardCol >= 0 {
+			steps, err := readGuard(event, record[guardCol])
+			if err != nil {
+				return Trace{}, fmt.Errorf("row %d: %w", row, err)
+			}
+			if event != "" {
+				t.Guards = append(t.Guards, steps)
+			}
 		}
 		if event != "" {
 			t.Events = append(t.Events, event)
@@ -146,10 +165,10 @@ func versionOf(records [][]string) error {
 	return fmt.Errorf("want the first row %q, a trace TSV of version %s, got %s: a trace of version 1 is written again with the row first", strings.Join(want, "\t"), Version, got)
 }
 
-// traceColumns finds the event and refuse columns of header; refuse is -1
-// when there is none.
-func traceColumns(header []string) (event, refuse int, err error) {
-	event, refuse = -1, -1
+// traceColumns finds the event, refuse and guard columns of header; refuse
+// and guard are -1 when there is none.
+func traceColumns(header []string) (event, refuse, guard int, err error) {
+	event, refuse, guard = -1, -1, -1
 	for i, h := range header {
 		var col *int
 		switch h {
@@ -157,23 +176,101 @@ func traceColumns(header []string) (event, refuse int, err error) {
 			col = &event
 		case RefuseHeader:
 			col = &refuse
+		case GuardHeader:
+			col = &guard
 		default:
-			return 0, 0, headerError(fmt.Sprintf("an unknown column %q", h))
+			return 0, 0, 0, headerError(fmt.Sprintf("an unknown column %q", h))
 		}
 		if *col >= 0 {
-			return 0, 0, headerError(fmt.Sprintf("%q twice", h))
+			return 0, 0, 0, headerError(fmt.Sprintf("%q twice", h))
 		}
 		*col = i
 	}
 	if event < 0 {
-		return 0, 0, headerError(fmt.Sprintf("no %q", TSVHeader))
+		return 0, 0, 0, headerError(fmt.Sprintf("no %q", TSVHeader))
 	}
-	return event, refuse, nil
+	return event, refuse, guard, nil
+}
+
+// Leaf truths as a guard cell writes them.
+const (
+	leafTrue   = 'T'
+	leafFalse  = 'F'
+	noConjunct = "-"
+)
+
+// readGuard reads the guard cell of a row whose event is event: steps
+// separated by single spaces, each its conjuncts separated by ",", each
+// conjunct a T or an F per leaf, and a step of no conjunct "-". An empty
+// cell is no values, nil; a row of no event has none.
+func readGuard(event, cell string) ([]GuardStep, error) {
+	if cell == "" {
+		return nil, nil
+	}
+	if event == "" {
+		return nil, fmt.Errorf("a %q of no event", GuardHeader)
+	}
+	var steps []GuardStep
+	for _, word := range strings.Split(cell, " ") {
+		step, err := readStep(word)
+		if err != nil {
+			return nil, fmt.Errorf("%q: %w", cell, err)
+		}
+		steps = append(steps, step)
+	}
+	return steps, nil
+}
+
+// readStep reads a step of a guard cell (readGuard).
+func readStep(word string) (GuardStep, error) {
+	if word == noConjunct {
+		return GuardStep{}, nil
+	}
+	step := GuardStep{}
+	for _, conj := range strings.Split(word, ",") {
+		if conj == "" {
+			return nil, fmt.Errorf("want steps separated by single spaces, each conjuncts separated by \",\", each a %c or an %c per leaf, or %q for none", leafTrue, leafFalse, noConjunct)
+		}
+		leaves := make([]bool, 0, len(conj))
+		for _, r := range conj {
+			if r != leafTrue && r != leafFalse {
+				return nil, fmt.Errorf("a leaf %q, neither %c nor %c", r, leafTrue, leafFalse)
+			}
+			leaves = append(leaves, r == leafTrue)
+		}
+		step = append(step, leaves)
+	}
+	return step, nil
+}
+
+// writeGuard is steps as readGuard reads them.
+func writeGuard(steps []GuardStep) string {
+	words := make([]string, len(steps))
+	for i, step := range steps {
+		if len(step) == 0 {
+			words[i] = noConjunct
+			continue
+		}
+		conjs := make([]string, len(step))
+		for j, leaves := range step {
+			var b strings.Builder
+			for _, v := range leaves {
+				if v {
+					b.WriteRune(leafTrue)
+				} else {
+					b.WriteRune(leafFalse)
+				}
+			}
+			conjs[j] = b.String()
+		}
+		words[i] = strings.Join(conjs, ",")
+	}
+	return strings.Join(words, " ")
 }
 
 // headerError says what a header row is wanted, and what was got instead.
 func headerError(got string) error {
-	return fmt.Errorf("want a header row %q, optionally with %q, got %s", TSVHeader, RefuseHeader, got)
+	return fmt.Errorf("want a header row %q, optionally with %q and %q, got %s", TSVHeader, RefuseHeader, GuardHeader, got)
 }
 
 // refusedEvents splits a refuse field at single spaces.

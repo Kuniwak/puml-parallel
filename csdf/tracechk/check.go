@@ -30,7 +30,17 @@ type Trace struct {
 	Name     string
 	Events   []string
 	Refusals []Refusal
+	// Guards are, per event, the steps a run took up to it, the τ steps
+	// before it and then its own (GuardStep); nil for an event of no values,
+	// and nil as a whole for a trace that gives none.
+	Guards [][]GuardStep
 }
+
+// GuardStep is the values of the guard of an edge a run took: per conjunct of
+// the guard in order, the value of each of its leaves in the order of
+// guardtree.LeafPaths. A step of an end edge, which has no guard, has no
+// conjunct.
+type GuardStep [][]bool
 
 // Refusal states that the diagram, after the first After events of a trace,
 // may refuse every one of Events, in the stable-failures sense: it may then

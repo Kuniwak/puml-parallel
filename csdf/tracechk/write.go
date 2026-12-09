@@ -8,10 +8,9 @@ import (
 )
 
 // WriteTrace writes t as ReadTSV reads it: the row of Kind and Version,
-// then the column "event", and
-// "refuse" when t states a refusal, a refusal after an event on its row
-// and every other one on a row of no event, written as CSV with a tab
-// delimiter.
+// then the column "event", "refuse" when t states a refusal and "guard"
+// when it gives guards, a refusal after an event on its row and every
+// other one on a row of no event, written as CSV with a tab delimiter.
 func WriteTrace(w io.Writer, t Trace) error {
 	cw := csv.NewWriter(w)
 	cw.Comma = '\t'
@@ -19,27 +18,34 @@ func WriteTrace(w io.Writer, t Trace) error {
 	for _, r := range t.Refusals {
 		refusals[r.After] = append(refusals[r.After], strings.Join(r.Events, " "))
 	}
-	records := [][]string{{Kind, Version}}
-	if len(t.Refusals) == 0 {
-		records = append(records, []string{TSVHeader})
-		for _, e := range t.Events {
-			records = append(records, []string{e})
+	refuse, guard := len(t.Refusals) > 0, t.Guards != nil
+	row := func(event, refused, guards string) []string {
+		r := []string{event}
+		if refuse {
+			r = append(r, refused)
 		}
-	} else {
-		records = append(records, []string{TSVHeader, RefuseHeader})
-		for _, r := range refusals[0] {
-			records = append(records, []string{"", r})
+		if guard {
+			r = append(r, guards)
 		}
-		for i, e := range t.Events {
-			rs := refusals[i+1]
-			first := ""
-			if len(rs) > 0 {
-				first, rs = rs[0], rs[1:]
-			}
-			records = append(records, []string{e, first})
-			for _, r := range rs {
-				records = append(records, []string{"", r})
-			}
+		return r
+	}
+	records := [][]string{{Kind, Version}, row(TSVHeader, RefuseHeader, GuardHeader)}
+	for _, r := range refusals[0] {
+		records = append(records, row("", r, ""))
+	}
+	for i, e := range t.Events {
+		rs := refusals[i+1]
+		first := ""
+		if len(rs) > 0 {
+			first, rs = rs[0], rs[1:]
+		}
+		guards := ""
+		if guard {
+			guards = writeGuard(t.Guards[i])
+		}
+		records = append(records, row(e, first, guards))
+		for _, r := range rs {
+			records = append(records, row("", r, ""))
 		}
 	}
 	if err := cw.WriteAll(records); err != nil {

@@ -63,6 +63,25 @@ func TestReadTSV(t *testing.T) {
 				Refusals: []tracechk.Refusal{{After: 1, Events: []string{"✓"}}},
 			},
 		},
+		"a guard column gives per event the leaves of the guard of each step up to it": {
+			Input: versionRow + "event\tguard\na\tTF,T -\n✓\t-\n",
+			Want: &tracechk.Trace{
+				Events: []string{"a", "✓"},
+				Guards: [][]tracechk.GuardStep{{{{true, false}, {true}}, {}}, {{}}},
+			},
+		},
+		"an empty guard cell gives no values of its event": {
+			Input: versionRow + "event\trefuse\tguard\na\t\t\n\tc\t\nb\t\tF\n",
+			Want: &tracechk.Trace{
+				Events:   []string{"a", "b"},
+				Refusals: []tracechk.Refusal{{After: 1, Events: []string{"c"}}},
+				Guards:   [][]tracechk.GuardStep{nil, {{{false}}}},
+			},
+		},
+		"a guard on a row of no event":                  {Input: versionRow + "event\trefuse\tguard\n\tc\tT\n"},
+		"a leaf neither T nor F":                        {Input: versionRow + "event\tguard\na\tTx\n"},
+		"a conjunct of no leaf":                         {Input: versionRow + "event\tguard\na\tT,\n"},
+		"two spaces between steps in guard":             {Input: versionRow + "event\tguard\na\tT  T\n"},
 		"✓ before another event":                        {Input: versionRow + "event\n✓\na\n"},
 		"[*] is not the spelling of termination":        {Input: versionRow + "event\n[*]\n"},
 		"[*] in refuse":                                 {Input: versionRow + "event\trefuse\na\t[*]\n"},
@@ -116,7 +135,7 @@ func TestReadTraceNamesTheTraceInItsError(t *testing.T) {
 	if !errors.As(err, &readErr) {
 		t.Fatalf("want a *ReadError, got %#v", err)
 	}
-	if want := "trace.tsv: want a header row \"event\", optionally with \"refuse\", got an unknown column \"no header\""; err.Error() != want {
+	if want := "trace.tsv: want a header row \"event\", optionally with \"refuse\" and \"guard\", got an unknown column \"no header\""; err.Error() != want {
 		t.Errorf("want %q, got %q", want, err.Error())
 	}
 }
@@ -178,19 +197,19 @@ func TestReadTSVNamesWhatIsWrongWithTheHeader(t *testing.T) {
 	}{
 		"an unknown column": {
 			Input: versionRow + "event\tfoo\n",
-			Want:  `tracechk.ReadTSV: want a header row "event", optionally with "refuse", got an unknown column "foo"`,
+			Want:  `tracechk.ReadTSV: want a header row "event", optionally with "refuse" and "guard", got an unknown column "foo"`,
 		},
 		"a repeated column": {
 			Input: versionRow + "event\trefuse\trefuse\n",
-			Want:  `tracechk.ReadTSV: want a header row "event", optionally with "refuse", got "refuse" twice`,
+			Want:  `tracechk.ReadTSV: want a header row "event", optionally with "refuse" and "guard", got "refuse" twice`,
 		},
 		"no event column": {
 			Input: versionRow + "refuse\n",
-			Want:  `tracechk.ReadTSV: want a header row "event", optionally with "refuse", got no "event"`,
+			Want:  `tracechk.ReadTSV: want a header row "event", optionally with "refuse" and "guard", got no "event"`,
 		},
 		"no header": {
 			Input: versionRow,
-			Want:  `tracechk.ReadTSV: want a header row "event", optionally with "refuse", got nothing`,
+			Want:  `tracechk.ReadTSV: want a header row "event", optionally with "refuse" and "guard", got nothing`,
 		},
 		"no version row": {
 			Input: "event\n",
