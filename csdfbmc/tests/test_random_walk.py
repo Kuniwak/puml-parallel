@@ -181,13 +181,14 @@ class RandomWalkOptionTest(unittest.TestCase):
     def test_the_functions_the_environment_decided_are_said_as_the_breadth_first_walk_says_them(self):
         from csdfbmc.tests.test_cli import DECLARED, UNKNOWN_GUARD, walk
         # Setup
+        # The counter has no last state; a few steps decide the environment.
         common = ("--evaluator-module", "csdfbmc.python_glue", "--env", "$_0 が 正=true", "--json")
-        _, out, _ = walk(self, *common, d=UNKNOWN_GUARD, checks=DECLARED)
+        _, out, _ = walk(self, *common, "--max-states", "3", d=UNKNOWN_GUARD, checks=DECLARED)
         expected = json.loads(out)["environment"]
         for jobs in ("1", "2"):
             with self.subTest(jobs=jobs):
                 # Execute
-                _, out, err = walk(self, *common, "--random-walk", "--walks", "2", "--jobs", jobs, d=UNKNOWN_GUARD, checks=DECLARED)
+                _, out, err = walk(self, *common, "--random-walk", "--walks", "2", "--max-depth", "3", "--jobs", jobs, d=UNKNOWN_GUARD, checks=DECLARED)
 
                 # Assert
                 self.assertEqual(expected, json.loads(out)["environment"], err)
