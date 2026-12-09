@@ -103,8 +103,8 @@ func TestEveryDiagramMarkedReadsBackAsTheSameDiagram(t *testing.T) {
 				t.Errorf("the language recorded is %v", got.Language)
 			}
 			got.Language = want.Language
-			if d := cmp.Diff(want, got); d != "" {
-				t.Errorf("(-builtins +markers lifted):\n%s", d)
+			if !reflect.DeepEqual(want, got) {
+				t.Errorf("(-builtins +markers lifted):\n%s", cmp.Diff(want, got))
 			}
 		})
 	}
