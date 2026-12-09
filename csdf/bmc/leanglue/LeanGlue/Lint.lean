@@ -26,11 +26,11 @@ def syntaxKinds : List SyntaxNodeKind :=
    ``Parser.Command.syntaxCat, ``Parser.Command.namespace, ``Parser.Command.section,
    ``Parser.Command.end, ``Parser.Command.open]
 
-/-- Whether cmd carries attributes, which may run code when they are added.
-The commands of syntaxKinds and macro and elab hold them as their second
-argument, if any. -/
+/-- Whether cmd carries attributes, which may run code when they are added:
+syntax, notation, the mixfixes, macro and elab hold them, if any, as their
+optional second argument. -/
 def attributed (cmd : Syntax) : Bool :=
-  cmd.getNumArgs > 1 && cmd[1].getKind == nullKind && !cmd[1].isNone
+  cmd.getNumArgs > 1 && cmd[1][0].isOfKind ``Parser.Term.attributes
 
 open Elab Command in
 /-- What lint elaborates of cmd, a command of DEFS: cmd itself when it is of

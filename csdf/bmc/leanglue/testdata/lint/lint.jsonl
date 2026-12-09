@@ -21,6 +21,7 @@
 {"op": "lint", "atom": {"text": ["♯", " ≈≈ ", ""], "holes": [0, 1], "primed": [false, false, false, false, false, false, false, false, false, false, false, false]}, "role": "guard"}
 {"op": "lint", "atom": {"text": ["⊠", ""], "holes": [0], "primed": [false, false, false, false, false, false, false, false, false, false, false, false]}, "role": "guard"}
 {"op": "lint", "atom": {"text": ["⊡", ""], "holes": [0], "primed": [false, false, false, false, false, false, false, false, false, false, false, false]}, "role": "guard"}
+{"op": "lint", "atom": {"text": ["♮ = ", ""], "holes": [0], "primed": [false, false, false, false, false, false, false, false, false, false, false, false]}, "role": "guard"}
 {"op": "lint", "atom": {"text": ["", " >"], "holes": [0], "primed": [false, false, false, false, false, false, false, false, false, false, false, false]}, "role": "guard"}
 {"op": "lint", "atom": {"text": ["(", " > 0"], "holes": [0], "primed": [false, false, false, false, false, false, false, false, false, false, false, false]}, "role": "guard"}
 {"op": "lint", "atom": {"text": ["", " > 0)"], "holes": [0], "primed": [false, false, false, false, false, false, false, false, false, false, false, false]}, "role": "guard"}

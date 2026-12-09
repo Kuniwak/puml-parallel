@@ -14,6 +14,12 @@ namespace Csdf
 scoped prefix:max "♯" => csdf_count
 end Csdf
 open Csdf
+-- Out of the scope it is declared in: atoms using it do not parse.
+section Scoped
+namespace Hidden
+scoped notation "♮" => 0
+end Hidden
+end Scoped
 open Nat in infix:50 " ≈≈ " => csdf_eq
 -- Not taken: an attribute may run code when added, and a parser defined by
 -- def is not defined, so atoms using these do not parse.
