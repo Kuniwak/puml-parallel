@@ -134,3 +134,23 @@ func EndLine(text string) (at int, newline string, err error) {
 	}
 	return at, newline, nil
 }
+
+// LineEnd is the byte offset in text of the end of its line line, before
+// the CR of a CRLF, and the newline the line ends with, "\r\n" for a CRLF
+// and "\n" otherwise: where a line is added after it so that no other line
+// moves. A line text does not hold is refused.
+func LineEnd(text string, line int) (at int, newline string, err error) {
+	start, err := Offset(text, cst.Pos{Line: line, Col: 1})
+	if err != nil {
+		return 0, "", err
+	}
+	at = len(text)
+	if i := strings.IndexByte(text[start:], '\n'); i >= 0 {
+		at = start + i
+	}
+	newline = "\n"
+	if at > start && text[at-1] == '\r' {
+		at, newline = at-1, "\r\n"
+	}
+	return at, newline, nil
+}

@@ -129,16 +129,11 @@ func lineBeforeEnd(source string, text string) (edit, error) {
 }
 
 // lineAfter is the edit adding text as a line after the line line of
-// source, ending it as that line ends.
+// source (csdf.LineEnd), ending it as that line ends.
 func lineAfter(source string, line int, text string) (edit, error) {
-	start, err := csdf.Offset(source, cst.Pos{Line: line, Col: 1})
+	end, newline, err := csdf.LineEnd(source, line)
 	if err != nil {
 		return edit{}, err
-	}
-	end := lineEnd(source, start)
-	newline := "\n"
-	if end > 0 && source[end-1] == '\r' {
-		end, newline = end-1, "\r\n"
 	}
 	return edit{start: end, end: end, text: newline + text}, nil
 }
