@@ -52,7 +52,8 @@ func checksDataModule(modulePath, file string, raw []byte, defs []sourceFile) (c
 		}
 		functions[name] = stub(f)
 	}
-	if _, err := d.Module(functions); err != nil {
+	m, err := d.Module(functions)
+	if err != nil {
 		return checksModule{}, fmt.Errorf("%s: %w", file, err)
 	}
 	src := dataModuleSource(modulePath, raw, d.Functions(), found)
@@ -62,7 +63,7 @@ func checksDataModule(modulePath, file string, raw []byte, defs []sourceFile) (c
 		env = append(env, k)
 	}
 	sort.Strings(env)
-	return checksModule{files: []genFile{gen}, environment: env, sources: []sourceFile{{path: gen.path, file: file, text: gen.content}}}, nil
+	return checksModule{files: []genFile{gen}, environment: env, sources: []sourceFile{{path: gen.path, file: file, text: gen.content}}, types: m.TypeLists()}, nil
 }
 
 // stub is a checks.Function of the shape of f, for Data.Module to check

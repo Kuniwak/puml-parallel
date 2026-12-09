@@ -7,9 +7,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"regexp"
 	"slices"
-	"strings"
 	"testing"
 
 	pumlparallel "github.com/Kuniwak/puml-parallel/v14"
@@ -197,31 +195,6 @@ func driven(t *testing.T, c testCase, module checks.Module, extra ...string) (in
 	return status, stdout.String(), stderr.String()
 }
 
-// childCase names, in a process of this test's binary run by alone, the
-// test it runs; empty in the process go test runs.
-const childCase = "CSDF_CONFORMANCE_CHILD"
-
-// alone runs the test t in a process of its own, as a process walks one
-// checks module (inprocess.ErrAnotherModule), and says whether this
-// process is that one, which runs t's body; the process go test runs
-// fails t as the other fails it.
-func alone(t *testing.T) bool {
-	t.Helper()
-	if os.Getenv(childCase) == t.Name() {
-		return true
-	}
-	parts := strings.Split(t.Name(), "/")
-	for i, p := range parts {
-		parts[i] = "^" + regexp.QuoteMeta(p) + "$"
-	}
-	cmd := exec.Command(os.Args[0], "-test.run="+strings.Join(parts, "/"), "-test.v")
-	cmd.Env = append(os.Environ(), childCase+"="+t.Name())
-	if out, err := cmd.CombinedOutput(); err != nil {
-		t.Errorf("%v\n%s", err, out)
-	}
-	return false
-}
-
 // runs are the runs of a model each case is checked by: plain, and with
 // jobs, the parts the visitor calls then asked from several goroutines at
 // once, which go test -race checks.
@@ -236,9 +209,6 @@ var runs = []struct {
 func TestTheGoDriverReportsWhatIsExpectedOfAModelOfConstructs(t *testing.T) {
 	for name, c := range ofConstructs(t) {
 		t.Run(name, func(t *testing.T) {
-			if !alone(t) {
-				return
-			}
 
 			for _, run := range runs {
 				// Execute
@@ -259,9 +229,6 @@ func TestTheGoDriverReportsWhatIsExpectedOfAModelOfConstructs(t *testing.T) {
 func TestTheGoDriverReportsAsTheWalkOfCsdfirbmcGoDoes(t *testing.T) {
 	for name, c := range ofConstructs(t) {
 		t.Run(name, func(t *testing.T) {
-			if !alone(t) {
-				return
-			}
 
 			// Setup: csdfirbmc go's walk, explore.Run, in this process.
 			var walked, stderr bytes.Buffer

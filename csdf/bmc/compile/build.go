@@ -17,6 +17,8 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/checks"
 )
 
 // Builder builds the executable of a diagram whose atoms are in the Go
@@ -261,7 +263,8 @@ func (b Builder) generated(in Inputs) ([]genFile, error) {
 	return b.assembled(b.Target, defs, module, atoms, inputs)
 }
 
-// assembled are the files of gen/ but go.mod: defs, module, the atoms
+// assembled are the files of gen/ but go.mod: defs, module, the types of
+// module (typesFiles), the atoms
 // but those its environment declares, with inputs, and main.go of target.
 func (b Builder) assembled(target Target, defs []sourceFile, module checksModule, atoms []Atom, inputs []Input) ([]genFile, error) {
 	atoms = slices.DeleteFunc(slices.Clone(atoms), func(a Atom) bool { return slices.Contains(module.environment, a.Function) })
@@ -269,7 +272,11 @@ func (b Builder) assembled(target Target, defs []sourceFile, module checksModule
 	if err != nil {
 		return nil, err
 	}
-	out := slices.Concat(generatedFrom(defs), []genFile{{path.Join("defs", AtomsFile), atomsSrc}}, module.files,
+	types, err := typesFiles(b.ModulePath, module.types)
+	if err != nil {
+		return nil, err
+	}
+	out := slices.Concat(generatedFrom(defs), []genFile{{path.Join("defs", AtomsFile), atomsSrc}}, types, module.files,
 		[]genFile{{path.Join("module", SourcesFile), []byte(sourcesSource(b.ModulePath, module.sources, defs))}})
 	return append(out, genFile{"main.go", []byte(fmt.Sprintf(target.Main, b.ModulePath))}), nil
 }
@@ -280,6 +287,7 @@ type checksModule struct {
 	files       []genFile
 	environment []string
 	sources     []sourceFile
+	types       map[string]checks.TypeList
 }
 
 // moduleOf is the checks module at at: the package module of a directory,
@@ -308,7 +316,11 @@ func (b Builder) moduleOf(at string, defs []sourceFile) (checksModule, error) {
 	if err != nil {
 		return checksModule{}, err
 	}
-	return checksModule{files: generatedFrom(files), environment: environment, sources: files}, nil
+	types, err := b.dumpedTypes(defs, files)
+	if err != nil {
+		return checksModule{}, err
+	}
+	return checksModule{files: generatedFrom(files), environment: environment, sources: files, types: types}, nil
 }
 
 // SourcesFile is the name of the file of the checks module's package that
