@@ -87,3 +87,18 @@ func TestWellFormedRefusesAPromoteNoPromotionCouldWrite(t *testing.T) {
 		})
 	}
 }
+
+// Key writes a next-state term, which Print refuses, in the tools'
+// notation, so that a tool orders every clause by one text.
+func TestKeyWritesANextStateTermPrintRefuses(t *testing.T) {
+	// Execute
+	got, err := Key(And{Conjuncts: []Formula{step()}})
+
+	// Assert
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := "@promote(Step($n, $job) | m, k, a, b)"; got != want {
+		t.Errorf("Key = %q, want %q", got, want)
+	}
+}

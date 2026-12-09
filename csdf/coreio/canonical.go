@@ -2,8 +2,6 @@ package coreio
 
 import (
 	"cmp"
-	"encoding/json"
-	"errors"
 	"fmt"
 	"slices"
 
@@ -26,11 +24,11 @@ func Canonical(d *core.Diagram) (*core.Diagram, error) {
 	}
 	edges := make([]keyed, len(d.Edges))
 	for i, e := range d.Edges {
-		guard, err := sortKey(e.Guard)
+		guard, err := clause.Key(e.Guard)
 		if err != nil {
 			return nil, fmt.Errorf("coreio.Canonical: %w", err)
 		}
-		post, err := sortKey(e.Post)
+		post, err := clause.Key(e.Post)
 		if err != nil {
 			return nil, fmt.Errorf("coreio.Canonical: %w", err)
 		}
@@ -103,19 +101,4 @@ func WriteCanonicalBytes(raw []byte) (string, error) {
 		return "", fmt.Errorf("coreio.WriteCanonicalBytes: %w", err)
 	}
 	return WriteCanonical(d)
-}
-
-// sortKey is f as it prints, or, holding a construct only a glue spells,
-// its JSON document (core.FormulaDocOf).
-func sortKey(f clause.And) (string, error) {
-	text, err := clause.Print(f)
-	if !errors.Is(err, clause.ErrGlueSpelled) {
-		return text, err
-	}
-	docs, err := core.FormulaDocOf(f)
-	if err != nil {
-		return "", err
-	}
-	b, err := json.Marshal(docs)
-	return string(b), err
 }

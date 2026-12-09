@@ -45,7 +45,7 @@ func carried(g Glue, f, marked clause.And, role core.Role) error {
 	if err != nil {
 		return err
 	}
-	if clause.AlphaEqual(back, f) || clause.AlphaEqual(back, written(f)) {
+	if clause.AlphaEqual(back, clause.Written(f)) {
 		return nil
 	}
 	// f of a diagram recording no language keeps a conjunction of no
@@ -75,16 +75,4 @@ func carried(g Glue, f, marked clause.And, role core.Role) error {
 		return fmt.Errorf("the %s glue reads its markers of %q back as %q: a construct holding an atom of another language is carried only by a glue of that language: give the glue of the language of its atoms", l.Name, want, got)
 	}
 	return nil
-}
-
-// written is f with each next-state term as its glue reads it back.
-func written(f clause.And) clause.And {
-	out := clause.And{}
-	for _, c := range f.Conjuncts {
-		if p, ok := c.(clause.Promote); ok {
-			c = p.Written()
-		}
-		out.Conjuncts = append(out.Conjuncts, c)
-	}
-	return out
 }

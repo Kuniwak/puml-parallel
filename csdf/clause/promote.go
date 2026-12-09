@@ -110,3 +110,16 @@ func (p Promote) Written() Promote {
 	}
 	return out
 }
+
+// Written is f with each next-state term as a glue reads it back
+// (Promote.Written).
+func Written(f And) And {
+	out := And{}
+	for _, c := range f.Conjuncts {
+		if p, ok := c.(Promote); ok {
+			c = p.Written()
+		}
+		out.Conjuncts = append(out.Conjuncts, c)
+	}
+	return out
+}
