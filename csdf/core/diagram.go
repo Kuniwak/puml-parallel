@@ -935,3 +935,15 @@ func ResolvePostMode(recorded string, given *PostMode) (PostMode, error) {
 	}
 	return ParsePostMode(name)
 }
+
+// RewritePostMode is the post mode a rewrite records in a diagram
+// recording none, given the one an option gives, nil for none: given, or
+// predicate when none is given, since a diagram written before the post
+// mode is in predicate posts (docs/DIRECTIVES.md). It differs from
+// ResolvePostMode, which reads such a diagram in next-state-func.
+func RewritePostMode(given *PostMode) PostMode {
+	if given != nil {
+		return *given
+	}
+	return PostModePredicate
+}
