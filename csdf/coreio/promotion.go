@@ -141,7 +141,7 @@ func lowerIncluded(lift Lift, mode core.PostMode) localDiagram {
 		if recorded != "" && recorded != mode.String() {
 			return nil, fmt.Errorf("%s: the diagram records CSDF-POST-MODE %s, but the global diagram is in %s, the one post mode of a promotion", p.Arg, recorded, mode)
 		}
-		d, err := lowerAuthoredIn(pumlline.Unquote(p.Arg), p.Tree, lift, mode)
+		d, err := LowerAuthoredResolving(pumlline.Unquote(p.Arg), p.Tree, lift, core.AllPostModes, &mode)
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", p.Arg, err)
 		}

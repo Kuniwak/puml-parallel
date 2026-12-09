@@ -97,33 +97,24 @@ func NoLift(f clause.And, _ core.Role, _ *core.Language) (clause.And, error) { r
 // turned into formulas by clause.AuthoredFormulaOf, and each ∃ binds a name
 // apart from those of the diagram (core.Diagram.BindersApart).
 func LowerAuthored(file string, tree *cst.SyntaxTree) (*core.Diagram, error) {
-	d, err := lowerAuthored(file, tree, NoLift)
+	d, err := LowerAuthoredResolving(file, tree, NoLift, core.PredicatePostModes, nil)
 	if err != nil {
 		return nil, fmt.Errorf("coreio.LowerAuthored: %w", err)
 	}
 	return d, nil
 }
 
-// lowerAuthored is LowerAuthored with each clause's markers read by lift.
-func lowerAuthored(file string, tree *cst.SyntaxTree, lift Lift) (*core.Diagram, error) {
-	return lowerAuthoredResolving(file, tree, lift, core.PredicatePostModes, nil)
-}
-
-// lowerAuthoredIn is lowerAuthored of a diagram read in the post mode
-// mode when it records none.
-func lowerAuthoredIn(file string, tree *cst.SyntaxTree, lift Lift, mode core.PostMode) (*core.Diagram, error) {
-	return lowerAuthoredResolving(file, tree, lift, core.AllPostModes, &mode)
-}
-
-// lowerAuthoredResolving is lowerAuthored for a reader accepting the post
-// modes accept, given the post mode an option gives, nil for none.
-func lowerAuthoredResolving(file string, tree *cst.SyntaxTree, lift Lift, accept core.PostModes, given *core.PostMode) (*core.Diagram, error) {
+// LowerAuthoredResolving is LowerAuthored with each clause's markers read
+// by lift, for a reader accepting the post modes accept, the post mode of
+// a diagram recording none given by an option, nil for none
+// (core.ResolvePostMode), as LowerResolving is Lower's.
+func LowerAuthoredResolving(file string, tree *cst.SyntaxTree, lift Lift, accept core.PostModes, given *core.PostMode) (*core.Diagram, error) {
 	d, err := lowerTree(file, tree, clause.AuthoredFormulaOf, lift, accept, given)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("coreio.LowerAuthoredResolving: %w", err)
 	}
 	if err := d.BindersApart(); err != nil {
-		return nil, err
+		return nil, fmt.Errorf("coreio.LowerAuthoredResolving: %w", err)
 	}
 	return d, nil
 }
