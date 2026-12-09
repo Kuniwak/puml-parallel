@@ -3,6 +3,7 @@ package web
 import (
 	"bytes"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -96,7 +97,11 @@ func ReadPage(file string, lift coreio.Lift, spell core.Spell) (Page, *core.Diag
 
 // Drawn is p drawn as svg, the SVG PlantUML renders of the source of d,
 // read as p names it (Path).
-func (p Page) Drawn(svg []byte, d *core.Diagram) (Page, error) {
+func (p Page) Drawn(source io.Reader, d *core.Diagram) (Page, error) {
+	svg, err := io.ReadAll(source)
+	if err != nil {
+		return Page{}, fmt.Errorf("web.Page.Drawn: %w", err)
+	}
 	highlights, err := MapSVG(p.Path, bytes.NewReader(svg), d)
 	if err != nil {
 		return Page{}, err

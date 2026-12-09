@@ -16,7 +16,12 @@ import (
 // directive of another representation are left blank; every other line is
 // as written, so that a line keeps its number. A label with clauses that
 // writes none in name is refused.
-func Switch(path, source, name string) (string, error) {
+func Switch(path string, r io.Reader, name string) (string, error) {
+	raw, err := io.ReadAll(r)
+	if err != nil {
+		return "", fmt.Errorf("csdf.Switch: %w", err)
+	}
+	source := string(raw)
 	tree, err := ParseRepresentations(path, strings.NewReader(source))
 	if err != nil {
 		return "", err

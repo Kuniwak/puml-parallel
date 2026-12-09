@@ -64,7 +64,7 @@ func newMainFunc(render pageopts.RenderSVG, chooseEngine ChooseEngine, chooseScr
 		if err != nil {
 			return err
 		}
-		page, err = page.Drawn(svg, d)
+		page, err = page.Drawn(bytes.NewReader(svg), d)
 		if err != nil {
 			return fmt.Errorf("csdfreplwebcmd: %w", err)
 		}

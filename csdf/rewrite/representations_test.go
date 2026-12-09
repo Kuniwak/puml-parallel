@@ -35,7 +35,7 @@ func TestRewriteRepresentation(t *testing.T) {
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			got, err := rewrite.RewriteRepresentation(tt.source, tt.name, goGlue)
+			got, err := rewrite.RewriteRepresentation(strings.NewReader(tt.source), tt.name, goGlue)
 
 			// Assert
 			var r *rendering.Error

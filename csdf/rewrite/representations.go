@@ -38,19 +38,19 @@ func RewriteThrough(r io.Reader, glueOf GlueOf) (string, error) {
 	}
 	names := cst.Representations(tree)
 	if names == nil {
-		return RewriteRepresentation(source, "", glueOf)
+		return RewriteRepresentation(strings.NewReader(source), "", glueOf)
 	}
 	out := source
 	for _, name := range names {
-		one, err := csdf.SwitchStep2("", out, name)
+		one, err := csdf.SwitchStep2("", strings.NewReader(out), name)
 		if err != nil {
 			return "", fmt.Errorf("rewrite.RewriteThrough: %w", err)
 		}
-		rewritten, err := RewriteRepresentation(one, name, glueOf)
+		rewritten, err := RewriteRepresentation(strings.NewReader(one), name, glueOf)
 		if err != nil {
 			return "", err
 		}
-		if out, err = csdf.Unswitch("", out, name, rewritten); err != nil {
+		if out, err = csdf.Unswitch("", strings.NewReader(out), name, strings.NewReader(rewritten)); err != nil {
 			return "", fmt.Errorf("rewrite.RewriteThrough: %w", err)
 		}
 	}
@@ -63,7 +63,12 @@ func RewriteThrough(r io.Reader, glueOf GlueOf) (string, error) {
 // language it records. A representation recording no language is a
 // *rendering.Error: its language cannot be the one glue given, as that of
 // a diagram declaring none is.
-func RewriteRepresentation(source, name string, glueOf GlueOf) (string, error) {
+func RewriteRepresentation(r io.Reader, name string, glueOf GlueOf) (string, error) {
+	raw, err := io.ReadAll(r)
+	if err != nil {
+		return "", fmt.Errorf("rewrite.RewriteRepresentation: %w", err)
+	}
+	source := string(raw)
 	language, err := RecordedLanguage(strings.NewReader(source))
 	if err != nil {
 		return "", &rendering.Error{Err: err}

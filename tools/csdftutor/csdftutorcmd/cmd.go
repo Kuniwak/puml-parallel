@@ -117,7 +117,7 @@ func pageOf(files tutorial.DiagramFiles, opts *Options, render pageopts.RenderSV
 	if err != nil {
 		return web.Page{}, err
 	}
-	return page.Drawn(svg, d)
+	return page.Drawn(bytes.NewReader(svg), d)
 }
 
 // checksError says which checks module cannot check its diagram.
