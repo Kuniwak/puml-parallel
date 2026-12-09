@@ -34,7 +34,7 @@ func NewMainFunc() cli.MainFunc[*Options] {
 			return nil
 		}
 
-		if err := toolsdoc.WriteMarkdown(inout.Stdout, inout.Env, entries); err != nil {
+		if err := toolsdoc.WriteMarkdown(inout.Context, inout.Stdout, inout.Env, entries); err != nil {
 			return fmt.Errorf("csdfhelpcmd.NewMainFunc: %w", err)
 		}
 		return nil
