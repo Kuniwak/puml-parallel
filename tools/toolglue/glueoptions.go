@@ -1,4 +1,4 @@
-package tools
+package toolglue
 
 import (
 	"errors"
@@ -7,6 +7,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/gluelaunch"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/rendering"
+	"github.com/Kuniwak/puml-parallel/v14/tools"
 )
 
 // GlueRawOptions are the glue options as the flags hold them.
@@ -44,7 +45,7 @@ func ValidateGlueOptions(raw *GlueRawOptions) (gluelaunch.RenderingGlue, error) 
 func WithComposing(g gluelaunch.RenderingGlue, inout *cli.ProcInout, compose func(rendering.Composing) error) error {
 	composing, closeGlue, err := gluelaunch.Composing(g, inout.Env, inout.Stderr)
 	if err != nil {
-		return &ExitStatusError{Status: 2, Message: UserFacingError(err, false)}
+		return &tools.ExitStatusError{Status: 2, Message: tools.UserFacingError(err, false)}
 	}
 	defer closeGlue()
 	return RenderingExit(compose(composing))
@@ -57,7 +58,7 @@ func WithComposing(g gluelaunch.RenderingGlue, inout *cli.ProcInout, compose fun
 func RenderingExit(err error) error {
 	var r *rendering.Error
 	if errors.As(err, &r) {
-		return &ExitStatusError{Status: 2, Message: UserFacingError(err, false)}
+		return &tools.ExitStatusError{Status: 2, Message: tools.UserFacingError(err, false)}
 	}
 	return err
 }

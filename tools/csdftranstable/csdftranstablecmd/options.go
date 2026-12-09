@@ -4,12 +4,14 @@ import (
 	"errors"
 	"flag"
 	"fmt"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/gluelaunch"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/gluelaunch"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/logic"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/transtable"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
+	"github.com/Kuniwak/puml-parallel/v14/tools/toolglue"
+	"github.com/Kuniwak/puml-parallel/v14/tools/toolinput"
 )
 
 type Options struct {
@@ -106,7 +108,7 @@ not apply.
 
 A file argument, a "-" argument, and standard input are all equivalent.
 
-`+tools.LiftUsage+`
+`+toolglue.LiftUsage+`
 Options:
 `)
 			flags.PrintDefaults()
@@ -133,8 +135,8 @@ Examples:
 		tools.DeclareCommonOptions(flags, &commonRawOpts)
 
 		var glue gluelaunch.GivenGlues
-		tools.DeclareLiftOptions(flags, &glue)
-		tools.DeclarePythonOption(flags, &glue.Python)
+		toolglue.DeclareLiftOptions(flags, &glue)
+		toolglue.DeclarePythonOption(flags, &glue.Python)
 
 		if err := flags.Parse(args); err != nil {
 			if errors.Is(err, flag.ErrHelp) {
@@ -169,7 +171,7 @@ Examples:
 			return nil, fmt.Errorf("csdftranstablecmd.NewParseOptionsFunc: %w", err)
 		}
 
-		bs, err := tools.ValidateArgsAsFilePath(flags.Args(), inout)
+		bs, err := toolinput.ValidateArgsAsFilePath(flags.Args(), inout)
 		if err != nil {
 			return nil, fmt.Errorf("csdftranstablecmd.NewParseOptionsFunc: validate arguments failed: %w", err)
 		}

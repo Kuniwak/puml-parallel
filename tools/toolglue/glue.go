@@ -1,4 +1,7 @@
-package tools
+// Package toolglue is the options naming the glue a tool reads and writes a
+// diagram's constructs through, and the starting of that glue: the evaluator
+// and lift options, and the checks the checker reads through the glue.
+package toolglue
 
 import (
 	"fmt"

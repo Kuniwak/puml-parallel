@@ -8,7 +8,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/decorate"
 	"github.com/Kuniwak/puml-parallel/v14/pngsrc"
-	"github.com/Kuniwak/puml-parallel/v14/tools"
+	"github.com/Kuniwak/puml-parallel/v14/tools/toolglue"
 	"github.com/Kuniwak/puml-parallel/v14/version"
 )
 
@@ -26,7 +26,7 @@ func NewMainFunc() cli.MainFunc[*Options] {
 			return fmt.Errorf("csdfdecoratecmd.NewMainFunc: reading PlantUML source: %w", err)
 		}
 		var out string
-		err = tools.WithSpelling(opts.Glue.Glues, inout, func(lift coreio.Lift, spell core.Spell) error {
+		err = toolglue.WithSpelling(opts.Glue.Glues, inout, func(lift coreio.Lift, spell core.Spell) error {
 			var err error
 			out, err = decorate.File(source, opts.Dir, opts.Includes, lift, opts.Words, spell, decorate.WriteFile)
 			return err

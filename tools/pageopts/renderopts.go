@@ -1,4 +1,7 @@
-package tools
+// Package pageopts is the options a page tool (csdfreplweb, csdftutor) draws its
+// diagrams and builds its page by: the PlantUML command it runs, the tsc and
+// the engine the page carries.
+package pageopts
 
 import (
 	"bytes"
@@ -66,7 +69,7 @@ func RunPlantUML(argv []string, dir string, source []byte) ([]byte, error) {
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &stdout, &stderr
 	if err := cmd.Run(); err != nil {
-		return nil, fmt.Errorf("tools.RunPlantUML: %s failed: %w: %s", strings.Join(argv, " "), err, strings.TrimSpace(stderr.String()))
+		return nil, fmt.Errorf("pageopts.RunPlantUML: %s failed: %w: %s", strings.Join(argv, " "), err, strings.TrimSpace(stderr.String()))
 	}
 	return stdout.Bytes(), nil
 }

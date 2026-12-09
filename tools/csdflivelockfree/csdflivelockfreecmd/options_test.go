@@ -10,6 +10,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir/isabelle"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir/target"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
+	"github.com/Kuniwak/puml-parallel/v14/tools/toolprover"
 	"github.com/google/go-cmp/cmp"
 )
 
@@ -69,7 +70,7 @@ func TestNewParseOptionsFuncOK(t *testing.T) {
 			Expected: &Options{
 				Common: tools.NewCommonOptionsDefault(),
 				Target: target.NameIsabelle,
-				Prover: tools.ProverOptions{Out: "out"},
+				Prover: toolprover.ProverOptions{Out: "out"},
 				Bytes:  []byte("@startuml\n@enduml\n"),
 			},
 		},
@@ -79,7 +80,7 @@ func TestNewParseOptionsFuncOK(t *testing.T) {
 			Expected: &Options{
 				Common: tools.NewCommonOptionsDefault(),
 				Target: target.NameLean,
-				Prover: tools.ProverOptions{Out: "out"},
+				Prover: toolprover.ProverOptions{Out: "out"},
 				Bytes:  []byte("@startuml\n@enduml\n"),
 			},
 		},

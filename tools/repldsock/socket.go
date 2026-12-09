@@ -1,4 +1,6 @@
-package tools
+// Package repldsock is the path of the csdfrepld Unix socket, resolved alike
+// by the daemon (csdfrepld) and its client (csdfreplcmd).
+package repldsock
 
 import (
 	"os"

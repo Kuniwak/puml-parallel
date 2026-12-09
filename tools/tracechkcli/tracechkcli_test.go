@@ -10,6 +10,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/tracechk"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
+	"github.com/Kuniwak/puml-parallel/v14/tools/toolinput"
 	"github.com/Kuniwak/puml-parallel/v14/tools/tracechkcli"
 	"github.com/Kuniwak/puml-parallel/v14/version"
 	"github.com/google/go-cmp/cmp"
@@ -45,8 +46,8 @@ func TestParseOK(t *testing.T) {
 	}
 
 	diagram := "@startuml\nstate \"a\" as a\nstate \"b\" as b\nb : coins ; coins\n[*] --> a\na --> b : insert?coin ; ; $coins' holds only $coin\nb --> a : reset\nnote as channels\n  channel insert : coin\nend note\n@enduml\n"
-	okTrace := tools.FileInput{Name: filepath.Join("testdata", "ok.tsv"), Bytes: []byte("event\ninsert?coin\nreset\n")}
-	ngTrace := tools.FileInput{Name: filepath.Join("testdata", "ng.tsv"), Bytes: []byte("event\nreset\n")}
+	okTrace := toolinput.FileInput{Name: filepath.Join("testdata", "ok.tsv"), Bytes: []byte("event\ninsert?coin\nreset\n")}
+	ngTrace := toolinput.FileInput{Name: filepath.Join("testdata", "ng.tsv"), Bytes: []byte("event\nreset\n")}
 	present := tracechk.MustNewMode(tracechk.ReadingMay, tracechk.ExpectPresent)
 
 	testCases := map[string]testCase{
@@ -62,7 +63,7 @@ func TestParseOK(t *testing.T) {
 			Args: []string{filepath.Join("testdata", "a.puml"), okTrace.Name},
 			Expected: &tracechkcli.Options{
 				Common: tools.NewCommonOptionsDefault(), Mode: present,
-				Diagram: []byte(diagram), Traces: []tools.FileInput{okTrace},
+				Diagram: []byte(diagram), Traces: []toolinput.FileInput{okTrace},
 			},
 		},
 		"diagram from stdin and two traces": {
@@ -70,14 +71,14 @@ func TestParseOK(t *testing.T) {
 			Args:  []string{"-", okTrace.Name, ngTrace.Name},
 			Expected: &tracechkcli.Options{
 				Common: tools.NewCommonOptionsDefault(), Mode: present,
-				Diagram: []byte(diagram), Traces: []tools.FileInput{okTrace, ngTrace},
+				Diagram: []byte(diagram), Traces: []toolinput.FileInput{okTrace, ngTrace},
 			},
 		},
 		"-traces file": {
 			Args: []string{"-traces", filepath.Join("testdata", "traces.tsv"), filepath.Join("testdata", "a.puml")},
 			Expected: &tracechkcli.Options{
 				Common: tools.NewCommonOptionsDefault(), Mode: present,
-				Diagram: []byte(diagram), Traces: []tools.FileInput{okTrace, ngTrace},
+				Diagram: []byte(diagram), Traces: []toolinput.FileInput{okTrace, ngTrace},
 			},
 		},
 		"-traces from stdin, added to a trace argument": {
@@ -85,7 +86,7 @@ func TestParseOK(t *testing.T) {
 			Args:  []string{"-traces", "-", filepath.Join("testdata", "a.puml"), okTrace.Name},
 			Expected: &tracechkcli.Options{
 				Common: tools.NewCommonOptionsDefault(), Mode: present,
-				Diagram: []byte(diagram), Traces: []tools.FileInput{okTrace, ngTrace},
+				Diagram: []byte(diagram), Traces: []toolinput.FileInput{okTrace, ngTrace},
 			},
 		},
 		"-expect absent": {
@@ -93,7 +94,7 @@ func TestParseOK(t *testing.T) {
 			Expected: &tracechkcli.Options{
 				Common:  tools.NewCommonOptionsDefault(),
 				Mode:    tracechk.MustNewMode(tracechk.ReadingMay, tracechk.ExpectAbsent),
-				Diagram: []byte(diagram), Traces: []tools.FileInput{okTrace},
+				Diagram: []byte(diagram), Traces: []toolinput.FileInput{okTrace},
 			},
 		},
 	}

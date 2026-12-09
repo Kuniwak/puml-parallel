@@ -14,6 +14,8 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/ircover"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/quoted"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
+	"github.com/Kuniwak/puml-parallel/v14/tools/toolglue"
+	"github.com/Kuniwak/puml-parallel/v14/tools/toolinput"
 	"github.com/Kuniwak/puml-parallel/v14/version"
 )
 
@@ -83,8 +85,8 @@ Examples:
 		}
 		var commonRawOpts tools.CommonRawOptions
 		tools.DeclareCommonOptions(flags, &commonRawOpts)
-		var glueRawOpts tools.GlueRawOptions
-		tools.DeclareGlueOptions(flags, &glueRawOpts)
+		var glueRawOpts toolglue.GlueRawOptions
+		toolglue.DeclareGlueOptions(flags, &glueRawOpts)
 		if err := flags.Parse(args); err != nil {
 			if errors.Is(err, flag.ErrHelp) {
 				return &universeOptions{Common: tools.CommonOptionsHelp}, nil
@@ -98,11 +100,11 @@ Examples:
 		if commonOpts.Version {
 			return &universeOptions{Common: tools.CommonOptionsVersion}, nil
 		}
-		g, err := tools.ValidateGlueOptions(&glueRawOpts)
+		g, err := toolglue.ValidateGlueOptions(&glueRawOpts)
 		if err != nil {
 			return nil, fmt.Errorf("csdfircovercmd.parseUniverse: validate glue options failed: %w", err)
 		}
-		bs, err := tools.ValidateArgsAsFilePath(flags.Args(), inout)
+		bs, err := toolinput.ValidateArgsAsFilePath(flags.Args(), inout)
 		if err != nil {
 			return nil, fmt.Errorf("csdfircovercmd.parseUniverse: validate arguments failed: %w", err)
 		}

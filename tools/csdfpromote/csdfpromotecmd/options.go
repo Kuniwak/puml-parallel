@@ -9,6 +9,8 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/gluelaunch"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
+	"github.com/Kuniwak/puml-parallel/v14/tools/toolglue"
+	"github.com/Kuniwak/puml-parallel/v14/tools/toolinput"
 )
 
 // Output is what the expansion is written as.
@@ -123,8 +125,8 @@ See examples/csdfpromote/ for diagrams to run it on.
 
 		var commonRawOpts tools.CommonRawOptions
 		tools.DeclareCommonOptions(flags, &commonRawOpts)
-		var glueRawOpts tools.GlueRawOptions
-		tools.DeclareGlueOptions(flags, &glueRawOpts)
+		var glueRawOpts toolglue.GlueRawOptions
+		toolglue.DeclareGlueOptions(flags, &glueRawOpts)
 		templatePath := flags.String("template", "", "file of templates glossing the builtins of each edge in a line comment (default: none)")
 		werror := flags.Bool("Werror", false, "treat warnings as errors")
 		lintOnly := flags.Bool("lint-only", false, "check the directives without printing the expansion")
@@ -152,12 +154,12 @@ See examples/csdfpromote/ for diagrams to run it on.
 			return nil, fmt.Errorf("csdfpromotecmd.NewParseOptionsFunc: %w", err)
 		}
 
-		path, bs, err := tools.ValidateArgsAsFileInput(flags.Args(), inout)
+		path, bs, err := toolinput.ValidateArgsAsFileInput(flags.Args(), inout)
 		if err != nil {
 			return nil, fmt.Errorf("csdfpromotecmd.NewParseOptionsFunc: validate arguments failed: %w", err)
 		}
 
-		glue, err := tools.ValidateGlueOptions(&glueRawOpts)
+		glue, err := toolglue.ValidateGlueOptions(&glueRawOpts)
 		if err != nil {
 			return nil, fmt.Errorf("csdfpromotecmd.NewParseOptionsFunc: %w", err)
 		}

@@ -7,6 +7,7 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
+	"github.com/Kuniwak/puml-parallel/v14/tools/toolinput"
 )
 
 type Options struct {
@@ -74,7 +75,7 @@ See examples/csdfswitch/ for a diagram, the commands run on it and what they pri
 			return nil, errors.New("csdfswitchcmd.NewParseOptionsFunc: -representation is required")
 		}
 
-		path, bs, err := tools.ValidateArgsAsFileInput(flags.Args(), inout)
+		path, bs, err := toolinput.ValidateArgsAsFileInput(flags.Args(), inout)
 		if err != nil {
 			return nil, fmt.Errorf("csdfswitchcmd.NewParseOptionsFunc: validate arguments failed: %w", err)
 		}

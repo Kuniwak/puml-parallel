@@ -1,4 +1,4 @@
-package tools
+package toolinput
 
 import (
 	"strings"
@@ -19,8 +19,8 @@ func TestValidateArgsAsFileInputs(t *testing.T) {
 			WantNames: []string{"-"},
 		},
 		"a file and standard input (representative value)": {
-			Args:      []string{"commonopts.go", "-"},
-			WantNames: []string{"commonopts.go", "-"},
+			Args:      []string{"input.go", "-"},
+			WantNames: []string{"input.go", "-"},
 		},
 		`two "-" arguments are refused, because the second would read an exhausted stream (representative value)`: {
 			Args: []string{"-", "-"},
@@ -73,8 +73,8 @@ func TestReadFileInputs(t *testing.T) {
 			WantNames: []string{},
 		},
 		"two files (representative value)": {
-			Args:      []string{"commonopts.go", "command.go"},
-			WantNames: []string{"commonopts.go", "command.go"},
+			Args:      []string{"input.go", "traceinputs.go"},
+			WantNames: []string{"input.go", "traceinputs.go"},
 		},
 		`"-" is refused, because these inputs cannot come from standard input (representative value)`: {
 			Args: []string{"-"},
@@ -123,7 +123,7 @@ func TestReadFileOrStdin(t *testing.T) {
 
 	testCases := map[string]testCase{
 		`"-" is standard input (representative value)`: {Path: "-"},
-		"a file (representative value)":                {Path: "commonopts.go"},
+		"a file (representative value)":                {Path: "input.go"},
 		"a missing file (representative value)":        {Path: "missing.go", WantErr: true},
 	}
 
@@ -158,7 +158,7 @@ func TestReadFlagFile(t *testing.T) {
 		Path      string
 		WantError bool
 	}{
-		"a file (representative value)":         {Path: "commonopts.go"},
+		"a file (representative value)":         {Path: "input.go"},
 		`"-" is refused (representative value)`: {Path: "-", WantError: true},
 		"a missing file (representative value)": {Path: "missing.go", WantError: true},
 	}

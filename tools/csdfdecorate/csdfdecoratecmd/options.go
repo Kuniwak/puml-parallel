@@ -10,6 +10,8 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/decorate"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/gluelaunch"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
+	"github.com/Kuniwak/puml-parallel/v14/tools/toolglue"
+	"github.com/Kuniwak/puml-parallel/v14/tools/toolinput"
 )
 
 type Options struct {
@@ -61,7 +63,7 @@ is written decorated into that directory at the path its !include writes,
 and the !include reads it there: the drawing of the output then shows the
 local diagrams decorated too, while the directory is there.
 
-`+tools.LiftUsage+`Given -evaluator-go, csdfdecorate reads them as without it.
+`+toolglue.LiftUsage+`Given -evaluator-go, csdfdecorate reads them as without it.
 
 Options:
 `)
@@ -79,8 +81,8 @@ Examples:
 		lang := flags.String("lang", "en", "the language of the headings and origins: en or ja")
 		includes := flags.String("includes", "", "directory to write the local diagrams a promoted diagram includes into, decorated")
 
-		var glueRaw tools.GlueRawOptions
-		tools.DeclareGlueOptions(flags, &glueRaw)
+		var glueRaw toolglue.GlueRawOptions
+		toolglue.DeclareGlueOptions(flags, &glueRaw)
 
 		if err := flags.Parse(args); err != nil {
 			if errors.Is(err, flag.ErrHelp) {
@@ -96,7 +98,7 @@ Examples:
 		if commonOpts.Version {
 			return &Options{Common: tools.CommonOptionsVersion}, nil
 		}
-		glue, err := tools.ValidateGlueOptions(&glueRaw)
+		glue, err := toolglue.ValidateGlueOptions(&glueRaw)
 		if err != nil {
 			return nil, fmt.Errorf("csdfdecoratecmd.NewParseOptionsFunc: %w", err)
 		}
@@ -105,7 +107,7 @@ Examples:
 			return nil, fmt.Errorf("csdfdecoratecmd.NewParseOptionsFunc: -lang %q: want en or ja", *lang)
 		}
 
-		bs, err := tools.ValidateArgsAsFilePath(flags.Args(), inout)
+		bs, err := toolinput.ValidateArgsAsFilePath(flags.Args(), inout)
 		if err != nil {
 			return nil, fmt.Errorf("csdfdecoratecmd.NewParseOptionsFunc: validate arguments failed: %w", err)
 		}

@@ -13,9 +13,10 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/gluelaunch"
-	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/Kuniwak/puml-parallel/v14/tools/pageload"
+	"github.com/Kuniwak/puml-parallel/v14/tools/pageopts"
 	"github.com/Kuniwak/puml-parallel/v14/tools/pageprose"
+	"github.com/Kuniwak/puml-parallel/v14/tools/toolglue"
 	"github.com/Kuniwak/puml-parallel/v14/version"
 )
 
@@ -30,13 +31,13 @@ func NewMainFunc() cli.MainFunc[*Options] {
 		engineOf := func(opts *Options) engineload.Source {
 			return pageload.Engine("csdfreplweb", opts.Engine, inout.Environ())
 		}
-		return newMainFunc(tools.RunPlantUML, engineOf, func(opts *Options) scriptload.Source {
+		return newMainFunc(pageopts.RunPlantUML, engineOf, func(opts *Options) scriptload.Source {
 			return pageload.Scripts("csdfreplweb", opts.TscCmd, pageload.PageSources())
 		})(opts, inout)
 	}
 }
 
-func newMainFunc(render tools.RenderSVG, chooseEngine ChooseEngine, chooseScripts ChooseScripts) cli.MainFunc[*Options] {
+func newMainFunc(render pageopts.RenderSVG, chooseEngine ChooseEngine, chooseScripts ChooseScripts) cli.MainFunc[*Options] {
 	return func(opts *Options, inout *cli.ProcInout) error {
 		if opts.Common.Help {
 			return nil
@@ -50,7 +51,7 @@ func newMainFunc(render tools.RenderSVG, chooseEngine ChooseEngine, chooseScript
 		var d *core.Diagram
 		// -evaluator is refused here: a browser starts no command.
 		glue := gluelaunch.GivenGlues{EvaluatorModule: opts.Checker.EvaluatorModule}
-		err := tools.WithSpelling(glue, inout, func(lift coreio.Lift, spell core.Spell) error {
+		err := toolglue.WithSpelling(glue, inout, func(lift coreio.Lift, spell core.Spell) error {
 			var err error
 			page, d, err = web.ReadPage(opts.File, lift, spell)
 			return err

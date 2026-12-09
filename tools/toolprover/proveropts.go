@@ -1,4 +1,6 @@
-package tools
+// Package toolprover is the options naming the proof glue of an obligation tool
+// (obligationirc, csdfrefinement, csdflivelockfree) and the running of it.
+package toolprover
 
 import (
 	"errors"
@@ -13,6 +15,9 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir/target"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/outdir"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/rendering"
+	"github.com/Kuniwak/puml-parallel/v14/tools"
+	"github.com/Kuniwak/puml-parallel/v14/tools/toolglue"
+	"github.com/Kuniwak/puml-parallel/v14/tools/toolinput"
 )
 
 // ProverOptions name the proof glue an obligation tool asks for the
@@ -20,7 +25,7 @@ import (
 // atoms): -prover LANG=CMD the command line of the glue of the target's
 // language, or -prover-module its Python module, run by -python.
 type ProverOptions struct {
-	GlueOptions
+	toolglue.GlueOptions
 	// Provers are the command lines -prover gives, by language: only the
 	// target's is used, so another is refused.
 	Provers glue.Lines
@@ -167,9 +172,9 @@ func WithProver(o ProverOptions, t target.Name, inout *cli.ProcInout, f func(Pro
 		return inner(p)
 	}
 	if o.Checks != "" {
-		d, err := ReadChecksData(o.Checks)
+		d, err := toolinput.ReadChecksData(o.Checks)
 		if err != nil {
-			return &ExitStatusError{Status: 2, Message: "-checks: " + err.Error()}
+			return &tools.ExitStatusError{Status: 2, Message: "-checks: " + err.Error()}
 		}
 		types := d.LiteralTypes()
 		withOut := f
@@ -183,32 +188,32 @@ func WithProver(o ProverOptions, t target.Name, inout *cli.ProcInout, f func(Pro
 	}
 	g := o.GlueOptions
 	g.LineFlag, g.ModuleFlag = "-prover", "-prover-module"
-	c, err := StartGlue(g, inout)
+	c, err := toolglue.StartGlue(g, inout)
 	if err != nil {
-		return &ExitStatusError{Status: 2, Message: err.Error()}
+		return &tools.ExitStatusError{Status: 2, Message: err.Error()}
 	}
 	if err := c.RequireServices("proof"); err != nil {
-		return &ExitStatusError{Status: 2, Message: errors.Join(fmt.Errorf("%w, the service of define", err), c.Close()).Error()}
+		return &tools.ExitStatusError{Status: 2, Message: errors.Join(fmt.Errorf("%w, the service of define", err), c.Close()).Error()}
 	}
 	if err := c.RequireLanguage(string(t)); err != nil {
-		return &ExitStatusError{Status: 2, Message: errors.Join(fmt.Errorf("%w, the target", err), c.Close()).Error()}
+		return &tools.ExitStatusError{Status: 2, Message: errors.Join(fmt.Errorf("%w, the target", err), c.Close()).Error()}
 	}
 	defs, err := c.Defs()
 	if err != nil {
 		err = fmt.Errorf("defs is a request every proof glue has to answer (docs/GLUE_COMMANDS.md, Proof definitions); the %s glue did not: %w", c.Language(), err)
-		return &ExitStatusError{Status: 2, Message: errors.Join(err, c.Close()).Error()}
+		return &tools.ExitStatusError{Status: 2, Message: errors.Join(err, c.Close()).Error()}
 	}
 	lift := coreio.NoLift
 	if c.Provides("rendering") {
 		r, err := c.Rendering()
 		if err != nil {
-			return &ExitStatusError{Status: 2, Message: errors.Join(err, c.Close()).Error()}
+			return &tools.ExitStatusError{Status: 2, Message: errors.Join(err, c.Close()).Error()}
 		}
 		lift = rendering.LiftWith(r)
 	}
 	err = f(Prover{Define: target.Ask{Define: c.Define, AskDefs: func() (map[string]string, error) { return defs, nil }}, Lift: lift})
 	if rerr := (*rendering.Error)(nil); errors.As(err, &rerr) {
-		err = &ExitStatusError{Status: 2, Message: err.Error()}
+		err = &tools.ExitStatusError{Status: 2, Message: err.Error()}
 	}
 	return errors.Join(err, c.Close())
 }

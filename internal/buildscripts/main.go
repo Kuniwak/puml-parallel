@@ -14,8 +14,8 @@ import (
 	"path/filepath"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web/scriptload"
-	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/Kuniwak/puml-parallel/v14/tools/pageload"
+	"github.com/Kuniwak/puml-parallel/v14/tools/pageopts"
 )
 
 func main() {
@@ -30,11 +30,11 @@ func main() {
 }
 
 // options are the directory -o names and the tsc -tsc-cmd names
-// (tools.DeclareTscOption), the work tree's by default, of args.
+// (pageopts.DeclareTscOption), the work tree's by default, of args.
 func options(args []string) (string, []string, error) {
 	flags := flag.NewFlagSet("buildscripts", flag.ContinueOnError)
 	out := flags.String("o", filepath.Join("csdf", "animation", "web", "scriptload", "embedded"), "directory to write the scripts into")
-	tsc := tools.DeclareTscOption(flags, filepath.Join("node_modules", ".bin", "tsc"))
+	tsc := pageopts.DeclareTscOption(flags, filepath.Join("node_modules", ".bin", "tsc"))
 	if err := flags.Parse(args); err != nil {
 		return "", nil, err
 	}

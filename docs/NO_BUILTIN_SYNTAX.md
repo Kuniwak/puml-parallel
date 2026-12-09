@@ -1083,7 +1083,7 @@ the behaviour it prepares:
      binding, written by no tool yet;
    - 6b. Behavioural: csdfpromote wrapping a local atom by it instead of
      writing `${term}` into it.
-7. Done: one option set taking a glue (tools/glueoptions.go,
+7. Done: one option set taking a glue (tools/toolglue/glueoptions.go,
    `DeclareGlueOptions`, `ValidateGlueOptions`, `WithComposing`), shared by
    the composing tools: csdfparallel, csdfhide, csdfpromote,
    csdfcompplantuml and csdfircover universe.
@@ -1094,10 +1094,10 @@ the behaviour it prepares:
    the set: whether `-evaluator-go` is declared, the help, and refusing two
    glues with the set's message. It absorbs the option sets these tools
    declare today:
-   - the lift options (tools/liftopts.go, `DeclareLiftOptions` and
+   - the lift options (tools/toolglue/liftopts.go, `DeclareLiftOptions` and
      `DeclarePythonOption`), with no `-evaluator-go`, taking `-evaluator`
      when two glues are given;
-   - the checker options (tools/checkeropts.go, `DeclareCheckerOptions`)
+   - the checker options (tools/toolglue/checkeropts.go, `DeclareCheckerOptions`)
      of csdfrepl, csdfrepld and csdfreplweb, with no `-evaluator-go` and
      no `-python`;
    - csdflint's own, whose `-evaluator-go` was taken with `-rewrite` only.

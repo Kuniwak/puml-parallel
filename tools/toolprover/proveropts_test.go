@@ -1,4 +1,4 @@
-package tools_test
+package toolprover_test
 
 import (
 	"errors"
@@ -16,6 +16,8 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir/target"
 	"github.com/Kuniwak/puml-parallel/v14/internal/pythontest"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
+	"github.com/Kuniwak/puml-parallel/v14/tools/toolglue"
+	"github.com/Kuniwak/puml-parallel/v14/tools/toolprover"
 	"github.com/google/go-cmp/cmp"
 )
 
@@ -24,12 +26,12 @@ func TestWithProverRunsTheReferenceProofGlueAsAModule(t *testing.T) {
 	pythontest.Require(t)
 	spy := cli.SpyProcInout()
 	spy.Env = map[string]string{"CSDFBMC_CACHE": t.TempDir()}
-	o := tools.ProverOptions{GlueOptions: tools.GlueOptions{Module: "csdfbmc.prover_glue lean"}}
+	o := toolprover.ProverOptions{GlueOptions: toolglue.GlueOptions{Module: "csdfbmc.prover_glue lean"}}
 	atom := obligationir.Symbol{Name: "atom_gt", Text: "$_0 > 0", Arity: 1, Pred: true, Kind: obligationir.KindAtom, Primed: []bool{false}}
 
 	// Execute
 	var got obligationir.Definitions
-	err := tools.WithProver(o, target.NameLean, spy.New(), func(p tools.Prover) error {
+	err := toolprover.WithProver(o, target.NameLean, spy.New(), func(p toolprover.Prover) error {
 		var err error
 		got, err = p.Define.Definitions([]obligationir.Symbol{atom}, target.NameLean)
 		return err
@@ -46,25 +48,25 @@ func TestWithProverRunsTheReferenceProofGlueAsAModule(t *testing.T) {
 
 func TestValidateProverOptionsRefusesWhatNoToolRunsWith(t *testing.T) {
 	type testCase struct {
-		Options  tools.ProverOptions
+		Options  toolprover.ProverOptions
 		Target   target.Name
 		WantSaid string
 	}
 	testCases := map[string]testCase{
 		"no glue":                 {Target: target.NameIRJSON},
-		"a glue for isabelle":     {Options: tools.ProverOptions{GlueOptions: tools.GlueOptions{Line: "g"}, Out: "d"}, Target: target.NameIsabelle},
-		"a module for lean":       {Options: tools.ProverOptions{GlueOptions: tools.GlueOptions{Module: "m", Python: "p"}, Out: "d"}, Target: target.NameLean},
+		"a glue for isabelle":     {Options: toolprover.ProverOptions{GlueOptions: toolglue.GlueOptions{Line: "g"}, Out: "d"}, Target: target.NameIsabelle},
+		"a module for lean":       {Options: toolprover.ProverOptions{GlueOptions: toolglue.GlueOptions{Module: "m", Python: "p"}, Out: "d"}, Target: target.NameLean},
 		"isabelle without -o":     {Target: target.NameIsabelle, WantSaid: "give -o DIR"},
-		"lean without -o":         {Options: tools.ProverOptions{GlueOptions: tools.GlueOptions{Line: "g"}}, Target: target.NameLean, WantSaid: "give -o DIR"},
-		"-o for ir-json":          {Options: tools.ProverOptions{Out: "d"}, Target: target.NameIRJSON, WantSaid: "-o needs -target isabelle or lean"},
-		"both forms":              {Options: tools.ProverOptions{Line: "g", Module: "m"}, Target: target.NameLean, WantSaid: "not both"},
-		"python without a module": {Options: tools.ProverOptions{Line: "g", Python: "p"}, Target: target.NameLean, WantSaid: "-python names the interpreter"},
-		"a glue for ir-json":      {Options: tools.ProverOptions{Module: "m"}, Target: target.NameIRJSON, WantSaid: "need -target isabelle or lean"},
+		"lean without -o":         {Options: toolprover.ProverOptions{GlueOptions: toolglue.GlueOptions{Line: "g"}}, Target: target.NameLean, WantSaid: "give -o DIR"},
+		"-o for ir-json":          {Options: toolprover.ProverOptions{Out: "d"}, Target: target.NameIRJSON, WantSaid: "-o needs -target isabelle or lean"},
+		"both forms":              {Options: toolprover.ProverOptions{Line: "g", Module: "m"}, Target: target.NameLean, WantSaid: "not both"},
+		"python without a module": {Options: toolprover.ProverOptions{Line: "g", Python: "p"}, Target: target.NameLean, WantSaid: "-python names the interpreter"},
+		"a glue for ir-json":      {Options: toolprover.ProverOptions{Module: "m"}, Target: target.NameIRJSON, WantSaid: "need -target isabelle or lean"},
 	}
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			err := tools.ValidateProverOptions(tc.Options, tc.Target)
+			err := toolprover.ValidateProverOptions(tc.Options, tc.Target)
 
 			// Assert
 			if tc.WantSaid == "" {
@@ -117,10 +119,10 @@ func TestWithProverRefusesAGlueItCannotUse(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			// Setup
 			ran := false
-			o := tools.ProverOptions{GlueOptions: tools.GlueOptions{Line: tc.Line}}
+			o := toolprover.ProverOptions{GlueOptions: toolglue.GlueOptions{Line: tc.Line}}
 
 			// Execute
-			err := tools.WithProver(o, tc.Target, cli.SpyProcInout().New(), func(tools.Prover) error { ran = true; return nil })
+			err := toolprover.WithProver(o, tc.Target, cli.SpyProcInout().New(), func(toolprover.Prover) error { ran = true; return nil })
 
 			// Assert
 			var exit *tools.ExitStatusError
@@ -136,19 +138,19 @@ func TestWithProverRefusesAGlueItCannotUse(t *testing.T) {
 
 func TestWithProverAsksTheGlueOrNothing(t *testing.T) {
 	type testCase struct {
-		Options tools.ProverOptions
+		Options toolprover.ProverOptions
 		Want    *string
 	}
 	text := "True"
 	testCases := map[string]testCase{
 		"no glue":      {Want: nil},
-		"a proof glue": {Options: tools.ProverOptions{GlueOptions: tools.GlueOptions{Line: gluetest.ProofGlue(t, "lean")}}, Want: &text},
+		"a proof glue": {Options: toolprover.ProverOptions{GlueOptions: toolglue.GlueOptions{Line: gluetest.ProofGlue(t, "lean")}}, Want: &text},
 	}
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Execute
 			var got *string
-			err := tools.WithProver(tc.Options, target.NameLean, cli.SpyProcInout().New(), func(p tools.Prover) error {
+			err := toolprover.WithProver(tc.Options, target.NameLean, cli.SpyProcInout().New(), func(p toolprover.Prover) error {
 				var err error
 				defs, err := p.Define.Definitions([]obligationir.Symbol{{Name: "type_Nat", Text: "Nat", Arity: 1, Pred: true, Kind: obligationir.KindType}}, target.NameLean)
 				if def, ok := defs["type_Nat"]; ok {
@@ -186,13 +188,13 @@ func TestDeclareProverOptionsTakesLangEqualsCmdForTheTargetOnly(t *testing.T) {
 			// Setup
 			flags := flag.NewFlagSet("t", flag.ContinueOnError)
 			flags.SetOutput(io.Discard)
-			var o tools.ProverOptions
-			tools.DeclareProverOptions(flags, &o)
+			var o toolprover.ProverOptions
+			toolprover.DeclareProverOptions(flags, &o)
 
 			// Execute
 			err := flags.Parse(tc.Args)
 			if err == nil {
-				err = tools.ValidateProverOptions(o, tc.Target)
+				err = toolprover.ValidateProverOptions(o, tc.Target)
 			}
 
 			// Assert
@@ -221,7 +223,7 @@ func TestWithProverRefusesAnOutDirectoryNotEmpty(t *testing.T) {
 	ran := false
 
 	// Execute
-	err := tools.WithProver(tools.ProverOptions{Out: dir}, target.NameLean, cli.SpyProcInout().New(), func(tools.Prover) error { ran = true; return nil })
+	err := toolprover.WithProver(toolprover.ProverOptions{Out: dir}, target.NameLean, cli.SpyProcInout().New(), func(toolprover.Prover) error { ran = true; return nil })
 
 	// Assert
 	if err == nil || !strings.Contains(err.Error(), "is not empty") {
@@ -237,7 +239,7 @@ func TestWithProverWritesTheSkeletonUnderTheOutDirectory(t *testing.T) {
 	dir := filepath.Join(t.TempDir(), "new")
 
 	// Execute
-	err := tools.WithProver(tools.ProverOptions{Out: dir}, target.NameLean, cli.SpyProcInout().New(), func(p tools.Prover) error {
+	err := toolprover.WithProver(toolprover.ProverOptions{Out: dir}, target.NameLean, cli.SpyProcInout().New(), func(p toolprover.Prover) error {
 		return p.Out.Write(target.Files{"A.lean": []byte("text")})
 	})
 

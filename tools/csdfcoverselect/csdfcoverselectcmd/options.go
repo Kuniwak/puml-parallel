@@ -10,6 +10,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/cover"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
+	"github.com/Kuniwak/puml-parallel/v14/tools/toolinput"
 )
 
 type Options struct {
@@ -93,7 +94,7 @@ Examples:
 			limit = math.MaxInt
 		}
 
-		_, bs, err := tools.ValidateArgsAsFileInput(flags.Args(), inout)
+		_, bs, err := toolinput.ValidateArgsAsFileInput(flags.Args(), inout)
 		if err != nil {
 			return nil, fmt.Errorf("csdfcoverselectcmd.NewParseOptionsFunc: %w", err)
 		}
@@ -104,7 +105,7 @@ Examples:
 
 		opts := &Options{Common: commonOpts, Rows: rows, Weights: cover.Weights{}, Limit: limit, JSON: *asJSON}
 		if *universe != "" {
-			bs, err := tools.ReadFlagFile(*universe)
+			bs, err := toolinput.ReadFlagFile(*universe)
 			if err != nil {
 				return nil, fmt.Errorf("csdfcoverselectcmd.NewParseOptionsFunc: -universe %s: %w", *universe, err)
 			}
@@ -113,7 +114,7 @@ Examples:
 			}
 		}
 		if *weights != "" {
-			bs, err := tools.ReadFlagFile(*weights)
+			bs, err := toolinput.ReadFlagFile(*weights)
 			if err != nil {
 				return nil, fmt.Errorf("csdfcoverselectcmd.NewParseOptionsFunc: -weights %s: %w", *weights, err)
 			}

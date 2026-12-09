@@ -11,13 +11,15 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/gluelaunch"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
+	"github.com/Kuniwak/puml-parallel/v14/tools/pageopts"
+	"github.com/Kuniwak/puml-parallel/v14/tools/toolglue"
 )
 
 type Options struct {
 	Common *tools.CommonOptions
 	// Scenario is the scenario file of the tutorial.
 	Scenario string
-	tools.RenderOptions
+	pageopts.RenderOptions
 	// Language is the language the tutorial is written in, en or ja.
 	Language string
 	// Pyodide is where the page loads Python from, when a diagram has a
@@ -26,7 +28,7 @@ type Options struct {
 	// Glue lifts the markers of a diagram recording a language other than
 	// go; ProseGlues those of the prose versions, by language.
 	Glue       gluelaunch.GivenGlues
-	ProseGlues tools.ProseGlues
+	ProseGlues toolglue.ProseGlues
 }
 
 // CommonOptions returns the parsed common options.
@@ -96,7 +98,7 @@ csdfreplweb's page does given -checks FILE and -evaluator-module
 python or none, and another is refused. The page loads Python from
 -pyodide for them.
 
-`+tools.LiftUsage+`
+`+toolglue.LiftUsage+`
 Options:
 `)
 			flags.PrintDefaults()
@@ -110,15 +112,15 @@ Examples:
 
 		var commonRawOpts tools.CommonRawOptions
 		tools.DeclareCommonOptions(flags, &commonRawOpts)
-		render := tools.DeclareRenderOptions(flags)
+		render := pageopts.DeclareRenderOptions(flags)
 		lang := flags.String("lang", "en", "the language the tutorial is written in: en or ja")
 		pyodide := flags.String("pyodide", web.DefaultPyodide, "URL of the directory holding pyodide.js, which the page loads to run csdfirbmc when a diagram has a checks module")
 
 		var glue gluelaunch.GivenGlues
-		tools.DeclareLiftOptions(flags, &glue)
-		tools.DeclarePythonOption(flags, &glue.Python)
-		proseGlues := tools.ProseGlues{}
-		tools.DeclareProseGlueOptions(flags, proseGlues)
+		toolglue.DeclareLiftOptions(flags, &glue)
+		toolglue.DeclarePythonOption(flags, &glue.Python)
+		proseGlues := toolglue.ProseGlues{}
+		toolglue.DeclareProseGlueOptions(flags, proseGlues)
 
 		if err := flags.Parse(args); err != nil {
 			if errors.Is(err, flag.ErrHelp) {

@@ -9,6 +9,8 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/gluelaunch"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/lint"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
+	"github.com/Kuniwak/puml-parallel/v14/tools/toolglue"
+	"github.com/Kuniwak/puml-parallel/v14/tools/toolinput"
 )
 
 type Options struct {
@@ -23,7 +25,7 @@ type Options struct {
 	// and those every atom is asked about (rule atom-not-in-language),
 	// each file's language not named taking its default glue.
 	Glue   gluelaunch.RenderingGlue
-	Inputs []tools.FileInput
+	Inputs []toolinput.FileInput
 }
 
 // CommonOptions returns the parsed common options.
@@ -38,8 +40,8 @@ func NewParseOptionsFunc() cli.ParseOptionsFunc[*Options] {
 		flags.BoolVar(&listRules, "list-rules", false, "list the rules and exit")
 		var rewrite bool
 		flags.BoolVar(&rewrite, "rewrite", false, "print the one input with its constructs of the tools' own @ syntax and \\@ escapes, its ∧ and an any_value of each variable a post leaves free spelled through the glue -evaluator-go, -evaluator or -evaluator-module names, recording its language, and a marker version the glue still reads raised to the one it renders; run no rule")
-		var glueRaw tools.GlueRawOptions
-		tools.DeclareGlueOptions(flags, &glueRaw)
+		var glueRaw toolglue.GlueRawOptions
+		toolglue.DeclareGlueOptions(flags, &glueRaw)
 
 		flags.Usage = func() {
 			w := flags.Output()
@@ -96,7 +98,7 @@ fails a build. The rules (also printed by csdflint -list-rules):
 `)
 			_ = lint.WriteCatalog(w, "  ") // the usage has nowhere to report a failed write
 			fmt.Fprintf(w, `
-`+tools.LiftUsage+`
+`+toolglue.LiftUsage+`
 Options:
 `)
 			flags.PrintDefaults()
@@ -136,12 +138,12 @@ Examples:
 			return &Options{Common: commonOpts, ListRules: true}, nil
 		}
 
-		glue, err := tools.ValidateGlueOptions(&glueRaw)
+		glue, err := toolglue.ValidateGlueOptions(&glueRaw)
 		if err != nil {
 			return nil, fmt.Errorf("csdflintcmd.NewParseOptionsFunc: %w", err)
 		}
 
-		inputs, err := tools.ValidateArgsAsFileInputs(flags.Args(), inout)
+		inputs, err := toolinput.ValidateArgsAsFileInputs(flags.Args(), inout)
 		if err != nil {
 			return nil, fmt.Errorf("csdflintcmd.NewParseOptionsFunc: validate arguments failed: %w", err)
 		}
