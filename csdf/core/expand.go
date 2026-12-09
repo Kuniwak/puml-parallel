@@ -13,7 +13,7 @@ import (
 // the values of the event's fields, joined by "."; an internal event is τ,
 // and an end edge is ✓, to a state where nothing happens (SKIP).
 func Expand(d *Diagram, env Env) (*lts.LTS, error) {
-	if err := d.wellFormed(); err != nil {
+	if err := d.WellFormed(); err != nil {
 		return nil, fmt.Errorf("core.Expand: %w", err)
 	}
 	x := &expander{d: d, env: env, families: familyOfState(d.Families), ids: map[string]lts.State{}, terminated: -1}
