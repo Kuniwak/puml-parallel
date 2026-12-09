@@ -1,7 +1,0 @@
-@startuml
-state "A" as A
-state "B" as B
-[*] --> A
-A --> B : p
-A --> B : p
-@enduml

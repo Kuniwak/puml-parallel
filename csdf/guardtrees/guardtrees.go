@@ -68,9 +68,7 @@ func Trees(c *glue.Client, d *core.Diagram) ([][]guardtree.Tree, []string, error
 		for j, f := range e.Guard.Conjuncts {
 			a, ok := f.(clause.Atom)
 			if !ok {
-				if items.IsFirst(i) {
-					warnings = append(warnings, fmt.Sprintf("conjunct %d of the guard of edge %q is not an atom: one leaf, not asked of the glue", j, items.EdgeKey(i).Item))
-				}
+				warnings = append(warnings, fmt.Sprintf("conjunct %d of the guard of edge %q is not an atom: one leaf, not asked of the glue", j, items.EdgeKey(i).Item))
 				guards[i] = append(guards[i], guardtree.Leaf())
 				continue
 			}

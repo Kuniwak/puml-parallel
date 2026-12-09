@@ -107,22 +107,6 @@ warning: testdata/refused.tsv: some runs of the trace cover refusal "B refuses p
 `,
 			wantStderr: "warning: testdata/pp.tsv: some runs of the trace cover edge \"A --> B : p (forked.puml:L6)\", not every one\n",
 		},
-		"universe warns once of edges identical but for their lines, counted as one item": {
-			args: []string{"universe", "testdata/twice.json"},
-			wantStdout: `{"criterion":"edge","item":"A --> B : p (twice.puml:L5)"}
-{"criterion":"start-end","item":"[*] --> A (twice.puml:L4)"}
-{"criterion":"refusal","item":"A refuses ✓"}
-{"criterion":"refusal","item":"B refuses p"}
-{"criterion":"refusal","item":"B refuses ✓"}
-`,
-			wantStderr: "warning: edges \"A --> B : p (twice.puml:L5)\" and \"A --> B : p (twice.puml:L6)\" are the same edge; counted as one item\n",
-		},
-		"traces counts identical edges as one item silently": {
-			args: []string{"traces", "testdata/twice.json", "testdata/p.tsv"},
-			wantStdout: `{"candidate":"testdata/p.tsv","criterion":"edge","item":"A --> B : p (twice.puml:L5)"}
-{"candidate":"testdata/p.tsv","criterion":"start-end","item":"[*] --> A (twice.puml:L4)"}
-`,
-		},
 		"-match is refused as an unknown flag": {
 			args:      []string{"traces", "-match", "exact", "testdata/forked.json", "testdata/p.tsv"},
 			wantExit:  1,

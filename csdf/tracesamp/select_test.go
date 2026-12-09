@@ -114,7 +114,7 @@ func TestAlphabet(t *testing.T) {
 		Want   []string
 	}{
 		"the visible events of the diagram, sorted, then ✓": {
-			Source: "@startuml\nstate \"a\" as a\n[*] --> a\na --> a : z\na --> a : tau\na --> a : in?k\na --> a : in?k\nnote as channels\n  channel in : K\nend note\n@enduml\n",
+			Source: "@startuml\nstate \"a\" as a\nstate \"b\" as b\n[*] --> a\na --> a : z\na --> a : tau\na --> a : in?k\na --> b : in?k\nnote as channels\n  channel in : K\nend note\n@enduml\n",
 			Want:   []string{"in?k", "z", "✓"},
 		},
 		"an event per shape, named after its first edge": {

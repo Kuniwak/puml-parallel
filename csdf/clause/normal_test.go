@@ -88,3 +88,31 @@ func TestAlphaEqual(t *testing.T) {
 		})
 	}
 }
+
+func TestEqualAsWrittenComparesClausesAsWritten(t *testing.T) {
+	gt := func(hint string) And {
+		return And{Conjuncts: []Formula{Exists{Hint: hint, Type: "Int", Body: And{Conjuncts: []Formula{
+			Atom{Parts: []Part{Hole{Term: Bound{Index: 0}}, Text(" > 0")}}}}}}}
+	}
+	atom := func(text string) Formula { return Atom{Parts: []Part{Text(text)}} }
+	tests := map[string]struct {
+		a, b And
+		want bool
+	}{
+		"one clause":                                {a: gt("x"), b: gt("x"), want: true},
+		"no conjunct, held as nil or as empty":      {a: And{}, b: And{Conjuncts: []Formula{}}, want: true},
+		"alpha-equal, its binder named apart":       {a: gt("x"), b: gt("y"), want: false},
+		"the same conjuncts written in other order": {a: And{Conjuncts: []Formula{atom("p"), atom("q")}}, b: And{Conjuncts: []Formula{atom("q"), atom("p")}}, want: false},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			got := EqualAsWritten(tt.a, tt.b)
+
+			// Assert
+			if got != tt.want {
+				t.Errorf("EqualAsWritten = %v, want %v", got, tt.want)
+			}
+		})
+	}
+}
