@@ -219,7 +219,10 @@ A tool that acts on every representation, csdflint, checks each
 representation in its own language, in the diagram's one post mode, without csdfswitch:
 each as `csdfswitch -representation NAME` prints it, a finding naming the
 file `FILE#NAME`, and a `CSDF-LINT-DISABLE` line unused only when its rule
-reports nothing on its edge in every representation. A
+reports nothing on its edge in every representation. `csdflint -rewrite`
+rewrites each representation, as csdfswitch prints it, through the glue of
+the language it records, and writes its segments and directives back into
+the file; a representation recording no language is refused. A
 tool that can act on one only refuses a diagram declaring
 representations, as it refuses any diagram it cannot read, its error
 naming `csdfswitch -representation`: csdfirbmc, csdfiremit, the obligation tools, the Go

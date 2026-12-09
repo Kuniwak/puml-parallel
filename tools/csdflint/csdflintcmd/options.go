@@ -90,7 +90,11 @@ rest of the file is printed as written, so a rewrite of a rewrite is itself.
 It exits 2 when the glue does not provide rendering, the diagram records
 another language or a version the glue no longer reads, or a post leaves
 free a variable declared with no type
-(docs/NO_BUILTIN_SYNTAX.md, Migration and versioning).
+(docs/NO_BUILTIN_SYNTAX.md, Migration and versioning). A diagram declaring
+representations has each rewritten so, as csdfswitch -representation NAME
+prints it, through the glue of the language that representation records,
+and written back into the file, its other lines as written; a
+representation recording no language exits 2.
 
 Exits 1 when anything is an ERROR, and 0 otherwise, so a WARN or a HINT never
 fails a build. The rules (also printed by csdflint -list-rules):
