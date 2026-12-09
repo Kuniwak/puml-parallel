@@ -22,7 +22,7 @@ import (
 func diagramsWithBuiltins(t *testing.T) []string {
 	t.Helper()
 	var out []string
-	for _, pattern := range []string{"../bmc/explore/testdata/*.json", "../bmc/explore/testdata/*/*.json", "../../examples/csdfirbmc/*.json", "../../examples/csdfirbmc/*/*.json", "../bmc/compile/testdata/*/diagram.json"} {
+	for _, pattern := range []string{"../bmc/explore/testdata/*.json", "../bmc/explore/testdata/*/*.json", "../../examples/csdfirbmc/*.json", "../../examples/csdfirbmc/*/*.json", "../compile/testdata/*/diagram.json"} {
 		paths, err := filepath.Glob(pattern)
 		if err != nil {
 			t.Fatal(err)

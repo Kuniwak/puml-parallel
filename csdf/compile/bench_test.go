@@ -45,7 +45,7 @@ func BenchmarkWalkCompiled(b *testing.B) {
 // the atoms answered by csdfbmc.serve, the side process started once.
 func BenchmarkWalkPythonSide(b *testing.B) {
 	python := pythontest.Require(b)
-	data, err := os.ReadFile("../explore/testdata/printer_retry_formal.json")
+	data, err := os.ReadFile("../bmc/explore/testdata/printer_retry_formal.json")
 	if err != nil {
 		b.Fatal(err)
 	}
@@ -55,7 +55,7 @@ func BenchmarkWalkPythonSide(b *testing.B) {
 	}
 	checks := "examples/csdfirbmc/printer_retry_formal_checks.py"
 	cmd := exec.Command(python, "-E", "-s", "-B", "-m", "csdfbmc.serve", "--checks", checks, "csdfbmc.python_glue", checks)
-	cmd.Dir = "../../.."
+	cmd.Dir = "../.."
 	side, err := glue.Start(cmd)
 	if err != nil {
 		b.Fatal(err)

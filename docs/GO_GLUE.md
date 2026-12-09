@@ -494,7 +494,7 @@ afresh and no state is shared between calls or goroutines.
 Compilation
 -----------
 
-The compiler (package csdf/bmc/compile) reads:
+The compiler (package csdf/compile) reads:
 
 - every atom of the diagram (`compile.AtomsOf`), each a `clause.AtomWire`
   with its source position: the file the diagram is written in and the

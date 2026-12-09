@@ -6,8 +6,8 @@ import (
 	"testing"
 
 	pumlparallel "github.com/Kuniwak/puml-parallel/v14"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/compile"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/compile"
 )
 
 func TestProcessStartsTheEvaluatorBuiltAndAsksItOverAPipe(t *testing.T) {
