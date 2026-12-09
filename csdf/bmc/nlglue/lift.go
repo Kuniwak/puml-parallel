@@ -610,7 +610,7 @@ func bindsAHoleTwice(form any) bool {
 }
 
 func holdsMarker(form any) bool {
-	name, _ := onlyKey(form)
+	name, _, _ := pyvalue.OnlyKey(form)
 	if name == "and" {
 		fs, _ := pyvalue.Item(form, "and")
 		return slices.ContainsFunc(fs.(pyvalue.List), holdsMarker)

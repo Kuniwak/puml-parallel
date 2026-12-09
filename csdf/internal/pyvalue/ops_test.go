@@ -153,3 +153,50 @@ func TestParseIntIsWhatPythonSaysOfIntOfAString(t *testing.T) {
 		})
 	}
 }
+
+func TestOnlyKeyIsTheKeyAndValueOfAnObjectOfOneKey(t *testing.T) {
+	tests := map[string]struct {
+		form any
+		want string
+	}{
+		"one key":    {pyvalue.Obj("atom", "x"), "atom 'x'"},
+		"two keys":   {pyvalue.Obj("a", "x", "b", "y"), "ValueError: a form or a term is an object of one key, not {'a': 'x', 'b': 'y'}"},
+		"not an obj": {"x", "ValueError: a form or a term is an object of one key, not 'x'"},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			key, v, err := pyvalue.OnlyKey(tt.form)
+
+			// Assert
+			got := said(v, err)
+			if err == nil {
+				got = key + " " + got
+			}
+			if got != tt.want {
+				t.Errorf("want %s, got %s", tt.want, got)
+			}
+		})
+	}
+}
+
+func TestArgListIsTheListOfTheArgumentsOfAConstruct(t *testing.T) {
+	tests := map[string]struct {
+		args any
+		want string
+	}{
+		"a list":   {pyvalue.List{"x"}, "['x']"},
+		"a string": {"x", "ValueError: the arguments of a construct are a list, not 'x'"},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			got, err := pyvalue.ArgList(tt.args)
+
+			// Assert
+			if s := said(got, err); s != tt.want {
+				t.Errorf("want %s, got %s", tt.want, s)
+			}
+		})
+	}
+}

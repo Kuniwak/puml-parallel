@@ -63,7 +63,7 @@ func atomOf(text pyvalue.List, holes pyvalue.List, primed any) (*pyvalue.Object,
 }
 
 func (m *Markers) top(form any) (seq, error) {
-	name, x, err := onlyKey(form)
+	name, x, err := pyvalue.OnlyKey(form)
 	if err != nil {
 		return nil, err
 	}
@@ -80,7 +80,7 @@ func (m *Markers) top(form any) (seq, error) {
 }
 
 func (m *Markers) conjunction(forms any) (seq, error) {
-	fs, err := asList(forms)
+	fs, err := pyvalue.ArgList(forms)
 	if err != nil {
 		return nil, err
 	}
@@ -89,7 +89,7 @@ func (m *Markers) conjunction(forms any) (seq, error) {
 		if i > 0 {
 			out = append(out, chars(" "+m.syntax.conjunction+" ")...)
 		}
-		name, _, err := onlyKey(f)
+		name, _, err := pyvalue.OnlyKey(f)
 		if err != nil {
 			return nil, err
 		}
@@ -112,7 +112,7 @@ func (m *Markers) construct(name string, x any) (seq, error) {
 	}
 	var args []any
 	if c.Fields == nil {
-		xs, err := asList(x)
+		xs, err := pyvalue.ArgList(x)
 		if err != nil {
 			return nil, err
 		}
@@ -155,7 +155,7 @@ func (m *Markers) construct(name string, x any) (seq, error) {
 func (m *Markers) arg(shape string, a any) (seq, error) {
 	switch shape {
 	case shapeTerm:
-		kind, x, err := onlyKey(a)
+		kind, x, err := pyvalue.OnlyKey(a)
 		if err != nil {
 			return nil, err
 		}
@@ -199,7 +199,7 @@ func (m *Markers) arg(shape string, a any) (seq, error) {
 		}
 		return seq{holeOf(i)}, nil
 	case shapeHoles:
-		xs, err := asList(a)
+		xs, err := pyvalue.ArgList(a)
 		if err != nil {
 			return nil, err
 		}
@@ -213,7 +213,7 @@ func (m *Markers) arg(shape string, a any) (seq, error) {
 		}
 		return seqList(items), nil
 	case shapePairs:
-		xs, err := asList(a)
+		xs, err := pyvalue.ArgList(a)
 		if err != nil {
 			return nil, err
 		}
@@ -233,7 +233,7 @@ func (m *Markers) arg(shape string, a any) (seq, error) {
 		}
 		return seqList(items), nil
 	case shapeBindings:
-		xs, err := asList(a)
+		xs, err := pyvalue.ArgList(a)
 		if err != nil {
 			return nil, err
 		}
@@ -466,18 +466,4 @@ func index(i any) (pyvalue.Int, error) {
 		return n, nil
 	}
 	return pyvalue.Int{}, pyvalue.ValueError("%s is not the index of an argument", pyvalue.Repr(i))
-}
-
-func onlyKey(form any) (string, any, error) {
-	if o, ok := form.(*pyvalue.Object); ok && len(o.Keys) == 1 {
-		return o.Keys[0], o.Vals[0], nil
-	}
-	return "", nil, pyvalue.ValueError("a form or a term is an object of one key, not %s", pyvalue.Repr(form))
-}
-
-func asList(args any) ([]any, error) {
-	if xs, ok := args.(pyvalue.List); ok {
-		return xs, nil
-	}
-	return nil, pyvalue.ValueError("the arguments of a construct are a list, not %s", pyvalue.Repr(args))
 }

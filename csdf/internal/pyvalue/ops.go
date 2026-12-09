@@ -134,3 +134,21 @@ func ParseInt(s string) (*big.Int, error) {
 	}
 	return n, nil
 }
+
+// OnlyKey is the key and the value of form, an object of one key, as the
+// glues read a form or a term; another value is a ValueError.
+func OnlyKey(form any) (string, any, error) {
+	if o, ok := form.(*Object); ok && len(o.Keys) == 1 {
+		return o.Keys[0], o.Vals[0], nil
+	}
+	return "", nil, ValueError("a form or a term is an object of one key, not %s", Repr(form))
+}
+
+// ArgList is args, the arguments of a construct, a list; another value is
+// a ValueError.
+func ArgList(args any) (List, error) {
+	if xs, ok := args.(List); ok {
+		return xs, nil
+	}
+	return nil, ValueError("the arguments of a construct are a list, not %s", Repr(args))
+}
