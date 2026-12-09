@@ -1,6 +1,7 @@
 package csdfrefusalscmd
 
 import (
+	"bytes"
 	"io"
 	"os"
 	"path/filepath"
@@ -81,7 +82,7 @@ func TestFilesOfAClauseFreeDiagramAreSettledStructurally(t *testing.T) {
 				if err != nil {
 					t.Fatal(err)
 				}
-				d, err := step2test.Read("test.puml", string(src))
+				d, err := step2test.Read("test.puml", bytes.NewReader(src))
 				if err != nil {
 					t.Fatal(err)
 				}

@@ -1,6 +1,7 @@
 package csdfpromotecmd
 
 import (
+	"bytes"
 	"io"
 	"strings"
 	"testing"
@@ -104,7 +105,7 @@ func TestNewMainFuncGivenANaturalLanguageGlueWritesPhrasesReadBackAsTheBuiltins(
 					t.Errorf("want no %s in\n%s", builtin, text)
 				}
 			}
-			if diff := cmp.Diff(diagramtest.Semantic(t, builtins), diagramtest.Semantic(t, lifted)); diff != "" {
+			if diff := cmp.Diff(diagramtest.Semantic(t, bytes.NewReader(builtins)), diagramtest.Semantic(t, bytes.NewReader(lifted))); diff != "" {
 				t.Errorf("mismatch (-builtins +lifted):\n%s", diff)
 			}
 		})

@@ -2,6 +2,7 @@ package transtable_test
 
 import (
 	"errors"
+	"strings"
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/logic"
@@ -175,7 +176,7 @@ func TestBuild(t *testing.T) {
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			d := step2test.MustRead(t, "test.puml", tc.Diagram)
+			d := step2test.MustRead(t, "test.puml", strings.NewReader(tc.Diagram))
 
 			// Execute
 			table, err := transtable.Build(d, tc.Conditions)
@@ -205,7 +206,7 @@ func TestBuildRefusesADiagramItCannotTabulate(t *testing.T) {
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			_, err := transtable.Build(step2test.MustRead(t, "test.puml", tc.Diagram), transtable.ConditionsFull)
+			_, err := transtable.Build(step2test.MustRead(t, "test.puml", strings.NewReader(tc.Diagram)), transtable.ConditionsFull)
 
 			// Assert
 			var livelock *transtable.LivelockError
@@ -218,7 +219,7 @@ func TestBuildRefusesADiagramItCannotTabulate(t *testing.T) {
 
 func TestBuildRefusesConditionsItDoesNotKnow(t *testing.T) {
 	// Execute
-	_, err := transtable.Build(step2test.MustRead(t, "test.puml", "@startuml\nstate \"A\" as A\n[*] --> A\n@enduml\n"), 0)
+	_, err := transtable.Build(step2test.MustRead(t, "test.puml", strings.NewReader("@startuml\nstate \"A\" as A\n[*] --> A\n@enduml\n")), 0)
 
 	// Assert
 	if err == nil {
@@ -228,7 +229,7 @@ func TestBuildRefusesConditionsItDoesNotKnow(t *testing.T) {
 
 func TestBuildListsTheUnreachableStates(t *testing.T) {
 	// Execute
-	table, err := transtable.Build(step2test.MustRead(t, "test.puml", "@startuml\nstate \"S0\" as s0\nstate \"Z\" as z\n[*] --> s0\n@enduml\n"), transtable.ConditionsFull)
+	table, err := transtable.Build(step2test.MustRead(t, "test.puml", strings.NewReader("@startuml\nstate \"S0\" as s0\nstate \"Z\" as z\n[*] --> s0\n@enduml\n")), transtable.ConditionsFull)
 
 	// Assert
 	if err != nil {
@@ -241,7 +242,7 @@ func TestBuildListsTheUnreachableStates(t *testing.T) {
 
 func TestBuildTypesTheValuesItBinds(t *testing.T) {
 	// Setup
-	d := step2test.MustRead(t, "test.puml", "@startuml\nstate \"S0\" as s0\ns0 : n ; n\nstate \"S1\" as s1\ns1 : n ; n\n[*] --> s0 : $n' = 0\ns0 --> s1 : tau ; ; @eq(n', n)\ns1 --> s1 : a ; $n > 1\n@enduml\n")
+	d := step2test.MustRead(t, "test.puml", strings.NewReader("@startuml\nstate \"S0\" as s0\ns0 : n ; n\nstate \"S1\" as s1\ns1 : n ; n\n[*] --> s0 : $n' = 0\ns0 --> s1 : tau ; ; @eq(n', n)\ns1 --> s1 : a ; $n > 1\n@enduml\n"))
 
 	// Execute
 	table, err := transtable.Build(d, transtable.ConditionsFull)

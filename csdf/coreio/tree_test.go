@@ -28,7 +28,7 @@ func TestComposeTree(t *testing.T) {
 		if !ok {
 			return nil, fmt.Errorf("no %s", path)
 		}
-		return step2test.Read("test.puml", src)
+		return step2test.Read("test.puml", strings.NewReader(src))
 	}
 	testCases := map[string]struct {
 		Expr string

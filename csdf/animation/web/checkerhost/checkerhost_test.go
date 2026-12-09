@@ -45,7 +45,7 @@ func (h *fakeHost) Run(args []string) (checkerhost.Result, error) {
 var testChecker = bmc.Checker{Checks: "c.py", EvaluatorModule: "csdfbmc.python_glue c.py"}
 
 func testDiagram() *core.Diagram {
-	d, err := step2test.ReadBytes("test.puml", []byte("@startuml\nstate \"S\" as s0\ns0 : n ; n\n[*] --> s0 : @eq(n', 0)\n@enduml\n"), coreio.NoLift)
+	d, err := step2test.ReadBytes("test.puml", strings.NewReader("@startuml\nstate \"S\" as s0\ns0 : n ; n\n[*] --> s0 : @eq(n', 0)\n@enduml\n"), coreio.NoLift)
 	if err != nil {
 		panic(err)
 	}
