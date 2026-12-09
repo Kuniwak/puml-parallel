@@ -41,12 +41,12 @@ func typesFiles(modulePath string, lists map[string]checks.TypeList) ([]genFile,
 // refused.
 func typesSource(modulePath string, lists map[string]checks.TypeList) ([]byte, error) {
 	var cases strings.Builder
-	imports := ""
+	refuses := false
 	for _, name := range slices.Sorted(maps.Keys(lists)) {
 		l := lists[name]
 		fmt.Fprintf(&cases, "\tcase %q:\n", name)
 		if l.Err != nil {
-			imports = fmt.Sprintf("\t%q\n", modulePath+"/csdf/bmc/spec")
+			refuses = true
 			fmt.Fprintf(&cases, "\t\tpanic(&spec.Error{Kind: spec.%s, Msg: %q})\n", l.Err.Kind, l.Err.Msg)
 			continue
 		}
@@ -55,6 +55,10 @@ func typesSource(modulePath string, lists map[string]checks.TypeList) ([]byte, e
 			return nil, fmt.Errorf("the type %s: %w", name, err)
 		}
 		fmt.Fprintf(&cases, "\t\treturn wire(%s)\n", strconv.Quote(string(bs)))
+	}
+	imports := ""
+	if refuses {
+		imports = fmt.Sprintf("\t%q\n", modulePath+"/csdf/bmc/spec")
 	}
 	return []byte(fmt.Sprintf(typesTemplate, modulePath, cases.String(), imports)), nil
 }
