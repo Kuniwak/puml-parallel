@@ -23,6 +23,8 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/inprocess"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/internal/pyprotocol"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/internal/pyvalue"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/rendering"
 )
 
@@ -172,7 +174,7 @@ func (g *Glue) answer(line []byte) ([]byte, error) {
 		if !ok {
 			return []byte(`{"lifted":null}`), nil
 		}
-		return json.Marshal(map[string]any{"lifted": form})
+		return liftAnswer(form, r.Role, r.Atom.Primed)
 	case "lint":
 		if r.Role != core.RoleGuard && r.Role != core.RolePost {
 			return nil, fmt.Errorf("lint asks of an atom in the role 'guard' or 'post', not '%s'", r.Role)
@@ -317,4 +319,33 @@ func emitted(emit Emit, defs []string, diagram, checks json.RawMessage) ([]byte,
 		texts[p] = string(bs)
 	}
 	return json.Marshal(map[string]any{"files": texts})
+}
+
+// liftAnswer is the answer to lift of the form lifted of an atom in the
+// role with the primed: with its conjuncts, each spelled by the Go glue's
+// render (pyprotocol.LiftAnswer).
+func liftAnswer(lifted rendering.Form, role core.Role, primed []bool) ([]byte, error) {
+	form, err := pyvalue.FromGo(lifted)
+	if err != nil {
+		return nil, err
+	}
+	answer, err := pyprotocol.LiftAnswer(form, func(f any) (any, error) {
+		var conjunct rendering.Form
+		if err := pyvalue.ToGo(f, &conjunct); err != nil {
+			return nil, err
+		}
+		atom, err := gomarkers.Glue{}.Render(conjunct, role, primed)
+		if err != nil {
+			return nil, err
+		}
+		return pyvalue.FromGo(atom)
+	})
+	if err != nil {
+		return nil, err
+	}
+	var out map[string]json.RawMessage
+	if err := pyvalue.ToGo(answer, &out); err != nil {
+		return nil, err
+	}
+	return json.Marshal(out)
 }
