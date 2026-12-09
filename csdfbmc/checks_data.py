@@ -28,7 +28,7 @@ import json
 from typing import Callable
 
 from csdfbmc.checks import ANY, NO_CODE, Checks, Reads, local, module_checks
-from csdfbmc.protocol import from_wire, to_wire
+from csdfbmc.protocol import answers, from_wire, to_wire
 from csdfbmc.values import OnDemandRecord, freeze, on_demand_record, partial_map, record, sample, type_values_of
 
 # The version of the schema this reader reads.
@@ -125,6 +125,14 @@ def types_given(types: dict) -> dict:
     return {"csdf-checks": 1, "types": {name: domain(name) for name in types}}
 
 
+def give_module_types(client, types: dict) -> None:
+    """Gives the glue behind client types, a checks module's TYPES, by the
+    checks request when it answers it: the atoms and the DEFS may read
+    them by type_values."""
+    if answers(client, "checks"):
+        client.checks(types_given(types))
+
+
 def load_checks_file(path: str, client) -> Checks:
     """The checks of the file at path, read once: the checks data when it
     looks like JSON (looks_like_json), its code asked of the glue client
@@ -135,10 +143,7 @@ def load_checks_file(path: str, client) -> Checks:
     if looks_like_json(raw):
         return checks_through(parse(raw, path), client)
     checks = module_checks(path, raw.decode("utf-8"))
-    # The atoms and the DEFS may read the module's types by type_values,
-    # which a glue answering checks is given so.
-    if "checks" in client.supports:
-        client.checks(types_given(checks.types))
+    give_module_types(client, checks.types)
     return checks
 
 

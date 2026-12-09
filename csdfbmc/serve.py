@@ -14,21 +14,10 @@ import sys
 
 from csdfbmc.checks import load_checks
 from csdfbmc.checks_requests import checks_handle
-from csdfbmc.checks_data import types_given
-from csdfbmc.protocol import PROTOCOL, combined, module_handle, serve
+from csdfbmc.checks_data import give_module_types
+from csdfbmc.protocol import NO_CLOSE, Client, combined, module_handle, serve
 
 USAGE = "usage: python -m csdfbmc.serve [--checks CHECKS] MODULE [ARGS...] | --checks CHECKS"
-
-
-def typed(glue, types: dict):
-    """glue given types, those of the checks module, by the checks request
-    when it answers it, so that its type_values reads them."""
-    hello = glue({"op": "hello", "protocol": PROTOCOL})
-    if "checks" in hello.get("supports", []):
-        answer = glue({"op": "checks", "data": types_given(types)})
-        if "error" in answer:
-            raise SystemExit(f"the glue refuses the types of the checks module: {answer['error']}")
-    return glue
 
 
 def main(argv: list[str], stdin, stdout) -> None:
@@ -37,7 +26,12 @@ def main(argv: list[str], stdin, stdout) -> None:
             raise SystemExit(USAGE)
         loaded = load_checks(argv[1])
         checks = checks_handle(loaded)
-        handle = checks if len(argv) == 2 else combined(typed(module_handle(argv[2], argv[3:]), loaded.types), checks)
+        if len(argv) == 2:
+            handle = checks
+        else:
+            glue = module_handle(argv[2], argv[3:])
+            give_module_types(Client(glue, NO_CLOSE), loaded.types)
+            handle = combined(glue, checks)
         serve(handle, stdin, stdout)
         return
     elif argv:
