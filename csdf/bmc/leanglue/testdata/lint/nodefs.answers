@@ -17,6 +17,11 @@
 {"ok": true}
 {"ok": false, "why": "the atom '$0 ⊕ $1 = ‖$2‖' does not parse as a term of Lean: at column 11: expected token"}
 {"ok": true}
+{"ok": false, "why": "the atom '⊞$0 = ⊟$1' does not parse as a term of Lean: at column 1: expected token"}
+{"ok": false, "why": "the atom '♯$0 ≈≈ $1' does not parse as a term of Lean: at column 1: expected token"}
+{"ok": false, "why": "the atom '⊠$0' does not parse as a term of Lean: at column 1: expected token"}
+{"ok": false, "why": "the atom '⊡$0' does not parse as a term of Lean: at column 1: expected token"}
+{"ok": false, "why": "the atom '♮ = $0' does not parse as a term of Lean: at column 1: expected token"}
 {"ok": false, "why": "the atom '$0 >' does not parse as a term of Lean: at column 5: unexpected end of input"}
 {"ok": false, "why": "the atom '($0 > 0' does not parse as a term of Lean: at column 8: unexpected end of input; expected ')', ',' or ':'"}
 {"ok": false, "why": "the atom '$0 > 0)' does not parse as a term of Lean: at column 7: expected end of input"}

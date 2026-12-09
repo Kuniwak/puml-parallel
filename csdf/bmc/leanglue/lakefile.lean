@@ -21,3 +21,8 @@ lean_lib LeanGlue where
 @[default_target] lean_exe leanglue where
   root := `Main
   supportInterpreter := true
+
+-- The tests of LeanGlue run when lake builds them (LeanGlueTests): a test
+-- that fails fails the build.
+@[default_target] lean_lib LeanGlueTests where
+  globs := #[.submodules `LeanGlueTests]

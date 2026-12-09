@@ -35,6 +35,11 @@
 {"error": "cannot lint with Lean: the DEFS testdata/lint/broken.lean does not parse as Lean at line 2"}
 {"error": "cannot lint with Lean: the DEFS testdata/lint/broken.lean does not parse as Lean at line 2"}
 {"error": "cannot lint with Lean: the DEFS testdata/lint/broken.lean does not parse as Lean at line 2"}
+{"error": "cannot lint with Lean: the DEFS testdata/lint/broken.lean does not parse as Lean at line 2"}
+{"error": "cannot lint with Lean: the DEFS testdata/lint/broken.lean does not parse as Lean at line 2"}
+{"error": "cannot lint with Lean: the DEFS testdata/lint/broken.lean does not parse as Lean at line 2"}
+{"error": "cannot lint with Lean: the DEFS testdata/lint/broken.lean does not parse as Lean at line 2"}
+{"error": "cannot lint with Lean: the DEFS testdata/lint/broken.lean does not parse as Lean at line 2"}
 {"error": "ValueError: lint asks of an atom in the role 'guard' or 'post', not 'other'"}
 {"error": "malformed request: a request 'lint' carries 'role'"}
 {"error": "malformed request: a request 'lint' carries 'atom'"}
