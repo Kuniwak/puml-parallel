@@ -25,6 +25,13 @@ func Plain(tree *cst.SyntaxTree) (*Diagram, error) {
 		Edges:       []Edge{},
 		Assumptions: []Assumption{},
 	}
+	mode, err := PostModeOf(tree.Body)
+	if err != nil {
+		return nil, fmt.Errorf("csdf.Plain: %w", err)
+	}
+	if mode != nil {
+		d.PostMode, d.PostModeLine = mode.Mode, mode.Line
+	}
 	// current is the state whose variables may come next, "" for none.
 	current := StateID("")
 	var ends []*cst.EndEdgeSyntax
@@ -36,10 +43,6 @@ func Plain(tree *cst.SyntaxTree) (*Diagram, error) {
 			d.Observes = append(d.Observes, observeOf(e))
 			continue
 		case *cst.PostModeSyntax:
-			if d.PostMode != "" {
-				return nil, r.refuse(e, e.Pos, "the CSDF-POST-MODE at line %d: the diagram records its post mode at line %d already", e.Line, d.PostModeLine)
-			}
-			d.PostMode, d.PostModeLine = e.Mode, e.Line
 			continue
 		case *cst.LanguageSyntax:
 			if d.Language != nil {

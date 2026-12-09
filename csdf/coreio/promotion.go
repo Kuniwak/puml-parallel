@@ -95,20 +95,13 @@ func readPromotion(file string, tree *cst.SyntaxTree, local localDiagram, lift L
 }
 
 // RecordedPostMode is the post mode the CSDF-POST-MODE line of tree's body
-// records, "" for none; a second line is refused, as a plain diagram's is
-// (cst.Plain).
+// records, "" for none; a second line is refused (csdf.PostModeOf).
 func RecordedPostMode(tree *cst.SyntaxTree) (string, error) {
-	var first *cst.PostModeSyntax
-	for _, m := range cst.ElementsOf[*cst.PostModeSyntax](tree.Body) {
-		if first != nil {
-			return "", fmt.Errorf("line %d: the CSDF-POST-MODE at line %d: the diagram records its post mode at line %d already", m.Line, m.Line, first.Line)
-		}
-		first = m
+	m, err := csdf.PostModeOf(tree.Body)
+	if err != nil || m == nil {
+		return "", err
 	}
-	if first == nil {
-		return "", nil
-	}
-	return first.Mode, nil
+	return m.Mode, nil
 }
 
 // RecordedLanguage is the language the CSDF-LANGUAGE line of tree's body
