@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core/coresem"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/lts"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/ltsrefine"
 )
@@ -38,7 +39,7 @@ func TestHideIsTheHidingOfTheMeaning(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			got, err := core.Expand(hidden, env)
+			got, err := coresem.Expand(hidden, env)
 
 			// Assert
 			if err != nil {

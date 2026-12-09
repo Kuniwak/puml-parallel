@@ -8,6 +8,7 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core/coresem"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/lts"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/ltsrefine"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/types"
@@ -1067,7 +1068,7 @@ func TestPromoteIsTheParallelOfTheInstances(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			got, err := core.Expand(promoted, env)
+			got, err := coresem.Expand(promoted, env)
 
 			// Assert
 			if err != nil {

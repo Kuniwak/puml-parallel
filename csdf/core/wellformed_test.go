@@ -256,3 +256,49 @@ func TestBuildersMergeTheEdgesTheyMakeAlike(t *testing.T) {
 // asWritten compares clauses as written (clause.EqualAsWritten), as the
 // rule of edges alike does, so a test cannot pass by alpha-equality.
 var asWritten = cmp.Comparer(clause.EqualAsWritten)
+
+func TestWellFormedRefusesAStateItDoesNotDeclare(t *testing.T) {
+	cases := map[string]struct {
+		d    *core.Diagram
+		want string
+	}{
+		"the initial state":         {d: &core.Diagram{States: []string{"s"}, Init: "t"}, want: "t"},
+		"the source of an edge":     {d: &core.Diagram{States: []string{"s"}, Init: "s", Edges: []core.Edge{{Src: "u", Dst: "s", Event: core.Event{Channel: "go"}}}}, want: "u"},
+		"the target of an edge":     {d: &core.Diagram{States: []string{"s"}, Init: "s", Edges: []core.Edge{{Src: "s", Dst: "u", Event: core.Event{Channel: "go"}}}}, want: "u"},
+		"a state holding variables": {d: &core.Diagram{States: []string{"s"}, Vars: map[string][]string{"u": {"x"}}, Init: "s"}, want: "u"},
+	}
+	for name, c := range cases {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			err := c.d.WellFormed()
+
+			// Assert
+			assertErrorContains(t, err, "no state "+c.want)
+		})
+	}
+}
+
+func TestWellFormedRefusesAClauseThatIsNotWellFormed(t *testing.T) {
+	short := clause.And{Conjuncts: []clause.Formula{clause.Builtin{Op: clause.OpEq, Args: []clause.Term{clause.Free{Name: "x"}}}}}
+	dangling := clause.And{Conjuncts: []clause.Formula{clause.Atom{Parts: []clause.Part{clause.Hole{Term: clause.Bound{Index: 0}}, clause.Text(" > 0")}}}}
+	cases := map[string]struct {
+		d    *core.Diagram
+		want string
+	}{
+		"a builtin short of arguments in a guard": {d: &core.Diagram{States: []string{"s"}, Init: "s",
+			Edges: []core.Edge{{Src: "s", Dst: "s", Event: core.Event{Channel: "go"}, Guard: short}}}, want: "clause.WellFormed"},
+		"a builtin short of arguments in the start edge": {d: &core.Diagram{States: []string{"s"}, Vars: map[string][]string{"s": {"x"}}, Init: "s", InitPost: short},
+			want: "clause.WellFormed"},
+		"an index no binder binds in a post": {d: &core.Diagram{States: []string{"s"}, Init: "s",
+			Edges: []core.Edge{{Src: "s", Dst: "s", Event: core.Event{Channel: "go"}, Post: dangling}}}, want: "the index 0"},
+	}
+	for name, c := range cases {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			err := c.d.WellFormed()
+
+			// Assert
+			assertErrorContains(t, err, c.want)
+		})
+	}
+}

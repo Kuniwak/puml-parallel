@@ -6,6 +6,7 @@ import (
 	"github.com/google/go-cmp/cmp"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core/coresem"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/ltsrefine"
 )
 
@@ -41,11 +42,11 @@ func TestReachableKeepsWhatAStepCanReachAndTheMeaning(t *testing.T) {
 	if err := got.WellFormed(); err != nil {
 		t.Errorf("WellFormed() = %v, want what Reachable builds well formed", err)
 	}
-	full, err := core.Expand(d, bits())
+	full, err := coresem.Expand(d, bits())
 	if err != nil {
 		t.Fatal(err)
 	}
-	pruned, err := core.Expand(got, bits())
+	pruned, err := coresem.Expand(got, bits())
 	if err != nil {
 		t.Fatal(err)
 	}

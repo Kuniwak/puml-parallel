@@ -10,6 +10,7 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core/coresem"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/lts"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/ltsrefine"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/types"
@@ -120,7 +121,7 @@ func TestComposeIsTheParallelOfTheMeanings(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			got, err := core.Expand(composite, env)
+			got, err := coresem.Expand(composite, env)
 
 			// Assert
 			if err != nil {
@@ -192,7 +193,7 @@ func TestComposeKeepsAStateWithoutVariables(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	got, err := core.Expand(composite, bits())
+	got, err := coresem.Expand(composite, bits())
 
 	// Assert
 	if err != nil {
@@ -314,7 +315,7 @@ func TestComposeTerminatesAsCSPDoesOnceBothSidesHave(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			got, err := core.Expand(composite, env)
+			got, err := coresem.Expand(composite, env)
 
 			// Assert
 			if err != nil {

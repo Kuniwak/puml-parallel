@@ -35,7 +35,7 @@ syntax.
 - **`any`** constrains nothing. Its meaning is the set of all values: a
   prover quantifies over a variable of the type `any` without a type guard,
   which is sound, since a property of every value holds of the values of
-  any type; a tool that expands a diagram (core.Expand, csdfirbmc) refuses
+  any type; a tool that expands a diagram (coresem.Expand, csdfirbmc) refuses
   only when it must enumerate the values of an `any` slot (a variable a
   post leaves free, a received field, a value the environment chooses), and
   works where a clause determines the value (`@eq(n', 0)`). `any` is

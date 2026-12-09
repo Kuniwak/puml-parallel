@@ -8,6 +8,7 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/compexpr"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core/coresem"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/lts"
 	"github.com/Kuniwak/puml-parallel/v14/internal/step2test"
@@ -195,7 +196,7 @@ func TestTheTracesOfTheProgramOfATreeAreTracesOfItsComposition(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	spec, err := core.Expand(composed, core.Env{Types: map[string][]core.Value{"Nat": {0, 1, 2}}})
+	spec, err := coresem.Expand(composed, core.Env{Types: map[string][]core.Value{"Nat": {0, 1, 2}}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -238,7 +239,7 @@ func TestTheTracesOfTheProgramOfAPromotedDiagramAreTracesOfItsExpansion(t *testi
 		t.Fatal(err)
 	}
 	env.Types[expanded.Types["members"].String()] = members
-	spec, err := core.Expand(expanded, env)
+	spec, err := coresem.Expand(expanded, env)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -283,7 +284,7 @@ func TestTheTracesOfTheProgramOfADiagramThatTerminatesAreTracesOfIt(t *testing.T
 	if err != nil {
 		t.Fatal(err)
 	}
-	spec, err := core.Expand(d, core.Env{Types: map[string][]core.Value{"Nat": {0, 1, 2}}})
+	spec, err := coresem.Expand(d, core.Env{Types: map[string][]core.Value{"Nat": {0, 1, 2}}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -344,7 +345,7 @@ func TestTheProgramOfATreeWhoseHiddenFieldNoProcessSendsRefusesWhatItsCompositio
 	if err != nil {
 		t.Fatal(err)
 	}
-	spec, err := core.Expand(composed, core.Env{Types: map[string][]core.Value{"Nat": {0, 1}}})
+	spec, err := coresem.Expand(composed, core.Env{Types: map[string][]core.Value{"Nat": {0, 1}}})
 	if err != nil {
 		t.Fatal(err)
 	}
