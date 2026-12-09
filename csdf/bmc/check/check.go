@@ -11,18 +11,26 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/report"
 )
 
-// Explore explores m breadth first, asking its parts with ctx, adding at most maxStates states, the
-// pairs of jobs states asked at once, following the transitions reduce
-// chooses; the result is the same with any jobs. It is the breadth-first
+// Options are how Explore walks: adding at most MaxStates states, the
+// pairs of Jobs states asked at once, following the transitions Reduce
+// chooses (bfs.Every, every one, for no reduction).
+type Options struct {
+	MaxStates int
+	Jobs      int
+	Reduce    bfs.Reduce[model.Labelled]
+}
+
+// Explore explores m breadth first by o, asking its parts with ctx; the
+// result is the same with any jobs. It is the breadth-first
 // traversal (bfs.Traverse), the bounded model checker's visitor
 // (visitor.visit) and its folder (folder.fold).
-func Explore(ctx context.Context, m model.Model, maxStates, jobs int, reduce bfs.Reduce[model.Labelled]) (*report.Result, error) {
+func Explore(ctx context.Context, m model.Model, o Options) (*report.Result, error) {
 	initial, err := m.Initial(ctx)
 	if err != nil {
 		return nil, err
 	}
 	f := &folder{}
-	r, err := bfs.Traverse(initial, maxStates, jobs, func(s model.State) ([]model.Labelled, error) { return m.LabelledTransitions(ctx, s, model.Own(m)) }, model.Labelled.Follow, reduce, visitor{ctx, m}.visit, f.fold)
+	r, err := bfs.Traverse(initial, o.MaxStates, o.Jobs, func(s model.State) ([]model.Labelled, error) { return m.LabelledTransitions(ctx, s, model.Own(m)) }, model.Labelled.Follow, o.Reduce, visitor{ctx, m}.visit, f.fold)
 	if err != nil {
 		return nil, err
 	}

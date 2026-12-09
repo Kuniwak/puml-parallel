@@ -69,5 +69,5 @@ func Run(ctx context.Context, m model.Model, o Options) (*report.Result, error) 
 	if err != nil {
 		return nil, err
 	}
-	return check.Explore(ctx, m, o.MaxStates, o.Jobs, reduce)
+	return check.Explore(ctx, m, check.Options{MaxStates: o.MaxStates, Jobs: o.Jobs, Reduce: reduce})
 }
