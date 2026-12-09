@@ -126,3 +126,27 @@ func TestIsOptionalSaysWhetherAShapeIsAmongTheLastOptional(t *testing.T) {
 		})
 	}
 }
+
+func TestCheckRefusesAnOptionalRowWithoutAnOmittedTemplateInALanguage(t *testing.T) {
+	tests := map[string]struct {
+		row     constructs.Row
+		wantErr bool
+	}{
+		"no optional shape": {constructs.Row{Name: "eq", Templates: map[string]string{"en": "x"}}, false},
+		"an omitted template in each language": {constructs.Row{Name: "p", Optional: 1, Templates: map[string]string{"en": "x"},
+			OmittedTemplates: map[string]string{"en": "y"}}, false},
+		"a language without one": {constructs.Row{Name: "p", Optional: 1, Templates: map[string]string{"en": "x", "ja": "x"},
+			OmittedTemplates: map[string]string{"en": "y"}}, true},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			err := tt.row.Check()
+
+			// Assert
+			if (err != nil) != tt.wantErr {
+				t.Errorf("Check() = %v; want an error %v", err, tt.wantErr)
+			}
+		})
+	}
+}

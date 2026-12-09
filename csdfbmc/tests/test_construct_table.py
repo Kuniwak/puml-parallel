@@ -27,5 +27,17 @@ class ArgumentsOfTest(unittest.TestCase):
                 self.assertEqual(want, table.arguments_of(promote, form))
 
 
+class CheckTest(unittest.TestCase):
+    """A row that may leave out shapes has a phrase for that in every
+    language it has a template in (constructs.Row.Check)."""
+
+    def test_check_refuses_a_language_without_an_omitted_template(self):
+        promote = table.CONSTRUCTS["promote"]
+        table.check(promote)
+        broken = table.Construct(**{**promote.__dict__, "omitted_templates": {"en": "x"}})
+        with self.assertRaisesRegex(ValueError, "no omitted template in ja"):
+            table.check(broken)
+
+
 if __name__ == "__main__":
     unittest.main()

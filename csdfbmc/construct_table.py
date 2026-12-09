@@ -54,6 +54,14 @@ def required(c: Construct) -> int:
     return len(c.shapes) - c.optional
 
 
+def check(c: Construct) -> None:
+    """Refuses c when it may leave out shapes but has no phrase for that in
+    a language it has a template in (constructs.Row.Check)."""
+    for lang in c.templates if c.optional else ():
+        if lang not in (c.omitted_templates or {}):
+            raise ValueError(f"the construct {c.name} may leave out arguments but has no omitted template in {lang}")
+
+
 def read_constructs(path: str) -> dict[str, Construct]:
     """The constructs of the table at path, by name."""
     with open(path, encoding="utf-8") as f:
@@ -62,6 +70,8 @@ def read_constructs(path: str) -> dict[str, Construct]:
                                  tuple(r["fields"]) if "fields" in r else None, r["evaluable"], dict(r["spellings"]),
                                  dict(r["templates"]), r.get("optional", 0),
                                  dict(r["omitted_templates"]) if "omitted_templates" in r else None) for r in rows}
+    for c in table.values():
+        check(c)
     return table
 
 

@@ -57,6 +57,20 @@ func (r Row) Required() int { return len(r.Shapes) - r.Optional }
 // IsOptional says whether a marker may leave out r's k-th shape.
 func (r Row) IsOptional(k int) bool { return k >= r.Required() && k < len(r.Shapes) }
 
+// Check refuses a row that may leave out shapes but has no phrase for that
+// in a language it has a template in.
+func (r Row) Check() error {
+	if r.Optional == 0 {
+		return nil
+	}
+	for lang := range r.Templates {
+		if _, ok := r.OmittedTemplates[lang]; !ok {
+			return fmt.Errorf("the construct %s may leave out arguments but has no omitted template in %s", r.Name, lang)
+		}
+	}
+	return nil
+}
+
 // Arguments are the arguments of r a FORM object gives, get reading the
 // value of a field: the value of each of its Fields in order. An optional
 // field left out ends them; a field left out before one given, or one r
@@ -81,6 +95,11 @@ var Rows = sync.OnceValue(func() []Row {
 	var rows []Row
 	if err := json.Unmarshal(JSON, &rows); err != nil {
 		panic(fmt.Sprintf("constructs: constructs.json: %v", err))
+	}
+	for _, r := range rows {
+		if err := r.Check(); err != nil {
+			panic(fmt.Sprintf("constructs: constructs.json: %v", err))
+		}
 	}
 	return rows
 })
