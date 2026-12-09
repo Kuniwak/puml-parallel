@@ -60,6 +60,11 @@ markers and runs the other rules, and atom-language-unchecked says the atoms
 are not checked; so it does of a language whose glue is not found, and of a
 file recording no language nothing is asked. Given -evaluator-go, whose table answers no lint, csdflint
 likewise runs the other rules and atom-language-unchecked says so.
+A file declaring representations (docs/REPRESENTATIONS.md) is checked in
+each, as csdfswitch -representation NAME prints it, through the glue of the
+language that representation records, its findings naming the file
+FILE#NAME; a CSDF-LINT-DISABLE line is unused only when its rule reports
+nothing on its edge in every representation.
 
 A message is written to be read by a person and by an AI reviewing a diagram it
 wrote itself, so it says what would settle the question, not only what looks

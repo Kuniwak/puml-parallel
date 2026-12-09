@@ -437,3 +437,42 @@ func TestNewMainFuncChecksTheAtomsThroughTheDefaultGlueOfTheLanguageRecorded(t *
 		})
 	}
 }
+
+// A diagram declaring representations is linted in each, as csdfswitch
+// prints it, a finding naming its file FILE#REPRESENTATION; a
+// CSDF-LINT-DISABLE is unused only when its rule reports nothing on its
+// edge in every representation.
+func TestNewMainFuncLintsEveryRepresentationOfADiagram(t *testing.T) {
+	tests := map[string]struct {
+		fixture  string
+		wantExit int
+		want     []string
+	}{
+		"a finding of one representation": {fixture: "representations.puml", wantExit: 1, want: []string{"#b 9 atom-not-in-language"}},
+		"a disable used in one only":      {fixture: "representations_disable.puml", wantExit: 0},
+	}
+	for name, tc := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			path := filepath.Join("testdata", tc.fixture)
+
+			// Execute
+			exitStatus, spy := run("-evaluator", "python="+pythonGlue(t), path)
+
+			// Assert
+			rows, err := lintreport.ReadTSV(strings.NewReader(spy.Stdout.String()))
+			if err != nil {
+				t.Fatal(err)
+			}
+			var got []string
+			for _, row := range rows {
+				got = append(got, fmt.Sprintf("%s %d %s", strings.TrimPrefix(row.File, path), row.StartLine, row.RuleID))
+			}
+			if exitStatus != tc.wantExit || !cmp.Equal(tc.want, got) {
+				t.Errorf("exit %d, findings %v; want %d, %v\n%s", exitStatus, got, tc.wantExit, tc.want, spy.Stderr.String())
+			}
+
+			// Teardown: nothing to undo.
+		})
+	}
+}

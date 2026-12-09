@@ -41,7 +41,7 @@ func NewMainFunc() cli.MainFunc[*Options] {
 			for _, input := range opts.Inputs {
 				sources = append(sources, lint.Source{File: input.Name, Content: input.Bytes})
 			}
-			inputs, err := lint.ReadInputs(sources, lift)
+			files, err := lint.ReadFiles(sources, lift)
 			var unreadable *lint.InputError
 			var unlifted *rendering.Error
 			switch {
@@ -52,16 +52,23 @@ func NewMainFunc() cli.MainFunc[*Options] {
 			case err != nil:
 				return fmt.Errorf("csdflintcmd.NewMainFunc: %w", err)
 			}
-			for _, in := range inputs {
+			rulesOf := func(in *lint.Input) ([]lint.Rule, error) {
 				var recorded *core.Language
 				if in.Diagram != nil {
 					recorded = in.Diagram.Language
 				}
 				rules, err := glueRules.Of(recorded)
 				if err != nil {
-					return &tools.ExitStatusError{Status: 2, Message: fmt.Sprintf("%s: %s", in.File, tools.UserFacingError(err, false))}
+					return nil, &tools.ExitStatusError{Status: 2, Message: fmt.Sprintf("%s: %s", in.File, tools.UserFacingError(err, false))}
 				}
-				findings = append(findings, lint.Run(append(lint.DefaultRules(spell), rules...), in)...)
+				return append(lint.DefaultRules(spell), rules...), nil
+			}
+			for _, file := range files {
+				found, err := lint.RunFile(file, rulesOf)
+				if err != nil {
+					return err
+				}
+				findings = append(findings, found...)
 			}
 			return nil
 		})
