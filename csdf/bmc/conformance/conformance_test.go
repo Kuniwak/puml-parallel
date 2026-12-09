@@ -266,6 +266,19 @@ func TestTheGoDriverReportsAsTheWalkOfCsdfirbmcGoDoes(t *testing.T) {
 	}
 }
 
+// refusedShapes are the cases of a shape the transitions written as code
+// do not take yet (docs/COMPILED_MODEL.md, Implementation order, step 1.5
+// of #515), each with the shape emit refuses it by and the pull request it
+// awaits, "" for none.
+var refusedShapes = map[string]struct{ shape, awaits string }{
+	"candidates": {"promotion (a family of instances in a map)", ""},
+	"por":        {"promotion (a family of instances in a map)", ""},
+	"stats":      {"promotion (a family of instances in a map)", ""},
+	"symmetry":   {"promotion (a family of instances in a map)", ""},
+	"lanes":      {"@inputs, an input function", "#531 (post_mode and @apply)"},
+	"prios":      {"@inputs, an input function", "#531 (post_mode and @apply)"},
+}
+
 func TestTheModelsCsdfglueGoEmitsReportWhatIsExpected(t *testing.T) {
 	goCmd := goCommand(t)
 	for _, c := range cases(t) {
@@ -284,6 +297,17 @@ func TestTheModelsCsdfglueGoEmitsReportWhatIsExpected(t *testing.T) {
 			var answer struct {
 				Files map[string]string `json:"files"`
 				Error string            `json:"error"`
+			}
+			if refused, ok := refusedShapes[c.name]; ok {
+				// Execute
+				_, err := b.Emit(t.Context(), compile.EmitInputs{Diagram: c.diagram, Defs: defs, Checks: c.checks})
+
+				// Verify
+				var shape *compile.ShapeError
+				if !errors.As(err, &shape) || shape.Shape != refused.shape || shape.Awaits != refused.awaits {
+					t.Errorf("Emit error = %v, want a ShapeError of %q awaiting %q", err, refused.shape, refused.awaits)
+				}
+				return
 			}
 			if err := json.Unmarshal(goglue.NewEmitting(defs, nil, func(in compile.EmitInputs) (map[string][]byte, error) { return b.Emit(t.Context(), in) }).Answer(request), &answer); err != nil || answer.Error != "" {
 				t.Fatalf("emit: %v %s", err, answer.Error)

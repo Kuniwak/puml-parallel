@@ -7,6 +7,9 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/google/go-cmp/cmp"
+
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/inprocess"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 )
 
@@ -38,12 +41,13 @@ func TestGenerateAtomsWritesGoOfEachAtomAtItsSourceLine(t *testing.T) {
 	}
 
 	// Execute
-	src, err := GenerateAtoms(atoms, nil)
+	got, err := GenerateAtoms(atoms, nil)
 
-	// Assert
+	// Verify
 	if err != nil {
 		t.Fatal(err)
 	}
+	src := got.Source
 	if _, err := parser.ParseFile(token.NewFileSet(), "atoms.go", src, parser.AllErrors); err != nil {
 		t.Fatalf("not Go: %v\n%s", err, src)
 	}
@@ -58,6 +62,14 @@ func TestGenerateAtomsWritesGoOfEachAtomAtItsSourceLine(t *testing.T) {
 			t.Errorf("want %q in\n%s", want, src)
 		}
 	}
+	wantGuards := map[string]string{inprocess.Key(atoms[0].Wire): "CsdfGuard0"}
+	wantPosts := map[string]string{inprocess.Key(atoms[1].Wire): "CsdfPost1", inprocess.Key(atoms[2].Wire): "CsdfPost2"}
+	if diff := cmp.Diff(wantGuards, got.Guards); diff != "" {
+		t.Errorf("Guards (-want +got):\n%s", diff)
+	}
+	if diff := cmp.Diff(wantPosts, got.Posts); diff != "" {
+		t.Errorf("Posts (-want +got):\n%s", diff)
+	}
 }
 
 func TestGenerateAtomsCallsEachInputFunctionOfItsInputsAtItsSourceLine(t *testing.T) {
@@ -65,12 +77,13 @@ func TestGenerateAtomsCallsEachInputFunctionOfItsInputsAtItsSourceLine(t *testin
 	inputs := []Input{{Function: "Jobs", Inputs: 2, File: "d.puml", Line: 9}, {Function: "Start", File: "d.puml", Line: 12}, {Function: "Promoted", Inputs: 1, File: "d.puml"}}
 
 	// Execute
-	src, err := GenerateAtoms(nil, inputs)
+	got, err := GenerateAtoms(nil, inputs)
 
-	// Assert
+	// Verify
 	if err != nil {
 		t.Fatal(err)
 	}
+	src := got.Source
 	if _, err := parser.ParseFile(token.NewFileSet(), "atoms.go", src, parser.AllErrors); err != nil {
 		t.Fatalf("not Go: %v\n%s", err, src)
 	}
@@ -145,8 +158,8 @@ func TestTheCodeOfAnAtomDrawnNowhereHasNoLineDirective(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if strings.Contains(string(src), ":0") {
-		t.Errorf("want no position of line 0 in\n%s", src)
+	if strings.Contains(string(src.Source), ":0") {
+		t.Errorf("want no position of line 0 in\n%s", src.Source)
 	}
 }
 

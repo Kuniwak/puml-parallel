@@ -1,6 +1,7 @@
 package bmc_test
 
 import (
+	"errors"
 	"slices"
 	"testing"
 
@@ -36,12 +37,13 @@ func TestRunRefusesOptionsWithoutABoundOrAJobAndAnEnvironmentTheModelDoesNotTake
 	tests := map[string]struct {
 		options bmc.Options
 		want    string
+		is      error
 	}{
 		"no bound":                             {options: bmc.Options{Jobs: 1}, want: "bmc.Run: MaxStates 0 is not positive"},
 		"no job":                               {options: bmc.Options{MaxStates: 1}, want: "bmc.Run: Jobs 0 is not positive"},
 		"an undeclared function":               {options: bmc.Options{MaxStates: 1, Jobs: 1, Env: map[string]bool{"f": true}}, want: `the environment gives "f", which the checks module's ENVIRONMENT does not declare`},
-		"symmetry of a model renaming nothing": {options: bmc.Options{MaxStates: 1, Jobs: 1, Symmetry: true}, want: bmc.ErrNotRenaming.Error()},
-		"stats of a model counting nothing":    {options: bmc.Options{MaxStates: 1, Jobs: 1, Stats: true}, want: bmc.ErrNotCounting.Error()},
+		"symmetry of a model renaming nothing": {options: bmc.Options{MaxStates: 1, Jobs: 1, Symmetry: true}, is: bmc.ErrNotRenaming},
+		"stats of a model counting nothing":    {options: bmc.Options{MaxStates: 1, Jobs: 1, Stats: true}, is: bmc.ErrNotCounting},
 	}
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {
@@ -49,6 +51,12 @@ func TestRunRefusesOptionsWithoutABoundOrAJobAndAnEnvironmentTheModelDoesNotTake
 			_, err := bmc.Run(t.Context(), modeltest.Chain(2), tc.options)
 
 			// Verify
+			if tc.is != nil {
+				if !errors.Is(err, tc.is) {
+					t.Errorf("Run() error = %v, want %v", err, tc.is)
+				}
+				return
+			}
 			if err == nil || err.Error() != tc.want {
 				t.Errorf("Run() error = %v, want %q", err, tc.want)
 			}

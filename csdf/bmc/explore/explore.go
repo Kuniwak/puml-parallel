@@ -3,12 +3,10 @@ package explore
 import (
 	"fmt"
 	"maps"
+	"slices"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/gosymmetry"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/model"
-	"slices"
-	"strings"
-
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/report"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
@@ -539,16 +537,15 @@ func (w *walk) ghostsAfter(event string, before map[string]*value.Value, ghosts 
 }
 
 // label is the event of e as taken: each field, in the event's order,
-// with the value received or sent, as csdfirbmc writes it.
+// with the value received or sent (model.Event).
 func (w *walk) label(e *edge, before map[string]*value.Value) string {
-	if len(e.fields) == 0 {
-		return e.channel
-	}
-	parts := make([]string, len(e.fields))
+	values := make([]*value.Value, len(e.fields))
+	fields := make([]model.Field, len(e.fields))
 	for i, f := range e.fields {
-		parts[i] = f.Name + "=" + value.PythonStr(before[f.Name])
+		values[i] = before[f.Name]
+		fields[i] = model.Field{Name: f.Name, Send: f.Send}
 	}
-	return e.channel + "(" + strings.Join(parts, ", ") + ")"
+	return model.Event(e.channel, fields, values)
 }
 
 // successorValues are the values of the variables of dst, in declaration
