@@ -15,7 +15,6 @@ import (
 	"os"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/checks"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/gluelaunch"
@@ -122,11 +121,10 @@ func run(pass Pass, opts *Options, inout *cli.ProcInout) error {
 	if err != nil {
 		return err
 	}
-	parsed, err := toolinput.ReadChecksData(opts.Checks)
-	if err != nil {
+	if _, err := toolinput.ReadChecksData(opts.Checks); err != nil {
 		return err
 	}
-	reads, err := propertyReads(opts.Glues, d, parsed, data, inout.Env, inout.Stderr)
+	reads, err := gluelaunch.PropertyReads(opts.Glues, d.Language, data, inout.Env, inout.Stderr)
 	if err != nil {
 		return err
 	}
@@ -136,22 +134,4 @@ func run(pass Pass, opts *Options, inout *cli.ProcInout) error {
 	}
 	_, err = fmt.Fprintf(inout.Stdout, "%s\n", out)
 	return err
-}
-
-// propertyReads are what the updates of the ghosts and the invariants of
-// the checks data data, parsed, read, as the glue of d's language among
-// given says (gluelaunch.SoleClientOf).
-func propertyReads(given gluelaunch.GivenGlues, d *core.Diagram, parsed *checks.Data, data []byte, env func(string) string, stderr io.Writer) (glue.Checks, error) {
-	if len(parsed.Ghosts) == 0 && len(parsed.Invariants) == 0 {
-		return glue.Checks{}, nil
-	}
-	c, closeGlue, err := gluelaunch.SoleClientOf(given, d.Language, env, stderr)
-	if err != nil {
-		return glue.Checks{}, fmt.Errorf("the checks data names updates of ghosts or invariants, whose reads only their glue tells: %w", err)
-	}
-	code, err := c.ChecksCode(data)
-	if err != nil {
-		return glue.Checks{}, errors.Join(err, closeGlue())
-	}
-	return code, closeGlue()
 }
