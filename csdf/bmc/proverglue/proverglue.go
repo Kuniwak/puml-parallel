@@ -117,6 +117,12 @@ func Open(prover target.Name, defs ...string) (*Glue, error) {
 	return g, nil
 }
 
+// defsRefused is the DefsError of the DEFS at path, saying why as format
+// says of args.
+func defsRefused(path, format string, args ...any) *DefsError {
+	return &DefsError{"the DEFS " + path + " " + fmt.Sprintf(format, args...)}
+}
+
 // readDefs is what defs answers of the DEFS at path, of prover, named as
 // n says: its text by its base name.
 func readDefs(prover target.Name, n target.DefsName, path string) (map[string]string, error) {
@@ -124,10 +130,10 @@ func readDefs(prover target.Name, n target.DefsName, path string) (map[string]st
 	file := filepath.Base(path)
 	name, ok := strings.CutSuffix(file, n.Ext)
 	if !ok || !n.Theory.MatchString(name) {
-		return nil, &DefsError{fmt.Sprintf("the DEFS %s is not named after a %s of %s: a DEFS is a file NAME%s, NAME the name of its %s", path, noun, prover, n.Ext, noun)}
+		return nil, defsRefused(path, "is not named after a %s of %s: a DEFS is a file NAME%s, NAME the name of its %s", noun, prover, n.Ext, noun)
 	}
 	if name == n.Base {
-		return nil, &DefsError{fmt.Sprintf("the DEFS %s is named after the base %s %s; rename it", path, noun, n.Base)}
+		return nil, defsRefused(path, "is named after the base %s %s; rename it", noun, n.Base)
 	}
 	text, err := os.ReadFile(path)
 	if err != nil {
