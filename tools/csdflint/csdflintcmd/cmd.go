@@ -87,11 +87,11 @@ func NewMainFunc() cli.MainFunc[*Options] {
 }
 
 // rewriteInput prints the one input rewritten through the glue opts names
-// (gluelaunch.Rewrite), recording rewritePostMode in a diagram recording
+// (gluelaunch.Rewrite), recording core.RewritePostMode in a diagram recording
 // none; a *rendering.Error ends it with exit 2.
 func rewriteInput(opts *Options, inout *cli.ProcInout) error {
 	input := opts.Inputs[0]
-	out, err := gluelaunch.Rewrite(opts.Glue, inout.Env, inout.Stderr, string(input.Bytes), rewritePostMode(opts.PostMode))
+	out, err := gluelaunch.Rewrite(opts.Glue, inout.Env, inout.Stderr, string(input.Bytes), core.RewritePostMode(opts.PostMode))
 	if err != nil {
 		var r *rendering.Error
 		if errors.As(err, &r) {
@@ -101,15 +101,4 @@ func rewriteInput(opts *Options, inout *cli.ProcInout) error {
 	}
 	fmt.Fprint(inout.Stdout, out)
 	return nil
-}
-
-// rewritePostMode is the post mode -rewrite records in a diagram recording
-// none: the one -post-mode gives, or predicate when it gives none, since a
-// diagram written before the post mode is in predicate posts
-// (docs/DIRECTIVES.md).
-func rewritePostMode(given *core.PostMode) core.PostMode {
-	if given != nil {
-		return *given
-	}
-	return core.PostModePredicate
 }

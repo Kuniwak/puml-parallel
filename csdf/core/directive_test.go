@@ -87,3 +87,25 @@ func TestPostModeStringNamesNoModeForAValueNamingNone(t *testing.T) {
 		t.Errorf("got %q, want %q", got, "PostMode(7)")
 	}
 }
+
+func TestRewritePostModeIsTheOneGivenElsePredicate(t *testing.T) {
+	nextStateFunc := PostModeNextStateFunc
+	cases := map[string]struct {
+		given *PostMode
+		want  PostMode
+	}{
+		"none given, predicate":           {want: PostModePredicate},
+		"next-state-func given, as given": {given: &nextStateFunc, want: PostModeNextStateFunc},
+	}
+	for name, c := range cases {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			got := RewritePostMode(c.given)
+
+			// Assert
+			if got != c.want {
+				t.Errorf("got %s, want %s", got, c.want)
+			}
+		})
+	}
+}
