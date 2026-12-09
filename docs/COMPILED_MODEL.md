@@ -95,6 +95,7 @@ type Labels interface {
 	Edges() []Edge
 	Removed() map[string][]string
 	Independent() core.Independence
+	Counting() (Model, Counted)
 }
 type Model interface {
 	Core
@@ -163,6 +164,7 @@ Each part comes from a requirement:
 | `Removed` | the report of `csdfircone`'s pass (Emitted models, removed) |
 | `Independent` | `--por`, of `csdfirpor`'s pass (Emitted models, independent) |
 | `Identity` | resuming a dump only against its model |
+| `Counting` | `--stats`: the model counting what each edge takes as it is asked, the conjuncts of a guard evaluated among them, and what it counted; nil of a model counting nothing, whose `--stats` the driver refuses |
 
 The symmetric types are not a part until `--symmetry` is implemented.
 What a display shows of an edge, its label and its clauses, is not a

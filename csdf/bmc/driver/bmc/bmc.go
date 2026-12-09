@@ -26,7 +26,14 @@ type Options struct {
 	// POR reduces the walk by the independence the model's diagram is
 	// annotated with (model.Labels.Independent, por.Ample).
 	POR bool
+	// Stats says what the model counted each edge take
+	// (model.Labels.Counting).
+	Stats bool
 }
+
+// ErrNotCounting is Run refusing Stats of a model that counts nothing
+// (model.Labels.Counting).
+var ErrNotCounting = errors.New("--stats: the model counts nothing of what its edges take")
 
 // Reductions are the reductions o uses, by the names csdfirbmc's report
 // gives them, in its order: "por" for POR.
@@ -46,7 +53,8 @@ var ErrNotAnnotated = errors.New("--por: the model's diagram is not annotated wi
 // o.Env gives (model.Prepare), breadth first within o.MaxStates states,
 // o.Jobs at once (check.Explore), asking its parts with ctx. It refuses
 // a bound or a number of jobs not positive, env as model.Prepare does,
-// and o.POR of a model not annotated (ErrNotAnnotated).
+// o.POR of a model not annotated (ErrNotAnnotated) and o.Stats of a model
+// counting nothing (ErrNotCounting).
 func Run(ctx context.Context, m model.Model, o Options) (*report.Result, error) {
 	if o.MaxStates <= 0 {
 		return nil, fmt.Errorf("bmc.Run: MaxStates %d is not positive", o.MaxStates)
@@ -69,5 +77,19 @@ func Run(ctx context.Context, m model.Model, o Options) (*report.Result, error) 
 	if err != nil {
 		return nil, err
 	}
-	return check.Explore(ctx, m, o.MaxStates, o.Jobs, reduce)
+	if !o.Stats {
+		return check.Explore(ctx, m, check.Options{MaxStates: o.MaxStates, Jobs: o.Jobs, Reduce: reduce})
+	}
+	m, stats := m.Counting()
+	if stats == nil {
+		return nil, ErrNotCounting
+	}
+	r, err := check.Explore(ctx, m, check.Options{MaxStates: o.MaxStates, Jobs: o.Jobs, Reduce: reduce})
+	if err != nil {
+		return nil, err
+	}
+	if r.Stats, err = stats(); err != nil {
+		return nil, err
+	}
+	return r, nil
 }

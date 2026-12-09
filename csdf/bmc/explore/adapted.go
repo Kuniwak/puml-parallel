@@ -9,6 +9,7 @@ import (
 	"sync"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/model"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/report"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
@@ -45,6 +46,36 @@ func Adapt(m *Model, checks glue.Checks, sides func() Side, env map[string]bool,
 	a := &Adapted{m: m, checks: checks, sides: sides, edges: edgesOf(m, checks), newWalk: newWalk, id: id}
 	a.walks.Put(first)
 	return a, nil
+}
+
+// Counting is a's model counting what each edge takes as it is asked
+// (Options.Stats), each walk of it with a counter of its own, and what
+// they counted, summed, which it says once nothing asks the model any
+// more (report.Result.Stats).
+func (a *Adapted) Counting() (model.Model, model.Counted) {
+	var mu sync.Mutex
+	var counters []*counter
+	counted := &Adapted{m: a.m, checks: a.checks, sides: a.sides, edges: a.edges, id: a.id, newWalk: func() (*walk, error) {
+		w, err := a.newWalk()
+		if err != nil {
+			return nil, err
+		}
+		c := newCounter()
+		w.ev.obs = c
+		mu.Lock()
+		defer mu.Unlock()
+		counters = append(counters, c)
+		return w, nil
+	}}
+	return counted, func() ([]report.EdgeStats, error) {
+		mu.Lock()
+		defer mu.Unlock()
+		sum := newCounter()
+		for _, c := range counters {
+			sum.add(c)
+		}
+		return sum.stats(a.m)
+	}
 }
 
 // Open is the model of a diagram whose checks leave functions of the
@@ -92,6 +123,10 @@ func (o *Open) Broken(context.Context, model.State) ([]string, error) { return n
 func (o *Open) Witness(context.Context, model.State) (string, error)  { return "", o.left }
 func (o *Open) Removed() map[string][]string                          { return o.m.removed }
 func (o *Open) Independent() core.Independence                        { return o.m.independent }
+
+// Counting counts nothing: the model counting is the one WithEnvironment
+// gives.
+func (o *Open) Counting() (model.Model, model.Counted) { return o, nil }
 
 // WithEnvironment is the model of the same diagram in which each function
 // of the environment env gives has its value, as Options.Env gives it.

@@ -451,3 +451,44 @@ func texts(vs []*value.Value) []string {
 	}
 	return out
 }
+
+func TestCountingCountsWhatEachEdgeTookAsTheWalkWithStats(t *testing.T) {
+	tests := map[string]bool{"alone": false, "at once": true}
+	for name, atOnce := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			m := load(t, "testdata/printer_formal.json")
+			checks, side := printerSide()
+			want, err := Run(m, checks, side, Options{MaxStates: report.DefaultMaxStates, Stats: true})
+			if err != nil {
+				t.Fatal(err)
+			}
+			_, plain := adaptedPrinter(t)
+			states, _ := reachable(t, plain)
+			_, mo := adaptedPrinter(t)
+
+			// Execute
+			counted, stats := mo.Counting()
+			errs := make([]error, len(states))
+			var wg sync.WaitGroup
+			for i, s := range states {
+				ask := func() { _, errs[i] = counted.LabelledTransitions(t.Context(), s, model.Sources{}) }
+				if atOnce {
+					wg.Go(ask)
+				} else {
+					ask()
+				}
+			}
+			wg.Wait()
+			got, err := stats()
+
+			// Verify
+			if err := errors.Join(append(errs, err)...); err != nil {
+				t.Fatal(err)
+			}
+			if diff := cmp.Diff(want.Stats, got); diff != "" {
+				t.Errorf("stats (-walk +model):\n%s", diff)
+			}
+		})
+	}
+}

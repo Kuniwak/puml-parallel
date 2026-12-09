@@ -116,13 +116,11 @@ var cone = Refusal{Name: "cone", IsBool: true, Why: "the driver takes no cone of
 // checkerOptions are the options of csdfirbmc's bounded model checker the
 // Go bounded model checker does not support yet: for the witness search,
 // the options of another driver.
-var checkerOptions = []Refusal{
-	{Name: "symmetry", IsBool: true}, {Name: "stats", IsBool: true},
-}
+var checkerOptions = []Refusal{{Name: "symmetry", IsBool: true}}
 
-// por is --por, which the bounded model checker takes and the witness
-// search refuses as the option of another driver.
-var por = Refusal{Name: "por", IsBool: true}
+// checkerTakes are the options the bounded model checker takes and the
+// witness search refuses as the options of another driver.
+var checkerTakes = []Refusal{{Name: "json", IsBool: true}, {Name: "por", IsBool: true}, {Name: "stats", IsBool: true}}
 
 // notPlanned are the refusals of the options of csdfirbmc's bounded model
 // checker no Go driver plans to take.
@@ -146,12 +144,14 @@ func CheckRefusals() []Refusal {
 	return slices.Concat(notYetOf(checkerOptions), notPlanned, []Refusal{cone}, randomWalk)
 }
 
-// Check are the bounded model checker's options: the Common ones, and
-// POR, whether --por reduces the walk by the independence the model's
-// diagram is annotated with (csdf/bmc/por).
+// Check are the bounded model checker's options: the Common ones; POR,
+// whether --por reduces the walk by the independence the model's diagram
+// is annotated with (csdf/bmc/por); and Stats, whether --stats says what
+// the model counted each edge take (bmc.Options.Stats).
 type Check struct {
 	Common
-	POR bool
+	POR   bool
+	Stats bool
 }
 
 // ParseCheck reads the bounded model checker's options.
@@ -161,7 +161,8 @@ func ParseCheck(args []string, stderr io.Writer) (*Check, error) {
 	err := parse("driver", args, stderr, func(fs *flag.FlagSet) {
 		o.declare(fs)
 		fs.BoolVar(&json, "json", true, "print the report as JSON, the only form the driver prints")
-		fs.BoolVar(&o.POR, por.Name, false, "take the transitions of an instance that moves independently alone, by the independence csdfirpor annotates the diagram with: fewer states, the same findings")
+		fs.BoolVar(&o.Stats, "stats", false, "say per edge what the walk took: values tried and pruned, conjuncts of the guard evaluated, valuations checked, successors")
+		fs.BoolVar(&o.POR, "por", false, "take the transitions of an instance that moves independently alone, by the independence csdfirpor annotates the diagram with: fewer states, the same findings")
 	}, CheckRefusals())
 	if err != nil {
 		return nil, err
@@ -179,7 +180,7 @@ func ParseCheck(args []string, stderr io.Writer) (*Check, error) {
 // take, a new slice each call.
 func WitnessRefusals() []Refusal {
 	return slices.Concat(
-		ofAnother(checker, slices.Concat([]Refusal{{Name: "json", IsBool: true}, por}, checkerOptions)),
+		ofAnother(checker, slices.Concat(checkerTakes, checkerOptions)),
 		notPlanned, []Refusal{cone}, randomWalk)
 }
 

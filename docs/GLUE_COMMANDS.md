@@ -1076,7 +1076,11 @@ increments each a failing test first and one commit:
    The same for csdfglue-python, with its `emit` and its driver.
 7. The Go driver extended option by option: `--env`, then `--por`
    (the cone of influence being the pass `csdfircone`), then `--symmetry` and `--stats`, each against the conformance
-   suite. `--env` comes first: until then the driver refuses `--env` as an
+   suite. `--stats` reports what csdfirbmc's does, the conjuncts of a
+   guard evaluated among them, of a model that counts them as it is asked
+   (`model.Labels.Counting`, which `explore.Adapted` answers); a model counting nothing
+   is refused with `--stats: the model counts nothing of what its edges
+   take`. `--env` comes first: until then the driver refuses `--env` as an
    option it does not support yet, and checks data leaving a function of
    the environment to `--env` with csdfirbmc's refusal of a function
    nothing decides, so such checks data, which csdfirbmc explores, cannot
