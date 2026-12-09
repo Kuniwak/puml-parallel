@@ -236,11 +236,13 @@ const AtomsFile = "csdf_atoms.go"
 // the functions of the package of the definitions it declares, by the
 // key of their atom (inprocess.Key): Guards those of the guards, each
 // func(args []*value.Value) (bool, error), and Posts those of the posts,
-// each func(before []*value.Value) ([][]*value.Value, error), what
-// CsdfAtoms puts in its tables and a model written as code calls.
+// each func(before []*value.Value) ([][]*value.Value, error); and by the
+// name of their input function, Inputs those of the input functions, each
+// func(ins []*value.Value) ([][]*value.Value, error): what CsdfAtoms puts
+// in its tables and a model written as code calls.
 type GeneratedAtoms struct {
-	Source        []byte
-	Guards, Posts map[string]string
+	Source                []byte
+	Guards, Posts, Inputs map[string]string
 }
 
 // GenerateAtoms is the Go source of atoms in the package of the
@@ -327,7 +329,7 @@ var _ = csdfbuiltin.Eq
 		}
 		w.printf("}\n")
 	}
-	out := GeneratedAtoms{Guards: map[string]string{}, Posts: map[string]string{}}
+	out := GeneratedAtoms{Guards: map[string]string{}, Posts: map[string]string{}, Inputs: map[string]string{}}
 	for i, c := range cs {
 		args := make([]string, len(c.params))
 		name := "args"
@@ -358,15 +360,20 @@ var _ = csdfbuiltin.Eq
 		out.Posts[key] = fn
 		w.printf("\n// %s is the post %s.\nfunc %s(before []*value.Value) (out [][]*value.Value, err error) {\n\tdefer CatchAll(&err, %s)\n\treturn inprocess.Allowed(%s, %t, %s), nil\n}\n", fn, strconv.Quote(key), fn, where, call, c.in, places)
 	}
-	w.printf("\n// CsdfAtoms are the atoms compiled, by their key.\nfunc CsdfAtoms() inprocess.Atoms {\n\tguards := map[string]inprocess.Guard{}\n\tposts := map[string]inprocess.Post{}\n\tinputs := map[string]inprocess.Input{}\n")
 	for i, in := range inputs {
 		args := make([]string, in.Inputs)
 		for j := range args {
 			args[j] = fmt.Sprintf("ins[%d]", j)
 		}
 		where := strconv.Quote(fmt.Sprintf("%sthe input function %s", in.at(), in.Function))
-		w.printf("\tinputs[%s] = func(ins []*value.Value) (out [][]*value.Value, err error) {\n\t\tdefer CatchAll(&err, %s)\n\t\treturn inprocess.Valuations(csdfInput%d(%s)), nil\n\t}\n",
-			strconv.Quote(in.Function), where, i, strings.Join(args, ", "))
+		fn := fmt.Sprintf("CsdfInputs%d", i)
+		out.Inputs[in.Function] = fn
+		w.printf("\n// %s is the input function %s.\nfunc %s(ins []*value.Value) (out [][]*value.Value, err error) {\n\tdefer CatchAll(&err, %s)\n\treturn inprocess.Valuations(csdfInput%d(%s)), nil\n}\n",
+			fn, in.Function, fn, where, i, strings.Join(args, ", "))
+	}
+	w.printf("\n// CsdfAtoms are the atoms compiled, by their key.\nfunc CsdfAtoms() inprocess.Atoms {\n\tguards := map[string]inprocess.Guard{}\n\tposts := map[string]inprocess.Post{}\n\tinputs := map[string]inprocess.Input{}\n")
+	for _, name := range slices.Sorted(maps.Keys(out.Inputs)) {
+		w.printf("\tinputs[%s] = %s\n", strconv.Quote(name), out.Inputs[name])
 	}
 	for _, key := range slices.Sorted(maps.Keys(out.Guards)) {
 		w.printf("\tguards[%s] = %s\n", strconv.Quote(key), out.Guards[key])
