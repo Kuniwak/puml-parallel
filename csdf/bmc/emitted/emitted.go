@@ -429,15 +429,3 @@ func (m *emittedModel) refused() error {
 	}
 	return m.undecided
 }
-
-// ArityError is a tuple a post's atom of the definitions, Function, gave
-// of other than one value for each of its Want values after the step.
-type ArityError struct {
-	Function string
-	Tuple    []*value.Value
-	Want     int
-}
-
-func (e *ArityError) Error() string {
-	return fmt.Sprintf("the post atom %q gave %v, not one value for each of its %d values after the step", e.Function, e.Tuple, e.Want)
-}

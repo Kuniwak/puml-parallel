@@ -88,7 +88,6 @@ func TestWriteTransitionsWritesEachEdgeAsAStep(t *testing.T) {
 				clause.Builtin{Op: clause.OpNe, Args: []clause.Term{nAfter, clause.Lit{Text: "0"}}})
 		}, usesDefs: true, want: []string{"if !(!value.Equal(after[0], value.Int(0))) {\n\t\t\tcontinue\n\t\t}"}},
 		"a post's atom joined on a value another gave": {diagram: "overlap", usesDefs: true, want: []string{
-			"return nil, &emitted.ArityError{Function: \"In(Tup($_0, $_1), Pairs($_2))\", Tuple: tuple1, Want: 2}",
 			"if !value.Equal(tuple1[0], tuple0[0]) {",
 			"after := []*value.Value{tuple0[0], tuple1[1]}",
 		}},
@@ -181,7 +180,7 @@ func TestWriteTransitionsRefusesADiagramItCannotWrite(t *testing.T) {
 		"a received field of no type": {func(d *core.Diagram) { d.Edges[0].Event.Fields = []core.Field{{Name: "x"}} },
 			"the edge 0 (line 15): it receives x, of no type of the channel inc"},
 		"a variable of no type": {func(d *core.Diagram) { delete(d.Types, "n") },
-			"the variable n has no type"},
+			"the state counted: the variable n has no type"},
 	}
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {

@@ -1081,7 +1081,8 @@ Implementation order
    A post's atom gives the values after the step it names, joined on
    those another conjunct gave before it, a tuple kept only where they
    agree, as the walk joins its options; a tuple of other than one value
-   for each is an `emitted.ArityError`. Which conjuncts give values is
+   for each is refused by the `spec.ValueError` of `inprocess.Allowed`,
+   which the atom's compiled post calls. Which conjuncts give values is
    decided twice until step 1.6, by the writer of the transitions
    (`compile.writeTransitions`) and by the walk (`explore.determines`), a
    transitional duplicate the conformance case `overlap` pins. A received

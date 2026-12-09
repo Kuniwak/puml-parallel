@@ -57,7 +57,11 @@ func (p place) refuse(shape, awaits string) error {
 
 // errorf is an error of a diagram at p, not of its shape.
 func (p place) errorf(format string, args ...any) error {
-	return fmt.Errorf("%s (line %d): %s", p.where, p.line, fmt.Sprintf(format, args...))
+	where := p.where
+	if p.line > 0 {
+		where = fmt.Sprintf("%s (line %d)", p.where, p.line)
+	}
+	return fmt.Errorf("%s: %s", where, fmt.Sprintf(format, args...))
 }
 
 // awaitsApply is the pull request whose IR the shapes of next-state
@@ -194,13 +198,14 @@ func (w *transitionsWriter) fields(at place, e core.Edge) ([]model.Field, []mode
 	return fields, received, nil
 }
 
-// typed are the variables names with their types.
-func (w *transitionsWriter) typed(names []string) ([]model.Typed, error) {
+// typed are the variables names, at at, with their types; a variable of
+// no type is refused.
+func (w *transitionsWriter) typed(at place, names []string) ([]model.Typed, error) {
 	var out []model.Typed
 	for _, n := range names {
 		t, ok := w.d.Types[n]
 		if !ok {
-			return nil, fmt.Errorf("the variable %s has no type", n)
+			return nil, at.errorf("the variable %s has no type", n)
 		}
 		out = append(out, model.Typed{Name: n, Type: t.String()})
 	}
@@ -208,16 +213,17 @@ func (w *transitionsWriter) typed(names []string) ([]model.Typed, error) {
 }
 
 // assignment is what a conjunct of a post gives the variables after the
-// step: call, the Go expression of the tuples of their values, of the
-// atom of the definitions fn, and per value of a tuple, in order, the
-// place in the target of its variable, targets; or, of an equality, value,
-// the Go expression of the one value of the one variable at its place,
-// at. A tuple's value of a variable given before, by another conjunct or
-// by the tuple itself, is joined on: the tuple is kept only when they
-// agree, as the walk joins its options (csdf/bmc/explore).
+// step: call, the Go expression of the tuples of their values, of an atom
+// of the definitions, and per value of a tuple, in order, the place in the
+// target of its variable, targets, each once, as clause.Wire names each
+// term once; or, of an equality, value, the Go expression of the one value
+// of the one variable at its place, at. A tuple's value of a variable
+// another conjunct gave before is joined on: the tuple is kept only when
+// they agree, as the walk joins its options (csdf/bmc/explore). A tuple of
+// other than one value for each target the atom's call refuses, by the
+// spec.ValueError of inprocess.Allowed.
 type assignment struct {
 	call    string
-	fn      string
 	targets []int
 	value   string
 	at      int
@@ -317,7 +323,7 @@ func (w *transitionsWriter) step(b *strings.Builder, name string, at place, vars
 			continue
 		}
 		after[k] = fmt.Sprintf("choice[%d]", len(chosen))
-		typed, err := w.typed([]string{v})
+		typed, err := w.typed(at, []string{v})
 		if err != nil {
 			return nil, err
 		}
@@ -348,9 +354,6 @@ func (w *transitionsWriter) step(b *strings.Builder, name string, at place, vars
 		l.line("for _, tuple%d := range tuples%d {", i, i)
 		l.depth++
 		loops++
-		l.line("if len(tuple%d) != %d {", i, len(a.targets))
-		l.line("\treturn nil, &emitted.ArityError{Function: %q, Tuple: tuple%d, Want: %d}", a.fn, i, len(a.targets))
-		l.line("}")
 		for _, v := range slices.Sorted(maps.Keys(joins[i])) {
 			l.line("if !value.Equal(%s, %s) {", v, joins[i][v])
 			l.line("\tcontinue")
@@ -496,7 +499,7 @@ func (w *transitionsWriter) assignment(c clause.Formula, sc stepScope, dst []str
 		if err != nil {
 			return assignment{}, false, err
 		}
-		return assignment{call: fmt.Sprintf("%s(%s)", post, goValues(ins)), fn: fn.Name, targets: targets}, true, nil
+		return assignment{call: fmt.Sprintf("%s(%s)", post, goValues(ins)), targets: targets}, true, nil
 	case clause.Builtin:
 		if c.Op != clause.OpEq || len(c.Args) != 2 {
 			return assignment{}, false, nil
@@ -664,7 +667,7 @@ func goRemoved(removed map[string][]string) string {
 func (w *transitionsWriter) goVars() (string, error) {
 	var parts []string
 	for _, s := range slices.Sorted(maps.Keys(w.d.Vars)) {
-		typed, err := w.typed(w.d.Vars[s])
+		typed, err := w.typed(place{where: "the state " + s}, w.d.Vars[s])
 		if err != nil {
 			return "", err
 		}

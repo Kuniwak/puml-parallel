@@ -381,7 +381,6 @@ func TestASentFieldIsTheVariableOfItsNameInTheSource(t *testing.T) {
 		t.Errorf("LabelledTransitions = %v, want stop(n=1) of n sent", got)
 	}
 }
-
 func TestAnEmittedModelCountsNothing(t *testing.T) {
 	// Setup
 	m := emitted.New(counter(), module(), "id")
@@ -395,15 +394,3 @@ func TestAnEmittedModelCountsNothing(t *testing.T) {
 	}
 }
 
-func TestArityErrorNamesTheAtomAndTheTupleItGave(t *testing.T) {
-	// Setup
-	err := &emitted.ArityError{Function: "Pairs", Tuple: []*value.Value{value.Int(1)}, Want: 2}
-
-	// Execute
-	got := err.Error()
-
-	// Verify
-	if want := `the post atom "Pairs" gave [1], not one value for each of its 2 values after the step`; got != want {
-		t.Errorf("Error = %q, want %q", got, want)
-	}
-}
