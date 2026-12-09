@@ -629,9 +629,24 @@ builds:
     ldflags:
       - -s -w -X github.com/Kuniwak/puml-parallel/v14/version.Version={{ .Version }}
 
-  - id: csdfglue-prover
-    main: ./tools/csdfglue-prover/main.go
-    binary: csdfglue-prover
+  - id: csdfglue-isabelle-noprover
+    main: ./tools/csdfglue-isabelle-noprover/main.go
+    binary: csdfglue-isabelle-noprover
+    goos:
+      - linux
+      - darwin
+      - windows
+    goarch:
+      - amd64
+      - arm64
+    env:
+      - CGO_ENABLED=0
+    ldflags:
+      - -s -w -X github.com/Kuniwak/puml-parallel/v14/version.Version={{ .Version }}
+
+  - id: csdfglue-lean-noprover
+    main: ./tools/csdfglue-lean-noprover/main.go
+    binary: csdfglue-lean-noprover
     goos:
       - linux
       - darwin
@@ -721,7 +736,8 @@ archives:
       - csdfglue-en
       - csdfglue-isabelle
       - csdfglue-lean
-      - csdfglue-prover
+      - csdfglue-isabelle-noprover
+      - csdfglue-lean-noprover
       - csdfglue-go
       - csdfiremit
       - csdfimpl

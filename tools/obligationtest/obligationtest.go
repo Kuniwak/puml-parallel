@@ -45,10 +45,10 @@ func Run(t testing.TB, cmd func([]string, *cli.ProcInout) int, stdin string, tg 
 }
 
 // ProverGlue is the arguments of an obligation tool naming the proof glue
-// csdfglue-prover of prover, built for t, with defs, the path of its DEFS,
+// csdfglue-PROVER-noprover of prover, built for t, with defs, the path of its DEFS,
 // if any; t is skipped as gluetest.Built says.
 func ProverGlue(t testing.TB, prover string, defs ...string) []string {
 	t.Helper()
-	line := strings.Join(append([]string{gluetest.Built(t, "csdfglue-prover"), prover}, defs...), " ")
+	line := strings.Join(append([]string{gluetest.Built(t, "csdfglue-"+prover+"-noprover")}, defs...), " ")
 	return []string{"-prover", prover + "=" + line}
 }

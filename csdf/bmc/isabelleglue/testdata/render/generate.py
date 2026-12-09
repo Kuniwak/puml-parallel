@@ -1,6 +1,6 @@
 """Writes render.jsonl, the requests of one session of the Isabelle glue
 (csdf/bmc/isabelleglue) that its render test asks of it, and the reference
-glue, csdfglue-prover isabelle (csdf/bmc/proverglue), answers: the shared
+glue, csdfglue-isabelle-noprover (csdf/bmc/proverglue), answers: the shared
 forms (csdfbmc/tests/marker_forms.json), literals of every kind, the tagged
 values of the wire, and malformed forms.
 

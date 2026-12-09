@@ -2,7 +2,7 @@ import LeanGlue.Double
 import LeanGlue.Unichar
 
 /-! The values the glue reads and writes, as Python's json module reads and
-writes them, so that the glue answers what csdfglue-prover answers
+writes them, so that the glue answers what csdfglue-lean-noprover answers
 byte for byte, and the exceptions of Python it answers with. -/
 
 namespace LeanGlue

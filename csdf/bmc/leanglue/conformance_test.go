@@ -13,14 +13,14 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/leanglue/leangluetest"
 )
 
-var update = flag.Bool("update", false, "write testdata/lint/*.answers from the Lean glue (csdfglue-prover writes testdata/conformance/lean.answers, csdf/bmc/proverglue)")
+var update = flag.Bool("update", false, "write testdata/lint/*.answers from the Lean glue (csdfglue-lean-noprover writes testdata/conformance/lean.answers, csdf/bmc/proverglue)")
 
 const (
 	conformance = "testdata/conformance"
 	lintData    = "testdata/lint"
 )
 
-// withLint is the answers of the reference glue, csdfglue-prover, as the
+// withLint is the answers of the reference glue, csdfglue-lean-noprover, as the
 // Lean glue gives them: the one difference, the only line not byte for byte
 // the same, is gluetest.Hello, whose supports lists lint and lint_function
 // too, which only the Lean glue answers.
@@ -34,7 +34,7 @@ func leanAnswers(t *testing.T) []byte {
 }
 
 func TestTheLeanGlueAnswersEveryRequestAsTheConformanceAnswersSay(t *testing.T) {
-	// The answers are the reference glue's, csdfglue-prover's
+	// The answers are the reference glue's, csdfglue-lean-noprover's
 	// (csdf/bmc/proverglue, which writes them with -update), which the Lean
 	// glue is held to byte for byte but for its hello (withLint).
 

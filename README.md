@@ -937,7 +937,8 @@ docs/GLUE_CAPABILITIES.md, Proving with atoms), and write `definition`/`def` in 
 declared. It asks the glue for its DEFS too (`defs`), and writes them beside the base
 theory, the obligation importing them. The glue has to provide `proof` and read the
 target's language, or the tool refuses to start with exit status 2.
-The proof glues are the commands `csdfglue-isabelle`, `csdfglue-lean` and `csdfglue-prover`
+The proof glues are the commands `csdfglue-isabelle` and `csdfglue-lean`, and
+`csdfglue-isabelle-noprover` and `csdfglue-lean-noprover`
 ([docs/GLUE_COMMANDS.md](docs/GLUE_COMMANDS.md), Proof definitions). Each takes at most one
 DEFS, a theory (Lean: a module) of its own written by the user, header included, such as
 `CsdfDefs.thy` (`theory CsdfDefs imports Csdf_Value "HOL-Library.FSet" begin … end`) or `CsdfDefs.lean`
@@ -959,13 +960,13 @@ on the heap of HOL: it needs a release of Isabelle it supports installed (Isabel
 `csdfglue-isabelle -h` lists them, and another is refused naming its release), its `isabelle` on
 the PATH or named with `CSDF_ISABELLE`, and nothing built. So writing an Isabelle obligation
 with it needs Isabelle even where the theory is checked elsewhere, and each run starts
-Isabelle, which takes a few seconds. Without Isabelle (or Lean), give `csdfglue-prover`,
-the proof glue that needs no prover: it reads the same DEFS and answers alike, but parses no
+Isabelle, which takes a few seconds. Without Isabelle, give `csdfglue-isabelle-noprover`
+(`csdfglue-lean-noprover` without Lean), the proof glue that needs no prover: it reads the same DEFS and answers alike, but parses no
 atom with the prover, so a marker the prover would refuse is only found when the theory is
 checked:
 
 ```
-$ csdflivelockfree -target isabelle -prover 'isabelle=csdfglue-prover isabelle CsdfDefs.thy' -o obligation a.puml
+$ csdflivelockfree -target isabelle -prover 'isabelle=csdfglue-isabelle-noprover CsdfDefs.thy' -o obligation a.puml
 ```
 
 csdfglue-lean runs the Lean glue, a program of Lean 4 that `go install` cannot ship.

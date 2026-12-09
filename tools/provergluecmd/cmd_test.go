@@ -8,6 +8,7 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/gluetest"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir/target"
 	"github.com/Kuniwak/puml-parallel/v14/tools/provergluecmd"
 )
 
@@ -25,7 +26,7 @@ func TestTheGlueAnswersDefsAndRendersInItsProver(t *testing.T) {
 	}
 
 	// Execute
-	status, spy := cli.RunSpied(provergluecmd.NewCommandFunc(), map[string]string{}, requests, "isabelle", defs)
+	status, spy := cli.RunSpied(provergluecmd.NewCommandFunc(target.NameIsabelle), map[string]string{}, requests, defs)
 
 	// Assert
 	lines := strings.Split(strings.TrimSuffix(spy.Stdout.String(), "\n"), "\n")
@@ -37,22 +38,21 @@ func TestTheGlueAnswersDefsAndRendersInItsProver(t *testing.T) {
 // What the glue says on standard error, answering nothing.
 func TestTheGlueRefusesBeforeHello(t *testing.T) {
 	tests := map[string]struct {
+		prover     target.Name
 		args       []string
 		wantStatus int
 		said       []string
 	}{
-		"no PROVER":           {args: nil, wantStatus: 1, said: []string{"PROVER"}},
-		"an unknown PROVER":   {args: []string{"coq"}, wantStatus: 1, said: []string{"coq", "isabelle, lean"}},
-		"two DEFS":            {args: []string{"lean", "A.lean", "B.lean"}, wantStatus: 1, said: []string{"at most one DEFS"}},
-		"a DEFS of no theory": {args: []string{"isabelle", "defs.py"}, wantStatus: 2, said: []string{"csdfglue-prover: the DEFS defs.py is not named after a theory of isabelle"}},
-		"the base theory":     {args: []string{"lean", "CsdfValue.lean"}, wantStatus: 2, said: []string{"named after the base module CsdfValue"}},
-		"a DEFS not there":    {args: []string{"isabelle", "/no/such/CsdfDefs.thy"}, wantStatus: 2, said: []string{"cannot read the DEFS /no/such/CsdfDefs.thy"}},
-		"-h":                  {args: []string{"-h"}, said: []string{"Usage: csdfglue-prover [options] PROVER [DEFS]", "isabelle, lean"}},
+		"two DEFS":            {prover: target.NameLean, args: []string{"A.lean", "B.lean"}, wantStatus: 1, said: []string{"at most one DEFS"}},
+		"a DEFS of no theory": {prover: target.NameIsabelle, args: []string{"defs.py"}, wantStatus: 2, said: []string{"csdfglue-isabelle-noprover: the DEFS defs.py is not named after a theory of isabelle"}},
+		"the base theory":     {prover: target.NameLean, args: []string{"CsdfValue.lean"}, wantStatus: 2, said: []string{"named after the base module CsdfValue"}},
+		"a DEFS not there":    {prover: target.NameIsabelle, args: []string{"/no/such/CsdfDefs.thy"}, wantStatus: 2, said: []string{"cannot read the DEFS /no/such/CsdfDefs.thy"}},
+		"-h":                  {prover: target.NameLean, args: []string{"-h"}, said: []string{"Usage: csdfglue-lean-noprover [options] [DEFS]"}},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			status, spy := cli.RunSpied(provergluecmd.NewCommandFunc(), map[string]string{}, gluetest.Hello, tt.args...)
+			status, spy := cli.RunSpied(provergluecmd.NewCommandFunc(tt.prover), map[string]string{}, gluetest.Hello, tt.args...)
 
 			// Assert
 			if status != tt.wantStatus || spy.Stdout.String() != "" {
@@ -68,11 +68,11 @@ func TestTheGlueRefusesBeforeHello(t *testing.T) {
 }
 
 func TestTheConventionIsTheDEFSOfTheProver(t *testing.T) {
-	tests := map[string]string{"isabelle": "CsdfDefs.thy\n", "lean": "CsdfDefs.lean\n"}
+	tests := map[target.Name]string{target.NameIsabelle: "CsdfDefs.thy\n", target.NameLean: "CsdfDefs.lean\n"}
 	for prover, want := range tests {
-		t.Run(prover, func(t *testing.T) {
+		t.Run(string(prover), func(t *testing.T) {
 			// Execute
-			status, spy := cli.RunSpied(provergluecmd.NewCommandFunc(), map[string]string{}, "", "--convention", prover)
+			status, spy := cli.RunSpied(provergluecmd.NewCommandFunc(prover), map[string]string{}, "", "--convention")
 
 			// Assert
 			if status != 0 || spy.Stdout.String() != want {

@@ -18,7 +18,7 @@ func TestMain(m *testing.M) {
 }
 
 func TestTheIsabelleGlueAnswersEveryRequestAsTheConformanceAnswersSay(t *testing.T) {
-	// The answers are the reference glue's, csdfglue-prover's
+	// The answers are the reference glue's, csdfglue-isabelle-noprover's
 	// (csdf/bmc/proverglue, which writes them with -update); the Isabelle
 	// glue is held to them as as says: the handshake byte for byte, render
 	// and lift but for the words of an error, which it only has to refuse

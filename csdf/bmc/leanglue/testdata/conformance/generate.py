@@ -1,5 +1,5 @@
 """Writes lean.jsonl, the requests of one session of the Lean proof glue
-that the conformance test asks of both csdfglue-prover lean, the reference
+that the conformance test asks of both csdfglue-lean-noprover, the reference
 glue (csdf/bmc/proverglue), and the Lean glue (csdf/bmc/leanglue), each
 started with CsdfDefs.lean as its DEFS:
 the shared forms rendered and their renderings lifted; those renderings
@@ -11,7 +11,7 @@ define, defs and prelude, no request now; and malformed requests.
 It leaves out lint, which only the Lean glue answers (testdata/lint), and
 requests whose answer is a message of Python's that its versions word
 differently, such as an unhashable op. It runs from the repository root,
-asking csdfglue-prover lean (go run) only to know the texts to lift; the
+asking csdfglue-lean-noprover (go run) only to know the texts to lift; the
 answers are the test's.
 """
 import json
@@ -24,10 +24,10 @@ FORMS = os.path.join("csdfbmc", "tests", "marker_forms.json")
 
 
 class Markers:
-    """The renderings of csdfglue-prover lean, one session of it."""
+    """The renderings of csdfglue-lean-noprover, one session of it."""
 
     def __init__(self):
-        self.glue = subprocess.Popen(["go", "run", "./tools/csdfglue-prover", "lean"], stdin=subprocess.PIPE,
+        self.glue = subprocess.Popen(["go", "run", "./tools/csdfglue-lean-noprover"], stdin=subprocess.PIPE,
                                      stdout=subprocess.PIPE, text=True, encoding="utf-8")
         self.ask({"op": "hello", "protocol": 3})
 

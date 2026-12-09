@@ -2,7 +2,7 @@
 // (docs/GLUE_COMMANDS.md, Proof definitions): a proof glue written in Lean
 // 4, in this directory, that `lake build` writes to .lake/build/bin/leanglue.
 // It answers defs, define, render and lift as the reference glue
-// csdfglue-prover lean (csdf/bmc/proverglue) answers them, byte for byte
+// csdfglue-lean-noprover (csdf/bmc/proverglue) answers them, byte for byte
 // (testdata/conformance), hello too but for lint in its supports, and lint,
 // which parses an atom as a term of Lean under the notation of its DEFS
 // without elaborating it (testdata/lint).

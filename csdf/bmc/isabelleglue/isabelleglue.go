@@ -3,7 +3,7 @@
 // directory, which Run loads into isabelle ML_process on the heap of HOL.
 // It reads an atom with Isabelle's own inner syntax (Syntax.tokenize,
 // Syntax.parse_term). It is tested against the reference glue
-// csdfglue-prover isabelle (csdf/bmc/proverglue, testdata): it renders as
+// csdfglue-isabelle-noprover (csdf/bmc/proverglue, testdata): it renders as
 // it does, byte for byte, and lifts as it does, an atom either refuses
 // refused by both, whatever the words.
 //

@@ -2,6 +2,7 @@ package csdfhelpcmd
 
 import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/nlglue"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/provermarkers"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/gluelaunch"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfcompplantuml/csdfcompplantumlcmd"
@@ -223,11 +224,14 @@ func Registry() []toolsdoc.Entry {
 		Name:    leangluecmd.Name,
 		Summary: leangluecmd.Summary,
 		Run:     leangluecmd.NewCommandFunc(),
-	}, toolsdoc.Entry{
-		Name:    provergluecmd.Name,
-		Summary: provergluecmd.Summary,
-		Run:     provergluecmd.NewCommandFunc(),
 	})
+	for _, prover := range provermarkers.Provers {
+		entries = append(entries, toolsdoc.Entry{
+			Name:    provergluecmd.Name(prover),
+			Summary: provergluecmd.Summary(prover),
+			Run:     provergluecmd.NewCommandFunc(prover),
+		})
+	}
 	for _, language := range nlglue.Languages() {
 		entries = append(entries, toolsdoc.Entry{
 			Name:    nlgluecmd.Name(language),

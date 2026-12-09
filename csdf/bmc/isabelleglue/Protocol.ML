@@ -1,5 +1,5 @@
 (* The requests of the evaluator protocol the Isabelle proof glue answers,
-   as csdfglue-prover isabelle answers them (csdf/bmc/proverglue,
+   as csdfglue-isabelle-noprover answers them (csdf/bmc/proverglue,
    csdf/internal/pyprotocol). *)
 
 signature CSDF_PROTOCOL =

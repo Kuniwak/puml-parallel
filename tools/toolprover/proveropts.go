@@ -68,7 +68,7 @@ place of the declaration's TODO(csdf) marker and declaration; one the glue
 answers null for stays declared. It asks the glue for its DEFS too (defs), the
 files of theories, or modules, it writes beside the base theory and the
 obligation, which imports them: csdfglue-isabelle, csdfglue-lean and
-the noprover glues answer it with their DEFS. defs is required of a proof glue: one answering it with an
+csdfglue-PROVER-noprover answer it with their DEFS. defs is required of a proof glue: one answering it with an
 error, or not at all, exits 2 before anything is written. The glue has to provide proof and read the target's language. A glue providing rendering too, such as csdfglue-isabelle,
 lifts the markers of a diagram written in the prover's language
 (CSDF-LANGUAGE isabelle or lean), applications of the skeleton's csdf_*

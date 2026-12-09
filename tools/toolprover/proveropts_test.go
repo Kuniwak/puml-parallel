@@ -23,7 +23,7 @@ import (
 func TestWithProverRunsTheProofGlueOfItsCommandLine(t *testing.T) {
 	// Setup
 	spy := cli.SpyProcInout()
-	o := toolprover.ProverOptions{Line: toolsgluetest.Built(t, "csdfglue-prover") + " lean"}
+	o := toolprover.ProverOptions{Line: toolsgluetest.Built(t, "csdfglue-lean-noprover")}
 	atom := obligationir.Symbol{Name: "atom_gt", Text: "$_0 > 0", Arity: 1, Pred: true, Kind: obligationir.KindAtom, Primed: []bool{false}}
 
 	// Execute
