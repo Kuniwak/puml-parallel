@@ -13,7 +13,7 @@ func TestReadTraceInputsAcceptsAnEmptyExplicitListWithANote(t *testing.T) {
 	spy.Stdin = strings.NewReader("path\n")
 
 	// Act
-	traces, err := ReadTraceInputs("d.puml", nil, "-", spy.New())
+	traces, err := ReadTraceInputs("d.puml", nil, "-", spy.New(t.Context()))
 
 	// Assert
 	if err != nil {
@@ -32,7 +32,7 @@ func TestReadTraceInputsRefusesNoTraceAndNoList(t *testing.T) {
 	spy := cli.SpyProcInout()
 
 	// Act
-	_, err := ReadTraceInputs("d.puml", nil, "", spy.New())
+	_, err := ReadTraceInputs("d.puml", nil, "", spy.New(t.Context()))
 
 	// Assert
 	if err == nil || !strings.Contains(err.Error(), "want at least one trace TSV") {

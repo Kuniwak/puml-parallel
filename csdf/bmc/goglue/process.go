@@ -2,6 +2,7 @@ package goglue
 
 import (
 	"bufio"
+	"context"
 	"errors"
 	"fmt"
 	"io"
@@ -12,13 +13,13 @@ import (
 
 // Process starts the evaluator b builds (compile.Builder.BuildEvaluator)
 // as a process of its own, its standard error written to stderr.
-func Process(b compile.Builder, stderr io.Writer) Start {
+func Process(ctx context.Context, b compile.Builder, stderr io.Writer) Start {
 	return func(in compile.EvaluatorInputs) (Evaluator, error) {
-		exe, err := b.BuildEvaluator(in)
+		exe, err := b.BuildEvaluator(ctx, in)
 		if err != nil {
 			return nil, err
 		}
-		cmd := exec.Command(exe)
+		cmd := exec.CommandContext(ctx, exe)
 		cmd.Stderr = stderr
 		stdin, err := cmd.StdinPipe()
 		if err != nil {

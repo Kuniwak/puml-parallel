@@ -26,7 +26,7 @@ func TestTheGlueAnswersDefsAndRendersInItsProver(t *testing.T) {
 	}
 
 	// Execute
-	status, spy := cli.RunSpied(provergluecmd.NewCommandFunc(target.NameIsabelle), map[string]string{}, requests, defs)
+	status, spy := cli.RunSpied(t.Context(), provergluecmd.NewCommandFunc(target.NameIsabelle), map[string]string{}, requests, defs)
 
 	// Assert
 	lines := strings.Split(strings.TrimSuffix(spy.Stdout.String(), "\n"), "\n")
@@ -52,7 +52,7 @@ func TestTheGlueRefusesBeforeHello(t *testing.T) {
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			status, spy := cli.RunSpied(provergluecmd.NewCommandFunc(tt.prover), map[string]string{}, gluetest.Hello, tt.args...)
+			status, spy := cli.RunSpied(t.Context(), provergluecmd.NewCommandFunc(tt.prover), map[string]string{}, gluetest.Hello, tt.args...)
 
 			// Assert
 			if status != tt.wantStatus || spy.Stdout.String() != "" {
@@ -72,7 +72,7 @@ func TestTheConventionIsTheDEFSOfTheProver(t *testing.T) {
 	for prover, want := range tests {
 		t.Run(string(prover), func(t *testing.T) {
 			// Execute
-			status, spy := cli.RunSpied(provergluecmd.NewCommandFunc(prover), map[string]string{}, "", "--convention")
+			status, spy := cli.RunSpied(t.Context(), provergluecmd.NewCommandFunc(prover), map[string]string{}, "", "--convention")
 
 			// Assert
 			if status != 0 || spy.Stdout.String() != want {

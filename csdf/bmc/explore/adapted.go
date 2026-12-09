@@ -2,6 +2,7 @@ package explore
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"maps"
 	"slices"
@@ -22,6 +23,7 @@ type Adapted struct {
 	walks   sync.Pool // of *walk, each over a side of its own
 	newWalk func() (*walk, error)
 	edges   []model.Edge
+	id      string
 }
 
 var _ model.Model = (*Adapted)(nil)
@@ -31,14 +33,15 @@ var _ model.Model = (*Adapted)(nil)
 // environment as Options.Env does. Each goroutine asking the model at once
 // asks a side sides gives it, of its own; sides wraps a side in a cache
 // (Cached) when it should. A diagram the walk refuses is refused, and so
-// are env and checks that Options.Env and checks refuse.
-func Adapt(m *Model, checks glue.Checks, sides func() Side, env map[string]bool) (*Adapted, error) {
+// are env and checks that Options.Env and checks refuse. Its identity is
+// id.
+func Adapt(m *Model, checks glue.Checks, sides func() Side, env map[string]bool, id string) (*Adapted, error) {
 	newWalk := func() (*walk, error) { return newUnbounded(m, checks, sides(), Options{Env: env}) }
 	first, err := newWalk()
 	if err != nil {
 		return nil, fmt.Errorf("explore.Adapt: %w", err)
 	}
-	a := &Adapted{m: m, checks: checks, sides: sides, edges: edgesOf(m, checks), newWalk: newWalk}
+	a := &Adapted{m: m, checks: checks, sides: sides, edges: edgesOf(m, checks), newWalk: newWalk, id: id}
 	a.walks.Put(first)
 	return a, nil
 }
@@ -52,6 +55,7 @@ type Open struct {
 	checks glue.Checks
 	sides  func() Side
 	left   *UndecidedError
+	id     string
 }
 
 var _ model.Model = (*Open)(nil)
@@ -59,16 +63,19 @@ var _ model.Model = (*Open)(nil)
 // AdaptOpen is the model of m, sides and checks as Adapt makes it, but with
 // the functions of the environment checks leaves to Options.Env given by
 // WithEnvironment; checks leaving none is Adapt's model with env nil.
-func AdaptOpen(m *Model, checks glue.Checks, sides func() Side) (model.Model, error) {
+func AdaptOpen(m *Model, checks glue.Checks, sides func() Side, id string) (model.Model, error) {
 	_, left := environmentOf(checks.Environment)
 	if len(left) == 0 {
-		return Adapt(m, checks, sides, nil)
+		return Adapt(m, checks, sides, nil, id)
 	}
-	return &Open{m: m, checks: checks, sides: sides, left: &UndecidedError{Functions: left}}, nil
+	return &Open{m: m, checks: checks, sides: sides, left: &UndecidedError{Functions: left}, id: id}, nil
 }
 
+func (o *Open) Identity() string    { return o.id }
+func (a *Adapted) Identity() string { return a.id }
+
 func (o *Open) WithEnvironment(env map[string]bool) (model.Model, error) {
-	return Adapt(o.m, o.checks, o.sides, env)
+	return Adapt(o.m, o.checks, o.sides, env, o.id)
 }
 
 func (o *Open) Schema() model.Schema                           { return schemaOf(o.checks) }
@@ -77,7 +84,7 @@ func (o *Open) Inputs(context.Context, model.State, string) ([][]*value.Value, e
 	return nil, o.left
 }
 func (o *Open) Edges() []model.Edge { return edgesOf(o.m, o.checks) }
-func (o *Open) LabelledTransitions(context.Context, model.State) ([]model.Labelled, error) {
+func (o *Open) LabelledTransitions(context.Context, model.State, model.Sources) ([]model.Labelled, error) {
 	return nil, o.left
 }
 func (o *Open) Broken(context.Context, model.State) ([]string, error) { return nil, o.left }
@@ -87,7 +94,7 @@ func (o *Open) Removed() map[string][]string                          { return o
 // WithEnvironment is the model of the same diagram in which each function
 // of the environment env gives has its value, as Options.Env gives it.
 func (a *Adapted) WithEnvironment(env map[string]bool) (model.Model, error) {
-	return Adapt(a.m, a.checks, a.sides, env)
+	return Adapt(a.m, a.checks, a.sides, env, a.id)
 }
 
 func (o *Open) Needs() model.Needs    { return needsOf(o.checks) }
@@ -114,6 +121,28 @@ func with[T any](a *Adapted, f func(w *walk) (T, error)) (T, error) {
 }
 
 func (a *Adapted) Schema() model.Schema { return schemaOf(a.checks) }
+
+func (a *Adapted) Values(_ context.Context, typ string) ([]*value.Value, error) {
+	return valuesOf(a.checks, typ)
+}
+
+func (o *Open) Values(_ context.Context, typ string) ([]*value.Value, error) {
+	return valuesOf(o.checks, typ)
+}
+
+// valuesOf are the values of the type typ of checks, its sample where it
+// gives one; model.ErrUnbounded of an on_demand_record.
+func valuesOf(checks glue.Checks, typ string) ([]*value.Value, error) {
+	vs, err := typeSet{types: checks.Types}.carrier(typ)
+	var unlistable *UnlistableError
+	if errors.As(err, &unlistable) {
+		return nil, fmt.Errorf("explore.Adapted.Values: %w: %w", model.ErrUnbounded, err)
+	}
+	if err != nil {
+		return nil, fmt.Errorf("explore.Adapted.Values: %w", err)
+	}
+	return slices.Clone(vs), nil
+}
 
 // schemaOf is the layout of a state of checks: the names of its ghosts,
 // in order.
@@ -143,7 +172,11 @@ func (a *Adapted) Initial(context.Context) ([]model.State, error) {
 	})
 }
 
-func (a *Adapted) LabelledTransitions(_ context.Context, s model.State) ([]model.Labelled, error) {
+// LabelledTransitions are the pairs out of s the walk takes: the adapter
+// draws the values of a step as the walk does, reading no source of src,
+// and says nothing left to choice (Schema.Chosen); a model whose
+// transitions are code reads them (docs/COMPILED_MODEL.md).
+func (a *Adapted) LabelledTransitions(_ context.Context, s model.State, _ model.Sources) ([]model.Labelled, error) {
 	if s.Control == model.Tick {
 		return nil, nil
 	}

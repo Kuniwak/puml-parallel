@@ -108,7 +108,7 @@ end note
 			spy.Stdin = cli.StubStdin(strings.NewReader(testCase.Stdin))
 
 			// Execute
-			exitStatus := cmdFunc(testCase.Args, spy.New())
+			exitStatus := cmdFunc(testCase.Args, spy.New(t.Context()))
 
 			// Assert
 			if exitStatus != 0 {
@@ -153,7 +153,7 @@ func TestNewMainFuncRefuses(t *testing.T) {
 			spy.Stdin = cli.StubStdin(strings.NewReader(testCase.Stdin))
 
 			// Execute
-			exitStatus := cmdFunc(testCase.Args, spy.New())
+			exitStatus := cmdFunc(testCase.Args, spy.New(t.Context()))
 
 			// Assert
 			if exitStatus != 1 {

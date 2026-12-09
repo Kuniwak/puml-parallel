@@ -302,3 +302,23 @@ class BatchedWalkTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TypesGivenTest(unittest.TestCase):
+    """The checks data of a checks module's types alone, by which the
+    checker gives a glue the types its type_values reads."""
+
+    def test_the_types_given_are_listed_as_type_values_lists_them(self):
+        # Setup
+        from csdfbmc.values import on_demand_record, sample, type_values_of
+        types = {"Prio": sample([0, 1], [2]), "Lane": ["a"], "Job": on_demand_record(n=[0])}
+
+        # Execute
+        data = checks_data.types_given(types)
+        read = checks_data.checks_of(checks_data.read(data), checks_data.NO_FUNCTIONS, []).types
+
+        # Assert
+        self.assertEqual((0, 1), type_values_of(read, "Prio"))
+        self.assertEqual(("a",), type_values_of(read, "Lane"))
+        with self.assertRaises(TypeError):
+            type_values_of(read, "Job")

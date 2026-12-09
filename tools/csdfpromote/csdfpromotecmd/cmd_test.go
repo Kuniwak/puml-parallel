@@ -39,7 +39,7 @@ func TestNewMainFuncExpandsTheRecordedExamples(t *testing.T) {
 			spy := cli.SpyProcInout()
 
 			// Execute
-			exitStatus := cmdFunc(append(glue, path), spy.New())
+			exitStatus := cmdFunc(append(glue, path), spy.New(t.Context()))
 
 			// Assert
 			if exitStatus != 0 {
@@ -95,7 +95,7 @@ func jsonOfPromoted(t *testing.T, args []string) map[string]any {
 	t.Helper()
 	cmdFunc := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())
 	spy := cli.SpyProcInout()
-	if status := cmdFunc(args, spy.New()); status != 0 {
+	if status := cmdFunc(args, spy.New(t.Context())); status != 0 {
 		t.Fatalf("exit %d: %s", status, spy.Stderr.String())
 	}
 	var doc map[string]any
@@ -548,7 +548,7 @@ idle : n ; Count
 				args = append(args, c.file)
 			}
 
-			exitStatus := cmdFunc(args, spy.New())
+			exitStatus := cmdFunc(args, spy.New(t.Context()))
 
 			if exitStatus != c.wantExit {
 				t.Log(spy.Stderr.String())
@@ -620,7 +620,7 @@ func TestNewMainFuncRefusesAClauseOfAnotherLanguageThanItsGlue(t *testing.T) {
 	spy := cli.SpyProcInout()
 
 	// Execute
-	exit := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())([]string{"-evaluator-go", membersPath}, spy.New())
+	exit := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())([]string{"-evaluator-go", membersPath}, spy.New(t.Context()))
 
 	// Assert
 	if exit != 2 {

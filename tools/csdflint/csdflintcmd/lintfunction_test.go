@@ -7,6 +7,8 @@ import (
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
+
+	"github.com/Kuniwak/puml-parallel/v14/cli"
 )
 
 func TestNewMainFuncReportsANextStatePostThePythonGlueDoesNotRead(t *testing.T) {
@@ -15,7 +17,7 @@ func TestNewMainFuncReportsANextStatePostThePythonGlueDoesNotRead(t *testing.T) 
 	path := filepath.Join("testdata", "nextstatefunc.puml")
 
 	// Execute
-	exitStatus, spy := run("-evaluator", "python="+pythonGlue(t), path)
+	exitStatus, spy := cli.RunSpied(t.Context(), command(), nil, "", "-evaluator", "python="+pythonGlue(t), path)
 
 	// Assert
 	if exitStatus != 1 {

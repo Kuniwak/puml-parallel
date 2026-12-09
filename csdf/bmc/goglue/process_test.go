@@ -23,7 +23,7 @@ func TestProcessStartsTheEvaluatorBuiltAndAsksItOverAPipe(t *testing.T) {
 	atom := clause.AtomWire{Text: []string{"Lt(", ", Int(3))"}, Holes: []int{0}, Primed: []bool{false}}
 
 	// Execute
-	e, err := Process(b, os.Stderr)(compile.EvaluatorInputs{Atoms: []compile.Atom{{Wire: atom}}, Checks: compile.NoChecks})
+	e, err := Process(t.Context(), b, os.Stderr)(compile.EvaluatorInputs{Atoms: []compile.Atom{{Wire: atom}}, Checks: compile.NoChecks})
 	if err != nil {
 		t.Fatal(err)
 	}

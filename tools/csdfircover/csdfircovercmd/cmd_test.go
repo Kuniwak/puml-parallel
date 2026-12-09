@@ -155,7 +155,7 @@ warning: testdata/refused.tsv: some runs of the trace cover refusal "B refuses p
 			spy.Stdin = cli.StubStdin(strings.NewReader(c.stdin))
 
 			// Execute
-			exitStatus := cmdFunc(c.args, spy.New())
+			exitStatus := cmdFunc(c.args, spy.New(t.Context()))
 
 			// Assert
 			if exitStatus != c.wantExit {

@@ -25,7 +25,7 @@ func promoted(t *testing.T, args []string, stdin string) string {
 	t.Helper()
 	spy := cli.SpyProcInout()
 	spy.Stdin = strings.NewReader(stdin)
-	if exit := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())(args, spy.New()); exit != 0 {
+	if exit := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())(args, spy.New(t.Context())); exit != 0 {
 		t.Fatalf("%v: want 0, got %d: %s", args, exit, spy.Stderr.String())
 	}
 	return spy.Stdout.String()
@@ -48,7 +48,7 @@ idle : n ; Count
 	spy.Stdin = strings.NewReader(source)
 
 	// Execute
-	exit := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())([]string{"-evaluator-module", "csdfbmc.nl_glue ja"}, spy.New())
+	exit := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())([]string{"-evaluator-module", "csdfbmc.nl_glue ja"}, spy.New(t.Context()))
 
 	// Assert
 	if exit != 2 {

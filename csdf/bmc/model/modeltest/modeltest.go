@@ -30,16 +30,28 @@ var End = Pair{Edge: -1}
 
 // Graph is a model of control states alone, of no ghost: its start
 // states, its edges by index and the pairs out of each control state.
-// It has no invariant, no sample, no function of the environment and
+// Its types are Types, the names each edge leaves to choice Chosen,
+// which it reads no source of. It has no invariant, no sample, no function of the environment and
 // nothing removed; it needs of the environment what Needed says.
 type Graph struct {
 	Starts []string
 	Labels []model.Edge
 	Pairs  map[string][]Pair
 	Needed model.Needs
+	Types  map[string][]*value.Value
+	Chosen [][]model.Typed
 }
 
-func (g *Graph) Schema() model.Schema { return model.Schema{} }
+func (g *Graph) Schema() model.Schema { return model.Schema{Chosen: g.Chosen} }
+
+// Values are the values of typ of Types, an error of a type it has not.
+func (g *Graph) Values(_ context.Context, typ string) ([]*value.Value, error) {
+	vs, ok := g.Types[typ]
+	if !ok {
+		return nil, fmt.Errorf("modeltest.Graph: no type %q", typ)
+	}
+	return vs, nil
+}
 
 func (g *Graph) Initial(context.Context) ([]model.State, error) {
 	var out []model.State
@@ -55,7 +67,7 @@ func (g *Graph) Inputs(context.Context, model.State, string) ([][]*value.Value, 
 
 func (g *Graph) Edges() []model.Edge { return g.Labels }
 
-func (g *Graph) LabelledTransitions(_ context.Context, s model.State) ([]model.Labelled, error) {
+func (g *Graph) LabelledTransitions(_ context.Context, s model.State, _ model.Sources) ([]model.Labelled, error) {
 	var out []model.Labelled
 	for _, p := range g.Pairs[s.Control] {
 		if p.Edge < 0 {
@@ -76,6 +88,9 @@ func (g *Graph) WithEnvironment(env map[string]bool) (model.Model, error) {
 }
 
 func (g *Graph) Removed() map[string][]string { return nil }
+
+// Identity is the graph's, none.
+func (g *Graph) Identity() string { return "" }
 
 func (g *Graph) Needs() model.Needs { return g.Needed }
 

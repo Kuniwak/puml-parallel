@@ -31,7 +31,7 @@ func TestNewCommandFuncReturnsTheExitStatusAnErrorCarries(t *testing.T) {
 			parse := func(args []string, inout *cli.ProcInout) (*exitOptions, error) { return &exitOptions{}, nil }
 			run := func(opts *exitOptions, inout *cli.ProcInout) error { return c.err }
 			spy := cli.SpyProcInout()
-			status := NewCommandFunc(parse, run)(nil, spy.New())
+			status := NewCommandFunc(parse, run)(nil, spy.New(t.Context()))
 			if status != c.wantStatus {
 				t.Errorf("exit status = %d, want %d", status, c.wantStatus)
 			}

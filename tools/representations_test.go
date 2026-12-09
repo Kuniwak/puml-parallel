@@ -76,7 +76,7 @@ func TestToolsOfOneRepresentationRefuseADiagramDeclaringRepresentations(t *testi
 			}
 
 			// Execute
-			exit, spy := cli.RunSpied(tt.command, nil, "", tt.args(diagram, trace, tree, filepath.Join(dir, "out"))...)
+			exit, spy := cli.RunSpied(t.Context(), tt.command, nil, "", tt.args(diagram, trace, tree, filepath.Join(dir, "out"))...)
 
 			// Assert
 			if exit == 0 || !strings.Contains(spy.Stderr.String(), "csdfswitch -representation") {

@@ -133,7 +133,7 @@ func TestWriteMarkdown(t *testing.T) {
 	var got strings.Builder
 
 	// Act
-	err := WriteMarkdown(&got, cli.NewEnvFunc(nil), entries)
+	err := WriteMarkdown(t.Context(), &got, cli.NewEnvFunc(nil), entries)
 
 	// Assert
 	if err != nil {
@@ -153,7 +153,7 @@ func TestWriteMarkdownFencesBackticks(t *testing.T) {
 	var got strings.Builder
 
 	// Act
-	err := WriteMarkdown(&got, cli.NewEnvFunc(nil), entries)
+	err := WriteMarkdown(t.Context(), &got, cli.NewEnvFunc(nil), entries)
 
 	// Assert
 	if err != nil {
@@ -171,7 +171,7 @@ func TestWriteMarkdownTerminatesUnterminatedHelp(t *testing.T) {
 	var got strings.Builder
 
 	// Act
-	err := WriteMarkdown(&got, cli.NewEnvFunc(nil), entries)
+	err := WriteMarkdown(t.Context(), &got, cli.NewEnvFunc(nil), entries)
 
 	// Assert
 	if err != nil {
@@ -189,7 +189,7 @@ func TestWriteMarkdownFailingHelp(t *testing.T) {
 	var got strings.Builder
 
 	// Act
-	err := WriteMarkdown(&got, cli.NewEnvFunc(nil), entries)
+	err := WriteMarkdown(t.Context(), &got, cli.NewEnvFunc(nil), entries)
 
 	// Assert
 	if err == nil {

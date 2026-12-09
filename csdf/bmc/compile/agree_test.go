@@ -130,7 +130,7 @@ func vendingMachine(t *testing.T) (exe, diagram string) {
 	if in.Diagram, err = os.ReadFile(diagram); err != nil {
 		t.Fatal(err)
 	}
-	if exe, err = builder(t, filepath.Join(cacheRoot, "vending_machine")).Build(in); err != nil {
+	if exe, err = builder(t, filepath.Join(cacheRoot, "vending_machine")).Build(t.Context(), in); err != nil {
 		t.Fatal(err)
 	}
 	return exe, diagram
@@ -147,7 +147,7 @@ func builtExample(t *testing.T, name, source string) (exe, diagram string) {
 	if in.Diagram, err = os.ReadFile(diagram); err != nil {
 		t.Fatal(err)
 	}
-	if exe, err = builder(t, filepath.Join(cacheRoot, name)).Build(in); err != nil {
+	if exe, err = builder(t, filepath.Join(cacheRoot, name)).Build(t.Context(), in); err != nil {
 		t.Fatal(err)
 	}
 	return exe, diagram
@@ -264,7 +264,7 @@ func membersExecutable(t testing.TB) string {
 	t.Helper()
 	b := builder(t, filepath.Join(cacheRoot, "members"))
 	members.once.Do(func() {
-		members.exe, members.err = buildOnce(b, "testdata/members/diagram.json", "testdata/members/module")
+		members.exe, members.err = buildOnce(t.Context(), b, "testdata/members/diagram.json", "testdata/members/module")
 	})
 	if members.err != nil {
 		t.Fatal(members.err)
@@ -322,7 +322,7 @@ func TestSymmetryFindsWhatTheUnreducedWalkFindsOfACountADefinitionComputes(t *te
 	if err != nil {
 		t.Fatal(err)
 	}
-	exe, err := builder(t, filepath.Join(cacheRoot, "spare")).Build(Inputs{Diagram: data, File: diagram,
+	exe, err := builder(t, filepath.Join(cacheRoot, "spare")).Build(t.Context(), Inputs{Diagram: data, File: diagram,
 		Defs: filepath.Join(spareDir, "defs"), Module: filepath.Join(spareDir, "module")})
 	if err != nil {
 		t.Fatal(err)

@@ -294,7 +294,7 @@ func TestLeanAcceptsTheDefinitionsOfTheVendingMachine(t *testing.T) {
 	// Execute
 	status := tools.NewCommandFunc(csdfrefinementcmd.NewParseOptionsFunc(), csdfrefinementcmd.NewMainFunc())(
 		slices.Concat([]string{"-m", "t", "-target", "lean", "-o", out}, obligationtest.ProverGlue(t, "lean", filepath.Join(dir, "VendingMachineDefs.lean")), []string{diagram, diagram}),
-		spy.New())
+		spy.New(t.Context()))
 
 	// Assert
 	if status != 0 {

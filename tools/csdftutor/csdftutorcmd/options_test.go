@@ -32,7 +32,7 @@ func TestNewParseOptionsFunc(t *testing.T) {
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			opts, err := NewParseOptionsFunc()(tt.args, cli.SpyProcInout().New())
+			opts, err := NewParseOptionsFunc()(tt.args, cli.SpyProcInout().New(t.Context()))
 
 			// Assert
 			if tt.wantErr {
@@ -64,7 +64,7 @@ func TestNewParseOptionsFuncRefusesTheRendererAndTheJSRuntime(t *testing.T) {
 	for name, args := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			_, err := NewParseOptionsFunc()(args, cli.SpyProcInout().New())
+			_, err := NewParseOptionsFunc()(args, cli.SpyProcInout().New(t.Context()))
 
 			// Assert
 			if err == nil {

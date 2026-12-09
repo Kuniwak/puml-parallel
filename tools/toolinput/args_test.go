@@ -25,7 +25,7 @@ func TestValidateArgsAsTwoFilePathsReadsBothFiles(t *testing.T) {
 	spy := cli.SpyProcInout()
 
 	// Act
-	bs, err := ValidateArgsAsTwoFilePaths([]string{first, second}, spy.New())
+	bs, err := ValidateArgsAsTwoFilePaths([]string{first, second}, spy.New(t.Context()))
 
 	// Assert
 	if err != nil {
@@ -49,7 +49,7 @@ func TestValidateArgsAsTwoFilePathsReadsStdinForDash(t *testing.T) {
 			spy.Stdin = strings.NewReader("from stdin")
 
 			// Act
-			bs, err := ValidateArgsAsTwoFilePaths(args, spy.New())
+			bs, err := ValidateArgsAsTwoFilePaths(args, spy.New(t.Context()))
 
 			// Assert
 			if err != nil {
@@ -82,7 +82,7 @@ func TestValidateArgsAsTwoFilePathsRejectsBadArgumentCounts(t *testing.T) {
 			spy.Stdin = strings.NewReader("from stdin")
 
 			// Act
-			if _, err := ValidateArgsAsTwoFilePaths(args, spy.New()); err == nil {
+			if _, err := ValidateArgsAsTwoFilePaths(args, spy.New(t.Context())); err == nil {
 				t.Error("want an error, got nil")
 			}
 		})

@@ -25,7 +25,7 @@ func TestSpyProcInoutEnvironIsTheSpysEnv(t *testing.T) {
 	spy.Env = map[string]string{"A": "1"}
 
 	// Execute
-	got := spy.New().Environ()
+	got := spy.New(t.Context()).Environ()
 
 	// Assert
 	if diff := cmp.Diff([]string{"A=1"}, got); diff != "" {

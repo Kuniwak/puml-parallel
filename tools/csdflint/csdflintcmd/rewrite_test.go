@@ -1,6 +1,7 @@
 package csdflintcmd_test
 
 import (
+	"context"
 	"strings"
 	"testing"
 
@@ -14,10 +15,8 @@ import (
 
 // rewrite is what csdflint -rewrite prints of stdin with the glue args name,
 // its exit status and standard error.
-func rewrite(stdin string, args ...string) (int, string, string) {
-	spy := cli.SpyProcInout()
-	spy.Stdin = strings.NewReader(stdin)
-	exit := tools.NewCommandFunc(csdflintcmd.NewParseOptionsFunc(), csdflintcmd.NewMainFunc())(append([]string{"-rewrite"}, args...), spy.New())
+func rewrite(ctx context.Context, stdin string, args ...string) (int, string, string) {
+	exit, spy := cli.RunSpied(ctx, command(), nil, stdin, append([]string{"-rewrite"}, args...)...)
 	return exit, spy.Stdout.String(), spy.Stderr.String()
 }
 
@@ -58,8 +57,8 @@ idle --> idle : tock ; ; csdfbuiltin.exists("Count", ?m, csdfbuiltin.eq($n', ?m)
 			pythontest.Require(t)
 
 			// Execute
-			exit, got, stderr := rewrite(tt.source, "-evaluator-module", "csdfbmc.python_glue")
-			again, twice, stderr2 := rewrite(got, "-evaluator-module", "csdfbmc.python_glue")
+			exit, got, stderr := rewrite(t.Context(), tt.source, "-evaluator-module", "csdfbmc.python_glue")
+			again, twice, stderr2 := rewrite(t.Context(), got, "-evaluator-module", "csdfbmc.python_glue")
 
 			// Assert
 			if exit != 0 || again != 0 {
@@ -81,7 +80,7 @@ func TestReadingARewriteWarnsOfNothing(t *testing.T) {
 	// Setup
 	pythontest.Require(t)
 	source := "@startuml\nstate \"Idle\" as idle\nidle : n ; Count\n[*] --> idle : @eq(n', 0)\nidle --> idle : tock ; \\@x\nidle --> idle : tick ; $s \\@ 2 ; @exists(m : Count) (@eq(n', m))\n@enduml\n"
-	exit, text, stderr := rewrite(source, "-evaluator-module", "csdfbmc.python_glue")
+	exit, text, stderr := rewrite(t.Context(), source, "-evaluator-module", "csdfbmc.python_glue")
 	if exit != 0 {
 		t.Fatalf("want 0, got %d: %s", exit, stderr)
 	}
@@ -89,7 +88,7 @@ func TestReadingARewriteWarnsOfNothing(t *testing.T) {
 	spy.Stdin = strings.NewReader(text)
 
 	// Execute
-	exit = tools.NewCommandFunc(csdflintcmd.NewParseOptionsFunc(), csdflintcmd.NewMainFunc())(nil, spy.New())
+	exit = tools.NewCommandFunc(csdflintcmd.NewParseOptionsFunc(), csdflintcmd.NewMainFunc())(nil, spy.New(t.Context()))
 
 	// Assert
 	if strings.Contains(spy.Stderr.String(), "Warning: ") {
@@ -106,7 +105,7 @@ func TestRewriteWritesAnOlderMarkerVersionInTheGluesVersion(t *testing.T) {
 	source := "@startuml\n' CSDF-LANGUAGE ja 1\nstate \"Idle\" as idle\nidle : n ; Count\n[*] --> idle : 〔$n' は0に等しい〕 ∧ $n は古い\n@enduml\n"
 
 	// Execute
-	exit, got, stderr := rewrite(source, "-evaluator-module", "csdfbmc.nl_glue ja")
+	exit, got, stderr := rewrite(t.Context(), source, "-evaluator-module", "csdfbmc.nl_glue ja")
 
 	// Assert
 	if exit != 0 {
@@ -144,7 +143,7 @@ func TestRewriteWritesTheBoundNameOfVersion1AsABoundHole(t *testing.T) {
 			pythontest.Require(t)
 
 			// Execute
-			exit, got, stderr := rewrite(tt.source, tt.args...)
+			exit, got, stderr := rewrite(t.Context(), tt.source, tt.args...)
 
 			// Assert
 			if exit != 0 {
@@ -192,7 +191,7 @@ func TestRewriteRefusesWhatItCannotRewrite(t *testing.T) {
 			pythontest.Require(t)
 
 			// Execute
-			exit, _, stderr := rewrite(tt.source, tt.args...)
+			exit, _, stderr := rewrite(t.Context(), tt.source, tt.args...)
 
 			// Assert
 			if exit != 2 {
@@ -209,7 +208,7 @@ func TestRewriteRefusesWhatItCannotRewrite(t *testing.T) {
 // markers, its table in-process.
 func TestRewriteSpellsTheBuiltinsAsTheGoGluesMarkers(t *testing.T) {
 	// Execute
-	exit, out, stderr := rewrite("@startuml\nstate \"A\" as a\na : n ; Count\n[*] --> a : @eq(n', 0)\n@enduml\n", "-evaluator-go")
+	exit, out, stderr := rewrite(t.Context(), "@startuml\nstate \"A\" as a\na : n ; Count\n[*] --> a : @eq(n', 0)\n@enduml\n", "-evaluator-go")
 
 	// Assert
 	if exit != 0 {
@@ -246,8 +245,8 @@ func TestRewriteKeepsTheParenthesesOfADisjunctBesideAMarker(t *testing.T) {
 			tt.glue.Require(t)
 
 			// Execute
-			exit, got, stderr := rewrite(tt.source, tt.glue.Args...)
-			again, twice, stderr2 := rewrite(got, tt.glue.Args...)
+			exit, got, stderr := rewrite(t.Context(), tt.source, tt.glue.Args...)
+			again, twice, stderr2 := rewrite(t.Context(), got, tt.glue.Args...)
 
 			// Assert
 			if exit != 0 || again != 0 {
@@ -283,7 +282,7 @@ func TestRewriteWritesEveryEscapeOfAtAsAt(t *testing.T) {
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			exit, out, stderr := rewrite(tt.source, "-evaluator-go")
+			exit, out, stderr := rewrite(t.Context(), tt.source, "-evaluator-go")
 
 			// Assert
 			if exit != 0 {
@@ -322,7 +321,7 @@ func TestRewriteWritesTheAndAndTheAnyValueInTheGluesSpelling(t *testing.T) {
 			pythontest.Require(t)
 
 			// Execute
-			exit, got, stderr := rewrite(tt.source, tt.args...)
+			exit, got, stderr := rewrite(t.Context(), tt.source, tt.args...)
 
 			// Assert
 			if exit != 0 {
@@ -339,7 +338,7 @@ func TestRewriteWritesTheAndAndTheAnyValueInTheGluesSpelling(t *testing.T) {
 // naming it.
 func TestRewriteRefusesAFreeVariableOfNoType(t *testing.T) {
 	// Execute
-	exit, _, stderr := rewrite("@startuml\nstate \"A\" as a\na : n\n[*] --> a\n@enduml\n", "-evaluator-go")
+	exit, _, stderr := rewrite(t.Context(), "@startuml\nstate \"A\" as a\na : n\n[*] --> a\n@enduml\n", "-evaluator-go")
 
 	// Assert
 	if exit != 2 || !strings.Contains(stderr, "the variable n of a has no type") {
@@ -360,7 +359,7 @@ func TestRewriteRewritesEachRepresentationThroughItsGlue(t *testing.T) {
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			exit, got, stderr := rewrite(tt.source, "-evaluator", "python="+pythonGlue(t))
+			exit, got, stderr := rewrite(t.Context(), tt.source, "-evaluator", "python="+pythonGlue(t))
 
 			// Assert
 			if exit != 0 || got != tt.want {
@@ -393,7 +392,7 @@ func TestRewriteRefusesARepresentationItCannotRewrite(t *testing.T) {
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			exit, _, stderr := rewrite(tt.source, "-evaluator", "python="+pythonGlue(t))
+			exit, _, stderr := rewrite(t.Context(), tt.source, "-evaluator", "python="+pythonGlue(t))
 
 			// Assert
 			if exit != tt.wantExit || !strings.Contains(stderr, tt.wantErr) {

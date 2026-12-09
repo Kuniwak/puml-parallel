@@ -50,7 +50,7 @@ func TestNewParseOptionsFuncOK(t *testing.T) {
 			spy.Stdin = strings.NewReader(testCase.Stdin)
 
 			// Act
-			opts, err := parseOptions(testCase.Args, spy.New())
+			opts, err := parseOptions(testCase.Args, spy.New(t.Context()))
 			if err != nil {
 				t.Log(spy.Stderr.String())
 				t.Errorf("want nil, got %#v", err)
@@ -82,7 +82,7 @@ func TestNewParseOptionsFuncNG(t *testing.T) {
 			spy := cli.SpyProcInout()
 
 			// Act
-			opts, err := parseOptions(testCase.Args, spy.New())
+			opts, err := parseOptions(testCase.Args, spy.New(t.Context()))
 
 			// Assert
 			if err == nil {

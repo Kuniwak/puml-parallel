@@ -7,9 +7,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"regexp"
 	"slices"
-	"strings"
 	"testing"
 
 	pumlparallel "github.com/Kuniwak/puml-parallel/v14"
@@ -66,7 +64,7 @@ func modelOfConstructs(t *testing.T, c testCase) model.Model {
 	if err != nil {
 		t.Fatal(err)
 	}
-	m, err := inprocess.Model(c.diagram, inprocess.Atoms{}, module)
+	m, err := inprocess.Model(c.diagram, inprocess.Atoms{}, module, "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -121,7 +119,7 @@ func nativeBuilt(t *testing.T, goCmd string, c testCase, diagram []byte, file st
 	t.Helper()
 	b := compile.Builder{Go: goCmd, Cache: t.TempDir(), Sources: pumlparallel.CheckerSources, ModulePath: pumlparallel.ModulePath,
 		Environ: os.Environ(), Target: compile.Native}
-	exe, err := b.Build(compile.Inputs{Diagram: diagram, File: file, Defs: filepath.Join(c.dir, "go"), Module: filepath.Join(c.dir, "checks.json")})
+	exe, err := b.Build(t.Context(), compile.Inputs{Diagram: diagram, File: file, Defs: filepath.Join(c.dir, "go"), Module: filepath.Join(c.dir, "checks.json")})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -188,38 +186,13 @@ func ofConstructs(t *testing.T) map[string]struct {
 // extra.
 func driven(t *testing.T, c testCase, module checks.Module, extra ...string) (int, string, string) {
 	t.Helper()
-	m, err := inprocess.Model(c.diagram, inprocess.Atoms{}, module)
+	m, err := inprocess.Model(c.diagram, inprocess.Atoms{}, module, "")
 	if err != nil {
 		t.Fatal(err)
 	}
 	var stdout, stderr bytes.Buffer
 	status := godriver.Main(t.Context(), slices.Concat(extra, c.args), &stdout, &stderr, m)
 	return status, stdout.String(), stderr.String()
-}
-
-// childCase names, in a process of this test's binary run by alone, the
-// test it runs; empty in the process go test runs.
-const childCase = "CSDF_CONFORMANCE_CHILD"
-
-// alone runs the test t in a process of its own, as a process walks one
-// checks module (inprocess.ErrAnotherModule), and says whether this
-// process is that one, which runs t's body; the process go test runs
-// fails t as the other fails it.
-func alone(t *testing.T) bool {
-	t.Helper()
-	if os.Getenv(childCase) == t.Name() {
-		return true
-	}
-	parts := strings.Split(t.Name(), "/")
-	for i, p := range parts {
-		parts[i] = "^" + regexp.QuoteMeta(p) + "$"
-	}
-	cmd := exec.Command(os.Args[0], "-test.run="+strings.Join(parts, "/"), "-test.v")
-	cmd.Env = append(os.Environ(), childCase+"="+t.Name())
-	if out, err := cmd.CombinedOutput(); err != nil {
-		t.Errorf("%v\n%s", err, out)
-	}
-	return false
 }
 
 // runs are the runs of a model each case is checked by: plain, and with
@@ -236,9 +209,6 @@ var runs = []struct {
 func TestTheGoDriverReportsWhatIsExpectedOfAModelOfConstructs(t *testing.T) {
 	for name, c := range ofConstructs(t) {
 		t.Run(name, func(t *testing.T) {
-			if !alone(t) {
-				return
-			}
 
 			for _, run := range runs {
 				// Execute
@@ -259,9 +229,6 @@ func TestTheGoDriverReportsWhatIsExpectedOfAModelOfConstructs(t *testing.T) {
 func TestTheGoDriverReportsAsTheWalkOfCsdfirbmcGoDoes(t *testing.T) {
 	for name, c := range ofConstructs(t) {
 		t.Run(name, func(t *testing.T) {
-			if !alone(t) {
-				return
-			}
 
 			// Setup: csdfirbmc go's walk, explore.Run, in this process.
 			var walked, stderr bytes.Buffer
@@ -302,7 +269,7 @@ func TestTheModelsCsdfglueGoEmitsReportWhatIsExpected(t *testing.T) {
 				Files map[string]string `json:"files"`
 				Error string            `json:"error"`
 			}
-			if err := json.Unmarshal(goglue.NewEmitting(defs, nil, b.Emit).Answer(request), &answer); err != nil || answer.Error != "" {
+			if err := json.Unmarshal(goglue.NewEmitting(defs, nil, func(in compile.EmitInputs) (map[string][]byte, error) { return b.Emit(t.Context(), in) }).Answer(request), &answer); err != nil || answer.Error != "" {
 				t.Fatalf("emit: %v %s", err, answer.Error)
 			}
 			files := map[string][]byte{}
@@ -310,7 +277,7 @@ func TestTheModelsCsdfglueGoEmitsReportWhatIsExpected(t *testing.T) {
 				files[p] = []byte(text)
 			}
 			dir := t.TempDir()
-			exe, err := b.BuildEmitted(dir, files)
+			exe, err := b.BuildEmitted(t.Context(), dir, files)
 			if err != nil {
 				t.Fatal(err)
 			}

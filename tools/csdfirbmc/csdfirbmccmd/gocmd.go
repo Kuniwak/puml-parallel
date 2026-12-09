@@ -100,7 +100,11 @@ func runGo(args []string, inout *cli.ProcInout) error {
 		return &tools.ExitStatusError{Status: 2, Message: err.Error()}
 	}
 	b := compile.Builder{Go: goCmd, Cache: o.cache, Sources: pumlparallel.CheckerSources, ModulePath: pumlparallel.ModulePath, Environ: inout.Environ(), Target: compile.Native}
-	exe, err := b.Build(compile.Inputs{Diagram: data, File: o.source, Defs: o.defs, Module: o.module})
+	// A signal stops the build, which says so; after it the default ends
+	// the walk.
+	ctx, stop := cli.Interruptible(inout.Context)
+	exe, err := b.Build(ctx, compile.Inputs{Diagram: data, File: o.source, Defs: o.defs, Module: o.module})
+	stop()
 	if err != nil {
 		return &tools.ExitStatusError{Status: 2, Message: err.Error()}
 	}

@@ -110,7 +110,7 @@ func pipe(t *testing.T, run func([]string, *cli.ProcInout) int, args []string, s
 	t.Helper()
 	spy := cli.SpyProcInout()
 	spy.Stdin = strings.NewReader(stdin)
-	if exit := run(args, spy.New()); exit != 0 {
+	if exit := run(args, spy.New(t.Context())); exit != 0 {
 		t.Fatalf("want 0, got %d: %s", exit, spy.Stderr.String())
 	}
 	return spy.Stdout.String()

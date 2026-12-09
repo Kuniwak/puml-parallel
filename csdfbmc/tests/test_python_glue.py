@@ -9,7 +9,7 @@ import unittest
 from csdfbmc.protocol import atom_text, leaves
 from csdfbmc.python_glue import Glue, evaluator, main
 from csdfbmc.tests import fixture
-from csdfbmc.values import FrozenMap, Instance, given_types, on_demand_record, sample
+from csdfbmc.values import FrozenMap, Instance, on_demand_record, sample
 
 
 def atom(text: list[str], holes: list[int], primed: list[bool]) -> dict:
@@ -270,13 +270,13 @@ class InputsTest(unittest.TestCase):
         self.assertIn("defines at, which the glue gives its functions; give it another name", str(caught.exception))
 
     def test_a_function_of_the_definitions_enumerates_a_type_of_the_types_given_by_type_values(self):
-        # Setup: the checks module gives Prio as a sample; type_values gives
-        # the sample.
+        # Setup: the checks give Prio as a sample; type_values gives the
+        # sample.
         glue = Glue([self._defs('def Jobs(n):\n    return [(n + 1, p) for p in type_values("Prio")]\n')])
+        glue.give_types({"Prio": sample([0, 1], [2])})
 
         # Execute
-        with given_types({"Prio": sample([0, 1], [2])}):
-            got = glue.inputs("Jobs", [3])
+        got = glue.inputs("Jobs", [3])
 
         # Assert
         self.assertEqual([[4, 0], [4, 1]], got)
@@ -287,16 +287,16 @@ class InputsTest(unittest.TestCase):
             "an on_demand_record": ({"Lane": on_demand_record(id=["a"])}, TypeError),
             "no TYPES given": (None, ValueError),
         }
-        glue = Glue([self._defs('def Jobs(n):\n    return [(p,) for p in type_values("Lane")]\n')])
         for name, (types, kind) in tests.items():
             with self.subTest(name):
+                # Setup
+                glue = Glue([self._defs('def Jobs(n):\n    return [(p,) for p in type_values("Lane")]\n')])
+                if types is not None:
+                    glue.give_types(types)
+
                 # Execute
                 with self.assertRaises(kind) as caught:
-                    if types is None:
-                        glue.inputs("Jobs", [0])
-                    else:
-                        with given_types(types):
-                            glue.inputs("Jobs", [0])
+                    glue.inputs("Jobs", [0])
 
                 # Assert
                 self.assertIn("Lane", str(caught.exception))

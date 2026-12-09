@@ -34,7 +34,7 @@ func TestValidateArgsAsFileInputs(t *testing.T) {
 			spy.Stdin = strings.NewReader("@startuml\n@enduml\n")
 
 			// Act
-			inputs, err := ValidateArgsAsFileInputs(testCase.Args, spy.New())
+			inputs, err := ValidateArgsAsFileInputs(testCase.Args, spy.New(t.Context()))
 
 			// Assert
 			if testCase.WantNames == nil {
@@ -134,7 +134,7 @@ func TestReadFileOrStdin(t *testing.T) {
 			spy.Stdin = strings.NewReader("@startuml\n@enduml\n")
 
 			// Act
-			bs, err := ReadFileOrStdin(testCase.Path, spy.New())
+			bs, err := ReadFileOrStdin(testCase.Path, spy.New(t.Context()))
 
 			// Assert
 			if testCase.WantErr {

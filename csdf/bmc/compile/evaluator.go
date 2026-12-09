@@ -1,6 +1,7 @@
 package compile
 
 import (
+	"context"
 	"errors"
 	"fmt"
 )
@@ -37,12 +38,12 @@ const checksWhere = "the checks data"
 
 // BuildEvaluator is the path of the evaluator of in, of b's Target: the
 // one in the cache under the key of in, or one built there, as Build is.
-func (b Builder) BuildEvaluator(in EvaluatorInputs) (string, error) {
+func (b Builder) BuildEvaluator(ctx context.Context, in EvaluatorInputs) (string, error) {
 	files, err := b.evaluatorFiles(in)
 	if err != nil {
 		return "", fmt.Errorf("compile.BuildEvaluator: %w", err)
 	}
-	exe, err := b.built(files)
+	exe, err := b.built(ctx, files)
 	if err != nil {
 		return "", fmt.Errorf("compile.BuildEvaluator: %w", err)
 	}

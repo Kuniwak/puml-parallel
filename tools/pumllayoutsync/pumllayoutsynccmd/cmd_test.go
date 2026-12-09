@@ -21,10 +21,7 @@ const source = "@startuml\n[*] --> a\na --> b : go\n@enduml\n"
 
 func run(t *testing.T, args []string, stdin string) (int, string, string) {
 	t.Helper()
-	cmdFunc := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())
-	spy := cli.SpyProcInout()
-	spy.Stdin = cli.StubStdin(strings.NewReader(stdin))
-	status := cmdFunc(args, spy.New())
+	status, spy := cli.RunSpied(t.Context(), tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc()), nil, stdin, args...)
 	return status, spy.Stdout.String(), spy.Stderr.String()
 }
 

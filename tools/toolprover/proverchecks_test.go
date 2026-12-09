@@ -36,7 +36,7 @@ func TestWithProverDefinesTheTypesTheChecksDataListsEveryValueOf(t *testing.T) {
 
 	// Execute
 	var got obligationir.Definitions
-	err := toolprover.WithProver(o, target.NameLean, cli.SpyProcInout().New(), func(p toolprover.Prover) error {
+	err := toolprover.WithProver(o, target.NameLean, cli.SpyProcInout().New(t.Context()), func(p toolprover.Prover) error {
 		var err error
 		got, err = p.Define.Definitions([]obligationir.Symbol{typeSymbol("Nat"), typeSymbol("ID"), typeSymbol("Set"), typeSymbol("Other")}, target.NameLean)
 		return err
@@ -68,7 +68,7 @@ func TestWithProverRefusesChecksItCannotRead(t *testing.T) {
 
 			// Execute
 			ran := false
-			err := toolprover.WithProver(o, target.NameLean, cli.SpyProcInout().New(), func(toolprover.Prover) error { ran = true; return nil })
+			err := toolprover.WithProver(o, target.NameLean, cli.SpyProcInout().New(t.Context()), func(toolprover.Prover) error { ran = true; return nil })
 
 			// Assert
 			var exit *tools.ExitStatusError
