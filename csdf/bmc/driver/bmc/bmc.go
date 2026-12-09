@@ -28,6 +28,16 @@ type Options struct {
 	POR bool
 }
 
+// Reductions are the reductions o uses, by the names csdfirbmc's report
+// gives them, in its order: "por" for POR.
+func (o Options) Reductions() []string {
+	var out []string
+	if o.POR {
+		out = append(out, "por")
+	}
+	return out
+}
+
 // ErrNotAnnotated is Run refusing POR of a model whose diagram no pass
 // annotated with its independence.
 var ErrNotAnnotated = errors.New("--por: the model's diagram is not annotated with the independence of its instances; annotate it first with csdfirpor CHECKS < DIAGRAM.json")

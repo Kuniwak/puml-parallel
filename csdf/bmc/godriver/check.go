@@ -21,16 +21,13 @@ func mainCheck(ctx context.Context, args []string, stdout, stderr io.Writer, m m
 		fmt.Fprintln(stderr, err)
 		return 2
 	}
-	r, err := bmc.Run(ctx, m, bmc.Options{MaxStates: o.MaxStates, Jobs: o.Jobs, Env: o.Env, POR: o.POR})
+	options := bmc.Options{MaxStates: o.MaxStates, Jobs: o.Jobs, Env: o.Env, POR: o.POR}
+	r, err := bmc.Run(ctx, m, options)
 	if err != nil {
 		fmt.Fprintln(stderr, err)
 		return 2
 	}
-	var reductions []string
-	if o.POR {
-		reductions = append(reductions, "por")
-	}
-	report.WriteJSON(stdout, r, report.Report{Ghosts: m.Schema().Ghosts, Bound: o.MaxStates, Reductions: reductions})
+	report.WriteJSON(stdout, r, report.Report{Ghosts: m.Schema().Ghosts, Bound: o.MaxStates, Reductions: options.Reductions()})
 	if r.Found() {
 		return 1
 	}

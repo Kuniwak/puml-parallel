@@ -1,6 +1,7 @@
 package bmc_test
 
 import (
+	"slices"
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/driver/bmc"
@@ -48,6 +49,27 @@ func TestRunRefusesOptionsWithoutABoundOrAJobAndAnEnvironmentTheModelDoesNotTake
 			// Verify
 			if err == nil || err.Error() != tc.want {
 				t.Errorf("Run() error = %v, want %q", err, tc.want)
+			}
+		})
+	}
+}
+
+func TestReductionsAreTheReductionsTheOptionsUse(t *testing.T) {
+	tests := map[string]struct {
+		options bmc.Options
+		want    []string
+	}{
+		"none":  {options: bmc.Options{MaxStates: 1, Jobs: 1}},
+		"--por": {options: bmc.Options{MaxStates: 1, Jobs: 1, POR: true}, want: []string{"por"}},
+	}
+	for name, tc := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			got := tc.options.Reductions()
+
+			// Verify
+			if !slices.Equal(got, tc.want) {
+				t.Errorf("Reductions() = %q, want %q", got, tc.want)
 			}
 		})
 	}
