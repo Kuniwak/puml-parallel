@@ -89,20 +89,35 @@ func TestPostModeStringNamesNoModeForAValueNamingNone(t *testing.T) {
 }
 
 func TestRewritePostModeIsTheOneGivenElsePredicate(t *testing.T) {
-	nextStateFunc := PostModeNextStateFunc
+	predicate, nextStateFunc := PostModePredicate, PostModeNextStateFunc
 	cases := map[string]struct {
-		given *PostMode
-		want  PostMode
+		recorded string
+		given    *PostMode
+		want     PostMode
+		wantErr  string
 	}{
-		"none given, predicate":           {want: PostModePredicate},
+		"neither, predicate":              {want: PostModePredicate},
 		"next-state-func given, as given": {given: &nextStateFunc, want: PostModeNextStateFunc},
+		"the diagram alone, as recorded":  {recorded: "next-state-func", want: PostModeNextStateFunc},
+		"both agreeing":                   {recorded: "predicate", given: &predicate, want: PostModePredicate},
+		"both disagreeing, refused":       {recorded: "predicate", given: &nextStateFunc, wantErr: "the diagram gives ' CSDF-POST-MODE predicate, but -post-mode gives next-state-func"},
 	}
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			got := RewritePostMode(c.given)
+			got, err := RewritePostMode(c.recorded, c.given)
 
 			// Assert
+			if c.wantErr != "" {
+				var conflict *DirectiveConflict
+				if !errors.As(err, &conflict) || !strings.Contains(err.Error(), c.wantErr) {
+					t.Errorf("error = %v, want a *DirectiveConflict saying %q", err, c.wantErr)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
 			if got != c.want {
 				t.Errorf("got %s, want %s", got, c.want)
 			}

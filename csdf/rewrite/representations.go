@@ -26,20 +26,37 @@ func Only(g rendering.Glue, reads []string) GlueOf {
 // has each rewritten through the glue of the language that representation
 // records, as csdfswitch prints it, and written back into source
 // (csdf.Unswitch); a representation recording no language is a
-// *rendering.Error (docs/REPRESENTATIONS.md, Other tools). Each
-// representation recording no post mode is first given the line recording
-// mode for it, before @enduml: csdf.Unswitch writes back only the
-// lines a representation holds.
-func RewriteThrough(source string, glueOf GlueOf, mode core.PostMode) (string, error) {
+// *rendering.Error (docs/REPRESENTATIONS.md, Other tools). The post mode
+// of the diagram, or of each representation, is the one it records and
+// given, the one an option gives, nil for none, resolve to
+// (core.RewritePostMode); one recording another than given is a
+// *core.DirectiveConflict. Each representation recording none is first
+// given the line recording its mode, before @enduml: csdf.Unswitch writes
+// back only the lines a representation holds.
+func RewriteThrough(source string, glueOf GlueOf, given *core.PostMode) (string, error) {
 	tree, err := csdf.ParseRepresentationsStep2("", source)
 	if err != nil {
 		return "", fmt.Errorf("rewrite.RewriteThrough: %w", err)
 	}
+	recorded := map[string]string{}
+	for _, m := range cst.ElementsOf[*cst.PostModeSyntax](tree.Body) {
+		recorded[m.Representation] = m.Mode
+	}
 	names := cst.Representations(tree)
 	if names == nil {
+		mode, err := core.RewritePostMode(recorded[""], given)
+		if err != nil {
+			return "", err
+		}
 		return RewriteRepresentation(source, "", glueOf, mode)
 	}
-	out, err := recordPostModes(source, tree, names, mode)
+	modes := make(map[string]core.PostMode, len(names))
+	for _, name := range names {
+		if modes[name], err = core.RewritePostMode(recorded[name], given); err != nil {
+			return "", err
+		}
+	}
+	out, err := recordPostModes(source, names, recorded, modes)
 	if err != nil {
 		return "", err
 	}
@@ -48,7 +65,7 @@ func RewriteThrough(source string, glueOf GlueOf, mode core.PostMode) (string, e
 		if err != nil {
 			return "", fmt.Errorf("rewrite.RewriteThrough: %w", err)
 		}
-		rewritten, err := RewriteRepresentation(one, name, glueOf, mode)
+		rewritten, err := RewriteRepresentation(one, name, glueOf, modes[name])
 		if err != nil {
 			return "", err
 		}
@@ -80,19 +97,14 @@ func RewriteRepresentation(source, name string, glueOf GlueOf, mode core.PostMod
 	return Rewrite(source, g, reads, mode)
 }
 
-// recordPostModes is source, the diagram tree reads, with a line
-// ' CSDF-POST-MODE NAME predicate before its @enduml for each of the
-// representations names recording no post mode, in their order, recording
-// mode.
-func recordPostModes(source string, tree *cst.SyntaxTree, names []string, mode core.PostMode) (string, error) {
-	recorded := map[string]bool{}
-	for _, m := range cst.ElementsOf[*cst.PostModeSyntax](tree.Body) {
-		recorded[m.Representation] = true
-	}
+// recordPostModes is source with a line ' CSDF-POST-MODE NAME MODE before
+// its @enduml for each of the representations names recording no post
+// mode, in their order, MODE that of modes.
+func recordPostModes(source string, names []string, recorded map[string]string, modes map[string]core.PostMode) (string, error) {
 	var lines []string
 	for _, name := range names {
-		if !recorded[name] {
-			lines = append(lines, "' "+cst.PostModeMarker+" "+name+" "+mode.String())
+		if recorded[name] == "" {
+			lines = append(lines, "' "+cst.PostModeMarker+" "+name+" "+modes[name].String())
 		}
 	}
 	if len(lines) == 0 {

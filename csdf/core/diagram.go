@@ -937,13 +937,24 @@ func ResolvePostMode(recorded string, given *PostMode) (PostMode, error) {
 }
 
 // RewritePostMode is the post mode a rewrite records in a diagram
-// recording none, given the one an option gives, nil for none: given, or
-// predicate when none is given, since a diagram written before the post
-// mode is in predicate posts (docs/DIRECTIVES.md). It differs from
-// ResolvePostMode, which reads such a diagram in next-state-func.
-func RewritePostMode(given *PostMode) PostMode {
-	if given != nil {
-		return *given
+// recording recorded, by its CSDF-POST-MODE line, "" for none, where the
+// option -post-mode gives given, nil for none, resolved by the rule of
+// every directive (ResolveDirective): predicate when neither gives one,
+// since a diagram written before the post mode is in predicate posts
+// (docs/DIRECTIVES.md). It differs from ResolvePostMode, which reads such
+// a diagram in next-state-func.
+func RewritePostMode(recorded string, given *PostMode) (PostMode, error) {
+	var fromDiagram, fromCLI *string
+	if recorded != "" {
+		fromDiagram = &recorded
 	}
-	return PostModePredicate
+	if given != nil {
+		name := given.String()
+		fromCLI = &name
+	}
+	name, err := ResolveDirective("CSDF-POST-MODE", "-post-mode", fromDiagram, fromCLI, PostModePredicate.String())
+	if err != nil {
+		return 0, err
+	}
+	return ParsePostMode(name)
 }

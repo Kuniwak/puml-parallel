@@ -95,14 +95,16 @@ func NewMainFunc() cli.MainFunc[*Options] {
 }
 
 // rewriteInput prints the one input rewritten through the glue opts names
-// (gluelaunch.Rewrite), recording core.RewritePostMode in a diagram recording
-// none; a *rendering.Error ends it with exit 2.
+// (gluelaunch.Rewrite), recording in each representation recording no
+// post mode the one -post-mode gives, or predicate; a -post-mode other
+// than one the diagram records and a *rendering.Error end it with exit 2.
 func rewriteInput(opts *Options, inout *cli.ProcInout) error {
 	input := opts.Inputs[0]
-	out, err := gluelaunch.Rewrite(opts.Glue, inout.Env, inout.Stderr, string(input.Bytes), core.RewritePostMode(opts.PostMode))
+	out, err := gluelaunch.Rewrite(opts.Glue, inout.Env, inout.Stderr, string(input.Bytes), opts.PostMode)
 	if err != nil {
 		var r *rendering.Error
-		if errors.As(err, &r) {
+		var conflict *core.DirectiveConflict
+		if errors.As(err, &r) || errors.As(err, &conflict) {
 			return &tools.ExitStatusError{Status: 2, Message: fmt.Sprintf("%s: %s", input.Name, tools.UserFacingError(err, false))}
 		}
 		return fmt.Errorf("csdflintcmd.rewriteInput: %s: %w", input.Name, err)

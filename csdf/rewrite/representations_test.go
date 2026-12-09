@@ -2,6 +2,7 @@ package rewrite_test
 
 import (
 	"errors"
+	"strings"
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
@@ -54,7 +55,7 @@ func TestRewriteThroughRewritesEachRepresentation(t *testing.T) {
 	want := "@startuml\n' CSDF-REPRESENTATIONS a b\n' CSDF-LANGUAGE a go 2\n' CSDF-LANGUAGE b go 2\nstate \"S\" as s\ns : n ; N\ns --> s : e ; ; csdfbuiltin.Eq($n', $n) \\n ; ; csdfbuiltin.Ne($n', $n)\n' CSDF-POST-MODE a predicate\n' CSDF-POST-MODE b predicate\n@enduml\n"
 
 	// Execute
-	got, err := rewrite.RewriteThrough(source, goGlue, core.PostModePredicate)
+	got, err := rewrite.RewriteThrough(source, goGlue, nil)
 
 	// Assert
 	if err != nil || got != want {
@@ -69,38 +70,49 @@ func TestRewriteThroughRewritesEachRepresentation(t *testing.T) {
 // the lines of a representation as they are; one recording a mode keeps it.
 func TestRewriteThroughRecordsTheModeForEachRepresentationRecordingNone(t *testing.T) {
 	const head = "@startuml\n' CSDF-REPRESENTATIONS a b\n' CSDF-LANGUAGE a go 2\n' CSDF-LANGUAGE b go 2\nstate \"S\" as s\n[*] --> s\n"
+	nextStateFunc := core.PostModeNextStateFunc
 	tests := map[string]struct {
-		source string
-		mode   core.PostMode
-		want   string
+		source  string
+		given   *core.PostMode
+		want    string
+		wantErr string
 	}{
-		"no representation recording a post mode (representative value)": {
+		"no representation recording a post mode, none given (representative value)": {
 			source: head + "@enduml\n",
-			mode:   core.PostModePredicate,
 			want:   head + "' CSDF-POST-MODE a predicate\n' CSDF-POST-MODE b predicate\n@enduml\n",
 		},
 		"no representation recording a post mode, given next-state-func for every one (boundary value)": {
 			source: head + "@enduml\n",
-			mode:   core.PostModeNextStateFunc,
+			given:  &nextStateFunc,
 			want:   head + "' CSDF-POST-MODE a next-state-func\n' CSDF-POST-MODE b next-state-func\n@enduml\n",
 		},
-		"one representation recording one (boundary value)": {
+		"one representation recording one, none given, the other given predicate (boundary value)": {
 			source: head + "' CSDF-POST-MODE a next-state-func\n@enduml\n",
-			mode:   core.PostModePredicate,
 			want:   head + "' CSDF-POST-MODE a next-state-func\n' CSDF-POST-MODE b predicate\n@enduml\n",
 		},
 		"every representation recording one (boundary value)": {
 			source: head + "' CSDF-POST-MODE a predicate\n' CSDF-POST-MODE b predicate\n@enduml\n",
-			mode:   core.PostModeNextStateFunc,
 			want:   head + "' CSDF-POST-MODE a predicate\n' CSDF-POST-MODE b predicate\n@enduml\n",
+		},
+		"a representation recording another mode than the one given, refused (boundary value)": {
+			source:  head + "' CSDF-POST-MODE b predicate\n@enduml\n",
+			given:   &nextStateFunc,
+			wantErr: "the diagram gives ' CSDF-POST-MODE predicate, but -post-mode gives next-state-func",
 		},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			got, err := rewrite.RewriteThrough(tt.source, goGlue, tt.mode)
+			got, err := rewrite.RewriteThrough(tt.source, goGlue, tt.given)
 
 			// Assert
+			if tt.wantErr != "" {
+				var conflict *core.DirectiveConflict
+				if !errors.As(err, &conflict) || !strings.Contains(err.Error(), tt.wantErr) {
+					t.Errorf("error = %v, want a *core.DirectiveConflict saying %q", err, tt.wantErr)
+				}
+				return
+			}
 			if err != nil || got != tt.want {
 				t.Errorf("got %v (-want +got):\n%s", err, cmp.Diff(tt.want, got))
 			}

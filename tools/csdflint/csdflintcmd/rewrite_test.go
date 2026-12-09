@@ -421,3 +421,16 @@ func TestRewriteRecordsThePostModeTheOptionGives(t *testing.T) {
 		t.Errorf("got %q, want %q", out, want)
 	}
 }
+
+// -rewrite refuses with 2 a -post-mode other than the post mode the
+// diagram records, naming both (docs/DIRECTIVES.md).
+func TestRewriteRefusesAPostModeOtherThanTheDiagramRecords(t *testing.T) {
+	// Execute
+	exit, _, errOut := rewrite(t.Context(), "@startuml\nstate \"A\" as a\n[*] --> a\n' CSDF-POST-MODE predicate\n@enduml\n", "-evaluator-go", "-post-mode", "next-state-func")
+
+	// Assert
+	want := "the diagram gives ' CSDF-POST-MODE predicate, but -post-mode gives next-state-func"
+	if exit != 2 || !strings.Contains(errOut, want) {
+		t.Errorf("want 2 saying %q, got %d: %s", want, exit, errOut)
+	}
+}
