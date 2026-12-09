@@ -592,7 +592,7 @@ func DiagramDocOf(d *Diagram) (DiagramDoc, error) {
 }
 
 func diagramDocOf(d *Diagram) (DiagramDoc, error) {
-	if err := d.wellFormed(); err != nil {
+	if err := d.WellFormed(); err != nil {
 		return DiagramDoc{}, err
 	}
 	if d.PostMode == PostModeNextStateFunc {
@@ -751,7 +751,7 @@ func (doc DiagramDoc) diagram() (*Diagram, error) {
 		}
 		d.Families = append(d.Families, f)
 	}
-	if err := d.wellFormed(); err != nil {
+	if err := d.WellFormed(); err != nil {
 		return nil, err
 	}
 	if err := TypesDeclared(d); err != nil {

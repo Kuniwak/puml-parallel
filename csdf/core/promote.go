@@ -144,7 +144,7 @@ func Promote(p Promotion) (*Diagram, []Warning, error) {
 		if f.Key.IsZero() || f.Val.IsZero() {
 			return nil, nil, fmt.Errorf("core.Promote: the family of %s: its IDs or its instances have no type", f.Map)
 		}
-		if err := f.Local.wellFormed(); err != nil {
+		if err := f.Local.WellFormed(); err != nil {
 			return nil, nil, fmt.Errorf("core.Promote: %s: %w", f.Map, err)
 		}
 		if err := lifecycle(f); err != nil {
