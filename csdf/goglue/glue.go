@@ -177,10 +177,7 @@ func (g *Glue) answer(line []byte) ([]byte, error) {
 		if r.Role != core.RoleGuard && r.Role != core.RolePost {
 			return nil, fmt.Errorf("lint asks of an atom in the role 'guard' or 'post', not '%s'", r.Role)
 		}
-		if why := compile.Lint(r.Atom, r.Role == core.RoleGuard); why != "" {
-			return json.Marshal(map[string]any{"ok": false, "why": why})
-		}
-		return []byte(`{"ok":true}`), nil
+		return lintAnswer(compile.Lint(r.Atom, r.Role == core.RoleGuard))
 	case "lint_function":
 		if r.Role != core.RolePost {
 			return nil, fmt.Errorf("lint_function asks of an atom in the role 'post', not '%s'", r.Role)
@@ -188,10 +185,7 @@ func (g *Glue) answer(line []byte) ([]byte, error) {
 		if r.Atom.Primed == nil {
 			return nil, errors.New("lint_function asks of an atom carrying primed")
 		}
-		if why := compile.LintFunction(r.Atom); why != "" {
-			return json.Marshal(map[string]any{"ok": false, "why": why})
-		}
-		return []byte(`{"ok":true}`), nil
+		return lintAnswer(compile.LintFunction(r.Atom))
 	case "boundaries":
 		return json.Marshal(map[string]any{"tree": boundaries(r.Atom, string(r.Role))})
 	case "checks":
@@ -317,4 +311,13 @@ func emitted(emit Emit, defs []string, diagram, checks json.RawMessage) ([]byte,
 		texts[p] = string(bs)
 	}
 	return json.Marshal(map[string]any{"files": texts})
+}
+
+// lintAnswer is the answer of lint or lint_function whose reason why the
+// atom is refused is why, empty when it is not.
+func lintAnswer(why string) ([]byte, error) {
+	if why == "" {
+		return []byte(`{"ok":true}`), nil
+	}
+	return json.Marshal(map[string]any{"ok": false, "why": why})
 }
