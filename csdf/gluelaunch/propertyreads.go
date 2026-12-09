@@ -16,7 +16,11 @@ import (
 // for none, among given says (SoleClientOf): what a pass over CSDF-IR
 // keeps for the properties (csdfircone, csdfirpor). Checks data of no
 // ghost and no invariant asks no glue and reads nothing.
-func PropertyReads(given GivenGlues, recorded *core.Language, data []byte, env func(string) string, stderr io.Writer) (glue.Checks, error) {
+func PropertyReads(given GivenGlues, recorded *core.Language, source io.Reader, env func(string) string, stderr io.Writer) (glue.Checks, error) {
+	data, err := io.ReadAll(source)
+	if err != nil {
+		return glue.Checks{}, fmt.Errorf("the checks data: %w", err)
+	}
 	parsed, err := checks.ReadData(bytes.NewReader(data))
 	if err != nil {
 		return glue.Checks{}, err

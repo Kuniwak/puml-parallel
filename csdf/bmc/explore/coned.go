@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"slices"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
@@ -26,7 +27,11 @@ const ConeAnnotation = "csdfircone"
 // read. An equality gives one value, so the steps a post allows are those
 // it allowed; any other conjunct giving a removed variable could allow
 // none, and is refused, as a property reading any name is.
-func Coned(raw []byte, checks glue.Checks) ([]byte, error) {
+func Coned(source io.Reader, checks glue.Checks) ([]byte, error) {
+	raw, err := io.ReadAll(source)
+	if err != nil {
+		return nil, fmt.Errorf("explore.Coned: %w", err)
+	}
 	out, err := coned(raw, checks)
 	if err != nil {
 		return nil, fmt.Errorf("explore.Coned: %w", err)
@@ -91,7 +96,7 @@ func coned(raw []byte, checks glue.Checks) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	return core.Annotate(out, ConeAnnotation, map[string]any{"removed": append([]string{}, removed...)})
+	return core.Annotate(bytes.NewReader(out), ConeAnnotation, map[string]any{"removed": append([]string{}, removed...)})
 }
 
 // removeVars removes the variables of gone from the vars of each state of

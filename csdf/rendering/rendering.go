@@ -10,6 +10,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"io"
 	"maps"
 	"reflect"
 	"slices"
@@ -85,7 +86,11 @@ func Index(i any) (int, error) {
 // holding a marker but recording no language, a marker whose rendering
 // does not lift back to it (Soundness), and a marker of a construct no
 // builtin reads yet.
-func Lifted(diagram []byte, g Glue) ([]byte, error) {
+func Lifted(source io.Reader, g Glue) ([]byte, error) {
+	diagram, err := io.ReadAll(source)
+	if err != nil {
+		return nil, fmt.Errorf("rendering.Lifted: %w", err)
+	}
 	doc, err := core.ReadDiagramDoc(bytes.NewReader(diagram))
 	if err != nil {
 		return nil, fmt.Errorf("rendering.Lifted: %w", err)

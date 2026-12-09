@@ -2,6 +2,7 @@ package inprocess
 
 import (
 	"fmt"
+	"io"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/checks"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/explore"
@@ -12,7 +13,11 @@ import (
 // with the side atoms and module answer by, in this process, of the
 // identity given
 // (explore.Adapt): what an emitted model gives its driver (docs/GLUE_COMMANDS.md, Emitted models).
-func Model(diagram []byte, atoms Atoms, module checks.Module, identity string) (model.Model, error) {
+func Model(source io.Reader, atoms Atoms, module checks.Module, identity string) (model.Model, error) {
+	diagram, err := io.ReadAll(source)
+	if err != nil {
+		return nil, fmt.Errorf("inprocess.Model: %w", err)
+	}
 	m, err := load(diagram)
 	if err != nil {
 		return nil, fmt.Errorf("inprocess.Model: %w", err)

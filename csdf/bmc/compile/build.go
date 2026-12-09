@@ -248,11 +248,11 @@ func (b Builder) generated(ctx context.Context, in Inputs) ([]genFile, error) {
 	if err != nil {
 		return nil, err
 	}
-	atoms, err := AtomsOf(in.Diagram)
+	atoms, err := AtomsOf(bytes.NewReader(in.Diagram))
 	if err != nil {
 		return nil, err
 	}
-	inputs, err := InputsOf(in.Diagram)
+	inputs, err := InputsOf(bytes.NewReader(in.Diagram))
 	if err != nil {
 		return nil, err
 	}

@@ -130,7 +130,7 @@ func liftedThrough(t *testing.T, g gluelaunch.RenderingGlue, raw []byte) *core.D
 	if err != nil {
 		t.Fatal(err)
 	}
-	lifted, err := rendering.Lifted(raw, r)
+	lifted, err := rendering.Lifted(bytes.NewReader(raw), r)
 	if err != nil {
 		t.Fatal(err)
 	}

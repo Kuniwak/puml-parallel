@@ -5,6 +5,7 @@
 package gocheck
 
 import (
+	"bytes"
 	"flag"
 	"fmt"
 	"io"
@@ -86,7 +87,7 @@ func Main(args []string, stdout, stderr io.Writer, atoms inprocess.Atoms, module
 		}
 		opts.Symmetry = p.Symmetry()
 	}
-	r, err := inprocess.Walk(data, atoms, module, opts)
+	r, err := inprocess.Walk(bytes.NewReader(data), atoms, module, opts)
 	if err != nil {
 		fmt.Fprintf(stderr, "csdfirbmc: %v\n", err)
 		return 2

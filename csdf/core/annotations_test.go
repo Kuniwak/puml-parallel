@@ -2,6 +2,7 @@ package core
 
 import (
 	"encoding/json"
+	"strings"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
@@ -88,7 +89,7 @@ func TestAnnotateWritesThePassesAnnotationKeepingTheRestAsRead(t *testing.T) {
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			got, err := Annotate([]byte(tc.raw), "p", map[string]int{"n": 1})
+			got, err := Annotate(strings.NewReader(tc.raw), "p", map[string]int{"n": 1})
 
 			// Verify
 			if (err != nil) != tc.wantErr {

@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"maps"
 	"slices"
 )
@@ -70,7 +71,11 @@ func (d *Diagram) Independent() (Independence, error) {
 // BODY}}), replacing that pass's own, every other part of raw, numbers
 // included, written as it is read: how a pass over CSDF-IR records what
 // it did, which Removed and Independent read.
-func Annotate(raw []byte, pass string, body any) ([]byte, error) {
+func Annotate(source io.Reader, pass string, body any) ([]byte, error) {
+	raw, err := io.ReadAll(source)
+	if err != nil {
+		return nil, fmt.Errorf("core.Annotate: %w", err)
+	}
 	var tree map[string]any
 	dec := json.NewDecoder(bytes.NewReader(raw))
 	dec.UseNumber()

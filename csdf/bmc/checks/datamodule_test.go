@@ -1,6 +1,7 @@
 package checks
 
 import (
+	"bytes"
 	"reflect"
 	"strings"
 	"testing"
@@ -103,7 +104,7 @@ func TestModuleOfGivesTheModuleOfTheDataRead(t *testing.T) {
 	fs := someFunctions()
 
 	// Execute
-	m, err := ModuleOf(raw, fs)
+	m, err := ModuleOf(bytes.NewReader(raw), fs)
 
 	// Assert
 	if err != nil {
@@ -131,7 +132,7 @@ func TestModuleOfRefusesWhatReadDataOrModuleRefuses(t *testing.T) {
 			fs := someFunctions()
 
 			// Execute
-			_, err := ModuleOf([]byte(c.data), fs)
+			_, err := ModuleOf(strings.NewReader(c.data), fs)
 
 			// Assert
 			if err == nil || !strings.Contains(err.Error(), c.want) {
