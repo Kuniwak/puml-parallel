@@ -41,3 +41,31 @@ func TestIndependenceAnnotatesTheMapsWhoseInstancesMoveAlone(t *testing.T) {
 		})
 	}
 }
+
+func TestTheModelOfAnAnnotatedDiagramGivesItsIndependence(t *testing.T) {
+	// Setup
+	raw, err := os.ReadFile(filepath.Join("testdata", "TICKETS.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	annotated, err := Independence(raw, glue.Checks{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	m, err := Load(annotated)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Execute
+	mo, err := AdaptOpen(m, glue.Checks{}, CachedSides(&fakeSide{}), "")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Verify
+	want := map[string]map[string]map[int]string{"open": {"tickets": {0: "id", 1: "id", 3: "id"}}}
+	if diff := cmp.Diff(want, mo.Independent()); diff != "" {
+		t.Errorf("Independent (-want +got):\n%s", diff)
+	}
+}

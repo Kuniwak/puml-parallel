@@ -126,6 +126,12 @@ type Labels interface {
 	// removed from it, by the pass's name, which a report says: not in
 	// the model, rather than absent; nil when no pass says so.
 	Removed() map[string][]string
+	// Independent are the maps whose instances move independently in
+	// each control state, each with the edges that move one, by their
+	// index, and the received field naming the instance, as the pass
+	// csdfirpor annotates the model's diagram, which a driver's --por
+	// reduces by; nil when no pass says so.
+	Independent() map[string]map[string]map[int]string
 }
 
 // Inputter gives the tuples of values of the fields an event on channel
