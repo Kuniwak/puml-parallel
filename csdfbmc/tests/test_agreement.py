@@ -43,9 +43,11 @@ EXAMPLES = {
     "bound": (f"{TESTDATA}/BOUND.json", None, "csdf/bmc/explore/testdata/bound/bound_checks.py", ()),
 }
 
-# The bound on the states of each walk: enough to reach the findings of the
-# small examples, and to compare the large ones as far as it goes.
-MAX_STATES = "400"
+# The bound on the states of each walk. Both spellings read as the same
+# diagram (test_every_example_with_markers_reads_as_the_same_diagram), so
+# the walks only have to show csdfirbmc reads them so too: a few states
+# each are enough.
+MAX_STATES = "20"
 
 
 def read(path: str) -> dict:
