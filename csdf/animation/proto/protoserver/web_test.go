@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
+	"slices"
 	"strings"
 	"testing"
 
@@ -12,7 +13,7 @@ import (
 	"github.com/google/go-cmp/cmp"
 )
 
-func TestHandleReadViewCarriesTheLineOfEachTransition(t *testing.T) {
+func TestHandleReadViewCarriesWhereEachTransitionWasDrawn(t *testing.T) {
 	// Setup
 	service, id := advance(t)
 
@@ -21,8 +22,8 @@ func TestHandleReadViewCarriesTheLineOfEachTransition(t *testing.T) {
 
 	// Assert
 	view := decodeView(t, resp)
-	if len(view.Transitions) != 1 || view.Transitions[0].Line != 8 {
-		t.Errorf("transitions = %+v, want one at line 8", view.Transitions)
+	if len(view.Transitions) != 1 || !slices.Equal(view.Transitions[0].Drawn, []core.PositionDoc{{File: "diagram.puml", Line: 8}}) {
+		t.Errorf("transitions = %+v, want one drawn at diagram.puml:L8", view.Transitions)
 	}
 }
 

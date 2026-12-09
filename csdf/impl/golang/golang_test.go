@@ -214,13 +214,13 @@ func TestAnAtomIsAStubThatPanicsWithItsText(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, want := range []string{
-		`func postL8(stock Stock, product Item) (stockNext Stock) {
+		`func postChoose(stock Stock, product Item) (stockNext Stock) {
 	panic("unimplemented: $stock' is $stock without $product")
 }`,
-		`func guardL8(product Item, stock Stock) bool {
+		`func guardChoose(product Item, stock Stock) bool {
 	panic("unimplemented: $product is in $stock")
 }`,
-		`func postL7() (stockNext Stock) {
+		`func postStart() (stockNext Stock) {
 	panic("unimplemented: $stock' is full")
 }`,
 	} {
@@ -307,15 +307,15 @@ func TestAStubShowsTheClausesOfTheFormalTwinsInOtherLanguages(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := `// guardL5 is the guard atom
+	want := `// guardTap is the guard atom
 //
 //	$count is below 2
 //
 // and every guard atom written as it. The guards of its edges in the
 // formal twins:
 //
-//	line 5, python: $count < 2
-func guardL5(count Nat) bool {
+//	test.puml:L5, python: $count < 2
+func guardTap(count Nat) bool {
 	panic("unimplemented: $count is below 2")
 }`
 	if !strings.Contains(string(src), want) {
@@ -398,7 +398,7 @@ func sourcesLoader(t *testing.T, diagrams map[string]string) coreio.Loader {
 		if !ok {
 			t.Fatalf("no diagram %s", path)
 		}
-		return step2test.Read("test.puml", src)
+		return step2test.Read(path, src)
 	}
 }
 
@@ -492,12 +492,12 @@ func TestTheStubsOfATreeOfSeveralDiagramsAreNamedAfterTheirProcesses(t *testing.
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := `// guardAliceL4 is the guard atom
+	want := `// guardAliceGo is the guard atom
 //
 //	the light is green
 //
 // and every guard atom written as it.
-func guardAliceL4() bool {`
+func guardAliceGo() bool {`
 	if !strings.Contains(string(src), want) {
 		t.Errorf("want\n%s\nin\n%s", want, src)
 	}
@@ -558,8 +558,8 @@ func TestAStubOfATreeSaysTheProcessOfEachLineInTheFormalTwins(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := `//	line 4 of Alice, python: LIGHT == GREEN
-//	line 4 of Bob, python: light() == GREEN
+	want := `//	a.puml:L4 of Alice, python: LIGHT == GREEN
+//	b.puml:L4 of Bob, python: light() == GREEN
 `
 	if !strings.Contains(string(src), want) {
 		t.Errorf("want\n%s\nin\n%s", want, src)
@@ -670,8 +670,8 @@ end note
 		t.Fatal(err)
 	}
 	for _, want := range []string{
-		"return Has(s.m, k) && guardL5(s.m[k])",
-		`func guardL5(arg0 Score) bool {
+		"return Has(s.m, k) && guardPass(s.m[k])",
+		`func guardPass(arg0 Score) bool {
 	panic("unimplemented: ${m[k]} is enough")
 }`,
 	} {
@@ -871,7 +871,7 @@ memActive --> memNone : CLOSE ; $checkouts is none
 	}
 }
 
-func TestAnEdgeAPromotionMadeIsSaidByItsEventAndSource(t *testing.T) {
+func TestAnEdgeAPromotionMadeIsSaidByWhereItsLocalEdgeWasDrawn(t *testing.T) {
 	_, err := generatePromoted(t, library, map[string]string{"MEMBER.puml": `@startuml MEMBER
 state "none" as memNone
 state "active" as memActive
@@ -884,7 +884,7 @@ memNone --> memActive : OPEN ; ; @ne(checkouts', 1)
 	if err == nil {
 		t.Fatal("want an error, got none")
 	}
-	if want := "the edge OPEN?id from running: "; !strings.Contains(err.Error(), want) {
+	if want := "MEMBER.puml:L6: "; !strings.Contains(err.Error(), want) {
 		t.Errorf("want %q in %q", want, err.Error())
 	}
 }
@@ -936,7 +936,7 @@ end note
 
 	_, err = Generate(d, Options{Package: "pick", Name: d.Name})
 
-	if want := "line 4: @exists(y : any) (@eq(x, y)) ranges over any, whose values the program is not given"; err == nil || !strings.Contains(err.Error(), want) {
+	if want := "test.puml:L4: @exists(y : any) (@eq(x, y)) ranges over any, whose values the program is not given"; err == nil || !strings.Contains(err.Error(), want) {
 		t.Errorf("want %q, got %v", want, err)
 	}
 }
@@ -1000,5 +1000,43 @@ func TestTheProgramOfADiagramWithAMainPlaysItsEnvironmentOnTheConsole(t *testing
 	}
 	if want := "set 1\nset two: the field 1: invalid character 'w' in literal true (expecting 'r')\nset 2\n✓\n"; out != want {
 		t.Errorf("want %q, got %q", want, out)
+	}
+}
+
+func TestAStubIsNamedAfterTheChannelOfItsEdgeWhereverTheEdgeWasDrawn(t *testing.T) {
+	tests := map[string]struct {
+		source string
+		want   []string
+	}{
+		"an edge drawn in the file read": {
+			source: "@startuml Clock\nstate \"s\" as s\ns : n ; Nat\n[*] --> s : $n' is 0\ns --> s : tick ; the clock may tick ; $n' is $n plus 1\n@enduml\n",
+			want:   []string{"func postStart(", "func guardTick(", "func postTick("},
+		},
+		"two edges of one channel": {
+			source: "@startuml Clock\nstate \"s\" as s\ns : n ; Nat\n[*] --> s : $n' is 0\ns --> s : tick ; the clock may tick ; $n' is $n plus 1\ns --> s : tick ; the clock may tock ; $n' is $n plus 2\n@enduml\n",
+			want:   []string{"func guardTick(", "func guardTick_2("},
+		},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			d, err := step2test.Read("test.puml", tt.source)
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			// Execute
+			src, err := Generate(d, Options{Package: "clock", Name: d.Name})
+
+			// Assert
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, want := range tt.want {
+				if !strings.Contains(string(src), want) {
+					t.Errorf("want %q in\n%s", want, src)
+				}
+			}
+		})
 	}
 }

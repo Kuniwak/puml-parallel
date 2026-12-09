@@ -59,14 +59,14 @@ func TestDisplayOfShouldWriteEachClauseBackAConjunctToALineItsFrameReadFromTheLi
 	}
 }
 
-func TestDisplayOfShouldNameTheLineOfAClauseItCannotWriteBack(t *testing.T) {
+func TestDisplayOfShouldNameWhereAClauseItCannotWriteBackWasDrawn(t *testing.T) {
 	tests := map[string]struct {
 		refused string
 		line    string
 	}{
-		"a post":                {refused: "@eq(x', 1)", line: "line 8"},
-		"a guard":               {refused: "@ne(x, 1)", line: "line 8"},
-		"the start edge's post": {refused: "@eq(x', 0)", line: "line 7"},
+		"a post":                {refused: "@eq(x', 1)", line: "test.puml:L8"},
+		"a guard":               {refused: "@ne(x, 1)", line: "test.puml:L8"},
+		"the start edge's post": {refused: "@eq(x', 0)", line: "test.puml:L7"},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {

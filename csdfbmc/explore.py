@@ -15,7 +15,7 @@ from csdfbmc.checks import ANY, CheckError, Checks, broken_invariants_each, ghos
 from csdfbmc.environment import Environment
 from csdfbmc.formula import Evaluator, GuardTally, Missing, PostError, Tally, solve
 from csdfbmc.meaning import Answers, AtomMeaning, apply_given
-from csdfbmc.model import AnyValue, Bound, Builtin, Diagram, Edge, Exists, Free, Index, Lit, conjuncts, free_names, family_of_state, input_functions, observed_by_state, show
+from csdfbmc.model import AnyValue, Bound, Builtin, Diagram, Edge, Exists, Free, Index, Lit, conjuncts, free_names, family_of_state, input_functions, observed_by_state, show, drawn_note
 from csdfbmc.determine import Keyed, Witness, blocked, decides_early, determine, draws, keyed, part_reads, place, unasked, witness
 from csdfbmc.product import entry_levels, joined, keys_among, pruned_product
 from csdfbmc.progress import unsaid
@@ -113,12 +113,13 @@ class Result:
 
     def replay_to(self, state: State) -> dict:
         """What a REPL needs to walk to state: the initial values and, per
-        step, the edge taken (its event text, source, destination and line)
+        step, the edge taken (its event text, source, destination and the
+        positions it was drawn at)
         and the values of the state it leads to, as JSON."""
         steps = []
         while self.parents[state] is not None:
             prev, _, edge = self.parents[state]
-            steps.append({"event": edge.event, "src": edge.src, "dst": edge.dst, "line": edge.line,
+            steps.append({"event": edge.event, "src": edge.src, "dst": edge.dst, "drawn": [{"file": f, "line": n} for f, n in edge.drawn],
                           "values": [encode(v) for v in state[1]]})
             state = prev
         steps.reverse()
@@ -528,11 +529,11 @@ class Explorer:
         for e in self.d.edges:
             for n in e.params:
                 if n in self.d.vars[e.src] or n in self.d.vars[e.dst]:
-                    raise KeyError(f"{e.event} at line {e.line} receives {n!r}, which names a state variable of {e.src} or {e.dst}")
+                    raise KeyError(f"{e.event}{drawn_note(e.drawn)} receives {n!r}, which names a state variable of {e.src} or {e.dst}")
             bound = set(self.d.vars[e.src]) | set(e.params)
             for n in e.sent:
                 if n not in bound:
-                    raise KeyError(f"{e.event} at line {e.line} sends {n!r}, which the step does not bind; it may send {sorted(bound)}")
+                    raise KeyError(f"{e.event}{drawn_note(e.drawn)} sends {n!r}, which the step does not bind; it may send {sorted(bound)}")
 
     def _check_exists(self) -> None:
         """Refuses an ∃ over the type any, whose values the walk would have

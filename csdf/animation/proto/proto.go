@@ -161,9 +161,9 @@ type Transition struct {
 	// every display tool shows them in (animation.DisplayOf,
 	// animation.Frame.Rows).
 	PostFrame animation.Frame `json:"post_frame"`
-	// Line is where the reader read the edge, as core.Edge.Line is: 0 when
-	// it has none, as in an expansion.
-	Line int `json:"line,omitempty"`
+	// Drawn are the positions the edge was drawn at (core.Edge.Drawn),
+	// none for an edge drawn nowhere.
+	Drawn []core.PositionDoc `json:"drawn"`
 	// Moves are, for a diagram expanded from a promotion, the local edges
 	// the transition is made of; none for a controller's own edge.
 	Moves []Move `json:"moves,omitempty"`

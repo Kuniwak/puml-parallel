@@ -58,12 +58,12 @@ func TestLoadRefusesAnInputFunctionGivingWhatIsNoInputFromTheEnvironment(t *test
 		want    string
 	}{
 		"a field the edge sends": {inputsDiagram(t, []core.Field{coretest.Send("job")}, []string{"Job"}, coretest.Inputs("Jobs", []string{"n"}, "job")),
-			"a --> a : start!job (line 7): the input function Jobs gives the field job of the channel start, which another process sends; an input function gives only an input from the environment"},
+			"a --> a : start!job (d.puml:L7): the input function Jobs gives the field job of the channel start, which another process sends; an input function gives only an input from the environment"},
 		"no field of the event": {inputsDiagram(t, []core.Field{job}, []string{"Job"}, coretest.Inputs("Jobs", nil, "n")),
-			"a --> a : start?job (line 7): the input function Jobs gives n, which is no field of the event"},
+			"a --> a : start?job (d.puml:L7): the input function Jobs gives n, which is no field of the event"},
 		"a field the inputs of another read": {inputsDiagram(t, []core.Field{job, prio}, []string{"Job", "Prio"},
 			coretest.Inputs("Jobs", []string{"n"}, "job"), coretest.Inputs("More", []string{"job"}, "prio")),
-			"a --> a : start?job?prio (line 7): the inputs of the input function More read job, which the input function Jobs gives; an input function is asked per value of the fields its inputs read"},
+			"a --> a : start?job?prio (d.puml:L7): the inputs of the input function More read job, which the input function Jobs gives; an input function is asked per value of the fields its inputs read"},
 	}
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {

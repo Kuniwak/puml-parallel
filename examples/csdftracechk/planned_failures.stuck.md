@@ -25,8 +25,8 @@ the clauses along it can all hold.
 
 | step | event | transition | guard | post |
 |-----:|-------|------------|-------|------|
-| 0 | (start) | `[*] --> idle` (L6) |  | true |
-| 1 | `coin` | `idle --> paid` (L7) | true | true |
+| 0 | (start) | `[*] --> idle` (stuck.puml:L6) |  | true |
+| 1 | `coin` | `idle --> paid` (stuck.puml:L7) | true | true |
 
 - after step 0: idle (no variables)
 - after step 1: paid (no variables)
@@ -45,8 +45,8 @@ edges disabled.
 
 | step | event | transition | guard | post |
 |-----:|-------|------------|-------|------|
-| 0 | (start) | `[*] --> idle` (L6) |  | true |
-| 1 | `coin` | `idle --> paid` (L7) | true | true |
+| 0 | (start) | `[*] --> idle` (stuck.puml:L6) |  | true |
+| 1 | `coin` | `idle --> paid` (stuck.puml:L7) | true | true |
 
 - after step 0: idle (no variables)
 - after step 1: paid (no variables)

@@ -45,7 +45,7 @@ func busyDiagram(t testing.TB, locals int) []byte {
 		channels[step] = []string{"K", "X", "X"}
 		pairs := map[string]any{"kind": "builtin", "op": "inputs", "function": "Pairs", "inputs": 1, "args": []any{fieldOf(free("cs"), "a"), free("x"), free("y")}}
 		edges = append(edges, map[string]any{
-			"src": "running", "dst": "running", "channel": step, "fields": received("k", "x", "y"), "label": step + "?k?x?y", "line": 0,
+			"src": "running", "dst": "running", "channel": step, "fields": received("k", "x", "y"), "label": step + "?k?x?y", "drawn": []any{},
 			"guard": []any{at(free("cs"), local(i)), pairs},
 			"post": []any{framed, at(primed("cs"), local((i+1)%locals)),
 				eq(fieldOf(primed("cs"), "a"), free("x")), eq(fieldOf(primed("cs"), "b"), free("y")),

@@ -50,7 +50,7 @@ func received(names ...string) []any {
 // local state s0, post giving its fields.
 func makeEdge(post ...any) map[string]any {
 	return map[string]any{
-		"src": "running", "dst": "running", "channel": "make", "fields": received("k"), "label": "make?k", "line": 0,
+		"src": "running", "dst": "running", "channel": "make", "fields": received("k"), "label": "make?k", "drawn": []any{},
 		"guard": []any{map[string]any{"kind": "builtin", "op": "notin", "args": []any{free("k"), free("cs")}}},
 		"post":  append([]any{framed, at(primed("cs"), "s0")}, post...),
 	}
@@ -65,9 +65,9 @@ func promotedDiagram(t testing.TB, name string, states []string, stateVars map[s
 	channels["make"] = []string{"K"}
 	stateVars["none"] = []any{}
 	d := map[string]any{
-		"version": 4, "name": name, "states": []string{"running"}, "labels": map[string]any{},
+		"version": 5, "name": name, "states": []string{"running"}, "labels": map[string]any{},
 		"vars":     map[string]any{"running": []any{map[string]any{"name": "cs", "type": "K ⇸ Cell"}}},
-		"channels": channels, "init": "running", "init_line": 0,
+		"channels": channels, "init": "running", "init_drawn": []any{},
 		"init_post": []any{map[string]any{"kind": "builtin", "op": "empty", "args": []any{primed("cs")}}},
 		"edges":     append([]any{makes}, edges...), "ends": []any{}, "assumes": []any{},
 		"families": []any{map[string]any{"map": "cs", "key": "k", "key_type": "K", "init": "none", "states": append([]string{"none"}, states...), "vars": stateVars}},

@@ -140,7 +140,7 @@ func (sc *scope) postStub(a clause.Atom) (string, []result, error) {
 
 // of is the stub of the function fn, the atom a of the edge of c, of
 // the shape want: the one already made of that shape, or want, named
-// after its role and line.
+// after its role and its edge (site.tag).
 func (ss *stubs) of(fn string, c call, a clause.Atom, want *stub) (*stub, error) {
 	key := fn + "\x00" + want.signature()
 	if st, ok := ss.byKey[key]; ok {

@@ -51,11 +51,11 @@ func (b Builder) emittedFiles(ctx context.Context, in EmitInputs) (map[string][]
 	if err != nil {
 		return nil, err
 	}
-	atoms, err := AtomsOf(in.Diagram, EmittedDiagram)
+	atoms, err := AtomsOf(in.Diagram)
 	if err != nil {
 		return nil, err
 	}
-	inputs, err := InputsOf(in.Diagram, EmittedDiagram)
+	inputs, err := InputsOf(in.Diagram)
 	if err != nil {
 		return nil, err
 	}

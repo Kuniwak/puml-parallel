@@ -657,9 +657,9 @@ a --> b : stop ; $n = 0
 @enduml
 `)
 	replay := animation.Replay{Initial: []byte(`[2]`), Steps: []animation.ReplayStep{
-		{Event: "dec", Src: "a", Dst: "a", Line: 6, Values: []byte(`[1]`)},
-		{Event: "dec", Src: "a", Dst: "a", Line: 6, Values: []byte(`[0]`)},
-		{Event: "stop", Src: "a", Dst: "b", Line: 7, Values: []byte(`[]`)},
+		{Event: "dec", Src: "a", Dst: "a", Drawn: []core.PositionDoc{{File: path, Line: 6}}, Values: []byte(`[1]`)},
+		{Event: "dec", Src: "a", Dst: "a", Drawn: []core.PositionDoc{{File: path, Line: 6}}, Values: []byte(`[0]`)},
+		{Event: "stop", Src: "a", Dst: "b", Drawn: []core.PositionDoc{{File: path, Line: 7}}, Values: []byte(`[]`)},
 	}}
 	spy := cli.SpyProcInout()
 	spy.Stdin = cli.StubStdin(strings.NewReader("t\nh\n"))

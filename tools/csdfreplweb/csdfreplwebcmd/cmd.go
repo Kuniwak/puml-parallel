@@ -80,7 +80,7 @@ func newMainFunc(render pageopts.RenderSVG, chooseEngine ChooseEngine, chooseScr
 			// A signal stops the build, which says so; after it the
 			// default ends the tool.
 			ctx, stop := cli.Interruptible(inout.Context)
-			page.Go, err = web.BuildGoGlue(ctx, *opts.GoGlue, opts.Checker, d, opts.File, inout.Env, inout.Environ())
+			page.Go, err = web.BuildGoGlue(ctx, *opts.GoGlue, opts.Checker, d, inout.Env, inout.Environ())
 			stop()
 			if err != nil {
 				return fmt.Errorf("csdfreplwebcmd: %w", err)

@@ -131,7 +131,7 @@ func lifted(formula func(clause.Syntax) (clause.And, error), lift Lift, recorded
 // lowerTree is the diagram tree, read from file, says, each clause turned
 // into a formula by of, its markers read by lift; a diagram recording a
 // post mode not in accept is refused.
-func lowerTree(_ string, tree *cst.SyntaxTree, of func(clause.Syntax) (clause.And, error), lift Lift, accept core.PostModes) (*core.Diagram, error) {
+func lowerTree(file string, tree *cst.SyntaxTree, of func(clause.Syntax) (clause.And, error), lift Lift, accept core.PostModes) (*core.Diagram, error) {
 	src, err := csdf.Plain(tree)
 	if err != nil {
 		return nil, err
@@ -152,12 +152,12 @@ func lowerTree(_ string, tree *cst.SyntaxTree, of func(clause.Syntax) (clause.An
 		return nil, err
 	}
 	d := &core.Diagram{
-		Name:     src.Name,
-		Vars:     map[string][]string{},
-		Init:     string(src.StartEdge.Dst),
-		InitPost: initPost,
-		InitLine: src.StartEdge.Line,
-		Language: language,
+		Name:      src.Name,
+		Vars:      map[string][]string{},
+		Init:      string(src.StartEdge.Dst),
+		InitPost:  initPost,
+		InitDrawn: core.DrawnAt(file, src.StartEdge.Line),
+		Language:  language,
 
 		PostMode: core.PostMode(src.PostMode),
 	}
@@ -196,7 +196,7 @@ func lowerTree(_ string, tree *cst.SyntaxTree, of func(clause.Syntax) (clause.An
 		d.Channels[c.Name] = c.Fields
 	}
 	for _, e := range src.Edges {
-		edge, err := edgeOf(e, formula)
+		edge, err := edgeOf(file, e, formula)
 		if err != nil {
 			return nil, err
 		}
@@ -212,7 +212,7 @@ func lowerTree(_ string, tree *cst.SyntaxTree, of func(clause.Syntax) (clause.An
 		d.Assumes = append(d.Assumes, core.Assumption{ID: a.ID, Text: string(a.Text)})
 	}
 	for _, e := range src.EndEdges {
-		d.Ends = append(d.Ends, core.End{Src: string(e.Src), Line: e.Line})
+		d.Ends = append(d.Ends, core.End{Src: string(e.Src), Drawn: core.DrawnAt(file, e.Line)})
 	}
 	d.Observes = observationOf(src.Observes)
 	if d.Families, err = familiesOf(src.Families, d.Types); err != nil {
@@ -281,8 +281,9 @@ func withInputs(e core.Edge, vars []string, ins map[string]csdf.Inputs) clause.A
 	return e.Guard
 }
 
-// edgeOf lowers e, each clause turned into a formula by formula.
-func edgeOf(e csdf.Edge, formula formulaOf) (core.Edge, error) {
+// edgeOf lowers e, read from file, each clause turned into a formula by
+// formula.
+func edgeOf(file string, e csdf.Edge, formula formulaOf) (core.Edge, error) {
 	guard, err := formulaAt(e.Guard, e.Line, core.RoleGuard, formula)
 	if err != nil {
 		return core.Edge{}, err
@@ -297,7 +298,7 @@ func edgeOf(e csdf.Edge, formula formulaOf) (core.Edge, error) {
 		Event: eventOf(e.Event),
 		Guard: guard,
 		Post:  post,
-		Line:  e.Line,
+		Drawn: core.DrawnAt(file, e.Line),
 	}, nil
 }
 

@@ -25,7 +25,7 @@ func BenchmarkWalkCompiled(b *testing.B) {
 		b.Fatal(err)
 	}
 	builder := Builder{Go: goCmd, Cache: b.TempDir(), Sources: pumlparallel.CheckerSources, ModulePath: pumlparallel.ModulePath, Environ: os.Environ(), Target: Native}
-	exe, err := builder.Build(b.Context(), Inputs{Diagram: data, File: filepath.Join(example, "printer_retry_go.puml"), Defs: filepath.Join(example, "defs"), Module: filepath.Join(example, "checks.json")})
+	exe, err := builder.Build(b.Context(), Inputs{Diagram: data, Defs: filepath.Join(example, "defs"), Module: filepath.Join(example, "checks.json")})
 	if err != nil {
 		b.Fatal(err)
 	}

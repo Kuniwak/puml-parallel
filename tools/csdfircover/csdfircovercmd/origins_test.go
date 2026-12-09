@@ -1,9 +1,7 @@
 package csdfircovercmd
 
 import (
-	"encoding/json"
 	"os"
-	"os/exec"
 	"strings"
 	"testing"
 
@@ -13,54 +11,29 @@ import (
 	"github.com/google/go-cmp/cmp"
 )
 
-// The jq program of the README joins each edge item of a promoted diagram
-// with the origins of its edge in the diagram's JSON, by its index.
-// testdata/receipts.json is what
+// An edge item of a promoted diagram names the local edges it was promoted
+// from, so its rows group by local diagram (README.md, Coverage by local
+// diagram). testdata/receipts.json is what
 // csdfpromote -evaluator-go -format json ../../../examples/csdfpromote/RECEIPTS.puml
 // prints in this directory (TestReceiptsIsWhatCsdfpromotePrints).
-func TestTheJqProgramOfTheReadmeJoinsTheOriginsOfEachEdgeItem(t *testing.T) {
-	if _, err := exec.LookPath("jq"); err != nil {
-		t.Skip("jq is not on the PATH")
-	}
+func TestAnEdgeItemOfAPromotedDiagramNamesTheLocalEdgesItWasPromotedFrom(t *testing.T) {
 	// Setup
-	ir := "testdata/receipts.json"
 	spy := cli.SpyProcInout()
-	if exit := tools.NewSubcommandFunc("csdfircover", Description, Subcommands())([]string{"universe", ir}, spy.New(t.Context())); exit != 0 {
-		t.Fatalf("csdfircover universe: want 0, got %d: %s", exit, spy.Stderr.String())
-	}
-	jq := exec.Command("jq", "-c", "--slurpfile", "ir", ir, "-f", "../../../examples/csdfpromote/origins.jq")
-	jq.Stdin = strings.NewReader(spy.Stdout.String())
 
 	// Execute
-	out, err := jq.Output()
+	exit := tools.NewSubcommandFunc("csdfircover", Description, Subcommands())([]string{"universe", "testdata/receipts.json"}, spy.New(t.Context()))
 
 	// Assert
-	if err != nil {
-		t.Fatal(err)
+	if exit != 0 {
+		t.Fatalf("csdfircover universe: want 0, got %d: %s", exit, spy.Stderr.String())
 	}
-	type origin struct {
-		File string `json:"file"`
-		Line int    `json:"line"`
-	}
-	var receive []origin
-	for _, line := range strings.Split(strings.TrimSpace(string(out)), "\n") {
-		var row struct {
-			Criterion string    `json:"criterion"`
-			Item      string    `json:"item"`
-			Origins   *[]origin `json:"origins"`
+	for _, want := range []string{
+		`{"criterion":"edge","item":"running --> running : RECEIVE?入荷ID?数量 (local/RECEIPT.puml:L16)"}`,
+		`{"criterion":"edge","item":"running --> running : LOG?入荷ID?基準日?数量 (local/RECEIPT.puml:L17, local/CYCLE.puml:L20)"}`,
+	} {
+		if !strings.Contains(spy.Stdout.String(), want+"\n") {
+			t.Errorf("want the row %s in\n%s", want, spy.Stdout.String())
 		}
-		if err := json.Unmarshal([]byte(line), &row); err != nil {
-			t.Fatal(err)
-		}
-		if (row.Criterion == "edge") != (row.Origins != nil) {
-			t.Errorf("want origins on the edge rows alone, got %s", line)
-		}
-		if strings.Contains(row.Item, "RECEIVE?") && row.Origins != nil {
-			receive = *row.Origins
-		}
-	}
-	if len(receive) != 1 || receive[0] != (origin{File: "local/RECEIPT.puml", Line: 16}) {
-		t.Errorf("want RECEIVE from local/RECEIPT.puml:16, got %v", receive)
 	}
 }
 

@@ -24,10 +24,10 @@ type GoGlueFiles struct {
 	Defs, Module, Go, Cache string
 }
 
-// BuildGoGlue is the Go glue o gives for the diagram d of the file file,
-// which a compile error of an atom names, built by GoGlueOf with checker:
+// BuildGoGlue is the Go glue o gives for the diagram d, built by GoGlueOf
+// with checker:
 // the go command chosen by o.Go and env, run in environ.
-func BuildGoGlue(ctx context.Context, o GoGlueFiles, checker bmc.Checker, d *core.Diagram, file string, env cli.EnvFunc, environ []string) (*GoGlue, error) {
+func BuildGoGlue(ctx context.Context, o GoGlueFiles, checker bmc.Checker, d *core.Diagram, env cli.EnvFunc, environ []string) (*GoGlue, error) {
 	goCmd, err := gluelaunch.GoCommand(o.Go, env)
 	if err != nil {
 		return nil, err
@@ -38,7 +38,7 @@ func BuildGoGlue(ctx context.Context, o GoGlueFiles, checker bmc.Checker, d *cor
 	}
 	b := compile.Builder{Go: goCmd, Cache: o.Cache, Sources: pumlparallel.CheckerSources, ModulePath: pumlparallel.ModulePath,
 		Environ: environ, Target: compile.WebAssembly}
-	return GoGlueOf(ctx, b, compile.Inputs{Diagram: diagram, File: file, Defs: o.Defs, Module: o.Module}, checker)
+	return GoGlueOf(ctx, b, compile.Inputs{Diagram: diagram, Defs: o.Defs, Module: o.Module}, checker)
 }
 
 // GoGlueOf is the Go glue a page carries: in built by b, whose target is

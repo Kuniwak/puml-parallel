@@ -7,6 +7,8 @@ import (
 	"maps"
 	"slices"
 	"strings"
+
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 )
 
 // Replay is a path through a diagram as csdfirbmc records it under a finding:
@@ -17,15 +19,16 @@ type Replay struct {
 	Steps   []ReplayStep    `json:"steps"`
 }
 
-// ReplayStep names an edge by its event's label (core.Event.Label), source, destination and source
-// line (0 when the edge has none, as in an expansion), which together pick
-// it out among the outgoing transitions, and carries the values entered after it.
+// ReplayStep names an edge by its event's label (core.Event.Label), source, destination and the
+// positions it was drawn at (core.Edge.Drawn, none for an edge drawn
+// nowhere), which together pick it out among the outgoing transitions, and
+// carries the values entered after it.
 type ReplayStep struct {
-	Event  string          `json:"event"`
-	Src    string          `json:"src"`
-	Dst    string          `json:"dst"`
-	Line   int             `json:"line"`
-	Values json.RawMessage `json:"values"`
+	Event  string             `json:"event"`
+	Src    string             `json:"src"`
+	Dst    string             `json:"dst"`
+	Drawn  []core.PositionDoc `json:"drawn"`
+	Values json.RawMessage    `json:"values"`
 }
 
 // Finding is one entry of csdfirbmc's JSON output with its replay: Kind is the
@@ -134,7 +137,8 @@ func (s *Session) enterReplayValues(values json.RawMessage, what string) error {
 }
 
 // matchStep finds the outgoing transition a step names. The event text and
-// the destination narrow it; the line settles parallel edges when it is known.
+// the destination narrow it; where it was drawn settles parallel edges when
+// it is known.
 func (s *Session) matchStep(step ReplayStep) (int, error) {
 	edges := s.Transitions()
 	var candidates []int
@@ -143,10 +147,10 @@ func (s *Session) matchStep(step ReplayStep) (int, error) {
 			candidates = append(candidates, i)
 		}
 	}
-	if len(candidates) > 1 && step.Line != 0 {
+	if len(candidates) > 1 && len(step.Drawn) > 0 {
 		var byLine []int
 		for _, i := range candidates {
-			if edges[i].Line == step.Line {
+			if slices.Equal(core.PositionDocsOf(edges[i].Drawn), step.Drawn) {
 				byLine = append(byLine, i)
 			}
 		}

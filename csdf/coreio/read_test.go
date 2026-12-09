@@ -33,12 +33,12 @@ var sameClauses = cmp.Options{
 	whateverLine,
 }
 
-// whateverLine compares edges, the start edge and the end edges whatever
-// line they were read from.
+// whateverLine compares edges, the start edge and the end edges wherever
+// they were drawn.
 var whateverLine = cmp.Options{
-	cmpopts.IgnoreFields(core.Edge{}, "Line"),
-	cmpopts.IgnoreFields(core.End{}, "Line"),
-	cmpopts.IgnoreFields(core.Diagram{}, "InitLine"),
+	cmpopts.IgnoreFields(core.Edge{}, "Drawn"),
+	cmpopts.IgnoreFields(core.End{}, "Drawn"),
+	cmpopts.IgnoreFields(core.Diagram{}, "InitDrawn"),
 }
 
 func TestReadKeepsTheLineOfEachEdge(t *testing.T) {
@@ -49,7 +49,7 @@ func TestReadKeepsTheLineOfEachEdge(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := []int{d.InitLine, d.Edges[0].Line, d.Edges[1].Line}; got[0] != 3 || got[1] != 4 || got[2] != 6 {
+	if got := []int{d.InitDrawn[0].Line, d.Edges[0].Drawn[0].Line, d.Edges[1].Drawn[0].Line}; got[0] != 3 || got[1] != 4 || got[2] != 6 {
 		t.Errorf("lines = %v, want [3 4 6]", got)
 	}
 }
@@ -246,7 +246,7 @@ note as channels
 end note
 @enduml
 `,
-			want: "line 5: s --> s : c?k: @exists binds k",
+			want: "test.puml:L5: s --> s : c?k: @exists binds k",
 		},
 		{
 			name: "an ∃ binding a reserved word",
@@ -503,5 +503,28 @@ func TestReadRefusesAFamilyItCannotTellWhatAnInstanceIs(t *testing.T) {
 				t.Errorf("err = %v, want one saying %q", err, c.want)
 			}
 		})
+	}
+}
+
+func TestReadRecordsWhereEachEdgeWasDrawn(t *testing.T) {
+	// Setup
+	source := "@startuml\nstate \"s\" as s\n[*] --> s\ns --> t : a\nt --> [*]\n@enduml\n"
+	at := func(line int) []core.Position { return []core.Position{{File: "dir/a.puml", Line: line}} }
+
+	// Execute
+	d, err := coreio.Read("dir/a.puml", source)
+
+	// Assert
+	if err != nil {
+		t.Fatal(err)
+	}
+	if diff := cmp.Diff(at(3), d.InitDrawn); diff != "" {
+		t.Errorf("the start edge (-want +got):\n%s", diff)
+	}
+	if diff := cmp.Diff(at(4), d.Edges[0].Drawn); diff != "" {
+		t.Errorf("the edge (-want +got):\n%s", diff)
+	}
+	if diff := cmp.Diff(at(5), d.Ends[0].Drawn); diff != "" {
+		t.Errorf("the end edge (-want +got):\n%s", diff)
 	}
 }

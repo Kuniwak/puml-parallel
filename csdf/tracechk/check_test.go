@@ -115,7 +115,7 @@ func TestCheck(t *testing.T) {
 		"✓ from a state with an end edge is performed": {
 			Diagram: ends, Trace: []string{"x", "✓"},
 			WantSteps: func(es []core.Edge) []tracechk.Step {
-				tick := core.Edge{Src: "b", Dst: core.Omega, Event: core.Event{Channel: "✓"}, Line: 6}
+				tick := core.Edge{Src: "b", Dst: core.Omega, Event: core.Event{Channel: "✓"}, Drawn: []core.Position{{File: "test.puml", Line: 6}}}
 				return []tracechk.Step{
 					{Index: 0, Event: "x", Paths: []tracechk.PrefixPath{{Dst: "a", Next: []core.Edge{es[0]}}}},
 					{Index: 1, Event: "✓", Paths: []tracechk.PrefixPath{{Path: tracechk.Path{es[0]}, Dst: "b", Next: []core.Edge{tick}}}},

@@ -45,7 +45,7 @@ func Tree(file, source string, tree *cst.SyntaxTree, include coreio.Include, lif
 	if err != nil {
 		return "", err
 	}
-	return Decorate(source, tree, d, w, spell)
+	return Decorate(file, source, tree, d, w, spell)
 }
 
 // File is source, read from file, its !include lines read relative to dir,

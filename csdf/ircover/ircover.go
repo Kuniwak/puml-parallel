@@ -31,44 +31,35 @@ const CriterionGuard = "guard"
 const CriterionStartEnd = "start-end"
 
 // edgeKey names the edge e, the i-th of its diagram, as the tools name an
-// edge: "src --> dst : label (L<n>)", n the line a reader read it at. An
-// edge no reader read, as a composition may make, records no line and is
-// named by its index instead, "src --> dst : label (#<i>)", so that edges
-// alike stay apart.
+// edge: "src --> dst : label (<file>:L<n>, …)", the positions it was drawn
+// at (core.DrawnNote). An edge drawn nowhere is named by its index instead,
+// "src --> dst : label (#<i>)", so that edges alike stay apart.
 func edgeKey(e core.Edge, i int) cover.Key {
-	return cover.Key{Criterion: CriterionEdge, Item: fmt.Sprintf("%s --> %s : %s%s", e.Src, e.Dst, e.Event.Label(), where(e.Line, i))}
+	return cover.Key{Criterion: CriterionEdge, Item: fmt.Sprintf("%s --> %s : %s%s", e.Src, e.Dst, e.Event.Label(), where(e.Drawn, i))}
 }
 
 // startKey is the item of the start edge of d, named "[*] --> init" (core.Pseudo) and
-// its line as edgeKey names an edge; a diagram has one start edge.
+// where it was drawn as edgeKey names an edge; a diagram has one start edge.
 func startKey(d *core.Diagram) cover.Key {
-	item := core.Pseudo + " --> " + d.Init + line(d.InitLine)
+	item := core.Pseudo + " --> " + d.Init + core.DrawnNote(d.InitDrawn)
 	return cover.Key{Criterion: CriterionStartEnd, Item: item}
 }
 
 // endKey is the item of the end edge e, the i-th of its diagram, named as
-// edgeKey names an edge: "src --> [*] (L<n>)", or "src --> [*] (#<i>)" for
-// an end edge no reader read.
+// edgeKey names an edge: "src --> [*] (<file>:L<n>, …)", or "src --> [*]
+// (#<i>)" for an end edge drawn nowhere.
 func endKey(e core.End, i int) cover.Key {
-	return cover.Key{Criterion: CriterionStartEnd, Item: e.Src + " --> " + core.Pseudo + where(e.Line, i)}
+	return cover.Key{Criterion: CriterionStartEnd, Item: e.Src + " --> " + core.Pseudo + where(e.Drawn, i)}
 }
 
-// where is " (L<n>)", n the line a reader read an edge at, or " (#<i>)",
-// i its index, for one no reader read, so that edges alike stay apart.
-func where(n, i int) string {
-	if n == 0 {
+// where is core.DrawnNote of drawn, the positions an edge was drawn at, or
+// " (#<i>)", i its index, for one drawn nowhere, so that edges alike stay
+// apart.
+func where(drawn []core.Position, i int) string {
+	if len(drawn) == 0 {
 		return fmt.Sprintf(" (#%d)", i)
 	}
-	return line(n)
-}
-
-// line is " (L<n>)", where a reader read an edge, or nothing for one no
-// reader read.
-func line(n int) string {
-	if n == 0 {
-		return ""
-	}
-	return fmt.Sprintf(" (L%d)", n)
+	return core.DrawnNote(drawn)
 }
 
 // Items are the coverage items of a diagram, named once.
@@ -118,11 +109,10 @@ func NewWithGuards(d *core.Diagram, guards [][]guardtree.Tree) *Items {
 }
 
 // sameEdge says whether e and o are one edge written twice: alike in all
-// but where they were written, their origins included. External choice is idempotent, so the
+// but where they were drawn. External choice is idempotent, so the
 // diagram means the same with either left out.
 func sameEdge(e, o core.Edge) bool {
-	e.Line, o.Line = 0, 0
-	e.Origins, o.Origins = nil, nil
+	e.Drawn, o.Drawn = nil, nil
 	if !clause.AlphaEqual(e.Guard, o.Guard) || !clause.AlphaEqual(e.Post, o.Post) {
 		return false
 	}

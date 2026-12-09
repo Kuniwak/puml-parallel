@@ -77,7 +77,7 @@ func RewriteClauses(doc *DiagramDoc, rewrite func(clause.And, Role) (clause.And,
 	}
 	for i := range doc.Edges {
 		e := &doc.Edges[i]
-		where := fmt.Sprintf("%s --> %s : %s (line %d)", e.Src, e.Dst, e.Label, e.Line)
+		where := fmt.Sprintf("%s --> %s : %s (%s)", e.Src, e.Dst, e.Label, Where(PositionsOf(e.Drawn)))
 		if err := one(&e.Guard, RoleGuard, where); err != nil {
 			return false, err
 		}

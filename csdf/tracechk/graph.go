@@ -47,13 +47,13 @@ func Ended(events []string) bool {
 }
 
 // EndOf is the index in d.Ends of the end edge whose ✓ edge in GraphOf(d)
-// is e, the end edge with e's source and line; false when e is no ✓ edge of
+// is e, the end edge with e's source and drawn where e was; false when e is no ✓ edge of
 // d (Terminates).
 func EndOf(d *core.Diagram, e core.Edge) (int, bool) {
 	if !Terminates(e) {
 		return -1, false
 	}
-	i := slices.IndexFunc(d.Ends, func(end core.End) bool { return end.Src == e.Src && end.Line == e.Line })
+	i := slices.IndexFunc(d.Ends, func(end core.End) bool { return end.Src == e.Src && slices.Equal(end.Drawn, e.Drawn) })
 	return i, i >= 0
 }
 
@@ -74,7 +74,7 @@ func GraphOf(d *core.Diagram) Graph {
 		g[e.Src] = append(g[e.Src], e)
 	}
 	for _, e := range d.Ends {
-		g[e.Src] = append(g[e.Src], core.Edge{Src: e.Src, Dst: core.Omega, Event: core.Event{Channel: lts.Tick}, Line: e.Line})
+		g[e.Src] = append(g[e.Src], core.Edge{Src: e.Src, Dst: core.Omega, Event: core.Event{Channel: lts.Tick}, Drawn: e.Drawn})
 	}
 	return g
 }

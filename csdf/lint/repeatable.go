@@ -32,8 +32,8 @@ func (r SelfTransitionRepeatableRule) Check(in *Input) []Finding {
 		findings = append(findings, Finding{
 			Row: lintreport.Row{
 				File:      in.File,
-				StartLine: edge.Line,
-				EndLine:   edge.Line,
+				StartLine: core.LineIn(edge.Drawn, in.File),
+				EndLine:   core.LineIn(edge.Drawn, in.File),
 				RuleID:    r.ID(),
 				Severity:  SeverityHint,
 				Message: fmt.Sprintf(
@@ -41,7 +41,7 @@ func (r SelfTransitionRepeatableRule) Check(in *Input) []Finding {
 					edge.Src, edge.Event.Label(), r.ID(),
 				),
 			},
-			EdgeLine: edge.Line,
+			EdgeLine: core.LineIn(edge.Drawn, in.File),
 		})
 	}
 	return findings

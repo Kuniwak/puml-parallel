@@ -116,7 +116,7 @@ values as a scalar with all of them as "values", and is listed in
 "declared". csdfreplweb -shapes shows it
 to testers.
 
-"csdfirbmc go [-cache DIR] [-source FILE] [next] <diagram.json> <defs-dir>
+"csdfirbmc go [-cache DIR] [next] <diagram.json> <defs-dir>
 <module-dir> [checker options]", experimental, compiles atoms written in Go
 (docs/GO_GLUE.md) with the walk into one executable and runs it; it needs
 go on the PATH and takes --max-states, --env, --all, --json, --cone,

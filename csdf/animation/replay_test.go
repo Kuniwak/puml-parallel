@@ -5,6 +5,8 @@ import (
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
+
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 )
 
 const counterSource = `@startuml
@@ -22,9 +24,9 @@ func TestReplayWalksTheSessionAlongTheSteps(t *testing.T) {
 	replay := Replay{
 		Initial: []byte(`[2]`),
 		Steps: []ReplayStep{
-			{Event: "dec", Src: "a", Dst: "a", Line: 6, Values: []byte(`[1]`)},
-			{Event: "dec", Src: "a", Dst: "a", Line: 6, Values: []byte(`[0]`)},
-			{Event: "stop", Src: "a", Dst: "b", Line: 7, Values: []byte(`[]`)},
+			{Event: "dec", Src: "a", Dst: "a", Drawn: []core.PositionDoc{{File: "test.puml", Line: 6}}, Values: []byte(`[1]`)},
+			{Event: "dec", Src: "a", Dst: "a", Drawn: []core.PositionDoc{{File: "test.puml", Line: 6}}, Values: []byte(`[0]`)},
+			{Event: "stop", Src: "a", Dst: "b", Drawn: []core.PositionDoc{{File: "test.puml", Line: 7}}, Values: []byte(`[]`)},
 		},
 	}
 	if err := sess.Replay(replay); err != nil {
@@ -64,7 +66,7 @@ s --> s : tick ; $n = 0 ; $n' = 2
 @enduml
 `
 	sess := newSession(t, source)
-	err := sess.Replay(Replay{Initial: []byte(`[0]`), Steps: []ReplayStep{{Event: "tick", Src: "s", Dst: "s", Line: 6, Values: []byte(`[2]`)}}})
+	err := sess.Replay(Replay{Initial: []byte(`[0]`), Steps: []ReplayStep{{Event: "tick", Src: "s", Dst: "s", Drawn: []core.PositionDoc{{File: "test.puml", Line: 6}}, Values: []byte(`[2]`)}}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -77,7 +79,7 @@ s --> s : tick ; $n = 0 ; $n' = 2
 // one list a user can pick from by index.
 func TestLoadReplaysFlattensTheFindings(t *testing.T) {
 	bs := []byte(`{"states": 4, "deadlocks": [{"at": {"state": "b", "values": []}, "trace": ["dec","dec","stop"],
-	  "replay": {"initial": [2], "steps": [{"event": "dec", "src": "a", "dst": "a", "line": 6, "values": [1]}]}}],
+	  "replay": {"initial": [2], "steps": [{"event": "dec", "src": "a", "dst": "a", "drawn": [{"file": "test.puml", "line": 6}], "values": [1]}]}}],
 	  "tau_cycles": [], "violations": [{"invariant": "n ≥ 1", "at": {"state": "a", "values": [0]}, "trace": [],
 	  "replay": {"initial": [0], "steps": []}}], "avoiding_cycles": [], "empty_posts": [], "unconstrained": []}`)
 	findings, err := LoadReplays(bs)
@@ -90,7 +92,7 @@ func TestLoadReplaysFlattensTheFindings(t *testing.T) {
 	if findings[0].Kind != "deadlock" || findings[1].Kind != "violation" || findings[1].Detail != "n ≥ 1" {
 		t.Errorf("findings = %+v", findings)
 	}
-	if string(findings[0].Replay.Initial) != "[2]" || len(findings[0].Replay.Steps) != 1 || findings[0].Replay.Steps[0].Line != 6 {
+	if string(findings[0].Replay.Initial) != "[2]" || len(findings[0].Replay.Steps) != 1 || findings[0].Replay.Steps[0].Drawn[0].Line != 6 {
 		t.Errorf("replay = %+v", findings[0].Replay)
 	}
 }
@@ -121,7 +123,7 @@ func TestLoadReplaysListsTheBoundReachedLast(t *testing.T) {
 func TestLoadReplaysListsThePathsExploredLast(t *testing.T) {
 	// Setup
 	bs := []byte(`{"bound_reached": [{"trace": [], "replay": {"initial": [], "steps": []}}],
-	  "paths": [{"trace": ["dec"], "replay": {"initial": [2], "steps": [{"event": "dec", "src": "a", "dst": "a", "line": 6, "values": [1]}]}}]}`)
+	  "paths": [{"trace": ["dec"], "replay": {"initial": [2], "steps": [{"event": "dec", "src": "a", "dst": "a", "drawn": [{"file": "test.puml", "line": 6}], "values": [1]}]}}]}`)
 
 	// Execute
 	findings, err := LoadReplays(bs)
@@ -137,7 +139,7 @@ func TestLoadReplaysListsThePathsExploredLast(t *testing.T) {
 
 func TestReplayRefusesAValueTheConeLeftOut(t *testing.T) {
 	sess := newSession(t, counterSource)
-	err := sess.Replay(Replay{Initial: []byte(`[2]`), Steps: []ReplayStep{{Event: "dec", Src: "a", Dst: "a", Line: 6, Values: []byte(`[{"left_out": true}]`)}}})
+	err := sess.Replay(Replay{Initial: []byte(`[2]`), Steps: []ReplayStep{{Event: "dec", Src: "a", Dst: "a", Drawn: []core.PositionDoc{{File: "test.puml", Line: 6}}, Values: []byte(`[{"left_out": true}]`)}}})
 	if err == nil || !strings.Contains(err.Error(), "without --cone") {
 		t.Fatalf("Replay() error = %v, want one suggesting a run without --cone", err)
 	}

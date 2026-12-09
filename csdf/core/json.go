@@ -16,33 +16,35 @@ import (
 
 // DiagramJSONVersion is the version of the shape DiagramDoc writes; a
 // reader refuses another.
-const DiagramJSONVersion = 4
+const DiagramJSONVersion = 5
 
 // DiagramDoc is a diagram in JSON, for a program such as csdfirbmc: its
 // states in order, the labels of those labelled apart from their IDs, and
 // the variables of every state with their types (an empty list for one
 // with none); the channels it declares, each with the types of its fields;
-// the start state, its post and the line of the start edge; the edges; the
+// the start state, its post and the positions the start edge was drawn at;
+// the edges; the
 // end edges; the assume notes; and, for a promoted diagram, the family of
 // each map (FamilyDoc), none for another. Every clause is a list of its
 // conjuncts (FormulaDoc), and a type is written as types.Parse reads it.
 // Version 2 added the families; version 3, the key of each and the
 // declared types; version 4, the line of each end edge, which has no
-// guard.
+// guard; version 5, the positions each edge, end edge and the start edge
+// was drawn at (PositionDoc) in place of their lines and origins.
 type DiagramDoc struct {
-	Version  int                 `json:"version"`
-	Name     string              `json:"name"`
-	States   []string            `json:"states"`
-	Labels   map[string]string   `json:"labels"`
-	Vars     map[string][]VarDoc `json:"vars"`
-	Channels map[string][]string `json:"channels"`
-	Init     string              `json:"init"`
-	InitPost []FormulaDoc        `json:"init_post"`
-	InitLine int                 `json:"init_line"`
-	Edges    []EdgeDoc           `json:"edges"`
-	Ends     []EndDoc            `json:"ends"`
-	Assumes  []AssumptionDoc     `json:"assumes"`
-	Families []FamilyDoc         `json:"families"`
+	Version   int                 `json:"version"`
+	Name      string              `json:"name"`
+	States    []string            `json:"states"`
+	Labels    map[string]string   `json:"labels"`
+	Vars      map[string][]VarDoc `json:"vars"`
+	Channels  map[string][]string `json:"channels"`
+	Init      string              `json:"init"`
+	InitPost  []FormulaDoc        `json:"init_post"`
+	InitDrawn []PositionDoc       `json:"init_drawn"`
+	Edges     []EdgeDoc           `json:"edges"`
+	Ends      []EndDoc            `json:"ends"`
+	Assumes   []AssumptionDoc     `json:"assumes"`
+	Families  []FamilyDoc         `json:"families"`
 	// Language is the language the diagram records, left out when it
 	// records none (Diagram.Language).
 	Language *Language `json:"language,omitempty"`
@@ -182,20 +184,19 @@ func readVars(s string, docs []VarDoc, vars map[string][]string, ts map[string]t
 // the fields (Event.Label) for a reader of the JSON; a reader in Go refuses
 // one that is not.
 type EdgeDoc struct {
-	Src     string       `json:"src"`
-	Dst     string       `json:"dst"`
-	Channel string       `json:"channel"`
-	Fields  []FieldDoc   `json:"fields"`
-	Label   string       `json:"label"`
-	Guard   []FormulaDoc `json:"guard"`
-	Post    []FormulaDoc `json:"post"`
-	Line    int          `json:"line"`
-	Origins []OriginDoc  `json:"origins,omitempty"`
+	Src     string        `json:"src"`
+	Dst     string        `json:"dst"`
+	Channel string        `json:"channel"`
+	Fields  []FieldDoc    `json:"fields"`
+	Label   string        `json:"label"`
+	Guard   []FormulaDoc  `json:"guard"`
+	Post    []FormulaDoc  `json:"post"`
+	Drawn   []PositionDoc `json:"drawn"`
 }
 
-// OriginDoc is where a reader read a local edge (Origin): the file the
-// !include of its family names, as written, and its line there.
-type OriginDoc struct {
+// PositionDoc is where a reader read an edge (Position): the file, as it
+// was given, and the line there.
+type PositionDoc struct {
 	File string `json:"file"`
 	Line int    `json:"line"`
 }
@@ -206,11 +207,31 @@ type FieldDoc struct {
 	Name string `json:"name"`
 }
 
-// EndDoc is an end edge, Line the line it is written on (End). It has no
-// guard (docs/CLAUSE_DESIGN.md).
+// EndDoc is an end edge, Drawn the positions it was drawn at (End). It has
+// no guard (docs/CLAUSE_DESIGN.md).
 type EndDoc struct {
-	Src  string `json:"src"`
-	Line int    `json:"line"`
+	Src   string        `json:"src"`
+	Drawn []PositionDoc `json:"drawn"`
+}
+
+// PositionDocsOf are drawn as PositionDocs, [] for none, as a document
+// writes them.
+func PositionDocsOf(drawn []Position) []PositionDoc {
+	out := make([]PositionDoc, len(drawn))
+	for i, p := range drawn {
+		out[i] = PositionDoc(p)
+	}
+	return out
+}
+
+// PositionsOf are the Positions docs write, nil for none: the inverse of
+// PositionDocsOf.
+func PositionsOf(docs []PositionDoc) []Position {
+	var out []Position
+	for _, p := range docs {
+		out = append(out, Position(p))
+	}
+	return out
 }
 
 // AssumptionDoc is an assume note.
@@ -583,7 +604,7 @@ func diagramDocOf(d *Diagram) (DiagramDoc, error) {
 	doc := DiagramDoc{
 		Version: DiagramJSONVersion, Name: d.Name, States: append([]string{}, d.States...),
 		Labels: map[string]string{}, Vars: map[string][]VarDoc{}, Channels: map[string][]string{},
-		Init: d.Init, InitLine: d.InitLine,
+		Init: d.Init, InitDrawn: PositionDocsOf(d.InitDrawn),
 		Edges: []EdgeDoc{}, Ends: []EndDoc{}, Assumes: []AssumptionDoc{}, Families: []FamilyDoc{},
 		Language: d.Language, Annotations: maps.Clone(d.Annotations),
 	}
@@ -618,12 +639,9 @@ func diagramDocOf(d *Diagram) (DiagramDoc, error) {
 		return DiagramDoc{}, fmt.Errorf("the start edge: %w", err)
 	}
 	for _, e := range d.Edges {
-		ed := EdgeDoc{Src: e.Src, Dst: e.Dst, Channel: e.Event.Channel, Fields: []FieldDoc{}, Label: e.Event.Label(), Line: e.Line}
+		ed := EdgeDoc{Src: e.Src, Dst: e.Dst, Channel: e.Event.Channel, Fields: []FieldDoc{}, Label: e.Event.Label(), Drawn: PositionDocsOf(e.Drawn)}
 		for _, f := range e.Event.Fields {
 			ed.Fields = append(ed.Fields, FieldDoc{Dir: f.Dir(), Name: f.Name})
-		}
-		for _, o := range e.Origins {
-			ed.Origins = append(ed.Origins, OriginDoc(o))
 		}
 		if ed.Guard, err = formulaDocsOf(e.Guard); err != nil {
 			return DiagramDoc{}, fmt.Errorf("%s --> %s : %s: %w", e.Src, e.Dst, ed.Label, err)
@@ -634,7 +652,7 @@ func diagramDocOf(d *Diagram) (DiagramDoc, error) {
 		doc.Edges = append(doc.Edges, ed)
 	}
 	for _, e := range d.Ends {
-		doc.Ends = append(doc.Ends, EndDoc{Src: e.Src, Line: e.Line})
+		doc.Ends = append(doc.Ends, EndDoc{Src: e.Src, Drawn: PositionDocsOf(e.Drawn)})
 	}
 	for _, a := range d.Assumes {
 		doc.Assumes = append(doc.Assumes, AssumptionDoc{ID: a.ID, Text: a.Text})
@@ -657,7 +675,7 @@ func (doc DiagramDoc) diagram() (*Diagram, error) {
 		return nil, fmt.Errorf("version %d, but this reads version %d", doc.Version, DiagramJSONVersion)
 	}
 	d := &Diagram{Name: doc.Name, States: append([]string{}, doc.States...), Vars: map[string][]string{},
-		Init: doc.Init, InitLine: doc.InitLine, Language: doc.Language, Annotations: compacted(doc.Annotations)}
+		Init: doc.Init, InitDrawn: PositionsOf(doc.InitDrawn), Language: doc.Language, Annotations: compacted(doc.Annotations)}
 	if len(doc.Labels) > 0 {
 		d.Labels = make(map[string]string, len(doc.Labels))
 		for s, l := range doc.Labels {
@@ -692,16 +710,13 @@ func (doc DiagramDoc) diagram() (*Diagram, error) {
 		return nil, fmt.Errorf("the start edge: %w", err)
 	}
 	for _, ed := range doc.Edges {
-		e := Edge{Src: ed.Src, Dst: ed.Dst, Event: Event{Channel: ed.Channel}, Line: ed.Line}
+		e := Edge{Src: ed.Src, Dst: ed.Dst, Event: Event{Channel: ed.Channel}, Drawn: PositionsOf(ed.Drawn)}
 		for _, fd := range ed.Fields {
 			f, err := fieldOfDir(fd.Dir, fd.Name)
 			if err != nil {
 				return nil, fmt.Errorf("the edge on %s: %w", ed.Channel, err)
 			}
 			e.Event.Fields = append(e.Event.Fields, f)
-		}
-		for _, o := range ed.Origins {
-			e.Origins = append(e.Origins, Origin(o))
 		}
 		if ed.Label != e.Event.Label() {
 			return nil, fmt.Errorf("the edge on %s is labelled %q, but its channel and fields make %q", ed.Channel, ed.Label, e.Event.Label())
@@ -715,7 +730,7 @@ func (doc DiagramDoc) diagram() (*Diagram, error) {
 		d.Edges = append(d.Edges, e)
 	}
 	for _, ed := range doc.Ends {
-		d.Ends = append(d.Ends, End{Src: ed.Src, Line: ed.Line})
+		d.Ends = append(d.Ends, End{Src: ed.Src, Drawn: PositionsOf(ed.Drawn)})
 	}
 	for _, a := range doc.Assumes {
 		d.Assumes = append(d.Assumes, Assumption{ID: a.ID, Text: a.Text})

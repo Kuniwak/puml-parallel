@@ -15,8 +15,8 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 )
 
-const goUsage = `Usage: csdfirbmc go [-go CMD] [-cache DIR] [-source FILE] <diagram.json> <defs-dir> (<checks.json> | <module-dir>) [checker options]
-       csdfirbmc go [-go CMD] [-cache DIR] [-source FILE] next <diagram.json> <defs-dir> (<checks.json> | <module-dir>) (--initial | --state JSON --edge N) [--env NAME=true|false]...
+const goUsage = `Usage: csdfirbmc go [-go CMD] [-cache DIR] <diagram.json> <defs-dir> (<checks.json> | <module-dir>) [checker options]
+       csdfirbmc go [-go CMD] [-cache DIR] next <diagram.json> <defs-dir> (<checks.json> | <module-dir>) (--initial | --state JSON --edge N) [--env NAME=true|false]...
 
 Experimental. Compiles the atoms of the diagram, written in Go
 (docs/GO_GLUE.md), the definitions (package defs) and the checks data, a
@@ -34,13 +34,11 @@ With next, it answers what csdfirbmc next answers, taking
                 go on the PATH)
   -cache DIR    where the executables are kept (default: csdfirbmc-go under
                 $CSDFBMC_CACHE, else the user cache directory)
-  -source FILE  where the diagram is written, which a compile error of an
-                atom names (default: the diagram)
 `
 
 // goOptions are the arguments of csdfirbmc go.
 type goOptions struct {
-	goCmd, cache, source  string
+	goCmd, cache          string
 	sub                   []string // ["next"] for csdfirbmc go next, else empty
 	diagram, defs, module string
 	rest                  []string
@@ -52,7 +50,6 @@ func parseGo(args []string, env func(string) string, stderr io.Writer) (*goOptio
 	fs.SetOutput(io.Discard)
 	fs.StringVar(&o.goCmd, "go", "", "")
 	fs.StringVar(&o.cache, "cache", "", "")
-	fs.StringVar(&o.source, "source", "", "")
 	if err := fs.Parse(args); err != nil {
 		fmt.Fprint(stderr, goUsage)
 		return nil, err
@@ -73,9 +70,6 @@ func parseGo(args []string, env func(string) string, stderr io.Writer) (*goOptio
 		return nil, fmt.Errorf("csdfirbmc go needs <diagram.json> <defs-dir> (<checks.json> | <module-dir>)")
 	}
 	o.diagram, o.defs, o.module, o.rest = args[0], args[1], args[2], args[3:]
-	if o.source == "" {
-		o.source = o.diagram
-	}
 	return o, nil
 }
 
@@ -96,14 +90,14 @@ func runGo(args []string, inout *cli.ProcInout) error {
 		return &tools.ExitStatusError{Status: 2, Message: err.Error()}
 	}
 	// What the walk refuses is said before the build, which takes long.
-	if err := compile.Check(data, o.source); err != nil {
+	if err := compile.Check(data); err != nil {
 		return &tools.ExitStatusError{Status: 2, Message: err.Error()}
 	}
 	b := compile.Builder{Go: goCmd, Cache: o.cache, Sources: pumlparallel.CheckerSources, ModulePath: pumlparallel.ModulePath, Environ: inout.Environ(), Target: compile.Native}
 	// A signal stops the build, which says so; after it the default ends
 	// the walk.
 	ctx, stop := cli.Interruptible(inout.Context)
-	exe, err := b.Build(ctx, compile.Inputs{Diagram: data, File: o.source, Defs: o.defs, Module: o.module})
+	exe, err := b.Build(ctx, compile.Inputs{Diagram: data, Defs: o.defs, Module: o.module})
 	stop()
 	if err != nil {
 		return &tools.ExitStatusError{Status: 2, Message: err.Error()}

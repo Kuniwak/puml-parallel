@@ -136,8 +136,8 @@ two answers that disagree.
 `Labelled`, `Transition`, `State`, `Field` and `Needs` are today's
 structs. An edge is named by its **index**, its place among the edges of
 the diagram's IR, which `Labelled.Edge` already gives; diagrams have no
-IDs of edges. `Edge` gains the line it is written on (`core.Edge.Line`),
-for an edge read from an `!include` its origins (`core.Edge.Origins`). `Schema` is the
+IDs of edges. `Edge` gains where it was drawn (`core.Edge.Drawn`), each a file and a
+line, those of its local edges for an edge read from an `!include`. `Schema` is the
 control states, the variables in declaration order and the ghosts in the
 order of the checks data, each with the name of its type in `TYPES` (""
 when none), the channels with their fields, and `Chosen`, per edge index

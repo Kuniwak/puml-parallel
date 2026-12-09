@@ -338,7 +338,7 @@ func (r *promotionReader) includeLine(p *cst.PragmaSyntax) error {
 	if err != nil {
 		return err
 	}
-	r.family.Local, r.family.File = local, path
+	r.family.Local = local
 	if local != nil && local.Language != nil {
 		return r.language(local.Language, path)
 	}
@@ -514,7 +514,7 @@ func (r *promotionReader) constrain(c *cst.ConstrainSyntax) error {
 
 // edge reads a hand-written edge between modes.
 func (r *promotionReader) edge(s *cst.EdgeSyntax) error {
-	e, err := edgeOf(csdf.PlainEdge(s), r.formula())
+	e, err := edgeOf(r.file, csdf.PlainEdge(s), r.formula())
 	if err != nil {
 		return located{fmt.Errorf("%s --> %s: %w", s.Src, s.Dst, err)}
 	}

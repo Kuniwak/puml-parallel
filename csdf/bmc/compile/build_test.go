@@ -70,7 +70,7 @@ func readInputs(diagram, module string) (Inputs, error) {
 	if module == "" {
 		module = filepath.Join(example, "checks.json")
 	}
-	return Inputs{Diagram: data, File: filepath.Join(example, "printer_retry_go.puml"), Defs: filepath.Join(example, "defs"), Module: module}, nil
+	return Inputs{Diagram: data, Defs: filepath.Join(example, "defs"), Module: module}, nil
 }
 
 // shared is the executable of the example, built once for every test
@@ -129,9 +129,8 @@ func TestBuildReportsACompileErrorOfAnAtomWhereTheAtomIsWritten(t *testing.T) {
 	if !errors.As(err, &be) {
 		t.Fatalf("err = %v, want a BuildError", err)
 	}
-	abs, _ := filepath.Abs(in.File)
-	if !strings.Contains(be.Output, abs+":19:") || !strings.Contains(be.Output, "NO_SUCH_NAME") {
-		t.Errorf("want the error at %s:19, got:\n%s", abs, be.Output)
+	if !strings.Contains(be.Output, "diagram.puml:19:") || !strings.Contains(be.Output, "NO_SUCH_NAME") {
+		t.Errorf("want the error where the edge of the atom was drawn, diagram.puml:19, got:\n%s", be.Output)
 	}
 	entries, _ := os.ReadDir(b.Cache)
 	for _, e := range entries {

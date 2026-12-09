@@ -33,6 +33,13 @@ func ReadDiagram(file string) (string, map[string]string, *core.Diagram, error) 
 // ReadDiagramLifted reads the diagram file is as ReadDiagram does, its
 // markers read by lift.
 func ReadDiagramLifted(file string, lift coreio.Lift) (string, map[string]string, *core.Diagram, error) {
+	return ReadDiagramAs(file, file, lift)
+}
+
+// ReadDiagramAs reads the diagram file is as ReadDiagramLifted does, the
+// positions its edges were drawn at naming it name, as a page names it
+// (Page.Path).
+func ReadDiagramAs(file, name string, lift coreio.Lift) (string, map[string]string, *core.Diagram, error) {
 	raw, err := os.ReadFile(file)
 	if err != nil {
 		return "", nil, nil, fmt.Errorf("cannot read the diagram: %w", err)
@@ -42,7 +49,7 @@ func ReadDiagramLifted(file string, lift coreio.Lift) (string, map[string]string
 		return "", nil, nil, fmt.Errorf("%q: %w", file, err)
 	}
 	includes := map[string]string{}
-	d, _, err := animation.ReadDiagram(file, []byte(source), coreio.RecordingIncluder(coreio.FileIncluder(filepath.Dir(file)), includes), lift)
+	d, _, err := animation.ReadDiagram(name, []byte(source), coreio.RecordingIncluder(coreio.FileIncluder(filepath.Dir(file)), includes), lift)
 	if err != nil {
 		return "", nil, nil, fmt.Errorf("%q: %w", file, err)
 	}
@@ -55,7 +62,7 @@ func ReadDiagramLifted(file string, lift coreio.Lift) (string, map[string]string
 // display by spell carried by Spelled. It answers the diagram too.
 func ReadPage(file string, lift coreio.Lift, spell core.Spell) (Page, *core.Diagram, error) {
 	recording, recorded := proto.RecordingLift(lift)
-	source, includes, d, err := ReadDiagramLifted(file, recording)
+	source, includes, d, err := ReadDiagramAs(file, filepath.Base(file), recording)
 	if err != nil {
 		return Page{}, nil, err
 	}
@@ -82,13 +89,14 @@ func ReadPage(file string, lift coreio.Lift, spell core.Spell) (Page, *core.Diag
 	}
 	return Page{
 		Title: title, Path: name, Diagram: []byte(source), Includes: includes, Lifted: lifted, Spelled: written,
-		Index: IndexOf(d), Table: TableOf(d), Source: src,
+		Index: IndexOf(name, d), Table: TableOf(d), Source: src,
 	}, d, nil
 }
 
-// Drawn is p drawn as svg, the SVG PlantUML renders of the source of d.
+// Drawn is p drawn as svg, the SVG PlantUML renders of the source of d,
+// read as p names it (Path).
 func (p Page) Drawn(svg []byte, d *core.Diagram) (Page, error) {
-	highlights, err := MapSVG(svg, d)
+	highlights, err := MapSVG(p.Path, svg, d)
 	if err != nil {
 		return Page{}, err
 	}

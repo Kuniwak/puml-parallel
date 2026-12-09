@@ -20,7 +20,7 @@ import (
 // Atom is an atom of a diagram as the compiler reads it: as a glue
 // receives it, the function of the environment it denotes
 // (clause.FunctionOf), and where it is written, the file and the line of
-// its clause (0 when unknown).
+// its clause, "" and 0 for one drawn nowhere.
 type Atom struct {
 	Wire     clause.AtomWire
 	Function string
@@ -28,8 +28,18 @@ type Atom struct {
 	Line     int
 }
 
-// where is the source position of a.
-func (a Atom) where() string { return fmt.Sprintf("%s:%d", a.File, a.Line) }
+// at is what a message of a says first: where it is written (At).
+func (a Atom) at() string { return At(a.File, a.Line) }
+
+// At is what a message of something written at file:line says first:
+// "file:line: ", or nothing for one drawn nowhere, line 0, so that no
+// message names a position that does not exist.
+func At(file string, line int) string {
+	if line == 0 {
+		return ""
+	}
+	return fmt.Sprintf("%s:%d: ", file, line)
+}
 
 // AtomError is an atom that is no atom of the Go glue: Atom, its key,
 // written at File:Line, and why.
@@ -41,7 +51,7 @@ type AtomError struct {
 }
 
 func (e *AtomError) Error() string {
-	return fmt.Sprintf("%s:%d: the atom %s %s", e.File, e.Line, e.Atom, e.Reason)
+	return fmt.Sprintf("%sthe atom %s %s", At(e.File, e.Line), e.Atom, e.Reason)
 }
 
 // postShapes is the shapes of a post atom of the glue.
@@ -279,7 +289,7 @@ var _ = csdfbuiltin.Eq
 		}
 		w.printf("\nfunc csdfAtom%d(%s) %s {\n", i, sig, result)
 		if c.atom.Line > 0 {
-			w.printf("//line %s\n\treturn %s\n", c.atom.where(), c.expr)
+			w.printf("//line %s:%d\n\treturn %s\n", c.atom.File, c.atom.Line, c.expr)
 			w.back()
 		} else {
 			w.printf("\treturn %s\n", c.expr)
@@ -298,7 +308,7 @@ var _ = csdfbuiltin.Eq
 		w.printf("\nfunc csdfInput%d(%s) *value.Value {\n", i, sig)
 		call := fmt.Sprintf("%s(%s)", in.Function, strings.Join(params, ", "))
 		if in.Line > 0 {
-			w.printf("//line %s\n\treturn %s\n", in.where(), call)
+			w.printf("//line %s:%d\n\treturn %s\n", in.File, in.Line, call)
 			w.back()
 		} else {
 			w.printf("\treturn %s\n", call)
@@ -311,7 +321,7 @@ var _ = csdfbuiltin.Eq
 		for j := range args {
 			args[j] = fmt.Sprintf("ins[%d]", j)
 		}
-		where := strconv.Quote(fmt.Sprintf("%s: the input function %s", in.where(), in.Function))
+		where := strconv.Quote(fmt.Sprintf("%sthe input function %s", in.at(), in.Function))
 		w.printf("\tinputs[%s] = func(ins []*value.Value) (out [][]*value.Value, err error) {\n\t\tdefer CatchAll(&err, %s)\n\t\treturn inprocess.Valuations(csdfInput%d(%s)), nil\n\t}\n",
 			strconv.Quote(in.Function), where, i, strings.Join(args, ", "))
 	}
@@ -324,7 +334,7 @@ var _ = csdfbuiltin.Eq
 		for j := range c.params {
 			args[j] = fmt.Sprintf("%s[%d]", name, j)
 		}
-		where := strconv.Quote(fmt.Sprintf("%s: the atom %s", c.atom.where(), inprocess.Key(c.atom.Wire)))
+		where := strconv.Quote(fmt.Sprintf("%sthe atom %s", c.atom.at(), inprocess.Key(c.atom.Wire)))
 		key := strconv.Quote(inprocess.Key(c.atom.Wire))
 		call := fmt.Sprintf("csdfAtom%d(%s)", i, strings.Join(args, ", "))
 		if !c.post {

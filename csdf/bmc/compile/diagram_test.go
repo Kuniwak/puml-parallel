@@ -19,7 +19,7 @@ func TestAtomsOfListsEveryAtomOfADiagramWithItsLine(t *testing.T) {
 	}
 
 	// Execute
-	atoms, err := AtomsOf(data, "p.puml")
+	atoms, err := AtomsOf(data)
 
 	// Assert
 	if err != nil {
@@ -31,8 +31,8 @@ func TestAtomsOfListsEveryAtomOfADiagramWithItsLine(t *testing.T) {
 	}
 	var got []placed
 	for _, a := range atoms {
-		if a.File != "p.puml" {
-			t.Errorf("file %q, want p.puml", a.File)
+		if a.File != "printer_retry_formal.puml" {
+			t.Errorf("file %q, want printer_retry_formal.puml, where the diagram was drawn", a.File)
 		}
 		got = append(got, placed{inprocess.Key(a.Wire), a.Line})
 	}
@@ -50,7 +50,7 @@ func TestAtomsOfListsEveryAtomOfADiagramWithItsLine(t *testing.T) {
 
 func TestInputsOfListsEachInputFunctionOnceAtItsFirstEdge(t *testing.T) {
 	// Execute
-	got, err := InputsOf(coretest.TwoArities(t, "n"), "d.puml")
+	got, err := InputsOf(coretest.TwoArities(t, "n"))
 
 	// Assert
 	if err != nil {
@@ -69,20 +69,20 @@ func TestInputsOfReadsADiagramBindingByAnExistsMarker(t *testing.T) {
 	}
 
 	// Execute
-	got, err := InputsOf(gomarkerstest.Marked(t, data), "d.puml")
+	got, err := InputsOf(gomarkerstest.Marked(t, data))
 
 	// Assert
 	if err != nil {
 		t.Fatal(err)
 	}
-	if d := cmp.Diff([]Input{{Function: "Jobs", Inputs: 1, File: "d.puml", Line: 7}}, got); d != "" {
+	if d := cmp.Diff([]Input{{Function: "Jobs", Inputs: 1, File: "HIDDEN.puml", Line: 7}}, got); d != "" {
 		t.Errorf("(-want +got):\n%s", d)
 	}
 }
 
 func TestInputsOfRefusesAnInputFunctionGivenTwoNumbersOfInputs(t *testing.T) {
 	// Execute
-	_, err := InputsOf(coretest.TwoArities(t, "n", "m"), "d.puml")
+	_, err := InputsOf(coretest.TwoArities(t, "n", "m"))
 
 	// Assert
 	want := "d.puml:8: the input function Jobs is given 2 inputs, and 1 at d.puml:7; a Go function takes one number of arguments"

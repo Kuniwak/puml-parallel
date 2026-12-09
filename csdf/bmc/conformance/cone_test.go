@@ -81,10 +81,10 @@ func TestTheConedDiagramReportsWhatCsdfirbmcGoConeReports(t *testing.T) {
 				t.Fatal(err)
 			}
 			original := filepath.Join(c.dir, "diagram.json")
-			want, leftOut, _ := withoutValues(t, ran(t, ".", nativeBuilt(t, goCmd, c, c.diagram, original), append([]string{original, "--json", "--cone"}, c.args...)...))
+			want, leftOut, _ := withoutValues(t, ran(t, ".", nativeBuilt(t, goCmd, c, c.diagram), append([]string{original, "--json", "--cone"}, c.args...)...))
 
 			// Execute
-			got, _, removed := withoutValues(t, ran(t, ".", nativeBuilt(t, goCmd, c, coned, conedFile), append([]string{conedFile, "--json"}, c.args...)...))
+			got, _, removed := withoutValues(t, ran(t, ".", nativeBuilt(t, goCmd, c, coned), append([]string{conedFile, "--json"}, c.args...)...))
 
 			// Verify
 			if diff := cmp.Diff(want, got); diff != "" {
