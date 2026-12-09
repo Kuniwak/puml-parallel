@@ -17,17 +17,18 @@ func TestEmitWritesThePackageOfTypesAndTypeValuesInTheScopeOfTheDefinitions(t *t
 	if err != nil {
 		t.Fatal(err)
 	}
-	types := string(files[TypesFile])
+	typesFile, typeValuesFile := Emitted.layout.types.file(TypesFile), Emitted.layout.defs.file(TypeValuesFile)
+	types := string(files[typesFile])
 	for _, want := range []string{"case \"Prio\":\n\t\treturn value.Tuple(value.Int(0), value.Int(1))", "case \"Job\":\n\t\tpanic(&spec.Error{Kind: spec.TypeError,"} {
 		if !strings.Contains(types, want) {
-			t.Errorf("%s holds no %s:\n%s", TypesFile, want, types)
+			t.Errorf("%s holds no %s:\n%s", typesFile, want, types)
 		}
 	}
 	if strings.Contains(types, "FromWire") {
-		t.Errorf("%s decodes the wire form:\n%s\nwant the values written as code", TypesFile, types)
+		t.Errorf("%s decodes the wire form:\n%s\nwant the values written as code", typesFile, types)
 	}
-	if !strings.Contains(string(files[TypeValuesFile]), "func TypeValues(name string) *value.Value { return types.TypeValues(name) }") {
-		t.Errorf("%s:\n%s\nwant TypeValues of the package types", TypeValuesFile, files[TypeValuesFile])
+	if !strings.Contains(string(files[typeValuesFile]), "func TypeValues(name string) *value.Value { return types.TypeValues(name) }") {
+		t.Errorf("%s:\n%s\nwant TypeValues of the package types", typeValuesFile, files[typeValuesFile])
 	}
 }
 
