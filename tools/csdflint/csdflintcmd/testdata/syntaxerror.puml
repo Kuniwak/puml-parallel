@@ -1,4 +1,5 @@
 @startuml
 state "s0" as s0
 bogus
+' CSDF-POST-MODE predicate
 @enduml

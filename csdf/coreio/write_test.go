@@ -7,6 +7,7 @@ import (
 	"github.com/google/go-cmp/cmp"
 	"github.com/google/go-cmp/cmp/cmpopts"
 
+	"github.com/Kuniwak/puml-parallel/v14/csdf"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
@@ -43,6 +44,7 @@ a --> b : e
 a --> c : f
 b --> [*]
 c --> [*]
+' CSDF-POST-MODE predicate
 @enduml
 `,
 		},
@@ -69,6 +71,7 @@ b : x ; N
 b : y ; N
 [*] --> n
 n --> a : make ; ; $x' = 0
+' CSDF-POST-MODE predicate
 @enduml
 `,
 		},
@@ -99,6 +102,7 @@ state "running" as running {
   }
 }
 [*] --> running
+' CSDF-POST-MODE predicate
 @enduml
 `,
 		},
@@ -114,6 +118,7 @@ state "running" as running {
 ' CSDF-OBSERVE v =
 state "a" as a
 [*] --> a
+' CSDF-POST-MODE predicate
 @enduml
 `,
 		},
@@ -143,6 +148,7 @@ s --> s : look ; $x \; は 0
 note as channels
   channel inc : N
 end note
+' CSDF-POST-MODE predicate
 @enduml
 `,
 		},
@@ -168,6 +174,7 @@ b --> [*]
 note as channels
   channel put : K
 end note
+' CSDF-POST-MODE predicate
 @enduml
 `,
 		},
@@ -187,6 +194,7 @@ s --> s : a
 note as fair
   assume いずれ a が起きる
 end note
+' CSDF-POST-MODE predicate
 @enduml
 `,
 		},
@@ -205,6 +213,7 @@ state "(s0, s0)" as s0_s0
 state "(s1, s0)" as s1_s0
 [*] --> s0_s0
 s0_s0 --> s1_s0 : go
+' CSDF-POST-MODE predicate
 @enduml
 `,
 		},
@@ -228,6 +237,7 @@ note as channels
   channel put : K.(K ⇸ V)
   channel stop
 end note
+' CSDF-POST-MODE predicate
 @enduml
 `,
 		},
@@ -246,6 +256,7 @@ z : x ; N
 state "a" as a
 [*] --> a
 a --> z : go
+' CSDF-POST-MODE predicate
 @enduml
 `,
 		},
@@ -298,9 +309,14 @@ func TestWriteRefuses(t *testing.T) {
 		want string
 	}{
 		{
-			name: "the post mode next-state-func, which the writer does not write yet",
-			d:    &core.Diagram{States: []string{"a"}, Init: "a", PostMode: core.PostModeNextStateFunc},
-			want: "the post mode next-state-func is not supported yet",
+			name: "an apply holding hints, which are lines bound to an edge, not written yet",
+			d: &core.Diagram{States: []string{"a"}, Vars: map[string][]string{"a": {"n"}}, Types: map[string]types.Type{"n": types.Named("N")}, Init: "a", PostMode: core.PostModeNextStateFunc,
+				Edges: []core.Edge{{Src: "a", Dst: "a", Event: core.Event{Channel: "c"}, Post: clause.And{Conjuncts: []clause.Formula{clause.Apply{
+					Post:      clause.Atom{Parts: []clause.Part{clause.Text("Step("), clause.Hole{Term: clause.Free{Name: "n"}}, clause.Text(")")}},
+					Out:       []clause.Output{{Var: clause.Free{Name: "n", Primed: true}, Key: "n"}},
+					Unchanged: []clause.Term{clause.Free{Name: "n"}},
+				}}}}}},
+			want: "a --> a : c: the hints of a next-state function are not written yet",
 		},
 		{
 			name: "a label holding a line break, which a state name cannot write",
@@ -445,11 +461,46 @@ func TestReadOfWriteKeepsAnInputFunction(t *testing.T) {
 	if err != nil {
 		t.Fatalf("step2test.Read(%q): %v", text, err)
 	}
-	if !strings.Contains(text, "@startuml\n' CSDF-POST-MODE predicate\n") || !strings.Contains(text, "a --> a : c?x ; @inputs(Jobs | n | x)") {
+	if !strings.HasSuffix(text, "' CSDF-POST-MODE predicate\n@enduml\n") || !strings.Contains(text, "a --> a : c?x ; @inputs(Jobs | n | x)") {
 		t.Errorf("Write = %q, want the @inputs in the guard", text)
 	}
 	if diff := cmp.Diff(d.Edges[0].Guard, got.Edges[0].Guard); diff != "" {
 		t.Errorf("step2test.Read(Write(d)) guard mismatch (-want +got):\n%s", diff)
+	}
+}
+
+func TestWriteRecordsThePostModeLast(t *testing.T) {
+	step := clause.And{Conjuncts: []clause.Formula{clause.Apply{
+		Post: clause.Atom{Parts: []clause.Part{clause.Text("Step("), clause.Hole{Term: clause.Free{Name: "n"}}, clause.Text(")")}},
+		Out:  []clause.Output{{Var: clause.Free{Name: "n", Primed: true}, Key: "n"}},
+	}}}
+	cases := map[string]struct {
+		mode core.PostMode
+		post clause.And
+		want string
+	}{
+		"a diagram a tool built recording none, in predicate posts": {want: "' CSDF-POST-MODE predicate\n@enduml\n"},
+		"a diagram recording predicate":                             {mode: core.PostModePredicate, want: "' CSDF-POST-MODE predicate\n@enduml\n"},
+		"a diagram of next-state functions, each written as its atom": {mode: core.PostModeNextStateFunc, post: step,
+			want: "@startuml\nstate \"a\" as a\na : n ; N\n[*] --> a\na --> a : c ; ; Step($n)\n' CSDF-POST-MODE next-state-func\n@enduml\n"},
+	}
+	for name, c := range cases {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			d := &core.Diagram{States: []string{"a"}, Vars: map[string][]string{"a": {"n"}}, Types: map[string]types.Type{"n": types.Named("N")}, Init: "a", PostMode: c.mode,
+				Edges: []core.Edge{{Src: "a", Dst: "a", Event: core.Event{Channel: "c"}, Post: c.post}}}
+
+			// Execute
+			text, err := coreio.Write(d)
+
+			// Assert
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !strings.HasSuffix(text, c.want) {
+				t.Errorf("Write = %q, want it to end with %q", text, c.want)
+			}
+		})
 	}
 }
 
@@ -478,7 +529,11 @@ func TestWriteRecordsTheLanguage(t *testing.T) {
 
 func TestReadRefusesAnInputFunctionInACSDFRecordingNoPostMode(t *testing.T) {
 	// Execute
-	_, err := step2test.Read("test.puml", strings.NewReader("@startuml\nstate \"A\" as a\na : n\n[*] --> a\na --> a : c?x ; @inputs(Jobs | n | x)\nnote as channels\n  channel c : X\nend note\n@enduml\n"))
+	tree, err := csdf.ParseStep2("test.puml", strings.NewReader("@startuml\nstate \"A\" as a\na : n ; N\n[*] --> a\na --> a : c?x ; @inputs(Jobs | n | x)\nnote as channels\n  channel c : X\nend note\n@enduml\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = coreio.LowerAccepting("test.puml", tree, coreio.NoLift, core.AllPostModes)
 
 	// Assert
 	if err == nil || !strings.Contains(err.Error(), "@inputs is written by the tools") {

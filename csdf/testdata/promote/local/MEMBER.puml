@@ -24,4 +24,5 @@ memActive --> memNone : CLOSE ; $checkouts が 0
 note as memberChannels
   channel SUSPEND : SuspendReason
 end note
+' CSDF-POST-MODE predicate
 @enduml

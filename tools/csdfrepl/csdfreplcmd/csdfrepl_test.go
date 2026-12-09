@@ -219,6 +219,7 @@ note as channels
   channel insert : coin
 end note
 ' CSDF-LANGUAGE go 2
+' CSDF-POST-MODE predicate
 @enduml
 `)
 	spy := cli.SpyProcInout()
@@ -254,6 +255,7 @@ func TestRunReportsInputErrorsAndRecovers(t *testing.T) {
 state "Initial" as s0
 s0 : value ; value
 [*] --> s0
+' CSDF-POST-MODE predicate
 @enduml
 `)
 	spy := cli.SpyProcInout()
@@ -286,6 +288,7 @@ state "Initial" as s0
 state "Done" as s1
 [*] --> s0
 s0 --> s1 : go
+' CSDF-POST-MODE predicate
 @enduml
 `)
 	interrupts := make(chan os.Signal, 1)
@@ -312,6 +315,7 @@ func TestRunInitialCtrlCIsFatal(t *testing.T) {
 	path := writeDiagram(t, `@startuml
 state "Initial" as s0
 [*] --> s0
+' CSDF-POST-MODE predicate
 @enduml
 `)
 	interrupts := make(chan os.Signal, 1)
@@ -333,6 +337,7 @@ func TestRunDoesNotSubmitPartialLineAtEOF(t *testing.T) {
 state "Initial" as s0
 s0 : value ; value
 [*] --> s0
+' CSDF-POST-MODE predicate
 @enduml
 `)
 	spy := cli.SpyProcInout()
@@ -439,7 +444,7 @@ func TestRunREPLRejectsBadFiles(t *testing.T) {
 		"missing file": {file: filepath.Join(t.TempDir(), "missing.puml"), want: "cannot read the file"},
 		"invalid file": {file: writeDiagram(t, "not PlantUML"), want: "cannot read the diagram"},
 		"a construct of the tools' own syntax": {
-			file: writeDiagram(t, "@startuml\nstate \"S\" as s\n[*] --> s\ns --> s : a ; @eq(x, y)\n@enduml\n"),
+			file: writeDiagram(t, "@startuml\nstate \"S\" as s\n[*] --> s\ns --> s : a ; @eq(x, y)\n' CSDF-POST-MODE predicate\n@enduml\n"),
 			want: "cannot read the diagram: animation.ReadDiagram: coreio.ReadExpandedBytes:",
 		},
 	}
@@ -472,6 +477,7 @@ note as channels
   channel put : x
 end note
 ' CSDF-LANGUAGE go 2
+' CSDF-POST-MODE predicate
 @enduml
 `)
 	spy := cli.SpyProcInout()
@@ -531,6 +537,7 @@ s0 : a ; a
 [*] --> s0 : $a' == 0
 s0 --> [*]
 ' CSDF-LANGUAGE go 2
+' CSDF-POST-MODE predicate
 @enduml
 `)
 	spy := cli.SpyProcInout()
@@ -654,6 +661,7 @@ state "stopped" as b
 [*] --> a : $n' = 2
 a --> a : dec ; $n > 0 ; $n' = $n - 1
 a --> b : stop ; $n = 0
+' CSDF-POST-MODE predicate
 @enduml
 `)
 	replay := animation.Replay{Initial: []byte(`[2]`), Steps: []animation.ReplayStep{
@@ -699,6 +707,7 @@ state "stopped" as b
 [*] --> a : $n' = 2
 a --> a : dec ; $n > 0 ; $n' = $n - 1
 a --> b : stop ; $n = 0
+' CSDF-POST-MODE predicate
 @enduml
 `)
 	sg := stubSuggester{

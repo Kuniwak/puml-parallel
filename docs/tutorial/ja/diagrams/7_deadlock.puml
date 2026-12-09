@@ -12,4 +12,5 @@ succeeded_ready --> idle_ready : 通信成功
 waiting_ok --> succeeded_ready : 成功応答
 waiting_working --> waiting_ng : tau
 waiting_working --> waiting_ok : tau
+' CSDF-POST-MODE predicate
 @enduml

@@ -35,4 +35,5 @@ note as channels
   channel later : Small
   channel beyond : Small
 end note
+' CSDF-POST-MODE predicate
 @enduml

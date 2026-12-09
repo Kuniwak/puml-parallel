@@ -40,21 +40,21 @@ func TestNewParseOptionsFuncOK(t *testing.T) {
 			Expected: &Options{Common: tools.CommonOptionsVersion},
 		},
 		"no args means stdin (representative value)": {
-			Stdin: "@startuml\n@enduml\n",
+			Stdin: "@startuml\n' CSDF-POST-MODE predicate\n@enduml\n",
 			Args:  []string{},
 			Expected: &Options{
 				Common: tools.NewCommonOptionsDefault(),
 				Target: target.NameIRJSON,
-				Input:  toolinput.FileInput{Name: "-", Bytes: []byte("@startuml\n@enduml\n")},
+				Input:  toolinput.FileInput{Name: "-", Bytes: []byte("@startuml\n' CSDF-POST-MODE predicate\n@enduml\n")},
 			},
 		},
 		"dash means stdin (representative value)": {
-			Stdin: "@startuml\n@enduml\n",
+			Stdin: "@startuml\n' CSDF-POST-MODE predicate\n@enduml\n",
 			Args:  []string{"-"},
 			Expected: &Options{
 				Common: tools.NewCommonOptionsDefault(),
 				Target: target.NameIRJSON,
-				Input:  toolinput.FileInput{Name: "-", Bytes: []byte("@startuml\n@enduml\n")},
+				Input:  toolinput.FileInput{Name: "-", Bytes: []byte("@startuml\n' CSDF-POST-MODE predicate\n@enduml\n")},
 			},
 		},
 		"file argument (representative value)": {
@@ -62,36 +62,36 @@ func TestNewParseOptionsFuncOK(t *testing.T) {
 			Expected: &Options{
 				Common: tools.NewCommonOptionsDefault(),
 				Target: target.NameIRJSON,
-				Input:  toolinput.FileInput{Name: filepath.Join("testdata", "a.puml"), Bytes: []byte("@startuml\n@enduml\n")},
+				Input:  toolinput.FileInput{Name: filepath.Join("testdata", "a.puml"), Bytes: []byte("@startuml\n' CSDF-POST-MODE predicate\n@enduml\n")},
 			},
 		},
 		"-target isabelle": {
-			Stdin: "@startuml\n@enduml\n",
+			Stdin: "@startuml\n' CSDF-POST-MODE predicate\n@enduml\n",
 			Args:  []string{"-target", "isabelle", "-o", "out"},
 			Expected: &Options{
 				Common: tools.NewCommonOptionsDefault(),
 				Target: target.NameIsabelle,
 				Prover: toolprover.ProverOptions{Out: "out"},
-				Input:  toolinput.FileInput{Name: "-", Bytes: []byte("@startuml\n@enduml\n")},
+				Input:  toolinput.FileInput{Name: "-", Bytes: []byte("@startuml\n' CSDF-POST-MODE predicate\n@enduml\n")},
 			},
 		},
 		"-target lean": {
-			Stdin: "@startuml\n@enduml\n",
+			Stdin: "@startuml\n' CSDF-POST-MODE predicate\n@enduml\n",
 			Args:  []string{"-target", "lean", "-o", "out"},
 			Expected: &Options{
 				Common: tools.NewCommonOptionsDefault(),
 				Target: target.NameLean,
 				Prover: toolprover.ProverOptions{Out: "out"},
-				Input:  toolinput.FileInput{Name: "-", Bytes: []byte("@startuml\n@enduml\n")},
+				Input:  toolinput.FileInput{Name: "-", Bytes: []byte("@startuml\n' CSDF-POST-MODE predicate\n@enduml\n")},
 			},
 		},
 		"-target ir-json": {
-			Stdin: "@startuml\n@enduml\n",
+			Stdin: "@startuml\n' CSDF-POST-MODE predicate\n@enduml\n",
 			Args:  []string{"-target", "ir-json"},
 			Expected: &Options{
 				Common: tools.NewCommonOptionsDefault(),
 				Target: target.NameIRJSON,
-				Input:  toolinput.FileInput{Name: "-", Bytes: []byte("@startuml\n@enduml\n")},
+				Input:  toolinput.FileInput{Name: "-", Bytes: []byte("@startuml\n' CSDF-POST-MODE predicate\n@enduml\n")},
 			},
 		},
 	}

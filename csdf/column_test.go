@@ -181,3 +181,62 @@ func TestOffsetRefusesAPositionTheTextDoesNotHold(t *testing.T) {
 		})
 	}
 }
+
+func TestEndLineIsTheLastAtEndumlLineAndItsNewline(t *testing.T) {
+	tests := map[string]struct {
+		text        string
+		wantAt      int
+		wantNewline string
+		wantErr     bool
+	}{
+		"an LF diagram (representative value)": {text: "@startuml\n@enduml\n", wantAt: 10, wantNewline: "\n"},
+		"a CRLF diagram (boundary value)":      {text: "@startuml\r\n@enduml\r\n", wantAt: 11, wantNewline: "\r\n"},
+		"an indented @enduml, a mention in a comment before it (boundary value)": {
+			text: "@startuml\n' ends at @enduml\n  @enduml\n", wantAt: 28, wantNewline: "\n",
+		},
+		"no @enduml line, refused (boundary value)": {text: "@startuml\n' @enduml\n", wantErr: true},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			at, newline, err := EndLine(tt.text)
+
+			// Assert
+			if (err != nil) != tt.wantErr {
+				t.Fatalf("error = %v, want one: %v", err, tt.wantErr)
+			}
+			if !tt.wantErr && (at != tt.wantAt || newline != tt.wantNewline) {
+				t.Errorf("got %d, %q; want %d, %q", at, newline, tt.wantAt, tt.wantNewline)
+			}
+		})
+	}
+}
+
+func TestLineEndIsTheEndOfALineAndItsNewline(t *testing.T) {
+	tests := map[string]struct {
+		text        string
+		line        int
+		wantAt      int
+		wantNewline string
+		wantErr     bool
+	}{
+		"an LF line (representative value)":      {text: "@startuml\n@enduml\n", line: 1, wantAt: 9, wantNewline: "\n"},
+		"a CRLF line, before its CR (boundary)":  {text: "@startuml\r\n@enduml\r\n", line: 1, wantAt: 9, wantNewline: "\r\n"},
+		"a last line with no newline (boundary)": {text: "@startuml\n@enduml", line: 2, wantAt: 17, wantNewline: "\n"},
+		"a line the text does not hold, refused": {text: "@startuml\n", line: 5, wantErr: true},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			at, newline, err := LineEnd(tt.text, tt.line)
+
+			// Assert
+			if (err != nil) != tt.wantErr {
+				t.Fatalf("error = %v, want one: %v", err, tt.wantErr)
+			}
+			if !tt.wantErr && (at != tt.wantAt || newline != tt.wantNewline) {
+				t.Errorf("got %d, %q; want %d, %q", at, newline, tt.wantAt, tt.wantNewline)
+			}
+		})
+	}
+}

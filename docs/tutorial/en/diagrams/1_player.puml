@@ -12,4 +12,5 @@ playing --> stopped : stop
 playing --> stopped : songEnds
 paused --> playing : play
 paused --> stopped : stop
+' CSDF-POST-MODE predicate
 @enduml

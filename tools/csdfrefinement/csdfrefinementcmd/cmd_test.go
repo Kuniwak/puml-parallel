@@ -128,7 +128,7 @@ func TestNewMainFuncReadsTheProversMarkersAsTheBuiltins(t *testing.T) {
 
 func TestNewMainFuncRefusesAChannelOfTwoArities(t *testing.T) {
 	// Setup: inc carries one field in the spec and none in the impl.
-	impl := "@startuml\nstate \"a\" as a\n[*] --> a\na --> a : inc\n@enduml\n"
+	impl := "@startuml\nstate \"a\" as a\n[*] --> a\na --> a : inc\n' CSDF-POST-MODE predicate\n@enduml\n"
 
 	// Execute
 	exitStatus, spy := cli.RunSpied(t.Context(), command(), nil, impl, []string{"-m", "t", formula("counter.puml"), "-"}...)

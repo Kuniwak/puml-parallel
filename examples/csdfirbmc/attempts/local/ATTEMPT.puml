@@ -21,4 +21,5 @@ note as attemptChannels
   channel RESUBMIT : Resubmission
   channel SUBMIT : NewJob
 end note
+' CSDF-POST-MODE predicate
 @enduml

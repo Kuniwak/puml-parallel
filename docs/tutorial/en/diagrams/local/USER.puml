@@ -17,4 +17,5 @@ state "Open" as usrOpened
 usrNone --> usrClosed : JOIN
 usrClosed --> usrOpened : OPEN
 usrOpened --> usrClosed : CLOSE
+' CSDF-POST-MODE predicate
 @enduml

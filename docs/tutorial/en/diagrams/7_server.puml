@@ -12,4 +12,5 @@ working --> ok : tau
 working --> ng : tau
 ok --> ready : successReply
 ng --> ready : failureReply
+' CSDF-POST-MODE predicate
 @enduml

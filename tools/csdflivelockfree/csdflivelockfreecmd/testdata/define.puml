@@ -5,4 +5,5 @@ state "s" as s
 s : n ; Nat
 [*] --> s : csdfbuiltin.Eq($n', csdfbuiltin.Int(0))
 s --> s : tau ; $n > 0 ; csdfbuiltin.Eq($n', ${next(n)})
+' CSDF-POST-MODE predicate
 @enduml

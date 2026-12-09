@@ -14,4 +14,5 @@ waiting --> waiting : tau ; $残り回数 > 0 ; $残り回数' = $残り回数 -
 waiting --> failed : tau ; $残り回数 = 0
 succeeded --> idle : 通信成功
 failed --> idle : 通信失敗
+' CSDF-POST-MODE predicate
 @enduml

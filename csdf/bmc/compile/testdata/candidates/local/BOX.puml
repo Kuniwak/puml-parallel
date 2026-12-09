@@ -6,4 +6,5 @@ state "full" as full
 none --> empty : open
 empty --> full : fill
 full --> empty : clear
+' CSDF-POST-MODE predicate
 @enduml

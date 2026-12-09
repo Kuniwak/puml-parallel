@@ -5,4 +5,5 @@ s : カウント数 ; Nat
 
 [*] --> s : $カウント数' == 0
 s --> s : カウント ; ; $カウント数' == $カウント数 + 1
+' CSDF-POST-MODE predicate
 @enduml

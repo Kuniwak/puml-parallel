@@ -17,12 +17,12 @@ func TestSyntaxErrorRule(t *testing.T) {
 
 	testCases := map[string]testCase{
 		"a line the grammar has no rule for is reported where the parser stopped (representative value)": {
-			Source:        "@startuml\nstate \"s0\" as s0\nbogus\n@enduml\n",
+			Source:        "@startuml\nstate \"s0\" as s0\nbogus\n' CSDF-POST-MODE predicate\n@enduml\n",
 			WantLine:      3,
 			WantInMessage: "unexpected syntax",
 		},
 		"a construct of the tools' own syntax is refused where it was written (representative value)": {
-			Source:        "@startuml\nstate \"s0\" as s0\n[*] --> s0\ns0 --> s0 : a ; @eq(x, y)\n@enduml\n",
+			Source:        "@startuml\nstate \"s0\" as s0\n[*] --> s0\ns0 --> s0 : a ; @eq(x, y)\n' CSDF-POST-MODE predicate\n@enduml\n",
 			WantLine:      4,
 			WantInMessage: "csdflint -rewrite",
 		},
@@ -32,10 +32,10 @@ func TestSyntaxErrorRule(t *testing.T) {
 			WantInMessage: "csdflint does not lint a promotion source",
 		},
 		"clauses with holes, markers and ∧ get no finding (representative value)": {
-			Source: "@startuml\n' CSDF-LANGUAGE go 2\nstate \"s0\" as s0\ns0 : m ; Map\nstate \"s1\" as s1\ns1 : m ; Map\n[*] --> s0 : csdfbuiltin.Empty($m')\ns0 --> s1 : put?k ; csdfbuiltin.Notin($k, $m) ∧ $k が有効 ; csdfbuiltin.Update($m', $m, $k, $k)\ns1 --> s0 : del?k ; csdfbuiltin.In($k, $m) ; csdfbuiltin.Frame($m', $m, $k)\nnote as channels\n  channel del : k\n  channel put : k\nend note\n@enduml\n",
+			Source: "@startuml\n' CSDF-LANGUAGE go 2\nstate \"s0\" as s0\ns0 : m ; Map\nstate \"s1\" as s1\ns1 : m ; Map\n[*] --> s0 : csdfbuiltin.Empty($m')\ns0 --> s1 : put?k ; csdfbuiltin.Notin($k, $m) ∧ $k が有効 ; csdfbuiltin.Update($m', $m, $k, $k)\ns1 --> s0 : del?k ; csdfbuiltin.In($k, $m) ; csdfbuiltin.Frame($m', $m, $k)\nnote as channels\n  channel del : k\n  channel put : k\nend note\n' CSDF-POST-MODE predicate\n@enduml\n",
 		},
 		"a source that parses gets no finding (lower boundary value)": {
-			Source: "@startuml\nstate \"s0\" as s0\n[*] --> s0\n@enduml\n",
+			Source: "@startuml\nstate \"s0\" as s0\n[*] --> s0\n' CSDF-POST-MODE predicate\n@enduml\n",
 		},
 	}
 

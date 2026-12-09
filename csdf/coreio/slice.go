@@ -45,6 +45,6 @@ func WriteSlice(s *core.Sliced) (string, error) {
 		}
 		b.WriteString("' CSDF-IGNORE-END\n")
 	}
-	b.WriteString("@enduml\n")
+	writeEnd(&b, canonical)
 	return b.String(), nil
 }

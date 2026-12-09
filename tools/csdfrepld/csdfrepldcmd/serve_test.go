@@ -26,6 +26,7 @@ s0 --> s1 : insert?coin ; $count >= 0 ; $result' is done
 note as channels
   channel insert : coin
 end note
+' CSDF-POST-MODE predicate
 @enduml
 `
 

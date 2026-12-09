@@ -103,7 +103,7 @@ func TestNewMainFuncPrintsEachConjunctAGlueLiftsOnALineOfItsOwnWrittenBackAsTheD
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			file := lifttest.Written(t, head+tt.edge+"\n@enduml\n")
+			file := lifttest.Written(t, head+tt.edge+"\n' CSDF-POST-MODE predicate\n@enduml\n")
 
 			// Execute
 			got := decoratedLine(t, file, tt.prefix)
@@ -143,6 +143,7 @@ state "active" as memActive
 memActive : n ; Nat
 [*] --> memNone
 memNone --> memActive : OPEN ; ; csdfbuiltin.Eq($n', csdfbuiltin.Int(0))
+' CSDF-POST-MODE predicate
 @enduml
 `
 

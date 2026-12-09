@@ -9,4 +9,5 @@ idle --> idle : start?job ; $job == $n + 1 and $job <= 3 ; $n' == $job
 note as channels
   channel start : Job
 end note
+' CSDF-POST-MODE predicate
 @enduml

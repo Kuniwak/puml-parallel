@@ -13,4 +13,5 @@ waiting_ng --> requesting_ready : tau
 waiting_ok --> succeeded_ready : tau
 waiting_working --> waiting_ng : tau
 waiting_working --> waiting_ok : tau
+' CSDF-POST-MODE predicate
 @enduml

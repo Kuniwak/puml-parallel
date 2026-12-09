@@ -11,7 +11,7 @@ import (
 	"github.com/google/go-cmp/cmp"
 )
 
-const loopOnA = "@startuml\nstate \"s0\" as s0\n[*] --> s0\n' CSDF-LINT-DISABLE self-transition-repeatable a may repeat\ns0 --> s0 : a\n@enduml\n"
+const loopOnA = "@startuml\nstate \"s0\" as s0\n[*] --> s0\n' CSDF-LINT-DISABLE self-transition-repeatable a may repeat\ns0 --> s0 : a\n' CSDF-POST-MODE predicate\n@enduml\n"
 
 func TestRunAppliesADisableToItsEdge(t *testing.T) {
 	testCases := map[string]struct {
@@ -24,12 +24,12 @@ func TestRunAppliesADisableToItsEdge(t *testing.T) {
 			Rules:  []lint.Rule{lint.SelfTransitionRepeatableRule{}},
 		},
 		"a disabled rule on the start edge, an edge as any other (representative value)": {
-			Source: "@startuml\nstate \"s0\" as s0\ns0 : n ; Nat\n' CSDF-LINT-DISABLE post-leaves-variable-free any start value is meant\n[*] --> s0\n@enduml\n",
+			Source: "@startuml\nstate \"s0\" as s0\ns0 : n ; Nat\n' CSDF-LINT-DISABLE post-leaves-variable-free any start value is meant\n[*] --> s0\n' CSDF-POST-MODE predicate\n@enduml\n",
 			Rules:  []lint.Rule{lint.PostLeavesVariableFreeRule{Spell: core.AsWritten}},
 		},
 		"a disabled rule on another edge (representative value)": {
 			// The directive is on the edge of line 6; the loop is line 7.
-			Source: "@startuml\nstate \"s0\" as s0\nstate \"s1\" as s1\n[*] --> s0\n' CSDF-LINT-DISABLE self-transition-repeatable fair\ns0 --> s1 : a\ns0 --> s0 : a\n@enduml\n",
+			Source: "@startuml\nstate \"s0\" as s0\nstate \"s1\" as s1\n[*] --> s0\n' CSDF-LINT-DISABLE self-transition-repeatable fair\ns0 --> s1 : a\ns0 --> s0 : a\n' CSDF-POST-MODE predicate\n@enduml\n",
 			Rules:  []lint.Rule{lint.SelfTransitionRepeatableRule{}},
 			Want: []lint.Finding{
 				{
@@ -49,7 +49,7 @@ func TestRunAppliesADisableToItsEdge(t *testing.T) {
 		},
 		"a disable whose rule does not fire on its edge (representative value)": {
 			// The edge is no self-transition, so the rule has nothing to say of it.
-			Source: "@startuml\nstate \"s0\" as s0\nstate \"s1\" as s1\n[*] --> s0\n' CSDF-LINT-DISABLE self-transition-repeatable fair\ns0 --> s1 : a\n@enduml\n",
+			Source: "@startuml\nstate \"s0\" as s0\nstate \"s1\" as s1\n[*] --> s0\n' CSDF-LINT-DISABLE self-transition-repeatable fair\ns0 --> s1 : a\n' CSDF-POST-MODE predicate\n@enduml\n",
 			Rules:  []lint.Rule{lint.SelfTransitionRepeatableRule{}},
 			Want: []lint.Finding{{
 				Row: lintreport.Row{
@@ -61,7 +61,7 @@ func TestRunAppliesADisableToItsEdge(t *testing.T) {
 		"each line of a run on the edge after it (upper boundary value)": {
 			// Line 4 disables the repetition of the loop of line 6; line 5
 			// disables a rule that reports nothing there.
-			Source: "@startuml\nstate \"s0\" as s0\n[*] --> s0\n' CSDF-LINT-DISABLE self-transition-repeatable fair\n' CSDF-LINT-DISABLE post-leaves-variable-free why\ns0 --> s0 : a\n@enduml\n",
+			Source: "@startuml\nstate \"s0\" as s0\n[*] --> s0\n' CSDF-LINT-DISABLE self-transition-repeatable fair\n' CSDF-LINT-DISABLE post-leaves-variable-free why\ns0 --> s0 : a\n' CSDF-POST-MODE predicate\n@enduml\n",
 			Rules:  []lint.Rule{lint.SelfTransitionRepeatableRule{}, lint.PostLeavesVariableFreeRule{Spell: core.AsWritten}},
 			Want: []lint.Finding{{
 				Row: lintreport.Row{
@@ -105,7 +105,7 @@ func TestAnInputBuiltWithoutNewInputDisablesNothing(t *testing.T) {
 func TestNewInputValidatesDisables(t *testing.T) {
 	// disabling is the source with line 4 as the directive and line 5 an edge.
 	disabling := func(directive string) string {
-		return "@startuml\nstate \"s0\" as s0\n[*] --> s0\n" + directive + "\ns0 --> s0 : a\n@enduml\n"
+		return "@startuml\nstate \"s0\" as s0\n[*] --> s0\n" + directive + "\ns0 --> s0 : a\n' CSDF-POST-MODE predicate\n@enduml\n"
 	}
 	testCases := map[string]struct {
 		Source  string
@@ -138,18 +138,18 @@ func TestNewInputValidatesDisables(t *testing.T) {
 			WantErr: "a.puml:5: CSDF-LINT-DISABLE of self-transition-repeatable repeats the line 4 before the same edge",
 		},
 		"a run before no edge (lower boundary value)": {
-			Source:  "@startuml\n' CSDF-LINT-DISABLE self-transition-repeatable fair\n' CSDF-LINT-DISABLE post-leaves-variable-free why\nstate \"s0\" as s0\n[*] --> s0\n@enduml\n",
+			Source:  "@startuml\n' CSDF-LINT-DISABLE self-transition-repeatable fair\n' CSDF-LINT-DISABLE post-leaves-variable-free why\nstate \"s0\" as s0\n[*] --> s0\n' CSDF-POST-MODE predicate\n@enduml\n",
 			WantErr: "a.puml:2: CSDF-LINT-DISABLE of self-transition-repeatable is not followed by an edge after its run of CSDF-LINT-DISABLE lines, the edge it disables the rule on",
 		},
 		"before no edge (lower boundary value)": {
-			Source:  "@startuml\n' CSDF-LINT-DISABLE self-transition-repeatable fair\nstate \"s0\" as s0\n[*] --> s0\n@enduml\n",
+			Source:  "@startuml\n' CSDF-LINT-DISABLE self-transition-repeatable fair\nstate \"s0\" as s0\n[*] --> s0\n' CSDF-POST-MODE predicate\n@enduml\n",
 			WantErr: "a.puml:2: CSDF-LINT-DISABLE of self-transition-repeatable is not followed by an edge after its run of CSDF-LINT-DISABLE lines, the edge it disables the rule on",
 		},
 	}
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			_, err := lint.NewInput("a.puml", strings.NewReader(tc.Source), coreio.NoLift)
+			_, err := lint.NewInput("a.puml", strings.NewReader(tc.Source), coreio.NoLift, nil)
 
 			// Assert
 			got := ""
@@ -200,7 +200,7 @@ func TestCatalogListsTheRulesOfAGlueAfterTheDefaultRules(t *testing.T) {
 
 func TestUnusedLintDisableIsAlwaysOn(t *testing.T) {
 	// Setup: the default rules hold no unused-lint-disable, yet Run reports it.
-	in := mustInput(t, "a.puml", []byte("@startuml\nstate \"s0\" as s0\nstate \"s1\" as s1\n[*] --> s0\n' CSDF-LINT-DISABLE self-transition-repeatable fair\ns0 --> s1 : a\n@enduml\n"), coreio.NoLift)
+	in := mustInput(t, "a.puml", []byte("@startuml\nstate \"s0\" as s0\nstate \"s1\" as s1\n[*] --> s0\n' CSDF-LINT-DISABLE self-transition-repeatable fair\ns0 --> s1 : a\n' CSDF-POST-MODE predicate\n@enduml\n"), coreio.NoLift)
 
 	// Execute
 	findings := lint.Run(lint.DefaultRules(core.AsWritten), in)

@@ -43,6 +43,7 @@ func TestNewMainFuncGivenANaturalLanguageGlueRefusesANearMissOfAPhrase(t *testin
 state "Idle" as idle
 idle : n ; Count
 [*] --> idle : {|$n' は 0に等しい|}
+' CSDF-POST-MODE predicate
 @enduml
 `
 	spy := cli.SpyProcInout()
@@ -126,7 +127,7 @@ func TestNewMainFuncGivenANaturalLanguageGlueWritesAClauseInItsSpelling(t *testi
 		t.Run(name, func(t *testing.T) {
 			// Setup
 			pythontest.Require(t)
-			source := "@startuml\n' CSDF-LANGUAGE ja 2\nstate \"Idle\" as idle\nidle : n ; Count\n[*] --> idle : " + clause + "\n@enduml\n"
+			source := "@startuml\n' CSDF-LANGUAGE ja 2\nstate \"Idle\" as idle\nidle : n ; Count\n[*] --> idle : " + clause + "\n' CSDF-POST-MODE predicate\n@enduml\n"
 			glue := append(glue, "-base", "../../../examples/csdfparallel")
 
 			// Execute

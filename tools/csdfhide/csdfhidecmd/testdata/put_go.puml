@@ -7,4 +7,5 @@ a --> a : put?k ; $k < 2 ; csdfbuiltin.Eq($x', $k)
 note as channels
   channel put : Small
 end note
+' CSDF-POST-MODE predicate
 @enduml

@@ -9,4 +9,5 @@ A --> B : tau
 A --> C : tau
 B --> D : a
 C --> E : b
+' CSDF-POST-MODE predicate
 @enduml

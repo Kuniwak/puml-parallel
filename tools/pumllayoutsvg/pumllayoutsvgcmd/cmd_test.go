@@ -59,7 +59,7 @@ func TestNewMainFuncRefuses(t *testing.T) {
 		stdin string
 		want  string
 	}{
-		"no JSON":           {stdin: "@startuml\n@enduml\n", want: "JSON"},
+		"no JSON":           {stdin: "@startuml\n' CSDF-POST-MODE predicate\n@enduml\n", want: "JSON"},
 		"another kind":      {stdin: `{"kind": "csdf-syntax-tree", "version": 1}`, want: `"puml-layout"`},
 		"a version gone":    {stdin: `{"kind": "puml-layout", "version": 1}`, want: "version 1"},
 		"a version to come": {stdin: `{"kind": "puml-layout", "version": 3}`, want: "version 3"},

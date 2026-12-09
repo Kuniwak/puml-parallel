@@ -21,6 +21,7 @@ s0 --> s1 : insert?coin ; $count >= 0 ; $result' is done
 note as channels
   channel insert : coin
 end note
+' CSDF-POST-MODE predicate
 @enduml
 `
 
@@ -35,6 +36,7 @@ s0 --> s0 : put?x ; @notin(m, x) ∧ @ne(x, k) ; @update(m', m, x, 1) ∧ @eq(k'
 note as channels
   channel put : x
 end note
+' CSDF-POST-MODE predicate
 @enduml
 `
 
@@ -44,6 +46,7 @@ state "Idle" as s0
 s0 : a ; a
 [*] --> s0 : $a' == 0
 s0 --> [*]
+' CSDF-POST-MODE predicate
 @enduml
 `
 

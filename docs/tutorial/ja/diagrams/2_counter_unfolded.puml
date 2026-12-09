@@ -13,4 +13,5 @@ s2 --> s3 : カウント
 ' CSDF-IGNORE-BEGIN
 note right of s3 : これが延々と続く
 ' CSDF-IGNORE-END
+' CSDF-POST-MODE predicate
 @enduml

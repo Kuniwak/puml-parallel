@@ -687,7 +687,7 @@ is the list of elements. Each element has a `kind`:
 | `inputs`     | `representation`, `body_col`, `channel`, `function`, `positions` | A CSDF-INPUTS line: the input function `function` of the received fields at `positions`, from 1, of the edges on `channel`. |
 | `unchanged`  | `representation`, `body_col`, `text`     | A CSDF-HINT-UNCHANGED line: its body as written (docs/NEXT_STATE_FUNCTIONS.md). |
 | `copies`     | `representation`, `body_col`, `text`     | A CSDF-HINT-COPIES line: its body as written (docs/NEXT_STATE_FUNCTIONS.md). |
-| `post_mode`  | `representation`, `body_col`, `mode`     | A CSDF-POST-MODE line: the post mode a tool recorded (docs/NEXT_STATE_FUNCTIONS.md). |
+| `post_mode`  | `representation`, `body_col`, `mode`     | A CSDF-POST-MODE line: the post mode the diagram is in, written by hand or by a tool, which writes it as the line before `@enduml` (docs/DIRECTIVES.md, docs/NEXT_STATE_FUNCTIONS.md). |
 | `language`   | `representation`, `body_col`, `name`, `version` | A CSDF-LANGUAGE line: the language and the marker version the diagram records (docs/NO_BUILTIN_SYNTAX.md). |
 | `lint_disable` | `rule`, `reason`                       | A CSDF-LINT-DISABLE line: the csdflint rule it disables on the edge after its run of such lines and its reason, each `""` when not written (docs/NO_BUILTIN_SYNTAX.md, Lint suppression). |
 | `state`      | `id`, `label`, `stereotype`, `body`      | `state "label" as id`, with `<<stereotype>>` if written, and `body`, the elements of its `{ … }` block, if it has one. |

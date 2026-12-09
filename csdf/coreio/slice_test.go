@@ -33,6 +33,7 @@ note as channels
   channel y
   channel z
 end note
+' CSDF-POST-MODE predicate
 @enduml
 `
 	cases := map[string]struct {
@@ -59,6 +60,7 @@ state "a_cut …" as a_cut_cut_cut
 [*] --> a_cut_cut_cut : $m' = 0
 a_cut_cut --> b : x
 ' CSDF-IGNORE-END
+' CSDF-POST-MODE predicate
 @enduml
 `},
 		"the initial state inside: the start edge as it is": {[]string{"a_cut"}, 0, `@startuml
@@ -69,6 +71,7 @@ a_cut : m ; N
 state "A …" as a_cut_cut
 a_cut --> a_cut_cut : w
 ' CSDF-IGNORE-END
+' CSDF-POST-MODE predicate
 @enduml
 `},
 		"nothing cut: no region": {[]string{"a"}, 9, chainSorted},
@@ -120,5 +123,6 @@ note as channels
   channel y
   channel z
 end note
+' CSDF-POST-MODE predicate
 @enduml
 `

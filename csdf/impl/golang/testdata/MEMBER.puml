@@ -17,4 +17,5 @@ note as memberChannels
   channel SUSPEND : Reason
   channel WHY : Reason
 end note
+' CSDF-POST-MODE predicate
 @enduml

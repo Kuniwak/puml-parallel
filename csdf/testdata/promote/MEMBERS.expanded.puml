@@ -23,4 +23,5 @@ note as channels
   channel RESUME : MemberId
   channel SUSPEND : MemberId.SuspendReason
 end note
+' CSDF-POST-MODE predicate
 @enduml

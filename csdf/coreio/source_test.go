@@ -29,6 +29,7 @@ state "none" as memNone
 state "active" as memActive
 [*] --> memNone
 memNone --> memActive : OPEN
+' CSDF-POST-MODE predicate
 @enduml
 `
 
@@ -37,6 +38,7 @@ state "a" as a
 state "b" as b
 [*] --> a
 a --> b : GO
+' CSDF-POST-MODE predicate
 @enduml
 `
 

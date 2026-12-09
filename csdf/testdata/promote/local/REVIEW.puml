@@ -19,4 +19,5 @@ revDone --> revIdle : REVIEW_ARCHIVE
 note as reviewChannels
   channel REVIEW_BEGIN : MemberId
 end note
+' CSDF-POST-MODE predicate
 @enduml

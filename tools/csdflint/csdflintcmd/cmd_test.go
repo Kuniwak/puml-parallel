@@ -117,7 +117,7 @@ func TestNewMainFuncNamesStandardInputAsDash(t *testing.T) {
 	// Setup
 	cmdFunc := tools.NewCommandFunc(csdflintcmd.NewParseOptionsFunc(), csdflintcmd.NewMainFunc())
 	spy := cli.SpyProcInout()
-	spy.Stdin = strings.NewReader("@startuml\nstate \"s0\" as s0\n[*] --> s0\ns0 --> s0 : a\n@enduml\n")
+	spy.Stdin = strings.NewReader("@startuml\nstate \"s0\" as s0\n[*] --> s0\ns0 --> s0 : a\n' CSDF-POST-MODE predicate\n@enduml\n")
 
 	// Execute
 	exitStatus := cmdFunc(nil, spy.New(t.Context()))
@@ -375,7 +375,7 @@ func TestNewMainFuncWritesThePostAndItsAnyValueAsTheDiagramSpellsThem(t *testing
 				"s0 : m ; Nat",
 				"[*] --> s0 : csdfbuiltin.Eq($n', csdfbuiltin.Int(0)) ∧ csdfbuiltin.Eq($m', csdfbuiltin.Int(0))",
 				testCase.Edge,
-				"@enduml",
+				"' CSDF-POST-MODE predicate\n@enduml",
 				"",
 			}, "\n"))
 
@@ -465,4 +465,54 @@ func TestNewMainFuncLintsEveryRepresentationOfADiagram(t *testing.T) {
 // command is the command under test.
 func command() cli.CommandFunc {
 	return tools.NewCommandFunc(csdflintcmd.NewParseOptionsFunc(), csdflintcmd.NewMainFunc())
+}
+
+// -post-mode gives the post mode of a diagram recording none, and one
+// recording another is refused with 2, naming both
+// (docs/DIRECTIVES.md).
+func TestNewMainFuncReadsThePostModeTheOptionGives(t *testing.T) {
+	const unrecorded = "@startuml\nstate \"s0\" as s0\ns0 : n ; Nat\n[*] --> s0 : $n' == 0\n@enduml\n"
+	cases := map[string]struct {
+		args       []string
+		stdin      string
+		wantStatus int
+		wantOut    string
+		wantErr    string
+	}{
+		"a predicate diagram recording none, read as predicates by the option (representative value)": {
+			args: []string{"-post-mode", "predicate"}, stdin: unrecorded, wantOut: "file\tstart_line\tend_line\trule\tseverity\tmessage\n",
+		},
+		"a predicate diagram recording none, read as next-state functions by default (boundary value)": {
+			stdin: unrecorded, wantStatus: 1, wantOut: "a next-state function of the start reads nothing",
+		},
+		"a diagram recording another mode, refused (boundary value)": {
+			args: []string{"-post-mode", "next-state-func"}, stdin: strings.Replace(unrecorded, "@enduml", "' CSDF-POST-MODE predicate\n@enduml", 1),
+			wantStatus: 2, wantErr: "the diagram gives ' CSDF-POST-MODE predicate, but -post-mode gives next-state-func",
+		},
+		"a mode the option does not know, refused (boundary value)": {
+			args: []string{"-post-mode", "guess"}, stdin: unrecorded, wantStatus: 1, wantErr: `the post mode "guess" is neither predicate nor next-state-func`,
+		},
+	}
+	for name, c := range cases {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			cmdFunc := tools.NewCommandFunc(csdflintcmd.NewParseOptionsFunc(), csdflintcmd.NewMainFunc())
+			spy := cli.SpyProcInout()
+			spy.Stdin = strings.NewReader(c.stdin)
+
+			// Execute
+			exitStatus := cmdFunc(c.args, spy.New(t.Context()))
+
+			// Assert
+			if exitStatus != c.wantStatus {
+				t.Errorf("want %d, got %d: %s", c.wantStatus, exitStatus, spy.Stderr.String())
+			}
+			if !strings.Contains(spy.Stdout.String(), c.wantOut) {
+				t.Errorf("want %q in the output, got %q", c.wantOut, spy.Stdout.String())
+			}
+			if !strings.Contains(spy.Stderr.String(), c.wantErr) {
+				t.Errorf("want %q in the error, got %q", c.wantErr, spy.Stderr.String())
+			}
+		})
+	}
 }

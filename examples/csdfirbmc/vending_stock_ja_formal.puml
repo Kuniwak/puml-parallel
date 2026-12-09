@@ -51,4 +51,5 @@ note as channels
   channel drop : Product
   channel returnChange : Amount
 end note
+' CSDF-POST-MODE predicate
 @enduml

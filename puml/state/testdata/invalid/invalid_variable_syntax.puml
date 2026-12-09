@@ -2,4 +2,5 @@
 state "Test" as t1
 t1 var1
 [*] --> t1
+' CSDF-POST-MODE predicate
 @enduml

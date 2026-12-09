@@ -22,10 +22,10 @@ func TestMessagesNeedNoQuoting(t *testing.T) {
 			"[*] --> s0",
 			`s0 --> s0 : a ; n = 0 ; n' = n + 1`,
 			"s0 --> s0 : tau",
-			"@enduml",
+			"' CSDF-POST-MODE predicate\n@enduml",
 			"",
 		}, "\n"),
-		"a source that does not parse": "@startuml\nbogus\n@enduml\n",
+		"a source that does not parse": "@startuml\nbogus\n' CSDF-POST-MODE predicate\n@enduml\n",
 	}
 
 	for name, source := range sources {

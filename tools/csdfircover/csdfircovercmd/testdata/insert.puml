@@ -6,4 +6,5 @@ a --> b : insert?coin
 note as channels
   channel insert : Coin
 end note
+' CSDF-POST-MODE predicate
 @enduml

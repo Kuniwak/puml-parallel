@@ -9,6 +9,7 @@ s1 --> s2 : tau
 s1 --> s3 : tau
 s2 --> s0 : coffee
 s3 --> s0 : tea
+' CSDF-POST-MODE predicate
 ' CSDF-IGNORE-BEGIN
 note as definitions
   CUST = coin -> (tea -> CUST |~| coffee -> CUST)

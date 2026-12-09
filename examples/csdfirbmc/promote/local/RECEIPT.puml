@@ -22,4 +22,5 @@ note as receiptChannels
   channel LOG : Quantity
   channel RECEIVE : Quantity
 end note
+' CSDF-POST-MODE predicate
 @enduml
