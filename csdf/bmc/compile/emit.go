@@ -123,7 +123,7 @@ func modelSource(modulePath string, code transitionsCode) ([]byte, error) {
 	for _, p := range []string{emittedPackage, modelPackage, valuePackage} {
 		fmt.Fprintf(&b, "\t\"%s%s\"\n", modulePath, p)
 	}
-	b.WriteString(")\n\n// New is the model of the diagram.\nfunc New() model.Model { return emitted.New(diagram(), checks.Module(), identity) }\n\n")
+	b.WriteString(")\n\n// New is the model of the diagram, or why emitted.New refuses it.\nfunc New() (model.Model, error) { return emitted.New(diagram(), checks.Module(), identity) }\n\n")
 	b.Write(code.source)
 	src, err := format.Source([]byte(b.String()))
 	if err != nil {
@@ -171,6 +171,7 @@ package main
 
 import (
 	"context"
+	"fmt"
 	"os"
 
 	"` + modelImport + `"
@@ -179,6 +180,11 @@ import (
 )
 
 func main() {
-	os.Exit(godriver.Main(context.Background(), os.Args[1:], os.Stdout, os.Stderr, csdfmodel.New()))
+	m, err := csdfmodel.New()
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(2)
+	}
+	os.Exit(godriver.Main(context.Background(), os.Args[1:], os.Stdout, os.Stderr, m))
 }
 `

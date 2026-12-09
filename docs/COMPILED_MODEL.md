@@ -406,8 +406,8 @@ evaluated just in time takes an oracle, the function its guards and posts
 are asked through:
 
 ```go
-func New() model.Model                  // csdfmodel, ahead of time
-func New(ask oracle.Oracle) model.Model // csdfmodel, just in time
+func New() (model.Model, error)                  // csdfmodel, ahead of time
+func New(ask oracle.Oracle) (model.Model, error) // csdfmodel, just in time
 
 package oracle // csdf/bmc/oracle, importing nothing of this repository
 type Oracle func(ctx context.Context, prompt string, schema json.RawMessage) (json.RawMessage, error)

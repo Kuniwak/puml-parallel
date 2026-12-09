@@ -53,9 +53,9 @@ func TestEmitWritesTheTransitionsAsCodeAndHoldsNoIR(t *testing.T) {
 		t.Error("the files hold diagram.json, want no IR")
 	}
 	for file, want := range map[string]string{
-		ModelFile:                            "func New() model.Model { return emitted.New(diagram(), checks.Module(), identity) }",
+		ModelFile:                            "func New() (model.Model, error) { return emitted.New(diagram(), checks.Module(), identity) }",
 		IdentityFile:                         "package csdfmodel",
-		"main.go":                            "csdfmodel.New()",
+		"main.go":                            "m, err := csdfmodel.New()",
 		"csdfmodel/checks/" + ChecksDataFile: "package checks",
 	} {
 		if !strings.Contains(string(files[file]), want) {

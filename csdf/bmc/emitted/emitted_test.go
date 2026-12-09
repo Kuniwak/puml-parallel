@@ -16,6 +16,17 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
 )
 
+// newModel is emitted.New of d, mod and the identity "id", which t
+// fails of an error.
+func newModel(t *testing.T, d emitted.Diagram, mod checks.Module) model.Model {
+	t.Helper()
+	m, err := emitted.New(d, mod, "id")
+	if err != nil {
+		t.Fatal(err)
+	}
+	return m
+}
+
 // count is the type of the counter: 0 and 1, and 2 beyond the sample.
 var count = []model.Typed{{Name: "n", Type: "Count"}}
 
@@ -80,7 +91,7 @@ var eq = cmp.Comparer(value.Equal)
 
 func newCounter(t *testing.T) model.Model {
 	t.Helper()
-	return emitted.New(counter(), module(), "id")
+	return newModel(t, counter(), module())
 }
 
 func TestInitialAreTheStartsOfTheStartPostWithTheGhostsInitial(t *testing.T) {
@@ -258,7 +269,7 @@ func TestValuesAreUnboundedOfAnOnDemandRecord(t *testing.T) {
 	// Setup
 	mod := module()
 	mod.Types["Big"] = checks.OnDemandRecord(checks.Field{Name: "n", Domain: checks.Listed(value.Int(0))})
-	m := emitted.New(counter(), mod, "id")
+	m := newModel(t, counter(), mod)
 
 	// Execute
 	_, err := m.Values(t.Context(), "Big")
@@ -286,15 +297,16 @@ func allowed() emitted.Diagram {
 
 // leftToEnv is the model of allowed whose function Allowed($_0) the
 // checks module leaves to --env.
-func leftToEnv() model.Model {
+func leftToEnv(t *testing.T) model.Model {
+	t.Helper()
 	mod := module()
 	mod.Environment = map[string]checks.Given{"Allowed($_0)": checks.Leave()}
-	return emitted.New(allowed(), mod, "id")
+	return newModel(t, allowed(), mod)
 }
 
 func TestAFunctionLeftToEnvRefusesTheModelBeforeItIsGiven(t *testing.T) {
 	// Setup
-	open := leftToEnv()
+	open := leftToEnv(t)
 
 	// Execute
 	_, err := open.Initial(t.Context())
@@ -313,7 +325,7 @@ func TestAFunctionLeftToEnvIsDecidedByTheEnvironmentGiven(t *testing.T) {
 	}{"allowed": {true, 1}, "denied": {false, 0}} {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			m, err := model.Prepare(leftToEnv(), map[string]bool{"Allowed($_0)": c.allowed})
+			m, err := model.Prepare(leftToEnv(t), map[string]bool{"Allowed($_0)": c.allowed})
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -334,7 +346,7 @@ func TestAFunctionLeftToEnvIsDecidedByTheEnvironmentGiven(t *testing.T) {
 
 func TestAFunctionLeftToEnvIsNeeded(t *testing.T) {
 	// Setup
-	open := leftToEnv()
+	open := leftToEnv(t)
 
 	// Execute
 	got := open.Needs()
@@ -345,22 +357,18 @@ func TestAFunctionLeftToEnvIsNeeded(t *testing.T) {
 	}
 }
 
-func TestASentFieldNamingNoVariableOfItsSourceRefusesEveryPart(t *testing.T) {
+func TestNewRefusesASentFieldNamingNoVariableOfItsSource(t *testing.T) {
 	// Setup
 	d := counter()
 	d.Edges[1].Fields = []model.Field{{Name: "x", Send: true}}
-	m, err := model.Prepare(emitted.New(d, module(), "id"), nil)
-	if err != nil {
-		t.Fatal(err)
-	}
 
 	// Execute
-	_, err = m.Initial(t.Context())
+	_, err := emitted.New(d, module(), "id")
 
 	// Verify
-	want := "emitted.New: the edge 1, counting --> counted, sends x, which is no variable of counting"
-	if err == nil || err.Error() != want {
-		t.Errorf("Initial error = %v, want %q", err, want)
+	var sent *emitted.SentFieldError
+	if !errors.As(err, &sent) || *sent != (emitted.SentFieldError{Edge: 1, Src: "counting", Dst: "counted", Field: "x"}) {
+		t.Errorf("New error = %v, want the SentFieldError of x on the edge 1", err)
 	}
 }
 
@@ -369,7 +377,7 @@ func TestASentFieldIsTheVariableOfItsNameInTheSource(t *testing.T) {
 	d := counter()
 	d.Edges[1].Fields = []model.Field{{Name: "n", Send: true}}
 	d.Edges[1].Label.Fields = d.Edges[1].Fields
-	m := emitted.New(d, module(), "id")
+	m := newModel(t, d, module())
 
 	// Execute
 	got, err := m.LabelledTransitions(t.Context(), state("counting", 1, 0), model.Own(m))
@@ -384,7 +392,7 @@ func TestASentFieldIsTheVariableOfItsNameInTheSource(t *testing.T) {
 }
 func TestAnEmittedModelCountsNothing(t *testing.T) {
 	// Setup
-	m := emitted.New(counter(), module(), "id")
+	m := newModel(t, counter(), module())
 
 	// Execute
 	got, counted := m.Counting()
@@ -406,7 +414,7 @@ func TestTheBoundedModelCheckerRefusesWhatAnEmittedModelDoesNotGive(t *testing.T
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			m := emitted.New(counter(), module(), "id")
+			m := newModel(t, counter(), module())
 
 			// Execute
 			_, err := bmc.Run(t.Context(), m, tc.options)
