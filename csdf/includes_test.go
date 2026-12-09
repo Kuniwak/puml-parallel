@@ -2,6 +2,7 @@ package csdf
 
 import (
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -18,7 +19,7 @@ func TestIncludes(t *testing.T) {
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			// Setup
-			tree, err := Parse("", c.source)
+			tree, err := Parse("", strings.NewReader(c.source))
 			if err != nil {
 				t.Fatalf("Parse() error = %v", err)
 			}
@@ -50,7 +51,7 @@ func TestStartLine(t *testing.T) {
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			// Setup
-			tree, err := Parse("", c.source)
+			tree, err := Parse("", strings.NewReader(c.source))
 			if err != nil {
 				t.Fatalf("Parse() error = %v", err)
 			}

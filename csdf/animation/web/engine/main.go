@@ -11,6 +11,7 @@
 package main
 
 import (
+	"strings"
 	"syscall/js"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/proto/protoserver"
@@ -27,7 +28,7 @@ func main() {
 		if len(args) != 1 {
 			return `{"ok":false,"error":"handle takes one request"}`
 		}
-		return string(protoserver.HandleJSON(service, []byte(args[0].String())))
+		return string(protoserver.HandleJSON(service, strings.NewReader(args[0].String())))
 	})
 	engine := js.Global().Get("Object").New()
 	engine.Set("handle", handle)

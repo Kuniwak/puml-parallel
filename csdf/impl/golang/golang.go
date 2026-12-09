@@ -85,17 +85,25 @@ func Generate(d *core.Diagram, opts Options) ([]byte, error) {
 }
 
 // site is the edge a clause is on: its index among the edges of the
-// diagram, -1 for the start edge, its line, and its event and source. An
-// edge a promotion made has no line, 0, so it is said by its event.
+// diagram, -1 for the start edge, where it was drawn (core.Where), and its
+// event, channel and source. An edge drawn nowhere, where "", is said by
+// its event.
 type site struct {
-	edge, line          int
+	edge                int
+	where               string
 	event, channel, src string
+}
+
+// siteAt is the site of the edge-th edge, drawn at drawn, of event, channel
+// and src.
+func siteAt(edge int, drawn []core.Position, event, channel, src string) site {
+	return site{edge: edge, where: core.Where(drawn), event: event, channel: channel, src: src}
 }
 
 func (s site) String() string {
 	switch {
-	case s.line > 0:
-		return fmt.Sprintf("line %d", s.line)
+	case s.where != "":
+		return s.where
 	case s.edge < 0:
 		return "the start edge"
 	}
@@ -103,12 +111,12 @@ func (s site) String() string {
 }
 
 // tag is what the stubs of the atoms of the edge are named after: its
-// line, or else its channel.
+// channel, Start for the start edge, which has none. It does not hang on
+// where the edge was drawn, so a stub keeps its name as the diagram is
+// edited, and a promoted diagram's edges are named as any others; stubs
+// tagged alike are told apart by a number (stubs.of).
 func (s site) tag() string {
-	switch {
-	case s.line > 0:
-		return fmt.Sprintf("L%d", s.line)
-	case s.edge < 0:
+	if s.edge < 0 {
 		return "Start"
 	}
 	return exportedName(s.channel)
@@ -331,7 +339,7 @@ type state%[1]s struct {
 }
 
 func (g *process) run(b *strings.Builder) error {
-	start := site{edge: -1, line: g.d.InitLine}
+	start := siteAt(-1, g.d.InitDrawn, "", "", "")
 	sc := g.newScope(start, "", nil)
 	conds, effects := splitPost(g.d.InitPost)
 	if len(conds.Conjuncts) > 0 {
@@ -352,7 +360,7 @@ func (g *process) run(b *strings.Builder) error {
 			if e.Src != st {
 				continue
 			}
-			at := site{edge: i, line: e.Line, event: e.Event.Label(), channel: e.Event.Channel, src: e.Src}
+			at := siteAt(i, e.Drawn, e.Event.Label(), e.Event.Channel, e.Src)
 			offer, step, err := g.edge(at, e)
 			if err != nil {
 				return lineError{at: at, err: err}

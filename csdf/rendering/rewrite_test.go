@@ -4,8 +4,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/gomarkers"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/gomarkers"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/rendering"
 	"github.com/Kuniwak/puml-parallel/v14/internal/step2test"
 )

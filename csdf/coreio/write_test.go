@@ -289,7 +289,7 @@ func TestReadOfWriteIsTheDiagram(t *testing.T) {
 			text := c.want
 
 			// Execute
-			got, err := step2test.Read(text)
+			got, err := step2test.Read("test.puml", strings.NewReader(text))
 
 			// Assert
 			if err != nil {
@@ -430,7 +430,7 @@ func TestReadOfWriteKeepsWhatPlantUMLWouldReadAsMarkup(t *testing.T) {
 			if err != nil {
 				t.Fatalf("Write: %v", err)
 			}
-			back, err := step2test.Read(text)
+			back, err := step2test.Read("test.puml", strings.NewReader(text))
 
 			// Assert
 			if err != nil {
@@ -460,7 +460,7 @@ func TestReadOfWriteKeepsAnInputFunction(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	got, err := step2test.Read(text)
+	got, err := step2test.Read("test.puml", strings.NewReader(text))
 
 	// Assert
 	if err != nil {
@@ -517,7 +517,7 @@ func TestWriteRecordsTheLanguage(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	got, err := step2test.Read(text)
+	got, err := step2test.Read("test.puml", strings.NewReader(text))
 
 	// Assert
 	if err != nil {
@@ -533,11 +533,11 @@ func TestWriteRecordsTheLanguage(t *testing.T) {
 
 func TestReadRefusesAnInputFunctionInACSDFRecordingNoPostMode(t *testing.T) {
 	// Execute
-	tree, err := csdf.ParseStep2("", "@startuml\nstate \"A\" as a\na : n ; N\n[*] --> a\na --> a : c?x ; @inputs(Jobs | n | x)\nnote as channels\n  channel c : X\nend note\n@enduml\n")
+	tree, err := csdf.ParseStep2("test.puml", strings.NewReader("@startuml\nstate \"A\" as a\na : n ; N\n[*] --> a\na --> a : c?x ; @inputs(Jobs | n | x)\nnote as channels\n  channel c : X\nend note\n@enduml\n"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, err = coreio.LowerAccepting(tree, coreio.NoLift, core.AllPostModes)
+	_, err = coreio.LowerAccepting("test.puml", tree, coreio.NoLift, core.AllPostModes)
 
 	// Assert
 	if err == nil || !strings.Contains(err.Error(), "@inputs is written by the tools") {
@@ -561,7 +561,7 @@ func TestWriteWritesAFamilyOfNoBlockInTheStartState(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	got, err := step2test.Read(text)
+	got, err := step2test.Read("test.puml", strings.NewReader(text))
 
 	// Assert
 	if err != nil {

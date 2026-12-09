@@ -1,0 +1,196 @@
+{"language": "lean", "protocol": 3, "provides": ["proof", "rendering"], "markers": "2", "reads": ["1", "2"], "supports": ["lift"]}
+{"lifted": {"eq": [{"arg": 0}, {"arg": 1}]}, "conjuncts": [{"text": ["csdf_eq ", " ", ""], "holes": [0, 1], "primed": [true, false]}]}
+{"lifted": {"ne": [{"arg": 0}, {"arg": 1}]}, "conjuncts": [{"text": ["csdf_ne ", " ", ""], "holes": [0, 1], "primed": [false, false]}]}
+{"lifted": {"in": [{"arg": 0}, {"arg": 1}]}, "conjuncts": [{"text": ["csdf_in ", " ", ""], "holes": [0, 1], "primed": [false, false]}]}
+{"lifted": {"notin": [{"arg": 0}, {"arg": 1}]}, "conjuncts": [{"text": ["csdf_notin ", " ", ""], "holes": [0, 1], "primed": [false, false]}]}
+{"lifted": {"eq": [{"arg": 0}, {"value": 0}]}, "conjuncts": [{"text": ["csdf_eq ", " (Val.ValInt 0)"], "holes": [0], "primed": [true]}]}
+{"lifted": {"eq": [{"arg": 0}, {"value": -1}]}, "conjuncts": [{"text": ["csdf_eq ", " (Val.ValInt (-1))"], "holes": [0], "primed": [true]}]}
+{"lifted": {"eq": [{"arg": 0}, {"value": 1.5}]}, "conjuncts": [{"text": ["csdf_eq ", " (Val.ValFloat false 3 (-1))"], "holes": [0], "primed": [true]}]}
+{"lifted": {"eq": [{"arg": 0}, {"value": "待機 \"a\""}]}, "conjuncts": [{"text": ["csdf_eq ", " (Val.ValString \"待機 \\\"a\\\"\")"], "holes": [0], "primed": [true]}]}
+{"lifted": {"eq": [{"arg": 0}, {"value": true}]}, "conjuncts": [{"text": ["csdf_eq ", " (Val.ValBool true)"], "holes": [0], "primed": [true]}]}
+{"lifted": {"eq": [{"arg": 0}, {"term": {"text": ["F(", ")"], "holes": [1], "primed": [true, false]}}]}, "conjuncts": [{"text": ["csdf_eq ", " (F(", "))"], "holes": [0, 1], "primed": [true, false]}]}
+{"lifted": {"at": [{"arg": 0}, "Busy"]}, "conjuncts": [{"text": ["csdf_at ", " [\"Busy\"]"], "holes": [0], "primed": [false]}]}
+{"lifted": {"at": [{"arg": 0}, "Busy", "Done"]}, "conjuncts": [{"text": ["csdf_at ", " [\"Busy\", \"Done\"]"], "holes": [0], "primed": [false]}]}
+{"lifted": {"at": [{"index": {"map": {"arg": 0}, "key": {"arg": 1}}}, "Busy"]}, "conjuncts": [{"text": ["csdf_at (csdf_index ", " ", ") [\"Busy\"]"], "holes": [0, 1], "primed": [false, false]}]}
+{"lifted": {"eq": [{"arg": 0}, {"field": {"of": {"index": {"map": {"arg": 1}, "key": {"arg": 2}}}, "name": "f"}}]}, "conjuncts": [{"text": ["csdf_eq ", " (csdf_field (csdf_index ", " ", ") \"f\")"], "holes": [0, 1, 2], "primed": [true, false, false]}]}
+{"lifted": {"eq": [{"arg": 0}, {"index": {"map": {"arg": 1}, "key": {"field": {"of": {"arg": 2}, "name": "k"}}}}]}, "conjuncts": [{"text": ["csdf_eq ", " (csdf_index ", " (csdf_field ", " \"k\"))"], "holes": [0, 1, 2], "primed": [true, false, false]}]}
+{"lifted": {"update": [{"arg": 0}, {"arg": 1}, {"arg": 2}, {"arg": 3}]}, "conjuncts": [{"text": ["csdf_update ", " ", " ", " ", ""], "holes": [0, 1, 2, 3], "primed": [true, false, false, false]}]}
+{"lifted": {"frame": [{"arg": 0}, {"arg": 1}]}, "conjuncts": [{"text": ["csdf_frame ", " ", " []"], "holes": [0, 1], "primed": [true, false]}]}
+{"lifted": {"frame": [{"arg": 0}, {"arg": 1}, {"arg": 2}, {"arg": 3}]}, "conjuncts": [{"text": ["csdf_frame ", " ", " [", ", ", "]"], "holes": [0, 1, 2, 3], "primed": [true, false, false, false]}]}
+{"lifted": {"empty": [{"arg": 0}]}, "conjuncts": [{"text": ["csdf_empty ", ""], "holes": [0], "primed": [true]}]}
+{"lifted": {"exists": {"type": "Job", "bound": 1, "body": {"in": [{"arg": 1}, {"arg": 0}]}}}, "conjuncts": [{"text": ["csdf_exists \"Job\" ", " (csdf_in ", " ", ")"], "holes": [1, 1, 0], "primed": [false, false]}]}
+{"lifted": {"exists": {"type": "Nat", "bound": 1, "body": {"atom": {"text": ["Gt(", ", ", ")"], "holes": [1, 0], "primed": [false, false]}}}}, "conjuncts": [{"text": ["csdf_exists \"Nat\" ", " (Gt(", ", ", "))"], "holes": [1, 1, 0], "primed": [false, false]}]}
+{"lifted": {"inputs": {"function": "Jobs", "in": [0], "fields": [1]}}, "conjuncts": [{"text": ["csdf_inputs \"Jobs\" [", "] [", "]"], "holes": [0, 1], "primed": [false, false]}]}
+{"lifted": {"promote_inputs": {"body": {"eq": [{"arg": 0}, {"arg": 1}]}, "map": {"arg": 2}, "key": {"arg": 3}}}, "conjuncts": [{"text": ["csdf_promote_inputs (csdf_eq ", " ", ") ", " ", ""], "holes": [0, 1, 2, 3], "primed": [true, false, false, false]}]}
+{"lifted": {"promote": {"body": {"eq": [{"arg": 0}, {"arg": 1}]}, "map": {"arg": 2}, "key": {"arg": 3}, "source": "a", "target": "b"}}, "conjuncts": [{"text": ["csdf_promote (csdf_eq ", " ", ") ", " ", " \"a\" \"b\""], "holes": [0, 1, 2, 3], "primed": [true, false, false, false]}]}
+{"lifted": {"create": {"body": {"eq": [{"arg": 0}, {"arg": 1}]}, "map": {"arg": 2}, "key": {"arg": 3}, "target": "b"}}, "conjuncts": [{"text": ["csdf_create (csdf_eq ", " ", ") ", " ", " \"b\""], "holes": [0, 1, 2, 3], "primed": [true, false, false, false]}]}
+{"lifted": {"remove": {"map": {"arg": 0}, "key": {"arg": 1}, "source": "a"}}, "conjuncts": [{"text": ["csdf_remove ", " ", " \"a\""], "holes": [0, 1], "primed": [false, false]}]}
+{"lifted": {"join": [{"eq": [{"arg": 0}, {"arg": 1}]}, {"empty": [{"arg": 2}]}]}, "conjuncts": [{"text": ["csdf_join (csdf_eq ", " ", ") (csdf_empty ", ")"], "holes": [0, 1, 2], "primed": [true, false, true]}]}
+{"lifted": {"hide": {"body": {"eq": [{"arg": 0}, {"arg": 1}]}, "field": 1}}, "conjuncts": [{"text": ["csdf_hide (csdf_eq ", " ", ") ", ""], "holes": [0, 1, 1], "primed": [true, false]}]}
+{"lifted": {"let": {"body": {"atom": {"text": ["Gt(", ", ", ")"], "holes": [0, 1], "primed": [false, false, false, false]}}, "bindings": [{"hole": 0, "primed": false, "term": {"index": {"map": {"arg": 2}, "key": {"arg": 3}}}}]}}, "conjuncts": [{"text": ["csdf_let (Gt(", ", ", ")) [(", ", (csdf_index ", " ", "))]"], "holes": [0, 1, 0, 2, 3], "primed": [false, false, false, false]}]}
+{"lifted": {"let": {"body": {"atom": {"text": ["Gt(", ", ", ")"], "holes": [0, 1], "primed": [false, true, false, true, false]}}, "bindings": [{"hole": 0, "primed": false, "term": {"field": {"of": {"index": {"map": {"arg": 2}, "key": {"arg": 4}}}, "name": "n"}}}, {"hole": 1, "primed": true, "term": {"field": {"of": {"index": {"map": {"arg": 3}, "key": {"arg": 4}}}, "name": "n"}}}]}}, "conjuncts": [{"text": ["csdf_let (Gt(", ", ", ")) [(", ", (csdf_field (csdf_index ", " ", ") \"n\")), (", ", (csdf_field (csdf_index ", " ", ") \"n\"))]"], "holes": [0, 1, 0, 2, 4, 1, 3, 4], "primed": [false, true, false, true, false]}]}
+{"lifted": {"any_value": {"var": 0, "type": "Nat"}}, "conjuncts": [{"text": ["csdf_any_value ", " \"Nat\""], "holes": [0], "primed": [true]}]}
+{"lifted": {"and": [{"eq": [{"arg": 0}, {"arg": 1}]}, {"atom": {"text": ["Gt(", ", 0)"], "holes": [1], "primed": [true, false, false]}}, {"at": [{"arg": 2}, "Busy"]}]}, "conjuncts": [{"text": ["csdf_eq ", " ", ""], "holes": [0, 1], "primed": [true, false, false]}, {"text": ["Gt(", ", 0)"], "holes": [1], "primed": [true, false, false]}, {"text": ["csdf_at ", " [\"Busy\"]"], "holes": [2], "primed": [true, false, false]}]}
+{"lifted": {"and": [{"eq": [{"arg": 0}, {"arg": 1}]}, {"and": [{"empty": [{"arg": 0}]}, {"atom": {"text": ["G(", ")"], "holes": [1], "primed": [true, false]}}]}]}, "conjuncts": [{"text": ["csdf_eq ", " ", ""], "holes": [0, 1], "primed": [true, false]}, {"text": ["csdf_empty ", ""], "holes": [0], "primed": [true, false]}, {"text": ["G(", ")"], "holes": [1], "primed": [true, false]}]}
+{"lifted": {"eq": [{"arg": 0}, {"value": 0}]}, "conjuncts": [{"text": ["csdf_eq ", " (Val.ValInt 0)"], "holes": [0], "primed": [false]}]}
+{"lifted": {"at": [{"value": 0}, "S"]}, "conjuncts": [{"text": ["csdf_at (Val.ValInt 0) [\"S\"]"], "holes": [], "primed": [false]}]}
+{"lifted": {"eq": [{"arg": 0}, {"value": -1}]}, "conjuncts": [{"text": ["csdf_eq ", " (Val.ValInt (-1))"], "holes": [0], "primed": [false]}]}
+{"lifted": {"at": [{"value": -1}, "S"]}, "conjuncts": [{"text": ["csdf_at (Val.ValInt (-1)) [\"S\"]"], "holes": [], "primed": [false]}]}
+{"lifted": {"eq": [{"arg": 0}, {"value": 7}]}, "conjuncts": [{"text": ["csdf_eq ", " (Val.ValInt 7)"], "holes": [0], "primed": [false]}]}
+{"lifted": {"at": [{"value": 7}, "S"]}, "conjuncts": [{"text": ["csdf_at (Val.ValInt 7) [\"S\"]"], "holes": [], "primed": [false]}]}
+{"lifted": {"eq": [{"arg": 0}, {"value": 1000000000000000000000000000000}]}, "conjuncts": [{"text": ["csdf_eq ", " (Val.ValInt 1000000000000000000000000000000)"], "holes": [0], "primed": [false]}]}
+{"lifted": {"at": [{"value": 1000000000000000000000000000000}, "S"]}, "conjuncts": [{"text": ["csdf_at (Val.ValInt 1000000000000000000000000000000) [\"S\"]"], "holes": [], "primed": [false]}]}
+{"lifted": {"eq": [{"arg": 0}, {"value": -1000000000000000000000000000000}]}, "conjuncts": [{"text": ["csdf_eq ", " (Val.ValInt (-1000000000000000000000000000000))"], "holes": [0], "primed": [false]}]}
+{"lifted": {"at": [{"value": -1000000000000000000000000000000}, "S"]}, "conjuncts": [{"text": ["csdf_at (Val.ValInt (-1000000000000000000000000000000)) [\"S\"]"], "holes": [], "primed": [false]}]}
+{"lifted": {"eq": [{"arg": 0}, {"value": 1.0}]}, "conjuncts": [{"text": ["csdf_eq ", " (Val.ValFloat false 1 0)"], "holes": [0], "primed": [false]}]}
+{"lifted": {"at": [{"value": 1.0}, "S"]}, "conjuncts": [{"text": ["csdf_at (Val.ValFloat false 1 0) [\"S\"]"], "holes": [], "primed": [false]}]}
+{"lifted": {"eq": [{"arg": 0}, {"value": 0.0}]}, "conjuncts": [{"text": ["csdf_eq ", " (Val.ValFloat false 0 0)"], "holes": [0], "primed": [false]}]}
+{"lifted": {"at": [{"value": 0.0}, "S"]}, "conjuncts": [{"text": ["csdf_at (Val.ValFloat false 0 0) [\"S\"]"], "holes": [], "primed": [false]}]}
+{"lifted": {"eq": [{"arg": 0}, {"value": 0.5}]}, "conjuncts": [{"text": ["csdf_eq ", " (Val.ValFloat false 1 (-1))"], "holes": [0], "primed": [false]}]}
+{"lifted": {"at": [{"value": 0.5}, "S"]}, "conjuncts": [{"text": ["csdf_at (Val.ValFloat false 1 (-1)) [\"S\"]"], "holes": [], "primed": [false]}]}
+{"lifted": {"eq": [{"arg": 0}, {"value": -0.25}]}, "conjuncts": [{"text": ["csdf_eq ", " (Val.ValFloat true 1 (-2))"], "holes": [0], "primed": [false]}]}
+{"lifted": {"at": [{"value": -0.25}, "S"]}, "conjuncts": [{"text": ["csdf_at (Val.ValFloat true 1 (-2)) [\"S\"]"], "holes": [], "primed": [false]}]}
+{"lifted": {"eq": [{"arg": 0}, {"value": 1e+16}]}, "conjuncts": [{"text": ["csdf_eq ", " (Val.ValFloat false 152587890625 16)"], "holes": [0], "primed": [false]}]}
+{"lifted": {"at": [{"value": 1e+16}, "S"]}, "conjuncts": [{"text": ["csdf_at (Val.ValFloat false 152587890625 16) [\"S\"]"], "holes": [], "primed": [false]}]}
+{"lifted": {"eq": [{"arg": 0}, {"value": 1e-05}]}, "conjuncts": [{"text": ["csdf_eq ", " (Val.ValFloat false 5902958103587057 (-69))"], "holes": [0], "primed": [false]}]}
+{"lifted": {"at": [{"value": 1e-05}, "S"]}, "conjuncts": [{"text": ["csdf_at (Val.ValFloat false 5902958103587057 (-69)) [\"S\"]"], "holes": [], "primed": [false]}]}
+{"lifted": {"eq": [{"arg": 0}, {"value": 123456.789}]}, "conjuncts": [{"text": ["csdf_eq ", " (Val.ValFloat false 8483885939586761 (-36))"], "holes": [0], "primed": [false]}]}
+{"lifted": {"at": [{"value": 123456.789}, "S"]}, "conjuncts": [{"text": ["csdf_at (Val.ValFloat false 8483885939586761 (-36)) [\"S\"]"], "holes": [], "primed": [false]}]}
+{"lifted": {"eq": [{"arg": 0}, {"value": 1.5e+300}]}, "conjuncts": [{"text": ["csdf_eq ", " (Val.ValFloat false 5043654821435445 945)"], "holes": [0], "primed": [false]}]}
+{"lifted": {"at": [{"value": 1.5e+300}, "S"]}, "conjuncts": [{"text": ["csdf_at (Val.ValFloat false 5043654821435445 945) [\"S\"]"], "holes": [], "primed": [false]}]}
+{"lifted": {"eq": [{"arg": 0}, {"value": 5e-324}]}, "conjuncts": [{"text": ["csdf_eq ", " (Val.ValFloat false 1 (-1074))"], "holes": [0], "primed": [false]}]}
+{"lifted": {"at": [{"value": 5e-324}, "S"]}, "conjuncts": [{"text": ["csdf_at (Val.ValFloat false 1 (-1074)) [\"S\"]"], "holes": [], "primed": [false]}]}
+{"lifted": {"eq": [{"arg": 0}, {"value": 2.2250738585072014e-308}]}, "conjuncts": [{"text": ["csdf_eq ", " (Val.ValFloat false 1 (-1022))"], "holes": [0], "primed": [false]}]}
+{"lifted": {"at": [{"value": 2.2250738585072014e-308}, "S"]}, "conjuncts": [{"text": ["csdf_at (Val.ValFloat false 1 (-1022)) [\"S\"]"], "holes": [], "primed": [false]}]}
+{"lifted": {"eq": [{"arg": 0}, {"value": 0.1}]}, "conjuncts": [{"text": ["csdf_eq ", " (Val.ValFloat false 3602879701896397 (-55))"], "holes": [0], "primed": [false]}]}
+{"lifted": {"at": [{"value": 0.1}, "S"]}, "conjuncts": [{"text": ["csdf_at (Val.ValFloat false 3602879701896397 (-55)) [\"S\"]"], "holes": [], "primed": [false]}]}
+{"lifted": {"eq": [{"arg": 0}, {"value": 0.3333333333333333}]}, "conjuncts": [{"text": ["csdf_eq ", " (Val.ValFloat false 6004799503160661 (-54))"], "holes": [0], "primed": [false]}]}
+{"lifted": {"at": [{"value": 0.3333333333333333}, "S"]}, "conjuncts": [{"text": ["csdf_at (Val.ValFloat false 6004799503160661 (-54)) [\"S\"]"], "holes": [], "primed": [false]}]}
+{"lifted": {"eq": [{"arg": 0}, {"value": 9007199254740992.0}]}, "conjuncts": [{"text": ["csdf_eq ", " (Val.ValFloat false 1 53)"], "holes": [0], "primed": [false]}]}
+{"lifted": {"at": [{"value": 9007199254740992.0}, "S"]}, "conjuncts": [{"text": ["csdf_at (Val.ValFloat false 1 53) [\"S\"]"], "holes": [], "primed": [false]}]}
+{"lifted": {"eq": [{"arg": 0}, {"value": "a"}]}, "conjuncts": [{"text": ["csdf_eq ", " (Val.ValString \"a\")"], "holes": [0], "primed": [false]}]}
+{"lifted": {"at": [{"value": "a"}, "S"]}, "conjuncts": [{"text": ["csdf_at (Val.ValString \"a\") [\"S\"]"], "holes": [], "primed": [false]}]}
+{"lifted": {"at": [{"arg": 0}, "a"]}, "conjuncts": [{"text": ["csdf_at ", " [\"a\"]"], "holes": [0], "primed": [false]}]}
+{"lifted": {"eq": [{"arg": 0}, {"value": ""}]}, "conjuncts": [{"text": ["csdf_eq ", " (Val.ValString \"\")"], "holes": [0], "primed": [false]}]}
+{"lifted": {"at": [{"value": ""}, "S"]}, "conjuncts": [{"text": ["csdf_at (Val.ValString \"\") [\"S\"]"], "holes": [], "primed": [false]}]}
+{"lifted": {"at": [{"arg": 0}, ""]}, "conjuncts": [{"text": ["csdf_at ", " [\"\"]"], "holes": [0], "primed": [false]}]}
+{"lifted": {"eq": [{"arg": 0}, {"value": "it's"}]}, "conjuncts": [{"text": ["csdf_eq ", " (Val.ValString \"it's\")"], "holes": [0], "primed": [false]}]}
+{"lifted": {"at": [{"value": "it's"}, "S"]}, "conjuncts": [{"text": ["csdf_at (Val.ValString \"it's\") [\"S\"]"], "holes": [], "primed": [false]}]}
+{"lifted": {"at": [{"arg": 0}, "it's"]}, "conjuncts": [{"text": ["csdf_at ", " [\"it's\"]"], "holes": [0], "primed": [false]}]}
+{"lifted": {"eq": [{"arg": 0}, {"value": "say \"hi\""}]}, "conjuncts": [{"text": ["csdf_eq ", " (Val.ValString \"say \\\"hi\\\"\")"], "holes": [0], "primed": [false]}]}
+{"lifted": {"at": [{"value": "say \"hi\""}, "S"]}, "conjuncts": [{"text": ["csdf_at (Val.ValString \"say \\\"hi\\\"\") [\"S\"]"], "holes": [], "primed": [false]}]}
+{"lifted": {"at": [{"arg": 0}, "say \"hi\""]}, "conjuncts": [{"text": ["csdf_at ", " [\"say \\\"hi\\\"\"]"], "holes": [0], "primed": [false]}]}
+{"lifted": {"eq": [{"arg": 0}, {"value": "back\\slash"}]}, "conjuncts": [{"text": ["csdf_eq ", " (Val.ValString \"back\\\\slash\")"], "holes": [0], "primed": [false]}]}
+{"lifted": {"at": [{"value": "back\\slash"}, "S"]}, "conjuncts": [{"text": ["csdf_at (Val.ValString \"back\\\\slash\") [\"S\"]"], "holes": [], "primed": [false]}]}
+{"lifted": {"at": [{"arg": 0}, "back\\slash"]}, "conjuncts": [{"text": ["csdf_at ", " [\"back\\\\slash\"]"], "holes": [0], "primed": [false]}]}
+{"lifted": {"eq": [{"arg": 0}, {"value": "tab\tnew\nline"}]}, "conjuncts": [{"text": ["csdf_eq ", " (Val.ValString \"tab\\x09new\\x0aline\")"], "holes": [0], "primed": [false]}]}
+{"lifted": {"at": [{"value": "tab\tnew\nline"}, "S"]}, "conjuncts": [{"text": ["csdf_at (Val.ValString \"tab\\x09new\\x0aline\") [\"S\"]"], "holes": [], "primed": [false]}]}
+{"lifted": {"at": [{"arg": 0}, "tab\tnew\nline"]}, "conjuncts": [{"text": ["csdf_at ", " [\"tab\\x09new\\x0aline\"]"], "holes": [0], "primed": [false]}]}
+{"lifted": {"eq": [{"arg": 0}, {"value": "\u0001"}]}, "conjuncts": [{"text": ["csdf_eq ", " (Val.ValString \"\\x01\")"], "holes": [0], "primed": [false]}]}
+{"lifted": {"at": [{"value": "\u0001"}, "S"]}, "conjuncts": [{"text": ["csdf_at (Val.ValString \"\\x01\") [\"S\"]"], "holes": [], "primed": [false]}]}
+{"lifted": {"at": [{"arg": 0}, "\u0001"]}, "conjuncts": [{"text": ["csdf_at ", " [\"\\x01\"]"], "holes": [0], "primed": [false]}]}
+{"lifted": {"eq": [{"arg": 0}, {"value": ""}]}, "conjuncts": [{"text": ["csdf_eq ", " (Val.ValString \"\\x7f\")"], "holes": [0], "primed": [false]}]}
+{"lifted": {"at": [{"value": ""}, "S"]}, "conjuncts": [{"text": ["csdf_at (Val.ValString \"\\x7f\") [\"S\"]"], "holes": [], "primed": [false]}]}
+{"lifted": {"at": [{"arg": 0}, ""]}, "conjuncts": [{"text": ["csdf_at ", " [\"\\x7f\"]"], "holes": [0], "primed": [false]}]}
+{"lifted": {"eq": [{"arg": 0}, {"value": "日本語"}]}, "conjuncts": [{"text": ["csdf_eq ", " (Val.ValString \"日本語\")"], "holes": [0], "primed": [false]}]}
+{"lifted": {"at": [{"value": "日本語"}, "S"]}, "conjuncts": [{"text": ["csdf_at (Val.ValString \"日本語\") [\"S\"]"], "holes": [], "primed": [false]}]}
+{"lifted": {"at": [{"arg": 0}, "日本語"]}, "conjuncts": [{"text": ["csdf_at ", " [\"日本語\"]"], "holes": [0], "primed": [false]}]}
+{"lifted": {"eq": [{"arg": 0}, {"value": " "}]}, "conjuncts": [{"text": ["csdf_eq ", " (Val.ValString \" \")"], "holes": [0], "primed": [false]}]}
+{"lifted": {"at": [{"value": " "}, "S"]}, "conjuncts": [{"text": ["csdf_at (Val.ValString \" \") [\"S\"]"], "holes": [], "primed": [false]}]}
+{"lifted": {"at": [{"arg": 0}, " "]}, "conjuncts": [{"text": ["csdf_at ", " [\" \"]"], "holes": [0], "primed": [false]}]}
+{"lifted": {"eq": [{"arg": 0}, {"value": true}]}, "conjuncts": [{"text": ["csdf_eq ", " (Val.ValBool true)"], "holes": [0], "primed": [false]}]}
+{"lifted": {"at": [{"value": true}, "S"]}, "conjuncts": [{"text": ["csdf_at (Val.ValBool true) [\"S\"]"], "holes": [], "primed": [false]}]}
+{"lifted": {"eq": [{"arg": 0}, {"value": false}]}, "conjuncts": [{"text": ["csdf_eq ", " (Val.ValBool false)"], "holes": [0], "primed": [false]}]}
+{"lifted": {"at": [{"value": false}, "S"]}, "conjuncts": [{"text": ["csdf_at (Val.ValBool false) [\"S\"]"], "holes": [], "primed": [false]}]}
+{"lifted": {"eq": [{"arg": 0}, {"value": {"tuple": [1, 2]}}]}, "conjuncts": [{"text": ["csdf_eq ", " (Val.ValArray [Val.ValInt 1, Val.ValInt 2])"], "holes": [0], "primed": [false]}]}
+{"lifted": {"eq": [{"arg": 0}, {"value": {"tuple": [1]}}]}, "conjuncts": [{"text": ["csdf_eq ", " (Val.ValArray [Val.ValInt 1])"], "holes": [0], "primed": [false]}]}
+{"lifted": {"eq": [{"arg": 0}, {"value": {"tuple": []}}]}, "conjuncts": [{"text": ["csdf_eq ", " (Val.ValArray [])"], "holes": [0], "primed": [false]}]}
+{"lifted": {"eq": [{"arg": 0}, {"value": {"map": [["a", 2]]}}]}, "conjuncts": [{"text": ["csdf_eq ", " (Val.ValDict [(\"a\", Val.ValInt 2)])"], "holes": [0], "primed": [false]}]}
+{"lifted": {"eq": [{"arg": 0}, {"value": {"map": [["a", {"tuple": [1.5]}], ["b", 1]]}}]}, "conjuncts": [{"text": ["csdf_eq ", " (Val.ValDict [(\"a\", Val.ValArray [Val.ValFloat false 3 (-1)]), (\"b\", Val.ValInt 1)])"], "holes": [0], "primed": [false]}]}
+{"lifted": {"eq": [{"arg": 0}, {"value": {"map": []}}]}, "conjuncts": [{"text": ["csdf_eq ", " (Val.ValDict [])"], "holes": [0], "primed": [false]}]}
+{"lifted": {"eq": [{"arg": 0}, {"value": {"map": [["x", 1]]}}]}, "conjuncts": [{"text": ["csdf_eq ", " (Val.ValDict [(\"x\", Val.ValInt 1)])"], "holes": [0], "primed": [false]}]}
+{"lifted": {"exists": {"type": "T\"", "bound": 0, "body": {"atom": {"text": ["x"], "holes": [], "primed": [false]}}}}, "conjuncts": [{"text": ["csdf_exists \"T\\\"\" ", " (x)"], "holes": [0], "primed": [false]}]}
+{"lifted": {"eq": [{"arg": 0}, {"term": {"text": ["f ", ""], "holes": [0], "primed": [false]}}]}, "conjuncts": [{"text": ["csdf_eq ", " (f ", ")"], "holes": [0, 0], "primed": [false]}]}
+{"lifted": null}
+{"lifted": null}
+{"lifted": {"and": [{"atom": {"text": ["x"], "holes": [], "primed": []}}, {"atom": {"text": ["y"], "holes": [], "primed": []}}]}, "conjuncts": [{"text": ["x"], "holes": [], "primed": []}, {"text": ["y"], "holes": [], "primed": []}]}
+{"lifted": null}
+{"lifted": {"empty": [{"arg": 0}]}, "conjuncts": [{"text": ["csdf_empty ", ""], "holes": [0], "primed": [1, null]}]}
+{"lifted": {"eq": [{"arg": 0}, {"value": 100.0}]}, "conjuncts": [{"text": ["csdf_eq ", " (Val.ValFloat false 25 2)"], "holes": [0], "primed": [false]}]}
+{"lifted": {"eq": [{"arg": 0}, {"value": 5e-324}]}, "conjuncts": [{"text": ["csdf_eq ", " (Val.ValFloat false 1 (-1074))"], "holes": [0], "primed": [false]}]}
+{"lifted": {"eq": [{"arg": 0}, {"value": "😀é/"}]}, "conjuncts": [{"text": ["csdf_eq ", " (Val.ValString \"😀é/\")"], "holes": [0], "primed": [false]}]}
+{"lifted": {"eq": [{"arg": 0}, {"value": 1}]}, "conjuncts": [{"text": ["csdf_eq ", " (Val.ValInt 1)"], "holes": [0], "primed": [false, true, false]}]}
+{"lifted": {"eq": [{"arg": 0}, {"term": {"text": ["Val.ValInt (-0)"], "holes": [], "primed": [false, true, false]}}]}, "conjuncts": [{"text": ["csdf_eq ", " (Val.ValInt (-0))"], "holes": [0], "primed": [false, true, false]}]}
+{"lifted": {"eq": [{"arg": 0}, {"value": -12}]}, "conjuncts": [{"text": ["csdf_eq ", " (Val.ValInt (-12))"], "holes": [0], "primed": [false, true, false]}]}
+{"error": "ValueError: invalid literal for int() with base 10: '²'"}
+{"error": "ValueError: invalid literal for int() with base 10: '²'"}
+{"lifted": {"eq": [{"arg": 0}, {"value": 1.5}]}, "conjuncts": [{"text": ["csdf_eq ", " (Val.ValFloat false 3 (-1))"], "holes": [0], "primed": [false, true, false]}]}
+{"error": "OverflowError: math range error"}
+{"lifted": {"eq": [{"arg": 0}, {"value": 0.0}]}, "conjuncts": [{"text": ["csdf_eq ", " (Val.ValFloat false 0 0)"], "holes": [0], "primed": [false, true, false]}]}
+{"lifted": {"eq": [{"arg": 0}, {"value": 0.0}]}, "conjuncts": [{"text": ["csdf_eq ", " (Val.ValFloat false 0 0)"], "holes": [0], "primed": [false, true, false]}]}
+{"lifted": {"eq": [{"arg": 0}, {"term": {"text": ["Val.ValFloat false 2 0"], "holes": [], "primed": [false, true, false]}}]}, "conjuncts": [{"text": ["csdf_eq ", " (Val.ValFloat false 2 0)"], "holes": [0], "primed": [false, true, false]}]}
+{"lifted": {"eq": [{"arg": 0}, {"term": {"text": ["Val.ValFloat true 0 0"], "holes": [], "primed": [false, true, false]}}]}, "conjuncts": [{"text": ["csdf_eq ", " (Val.ValFloat true 0 0)"], "holes": [0], "primed": [false, true, false]}]}
+{"lifted": {"eq": [{"arg": 0}, {"value": 0.0}]}, "conjuncts": [{"text": ["csdf_eq ", " (Val.ValFloat false 0 0)"], "holes": [0], "primed": [false, true, false]}]}
+{"lifted": {"eq": [{"arg": 0}, {"value": 9007199254740992.0}]}, "conjuncts": [{"text": ["csdf_eq ", " (Val.ValFloat false 1 53)"], "holes": [0], "primed": [false, true, false]}]}
+{"lifted": {"eq": [{"arg": 0}, {"value": 5e-324}]}, "conjuncts": [{"text": ["csdf_eq ", " (Val.ValFloat false 1 (-1074))"], "holes": [0], "primed": [false, true, false]}]}
+{"lifted": {"eq": [{"arg": 0}, {"value": 1e-323}]}, "conjuncts": [{"text": ["csdf_eq ", " (Val.ValFloat false 1 (-1073))"], "holes": [0], "primed": [false, true, false]}]}
+{"lifted": {"eq": [{"arg": 0}, {"value": 8.98846567431158e+307}]}, "conjuncts": [{"text": ["csdf_eq ", " (Val.ValFloat false 1 1023)"], "holes": [0], "primed": [false, true, false]}]}
+{"error": "OverflowError: math range error"}
+{"error": "OverflowError: int too large to convert to float"}
+{"lifted": {"eq": [{"arg": 0}, {"term": {"text": ["Val.ValDict [(\"b\", Val.ValInt 1), (\"a\", Val.ValInt 2)]"], "holes": [], "primed": [false, true, false]}}]}, "conjuncts": [{"text": ["csdf_eq ", " (Val.ValDict [(\"b\", Val.ValInt 1), (\"a\", Val.ValInt 2)])"], "holes": [0], "primed": [false, true, false]}]}
+{"lifted": {"eq": [{"arg": 0}, {"term": {"text": ["Val.ValDict [(\"a\", Val.ValInt 1), (\"a\", Val.ValInt 2)]"], "holes": [], "primed": [false, true, false]}}]}, "conjuncts": [{"text": ["csdf_eq ", " (Val.ValDict [(\"a\", Val.ValInt 1), (\"a\", Val.ValInt 2)])"], "holes": [0], "primed": [false, true, false]}]}
+{"lifted": {"eq": [{"arg": 0}, {"value": {"map": []}}]}, "conjuncts": [{"text": ["csdf_eq ", " (Val.ValDict [])"], "holes": [0], "primed": [false, true, false]}]}
+{"lifted": {"eq": [{"arg": 0}, {"value": {"tuple": [true, "\u0001"]}}]}, "conjuncts": [{"text": ["csdf_eq ", " (Val.ValArray [Val.ValBool true, Val.ValString \"\\x01\"])"], "holes": [0], "primed": [false, true, false]}]}
+{"error": "the atom 'csdf_eq $0 (Val.ValString \"a$1\")' holds a hole in a string"}
+{"error": "the atom 'csdf_eq $0 (Val.ValString \"open)' holds an unclosed string"}
+{"lifted": {"eq": [{"arg": 0}, {"term": {"text": ["f \\<and> x"], "holes": [], "primed": [false, true, false]}}]}, "conjuncts": [{"text": ["csdf_eq ", " (f \\<and> x)"], "holes": [0], "primed": [false, true, false]}]}
+{"error": "the atom 'csdf_at $0 []' applies csdf_at to arguments of another shape: want csdf_at TERM [STRING, ...]"}
+{"error": "the atom 'csdf_at $0 [\"A\",]' applies csdf_at to arguments of another shape: want csdf_at TERM [STRING, ...]"}
+{"error": "the atom 'csdf_at $0 [\"A\" \"B\"]' applies csdf_at to arguments of another shape: want csdf_at TERM [STRING, ...]"}
+{"error": "the atom 'csdf_at $0 (\"A\")' applies csdf_at to arguments of another shape: want csdf_at TERM [STRING, ...]"}
+{"error": "the atom 'csdf_at $0 [\"A\"]]' holds an unbalanced bracket"}
+{"error": "the atom 'csdf_at $0 [\"A\"' holds an unclosed bracket"}
+{"lifted": {"and": [{"empty": [{"arg": 0}]}, {"empty": [{"arg": 1}]}]}, "conjuncts": [{"text": ["csdf_empty ", ""], "holes": [0], "primed": [false, true, false]}, {"text": ["csdf_empty ", ""], "holes": [1], "primed": [false, true, false]}]}
+{"lifted": {"and": [{"empty": [{"arg": 0}]}, {"atom": {"text": ["", " > 0"], "holes": [1], "primed": [false, true, false]}}]}, "conjuncts": [{"text": ["csdf_empty ", ""], "holes": [0], "primed": [false, true, false]}, {"text": ["", " > 0"], "holes": [1], "primed": [false, true, false]}]}
+{"lifted": {"and": [{"atom": {"text": ["", " > 0"], "holes": [0], "primed": [false, true, false]}}, {"atom": {"text": ["", " < 3"], "holes": [1], "primed": [false, true, false]}}]}, "conjuncts": [{"text": ["", " > 0"], "holes": [0], "primed": [false, true, false]}, {"text": ["", " < 3"], "holes": [1], "primed": [false, true, false]}]}
+{"lifted": null}
+{"lifted": null}
+{"lifted": null}
+{"lifted": null}
+{"error": "the atom 'csdf_empty $0 ∧' holds a conjunction of an empty operand"}
+{"lifted": null}
+{"lifted": null}
+{"lifted": null}
+{"lifted": null}
+{"error": "the atom 'csdf_index $0 $1' applies csdf_index where a conjunct stands: want csdf_index TERM TERM, a TERM, where a TERM stands"}
+{"error": "the atom 'csdf_index $0 $1 ∧ csdf_empty $0' applies csdf_index where a conjunct stands: want csdf_index TERM TERM, a TERM, where a TERM stands"}
+{"error": "the atom 'csdf_nothing $0' applies csdf_nothing, which is no constant of the lean markers: the constants are csdf_any_value, csdf_at, csdf_create, csdf_empty, csdf_eq, csdf_exists, csdf_field, csdf_frame, csdf_hide, csdf_in, csdf_index, csdf_inputs, csdf_join, csdf_let, csdf_ne, csdf_notin, csdf_promote, csdf_promote_inputs, csdf_remove, csdf_update"}
+{"error": "the atom 'csdf_eq $0' applies csdf_eq to 1 arguments, but it takes 2: want csdf_eq TERM TERM"}
+{"error": "the atom 'csdf_eq $0 $1 $2' applies csdf_eq to 3 arguments, but it takes 2: want csdf_eq TERM TERM"}
+{"lifted": {"hide": {"body": {"and": [{"empty": [{"arg": 0}]}, {"atom": {"text": ["", " > 0"], "holes": [1], "primed": [false, true, false]}}]}, "field": 1}}, "conjuncts": [{"text": ["csdf_hide (csdf_empty ", " ∧ (", " > 0)) ", ""], "holes": [0, 1, 1], "primed": [false, true, false]}]}
+{"error": "the atom 'csdf_hide () $1' applies csdf_hide to arguments of another shape: want csdf_hide FORM HOLE"}
+{"error": "the atom 'csdf_let ($0 > 0) [($0, (csdf_index $1 $2)), ($0, ($1))]' applies csdf_let binding a hole twice: want csdf_let FORM BINDINGS, each hole bound once"}
+{"error": "the atom 'csdf_let ($0 > 0) []' applies csdf_let to arguments of another shape: want csdf_let FORM BINDINGS"}
+{"lifted": {"let": {"body": {"atom": {"text": ["", " > 0"], "holes": [0], "primed": [false, true, false]}}, "bindings": [{"hole": 0, "primed": false, "term": {"term": {"text": ["", ""], "holes": [1], "primed": [false, true, false]}}}, {"hole": 2, "primed": false, "term": {"term": {"text": ["", ""], "holes": [1], "primed": [false, true, false]}}}]}}, "conjuncts": [{"text": ["csdf_let (", " > 0) [(", ", (", ")), (", ", (", "))]"], "holes": [0, 0, 1, 2, 1], "primed": [false, true, false]}]}
+{"lifted": {"exists": {"type": "T", "bound": 1, "body": {"and": [{"empty": [{"arg": 0}]}, {"atom": {"text": ["", " > 0"], "holes": [1], "primed": [false, true, false]}}]}}}, "conjuncts": [{"text": ["csdf_exists \"T\" ", " (csdf_empty ", " ∧ (", " > 0))"], "holes": [1, 0, 1], "primed": [false, true, false]}]}
+{"error": "the atom 'csdf_apply \"f\" [$0] [$1] [] [($0, $1)]' applies csdf_apply, which is no constant of the lean markers: the constants are csdf_any_value, csdf_at, csdf_create, csdf_empty, csdf_eq, csdf_exists, csdf_field, csdf_frame, csdf_hide, csdf_in, csdf_index, csdf_inputs, csdf_join, csdf_let, csdf_ne, csdf_notin, csdf_promote, csdf_promote_inputs, csdf_remove, csdf_update"}
+{"error": "the atom 'csdf_apply \"f\" [$0] [$1] [] [($0, $1, $2)]' applies csdf_apply, which is no constant of the lean markers: the constants are csdf_any_value, csdf_at, csdf_create, csdf_empty, csdf_eq, csdf_exists, csdf_field, csdf_frame, csdf_hide, csdf_in, csdf_index, csdf_inputs, csdf_join, csdf_let, csdf_ne, csdf_notin, csdf_promote, csdf_promote_inputs, csdf_remove, csdf_update"}
+{"lifted": {"eq": [{"arg": 0}, {"value": 0}]}, "conjuncts": [{"text": ["csdf_eq ", " (Val.ValInt 0)"], "holes": [0], "primed": [false, true, false]}]}
+{"lifted": null}
+{"error": "the atom 'x = csdf_eq' applies csdf_eq to 0 arguments, but it takes 2: want csdf_eq TERM TERM"}
+{"lifted": {"eq": [{"arg": 0}, {"field": {"of": {"arg": 1}, "name": "a"}}]}, "conjuncts": [{"text": ["csdf_eq ", " (csdf_field ", " \"a\")"], "holes": [0, 1], "primed": [false, true, false]}]}
+{"lifted": {"eq": [{"arg": 0}, {"term": {"text": ["csdf_empty ", ""], "holes": [1], "primed": [false, true, false]}}]}, "conjuncts": [{"text": ["csdf_eq ", " (csdf_empty ", ")"], "holes": [0, 1], "primed": [false, true, false]}]}
+{"lifted": null}
+{"lifted": null}
+{"lifted": null}
+{"lifted": {"and": [{"atom": {"text": ["a"], "holes": [], "primed": [false, true, false]}}, {"atom": {"text": ["b"], "holes": [], "primed": [false, true, false]}}]}, "conjuncts": [{"text": ["a"], "holes": [], "primed": [false, true, false]}, {"text": ["b"], "holes": [], "primed": [false, true, false]}]}
+{"lifted": {"and": [{"atom": {"text": ["a"], "holes": [], "primed": [false, true, false]}}, {"atom": {"text": ["b ∧ c"], "holes": [], "primed": [false, true, false]}}]}, "conjuncts": [{"text": ["a"], "holes": [], "primed": [false, true, false]}, {"text": ["b ∧ c"], "holes": [], "primed": [false, true, false]}]}
+{"lifted": {"and": [{"atom": {"text": ["a"], "holes": [], "primed": [false, true, false]}}, {"atom": {"text": ["b ∨ c"], "holes": [], "primed": [false, true, false]}}]}, "conjuncts": [{"text": ["a"], "holes": [], "primed": [false, true, false]}, {"text": ["b ∨ c"], "holes": [], "primed": [false, true, false]}]}
+{"lifted": null}
+{"lifted": {"and": [{"atom": {"text": ["x := 1"], "holes": [], "primed": [false, true, false]}}, {"atom": {"text": ["y"], "holes": [], "primed": [false, true, false]}}]}, "conjuncts": [{"text": ["x := 1"], "holes": [], "primed": [false, true, false]}, {"text": ["y"], "holes": [], "primed": [false, true, false]}]}
+{"lifted": {"and": [{"atom": {"text": ["a"], "holes": [], "primed": [false, true, false]}}, {"atom": {"text": ["[b, (c ∧ d)]"], "holes": [], "primed": [false, true, false]}}]}, "conjuncts": [{"text": ["a"], "holes": [], "primed": [false, true, false]}, {"text": ["[b, (c ∧ d)]"], "holes": [], "primed": [false, true, false]}]}
+{"lifted": null}
+{"lifted": null}
+{"lifted": {"and": [{"atom": {"text": ["\"s ∧ t\""], "holes": [], "primed": [false, true, false]}}, {"atom": {"text": ["u"], "holes": [], "primed": [false, true, false]}}]}, "conjuncts": [{"text": ["\"s ∧ t\""], "holes": [], "primed": [false, true, false]}, {"text": ["u"], "holes": [], "primed": [false, true, false]}]}
+{"lifted": null}
+{"lifted": null}

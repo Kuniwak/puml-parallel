@@ -1,6 +1,7 @@
 package csdfbmc_test
 
 import (
+	"bytes"
 	"flag"
 	"os"
 	"strings"
@@ -52,11 +53,11 @@ func TestTheExamplesJSONIsWhatTheToolsPrint(t *testing.T) {
 			}
 
 			// Assert
-			want, err := core.UnmarshalDiagram(recorded)
+			want, err := core.ReadDiagram(bytes.NewReader(recorded))
 			if err != nil {
 				t.Fatal(err)
 			}
-			got, err := core.UnmarshalDiagram([]byte(out))
+			got, err := core.ReadDiagram(strings.NewReader(out))
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -110,7 +111,7 @@ func pipe(t *testing.T, run func([]string, *cli.ProcInout) int, args []string, s
 	t.Helper()
 	spy := cli.SpyProcInout()
 	spy.Stdin = strings.NewReader(stdin)
-	if exit := run(args, spy.New()); exit != 0 {
+	if exit := run(args, spy.New(t.Context())); exit != 0 {
 		t.Fatalf("want 0, got %d: %s", exit, spy.Stderr.String())
 	}
 	return spy.Stdout.String()
@@ -129,11 +130,11 @@ func liftedThrough(t *testing.T, g gluelaunch.RenderingGlue, raw []byte) *core.D
 	if err != nil {
 		t.Fatal(err)
 	}
-	lifted, err := rendering.Lifted(raw, r)
+	lifted, err := rendering.Lifted(bytes.NewReader(raw), r)
 	if err != nil {
 		t.Fatal(err)
 	}
-	d, err := core.UnmarshalDiagram(lifted)
+	d, err := core.ReadDiagram(bytes.NewReader(lifted))
 	if err != nil {
 		t.Fatal(err)
 	}

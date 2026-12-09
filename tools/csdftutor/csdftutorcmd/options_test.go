@@ -4,7 +4,7 @@ import (
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
-	"github.com/Kuniwak/puml-parallel/v14/tools"
+	"github.com/Kuniwak/puml-parallel/v14/tools/pageopts"
 	"github.com/google/go-cmp/cmp"
 )
 
@@ -13,18 +13,18 @@ func TestNewParseOptionsFunc(t *testing.T) {
 	tests := map[string]struct {
 		args       []string
 		wantFile   string
-		wantRender tools.RenderOptions
+		wantRender pageopts.RenderOptions
 		wantErr    bool
 	}{
 		"a file": {
 			args:       []string{"s.json"},
 			wantFile:   "s.json",
-			wantRender: tools.RenderOptions{PumlExec: plantuml, TscCmd: []string{"tsc"}},
+			wantRender: pageopts.RenderOptions{PumlExec: plantuml, TscCmd: []string{"tsc"}},
 		},
 		"a PlantUML command, a tsc and an engine": {
 			args:       []string{"-puml-exec", `java -jar "a b.jar" -pipe -tsvg`, "-tsc-cmd", "npx tsc", "-engine", "e.wasm.gz", "s.json"},
 			wantFile:   "s.json",
-			wantRender: tools.RenderOptions{PumlExec: []string{"java", "-jar", "a b.jar", "-pipe", "-tsvg"}, TscCmd: []string{"npx", "tsc"}, Engine: "e.wasm.gz"},
+			wantRender: pageopts.RenderOptions{PumlExec: []string{"java", "-jar", "a b.jar", "-pipe", "-tsvg"}, TscCmd: []string{"npx", "tsc"}, Engine: "e.wasm.gz"},
 		},
 		"no file":   {args: []string{}, wantErr: true},
 		"two files": {args: []string{"a", "b"}, wantErr: true},
@@ -32,7 +32,7 @@ func TestNewParseOptionsFunc(t *testing.T) {
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			opts, err := NewParseOptionsFunc()(tt.args, cli.SpyProcInout().New())
+			opts, err := NewParseOptionsFunc()(tt.args, cli.SpyProcInout().New(t.Context()))
 
 			// Assert
 			if tt.wantErr {
@@ -64,7 +64,7 @@ func TestNewParseOptionsFuncRefusesTheRendererAndTheJSRuntime(t *testing.T) {
 	for name, args := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			_, err := NewParseOptionsFunc()(args, cli.SpyProcInout().New())
+			_, err := NewParseOptionsFunc()(args, cli.SpyProcInout().New(t.Context()))
 
 			// Assert
 			if err == nil {

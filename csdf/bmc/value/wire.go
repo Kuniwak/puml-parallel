@@ -140,9 +140,10 @@ func entriesFromJSON(items []any) ([]Entry, error) {
 	return entries, nil
 }
 
-// instance is the map of the fields of the instance r, {"fields": [[key,
-// value], ...], "at": [VIEW, ...], "views": [VIEW, ...]}. A state holds an
-// instance's fields alone, so its views are read and dropped.
+// instance is the instance r, {"fields": [[key, value], ...], "at":
+// [VIEW, ...], "views": [VIEW, ...]}, at the views it is at, as a clause
+// sees it (docs/PROMOTION.md, Observations). A state holds an instance's
+// fields alone: a reader keeping one forgets its views.
 func instance(r map[string]any) (*Value, error) {
 	fields, ok := r["fields"].([]any)
 	if !ok || len(r) != 3 || !isViews(r["at"]) || !isViews(r["views"]) {
@@ -152,7 +153,16 @@ func instance(r map[string]any) (*Value, error) {
 	if err != nil {
 		return nil, err
 	}
-	return Map(entries...), nil
+	var at, views []string
+	for _, part := range []struct {
+		dst *[]string
+		w   any
+	}{{&at, r["at"]}, {&views, r["views"]}} {
+		for _, v := range part.w.([]any) {
+			*part.dst = append(*part.dst, v.(string))
+		}
+	}
+	return Instance(Map(entries...), at, views), nil
 }
 
 // isViews says whether w is a list of views, each a string.

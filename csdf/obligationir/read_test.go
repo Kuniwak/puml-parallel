@@ -1,6 +1,7 @@
 package obligationir_test
 
 import (
+	"bytes"
 	"strings"
 	"testing"
 
@@ -12,7 +13,7 @@ func TestReadLivelockFreeReadsTheFieldsItKnows(t *testing.T) {
 	raw := []byte(`{"version": 1, "structurally": true, "init": "a"}`)
 
 	// Execute
-	ir, err := obligationir.ReadLivelockFree(raw)
+	ir, err := obligationir.ReadLivelockFree(bytes.NewReader(raw))
 
 	// Assert
 	if err != nil {
@@ -36,7 +37,7 @@ func TestReadLivelockFreeRefusesWhatIsNoLivelockFree(t *testing.T) {
 			raw := []byte(c.raw)
 
 			// Execute
-			_, err := obligationir.ReadLivelockFree(raw)
+			_, err := obligationir.ReadLivelockFree(bytes.NewReader(raw))
 
 			// Assert
 			if err == nil || !strings.Contains(err.Error(), c.want) {

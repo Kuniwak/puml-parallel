@@ -1,5 +1,5 @@
 (* The markers of the proof glues, version 2, as Isabelle spells them
-   (docs/NO_BUILTIN_SYNTAX.md, Proof glues; csdfbmc.prover_markers): each
+   (docs/NO_BUILTIN_SYNTAX.md, Proof glues; csdf/bmc/provermarkers): each
    construct an application of the skeleton's constant the construct table
    names (csdfbmc/constructs/constructs.json, "spellings"), its arguments
    in the order of the construct. *)
@@ -220,7 +220,7 @@ fun render cs form primed =
 (* An atom is read by Isabelle's own inner syntax: Syntax.tokenize cuts it
    into tokens, each hole read as the identifier csdfholeN, and
    Syntax.parse_term reads the literals. Which tokens make a conjunct or
-   an argument is decided on the tokens, as csdfbmc.prover_markers does. *)
+   an argument is decided on the tokens, as csdf/bmc/provermarkers does. *)
 
 val prefix = "csdf_";
 val hole_name = "csdfhole";
@@ -591,7 +591,7 @@ fun lift ctxt cs atom =
             if has_looser then Null
             else if conjoins then expr 0 n
             else if not (starts_marker 0) orelse application_end 0 <> n then Null
-            else construct 0 n
+            else operand 0 n
           end
       end;
   in

@@ -12,14 +12,8 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/tools/gluetest"
 )
 
-func run(t *testing.T, env map[string]string, stdin string, args ...string) (int, *cli.ProcInoutSpy) {
-	t.Helper()
-	spy := cli.SpyProcInout()
-	spy.Stdin = strings.NewReader(stdin)
-	spy.Env = env
-	status := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())(args, spy.New())
-	return status, spy
-}
+// command is csdfglue-go's command.
+func command() cli.CommandFunc { return tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc()) }
 
 const (
 	defs = "../../../examples/csdfirbmc/printer_retry_go/defs/defs.go"
@@ -58,7 +52,7 @@ func TestTheGoGlueAnswersByItsDEFS(t *testing.T) {
 			env := buildEnv(t)
 
 			// Execute
-			status, spy := run(t, env, bmcgluetest.Hello+tc.requests, defs)
+			status, spy := cli.RunSpied(t.Context(), command(), env, bmcgluetest.Hello+tc.requests, defs)
 
 			// Assert
 			lines := strings.Split(strings.TrimSuffix(spy.Stdout.String(), "\n"), "\n")
@@ -102,7 +96,7 @@ func TestTheGoGlueThatCannotStartIsExit2BeforeHello(t *testing.T) {
 			tc.env["CSDF_CACHE"] = t.TempDir()
 
 			// Execute
-			status, spy := run(t, tc.env, bmcgluetest.Hello, tc.args...)
+			status, spy := cli.RunSpied(t.Context(), command(), tc.env, bmcgluetest.Hello, tc.args...)
 
 			// Assert
 			if status != 2 || spy.Stdout.String() != "" || !strings.Contains(spy.Stderr.String(), tc.want) {
@@ -118,7 +112,7 @@ func TestTheGoGlueIsBuiltInTheEnvironmentOfTheTool(t *testing.T) {
 	env := map[string]string{"CSDF_CACHE": t.TempDir(), "CSDF_GO": goCmd, "MARK": "of the tool"}
 
 	// Execute
-	status, spy := run(t, env, bmcgluetest.Hello, defs)
+	status, spy := cli.RunSpied(t.Context(), command(), env, bmcgluetest.Hello, defs)
 
 	// Assert
 	mark, err := recorded()
@@ -137,7 +131,7 @@ func buildEnv(t *testing.T) map[string]string {
 
 func TestTheGoGlueNamesItsConvention(t *testing.T) {
 	// Execute
-	status, spy := run(t, map[string]string{}, "", "--convention")
+	status, spy := cli.RunSpied(t.Context(), command(), map[string]string{}, "", "--convention")
 
 	// Assert
 	if status != 0 || spy.Stdout.String() != "csdf-defs.go\n" {

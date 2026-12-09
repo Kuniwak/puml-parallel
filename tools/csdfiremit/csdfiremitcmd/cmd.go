@@ -4,6 +4,7 @@
 package csdfiremitcmd
 
 import (
+	"bytes"
 	"errors"
 	"flag"
 	"fmt"
@@ -130,7 +131,7 @@ func emit(opts *Options, inout *cli.ProcInout) error {
 	if err != nil {
 		return err
 	}
-	d, err := core.UnmarshalDiagram(diagram)
+	d, err := core.ReadDiagram(bytes.NewReader(diagram))
 	if err != nil {
 		return fmt.Errorf("%s: %w", opts.Diagram, err)
 	}
@@ -138,7 +139,7 @@ func emit(opts *Options, inout *cli.ProcInout) error {
 	if err != nil {
 		return err
 	}
-	if _, err := checks.ReadData(checksData); err != nil {
+	if _, err := checks.ReadData(bytes.NewReader(checksData)); err != nil {
 		return fmt.Errorf("%s: %w", opts.Checks, err)
 	}
 	if err := outdir.NewOrEmpty(opts.Out); err != nil {

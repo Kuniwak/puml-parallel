@@ -13,6 +13,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/ircover"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/tracechk"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
+	"github.com/Kuniwak/puml-parallel/v14/tools/toolinput"
 	"github.com/Kuniwak/puml-parallel/v14/version"
 )
 
@@ -20,7 +21,7 @@ type tracesOptions struct {
 	Common  *tools.CommonOptions
 	Diagram *core.Diagram
 	// Traces are the trace TSVs as read; they are parsed by the main function.
-	Traces []tools.FileInput
+	Traces []toolinput.FileInput
 }
 
 // CommonOptions returns the parsed common options.
@@ -37,8 +38,7 @@ func parseTraces() cli.ParseOptionsFunc[*tracesOptions] {
 Prints the coverage items each trace covers, of a diagram as csdfpromote
 -format json prints it, as CSDF-COVER JSON Lines of {"candidate",
 "criterion", "item"}, the candidate being the trace's path: csdfcoverselect's
-input. The items are those csdfircover universe prints, identical edges
-one item there as here.
+input. The items are those csdfircover universe prints.
 
 A trace is a TSV as csdffailurechk reads it, its refuse column optional,
 and its events are looked up in the diagram as csdftracechk and
@@ -80,7 +80,7 @@ Examples:
 `)
 		}
 		var traceList string
-		tools.DeclareTraceListOption(flags, &traceList)
+		toolinput.DeclareTraceListOption(flags, &traceList)
 		var commonRawOpts tools.CommonRawOptions
 		tools.DeclareCommonOptions(flags, &commonRawOpts)
 		if err := flags.Parse(args); err != nil {
@@ -101,7 +101,7 @@ Examples:
 		if len(rest) < 1 {
 			return nil, errors.New("csdfircovercmd.parseTraces: want a diagram")
 		}
-		bs, err := tools.ValidateArgsAsFilePath(rest[:1], inout)
+		bs, err := toolinput.ValidateArgsAsFilePath(rest[:1], inout)
 		if err != nil {
 			return nil, fmt.Errorf("csdfircovercmd.parseTraces: validate arguments failed: %w", err)
 		}
@@ -109,7 +109,7 @@ Examples:
 		if err != nil {
 			return nil, fmt.Errorf("csdfircovercmd.parseTraces: read the diagram failed: %w", err)
 		}
-		inputs, err := tools.ReadTraceInputs(rest[0], rest[1:], traceList, inout)
+		inputs, err := toolinput.ReadTraceInputs(rest[0], rest[1:], traceList, inout)
 		if err != nil {
 			return nil, fmt.Errorf("csdfircovercmd.parseTraces: %w", err)
 		}

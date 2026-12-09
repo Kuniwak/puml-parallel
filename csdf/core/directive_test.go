@@ -42,29 +42,40 @@ func TestResolveDirective(t *testing.T) {
 	}
 }
 
-func TestResolvePostModeByTheRuleOfEveryDirective(t *testing.T) {
+// TestBothPostModesResolveByTheRuleOfEveryDirective resolves the post mode
+// of reading (ResolvePostMode, next-state-func by default) and of
+// csdflint -rewrite (RewritePostMode, predicate by default).
+func TestBothPostModesResolveByTheRuleOfEveryDirective(t *testing.T) {
 	predicate, nextStateFunc := PostModePredicate, PostModeNextStateFunc
+	const disagreeing = "the diagram gives ' CSDF-POST-MODE predicate, but -post-mode gives next-state-func"
 	cases := map[string]struct {
+		resolve  func(string, *PostMode) (PostMode, error)
 		recorded string
 		given    *PostMode
 		want     PostMode
 		wantErr  string
 	}{
-		"neither, the default":      {want: PostModeNextStateFunc},
-		"the diagram alone":         {recorded: "predicate", want: PostModePredicate},
-		"the option alone":          {given: &predicate, want: PostModePredicate},
-		"both agreeing":             {recorded: "next-state-func", given: &nextStateFunc, want: PostModeNextStateFunc},
-		"both disagreeing, refused": {recorded: "predicate", given: &nextStateFunc, wantErr: "the diagram gives ' CSDF-POST-MODE predicate, but -post-mode gives next-state-func"},
+		"reading, neither, the default next-state-func": {resolve: ResolvePostMode, want: PostModeNextStateFunc},
+		"reading, the diagram alone":                    {resolve: ResolvePostMode, recorded: "predicate", want: PostModePredicate},
+		"reading, the option alone":                     {resolve: ResolvePostMode, given: &predicate, want: PostModePredicate},
+		"reading, both agreeing":                        {resolve: ResolvePostMode, recorded: "next-state-func", given: &nextStateFunc, want: PostModeNextStateFunc},
+		"reading, both disagreeing, refused":            {resolve: ResolvePostMode, recorded: "predicate", given: &nextStateFunc, wantErr: disagreeing},
+		"rewriting, neither, the default predicate":     {resolve: RewritePostMode, want: PostModePredicate},
+		"rewriting, the option alone":                   {resolve: RewritePostMode, given: &nextStateFunc, want: PostModeNextStateFunc},
+		"rewriting, the diagram alone":                  {resolve: RewritePostMode, recorded: "next-state-func", want: PostModeNextStateFunc},
+		"rewriting, both agreeing":                      {resolve: RewritePostMode, recorded: "predicate", given: &predicate, want: PostModePredicate},
+		"rewriting, both disagreeing, refused":          {resolve: RewritePostMode, recorded: "predicate", given: &nextStateFunc, wantErr: disagreeing},
 	}
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			got, err := ResolvePostMode(c.recorded, c.given)
+			got, err := c.resolve(c.recorded, c.given)
 
 			// Assert
 			if c.wantErr != "" {
-				if err == nil || !strings.Contains(err.Error(), c.wantErr) {
-					t.Errorf("error = %v, want it to contain %q", err, c.wantErr)
+				var conflict *DirectiveConflict
+				if !errors.As(err, &conflict) || !strings.Contains(err.Error(), c.wantErr) {
+					t.Errorf("error = %v, want a *DirectiveConflict saying %q", err, c.wantErr)
 				}
 				return
 			}

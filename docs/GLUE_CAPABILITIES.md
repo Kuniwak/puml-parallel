@@ -60,7 +60,7 @@ checked when the glue does not answer it:
 | csdfglue-python | yes | the pure subset, the shape of a post, and that every name is a hole, a builtin or a definition of its DEFS | |
 | csdfglue-go | yes | a Go expression of the shapes its compiler reads, no primed hole in a guard | undefined names, since it does not compile |
 | csdfglue-ja, csdfglue-en | yes | balanced atom brackets and no character standing for a hole | anything else: the text is natural language |
-| csdfglue-lean | yes | that the atom parses as a term of Lean, its holes as identifiers, under the notation its DEFS declares | names and types, since it does not elaborate the atom |
+| csdfglue-lean | yes | that the atom parses as a term of Lean, its holes as identifiers, under the syntax its DEFS declares | names and types, since it does not elaborate the atom; syntax DEFS builds from a command lint skips, such as a parser defined by `def` |
 | csdfglue-isabelle | no | | every atom (`atom-language-unchecked`) |
 
 The field `role` of a request (`"guard"` or `"post"`) tells which kind of
@@ -306,8 +306,9 @@ the builtins it already defines; it writes no lifted form of an atom
 `csdfglue-isabelle [DEFS]` and `csdfglue-lean [DEFS]` are the proof glues
 of Isabelle and Lean (csdf/bmc/isabelleglue, a program of Isabelle/ML
 reading atoms with Isabelle's own inner syntax, and csdf/bmc/leanglue, a
-program of Lean answering as csdfbmc.prover_glue lean does; csdfbmc.prover_glue
-is the reference both are tested against), each naming its prover as its
+program of Lean reading atoms with Lean's own lexer), and
+`csdfglue-isabelle-noprover [DEFS]` and `csdfglue-lean-noprover [DEFS]` the one that needs no prover
+(csdf/bmc/proverglue, the reference both are tested against), each naming its prover as its
 `language` in hello and providing `proof` and `rendering`. Each answers
 `define` of an atom with the atom's text, each hole replaced by the name in
 `params` of the argument it reads, so the atoms of the diagram are written
@@ -319,8 +320,16 @@ docs/GLUE_COMMANDS.md, Definitions); the skeleton imports
 it, and it imports the base theory of the value type and the builtins
 (docs/GLUE_COMMANDS.md, Proof definitions). csdfglue-isabelle answers no `lint`,
 though a marker it lifts has to parse as a term of Isabelle; csdfglue-lean answers `lint` by parsing an atom as a term of
-Lean under the notation of the commands of DEFS after its header, not
-of the modules it imports, without elaborating it. Neither checks
+Lean under the syntax DEFS declares, not of the modules it imports,
+without elaborating it. To run none of the code of DEFS, it elaborates
+only `syntax`, `notation`, `infix`, `infixl`, `infixr`, `prefix`,
+`postfix`, `declare_syntax_cat`, `namespace`, `section`, `end` and
+`open`, `open X in` one of them, and of `macro` and `elab` the syntax
+their header declares, never their body; it skips every other command
+and any carrying attributes, which may run code when added, and ignores
+what elaborating a command says, such as a notation naming a definition
+it skipped. An atom using syntax built from a command it skips, such as
+a parser defined by `def`, does not parse. Neither checks
 DEFS: the prover does when it reads the skeleton.
 
 ### Differential test

@@ -349,8 +349,8 @@ func TestComposeEndsAtEachPairOfStatesThatOnlyTerminate(t *testing.T) {
 	if diff := cmp.Diff(wantEnds, got.Ends); diff != "" {
 		t.Errorf("Ends (-want +got):\n%s", diff)
 	}
-	if err := got.wellFormed(); err != nil {
-		t.Errorf("wellFormed() = %v, want the composite well-formed", err)
+	if err := got.WellFormed(); err != nil {
+		t.Errorf("WellFormed() = %v, want the composite well-formed", err)
 	}
 }
 

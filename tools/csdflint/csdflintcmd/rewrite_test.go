@@ -1,6 +1,7 @@
 package csdflintcmd_test
 
 import (
+	"context"
 	"strings"
 	"testing"
 
@@ -14,10 +15,8 @@ import (
 
 // rewrite is what csdflint -rewrite prints of stdin with the glue args name,
 // its exit status and standard error.
-func rewrite(stdin string, args ...string) (int, string, string) {
-	spy := cli.SpyProcInout()
-	spy.Stdin = strings.NewReader(stdin)
-	exit := tools.NewCommandFunc(csdflintcmd.NewParseOptionsFunc(), csdflintcmd.NewMainFunc())(append([]string{"-rewrite"}, args...), spy.New())
+func rewrite(ctx context.Context, stdin string, args ...string) (int, string, string) {
+	exit, spy := cli.RunSpied(ctx, command(), nil, stdin, append([]string{"-rewrite"}, args...)...)
 	return exit, spy.Stdout.String(), spy.Stderr.String()
 }
 
@@ -60,8 +59,8 @@ idle --> idle : tock ; ; csdfbuiltin.exists("Count", ?m, csdfbuiltin.eq($n', ?m)
 			pythontest.Require(t)
 
 			// Execute
-			exit, got, stderr := rewrite(tt.source, "-evaluator-module", "csdfbmc.python_glue")
-			again, twice, stderr2 := rewrite(got, "-evaluator-module", "csdfbmc.python_glue")
+			exit, got, stderr := rewrite(t.Context(), tt.source, "-evaluator-module", "csdfbmc.python_glue")
+			again, twice, stderr2 := rewrite(t.Context(), got, "-evaluator-module", "csdfbmc.python_glue")
 
 			// Assert
 			if exit != 0 || again != 0 {
@@ -83,7 +82,7 @@ func TestReadingARewriteWarnsOfNothing(t *testing.T) {
 	// Setup
 	pythontest.Require(t)
 	source := "@startuml\nstate \"Idle\" as idle\nidle : n ; Count\n[*] --> idle : @eq(n', 0)\nidle --> idle : tock ; \\@x\nidle --> idle : tick ; $s \\@ 2 ; @exists(m : Count) (@eq(n', m))\n' CSDF-POST-MODE predicate\n@enduml\n"
-	exit, text, stderr := rewrite(source, "-evaluator-module", "csdfbmc.python_glue")
+	exit, text, stderr := rewrite(t.Context(), source, "-evaluator-module", "csdfbmc.python_glue")
 	if exit != 0 {
 		t.Fatalf("want 0, got %d: %s", exit, stderr)
 	}
@@ -91,7 +90,7 @@ func TestReadingARewriteWarnsOfNothing(t *testing.T) {
 	spy.Stdin = strings.NewReader(text)
 
 	// Execute
-	exit = tools.NewCommandFunc(csdflintcmd.NewParseOptionsFunc(), csdflintcmd.NewMainFunc())(nil, spy.New())
+	exit = tools.NewCommandFunc(csdflintcmd.NewParseOptionsFunc(), csdflintcmd.NewMainFunc())(nil, spy.New(t.Context()))
 
 	// Assert
 	if strings.Contains(spy.Stderr.String(), "Warning: ") {
@@ -108,7 +107,7 @@ func TestRewriteWritesAnOlderMarkerVersionInTheGluesVersion(t *testing.T) {
 	source := "@startuml\n' CSDF-LANGUAGE ja 1\nstate \"Idle\" as idle\nidle : n ; Count\n[*] --> idle : 〔$n' は0に等しい〕 ∧ $n は古い\n' CSDF-POST-MODE predicate\n@enduml\n"
 
 	// Execute
-	exit, got, stderr := rewrite(source, "-evaluator-module", "csdfbmc.nl_glue ja")
+	exit, got, stderr := rewrite(t.Context(), source, "-evaluator-module", "csdfbmc.nl_glue ja")
 
 	// Assert
 	if exit != 0 {
@@ -146,7 +145,7 @@ func TestRewriteWritesTheBoundNameOfVersion1AsABoundHole(t *testing.T) {
 			pythontest.Require(t)
 
 			// Execute
-			exit, got, stderr := rewrite(tt.source, tt.args...)
+			exit, got, stderr := rewrite(t.Context(), tt.source, tt.args...)
 
 			// Assert
 			if exit != 0 {
@@ -194,7 +193,7 @@ func TestRewriteRefusesWhatItCannotRewrite(t *testing.T) {
 			pythontest.Require(t)
 
 			// Execute
-			exit, _, stderr := rewrite(tt.source, tt.args...)
+			exit, _, stderr := rewrite(t.Context(), tt.source, tt.args...)
 
 			// Assert
 			if exit != 2 {
@@ -211,7 +210,7 @@ func TestRewriteRefusesWhatItCannotRewrite(t *testing.T) {
 // markers, its table in-process.
 func TestRewriteSpellsTheBuiltinsAsTheGoGluesMarkers(t *testing.T) {
 	// Execute
-	exit, out, stderr := rewrite("@startuml\nstate \"A\" as a\na : n ; Count\n[*] --> a : @eq(n', 0)\n' CSDF-POST-MODE predicate\n@enduml\n", "-evaluator-go")
+	exit, out, stderr := rewrite(t.Context(), "@startuml\nstate \"A\" as a\na : n ; Count\n[*] --> a : @eq(n', 0)\n' CSDF-POST-MODE predicate\n@enduml\n", "-evaluator-go")
 
 	// Assert
 	if exit != 0 {
@@ -248,8 +247,8 @@ func TestRewriteKeepsTheParenthesesOfADisjunctBesideAMarker(t *testing.T) {
 			tt.glue.Require(t)
 
 			// Execute
-			exit, got, stderr := rewrite(tt.source, tt.glue.Args...)
-			again, twice, stderr2 := rewrite(got, tt.glue.Args...)
+			exit, got, stderr := rewrite(t.Context(), tt.source, tt.glue.Args...)
+			again, twice, stderr2 := rewrite(t.Context(), got, tt.glue.Args...)
 
 			// Assert
 			if exit != 0 || again != 0 {
@@ -285,7 +284,7 @@ func TestRewriteWritesEveryEscapeOfAtAsAt(t *testing.T) {
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			exit, out, stderr := rewrite(tt.source, "-evaluator-go")
+			exit, out, stderr := rewrite(t.Context(), tt.source, "-evaluator-go")
 
 			// Assert
 			if exit != 0 {
@@ -324,7 +323,7 @@ func TestRewriteWritesTheAndAndTheAnyValueInTheGluesSpelling(t *testing.T) {
 			pythontest.Require(t)
 
 			// Execute
-			exit, got, stderr := rewrite(tt.source, tt.args...)
+			exit, got, stderr := rewrite(t.Context(), tt.source, tt.args...)
 
 			// Assert
 			if exit != 0 {
@@ -341,7 +340,7 @@ func TestRewriteWritesTheAndAndTheAnyValueInTheGluesSpelling(t *testing.T) {
 // naming it.
 func TestRewriteRefusesAFreeVariableOfNoType(t *testing.T) {
 	// Execute
-	exit, _, stderr := rewrite("@startuml\nstate \"A\" as a\na : n\n[*] --> a\n' CSDF-POST-MODE predicate\n@enduml\n", "-evaluator-go")
+	exit, _, stderr := rewrite(t.Context(), "@startuml\nstate \"A\" as a\na : n\n[*] --> a\n' CSDF-POST-MODE predicate\n@enduml\n", "-evaluator-go")
 
 	// Assert
 	if exit != 2 || !strings.Contains(stderr, "the variable n of a has no type") {
@@ -349,18 +348,95 @@ func TestRewriteRefusesAFreeVariableOfNoType(t *testing.T) {
 	}
 }
 
-// -rewrite records the post mode -post-mode gives in a diagram recording
-// none, as it records predicate when the option gives none.
-func TestRewriteRecordsThePostModeTheOptionGives(t *testing.T) {
-	// Execute
-	exit, out, errOut := rewrite("@startuml\nstate \"A\" as a\n[*] --> a : Start()\n@enduml\n", "-evaluator-go", "-post-mode", "next-state-func")
-
-	// Assert
-	if exit != 0 {
-		t.Fatalf("want 0, got %d: %s", exit, errOut)
+// -rewrite of a diagram declaring representations rewrites each through
+// the glue of the language it records and writes it back into the file:
+// its segments and directives, every other line as written.
+func TestRewriteRewritesEachRepresentationThroughItsGlue(t *testing.T) {
+	tests := map[string]struct{ source, want string }{
+		"two representations of python (representative value)": {
+			source: "@startuml\n' CSDF-REPRESENTATIONS a b\n' CSDF-LANGUAGE a python 2\n' CSDF-LANGUAGE b python 2\nstate \"S\" as s\ns : n ; N\ns --> s : e ; ; @eq(n', n) \\n ; ; @ne(n', 3)\n@enduml\n",
+			want:   "@startuml\n' CSDF-REPRESENTATIONS a b\n' CSDF-LANGUAGE a python 2\n' CSDF-LANGUAGE b python 2\nstate \"S\" as s\ns : n ; N\ns --> s : e ; ; csdfbuiltin.eq($n', $n) \\n ; ; csdfbuiltin.ne($n', 3)\n' CSDF-POST-MODE a predicate\n' CSDF-POST-MODE b predicate\n@enduml\n",
+		},
 	}
-	want := "@startuml\nstate \"A\" as a\n[*] --> a : Start()\n' CSDF-POST-MODE next-state-func\n@enduml\n"
-	if out != want {
-		t.Errorf("got %q, want %q", out, want)
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			exit, got, stderr := rewrite(t.Context(), tt.source, "-evaluator", "python="+pythonGlue(t))
+
+			// Assert
+			if exit != 0 || got != tt.want {
+				t.Errorf("exit %d: %s (-want +got):\n%s", exit, stderr, cmp.Diff(tt.want, got))
+			}
+
+			// Teardown: nothing to undo.
+		})
+	}
+}
+
+// -rewrite refuses a representation it cannot rewrite with 2, and a
+// diagram that does not read with 1, as one of one representation.
+func TestRewriteRefusesARepresentationItCannotRewrite(t *testing.T) {
+	tests := map[string]struct {
+		source, wantErr string
+		wantExit        int
+	}{
+		"a representation recording no language": {
+			source:   "@startuml\n' CSDF-REPRESENTATIONS a b\n' CSDF-LANGUAGE b python 2\nstate \"S\" as s\ns : n ; N\ns --> s : e ; ; @eq(n', n) \\n ; ; @eq(n', n)\n@enduml\n",
+			wantErr:  "the representation a records no language",
+			wantExit: 2,
+		},
+		"a diagram declaring representations that does not read": {
+			source:   "@startuml\n' CSDF-REPRESENTATIONS a b\n' CSDF-LANGUAGE python 2\nstate \"S\" as s\n@enduml\n",
+			wantErr:  "no representation the diagram declares",
+			wantExit: 1,
+		},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			exit, _, stderr := rewrite(t.Context(), tt.source, "-evaluator", "python="+pythonGlue(t))
+
+			// Assert
+			if exit != tt.wantExit || !strings.Contains(stderr, tt.wantErr) {
+				t.Errorf("want %d and %q, got %d: %s", tt.wantExit, tt.wantErr, exit, stderr)
+			}
+
+			// Teardown: nothing to undo.
+		})
+	}
+}
+
+// -rewrite records the post mode -post-mode gives in a diagram recording
+// none, and refuses with 2 a -post-mode other than the post mode the
+// diagram records, naming both (docs/DIRECTIVES.md).
+func TestRewriteRecordsThePostModeTheOptionGives(t *testing.T) {
+	tests := map[string]struct {
+		source   string
+		wantExit int
+		wantOut  string
+		wantErr  string
+	}{
+		"a diagram recording none, given the option's (representative value)": {
+			source:  "@startuml\nstate \"A\" as a\n[*] --> a : Start()\n@enduml\n",
+			wantOut: "@startuml\nstate \"A\" as a\n[*] --> a : Start()\n' CSDF-POST-MODE next-state-func\n@enduml\n",
+		},
+		"a diagram recording another, refused (boundary value)": {
+			source:   "@startuml\nstate \"A\" as a\n[*] --> a\n' CSDF-POST-MODE predicate\n@enduml\n",
+			wantExit: 2,
+			wantErr:  "the diagram gives ' CSDF-POST-MODE predicate, but -post-mode gives next-state-func",
+		},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			exit, out, errOut := rewrite(t.Context(), tt.source, "-evaluator-go", "-post-mode", "next-state-func")
+
+			// Assert
+			if exit != tt.wantExit || out != tt.wantOut || !strings.Contains(errOut, tt.wantErr) {
+				t.Errorf("got %d, %q, %q; want %d, %q, an error saying %q", exit, out, errOut, tt.wantExit, tt.wantOut, tt.wantErr)
+			}
+
+			// Teardown: nothing to undo.
+		})
 	}
 }

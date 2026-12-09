@@ -1,6 +1,7 @@
 package compile
 
 import (
+	"bytes"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -9,7 +10,7 @@ import (
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/explore"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/gomarkers/gomarkerstest"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/gomarkers/gomarkerstest"
 	"github.com/google/go-cmp/cmp"
 )
 
@@ -33,7 +34,7 @@ func withMarkers(t *testing.T) map[string]string {
 // module built of the diagram at path.
 func executableOf(t *testing.T, path string) string {
 	t.Helper()
-	exe, err := builder(t, filepath.Join(cacheRoot, "shared")).Build(inputs(t, path, ""))
+	exe, err := builder(t, filepath.Join(cacheRoot, "shared")).Build(t.Context(), inputs(t, path, ""))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -97,7 +98,7 @@ func TestTheExecutableAdmitsAtAValuePromptOfTheExampleWithMarkersWhatItAdmitsWit
 	if err != nil {
 		t.Fatal(err)
 	}
-	m, err := explore.Load(data)
+	m, err := explore.Load(bytes.NewReader(data))
 	if err != nil {
 		t.Fatal(err)
 	}

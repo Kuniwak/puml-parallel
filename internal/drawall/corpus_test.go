@@ -1,6 +1,7 @@
 package drawall
 
 import (
+	"bytes"
 	"io"
 	"os"
 	"path/filepath"
@@ -35,7 +36,7 @@ func TestEveryDiagramIsDrawnWithoutAFault(t *testing.T) {
 			if e.Refused != nil {
 				t.Skip(e.Refused)
 			}
-			d, err := state.Parse(e.Path, e.Source, e.Include)
+			d, err := state.Parse(e.Path, bytes.NewReader(e.Source), e.Include)
 			if err != nil {
 				t.Fatalf("Parse() error = %v", err)
 			}
@@ -97,7 +98,7 @@ func TestDecoratedEntriesRefuseADiagramWhoseRepresentationsCannotBeRead(t *testi
 	if err := os.WriteFile(path, []byte(src), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	_, want := csdf.ParseRepresentations(path, src)
+	_, want := csdf.ParseRepresentations(path, strings.NewReader(src))
 	if want == nil {
 		t.Fatal("csdf.ParseRepresentations read the representations; the test needs a line it refuses")
 	}

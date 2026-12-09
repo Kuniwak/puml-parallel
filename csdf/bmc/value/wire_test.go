@@ -26,7 +26,7 @@ func TestFromWireReadsAValueInTheTaggedEncoding(t *testing.T) {
 		{"a set", `{"set": [1, true, 1.0, 1]}`, Set(Int(1), Bool(true), float(1))},
 		{"a map", `{"map": [[1, "a"], [true, "b"]]}`, Map(Entry{Int(1), str("a")}, Entry{Bool(true), str("b")})},
 		{"a map of containers", `{"map": [[{"tuple": []}, {"set": []}]]}`, Map(Entry{Tuple(), Set()})},
-		{"an instance, as the map of its fields", `{"instance": {"fields": [["n", 1]], "at": ["v1"], "views": ["v1", "v2"]}}`, Map(e("n", Int(1)))},
+		{"an instance, at the views it is at", `{"instance": {"fields": [["n", 1]], "at": ["v1"], "views": ["v1", "v2"]}}`, Instance(Map(e("n", Int(1))), []string{"v1"}, []string{"v1", "v2"})},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -140,8 +140,9 @@ func TestAppendInstanceWireWritesAnInstanceOfItsFieldsAndViewsSorted(t *testing.
 func TestFromWireReadsAnInstanceAppendInstanceWireWrites(t *testing.T) {
 	fields := Map(e("n", Tuple(Int(1))))
 	text, _ := AppendInstanceWire(nil, fields, []string{"v1"}, []string{"v1"})
-	if got, err := FromWire(text); err != nil || !Equal(got, fields) {
-		t.Errorf("FromWire = %v, %v; want %v", got, err, fields)
+	want := Instance(fields, []string{"v1"}, []string{"v1"})
+	if got, err := FromWire(text); err != nil || !Equal(got, want) {
+		t.Errorf("FromWire = %v, %v; want %v", got, err, want)
 	}
 }
 

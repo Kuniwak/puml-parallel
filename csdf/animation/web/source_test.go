@@ -1,7 +1,9 @@
 package web
 
 import (
+	"bytes"
 	"os"
+	"strings"
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation"
@@ -12,13 +14,13 @@ import (
 func TestSourceOfSaysOnWhichLinesEachStateIsWritten(t *testing.T) {
 	// Setup
 	source := "@startuml\nstate \"Idle\" as idle\nidle : n ; Nat\nstate \"Busy\" as busy\n[*] --> idle\nidle --> busy : go\n' CSDF-POST-MODE predicate\n@enduml\n"
-	d, _, err := animation.ReadDiagram([]byte(source), coreio.FileIncluder("."), coreio.NoLift)
+	d, _, err := animation.ReadDiagram("test.puml", strings.NewReader(source), coreio.FileIncluder("."), coreio.NoLift)
 	if err != nil {
 		t.Fatal(err)
 	}
 
 	// Execute
-	got, err := SourceOf("two.puml", source, nil, d)
+	got, err := SourceOf("two.puml", strings.NewReader(source), nil, d)
 
 	// Assert
 	if err != nil {
@@ -37,13 +39,13 @@ func TestSourceOfGivesEachLocalDiagramItsFamilyAndTheLinesOfItsEdges(t *testing.
 		t.Fatal(err)
 	}
 	includes := map[string]string{}
-	d, _, err := animation.ReadDiagram(source, coreio.RecordingIncluder(coreio.FileIncluder("../../../examples/csdfpromote"), includes), coreio.NoLift)
+	d, _, err := animation.ReadDiagram("test.puml", bytes.NewReader(source), coreio.RecordingIncluder(coreio.FileIncluder("../../../examples/csdfpromote"), includes), coreio.NoLift)
 	if err != nil {
 		t.Fatal(err)
 	}
 
 	// Execute
-	got, err := SourceOf("OPENCLOSE.puml", string(source), includes, d)
+	got, err := SourceOf("OPENCLOSE.puml", bytes.NewReader(source), includes, d)
 
 	// Assert
 	if err != nil {

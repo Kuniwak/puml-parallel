@@ -23,13 +23,45 @@ class DiagramTest(unittest.TestCase):
         # Assert
         self.assertEqual({"csdfircone": ["k"]}, d.removed())
 
+    def test_reads_the_independence_a_pass_annotates(self):
+        tests = {
+            "a pass's": ({"csdfirpor": {"independent": {"open": {"tickets": {"0": "id", "3": "id"}}}}},
+                         {"open": {"tickets": {0: "id", 3: "id"}}}),
+            "a pass finding none": ({"csdfirpor": {"independent": {}}}, {}),
+            "none": ({"csdfircone": {"removed": []}}, None),
+        }
+        for name, (annotations, want) in tests.items():
+            with self.subTest(name):
+                # Setup
+                doc = {**diagram({"s0": ["n"]}, "s0"), "annotations": annotations}
+
+                # Execute
+                got = Diagram.from_json(doc).independent()
+
+                # Assert
+                self.assertEqual(want, got)
+
+    def test_refuses_an_independence_it_cannot_read(self):
+        tests = {
+            "an edge not an index": ({"p": {"independent": {"s": {"m": {"x": "id"}}}}}, "names the edge 'x', which is no index"),
+            "two passes saying it": ({"p": {"independent": {}}, "q": {"independent": {}}}, "the annotations p and q both say the independence"),
+        }
+        for name, (annotations, want) in tests.items():
+            with self.subTest(name):
+                # Setup
+                doc = {**diagram({"s0": ["n"]}, "s0"), "annotations": annotations}
+
+                # Execute, Assert
+                with self.assertRaisesRegex(ValueError, want):
+                    Diagram.from_json(doc).independent()
+
     def test_reads_states_edges_and_their_clauses(self):
         # Setup
         doc = diagram({"s0": ["n"], "s1": []}, "s0", init_post=[atom("$n' == 0")],
                       edges=[edge("s0", "s1", "c?x!n", guard=[atom("$x > $n")],
                                   post=[exists("T", builtin("at", idx("m'", fixture.bound(0)), state="open")),
-                                        builtin("at", idx("m'", "x"), states=["open", "shut"])], line=4)],
-                      ends=[end("s1", line=6)])
+                                        builtin("at", idx("m'", "x"), states=["open", "shut"])], drawn=[("d.puml", 4)])],
+                      ends=[end("s1", drawn=[("d.puml", 6)])])
 
         # Execute
         d = Diagram.from_json(doc)
@@ -37,14 +69,14 @@ class DiagramTest(unittest.TestCase):
         # Assert
         e = d.edges[0]
         self.assertEqual(("s0", ("n",), "s0"), (d.states[0], d.vars["s0"], d.start))
-        self.assertEqual(("c", (("?", "x"), ("!", "n")), "c?x!n", 4), (e.name, e.fields, e.event, e.line))
+        self.assertEqual(("c", (("?", "x"), ("!", "n")), "c?x!n", (("d.puml", 4),)), (e.name, e.fields, e.event, e.drawn))
         self.assertEqual(("x",), e.params)
         self.assertEqual(("n",), e.sent)
         self.assertEqual(Atom(text=("", " > ", ""), holes=(0, 1), primed=(False, False), function="$_0 > $_1",
                               args=(Free("x"), Free("n"))), e.guard[0])
         self.assertEqual(Exists("T", (Builtin("at", (Index(Free("m", True), Bound(0)),), ("open",)),)), e.post[0])
         self.assertEqual(Builtin("at", (Index(Free("m", True), Free("x")),), ("open", "shut")), e.post[1])
-        self.assertEqual(("s1", 6), (d.ends[0].src, d.ends[0].line))
+        self.assertEqual(("s1", (("d.puml", 6),)), (d.ends[0].src, d.ends[0].drawn))
 
     def test_reads_an_atom_of_hinted_holes_as_the_atom_without_its_hints(self):
         # Setup

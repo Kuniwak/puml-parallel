@@ -13,6 +13,8 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/gluelaunch"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/tracechk"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
+	"github.com/Kuniwak/puml-parallel/v14/tools/toolglue"
+	"github.com/Kuniwak/puml-parallel/v14/tools/toolinput"
 	"github.com/Kuniwak/puml-parallel/v14/usererr"
 	"github.com/Kuniwak/puml-parallel/v14/version"
 )
@@ -23,9 +25,9 @@ type Options struct {
 	// Glue names the glue lifting the markers of a language other than go.
 	Glue    gluelaunch.GivenGlues
 	Mode    tracechk.Mode
-	Diagram []byte
+	Diagram toolinput.FileInput
 	// Traces are the trace TSVs as read; they are parsed by the main function.
-	Traces []tools.FileInput
+	Traces []toolinput.FileInput
 }
 
 // CommonOptions returns the parsed common options.
@@ -44,10 +46,10 @@ type RawOptions struct {
 func Declare(flags *flag.FlagSet) *RawOptions {
 	raw := &RawOptions{}
 	flags.StringVar(&raw.expect, "expect", "present", "what each trace is expected to be in the diagram: present|absent")
-	tools.DeclareTraceListOption(flags, &raw.traceList)
+	toolinput.DeclareTraceListOption(flags, &raw.traceList)
 	tools.DeclareCommonOptions(flags, &raw.common)
-	tools.DeclareLiftOptions(flags, &raw.glue)
-	tools.DeclarePythonOption(flags, &raw.glue.Python)
+	toolglue.DeclareLiftOptions(flags, &raw.glue)
+	toolglue.DeclarePythonOption(flags, &raw.glue.Python)
 	return raw
 }
 
@@ -83,11 +85,11 @@ func Parse(flags *flag.FlagSet, raw *RawOptions, args []string, inout *cli.ProcI
 	if len(rest) < 1 {
 		return nil, errors.New("tracechkcli.Parse: want a diagram")
 	}
-	diagram, err := tools.ValidateArgsAsFilePath(rest[:1], inout)
+	diagram, err := toolinput.ValidateArgsAsInput(rest[:1], inout)
 	if err != nil {
 		return nil, fmt.Errorf("tracechkcli.Parse: validate arguments failed: %w", err)
 	}
-	traces, err := tools.ReadTraceInputs(rest[0], rest[1:], raw.traceList, inout)
+	traces, err := toolinput.ReadTraceInputs(rest[0], rest[1:], raw.traceList, inout)
 	if err != nil {
 		return nil, fmt.Errorf("tracechkcli.Parse: %w", err)
 	}
@@ -108,7 +110,7 @@ func NewMainFunc(accept tracechk.Accept, advice string, violation func(tracechk.
 			return nil
 		}
 
-		diagram, err := tools.ReadBytesLifted(opts.Glue, inout, opts.Diagram)
+		diagram, err := toolglue.ReadBytesLifted(opts.Glue, inout, opts.Diagram)
 		if err != nil {
 			return fmt.Errorf("tracechkcli.NewMainFunc: %w", err)
 		}

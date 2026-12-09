@@ -1,5 +1,5 @@
 """The diagram as csdfpromote -format json prints it (core.DiagramDoc,
-version 5), with the types it declares of its variables and its channels' fields: its
+version 6), with the types it declares of its variables and its channels' fields: its
 clauses are formulas, a skeleton of ∧, ∃ and builtins over terms, with
 atoms a glue or the environment gives the meaning of (docs/CLAUSE_DESIGN.md);
 and, for a promoted diagram, the family of each map: what an instance in the
@@ -16,7 +16,7 @@ from dataclasses import dataclass, field
 
 from csdfbmc.values import FrozenMap, freeze, unsigned_zero
 
-VERSION = 5
+VERSION = 6
 
 RECEIVED, SENT = "?", "!"
 TAU = "tau"
@@ -391,6 +391,24 @@ def _conjunct(doc: dict) -> Formula:
     return Exists(doc["type"], formula_of(doc["body"]))
 
 
+def drawn_of(docs: list) -> tuple[tuple[str, int], ...]:
+    """The positions a document's "drawn" lists (core.PositionDoc): (file,
+    line), in order."""
+    return tuple((p["file"], p["line"]) for p in (_fields(p, "a position", ("file", "line")) for p in docs))
+
+
+def where(drawn: tuple[tuple[str, int], ...]) -> str:
+    """drawn as the tools name several positions (core.Where): each
+    "<file>:L<line>", in order, joined by ", "."""
+    return ", ".join(f"{f}:L{n}" for f, n in drawn)
+
+
+def drawn_note(drawn: tuple[tuple[str, int], ...]) -> str:
+    """drawn as a report notes it after an edge (core.DrawnNote): " (" +
+    where + ")", or "" for an edge drawn nowhere."""
+    return f" ({where(drawn)})" if drawn else ""
+
+
 @dataclass(frozen=True)
 class Edge:
     src: str
@@ -400,7 +418,7 @@ class Edge:
     event: str                           # the label, channel?x!y
     guard: tuple
     post: tuple
-    line: int
+    drawn: tuple[tuple[str, int], ...]   # the positions it was drawn at: (file, line), in order
 
     @property
     def params(self) -> tuple[str, ...]:
@@ -417,14 +435,15 @@ class Edge:
         return self.name == TAU
 
     def describe(self) -> str:
-        """The edge as a message names it: its states, its event and its line."""
-        return f"{self.src} --> {self.dst} : {self.event} (line {self.line})"
+        """The edge as a message names it: its states, its event and where it
+        was drawn (drawn_note)."""
+        return f"{self.src} --> {self.dst} : {self.event}{drawn_note(self.drawn)}"
 
 
 @dataclass(frozen=True)
 class End:
     src: str
-    line: int
+    drawn: tuple[tuple[str, int], ...]
 
 
 @dataclass(frozen=True)
@@ -567,6 +586,14 @@ def _states(doc: dict) -> tuple:
     return tuple(doc.get("states", ()))
 
 
+def _edge_index(i: str, m: str, g: str) -> int:
+    """The index of an edge the independence of the map m at the control
+    state g names as i, refusing one that is no index."""
+    if not i.isdigit():
+        raise ValueError(f"the independence of {m} at {g} names the edge {i!r}, which is no index")
+    return int(i)
+
+
 def _check_at(clause: tuple, families: dict[str, Family], where: str) -> None:
     """Refuses an @at of an entry of a family's map at a state that is not
     one an instance may be at. It mirrors core.Diagram.wellFormed, which
@@ -639,6 +666,23 @@ class Diagram:
         name, as its annotation says ({"removed": [...]})."""
         return {p: list(a["removed"]) for p, a in sorted(self.annotations.items()) if isinstance(a, dict) and "removed" in a}
 
+    def independent(self) -> dict[str, dict[str, dict[int, str]]] | None:
+        """The maps whose instances move independently in each control
+        state, each with the edges that move one, by their index, and the
+        received field naming the instance, as the annotation of a pass says
+        ({"independent": ...}, csdfirpor); None when none says it. Two passes
+        saying it, or an edge that is no index, are refused, as by Go's
+        core.Diagram.Independent."""
+        out, by = None, None
+        for p, a in sorted(self.annotations.items()):
+            if not isinstance(a, dict) or "independent" not in a:
+                continue
+            if out is not None:
+                raise ValueError(f"the annotations {by} and {p} both say the independence")
+            out, by = {g: {m: {_edge_index(i, m, g): f for i, f in keys.items()} for m, keys in maps.items()}
+                       for g, maps in a["independent"].items()}, p
+        return out
+
     @classmethod
     def from_json(cls, d: dict) -> "Diagram":
         if not isinstance(d, dict) or d.get("version") != VERSION:
@@ -647,7 +691,7 @@ class Diagram:
         if d.get("post_mode") != "predicate":
             raise ValueError(f"the diagram JSON records the post mode {d.get('post_mode')!r}, but csdfirbmc reads every post as a predicate; "
                              f"next-state functions are not supported yet")
-        _fields(d, "the diagram", ("version", "post_mode", "name", "states", "labels", "vars", "channels", "init", "init_post", "init_line", "edges", "ends", "assumes", "families"),
+        _fields(d, "the diagram", ("version", "post_mode", "name", "states", "labels", "vars", "channels", "init", "init_post", "init_drawn", "edges", "ends", "assumes", "families"),
                 ("language", "annotations"))
         types: dict[str, str] = {}
         vars_ = {s: _typed_vars(d["vars"][s], f"the state {s}", types) for s in d["states"]}
@@ -656,11 +700,11 @@ class Diagram:
         channels = {c: tuple(ts) for c, ts in d["channels"].items()}
         edges = []
         for e in d["edges"]:
-            _fields(e, "an edge", ("src", "dst", "channel", "fields", "label", "guard", "post", "line"), ("origins",))
+            _fields(e, "an edge", ("src", "dst", "channel", "fields", "label", "guard", "post", "drawn"))
             fields = tuple((f["dir"], f["name"]) for f in (_fields(f, "a field", ("dir", "name")) for f in e["fields"]))
             edges.append(Edge(src=e["src"], dst=e["dst"], name=e["channel"], fields=fields, event=e["label"],
-                              guard=formula_of(e["guard"]), post=formula_of(e["post"]), line=e["line"]))
-        ends = [End(x["src"], x["line"]) for x in (_fields(x, "an end edge", ("src", "line")) for x in d["ends"])]
+                              guard=formula_of(e["guard"]), post=formula_of(e["post"]), drawn=drawn_of(e["drawn"])))
+        ends = [End(x["src"], drawn_of(x["drawn"])) for x in (_fields(x, "an end edge", ("src", "drawn")) for x in d["ends"])]
         for e in edges:
             names = [n for _, n in e.fields]
             repeated = next((n for i, n in enumerate(names) if n in names[:i]), None)

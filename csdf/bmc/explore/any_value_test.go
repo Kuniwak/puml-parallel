@@ -71,7 +71,7 @@ func TestRunRefusesBeforeTheWalkAnAnyValueOverATypeItCannotEnumerate(t *testing.
 			if !errors.As(err, &anyValueErr) {
 				t.Fatalf("got %v, want an AnyValueError", err)
 			}
-			if anyValueErr.Where != "s --> s : c (line 0)" || anyValueErr.Type != tc.typ {
+			if anyValueErr.Where != "s --> s : c" || anyValueErr.Type != tc.typ {
 				t.Errorf("got %v, want it to name the edge and the type", err)
 			}
 		})

@@ -1,13 +1,14 @@
 package csdfpromotecmd
 
 import (
+	"bytes"
 	"io"
 	"strings"
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/gomarkers"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/gluelaunch"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/gomarkers"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/rendering"
 	"github.com/Kuniwak/puml-parallel/v14/internal/diagramtest"
 	"github.com/Kuniwak/puml-parallel/v14/internal/pythontest"
@@ -25,7 +26,7 @@ func promoted(t *testing.T, args []string, stdin string) string {
 	t.Helper()
 	spy := cli.SpyProcInout()
 	spy.Stdin = strings.NewReader(stdin)
-	if exit := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())(args, spy.New()); exit != 0 {
+	if exit := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())(args, spy.New(t.Context())); exit != 0 {
 		t.Fatalf("%v: want 0, got %d: %s", args, exit, spy.Stderr.String())
 	}
 	return spy.Stdout.String()
@@ -49,7 +50,7 @@ idle : n ; Count
 	spy.Stdin = strings.NewReader(source)
 
 	// Execute
-	exit := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())([]string{"-evaluator-module", "csdfbmc.nl_glue ja"}, spy.New())
+	exit := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())([]string{"-evaluator-module", "csdfbmc.nl_glue ja"}, spy.New(t.Context()))
 
 	// Assert
 	if exit != 2 {
@@ -69,7 +70,7 @@ func TestNewMainFuncGivenANaturalLanguageGlueWritesPhrasesReadBackAsTheBuiltins(
 			// Setup
 			pythontest.Require(t)
 			module := "csdfbmc.nl_glue " + language
-			builtins, err := rendering.Lifted([]byte(promoted(t, []string{"-evaluator-go", "-format", "json", "-base", promoteDir}, promoted(t, []string{"-evaluator-go", opencloseOnlyConstructsPath}, ""))), gomarkers.Glue{})
+			builtins, err := rendering.Lifted(strings.NewReader(promoted(t, []string{"-evaluator-go", "-format", "json", "-base", promoteDir}, promoted(t, []string{"-evaluator-go", opencloseOnlyConstructsPath}, ""))), gomarkers.Glue{})
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -86,7 +87,7 @@ func TestNewMainFuncGivenANaturalLanguageGlueWritesPhrasesReadBackAsTheBuiltins(
 			// Execute
 			text := promoted(t, []string{"-evaluator-module", module, opencloseOnlyConstructsPath}, "")
 			reread := promoted(t, []string{"-evaluator-module", module, "-format", "json", "-base", promoteDir}, text)
-			lifted, err := rendering.Lifted([]byte(reread), g)
+			lifted, err := rendering.Lifted(strings.NewReader(reread), g)
 
 			// Assert
 			if err != nil {
@@ -105,7 +106,7 @@ func TestNewMainFuncGivenANaturalLanguageGlueWritesPhrasesReadBackAsTheBuiltins(
 					t.Errorf("want no %s in\n%s", builtin, text)
 				}
 			}
-			if diff := cmp.Diff(diagramtest.Semantic(t, builtins), diagramtest.Semantic(t, lifted)); diff != "" {
+			if diff := cmp.Diff(diagramtest.Semantic(t, bytes.NewReader(builtins)), diagramtest.Semantic(t, bytes.NewReader(lifted))); diff != "" {
 				t.Errorf("mismatch (-builtins +lifted):\n%s", diff)
 			}
 		})

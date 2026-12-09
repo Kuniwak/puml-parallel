@@ -89,7 +89,7 @@ The expression is read with these names in scope, and no other:
 - `at`, the function `func(r *value.Value, views ...string) bool` that
   says whether the instance r is at one of views of its family (`At` of
   csdf/bmc/spec);
-- `csdfbuiltin`, the marker package csdf/bmc/csdfbuiltin (Markers).
+- `csdfbuiltin`, the marker package csdf/csdfbuiltin (Markers).
 
 A name of the definitions that is also a name of csdf/bmc/spec, or is
 `at`, `csdfbuiltin`, `CsdfAtoms` or `csdfAtomN`, is a compile error,
@@ -129,7 +129,7 @@ shape of what it calls (`Names` and `Pairs` only as a construct's
 argument, a literal function only of literals) is an error, exit 2,
 naming the atom and the shape it wants.
 
-The table is the package csdf/bmc/gomarkers, a function of the construct
+The table is the package csdf/gomarkers, a function of the construct
 and its arguments only. The walk reads every diagram through it
 (`gomarkers.Lifted`) before compiling its atoms and again when it runs,
 so a marker is read as the builtin of its construct and evaluated by the
@@ -301,16 +301,20 @@ func Jobs(n, load *value.Value) *value.Value {
 }
 ```
 
-In the target, an emitted model's `TypeValues` is not of a table global
-to the process: the values of each type of the checks data are a
-generated package of types the definitions reach; how they import it,
-and whether the evaluator over the protocol is compiled with one too,
-are open (docs/GLUE_COMMANDS.md, Emitted models). Today the walk (`inprocess.Walk`, `inprocess.Candidates`) gives
-spec the types of its module once per process (`spec.UseTypes` of
-`checks.Module.TypeValues`), a walk of a module of other `TYPES` in the
-same process an error (`inprocess.ErrAnotherModule`); that is a
-transitional implementation to be replaced, not extended. So a function of the definitions calls `TypeValues("T")` with the name
-alone, as `type_values("T")` is called in Python, and takes no argument
+`TypeValues` is no function of spec and of no table of the process: the
+compiler writes it into the package of the definitions, where the
+definitions and the atoms call it, backed by the generated package
+`types` of the model's `TYPES`, which imports nothing of the definitions
+(docs/GLUE_COMMANDS.md, Emitted models). Every build has its own: the
+emitted model, the evaluator over the protocol, of the checks data the
+`checks` request carries, and csdfirbmc's executable, of its checks data
+or of its checks module written in Go, whose types the compiler has a
+program of the module write (`checks.WriteTypeLists`). A definition
+calling `TypeValues` while the checks module gives its types is refused
+with a ValueError. The definitions define no `TypeValues` of their own:
+the package would not compile. So a function of the definitions calls
+`TypeValues("T")` with the name alone, as `type_values("T")` is called
+in Python, and takes no argument
 carrying the types: the call reads the same in both glues. The errors
 it raises are those of docs/NEXT_STATE_FUNCTIONS.md (Decision).
 
@@ -470,6 +474,21 @@ read by the same rules (`inprocess.Parsed.EnvironmentTellsApart`,
 terms the atom passes may; a function given otherwise is checked by
 trying it on every value of its arguments' types, as csdfirbmc tries a
 Python function it cannot read.
+
+### Checks data as code
+
+The compiler writes checks data as Go source, not as JSON read at run
+time. The checks module's `Module` returns a `checks.Module` literal,
+written by `checks.Data.WriteModule` of the plan `Data.Module` builds
+of, so the two cannot differ: each domain as the calls of package checks
+that build it (`checks.Domain.GoExpr`), each value, a ghost's initial
+one among them, as the calls of package value (`value.GoExpr`), and each
+FUNCTION the data names as a call of the definitions of that name, its
+arguments the names it reads of the binding (`defs.Added(b["total"],
+b["n"])`) or, in the environment, its arguments in order. The generated
+`TypeValues` returns each type's tuple the same way. Neither decodes the
+data nor holds a variable of its package, so each call builds its values
+afresh and no state is shared between calls or goroutines.
 
 
 Compilation
@@ -654,16 +673,16 @@ reads no file and starts no process (`explore.Initial`, `explore.Next`);
 (docs/GLUE_COMMANDS.md), compiles (or finds) the executable and runs it:
 
 ```
-csdfirbmc go [-go CMD] [-cache DIR] [-source FILE] [next] <diagram.json> <defs-dir> (<checks.json> | <module-dir>) [checker options]
+csdfirbmc go [-go CMD] [-cache DIR] [next] <diagram.json> <defs-dir> (<checks.json> | <module-dir>) [checker options]
 ```
 
 with `next` when given, the diagram and the checker options, its standard
 streams and its exit status passed through: `csdfirbmc go ... next ...`
 answers what `csdfirbmc next` answers, as `csdfirbmc next` follows `csdfirbmc`. It builds with the go command `-go` names,
 else `$CSDFBMC_GO`, else the go on the PATH. The cache directory is `csdfirbmc-go` under
-`$CSDFBMC_CACHE`, else `os.UserCacheDir`, unless `-cache` names another;
-`-source` names the file the diagram is written in, which a compile error
-of an atom names. In place of the directory of the checks module it takes
+`$CSDFBMC_CACHE`, else `os.UserCacheDir`, unless `-cache` names another.
+A compile error of an atom names where its edge was first drawn, as the
+diagram's `drawn` records it. In place of the directory of the checks module it takes
 the checks data, a file (docs/GLUE_COMMANDS.md, Checks data and checks
 code): the compiler writes the package module of it, each function the data
 names an exported function of the definitions of parameters typed
@@ -714,7 +733,7 @@ the checker its config gives.
 The command csdfglue-go
 -----------------------
 
-`csdfglue-go [DEFS.go...]` (package csdf/bmc/goglue) is the Go glue as a
+`csdfglue-go [DEFS.go...]` (package csdf/goglue) is the Go glue as a
 command of the evaluator protocol (docs/GLUE_COMMANDS.md). DEFS are Go
 files of the package `defs`, as the definitions above; a directory is
 refused. It answers:
@@ -722,7 +741,7 @@ refused. It answers:
 - `hello` with the language `go`, the services `evaluation`,
   `rendering` and `emit`, and the optional requests `lift`, `boundaries`, `inputs`,
   `checks`, `decide`, `apply`, `ghosts` and `invariants`;
-- `render` and `lift` by the markers of csdf/bmc/gomarkers, in its own
+- `render` and `lift` by the markers of csdf/gomarkers, in its own
   process;
 - `boundaries` of a guard, in its own process: `||`, `&&` and `!` are the
   tree, `In(x, Tup(c, d))` of literals the `||` of `Eq(x, c)` and
@@ -752,11 +771,17 @@ refused. It answers:
   by the files of a Go module (`compile.Builder.Emit`): the atoms and
   input functions of the diagram compiled with DEFS and the checks data,
   the diagram's transitions compiled into code implementing
-  csdf/bmc/model, calling the atoms and DEFS directly (today it embeds
-  the diagram as `diagram.json` and the checks data as `checks.json` and
-  walks them through `explore.AdaptOpen`, a transitional implementation
-  to be replaced, docs/GLUE_COMMANDS.md, Emitted models), and a main
-  program giving that model to the Go
+  csdf/bmc/model, calling the atoms and DEFS directly: the package
+  `csdfmodel`, whose `New` gives the model, with the definitions in
+  `csdfmodel/defs`, the checks data as code in `csdfmodel/checks` and the
+  types in `csdfmodel/types` (docs/COMPILED_MODEL.md, The generated
+  package). Each edge's guard and post, and the start post, are a Go
+  function of the values of a step (`emitted.Step`), and the runtime
+  csdf/bmc/emitted assembles the parts of the model of them and of the
+  checks module; the module holds neither the diagram's JSON nor the
+  checks data's. A diagram of a shape not written as code yet is refused
+  by a `compile.ShapeError` (docs/GLUE_COMMANDS.md, Emitted models).
+  A main program gives that model to the Go
   drivers (csdf/bmc/godriver), each the breadth-first traversal
   (csdf/bmc/bfs) with a visitor and a folder of its own. The module
   requires the checker by a `replace` of its sources, which it carries

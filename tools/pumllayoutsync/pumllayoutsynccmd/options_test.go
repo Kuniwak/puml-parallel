@@ -52,7 +52,7 @@ func TestNewParseOptionsFuncOK(t *testing.T) {
 			spy.Stdin = cli.StubStdin(strings.NewReader(tt.stdin))
 
 			// Execute
-			opts, err := NewParseOptionsFunc()(tt.args, spy.New())
+			opts, err := NewParseOptionsFunc()(tt.args, spy.New(t.Context()))
 
 			// Assert
 			if err != nil {
@@ -78,7 +78,7 @@ func TestNewParseOptionsFuncNG(t *testing.T) {
 			spy.Stdin = cli.StubStdin(strings.NewReader(""))
 
 			// Execute
-			_, err := NewParseOptionsFunc()(args, spy.New())
+			_, err := NewParseOptionsFunc()(args, spy.New(t.Context()))
 
 			// Assert
 			if err == nil {

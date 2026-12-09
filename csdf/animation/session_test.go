@@ -2,6 +2,7 @@ package animation
 
 import (
 	"errors"
+	"strings"
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
@@ -51,7 +52,7 @@ s0 --> [*]
 
 func mustRead(t *testing.T, content string) *core.Diagram {
 	t.Helper()
-	diagram, err := step2test.ReadBytes([]byte(content), coreio.NoLift)
+	diagram, err := step2test.ReadBytes("test.puml", strings.NewReader(content), coreio.NoLift)
 	if err != nil {
 		t.Fatalf("step2test.ReadBytes(, coreio.NoLift) error = %v", err)
 	}

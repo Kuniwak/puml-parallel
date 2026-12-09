@@ -12,7 +12,7 @@ func TestBuildTakesTheChecksModuleOfADirectoryAsTheChecksData(t *testing.T) {
 	b := builder(t, filepath.Join(cacheRoot, "checksmodule"))
 
 	// Execute
-	exe, err := b.Build(inputs(t, exampleDiagram, "testdata/printer_retry_module"))
+	exe, err := b.Build(t.Context(), inputs(t, exampleDiagram, "testdata/printer_retry_module"))
 
 	// Assert
 	if err != nil {
@@ -30,7 +30,7 @@ func TestBuildRefusesChecksDataNamingNoFunctionOfTheDefinitions(t *testing.T) {
 	b := builder(t, t.TempDir())
 
 	// Execute
-	_, err := b.Build(inputs(t, exampleDiagram, "testdata/checksdata/undefined.json"))
+	_, err := b.Build(t.Context(), inputs(t, exampleDiagram, "testdata/checksdata/undefined.json"))
 
 	// Assert
 	if err == nil || !strings.Contains(err.Error(), "NoSuchFunction") {

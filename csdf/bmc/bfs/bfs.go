@@ -16,38 +16,83 @@ import (
 // Frontier is the states met, by number.
 type Frontier struct {
 	max     int
+	key     Key
 	visited *value.Visited
 	states  []model.State
 	// Truncated says the bound left a state out.
 	Truncated bool
 }
 
-// newFrontier is a frontier of no state, adding at most maxStates by add.
-func newFrontier(maxStates int) *Frontier {
-	return &Frontier{max: maxStates, visited: value.NewVisited(value.NewInterner())}
+// Key is what a traversal tells a state by: two states of one key are
+// one state met, the first kept as it was met.
+type Key func(model.State) (value.State, error)
+
+// AsItIs tells each state by itself.
+func AsItIs(s model.State) (value.State, error) { return s.Key(), nil }
+
+// ByRepresentative tells each state by the representative of it r gives
+// (model.Labels.Symmetric), refusing a state r refuses.
+func ByRepresentative(r model.Representative) Key {
+	return func(s model.State) (value.State, error) {
+		rep, err := r(s)
+		if err != nil {
+			return nil, err
+		}
+		return rep.Key(), nil
+	}
+}
+
+// newFrontier is a frontier of no state telling states by key, adding at
+// most maxStates by add.
+func newFrontier(maxStates int, key Key) *Frontier {
+	return &Frontier{max: maxStates, key: key, visited: value.NewVisited(value.NewInterner())}
 }
 
 // seed adds s, whatever the bound, unless met before; added says it was,
 // id its number either way.
-func (f *Frontier) seed(s model.State) (id int, added bool) {
-	id, added = f.visited.Add(s.Key())
+func (f *Frontier) seed(s model.State) (id int, added bool, err error) {
+	k, err := f.key(s)
+	if err != nil {
+		return -1, false, err
+	}
+	id, added = f.visited.Add(k)
 	if added {
 		f.states = append(f.states, s)
 	}
-	return id, added
+	return id, added, nil
 }
 
 // add adds s unless met before or the bound is reached, which Truncated
 // then says; added says it was added.
-func (f *Frontier) add(s model.State) (id int, added bool) {
-	if id, ok := f.visited.Find(s.Key()); ok {
-		return id, false
+func (f *Frontier) add(s model.State) (id int, added bool, err error) {
+	met, err := f.met(s)
+	if err != nil || met {
+		return -1, false, err
 	}
 	if len(f.states) >= f.max {
 		f.Truncated = true
-		return -1, false
+		return -1, false, nil
 	}
 	return f.seed(s)
+}
+
+// met says whether s was met so far.
+func (f *Frontier) met(s model.State) (bool, error) {
+	k, err := f.key(s)
+	if err != nil {
+		return false, err
+	}
+	_, ok := f.visited.Find(k)
+	return ok, nil
+}
+
+// Reduce chooses, at the state s, the transitions to follow of ts, those
+// asked of it, given whether a state was met so far.
+type Reduce[T any] func(s model.State, ts []T, met func(model.State) (bool, error)) ([]T, error)
+
+// Every is the Reduce following every transition asked.
+func Every[T any](_ model.State, ts []T, _ func(model.State) (bool, error)) ([]T, error) {
+	return ts, nil
 }
 
 // Len is the number of states met.
@@ -112,10 +157,12 @@ func (r *Record[T]) Path(id int) []T {
 
 // reach adds s unless met before or the bound is reached, recording step,
 // how it was reached.
-func (r *Record[T]) reach(s model.State, step Step[T]) {
-	if _, added := r.Frontier.add(s); added {
+func (r *Record[T]) reach(s model.State, step Step[T]) error {
+	_, added, err := r.Frontier.add(s)
+	if added {
 		r.steps = append(r.steps, step)
 	}
+	return err
 }
 
 // expanded is a state expanded: its transitions and the visitor's answer.
@@ -130,21 +177,27 @@ type expanded[T, A any] struct {
 // transitions and visit what it finds of the state and its transitions,
 // both called from several goroutines at once, in no order, so each must
 // be safe for concurrent use. Then, one state at a time in the order met,
-// fold folds visit's answer with the record so far, and the states the
-// transitions lead to, by follow, are added; a transition follow answers
-// false of, as ✓, leads to none. Every state added is expanded, also when
+// fold folds visit's answer with the record so far, reduce chooses the
+// transitions to follow of those asked, given whether a state was met
+// so far, and the states they lead to, by follow, are added; a
+// transition follow answers false of, as ✓, leads to none. Every state added is expanded, also when
 // the bound stops the traversal. The record, and what fold is given, are
 // the same with any jobs.
 func Traverse[T, A any](
-	initial []model.State, maxStates, jobs int,
+	initial []model.State, maxStates, jobs int, key Key,
 	ask func(model.State) ([]T, error),
 	follow func(T) (model.State, bool),
+	reduce Reduce[T],
 	visit func(model.State, []T) (A, error),
 	fold func(id int, answer A, r *Record[T]) error,
 ) (*Record[T], error) {
-	r := &Record[T]{Frontier: newFrontier(maxStates)}
+	r := &Record[T]{Frontier: newFrontier(maxStates, key)}
 	for _, s := range initial {
-		if _, added := r.seed(s); added {
+		_, added, err := r.seed(s)
+		if err != nil {
+			return nil, err
+		}
+		if added {
 			r.steps = append(r.steps, Step[T]{Prev: -1})
 		}
 	}
@@ -157,13 +210,18 @@ func Traverse[T, A any](
 		return expanded[T, A]{ts: ts, answer: a}, err
 	}
 	err := run(r.Frontier, jobs, expand, func(id int, e expanded[T, A]) error {
-		ts := e.ts
 		if err := fold(id, e.answer, r); err != nil {
+			return err
+		}
+		ts, err := reduce(r.State(id), e.ts, r.met)
+		if err != nil {
 			return err
 		}
 		for _, t := range ts {
 			if next, ok := follow(t); ok {
-				r.reach(next, Step[T]{Prev: id, By: t})
+				if err := r.reach(next, Step[T]{Prev: id, By: t}); err != nil {
+					return err
+				}
 			}
 		}
 		return nil

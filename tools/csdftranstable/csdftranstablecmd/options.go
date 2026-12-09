@@ -4,12 +4,14 @@ import (
 	"errors"
 	"flag"
 	"fmt"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/gluelaunch"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/gluelaunch"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/logic"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/transtable"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
+	"github.com/Kuniwak/puml-parallel/v14/tools/toolglue"
+	"github.com/Kuniwak/puml-parallel/v14/tools/toolinput"
 )
 
 type Options struct {
@@ -20,7 +22,7 @@ type Options struct {
 	Notation   logic.Notation
 	Conditions transtable.Conditions
 	Output     transtable.Output
-	Bytes      []byte
+	Input      toolinput.FileInput
 }
 
 // CommonOptions returns the parsed common options.
@@ -40,13 +42,14 @@ the environment offers that event in that state. It is there to make refusals
 visible, so that "this state should not refuse that" is easy to notice.
 
 The columns are "state" (the state ID), "name" (the state name), the visible
-events, and "[*]" when a reachable state has an end edge. States and events
+events, and "✓" when a reachable state has an end edge. States and events
 come in the order a breadth-first walk from the start state meets them.
 
 A cell is read in the stable-failures sense, and holds one outcome per line:
 
   [C] → s   the event may be accepted, and the diagram be in s
   [C] ×     the event may be refused
+  [C] ✓     the diagram may terminate (in the ✓ column)
 
 each when its condition C holds; a line without [C] happens unconditionally.
 Every line holds on its own: a cell is the set of what may happen, and a line
@@ -85,8 +88,8 @@ and whether the guards cover every case is left to the reader. A reachable tau
 cycle may make the diagram diverge, which a table of refusals cannot show, so
 such a diagram is refused, and so is one naming a state it never declares.
 Unreachable states have no row, and their IDs are written to standard error.
-An event spelled "state", "name" or "[*]" would be read as that column of the
-TSV, so it is an error there.
+An event spelled "state", "name" or "✓" would be read as that column of the
+TSV, so it is an error there, and so is one spelled "[*]", as in trace TSVs.
 
 With -format json, the table is written as JSON instead, for a program to read:
 
@@ -105,7 +108,7 @@ not apply.
 
 A file argument, a "-" argument, and standard input are all equivalent.
 
-`+tools.LiftUsage+`
+`+toolglue.LiftUsage+`
 Options:
 `)
 			flags.PrintDefaults()
@@ -132,8 +135,8 @@ Examples:
 		tools.DeclareCommonOptions(flags, &commonRawOpts)
 
 		var glue gluelaunch.GivenGlues
-		tools.DeclareLiftOptions(flags, &glue)
-		tools.DeclarePythonOption(flags, &glue.Python)
+		toolglue.DeclareLiftOptions(flags, &glue)
+		toolglue.DeclarePythonOption(flags, &glue.Python)
 
 		if err := flags.Parse(args); err != nil {
 			if errors.Is(err, flag.ErrHelp) {
@@ -168,10 +171,10 @@ Examples:
 			return nil, fmt.Errorf("csdftranstablecmd.NewParseOptionsFunc: %w", err)
 		}
 
-		bs, err := tools.ValidateArgsAsFilePath(flags.Args(), inout)
+		in, err := toolinput.ValidateArgsAsInput(flags.Args(), inout)
 		if err != nil {
 			return nil, fmt.Errorf("csdftranstablecmd.NewParseOptionsFunc: validate arguments failed: %w", err)
 		}
-		return &Options{Common: commonOpts, Glue: glue, Notation: notation, Conditions: conds, Output: output, Bytes: bs}, nil
+		return &Options{Common: commonOpts, Glue: glue, Notation: notation, Conditions: conds, Output: output, Input: in}, nil
 	}
 }

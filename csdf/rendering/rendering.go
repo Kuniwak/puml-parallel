@@ -10,6 +10,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"io"
 	"maps"
 	"reflect"
 	"slices"
@@ -18,6 +19,7 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/forms"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/ident"
 	"github.com/Kuniwak/puml-parallel/v14/csdfbmc/constructs"
 )
@@ -25,7 +27,7 @@ import (
 // indexFields, fieldFields and letFields are the keys of the FORMs of
 // index, field and let, map and key, of and name, and body and bindings, as
 // the table of the constructs gives them.
-var indexFields, fieldFields, letFields, anyValueFields = constructFields("index"), constructFields("field"), constructFields("let"), constructFields("any_value")
+var indexFields, fieldFields, letFields, anyValueFields = constructFields(string(forms.Index)), constructFields(string(forms.Field)), constructFields("let"), constructFields("any_value")
 
 func constructFields(name string) [2]string {
 	fields, ok := constructs.Fields(name)
@@ -34,9 +36,6 @@ func constructFields(name string) [2]string {
 	}
 	return [2]string{fields[0], fields[1]}
 }
-
-// Form is a FORM of render and lift, its literals plain JSON values.
-type Form = map[string]any
 
 // Glue is the rendering of a glue: the language and marker version it
 // renders, Render spelling a FORM as an atom whose arguments are primed as
@@ -47,36 +46,8 @@ type Form = map[string]any
 // (docs/NO_BUILTIN_SYNTAX.md, Migration and versioning).
 type Glue interface {
 	Language() core.Language
-	Render(form Form, role core.Role, primed []bool) (clause.AtomWire, error)
-	Lift(atom clause.AtomWire, role core.Role, version string) (form Form, ok bool, err error)
-}
-
-// Equal says whether the forms a and b are the same JSON; a form that is
-// no JSON is an error.
-func Equal(a, b any) (bool, error) {
-	na, err := normal(a)
-	if err != nil {
-		return false, fmt.Errorf("rendering.Equal: %w", err)
-	}
-	nb, err := normal(b)
-	if err != nil {
-		return false, fmt.Errorf("rendering.Equal: %w", err)
-	}
-	return reflect.DeepEqual(na, nb), nil
-}
-
-func normal(x any) (any, error) {
-	data, err := json.Marshal(x)
-	if err != nil {
-		return nil, err
-	}
-	d := json.NewDecoder(bytes.NewReader(data))
-	d.UseNumber()
-	var out any
-	if err := d.Decode(&out); err != nil {
-		return nil, err
-	}
-	return out, nil
+	Render(form forms.Form, role core.Role, primed []bool) (clause.AtomWire, error)
+	Lift(atom clause.AtomWire, role core.Role, version string) (form forms.Form, ok bool, err error)
 }
 
 // Index is the index of an argument i, a FORM's INDEX.
@@ -115,8 +86,12 @@ func Index(i any) (int, error) {
 // holding a marker but recording no language, a marker whose rendering
 // does not lift back to it (Soundness), and a marker of a construct no
 // builtin reads yet.
-func Lifted(diagram []byte, g Glue) ([]byte, error) {
-	doc, err := core.ReadDiagramDoc(diagram)
+func Lifted(source io.Reader, g Glue) ([]byte, error) {
+	diagram, err := io.ReadAll(source)
+	if err != nil {
+		return nil, fmt.Errorf("rendering.Lifted: %w", err)
+	}
+	doc, err := core.ReadDiagramDoc(bytes.NewReader(diagram))
 	if err != nil {
 		return nil, fmt.Errorf("rendering.Lifted: %w", err)
 	}
@@ -332,7 +307,7 @@ func (l *lifter) atom(a clause.Atom, role core.Role) ([]clause.Formula, bool, er
 	if err != nil {
 		return nil, false, fmt.Errorf("the atom %s: the %s glue cannot lift its own rendering %q: %w", shown, lang.Name, shownAtom(back), err)
 	}
-	same, err := Equal(again, form)
+	same, err := forms.Equal(again, form)
 	if err != nil {
 		return nil, false, fmt.Errorf("the atom %s: %w", shown, err)
 	}
@@ -359,7 +334,7 @@ const dollarBinders = "1"
 // the names an exists binds, cut again alone, so that every other ?name
 // reaches the glue as the text it is; the atom w is that lifted. Marker
 // version 1 has no bound holes: its atoms are lifted as they are.
-func (l *lifter) lift(w clause.AtomWire, terms []clause.Term, role core.Role) (clause.AtomWire, []clause.Term, Form, bool, error) {
+func (l *lifter) lift(w clause.AtomWire, terms []clause.Term, role core.Role) (clause.AtomWire, []clause.Term, forms.Form, bool, error) {
 	cw, cterms := clause.CutBoundHoles(w, terms, clause.EveryName)
 	if len(cterms) == len(terms) || l.version == dollarBinders {
 		form, ok, err := l.glue.Lift(w, role, l.version)
@@ -410,11 +385,11 @@ func boundNames(form any, terms []clause.Term, names map[string]bool) {
 // holdsConstruct says whether form holds a construct other than and: a
 // marker.
 func holdsConstruct(form any) bool {
-	name, args, err := onlyKey(form)
-	if err != nil || name == "atom" {
+	name, args, err := forms.OnlyKey(form)
+	if err != nil || name == forms.Atom {
 		return false
 	}
-	if name != "and" {
+	if name != forms.And {
 		return true
 	}
 	fs, err := list(args)
@@ -448,12 +423,12 @@ type conjuncts struct {
 var builtinOps = []string{"eq", "ne", "in", "notin", "update", "frame", "empty"}
 
 func (c *conjuncts) of(form any) ([]clause.Formula, error) {
-	name, args, err := onlyKey(form)
+	name, args, err := forms.OnlyKey(form)
 	if err != nil {
 		return nil, err
 	}
 	switch {
-	case name == "and":
+	case name == forms.And:
 		fs, err := list(args)
 		if err != nil {
 			return nil, err
@@ -467,13 +442,13 @@ func (c *conjuncts) of(form any) ([]clause.Formula, error) {
 			out = append(out, cs...)
 		}
 		return out, nil
-	case name == "atom":
+	case name == forms.Atom:
 		a, err := c.atom(args)
 		if err != nil {
 			return nil, err
 		}
 		return []clause.Formula{a}, nil
-	case slices.Contains(builtinOps, name):
+	case slices.Contains(builtinOps, string(name)):
 		ts, err := list(args)
 		if err != nil {
 			return nil, err
@@ -735,18 +710,18 @@ func (c *conjuncts) args(x any) ([]clause.Term, error) {
 }
 
 func (c *conjuncts) term(t any) (clause.Term, error) {
-	kind, v, err := onlyKey(t)
+	kind, v, err := forms.OnlyKey(t)
 	if err != nil {
 		return nil, err
 	}
 	switch kind {
-	case "arg":
+	case forms.Arg:
 		n, err := c.index(v)
 		if err != nil {
 			return nil, err
 		}
 		return c.terms[n], nil
-	case "value":
+	case forms.Value:
 		data, err := json.Marshal(v)
 		if err != nil {
 			return nil, err
@@ -756,7 +731,7 @@ func (c *conjuncts) term(t any) (clause.Term, error) {
 			return nil, fmt.Errorf("the atom %s: %w", c.shown, err)
 		}
 		return lit, nil
-	case "index":
+	case forms.Index:
 		obj, ok := v.(map[string]any)
 		if !ok {
 			return nil, fmt.Errorf("the atom %s lifts an index %v, not an object", c.shown, v)
@@ -770,7 +745,7 @@ func (c *conjuncts) term(t any) (clause.Term, error) {
 			return nil, err
 		}
 		return clause.Index{Map: m, Key: k}, nil
-	case "field":
+	case forms.Field:
 		obj, ok := v.(map[string]any)
 		if !ok {
 			return nil, fmt.Errorf("the atom %s lifts a field %v, not an object", c.shown, v)
@@ -840,17 +815,6 @@ func texts(x any) ([]string, error) {
 	return nil, fmt.Errorf("the text of an atom is strings, not %v", x)
 }
 
-func onlyKey(form any) (string, any, error) {
-	obj, ok := form.(map[string]any)
-	if !ok || len(obj) != 1 {
-		return "", nil, fmt.Errorf("a form or a term is an object of one key, not %v", form)
-	}
-	for k, v := range obj {
-		return k, v, nil
-	}
-	panic("unreachable")
-}
-
 // list is x, a list of a form, as a []any.
 func list(x any) ([]any, error) {
 	v := reflect.ValueOf(x)
@@ -898,23 +862,23 @@ func WriteClause(g Glue, f clause.And, role core.Role) (clause.And, error) {
 // atom is the one atom g renders of the and of cs, or of its one conjunct.
 func (m *marker) atom(cs []clause.Formula, role core.Role) (clause.Atom, error) {
 	var terms []clause.Term
-	forms := make([]any, len(cs))
+	parts := make([]any, len(cs))
 	for i, c := range cs {
 		form, err := m.form(c, &terms)
 		if err != nil {
 			return clause.Atom{}, err
 		}
-		forms[i] = form
+		parts[i] = form
 	}
-	form := Form{"and": forms}
-	if len(forms) == 1 {
-		form = forms[0].(Form)
+	form := forms.Of(forms.And, parts)
+	if len(parts) == 1 {
+		form = parts[0].(forms.Form)
 	}
 	primed := make([]bool, len(terms))
 	for i, t := range terms {
 		primed[i] = isPrimed(t)
 	}
-	w, err := m.glue.Render(withPrimed(form, primed).(Form), role, primed)
+	w, err := m.glue.Render(withPrimed(form, primed).(forms.Form), role, primed)
 	if err != nil {
 		return clause.Atom{}, err
 	}
@@ -994,7 +958,7 @@ func letOf(a clause.Atom) (clause.Atom, []binding) {
 
 // let is the form of a let of the atom body, its holes bound as bindings
 // say, its terms the arguments terms gathers.
-func (m *marker) let(body clause.Atom, bindings []binding, terms *[]clause.Term) (Form, error) {
+func (m *marker) let(body clause.Atom, bindings []binding, terms *[]clause.Term) (forms.Form, error) {
 	b, err := m.form(body, terms)
 	if err != nil {
 		return nil, err
@@ -1007,7 +971,7 @@ func (m *marker) let(body clause.Atom, bindings []binding, terms *[]clause.Term)
 		}
 		bs[i] = map[string]any{"hole": indexOf(terms, x.hole), "primed": x.hole.Primed, "term": t}
 	}
-	return Form{"let": map[string]any{letFields[0]: b, letFields[1]: bs}}, nil
+	return forms.Form{"let": map[string]any{letFields[0]: b, letFields[1]: bs}}, nil
 }
 
 // isPrimed says whether t is a value after the step: the variable it
@@ -1022,15 +986,16 @@ func isPrimed(t clause.Term) bool {
 func withPrimed(form any, primed []bool) any {
 	switch x := form.(type) {
 	case map[string]any:
-		if a, ok := x["atom"].(map[string]any); ok && len(x) == 1 {
+		key, v, err := forms.OnlyKey(x)
+		if a, ok := v.(map[string]any); err == nil && key == forms.Atom && ok {
 			b := map[string]any{}
 			for k, v := range a {
 				b[k] = v
 			}
 			b["primed"] = primed
-			return Form{"atom": b}
+			return forms.Of(forms.Atom, b)
 		}
-		out := Form{}
+		out := forms.Form{}
 		for k, v := range x {
 			out[k] = withPrimed(v, primed)
 		}
@@ -1081,7 +1046,7 @@ func unwired(pieces []string) []string {
 
 // form is the form of the conjunct c, its terms the arguments terms
 // gathers.
-func (m *marker) form(c clause.Formula, terms *[]clause.Term) (Form, error) {
+func (m *marker) form(c clause.Formula, terms *[]clause.Term) (forms.Form, error) {
 	switch c := c.(type) {
 	case clause.Atom:
 		if body, bindings := letOf(c); bindings != nil {
@@ -1099,7 +1064,7 @@ func (m *marker) form(c clause.Formula, terms *[]clause.Term) (Form, error) {
 		for i, t := range w.Text {
 			text[i] = t
 		}
-		return Form{"atom": map[string]any{"text": text, "holes": holes, "primed": []bool{}}}, nil
+		return forms.Of(forms.Atom, map[string]any{"text": text, "holes": holes, "primed": []bool{}}), nil
 	case clause.Exists:
 		v := fresh(m.avoid, c.Hint)
 		m.binders[v] = true
@@ -1107,19 +1072,19 @@ func (m *marker) form(c clause.Formula, terms *[]clause.Term) (Form, error) {
 		if err != nil {
 			return nil, err
 		}
-		var forms []any
+		var parts []any
 		for _, b := range body.Conjuncts {
 			f, err := m.form(b, terms)
 			if err != nil {
 				return nil, err
 			}
-			forms = append(forms, f)
+			parts = append(parts, f)
 		}
-		var f any = Form{"and": forms}
-		if len(forms) == 1 {
-			f = forms[0]
+		var f any = forms.Of(forms.And, parts)
+		if len(parts) == 1 {
+			f = parts[0]
 		}
-		return Form{"exists": map[string]any{"type": c.Type, "bound": indexOf(terms, v), "body": f}}, nil
+		return forms.Form{"exists": map[string]any{"type": c.Type, "bound": indexOf(terms, v), "body": f}}, nil
 	case clause.Apply:
 		// An apply has no marker: what parsing gives is never one, so the
 		// glue is sent the plain atom of its post (docs/NO_BUILTIN_SYNTAX.md).
@@ -1127,14 +1092,14 @@ func (m *marker) form(c clause.Formula, terms *[]clause.Term) (Form, error) {
 	case clause.Promote:
 		return m.promote(c, terms)
 	case clause.AnyValue:
-		return Form{"any_value": map[string]any{anyValueFields[0]: indexOf(terms, c.Var), anyValueFields[1]: c.Type}}, nil
+		return forms.Form{"any_value": map[string]any{anyValueFields[0]: indexOf(terms, c.Var), anyValueFields[1]: c.Type}}, nil
 	case clause.Builtin:
 		if c.Op == clause.OpInputs {
 			idx := make([]any, len(c.Args))
 			for i, t := range c.Args {
 				idx[i] = indexOf(terms, t)
 			}
-			return Form{"inputs": map[string]any{"function": c.Function, "in": idx[:c.Inputs], "fields": idx[c.Inputs:]}}, nil
+			return forms.Form{"inputs": map[string]any{"function": c.Function, "in": idx[:c.Inputs], "fields": idx[c.Inputs:]}}, nil
 		}
 		args := []any{}
 		for _, t := range c.Args {
@@ -1147,7 +1112,7 @@ func (m *marker) form(c clause.Formula, terms *[]clause.Term) (Form, error) {
 		for _, s := range c.States {
 			args = append(args, s)
 		}
-		return Form{string(c.Op): args}, nil
+		return forms.Form{string(c.Op): args}, nil
 	}
 	return nil, fmt.Errorf("no conjunct %#v", c)
 }
@@ -1158,13 +1123,13 @@ func (m *marker) form(c clause.Formula, terms *[]clause.Term) (Form, error) {
 func termForm(t clause.Term, terms *[]clause.Term) (map[string]any, error) {
 	switch t := t.(type) {
 	case clause.Lit:
-		d := json.NewDecoder(bytes.NewReader([]byte(t.Text)))
+		d := json.NewDecoder(strings.NewReader(t.Text))
 		d.UseNumber()
 		var v any
 		if err := d.Decode(&v); err != nil {
 			return nil, err
 		}
-		return map[string]any{"value": v}, nil
+		return forms.Of(forms.Value, v), nil
 	case clause.Index:
 		m, err := termForm(t.Map, terms)
 		if err != nil {
@@ -1174,15 +1139,15 @@ func termForm(t clause.Term, terms *[]clause.Term) (map[string]any, error) {
 		if err != nil {
 			return nil, err
 		}
-		return map[string]any{"index": map[string]any{indexFields[0]: m, indexFields[1]: k}}, nil
+		return forms.Of(forms.Index, map[string]any{indexFields[0]: m, indexFields[1]: k}), nil
 	case clause.Field:
 		of, err := termForm(t.Of, terms)
 		if err != nil {
 			return nil, err
 		}
-		return map[string]any{"field": map[string]any{fieldFields[0]: of, fieldFields[1]: t.Name}}, nil
+		return forms.Of(forms.Field, map[string]any{fieldFields[0]: of, fieldFields[1]: t.Name}), nil
 	}
-	return map[string]any{"arg": indexOf(terms, t)}, nil
+	return forms.Of(forms.Arg, indexOf(terms, t)), nil
 }
 
 func indexOf(terms *[]clause.Term, t clause.Term) int {
@@ -1197,7 +1162,7 @@ func indexOf(terms *[]clause.Term, t clause.Term) int {
 
 // promote is the form of the next-state term p: its body the plain atom
 // of its apply, as for any apply, and its local states.
-func (m *marker) promote(p clause.Promote, terms *[]clause.Term) (Form, error) {
+func (m *marker) promote(p clause.Promote, terms *[]clause.Term) (forms.Form, error) {
 	fields := map[string]any{}
 	var err error
 	if fields["map"], err = termForm(p.Map, terms); err != nil {
@@ -1220,5 +1185,5 @@ func (m *marker) promote(p clause.Promote, terms *[]clause.Term) (Form, error) {
 			return nil, err
 		}
 	}
-	return Form{string(p.Op): fields}, nil
+	return forms.Form{string(p.Op): fields}, nil
 }

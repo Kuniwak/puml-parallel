@@ -7,9 +7,9 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web"
 	"github.com/Kuniwak/puml-parallel/v14/internal/pythontest"
-	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/Kuniwak/puml-parallel/v14/tools/lifttest"
 	"github.com/Kuniwak/puml-parallel/v14/tools/pageprose"
+	"github.com/Kuniwak/puml-parallel/v14/tools/toolglue"
 )
 
 // A prose version written in a natural-language glue's phrases is lifted
@@ -32,7 +32,7 @@ idle --> done : pick ; {|there is ?x of type <|Item|> such that (|[|x is on the 
 `)
 
 	// Execute
-	got, err := pageprose.Of(map[string]string{"en": prose}, tools.ProseGlues{"en": {EvaluatorModule: "csdfbmc.nl_glue en"}}, d, cli.SpyProcInout().New())
+	got, err := pageprose.Of(map[string]string{"en": prose}, toolglue.ProseGlues{"en": {EvaluatorModule: "csdfbmc.nl_glue en"}}, d, cli.SpyProcInout().New(t.Context()))
 
 	// Assert
 	if err != nil {
@@ -54,7 +54,7 @@ func TestOfRefusesAProseVersionOfALanguageNoGlueIsNamedFor(t *testing.T) {
 	}
 
 	// Execute
-	_, err = pageprose.Of(map[string]string{"en": "../../csdf/animation/web/testdata/exists_prose.puml"}, tools.ProseGlues{}, d, cli.SpyProcInout().New())
+	_, err = pageprose.Of(map[string]string{"en": "../../csdf/animation/web/testdata/exists_prose.puml"}, toolglue.ProseGlues{}, d, cli.SpyProcInout().New(t.Context()))
 
 	// Assert
 	if err == nil || !strings.Contains(err.Error(), "en 2") {

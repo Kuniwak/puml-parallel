@@ -1,6 +1,7 @@
 package csdf
 
 import (
+	"bytes"
 	"strings"
 	"testing"
 
@@ -33,7 +34,7 @@ func TestParseLintDisableLine(t *testing.T) {
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			tree, err := Parse("", withInputs(tt.line))
+			tree, err := Parse("", strings.NewReader(withInputs(tt.line)))
 
 			// Assert
 			if err != nil {
@@ -64,7 +65,7 @@ func TestALintDisableLineIsNoPartOfThePlainDiagram(t *testing.T) {
 
 func TestALintDisableLineCrossesTheSyntaxTreeJSON(t *testing.T) {
 	// Setup
-	tree, err := Parse("", withInputs("' CSDF-LINT-DISABLE some-rule meant so\n"))
+	tree, err := Parse("", strings.NewReader(withInputs("' CSDF-LINT-DISABLE some-rule meant so\n")))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -74,7 +75,7 @@ func TestALintDisableLineCrossesTheSyntaxTreeJSON(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	back, err := cst.UnmarshalSyntaxTree(data)
+	back, err := cst.ReadSyntaxTree(bytes.NewReader(data))
 
 	// Assert
 	if err != nil {
@@ -117,7 +118,7 @@ func TestLintDisablesBindsARunOfLinesToTheEdgeAfterIt(t *testing.T) {
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			tree, err := Parse("", tc.Source)
+			tree, err := Parse("", strings.NewReader(tc.Source))
 			if err != nil {
 				t.Fatal(err)
 			}

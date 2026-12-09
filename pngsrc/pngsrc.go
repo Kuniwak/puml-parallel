@@ -42,17 +42,21 @@ type PNGTextChunk struct {
 	Text    string
 }
 
-// Extract returns the PlantUML source contained in raw.
+// Extract returns the PlantUML source contained in what source reads.
 //
-// When raw is not a PNG, the bytes are returned verbatim as a string.
-// When raw is a PNG, the first tEXt/zTXt/iTXt chunk with keyword "plantuml"
+// When it is not a PNG, the bytes are returned verbatim as a string.
+// When it is a PNG, the first tEXt/zTXt/iTXt chunk with keyword "plantuml"
 // is decoded and returned. PNG inputs without such a chunk yield
 // ErrNoPlantUMLChunk.
-func Extract(raw []byte) (string, error) {
+func Extract(source io.Reader) (string, error) {
+	raw, err := io.ReadAll(source)
+	if err != nil {
+		return "", fmt.Errorf("pngsrc.Extract: %w", err)
+	}
 	if !bytes.HasPrefix(raw, []byte(pngSignature)) {
 		return string(raw), nil
 	}
-	for chunk, err := range PNGTextChunks(raw) {
+	for chunk, err := range PNGTextChunks(bytes.NewReader(raw)) {
 		if err != nil {
 			return "", fmt.Errorf("pngsrc.Extract: %w", err)
 		}
@@ -70,7 +74,7 @@ func ReadFile(path string) (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("pngsrc.ReadFile: %w", err)
 	}
-	src, err := Extract(raw)
+	src, err := Extract(bytes.NewReader(raw))
 	if err != nil {
 		return "", fmt.Errorf("pngsrc.ReadFile: %s: %w", path, err)
 	}
@@ -80,11 +84,17 @@ func ReadFile(path string) (string, error) {
 // PNGTextChunks yields each tEXt/zTXt/iTXt chunk's decoded keyword and text in
 // the order they appear. Iteration stops at the IEND chunk or end of input.
 //
-// For non-PNG inputs the sequence is empty. Malformed PNG structure yields an
+// For non-PNG inputs the sequence is empty. Input that cannot be read
+// yields an error item. Malformed PNG structure yields an
 // error item and the iterator terminates; per-chunk decode errors do the same.
 // Compressed text payloads are inflated up to MaxDecompressedSize bytes.
-func PNGTextChunks(raw []byte) iter.Seq2[PNGTextChunk, error] {
+func PNGTextChunks(source io.Reader) iter.Seq2[PNGTextChunk, error] {
 	return func(yield func(PNGTextChunk, error) bool) {
+		raw, err := io.ReadAll(source)
+		if err != nil {
+			yield(PNGTextChunk{}, fmt.Errorf("pngsrc.PNGTextChunks: %w", err))
+			return
+		}
 		if !bytes.HasPrefix(raw, []byte(pngSignature)) {
 			return
 		}

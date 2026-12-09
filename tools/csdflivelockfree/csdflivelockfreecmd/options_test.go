@@ -10,6 +10,8 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir/isabelle"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir/target"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
+	"github.com/Kuniwak/puml-parallel/v14/tools/toolinput"
+	"github.com/Kuniwak/puml-parallel/v14/tools/toolprover"
 	"github.com/google/go-cmp/cmp"
 )
 
@@ -43,7 +45,7 @@ func TestNewParseOptionsFuncOK(t *testing.T) {
 			Expected: &Options{
 				Common: tools.NewCommonOptionsDefault(),
 				Target: target.NameIRJSON,
-				Bytes:  []byte("@startuml\n' CSDF-POST-MODE predicate\n@enduml\n"),
+				Input:  toolinput.FileInput{Name: "-", Bytes: []byte("@startuml\n' CSDF-POST-MODE predicate\n@enduml\n")},
 			},
 		},
 		"dash means stdin (representative value)": {
@@ -52,7 +54,7 @@ func TestNewParseOptionsFuncOK(t *testing.T) {
 			Expected: &Options{
 				Common: tools.NewCommonOptionsDefault(),
 				Target: target.NameIRJSON,
-				Bytes:  []byte("@startuml\n' CSDF-POST-MODE predicate\n@enduml\n"),
+				Input:  toolinput.FileInput{Name: "-", Bytes: []byte("@startuml\n' CSDF-POST-MODE predicate\n@enduml\n")},
 			},
 		},
 		"file argument (representative value)": {
@@ -60,7 +62,7 @@ func TestNewParseOptionsFuncOK(t *testing.T) {
 			Expected: &Options{
 				Common: tools.NewCommonOptionsDefault(),
 				Target: target.NameIRJSON,
-				Bytes:  []byte("@startuml\n' CSDF-POST-MODE predicate\n@enduml\n"),
+				Input:  toolinput.FileInput{Name: filepath.Join("testdata", "a.puml"), Bytes: []byte("@startuml\n' CSDF-POST-MODE predicate\n@enduml\n")},
 			},
 		},
 		"-target isabelle": {
@@ -69,8 +71,8 @@ func TestNewParseOptionsFuncOK(t *testing.T) {
 			Expected: &Options{
 				Common: tools.NewCommonOptionsDefault(),
 				Target: target.NameIsabelle,
-				Prover: tools.ProverOptions{Out: "out"},
-				Bytes:  []byte("@startuml\n' CSDF-POST-MODE predicate\n@enduml\n"),
+				Prover: toolprover.ProverOptions{Out: "out"},
+				Input:  toolinput.FileInput{Name: "-", Bytes: []byte("@startuml\n' CSDF-POST-MODE predicate\n@enduml\n")},
 			},
 		},
 		"-target lean": {
@@ -79,8 +81,8 @@ func TestNewParseOptionsFuncOK(t *testing.T) {
 			Expected: &Options{
 				Common: tools.NewCommonOptionsDefault(),
 				Target: target.NameLean,
-				Prover: tools.ProverOptions{Out: "out"},
-				Bytes:  []byte("@startuml\n' CSDF-POST-MODE predicate\n@enduml\n"),
+				Prover: toolprover.ProverOptions{Out: "out"},
+				Input:  toolinput.FileInput{Name: "-", Bytes: []byte("@startuml\n' CSDF-POST-MODE predicate\n@enduml\n")},
 			},
 		},
 		"-target ir-json": {
@@ -89,7 +91,7 @@ func TestNewParseOptionsFuncOK(t *testing.T) {
 			Expected: &Options{
 				Common: tools.NewCommonOptionsDefault(),
 				Target: target.NameIRJSON,
-				Bytes:  []byte("@startuml\n' CSDF-POST-MODE predicate\n@enduml\n"),
+				Input:  toolinput.FileInput{Name: "-", Bytes: []byte("@startuml\n' CSDF-POST-MODE predicate\n@enduml\n")},
 			},
 		},
 	}
@@ -102,7 +104,7 @@ func TestNewParseOptionsFuncOK(t *testing.T) {
 			spy.Stdin = cli.StubStdin(strings.NewReader(testCase.Stdin))
 
 			// Act
-			opts, err := parseOptions(testCase.Args, spy.New())
+			opts, err := parseOptions(testCase.Args, spy.New(t.Context()))
 			if err != nil {
 				t.Log(spy.Stderr.String())
 				t.Errorf("want nil, got %#v", err)
@@ -137,7 +139,7 @@ func TestNewParseOptionsFuncNG(t *testing.T) {
 			spy := cli.SpyProcInout()
 
 			// Act
-			opts, err := parseOptions(testCase.Args, spy.New())
+			opts, err := parseOptions(testCase.Args, spy.New(t.Context()))
 
 			// Assert
 			if err == nil {
@@ -154,7 +156,7 @@ func TestUsageShouldShowTheIsabelleRoot(t *testing.T) {
 	spy := cli.SpyProcInout()
 
 	// Execute
-	if _, err := parseOptions([]string{"-h"}, spy.New()); err != nil {
+	if _, err := parseOptions([]string{"-h"}, spy.New(t.Context())); err != nil {
 		t.Fatalf("want nil, got %#v", err)
 	}
 

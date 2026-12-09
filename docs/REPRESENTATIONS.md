@@ -216,11 +216,25 @@ starts at.
 ### Other tools
 
 A tool that acts on every representation, csdflint, checks each
-representation in its own language, in the diagram's one post mode, without csdfswitch. A
+representation in its own language, in the diagram's one post mode, without csdfswitch:
+each as `csdfswitch -representation NAME` prints it, a finding naming the
+file `FILE#NAME`, and a `CSDF-LINT-DISABLE` line unused only when its rule
+reports nothing on its edge in every representation. `csdflint -rewrite`
+rewrites each representation, as csdfswitch prints it, through the glue of
+the language it records, and writes its segments and directives back into
+the file; a representation recording no language is refused. Before
+that, it writes `' CSDF-POST-MODE NAME MODE` before `@enduml` for each
+representation recording no post mode, MODE the one post mode of the
+diagram: the one another representation records, else the one
+`-post-mode` gives, else `predicate`; two representations recording
+different ones, or one recording another than `-post-mode`, are refused
+with exit 2, naming both. A
 tool that can act on one only refuses a diagram declaring
-representations with exit 2, its error naming `csdfswitch
--representation`: csdfirbmc, csdfiremit, the obligation tools, the Go
-driver, and every tool reading a diagram through `csdf.Parse`.
+representations, as it refuses any diagram it cannot read, its error
+naming `csdfswitch -representation`: csdfirbmc, csdfiremit, the obligation tools, the Go
+driver, every tool reading a diagram through `csdf.Parse`, and pumllayout,
+which refuses a `CSDF-REPRESENTATIONS` line whether or not csdf reads the
+rest of the PlantUML it lays out.
 `csdfparse`, `csdfswitch` and csdflint read it by a function of their
 own. A
 directive of one representation is resolved against its option by the

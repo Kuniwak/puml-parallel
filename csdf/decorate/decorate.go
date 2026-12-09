@@ -59,8 +59,8 @@ const (
 	indent     = "    "
 )
 
-// Decorate is source, the text tree is the syntax tree of and d the
-// diagram read from, with the label of each edge and the start edge
+// Decorate is source, the text read from file that tree is the syntax tree
+// of and d the diagram read from, with the label of each edge and the start edge
 // decorated, and each variable a state declares coloured, every line in
 // its place; an error when a clause cannot be spelled in w, when d has an
 // edge or a start edge on a line where tree writes none of its kind, or
@@ -76,7 +76,7 @@ const (
 // variables kept are read from its post, and every other conjunct of its
 // clauses is drawn on a line of its own as spell writes it back, as the
 // diagram spells it (Display).
-func Decorate(source string, tree *cst.SyntaxTree, d *core.Diagram, w Words, spell core.Spell) (string, error) {
+func Decorate(file, source string, tree *cst.SyntaxTree, d *core.Diagram, w Words, spell core.Spell) (string, error) {
 	lines := strings.Split(source, "\n")
 	starts, edges := labelsOf[*cst.StartEdgeSyntax](tree), labelsOf[*cst.EdgeSyntax](tree)
 	relabel := func(labels map[int]*csdf.Span, what string, line int, label string, err error) error {
@@ -84,7 +84,7 @@ func Decorate(source string, tree *cst.SyntaxTree, d *core.Diagram, w Words, spe
 			return fmt.Errorf("decorate.Decorate: line %d: %w", line, err)
 		}
 		if line == 0 {
-			// An edge the diagram makes rather than writes.
+			// An edge the diagram makes rather than writes in file.
 			return nil
 		}
 		span, ok := labels[line]
@@ -97,7 +97,7 @@ func Decorate(source string, tree *cst.SyntaxTree, d *core.Diagram, w Words, spe
 		return "", fmt.Errorf("decorate.Decorate: %w", err)
 	}
 	label, err := block(w, nil, d.Init, "", d.Vars, clause.And{}, d.InitPost, nil, spell, d.Language)
-	if err := relabel(starts, "start edge", d.InitLine, label, err); err != nil {
+	if err := relabel(starts, "start edge", core.LineIn(d.InitDrawn, file), label, err); err != nil {
 		return "", err
 	}
 	for _, e := range d.Edges {
@@ -106,7 +106,7 @@ func Decorate(source string, tree *cst.SyntaxTree, d *core.Diagram, w Words, spe
 			return "", fmt.Errorf("decorate.Decorate: %w", err)
 		}
 		label, err := block(w, &e.Event, e.Src, e.Dst, d.Vars, e.Guard, e.Post, kept, spell, d.Language)
-		if err := relabel(edges, "edge", e.Line, label, err); err != nil {
+		if err := relabel(edges, "edge", core.LineIn(e.Drawn, file), label, err); err != nil {
 			return "", err
 		}
 	}

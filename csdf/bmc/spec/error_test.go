@@ -79,3 +79,17 @@ func TestIsKindTellsTheKindOfAnError(t *testing.T) {
 		})
 	}
 }
+
+func TestKindNamedIsTheKindOfItsNameAndNoneOfAnotherName(t *testing.T) {
+	// Execute
+	known, okKnown := KindNamed("TypeError")
+	_, okOther := KindNamed("NoSuchError")
+
+	// Verify
+	if known != TypeError || !okKnown {
+		t.Errorf("KindNamed(TypeError) = %v, %t; want TypeError, true", known, okKnown)
+	}
+	if okOther {
+		t.Error("KindNamed(NoSuchError) ok = true, want false")
+	}
+}

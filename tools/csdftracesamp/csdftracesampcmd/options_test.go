@@ -9,6 +9,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/tracesamp"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
+	"github.com/Kuniwak/puml-parallel/v14/tools/toolinput"
 	"github.com/google/go-cmp/cmp"
 )
 
@@ -53,9 +54,12 @@ func TestNewParseOptionsFuncOK(t *testing.T) {
 			Expected: func(d Options) *Options { return &d },
 		},
 		"the diagram from standard input": {
-			Stdin:    string(diagram),
-			Args:     []string{"-o", "out"},
-			Expected: func(d Options) *Options { return &d },
+			Stdin: string(diagram),
+			Args:  []string{"-o", "out"},
+			Expected: func(d Options) *Options {
+				d.Diagram.Name = "-"
+				return &d
+			},
 		},
 		"dfs, a depth, a count and state sets": {
 			Args: []string{"-o", "out", "-strategy", "dfs", "-depth", "3", "-count", "5", "-distinct", "stateset", puml},
@@ -102,12 +106,12 @@ func TestNewParseOptionsFuncOK(t *testing.T) {
 			spy := cli.SpyProcInout()
 			spy.Stdin = cli.StubStdin(strings.NewReader(testCase.Stdin))
 			defaults := Options{
-				Common: tools.NewCommonOptionsDefault(), Diagram: diagram, Out: "out",
+				Common: tools.NewCommonOptionsDefault(), Diagram: toolinput.FileInput{Name: puml, Bytes: diagram}, Out: "out",
 				Strategy: tracesamp.StrategyBFS, Depth: 10, Distinct: tracesamp.ByTrace, Alphabet: tracesamp.FromDiagram(),
 			}
 
 			// Execute
-			opts, err := parseOptions(testCase.Args, spy.New())
+			opts, err := parseOptions(testCase.Args, spy.New(t.Context()))
 			if err != nil {
 				t.Log(spy.Stderr.String())
 				t.Fatalf("want nil, got %#v", err)
@@ -173,7 +177,7 @@ func TestNewParseOptionsFuncNG(t *testing.T) {
 			spy.Stdin = cli.StubStdin(strings.NewReader(testCase.Stdin))
 
 			// Execute
-			opts, err := parseOptions(testCase.Args, spy.New())
+			opts, err := parseOptions(testCase.Args, spy.New(t.Context()))
 
 			// Assert
 			if err == nil {

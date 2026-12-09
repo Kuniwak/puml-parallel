@@ -1,5 +1,4 @@
-import LeanGlue.Protocol
-import LeanGlue.Lint
+import LeanGlue.Start
 
 open LeanGlue
 
@@ -11,23 +10,9 @@ def strerror : IO.Error → String
   | .otherError _ m => m
   | e => toString e
 
-/-- The lint of a session reading DEFS: the environment is built at the
-first atom it is asked of, so that a session asking none starts at once. -/
-def mkLint (defs path : String) : IO Protocol.Lint := do
-  let cache ← IO.mkRef (none : Option (Except IO.Error Lean.Environment))
-  return fun pieces holes => do
-    let built ← match ← cache.get with
-      | some built => pure built
-      | none =>
-        let built ← (Lint.environment defs path).toBaseIO
-        cache.set (some built)
-        pure built
-    let env ← IO.ofExcept built
-    return Lint.check env pieces holes
-
 /-- Whether name is the name of a module of Lean a DEFS may have: an
 identifier of ASCII letters, digits and underscores, not beginning with
-a digit, as csdfbmc.prover_glue reads it. -/
+a digit, as csdfglue-lean-noprover reads it. -/
 def moduleName (name : String) : Bool :=
   match name.toList with
   | c :: cs => (c.isAlpha || c == '_') && cs.all fun c => c.isAlphanum || c == '_'
@@ -37,7 +22,7 @@ def moduleName (name : String) : Bool :=
 def baseModule : String := "CsdfValue"
 
 /-- Why the DEFS at path is not named after a module of its own, as
-csdfbmc.prover_glue words it, none when it is. -/
+csdfglue-lean-noprover words it, none when it is. -/
 def misnamed (path : String) : Option String :=
   let file := (System.FilePath.mk path).fileName.getD path
   let unnamed := s!"the DEFS {path} is not named after a module of lean: a DEFS is a file NAME.lean, NAME the name of its module"
@@ -69,10 +54,9 @@ unsafe def main (args : List String) : IO UInt32 := do
         stderr.putStrLn s!"csdfglue-lean: cannot read the DEFS {p}: {strerror e}"
         return 2
   Lean.enableInitializersExecution
-  let lint ← mkLint ((defs.head?.map (·.2)).getD "") path
   let stdin ← IO.getStdin
   let stdout ← IO.getStdout
-  let mut session : Protocol.Session := { defs, lint }
+  let mut session ← Start.session defs path
   repeat
     let line ← stdin.getLine
     if line.isEmpty then break

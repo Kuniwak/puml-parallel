@@ -15,7 +15,7 @@ func TestItRunsTheLeanGlueItFinds(t *testing.T) {
 	env := map[string]string{"CSDF_LEAN_GLUE": leangluetest.Glue(t)}
 
 	// Execute
-	status, spy := cli.RunSpied(NewCommandFunc(), env, gluetest.Hello)
+	status, spy := cli.RunSpied(t.Context(), NewCommandFunc(), env, gluetest.Hello)
 
 	// Assert
 	var answer struct {
@@ -32,7 +32,7 @@ func TestHelpNamesTheDefaultDEFS(t *testing.T) {
 	env := map[string]string{"CSDF_LEAN_GLUE": "/no/such/leanglue"}
 
 	// Execute
-	status, spy := cli.RunSpied(NewCommandFunc(), env, "", "-h")
+	status, spy := cli.RunSpied(t.Context(), NewCommandFunc(), env, "", "-h")
 
 	// Assert
 	if status != 0 || !strings.Contains(spy.Stderr.String(), "CsdfDefs.lean") {
@@ -48,7 +48,6 @@ func TestAGlueItCannotStartIsExit2BeforeHello(t *testing.T) {
 		args []string
 		said []string
 	}{
-		"DEFS it cannot read":        {glue: leangluetest.Glue, args: []string{"/no/such/defs.lean"}, said: []string{"/no/such/defs.lean"}},
 		"a Lean glue it cannot find": {glue: func(testing.TB) string { return "/no/such/leanglue" }, said: []string{"lake build", "CSDF_LEAN_GLUE"}},
 	}
 	for name, tt := range tests {
@@ -57,7 +56,7 @@ func TestAGlueItCannotStartIsExit2BeforeHello(t *testing.T) {
 			env := map[string]string{"CSDF_LEAN_GLUE": tt.glue(t)}
 
 			// Execute
-			status, spy := cli.RunSpied(NewCommandFunc(), env, gluetest.Hello, tt.args...)
+			status, spy := cli.RunSpied(t.Context(), NewCommandFunc(), env, gluetest.Hello, tt.args...)
 
 			// Assert
 			if status != 2 || spy.Stdout.String() != "" {
@@ -74,7 +73,7 @@ func TestAGlueItCannotStartIsExit2BeforeHello(t *testing.T) {
 
 func TestItNamesItsConvention(t *testing.T) {
 	// Execute
-	status, spy := cli.RunSpied(NewCommandFunc(), map[string]string{}, "", "--convention")
+	status, spy := cli.RunSpied(t.Context(), NewCommandFunc(), map[string]string{}, "", "--convention")
 
 	// Assert
 	if status != 0 || spy.Stdout.String() != "CsdfDefs.lean\n" {

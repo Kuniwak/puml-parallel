@@ -28,8 +28,8 @@ import json
 from typing import Callable
 
 from csdfbmc.checks import ANY, NO_CODE, Checks, Reads, local, module_checks
-from csdfbmc.protocol import from_wire
-from csdfbmc.values import freeze, on_demand_record, partial_map, record, sample
+from csdfbmc.protocol import answers, from_wire, to_wire
+from csdfbmc.values import OnDemandRecord, freeze, on_demand_record, partial_map, record, sample, type_values_of
 
 # The version of the schema this reader reads.
 VERSION = 1
@@ -112,15 +112,39 @@ def load(path: str) -> ChecksData:
         return parse(f.read(), path)
 
 
+def types_given(types: dict) -> dict:
+    """The checks data of types alone, the TYPES of a checks module: each
+    type listed as type_values lists it, an on_demand_record as one of no
+    fields, which type_values refuses all the same. By it the checker gives
+    a glue the types of a checks module, which the glue's type_values reads
+    (docs/GLUE_COMMANDS.md, Checks data and checks code)."""
+    def domain(name: str) -> dict:
+        if isinstance(types[name], OnDemandRecord):
+            return {"on_demand_record": []}
+        return {"values": [to_wire(v) for v in type_values_of(types, name)]}
+    return {"csdf-checks": 1, "types": {name: domain(name) for name in types}}
+
+
+def give_module_types(client, types: dict) -> None:
+    """Gives the glue behind client types, a checks module's TYPES, by the
+    checks request when it answers it: the atoms and the DEFS may read
+    them by type_values."""
+    if answers(client, "checks"):
+        client.checks(types_given(types))
+
+
 def load_checks_file(path: str, client) -> Checks:
     """The checks of the file at path, read once: the checks data when it
     looks like JSON (looks_like_json), its code asked of the glue client
-    (checks_through), else the checks module (csdfbmc.checks.module_checks)."""
+    (checks_through), else the checks module (csdfbmc.checks.module_checks),
+    whose types a glue answering checks is given (types_given)."""
     with open(path, "rb") as f:
         raw = f.read()
     if looks_like_json(raw):
         return checks_through(parse(raw, path), client)
-    return module_checks(path, raw.decode("utf-8"))
+    checks = module_checks(path, raw.decode("utf-8"))
+    give_module_types(client, checks.types)
+    return checks
 
 
 def _no_functions(function: str, where: Where) -> Callable:

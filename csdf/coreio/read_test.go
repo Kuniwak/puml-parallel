@@ -1,6 +1,7 @@
 package coreio_test
 
 import (
+	"bytes"
 	"errors"
 	"os"
 	"strings"
@@ -33,23 +34,23 @@ var sameClauses = cmp.Options{
 	whateverLine,
 }
 
-// whateverLine compares edges, the start edge and the end edges whatever
-// line they were read from.
+// whateverLine compares edges, the start edge and the end edges wherever
+// they were drawn.
 var whateverLine = cmp.Options{
-	cmpopts.IgnoreFields(core.Edge{}, "Line"),
-	cmpopts.IgnoreFields(core.End{}, "Line"),
-	cmpopts.IgnoreFields(core.Diagram{}, "InitLine"),
+	cmpopts.IgnoreFields(core.Edge{}, "Drawn"),
+	cmpopts.IgnoreFields(core.End{}, "Drawn"),
+	cmpopts.IgnoreFields(core.Diagram{}, "InitDrawn"),
 }
 
 func TestReadKeepsTheLineOfEachEdge(t *testing.T) {
 	// Execute
-	d, err := step2test.Read("@startuml\nstate \"a\" as a\n[*] --> a\na --> a : x\n\na --> a : y\n' CSDF-POST-MODE predicate\n@enduml\n")
+	d, err := step2test.Read("test.puml", strings.NewReader("@startuml\nstate \"a\" as a\n[*] --> a\na --> a : x\n\na --> a : y\n' CSDF-POST-MODE predicate\n@enduml\n"))
 
 	// Assert
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := []int{d.InitLine, d.Edges[0].Line, d.Edges[1].Line}; got[0] != 3 || got[1] != 4 || got[2] != 6 {
+	if got := []int{d.InitDrawn[0].Line, d.Edges[0].Drawn[0].Line, d.Edges[1].Drawn[0].Line}; got[0] != 3 || got[1] != 4 || got[2] != 6 {
 		t.Errorf("lines = %v, want [3 4 6]", got)
 	}
 }
@@ -131,7 +132,7 @@ end note
 			want := c.want(t)
 
 			// Execute
-			got, err := step2test.ReadAuthored(c.source)
+			got, err := step2test.ReadAuthored("test.puml", strings.NewReader(c.source))
 
 			// Assert
 			if err != nil {
@@ -157,7 +158,7 @@ s --> s : a ; ; @exists(y : N) (@eq(n', y))
 	want := mustParse(t, "@exists(y : N) (@eq(n', y))")
 
 	// Execute
-	got, err := step2test.ReadAuthored(source)
+	got, err := step2test.ReadAuthored("test.puml", strings.NewReader(source))
 
 	// Assert
 	if err != nil {
@@ -255,7 +256,7 @@ end note
 ' CSDF-POST-MODE predicate
 @enduml
 `,
-			want: "line 5: s --> s : c?k: @exists binds k",
+			want: "test.puml:L5: s --> s : c?k: @exists binds k",
 		},
 		{
 			name: "an ∃ binding a reserved word",
@@ -312,7 +313,7 @@ s --> s : a ; @eq(n, zero)
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			// Execute
-			_, err := step2test.ReadAuthored(c.source)
+			_, err := step2test.ReadAuthored("test.puml", strings.NewReader(c.source))
 
 			// Assert
 			if err == nil || !strings.Contains(err.Error(), c.want) {
@@ -334,7 +335,7 @@ s --> s : a ; @exists(y : Y) ($y が大きい)
 	want := mustParse(t, "@exists(y : Y) ($y が大きい)")
 
 	// Execute
-	got, err := step2test.Read(source)
+	got, err := step2test.Read("test.puml", strings.NewReader(source))
 
 	// Assert
 	if err != nil {
@@ -353,7 +354,7 @@ func TestReadHintsAtPromotionForAGlobalDiagram(t *testing.T) {
 	}
 
 	// Execute
-	_, err = step2test.Read(string(src))
+	_, err = step2test.Read("test.puml", bytes.NewReader(src))
 
 	// Assert
 	var hinted *csdf.PromotionHintError
@@ -370,7 +371,7 @@ func TestReadRefusesAFieldReceivedOverAStateVariable(t *testing.T) {
 	for name, src := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			_, err := step2test.Read(src)
+			_, err := step2test.Read("test.puml", strings.NewReader(src))
 
 			// Assert
 			if err == nil || !strings.Contains(err.Error(), "k") {
@@ -383,7 +384,7 @@ func TestReadRefusesAFieldReceivedOverAStateVariable(t *testing.T) {
 func TestReadTagsARefusedClauseWithTheLineOfItsEdge(t *testing.T) {
 	// Execute: the clause on the fourth line is the old @opaque, which the
 	// formula reader refuses after the parser has read past that line.
-	_, err := step2test.Read("@startuml\nstate \"s0\" as s0\n[*] --> s0\ns0 --> s0 : a ; @opaque\n\n' CSDF-POST-MODE predicate\n@enduml\n")
+	_, err := step2test.Read("test.puml", strings.NewReader("@startuml\nstate \"s0\" as s0\n[*] --> s0\ns0 --> s0 : a ; @opaque\n\n' CSDF-POST-MODE predicate\n@enduml\n"))
 
 	// Assert
 	var parseErr *csdf.ParseError
@@ -415,7 +416,7 @@ func TestReadAuthoredKeepsTheObservations(t *testing.T) {
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			// Execute
-			d, err := step2test.ReadAuthored(c.source)
+			d, err := step2test.ReadAuthored("test.puml", strings.NewReader(c.source))
 
 			// Assert
 			if err != nil {
@@ -440,8 +441,11 @@ s : n ; int
 s --> s : inc ; ; Inc
 @enduml
 `
+	readTool := func(source string) (*core.Diagram, error) {
+		return coreio.Read("test.puml", strings.NewReader(source))
+	}
 	readBytesTree := func(source string) (*core.Diagram, error) {
-		_, d, err := coreio.ReadBytesTree([]byte(source), coreio.NoLift, core.AllPostModes)
+		_, d, err := coreio.ReadBytesTree("test.puml", strings.NewReader(source), coreio.NoLift, core.AllPostModes)
 		return d, err
 	}
 	cases := map[string]struct {
@@ -451,12 +455,12 @@ s --> s : inc ; ; Inc
 		wantErr string
 	}{
 		"Read keeps predicate": {
-			read:   coreio.Read,
+			read:   readTool,
 			source: "@startuml\n' CSDF-POST-MODE predicate\nstate \"s\" as s\n[*] --> s\n@enduml\n",
 			want:   core.PostModePredicate,
 		},
 		"Read refuses next-state-func": {
-			read:    coreio.Read,
+			read:    readTool,
 			source:  nextStateFunc,
 			wantErr: "the CSDF-POST-MODE next-state-func at line 2 is not supported yet: this tool reads every post as a predicate",
 		},
@@ -471,7 +475,7 @@ s --> s : inc ; ; Inc
 			want:   core.PostModeNextStateFunc,
 		},
 		"Read refuses a diagram recording none, naming the directive of predicate posts": {
-			read:    coreio.Read,
+			read:    readTool,
 			source:  "@startuml\nstate \"s\" as s\n[*] --> s\n@enduml\n",
 			wantErr: "the diagram records no CSDF-POST-MODE, so it is in the post mode next-state-func, which this tool does not read yet: this tool reads every post as a predicate; a diagram in predicate posts says so by \"' CSDF-POST-MODE predicate\", which csdflint -rewrite writes",
 		},
@@ -519,11 +523,68 @@ func TestReadRefusesAFamilyItCannotTellWhatAnInstanceIs(t *testing.T) {
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			_, err := step2test.Read(c.source)
+			_, err := step2test.Read("test.puml", strings.NewReader(c.source))
 
 			// Assert
 			if err == nil || !strings.Contains(err.Error(), c.want) {
 				t.Errorf("err = %v, want one saying %q", err, c.want)
+			}
+		})
+	}
+}
+
+func TestReadRecordsWhereEachEdgeWasDrawn(t *testing.T) {
+	// Setup
+	source := "@startuml\nstate \"s\" as s\nstate \"t\" as t\n[*] --> s\ns --> t : a\nt --> [*]\n' CSDF-POST-MODE predicate\n@enduml\n"
+	at := func(line int) []core.Position { return []core.Position{{File: "dir/a.puml", Line: line}} }
+
+	// Execute
+	d, err := coreio.Read("dir/a.puml", strings.NewReader(source))
+
+	// Assert
+	if err != nil {
+		t.Fatal(err)
+	}
+	if diff := cmp.Diff(at(4), d.InitDrawn); diff != "" {
+		t.Errorf("the start edge (-want +got):\n%s", diff)
+	}
+	if diff := cmp.Diff(at(5), d.Edges[0].Drawn); diff != "" {
+		t.Errorf("the edge (-want +got):\n%s", diff)
+	}
+	if diff := cmp.Diff(at(6), d.Ends[0].Drawn); diff != "" {
+		t.Errorf("the end edge (-want +got):\n%s", diff)
+	}
+}
+
+func TestReadRefusesADiagramBreakingARuleOfWellFormed(t *testing.T) {
+	tests := map[string]struct {
+		source, want string
+	}{
+		"an edge into a state not declared": {
+			source: "@startuml\nstate \"A\" as A\n[*] --> A\nA --> B : a\n' CSDF-POST-MODE predicate\n@enduml\n",
+			want:   "no state B, which the edge on a names",
+		},
+		"two edges alike, named by their lines": {
+			source: "@startuml\nstate \"A\" as A\nstate \"B\" as B\n[*] --> A\nA --> B : p ; $x > 0\nB --> A : q\nA --> B : p ; $x > 0\n' CSDF-POST-MODE predicate\n@enduml\n",
+			want:   "A --> B : p (a.puml:L5) and A --> B : p (a.puml:L7) are two edges alike",
+		},
+		"two end edges from one state, named by their lines": {
+			source: "@startuml\nstate \"A\" as A\nstate \"C\" as C\n[*] --> A\nA --> C : r\nC --> [*]\nC --> [*]\n' CSDF-POST-MODE predicate\n@enduml\n",
+			want:   "the end edge from C (a.puml:L6) and the end edge from C (a.puml:L7) are two edges alike",
+		},
+		"an end edge from a state not declared": {
+			source: "@startuml\nstate \"A\" as A\n[*] --> A\nB --> [*]\n' CSDF-POST-MODE predicate\n@enduml\n",
+			want:   "no state B, which an end edge leaves",
+		},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			_, err := coreio.Read("a.puml", strings.NewReader(tt.source))
+
+			// Assert
+			if err == nil || !strings.Contains(err.Error(), tt.want) {
+				t.Errorf("err = %v, want one saying %q", err, tt.want)
 			}
 		})
 	}

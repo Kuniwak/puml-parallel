@@ -3,6 +3,7 @@ package coreio
 import (
 	"cmp"
 	"fmt"
+	"io"
 	"maps"
 	"slices"
 	"strconv"
@@ -11,6 +12,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/cst"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/types"
 )
 
@@ -32,12 +34,13 @@ type WrittenPromotion struct {
 
 // ReadPromotionAsWritten reads the global diagram source as ReadPromotion
 // does, but reads none of the files it includes, keeping the paths instead.
-func ReadPromotionAsWritten(source string) (WrittenPromotion, error) {
-	tree, err := csdf.Parse("", source)
+// file is the file source was read from, as given, "-" for standard input.
+func ReadPromotionAsWritten(file string, source io.Reader) (WrittenPromotion, error) {
+	tree, err := csdf.Parse(file, source)
 	if err != nil {
 		return WrittenPromotion{}, fmt.Errorf("coreio.ReadPromotionAsWritten: %w", err)
 	}
-	r, err := readPromotion(tree, leaveUnread, NoLift)
+	r, err := readPromotion(file, tree, leaveUnread, NoLift)
 	if err != nil {
 		return WrittenPromotion{}, fmt.Errorf("coreio.ReadPromotionAsWritten: %w", err)
 	}
@@ -124,11 +127,10 @@ func WritePromotion(w WrittenPromotion) (string, error) {
 		fmt.Fprintf(&b, "note as %s\n  %s\nend note\n", a.ID, noteLine("assume "+a.Text))
 	}
 	writeChannels(&b, d.Channels)
-	line, err := w.p.PostMode.DirectiveLine()
-	if err != nil {
+	if err := w.p.PostMode.Named(); err != nil {
 		return "", fmt.Errorf("coreio.WritePromotion: %w", err)
 	}
-	b.WriteString(line + "\n")
+	b.WriteString(cst.PostModeLine("", w.p.PostMode.String()) + "\n")
 	b.WriteString("@enduml\n")
 	return b.String(), nil
 }

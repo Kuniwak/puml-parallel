@@ -7,7 +7,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/impl/golang"
-	"github.com/Kuniwak/puml-parallel/v14/tools"
+	"github.com/Kuniwak/puml-parallel/v14/tools/toolglue"
 	"github.com/Kuniwak/puml-parallel/v14/version"
 )
 
@@ -24,7 +24,7 @@ func NewMainFunc() cli.MainFunc[*Options] {
 		src := golang.Source{Path: opts.Path, Base: opts.Base, Bytes: opts.Bytes, Formal: opts.Formal}
 		sourceOpts := golang.SourceOptions{Package: opts.Package, Main: mainOf(opts)}
 		var out []byte
-		err := tools.WithLift(opts.Glue, inout, func(lift coreio.Lift) error {
+		err := toolglue.WithLift(opts.Glue, inout, func(lift coreio.Lift) error {
 			if opts.Tree {
 				var err error
 				out, err = golang.GenerateTreeSource(src, sourceOpts, lift)

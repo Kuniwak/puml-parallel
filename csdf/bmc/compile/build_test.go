@@ -1,6 +1,7 @@
 package compile
 
 import (
+	"context"
 	"errors"
 	"os"
 	"os/exec"
@@ -69,7 +70,7 @@ func readInputs(diagram, module string) (Inputs, error) {
 	if module == "" {
 		module = filepath.Join(example, "checks.json")
 	}
-	return Inputs{Diagram: data, File: filepath.Join(example, "printer_retry_go.puml"), Defs: filepath.Join(example, "defs"), Module: module}, nil
+	return Inputs{Diagram: data, Defs: filepath.Join(example, "defs"), Module: module}, nil
 }
 
 // shared is the executable of the example, built once for every test
@@ -83,7 +84,7 @@ var shared struct {
 func exampleExecutable(t testing.TB) string {
 	t.Helper()
 	b := builder(t, filepath.Join(cacheRoot, "shared"))
-	shared.once.Do(func() { shared.exe, shared.err = buildOnce(b, exampleDiagram, "") })
+	shared.once.Do(func() { shared.exe, shared.err = buildOnce(t.Context(), b, exampleDiagram, "") })
 	if shared.err != nil {
 		t.Fatal(shared.err)
 	}
@@ -107,7 +108,7 @@ func TestBuildFindsTheExecutableBuiltOfTheSameInputs(t *testing.T) {
 	b := builder(t, filepath.Join(cacheRoot, "shared"))
 
 	// Execute
-	again, err := b.Build(inputs(t, exampleDiagram, ""))
+	again, err := b.Build(t.Context(), inputs(t, exampleDiagram, ""))
 
 	// Assert
 	if err != nil || again != exe {
@@ -121,16 +122,15 @@ func TestBuildReportsACompileErrorOfAnAtomWhereTheAtomIsWritten(t *testing.T) {
 	in := inputs(t, "testdata/undefined/diagram.json", "")
 
 	// Execute
-	_, err := b.Build(in)
+	_, err := b.Build(t.Context(), in)
 
 	// Assert
 	var be *BuildError
 	if !errors.As(err, &be) {
 		t.Fatalf("err = %v, want a BuildError", err)
 	}
-	abs, _ := filepath.Abs(in.File)
-	if !strings.Contains(be.Output, abs+":19:") || !strings.Contains(be.Output, "NO_SUCH_NAME") {
-		t.Errorf("want the error at %s:19, got:\n%s", abs, be.Output)
+	if !strings.Contains(be.Output, "diagram.puml:19:") || !strings.Contains(be.Output, "NO_SUCH_NAME") {
+		t.Errorf("want the error where the edge of the atom was drawn, diagram.puml:19, got:\n%s", be.Output)
 	}
 	entries, _ := os.ReadDir(b.Cache)
 	for _, e := range entries {
@@ -144,7 +144,7 @@ func TestBuildLeavesAnAtomENVIRONMENTDeclaresToTheEnvironment(t *testing.T) {
 	diagram := "testdata/environment/diagram.json"
 
 	// Execute
-	exe, err := b.Build(inputs(t, diagram, "testdata/environment/module"))
+	exe, err := b.Build(t.Context(), inputs(t, diagram, "testdata/environment/module"))
 
 	// Assert
 	if err != nil {
@@ -163,7 +163,7 @@ func TestBuildCompilesWebAssemblyWhenAskedApartFromTheExecutable(t *testing.T) {
 	b.Target = WebAssembly
 
 	// Execute
-	wasm, err := b.Build(inputs(t, exampleDiagram, ""))
+	wasm, err := b.Build(t.Context(), inputs(t, exampleDiagram, ""))
 
 	// Assert
 	if err != nil {
@@ -194,7 +194,7 @@ func TestWasmExecIsTheGlueOfTheGoCommandUnderLibWasm(t *testing.T) {
 	}
 
 	// Execute
-	got, err := b.WasmExec()
+	got, err := b.WasmExec(t.Context())
 
 	// Assert
 	if err != nil || string(got) != string(want) {
@@ -204,10 +204,10 @@ func TestWasmExecIsTheGlueOfTheGoCommandUnderLibWasm(t *testing.T) {
 
 // buildOnce is the executable b builds of the diagram and module, as
 // readInputs reads them, or the error of either.
-func buildOnce(b Builder, diagram, module string) (string, error) {
+func buildOnce(ctx context.Context, b Builder, diagram, module string) (string, error) {
 	in, err := readInputs(diagram, module)
 	if err != nil {
 		return "", err
 	}
-	return b.Build(in)
+	return b.Build(ctx, in)
 }

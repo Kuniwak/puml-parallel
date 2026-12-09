@@ -88,10 +88,13 @@ jobs:
       - name: Build CSP_F
         run: isabelle build -d csp-prover -b CSP_F
 
+      # Each isabelle build on the CSP_F heap takes a few GB; four at once (the
+      # runner's GOMAXPROCS) fill its 16 GB and get the job killed (#557), while
+      # two peak near 11 GB and take no longer.
       - name: Check the generated obligations
         env:
           CSDF_CSP_PROVER: ${{ github.workspace }}/csp-prover
-        run: go test -v -timeout 40m ./csdf/obligationir/provercheck/
+        run: go test -v -parallel 2 -timeout 40m ./csdf/obligationir/provercheck/
 
       - name: Test the Isabelle glue
         run: go test -v -timeout 20m ./csdf/bmc/isabelleglue/... ./tools/isabellegluecmd/

@@ -1,6 +1,7 @@
 package csdfpromotecmd
 
 import (
+	"bytes"
 	"os/exec"
 	"strings"
 	"testing"
@@ -21,7 +22,7 @@ func TestTheJqProgramOfTheReadmeDropsAMap(t *testing.T) {
 	}
 	// Setup
 	spy := cli.SpyProcInout()
-	if exit := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())([]string{"-evaluator-module", "csdfbmc.nl_glue ja", "-format", "json", "../../../examples/csdfpromote/RECEIPTS.puml"}, spy.New()); exit != 0 {
+	if exit := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())([]string{"-evaluator-module", "csdfbmc.nl_glue ja", "-format", "json", "../../../examples/csdfpromote/RECEIPTS.puml"}, spy.New(t.Context())); exit != 0 {
 		t.Fatalf("want 0, got %d: %s", exit, spy.Stderr.String())
 	}
 	jq := exec.Command("jq", "--argjson", "drop", `["cycles"]`, "-f", "../../../examples/csdfpromote/drop_maps.jq")
@@ -37,7 +38,7 @@ func TestTheJqProgramOfTheReadmeDropsAMap(t *testing.T) {
 	if strings.Contains(string(out), `"cycles"`) {
 		t.Errorf("want nothing of cycles left, got\n%s", out)
 	}
-	d, err := core.UnmarshalDiagram(out)
+	d, err := core.ReadDiagram(bytes.NewReader(out))
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/gomarkers"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/gomarkers"
 	"github.com/google/go-cmp/cmp"
 )
 
@@ -39,7 +39,7 @@ func TestReadDiagram(t *testing.T) {
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			d, _, err := ReadDiagram([]byte(tt.source), coreio.FileIncluder("../../examples/csdfpromote"), gomarkers.LiftRecorded(coreio.NoLift))
+			d, _, err := ReadDiagram("test.puml", strings.NewReader(tt.source), coreio.FileIncluder("../../examples/csdfpromote"), gomarkers.LiftRecorded(coreio.NoLift))
 
 			// Assert
 			if tt.wantErr != "" {

@@ -1,12 +1,14 @@
 package csdfrefinementcmd
 
 import (
+	"bytes"
 	"fmt"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir/target"
-	"github.com/Kuniwak/puml-parallel/v14/tools"
+	"github.com/Kuniwak/puml-parallel/v14/tools/toolglue"
+	"github.com/Kuniwak/puml-parallel/v14/tools/toolprover"
 	"github.com/Kuniwak/puml-parallel/v14/version"
 )
 
@@ -24,14 +26,14 @@ func NewMainFunc() cli.MainFunc[*Options] {
 		// the refinement holds depends on the environment - the atoms, functions
 		// and types - which this tool does not interpret, so it never decides the
 		// verdict via exit status.
-		return tools.WithProver(opts.Prover, opts.Target, inout, func(p tools.Prover) error {
-			return tools.WithLift(opts.Glue, inout, func(other coreio.Lift) error {
+		return toolprover.WithProver(opts.Prover, opts.Target, inout, func(p toolprover.Prover) error {
+			return toolglue.WithLift(opts.Glue, inout, func(other coreio.Lift) error {
 				lift := p.LiftOr(opts.Target, other)
-				spec, err := coreio.ReadBytes(opts.Spec, lift)
+				spec, err := coreio.ReadBytes(opts.Spec.Name, bytes.NewReader(opts.Spec.Bytes), lift)
 				if err != nil {
 					return fmt.Errorf("csdfrefinementcmd.NewMainFunc: spec: %w", err)
 				}
-				impl, err := coreio.ReadBytes(opts.Impl, lift)
+				impl, err := coreio.ReadBytes(opts.Impl.Name, bytes.NewReader(opts.Impl.Bytes), lift)
 				if err != nil {
 					return fmt.Errorf("csdfrefinementcmd.NewMainFunc: impl: %w", err)
 				}

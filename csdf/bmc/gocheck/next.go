@@ -1,6 +1,7 @@
 package gocheck
 
 import (
+	"bytes"
 	"errors"
 	"flag"
 	"fmt"
@@ -54,7 +55,7 @@ func parseNext(args []string, stderr io.Writer) (*nextOptions, error) {
 	if o.query.Initial {
 		return o, nil
 	}
-	sid, values, err := inprocess.ParseRuntimeState([]byte(state))
+	sid, values, err := inprocess.ParseRuntimeState(strings.NewReader(state))
 	if err != nil {
 		return nil, fmt.Errorf("--state: %w", err)
 	}
@@ -76,7 +77,7 @@ func mainNext(args []string, stdout, stderr io.Writer, atoms inprocess.Atoms, mo
 		fmt.Fprintf(stderr, "csdfirbmc next: %v\n", err)
 		return 2
 	}
-	cs, err := inprocess.Candidates(data, atoms, module, o.query)
+	cs, err := inprocess.Candidates(bytes.NewReader(data), atoms, module, o.query)
 	if err != nil {
 		fmt.Fprintf(stderr, "csdfirbmc next: %v\n", err)
 		return 2

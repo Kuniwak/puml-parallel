@@ -16,9 +16,11 @@ import (
 // taken when some value satisfies the guard, ∃x. g, and leads where some
 // value satisfies both, ∃x. (g ∧ p), so that the guard and the post agree
 // on the value chosen. A sent field names a value already bound, so it is
-// dropped.
+// dropped. Edges that come out alike, such as two hidden edges between the
+// same states or a hidden edge and a tau edge already there, are merged
+// (Dedup).
 func Hide(d *Diagram, channels []string) (*Diagram, error) {
-	out := &Diagram{Name: d.Name, Labels: d.Labels, States: d.States, Vars: d.Vars, Types: d.Types, Init: d.Init, InitPost: d.InitPost, Ends: d.Ends, Assumes: d.Assumes, Families: cloneFamilies(d.Families), Observes: d.Observes.within(d), PostMode: d.PostMode}
+	out := &Diagram{Name: d.Name, Labels: d.Labels, States: d.States, Vars: d.Vars, Types: d.Types, Init: d.Init, InitPost: d.InitPost, InitDrawn: d.InitDrawn, Ends: d.Ends, Assumes: d.Assumes, Families: cloneFamilies(d.Families), Observes: d.Observes.within(d), PostMode: d.PostMode}
 	for c, ts := range d.Channels {
 		if slices.Contains(channels, c) {
 			continue
@@ -52,8 +54,9 @@ func Hide(d *Diagram, channels []string) (*Diagram, error) {
 				return nil, fmt.Errorf("core.Hide: %s: %w", e.Event.Channel, err)
 			}
 		}
-		out.Edges = append(out.Edges, Edge{Src: e.Src, Dst: e.Dst, Event: Event{Channel: Tau}, Guard: guard, Post: post})
+		out.Edges = append(out.Edges, Edge{Src: e.Src, Dst: e.Dst, Event: Event{Channel: Tau}, Guard: guard, Post: post, Drawn: Merged(e.Drawn)})
 	}
+	out.Edges = Dedup(out.Edges)
 	return out, nil
 }
 

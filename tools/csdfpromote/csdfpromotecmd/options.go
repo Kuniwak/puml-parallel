@@ -10,6 +10,8 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/gluelaunch"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
+	"github.com/Kuniwak/puml-parallel/v14/tools/toolglue"
+	"github.com/Kuniwak/puml-parallel/v14/tools/toolinput"
 )
 
 // Output is what the expansion is written as.
@@ -48,7 +50,7 @@ type Options struct {
 	LintOnly bool
 	Output   Output
 	Args     []string
-	// Path is the file the diagram was read from, "" for standard input.
+	// Path is the file the diagram was read from, "-" for standard input.
 	Path string
 	// Base is the directory the relative paths of !include lines are
 	// resolved against.
@@ -138,13 +140,14 @@ See examples/csdfpromote/ for diagrams to run it on.
 
 		var commonRawOpts tools.CommonRawOptions
 		tools.DeclareCommonOptions(flags, &commonRawOpts)
-		var glueRawOpts tools.GlueRawOptions
-		tools.DeclareGlueOptions(flags, &glueRawOpts)
+		var glueRawOpts toolglue.GlueRawOptions
+		toolglue.DeclareGlueOptions(flags, &glueRawOpts)
 		templatePath := flags.String("template", "", "file of templates glossing the builtins of each edge in a line comment (default: none)")
 		werror := flags.Bool("Werror", false, "treat warnings as errors")
 		lintOnly := flags.Bool("lint-only", false, "check the directives without printing the expansion")
 		base := flags.String("base", "", `directory the paths of !include lines are resolved against (default: the directory of the diagram file, or "." for standard input)`)
-		postMode := flags.String("post-mode", "", "read the global diagram and its local diagrams in this post mode, predicate or next-state-func, where the global diagram records none; one recording another is refused (docs/DIRECTIVES.md)")
+		var postMode tools.PostModeFlag
+		flags.Var(&postMode, "post-mode", "read the global diagram and its local diagrams in this post mode, predicate or next-state-func, where the global diagram records none; one recording another is refused (docs/DIRECTIVES.md)")
 		var format string
 		flags.StringVar(&format, "format", OutputNamePUML, "what the expansion is written as: puml (for the other tools) or json (core.DiagramDoc, for a program such as csdfirbmc)")
 
@@ -168,17 +171,12 @@ See examples/csdfpromote/ for diagrams to run it on.
 			return nil, fmt.Errorf("csdfpromotecmd.NewParseOptionsFunc: %w", err)
 		}
 
-		path, bs, err := tools.ValidateArgsAsFileInput(flags.Args(), inout)
+		in, err := toolinput.ValidateArgsAsInput(flags.Args(), inout)
 		if err != nil {
 			return nil, fmt.Errorf("csdfpromotecmd.NewParseOptionsFunc: validate arguments failed: %w", err)
 		}
 
-		glue, err := tools.ValidateGlueOptions(&glueRawOpts)
-		if err != nil {
-			return nil, fmt.Errorf("csdfpromotecmd.NewParseOptionsFunc: %w", err)
-		}
-
-		mode, err := tools.ValidatePostModeOption(*postMode)
+		glue, err := toolglue.ValidateGlueOptions(&glueRawOpts)
 		if err != nil {
 			return nil, fmt.Errorf("csdfpromotecmd.NewParseOptionsFunc: %w", err)
 		}
@@ -186,15 +184,15 @@ See examples/csdfpromote/ for diagrams to run it on.
 		return &Options{
 			Common:   commonOpts,
 			Glue:     glue,
-			PostMode: mode,
+			PostMode: postMode.Mode,
 			Template: *templatePath,
 			Werror:   *werror,
 			LintOnly: *lintOnly,
 			Output:   output,
 			Args:     args,
-			Path:     path,
+			Path:     in.Name,
 			Base:     tools.BaseOption(flags, *base),
-			Bytes:    bs,
+			Bytes:    in.Bytes,
 		}, nil
 	}
 }

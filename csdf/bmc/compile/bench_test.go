@@ -1,12 +1,14 @@
 package compile
 
 import (
-	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/report"
-	"github.com/Kuniwak/puml-parallel/v14/internal/pythontest"
+	"bytes"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"testing"
+
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/report"
+	"github.com/Kuniwak/puml-parallel/v14/internal/pythontest"
 
 	pumlparallel "github.com/Kuniwak/puml-parallel/v14"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/explore"
@@ -25,7 +27,7 @@ func BenchmarkWalkCompiled(b *testing.B) {
 		b.Fatal(err)
 	}
 	builder := Builder{Go: goCmd, Cache: b.TempDir(), Sources: pumlparallel.CheckerSources, ModulePath: pumlparallel.ModulePath, Environ: os.Environ(), Target: Native}
-	exe, err := builder.Build(Inputs{Diagram: data, File: filepath.Join(example, "printer_retry_go.puml"), Defs: filepath.Join(example, "defs"), Module: filepath.Join(example, "checks.json")})
+	exe, err := builder.Build(b.Context(), Inputs{Diagram: data, Defs: filepath.Join(example, "defs"), Module: filepath.Join(example, "checks.json")})
 	if err != nil {
 		b.Fatal(err)
 	}
@@ -47,7 +49,7 @@ func BenchmarkWalkPythonSide(b *testing.B) {
 	if err != nil {
 		b.Fatal(err)
 	}
-	m, err := explore.Load(data)
+	m, err := explore.Load(bytes.NewReader(data))
 	if err != nil {
 		b.Fatal(err)
 	}

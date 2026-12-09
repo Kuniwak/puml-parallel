@@ -1,6 +1,7 @@
 package csdfparsecmd
 
 import (
+	"bytes"
 	"fmt"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
@@ -20,7 +21,7 @@ func NewMainFunc() cli.MainFunc[*Options] {
 			return nil
 		}
 
-		tree, err := coreio.ParseBytesWith(opts.Path, opts.Bytes, csdf.ParseRepresentations)
+		tree, err := coreio.ParseBytesWith(opts.Path, bytes.NewReader(opts.Bytes), csdf.ParseRepresentations)
 		if err != nil {
 			return fmt.Errorf("csdfparsecmd.NewMainFunc: %w", err)
 		}

@@ -1,6 +1,7 @@
 package decorate
 
 import (
+	"io"
 	"strings"
 	"testing"
 
@@ -33,7 +34,7 @@ end note
 
 // parser parses a source into its syntax tree, as csdf.Parse and
 // csdf.ParseStep2 do.
-type parser func(name, source string) (*cst.SyntaxTree, error)
+type parser func(name string, source io.Reader) (*cst.SyntaxTree, error)
 
 // read is the syntax tree of source, in the grammar of step 2, and the
 // diagram it is read as, unlifted.
@@ -46,11 +47,11 @@ func read(t *testing.T, source string) (*cst.SyntaxTree, *core.Diagram) {
 // read as, unlifted.
 func readBy(t *testing.T, parse parser, source string) (*cst.SyntaxTree, *core.Diagram) {
 	t.Helper()
-	tree, err := parse("", source)
+	tree, err := parse("", strings.NewReader(source))
 	if err != nil {
 		t.Fatalf("Setup: parsing error = %v", err)
 	}
-	d, err := coreio.Lower(tree, coreio.NoLift)
+	d, err := coreio.Lower("test.puml", tree, coreio.NoLift)
 	if err != nil {
 		t.Fatalf("Setup: coreio.Lower error = %v", err)
 	}
@@ -61,7 +62,7 @@ func readBy(t *testing.T, parse parser, source string) (*cst.SyntaxTree, *core.D
 // in words.
 func decorated(t *testing.T, source string, tree *cst.SyntaxTree, d *core.Diagram, words Words) []string {
 	t.Helper()
-	out, err := Decorate(source, tree, d, words, core.AsWritten)
+	out, err := Decorate("test.puml", source, tree, d, words, core.AsWritten)
 	if err != nil {
 		t.Fatalf("Decorate() error = %v", err)
 	}
@@ -246,7 +247,7 @@ func TestDecorateShouldSpellTheBuiltinsOrRefuseThoseWithoutAPhrase(t *testing.T)
 			tree, d := read(t, builtins)
 
 			// Execute
-			out, err := Decorate(builtins, tree, d, tt.words, core.AsWritten)
+			out, err := Decorate("test.puml", builtins, tree, d, tt.words, core.AsWritten)
 
 			// Assert
 			if tt.wantErr != "" {
@@ -288,7 +289,7 @@ a --> a : t ; ; $x' is $x ∧ @in(z', y) ∧ @eq(y', y)
 	}
 
 	// Execute
-	out, err := Decorate(source, tree, lifted, English, spell)
+	out, err := Decorate("test.puml", source, tree, lifted, English, spell)
 
 	// Assert
 	if err != nil {
@@ -386,24 +387,26 @@ func TestDecorateShouldRefuseATreeAndADiagramThatDisagree(t *testing.T) {
 		wantErr string
 	}{
 		"an edge on a line the tree writes none on": {
-			mutate:  func(_ *cst.SyntaxTree, d *core.Diagram) { d.Edges[0].Line = 2 },
+			mutate: func(_ *cst.SyntaxTree, d *core.Diagram) {
+				d.Edges[0].Drawn = []core.Position{{File: "test.puml", Line: 2}}
+			},
 			wantErr: "line 2 writes no edge",
 		},
 		"an edge on the line of a declaration": {
 			mutate: func(tree *cst.SyntaxTree, d *core.Diagram) {
-				d.Edges[0].Line = cst.ElementsOf[*cst.StateVarSyntax](tree.Body)[0].Position().Line
+				d.Edges[0].Drawn = []core.Position{{File: "test.puml", Line: cst.ElementsOf[*cst.StateVarSyntax](tree.Body)[0].Position().Line}}
 			},
 			wantErr: "writes no edge",
 		},
 		"the start edge on the line of an edge": {
 			mutate: func(tree *cst.SyntaxTree, d *core.Diagram) {
-				d.InitLine = cst.ElementsOf[*cst.EdgeSyntax](tree.Body)[0].Position().Line
+				d.InitDrawn = []core.Position{{File: "test.puml", Line: cst.ElementsOf[*cst.EdgeSyntax](tree.Body)[0].Position().Line}}
 			},
 			wantErr: "writes no start edge",
 		},
 		"an edge on the line of the start edge": {
 			mutate: func(tree *cst.SyntaxTree, d *core.Diagram) {
-				d.Edges[0].Line = cst.ElementsOf[*cst.StartEdgeSyntax](tree.Body)[0].Position().Line
+				d.Edges[0].Drawn = []core.Position{{File: "test.puml", Line: cst.ElementsOf[*cst.StartEdgeSyntax](tree.Body)[0].Position().Line}}
 			},
 			wantErr: "writes no edge",
 		},
@@ -423,7 +426,7 @@ func TestDecorateShouldRefuseATreeAndADiagramThatDisagree(t *testing.T) {
 			tt.mutate(tree, d)
 
 			// Execute
-			_, err := Decorate(machine, tree, d, English, core.AsWritten)
+			_, err := Decorate("test.puml", machine, tree, d, English, core.AsWritten)
 
 			// Assert
 			if err == nil || !strings.Contains(err.Error(), tt.wantErr) {
@@ -440,7 +443,7 @@ func TestDecorateShouldLeaveTheSourceOfAnEdgeTheDiagramMakesAsItIs(t *testing.T)
 		// undecorated is the line of machine left as written, 0 for none.
 		undecorated int
 	}{
-		"a start edge made": {mutate: func(d *core.Diagram) { d.InitLine = 0 }, undecorated: startLine},
+		"a start edge made": {mutate: func(d *core.Diagram) { d.InitDrawn = nil }, undecorated: startLine},
 		"an edge made": {mutate: func(d *core.Diagram) {
 			d.Edges = append(d.Edges, core.Edge{Src: "idle", Dst: "idle", Event: core.Event{Channel: "made"}})
 		}},

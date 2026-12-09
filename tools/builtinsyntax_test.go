@@ -33,7 +33,7 @@ func TestReadingTheBuiltinSyntaxIsRefusedNamingTheRewriteMode(t *testing.T) {
 	spy := cli.SpyProcInout()
 
 	// Execute
-	exit := tools.NewCommandFunc(csdfparsecmd.NewParseOptionsFunc(), csdfparsecmd.NewMainFunc())([]string{path}, spy.New())
+	exit := tools.NewCommandFunc(csdfparsecmd.NewParseOptionsFunc(), csdfparsecmd.NewMainFunc())([]string{path}, spy.New(t.Context()))
 
 	// Assert
 	if exit == 0 || !strings.Contains(spy.Stderr.String(), "csdflint -rewrite") {
@@ -58,7 +58,7 @@ func TestComposingWithoutAGlueIsRefused(t *testing.T) {
 			spy.Stdin = strings.NewReader("@startuml\nstate \"A\" as a\n[*] --> a\na --> a : a\n' CSDF-POST-MODE predicate\n@enduml\n")
 
 			// Execute
-			exit := tools.NewCommandFunc(csdfhidecmd.NewParseOptionsFunc(), csdfhidecmd.NewMainFunc())(tt.args, spy.New())
+			exit := tools.NewCommandFunc(csdfhidecmd.NewParseOptionsFunc(), csdfhidecmd.NewMainFunc())(tt.args, spy.New(t.Context()))
 
 			// Assert
 			if exit != tt.want {

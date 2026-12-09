@@ -1,6 +1,7 @@
 package svg
 
 import (
+	"bytes"
 	"encoding/json"
 	"flag"
 	"os"
@@ -38,7 +39,7 @@ var goldens = []struct {
 func decorated(t *testing.T, path, lang string) []byte {
 	t.Helper()
 	spy := cli.SpyProcInout()
-	status := tools.NewCommandFunc(csdfdecoratecmd.NewParseOptionsFunc(), csdfdecoratecmd.NewMainFunc())([]string{"-lang", lang, path}, spy.New())
+	status := tools.NewCommandFunc(csdfdecoratecmd.NewParseOptionsFunc(), csdfdecoratecmd.NewMainFunc())([]string{"-lang", lang, path}, spy.New(t.Context()))
 	if status != 0 {
 		t.Fatalf("csdfdecorate %s: %s", path, spy.Stderr.String())
 	}
@@ -55,7 +56,7 @@ func TestRenderWritesTheGoldenFiles(t *testing.T) {
 			if g.lang != "" {
 				src = decorated(t, g.path, g.lang)
 			}
-			d, err := state.Parse("", src, state.FileIncluder(filepath.Dir(g.path)))
+			d, err := state.Parse("", bytes.NewReader(src), state.FileIncluder(filepath.Dir(g.path)))
 			if err != nil {
 				t.Fatal(err)
 			}

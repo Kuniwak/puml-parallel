@@ -1,6 +1,7 @@
 package web
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
@@ -21,17 +22,18 @@ const svgOfTwoStates = `<svg xmlns="http://www.w3.org/2000/svg"><?plantuml 1.202
 func TestMapSVGMapsStatesAndEdgesByTheirSourceLines(t *testing.T) {
 	// Setup
 	d := &core.Diagram{
-		States:   []string{"idle", "busy"},
-		Init:     "idle",
-		InitLine: 4,
+		States:    []string{"idle", "busy"},
+		Init:      "idle",
+		InitDrawn: []core.Position{{File: "d.puml", Line: 4}},
 		Edges: []core.Edge{
-			{Src: "idle", Dst: "busy", Line: 5},
-			{Src: "busy", Dst: "idle", Line: 6},
+			{Src: "idle", Dst: "busy", Drawn: []core.Position{{File: "d.puml", Line: 5}}},
+			{Src: "busy", Dst: "idle", Drawn: []core.Position{{File: "d.puml", Line: 6}}},
+			{Src: "busy", Dst: "busy", Drawn: []core.Position{{File: "local.puml", Line: 3}}},
 		},
 	}
 
 	// Execute
-	got, err := MapSVG([]byte(svgOfTwoStates), d)
+	got, err := MapSVG("d.puml", strings.NewReader(svgOfTwoStates), d)
 
 	// Assert
 	if err != nil {
@@ -52,11 +54,11 @@ func TestMapSVGLeavesOutAnEdgeOfNoLink(t *testing.T) {
 	d := &core.Diagram{
 		States: []string{"idle", "busy"},
 		Init:   "idle",
-		Edges:  []core.Edge{{Src: "idle", Dst: "busy", Line: 0}},
+		Edges:  []core.Edge{{Src: "idle", Dst: "busy"}},
 	}
 
 	// Execute
-	got, err := MapSVG([]byte(svgOfTwoStates), d)
+	got, err := MapSVG("d.puml", strings.NewReader(svgOfTwoStates), d)
 
 	// Assert
 	if err != nil {
@@ -70,7 +72,7 @@ func TestMapSVGLeavesOutAnEdgeOfNoLink(t *testing.T) {
 
 func TestMapSVGRefusesWhatIsNoXML(t *testing.T) {
 	// Execute
-	_, err := MapSVG([]byte(`<svg><g class="link"`), &core.Diagram{})
+	_, err := MapSVG("d.puml", strings.NewReader(`<svg><g class="link"`), &core.Diagram{})
 
 	// Assert
 	if err == nil {
@@ -106,17 +108,19 @@ func diagramOfPromotion() *core.Diagram {
 			{Map: "xs", Init: "none", States: []string{"none", "on"}, Blocks: map[string]string{"m": "b"}},
 		},
 		Edges: []core.Edge{
-			{Src: "m", Dst: "m", Moves: []core.Move{{Map: "xs", Edge: 0, Src: "none", Dst: "on", Parallel: 0}}},
+			// Drawn in the local file at the line the controller's own edge
+			// is drawn at in d.puml: no link of d.puml is taken for it.
+			{Src: "m", Dst: "m", Drawn: []core.Position{{File: "x.puml", Line: 9}}, Moves: []core.Move{{Map: "xs", Edge: 0, Src: "none", Dst: "on", Parallel: 0, Position: core.Position{File: "x.puml", Line: 9}}}},
 			{Src: "m", Dst: "m", Moves: []core.Move{{Map: "xs", Edge: 1, Src: "none", Dst: "on", Parallel: 1}}},
 			{Src: "m", Dst: "m", Moves: []core.Move{{Map: "xs", Edge: 2, Src: "on", Dst: "none", Parallel: 0}}},
-			{Src: "m", Dst: "m", Line: 9},
+			{Src: "m", Dst: "m", Drawn: []core.Position{{File: "d.puml", Line: 9}}},
 		},
 	}
 }
 
 func TestMapSVGMapsTheLocalDiagramsOfAPromotion(t *testing.T) {
 	// Execute
-	got, err := MapSVG([]byte(svgOfPromotion), diagramOfPromotion())
+	got, err := MapSVG("d.puml", strings.NewReader(svgOfPromotion), diagramOfPromotion())
 
 	// Assert
 	if err != nil {
@@ -146,7 +150,7 @@ func TestMapSVGLeavesOutAFamilyItsBlocksDoNotDraw(t *testing.T) {
 	d.Families[0].Blocks = map[string]string{"m": "elsewhere"}
 
 	// Execute
-	got, err := MapSVG([]byte(svgOfPromotion), d)
+	got, err := MapSVG("d.puml", strings.NewReader(svgOfPromotion), d)
 
 	// Assert
 	if err != nil {

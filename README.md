@@ -111,7 +111,7 @@ $ csdfparse examples/csdfpromote/RECEIPTS.puml | csdfcstinclude
 $ csdfparse < examples/csdfpromote/RECEIPTS.puml | csdfcstinclude -base examples/csdfpromote
 ```
 
-The diagram `csdfirbmc` reads is another JSON, `"version": 5`
+The diagram `csdfirbmc` reads is another JSON, `"version": 6`
 of the shape `core.DiagramDoc` (`csdf/core/json.go`), which
 `csdfpromote -format json` writes of a diagram, plain or global, its
 `!include` lines resolved (`csdfpromote -evaluator-go -format json x.puml`):
@@ -120,13 +120,19 @@ its `post_mode`, `predicate` or `next-state-func`, always written
 their `labels` (only those labelled apart from their ID) and `vars`, each a
 `name` and its declared `type` (docs/SYNTAX.md); the `channels` the channel
 notes declare, each with the types of its fields in order; the
-start state `init`, its post `init_post` and `init_line`; the `edges`, each
+start state `init`, its post `init_post` and where the start edge was drawn,
+`init_drawn`; the `edges`, each
 with its `channel`, its `fields` (each a `dir`, `?` or `!`, and a `name`), its
-`guard`, its `post` and its `line`, and, for an edge of a global diagram
-made of local edges, their `origins`, each the `file` the `!include` of its
-family names, as written, and its `line` there, in the order of the local
-diagrams' moves (left out for any other edge); the end edges `ends`,
-each with its `src` and its `line`, and no guard (docs/CLAUSE_DESIGN.md); the assume notes
+`guard`, its `post` and where it was drawn, `drawn`: each a `file`, as the
+diagram was read from it (`-` for the standard input) or, for an edge of a
+global diagram made of local edges, as the `!include` of its family names
+it, and its `line` there, in the order of the local diagrams' moves (`[]`
+for an edge drawn nowhere). An edge a composition, a hiding or the
+termination of an end edge beside others makes is drawn where the edges it
+is made of were, those of the left side before the right's, each position
+once; a composed or hidden diagram printed as PlantUML is drawn anew, and
+records none of them. The end edges `ends`,
+each with its `src` and its `drawn`, and no guard (docs/CLAUSE_DESIGN.md); the assume notes
 `assumes`; and `families`, the family of each map: the `map`, its `key` (the
 ID parameter of the promote directive) and `key_type` (the type of the IDs,
 which keys the map), the local `states` in order, the local
@@ -135,8 +141,9 @@ state with their types, the fields an instance there holds (empty for a
 diagram no promotion made). A type is written as
 docs/SYNTAX.md writes it (`K ⇸ V` for a map type). Version 2 added `families`,
 version 3 the `key` of each and the declared types, version 4 the
-`line` of each end edge, with no `guard`, and version 5 the `post_mode`
-and the `apply` conjunct; a reader refuses any
+`line` of each end edge, with no `guard`, and version 5 `drawn` and
+`init_drawn` in place of `line`, `origins` and `init_line`, and version 6 the
+`post_mode` and the `apply` conjunct; a reader refuses any
 other version, so a JSON written by an older release is written again. A clause is a list of its conjuncts, each a tagged union with a
 `kind`: an `atom`, its text as it holds it (`pieces`), the argument each hole
 reads (`holes`) and the terms they stand for (`args`); a `builtin`, its `op`
@@ -321,7 +328,9 @@ $ csdfpromote -evaluator ja=csdfglue-ja -format json examples/csdfpromote/RECEIP
 large promotion, drop the others' maps from its JSON with jq:
 [`examples/csdfpromote/drop_maps.jq`](examples/csdfpromote/drop_maps.jq) removes the
 families and the variables of the maps `$drop` names, and every conjunct of
-a guard or a post whose arguments, at any depth, read one of them.
+a guard or a post whose arguments, at any depth, read one of them. Edges
+left alike, differing only in what was dropped, are merged into one, drawn
+where each was.
 
 ```console
 $ csdfpromote -evaluator ja=csdfglue-ja -format json examples/csdfpromote/RECEIPTS.puml \
@@ -744,8 +753,8 @@ written in its language alone. Every glue the tools bundle but csdfglue-isabelle
 definitions give, the go glue parses the atom as its compiler would, without
 compiling it, so not its names, and the en and ja glues check only the
 brackets and the characters standing for holes, and the lean glue parses
-the atom as a term of Lean under the notation of its DEFS, without
-elaborating it (docs/GLUE_CAPABILITIES.md). Of a glue that does not answer
+the atom as a term of Lean under the syntax its DEFS declares, running
+none of its code, without elaborating it (docs/GLUE_CAPABILITIES.md). Of a glue that does not answer
 `lint`, such as csdfglue-isabelle, csdflint still lifts the markers through it and runs every
 other rule, and the rule `atom-language-unchecked` says, once per file holding
 atoms, that they are not checked; so it does of a language recorded whose
@@ -960,7 +969,7 @@ the unrestricted theorem false even for a diagram that is livelock free. Isabell
 equivalent because `Reachable` is closed under `step`. When the diagram is structurally
 livelock free the obligation is already discharged, so only a note is emitted instead.
 
-Given a proof glue with `-prover LANG=COMMAND` or `-prover-module MODULE`, `csdflivelockfree`,
+Given a proof glue with `-prover LANG=COMMAND`, `csdflivelockfree`,
 `csdfrefinement` and `obligationirc` ask it, for `-target isabelle` or `lean`, for the
 definition of each atom, function and type of the environment (the `define` request of
 docs/GLUE_CAPABILITIES.md, Proving with atoms), and write `definition`/`def` in place of
@@ -968,7 +977,8 @@ docs/GLUE_CAPABILITIES.md, Proving with atoms), and write `definition`/`def` in 
 declared. It asks the glue for its DEFS too (`defs`), and writes them beside the base
 theory, the obligation importing them. The glue has to provide `proof` and read the
 target's language, or the tool refuses to start with exit status 2.
-The proof glues are the commands `csdfglue-isabelle` and `csdfglue-lean`
+The proof glues are the commands `csdfglue-isabelle` and `csdfglue-lean`, and
+`csdfglue-isabelle-noprover` and `csdfglue-lean-noprover`
 ([docs/GLUE_COMMANDS.md](docs/GLUE_COMMANDS.md), Proof definitions). Each takes at most one
 DEFS, a theory (Lean: a module) of its own written by the user, header included, such as
 `CsdfDefs.thy` (`theory CsdfDefs imports Csdf_Value "HOL-Library.FSet" begin … end`) or `CsdfDefs.lean`
@@ -990,12 +1000,13 @@ on the heap of HOL: it needs a release of Isabelle it supports installed (Isabel
 `csdfglue-isabelle -h` lists them, and another is refused naming its release), its `isabelle` on
 the PATH or named with `CSDF_ISABELLE`, and nothing built. So writing an Isabelle obligation
 with it needs Isabelle even where the theory is checked elsewhere, and each run starts
-Isabelle, which takes a few seconds. Without Isabelle, for now give the reference glue the
-binary carries in Python, which reads the same DEFS but parses no atom with Isabelle; a
-command of its own, which needs no Isabelle, is to take its place:
+Isabelle, which takes a few seconds. Without Isabelle, give `csdfglue-isabelle-noprover`
+(`csdfglue-lean-noprover` without Lean), the proof glue that needs no prover: it reads the same DEFS and answers alike, but parses no
+atom with the prover, so a marker the prover would refuse is only found when the theory is
+checked:
 
 ```
-$ csdflivelockfree -target isabelle -prover-module 'csdfbmc.prover_glue isabelle CsdfDefs.thy' -o obligation a.puml
+$ csdflivelockfree -target isabelle -prover 'isabelle=csdfglue-isabelle-noprover CsdfDefs.thy' -o obligation a.puml
 ```
 
 csdfglue-lean runs the Lean glue, a program of Lean 4 that `go install` cannot ship.
@@ -1524,7 +1535,7 @@ a line break for each line of a cell):
 | vmWaitingChoosing | vmWaitingChoosing | × | ["$_0 is $_1 with $_2 added"(coins', coins, coin) and "$_0 is $_1"(availableProducts', availableProducts)] → vmCoinsInserted | × | ["$_0 contains $_1"(availableProducts, product) and "$_0 is $_1"(dispensing', product)] → vmDropping<br>[not "$_0 contains $_1"(availableProducts, product)] × | × |
 | vmDropping | vmDropping | × | × | × | × | ["$_0 is $_1"(product, dispensing) and "$_0 is $_1 minus $_2"(availableProducts', availableProducts, product)] → vmIdle<br>[not "$_0 is $_1"(product, dispensing)] × |
 
-The columns are `state` (the ID), `name`, the visible events, and `[*]` when a
+The columns are `state` (the ID), `name`, the visible events, and `✓` when a
 reachable state has an end edge. States come in the canonical order, sorted by
 their IDs, and events in the order the states and their edges come, so the
 same diagram always gives the same bytes. A column is an event: its channel and a
@@ -1537,7 +1548,8 @@ the column's and, for each field it sends, the condition that the column's
 value there is the one it sends.
 
 A cell holds one outcome per line, `[C] → s` (the event may be accepted, and
-the diagram be in `s`) or `[C] ×` (the event may be refused), each when its
+the diagram be in `s`), `[C] ×` (the event may be refused) or, in the `✓`
+column, `[C] ✓` (the diagram may terminate), each when its
 condition `C` holds; a line without one happens unconditionally. Every line
 holds on its own, so a cell is the set of what may happen, and several edges
 for one event are simply several lines, whether their guards exclude one
@@ -1674,8 +1686,8 @@ states take no part in the behaviour, so they have no row, their events no
 column, and their IDs are written to standard error. A state an edge names but
 the diagram never declares has no name and no state variables to tabulate, so
 it is an error. An event spelled
-`state`, `name` or `[*]` would be read as the column of that name, so in TSV it
-is an error. For a promotion, tabulate the local diagrams: the expansion is one state
+`state`, `name` or `✓` would be read as the column of that name, so in TSV it
+is an error, and so is one spelled `[*]`, as in trace TSVs. For a promotion, tabulate the local diagrams: the expansion is one state
 with a self-loop per local edge.
 
 ## Selecting test cases
@@ -1711,11 +1723,12 @@ covers included.
 prints it (CSDF-IR) and traces as `csdffailurechk` reads them, the `refuse`
 column optional: `universe`
 prints the coverage items, `traces` the items each trace covers. The
-criterion `edge` names an edge as `src --> dst : label (L<n>)` (or `(#<i>)`,
-its index, for an edge that records no line); edges that differ only in
-where they were written, their origins included, are one item, named by the
-first, and `universe` warns of them, naming every edge of the group. The criterion `start-end` lists the start edge and every end edge, named as an
-edge is (`src --> [*] (L<n>)`, or `(#<i>)` for one that records no line); a
+criterion `edge` names an edge as `src --> dst : label (<file>:L<n>, …)`,
+each place it was drawn, in order (or `(#<i>)`, its index, for an edge drawn
+nowhere); edges that differ only in where they were drawn are one item,
+named by the first, and `universe` warns of them, naming every edge of the
+group. The criterion `start-end` lists the start edge and every end edge, named as an
+edge is (`src --> [*] (<file>:L<n>)`, or `(#<i>)` for one drawn nowhere); a
 trace covers an end edge only by taking it, as its last event, `✓`. `universe` also lists `refusal`, each
 event a stable state has no edge for, as `state refuses event`: an event per
 shape, spelled and sorted as `csdfevents -fields` and `csdftranstable` spell
@@ -1751,22 +1764,20 @@ $ csdfircover traces d.json t/*.tsv | csdfcoverselect -universe u.jsonl -weights
 
 ### Coverage by local diagram
 
-An edge of a promoted diagram records no line, so its item ends in `(#<i>)`,
-and the edge `edges[i]` of the CSDF-IR names the local edges it was promoted
-from in its `origins`. [`examples/csdfpromote/origins.jq`](examples/csdfpromote/origins.jq)
-joins the two on that index, adding `origins` to each edge row of `universe`
-or `traces`, which jq then groups by local diagram:
+An edge of a promoted diagram is drawn where the local edges it was promoted
+from are, so its item names them, `(local/RECEIPT.puml:L16)`, and the rows of
+`universe` or `traces` group by local diagram on their item:
 
 ```console
 $ csdfpromote -evaluator-go -format json examples/csdfpromote/RECEIPTS.puml > d.json
-$ csdfircover universe d.json | jq -c --slurpfile ir d.json -f examples/csdfpromote/origins.jq
-{"criterion":"edge","item":"running --> running : LOG?入荷ID?基準日?数量 (#0)","origins":[{"file":"local/RECEIPT.puml","line":17},{"file":"local/CYCLE.puml","line":20}]}
+$ csdfircover universe d.json | grep -F 'local/RECEIPT.puml:'
+{"criterion":"edge","item":"running --> running : LOG?入荷ID?基準日?数量 (local/RECEIPT.puml:L17, local/CYCLE.puml:L20)"}
 ...
 ```
 
-A merged item, of edges that differ only in where they were written, is named
-by the index of its first edge alone, and covers every edge of the group: the
-`universe` warning names them all, and their indices give the other origins.
+A merged item, of edges that differ only in where they were drawn, is named
+by where its first edge was drawn, and covers every edge of the group: the
+`universe` warning names them all.
 
 ## Finding witnesses
 
@@ -1988,7 +1999,7 @@ $ csdfirbmc printer_formal.json examples/csdfirbmc/printer_formal_defs.py \
     --evaluator-module "csdfbmc.python_glue examples/csdfirbmc/printer_formal_defs.py"
 states: 22
 deadlock ×3 at printing after 印刷; first after ['印刷(枚数=3)']
-  stuck: printing --> idle : 排紙 (line 15): guard false on the state: 用紙 - 印刷枚数 >= WASTE
+  stuck: printing --> idle : 排紙 (examples/csdfirbmc/printer_formal.puml:L15): guard false on the state: 用紙 - 印刷枚数 >= WASTE
 ```
 
 The checker knows no language by name: it reads every atom through a glue,
@@ -2027,10 +2038,11 @@ functions among them, may call `at(r, view, …)`, which says whether the
 instance r is at one of the views of its family, as an atom may and as a
 Go function calls `spec.At`, and `type_values("T")`, the values of the type
 T of `TYPES` as the checker enumerates them (its sample, where `TYPES`
-gives one), as a Go function calls `spec.TypeValues("T")`. `type_values`
-reads the `TYPES` of the checks module csdfirbmc walks with, in the process
-that loads the glue in-process (`--evaluator-module`, or `python -m
-csdfbmc.serve --checks`); its errors are those of
+gives one), as a Go function calls `TypeValues("T")`. `type_values`
+reads the `TYPES` the glue was given in its session by the `checks`
+request: of the checks data, or of a checks module, which csdfirbmc and
+`python -m csdfbmc.serve --checks` send the glue as checks data of its
+types alone; its errors are those of
 docs/NEXT_STATE_FUNCTIONS.md. `at` and `type_values` are the names the
 glue gives a module of definitions; a module that defines either itself is
 refused.
@@ -2277,7 +2289,7 @@ N-th outgoing edge of a runtime state — which `csdfrepl -checks` and
 <defs-dir> (<checks.json> | <module-dir>) (--initial | --state JSON --edge N) [--env NAME=true|false]`
 answers the same of atoms written in Go (docs/GO_GLUE.md). `--json` prints the same as JSON, and under every
 finding a `replay`: the initial values and, per step, the edge taken (event,
-source, destination, line) and the values of the state it leads to, which
+source, destination, where it was drawn) and the values of the state it leads to, which
 `csdfrepl -replay` and `csdfreplcmd replay` walk so the finding can be looked
 at in the REPL; an instance is written `{"at": STATE, "fields": {…}}`. The
 exit status is 1 when something was found, 2 when the inputs could not be
@@ -2426,6 +2438,26 @@ that takes any keyword is refused with `--por`. No example of
 `examples/csdfirbmc` is reduced: in `attempts`, `RESUBMIT` reads the instance it
 replaces, which ties the attempts together.
 
+`csdfirpor` computes ahead of the walk what `--por` reads, as a pass over
+the diagram's JSON: it reads the diagram on its standard input and writes
+it annotated with, in each control state, the maps whose instances move
+independently, each with the edges that move one, by their index, and the
+received field naming the instance (`"annotations": {"csdfirpor":
+{"independent": {STATE: {MAP: {EDGE: FIELD}}}}}`). Every other part of the
+diagram is written as it is read; what the invariants and the ghost updates
+of the checks data read is told by their glue, given by `-evaluator`, as
+for `csdfircone`. The Go driver of an emitted model takes `--por` of an
+annotated diagram, grouping a state's transitions by instance and choosing
+one group as the walk goes, and finds the states and the traces
+`csdfirbmc --por` finds; of a diagram not annotated it refuses `--por`,
+naming `csdfirpor`. The driver takes no `--avoid`, so the proviso of the
+`--avoid` event does not arise.
+
+```console
+$ csdfirpor -evaluator 'go=csdfglue-go defs.go' checks.json < d.json > annotated.json
+$ csdfiremit -evaluator 'go=csdfglue-go defs.go' -o model annotated.json checks.json
+```
+
 `--symmetry` walks fewer states and finds the same. It stores a state by
 the least of its renamings of the IDs, the values of each type the checks
 module lists in `SYMMETRIC` (strings, a group per type), and still expands
@@ -2481,8 +2513,8 @@ sooner, and a small one slower, for starting the workers.
 
 `--stats` says, per edge, the most valuations checked first, its place
 among the diagram's edges, from 0 (`[n]`, `index` in the JSON), which
-tells apart edges named alike, as a promoted diagram's `(line 0)` edges
-often are, how many
+tells apart edges named alike, as edges drawn at the same local edges
+may be, how many
 values of its fields the walk tried, how many of those it dropped without
 enumerating them because the guard's leading conjuncts rejected the
 fields before them, how many conjuncts of its guard it evaluated, of the
@@ -2499,9 +2531,9 @@ $ csdfirbmc printer_retry_formal.json printer_retry_formal_checks.py \
     --evaluator-module "csdfbmc.python_glue printer_retry_formal_checks.py" --stats
 …
 stats per edge, most valuations checked first:
-  [2] printing --> printing : 再試行 (line 24): tried 1896, pruned 0, guard evaluated 1896, guard held 1264, valuations checked 1264, successors 1264
+  [2] printing --> printing : 再試行 (printer_retry_formal.puml:L24): tried 1896, pruned 0, guard evaluated 1896, guard held 1264, valuations checked 1264, successors 1264
   …
-  [1] idle --> printing : 印刷?枚数 (line 23): tried 2160, pruned 0, guard evaluated 4320, guard held 632, valuations checked 632, successors 632; ranged over their types: ?枚数
+  [1] idle --> printing : 印刷?枚数 (printer_retry_formal.puml:L23): tried 2160, pruned 0, guard evaluated 4320, guard held 632, valuations checked 632, successors 632; ranged over their types: ?枚数
 ```
 
 After `pruned`, in parentheses, and in the JSON as `pruned_by`, it says
@@ -2947,7 +2979,10 @@ post that reads no value after the step is checked with the guard, since an
 edge whose post nothing satisfies is not taken. Every atom calls a function
 of its holes, its stub: a predicate for a guard atom, and for a post atom a
 function from the values before the step it reads to those after it. Atoms
-written alike call one stub (docs/CLAUSE_DESIGN.md, P15). A stub panics
+written alike call one stub (docs/CLAUSE_DESIGN.md, P15). A stub is named
+after its role and the channel of its edge (`guardTap`, `postTap`), the
+start edge's after `Start`, numbered apart when two share a name
+(`guardTap_2`), so it keeps its name as the diagram is edited. A stub panics
 with the text of its atom until its body is written.
 
 `-formal LANG=FILE` gives a formal twin of the diagram, as `csdfreplweb
@@ -2979,8 +3014,7 @@ variables of its state by their names and of the state by the key
 `StateKey`, and the program declares the type of the instances so. An
 instance after a step holds each variable of its state the post gives, or
 keeps the value the guard says it holds before; one neither given nor
-kept is refused, since nothing chooses its value. The stubs of an edge the
-expansion made, which has no line, are named after its channel.
+kept is refused, since nothing chooses its value.
 
 An end edge offers `Tick`, ✓, and the process returns once it happens, as
 `SKIP` does. Every parallel synchronises on ✓, whatever its set, and no

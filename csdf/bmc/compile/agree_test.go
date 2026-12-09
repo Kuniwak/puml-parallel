@@ -43,10 +43,10 @@ type stat struct {
 	Ranged         []string       `json:"ranged"`
 }
 
-// lineOfAnEdge is where the stats name an edge in the source of the
-// diagram. The example is written apart in Python and in Go, its edges
-// on other lines of each, so the stats are compared without them.
-var lineOfAnEdge = regexp.MustCompile(` \(line \d+\):`)
+// lineOfAnEdge is where the stats name an edge was drawn. The example
+// is written apart in Python and in Go, its edges in other files or on
+// other lines of each, so the stats are compared without them.
+var lineOfAnEdge = regexp.MustCompile(` \([^()]*:L\d+(, [^()]*:L\d+)*\):`)
 
 // withoutLines is text with its lines of stats, those that begin with two
 // spaces and name an edge, not saying where the edge is.
@@ -59,6 +59,10 @@ func withoutLines(text string) string {
 	}
 	return strings.Join(lines, "")
 }
+
+// unreduced is the walk of an example no reduction changes the walk of:
+// walking it again with each reduction tells nothing new.
+var unreduced = map[string][]string{"unreduced": nil}
 
 // reductionArgs are the reductions the agreement tests take, by name,
 // some with the counts of what each edge took.
@@ -125,12 +129,12 @@ func vendingMachine(t *testing.T) (exe, diagram string) {
 	t.Helper()
 	dir := filepath.Join("..", "..", "..", "examples", "csdfswitch")
 	diagram = filepath.Join(dir, "vending_machine.go.json")
-	in := Inputs{File: filepath.Join(dir, "vending_machine.go.puml"), Defs: filepath.Join(dir, "go", "defs"), Module: filepath.Join(dir, "go", "module")}
+	in := Inputs{Defs: filepath.Join(dir, "go", "defs"), Module: filepath.Join(dir, "go", "module")}
 	var err error
 	if in.Diagram, err = os.ReadFile(diagram); err != nil {
 		t.Fatal(err)
 	}
-	if exe, err = builder(t, filepath.Join(cacheRoot, "vending_machine")).Build(in); err != nil {
+	if exe, err = builder(t, filepath.Join(cacheRoot, "vending_machine")).Build(t.Context(), in); err != nil {
 		t.Fatal(err)
 	}
 	return exe, diagram
@@ -138,16 +142,16 @@ func vendingMachine(t *testing.T) (exe, diagram string) {
 
 // builtExample is the executable of the example of testdata/name, written
 // in its file source, and its diagram.
-func builtExample(t *testing.T, name, source string) (exe, diagram string) {
+func builtExample(t *testing.T, name string) (exe, diagram string) {
 	t.Helper()
 	dir := filepath.Join("testdata", name)
 	diagram = filepath.Join(dir, "diagram.json")
-	in := Inputs{File: filepath.Join(dir, source), Defs: filepath.Join(dir, "defs"), Module: filepath.Join(dir, "module")}
+	in := Inputs{Defs: filepath.Join(dir, "defs"), Module: filepath.Join(dir, "module")}
 	var err error
 	if in.Diagram, err = os.ReadFile(diagram); err != nil {
 		t.Fatal(err)
 	}
-	if exe, err = builder(t, filepath.Join(cacheRoot, name)).Build(in); err != nil {
+	if exe, err = builder(t, filepath.Join(cacheRoot, name)).Build(t.Context(), in); err != nil {
 		t.Fatal(err)
 	}
 	return exe, diagram
@@ -163,24 +167,25 @@ func TestTheExecutableFindsWhatCsdfbmcFindsOfTheExamplesInPython(t *testing.T) {
 		build           func(t *testing.T) (exe, diagram string)
 		diagram, checks string
 		bound           []string
+		reductions      map[string][]string
 	}{
 		"printer_retry": {func(t *testing.T) (string, string) { return exampleExecutable(t), exampleDiagram },
-			"examples/csdfirbmc/printer_retry_formal.json", "examples/csdfirbmc/printer_retry_formal_checks.py", nil},
-		"lanes": {func(t *testing.T) (string, string) { return builtExample(t, "lanes", "LANES.puml") },
-			"csdf/bmc/explore/testdata/LANES.json", "csdf/bmc/explore/testdata/lanes/lanes_checks.py", nil},
-		"prios": {func(t *testing.T) (string, string) { return builtExample(t, "prios", "PRIOS.puml") },
-			"csdf/bmc/explore/testdata/PRIOS.json", "csdf/bmc/explore/testdata/prios/prios_checks.py", nil},
-		"promoted": {func(t *testing.T) (string, string) { return builtExample(t, "promoted", "INPUTS.puml") },
-			"csdf/bmc/explore/testdata/INPUTS.json", "csdf/bmc/explore/testdata/inputs/checks.py", nil},
-		"candidates": {func(t *testing.T) (string, string) { return builtExample(t, "candidates", "CANDIDATES.puml") },
-			"csdf/bmc/explore/testdata/CANDIDATES.json", "csdf/bmc/explore/testdata/candidates/checks.py", nil},
+			"examples/csdfirbmc/printer_retry_formal.json", "examples/csdfirbmc/printer_retry_formal_checks.py", nil, unreduced},
+		"lanes": {func(t *testing.T) (string, string) { return builtExample(t, "lanes") },
+			"csdf/bmc/explore/testdata/LANES.json", "csdf/bmc/explore/testdata/lanes/lanes_checks.py", nil, unreduced},
+		"prios": {func(t *testing.T) (string, string) { return builtExample(t, "prios") },
+			"csdf/bmc/explore/testdata/PRIOS.json", "csdf/bmc/explore/testdata/prios/prios_checks.py", nil, unreduced},
+		"promoted": {func(t *testing.T) (string, string) { return builtExample(t, "promoted") },
+			"csdf/bmc/explore/testdata/INPUTS.json", "csdf/bmc/explore/testdata/inputs/checks.py", nil, reductionArgs},
+		"candidates": {func(t *testing.T) (string, string) { return builtExample(t, "candidates") },
+			"csdf/bmc/explore/testdata/CANDIDATES.json", "csdf/bmc/explore/testdata/candidates/checks.py", nil, unreduced},
 		"vending_machine": {vendingMachine,
 			// Its ghosts grow without end: the bound cuts the walk where
 			// both must agree on the order too.
-			"csdf/bmc/explore/testdata/vending_stock_formal.json", "examples/csdfirbmc/vending_stock_formal_defs.py", []string{"--max-states", "3000"}},
+			"csdf/bmc/explore/testdata/vending_stock_formal.json", "examples/csdfirbmc/vending_stock_formal_defs.py", []string{"--max-states", "3000"}, unreduced},
 	}
 	for example, ex := range examples {
-		for name, flags := range reductionArgs {
+		for name, flags := range ex.reductions {
 			flags := append(slices.Clone(ex.bound), flags...)
 			t.Run(example+" "+name, func(t *testing.T) {
 				t.Parallel()
@@ -218,8 +223,11 @@ func supportedLines(text string) string {
 }
 
 func TestTheExecutablePrintsWhatCsdfbmcPrintsOfTheExampleInPython(t *testing.T) {
+	// No reduction changes the walk of printer_retry; the counts of
+	// --stats change what is printed.
+	printed := map[string][]string{"unreduced": nil, "stats": {"--stats"}}
 	for name, shown := range map[string][]string{"by shape": nil, "every finding": {"--all"}} {
-		for reduced, flags := range reductionArgs {
+		for reduced, flags := range printed {
 			args := append(slices.Clone(shown), flags...)
 			t.Run(name+" "+reduced, func(t *testing.T) {
 				t.Parallel()
@@ -264,7 +272,7 @@ func membersExecutable(t testing.TB) string {
 	t.Helper()
 	b := builder(t, filepath.Join(cacheRoot, "members"))
 	members.once.Do(func() {
-		members.exe, members.err = buildOnce(b, "testdata/members/diagram.json", "testdata/members/module")
+		members.exe, members.err = buildOnce(t.Context(), b, "testdata/members/diagram.json", "testdata/members/module")
 	})
 	if members.err != nil {
 		t.Fatal(members.err)
@@ -322,7 +330,7 @@ func TestSymmetryFindsWhatTheUnreducedWalkFindsOfACountADefinitionComputes(t *te
 	if err != nil {
 		t.Fatal(err)
 	}
-	exe, err := builder(t, filepath.Join(cacheRoot, "spare")).Build(Inputs{Diagram: data, File: diagram,
+	exe, err := builder(t, filepath.Join(cacheRoot, "spare")).Build(t.Context(), Inputs{Diagram: data,
 		Defs: filepath.Join(spareDir, "defs"), Module: filepath.Join(spareDir, "module")})
 	if err != nil {
 		t.Fatal(err)

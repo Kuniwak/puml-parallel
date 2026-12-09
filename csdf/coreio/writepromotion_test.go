@@ -54,7 +54,7 @@ end note
 ' CSDF-POST-MODE predicate
 @enduml
 `
-	p, err := coreio.ReadPromotionAsWritten(source)
+	p, err := coreio.ReadPromotionAsWritten("test.puml", strings.NewReader(source))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -123,7 +123,7 @@ state "稼働中" as running {
 ' CSDF-POST-MODE predicate
 @enduml
 `
-	p, err := coreio.ReadPromotionAsWritten(source)
+	p, err := coreio.ReadPromotionAsWritten("test.puml", strings.NewReader(source))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -166,7 +166,7 @@ func TestWritePromotionExpandsAsTheSourceAndIsIdempotent(t *testing.T) {
 
 func writePromotion(t *testing.T, source string) string {
 	t.Helper()
-	p, err := coreio.ReadPromotionAsWritten(source)
+	p, err := coreio.ReadPromotionAsWritten("test.puml", strings.NewReader(source))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -179,7 +179,7 @@ func writePromotion(t *testing.T, source string) string {
 
 func expand(t *testing.T, source, dir string) string {
 	t.Helper()
-	p, err := step2test.ReadPromotion(source, coreio.FileIncluder(dir))
+	p, err := step2test.ReadPromotion("test.puml", strings.NewReader(source), coreio.FileIncluder(dir))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -196,7 +196,7 @@ func expand(t *testing.T, source, dir string) string {
 
 func TestWritePromotionRefusesAGeneratedIDThatClashes(t *testing.T) {
 	// Setup
-	p, err := coreio.ReadPromotionAsWritten(`@startuml
+	p, err := coreio.ReadPromotionAsWritten("test.puml", strings.NewReader(`@startuml
 state "稼働中" as constrain1 {
   state "receipts : (r : ReceiptId) ⇸ Receipt" as rR <<promote>> {
     !include local/RECEIPT.puml
@@ -208,7 +208,8 @@ note bottom of rR
 end note
 ' CSDF-POST-MODE predicate
 @enduml
-`)
+`))
+
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -224,7 +225,7 @@ end note
 
 func TestWritePromotionFloatsANoteAtASideOfTheDiagram(t *testing.T) {
 	// Setup
-	p, err := coreio.ReadPromotionAsWritten(`@startuml
+	p, err := coreio.ReadPromotionAsWritten("test.puml", strings.NewReader(`@startuml
 state "稼働中" as running {
   state "receipts : (r : ReceiptId) ⇸ Receipt" as rR <<promote>> {
     !include local/RECEIPT.puml
@@ -236,7 +237,8 @@ note bottom
 end note
 ' CSDF-POST-MODE predicate
 @enduml
-`)
+`))
+
 	if err != nil {
 		t.Fatal(err)
 	}

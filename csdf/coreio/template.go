@@ -2,6 +2,7 @@ package coreio
 
 import (
 	"fmt"
+	"io"
 	"strings"
 	"text/template"
 
@@ -39,8 +40,12 @@ func (g glossed) State() (string, error) {
 // builtin words. A template of any other name is refused, and so is one
 // that cannot render or writes a line break, each being rendered once
 // here.
-func LoadTemplates(text string) (Templates, error) {
-	set, err := template.New("").Option("missingkey=error").Parse(text)
+func LoadTemplates(source io.Reader) (Templates, error) {
+	text, err := io.ReadAll(source)
+	if err != nil {
+		return Templates{}, fmt.Errorf("coreio.LoadTemplates: %w", err)
+	}
+	set, err := template.New("").Option("missingkey=error").Parse(string(text))
 	if err != nil {
 		return Templates{}, fmt.Errorf("coreio.LoadTemplates: the templates do not parse: %w", err)
 	}

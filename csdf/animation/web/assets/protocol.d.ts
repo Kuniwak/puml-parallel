@@ -85,8 +85,15 @@ interface Transition {
   guard_lines?: string[];
   post: string;
   post_frame: Frame;
-  line?: number;
+  drawn: Position[];
   moves?: Move[];
+}
+
+// Position is where an edge was drawn (core.PositionDoc): the file, as the
+// diagram was read from it, and the line there.
+interface Position {
+  file: string;
+  line: number;
 }
 
 interface Move {

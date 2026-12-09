@@ -3,9 +3,9 @@ package golang
 import (
 	"errors"
 
-	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/gomarkers"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/gomarkers"
 )
 
 // goLift reads the Go glue's markers of the examples, which record go.

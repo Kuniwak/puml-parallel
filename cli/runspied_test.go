@@ -19,7 +19,7 @@ func TestRunSpiedGivesTheCommandItsArgumentsEnvironmentAndInputAndKeepsWhatItWri
 	}
 
 	// Execute
-	status, spy := cli.RunSpied(command, map[string]string{"V": "v"}, "in ", "a", "b")
+	status, spy := cli.RunSpied(t.Context(), command, map[string]string{"V": "v"}, "in ", "a", "b")
 
 	// Assert
 	if status != 3 || spy.Stdout.String() != "in a b" || spy.Stderr.String() != "v" {

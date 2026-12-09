@@ -23,7 +23,7 @@ func samples(walk tracesamp.Walk, selector func(emit func([]string) bool) traces
 
 func TestSelectEmitsATraceVisitedAgainOnce(t *testing.T) {
 	// Setup
-	s := tracesamp.New(step2test.MustRead(t, branching))
+	s := tracesamp.New(step2test.MustRead(t, "test.puml", strings.NewReader(branching)))
 	rng := rand.New(rand.NewPCG(1, 2))
 	never := func(e string) float64 {
 		if e == "y" {
@@ -45,7 +45,7 @@ func TestSelectEmitsATraceVisitedAgainOnce(t *testing.T) {
 
 func TestSelectStopsWhenEmitSaysSo(t *testing.T) {
 	// Setup
-	s := tracesamp.New(step2test.MustRead(t, branching))
+	s := tracesamp.New(step2test.MustRead(t, "test.puml", strings.NewReader(branching)))
 	n := 0
 
 	// Execute
@@ -85,7 +85,7 @@ func TestSelectComplement(t *testing.T) {
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			s := tracesamp.New(step2test.MustRead(t, tc.Diagram))
+			s := tracesamp.New(step2test.MustRead(t, "test.puml", strings.NewReader(tc.Diagram)))
 			alphabet := make([]tracesamp.Entry, 0, len(tc.Alphabet))
 			for _, text := range tc.Alphabet {
 				e, err := tracesamp.ParseEntry(text)
@@ -114,7 +114,7 @@ func TestAlphabet(t *testing.T) {
 		Want   []string
 	}{
 		"the visible events of the diagram, sorted, then ✓": {
-			Source: "@startuml\nstate \"a\" as a\n[*] --> a\na --> a : z\na --> a : tau\na --> a : in?k\na --> a : in?k\nnote as channels\n  channel in : K\nend note\n' CSDF-POST-MODE predicate\n@enduml\n",
+			Source: "@startuml\nstate \"a\" as a\nstate \"b\" as b\n[*] --> a\na --> a : z\na --> a : tau\na --> a : in?k\na --> b : in?k\nnote as channels\n  channel in : K\nend note\n' CSDF-POST-MODE predicate\n@enduml\n",
 			Want:   []string{"in?k", "z", "✓"},
 		},
 		"an event per shape, named after its first edge": {
@@ -125,7 +125,7 @@ func TestAlphabet(t *testing.T) {
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			d := step2test.MustRead(t, tc.Source)
+			d := step2test.MustRead(t, "test.puml", strings.NewReader(tc.Source))
 
 			// Execute
 			got := []string{}
@@ -194,7 +194,7 @@ func TestSelect(t *testing.T) {
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			s := tracesamp.New(step2test.MustRead(t, tc.Diagram))
+			s := tracesamp.New(step2test.MustRead(t, "test.puml", strings.NewReader(tc.Diagram)))
 
 			// Execute
 			got := samples(exhaustive[tc.Strategy](s, tc.Depth), func(emit func([]string) bool) tracesamp.Visit {
@@ -211,7 +211,7 @@ func TestSelect(t *testing.T) {
 
 func TestSelectPanicsOnADistinctOfNoName(t *testing.T) {
 	// Setup
-	s := tracesamp.New(step2test.MustRead(t, branching))
+	s := tracesamp.New(step2test.MustRead(t, "test.puml", strings.NewReader(branching)))
 	defer func() {
 		// Assert
 		if recover() == nil {

@@ -9,6 +9,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/rendering"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
+	"github.com/Kuniwak/puml-parallel/v14/tools/toolglue"
 	"github.com/Kuniwak/puml-parallel/v14/version"
 )
 
@@ -22,7 +23,7 @@ func NewMainFunc() cli.MainFunc[*Options] {
 			return nil
 		}
 
-		return tools.WithComposing(opts.Glue, inout, func(composing rendering.Composing) error {
+		return toolglue.WithComposing(opts.Glue, inout, func(composing rendering.Composing) error {
 			err := compose(opts, composing, inout)
 			var sent *core.SentInputError
 			if errors.As(err, &sent) {

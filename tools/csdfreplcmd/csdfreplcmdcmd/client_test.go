@@ -1,8 +1,6 @@
 package csdfreplcmdcmd
 
 import (
-	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
 	"net"
 	"os"
 	"path/filepath"
@@ -13,7 +11,10 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/proto"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/proto/protoserver"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
+	"github.com/Kuniwak/puml-parallel/v14/tools/repldsock"
 )
 
 const twoStateDiagram = `@startuml
@@ -63,10 +64,7 @@ func startDaemon(t *testing.T) string {
 // run invokes the csdfreplcmd command tree with the daemon socket in the env.
 func run(t *testing.T, sock string, args ...string) (int, string, string) {
 	t.Helper()
-	spy := cli.SpyProcInout()
-	spy.Env = map[string]string{tools.SocketEnv: sock}
-	cmd := tools.NewSubcommandFunc("csdfreplcmd", "", Subcommands())
-	code := cmd(args, spy.New())
+	code, spy := cli.RunSpied(t.Context(), tools.NewSubcommandFunc("csdfreplcmd", "", Subcommands()), map[string]string{repldsock.SocketEnv: sock}, "", args...)
 	return code, spy.Stdout.String(), spy.Stderr.String()
 }
 
@@ -267,7 +265,7 @@ func TestHelp(t *testing.T) {
 
 func TestTopLevelHelpShowsOverview(t *testing.T) {
 	spy := cli.SpyProcInout()
-	code := tools.NewSubcommandFunc("csdfreplcmd", Description, Subcommands())([]string{"help"}, spy.New())
+	code := tools.NewSubcommandFunc("csdfreplcmd", Description, Subcommands())([]string{"help"}, spy.New(t.Context()))
 	out := spy.Stdout.String()
 	if code != 0 || !strings.Contains(out, "Typical workflow:") || !strings.Contains(out, "session new") || !strings.Contains(out, "Commands:") {
 		t.Errorf("top-level help = (exit %d, stdout %q), want README-style overview plus command list", code, out)
@@ -277,7 +275,7 @@ func TestTopLevelHelpShowsOverview(t *testing.T) {
 func TestHelpAndUnknownDispatch(t *testing.T) {
 	exec := func(args ...string) (int, string, string) {
 		spy := cli.SpyProcInout()
-		code := tools.NewSubcommandFunc("csdfreplcmd", "", Subcommands())(args, spy.New())
+		code := tools.NewSubcommandFunc("csdfreplcmd", "", Subcommands())(args, spy.New(t.Context()))
 		return code, spy.Stdout.String(), spy.Stderr.String()
 	}
 

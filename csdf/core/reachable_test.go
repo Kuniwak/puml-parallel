@@ -37,6 +37,9 @@ func TestReachableKeepsWhatAStepCanReachAndTheMeaning(t *testing.T) {
 	if diff := cmp.Diff(map[string]string{"a": "A"}, got.Labels); diff != "" {
 		t.Errorf("Labels (-want +got):\n%s", diff)
 	}
+	if err := got.WellFormed(); err != nil {
+		t.Errorf("WellFormed() = %v, want what Reachable builds well formed", err)
+	}
 	full, err := Expand(d, bits())
 	if err != nil {
 		t.Fatal(err)

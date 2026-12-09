@@ -7,26 +7,23 @@ import (
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
 	"github.com/Kuniwak/puml-parallel/v14/internal/pythontest"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
+	"github.com/Kuniwak/puml-parallel/v14/tools/gluetest"
 	"github.com/Kuniwak/puml-parallel/v14/tools/pipetest"
 	"github.com/Kuniwak/puml-parallel/v14/version"
 )
 
-func run(t *testing.T, env map[string]string, args ...string) (int, *cli.ProcInoutSpy) {
-	t.Helper()
-	spy := cli.SpyProcInout()
-	spy.Env = env
-	status := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())(args, spy.New())
-	return status, spy
-}
+// command is csdfirbmc's command.
+func command() cli.CommandFunc { return tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc()) }
 
 func TestVersionAndHelpAreTheLaunchersOwn(t *testing.T) {
-	status, spy := run(t, nil, "-v")
+	status, spy := cli.RunSpied(t.Context(), command(), nil, "", "-v")
 	if status != 0 || spy.Stdout.String() != version.Version+"\n" {
 		t.Errorf("-v: status %d, stdout %q", status, spy.Stdout.String())
 	}
-	status, spy = run(t, nil, "-h")
+	status, spy = cli.RunSpied(t.Context(), command(), nil, "", "-h")
 	if status != 0 || !strings.Contains(spy.Stderr.String(), "Usage: csdfirbmc") {
 		t.Errorf("-h: status %d, stderr %q", status, spy.Stderr.String())
 	}
@@ -38,7 +35,7 @@ func TestEverythingAfterTheLaunchersOptionsGoesToTheChecker(t *testing.T) {
 	env := map[string]string{"CSDFBMC_CACHE": t.TempDir()}
 
 	// Execute
-	status, spy := run(t, env,
+	status, spy := cli.RunSpied(t.Context(), command(), env, "",
 		"../../../examples/csdfirbmc/printer_formal.json", "../../../examples/csdfirbmc/printer_formal_defs.py",
 		"--evaluator-module", "csdfbmc.python_glue ../../../examples/csdfirbmc/printer_formal_defs.py", "--json")
 
@@ -65,7 +62,7 @@ func TestADiagramWrittenInANaturalLanguageIsRefusedByAnEvaluationGlue(t *testing
 	}
 
 	// Execute
-	status, spy := run(t, map[string]string{"CSDFBMC_CACHE": t.TempDir()},
+	status, spy := cli.RunSpied(t.Context(), command(), map[string]string{"CSDFBMC_CACHE": t.TempDir()}, "",
 		diagram, "../../../examples/csdfirbmc/printer_formal_defs.py", "--evaluator-module", "csdfbmc.python_glue")
 
 	// Assert
@@ -80,7 +77,7 @@ func TestTheCheckersUsageErrorIsItsExitStatus(t *testing.T) {
 	env := map[string]string{"CSDFBMC_CACHE": t.TempDir()}
 
 	// Execute
-	status, spy := run(t, env, "no-such-diagram.json", "no-such-checks.py")
+	status, spy := cli.RunSpied(t.Context(), command(), env, "", "no-such-diagram.json", "no-such-checks.py")
 
 	// Assert
 	if status != 2 || !strings.Contains(spy.Stderr.String(), "csdfirbmc:") {
@@ -89,7 +86,7 @@ func TestTheCheckersUsageErrorIsItsExitStatus(t *testing.T) {
 }
 
 func TestAMissingInterpreterIsReported(t *testing.T) {
-	status, spy := run(t, map[string]string{"CSDFBMC_CACHE": t.TempDir()}, "-python", "/no/such/python3", "a.json", "b.py")
+	status, spy := cli.RunSpied(t.Context(), command(), map[string]string{"CSDFBMC_CACHE": t.TempDir()}, "", "-python", "/no/such/python3", "a.json", "b.py")
 	if status != 2 || !strings.Contains(spy.Stderr.String(), "/no/such/python3") {
 		t.Errorf("status = %d, stderr %q; want 2 naming the interpreter", status, spy.Stderr.String())
 	}
@@ -101,7 +98,7 @@ func TestNextRunsTheValuePromptModule(t *testing.T) {
 	env := map[string]string{"CSDFBMC_CACHE": t.TempDir()}
 
 	// Execute
-	status, spy := run(t, env,
+	status, spy := cli.RunSpied(t.Context(), command(), env, "",
 		"next", "../../../examples/csdfirbmc/printer_formal.json", "../../../examples/csdfirbmc/printer_formal_defs.py",
 		"--evaluator-module", "csdfbmc.python_glue ../../../examples/csdfirbmc/printer_formal_defs.py", "--initial")
 
@@ -120,7 +117,7 @@ func TestShapesRunsTheShapesModule(t *testing.T) {
 	env := map[string]string{"CSDFBMC_CACHE": t.TempDir()}
 
 	// Execute
-	status, spy := run(t, env,
+	status, spy := cli.RunSpied(t.Context(), command(), env, "",
 		"shapes", "../../../examples/csdfirbmc/printer_formal.json")
 
 	// Assert
@@ -138,7 +135,7 @@ func TestShapesTakesTheTypesOfAChecksModule(t *testing.T) {
 	env := map[string]string{"CSDFBMC_CACHE": t.TempDir()}
 
 	// Execute
-	status, spy := run(t, env,
+	status, spy := cli.RunSpied(t.Context(), command(), env, "",
 		"shapes", "../../../examples/csdfirbmc/printer_formal.json", "../../../examples/csdfirbmc/printer_formal_defs.py")
 
 	// Assert
@@ -147,5 +144,23 @@ func TestShapesTakesTheTypesOfAChecksModule(t *testing.T) {
 	}
 	if out := spy.Stdout.String(); !strings.Contains(out, `"values"`) {
 		t.Errorf("shapes printed %q", out)
+	}
+}
+
+func TestAnInputFunctionReadingTheViewsOfInstancesIsAnsweredThroughCsdfglueGo(t *testing.T) {
+	// Setup
+	pythontest.Require(t)
+	goGlue := gluetest.Built(t, "csdfglue-go")
+	dir := "../../../csdf/bmc/conformance/testdata/candidates"
+	env := map[string]string{"CSDFBMC_CACHE": t.TempDir()}
+
+	// Execute
+	status, spy := cli.RunSpied(t.Context(), command(), env, "",
+		filepath.Join(dir, "diagram.json"), filepath.Join(dir, "checks.json"),
+		"--evaluator", "go="+glue.ShellQuote(goGlue)+" "+glue.ShellQuote(filepath.Join(dir, "go", "defs.go")), "--json")
+
+	// Assert
+	if status != 0 || !strings.Contains(spy.Stdout.String(), `"states": 816`) {
+		t.Errorf("status = %d, want 0 and 816 states (#519)\nstdout: %s\nstderr: %s", status, spy.Stdout.String(), spy.Stderr.String())
 	}
 }

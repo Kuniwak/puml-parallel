@@ -8,19 +8,19 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 )
 
-// elaborate turns each post of d, a diagram in next-state-func mode, into
+// Elaborate turns each post of d, a diagram in next-state-func mode, into
 // the apply it means (docs/NEXT_STATE_FUNCTIONS.md, Its internal form): its
 // atom, each key of a returned record bound to a variable of the target,
 // in the order the target declares them, then to each sent field of the
 // event naming no state variable; of a promoted diagram, the keys are the
 // controller's variables, never a map, and a post that is a next-state
 // term of promotion has its apply rebuilt from its family (termOf). An
-// omitted post stays omitted: it is the identity (core.Diagram.Identity). A post that is not one atom, or that
-// reads a primed or a bound hole, is refused, naming its edge; so is a
-// start edge's post reading any hole.
-func elaborate(d *core.Diagram) error {
+// omitted post stays omitted: it is the identity (core.Diagram.Identity).
+// A post that is not one atom, or that reads a primed or a bound hole, is
+// refused, naming its edge; so is a start edge's post reading any hole.
+func Elaborate(d *core.Diagram) error {
 	own := func(state string) []string { return unpromoted(d.Families, d.Vars[state]) }
-	return elaboratePosts(d.Init, d.InitLine, &d.InitPost, d.Edges, own, d.Vars, d.Families)
+	return elaboratePosts(d.Init, core.First(d.InitDrawn).Line, &d.InitPost, d.Edges, own, d.Vars, d.Families)
 }
 
 // elaboratePosts turns the start post, to init at the line initLine, and
@@ -35,7 +35,7 @@ func elaboratePosts(init string, initLine int, initPost *clause.And, edges []cor
 	}
 	*initPost = post
 	for i, e := range edges {
-		edge := fmt.Sprintf("line %d: %s", e.Line, e.Name())
+		edge := fmt.Sprintf("line %d: %s", core.First(e.Drawn).Line, e.Name())
 		if t, ok := oneTerm(e.Post); ok {
 			post, err = termOf(families, t, e, edge)
 		} else {
@@ -146,7 +146,7 @@ func applyOf(post clause.And, out []clause.Output, edge string, start bool) (cla
 }
 
 // elaborateController turns each post of the controller of p, a promotion
-// in next-state-func mode, into the apply it means, as elaborate does, each
+// in next-state-func mode, into the apply it means, as Elaborate does, each
 // key bound to a variable of the controller's target mode: the maps are
 // not the controller's to write (docs/NEXT_STATE_FUNCTIONS.md, Promotion).
 // initLine is the line of the global start edge.

@@ -20,7 +20,7 @@ func TestBuildEvaluatorCompilesTheAtomsAskedOfThatAnswerOverAPipe(t *testing.T) 
 	checks := []byte(`{"csdf-checks": 1, "types": {"JobSize": {"values": [1, 2, 3]}}}`)
 
 	// Execute
-	exe, err := b.BuildEvaluator(EvaluatorInputs{Atoms: []Atom{below}, Defs: []string{filepath.Join(example, "defs", "defs.go")}, Checks: checks})
+	exe, err := b.BuildEvaluator(t.Context(), EvaluatorInputs{Atoms: []Atom{below}, Defs: []string{filepath.Join(example, "defs", "defs.go")}, Checks: checks})
 
 	// Assert
 	if err != nil {
@@ -42,10 +42,10 @@ func TestBuildEvaluatorAndEmitRefuseChecksDataTheyCannotUse(t *testing.T) {
 		call func(b Builder) error
 		want string
 	}{
-		"BuildEvaluator of no checks data": {func(b Builder) error { _, err := b.BuildEvaluator(EvaluatorInputs{}); return err }, "no checks data"},
-		"Emit of no checks data":           {func(b Builder) error { _, err := b.Emit(EmitInputs{Diagram: []byte(`{}`)}); return err }, "no checks data"},
+		"BuildEvaluator of no checks data": {func(b Builder) error { _, err := b.BuildEvaluator(t.Context(), EvaluatorInputs{}); return err }, "no checks data"},
+		"Emit of no checks data":           {func(b Builder) error { _, err := b.Emit(t.Context(), EmitInputs{Diagram: []byte(`{}`)}); return err }, "no checks data"},
 		"Emit of the checks data naming a function the definitions do not define": {func(b Builder) error {
-			_, err := b.Emit(EmitInputs{Diagram: []byte(`{}`), Checks: []byte(`{"csdf-checks": 1, "types": {}, "invariants": [{"name": "p", "holds": "Nowhere"}]}`)})
+			_, err := b.Emit(t.Context(), EmitInputs{Diagram: []byte(`{}`), Checks: []byte(`{"csdf-checks": 1, "types": {}, "invariants": [{"name": "p", "holds": "Nowhere"}]}`)})
 			return err
 		}, "Nowhere"},
 	}
@@ -71,7 +71,7 @@ func TestBuildEvaluatorCompilesWithNoDefinitionsAndNoChecksData(t *testing.T) {
 	b.Target = Evaluator
 
 	// Execute
-	exe, err := b.BuildEvaluator(EvaluatorInputs{Atoms: []Atom{below}, Checks: NoChecks})
+	exe, err := b.BuildEvaluator(t.Context(), EvaluatorInputs{Atoms: []Atom{below}, Checks: NoChecks})
 
 	// Assert
 	if err != nil {

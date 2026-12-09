@@ -1,6 +1,7 @@
 package eventlist_test
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
@@ -40,7 +41,7 @@ func TestEntries(t *testing.T) {
 
 func read(t *testing.T, source string) *core.Diagram {
 	t.Helper()
-	d, err := coreio.ReadBytes([]byte(source), coreio.NoLift)
+	d, err := coreio.ReadBytes("test.puml", strings.NewReader(source), coreio.NoLift)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -1,11 +1,13 @@
 package obligationir_test
 
 import (
-	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir/irname"
+	"strings"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/gomarkers"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir/irname"
+
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/gomarkers"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/logic"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir"
 	"github.com/Kuniwak/puml-parallel/v14/internal/step2test"
@@ -70,11 +72,11 @@ func TestBuildRefinementTakesTheChannelsOfBothSides(t *testing.T) {
 
 func TestRefinementSymbolsAreThoseOfEverythingEitherSideReads(t *testing.T) {
 	// Setup: the impl alone reads an atom, in the guard of an edge.
-	spec, err := step2test.Read("@startuml\nstate \"a\" as a\n[*] --> a\n' CSDF-POST-MODE predicate\n@enduml\n")
+	spec, err := step2test.Read("test.puml", strings.NewReader("@startuml\nstate \"a\" as a\n[*] --> a\n' CSDF-POST-MODE predicate\n@enduml\n"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	impl, err := step2test.Read("@startuml\nstate \"a\" as a\nstate \"b\" as b\n[*] --> a\na --> b : go ; 終わってよい\n' CSDF-POST-MODE predicate\n@enduml\n")
+	impl, err := step2test.Read("test.puml", strings.NewReader("@startuml\nstate \"a\" as a\nstate \"b\" as b\n[*] --> a\na --> b : go ; 終わってよい\n' CSDF-POST-MODE predicate\n@enduml\n"))
 	if err != nil {
 		t.Fatal(err)
 	}

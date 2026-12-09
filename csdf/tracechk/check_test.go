@@ -1,6 +1,7 @@
 package tracechk_test
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
@@ -11,7 +12,7 @@ import (
 
 func TestRefusingStatesRefusesAPrefixTheDiagramCannotPerform(t *testing.T) {
 	// Setup
-	d := step2test.MustRead(t, "@startuml\nstate \"A\" as A\nstate \"B\" as B\n[*] --> A\nA --> B : p\n' CSDF-POST-MODE predicate\n@enduml\n")
+	d := step2test.MustRead(t, "test.puml", strings.NewReader("@startuml\nstate \"A\" as A\nstate \"B\" as B\n[*] --> A\nA --> B : p\n' CSDF-POST-MODE predicate\n@enduml\n"))
 
 	// Execute
 	_, _, _, err := tracechk.RefusingStates(d, []string{"q"}, []string{"p"})
@@ -115,7 +116,7 @@ func TestCheck(t *testing.T) {
 		"✓ from a state with an end edge is performed": {
 			Diagram: ends, Trace: []string{"x", "✓"},
 			WantSteps: func(es []core.Edge) []tracechk.Step {
-				tick := core.Edge{Src: "b", Dst: core.Omega, Event: core.Event{Channel: "✓"}, Line: 6}
+				tick := core.Edge{Src: "b", Dst: core.Omega, Event: core.Event{Channel: "✓"}, Drawn: []core.Position{{File: "test.puml", Line: 6}}}
 				return []tracechk.Step{
 					{Index: 0, Event: "x", Paths: []tracechk.PrefixPath{{Dst: "a", Next: []core.Edge{es[0]}}}},
 					{Index: 1, Event: "✓", Paths: []tracechk.PrefixPath{{Path: tracechk.Path{es[0]}, Dst: "b", Next: []core.Edge{tick}}}},
@@ -135,7 +136,7 @@ func TestCheck(t *testing.T) {
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			d := step2test.MustRead(t, tc.Diagram)
+			d := step2test.MustRead(t, "test.puml", strings.NewReader(tc.Diagram))
 
 			// Execute
 			result := tracechk.Check(tracechk.ReadingMust, d, tracechk.Trace{Events: tc.Trace})
@@ -342,7 +343,7 @@ func TestCheckRefusals(t *testing.T) {
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			d := step2test.MustRead(t, tc.Diagram)
+			d := step2test.MustRead(t, "test.puml", strings.NewReader(tc.Diagram))
 
 			// Execute
 			got := tracechk.Check(tc.Reading, d, tc.Trace)

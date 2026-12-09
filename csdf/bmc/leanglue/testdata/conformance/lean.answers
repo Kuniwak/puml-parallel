@@ -53,449 +53,99 @@
 {"atom": {"text": ["csdf_any_value ", " \"Nat\""], "holes": [0], "primed": [true]}}
 {"atom": {"text": ["csdf_eq ", " ", " ∧ (Gt(", ", 0)) ∧ csdf_at ", " [\"Busy\"]"], "holes": [0, 1, 1, 2], "primed": [true, false, false]}}
 {"atom": {"text": ["csdf_eq ", " ", " ∧ (csdf_empty ", " ∧ (G(", ")))"], "holes": [0, 1, 0, 1], "primed": [true, false]}}
-{"lifted": {"eq": [{"arg": 0}, {"arg": 1}]}}
-{"error": "the atom 'csdf_e q$0 $1' applies csdf_e, which is no constant of the lean markers: the constants are csdf_any_value, csdf_at, csdf_create, csdf_empty, csdf_eq, csdf_exists, csdf_field, csdf_frame, csdf_hide, csdf_in, csdf_index, csdf_inputs, csdf_join, csdf_let, csdf_ne, csdf_notin, csdf_promote, csdf_promote_inputs, csdf_remove, csdf_update"}
-{"error": "the atom 'csdf_eq $0 ($1' holds an unclosed bracket"}
-{"lifted": null}
-{"lifted": {"ne": [{"arg": 0}, {"arg": 1}]}}
-{"error": "the atom 'csdf_nefun $0 $1' applies csdf_nefun, which is no constant of the lean markers: the constants are csdf_any_value, csdf_at, csdf_create, csdf_empty, csdf_eq, csdf_exists, csdf_field, csdf_frame, csdf_hide, csdf_in, csdf_index, csdf_inputs, csdf_join, csdf_let, csdf_ne, csdf_notin, csdf_promote, csdf_promote_inputs, csdf_remove, csdf_update"}
-{"error": "the atom 'csdf_ne $0 $1Val.ValInt 1' applies csdf_ne to 4 arguments, but it takes 2: want csdf_ne TERM TERM"}
-{"error": "the atom 'csdf_n' applies csdf_n, which is no constant of the lean markers: the constants are csdf_any_value, csdf_at, csdf_create, csdf_empty, csdf_eq, csdf_exists, csdf_field, csdf_frame, csdf_hide, csdf_in, csdf_index, csdf_inputs, csdf_join, csdf_let, csdf_ne, csdf_notin, csdf_promote, csdf_promote_inputs, csdf_remove, csdf_update"}
-{"error": "the atom 'csdf_n e$0 $1' applies csdf_n, which is no constant of the lean markers: the constants are csdf_any_value, csdf_at, csdf_create, csdf_empty, csdf_eq, csdf_exists, csdf_field, csdf_frame, csdf_hide, csdf_in, csdf_index, csdf_inputs, csdf_join, csdf_let, csdf_ne, csdf_notin, csdf_promote, csdf_promote_inputs, csdf_remove, csdf_update"}
-{"lifted": null}
-{"lifted": null}
-{"lifted": {"in": [{"arg": 0}, {"arg": 1}]}}
-{"lifted": null}
-{"error": "the atom 'csdf_in $0 [$1' holds an unclosed bracket"}
-{"error": "the atom 'csdf_in ' applies csdf_in to 0 arguments, but it takes 2: want csdf_in TERM TERM"}
-{"lifted": {"notin": [{"arg": 0}, {"arg": 1}]}}
-{"error": "the atom 'csdf_n otin $0 $1' applies csdf_n, which is no constant of the lean markers: the constants are csdf_any_value, csdf_at, csdf_create, csdf_empty, csdf_eq, csdf_exists, csdf_field, csdf_frame, csdf_hide, csdf_in, csdf_index, csdf_inputs, csdf_join, csdf_let, csdf_ne, csdf_notin, csdf_promote, csdf_promote_inputs, csdf_remove, csdf_update"}
-{"lifted": null}
-{"lifted": {"notin": [{"arg": 0}, {"arg": 1}]}}
-{"error": "the atom 'csdf_noti→n $0 $1' applies csdf_noti, which is no constant of the lean markers: the constants are csdf_any_value, csdf_at, csdf_create, csdf_empty, csdf_eq, csdf_exists, csdf_field, csdf_frame, csdf_hide, csdf_in, csdf_index, csdf_inputs, csdf_join, csdf_let, csdf_ne, csdf_notin, csdf_promote, csdf_promote_inputs, csdf_remove, csdf_update"}
-{"lifted": {"eq": [{"arg": 0}, {"value": 0}]}}
-{"lifted": {"eq": [{"arg": 0}, {"term": {"text": ["Va0l.ValInt 0"], "holes": [], "primed": [true]}}]}}
-{"lifted": null}
-{"lifted": null}
-{"lifted": null}
-{"error": "the atom 'csdf_e q$0 (Val.ValInt 0)' applies csdf_e, which is no constant of the lean markers: the constants are csdf_any_value, csdf_at, csdf_create, csdf_empty, csdf_eq, csdf_exists, csdf_field, csdf_frame, csdf_hide, csdf_in, csdf_index, csdf_inputs, csdf_join, csdf_let, csdf_ne, csdf_notin, csdf_promote, csdf_promote_inputs, csdf_remove, csdf_update"}
-{"lifted": null}
-{"lifted": {"eq": [{"arg": 0}, {"value": -1}]}}
-{"lifted": {"eq": [{"arg": 0}, {"value": -1}]}}
-{"error": "the atom 'csdf_eq $0 Val.ValInt (-1))' holds an unbalanced bracket"}
-{"error": "the atom 'csdf_eq $0 (Val.ValInt -1))' holds an unbalanced bracket"}
-{"lifted": null}
-{"lifted": null}
-{"error": "the atom 'csdf_eq $0 (Val.Val(Int (-1))' holds an unclosed bracket"}
-{"lifted": {"eq": [{"arg": 0}, {"value": 1.5}]}}
-{"lifted": {"eq": [{"arg": 0}, {"term": {"text": ["Val.ValFloat fal-se 3 (-1)"], "holes": [], "primed": [true]}}]}}
-{"error": "the atom 'csdf_eq $0 (Val.ValFloat' holds an unclosed bracket"}
-{"lifted": {"eq": [{"arg": 0}, {"term": {"text": ["Val.ValFl oat false 3 (-1)"], "holes": [], "primed": [true]}}]}}
-{"error": "the atom 'csdf_eq $0 -(Val.ValFloat false 3 (-1))' applies csdf_eq to 1 arguments, but it takes 2: want csdf_eq TERM TERM"}
-{"error": "the atom 'csdf_eq $0 (Val.ValFloa' holds an unclosed bracket"}
-{"lifted": {"eq": [{"arg": 0}, {"value": "待機 \"a\""}]}}
-{"lifted": {"eq": [{"arg": 0}, {"term": {"text": ["al.ValString \"待機 \\\"a\\\"\""], "holes": [], "primed": [true]}}]}}
-{"lifted": {"eq": [{"arg": 0}, {"term": {"text": ["V→al.ValString \"待機 \\\"a\\\"\""], "holes": [], "primed": [true]}}]}}
-{"error": "the atom 'csdf_eq $0 (Val.ValString \"' holds an unclosed string"}
-{"lifted": {"eq": [{"arg": 0}, {"term": {"text": ["Val.ValString \"\"待機 \\\"a\\\"\""], "holes": [], "primed": [true]}}]}}
-{"error": "the atom 'csdf_eq $0 (Val.ValString \"待機 \\\\\"a' holds an unclosed string"}
-{"error": "the atom 'csdf_eq 0 (Val.ValString \"待機 \\\\\"a\\\\\"\")' applies csdf_eq to arguments of another shape: want csdf_eq TERM TERM"}
-{"lifted": {"eq": [{"arg": 0}, {"value": true}]}}
-{"error": "the atom 'csdf_eq $0 (Val.ValBool true' holds an unclosed bracket"}
-{"lifted": {"eq": [{"arg": 0}, {"term": {"text": ["Val.Va ∨ lBool true"], "holes": [], "primed": [true]}}]}}
-{"lifted": {"eq": [{"arg": 0}, {"term": {"text": ["Val.VlBool true"], "holes": [], "primed": [true]}}]}}
-{"lifted": null}
-{"lifted": {"eq": [{"arg": 0}, {"term": {"text": ["Val.١ValBool true"], "holes": [], "primed": [true]}}]}}
-{"lifted": {"eq": [{"arg": 0}, {"term": {"text": ["Vafunl.ValBool true"], "holes": [], "primed": [true]}}]}}
-{"lifted": {"eq": [{"arg": 0}, {"term": {"text": ["F(", ")"], "holes": [1], "primed": [true, false]}}]}}
-{"error": "the atom 'csdf_eq $0 F(($1))' applies csdf_eq to 3 arguments, but it takes 2: want csdf_eq TERM TERM"}
-{"lifted": {"eq": [{"arg": 0}, {"term": {"text": ["F(", ")"], "holes": [1], "primed": [true, false]}}]}}
-{"error": "the atom 'csdf_eq $0' applies csdf_eq to 1 arguments, but it takes 2: want csdf_eq TERM TERM"}
-{"error": "the atom 'csdf_eq $0 (F(' holds an unclosed bracket"}
-{"lifted": {"at": [{"arg": 0}, "Busy"]}}
-{"error": "the atom 'csdf_at $0 [\"Bus' holds an unclosed string"}
-{"lifted": null}
-{"error": "the atom 'csdf_at $0 [\"Bus' holds an unclosed string"}
-{"lifted": {"at": [{"arg": 0}, "Busy→"]}}
-{"error": "the atom 'csdf_a $0 [\"Busy\"]' applies csdf_a, which is no constant of the lean markers: the constants are csdf_any_value, csdf_at, csdf_create, csdf_empty, csdf_eq, csdf_exists, csdf_field, csdf_frame, csdf_hide, csdf_in, csdf_index, csdf_inputs, csdf_join, csdf_let, csdf_ne, csdf_notin, csdf_promote, csdf_promote_inputs, csdf_remove, csdf_update"}
-{"error": "the atom 'csdf_at $0 [\"Busy\"' holds an unclosed bracket"}
-{"lifted": {"at": [{"arg": 0}, "Busy", "Done"]}}
-{"lifted": null}
-{"error": "the atom 'csdf_at $0 [\"Busy\", \"Don' holds an unclosed string"}
-{"lifted": null}
-{"error": "the atom 'csdf_' applies csdf_, which is no constant of the lean markers: the constants are csdf_any_value, csdf_at, csdf_create, csdf_empty, csdf_eq, csdf_exists, csdf_field, csdf_frame, csdf_hide, csdf_in, csdf_index, csdf_inputs, csdf_join, csdf_let, csdf_ne, csdf_notin, csdf_promote, csdf_promote_inputs, csdf_remove, csdf_update"}
-{"error": "the atom 'csdf_at $0 [\"Busy\", ∧  \"Done\"]' applies csdf_at to arguments of another shape: want csdf_at TERM [STRING, ...]"}
-{"lifted": {"at": [{"index": {"map": {"arg": 0}, "key": {"arg": 1}}}, "Busy"]}}
-{"error": "the atom 'csd)f_at (csdf_index $0 $1) [\"Busy\"]' holds an unbalanced bracket"}
-{"error": "the atom 'csdf_at (csdf_index -$0 $1) [\"Busy\"]' applies csdf_at to arguments of another shape: want csdf_at TERM [STRING, ...]"}
-{"lifted": {"at": [{"index": {"map": {"arg": 0}, "key": {"arg": 1}}}, "Bu sy"]}}
-{"error": "the atom 'csdf_at (csdf_inde' applies csdf_inde, which is no constant of the lean markers: the constants are csdf_any_value, csdf_at, csdf_create, csdf_empty, csdf_eq, csdf_exists, csdf_field, csdf_frame, csdf_hide, csdf_in, csdf_index, csdf_inputs, csdf_join, csdf_let, csdf_ne, csdf_notin, csdf_promote, csdf_promote_inputs, csdf_remove, csdf_update"}
-{"error": "the atom 'csdf_at (csdf_ixndex $0 $1) [\"Busy\"]' applies csdf_ixndex, which is no constant of the lean markers: the constants are csdf_any_value, csdf_at, csdf_create, csdf_empty, csdf_eq, csdf_exists, csdf_field, csdf_frame, csdf_hide, csdf_in, csdf_index, csdf_inputs, csdf_join, csdf_let, csdf_ne, csdf_notin, csdf_promote, csdf_promote_inputs, csdf_remove, csdf_update"}
-{"error": "the atom 'csdf_csdf_at (csdf_index $0 $1) [\"Busy\"]' applies csdf_csdf_at, which is no constant of the lean markers: the constants are csdf_any_value, csdf_at, csdf_create, csdf_empty, csdf_eq, csdf_exists, csdf_field, csdf_frame, csdf_hide, csdf_in, csdf_index, csdf_inputs, csdf_join, csdf_let, csdf_ne, csdf_notin, csdf_promote, csdf_promote_inputs, csdf_remove, csdf_update"}
-{"lifted": {"eq": [{"arg": 0}, {"field": {"of": {"index": {"map": {"arg": 1}, "key": {"arg": 2}}}, "name": "f"}}]}}
-{"lifted": {"eq": [{"arg": 0}, {"term": {"text": ["csdff_ield (csdf_index ", " ", ") \"f\""], "holes": [1, 2], "primed": [true, false, false]}}]}}
-{"error": "the atom 'csdf_eq $0 (csdf_fVal.ValInt 1ield (csdf_index $1 $2) \"f\")' applies csdf_fVal.ValInt, which is no constant of the lean markers: the constants are csdf_any_value, csdf_at, csdf_create, csdf_empty, csdf_eq, csdf_exists, csdf_field, csdf_frame, csdf_hide, csdf_in, csdf_index, csdf_inputs, csdf_join, csdf_let, csdf_ne, csdf_notin, csdf_promote, csdf_promote_inputs, csdf_remove, csdf_update"}
-{"error": "the atom 'csdf_eq $0 (csdf_field (csdf_index $1 ' holds an unclosed bracket"}
-{"error": "the atom 'csdf_eq $0 (csdf_field (csdf_index $1 $2) \"f\"' holds an unclosed bracket"}
-{"error": "the atom 'csdf_eq $0 (csdf_field (csdf_index $1 $2) \"\"f)' applies csdf_eq to arguments of another shape: want csdf_eq TERM TERM"}
-{"lifted": {"eq": [{"arg": 0}, {"index": {"map": {"arg": 1}, "key": {"field": {"of": {"arg": 2}, "name": "k"}}}}]}}
-{"lifted": {"eq": [{"arg": 0}, {"index": {"map": {"arg": 1}, "key": {"field": {"of": {"arg": 2}, "name": "k"}}}}]}}
-{"error": "the atom 'csdf_eq $0 (csdf_inde' applies csdf_inde, which is no constant of the lean markers: the constants are csdf_any_value, csdf_at, csdf_create, csdf_empty, csdf_eq, csdf_exists, csdf_field, csdf_frame, csdf_hide, csdf_in, csdf_index, csdf_inputs, csdf_join, csdf_let, csdf_ne, csdf_notin, csdf_promote, csdf_promote_inputs, csdf_remove, csdf_update"}
-{"lifted": {"eq": [{"arg": 0}, {"index": {"map": {"arg": 1}, "key": {"field": {"of": {"arg": 2}, "name": "k"}}}}]}}
-{"error": "the atom 'csdf_eq $0 (csdf_index $1 (csdf_field $2 \"k\")' holds an unclosed bracket"}
-{"error": "the atom 'csdf_eq $0 (csdf_incsdf_eq dex $1 (csdf_field $2 \"k\"))' applies csdf_incsdf_eq, which is no constant of the lean markers: the constants are csdf_any_value, csdf_at, csdf_create, csdf_empty, csdf_eq, csdf_exists, csdf_field, csdf_frame, csdf_hide, csdf_in, csdf_index, csdf_inputs, csdf_join, csdf_let, csdf_ne, csdf_notin, csdf_promote, csdf_promote_inputs, csdf_remove, csdf_update"}
-{"lifted": {"update": [{"arg": 0}, {"arg": 1}, {"arg": 2}, {"arg": 3}]}}
-{"error": "the atom 'csdf_udate $0 $1 $2 $3' applies csdf_udate, which is no constant of the lean markers: the constants are csdf_any_value, csdf_at, csdf_create, csdf_empty, csdf_eq, csdf_exists, csdf_field, csdf_frame, csdf_hide, csdf_in, csdf_index, csdf_inputs, csdf_join, csdf_let, csdf_ne, csdf_notin, csdf_promote, csdf_promote_inputs, csdf_remove, csdf_update"}
-{"error": "the atom 'csdf_updatxe $0 $1 $2 $3' applies csdf_updatxe, which is no constant of the lean markers: the constants are csdf_any_value, csdf_at, csdf_create, csdf_empty, csdf_eq, csdf_exists, csdf_field, csdf_frame, csdf_hide, csdf_in, csdf_index, csdf_inputs, csdf_join, csdf_let, csdf_ne, csdf_notin, csdf_promote, csdf_promote_inputs, csdf_remove, csdf_update"}
-{"lifted": null}
-{"lifted": null}
-{"lifted": {"frame": [{"arg": 0}, {"arg": 1}]}}
-{"error": "the atom 'csdf_fra' applies csdf_fra, which is no constant of the lean markers: the constants are csdf_any_value, csdf_at, csdf_create, csdf_empty, csdf_eq, csdf_exists, csdf_field, csdf_frame, csdf_hide, csdf_in, csdf_index, csdf_inputs, csdf_join, csdf_let, csdf_ne, csdf_notin, csdf_promote, csdf_promote_inputs, csdf_remove, csdf_update"}
-{"error": "the atom 'csdf_f' applies csdf_f, which is no constant of the lean markers: the constants are csdf_any_value, csdf_at, csdf_create, csdf_empty, csdf_eq, csdf_exists, csdf_field, csdf_frame, csdf_hide, csdf_in, csdf_index, csdf_inputs, csdf_join, csdf_let, csdf_ne, csdf_notin, csdf_promote, csdf_promote_inputs, csdf_remove, csdf_update"}
-{"error": "the atom 'csdf_frame $0 $1, []' applies csdf_frame to 2 arguments, but it takes 3: want csdf_frame TERM TERM [TERM, ...]"}
-{"error": "the atom 'csdf_frame ]$0 $1 []' holds an unbalanced bracket"}
-{"error": "the atom ' ∧ csdf_frame $0 $1 []' holds a conjunction of an empty operand"}
-{"error": "the atom 'csdf_frame ' applies csdf_frame to 0 arguments, but it takes 3: want csdf_frame TERM TERM [TERM, ...]"}
-{"lifted": {"frame": [{"arg": 0}, {"arg": 1}, {"arg": 2}, {"arg": 3}]}}
-{"error": "the atom 'csdf_fame $0 $1 [$2, $3]' applies csdf_fame, which is no constant of the lean markers: the constants are csdf_any_value, csdf_at, csdf_create, csdf_empty, csdf_eq, csdf_exists, csdf_field, csdf_frame, csdf_hide, csdf_in, csdf_index, csdf_inputs, csdf_join, csdf_let, csdf_ne, csdf_notin, csdf_promote, csdf_promote_inputs, csdf_remove, csdf_update"}
-{"error": "the atom 'csdf_frame $0 $1 Val.ValInt 1[$2, $3]' applies csdf_frame to 5 arguments, but it takes 3: want csdf_frame TERM TERM [TERM, ...]"}
-{"lifted": {"frame": [{"arg": 0}, {"arg": 1}, {"arg": 2}, {"arg": 3}]}}
-{"error": "the atom 'csdf_frame $0 $1 [$2, $3' holds an unclosed bracket"}
-{"error": "the atom 'csdf_frame $0 $1 [$2, ' holds an unclosed bracket"}
-{"error": "the atom 'csdf_frame $0 $1' applies csdf_frame to 2 arguments, but it takes 3: want csdf_frame TERM TERM [TERM, ...]"}
-{"lifted": {"empty": [{"arg": 0}]}}
-{"lifted": null}
-{"error": "the atom 'csdf_empy $0' applies csdf_empy, which is no constant of the lean markers: the constants are csdf_any_value, csdf_at, csdf_create, csdf_empty, csdf_eq, csdf_exists, csdf_field, csdf_frame, csdf_hide, csdf_in, csdf_index, csdf_inputs, csdf_join, csdf_let, csdf_ne, csdf_notin, csdf_promote, csdf_promote_inputs, csdf_remove, csdf_update"}
-{"error": "the atom 'csdf_empty, $0' applies csdf_empty to 0 arguments, but it takes 1: want csdf_empty TERM"}
-{"error": "the atom 'csdf_' applies csdf_, which is no constant of the lean markers: the constants are csdf_any_value, csdf_at, csdf_create, csdf_empty, csdf_eq, csdf_exists, csdf_field, csdf_frame, csdf_hide, csdf_in, csdf_index, csdf_inputs, csdf_join, csdf_let, csdf_ne, csdf_notin, csdf_promote, csdf_promote_inputs, csdf_remove, csdf_update"}
-{"error": "the atom 'csdf_e' applies csdf_e, which is no constant of the lean markers: the constants are csdf_any_value, csdf_at, csdf_create, csdf_empty, csdf_eq, csdf_exists, csdf_field, csdf_frame, csdf_hide, csdf_in, csdf_index, csdf_inputs, csdf_join, csdf_let, csdf_ne, csdf_notin, csdf_promote, csdf_promote_inputs, csdf_remove, csdf_update"}
-{"lifted": {"exists": {"type": "Job", "bound": 1, "body": {"in": [{"arg": 1}, {"arg": 0}]}}}}
-{"error": "the atom 'csdf_exists \"Job\" $1 (csdf_in $1١ $0)' applies csdf_exists to arguments of another shape: want csdf_exists STRING HOLE FORM"}
-{"lifted": {"exists": {"type": "ob", "bound": 1, "body": {"in": [{"arg": 1}, {"arg": 0}]}}}}
-{"error": "the atom 'csdf_exi' applies csdf_exi, which is no constant of the lean markers: the constants are csdf_any_value, csdf_at, csdf_create, csdf_empty, csdf_eq, csdf_exists, csdf_field, csdf_frame, csdf_hide, csdf_in, csdf_index, csdf_inputs, csdf_join, csdf_let, csdf_ne, csdf_notin, csdf_promote, csdf_promote_inputs, csdf_remove, csdf_update"}
-{"lifted": null}
-{"lifted": {"exists": {"type": "Job,", "bound": 1, "body": {"in": [{"arg": 1}, {"arg": 0}]}}}}
-{"error": "the atom 'csdf_exists \"Job\" \"$1 (csdf_in $1 $0)' holds a hole in a string"}
-{"lifted": {"exists": {"type": "Nat", "bound": 1, "body": {"atom": {"text": ["Gt(", ", ", ")"], "holes": [1, 0], "primed": [false, false]}}}}}
-{"error": "the atom 'csdf_exsits \"Nat\" $1 (Gt($1, $0))' applies csdf_exsits, which is no constant of the lean markers: the constants are csdf_any_value, csdf_at, csdf_create, csdf_empty, csdf_eq, csdf_exists, csdf_field, csdf_frame, csdf_hide, csdf_in, csdf_index, csdf_inputs, csdf_join, csdf_let, csdf_ne, csdf_notin, csdf_promote, csdf_promote_inputs, csdf_remove, csdf_update"}
-{"error": "the atom 'csdf_exists \"Nat\" $1 (\"Gt($1, $0))' holds a hole in a string"}
-{"error": "the atom 'csdf_exists \"Nat\" $1 (Gt(($1, $0))' holds an unclosed bracket"}
-{"lifted": {"exists": {"type": "Na0t", "bound": 1, "body": {"atom": {"text": ["Gt(", ", ", ")"], "holes": [1, 0], "primed": [false, false]}}}}}
-{"lifted": {"exists": {"type": "Nat", "bound": 1, "body": {"atom": {"text": ["Gt(", ",(-1) ", ")"], "holes": [1, 0], "primed": [false, false]}}}}}
-{"error": "the atom 'csdf_exists \"Nat\" $1 (Gt(' holds an unclosed bracket"}
-{"lifted": {"inputs": {"function": "Jobs", "in": [0], "fields": [1]}}}
-{"error": "the atom 'csdf_input(-1)s \"Jobs\" [$0] [$1]' applies csdf_input, which is no constant of the lean markers: the constants are csdf_any_value, csdf_at, csdf_create, csdf_empty, csdf_eq, csdf_exists, csdf_field, csdf_frame, csdf_hide, csdf_in, csdf_index, csdf_inputs, csdf_join, csdf_let, csdf_ne, csdf_notin, csdf_promote, csdf_promote_inputs, csdf_remove, csdf_update"}
-{"lifted": null}
-{"lifted": {"inputs": {"function": "Josb", "in": [0], "fields": [1]}}}
-{"lifted": {"inputs": {"function": "Jobs", "in": [0], "fields": [1]}}}
-{"lifted": {"inputs": {"function": "Jobs", "in": [0], "fields": [1]}}}
-{"lifted": {"promote_inputs": {"body": {"eq": [{"arg": 0}, {"arg": 1}]}, "map": {"arg": 2}, "key": {"arg": 3}}}}
-{"error": "the atom 'csdf_promote_iputs (csdf_eq $0 $1) $2 $3' applies csdf_promote_iputs, which is no constant of the lean markers: the constants are csdf_any_value, csdf_at, csdf_create, csdf_empty, csdf_eq, csdf_exists, csdf_field, csdf_frame, csdf_hide, csdf_in, csdf_index, csdf_inputs, csdf_join, csdf_let, csdf_ne, csdf_notin, csdf_promote, csdf_promote_inputs, csdf_remove, csdf_update"}
-{"error": "the atom 'csdf_pomote_inputs (csdf_eq $0 $1) $2 $3' applies csdf_pomote_inputs, which is no constant of the lean markers: the constants are csdf_any_value, csdf_at, csdf_create, csdf_empty, csdf_eq, csdf_exists, csdf_field, csdf_frame, csdf_hide, csdf_in, csdf_index, csdf_inputs, csdf_join, csdf_let, csdf_ne, csdf_notin, csdf_promote, csdf_promote_inputs, csdf_remove, csdf_update"}
-{"error": "the atom 'csdf_funpromote_inputs (csdf_eq $0 $1) $2 $3' applies csdf_funpromote_inputs, which is no constant of the lean markers: the constants are csdf_any_value, csdf_at, csdf_create, csdf_empty, csdf_eq, csdf_exists, csdf_field, csdf_frame, csdf_hide, csdf_in, csdf_index, csdf_inputs, csdf_join, csdf_let, csdf_ne, csdf_notin, csdf_promote, csdf_promote_inputs, csdf_remove, csdf_update"}
-{"lifted": null}
-{"lifted": {"promote": {"body": {"eq": [{"arg": 0}, {"arg": 1}]}, "map": {"arg": 2}, "key": {"arg": 3}, "source": "a", "target": "b"}}}
-{"lifted": {"promote": {"body": {"atom": {"text": ["sdf_eq ", " ", ""], "holes": [0, 1], "primed": [true, false, false, false]}}, "map": {"arg": 2}, "key": {"arg": 3}, "source": "a", "target": "b"}}}
-{"lifted": {"promote": {"body": {"atom": {"text": ["scdf_eq ", " ", ""], "holes": [0, 1], "primed": [true, false, false, false]}}, "map": {"arg": 2}, "key": {"arg": 3}, "source": "a", "target": "b"}}}
-{"error": "the atom 'csdf_ promote (csdf_eq $0 $1) $2 $3 \"a\" \"b\"' applies csdf_, which is no constant of the lean markers: the constants are csdf_any_value, csdf_at, csdf_create, csdf_empty, csdf_eq, csdf_exists, csdf_field, csdf_frame, csdf_hide, csdf_in, csdf_index, csdf_inputs, csdf_join, csdf_let, csdf_ne, csdf_notin, csdf_promote, csdf_promote_inputs, csdf_remove, csdf_update"}
-{"error": "the atom 'csdf_promote (csdf_eq $0 $1) $2 $3 \"a\" b\"' holds an unclosed string"}
-{"error": "the atom 'csdf_pr' applies csdf_pr, which is no constant of the lean markers: the constants are csdf_any_value, csdf_at, csdf_create, csdf_empty, csdf_eq, csdf_exists, csdf_field, csdf_frame, csdf_hide, csdf_in, csdf_index, csdf_inputs, csdf_join, csdf_let, csdf_ne, csdf_notin, csdf_promote, csdf_promote_inputs, csdf_remove, csdf_update"}
-{"lifted": {"create": {"body": {"eq": [{"arg": 0}, {"arg": 1}]}, "map": {"arg": 2}, "key": {"arg": 3}, "target": "b"}}}
-{"lifted": {"create": {"body": {"atom": {"text": ["csd_feq ", " ", ""], "holes": [0, 1], "primed": [true, false, false, false]}}, "map": {"arg": 2}, "key": {"arg": 3}, "target": "b"}}}
-{"error": "the atom 'csdf_create (csdf_eq $0 $1) $2 $3 \"b' holds an unclosed string"}
-{"error": "the atom 'csdf_cr)eate (csdf_eq $0 $1) $2 $3 \"b\"' applies csdf_cr, which is no constant of the lean markers: the constants are csdf_any_value, csdf_at, csdf_create, csdf_empty, csdf_eq, csdf_exists, csdf_field, csdf_frame, csdf_hide, csdf_in, csdf_index, csdf_inputs, csdf_join, csdf_let, csdf_ne, csdf_notin, csdf_promote, csdf_promote_inputs, csdf_remove, csdf_update"}
-{"lifted": {"remove": {"map": {"arg": 0}, "key": {"arg": 1}, "source": "a"}}}
-{"error": "the atom 'csdf_rmeove $0 $1 \"a\"' applies csdf_rmeove, which is no constant of the lean markers: the constants are csdf_any_value, csdf_at, csdf_create, csdf_empty, csdf_eq, csdf_exists, csdf_field, csdf_frame, csdf_hide, csdf_in, csdf_index, csdf_inputs, csdf_join, csdf_let, csdf_ne, csdf_notin, csdf_promote, csdf_promote_inputs, csdf_remove, csdf_update"}
-{"lifted": null}
-{"error": "the atom 'csdf_remove $0 $1 \"a' holds an unclosed string"}
-{"error": "the atom 'csdf_remov' applies csdf_remov, which is no constant of the lean markers: the constants are csdf_any_value, csdf_at, csdf_create, csdf_empty, csdf_eq, csdf_exists, csdf_field, csdf_frame, csdf_hide, csdf_in, csdf_index, csdf_inputs, csdf_join, csdf_let, csdf_ne, csdf_notin, csdf_promote, csdf_promote_inputs, csdf_remove, csdf_update"}
-{"lifted": null}
-{"error": "the atom 'csdf_remove $0 $1 \"a' holds an unclosed string"}
-{"lifted": {"join": [{"eq": [{"arg": 0}, {"arg": 1}]}, {"empty": [{"arg": 2}]}]}}
-{"lifted": {"join": [{"eq": [{"arg": 0}, {"arg": 1}]}, {"empty": [{"arg": 2}]}]}}
-{"error": "the atom 'csdf_join (csdf_eq $0 $1) (csdf_empty $2' holds an unclosed bracket"}
-{"lifted": null}
-{"error": "the atom 'csdf_join (csdf_eq csdf_eq $0 $1) (csdf_empty $2)' applies csdf_join to arguments of another shape: want csdf_join FORM FORM"}
-{"error": "the atom 'csdf_join (csdf_eq $0 $1) (csdf_empy $2)' applies csdf_empy, which is no constant of the lean markers: the constants are csdf_any_value, csdf_at, csdf_create, csdf_empty, csdf_eq, csdf_exists, csdf_field, csdf_frame, csdf_hide, csdf_in, csdf_index, csdf_inputs, csdf_join, csdf_let, csdf_ne, csdf_notin, csdf_promote, csdf_promote_inputs, csdf_remove, csdf_update"}
-{"lifted": {"hide": {"body": {"eq": [{"arg": 0}, {"arg": 1}]}, "field": 1}}}
-{"error": "the atom 'csdf_hdie (csdf_eq $0 $1) $1' applies csdf_hdie, which is no constant of the lean markers: the constants are csdf_any_value, csdf_at, csdf_create, csdf_empty, csdf_eq, csdf_exists, csdf_field, csdf_frame, csdf_hide, csdf_in, csdf_index, csdf_inputs, csdf_join, csdf_let, csdf_ne, csdf_notin, csdf_promote, csdf_promote_inputs, csdf_remove, csdf_update"}
-{"error": "the atom 'csdf_hcsdf_ide (csdf_eq $0 $1) $1' applies csdf_hcsdf_ide, which is no constant of the lean markers: the constants are csdf_any_value, csdf_at, csdf_create, csdf_empty, csdf_eq, csdf_exists, csdf_field, csdf_frame, csdf_hide, csdf_in, csdf_index, csdf_inputs, csdf_join, csdf_let, csdf_ne, csdf_notin, csdf_promote, csdf_promote_inputs, csdf_remove, csdf_update"}
-{"error": "the atom 'csdf_h-ide (csdf_eq $0 $1) $1' applies csdf_h, which is no constant of the lean markers: the constants are csdf_any_value, csdf_at, csdf_create, csdf_empty, csdf_eq, csdf_exists, csdf_field, csdf_frame, csdf_hide, csdf_in, csdf_index, csdf_inputs, csdf_join, csdf_let, csdf_ne, csdf_notin, csdf_promote, csdf_promote_inputs, csdf_remove, csdf_update"}
-{"error": "the atom 'csdf_hide (csdf_eq $0 $1) $1csdf_' applies csdf_, which is no constant of the lean markers: the constants are csdf_any_value, csdf_at, csdf_create, csdf_empty, csdf_eq, csdf_exists, csdf_field, csdf_frame, csdf_hide, csdf_in, csdf_index, csdf_inputs, csdf_join, csdf_let, csdf_ne, csdf_notin, csdf_promote, csdf_promote_inputs, csdf_remove, csdf_update"}
-{"lifted": {"let": {"body": {"atom": {"text": ["Gt(", ", ", ")"], "holes": [0, 1], "primed": [false, false, false, false]}}, "bindings": [{"hole": 0, "primed": false, "term": {"index": {"map": {"arg": 2}, "key": {"arg": 3}}}}]}}}
-{"error": "the atom 'csdf_let (Gt($0(, $1)) [($0, (csdf_index $2 $3))]' holds an unclosed bracket"}
-{"error": "the atom 'csdf_let (Gt($0, $1)) [($0,csdf_eq  (csdf_index $2 $3))]' applies csdf_let to arguments of another shape: want csdf_let FORM BINDINGS"}
-{"error": "the atom 'csdf_let (Gt($0, $1)) [($0, (csdf_index $2 $3))(-1)]' applies csdf_let to arguments of another shape: want csdf_let FORM BINDINGS"}
-{"error": "the atom 'csdf_let (Gt(' holds an unclosed bracket"}
-{"lifted": {"let": {"body": {"atom": {"text": ["Gt(", ", 1)"], "holes": [0], "primed": [false, false, false, false]}}, "bindings": [{"hole": 0, "primed": false, "term": {"index": {"map": {"arg": 2}, "key": {"arg": 3}}}}]}}}
-{"lifted": {"let": {"body": {"atom": {"text": ["Gt(", ", ", ")"], "holes": [0, 1], "primed": [false, true, false, true, false]}}, "bindings": [{"hole": 0, "primed": false, "term": {"field": {"of": {"index": {"map": {"arg": 2}, "key": {"arg": 4}}}, "name": "n"}}}, {"hole": 1, "primed": true, "term": {"field": {"of": {"index": {"map": {"arg": 3}, "key": {"arg": 4}}}, "name": "n"}}}]}}}
-{"error": "the atom 'csdf_let (Gt($0, $1)) [($0, (csdf_field (csdf_index $2 $4) \"n\")), ($1, (csdf_fiel' applies csdf_fiel, which is no constant of the lean markers: the constants are csdf_any_value, csdf_at, csdf_create, csdf_empty, csdf_eq, csdf_exists, csdf_field, csdf_frame, csdf_hide, csdf_in, csdf_index, csdf_inputs, csdf_join, csdf_let, csdf_ne, csdf_notin, csdf_promote, csdf_promote_inputs, csdf_remove, csdf_update"}
-{"error": "the atom 'csdf_let (Gt($0, $1)) [($0, (csdf_field (csdf_index csdf_$2 $4) \"n\")), ($1, (csdf_field (csdf_index $3 $4) \"n\"))]' applies csdf_, which is no constant of the lean markers: the constants are csdf_any_value, csdf_at, csdf_create, csdf_empty, csdf_eq, csdf_exists, csdf_field, csdf_frame, csdf_hide, csdf_in, csdf_index, csdf_inputs, csdf_join, csdf_let, csdf_ne, csdf_notin, csdf_promote, csdf_promote_inputs, csdf_remove, csdf_update"}
-{"error": "the atom 'csdf_let (Gt($0, $1)) [($0, (csdf_field (csdf_in' holds an unclosed bracket"}
-{"lifted": {"let": {"body": {"atom": {"text": ["Gt(", ", ", ")"], "holes": [0, 1], "primed": [false, true, false, true, false]}}, "bindings": [{"hole": 0, "primed": false, "term": {"field": {"of": {"index": {"map": {"arg": 2}, "key": {"arg": 4}}}, "name": "²n"}}}, {"hole": 1, "primed": true, "term": {"field": {"of": {"index": {"map": {"arg": 3}, "key": {"arg": 4}}}, "name": "n"}}}]}}}
-{"lifted": {"let": {"body": {"atom": {"text": ["Gt(", ", ", ")"], "holes": [0, 1], "primed": [false, true, false, true, false]}}, "bindings": [{"hole": 0, "primed": false, "term": {"term": {"text": ["csdf²_field (csdf_index ", " ", ") \"n\""], "holes": [2, 4], "primed": [false, true, false, true, false]}}}, {"hole": 1, "primed": true, "term": {"field": {"of": {"index": {"map": {"arg": 3}, "key": {"arg": 4}}}, "name": "n"}}}]}}}
-{"lifted": {"any_value": {"var": 0, "type": "Nat"}}}
-{"error": "the atom 'csdf_any_valu[e $0 \"Nat\"' applies csdf_any_valu, which is no constant of the lean markers: the constants are csdf_any_value, csdf_at, csdf_create, csdf_empty, csdf_eq, csdf_exists, csdf_field, csdf_frame, csdf_hide, csdf_in, csdf_index, csdf_inputs, csdf_join, csdf_let, csdf_ne, csdf_notin, csdf_promote, csdf_promote_inputs, csdf_remove, csdf_update"}
-{"error": "the atom 'csdf_any_avlue $0 \"Nat\"' applies csdf_any_avlue, which is no constant of the lean markers: the constants are csdf_any_value, csdf_at, csdf_create, csdf_empty, csdf_eq, csdf_exists, csdf_field, csdf_frame, csdf_hide, csdf_in, csdf_index, csdf_inputs, csdf_join, csdf_let, csdf_ne, csdf_notin, csdf_promote, csdf_promote_inputs, csdf_remove, csdf_update"}
-{"error": "the atom 'csdf_any_val ∧ ue $0 \"Nat\"' applies csdf_any_val, which is no constant of the lean markers: the constants are csdf_any_value, csdf_at, csdf_create, csdf_empty, csdf_eq, csdf_exists, csdf_field, csdf_frame, csdf_hide, csdf_in, csdf_index, csdf_inputs, csdf_join, csdf_let, csdf_ne, csdf_notin, csdf_promote, csdf_promote_inputs, csdf_remove, csdf_update"}
-{"lifted": {"any_value": {"var": 0, "type": "N→at"}}}
-{"error": "the atom 'csdf_ny_value $0 \"Nat\"' applies csdf_ny_value, which is no constant of the lean markers: the constants are csdf_any_value, csdf_at, csdf_create, csdf_empty, csdf_eq, csdf_exists, csdf_field, csdf_frame, csdf_hide, csdf_in, csdf_index, csdf_inputs, csdf_join, csdf_let, csdf_ne, csdf_notin, csdf_promote, csdf_promote_inputs, csdf_remove, csdf_update"}
-{"lifted": {"any_value": {"var": 0, "type": "²Nat"}}}
-{"lifted": {"and": [{"eq": [{"arg": 0}, {"arg": 1}]}, {"atom": {"text": ["Gt(", ", 0)"], "holes": [1], "primed": [true, false, false]}}, {"at": [{"arg": 2}, "Busy"]}]}}
-{"lifted": {"and": [{"eq": [{"arg": 0}, {"arg": 1}]}, {"atom": {"text": ["Gt(", ", 0)"], "holes": [1], "primed": [true, false, false]}}, {"at": [{"arg": 2}, "uBsy"]}]}}
-{"error": "the atom 'csdf_eq $0 $1 ∧ (Gt($1, 0)) ∧ csdf_a,t $2 [\"Busy\"]' applies csdf_a, which is no constant of the lean markers: the constants are csdf_any_value, csdf_at, csdf_create, csdf_empty, csdf_eq, csdf_exists, csdf_field, csdf_frame, csdf_hide, csdf_in, csdf_index, csdf_inputs, csdf_join, csdf_let, csdf_ne, csdf_notin, csdf_promote, csdf_promote_inputs, csdf_remove, csdf_update"}
-{"error": "the atom 'csdf_eq $0 $1 ∧ (Gt($1, 0)) ∧ csdf_at $2 [B\"usy\"]' applies csdf_at to arguments of another shape: want csdf_at TERM [STRING, ...]"}
-{"lifted": {"and": [{"eq": [{"arg": 0}, {"arg": 1}]}, {"atom": {"text": ["Gt(", ", 0)"], "holes": [1], "primed": [true, false, false]}}, {"at": [{"arg": 2}, "Bsy"]}]}}
-{"lifted": {"and": [{"eq": [{"arg": 0}, {"arg": 1}]}, {"atom": {"text": ["Gt(", ", 0)"], "holes": [1], "primed": [true, false, false]}}, {"atom": {"text": ["١ csdf_at ", " [\"Busy\"]"], "holes": [2], "primed": [true, false, false]}}]}}
-{"lifted": {"and": [{"eq": [{"arg": 0}, {"arg": 1}]}, {"atom": {"text": ["t(", ", 0)"], "holes": [1], "primed": [true, false, false]}}, {"at": [{"arg": 2}, "Busy"]}]}}
-{"lifted": {"and": [{"eq": [{"arg": 0}, {"arg": 1}]}, {"and": [{"empty": [{"arg": 0}]}, {"atom": {"text": ["G(", ")"], "holes": [1], "primed": [true, false]}}]}]}}
-{"error": "the atom 'csdf_eq $0 $1 ∧ (csdf_empty $0 ]∧ (G($1)))' holds an unbalanced bracket"}
-{"lifted": {"eq": [{"arg": 0}, {"arg": 1}]}}
-{"error": "the atom 'csdf_eq $0 $1 ∧ (csdf_mpty $0 ∧ (G($1)))' applies csdf_mpty, which is no constant of the lean markers: the constants are csdf_any_value, csdf_at, csdf_create, csdf_empty, csdf_eq, csdf_exists, csdf_field, csdf_frame, csdf_hide, csdf_in, csdf_index, csdf_inputs, csdf_join, csdf_let, csdf_ne, csdf_notin, csdf_promote, csdf_promote_inputs, csdf_remove, csdf_update"}
-{"error": "the atom 'csdf_eq $0 Val.ValInt 1$1 ∧ (csdf_empty $0 ∧ (G($1)))' applies csdf_eq to 4 arguments, but it takes 2: want csdf_eq TERM TERM"}
 {"atom": {"text": ["csdf_eq ", " (Val.ValInt 0)"], "holes": [0], "primed": [false]}}
-{"lifted": {"eq": [{"arg": 0}, {"value": 0}]}}
 {"atom": {"text": ["csdf_at (Val.ValInt 0) [\"S\"]"], "holes": [], "primed": [false]}}
-{"lifted": {"at": [{"value": 0}, "S"]}}
 {"error": "ValueError: 0 is not a name, which a marker writes as a string"}
 {"atom": {"text": ["csdf_eq ", " (Val.ValInt (-1))"], "holes": [0], "primed": [false]}}
-{"lifted": {"eq": [{"arg": 0}, {"value": -1}]}}
 {"atom": {"text": ["csdf_at (Val.ValInt (-1)) [\"S\"]"], "holes": [], "primed": [false]}}
-{"lifted": {"at": [{"value": -1}, "S"]}}
 {"error": "ValueError: -1 is not a name, which a marker writes as a string"}
 {"atom": {"text": ["csdf_eq ", " (Val.ValInt 7)"], "holes": [0], "primed": [false]}}
-{"lifted": {"eq": [{"arg": 0}, {"value": 7}]}}
 {"atom": {"text": ["csdf_at (Val.ValInt 7) [\"S\"]"], "holes": [], "primed": [false]}}
-{"lifted": {"at": [{"value": 7}, "S"]}}
 {"error": "ValueError: 7 is not a name, which a marker writes as a string"}
 {"atom": {"text": ["csdf_eq ", " (Val.ValInt 1000000000000000000000000000000)"], "holes": [0], "primed": [false]}}
-{"lifted": {"eq": [{"arg": 0}, {"value": 1000000000000000000000000000000}]}}
 {"atom": {"text": ["csdf_at (Val.ValInt 1000000000000000000000000000000) [\"S\"]"], "holes": [], "primed": [false]}}
-{"lifted": {"at": [{"value": 1000000000000000000000000000000}, "S"]}}
 {"error": "ValueError: 1000000000000000000000000000000 is not a name, which a marker writes as a string"}
 {"atom": {"text": ["csdf_eq ", " (Val.ValInt (-1000000000000000000000000000000))"], "holes": [0], "primed": [false]}}
-{"lifted": {"eq": [{"arg": 0}, {"value": -1000000000000000000000000000000}]}}
 {"atom": {"text": ["csdf_at (Val.ValInt (-1000000000000000000000000000000)) [\"S\"]"], "holes": [], "primed": [false]}}
-{"lifted": {"at": [{"value": -1000000000000000000000000000000}, "S"]}}
 {"error": "ValueError: -1000000000000000000000000000000 is not a name, which a marker writes as a string"}
 {"atom": {"text": ["csdf_eq ", " (Val.ValFloat false 1 0)"], "holes": [0], "primed": [false]}}
-{"lifted": {"eq": [{"arg": 0}, {"value": 1.0}]}}
 {"atom": {"text": ["csdf_at (Val.ValFloat false 1 0) [\"S\"]"], "holes": [], "primed": [false]}}
-{"lifted": {"at": [{"value": 1.0}, "S"]}}
 {"error": "ValueError: 1.0 is not a name, which a marker writes as a string"}
 {"atom": {"text": ["csdf_eq ", " (Val.ValFloat false 0 0)"], "holes": [0], "primed": [false]}}
-{"lifted": {"eq": [{"arg": 0}, {"value": 0.0}]}}
 {"atom": {"text": ["csdf_at (Val.ValFloat false 0 0) [\"S\"]"], "holes": [], "primed": [false]}}
-{"lifted": {"at": [{"value": 0.0}, "S"]}}
 {"error": "ValueError: -0.0 is not a name, which a marker writes as a string"}
 {"atom": {"text": ["csdf_eq ", " (Val.ValFloat false 1 (-1))"], "holes": [0], "primed": [false]}}
-{"lifted": {"eq": [{"arg": 0}, {"value": 0.5}]}}
 {"atom": {"text": ["csdf_at (Val.ValFloat false 1 (-1)) [\"S\"]"], "holes": [], "primed": [false]}}
-{"lifted": {"at": [{"value": 0.5}, "S"]}}
 {"error": "ValueError: 0.5 is not a name, which a marker writes as a string"}
 {"atom": {"text": ["csdf_eq ", " (Val.ValFloat true 1 (-2))"], "holes": [0], "primed": [false]}}
-{"lifted": {"eq": [{"arg": 0}, {"value": -0.25}]}}
 {"atom": {"text": ["csdf_at (Val.ValFloat true 1 (-2)) [\"S\"]"], "holes": [], "primed": [false]}}
-{"lifted": {"at": [{"value": -0.25}, "S"]}}
 {"error": "ValueError: -0.25 is not a name, which a marker writes as a string"}
 {"atom": {"text": ["csdf_eq ", " (Val.ValFloat false 152587890625 16)"], "holes": [0], "primed": [false]}}
-{"lifted": {"eq": [{"arg": 0}, {"value": 1e+16}]}}
 {"atom": {"text": ["csdf_at (Val.ValFloat false 152587890625 16) [\"S\"]"], "holes": [], "primed": [false]}}
-{"lifted": {"at": [{"value": 1e+16}, "S"]}}
 {"error": "ValueError: 1e+16 is not a name, which a marker writes as a string"}
 {"atom": {"text": ["csdf_eq ", " (Val.ValFloat false 5902958103587057 (-69))"], "holes": [0], "primed": [false]}}
-{"lifted": {"eq": [{"arg": 0}, {"value": 1e-05}]}}
 {"atom": {"text": ["csdf_at (Val.ValFloat false 5902958103587057 (-69)) [\"S\"]"], "holes": [], "primed": [false]}}
-{"lifted": {"at": [{"value": 1e-05}, "S"]}}
 {"error": "ValueError: 1e-05 is not a name, which a marker writes as a string"}
 {"atom": {"text": ["csdf_eq ", " (Val.ValFloat false 8483885939586761 (-36))"], "holes": [0], "primed": [false]}}
-{"lifted": {"eq": [{"arg": 0}, {"value": 123456.789}]}}
 {"atom": {"text": ["csdf_at (Val.ValFloat false 8483885939586761 (-36)) [\"S\"]"], "holes": [], "primed": [false]}}
-{"lifted": {"at": [{"value": 123456.789}, "S"]}}
 {"error": "ValueError: 123456.789 is not a name, which a marker writes as a string"}
 {"atom": {"text": ["csdf_eq ", " (Val.ValFloat false 5043654821435445 945)"], "holes": [0], "primed": [false]}}
-{"lifted": {"eq": [{"arg": 0}, {"value": 1.5e+300}]}}
 {"atom": {"text": ["csdf_at (Val.ValFloat false 5043654821435445 945) [\"S\"]"], "holes": [], "primed": [false]}}
-{"lifted": {"at": [{"value": 1.5e+300}, "S"]}}
 {"error": "ValueError: 1.5e+300 is not a name, which a marker writes as a string"}
 {"atom": {"text": ["csdf_eq ", " (Val.ValFloat false 1 (-1074))"], "holes": [0], "primed": [false]}}
-{"lifted": {"eq": [{"arg": 0}, {"value": 5e-324}]}}
 {"atom": {"text": ["csdf_at (Val.ValFloat false 1 (-1074)) [\"S\"]"], "holes": [], "primed": [false]}}
-{"lifted": {"at": [{"value": 5e-324}, "S"]}}
 {"error": "ValueError: 5e-324 is not a name, which a marker writes as a string"}
 {"atom": {"text": ["csdf_eq ", " (Val.ValFloat false 1 (-1022))"], "holes": [0], "primed": [false]}}
-{"lifted": {"eq": [{"arg": 0}, {"value": 2.2250738585072014e-308}]}}
 {"atom": {"text": ["csdf_at (Val.ValFloat false 1 (-1022)) [\"S\"]"], "holes": [], "primed": [false]}}
-{"lifted": {"at": [{"value": 2.2250738585072014e-308}, "S"]}}
 {"error": "ValueError: 2.2250738585072014e-308 is not a name, which a marker writes as a string"}
 {"atom": {"text": ["csdf_eq ", " (Val.ValFloat false 3602879701896397 (-55))"], "holes": [0], "primed": [false]}}
-{"lifted": {"eq": [{"arg": 0}, {"value": 0.1}]}}
 {"atom": {"text": ["csdf_at (Val.ValFloat false 3602879701896397 (-55)) [\"S\"]"], "holes": [], "primed": [false]}}
-{"lifted": {"at": [{"value": 0.1}, "S"]}}
 {"error": "ValueError: 0.1 is not a name, which a marker writes as a string"}
 {"atom": {"text": ["csdf_eq ", " (Val.ValFloat false 6004799503160661 (-54))"], "holes": [0], "primed": [false]}}
-{"lifted": {"eq": [{"arg": 0}, {"value": 0.3333333333333333}]}}
 {"atom": {"text": ["csdf_at (Val.ValFloat false 6004799503160661 (-54)) [\"S\"]"], "holes": [], "primed": [false]}}
-{"lifted": {"at": [{"value": 0.3333333333333333}, "S"]}}
 {"error": "ValueError: 0.3333333333333333 is not a name, which a marker writes as a string"}
 {"atom": {"text": ["csdf_eq ", " (Val.ValFloat false 1 53)"], "holes": [0], "primed": [false]}}
-{"lifted": {"eq": [{"arg": 0}, {"value": 9007199254740992.0}]}}
 {"atom": {"text": ["csdf_at (Val.ValFloat false 1 53) [\"S\"]"], "holes": [], "primed": [false]}}
-{"lifted": {"at": [{"value": 9007199254740992.0}, "S"]}}
 {"error": "ValueError: 9007199254740992.0 is not a name, which a marker writes as a string"}
 {"atom": {"text": ["csdf_eq ", " (Val.ValString \"a\")"], "holes": [0], "primed": [false]}}
-{"lifted": {"eq": [{"arg": 0}, {"value": "a"}]}}
 {"atom": {"text": ["csdf_at (Val.ValString \"a\") [\"S\"]"], "holes": [], "primed": [false]}}
-{"lifted": {"at": [{"value": "a"}, "S"]}}
 {"atom": {"text": ["csdf_at ", " [\"a\"]"], "holes": [0], "primed": [false]}}
-{"lifted": {"at": [{"arg": 0}, "a"]}}
 {"atom": {"text": ["csdf_eq ", " (Val.ValString \"\")"], "holes": [0], "primed": [false]}}
-{"lifted": {"eq": [{"arg": 0}, {"value": ""}]}}
 {"atom": {"text": ["csdf_at (Val.ValString \"\") [\"S\"]"], "holes": [], "primed": [false]}}
-{"lifted": {"at": [{"value": ""}, "S"]}}
 {"atom": {"text": ["csdf_at ", " [\"\"]"], "holes": [0], "primed": [false]}}
-{"lifted": {"at": [{"arg": 0}, ""]}}
 {"atom": {"text": ["csdf_eq ", " (Val.ValString \"it's\")"], "holes": [0], "primed": [false]}}
-{"lifted": {"eq": [{"arg": 0}, {"value": "it's"}]}}
 {"atom": {"text": ["csdf_at (Val.ValString \"it's\") [\"S\"]"], "holes": [], "primed": [false]}}
-{"lifted": {"at": [{"value": "it's"}, "S"]}}
 {"atom": {"text": ["csdf_at ", " [\"it's\"]"], "holes": [0], "primed": [false]}}
-{"lifted": {"at": [{"arg": 0}, "it's"]}}
 {"atom": {"text": ["csdf_eq ", " (Val.ValString \"say \\\"hi\\\"\")"], "holes": [0], "primed": [false]}}
-{"lifted": {"eq": [{"arg": 0}, {"value": "say \"hi\""}]}}
 {"atom": {"text": ["csdf_at (Val.ValString \"say \\\"hi\\\"\") [\"S\"]"], "holes": [], "primed": [false]}}
-{"lifted": {"at": [{"value": "say \"hi\""}, "S"]}}
 {"atom": {"text": ["csdf_at ", " [\"say \\\"hi\\\"\"]"], "holes": [0], "primed": [false]}}
-{"lifted": {"at": [{"arg": 0}, "say \"hi\""]}}
 {"atom": {"text": ["csdf_eq ", " (Val.ValString \"back\\\\slash\")"], "holes": [0], "primed": [false]}}
-{"lifted": {"eq": [{"arg": 0}, {"value": "back\\slash"}]}}
 {"atom": {"text": ["csdf_at (Val.ValString \"back\\\\slash\") [\"S\"]"], "holes": [], "primed": [false]}}
-{"lifted": {"at": [{"value": "back\\slash"}, "S"]}}
 {"atom": {"text": ["csdf_at ", " [\"back\\\\slash\"]"], "holes": [0], "primed": [false]}}
-{"lifted": {"at": [{"arg": 0}, "back\\slash"]}}
 {"atom": {"text": ["csdf_eq ", " (Val.ValString \"tab\\x09new\\x0aline\")"], "holes": [0], "primed": [false]}}
-{"lifted": {"eq": [{"arg": 0}, {"value": "tab\tnew\nline"}]}}
 {"atom": {"text": ["csdf_at (Val.ValString \"tab\\x09new\\x0aline\") [\"S\"]"], "holes": [], "primed": [false]}}
-{"lifted": {"at": [{"value": "tab\tnew\nline"}, "S"]}}
 {"atom": {"text": ["csdf_at ", " [\"tab\\x09new\\x0aline\"]"], "holes": [0], "primed": [false]}}
-{"lifted": {"at": [{"arg": 0}, "tab\tnew\nline"]}}
 {"atom": {"text": ["csdf_eq ", " (Val.ValString \"\\x01\")"], "holes": [0], "primed": [false]}}
-{"lifted": {"eq": [{"arg": 0}, {"value": "\u0001"}]}}
 {"atom": {"text": ["csdf_at (Val.ValString \"\\x01\") [\"S\"]"], "holes": [], "primed": [false]}}
-{"lifted": {"at": [{"value": "\u0001"}, "S"]}}
 {"atom": {"text": ["csdf_at ", " [\"\\x01\"]"], "holes": [0], "primed": [false]}}
-{"lifted": {"at": [{"arg": 0}, "\u0001"]}}
 {"atom": {"text": ["csdf_eq ", " (Val.ValString \"\\x7f\")"], "holes": [0], "primed": [false]}}
-{"lifted": {"eq": [{"arg": 0}, {"value": ""}]}}
 {"atom": {"text": ["csdf_at (Val.ValString \"\\x7f\") [\"S\"]"], "holes": [], "primed": [false]}}
-{"lifted": {"at": [{"value": ""}, "S"]}}
 {"atom": {"text": ["csdf_at ", " [\"\\x7f\"]"], "holes": [0], "primed": [false]}}
-{"lifted": {"at": [{"arg": 0}, ""]}}
 {"atom": {"text": ["csdf_eq ", " (Val.ValString \"日本語\")"], "holes": [0], "primed": [false]}}
-{"lifted": {"eq": [{"arg": 0}, {"value": "日本語"}]}}
 {"atom": {"text": ["csdf_at (Val.ValString \"日本語\") [\"S\"]"], "holes": [], "primed": [false]}}
-{"lifted": {"at": [{"value": "日本語"}, "S"]}}
 {"atom": {"text": ["csdf_at ", " [\"日本語\"]"], "holes": [0], "primed": [false]}}
-{"lifted": {"at": [{"arg": 0}, "日本語"]}}
 {"atom": {"text": ["csdf_eq ", " (Val.ValString \" \")"], "holes": [0], "primed": [false]}}
-{"lifted": {"eq": [{"arg": 0}, {"value": " "}]}}
 {"atom": {"text": ["csdf_at (Val.ValString \" \") [\"S\"]"], "holes": [], "primed": [false]}}
-{"lifted": {"at": [{"value": " "}, "S"]}}
 {"atom": {"text": ["csdf_at ", " [\" \"]"], "holes": [0], "primed": [false]}}
-{"lifted": {"at": [{"arg": 0}, " "]}}
 {"atom": {"text": ["csdf_eq ", " (Val.ValBool true)"], "holes": [0], "primed": [false]}}
-{"lifted": {"eq": [{"arg": 0}, {"value": true}]}}
 {"atom": {"text": ["csdf_at (Val.ValBool true) [\"S\"]"], "holes": [], "primed": [false]}}
-{"lifted": {"at": [{"value": true}, "S"]}}
 {"error": "ValueError: True is not a name, which a marker writes as a string"}
 {"atom": {"text": ["csdf_eq ", " (Val.ValBool false)"], "holes": [0], "primed": [false]}}
-{"lifted": {"eq": [{"arg": 0}, {"value": false}]}}
 {"atom": {"text": ["csdf_at (Val.ValBool false) [\"S\"]"], "holes": [], "primed": [false]}}
-{"lifted": {"at": [{"value": false}, "S"]}}
 {"error": "ValueError: False is not a name, which a marker writes as a string"}
 {"error": "ValueError: None has no literal in the markers: a literal is an integer, a float, a string, a truth value, or an array or an object of literals"}
 {"error": "ValueError: None has no literal in the markers: a literal is an integer, a float, a string, a truth value, or an array or an object of literals"}
 {"error": "ValueError: None is not a name, which a marker writes as a string"}
-{"lifted": {"eq": [{"arg": 0}, {"value": 1}]}}
-{"lifted": {"eq": [{"arg": 0}, {"term": {"text": ["Val.ValInt (-0)"], "holes": [], "primed": [false, true, false]}}]}}
-{"lifted": {"eq": [{"arg": 0}, {"value": -12}]}}
-{"error": "ValueError: invalid literal for int() with base 10: '²'"}
-{"lifted": {"eq": [{"arg": 0}, {"value": 12}]}}
-{"error": "ValueError: invalid literal for int() with base 10: '²'"}
-{"lifted": {"eq": [{"arg": 0}, {"value": 1.5}]}}
-{"error": "OverflowError: math range error"}
-{"lifted": {"eq": [{"arg": 0}, {"value": 0.0}]}}
-{"lifted": {"eq": [{"arg": 0}, {"value": 0.0}]}}
-{"lifted": {"eq": [{"arg": 0}, {"term": {"text": ["Val.ValFloat false 2 0"], "holes": [], "primed": [false, true, false]}}]}}
-{"lifted": {"eq": [{"arg": 0}, {"term": {"text": ["Val.ValFloat true 0 0"], "holes": [], "primed": [false, true, false]}}]}}
-{"lifted": {"eq": [{"arg": 0}, {"value": 0.0}]}}
-{"lifted": {"eq": [{"arg": 0}, {"value": 9007199254740992.0}]}}
-{"lifted": {"eq": [{"arg": 0}, {"value": 5e-324}]}}
-{"lifted": {"eq": [{"arg": 0}, {"value": 1e-323}]}}
-{"lifted": {"eq": [{"arg": 0}, {"value": 8.98846567431158e+307}]}}
-{"error": "OverflowError: math range error"}
-{"error": "OverflowError: int too large to convert to float"}
-{"lifted": {"eq": [{"arg": 0}, {"term": {"text": ["Val.ValDict [(\"b\", Val.ValInt 1), (\"a\", Val.ValInt 2)]"], "holes": [], "primed": [false, true, false]}}]}}
-{"lifted": {"eq": [{"arg": 0}, {"term": {"text": ["Val.ValDict [(\"a\", Val.ValInt 1), (\"a\", Val.ValInt 2)]"], "holes": [], "primed": [false, true, false]}}]}}
-{"lifted": {"eq": [{"arg": 0}, {"value": {"map": []}}]}}
-{"lifted": {"eq": [{"arg": 0}, {"value": {"tuple": [true, "\u0001"]}}]}}
-{"error": "the atom 'csdf_eq $0 (Val.ValString \"\\\\x41\")' holds an escape the markers do not write: a string escapes only \\\", \\\\ and a control character as \\xhh"}
-{"error": "the atom 'csdf_eq $0 (Val.ValString \"\\\\n\")' holds an escape the markers do not write: a string escapes only \\\", \\\\ and a control character as \\xhh"}
-{"error": "the atom 'csdf_eq $0 (Val.ValString \"a\\tb\")' holds a control character unescaped in a string"}
-{"error": "the atom 'csdf_eq $0 (Val.ValString \"a$1\")' holds a hole in a string"}
-{"error": "the atom 'csdf_eq $0 (Val.ValString \"open)' holds an unclosed string"}
-{"lifted": {"eq": [{"arg": 0}, {"term": {"text": ["f \\<and> x"], "holes": [], "primed": [false, true, false]}}]}}
-{"error": "TypeError: sequence item 5: expected str instance, int found"}
-{"error": "the atom 'csdf_at $0 []' applies csdf_at to arguments of another shape: want csdf_at TERM [STRING, ...]"}
-{"error": "the atom 'csdf_at $0 [\"A\",]' applies csdf_at to arguments of another shape: want csdf_at TERM [STRING, ...]"}
-{"error": "the atom 'csdf_at $0 [\"A\" \"B\"]' applies csdf_at to arguments of another shape: want csdf_at TERM [STRING, ...]"}
-{"error": "the atom 'csdf_at $0 (\"A\")' applies csdf_at to arguments of another shape: want csdf_at TERM [STRING, ...]"}
-{"error": "the atom 'csdf_at $0 [\"A\"]]' holds an unbalanced bracket"}
-{"error": "the atom 'csdf_at $0 [\"A\"' holds an unclosed bracket"}
-{"lifted": {"and": [{"empty": [{"arg": 0}]}, {"empty": [{"arg": 1}]}]}}
-{"lifted": {"and": [{"empty": [{"arg": 0}]}, {"atom": {"text": ["", " > 0"], "holes": [1], "primed": [false, true, false]}}]}}
-{"lifted": {"and": [{"atom": {"text": ["", " > 0"], "holes": [0], "primed": [false, true, false]}}, {"atom": {"text": ["", " < 3"], "holes": [1], "primed": [false, true, false]}}]}}
-{"lifted": null}
-{"lifted": null}
-{"lifted": null}
-{"lifted": null}
-{"error": "the atom 'csdf_empty $0 ∧' holds a conjunction of an empty operand"}
-{"lifted": null}
-{"lifted": null}
-{"lifted": null}
-{"lifted": null}
-{"lifted": {"index": {"map": {"arg": 0}, "key": {"arg": 1}}}}
-{"error": "the atom 'csdf_index $0 $1 ∧ csdf_empty $0' applies csdf_index where a conjunct stands: want csdf_index TERM TERM, a TERM, where a TERM stands"}
-{"error": "the atom 'csdf_nothing $0' applies csdf_nothing, which is no constant of the lean markers: the constants are csdf_any_value, csdf_at, csdf_create, csdf_empty, csdf_eq, csdf_exists, csdf_field, csdf_frame, csdf_hide, csdf_in, csdf_index, csdf_inputs, csdf_join, csdf_let, csdf_ne, csdf_notin, csdf_promote, csdf_promote_inputs, csdf_remove, csdf_update"}
-{"error": "the atom 'csdf_eq $0' applies csdf_eq to 1 arguments, but it takes 2: want csdf_eq TERM TERM"}
-{"error": "the atom 'csdf_eq $0 $1 $2' applies csdf_eq to 3 arguments, but it takes 2: want csdf_eq TERM TERM"}
-{"lifted": {"hide": {"body": {"and": [{"empty": [{"arg": 0}]}, {"atom": {"text": ["", " > 0"], "holes": [1], "primed": [false, true, false]}}]}, "field": 1}}}
-{"error": "the atom 'csdf_hide () $1' applies csdf_hide to arguments of another shape: want csdf_hide FORM HOLE"}
-{"error": "the atom 'csdf_let ($0 > 0) [($0, (csdf_index $1 $2)), ($0, ($1))]' applies csdf_let binding a hole twice: want csdf_let FORM BINDINGS, each hole bound once"}
-{"error": "the atom 'csdf_let ($0 > 0) []' applies csdf_let to arguments of another shape: want csdf_let FORM BINDINGS"}
-{"lifted": {"let": {"body": {"atom": {"text": ["", " > 0"], "holes": [0], "primed": [false, true, false]}}, "bindings": [{"hole": 0, "primed": false, "term": {"term": {"text": ["", ""], "holes": [1], "primed": [false, true, false]}}}, {"hole": 2, "primed": false, "term": {"term": {"text": ["", ""], "holes": [1], "primed": [false, true, false]}}}]}}}
-{"lifted": {"exists": {"type": "T", "bound": 1, "body": {"and": [{"empty": [{"arg": 0}]}, {"atom": {"text": ["", " > 0"], "holes": [1], "primed": [false, true, false]}}]}}}}
-{"error": "the atom 'csdf_apply \"f\" [$0] [$1] [] [($0, $1)]' applies csdf_apply, which is no constant of the lean markers: the constants are csdf_any_value, csdf_at, csdf_create, csdf_empty, csdf_eq, csdf_exists, csdf_field, csdf_frame, csdf_hide, csdf_in, csdf_index, csdf_inputs, csdf_join, csdf_let, csdf_ne, csdf_notin, csdf_promote, csdf_promote_inputs, csdf_remove, csdf_update"}
-{"error": "the atom 'csdf_apply \"f\" [$0] [$1] [] [($0, $1, $2)]' applies csdf_apply, which is no constant of the lean markers: the constants are csdf_any_value, csdf_at, csdf_create, csdf_empty, csdf_eq, csdf_exists, csdf_field, csdf_frame, csdf_hide, csdf_in, csdf_index, csdf_inputs, csdf_join, csdf_let, csdf_ne, csdf_notin, csdf_promote, csdf_promote_inputs, csdf_remove, csdf_update"}
-{"lifted": {"eq": [{"arg": 0}, {"value": 0}]}}
-{"lifted": null}
-{"error": "the atom 'x = csdf_eq' applies csdf_eq to 0 arguments, but it takes 2: want csdf_eq TERM TERM"}
-{"lifted": {"eq": [{"arg": 0}, {"field": {"of": {"arg": 1}, "name": "a"}}]}}
-{"lifted": {"eq": [{"arg": 0}, {"term": {"text": ["csdf_empty ", ""], "holes": [1], "primed": [false, true, false]}}]}}
-{"lifted": null}
-{"lifted": null}
-{"lifted": null}
-{"lifted": {"and": [{"atom": {"text": ["a"], "holes": [], "primed": [false, true, false]}}, {"atom": {"text": ["b"], "holes": [], "primed": [false, true, false]}}]}}
-{"lifted": {"and": [{"atom": {"text": ["a"], "holes": [], "primed": [false, true, false]}}, {"atom": {"text": ["b ∧ c"], "holes": [], "primed": [false, true, false]}}]}}
-{"lifted": {"and": [{"atom": {"text": ["a"], "holes": [], "primed": [false, true, false]}}, {"atom": {"text": ["b ∨ c"], "holes": [], "primed": [false, true, false]}}]}}
-{"lifted": null}
-{"lifted": {"and": [{"atom": {"text": ["x := 1"], "holes": [], "primed": [false, true, false]}}, {"atom": {"text": ["y"], "holes": [], "primed": [false, true, false]}}]}}
-{"lifted": {"and": [{"atom": {"text": ["a"], "holes": [], "primed": [false, true, false]}}, {"atom": {"text": ["[b, (c ∧ d)]"], "holes": [], "primed": [false, true, false]}}]}}
-{"lifted": null}
-{"lifted": null}
-{"lifted": {"and": [{"atom": {"text": ["\"s ∧ t\""], "holes": [], "primed": [false, true, false]}}, {"atom": {"text": ["u"], "holes": [], "primed": [false, true, false]}}]}}
-{"lifted": null}
-{"lifted": null}
 {"atom": {"text": ["csdf_eq ", " (Val.ValArray [Val.ValInt 1, Val.ValInt 2])"], "holes": [0], "primed": [false]}}
 {"atom": {"text": ["csdf_eq ", " (Val.ValArray [Val.ValInt 1])"], "holes": [0], "primed": [false]}}
 {"atom": {"text": ["csdf_eq ", " (Val.ValArray [])"], "holes": [0], "primed": [false]}}
@@ -548,11 +198,11 @@
 {"error": "ValueError: {'bad': 1} is not a value in the tagged encoding: a scalar, or one of ['tuple', 'set', 'map', 'instance'] as the only key"}
 {"error": "ValueError: the arguments of a construct are a list, not 0"}
 {"error": "KeyError: 'term'"}
-{"lifted": {"empty": [{"arg": 0}]}}
-{"lifted": {"empty": [{"arg": 0}]}}
+{"lifted": {"empty": [{"arg": 0}]}, "conjuncts": [{"text": ["csdf_empty ", ""], "holes": [0], "primed": [false]}]}
+{"lifted": {"empty": [{"arg": 0}]}, "conjuncts": [{"text": ["csdf_empty ", ""], "holes": [0], "primed": [false]}]}
 {"error": "KeyError: 'primed'"}
 {"error": "KeyError: 'primed'"}
-{"lifted": {"empty": [{"arg": 0}]}}
+{"lifted": {"empty": [{"arg": 0}]}, "conjuncts": [{"text": ["csdf_empty ", ""], "holes": [0], "primed": [{"value": 1}]}]}
 {"error": "ValueError: an atom has one piece of text more than it has holes, not 2 pieces for 0 holes"}
 {"error": "ValueError: -1 is not the index of an argument"}
 {"error": "ValueError: True is not the index of an argument"}

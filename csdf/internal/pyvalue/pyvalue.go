@@ -39,6 +39,9 @@ type (
 	}
 )
 
+// Fields is the map of the fields of i, which Python reads it as.
+func (i Instance) Fields() Mapping { return i.fields }
+
 func IntOf(i int) Int { return Int{big.NewInt(int64(i))} }
 
 // Small is i as an int, ok false when it does not fit.
@@ -131,6 +134,19 @@ func Item(v any, key string) (any, error) {
 		return nil, TypeError("string indices must be integers, not 'str'")
 	}
 	return nil, TypeError("'%s' object is not subscriptable", TypeName(v))
+}
+
+// ItemOf is Item of each of vs at key, in order: [v[key] for v in vs].
+func ItemOf(vs []any, key string) ([]any, error) {
+	out := make([]any, len(vs))
+	for i, v := range vs {
+		x, err := Item(v, key)
+		if err != nil {
+			return nil, err
+		}
+		out[i] = x
+	}
+	return out, nil
 }
 
 // Length is len(v).
@@ -635,6 +651,30 @@ func ToWire(v any) (any, error) {
 			pairs[k] = List{key, w}
 		}
 		return Obj("map", pairs), nil
+	case Mapping:
+		pairs := make(List, len(v.Keys))
+		for k := range v.Keys {
+			key, err := ToWire(v.Keys[k])
+			if err != nil {
+				return nil, err
+			}
+			w, err := ToWire(v.Vals[k])
+			if err != nil {
+				return nil, err
+			}
+			pairs[k] = List{key, w}
+		}
+		return Obj("map", pairs), nil
+	case Tuple:
+		items := make(List, len(v))
+		for k, x := range v {
+			w, err := ToWire(x)
+			if err != nil {
+				return nil, err
+			}
+			items[k] = w
+		}
+		return Obj("tuple", items), nil
 	}
 	return nil, TypeError("%s is not a value the protocol carries: integers, finite floats, strings, booleans, null, tuples, sets and maps", Repr(v))
 }

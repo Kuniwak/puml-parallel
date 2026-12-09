@@ -21,17 +21,14 @@ const source = "@startuml\n[*] --> a\na --> b : go\n' CSDF-POST-MODE predicate\n
 
 func run(t *testing.T, args []string, stdin string) (int, string, string) {
 	t.Helper()
-	cmdFunc := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())
-	spy := cli.SpyProcInout()
-	spy.Stdin = cli.StubStdin(strings.NewReader(stdin))
-	status := cmdFunc(args, spy.New())
+	status, spy := cli.RunSpied(t.Context(), tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc()), nil, stdin, args...)
 	return status, spy.Stdout.String(), spy.Stderr.String()
 }
 
 // drawn is the drawing of drawn, carrying src as its source.
 func drawn(t *testing.T, drawn, src string) layout.Doc {
 	t.Helper()
-	doc, _, err := layout.LayoutSource("", drawn, state.NoIncluder, layout.Options{})
+	doc, _, err := layout.LayoutSource("", strings.NewReader(drawn), state.NoIncluder, layout.Options{})
 	if err != nil {
 		t.Fatal(err)
 	}

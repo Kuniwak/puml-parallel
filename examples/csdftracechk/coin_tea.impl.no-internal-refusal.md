@@ -16,9 +16,9 @@ the clauses along it can all hold.
 
 | step | event | transition | guard | post |
 |-----:|-------|------------|-------|------|
-| 0 | (start) | `[*] --> idle` (L6) |  | true |
-| 1 | `coin` | `idle --> paid` (L7) | true | true |
-| 2 | `serveTea` | `paid --> idle` (L8) | true | true |
+| 0 | (start) | `[*] --> idle` (impl.puml:L6) |  | true |
+| 1 | `coin` | `idle --> paid` (impl.puml:L7) | true | true |
+| 2 | `serveTea` | `paid --> idle` (impl.puml:L8) | true | true |
 
 - after step 0: idle (no variables)
 - after step 1: paid (no variables)
@@ -41,13 +41,13 @@ their obligations, are not listed.
 
 | step | event | transition | guard | post |
 |-----:|-------|------------|-------|------|
-| 0 | (start) | `[*] --> idle` (L6) |  | true |
+| 0 | (start) | `[*] --> idle` (impl.puml:L6) |  | true |
 
 - after step 0: idle (no variables)
 
 | edge out of the reached state | transition | guard | post |
 |-------------------------------|------------|-------|------|
-| next | `idle --> paid` (L7) | true | true |
+| next | `idle --> paid` (impl.puml:L7) | true | true |
 
 Obligation: true
 
@@ -57,15 +57,15 @@ Obligation: true
 
 | step | event | transition | guard | post |
 |-----:|-------|------------|-------|------|
-| 0 | (start) | `[*] --> idle` (L6) |  | true |
-| 1 | `coin` | `idle --> paid` (L7) | true | true |
+| 0 | (start) | `[*] --> idle` (impl.puml:L6) |  | true |
+| 1 | `coin` | `idle --> paid` (impl.puml:L7) | true | true |
 
 - after step 0: idle (no variables)
 - after step 1: paid (no variables)
 
 | edge out of the reached state | transition | guard | post |
 |-------------------------------|------------|-------|------|
-| next | `paid --> idle` (L8) | true | true |
+| next | `paid --> idle` (impl.puml:L8) | true | true |
 
 Obligation: true
 

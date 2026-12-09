@@ -15,7 +15,7 @@ import (
 
 func parse(t *testing.T, src string, include state.Includer) *state.Diagram {
 	t.Helper()
-	d, err := state.Parse("", []byte(src), include)
+	d, err := state.Parse("", strings.NewReader(src), include)
 	if err != nil {
 		t.Fatalf("Parse() error = %v", err)
 	}
@@ -440,7 +440,7 @@ func TestLayoutSourceCarriesTheSourceAndWhatItsIncludesRead(t *testing.T) {
 	for name, tt := range sourcesIncluding {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			doc, _, err := layout.LayoutSource("d.puml", tt.src, state.MapIncluder(includedFiles), layout.Options{})
+			doc, _, err := layout.LayoutSource("d.puml", strings.NewReader(tt.src), state.MapIncluder(includedFiles), layout.Options{})
 
 			// Assert
 			if err != nil {
@@ -458,13 +458,13 @@ func TestLayoutSourceOfTheSourceCarriedLaysOutTheSame(t *testing.T) {
 	for name, tt := range sourcesIncluding {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			doc, _, err := layout.LayoutSource("d.puml", tt.src, state.MapIncluder(includedFiles), layout.Options{})
+			doc, _, err := layout.LayoutSource("d.puml", strings.NewReader(tt.src), state.MapIncluder(includedFiles), layout.Options{})
 			if err != nil {
 				t.Fatalf("Setup: LayoutSource() error = %v", err)
 			}
 
 			// Execute
-			again, _, err := layout.LayoutSource(doc.Source.Name, doc.Source.Text, doc.Source.Includer(), layout.Options{})
+			again, _, err := layout.LayoutSource(doc.Source.Name, strings.NewReader(doc.Source.Text), doc.Source.Includer(), layout.Options{})
 
 			// Assert
 			if err != nil {

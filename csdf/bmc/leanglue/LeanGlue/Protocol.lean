@@ -3,8 +3,8 @@ import LeanGlue.Messages
 import LeanGlue.Wire
 
 /-! The requests of the evaluator protocol the Lean proof glue answers, as
-csdfbmc.prover_glue lean answers them through csdfbmc.protocol
-(request_handler, serve), and lint, which only this glue answers. -/
+csdfglue-lean-noprover answers them (csdf/bmc/proverglue,
+csdf/internal/pyprotocol), and lint, which only this glue answers. -/
 
 namespace LeanGlue.Protocol
 
@@ -16,11 +16,16 @@ def language : String := "lean"
 /-- The lint of an atom: why it is not a term of Lean, none when it is. -/
 abbrev Lint := Array String → Array Nat → IO (Option String)
 
+/-- The cutting of an atom into tokens, as Lean's lexer cuts it. -/
+abbrev Scan := Markers.Seq → Py (Array Markers.Token)
+
 /-- One session of the glue: DEFS, the files defs answers by their base
-names, whether hello has been answered, and the lint of an atom. -/
+names, whether hello has been answered, the lint of an atom, and the
+scan lift cuts atoms by. -/
 structure Session where
   defs : List (String × String)
   lint : Lint
+  scan : IO Scan
   greeted : Bool := false
 
 private def malformed (msg : String) : Err := .malformed msg
@@ -30,6 +35,25 @@ def field (r : PyVal) (name : String) : Py PyVal :=
   match r.get? name with
   | some v => pure v
   | none => throw (malformed s!"a request {((r.get? "op").getD .null).repr} carries {strRepr name}")
+
+/-- The top-level conjuncts of a FORM, those of a nested and in their
+place; a FORM that is no and is its one conjunct (pyprotocol.ConjunctsOf). -/
+partial def conjunctsOf (form : PyVal) : Array PyVal :=
+  match form.get? "and" with
+  | some (.list fs) => fs.foldl (fun out f => out ++ conjunctsOf f) #[]
+  | _ => #[form]
+
+/-- The answer to lift of a FORM lifted, null for an atom kept opaque: with
+its conjuncts, each an ATOM as the glue writes it, an inner atom as it is
+and any other by render (pyprotocol.LiftAnswer). -/
+def liftAnswer (lifted : PyVal) (render : PyVal → Py PyVal) : Py PyVal := do
+  if lifted matches .null then return obj [("lifted", .null)]
+  let mut conjuncts := #[]
+  for f in conjunctsOf lifted do
+    match f.get? "atom" with
+    | some atom => conjuncts := conjuncts.push atom
+    | none => conjuncts := conjuncts.push (← render f)
+  return obj [("lifted", lifted), ("conjuncts", .list conjuncts)]
 
 /-- x + y of two values, as far as define adds them. -/
 def add (x y : PyVal) (op : String := "+") : Py PyVal :=
@@ -133,11 +157,15 @@ def handle (s : Session) (r : PyVal) : IO (Session × Py PyVal) := do
   | .str "defs" => return (s, .ok (obj [("files", obj (s.defs.map fun (name, text) => (name, .str text)))]))
   | .str "render" => return (s, do return obj [("atom", ← Markers.render (← field r "form") (← field r "primed"))])
   | .str "lift" =>
+    match ← s.scan.toBaseIO with
+    | .error e => return (s, .ok (obj [("error", .str s!"cannot lift with Lean: {e}")]))
+    | .ok scan =>
     return (s, do
-      match Markers.lift (← field r "atom") with
+      let atom ← field r "atom"
+      match Markers.lift scan atom with
       | .error (.marker m) => return obj [("error", .str m)]
       | .error e => throw e
-      | .ok v => return obj [("lifted", v)])
+      | .ok v => liftAnswer v (Markers.render · (← field atom "primed")))
   | .str "lint" => return (s, ← lintRequest s r)
   | .str "lint_function" => return (s, ← lintFunctionRequest s r)
   | _ => return (s, .ok (obj [("error", .str s!"this proof glue has no request {op.repr}")]))

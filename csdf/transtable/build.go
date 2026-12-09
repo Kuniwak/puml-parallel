@@ -11,6 +11,7 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/logic"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/lts"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/obligation"
 )
 
@@ -39,11 +40,11 @@ type Column interface {
 type EventColumn struct{ Event core.Event }
 
 // TerminationColumn is the column of successful termination, which an end
-// edge performs. Its header is spelled the way PlantUML spells the end.
+// edge performs. Its header is ✓ (lts.Tick), as traces spell termination.
 type TerminationColumn struct{}
 
 func (c EventColumn) Header() string     { return c.Event.Label() }
-func (TerminationColumn) Header() string { return "[*]" }
+func (TerminationColumn) Header() string { return lts.Tick }
 func (EventColumn) isColumn()            {}
 func (TerminationColumn) isColumn()      {}
 
@@ -93,15 +94,15 @@ func (Goto) Accepted() bool      { return true }
 func (Terminate) Accepted() bool { return true }
 func (Refuse) Accepted() bool    { return false }
 func (g Goto) String() string    { return "→ " + g.State }
-func (Terminate) String() string { return "→ [*]" }
+func (Terminate) String() string { return lts.Tick }
 func (Refuse) String() string    { return "×" }
 func (Goto) isResult()           {}
 func (Terminate) isResult()      {}
 func (Refuse) isResult()         {}
 
-// Build tabulates d. It fails with an *UndeclaredStateError when an edge names
-// a state d does not declare, and with a *LivelockError when a tau cycle is
-// reachable, since the table reads d in the stable-failures sense and that
+// Build tabulates d, which is well formed (core.Diagram.WellFormed), as
+// every diagram a reader reads or a builder builds is. It fails with a
+// *LivelockError when a tau cycle is reachable, since the table reads d in the stable-failures sense and that
 // sense is blind to divergence.
 //
 // Every post is taken to admit some values after its step, whatever the
@@ -113,9 +114,6 @@ func (Refuse) isResult()         {}
 func Build(d *core.Diagram, conds Conditions) (*Table, error) {
 	if !conds.known() {
 		return nil, fmt.Errorf("transtable.Build: %w", fmt.Errorf("unknown conditions %d; take them from ParseConditions", conds))
-	}
-	if ids := undeclared(d); ids != nil {
-		return nil, &UndeclaredStateError{States: ids}
 	}
 	if states := d.TauCycleStates(); len(states) > 0 {
 		return nil, &LivelockError{States: states}

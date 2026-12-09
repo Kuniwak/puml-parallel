@@ -8,13 +8,14 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
+	"github.com/Kuniwak/puml-parallel/v14/tools/toolinput"
 )
 
 type Options struct {
 	Common  *tools.CommonOptions
 	States  []string
 	Context int
-	Bytes   []byte
+	Input   toolinput.FileInput
 }
 
 // CommonOptions returns the parsed common options.
@@ -80,11 +81,11 @@ Examples:
 			return nil, fmt.Errorf("csdfslicecmd.NewParseOptionsFunc: -context: want 0 or more, got %d", *contextFlag)
 		}
 
-		bs, err := tools.ValidateArgsAsFilePath(flags.Args(), inout)
+		in, err := toolinput.ValidateArgsAsInput(flags.Args(), inout)
 		if err != nil {
 			return nil, fmt.Errorf("csdfslicecmd.NewParseOptionsFunc: validate arguments failed: %w", err)
 		}
-		return &Options{Common: commonOpts, States: states, Context: *contextFlag, Bytes: bs}, nil
+		return &Options{Common: commonOpts, States: states, Context: *contextFlag, Input: in}, nil
 	}
 }
 

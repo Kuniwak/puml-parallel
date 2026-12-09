@@ -43,9 +43,29 @@ func TestHideIsTheHidingOfTheMeaning(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
+			if err := hidden.WellFormed(); err != nil {
+				t.Errorf("WellFormed() = %v, want what Hide builds well formed", err)
+			}
 			if !ltsrefine.StableFailuresEqual(got, c.want) {
 				t.Errorf("not stable-failures equivalent:\ngot  %#v\nwant %#v", got.Trans, c.want.Trans)
 			}
 		})
+	}
+}
+
+func TestHideKeepsWhereTheStartEdgeWasDrawn(t *testing.T) {
+	// Setup
+	drawn := []Position{{File: "a.puml", Line: 3}}
+	d := &Diagram{States: []string{"s"}, Vars: map[string][]string{"s": nil}, Init: "s", InitDrawn: drawn}
+
+	// Execute
+	got, err := Hide(d, nil)
+
+	// Assert
+	if err != nil {
+		t.Fatal(err)
+	}
+	if Where(got.InitDrawn) != Where(drawn) {
+		t.Errorf("got %v, want %v", got.InitDrawn, drawn)
 	}
 }

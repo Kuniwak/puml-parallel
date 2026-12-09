@@ -1,7 +1,7 @@
 import LeanGlue.Constructs
 
 /-! The markers of the Lean proof glue, version 2, as
-csdfbmc.prover_markers spells and lifts them (docs/NO_BUILTIN_SYNTAX.md,
+csdf/bmc/provermarkers spells and lifts them (docs/NO_BUILTIN_SYNTAX.md,
 Proof glues): each construct is spelled as an application of the
 skeleton's csdf_* constant, its arguments separated by spaces, and exactly
 those applications are lifted back. -/
@@ -14,7 +14,6 @@ open PyVal
 def prefix_ : String := "csdf_"
 def conjunction : String := "∧"
 def looser : Array String := #["∨", "→", "↔", "∀", "∃", "λ", "fun", "||", "&&", "->", "<->", "if", "let", "match"]
-def operatorChars : List Char := "-<>|&=~:+*/!^%".toList
 
 /-- A character of an atom's text, or a hole, the index of the argument it reads. -/
 inductive Piece where
@@ -250,88 +249,6 @@ structure Token where
   start : Nat
   stop : Nat
   deriving Inhabited
-
-private def strAt (seq : Seq) (i : Nat) : Option Char :=
-  match seq[i]? with
-  | some (.ch c) => some c
-  | _ => none
-
-private def isHexLower (c : Char) : Bool := ('0' ≤ c && c ≤ '9') || ('a' ≤ c && c ≤ 'f')
-
-private def hexValue (s : String) : Nat :=
-  s.toList.foldl (fun n c => n * 16 + (if c ≤ '9' then c.toNat - '0'.toNat else c.toNat - 'a'.toNat + 10)) 0
-
-/-- _scan: the tokens of an atom's sequence. -/
-def scan (seq : Seq) : Py (Array Token) := do
-  let n := seq.size
-  let mut tokens : Array Token := #[]
-  let mut i := 0
-  while i < n do
-    match seq[i]! with
-    | .hole h =>
-      tokens := tokens.push { kind := .hole, val := "", hole := h, start := i, stop := i + 1 }
-      i := i + 1
-    | .ch x =>
-      if isSpace x then
-        i := i + 1
-      else if "()[],".contains x then
-        tokens := tokens.push { kind := .punct, val := String.singleton x, start := i, stop := i + 1 }
-        i := i + 1
-      else if x == '"' then
-        let mut j := i + 1
-        let mut cs := ""
-        let mut closed := false
-        while j < n do
-          match seq[j]! with
-          | .ch '"' => closed := true; break
-          | .hole _ => throw (marker "holds a hole in a string")
-          | .ch '\\' =>
-            let esc := strAt seq (j + 1)
-            if esc == some '"' || esc == some '\\' then
-              cs := cs.push esc.get!
-              j := j + 2
-              continue
-            let hexa := String.ofList ((seq.extract (j + 2) (j + 4)).toList.filterMap fun | .ch c => some c | _ => none)
-            if esc == some 'x' && hexa.length == 2 && hexa.toList.all isHexLower && isEscaped (Char.ofNat (hexValue hexa)) then
-              cs := cs.push (Char.ofNat (hexValue hexa))
-              j := j + 4
-              continue
-            throw (marker "holds an escape the markers do not write: a string escapes only \\\", \\\\ and a control character as \\xhh")
-          | .ch c =>
-            if isEscaped c then throw (marker "holds a control character unescaped in a string")
-            cs := cs.push c
-            j := j + 1
-        if !closed then throw (marker "holds an unclosed string")
-        tokens := tokens.push { kind := .string, val := cs, start := i, stop := j + 1 }
-        i := j + 1
-      else if x == '\\' && strAt seq (i + 1) == some '<' then
-        let mut j := i + 2
-        while j < n && (match seq[j]! with | .ch c => c != '>' | .hole _ => false) do j := j + 1
-        if j < n then
-          if let .hole _ := seq[j]! then
-            throw (typeError s!"sequence item {j - i}: expected str instance, int found")
-        let text := String.ofList ((seq.extract i (j + 1)).toList.filterMap fun | .ch c => some c | _ => none)
-        tokens := tokens.push { kind := .op, val := text, start := i, stop := j + 1 }
-        i := j + 1
-      else if isAlpha x || x == '_' then
-        let mut j := i + 1
-        while j < n && (match strAt seq j with | some c => isAlnum c || "_'.".contains c | none => false) do j := j + 1
-        tokens := tokens.push { kind := .id, val := String.ofList ((seq.extract i j).toList.filterMap fun | .ch c => some c | _ => none), start := i, stop := j }
-        i := j
-      else if isDigit x then
-        let mut j := i + 1
-        while j < n && (match strAt seq j with | some c => isAlnum c | none => false) do j := j + 1
-        tokens := tokens.push { kind := .num, val := String.ofList ((seq.extract i j).toList.filterMap fun | .ch c => some c | _ => none), start := i, stop := j }
-        i := j
-      else if operatorChars.contains x then
-        let mut j := i + 1
-        while j < n && (match strAt seq j with | some c => operatorChars.contains c | none => false) do j := j + 1
-        tokens := tokens.push { kind := .op, val := String.ofList ((seq.extract i j).toList.filterMap fun | .ch c => some c | _ => none), start := i, stop := j }
-        i := j
-      else
-        tokens := tokens.push { kind := .op, val := String.singleton x, start := i, stop := i + 1 }
-        i := i + 1
-  return tokens
 
 def isOpening (t : Token) : Bool := t.kind == .punct && (t.val == "(" || t.val == "[")
 def isClosing (t : Token) : Bool := t.kind == .punct && (t.val == ")" || t.val == "]")
@@ -692,7 +609,7 @@ def anyLooser (top : Array Token) : Bool := top.any fun t => (t.kind == .id || t
 
 /-- _conjunction_of_atoms: the conjunction of atoms seq, holding no marker,
 spells at its top; none when it is none or the markers cannot read it. -/
-def conjunctionOfAtoms (seq : Seq) (primed : Array PyVal) : Py PyVal := do
+def conjunctionOfAtoms (scan : Seq → Py (Array Token)) (seq : Seq) (primed : Array PyVal) : Py PyVal := do
   let tokens ← match scan seq with
     | .error (.marker _) => return .null
     | r => r
@@ -715,13 +632,13 @@ private def within (shownAtom : String) (x : Py α) : Py α :=
   | r => r
 
 /-- lift: the FORM atom spells, a marker or a conjunction of markers and
-other atoms; none for an opaque atom. -/
-def lift (atom : PyVal) : Py PyVal := do
+other atoms; none for an opaque atom. scan cuts the atom into tokens. -/
+def lift (scan : Seq → Py (Array Token)) (atom : PyVal) : Py PyVal := do
   let seq ← flatten atom
   let primed ← (← atom.item "primed").items
   let joined := String.ofList (seq.toList.filterMap fun | .ch c => some c | _ => none)
   let shownAtom := strRepr (shown seq)
-  if (joined.splitOn prefix_).length ≤ 1 then return ← conjunctionOfAtoms seq primed
+  if (joined.splitOn prefix_).length ≤ 1 then return ← conjunctionOfAtoms scan seq primed
   let tokens ← within shownAtom (scan seq)
   let reserved := tokens.filter fun t => t.kind == .id && t.val.startsWith prefix_
   if reserved.isEmpty then return .null
@@ -739,6 +656,6 @@ def lift (atom : PyVal) : Py PyVal := do
     if anyLooser top then return .null
     if conjoins top then return ← l.expr 0 tokens.size
     if !l.startsMarker 0 || (← l.applicationEnd 0) != tokens.size then return .null
-    l.construct 0 tokens.size
+    l.operand 0 tokens.size
 
 end LeanGlue.Markers

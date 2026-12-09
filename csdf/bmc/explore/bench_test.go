@@ -1,6 +1,7 @@
 package explore_test
 
 import (
+	"bytes"
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/explore"
@@ -29,7 +30,7 @@ func benchmarkRun(b *testing.B, sidesOf sides, names ...string) {
 	for _, name := range names {
 		b.Run(name, func(b *testing.B) {
 			ex := examples[name]
-			m, err := explore.Load(diagramJSON(b, ex.diagram))
+			m, err := explore.Load(bytes.NewReader(diagramJSON(b, ex.diagram)))
 			if err != nil {
 				b.Fatal(err)
 			}

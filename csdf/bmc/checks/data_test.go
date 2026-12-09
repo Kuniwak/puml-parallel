@@ -1,6 +1,7 @@
 package checks
 
 import (
+	"bytes"
 	"reflect"
 	"strings"
 	"testing"
@@ -48,7 +49,7 @@ func TestReadDataRefusesMalformedData(t *testing.T) {
 			raw := []byte(c.data)
 
 			// Execute
-			_, err := ReadData(raw)
+			_, err := ReadData(bytes.NewReader(raw))
 
 			// Assert
 			if err == nil || !strings.Contains(err.Error(), c.want) {
@@ -79,7 +80,7 @@ func TestReadDataReadsEachDomain(t *testing.T) {
 			raw := []byte(`{"csdf-checks": 1, "types": {"T": ` + c.domain + `, "ID": {"values": ["a", "b"]}}}`)
 
 			// Execute
-			d, err := ReadData(raw)
+			d, err := ReadData(bytes.NewReader(raw))
 
 			// Assert
 			if err != nil {
@@ -112,7 +113,7 @@ func TestReadDataReadsTheTablesNamingTheirFunctions(t *testing.T) {
 	}
 
 	// Execute
-	d, err := ReadData(raw)
+	d, err := ReadData(bytes.NewReader(raw))
 
 	// Assert
 	if err != nil {
@@ -127,7 +128,7 @@ func TestReadDataReadsTheTablesNamingTheirFunctions(t *testing.T) {
 
 func TestFunctionsAreTheFunctionsTheDataNamesEachOnce(t *testing.T) {
 	// Setup
-	d, err := ReadData([]byte(tablesData))
+	d, err := ReadData(strings.NewReader(tablesData))
 	if err != nil {
 		t.Fatalf("ReadData: %v", err)
 	}
@@ -146,7 +147,7 @@ func TestReadDataKeepsTheDataAsTheChecksRequestCarriesIt(t *testing.T) {
 	raw := "\xef\xbb\xbf" + `{"csdf-checks": 1, "types": {}}`
 
 	// Execute
-	d, err := ReadData([]byte(raw))
+	d, err := ReadData(strings.NewReader(raw))
 
 	// Assert
 	if err != nil {

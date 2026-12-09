@@ -33,7 +33,7 @@ func TestRunPassthrough(t *testing.T) {
 			cmd := exec.Command(tc.Command, tc.Args...)
 
 			// Execute
-			err := RunPassthrough(cmd, spy.New(), (*exec.Cmd).Run, "cannot run it")
+			err := RunPassthrough(cmd, spy.New(t.Context()), (*exec.Cmd).Run, "cannot run it")
 
 			// Assert
 			if diff := cmp.Diff(tc.Want, err); diff != "" {

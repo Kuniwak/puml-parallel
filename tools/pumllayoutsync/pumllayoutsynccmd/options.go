@@ -9,6 +9,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/lintreport"
 	"github.com/Kuniwak/puml-parallel/v14/puml/layoutsync"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
+	"github.com/Kuniwak/puml-parallel/v14/tools/toolinput"
 )
 
 type Options struct {
@@ -92,7 +93,7 @@ Examples:
 		if *listRules {
 			return &Options{Common: commonOpts, ListRules: true}, nil
 		}
-		_, bs, err := tools.ValidateArgsAsFileInput(flags.Args(), inout)
+		_, bs, err := toolinput.ValidateArgsAsFileInput(flags.Args(), inout)
 		if err != nil {
 			return nil, fmt.Errorf("pumllayoutsynccmd.NewParseOptionsFunc: validate arguments failed: %w", err)
 		}

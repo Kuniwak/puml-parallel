@@ -39,7 +39,7 @@ func TestNewMainFuncExpandsTheRecordedExamples(t *testing.T) {
 			spy := cli.SpyProcInout()
 
 			// Execute
-			exitStatus := cmdFunc(append(glue, path), spy.New())
+			exitStatus := cmdFunc(append(glue, path), spy.New(t.Context()))
 
 			// Assert
 			if exitStatus != 0 {
@@ -89,13 +89,13 @@ func TestNewMainFuncReadsARecordedExpansionAsItsSource(t *testing.T) {
 }
 
 // jsonOfPromoted is the diagram JSON csdfpromote prints given args, without
-// its name and the lines its edges come from, which a reading of the
+// its name and where its edges were drawn, which a reading of the
 // expansion tells apart from a reading of its source.
 func jsonOfPromoted(t *testing.T, args []string) map[string]any {
 	t.Helper()
 	cmdFunc := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())
 	spy := cli.SpyProcInout()
-	if status := cmdFunc(args, spy.New()); status != 0 {
+	if status := cmdFunc(args, spy.New(t.Context())); status != 0 {
 		t.Fatalf("exit %d: %s", status, spy.Stderr.String())
 	}
 	var doc map[string]any
@@ -103,12 +103,11 @@ func jsonOfPromoted(t *testing.T, args []string) map[string]any {
 		t.Fatal(err)
 	}
 	delete(doc, "name")
-	delete(doc, "init_line")
+	delete(doc, "init_drawn")
 	for _, key := range []string{"edges", "ends"} {
 		es, _ := doc[key].([]any)
 		for _, e := range es {
-			delete(e.(map[string]any), "line")
-			delete(e.(map[string]any), "origins")
+			delete(e.(map[string]any), "drawn")
 		}
 	}
 	return doc
@@ -179,13 +178,13 @@ func TestNewMainFunc(t *testing.T) {
 		"-format json prints the expansion as csdfparse prints a diagram": {
 			args:         []string{"-format", "json"},
 			file:         membersPath,
-			wantStdout:   []string{`"version":5`, `"op":"notin"`, `"hints":[`},
+			wantStdout:   []string{`"version":6`, `"op":"notin"`, `"hints":[`},
 			wantNoStdout: []string{"@startuml", `"origin"`, `csdfbuiltin.Let(`},
 		},
 		"-format json prints a diagram with no directive as it is, its end edge included": {
 			args:       []string{"-format", "json"},
 			file:       "../../../csdf/testdata/valid/skip.puml",
-			wantStdout: []string{`"version":5`, `"ends":[{"src":"s0","line":6}]`},
+			wantStdout: []string{`"version":6`, `"ends":[{"src":"s0","drawn":[{"file":"../../../csdf/testdata/valid/skip.puml","line":6}]}]`},
 		},
 		"an input function of a local diagram is promoted by substitution into its inputs, in a CSDF recording its post mode": {
 			args: []string{"-evaluator-module", "csdfbmc.python_glue"},
@@ -274,13 +273,13 @@ end note
 		"the !include of a diagram file is resolved against its directory": {
 			args:       []string{"-format", "json"},
 			file:       membersPath,
-			wantStdout: []string{`"version":5`, `"op":"notin"`},
+			wantStdout: []string{`"version":6`, `"op":"notin"`},
 		},
 		"the !include of a diagram on standard input is resolved against -base": {
 			args:       []string{"-format", "json"},
 			stdin:      "@startuml G\nstate \"R\" as r {\n  state \"members : (会員ID : 会員ID) ⇸ Member\" as m <<promote>> {\n    !include local/MEMBER.puml\n  }\n}\n[*] --> r\n' CSDF-POST-MODE predicate\n@enduml\n",
 			base:       "../../../examples/csdfpromote",
-			wantStdout: []string{`"version":5`, `"families":[{`},
+			wantStdout: []string{`"version":6`, `"families":[{`},
 		},
 		"the !include of a diagram on standard input is resolved against the current directory with no -base": {
 			stdin:           "@startuml G\n!include local/MEMBER.puml\n@enduml\n",
@@ -588,7 +587,7 @@ idle : n ; Count
 				args = append(args, c.file)
 			}
 
-			exitStatus := cmdFunc(args, spy.New())
+			exitStatus := cmdFunc(args, spy.New(t.Context()))
 
 			if exitStatus != c.wantExit {
 				t.Log(spy.Stderr.String())
@@ -660,7 +659,7 @@ func TestNewMainFuncRefusesAClauseOfAnotherLanguageThanItsGlue(t *testing.T) {
 	spy := cli.SpyProcInout()
 
 	// Execute
-	exit := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())([]string{"-evaluator-go", membersPath}, spy.New())
+	exit := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())([]string{"-evaluator-go", membersPath}, spy.New(t.Context()))
 
 	// Assert
 	if exit != 2 {

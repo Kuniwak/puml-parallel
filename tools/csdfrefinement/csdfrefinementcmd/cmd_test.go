@@ -24,14 +24,6 @@ func formula(file string) string {
 	return filepath.Join("..", "..", "..", "csdf", "obligationir", "testdata", "formula", file)
 }
 
-// run runs the command on args and stdin.
-func run(stdin string, args []string) (int, *cli.ProcInoutSpy) {
-	spy := cli.SpyProcInout()
-	spy.Stdin = cli.StubStdin(strings.NewReader(stdin))
-	exitStatus := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())(args, spy.New())
-	return exitStatus, spy
-}
-
 // runOut runs the command as obligationtest.Run does, its obligation
 // isabelle.RefinementTheory.
 func runOut(t *testing.T, stdin string, tg target.Name, args []string) (int, *cli.ProcInoutSpy, string) {
@@ -115,9 +107,9 @@ func TestNewMainFuncReadsTheProversMarkersAsTheBuiltins(t *testing.T) {
 	}
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
-			// Setup
+			// Setup: the plain diagrams read through glues of Python.
 			pythontest.Require(t)
-			args := []string{"-m", "fd", "-prover-module", "csdfbmc.prover_glue " + tc.Prover}
+			args := append([]string{"-m", "fd"}, obligationtest.ProverGlue(t, tc.Prover)...)
 
 			// Execute
 			wantStatus, wantSpy, want := runOut(t, "", target.Name(tc.Prover), slices.Concat(args, glueOf(tc.Spec, tc.Impl), []string{formula(plain[tc.Spec]), formula(plain[tc.Impl])}))
@@ -139,7 +131,7 @@ func TestNewMainFuncRefusesAChannelOfTwoArities(t *testing.T) {
 	impl := "@startuml\nstate \"a\" as a\n[*] --> a\na --> a : inc\n' CSDF-POST-MODE predicate\n@enduml\n"
 
 	// Execute
-	exitStatus, spy := run(impl, []string{"-m", "t", formula("counter.puml"), "-"})
+	exitStatus, spy := cli.RunSpied(t.Context(), command(), nil, impl, []string{"-m", "t", formula("counter.puml"), "-"}...)
 
 	// Assert
 	if exitStatus == 0 || !strings.Contains(spy.Stderr.String(), "the channel inc has") {
@@ -195,7 +187,7 @@ func TestNewMainFuncVersion(t *testing.T) {
 	spy := cli.SpyProcInout()
 
 	// Act
-	exitStatus := cmdFunc([]string{"-v"}, spy.New())
+	exitStatus := cmdFunc([]string{"-v"}, spy.New(t.Context()))
 
 	// Assert
 	if exitStatus != 0 {
@@ -207,3 +199,6 @@ func TestNewMainFuncVersion(t *testing.T) {
 		t.Error(diff)
 	}
 }
+
+// command is the command under test.
+func command() cli.CommandFunc { return tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc()) }

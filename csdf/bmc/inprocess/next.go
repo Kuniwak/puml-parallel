@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/checks"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/explore"
@@ -25,7 +26,11 @@ type Query struct {
 
 // Candidates answers q of diagram, as csdfpromote -format json prints it,
 // with the side atoms and module answer by, in this process.
-func Candidates(diagram []byte, atoms Atoms, module checks.Module, q Query) ([]explore.Candidate, error) {
+func Candidates(source io.Reader, atoms Atoms, module checks.Module, q Query) ([]explore.Candidate, error) {
+	diagram, err := io.ReadAll(source)
+	if err != nil {
+		return nil, fmt.Errorf("inprocess.Candidates: %w", err)
+	}
 	m, err := load(diagram)
 	if err != nil {
 		return nil, fmt.Errorf("inprocess.Candidates: %w", err)
@@ -33,10 +38,6 @@ func Candidates(diagram []byte, atoms Atoms, module checks.Module, q Query) ([]e
 	c, err := module.Glue()
 	if err != nil {
 		return nil, fmt.Errorf("inprocess.Candidates: the checks module: %w", err)
-	}
-	// The functions of the definitions read TYPES by spec.TypeValues.
-	if err := useTypes(module, c.Types); err != nil {
-		return nil, fmt.Errorf("inprocess.Candidates: %w", err)
 	}
 	side := explore.Cached(New(atoms, module))
 	var cs []explore.Candidate
@@ -54,7 +55,11 @@ func Candidates(diagram []byte, atoms Atoms, module checks.Module, q Query) ([]e
 // ParseRuntimeState is the state and the values, in declaration order, of
 // data, a runtime state as csdfrepl prints it: {"state_id": ..., "values":
 // [{"name": ..., "value": ...}, ...]}.
-func ParseRuntimeState(data []byte) (string, []json.RawMessage, error) {
+func ParseRuntimeState(source io.Reader) (string, []json.RawMessage, error) {
+	data, err := io.ReadAll(source)
+	if err != nil {
+		return "", nil, fmt.Errorf("inprocess.ParseRuntimeState: %w", err)
+	}
 	if !bytes.HasPrefix(bytes.TrimSpace(data), []byte("{")) {
 		return "", nil, errors.New("inprocess.ParseRuntimeState: give a runtime state object with state_id and values")
 	}

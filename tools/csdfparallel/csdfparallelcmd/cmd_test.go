@@ -97,7 +97,7 @@ end note
 			spy := cli.SpyProcInout()
 
 			// Execute
-			exitStatus := cmdFunc(c.args, spy.New())
+			exitStatus := cmdFunc(c.args, spy.New(t.Context()))
 
 			// Assert
 			if exitStatus != 0 {
@@ -117,7 +117,7 @@ func TestNewMainFuncRefusesAnInputFunctionOnAFieldTheOtherSideSends(t *testing.T
 	spy := cli.SpyProcInout()
 
 	// Execute
-	exitStatus := cmdFunc([]string{"-evaluator-go", "-sync", "start", "testdata/inputs.puml", "testdata/sender.puml"}, spy.New())
+	exitStatus := cmdFunc([]string{"-evaluator-go", "-sync", "start", "testdata/inputs.puml", "testdata/sender.puml"}, spy.New(t.Context()))
 
 	// Assert
 	want := "start!m: the input function Jobs gives the field m of the channel start, which another process sends; an input function gives only an input from the environment"
@@ -136,7 +136,7 @@ func TestNewMainFuncTitlesTheDiagramWithItsCommandLine(t *testing.T) {
 	want := "@startuml auto-generated-by: csdfparallel -evaluator-go -sync sync ../../../csdf/coreio/testdata/in.puml ../../../csdf/coreio/testdata/out.puml\n"
 
 	// Execute
-	cmdFunc([]string{"-evaluator-go", "-sync", "sync", "../../../csdf/coreio/testdata/in.puml", "../../../csdf/coreio/testdata/out.puml"}, spy.New())
+	cmdFunc([]string{"-evaluator-go", "-sync", "sync", "../../../csdf/coreio/testdata/in.puml", "../../../csdf/coreio/testdata/out.puml"}, spy.New(t.Context()))
 
 	// Assert
 	if !strings.HasPrefix(spy.Stdout.String(), want) {
@@ -150,7 +150,7 @@ func TestNewMainFuncVersion(t *testing.T) {
 	spy := cli.SpyProcInout()
 
 	// Act
-	exitStatus := cmdFunc([]string{"-v"}, spy.New())
+	exitStatus := cmdFunc([]string{"-v"}, spy.New(t.Context()))
 
 	// Assert
 	if exitStatus != 0 {
@@ -187,7 +187,7 @@ func TestNewMainFuncGivenAGlueWritesMarkersOfIt(t *testing.T) {
 			spy := cli.SpyProcInout()
 
 			// Execute
-			exitStatus := cmdFunc(c.args, spy.New())
+			exitStatus := cmdFunc(c.args, spy.New(t.Context()))
 
 			// Assert
 			if exitStatus != 0 {
@@ -217,7 +217,7 @@ func TestNewMainFuncGivenAGlueOfTheProtocolWritesMarkersOfIt(t *testing.T) {
 			spy := cli.SpyProcInout()
 
 			// Execute
-			exitStatus := cmdFunc(append(glue.Args, "testdata/hidden_python.puml", "testdata/other.puml"), spy.New())
+			exitStatus := cmdFunc(append(glue.Args, "testdata/hidden_python.puml", "testdata/other.puml"), spy.New(t.Context()))
 
 			// Assert
 			if exitStatus != 0 {
@@ -243,7 +243,7 @@ func TestNewMainFuncRefusesAGlueProvidingNoRendering(t *testing.T) {
 	glue := `sh -c 'read line; echo "{\"protocol\": 3, \"language\": \"python\"}"; cat > /dev/null'`
 
 	// Execute
-	exitStatus := cmdFunc([]string{"-evaluator", "python=" + glue, "testdata/hidden_python.puml"}, spy.New())
+	exitStatus := cmdFunc([]string{"-evaluator", "python=" + glue, "testdata/hidden_python.puml"}, spy.New(t.Context()))
 
 	// Assert
 	if exitStatus != 2 {
@@ -260,8 +260,8 @@ func TestNewMainFuncGivenAGlueReadsMarkersAsTheBuiltinsTheySpell(t *testing.T) {
 	fromMarkers, fromBuiltins := cli.SpyProcInout(), cli.SpyProcInout()
 
 	// Execute
-	markersExit := cmdFunc([]string{"-evaluator-go", "testdata/marked.puml", "testdata/other.puml"}, fromMarkers.New())
-	builtinsExit := cmdFunc([]string{"-evaluator-go", "testdata/hidden_go.puml", "testdata/other.puml"}, fromBuiltins.New())
+	markersExit := cmdFunc([]string{"-evaluator-go", "testdata/marked.puml", "testdata/other.puml"}, fromMarkers.New(t.Context()))
+	builtinsExit := cmdFunc([]string{"-evaluator-go", "testdata/hidden_go.puml", "testdata/other.puml"}, fromBuiltins.New(t.Context()))
 
 	// Assert
 	if markersExit != 0 || builtinsExit != 0 {
@@ -286,7 +286,7 @@ func TestNewMainFuncRefusesAnOperandOfAnotherLanguage(t *testing.T) {
 			spy := cli.SpyProcInout()
 
 			// Execute
-			exitStatus := cmdFunc(c.args, spy.New())
+			exitStatus := cmdFunc(c.args, spy.New(t.Context()))
 
 			// Assert
 			if exitStatus != 2 {
@@ -321,13 +321,13 @@ func TestNewMainFuncKeepsTheFamiliesOfBothSides(t *testing.T) {
 	spy := cli.SpyProcInout()
 
 	// Execute
-	status := cmdFunc([]string{"-evaluator-go", left, right}, spy.New())
+	status := cmdFunc([]string{"-evaluator-go", left, right}, spy.New(t.Context()))
 
 	// Assert
 	if status != 0 {
 		t.Fatalf("exit %d: %s", status, spy.Stderr.String())
 	}
-	d, err := coreio.Read(spy.Stdout.String())
+	d, err := coreio.Read("test.puml", strings.NewReader(spy.Stdout.String()))
 	if err != nil {
 		t.Fatalf("%v in\n%s", err, spy.Stdout.String())
 	}

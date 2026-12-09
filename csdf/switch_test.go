@@ -1,6 +1,7 @@
 package csdf
 
 import (
+	"bytes"
 	"os"
 	"strings"
 	"testing"
@@ -117,7 +118,7 @@ s_done --> [*]
 			// Setup: the source is the whole input.
 
 			// Execute
-			got, err := Switch("", tt.source, tt.representation)
+			got, err := Switch("", strings.NewReader(tt.source), tt.representation)
 
 			// Assert
 			if err != nil {
@@ -126,7 +127,7 @@ s_done --> [*]
 			if diff := cmp.Diff(tt.want, got); diff != "" {
 				t.Errorf("(-want +got):\n%s", diff)
 			}
-			if _, err := Parse("", got); err != nil {
+			if _, err := Parse("", strings.NewReader(got)); err != nil {
 				t.Errorf("the output does not parse: %v", err)
 			}
 
@@ -163,7 +164,7 @@ func TestSwitchRefuses(t *testing.T) {
 			// Setup: the source is the whole input.
 
 			// Execute
-			_, err := Switch("", tt.source, tt.name)
+			_, err := Switch("", strings.NewReader(tt.source), tt.name)
 
 			// Assert
 			if err == nil || !strings.Contains(err.Error(), tt.wantErr) {
@@ -186,13 +187,13 @@ func TestSwitchPrintsEachRepresentationOfTheExampleAsADiagram(t *testing.T) {
 	for _, name := range []string{"ja", "python"} {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			got, err := Switch("", string(src), name)
+			got, err := Switch("", bytes.NewReader(src), name)
 
 			// Assert
 			if err != nil {
 				t.Fatal(err)
 			}
-			if _, err := Parse("", got); err != nil {
+			if _, err := Parse("", strings.NewReader(got)); err != nil {
 				t.Errorf("the output does not parse: %v\n%s", err, got)
 			}
 
@@ -229,6 +230,46 @@ func TestSwitchDirectiveCountsColumnsWithoutTheCROfACRLF(t *testing.T) {
 			if err != nil || got != tt.want {
 				t.Errorf("switchDirective() = %q, %v, want %q", got, err, tt.want)
 			}
+		})
+	}
+}
+
+// SwitchEach is the diagram in each representation it declares, in order,
+// each as Switch prints it or Switch's refusal of it; nil of a diagram
+// declaring none.
+func TestSwitchEach(t *testing.T) {
+	missingPython := "@startuml\n' CSDF-REPRESENTATIONS ja python\nstate \"S\" as s\n[*] --> s : n は 0\n@enduml\n"
+	tests := map[string]struct {
+		source    string
+		wantNames []string
+		wantErrs  []bool
+		wantErr   bool
+	}{
+		"each representation":             {source: switchSource, wantNames: []string{"ja", "python"}, wantErrs: []bool{false, false}},
+		"one refused, the others printed": {source: missingPython, wantNames: []string{"ja", "python"}, wantErrs: []bool{false, true}},
+		"a diagram declaring none":        {source: "@startuml\n@enduml\n"},
+		"a diagram that does not read":    {source: "@startuml\n' CSDF-REPRESENTATIONS ja\n@enduml\n", wantErr: true},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			got, err := SwitchEach("", strings.NewReader(tt.source))
+
+			// Assert
+			var names []string
+			var errs []bool
+			for _, r := range got {
+				names = append(names, r.Name)
+				errs = append(errs, r.Err != nil)
+				if want, _ := Switch("", strings.NewReader(tt.source), r.Name); r.Err == nil && r.Source != want {
+					t.Errorf("%s: got %q, want Switch's %q", r.Name, r.Source, want)
+				}
+			}
+			if (err != nil) != tt.wantErr || !cmp.Equal(names, tt.wantNames) || !cmp.Equal(errs, tt.wantErrs) {
+				t.Errorf("got %v %v, %v; want %v %v, an error %v", names, errs, err, tt.wantNames, tt.wantErrs, tt.wantErr)
+			}
+
+			// Teardown: no resources to release.
 		})
 	}
 }

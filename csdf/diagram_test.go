@@ -2,6 +2,7 @@ package csdf
 
 import (
 	"errors"
+	"strings"
 	"testing"
 )
 
@@ -123,9 +124,12 @@ func TestBlankIgnoreRegionsKeepsLineNumbers(t *testing.T) {
 	want := "a\n\n\n\nc"
 
 	// Execute
-	got := BlankIgnoreRegions(source)
+	got, err := BlankIgnoreRegions(strings.NewReader(source))
 
 	// Assert
+	if err != nil {
+		t.Fatal(err)
+	}
 	if got != want {
 		t.Errorf("BlankIgnoreRegions = %q, want %q", got, want)
 	}
@@ -143,7 +147,7 @@ func TestCheckIgnoreRegions(t *testing.T) {
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			// Execute
-			err := CheckIgnoreRegions(c.source)
+			err := CheckIgnoreRegions(strings.NewReader(c.source))
 
 			// Assert
 			if (err != nil) != c.wantErr {

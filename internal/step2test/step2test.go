@@ -6,6 +6,8 @@ package step2test
 
 import (
 	"fmt"
+	"io"
+	"strings"
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf"
@@ -16,39 +18,42 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/pngsrc"
 )
 
-// Read is coreio.Read of source written in the grammar of step 2.
-func Read(source string) (*core.Diagram, error) {
-	tree, err := csdf.ParseStep2("", source)
+// Read is coreio.Read of source, read from file, written in the grammar of
+// step 2.
+func Read(file string, source io.Reader) (*core.Diagram, error) {
+	tree, err := csdf.ParseStep2(file, source)
 	if err != nil {
 		return nil, fmt.Errorf("step2.Read: %w", err)
 	}
-	return coreio.Lower(tree, coreio.NoLift)
+	return coreio.Lower(file, tree, coreio.NoLift)
 }
 
-// MustRead is Read of source, failing t when it cannot be read.
-func MustRead(t *testing.T, source string) *core.Diagram {
+// MustRead is Read of source, read from file, failing t when it cannot be
+// read.
+func MustRead(t *testing.T, file string, source io.Reader) *core.Diagram {
 	t.Helper()
-	d, err := Read(source)
+	d, err := Read(file, source)
 	if err != nil {
 		t.Fatal(err)
 	}
 	return d
 }
 
-// ReadBytes is coreio.ReadBytes of raw written in the grammar of step 2,
-// each clause's markers read by lift.
-func ReadBytes(raw []byte, lift coreio.Lift) (*core.Diagram, error) {
-	tree, err := coreio.ParseBytesWith("", raw, csdf.ParseStep2)
+// ReadBytes is coreio.ReadBytes of raw, read from file, written in the
+// grammar of step 2, each clause's markers read by lift.
+func ReadBytes(file string, raw io.Reader, lift coreio.Lift) (*core.Diagram, error) {
+	tree, err := coreio.ParseBytesWith(file, raw, csdf.ParseStep2)
 	if err != nil {
 		return nil, fmt.Errorf("step2.ReadBytes: %w", err)
 	}
-	return coreio.Lower(tree, lift)
+	return coreio.Lower(file, tree, lift)
 }
 
-// ReadExpandedBytes is coreio.ReadExpandedBytes of raw written in the
-// grammar of step 2; the files include gives are read in it too.
-func ReadExpandedBytes(raw []byte, include coreio.Include, lift coreio.Lift) (*core.Diagram, []core.Warning, error) {
-	parsed, err := coreio.ParseBytesWith("", raw, csdf.ParseStep2)
+// ReadExpandedBytes is coreio.ReadExpandedBytes of raw, read from file,
+// written in the grammar of step 2; the files include gives are read in it
+// too.
+func ReadExpandedBytes(file string, raw io.Reader, include coreio.Include, lift coreio.Lift) (*core.Diagram, []core.Warning, error) {
+	parsed, err := coreio.ParseBytesWith(file, raw, csdf.ParseStep2)
 	if err != nil {
 		return nil, nil, fmt.Errorf("step2.ReadExpandedBytes: %w", err)
 	}
@@ -56,7 +61,7 @@ func ReadExpandedBytes(raw []byte, include coreio.Include, lift coreio.Lift) (*c
 	if err != nil {
 		return nil, nil, fmt.Errorf("step2.ReadExpandedBytes: %w", err)
 	}
-	return coreio.ExpandTree(tree, lift, nil)
+	return coreio.ExpandTree(file, tree, lift, nil)
 }
 
 // Load is coreio.Load of the file at path written in the grammar of step 2.
@@ -65,11 +70,11 @@ func Load(path string, lift coreio.Lift) (*core.Diagram, error) {
 	if err != nil {
 		return nil, err
 	}
-	tree, err := csdf.ParseStep2(path, src)
+	tree, err := csdf.ParseStep2(path, strings.NewReader(src))
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", path, err)
 	}
-	return coreio.Lower(tree, lift)
+	return coreio.Lower(path, tree, lift)
 }
 
 // Clause is the formula of text written in the grammar of step 2.
@@ -77,22 +82,24 @@ func Clause(text string) (clause.And, error) { return clause.ParseStep2(text) }
 
 // Diagram is the syntax tree of source written in the grammar of step 2,
 // read from path.
-func Diagram(path, source string) (*cst.SyntaxTree, error) { return csdf.ParseStep2(path, source) }
+func Diagram(path string, source io.Reader) (*cst.SyntaxTree, error) {
+	return csdf.ParseStep2(path, source)
+}
 
-// ReadAuthored is coreio.ReadAuthored of source written in the grammar of
-// step 2.
-func ReadAuthored(source string) (*core.Diagram, error) {
-	tree, err := csdf.ParseStep2("", source)
+// ReadAuthored is coreio.ReadAuthored of source, read from file, written in
+// the grammar of step 2.
+func ReadAuthored(file string, source io.Reader) (*core.Diagram, error) {
+	tree, err := csdf.ParseStep2(file, source)
 	if err != nil {
 		return nil, fmt.Errorf("step2.ReadAuthored: %w", err)
 	}
-	return coreio.LowerAuthored(tree)
+	return coreio.LowerAuthored(file, tree)
 }
 
-// ReadPromotion is coreio.ReadPromotion of source written in the grammar of
-// step 2; the files include gives are read in it too.
-func ReadPromotion(source string, include coreio.Include) (core.Promotion, error) {
-	parsed, err := csdf.ParseStep2("", source)
+// ReadPromotion is coreio.ReadPromotion of source, read from file, written
+// in the grammar of step 2; the files include gives are read in it too.
+func ReadPromotion(file string, source io.Reader, include coreio.Include) (core.Promotion, error) {
+	parsed, err := csdf.ParseStep2(file, source)
 	if err != nil {
 		return core.Promotion{}, fmt.Errorf("step2.ReadPromotion: %w", err)
 	}
@@ -100,7 +107,7 @@ func ReadPromotion(source string, include coreio.Include) (core.Promotion, error
 	if err != nil {
 		return core.Promotion{}, fmt.Errorf("step2.ReadPromotion: %w", err)
 	}
-	p, err := coreio.ReadPromotionTree(tree, coreio.NoLift, nil)
+	p, err := coreio.ReadPromotionTree(file, tree, coreio.NoLift, nil)
 	if err != nil {
 		return core.Promotion{}, fmt.Errorf("step2.ReadPromotion: %w", err)
 	}

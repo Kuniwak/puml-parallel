@@ -2,6 +2,7 @@ package csdf
 
 import (
 	"fmt"
+	"io"
 	"slices"
 	"strings"
 	"unicode/utf8"
@@ -15,8 +16,8 @@ import (
 // (docs/REPRESENTATIONS.md): its labels hold a segment per representation,
 // and its directives of one representation name it. A diagram declaring
 // none is read as Parse reads it.
-func ParseRepresentations(path, source string) (*cst.SyntaxTree, error) {
-	tree, err := parseSource(path, source, true, false)
+func ParseRepresentations(path string, source io.Reader) (*cst.SyntaxTree, error) {
+	tree, err := readSource(path, source, true, false)
 	if err != nil {
 		return nil, err
 	}
@@ -39,6 +40,24 @@ func declarationLine(tree *cst.SyntaxTree) int {
 // representations, at line, by a reader of one representation.
 func RepresentationsRefusal(line int) error {
 	return &ParseError{Line: line, err: fmt.Errorf("csdf.Parse: the diagram declares representations at line %d (' %s); print one by csdfswitch -representation NAME", line, cst.RepresentationsMarker)}
+}
+
+// RefuseRepresentations is the refusal of source when a line of it is a
+// CSDF-REPRESENTATIONS line, found line by line without reading the rest
+// of source, for a reader of PlantUML csdf may not read (pumllayout);
+// nil when none is.
+func RefuseRepresentations(r io.Reader) error {
+	raw, err := io.ReadAll(r)
+	if err != nil {
+		return fmt.Errorf("csdf.RefuseRepresentations: %w", err)
+	}
+	source := string(raw)
+	for i, line := range strings.Split(source, "\n") {
+		if _, ok := markerBodyOf(line, cst.RepresentationsMarker); ok {
+			return RepresentationsRefusal(i + 1)
+		}
+	}
+	return nil
 }
 
 // CheckOneRepresentation refuses tree when it declares representations, a

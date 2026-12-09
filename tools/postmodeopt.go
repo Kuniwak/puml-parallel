@@ -1,20 +1,28 @@
 package tools
 
 import (
-	"fmt"
-
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 )
 
-// ValidatePostModeOption is the post mode -post-mode raw gives, nil when
-// raw is "", the option not given (core.ResolvePostMode).
-func ValidatePostModeOption(raw string) (*core.PostMode, error) {
-	if raw == "" {
-		return nil, nil
+// PostModeFlag is the flag -post-mode every tool reading a diagram takes
+// (docs/DIRECTIVES.md): Mode is the post mode it names, nil when it is not
+// given; a value naming no post mode is refused (core.ParsePostMode).
+type PostModeFlag struct {
+	Mode *core.PostMode
+}
+
+func (f *PostModeFlag) String() string {
+	if f == nil || f.Mode == nil {
+		return ""
 	}
-	m, err := core.ParsePostMode(raw)
+	return f.Mode.String()
+}
+
+func (f *PostModeFlag) Set(value string) error {
+	mode, err := core.ParsePostMode(value)
 	if err != nil {
-		return nil, fmt.Errorf("-post-mode: %w", err)
+		return err
 	}
-	return &m, nil
+	f.Mode = &mode
+	return nil
 }

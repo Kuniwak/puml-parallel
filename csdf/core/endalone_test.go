@@ -115,6 +115,9 @@ func TestEndsAloneWritesAnEndEdgeBesideOtherEdgesAsATauEdgeIntoAStateThatOnlyTer
 			if diff := cmp.Diff(tt.want, got, cmpopts.EquateEmpty(), sameClause); diff != "" {
 				t.Errorf("EndsAlone (-want +got):\n%s", diff)
 			}
+			if err := got.WellFormed(); err != nil {
+				t.Errorf("WellFormed() = %v, want what EndsAlone builds well formed", err)
+			}
 		})
 	}
 }

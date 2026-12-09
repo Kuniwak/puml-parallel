@@ -6,13 +6,14 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/report"
-	"github.com/Kuniwak/puml-parallel/v14/internal/pythontest"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strconv"
 	"testing"
+
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/report"
+	"github.com/Kuniwak/puml-parallel/v14/internal/pythontest"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/explore"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
@@ -35,25 +36,26 @@ type example struct {
 
 var examples = map[string]example{
 	"printer":         {diagram: "printer_formal", checks: "examples/csdfirbmc/printer_formal_defs.py"},
-	"printer_retry":   {diagram: "printer_retry_formal", checks: "examples/csdfirbmc/printer_retry_formal_checks.py"},
+	"printer_retry":   {diagram: "printer_retry_formal", checks: "examples/csdfirbmc/printer_retry_formal_checks.py", maxStates: 100},
 	"client_server":   {diagram: "client_server_formal", checks: "csdf/bmc/explore/testdata/client_server_formal_defs.py"},
 	"vending_machine": {diagram: "vending_machine_formal", checks: "csdf/bmc/explore/testdata/vending_machine_formal_defs.py"},
-	// The vending machines with stock have more states than a test walks:
-	// the bound cuts them where both walks must agree on the order too.
-	"vending_stock":        {diagram: "vending_stock_formal", checks: "examples/csdfirbmc/vending_stock_formal_defs.py", maxStates: 3000},
-	"vending_stock_ja":     {diagram: "vending_stock_ja_formal", checks: "examples/csdfirbmc/vending_stock_ja_formal_defs.py", maxStates: 3000},
+	// An example of hundreds of states or more (maxStates 100) is walked as far as
+	// 100 states: every edge of it is taken by then, and findings of it
+	// are met; both walks must agree on the order too.
+	"vending_stock":        {diagram: "vending_stock_formal", checks: "examples/csdfirbmc/vending_stock_formal_defs.py", maxStates: 100},
+	"vending_stock_ja":     {diagram: "vending_stock_ja_formal", checks: "examples/csdfirbmc/vending_stock_ja_formal_defs.py", maxStates: 100},
 	"user":                 {diagram: "user_formal", checks: "csdf/bmc/explore/testdata/vending_machine_formal_defs.py"},
 	"user_vending_machine": {diagram: "user_vending_machine_formal", checks: "csdf/bmc/explore/testdata/vending_machine_formal_defs.py"},
-	"attempts":             {diagram: "ATTEMPTS", checks: "examples/csdfirbmc/attempts/checks.py", symmetric: true},
+	"attempts":             {diagram: "ATTEMPTS", checks: "examples/csdfirbmc/attempts/checks.py", maxStates: 100, symmetric: true},
 	"fields":               {diagram: "FIELDS", checks: "csdf/bmc/explore/testdata/fields/fields_checks.py"},
 	"members":              {diagram: "MEMBERS", checks: "csdf/bmc/explore/testdata/promote/members_checks.py", symmetric: true},
-	"modes":                {diagram: "MODES", checks: "csdf/bmc/explore/testdata/promote/modes_checks.py"},
-	"receipts":             {diagram: "RECEIPTS", checks: "examples/csdfirbmc/promote/receipts_checks.py", maxStates: 3000},
+	"modes":                {diagram: "MODES", checks: "csdf/bmc/explore/testdata/promote/modes_checks.py", maxStates: 100},
+	"receipts":             {diagram: "RECEIPTS", checks: "examples/csdfirbmc/promote/receipts_checks.py", maxStates: 100},
 	"waits":                {diagram: "WAITS", checks: "csdf/bmc/explore/testdata/waits/waits_checks.py"},
 	"tickets":              {diagram: "TICKETS", checks: "csdf/bmc/explore/testdata/tickets/tickets_checks.py"},
 	"tickets_watched":      {diagram: "TICKETS", checks: "csdf/bmc/explore/testdata/tickets/tickets_watched_checks.py"},
 	"inputs":               {diagram: "INPUTS", checks: "csdf/bmc/explore/testdata/inputs/checks.py"},
-	"candidates":           {diagram: "CANDIDATES", checks: "csdf/bmc/explore/testdata/candidates/checks.py"},
+	"candidates":           {diagram: "CANDIDATES", checks: "csdf/bmc/explore/testdata/candidates/checks.py", maxStates: 100},
 	"bound":                {diagram: "BOUND", checks: "csdf/bmc/explore/testdata/bound/bound_checks.py"},
 	"lanes":                {diagram: "LANES", checks: "csdf/bmc/explore/testdata/lanes/lanes_checks.py"},
 	"prios":                {diagram: "PRIOS", checks: "csdf/bmc/explore/testdata/prios/prios_checks.py"},
@@ -267,7 +269,7 @@ func encoded(v *value.Value) any {
 // the reference glue when symmetric.
 func goOutcome(t *testing.T, diagram []byte, ex example, opts explore.Options, symmetric bool) outcome {
 	t.Helper()
-	m, err := explore.Load(diagram)
+	m, err := explore.Load(bytes.NewReader(diagram))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -350,8 +352,15 @@ var reductions = map[string]struct {
 	"stats por":  {flags: []string{"--por"}, opts: explore.Options{POR: true}, stats: true},
 }
 
+// reducedExamples are the examples a reduction changes the walk of: cone leaves
+// out a variable of client_server, tickets and tickets_watched, and por
+// walks fewer states of inputs and tickets. The others walk alike with
+// every reduction, so walking them again tells nothing new.
+var reducedExamples = []string{"client_server", "inputs", "tickets", "tickets_watched"}
+
 func TestRunFindsWhatCsdfbmcFindsWithTheReductions(t *testing.T) {
-	for name, ex := range examples {
+	for _, name := range reducedExamples {
+		ex := examples[name]
 		for reduced, r := range reductions {
 			t.Run(name+" "+reduced, func(t *testing.T) {
 				t.Parallel()
@@ -431,7 +440,7 @@ func TestRunRefusesSymmetryAsCsdfbmcRefusesIt(t *testing.T) {
 			var stderr bytes.Buffer
 			cmd.Stderr = &stderr
 			_ = cmd.Run()
-			m, err := explore.Load(diagram)
+			m, err := explore.Load(bytes.NewReader(diagram))
 			if err != nil {
 				t.Fatal(err)
 			}

@@ -1,6 +1,7 @@
 package conformance
 
 import (
+	"bytes"
 	"encoding/json"
 	"os"
 	"path/filepath"
@@ -56,7 +57,7 @@ func readsOf(t *testing.T, c testCase) glue.Checks {
 	if err != nil {
 		t.Fatal(err)
 	}
-	module, err := checks.ModuleOf(c.checks, fs)
+	module, err := checks.ModuleOf(bytes.NewReader(c.checks), fs)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -71,8 +72,9 @@ func TestTheConedDiagramReportsWhatCsdfirbmcGoConeReports(t *testing.T) {
 	goCmd := goCommand(t)
 	for _, c := range cases(t) {
 		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
 			// Setup
-			coned, err := explore.Coned(c.diagram, readsOf(t, c))
+			coned, err := explore.Coned(bytes.NewReader(c.diagram), readsOf(t, c))
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -81,10 +83,10 @@ func TestTheConedDiagramReportsWhatCsdfirbmcGoConeReports(t *testing.T) {
 				t.Fatal(err)
 			}
 			original := filepath.Join(c.dir, "diagram.json")
-			want, leftOut, _ := withoutValues(t, ran(t, ".", nativeBuilt(t, goCmd, c, c.diagram, original), append([]string{original, "--json", "--cone"}, c.args...)...))
+			want, leftOut, _ := withoutValues(t, ran(t, ".", nativeBuilt(t, goCmd, c, c.diagram), append([]string{original, "--json", "--cone"}, c.args...)...))
 
 			// Execute
-			got, _, removed := withoutValues(t, ran(t, ".", nativeBuilt(t, goCmd, c, coned, conedFile), append([]string{conedFile, "--json"}, c.args...)...))
+			got, _, removed := withoutValues(t, ran(t, ".", nativeBuilt(t, goCmd, c, coned), append([]string{conedFile, "--json"}, c.args...)...))
 
 			// Verify
 			if diff := cmp.Diff(want, got); diff != "" {

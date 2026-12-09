@@ -231,7 +231,7 @@ c -[#red]-> a
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			d, err := Parse("", []byte(tt.src), MapIncluder(tt.includes))
+			d, err := Parse("", strings.NewReader(tt.src), MapIncluder(tt.includes))
 
 			// Assert
 			if err != nil {
@@ -249,7 +249,7 @@ func TestParseKeepsAnEscapedBackslashFromCreole(t *testing.T) {
 	src := "@startuml\nstate \"a\\\\nb\" as a\n[*] --> a\nnote \"x\\\\ly\" as n\n' CSDF-POST-MODE predicate\n@enduml\n"
 
 	// Execute
-	d, err := Parse("", []byte(src), NoIncluder)
+	d, err := Parse("", strings.NewReader(src), NoIncluder)
 
 	// Assert
 	if err != nil {
@@ -317,7 +317,7 @@ func TestParseRefuses(t *testing.T) {
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			_, err := Parse("", []byte(tt.src), NoIncluder)
+			_, err := Parse("", strings.NewReader(tt.src), NoIncluder)
 
 			// Assert
 			if err == nil {
@@ -335,7 +335,7 @@ func TestParseWarnsOfWhatItDoesNotDraw(t *testing.T) {
 	src := "@startuml\nskinparam backgroundColor #EEEBDC\nskinparam state {\n  BackgroundColor red\n}\nhide empty description\n[*] --> a\n' CSDF-POST-MODE predicate\n@enduml\n"
 
 	// Execute
-	d, err := Parse("", []byte(src), NoIncluder)
+	d, err := Parse("", strings.NewReader(src), NoIncluder)
 
 	// Assert
 	if err != nil {

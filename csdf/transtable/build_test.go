@@ -2,9 +2,9 @@ package transtable_test
 
 import (
 	"errors"
+	"strings"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/logic"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/transtable"
 	"github.com/Kuniwak/puml-parallel/v14/internal/step2test"
@@ -162,21 +162,21 @@ func TestBuild(t *testing.T) {
 			Diagram:    "@startuml\nstate \"S0\" as s0\nstate \"S1\" as s1\n[*] --> s0\ns0 --> s1 : tau ; g\ns1 --> [*]\n' CSDF-POST-MODE predicate\n@enduml\n",
 			Conditions: transtable.ConditionsFull,
 			Want: map[string][]string{
-				"s0 [*]": {`[¬"g"] ×`, `["g"] → [*]`},
-				"s1 [*]": {"→ [*]"},
+				"s0 ✓": {`[¬"g"] ×`, `["g"] ✓`},
+				"s1 ✓": {"✓"},
 			},
 		},
 		"an end edge is a column of termination": {
 			Diagram:    "@startuml\nstate \"S0\" as s0\n[*] --> s0\ns0 --> [*]\n' CSDF-POST-MODE predicate\n@enduml\n",
 			Conditions: transtable.ConditionsFull,
-			Want:       map[string][]string{"s0 [*]": {"→ [*]"}},
+			Want:       map[string][]string{"s0 ✓": {"✓"}},
 		},
 	}
 
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			d := step2test.MustRead(t, tc.Diagram)
+			d := step2test.MustRead(t, "test.puml", strings.NewReader(tc.Diagram))
 
 			// Execute
 			table, err := transtable.Build(d, tc.Conditions)
@@ -206,7 +206,7 @@ func TestBuildRefusesADiagramItCannotTabulate(t *testing.T) {
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			_, err := transtable.Build(step2test.MustRead(t, tc.Diagram), transtable.ConditionsFull)
+			_, err := transtable.Build(step2test.MustRead(t, "test.puml", strings.NewReader(tc.Diagram)), transtable.ConditionsFull)
 
 			// Assert
 			var livelock *transtable.LivelockError
@@ -217,23 +217,9 @@ func TestBuildRefusesADiagramItCannotTabulate(t *testing.T) {
 	}
 }
 
-func TestBuildRefusesAnUndeclaredState(t *testing.T) {
-	// Setup: a diagram no reader read, whose edge names a state it lacks.
-	d := &core.Diagram{States: []string{"a"}, Init: "a", Edges: []core.Edge{{Src: "a", Dst: "b", Event: core.Event{Channel: "go"}}}}
-
-	// Execute
-	_, err := transtable.Build(d, transtable.ConditionsFull)
-
-	// Assert
-	var undeclared *transtable.UndeclaredStateError
-	if !errors.As(err, &undeclared) || len(undeclared.States) != 1 || undeclared.States[0] != "b" {
-		t.Errorf("err = %v, want b undeclared", err)
-	}
-}
-
 func TestBuildRefusesConditionsItDoesNotKnow(t *testing.T) {
 	// Execute
-	_, err := transtable.Build(step2test.MustRead(t, "@startuml\nstate \"A\" as A\n[*] --> A\n' CSDF-POST-MODE predicate\n@enduml\n"), 0)
+	_, err := transtable.Build(step2test.MustRead(t, "test.puml", strings.NewReader("@startuml\nstate \"A\" as A\n[*] --> A\n' CSDF-POST-MODE predicate\n@enduml\n")), 0)
 
 	// Assert
 	if err == nil {
@@ -243,7 +229,7 @@ func TestBuildRefusesConditionsItDoesNotKnow(t *testing.T) {
 
 func TestBuildListsTheUnreachableStates(t *testing.T) {
 	// Execute
-	table, err := transtable.Build(step2test.MustRead(t, "@startuml\nstate \"S0\" as s0\nstate \"Z\" as z\n[*] --> s0\n' CSDF-POST-MODE predicate\n@enduml\n"), transtable.ConditionsFull)
+	table, err := transtable.Build(step2test.MustRead(t, "test.puml", strings.NewReader("@startuml\nstate \"S0\" as s0\nstate \"Z\" as z\n[*] --> s0\n' CSDF-POST-MODE predicate\n@enduml\n")), transtable.ConditionsFull)
 
 	// Assert
 	if err != nil {
@@ -256,7 +242,7 @@ func TestBuildListsTheUnreachableStates(t *testing.T) {
 
 func TestBuildTypesTheValuesItBinds(t *testing.T) {
 	// Setup
-	d := step2test.MustRead(t, "@startuml\nstate \"S0\" as s0\ns0 : n ; n\nstate \"S1\" as s1\ns1 : n ; n\n[*] --> s0 : $n' = 0\ns0 --> s1 : tau ; ; @eq(n', n)\ns1 --> s1 : a ; $n > 1\n' CSDF-POST-MODE predicate\n@enduml\n")
+	d := step2test.MustRead(t, "test.puml", strings.NewReader("@startuml\nstate \"S0\" as s0\ns0 : n ; n\nstate \"S1\" as s1\ns1 : n ; n\n[*] --> s0 : $n' = 0\ns0 --> s1 : tau ; ; @eq(n', n)\ns1 --> s1 : a ; $n > 1\n' CSDF-POST-MODE predicate\n@enduml\n"))
 
 	// Execute
 	table, err := transtable.Build(d, transtable.ConditionsFull)

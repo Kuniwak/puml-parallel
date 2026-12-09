@@ -2,6 +2,7 @@ package core
 
 import (
 	"encoding/json"
+	"strings"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
@@ -33,6 +34,69 @@ func TestRemovedAreTheVariablesEachPassSaysItRemoved(t *testing.T) {
 			}
 			if diff := cmp.Diff(tc.want, got); diff != "" {
 				t.Errorf("Removed (-want +got):\n%s", diff)
+			}
+		})
+	}
+}
+
+func TestIndependentIsTheIndependenceAPassAnnotates(t *testing.T) {
+	tests := map[string]struct {
+		annotations map[string]json.RawMessage
+		want        Independence
+		wantErr     bool
+	}{
+		"none": {},
+		"a pass's": {annotations: map[string]json.RawMessage{"csdfirpor": json.RawMessage(`{"independent":{"open":{"tickets":{"0":"id","3":"id"}}}}`)},
+			want: Independence{"open": {"tickets": {0: "id", 3: "id"}}}},
+		"a pass finding none": {annotations: map[string]json.RawMessage{"csdfirpor": json.RawMessage(`{"independent":{}}`)},
+			want: Independence{}},
+		"a pass saying another thing": {annotations: map[string]json.RawMessage{"csdfircone": json.RawMessage(`{"removed":[]}`)}},
+		"an edge not an index":        {annotations: map[string]json.RawMessage{"p": json.RawMessage(`{"independent":{"s":{"m":{"x":"id"}}}}`)}, wantErr: true},
+		"two passes saying it": {annotations: map[string]json.RawMessage{"p": json.RawMessage(`{"independent":{}}`), "q": json.RawMessage(`{"independent":{}}`)},
+			wantErr: true},
+	}
+	for name, tc := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			d := &Diagram{Annotations: tc.annotations}
+
+			// Execute
+			got, err := d.Independent()
+
+			// Verify
+			if (err != nil) != tc.wantErr {
+				t.Fatalf("err = %v", err)
+			}
+			if diff := cmp.Diff(tc.want, got); diff != "" {
+				t.Errorf("Independent (-want +got):\n%s", diff)
+			}
+		})
+	}
+}
+
+func TestAnnotateWritesThePassesAnnotationKeepingTheRestAsRead(t *testing.T) {
+	tests := map[string]struct {
+		raw, want string
+		wantErr   bool
+	}{
+		"none before":           {raw: `{"x":1}`, want: `{"annotations":{"p":{"n":1}},"x":1}`},
+		"another kept":          {raw: `{"annotations":{"q":{}}}`, want: `{"annotations":{"p":{"n":1},"q":{}}}`},
+		"its own replaced":      {raw: `{"annotations":{"p":{"n":0}}}`, want: `{"annotations":{"p":{"n":1}}}`},
+		"a number kept as read": {raw: `{"n":12345678901234567890}`, want: `{"annotations":{"p":{"n":1}},"n":12345678901234567890}`},
+		"annotations no object": {raw: `{"annotations":[]}`, wantErr: true},
+		"no object":             {raw: `[]`, wantErr: true},
+	}
+	for name, tc := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			got, err := Annotate(strings.NewReader(tc.raw), "p", map[string]int{"n": 1})
+
+			// Verify
+			if (err != nil) != tc.wantErr {
+				t.Fatalf("err = %v", err)
+			}
+			if diff := cmp.Diff(tc.want, string(got)); diff != "" {
+				t.Errorf("(-want +got):\n%s", diff)
 			}
 		})
 	}

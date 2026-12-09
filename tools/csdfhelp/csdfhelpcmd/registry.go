@@ -2,6 +2,7 @@ package csdfhelpcmd
 
 import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/nlglue"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/provermarkers"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/gluelaunch"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfcompplantuml/csdfcompplantumlcmd"
@@ -17,6 +18,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfircone/csdfirconecmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfircover/csdfircovercmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfiremit/csdfiremitcmd"
+	"github.com/Kuniwak/puml-parallel/v14/tools/csdfirpor/csdfirporcmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdflint/csdflintcmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdflivelockfree/csdflivelockfreecmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfparallel/csdfparallelcmd"
@@ -42,6 +44,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/tools/leangluecmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/nlgluecmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/obligationirc/obligationirccmd"
+	"github.com/Kuniwak/puml-parallel/v14/tools/provergluecmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/pumllayout/pumllayoutcmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/pumllayoutsvg/pumllayoutsvgcmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/pumllayoutsync/pumllayoutsynccmd"
@@ -181,6 +184,11 @@ func Registry() []toolsdoc.Entry {
 			Run:     tools.NewCommandFunc(csdfirconecmd.NewParseOptionsFunc(), csdfirconecmd.NewMainFunc()),
 		},
 		{
+			Name:    csdfirporcmd.Name,
+			Summary: csdfirporcmd.Summary,
+			Run:     tools.NewCommandFunc(csdfirporcmd.NewParseOptionsFunc(), csdfirporcmd.NewMainFunc()),
+		},
+		{
 			Name:    "csdfircover",
 			Summary: "Prints the coverage items of a CSDF-IR diagram, and the ones each trace covers, as CSDF-COVER for csdfcoverselect.",
 			Run:     tools.NewSubcommandFunc("csdfircover", csdfircovercmd.Description, csdfircovercmd.Subcommands()),
@@ -223,6 +231,13 @@ func Registry() []toolsdoc.Entry {
 		Summary: leangluecmd.Summary,
 		Run:     leangluecmd.NewCommandFunc(),
 	})
+	for _, prover := range provermarkers.Provers {
+		entries = append(entries, toolsdoc.Entry{
+			Name:    provergluecmd.Name(prover),
+			Summary: provergluecmd.Summary(prover),
+			Run:     provergluecmd.NewCommandFunc(prover),
+		})
+	}
 	for _, language := range nlglue.Languages() {
 		entries = append(entries, toolsdoc.Entry{
 			Name:    nlgluecmd.Name(language),

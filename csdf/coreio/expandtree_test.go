@@ -34,7 +34,7 @@ func TestExpandTree(t *testing.T) {
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			parsed, err := csdf.ParseStep2("", c.source)
+			parsed, err := csdf.ParseStep2("", strings.NewReader(c.source))
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -47,7 +47,7 @@ func TestExpandTree(t *testing.T) {
 			}
 
 			// Execute
-			d, _, err := coreio.ExpandTree(tree, coreio.NoLift, nil)
+			d, _, err := coreio.ExpandTree("test.puml", tree, coreio.NoLift, nil)
 
 			// Assert
 			if c.wantErr != "" {

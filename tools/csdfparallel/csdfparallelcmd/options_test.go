@@ -46,7 +46,7 @@ func TestNewParseOptionsFuncOK(t *testing.T) {
 			spy := cli.SpyProcInout()
 
 			// Act
-			opts, err := parseOptions(testCase.Args, spy.New())
+			opts, err := parseOptions(testCase.Args, spy.New(t.Context()))
 			if err != nil {
 				t.Log(spy.Stderr.String())
 				t.Errorf("want nil, got %#v", err)
@@ -78,7 +78,7 @@ func TestNewParseOptionsFuncNG(t *testing.T) {
 			spy := cli.SpyProcInout()
 
 			// Act
-			opts, err := parseOptions(testCase.Args, spy.New())
+			opts, err := parseOptions(testCase.Args, spy.New(t.Context()))
 
 			// Assert
 			if err == nil {
@@ -90,7 +90,7 @@ func TestNewParseOptionsFuncNG(t *testing.T) {
 }
 
 func TestNewParseOptionsFuncRefusesAnEventForAChannel(t *testing.T) {
-	_, err := NewParseOptionsFunc()([]string{"-sync", "insert?coin", "a.puml", "b.puml"}, cli.SpyProcInout().New())
+	_, err := NewParseOptionsFunc()([]string{"-sync", "insert?coin", "a.puml", "b.puml"}, cli.SpyProcInout().New(t.Context()))
 	if err == nil {
 		t.Error("want -sync insert?coin refused, since composition synchronises on channels")
 	}

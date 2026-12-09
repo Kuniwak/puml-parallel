@@ -1,7 +1,9 @@
 package csdfswitchcmd
 
 import (
+	"bytes"
 	"fmt"
+	"strings"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/csdf"
@@ -19,11 +21,11 @@ func NewMainFunc() cli.MainFunc[*Options] {
 			return nil
 		}
 
-		source, err := pngsrc.Extract(opts.Bytes)
+		source, err := pngsrc.Extract(bytes.NewReader(opts.Bytes))
 		if err != nil {
 			return fmt.Errorf("csdfswitchcmd.NewMainFunc: reading PlantUML source: %w", err)
 		}
-		out, err := csdf.Switch(opts.Path, source, opts.Representation)
+		out, err := csdf.Switch(opts.Path, strings.NewReader(source), opts.Representation)
 		if err != nil {
 			return fmt.Errorf("csdfswitchcmd.NewMainFunc: %w", err)
 		}

@@ -1,0 +1,13 @@
+@startuml OVERLAP
+' CSDF-LANGUAGE go 2
+' A post whose atom gives a value after the step another conjunct gave
+' before it: n' of Eq, then n' and k' of In, joined on n', so that k' is
+' the atom's, which no value of Count is.
+state "counting" as counting
+counting : n ; Count
+counting : k ; Count
+
+[*] --> counting : csdfbuiltin.Eq($n', csdfbuiltin.Int(0)) ∧ csdfbuiltin.Eq($k', csdfbuiltin.Int(0))
+' CSDF-LINT-DISABLE self-transition-repeatable A counter counts until it is done.
+counting --> counting : inc ; Lt($n, Int(2)) ; Eq($n', Add($n, Int(1))) ∧ In(Tup($n', $k'), Pairs($n))
+@enduml

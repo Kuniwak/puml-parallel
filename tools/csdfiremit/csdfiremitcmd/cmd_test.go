@@ -26,12 +26,6 @@ const (
 // emit.
 func glueOf(language string) string { return language + "=sh testdata/emitglue.sh " + language }
 
-func run(args ...string) (int, *cli.ProcInoutSpy) {
-	spy := cli.SpyProcInout()
-	status := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())(args, spy.New())
-	return status, spy
-}
-
 func TestMainWritesTheFilesTheGlueOfTheDiagramsLanguageEmits(t *testing.T) {
 	tests := map[string]struct{ diagram string }{
 		"a diagram recording the glue's language": {diagram: diagram},
@@ -43,7 +37,7 @@ func TestMainWritesTheFilesTheGlueOfTheDiagramsLanguageEmits(t *testing.T) {
 			out := filepath.Join(t.TempDir(), "model")
 
 			// Execute
-			status, spy := run("-evaluator", glueOf("go"), "-o", out, tc.diagram, checksData)
+			status, spy := cli.RunSpied(t.Context(), command(), nil, "", "-evaluator", glueOf("go"), "-o", out, tc.diagram, checksData)
 
 			// Verify
 			if status != 0 {
@@ -61,7 +55,7 @@ func TestMainWritesTheFilesTheGlueOfTheDiagramsLanguageEmits(t *testing.T) {
 
 func TestMainWritesAModelOfCsdfglueGoThatGoBuildsAndThatReportsAsExpected(t *testing.T) {
 	// Setup
-	glue := gluetest.BuiltGoGlue(t)
+	glue := gluetest.Built(t, "csdfglue-go")
 	want, err := os.ReadFile(report)
 	if err != nil {
 		t.Fatal(err)
@@ -69,7 +63,7 @@ func TestMainWritesAModelOfCsdfglueGoThatGoBuildsAndThatReportsAsExpected(t *tes
 	out := filepath.Join(t.TempDir(), "model")
 
 	// Execute
-	status, spy := run("-evaluator", "go="+glue, "-o", out, diagram, checksData)
+	status, spy := cli.RunSpied(t.Context(), command(), nil, "", "-evaluator", "go="+glue, "-o", out, diagram, checksData)
 
 	// Verify
 	if status != 0 {
@@ -112,7 +106,7 @@ func TestMainRefusesWhatItCannotEmit(t *testing.T) {
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			status, spy := run(tc.args...)
+			status, spy := cli.RunSpied(t.Context(), command(), nil, "", tc.args...)
 
 			// Verify
 			if status != tc.status || !strings.Contains(spy.Stderr.String(), tc.want) {
@@ -130,7 +124,7 @@ func TestMainNamesTheFileOfTheConventionToTheGlueAsDEFS(t *testing.T) {
 	gluetest.InWorkDir(t, "csdf-defs.go")
 
 	// Execute
-	status, spy := run("-evaluator", "go="+path, "-o", filepath.Join(t.TempDir(), "model"), diagramPath, checksPath)
+	status, spy := cli.RunSpied(t.Context(), command(), nil, "", "-evaluator", "go="+path, "-o", filepath.Join(t.TempDir(), "model"), diagramPath, checksPath)
 
 	// Assert
 	args, started := gluetest.Started(bin, "csdfglue-go")
@@ -141,3 +135,6 @@ func TestMainNamesTheFileOfTheConventionToTheGlueAsDEFS(t *testing.T) {
 
 	// Teardown: t.TempDir and t.Chdir undo what Setup made.
 }
+
+// command is the command under test.
+func command() cli.CommandFunc { return tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc()) }

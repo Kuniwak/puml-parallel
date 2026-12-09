@@ -10,10 +10,10 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/proto"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/gomarkers"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/gomarkers"
 	"github.com/Kuniwak/puml-parallel/v14/internal/step2test"
 	"github.com/google/go-cmp/cmp"
 )
@@ -214,7 +214,7 @@ func TestHandleSelectShowsTheClausesCanonically(t *testing.T) {
 
 	// Assert
 	want := []proto.Transition{{Index: 0, Event: "insert?coin", Channel: "insert", Fields: []proto.EventField{{Dir: "?", Name: "coin"}}, Dst: "s1", DstName: "Done",
-		Guard: "@ne(count, 9) ∧ $count >= 0", GuardLines: []string{"@ne(count, 9)", "$count >= 0"}, Post: "$result' is done", PostFrame: animation.Frame{RestLines: []string{"$result' is done"}}, Line: 8}}
+		Guard: "@ne(count, 9) ∧ $count >= 0", GuardLines: []string{"@ne(count, 9)", "$count >= 0"}, Post: "$result' is done", PostFrame: animation.Frame{RestLines: []string{"$result' is done"}}, Drawn: []core.PositionDoc{{File: "diagram.puml", Line: 8}}}}
 	if diff := cmp.Diff(want, decodeView(t, resp).Transitions); diff != "" {
 		t.Errorf("transitions mismatch (-want +got):\n%s", diff)
 	}
@@ -540,7 +540,7 @@ func TestHandleUnknownCommand(t *testing.T) {
 
 func TestHandleReplayWalksAFreshSessionToTheFinding(t *testing.T) {
 	service, id := newSession(t)
-	replay := animation.Replay{Initial: []byte(`[0]`), Steps: []animation.ReplayStep{{Event: "insert?coin", Src: "s0", Dst: "s1", Line: 8, Values: []byte(`["ok"]`)}}}
+	replay := animation.Replay{Initial: []byte(`[0]`), Steps: []animation.ReplayStep{{Event: "insert?coin", Src: "s0", Dst: "s1", Drawn: []core.PositionDoc{{File: "diagram.puml", Line: 8}}, Values: []byte(`["ok"]`)}}}
 	resp := service.Handle(proto.Request{Command: proto.CommandReplay, Session: id, Replay: &replay})
 	if !resp.OK {
 		t.Fatalf("replay failed: %s", resp.Error)
@@ -899,7 +899,7 @@ func TestSessionNewReadsTheContentWithTheClausesLiftedInPlaceOfItsOwnLift(t *tes
 	// apart; the service's own lift would fail.
 	source := "@startuml\nstate \"A\" as a\na : n ; n\n[*] --> a : $n' == 0\na --> a : tick\n' CSDF-POST-MODE predicate\n@enduml\n"
 	recording, recorded := proto.RecordingLift(coreio.NoLift)
-	if _, _, err := step2test.ReadExpandedBytes([]byte(source), nil, recording); err != nil {
+	if _, _, err := step2test.ReadExpandedBytes("test.puml", strings.NewReader(source), nil, recording); err != nil {
 		t.Fatal(err)
 	}
 	lifted, err := recorded()
@@ -922,7 +922,7 @@ func TestSessionNewReadsTheContentWithTheClausesLiftedInPlaceOfItsOwnLift(t *tes
 func TestSessionNewShowsTheClausesWithTheClausesSpelledInPlaceOfItsOwnSpell(t *testing.T) {
 	// Setup: the clauses spelled are recorded by a spell that marks them;
 	// the service's own spell would fail.
-	d, _, err := animation.ReadDiagram([]byte(twoStateDiagram), coreio.SourcesIncluder(nil), testLift)
+	d, _, err := animation.ReadDiagram("test.puml", strings.NewReader(twoStateDiagram), coreio.SourcesIncluder(nil), testLift)
 	if err != nil {
 		t.Fatal(err)
 	}

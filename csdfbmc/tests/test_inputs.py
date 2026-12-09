@@ -16,7 +16,7 @@ CHECKS = 'TYPES = {"N": [0, 1, 2, 3], "Job": list(range(1000)), "Prio": [0, 1]}\
 
 def counter(*guard, event="start?job"):
     return diagram({"a": ["n"]}, "a", init_post=[atom("$n' == 0")], edges=[
-        edge("a", "a", event, guard=[atom("$job == $n + 1 and $job <= 3"), *guard], post=[atom("$n' == $job")], line=7),
+        edge("a", "a", event, guard=[atom("$job == $n + 1 and $job <= 3"), *guard], post=[atom("$n' == $job")], drawn=[("d.puml", 7)]),
     ], types={"n": "N"}, channels={"start": ["Job", "Prio"][:event.count("?") + event.count("!")]})
 
 
@@ -113,7 +113,7 @@ class InputFunctionTest(unittest.TestCase):
         job = {"kind": "bound", "index": 0}
         hidden = inputs("Jobs", ["n"], [job])
         d = diagram({"a": ["n"]}, "a", init_post=[atom("$n' == 0")], edges=[
-            edge("a", "a", "tau", guard=[exists("Job", hidden)], post=[exists("Job", hidden, eq("n'", job))], line=7),
+            edge("a", "a", "tau", guard=[exists("Job", hidden)], post=[exists("Job", hidden, eq("n'", job))], drawn=[("d.puml", 7)]),
         ], types={"n": "N"}, channels={})
 
         # Execute
@@ -164,7 +164,7 @@ class InputFunctionTest(unittest.TestCase):
 
         # Assert
         self.assertEqual(1, code, err)
-        self.assertIn("stuck: a --> a : start?job (line 7): no value of ?job to try\n", out)
+        self.assertIn("stuck: a --> a : start?job (d.puml:L7): no value of ?job to try\n", out)
 
     def test_what_an_input_function_raises_starts_with_the_edge_it_answered_for(self):
         # Execute
@@ -172,16 +172,16 @@ class InputFunctionTest(unittest.TestCase):
 
         # Assert
         self.assertEqual(2, code, err)
-        self.assertTrue(err.startswith("csdfirbmc: a --> a : start?job (line 7): the python glue answered inputs of the function Jobs: "), err)
+        self.assertTrue(err.startswith("csdfirbmc: a --> a : start?job (d.puml:L7): the python glue answered inputs of the function Jobs: "), err)
 
     def test_a_breach_or_a_field_it_may_not_give_stops_with_exit_2_naming_what(self):
         # A field the edge sends: a composition made it another side's value.
         tests = {
             "a value outside its field's type": (counter(inputs("Jobs", ["n"], ["job"])), "def Jobs(n):\n    return [(1000,)]\n",
-                                                 "a --> a : start?job (line 7): the input function Jobs returned the value 1000 of the field job, "
+                                                 "a --> a : start?job (d.puml:L7): the input function Jobs returned the value 1000 of the field job, "
                                                  "which is no value of its type Job; an input function returns values of its fields' types"),
             "a field the edge sends": (counter(inputs("Jobs", ["n"], ["job"]), event="start!job"), NEXT_JOB,
-                                       "a --> a : start!job (line 7): the input function Jobs gives the field job of the channel start, "
+                                       "a --> a : start!job (d.puml:L7): the input function Jobs gives the field job of the channel start, "
                                        "which another process sends"),
         }
         for name, (d, defs, said) in tests.items():

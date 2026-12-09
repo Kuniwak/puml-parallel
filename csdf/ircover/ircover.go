@@ -8,7 +8,6 @@ import (
 	"slices"
 
 	"github.com/Kuniwak/puml-parallel/v14/cover"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/guardtree"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/tracechk"
@@ -31,77 +30,52 @@ const CriterionGuard = "guard"
 const CriterionStartEnd = "start-end"
 
 // edgeKey names the edge e, the i-th of its diagram, as the tools name an
-// edge: "src --> dst : label (L<n>)", n the line a reader read it at. An
-// edge no reader read, as a composition may make, records no line and is
-// named by its index instead, "src --> dst : label (#<i>)", so that edges
-// alike stay apart.
+// edge: "src --> dst : label (<file>:L<n>, …)", the positions it was drawn
+// at (core.DrawnNote). An edge drawn nowhere is named by its index instead,
+// "src --> dst : label (#<i>)", so that edges alike stay apart.
 func edgeKey(e core.Edge, i int) cover.Key {
-	return cover.Key{Criterion: CriterionEdge, Item: fmt.Sprintf("%s --> %s : %s%s", e.Src, e.Dst, e.Event.Label(), where(e.Line, i))}
+	return cover.Key{Criterion: CriterionEdge, Item: fmt.Sprintf("%s --> %s : %s%s", e.Src, e.Dst, e.Event.Label(), where(e.Drawn, i))}
 }
 
 // startKey is the item of the start edge of d, named "[*] --> init" (core.Pseudo) and
-// its line as edgeKey names an edge; a diagram has one start edge.
+// where it was drawn as edgeKey names an edge; a diagram has one start edge.
 func startKey(d *core.Diagram) cover.Key {
-	item := core.Pseudo + " --> " + d.Init + line(d.InitLine)
+	item := core.Pseudo + " --> " + d.Init + core.DrawnNote(d.InitDrawn)
 	return cover.Key{Criterion: CriterionStartEnd, Item: item}
 }
 
 // endKey is the item of the end edge e, the i-th of its diagram, named as
-// edgeKey names an edge: "src --> [*] (L<n>)", or "src --> [*] (#<i>)" for
-// an end edge no reader read.
+// edgeKey names an edge: "src --> [*] (<file>:L<n>, …)", or "src --> [*]
+// (#<i>)" for an end edge drawn nowhere.
 func endKey(e core.End, i int) cover.Key {
-	return cover.Key{Criterion: CriterionStartEnd, Item: e.Src + " --> " + core.Pseudo + where(e.Line, i)}
+	return cover.Key{Criterion: CriterionStartEnd, Item: e.Src + " --> " + core.Pseudo + where(e.Drawn, i)}
 }
 
-// where is " (L<n>)", n the line a reader read an edge at, or " (#<i>)",
-// i its index, for one no reader read, so that edges alike stay apart.
-func where(n, i int) string {
-	if n == 0 {
+// where is core.DrawnNote of drawn, the positions an edge was drawn at, or
+// " (#<i>)", i its index, for one drawn nowhere, so that edges alike stay
+// apart.
+func where(drawn []core.Position, i int) string {
+	if len(drawn) == 0 {
 		return fmt.Sprintf(" (#%d)", i)
 	}
-	return line(n)
-}
-
-// line is " (L<n>)", where a reader read an edge, or nothing for one no
-// reader read.
-func line(n int) string {
-	if n == 0 {
-		return ""
-	}
-	return fmt.Sprintf(" (L%d)", n)
+	return core.DrawnNote(drawn)
 }
 
 // Items are the coverage items of a diagram, named once.
 type Items struct {
 	d        *core.Diagram
 	universe []cover.Key
-	// edges are the keys of the edges of d, in its order: the key of the
-	// first edge identical to it (sameEdge).
-	edges []cover.Key
-	// same are the names of each group of identical edges, of more than one.
-	same [][]string
 }
 
-// New names the coverage items of d, of no guard criterion.
+// New names the coverage items of d, of no guard criterion. d is well
+// formed (core.Diagram.WellFormed), so no two of its edges are alike and
+// each is an item of its own.
 func New(d *core.Diagram) *Items {
 	edges := make([]cover.Key, 0, len(d.Edges))
-	var same [][]string
-	group := map[int]int{} // the index of a group's first edge -> its index in same
 	for i, e := range d.Edges {
-		first := slices.IndexFunc(d.Edges[:i+1], func(o core.Edge) bool { return sameEdge(o, e) })
-		edges = append(edges, edgeKey(d.Edges[first], first))
-		if first == i {
-			continue
-		}
-		g, ok := group[first]
-		if !ok {
-			g = len(same)
-			group[first] = g
-			same = append(same, []string{edges[first].Item})
-		}
-		same[g] = append(same[g], edgeKey(e, i).Item)
+		edges = append(edges, edgeKey(e, i))
 	}
-	return &Items{d: d, universe: universeOf(d, uniqueKeys(edges)), edges: edges, same: same}
+	return &Items{d: d, universe: universeOf(d, edges)}
 }
 
 // NewWithGuards names the coverage items of d as New does, and those of the
@@ -110,48 +84,13 @@ func New(d *core.Diagram) *Items {
 func NewWithGuards(d *core.Diagram, guards [][]guardtree.Tree) *Items {
 	it := New(d)
 	for i, trees := range guards {
-		if it.IsFirst(i) {
-			it.universe = append(it.universe, guardKeys(it.edges[i], trees)...)
-		}
+		it.universe = append(it.universe, guardKeys(it.EdgeKey(i), trees)...)
 	}
 	return it
 }
 
-// sameEdge says whether e and o are one edge written twice: alike in all
-// but where they were written, their origins included. External choice is idempotent, so the
-// diagram means the same with either left out.
-func sameEdge(e, o core.Edge) bool {
-	e.Line, o.Line = 0, 0
-	e.Origins, o.Origins = nil, nil
-	if !clause.AlphaEqual(e.Guard, o.Guard) || !clause.AlphaEqual(e.Post, o.Post) {
-		return false
-	}
-	e.Guard, o.Guard, e.Post, o.Post = clause.And{}, clause.And{}, clause.And{}, clause.And{}
-	return reflect.DeepEqual(e, o)
-}
-
-// uniqueKeys are keys without repeats, in the order of their first.
-func uniqueKeys(keys []cover.Key) []cover.Key {
-	var out []cover.Key
-	for _, k := range keys {
-		if !slices.Contains(out, k) {
-			out = append(out, k)
-		}
-	}
-	return out
-}
-
-// EdgeKey is the item of the i-th edge of the diagram: that of the first
-// edge identical to it (sameEdge).
-func (it *Items) EdgeKey(i int) cover.Key { return it.edges[i] }
-
-// IsFirst says whether the i-th edge of the diagram is the first of its
-// group of identical edges (sameEdge), the one that names their item.
-func (it *Items) IsFirst(i int) bool { return slices.Index(it.edges, it.edges[i]) == i }
-
-// Same are the names, as edgeKey names each, of every group of more than
-// one identical edge (sameEdge), which are one item named by the first.
-func (it *Items) Same() [][]string { return it.same }
+// EdgeKey is the item of the i-th edge of the diagram.
+func (it *Items) EdgeKey(i int) cover.Key { return edgeKey(it.d.Edges[i], i) }
 
 // Universe is every coverage item of the diagram, by criterion, in the
 // order the diagram lists what it names.
@@ -366,11 +305,9 @@ func (it *Items) itemsOf(run tracechk.Path) map[cover.Key]bool {
 	return items
 }
 
-// edgeKeyOf is the key of the edge of the diagram a run took as e, the key
-// of its group of identical edges.
+// edgeKeyOf is the key of the edge of the diagram a run took as e.
 func (it *Items) edgeKeyOf(e core.Edge) cover.Key {
-	i := slices.IndexFunc(it.d.Edges, func(o core.Edge) bool { return reflect.DeepEqual(o, e) })
-	return it.edges[i]
+	return it.EdgeKey(slices.IndexFunc(it.d.Edges, func(o core.Edge) bool { return reflect.DeepEqual(o, e) }))
 }
 
 // refusalKeys are, for each stable state of d (one with no tau edge), the

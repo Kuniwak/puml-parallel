@@ -18,9 +18,11 @@ in one of several ways, and some ways are of one language only:
 - `-evaluator-module MODULE` with `-python`, a glue written in Python, run
   from the sources the tool carries, or loaded in-process by csdfirbmc;
 - `-evaluator-go`, the Go glue's marker table in-process
-  (csdf/bmc/gomarkers), and the in-process lift of every diagram recording
+  (csdf/gomarkers), and the in-process lift of every diagram recording
   `CSDF-LANGUAGE go` with no option at all;
-- `-prover CMD` and `-prover-module MODULE` with `-python`, a proof glue;
+- `-prover CMD`, a proof glue (`-prover-module MODULE` ran
+  csdfbmc.prover_glue, and went with it, csdfglue-isabelle-noprover and
+  csdfglue-lean-noprover taking its place);
 - `csdfirbmc go`, which compiles the atoms of a diagram with Go definitions
   and a Go checks module into an executable walking in-process
   (docs/GO_GLUE.md);
@@ -229,13 +231,17 @@ asks that isabelle its release (`isabelle getenv -b ISABELLE_IDENTIFIER`)
 and runs only on one of isabelleglue.Releases, by the tool the row names
 (`ML_process` on Isabelle2025-2); another release is refused with exit 2
 before hello, naming it. The CI tests the glue on every row. It reads an atom with Isabelle's own inner syntax
-(Syntax.tokenize, Syntax.parse_term). It renders as csdfbmc.prover_glue
-isabelle renders, byte for byte, and lifts every FORM back to itself, as
+(Syntax.tokenize, Syntax.parse_term). It renders as csdfglue-isabelle-noprover
+renders, byte for byte, and lifts every FORM back to itself, as
 it does; an atom it refuses, it refuses too, though in words of its own.
 csdfglue-lean runs the Lean glue, a program of Lean 4
-(csdf/bmc/leanglue) answering every request as csdfbmc.prover_glue lean
+(csdf/bmc/leanglue) answering every request as csdfglue-lean-noprover
 answers it, byte for byte, but for `lint`, which it alone answers and
-lists in hello. A command of DEFS that does not parse makes `lint`
+lists in hello, and `lift`: it cuts an atom into tokens with Lean's own
+lexer (Lean.Parser.tokenFn), in Init alone whatever DEFS holds, and lifts every
+FORM back to itself as csdfglue-lean-noprover does; an atom it refuses,
+it refuses too, in words of its own, but for a spelling Lean reads
+otherwise, such as a string's escapes, which it reads as Lean does. A command of DEFS that does not parse makes `lint`
 answer an error naming DEFS. The binary cannot carry it, so `go install`
 and a release give only the command that runs it: build it with `lake
 build` in csdf/bmc/leanglue of a checkout, on the toolchain its
@@ -245,6 +251,17 @@ csdfglue-en are written in Go (csdf/bmc/nlglue) and need no Python; they
 answer every request as csdfbmc.nl_glue answers it, byte for byte. A
 glue of a third party is a command speaking the protocol, named by the
 same convention, and is given to the tools as the bundled ones are:
+
+`csdfglue-isabelle-noprover [DEFS]` and `csdfglue-lean-noprover [DEFS]` are
+the proof glues that need no prover, one command for each prover as
+csdfglue-ja and csdfglue-en are for their languages, both written in Go
+(csdf/bmc/proverglue): each answers defs and define as the glue of its
+prover does, and renders and lifts the markers by their spelling alone,
+reading nothing with the prover; they are the reference those glues are
+tested against, writing their conformance answers. Their names are not
+`csdfglue-LANG`, so neither is a default glue: the default of `isabelle`
+and `lean` stays the glue that reads with the prover, and one without the
+prover is named by `-prover`.
 
 ```console
 $ csdfparallel -evaluator 'python=csdfglue-python defs.py' a.puml b.puml
@@ -521,11 +538,11 @@ data,
 
 so that the glue knows the types its DEFS enumerates (`type_values("T")`,
 `TypeValues("T")`) and the functions the data names, and refuses a
-FUNCTION its DEFS does not define (today the helper is `spec.TypeValues`
-in Go and `type_values` of csdfbmc/values.py in Python, reading the types
-the `checks` request carries; the target for an emitted model is a
-generated package of types, Emitted models); `decide`, `apply`, `ghosts`,
-`invariants` and `module_symmetric` are answered as today. Checks
+FUNCTION its DEFS does not define (a Go evaluator is compiled with the
+generated package of types of the data, Emitted models; Python's
+`type_values` reads the types the `checks` request carried to the
+session); `decide`, `apply`, `ghosts`, `invariants` and
+`module_symmetric` are answered as today. Checks
 naming no function, of the data or of a module, tell no IDs apart: no
 code of them reads one, so `--symmetry` asks nothing of them. A tool sends
 `checks` before any request of evaluation, to every glue whose hello
@@ -655,24 +672,51 @@ bounded model checker possible in a compiled language that has no eval,
 and it is the direction of every glue's `emit`, Go's and Python's alike,
 not an optimisation of one.
 
-The current Go `emit` is a transitional implementation to be replaced:
-it embeds `diagram.json` and `checks.json`, walks them at run time
-through an adapter (`explore.AdaptOpen` over `inprocess.Model`) and
-gives the types through a variable of the process (`spec.UseTypes`).
-New work does not extend it.
+The Go `emit` writes the transitions as code, edge shape by edge shape:
+the package `csdfmodel` holds each edge's guard and post, and the start
+post, as a Go function of the values of a step, calling the atoms and
+the definitions directly and asking the environment of the functions
+the checks data declares, and csdf/bmc/emitted assembles the parts of
+the model of them and of the checks module. The checks data and the
+values of each type are code too: the checks module's `Module` builds
+its domains, ghosts, invariants and environment of Go literals and calls
+of the definitions, and `TypeValues` returns tuples built by Go calls,
+neither decoding JSON nor holding a variable of the package
+(docs/GO_GLUE.md, Checks data as code). The shapes written are an edge
+of received fields, each of the values the inputter gives; a sent field,
+the variable of its source of its name; a guard of atoms, of functions
+of the environment and of `@eq` and `@ne` over names and literals; a
+post of atoms and `@eq` giving variables after the step, the rest left
+to the chooser, and of further conjuncts testing the values after it;
+and the end edges. Every other shape, promotion, `@inputs`, `@apply`,
+`∃`, `any_value`, the builtins of maps and the terms `m[k]`, `t.f` and
+`f(t)`, is refused by a `compile.ShapeError` naming it rather than
+interpreted; `@inputs` and `@apply` are written of the IR of #531
+(`post_mode`). The adapter of the walk (`explore.AdaptOpen` over
+`inprocess.Model`) no emitted model reads any more; the conformance
+suite still reads it in process until it is removed (#515, step 1.6).
 
-Open questions:
+The definitions and the atoms reach the types by a name the generator
+puts in their scope, `TypeValues("T")` in Go and `type_values("T")` in
+Python, the same name in both, which no definition defines and which
+takes no argument. In Go it is a function of the package of the
+definitions, written by the compiler, backed by the generated package of
+types, which imports nothing of the definitions: the definitions and the
+atoms depend on the types, the model on both. Every Go build reads its
+types so: the emitted model, the evaluator over the protocol, compiled
+of the checks data the `checks` request carries, and csdfirbmc's
+executable; of a checks module written in Go the compiler builds and
+runs a program that writes its types (`checks.WriteTypeLists`). A
+Python glue's `type_values` reads the types of its session, given by the
+`checks` request; nothing holds types for the process.
 
-- how the definitions reach `TypeValues`: an explicit import of the
-  generated package of types, or one supplied by the generator;
-- whether the generated package of types imports nothing of the
-  definitions;
-- whether a glue evaluating over the protocol keeps taking the types
-  from the `checks` request or is compiled with a generated package of
-  types;
-- whether the planner of csdf/bmc/explore runs when the model is
-  emitted;
-- when gocheck and `inprocess.Walk` are deleted.
+The planner of csdf/bmc/explore does not run when the model is emitted:
+every value of a step not fixed by the state comes from the sources the
+transitioner is given (docs/COMPILED_MODEL.md, The model), so a field a
+guard's equality determines is drawn of the inputter as any other and
+the guard decides.
+
+Open question: when gocheck and `inprocess.Walk` are deleted.
 
 The model is the labelled transition system of the diagram, given as
 three parts:
@@ -731,6 +775,9 @@ of every model and never asks whether a model has one:
 - **removed**: the variables each pass over the diagram removed from it,
   by the pass's name, which the report says; none of a diagram no pass
   changed.
+- **independent**: the maps whose instances move independently in each
+  control state, as the pass `csdfirpor` annotates the diagram, which a
+  driver's `--por` reduces by; none of a diagram it did not annotate.
 
 A driver refuses with exit 2, never exploring, an option it does not
 take: one it does not support yet, one it does not plan to take, or the
@@ -738,7 +785,8 @@ option of another driver (Drivers); no option is dropped silently. The
 message names the option and says which. `--cone` the driver never
 takes: the message names `csdfircone`, the pass over the diagram's JSON
 removing the variables outside the cone of influence before the model is
-emitted.
+emitted. `--por` the bounded model checker takes of a diagram
+`csdfirpor` annotated, and refuses of one it did not, naming `csdfirpor`.
 
 `--env` naming a function the checks data does not leave to it, and a
 function left to it that `--env` does not give, are refused as csdfirbmc
@@ -984,7 +1032,7 @@ the tutorial and the examples give each removed spelling its replacement:
 | `-evaluator-module "csdfbmc.python_glue defs.py"` with `-python P` | `-evaluator 'python=csdfglue-python defs.py'` with `CSDF_PYTHON=P` |
 | `-evaluator-module "csdfbmc.nl_glue ja"` | `-evaluator ja=csdfglue-ja` |
 | `-prose-evaluator LANG=CMD`, `-prose-evaluator-module LANG=MODULE` | another `-evaluator LANG=CMD`, its glue's language LANG |
-| `-prover-module "csdfbmc.prover_glue isabelle defs.py"` | `-prover 'isabelle=csdfglue-isabelle CsdfDefs.thy' -o DIR`, the definitions moved into a theory importing `Csdf_Value` |
+| `-prover-module "csdfbmc.prover_glue isabelle defs.py"` | `-prover 'isabelle=csdfglue-isabelle CsdfDefs.thy' -o DIR`, or `csdfglue-isabelle-noprover CsdfDefs.thy` without Isabelle, the definitions moved into a theory importing `Csdf_Value` |
 | `csdfirbmc go DIAGRAM DEFS-DIR MODULE-DIR` | `csdfiremit -evaluator 'go=csdfglue-go DEFS-DIR/*.go' -o DIR DIAGRAM checks.json`, then `go build` in DIR |
 | a checks module `checks.py` | `checks.json` and the functions it names in the DEFS |
 | `CSDFBMC_PYTHON`, `CSDFBMC_GO`, `CSDFBMC_CACHE` | `CSDF_PYTHON`, `CSDF_GO`, `CSDF_CACHE` |
@@ -1038,13 +1086,24 @@ increments each a failing test first and one commit:
    shape against the conformance suite, an edge of a shape not yet
    written refused rather than interpreted; then the transitional
    adapter (`explore.AdaptOpen`, `inprocess.Model`, the embedded
-   `diagram.json` and `checks.json`) removed. The process-wide types
-   (`spec.UseTypes`) are removed once the open question of
-   `inprocess.Walk`, which calls it, is decided. The same for csdfglue-python, with its
-   `emit` and its driver.
+   `diagram.json`) removed. The checks data and the types are written
+   as code (docs/COMPILED_MODEL.md, step 1.4 of #515). The process-wide
+   types (`spec.UseTypes`) are removed (docs/COMPILED_MODEL.md, step 3).
+   The same for csdfglue-python, with its `emit` and its driver.
 7. The Go driver extended option by option: `--env`, then `--por`
    (the cone of influence being the pass `csdfircone`), then `--symmetry` and `--stats`, each against the conformance
-   suite. `--env` comes first: until then the driver refuses `--env` as an
+   suite. `--stats` reports what csdfirbmc's does, the conjuncts of a
+   guard evaluated among them, of a model that counts them as it is asked
+   (`model.Labels.Counting`, which `explore.Adapted` answers); a model counting nothing
+   is refused with `--stats: the model counts nothing of what its edges
+   take`. `--symmetry` stores a state by the representative of its
+   renamings the model gives (`model.Labels.Symmetric`), decided just in
+   time, when the driver asks it: what tells the IDs apart depends on
+   the functions of the environment `--env` gives, so no emitted model
+   decides it ahead. The emitted model reads for it the files of the
+   checks module and of the definitions it carries (`CsdfSources`,
+   `CsdfDefsSources`); a model renaming nothing is refused with
+   `--symmetry: the model renames nothing of its states`. `--env` comes first: until then the driver refuses `--env` as an
    option it does not support yet, and checks data leaving a function of
    the environment to `--env` with csdfirbmc's refusal of a function
    nothing decides, so such checks data, which csdfirbmc explores, cannot

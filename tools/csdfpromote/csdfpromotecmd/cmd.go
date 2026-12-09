@@ -1,6 +1,7 @@
 package csdfpromotecmd
 
 import (
+	"bytes"
 	"errors"
 	"fmt"
 	"io"
@@ -10,8 +11,10 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/composition"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/cst"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/rendering"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
+	"github.com/Kuniwak/puml-parallel/v14/tools/toolglue"
 	"github.com/Kuniwak/puml-parallel/v14/version"
 )
 
@@ -24,7 +27,7 @@ func NewMainFunc() cli.MainFunc[*Options] {
 			fmt.Fprintln(inout.Stdout, version.Version)
 			return nil
 		}
-		return tools.WithComposing(opts.Glue, inout, func(composing rendering.Composing) error {
+		return toolglue.WithComposing(opts.Glue, inout, func(composing rendering.Composing) error {
 			return mainFormula(opts, composing, inout)
 		})
 	}
@@ -33,7 +36,7 @@ func NewMainFunc() cli.MainFunc[*Options] {
 // mainFormula expands the promotion with csdf/core and prints it, its
 // clauses read and written as composing says.
 func mainFormula(opts *Options, composing rendering.Composing, inout *cli.ProcInout) error {
-	tree, err := coreio.ReadDiagram(opts.Path, opts.Bytes, opts.Base)
+	tree, err := coreio.ReadDiagram(opts.Path, bytes.NewReader(opts.Bytes), opts.Base)
 	if err != nil {
 		return fmt.Errorf("csdfpromotecmd.NewMainFunc: %w", err)
 	}
@@ -46,20 +49,20 @@ func mainFormula(opts *Options, composing rendering.Composing, inout *cli.ProcIn
 		if err != nil {
 			return fmt.Errorf("csdfpromotecmd.NewMainFunc: %w", err)
 		}
-		loaded, err := coreio.LoadTemplates(string(text))
+		loaded, err := coreio.LoadTemplates(bytes.NewReader(text))
 		if err != nil {
 			return fmt.Errorf("csdfpromotecmd.NewMainFunc: %s: %w", opts.Template, err)
 		}
 		templates = &loaded
 	}
 
-	expansion, err := composition.Expand(composing, tree, opts.PostMode)
+	expansion, err := composition.Expand(composing, opts.Path, tree, opts.PostMode)
 	var sent *core.SentInputError
 	if errors.As(err, &sent) {
 		return &tools.ExitStatusError{Status: 2, Message: sent.Error()}
 	}
 	var conflict *core.DirectiveConflict
-	if errors.As(err, &conflict) && conflict.Directive == core.PostModeDirective {
+	if errors.As(err, &conflict) && conflict.Directive == cst.PostModeMarker {
 		return &tools.ExitStatusError{Status: 2, Message: conflict.Error()}
 	}
 	if err != nil {

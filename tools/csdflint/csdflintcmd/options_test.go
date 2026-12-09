@@ -9,6 +9,7 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
+	"github.com/Kuniwak/puml-parallel/v14/tools/toolinput"
 	"github.com/google/go-cmp/cmp"
 )
 
@@ -35,14 +36,14 @@ func TestNewParseOptionsFuncOK(t *testing.T) {
 			Args:  []string{},
 			Expected: &Options{
 				Common: tools.NewCommonOptionsDefault(),
-				Inputs: []tools.FileInput{{Name: "-", Bytes: []byte(source)}},
+				Inputs: []toolinput.FileInput{{Name: "-", Bytes: []byte(source)}},
 			},
 		},
 		"two file arguments (representative value)": {
 			Args: []string{filepath.Join("testdata", "clean.puml"), filepath.Join("testdata", "selfloop.puml")},
 			Expected: &Options{
 				Common: tools.NewCommonOptionsDefault(),
-				Inputs: []tools.FileInput{
+				Inputs: []toolinput.FileInput{
 					{Name: filepath.Join("testdata", "clean.puml"), Bytes: mustRead(t, "clean.puml")},
 					{Name: filepath.Join("testdata", "selfloop.puml"), Bytes: mustRead(t, "selfloop.puml")},
 				},
@@ -64,7 +65,7 @@ func TestNewParseOptionsFuncOK(t *testing.T) {
 			spy.Stdin = cli.StubStdin(strings.NewReader(testCase.Stdin))
 
 			// Execute
-			opts, err := parseOptions(testCase.Args, spy.New())
+			opts, err := parseOptions(testCase.Args, spy.New(t.Context()))
 			if err != nil {
 				t.Log(spy.Stderr.String())
 				t.Fatalf("want nil, got %#v", err)
@@ -105,7 +106,7 @@ func TestNewParseOptionsFuncNG(t *testing.T) {
 			spy.Stdin = cli.StubStdin(strings.NewReader("@startuml\n' CSDF-POST-MODE predicate\n@enduml\n"))
 
 			// Execute
-			opts, err := parseOptions(testCase.Args, spy.New())
+			opts, err := parseOptions(testCase.Args, spy.New(t.Context()))
 
 			// Assert
 			if err == nil {

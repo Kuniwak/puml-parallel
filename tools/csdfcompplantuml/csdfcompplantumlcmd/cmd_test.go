@@ -58,7 +58,7 @@ func TestNewMainFuncComposesATree(t *testing.T) {
 			spy.Stdin = strings.NewReader(testCase.Stdin)
 
 			// Execute
-			exitStatus := cmdFunc(testCase.Args, spy.New())
+			exitStatus := cmdFunc(testCase.Args, spy.New(t.Context()))
 
 			// Assert
 			if exitStatus != 0 {
@@ -79,7 +79,7 @@ func TestNewMainFuncVersion(t *testing.T) {
 	spy := cli.SpyProcInout()
 
 	// Execute
-	exitStatus := cmdFunc([]string{"-v"}, spy.New())
+	exitStatus := cmdFunc([]string{"-v"}, spy.New(t.Context()))
 
 	// Assert
 	if exitStatus != 0 {
@@ -115,7 +115,7 @@ func TestNewMainFuncRefusesATreeItCannotCompose(t *testing.T) {
 			spy.Stdin = strings.NewReader(tc.Stdin)
 
 			// Execute
-			exitStatus := cmdFunc(tc.Args, spy.New())
+			exitStatus := cmdFunc(tc.Args, spy.New(t.Context()))
 
 			// Assert
 			if exitStatus != tc.WantExit || !strings.Contains(spy.Stderr.String(), tc.WantStderr) {
@@ -152,7 +152,7 @@ func TestNewMainFuncWritesTheCompositionThroughTheGlue(t *testing.T) {
 			spy.Stdin = strings.NewReader(tc.Stdin)
 
 			// Execute
-			exitStatus := cmdFunc(tc.Args, spy.New())
+			exitStatus := cmdFunc(tc.Args, spy.New(t.Context()))
 
 			// Assert
 			if exitStatus != 0 {

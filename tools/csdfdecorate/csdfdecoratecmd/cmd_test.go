@@ -27,7 +27,7 @@ func TestMainPrintsTheDiagramDecoratedInTheLanguageGiven(t *testing.T) {
 	spy.Stdin = cli.StubStdin(strings.NewReader(diagram))
 
 	// Execute
-	exitStatus := cmdFunc([]string{"-lang", "ja"}, spy.New())
+	exitStatus := cmdFunc([]string{"-lang", "ja"}, spy.New(t.Context()))
 
 	// Assert
 	if exitStatus != 0 {
@@ -45,7 +45,7 @@ func TestMainRefusesALanguageItHasNoWordsFor(t *testing.T) {
 	spy.Stdin = cli.StubStdin(strings.NewReader(diagram))
 
 	// Execute
-	exitStatus := cmdFunc([]string{"-lang", "fr"}, spy.New())
+	exitStatus := cmdFunc([]string{"-lang", "fr"}, spy.New(t.Context()))
 
 	// Assert
 	if exitStatus == 0 || !strings.Contains(spy.Stderr.String(), "en or ja") {
@@ -93,7 +93,7 @@ func TestMainDecoratesTheEdgesAPromotedDiagramWritesItself(t *testing.T) {
 	spy := cli.SpyProcInout()
 
 	// Execute
-	exitStatus := cmdFunc([]string{"-lang", "ja", promotedFile(t)}, spy.New())
+	exitStatus := cmdFunc([]string{"-lang", "ja", promotedFile(t)}, spy.New(t.Context()))
 
 	// Assert
 	if exitStatus != 0 {
@@ -118,7 +118,7 @@ func TestMainWritesTheLocalDiagramsAPromotedDiagramIncludesDecoratedUnderInclude
 	dir := t.TempDir()
 
 	// Execute
-	exitStatus := cmdFunc([]string{"-lang", "ja", "-includes", dir, promotedFile(t)}, spy.New())
+	exitStatus := cmdFunc([]string{"-lang", "ja", "-includes", dir, promotedFile(t)}, spy.New(t.Context()))
 
 	// Assert
 	if exitStatus != 0 {

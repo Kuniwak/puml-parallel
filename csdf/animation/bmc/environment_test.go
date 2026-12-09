@@ -210,7 +210,7 @@ func TestASelectedParallelEdgeIsTheOneCsdfbmcNumbersSo(t *testing.T) {
 				t.Fatalf("Setup: forSource() error = %v", err)
 			}
 			defer cleanup()
-			d, _, err := step2test.ReadExpandedBytes([]byte(parallel), nil, coreio.NoLift)
+			d, _, err := step2test.ReadExpandedBytes("test.puml", strings.NewReader(parallel), nil, coreio.NoLift)
 			if err != nil {
 				t.Fatalf("Setup: ReadDiagram() error = %v", err)
 			}
@@ -263,7 +263,7 @@ func TestASessionTakesOnlyTheValuesCsdfbmcAdmits(t *testing.T) {
 				t.Fatalf("Setup: forSource() error = %v", err)
 			}
 			defer cleanup()
-			d, _, err := step2test.ReadExpandedBytes([]byte(parallel), nil, coreio.NoLift)
+			d, _, err := step2test.ReadExpandedBytes("test.puml", strings.NewReader(parallel), nil, coreio.NoLift)
 			if err != nil {
 				t.Fatalf("Setup: ReadDiagram() error = %v", err)
 			}

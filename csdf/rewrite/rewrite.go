@@ -4,9 +4,8 @@
 package rewrite
 
 import (
-	"errors"
 	"fmt"
-	"regexp"
+	"io"
 	"slices"
 	"strings"
 
@@ -27,8 +26,8 @@ import (
 // has the clauses holding markers rendered again in the version g renders,
 // lifted in the recorded version (rendering.Reader).
 // The directive ' CSDF-LANGUAGE is added after @startuml, or its version
-// raised, when the result holds a marker; ' CSDF-POST-MODE predicate is
-// added before @enduml, as a tool writing a CSDF writes it, when the
+// raised, when the result holds a marker; the CSDF-POST-MODE line of
+// mode is added before @enduml, as a tool writing a CSDF writes it, when the
 // diagram records no post mode, which would read it as next-state
 // functions (docs/NEXT_STATE_FUNCTIONS.md, Consequences). Everything else, lines and
 // comments, stays as written, so the rewrite of a rewrite is itself.
@@ -36,10 +35,14 @@ import (
 // A diagram recording another language, or a version not among reads, is
 // a *rendering.Error; so is a clause g cannot carry, and one whose text is
 // not as written in source, such as one holding a block comment, which is
-// to be rewritten by hand. A diagram recording no post mode is given the
-// line recording mode.
-func Rewrite(source string, g rendering.Glue, reads []string, mode core.PostMode) (string, error) {
-	tree, err := csdf.ParseStep2("", source)
+// to be rewritten by hand.
+func Rewrite(r io.Reader, g rendering.Glue, reads []string, mode core.PostMode) (string, error) {
+	raw, err := io.ReadAll(r)
+	if err != nil {
+		return "", fmt.Errorf("rewrite.Rewrite: %w", err)
+	}
+	source := string(raw)
+	tree, err := csdf.ParseStep2("", strings.NewReader(source))
 	if err != nil {
 		return "", fmt.Errorf("rewrite.Rewrite: %w", err)
 	}
@@ -82,11 +85,7 @@ func Rewrite(source string, g rendering.Glue, reads []string, mode core.PostMode
 		}
 	}
 	if !recordsPostMode(tree.Body) {
-		line, err := mode.DirectiveLine()
-		if err != nil {
-			return "", err
-		}
-		e, err := lineBeforeEnd(source, line)
+		e, err := lineBeforeEnd(source, cst.PostModeLine("", mode.String()))
 		if err != nil {
 			return "", err
 		}
@@ -124,37 +123,23 @@ func recordsPostMode(body []cst.Element) bool {
 	return len(cst.ElementsOf[*cst.PostModeSyntax](body)) > 0
 }
 
-// endLine matches the @enduml line.
-var endLine = regexp.MustCompile(`(?m)^[ \t]*@enduml`)
-
 // lineBeforeEnd is the edit adding text as a line before the last @enduml
-// of source, ending it as that line ends, so that no line moves for it.
-// A source with no @enduml is refused, there being no line to add it
-// before.
+// line of source (csdf.EndLine), ending it as that line ends, so that no
+// line moves for it.
 func lineBeforeEnd(source string, text string) (edit, error) {
-	ms := endLine.FindAllStringIndex(source, -1)
-	if len(ms) == 0 {
-		return edit{}, errors.New("rewrite.Rewrite: the diagram has no @enduml to record its post mode before")
-	}
-	at := ms[len(ms)-1][0]
-	newline := "\n"
-	if end := lineEnd(source, at); end > 0 && source[end-1] == '\r' {
-		newline = "\r\n"
+	at, newline, err := csdf.EndLine(source)
+	if err != nil {
+		return edit{}, fmt.Errorf("rewrite.Rewrite: %w", err)
 	}
 	return edit{start: at, end: at, text: text + newline}, nil
 }
 
 // lineAfter is the edit adding text as a line after the line line of
-// source, ending it as that line ends.
+// source (csdf.LineEnd), ending it as that line ends.
 func lineAfter(source string, line int, text string) (edit, error) {
-	start, err := csdf.Offset(source, cst.Pos{Line: line, Col: 1})
+	end, newline, err := csdf.LineEnd(source, line)
 	if err != nil {
 		return edit{}, err
-	}
-	end := lineEnd(source, start)
-	newline := "\n"
-	if end > 0 && source[end-1] == '\r' {
-		end, newline = end-1, "\r\n"
 	}
 	return edit{start: end, end: end, text: newline + text}, nil
 }
@@ -251,8 +236,13 @@ func lineEnd(source string, off int) int {
 
 // RecordedLanguage is the name of the language source records by its
 // CSDF-LANGUAGE, "" when it records none.
-func RecordedLanguage(source string) (string, error) {
-	tree, err := csdf.ParseStep2("", source)
+func RecordedLanguage(r io.Reader) (string, error) {
+	raw, err := io.ReadAll(r)
+	if err != nil {
+		return "", fmt.Errorf("rewrite.RecordedLanguage: %w", err)
+	}
+	source := string(raw)
+	tree, err := csdf.ParseStep2("", strings.NewReader(source))
 	if err != nil {
 		return "", fmt.Errorf("rewrite.RecordedLanguage: %w", err)
 	}

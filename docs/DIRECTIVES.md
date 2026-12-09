@@ -37,8 +37,12 @@ The defaults:
 
 | directive | option | default |
 |---|---|---|
-| `CSDF-LANGUAGE` | `-language` | `en` |
+| `CSDF-LANGUAGE` | `-language` | none: refused (#437) |
 | `CSDF-POST-MODE` | `-post-mode predicate\|next-state-func` | `next-state-func` |
+
+`CSDF-LANGUAGE` has no default: a diagram recording no language, read
+with no glue given, is refused, naming `csdflint -rewrite`, which records
+it. No language is implied (#437).
 
 Two operands of a composition recording different values are refused
 with exit 2, naming both. A tool writing a CSDF records the resolved
@@ -56,7 +60,10 @@ A diagram with no `CSDF-POST-MODE` line and no `-post-mode` is read in
 next-state-func mode; no tool guesses the mode from the posts
 (docs/NEXT_STATE_FUNCTIONS.md, Consequences). A diagram in predicate
 posts says so by `' CSDF-POST-MODE predicate`, which `csdflint -rewrite`
-writes, or is given `-post-mode predicate`.
+writes, or is given `-post-mode predicate`. In a diagram declaring
+representations `csdflint -rewrite` writes `' CSDF-POST-MODE NAME MODE`
+for each representation recording none (docs/REPRESENTATIONS.md, Other
+tools).
 
 ### Diagrams of several representations
 

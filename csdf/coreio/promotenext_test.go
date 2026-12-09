@@ -8,10 +8,10 @@ import (
 	"github.com/google/go-cmp/cmp/cmpopts"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/gomarkers"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/gomarkers"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/rendering"
 )
 
@@ -47,7 +47,7 @@ state "稼働中" as running {
 // local.
 func expandedNext(t *testing.T, global, local string) (*core.Diagram, error) {
 	t.Helper()
-	parsed, err := csdf.Parse("", global)
+	parsed, err := csdf.Parse("test.puml", strings.NewReader(global))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -55,7 +55,7 @@ func expandedNext(t *testing.T, global, local string) (*core.Diagram, error) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	d, _, err := coreio.ExpandTree(tree, coreio.NoLift, nil)
+	d, _, err := coreio.ExpandTree("test.puml", tree, coreio.NoLift, nil)
 	return d, err
 }
 
@@ -230,13 +230,13 @@ func TestWrittenExpansionOfNextStateFunctionsReadsBackAsItWas(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	tree, err := csdf.Parse("", text)
+	tree, err := csdf.Parse("test.puml", strings.NewReader(text))
 	if err != nil {
 		t.Fatal(err)
 	}
 
 	// Execute
-	got, err := coreio.LowerAccepting(tree, rendering.LiftWith(gomarkers.Glue{}), core.AllPostModes)
+	got, err := coreio.LowerAccepting("test.puml", tree, rendering.LiftWith(gomarkers.Glue{}), core.AllPostModes)
 
 	// Assert
 	if err != nil {

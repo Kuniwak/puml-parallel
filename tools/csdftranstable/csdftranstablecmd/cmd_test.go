@@ -107,7 +107,7 @@ state "Z" as z
 			spy.Stdin = cli.StubStdin(strings.NewReader(testCase.Stdin))
 
 			// Act
-			exitStatus := cmdFunc(testCase.Args, spy.New())
+			exitStatus := cmdFunc(testCase.Args, spy.New(t.Context()))
 
 			// Assert
 			if exitStatus != 0 {
@@ -152,7 +152,7 @@ A --> B : a
 ' CSDF-POST-MODE predicate
 @enduml
 `,
-			WantStderr: "the states B are named by edges but never declared",
+			WantStderr: "no state B, which the edge on a names",
 		},
 		"a parse error": {
 			Stdin:      "not a diagram\n",
@@ -174,7 +174,7 @@ A --> B : a
 			spy.Stdin = cli.StubStdin(strings.NewReader(testCase.Stdin))
 
 			// Act
-			exitStatus := cmdFunc(testCase.Args, spy.New())
+			exitStatus := cmdFunc(testCase.Args, spy.New(t.Context()))
 
 			// Assert
 			if exitStatus != 1 {

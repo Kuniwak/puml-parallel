@@ -7,6 +7,7 @@ import (
 	"go/ast"
 	"go/format"
 	"go/parser"
+	"maps"
 	"regexp"
 	"slices"
 	"strconv"
@@ -20,7 +21,7 @@ import (
 // Atom is an atom of a diagram as the compiler reads it: as a glue
 // receives it, the function of the environment it denotes
 // (clause.FunctionOf), and where it is written, the file and the line of
-// its clause (0 when unknown).
+// its clause, "" and 0 for one drawn nowhere.
 type Atom struct {
 	Wire     clause.AtomWire
 	Function string
@@ -28,8 +29,18 @@ type Atom struct {
 	Line     int
 }
 
-// where is the source position of a.
-func (a Atom) where() string { return fmt.Sprintf("%s:%d", a.File, a.Line) }
+// at is what a message of a says first: where it is written (At).
+func (a Atom) at() string { return At(a.File, a.Line) }
+
+// At is what a message of something written at file:line says first:
+// "file:line: ", or nothing for one drawn nowhere, line 0, so that no
+// message names a position that does not exist.
+func At(file string, line int) string {
+	if line == 0 {
+		return ""
+	}
+	return fmt.Sprintf("%s:%d: ", file, line)
+}
 
 // AtomError is an atom that is no atom of the Go glue: Atom, its key,
 // written at File:Line, and why.
@@ -41,7 +52,7 @@ type AtomError struct {
 }
 
 func (e *AtomError) Error() string {
-	return fmt.Sprintf("%s:%d: the atom %s %s", e.File, e.Line, e.Atom, e.Reason)
+	return fmt.Sprintf("%sthe atom %s %s", At(e.File, e.Line), e.Atom, e.Reason)
 }
 
 // postShapes is the shapes of a post atom of the glue.
@@ -221,17 +232,28 @@ func (w *lineWriter) back() { w.printf("//line %s:%d\n", w.file, w.lines+2) }
 // of the definitions.
 const AtomsFile = "csdf_atoms.go"
 
+// GeneratedAtoms is AtomsFile as GenerateAtoms writes it, Source, and
+// the functions of the package of the definitions it declares, by the
+// key of their atom (inprocess.Key): Guards those of the guards, each
+// func(args []*value.Value) (bool, error), and Posts those of the posts,
+// each func(before []*value.Value) ([][]*value.Value, error), what
+// CsdfAtoms puts in its tables and a model written as code calls.
+type GeneratedAtoms struct {
+	Source        []byte
+	Guards, Posts map[string]string
+}
+
 // GenerateAtoms is the Go source of atoms in the package of the
 // definitions: a function per atom, preceded by a //line directive naming
-// where it is written when its line is known, and CsdfAtoms, its tables of adapters, each
-// recovering any panic of its atom as an error naming the atom and where
-// it is written. Two atoms of one key are compiled once. Each of inputs
-// is a call of the function of the definitions of its name, of its
-// inputs, whose value is the collection of its valuations
-// (inprocess.Valuations), preceded by a //line directive naming where it
-// is first written, and is in the table by its name, recovering any panic
-// as an error naming it and where it is.
-func GenerateAtoms(atoms []Atom, inputs []Input) ([]byte, error) {
+// where it is written when its line is known; for each, a function of the
+// tables, recovering any panic of its atom as an error naming the atom and
+// where it is written; and CsdfAtoms, its tables. Two atoms of one key are
+// compiled once. Each of inputs is a call of the function of the
+// definitions of its name, of its inputs, whose value is the collection
+// of its valuations (inprocess.Valuations), preceded by a //line
+// directive naming where it is first written, and is in the table by its
+// name, recovering any panic as an error naming it and where it is.
+func GenerateAtoms(atoms []Atom, inputs []Input) (GeneratedAtoms, error) {
 	var cs []compiled
 	seen := map[string]bool{}
 	for _, a := range atoms {
@@ -242,7 +264,7 @@ func GenerateAtoms(atoms []Atom, inputs []Input) ([]byte, error) {
 		seen[k] = true
 		c, err := compileAtom(a)
 		if err != nil {
-			return nil, err
+			return GeneratedAtoms{}, err
 		}
 		cs = append(cs, c)
 	}
@@ -253,7 +275,7 @@ package defs
 
 import (
 	. "github.com/Kuniwak/puml-parallel/v14/csdf/bmc/spec"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/csdfbuiltin"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/csdfbuiltin"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/inprocess"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
 )
@@ -279,7 +301,7 @@ var _ = csdfbuiltin.Eq
 		}
 		w.printf("\nfunc csdfAtom%d(%s) %s {\n", i, sig, result)
 		if c.atom.Line > 0 {
-			w.printf("//line %s\n\treturn %s\n", c.atom.where(), c.expr)
+			w.printf("//line %s:%d\n\treturn %s\n", c.atom.File, c.atom.Line, c.expr)
 			w.back()
 		} else {
 			w.printf("\treturn %s\n", c.expr)
@@ -298,23 +320,14 @@ var _ = csdfbuiltin.Eq
 		w.printf("\nfunc csdfInput%d(%s) *value.Value {\n", i, sig)
 		call := fmt.Sprintf("%s(%s)", in.Function, strings.Join(params, ", "))
 		if in.Line > 0 {
-			w.printf("//line %s\n\treturn %s\n", in.where(), call)
+			w.printf("//line %s:%d\n\treturn %s\n", in.File, in.Line, call)
 			w.back()
 		} else {
 			w.printf("\treturn %s\n", call)
 		}
 		w.printf("}\n")
 	}
-	w.printf("\n// CsdfAtoms are the atoms compiled, by their key.\nfunc CsdfAtoms() inprocess.Atoms {\n\tguards := map[string]inprocess.Guard{}\n\tposts := map[string]inprocess.Post{}\n\tinputs := map[string]inprocess.Input{}\n")
-	for i, in := range inputs {
-		args := make([]string, in.Inputs)
-		for j := range args {
-			args[j] = fmt.Sprintf("ins[%d]", j)
-		}
-		where := strconv.Quote(fmt.Sprintf("%s: the input function %s", in.where(), in.Function))
-		w.printf("\tinputs[%s] = func(ins []*value.Value) (out [][]*value.Value, err error) {\n\t\tdefer CatchAll(&err, %s)\n\t\treturn inprocess.Valuations(csdfInput%d(%s)), nil\n\t}\n",
-			strconv.Quote(in.Function), where, i, strings.Join(args, ", "))
-	}
+	out := GeneratedAtoms{Guards: map[string]string{}, Posts: map[string]string{}}
 	for i, c := range cs {
 		args := make([]string, len(c.params))
 		name := "args"
@@ -324,11 +337,13 @@ var _ = csdfbuiltin.Eq
 		for j := range c.params {
 			args[j] = fmt.Sprintf("%s[%d]", name, j)
 		}
-		where := strconv.Quote(fmt.Sprintf("%s: the atom %s", c.atom.where(), inprocess.Key(c.atom.Wire)))
-		key := strconv.Quote(inprocess.Key(c.atom.Wire))
+		where := strconv.Quote(fmt.Sprintf("%sthe atom %s", c.atom.at(), inprocess.Key(c.atom.Wire)))
+		key := inprocess.Key(c.atom.Wire)
 		call := fmt.Sprintf("csdfAtom%d(%s)", i, strings.Join(args, ", "))
 		if !c.post {
-			w.printf("\tguards[%s] = func(args []*value.Value) (ok bool, err error) {\n\t\tdefer CatchAll(&err, %s)\n\t\treturn %s, nil\n\t}\n", key, where, call)
+			fn := fmt.Sprintf("CsdfGuard%d", i)
+			out.Guards[key] = fn
+			w.printf("\n// %s is the guard %s.\nfunc %s(args []*value.Value) (ok bool, err error) {\n\tdefer CatchAll(&err, %s)\n\treturn %s, nil\n}\n", fn, strconv.Quote(key), fn, where, call)
 			continue
 		}
 		places := "nil"
@@ -339,11 +354,30 @@ var _ = csdfbuiltin.Eq
 			}
 			places = "[]int{" + strings.Join(ps, ", ") + "}"
 		}
-		w.printf("\tposts[%s] = func(before []*value.Value) (out [][]*value.Value, err error) {\n\t\tdefer CatchAll(&err, %s)\n\t\treturn inprocess.Allowed(%s, %t, %s), nil\n\t}\n", key, where, call, c.in, places)
+		fn := fmt.Sprintf("CsdfPost%d", i)
+		out.Posts[key] = fn
+		w.printf("\n// %s is the post %s.\nfunc %s(before []*value.Value) (out [][]*value.Value, err error) {\n\tdefer CatchAll(&err, %s)\n\treturn inprocess.Allowed(%s, %t, %s), nil\n}\n", fn, strconv.Quote(key), fn, where, call, c.in, places)
+	}
+	w.printf("\n// CsdfAtoms are the atoms compiled, by their key.\nfunc CsdfAtoms() inprocess.Atoms {\n\tguards := map[string]inprocess.Guard{}\n\tposts := map[string]inprocess.Post{}\n\tinputs := map[string]inprocess.Input{}\n")
+	for i, in := range inputs {
+		args := make([]string, in.Inputs)
+		for j := range args {
+			args[j] = fmt.Sprintf("ins[%d]", j)
+		}
+		where := strconv.Quote(fmt.Sprintf("%sthe input function %s", in.at(), in.Function))
+		w.printf("\tinputs[%s] = func(ins []*value.Value) (out [][]*value.Value, err error) {\n\t\tdefer CatchAll(&err, %s)\n\t\treturn inprocess.Valuations(csdfInput%d(%s)), nil\n\t}\n",
+			strconv.Quote(in.Function), where, i, strings.Join(args, ", "))
+	}
+	for _, key := range slices.Sorted(maps.Keys(out.Guards)) {
+		w.printf("\tguards[%s] = %s\n", strconv.Quote(key), out.Guards[key])
+	}
+	for _, key := range slices.Sorted(maps.Keys(out.Posts)) {
+		w.printf("\tposts[%s] = %s\n", strconv.Quote(key), out.Posts[key])
 	}
 	w.printf("\treturn inprocess.Atoms{Guards: guards, Posts: posts, Inputs: inputs}\n}\n")
 	if _, err := format.Source(w.b.Bytes()); err != nil {
-		return nil, fmt.Errorf("compile.GenerateAtoms: internal error: %w", err)
+		return GeneratedAtoms{}, fmt.Errorf("compile.GenerateAtoms: internal error: %w", err)
 	}
-	return w.b.Bytes(), nil
+	out.Source = w.b.Bytes()
+	return out, nil
 }

@@ -1,6 +1,7 @@
 package csdfreplwebcmd
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -13,9 +14,10 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/gluelaunch"
-	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/Kuniwak/puml-parallel/v14/tools/pageload"
+	"github.com/Kuniwak/puml-parallel/v14/tools/pageopts"
 	"github.com/Kuniwak/puml-parallel/v14/tools/pageprose"
+	"github.com/Kuniwak/puml-parallel/v14/tools/toolglue"
 	"github.com/Kuniwak/puml-parallel/v14/version"
 )
 
@@ -30,13 +32,13 @@ func NewMainFunc() cli.MainFunc[*Options] {
 		engineOf := func(opts *Options) engineload.Source {
 			return pageload.Engine("csdfreplweb", opts.Engine, inout.Environ())
 		}
-		return newMainFunc(tools.RunPlantUML, engineOf, func(opts *Options) scriptload.Source {
+		return newMainFunc(pageopts.RunPlantUML, engineOf, func(opts *Options) scriptload.Source {
 			return pageload.Scripts("csdfreplweb", opts.TscCmd, pageload.PageSources())
 		})(opts, inout)
 	}
 }
 
-func newMainFunc(render tools.RenderSVG, chooseEngine ChooseEngine, chooseScripts ChooseScripts) cli.MainFunc[*Options] {
+func newMainFunc(render pageopts.RenderSVG, chooseEngine ChooseEngine, chooseScripts ChooseScripts) cli.MainFunc[*Options] {
 	return func(opts *Options, inout *cli.ProcInout) error {
 		if opts.Common.Help {
 			return nil
@@ -50,7 +52,7 @@ func newMainFunc(render tools.RenderSVG, chooseEngine ChooseEngine, chooseScript
 		var d *core.Diagram
 		// -evaluator is refused here: a browser starts no command.
 		glue := gluelaunch.GivenGlues{EvaluatorModule: opts.Checker.EvaluatorModule}
-		err := tools.WithSpelling(glue, inout, func(lift coreio.Lift, spell core.Spell) error {
+		err := toolglue.WithSpelling(glue, inout, func(lift coreio.Lift, spell core.Spell) error {
 			var err error
 			page, d, err = web.ReadPage(opts.File, lift, spell)
 			return err
@@ -58,11 +60,11 @@ func newMainFunc(render tools.RenderSVG, chooseEngine ChooseEngine, chooseScript
 		if err != nil {
 			return fmt.Errorf("csdfreplwebcmd: %w", err)
 		}
-		svg, err := render(opts.PumlExec, filepath.Dir(opts.File), page.Diagram)
+		svg, err := render(opts.PumlExec, filepath.Dir(opts.File), bytes.NewReader(page.Diagram))
 		if err != nil {
 			return err
 		}
-		page, err = page.Drawn(svg, d)
+		page, err = page.Drawn(bytes.NewReader(svg), d)
 		if err != nil {
 			return fmt.Errorf("csdfreplwebcmd: %w", err)
 		}
@@ -76,7 +78,12 @@ func newMainFunc(render tools.RenderSVG, chooseEngine ChooseEngine, chooseScript
 		}
 		var python *web.Python
 		if opts.GoGlue != nil {
-			if page.Go, err = web.BuildGoGlue(*opts.GoGlue, opts.Checker, d, opts.File, inout.Env, inout.Environ()); err != nil {
+			// A signal stops the build, which says so; after it the
+			// default ends the tool.
+			ctx, stop := cli.Interruptible(inout.Context)
+			page.Go, err = web.BuildGoGlue(ctx, *opts.GoGlue, opts.Checker, d, inout.Env, inout.Environ())
+			stop()
+			if err != nil {
 				return fmt.Errorf("csdfreplwebcmd: %w", err)
 			}
 		} else if python, err = web.PythonOf(opts.Checker, opts.Pyodide); err != nil {

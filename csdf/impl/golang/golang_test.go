@@ -30,13 +30,13 @@ func runWith(t *testing.T, source string, formal map[string]string, driver strin
 	if testing.Short() {
 		t.Skip("builds a Go program")
 	}
-	d, err := step2test.Read(source)
+	d, err := step2test.Read("test.puml", strings.NewReader(source))
 	if err != nil {
 		t.Fatal(err)
 	}
 	twins := map[string]*core.Diagram{}
 	for lang, src := range formal {
-		if twins[lang], err = step2test.Read(src); err != nil {
+		if twins[lang], err = step2test.Read("test.puml", strings.NewReader(src)); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -207,7 +207,7 @@ end note
 `
 
 func TestAnAtomIsAStubThatPanicsWithItsText(t *testing.T) {
-	d, err := step2test.Read(vending)
+	d, err := step2test.Read("test.puml", strings.NewReader(vending))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -218,13 +218,13 @@ func TestAnAtomIsAStubThatPanicsWithItsText(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, want := range []string{
-		`func postL8(stock Stock, product Item) (stockNext Stock) {
+		`func postChoose(stock Stock, product Item) (stockNext Stock) {
 	panic("unimplemented: $stock' is $stock without $product")
 }`,
-		`func guardL8(product Item, stock Stock) bool {
+		`func guardChoose(product Item, stock Stock) bool {
 	panic("unimplemented: $product is in $stock")
 }`,
-		`func postL7() (stockNext Stock) {
+		`func postStart() (stockNext Stock) {
 	panic("unimplemented: $stock' is full")
 }`,
 	} {
@@ -238,7 +238,7 @@ func TestTheProgramPanicsWithTheTextOfTheFirstAtomItEvaluates(t *testing.T) {
 	if testing.Short() {
 		t.Skip("builds a Go program")
 	}
-	d, err := step2test.Read(vending)
+	d, err := step2test.Read("test.puml", strings.NewReader(vending))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -298,11 +298,11 @@ end note
 `
 
 func TestAStubShowsTheClausesOfTheFormalTwinsInOtherLanguages(t *testing.T) {
-	d, err := step2test.Read(counterProse)
+	d, err := step2test.Read("test.puml", strings.NewReader(counterProse))
 	if err != nil {
 		t.Fatal(err)
 	}
-	python, err := step2test.Read(counterPython)
+	python, err := step2test.Read("test.puml", strings.NewReader(counterPython))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -312,15 +312,15 @@ func TestAStubShowsTheClausesOfTheFormalTwinsInOtherLanguages(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := `// guardL5 is the guard atom
+	want := `// guardTap is the guard atom
 //
 //	$count is below 2
 //
 // and every guard atom written as it. The guards of its edges in the
 // formal twins:
 //
-//	line 5, python: $count < 2
-func guardL5(count Nat) bool {
+//	test.puml:L5, python: $count < 2
+func guardTap(count Nat) bool {
 	panic("unimplemented: $count is below 2")
 }`
 	if !strings.Contains(string(src), want) {
@@ -329,11 +329,11 @@ func guardL5(count Nat) bool {
 }
 
 func TestATwinOfAnotherDiagramIsRefused(t *testing.T) {
-	d, err := step2test.Read(counterProse)
+	d, err := step2test.Read("test.puml", strings.NewReader(counterProse))
 	if err != nil {
 		t.Fatal(err)
 	}
-	other, err := step2test.Read(strings.Replace(counterPython, "s --> s : show!count\n", "", 1))
+	other, err := step2test.Read("test.puml", strings.NewReader(strings.Replace(counterPython, "s --> s : show!count\n", "", 1)))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -387,7 +387,7 @@ func runTree(t *testing.T, tree string, diagrams map[string]string, driver strin
 	if testing.Short() {
 		t.Skip("builds a Go program")
 	}
-	expr, err := compexpr.ParseExpr([]byte(tree))
+	expr, err := compexpr.ParseExpr(strings.NewReader(tree))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -404,7 +404,7 @@ func sourcesLoader(t *testing.T, diagrams map[string]string) coreio.Loader {
 		if !ok {
 			t.Fatalf("no diagram %s", path)
 		}
-		return step2test.Read(src)
+		return step2test.Read(path, strings.NewReader(src))
 	}
 }
 
@@ -487,7 +487,7 @@ func main() {
 }
 
 func TestTheStubsOfATreeOfSeveralDiagramsAreNamedAfterTheirProcesses(t *testing.T) {
-	expr, err := compexpr.ParseExpr([]byte(`{"op": "INTERFACE_PARALLEL", "sync": [], "procs": [{"op": "REFER", "path": "a.puml"}, {"op": "REFER", "path": "b.puml"}]}`))
+	expr, err := compexpr.ParseExpr(strings.NewReader(`{"op": "INTERFACE_PARALLEL", "sync": [], "procs": [{"op": "REFER", "path": "a.puml"}, {"op": "REFER", "path": "b.puml"}]}`))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -500,19 +500,19 @@ func TestTheStubsOfATreeOfSeveralDiagramsAreNamedAfterTheirProcesses(t *testing.
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := `// guardAliceL4 is the guard atom
+	want := `// guardAliceGo is the guard atom
 //
 //	the light is green
 //
 // and every guard atom written as it.
-func guardAliceL4() bool {`
+func guardAliceGo() bool {`
 	if !strings.Contains(string(src), want) {
 		t.Errorf("want\n%s\nin\n%s", want, src)
 	}
 }
 
 func TestAHiddenFieldNoProcessFixesOfAnyIsRefusedAsNotImplemented(t *testing.T) {
-	expr, err := compexpr.ParseExpr([]byte(`{"op": "HIDE", "channels": ["pick"], "proc": {"op": "REFER", "path": "a.puml"}}`))
+	expr, err := compexpr.ParseExpr(strings.NewReader(`{"op": "HIDE", "channels": ["pick"], "proc": {"op": "REFER", "path": "a.puml"}}`))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -526,11 +526,11 @@ func TestAHiddenFieldNoProcessFixesOfAnyIsRefusedAsNotImplemented(t *testing.T) 
 }
 
 func TestATwinTreeOfAnotherShapeIsRefused(t *testing.T) {
-	expr, err := compexpr.ParseExpr([]byte(`{"op": "INTERFACE_PARALLEL", "sync": ["tick"], "procs": [{"op": "REFER", "path": "clock.puml"}]}`))
+	expr, err := compexpr.ParseExpr(strings.NewReader(`{"op": "INTERFACE_PARALLEL", "sync": ["tick"], "procs": [{"op": "REFER", "path": "clock.puml"}]}`))
 	if err != nil {
 		t.Fatal(err)
 	}
-	twin, err := compexpr.ParseExpr([]byte(`{"op": "INTERFACE_PARALLEL", "sync": [], "procs": [{"op": "REFER", "path": "clock.puml"}]}`))
+	twin, err := compexpr.ParseExpr(strings.NewReader(`{"op": "INTERFACE_PARALLEL", "sync": [], "procs": [{"op": "REFER", "path": "clock.puml"}]}`))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -545,11 +545,11 @@ func TestATwinTreeOfAnotherShapeIsRefused(t *testing.T) {
 
 func TestAStubOfATreeSaysTheProcessOfEachLineInTheFormalTwins(t *testing.T) {
 	tree := `{"op": "INTERFACE_PARALLEL", "sync": [], "procs": [{"op": "REFER", "path": "a%[1]s.puml"}, {"op": "REFER", "path": "b%[1]s.puml"}]}`
-	expr, err := compexpr.ParseExpr([]byte(fmt.Sprintf(tree, "")))
+	expr, err := compexpr.ParseExpr(strings.NewReader(fmt.Sprintf(tree, "")))
 	if err != nil {
 		t.Fatal(err)
 	}
-	twin, err := compexpr.ParseExpr([]byte(fmt.Sprintf(tree, "_py")))
+	twin, err := compexpr.ParseExpr(strings.NewReader(fmt.Sprintf(tree, "_py")))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -566,8 +566,8 @@ func TestAStubOfATreeSaysTheProcessOfEachLineInTheFormalTwins(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := `//	line 4 of Alice, python: LIGHT == GREEN
-//	line 4 of Bob, python: light() == GREEN
+	want := `//	a.puml:L4 of Alice, python: LIGHT == GREEN
+//	b.puml:L4 of Bob, python: light() == GREEN
 `
 	if !strings.Contains(string(src), want) {
 		t.Errorf("want\n%s\nin\n%s", want, src)
@@ -659,7 +659,7 @@ func main() {
 }
 
 func TestAnAtomReadingAnEntryIsAStubOfItsValueCalledOnlyWhenTheMapHasIt(t *testing.T) {
-	d, err := step2test.Read(`@startuml Scores
+	d, err := step2test.Read("test.puml", strings.NewReader(`@startuml Scores
 state "r" as r
 r : m ; Key ⇸ Score
 [*] --> r : @empty(m')
@@ -670,7 +670,8 @@ note as channels
 end note
 ' CSDF-POST-MODE predicate
 @enduml
-`)
+`))
+
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -681,8 +682,8 @@ end note
 		t.Fatal(err)
 	}
 	for _, want := range []string{
-		"return Has(s.m, k) && guardL5(s.m[k])",
-		`func guardL5(arg0 Score) bool {
+		"return Has(s.m, k) && guardPass(s.m[k])",
+		`func guardPass(arg0 Score) bool {
 	panic("unimplemented: ${m[k]} is enough")
 }`,
 	} {
@@ -699,7 +700,7 @@ func runPromoted(t *testing.T, name, source string, includes map[string]string, 
 	if testing.Short() {
 		t.Skip("builds a Go program")
 	}
-	d, _, err := step2test.ReadExpandedBytes([]byte(source), coreio.SourcesIncluder(includes), goLift)
+	d, _, err := step2test.ReadExpandedBytes("test.puml", strings.NewReader(source), coreio.SourcesIncluder(includes), goLift)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -860,7 +861,7 @@ func main() {
 // whose !include lines read includes.
 func generatePromoted(t *testing.T, source string, includes map[string]string) ([]byte, error) {
 	t.Helper()
-	d, _, err := step2test.ReadExpandedBytes([]byte(source), coreio.SourcesIncluder(includes), goLift)
+	d, _, err := step2test.ReadExpandedBytes("test.puml", strings.NewReader(source), coreio.SourcesIncluder(includes), goLift)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -887,7 +888,7 @@ memActive --> memNone : CLOSE ; $checkouts is none
 	}
 }
 
-func TestAnEdgeAPromotionMadeIsSaidByItsEventAndSource(t *testing.T) {
+func TestAnEdgeAPromotionMadeIsSaidByWhereItsLocalEdgeWasDrawn(t *testing.T) {
 	_, err := generatePromoted(t, library, map[string]string{"MEMBER.puml": `@startuml MEMBER
 state "none" as memNone
 state "active" as memActive
@@ -901,7 +902,7 @@ memNone --> memActive : OPEN ; ; @ne(checkouts', 1)
 	if err == nil {
 		t.Fatal("want an error, got none")
 	}
-	if want := "the edge OPEN?id from running: "; !strings.Contains(err.Error(), want) {
+	if want := "MEMBER.puml:L6: "; !strings.Contains(err.Error(), want) {
 		t.Errorf("want %q in %q", want, err.Error())
 	}
 }
@@ -938,7 +939,7 @@ func main() {
 }
 
 func TestAnExistentialOverAnyIsRefused(t *testing.T) {
-	d, err := step2test.Read(`@startuml Pick
+	d, err := step2test.Read("test.puml", strings.NewReader(`@startuml Pick
 state "a" as a
 [*] --> a
 a --> a : c?x ; @exists(y : any) (@eq(x, y))
@@ -948,20 +949,21 @@ note as channels
 end note
 ' CSDF-POST-MODE predicate
 @enduml
-`)
+`))
+
 	if err != nil {
 		t.Fatal(err)
 	}
 
 	_, err = Generate(d, Options{Package: "pick", Name: d.Name})
 
-	if want := "line 4: @exists(y : any) (@eq(x, y)) ranges over any, whose values the program is not given"; err == nil || !strings.Contains(err.Error(), want) {
+	if want := "test.puml:L4: @exists(y : any) (@eq(x, y)) ranges over any, whose values the program is not given"; err == nil || !strings.Contains(err.Error(), want) {
 		t.Errorf("want %q, got %v", want, err)
 	}
 }
 
 func TestTheProgramIsNamedAsTheOptionsSayWhateverTheDiagramIsNamed(t *testing.T) {
-	d, err := step2test.Read("@startuml Clock\nstate \"s\" as s\n[*] --> s\ns --> s : tick\n' CSDF-POST-MODE predicate\n@enduml\n")
+	d, err := step2test.Read("test.puml", strings.NewReader("@startuml Clock\nstate \"s\" as s\n[*] --> s\ns --> s : tick\n' CSDF-POST-MODE predicate\n@enduml\n"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -977,11 +979,11 @@ func TestTheProgramIsNamedAsTheOptionsSayWhateverTheDiagramIsNamed(t *testing.T)
 }
 
 func TestAProgramWithNoNameIsRefused(t *testing.T) {
-	d, err := step2test.Read("@startuml Clock\nstate \"s\" as s\n[*] --> s\ns --> s : tick\n' CSDF-POST-MODE predicate\n@enduml\n")
+	d, err := step2test.Read("test.puml", strings.NewReader("@startuml Clock\nstate \"s\" as s\n[*] --> s\ns --> s : tick\n' CSDF-POST-MODE predicate\n@enduml\n"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	expr, err := compexpr.ParseExpr([]byte(`{"op": "REFER", "path": "a.puml"}`))
+	expr, err := compexpr.ParseExpr(strings.NewReader(`{"op": "REFER", "path": "a.puml"}`))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1001,7 +1003,7 @@ func TestTheProgramOfADiagramWithAMainPlaysItsEnvironmentOnTheConsole(t *testing
 		t.Skip("builds a Go program")
 	}
 	// Setup
-	d, err := step2test.Read(job)
+	d, err := step2test.Read("test.puml", strings.NewReader(job))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1019,5 +1021,43 @@ func TestTheProgramOfADiagramWithAMainPlaysItsEnvironmentOnTheConsole(t *testing
 	}
 	if want := "set 1\nset two: the field 1: invalid character 'w' in literal true (expecting 'r')\nset 2\n✓\n"; out != want {
 		t.Errorf("want %q, got %q", want, out)
+	}
+}
+
+func TestAStubIsNamedAfterTheChannelOfItsEdgeWhereverTheEdgeWasDrawn(t *testing.T) {
+	tests := map[string]struct {
+		source string
+		want   []string
+	}{
+		"an edge drawn in the file read": {
+			source: "@startuml Clock\nstate \"s\" as s\ns : n ; Nat\n[*] --> s : $n' is 0\ns --> s : tick ; the clock may tick ; $n' is $n plus 1\n' CSDF-POST-MODE predicate\n@enduml\n",
+			want:   []string{"func postStart(", "func guardTick(", "func postTick("},
+		},
+		"two edges of one channel": {
+			source: "@startuml Clock\nstate \"s\" as s\ns : n ; Nat\n[*] --> s : $n' is 0\ns --> s : tick ; the clock may tick ; $n' is $n plus 1\ns --> s : tick ; the clock may tock ; $n' is $n plus 2\n' CSDF-POST-MODE predicate\n@enduml\n",
+			want:   []string{"func guardTick(", "func guardTick_2("},
+		},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			d, err := step2test.Read("test.puml", strings.NewReader(tt.source))
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			// Execute
+			src, err := Generate(d, Options{Package: "clock", Name: d.Name})
+
+			// Assert
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, want := range tt.want {
+				if !strings.Contains(string(src), want) {
+					t.Errorf("want %q in\n%s", want, src)
+				}
+			}
+		})
 	}
 }

@@ -85,7 +85,7 @@ func TestExtract(t *testing.T) {
 
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			got, err := Extract(tc.input)
+			got, err := Extract(bytes.NewReader(tc.input))
 			if tc.wantErr {
 				if err == nil {
 					t.Fatalf("Extract: want error, got nil (result=%q)", got)
@@ -167,7 +167,7 @@ func TestPNGTextChunks(t *testing.T) {
 	t.Run("non-PNG input yields no chunks", func(t *testing.T) {
 		var got []PNGTextChunk
 		var gotErr error
-		for c, err := range PNGTextChunks([]byte("not a png")) {
+		for c, err := range PNGTextChunks(strings.NewReader("not a png")) {
 			gotErr = err
 			got = append(got, c)
 		}
@@ -187,7 +187,7 @@ func TestPNGTextChunks(t *testing.T) {
 			iendChunk(),
 		)
 		var got []PNGTextChunk
-		for c, err := range PNGTextChunks(input) {
+		for c, err := range PNGTextChunks(bytes.NewReader(input)) {
 			if err != nil {
 				t.Fatalf("unexpected error: %v", err)
 			}
@@ -215,7 +215,7 @@ func TestPNGTextChunks(t *testing.T) {
 			tEXt("AfterIEND", "should be ignored"),
 		)
 		var got []PNGTextChunk
-		for c, err := range PNGTextChunks(input) {
+		for c, err := range PNGTextChunks(bytes.NewReader(input)) {
 			if err != nil {
 				t.Fatalf("unexpected error: %v", err)
 			}
@@ -230,7 +230,7 @@ func TestPNGTextChunks(t *testing.T) {
 		input := buildPNG(rawChunk{typ: "IHDR", data: bytes.Repeat([]byte{0}, 13), lenOverride: 0xFFFFFFF0})
 		var sawErr bool
 		var chunks int
-		for _, err := range PNGTextChunks(input) {
+		for _, err := range PNGTextChunks(bytes.NewReader(input)) {
 			if err != nil {
 				sawErr = true
 				break
@@ -250,7 +250,7 @@ func TestPNGTextChunks(t *testing.T) {
 			iendChunk(),
 		)
 		var seen []string
-		for c, err := range PNGTextChunks(input) {
+		for c, err := range PNGTextChunks(bytes.NewReader(input)) {
 			if err != nil {
 				t.Fatalf("unexpected error: %v", err)
 			}
@@ -275,7 +275,7 @@ func TestExtractFromRealPlantUMLPNG(t *testing.T) {
 		t.Fatalf("read .png fixture: %v", err)
 	}
 
-	got, err := Extract(pngBytes)
+	got, err := Extract(bytes.NewReader(pngBytes))
 	if err != nil {
 		t.Fatalf("Extract(.png): %v", err)
 	}

@@ -1,6 +1,7 @@
 package explore
 
 import (
+	"bytes"
 	"encoding/json"
 	"os"
 	"slices"
@@ -29,7 +30,7 @@ func coneJSON(t *testing.T) []byte {
 // diagramOf is the diagram of raw.
 func diagramOf(t *testing.T, raw []byte) *core.Diagram {
 	t.Helper()
-	d, err := core.UnmarshalDiagram(raw)
+	d, err := core.ReadDiagram(bytes.NewReader(raw))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -55,7 +56,7 @@ func TestConedRemovesTheVariablesOutsideTheConeAndWhatGivesThem(t *testing.T) {
 			raw := coneJSON(t)
 
 			// Execute
-			out, err := Coned(raw, tc.checks)
+			out, err := Coned(bytes.NewReader(raw), tc.checks)
 
 			// Verify
 			if err != nil {
@@ -86,15 +87,15 @@ func TestConedWritesWhatItDoesNotReadAsItIsRead(t *testing.T) {
 	if err := json.Unmarshal(coneJSON(t), &tree); err != nil {
 		t.Fatal(err)
 	}
-	origins := []any{map[string]any{"file": "local/A.puml", "line": 17.0}}
-	tree["edges"].([]any)[0].(map[string]any)["origins"] = origins
+	unread := []any{map[string]any{"note": "a key of a later release"}}
+	tree["edges"].([]any)[0].(map[string]any)["unread"] = unread
 	raw, err := json.Marshal(tree)
 	if err != nil {
 		t.Fatal(err)
 	}
 
 	// Execute
-	out, err := Coned(raw, glue.Checks{})
+	out, err := Coned(bytes.NewReader(raw), glue.Checks{})
 
 	// Verify
 	if err != nil {
@@ -104,34 +105,34 @@ func TestConedWritesWhatItDoesNotReadAsItIsRead(t *testing.T) {
 	if err := json.Unmarshal(out, &got); err != nil {
 		t.Fatal(err)
 	}
-	if diff := cmp.Diff(origins, got["edges"].([]any)[0].(map[string]any)["origins"]); diff != "" {
-		t.Errorf("origins (-want +got):\n%s", diff)
+	if diff := cmp.Diff(unread, got["edges"].([]any)[0].(map[string]any)["unread"]); diff != "" {
+		t.Errorf("unread (-want +got):\n%s", diff)
 	}
 }
 
-func TestConedKeepsTheOriginsOfTheEdges(t *testing.T) {
+func TestConedKeepsWhereTheEdgesWereDrawn(t *testing.T) {
 	// Setup
 	d := diagramOf(t, coneJSON(t))
-	origins := []core.Origin{{File: "local/A.puml", Line: 17}, {File: "B.puml", Line: 3}}
-	d.Edges[0].Origins = origins
+	drawn := []core.Position{{File: "local/A.puml", Line: 17}, {File: "B.puml", Line: 3}}
+	d.Edges[0].Drawn = drawn
 	raw, err := core.MarshalDiagram(d)
 	if err != nil {
 		t.Fatal(err)
 	}
 
 	// Execute
-	out, err := Coned(raw, glue.Checks{})
+	out, err := Coned(bytes.NewReader(raw), glue.Checks{})
 
 	// Verify
 	if err != nil {
 		t.Fatal(err)
 	}
 	got := diagramOf(t, out)
-	if diff := cmp.Diff(origins, got.Edges[0].Origins); diff != "" {
-		t.Errorf("origins (-want +got):\n%s", diff)
+	if diff := cmp.Diff(drawn, got.Edges[0].Drawn); diff != "" {
+		t.Errorf("drawn (-want +got):\n%s", diff)
 	}
-	if got.Edges[1].Origins != nil {
-		t.Errorf("origins of the second edge: %v", got.Edges[1].Origins)
+	if diff := cmp.Diff(d.Edges[1].Drawn, got.Edges[1].Drawn); diff != "" {
+		t.Errorf("drawn of the second edge (-want +got):\n%s", diff)
 	}
 }
 
@@ -147,7 +148,7 @@ func TestTheWalkOfTheConedDiagramFindsWhatTheWalkWithConeFinds(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	out, err := Coned(raw, checks)
+	out, err := Coned(bytes.NewReader(raw), checks)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -205,7 +206,7 @@ func TestConedRefuses(t *testing.T) {
 			}
 
 			// Execute
-			_, err = Coned(raw, tc.checks)
+			_, err = Coned(bytes.NewReader(raw), tc.checks)
 
 			// Verify
 			if err == nil || !strings.Contains(err.Error(), tc.want) {

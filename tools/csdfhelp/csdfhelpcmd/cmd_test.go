@@ -59,7 +59,7 @@ func TestNewMainFuncExactOutput(t *testing.T) {
 			spy := cli.SpyProcInout()
 
 			// Act
-			exitStatus := cmdFunc(testCase.Args, spy.New())
+			exitStatus := cmdFunc(testCase.Args, spy.New(t.Context()))
 
 			// Assert
 			got := stdoutOf(t, exitStatus, spy)
@@ -115,7 +115,7 @@ func TestNewMainFuncSelection(t *testing.T) {
 			spy := cli.SpyProcInout()
 
 			// Act
-			exitStatus := cmdFunc(testCase.Args, spy.New())
+			exitStatus := cmdFunc(testCase.Args, spy.New(t.Context()))
 
 			// Assert
 			got := stdoutOf(t, exitStatus, spy)
@@ -141,7 +141,7 @@ func TestNewMainFuncDocumentsEveryRegisteredTool(t *testing.T) {
 	spy := cli.SpyProcInout()
 
 	// Act
-	exitStatus := cmdFunc(nil, spy.New())
+	exitStatus := cmdFunc(nil, spy.New(t.Context()))
 
 	// Assert
 	got := stdoutOf(t, exitStatus, spy)
@@ -166,7 +166,7 @@ func TestNewMainFuncShortListsEveryRegisteredTool(t *testing.T) {
 	spy := cli.SpyProcInout()
 
 	// Act
-	exitStatus := cmdFunc([]string{"-short"}, spy.New())
+	exitStatus := cmdFunc([]string{"-short"}, spy.New(t.Context()))
 
 	// Assert
 	got := stdoutOf(t, exitStatus, spy)

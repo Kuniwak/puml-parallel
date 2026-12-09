@@ -1,6 +1,7 @@
 package csdf
 
 import (
+	"bytes"
 	"strings"
 	"testing"
 
@@ -61,7 +62,7 @@ func TestParseRefusesLanguageLines(t *testing.T) {
 
 func TestALanguageLineCrossesTheSyntaxTreeJSON(t *testing.T) {
 	// Setup
-	tree, err := Parse("", withInputs("' CSDF-LANGUAGE python 1\n"))
+	tree, err := Parse("", strings.NewReader(withInputs("' CSDF-LANGUAGE python 1\n")))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -71,7 +72,7 @@ func TestALanguageLineCrossesTheSyntaxTreeJSON(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	back, err := cst.UnmarshalSyntaxTree(data)
+	back, err := cst.ReadSyntaxTree(bytes.NewReader(data))
 
 	// Assert
 	if err != nil {

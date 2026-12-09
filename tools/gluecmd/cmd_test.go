@@ -22,7 +22,7 @@ func TestThePythonGlueEvaluatesAnAtomWithItsDEFS(t *testing.T) {
 	guard := `{"op": "guard", "atom": {"text": ["step(", ") == 2"], "holes": [0], "primed": [false]}, "values": [[1]]}` + "\n"
 
 	// Execute
-	status, spy := cli.RunSpied(NewCommandFunc(gluelaunch.GluePython), map[string]string{"CSDF_CACHE": t.TempDir()}, gluetest.Hello+guard, defs)
+	status, spy := cli.RunSpied(t.Context(), NewCommandFunc(gluelaunch.GluePython), map[string]string{"CSDF_CACHE": t.TempDir()}, gluetest.Hello+guard, defs)
 
 	// Assert
 	if status != 0 || !strings.HasSuffix(spy.Stdout.String(), `{"results": [true]}`+"\n") {
@@ -52,7 +52,7 @@ func TestDEFSRefusedAreExit2BeforeHello(t *testing.T) {
 			env := map[string]string{"CSDF_CACHE": t.TempDir()}
 
 			// Execute
-			status, spy := cli.RunSpied(NewCommandFunc(c.glue), env, gluetest.Hello, c.defs)
+			status, spy := cli.RunSpied(t.Context(), NewCommandFunc(c.glue), env, gluetest.Hello, c.defs)
 
 			// Assert
 			if status != 2 || spy.Stdout.String() != "" || !strings.Contains(spy.Stderr.String(), c.defs) {
@@ -82,7 +82,7 @@ func TestTheGlueSaysOfItsOptions(t *testing.T) {
 			env := map[string]string{"CSDF_CACHE": t.TempDir()}
 
 			// Execute
-			status, spy := cli.RunSpied(NewCommandFunc(tt.glue), env, tt.stdin, tt.args...)
+			status, spy := cli.RunSpied(t.Context(), NewCommandFunc(tt.glue), env, tt.stdin, tt.args...)
 
 			// Assert
 			if status != tt.wantStatus || spy.Stdout.String() != "" {
@@ -104,7 +104,7 @@ func TestAMissingInterpreterIsReportedWithExit2(t *testing.T) {
 	env := map[string]string{"CSDF_CACHE": t.TempDir(), "CSDF_PYTHON": "/no/such/python3"}
 
 	// Execute
-	status, spy := cli.RunSpied(NewCommandFunc(gluelaunch.GluePython), env, gluetest.Hello)
+	status, spy := cli.RunSpied(t.Context(), NewCommandFunc(gluelaunch.GluePython), env, gluetest.Hello)
 
 	// Assert
 	if status != 2 || !strings.Contains(spy.Stderr.String(), "/no/such/python3") {
@@ -116,7 +116,7 @@ func TestAMissingInterpreterIsReportedWithExit2(t *testing.T) {
 
 func TestThePythonGlueNamesItsConvention(t *testing.T) {
 	// Execute
-	status, spy := cli.RunSpied(NewCommandFunc(gluelaunch.GluePython), map[string]string{}, "", "--convention")
+	status, spy := cli.RunSpied(t.Context(), NewCommandFunc(gluelaunch.GluePython), map[string]string{}, "", "--convention")
 
 	// Assert
 	if status != 0 || spy.Stdout.String() != "csdf-defs.py\n" {

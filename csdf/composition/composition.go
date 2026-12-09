@@ -5,7 +5,9 @@
 package composition
 
 import (
+	"bytes"
 	"fmt"
+	"io"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/compexpr"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
@@ -58,11 +60,15 @@ func ComposeTree(c rendering.Composing, expr compexpr.Expr, baseDir, name string
 	return write(c, composite, language)
 }
 
-// Hide is the text of the diagram raw, a .puml text or a .png, with
-// channels hidden, its clauses read and written as c says: what csdfhide
+// Hide is the text of the diagram raw, a .puml text or a .png read from
+// file as given, "-" for standard input, with channels hidden, its clauses read and written as c says: what csdfhide
 // prints.
-func Hide(c rendering.Composing, raw []byte, channels []string) (string, error) {
-	diagram, err := coreio.ReadBytes(raw, c.Lift)
+func Hide(c rendering.Composing, file string, source io.Reader, channels []string) (string, error) {
+	raw, err := io.ReadAll(source)
+	if err != nil {
+		return "", fmt.Errorf("composition.Hide: %w", err)
+	}
+	diagram, err := coreio.ReadBytes(file, bytes.NewReader(raw), c.Lift)
 	if err != nil {
 		return "", fmt.Errorf("composition.Hide: %w", err)
 	}
@@ -96,11 +102,11 @@ type Expansion struct {
 	Warnings []core.Warning
 }
 
-// Expand is the expansion of tree, its clauses read as c says, in the post
-// mode given gives where tree records none, nil for none: what csdfpromote
-// expands.
-func Expand(c rendering.Composing, tree *cst.SyntaxTree, given *core.PostMode) (Expansion, error) {
-	d, warnings, err := coreio.ExpandTree(tree, c.Lift, given)
+// Expand is the expansion of tree, read from file as given, "-" for
+// standard input, its clauses read as c says, in the post mode given gives
+// where tree records none, nil for none: what csdfpromote expands.
+func Expand(c rendering.Composing, file string, tree *cst.SyntaxTree, given *core.PostMode) (Expansion, error) {
+	d, warnings, err := coreio.ExpandTree(file, tree, c.Lift, given)
 	if err != nil {
 		return Expansion{}, fmt.Errorf("composition.Expand: %w", err)
 	}

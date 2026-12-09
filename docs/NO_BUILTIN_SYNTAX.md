@@ -15,20 +15,19 @@ partly implemented: the `rendering` service, `render` and `lift` in protocol 3,
 the `CSDF-LANGUAGE` directive, the Python glue's markers (version 2,
 csdfbmc/python_markers.py) and its marker package, and csdfirbmc reading
 markers into the tree the builtins give; the Go glue's markers (version 2,
-csdf/bmc/gomarkers) and its marker package (csdf/bmc/csdfbuiltin), and
+csdf/gomarkers) and its marker package (csdf/csdfbuiltin), and
 the Go walk, csdfirbmc go and the compiled checker reading markers into the
 same tree; csdfparallel, csdfhide and csdfpromote taking a glue
 (csdf/rendering); the Japanese and English natural-language glues (marker
 version 2, reading version 1, csdf/bmc/nlglue and csdfbmc/nl_glue.py), their templates in the construct table
 (csdfbmc/constructs/constructs.json); the reference proof glue's markers
-(marker version 2, csdfbmc/prover_markers.py), answered by
-csdfbmc.prover_glue; the `and` of a conjunction holding a marker in the
+(marker version 2, csdf/bmc/provermarkers), answered by
+csdfglue-PROVER-noprover; the `and` of a conjunction holding a marker in the
 Python, Go and proof glues' render and lift; and csdflivelockfree and
-csdfrefinement lifting them through the glue -prover or -prover-module
-names. Not yet:
+csdfrefinement lifting them through the glue -prover names. Not yet:
 
 - the Go glue answering `render` and `lift` as requests of the protocol:
-  a composing tool asks its table, the package csdf/bmc/gomarkers,
+  a composing tool asks its table, the package csdf/gomarkers,
   in-process;
 - the sample test of a glue's evaluation of a marker (Soundness);
 - csdfirbmc and the Go walk reading the internal `apply` and the
@@ -772,7 +771,7 @@ holes as its reads, nothing determined.
   diagrams it reads before it reads them: csdfcompplantuml, csdfimpl, csdflint,
   csdflivelockfree, csdfrefinement, csdfrepl, csdfreplcmd and csdfrepld,
   csdfreplweb, csdftracechk, csdftracesamp, csdfrefusals and csdftranstable. A diagram recording the language `go`
-  is lifted by the Go glue's table in-process (csdf/bmc/gomarkers); one
+  is lifted by the Go glue's table in-process (csdf/gomarkers); one
   recording another language by the glue `-evaluator` or
   `-evaluator-module` names, started only when such a diagram is met and
   asked for `rendering` then; without one the tool exits 2, naming the
@@ -788,7 +787,7 @@ holes as its reads, nothing determined.
   marker: a tool given a glue reads it through that glue, which may split
   its conjunctions, and reads nothing in it as a marker; a tool given none
   reads it as written. csdflivelockfree and csdfrefinement lift
-  a prover's language through `-prover` or `-prover-module` as well.
+  a prover's language through `-prover` as well.
 - **From the major release (Migration step 5)**, every tool that reads a
   clause's structure (csdflint and its rules, csdfdecorate, csdfrepl,
   csdfreplweb, csdftutor, csdftranstable, csdftracechk, csdfimpl,
@@ -1086,7 +1085,7 @@ the behaviour it prepares:
      binding, written by no tool yet;
    - 6b. Behavioural: csdfpromote wrapping a local atom by it instead of
      writing `${term}` into it.
-7. Done: one option set taking a glue (tools/glueoptions.go,
+7. Done: one option set taking a glue (tools/toolglue/glueoptions.go,
    `DeclareGlueOptions`, `ValidateGlueOptions`, `WithComposing`), shared by
    the composing tools: csdfparallel, csdfhide, csdfpromote,
    csdfcompplantuml and csdfircover universe.
@@ -1097,10 +1096,10 @@ the behaviour it prepares:
    the set: whether `-evaluator-go` is declared, the help, and refusing two
    glues with the set's message. It absorbs the option sets these tools
    declare today:
-   - the lift options (tools/liftopts.go, `DeclareLiftOptions` and
+   - the lift options (tools/toolglue/liftopts.go, `DeclareLiftOptions` and
      `DeclarePythonOption`), with no `-evaluator-go`, taking `-evaluator`
      when two glues are given;
-   - the checker options (tools/checkeropts.go, `DeclareCheckerOptions`)
+   - the checker options (tools/toolglue/checkeropts.go, `DeclareCheckerOptions`)
      of csdfrepl, csdfrepld and csdfreplweb, with no `-evaluator-go` and
      no `-python`;
    - csdflint's own, whose `-evaluator-go` was taken with `-rewrite` only.
@@ -1120,8 +1119,9 @@ the behaviour it prepares:
      (docs/COMPILED_MODEL.md, Drivers);
    - Done: csdfrepld takes its glue by the set, as csdfrepl does, for
      every session; csdfreplweb keeps the checker options;
-   - the `-python` of csdfrefinement and csdflivelockfree, declared by the
-     prover options for `-prover-module` only.
+   - Done: the `-python` of csdfrefinement and csdflivelockfree is
+     declared with the lift options, for `-evaluator-module`; the prover
+     options' `-prover-module` went with csdfbmc.prover_glue.
 9. Done: the directive `' CSDF-LINT-DISABLE RULE REASON`: the parser and syntax
    tree reading it, then csdflint skipping a disabled rule on the next
    edge, then refusing an unknown rule name, a missing reason and a

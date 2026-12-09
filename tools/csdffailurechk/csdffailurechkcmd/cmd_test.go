@@ -94,7 +94,7 @@ func TestNewMainFunc(t *testing.T) {
 			spy := cli.SpyProcInout()
 
 			// Act
-			exitStatus := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())(testCase.Args, spy.New())
+			exitStatus := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())(testCase.Args, spy.New(t.Context()))
 
 			// Assert
 			if exitStatus != testCase.WantExit {
@@ -134,7 +134,7 @@ func TestNewParseOptionsFuncMode(t *testing.T) {
 			spy := cli.SpyProcInout()
 
 			// Act
-			opts, err := NewParseOptionsFunc()(append(tc.Flags, shared("a.puml"), shared("refused.tsv")), spy.New())
+			opts, err := NewParseOptionsFunc()(append(tc.Flags, shared("a.puml"), shared("refused.tsv")), spy.New(t.Context()))
 
 			// Assert
 			if err != nil {
@@ -157,7 +157,7 @@ func TestNewParseOptionsFuncNG(t *testing.T) {
 			spy := cli.SpyProcInout()
 
 			// Act
-			opts, err := NewParseOptionsFunc()(args, spy.New())
+			opts, err := NewParseOptionsFunc()(args, spy.New(t.Context()))
 
 			// Assert
 			if err == nil {

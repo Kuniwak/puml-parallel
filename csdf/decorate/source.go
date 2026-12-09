@@ -2,6 +2,7 @@ package decorate
 
 import (
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -25,51 +26,67 @@ func WriteFile(path string, data []byte) error {
 	return os.WriteFile(path, data, 0o644)
 }
 
-// Source is source decorated in w, its !include lines read by include: a
-// plain diagram's every edge, a promoted one's edges it writes itself
-// (Tree).
-func Source(source string, include coreio.Include, lift coreio.Lift, w Words, spell core.Spell) (string, error) {
-	tree, err := csdf.Parse("", source)
+// Source is source, read from file as given, "-" for standard input,
+// decorated in w, its !include lines read by include: a plain diagram's
+// every edge, a promoted one's edges it writes itself (Tree).
+func Source(file string, r io.Reader, include coreio.Include, lift coreio.Lift, w Words, spell core.Spell) (string, error) {
+	raw, err := io.ReadAll(r)
+	if err != nil {
+		return "", fmt.Errorf("decorate.Source: %w", err)
+	}
+	source := string(raw)
+	tree, err := csdf.Parse(file, strings.NewReader(source))
 	if err != nil {
 		return "", err
 	}
-	return Tree(source, tree, include, lift, w, spell)
+	return Tree(file, source, tree, include, lift, w, spell)
 }
 
-// Tree is source, of the syntax tree tree, decorated in w, its !include
+// Tree is source, of the syntax tree tree, read from file, decorated in w, its !include
 // lines read by include and its clauses lifted by lift, as the diagram
 // coreio.ReadTreeDiagram reads (Decorate), its posts predicates or
 // next-state functions as it records (core.AllPostModes).
-func Tree(source string, tree *cst.SyntaxTree, include coreio.Include, lift coreio.Lift, w Words, spell core.Spell) (string, error) {
-	d, err := coreio.ReadTreeDiagram(tree, include, lift, core.AllPostModes)
+func Tree(file, source string, tree *cst.SyntaxTree, include coreio.Include, lift coreio.Lift, w Words, spell core.Spell) (string, error) {
+	d, err := coreio.ReadTreeDiagram(file, tree, include, lift, core.AllPostModes)
 	if err != nil {
 		return "", err
 	}
-	return Decorate(source, tree, d, w, spell)
+	return Decorate(file, source, tree, d, w, spell)
 }
 
-// File is source, its !include lines read relative to dir, decorated in w
+// File is source, read from file, its !include lines read relative to dir,
+// decorated in w
 // as csdfdecorate decorates it: by Source, or with includes, by
 // WithIncludes, its local diagrams written by write under includes.
-func File(source, dir, includes string, lift coreio.Lift, w Words, spell core.Spell, write Write) (string, error) {
+func File(file string, r io.Reader, dir, includes string, lift coreio.Lift, w Words, spell core.Spell, write Write) (string, error) {
+	raw, err := io.ReadAll(r)
+	if err != nil {
+		return "", fmt.Errorf("decorate.File: %w", err)
+	}
+	source := string(raw)
 	include := coreio.FileIncluder(dir)
 	if includes == "" {
-		return Source(source, include, lift, w, spell)
+		return Source(file, strings.NewReader(source), include, lift, w, spell)
 	}
-	return WithIncludes(source, include, coreio.FileIncluder, includes, lift, w, spell, write)
+	return WithIncludes(file, strings.NewReader(source), include, coreio.FileIncluder, includes, lift, w, spell, write)
 }
 
-// WithIncludes is Source with each local diagram an !include of source
+// WithIncludes is Source of source, read from file, with each local diagram an !include of source
 // names, read by include and decorated with its own !include lines read
 // by includer of the directory it was read from, written by write under
 // dir at the path the !include writes, and each such !include reading it
 // there.
-func WithIncludes(source string, include coreio.Include, includer func(dir string) coreio.Include, dir string, lift coreio.Lift, w Words, spell core.Spell, write Write) (string, error) {
-	tree, err := csdf.Parse("", source)
+func WithIncludes(file string, r io.Reader, include coreio.Include, includer func(dir string) coreio.Include, dir string, lift coreio.Lift, w Words, spell core.Spell, write Write) (string, error) {
+	raw, err := io.ReadAll(r)
+	if err != nil {
+		return "", fmt.Errorf("decorate.WithIncludes: %w", err)
+	}
+	source := string(raw)
+	tree, err := csdf.Parse(file, strings.NewReader(source))
 	if err != nil {
 		return "", err
 	}
-	out, err := Tree(source, tree, include, lift, w, spell)
+	out, err := Tree(file, source, tree, include, lift, w, spell)
 	if err != nil {
 		return "", err
 	}
@@ -84,7 +101,7 @@ func WithIncludes(source string, include coreio.Include, includer func(dir strin
 		if err != nil {
 			return "", fmt.Errorf("line %d: %w", p.Line, err)
 		}
-		local, err := Source(src, includer(filepath.Dir(read)), lift, w, spell)
+		local, err := Source(path, strings.NewReader(src), includer(filepath.Dir(read)), lift, w, spell)
 		if err != nil {
 			return "", fmt.Errorf("%s: %w", path, err)
 		}

@@ -1,6 +1,7 @@
 package cspmcsdfcmd
 
 import (
+	"bytes"
 	"fmt"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
@@ -19,7 +20,7 @@ func NewMainFunc() cli.MainFunc[*Options] {
 			return nil
 		}
 
-		env, err := opsem.LoadSource(opts.Path, string(opts.Bytes))
+		env, err := opsem.LoadSource(opts.Path, bytes.NewReader(opts.Bytes))
 		if err != nil {
 			return fmt.Errorf("cspmcsdfcmd.NewMainFunc: %w", err)
 		}

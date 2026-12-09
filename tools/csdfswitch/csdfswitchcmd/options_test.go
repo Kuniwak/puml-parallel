@@ -50,7 +50,7 @@ func TestNewParseOptionsFuncOK(t *testing.T) {
 			spy.Stdin = cli.StubStdin(strings.NewReader(tc.Stdin))
 
 			// Execute
-			got, err := NewParseOptionsFunc()(tc.Args, spy.New())
+			got, err := NewParseOptionsFunc()(tc.Args, spy.New(t.Context()))
 
 			// Assert
 			if err != nil {
@@ -84,7 +84,7 @@ func TestNewParseOptionsFuncNG(t *testing.T) {
 			spy.Stdin = cli.StubStdin(strings.NewReader("@startuml\n' CSDF-POST-MODE predicate\n@enduml\n"))
 
 			// Execute
-			_, err := NewParseOptionsFunc()(tc.Args, spy.New())
+			_, err := NewParseOptionsFunc()(tc.Args, spy.New(t.Context()))
 
 			// Assert
 			if err == nil || !strings.Contains(err.Error(), tc.WantErr) {
