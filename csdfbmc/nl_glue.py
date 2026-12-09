@@ -80,7 +80,7 @@ from dataclasses import dataclass
 from typing import Callable, Iterator
 
 from csdfbmc import construct_table as table
-from csdfbmc.protocol import atom_of, field, read_after_step, request_handler, serve
+from csdfbmc.protocol import atom_of, field, lift_answer, read_after_step, request_handler, serve
 
 # The version of the phrases render writes, and those lift reads.
 MARKERS = "2"
@@ -713,7 +713,8 @@ def evaluator(args: list[str]) -> Callable[[dict], dict]:
         "lint": lint,
         "lint_function": lint_function,
         "render": lambda r: {"atom": glue.render(field(r, "form"), field(r, "role"), field(r, "primed"))},
-        "lift": lambda r: {"lifted": glue.lift(field(r, "atom"), field(r, "role"), r.get("markers", MARKERS))},
+        "lift": lambda r: lift_answer(glue.lift(field(r, "atom"), field(r, "role"), r.get("markers", MARKERS)),
+                                      lambda f: glue.render(f, field(r, "role"), r["atom"]["primed"])),
     }
     return request_handler(glue.language, requests, ["lift", "lint", "lint_function"],
                            lambda r: {"error": f"the {glue.language} glue provides rendering only, not {r.get('op')!r}"},

@@ -126,6 +126,20 @@ class NaturalLanguageGlueTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             nl_glue.evaluator(["fr"])
 
+    def test_a_lift_answers_its_conjuncts_each_lifting_back_to_the_conjunct_in_its_place(self):
+        conjuncts = [{"empty": [{"arg": 0}]}, {"eq": [{"arg": 0}, {"arg": 1}]}]
+        for language in LANGUAGES:
+            with self.subTest(language):
+                # Setup
+                h = handle(language)
+                rendered = h({"op": "render", "form": {"and": conjuncts}, "role": "guard", "primed": [False, False]})
+
+                # Execute
+                got = h({"op": "lift", "atom": rendered["atom"], "role": "guard"})
+
+                # Assert
+                self.assertEqual(conjuncts, [h({"op": "lift", "atom": c, "role": "guard"})["lifted"] for c in got["conjuncts"]])
+
     def test_every_shared_form_of_holes_and_literals_lifts_from_its_rendering(self):
         for language in LANGUAGES:
             # Setup
@@ -139,7 +153,7 @@ class NaturalLanguageGlueTest(unittest.TestCase):
                     got = h({"op": "lift", "atom": rendered["atom"], "role": "guard"})
 
                     # Assert
-                    self.assertEqual({"lifted": case["form"]}, got)
+                    self.assertEqual(case["form"], got["lifted"])
 
     def test_the_shared_forms_of_holes_and_literals_hold_every_construct(self):
         # Setup
@@ -245,7 +259,7 @@ class NaturalLanguageGlueTest(unittest.TestCase):
 
                     # Assert
                     self.assertEqual({"atom": text_atom(before + texts[language] + after, primed)}, rendered)
-                    self.assertEqual({"lifted": form}, got)
+                    self.assertEqual(form, got["lifted"])
 
     def test_a_let_binding_one_hole_twice_is_an_error(self):
         for language, text in (("ja", "{|[|$0 > 0|]、ただし $0 は $1、$0 は $2|}"), ("en", "{|[|$0 > 0|], where $0 is $1, $0 is $2|}")):
@@ -393,7 +407,7 @@ class NaturalLanguageGlueTest(unittest.TestCase):
                 got = h({"op": "lift", "atom": text_atom(text, [False]), "role": "guard"})
 
                 # Assert
-                self.assertEqual({"lifted": lifted}, got)
+                self.assertEqual(lifted, got["lifted"])
 
     def test_an_atom_holding_a_bracket_lifts_from_its_rendering(self):
         cases = [
@@ -414,7 +428,7 @@ class NaturalLanguageGlueTest(unittest.TestCase):
                 got = h({"op": "lift", "atom": rendered["atom"], "role": "guard"})
 
                 # Assert
-                self.assertEqual({"lifted": form}, got)
+                self.assertEqual(form, got["lifted"])
 
     def test_a_lift_asking_for_version_1_reads_version_1_only(self):
         cases = [
@@ -433,7 +447,7 @@ class NaturalLanguageGlueTest(unittest.TestCase):
                 got = h({"op": "lift", "atom": text_atom(text, [False]), "role": "guard", "markers": "1"})
 
                 # Assert
-                self.assertEqual({"lifted": lifted}, got)
+                self.assertEqual(lifted, got["lifted"])
 
     def test_a_lift_asking_for_a_version_the_glue_does_not_read_is_an_error(self):
         # Setup
