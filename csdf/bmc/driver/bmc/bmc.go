@@ -60,7 +60,10 @@ func Run(ctx context.Context, m model.Model, o Options) (*report.Result, error) 
 		if independent == nil {
 			return nil, ErrNotAnnotated
 		}
-		reduce = por.Ample(independent, m.Edges())
+		var err error
+		if reduce, err = por.Ample(independent, m.Edges()); err != nil {
+			return nil, err
+		}
 	}
 	m, err := model.Prepare(m, o.Env)
 	if err != nil {

@@ -2,6 +2,7 @@ package por
 
 import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"strings"
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/model"
@@ -67,12 +68,55 @@ func TestAmpleIsTheTransitionsOfOneInstanceLeadingToNoStateMet(t *testing.T) {
 			}
 
 			// Execute
-			got := Ample(independent, edges)(s, ts, met)
+			reduce, err := Ample(independent, edges)
+			if err != nil {
+				t.Fatal(err)
+			}
+			got := reduce(s, ts, met)
 
 			// Verify
 			if diff := cmp.Diff(tc.want, events(got)); diff != "" {
 				t.Errorf("(-want +got):\n%s", diff)
 			}
 		})
+	}
+}
+
+func TestAmpleRefusesAnIndependenceNotOfTheEdges(t *testing.T) {
+	tests := map[string]struct {
+		independent core.Independence
+		want        string
+	}{
+		"an edge out of range":   {independent: core.Independence{"open": {"tickets": {7: "id"}}}, want: "the edge 7 of tickets at open is not among the 3 edges"},
+		"a field not of an edge": {independent: core.Independence{"open": {"tickets": {2: "id"}}}, want: "the edge 2 (NOTE) of tickets at open has no field id"},
+	}
+	for name, tc := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			_, err := Ample(tc.independent, edges)
+
+			// Verify
+			if err == nil || !strings.Contains(err.Error(), tc.want) {
+				t.Errorf("err = %v, want %q", err, tc.want)
+			}
+		})
+	}
+}
+
+func TestGroupsAreTheTransitionsByTheInstanceTheyMoveInTheOrderMet(t *testing.T) {
+	// Setup
+	ts := []model.Labelled{step(0, 2, 20), step(2, 9, 99), step(0, 1, 10), step(1, 2, 21)}
+
+	// Execute
+	groups := Groups(independent["open"], edges, ts)
+
+	// Verify
+	var got [][]string
+	for _, g := range groups {
+		got = append(got, append([]string{g.Map + "[" + g.Key.String() + "]"}, events(g.Transitions)...))
+	}
+	want := [][]string{{"tickets[2]", "FILE@20", "CLOSE@21"}, {"tickets[1]", "FILE@10"}}
+	if diff := cmp.Diff(want, got); diff != "" {
+		t.Errorf("(-want +got):\n%s", diff)
 	}
 }
