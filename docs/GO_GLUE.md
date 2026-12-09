@@ -301,15 +301,18 @@ func Jobs(n, load *value.Value) *value.Value {
 }
 ```
 
-In the target, an emitted model's `TypeValues` is not of a table global
-to the process: the values of each type of the checks data are a
-generated package of types the definitions reach; how they import it,
-and whether the evaluator over the protocol is compiled with one too,
-are open (docs/GLUE_COMMANDS.md, Emitted models). Today the walk (`inprocess.Walk`, `inprocess.Candidates`) gives
-spec the types of its module once per process (`spec.UseTypes` of
-`checks.Module.TypeValues`), a walk of a module of other `TYPES` in the
-same process an error (`inprocess.ErrAnotherModule`); that is a
-transitional implementation to be replaced, not extended. So a function of the definitions calls `TypeValues("T")` with the name
+`TypeValues` is no function of spec and of no table of the process: the
+compiler writes it into the package of the definitions, where the
+definitions and the atoms call it, backed by the generated package
+`types` of the model's `TYPES`, which imports nothing of the definitions
+(docs/GLUE_COMMANDS.md, Emitted models). Every build has its own: the
+emitted model, the evaluator over the protocol, of the checks data the
+`checks` request carries, and csdfirbmc's executable, of its checks data
+or of its checks module written in Go, whose types the compiler has a
+program of the module write (`checks.WriteTypeLists`). A definition
+calling `TypeValues` while the checks module gives its types is refused
+with a ValueError. The definitions define no `TypeValues` of their own:
+the package would not compile. So a function of the definitions calls `TypeValues("T")` with the name
 alone, as `type_values("T")` is called in Python, and takes no argument
 carrying the types: the call reads the same in both glues. The errors
 it raises are those of docs/NEXT_STATE_FUNCTIONS.md (Decision).

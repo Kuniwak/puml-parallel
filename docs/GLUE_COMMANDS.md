@@ -534,10 +534,10 @@ data,
 
 so that the glue knows the types its DEFS enumerates (`type_values("T")`,
 `TypeValues("T")`) and the functions the data names, and refuses a
-FUNCTION its DEFS does not define (today the helper is `spec.TypeValues`
-in Go and `type_values` of csdfbmc/values.py in Python, reading the types
-the `checks` request carries; the target for an emitted model is a
-generated package of types, Emitted models); `decide`, `apply`, `ghosts`,
+FUNCTION its DEFS does not define (a Go evaluator is compiled with the
+generated package of types of the data, Emitted models; Python's
+`type_values` reads the types the `checks` request carried to the
+session); `decide`, `apply`, `ghosts`,
 `invariants` and `module_symmetric` are answered as today. Checks
 naming no function, of the data or of a module, tell no IDs apart: no
 code of them reads one, so `--symmetry` asks nothing of them. A tool sends
@@ -670,19 +670,25 @@ not an optimisation of one.
 
 The current Go `emit` is a transitional implementation to be replaced:
 it embeds `diagram.json` and `checks.json`, walks them at run time
-through an adapter (`explore.AdaptOpen` over `inprocess.Model`) and
-gives the types through a variable of the process (`spec.UseTypes`).
+through an adapter (`explore.AdaptOpen` over `inprocess.Model`).
 New work does not extend it.
+
+The definitions and the atoms reach the types by a name the generator
+puts in their scope, `TypeValues("T")` in Go and `type_values("T")` in
+Python, the same name in both, which no definition defines and which
+takes no argument. In Go it is a function of the package of the
+definitions, written by the compiler, backed by the generated package of
+types, which imports nothing of the definitions: the definitions and the
+atoms depend on the types, the model on both. Every Go build reads its
+types so: the emitted model, the evaluator over the protocol, compiled
+of the checks data the `checks` request carries, and csdfirbmc's
+executable; of a checks module written in Go the compiler builds and
+runs a program that writes its types (`checks.WriteTypeLists`). A
+Python glue's `type_values` reads the types of its session, given by the
+`checks` request; nothing holds types for the process.
 
 Open questions:
 
-- how the definitions reach `TypeValues`: an explicit import of the
-  generated package of types, or one supplied by the generator;
-- whether the generated package of types imports nothing of the
-  definitions;
-- whether a glue evaluating over the protocol keeps taking the types
-  from the `checks` request or is compiled with a generated package of
-  types;
 - whether the planner of csdf/bmc/explore runs when the model is
   emitted;
 - when gocheck and `inprocess.Walk` are deleted.
@@ -1052,8 +1058,7 @@ increments each a failing test first and one commit:
    written refused rather than interpreted; then the transitional
    adapter (`explore.AdaptOpen`, `inprocess.Model`, the embedded
    `diagram.json` and `checks.json`) removed. The process-wide types
-   (`spec.UseTypes`) are removed once the open question of
-   `inprocess.Walk`, which calls it, is decided. The same for csdfglue-python, with its
+   (`spec.UseTypes`) are removed (docs/COMPILED_MODEL.md, step 3). The same for csdfglue-python, with its
    `emit` and its driver.
 7. The Go driver extended option by option: `--env`, then `--por`
    (the cone of influence being the pass `csdfircone`), then `--symmetry` and `--stats`, each against the conformance
