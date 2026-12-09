@@ -1,9 +1,10 @@
 """Writes lint.jsonl, the requests of one session of the Lean glue
 (csdf/bmc/leanglue) that its lint test asks, started with CsdfDefs.lean as its
-DEFS and without DEFS: atoms that parse as terms of Lean, those that do
-not, those that parse only under the notation of CsdfDefs.lean, and malformed
-requests. Only the Lean glue answers lint, so the answers,
-defs.answers and nodefs.answers, are its own, written by the test with
+DEFS, with broken.lean and without DEFS: atoms that parse as terms of Lean,
+those that do not, those that parse only under the syntax CsdfDefs.lean
+declares, or would but for a command lint skips, and malformed requests.
+Only the Lean glue answers lint, so the answers, defs.answers,
+broken.answers and nodefs.answers, are its own, written by the test with
 -update and read by a person.
 
     python3 csdf/bmc/leanglue/testdata/lint/generate.py
@@ -25,7 +26,7 @@ GOOD = ["$0 > 0", "csdf_eq $0 (Val.ValInt 0)", "csdf_at $0 [\"Busy\", \"Done\"]"
         "Full $0 ∧ $1 = $2", "¬Full $0", "$1 = .ValInt ($0.num + $2.num)", "Count $0 yen50 + $1.num ≤ MAX_COINS",
         "Plus $0 $1 (KEY $2) 1 ∧ $3 = $3", "∀ x, x ∈ $0 → x > 0", "fun x => x + $0", "if $0 then $1 else $2", "\"鍵\" = $0",
         "$10 = $11", "$0 = 1\n  ∧ $1 = 2"]
-UNDER_DEFS = ["$0 ⊕ $1 = ‖$2‖", "within $0 of $1 ∧ $2 = $3"]
+UNDER_DEFS = ["$0 ⊕ $1 = ‖$2‖", "within $0 of $1 ∧ $2 = $3", "⊞$0 = ⊟$1", "♯$0 ≈≈ $1", "⊠$0", "⊡$0"]
 BROKEN = ["$0 >", "($0 > 0", "$0 > 0)", "∧ $0", "$0 ⊕", "‖$0", "within $0", "$0 $1 =", "let x := in x", "\"open", "", "  ",
           "fun => $0", "$0 = 1 2 )", "$0 >\n0 +", "(鍵 ∧ $0", "$0 = 1 ∧ ∧ $1 = 2"]
 FUNCTIONS = ["Next $0", "{s | s.n = $0 + 1}", "[{n := $0 + 1}]"]

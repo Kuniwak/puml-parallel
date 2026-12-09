@@ -7,8 +7,8 @@
 // with the atoms cut by Lean's own lexer, as the reference glue but for the
 // words of an error and the spellings Lean reads otherwise (testdata/lift);
 // and lint,
-// which parses an atom as a term of Lean under the notation of its DEFS
-// without elaborating it (testdata/lint).
+// which parses an atom as a term of Lean under the syntax its DEFS declares,
+// running none of its code, without elaborating it (testdata/lint).
 package leanglue
 
 import "github.com/Kuniwak/puml-parallel/v14/csdf/gluelaunch"

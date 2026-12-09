@@ -3,7 +3,8 @@ import LeanGlue.Py
 import LeanGlue.Sysroot
 
 /-! lint: whether an atom parses as a term of Lean, its holes read as
-identifiers, under the notation DEFS declares. It checks syntax only: it
+identifiers, under the syntax DEFS declares, elaborating only its commands
+declaring syntax, so that none of its code runs. It checks syntax only: it
 does not elaborate the atom, so a name DEFS does not define or a term of
 the wrong type is not its finding. -/
 
@@ -18,24 +19,65 @@ def initEnvironment : IO Environment := do
   try importModules #[{ module := `Init }] {} (loadExts := true)
   catch e => throw (IO.userError s!"cannot import Init of the toolchain {root} (set $LEAN_SYSROOT to the toolchain the glue was built with): {e}")
 
-/-- The environment atoms are parsed in: init, Init's, then the commands of DEFS
-after its header run, so that the syntax and the notation it declares
-parse. The modules its header imports are not read, and what DEFS fails
-to elaborate, such as a definition over the base module's Val, which is
-not there, is no matter: only its syntax is read. -/
+/-- The commands of DEFS lint elaborates: those declaring syntax and those
+scoping it, whose elaboration runs no code of DEFS (#541). -/
+def syntaxKinds : List SyntaxNodeKind :=
+  [``Parser.Command.syntax, ``Parser.Command.notation, ``Parser.Command.mixfix,
+   ``Parser.Command.syntaxCat, ``Parser.Command.namespace, ``Parser.Command.section,
+   ``Parser.Command.end, ``Parser.Command.open]
+
+/-- Whether cmd carries attributes, which may run code when they are added.
+The commands of syntaxKinds and macro and elab hold them as their second
+argument, if any. -/
+def attributed (cmd : Syntax) : Bool :=
+  cmd.getNumArgs > 1 && cmd[1].getKind == nullKind && !cmd[1].isNone
+
+open Elab Command in
+/-- What lint elaborates of cmd, a command of DEFS: cmd itself when it is of
+syntaxKinds; the syntax the header of a macro or an elab declares, its body
+never; an open .. in of a command it elaborates; none of any other, nor of
+one carrying attributes. -/
+partial def syntaxOf (cmd : Syntax) : CommandElabM (Option Syntax) := do
+  if attributed cmd then return none
+  if syntaxKinds.contains cmd.getKind then return some cmd
+  match cmd with
+  | `($[$doc?:docComment]? $attrKind:attrKind macro$[:$prec?]? $[(name := $name?)]? $[(priority := $prio?)]? $args:macroArg* : $cat => $_) =>
+    header doc? attrKind prec? name? prio? args cat
+  | `($[$doc?:docComment]? $attrKind:attrKind elab$[:$prec?]? $[(name := $name?)]? $[(priority := $prio?)]? $args:macroArg* : $cat $[<= $_]? => $_) =>
+    header doc? attrKind prec? name? prio? args cat
+  | `(open $_:openDecl in $inner:command) =>
+    return (← syntaxOf inner).map fun inner => cmd.setArg 2 inner
+  | _ => return none
+where
+  header doc? attrKind prec? name? prio? args cat := do
+    let parts ← args.mapM fun arg => return (← expandMacroArg arg).1
+    return some (← `($[$doc?:docComment]? $attrKind:attrKind syntax$[:$prec?]? $[(name := $name?)]? $[(priority := $prio?)]? $[$parts]* : $cat))
+
+/-- The environment atoms are parsed in: init, Init's, then the syntax DEFS
+declares, its commands after its header read one by one and only what
+syntaxOf takes of each elaborated, so that no code of DEFS runs. The
+modules its header imports are not read; a command that does not parse,
+or whose elaboration fails, such as a notation naming a definition lint
+skips, is no matter: the syntax it declares, if any, is kept. -/
 def environment (init : Environment) (defs : String) (path : String) : IO Environment := do
-  let env := init
   let inputCtx := Parser.mkInputContext defs path
   let (_, afterHeader, _) ← Parser.parseHeader inputCtx
-  let s ← Elab.IO.processCommands inputCtx afterHeader (Elab.Command.mkState env {} {})
-  -- A command of DEFS that does not parse declares no notation, so every
-  -- atom using it would be refused for the atom's fault: DEFS is refused.
-  if let some cmd := s.commands.find? (·.hasMissing) then
-    let line := match cmd.getPos? with
-      | some pos => s!" at line {(inputCtx.fileMap.toPosition pos).line}"
-      | none => ""
-    throw (IO.userError s!"the DEFS {path} does not parse as Lean{line}")
-  return s.commandState.env
+  let ctx : Elab.Command.Context := { fileName := path, fileMap := inputCtx.fileMap, snap? := none, cancelTk? := none }
+  let state ← IO.mkRef (Elab.Command.mkState init {} {})
+  let mut pos := afterHeader
+  repeat
+    let s ← state.get
+    let scope := s.scopes.head!
+    let pmctx := { env := s.env, options := scope.opts, currNamespace := scope.currNamespace, openDecls := scope.openDecls }
+    let (cmd, next, _) := Parser.parseCommand inputCtx pmctx pos {}
+    pos := next
+    if Parser.isTerminalCommand cmd then break
+    let declare : Elab.Command.CommandElabM Unit := do
+      if let some stx ← syntaxOf cmd then Elab.Command.elabCommandTopLevel stx
+    -- What elaborating it says, such as an error, is no matter.
+    discard <| (declare ctx state).toBaseIO
+    state.modify fun s => { s with messages := {} }
+  return (← state.get).env
 
 /-- The identifier a hole is read as: the hole as it is shown, $N, quoted. -/
 def holeName (i : Nat) : String := s!"«${i}»"

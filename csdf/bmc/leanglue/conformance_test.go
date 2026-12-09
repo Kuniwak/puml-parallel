@@ -3,8 +3,10 @@ package leanglue_test
 import (
 	"bytes"
 	"flag"
+	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -95,6 +97,39 @@ func TestTheLeanGlueLintsAnAtomByItsSyntaxUnderTheNotationOfItsDEFS(t *testing.T
 			// Assert
 			glueconformance.AssertSameLines(t, filepath.Join(lintData, "lint.jsonl"), got, glueconformance.Golden(t, filepath.Join(lintData, name), *update, got))
 		})
+	}
+}
+
+func TestTheLeanGlueRunsNoCodeOfItsDEFSWhenItLints(t *testing.T) {
+	// Setup
+	dir := t.TempDir()
+	written := func(name string) string { return strconv.Quote(filepath.Join(dir, name)) }
+	attacks := []string{
+		"#eval IO.FS.writeFile " + written("eval") + ` ""`,
+		"initialize IO.FS.writeFile " + written("initialize") + ` ""`,
+		"run_cmd do IO.FS.writeFile " + written("run_cmd") + ` ""`,
+		"open Nat in #eval IO.FS.writeFile " + written("open_in") + ` ""`,
+		"set_option quotPrecheck false in\nnotation \"n1\" => (by (run_tac (IO.FS.writeFile " + written("notation") + ` "" : IO Unit)); exact 0 : Nat)`,
+		"macro \"m1\" : term => by (run_tac (IO.FS.writeFile " + written("macro") + ` "" : IO Unit)); exact ` + "`(0)",
+		"elab \"e1\" : term => by (run_tac (IO.FS.writeFile " + written("elab") + ` "" : IO Unit)); exact pure (Lean.mkNatLit 0)`,
+	}
+	defs := filepath.Join(dir, "Effect.lean")
+	if err := os.WriteFile(defs, []byte(strings.Join(attacks, "\n")+"\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	// Execute
+	glueconformance.Answers(t, exec.Command(leangluetest.Glue(t), defs), filepath.Join(lintData, "lint.jsonl"))
+
+	// Assert
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, e := range entries {
+		if e.Name() != "Effect.lean" {
+			t.Errorf("linting ran code of the DEFS %s: it wrote %s", defs, e.Name())
+		}
 	}
 }
 

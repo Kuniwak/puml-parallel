@@ -3,7 +3,7 @@ import LeanGlue.Lint
 import LeanGlue.Lexer
 
 /-! The session a glue starts with, given its DEFS: lint parsing an atom
-under the notation of DEFS, and lift cutting it in Init alone, so that it
+under the syntax DEFS declares, and lift cutting it in Init alone, so that it
 reads a diagram whatever DEFS holds. -/
 
 namespace LeanGlue.Start

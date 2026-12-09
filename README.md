@@ -731,8 +731,8 @@ written in its language alone. Every glue the tools bundle but csdfglue-isabelle
 definitions give, the go glue parses the atom as its compiler would, without
 compiling it, so not its names, and the en and ja glues check only the
 brackets and the characters standing for holes, and the lean glue parses
-the atom as a term of Lean under the notation of its DEFS, without
-elaborating it (docs/GLUE_CAPABILITIES.md). Of a glue that does not answer
+the atom as a term of Lean under the syntax its DEFS declares, running
+none of its code, without elaborating it (docs/GLUE_CAPABILITIES.md). Of a glue that does not answer
 `lint`, such as csdfglue-isabelle, csdflint still lifts the markers through it and runs every
 other rule, and the rule `atom-language-unchecked` says, once per file holding
 atoms, that they are not checked; so it does of a language recorded whose
