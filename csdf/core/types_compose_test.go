@@ -1,9 +1,10 @@
-package core
+package core_test
 
 import (
 	"strings"
 	"testing"
 
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/types"
 
 	"github.com/google/go-cmp/cmp"
@@ -11,7 +12,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 )
 
-func typed(d *Diagram, types map[string]types.Type, channels map[string][]types.Type) *Diagram {
+func typed(d *core.Diagram, types map[string]types.Type, channels map[string][]types.Type) *core.Diagram {
 	d.Types, d.Channels = types, channels
 	return d
 }
@@ -25,7 +26,7 @@ func TestComposeKeepsTheTypesOfBothSides(t *testing.T) {
 		map[string]types.Type{"x": types.Named("M")}, map[string][]types.Type{"put": {types.Named("N")}, "stop": {}})
 
 	// Execute
-	got, err := Compose(l, r, []string{"put"})
+	got, err := core.Compose(l, r, []string{"put"})
 
 	// Assert
 	if err != nil {
@@ -45,7 +46,7 @@ func TestComposeRefusesAChannelTheSidesDeclareApart(t *testing.T) {
 	r := typed(oneState(t, "c", nil, "", loop(t, "c", ev("put", recv("v")), "", "")), nil, map[string][]types.Type{"put": {types.Named("M")}})
 
 	// Execute
-	_, err := Compose(l, r, []string{"put"})
+	_, err := core.Compose(l, r, []string{"put"})
 
 	// Assert
 	if err == nil || !strings.Contains(err.Error(), "the channel put is declared put : N on one side and put : M on the other") {
@@ -59,7 +60,7 @@ func TestHideBindsAFieldByTheTypeOfItsChannel(t *testing.T) {
 		map[string]types.Type{"got": types.Named("N")}, map[string][]types.Type{"put": {types.Named("N")}, "keep": {}})
 
 	// Execute
-	got, err := Hide(d, []string{"put"})
+	got, err := core.Hide(d, []string{"put"})
 
 	// Assert
 	if err != nil {

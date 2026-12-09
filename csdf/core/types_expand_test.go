@@ -1,9 +1,10 @@
-package core
+package core_test
 
 import (
 	"strings"
 	"testing"
 
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/lts"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/ltsrefine"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/types"
@@ -13,10 +14,10 @@ func TestExpandRangesOverTheDeclaredTypes(t *testing.T) {
 	// Setup: n and the field v are named apart from their type, Bit.
 	d := typed(oneState(t, "c", []string{"n"}, "$n' = 0", loop(t, "c", ev("put", recv("v")), "", "$n' = $v")),
 		map[string]types.Type{"n": types.Named("Bit")}, map[string][]types.Type{"put": {types.Named("Bit")}})
-	env := Env{Types: map[string][]Value{"Bit": {0, 1}}, Atoms: bits().Atoms}
+	env := core.Env{Types: map[string][]core.Value{"Bit": {0, 1}}, Atoms: bits().Atoms}
 
 	// Execute
-	got, err := Expand(d, env)
+	got, err := core.Expand(d, env)
 
 	// Assert
 	if err != nil {
@@ -29,7 +30,7 @@ func TestExpandRangesOverTheDeclaredTypes(t *testing.T) {
 }
 
 func TestExpandRefusesToEnumerateAny(t *testing.T) {
-	tests := map[string]*Diagram{
+	tests := map[string]*core.Diagram{
 		"a variable of any the post leaves free": typed(oneState(t, "c", []string{"n"}, "", loop(t, "c", ev("go"), "", "")),
 			map[string]types.Type{"n": types.AnyType}, nil),
 		"a field of any received": typed(oneState(t, "c", nil, "", loop(t, "c", ev("put", recv("v")), "", "")),
@@ -38,7 +39,7 @@ func TestExpandRefusesToEnumerateAny(t *testing.T) {
 	for name, d := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			_, err := Expand(d, bits())
+			_, err := core.Expand(d, bits())
 
 			// Assert
 			if err == nil || !strings.Contains(err.Error(), "the type any has no values to range over") {

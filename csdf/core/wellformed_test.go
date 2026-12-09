@@ -1,4 +1,4 @@
-package core
+package core_test
 
 import (
 	"testing"
@@ -6,15 +6,16 @@ import (
 	"github.com/google/go-cmp/cmp"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 )
 
 // brokenBy is a well-formed diagram, of states a and b and the edge from a
 // to b on go, with that edge guarded by g, and then changed by change.
-func brokenBy(g clause.Formula, change func(*Diagram)) *Diagram {
-	d := &Diagram{
+func brokenBy(g clause.Formula, change func(*core.Diagram)) *core.Diagram {
+	d := &core.Diagram{
 		States: []string{"a", "b"},
 		Init:   "a",
-		Edges:  []Edge{{Src: "a", Dst: "b", Event: Event{Channel: "go"}, Guard: clause.And{Conjuncts: []clause.Formula{g}}}},
+		Edges:  []core.Edge{{Src: "a", Dst: "b", Event: core.Event{Channel: "go"}, Guard: clause.And{Conjuncts: []clause.Formula{g}}}},
 	}
 	change(d)
 	return d
@@ -22,53 +23,53 @@ func brokenBy(g clause.Formula, change func(*Diagram)) *Diagram {
 
 func TestEachRuleRefusesTheDiagramBreakingIt(t *testing.T) {
 	yes := clause.Atom{Parts: []clause.Part{clause.Text("true")}}
-	same := func(*Diagram) {}
-	family := FamilyStates{Map: "m", Key: "k", Init: "i", States: []string{"i", "s"}}
+	same := func(*core.Diagram) {}
+	family := core.FamilyStates{Map: "m", Key: "k", Init: "i", States: []string{"i", "s"}}
 	at := clause.Builtin{Op: clause.OpAt, Args: []clause.Term{clause.Index{Map: clause.Free{Name: "m"}, Key: clause.Free{Name: "k"}}}, States: []string{"z"}}
 	tests := map[string]struct {
-		rule func(*Diagram) error
-		d    *Diagram
+		rule func(*core.Diagram) error
+		d    *core.Diagram
 	}{
 		"a state named but not declared": {
-			rule: (*Diagram).StatesDeclared,
-			d:    brokenBy(yes, func(d *Diagram) { d.Init = "c" }),
+			rule: (*core.Diagram).StatesDeclared,
+			d:    brokenBy(yes, func(d *core.Diagram) { d.Init = "c" }),
 		},
 		"two families of one map": {
-			rule: (*Diagram).FamiliesWellFormed,
-			d: brokenBy(yes, func(d *Diagram) {
+			rule: (*core.Diagram).FamiliesWellFormed,
+			d: brokenBy(yes, func(d *core.Diagram) {
 				d.Vars = map[string][]string{"a": {"m"}}
-				d.Families = []FamilyStates{family, family}
+				d.Families = []core.FamilyStates{family, family}
 			}),
 		},
 		"a state named by no identifier": {
-			rule: (*Diagram).NamesWellFormed,
-			d:    brokenBy(yes, func(d *Diagram) { d.States, d.Init, d.Edges = []string{"1a"}, "1a", nil }),
+			rule: (*core.Diagram).NamesWellFormed,
+			d:    brokenBy(yes, func(d *core.Diagram) { d.States, d.Init, d.Edges = []string{"1a"}, "1a", nil }),
 		},
 		"a clause with an empty atom": {
-			rule: (*Diagram).ClausesWellFormed,
+			rule: (*core.Diagram).ClausesWellFormed,
 			d:    brokenBy(clause.Atom{}, same),
 		},
 		"an end edge beside another edge out": {
-			rule: (*Diagram).EndsAlone,
-			d:    brokenBy(yes, func(d *Diagram) { d.Ends = []End{{Src: "a"}} }),
+			rule: (*core.Diagram).EndsAlone,
+			d:    brokenBy(yes, func(d *core.Diagram) { d.Ends = []core.End{{Src: "a"}} }),
 		},
 		"two edges alike": {
-			rule: (*Diagram).EdgesDistinct,
-			d:    brokenBy(yes, func(d *Diagram) { d.Edges = append(d.Edges, d.Edges[0]) }),
+			rule: (*core.Diagram).EdgesDistinct,
+			d:    brokenBy(yes, func(d *core.Diagram) { d.Edges = append(d.Edges, d.Edges[0]) }),
 		},
 		"two end edges from one state": {
-			rule: (*Diagram).EdgesDistinct,
-			d:    brokenBy(yes, func(d *Diagram) { d.Ends = []End{{Src: "b"}, {Src: "b"}} }),
+			rule: (*core.Diagram).EdgesDistinct,
+			d:    brokenBy(yes, func(d *core.Diagram) { d.Ends = []core.End{{Src: "b"}, {Src: "b"}} }),
 		},
 		"an @at at a state of no family's": {
-			rule: (*Diagram).AtsWellFormed,
-			d: brokenBy(at, func(d *Diagram) {
+			rule: (*core.Diagram).AtsWellFormed,
+			d: brokenBy(at, func(d *core.Diagram) {
 				d.Vars = map[string][]string{"a": {"m", "k"}}
-				d.Families = []FamilyStates{family}
+				d.Families = []core.FamilyStates{family}
 			}),
 		},
 		"a guard reading a name nothing binds": {
-			rule: (*Diagram).NamesBound,
+			rule: (*core.Diagram).NamesBound,
 			d:    brokenBy(clause.Atom{Parts: []clause.Part{clause.Hole{Term: clause.Free{Name: "x"}}}}, same),
 		},
 	}
@@ -92,21 +93,21 @@ func TestEachRuleRefusesTheDiagramBreakingIt(t *testing.T) {
 func TestEdgesDistinctNamesBothEdgesWhereTheyWereDrawn(t *testing.T) {
 	yes := clause.Atom{Parts: []clause.Part{clause.Text("true")}}
 	tests := map[string]struct {
-		d    *Diagram
+		d    *core.Diagram
 		want string
 	}{
 		"two edges alike": {
-			d: brokenBy(yes, func(d *Diagram) {
-				d.Edges[0].Drawn = DrawnAt("a.puml", 4)
+			d: brokenBy(yes, func(d *core.Diagram) {
+				d.Edges[0].Drawn = core.DrawnAt("a.puml", 4)
 				twin := d.Edges[0]
-				twin.Drawn = DrawnAt("a.puml", 6)
+				twin.Drawn = core.DrawnAt("a.puml", 6)
 				d.Edges = append(d.Edges, twin)
 			}),
 			want: "a --> b : go (a.puml:L4) and a --> b : go (a.puml:L6) are two edges alike, of one source, target, event, guard and post as written; write it once, as an edge twice means what it does once",
 		},
 		"two end edges from one state": {
-			d: brokenBy(yes, func(d *Diagram) {
-				d.Ends = []End{{Src: "b", Drawn: DrawnAt("a.puml", 5)}, {Src: "b", Drawn: DrawnAt("a.puml", 7)}}
+			d: brokenBy(yes, func(d *core.Diagram) {
+				d.Ends = []core.End{{Src: "b", Drawn: core.DrawnAt("a.puml", 5)}, {Src: "b", Drawn: core.DrawnAt("a.puml", 7)}}
 			}),
 			want: "the end edge from b (a.puml:L5) and the end edge from b (a.puml:L7) are two edges alike, of one source, target, event, guard and post as written; write it once, as an edge twice means what it does once",
 		},
@@ -129,17 +130,17 @@ func TestAlikeComparesAnEdgeAsWritten(t *testing.T) {
 		return clause.And{Conjuncts: []clause.Formula{clause.Exists{Hint: name, Type: "Int", Body: clause.And{Conjuncts: []clause.Formula{
 			clause.Atom{Parts: []clause.Part{clause.Hole{Term: clause.Bound{Index: 0}}, clause.Text(" > 0")}}}}}}}
 	}
-	e := Edge{Src: "a", Dst: "b", Event: Event{Channel: "go"}, Guard: gt("x"), Drawn: DrawnAt("a.puml", 4)}
+	e := core.Edge{Src: "a", Dst: "b", Event: core.Event{Channel: "go"}, Guard: gt("x"), Drawn: core.DrawnAt("a.puml", 4)}
 	tests := map[string]struct {
-		o    Edge
+		o    core.Edge
 		want bool
 	}{
-		"drawn elsewhere":                             {o: Edge{Src: "a", Dst: "b", Event: Event{Channel: "go"}, Guard: gt("x"), Drawn: DrawnAt("a.puml", 6)}, want: true},
-		"no fields and empty fields":                  {o: Edge{Src: "a", Dst: "b", Event: Event{Channel: "go", Fields: []Field{}}, Guard: gt("x")}, want: true},
-		"another target":                              {o: Edge{Src: "a", Dst: "a", Event: Event{Channel: "go"}, Guard: gt("x")}, want: false},
-		"another event":                               {o: Edge{Src: "a", Dst: "b", Event: Event{Channel: "go", Fields: []Field{{Name: "v"}}}, Guard: gt("x")}, want: false},
-		"a guard alpha-equal, its binder named apart": {o: Edge{Src: "a", Dst: "b", Event: Event{Channel: "go"}, Guard: gt("y")}, want: false},
-		"another post":                                {o: Edge{Src: "a", Dst: "b", Event: Event{Channel: "go"}, Guard: gt("x"), Post: gt("x")}, want: false},
+		"drawn elsewhere":                             {o: core.Edge{Src: "a", Dst: "b", Event: core.Event{Channel: "go"}, Guard: gt("x"), Drawn: core.DrawnAt("a.puml", 6)}, want: true},
+		"no fields and empty fields":                  {o: core.Edge{Src: "a", Dst: "b", Event: core.Event{Channel: "go", Fields: []core.Field{}}, Guard: gt("x")}, want: true},
+		"another target":                              {o: core.Edge{Src: "a", Dst: "a", Event: core.Event{Channel: "go"}, Guard: gt("x")}, want: false},
+		"another event":                               {o: core.Edge{Src: "a", Dst: "b", Event: core.Event{Channel: "go", Fields: []core.Field{{Name: "v"}}}, Guard: gt("x")}, want: false},
+		"a guard alpha-equal, its binder named apart": {o: core.Edge{Src: "a", Dst: "b", Event: core.Event{Channel: "go"}, Guard: gt("y")}, want: false},
+		"another post":                                {o: core.Edge{Src: "a", Dst: "b", Event: core.Event{Channel: "go"}, Guard: gt("x"), Post: gt("x")}, want: false},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
@@ -155,31 +156,31 @@ func TestAlikeComparesAnEdgeAsWritten(t *testing.T) {
 }
 
 func TestDedupMergesEdgesAlikeOfOneMoveKeepingWhereEachWasDrawn(t *testing.T) {
-	at := func(line int) []Position { return DrawnAt("a.puml", line) }
-	edge := func(ch string, line int, moves ...Move) Edge {
-		return Edge{Src: "a", Dst: "b", Event: Event{Channel: ch}, Drawn: at(line), Moves: moves}
+	at := func(line int) []core.Position { return core.DrawnAt("a.puml", line) }
+	edge := func(ch string, line int, moves ...core.Move) core.Edge {
+		return core.Edge{Src: "a", Dst: "b", Event: core.Event{Channel: ch}, Drawn: at(line), Moves: moves}
 	}
-	move := func(m string) Move { return Move{Map: m} }
+	move := func(m string) core.Move { return core.Move{Map: m} }
 	tests := map[string]struct {
-		edges, want []Edge
+		edges, want []core.Edge
 	}{
 		"none alike: as they are": {
-			edges: []Edge{edge("go", 4), edge("run", 5)},
-			want:  []Edge{edge("go", 4), edge("run", 5)},
+			edges: []core.Edge{edge("go", 4), edge("run", 5)},
+			want:  []core.Edge{edge("go", 4), edge("run", 5)},
 		},
 		"two alike: the first, drawn where both were": {
-			edges: []Edge{edge("go", 4), edge("run", 5), edge("go", 6)},
-			want:  []Edge{{Src: "a", Dst: "b", Event: Event{Channel: "go"}, Drawn: Merged(at(4), at(6))}, edge("run", 5)},
+			edges: []core.Edge{edge("go", 4), edge("run", 5), edge("go", 6)},
+			want:  []core.Edge{{Src: "a", Dst: "b", Event: core.Event{Channel: "go"}, Drawn: core.Merged(at(4), at(6))}, edge("run", 5)},
 		},
 		"alike but of other moves: both": {
-			edges: []Edge{edge("go", 4, move("m")), edge("go", 6, move("n"))},
-			want:  []Edge{edge("go", 4, move("m")), edge("go", 6, move("n"))},
+			edges: []core.Edge{edge("go", 4, move("m")), edge("go", 6, move("n"))},
+			want:  []core.Edge{edge("go", 4, move("m")), edge("go", 6, move("n"))},
 		},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			got := Dedup(tt.edges)
+			got := core.Dedup(tt.edges)
 
 			// Assert
 			if diff := cmp.Diff(tt.want, got, asWritten); diff != "" {
@@ -190,47 +191,47 @@ func TestDedupMergesEdgesAlikeOfOneMoveKeepingWhereEachWasDrawn(t *testing.T) {
 }
 
 func TestBuildersMergeTheEdgesTheyMakeAlike(t *testing.T) {
-	at := func(file string, line int) []Position { return DrawnAt(file, line) }
-	tau := func(src, dst string, drawn ...[]Position) Edge {
-		return Edge{Src: src, Dst: dst, Event: Event{Channel: Tau}, Drawn: Merged(drawn...)}
+	at := func(file string, line int) []core.Position { return core.DrawnAt(file, line) }
+	tau := func(src, dst string, drawn ...[]core.Position) core.Edge {
+		return core.Edge{Src: src, Dst: dst, Event: core.Event{Channel: core.Tau}, Drawn: core.Merged(drawn...)}
 	}
 	tests := map[string]struct {
-		build func() (*Diagram, error)
-		want  []Edge
+		build func() (*core.Diagram, error)
+		want  []core.Edge
 	}{
 		"Hide, two hidden edges between the same states": {
-			build: func() (*Diagram, error) {
-				return Hide(&Diagram{States: []string{"a", "b"}, Init: "a", Edges: []Edge{
-					{Src: "a", Dst: "b", Event: Event{Channel: "p"}, Drawn: at("d.puml", 4)},
-					{Src: "a", Dst: "b", Event: Event{Channel: "q"}, Drawn: at("d.puml", 5)},
+			build: func() (*core.Diagram, error) {
+				return core.Hide(&core.Diagram{States: []string{"a", "b"}, Init: "a", Edges: []core.Edge{
+					{Src: "a", Dst: "b", Event: core.Event{Channel: "p"}, Drawn: at("d.puml", 4)},
+					{Src: "a", Dst: "b", Event: core.Event{Channel: "q"}, Drawn: at("d.puml", 5)},
 				}}, []string{"p", "q"})
 			},
-			want: []Edge{tau("a", "b", at("d.puml", 4), at("d.puml", 5))},
+			want: []core.Edge{tau("a", "b", at("d.puml", 4), at("d.puml", 5))},
 		},
 		"Hide, a hidden edge alike a tau edge there already": {
-			build: func() (*Diagram, error) {
-				return Hide(&Diagram{States: []string{"a", "b"}, Init: "a", Edges: []Edge{
+			build: func() (*core.Diagram, error) {
+				return core.Hide(&core.Diagram{States: []string{"a", "b"}, Init: "a", Edges: []core.Edge{
 					tau("a", "b", at("d.puml", 4)),
-					{Src: "a", Dst: "b", Event: Event{Channel: "p"}, Drawn: at("d.puml", 5)},
+					{Src: "a", Dst: "b", Event: core.Event{Channel: "p"}, Drawn: at("d.puml", 5)},
 				}}, []string{"p"})
 			},
-			want: []Edge{tau("a", "b", at("d.puml", 4), at("d.puml", 5))},
+			want: []core.Edge{tau("a", "b", at("d.puml", 4), at("d.puml", 5))},
 		},
 		"EndsAlone, its tau edge alike a tau edge there already": {
-			build: func() (*Diagram, error) {
-				return EndsAlone(&Diagram{States: []string{"a", "done"}, Init: "a",
-					Edges: []Edge{tau("a", "done", at("d.puml", 4))},
-					Ends:  []End{{Src: "a", Drawn: at("d.puml", 5)}, {Src: "done", Drawn: at("d.puml", 6)}}}, "done", "SKIP")
+			build: func() (*core.Diagram, error) {
+				return core.EndsAlone(&core.Diagram{States: []string{"a", "done"}, Init: "a",
+					Edges: []core.Edge{tau("a", "done", at("d.puml", 4))},
+					Ends:  []core.End{{Src: "a", Drawn: at("d.puml", 5)}, {Src: "done", Drawn: at("d.puml", 6)}}}, "done", "SKIP")
 			},
-			want: []Edge{tau("a", "done", at("d.puml", 4), at("d.puml", 5))},
+			want: []core.Edge{tau("a", "done", at("d.puml", 4), at("d.puml", 5))},
 		},
 		"Compose, a tau loop of each side": {
-			build: func() (*Diagram, error) {
-				return Compose(
-					&Diagram{States: []string{"a"}, Init: "a", Edges: []Edge{tau("a", "a", at("l.puml", 4))}},
-					&Diagram{States: []string{"b"}, Init: "b", Edges: []Edge{tau("b", "b", at("r.puml", 4))}}, nil)
+			build: func() (*core.Diagram, error) {
+				return core.Compose(
+					&core.Diagram{States: []string{"a"}, Init: "a", Edges: []core.Edge{tau("a", "a", at("l.puml", 4))}},
+					&core.Diagram{States: []string{"b"}, Init: "b", Edges: []core.Edge{tau("b", "b", at("r.puml", 4))}}, nil)
 			},
-			want: []Edge{tau(pair("a", "b"), pair("a", "b"), at("l.puml", 4), at("r.puml", 4))},
+			want: []core.Edge{tau("a_b", "a_b", at("l.puml", 4), at("r.puml", 4))},
 		},
 	}
 	for name, tt := range tests {

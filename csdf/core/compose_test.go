@@ -1,4 +1,4 @@
-package core
+package core_test
 
 import (
 	"errors"
@@ -9,6 +9,7 @@ import (
 	"github.com/google/go-cmp/cmp"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/lts"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/ltsrefine"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/types"
@@ -16,8 +17,8 @@ import (
 
 // oneState is a diagram of one state holding vars, each of the type Bit,
 // as is every field of its edges.
-func oneState(t *testing.T, state string, vars []string, init string, edges ...Edge) *Diagram {
-	d := &Diagram{States: []string{state}, Vars: map[string][]string{state: vars}, Init: state, InitPost: mustParse(t, init), Edges: edges}
+func oneState(t *testing.T, state string, vars []string, init string, edges ...core.Edge) *core.Diagram {
+	d := &core.Diagram{States: []string{state}, Vars: map[string][]string{state: vars}, Init: state, InitPost: mustParse(t, init), Edges: edges}
 	for _, v := range vars {
 		if d.Types == nil {
 			d.Types = map[string]types.Type{}
@@ -36,22 +37,24 @@ func oneState(t *testing.T, state string, vars []string, init string, edges ...E
 	return d
 }
 
-func loop(t *testing.T, state string, e Event, guard, post string) Edge {
-	return Edge{Src: state, Dst: state, Event: e, Guard: mustParse(t, guard), Post: mustParse(t, post)}
+func loop(t *testing.T, state string, e core.Event, guard, post string) core.Edge {
+	return core.Edge{Src: state, Dst: state, Event: e, Guard: mustParse(t, guard), Post: mustParse(t, post)}
 }
 
-func ev(channel string, fields ...Field) Event { return Event{Channel: channel, Fields: fields} }
-func recv(name string) Field                   { return Field{Name: name} }
-func send(name string) Field                   { return Field{Send: true, Name: name} }
+func ev(channel string, fields ...core.Field) core.Event {
+	return core.Event{Channel: channel, Fields: fields}
+}
+func recv(name string) core.Field { return core.Field{Name: name} }
+func send(name string) core.Field { return core.Field{Send: true, Name: name} }
 
-func bits() Env {
-	return Env{
-		Types: map[string][]Value{"Bit": {0, 1}},
-		Atoms: map[string]func([]Value) bool{
-			"#0 = 0":      func(a []Value) bool { return a[0] == 0 },
-			"#0 = #1":     func(a []Value) bool { return a[0] == a[1] },
-			"#0 = 1 - #1": func(a []Value) bool { return a[0] == 1-a[1].(int) },
-			"#0 = 1":      func(a []Value) bool { return a[0] == 1 },
+func bits() core.Env {
+	return core.Env{
+		Types: map[string][]core.Value{"Bit": {0, 1}},
+		Atoms: map[string]func([]core.Value) bool{
+			"#0 = 0":      func(a []core.Value) bool { return a[0] == 0 },
+			"#0 = #1":     func(a []core.Value) bool { return a[0] == a[1] },
+			"#0 = 1 - #1": func(a []core.Value) bool { return a[0] == 1-a[1].(int) },
+			"#0 = 1":      func(a []core.Value) bool { return a[0] == 1 },
 		},
 	}
 }
@@ -90,7 +93,7 @@ func TestComposeIsTheParallelOfTheMeanings(t *testing.T) {
 	alternating := handLTS(tr{0, "put.0", 1}, tr{0, "idle", 0}, tr{1, "put.1", 0}, tr{1, "idle", 1})
 	cases := []struct {
 		name string
-		l, r *Diagram
+		l, r *core.Diagram
 		want *lts.LTS
 	}{
 		{"a send meets a receive", producer, consumer, alternating},
@@ -113,11 +116,11 @@ func TestComposeIsTheParallelOfTheMeanings(t *testing.T) {
 			env.Types["y2"] = env.Types["n"]
 
 			// Execute
-			composite, err := Compose(c.l, c.r, []string{"put"})
+			composite, err := core.Compose(c.l, c.r, []string{"put"})
 			if err != nil {
 				t.Fatal(err)
 			}
-			got, err := Expand(composite, env)
+			got, err := core.Expand(composite, env)
 
 			// Assert
 			if err != nil {
@@ -132,7 +135,7 @@ func TestComposeIsTheParallelOfTheMeanings(t *testing.T) {
 
 func TestComposeRefuses(t *testing.T) {
 	cases := map[string]struct {
-		l, r *Diagram
+		l, r *core.Diagram
 		want string
 	}{
 		// Both receive; renaming the right side's w to the left side's v
@@ -143,15 +146,15 @@ func TestComposeRefuses(t *testing.T) {
 			want: "capture",
 		},
 		"two pairs of states with one ID": {
-			l:    &Diagram{States: []string{"a_b", "a"}, Init: "a"},
-			r:    &Diagram{States: []string{"c", "b_c"}, Init: "c"},
+			l:    &core.Diagram{States: []string{"a_b", "a"}, Init: "a"},
+			r:    &core.Diagram{States: []string{"c", "b_c"}, Init: "c"},
 			want: "a_b_c",
 		},
 	}
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			_, err := Compose(c.l, c.r, []string{"put"})
+			_, err := core.Compose(c.l, c.r, []string{"put"})
 
 			// Assert
 			assertErrorContains(t, err, c.want)
@@ -162,17 +165,17 @@ func TestComposeRefuses(t *testing.T) {
 func TestComposeRefusesAnInputFunctionOnAFieldTheOtherSideSends(t *testing.T) {
 	// Setup: l takes start?job from Jobs; r sends start!m, so job is r's m.
 	inputs := clause.Builtin{Op: clause.OpInputs, Function: "Jobs", Inputs: 1, Args: []clause.Term{clause.Free{Name: "n"}, clause.Free{Name: "job"}}}
-	l := &Diagram{States: []string{"a"}, Vars: map[string][]string{"a": {"n"}}, Init: "a",
-		Edges: []Edge{{Src: "a", Dst: "a", Event: ev("start", recv("job")), Guard: clause.And{Conjuncts: []clause.Formula{inputs}}}}}
-	r := &Diagram{States: []string{"b"}, Vars: map[string][]string{"b": {"m"}}, Init: "b",
-		Edges: []Edge{{Src: "b", Dst: "b", Event: ev("start", send("m"))}}}
+	l := &core.Diagram{States: []string{"a"}, Vars: map[string][]string{"a": {"n"}}, Init: "a",
+		Edges: []core.Edge{{Src: "a", Dst: "a", Event: ev("start", recv("job")), Guard: clause.And{Conjuncts: []clause.Formula{inputs}}}}}
+	r := &core.Diagram{States: []string{"b"}, Vars: map[string][]string{"b": {"m"}}, Init: "b",
+		Edges: []core.Edge{{Src: "b", Dst: "b", Event: ev("start", send("m"))}}}
 
 	// Execute
-	_, err := Compose(l, r, []string{"start"})
+	_, err := core.Compose(l, r, []string{"start"})
 
 	// Assert
-	var sent *SentInputError
-	if !errors.As(err, &sent) || *sent != (SentInputError{Event: "start!m", Channel: "start", Field: "m", Function: "Jobs"}) {
+	var sent *core.SentInputError
+	if !errors.As(err, &sent) || *sent != (core.SentInputError{Event: "start!m", Channel: "start", Field: "m", Function: "Jobs"}) {
 		t.Fatalf("Compose error = %#v, want a SentInputError of Jobs on the field m of start", err)
 	}
 }
@@ -180,16 +183,16 @@ func TestComposeRefusesAnInputFunctionOnAFieldTheOtherSideSends(t *testing.T) {
 func TestComposeKeepsAStateWithoutVariables(t *testing.T) {
 	// Setup: l steps from a to b on go while r, whose one state holds
 	// nothing, stays.
-	l := &Diagram{States: []string{"a", "b"}, Init: "a", Edges: []Edge{{Src: "a", Dst: "b", Event: ev("go")}}}
-	r := &Diagram{States: []string{"r"}, Init: "r"}
+	l := &core.Diagram{States: []string{"a", "b"}, Init: "a", Edges: []core.Edge{{Src: "a", Dst: "b", Event: ev("go")}}}
+	r := &core.Diagram{States: []string{"r"}, Init: "r"}
 	want := handLTS(tr{0, "go", 1})
 
 	// Execute
-	composite, err := Compose(l, r, nil)
+	composite, err := core.Compose(l, r, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
-	got, err := Expand(composite, bits())
+	got, err := core.Expand(composite, bits())
 
 	// Assert
 	if err != nil {
@@ -202,13 +205,13 @@ func TestComposeKeepsAStateWithoutVariables(t *testing.T) {
 
 func TestComposeNamesItsStatesAsCsdfparallelDid(t *testing.T) {
 	// Setup: the right side labels its state; the left side does not.
-	l := &Diagram{States: []string{"a", "b"}, Init: "a", Edges: []Edge{{Src: "a", Dst: "b", Event: ev("go")}}}
-	r := &Diagram{States: []string{"r"}, Labels: map[string]string{"r": "待機"}, Init: "r"}
+	l := &core.Diagram{States: []string{"a", "b"}, Init: "a", Edges: []core.Edge{{Src: "a", Dst: "b", Event: ev("go")}}}
+	r := &core.Diagram{States: []string{"r"}, Labels: map[string]string{"r": "待機"}, Init: "r"}
 	wantStates := []string{"a_r", "b_r"}
 	wantLabels := map[string]string{"a_r": "(a, 待機)", "b_r": "(b, 待機)"}
 
 	// Execute
-	got, err := Compose(l, r, nil)
+	got, err := core.Compose(l, r, nil)
 
 	// Assert
 	if err != nil {
@@ -227,12 +230,12 @@ func TestComposeNamesItsStatesAsCsdfparallelDid(t *testing.T) {
 
 func TestComposeCarriesTheAssumeNotesOfBoth(t *testing.T) {
 	// Setup
-	l := &Diagram{States: []string{"a"}, Init: "a", Assumes: []Assumption{{ID: "p", Text: "P"}}}
-	r := &Diagram{States: []string{"b"}, Init: "b", Assumes: []Assumption{{ID: "q", Text: "Q"}}}
-	want := []Assumption{{ID: "p", Text: "P"}, {ID: "q", Text: "Q"}}
+	l := &core.Diagram{States: []string{"a"}, Init: "a", Assumes: []core.Assumption{{ID: "p", Text: "P"}}}
+	r := &core.Diagram{States: []string{"b"}, Init: "b", Assumes: []core.Assumption{{ID: "q", Text: "Q"}}}
+	want := []core.Assumption{{ID: "p", Text: "P"}, {ID: "q", Text: "Q"}}
 
 	// Execute
-	got, err := Compose(l, r, nil)
+	got, err := core.Compose(l, r, nil)
 
 	// Assert
 	if err != nil {
@@ -246,11 +249,11 @@ func TestComposeCarriesTheAssumeNotesOfBoth(t *testing.T) {
 func TestComposeRefusesByCaptureFieldsThatWouldMeetUnderOneName(t *testing.T) {
 	// Setup: synchronising c?x!y with c!y?x would name both fields of the
 	// composite y; renaming x to y is refused as capturing y.
-	l := &Diagram{States: []string{"s0"}, Vars: map[string][]string{"s0": {"y"}}, Init: "s0", Edges: []Edge{{Src: "s0", Dst: "s0", Event: Event{Channel: "c", Fields: []Field{{Name: "x"}, {Send: true, Name: "y"}}}}}}
-	r := &Diagram{States: []string{"t0"}, Vars: map[string][]string{"t0": {}}, Init: "t0", Edges: []Edge{{Src: "t0", Dst: "t0", Event: Event{Channel: "c", Fields: []Field{{Send: true, Name: "y"}, {Name: "x"}}}}}}
+	l := &core.Diagram{States: []string{"s0"}, Vars: map[string][]string{"s0": {"y"}}, Init: "s0", Edges: []core.Edge{{Src: "s0", Dst: "s0", Event: core.Event{Channel: "c", Fields: []core.Field{{Name: "x"}, {Send: true, Name: "y"}}}}}}
+	r := &core.Diagram{States: []string{"t0"}, Vars: map[string][]string{"t0": {}}, Init: "t0", Edges: []core.Edge{{Src: "t0", Dst: "t0", Event: core.Event{Channel: "c", Fields: []core.Field{{Send: true, Name: "y"}, {Name: "x"}}}}}}
 
 	// Execute
-	_, err := Compose(l, r, []string{"c"})
+	_, err := core.Compose(l, r, []string{"c"})
 
 	// Assert
 	if err == nil || !strings.Contains(err.Error(), "renaming x to y would capture y") {
@@ -260,12 +263,12 @@ func TestComposeRefusesByCaptureFieldsThatWouldMeetUnderOneName(t *testing.T) {
 
 func TestTypesDeclaredRefusesAnEventThatRepeatsAFieldName(t *testing.T) {
 	// Setup: a diagram no well-formedness check has read, as a promotion builds.
-	d := &Diagram{States: []string{"s0"}, Vars: map[string][]string{"s0": {}}, Init: "s0",
+	d := &core.Diagram{States: []string{"s0"}, Vars: map[string][]string{"s0": {}}, Init: "s0",
 		Channels: map[string][]types.Type{"c": {types.Named("Bit"), types.Named("Bit")}},
-		Edges:    []Edge{{Src: "s0", Dst: "s0", Event: Event{Channel: "c", Fields: []Field{{Name: "x"}, {Send: true, Name: "x"}}}}}}
+		Edges:    []core.Edge{{Src: "s0", Dst: "s0", Event: core.Event{Channel: "c", Fields: []core.Field{{Name: "x"}, {Send: true, Name: "x"}}}}}}
 
 	// Execute
-	err := TypesDeclared(d)
+	err := core.TypesDeclared(d)
 
 	// Assert
 	if err == nil || !strings.Contains(err.Error(), "c?x!x repeats the field x") {
@@ -276,22 +279,22 @@ func TestTypesDeclaredRefusesAnEventThatRepeatsAFieldName(t *testing.T) {
 func TestComposeTerminatesAsCSPDoesOnceBothSidesHave(t *testing.T) {
 	// a → STOP □ SKIP, its step to termination a τ edge to a state that
 	// only terminates (docs/CLAUSE_DESIGN.md)
-	orSkip := &Diagram{States: []string{"p", "stop", "p_done"}, Init: "p",
-		Edges: []Edge{{Src: "p", Dst: "stop", Event: ev("a")}, {Src: "p", Dst: "p_done", Event: Event{Channel: Tau}}},
-		Ends:  []End{{Src: "p_done"}}}
+	orSkip := &core.Diagram{States: []string{"p", "stop", "p_done"}, Init: "p",
+		Edges: []core.Edge{{Src: "p", Dst: "stop", Event: ev("a")}, {Src: "p", Dst: "p_done", Event: core.Event{Channel: core.Tau}}},
+		Ends:  []core.End{{Src: "p_done"}}}
 	// a → SKIP
-	thenSkip := &Diagram{States: []string{"q", "done"}, Init: "q",
-		Edges: []Edge{{Src: "q", Dst: "done", Event: ev("a")}},
-		Ends:  []End{{Src: "done"}}}
+	thenSkip := &core.Diagram{States: []string{"q", "done"}, Init: "q",
+		Edges: []core.Edge{{Src: "q", Dst: "done", Event: ev("a")}},
+		Ends:  []core.End{{Src: "done"}}}
 	// SKIP
-	skip := &Diagram{States: []string{"s"}, Init: "s", Ends: []End{{Src: "s"}}}
+	skip := &core.Diagram{States: []string{"s"}, Init: "s", Ends: []core.End{{Src: "s"}}}
 	// b → SKIP
-	bThenSkip := &Diagram{States: []string{"q", "done"}, Init: "q",
-		Edges: []Edge{{Src: "q", Dst: "done", Event: ev("b")}},
-		Ends:  []End{{Src: "done"}}}
+	bThenSkip := &core.Diagram{States: []string{"q", "done"}, Init: "q",
+		Edges: []core.Edge{{Src: "q", Dst: "done", Event: ev("b")}},
+		Ends:  []core.End{{Src: "done"}}}
 	cases := []struct {
 		name string
-		l, r *Diagram
+		l, r *core.Diagram
 		want *lts.LTS
 	}{
 		// The left side may terminate first, alone, and the right side then
@@ -307,11 +310,11 @@ func TestComposeTerminatesAsCSPDoesOnceBothSidesHave(t *testing.T) {
 			env.Types["n2"] = env.Types["n"]
 
 			// Execute
-			composite, err := Compose(c.l, c.r, []string{"a"})
+			composite, err := core.Compose(c.l, c.r, []string{"a"})
 			if err != nil {
 				t.Fatal(err)
 			}
-			got, err := Expand(composite, env)
+			got, err := core.Expand(composite, env)
 
 			// Assert
 			if err != nil {
@@ -327,17 +330,17 @@ func TestComposeTerminatesAsCSPDoesOnceBothSidesHave(t *testing.T) {
 func TestComposeEndsAtEachPairOfStatesThatOnlyTerminate(t *testing.T) {
 	// Setup: each side ends at either of two states, and synchronises on
 	// nothing.
-	l := &Diagram{States: []string{"a", "a1", "a2"}, Init: "a",
-		Edges: []Edge{{Src: "a", Dst: "a1", Event: ev("x")}, {Src: "a", Dst: "a2", Event: ev("y")}},
-		Ends:  []End{{Src: "a1"}, {Src: "a2"}}}
-	r := &Diagram{States: []string{"b", "b1"}, Init: "b",
-		Edges: []Edge{{Src: "b", Dst: "b1", Event: ev("z")}},
-		Ends:  []End{{Src: "b1"}, {Src: "b1"}}}
+	l := &core.Diagram{States: []string{"a", "a1", "a2"}, Init: "a",
+		Edges: []core.Edge{{Src: "a", Dst: "a1", Event: ev("x")}, {Src: "a", Dst: "a2", Event: ev("y")}},
+		Ends:  []core.End{{Src: "a1"}, {Src: "a2"}}}
+	r := &core.Diagram{States: []string{"b", "b1"}, Init: "b",
+		Edges: []core.Edge{{Src: "b", Dst: "b1", Event: ev("z")}},
+		Ends:  []core.End{{Src: "b1"}, {Src: "b1"}}}
 	wantStates := []string{"a_b", "a_b1", "a1_b", "a1_b1", "a2_b", "a2_b1"}
-	wantEnds := []End{{Src: "a1_b1"}, {Src: "a2_b1"}}
+	wantEnds := []core.End{{Src: "a1_b1"}, {Src: "a2_b1"}}
 
 	// Execute
-	got, err := Compose(l, r, nil)
+	got, err := core.Compose(l, r, nil)
 
 	// Assert
 	if err != nil {
@@ -356,13 +359,13 @@ func TestComposeEndsAtEachPairOfStatesThatOnlyTerminate(t *testing.T) {
 
 func TestComposeMovesTheBlocksOfEachFamilyToThePairsOfItsStates(t *testing.T) {
 	// Setup
-	l := &Diagram{States: []string{"a0", "a1"}, Vars: map[string][]string{}, Init: "a0",
-		Families: []FamilyStates{{Map: "xs", Blocks: map[string]string{"a0": "a0Xs"}}}}
-	r := &Diagram{States: []string{"b0", "b1"}, Vars: map[string][]string{}, Init: "b0",
-		Families: []FamilyStates{{Map: "ys", Blocks: map[string]string{"b1": "b1Ys"}}}}
+	l := &core.Diagram{States: []string{"a0", "a1"}, Vars: map[string][]string{}, Init: "a0",
+		Families: []core.FamilyStates{{Map: "xs", Blocks: map[string]string{"a0": "a0Xs"}}}}
+	r := &core.Diagram{States: []string{"b0", "b1"}, Vars: map[string][]string{}, Init: "b0",
+		Families: []core.FamilyStates{{Map: "ys", Blocks: map[string]string{"b1": "b1Ys"}}}}
 
 	// Execute
-	d, err := Compose(l, r, nil)
+	d, err := core.Compose(l, r, nil)
 
 	// Assert
 	if err != nil {

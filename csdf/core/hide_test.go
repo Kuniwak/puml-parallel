@@ -1,8 +1,9 @@
-package core
+package core_test
 
 import (
 	"testing"
 
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/lts"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/ltsrefine"
 )
@@ -10,7 +11,7 @@ import (
 func TestHideIsTheHidingOfTheMeaning(t *testing.T) {
 	cases := []struct {
 		name string
-		d    *Diagram
+		d    *core.Diagram
 		want *lts.LTS
 	}{
 		{"a received field is chosen inside", oneState(t, "c", []string{"got"}, "$got' = 0",
@@ -33,11 +34,11 @@ func TestHideIsTheHidingOfTheMeaning(t *testing.T) {
 			env := bits()
 
 			// Execute
-			hidden, err := Hide(c.d, []string{"put"})
+			hidden, err := core.Hide(c.d, []string{"put"})
 			if err != nil {
 				t.Fatal(err)
 			}
-			got, err := Expand(hidden, env)
+			got, err := core.Expand(hidden, env)
 
 			// Assert
 			if err != nil {
@@ -55,17 +56,17 @@ func TestHideIsTheHidingOfTheMeaning(t *testing.T) {
 
 func TestHideKeepsWhereTheStartEdgeWasDrawn(t *testing.T) {
 	// Setup
-	drawn := []Position{{File: "a.puml", Line: 3}}
-	d := &Diagram{States: []string{"s"}, Vars: map[string][]string{"s": nil}, Init: "s", InitDrawn: drawn}
+	drawn := []core.Position{{File: "a.puml", Line: 3}}
+	d := &core.Diagram{States: []string{"s"}, Vars: map[string][]string{"s": nil}, Init: "s", InitDrawn: drawn}
 
 	// Execute
-	got, err := Hide(d, nil)
+	got, err := core.Hide(d, nil)
 
 	// Assert
 	if err != nil {
 		t.Fatal(err)
 	}
-	if Where(got.InitDrawn) != Where(drawn) {
+	if core.Where(got.InitDrawn) != core.Where(drawn) {
 		t.Errorf("got %v, want %v", got.InitDrawn, drawn)
 	}
 }
