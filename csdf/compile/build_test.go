@@ -14,7 +14,7 @@ import (
 )
 
 // example is the Go glue's version of examples/csdfirbmc/printer_retry_formal.
-const example = "../../../examples/csdfirbmc/printer_retry_go"
+const example = "../../examples/csdfirbmc/printer_retry_go"
 
 // exampleDiagram is the diagram of the example.
 var exampleDiagram = filepath.Join(example, "printer_retry_go.json")

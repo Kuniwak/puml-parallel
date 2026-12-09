@@ -1,6 +1,6 @@
 @startuml LANES
 ' CSDF-LANGUAGE go 2
-' csdf/bmc/compile/testdata/lanes/LANES.puml as a case: Jobs of
+' csdf/compile/testdata/lanes/LANES.puml as a case: Jobs of
 ' defs gives the job and the lane of a start from the state before it.
 ' CSDF-INPUTS start = Jobs; 1, 3
 state "idle" as idle

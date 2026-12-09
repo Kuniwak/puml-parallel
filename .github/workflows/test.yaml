@@ -54,7 +54,7 @@ jobs:
         SHARD: ${{ matrix.shard }}
       run: |
         explore=./csdf/bmc/explore
-        compile="./csdf/bmc/compile ./csdfbmc"
+        compile="./csdf/compile ./csdfbmc"
         case "$SHARD" in
         explore) packages=$explore ;;
         compile) packages=$compile ;;

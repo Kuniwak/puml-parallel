@@ -1,6 +1,6 @@
 // Package messages is messages.json: the texts the glues give alike, in
 // every language a glue is written in, read by the Python glues
-// (csdfbmc.protocol), by the Go glue (csdf/bmc/compile) and the Go
+// (csdfbmc.protocol), by the Go glue (csdf/compile) and the Go
 // natural-language glue (csdf/bmc/nlglue) through this package, and by the
 // Lean glue (LeanGlue.Messages), as csdfbmc/constructs shares its tables.
 package messages

@@ -135,7 +135,7 @@ func TestTheExecutableAdmitsAtAValuePromptWhatCsdfbmcNextAdmitsOfTheExampleInPyt
 	csdfbmcNext := func(args ...string) *exec.Cmd {
 		py := exec.Command(python, append([]string{"-E", "-s", "-B", "-m", "csdfbmc.next", "examples/csdfirbmc/printer_retry_formal.json", checks,
 			"--evaluator-module", "csdfbmc.python_glue " + checks}, args...)...)
-		py.Dir = "../../.."
+		py.Dir = "../.."
 		return py
 	}
 	data, err := os.ReadFile(exampleDiagram)

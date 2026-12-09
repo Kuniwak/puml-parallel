@@ -6,7 +6,7 @@ import (
 	"os"
 
 	pumlparallel "github.com/Kuniwak/puml-parallel/v14"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/compile"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/compile"
 )
 
 // CheckDEFS refuses a path of defs that is no file.
