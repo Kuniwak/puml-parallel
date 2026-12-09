@@ -45,8 +45,8 @@ func NewParseOptionsFunc() cli.ParseOptionsFunc[*Options] {
 		flags.BoolVar(&listRules, "list-rules", false, "list the rules and exit")
 		var rewrite bool
 		flags.BoolVar(&rewrite, "rewrite", false, "print the one input with its constructs of the tools' own @ syntax and \\@ escapes, its ∧ and an any_value of each variable a post leaves free spelled through the glue -evaluator-go, -evaluator or -evaluator-module names, recording its language, and a marker version the glue still reads raised to the one it renders; run no rule")
-		var postMode string
-		flags.StringVar(&postMode, "post-mode", "", "read every representation of each input in this post mode, predicate or next-state-func, where it records none; one recording another is refused (docs/DIRECTIVES.md)")
+		var postMode tools.PostModeFlag
+		flags.Var(&postMode, "post-mode", "read every representation of each input in this post mode, predicate or next-state-func, where it records none; one recording another is refused (docs/DIRECTIVES.md)")
 		var glueRaw toolglue.GlueRawOptions
 		toolglue.DeclareGlueOptions(flags, &glueRaw)
 
@@ -158,17 +158,9 @@ Examples:
 		if err != nil {
 			return nil, fmt.Errorf("csdflintcmd.NewParseOptionsFunc: validate arguments failed: %w", err)
 		}
-		var mode *core.PostMode
-		if postMode != "" {
-			m, err := core.ParsePostMode(postMode)
-			if err != nil {
-				return nil, fmt.Errorf("csdflintcmd.NewParseOptionsFunc: -post-mode: %w", err)
-			}
-			mode = &m
-		}
 		if rewrite && len(inputs) != 1 {
 			return nil, errors.New("csdflintcmd.NewParseOptionsFunc: -rewrite takes one input")
 		}
-		return &Options{Common: commonOpts, Rewrite: rewrite, Glue: glue, PostMode: mode, Inputs: inputs}, nil
+		return &Options{Common: commonOpts, Rewrite: rewrite, Glue: glue, PostMode: postMode.Mode, Inputs: inputs}, nil
 	}
 }
