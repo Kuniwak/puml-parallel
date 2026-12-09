@@ -97,7 +97,7 @@ type edge struct {
 	fields            []core.Field
 	fieldTypes        []string // the type of each field, in order
 	guard, post       []formula
-	line              int
+	drawn             []core.Position
 	event             string // the label, channel?x!y
 	described         string // the edge as a message names it, made when it is loaded
 }
@@ -235,8 +235,8 @@ func modelOf(d *core.Diagram) (*Model, error) {
 		return nil, fmt.Errorf("the start edge: %w", err)
 	}
 	for _, de := range d.Edges {
-		e := edge{src: de.Src, dst: de.Dst, channel: de.Event.Channel, fields: de.Event.Fields, line: de.Line, event: de.Event.Label()}
-		e.described = fmt.Sprintf("%s --> %s : %s (line %d)", e.src, e.dst, e.event, e.line)
+		e := edge{src: de.Src, dst: de.Dst, channel: de.Event.Channel, fields: de.Event.Fields, drawn: de.Drawn, event: de.Event.Label()}
+		e.described = fmt.Sprintf("%s --> %s : %s%s", e.src, e.dst, e.event, core.DrawnNote(e.drawn))
 		for i := range de.Event.Fields {
 			e.fieldTypes = append(e.fieldTypes, d.Channels[de.Event.Channel][i].String())
 		}

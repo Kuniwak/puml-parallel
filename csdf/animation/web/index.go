@@ -38,10 +38,10 @@ type IndexedLocalEdge struct {
 	Parallel int    `json:"parallel,omitempty"`
 }
 
-// IndexOf is the index of d: its states, its edges read from a line, in
-// order, the local states of its families, and each local edge an edge of
+// IndexOf is the index of d, read from file: its states, its edges drawn
+// in file, each at its line there (core.LineIn), in order, the local states of its families, and each local edge an edge of
 // d moves, once, in the order d first moves it.
-func IndexOf(d *core.Diagram) Index {
+func IndexOf(file string, d *core.Diagram) Index {
 	idx := Index{States: d.States, Edges: []IndexedEdge{}}
 	for _, f := range d.Families {
 		if idx.LocalStates == nil {
@@ -50,8 +50,8 @@ func IndexOf(d *core.Diagram) Index {
 		idx.LocalStates[f.Map] = f.States
 	}
 	for _, e := range d.Edges {
-		if e.Line > 0 {
-			idx.Edges = append(idx.Edges, IndexedEdge{Src: e.Src, Dst: e.Dst, Event: e.Event.Label(), Channel: e.Event.Channel, Line: e.Line})
+		if line := core.LineIn(e.Drawn, file); line > 0 {
+			idx.Edges = append(idx.Edges, IndexedEdge{Src: e.Src, Dst: e.Dst, Event: e.Event.Label(), Channel: e.Event.Channel, Line: line})
 		}
 		for _, m := range e.Moves {
 			if idx.Local == nil {

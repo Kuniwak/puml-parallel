@@ -66,8 +66,8 @@ func TestReadTreeDiagram(t *testing.T) {
 			if err != nil {
 				t.Fatalf("ReadTreeDiagram() error = %v", err)
 			}
-			if d.Init != c.wantInit || d.InitLine != c.wantLine {
-				t.Errorf("Init, InitLine = %q, %d, want %q, %d", d.Init, d.InitLine, c.wantInit, c.wantLine)
+			if line := core.LineIn(d.InitDrawn, "test.puml"); d.Init != c.wantInit || line != c.wantLine {
+				t.Errorf("Init, the line of the start edge = %q, %d, want %q, %d", d.Init, line, c.wantInit, c.wantLine)
 			}
 			if len(d.Edges) != 1 || d.Edges[0].Event.Channel != c.wantEvent {
 				t.Errorf("Edges = %+v, want one edge of %s", d.Edges, c.wantEvent)

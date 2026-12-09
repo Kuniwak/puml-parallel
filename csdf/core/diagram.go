@@ -73,30 +73,61 @@ func (e Event) SameShape(o Event) bool {
 	return true
 }
 
-// Edge is a transition: Src --> Dst : Event ; Guard ; Post. Line is where
-// the reader read it, from 1, for a reader of a report alone; it is outside
-// the meaning of the edge, and 0 for an edge no reader read, such as one a
-// constructor built. Moves are, for an edge of a promoted diagram, the moves
-// of local edges it is made of: one for an edge of a family alone, one per
-// target for a sync, none for a hand-written edge; like Line, they are
-// outside the meaning of the edge, for a reader that shows the local
-// diagrams. Origins are, likewise, where the local edges of its moves were
-// read, in the order of the moves, for a reader of a report alone; they
-// outlive a JSON round trip, which Moves do not.
+// Edge is a transition: Src --> Dst : Event ; Guard ; Post. Drawn are the
+// positions the edge was drawn at, for a reader of a report alone: outside
+// the meaning of the edge, empty for an edge drawn nowhere, such as one a
+// constructor built; they outlive a JSON round trip. Moves are, for an edge
+// of a promoted diagram, the moves of local edges it is made of: one for an
+// edge of a family alone, one per target for a sync, none for a
+// hand-written edge; like Drawn, they are outside the meaning of the edge,
+// for a reader that shows the local diagrams.
 type Edge struct {
 	Src, Dst    string
 	Event       Event
 	Guard, Post clause.And
-	Line        int
+	Drawn       []Position
 	Moves       []Move
-	Origins     []Origin
 }
 
-// Origin is where a reader read a local edge: the File the !include of its
-// family names, as written, and its Line there.
-type Origin struct {
+// Position is where a reader read an edge: the File it read, as it was
+// given (the path an !include writes, as written, for a local diagram; "-"
+// for standard input), and the Line there, from 1.
+type Position struct {
 	File string
 	Line int
+}
+
+// String is p as the tools name a position: "<file>:L<line>".
+func (p Position) String() string { return fmt.Sprintf("%s:L%d", p.File, p.Line) }
+
+// Where is drawn as the tools name several positions: each as
+// Position.String names it, in order, joined by ", "; "" for none.
+func Where(drawn []Position) string {
+	out := make([]string, len(drawn))
+	for i, p := range drawn {
+		out[i] = p.String()
+	}
+	return strings.Join(out, ", ")
+}
+
+// DrawnNote is drawn as a report notes it after an edge: " (" + Where +
+// ")", or "" for an edge drawn nowhere.
+func DrawnNote(drawn []Position) string {
+	if len(drawn) == 0 {
+		return ""
+	}
+	return " (" + Where(drawn) + ")"
+}
+
+// LineIn is the line of the first position of drawn in file, for a reader
+// of one file: 0, which is no line, when drawn has none there.
+func LineIn(drawn []Position, file string) int {
+	for _, p := range drawn {
+		if p.File == file {
+			return p.Line
+		}
+	}
+	return 0
 }
 
 // Omega is the state after an end edge's ✓, in which nothing happens: no
@@ -110,11 +141,11 @@ const Omega = "[Ω]"
 // It is no state, and no event.
 const Pseudo = "[*]"
 
-// End is an end edge: Src --> [*], written on Line, 0 for one a tool made
-// rather than read. It has no guard (docs/CLAUSE_DESIGN.md).
+// End is an end edge: Src --> [*], drawn at Drawn, as Edge.Drawn is. It
+// has no guard (docs/CLAUSE_DESIGN.md).
 type End struct {
-	Src  string
-	Line int
+	Src   string
+	Drawn []Position
 }
 
 // Diagram is a diagram whose clauses are formulas. States are its states;
@@ -138,11 +169,12 @@ type Diagram struct {
 	Channels map[string][]types.Type
 	Init     string
 	InitPost clause.And
-	// InitLine is where the reader read the start edge, as Edge.Line is.
-	InitLine int
-	Edges    []Edge
-	Ends     []End
-	Assumes  []Assumption
+	// InitDrawn are the positions the start edge was drawn at, as
+	// Edge.Drawn are.
+	InitDrawn []Position
+	Edges     []Edge
+	Ends      []End
+	Assumes   []Assumption
 	// Families are, for a promoted diagram, the local states of the family
 	// whose instances each map holds: what an instance in the map may be
 	// (docs/PROMOTION.md). A diagram no promotion made has none.
@@ -595,13 +627,13 @@ func (sc scope) check(what string, c clause.And) error {
 func (d *Diagram) BindersApart() error {
 	fns := d.FunctionNames()
 	if err := d.startScope().apart(d.InitPost, fns); err != nil {
-		return fmt.Errorf("line %d: the start edge: %w", d.InitLine, err)
+		return fmt.Errorf("%s: the start edge: %w", Where(d.InitDrawn), err)
 	}
 	for _, e := range d.Edges {
 		sc := d.edgeScope(e)
 		for _, c := range []clause.And{e.Guard, e.Post} {
 			if err := sc.apart(c, fns); err != nil {
-				return fmt.Errorf("line %d: %s --> %s : %s: %w", e.Line, e.Src, e.Dst, e.Event.Label(), err)
+				return fmt.Errorf("%s: %s --> %s : %s: %w", Where(e.Drawn), e.Src, e.Dst, e.Event.Label(), err)
 			}
 		}
 	}

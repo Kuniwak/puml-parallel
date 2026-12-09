@@ -7,7 +7,7 @@ import (
 
 func TestTauPath(t *testing.T) {
 	tau := func(src, dst string, line int) Edge {
-		return Edge{Src: src, Dst: dst, Event: Event{Channel: Tau}, Line: line}
+		return Edge{Src: src, Dst: dst, Event: Event{Channel: Tau}, Drawn: []Position{{File: "d.puml", Line: line}}}
 	}
 	d := &Diagram{
 		States: []string{"a", "b", "c"},
@@ -17,7 +17,7 @@ func TestTauPath(t *testing.T) {
 			tau("b", "a", 2),
 			tau("b", "c", 3),
 			tau("c", "a", 4),
-			{Src: "a", Dst: "c", Event: Event{Channel: "x"}, Line: 5},
+			{Src: "a", Dst: "c", Event: Event{Channel: "x"}, Drawn: []Position{{File: "d.puml", Line: 5}}},
 		},
 	}
 	cases := map[string]struct {
@@ -33,11 +33,11 @@ func TestTauPath(t *testing.T) {
 			from: "b", to: "a", keep: everyEdge, want: []string{"b", "a"}, wantOK: true,
 		},
 		"an edge keep refuses is not taken": {
-			from: "b", to: "a", keep: func(e Edge) bool { return e.Line != 2 },
+			from: "b", to: "a", keep: func(e Edge) bool { return e.Drawn[0].Line != 2 },
 			want: []string{"b", "c", "a"}, wantOK: true,
 		},
 		"an observable edge is never taken": {
-			from: "a", to: "c", keep: func(e Edge) bool { return e.Line != 3 },
+			from: "a", to: "c", keep: func(e Edge) bool { return e.Drawn[0].Line != 3 },
 			wantOK: false,
 		},
 	}

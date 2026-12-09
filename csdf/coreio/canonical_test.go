@@ -46,8 +46,8 @@ func TestCanonicalOrdersTheEndEdgesBySource(t *testing.T) {
 		States: []string{"a", "b"},
 		Init:   "a",
 		Ends: []core.End{
-			{Src: "b", Line: 5},
-			{Src: "a", Line: 6},
+			{Src: "b", Drawn: []core.Position{{File: "d.puml", Line: 5}}},
+			{Src: "a", Drawn: []core.Position{{File: "d.puml", Line: 6}}},
 		},
 	}
 	want := []core.End{d.Ends[1], d.Ends[0]}

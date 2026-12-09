@@ -114,15 +114,15 @@ def exists(type_, *body):
     return {"kind": "exists", "type": type_, "body": list(body)}
 
 
-def edge(src, dst, event, guard=(), post=(), line=0):
+def edge(src, dst, event, guard=(), post=(), drawn=()):
     channel, *rest = re.split(r"([?!])", event)
     return {"src": src, "dst": dst, "channel": channel,
             "fields": [{"dir": d, "name": n} for d, n in zip(rest[::2], rest[1::2])],
-            "label": event, "guard": list(guard), "post": list(post), "line": line}
+            "label": event, "guard": list(guard), "post": list(post), "drawn": [{"file": f, "line": n} for f, n in drawn]}
 
 
-def end(src, line=0):
-    return {"src": src, "line": line}
+def end(src, drawn=()):
+    return {"src": src, "drawn": [{"file": f, "line": n} for f, n in drawn]}
 
 
 def _typed(vs, types):
@@ -168,10 +168,10 @@ def diagram(states, init, init_post=(), edges=(), ends=(), name="D", assumes=(),
     types types gives, else of the type named like each; channels declares
     the channels, else each as channels_of does."""
     types = types or {}
-    return {"version": 4, "name": name, "states": list(states), "labels": {},
+    return {"version": 5, "name": name, "states": list(states), "labels": {},
             "vars": {s: _typed(vs, types) for s, vs in states.items()},
             "channels": channels_of(edges, types) if channels is None else channels, "init": init, "init_post": list(init_post),
-            "init_line": 0, "edges": list(edges), "ends": list(ends), "assumes": list(assumes),
+            "init_drawn": [], "edges": list(edges), "ends": list(ends), "assumes": list(assumes),
             "families": list(families)}
 
 

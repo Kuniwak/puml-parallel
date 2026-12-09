@@ -48,7 +48,7 @@ func TwoArities(t testing.TB, second ...string) []byte {
 // start carrying fields of the types fieldTypes.
 func JSON(t testing.TB, vars map[string][]string, states []string, fieldTypes []string, edges ...Edge) []byte {
 	t.Helper()
-	d := &core.Diagram{Name: "D", States: states, Vars: vars, Types: map[string]types.Type{}, Channels: map[string][]types.Type{}, Init: states[0], InitLine: 3}
+	d := &core.Diagram{Name: "D", States: states, Vars: vars, Types: map[string]types.Type{}, Channels: map[string][]types.Type{}, Init: states[0], InitDrawn: []core.Position{{File: "d.puml", Line: 3}}}
 	for _, vs := range vars {
 		for _, v := range vs {
 			d.Types[v] = types.Named("N")
@@ -58,7 +58,7 @@ func JSON(t testing.TB, vars map[string][]string, states []string, fieldTypes []
 		d.Channels["start"] = append(d.Channels["start"], types.Named(ft))
 	}
 	for _, e := range edges {
-		d.Edges = append(d.Edges, core.Edge{Src: e.Src, Dst: e.Dst, Event: core.Event{Channel: "start", Fields: e.Fields}, Guard: clause.And{Conjuncts: e.Guard}, Line: e.Line})
+		d.Edges = append(d.Edges, core.Edge{Src: e.Src, Dst: e.Dst, Event: core.Event{Channel: "start", Fields: e.Fields}, Guard: clause.And{Conjuncts: e.Guard}, Drawn: []core.Position{{File: "d.puml", Line: e.Line}}})
 	}
 	data, err := core.MarshalDiagram(d)
 	if err != nil {

@@ -34,9 +34,9 @@ the clauses along it can all hold.
 
 | step | event | transition | guard | post |
 |-----:|-------|------------|-------|------|
-| 0 | (start) | `[*] --> idle` (L7) |  | true |
-| 1 | `coin` | `idle --> paid` (L8) | true | true |
-| 2 | `coin` | `paid --> paidTwice` (L9) | true | true |
+| 0 | (start) | `[*] --> idle` (broken.puml:L7) |  | true |
+| 1 | `coin` | `idle --> paid` (broken.puml:L8) | true | true |
+| 2 | `coin` | `paid --> paidTwice` (broken.puml:L9) | true | true |
 
 - after step 0: idle (no variables)
 - after step 1: paid (no variables)

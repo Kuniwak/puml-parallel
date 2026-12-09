@@ -95,20 +95,20 @@ func TestPromoteCarriesTheLabelsOfTheLocalStates(t *testing.T) {
 	}
 }
 
-func TestPromoteRecordsTheOriginsOfEachEdge(t *testing.T) {
+func TestPromoteRecordsWhereEachEdgeWasDrawn(t *testing.T) {
 	// Setup: the local edges are read at lines 10, 11, ...; INSTALL syncs a
 	// door's NEW with a key's CUT; HALT is the controller's own.
-	lined := func(d *Diagram, from int) *Diagram {
+	lined := func(d *Diagram, file string, from int) *Diagram {
 		for i := range d.Edges {
-			d.Edges[i].Line = from + i
+			d.Edges[i].Drawn = []Position{{File: file, Line: from + i}}
 		}
 		return d
 	}
 	p := Promotion{Modes: []string{"run", "maint"}, Init: "run",
-		Families: []Family{{Map: "doors", ID: "loc", Local: lined(door(), 10), File: "door.puml"}, {Map: "keys", ID: "s", Local: lined(key(), 20), File: "sub/key.puml"}},
+		Families: []Family{{Map: "doors", ID: "loc", Local: lined(door(), "door.puml", 10)}, {Map: "keys", ID: "s", Local: lined(key(), "sub/key.puml", 20)}},
 		Syncs:    []Sync{{Event: "INSTALL", Targets: []Target{{Map: "doors", ID: "loc", Event: "NEW"}, {Map: "keys", ID: "s", Event: "CUT"}}}},
 		Edges:    []Edge{{Src: "run", Dst: "maint", Event: ev("HALT")}}}
-	want := map[string][]Origin{
+	want := map[string][]Position{
 		"run LOST":    {{File: "sub/key.puml", Line: 21}},
 		"run OPENS":   {{File: "door.puml", Line: 11}},
 		"run INSTALL": {{File: "door.puml", Line: 10}, {File: "sub/key.puml", Line: 20}},
@@ -122,14 +122,14 @@ func TestPromoteRecordsTheOriginsOfEachEdge(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	got := map[string][]Origin{}
+	got := map[string][]Position{}
 	for _, e := range d.Edges {
 		k := e.Src + " " + e.Event.Channel
 		if _, ok := want[k]; ok {
-			got[k] = e.Origins
+			got[k] = e.Drawn
 		}
 	}
 	if diff := cmp.Diff(want, got); diff != "" {
-		t.Errorf("origins (-want +got):\n%s", diff)
+		t.Errorf("drawn (-want +got):\n%s", diff)
 	}
 }

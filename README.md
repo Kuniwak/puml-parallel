@@ -111,7 +111,7 @@ $ csdfparse examples/csdfpromote/RECEIPTS.puml | csdfcstinclude
 $ csdfparse < examples/csdfpromote/RECEIPTS.puml | csdfcstinclude -base examples/csdfpromote
 ```
 
-The diagram `csdfirbmc` reads is another JSON, `"version": 4`
+The diagram `csdfirbmc` reads is another JSON, `"version": 5`
 of the shape `core.DiagramDoc` (`csdf/core/json.go`), which
 `csdfpromote -format json` writes of a diagram, plain or global, its
 `!include` lines resolved (`csdfpromote -evaluator-go -format json x.puml`):
@@ -119,13 +119,15 @@ the `states` in order,
 their `labels` (only those labelled apart from their ID) and `vars`, each a
 `name` and its declared `type` (docs/SYNTAX.md); the `channels` the channel
 notes declare, each with the types of its fields in order; the
-start state `init`, its post `init_post` and `init_line`; the `edges`, each
+start state `init`, its post `init_post` and where the start edge was drawn,
+`init_drawn`; the `edges`, each
 with its `channel`, its `fields` (each a `dir`, `?` or `!`, and a `name`), its
-`guard`, its `post` and its `line`, and, for an edge of a global diagram
-made of local edges, their `origins`, each the `file` the `!include` of its
-family names, as written, and its `line` there, in the order of the local
-diagrams' moves (left out for any other edge); the end edges `ends`,
-each with its `src` and its `line`, and no guard (docs/CLAUSE_DESIGN.md); the assume notes
+`guard`, its `post` and where it was drawn, `drawn`: each a `file`, as the
+diagram was read from it (`-` for the standard input) or, for an edge of a
+global diagram made of local edges, as the `!include` of its family names
+it, and its `line` there, in the order of the local diagrams' moves (`[]`
+for an edge drawn nowhere); the end edges `ends`,
+each with its `src` and its `drawn`, and no guard (docs/CLAUSE_DESIGN.md); the assume notes
 `assumes`; and `families`, the family of each map: the `map`, its `key` (the
 ID parameter of the promote directive) and `key_type` (the type of the IDs,
 which keys the map), the local `states` in order, the local
@@ -133,8 +135,9 @@ start state `init` among them, which is absence, and the `vars` of each local
 state with their types, the fields an instance there holds (empty for a
 diagram no promotion made). A type is written as
 docs/SYNTAX.md writes it (`K ⇸ V` for a map type). Version 2 added `families`,
-version 3 the `key` of each and the declared types, and version 4 the
-`line` of each end edge, with no `guard`; a reader refuses any
+version 3 the `key` of each and the declared types, version 4 the
+`line` of each end edge, with no `guard`, and version 5 `drawn` and
+`init_drawn` in place of `line`, `origins` and `init_line`; a reader refuses any
 other version, so a JSON written by an older release is written again. A clause is a list of its conjuncts, each a tagged union with a
 `kind`: an `atom`, its text as it holds it (`pieces`), the argument each hole
 reads (`holes`) and the terms they stand for (`args`); a `builtin`, its `op`
@@ -1683,11 +1686,12 @@ covers included.
 prints it (CSDF-IR) and traces as `csdffailurechk` reads them, the `refuse`
 column optional: `universe`
 prints the coverage items, `traces` the items each trace covers. The
-criterion `edge` names an edge as `src --> dst : label (L<n>)` (or `(#<i>)`,
-its index, for an edge that records no line); edges that differ only in
-where they were written, their origins included, are one item, named by the
-first, and `universe` warns of them, naming every edge of the group. The criterion `start-end` lists the start edge and every end edge, named as an
-edge is (`src --> [*] (L<n>)`, or `(#<i>)` for one that records no line); a
+criterion `edge` names an edge as `src --> dst : label (<file>:L<n>, …)`,
+each place it was drawn, in order (or `(#<i>)`, its index, for an edge drawn
+nowhere); edges that differ only in where they were drawn are one item,
+named by the first, and `universe` warns of them, naming every edge of the
+group. The criterion `start-end` lists the start edge and every end edge, named as an
+edge is (`src --> [*] (<file>:L<n>)`, or `(#<i>)` for one drawn nowhere); a
 trace covers an end edge only by taking it, as its last event, `✓`. `universe` also lists `refusal`, each
 event a stable state has no edge for, as `state refuses event`: an event per
 shape, spelled and sorted as `csdfevents -fields` and `csdftranstable` spell
@@ -1723,22 +1727,20 @@ $ csdfircover traces d.json t/*.tsv | csdfcoverselect -universe u.jsonl -weights
 
 ### Coverage by local diagram
 
-An edge of a promoted diagram records no line, so its item ends in `(#<i>)`,
-and the edge `edges[i]` of the CSDF-IR names the local edges it was promoted
-from in its `origins`. [`examples/csdfpromote/origins.jq`](examples/csdfpromote/origins.jq)
-joins the two on that index, adding `origins` to each edge row of `universe`
-or `traces`, which jq then groups by local diagram:
+An edge of a promoted diagram is drawn where the local edges it was promoted
+from are, so its item names them, `(local/RECEIPT.puml:L16)`, and the rows of
+`universe` or `traces` group by local diagram on their item:
 
 ```console
 $ csdfpromote -evaluator-go -format json examples/csdfpromote/RECEIPTS.puml > d.json
-$ csdfircover universe d.json | jq -c --slurpfile ir d.json -f examples/csdfpromote/origins.jq
-{"criterion":"edge","item":"running --> running : LOG?入荷ID?基準日?数量 (#0)","origins":[{"file":"local/RECEIPT.puml","line":17},{"file":"local/CYCLE.puml","line":20}]}
+$ csdfircover universe d.json | grep -F 'local/RECEIPT.puml:'
+{"criterion":"edge","item":"running --> running : LOG?入荷ID?基準日?数量 (local/RECEIPT.puml:L17, local/CYCLE.puml:L20)"}
 ...
 ```
 
-A merged item, of edges that differ only in where they were written, is named
-by the index of its first edge alone, and covers every edge of the group: the
-`universe` warning names them all, and their indices give the other origins.
+A merged item, of edges that differ only in where they were drawn, is named
+by where its first edge was drawn, and covers every edge of the group: the
+`universe` warning names them all.
 
 ## Finding witnesses
 
@@ -1960,7 +1962,7 @@ $ csdfirbmc printer_formal.json examples/csdfirbmc/printer_formal_defs.py \
     --evaluator-module "csdfbmc.python_glue examples/csdfirbmc/printer_formal_defs.py"
 states: 22
 deadlock ×3 at printing after 印刷; first after ['印刷(枚数=3)']
-  stuck: printing --> idle : 排紙 (line 15): guard false on the state: 用紙 - 印刷枚数 >= WASTE
+  stuck: printing --> idle : 排紙 (examples/csdfirbmc/printer_formal.puml:L15): guard false on the state: 用紙 - 印刷枚数 >= WASTE
 ```
 
 The checker knows no language by name: it reads every atom through a glue,
@@ -2250,7 +2252,7 @@ N-th outgoing edge of a runtime state — which `csdfrepl -checks` and
 <defs-dir> (<checks.json> | <module-dir>) (--initial | --state JSON --edge N) [--env NAME=true|false]`
 answers the same of atoms written in Go (docs/GO_GLUE.md). `--json` prints the same as JSON, and under every
 finding a `replay`: the initial values and, per step, the edge taken (event,
-source, destination, line) and the values of the state it leads to, which
+source, destination, where it was drawn) and the values of the state it leads to, which
 `csdfrepl -replay` and `csdfreplcmd replay` walk so the finding can be looked
 at in the REPL; an instance is written `{"at": STATE, "fields": {…}}`. The
 exit status is 1 when something was found, 2 when the inputs could not be
@@ -2454,8 +2456,8 @@ sooner, and a small one slower, for starting the workers.
 
 `--stats` says, per edge, the most valuations checked first, its place
 among the diagram's edges, from 0 (`[n]`, `index` in the JSON), which
-tells apart edges named alike, as a promoted diagram's `(line 0)` edges
-often are, how many
+tells apart edges named alike, as edges drawn at the same local edges
+may be, how many
 values of its fields the walk tried, how many of those it dropped without
 enumerating them because the guard's leading conjuncts rejected the
 fields before them, how many conjuncts of its guard it evaluated, of the
@@ -2472,9 +2474,9 @@ $ csdfirbmc printer_retry_formal.json printer_retry_formal_checks.py \
     --evaluator-module "csdfbmc.python_glue printer_retry_formal_checks.py" --stats
 …
 stats per edge, most valuations checked first:
-  [2] printing --> printing : 再試行 (line 24): tried 1896, pruned 0, guard evaluated 1896, guard held 1264, valuations checked 1264, successors 1264
+  [2] printing --> printing : 再試行 (printer_retry_formal.puml:L24): tried 1896, pruned 0, guard evaluated 1896, guard held 1264, valuations checked 1264, successors 1264
   …
-  [1] idle --> printing : 印刷?枚数 (line 23): tried 2160, pruned 0, guard evaluated 4320, guard held 632, valuations checked 632, successors 632; ranged over their types: ?枚数
+  [1] idle --> printing : 印刷?枚数 (printer_retry_formal.puml:L23): tried 2160, pruned 0, guard evaluated 4320, guard held 632, valuations checked 632, successors 632; ranged over their types: ?枚数
 ```
 
 After `pruned`, in parentheses, and in the JSON as `pruned_by`, it says

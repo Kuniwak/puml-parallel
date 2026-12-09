@@ -50,11 +50,11 @@ func ProseOf(d, prose *core.Diagram, phrases animation.Phrases) (*Prose, error) 
 		avoid := namesOf(prose, &p.Event, p.Src, p.Dst)
 		guard, err := animation.SpellClause(p.Guard, phrases, avoid)
 		if err != nil {
-			return nil, fmt.Errorf("line %d: %w", p.Line, err)
+			return nil, fmt.Errorf("%s: %w", core.Where(p.Drawn), err)
 		}
 		post, err := animation.SpellClause(p.Post, phrases, avoid)
 		if err != nil {
-			return nil, fmt.Errorf("line %d: %w", p.Line, err)
+			return nil, fmt.Errorf("%s: %w", core.Where(p.Drawn), err)
 		}
 		out.Edges[e.Src] = append(out.Edges[e.Src], Clauses{Guard: guard, Post: post})
 	}

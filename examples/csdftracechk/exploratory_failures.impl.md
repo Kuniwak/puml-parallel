@@ -16,7 +16,7 @@ the clauses along it can all hold.
 
 | step | event | transition | guard | post |
 |-----:|-------|------------|-------|------|
-| 0 | (start) | `[*] --> idle` (L8) |  | true |
+| 0 | (start) | `[*] --> idle` (spec.puml:L8) |  | true |
 
 - after step 0: idle (no variables)
 
@@ -34,7 +34,7 @@ edges disabled.
 
 | step | event | transition | guard | post |
 |-----:|-------|------------|-------|------|
-| 0 | (start) | `[*] --> idle` (L8) |  | true |
+| 0 | (start) | `[*] --> idle` (spec.puml:L8) |  | true |
 
 - after step 0: idle (no variables)
 
@@ -69,8 +69,8 @@ the clauses along it can all hold.
 
 | step | event | transition | guard | post |
 |-----:|-------|------------|-------|------|
-| 0 | (start) | `[*] --> idle` (L8) |  | true |
-| 1 | `coin` | `idle --> paid` (L9) | true | true |
+| 0 | (start) | `[*] --> idle` (spec.puml:L8) |  | true |
+| 1 | `coin` | `idle --> paid` (spec.puml:L9) | true | true |
 
 - after step 0: idle (no variables)
 - after step 1: paid (no variables)
@@ -89,9 +89,9 @@ edges disabled.
 
 | step | event | transition | guard | post |
 |-----:|-------|------------|-------|------|
-| 0 | (start) | `[*] --> idle` (L8) |  | true |
-| 1 | `coin` | `idle --> paid` (L9) | true | true |
-| 2 | `tau` | `paid --> tea` (L10) | true | true |
+| 0 | (start) | `[*] --> idle` (spec.puml:L8) |  | true |
+| 1 | `coin` | `idle --> paid` (spec.puml:L9) | true | true |
+| 2 | `tau` | `paid --> tea` (spec.puml:L10) | true | true |
 
 - after step 0: idle (no variables)
 - after step 1: paid (no variables)
@@ -128,10 +128,10 @@ the clauses along it can all hold.
 
 | step | event | transition | guard | post |
 |-----:|-------|------------|-------|------|
-| 0 | (start) | `[*] --> idle` (L8) |  | true |
-| 1 | `coin` | `idle --> paid` (L9) | true | true |
-| 2 | `tau` | `paid --> tea` (L10) | true | true |
-| 3 | `serveTea` | `tea --> idle` (L12) | true | true |
+| 0 | (start) | `[*] --> idle` (spec.puml:L8) |  | true |
+| 1 | `coin` | `idle --> paid` (spec.puml:L9) | true | true |
+| 2 | `tau` | `paid --> tea` (spec.puml:L10) | true | true |
+| 3 | `serveTea` | `tea --> idle` (spec.puml:L12) | true | true |
 
 - after step 0: idle (no variables)
 - after step 1: paid (no variables)
@@ -152,10 +152,10 @@ edges disabled.
 
 | step | event | transition | guard | post |
 |-----:|-------|------------|-------|------|
-| 0 | (start) | `[*] --> idle` (L8) |  | true |
-| 1 | `coin` | `idle --> paid` (L9) | true | true |
-| 2 | `tau` | `paid --> tea` (L10) | true | true |
-| 3 | `serveTea` | `tea --> idle` (L12) | true | true |
+| 0 | (start) | `[*] --> idle` (spec.puml:L8) |  | true |
+| 1 | `coin` | `idle --> paid` (spec.puml:L9) | true | true |
+| 2 | `tau` | `paid --> tea` (spec.puml:L10) | true | true |
+| 3 | `serveTea` | `tea --> idle` (spec.puml:L12) | true | true |
 
 - after step 0: idle (no variables)
 - after step 1: paid (no variables)
@@ -193,11 +193,11 @@ the clauses along it can all hold.
 
 | step | event | transition | guard | post |
 |-----:|-------|------------|-------|------|
-| 0 | (start) | `[*] --> idle` (L8) |  | true |
-| 1 | `coin` | `idle --> paid` (L9) | true | true |
-| 2 | `tau` | `paid --> tea` (L10) | true | true |
-| 3 | `serveTea` | `tea --> idle` (L12) | true | true |
-| 4 | `coin` | `idle --> paid` (L9) | true | true |
+| 0 | (start) | `[*] --> idle` (spec.puml:L8) |  | true |
+| 1 | `coin` | `idle --> paid` (spec.puml:L9) | true | true |
+| 2 | `tau` | `paid --> tea` (spec.puml:L10) | true | true |
+| 3 | `serveTea` | `tea --> idle` (spec.puml:L12) | true | true |
+| 4 | `coin` | `idle --> paid` (spec.puml:L9) | true | true |
 
 - after step 0: idle (no variables)
 - after step 1: paid (no variables)
@@ -219,12 +219,12 @@ edges disabled.
 
 | step | event | transition | guard | post |
 |-----:|-------|------------|-------|------|
-| 0 | (start) | `[*] --> idle` (L8) |  | true |
-| 1 | `coin` | `idle --> paid` (L9) | true | true |
-| 2 | `tau` | `paid --> tea` (L10) | true | true |
-| 3 | `serveTea` | `tea --> idle` (L12) | true | true |
-| 4 | `coin` | `idle --> paid` (L9) | true | true |
-| 5 | `tau` | `paid --> tea` (L10) | true | true |
+| 0 | (start) | `[*] --> idle` (spec.puml:L8) |  | true |
+| 1 | `coin` | `idle --> paid` (spec.puml:L9) | true | true |
+| 2 | `tau` | `paid --> tea` (spec.puml:L10) | true | true |
+| 3 | `serveTea` | `tea --> idle` (spec.puml:L12) | true | true |
+| 4 | `coin` | `idle --> paid` (spec.puml:L9) | true | true |
+| 5 | `tau` | `paid --> tea` (spec.puml:L10) | true | true |
 
 - after step 0: idle (no variables)
 - after step 1: paid (no variables)

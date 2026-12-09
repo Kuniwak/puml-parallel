@@ -56,7 +56,7 @@ func GenerateSource(src Source, opts SourceOptions, lift coreio.Lift) ([]byte, [
 	if name == "" {
 		name = NameOfFile(src.Path)
 	}
-	out, err := Generate(diagram, Options{Package: opts.Package, Name: name, Formal: formal, Main: opts.Main})
+	out, err := Generate(diagram, Options{File: src.Path, Package: opts.Package, Name: name, Formal: formal, Main: opts.Main})
 	return out, warnings, err
 }
 

@@ -40,7 +40,7 @@ func runWith(t *testing.T, source string, formal map[string]string, driver strin
 			t.Fatal(err)
 		}
 	}
-	src, err := Generate(d, Options{Package: "main", Name: d.Name, Formal: twins})
+	src, err := Generate(d, Options{File: "test.puml", Package: "main", Name: d.Name, Formal: twins})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -208,7 +208,7 @@ func TestAnAtomIsAStubThatPanicsWithItsText(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	src, err := Generate(d, Options{Package: "vending", Name: d.Name})
+	src, err := Generate(d, Options{File: "test.puml", Package: "vending", Name: d.Name})
 
 	if err != nil {
 		t.Fatal(err)
@@ -238,7 +238,7 @@ func TestTheProgramPanicsWithTheTextOfTheFirstAtomItEvaluates(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	src, err := Generate(d, Options{Package: "main", Name: d.Name})
+	src, err := Generate(d, Options{File: "test.puml", Package: "main", Name: d.Name})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -302,7 +302,7 @@ func TestAStubShowsTheClausesOfTheFormalTwinsInOtherLanguages(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	src, err := Generate(d, Options{Package: "counter", Name: d.Name, Formal: map[string]*core.Diagram{"python": python}})
+	src, err := Generate(d, Options{File: "test.puml", Package: "counter", Name: d.Name, Formal: map[string]*core.Diagram{"python": python}})
 
 	if err != nil {
 		t.Fatal(err)
@@ -314,7 +314,7 @@ func TestAStubShowsTheClausesOfTheFormalTwinsInOtherLanguages(t *testing.T) {
 // and every guard atom written as it. The guards of its edges in the
 // formal twins:
 //
-//	line 5, python: $count < 2
+//	test.puml:L5, python: $count < 2
 func guardL5(count Nat) bool {
 	panic("unimplemented: $count is below 2")
 }`
@@ -333,7 +333,7 @@ func TestATwinOfAnotherDiagramIsRefused(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	_, err = Generate(d, Options{Package: "counter", Name: d.Name, Formal: map[string]*core.Diagram{"python": other}})
+	_, err = Generate(d, Options{File: "test.puml", Package: "counter", Name: d.Name, Formal: map[string]*core.Diagram{"python": other}})
 
 	if want := "the python twin is not the same diagram: the diagram has 2 edges, the python twin 1"; err == nil || !strings.Contains(err.Error(), want) {
 		t.Errorf("err = %v, want one saying %q", err, want)
@@ -398,7 +398,7 @@ func sourcesLoader(t *testing.T, diagrams map[string]string) coreio.Loader {
 		if !ok {
 			t.Fatalf("no diagram %s", path)
 		}
-		return step2test.Read("test.puml", src)
+		return step2test.Read(path, src)
 	}
 }
 
@@ -558,8 +558,8 @@ func TestAStubOfATreeSaysTheProcessOfEachLineInTheFormalTwins(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := `//	line 4 of Alice, python: LIGHT == GREEN
-//	line 4 of Bob, python: light() == GREEN
+	want := `//	a.puml:L4 of Alice, python: LIGHT == GREEN
+//	b.puml:L4 of Bob, python: light() == GREEN
 `
 	if !strings.Contains(string(src), want) {
 		t.Errorf("want\n%s\nin\n%s", want, src)
@@ -664,7 +664,7 @@ end note
 		t.Fatal(err)
 	}
 
-	src, err := Generate(d, Options{Package: "scores", Name: d.Name})
+	src, err := Generate(d, Options{File: "test.puml", Package: "scores", Name: d.Name})
 
 	if err != nil {
 		t.Fatal(err)
@@ -692,7 +692,7 @@ func runPromoted(t *testing.T, name, source string, includes map[string]string, 
 	if err != nil {
 		t.Fatal(err)
 	}
-	src, err := Generate(d, Options{Package: "main", Name: name})
+	src, err := Generate(d, Options{File: "test.puml", Package: "main", Name: name})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -849,7 +849,7 @@ func generatePromoted(t *testing.T, source string, includes map[string]string) (
 	if err != nil {
 		t.Fatal(err)
 	}
-	return Generate(d, Options{Package: "library", Name: "Library"})
+	return Generate(d, Options{File: "test.puml", Package: "library", Name: "Library"})
 }
 
 func TestTheStubsOfAnEdgeAPromotionMadeAreNamedAfterItsChannel(t *testing.T) {
@@ -871,7 +871,7 @@ memActive --> memNone : CLOSE ; $checkouts is none
 	}
 }
 
-func TestAnEdgeAPromotionMadeIsSaidByItsEventAndSource(t *testing.T) {
+func TestAnEdgeAPromotionMadeIsSaidByWhereItsLocalEdgeWasDrawn(t *testing.T) {
 	_, err := generatePromoted(t, library, map[string]string{"MEMBER.puml": `@startuml MEMBER
 state "none" as memNone
 state "active" as memActive
@@ -884,7 +884,7 @@ memNone --> memActive : OPEN ; ; @ne(checkouts', 1)
 	if err == nil {
 		t.Fatal("want an error, got none")
 	}
-	if want := "the edge OPEN?id from running: "; !strings.Contains(err.Error(), want) {
+	if want := "MEMBER.puml:L6: "; !strings.Contains(err.Error(), want) {
 		t.Errorf("want %q in %q", want, err.Error())
 	}
 }
@@ -934,9 +934,9 @@ end note
 		t.Fatal(err)
 	}
 
-	_, err = Generate(d, Options{Package: "pick", Name: d.Name})
+	_, err = Generate(d, Options{File: "test.puml", Package: "pick", Name: d.Name})
 
-	if want := "line 4: @exists(y : any) (@eq(x, y)) ranges over any, whose values the program is not given"; err == nil || !strings.Contains(err.Error(), want) {
+	if want := "test.puml:L4: @exists(y : any) (@eq(x, y)) ranges over any, whose values the program is not given"; err == nil || !strings.Contains(err.Error(), want) {
 		t.Errorf("want %q, got %v", want, err)
 	}
 }
@@ -947,7 +947,7 @@ func TestTheProgramIsNamedAsTheOptionsSayWhateverTheDiagramIsNamed(t *testing.T)
 		t.Fatal(err)
 	}
 
-	src, err := Generate(d, Options{Package: "clock", Name: "wall clock"})
+	src, err := Generate(d, Options{File: "test.puml", Package: "clock", Name: "wall clock"})
 
 	if err != nil {
 		t.Fatal(err)
@@ -967,7 +967,7 @@ func TestAProgramWithNoNameIsRefused(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	_, errDiagram := Generate(d, Options{Package: "clock"})
+	_, errDiagram := Generate(d, Options{File: "test.puml", Package: "clock"})
 	_, errTree := GenerateTree(expr, sourcesLoader(t, map[string]string{}), TreeOptions{Package: "clock"})
 
 	for _, err := range []error{errDiagram, errTree} {
@@ -986,7 +986,7 @@ func TestTheProgramOfADiagramWithAMainPlaysItsEnvironmentOnTheConsole(t *testing
 	if err != nil {
 		t.Fatal(err)
 	}
-	src, err := Generate(d, Options{Package: "main", Name: d.Name, Main: &Main{}})
+	src, err := Generate(d, Options{File: "test.puml", Package: "main", Name: d.Name, Main: &Main{}})
 	if err != nil {
 		t.Fatal(err)
 	}

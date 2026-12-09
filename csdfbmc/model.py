@@ -1,5 +1,5 @@
 """The diagram as csdfpromote -format json prints it (core.DiagramDoc,
-version 4), with the types it declares of its variables and its channels' fields: its
+version 5), with the types it declares of its variables and its channels' fields: its
 clauses are formulas, a skeleton of ∧, ∃ and builtins over terms, with
 atoms a glue or the environment gives the meaning of (docs/CLAUSE_DESIGN.md);
 and, for a promoted diagram, the family of each map: what an instance in the
@@ -16,7 +16,7 @@ from dataclasses import dataclass, field
 
 from csdfbmc.values import FrozenMap, freeze, unsigned_zero
 
-VERSION = 4
+VERSION = 5
 
 RECEIVED, SENT = "?", "!"
 TAU = "tau"
@@ -391,6 +391,24 @@ def _conjunct(doc: dict) -> Formula:
     return Exists(doc["type"], formula_of(doc["body"]))
 
 
+def drawn_of(docs: list) -> tuple[tuple[str, int], ...]:
+    """The positions a document's "drawn" lists (core.PositionDoc): (file,
+    line), in order."""
+    return tuple((p["file"], p["line"]) for p in (_fields(p, "a position", ("file", "line")) for p in docs))
+
+
+def where(drawn: tuple[tuple[str, int], ...]) -> str:
+    """drawn as the tools name several positions (core.Where): each
+    "<file>:L<line>", in order, joined by ", "."""
+    return ", ".join(f"{f}:L{n}" for f, n in drawn)
+
+
+def drawn_note(drawn: tuple[tuple[str, int], ...]) -> str:
+    """drawn as a report notes it after an edge (core.DrawnNote): " (" +
+    where + ")", or "" for an edge drawn nowhere."""
+    return f" ({where(drawn)})" if drawn else ""
+
+
 @dataclass(frozen=True)
 class Edge:
     src: str
@@ -400,7 +418,7 @@ class Edge:
     event: str                           # the label, channel?x!y
     guard: tuple
     post: tuple
-    line: int
+    drawn: tuple[tuple[str, int], ...]   # the positions it was drawn at: (file, line), in order
 
     @property
     def params(self) -> tuple[str, ...]:
@@ -417,14 +435,15 @@ class Edge:
         return self.name == TAU
 
     def describe(self) -> str:
-        """The edge as a message names it: its states, its event and its line."""
-        return f"{self.src} --> {self.dst} : {self.event} (line {self.line})"
+        """The edge as a message names it: its states, its event and where it
+        was drawn (drawn_note)."""
+        return f"{self.src} --> {self.dst} : {self.event}{drawn_note(self.drawn)}"
 
 
 @dataclass(frozen=True)
 class End:
     src: str
-    line: int
+    drawn: tuple[tuple[str, int], ...]
 
 
 @dataclass(frozen=True)
@@ -644,7 +663,7 @@ class Diagram:
         if not isinstance(d, dict) or d.get("version") != VERSION:
             raise ValueError(f"the diagram JSON is version {d.get('version') if isinstance(d, dict) else None!r}, but csdfirbmc reads "
                              f"version {VERSION}; write it with csdfpromote -format json of this release")
-        _fields(d, "the diagram", ("version", "name", "states", "labels", "vars", "channels", "init", "init_post", "init_line", "edges", "ends", "assumes", "families"),
+        _fields(d, "the diagram", ("version", "name", "states", "labels", "vars", "channels", "init", "init_post", "init_drawn", "edges", "ends", "assumes", "families"),
                 ("language", "annotations"))
         types: dict[str, str] = {}
         vars_ = {s: _typed_vars(d["vars"][s], f"the state {s}", types) for s in d["states"]}
@@ -653,11 +672,11 @@ class Diagram:
         channels = {c: tuple(ts) for c, ts in d["channels"].items()}
         edges = []
         for e in d["edges"]:
-            _fields(e, "an edge", ("src", "dst", "channel", "fields", "label", "guard", "post", "line"), ("origins",))
+            _fields(e, "an edge", ("src", "dst", "channel", "fields", "label", "guard", "post", "drawn"))
             fields = tuple((f["dir"], f["name"]) for f in (_fields(f, "a field", ("dir", "name")) for f in e["fields"]))
             edges.append(Edge(src=e["src"], dst=e["dst"], name=e["channel"], fields=fields, event=e["label"],
-                              guard=formula_of(e["guard"]), post=formula_of(e["post"]), line=e["line"]))
-        ends = [End(x["src"], x["line"]) for x in (_fields(x, "an end edge", ("src", "line")) for x in d["ends"])]
+                              guard=formula_of(e["guard"]), post=formula_of(e["post"]), drawn=drawn_of(e["drawn"])))
+        ends = [End(x["src"], drawn_of(x["drawn"])) for x in (_fields(x, "an end edge", ("src", "drawn")) for x in d["ends"])]
         for e in edges:
             names = [n for _, n in e.fields]
             repeated = next((n for i, n in enumerate(names) if n in names[:i]), None)

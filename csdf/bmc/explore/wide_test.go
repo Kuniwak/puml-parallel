@@ -39,7 +39,7 @@ func wideDiagram(t testing.TB, locals, dead int) []byte {
 		step := fmt.Sprintf("step%d", i)
 		channels[step] = []string{"K", "X"}
 		edges = append(edges, map[string]any{
-			"src": "running", "dst": "running", "channel": step, "fields": received("k", "x"), "label": step + "?k?x", "line": 0,
+			"src": "running", "dst": "running", "channel": step, "fields": received("k", "x"), "label": step + "?k?x", "drawn": []any{},
 			"guard": []any{at(free("cs"), local(i)), inputs("Next")},
 			"post":  []any{framed, at(primed("cs"), local((i+1)%locals)), atom("$_0 == $_1", []int{0, 1}, []bool{true, false}, []string{"", " == ", ""}, count(primed("cs")), free("x"))},
 		})
@@ -59,7 +59,7 @@ func wideDiagram(t testing.TB, locals, dead int) []byte {
 				guard = []any{at(free("cs"), local(i)), atom("$_0 > $_1 + 9", []int{0, 1}, []bool{false, false}, []string{"", " > ", " + 9"}, free("x"), count(free("cs")))}
 			}
 			edges = append(edges, map[string]any{
-				"src": "running", "dst": "running", "channel": name, "fields": received("k", "x", "y"), "label": name + "?k?x?y", "line": 0, "guard": guard,
+				"src": "running", "dst": "running", "channel": name, "fields": received("k", "x", "y"), "label": name + "?k?x?y", "drawn": []any{}, "guard": guard,
 				"post": []any{framed, at(primed("cs"), local(i)), atom("$_0 == $_1", []int{0, 1}, []bool{true, false}, []string{"", " == ", ""}, count(primed("cs")), count(free("cs")))},
 			})
 		}
@@ -168,7 +168,7 @@ func TestRunAsksNoInputFunctionOfADeadEdge(t *testing.T) {
 	pruned := map[string]int{}
 	for edge := range want {
 		for _, s := range got.Stats {
-			if strings.Contains(s.Edge, " : "+edge+" ") {
+			if strings.HasSuffix(s.Edge, " : "+edge) {
 				pruned[edge] = s.PrunedBy[report.PrunedEdge]
 			}
 		}

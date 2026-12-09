@@ -117,10 +117,10 @@ func (r AtomNotInLanguageRule) Check(in *Input) []Finding {
 	if d.PostMode == core.PostModeNextStateFunc {
 		post = asking(r.LintFunction, func(Role) string { return "next-state function" })
 	}
-	post(d.InitPost, RolePost, d.InitLine, d.InitLine)
+	post(d.InitPost, RolePost, core.LineIn(d.InitDrawn, in.File), core.LineIn(d.InitDrawn, in.File))
 	for _, e := range d.Edges {
-		check(e.Guard, RoleGuard, e.Line, e.Line)
-		post(e.Post, RolePost, e.Line, e.Line)
+		check(e.Guard, RoleGuard, core.LineIn(e.Drawn, in.File), core.LineIn(e.Drawn, in.File))
+		post(e.Post, RolePost, core.LineIn(e.Drawn, in.File), core.LineIn(e.Drawn, in.File))
 	}
 	return findings
 }
@@ -198,10 +198,10 @@ func (r AtomLanguageUncheckedRule) Check(in *Input) []Finding {
 			}
 		})
 	}
-	first(d.InitPost, d.InitLine)
+	first(d.InitPost, core.LineIn(d.InitDrawn, in.File))
 	for _, e := range d.Edges {
-		first(e.Guard, e.Line)
-		first(e.Post, e.Line)
+		first(e.Guard, core.LineIn(e.Drawn, in.File))
+		first(e.Post, core.LineIn(e.Drawn, in.File))
 	}
 	if !found {
 		return nil
@@ -249,9 +249,9 @@ func (r FunctionLanguageUncheckedRule) Check(in *Input) []Finding {
 			}
 		})
 	}
-	first(d.InitPost, d.InitLine)
+	first(d.InitPost, core.LineIn(d.InitDrawn, in.File))
 	for _, e := range d.Edges {
-		first(e.Post, e.Line)
+		first(e.Post, core.LineIn(e.Drawn, in.File))
 	}
 	if !found {
 		return nil

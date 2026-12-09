@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
 	"github.com/google/go-cmp/cmp"
 )
@@ -30,7 +31,7 @@ func TestMapSVGTellsParallelLocalEdgesApartAsPlantUMLDrawsThem(t *testing.T) {
 	}
 
 	// Execute
-	got, err := MapSVG(svg, d)
+	got, err := MapSVG("test.puml", svg, d)
 
 	// Assert
 	if err != nil {
@@ -68,7 +69,7 @@ func TestMapSVGMapsEveryEdgeOfThePlantUMLDrawings(t *testing.T) {
 			}
 
 			// Execute
-			got, err := MapSVG(svg, d)
+			got, err := MapSVG(c.diagram, svg, d)
 
 			// Assert
 			if err != nil {
@@ -78,8 +79,8 @@ func TestMapSVGMapsEveryEdgeOfThePlantUMLDrawings(t *testing.T) {
 				t.Errorf("no start: %+v", got)
 			}
 			for _, e := range d.Edges {
-				if got.Links[e.Line] == "" {
-					t.Errorf("the edge %s --> %s of line %d is not mapped: %+v", e.Src, e.Dst, e.Line, got)
+				if line := core.LineIn(e.Drawn, c.diagram); got.Links[line] == "" {
+					t.Errorf("the edge %s --> %s of line %d is not mapped: %+v", e.Src, e.Dst, line, got)
 				}
 			}
 			for _, s := range d.States {

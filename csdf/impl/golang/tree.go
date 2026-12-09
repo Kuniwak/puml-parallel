@@ -139,7 +139,7 @@ func (t *treeBuilder) process(path string, twins map[string]string) (*process, e
 			return nil, fmt.Errorf("in a %s expression of %q of the %s twin tree: %w", compexpr.OpRefer, p, lang, err)
 		}
 	}
-	g, err := t.pr.process(d, formal)
+	g, err := t.pr.process(path, d, formal)
 	if err != nil {
 		return nil, fmt.Errorf("in a %s expression of %q: %w", compexpr.OpRefer, path, err)
 	}

@@ -45,7 +45,7 @@ func TestTreesTakesAConjunctThatIsNoAtomAsOneLeafAndWarnsOfIt(t *testing.T) {
 	if diff := cmp.Diff(want, got); diff != "" {
 		t.Errorf("(-want +got):\n%s", diff)
 	}
-	wantWarnings := []string{`conjunct 2 of the guard of edge "idle --> printing : 印刷?枚数 (L14)" is not an atom: one leaf, not asked of the glue`}
+	wantWarnings := []string{`conjunct 2 of the guard of edge "idle --> printing : 印刷?枚数 (../examples/csdfirbmc/printer_formal.puml:L14)" is not an atom: one leaf, not asked of the glue`}
 	if diff := cmp.Diff(wantWarnings, warnings); diff != "" {
 		t.Errorf("warnings (-want +got):\n%s", diff)
 	}

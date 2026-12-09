@@ -59,7 +59,7 @@ func (r PostLeavesVariableFreeRule) Check(in *Input) []Finding {
 
 	var findings []Finding
 	if free := core.UnnamedAfter(d.InitPost, d.Vars[d.Init]); len(free) > 0 {
-		findings = append(findings, r.finding(in.File, d, d.InitLine, d.InitLine, d.InitPost, free, func(post, choice string) string {
+		findings = append(findings, r.finding(in.File, d, core.LineIn(d.InitDrawn, in.File), core.LineIn(d.InitDrawn, in.File), d.InitPost, free, func(post, choice string) string {
 			return fmt.Sprintf(
 				"The start edge to state `%s` has the post `%s`, which does not name %s, so %s may start as any value of its type. Give it a start value in the post, such as `@eq(%[5]s, …)`; if any start value is intended, say so %[6]s.",
 				d.Init, post, quoted(primed(free), ", "), quoted(free, ", "), primed(free)[0], choice,
@@ -71,7 +71,7 @@ func (r PostLeavesVariableFreeRule) Check(in *Input) []Finding {
 		if len(free) == 0 {
 			continue
 		}
-		findings = append(findings, r.finding(in.File, d, edge.Line, edge.Line, edge.Post, free, func(post, choice string) string {
+		findings = append(findings, r.finding(in.File, d, core.LineIn(edge.Drawn, in.File), core.LineIn(edge.Drawn, in.File), edge.Post, free, func(post, choice string) string {
 			return fmt.Sprintf(
 				"The edge `%s` -> `%s` on `%s` has the post `%s`, which does not name %s, so after the step %s may be any value of its type. If it should not change, keep it in the post, such as `@eq(%[7]s, %[8]s)`; if the choice is intended, say so %[9]s.",
 				edge.Src, edge.Dst, edge.Event.Label(), post, quoted(primed(free), ", "), quoted(free, ", "), primed(free)[0], free[0],
@@ -93,12 +93,12 @@ func (r PostLeavesVariableFreeRule) checkNextStateFuncs(file string, d *core.Dia
 		}
 		findings = append(findings, Finding{Row: lintreport.Row{File: file, StartLine: line, EndLine: line, RuleID: r.ID(), Severity: SeverityError, Message: message}, EdgeLine: edgeLine})
 	}
-	missing(d.InitLine, d.InitLine, d.InitPost, d.Vars[d.Init], fmt.Sprintf(
+	missing(core.LineIn(d.InitDrawn, file), core.LineIn(d.InitDrawn, file), d.InitPost, d.Vars[d.Init], fmt.Sprintf(
 		"The start edge to state `%s` names no next-state function, so it gives no value to %s at the start: in the post mode next-state-func a post keeps nothing by default (docs/NEXT_STATE_FUNCTIONS.md). Name the function that returns the start states in the post.",
 		d.Init, quoted(d.Vars[d.Init], ", "),
 	))
 	for _, edge := range d.Edges {
-		missing(edge.Line, edge.Line, edge.Post, d.Vars[edge.Dst], fmt.Sprintf(
+		missing(core.LineIn(edge.Drawn, file), core.LineIn(edge.Drawn, file), edge.Post, d.Vars[edge.Dst], fmt.Sprintf(
 			"The edge `%s` -> `%s` on `%s` names no next-state function, so it gives no value to %s after the step: in the post mode next-state-func a post keeps nothing by default (docs/NEXT_STATE_FUNCTIONS.md). Name the function that returns the states after the step in the post.",
 			edge.Src, edge.Dst, edge.Event.Label(), quoted(d.Vars[edge.Dst], ", "),
 		))

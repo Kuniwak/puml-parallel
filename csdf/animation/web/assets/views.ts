@@ -107,7 +107,7 @@
       };
       for (const entry of sess.entries) {
         if (entry.kind !== "step") continue;
-        mark(0, [entry.line], "csdf-visited");
+        mark(0, [ns.lineIn(entry.drawn, config.path)], "csdf-visited");
         markMoves(entry.moves, "csdf-visited");
       }
       for (const [file, n] of linesOf(app.emphasis)) mark(file, [n], "csdf-emphasis");
@@ -123,7 +123,7 @@
         mark(0, stateLines(pending.group.state_id), "csdf-pending");
         if (pending.previous) mark(0, stateLines(pending.previous.state_id), "csdf-current");
         if (sess.choice) {
-          mark(0, [sess.choice.transition.line], "csdf-choosable");
+          mark(0, [ns.lineIn(sess.choice.transition.drawn, config.path)], "csdf-choosable");
           markMoves(sess.choice.transition.moves, "csdf-choosable");
         }
         return marks;
@@ -131,7 +131,8 @@
       mark(0, stateLines(v.state!.state_id), "csdf-current");
       if (v.mode === "command") {
         for (const tr of (v.transitions || []).filter((x) => possible(v, x))) {
-          mark(0, tr.line ? [tr.line] : [], "csdf-choosable");
+          const line = ns.lineIn(tr.drawn, config.path);
+          mark(0, line ? [line] : [], "csdf-choosable");
           markMoves(tr.moves, "csdf-choosable");
         }
       }

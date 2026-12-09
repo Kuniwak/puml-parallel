@@ -470,7 +470,7 @@ func transitionsOf(sess *animation.Session, display *animation.Display) []proto.
 			GuardLines: shown.GuardLines,
 			Post:       animation.ClauseText(edge.Post),
 			PostFrame:  shown.PostFrame,
-			Line:       edge.Line,
+			Drawn:      core.PositionDocsOf(edge.Drawn),
 			Moves:      movesOf(sess.Diagram(), edge),
 		}
 	}

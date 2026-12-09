@@ -213,7 +213,7 @@ func TestHandleSelectShowsTheClausesCanonically(t *testing.T) {
 
 	// Assert
 	want := []proto.Transition{{Index: 0, Event: "insert?coin", Channel: "insert", Fields: []proto.EventField{{Dir: "?", Name: "coin"}}, Dst: "s1", DstName: "Done",
-		Guard: "@ne(count, 9) ∧ $count >= 0", GuardLines: []string{"@ne(count, 9)", "$count >= 0"}, Post: "$result' is done", PostFrame: animation.Frame{RestLines: []string{"$result' is done"}}, Line: 8}}
+		Guard: "@ne(count, 9) ∧ $count >= 0", GuardLines: []string{"@ne(count, 9)", "$count >= 0"}, Post: "$result' is done", PostFrame: animation.Frame{RestLines: []string{"$result' is done"}}, Drawn: []core.PositionDoc{{File: "diagram.puml", Line: 8}}}}
 	if diff := cmp.Diff(want, decodeView(t, resp).Transitions); diff != "" {
 		t.Errorf("transitions mismatch (-want +got):\n%s", diff)
 	}
@@ -537,7 +537,7 @@ func TestHandleUnknownCommand(t *testing.T) {
 
 func TestHandleReplayWalksAFreshSessionToTheFinding(t *testing.T) {
 	service, id := newSession(t)
-	replay := animation.Replay{Initial: []byte(`[0]`), Steps: []animation.ReplayStep{{Event: "insert?coin", Src: "s0", Dst: "s1", Line: 8, Values: []byte(`["ok"]`)}}}
+	replay := animation.Replay{Initial: []byte(`[0]`), Steps: []animation.ReplayStep{{Event: "insert?coin", Src: "s0", Dst: "s1", Drawn: []core.PositionDoc{{File: "diagram.puml", Line: 8}}, Values: []byte(`["ok"]`)}}}
 	resp := service.Handle(proto.Request{Command: proto.CommandReplay, Session: id, Replay: &replay})
 	if !resp.OK {
 		t.Fatalf("replay failed: %s", resp.Error)

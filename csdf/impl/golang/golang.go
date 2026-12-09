@@ -33,6 +33,9 @@ var ErrNoName = errors.New("no name to name the program after")
 // package, and Name what its process is named after, as an exported Go
 // identifier (exportedName); it is required.
 type Options struct {
+	// File is the file d was read from: a stub of an edge drawn there is
+	// named after its line in it (site.tag).
+	File    string
 	Package string
 	Name    string
 	// Formal are the formal twins of the diagram by their languages: the
@@ -66,7 +69,7 @@ func Generate(d *core.Diagram, opts Options) ([]byte, error) {
 	named.Name = opts.Name
 	d = &named
 	pr := &program{stubs: &stubs{}}
-	g, err := pr.process(d, opts.Formal)
+	g, err := pr.process(opts.File, d, opts.Formal)
 	if err != nil {
 		return nil, fmt.Errorf("golang.Generate: %w", err)
 	}
@@ -85,28 +88,37 @@ func Generate(d *core.Diagram, opts Options) ([]byte, error) {
 }
 
 // site is the edge a clause is on: its index among the edges of the
-// diagram, -1 for the start edge, its line, and its event and source. An
-// edge a promotion made has no line, 0, so it is said by its event.
+// diagram, -1 for the start edge, where it was drawn (core.Where) and its
+// line in the file of the process (core.LineIn), and its event and source.
+// An edge drawn nowhere, where "", is said by its event.
 type site struct {
 	edge, line          int
+	where               string
 	event, channel, src string
+}
+
+// siteAt is the site of the edge-th edge, drawn at drawn, of the process
+// of file, of event, channel and src.
+func siteAt(edge int, drawn []core.Position, file, event, channel, src string) site {
+	return site{edge: edge, line: core.LineIn(drawn, file), where: core.Where(drawn), event: event, channel: channel, src: src}
 }
 
 func (s site) String() string {
 	switch {
-	case s.line > 0:
-		return fmt.Sprintf("line %d", s.line)
+	case s.where != "":
+		return s.where
 	case s.edge < 0:
 		return "the start edge"
 	}
 	return fmt.Sprintf("the edge %s from %s", s.event, s.src)
 }
 
-// tag is what the stubs of the atoms of the edge are named after: its
-// line, or else its channel.
+// tag is what the stubs of the atoms of the edge are named after: its line
+// in the file of the process, which no other edge of it is drawn at, or
+// else its channel.
 func (s site) tag() string {
 	switch {
-	case s.line > 0:
+	case s.line != 0:
 		return fmt.Sprintf("L%d", s.line)
 	case s.edge < 0:
 		return "Start"
@@ -140,6 +152,8 @@ type program struct {
 // process is the process of the diagram d of a program, named name in Go,
 // whose clauses are those of its formal twin in Go, if it has one.
 type process struct {
+	// file is the file d was read from.
+	file  string
 	d     *core.Diagram
 	name  string
 	stubs *stubs
@@ -150,10 +164,10 @@ type process struct {
 	others []version
 }
 
-// process is the process of d, of the formal twins formal by their
-// languages, in pr.
-func (pr *program) process(d *core.Diagram, formal map[string]*core.Diagram) (*process, error) {
-	g := &process{d: d, name: pr.uniqueName(exportedName(d.Name)), stubs: pr.stubs}
+// process is the process of d, read from file, of the formal twins formal
+// by their languages, in pr.
+func (pr *program) process(file string, d *core.Diagram, formal map[string]*core.Diagram) (*process, error) {
+	g := &process{file: file, d: d, name: pr.uniqueName(exportedName(d.Name)), stubs: pr.stubs}
 	for _, lang := range slices.Sorted(maps.Keys(formal)) {
 		f, err := twin.WithClauses(d, formal[lang], "the "+lang+" twin")
 		if err != nil {
@@ -331,7 +345,7 @@ type state%[1]s struct {
 }
 
 func (g *process) run(b *strings.Builder) error {
-	start := site{edge: -1, line: g.d.InitLine}
+	start := siteAt(-1, g.d.InitDrawn, g.file, "", "", "")
 	sc := g.newScope(start, "", nil)
 	conds, effects := splitPost(g.d.InitPost)
 	if len(conds.Conjuncts) > 0 {
@@ -352,7 +366,7 @@ func (g *process) run(b *strings.Builder) error {
 			if e.Src != st {
 				continue
 			}
-			at := site{edge: i, line: e.Line, event: e.Event.Label(), channel: e.Event.Channel, src: e.Src}
+			at := siteAt(i, e.Drawn, g.file, e.Event.Label(), e.Event.Channel, e.Src)
 			offer, step, err := g.edge(at, e)
 			if err != nil {
 				return lineError{at: at, err: err}

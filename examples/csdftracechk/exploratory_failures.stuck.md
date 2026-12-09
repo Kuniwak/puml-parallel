@@ -16,7 +16,7 @@ the clauses along it can all hold.
 
 | step | event | transition | guard | post |
 |-----:|-------|------------|-------|------|
-| 0 | (start) | `[*] --> idle` (L8) |  | true |
+| 0 | (start) | `[*] --> idle` (spec.puml:L8) |  | true |
 
 - after step 0: idle (no variables)
 
@@ -34,7 +34,7 @@ edges disabled.
 
 | step | event | transition | guard | post |
 |-----:|-------|------------|-------|------|
-| 0 | (start) | `[*] --> idle` (L8) |  | true |
+| 0 | (start) | `[*] --> idle` (spec.puml:L8) |  | true |
 
 - after step 0: idle (no variables)
 

@@ -43,10 +43,10 @@ type stat struct {
 	Ranged         []string       `json:"ranged"`
 }
 
-// lineOfAnEdge is where the stats name an edge in the source of the
-// diagram. The example is written apart in Python and in Go, its edges
-// on other lines of each, so the stats are compared without them.
-var lineOfAnEdge = regexp.MustCompile(` \(line \d+\):`)
+// lineOfAnEdge is where the stats name an edge was drawn. The example
+// is written apart in Python and in Go, its edges in other files or on
+// other lines of each, so the stats are compared without them.
+var lineOfAnEdge = regexp.MustCompile(` \([^()]*:L\d+(, [^()]*:L\d+)*\):`)
 
 // withoutLines is text with its lines of stats, those that begin with two
 // spaces and name an edge, not saying where the edge is.
