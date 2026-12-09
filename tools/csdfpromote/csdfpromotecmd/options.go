@@ -112,12 +112,12 @@ Options:
 			flags.PrintDefaults()
 			fmt.Fprintf(w, `
 Examples:
-  $ csdfpromote -evaluator-go path/to/GLOBAL.puml
-  $ csdfpromote -evaluator-go -lint-only -Werror path/to/GLOBAL.puml
-  $ csdfpromote -evaluator-go -template examples/csdfpromote/templates/ja.tmpl path/to/GLOBAL.puml
-  $ csdfpromote -evaluator-go path/to/GLOBAL.puml | csdflivelockfree -
-  $ csdfpromote -evaluator-go -format json path/to/GLOBAL.puml
-  $ csdfpromote -evaluator-go -base path/to < path/to/GLOBAL.puml
+  $ csdfpromote path/to/GLOBAL.puml
+  $ csdfpromote -lint-only -Werror path/to/GLOBAL.puml
+  $ csdfpromote -template examples/csdfpromote/templates/ja.tmpl path/to/GLOBAL.puml
+  $ csdfpromote path/to/GLOBAL.puml | csdflivelockfree -
+  $ csdfpromote -format json path/to/GLOBAL.puml
+  $ csdfpromote -base path/to < path/to/GLOBAL.puml
 
 See examples/csdfpromote/ for diagrams to run it on.
 `)

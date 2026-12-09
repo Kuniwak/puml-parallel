@@ -525,21 +525,6 @@ idle : n ; Count
 			file:       "../../../examples/csdfpromote/MEMBERS.puml",
 			wantStdout: []string{"' members[会員ID] は〈memActive〉 ∧ members' は members の 会員ID 以外を変えない", `{|$members の $会員ID 番目は<|memActive|>のいずれかの状態にある|}`},
 		},
-		"a diagram recording another language is refused with exit 2, given the glue": {
-			args: []string{"-evaluator-go"},
-			stdin: `@startuml
-' CSDF-LANGUAGE python 2
-state "Idle" as idle
-idle : n ; Count
-[*] --> idle : csdfbuiltin.eq($n', 0)
-' CSDF-POST-MODE predicate
-@enduml
-`,
-			base:            "../../../examples/csdfparallel",
-			wantExit:        2,
-			wantStdoutEmpty: true,
-			wantStderr:      "records the language python, but the glue given reads go",
-		},
 		"a warning is printed at its level": {
 			args:       []string{"-evaluator-module", "csdfbmc.nl_glue ja"},
 			file:       "../../../csdf/testdata/promote/MODES.puml",

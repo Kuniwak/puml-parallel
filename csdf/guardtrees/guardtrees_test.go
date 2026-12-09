@@ -52,43 +52,11 @@ func TestTreesTakesAConjunctThatIsNoAtomAsOneLeafAndWarnsOfIt(t *testing.T) {
 	}
 }
 
-func TestCheckGlue(t *testing.T) {
-	testCases := map[string]struct {
-		Glue gluelaunch.RenderingGlue
-		Want error
-	}{
-		"the Go glue answers no boundaries": {
-			Glue: gluelaunch.RenderingGlue{Go: true},
-			Want: &guardtrees.NoBoundariesError{Language: "Go"},
-		},
-		"a glue command is left to Trees to ask": {
-			Glue: gluelaunch.RenderingGlue{Glues: gluelaunch.GivenGlues{Evaluators: map[string]string{"python": "glue"}}},
-		},
-	}
-	for name, tc := range testCases {
-		t.Run(name, func(t *testing.T) {
-			// Setup: none
-
-			// Execute
-			got := guardtrees.CheckGlue(tc.Glue)
-
-			// Assert
-			if diff := cmp.Diff(tc.Want, got); diff != "" {
-				t.Error(diff)
-			}
-		})
-	}
-}
-
 func TestTreesFromGlueRefusesAGlueItCannotAsk(t *testing.T) {
 	testCases := map[string]struct {
 		Glue             gluelaunch.RenderingGlue
 		WantNoBoundaries bool
 	}{
-		"the Go glue, which answers no boundaries": {
-			Glue:             gluelaunch.RenderingGlue{Go: true},
-			WantNoBoundaries: true,
-		},
 		"a glue command that does not start": {
 			Glue: gluelaunch.RenderingGlue{Glues: gluelaunch.GivenGlues{Evaluators: map[string]string{"python": "/nonexistent/glue"}}},
 		},

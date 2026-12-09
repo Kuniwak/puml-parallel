@@ -37,7 +37,7 @@ func NewParseOptionsFunc() cli.ParseOptionsFunc[*Options] {
 Runs the CSDF REPL daemon. It listens on a Unix domain socket and holds
 interactive exploration sessions in memory, which the csdfreplcmd client drives.
 
-`+toolglue.LiftUsage+toolglue.GoGlueChecksUsage("csdfrepld")+`
+`+toolglue.LiftUsage+`
 Options:
 `)
 			flags.PrintDefaults()

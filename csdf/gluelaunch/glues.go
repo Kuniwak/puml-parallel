@@ -11,7 +11,6 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/gomarkers"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/rendering"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/rewrite"
 )
@@ -64,23 +63,21 @@ func StartGlue(g GlueCommand, env func(string) string, stderr io.Writer) (*glue.
 }
 
 // RenderingGlue names the glues a tool reading and writing constructs
-// through one glue chooses from (docs/NO_BUILTIN_SYNTAX.md): Go the Go
-// glue, its static table in-process, until #431 removes -evaluator-go;
-// else the glue of the language the diagram records among Glues, else its
-// default (LanguageGlues).
+// through one glue chooses from (docs/NO_BUILTIN_SYNTAX.md): the glue of
+// the language the diagram records among Glues, else its default
+// (LanguageGlues).
 type RenderingGlue struct {
-	Go    bool
 	Glues GivenGlues
 }
 
 // Given says whether r names a glue.
-func (r RenderingGlue) Given() bool { return r.Go || r.Glues.Given() }
+func (r RenderingGlue) Given() bool { return r.Glues.Given() }
 
 // Rewrite is source rewritten through the rendering of the glue of the
 // language it records, each representation of a diagram declaring them
 // through that of the language it records (rewrite.RewriteThrough), or,
-// recording none, of the one glue given: the Go glue's table in-process, or a glue started as
-// LanguageGlues starts it. No glue, more than one for a diagram recording
+// recording none, of the one glue given, started as LanguageGlues starts
+// it. No glue, more than one for a diagram recording
 // no language, one that does not start or provides no rendering, and a
 // diagram it cannot rewrite are a *rendering.Error. given is the post mode
 // an option gives, nil for none (rewrite.RewriteThrough).
@@ -90,9 +87,6 @@ func Rewrite(r RenderingGlue, env func(string) string, stderr io.Writer, input i
 		return "", fmt.Errorf("gluelaunch.Rewrite: %w", err)
 	}
 	source := string(raw)
-	if r.Go {
-		return rewrite.RewriteThrough(strings.NewReader(source), rewrite.Only(gomarkers.Glue{}, gomarkers.Reads), given)
-	}
 	glues := NewLanguageGlues(r.Glues, env, stderr)
 	defer glues.Close()
 	return rewrite.RewriteThrough(strings.NewReader(source), func(language string) (rendering.Glue, []string, error) {
@@ -131,8 +125,7 @@ func clientOf(glues *LanguageGlues, given GivenGlues, language string) (*glue.Cl
 	return glues.Of(one)
 }
 
-// ClientOf is the glue of language among those r names, not the Go glue's
-// table, or, language "", the one glue given (RenderingGlue), started as
+// ClientOf is the glue of language among those r names, or, language "", the one glue given (RenderingGlue), started as
 // LanguageGlues starts it; close ends it.
 func ClientOf(r RenderingGlue, language string, env func(string) string, stderr io.Writer) (c *glue.Client, close func() error, err error) {
 	glues := NewLanguageGlues(r.Glues, env, stderr)
@@ -148,9 +141,6 @@ func ClientOf(r RenderingGlue, language string, env func(string) string, stderr 
 // first needed; close ends them. Operands recording no language are
 // composed through the one glue given.
 func Composing(r RenderingGlue, env func(string) string, stderr io.Writer) (c rendering.Composing, close func() error, err error) {
-	if r.Go {
-		return rendering.ComposingWith(gomarkers.Glue{}), func() error { return nil }, nil
-	}
 	glues := NewLanguageGlues(r.Glues, env, stderr)
 	composingOf := func(l *core.Language) (rendering.Composing, error) {
 		name := ""

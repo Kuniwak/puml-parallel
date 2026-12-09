@@ -4,37 +4,15 @@ import (
 	"errors"
 	"io"
 
-	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/gomarkers"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/lint"
 )
 
 // LintGlue is the glue of language among those r names (RenderingGlue),
-// as the rule of its language asks it (lint.GlueRules): the Go glue's
-// table, which answers no lint, or a glue started as LanguageGlues starts
-// it; close ends the glue.
+// as the rule of its language asks it (lint.GlueRules), started as
+// LanguageGlues starts it; close ends the glue.
 func LintGlue(r RenderingGlue, language string, env func(string) string, stderr io.Writer) (g lint.Glue, close func() error, err error) {
-	if r.Go {
-		return goLintGlue{}, func() error { return nil }, nil
-	}
 	return ClientOf(r, language, env, stderr)
-}
-
-// goLintGlue is the Go glue's table as lint.Glue: of the language go,
-// answering no lint.
-type goLintGlue struct{}
-
-func (goLintGlue) Supports(string) bool { return false }
-
-func (goLintGlue) Language() string { return gomarkers.Language }
-
-func (goLintGlue) Lint(clause.AtomWire, string) (string, error) {
-	return "", errors.New("the Go glue's table answers no lint")
-}
-
-func (goLintGlue) LintFunction(clause.AtomWire, string) (string, error) {
-	return "", errors.New("the Go glue's table answers no lint_function")
 }
 
 // LintRules are the rules of the glue of each language the files linted

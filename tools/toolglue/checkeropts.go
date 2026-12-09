@@ -69,10 +69,6 @@ func ValidateCheckerOptions(c bmc.Checker) error {
 	return nil
 }
 
-// ErrChecksNeedGlueCommand refuses checks given with the Go glue, whose
-// checker needs its definitions besides (csdfirbmc go).
-var ErrChecksNeedGlueCommand = errors.New("-checks with the Go glue needs its definitions (csdfirbmc go): give -evaluator or -evaluator-module, or explore with csdfreplweb -go-defs and -go-module")
-
 // CheckerOf is the checker of a REPL taking its glue by the option set the
 // composing tools share (ValidateGlueOptions): checks read, in the
 // environment env, through the glue command g names. Checks need a glue
@@ -80,8 +76,6 @@ var ErrChecksNeedGlueCommand = errors.New("-checks with the Go glue needs its de
 // checks. A glue without checks asks nothing (bmc.Checker.Asks).
 func CheckerOf(checks string, env []bmc.Binding, g gluelaunch.RenderingGlue) (bmc.Checker, error) {
 	switch {
-	case checks != "" && g.Go:
-		return bmc.Checker{}, ErrChecksNeedGlueCommand
 	case len(env) > 0 && checks == "":
 		return bmc.Checker{}, ErrEnvNeedsChecks
 	case checks == "":
@@ -118,13 +112,4 @@ func ValidateGlueCheckerOptions(raw *GlueCheckerRawOptions) (gluelaunch.Renderin
 		return gluelaunch.RenderingGlue{}, bmc.Checker{}, err
 	}
 	return glue, checker, nil
-}
-
-// GoGlueChecksUsage is the help paragraph of a REPL tool taking its glue
-// by ValidateGlueOptions and its checker by CheckerOf.
-func GoGlueChecksUsage(tool string) string {
-	return "Given -evaluator-go, " + tool + ` reads them as without it; -checks with
--evaluator-go is refused, for the Go glue's checker needs its definitions
-besides (csdfirbmc go): csdfreplweb -go-defs and -go-module take them.
-`
 }

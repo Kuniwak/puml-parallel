@@ -8,13 +8,14 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfpromote/csdfpromotecmd"
+	"github.com/Kuniwak/puml-parallel/v14/tools/gluetest"
 	"github.com/google/go-cmp/cmp"
 )
 
 // An edge item of a promoted diagram names the local edges it was promoted
 // from, so its rows group by local diagram (README.md, Coverage by local
 // diagram). testdata/receipts.json is what
-// csdfpromote -evaluator-go -format json ../../../examples/csdfpromote/RECEIPTS.puml
+// csdfpromote -evaluator go=csdfglue-go -format json ../../../examples/csdfpromote/RECEIPTS.puml
 // prints in this directory (TestReceiptsIsWhatCsdfpromotePrints).
 func TestAnEdgeItemOfAPromotedDiagramNamesTheLocalEdgesItWasPromotedFrom(t *testing.T) {
 	// Setup
@@ -45,9 +46,10 @@ func TestReceiptsIsWhatCsdfpromotePrints(t *testing.T) {
 		t.Fatal(err)
 	}
 	promote := cli.SpyProcInout()
+	promote.Env = gluetest.GoGlueEnv(t)
 
 	// Execute
-	exit := tools.NewCommandFunc(csdfpromotecmd.NewParseOptionsFunc(), csdfpromotecmd.NewMainFunc())([]string{"-evaluator-go", "-format", "json", "../../../examples/csdfpromote/RECEIPTS.puml"}, promote.New(t.Context()))
+	exit := tools.NewCommandFunc(csdfpromotecmd.NewParseOptionsFunc(), csdfpromotecmd.NewMainFunc())([]string{"-evaluator", "go=csdfglue-go", "-format", "json", "../../../examples/csdfpromote/RECEIPTS.puml"}, promote.New(t.Context()))
 
 	// Assert
 	if exit != 0 {

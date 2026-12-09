@@ -112,9 +112,7 @@ func TestNewMainFuncRefusesADiagramOfAnotherLanguage(t *testing.T) {
 	cases := map[string]struct {
 		args []string
 		said string
-	}{
-		"given another glue": {[]string{"-evaluator-go", "-channels", "put", "testdata/put_python.puml"}, "records the language python, but the glue given reads go"},
-	}
+	}{}
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {
 			// Setup

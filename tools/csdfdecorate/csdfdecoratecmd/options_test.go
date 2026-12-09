@@ -20,10 +20,6 @@ func TestNewParseOptionsFuncTakesTheGlue(t *testing.T) {
 			Args: []string{"-"},
 			Want: gluelaunch.RenderingGlue{},
 		},
-		"-evaluator-go": {
-			Args: []string{"-evaluator-go", "-"},
-			Want: gluelaunch.RenderingGlue{Go: true},
-		},
 		"-evaluator-module with -python": {
 			Args: []string{"-evaluator-module", "csdfbmc.python_glue", "-python", "python3", "-"},
 			Want: gluelaunch.RenderingGlue{Glues: gluelaunch.GivenGlues{EvaluatorModule: "csdfbmc.python_glue", Python: "python3"}},

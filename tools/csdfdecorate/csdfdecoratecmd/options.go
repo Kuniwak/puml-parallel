@@ -63,7 +63,7 @@ is written decorated into that directory at the path its !include writes,
 and the !include reads it there: the drawing of the output then shows the
 local diagrams decorated too, while the directory is there.
 
-`+toolglue.LiftUsage+`Given -evaluator-go, csdfdecorate reads them as without it.
+`+toolglue.LiftUsage+`
 
 Options:
 `)

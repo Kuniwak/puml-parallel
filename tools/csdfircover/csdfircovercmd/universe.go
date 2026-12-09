@@ -75,7 +75,7 @@ Options:
 			flags.PrintDefaults()
 			fmt.Fprintf(w, `
 Examples:
-  $ csdfpromote -evaluator-go -format json d.puml | csdfircover universe > universe.jsonl
+  $ csdfpromote -format json d.puml | csdfircover universe > universe.jsonl
   $ csdfircover universe -evaluator-module "csdfbmc.python_glue defs.py" d.json > universe.jsonl
 `)
 		}

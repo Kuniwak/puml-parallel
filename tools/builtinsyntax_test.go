@@ -10,6 +10,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfhide/csdfhidecmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfparse/csdfparsecmd"
+	"github.com/Kuniwak/puml-parallel/v14/tools/gluetest"
 )
 
 const deprecatedDiagram = `@startuml
@@ -49,13 +50,14 @@ func TestComposingWithoutAGlueIsRefused(t *testing.T) {
 		want int
 	}{
 		"without a glue (representative value)":   {args: []string{"-channels", "a"}, want: 2},
-		"with the Go glue (representative value)": {args: []string{"-channels", "a", "-evaluator-go"}, want: 0},
+		"with the Go glue (representative value)": {args: []string{"-channels", "a", "-evaluator", "go=csdfglue-go"}, want: 0},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Setup
 			spy := cli.SpyProcInout()
 			spy.Stdin = strings.NewReader("@startuml\nstate \"A\" as a\n[*] --> a\na --> a : a\n' CSDF-POST-MODE predicate\n@enduml\n")
+			spy.Env = gluetest.GoGlueEnvFor(t, tt.args)
 
 			// Execute
 			exit := tools.NewCommandFunc(csdfhidecmd.NewParseOptionsFunc(), csdfhidecmd.NewMainFunc())(tt.args, spy.New(t.Context()))

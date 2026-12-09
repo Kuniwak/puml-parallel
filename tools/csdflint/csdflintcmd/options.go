@@ -44,7 +44,7 @@ func NewParseOptionsFunc() cli.ParseOptionsFunc[*Options] {
 		var listRules bool
 		flags.BoolVar(&listRules, "list-rules", false, "list the rules and exit")
 		var rewrite bool
-		flags.BoolVar(&rewrite, "rewrite", false, "print the one input with its constructs of the tools' own @ syntax and \\@ escapes, its ∧ and an any_value of each variable a post leaves free spelled through the glue -evaluator-go, -evaluator or -evaluator-module names, recording its language, and a marker version the glue still reads raised to the one it renders; run no rule")
+		flags.BoolVar(&rewrite, "rewrite", false, "print the one input with its constructs of the tools' own @ syntax and \\@ escapes, its ∧ and an any_value of each variable a post leaves free spelled through the glue -evaluator or -evaluator-module names, recording its language, and a marker version the glue still reads raised to the one it renders; run no rule")
 		var postMode tools.PostModeFlag
 		flags.Var(&postMode, "post-mode", "read every representation of each input in this post mode, predicate or next-state-func, where it records none; one recording another is refused (docs/DIRECTIVES.md)")
 		var glueRaw toolglue.GlueRawOptions
@@ -67,8 +67,7 @@ function, which function-language-unchecked says is not checked of a glue
 answering lint alone; of a glue that does not answer lint, such as a prover glue, csdflint still lifts the
 markers and runs the other rules, and atom-language-unchecked says the atoms
 are not checked; so it does of a language whose glue is not found, and of a
-file recording no language nothing is asked. Given -evaluator-go, whose table answers no lint, csdflint
-likewise runs the other rules and atom-language-unchecked says so.
+file recording no language nothing is asked.
 A file declaring representations (docs/REPRESENTATIONS.md) is checked in
 each, as csdfswitch -representation NAME prints it, through the glue of the
 language that representation records, its findings naming the file
@@ -86,7 +85,7 @@ wrong. The severities are:
 
 Given -rewrite, csdflint instead prints its one input with every construct
 of the tools' own @ syntax and every \@ escape spelled through the glue
--evaluator-go, -evaluator or -evaluator-module names: the constructs as the
+-evaluator or -evaluator-module names: the constructs as the
 glue's markers, every
 \@ escape as @, every conjunction written with ∧ as the glue's and, and
 every post conjoined with an any_value of each variable of its edge's
@@ -121,7 +120,7 @@ Examples:
   $ csdflint -evaluator-module "csdfbmc.python_glue defs.py" path/to/file.puml
   $ csdflint -list-rules
   $ csdflint -rewrite -evaluator-module csdfbmc.python_glue path/to/file.puml
-  $ csdflint -rewrite -evaluator-go path/to/file.puml
+  $ csdflint -rewrite path/to/file.puml
 `)
 		}
 

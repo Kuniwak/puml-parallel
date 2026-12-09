@@ -57,8 +57,8 @@ Options:
 			flags.PrintDefaults()
 			fmt.Fprintf(w, `
 Examples:
-  $ csdfcompplantuml -evaluator-go path/to/tree.json
-  $ csdfcompplantuml -evaluator-go -base path/to < path/to/tree.json
+  $ csdfcompplantuml path/to/tree.json
+  $ csdfcompplantuml -base path/to < path/to/tree.json
 `)
 		}
 

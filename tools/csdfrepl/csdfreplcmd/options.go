@@ -76,7 +76,7 @@ nothing; an -env value other than the report's, an -env of a function the
 report's --env did not give, or a report that records no environment or
 no env (one that a csdfirbmc before 3.0.0 wrote), is refused; make it again.
 
-`+toolglue.LiftUsage+toolglue.GoGlueChecksUsage("csdfrepl")+`
+`+toolglue.LiftUsage+`
 Options:
 `)
 			flags.PrintDefaults()

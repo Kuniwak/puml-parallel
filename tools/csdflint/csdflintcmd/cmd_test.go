@@ -220,7 +220,6 @@ func TestNewMainFuncSaysTheAtomsAreNotCheckedOfAGlueThatDoesNotAnswerLint(t *tes
 			Args:     []string{"-evaluator", `fake=sh -c 'read line; echo "{\"language\": \"fake\", \"protocol\": 3}"; cat > /dev/null'`},
 			Language: "fake",
 		},
-		"the Go glue": {Args: []string{"-evaluator-go"}, Language: "go"},
 	}
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
