@@ -48,14 +48,21 @@ class Construct:
     omitted_templates: dict | None = None
 
 
+def required(c: Construct) -> int:
+    """How many of c's shapes a marker may not leave out
+    (constructs.Row.Required)."""
+    return len(c.shapes) - c.optional
+
+
 def read_constructs(path: str) -> dict[str, Construct]:
     """The constructs of the table at path, by name."""
     with open(path, encoding="utf-8") as f:
         rows = json.load(f)
-    return {r["name"]: Construct(r["name"], r.get("term", False), tuple(r["shapes"]), r.get("rest"), r.get("least", 0),
+    table = {r["name"]: Construct(r["name"], r.get("term", False), tuple(r["shapes"]), r.get("rest"), r.get("least", 0),
                                  tuple(r["fields"]) if "fields" in r else None, r["evaluable"], dict(r["spellings"]),
                                  dict(r["templates"]), r.get("optional", 0),
                                  dict(r["omitted_templates"]) if "omitted_templates" in r else None) for r in rows}
+    return table
 
 
 def read_languages(path: str) -> dict[str, dict[str, dict]]:
@@ -76,7 +83,7 @@ def bindings_at(c: Construct) -> int | None:
 
 def shapes(c: Construct, n: int) -> tuple[str, ...] | None:
     """The shapes of n arguments of c, None when c takes no n arguments."""
-    if c.rest is None and len(c.shapes) - c.optional <= n <= len(c.shapes):
+    if c.rest is None and required(c) <= n <= len(c.shapes):
         return c.shapes[:n]
     if c.rest is not None and n >= len(c.shapes) + c.least:
         return c.shapes + (c.rest,) * (n - len(c.shapes))

@@ -46,10 +46,16 @@ func (r Row) HasRest() bool { return r.Rest != "" }
 // Optional of the last, then, where it has a rest, at least Least more.
 func (r Row) Takes(n int) bool {
 	if !r.HasRest() {
-		return len(r.Shapes)-r.Optional <= n && n <= len(r.Shapes)
+		return r.Required() <= n && n <= len(r.Shapes)
 	}
 	return n >= len(r.Shapes)+r.Least
 }
+
+// Required is how many of r's shapes a marker may not leave out.
+func (r Row) Required() int { return len(r.Shapes) - r.Optional }
+
+// IsOptional says whether a marker may leave out r's k-th shape.
+func (r Row) IsOptional(k int) bool { return k >= r.Required() && k < len(r.Shapes) }
 
 // Arguments are the arguments of r a FORM object gives, get reading the
 // value of a field: the value of each of its Fields in order. An optional
@@ -60,7 +66,7 @@ func (r Row) Arguments(get func(field string) (any, bool)) ([]any, error) {
 	for i, f := range r.Fields {
 		a, ok := get(f)
 		if !ok {
-			if slices.ContainsFunc(r.Fields[i:], func(g string) bool { _, given := get(g); return given }) || !r.Takes(i) {
+			if slices.ContainsFunc(r.Fields[i:], func(g string) bool { _, given := get(g); return given }) || i < r.Required() {
 				return nil, fmt.Errorf("the construct %s is given no '%s', a field it may not leave out", r.Name, f)
 			}
 			return args, nil

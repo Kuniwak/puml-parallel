@@ -60,7 +60,7 @@ func (c Construct) Signature() string {
 	words := make([]string, len(c.Shapes))
 	for i, s := range c.Shapes {
 		words[i] = strings.ToUpper(string(s))
-		if i >= len(c.Shapes)-c.row.Optional {
+		if c.row.IsOptional(i) {
 			words[i] += "?"
 		}
 	}

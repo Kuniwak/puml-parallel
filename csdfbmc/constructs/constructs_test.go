@@ -103,3 +103,26 @@ func TestArgumentsAreTheFieldsGivenInOrderAnOptionalLastLeftOut(t *testing.T) {
 		})
 	}
 }
+
+func TestIsOptionalSaysWhetherAShapeIsAmongTheLastOptional(t *testing.T) {
+	row := constructs.Row{Shapes: []string{"term", "string", "form"}, Optional: 1}
+	tests := map[string]struct {
+		k    int
+		want bool
+	}{
+		"a required shape":   {1, false},
+		"the optional shape": {2, true},
+		"past the shapes":    {3, false},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			got := row.IsOptional(tt.k)
+
+			// Assert
+			if got != tt.want || row.Required() != 2 {
+				t.Errorf("IsOptional(%d) = %v, Required() = %d; want %v, 2", tt.k, got, row.Required(), tt.want)
+			}
+		})
+	}
+}

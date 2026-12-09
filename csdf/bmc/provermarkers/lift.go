@@ -535,7 +535,7 @@ func (l *lifter) construct(a, b int) (any, error) {
 	if c.HasRest() {
 		want++
 	}
-	if c.HasRest() && len(args) != want || !c.HasRest() && !c.Takes(len(args)) {
+	if len(args) > want || len(args) < want-c.Optional {
 		return nil, markerError("applies %s to %d arguments, but it takes %d: want %s", name, len(args), want, l.signature(c))
 	}
 	values, err := l.values(c, args)
@@ -607,7 +607,7 @@ func (l *lifter) signature(c constructs.Row) string {
 	words := []string{c.Spellings[string(l.m.prover)]}
 	for k, s := range c.Shapes {
 		word := strings.ToUpper(s)
-		if k >= len(c.Shapes)-c.Optional {
+		if c.IsOptional(k) {
 			word += "?"
 		}
 		words = append(words, word)
