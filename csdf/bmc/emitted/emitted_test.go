@@ -8,6 +8,7 @@ import (
 	"github.com/google/go-cmp/cmp"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/checks"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/driver/bmc"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/emitted"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/model"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/spec"
@@ -394,3 +395,26 @@ func TestAnEmittedModelCountsNothing(t *testing.T) {
 	}
 }
 
+func TestTheBoundedModelCheckerRefusesWhatAnEmittedModelDoesNotGive(t *testing.T) {
+	tests := map[string]struct {
+		options bmc.Options
+		want    error
+	}{
+		"--stats":    {bmc.Options{MaxStates: 10, Jobs: 1, Stats: true}, bmc.ErrNotCounting},
+		"--symmetry": {bmc.Options{MaxStates: 10, Jobs: 1, Symmetry: true}, bmc.ErrNotRenaming},
+	}
+	for name, tc := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			m := emitted.New(counter(), module(), "id")
+
+			// Execute
+			_, err := bmc.Run(t.Context(), m, tc.options)
+
+			// Verify
+			if !errors.Is(err, tc.want) {
+				t.Errorf("bmc.Run error = %v, want %v", err, tc.want)
+			}
+		})
+	}
+}
