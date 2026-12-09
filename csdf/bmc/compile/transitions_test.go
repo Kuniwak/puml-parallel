@@ -55,89 +55,60 @@ func written(t *testing.T, d *core.Diagram, atoms GeneratedAtoms, environment ..
 	return code
 }
 
-func TestWriteTransitionsWritesTheStartEdgeAndEachEdgeAsAStep(t *testing.T) {
-	// Setup
-	d, atoms := caseDiagram(t, "ending")
-
-	// Execute
-	code := written(t, d, atoms)
-
-	// Verify
-	src := string(code.source)
-	for _, want := range []string{
-		"func initial(c emitted.Calls, vars, fields []*value.Value, chosen [][]*value.Value) ([][]*value.Value, error) {",
-		"after := []*value.Value{value.Int(0)}",
-		"func edge0(",
-		"if ok, err := defs.CsdfGuard0([]*value.Value{vars[0]}); err != nil {",
-		"tuples0, err := defs.CsdfPost1([]*value.Value{vars[0]})",
-		"after := []*value.Value{tuple0[0]}",
-		"func edge1(",
-		"if !(value.Equal(vars[0], value.Int(2))) {",
-		"after := []*value.Value{vars[0]}",
-		`Ends: []string{"counted"}`,
-		`Label: model.Edge{Channel: "inc", Fields: nil, SelfLoop: true,`,
-	} {
-		if !strings.Contains(src, want) {
-			t.Errorf("want %q in\n%s", want, src)
-		}
+func TestWriteTransitionsWritesEachEdgeAsAStep(t *testing.T) {
+	n, nAfter := clause.Free{Name: "n"}, clause.Free{Name: "n", Primed: true}
+	tests := map[string]struct {
+		diagram     string
+		environment []string
+		change      func(d *core.Diagram)
+		want        []string
+		usesDefs    bool
+	}{
+		"the start edge and each edge": {diagram: "ending", change: func(*core.Diagram) {}, usesDefs: true, want: []string{
+			"func initial(c emitted.Calls, vars, fields []*value.Value, chosen [][]*value.Value) ([][]*value.Value, error) {",
+			"after := []*value.Value{value.Int(0)}",
+			"func edge0(",
+			"if ok, err := defs.CsdfGuard0([]*value.Value{vars[0]}); err != nil {",
+			"tuples0, err := defs.CsdfPost1([]*value.Value{vars[0]})",
+			"after := []*value.Value{tuple0[0]}",
+			"func edge1(",
+			"if !(value.Equal(vars[0], value.Int(2))) {",
+			"after := []*value.Value{vars[0]}",
+			`Ends: []string{"counted"}`,
+			`Label: model.Edge{Channel: "inc", Fields: nil, SelfLoop: true,`,
+		}},
+		"a variable no post gives left to choice": {diagram: "ending", change: func(d *core.Diagram) { d.Edges[1].Post = clause.And{} }, usesDefs: true, want: []string{
+			`Chosen: []model.Typed{{Name: "n", Type: "Count"}}, Step: edge1`,
+			"for _, choice := range chosen {\n\t\tafter := []*value.Value{choice[0]}",
+		}},
+		"a post's conjunct of a variable another gave tested": {diagram: "ending", change: func(d *core.Diagram) {
+			d.Edges[1].Post = and(
+				clause.Builtin{Op: clause.OpEq, Args: []clause.Term{nAfter, n}},
+				clause.Builtin{Op: clause.OpNe, Args: []clause.Term{nAfter, clause.Lit{Text: "0"}}})
+		}, usesDefs: true, want: []string{"if !(!value.Equal(after[0], value.Int(0))) {\n\t\t\tcontinue\n\t\t}"}},
+		"a function of the environment asked": {diagram: "environment", environment: []string{"Allowed($_0)"}, change: func(*core.Diagram) {}, want: []string{
+			`if ok, err := c.Decide("Allowed($_0)", fields[0]); err != nil {`,
+		}},
 	}
-	if !code.usesDefs {
-		t.Error("usesDefs = false, want the definitions called")
-	}
-}
+	for name, tc := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			d, atoms := caseDiagram(t, tc.diagram)
+			tc.change(d)
 
-func TestWriteTransitionsLeavesToChoiceAVariableNoPostGives(t *testing.T) {
-	// Setup
-	d, atoms := caseDiagram(t, "ending")
-	d.Edges[1].Post = clause.And{}
+			// Execute
+			code := written(t, d, atoms, tc.environment...)
 
-	// Execute
-	code := written(t, d, atoms)
-
-	// Verify
-	src := string(code.source)
-	for _, want := range []string{
-		`Chosen: []model.Typed{{Name: "n", Type: "Count"}}, Step: edge1`,
-		"for _, choice := range chosen {\n\t\tafter := []*value.Value{choice[0]}",
-	} {
-		if !strings.Contains(src, want) {
-			t.Errorf("want %q in\n%s", want, src)
-		}
-	}
-}
-
-func TestWriteTransitionsTestsAPostsConjunctOfAVariableAnotherGave(t *testing.T) {
-	// Setup
-	d, atoms := caseDiagram(t, "ending")
-	n := clause.Free{Name: "n"}
-	nAfter := clause.Free{Name: "n", Primed: true}
-	d.Edges[1].Post = clause.And{Conjuncts: []clause.Formula{
-		clause.Builtin{Op: clause.OpEq, Args: []clause.Term{nAfter, n}},
-		clause.Builtin{Op: clause.OpNe, Args: []clause.Term{nAfter, clause.Lit{Text: "0"}}},
-	}}
-
-	// Execute
-	code := written(t, d, atoms)
-
-	// Verify
-	if want := "if !(!value.Equal(after[0], value.Int(0))) {\n\t\t\tcontinue\n\t\t}"; !strings.Contains(string(code.source), want) {
-		t.Errorf("want %q in\n%s", want, code.source)
-	}
-}
-
-func TestWriteTransitionsAsksTheEnvironmentOfAFunctionItDeclares(t *testing.T) {
-	// Setup
-	d, atoms := caseDiagram(t, "environment")
-
-	// Execute
-	code := written(t, d, atoms, "Allowed($_0)")
-
-	// Verify
-	if want := `if ok, err := c.Decide("Allowed($_0)", fields[0]); err != nil {`; !strings.Contains(string(code.source), want) {
-		t.Errorf("want %q in\n%s", want, code.source)
-	}
-	if code.usesDefs {
-		t.Error("usesDefs = true, want no call of the definitions")
+			// Verify
+			for _, want := range tc.want {
+				if !strings.Contains(string(code.source), want) {
+					t.Errorf("want %q in\n%s", want, code.source)
+				}
+			}
+			if code.usesDefs != tc.usesDefs {
+				t.Errorf("usesDefs = %v, want %v", code.usesDefs, tc.usesDefs)
+			}
+		})
 	}
 }
 

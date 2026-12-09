@@ -267,9 +267,9 @@ func TestTheGoDriverReportsAsTheWalkOfCsdfirbmcGoDoes(t *testing.T) {
 }
 
 // refusedShapes are the cases of a shape the transitions written as code
-// do not take yet (docs/GLUE_COMMANDS.md, Implementation order, step 6),
-// each with the shape emit refuses it by and the pull request it awaits,
-// "" for none.
+// do not take yet (docs/COMPILED_MODEL.md, Implementation order, step 1.5
+// of #515), each with the shape emit refuses it by and the pull request it
+// awaits, "" for none.
 var refusedShapes = map[string]struct{ shape, awaits string }{
 	"candidates": {"promotion (a family of instances in a map)", ""},
 	"por":        {"promotion (a family of instances in a map)", ""},

@@ -283,29 +283,36 @@ func allowed() emitted.Diagram {
 	return d
 }
 
-func TestAFunctionLeftToEnvIsDecidedByTheEnvironmentGiven(t *testing.T) {
-	// Setup
+// leftToEnv is the model of allowed whose function Allowed($_0) the
+// checks module leaves to --env.
+func leftToEnv() model.Model {
 	mod := module()
 	mod.Environment = map[string]checks.Given{"Allowed($_0)": checks.Leave()}
-	open := emitted.New(allowed(), mod, "id")
+	return emitted.New(allowed(), mod, "id")
+}
 
-	t.Run("refused before it is given", func(t *testing.T) {
-		// Execute
-		_, err := open.Initial(t.Context())
+func TestAFunctionLeftToEnvRefusesTheModelBeforeItIsGiven(t *testing.T) {
+	// Setup
+	open := leftToEnv()
 
-		// Verify
-		var undecided *model.UndecidedError
-		if !errors.As(err, &undecided) {
-			t.Errorf("Initial error = %v, want an UndecidedError", err)
-		}
-	})
+	// Execute
+	_, err := open.Initial(t.Context())
+
+	// Verify
+	var undecided *model.UndecidedError
+	if !errors.As(err, &undecided) {
+		t.Errorf("Initial error = %v, want an UndecidedError", err)
+	}
+}
+
+func TestAFunctionLeftToEnvIsDecidedByTheEnvironmentGiven(t *testing.T) {
 	for name, c := range map[string]struct {
 		allowed bool
 		want    int
 	}{"allowed": {true, 1}, "denied": {false, 0}} {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			m, err := model.Prepare(open, map[string]bool{"Allowed($_0)": c.allowed})
+			m, err := model.Prepare(leftToEnv(), map[string]bool{"Allowed($_0)": c.allowed})
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -322,12 +329,19 @@ func TestAFunctionLeftToEnvIsDecidedByTheEnvironmentGiven(t *testing.T) {
 			}
 		})
 	}
-	t.Run("needs", func(t *testing.T) {
-		// Verify
-		if diff := cmp.Diff(model.Needs{Declared: []string{"Allowed($_0)"}, LeftToEnv: []string{"Allowed($_0)"}}, open.Needs()); diff != "" {
-			t.Errorf("Needs (-want +got):\n%s", diff)
-		}
-	})
+}
+
+func TestAFunctionLeftToEnvIsNeeded(t *testing.T) {
+	// Setup
+	open := leftToEnv()
+
+	// Execute
+	got := open.Needs()
+
+	// Verify
+	if diff := cmp.Diff(model.Needs{Declared: []string{"Allowed($_0)"}, LeftToEnv: []string{"Allowed($_0)"}}, got); diff != "" {
+		t.Errorf("Needs (-want +got):\n%s", diff)
+	}
 }
 
 func TestNewPanicsOfASentFieldNamingNoVariableOfItsSource(t *testing.T) {
