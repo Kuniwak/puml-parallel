@@ -52,6 +52,7 @@ func NewMainFunc() cli.MainFunc[*Options] {
 			case err != nil:
 				return fmt.Errorf("csdflintcmd.NewMainFunc: %w", err)
 			}
+			passes := make([]lint.Pass, 0, len(inputs))
 			for _, in := range inputs {
 				var recorded *core.Language
 				if in.Diagram != nil {
@@ -61,8 +62,9 @@ func NewMainFunc() cli.MainFunc[*Options] {
 				if err != nil {
 					return &tools.ExitStatusError{Status: 2, Message: fmt.Sprintf("%s: %s", in.File, tools.UserFacingError(err, false))}
 				}
-				findings = append(findings, lint.Run(append(lint.DefaultRules(spell), rules...), in)...)
+				passes = append(passes, lint.Pass{Rules: append(lint.DefaultRules(spell), rules...), Input: in})
 			}
+			findings = lint.RunEach(passes)
 			return nil
 		})
 		if err := errors.Join(err, glueRules.Close()); err != nil {

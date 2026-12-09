@@ -66,7 +66,31 @@ func WriteCatalog(w io.Writer, indent string) error {
 // Run applies the rules to the input and returns their findings in source
 // order, but those its CSDF-LINT-DISABLE lines disable, ties broken by rule and message so that a run is reproducible.
 func Run(rules []Rule, in *Input) []Finding {
-	var findings, all []Finding
+	return RunEach([]Pass{{Rules: rules, Input: in}})
+}
+
+// Pass is an input and the rules to apply to it: the rules of its glue
+// differ from input to input.
+type Pass struct {
+	Rules []Rule
+	Input *Input
+}
+
+// RunEach is Run of each pass, the passes in the order given.
+func RunEach(passes []Pass) []Finding {
+	var out []Finding
+	for _, p := range passes {
+		findings, all := check(p.Rules, p.Input)
+		findings = append(findings, p.Input.unusedDisables(p.Rules, all)...)
+		sortFindings(findings)
+		out = append(out, findings...)
+	}
+	return out
+}
+
+// check is the findings of rules on in but those its CSDF-LINT-DISABLE
+// lines disable, and all of them.
+func check(rules []Rule, in *Input) (findings, all []Finding) {
 	for _, rule := range rules {
 		for _, f := range rule.Check(in) {
 			all = append(all, f)
@@ -75,7 +99,11 @@ func Run(rules []Rule, in *Input) []Finding {
 			}
 		}
 	}
-	findings = append(findings, in.unusedDisables(rules, all)...)
+	return findings, all
+}
+
+// sortFindings orders findings by line, ties broken by rule and message.
+func sortFindings(findings []Finding) {
 	slices.SortStableFunc(findings, func(a, b Finding) int {
 		if c := cmp.Compare(a.StartLine, b.StartLine); c != 0 {
 			return c
@@ -85,7 +113,6 @@ func Run(rules []Rule, in *Input) []Finding {
 		}
 		return cmp.Compare(a.Message, b.Message)
 	})
-	return findings
 }
 
 // RunAll applies the rules to every input and returns their findings, the
