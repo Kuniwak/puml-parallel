@@ -37,8 +37,12 @@ The defaults:
 
 | directive | option | default |
 |---|---|---|
-| `CSDF-LANGUAGE` | `-language` | `en` |
+| `CSDF-LANGUAGE` | `-language` | none: refused (#437) |
 | `CSDF-POST-MODE` | `-post-mode predicate\|next-state-func` | `next-state-func` |
+
+`CSDF-LANGUAGE` has no default: a diagram recording no language, read
+with no glue given, is refused, naming `csdflint -rewrite`, which records
+it. No language is implied (#437).
 
 Two operands of a composition recording different values are refused
 with exit 2, naming both. A tool writing a CSDF records the resolved
