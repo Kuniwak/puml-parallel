@@ -31,12 +31,13 @@ func python(t *testing.T) string {
 // watched: a run still going a minute before the test binary's deadline
 // writes every thread's traceback to its standard error and exits, so a hang
 // names where it waits instead of being killed silently. Its pool workers,
-// watched too, write theirs workersAhead before, and how each ends.
+// watched too, write theirs a little before (workersAhead), and how each ends.
 func pythonCommand(t *testing.T, args []string) *exec.Cmd {
 	t.Helper()
 	seconds := secondsLeft(t)
 	cmd := exec.Command(python(t), watched(seconds, args)...)
-	workers := time.Now().Add(time.Duration(seconds*float64(time.Second)) - workersAhead)
+	run := time.Duration(seconds * float64(time.Second))
+	workers := time.Now().Add(run - workersAhead(run))
 	cmd.Env = append(os.Environ(), "CSDFBMC_WORKER_DEADLINE="+unixSeconds(workers))
 	// A process python3 leaves behind holding its output, such as a pool
 	// worker in a session of its own, would keep the output open, and
@@ -46,9 +47,13 @@ func pythonCommand(t *testing.T, args []string) *exec.Cmd {
 	return cmd
 }
 
-// workersAhead is how long before python3 its pool workers write their
-// tracebacks, so that python3 is still there to wait for them.
-const workersAhead = 5 * time.Second
+// workersAhead is how long before python3, given a run of run, its pool
+// workers write their tracebacks, so that python3 is still there to wait for
+// them: 5s, or half the run when it is shorter than 10s, so the workers'
+// deadline stays after the run's start.
+func workersAhead(run time.Duration) time.Duration {
+	return min(5*time.Second, run/2)
+}
 
 // unixSeconds is t as Python's time.time() gives it.
 func unixSeconds(t time.Time) string {
@@ -277,6 +282,27 @@ func TestSecondsBefore(t *testing.T) {
 
 			if seconds != c.wantSeconds {
 				t.Errorf("want %v seconds, got %v", c.wantSeconds, seconds)
+			}
+		})
+	}
+}
+
+func TestWorkersAhead(t *testing.T) {
+	cases := []struct {
+		name string
+		run  time.Duration
+		want time.Duration
+	}{
+		{"a run of 4s, half of it", 4 * time.Second, 2 * time.Second},
+		{"a run of 10s, 5s", 10 * time.Second, 5 * time.Second},
+		{"a run of a minute, 5s", time.Minute, 5 * time.Second},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			got := workersAhead(c.run)
+
+			if got != c.want {
+				t.Errorf("want %v, got %v", c.want, got)
 			}
 		})
 	}
