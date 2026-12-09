@@ -15,6 +15,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/quoted"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/Kuniwak/puml-parallel/v14/tools/toolglue"
+	"github.com/Kuniwak/puml-parallel/v14/tools/toolinput"
 	"github.com/Kuniwak/puml-parallel/v14/version"
 )
 
@@ -103,7 +104,7 @@ Examples:
 		if err != nil {
 			return nil, fmt.Errorf("csdfircovercmd.parseUniverse: validate glue options failed: %w", err)
 		}
-		bs, err := tools.ValidateArgsAsFilePath(flags.Args(), inout)
+		bs, err := toolinput.ValidateArgsAsFilePath(flags.Args(), inout)
 		if err != nil {
 			return nil, fmt.Errorf("csdfircovercmd.parseUniverse: validate arguments failed: %w", err)
 		}

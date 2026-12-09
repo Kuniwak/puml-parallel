@@ -13,6 +13,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir/target"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/Kuniwak/puml-parallel/v14/tools/toolglue"
+	"github.com/Kuniwak/puml-parallel/v14/tools/toolinput"
 	"github.com/Kuniwak/puml-parallel/v14/tools/toolprover"
 )
 
@@ -185,7 +186,7 @@ Examples:
 			return nil, fmt.Errorf("csdfrefinementcmd.NewParseOptionsFunc: %w", err)
 		}
 
-		bss, err := tools.ValidateArgsAsTwoFilePaths(flags.Args(), inout)
+		bss, err := toolinput.ValidateArgsAsTwoFilePaths(flags.Args(), inout)
 		if err != nil {
 			return nil, fmt.Errorf("csdfrefinementcmd.NewParseOptionsFunc: validate arguments failed: %w", err)
 		}

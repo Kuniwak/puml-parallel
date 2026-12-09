@@ -12,6 +12,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/tracedir"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/Kuniwak/puml-parallel/v14/tools/toolglue"
+	"github.com/Kuniwak/puml-parallel/v14/tools/toolinput"
 	"github.com/Kuniwak/puml-parallel/v14/tools/tracechkcli"
 	"github.com/Kuniwak/puml-parallel/v14/version"
 )
@@ -74,7 +75,7 @@ func alphabetOf(opts *Options, d *core.Diagram) []string {
 // -complement, at most opts.Count of them. What leaves none to write is said
 // on stderr; a trace stating refusals, or no trace of d with every guard
 // true, is refused.
-func failuresOf(opts *Options, d *core.Diagram, alphabet []string, input tools.FileInput, stderr io.Writer) ([]tracechk.Trace, error) {
+func failuresOf(opts *Options, d *core.Diagram, alphabet []string, input toolinput.FileInput, stderr io.Writer) ([]tracechk.Trace, error) {
 	t, err := tracechk.ReadTrace(input.Name, bytes.NewReader(input.Bytes))
 	if err != nil {
 		return nil, fmt.Errorf("csdfrefusalscmd.NewMainFunc: %w", err)

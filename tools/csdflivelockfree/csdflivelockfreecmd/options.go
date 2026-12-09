@@ -12,6 +12,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir/target"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/Kuniwak/puml-parallel/v14/tools/toolglue"
+	"github.com/Kuniwak/puml-parallel/v14/tools/toolinput"
 	"github.com/Kuniwak/puml-parallel/v14/tools/toolprover"
 )
 
@@ -126,7 +127,7 @@ See examples/csdflivelockfree/ for a diagram, the commands run on it and what th
 			return nil, fmt.Errorf("csdflivelockfreecmd.NewParseOptionsFunc: %w", err)
 		}
 
-		bs, err := tools.ValidateArgsAsFilePath(flags.Args(), inout)
+		bs, err := toolinput.ValidateArgsAsFilePath(flags.Args(), inout)
 		if err != nil {
 			return nil, fmt.Errorf("csdflivelockfreecmd.NewParseOptionsFunc: validate arguments failed: %w", err)
 		}

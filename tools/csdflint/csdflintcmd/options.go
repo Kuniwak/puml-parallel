@@ -10,6 +10,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/lint"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/Kuniwak/puml-parallel/v14/tools/toolglue"
+	"github.com/Kuniwak/puml-parallel/v14/tools/toolinput"
 )
 
 type Options struct {
@@ -24,7 +25,7 @@ type Options struct {
 	// and those every atom is asked about (rule atom-not-in-language),
 	// each file's language not named taking its default glue.
 	Glue   gluelaunch.RenderingGlue
-	Inputs []tools.FileInput
+	Inputs []toolinput.FileInput
 }
 
 // CommonOptions returns the parsed common options.
@@ -137,7 +138,7 @@ Examples:
 			return nil, fmt.Errorf("csdflintcmd.NewParseOptionsFunc: %w", err)
 		}
 
-		inputs, err := tools.ValidateArgsAsFileInputs(flags.Args(), inout)
+		inputs, err := toolinput.ValidateArgsAsFileInputs(flags.Args(), inout)
 		if err != nil {
 			return nil, fmt.Errorf("csdflintcmd.NewParseOptionsFunc: validate arguments failed: %w", err)
 		}

@@ -121,7 +121,7 @@ puml/svgclass	class names of the groups of a state diagram's SVG
 slograw	slog handler writing raw records
 slogtest	slog handlers logging to Go test runners (testing, fuzz, rapid)
 toolmsg	writes an error as a tool shows it to its user
-tools	shared CLI plumbing: option declaration and validation, input reading
+tools	shared CLI plumbing: the command and subcommand frame, common options, exit status and messages
 tools/csdfcompplantuml	main of csdfcompplantuml, wiring its command package to the process
 tools/csdfcompplantuml/csdfcompplantumlcmd	command csdfcompplantuml: composes the diagrams a composition tree refers to
 tools/csdfcoverselect	main of csdfcoverselect, wiring its command package to the process
@@ -215,6 +215,7 @@ tools/pumllayoutsync	main of pumllayoutsync, wiring its command package to the p
 tools/pumllayoutsync/pumllayoutsynccmd	command pumllayoutsync: (beta) checks a pumllayout drawing against its source
 tools/repldsock	path of the csdfrepld Unix socket shared by the daemon and its client
 tools/toolglue	options naming the glue a tool reads and writes constructs through (evaluator, lift, checks), and the starting of it
+tools/toolinput	reading of the inputs a tool is given: files its arguments and flags name or stdin, traces, checks data, alphabet
 tools/toolprover	options naming the proof glue of an obligation tool, and the running of it
 tools/toolsdoc	documentation of a catalog of CLI tools
 tools/toolsdoc/toolsdoctest	stub command functions for testing a tool catalog

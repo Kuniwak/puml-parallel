@@ -19,6 +19,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/gluelaunch"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
+	"github.com/Kuniwak/puml-parallel/v14/tools/toolinput"
 	"github.com/Kuniwak/puml-parallel/v14/version"
 )
 
@@ -142,7 +143,7 @@ func cone(opts *Options, inout *cli.ProcInout) error {
 	if err != nil {
 		return err
 	}
-	parsed, err := tools.ReadChecksData(opts.Checks)
+	parsed, err := toolinput.ReadChecksData(opts.Checks)
 	if err != nil {
 		return err
 	}

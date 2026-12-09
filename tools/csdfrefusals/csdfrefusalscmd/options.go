@@ -11,6 +11,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/tracesamp"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/Kuniwak/puml-parallel/v14/tools/toolglue"
+	"github.com/Kuniwak/puml-parallel/v14/tools/toolinput"
 )
 
 // Options are the parsed options of csdfrefusals.
@@ -20,7 +21,7 @@ type Options struct {
 	Glue    gluelaunch.GivenGlues
 	Diagram []byte
 	// Traces are the trace TSVs as read; they are parsed by the main function.
-	Traces []tools.FileInput
+	Traces []toolinput.FileInput
 	Out    string
 	// Kind is which sets are written: the maximal refusals, or under
 	// -complement the minimal non-refusals.
@@ -61,12 +62,12 @@ checks run on them and what they print.
 		flags.StringVar(&out, "o", "", "the directory the failure TSVs are written into, created if missing and required to be empty (required)")
 		var complement bool
 		flags.BoolVar(&complement, "complement", false, "write the minimal non-refusals after each trace instead of its maximal refusals")
-		var alphabet tools.AlphabetRaw
-		tools.DeclareAlphabetOptions(flags, &alphabet, " refusals range over")
+		var alphabet toolinput.AlphabetRaw
+		toolinput.DeclareAlphabetOptions(flags, &alphabet, " refusals range over")
 		var count int
 		flags.IntVar(&count, "count", 0, "the most failure TSVs written per trace, 0 for no bound")
 		var traceList string
-		tools.DeclareTraceListOption(flags, &traceList)
+		toolinput.DeclareTraceListOption(flags, &traceList)
 
 		var commonRawOpts tools.CommonRawOptions
 		tools.DeclareCommonOptions(flags, &commonRawOpts)
@@ -108,7 +109,7 @@ checks run on them and what they print.
 		if alphabet.TSVFromStdin() && (rest[0] == "-" || traceList == "-") {
 			return nil, errors.New("csdfrefusalscmd.NewParseOptionsFunc: -alphabet-tsv cannot be read from standard input when the diagram or -traces is")
 		}
-		if opts.Alphabet, err = tools.ReadAlphabet(flags, &alphabet, inout); err != nil {
+		if opts.Alphabet, err = toolinput.ReadAlphabet(flags, &alphabet, inout); err != nil {
 			return nil, fmt.Errorf("csdfrefusalscmd.NewParseOptionsFunc: %w", err)
 		}
 		if given, ok := opts.Alphabet.GivenEntries(); ok {
@@ -116,10 +117,10 @@ checks run on them and what they print.
 				return nil, fmt.Errorf("csdfrefusalscmd.NewParseOptionsFunc: %w", err)
 			}
 		}
-		if opts.Diagram, err = tools.ValidateArgsAsFilePath(rest[:1], inout); err != nil {
+		if opts.Diagram, err = toolinput.ValidateArgsAsFilePath(rest[:1], inout); err != nil {
 			return nil, fmt.Errorf("csdfrefusalscmd.NewParseOptionsFunc: validate arguments failed: %w", err)
 		}
-		if opts.Traces, err = tools.ReadTraceInputs(rest[0], rest[1:], traceList, inout); err != nil {
+		if opts.Traces, err = toolinput.ReadTraceInputs(rest[0], rest[1:], traceList, inout); err != nil {
 			return nil, fmt.Errorf("csdfrefusalscmd.NewParseOptionsFunc: %w", err)
 		}
 		return opts, nil

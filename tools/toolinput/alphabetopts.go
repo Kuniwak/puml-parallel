@@ -1,4 +1,4 @@
-package tools
+package toolinput
 
 import (
 	"bytes"
@@ -8,6 +8,7 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/tracesamp"
+	"github.com/Kuniwak/puml-parallel/v14/tools"
 )
 
 // AlphabetRaw is -alphabet and -alphabet-tsv as given, which ReadAlphabet
@@ -35,7 +36,7 @@ func DeclareAlphabetOptions(flags *flag.FlagSet, raw *AlphabetRaw, of string) {
 // tracesamp.ParseAlphabet reads them, or tracesamp.FromDiagram when flags has
 // neither given.
 func ReadAlphabet(flags *flag.FlagSet, raw *AlphabetRaw, inout *cli.ProcInout) (tracesamp.AlphabetSource, error) {
-	if !FlagGiven(flags, "alphabet") && !FlagGiven(flags, "alphabet-tsv") {
+	if !tools.FlagGiven(flags, "alphabet") && !tools.FlagGiven(flags, "alphabet-tsv") {
 		return tracesamp.FromDiagram(), nil
 	}
 	var r io.Reader

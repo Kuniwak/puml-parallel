@@ -17,6 +17,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/rendering"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/Kuniwak/puml-parallel/v14/tools/toolglue"
+	"github.com/Kuniwak/puml-parallel/v14/tools/toolinput"
 )
 
 // ProverOptions name the proof glue an obligation tool asks for the
@@ -171,7 +172,7 @@ func WithProver(o ProverOptions, t target.Name, inout *cli.ProcInout, f func(Pro
 		return inner(p)
 	}
 	if o.Checks != "" {
-		d, err := tools.ReadChecksData(o.Checks)
+		d, err := toolinput.ReadChecksData(o.Checks)
 		if err != nil {
 			return &tools.ExitStatusError{Status: 2, Message: "-checks: " + err.Error()}
 		}
