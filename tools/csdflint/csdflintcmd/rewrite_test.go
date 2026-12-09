@@ -363,11 +363,8 @@ func TestRewriteRewritesEachRepresentationThroughItsGlue(t *testing.T) {
 			exit, got, stderr := rewrite(tt.source, "-evaluator", "python="+pythonGlue(t))
 
 			// Assert
-			if exit != 0 {
-				t.Fatalf("want 0, got %d: %s", exit, stderr)
-			}
-			if d := cmp.Diff(tt.want, got); d != "" {
-				t.Errorf("(-want +got):\n%s", d)
+			if exit != 0 || got != tt.want {
+				t.Errorf("exit %d: %s (-want +got):\n%s", exit, stderr, cmp.Diff(tt.want, got))
 			}
 
 			// Teardown: nothing to undo.

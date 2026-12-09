@@ -100,7 +100,10 @@ func projectStep2(path, source, name string) (*cst.SyntaxTree, []string, []rewri
 }
 
 // unswitchDirective is line, where the directive d of a representation is
-// written, with the body after holds, as Switch printed it as before.
+// written, with the body after holds, as Switch printed it as before. It
+// and unswitchLabel are Unswitch's own: a line means nothing to them but
+// as Switch printed it, so they are tested through Unswitch, whose table
+// holds a row of each refusal.
 func unswitchDirective(line, before, after string, d cst.DirectiveElement) (string, bool) {
 	at, err := ByteOffset(line, d.DirectiveOf().BodyCol)
 	if err != nil {
