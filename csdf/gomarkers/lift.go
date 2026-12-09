@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/forms"
 )
 
 // Lift is the FORM source spells, its arguments primed as primed says: a
@@ -20,7 +21,7 @@ import (
 // source whose arguments are not of the shape of what it spells is an
 // error, a *MarkerError: the package is reserved for markers
 // (docs/NO_BUILTIN_SYNTAX.md, Soundness).
-func Lift(source string, primed []bool) (form Form, ok bool, err error) {
+func Lift(source string, primed []bool) (form forms.Form, ok bool, err error) {
 	e, perr := parser.ParseExpr(source)
 	if perr != nil {
 		return nil, false, nil
@@ -242,7 +243,7 @@ type lifter struct {
 	primed []bool
 }
 
-func (l *lifter) form(e ast.Expr) Form {
+func (l *lifter) form(e ast.Expr) forms.Form {
 	e = unparen(e)
 	if isMarker(e) {
 		return l.construct(e)
@@ -252,17 +253,17 @@ func (l *lifter) form(e ast.Expr) Form {
 		for _, o := range operands(e) {
 			fs = append(fs, l.operand(o))
 		}
-		return Form{"and": fs}
+		return forms.Form{"and": fs}
 	}
-	return Form{"atom": l.atom(e)}
+	return forms.Form{"atom": l.atom(e)}
 }
 
 // operand is the form of the operand o of a conjunction: a disjunction
 // keeps the parentheses it is written in, without which it would not
 // stand as a conjunct.
-func (l *lifter) operand(o ast.Expr) Form {
+func (l *lifter) operand(o ast.Expr) forms.Form {
 	if b, ok := unparen(o).(*ast.BinaryExpr); ok && b.Op == token.LOR {
-		return Form{"atom": l.atom(o)}
+		return forms.Form{"atom": l.atom(o)}
 	}
 	return l.form(o)
 }
@@ -287,7 +288,7 @@ func (l *lifter) term(e ast.Expr) map[string]any {
 	return map[string]any{"term": l.atom(unparen(e))}
 }
 
-func (l *lifter) construct(e ast.Expr) Form {
+func (l *lifter) construct(e ast.Expr) forms.Form {
 	_, spelling, _ := packageCall(e)
 	c, ok := ConstructBySpelling(spelling)
 	if !ok {
@@ -300,7 +301,7 @@ func (l *lifter) construct(e ast.Expr) Form {
 }
 
 // arguments is the construct c of the call e with its arguments lifted.
-func (l *lifter) arguments(c Construct, e ast.Expr) Form {
+func (l *lifter) arguments(c Construct, e ast.Expr) forms.Form {
 	call, _, _ := packageCall(e)
 	if call.Ellipsis.IsValid() {
 		panic(notAMarker{want: aConstruct})
@@ -330,13 +331,13 @@ func (l *lifter) arguments(c Construct, e ast.Expr) Form {
 		args = l.bindings(args, fixed)
 	}
 	if c.Fields == nil {
-		return Form{c.Name: args}
+		return forms.Form{c.Name: args}
 	}
 	fields := map[string]any{}
 	for i, f := range c.Fields {
 		fields[f] = args[i]
 	}
-	return Form{c.Name: fields}
+	return forms.Form{c.Name: fields}
 }
 
 // bindings are args, from the index fixed a HOLE and a TERM for each

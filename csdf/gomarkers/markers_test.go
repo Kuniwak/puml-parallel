@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Kuniwak/puml-parallel/v14/csdf/forms"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/gomarkers"
 	"github.com/google/go-cmp/cmp"
 )
@@ -18,10 +19,10 @@ import (
 const sharedForms = "../../csdfbmc/tests/marker_forms.json"
 
 type sharedForm struct {
-	Name     string         `json:"name"`
-	Primed   []bool         `json:"primed"`
-	Skeleton []any          `json:"skeleton"`
-	Form     gomarkers.Form `json:"form"`
+	Name     string     `json:"name"`
+	Primed   []bool     `json:"primed"`
+	Skeleton []any      `json:"skeleton"`
+	Form     forms.Form `json:"form"`
 }
 
 func readSharedForms(t *testing.T) []sharedForm {
@@ -50,7 +51,7 @@ func TestEverySharedFormLiftsFromItsRendering(t *testing.T) {
 			got, ok, err := gomarkers.Lift(source, c.Primed)
 
 			// Assert
-			if err != nil || !ok || !gomarkers.Equal(c.Form, got) {
+			if err != nil || !ok || !sameForm(t, c.Form, got) {
 				t.Errorf("%s lifts to %v, %t; want %v", source, got, ok, c.Form)
 			}
 		})
@@ -122,24 +123,24 @@ func TestAMarkerLiftsToTheConstructItSpells(t *testing.T) {
 	tests := map[string]struct {
 		text   string
 		primed []bool
-		want   gomarkers.Form
+		want   forms.Form
 	}{
-		"eq of two holes":   {"csdfbuiltin.Eq($0, $1)", []bool{true, false}, gomarkers.Form{"eq": []any{arg(0), arg(1)}}},
-		"spaced otherwise":  {"csdfbuiltin.Eq( $0 ,$1 )", []bool{true, false}, gomarkers.Form{"eq": []any{arg(0), arg(1)}}},
-		"in parentheses":    {"(csdfbuiltin.Eq($0, $1))", []bool{true, false}, gomarkers.Form{"eq": []any{arg(0), arg(1)}}},
-		"a raw string":      {"csdfbuiltin.At($0, `Busy`)", []bool{false}, gomarkers.Form{"at": []any{arg(0), "Busy"}}},
-		"an integer":        {"csdfbuiltin.Eq($0, csdfbuiltin.Int(-2))", []bool{true}, gomarkers.Form{"eq": []any{arg(0), map[string]any{"value": json.Number("-2")}}}},
-		"a float":           {"csdfbuiltin.Eq($0, csdfbuiltin.Float(2))", []bool{true}, gomarkers.Form{"eq": []any{arg(0), map[string]any{"value": json.Number("2.0")}}}},
-		"a tuple and a map": {`csdfbuiltin.Eq($0, csdfbuiltin.Tup(csdfbuiltin.Str("a"), csdfbuiltin.Dict(csdfbuiltin.Str("k"), csdfbuiltin.Bool(false))))`, []bool{true}, gomarkers.Form{"eq": []any{arg(0), map[string]any{"value": []any{"a", map[string]any{"k": false}}}}}},
-		"a literal not through the package, a term": {"csdfbuiltin.Eq($0, Int(1))", []bool{true}, gomarkers.Form{"eq": []any{arg(0), map[string]any{"term": map[string]any{"text": []string{"Int(1)"}, "holes": []int{}, "primed": []bool{true}}}}}},
-		"a conjunction of three": {"csdfbuiltin.Empty($0) && Gt($1, 0) && csdfbuiltin.Empty($1)", []bool{true, true}, gomarkers.Form{"and": []any{
-			gomarkers.Form{"empty": []any{arg(0)}},
-			gomarkers.Form{"atom": map[string]any{"text": []string{"Gt(", ", 0)"}, "holes": []int{1}, "primed": []bool{true, true}}},
-			gomarkers.Form{"empty": []any{arg(1)}},
+		"eq of two holes":   {"csdfbuiltin.Eq($0, $1)", []bool{true, false}, forms.Form{"eq": []any{arg(0), arg(1)}}},
+		"spaced otherwise":  {"csdfbuiltin.Eq( $0 ,$1 )", []bool{true, false}, forms.Form{"eq": []any{arg(0), arg(1)}}},
+		"in parentheses":    {"(csdfbuiltin.Eq($0, $1))", []bool{true, false}, forms.Form{"eq": []any{arg(0), arg(1)}}},
+		"a raw string":      {"csdfbuiltin.At($0, `Busy`)", []bool{false}, forms.Form{"at": []any{arg(0), "Busy"}}},
+		"an integer":        {"csdfbuiltin.Eq($0, csdfbuiltin.Int(-2))", []bool{true}, forms.Form{"eq": []any{arg(0), map[string]any{"value": json.Number("-2")}}}},
+		"a float":           {"csdfbuiltin.Eq($0, csdfbuiltin.Float(2))", []bool{true}, forms.Form{"eq": []any{arg(0), map[string]any{"value": json.Number("2.0")}}}},
+		"a tuple and a map": {`csdfbuiltin.Eq($0, csdfbuiltin.Tup(csdfbuiltin.Str("a"), csdfbuiltin.Dict(csdfbuiltin.Str("k"), csdfbuiltin.Bool(false))))`, []bool{true}, forms.Form{"eq": []any{arg(0), map[string]any{"value": []any{"a", map[string]any{"k": false}}}}}},
+		"a literal not through the package, a term": {"csdfbuiltin.Eq($0, Int(1))", []bool{true}, forms.Form{"eq": []any{arg(0), map[string]any{"term": map[string]any{"text": []string{"Int(1)"}, "holes": []int{}, "primed": []bool{true}}}}}},
+		"a conjunction of three": {"csdfbuiltin.Empty($0) && Gt($1, 0) && csdfbuiltin.Empty($1)", []bool{true, true}, forms.Form{"and": []any{
+			forms.Form{"empty": []any{arg(0)}},
+			forms.Form{"atom": map[string]any{"text": []string{"Gt(", ", 0)"}, "holes": []int{1}, "primed": []bool{true, true}}},
+			forms.Form{"empty": []any{arg(1)}},
 		}}},
-		"a conjunction holding a disjunction": {"csdfbuiltin.Empty($0) && (Gt($0, 0) || Lt($0, 2))", []bool{true}, gomarkers.Form{"and": []any{
-			gomarkers.Form{"empty": []any{arg(0)}},
-			gomarkers.Form{"atom": map[string]any{"text": []string{"(Gt(", ", 0) || Lt(", ", 2))"}, "holes": []int{0, 0}, "primed": []bool{true}}},
+		"a conjunction holding a disjunction": {"csdfbuiltin.Empty($0) && (Gt($0, 0) || Lt($0, 2))", []bool{true}, forms.Form{"and": []any{
+			forms.Form{"empty": []any{arg(0)}},
+			forms.Form{"atom": map[string]any{"text": []string{"(Gt(", ", 0) || Lt(", ", 2))"}, "holes": []int{0, 0}, "primed": []bool{true}}},
 		}}},
 	}
 	for name, tt := range tests {
@@ -148,7 +149,7 @@ func TestAMarkerLiftsToTheConstructItSpells(t *testing.T) {
 			got, ok, err := gomarkers.Lift(spelled(tt.text), tt.primed)
 
 			// Assert
-			if err != nil || !ok || !gomarkers.Equal(tt.want, got) {
+			if err != nil || !ok || !sameForm(t, tt.want, got) {
 				t.Errorf("got %v, %t; want %v", got, ok, tt.want)
 			}
 		})
@@ -157,15 +158,15 @@ func TestAMarkerLiftsToTheConstructItSpells(t *testing.T) {
 
 func TestAConstructRendersAsItsMarker(t *testing.T) {
 	tests := map[string]struct {
-		form gomarkers.Form
+		form forms.Form
 		want string
 	}{
-		"eq":     {gomarkers.Form{"eq": []any{arg(0), map[string]any{"value": json.Number("1")}}}, "csdfbuiltin.Eq($0, csdfbuiltin.Int(1))"},
-		"at":     {gomarkers.Form{"at": []any{arg(0), "Busy", "Done"}}, `csdfbuiltin.At($0, "Busy", "Done")`},
-		"exists": {gomarkers.Form{"exists": map[string]any{"type": "Job", "bound": 1, "body": gomarkers.Form{"in": []any{arg(1), arg(0)}}}}, `csdfbuiltin.Exists("Job", $1, csdfbuiltin.In($1, $0))`},
-		"a conjunction holding a disjunction": {gomarkers.Form{"and": []any{
-			gomarkers.Form{"empty": []any{arg(0)}},
-			gomarkers.Form{"atom": map[string]any{"text": []string{"A(", ") || B(", ")"}, "holes": []int{0, 0}, "primed": []bool{true}}},
+		"eq":     {forms.Form{"eq": []any{arg(0), map[string]any{"value": json.Number("1")}}}, "csdfbuiltin.Eq($0, csdfbuiltin.Int(1))"},
+		"at":     {forms.Form{"at": []any{arg(0), "Busy", "Done"}}, `csdfbuiltin.At($0, "Busy", "Done")`},
+		"exists": {forms.Form{"exists": map[string]any{"type": "Job", "bound": 1, "body": forms.Form{"in": []any{arg(1), arg(0)}}}}, `csdfbuiltin.Exists("Job", $1, csdfbuiltin.In($1, $0))`},
+		"a conjunction holding a disjunction": {forms.Form{"and": []any{
+			forms.Form{"empty": []any{arg(0)}},
+			forms.Form{"atom": map[string]any{"text": []string{"A(", ") || B(", ")"}, "holes": []int{0, 0}, "primed": []bool{true}}},
 		}}, "csdfbuiltin.Empty($0) && (A($0) || B($0))"},
 	}
 	for name, tt := range tests {
@@ -186,14 +187,14 @@ func TestAConstructRendersAsItsMarker(t *testing.T) {
 
 func TestAnIndexAndAFieldAreSpelledWhereATermStands(t *testing.T) {
 	tests := map[string]struct {
-		form gomarkers.Form
+		form forms.Form
 		text string
 	}{
-		"an index (representative value)": {gomarkers.Form{"at": []any{map[string]any{"index": map[string]any{"map": arg(0), "key": arg(1)}}, "Busy"}},
+		"an index (representative value)": {forms.Form{"at": []any{map[string]any{"index": map[string]any{"map": arg(0), "key": arg(1)}}, "Busy"}},
 			`csdfbuiltin.At(csdfbuiltin.Index($0, $1), "Busy")`},
-		"a field of an index": {gomarkers.Form{"eq": []any{arg(0), map[string]any{"field": map[string]any{"of": map[string]any{"index": map[string]any{"map": arg(1), "key": arg(2)}}, "name": "f"}}}},
+		"a field of an index": {forms.Form{"eq": []any{arg(0), map[string]any{"field": map[string]any{"of": map[string]any{"index": map[string]any{"map": arg(1), "key": arg(2)}}, "name": "f"}}}},
 			`csdfbuiltin.Eq($0, csdfbuiltin.Field(csdfbuiltin.Index($1, $2), "f"))`},
-		"an index by a field": {gomarkers.Form{"eq": []any{arg(0), map[string]any{"index": map[string]any{"map": arg(1), "key": map[string]any{"field": map[string]any{"of": arg(2), "name": "k"}}}}}},
+		"an index by a field": {forms.Form{"eq": []any{arg(0), map[string]any{"index": map[string]any{"map": arg(1), "key": map[string]any{"field": map[string]any{"of": arg(2), "name": "k"}}}}}},
 			`csdfbuiltin.Eq($0, csdfbuiltin.Index($1, csdfbuiltin.Field($2, "k")))`},
 	}
 	for name, tt := range tests {
@@ -206,7 +207,7 @@ func TestAnIndexAndAFieldAreSpelledWhereATermStands(t *testing.T) {
 			if err != nil || got != spelled(tt.text) {
 				t.Errorf("rendered %s, %v; want %s", got, err, spelled(tt.text))
 			}
-			if lerr != nil || !ok || !gomarkers.Equal(tt.form, lifted) {
+			if lerr != nil || !ok || !sameForm(t, tt.form, lifted) {
 				t.Errorf("lifted %v, %t, %v; want %v", lifted, ok, lerr, tt.form)
 			}
 		})
@@ -215,7 +216,7 @@ func TestAnIndexAndAFieldAreSpelledWhereATermStands(t *testing.T) {
 
 func TestATermConstructRenderedAsAConjunctIsAnErrorSayingSo(t *testing.T) {
 	// Execute
-	_, err := gomarkers.Render(gomarkers.Form{"index": map[string]any{"map": arg(0), "key": arg(1)}})
+	_, err := gomarkers.Render(forms.Form{"index": map[string]any{"map": arg(0), "key": arg(1)}})
 
 	// Assert
 	if err == nil || !strings.Contains(err.Error(), "the construct index is a TERM, which does not stand as a conjunct") {
@@ -224,18 +225,18 @@ func TestATermConstructRenderedAsAConjunctIsAnErrorSayingSo(t *testing.T) {
 }
 
 func TestAConjunctionOfNoMarkerLiftsToItsConjuncts(t *testing.T) {
-	atom := func(text []string, holes []int) gomarkers.Form {
-		return gomarkers.Form{"atom": map[string]any{"text": text, "holes": holes, "primed": []bool{false}}}
+	atom := func(text []string, holes []int) forms.Form {
+		return forms.Form{"atom": map[string]any{"text": text, "holes": holes, "primed": []bool{false}}}
 	}
 	tests := map[string]struct {
 		text string
-		want gomarkers.Form
+		want forms.Form
 	}{
-		"two atoms (representative value)": {"Gt($0, 0) && Lt($0, 3)", gomarkers.Form{"and": []any{
+		"two atoms (representative value)": {"Gt($0, 0) && Lt($0, 3)", forms.Form{"and": []any{
 			atom([]string{"Gt(", ", 0)"}, []int{0}),
 			atom([]string{"Lt(", ", 3)"}, []int{0}),
 		}}},
-		"a disjunction in its parentheses": {"Gt($0, 0) && ($0 < 1 || $0 > 2)", gomarkers.Form{"and": []any{
+		"a disjunction in its parentheses": {"Gt($0, 0) && ($0 < 1 || $0 > 2)", forms.Form{"and": []any{
 			atom([]string{"Gt(", ", 0)"}, []int{0}),
 			atom([]string{"(", " < 1 || ", " > 2)"}, []int{0, 0}),
 		}}},
@@ -249,7 +250,7 @@ func TestAConjunctionOfNoMarkerLiftsToItsConjuncts(t *testing.T) {
 			if err != nil || !ok {
 				t.Fatalf("lifted to %v, %t, %v", got, ok, err)
 			}
-			if !gomarkers.Equal(tt.want, got) {
+			if !sameForm(t, tt.want, got) {
 				t.Errorf("want %v, got %v", tt.want, got)
 			}
 		})
@@ -335,4 +336,15 @@ func TestSplitIsTheInverseOfSource(t *testing.T) {
 			}
 		})
 	}
+}
+
+// sameForm says whether a and b are the same JSON, failing t on a form that
+// is no JSON.
+func sameForm(t *testing.T, a, b any) bool {
+	t.Helper()
+	same, err := forms.Equal(a, b)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return same
 }

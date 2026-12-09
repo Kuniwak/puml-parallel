@@ -1,0 +1,74 @@
+package forms_test
+
+import (
+	"encoding/json"
+	"testing"
+
+	"github.com/Kuniwak/puml-parallel/v14/csdf/forms"
+	"github.com/google/go-cmp/cmp"
+)
+
+func TestOnlyKeyReadsTheOneKeyOfAFormOrRefusesAnyOther(t *testing.T) {
+	type testCase struct {
+		Form    any
+		WantKey string
+		WantVal any
+		WantErr string
+	}
+	testCases := map[string]testCase{
+		"one key":    {Form: forms.Form{"eq": []any{}}, WantKey: "eq", WantVal: []any{}},
+		"two keys":   {Form: forms.Form{"eq": 1, "ne": 2}, WantErr: "a form or a term is an object of one key, not map[eq:1 ne:2]"},
+		"no keys":    {Form: forms.Form{}, WantErr: "a form or a term is an object of one key, not map[]"},
+		"not an obj": {Form: "x", WantErr: "a form or a term is an object of one key, not x"},
+	}
+	for name, tc := range testCases {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			key, val, err := forms.OnlyKey(tc.Form)
+
+			// Assert
+			if tc.WantErr != "" {
+				if err == nil || err.Error() != tc.WantErr {
+					t.Fatalf("got error %v, want %q", err, tc.WantErr)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			if key != tc.WantKey {
+				t.Errorf("got key %q, want %q", key, tc.WantKey)
+			}
+			if diff := cmp.Diff(tc.WantVal, val); diff != "" {
+				t.Errorf("value mismatch (-want +got):\n%s", diff)
+			}
+		})
+	}
+}
+
+func TestEqualSaysWhetherTwoFormsAreTheSameJSON(t *testing.T) {
+	type testCase struct {
+		A, B    any
+		Want    bool
+		WantErr bool
+	}
+	testCases := map[string]testCase{
+		"an int and its json.Number": {A: forms.Form{"arg": 0}, B: forms.Form{"arg": json.Number("0")}, Want: true},
+		"different keys":             {A: forms.Form{"arg": 0}, B: forms.Form{"value": 0}, Want: false},
+		"no JSON":                    {A: forms.Form{"f": func() {}}, B: forms.Form{}, WantErr: true},
+	}
+	for name, tc := range testCases {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			got, err := forms.Equal(tc.A, tc.B)
+
+			// Assert
+			if (err != nil) != tc.WantErr {
+				t.Fatalf("got error %v, want an error: %v", err, tc.WantErr)
+			}
+			if got != tc.Want {
+				t.Errorf("got %v, want %v", got, tc.Want)
+			}
+		})
+	}
+}

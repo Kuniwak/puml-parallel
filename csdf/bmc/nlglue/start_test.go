@@ -6,7 +6,7 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/nlglue"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/rendering"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/forms"
 )
 
 func TestStartIsAGlueOfThisProcessRenderingAndLiftingItsLanguage(t *testing.T) {
@@ -20,7 +20,7 @@ func TestStartIsAGlueOfThisProcessRenderingAndLiftingItsLanguage(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	form := rendering.Form{"empty": []any{map[string]any{"arg": 0}}}
+	form := forms.Form{"empty": []any{map[string]any{"arg": 0}}}
 
 	// Execute
 	atom, err := r.Render(form, core.RoleGuard, []bool{false})
@@ -33,7 +33,7 @@ func TestStartIsAGlueOfThisProcessRenderingAndLiftingItsLanguage(t *testing.T) {
 	if r.Language() != (core.Language{Name: "en", Version: "2"}) || !slices.Equal(atom.Text, []string{"{|", " is empty|}"}) {
 		t.Errorf("rendered %+v in %v; want {|$0 is empty|} in en 2", atom, r.Language())
 	}
-	if same, _ := rendering.Equal(lifted, form); err != nil || !ok || !same {
+	if same, _ := forms.Equal(lifted, form); err != nil || !ok || !same {
 		t.Errorf("lifted %v, %t, %v; want %v", lifted, ok, err, form)
 	}
 }

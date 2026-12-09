@@ -57,6 +57,7 @@ csdf/coreio	reading/writing csdf/core diagrams in .puml syntax
 csdf/cst	concrete syntax tree of a CSDF diagram: every element as written with its position, its JSON, and walks over it
 csdf/decorate	writer of a diagram's edge labels as Creole for people
 csdf/eventlist	writer of the list of channels or events of diagrams
+csdf/forms	the FORM of the rendering protocol as Go reads it: its type, its one key, its equality as JSON
 csdf/glue	client of the evaluator protocol to a glue run as a command
 csdf/glue/gluetest	proof glue for tests
 csdf/gluelaunch	launcher of the glues a tool is given, as commands or as modules of the embedded checker

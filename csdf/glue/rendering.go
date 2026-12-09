@@ -8,6 +8,7 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/forms"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/rendering"
 )
 
@@ -41,7 +42,7 @@ func (r Rendering) Language() core.Language {
 func (r Rendering) Reads() []string { return slices.Clone(r.c.reads) }
 
 // Render asks the glue for the atom spelling form.
-func (r Rendering) Render(form rendering.Form, role core.Role, primed []bool) (clause.AtomWire, error) {
+func (r Rendering) Render(form forms.Form, role core.Role, primed []bool) (clause.AtomWire, error) {
 	wired, err := formValues(form, toTagged)
 	if err != nil {
 		return clause.AtomWire{}, fmt.Errorf("glue.Rendering.Render: %w", err)
@@ -65,7 +66,7 @@ func (r Rendering) Render(form rendering.Form, role core.Role, primed []bool) (c
 
 // Lift asks the glue for the form atom's markers of version spell, the
 // lift request naming the version; ok is false when it holds none.
-func (r Rendering) Lift(atom clause.AtomWire, role core.Role, version string) (rendering.Form, bool, error) {
+func (r Rendering) Lift(atom clause.AtomWire, role core.Role, version string) (forms.Form, bool, error) {
 	var answer struct {
 		Lifted json.RawMessage `json:"lifted"`
 		Error  *string         `json:"error"`

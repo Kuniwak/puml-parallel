@@ -12,13 +12,14 @@ import (
 	"strings"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/forms"
 )
 
 // Render is the source spelling form, each hole as the name _N.
 func Render(form any) (string, error) {
-	name, args, err := onlyKey(form)
+	name, args, err := forms.OnlyKey(form)
 	if err != nil {
-		return "", err
+		return "", fmt.Errorf("gomarkers.Render: %w", err)
 	}
 	switch name {
 	case "and":
@@ -170,7 +171,7 @@ func operand(form any) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	name, _, _ := onlyKey(form)
+	name, _, _ := forms.OnlyKey(form)
 	if name == "and" || name == "atom" && loose(source) {
 		return "(" + source + ")", nil
 	}
@@ -189,9 +190,9 @@ func loose(source string) bool {
 }
 
 func term(t any) (string, error) {
-	kind, v, err := onlyKey(t)
+	kind, v, err := forms.OnlyKey(t)
 	if err != nil {
-		return "", err
+		return "", fmt.Errorf("gomarkers.Render: %w", err)
 	}
 	switch kind {
 	case "arg":
@@ -344,17 +345,6 @@ func texts(x any) ([]string, error) {
 		return out, nil
 	}
 	return nil, fmt.Errorf("gomarkers.Render: the text of an atom is strings, not %v", x)
-}
-
-func onlyKey(form any) (string, any, error) {
-	obj, ok := form.(map[string]any)
-	if !ok || len(obj) != 1 {
-		return "", nil, fmt.Errorf("gomarkers.Render: a form or a term is an object of one key, not %v", form)
-	}
-	for k, v := range obj {
-		return k, v, nil
-	}
-	panic("unreachable")
 }
 
 // list is x, a list of a form, as a []any.

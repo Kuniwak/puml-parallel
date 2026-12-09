@@ -6,6 +6,7 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/forms"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/rendering"
 )
 
@@ -19,7 +20,7 @@ var _ rendering.Glue = Glue{}
 func (Glue) Language() core.Language { return core.Language{Name: Language, Version: Markers} }
 
 // Render is the atom of the source Render spells form as.
-func (Glue) Render(form rendering.Form, _ core.Role, primed []bool) (clause.AtomWire, error) {
+func (Glue) Render(form forms.Form, _ core.Role, primed []bool) (clause.AtomWire, error) {
 	source, err := Render(form)
 	if err != nil {
 		return clause.AtomWire{}, err
@@ -30,7 +31,7 @@ func (Glue) Render(form rendering.Form, _ core.Role, primed []bool) (clause.Atom
 
 // Lift is the form Lift reads of the source of atom: the Go glue's markers
 // are spelled alike in every version it reads.
-func (Glue) Lift(atom clause.AtomWire, _ core.Role, _ string) (rendering.Form, bool, error) {
+func (Glue) Lift(atom clause.AtomWire, _ core.Role, _ string) (forms.Form, bool, error) {
 	return Lift(Source(atom.Text, atom.Holes), atom.Primed)
 }
 
