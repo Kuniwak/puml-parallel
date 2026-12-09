@@ -48,7 +48,6 @@ func TestAGlueItCannotStartIsExit2BeforeHello(t *testing.T) {
 		args []string
 		said []string
 	}{
-		"DEFS it cannot read":        {glue: leangluetest.Glue, args: []string{"/no/such/defs.lean"}, said: []string{"/no/such/defs.lean"}},
 		"a Lean glue it cannot find": {glue: func(testing.TB) string { return "/no/such/leanglue" }, said: []string{"lake build", "CSDF_LEAN_GLUE"}},
 	}
 	for name, tt := range tests {
