@@ -87,13 +87,19 @@ func coned(raw []byte, checks glue.Checks) ([]byte, error) {
 			return nil, err
 		}
 	}
+	return annotated(tree, ConeAnnotation, map[string]any{"removed": append([]string{}, removed...)})
+}
+
+// annotated is the JSON of the diagram tree with the annotation of the
+// pass named pass, body, written among its annotations, any other kept.
+func annotated(tree map[string]any, pass string, body any) ([]byte, error) {
 	annotations := map[string]any{}
 	if a, ok := tree["annotations"]; ok {
 		if annotations, ok = a.(map[string]any); !ok {
 			return nil, errors.New("the annotations are not an object")
 		}
 	}
-	annotations[ConeAnnotation] = map[string]any{"removed": append([]string{}, removed...)}
+	annotations[pass] = body
 	tree["annotations"] = annotations
 	return json.Marshal(tree)
 }

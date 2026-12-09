@@ -3,7 +3,6 @@ package explore
 import (
 	"bytes"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"strconv"
 
@@ -67,13 +66,5 @@ func independence(raw []byte, checks glue.Checks) ([]byte, error) {
 	if err := dec.Decode(&tree); err != nil {
 		return nil, err
 	}
-	annotations := map[string]any{}
-	if a, ok := tree["annotations"]; ok {
-		if annotations, ok = a.(map[string]any); !ok {
-			return nil, errors.New("the annotations are not an object")
-		}
-	}
-	annotations[PORAnnotation] = map[string]any{"independent": table}
-	tree["annotations"] = annotations
-	return json.Marshal(tree)
+	return annotated(tree, PORAnnotation, map[string]any{"independent": table})
 }
