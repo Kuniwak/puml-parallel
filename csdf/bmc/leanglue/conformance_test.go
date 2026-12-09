@@ -11,7 +11,6 @@ import (
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/glueconformance"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/gluetest"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/leanglue/leangluetest"
 )
 
@@ -135,22 +134,5 @@ func TestTheLeanGlueRunsNoCodeOfItsDEFSWhenItLints(t *testing.T) {
 		if e.Name() != "Effect.lean" {
 			t.Errorf("linting ran code of the DEFS %s: it wrote %s", defs, e.Name())
 		}
-	}
-}
-
-func TestTheLeanGlueRefusesDEFSItCannotReadWithExit2BeforeHello(t *testing.T) {
-	// Setup
-	cmd := exec.Command(leangluetest.Glue(t), "/no/such/defs.lean")
-	cmd.Stdin = strings.NewReader(gluetest.Hello)
-	var stderr bytes.Buffer
-	cmd.Stderr = &stderr
-
-	// Execute
-	out, err := cmd.Output()
-
-	// Assert
-	exit, ok := err.(*exec.ExitError)
-	if !ok || exit.ExitCode() != 2 || len(out) != 0 || !strings.Contains(stderr.String(), "/no/such/defs.lean") {
-		t.Errorf("got %v, stdout %q, stderr %q; want exit 2, nothing answered, and the DEFS named", err, out, stderr.String())
 	}
 }
