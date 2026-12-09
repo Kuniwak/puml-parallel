@@ -35,6 +35,7 @@ a --> b : insert?coin ; g
 note as channels
   channel insert : coin
 end note
+' CSDF-POST-MODE predicate
 @enduml
 `,
 			Args: []string{"-expr-mode", "logical"},
@@ -50,6 +51,7 @@ state "b" as b
 b : n ; Nat
 [*] --> a
 a --> b : go ; ; csdfbuiltin.Eq($n', csdfbuiltin.Int(1))
+' CSDF-POST-MODE predicate
 @enduml
 `,
 			Args: []string{"-conditions", "enabling"},
@@ -84,6 +86,7 @@ a --> b : go ; ; csdfbuiltin.Eq($n', csdfbuiltin.Int(1))
 state "S0" as s0
 state "Z" as z
 [*] --> s0
+' CSDF-POST-MODE predicate
 @enduml
 `,
 			WantStdout: "state\tname\n" +
@@ -104,7 +107,7 @@ state "Z" as z
 			spy.Stdin = cli.StubStdin(strings.NewReader(testCase.Stdin))
 
 			// Act
-			exitStatus := cmdFunc(testCase.Args, spy.New())
+			exitStatus := cmdFunc(testCase.Args, spy.New(t.Context()))
 
 			// Assert
 			if exitStatus != 0 {
@@ -136,6 +139,7 @@ state "B" as B
 [*] --> A
 A --> B : tau
 B --> A : tau
+' CSDF-POST-MODE predicate
 @enduml
 `,
 			WantStderr: "the states A, B are on a reachable tau cycle",
@@ -145,9 +149,10 @@ B --> A : tau
 state "A" as A
 [*] --> A
 A --> B : a
+' CSDF-POST-MODE predicate
 @enduml
 `,
-			WantStderr: "the states B are named by edges but never declared",
+			WantStderr: "no state B, which the edge on a names",
 		},
 		"a parse error": {
 			Stdin:      "not a diagram\n",
@@ -169,7 +174,7 @@ A --> B : a
 			spy.Stdin = cli.StubStdin(strings.NewReader(testCase.Stdin))
 
 			// Act
-			exitStatus := cmdFunc(testCase.Args, spy.New())
+			exitStatus := cmdFunc(testCase.Args, spy.New(t.Context()))
 
 			// Assert
 			if exitStatus != 1 {

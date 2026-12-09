@@ -367,10 +367,10 @@ Semantics
 |:-------------------------------------------|:-------------------|:-------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `diagram`                                  | `Diagram`          | Represents a declaration of a state transition model.                                                                                                                    |
 | `diagramName`                              | `string`           | Optional PlantUML diagram name written on the `@startuml` line. Any text up to the end of the line is accepted, quoted or not, and comment delimiters within it are plain text. Leading and trailing whitespace is removed. It carries no meaning, but it is retained so that printing a parsed diagram reproduces it. |
-| `stateDecl`                                | `State`            | Represents a state declaration.                                                                                                                                          |
+| `stateDecl`                                | `State`            | Represents a state declaration. Every state an edge names is declared: a diagram whose edge, start edge or end edge names a state it does not declare is refused when it is read, as is one breaking any other rule of a diagram (`core.Diagram.WellFormed`). |
 | `stateVarDecl`                             | `StateVar`         | Represents a state variable name and its type.                                                                                                                             |
 | `startEdgeDecl`                            | `StartEdge`        | Represents a declaration of transition to the initial state.                                                                                                             |
-| `edgeDecl`                                 | `Edge`             | Represents a declaration of a directed edge.                                                                                                                             |
+| `edgeDecl`                                 | `Edge`             | Represents a declaration of a directed edge. A diagram writing two edges alike, of one source, target, event, guard and post as written, is refused, naming both: an edge twice means what it does once (P □ P = P). Alike is as written, not as meant: two guards equal in meaning but written apart, even alpha-equal, are two edges. An end edge is its source alone, so two end edges from one state are two edges alike. A tool building a diagram (hiding, composing, writing an end edge beside other edges as a `tau` edge) merges the edges it makes alike into one, drawn where each was. |
 | `endEdgeDecl`                              | `EndEdge`          | Represents a declaration of transition to the end state. It leaves a state with no other edge out, and a diagram whose end edge leaves a state with one is refused: a state that can terminate may refuse every other event (docs/CLAUSE_DESIGN.md), so a step to termination beside other edges is written as a `tau` edge to a state of its own. It has no guard, and a diagram whose end edge has one is refused: the guards of the edges into its state say when it terminates (docs/CLAUSE_DESIGN.md). |
 | `assumeDecl`                               | `Assumption`       | Represents an assumption about the runs of the diagram as a whole, written as a floating note holding one `assume` line. `noteID` names it; `assumption` is its natural-language text. |
 | `stateName`                                | `string`           | State name. Represents a string with leading and trailing double quotes removed and escapes resolved.                                                                    |
@@ -663,7 +663,7 @@ promotion for when it refuses it in a global diagram (`isGlobalSyntax` in
 The Syntax Tree as JSON
 -----------------------
 `csdfparse` prints the concrete syntax tree of a diagram, plain or global
-(`csdf.Parse`, `csdf.SyntaxTree`), as one JSON object. It says what is
+(`csdf.Parse`, `cst.SyntaxTree`), as one JSON object. It says what is
 written and nothing of what it means: no directive is expanded, no
 `!include` resolved (`csdfcstinclude` resolves them, and prints such a tree
 again), and no clause turned into a formula. Every element of
@@ -687,7 +687,7 @@ is the list of elements. Each element has a `kind`:
 | `inputs`     | `representation`, `body_col`, `channel`, `function`, `positions` | A CSDF-INPUTS line: the input function `function` of the received fields at `positions`, from 1, of the edges on `channel`. |
 | `unchanged`  | `representation`, `body_col`, `text`     | A CSDF-HINT-UNCHANGED line: its body as written (docs/NEXT_STATE_FUNCTIONS.md). |
 | `copies`     | `representation`, `body_col`, `text`     | A CSDF-HINT-COPIES line: its body as written (docs/NEXT_STATE_FUNCTIONS.md). |
-| `post_mode`  | `representation`, `body_col`, `mode`     | A CSDF-POST-MODE line: the post mode a tool recorded (docs/NEXT_STATE_FUNCTIONS.md). |
+| `post_mode`  | `representation`, `body_col`, `mode`     | A CSDF-POST-MODE line: the post mode the diagram is in, written by hand or by a tool, which writes it as the line before `@enduml` (docs/DIRECTIVES.md, docs/NEXT_STATE_FUNCTIONS.md). |
 | `language`   | `representation`, `body_col`, `name`, `version` | A CSDF-LANGUAGE line: the language and the marker version the diagram records (docs/NO_BUILTIN_SYNTAX.md). |
 | `lint_disable` | `rule`, `reason`                       | A CSDF-LINT-DISABLE line: the csdflint rule it disables on the edge after its run of such lines and its reason, each `""` when not written (docs/NO_BUILTIN_SYNTAX.md, Lint suppression). |
 | `state`      | `id`, `label`, `stereotype`, `body`      | `state "label" as id`, with `<<stereotype>>` if written, and `body`, the elements of its `{ … }` block, if it has one. |

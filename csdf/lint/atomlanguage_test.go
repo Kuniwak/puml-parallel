@@ -22,7 +22,7 @@ func TestAtomNotInLanguageRule(t *testing.T) {
 		"[*] --> s0 : $n' == 0",
 		"s0 --> s0 : a ; $n > LIMIT ; $n' == $n",
 		"s0 --> s0 : b ; $n > LIMIT ; $n' == $n",
-		"@enduml",
+		"' CSDF-POST-MODE predicate\n@enduml",
 		"",
 	}, "\n")
 	// A glue refusing every atom whose text holds LIMIT.
@@ -54,7 +54,7 @@ func TestAtomNotInLanguageRule(t *testing.T) {
 
 func TestAtomNotInLanguageRuleHandsAGlueFailureToFail(t *testing.T) {
 	// Setup
-	source := "@startuml\nstate \"s0\" as s0\ns0 : n ; Nat\n[*] --> s0 : $n' == 0\n@enduml\n"
+	source := "@startuml\nstate \"s0\" as s0\ns0 : n ; Nat\n[*] --> s0 : $n' == 0\n' CSDF-POST-MODE predicate\n@enduml\n"
 	boom := errors.New("boom")
 	var failed []error
 	rule := lint.AtomNotInLanguageRule{
@@ -125,7 +125,7 @@ func TestAtomLanguageUncheckedRuleSaysOnceOfAFileWithAtomsThatTheyAreNotChecked(
 		want   []lint.Finding
 	}{
 		"atoms": {
-			source: "@startuml\nstate \"s0\" as s0\ns0 : n ; Nat\n[*] --> s0 : $n' == 0\ns0 --> s0 : a ; $n > 0 ; $n' == $n\n@enduml\n",
+			source: "@startuml\nstate \"s0\" as s0\ns0 : n ; Nat\n[*] --> s0 : $n' == 0\ns0 --> s0 : a ; $n > 0 ; $n' == $n\n' CSDF-POST-MODE predicate\n@enduml\n",
 			want: []lint.Finding{{
 				Row: lintreport.Row{File: "a.puml", StartLine: 4, EndLine: 4, RuleID: "atom-language-unchecked", Severity: lint.SeverityHint,
 					Message: "The atoms are not checked against the lean language: the lean glue does not answer lint, so atom-not-in-language does not run on them.",
@@ -141,7 +141,7 @@ func TestAtomLanguageUncheckedRuleSaysOnceOfAFileWithAtomsThatTheyAreNotChecked(
 			}},
 		},
 		"no atom": {
-			source: "@startuml\nstate \"s0\" as s0\n[*] --> s0\ns0 --> s0 : a\n@enduml\n",
+			source: "@startuml\nstate \"s0\" as s0\n[*] --> s0\ns0 --> s0 : a\n' CSDF-POST-MODE predicate\n@enduml\n",
 			want:   nil,
 		},
 	}
@@ -169,7 +169,7 @@ func TestFunctionLanguageUncheckedRuleSaysOnceOfAFileWithNextStatePostsThatTheyA
 				Message: "The next-state functions are not checked against the python language: the python glue does not answer lint_function, so atom-not-in-language does not run on the posts."}},
 		},
 		"posts of the predicate mode (lower boundary value)": {
-			source: "@startuml\nstate \"s0\" as s0\ns0 : n ; Nat\n[*] --> s0 : $n' == 0\n@enduml\n",
+			source: "@startuml\nstate \"s0\" as s0\ns0 : n ; Nat\n[*] --> s0 : $n' == 0\n' CSDF-POST-MODE predicate\n@enduml\n",
 		},
 		"no post (lower boundary value)": {
 			source: "@startuml\n' CSDF-POST-MODE next-state-func\nstate \"s0\" as s0\n[*] --> s0\ns0 --> s0 : a\n@enduml\n",
@@ -259,7 +259,7 @@ func TestNoGlueRulesSayWhyTheAtomsAreNotChecked(t *testing.T) {
 			want: "The atoms are not checked against the go language: no glue of it is given, and csdfglue-go is not on the PATH, so atom-not-in-language does not run on them.",
 		},
 	}
-	source := "@startuml\nstate \"s0\" as s0\ns0 : n ; Nat\n[*] --> s0 : $n' == 0\n@enduml\n"
+	source := "@startuml\nstate \"s0\" as s0\ns0 : n ; Nat\n[*] --> s0 : $n' == 0\n' CSDF-POST-MODE predicate\n@enduml\n"
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Execute

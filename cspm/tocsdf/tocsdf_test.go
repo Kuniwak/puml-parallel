@@ -1,6 +1,7 @@
 package tocsdf
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
@@ -11,7 +12,7 @@ import (
 
 func write(t *testing.T, source, name string) (string, error) {
 	t.Helper()
-	env, err := opsem.LoadSource("", source)
+	env, err := opsem.LoadSource("", strings.NewReader(source))
 	if err != nil {
 		t.Fatalf("LoadSource: %v", err)
 	}
@@ -34,6 +35,7 @@ s0 --> s1 : tau
 s0 --> s2 : tau
 s1 --> s0 : a
 s2 --> s0 : b
+' CSDF-POST-MODE predicate
 ' CSDF-IGNORE-BEGIN
 note as definitions
   P = a -> P |~| b -> P
@@ -50,6 +52,7 @@ state "SKIP \ A" as s1
 [*] --> s0
 s0 --> s1 : tau
 s1 --> [*]
+' CSDF-POST-MODE predicate
 ' CSDF-IGNORE-BEGIN
 note as definitions
   A = {a}
@@ -69,6 +72,7 @@ state "SKIP" as s1
 s0 --> s1 : a
 s0 --> s1 : tau
 s1 --> [*]
+' CSDF-POST-MODE predicate
 ' CSDF-IGNORE-BEGIN
 note as definitions
   P = a -> SKIP [] SKIP
@@ -87,6 +91,7 @@ state "SKIP" as s2
 s0 --> s1 : a
 s0 --> s2 : tau
 s2 --> [*]
+' CSDF-POST-MODE predicate
 ' CSDF-IGNORE-BEGIN
 note as definitions
   P = a -> STOP [] SKIP
@@ -106,6 +111,7 @@ s0 --> s1 : a
 s0 --> s2 : tau
 s1 --> [*]
 s2 --> [*]
+' CSDF-POST-MODE predicate
 ' CSDF-IGNORE-BEGIN
 note as definitions
   Q = SKIP
@@ -122,6 +128,7 @@ state "P" as s0
 state "STOP~[[a <- b~__c___d]]" as s1
 [*] --> s0
 s0 --> s1 : b~__c___d
+' CSDF-POST-MODE predicate
 ' CSDF-IGNORE-BEGIN
 note as definitions
   P = (a -> STOP)~[[a <- b~__c___d]]
@@ -192,7 +199,7 @@ func TestWriteWritesWhatTheCSDFReaderReadsBack(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Write: %v", err)
 	}
-	d, err := coreio.Read(text)
+	d, err := coreio.Read("test.puml", strings.NewReader(text))
 	if err != nil {
 		t.Fatalf("coreio.Read: %v\n%s", err, text)
 	}
@@ -221,7 +228,7 @@ func TestWriteWritesWhatTheCSDFReaderReadsBack(t *testing.T) {
 func TestWriteLabelsAStateWithItsTerm(t *testing.T) {
 	// Setup
 	source := "channel a, b__c___d\nP = ((a -> STOP) [[ a <- b__c___d ]] |~| SKIP) \\ {a}\n"
-	env, err := opsem.LoadSource("", source)
+	env, err := opsem.LoadSource("", strings.NewReader(source))
 	if err != nil {
 		t.Fatalf("LoadSource: %v", err)
 	}
@@ -243,7 +250,7 @@ func TestWriteLabelsAStateWithItsTerm(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Write: %v", err)
 	}
-	d, err := coreio.Read(text)
+	d, err := coreio.Read("test.puml", strings.NewReader(text))
 	if err != nil {
 		t.Fatalf("coreio.Read: %v", err)
 	}
@@ -311,6 +318,9 @@ func TestDiagramMakesTheLTSADiagram(t *testing.T) {
 			}
 			if diff := cmp.Diff(tt.want, got); diff != "" {
 				t.Errorf("Diagram mismatch (-want +got):\n%s", diff)
+			}
+			if err := got.WellFormed(); err != nil {
+				t.Errorf("WellFormed() = %v, want what Diagram builds well formed", err)
 			}
 		})
 	}

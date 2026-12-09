@@ -1,6 +1,7 @@
 package tracechk_test
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
@@ -10,11 +11,11 @@ import (
 )
 
 func TestRuns(t *testing.T) {
-	forked := "@startuml\nstate \"A\" as A\nstate \"B\" as B\nstate \"C\" as C\nstate \"D\" as D\n[*] --> A\nA --> B : p\nA --> C : p\nC --> D : q\n@enduml\n"
-	tauThenX := "@startuml\nstate \"a\" as a\nstate \"b\" as b\nstate \"c\" as c\n[*] --> a\na --> b : tau\nb --> c : x\nc --> a : tau\n@enduml\n"
+	forked := "@startuml\nstate \"A\" as A\nstate \"B\" as B\nstate \"C\" as C\nstate \"D\" as D\n[*] --> A\nA --> B : p\nA --> C : p\nC --> D : q\n' CSDF-POST-MODE predicate\n@enduml\n"
+	tauThenX := "@startuml\nstate \"a\" as a\nstate \"b\" as b\nstate \"c\" as c\n[*] --> a\na --> b : tau\nb --> c : x\nc --> a : tau\n' CSDF-POST-MODE predicate\n@enduml\n"
 
-	tauCycleAfter := "@startuml\nstate \"a\" as a\nstate \"b\" as b\nstate \"c\" as c\n[*] --> a\na --> b : x\nb --> c : tau\nc --> b : tau\n@enduml\n"
-	insert := "@startuml\nstate \"a\" as a\nstate \"b\" as b\n[*] --> a\na --> b : insert?coin\nnote as channels\n  channel insert : coin\nend note\n@enduml\n"
+	tauCycleAfter := "@startuml\nstate \"a\" as a\nstate \"b\" as b\nstate \"c\" as c\n[*] --> a\na --> b : x\nb --> c : tau\nc --> b : tau\n' CSDF-POST-MODE predicate\n@enduml\n"
+	insert := "@startuml\nstate \"a\" as a\nstate \"b\" as b\n[*] --> a\na --> b : insert?coin\nnote as channels\n  channel insert : coin\nend note\n' CSDF-POST-MODE predicate\n@enduml\n"
 
 	testCases := map[string]struct {
 		Diagram string
@@ -61,7 +62,7 @@ func TestRuns(t *testing.T) {
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			d := step2test.MustRead(t, tc.Diagram)
+			d := step2test.MustRead(t, "test.puml", strings.NewReader(tc.Diagram))
 
 			// Execute
 			got := tracechk.Runs(d, tc.Trace)

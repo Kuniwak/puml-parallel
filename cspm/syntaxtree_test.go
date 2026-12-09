@@ -2,6 +2,7 @@ package cspm
 
 import (
 	"encoding/json"
+	"strings"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
@@ -9,12 +10,13 @@ import (
 
 func TestMarshalSyntaxTreeWritesEveryDeclarationAndExpression(t *testing.T) {
 	// Setup
-	script, err := Parse("a.csp", `channel a, b
+	script, err := Parse("a.csp", strings.NewReader(`channel a, b
 A = {| a |}
 P = a -> P [] b -> SKIP ; STOP |~| Q
 Q = (P [| {a} |] P) [A || {}] (P ||| P) \ A [[ a <- b ]]
 assert P [T= Q
-`)
+`))
+
 	if err != nil {
 		t.Fatalf("Parse: %v", err)
 	}

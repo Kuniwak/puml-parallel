@@ -11,4 +11,5 @@ state "承認済み" as 承認済み
 note as channels
   channel 承認 : 利用者
 end note
+' CSDF-POST-MODE predicate
 @enduml

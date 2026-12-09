@@ -16,4 +16,5 @@ s0 --> s1 : start ; $ready == true ; $busy' = true
 
 s1 --> s0 : finish ; $counter > 0 ; $ready' = true
 
+' CSDF-POST-MODE predicate
 @enduml

@@ -10,4 +10,5 @@ idle --> idle : start?job ; Eq($job, Add($n, Int(1))) && Le($job, Int(3)) ; Eq($
 note as channels
   channel start : Job
 end note
+' CSDF-POST-MODE predicate
 @enduml

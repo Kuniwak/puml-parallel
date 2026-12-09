@@ -12,6 +12,9 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir/isabelle"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir/target"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
+	"github.com/Kuniwak/puml-parallel/v14/tools/toolglue"
+	"github.com/Kuniwak/puml-parallel/v14/tools/toolinput"
+	"github.com/Kuniwak/puml-parallel/v14/tools/toolprover"
 )
 
 type Options struct {
@@ -21,9 +24,9 @@ type Options struct {
 	Mode   obligationir.IRRefinementMode
 	Target target.Name
 	// Prover names the proof glue asked for definitions, if any.
-	Prover tools.ProverOptions
-	Spec   []byte
-	Impl   []byte
+	Prover toolprover.ProverOptions
+	Spec   toolinput.FileInput
+	Impl   toolinput.FileInput
 }
 
 // CommonOptions returns the parsed common options.
@@ -129,8 +132,8 @@ the session of the ROOT extends CSP_F (CSP_T for -m t):
 `+isabelle.Root("Csdf_Obligation", "CSP_F", isabelle.RefinementTheory)+`
 At most one argument may be "-", which reads that diagram from standard input.
 
-`+tools.ProverUsage+`
-`+tools.LiftUsage+`
+`+toolprover.ProverUsage+`
+`+toolglue.LiftUsage+`
 Options:
 `)
 			flags.PrintDefaults()
@@ -147,14 +150,15 @@ Examples:
 
 		var tgt string
 		flags.StringVar(&tgt, "target", string(target.NameIRJSON), "output target: ir-json|isabelle|lean")
-		var prover tools.ProverOptions
-		tools.DeclareProverOptions(flags, &prover)
+		var prover toolprover.ProverOptions
+		toolprover.DeclareProverOptions(flags, &prover)
 
 		var commonRawOpts tools.CommonRawOptions
 		tools.DeclareCommonOptions(flags, &commonRawOpts)
 
 		var glue gluelaunch.GivenGlues
-		tools.DeclareLiftOptions(flags, &glue)
+		toolglue.DeclareLiftOptions(flags, &glue)
+		toolglue.DeclarePythonOption(flags, &glue.Python)
 
 		if err := flags.Parse(args); err != nil {
 			if errors.Is(err, flag.ErrHelp) {
@@ -179,16 +183,15 @@ Examples:
 		if err := target.ValidateRefinement(target.Name(tgt)); err != nil {
 			return nil, fmt.Errorf("csdfrefinementcmd.NewParseOptionsFunc: %w", err)
 		}
-		if err := tools.ValidateProverOptions(prover, target.Name(tgt)); err != nil {
+		if err := toolprover.ValidateProverOptions(prover, target.Name(tgt)); err != nil {
 			return nil, fmt.Errorf("csdfrefinementcmd.NewParseOptionsFunc: %w", err)
 		}
 
-		bss, err := tools.ValidateArgsAsTwoFilePaths(flags.Args(), inout)
+		bss, err := toolinput.ValidateArgsAsTwoFilePaths(flags.Args(), inout)
 		if err != nil {
 			return nil, fmt.Errorf("csdfrefinementcmd.NewParseOptionsFunc: validate arguments failed: %w", err)
 		}
 
-		glue.Python = prover.Python
 		return &Options{
 			Glue:   glue,
 			Common: commonOpts,

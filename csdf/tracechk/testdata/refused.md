@@ -16,8 +16,8 @@ the clauses along it can all hold.
 
 | step | event | transition | guard | post |
 |-----:|-------|------------|-------|------|
-| 0 | (start) | `[*] --> A` (L8) |  | $n' = 0 |
-| 1 | `p` | `A --> B` (L9) | $n = 0 | @eq(n', n) |
+| 0 | (start) | `[*] --> A` (test.puml:L8) |  | $n' = 0 |
+| 1 | `p` | `A --> B` (test.puml:L9) | $n = 0 | @eq(n', n) |
 
 - after step 0: A (n@0)
 - after step 1: B (n@1)
@@ -26,8 +26,8 @@ the clauses along it can all hold.
 
 | step | event | transition | guard | post |
 |-----:|-------|------------|-------|------|
-| 0 | (start) | `[*] --> A` (L8) |  | $n' = 0 |
-| 1 | `p` | `A --> C` (L10) | true | @eq(n', n) |
+| 0 | (start) | `[*] --> A` (test.puml:L8) |  | $n' = 0 |
+| 1 | `p` | `A --> C` (test.puml:L10) | true | @eq(n', n) |
 
 - after step 0: A (n@0)
 - after step 1: C (n@1)
@@ -49,14 +49,14 @@ their obligations, are not listed.
 
 | step | event | transition | guard | post |
 |-----:|-------|------------|-------|------|
-| 0 | (start) | `[*] --> A` (L8) |  | $n' = 0 |
+| 0 | (start) | `[*] --> A` (test.puml:L8) |  | $n' = 0 |
 
 - after step 0: A (n@0)
 
 | edge out of the reached state | transition | guard | post |
 |-------------------------------|------------|-------|------|
-| next | `A --> B` (L9) | $n = 0 | @eq(n', n) |
-| next | `A --> C` (L10) | true | @eq(n', n) |
+| next | `A --> B` (test.puml:L9) | $n = 0 | @eq(n', n) |
+| next | `A --> C` (test.puml:L10) | true | @eq(n', n) |
 
 Obligation: ∀ n@0. "$_0 = 0"(n@0) → (∃ n'. "$_0 = 0"(n@0) ∧ n' = n@0) ∨ ∃ n'. n' = n@0
 
@@ -72,8 +72,8 @@ edges disabled.
 
 | step | event | transition | guard | post |
 |-----:|-------|------------|-------|------|
-| 0 | (start) | `[*] --> A` (L8) |  | $n' = 0 |
-| 1 | `p` | `A --> B` (L9) | $n = 0 | @eq(n', n) |
+| 0 | (start) | `[*] --> A` (test.puml:L8) |  | $n' = 0 |
+| 1 | `p` | `A --> B` (test.puml:L9) | $n = 0 | @eq(n', n) |
 
 - after step 0: A (n@0)
 - after step 1: B (n@1)
@@ -82,15 +82,15 @@ edges disabled.
 
 | step | event | transition | guard | post |
 |-----:|-------|------------|-------|------|
-| 0 | (start) | `[*] --> A` (L8) |  | $n' = 0 |
-| 1 | `p` | `A --> C` (L10) | true | @eq(n', n) |
+| 0 | (start) | `[*] --> A` (test.puml:L8) |  | $n' = 0 |
+| 1 | `p` | `A --> C` (test.puml:L10) | true | @eq(n', n) |
 
 - after step 0: A (n@0)
 - after step 1: C (n@1)
 
 | edge out of the reached state, which must be disabled | transition | guard | post |
 |-------------------------------------------------------|------------|-------|------|
-| `q` | `C --> A` (L11) | true | @eq(n', n) |
+| `q` | `C --> A` (test.puml:L11) | true | @eq(n', n) |
 
 Obligation: (∃ n@0 n@1. "$_0 = 0"(n@0) ∧ "$_0 = 0"(n@0) ∧ n@1 = n@0) ∨ ∃ n@0 n@1. "$_0 = 0"(n@0) ∧ n@1 = n@0 ∧ ¬∃ n'. n' = n@1
 

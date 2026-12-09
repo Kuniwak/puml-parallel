@@ -10,8 +10,8 @@ from csdfbmc.values import sample
 
 # n is 0; the first edge needs n to be 1, the second a value of x other than n.
 STUCK = diagram({"a": ["n"], "b": []}, "a", init_post=[eq("n'", lit(0))], edges=[
-    edge("a", "b", "go", guard=[eq("n", lit(1))], line=3),
-    edge("a", "b", "pick?x", guard=[builtin("ne", "x", "n")], line=4),
+    edge("a", "b", "go", guard=[eq("n", lit(1))], drawn=[("d.puml", 3)]),
+    edge("a", "b", "pick?x", guard=[builtin("ne", "x", "n")], drawn=[("d.puml", 4)]),
 ], types={"n": "N"}, channels={"pick": ["X"]})
 
 
@@ -30,8 +30,8 @@ class WhyStuckTest(unittest.TestCase):
 
         # Assert
         self.assertEqual([
-            {"edge": "a --> b : go (line 3)", "reason": "state", "conjunct": "n == 1", "tried": 1},
-            {"edge": "a --> b : pick?x (line 4)", "reason": "fields", "fields": ["x"], "conjunct": "x != n", "tried": 1,
+            {"edge": "a --> b : go (d.puml:L3)", "reason": "state", "conjunct": "n == 1", "tried": 1},
+            {"edge": "a --> b : pick?x (d.puml:L4)", "reason": "fields", "fields": ["x"], "conjunct": "x != n", "tried": 1,
              "hint": "X is a plain list: give it as sample(values, beyond=[...]) for a value outside it to tell the bound from a deadlock"},
         ], stuck)
 
@@ -52,8 +52,8 @@ class WhyStuckTest(unittest.TestCase):
         # Assert
         self.assertEqual(1, code, err)
         self.assertIn("deadlock at a [0] after []\n"
-                      "  stuck: a --> b : go (line 3): guard false on the state: n == 1\n"
-                      "  stuck: a --> b : pick?x (line 4): no value of ?x satisfies x != n (tried 1); "
+                      "  stuck: a --> b : go (d.puml:L3): guard false on the state: n == 1\n"
+                      "  stuck: a --> b : pick?x (d.puml:L4): no value of ?x satisfies x != n (tried 1); "
                       "X is a plain list: give it as sample(values, beyond=[...]) for a value outside it to tell the bound from a deadlock\n", out)
 
     def test_the_json_gives_it_with_the_deadlock(self):

@@ -6,9 +6,12 @@ import (
 	"fmt"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/gluelaunch"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/lint"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
+	"github.com/Kuniwak/puml-parallel/v14/tools/toolglue"
+	"github.com/Kuniwak/puml-parallel/v14/tools/toolinput"
 )
 
 type Options struct {
@@ -22,8 +25,12 @@ type Options struct {
 	// Glue are the glues named: the one -rewrite spells markers through,
 	// and those every atom is asked about (rule atom-not-in-language),
 	// each file's language not named taking its default glue.
-	Glue   gluelaunch.RenderingGlue
-	Inputs []tools.FileInput
+	Glue gluelaunch.RenderingGlue
+	// PostMode is the post mode -post-mode gives every representation of
+	// every input, nil for none: a diagram recording none is read in it, and
+	// one recording another is refused (core.ResolvePostMode).
+	PostMode *core.PostMode
+	Inputs   []toolinput.FileInput
 }
 
 // CommonOptions returns the parsed common options.
@@ -38,8 +45,10 @@ func NewParseOptionsFunc() cli.ParseOptionsFunc[*Options] {
 		flags.BoolVar(&listRules, "list-rules", false, "list the rules and exit")
 		var rewrite bool
 		flags.BoolVar(&rewrite, "rewrite", false, "print the one input with its constructs of the tools' own @ syntax and \\@ escapes, its ∧ and an any_value of each variable a post leaves free spelled through the glue -evaluator-go, -evaluator or -evaluator-module names, recording its language, and a marker version the glue still reads raised to the one it renders; run no rule")
-		var glueRaw tools.GlueRawOptions
-		tools.DeclareGlueOptions(flags, &glueRaw)
+		var postMode tools.PostModeFlag
+		flags.Var(&postMode, "post-mode", "read every representation of each input in this post mode, predicate or next-state-func, where it records none; one recording another is refused (docs/DIRECTIVES.md)")
+		var glueRaw toolglue.GlueRawOptions
+		toolglue.DeclareGlueOptions(flags, &glueRaw)
 
 		flags.Usage = func() {
 			w := flags.Output()
@@ -60,6 +69,11 @@ markers and runs the other rules, and atom-language-unchecked says the atoms
 are not checked; so it does of a language whose glue is not found, and of a
 file recording no language nothing is asked. Given -evaluator-go, whose table answers no lint, csdflint
 likewise runs the other rules and atom-language-unchecked says so.
+A file declaring representations (docs/REPRESENTATIONS.md) is checked in
+each, as csdfswitch -representation NAME prints it, through the glue of the
+language that representation records, its findings naming the file
+FILE#NAME; a CSDF-LINT-DISABLE line is unused only when its rule reports
+nothing on its edge in every representation.
 
 A message is written to be read by a person and by an AI reviewing a diagram it
 wrote itself, so it says what would settle the question, not only what looks
@@ -83,7 +97,11 @@ rest of the file is printed as written, so a rewrite of a rewrite is itself.
 It exits 2 when the glue does not provide rendering, the diagram records
 another language or a version the glue no longer reads, or a post leaves
 free a variable declared with no type
-(docs/NO_BUILTIN_SYNTAX.md, Migration and versioning).
+(docs/NO_BUILTIN_SYNTAX.md, Migration and versioning). A diagram declaring
+representations has each rewritten so, as csdfswitch -representation NAME
+prints it, through the glue of the language that representation records,
+and written back into the file, its other lines as written; a
+representation recording no language exits 2.
 
 Exits 1 when anything is an ERROR, and 0 otherwise, so a WARN or a HINT never
 fails a build. The rules (also printed by csdflint -list-rules):
@@ -91,7 +109,7 @@ fails a build. The rules (also printed by csdflint -list-rules):
 `)
 			_ = lint.WriteCatalog(w, "  ") // the usage has nowhere to report a failed write
 			fmt.Fprintf(w, `
-`+tools.LiftUsage+`
+`+toolglue.LiftUsage+`
 Options:
 `)
 			flags.PrintDefaults()
@@ -131,18 +149,18 @@ Examples:
 			return &Options{Common: commonOpts, ListRules: true}, nil
 		}
 
-		glue, err := tools.ValidateGlueOptions(&glueRaw)
+		glue, err := toolglue.ValidateGlueOptions(&glueRaw)
 		if err != nil {
 			return nil, fmt.Errorf("csdflintcmd.NewParseOptionsFunc: %w", err)
 		}
 
-		inputs, err := tools.ValidateArgsAsFileInputs(flags.Args(), inout)
+		inputs, err := toolinput.ValidateArgsAsFileInputs(flags.Args(), inout)
 		if err != nil {
 			return nil, fmt.Errorf("csdflintcmd.NewParseOptionsFunc: validate arguments failed: %w", err)
 		}
 		if rewrite && len(inputs) != 1 {
 			return nil, errors.New("csdflintcmd.NewParseOptionsFunc: -rewrite takes one input")
 		}
-		return &Options{Common: commonOpts, Rewrite: rewrite, Glue: glue, Inputs: inputs}, nil
+		return &Options{Common: commonOpts, Rewrite: rewrite, Glue: glue, PostMode: postMode.Mode, Inputs: inputs}, nil
 	}
 }

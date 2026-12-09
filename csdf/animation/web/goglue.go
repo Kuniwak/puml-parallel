@@ -3,6 +3,7 @@ package web
 import (
 	"bytes"
 	"compress/gzip"
+	"context"
 	"fmt"
 	"os"
 
@@ -23,10 +24,10 @@ type GoGlueFiles struct {
 	Defs, Module, Go, Cache string
 }
 
-// BuildGoGlue is the Go glue o gives for the diagram d of the file file,
-// which a compile error of an atom names, built by GoGlueOf with checker:
+// BuildGoGlue is the Go glue o gives for the diagram d, built by GoGlueOf
+// with checker:
 // the go command chosen by o.Go and env, run in environ.
-func BuildGoGlue(o GoGlueFiles, checker bmc.Checker, d *core.Diagram, file string, env cli.EnvFunc, environ []string) (*GoGlue, error) {
+func BuildGoGlue(ctx context.Context, o GoGlueFiles, checker bmc.Checker, d *core.Diagram, env cli.EnvFunc, environ []string) (*GoGlue, error) {
 	goCmd, err := gluelaunch.GoCommand(o.Go, env)
 	if err != nil {
 		return nil, err
@@ -37,14 +38,14 @@ func BuildGoGlue(o GoGlueFiles, checker bmc.Checker, d *core.Diagram, file strin
 	}
 	b := compile.Builder{Go: goCmd, Cache: o.Cache, Sources: pumlparallel.CheckerSources, ModulePath: pumlparallel.ModulePath,
 		Environ: environ, Target: compile.WebAssembly}
-	return GoGlueOf(b, compile.Inputs{Diagram: diagram, File: file, Defs: o.Defs, Module: o.Module}, checker)
+	return GoGlueOf(ctx, b, compile.Inputs{Diagram: diagram, Defs: o.Defs, Module: o.Module}, checker)
 }
 
 // GoGlueOf is the Go glue a page carries: in built by b, whose target is
 // compile.WebAssembly, gzipped, with the wasm_exec.js of b's go command,
 // and the checker the engine asks it with.
-func GoGlueOf(b compile.Builder, in compile.Inputs, checker bmc.Checker) (*GoGlue, error) {
-	wasm, err := b.Build(in)
+func GoGlueOf(ctx context.Context, b compile.Builder, in compile.Inputs, checker bmc.Checker) (*GoGlue, error) {
+	wasm, err := b.Build(ctx, in)
 	if err != nil {
 		return nil, fmt.Errorf("web.GoGlueOf: %w", err)
 	}
@@ -52,7 +53,7 @@ func GoGlueOf(b compile.Builder, in compile.Inputs, checker bmc.Checker) (*GoGlu
 	if err != nil {
 		return nil, fmt.Errorf("web.GoGlueOf: %w", err)
 	}
-	glue, err := b.WasmExec()
+	glue, err := b.WasmExec(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("web.GoGlueOf: %w", err)
 	}

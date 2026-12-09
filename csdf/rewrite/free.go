@@ -8,6 +8,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/cst"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/pumlline"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/rendering"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/types"
@@ -25,25 +26,25 @@ import (
 // post says nothing of the maps; Diagram.Vars is of the promoted diagram,
 // whose modes hold the maps too. Both read a post's free variables by
 // core.UnnamedAfter.
-type variables map[string][]*csdf.StateVarSyntax
+type variables map[string][]*cst.StateVarSyntax
 
 // variablesOf are the variables of tree; a <<promote>> block whose title
 // names no map is an error, since its map cannot be told from the
 // controller's own variables.
-func variablesOf(tree *csdf.SyntaxTree) (variables, error) {
+func variablesOf(tree *cst.SyntaxTree) (variables, error) {
 	for _, e := range tree.Body {
-		if m, ok := e.(*csdf.PostModeSyntax); ok && m.Mode == string(core.PostModeNextStateFunc) {
+		if m, ok := e.(*cst.PostModeSyntax); ok && m.Mode == core.PostModeNextStateFunc.String() {
 			return variables{}, nil
 		}
 	}
 	maps := map[string]bool{}
 	modes := map[string]bool{}
 	vs := variables{}
-	var walk func(body []csdf.Element, depth int) error
-	walk = func(body []csdf.Element, depth int) error {
+	var walk func(body []cst.Element, depth int) error
+	walk = func(body []cst.Element, depth int) error {
 		for _, e := range body {
 			switch e := e.(type) {
-			case *csdf.StateSyntax:
+			case *cst.StateSyntax:
 				if e.Stereotype == "promote" {
 					t, ok := pumlline.ParsePromoteTitle(e.Label)
 					if !ok {
@@ -58,7 +59,7 @@ func variablesOf(tree *csdf.SyntaxTree) (variables, error) {
 				if err := walk(e.Body, depth+1); err != nil {
 					return err
 				}
-			case *csdf.StateVarSyntax:
+			case *cst.StateVarSyntax:
 				vs[e.State] = append(vs[e.State], e)
 			}
 		}
@@ -72,7 +73,7 @@ func variablesOf(tree *csdf.SyntaxTree) (variables, error) {
 		if !modes[s] {
 			continue
 		}
-		vs[s] = slices.DeleteFunc(vs[s], func(v *csdf.StateVarSyntax) bool { return maps[v.Name] })
+		vs[s] = slices.DeleteFunc(vs[s], func(v *cst.StateVarSyntax) bool { return maps[v.Name] })
 	}
 	return vs, nil
 }
@@ -106,7 +107,7 @@ func (vs variables) anyValues(dst string, f clause.And) ([]clause.Formula, error
 // (vars): the any_value of each, spelled through g, the post appended to
 // the edge's line. An edge whose label goes on past its line, such as by
 // a block comment, is an error, to be rewritten by hand.
-func unwrittenPosts(source string, g rendering.Glue, body []csdf.Element, vars variables) ([]edit, error) {
+func unwrittenPosts(source string, g rendering.Glue, body []cst.Element, vars variables) ([]edit, error) {
 	var edits []edit
 	add := func(line, endLine int, dst string, prefix string) error {
 		free, err := vars.anyValues(dst, clause.And{})
@@ -124,7 +125,7 @@ func unwrittenPosts(source string, g rendering.Glue, body []csdf.Element, vars v
 		if err != nil {
 			return fmt.Errorf("line %d: %w", line, err)
 		}
-		start, err := csdf.Offset(source, csdf.Pos{Line: line, Col: 1})
+		start, err := csdf.Offset(source, cst.Pos{Line: line, Col: 1})
 		if err != nil {
 			return err
 		}
@@ -135,12 +136,12 @@ func unwrittenPosts(source string, g rendering.Glue, body []csdf.Element, vars v
 		edits = append(edits, edit{start: at, end: start + len(rest), text: prefix + text, marks: true})
 		return nil
 	}
-	var walk func(body []csdf.Element) error
-	walk = func(body []csdf.Element) error {
+	var walk func(body []cst.Element) error
+	walk = func(body []cst.Element) error {
 		for _, e := range body {
 			var err error
 			switch e := e.(type) {
-			case *csdf.StartEdgeSyntax:
+			case *cst.StartEdgeSyntax:
 				if !written(e.Post()) {
 					prefix := " : "
 					if e.WritesPostSeparator() {
@@ -148,7 +149,7 @@ func unwrittenPosts(source string, g rendering.Glue, body []csdf.Element, vars v
 					}
 					err = add(e.Line, e.EndLine, e.Dst, prefix)
 				}
-			case *csdf.EdgeSyntax:
+			case *cst.EdgeSyntax:
 				if !written(e.Post()) {
 					prefix := " ; ; "
 					switch {
@@ -159,7 +160,7 @@ func unwrittenPosts(source string, g rendering.Glue, body []csdf.Element, vars v
 					}
 					err = add(e.Line, e.EndLine, e.Dst, prefix)
 				}
-			case *csdf.StateSyntax:
+			case *cst.StateSyntax:
 				err = walk(e.Body)
 			}
 			if err != nil {
@@ -176,6 +177,6 @@ func unwrittenPosts(source string, g rendering.Glue, body []csdf.Element, vars v
 
 // written says whether c is a clause written with some text, not left out
 // or left empty.
-func written(c *csdf.ClauseSyntax) bool {
+func written(c *cst.ClauseSyntax) bool {
 	return c != nil && strings.TrimSpace(c.Text) != ""
 }

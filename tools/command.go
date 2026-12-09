@@ -1,3 +1,9 @@
+// Package tools is the frame every command of the suite runs in: the command
+// and subcommand functions, the common options (-help, -version, -log-level)
+// and the small flag parsers the commands share, the exit status a tool ends
+// with and the messages and warnings it prints. Reading inputs is toolinput,
+// the glue options toolglue, the prover options toolprover and a page tool's
+// options pageopts.
 package tools
 
 import (

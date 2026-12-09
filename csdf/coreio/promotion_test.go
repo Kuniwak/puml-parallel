@@ -26,6 +26,7 @@ none --> free : OPEN ; ; $在庫' = 0
 free --> free : DEPART ; $在庫 > 0 ; $在庫' = $在庫 - 1
 free --> free : ARRIVE ; ; $在庫' = $在庫 + 1
 free --> none : CLOSE ; $在庫 = 0
+' CSDF-POST-MODE predicate
 @enduml
 `
 
@@ -37,6 +38,7 @@ state "済み" as done
 [*] --> none
 none --> waiting : ORDER
 waiting --> done : SHIP
+' CSDF-POST-MODE predicate
 @enduml
 `
 
@@ -52,11 +54,11 @@ func files(m map[string]string) coreio.Include {
 }
 
 func TestReadPromotion(t *testing.T) {
-	loc, err := step2test.ReadAuthored(location)
+	loc, err := step2test.ReadAuthored("test.puml", strings.NewReader(location))
 	if err != nil {
 		t.Fatal(err)
 	}
-	shp, err := step2test.ReadAuthored(shipment)
+	shp, err := step2test.ReadAuthored("test.puml", strings.NewReader(shipment))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -92,8 +94,8 @@ end note
 				Labels: map[string]string{"running": "稼働中"},
 				Modes:  []string{"running"}, Init: "running",
 				Families: []core.Family{
-					{Map: "locations", ID: "l", Key: types.Named("場所ID"), Val: types.Named("Location"), Local: loc, File: "local/LOCATION.puml", Blocks: map[string]string{"running": "runningLocations"}},
-					{Map: "shipments", ID: "s", Key: types.Named("出荷ID"), Val: types.Named("Shipment"), Local: shp, File: "local/SHIPMENT.puml", Blocks: map[string]string{"running": "runningShipments"}},
+					{Map: "locations", ID: "l", Key: types.Named("場所ID"), Val: types.Named("Location"), Local: loc, Blocks: map[string]string{"running": "runningLocations"}},
+					{Map: "shipments", ID: "s", Key: types.Named("出荷ID"), Val: types.Named("Shipment"), Local: shp, Blocks: map[string]string{"running": "runningShipments"}},
 				},
 				Syncs: []core.Sync{
 					{Event: "MOVE", Guard: mustParse(t, "${locations[from].在庫} > 1"), Targets: []core.Target{
@@ -127,7 +129,7 @@ end note
 			want: core.Promotion{
 				Labels: map[string]string{"running": "稼働中"},
 				Modes:  []string{"running"}, Init: "running",
-				Families: []core.Family{{Map: "shipments", ID: "s", Key: types.Named("出荷ID"), Val: types.Named("Shipment"), Local: shp, File: "local/SHIPMENT.puml", Blocks: map[string]string{"running": "runningShipments"}}},
+				Families: []core.Family{{Map: "shipments", ID: "s", Key: types.Named("出荷ID"), Val: types.Named("Shipment"), Local: shp, Blocks: map[string]string{"running": "runningShipments"}}},
 				Syncs:    []core.Sync{{Event: "SHIP", Targets: []core.Target{{Map: "shipments", ID: "s", Event: "SHIP"}}}},
 			},
 		},
@@ -151,7 +153,7 @@ end note
 			want: core.Promotion{
 				Labels: map[string]string{"running": "稼働中"},
 				Modes:  []string{"running"}, Init: "running",
-				Families: []core.Family{{Map: "shipments", ID: "s", Key: types.Named("出荷ID"), Val: types.Named("Shipment"), Local: shp, File: "local/SHIPMENT.puml", Blocks: map[string]string{"running": "runningShipments"}}},
+				Families: []core.Family{{Map: "shipments", ID: "s", Key: types.Named("出荷ID"), Val: types.Named("Shipment"), Local: shp, Blocks: map[string]string{"running": "runningShipments"}}},
 				Syncs:    []core.Sync{{Event: "SHIP", Targets: []core.Target{{Map: "shipments", ID: "s", Event: "SHIP"}}}},
 			},
 		},
@@ -172,7 +174,7 @@ end note
 			want: core.Promotion{
 				Labels: map[string]string{"running": "稼働中"},
 				Modes:  []string{"running"}, Init: "running",
-				Families: []core.Family{{Map: "shipments", ID: "s", Key: types.Named("出荷ID"), Val: types.Named("Shipment"), Local: shp, File: "local/SHIPMENT.puml", Blocks: map[string]string{"running": "runningShipments"}}},
+				Families: []core.Family{{Map: "shipments", ID: "s", Key: types.Named("出荷ID"), Val: types.Named("Shipment"), Local: shp, Blocks: map[string]string{"running": "runningShipments"}}},
 				Syncs:    []core.Sync{{Event: "SHIP", Targets: []core.Target{{Map: "shipments", ID: "s", Event: "SHIP"}}}},
 			},
 		},
@@ -200,7 +202,7 @@ maint --> running : RESUME ; ; $件数' = 0
 				Vars:     map[string][]string{"running": {"件数"}, "maint": {"理由"}},
 				Types:    map[string]types.Type{"件数": types.Named("件数"), "理由": types.Named("理由")},
 				InitPost: mustParse(t, "@empty(shipments') ∧ $件数' = 0"),
-				Families: []core.Family{{Map: "shipments", ID: "s", Key: types.Named("出荷ID"), Val: types.Named("Shipment"), Local: shp, File: "local/SHIPMENT.puml", Frozen: []string{"maint"}, Blocks: map[string]string{"running": "runningShipments"}}},
+				Families: []core.Family{{Map: "shipments", ID: "s", Key: types.Named("出荷ID"), Val: types.Named("Shipment"), Local: shp, Frozen: []string{"maint"}, Blocks: map[string]string{"running": "runningShipments"}}},
 				Edges: []core.Edge{
 					{Src: "running", Dst: "maint", Event: core.Event{Channel: "HALT"}, Post: mustParse(t, "$理由' = 停止")},
 					{Src: "maint", Dst: "running", Event: core.Event{Channel: "RESUME"}, Post: mustParse(t, "$件数' = 0")},
@@ -225,7 +227,7 @@ end note
 			want: core.Promotion{
 				Labels: map[string]string{"running": "稼働中"},
 				Modes:  []string{"running"}, Init: "running",
-				Families:   []core.Family{{Map: "shipments", ID: "s", Key: types.Named("出荷ID"), Val: types.Named("Shipment"), Local: shp, File: "local/SHIPMENT.puml", Blocks: map[string]string{"running": "runningShipments"}}},
+				Families:   []core.Family{{Map: "shipments", ID: "s", Key: types.Named("出荷ID"), Val: types.Named("Shipment"), Local: shp, Blocks: map[string]string{"running": "runningShipments"}}},
 				Constrains: []core.Constrain{{Event: core.Event{Channel: "ORDER", Fields: []core.Field{{Name: "s"}}}, Guard: mustParse(t, "@empty(shipments)")}},
 			},
 		},
@@ -248,7 +250,7 @@ end note
 			want: core.Promotion{
 				Labels: map[string]string{"running": "稼働中"},
 				Modes:  []string{"running"}, Init: "running",
-				Families:   []core.Family{{Map: "shipments", ID: "s", Key: types.Named("出荷ID"), Val: types.Named("Shipment"), Local: shp, File: "local/SHIPMENT.puml", Blocks: map[string]string{"running": "runningShipments"}}},
+				Families:   []core.Family{{Map: "shipments", ID: "s", Key: types.Named("出荷ID"), Val: types.Named("Shipment"), Local: shp, Blocks: map[string]string{"running": "runningShipments"}}},
 				Constrains: []core.Constrain{{Event: core.Event{Channel: "ORDER", Fields: []core.Field{{Name: "s"}}}, Guard: mustParse(t, "@empty(shipments)")}},
 			},
 		},
@@ -286,8 +288,8 @@ end note
 				Modes:  []string{"running", "degraded"}, Init: "running",
 				InitPost: mustParse(t, "@empty(shipments') ∧ @empty(locations')"),
 				Families: []core.Family{
-					{Map: "shipments", ID: "s", Key: types.Named("出荷ID"), Val: types.Named("Shipment"), Local: shp, File: "local/SHIPMENT.puml", Blocks: map[string]string{"running": "runningShipments", "degraded": "degradedShipments"}},
-					{Map: "locations", ID: "l", Key: types.Named("場所ID"), Val: types.Named("Location"), Local: loc, File: "local/LOCATION.puml", Frozen: []string{"degraded"}, Blocks: map[string]string{"running": "runningLocations"}},
+					{Map: "shipments", ID: "s", Key: types.Named("出荷ID"), Val: types.Named("Shipment"), Local: shp, Blocks: map[string]string{"running": "runningShipments", "degraded": "degradedShipments"}},
+					{Map: "locations", ID: "l", Key: types.Named("場所ID"), Val: types.Named("Location"), Local: loc, Frozen: []string{"degraded"}, Blocks: map[string]string{"running": "runningLocations"}},
 				},
 				Edges: []core.Edge{
 					{Src: "running", Dst: "degraded", Event: core.Event{Channel: "HALT", Fields: []core.Field{{Name: "why"}}}, Guard: mustParse(t, "@empty(locations)")},
@@ -301,7 +303,7 @@ end note
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			// Execute
-			got, err := step2test.ReadPromotion(c.source, include)
+			got, err := step2test.ReadPromotion("test.puml", strings.NewReader(c.source), include)
 
 			// Assert
 			if err != nil {
@@ -423,7 +425,7 @@ func TestReadPromotionRefuses(t *testing.T) {
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			// Execute
-			_, err := step2test.ReadPromotion(c.source, files(map[string]string{"S.puml": shipment}))
+			_, err := step2test.ReadPromotion("test.puml", strings.NewReader(c.source), files(map[string]string{"S.puml": shipment}))
 
 			// Assert
 			if err == nil || !strings.Contains(err.Error(), c.want) {
@@ -446,6 +448,7 @@ w --> w : ORDER?x ; ; @eq(n', x)
 note as channels
   channel ORDER : N
 end note
+' CSDF-POST-MODE predicate
 @enduml
 `
 
@@ -460,6 +463,7 @@ r --> r : ORDER!x
 note as channels
   channel ORDER : N
 end note
+' CSDF-POST-MODE predicate
 @enduml
 `
 
@@ -496,7 +500,7 @@ note as order
 end note
 @enduml
 `
-	p, err := step2test.ReadPromotion(global, files(map[string]string{"S.puml": ordering, "T.puml": sending}))
+	p, err := step2test.ReadPromotion("test.puml", strings.NewReader(global), files(map[string]string{"S.puml": ordering, "T.puml": sending}))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -513,7 +517,7 @@ end note
 
 func TestPromoteSubstitutesTheLocalVariablesInTheInputsOfAnInputFunction(t *testing.T) {
 	// Setup
-	p, err := step2test.ReadPromotion(promoting("[*] --> running\n"), files(map[string]string{"S.puml": ordering}))
+	p, err := step2test.ReadPromotion("test.puml", strings.NewReader(promoting("[*] --> running\n")), files(map[string]string{"S.puml": ordering}))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -535,7 +539,7 @@ func TestPromoteConjoinsAGlobalInputFunctionOntoEveryEdgeOfItsChannel(t *testing
 	// Setup: ORDER is generated, with the ID first; POKE is hand-written.
 	global := "' CSDF-INPUTS ORDER = Orders; 2\n' CSDF-INPUTS POKE = Pokes; 1\nrunning : 件数 ; N\n" +
 		"[*] --> running : @empty(shipments') ∧ @eq(件数', 0)\nrunning --> running : POKE?y\nnote as channels\n  channel POKE : N\nend note\n"
-	p, err := step2test.ReadPromotion(promoting(global), files(map[string]string{"S.puml": ordering}))
+	p, err := step2test.ReadPromotion("test.puml", strings.NewReader(promoting(global)), files(map[string]string{"S.puml": ordering}))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -564,7 +568,7 @@ func TestPromoteRefusesAGlobalInputFunction(t *testing.T) {
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			// Setup
-			p, err := step2test.ReadPromotion(promoting(c.line+"[*] --> running\n"), files(map[string]string{"S.puml": ordering}))
+			p, err := step2test.ReadPromotion("test.puml", strings.NewReader(promoting(c.line+"[*] --> running\n")), files(map[string]string{"S.puml": ordering}))
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -597,7 +601,7 @@ func TestReadPromotionRecordsTheLanguageItsDiagramsRecord(t *testing.T) {
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			// Execute
-			got, err := step2test.ReadPromotion(c.global, files(map[string]string{"S.puml": c.local}))
+			got, err := step2test.ReadPromotion("test.puml", strings.NewReader(c.global), files(map[string]string{"S.puml": c.local}))
 
 			// Assert
 			if err != nil {
@@ -622,7 +626,7 @@ state "稼働中" as running {
 [*] --> running
 @enduml
 `
-	p, err := step2test.ReadPromotion(global, files(map[string]string{"T.puml": sending}))
+	p, err := step2test.ReadPromotion("test.puml", strings.NewReader(global), files(map[string]string{"T.puml": sending}))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -643,7 +647,7 @@ func TestReadPromotionRefusesTwoLanguages(t *testing.T) {
 	local := strings.Replace(shipment, "@startuml\n", "@startuml\n' CSDF-LANGUAGE python 2\n", 1)
 
 	// Execute
-	_, err := step2test.ReadPromotion(global, files(map[string]string{"S.puml": local}))
+	_, err := step2test.ReadPromotion("test.puml", strings.NewReader(global), files(map[string]string{"S.puml": local}))
 
 	// Assert
 	want := "S.puml records the language python 2, but the global diagram records python 1"
@@ -654,7 +658,7 @@ func TestReadPromotionRefusesTwoLanguages(t *testing.T) {
 
 func TestReadPromotionNamesTheLineOfABadEdgeOnce(t *testing.T) {
 	// Execute
-	_, err := step2test.ReadPromotion(promoting("[*] --> running\nrunning --> running : a??\n"), files(map[string]string{"S.puml": shipment}))
+	_, err := step2test.ReadPromotion("test.puml", strings.NewReader(promoting("[*] --> running\nrunning --> running : a??\n")), files(map[string]string{"S.puml": shipment}))
 
 	// Assert
 	if err == nil || strings.Count(err.Error(), "line 8") != 1 {
@@ -712,7 +716,7 @@ end note
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			// Setup
-			p, err := step2test.ReadPromotion(c.source, files(map[string]string{"L.puml": location}))
+			p, err := step2test.ReadPromotion("test.puml", strings.NewReader(c.source), files(map[string]string{"L.puml": location}))
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -760,7 +764,7 @@ end note
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			// Setup
-			p, err := step2test.ReadPromotion(global(c.guard), files(map[string]string{"L.puml": observed}))
+			p, err := step2test.ReadPromotion("test.puml", strings.NewReader(global(c.guard)), files(map[string]string{"L.puml": observed}))
 			if err != nil {
 				t.Fatal(err)
 			}

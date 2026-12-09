@@ -1,6 +1,7 @@
 package csdfreplcmdcmd
 
 import (
+	"bytes"
 	"errors"
 	"fmt"
 	"os"
@@ -220,7 +221,7 @@ func parseReplay() cli.ParseOptionsFunc[*clientOptions] {
 		if err != nil {
 			return nil, fmt.Errorf("replay: cannot read file: %v", err)
 		}
-		picked, env, err := animation.LoadFinding(bs, *finding)
+		picked, env, err := animation.LoadFinding(bytes.NewReader(bs), *finding)
 		if err != nil {
 			return nil, fmt.Errorf("replay: %w", err)
 		}
@@ -322,7 +323,7 @@ func parseSessionNew() cli.ParseOptionsFunc[*clientOptions] {
 		// The daemon reads no file: the client reads what a promotion
 		// includes, relative to the file, and sends it along.
 		includes := map[string]string{}
-		if _, _, err := coreio.ReadExpandedBytes(content, coreio.RecordingIncluder(coreio.FileIncluder(filepath.Dir(path)), includes), coreio.NoLift); err != nil {
+		if _, _, err := coreio.ReadExpandedBytes(path, bytes.NewReader(content), coreio.RecordingIncluder(coreio.FileIncluder(filepath.Dir(path)), includes), coreio.NoLift); err != nil {
 			return nil, fmt.Errorf("session new: %v", err)
 		}
 		opts.req = proto.Request{Command: proto.CommandSessionNew, Path: path, Content: content, Includes: includes}

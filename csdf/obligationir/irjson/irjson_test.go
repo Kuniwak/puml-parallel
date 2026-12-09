@@ -2,6 +2,7 @@ package irjson
 
 import (
 	"bytes"
+	"strings"
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir"
@@ -14,7 +15,7 @@ import (
 // is, <, > and & included.
 func TestWriteLivelockFreePinsTheWireForm(t *testing.T) {
 	// Setup
-	d, err := step2test.Read("@startuml\nstate \"a\" as a\na : n ; n\n[*] --> a : $n' = 10\na --> a : tau ; $n > 0 ; $n' = $n - 1\n@enduml\n")
+	d, err := step2test.Read("test.puml", strings.NewReader("@startuml\nstate \"a\" as a\na : n ; n\n[*] --> a : $n' = 10\na --> a : tau ; $n > 0 ; $n' = $n - 1\n' CSDF-POST-MODE predicate\n@enduml\n"))
 	if err != nil {
 		t.Fatal(err)
 	}

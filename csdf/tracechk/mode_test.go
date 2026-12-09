@@ -47,9 +47,9 @@ func TestNewMode(t *testing.T) {
 }
 
 func TestModeViolated(t *testing.T) {
-	forked := "@startuml\nstate \"A\" as A\nstate \"B\" as B\nstate \"C\" as C\nstate \"D\" as D\n[*] --> A\nA --> B : p\nA --> C : p\nC --> D : q\n@enduml\n"
-	guardedFork := "@startuml\nstate \"A\" as A\nA : n ; n\nstate \"B\" as B\nstate \"C\" as C\nstate \"D\" as D\n[*] --> A : $n' = 0\nA --> B : p ; $n = 0\nA --> C : p\nC --> D : q\n@enduml\n"
-	guarded := "@startuml\nstate \"a\" as a\na : n ; n\nstate \"b\" as b\n[*] --> a : $n' = 0\na --> b : go ; $n = 0\n@enduml\n"
+	forked := "@startuml\nstate \"A\" as A\nstate \"B\" as B\nstate \"C\" as C\nstate \"D\" as D\n[*] --> A\nA --> B : p\nA --> C : p\nC --> D : q\n' CSDF-POST-MODE predicate\n@enduml\n"
+	guardedFork := "@startuml\nstate \"A\" as A\nA : n ; n\nstate \"B\" as B\nstate \"C\" as C\nstate \"D\" as D\n[*] --> A : $n' = 0\nA --> B : p ; $n = 0\nA --> C : p\nC --> D : q\n' CSDF-POST-MODE predicate\n@enduml\n"
+	guarded := "@startuml\nstate \"a\" as a\na : n ; n\nstate \"b\" as b\n[*] --> a : $n' = 0\na --> b : go ; $n = 0\n' CSDF-POST-MODE predicate\n@enduml\n"
 	trace := func(events []string, refusals ...tracechk.Refusal) tracechk.Trace {
 		return tracechk.Trace{Events: events, Refusals: refusals}
 	}
@@ -108,7 +108,7 @@ func TestModeViolated(t *testing.T) {
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			d := step2test.MustRead(t, tc.Diagram)
+			d := step2test.MustRead(t, "test.puml", strings.NewReader(tc.Diagram))
 			m := tracechk.MustNewMode(tc.Reading, tc.Expect)
 			results := tracechk.CheckAll(m, d, tc.Traces)
 
@@ -143,10 +143,10 @@ func TestTheMustReadingIsTheTraceWithNoFailureOfTheNextEvent(t *testing.T) {
 	// (a_1 … a_i, {a_(i+1)}) ∉ failures: it is violated iff the may reading
 	// of π is, or some failure (a_1 … a_i, {a_(i+1)}) is present for certain.
 	diagrams := map[string]string{
-		"a fork refusing q with no clause":  "@startuml\nstate \"A\" as A\nstate \"B\" as B\nstate \"C\" as C\nstate \"D\" as D\n[*] --> A\nA --> B : p\nA --> C : p\nC --> D : q\n@enduml\n",
-		"a fork refusing q under a guard":   "@startuml\nstate \"A\" as A\nA : n ; n\nstate \"B\" as B\nstate \"C\" as C\nstate \"D\" as D\n[*] --> A : $n' = 0\nA --> B : p ; $n = 0\nA --> C : p\nC --> D : q\n@enduml\n",
-		"a state left by a guarded tau":     "@startuml\nstate \"a\" as a\na : n ; n\nstate \"b\" as b\nstate \"c\" as c\n[*] --> a : $n' = 0\na --> b : tau ; $n = 0\nb --> c : q\na --> c : p\nc --> a : q\n@enduml\n",
-		"a line refusing nothing it offers": "@startuml\nstate \"a\" as a\nstate \"b\" as b\n[*] --> a\na --> b : p\nb --> a : q\n@enduml\n",
+		"a fork refusing q with no clause":  "@startuml\nstate \"A\" as A\nstate \"B\" as B\nstate \"C\" as C\nstate \"D\" as D\n[*] --> A\nA --> B : p\nA --> C : p\nC --> D : q\n' CSDF-POST-MODE predicate\n@enduml\n",
+		"a fork refusing q under a guard":   "@startuml\nstate \"A\" as A\nA : n ; n\nstate \"B\" as B\nstate \"C\" as C\nstate \"D\" as D\n[*] --> A : $n' = 0\nA --> B : p ; $n = 0\nA --> C : p\nC --> D : q\n' CSDF-POST-MODE predicate\n@enduml\n",
+		"a state left by a guarded tau":     "@startuml\nstate \"a\" as a\na : n ; n\nstate \"b\" as b\nstate \"c\" as c\n[*] --> a : $n' = 0\na --> b : tau ; $n = 0\nb --> c : q\na --> c : p\nc --> a : q\n' CSDF-POST-MODE predicate\n@enduml\n",
+		"a line refusing nothing it offers": "@startuml\nstate \"a\" as a\nstate \"b\" as b\n[*] --> a\na --> b : p\nb --> a : q\n' CSDF-POST-MODE predicate\n@enduml\n",
 	}
 	traces := [][]string{{"p"}, {"p", "q"}, {"q"}, {"p", "q", "p"}, {"q", "p"}}
 	run := func(t *testing.T, mode tracechk.Mode, d *core.Diagram, tr tracechk.Trace) bool {
@@ -161,7 +161,7 @@ func TestTheMustReadingIsTheTraceWithNoFailureOfTheNextEvent(t *testing.T) {
 		for _, events := range traces {
 			t.Run(name+"/"+strings.Join(events, " "), func(t *testing.T) {
 				// Setup
-				d := step2test.MustRead(t, src)
+				d := step2test.MustRead(t, "test.puml", strings.NewReader(src))
 				want := run(t, tracechk.MustNewMode(tracechk.ReadingMay, tracechk.ExpectPresent), d, tracechk.Trace{Events: events})
 				for i := range events {
 					failure := tracechk.Trace{Events: events[:i], Refusals: []tracechk.Refusal{{After: i, Events: events[i : i+1]}}}

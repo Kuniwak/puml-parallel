@@ -1,11 +1,13 @@
 package web
 
 import (
+	"bytes"
 	"encoding/json"
 	"path/filepath"
 	"strings"
 	"testing"
 
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/puml/layout"
 	"github.com/Kuniwak/puml-parallel/v14/puml/state"
 	"github.com/Kuniwak/puml-parallel/v14/puml/svg"
@@ -28,7 +30,7 @@ func TestMapSVGReadsTheDrawingPumllayoutsvgWrites(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			drawn, err := state.Parse("", []byte(source), state.MapIncluder(includes))
+			drawn, err := state.Parse("", strings.NewReader(source), state.MapIncluder(includes))
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -45,7 +47,7 @@ func TestMapSVGReadsTheDrawingPumllayoutsvgWrites(t *testing.T) {
 			if err != nil {
 				t.Fatalf("%v: %s", err, stderr.String())
 			}
-			h, err := MapSVG(drawing, d)
+			h, err := MapSVG(file, bytes.NewReader(drawing), d)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -53,11 +55,12 @@ func TestMapSVGReadsTheDrawingPumllayoutsvgWrites(t *testing.T) {
 				t.Errorf("no start: %+v", h)
 			}
 			for _, e := range d.Edges {
-				if e.Line == 0 {
+				line := core.LineIn(e.Drawn, file)
+				if line == 0 {
 					continue
 				}
-				if h.Links[e.Line] == "" || h.States[e.Src] == "" || h.States[e.Dst] == "" {
-					t.Errorf("the edge of line %d is not mapped: %+v", e.Line, h)
+				if h.Links[line] == "" || h.States[e.Src] == "" || h.States[e.Dst] == "" {
+					t.Errorf("the edge of line %d is not mapped: %+v", line, h)
 				}
 			}
 			for _, f := range d.Families {

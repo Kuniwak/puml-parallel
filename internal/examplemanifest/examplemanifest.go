@@ -17,6 +17,7 @@ package examplemanifest
 import (
 	"errors"
 	"fmt"
+	"io"
 	"strings"
 )
 
@@ -65,7 +66,11 @@ func ParseCommand(line string) (Command, error) {
 
 // Parse reads the commands of a manifest, skipping blank lines and lines
 // starting with #; a manifest of no command is an error.
-func Parse(bs []byte) ([]Command, error) {
+func Parse(source io.Reader) ([]Command, error) {
+	bs, err := io.ReadAll(source)
+	if err != nil {
+		return nil, fmt.Errorf("examplemanifest.Parse: %w", err)
+	}
 	var cmds []Command
 	for i, line := range strings.Split(string(bs), "\n") {
 		trimmed := strings.TrimSpace(line)

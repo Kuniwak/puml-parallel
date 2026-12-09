@@ -17,6 +17,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/cst"
 	csdfdecorate "github.com/Kuniwak/puml-parallel/v14/csdf/decorate"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/gluelaunch"
 	"github.com/Kuniwak/puml-parallel/v14/internal/diagramtest"
@@ -105,7 +106,7 @@ func decoratedEntries(path, rel, lang, includes string, getenv func(string) stri
 	var out []Entry
 	for _, name := range names {
 		dec := Entry{Path: rel, Variant: "decorated, " + lang + ", " + name, Include: include}
-		switched, err := csdf.Switch(path, src, name)
+		switched, err := csdf.Switch(path, strings.NewReader(src), name)
 		if err != nil {
 			dec.Refused = err
 		} else {
@@ -120,11 +121,11 @@ func decoratedEntries(path, rel, lang, includes string, getenv func(string) stri
 // declares, none when it declares none; a diagram whose representations
 // cannot be read is refused.
 func representations(path, src string) ([]string, error) {
-	tree, err := csdf.ParseRepresentations(path, src)
+	tree, err := csdf.ParseRepresentations(path, strings.NewReader(src))
 	if err != nil {
 		return nil, err
 	}
-	return csdf.Representations(tree), nil
+	return cst.Representations(tree), nil
 }
 
 // decorate is src, the diagram at path, decorated in lang, its local
@@ -139,7 +140,7 @@ func decorate(path, src, lang, includes string, getenv func(string) string, stde
 	var out string
 	err := gluelaunch.WithSpellingBy(gluelaunch.BundledGlueOf, getenv, stderr, func(lift coreio.Lift, spell core.Spell) error {
 		var err error
-		out, err = csdfdecorate.File(src, filepath.Dir(path), includes, lift, w, spell, csdfdecorate.WriteFile)
+		out, err = csdfdecorate.File(path, strings.NewReader(src), filepath.Dir(path), includes, lift, w, spell, csdfdecorate.WriteFile)
 		return err
 	})
 	if err != nil {

@@ -29,9 +29,10 @@ Other users of the same transitions evaluate clauses another way:
   glue of one clause at a time (docs/GLUE_CAPABILITIES.md, Differential
   test).
 
-The model lacks two things every user needs: the values of a type, which
-`spec.UseTypes` gives today through a variable of the process, and the
-layout of a state, of which only the names of the ghosts are given.
+The model lacked two things every user needs: the values of a type,
+which `spec.UseTypes` gave through a variable of the process until step
+3, and the layout of a state, of which only the names of the ghosts and
+the names left to choice (`Schema.Chosen`) are given.
 
 An animation lets its user enter values freely, any value of a field's
 type and not only those an input function samples, and the values a post
@@ -93,6 +94,9 @@ type Checked interface {
 type Labels interface {
 	Edges() []Edge
 	Removed() map[string][]string
+	Independent() core.Independence
+	Counting() (Model, Counted)
+	Symmetric() (Representative, error)
 }
 type Model interface {
 	Core
@@ -134,8 +138,8 @@ two answers that disagree.
 `Labelled`, `Transition`, `State`, `Field` and `Needs` are today's
 structs. An edge is named by its **index**, its place among the edges of
 the diagram's IR, which `Labelled.Edge` already gives; diagrams have no
-IDs of edges. `Edge` gains the line it is written on (`core.Edge.Line`),
-for an edge read from an `!include` its origins (`core.Edge.Origins`). `Schema` is the
+IDs of edges. `Edge` gains where it was drawn (`core.Edge.Drawn`), each a file and a
+line, those of its local edges for an edge read from an `!include`. `Schema` is the
 control states, the variables in declaration order and the ghosts in the
 order of the checks data, each with the name of its type in `TYPES` (""
 when none), the channels with their fields, and `Chosen`, per edge index
@@ -159,9 +163,11 @@ Each part comes from a requirement:
 | `Witness` | telling a sample's bound from a deadlock (Emitted models, beyond the sample) |
 | `Edges` | the witness search and `--stats`, by index; the source line of a finding |
 | `Removed` | the report of `csdfircone`'s pass (Emitted models, removed) |
+| `Independent` | `--por`, of `csdfirpor`'s pass (Emitted models, independent) |
 | `Identity` | resuming a dump only against its model |
+| `Symmetric` | `--symmetry`: the representative of the renamings of a state by the IDs of the types SYMMETRIC declares, which the driver stores a state by, decided when the driver asks it (the functions of the environment `--env` gives among what it reads); nil of a model renaming nothing, whose `--symmetry` the driver refuses, and the refusal of a declaration something tells the IDs apart by |
+| `Counting` | `--stats`: the model counting what each edge takes as it is asked, the conjuncts of a guard evaluated among them, and what it counted; nil of a model counting nothing, whose `--stats` the driver refuses |
 
-The symmetric types are not a part until `--symmetry` is implemented.
 What a display shows of an edge, its label and its clauses, is not a
 part: the animation reads it of the diagram.
 
@@ -250,11 +256,11 @@ required field, and chooses the mode of each post by it alone, never by
 the shape of a clause. In next-state-function mode an edge's post is
 
 ```
-{"apply": {"post": ATOM, "out": [[INDEX, KEY], ...], "unchanged": [...], "copies": [...], "reads": [...]}}
+{"kind": "apply", "post": ATOM, "out": [{"var": TERM, "key": KEY}, ...], "unchanged": [...], "copies": [...], "reads": [...]}
 ```
 
 (docs/NEXT_STATE_FUNCTIONS.md): the function's atom, the variable of the
-target each out key gives by its index, and the hints. An omitted post is
+target each out key gives, and the hints. An omitted post is
 the identity on the target's variables (`core.Diagram.Identity`), which
 `emit` writes as code and for which no stub is generated. Composed
 terms around `@apply` (`@join`, `@hide`, `@promote`, `@create`,
@@ -309,7 +315,7 @@ per driver:
 csdfmodel/          the model: New
 csdfmodel/checks    the checks data as code
 csdfmodel/defs      the DEFS
-csdfmodel/types     the values of each type
+csdfmodel/types     the values of each type, importing nothing of the definitions
 cmd/bmc             the bounded model checker
 cmd/anim            the animation over the standard streams
 cmd/wasm            the animation in a Web Worker
@@ -355,7 +361,8 @@ glue is started):
    none, as a glue of natural language, and exits 0, serving nothing and
    loading no file;
 2. looks for a file of that name in the current directory, by its name
-   alone, neither reading nor parsing it;
+   alone, neither reading nor parsing it; a name there that is not a
+   regular file, or that cannot be looked at, stops csdfiremit with exit 2;
 3. starts the glue once, with the file's path as its DEFS argument when
    there is one, and sends it `emit` or `build`.
 
@@ -399,8 +406,8 @@ evaluated just in time takes an oracle, the function its guards and posts
 are asked through:
 
 ```go
-func New() model.Model                  // csdfmodel, ahead of time
-func New(ask oracle.Oracle) model.Model // csdfmodel, just in time
+func New() (model.Model, error)                  // csdfmodel, ahead of time
+func New(ask oracle.Oracle) (model.Model, error) // csdfmodel, just in time
 
 package oracle // csdf/bmc/oracle, importing nothing of this repository
 type Oracle func(ctx context.Context, prompt string, schema json.RawMessage) (json.RawMessage, error)
@@ -1031,7 +1038,61 @@ Implementation order
    part, the drivers as `bmc.Run` with options parsed by cliflag.
 3. `Sources` a parameter of `LabelledTransitions`, with `ChooserOf`,
    `Own` and `Schema.Chosen`; `Values` and `Identity` emitted, `spec.UseTypes`
-   removed.
+   removed. Done: the definitions and the atoms call `TypeValues` /
+   `type_values`, a name the generator puts in their scope, backed by the
+   generated package of types (docs/GO_GLUE.md, TypeValues); the Python
+   glue reads the types of its session. The adapter (`explore.Adapted`)
+   reads no source and says nothing in `Schema.Chosen`; its schema gives
+   the ghosts alone. No emitted model reads it from step 1.5 of #515 on,
+   and it is removed by step 1.6, so it is not taught the sources.
+
+   The types of a checks module written in Go are built at run time, so
+   the compiler builds and runs a program of the module that writes
+   them (`checks.WriteTypeLists`). Considered instead: a Go checks
+   module declares `TYPES` in a sub-package importing nothing of the
+   definitions, which the generated package of types imports; no
+   program and no extra build, at the cost of a layout every Go checks
+   module must follow. The program was chosen as it takes every checks
+   module of today as written, and the Go checks module is replaced by
+   the checks data, whose types are compiled where they are read, so a
+   constraint on its layout would be one on a form that goes.
+   Step 1.4 of #515 writes the checks data as code: the checks module's
+   `Module` of the emitted module (and of every build of the compiler)
+   is a `checks.Module` literal of Go calls building its domains and
+   values and calling the definitions directly, and `TypeValues` returns
+   tuples built by Go calls; no JSON of the checks data or of a value is
+   decoded at run time, and neither package holds a variable
+   (docs/GO_GLUE.md, Checks data as code).
+   Step 1.5 of #515 writes the transitions as code, in the layout
+   `csdfmodel/` above (`csdfmodel/checks` the checks data as code, the
+   identity in `csdfmodel/identity.go`), the main still the module's
+   root until the mains per driver: each edge's guard and post, and the
+   start post, a Go function of the values of a step (`emitted.Step`),
+   the received fields of the inputter and the variables a post leaves
+   open of the chooser (`Schema.Chosen`); the runtime csdf/bmc/emitted
+   assembles the parts of `Model` of them and of the checks module, and
+   gives the schema the control states, the variables and the channels
+   with their types. A diagram of a shape not yet written is refused by
+   `compile.ShapeError` (docs/GLUE_COMMANDS.md, Emitted models):
+   promotion, the independence of instances `csdfirpor` annotates (an
+   emitted model's `Independent` is none), `∃`, `any_value`, the
+   builtins of maps and the terms of maps, records and functions of the
+   environment; an emitted model counts nothing of what its edges take,
+   so the driver's `--stats` refuses it (`bmc.ErrNotCounting`);
+   `@inputs` and `@apply` are written of the IR of #531, whose
+   `post_mode` they read.
+   A post's atom gives the values after the step it names, joined on
+   those another conjunct gave before it, a tuple kept only where they
+   agree, as the walk joins its options; a tuple of other than one value
+   for each is refused by the `spec.ValueError` of `inprocess.Allowed`,
+   which the atom's compiled post calls. Which conjuncts give values is
+   decided twice until step 1.6 of #515 removes the walk, by the writer
+   of the transitions (`compile.writeTransitions`) and by the walk
+   (`explore.determines`), a transitional duplicate the conformance case
+   `overlap` pins. A received
+   field a guard fixes, as `@eq($v, 5)`, is drawn of the inputter over its
+   sample and the guard then filters it, where the walk's planner solved
+   it: the same transitions, at the cost of the sample's size.
 4. The dump in MessagePack, its size and time measured to confirm it, csdf/bmc/dump, the
    folder's `Save` and `Restore`, `Annex`, `--checkpoint`,
    `--checkpoint-every`, `--resume` and the stop on a signal, against the

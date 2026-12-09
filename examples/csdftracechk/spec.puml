@@ -17,4 +17,5 @@ note as channels
   channel serveCoffee
   channel serveTea
 end note
+' CSDF-POST-MODE predicate
 @enduml

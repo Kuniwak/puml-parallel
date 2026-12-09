@@ -1,14 +1,15 @@
 package csdftranstablecmd
 
 import (
+	"bytes"
 	"fmt"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
-	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"strings"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/transtable"
+	"github.com/Kuniwak/puml-parallel/v14/tools/toolglue"
 	"github.com/Kuniwak/puml-parallel/v14/version"
 )
 
@@ -23,9 +24,9 @@ func NewMainFunc() cli.MainFunc[*Options] {
 		}
 
 		var diagram *core.Diagram
-		err := tools.WithLift(opts.Glue, inout, func(lift coreio.Lift) error {
+		err := toolglue.WithLift(opts.Glue, inout, func(lift coreio.Lift) error {
 			var err error
-			diagram, err = coreio.ReadBytes(opts.Bytes, lift)
+			diagram, err = coreio.ReadBytes(opts.Input.Name, bytes.NewReader(opts.Input.Bytes), lift)
 			return err
 		})
 		if err != nil {

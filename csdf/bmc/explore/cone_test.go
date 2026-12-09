@@ -1,6 +1,7 @@
 package explore
 
 import (
+	"bytes"
 	"errors"
 	"os"
 	"path/filepath"
@@ -17,7 +18,7 @@ func loadTestdata(t *testing.T, name string) *Model {
 	if err != nil {
 		t.Fatal(err)
 	}
-	m, err := Load(data)
+	m, err := Load(bytes.NewReader(data))
 	if err != nil {
 		t.Fatal(err)
 	}

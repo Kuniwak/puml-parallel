@@ -1,5 +1,5 @@
 """Writes LeanGlue/Unicode.lean, the character classes of Python's str
-methods the Lean glue reads text by as csdfbmc.prover_markers does
+methods the Lean glue reads text by as csdf/bmc/provermarkers does
 (isspace, isalpha, isalnum, isdigit, isprintable, and the decimal digits
 int reads), from the unicodedata of the python3 running it.
 

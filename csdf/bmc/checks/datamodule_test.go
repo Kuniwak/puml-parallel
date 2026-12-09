@@ -1,6 +1,7 @@
 package checks
 
 import (
+	"bytes"
 	"reflect"
 	"strings"
 	"testing"
@@ -20,10 +21,11 @@ func someFunctions() Functions {
 
 func someData(t *testing.T) *Data {
 	t.Helper()
-	d, err := ReadData([]byte(`{"csdf-checks": 1, "types": {"ID": {"values": ["a"]}}, "symmetric": ["ID"],
+	d, err := ReadData(strings.NewReader(`{"csdf-checks": 1, "types": {"ID": {"values": ["a"]}}, "symmetric": ["ID"],
 	  "ghosts": [{"name": "total", "initial": 0, "updates": {"add": "added"}}],
 	  "invariants": [{"name": "small", "holds": "is_small"}],
 	  "environment": {"$_0 is open": true, "$_0 is fine": null, "$_0 fits": {"decide": "fits"}, "f($_0)": {"apply": "f"}}}`))
+
 	if err != nil {
 		t.Fatalf("ReadData: %v", err)
 	}
@@ -102,7 +104,7 @@ func TestModuleOfGivesTheModuleOfTheDataRead(t *testing.T) {
 	fs := someFunctions()
 
 	// Execute
-	m, err := ModuleOf(raw, fs)
+	m, err := ModuleOf(bytes.NewReader(raw), fs)
 
 	// Assert
 	if err != nil {
@@ -130,7 +132,7 @@ func TestModuleOfRefusesWhatReadDataOrModuleRefuses(t *testing.T) {
 			fs := someFunctions()
 
 			// Execute
-			_, err := ModuleOf([]byte(c.data), fs)
+			_, err := ModuleOf(strings.NewReader(c.data), fs)
 
 			// Assert
 			if err == nil || !strings.Contains(err.Error(), c.want) {

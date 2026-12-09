@@ -32,7 +32,7 @@ func TestTheWitnessesCoverTheEdgesAndEndsAsCsdfircoverJudgesThem(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	ir, err := core.UnmarshalDiagram(c.diagram)
+	ir, err := core.ReadDiagram(bytes.NewReader(c.diagram))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -54,7 +54,7 @@ func TestTheWitnessesCoverTheEdgesAndEndsAsCsdfircoverJudgesThem(t *testing.T) {
 	// The witness of the end ends in ✓, so it covers the end and the tau
 	// step into its state; only the jump, which the sample leaves disabled,
 	// is uncovered.
-	want := []string{"counting --> stopped : jump?v (L15)"}
+	want := []string{"counting --> stopped : jump?v (csdf/bmc/conformance/testdata/sampled/diagram.puml:L15)"}
 	if diff := cmp.Diff(want, uncovered); diff != "" {
 		t.Errorf("items no witness covers (-want +got):\n%s", diff)
 	}

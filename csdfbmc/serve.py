@@ -14,8 +14,8 @@ import sys
 
 from csdfbmc.checks import load_checks
 from csdfbmc.checks_requests import checks_handle
-from csdfbmc.values import given_types
-from csdfbmc.protocol import combined, module_handle, serve
+from csdfbmc.checks_data import give_module_types
+from csdfbmc.protocol import NO_CLOSE, Client, combined, module_handle, serve
 
 USAGE = "usage: python -m csdfbmc.serve [--checks CHECKS] MODULE [ARGS...] | --checks CHECKS"
 
@@ -26,9 +26,13 @@ def main(argv: list[str], stdin, stdout) -> None:
             raise SystemExit(USAGE)
         loaded = load_checks(argv[1])
         checks = checks_handle(loaded)
-        handle = checks if len(argv) == 2 else combined(module_handle(argv[2], argv[3:]), checks)
-        with given_types(loaded.types):
-            serve(handle, stdin, stdout)
+        if len(argv) == 2:
+            handle = checks
+        else:
+            glue = module_handle(argv[2], argv[3:])
+            give_module_types(Client(glue, NO_CLOSE), loaded.types)
+            handle = combined(glue, checks)
+        serve(handle, stdin, stdout)
         return
     elif argv:
         handle = module_handle(argv[0], argv[1:])

@@ -49,7 +49,7 @@ func TestMainPrintsTheProgram(t *testing.T) {
 			spy := cli.SpyProcInout()
 
 			// Execute
-			exitStatus := cmdFunc(c.args, spy.New())
+			exitStatus := cmdFunc(c.args, spy.New(t.Context()))
 
 			// Assert
 			if exitStatus != 0 {
@@ -79,7 +79,7 @@ func TestMainRefuses(t *testing.T) {
 		},
 		"a clause it translates no program of, saying its line": {
 			args: []string{"-lang", "go", "testdata/member.puml"},
-			want: "line 6: the conjunct @in(id, members') is not translated yet",
+			want: "testdata/member.puml:L6: the conjunct @in(id, members') is not translated yet",
 		},
 	}
 	for name, c := range cases {
@@ -89,7 +89,7 @@ func TestMainRefuses(t *testing.T) {
 			spy := cli.SpyProcInout()
 
 			// Execute
-			exitStatus := cmdFunc(c.args, spy.New())
+			exitStatus := cmdFunc(c.args, spy.New(t.Context()))
 
 			// Assert
 			if exitStatus == 0 {

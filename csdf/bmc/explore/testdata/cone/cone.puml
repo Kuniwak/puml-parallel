@@ -18,4 +18,5 @@ counting --> stopped : stop ; csdfbuiltin.Eq($n, csdfbuiltin.Int(1)) ; csdfbuilt
 note as channels
   channel set : Count
 end note
+' CSDF-POST-MODE predicate
 @enduml

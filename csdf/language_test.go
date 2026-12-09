@@ -1,9 +1,11 @@
 package csdf
 
 import (
+	"bytes"
 	"strings"
 	"testing"
 
+	"github.com/Kuniwak/puml-parallel/v14/csdf/cst"
 	"github.com/google/go-cmp/cmp"
 )
 
@@ -60,17 +62,17 @@ func TestParseRefusesLanguageLines(t *testing.T) {
 
 func TestALanguageLineCrossesTheSyntaxTreeJSON(t *testing.T) {
 	// Setup
-	tree, err := Parse("", withInputs("' CSDF-LANGUAGE python 1\n"))
+	tree, err := Parse("", strings.NewReader(withInputs("' CSDF-LANGUAGE python 1\n")))
 	if err != nil {
 		t.Fatal(err)
 	}
 
 	// Execute
-	data, err := MarshalSyntaxTree(tree)
+	data, err := cst.MarshalSyntaxTree(tree)
 	if err != nil {
 		t.Fatal(err)
 	}
-	back, err := UnmarshalSyntaxTree(data)
+	back, err := cst.ReadSyntaxTree(bytes.NewReader(data))
 
 	// Assert
 	if err != nil {

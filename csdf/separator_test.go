@@ -1,9 +1,11 @@
 package csdf_test
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/cst"
 )
 
 func TestEdgeSyntaxSaysWhichSeparatorsItWrites(t *testing.T) {
@@ -26,15 +28,15 @@ func TestEdgeSyntaxSaysWhichSeparatorsItWrites(t *testing.T) {
 			source := "@startuml\nstate \"A\" as a\n[*] --> a\na --> a : " + tt.label + "\n@enduml\n"
 
 			// Execute
-			tree, err := csdf.Parse("", source)
+			tree, err := csdf.Parse("", strings.NewReader(source))
 
 			// Assert
 			if err != nil {
 				t.Fatal(err)
 			}
-			var edge *csdf.EdgeSyntax
+			var edge *cst.EdgeSyntax
 			for _, e := range tree.Body {
-				if x, ok := e.(*csdf.EdgeSyntax); ok {
+				if x, ok := e.(*cst.EdgeSyntax); ok {
 					edge = x
 				}
 			}
@@ -60,15 +62,15 @@ func TestStartEdgeSyntaxSaysWhetherItWritesItsSeparator(t *testing.T) {
 			source := "@startuml\nstate \"A\" as a\n[*] --> a" + tt.label + "\n@enduml\n"
 
 			// Execute
-			tree, err := csdf.Parse("", source)
+			tree, err := csdf.Parse("", strings.NewReader(source))
 
 			// Assert
 			if err != nil {
 				t.Fatal(err)
 			}
-			var start *csdf.StartEdgeSyntax
+			var start *cst.StartEdgeSyntax
 			for _, e := range tree.Body {
-				if x, ok := e.(*csdf.StartEdgeSyntax); ok {
+				if x, ok := e.(*cst.StartEdgeSyntax); ok {
 					start = x
 				}
 			}

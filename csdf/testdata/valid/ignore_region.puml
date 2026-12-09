@@ -7,4 +7,5 @@ state "Initial" as s0
 state "Done" as s1
 [*] --> s0
 s0 --> s1 : finish
+' CSDF-POST-MODE predicate
 @enduml

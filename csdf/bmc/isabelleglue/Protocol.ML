@@ -1,6 +1,6 @@
 (* The requests of the evaluator protocol the Isabelle proof glue answers,
-   as csdfbmc.prover_glue isabelle answers them through csdfbmc.protocol
-   (request_handler, serve). *)
+   as csdfglue-isabelle-noprover answers them (csdf/bmc/proverglue,
+   csdf/internal/pyprotocol). *)
 
 signature CSDF_PROTOCOL =
 sig
@@ -54,6 +54,27 @@ fun field r name =
   (case get r name of
     SOME v => v
   | NONE => raise Malformed ("a request " ^ repr (the_default Null (get r "op")) ^ " carries " ^ repr (Str name)));
+
+(* The top-level conjuncts of a FORM, those of a nested and in their place;
+   a FORM that is no and is its one conjunct (pyprotocol.ConjunctsOf). *)
+fun conjuncts_of form =
+  (case get form "and" of
+    SOME (List fs) => maps conjuncts_of fs
+  | _ => [form]);
+
+(* A conjunct render refuses: its message, said after "ValueError: ", as
+   render says it. *)
+exception Unrendered of string;
+
+(* The answer to lift of a FORM lifted, Null for an atom kept opaque: with
+   its conjuncts, each an ATOM as the glue writes it, an inner atom as it is
+   and any other by render (pyprotocol.LiftAnswer). *)
+fun lift_answer Null _ = Dict [("lifted", Null)]
+  | lift_answer lifted render =
+      Dict [("lifted", lifted), ("conjuncts", List (map (fn f =>
+        (case get f "atom" of
+          SOME atom => atom
+        | NONE => render f handle Csdf_Markers.Refused msg => raise Unrendered msg)) (conjuncts_of lifted)))];
 
 (* The context atoms are read in: Main's, built at the first atom read. *)
 val context =
@@ -111,8 +132,12 @@ fun handle_request (s: session) r =
           Str "define" => define r
         | Str "defs" => Dict [("files", Dict (map (fn (name, text) => (name, Str text)) (#files s)))]
         | Str "lift" =>
-            (Dict [("lifted", Csdf_Markers.lift (context ()) (#constructs s) (field r "atom"))]
-              handle Csdf_Markers.Refused msg => error msg)
+            let val atom = field r "atom" in
+              (lift_answer (Csdf_Markers.lift (context ()) (#constructs s) atom)
+                (fn f => Csdf_Markers.render (#constructs s) f (field atom "primed"))
+                handle Csdf_Markers.Refused msg => error msg
+                  | Unrendered msg => error ("ValueError: " ^ msg))
+            end
         | Str "render" =>
             (Dict [("atom", Csdf_Markers.render (#constructs s) (field r "form") (field r "primed"))]
               handle Csdf_Markers.Refused msg => error ("ValueError: " ^ msg))

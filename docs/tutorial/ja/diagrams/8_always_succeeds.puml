@@ -8,4 +8,5 @@ state "成功" as succeeded
 idle --> waiting : 送信
 waiting --> succeeded : tau
 succeeded --> idle : 通信成功
+' CSDF-POST-MODE predicate
 @enduml

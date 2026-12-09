@@ -2,4 +2,5 @@
 state "s0" as s0
 ' CSDF-LINT-DISABLE no-such-rule a reason
 [*] --> s0
+' CSDF-POST-MODE predicate
 @enduml

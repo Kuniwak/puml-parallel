@@ -5,7 +5,7 @@
 // glue can evaluate it, its spelling in each glue, and its template phrase
 // in each natural language (csdfbmc.nl_glue). The Python glue
 // (csdfbmc.python_markers) reads constructs.json beside its package; the
-// Go glue (csdf/bmc/gomarkers) reads JSON.
+// Go glue (csdf/gomarkers) reads JSON.
 package constructs
 
 import (
@@ -31,6 +31,19 @@ type Row struct {
 	Evaluable bool              `json:"evaluable"`
 	Spellings map[string]string `json:"spellings"`
 	Templates map[string]string `json:"templates"`
+}
+
+// HasRest says whether r takes, after its shapes, a rest of arguments of
+// one shape.
+func (r Row) HasRest() bool { return r.Rest != "" }
+
+// Takes says whether r takes n arguments: its shapes, then, where it has a
+// rest, at least Least more.
+func (r Row) Takes(n int) bool {
+	if !r.HasRest() {
+		return n == len(r.Shapes)
+	}
+	return n >= len(r.Shapes)+r.Least
 }
 
 // Rows are the constructs of the table, in its order.

@@ -6,6 +6,7 @@ import (
 	"strings"
 	"unicode"
 
+	"github.com/Kuniwak/puml-parallel/v14/csdf/forms"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/internal/pyvalue"
 	"github.com/Kuniwak/puml-parallel/v14/csdfbmc/constructs"
 )
@@ -93,12 +94,10 @@ type construct struct {
 	tokens []token
 }
 
-func (c construct) hasRest() bool { return c.Rest != "" }
-
 // shapesOf is the shapes of n arguments of c, ok false when c takes no n
 // arguments.
 func (c construct) shapesOf(n int) ([]string, bool) {
-	if !c.hasRest() && n == len(c.Shapes) || c.hasRest() && n >= len(c.Shapes)+c.Least {
+	if c.Takes(n) {
 		out := append([]string{}, c.Shapes...)
 		for len(out) < n {
 			out = append(out, c.Rest)
@@ -184,13 +183,13 @@ func (s *spelling) bracketAt(rs []rune, i int, prefix string) string {
 
 // text is the text spelling form, each hole as the glue parses it.
 func (s *spelling) text(form any) (string, error) {
-	key, err := onlyKey(form)
+	key, _, err := pyvalue.OnlyKey(form)
 	if err != nil {
 		return "", err
 	}
 	switch key {
-	case "atom":
-		a, _ := pyvalue.Item(form, "atom")
+	case forms.Atom:
+		a, _ := pyvalue.Item(form, string(forms.Atom))
 		t, err := joined(a)
 		if err != nil {
 			return "", err
@@ -199,7 +198,7 @@ func (s *spelling) text(form any) (string, error) {
 			return s.atom(t)
 		}
 		return t, nil
-	case "and":
+	case forms.And:
 		t, err := s.conjuncts(form)
 		return holeSpaces(t), err
 	}
@@ -208,18 +207,18 @@ func (s *spelling) text(form any) (string, error) {
 }
 
 func (s *spelling) conjuncts(form any) (string, error) {
-	and, _ := pyvalue.Item(form, "and")
-	fs, err := asList(and)
+	and, _ := pyvalue.Item(form, string(forms.And))
+	fs, err := pyvalue.ArgList(and)
 	if err != nil {
 		return "", err
 	}
 	if s.nests {
 		for _, f := range fs {
-			k, err := onlyKey(f)
+			k, _, err := pyvalue.OnlyKey(f)
 			if err != nil {
 				return "", err
 			}
-			if k == "and" {
+			if k == forms.And {
 				return "", pyvalue.ValueError("the %s glue writes a conjunction of markers and atoms, not one holding a conjunction as a conjunct: %s", s.language, pyvalue.Repr(form))
 			}
 		}
@@ -234,16 +233,16 @@ func (s *spelling) conjuncts(form any) (string, error) {
 }
 
 func (s *spelling) item(form any) (string, error) {
-	name, err := onlyKey(form)
+	name, _, err := pyvalue.OnlyKey(form)
 	if err != nil {
 		return "", err
 	}
 	switch name {
-	case "and":
+	case forms.And:
 		t, err := s.conjuncts(form)
 		return s.p.Group[0] + t + s.p.Group[1], err
-	case "atom":
-		a, _ := pyvalue.Item(form, "atom")
+	case forms.Atom:
+		a, _ := pyvalue.Item(form, string(forms.Atom))
 		t, err := joined(a)
 		if err != nil {
 			return "", err
@@ -301,8 +300,8 @@ func (s *spelling) enclosed(pair [2]string, text string) (string, error) {
 }
 
 func (s *spelling) marker(form any) (string, error) {
-	name, _ := onlyKey(form)
-	c, ok := s.construct(name)
+	name, _, _ := pyvalue.OnlyKey(form)
+	c, ok := s.construct(string(name))
 	if ok && c.Term {
 		return "", pyvalue.ValueError("the construct %s is a TERM, which does not stand as a conjunct", name)
 	}
@@ -313,9 +312,9 @@ func (s *spelling) marker(form any) (string, error) {
 				names = append(names, c.Name)
 			}
 		}
-		return "", pyvalue.ValueError("no construct %s; the constructs are %s", pyvalue.StrRepr(name), strings.Join(names, ", "))
+		return "", pyvalue.ValueError("no construct %s; the constructs are %s", pyvalue.StrRepr(string(name)), strings.Join(names, ", "))
 	}
-	arguments, _ := pyvalue.Item(form, name)
+	arguments, _ := pyvalue.Item(form, string(name))
 	t, err := s.phrase(c, arguments, form)
 	return s.p.Marker[0] + t + s.p.Marker[1], err
 }
@@ -324,7 +323,7 @@ func (s *spelling) marker(form any) (string, error) {
 func (s *spelling) phrase(c construct, arguments, form any) (string, error) {
 	var args []any
 	if c.Fields == nil {
-		l, err := asList(arguments)
+		l, err := pyvalue.ArgList(arguments)
 		if err != nil {
 			return "", err
 		}
@@ -380,23 +379,23 @@ func scalar(v any) bool {
 func (s *spelling) arg(c construct, shape string, arg any) (string, error) {
 	switch shape {
 	case argTerm:
-		kind, err := onlyKey(arg)
+		kind, _, err := pyvalue.OnlyKey(arg)
 		if err != nil {
 			return "", err
 		}
-		v, _ := pyvalue.Item(arg, kind)
+		v, _ := pyvalue.Item(arg, string(kind))
 		switch kind {
-		case "arg":
+		case forms.Arg:
 			return hole(v)
-		case "value":
+		case forms.Value:
 			if !scalar(v) {
 				return "", pyvalue.ValueError("the %s glue writes a literal of the construct %s as a number, a string, a truth value or null, not %s: marker version %s spells no tuple, set or map", s.language, c.Name, pyvalue.Repr(v), s.version)
 			}
 			return pyvalue.Dumps(v), nil
-		case "index", "field":
-			ic, _ := s.construct(kind)
+		case forms.Index, forms.Field:
+			ic, _ := s.construct(string(kind))
 			return s.phrase(ic, v, arg)
-		case "term":
+		case forms.Term:
 			t, err := joined(v)
 			if err != nil {
 				return "", err
@@ -418,7 +417,7 @@ func (s *spelling) arg(c construct, shape string, arg any) (string, error) {
 	case argHoles:
 		return s.holes(arg)
 	case argPairs:
-		pairs, err := asList(arg)
+		pairs, err := pyvalue.ArgList(arg)
 		if err != nil {
 			return "", err
 		}
@@ -433,7 +432,7 @@ func (s *spelling) arg(c construct, shape string, arg any) (string, error) {
 		if s.p.Binding == "" {
 			return "", pyvalue.ValueError("marker version %s of the %s glue spells no binding", s.version, s.language)
 		}
-		bindings, err := asList(arg)
+		bindings, err := pyvalue.ArgList(arg)
 		if err != nil {
 			return "", err
 		}
@@ -474,7 +473,7 @@ func (s *spelling) arg(c construct, shape string, arg any) (string, error) {
 }
 
 func (s *spelling) holes(arg any) (string, error) {
-	hs, err := asList(arg)
+	hs, err := pyvalue.ArgList(arg)
 	if err != nil {
 		return "", err
 	}
@@ -551,11 +550,11 @@ func joined(atom any) (string, error) {
 		if err != nil {
 			return "", err
 		}
-		t, ok := pieces[k+1].(string)
-		if !ok {
-			return "", pyvalue.TypeError(`can only concatenate str (not "%s") to str`, pyvalue.TypeName(pieces[k+1]))
+		t, err := pyvalue.Add(x, pieces[k+1], "+")
+		if err != nil {
+			return "", err
 		}
-		b.WriteString(x + t)
+		b.WriteString(t.(string))
 	}
 	return b.String(), nil
 }
@@ -590,20 +589,4 @@ func split(source string) (pyvalue.List, pyvalue.List) {
 		at = m[1]
 	}
 	return append(text, source[at:]), holes
-}
-
-func onlyKey(form any) (string, error) {
-	o, ok := form.(*pyvalue.Object)
-	if !ok || len(o.Keys) != 1 {
-		return "", pyvalue.ValueError("a form or a term is an object of one key, not %s", pyvalue.Repr(form))
-	}
-	return o.Keys[0], nil
-}
-
-func asList(args any) (pyvalue.List, error) {
-	l, ok := args.(pyvalue.List)
-	if !ok {
-		return nil, pyvalue.ValueError("the arguments of a construct are a list, not %s", pyvalue.Repr(args))
-	}
-	return l, nil
 }

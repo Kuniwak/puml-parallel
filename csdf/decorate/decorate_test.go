@@ -1,6 +1,7 @@
 package decorate
 
 import (
+	"io"
 	"strings"
 	"testing"
 
@@ -8,6 +9,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/cst"
 	"github.com/google/go-cmp/cmp"
 )
 
@@ -26,29 +28,30 @@ paying_done --> [*]
 note as channels
   channel insert : Nat
 end note
+' CSDF-POST-MODE predicate
 @enduml
 `
 
 // parser parses a source into its syntax tree, as csdf.Parse and
 // csdf.ParseStep2 do.
-type parser func(name, source string) (*csdf.SyntaxTree, error)
+type parser func(name string, source io.Reader) (*cst.SyntaxTree, error)
 
 // read is the syntax tree of source, in the grammar of step 2, and the
 // diagram it is read as, unlifted.
-func read(t *testing.T, source string) (*csdf.SyntaxTree, *core.Diagram) {
+func read(t *testing.T, source string) (*cst.SyntaxTree, *core.Diagram) {
 	t.Helper()
 	return readBy(t, csdf.ParseStep2, source)
 }
 
 // readBy is the syntax tree parse makes of source and the diagram it is
 // read as, unlifted.
-func readBy(t *testing.T, parse parser, source string) (*csdf.SyntaxTree, *core.Diagram) {
+func readBy(t *testing.T, parse parser, source string) (*cst.SyntaxTree, *core.Diagram) {
 	t.Helper()
-	tree, err := parse("", source)
+	tree, err := parse("", strings.NewReader(source))
 	if err != nil {
 		t.Fatalf("Setup: parsing error = %v", err)
 	}
-	d, err := coreio.Lower(tree, coreio.NoLift)
+	d, err := coreio.Lower("test.puml", tree, coreio.NoLift)
 	if err != nil {
 		t.Fatalf("Setup: coreio.Lower error = %v", err)
 	}
@@ -57,9 +60,9 @@ func readBy(t *testing.T, parse parser, source string) (*csdf.SyntaxTree, *core.
 
 // decorated is the lines of source, of the tree and the diagram d, decorated
 // in words.
-func decorated(t *testing.T, source string, tree *csdf.SyntaxTree, d *core.Diagram, words Words) []string {
+func decorated(t *testing.T, source string, tree *cst.SyntaxTree, d *core.Diagram, words Words) []string {
 	t.Helper()
-	out, err := Decorate(source, tree, d, words, core.AsWritten)
+	out, err := Decorate("test.puml", source, tree, d, words, core.AsWritten)
 	if err != nil {
 		t.Fatalf("Decorate() error = %v", err)
 	}
@@ -124,7 +127,7 @@ func TestDecorateShouldLabelEachEdgeByItsSectionsWithNoBlankLineBetween(t *testi
 // variable's or a field's, as k' in a string of the atom's language.
 func TestDecorateShouldSpellTheClausesOfAnEdgeColouringTheNamesOfTheHolesAlone(t *testing.T) {
 	const head = "@startuml\nstate \"idle\" as idle\nidle : cash ; Nat\nidle : m ; Nat\n[*] --> idle : $cash' is zero ∧ $m' is zero\n"
-	const tail = "\nnote as channels\n  channel put : Nat\nend note\n@enduml\n"
+	const tail = "\nnote as channels\n  channel put : Nat\nend note\n' CSDF-POST-MODE predicate\n@enduml\n"
 	// holed is a diagram of the one edge edge.
 	holed := func(edge string) string { return head + edge + tail }
 	tests := map[string]struct {
@@ -156,7 +159,7 @@ func TestDecorateShouldSpellTheClausesOfAnEdgeColouringTheNamesOfTheHolesAlone(t
 		// spells.
 		"the inputs of an edge": {
 			parse:  csdf.Parse,
-			source: "@startuml\nstate \"idle\" as idle\nidle : n ; N\n[*] --> idle : $n' == 0\n' CSDF-INPUTS start = Jobs; 1\nidle --> idle : start?job ; $job == $n + 1 ; $n' == $job\nnote as channels\n  channel start : Job\nend note\n@enduml\n",
+			source: "@startuml\nstate \"idle\" as idle\nidle : n ; N\n[*] --> idle : $n' == 0\n' CSDF-INPUTS start = Jobs; 1\nidle --> idle : start?job ; $job == $n + 1 ; $n' == $job\nnote as channels\n  channel start : Job\nend note\n' CSDF-POST-MODE predicate\n@enduml\n",
 			want:   `\l    <color:#0b57d0>job</color><size:9><color:#555>event</color></size> is among the values of Jobs(<color:#0b57d0>n</color><size:9><color:#555>before</color></size>)\l`,
 		},
 	}
@@ -213,6 +216,7 @@ state "idle" as idle
 idle : cash ; Nat
 [*] --> idle : @eq(cash', 0)
 idle --> idle : refund ; @ne(cash, 0) ; @eq(cash', 0)
+' CSDF-POST-MODE predicate
 @enduml
 `
 
@@ -243,7 +247,7 @@ func TestDecorateShouldSpellTheBuiltinsOrRefuseThoseWithoutAPhrase(t *testing.T)
 			tree, d := read(t, builtins)
 
 			// Execute
-			out, err := Decorate(builtins, tree, d, tt.words, core.AsWritten)
+			out, err := Decorate("test.puml", builtins, tree, d, tt.words, core.AsWritten)
 
 			// Assert
 			if tt.wantErr != "" {
@@ -271,6 +275,7 @@ a : y ; Nat
 a : z ; Nat
 [*] --> a : $x' is zero
 a --> a : t ; ; $x' is $x ∧ @in(z', y) ∧ @eq(y', y)
+' CSDF-POST-MODE predicate
 @enduml
 `
 	tree, lifted := read(t, source)
@@ -284,7 +289,7 @@ a --> a : t ; ; $x' is $x ∧ @in(z', y) ∧ @eq(y', y)
 	}
 
 	// Execute
-	out, err := Decorate(source, tree, lifted, English, spell)
+	out, err := Decorate("test.puml", source, tree, lifted, English, spell)
 
 	// Assert
 	if err != nil {
@@ -344,7 +349,7 @@ func TestDecorateShouldColourEachDeclarationAndRelabelEachEdgeWhereTheParserRead
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			source := "@startuml\nstate \"idle\" as idle\nidle : n ; Nat\n" + tt.body + "\n[*] --> idle : $n' is zero\n@enduml\n"
+			source := "@startuml\nstate \"idle\" as idle\nidle : n ; Nat\n" + tt.body + "\n[*] --> idle : $n' is zero\n' CSDF-POST-MODE predicate\n@enduml\n"
 			tree, d := read(t, source)
 
 			// Execute
@@ -362,7 +367,7 @@ func TestDecorateShouldColourEachDeclarationAndRelabelEachEdgeWhereTheParserRead
 
 func TestDecorateShouldKeepTheEndOfALineWrittenWithCRLF(t *testing.T) {
 	// Setup
-	source := "@startuml\r\nstate \"idle\" as idle\r\nidle : n ; Nat\r\n[*] --> idle : $n' is zero\r\n@enduml\r\n"
+	source := "@startuml\r\nstate \"idle\" as idle\r\nidle : n ; Nat\r\n[*] --> idle : $n' is zero\r\n' CSDF-POST-MODE predicate\r\n@enduml\r\n"
 	tree, d := read(t, source)
 
 	// Execute
@@ -378,35 +383,37 @@ func TestDecorateShouldKeepTheEndOfALineWrittenWithCRLF(t *testing.T) {
 
 func TestDecorateShouldRefuseATreeAndADiagramThatDisagree(t *testing.T) {
 	tests := map[string]struct {
-		mutate  func(*csdf.SyntaxTree, *core.Diagram)
+		mutate  func(*cst.SyntaxTree, *core.Diagram)
 		wantErr string
 	}{
 		"an edge on a line the tree writes none on": {
-			mutate:  func(_ *csdf.SyntaxTree, d *core.Diagram) { d.Edges[0].Line = 2 },
+			mutate: func(_ *cst.SyntaxTree, d *core.Diagram) {
+				d.Edges[0].Drawn = []core.Position{{File: "test.puml", Line: 2}}
+			},
 			wantErr: "line 2 writes no edge",
 		},
 		"an edge on the line of a declaration": {
-			mutate: func(tree *csdf.SyntaxTree, d *core.Diagram) {
-				d.Edges[0].Line = csdf.ElementsOf[*csdf.StateVarSyntax](tree.Body)[0].Position().Line
+			mutate: func(tree *cst.SyntaxTree, d *core.Diagram) {
+				d.Edges[0].Drawn = []core.Position{{File: "test.puml", Line: cst.ElementsOf[*cst.StateVarSyntax](tree.Body)[0].Position().Line}}
 			},
 			wantErr: "writes no edge",
 		},
 		"the start edge on the line of an edge": {
-			mutate: func(tree *csdf.SyntaxTree, d *core.Diagram) {
-				d.InitLine = csdf.ElementsOf[*csdf.EdgeSyntax](tree.Body)[0].Position().Line
+			mutate: func(tree *cst.SyntaxTree, d *core.Diagram) {
+				d.InitDrawn = []core.Position{{File: "test.puml", Line: cst.ElementsOf[*cst.EdgeSyntax](tree.Body)[0].Position().Line}}
 			},
 			wantErr: "writes no start edge",
 		},
 		"an edge on the line of the start edge": {
-			mutate: func(tree *csdf.SyntaxTree, d *core.Diagram) {
-				d.Edges[0].Line = csdf.ElementsOf[*csdf.StartEdgeSyntax](tree.Body)[0].Position().Line
+			mutate: func(tree *cst.SyntaxTree, d *core.Diagram) {
+				d.Edges[0].Drawn = []core.Position{{File: "test.puml", Line: cst.ElementsOf[*cst.StartEdgeSyntax](tree.Body)[0].Position().Line}}
 			},
 			wantErr: "writes no edge",
 		},
 		"a declaration of no position": {
-			mutate: func(tree *csdf.SyntaxTree, _ *core.Diagram) {
-				for _, v := range csdf.ElementsOf[*csdf.StateVarSyntax](tree.Body) {
-					v.NamePos = csdf.Pos{}
+			mutate: func(tree *cst.SyntaxTree, _ *core.Diagram) {
+				for _, v := range cst.ElementsOf[*cst.StateVarSyntax](tree.Body) {
+					v.NamePos = cst.Pos{}
 				}
 			},
 			wantErr: "the text has no position",
@@ -419,7 +426,7 @@ func TestDecorateShouldRefuseATreeAndADiagramThatDisagree(t *testing.T) {
 			tt.mutate(tree, d)
 
 			// Execute
-			_, err := Decorate(machine, tree, d, English, core.AsWritten)
+			_, err := Decorate("test.puml", machine, tree, d, English, core.AsWritten)
 
 			// Assert
 			if err == nil || !strings.Contains(err.Error(), tt.wantErr) {
@@ -436,7 +443,7 @@ func TestDecorateShouldLeaveTheSourceOfAnEdgeTheDiagramMakesAsItIs(t *testing.T)
 		// undecorated is the line of machine left as written, 0 for none.
 		undecorated int
 	}{
-		"a start edge made": {mutate: func(d *core.Diagram) { d.InitLine = 0 }, undecorated: startLine},
+		"a start edge made": {mutate: func(d *core.Diagram) { d.InitDrawn = nil }, undecorated: startLine},
 		"an edge made": {mutate: func(d *core.Diagram) {
 			d.Edges = append(d.Edges, core.Edge{Src: "idle", Dst: "idle", Event: core.Event{Channel: "made"}})
 		}},

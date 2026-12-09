@@ -2,6 +2,7 @@ package core
 
 import (
 	"fmt"
+	"io"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/jsonstrict"
@@ -9,10 +10,14 @@ import (
 
 // ReadDiagramDoc is the document raw, the JSON MarshalDiagram writes,
 // refusing a key DiagramDoc has no field for and another version. Unlike
-// UnmarshalDiagram, it does not check that the diagram is well formed, so
+// ReadDiagram, it does not check that the diagram is well formed, so
 // it reads a diagram whose clauses a glue's markers bind names in
 // (docs/NO_BUILTIN_SYNTAX.md, Binders) before they are lifted.
-func ReadDiagramDoc(raw []byte) (DiagramDoc, error) {
+func ReadDiagramDoc(source io.Reader) (DiagramDoc, error) {
+	raw, err := io.ReadAll(source)
+	if err != nil {
+		return DiagramDoc{}, fmt.Errorf("core.ReadDiagramDoc: %w", err)
+	}
 	var doc DiagramDoc
 	if err := jsonstrict.Decode(raw, &doc); err != nil {
 		return DiagramDoc{}, fmt.Errorf("core.ReadDiagramDoc: %w", err)
@@ -77,7 +82,7 @@ func RewriteClauses(doc *DiagramDoc, rewrite func(clause.And, Role) (clause.And,
 	}
 	for i := range doc.Edges {
 		e := &doc.Edges[i]
-		where := fmt.Sprintf("%s --> %s : %s (line %d)", e.Src, e.Dst, e.Label, e.Line)
+		where := fmt.Sprintf("%s --> %s : %s (%s)", e.Src, e.Dst, e.Label, Where(PositionsOf(e.Drawn)))
 		if err := one(&e.Guard, RoleGuard, where); err != nil {
 			return false, err
 		}

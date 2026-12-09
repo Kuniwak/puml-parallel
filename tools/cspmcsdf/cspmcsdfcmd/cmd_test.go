@@ -27,6 +27,7 @@ s0 --> s1 : tau
 s0 --> s2 : tau
 s1 --> s0 : a
 s2 --> s0 : b
+' CSDF-POST-MODE predicate
 ' CSDF-IGNORE-BEGIN
 note as definitions
   P = a -> P |~| b -> P
@@ -41,6 +42,7 @@ end note
 			want: `@startuml Q
 state "Q" as s0
 [*] --> s0
+' CSDF-POST-MODE predicate
 ' CSDF-IGNORE-BEGIN
 note as definitions
   Q = STOP
@@ -58,7 +60,7 @@ end note
 			spy.Stdin = cli.StubStdin(strings.NewReader(tt.stdin))
 
 			// Execute
-			exitStatus := cmdFunc(tt.args, spy.New())
+			exitStatus := cmdFunc(tt.args, spy.New(t.Context()))
 
 			// Assert
 			if exitStatus != 0 {
@@ -100,7 +102,7 @@ func TestNewMainFuncRefuses(t *testing.T) {
 			spy.Stdin = cli.StubStdin(strings.NewReader(tt.stdin))
 
 			// Execute
-			exitStatus := cmdFunc(tt.args, spy.New())
+			exitStatus := cmdFunc(tt.args, spy.New(t.Context()))
 
 			// Assert
 			if exitStatus == 0 {
@@ -119,7 +121,7 @@ func TestNewMainFuncVersion(t *testing.T) {
 	spy := cli.SpyProcInout()
 
 	// Act
-	exitStatus := cmdFunc([]string{"-v"}, spy.New())
+	exitStatus := cmdFunc([]string{"-v"}, spy.New(t.Context()))
 
 	// Assert
 	if exitStatus != 0 {

@@ -10,6 +10,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/logic"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/transtable"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
+	"github.com/Kuniwak/puml-parallel/v14/tools/toolinput"
 	"github.com/google/go-cmp/cmp"
 )
 
@@ -20,7 +21,7 @@ func TestNewParseOptionsFuncOK(t *testing.T) {
 		Expected *Options
 	}
 
-	diagram := "@startuml\nstate \"a\" as a\nstate \"b\" as b\nb : coins ; coins\n[*] --> a\na --> b : insert?coin ; ; $coins' holds only $coin\nb --> a : reset\nnote as channels\n  channel insert : coin\nend note\n@enduml\n"
+	diagram := "@startuml\nstate \"a\" as a\nstate \"b\" as b\nb : coins ; coins\n[*] --> a\na --> b : insert?coin ; ; $coins' holds only $coin\nb --> a : reset\nnote as channels\n  channel insert : coin\nend note\n' CSDF-POST-MODE predicate\n@enduml\n"
 
 	testCases := map[string]testCase{
 		"-h (representative value)": {
@@ -38,7 +39,7 @@ func TestNewParseOptionsFuncOK(t *testing.T) {
 				Notation:   notation(transtable.NotationNatural),
 				Conditions: transtable.ConditionsFull,
 				Output:     transtable.OutputTSV,
-				Bytes:      []byte(diagram),
+				Input:      toolinput.FileInput{Name: filepath.Join("testdata", "a.puml"), Bytes: []byte(diagram)},
 			},
 		},
 		"standard input (equivalent to a file argument)": {
@@ -49,7 +50,7 @@ func TestNewParseOptionsFuncOK(t *testing.T) {
 				Notation:   notation(transtable.NotationNatural),
 				Conditions: transtable.ConditionsFull,
 				Output:     transtable.OutputTSV,
-				Bytes:      []byte(diagram),
+				Input:      toolinput.FileInput{Name: "-", Bytes: []byte(diagram)},
 			},
 		},
 		"-expr-mode logical": {
@@ -59,7 +60,7 @@ func TestNewParseOptionsFuncOK(t *testing.T) {
 				Notation:   notation(transtable.NotationLogical),
 				Conditions: transtable.ConditionsFull,
 				Output:     transtable.OutputTSV,
-				Bytes:      []byte(diagram),
+				Input:      toolinput.FileInput{Name: filepath.Join("testdata", "a.puml"), Bytes: []byte(diagram)},
 			},
 		},
 		"-conditions enabling": {
@@ -69,7 +70,7 @@ func TestNewParseOptionsFuncOK(t *testing.T) {
 				Notation:   notation(transtable.NotationNatural),
 				Conditions: transtable.ConditionsEnabling,
 				Output:     transtable.OutputTSV,
-				Bytes:      []byte(diagram),
+				Input:      toolinput.FileInput{Name: filepath.Join("testdata", "a.puml"), Bytes: []byte(diagram)},
 			},
 		},
 		"-format json": {
@@ -79,7 +80,7 @@ func TestNewParseOptionsFuncOK(t *testing.T) {
 				Notation:   notation(transtable.NotationNatural),
 				Conditions: transtable.ConditionsFull,
 				Output:     transtable.OutputJSON,
-				Bytes:      []byte(diagram),
+				Input:      toolinput.FileInput{Name: filepath.Join("testdata", "a.puml"), Bytes: []byte(diagram)},
 			},
 		},
 	}
@@ -92,7 +93,7 @@ func TestNewParseOptionsFuncOK(t *testing.T) {
 			spy.Stdin = cli.StubStdin(strings.NewReader(testCase.Stdin))
 
 			// Act
-			opts, err := parseOptions(testCase.Args, spy.New())
+			opts, err := parseOptions(testCase.Args, spy.New(t.Context()))
 			if err != nil {
 				t.Log(spy.Stderr.String())
 				t.Fatalf("want nil, got %#v", err)
@@ -152,7 +153,7 @@ func TestNewParseOptionsFuncNG(t *testing.T) {
 			spy.Stdin = cli.StubStdin(strings.NewReader(""))
 
 			// Act
-			opts, err := parseOptions(testCase.Args, spy.New())
+			opts, err := parseOptions(testCase.Args, spy.New(t.Context()))
 
 			// Assert
 			if err == nil {

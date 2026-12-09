@@ -11,8 +11,8 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/rendering"
 )
 
-func TestReadInputs(t *testing.T) {
-	const guarded = "@startuml\nstate \"s0\" as s0\n[*] --> s0\ns0 --> s0 : a ; ok\n@enduml\n"
+func TestReadFiles(t *testing.T) {
+	const guarded = "@startuml\nstate \"s0\" as s0\n[*] --> s0\ns0 --> s0 : a ; ok\n' CSDF-POST-MODE predicate\n@enduml\n"
 	unlifting := func(clause.And, core.Role, *core.Language) (clause.And, error) {
 		return clause.And{}, &rendering.Error{Err: errors.New("no glue")}
 	}
@@ -29,7 +29,7 @@ func TestReadInputs(t *testing.T) {
 			WantFiles: []string{"a.puml", "b.puml"},
 		},
 		"a CSDF-LINT-DISABLE line naming no rule": {
-			Sources:   []lint.Source{{File: "a.puml", Content: []byte("@startuml\nstate \"s0\" as s0\n[*] --> s0\n' CSDF-LINT-DISABLE no-such-rule why\ns0 --> s0 : a\n@enduml\n")}},
+			Sources:   []lint.Source{{File: "a.puml", Content: []byte("@startuml\nstate \"s0\" as s0\n[*] --> s0\n' CSDF-LINT-DISABLE no-such-rule why\ns0 --> s0 : a\n' CSDF-POST-MODE predicate\n@enduml\n")}},
 			Lift:      coreio.NoLift,
 			WantInput: true,
 		},
@@ -42,7 +42,7 @@ func TestReadInputs(t *testing.T) {
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			inputs, err := lint.ReadInputs(tc.Sources, tc.Lift)
+			files, err := lint.ReadFiles(tc.Sources, tc.Lift)
 
 			// Assert
 			var r *rendering.Error
@@ -53,9 +53,9 @@ func TestReadInputs(t *testing.T) {
 			if (tc.WantFiles == nil) != (err != nil) {
 				t.Fatalf("err = %v, want files %v", err, tc.WantFiles)
 			}
-			for i, in := range inputs {
-				if in.File != tc.WantFiles[i] {
-					t.Errorf("inputs[%d].File = %q, want %q", i, in.File, tc.WantFiles[i])
+			for i, f := range files {
+				if f.Name != tc.WantFiles[i] || len(f.Inputs) != 1 || f.Inputs[0].File != f.Name {
+					t.Errorf("files[%d] = %q of %d inputs, want %q of itself", i, f.Name, len(f.Inputs), tc.WantFiles[i])
 				}
 			}
 		})

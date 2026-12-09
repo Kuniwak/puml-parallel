@@ -22,8 +22,8 @@ import (
 )
 
 // Highlights tells the page which element of the SVG draws what: States,
-// the element of each state by its ID; Links, the link of each edge by its
-// source line (core.Edge.Line); Start, the link of the start edge;
+// the element of each state by its ID; Links, the link of each edge by the
+// line it was drawn at in the file shown (core.LineIn); Start, the link of the start edge;
 // Families, for a promoted diagram, the local diagram of each family by its
 // map, as a <<promote>> block draws it. What has no element is left out.
 type Highlights struct {
@@ -65,8 +65,8 @@ type drawing struct {
 	links    []link
 }
 
-// MapSVG maps the states and edges of d to the elements of svg, the SVG
-// PlantUML renders d's source as. PlantUML marks every link with the
+// MapSVG maps the states and edges of d, read from file, to the elements of
+// svg, the SVG PlantUML renders d's source as. PlantUML marks every link with the
 // 0-based line it read it on and the entities at its ends; a state is the
 // entity at the end of an edge to or from it, for its own mark does not
 // carry an ID of other than ASCII letters.
@@ -77,7 +77,11 @@ type drawing struct {
 // among them (core.Move.Parallel). A link inside a block carries the line
 // of the file the block includes, so none is taken for an edge of d by its
 // line.
-func MapSVG(svg []byte, d *core.Diagram) (Highlights, error) {
+func MapSVG(file string, source io.Reader, d *core.Diagram) (Highlights, error) {
+	svg, err := io.ReadAll(source)
+	if err != nil {
+		return Highlights{}, fmt.Errorf("web.MapSVG: %w", err)
+	}
 	dr, err := readDrawing(svg)
 	if err != nil {
 		return Highlights{}, fmt.Errorf("web.MapSVG: %w", err)
@@ -103,19 +107,21 @@ func MapSVG(svg []byte, d *core.Diagram) (Highlights, error) {
 			links[l.line] = l
 		}
 	}
-	if l, ok := links[d.InitLine]; ok && d.InitLine > 0 {
+	initLine := core.LineIn(d.InitDrawn, file)
+	if l, ok := links[initLine]; ok && initLine > 0 {
 		h.Start = l.id
 		h.States[d.Init] = l.to
-	} else if l, ok := dr.topStart(); ok && d.InitLine == 0 && len(d.Families) > 0 {
+	} else if l, ok := dr.topStart(); ok && initLine == 0 && len(d.Families) > 0 {
 		h.Start = l.id
 		h.States[d.Init] = l.to
 	}
 	for _, edge := range d.Edges {
-		l, ok := links[edge.Line]
-		if !ok || edge.Line == 0 {
+		line := core.LineIn(edge.Drawn, file)
+		l, ok := links[line]
+		if !ok || line == 0 {
 			continue
 		}
-		h.Links[edge.Line] = l.id
+		h.Links[line] = l.id
 		h.States[edge.Src] = l.from
 		h.States[edge.Dst] = l.to
 	}

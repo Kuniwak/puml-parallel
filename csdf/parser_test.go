@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/cst"
 	"github.com/google/go-cmp/cmp"
 )
 
@@ -865,7 +866,7 @@ func TestParseReadsANoteAsPlantUMLDrawsIt(t *testing.T) {
 	input := "@startuml\nstate \"S\" as s\n[*] --> s\nnote as n\n  channel b~__c__d : T\n  assume x ~** 2 ** 3 &#38; y\n  constrain b~__c__d ; $x ~// 2 // 3\n  sync b~__c__d : m(i) ; $y ~// 2 // 3\nend note\nnote as p\n  **prose**\nend note\n@enduml\n"
 
 	// Execute
-	tree, err := Parse("", input)
+	tree, err := Parse("", strings.NewReader(input))
 
 	// Assert
 	if err != nil {
@@ -873,21 +874,21 @@ func TestParseReadsANoteAsPlantUMLDrawsIt(t *testing.T) {
 	}
 	var got []string
 	for _, e := range tree.Body {
-		n, ok := e.(*NoteSyntax)
+		n, ok := e.(*cst.NoteSyntax)
 		if !ok {
 			continue
 		}
 		for _, l := range n.Lines {
 			switch l := l.(type) {
-			case *ChannelSyntax:
+			case *cst.ChannelSyntax:
 				got = append(got, "channel "+l.Name+" : "+strings.Join(l.Fields, "."))
-			case *AssumeSyntax:
+			case *cst.AssumeSyntax:
 				got = append(got, "assume "+l.Text())
-			case *ConstrainSyntax:
+			case *cst.ConstrainSyntax:
 				got = append(got, "constrain "+l.Event.Text+" ; "+string(textOf(l.Segments[0].Guard)))
-			case *SyncSyntax:
+			case *cst.SyncSyntax:
 				got = append(got, "sync "+l.Event+" ; "+string(textOf(l.Segments[0].Guard)))
-			case *ProseSyntax:
+			case *cst.ProseSyntax:
 				got = append(got, "prose "+l.Text)
 			}
 		}
@@ -1070,7 +1071,7 @@ func TestParseRefusesWhatTheGrammarHasNot(t *testing.T) {
 			// Setup: the source is the whole input.
 
 			// Execute
-			_, err := ParseRepresentations("", tt.source)
+			_, err := ParseRepresentations("", strings.NewReader(tt.source))
 
 			// Assert
 			if err == nil || !strings.Contains(err.Error(), tt.wantErr) {
@@ -1107,7 +1108,7 @@ func TestParseRefuses(t *testing.T) {
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			_, err := Parse("", tt.source)
+			_, err := Parse("", strings.NewReader(tt.source))
 
 			// Assert
 			if err == nil || !strings.Contains(err.Error(), tt.wantErr) {

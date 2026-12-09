@@ -10,10 +10,10 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/proto"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/gomarkers"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/gomarkers"
 	"github.com/Kuniwak/puml-parallel/v14/internal/step2test"
 	"github.com/google/go-cmp/cmp"
 )
@@ -29,6 +29,7 @@ s0 --> s1 : insert?coin ; csdfbuiltin.Ne($count, csdfbuiltin.Int(9)) ∧ $count 
 note as channels
   channel insert : coin
 end note
+' CSDF-POST-MODE predicate
 @enduml
 `
 
@@ -176,7 +177,7 @@ func TestHandleStatevarReportsSolverErrors(t *testing.T) {
 }
 
 func TestHandleSessionNewErrorDebugSurfacesChain(t *testing.T) {
-	oldSyntax := "@startuml\nstate \"S\" as s\n[*] --> s\ns --> s : a ; @eq(x, y)\n@enduml\n"
+	oldSyntax := "@startuml\nstate \"S\" as s\n[*] --> s\ns --> s : a ; @eq(x, y)\n' CSDF-POST-MODE predicate\n@enduml\n"
 	tests := map[string]struct {
 		debug    bool
 		wantPart string
@@ -213,7 +214,7 @@ func TestHandleSelectShowsTheClausesCanonically(t *testing.T) {
 
 	// Assert
 	want := []proto.Transition{{Index: 0, Event: "insert?coin", Channel: "insert", Fields: []proto.EventField{{Dir: "?", Name: "coin"}}, Dst: "s1", DstName: "Done",
-		Guard: "@ne(count, 9) ∧ $count >= 0", GuardLines: []string{"@ne(count, 9)", "$count >= 0"}, Post: "$result' is done", PostFrame: animation.Frame{RestLines: []string{"$result' is done"}}, Line: 8}}
+		Guard: "@ne(count, 9) ∧ $count >= 0", GuardLines: []string{"@ne(count, 9)", "$count >= 0"}, Post: "$result' is done", PostFrame: animation.Frame{RestLines: []string{"$result' is done"}}, Drawn: []core.PositionDoc{{File: "diagram.puml", Line: 8}}}}
 	if diff := cmp.Diff(want, decodeView(t, resp).Transitions); diff != "" {
 		t.Errorf("transitions mismatch (-want +got):\n%s", diff)
 	}
@@ -257,6 +258,7 @@ state "made" as itMade
 itMade : n ; n
 [*] --> itNone : 準備済み
 itNone --> itMade : MAKE ; ; $n' は 0
+' CSDF-POST-MODE predicate
 @enduml
 `
 
@@ -537,7 +539,7 @@ func TestHandleUnknownCommand(t *testing.T) {
 
 func TestHandleReplayWalksAFreshSessionToTheFinding(t *testing.T) {
 	service, id := newSession(t)
-	replay := animation.Replay{Initial: []byte(`[0]`), Steps: []animation.ReplayStep{{Event: "insert?coin", Src: "s0", Dst: "s1", Line: 8, Values: []byte(`["ok"]`)}}}
+	replay := animation.Replay{Initial: []byte(`[0]`), Steps: []animation.ReplayStep{{Event: "insert?coin", Src: "s0", Dst: "s1", Drawn: []core.PositionDoc{{File: "diagram.puml", Line: 8}}, Values: []byte(`["ok"]`)}}}
 	resp := service.Handle(proto.Request{Command: proto.CommandReplay, Session: id, Replay: &replay})
 	if !resp.OK {
 		t.Fatalf("replay failed: %s", resp.Error)
@@ -658,7 +660,7 @@ func TestHandleReplayRefusesAnEnvironmentTheDaemonDoesNotWalk(t *testing.T) {
 	}
 }
 
-const endingDiagram = "@startuml\n' CSDF-LANGUAGE go 2\nstate \"Idle\" as s0\ns0 : a ; a\n[*] --> s0 : $a' == 0\ns0 --> [*]\n@enduml\n"
+const endingDiagram = "@startuml\n' CSDF-LANGUAGE go 2\nstate \"Idle\" as s0\ns0 : a ; a\n[*] --> s0 : $a' == 0\ns0 --> [*]\n' CSDF-POST-MODE predicate\n@enduml\n"
 
 func TestHandleEndEndsTheRunAtAnEndEdge(t *testing.T) {
 	// Setup
@@ -894,9 +896,9 @@ func TestSessionNewReadsTheMarkersOfTheDiagramByTheServicesLift(t *testing.T) {
 func TestSessionNewReadsTheContentWithTheClausesLiftedInPlaceOfItsOwnLift(t *testing.T) {
 	// Setup: the clauses lifted are recorded by a lift that tells them
 	// apart; the service's own lift would fail.
-	source := "@startuml\nstate \"A\" as a\na : n ; n\n[*] --> a : $n' == 0\na --> a : tick\n@enduml\n"
+	source := "@startuml\nstate \"A\" as a\na : n ; n\n[*] --> a : $n' == 0\na --> a : tick\n' CSDF-POST-MODE predicate\n@enduml\n"
 	recording, recorded := proto.RecordingLift(coreio.NoLift)
-	if _, _, err := step2test.ReadExpandedBytes([]byte(source), nil, recording); err != nil {
+	if _, _, err := step2test.ReadExpandedBytes("test.puml", strings.NewReader(source), nil, recording); err != nil {
 		t.Fatal(err)
 	}
 	lifted, err := recorded()
@@ -913,6 +915,38 @@ func TestSessionNewReadsTheContentWithTheClausesLiftedInPlaceOfItsOwnLift(t *tes
 	// Assert
 	if !resp.OK {
 		t.Errorf("want a session, got %+v", resp)
+	}
+}
+
+func TestSessionNewShowsTheClausesWithTheClausesSpelledInPlaceOfItsOwnSpell(t *testing.T) {
+	// Setup: the clauses spelled are recorded by a spell that marks them;
+	// the service's own spell would fail.
+	d, _, err := animation.ReadDiagram("test.puml", strings.NewReader(twoStateDiagram), coreio.SourcesIncluder(nil), testLift)
+	if err != nil {
+		t.Fatal(err)
+	}
+	recording, recorded := proto.RecordingSpell(marked)
+	if _, err := animation.DisplayOf(d, recording); err != nil {
+		t.Fatal(err)
+	}
+	spelled, err := recorded()
+	if err != nil {
+		t.Fatal(err)
+	}
+	service := NewService("test-version", false, AnyEnvironment, animation.NoSuggesters, testLift, func(clause.And, core.Role, *core.Language) (clause.And, error) {
+		return clause.And{}, errors.New("spelled again")
+	})
+	created := service.Handle(proto.Request{Command: proto.CommandSessionNew, Content: []byte(twoStateDiagram), Spelled: spelled})
+	if !created.OK {
+		t.Fatalf("session_new failed: %s", created.Error)
+	}
+
+	// Execute
+	start := service.Handle(proto.Request{Command: proto.CommandRead, Session: created.Session})
+
+	// Assert
+	if diff := cmp.Diff([]string{"$count' = 0 !"}, decodeView(t, start).Pending.PostFrame.RestLines); diff != "" {
+		t.Errorf("pending post lines mismatch (-want +got):\n%s", diff)
 	}
 }
 

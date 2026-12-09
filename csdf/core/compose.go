@@ -26,7 +26,8 @@ import (
 // out (docs/CLAUSE_DESIGN.md), where a side takes no event but ✓, as a side
 // that has terminated takes none; so the composite has an end edge from
 // each pair of such states, one of each side, and no state of its own for
-// a side that has terminated.
+// a side that has terminated. Edges that come out alike, such as a tau
+// loop of each side at a pair of their states, are merged (Dedup).
 func Compose(l, r *Diagram, sync []string) (*Diagram, error) {
 	r = renamedApart(l, r)
 	channels, err := sharedChannels(l.Channels, r.Channels)
@@ -34,13 +35,14 @@ func Compose(l, r *Diagram, sync []string) (*Diagram, error) {
 		return nil, fmt.Errorf("core.Compose: %w", err)
 	}
 	out := &Diagram{
-		Vars:     map[string][]string{},
-		Types:    mergedTypes(l.Types, r.Types),
-		Channels: channels,
-		Init:     pair(l.Init, r.Init),
-		InitPost: Conj(l.InitPost, r.InitPost),
-		Assumes:  append(slices.Clone(l.Assumes), r.Assumes...),
-		Families: append(cloneFamilies(l.Families), cloneFamilies(r.Families)...),
+		Vars:      map[string][]string{},
+		Types:     mergedTypes(l.Types, r.Types),
+		Channels:  channels,
+		Init:      pair(l.Init, r.Init),
+		InitPost:  Conj(l.InitPost, r.InitPost),
+		InitDrawn: Merged(l.InitDrawn, r.InitDrawn),
+		Assumes:   append(slices.Clone(l.Assumes), r.Assumes...),
+		Families:  append(cloneFamilies(l.Families), cloneFamilies(r.Families)...),
 	}
 	for _, ls := range l.States {
 		for _, rs := range r.States {
@@ -95,11 +97,15 @@ func Compose(l, r *Diagram, sync []string) (*Diagram, error) {
 	}
 	for _, le := range l.Ends {
 		for _, re := range r.Ends {
-			if src := pair(le.Src, re.Src); !slices.ContainsFunc(out.Ends, func(e End) bool { return e.Src == src }) {
-				out.Ends = append(out.Ends, End{Src: src})
+			src := pair(le.Src, re.Src)
+			if i := slices.IndexFunc(out.Ends, func(e End) bool { return e.Src == src }); i >= 0 {
+				out.Ends[i].Drawn = Merged(out.Ends[i].Drawn, le.Drawn, re.Drawn)
+				continue
 			}
+			out.Ends = append(out.Ends, End{Src: src, Drawn: Merged(le.Drawn, re.Drawn)})
 		}
 	}
+	out.Edges = Dedup(out.Edges)
 	return out, nil
 }
 
@@ -250,7 +256,7 @@ func Conj(fs ...clause.And) clause.And {
 
 // alone is e taken by its side while the other side, holding vars, stays.
 func alone(e Edge, src, dst string, vars []string) Edge {
-	return Edge{Src: src, Dst: dst, Event: e.Event, Guard: e.Guard, Post: Conj(e.Post, Unchanged(vars))}
+	return Edge{Src: src, Dst: dst, Event: e.Event, Guard: e.Guard, Post: Conj(e.Post, Unchanged(vars)), Drawn: Merged(e.Drawn)}
 }
 
 // Unchanged says the variables vars are unchanged by the step.
@@ -301,6 +307,7 @@ func together(el, er Edge, l, r *Diagram) (Edge, error) {
 		Event: Event{Channel: el.Event.Channel, Fields: fields},
 		Guard: Conj(gl, gr, clause.And{Conjuncts: eqs}),
 		Post:  Conj(pl, pr),
+		Drawn: Merged(el.Drawn, er.Drawn),
 	}
 	sends := func(f string) bool { return slices.Contains(e.Event.Fields, Field{Send: true, Name: f}) }
 	if err := NoInputOnSentField(e.Event, e.Guard, sends); err != nil {

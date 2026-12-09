@@ -74,7 +74,7 @@ func TestEachOperationCarriesTheLocalStatesOfTheFamilies(t *testing.T) {
 			if diff := cmp.Diff(tt.want, d.Families, cmpopts.IgnoreFields(FamilyStates{}, "KeyType", "Types")); diff != "" {
 				t.Errorf("Families (-want +got):\n%s", diff)
 			}
-			if err := d.familiesWellFormed(); err != nil {
+			if err := d.FamiliesWellFormed(); err != nil {
 				t.Error(err)
 			}
 		})

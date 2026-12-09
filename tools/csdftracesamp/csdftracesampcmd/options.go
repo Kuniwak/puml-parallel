@@ -11,6 +11,8 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/gluelaunch"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/tracesamp"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
+	"github.com/Kuniwak/puml-parallel/v14/tools/toolglue"
+	"github.com/Kuniwak/puml-parallel/v14/tools/toolinput"
 )
 
 // defaultRandomCount is the walks random takes when -count is not given.
@@ -20,7 +22,7 @@ type Options struct {
 	Common *tools.CommonOptions
 	// Glue names the glue lifting the markers of a language other than go.
 	Glue     gluelaunch.GivenGlues
-	Diagram  []byte
+	Diagram  toolinput.FileInput
 	Out      string
 	Strategy tracesamp.Strategy
 	Depth    int
@@ -124,7 +126,7 @@ counterexample to refinement whatever the clauses.
 
 The diagram may be "-" or absent for standard input.
 
-`+tools.LiftUsage+`
+`+toolglue.LiftUsage+`
 Options:
 `)
 			flags.PrintDefaults()
@@ -157,15 +159,15 @@ checks run on them and what they print.
 		flags.StringVar(&distinct, "distinct", "trace", "which visited traces are samples: trace|stateset")
 		var complement bool
 		flags.BoolVar(&complement, "complement", false, "write the structurally minimal non-traces after the samples against the alphabet instead")
-		var alphabet tools.AlphabetRaw
-		tools.DeclareAlphabetOptions(flags, &alphabet, " of -complement")
+		var alphabet toolinput.AlphabetRaw
+		toolinput.DeclareAlphabetOptions(flags, &alphabet, " of -complement")
 
 		var commonRawOpts tools.CommonRawOptions
 		tools.DeclareCommonOptions(flags, &commonRawOpts)
 
 		var glue gluelaunch.GivenGlues
-		tools.DeclareLiftOptions(flags, &glue)
-		tools.DeclarePythonOption(flags, &glue.Python)
+		toolglue.DeclareLiftOptions(flags, &glue)
+		toolglue.DeclarePythonOption(flags, &glue.Python)
 
 		if err := flags.Parse(args); err != nil {
 			if errors.Is(err, flag.ErrHelp) {
@@ -203,10 +205,10 @@ checks run on them and what they print.
 		if alphabet.TSVFromStdin() && diagramFromStdin {
 			return nil, errors.New("csdftracesampcmd.NewParseOptionsFunc: the diagram and -alphabet-tsv cannot both be read from standard input")
 		}
-		if opts.Alphabet, err = tools.ReadAlphabet(flags, &alphabet, inout); err != nil {
+		if opts.Alphabet, err = toolinput.ReadAlphabet(flags, &alphabet, inout); err != nil {
 			return nil, fmt.Errorf("csdftracesampcmd.NewParseOptionsFunc: %w", err)
 		}
-		if opts.Diagram, err = tools.ValidateArgsAsFilePath(rest, inout); err != nil {
+		if opts.Diagram, err = toolinput.ValidateArgsAsInput(rest, inout); err != nil {
 			return nil, fmt.Errorf("csdftracesampcmd.NewParseOptionsFunc: validate arguments failed: %w", err)
 		}
 		return opts, nil

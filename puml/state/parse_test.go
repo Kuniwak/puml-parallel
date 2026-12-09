@@ -63,6 +63,7 @@ s : カウント数 ; Nat
 [*] --> s : $カウント数' = 0
 s --> s : カウント ; ; $カウント数' = $カウント数 + 1
 s --> [*]
+' CSDF-POST-MODE predicate
 @enduml
 `,
 			want: []string{
@@ -78,6 +79,7 @@ s --> [*]
 			src: `@startuml
 [*] --> a /' here '/
 a --> b : <color:#888>イベント:</color> <b>x</b>\l
+' CSDF-POST-MODE predicate
 @enduml
 `,
 			want: []string{
@@ -106,6 +108,7 @@ note left of s3
   one
   two
 end note
+' CSDF-POST-MODE predicate
 @enduml
 `,
 			want: []string{
@@ -146,6 +149,7 @@ title 利用者
 state "未参加" as usrNone
 [*] --> usrNone
 usrNone --> usrNone : JOIN
+' CSDF-POST-MODE predicate
 @enduml
 `,
 			},
@@ -177,6 +181,7 @@ title no
 !else
 [*] --> c
 !endif
+' CSDF-POST-MODE predicate
 @enduml
 `,
 			want: []string{
@@ -195,6 +200,7 @@ end note
 note left
   three
 end note
+' CSDF-POST-MODE predicate
 @enduml
 `,
 			want: []string{
@@ -211,6 +217,7 @@ state "say \\hi" as a
 a -> b
 b -down-> c
 c -[#red]-> a
+' CSDF-POST-MODE predicate
 @enduml
 `,
 			want: []string{
@@ -223,7 +230,7 @@ c -[#red]-> a
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			d, err := Parse("", []byte(tt.src), MapIncluder(tt.includes))
+			d, err := Parse("", strings.NewReader(tt.src), MapIncluder(tt.includes))
 
 			// Assert
 			if err != nil {
@@ -238,10 +245,10 @@ c -[#red]-> a
 
 func TestParseKeepsAnEscapedBackslashFromCreole(t *testing.T) {
 	// Setup: PlantUML draws "a\\nb" as a\nb, on one line.
-	src := "@startuml\nstate \"a\\\\nb\" as a\n[*] --> a\nnote \"x\\\\ly\" as n\n@enduml\n"
+	src := "@startuml\nstate \"a\\\\nb\" as a\n[*] --> a\nnote \"x\\\\ly\" as n\n' CSDF-POST-MODE predicate\n@enduml\n"
 
 	// Execute
-	d, err := Parse("", []byte(src), NoIncluder)
+	d, err := Parse("", strings.NewReader(src), NoIncluder)
 
 	// Assert
 	if err != nil {
@@ -274,15 +281,15 @@ func TestParseRefuses(t *testing.T) {
 		want string
 	}{
 		"a line of no known shape": {
-			src:  "@startuml\n[*] --> a\nwhat is this\n@enduml\n",
+			src:  "@startuml\n[*] --> a\nwhat is this\n' CSDF-POST-MODE predicate\n@enduml\n",
 			want: "line 3",
 		},
 		"an unclosed composite state": {
-			src:  "@startuml\nstate a {\n@enduml\n",
+			src:  "@startuml\nstate a {\n' CSDF-POST-MODE predicate\n@enduml\n",
 			want: "line 2",
 		},
 		"an unclosed note": {
-			src:  "@startuml\nnote as n\n  x\n@enduml\n",
+			src:  "@startuml\nnote as n\n  x\n' CSDF-POST-MODE predicate\n@enduml\n",
 			want: "line 2",
 		},
 		"an include that cannot be read, named by its path": {
@@ -298,18 +305,18 @@ func TestParseRefuses(t *testing.T) {
 			want: "@enduml",
 		},
 		"a colon with no label after it": {
-			src:  "@startuml\n[*] --> a\na --> b : \n@enduml\n",
+			src:  "@startuml\n[*] --> a\na --> b : \n' CSDF-POST-MODE predicate\n@enduml\n",
 			want: "line 3",
 		},
 		"a note anchored to no state": {
-			src:  "@startuml\nnote left of nobody : x\n@enduml\n",
+			src:  "@startuml\nnote left of nobody : x\n' CSDF-POST-MODE predicate\n@enduml\n",
 			want: "line 2",
 		},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			_, err := Parse("", []byte(tt.src), NoIncluder)
+			_, err := Parse("", strings.NewReader(tt.src), NoIncluder)
 
 			// Assert
 			if err == nil {
@@ -324,10 +331,10 @@ func TestParseRefuses(t *testing.T) {
 
 func TestParseWarnsOfWhatItDoesNotDraw(t *testing.T) {
 	// Setup
-	src := "@startuml\nskinparam backgroundColor #EEEBDC\nskinparam state {\n  BackgroundColor red\n}\nhide empty description\n[*] --> a\n@enduml\n"
+	src := "@startuml\nskinparam backgroundColor #EEEBDC\nskinparam state {\n  BackgroundColor red\n}\nhide empty description\n[*] --> a\n' CSDF-POST-MODE predicate\n@enduml\n"
 
 	// Execute
-	d, err := Parse("", []byte(src), NoIncluder)
+	d, err := Parse("", strings.NewReader(src), NoIncluder)
 
 	// Assert
 	if err != nil {

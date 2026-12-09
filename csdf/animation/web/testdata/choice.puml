@@ -11,4 +11,5 @@ paid --> tea : tau
 paid --> coffee : tau
 tea --> ready : takeTea
 coffee --> ready : takeCoffee
+' CSDF-POST-MODE predicate
 @enduml

@@ -4,17 +4,18 @@ package diagramtest
 
 import (
 	"encoding/json"
+	"io"
 	"strings"
 	"testing"
 )
 
-// Semantic is the diagram JSON bs without what does not change its
+// Semantic is the diagram JSON source reads without what does not change its
 // meaning: the language it records, its name, which holds the command line
 // that wrote it, and its line numbers, which a directive shifts.
-func Semantic(t testing.TB, bs []byte) map[string]any {
+func Semantic(t testing.TB, source io.Reader) map[string]any {
 	t.Helper()
 	var doc map[string]any
-	if err := json.Unmarshal(bs, &doc); err != nil {
+	if err := json.NewDecoder(source).Decode(&doc); err != nil {
 		t.Fatal(err)
 	}
 	delete(doc, "language")

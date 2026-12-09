@@ -1,6 +1,7 @@
 package tracechk_test
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
@@ -11,7 +12,7 @@ import (
 
 func TestRefusingStatesRefusesAPrefixTheDiagramCannotPerform(t *testing.T) {
 	// Setup
-	d := step2test.MustRead(t, "@startuml\nstate \"A\" as A\nstate \"B\" as B\n[*] --> A\nA --> B : p\n@enduml\n")
+	d := step2test.MustRead(t, "test.puml", strings.NewReader("@startuml\nstate \"A\" as A\nstate \"B\" as B\n[*] --> A\nA --> B : p\n' CSDF-POST-MODE predicate\n@enduml\n"))
 
 	// Execute
 	_, _, _, err := tracechk.RefusingStates(d, []string{"q"}, []string{"p"})
@@ -51,12 +52,12 @@ func TestCheck(t *testing.T) {
 		WantUnperformed *tracechk.Unperformed
 	}
 
-	linear := "@startuml\nstate \"a\" as a\nstate \"b\" as b\n[*] --> a\na --> b : x ; g1 ; p1\nb --> a : y ; g2 ; p2\n@enduml\n"
-	forked := "@startuml\nstate \"A\" as A\nstate \"B\" as B\nstate \"C\" as C\nstate \"D\" as D\n[*] --> A\nA --> B : p\nA --> C : p\nC --> D : q\n@enduml\n"
-	tauThenX := "@startuml\nstate \"a\" as a\nstate \"b\" as b\nstate \"c\" as c\n[*] --> a\na --> b : tau ; gt ; pt\nb --> c : x\n@enduml\n"
-	tauCycle := "@startuml\nstate \"a\" as a\nstate \"b\" as b\n[*] --> a\na --> b : tau\nb --> a : tau\na --> a : x\nb --> b : x\n@enduml\n"
-	insert := "@startuml\nstate \"a\" as a\nstate \"b\" as b\n[*] --> a\na --> b : insert?coin\nnote as channels\n  channel insert : coin\nend note\n@enduml\n"
-	ends := "@startuml\nstate \"a\" as a\nstate \"b\" as b\n[*] --> a\na --> b : x\nb --> [*]\n@enduml\n"
+	linear := "@startuml\nstate \"a\" as a\nstate \"b\" as b\n[*] --> a\na --> b : x ; g1 ; p1\nb --> a : y ; g2 ; p2\n' CSDF-POST-MODE predicate\n@enduml\n"
+	forked := "@startuml\nstate \"A\" as A\nstate \"B\" as B\nstate \"C\" as C\nstate \"D\" as D\n[*] --> A\nA --> B : p\nA --> C : p\nC --> D : q\n' CSDF-POST-MODE predicate\n@enduml\n"
+	tauThenX := "@startuml\nstate \"a\" as a\nstate \"b\" as b\nstate \"c\" as c\n[*] --> a\na --> b : tau ; gt ; pt\nb --> c : x\n' CSDF-POST-MODE predicate\n@enduml\n"
+	tauCycle := "@startuml\nstate \"a\" as a\nstate \"b\" as b\n[*] --> a\na --> b : tau\nb --> a : tau\na --> a : x\nb --> b : x\n' CSDF-POST-MODE predicate\n@enduml\n"
+	insert := "@startuml\nstate \"a\" as a\nstate \"b\" as b\n[*] --> a\na --> b : insert?coin\nnote as channels\n  channel insert : coin\nend note\n' CSDF-POST-MODE predicate\n@enduml\n"
+	ends := "@startuml\nstate \"a\" as a\nstate \"b\" as b\n[*] --> a\na --> b : x\nb --> [*]\n' CSDF-POST-MODE predicate\n@enduml\n"
 
 	testCases := map[string]testCase{
 		"a linear trace is accepted with one path per prefix": {
@@ -115,7 +116,7 @@ func TestCheck(t *testing.T) {
 		"✓ from a state with an end edge is performed": {
 			Diagram: ends, Trace: []string{"x", "✓"},
 			WantSteps: func(es []core.Edge) []tracechk.Step {
-				tick := core.Edge{Src: "b", Dst: core.Omega, Event: core.Event{Channel: "✓"}, Line: 6}
+				tick := core.Edge{Src: "b", Dst: core.Omega, Event: core.Event{Channel: "✓"}, Drawn: []core.Position{{File: "test.puml", Line: 6}}}
 				return []tracechk.Step{
 					{Index: 0, Event: "x", Paths: []tracechk.PrefixPath{{Dst: "a", Next: []core.Edge{es[0]}}}},
 					{Index: 1, Event: "✓", Paths: []tracechk.PrefixPath{{Path: tracechk.Path{es[0]}, Dst: "b", Next: []core.Edge{tick}}}},
@@ -135,7 +136,7 @@ func TestCheck(t *testing.T) {
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			d := step2test.MustRead(t, tc.Diagram)
+			d := step2test.MustRead(t, "test.puml", strings.NewReader(tc.Diagram))
 
 			// Execute
 			result := tracechk.Check(tracechk.ReadingMust, d, tracechk.Trace{Events: tc.Trace})
@@ -181,9 +182,9 @@ func TestCheckRefusals(t *testing.T) {
 		WantResult func(t *testing.T, d *core.Diagram, tr tracechk.Trace) tracechk.Result
 	}
 
-	forked := "@startuml\nstate \"A\" as A\nstate \"B\" as B\nstate \"C\" as C\nstate \"D\" as D\n[*] --> A\nA --> B : p\nA --> C : p\nC --> D : q\n@enduml\n"
-	tauThenX := "@startuml\nstate \"a\" as a\nstate \"b\" as b\nstate \"c\" as c\n[*] --> a\na --> b : tau\nb --> c : x\n@enduml\n"
-	guardedRefusal := "@startuml\nstate \"A\" as A\nA : n ; n\nstate \"B\" as B\nB : n ; n\nstate \"E\" as E\nE : n ; n\nstate \"F\" as F\n[*] --> A : $n' = 0\nA --> B : p ; $n = 1 ; @eq(n', n)\nA --> E : p ; ; @eq(n', n)\nE --> F : q ; $n > 5\n@enduml\n"
+	forked := "@startuml\nstate \"A\" as A\nstate \"B\" as B\nstate \"C\" as C\nstate \"D\" as D\n[*] --> A\nA --> B : p\nA --> C : p\nC --> D : q\n' CSDF-POST-MODE predicate\n@enduml\n"
+	tauThenX := "@startuml\nstate \"a\" as a\nstate \"b\" as b\nstate \"c\" as c\n[*] --> a\na --> b : tau\nb --> c : x\n' CSDF-POST-MODE predicate\n@enduml\n"
+	guardedRefusal := "@startuml\nstate \"A\" as A\nA : n ; n\nstate \"B\" as B\nB : n ; n\nstate \"E\" as E\nE : n ; n\nstate \"F\" as F\n[*] --> A : $n' = 0\nA --> B : p ; $n = 1 ; @eq(n', n)\nA --> E : p ; ; @eq(n', n)\nE --> F : q ; $n > 5\n' CSDF-POST-MODE predicate\n@enduml\n"
 
 	testCases := map[string]testCase{
 		"a refusal at the start by the stable start state": {
@@ -234,7 +235,7 @@ func TestCheckRefusals(t *testing.T) {
 		},
 		"a refusal only a guarded edge blocks is not shown, with the edge that would have to be disabled": {
 			Reading: tracechk.ReadingMust,
-			Diagram: "@startuml\nstate \"A\" as A\nA : n ; n\nstate \"B\" as B\n[*] --> A : $n' = 0\nA --> B : q ; $n = 0\n@enduml\n",
+			Diagram: "@startuml\nstate \"A\" as A\nA : n ; n\nstate \"B\" as B\n[*] --> A : $n' = 0\nA --> B : q ; $n = 0\n' CSDF-POST-MODE predicate\n@enduml\n",
 			Trace:   tracechk.Trace{Refusals: []tracechk.Refusal{{After: 0, Events: []string{"q"}}}},
 			WantResult: func(t *testing.T, d *core.Diagram, tr tracechk.Trace) tracechk.Result {
 				return tracechk.Result{Trace: tr, Reading: tracechk.ReadingMust, Steps: []tracechk.Step{}, Runs: []tracechk.Path{nil}, Refused: []tracechk.RefusalStep{
@@ -244,7 +245,7 @@ func TestCheckRefusals(t *testing.T) {
 		},
 		"a refusal an edge with a post but no guard blocks is not shown, not rejected": {
 			Reading: tracechk.ReadingMust,
-			Diagram: "@startuml\nstate \"A\" as A\nstate \"B\" as B\nB : n ; n\n[*] --> A\nA --> B : q ; ; $n' = 0\n@enduml\n",
+			Diagram: "@startuml\nstate \"A\" as A\nstate \"B\" as B\nB : n ; n\n[*] --> A\nA --> B : q ; ; $n' = 0\n' CSDF-POST-MODE predicate\n@enduml\n",
 			Trace:   tracechk.Trace{Refusals: []tracechk.Refusal{{After: 0, Events: []string{"q"}}}},
 			WantResult: func(t *testing.T, d *core.Diagram, tr tracechk.Trace) tracechk.Result {
 				return tracechk.Result{Trace: tr, Reading: tracechk.ReadingMust, Steps: []tracechk.Step{}, Runs: []tracechk.Path{nil}, Refused: []tracechk.RefusalStep{
@@ -254,7 +255,7 @@ func TestCheckRefusals(t *testing.T) {
 		},
 		"a state only a guarded tau makes unstable may be stable, so the refusal is not shown": {
 			Reading: tracechk.ReadingMust,
-			Diagram: "@startuml\nstate \"A\" as A\nA : n ; n\nstate \"B\" as B\nstate \"C\" as C\n[*] --> A : $n' = 0\nA --> B : tau ; $n = 0\nB --> C : x\n@enduml\n",
+			Diagram: "@startuml\nstate \"A\" as A\nA : n ; n\nstate \"B\" as B\nstate \"C\" as C\n[*] --> A : $n' = 0\nA --> B : tau ; $n = 0\nB --> C : x\n' CSDF-POST-MODE predicate\n@enduml\n",
 			Trace:   tracechk.Trace{Refusals: []tracechk.Refusal{{After: 0, Events: []string{"x"}}}},
 			WantResult: func(t *testing.T, d *core.Diagram, tr tracechk.Trace) tracechk.Result {
 				return tracechk.Result{Trace: tr, Reading: tracechk.ReadingMust, Steps: []tracechk.Step{}, Runs: []tracechk.Path{nil}, Refused: []tracechk.RefusalStep{
@@ -284,7 +285,7 @@ func TestCheckRefusals(t *testing.T) {
 		},
 		"an event no state the diagram may be in has an edge for rejects the trace, with no path to make it conditional": {
 			Reading: tracechk.ReadingMay,
-			Diagram: "@startuml\nstate \"a\" as a\nstate \"b\" as b\nstate \"c\" as c\n[*] --> a\na --> b : tau\na --> c : y\nb --> c : x\n@enduml\n",
+			Diagram: "@startuml\nstate \"a\" as a\nstate \"b\" as b\nstate \"c\" as c\n[*] --> a\na --> b : tau\na --> c : y\nb --> c : x\n' CSDF-POST-MODE predicate\n@enduml\n",
 			Trace:   tracechk.Trace{Events: []string{"z"}},
 			WantResult: func(t *testing.T, d *core.Diagram, tr tracechk.Trace) tracechk.Result {
 				return tracechk.Result{Trace: tr, Reading: tracechk.ReadingMay, Unperformed: &tracechk.Unperformed{
@@ -342,7 +343,7 @@ func TestCheckRefusals(t *testing.T) {
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			d := step2test.MustRead(t, tc.Diagram)
+			d := step2test.MustRead(t, "test.puml", strings.NewReader(tc.Diagram))
 
 			// Execute
 			got := tracechk.Check(tc.Reading, d, tc.Trace)

@@ -26,6 +26,7 @@ state "稼働中" as running {
 state "a" as a
 [*] --> a
 a --> a : tau ; @exists(y : Y) ($y < 1)
+' CSDF-POST-MODE predicate
 @enduml
 `
 	cases := []struct {
@@ -115,8 +116,8 @@ func TestLoadAll(t *testing.T) {
 		{
 			name: "each file in the order given",
 			files: map[string]string{
-				"A.puml": "@startuml\nstate \"a\" as a\n[*] --> a\na --> a : x\n@enduml\n",
-				"B.puml": "@startuml\nstate \"b\" as b\n[*] --> b\n@enduml\n",
+				"A.puml": "@startuml\nstate \"a\" as a\n[*] --> a\na --> a : x\n' CSDF-POST-MODE predicate\n@enduml\n",
+				"B.puml": "@startuml\nstate \"b\" as b\n[*] --> b\n' CSDF-POST-MODE predicate\n@enduml\n",
 			},
 			paths: []string{"B.puml", "A.puml"},
 			want:  []int{0, 1},
@@ -167,7 +168,7 @@ func TestLoadAll(t *testing.T) {
 
 func TestReadExpandedBytes(t *testing.T) {
 	// Setup
-	plain := "@startuml\nstate \"S\" as s\n[*] --> s\n@enduml\n"
+	plain := "@startuml\nstate \"S\" as s\n[*] --> s\n' CSDF-POST-MODE predicate\n@enduml\n"
 	global := `@startuml G
 state "Run" as run {
   run : items ; ID ⇸ Item
@@ -184,6 +185,7 @@ state "made" as itMade
 itMade : n ; n
 [*] --> itNone : 準備済み
 itNone --> itMade : MAKE ; ; $n' は 0
+' CSDF-POST-MODE predicate
 @enduml
 `
 	cases := map[string]struct {
@@ -205,13 +207,13 @@ itNone --> itMade : MAKE ; ; $n' は 0
 			raw: global, wantErr: "item.puml",
 		},
 		"a plain diagram that does not parse is refused with the parse error": {
-			raw: "@startuml\n[*] --> \n@enduml\n", wantErr: "coreio.ReadExpandedBytes:",
+			raw: "@startuml\n[*] --> \n' CSDF-POST-MODE predicate\n@enduml\n", wantErr: "coreio.ReadExpandedBytes:",
 		},
 	}
 	for name, tt := range cases {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			d, warnings, err := coreio.ReadExpandedBytes([]byte(tt.raw), coreio.SourcesIncluder(tt.sources), coreio.NoLift)
+			d, warnings, err := coreio.ReadExpandedBytes("test.puml", strings.NewReader(tt.raw), coreio.SourcesIncluder(tt.sources), coreio.NoLift)
 
 			// Assert
 			if tt.wantErr != "" {

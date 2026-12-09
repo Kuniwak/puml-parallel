@@ -16,7 +16,7 @@ the clauses along it can all hold.
 
 | step | event | transition | guard | post |
 |-----:|-------|------------|-------|------|
-| 0 | (start) | `[*] --> A` (L5) |  | $n' = 0 |
+| 0 | (start) | `[*] --> A` (test.puml:L5) |  | $n' = 0 |
 
 - after step 0: A (n@0)
 
@@ -37,13 +37,13 @@ edges disabled.
 
 | step | event | transition | guard | post |
 |-----:|-------|------------|-------|------|
-| 0 | (start) | `[*] --> A` (L5) |  | $n' = 0 |
+| 0 | (start) | `[*] --> A` (test.puml:L5) |  | $n' = 0 |
 
 - after step 0: A (n@0)
 
 | edge out of the reached state, which must be disabled | transition | guard | post |
 |-------------------------------------------------------|------------|-------|------|
-| `q` | `A --> B` (L6) | $n = 0 | true |
+| `q` | `A --> B` (test.puml:L6) | $n = 0 | true |
 
 Obligation: ∃ n@0. "$_0 = 0"(n@0) ∧ ¬"$_0 = 0"(n@0)
 

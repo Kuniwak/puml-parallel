@@ -3,13 +3,15 @@ package gluelaunch
 import (
 	"errors"
 	"fmt"
-	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
 	"io"
+	"strings"
 
-	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/gomarkers"
+	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
+
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/gomarkers"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/rendering"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/rewrite"
 )
@@ -75,26 +77,32 @@ type RenderingGlue struct {
 func (r RenderingGlue) Given() bool { return r.Go || r.Glues.Given() }
 
 // Rewrite is source rewritten through the rendering of the glue of the
-// language it records (rewrite.Rewrite), or, recording none, of the one
-// glue given: the Go glue's table in-process, or a glue started as
+// language it records, each representation of a diagram declaring them
+// through that of the language it records (rewrite.RewriteThrough), or,
+// recording none, of the one glue given: the Go glue's table in-process, or a glue started as
 // LanguageGlues starts it. No glue, more than one for a diagram recording
 // no language, one that does not start or provides no rendering, and a
-// diagram it cannot rewrite are a *rendering.Error.
-func Rewrite(r RenderingGlue, env func(string) string, stderr io.Writer, source string) (string, error) {
-	if r.Go {
-		return rewrite.Rewrite(source, gomarkers.Glue{}, gomarkers.Reads)
-	}
-	language, err := rewrite.RecordedLanguage(source)
+// diagram it cannot rewrite are a *rendering.Error. given is the post mode
+// an option gives, nil for none (rewrite.RewriteThrough).
+func Rewrite(r RenderingGlue, env func(string) string, stderr io.Writer, input io.Reader, given *core.PostMode) (string, error) {
+	raw, err := io.ReadAll(input)
 	if err != nil {
-		return "", &rendering.Error{Err: err}
+		return "", fmt.Errorf("gluelaunch.Rewrite: %w", err)
+	}
+	source := string(raw)
+	if r.Go {
+		return rewrite.RewriteThrough(strings.NewReader(source), rewrite.Only(gomarkers.Glue{}, gomarkers.Reads), given)
 	}
 	glues := NewLanguageGlues(r.Glues, env, stderr)
 	defer glues.Close()
-	g, err := renderingOf(glues, r.Glues, language)
-	if err != nil {
-		return "", &rendering.Error{Err: err}
-	}
-	return rewrite.Rewrite(source, g, g.Reads())
+	return rewrite.RewriteThrough(strings.NewReader(source), func(language string) (rendering.Glue, []string, error) {
+		g, err := renderingOf(glues, r.Glues, language)
+		if err != nil {
+			return nil, nil, &rendering.Error{Err: err}
+		}
+		return g, g.Reads(), nil
+	}, given)
+
 }
 
 // renderingOf is the rendering of the glue of language among glues, or,
@@ -195,9 +203,9 @@ func Composing(r RenderingGlue, env func(string) string, stderr io.Writer) (c re
 // none of them would be used. The glue started reports the language the
 // diagram records (core.ResolveLanguage); close ends it.
 func SoleClientOf(given GivenGlues, recorded *core.Language, env func(string) string, stderr io.Writer) (c *glue.Client, close func() error, err error) {
-	language := ""
-	if recorded != nil {
-		language = recorded.Name
+	language, err := given.LanguageOf(recorded)
+	if err != nil {
+		return nil, nil, err
 	}
 	if err := given.covers(language); err != nil {
 		return nil, nil, err
@@ -210,4 +218,19 @@ func SoleClientOf(given GivenGlues, recorded *core.Language, env func(string) st
 		return nil, nil, errors.Join(err, close())
 	}
 	return c, close, nil
+}
+
+// LanguageOf is the language of the glue of a diagram recording recorded:
+// its name; for nil, that of the one glue g gives, "" for the glue of
+// -evaluator-module alone, which names none until #431; no glue given, or
+// more than one, is an error.
+func (g GivenGlues) LanguageOf(recorded *core.Language) (string, error) {
+	if recorded != nil {
+		return recorded.Name, nil
+	}
+	language, err := g.only()
+	if errors.Is(err, errModuleOnly) {
+		return "", nil
+	}
+	return language, err
 }

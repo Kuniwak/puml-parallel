@@ -6,7 +6,7 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/tracechk"
-	"github.com/Kuniwak/puml-parallel/v14/tools"
+	"github.com/Kuniwak/puml-parallel/v14/tools/toolglue"
 	"github.com/Kuniwak/puml-parallel/v14/tools/tracechkcli"
 )
 
@@ -91,7 +91,7 @@ status stays 0. To expect each failure absent on its own, give each in a
 TSV of its own. Under either expectation the exit status is 1 only for a
 verdict no clause can change.
 
-`+tracechkcli.EventsUsage+tools.LiftUsage+`
+`+tracechkcli.EventsUsage+toolglue.LiftUsage+`
 Options:
 `)
 			flags.PrintDefaults()

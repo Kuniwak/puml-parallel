@@ -40,7 +40,7 @@ func TestParseReplaySendsTheEnvironmentOfTheReport(t *testing.T) {
 			spy := cli.SpyProcInout()
 
 			// Execute
-			opts, err := parseReplay()([]string{path}, spy.New())
+			opts, err := parseReplay()([]string{path}, spy.New(t.Context()))
 
 			// Assert
 			if tt.wantErr != "" {

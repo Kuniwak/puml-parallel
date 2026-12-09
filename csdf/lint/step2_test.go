@@ -1,13 +1,14 @@
 package lint_test
 
 import (
+	"bytes"
 	"errors"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/gomarkers"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/gomarkers"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/lint"
 	"github.com/Kuniwak/puml-parallel/v14/internal/step2test"
 )
@@ -16,11 +17,11 @@ import (
 // step 2, whose @ builtins these tests write the constructs in.
 func step2Input(t *testing.T, file string, content []byte) *lint.Input {
 	t.Helper()
-	tree, err := step2test.Diagram("", string(content))
+	tree, err := step2test.Diagram("", bytes.NewReader(content))
 	if err != nil {
 		return &lint.Input{File: file, ParseErr: err}
 	}
-	in, err := lint.NewInputFrom(file, tree, coreio.NoLift)
+	in, err := lint.NewInputFrom(file, tree, coreio.NoLift, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -31,7 +32,7 @@ func step2Input(t *testing.T, file string, content []byte) *lint.Input {
 // CSDF-LINT-DISABLE line.
 func mustInput(t *testing.T, file string, content []byte, lift coreio.Lift) *lint.Input {
 	t.Helper()
-	in, err := lint.NewInput(file, content, lift)
+	in, err := lint.NewInput(file, bytes.NewReader(content), lift, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

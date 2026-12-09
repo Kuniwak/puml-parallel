@@ -20,4 +20,5 @@ s_ --> init : reset ; ; step' is n_
 note as channels
   channel choose : a_商品
 end note
+' CSDF-POST-MODE predicate
 @enduml

@@ -256,11 +256,6 @@ func TestPromoteRefuses(t *testing.T) {
 			Edge{Src: "on", Dst: "on", Event: ev("PING", send("code"))})}), "code"},
 		{"a local internal edge with fields", promotion(Family{Map: "beacons", ID: "b", Local: beacon(
 			Edge{Src: "on", Dst: "on", Event: ev(Tau, recv("code"))})}), "fields"},
-		{"a local diagram naming a state it does not declare", promotion(Family{Map: "beacons", ID: "b", Local: beacon(
-			Edge{Src: "on", Dst: "off", Event: ev("PING")})}), "no state off"},
-		{"a local clause that is not well formed", promotion(Family{Map: "beacons", ID: "b", Local: beacon(
-			Edge{Src: "on", Dst: "on", Event: ev("PING"),
-				Guard: clause.And{Conjuncts: []clause.Formula{clause.Builtin{Op: clause.OpNe, Args: []clause.Term{clause.Free{Name: "x"}}}}}})}), "clause.WellFormed"},
 		{"a sync clause that is not well formed", promotion(locations, Sync{Event: "MOVE",
 			Guard:   clause.And{Conjuncts: []clause.Formula{clause.Builtin{Op: clause.OpNe, Args: []clause.Term{clause.Free{Name: "from"}}}}},
 			Targets: []Target{{Map: "locations", ID: "from", Event: "DEPART"}}}), "clause.WellFormed"},

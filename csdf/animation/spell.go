@@ -197,6 +197,9 @@ func spellConjunct(f clause.Formula, w Phrases, terms Terms) (string, error) {
 		return phrased(phrase, f, w.Separator, terms.Arg)
 	case clause.Atom:
 		return spellAtom(f, terms.Hole)
+	case clause.Apply:
+		// A next-state function is spelled as its post is written.
+		return spellAtom(f.Post, terms.Hole)
 	}
 	return "", fmt.Errorf("no spelling of the conjunct %T", f)
 }

@@ -8,20 +8,21 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/cst"
 	"github.com/Kuniwak/puml-parallel/v14/internal/step2test"
 	"github.com/Kuniwak/puml-parallel/v14/usererr"
 )
 
 // includeAt is the !include reached from es by indexes, each the place of
 // an element in a body, the body of a state, or the included tree's body.
-func includeAt(t *testing.T, es []csdf.Element, at ...int) *csdf.PragmaSyntax {
+func includeAt(t *testing.T, es []cst.Element, at ...int) *cst.PragmaSyntax {
 	t.Helper()
-	var p *csdf.PragmaSyntax
+	var p *cst.PragmaSyntax
 	for _, i := range at {
 		switch e := es[i].(type) {
-		case *csdf.StateSyntax:
+		case *cst.StateSyntax:
 			es = e.Body
-		case *csdf.PragmaSyntax:
+		case *cst.PragmaSyntax:
 			p = e
 			if e.Tree != nil {
 				es = e.Tree.Body
@@ -44,7 +45,7 @@ func under(dir string, include coreio.Include) coreio.Include {
 func TestResolveIncludes(t *testing.T) {
 	sources := map[string]string{
 		"local/A.puml":     "@startuml A\n!include sub/B.puml\n@enduml\n",
-		"local/sub/B.puml": "@startuml B\n@enduml\n",
+		"local/sub/B.puml": "@startuml B\n' CSDF-POST-MODE predicate\n@enduml\n",
 	}
 	cases := map[string]struct {
 		source   string
@@ -77,7 +78,7 @@ func TestResolveIncludes(t *testing.T) {
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			tree, err := csdf.ParseStep2("", c.source)
+			tree, err := csdf.ParseStep2("", strings.NewReader(c.source))
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -126,7 +127,7 @@ func TestResolveFileIncludes(t *testing.T) {
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			tree, err := csdf.ParseStep2(c.treePath, global)
+			tree, err := csdf.ParseStep2(c.treePath, strings.NewReader(global))
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -153,18 +154,18 @@ func TestResolveFileIncludes(t *testing.T) {
 
 func TestResolveIncludesLeavesTheTreeGivenAsItIs(t *testing.T) {
 	// Setup
-	tree, err := csdf.ParseStep2("", "@startuml G\n!include A.puml\n@enduml\n")
+	tree, err := csdf.ParseStep2("", strings.NewReader("@startuml G\n!include A.puml\n@enduml\n"))
 	if err != nil {
 		t.Fatal(err)
 	}
 
 	// Execute
-	if _, err := step2test.ResolveIncludes(tree, coreio.SourcesIncluder(map[string]string{"A.puml": "@startuml A\n@enduml\n"})); err != nil {
+	if _, err := step2test.ResolveIncludes(tree, coreio.SourcesIncluder(map[string]string{"A.puml": "@startuml A\n' CSDF-POST-MODE predicate\n@enduml\n"})); err != nil {
 		t.Fatal(err)
 	}
 
 	// Assert
-	if tree.Body[0].(*csdf.PragmaSyntax).Tree != nil {
+	if tree.Body[0].(*cst.PragmaSyntax).Tree != nil {
 		t.Error("want the tree given left as it was")
 	}
 }
@@ -208,7 +209,7 @@ func TestResolveIncludesRefuses(t *testing.T) {
 			wantShown: "a cycle of !include: A.puml, sub/B.puml, A.puml",
 		},
 		"a file that does not parse, naming it": {
-			sources:   map[string]string{"A.puml": "@startuml A\n[*] -->\n@enduml\n"},
+			sources:   map[string]string{"A.puml": "@startuml A\n[*] -->\n' CSDF-POST-MODE predicate\n@enduml\n"},
 			wantLine:  2,
 			wantArg:   "A.puml",
 			wantShown: "line 2: !include A.puml: A.puml: ",
@@ -217,7 +218,7 @@ func TestResolveIncludesRefuses(t *testing.T) {
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			tree, err := csdf.ParseStep2("", "@startuml G\n!include A.puml\n@enduml\n")
+			tree, err := csdf.ParseStep2("", strings.NewReader("@startuml G\n!include A.puml\n@enduml\n"))
 			if err != nil {
 				t.Fatal(err)
 			}

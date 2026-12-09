@@ -9,7 +9,7 @@ import unittest
 from csdfbmc.protocol import atom_text, leaves
 from csdfbmc.python_glue import Glue, evaluator, main
 from csdfbmc.tests import fixture
-from csdfbmc.values import FrozenMap, Instance, given_types, on_demand_record, sample
+from csdfbmc.values import FrozenMap, Instance, on_demand_record, sample
 
 
 def atom(text: list[str], holes: list[int], primed: list[bool]) -> dict:
@@ -270,13 +270,13 @@ class InputsTest(unittest.TestCase):
         self.assertIn("defines at, which the glue gives its functions; give it another name", str(caught.exception))
 
     def test_a_function_of_the_definitions_enumerates_a_type_of_the_types_given_by_type_values(self):
-        # Setup: the checks module gives Prio as a sample; type_values gives
-        # the sample.
+        # Setup: the checks give Prio as a sample; type_values gives the
+        # sample.
         glue = Glue([self._defs('def Jobs(n):\n    return [(n + 1, p) for p in type_values("Prio")]\n')])
+        glue.give_types({"Prio": sample([0, 1], [2])})
 
         # Execute
-        with given_types({"Prio": sample([0, 1], [2])}):
-            got = glue.inputs("Jobs", [3])
+        got = glue.inputs("Jobs", [3])
 
         # Assert
         self.assertEqual([[4, 0], [4, 1]], got)
@@ -287,16 +287,16 @@ class InputsTest(unittest.TestCase):
             "an on_demand_record": ({"Lane": on_demand_record(id=["a"])}, TypeError),
             "no TYPES given": (None, ValueError),
         }
-        glue = Glue([self._defs('def Jobs(n):\n    return [(p,) for p in type_values("Lane")]\n')])
         for name, (types, kind) in tests.items():
             with self.subTest(name):
+                # Setup
+                glue = Glue([self._defs('def Jobs(n):\n    return [(p,) for p in type_values("Lane")]\n')])
+                if types is not None:
+                    glue.give_types(types)
+
                 # Execute
                 with self.assertRaises(kind) as caught:
-                    if types is None:
-                        glue.inputs("Jobs", [0])
-                    else:
-                        with given_types(types):
-                            glue.inputs("Jobs", [0])
+                    glue.inputs("Jobs", [0])
 
                 # Assert
                 self.assertIn("Lane", str(caught.exception))
@@ -400,8 +400,6 @@ MARKERS = {
                {"exists": {"type": "Job", "bound": 1, "body": {"in": [arg(1), arg(0)]}}}),
     "exists of an atom": ('csdfbuiltin.exists("Nat", $1, $1 > $0)', [False, False],
                           {"exists": {"type": "Nat", "bound": 1, "body": {"atom": {"text": ["", " > ", ""], "holes": [1, 0], "primed": [False, False]}}}}),
-    "apply": ('csdfbuiltin.apply("f", ($0,), ($1, $2), (), (($3, $4),))', [False, True, True, True, False],
-              {"apply": {"function": "f", "in": [0], "out": [1, 2], "unchanged": [], "copies": [[3, 4]]}}),
     "inputs": ('csdfbuiltin.inputs("Jobs", ($0,), ($1,))', [False, False], {"inputs": {"function": "Jobs", "in": [0], "fields": [1]}}),
     "promote_inputs": ("csdfbuiltin.promote_inputs(csdfbuiltin.eq($0, $1), $2, $3)", [True, False, False, False],
                        {"promote_inputs": {"body": {"eq": [arg(0), arg(1)]}, "map": arg(2), "key": arg(3)}}),
@@ -457,7 +455,7 @@ class RenderingTest(unittest.TestCase):
                 answer = self.handle({"op": "lift", "atom": spelled(text, primed), "role": "guard"})
 
                 # Assert
-                self.assertEqual({"lifted": form}, answer)
+                self.assertEqual(form, answer["lifted"])
 
     def test_a_construct_renders_as_its_marker(self):
         for name, (text, primed, form) in MARKERS.items():
@@ -484,8 +482,17 @@ class RenderingTest(unittest.TestCase):
         answer = self.handle({"op": "lift", "atom": spelled("$0 > 0 and ($0 < 3 or $0 == 9)", [False]), "role": "guard"})
 
         # Assert
-        self.assertEqual({"lifted": {"and": [{"atom": spelled("$0 > 0", [False])},
-                                             {"atom": spelled("($0 < 3 or $0 == 9)", [False])}]}}, answer)
+        self.assertEqual({"and": [{"atom": spelled("$0 > 0", [False])},
+                              {"atom": spelled("($0 < 3 or $0 == 9)", [False])}]}, answer["lifted"])
+
+    def test_a_lift_answers_the_top_level_conjuncts_of_its_form_each_as_the_glue_writes_it(self):
+        # Execute
+        answer = self.handle({"op": "lift", "atom": spelled("csdfbuiltin.empty($0) and ($0 < 3 or $0 == 9)", [False]),
+                              "role": "guard"})
+
+        # Assert
+        self.assertEqual([spelled("csdfbuiltin.empty($0)", [False]), spelled("($0 < 3 or $0 == 9)", [False])],
+                         answer["conjuncts"])
 
     def test_an_atom_that_is_no_marker_is_not_lifted(self):
         tests = {
@@ -569,7 +576,7 @@ class MarkerPackageTest(unittest.TestCase):
                 self.assertEqual({"results": want}, answer)
 
     def test_a_marker_only_the_tools_evaluate_raises(self):
-        tests = ["exists", "apply", "inputs", "promote_inputs", "join", "hide", "promote", "create", "remove", "let", "any_value"]
+        tests = ["exists", "inputs", "promote_inputs", "join", "hide", "promote", "create", "remove", "let", "any_value"]
         for name in tests:
             with self.subTest(name):
                 # Execute

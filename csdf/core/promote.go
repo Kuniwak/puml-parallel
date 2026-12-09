@@ -22,15 +22,12 @@ import (
 // writes them, (ID : Key) ⇸ Val: the map is of the type Key ⇸ Val. Blocks
 // are, by mode, the alias of the <<promote>> block that draws the family
 // there, for a reader that shows the local diagrams; outside the meaning.
-// File is the path the !include of the local diagram names, as written,
-// for the Origins of the edges promoted from it; outside the meaning too.
 type Family struct {
 	Map, ID  string
 	Key, Val types.Type
 	Local    *Diagram
 	Frozen   []string
 	Blocks   map[string]string
-	File     string
 }
 
 // States is what an instance of f may be: the local states of f.Local and
@@ -146,9 +143,6 @@ func Promote(p Promotion) (*Diagram, []Warning, error) {
 	for _, f := range p.Families {
 		if f.Key.IsZero() || f.Val.IsZero() {
 			return nil, nil, fmt.Errorf("core.Promote: the family of %s: its IDs or its instances have no type", f.Map)
-		}
-		if err := f.Local.wellFormed(); err != nil {
-			return nil, nil, fmt.Errorf("core.Promote: %s: %w", f.Map, err)
 		}
 		if err := lifecycle(f); err != nil {
 			return nil, nil, fmt.Errorf("core.Promote: %s: %w", f.Map, err)
@@ -691,7 +685,8 @@ type move struct {
 }
 
 // madeOf is the self-loop on mode of ev, guard and post that moves make:
-// its Moves and their Origins, built together.
+// its Moves, and drawn where the local edges of its moves were, in the
+// order of the moves, each position once (Merged).
 func madeOf(mode string, ev Event, guard, post clause.And, moves []move) Edge {
 	e := Edge{Src: mode, Dst: mode, Event: ev, Guard: guard, Post: post}
 	for _, m := range moves {
@@ -701,8 +696,12 @@ func madeOf(mode string, ev Event, guard, post clause.And, moves []move) Edge {
 				parallel++
 			}
 		}
-		e.Moves = append(e.Moves, Move{Map: m.f.Map, Edge: m.index, Src: m.e.Src, Dst: m.e.Dst, Parallel: parallel, Kind: m.kind})
-		e.Origins = append(e.Origins, Origin{File: m.f.File, Line: m.e.Line})
+		mv := Move{Map: m.f.Map, Edge: m.index, Src: m.e.Src, Dst: m.e.Dst, Parallel: parallel, Kind: m.kind}
+		e.Drawn = Merged(e.Drawn, m.e.Drawn)
+		if len(m.e.Drawn) == 1 {
+			mv.Position = m.e.Drawn[0]
+		}
+		e.Moves = append(e.Moves, mv)
 	}
 	return e
 }
@@ -711,13 +710,16 @@ func madeOf(mode string, ev Event, guard, post clause.And, moves []move) Edge {
 // edge Edge, an index into Local.Edges of the family of the map Map, from
 // the local state Src to Dst, doing to its instance what Kind says.
 // Parallel is how many local edges before it go from Src to Dst too: which
-// of those it is, as a drawing tells them apart.
+// of those it is, as a drawing tells them apart. Position is where the
+// local edge was drawn, the zero Position for one drawn nowhere or at
+// several positions, which a local diagram read from a file never is.
 type Move struct {
 	Map      string
 	Edge     int
 	Src, Dst string
 	Parallel int
 	Kind     MoveKind
+	Position Position
 }
 
 func promoteAlone(p Promotion, m move, mode string, ch channelTypes) (Edge, error) {

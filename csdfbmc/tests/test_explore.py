@@ -873,7 +873,7 @@ class PruningTest(unittest.TestCase):
         x = fixture.explorer(d, Checks(code=NO_CODE, types=dict(self.PART_TYPES, R=on_demand_record(k=[0, 1], a=[0, 1]))))
 
         # Execute, Assert
-        with self.assertRaisesRegex(PostError, r"c\?id\?r .*: the guard determines the part z of the field r, "
+        with self.assertRaisesRegex(PostError, r"c\?id\?r: the guard determines the part z of the field r, "
                                                r"which its type R, an on_demand_record of the parts k, a, has not"):
             x.transitions(("q", (FrozenMap(),), ()))
 
@@ -1562,9 +1562,9 @@ class ReplayTest(unittest.TestCase):
 
         # Assert
         self.assertEqual({"initial": [2], "steps": [
-            {"event": "dec", "src": "a", "dst": "a", "line": 0, "values": [1]},
-            {"event": "dec", "src": "a", "dst": "a", "line": 0, "values": [0]},
-            {"event": "stop", "src": "a", "dst": "b", "line": 0, "values": []},
+            {"event": "dec", "src": "a", "dst": "a", "drawn": [], "values": [1]},
+            {"event": "dec", "src": "a", "dst": "a", "drawn": [], "values": [0]},
+            {"event": "stop", "src": "a", "dst": "b", "drawn": [], "values": []},
         ]}, result.replay_to(result.deadlocks[0]))
 
     def test_an_instance_is_encoded_with_its_state(self):

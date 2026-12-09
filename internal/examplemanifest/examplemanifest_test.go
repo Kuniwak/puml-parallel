@@ -99,7 +99,7 @@ func TestParse(t *testing.T) {
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			got, err := examplemanifest.Parse([]byte(tc.Manifest))
+			got, err := examplemanifest.Parse(strings.NewReader(tc.Manifest))
 
 			// Assert
 			if tc.WantErr != "" {

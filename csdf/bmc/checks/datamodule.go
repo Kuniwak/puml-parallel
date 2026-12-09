@@ -1,7 +1,9 @@
 package checks
 
 import (
+	"bytes"
 	"fmt"
+	"io"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
@@ -22,8 +24,12 @@ type Functions map[string]Function
 
 // ModuleOf is the checks module of the checks data raw (ReadData), each
 // FUNCTION it names the function of fs (Data.Module).
-func ModuleOf(raw []byte, fs Functions) (Module, error) {
-	d, err := ReadData(raw)
+func ModuleOf(source io.Reader, fs Functions) (Module, error) {
+	raw, err := io.ReadAll(source)
+	if err != nil {
+		return Module{}, fmt.Errorf("checks.ModuleOf: %w", err)
+	}
+	d, err := ReadData(bytes.NewReader(raw))
 	if err != nil {
 		return Module{}, err
 	}
@@ -34,49 +40,103 @@ func ModuleOf(raw []byte, fs Functions) (Module, error) {
 // of fs: an update and an application of a value, an invariant and a
 // decision of a truth value; each reads the names of its parameters.
 func (d *Data) Module(fs Functions) (Module, error) {
+	p, err := d.plan(fs)
+	if err != nil {
+		return Module{}, err
+	}
 	m := Module{Types: d.Types, Symmetric: d.Symmetric, Environment: map[string]Given{}}
-	for _, g := range d.Ghosts {
-		ghost := Ghost{Name: g.Name, Initial: g.Initial, Updates: map[string]Update{}}
-		for _, ev := range sortedKeys(g.Updates) {
-			name := g.Updates[ev]
-			f, err := fs.valued(name, fmt.Sprintf("the update of the ghost %s on %s", g.Name, ev))
-			if err != nil {
-				return Module{}, err
-			}
-			ghost.Updates[ev] = Update{Reads: f.Params, Fn: func(b glue.Binding) *value.Value { return f.Value(bound(b, f.Params)...) }}
+	for _, g := range p.ghosts {
+		ghost := Ghost{Name: g.name, Initial: g.initial, Updates: map[string]Update{}}
+		for _, u := range g.updates {
+			f := u.f
+			ghost.Updates[u.key] = Update{Reads: f.Params, Fn: func(b glue.Binding) *value.Value { return f.Value(bound(b, f.Params)...) }}
 		}
 		m.Ghosts = append(m.Ghosts, ghost)
+	}
+	for _, inv := range p.invariants {
+		f := inv.f
+		m.Invariants = append(m.Invariants, Invariant{Name: inv.key, Reads: f.Params, Holds: func(b glue.Binding) bool { return f.Truth(bound(b, f.Params)...) }})
+	}
+	for _, e := range p.environment {
+		switch {
+		case e.truth != nil:
+			m.Environment[e.key] = Truth(*e.truth)
+		case e.f.Truth != nil:
+			m.Environment[e.key] = Decide(e.f.Truth)
+		case e.f.Value != nil:
+			m.Environment[e.key] = Apply(e.f.Value)
+		default:
+			m.Environment[e.key] = Leave()
+		}
+	}
+	return m, m.Check()
+}
+
+// plan is the checks module d gives before its functions are bound: its
+// ghosts and their updates (each ghost's events sorted), its invariants
+// and its environment (sorted), each FUNCTION resolved of fs and checked
+// to give what is wanted of it. Module builds of it at run time and
+// WriteModule writes of it as code, so the two cannot differ.
+type plan struct {
+	ghosts      []plannedGhost
+	invariants  []planned
+	environment []planned
+}
+
+type plannedGhost struct {
+	name    string
+	initial *value.Value
+	updates []planned
+}
+
+// planned is an entry of a plan: its key (an event, an invariant, a
+// function of the environment), the FUNCTION's name and its Function, its
+// Params never nil; and an environment's truth value, which names none.
+type planned struct {
+	key, name string
+	f         Function
+	truth     *bool
+}
+
+func (d *Data) plan(fs Functions) (plan, error) {
+	var p plan
+	for _, g := range d.Ghosts {
+		ghost := plannedGhost{name: g.Name, initial: g.Initial}
+		for _, ev := range sortedKeys(g.Updates) {
+			f, err := fs.valued(g.Updates[ev], fmt.Sprintf("the update of the ghost %s on %s", g.Name, ev))
+			if err != nil {
+				return plan{}, err
+			}
+			ghost.updates = append(ghost.updates, planned{key: ev, name: g.Updates[ev], f: f})
+		}
+		p.ghosts = append(p.ghosts, ghost)
 	}
 	for _, inv := range d.Invariants {
 		f, err := fs.truth(inv.Holds, "the invariant "+inv.Name)
 		if err != nil {
-			return Module{}, err
+			return plan{}, err
 		}
-		m.Invariants = append(m.Invariants, Invariant{Name: inv.Name, Reads: f.Params, Holds: func(b glue.Binding) bool { return f.Truth(bound(b, f.Params)...) }})
+		p.invariants = append(p.invariants, planned{key: inv.Name, name: inv.Holds, f: f})
 	}
 	for _, name := range sortedKeys(d.Environment) {
 		given := d.Environment[name]
 		what := "the function of the environment " + name
+		e := planned{key: name, truth: given.Truth}
+		var err error
 		switch {
-		case given.Truth != nil:
-			m.Environment[name] = Truth(*given.Truth)
 		case given.Decide != "":
-			f, err := fs.truth(given.Decide, what)
-			if err != nil {
-				return Module{}, err
-			}
-			m.Environment[name] = Decide(f.Truth)
+			e.name = given.Decide
+			e.f, err = fs.truth(given.Decide, what)
 		case given.Apply != "":
-			f, err := fs.valued(given.Apply, what)
-			if err != nil {
-				return Module{}, err
-			}
-			m.Environment[name] = Apply(f.Value)
-		default:
-			m.Environment[name] = Leave()
+			e.name = given.Apply
+			e.f, err = fs.valued(given.Apply, what)
 		}
+		if err != nil {
+			return plan{}, err
+		}
+		p.environment = append(p.environment, e)
 	}
-	return m, m.Check()
+	return p, nil
 }
 
 // bound are the values b gives names, in order.

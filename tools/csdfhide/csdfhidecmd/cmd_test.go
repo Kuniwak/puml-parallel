@@ -27,6 +27,7 @@ state "s2" as s2
 [*] --> s0
 s0 --> s1 : in
 s1 --> s2 : tau
+' CSDF-POST-MODE predicate
 @enduml
 `,
 		},
@@ -39,6 +40,7 @@ state "a" as a
 a : x ; x
 [*] --> a : $x' == 0
 a --> a : tau ; csdfbuiltin.Exists("k", ?k, ?k < 2) ; csdfbuiltin.Exists("k", ?k, ?k < 2 && $x' == ?k)
+' CSDF-POST-MODE predicate
 @enduml
 `,
 		},
@@ -47,11 +49,11 @@ a --> a : tau ; csdfbuiltin.Exists("k", ?k, ?k < 2) ; csdfbuiltin.Exists("k", ?k
 			args: []string{"-evaluator-go", "-channels", "start", "testdata/inputs.puml"},
 			want: `@startuml
 ' CSDF-LANGUAGE go 2
-' CSDF-POST-MODE predicate
 state "a" as a
 a : n ; N
 [*] --> a : csdfbuiltin.Eq($n', csdfbuiltin.Int(0))
 a --> a : tau ; csdfbuiltin.Exists("Job", ?job, csdfbuiltin.Inputs("Jobs", csdfbuiltin.Names($n), csdfbuiltin.Names(?job))) ; csdfbuiltin.Exists("Job", ?job, csdfbuiltin.Inputs("Jobs", csdfbuiltin.Names($n), csdfbuiltin.Names(?job)) && csdfbuiltin.Eq($n', ?job))
+' CSDF-POST-MODE predicate
 @enduml
 `,
 		},
@@ -63,7 +65,7 @@ a --> a : tau ; csdfbuiltin.Exists("Job", ?job, csdfbuiltin.Inputs("Jobs", csdfb
 			spy := cli.SpyProcInout()
 
 			// Execute
-			exitStatus := cmdFunc(c.args, spy.New())
+			exitStatus := cmdFunc(c.args, spy.New(t.Context()))
 
 			// Assert
 			if exitStatus != 0 {
@@ -83,7 +85,7 @@ func TestNewMainFuncGivenAGlueWritesTheExistsOfHidingAsAMarker(t *testing.T) {
 	spy := cli.SpyProcInout()
 
 	// Execute
-	exitStatus := cmdFunc([]string{"-evaluator-go", "-channels", "put", "testdata/put_go.puml"}, spy.New())
+	exitStatus := cmdFunc([]string{"-evaluator-go", "-channels", "put", "testdata/put_go.puml"}, spy.New(t.Context()))
 
 	// Assert
 	if exitStatus != 0 {
@@ -95,6 +97,7 @@ state "a" as a
 a : x ; Small
 [*] --> a : csdfbuiltin.Eq($x', csdfbuiltin.Int(0))
 a --> a : tau ; csdfbuiltin.Exists("Small", ?k, ?k < 2) ; csdfbuiltin.Exists("Small", ?k, ?k < 2 && csdfbuiltin.Eq($x', ?k))
+' CSDF-POST-MODE predicate
 @enduml
 `
 	if diff := cmp.Diff(want, spy.Stdout.String()); diff != "" {
@@ -116,7 +119,7 @@ func TestNewMainFuncRefusesADiagramOfAnotherLanguage(t *testing.T) {
 			spy := cli.SpyProcInout()
 
 			// Execute
-			exitStatus := cmdFunc(c.args, spy.New())
+			exitStatus := cmdFunc(c.args, spy.New(t.Context()))
 
 			// Assert
 			if exitStatus != 2 {
@@ -135,7 +138,7 @@ func TestNewMainFuncVersion(t *testing.T) {
 	spy := cli.SpyProcInout()
 
 	// Act
-	exitStatus := cmdFunc([]string{"-v"}, spy.New())
+	exitStatus := cmdFunc([]string{"-v"}, spy.New(t.Context()))
 
 	// Assert
 	if exitStatus != 0 {
@@ -152,10 +155,10 @@ func TestNewMainFuncRefusesAnExistsAroundAnAtomOfAnotherLanguage(t *testing.T) {
 	// Setup
 	cmdFunc := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())
 	spy := cli.SpyProcInout()
-	spy.Stdin = strings.NewReader("@startuml\nstate \"a\" as a\na : x ; Small\n[*] --> a : $x' == 0\na --> a : put?k ; ; $x' becomes $k\nnote as channels\n  channel put : Small\nend note\n@enduml\n")
+	spy.Stdin = strings.NewReader("@startuml\nstate \"a\" as a\na : x ; Small\n[*] --> a : $x' == 0\na --> a : put?k ; ; $x' becomes $k\nnote as channels\n  channel put : Small\nend note\n' CSDF-POST-MODE predicate\n@enduml\n")
 
 	// Execute
-	exitStatus := cmdFunc([]string{"-evaluator-go", "-channels", "put", "-"}, spy.New())
+	exitStatus := cmdFunc([]string{"-evaluator-go", "-channels", "put", "-"}, spy.New(t.Context()))
 
 	// Assert
 	if exitStatus != 2 || !strings.Contains(spy.Stderr.String(), "give the glue of the language of its atoms") {

@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
-	"github.com/Kuniwak/puml-parallel/v14/csdf"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/cst"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/google/go-cmp/cmp"
 	"github.com/google/go-cmp/cmp/cmpopts"
@@ -52,7 +52,7 @@ func TestNewParseOptionsFuncOK(t *testing.T) {
 			spy.Stdin = cli.StubStdin(strings.NewReader(testCase.Stdin))
 
 			// Execute
-			opts, err := parseOptions(testCase.Args, spy.New())
+			opts, err := parseOptions(testCase.Args, spy.New(t.Context()))
 
 			// Assert
 			if err != nil {
@@ -60,7 +60,7 @@ func TestNewParseOptionsFuncOK(t *testing.T) {
 			}
 			var baseDir string
 			if opts.Base != nil {
-				baseDir = opts.Base(&csdf.SyntaxTree{Path: "tree/G.puml"})
+				baseDir = opts.Base(&cst.SyntaxTree{Path: "tree/G.puml"})
 			}
 			if baseDir != testCase.BaseDir {
 				t.Errorf("want the base %q, got %q", testCase.BaseDir, baseDir)
@@ -87,7 +87,7 @@ func TestNewParseOptionsFuncNG(t *testing.T) {
 			spy.Stdin = cli.StubStdin(strings.NewReader(testCase.Stdin))
 
 			// Execute
-			_, err := parseOptions(testCase.Args, spy.New())
+			_, err := parseOptions(testCase.Args, spy.New(t.Context()))
 
 			// Assert
 			if err == nil {

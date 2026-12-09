@@ -29,6 +29,7 @@ state "Second" as s1
 s0 --> s1 : a
 s1 --> s0 : a ; g
 s1 --> s0 : b
+' CSDF-POST-MODE predicate
 @enduml
 `,
 		},
@@ -40,6 +41,7 @@ state "s1" as s1
 state "s0" as s0
 [*] --> s0
 s0 --> s1 : a
+' CSDF-POST-MODE predicate
 @enduml
 `,
 			Want: `@startuml
@@ -48,6 +50,7 @@ state "s0" as s0
 state "s1" as s1
 [*] --> s0
 s0 --> s1 : a
+' CSDF-POST-MODE predicate
 @enduml
 `,
 		},
@@ -55,7 +58,6 @@ s0 --> s1 : a
 			Args: []string{},
 			Stdin: `@startuml
 ' CSDF-LANGUAGE go 2
-' CSDF-POST-MODE predicate
 state "a" as a
 a : n ; N
 [*] --> a : csdfbuiltin.Eq($n', csdfbuiltin.Int(0))
@@ -63,11 +65,11 @@ a --> a : start?job ; csdfbuiltin.Inputs("Jobs", csdfbuiltin.Names($n), csdfbuil
 note as channels
   channel start : Job
 end note
+' CSDF-POST-MODE predicate
 @enduml
 `,
 			Want: `@startuml
 ' CSDF-LANGUAGE go 2
-' CSDF-POST-MODE predicate
 state "a" as a
 a : n ; N
 [*] --> a : csdfbuiltin.Eq($n', csdfbuiltin.Int(0))
@@ -75,6 +77,7 @@ a --> a : start?job ; csdfbuiltin.Inputs("Jobs", csdfbuiltin.Names($n), csdfbuil
 note as channels
   channel start : Job
 end note
+' CSDF-POST-MODE predicate
 @enduml
 `,
 		},
@@ -85,6 +88,7 @@ state "s1" as s1
 state "s0" as s0
 [*] --> s0
 s0 --> s1 : a
+' CSDF-POST-MODE predicate
 @enduml
 `,
 			Want: `@startuml
@@ -92,6 +96,7 @@ state "s0" as s0
 state "s1" as s1
 [*] --> s0
 s0 --> s1 : a
+' CSDF-POST-MODE predicate
 @enduml
 `,
 		},
@@ -113,6 +118,7 @@ note as channels
   channel add : k
   channel open : k
 end note
+' CSDF-POST-MODE predicate
 @enduml
 `,
 		},
@@ -130,7 +136,7 @@ end note
 			spy.Stdin = cli.StubStdin(strings.NewReader(testCase.Stdin))
 
 			// Execute
-			exitStatus := cmdFunc(testCase.Args, spy.New())
+			exitStatus := cmdFunc(testCase.Args, spy.New(t.Context()))
 
 			// Assert
 			if exitStatus != 0 {
@@ -171,7 +177,7 @@ func TestNewMainFuncRefuses(t *testing.T) {
 			spy.Stdin = cli.StubStdin(strings.NewReader(testCase.Stdin))
 
 			// Execute
-			exitStatus := cmdFunc(testCase.Args, spy.New())
+			exitStatus := cmdFunc(testCase.Args, spy.New(t.Context()))
 
 			// Assert
 			if exitStatus != 1 {
@@ -201,7 +207,7 @@ func TestNewMainFuncPrintsAGlobalDiagramAsWritten(t *testing.T) {
 	spy.Stdin = cli.StubStdin(strings.NewReader(string(source)))
 
 	// Execute
-	exitStatus := cmdFunc([]string{}, spy.New())
+	exitStatus := cmdFunc([]string{}, spy.New(t.Context()))
 
 	// Assert
 	if exitStatus != 0 {

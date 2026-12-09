@@ -16,7 +16,7 @@ import (
 )
 
 // defineSrc reads an atom, a function and a type.
-const defineSrc = "@startuml\nstate \"s\" as s\ns : n ; Nat\n[*] --> s : @eq(n', 0)\ns --> s : tau ; $n > 0 ; @eq(n', next(n))\n@enduml\n"
+const defineSrc = "@startuml\nstate \"s\" as s\ns : n ; Nat\n[*] --> s : @eq(n', 0)\ns --> s : tau ; $n > 0 ; @eq(n', next(n))\n' CSDF-POST-MODE predicate\n@enduml\n"
 
 // compilersOf are the obligations of d, each by its name: the livelock
 // freedom of d, and the trace refinement of d by itself.
@@ -64,7 +64,7 @@ func TestCompileAsksTheDefinerOfEachConstantOfTheEnvironment(t *testing.T) {
 			"opaque csdf_type_Nat : Val → Prop\n",
 		}},
 	}
-	compilers := compilersOf(step2test.MustRead(t, defineSrc))
+	compilers := compilersOf(step2test.MustRead(t, "test.puml", strings.NewReader(defineSrc)))
 	for name, tc := range testCases {
 		for obligation, compile := range compilers {
 			t.Run(name+" "+obligation, func(t *testing.T) {
@@ -114,7 +114,7 @@ func TestCompileFailsWritingNothing(t *testing.T) {
 		// The guard and the post are one atom text, read before the step and
 		// after it.
 		"an atom read before and after the step, to define": {
-			Source:  "@startuml\nstate \"s\" as s\ns : n ; Nat\n[*] --> s : @eq(n', 0)\ns --> s : tau ; $n > 0 ; $n' > 0\n@enduml\n",
+			Source:  "@startuml\nstate \"s\" as s\ns : n ; Nat\n[*] --> s : @eq(n', 0)\ns --> s : tau ; $n > 0 ; $n' > 0\n' CSDF-POST-MODE predicate\n@enduml\n",
 			Target:  target.NameIsabelle,
 			Ask:     target.Ask{Define: (&spy{}).define, AskDefs: target.NoDefs},
 			WantErr: "the atom $_0 > 0 is read with an argument after the step in one clause and before it in another",
@@ -171,7 +171,7 @@ func TestCompileFailsWritingNothing(t *testing.T) {
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			d := step2test.MustRead(t, tc.Source)
+			d := step2test.MustRead(t, "test.puml", strings.NewReader(tc.Source))
 			var files target.Files
 
 			// Execute
@@ -190,11 +190,11 @@ func TestCompileFailsWritingNothing(t *testing.T) {
 
 func TestCompileKeepsAnAtomReadBeforeAndAfterTheStepWithNoDefinitions(t *testing.T) {
 	// Setup
-	src := "@startuml\nstate \"s\" as s\ns : n ; Nat\n[*] --> s : @eq(n', 0)\ns --> s : tau ; $n > 0 ; $n' > 0\n@enduml\n"
+	src := "@startuml\nstate \"s\" as s\ns : n ; Nat\n[*] --> s : @eq(n', 0)\ns --> s : tau ; $n > 0 ; $n' > 0\n' CSDF-POST-MODE predicate\n@enduml\n"
 	var sb strings.Builder
 
 	// Execute
-	err := target.CompileDiagram(to(&sb), step2test.MustRead(t, src), target.NameIsabelle, target.NoDefinitions)
+	err := target.CompileDiagram(to(&sb), step2test.MustRead(t, "test.puml", strings.NewReader(src)), target.NameIsabelle, target.NoDefinitions)
 
 	// Assert
 	if err != nil {
@@ -211,7 +211,7 @@ func TestCompileToIRJSONAsksNoDefiner(t *testing.T) {
 	var sb strings.Builder
 
 	// Execute
-	err := target.CompileDiagram(to(&sb), step2test.MustRead(t, defineSrc), target.NameIRJSON, target.Ask{Define: s.define, AskDefs: target.NoDefs})
+	err := target.CompileDiagram(to(&sb), step2test.MustRead(t, "test.puml", strings.NewReader(defineSrc)), target.NameIRJSON, target.Ask{Define: s.define, AskDefs: target.NoDefs})
 
 	// Assert
 	if err != nil {
@@ -317,13 +317,13 @@ func TestCompileWritesTheBaseTheoryDEFSAndTheObligationImportingThem(t *testing.
 
 func livelockOf(t *testing.T) func(o target.Out, n target.Name, define target.Definer) error {
 	return func(o target.Out, n target.Name, define target.Definer) error {
-		return target.CompileDiagram(o, step2test.MustRead(t, defineSrc), n, define)
+		return target.CompileDiagram(o, step2test.MustRead(t, "test.puml", strings.NewReader(defineSrc)), n, define)
 	}
 }
 
 func refinementOf(t *testing.T) func(o target.Out, n target.Name, define target.Definer) error {
 	return func(o target.Out, n target.Name, define target.Definer) error {
-		return target.CompileDiagrams(o, obligationir.IRRefinementModeTrace, step2test.MustRead(t, defineSrc), step2test.MustRead(t, defineSrc), n, define)
+		return target.CompileDiagrams(o, obligationir.IRRefinementModeTrace, step2test.MustRead(t, "test.puml", strings.NewReader(defineSrc)), step2test.MustRead(t, "test.puml", strings.NewReader(defineSrc)), n, define)
 	}
 }
 
@@ -339,8 +339,8 @@ func TestCompileWritesTheSameBaseTheoryForEveryDiagram(t *testing.T) {
 			var a, b target.Files
 
 			// Execute
-			errA := target.CompileDiagram(into(&a), step2test.MustRead(t, defineSrc), tc.Target, target.NoDefinitions)
-			errB := target.CompileDiagrams(into(&b), obligationir.IRRefinementModeFailuresDivergence, step2test.MustRead(t, defineSrc), step2test.MustRead(t, "@startuml\nstate \"t\" as t\n[*] --> t\nt --> t : go\n@enduml\n"), tc.Target, target.NoDefinitions)
+			errA := target.CompileDiagram(into(&a), step2test.MustRead(t, "test.puml", strings.NewReader(defineSrc)), tc.Target, target.NoDefinitions)
+			errB := target.CompileDiagrams(into(&b), obligationir.IRRefinementModeFailuresDivergence, step2test.MustRead(t, "test.puml", strings.NewReader(defineSrc)), step2test.MustRead(t, "test.puml", strings.NewReader("@startuml\nstate \"t\" as t\n[*] --> t\nt --> t : go\n' CSDF-POST-MODE predicate\n@enduml\n")), tc.Target, target.NoDefinitions)
 
 			// Assert
 			if errA != nil || errB != nil {

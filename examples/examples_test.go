@@ -64,7 +64,7 @@ func TestUsagePointsToExample(t *testing.T) {
 				t.Fatalf("no tool %s, which the directory %s is named after", tool, tool)
 			}
 			spy := cli.SpyProcInout()
-			run([]string{"-h"}, spy.New())
+			run([]string{"-h"}, spy.New(t.Context()))
 			want := "examples/" + tool + "/"
 			if usage := spy.Stderr.String() + spy.Stdout.String(); !strings.Contains(usage, want) {
 				t.Errorf("the usage of %s does not point to %s:\n%s", tool, want, usage)
@@ -128,7 +128,7 @@ func TestExamples(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			cmds, err := examplemanifest.Parse(bs)
+			cmds, err := examplemanifest.Parse(bytes.NewReader(bs))
 			if err != nil {
 				t.Fatalf("%s: %v", path, err)
 			}
@@ -153,7 +153,7 @@ func TestExamples(t *testing.T) {
 				spy.Stdin = cli.StubStdin(strings.NewReader(""))
 
 				// Execute
-				exit := run(cmd.Args, spy.New())
+				exit := run(cmd.Args, spy.New(t.Context()))
 
 				// Assert
 				if cmd.Fails {

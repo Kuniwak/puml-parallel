@@ -12,4 +12,5 @@ playing --> stopped : 停止
 playing --> stopped : 曲の終わり
 paused --> playing : 再生
 paused --> stopped : 停止
+' CSDF-POST-MODE predicate
 @enduml

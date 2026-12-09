@@ -79,7 +79,7 @@ func Slice(d *Diagram, states []string, context int) (*Sliced, error) {
 		out.Families[i].Blocks = kept
 	}
 	if in[d.Init] {
-		out.Init, out.InitPost, out.InitLine = d.Init, d.InitPost, d.InitLine
+		out.Init, out.InitPost, out.InitDrawn = d.Init, d.InitPost, d.InitDrawn
 	}
 	suffix := freshSuffix(d)
 	outside := map[string]bool{}

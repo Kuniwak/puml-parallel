@@ -18,7 +18,7 @@ func TestNewMainFuncReadsTheKeptVariablesFromTheMarkersAndPrintsTheClausesAsWrit
 	file := lifttest.Written(t, lifttest.GoMarkers)
 
 	// Execute
-	exit := cmdFunc([]string{file}, spy.New())
+	exit := cmdFunc([]string{file}, spy.New(t.Context()))
 
 	// Assert
 	if exit != 0 {
@@ -45,7 +45,7 @@ func TestNewMainFuncRefusesALanguageOtherThanGoWithoutItsGlue(t *testing.T) {
 	file := lifttest.Written(t, lifttest.PythonMarkers)
 
 	// Execute
-	exit := cmdFunc([]string{file}, spy.New())
+	exit := cmdFunc([]string{file}, spy.New(t.Context()))
 
 	// Assert
 	if exit != 2 || !strings.Contains(spy.Stderr.String(), "python 2") {
@@ -65,7 +65,7 @@ func decoratedLine(t *testing.T, file, prefix string) string {
 	t.Helper()
 	cmdFunc := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())
 	spy := cli.SpyProcInout()
-	if exit := cmdFunc([]string{file}, spy.New()); exit != 0 {
+	if exit := cmdFunc([]string{file}, spy.New(t.Context())); exit != 0 {
 		t.Fatalf("want 0, got %d: %s", exit, spy.Stderr.String())
 	}
 	for _, line := range strings.Split(spy.Stdout.String(), "\n") {
@@ -103,7 +103,7 @@ func TestNewMainFuncPrintsEachConjunctAGlueLiftsOnALineOfItsOwnWrittenBackAsTheD
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			file := lifttest.Written(t, head+tt.edge+"\n@enduml\n")
+			file := lifttest.Written(t, head+tt.edge+"\n' CSDF-POST-MODE predicate\n@enduml\n")
 
 			// Execute
 			got := decoratedLine(t, file, tt.prefix)
@@ -143,6 +143,7 @@ state "active" as memActive
 memActive : n ; Nat
 [*] --> memNone
 memNone --> memActive : OPEN ; ; csdfbuiltin.Eq($n', csdfbuiltin.Int(0))
+' CSDF-POST-MODE predicate
 @enduml
 `
 

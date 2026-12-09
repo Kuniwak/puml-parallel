@@ -7,6 +7,7 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
+	"github.com/Kuniwak/puml-parallel/v14/tools/toolinput"
 )
 
 type Options struct {
@@ -66,7 +67,7 @@ See examples/cspmcsdf/ for a script, the commands run on it and what they print.
 			return &Options{Common: tools.CommonOptionsVersion}, nil
 		}
 
-		path, bs, err := tools.ValidateArgsAsFileInput(flags.Args(), inout)
+		path, bs, err := toolinput.ValidateArgsAsFileInput(flags.Args(), inout)
 		if err != nil {
 			return nil, fmt.Errorf("cspmparsecmd.NewParseOptionsFunc: validate arguments failed: %w", err)
 		}

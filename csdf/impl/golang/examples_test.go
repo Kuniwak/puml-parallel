@@ -1,13 +1,14 @@
 package golang
 
 import (
+	"bytes"
 	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v14/csdf"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/compexpr"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/lts"
@@ -18,14 +19,14 @@ import (
 
 // exampleTree is the composition tree tree.json under examples/csdfimpl/dir,
 // and what reads its REFER paths.
-func exampleTree(t *testing.T, dir string) (csdf.Expr, coreio.Loader) {
+func exampleTree(t *testing.T, dir string) (compexpr.Expr, coreio.Loader) {
 	t.Helper()
 	path := filepath.Join("..", "..", "..", "examples", "csdfimpl", dir, dir+".json")
 	bs, err := os.ReadFile(path)
 	if err != nil {
 		t.Fatal(err)
 	}
-	expr, err := csdf.ParseExpr(bs)
+	expr, err := compexpr.ParseExpr(bytes.NewReader(bs))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -257,7 +258,7 @@ func TestTheProgramOfTheTutorialRunsOnTheConsoleAsItSays(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			expr, err := csdf.ParseExpr(bs)
+			expr, err := compexpr.ParseExpr(bytes.NewReader(bs))
 			if err != nil {
 				t.Fatal(err)
 			}

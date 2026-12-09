@@ -1,6 +1,7 @@
 package csdftutorcmd
 
 import (
+	"bytes"
 	"fmt"
 	"maps"
 	"os"
@@ -16,9 +17,10 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web/tutorial"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
-	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/Kuniwak/puml-parallel/v14/tools/pageload"
+	"github.com/Kuniwak/puml-parallel/v14/tools/pageopts"
 	"github.com/Kuniwak/puml-parallel/v14/tools/pageprose"
+	"github.com/Kuniwak/puml-parallel/v14/tools/toolglue"
 	"github.com/Kuniwak/puml-parallel/v14/version"
 )
 
@@ -27,13 +29,13 @@ func NewMainFunc() cli.MainFunc[*Options] {
 		engineOf := func(opts *Options) engineload.Source {
 			return pageload.Engine("csdftutor", opts.Engine, inout.Environ())
 		}
-		return newMainFunc(tools.RunPlantUML, engineOf, func(opts *Options) scriptload.Source {
+		return newMainFunc(pageopts.RunPlantUML, engineOf, func(opts *Options) scriptload.Source {
 			return pageload.Scripts("csdftutor", opts.TscCmd, pageload.TutorialSources())
 		})(opts, inout)
 	}
 }
 
-func newMainFunc(render tools.RenderSVG, chooseEngine func(*Options) engineload.Source, chooseScripts func(*Options) scriptload.Source) cli.MainFunc[*Options] {
+func newMainFunc(render pageopts.RenderSVG, chooseEngine func(*Options) engineload.Source, chooseScripts func(*Options) scriptload.Source) cli.MainFunc[*Options] {
 	return func(opts *Options, inout *cli.ProcInout) error {
 		if opts.Common.Help {
 			return nil
@@ -70,12 +72,12 @@ func newMainFunc(render tools.RenderSVG, chooseEngine func(*Options) engineload.
 // file explored, drawn by render, of its prose when it is a twin, whose
 // source and clauses, in the language of the tutorial, it shows too, its
 // diagrams lifted through the glues opts names, started by inout.
-func pageOf(files tutorial.DiagramFiles, opts *Options, render tools.RenderSVG, inout *cli.ProcInout) (web.Page, error) {
+func pageOf(files tutorial.DiagramFiles, opts *Options, render pageopts.RenderSVG, inout *cli.ProcInout) (web.Page, error) {
 	var page web.Page
 	var d *core.Diagram
-	err := tools.WithLift(opts.Glue, inout, func(lift coreio.Lift) error {
+	err := toolglue.WithSpelling(opts.Glue, inout, func(lift coreio.Lift, spell core.Spell) error {
 		var err error
-		page, d, err = web.ReadPage(files.Formal, lift)
+		page, d, err = web.ReadPage(files.Formal, lift, spell)
 		return err
 	})
 	if err != nil {
@@ -94,7 +96,7 @@ func pageOf(files tutorial.DiagramFiles, opts *Options, render tools.RenderSVG, 
 		}
 		// The prose is the formal file line for line: its source shows
 		// where the formal diagram is as the formal source does.
-		if page.Source, err = web.SourceOf(filepath.Base(files.Prose), string(raw), page.Includes, d); err != nil {
+		if page.Source, err = web.SourceOf(filepath.Base(files.Prose), bytes.NewReader(raw), page.Includes, d); err != nil {
 			return web.Page{}, err
 		}
 		drawn, source = files.Prose, raw
@@ -111,11 +113,11 @@ func pageOf(files tutorial.DiagramFiles, opts *Options, render tools.RenderSVG, 
 			return web.Page{}, err
 		}
 	}
-	svg, err := render(opts.PumlExec, filepath.Dir(drawn), source)
+	svg, err := render(opts.PumlExec, filepath.Dir(drawn), bytes.NewReader(source))
 	if err != nil {
 		return web.Page{}, err
 	}
-	return page.Drawn(svg, d)
+	return page.Drawn(bytes.NewReader(svg), d)
 }
 
 // checksError says which checks module cannot check its diagram.

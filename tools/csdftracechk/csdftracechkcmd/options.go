@@ -7,7 +7,7 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/tracechk"
-	"github.com/Kuniwak/puml-parallel/v14/tools"
+	"github.com/Kuniwak/puml-parallel/v14/tools/toolglue"
 	"github.com/Kuniwak/puml-parallel/v14/tools/tracechkcli"
 )
 
@@ -100,7 +100,7 @@ together with csdffailurechk -expect absent on each failure
 (s_i, {a_(i+1)}) given in a file of its own. It cannot be combined with
 -expect absent. Divergence is csdflivelockfree's business.
 
-`+tracechkcli.EventsUsage+``+tools.LiftUsage+`
+`+tracechkcli.EventsUsage+``+toolglue.LiftUsage+`
 Options:
 `)
 			flags.PrintDefaults()

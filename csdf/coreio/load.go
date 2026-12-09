@@ -4,10 +4,13 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
+	"io"
 	"path/filepath"
+	"strings"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/cst"
 	"github.com/Kuniwak/puml-parallel/v14/pngsrc"
 )
 
@@ -18,7 +21,7 @@ func LoadAuthored(path string) (*core.Diagram, error) {
 	if err != nil {
 		return nil, fmt.Errorf("coreio.LoadAuthored: %w", err)
 	}
-	d, err := ReadAuthored(src)
+	d, err := ReadAuthored(path, strings.NewReader(src))
 	if err != nil {
 		return nil, fmt.Errorf("coreio.LoadAuthored: %s: %w", path, err)
 	}
@@ -33,11 +36,11 @@ func Load(path string, lift Lift) (*core.Diagram, error) {
 	if err != nil {
 		return nil, err
 	}
-	tree, err := csdf.Parse(path, src)
+	tree, err := csdf.Parse(path, strings.NewReader(src))
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", path, err)
 	}
-	d, err := Lower(tree, lift)
+	d, err := Lower(path, tree, lift)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", path, err)
 	}
@@ -65,7 +68,7 @@ func LoadPromotion(path string) (core.Promotion, error) {
 	if err != nil {
 		return core.Promotion{}, fmt.Errorf("coreio.LoadPromotion: %w", err)
 	}
-	prom, err := ReadPromotion(src, FileIncluder(filepath.Dir(path)))
+	prom, err := ReadPromotion(path, strings.NewReader(src), FileIncluder(filepath.Dir(path)))
 	if err != nil {
 		return core.Promotion{}, fmt.Errorf("coreio.LoadPromotion: %s: %w", path, err)
 	}
@@ -115,10 +118,10 @@ func FileIncluder(dir string) Include {
 }
 
 // ReadBytes reads the diagram in raw, a .puml text or a .png PlantUML
-// rendered with its source embedded, as Read does, each clause's markers
-// read by lift (Lower).
-func ReadBytes(raw []byte, lift Lift) (*core.Diagram, error) {
-	_, d, err := readBytesTree("coreio.ReadBytes", raw, Lower, lift)
+// rendered with its source embedded, read from file as given, "-" for
+// standard input, as Read does, each clause's markers read by lift (Lower).
+func ReadBytes(file string, raw io.Reader, lift Lift) (*core.Diagram, error) {
+	_, d, err := readBytesTree("coreio.ReadBytes", file, raw, Lower, lift)
 	return d, err
 }
 
@@ -126,9 +129,9 @@ func ReadBytes(raw []byte, lift Lift) (*core.Diagram, error) {
 // from, for a reader that also needs what the tree holds and the diagram
 // does not, such as the CSDF-LINT-DISABLE lines, and that declares the
 // post modes it accepts (LowerAccepting).
-func ReadBytesTree(raw []byte, lift Lift, accept core.PostModes) (*csdf.SyntaxTree, *core.Diagram, error) {
-	return readBytesTree("coreio.ReadBytesTree", raw, func(tree *csdf.SyntaxTree, lift Lift) (*core.Diagram, error) {
-		return LowerAccepting(tree, lift, accept)
+func ReadBytesTree(file string, raw io.Reader, lift Lift, accept core.PostModes) (*cst.SyntaxTree, *core.Diagram, error) {
+	return readBytesTree("coreio.ReadBytesTree", file, raw, func(file string, tree *cst.SyntaxTree, lift Lift) (*core.Diagram, error) {
+		return LowerAccepting(file, tree, lift, accept)
 	}, lift)
 }
 
@@ -137,27 +140,27 @@ func ReadBytesTree(raw []byte, lift Lift, accept core.PostModes) (*csdf.SyntaxTr
 // csdf.Parse. Its errors carry no prefix of their own, so that each caller
 // names itself: a source that cannot be extracted is "reading PlantUML
 // source: ...", and one that does not parse is csdf.Parse's error.
-func ParseBytes(path string, raw []byte) (*csdf.SyntaxTree, error) {
+func ParseBytes(path string, raw io.Reader) (*cst.SyntaxTree, error) {
 	return ParseBytesWith(path, raw, csdf.Parse)
 }
 
 // ParseBytesWith is ParseBytes, the source parsed by parse.
-func ParseBytesWith(path string, raw []byte, parse func(path, source string) (*csdf.SyntaxTree, error)) (*csdf.SyntaxTree, error) {
+func ParseBytesWith(path string, raw io.Reader, parse func(path string, source io.Reader) (*cst.SyntaxTree, error)) (*cst.SyntaxTree, error) {
 	src, err := pngsrc.Extract(raw)
 	if err != nil {
 		return nil, fmt.Errorf("reading PlantUML source: %w", err)
 	}
-	return parse(path, src)
+	return parse(path, strings.NewReader(src))
 }
 
 // readBytesTree is ReadBytesTree, its errors prefixed by who, the tree
 // lowered by lower.
-func readBytesTree(who string, raw []byte, lower func(*csdf.SyntaxTree, Lift) (*core.Diagram, error), lift Lift) (*csdf.SyntaxTree, *core.Diagram, error) {
-	tree, err := ParseBytes("", raw)
+func readBytesTree(who, file string, raw io.Reader, lower func(string, *cst.SyntaxTree, Lift) (*core.Diagram, error), lift Lift) (*cst.SyntaxTree, *core.Diagram, error) {
+	tree, err := ParseBytes(file, raw)
 	if err != nil {
 		return nil, nil, fmt.Errorf("%s: %w", who, err)
 	}
-	d, err := lower(tree, lift)
+	d, err := lower(file, tree, lift)
 	if err != nil {
 		return nil, nil, fmt.Errorf("%s: %w", who, err)
 	}
@@ -170,9 +173,10 @@ func readBytesTree(who string, raw []byte, lower func(*csdf.SyntaxTree, Lift) (*
 // prints for it (Expand), each !include resolved by include
 // (ResolveIncludes), with the warnings of the promotion. A diagram without
 // promotion directives reads as ReadBytes reads it, with no warnings. Each
-// clause's markers are read by lift (Lower).
-func ReadExpandedBytes(raw []byte, include Include, lift Lift) (*core.Diagram, []core.Warning, error) {
-	parsed, err := ParseBytes("", raw)
+// clause's markers are read by lift (Lower). file is the file raw was read
+// from, as given, "-" for standard input.
+func ReadExpandedBytes(file string, raw io.Reader, include Include, lift Lift) (*core.Diagram, []core.Warning, error) {
+	parsed, err := ParseBytes(file, raw)
 	if err != nil {
 		return nil, nil, fmt.Errorf("coreio.ReadExpandedBytes: %w", err)
 	}
@@ -180,7 +184,7 @@ func ReadExpandedBytes(raw []byte, include Include, lift Lift) (*core.Diagram, [
 	if err != nil {
 		return nil, nil, fmt.Errorf("coreio.ReadExpandedBytes: %w", err)
 	}
-	d, warnings, err := ExpandTree(tree, lift)
+	d, warnings, err := ExpandTree(file, tree, lift)
 	if err != nil {
 		return nil, nil, fmt.Errorf("coreio.ReadExpandedBytes: %w", err)
 	}
@@ -195,16 +199,16 @@ func LoadExpanded(path string, lift Lift) (*core.Diagram, error) {
 	if err != nil {
 		return nil, fmt.Errorf("coreio.LoadExpanded: %w", err)
 	}
-	return ReadExpanded(path, src, lift)
+	return ReadExpanded(path, strings.NewReader(src), lift)
 }
 
 // ReadExpanded is LoadExpanded of source, read from path.
-func ReadExpanded(path, source string, lift Lift) (*core.Diagram, error) {
-	resolved, err := ReadDiagram(path, []byte(source), BaseOfTree())
+func ReadExpanded(path string, source io.Reader, lift Lift) (*core.Diagram, error) {
+	resolved, err := ReadDiagram(path, source, BaseOfTree())
 	if err != nil {
 		return nil, fmt.Errorf("coreio.ReadExpanded: %s: %w", path, err)
 	}
-	d, _, err := ExpandTree(resolved, lift)
+	d, _, err := ExpandTree(path, resolved, lift)
 	if err != nil {
 		return nil, fmt.Errorf("coreio.ReadExpanded: %s: %w", path, err)
 	}
@@ -214,23 +218,27 @@ func ReadExpanded(path, source string, lift Lift) (*core.Diagram, error) {
 // Base is the directory the relative paths of the !include lines of a
 // syntax tree are resolved against: the directory of the tree
 // (BaseOfTree) or a given one (BaseDir).
-type Base func(tree *csdf.SyntaxTree) string
+type Base func(tree *cst.SyntaxTree) string
 
 // BaseOfTree is the Base of the directory of the tree, csdf.BaseDirOfTree.
 func BaseOfTree() Base { return csdf.BaseDirOfTree }
 
 // BaseDir is the Base of dir, whatever the tree.
-func BaseDir(dir string) Base { return func(*csdf.SyntaxTree) string { return dir } }
+func BaseDir(dir string) Base { return func(*cst.SyntaxTree) string { return dir } }
 
 // ReadDiagram is the syntax tree of the diagram raw, a .puml text or a
 // .png, read from path ("" for standard input), its !include lines
 // resolved (ResolveFileIncludes) against the directory base says for it.
 // JSON, such as the syntax tree csdfparse prints, is refused.
-func ReadDiagram(path string, raw []byte, base Base) (*csdf.SyntaxTree, error) {
+func ReadDiagram(path string, source io.Reader, base Base) (*cst.SyntaxTree, error) {
+	raw, err := io.ReadAll(source)
+	if err != nil {
+		return nil, fmt.Errorf("coreio.ReadDiagram: %w", err)
+	}
 	if LooksLikeJSON(raw) {
 		return nil, errors.New("coreio.ReadDiagram: want the diagram (PlantUML or PNG), not JSON")
 	}
-	tree, err := ParseBytes(path, raw)
+	tree, err := ParseBytes(path, bytes.NewReader(raw))
 	if err != nil {
 		return nil, fmt.Errorf("coreio.ReadDiagram: %w", err)
 	}
@@ -245,16 +253,17 @@ func ReadDiagram(path string, raw []byte, base Base) (*csdf.SyntaxTree, error) {
 // when it holds no promotion directive (csdf.HoldsDirectives), with no
 // warnings; otherwise the expansion of the global diagram it is
 // (ReadPromotionTree, its !include lines resolved, then Expand), with the
-// warnings of the promotion; each clause's markers read by lift.
-func ExpandTree(tree *csdf.SyntaxTree, lift Lift) (*core.Diagram, []core.Warning, error) {
+// warnings of the promotion; each clause's markers read by lift. file is
+// the file tree was read from, as given, "-" for standard input.
+func ExpandTree(file string, tree *cst.SyntaxTree, lift Lift) (*core.Diagram, []core.Warning, error) {
 	if !csdf.HoldsDirectives(tree.Body) {
-		d, err := Lower(tree, lift)
+		d, err := Lower(file, tree, lift)
 		if err != nil {
 			return nil, nil, fmt.Errorf("coreio.ExpandTree: %w", err)
 		}
 		return d, nil, nil
 	}
-	prom, err := ReadPromotionTree(tree, lift)
+	prom, err := ReadPromotionTree(file, tree, lift)
 	if err != nil {
 		return nil, nil, fmt.Errorf("coreio.ExpandTree: %w", err)
 	}
@@ -285,11 +294,15 @@ func Expand(prom core.Promotion) (*core.Diagram, []core.Warning, error) {
 // ReadTreeJSON reads the syntax tree csdfparse prints (JSON), after a
 // UTF-8 byte order mark if any; other input, such as PlantUML, is refused,
 // naming csdfparse.
-func ReadTreeJSON(raw []byte) (*csdf.SyntaxTree, error) {
+func ReadTreeJSON(source io.Reader) (*cst.SyntaxTree, error) {
+	raw, err := io.ReadAll(source)
+	if err != nil {
+		return nil, fmt.Errorf("coreio.ReadTreeJSON: %w", err)
+	}
 	if !LooksLikeJSON(raw) {
 		return nil, errors.New("coreio.ReadTreeJSON: want the syntax tree csdfparse prints (JSON), not PlantUML; run csdfparse on the diagram first")
 	}
-	tree, err := csdf.UnmarshalSyntaxTree(bytes.TrimPrefix(raw, utf8BOM))
+	tree, err := cst.ReadSyntaxTree(bytes.NewReader(bytes.TrimPrefix(raw, utf8BOM)))
 	if err != nil {
 		return nil, fmt.Errorf("coreio.ReadTreeJSON: %w", err)
 	}

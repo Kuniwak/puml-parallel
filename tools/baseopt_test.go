@@ -5,7 +5,7 @@ import (
 	"io"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v14/csdf"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/cst"
 )
 
 func TestBaseOption(t *testing.T) {
@@ -20,7 +20,7 @@ func TestBaseOption(t *testing.T) {
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			tree := &csdf.SyntaxTree{Path: "tree/G.puml"}
+			tree := &cst.SyntaxTree{Path: "tree/G.puml"}
 			flags := flag.NewFlagSet("t", flag.ContinueOnError)
 			flags.SetOutput(io.Discard)
 			base := flags.String("base", "", "")

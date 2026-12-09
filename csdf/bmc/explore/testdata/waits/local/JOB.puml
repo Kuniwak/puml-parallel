@@ -12,4 +12,5 @@ jobNone --> jobReady : ADD ; ; $tries' == 0
 jobReady --> jobWait : PAUSE
 jobWait --> jobReady : RESUME ; ; $tries' == 1
 jobReady --> jobNone : DROP
+' CSDF-POST-MODE predicate
 @enduml

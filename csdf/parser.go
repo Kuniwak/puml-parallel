@@ -10,21 +10,13 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/cst"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/ident"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/types"
 	"github.com/Kuniwak/puml-parallel/v14/puml/creole"
 )
 
 const (
-	ignoreBeginMarker = "CSDF-IGNORE-BEGIN"
-	ignoreEndMarker   = "CSDF-IGNORE-END"
-	observeMarker     = "CSDF-OBSERVE"
-	inputsMarker      = "CSDF-INPUTS"
-	postModeMarker    = "CSDF-POST-MODE"
-	languageMarker    = "CSDF-LANGUAGE"
-	unchangedMarker   = "CSDF-HINT-UNCHANGED"
-	copiesMarker      = "CSDF-HINT-COPIES"
-	lintDisableMarker = "CSDF-LINT-DISABLE"
 	// segmentSeparator separates the segments of a label
 	// (docs/REPRESENTATIONS.md, Segments).
 	segmentSeparator = `\n`
@@ -38,7 +30,7 @@ type sourceParser struct {
 	col   int
 	// sink is the body the comments, CSDF-IGNORE regions and CSDF-OBSERVE
 	// lines read go to: the body being read.
-	sink *[]Element
+	sink *[]cst.Element
 	// representations are the names the diagram declares by its
 	// CSDF-REPRESENTATIONS line, nil when it declares none.
 	representations []string
@@ -63,22 +55,22 @@ func newSourceParser(input string) *sourceParser {
 		pos:   0,
 		line:  1,
 		col:   1,
-		sink:  &[]Element{},
+		sink:  &[]cst.Element{},
 	}
 }
 
-func (p *sourceParser) here() Pos { return Pos{Line: p.line, Col: p.col} }
+func (p *sourceParser) here() cst.Pos { return cst.Pos{Line: p.line, Col: p.col} }
 
 // comparePos orders positions as the source does.
-func comparePos(a, b Pos) int {
+func comparePos(a, b cst.Pos) int {
 	if a.Line != b.Line {
 		return a.Line - b.Line
 	}
 	return a.Col - b.Col
 }
 
-func (p *sourceParser) parse() (*SyntaxTree, error) {
-	tree := &SyntaxTree{Pos: p.here()}
+func (p *sourceParser) parse() (*cst.SyntaxTree, error) {
+	tree := &cst.SyntaxTree{Pos: p.here()}
 	p.sink = &tree.Body
 	if err := refuseContinuedLines(p.input); err != nil {
 		return nil, fmt.Errorf("csdf.Parser.Parse: %w", err)
@@ -115,13 +107,13 @@ func (p *sourceParser) parse() (*SyntaxTree, error) {
 // parseBody reads elements into body up to @enduml, or, for the block of
 // the state opened (nil at the top), up to the "}" that closes it, which it
 // consumes.
-func (p *sourceParser) parseBody(body *[]Element, opened *StateSyntax) error {
+func (p *sourceParser) parseBody(body *[]cst.Element, opened *cst.StateSyntax) error {
 	outer := p.sink
 	p.sink = body
 	defer func() {
 		p.sink = outer
 		// A comment inside a line is read before the element of the line.
-		slices.SortStableFunc(*body, func(a, b Element) int { return comparePos(a.Position(), b.Position()) })
+		slices.SortStableFunc(*body, func(a, b cst.Element) int { return comparePos(a.Position(), b.Position()) })
 	}()
 	for {
 		if err := p.skipTrivia(); err != nil {
@@ -154,7 +146,7 @@ func (p *sourceParser) parseBody(body *[]Element, opened *StateSyntax) error {
 	}
 }
 
-func (p *sourceParser) parseElement() (Element, error) {
+func (p *sourceParser) parseElement() (cst.Element, error) {
 	switch {
 	case p.peek() == '!':
 		return p.parsePragma()
@@ -190,7 +182,7 @@ func (p *sourceParser) parseElement() (Element, error) {
 }
 
 // parsePragma reads a line of PlantUML's preprocessor, "!name arg".
-func (p *sourceParser) parsePragma() (*PragmaSyntax, error) {
+func (p *sourceParser) parsePragma() (*cst.PragmaSyntax, error) {
 	at := p.here()
 	p.advance() // !
 	start := p.pos
@@ -207,10 +199,10 @@ func (p *sourceParser) parsePragma() (*PragmaSyntax, error) {
 	}
 	arg := strings.TrimSpace(p.input[start:p.pos])
 	p.expectNewlines()
-	return &PragmaSyntax{Pos: at, Name: name, Arg: arg}, nil
+	return &cst.PragmaSyntax{Pos: at, Name: name, Arg: arg}, nil
 }
 
-func (p *sourceParser) parseState() (*StateSyntax, error) {
+func (p *sourceParser) parseState() (*cst.StateSyntax, error) {
 	at := p.here()
 	if !p.expectString("state") {
 		return nil, fmt.Errorf("csdf.Parser.parseState: expected 'state' at line %d, col %d", p.line, p.col)
@@ -238,7 +230,7 @@ func (p *sourceParser) parseState() (*StateSyntax, error) {
 	if err != nil {
 		return nil, fmt.Errorf("csdf.Parser.parseState: %w", err)
 	}
-	state := &StateSyntax{Pos: at, ID: id, Label: label}
+	state := &cst.StateSyntax{Pos: at, ID: id, Label: label}
 
 	if err := p.skipInlineTrivia(); err != nil {
 		return nil, fmt.Errorf("csdf.Parser.parseState: %w", err)
@@ -276,7 +268,7 @@ func (p *sourceParser) parseState() (*StateSyntax, error) {
 }
 
 // parseStateVar reads "<state> : <name>" or "<state> : <name> ; <type>".
-func (p *sourceParser) parseStateVar() (*StateVarSyntax, error) {
+func (p *sourceParser) parseStateVar() (*cst.StateVarSyntax, error) {
 	at := p.here()
 	state, err := p.parseID()
 	if err != nil {
@@ -325,7 +317,7 @@ func (p *sourceParser) parseStateVar() (*StateVarSyntax, error) {
 	if !p.expectNewlines() {
 		return nil, fmt.Errorf("csdf.Parser.parseStateVar: expected newline after variable declaration at line %d, col %d", p.line, p.col)
 	}
-	return &StateVarSyntax{Pos: at, State: state, Name: name, NamePos: namePos, Type: typ, EndLine: endLine}, nil
+	return &cst.StateVarSyntax{Pos: at, State: state, Name: name, NamePos: namePos, Type: typ, EndLine: endLine}, nil
 }
 
 func (p *sourceParser) parseStateName() (string, error) {
@@ -361,7 +353,7 @@ func (p *sourceParser) parseStateName() (string, error) {
 	return name, nil
 }
 
-func (p *sourceParser) parseStartEdge() (*StartEdgeSyntax, error) {
+func (p *sourceParser) parseStartEdge() (*cst.StartEdgeSyntax, error) {
 	at := p.here()
 	if !p.expectString(core.Pseudo) {
 		return nil, fmt.Errorf("csdf.Parser.parseStartEdge: expected '%s' at line %d, col %d", core.Pseudo, p.line, p.col)
@@ -385,7 +377,7 @@ func (p *sourceParser) parseStartEdge() (*StartEdgeSyntax, error) {
 		return nil, fmt.Errorf("csdf.Parser.parseStartEdge: %w", err)
 	}
 
-	edge := &StartEdgeSyntax{Pos: at, Dst: dst}
+	edge := &cst.StartEdgeSyntax{Pos: at, Dst: dst}
 	if p.peek() == ':' {
 		p.advance() // consume ':'
 		if err := p.skipInlineTrivia(); err != nil {
@@ -404,7 +396,7 @@ func (p *sourceParser) parseStartEdge() (*StartEdgeSyntax, error) {
 			if err != nil {
 				return nil, fmt.Errorf("csdf.Parser.parseStartEdge: %w", err)
 			}
-			edge.Segments = append(edge.Segments, SegmentSyntax{Pos: segAt, Post: post})
+			edge.Segments = append(edge.Segments, cst.SegmentSyntax{Pos: segAt, Post: post})
 			if p.peek() == ';' {
 				return nil, fmt.Errorf("csdf.Parser.parseStartEdge: unexpected ';' in start edge post at line %d, col %d", p.line, p.col)
 			}
@@ -424,7 +416,7 @@ func (p *sourceParser) parseStartEdge() (*StartEdgeSyntax, error) {
 	return edge, nil
 }
 
-func (p *sourceParser) parseEdge() (*EdgeSyntax, error) {
+func (p *sourceParser) parseEdge() (*cst.EdgeSyntax, error) {
 	at := p.here()
 	src, err := p.parseName()
 	if err != nil {
@@ -465,17 +457,17 @@ func (p *sourceParser) parseEdge() (*EdgeSyntax, error) {
 		return nil, fmt.Errorf("csdf.Parser.parseEdge: %w", err)
 	}
 
-	edge := &EdgeSyntax{Pos: at, Src: src, Dst: dst, Event: event}
+	edge := &cst.EdgeSyntax{Pos: at, Src: src, Dst: dst, Event: event}
 	if p.peek() == ';' || p.peekString(segmentSeparator) {
-		first := SegmentSyntax{Pos: p.here()}
+		first := cst.SegmentSyntax{Pos: p.here()}
 		if p.peek() == ';' {
 			if err := p.parseEdgeClauses(at.Line, &first); err != nil {
 				return nil, fmt.Errorf("csdf.Parser.parseEdge: %w", err)
 			}
 		}
-		edge.Segments = []SegmentSyntax{first}
+		edge.Segments = []cst.SegmentSyntax{first}
 		for p.peekString(segmentSeparator) {
-			seg := SegmentSyntax{Pos: p.here()}
+			seg := cst.SegmentSyntax{Pos: p.here()}
 			p.expectString(segmentSeparator)
 			if err := p.skipInlineTrivia(); err != nil {
 				return nil, fmt.Errorf("csdf.Parser.parseEdge: %w", err)
@@ -505,7 +497,7 @@ func (p *sourceParser) parseEdge() (*EdgeSyntax, error) {
 
 // parseEdgeClauses reads "; guard" and "; post" if written, at the ";"
 // opening them, into seg, of an edge written on line.
-func (p *sourceParser) parseEdgeClauses(line int, seg *SegmentSyntax) error {
+func (p *sourceParser) parseEdgeClauses(line int, seg *cst.SegmentSyntax) error {
 	p.advance() // consume first ';'
 	if err := p.skipInlineTrivia(); err != nil {
 		return err
@@ -543,7 +535,7 @@ func (p *sourceParser) checkSegments(name string, line, n int) error {
 		return nil
 	}
 	if p.representations == nil {
-		return &ParseError{Line: line, err: fmt.Errorf("the %s at line %d holds %d segments, separated by %s, and the diagram declares no representations (' %s)", name, line, n, segmentSeparator, representationsMarker)}
+		return &ParseError{Line: line, err: fmt.Errorf("the %s at line %d holds %d segments, separated by %s, and the diagram declares no representations (' %s)", name, line, n, segmentSeparator, cst.RepresentationsMarker)}
 	}
 	if n > len(p.representations) {
 		return &ParseError{Line: line, err: fmt.Errorf("the %s at line %d holds %d segments, and the diagram declares %d representations (%s)", name, line, n, len(p.representations), strings.Join(p.representations, ", "))}
@@ -553,7 +545,7 @@ func (p *sourceParser) checkSegments(name string, line, n int) error {
 
 // parseClause reads a clause by read, written on line as the which of that
 // line at where in it, into its syntax tree.
-func (p *sourceParser) parseClause(line int, which string, read func() (string, error), where *creole.Where) (*ClauseSyntax, error) {
+func (p *sourceParser) parseClause(line int, which string, read func() (string, error), where *creole.Where) (*cst.ClauseSyntax, error) {
 	at := p.here()
 	text, err := read()
 	if err != nil {
@@ -568,7 +560,7 @@ func (p *sourceParser) parseClause(line int, which string, read func() (string, 
 // parts are read alone. Each line is read past its start, which the
 // first part reads alone.
 func refuseMarkupAcross(line int, raw string, where creole.Where) error {
-	for _, piece := range splitSegments(Pos{}, raw) {
+	for _, piece := range splitSegments(cst.Pos{}, raw) {
 		if _, err := creole.Plain(strings.TrimSpace(piece.Text()), where); err != nil {
 			return &ParseError{Line: line, err: fmt.Errorf("line %d: %w", line, err)}
 		}
@@ -605,7 +597,7 @@ func labelStart(n int) *creole.Where {
 // clause is read in the grammar of step 2 when step2, and as PlantUML draws
 // it written at where, unless where is nil (docs/SYNTAX.md, Text as
 // PlantUML draws it).
-func clauseAt(pos Pos, line int, which, text string, step2 bool, where *creole.Where) (*ClauseSyntax, error) {
+func clauseAt(pos cst.Pos, line int, which, text string, step2 bool, where *creole.Where) (*cst.ClauseSyntax, error) {
 	if where != nil {
 		plain, err := creole.Plain(text, *where)
 		if err != nil {
@@ -621,38 +613,38 @@ func clauseAt(pos Pos, line int, which, text string, step2 bool, where *creole.W
 	if err != nil {
 		return nil, &ParseError{Line: line, err: fmt.Errorf("line %d, the %s: %w", line, which, err)}
 	}
-	return &ClauseSyntax{Pos: pos, Text: text, Syntax: s}, nil
+	return &cst.ClauseSyntax{Pos: pos, Text: text, Syntax: s}, nil
 }
 
-func (p *sourceParser) parseEvent() (EventSyntax, error) {
+func (p *sourceParser) parseEvent() (cst.EventSyntax, error) {
 	at := p.here()
 	text, err := p.parseUntilSemicolon()
 	if err != nil {
-		return EventSyntax{}, fmt.Errorf("csdf.Parser.parseEvent: %w", err)
+		return cst.EventSyntax{}, fmt.Errorf("csdf.Parser.parseEvent: %w", err)
 	}
 	if text == "" {
-		return EventSyntax{}, fmt.Errorf("csdf.Parser.parseEvent: expected event after ':' in edge at line %d, col %d", p.line, p.col)
+		return cst.EventSyntax{}, fmt.Errorf("csdf.Parser.parseEvent: expected event after ':' in edge at line %d, col %d", p.line, p.col)
 	}
 	text, err = creole.Plain(text, creole.EdgeLabel)
 	if err != nil {
-		return EventSyntax{}, fmt.Errorf("csdf.Parser.parseEvent: line %d: %w", p.line, err)
+		return cst.EventSyntax{}, fmt.Errorf("csdf.Parser.parseEvent: line %d: %w", p.line, err)
 	}
 	e, err := eventSyntax(at, text)
 	if err != nil {
-		return EventSyntax{}, fmt.Errorf("csdf.Parser.parseEvent: line %d: %w", p.line, err)
+		return cst.EventSyntax{}, fmt.Errorf("csdf.Parser.parseEvent: line %d: %w", p.line, err)
 	}
 	return e, nil
 }
 
 // eventSyntax reads text, an event written at pos.
-func eventSyntax(pos Pos, text string) (EventSyntax, error) {
+func eventSyntax(pos cst.Pos, text string) (cst.EventSyntax, error) {
 	e, err := ParseEvent(text)
 	if err != nil {
-		return EventSyntax{}, err
+		return cst.EventSyntax{}, err
 	}
-	out := EventSyntax{Pos: pos, Text: text, Channel: e.Channel()}
+	out := cst.EventSyntax{Pos: pos, Text: text, Channel: e.Channel()}
 	for _, f := range e.Fields() {
-		out.Fields = append(out.Fields, FieldSyntax{Dir: string(f.Dir), Name: f.Name})
+		out.Fields = append(out.Fields, cst.FieldSyntax{Dir: string(f.Dir), Name: f.Name})
 	}
 	return out, nil
 }
@@ -807,7 +799,7 @@ func (p *sourceParser) peekRuneSize() (rune, int) {
 // what p has read.
 func (p *sourceParser) probe() *sourceParser {
 	probe := *p
-	probe.sink = &[]Element{}
+	probe.sink = &[]cst.Element{}
 	return &probe
 }
 
@@ -936,19 +928,19 @@ func (p *sourceParser) skipTrivia() error {
 			continue
 		}
 		if p.peek() == '\'' {
-			if p.lineCommentBody() == ignoreBeginMarker {
+			if p.lineCommentBody() == cst.IgnoreBeginMarker {
 				if err := p.skipIgnoreRegion(); err != nil {
 					return fmt.Errorf("csdf.Parser.skipTrivia: %w", err)
 				}
 				continue
 			}
-			if body, ok := p.markerBody(observeMarker); ok {
+			if body, ok := p.markerBody(cst.ObserveMarker); ok {
 				if err := p.readObserve(body); err != nil {
 					return fmt.Errorf("csdf.Parser.skipTrivia: %w", err)
 				}
 				continue
 			}
-			if body, ok := p.markerBody(representationsMarker); ok {
+			if body, ok := p.markerBody(cst.RepresentationsMarker); ok {
 				if err := p.readRepresentations(body); err != nil {
 					return fmt.Errorf("csdf.Parser.skipTrivia: %w", err)
 				}
@@ -958,13 +950,13 @@ func (p *sourceParser) skipTrivia() error {
 				p.readLineComment()
 				continue
 			}
-			if body, ok := p.markerBody(postModeMarker); ok {
+			if body, ok := p.markerBody(cst.PostModeMarker); ok {
 				if err := p.readPostMode(body); err != nil {
 					return fmt.Errorf("csdf.Parser.skipTrivia: %w", err)
 				}
 				continue
 			}
-			if body, ok := p.markerBody(languageMarker); ok {
+			if body, ok := p.markerBody(cst.LanguageMarker); ok {
 				if err := p.readLanguage(body); err != nil {
 					return fmt.Errorf("csdf.Parser.skipTrivia: %w", err)
 				}
@@ -974,20 +966,20 @@ func (p *sourceParser) skipTrivia() error {
 				p.readLintDisable(body)
 				continue
 			}
-			if body, ok := p.markerBody(inputsMarker); ok {
+			if body, ok := p.markerBody(cst.InputsMarker); ok {
 				if err := p.readInputs(body); err != nil {
 					return fmt.Errorf("csdf.Parser.skipTrivia: %w", err)
 				}
 				continue
 			}
-			if body, ok := p.markerBody(unchangedMarker); ok {
-				if err := p.readTextDirective(unchangedMarker, body); err != nil {
+			if body, ok := p.markerBody(cst.UnchangedMarker); ok {
+				if err := p.readTextDirective(cst.UnchangedMarker, body); err != nil {
 					return fmt.Errorf("csdf.Parser.skipTrivia: %w", err)
 				}
 				continue
 			}
-			if body, ok := p.markerBody(copiesMarker); ok {
-				if err := p.readTextDirective(copiesMarker, body); err != nil {
+			if body, ok := p.markerBody(cst.CopiesMarker); ok {
+				if err := p.readTextDirective(cst.CopiesMarker, body); err != nil {
 					return fmt.Errorf("csdf.Parser.skipTrivia: %w", err)
 				}
 				continue
@@ -1009,7 +1001,7 @@ func (p *sourceParser) readLineComment() {
 	for end < len(p.input) && p.input[end] != '\n' {
 		end++
 	}
-	*p.sink = append(*p.sink, &CommentSyntax{Pos: at, Text: strings.TrimRight(p.input[p.pos+1:end], " \t\r")})
+	*p.sink = append(*p.sink, &cst.CommentSyntax{Pos: at, Text: strings.TrimRight(p.input[p.pos+1:end], " \t\r")})
 	p.skipLine()
 }
 
@@ -1037,8 +1029,8 @@ func (p *sourceParser) markerBody(marker string) (body string, ok bool) {
 // retiredHints maps each spelling the parser refuses to the hint directive
 // written in its place.
 var retiredHints = map[string]string{
-	"CSDF-UNCHANGED": unchangedMarker,
-	"CSDF-COPIES":    copiesMarker,
+	"CSDF-UNCHANGED": cst.UnchangedMarker,
+	"CSDF-COPIES":    cst.CopiesMarker,
 }
 
 // refuseRetiredHint is an error naming the hint directive to write when
@@ -1062,10 +1054,10 @@ func (p *sourceParser) readTextDirective(marker, body string) error {
 		return err
 	}
 	text := strings.TrimRight(rest, " \t\r")
-	if marker == unchangedMarker {
-		*p.sink = append(*p.sink, &UnchangedSyntax{Pos: at, Directive: d, Text: text})
+	if marker == cst.UnchangedMarker {
+		*p.sink = append(*p.sink, &cst.UnchangedSyntax{Pos: at, Directive: d, Text: text})
 	} else {
-		*p.sink = append(*p.sink, &CopiesSyntax{Pos: at, Directive: d, Text: text})
+		*p.sink = append(*p.sink, &cst.CopiesSyntax{Pos: at, Directive: d, Text: text})
 	}
 	p.skipLine()
 	return nil
@@ -1103,13 +1095,13 @@ func (p *sourceParser) readObserve(body string) error {
 // parseObserve reads the body of an observe line, written at pos:
 // "<view> = <state>, …", "<view> =" for a view of no state, or
 // "<variable>", separated by tabs and spaces only.
-func parseObserve(body string, pos Pos) (*ObserveSyntax, error) {
+func parseObserve(body string, pos cst.Pos) (*cst.ObserveSyntax, error) {
 	name, states, isView := strings.Cut(body, "=")
 	name = strings.Trim(name, " \t")
 	if err := ident.Check(name); err != nil {
 		return nil, fmt.Errorf("the CSDF-OBSERVE line at line %d: expected \"<view> = <state>, …\" or \"<variable>\": %w", pos.Line, err)
 	}
-	o := &ObserveSyntax{Pos: pos, Name: name, View: isView}
+	o := &cst.ObserveSyntax{Pos: pos, Name: name, View: isView}
 	if !isView {
 		return o, nil
 	}
@@ -1131,7 +1123,7 @@ func parseObserve(body string, pos Pos) (*ObserveSyntax, error) {
 // position: predicate or next-state-func.
 func (p *sourceParser) readPostMode(body string) error {
 	at := p.here()
-	d, body, err := p.directiveOf(postModeMarker, body)
+	d, body, err := p.directiveOf(cst.PostModeMarker, body)
 	if err != nil {
 		return err
 	}
@@ -1139,7 +1131,7 @@ func (p *sourceParser) readPostMode(body string) error {
 	if mode != PostModePredicate && mode != PostModeNextStateFunc {
 		return fmt.Errorf("the CSDF-POST-MODE line at line %d: expected %s or %s, not %q", at.Line, PostModePredicate, PostModeNextStateFunc, mode)
 	}
-	*p.sink = append(*p.sink, &PostModeSyntax{Pos: at, Directive: d, Mode: mode})
+	*p.sink = append(*p.sink, &cst.PostModeSyntax{Pos: at, Directive: d, Mode: mode})
 	p.skipLine()
 	return nil
 }
@@ -1150,7 +1142,7 @@ func (p *sourceParser) readPostMode(body string) error {
 // language of a CSDF).
 func (p *sourceParser) readLanguage(body string) error {
 	at := p.here()
-	d, body, err := p.directiveOf(languageMarker, body)
+	d, body, err := p.directiveOf(cst.LanguageMarker, body)
 	if err != nil {
 		return err
 	}
@@ -1161,7 +1153,7 @@ func (p *sourceParser) readLanguage(body string) error {
 	if err := ident.Check(words[0]); err != nil {
 		return fmt.Errorf("the CSDF-LANGUAGE line at line %d: the name: %w", at.Line, err)
 	}
-	*p.sink = append(*p.sink, &LanguageSyntax{Pos: at, Directive: d, Name: words[0], Version: words[1]})
+	*p.sink = append(*p.sink, &cst.LanguageSyntax{Pos: at, Directive: d, Name: words[0], Version: words[1]})
 	p.skipLine()
 	return nil
 }
@@ -1175,11 +1167,11 @@ func (p *sourceParser) lintDisableBody() (string, bool) {
 		end++
 	}
 	line := p.input[p.pos:end]
-	if body, ok := markerBodyOf(line, lintDisableMarker); ok {
+	if body, ok := markerBodyOf(line, cst.LintDisableMarker); ok {
 		return body, true
 	}
 	rest, ok := strings.CutPrefix(strings.TrimLeft(line, " \t"), "'")
-	return "", ok && strings.Trim(rest, " \t\r") == lintDisableMarker
+	return "", ok && strings.Trim(rest, " \t\r") == cst.LintDisableMarker
 }
 
 // readLintDisable reads body, the rest of a lint disable line at the
@@ -1192,7 +1184,7 @@ func (p *sourceParser) readLintDisable(body string) {
 	if i := strings.IndexAny(body, " \t"); i >= 0 {
 		rule, reason = body[:i], strings.TrimLeft(body[i:], " \t")
 	}
-	*p.sink = append(*p.sink, &LintDisableSyntax{Pos: p.here(), Rule: rule, Reason: reason})
+	*p.sink = append(*p.sink, &cst.LintDisableSyntax{Pos: p.here(), Rule: rule, Reason: reason})
 	p.skipLine()
 }
 
@@ -1200,7 +1192,7 @@ func (p *sourceParser) readLintDisable(body string) {
 // position, and consumes the line.
 func (p *sourceParser) readInputs(body string) error {
 	at := p.here()
-	d, body, err := p.directiveOf(inputsMarker, body)
+	d, body, err := p.directiveOf(cst.InputsMarker, body)
 	if err != nil {
 		return err
 	}
@@ -1216,7 +1208,7 @@ func (p *sourceParser) readInputs(body string) error {
 
 // parseInputs reads the body of an inputs line, written at pos:
 // "<channel> = <function>; <position>, …", separated by tabs and spaces only.
-func parseInputs(body string, pos Pos) (*InputsSyntax, error) {
+func parseInputs(body string, pos cst.Pos) (*cst.InputsSyntax, error) {
 	const want = "expected \"<channel> = <function>; <position>, …\""
 	channel, rest, ok := strings.Cut(body, "=")
 	if !ok {
@@ -1226,7 +1218,7 @@ func parseInputs(body string, pos Pos) (*InputsSyntax, error) {
 	if !ok {
 		return nil, fmt.Errorf("the CSDF-INPUTS line at line %d: %s", pos.Line, want)
 	}
-	i := &InputsSyntax{Pos: pos, Channel: strings.Trim(channel, " \t"), Function: strings.Trim(function, " \t")}
+	i := &cst.InputsSyntax{Pos: pos, Channel: strings.Trim(channel, " \t"), Function: strings.Trim(function, " \t")}
 	if err := ident.Check(i.Channel); err != nil {
 		return nil, fmt.Errorf("the CSDF-INPUTS line at line %d: the channel: %w", pos.Line, err)
 	}
@@ -1258,14 +1250,14 @@ func position(s string) (int, error) {
 // inclusive, keeping the lines between them.
 func (p *sourceParser) skipIgnoreRegion() error {
 	at := p.here()
-	region := &IgnoreSyntax{Pos: at, Lines: []string{}}
+	region := &cst.IgnoreSyntax{Pos: at, Lines: []string{}}
 	p.skipLine() // consume the begin-marker line
 	for !p.isAtEnd() {
 		start := p.pos
 		for !p.isAtEnd() && (p.peek() == ' ' || p.peek() == '\t') {
 			p.advance()
 		}
-		if p.peek() == '\'' && p.lineCommentBody() == ignoreEndMarker {
+		if p.peek() == '\'' && p.lineCommentBody() == cst.IgnoreEndMarker {
 			p.skipLine() // consume the end-marker line
 			*p.sink = append(*p.sink, region)
 			return nil
@@ -1302,7 +1294,7 @@ func (p *sourceParser) skipBlockComment() error {
 	if !p.expectString("'/") {
 		return fmt.Errorf("csdf.Parser.skipBlockComment: unterminated block comment at line %d, col %d", at.Line, at.Col)
 	}
-	*p.sink = append(*p.sink, &CommentSyntax{Pos: at, Text: text, Block: true})
+	*p.sink = append(*p.sink, &cst.CommentSyntax{Pos: at, Text: text, Block: true})
 	return nil
 }
 
@@ -1332,13 +1324,13 @@ var noteSides = []string{"left", "right", "top", "bottom"}
 // parseNote reads a note, floating ("note as <id>"), at a side of the
 // diagram ("note <side>") or anchored ("note <side> of <state>"), and its
 // lines up to "end note" (docs/SYNTAX.md, docs/PROMOTION.md).
-func (p *sourceParser) parseNote() (*NoteSyntax, error) {
+func (p *sourceParser) parseNote() (*cst.NoteSyntax, error) {
 	at := p.here()
 	p.expectString("note")
 	if err := p.skipInlineTrivia(); err != nil {
 		return nil, fmt.Errorf("csdf.Parser.parseNote: %w", err)
 	}
-	note := &NoteSyntax{Pos: at}
+	note := &cst.NoteSyntax{Pos: at}
 	if p.expectKeyword("as") {
 		if err := p.skipInlineTrivia(); err != nil {
 			return nil, fmt.Errorf("csdf.Parser.parseNote: %w", err)
@@ -1419,7 +1411,7 @@ func (p *sourceParser) parseNote() (*NoteSyntax, error) {
 		if err != nil {
 			return nil, fmt.Errorf("csdf.Parser.parseNote: %w", err)
 		}
-		if l, ok := LabelOf(line); ok {
+		if l, ok := cst.LabelOf(line); ok {
 			if err := p.checkSegments(l.Name, lineAt.Line, len(l.Segments)); err != nil {
 				return nil, fmt.Errorf("csdf.Parser.parseNote: %w", err)
 			}
@@ -1448,7 +1440,7 @@ var (
 // guard is read in the grammar of step 2 when step2. The segments of a
 // directive are cut from raw, so that each is placed where it is written;
 // the line ends on endLine, past where a block comment continues it.
-func noteLine(pos Pos, endLine int, text, raw string, directed, step2 bool) (Element, error) {
+func noteLine(pos cst.Pos, endLine int, text, raw string, directed, step2 bool) (cst.Element, error) {
 	if directed && opensDirective(text) {
 		if err := refuseEndingReferences(pos, raw); err != nil {
 			return nil, err
@@ -1458,7 +1450,7 @@ func noteLine(pos Pos, endLine int, text, raw string, directed, step2 bool) (Ele
 	if err != nil {
 		return nil, err
 	}
-	if _, prose := e.(*ProseSyntax); prose {
+	if _, prose := e.(*cst.ProseSyntax); prose {
 		return e, nil
 	}
 	// PlantUML draws the line whole, so a marker may close in another part
@@ -1470,9 +1462,9 @@ func noteLine(pos Pos, endLine int, text, raw string, directed, step2 bool) (Ele
 }
 
 // directive is the line of a note noteLine reads, its parts each read alone.
-func directive(pos Pos, endLine int, text, raw string, directed, step2 bool) (Element, error) {
+func directive(pos cst.Pos, endLine int, text, raw string, directed, step2 bool) (cst.Element, error) {
 	if !directed || !opensDirective(text) {
-		return &ProseSyntax{Pos: pos, Text: text}, nil
+		return &cst.ProseSyntax{Pos: pos, Text: text}, nil
 	}
 	word, rest, _ := strings.Cut(text, " ")
 	rest = strings.TrimSpace(rest)
@@ -1519,7 +1511,7 @@ func endsNotePart(written string) bool {
 // refuseEndingReferences refuses a reference to a ";" in raw, a directive
 // of a note written at pos, that would end a part: the ";" PlantUML draws
 // ends it, so it is written as a ";".
-func refuseEndingReferences(pos Pos, raw string) error {
+func refuseEndingReferences(pos cst.Pos, raw string) error {
 	for i := 0; i < len(raw); i++ {
 		n := creole.ReferenceLen(raw[i:])
 		if n == 0 {
@@ -1535,7 +1527,7 @@ func refuseEndingReferences(pos Pos, raw string) error {
 
 // drawnInNote is text, a piece of a directive of a note written at pos,
 // as PlantUML draws it (docs/SYNTAX.md, Text as PlantUML draws it).
-func drawnInNote(pos Pos, text string) (string, error) {
+func drawnInNote(pos cst.Pos, text string) (string, error) {
 	drawn, err := creole.Plain(text, creole.InNoteLine)
 	if err != nil {
 		return "", fmt.Errorf("line %d: %w", pos.Line, err)
@@ -1545,8 +1537,8 @@ func drawnInNote(pos Pos, text string) (string, error) {
 
 // assumeSyntax reads an assume, "assume <text>", a later segment "<text>"
 // each, written at pos as pieces.
-func assumeSyntax(pos Pos, endLine int, pieces []segmentPiece) (*AssumeSyntax, error) {
-	a := &AssumeSyntax{Pos: pos, EndLine: endLine}
+func assumeSyntax(pos cst.Pos, endLine int, pieces []segmentPiece) (*cst.AssumeSyntax, error) {
+	a := &cst.AssumeSyntax{Pos: pos, EndLine: endLine}
 	for i, piece := range pieces {
 		// An assume holds no second clause, as a start edge holds no guard.
 		if err := piece.refuseSemicolonAfter(-1, "assume"); err != nil {
@@ -1561,15 +1553,15 @@ func assumeSyntax(pos Pos, endLine int, pieces []segmentPiece) (*AssumeSyntax, e
 		if err != nil {
 			return nil, err
 		}
-		a.Segments = append(a.Segments, TextSegmentSyntax{Pos: at, Text: text})
+		a.Segments = append(a.Segments, cst.TextSegmentSyntax{Pos: at, Text: text})
 	}
 	return a, nil
 }
 
 // channelSyntax reads what follows "channel ", written at pos.
-func channelSyntax(pos Pos, text string) *ChannelSyntax {
+func channelSyntax(pos cst.Pos, text string) *cst.ChannelSyntax {
 	name, written, hasTypes := strings.Cut(text, ":")
-	c := &ChannelSyntax{Pos: pos, Text: text, Name: strings.TrimSpace(name), Fields: []string{}}
+	c := &cst.ChannelSyntax{Pos: pos, Text: text, Name: strings.TrimSpace(name), Fields: []string{}}
 	if !hasTypes {
 		return c
 	}
@@ -1581,7 +1573,7 @@ func channelSyntax(pos Pos, text string) *ChannelSyntax {
 
 // syncSyntax reads a sync directive, "sync <event> : <map>(<id>)[.<event>],
 // … [; guard]", a later segment "; guard" each, written at pos as pieces.
-func syncSyntax(pos Pos, endLine int, pieces []segmentPiece, step2 bool) (*SyncSyntax, error) {
+func syncSyntax(pos cst.Pos, endLine int, pieces []segmentPiece, step2 bool) (*cst.SyncSyntax, error) {
 	head, _, _ := pieces[0].cutSemicolon()
 	text, err := drawnInNote(pos, strings.TrimSpace(head))
 	if err != nil {
@@ -1591,13 +1583,13 @@ func syncSyntax(pos Pos, endLine int, pieces []segmentPiece, step2 bool) (*SyncS
 	if m == nil {
 		return nil, fmt.Errorf("line %d: %q: expected \"sync <event> : <map>(<id>), … ; <guard>\"", pos.Line, text)
 	}
-	s := &SyncSyntax{Pos: pos, Event: m[1], EndLine: endLine}
+	s := &cst.SyncSyntax{Pos: pos, Event: m[1], EndLine: endLine}
 	for _, t := range strings.Split(m[2], ",") {
 		tm := syncTargetRe.FindStringSubmatch(strings.TrimSpace(t))
 		if tm == nil {
 			return nil, fmt.Errorf("line %d: sync %s: %q: expected map(id) or map(id).event", pos.Line, m[1], strings.TrimSpace(t))
 		}
-		s.Targets = append(s.Targets, SyncTargetSyntax{Map: tm[1], ID: tm[2], Event: tm[3]})
+		s.Targets = append(s.Targets, cst.SyncTargetSyntax{Map: tm[1], ID: tm[2], Event: tm[3]})
 	}
 	segments, err := guardSegments("sync", pos, pieces, step2)
 	if err != nil {
@@ -1609,7 +1601,7 @@ func syncSyntax(pos Pos, endLine int, pieces []segmentPiece, step2 bool) (*SyncS
 
 // constrainSyntax reads a constrain, "constrain <event> ; <guard>", a later
 // segment "; guard" each, written at pos as pieces.
-func constrainSyntax(pos Pos, endLine int, pieces []segmentPiece, step2 bool) (*ConstrainSyntax, error) {
+func constrainSyntax(pos cst.Pos, endLine int, pieces []segmentPiece, step2 bool) (*cst.ConstrainSyntax, error) {
 	head, _, _ := pieces[0].cutSemicolon()
 	_, event, _ := strings.Cut(strings.TrimSpace(head), " ")
 	event, err := drawnInNote(pos, strings.TrimSpace(event))
@@ -1624,19 +1616,19 @@ func constrainSyntax(pos Pos, endLine int, pieces []segmentPiece, step2 bool) (*
 	if err != nil {
 		return nil, fmt.Errorf("constrain %s: %w", event, err)
 	}
-	return &ConstrainSyntax{Pos: pos, Event: e, Segments: segments, EndLine: endLine}, nil
+	return &cst.ConstrainSyntax{Pos: pos, Event: e, Segments: segments, EndLine: endLine}, nil
 }
 
 // guardSegments is the segments of a directive written at pos as pieces,
 // each a guard after a ";": the first segment is placed at its ";", or at
 // the end of its piece when it writes none, a later one at its separator.
 // None when the directive writes neither a guard nor a separator.
-func guardSegments(kind string, pos Pos, pieces []segmentPiece, step2 bool) ([]SegmentSyntax, error) {
+func guardSegments(kind string, pos cst.Pos, pieces []segmentPiece, step2 bool) ([]cst.SegmentSyntax, error) {
 	_, guard, at := pieces[0].cutSemicolon()
 	if at < 0 && len(pieces) == 1 {
 		return nil, nil
 	}
-	first := SegmentSyntax{Pos: pieces[0].posOf(len(strings.TrimRight(pieces[0].Raw, " \t")))}
+	first := cst.SegmentSyntax{Pos: pieces[0].posOf(len(strings.TrimRight(pieces[0].Raw, " \t")))}
 	if at >= 0 {
 		if err := pieces[0].refuseSemicolonAfter(at, kind+" guard"); err != nil {
 			return nil, err
@@ -1648,7 +1640,7 @@ func guardSegments(kind string, pos Pos, pieces []segmentPiece, step2 bool) ([]S
 		}
 		first.Guard = g
 	}
-	segments := []SegmentSyntax{first}
+	segments := []cst.SegmentSyntax{first}
 	for _, piece := range pieces[1:] {
 		head, guard, at := piece.cutSemicolon()
 		if at < 0 || strings.TrimSpace(head) != "" {
@@ -1661,7 +1653,7 @@ func guardSegments(kind string, pos Pos, pieces []segmentPiece, step2 bool) ([]S
 		if err != nil {
 			return nil, err
 		}
-		segments = append(segments, SegmentSyntax{Pos: piece.Pos, Guard: g})
+		segments = append(segments, cst.SegmentSyntax{Pos: piece.Pos, Guard: g})
 	}
 	return segments, nil
 }
@@ -1671,7 +1663,7 @@ func guardSegments(kind string, pos Pos, pieces []segmentPiece, step2 bool) ([]S
 // the line's start for the first, the separator before it for a later one,
 // which Raw does not hold.
 type segmentPiece struct {
-	Pos
+	cst.Pos
 	Raw string
 	// skip is the bytes of Raw before its text: the separator's.
 	skip int
@@ -1682,16 +1674,16 @@ type segmentPiece struct {
 func (s segmentPiece) Text() string { return stripBlockComments(s.Raw[s.skip:]) }
 
 // posOf is the position of the byte at offset in Raw.
-func (s segmentPiece) posOf(offset int) Pos { return posAfter(s.Pos, s.Raw[:offset]) }
+func (s segmentPiece) posOf(offset int) cst.Pos { return posAfter(s.Pos, s.Raw[:offset]) }
 
 // posAfter is the position text ends at, written from pos: a block comment
 // in it may hold line breaks.
-func posAfter(pos Pos, text string) Pos {
+func posAfter(pos cst.Pos, text string) cst.Pos {
 	before, last, broken := cutLast(text, "\n")
 	if !broken {
-		return Pos{Line: pos.Line, Col: pos.Col + utf8.RuneCountInString(text)}
+		return cst.Pos{Line: pos.Line, Col: pos.Col + utf8.RuneCountInString(text)}
 	}
-	return Pos{Line: pos.Line + strings.Count(before, "\n") + 1, Col: 1 + utf8.RuneCountInString(last)}
+	return cst.Pos{Line: pos.Line + strings.Count(before, "\n") + 1, Col: 1 + utf8.RuneCountInString(last)}
 }
 
 // cutLast cuts s around the last sep in it.
@@ -1705,7 +1697,7 @@ func cutLast(s, sep string) (before, after string, found bool) {
 
 // clausePos is where the clause after the ";" at offset in Raw starts, as
 // an edge's clause is placed: past the ";" and the blanks after it.
-func (s segmentPiece) clausePos(at int) Pos {
+func (s segmentPiece) clausePos(at int) cst.Pos {
 	rest := s.Raw[at+1:]
 	return s.posOf(len(s.Raw) - len(strings.TrimLeft(rest, " \t")))
 }
@@ -1734,7 +1726,7 @@ func (s segmentPiece) cutSemicolon() (before, after string, at int) {
 
 // splitSegments is raw, a line of a note written at pos, split at each
 // separator of segments (docs/REPRESENTATIONS.md, Segments).
-func splitSegments(pos Pos, raw string) []segmentPiece {
+func splitSegments(pos cst.Pos, raw string) []segmentPiece {
 	var out []segmentPiece
 	start, from := 0, 0
 	for {
@@ -1853,7 +1845,7 @@ func splitFieldTypes(text string) []string {
 	return append(out, text[start:])
 }
 
-func (p *sourceParser) parseEndEdge() (*EndEdgeSyntax, error) {
+func (p *sourceParser) parseEndEdge() (*cst.EndEdgeSyntax, error) {
 	at := p.here()
 	src, err := p.parseName()
 	if err != nil {
@@ -1877,7 +1869,7 @@ func (p *sourceParser) parseEndEdge() (*EndEdgeSyntax, error) {
 		return nil, fmt.Errorf("csdf.Parser.parseEndEdge: %w", err)
 	}
 
-	edge := &EndEdgeSyntax{Pos: at, Src: src}
+	edge := &cst.EndEdgeSyntax{Pos: at, Src: src}
 	if p.expectChar(':') {
 		if err := p.skipInlineTrivia(); err != nil {
 			return nil, fmt.Errorf("csdf.Parser.parseEndEdge: %w", err)
@@ -1894,7 +1886,7 @@ func (p *sourceParser) parseEndEdge() (*EndEdgeSyntax, error) {
 			if err != nil {
 				return nil, fmt.Errorf("csdf.Parser.parseEndEdge: %w", err)
 			}
-			edge.Segments = append(edge.Segments, SegmentSyntax{Pos: segAt, Guard: guard})
+			edge.Segments = append(edge.Segments, cst.SegmentSyntax{Pos: segAt, Guard: guard})
 			if p.peek() == ';' {
 				return nil, fmt.Errorf("csdf.Parser.parseEndEdge: unexpected ';' in end edge guard at line %d, col %d", p.line, p.col)
 			}

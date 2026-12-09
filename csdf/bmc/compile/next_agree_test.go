@@ -142,7 +142,7 @@ func TestTheExecutableAdmitsAtAValuePromptWhatCsdfbmcNextAdmitsOfTheExampleInPyt
 	if err != nil {
 		t.Fatal(err)
 	}
-	m, err := explore.Load(data)
+	m, err := explore.Load(bytes.NewReader(data))
 	if err != nil {
 		t.Fatal(err)
 	}

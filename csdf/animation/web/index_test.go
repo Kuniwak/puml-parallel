@@ -14,13 +14,14 @@ func TestIndexOfListsTheEdgesWithWhatTheyAreAndTheirLines(t *testing.T) {
 		States: []string{"idle", "busy"},
 		Init:   "idle",
 		Edges: []core.Edge{
-			{Src: "idle", Dst: "busy", Event: insert, Line: 5},
-			{Src: "busy", Dst: "idle", Event: core.Event{Channel: "tau"}, Line: 6},
+			{Src: "idle", Dst: "busy", Event: insert, Drawn: []core.Position{{File: "d.puml", Line: 5}, {File: "other.puml", Line: 9}}},
+			{Src: "busy", Dst: "idle", Event: core.Event{Channel: "tau"}, Drawn: []core.Position{{File: "d.puml", Line: 6}}},
+			{Src: "busy", Dst: "busy", Event: core.Event{Channel: "tau"}, Drawn: []core.Position{{File: "other.puml", Line: 7}}},
 		},
 	}
 
 	// Execute
-	got := IndexOf(d)
+	got := IndexOf("d.puml", d)
 
 	// Assert
 	want := Index{States: []string{"idle", "busy"}, Edges: []IndexedEdge{
@@ -47,7 +48,7 @@ func TestIndexOfListsEachLocalEdgeOnceByItsFamily(t *testing.T) {
 	}
 
 	// Execute
-	got := IndexOf(d)
+	got := IndexOf("d.puml", d)
 
 	// Assert
 	want := Index{

@@ -73,30 +73,94 @@ func (e Event) SameShape(o Event) bool {
 	return true
 }
 
-// Edge is a transition: Src --> Dst : Event ; Guard ; Post. Line is where
-// the reader read it, from 1, for a reader of a report alone; it is outside
-// the meaning of the edge, and 0 for an edge no reader read, such as one a
-// constructor built. Moves are, for an edge of a promoted diagram, the moves
-// of local edges it is made of: one for an edge of a family alone, one per
-// target for a sync, none for a hand-written edge; like Line, they are
-// outside the meaning of the edge, for a reader that shows the local
-// diagrams. Origins are, likewise, where the local edges of its moves were
-// read, in the order of the moves, for a reader of a report alone; they
-// outlive a JSON round trip, which Moves do not.
+// Edge is a transition: Src --> Dst : Event ; Guard ; Post. Drawn are the
+// positions the edge was drawn at, for a reader of a report alone: outside
+// the meaning of the edge, empty for an edge drawn nowhere, such as one a
+// constructor built; they outlive a JSON round trip. Moves are, for an edge
+// of a promoted diagram, the moves of local edges it is made of: one for an
+// edge of a family alone, one per target for a sync, none for a
+// hand-written edge; like Drawn, they are outside the meaning of the edge,
+// for a reader that shows the local diagrams.
 type Edge struct {
 	Src, Dst    string
 	Event       Event
 	Guard, Post clause.And
-	Line        int
+	Drawn       []Position
 	Moves       []Move
-	Origins     []Origin
 }
 
-// Origin is where a reader read a local edge: the File the !include of its
-// family names, as written, and its Line there.
-type Origin struct {
+// Position is where a reader read an edge: the File it read, as it was
+// given (the path an !include writes, as written, for a local diagram; "-"
+// for standard input), and the Line there, from 1.
+type Position struct {
 	File string
 	Line int
+}
+
+// String is p as the tools name a position: "<file>:L<line>".
+func (p Position) String() string { return fmt.Sprintf("%s:L%d", p.File, p.Line) }
+
+// Where is drawn as the tools name several positions: each as
+// Position.String names it, in order, joined by ", "; "" for none.
+func Where(drawn []Position) string {
+	out := make([]string, len(drawn))
+	for i, p := range drawn {
+		out[i] = p.String()
+	}
+	return strings.Join(out, ", ")
+}
+
+// DrawnNote is drawn as a report notes it after an edge: " (" + Where +
+// ")", or "" for an edge drawn nowhere.
+func DrawnNote(drawn []Position) string {
+	if len(drawn) == 0 {
+		return ""
+	}
+	return " (" + Where(drawn) + ")"
+}
+
+// First is the position an edge was first drawn at, the one a single
+// place names: the zero Position for one drawn nowhere.
+func First(drawn []Position) Position {
+	if len(drawn) == 0 {
+		return Position{}
+	}
+	return drawn[0]
+}
+
+// Merged are the positions of sides, one edge made of several: those of
+// the first side before those of the next, each position once, where it
+// is first seen.
+func Merged(sides ...[]Position) []Position {
+	var out []Position
+	for _, side := range sides {
+		for _, p := range side {
+			if !slices.Contains(out, p) {
+				out = append(out, p)
+			}
+		}
+	}
+	return out
+}
+
+// DrawnAt are the positions of what a reader read on line of file: none
+// for line 0, which is no line.
+func DrawnAt(file string, line int) []Position {
+	if line == 0 {
+		return nil
+	}
+	return []Position{{File: file, Line: line}}
+}
+
+// LineIn is the line of the first position of drawn in file, for a reader
+// of one file: 0, which is no line, when drawn has none there.
+func LineIn(drawn []Position, file string) int {
+	for _, p := range drawn {
+		if p.File == file {
+			return p.Line
+		}
+	}
+	return 0
 }
 
 // Omega is the state after an end edge's ✓, in which nothing happens: no
@@ -110,11 +174,11 @@ const Omega = "[Ω]"
 // It is no state, and no event.
 const Pseudo = "[*]"
 
-// End is an end edge: Src --> [*], written on Line, 0 for one a tool made
-// rather than read. It has no guard (docs/CLAUSE_DESIGN.md).
+// End is an end edge: Src --> [*], drawn at Drawn, as Edge.Drawn is. It
+// has no guard (docs/CLAUSE_DESIGN.md).
 type End struct {
-	Src  string
-	Line int
+	Src   string
+	Drawn []Position
 }
 
 // Diagram is a diagram whose clauses are formulas. States are its states;
@@ -138,11 +202,12 @@ type Diagram struct {
 	Channels map[string][]types.Type
 	Init     string
 	InitPost clause.And
-	// InitLine is where the reader read the start edge, as Edge.Line is.
-	InitLine int
-	Edges    []Edge
-	Ends     []End
-	Assumes  []Assumption
+	// InitDrawn are the positions the start edge was drawn at, as
+	// Edge.Drawn are.
+	InitDrawn []Position
+	Edges     []Edge
+	Ends      []End
+	Assumes   []Assumption
 	// Families are, for a promoted diagram, the local states of the family
 	// whose instances each map holds: what an instance in the map may be
 	// (docs/PROMOTION.md). A diagram no promotion made has none.
@@ -155,10 +220,8 @@ type Diagram struct {
 	// markers, as its CSDF-LANGUAGE line records it; nil when it records
 	// none (docs/NO_BUILTIN_SYNTAX.md, The language of a CSDF).
 	Language *Language
-	// PostMode is the post mode the diagram records
-	// (docs/NEXT_STATE_FUNCTIONS.md), PostModeUnrecorded when it records
-	// none. PostModePredicate is recorded though no @inputs of its clauses
-	// shows it when a glue spelled its input functions as markers.
+	// PostMode is how the diagram's posts read
+	// (docs/NEXT_STATE_FUNCTIONS.md).
 	PostMode PostMode
 	// Annotations are what a pass over the diagram's JSON found and a later
 	// pass or a driver reads, each by the name of the pass that wrote it;
@@ -168,32 +231,54 @@ type Diagram struct {
 }
 
 // PostMode is how a diagram's posts are read (docs/NEXT_STATE_FUNCTIONS.md).
-type PostMode string
+// Its zero value is predicate: a diagram a tool builds is in predicate
+// posts until the tool gains the post mode (docs/NEXT_STATE_FUNCTIONS.md,
+// Order of implementation).
+type PostMode int
 
 const (
-	// PostModeUnrecorded is a diagram recording no post mode: its posts
-	// are predicates.
-	PostModeUnrecorded PostMode = ""
-	// PostModePredicate is a diagram recording that its posts are
-	// predicates over the state before and after the step.
-	PostModePredicate PostMode = "predicate"
-	// PostModeNextStateFunc is a diagram recording that each of its posts
-	// is a next-state function, of the state before the step to the states
+	// PostModePredicate is a diagram whose posts are predicates over the
+	// state before and after the step.
+	PostModePredicate PostMode = iota
+	// PostModeNextStateFunc is a diagram each of whose posts is a
+	// next-state function, of the state before the step to the states
 	// after it, written in the glue's language.
-	PostModeNextStateFunc PostMode = "next-state-func"
+	PostModeNextStateFunc
 )
 
-// PostModes are the post modes a reader accepts, a diagram recording
-// another refused.
+// String is m as CSDF-POST-MODE and the diagram JSON write it.
+// A value naming no post mode is written as such, never as a mode.
+func (m PostMode) String() string {
+	switch m {
+	case PostModePredicate:
+		return "predicate"
+	case PostModeNextStateFunc:
+		return "next-state-func"
+	}
+	return fmt.Sprintf("PostMode(%d)", int(m))
+}
+
+// ParsePostMode is the post mode s writes, as String writes it.
+func ParsePostMode(s string) (PostMode, error) {
+	for _, m := range AllPostModes {
+		if m.String() == s {
+			return m, nil
+		}
+	}
+	return 0, fmt.Errorf("the post mode %q is neither %s nor %s", s, PostModePredicate, PostModeNextStateFunc)
+}
+
+// PostModes are the post modes a reader accepts, a diagram in another
+// refused.
 type PostModes []PostMode
 
 // PredicatePostModes are the post modes of a reader that reads every post
 // as a predicate.
-var PredicatePostModes = PostModes{PostModeUnrecorded, PostModePredicate}
+var PredicatePostModes = PostModes{PostModePredicate}
 
 // AllPostModes are the post modes of a reader that judges each post by
-// the mode its diagram records.
-var AllPostModes = PostModes{PostModeUnrecorded, PostModePredicate, PostModeNextStateFunc}
+// the mode of its diagram.
+var AllPostModes = PostModes{PostModePredicate, PostModeNextStateFunc}
 
 // Accepts reports whether m is one of ms.
 func (ms PostModes) Accepts(m PostMode) bool { return slices.Contains(ms, m) }
@@ -379,10 +464,10 @@ func cloneFamilies(fs []FamilyStates) []FamilyStates {
 	return out
 }
 
-// familiesWellFormed reports, as an error, a family of d of a map no state
+// FamiliesWellFormed reports, as an error, a family of d of a map no state
 // of d holds, two families of one map, or a family whose start state or
 // variables are of no state of it, or whose start state holds variables.
-func (d *Diagram) familiesWellFormed() error {
+func (d *Diagram) FamiliesWellFormed() error {
 	seen := map[string]bool{}
 	for _, f := range d.Families {
 		if seen[f.Map] {
@@ -428,8 +513,8 @@ func (d *Diagram) label(s string) string {
 	return s
 }
 
-// declared reports, as an error, a state d names but does not declare.
-func (d *Diagram) declared() error {
+// StatesDeclared reports, as an error, a state d names but does not declare.
+func (d *Diagram) StatesDeclared() error {
 	has := func(s string) bool { return slices.Contains(d.States, s) }
 	if !has(d.Init) {
 		return fmt.Errorf("no state %s, which the start edge leads to", d.Init)
@@ -454,11 +539,11 @@ func (d *Diagram) declared() error {
 	return nil
 }
 
-// namesWellFormed reports, as an error, a name d gives that the identifier
+// NamesWellFormed reports, as an error, a name d gives that the identifier
 // rule refuses (docs/SYNTAX.md): a state, a variable, a channel, a field,
 // an assumption, or a family's map, key or local state; or an event that
 // repeats a field name (FieldsDistinct).
-func (d *Diagram) namesWellFormed() error {
+func (d *Diagram) NamesWellFormed() error {
 	if err := ident.CheckAll(d.States...); err != nil {
 		return fmt.Errorf("a state: %w", err)
 	}
@@ -498,18 +583,29 @@ func (d *Diagram) namesWellFormed() error {
 	return nil
 }
 
-// wellFormed reports, as an error, a state d names but does not declare, or
-// a clause of d that is not well formed (clause.WellFormed).
-func (d *Diagram) wellFormed() error {
-	if err := d.declared(); err != nil {
-		return err
+// WellFormed reports, as an error, the first rule of the diagram d breaks,
+// checked in this order.
+func (d *Diagram) WellFormed() error {
+	for _, rule := range []func() error{
+		d.StatesDeclared,
+		d.FamiliesWellFormed,
+		d.NamesWellFormed,
+		d.ClausesWellFormed,
+		d.EndsAlone,
+		d.EdgesDistinct,
+		d.AtsWellFormed,
+		d.NamesBound,
+	} {
+		if err := rule(); err != nil {
+			return err
+		}
 	}
-	if err := d.familiesWellFormed(); err != nil {
-		return err
-	}
-	if err := d.namesWellFormed(); err != nil {
-		return err
-	}
+	return nil
+}
+
+// ClausesWellFormed reports, as an error, a clause of d that is not well
+// formed (clause.WellFormed).
+func (d *Diagram) ClausesWellFormed() error {
 	if err := clause.WellFormed(d.InitPost); err != nil {
 		return fmt.Errorf("the start edge: %w", err)
 	}
@@ -520,6 +616,12 @@ func (d *Diagram) wellFormed() error {
 			}
 		}
 	}
+	return nil
+}
+
+// EndsAlone reports, as an *EndBesideError, an end edge of d from a state
+// with another edge out (EdgeOutOf).
+func (d *Diagram) EndsAlone() error {
 	srcs := Sources(d.Edges, Edge.Source)
 	for _, e := range d.Ends {
 		if i, ok := EdgeOutOf(e.Src, srcs); ok {
@@ -527,10 +629,7 @@ func (d *Diagram) wellFormed() error {
 			return &EndBesideError{End: e.Name(), Edge: o.Name()}
 		}
 	}
-	if err := d.atsWellFormed(); err != nil {
-		return err
-	}
-	return d.NamesBound()
+	return nil
 }
 
 // NamesBound reports, as an error, a free name a clause of d reads that
@@ -595,13 +694,13 @@ func (sc scope) check(what string, c clause.And) error {
 func (d *Diagram) BindersApart() error {
 	fns := d.FunctionNames()
 	if err := d.startScope().apart(d.InitPost, fns); err != nil {
-		return fmt.Errorf("line %d: the start edge: %w", d.InitLine, err)
+		return fmt.Errorf("%s: the start edge: %w", Where(d.InitDrawn), err)
 	}
 	for _, e := range d.Edges {
 		sc := d.edgeScope(e)
 		for _, c := range []clause.And{e.Guard, e.Post} {
 			if err := sc.apart(c, fns); err != nil {
-				return fmt.Errorf("line %d: %s --> %s : %s: %w", e.Line, e.Src, e.Dst, e.Event.Label(), err)
+				return fmt.Errorf("%s: %s --> %s : %s: %w", Where(e.Drawn), e.Src, e.Dst, e.Event.Label(), err)
 			}
 		}
 	}
@@ -664,10 +763,10 @@ func BindersApartFrom(c clause.And, taken func(name string) string) error {
 	return nil
 }
 
-// atsWellFormed reports, as an error, an @at of an entry of a family's map
+// AtsWellFormed reports, as an error, an @at of an entry of a family's map
 // at a state that is none of the family's, or at its start state, which is
 // absence (said with @notin).
-func (d *Diagram) atsWellFormed() error {
+func (d *Diagram) AtsWellFormed() error {
 	if err := d.atsIn(d.InitPost); err != nil {
 		return fmt.Errorf("the start edge: %w", err)
 	}
@@ -681,7 +780,7 @@ func (d *Diagram) atsWellFormed() error {
 	return nil
 }
 
-// atsIn is atsWellFormed of the clause c.
+// atsIn is AtsWellFormed of the clause c.
 func (d *Diagram) atsIn(c clause.And) error {
 	for _, f := range c.Conjuncts {
 		switch f := f.(type) {
@@ -829,4 +928,41 @@ func UnnamedAfter(post clause.And, vars []string) []string {
 		}
 	}
 	return free
+}
+
+// ResolvePostMode is the post mode of a diagram recording recorded, by its
+// CSDF-POST-MODE line, "" for none, where the option -post-mode gives
+// given, nil for none, resolved by the rule of every directive
+// (ResolveDirective): next-state-func when neither gives one.
+func ResolvePostMode(recorded string, given *PostMode) (PostMode, error) {
+	return resolvePostMode(recorded, given, PostModeNextStateFunc)
+}
+
+// RewritePostMode is the post mode a rewrite records in a diagram
+// recording recorded, by its CSDF-POST-MODE line, "" for none, where the
+// option -post-mode gives given, nil for none, resolved by the rule of
+// every directive (ResolveDirective): predicate when neither gives one,
+// since a diagram written before the post mode is in predicate posts
+// (docs/DIRECTIVES.md). It differs from ResolvePostMode, which reads such
+// a diagram in next-state-func.
+func RewritePostMode(recorded string, given *PostMode) (PostMode, error) {
+	return resolvePostMode(recorded, given, PostModePredicate)
+}
+
+// resolvePostMode is the post mode recorded and given resolve to by
+// ResolveDirective, def when neither gives one.
+func resolvePostMode(recorded string, given *PostMode, def PostMode) (PostMode, error) {
+	var fromDiagram, fromCLI *string
+	if recorded != "" {
+		fromDiagram = &recorded
+	}
+	if given != nil {
+		name := given.String()
+		fromCLI = &name
+	}
+	name, err := ResolveDirective("CSDF-POST-MODE", "-post-mode", fromDiagram, fromCLI, def.String())
+	if err != nil {
+		return 0, err
+	}
+	return ParsePostMode(name)
 }

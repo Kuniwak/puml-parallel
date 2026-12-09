@@ -3,6 +3,7 @@
 package lifttest
 
 import (
+	"context"
 	"os"
 	"path/filepath"
 	"strings"
@@ -22,6 +23,7 @@ busy : n ; Small
 [*] --> idle : csdfbuiltin.Eq($n', csdfbuiltin.Int(0))
 idle --> busy : start ; csdfbuiltin.Ne($n, csdfbuiltin.Int(2)) ; csdfbuiltin.Eq($n', $n)
 busy --> idle : stop ; ; csdfbuiltin.Eq($n', $n)
+' CSDF-POST-MODE predicate
 @enduml
 `
 
@@ -35,6 +37,7 @@ busy : n ; Small
 [*] --> idle : csdfbuiltin.eq($n', 0)
 idle --> busy : start ; csdfbuiltin.ne($n, 2) ; csdfbuiltin.eq($n', $n)
 busy --> idle : stop ; ; csdfbuiltin.eq($n', $n)
+' CSDF-POST-MODE predicate
 @enduml
 `
 
@@ -54,9 +57,9 @@ type Run struct {
 	Stdout, Stderr string
 }
 
-func run(run cli.CommandFunc, args []string) Run {
+func run(ctx context.Context, run cli.CommandFunc, args []string) Run {
 	spy := cli.SpyProcInout()
-	exit := run(args, spy.New())
+	exit := run(args, spy.New(ctx))
 	return Run{Exit: exit, Stdout: spy.Stdout.String(), Stderr: spy.Stderr.String()}
 }
 
@@ -85,7 +88,7 @@ func Check(t *testing.T, cmd cli.CommandFunc, args func(path string) []string) {
 		path := Written(t, GoMarkers)
 
 		// Execute
-		got := run(cmd, args(path))
+		got := run(t.Context(), cmd, args(path))
 
 		// Assert
 		if strings.Contains(got.Stdout, "csdfbuiltin.") {
@@ -122,8 +125,8 @@ func readsAlike(t *testing.T, cmd cli.CommandFunc, args func(path string) []stri
 	goPath, pyPath := Written(t, GoMarkers), Written(t, PythonMarkers)
 
 	// Execute
-	byGo = run(cmd, args(goPath))
-	byPython = run(cmd, append(append([]string{}, PythonGlue...), args(pyPath)...))
+	byGo = run(t.Context(), cmd, args(goPath))
+	byPython = run(t.Context(), cmd, append(append([]string{}, PythonGlue...), args(pyPath)...))
 
 	// Assert
 	if byGo.Exit != byPython.Exit || normalize(unpathed(byGo.Stdout, goPath)) != unpathed(byPython.Stdout, pyPath) {
@@ -148,7 +151,7 @@ func refusesWithoutGlue(t *testing.T, cmd cli.CommandFunc, args func(path string
 	path := Written(t, PythonMarkers)
 
 	// Execute
-	got := run(cmd, args(path))
+	got := run(t.Context(), cmd, args(path))
 
 	// Assert
 	if got.Exit != 2 || !strings.Contains(got.Stderr, "records the language python 2") {

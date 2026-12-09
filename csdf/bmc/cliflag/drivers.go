@@ -19,13 +19,6 @@ type Refusal struct {
 	Why    string
 }
 
-// notYet is the reason of an option a driver does not support yet.
-const notYet = "the driver does not support it yet"
-
-// notYetOf are the refusals rs, each an option the driver does not
-// support yet.
-func notYetOf(rs []Refusal) []Refusal { return withReason(notYet, rs) }
-
 // ofAnother are the refusals rs, each the option of another driver, named
 // d.
 func ofAnother(d string, rs []Refusal) []Refusal {
@@ -113,12 +106,9 @@ func parse(name string, args []string, stderr io.Writer, declare func(*flag.Flag
 // diagram removing what the cone of influence leaves out.
 var cone = Refusal{Name: "cone", IsBool: true, Why: "the driver takes no cone of influence; remove the variables outside it from the diagram first with csdfircone CHECKS < DIAGRAM.json"}
 
-// checkerOptions are the options of csdfirbmc's bounded model checker the
-// Go bounded model checker does not support yet: for the witness search,
-// the options of another driver.
-var checkerOptions = []Refusal{
-	{Name: "por", IsBool: true}, {Name: "symmetry", IsBool: true}, {Name: "stats", IsBool: true},
-}
+// checkerTakes are the options the bounded model checker takes and the
+// witness search refuses as the options of another driver.
+var checkerTakes = []Refusal{{Name: "json", IsBool: true}, {Name: "por", IsBool: true}, {Name: "symmetry", IsBool: true}, {Name: "stats", IsBool: true}}
 
 // notPlanned are the refusals of the options of csdfirbmc's bounded model
 // checker no Go driver plans to take.
@@ -139,16 +129,32 @@ var randomWalk = ofAnother("csdfirbmc's random walk, which no Go driver provides
 // CheckRefusals are csdfirbmc's options the bounded model checker does
 // not take, a new slice each call.
 func CheckRefusals() []Refusal {
-	return slices.Concat(notYetOf(checkerOptions), notPlanned, []Refusal{cone}, randomWalk)
+	return slices.Concat(notPlanned, []Refusal{cone}, randomWalk)
+}
+
+// Check are the bounded model checker's options: the Common ones; POR,
+// whether --por reduces the walk by the independence the model's diagram
+// is annotated with (csdf/bmc/por); Symmetry, whether --symmetry stores a
+// state by the representative of its renamings (bmc.Options.Symmetry);
+// and Stats, whether --stats says what the model counted each edge take
+// (bmc.Options.Stats).
+type Check struct {
+	Common
+	POR      bool
+	Symmetry bool
+	Stats    bool
 }
 
 // ParseCheck reads the bounded model checker's options.
-func ParseCheck(args []string, stderr io.Writer) (*Common, error) {
-	o := &Common{}
+func ParseCheck(args []string, stderr io.Writer) (*Check, error) {
+	o := &Check{}
 	json := true
 	err := parse("driver", args, stderr, func(fs *flag.FlagSet) {
 		o.declare(fs)
 		fs.BoolVar(&json, "json", true, "print the report as JSON, the only form the driver prints")
+		fs.BoolVar(&o.Symmetry, "symmetry", false, "store a state by one renaming of the IDs of the types the checks module declares SYMMETRIC: fewer states, the same findings up to renaming")
+		fs.BoolVar(&o.Stats, "stats", false, "say per edge what the walk took: values tried and pruned, conjuncts of the guard evaluated, valuations checked, successors")
+		fs.BoolVar(&o.POR, "por", false, "take the transitions of an instance that moves independently alone, by the independence csdfirpor annotates the diagram with: fewer states, the same findings")
 	}, CheckRefusals())
 	if err != nil {
 		return nil, err
@@ -166,7 +172,7 @@ func ParseCheck(args []string, stderr io.Writer) (*Common, error) {
 // take, a new slice each call.
 func WitnessRefusals() []Refusal {
 	return slices.Concat(
-		ofAnother(checker, append([]Refusal{{Name: "json", IsBool: true}}, checkerOptions...)),
+		ofAnother(checker, checkerTakes),
 		notPlanned, []Refusal{cone}, randomWalk)
 }
 

@@ -54,7 +54,7 @@ func TestNewParseOptionsFuncOK(t *testing.T) {
 			spy.Stdin = strings.NewReader(tc.Stdin)
 
 			// Execute
-			opts, err := NewParseOptionsFunc()(tc.Args, spy.New())
+			opts, err := NewParseOptionsFunc()(tc.Args, spy.New(t.Context()))
 
 			// Assert
 			if err != nil {
@@ -100,7 +100,7 @@ func TestNewParseOptionsFuncNG(t *testing.T) {
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			inout := cli.SpyProcInout().New()
+			inout := cli.SpyProcInout().New(t.Context())
 
 			// Execute
 			_, err := NewParseOptionsFunc()(tc.Args, inout)

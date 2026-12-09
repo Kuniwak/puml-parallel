@@ -33,6 +33,7 @@ state "End …" as s2_cut
 s0_cut --> s1 : a ; ; $n' = 0
 s1 --> s2_cut : b ; $n = 0
 ' CSDF-IGNORE-END
+' CSDF-POST-MODE predicate
 @enduml
 `,
 		},
@@ -52,6 +53,7 @@ state "End …" as s2_cut
 s1 --> s2_cut : b ; $n = 0
 s2_cut --> s0 : c
 ' CSDF-IGNORE-END
+' CSDF-POST-MODE predicate
 @enduml
 `,
 		},
@@ -72,6 +74,7 @@ note as channels
   channel b
   channel c
 end note
+' CSDF-POST-MODE predicate
 @enduml
 `,
 		},
@@ -91,6 +94,7 @@ note as channels
   channel b
   channel c
 end note
+' CSDF-POST-MODE predicate
 @enduml
 `,
 		},
@@ -108,7 +112,7 @@ end note
 			spy.Stdin = cli.StubStdin(strings.NewReader(testCase.Stdin))
 
 			// Execute
-			exitStatus := cmdFunc(testCase.Args, spy.New())
+			exitStatus := cmdFunc(testCase.Args, spy.New(t.Context()))
 
 			// Assert
 			if exitStatus != 0 {
@@ -153,7 +157,7 @@ func TestNewMainFuncRefuses(t *testing.T) {
 			spy.Stdin = cli.StubStdin(strings.NewReader(testCase.Stdin))
 
 			// Execute
-			exitStatus := cmdFunc(testCase.Args, spy.New())
+			exitStatus := cmdFunc(testCase.Args, spy.New(t.Context()))
 
 			// Assert
 			if exitStatus != 1 {

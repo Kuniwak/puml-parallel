@@ -25,8 +25,26 @@ func normalConjuncts(f Formula, out []Formula) []Formula {
 		return append(out, AnyValue{Var: normalTerm(f.Var), Type: f.Type})
 	case Builtin:
 		return append(out, Builtin{Op: f.Op, Args: normalTerms(f.Args), States: f.States, Function: f.Function, Inputs: f.Inputs})
+	case Apply:
+		return append(out, normalApply(f))
 	}
 	panic("clause.Normalize: unknown formula")
+}
+
+// normalApply is f with its atom and terms in normal form and nil for each
+// empty list.
+func normalApply(f Apply) Apply {
+	n := Apply{Post: normalAtom(f.Post), Unchanged: normalTerms(f.Unchanged)}
+	for _, o := range f.Out {
+		n.Out = append(n.Out, Output{Var: normalTerm(o.Var), Key: o.Key})
+	}
+	for _, c := range f.Copies {
+		n.Copies = append(n.Copies, Copy{To: normalTerm(c.To), From: normalTerm(c.From)})
+	}
+	for _, r := range f.Reads {
+		n.Reads = append(n.Reads, Read{Key: r.Key, Holes: normalTerms(r.Holes)})
+	}
+	return n
 }
 
 func normalAtom(a Atom) Atom {
@@ -72,6 +90,14 @@ func normalTerms(ts []Term) []Term {
 		out[i] = normalTerm(t)
 	}
 	return out
+}
+
+// EqualAsWritten reports whether a and b are one clause as written: equal
+// as data, the hints of their binders and the order of their conjuncts
+// included, with no normal form taken. A clause of no conjunct is true
+// however its list is held, nil or empty, as both are written alike.
+func EqualAsWritten(a, b And) bool {
+	return len(a.Conjuncts) == 0 && len(b.Conjuncts) == 0 || reflect.DeepEqual(a, b)
 }
 
 // AlphaEqual reports whether a and b are the same clause: equal in normal

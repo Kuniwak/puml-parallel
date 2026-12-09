@@ -18,7 +18,7 @@ func TestExpandTree(t *testing.T) {
 		wantErr    string
 	}{
 		"a plain diagram is lowered as it is": {
-			source:     "@startuml\nstate \"S\" as s0\n[*] --> s0\ns0 --> [*]\n@enduml\n",
+			source:     "@startuml\nstate \"S\" as s0\n[*] --> s0\ns0 --> [*]\n' CSDF-POST-MODE predicate\n@enduml\n",
 			wantStates: []string{"s0"},
 		},
 		"a global diagram is expanded": {
@@ -34,7 +34,7 @@ func TestExpandTree(t *testing.T) {
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			parsed, err := csdf.ParseStep2("", c.source)
+			parsed, err := csdf.ParseStep2("", strings.NewReader(c.source))
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -47,7 +47,7 @@ func TestExpandTree(t *testing.T) {
 			}
 
 			// Execute
-			d, _, err := coreio.ExpandTree(tree, coreio.NoLift)
+			d, _, err := coreio.ExpandTree("test.puml", tree, coreio.NoLift)
 
 			// Assert
 			if c.wantErr != "" {

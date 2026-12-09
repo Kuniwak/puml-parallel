@@ -3,6 +3,7 @@ package tracesamp_test
 import (
 	"math/rand/v2"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/tracesamp"
@@ -21,14 +22,14 @@ func traces(walk tracesamp.Walk) [][]string {
 }
 
 // forked goes by tau to A, then p to B or to C, and only C goes on with q.
-const forked = "@startuml\nstate \"I\" as I\nstate \"A\" as A\nstate \"B\" as B\nstate \"C\" as C\nstate \"D\" as D\n[*] --> I\nI --> A : tau\nA --> B : p\nA --> C : p\nC --> D : q\n@enduml\n"
+const forked = "@startuml\nstate \"I\" as I\nstate \"A\" as A\nstate \"B\" as B\nstate \"C\" as C\nstate \"D\" as D\n[*] --> I\nI --> A : tau\nA --> B : p\nA --> C : p\nC --> D : q\n' CSDF-POST-MODE predicate\n@enduml\n"
 
 // shapes goes from I by c?x to A or by c?y to B, two edges of one shape, and
 // only B goes on with q.
-const shapes = "@startuml\nstate \"I\" as I\nstate \"A\" as A\nstate \"B\" as B\nstate \"C\" as C\n[*] --> I\nI --> A : c?x\nI --> B : c?y\nB --> C : q\nnote as channels\n  channel c : T\nend note\n@enduml\n"
+const shapes = "@startuml\nstate \"I\" as I\nstate \"A\" as A\nstate \"B\" as B\nstate \"C\" as C\n[*] --> I\nI --> A : c?x\nI --> B : c?y\nB --> C : q\nnote as channels\n  channel c : T\nend note\n' CSDF-POST-MODE predicate\n@enduml\n"
 
 // branching takes x or y forever.
-const branching = "@startuml\nstate \"a\" as a\n[*] --> a\na --> a : x\na --> a : y\n@enduml\n"
+const branching = "@startuml\nstate \"a\" as a\n[*] --> a\na --> a : x\na --> a : y\n' CSDF-POST-MODE predicate\n@enduml\n"
 
 // exhaustive are the walks visiting every trace up to a depth.
 var exhaustive = map[string]func(s *tracesamp.Sampler, depth int) tracesamp.Walk{
@@ -45,7 +46,7 @@ func TestExhaustiveWalks(t *testing.T) {
 	}{
 		"bfs: a linear diagram up to the depth": {
 			Walk:    "bfs",
-			Diagram: "@startuml\nstate \"a\" as a\nstate \"b\" as b\n[*] --> a\na --> b : x\nb --> a : y\n@enduml\n",
+			Diagram: "@startuml\nstate \"a\" as a\nstate \"b\" as b\n[*] --> a\na --> b : x\nb --> a : y\n' CSDF-POST-MODE predicate\n@enduml\n",
 			Depth:   3,
 			Want:    [][]string{{}, {"x"}, {"x", "y"}, {"x", "y", "x"}},
 		},
@@ -55,7 +56,7 @@ func TestExhaustiveWalks(t *testing.T) {
 		},
 		"bfs: the events of a state set in sorted order, with their fields": {
 			Walk:    "bfs",
-			Diagram: "@startuml\nstate \"a\" as a\n[*] --> a\na --> a : z\na --> a : in?k\nnote as channels\n  channel in : K\nend note\n@enduml\n",
+			Diagram: "@startuml\nstate \"a\" as a\n[*] --> a\na --> a : z\na --> a : in?k\nnote as channels\n  channel in : K\nend note\n' CSDF-POST-MODE predicate\n@enduml\n",
 			Depth:   1,
 			Want:    [][]string{{}, {"in?k"}, {"z"}},
 		},
@@ -75,7 +76,7 @@ func TestExhaustiveWalks(t *testing.T) {
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			s := tracesamp.New(step2test.MustRead(t, tc.Diagram))
+			s := tracesamp.New(step2test.MustRead(t, "test.puml", strings.NewReader(tc.Diagram)))
 
 			// Execute
 			got := traces(exhaustive[tc.Walk](s, tc.Depth))
@@ -92,7 +93,7 @@ func TestExhaustiveWalksStopWhenVisitSaysSo(t *testing.T) {
 	for name, walk := range exhaustive {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			s := tracesamp.New(step2test.MustRead(t, branching))
+			s := tracesamp.New(step2test.MustRead(t, "test.puml", strings.NewReader(branching)))
 			n := 0
 
 			// Execute
@@ -116,7 +117,7 @@ func TestExhaustiveWalksSkipTheTracesANodeSkippedBegins(t *testing.T) {
 	for name, walk := range exhaustive {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			s := tracesamp.New(step2test.MustRead(t, branching))
+			s := tracesamp.New(step2test.MustRead(t, "test.puml", strings.NewReader(branching)))
 			got := [][]string{}
 
 			// Execute
@@ -166,7 +167,7 @@ func TestRandomWalk(t *testing.T) {
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			s := tracesamp.New(step2test.MustRead(t, tc.Diagram))
+			s := tracesamp.New(step2test.MustRead(t, "test.puml", strings.NewReader(tc.Diagram)))
 			rng := rand.New(rand.NewPCG(1, 2))
 
 			// Execute
@@ -182,7 +183,7 @@ func TestRandomWalk(t *testing.T) {
 
 func TestRandomWalksVisitTheEndOfEachOfCountWalks(t *testing.T) {
 	// Setup
-	s := tracesamp.New(step2test.MustRead(t, forked))
+	s := tracesamp.New(step2test.MustRead(t, "test.puml", strings.NewReader(forked)))
 	rng := rand.New(rand.NewPCG(1, 2))
 
 	// Execute
@@ -208,7 +209,7 @@ func TestWalkOfIsTheWalkTheStrategyNames(t *testing.T) {
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			s := tracesamp.New(step2test.MustRead(t, branching))
+			s := tracesamp.New(step2test.MustRead(t, "test.puml", strings.NewReader(branching)))
 
 			// Execute
 			walk, err := s.WalkOf(tc.Strategy, 2, tracesamp.RandomParams{Count: 3, Seed: 7, Weights: map[string]float64{}})
@@ -226,7 +227,7 @@ func TestWalkOfIsTheWalkTheStrategyNames(t *testing.T) {
 
 func TestWalkOfRefusesAWeightOfAChannelNoEdgeIsOn(t *testing.T) {
 	// Setup
-	s := tracesamp.New(step2test.MustRead(t, branching))
+	s := tracesamp.New(step2test.MustRead(t, "test.puml", strings.NewReader(branching)))
 
 	// Execute
 	_, err := s.WalkOf(tracesamp.StrategyRandom, 2, tracesamp.RandomParams{Count: 3, Seed: 7, Weights: map[string]float64{"nowhere": 1}})
@@ -272,7 +273,7 @@ func TestBounded(t *testing.T) {
 
 func TestWalkOfPanicsOnAStrategyOfNoName(t *testing.T) {
 	// Setup
-	s := tracesamp.New(step2test.MustRead(t, branching))
+	s := tracesamp.New(step2test.MustRead(t, "test.puml", strings.NewReader(branching)))
 	defer func() {
 		// Assert
 		if recover() == nil {

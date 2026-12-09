@@ -2,17 +2,19 @@ package protoserver
 
 import (
 	"encoding/json"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
+	"slices"
 	"strings"
 	"testing"
+
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/proto"
 	"github.com/google/go-cmp/cmp"
 )
 
-func TestHandleReadViewCarriesTheLineOfEachTransition(t *testing.T) {
+func TestHandleReadViewCarriesWhereEachTransitionWasDrawn(t *testing.T) {
 	// Setup
 	service, id := advance(t)
 
@@ -21,8 +23,8 @@ func TestHandleReadViewCarriesTheLineOfEachTransition(t *testing.T) {
 
 	// Assert
 	view := decodeView(t, resp)
-	if len(view.Transitions) != 1 || view.Transitions[0].Line != 8 {
-		t.Errorf("transitions = %+v, want one at line 8", view.Transitions)
+	if len(view.Transitions) != 1 || !slices.Equal(view.Transitions[0].Drawn, []core.PositionDoc{{File: "diagram.puml", Line: 8}}) {
+		t.Errorf("transitions = %+v, want one drawn at diagram.puml:L8", view.Transitions)
 	}
 }
 
@@ -110,7 +112,7 @@ func TestHandleJSONAnswersARequestAsJSON(t *testing.T) {
 	service := NewService("v9", false, AnyEnvironment, animation.NoSuggesters, coreio.NoLift, core.AsWritten)
 
 	// Execute
-	got := HandleJSON(service, []byte(`{"command":"server_version"}`))
+	got := HandleJSON(service, strings.NewReader(`{"command":"server_version"}`))
 
 	// Assert
 	want := `{"ok":true,"output":"v9\n","data":{"version":"v9"}}`
@@ -124,7 +126,7 @@ func TestHandleJSONRefusesARequestThatIsNoJSON(t *testing.T) {
 	service := NewService("v9", false, AnyEnvironment, animation.NoSuggesters, coreio.NoLift, core.AsWritten)
 
 	// Execute
-	got := HandleJSON(service, []byte(`{`))
+	got := HandleJSON(service, strings.NewReader(`{`))
 
 	// Assert
 	var resp proto.Response

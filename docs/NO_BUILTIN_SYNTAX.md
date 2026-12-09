@@ -15,24 +15,23 @@ partly implemented: the `rendering` service, `render` and `lift` in protocol 3,
 the `CSDF-LANGUAGE` directive, the Python glue's markers (version 2,
 csdfbmc/python_markers.py) and its marker package, and csdfirbmc reading
 markers into the tree the builtins give; the Go glue's markers (version 2,
-csdf/bmc/gomarkers) and its marker package (csdf/bmc/csdfbuiltin), and
+csdf/gomarkers) and its marker package (csdf/csdfbuiltin), and
 the Go walk, csdfirbmc go and the compiled checker reading markers into the
 same tree; csdfparallel, csdfhide and csdfpromote taking a glue
 (csdf/rendering); the Japanese and English natural-language glues (marker
 version 2, reading version 1, csdf/bmc/nlglue and csdfbmc/nl_glue.py), their templates in the construct table
 (csdfbmc/constructs/constructs.json); the reference proof glue's markers
-(marker version 2, csdfbmc/prover_markers.py), answered by
-csdfbmc.prover_glue; the `and` of a conjunction holding a marker in the
+(marker version 2, csdf/bmc/provermarkers), answered by
+csdfglue-PROVER-noprover; the `and` of a conjunction holding a marker in the
 Python, Go and proof glues' render and lift; and csdflivelockfree and
-csdfrefinement lifting them through the glue -prover or -prover-module
-names. Not yet:
+csdfrefinement lifting them through the glue -prover names. Not yet:
 
 - the Go glue answering `render` and `lift` as requests of the protocol:
-  a composing tool asks its table, the package csdf/bmc/gomarkers,
+  a composing tool asks its table, the package csdf/gomarkers,
   in-process;
 - the sample test of a glue's evaluation of a marker (Soundness);
-- csdfirbmc and the Go walk reading the constructs that have no builtin (`apply`,
-  `promote_inputs`, `join`, `hide`, `promote`, `create`, `remove`), which
+- csdfirbmc and the Go walk reading the internal `apply` and the
+  constructs that have no builtin (`promote_inputs`, `join`, `hide`, `promote`, `create`, `remove`), which
   it refuses with exit 2;
 - the 2026-12-04 revision from item 4 of the Implementation order, below;
 - the glue commands of docs/GLUE_COMMANDS.md, from the major release.
@@ -191,7 +190,6 @@ next-state terms:
 | `frame` | TERM after, TERM before, TERM key, … | `@frame` |
 | `empty` | TERM | `@empty` |
 | `exists` | TYPE, bound hole, FORM | `@exists`, the ∃ of hiding and promotion |
-| `apply` | ATOM (the post, its holes the reads), PAIRS out (primed hole, key), NAMES unchanged, PAIRS copies, reads (key, holes) | `@apply` |
 | `inputs` | ATOM (the input function, its holes the reads), NAMES fields | `@inputs` |
 | `promote_inputs` | FORM, TERM map, TERM key | `@promote_inputs` |
 | `join` | FORM, FORM | `@join` |
@@ -203,6 +201,28 @@ next-state terms:
 | `field` | TERM of, NAME | `${m[k].f}`, `${r.k}` |
 | `let` | FORM, PAIRS (hole, TERM) | promotion's substitution into an atom |
 | `any_value` | hole (primed), TYPE | a post leaving a variable free |
+
+What the parser gets from an edge's post, the author's atom, and from
+its directive lines (`CSDF-HINT-UNCHANGED`, `CSDF-HINT-COPIES`,
+`CSDF-HINT-READS`, `CSDF-INPUTS`) is never spelled as a marker, in any
+glue's language: it has a surface form already, and a second spelling
+would give an author two. Markers exist only for the constructs the tools
+generate that have no surface form (`at`, `exists`, `let`, `promote`,
+`join`, `hide`, …). `apply`, which `@apply` was, is therefore no
+construct: it is internal only, a node of the clause tree and a conjunct
+of the diagram JSON (`{"kind": "apply", "post": ATOM, "out": [{"var":
+TERM, "key": KEY}, ...], "unchanged": [TERM, ...], "copies": [{"to":
+TERM, "from": TERM}, ...], "reads": [{"key": KEY, "holes": [TERM, ...]},
+...]}`, csdf/core/json.go, README), never a FORM of the glue protocol.
+The parser builds it from an edge's post and the edge's hint lines, and
+a tool writing a CSDF writes it back as that post's atom and those directive lines before
+the edge, also when it is nested in a generated term such as `promote`,
+`join` or `hide`, whose FORM argument is then the plain atom. No glue
+renders or lifts it. Which hints a composed edge carries when two edges'
+`@apply` meet in one edge, as `join` makes them, where two `reads` may
+name one key, is open until step S6 (docs/NEXT_STATE_FUNCTIONS.md,
+Consequences). `inputs` has the same surface form, its `CSDF-INPUTS`
+line, and loses its marker in step S7.
 
 `index` is a TERM, the entry at a key of a map; its key is any TERM, a
 `field` or another `index` included. `field` is a TERM, the field NAME of
@@ -384,7 +404,7 @@ The brackets are ASCII and shared by every natural-language glue:
 | `(\| … \|)` | a group, a conjunction nested in a marker |
 | `<\| … \|>` | a name: a state name or a type name |
 
-A list of holes (the fields of `inputs`, the names of `apply`) is enclosed in the
+A list of holes (the fields of `inputs`) is enclosed in the
 language's own list brackets, full-width `［ … ］` in Japanese, which
 rarely occur in Japanese prose, and `[ … ]` in English.
 
@@ -462,12 +482,20 @@ name, not a sentence to leave uninterpreted.
 
 A display tool splits a clause only at the top-level `and` that `lift`
 returns, one conjunct per line; a clause that lifts to no `and` is one
-line. Each conjunct is written in the spelling of the glue that lifted
-it: an atom as it is, a construct, and a `let`, rendered back by that
-glue. The natural-language brackets are not shown as glyphs: only some
-languages' glues write them, so a tool drawing them would know languages
-by name; if they are ever shown, the glue gives them. A post a tool
-cannot read is shown as unreadable, never as a guess.
+line. Each conjunct is shown as the `conjuncts` of the lift give it
+(Requests), written by the glue that lifted it; an atom the glue keeps
+opaque (`{"lifted": null}`) is shown as it is. No display tool writes a
+conjunct itself or asks the glue to write it again. The natural-language
+brackets are not shown as glyphs: only some languages' glues write them,
+so a tool drawing them would know languages by name; if they are ever
+shown, the glue gives them. A clause the glue cannot lift, its `lift`
+answered with an error or failing a round trip (Soundness), stops the
+tool with exit 2, naming its line: it is never shown as a guess.
+
+Values a tool refuses because a conjunct of the guard or post is false of
+them are refused naming that conjunct by its place, the guard or the post
+and its index among the conjuncts, and quoting it as the lift wrote it; a
+conjunct shown on the kept row is named by the variable it keeps.
 
 Of a post, a display tool lists apart, on a row of its own, only the
 variables it keeps (a conjunct `eq` of `$x'` and `$x`, either way round),
@@ -483,13 +511,12 @@ only where one edge empties several, and would set one construct apart
 from the rest. A post's rows are its changes, then its kept variables;
 the changes are left out when there are none and kept variables follow.
 Every display tool, csdfdecorate, csdfrepl, csdfrepld and csdfreplweb's
-page, reads the kept variables from one split of the post, its rest
-written back (animation.SpellFrame), and lays the rows out by one rule
-(animation.Frame.Rows): csdfrepld writes a post's frame with its rows,
-and the page shows the rows and the lines its engine gives, deciding
-neither the layout nor where a conjunct ends. The page's engine, in the
-browser, writes the clauses back as they are until the page records them
-written back where the glue is, as it records them lifted.
+page, reads the kept variables from one split of the post's conjuncts,
+and lays the rows out by one rule (animation.Frame.Rows): csdfrepld
+writes a post's frame with its rows, and the page shows the rows and the
+lines its engine gives, deciding neither the layout nor where a conjunct
+ends. The page records its clauses lifted, their conjuncts with them, when
+it is built, and its engine, in the browser, shows those conjuncts.
 
 ### One language per CSDF
 
@@ -573,8 +600,17 @@ A new service, `rendering`, extends the evaluator protocol 3
 -> {"atom": ATOM}
 
 {"op": "lift", "atom": ATOM, "role": "guard" | "post", "markers": VERSION}
--> {"lifted": FORM} | {"lifted": null}
+-> {"lifted": FORM, "conjuncts": [ATOM, ...]} | {"lifted": null}
 ```
+
+`conjuncts` are the top-level conjuncts of FORM, nested `and` flattened,
+in FORM's order, each written in the glue's language as an ATOM over the
+lifted atom's arguments, as an inner ATOM is (docs/GLUE_CAPABILITIES.md);
+a FORM that is no `and` has one. Each, lifted again, is the conjunct of
+FORM in its place: the glue's obligation, checked by a round trip
+(Soundness). A display tool shows them
+(Display), so no tool asks `render` to show a clause it read: `render`
+writes only the clauses a tool makes (Tools).
 
 `markers` is optional: the version, one of the glue's `reads`, whose
 markers `lift` reads, the version the glue renders when absent. The tools
@@ -602,9 +638,6 @@ the FORM of lifting with one object per construct, keyed by its name:
 {"update": [TERM, TERM, TERM, TERM]}  {"frame": [TERM, TERM, TERM, ...]}
 {"empty": [TERM]}
 {"exists": {"type": TYPE, "bound": INDEX, "body": FORM}}
-{"apply": {"post": ATOM, "out": [[INDEX, KEY], ...],
-           "unchanged": [INDEX, ...], "copies": [[INDEX, INDEX], ...],
-           "reads": [[KEY, [INDEX, ...]], ...]}}
 {"inputs": {"atom": ATOM, "fields": [INDEX, ...]}}
 {"promote_inputs" | "promote" | "create": {"body": FORM, "map": TERM, "key": TERM}}
 {"remove": {"map": TERM, "key": TERM}}
@@ -621,6 +654,10 @@ TERM is that of lifting, `{"arg": INDEX}`, `{"value": VALUE}` or
 name a construct reads or binds is a hole and the tools rename it by
 substitution, never reading the text. The `{"atom": ...}` left in a form
 are opaque atoms of the glue's language.
+
+No FORM is an `apply`: no `render` request holds it and no `lift`
+answer gives it, since it is no construct (Constructs). A tool rendering a FORM that holds an `apply`, as the
+body of a `promote`, sends the plain atom of its `post` in its place.
 
 A `{"term": ATOM}` argument of a construct, an expression of the glue's
 language such as `$n + 1`, is refused by the tools with exit 2, naming the
@@ -662,7 +699,11 @@ tool generates one, and when csdflint converts an author's diagram
   compared, so a marker spaced or quoted otherwise than the glue renders
   it is read alike. A marker whose round trip fails is a
   defect of the glue: the tool stops with exit 2, naming the atom and the
-  glue, and does not fall back to reading the atom as opaque. An atom
+  glue, and does not fall back to reading the atom as opaque. The tool
+  checks the `conjuncts` of a lift (Requests) alike: each lifted back
+  must be the conjunct of F in its place, holes and primed included, or
+  the tool stops with exit 2, naming the atom and the glue, and shows no
+  conjunct it writes itself. An atom
   holding no marker is opaque, an uninterpreted function of its holes
   (P15), as today.
 - The tools evaluate a lifted construct themselves, with the meaning of
@@ -671,7 +712,7 @@ tool generates one, and when csdflint converts an author's diagram
   evaluate a marker (`eq`, `in`, `at`, …), the checker tests at start, on
   the samples of TYPES, that the glue's `guard` and `post` of the marker
   agree with the construct's meaning (docs/GLUE_CAPABILITIES.md, Checking
-  a lift). The constructs only the tools can evaluate (`apply`, `inputs`,
+  a lift). The constructs only the tools can evaluate (`inputs`,
   `promote_inputs`, `join`, `hide`, `promote`, `create`, `remove`) raise
   in the glue's library.
 - The round trip and the sample test are tests of the glue's
@@ -727,15 +768,15 @@ holes as its reads, nothing determined.
   diagrams it reads before it reads them: csdfcompplantuml, csdfimpl, csdflint,
   csdflivelockfree, csdfrefinement, csdfrepl, csdfreplcmd and csdfrepld,
   csdfreplweb, csdftracechk, csdftracesamp, csdfrefusals and csdftranstable. A diagram recording the language `go`
-  is lifted by the Go glue's table in-process (csdf/bmc/gomarkers); one
+  is lifted by the Go glue's table in-process (csdf/gomarkers); one
   recording another language by the glue `-evaluator` or
   `-evaluator-module` names, started only when such a diagram is met and
   asked for `rendering` then; without one the tool exits 2, naming the
   language. csdfreplweb lifts the diagram when it builds the page, through
   the glue its checker names for a language other than go, and the page
-  carries the clauses lifted, in the order the reading asks for them, with
-  which the browser reads the diagram, so the browser needs no glue to
-  lift. A prose version given by `-prose LANG=FILE` is
+  carries the clauses lifted, their conjuncts with them, in the order the
+  reading asks for them, with which the browser reads and shows the
+  diagram, so the browser needs no glue. A prose version given by `-prose LANG=FILE` is
   lifted through the glue `-prose-evaluator` or `-prose-evaluator-module`
   names for LANG, such as `csdfglue-LANG`, so that its constructs
   are shown as such. Until the major release, no tool chooses a glue of
@@ -743,7 +784,7 @@ holes as its reads, nothing determined.
   marker: a tool given a glue reads it through that glue, which may split
   its conjunctions, and reads nothing in it as a marker; a tool given none
   reads it as written. csdflivelockfree and csdfrefinement lift
-  a prover's language through `-prover` or `-prover-module` as well.
+  a prover's language through `-prover` as well.
 - **From the major release (Migration step 5)**, every tool that reads a
   clause's structure (csdflint and its rules, csdfdecorate, csdfrepl,
   csdfreplweb, csdftutor, csdftranstable, csdftracechk, csdfimpl,
@@ -938,9 +979,10 @@ it: a major release. It is reached in three steps, each a release:
    writes markers instead of `@` constructs, and reads both. A CSDF
    holding markers is read wrongly by an older tool, which takes a marker
    for an opaque atom: a break of forward compatibility, which is minor.
-   The next-state terms not yet implemented (`@apply`, `@promote_inputs`,
+   The next-state terms not yet implemented (`@promote_inputs`,
    `@join`, `@hide`, `@promote`, `@create`, `@remove`) are implemented as
-   markers only and never get an `@` spelling. csdflint gains a mode
+   markers only and never get an `@` spelling; `@apply` gets neither, its
+   surface form being the post and its hint lines (Constructs). csdflint gains a mode
    rewriting a diagram's `@` constructs into markers through `render`.
 2. **Minor.** Reading any `@` construct, author-written or tool-written,
    warns on standard error once per construct and run, naming the file,
@@ -1040,7 +1082,7 @@ the behaviour it prepares:
      binding, written by no tool yet;
    - 6b. Behavioural: csdfpromote wrapping a local atom by it instead of
      writing `${term}` into it.
-7. Done: one option set taking a glue (tools/glueoptions.go,
+7. Done: one option set taking a glue (tools/toolglue/glueoptions.go,
    `DeclareGlueOptions`, `ValidateGlueOptions`, `WithComposing`), shared by
    the composing tools: csdfparallel, csdfhide, csdfpromote,
    csdfcompplantuml and csdfircover universe.
@@ -1051,10 +1093,10 @@ the behaviour it prepares:
    the set: whether `-evaluator-go` is declared, the help, and refusing two
    glues with the set's message. It absorbs the option sets these tools
    declare today:
-   - the lift options (tools/liftopts.go, `DeclareLiftOptions` and
+   - the lift options (tools/toolglue/liftopts.go, `DeclareLiftOptions` and
      `DeclarePythonOption`), with no `-evaluator-go`, taking `-evaluator`
      when two glues are given;
-   - the checker options (tools/checkeropts.go, `DeclareCheckerOptions`)
+   - the checker options (tools/toolglue/checkeropts.go, `DeclareCheckerOptions`)
      of csdfrepl, csdfrepld and csdfreplweb, with no `-evaluator-go` and
      no `-python`;
    - csdflint's own, whose `-evaluator-go` was taken with `-rewrite` only.
@@ -1074,8 +1116,9 @@ the behaviour it prepares:
      (docs/COMPILED_MODEL.md, Drivers);
    - Done: csdfrepld takes its glue by the set, as csdfrepl does, for
      every session; csdfreplweb keeps the checker options;
-   - the `-python` of csdfrefinement and csdflivelockfree, declared by the
-     prover options for `-prover-module` only.
+   - Done: the `-python` of csdfrefinement and csdflivelockfree is
+     declared with the lift options, for `-evaluator-module`; the prover
+     options' `-prover-module` went with csdfbmc.prover_glue.
 9. Done: the directive `' CSDF-LINT-DISABLE RULE REASON`: the parser and syntax
    tree reading it, then csdflint skipping a disabled rule on the next
    edge, then refusing an unknown rule name, a missing reason and a
@@ -1090,7 +1133,16 @@ the behaviour it prepares:
     splitting the printed clause on ` ∧ ` (csdf/animation/web/assets/clauses.ts),
     so that a clause lifted to two conjuncts, an `exists` whose body is an
     `and` and an atom, shows as two rows. A diagram recording no language
-    is shown as written. Then an unreadable post shown as such.
+    is shown as written. Then the conjuncts of the lift, one increment
+    each:
+    - 10a. Behavioural: every glue (Go, Python, the natural-language and
+      the proof glues) answering `lift` with its `conjuncts`, checked by
+      their round trip (Soundness);
+    - 10b. Behavioural: the display tools showing the `conjuncts`, and
+      the page recording them with its lifted clauses in place of its
+      clauses written back by `render` (`Request.Spelled`, removed);
+    - 10c. Behavioural: values refused by a false conjunct naming it by
+      its place and quoting it (Display).
 11. Done: the `any_value` construct in every glue and in the tree; csdfirbmc and the Go
     walk refusing it over a type they cannot enumerate.
 12. Done: `csdflint -rewrite` writing `and` and `any_value` (`index` and

@@ -26,7 +26,7 @@ func reachable(t *testing.T, mo model.Model) (states, stuck []model.State) {
 		t.Fatal(err)
 	}
 	isStuck := func(_ model.State, ts []model.Transition) (bool, error) { return len(ts) == 0, nil }
-	r, err := bfs.Traverse(initial, math.MaxInt, 1, func(s model.State) ([]model.Transition, error) { return model.Transitions(t.Context(), mo, s) }, model.Transition.Follow, isStuck, func(id int, stuckAt bool, r *bfs.Record[model.Transition]) error {
+	r, err := bfs.Traverse(initial, math.MaxInt, 1, bfs.AsItIs, func(s model.State) ([]model.Transition, error) { return model.Transitions(t.Context(), mo, s) }, model.Transition.Follow, bfs.Every[model.Transition], isStuck, func(id int, stuckAt bool, r *bfs.Record[model.Transition]) error {
 		if stuckAt {
 			stuck = append(stuck, r.State(id))
 		}
@@ -51,7 +51,7 @@ func adaptedPrinter(t *testing.T, broken ...string) (*Model, *Adapted) {
 		checks.Invariants = append(checks.Invariants, glue.Invariant{Name: n})
 	}
 	side.invariants = func(glue.Binding) []string { return broken }
-	mo, err := Adapt(m, checks, CachedSides(side), nil)
+	mo, err := Adapt(m, checks, CachedSides(side), nil, "", NoSymmetry)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -72,7 +72,7 @@ func TestAdaptedGivesTheStatesAndTheStuckStatesTheWalkFinds(t *testing.T) {
 	}
 
 	// Execute
-	mo, err := Adapt(m, checks, CachedSides(side), nil)
+	mo, err := Adapt(m, checks, CachedSides(side), nil, "", NoSymmetry)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -96,7 +96,7 @@ func TestAdaptedGivesTickWhereAnEndEdgeHolds(t *testing.T) {
 	m := load(t, "testdata/printer_formal.json")
 	m.ends = []end{{src: "idle"}}
 	checks, side := printerSide()
-	mo, err := Adapt(m, checks, CachedSides(side), nil)
+	mo, err := Adapt(m, checks, CachedSides(side), nil, "", NoSymmetry)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -138,7 +138,7 @@ func TestAdaptedLabelsEachPairByItsEdge(t *testing.T) {
 	}
 
 	// Execute
-	ls, err := mo.LabelledTransitions(t.Context(), initial[0])
+	ls, err := mo.LabelledTransitions(t.Context(), initial[0], model.Own(mo))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -222,7 +222,7 @@ func pairs(ctx context.Context, mo *Adapted, s model.State, _ bool) ([]string, e
 // of s: each labelled pair as its edge, event and next state, the
 // invariants broken and, of a stuck state, the witness.
 func labelsBreaksAndWitness(ctx context.Context, mo *Adapted, s model.State, stuck bool) ([]string, error) {
-	ls, err := mo.LabelledTransitions(ctx, s)
+	ls, err := mo.LabelledTransitions(ctx, s, model.Own(mo))
 	if err != nil {
 		return nil, err
 	}
@@ -312,7 +312,7 @@ func TestAdaptOpenInTheEnvironmentEnvGivesIsTheWalkWithEnv(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			mo, err := AdaptOpen(m, checks, CachedSides(side))
+			mo, err := AdaptOpen(m, checks, CachedSides(side), "", NoSymmetry)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -335,7 +335,7 @@ func TestAdaptOpenInTheEnvironmentEnvGivesIsTheWalkWithEnv(t *testing.T) {
 func TestAdaptOpenRefusesToExploreUntilTheEnvironmentIsGiven(t *testing.T) {
 	// Setup
 	m, checks, side, fn := printerLeavingAGuard(t)
-	mo, err := AdaptOpen(m, checks, CachedSides(side))
+	mo, err := AdaptOpen(m, checks, CachedSides(side), "", NoSymmetry)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -374,7 +374,7 @@ func TestAdaptedGivesTheChannelAndFieldsOfEachEdgeAndTheirValuesOfEachPair(t *te
 	}
 
 	// Execute
-	ls, err := mo.LabelledTransitions(t.Context(), initial[0])
+	ls, err := mo.LabelledTransitions(t.Context(), initial[0], model.Own(mo))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -410,5 +410,85 @@ func TestAdaptedGivesTheChannelAndFieldsOfEachEdgeAndTheirValuesOfEachPair(t *te
 	}
 	if diff := cmp.Diff([]int64{1, 2, 3}, sizes); diff != "" {
 		t.Errorf("values of 印刷 (-want +got):\n%s", diff)
+	}
+}
+
+func TestAdaptedValuesAreTheValuesOfATypeOrUnboundedOfAnOnDemandRecord(t *testing.T) {
+	// Setup
+	m := load(t, "testdata/printer_formal.json")
+	checks, side := printerSide()
+	checks.Types["Job"] = glue.Type{Domain: glue.Domain{OnDemandRecord: map[string]glue.Domain{}}}
+	mo, err := Adapt(m, checks, CachedSides(side), nil, "", NoSymmetry)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Execute
+	sizes, sizesErr := mo.Values(t.Context(), "JobSize")
+	_, jobErr := mo.Values(t.Context(), "Job")
+	_, noneErr := mo.Values(t.Context(), "None")
+
+	// Verify
+	if sizesErr != nil {
+		t.Fatal(sizesErr)
+	}
+	if diff := cmp.Diff([]string{"1", "2", "3"}, texts(sizes)); diff != "" {
+		t.Errorf("Values(JobSize) (-want +got):\n%s", diff)
+	}
+	if !errors.Is(jobErr, model.ErrUnbounded) {
+		t.Errorf("Values(Job) error = %v, want model.ErrUnbounded", jobErr)
+	}
+	if noneErr == nil || errors.Is(noneErr, model.ErrUnbounded) {
+		t.Errorf("Values(None) error = %v, want an error of no type", noneErr)
+	}
+}
+
+// texts are the values vs, each as it prints.
+func texts(vs []*value.Value) []string {
+	out := make([]string, len(vs))
+	for i, v := range vs {
+		out[i] = v.String()
+	}
+	return out
+}
+
+func TestCountingCountsWhatEachEdgeTookAsTheWalkWithStats(t *testing.T) {
+	tests := map[string]bool{"alone": false, "at once": true}
+	for name, atOnce := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			m := load(t, "testdata/printer_formal.json")
+			checks, side := printerSide()
+			want, err := Run(m, checks, side, Options{MaxStates: report.DefaultMaxStates, Stats: true})
+			if err != nil {
+				t.Fatal(err)
+			}
+			_, plain := adaptedPrinter(t)
+			states, _ := reachable(t, plain)
+			_, mo := adaptedPrinter(t)
+
+			// Execute
+			counted, stats := mo.Counting()
+			errs := make([]error, len(states))
+			var wg sync.WaitGroup
+			for i, s := range states {
+				ask := func() { _, errs[i] = counted.LabelledTransitions(t.Context(), s, model.Sources{}) }
+				if atOnce {
+					wg.Go(ask)
+				} else {
+					ask()
+				}
+			}
+			wg.Wait()
+			got, err := stats()
+
+			// Verify
+			if err := errors.Join(append(errs, err)...); err != nil {
+				t.Fatal(err)
+			}
+			if diff := cmp.Diff(want.Stats, got); diff != "" {
+				t.Errorf("stats (-walk +model):\n%s", diff)
+			}
+		})
 	}
 }

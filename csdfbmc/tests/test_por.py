@@ -91,7 +91,7 @@ class SameFindingsTest(unittest.TestCase):
     invariants, cycles, empty posts and the bound reached."""
 
     def test_the_examples_find_the_same_with_partial_order_reduction(self):
-        tests = {"printer": ({}, False), "printer_retry": ({"avoid": "完了", "within": ["printing"]}, False),
+        tests = {"printer": ({}, False),
                  "attempts": ({"avoid": "DONE"}, False)}
         # No example moves an instance alone: RESUBMIT reads the instance it
         # replaces, which ties the attempts together.
@@ -110,6 +110,7 @@ class SameFindingsTest(unittest.TestCase):
         tests = {
             "deadlocks with the map closed": (ONE_WAY, Checks(code=NO_CODE, types=IDS), {}),
             "a cycle through every instance": (MEMBERS, Checks(code=NO_CODE, types=IDS), {"avoid": "OPEN"}),
+            "a cycle within the states named": (MEMBERS, Checks(code=NO_CODE, types=IDS), {"avoid": "OPEN", "within": ["r"]}),
             "a broken invariant over another variable": (
                 dict(ONE_WAY, vars=fixture.typed_vars({"r": ["m", "n"]}), init_post=ONE_WAY["init_post"] + [atom("$n' == 0")],
                      edges=[with_post(OPEN, eq("n'", "n")), with_post(CLOSE, eq("n'", "n")),

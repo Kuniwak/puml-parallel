@@ -5,9 +5,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/gomarkers"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/forms"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/gomarkers"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/rendering"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/types"
 	"github.com/Kuniwak/puml-parallel/v14/internal/step2test"
@@ -113,6 +114,20 @@ func TestWriteClause(t *testing.T) {
 			exists(clause.Hole{Term: primed}, clause.Text(` == len("?k") + `), clause.Hole{Term: clause.Bound{Index: 0}}),
 			`csdfbuiltin.Exists("Nat", ?k2, $x' == len("?k") + ?k2)`,
 		},
+		"an apply, as the plain atom of its post, no marker of its own": {
+			clause.And{Conjuncts: []clause.Formula{clause.Apply{
+				Post: clause.Atom{Parts: []clause.Part{clause.Text("Step("), clause.Hole{Term: x}, clause.Text(")")}},
+				Out:  []clause.Output{{Var: primed, Key: "x"}},
+			}}},
+			"Step($x)",
+		},
+		"an apply nested in a generated term, as the plain atom of its post": {
+			clause.And{Conjuncts: []clause.Formula{clause.Exists{Hint: "k", Type: "Nat", Body: clause.And{Conjuncts: []clause.Formula{clause.Apply{
+				Post: clause.Atom{Parts: []clause.Part{clause.Text("Step("), clause.Hole{Term: clause.Bound{Index: 0}}, clause.Text(")")}},
+				Out:  []clause.Output{{Var: primed, Key: "x"}},
+			}}}}}},
+			`csdfbuiltin.Exists("Nat", ?k, Step(?k))`,
+		},
 		"an any value, as its marker": {
 			clause.And{Conjuncts: []clause.Formula{clause.AnyValue{Var: clause.Free{Name: "n", Primed: true}, Type: "N"}}},
 			`csdfbuiltin.AnyValue($n', "N")`,
@@ -146,10 +161,10 @@ type forgetfulGlue struct {
 	lifts *int
 }
 
-func (g forgetfulGlue) Lift(w clause.AtomWire, role core.Role, version string) (rendering.Form, bool, error) {
+func (g forgetfulGlue) Lift(w clause.AtomWire, role core.Role, version string) (forms.Form, bool, error) {
 	*g.lifts++
 	if *g.lifts > 1 {
-		return rendering.Form{"atom": map[string]any{"text": []any{"x"}, "holes": []any{}, "primed": []any{}}}, true, nil
+		return forms.Form{"atom": map[string]any{"text": []any{"x"}, "holes": []any{}, "primed": []any{}}}, true, nil
 	}
 	return g.Glue.Lift(w, role, version)
 }

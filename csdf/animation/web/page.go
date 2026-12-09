@@ -1,6 +1,7 @@
 package web
 
 import (
+	"bytes"
 	"embed"
 	"encoding/base64"
 	"encoding/json"
@@ -86,7 +87,11 @@ type Page struct {
 	// Lifted is the clauses of the diagram lifted, as proto.RecordingLift
 	// records them, with which the session reads the diagram, so that the
 	// page needs no glue to lift.
-	Lifted     json.RawMessage
+	Lifted json.RawMessage
+	// Spelled is the clauses of the diagram written back for display, as
+	// proto.RecordingSpell records them, which the session shows, so that
+	// the page needs no glue to spell.
+	Spelled    json.RawMessage
 	SVG        []byte
 	Highlights Highlights
 	// Python, when set, makes the page suggest values as csdfrepl -checks
@@ -113,7 +118,8 @@ type Page struct {
 	Source Source
 }
 
-// ReadDiagram is the diagram the page's session explores: Diagram, its
+// ReadDiagram is the diagram the page's session explores: Diagram, read
+// from Path, its
 // includes Includes, read with the clauses Lifted records, as the session
 // reads it with no glue.
 func (p Page) ReadDiagram() (*core.Diagram, []core.Warning, error) {
@@ -121,7 +127,7 @@ func (p Page) ReadDiagram() (*core.Diagram, []core.Warning, error) {
 	if err != nil {
 		return nil, nil, fmt.Errorf("web.Page.ReadDiagram: %w", err)
 	}
-	return animation.ReadDiagram(p.Diagram, coreio.SourcesIncluder(p.Includes), lift)
+	return animation.ReadDiagram(p.Path, bytes.NewReader(p.Diagram), coreio.SourcesIncluder(p.Includes), lift)
 }
 
 // Python is what the page's Python reads to suggest values: Pyodide from
@@ -216,6 +222,7 @@ type config struct {
 	Diagram     []byte            `json:"diagram"`
 	Includes    map[string]string `json:"includes,omitempty"`
 	Lifted      json.RawMessage   `json:"lifted,omitempty"`
+	Spelled     json.RawMessage   `json:"spelled,omitempty"`
 	Highlights  Highlights        `json:"highlights"`
 	Highlighted bool              `json:"highlighted"`
 	// Transport names how the script reaches the engine: "wasm", the
@@ -304,6 +311,7 @@ func ConfigOf(page Page) ([]byte, error) {
 		Diagram:     page.Diagram,
 		Includes:    page.Includes,
 		Lifted:      page.Lifted,
+		Spelled:     page.Spelled,
 		Highlights:  page.Highlights,
 		Highlighted: len(page.Highlights.States) > 0 || len(page.Highlights.Families) > 0,
 		Transport:   "wasm",

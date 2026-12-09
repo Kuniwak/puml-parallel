@@ -1,0 +1,13 @@
+@startuml
+' CSDF-REPRESENTATIONS a b
+' CSDF-LANGUAGE a python 2
+' CSDF-LANGUAGE b python 2
+state "s0" as s0
+s0 : n ; int
+[*] --> s0 : $n' == 0 \n $n' == 0
+' CSDF-LINT-DISABLE self-transition-repeatable n counts up without bound on purpose.
+' CSDF-LINT-DISABLE atom-not-in-language LIMIT is defined in b's own definitions.
+s0 --> s0 : a ; $n >= 0 ; $n' == $n + 1 \n ; $n > LIMIT ; $n' == $n + 1
+' CSDF-POST-MODE a predicate
+' CSDF-POST-MODE b predicate
+@enduml

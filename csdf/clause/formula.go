@@ -6,11 +6,13 @@ type Formula interface{ isFormula() }
 // And is the conjunction of its conjuncts; none is true.
 type And struct{ Conjuncts []Formula }
 
-// Exists binds one variable in Body, where it is Bound{0}. Only tools write
-// it (docs/CLAUSE_DESIGN.md). Hint is the name the variable is printed with
-// when that captures nothing, empty for none, which Print names by a rule
-// of its own; it carries no meaning, and two formulas that
-// differ only in hints are α-equivalent. Type names the type the variable
+// Exists binds one variable in Body, where it is Bound{0}. Authors write
+// it, as @exists(x : T) (…), and tools write it too, when hiding binds a
+// field or promotion chains two moves (docs/CLAUSE_DESIGN.md). Hint is the
+// name the variable is written with, the author's or one a tool gives, and
+// is printed with when that captures nothing, empty for none, which Print
+// names by a rule of its own; it carries no meaning, and two formulas that
+// differ only in hints are α-equivalent, though written apart. Type names the type the variable
 // ranges over (docs/CLAUSE_DESIGN.md, P16); it carries meaning.
 type Exists struct {
 	Hint string
@@ -48,7 +50,41 @@ type AnyValue struct {
 	Type string
 }
 
+// Apply is an edge's post in next-state-func mode
+// (docs/NEXT_STATE_FUNCTIONS.md, Its internal form): Post, the author's
+// atom, whose holes are what it reads; Out, the name after the step each key
+// of a returned record binds; and the edge's hints. Only the parser writes
+// it, from the post and the edge's hint lines, and it has no marker
+// (docs/NO_BUILTIN_SYNTAX.md, Constructs). Its names are renamed by
+// substitution; its keys, text of the glue, never are.
+type Apply struct {
+	Post      Atom
+	Out       []Output
+	Unchanged []Term
+	Copies    []Copy
+	Reads     []Read
+}
+
+// Output binds the value a returned record holds at Key to Var: a primed
+// Free, a state variable after the step, or an unprimed one, a sent field
+// of the event naming no state variable.
+type Output struct {
+	Var Term
+	Key string
+}
+
+// Copy says every returned state holds as To the value From had before the
+// step.
+type Copy struct{ To, From Term }
+
+// Read says the value at Key depends on the holes Holes and no other.
+type Read struct {
+	Key   string
+	Holes []Term
+}
+
 func (AnyValue) isFormula() {}
+func (Apply) isFormula()    {}
 func (And) isFormula()      {}
 func (Exists) isFormula()   {}
 func (Atom) isFormula()     {}

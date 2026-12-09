@@ -1,11 +1,14 @@
 // Package leanglue is the Lean glue, the program csdfglue-lean runs
 // (docs/GLUE_COMMANDS.md, Proof definitions): a proof glue written in Lean
 // 4, in this directory, that `lake build` writes to .lake/build/bin/leanglue.
-// It answers defs, define, render and lift as the Python glue
-// csdfbmc.prover_glue lean answers them, byte for byte
-// (testdata/conformance), hello too but for lint in its supports, and lint, which parses an atom as a term of
-// Lean under the notation of its DEFS without elaborating it
-// (testdata/lint).
+// It answers defs, define and render as the reference glue
+// csdfglue-lean-noprover (csdf/bmc/proverglue) answers them, byte for byte
+// (testdata/conformance), hello too but for lint in its supports; lift
+// with the atoms cut by Lean's own lexer, as the reference glue but for the
+// words of an error and the spellings Lean reads otherwise (testdata/lift);
+// and lint,
+// which parses an atom as a term of Lean under the syntax its DEFS declares,
+// running none of its code, without elaborating it (testdata/lint).
 package leanglue
 
 import "github.com/Kuniwak/puml-parallel/v14/csdf/gluelaunch"

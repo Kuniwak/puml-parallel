@@ -3,8 +3,11 @@ package csdf
 import (
 	"errors"
 	"fmt"
+	"regexp"
 	"strings"
 	"unicode/utf8"
+
+	"github.com/Kuniwak/puml-parallel/v14/csdf/cst"
 )
 
 // ByteOffset is the byte offset in line of the column col, counted in code
@@ -25,7 +28,7 @@ func ByteOffset(line string, col int) (int, error) {
 // Offset is the byte offset in text of at, its column counted in code
 // points on its line without the CR of a CRLF (ByteOffset); a position
 // text does not hold is refused.
-func Offset(text string, at Pos) (int, error) {
+func Offset(text string, at cst.Pos) (int, error) {
 	off := 0
 	for l := 1; l < at.Line; l++ {
 		i := strings.IndexByte(text[off:], '\n')
@@ -46,7 +49,7 @@ func Offset(text string, at Pos) (int, error) {
 // end of a line, so that a tool writes the text again in place: the label
 // of an element to the line the element ends on, or a directive.
 type Span struct {
-	At      Pos
+	At      cst.Pos
 	EndLine int
 }
 
@@ -55,16 +58,16 @@ type Span struct {
 // holds one (LabelOf) from its event for an edge or a constrain, else from
 // its first segment; nil when e writes no label, and false when e is
 // neither.
-func SpanOf(e Element) (*Span, bool) {
+func SpanOf(e cst.Element) (*Span, bool) {
 	switch e := e.(type) {
-	case *StateVarSyntax:
+	case *cst.StateVarSyntax:
 		return &Span{At: e.NamePos, EndLine: e.EndLine}, true
-	case *EdgeSyntax:
+	case *cst.EdgeSyntax:
 		return &Span{At: e.Event.Pos, EndLine: e.EndLine}, true
-	case *ConstrainSyntax:
+	case *cst.ConstrainSyntax:
 		return &Span{At: e.Event.Pos, EndLine: e.EndLine}, true
 	}
-	l, ok := LabelOf(e)
+	l, ok := cst.LabelOf(e)
 	if !ok {
 		return nil, false
 	}
@@ -110,4 +113,44 @@ func crIf(cr bool) string {
 		return "\r"
 	}
 	return ""
+}
+
+// endLine matches an @enduml line.
+var endLine = regexp.MustCompile(`(?m)^[ \t]*@enduml`)
+
+// EndLine is the byte offset in text of its last @enduml line and the
+// newline that line ends with, "\r\n" for a CRLF and "\n" otherwise: where
+// a line is added before @enduml so that no other line moves. Text with no
+// @enduml line is refused.
+func EndLine(text string) (at int, newline string, err error) {
+	ms := endLine.FindAllStringIndex(text, -1)
+	if len(ms) == 0 {
+		return 0, "", errors.New("csdf.EndLine: the diagram has no @enduml line")
+	}
+	at = ms[len(ms)-1][0]
+	newline = "\n"
+	if i := strings.IndexByte(text[at:], '\n'); i > 0 && text[at+i-1] == '\r' {
+		newline = "\r\n"
+	}
+	return at, newline, nil
+}
+
+// LineEnd is the byte offset in text of the end of its line line, before
+// the CR of a CRLF, and the newline the line ends with, "\r\n" for a CRLF
+// and "\n" otherwise: where a line is added after it so that no other line
+// moves. A line text does not hold is refused.
+func LineEnd(text string, line int) (at int, newline string, err error) {
+	start, err := Offset(text, cst.Pos{Line: line, Col: 1})
+	if err != nil {
+		return 0, "", err
+	}
+	at = len(text)
+	if i := strings.IndexByte(text[start:], '\n'); i >= 0 {
+		at = start + i
+	}
+	newline = "\n"
+	if at > start && text[at-1] == '\r' {
+		at, newline = at-1, "\r\n"
+	}
+	return at, newline, nil
 }

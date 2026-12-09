@@ -66,26 +66,74 @@ func WriteCatalog(w io.Writer, indent string) error {
 // Run applies the rules to the input and returns their findings in source
 // order, but those its CSDF-LINT-DISABLE lines disable, ties broken by rule and message so that a run is reproducible.
 func Run(rules []Rule, in *Input) []Finding {
-	var findings, all []Finding
+	findings, _ := RunFile(File{Name: in.File, Inputs: []*Input{in}, disables: in.disables}, func(*Input) ([]Rule, error) { return rules, nil })
+	return findings
+}
+
+// RunFile applies to each input of f the rules rulesOf gives of it, the
+// rules of its glue, and returns their findings, the inputs in order and
+// each input's in source order, but those f's CSDF-LINT-DISABLE lines
+// disable. A CSDF-LINT-DISABLE line is unused, reported once of f, when
+// its rule ran on an input and reports nothing on its edge in any
+// (docs/REPRESENTATIONS.md, Other tools). An error of rulesOf ends it.
+func RunFile(f File, rulesOf func(*Input) ([]Rule, error)) ([]Finding, error) {
+	var all []Finding
+	var ran []Rule
+	byFile := make([]fileFindings, 0, len(f.Inputs)+1)
+	for _, in := range f.Inputs {
+		rules, err := rulesOf(in)
+		if err != nil {
+			return nil, err
+		}
+		kept, checked := f.check(rules, in)
+		byFile = append(byFile, fileFindings{file: in.File, findings: kept})
+		all = append(all, checked...)
+		ran = append(ran, rules...)
+	}
+	unused := f.unusedDisables(ran, all)
+	if k := slices.IndexFunc(byFile, func(b fileFindings) bool { return b.file == f.Name }); k >= 0 {
+		byFile[k].findings = append(byFile[k].findings, unused...)
+	} else if len(unused) > 0 {
+		byFile = append(byFile, fileFindings{file: f.Name, findings: unused})
+	}
+	var out []Finding
+	for _, b := range byFile {
+		slices.SortStableFunc(b.findings, compareFindings)
+		out = append(out, b.findings...)
+	}
+	return out, nil
+}
+
+// fileFindings are the findings of one file of RunFile.
+type fileFindings struct {
+	file     string
+	findings []Finding
+}
+
+// compareFindings orders the findings of one file by line, ties broken by
+// rule and message, so that a run is reproducible.
+func compareFindings(a, b Finding) int {
+	if c := cmp.Compare(a.StartLine, b.StartLine); c != 0 {
+		return c
+	}
+	if c := cmp.Compare(a.RuleID, b.RuleID); c != 0 {
+		return c
+	}
+	return cmp.Compare(a.Message, b.Message)
+}
+
+// check is the findings of rules on in, an input of f, but those f's
+// CSDF-LINT-DISABLE lines disable, and all of them.
+func (f File) check(rules []Rule, in *Input) (findings, all []Finding) {
 	for _, rule := range rules {
-		for _, f := range rule.Check(in) {
-			all = append(all, f)
-			if !in.disabled(f) {
-				findings = append(findings, f)
+		for _, finding := range rule.Check(in) {
+			all = append(all, finding)
+			if !f.disabled(finding) {
+				findings = append(findings, finding)
 			}
 		}
 	}
-	findings = append(findings, in.unusedDisables(rules, all)...)
-	slices.SortStableFunc(findings, func(a, b Finding) int {
-		if c := cmp.Compare(a.StartLine, b.StartLine); c != 0 {
-			return c
-		}
-		if c := cmp.Compare(a.RuleID, b.RuleID); c != 0 {
-			return c
-		}
-		return cmp.Compare(a.Message, b.Message)
-	})
-	return findings
+	return findings, all
 }
 
 // RunAll applies the rules to every input and returns their findings, the
@@ -104,27 +152,27 @@ func RunAll(rules []Rule, inputs []*Input) []Finding {
 // a run fail.
 func HasError(findings []Finding) bool { return lintreport.HasError(Rows(findings)) }
 
-// disabled reports whether a CSDF-LINT-DISABLE line of the input disables
-// the rule of f on the edge f is about.
-func (in *Input) disabled(f Finding) bool {
-	return slices.ContainsFunc(in.disables, func(d Disable) bool {
-		return d.Rule == f.RuleID && d.EdgeLine != 0 && d.EdgeLine == f.EdgeLine
+// disabled reports whether a CSDF-LINT-DISABLE line of f disables the rule
+// of finding on the edge finding is about.
+func (f File) disabled(finding Finding) bool {
+	return slices.ContainsFunc(f.disables, func(d Disable) bool {
+		return d.Rule == finding.RuleID && d.EdgeLine != 0 && d.EdgeLine == finding.EdgeLine
 	})
 }
 
-// unusedDisables is a WARN for each CSDF-LINT-DISABLE line of the input
-// whose rule is one of rules and is none of the findings on its edge.
-func (in *Input) unusedDisables(rules []Rule, findings []Finding) []Finding {
+// unusedDisables is a WARN of f for each CSDF-LINT-DISABLE line of f whose
+// rule is one of rules and is none of the findings on its edge.
+func (f File) unusedDisables(rules []Rule, findings []Finding) []Finding {
 	var out []Finding
-	for _, d := range in.disables {
+	for _, d := range f.disables {
 		ran := slices.ContainsFunc(rules, func(r Rule) bool { return r.ID() == d.Rule })
-		fired := slices.ContainsFunc(findings, func(f Finding) bool { return f.RuleID == d.Rule && f.EdgeLine == d.EdgeLine })
+		fired := slices.ContainsFunc(findings, func(x Finding) bool { return x.RuleID == d.Rule && x.EdgeLine == d.EdgeLine })
 		if !ran || fired {
 			continue
 		}
 		out = append(out, Finding{
 			Row: lintreport.Row{
-				File: in.File, StartLine: d.Line, EndLine: d.Line, RuleID: UnusedLintDisableID, Severity: SeverityWarn,
+				File: f.Name, StartLine: d.Line, EndLine: d.Line, RuleID: UnusedLintDisableID, Severity: SeverityWarn,
 				Message: fmt.Sprintf("This CSDF-LINT-DISABLE disables `%s` on the edge of line %d, but the rule reports nothing there. Remove the line, or move it before the edge the rule reports.", d.Rule, d.EdgeLine),
 			},
 		})

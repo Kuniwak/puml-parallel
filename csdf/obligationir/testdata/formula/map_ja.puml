@@ -15,4 +15,5 @@ end note
 note as channels
   channel PUT : 鍵
 end note
+' CSDF-POST-MODE predicate
 @enduml

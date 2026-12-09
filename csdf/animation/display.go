@@ -27,35 +27,35 @@ type EdgeLines struct {
 // DisplayOf is the Display of d, a diagram with its markers lifted, whose
 // clauses spell writes back in the language d records: the lines of each
 // guard, written back, and of the rest of each post, written back
-// (SpellFrame). An error names the line of the clause spell cannot write
-// back.
+// (SpellFrame). An error names where the clause spell cannot write back
+// was drawn (core.Where).
 func DisplayOf(d *core.Diagram, spell core.Spell) (*Display, error) {
-	lines := func(c clause.And, role core.Role, line int) ([]string, error) {
+	lines := func(c clause.And, role core.Role, drawn []core.Position) ([]string, error) {
 		written, err := spell(c, role, d.Language)
 		if err != nil {
-			return nil, fmt.Errorf("line %d: %w", line, err)
+			return nil, fmt.Errorf("%s: %w", core.Where(drawn), err)
 		}
 		return ClauseLines(written), nil
 	}
-	frame := func(post clause.And, line int) (Frame, error) {
+	frame := func(post clause.And, drawn []core.Position) (Frame, error) {
 		unchanged, rest, err := SpellFrame(post, spell, d.Language)
 		if err != nil {
-			return Frame{}, fmt.Errorf("line %d: %w", line, err)
+			return Frame{}, fmt.Errorf("%s: %w", core.Where(drawn), err)
 		}
 		return Frame{RestLines: ClauseLines(rest), Unchanged: unchanged}, nil
 	}
-	init, err := frame(d.InitPost, d.InitLine)
+	init, err := frame(d.InitPost, d.InitDrawn)
 	if err != nil {
 		return nil, err
 	}
 	out := &Display{InitPost: init}
 	for _, s := range d.States {
 		for _, e := range Outgoing(d, s) {
-			guard, err := lines(e.Guard, core.RoleGuard, e.Line)
+			guard, err := lines(e.Guard, core.RoleGuard, e.Drawn)
 			if err != nil {
 				return nil, err
 			}
-			post, err := frame(e.Post, e.Line)
+			post, err := frame(e.Post, e.Drawn)
 			if err != nil {
 				return nil, err
 			}

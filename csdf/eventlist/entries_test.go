@@ -1,6 +1,7 @@
 package eventlist_test
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
@@ -23,8 +24,8 @@ func TestEntries(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			// Setup
 			diagrams := []*core.Diagram{
-				read(t, "@startuml\nstate \"A\" as A\n[*] --> A\nA --> A : a\nA --> A : b\n@enduml\n"),
-				read(t, "@startuml\nstate \"A\" as A\n[*] --> A\nA --> A : b\nA --> A : c\n@enduml\n"),
+				read(t, "@startuml\nstate \"A\" as A\n[*] --> A\nA --> A : a\nA --> A : b\n' CSDF-POST-MODE predicate\n@enduml\n"),
+				read(t, "@startuml\nstate \"A\" as A\n[*] --> A\nA --> A : b\nA --> A : c\n' CSDF-POST-MODE predicate\n@enduml\n"),
 			}
 
 			// Execute
@@ -40,7 +41,7 @@ func TestEntries(t *testing.T) {
 
 func read(t *testing.T, source string) *core.Diagram {
 	t.Helper()
-	d, err := coreio.ReadBytes([]byte(source), coreio.NoLift)
+	d, err := coreio.ReadBytes("test.puml", strings.NewReader(source), coreio.NoLift)
 	if err != nil {
 		t.Fatal(err)
 	}

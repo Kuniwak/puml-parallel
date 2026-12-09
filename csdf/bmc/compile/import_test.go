@@ -29,7 +29,7 @@ func TestBuildRefusesAnImportOfAModuleNotInTheBuild(t *testing.T) {
 			in.Defs = defs
 
 			// Execute
-			_, err := b.Build(in)
+			_, err := b.Build(t.Context(), in)
 
 			// Assert
 			var ie *ImportError

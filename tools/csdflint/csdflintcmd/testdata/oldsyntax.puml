@@ -2,4 +2,5 @@
 state "s0" as s0
 [*] --> s0
 s0 --> s0 : a ; @eq(x, y)
+' CSDF-POST-MODE predicate
 @enduml

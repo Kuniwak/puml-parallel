@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"strconv"
 	"sync"
 
@@ -153,7 +154,13 @@ func (s *Service) handleSessionNew(req proto.Request) proto.Response {
 			return s.errorFromErr(err)
 		}
 	}
-	display, err := animation.DisplayOf(diagram, s.spell)
+	spell := s.spell
+	if len(req.Spelled) > 0 {
+		if spell, err = proto.ReplayedSpell(req.Spelled); err != nil {
+			return s.errorFromErr(err)
+		}
+	}
+	display, err := animation.DisplayOf(diagram, spell)
 	if err != nil {
 		return s.errorFromErr(err)
 	}
@@ -174,7 +181,8 @@ func (s *Service) handleSessionNew(req proto.Request) proto.Response {
 	return proto.Response{OK: true, Session: e.id, Output: e.id + "\n", Data: mustData(proto.SessionRef{Session: e.id}), Warnings: warningLines(warnings)}
 }
 
-// diagramOf is the diagram a session_new asks to explore: Content read, its
+// diagramOf is the diagram a session_new asks to explore: Content read
+// from Path, its
 // clauses those Lifted gives, else lifted by s's lift.
 func (s *Service) diagramOf(req proto.Request) (*core.Diagram, []core.Warning, error) {
 	if len(req.Lifted) > 0 {
@@ -182,9 +190,9 @@ func (s *Service) diagramOf(req proto.Request) (*core.Diagram, []core.Warning, e
 		if err != nil {
 			return nil, nil, err
 		}
-		return animation.ReadDiagram(req.Content, coreio.SourcesIncluder(req.Includes), lift)
+		return animation.ReadDiagram(req.Path, bytes.NewReader(req.Content), coreio.SourcesIncluder(req.Includes), lift)
 	}
-	return animation.ReadDiagram(req.Content, coreio.SourcesIncluder(req.Includes), s.lift)
+	return animation.ReadDiagram(req.Path, bytes.NewReader(req.Content), coreio.SourcesIncluder(req.Includes), s.lift)
 }
 
 func (s *Service) handleSessionList() proto.Response {
@@ -463,7 +471,7 @@ func transitionsOf(sess *animation.Session, display *animation.Display) []proto.
 			GuardLines: shown.GuardLines,
 			Post:       animation.ClauseText(edge.Post),
 			PostFrame:  shown.PostFrame,
-			Line:       edge.Line,
+			Drawn:      core.PositionDocsOf(edge.Drawn),
 			Moves:      movesOf(sess.Diagram(), edge),
 		}
 	}
@@ -603,10 +611,12 @@ func warningLines(warnings []core.Warning) []string {
 // whole of a transport that carries the requests as text, such as a browser
 // calling the service compiled to WebAssembly or an HTTP handler. A request
 // that is no JSON is answered with an error.
-func HandleJSON(s *Service, request []byte) []byte {
+func HandleJSON(s *Service, source io.Reader) []byte {
 	var req proto.Request
 	resp := errorResponse("")
-	if err := json.Unmarshal(request, &req); err != nil {
+	if request, err := io.ReadAll(source); err != nil {
+		resp.Error = "the request cannot be read: " + err.Error()
+	} else if err := json.Unmarshal(request, &req); err != nil {
 		resp.Error = "the request is no JSON: " + err.Error()
 	} else {
 		resp = s.Handle(req)

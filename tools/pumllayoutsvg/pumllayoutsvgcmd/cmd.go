@@ -1,6 +1,7 @@
 package pumllayoutsvgcmd
 
 import (
+	"bytes"
 	"fmt"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
@@ -19,7 +20,7 @@ func NewMainFunc() cli.MainFunc[*Options] {
 			return nil
 		}
 
-		if _, err := layout.ReadDoc(opts.Bytes); err != nil {
+		if _, err := layout.ReadDoc(bytes.NewReader(opts.Bytes)); err != nil {
 			return err
 		}
 		return svg.WithScript(func(entry string) error {

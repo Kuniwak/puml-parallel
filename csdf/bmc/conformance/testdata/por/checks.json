@@ -1,0 +1,6 @@
+{
+  "csdf-checks": 1,
+  "types": {
+    "L": {"values": ["l0", "l1", "l2"]}
+  }
+}

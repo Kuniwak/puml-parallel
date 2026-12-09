@@ -2,11 +2,14 @@ package web
 
 import (
 	"fmt"
+	"io"
 	"maps"
 	"slices"
+	"strings"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/cst"
 )
 
 // Source is the source of a diagram as the page shows it beside the
@@ -32,8 +35,13 @@ type SourceFile struct {
 // SourceOf is the source of the diagram d read from source, the file path,
 // with includes, the text of each file it includes by the path its
 // !include writes.
-func SourceOf(path, source string, includes map[string]string, d *core.Diagram) (Source, error) {
-	tree, err := csdf.Parse(path, source)
+func SourceOf(path string, r io.Reader, includes map[string]string, d *core.Diagram) (Source, error) {
+	raw, err := io.ReadAll(r)
+	if err != nil {
+		return Source{}, fmt.Errorf("web.SourceOf: %w", err)
+	}
+	source := string(raw)
+	tree, err := csdf.Parse(path, strings.NewReader(source))
 	if err != nil {
 		return Source{}, fmt.Errorf("web.SourceOf: %w", err)
 	}
@@ -52,14 +60,14 @@ func SourceOf(path, source string, includes map[string]string, d *core.Diagram) 
 		if !ok {
 			return Source{}, fmt.Errorf("web.SourceOf: no text of the included %s", file)
 		}
-		local, err := csdf.Parse(file, text)
+		local, err := csdf.Parse(file, strings.NewReader(text))
 		if err != nil {
 			return Source{}, fmt.Errorf("web.SourceOf: %w", err)
 		}
 		sf := SourceFile{Path: file, Text: text, Map: familyOf(d, blocks, file), States: map[string][]int{}}
 		statesOf(local.Body, sf.States, func(string, string) {})
 		for _, e := range local.Body {
-			if edge, ok := e.(*csdf.EdgeSyntax); ok {
+			if edge, ok := e.(*cst.EdgeSyntax); ok {
 				sf.Edges = append(sf.Edges, edge.Line)
 			}
 		}
@@ -71,21 +79,21 @@ func SourceOf(path, source string, includes map[string]string, d *core.Diagram) 
 // statesOf puts into lines the lines of the states body writes and of their
 // variables, those in state blocks too, and tells include of every file a
 // <<promote>> block includes, with the block's ID.
-func statesOf(body []csdf.Element, lines map[string][]int, include func(block, file string)) {
+func statesOf(body []cst.Element, lines map[string][]int, include func(block, file string)) {
 	for _, e := range body {
 		switch e := e.(type) {
-		case *csdf.StateSyntax:
+		case *cst.StateSyntax:
 			lines[e.ID] = append(lines[e.ID], e.Line)
 			if e.Stereotype == "promote" {
 				for _, inner := range e.Body {
-					if p, ok := inner.(*csdf.PragmaSyntax); ok && p.Name == "include" {
+					if p, ok := inner.(*cst.PragmaSyntax); ok && p.Name == "include" {
 						include(e.ID, p.Arg)
 					}
 				}
 				continue
 			}
 			statesOf(e.Body, lines, include)
-		case *csdf.StateVarSyntax:
+		case *cst.StateVarSyntax:
 			lines[e.State] = append(lines[e.State], e.Line)
 		}
 	}

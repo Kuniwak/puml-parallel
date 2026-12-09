@@ -29,24 +29,25 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/gomarkers"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/gomarkers"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir/isabelle"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir/lean"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir/target"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/proverenv"
-	"github.com/Kuniwak/puml-parallel/v14/internal/pythontest"
 	"github.com/Kuniwak/puml-parallel/v14/internal/step2test"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfrefinement/csdfrefinementcmd"
+	"github.com/Kuniwak/puml-parallel/v14/tools/obligationtest"
 )
 
 const (
@@ -283,10 +284,8 @@ func TestLeanAcceptsTheShippedArtifacts(t *testing.T) {
 // obligation Lean accepts: the trace refinement of the machine by itself,
 // every atom of which is defined by its text over those definitions.
 func TestLeanAcceptsTheDefinitionsOfTheVendingMachine(t *testing.T) {
-	// Setup: the proof glue runs under python3, which the check, required
-	// by its environment, does not skip without.
+	// Setup
 	leanDir := requireEnv(t, proverLean, envLean)
-	pythontest.Must(t)
 	dir := filepath.Join("..", "..", "..", "examples", "csdfswitch")
 	diagram := filepath.Join(dir, "vending_machine.lean.puml")
 	out := filepath.Join(t.TempDir(), "obligation")
@@ -294,8 +293,8 @@ func TestLeanAcceptsTheDefinitionsOfTheVendingMachine(t *testing.T) {
 
 	// Execute
 	status := tools.NewCommandFunc(csdfrefinementcmd.NewParseOptionsFunc(), csdfrefinementcmd.NewMainFunc())(
-		[]string{"-m", "t", "-target", "lean", "-o", out, "-prover-module", "csdfbmc.prover_glue lean " + filepath.Join(dir, "VendingMachineDefs.lean"), diagram, diagram},
-		spy.New())
+		slices.Concat([]string{"-m", "t", "-target", "lean", "-o", out}, obligationtest.ProverGlue(t, "lean", filepath.Join(dir, "VendingMachineDefs.lean")), []string{diagram, diagram}),
+		spy.New(t.Context()))
 
 	// Assert
 	if status != 0 {

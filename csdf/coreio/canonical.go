@@ -1,9 +1,12 @@
 package coreio
 
 import (
+	"bytes"
 	"cmp"
 	"fmt"
+	"io"
 	"slices"
+	"strings"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
@@ -79,24 +82,29 @@ func WriteCanonical(d *core.Diagram) (string, error) {
 // WriteCanonicalBytes writes the diagram in raw, a .puml text or a .png with
 // its source embedded, in its canonical order: a global diagram as written
 // (WritePromotion), reading none of the files it includes, any other as
-// WriteCanonical writes it.
-func WriteCanonicalBytes(raw []byte) (string, error) {
-	src, err := pngsrc.Extract(raw)
+// WriteCanonical writes it. file is the file raw was read from, as given,
+// "-" for standard input.
+func WriteCanonicalBytes(file string, source io.Reader) (string, error) {
+	raw, err := io.ReadAll(source)
+	if err != nil {
+		return "", fmt.Errorf("coreio.WriteCanonicalBytes: %w", err)
+	}
+	src, err := pngsrc.Extract(bytes.NewReader(raw))
 	if err != nil {
 		return "", fmt.Errorf("coreio.WriteCanonicalBytes: reading PlantUML source: %w", err)
 	}
-	tree, err := csdf.Parse("", src)
+	tree, err := csdf.Parse(file, strings.NewReader(src))
 	if err != nil {
 		return "", fmt.Errorf("coreio.WriteCanonicalBytes: %w", err)
 	}
 	if csdf.HoldsDirectives(tree.Body) {
-		w, err := ReadPromotionAsWritten(src)
+		w, err := ReadPromotionAsWritten(file, strings.NewReader(src))
 		if err != nil {
 			return "", fmt.Errorf("coreio.WriteCanonicalBytes: %w", err)
 		}
 		return WritePromotion(w)
 	}
-	d, err := Lower(tree, NoLift)
+	d, err := Lower(file, tree, NoLift)
 	if err != nil {
 		return "", fmt.Errorf("coreio.WriteCanonicalBytes: %w", err)
 	}

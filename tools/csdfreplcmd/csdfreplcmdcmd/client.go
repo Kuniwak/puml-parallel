@@ -12,6 +12,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/proto"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
+	"github.com/Kuniwak/puml-parallel/v14/tools/repldsock"
 	"github.com/Kuniwak/puml-parallel/v14/version"
 )
 
@@ -66,7 +67,7 @@ func setLeafUsage(flags *flag.FlagSet, synopsis, detail string) {
 // the optional -s and -json toggles where a subcommand supports them.
 func declareConnFlags(flags *flag.FlagSet) *clientFlags {
 	cf := &clientFlags{}
-	flags.StringVar(&cf.sock, "sock", "", "csdfrepld socket path (default: $"+tools.SocketEnv+", $XDG_RUNTIME_DIR, or tmp)")
+	flags.StringVar(&cf.sock, "sock", "", "csdfrepld socket path (default: $"+repldsock.SocketEnv+", $XDG_RUNTIME_DIR, or tmp)")
 	tools.DeclareCommonOptions(flags, &cf.common)
 	return cf
 }
@@ -110,7 +111,7 @@ func newMainFunc() cli.MainFunc[*clientOptions] {
 }
 
 func runRequest(inout *cli.ProcInout, flags *clientFlags, req proto.Request) error {
-	sock := tools.ResolveSocketPath(flags.sock, inout.Env)
+	sock := repldsock.ResolveSocketPath(flags.sock, inout.Env)
 	conn, err := net.Dial("unix", sock)
 	if err != nil {
 		return fmt.Errorf("cannot connect to csdfrepld at %s: is the daemon running?", sock)

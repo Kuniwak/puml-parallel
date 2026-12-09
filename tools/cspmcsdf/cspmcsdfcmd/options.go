@@ -7,6 +7,7 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
+	"github.com/Kuniwak/puml-parallel/v14/tools/toolinput"
 )
 
 // DefaultMaxStates is the most states a process may reach unless
@@ -94,7 +95,7 @@ See examples/cspmcsdf/ for a script, the commands run on it and what they print.
 		if len(rest) != 2 {
 			return nil, fmt.Errorf("cspmcsdfcmd.NewParseOptionsFunc: want a script and the name of a process, got %d argument%s", len(rest), plural(len(rest)))
 		}
-		path, bs, err := tools.ValidateArgsAsFileInput(rest[:1], inout)
+		path, bs, err := toolinput.ValidateArgsAsFileInput(rest[:1], inout)
 		if err != nil {
 			return nil, fmt.Errorf("cspmcsdfcmd.NewParseOptionsFunc: validate arguments failed: %w", err)
 		}

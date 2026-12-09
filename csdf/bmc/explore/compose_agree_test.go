@@ -1,6 +1,7 @@
 package explore_test
 
 import (
+	"bytes"
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
@@ -53,7 +54,7 @@ var compositions = map[string]composition{
 // builtin or an ∃ rather than only atoms.
 func holdsConstructs(t *testing.T, data []byte) bool {
 	t.Helper()
-	doc, err := core.ReadDiagramDoc(data)
+	doc, err := core.ReadDiagramDoc(bytes.NewReader(data))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -83,7 +84,7 @@ func TestEveryCompositionGivenAGlueWritesItsConstructsLiftedInItsJSON(t *testing
 				got := []byte(c.json(t, glue.Args))
 
 				// Assert
-				doc, err := core.ReadDiagramDoc(got)
+				doc, err := core.ReadDiagramDoc(bytes.NewReader(got))
 				if err != nil {
 					t.Fatal(err)
 				}
@@ -93,7 +94,7 @@ func TestEveryCompositionGivenAGlueWritesItsConstructsLiftedInItsJSON(t *testing
 				if !holdsConstructs(t, got) {
 					t.Error("no clause holds a builtin or an ∃: the JSON holds markers")
 				}
-				if _, err := core.UnmarshalDiagram(got); err != nil {
+				if _, err := core.ReadDiagram(bytes.NewReader(got)); err != nil {
 					t.Errorf("the JSON is not read without a lift: %v", err)
 				}
 			})

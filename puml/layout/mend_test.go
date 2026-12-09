@@ -20,6 +20,7 @@ const drawnSource = `@startuml
 a --> b : x
 a --> b : y
 b --> a : back
+' CSDF-POST-MODE predicate
 @enduml
 `
 
@@ -27,7 +28,7 @@ b --> a : back
 // writes it.
 func drawnFrom(t *testing.T, src string) layout.Doc {
 	t.Helper()
-	doc, _, err := layout.LayoutSource("", src, state.NoIncluder, layout.Options{})
+	doc, _, err := layout.LayoutSource("", strings.NewReader(src), state.NoIncluder, layout.Options{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -72,7 +73,7 @@ func TestCompareTellsHowTheDrawingDiffersFromItsSource(t *testing.T) {
 			want: map[string][]string{"missing": {"c", "b->c on"}, "extra": nil},
 		},
 		"what the drawing has and the source lacks": {
-			src:  "@startuml\n[*] --> a\n@enduml\n",
+			src:  "@startuml\n[*] --> a\n' CSDF-POST-MODE predicate\n@enduml\n",
 			want: map[string][]string{"missing": nil, "extra": {"b", "a->b x", "a->b y", "b->a back"}},
 		},
 		"edges of the same ends swapped": {
@@ -116,6 +117,7 @@ state "Outer" as outer {
 [*] --> outer
 outer --> after : done
 after --> after : tick
+' CSDF-POST-MODE predicate
 @enduml
 `
 
@@ -125,7 +127,7 @@ const secondComposite = "state \"Second\" as second {\n  [*] --> p\n  p --> q\n}
 
 // edits are drawings, each with the source edited after it was drawn.
 var edits = map[string]struct{ drawn, src string }{
-	"what the source lacks removed":          {drawnSource, "@startuml\n[*] --> a\n@enduml\n"},
+	"what the source lacks removed":          {drawnSource, "@startuml\n[*] --> a\n' CSDF-POST-MODE predicate\n@enduml\n"},
 	"a label rewritten, a line added above":  {drawnSource, strings.Replace(strings.Replace(drawnSource, "a --> b : x\n", "a --> b : x2\n", 1), "@startuml\n", "@startuml\n' a line more\n", 1)},
 	"a state added at the top":               {drawnSource, strings.Replace(drawnSource, "@enduml", "b --> c : on\n@enduml", 1)},
 	"a state added inside a composite state": {nestedSource, strings.Replace(nestedSource, "  x --> y : go\n", "  x --> y : go\n  y --> z : on\n", 1)},

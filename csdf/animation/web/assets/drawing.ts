@@ -61,9 +61,9 @@
     }
 
     // linksOf are the links that draw tr: its own, or those of its moves.
-    function linksOf(tr: { line?: number; moves?: Move[] }): SVGGraphicsElement[] {
+    function linksOf(tr: { drawn?: Position[]; moves?: Move[] }): SVGGraphicsElement[] {
       const out: SVGGraphicsElement[] = [];
-      const own = linkOf(tr.line);
+      const own = linkOf(ns.lineIn(tr.drawn, config.path));
       if (own) out.push(own);
       for (const m of tr.moves || []) {
         const link = localLinkOf(m);
@@ -194,7 +194,7 @@
       if (!v) return;
       for (const entry of sess.entries) {
         if (entry.kind !== "step") continue;
-        const link = linkOf(entry.line);
+        const link = linkOf(ns.lineIn(entry.drawn, config.path));
         if (link) link.classList.add("csdf-visited");
         for (const m of entry.moves || []) {
           const local = localLinkOf(m);
@@ -257,7 +257,7 @@
         renderDiagram();
         return;
       }
-      const tr = (v.transitions || []).find((x) => x.line && highlights.links[String(x.line)] === group.id);
+      const tr = (v.transitions || []).find((x) => { const line = ns.lineIn(x.drawn, config.path); return line && highlights.links[String(line)] === group.id; });
       if (tr) chooseByHand(tr);
     }
 
@@ -326,7 +326,7 @@
       const whole = part("diagram").querySelector("#csdf-overlay .csdf-piece-whole");
       if (whole) return [whole];
       if (last && last.kind === "step") {
-        const links = [linkOf(last.line), ...(last.moves || []).map(localLinkOf)].filter((n): n is SVGGraphicsElement => !!n);
+        const links = [linkOf(ns.lineIn(last.drawn, config.path)), ...(last.moves || []).map(localLinkOf)].filter((n): n is SVGGraphicsElement => !!n);
         if (links.length > 0) return links;
       }
       const box = part("diagram");

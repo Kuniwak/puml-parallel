@@ -30,7 +30,10 @@ EXAMPLES = {
                    "csdf/bmc/explore/testdata/candidates/defs.py", ()),
 }
 
-MAX_STATES = "400"
+# The bound on the states of each walk: the checks module and the data it
+# splits into are asked of every state walked, so a few dozen states
+# compare them as well as hundreds do.
+MAX_STATES = "50"
 
 
 def walk(diagram: str, checks: str, defs: str | None, *flags) -> tuple:

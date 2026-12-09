@@ -7,6 +7,7 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/csdf"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/cst"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/Kuniwak/puml-parallel/v14/version"
 	"github.com/google/go-cmp/cmp"
@@ -17,11 +18,11 @@ const membersPath = "../../../examples/csdfpromote/MEMBERS.puml"
 // syntaxTreeOf is the JSON csdfparse prints for source read from path.
 func syntaxTreeOf(t *testing.T, path, source string) string {
 	t.Helper()
-	tree, err := csdf.Parse(path, source)
+	tree, err := csdf.Parse(path, strings.NewReader(source))
 	if err != nil {
 		t.Fatal(err)
 	}
-	bs, err := csdf.MarshalSyntaxTree(tree)
+	bs, err := cst.MarshalSyntaxTree(tree)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -68,7 +69,7 @@ func TestNewMainFunc(t *testing.T) {
 			wantStderr: "no base directory",
 		},
 		"a tree with no !include is printed as it is": {
-			stdin:      syntaxTreeOf(t, "", "@startuml\nstate \"S\" as s0\n[*] --> s0\n@enduml\n"),
+			stdin:      syntaxTreeOf(t, "", "@startuml\nstate \"S\" as s0\n[*] --> s0\n' CSDF-POST-MODE predicate\n@enduml\n"),
 			wantStdout: `"body":[{"kind":"state"`,
 		},
 		"a tree with no path has its !include resolved against the current directory": {
@@ -99,7 +100,7 @@ func TestNewMainFunc(t *testing.T) {
 			spy.Stdin = cli.StubStdin(strings.NewReader(c.stdin))
 
 			// Execute
-			exitStatus := cmdFunc(c.args, spy.New())
+			exitStatus := cmdFunc(c.args, spy.New(t.Context()))
 
 			// Assert
 			if exitStatus != c.wantExit {
@@ -121,7 +122,7 @@ func TestNewMainFuncVersion(t *testing.T) {
 	spy := cli.SpyProcInout()
 
 	// Execute
-	exitStatus := cmdFunc([]string{"-v"}, spy.New())
+	exitStatus := cmdFunc([]string{"-v"}, spy.New(t.Context()))
 
 	// Assert
 	if exitStatus != 0 {

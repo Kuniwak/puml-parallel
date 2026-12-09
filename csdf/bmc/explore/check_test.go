@@ -1,10 +1,12 @@
 package explore
 
 import (
+	"bytes"
 	"errors"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/report"
 	"reflect"
 	"testing"
+
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/report"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
@@ -82,7 +84,7 @@ func TestRunRefusesBeforeTheWalkWhatCsdfbmcRefuses(t *testing.T) {
 
 func loaded(t *testing.T, data []byte) *Model {
 	t.Helper()
-	m, err := Load(data)
+	m, err := Load(bytes.NewReader(data))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -161,7 +163,7 @@ func TestRunStartsWhatACheckFailsOnWithWhereItWasAsked(t *testing.T) {
 		want   string
 	}{
 		"a ghost update": {checks: glue.Checks{Ghosts: []glue.Ghost{{Name: "g", Initial: value.Int(0), Updates: map[string]*[]string{"c": nil}}}},
-			want: "explore.Run: s --> s : c (line 0): the side failed"},
+			want: "explore.Run: s --> s : c: the side failed"},
 		"an invariant": {checks: glue.Checks{Invariants: []glue.Invariant{{Name: "inv"}}}, want: "explore.Run: the state s: the side failed"},
 	}
 	for name, tc := range tests {
@@ -190,10 +192,10 @@ func TestRunStartsWhatTheSideFailsOnWithTheEdgeItAnsweredFor(t *testing.T) {
 		initPost    string
 		want        string
 	}{
-		"a guard of the state": {guard: "$n > 0", post: "@eq(n', n)", want: "explore.Run: s --> s : c (line 0): the side failed"},
-		"a guard of a field":   {fields: []core.Field{{Name: "x"}}, guard: "$x > 0", post: "@eq(n', n)", want: "explore.Run: s --> s : c?x (line 0): the side failed"},
-		"a post":               {post: "$n' == $n", want: "explore.Run: s --> s : c (line 0): the side failed"},
-		"a function applied":   {post: "@eq(n', f(n))", want: "explore.Run: s --> s : c (line 0): the side failed"},
+		"a guard of the state": {guard: "$n > 0", post: "@eq(n', n)", want: "explore.Run: s --> s : c: the side failed"},
+		"a guard of a field":   {fields: []core.Field{{Name: "x"}}, guard: "$x > 0", post: "@eq(n', n)", want: "explore.Run: s --> s : c?x: the side failed"},
+		"a post":               {post: "$n' == $n", want: "explore.Run: s --> s : c: the side failed"},
+		"a function applied":   {post: "@eq(n', f(n))", want: "explore.Run: s --> s : c: the side failed"},
 		"the start edge":       {post: "@eq(n', n)", initPost: "$n' == 0", want: "explore.Run: the start edge: the side failed"},
 	}
 	for name, tc := range tests {
@@ -221,7 +223,7 @@ func TestRunStartsWhatTheSideFailsOnWithTheEdgeItAnsweredFor(t *testing.T) {
 // withInitPost is the diagram data with the start edge's post initPost.
 func withInitPost(t *testing.T, data []byte, initPost string) []byte {
 	t.Helper()
-	d, err := core.UnmarshalDiagram(data)
+	d, err := core.ReadDiagram(bytes.NewReader(data))
 	if err != nil {
 		t.Fatal(err)
 	}

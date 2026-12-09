@@ -115,6 +115,7 @@ note left of idle
   {|<|Item|> 型の ?x|}
   (|[|?x は棚にある|] かつ [|?x は空いている|]|)
 end note
+' CSDF-POST-MODE predicate
 @enduml
 `
 	want := []string{

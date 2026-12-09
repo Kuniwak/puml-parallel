@@ -1,8 +1,8 @@
 """Writes lift.jsonl, the requests of one session of the Isabelle glue
-(csdf/bmc/isabelleglue) that its lift test asks of it and of
-csdfbmc.prover_glue isabelle: every atom the render test's answers hold,
-lifted back, and atoms written by hand, markers and not, well formed and
-not.
+(csdf/bmc/isabelleglue) that its lift test asks of it, and the reference
+glue, csdfglue-isabelle-noprover (csdf/bmc/proverglue), answers: every atom
+the render test's answers hold, lifted back, and atoms written by hand,
+markers and not, well formed and not.
 
     python3 csdf/bmc/isabelleglue/testdata/lift/generate.py
 

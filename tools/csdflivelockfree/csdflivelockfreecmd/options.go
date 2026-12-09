@@ -11,6 +11,9 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir/isabelle"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir/target"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
+	"github.com/Kuniwak/puml-parallel/v14/tools/toolglue"
+	"github.com/Kuniwak/puml-parallel/v14/tools/toolinput"
+	"github.com/Kuniwak/puml-parallel/v14/tools/toolprover"
 )
 
 type Options struct {
@@ -19,8 +22,8 @@ type Options struct {
 	Glue   gluelaunch.GivenGlues
 	Target target.Name
 	// Prover names the proof glue asked for definitions, if any.
-	Prover tools.ProverOptions
-	Bytes  []byte
+	Prover toolprover.ProverOptions
+	Input  toolinput.FileInput
 }
 
 // CommonOptions returns the parsed common options.
@@ -75,8 +78,8 @@ Livelock_Obligation.lean under -o DIR, beside the base theory it imports and
 the file building them; the session of the ROOT extends HOL:
 
 `+isabelle.Root("Csdf_Obligation", "HOL", isabelle.LivelockTheory)+`
-`+tools.ProverUsage+`
-`+tools.LiftUsage+`
+`+toolprover.ProverUsage+`
+`+toolglue.LiftUsage+`
 Options:
 `)
 			flags.PrintDefaults()
@@ -93,14 +96,15 @@ See examples/csdflivelockfree/ for a diagram, the commands run on it and what th
 
 		var tgt string
 		flags.StringVar(&tgt, "target", string(target.NameIRJSON), "output target: ir-json|isabelle|lean")
-		var prover tools.ProverOptions
-		tools.DeclareProverOptions(flags, &prover)
+		var prover toolprover.ProverOptions
+		toolprover.DeclareProverOptions(flags, &prover)
 
 		var commonRawOpts tools.CommonRawOptions
 		tools.DeclareCommonOptions(flags, &commonRawOpts)
 
 		var glue gluelaunch.GivenGlues
-		tools.DeclareLiftOptions(flags, &glue)
+		toolglue.DeclareLiftOptions(flags, &glue)
+		toolglue.DeclarePythonOption(flags, &glue.Python)
 
 		if err := flags.Parse(args); err != nil {
 			if errors.Is(err, flag.ErrHelp) {
@@ -120,15 +124,14 @@ See examples/csdflivelockfree/ for a diagram, the commands run on it and what th
 		if err := target.Validate(target.Name(tgt)); err != nil {
 			return nil, fmt.Errorf("csdflivelockfreecmd.NewParseOptionsFunc: %w", err)
 		}
-		if err := tools.ValidateProverOptions(prover, target.Name(tgt)); err != nil {
+		if err := toolprover.ValidateProverOptions(prover, target.Name(tgt)); err != nil {
 			return nil, fmt.Errorf("csdflivelockfreecmd.NewParseOptionsFunc: %w", err)
 		}
 
-		bs, err := tools.ValidateArgsAsFilePath(flags.Args(), inout)
+		in, err := toolinput.ValidateArgsAsInput(flags.Args(), inout)
 		if err != nil {
 			return nil, fmt.Errorf("csdflivelockfreecmd.NewParseOptionsFunc: validate arguments failed: %w", err)
 		}
-		glue.Python = prover.Python
-		return &Options{Glue: glue, Common: commonOpts, Target: target.Name(tgt), Prover: prover, Bytes: bs}, nil
+		return &Options{Glue: glue, Common: commonOpts, Target: target.Name(tgt), Prover: prover, Input: in}, nil
 	}
 }

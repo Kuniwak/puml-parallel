@@ -16,9 +16,9 @@ the clauses along it can all hold.
 
 | step | event | transition | guard | post |
 |-----:|-------|------------|-------|------|
-| 0 | (start) | `[*] --> A` (L6) |  | true |
-| 1 | `p` | `A --> C` (L8) | true | true |
-| 2 | `q` | `C --> D` (L9) | true | true |
+| 0 | (start) | `[*] --> A` (test.puml:L6) |  | true |
+| 1 | `p` | `A --> C` (test.puml:L8) | true | true |
+| 2 | `q` | `C --> D` (test.puml:L9) | true | true |
 
 - after step 0: A (no variables)
 - after step 1: C (no variables)
@@ -41,14 +41,14 @@ their obligations, are not listed.
 
 | step | event | transition | guard | post |
 |-----:|-------|------------|-------|------|
-| 0 | (start) | `[*] --> A` (L6) |  | true |
+| 0 | (start) | `[*] --> A` (test.puml:L6) |  | true |
 
 - after step 0: A (no variables)
 
 | edge out of the reached state | transition | guard | post |
 |-------------------------------|------------|-------|------|
-| next | `A --> B` (L7) | true | true |
-| next | `A --> C` (L8) | true | true |
+| next | `A --> B` (test.puml:L7) | true | true |
+| next | `A --> C` (test.puml:L8) | true | true |
 
 Obligation: true
 
@@ -58,8 +58,8 @@ Obligation: true
 
 | step | event | transition | guard | post |
 |-----:|-------|------------|-------|------|
-| 0 | (start) | `[*] --> A` (L6) |  | true |
-| 1 | `p` | `A --> B` (L7) | true | true |
+| 0 | (start) | `[*] --> A` (test.puml:L6) |  | true |
+| 1 | `p` | `A --> B` (test.puml:L7) | true | true |
 
 - after step 0: A (no variables)
 - after step 1: B (no variables)
@@ -73,15 +73,15 @@ Obligation: false
 
 | step | event | transition | guard | post |
 |-----:|-------|------------|-------|------|
-| 0 | (start) | `[*] --> A` (L6) |  | true |
-| 1 | `p` | `A --> C` (L8) | true | true |
+| 0 | (start) | `[*] --> A` (test.puml:L6) |  | true |
+| 1 | `p` | `A --> C` (test.puml:L8) | true | true |
 
 - after step 0: A (no variables)
 - after step 1: C (no variables)
 
 | edge out of the reached state | transition | guard | post |
 |-------------------------------|------------|-------|------|
-| next | `C --> D` (L9) | true | true |
+| next | `C --> D` (test.puml:L9) | true | true |
 
 Obligation: true
 

@@ -1,4 +1,5 @@
 @startuml
 state "Test" t1
 [*] --> t1
+' CSDF-POST-MODE predicate
 @enduml

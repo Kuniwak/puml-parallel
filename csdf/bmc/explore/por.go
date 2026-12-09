@@ -27,9 +27,9 @@ import (
 // states may share it.
 type partialOrder struct {
 	m           *Model
-	reads       map[string]bool                      // what the invariants and the ghost updates read
-	updated     map[string]bool                      // the events that update a ghost
-	independent map[string]map[string]map[int]string // control state -> independentAt
+	reads       map[string]bool   // what the invariants and the ghost updates read
+	updated     map[string]bool   // the events that update a ghost
+	independent core.Independence // control state -> independentAt
 }
 
 func newPartialOrder(m *Model, checks glue.Checks) (*partialOrder, error) {
@@ -37,7 +37,7 @@ func newPartialOrder(m *Model, checks glue.Checks) (*partialOrder, error) {
 	if err != nil {
 		return nil, err
 	}
-	po := &partialOrder{m: m, reads: reads, updated: ghostEvents(checks), independent: map[string]map[string]map[int]string{}}
+	po := &partialOrder{m: m, reads: reads, updated: ghostEvents(checks), independent: core.Independence{}}
 	for _, g := range m.states {
 		po.independent[g] = po.independentOf(g)
 	}

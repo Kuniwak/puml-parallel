@@ -26,6 +26,17 @@ var kindNames = [...]string{KeyError: "KeyError", TypeError: "TypeError", ValueE
 // String is the name of the kind k.
 func (k Kind) String() string { return kindNames[k] }
 
+// KindNamed is the kind of the name String gives; ok is false of a name
+// of no kind.
+func KindNamed(name string) (k Kind, ok bool) {
+	for k, n := range kindNames {
+		if n == name {
+			return Kind(k), true
+		}
+	}
+	return 0, false
+}
+
 // Error is what a function of this package panics with when it cannot
 // give a value: its kind and what went wrong.
 type Error struct {

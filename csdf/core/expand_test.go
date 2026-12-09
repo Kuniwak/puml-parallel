@@ -107,7 +107,7 @@ func assertErrorContains(t *testing.T, err error, want string) {
 	}
 }
 
-func TestExpandRefusesAStateItDoesNotDeclare(t *testing.T) {
+func TestWellFormedRefusesAStateItDoesNotDeclare(t *testing.T) {
 	cases := map[string]struct {
 		d    *Diagram
 		want string
@@ -120,7 +120,7 @@ func TestExpandRefusesAStateItDoesNotDeclare(t *testing.T) {
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			_, err := Expand(c.d, Env{Types: map[string][]Value{"x": {0}}})
+			err := c.d.WellFormed()
 
 			// Assert
 			assertErrorContains(t, err, "no state "+c.want)
@@ -128,7 +128,7 @@ func TestExpandRefusesAStateItDoesNotDeclare(t *testing.T) {
 	}
 }
 
-func TestExpandRefusesAClauseThatIsNotWellFormed(t *testing.T) {
+func TestWellFormedRefusesAClauseThatIsNotWellFormed(t *testing.T) {
 	short := clause.And{Conjuncts: []clause.Formula{clause.Builtin{Op: clause.OpEq, Args: []clause.Term{clause.Free{Name: "x"}}}}}
 	dangling := clause.And{Conjuncts: []clause.Formula{clause.Atom{Parts: []clause.Part{clause.Hole{Term: clause.Bound{Index: 0}}, clause.Text(" > 0")}}}}
 	cases := map[string]struct {
@@ -145,7 +145,7 @@ func TestExpandRefusesAClauseThatIsNotWellFormed(t *testing.T) {
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			_, err := Expand(c.d, Env{Types: map[string][]Value{"x": {0}}})
+			err := c.d.WellFormed()
 
 			// Assert
 			assertErrorContains(t, err, c.want)

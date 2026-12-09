@@ -1,6 +1,7 @@
 package refusals_test
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/refusals"
@@ -10,7 +11,7 @@ import (
 )
 
 // diverge goes from A by x to B, which only diverges.
-const diverge = "@startuml\nstate \"A\" as A\nstate \"B\" as B\n[*] --> A\nA --> B : x\nB --> B : tau\n@enduml\n"
+const diverge = "@startuml\nstate \"A\" as A\nstate \"B\" as B\n[*] --> A\nA --> B : x\nB --> B : tau\n' CSDF-POST-MODE predicate\n@enduml\n"
 
 func TestFailuresPairTheTraceWithEachSetOrSayWhyNone(t *testing.T) {
 	testCases := map[string]struct {
@@ -61,7 +62,7 @@ func TestFailuresPairTheTraceWithEachSetOrSayWhyNone(t *testing.T) {
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			d := step2test.MustRead(t, tc.Diagram)
+			d := step2test.MustRead(t, "test.puml", strings.NewReader(tc.Diagram))
 
 			// Execute
 			got, reason, err := refusals.Failures(d, tc.Trace, tc.Alphabet, tc.Kind, tc.Bound)

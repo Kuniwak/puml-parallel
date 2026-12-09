@@ -25,9 +25,9 @@ func TestRunStopsAtAValuationAnInputFunctionMayNotReturn(t *testing.T) {
 		want     string
 	}{
 		"a value outside its field's type": {[][]*value.Value{{value.Int(1)}, {value.String("x")}},
-			"a --> a : start?job (line 7): the input function Jobs returned the value 'x' of the field job, which is no value of its type Job; an input function returns values of its fields' types"},
+			"a --> a : start?job (d.puml:L7): the input function Jobs returned the value 'x' of the field job, which is no value of its type Job; an input function returns values of its fields' types"},
 		"another number of values": {[][]*value.Value{{value.Int(1), value.Int(2)}},
-			"a --> a : start?job (line 7): the input function Jobs returned [1, 2], 2 values for the 1 fields job"},
+			"a --> a : start?job (d.puml:L7): the input function Jobs returned [1, 2], 2 values for the 1 fields job"},
 	}
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {

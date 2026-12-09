@@ -23,6 +23,7 @@ interface PageConfig {
   diagram: string;
   includes?: Record<string, string>;
   lifted?: unknown;
+  spelled?: unknown;
   highlights: Highlights;
   highlighted: boolean;
   transport: string;

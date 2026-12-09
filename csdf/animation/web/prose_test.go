@@ -1,6 +1,7 @@
 package web
 
 import (
+	"bytes"
 	"os"
 	"strings"
 	"testing"
@@ -33,6 +34,7 @@ stopped --> [*]
 note as channels
   channel print : Nat
 end note
+' CSDF-POST-MODE predicate
 @enduml
 `
 
@@ -55,15 +57,17 @@ stopped --> [*]
 note as channels
   channel print : Nat
 end note
+' CSDF-POST-MODE predicate
 @enduml
 `
 
 func readTestDiagram(t *testing.T, source string) *core.Diagram {
 	t.Helper()
-	d, _, err := step2test.ReadExpandedBytes([]byte(source), func(path string) (string, string, error) {
+	d, _, err := step2test.ReadExpandedBytes("test.puml", strings.NewReader(source), func(path string) (string, string, error) {
 		t.Fatalf("no include expected: %s", path)
 		return "", "", nil
 	}, coreio.NoLift)
+
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -222,7 +226,7 @@ func TestProseOfTakesTheExpansionOfAPromotion(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		d, _, err := animation.ReadDiagram(source, coreio.FileIncluder("../../../examples/csdfpromote"), coreio.NoLift)
+		d, _, err := animation.ReadDiagram("test.puml", bytes.NewReader(source), coreio.FileIncluder("../../../examples/csdfpromote"), coreio.NoLift)
 		if err != nil {
 			t.Fatal(err)
 		}

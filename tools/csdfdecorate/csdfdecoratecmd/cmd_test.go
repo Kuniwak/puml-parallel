@@ -16,6 +16,7 @@ state "idle" as idle
 idle : n ; N
 [*] --> idle : $n' == 0
 idle --> idle : tick ; ; csdfbuiltin.Eq($n', $n)
+' CSDF-POST-MODE predicate
 @enduml
 `
 
@@ -26,7 +27,7 @@ func TestMainPrintsTheDiagramDecoratedInTheLanguageGiven(t *testing.T) {
 	spy.Stdin = cli.StubStdin(strings.NewReader(diagram))
 
 	// Execute
-	exitStatus := cmdFunc([]string{"-lang", "ja"}, spy.New())
+	exitStatus := cmdFunc([]string{"-lang", "ja"}, spy.New(t.Context()))
 
 	// Assert
 	if exitStatus != 0 {
@@ -44,7 +45,7 @@ func TestMainRefusesALanguageItHasNoWordsFor(t *testing.T) {
 	spy.Stdin = cli.StubStdin(strings.NewReader(diagram))
 
 	// Execute
-	exitStatus := cmdFunc([]string{"-lang", "fr"}, spy.New())
+	exitStatus := cmdFunc([]string{"-lang", "fr"}, spy.New(t.Context()))
 
 	// Assert
 	if exitStatus == 0 || !strings.Contains(spy.Stderr.String(), "en or ja") {
@@ -74,6 +75,7 @@ state "active" as memActive
 memActive : n ; Nat
 [*] --> memNone
 memNone --> memActive : OPEN ; ; $n' は 0
+' CSDF-POST-MODE predicate
 @enduml
 `
 
@@ -90,7 +92,7 @@ func TestMainDecoratesTheEdgesAPromotedDiagramWritesItself(t *testing.T) {
 	spy := cli.SpyProcInout()
 
 	// Execute
-	exitStatus := cmdFunc([]string{"-lang", "ja", promotedFile(t)}, spy.New())
+	exitStatus := cmdFunc([]string{"-lang", "ja", promotedFile(t)}, spy.New(t.Context()))
 
 	// Assert
 	if exitStatus != 0 {
@@ -115,7 +117,7 @@ func TestMainWritesTheLocalDiagramsAPromotedDiagramIncludesDecoratedUnderInclude
 	dir := t.TempDir()
 
 	// Execute
-	exitStatus := cmdFunc([]string{"-lang", "ja", "-includes", dir, promotedFile(t)}, spy.New())
+	exitStatus := cmdFunc([]string{"-lang", "ja", "-includes", dir, promotedFile(t)}, spy.New(t.Context()))
 
 	// Assert
 	if exitStatus != 0 {

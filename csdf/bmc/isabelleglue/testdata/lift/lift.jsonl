@@ -20,7 +20,6 @@
 {"op": "lift", "atom": {"text": ["csdf_empty ", ""], "holes": [0], "primed": [true]}, "role": "guard"}
 {"op": "lift", "atom": {"text": ["csdf_exists ''Job'' ", " (csdf_in ", " ", ")"], "holes": [1, 1, 0], "primed": [false, false]}, "role": "guard"}
 {"op": "lift", "atom": {"text": ["csdf_exists ''Nat'' ", " (Gt(", ", ", "))"], "holes": [1, 1, 0], "primed": [false, false]}, "role": "guard"}
-{"op": "lift", "atom": {"text": ["csdf_apply ''f'' [", "] [", ", ", "] [] [(", ", ", ")]"], "holes": [0, 1, 2, 3, 4], "primed": [false, true, true, true, false]}, "role": "guard"}
 {"op": "lift", "atom": {"text": ["csdf_inputs ''Jobs'' [", "] [", "]"], "holes": [0, 1], "primed": [false, false]}, "role": "guard"}
 {"op": "lift", "atom": {"text": ["csdf_promote_inputs (csdf_eq ", " ", ") ", " ", ""], "holes": [0, 1, 2, 3], "primed": [true, false, false, false]}, "role": "guard"}
 {"op": "lift", "atom": {"text": ["csdf_promote (csdf_eq ", " ", ") ", " ", ""], "holes": [0, 1, 2, 3], "primed": [true, false, false, false]}, "role": "guard"}

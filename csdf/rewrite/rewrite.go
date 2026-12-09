@@ -5,12 +5,14 @@ package rewrite
 
 import (
 	"fmt"
+	"io"
 	"slices"
 	"strings"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/cst"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/rendering"
 	"github.com/Kuniwak/puml-parallel/v14/puml/creole"
 )
@@ -24,15 +26,23 @@ import (
 // has the clauses holding markers rendered again in the version g renders,
 // lifted in the recorded version (rendering.Reader).
 // The directive ' CSDF-LANGUAGE is added after @startuml, or its version
-// raised, when the result holds a marker. Everything else, lines and
+// raised, when the result holds a marker; the CSDF-POST-MODE line of
+// mode is added before @enduml, as a tool writing a CSDF writes it, when the
+// diagram records no post mode, which would read it as next-state
+// functions (docs/NEXT_STATE_FUNCTIONS.md, Consequences). Everything else, lines and
 // comments, stays as written, so the rewrite of a rewrite is itself.
 //
 // A diagram recording another language, or a version not among reads, is
 // a *rendering.Error; so is a clause g cannot carry, and one whose text is
 // not as written in source, such as one holding a block comment, which is
 // to be rewritten by hand.
-func Rewrite(source string, g rendering.Glue, reads []string) (string, error) {
-	tree, err := csdf.ParseStep2("", source)
+func Rewrite(r io.Reader, g rendering.Glue, reads []string, mode core.PostMode) (string, error) {
+	raw, err := io.ReadAll(r)
+	if err != nil {
+		return "", fmt.Errorf("rewrite.Rewrite: %w", err)
+	}
+	source := string(raw)
+	tree, err := csdf.ParseStep2("", strings.NewReader(source))
 	if err != nil {
 		return "", fmt.Errorf("rewrite.Rewrite: %w", err)
 	}
@@ -58,7 +68,7 @@ func Rewrite(source string, g rendering.Glue, reads []string) (string, error) {
 		return "", &rendering.Error{Err: err}
 	}
 	marks := len(edits) > 0
-	for _, w := range csdf.WrittenClauses(tree.Body) {
+	for _, w := range cst.WrittenClauses(tree.Body) {
 		if !written(w.Clause) {
 			continue // a post left empty is written by unwrittenPosts
 		}
@@ -74,11 +84,18 @@ func Rewrite(source string, g rendering.Glue, reads []string) (string, error) {
 			marks = marks || e.marks
 		}
 	}
+	if !recordsPostMode(tree.Body) {
+		e, err := lineBeforeEnd(source, cst.PostModeLine("", mode.String()))
+		if err != nil {
+			return "", err
+		}
+		edits = append(edits, e)
+	}
 	switch {
 	case migrating:
 		// Only the version is replaced, so what follows it on the line,
 		// such as a comment, stays.
-		start, err := csdf.Offset(source, csdf.Pos{Line: recorded.Line, Col: 1})
+		start, err := csdf.Offset(source, cst.Pos{Line: recorded.Line, Col: 1})
 		if err != nil {
 			return "", err
 		}
@@ -87,16 +104,11 @@ func Rewrite(source string, g rendering.Glue, reads []string) (string, error) {
 		at := start + name + strings.Index(line[name:], recorded.Version)
 		edits = append(edits, edit{start: at, end: at + len(recorded.Version), text: want.Version})
 	case recorded == nil && marks:
-		start, err := csdf.Offset(source, csdf.Pos{Line: tree.Line, Col: 1})
+		e, err := lineAfter(source, tree.Line, "' CSDF-LANGUAGE "+want.Name+" "+want.Version)
 		if err != nil {
 			return "", err
 		}
-		end := lineEnd(source, start)
-		newline := "\n"
-		if end > 0 && source[end-1] == '\r' {
-			end, newline = end-1, "\r\n"
-		}
-		edits = append(edits, edit{start: end, end: end, text: newline + "' CSDF-LANGUAGE " + want.Name + " " + want.Version})
+		edits = append(edits, e)
 	}
 	slices.SortFunc(edits, func(a, b edit) int { return b.start - a.start })
 	out := source
@@ -104,6 +116,32 @@ func Rewrite(source string, g rendering.Glue, reads []string) (string, error) {
 		out = out[:e.start] + e.text + out[e.end:]
 	}
 	return out, nil
+}
+
+// recordsPostMode says whether body records a post mode.
+func recordsPostMode(body []cst.Element) bool {
+	return len(cst.ElementsOf[*cst.PostModeSyntax](body)) > 0
+}
+
+// lineBeforeEnd is the edit adding text as a line before the last @enduml
+// line of source (csdf.EndLine), ending it as that line ends, so that no
+// line moves for it.
+func lineBeforeEnd(source string, text string) (edit, error) {
+	at, newline, err := csdf.EndLine(source)
+	if err != nil {
+		return edit{}, fmt.Errorf("rewrite.Rewrite: %w", err)
+	}
+	return edit{start: at, end: at, text: text + newline}, nil
+}
+
+// lineAfter is the edit adding text as a line after the line line of
+// source (csdf.LineEnd), ending it as that line ends.
+func lineAfter(source string, line int, text string) (edit, error) {
+	end, newline, err := csdf.LineEnd(source, line)
+	if err != nil {
+		return edit{}, err
+	}
+	return edit{start: end, end: end, text: newline + text}, nil
 }
 
 // edit replaces source[start:end] with text; marks says whether text
@@ -118,7 +156,7 @@ type edit struct {
 // clauseEdit is the edit spelling the clause w through g, its markers
 // lifted in the version recorded records, ok false when RewriteClause
 // leaves it as it is.
-func clauseEdit(source string, g rendering.Glue, w csdf.WrittenClause, vars variables, recorded *core.Language, migrating bool) (edit, bool, error) {
+func clauseEdit(source string, g rendering.Glue, w cst.WrittenClause, vars variables, recorded *core.Language, migrating bool) (edit, bool, error) {
 	role := core.RoleGuard
 	if w.Post {
 		role = core.RolePost
@@ -143,7 +181,7 @@ func clauseEdit(source string, g rendering.Glue, w csdf.WrittenClause, vars vari
 	}
 	// A directive's clause is placed at the directive, so it is looked for
 	// on the rest of its line.
-	from, err := csdf.Offset(source, csdf.Pos{Line: w.Clause.Line, Col: w.Clause.Col})
+	from, err := csdf.Offset(source, cst.Pos{Line: w.Clause.Line, Col: w.Clause.Col})
 	if err != nil {
 		return edit{}, false, err
 	}
@@ -164,7 +202,7 @@ func clauseEdit(source string, g rendering.Glue, w csdf.WrittenClause, vars vari
 
 // conjoined says whether the clause c is a conjunction written with ` ∧ `,
 // which the glue writes as its and.
-func conjoined(c *csdf.ClauseSyntax) bool {
+func conjoined(c *cst.ClauseSyntax) bool {
 	return len(c.Syntax.Conjuncts) > 1
 }
 
@@ -179,9 +217,9 @@ func versionOf(g rendering.Glue, recorded *core.Language) string {
 }
 
 // languageOf is the CSDF-LANGUAGE directive of body, nil when it has none.
-func languageOf(body []csdf.Element) *csdf.LanguageSyntax {
+func languageOf(body []cst.Element) *cst.LanguageSyntax {
 	for _, e := range body {
-		if l, ok := e.(*csdf.LanguageSyntax); ok {
+		if l, ok := e.(*cst.LanguageSyntax); ok {
 			return l
 		}
 	}
@@ -198,8 +236,13 @@ func lineEnd(source string, off int) int {
 
 // RecordedLanguage is the name of the language source records by its
 // CSDF-LANGUAGE, "" when it records none.
-func RecordedLanguage(source string) (string, error) {
-	tree, err := csdf.ParseStep2("", source)
+func RecordedLanguage(r io.Reader) (string, error) {
+	raw, err := io.ReadAll(r)
+	if err != nil {
+		return "", fmt.Errorf("rewrite.RecordedLanguage: %w", err)
+	}
+	source := string(raw)
+	tree, err := csdf.ParseStep2("", strings.NewReader(source))
 	if err != nil {
 		return "", fmt.Errorf("rewrite.RecordedLanguage: %w", err)
 	}

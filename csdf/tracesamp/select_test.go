@@ -23,7 +23,7 @@ func samples(walk tracesamp.Walk, selector func(emit func([]string) bool) traces
 
 func TestSelectEmitsATraceVisitedAgainOnce(t *testing.T) {
 	// Setup
-	s := tracesamp.New(step2test.MustRead(t, branching))
+	s := tracesamp.New(step2test.MustRead(t, "test.puml", strings.NewReader(branching)))
 	rng := rand.New(rand.NewPCG(1, 2))
 	never := func(e string) float64 {
 		if e == "y" {
@@ -45,7 +45,7 @@ func TestSelectEmitsATraceVisitedAgainOnce(t *testing.T) {
 
 func TestSelectStopsWhenEmitSaysSo(t *testing.T) {
 	// Setup
-	s := tracesamp.New(step2test.MustRead(t, branching))
+	s := tracesamp.New(step2test.MustRead(t, "test.puml", strings.NewReader(branching)))
 	n := 0
 
 	// Execute
@@ -58,7 +58,7 @@ func TestSelectStopsWhenEmitSaysSo(t *testing.T) {
 }
 
 func TestSelectComplement(t *testing.T) {
-	fields := "@startuml\nstate \"a\" as a\nstate \"b\" as b\n[*] --> a\na --> b : in?k\nnote as channels\n  channel in : K\nend note\n@enduml\n"
+	fields := "@startuml\nstate \"a\" as a\nstate \"b\" as b\n[*] --> a\na --> b : in?k\nnote as channels\n  channel in : K\nend note\n' CSDF-POST-MODE predicate\n@enduml\n"
 
 	testCases := map[string]struct {
 		Diagram  string
@@ -74,7 +74,7 @@ func TestSelectComplement(t *testing.T) {
 			Want: [][]string{{"in"}, {"in!x"}, {"in?x?y"}, {"in?k", "in"}, {"in?k", "in?x"}, {"in?k", "in!x"}, {"in?k", "in?x?y"}},
 		},
 		"✓ is a complement where the state cannot terminate, and nothing follows ✓": {
-			Diagram: "@startuml\nstate \"a\" as a\nstate \"b\" as b\n[*] --> a\na --> b : p\nb --> [*]\n@enduml\n", Alphabet: []string{"p", "✓"},
+			Diagram: "@startuml\nstate \"a\" as a\nstate \"b\" as b\n[*] --> a\na --> b : p\nb --> [*]\n' CSDF-POST-MODE predicate\n@enduml\n", Alphabet: []string{"p", "✓"},
 			Want: [][]string{{"✓"}, {"p", "p"}},
 		},
 		"an event performed after a trace by an edge of its shape is no complement, whichever edge the trace was named after": {
@@ -85,7 +85,7 @@ func TestSelectComplement(t *testing.T) {
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			s := tracesamp.New(step2test.MustRead(t, tc.Diagram))
+			s := tracesamp.New(step2test.MustRead(t, "test.puml", strings.NewReader(tc.Diagram)))
 			alphabet := make([]tracesamp.Entry, 0, len(tc.Alphabet))
 			for _, text := range tc.Alphabet {
 				e, err := tracesamp.ParseEntry(text)
@@ -114,18 +114,18 @@ func TestAlphabet(t *testing.T) {
 		Want   []string
 	}{
 		"the visible events of the diagram, sorted, then ✓": {
-			Source: "@startuml\nstate \"a\" as a\n[*] --> a\na --> a : z\na --> a : tau\na --> a : in?k\na --> a : in?k\nnote as channels\n  channel in : K\nend note\n@enduml\n",
+			Source: "@startuml\nstate \"a\" as a\nstate \"b\" as b\n[*] --> a\na --> a : z\na --> a : tau\na --> a : in?k\na --> b : in?k\nnote as channels\n  channel in : K\nend note\n' CSDF-POST-MODE predicate\n@enduml\n",
 			Want:   []string{"in?k", "z", "✓"},
 		},
 		"an event per shape, named after its first edge": {
-			Source: "@startuml\nstate \"a\" as a\nstate \"b\" as b\n[*] --> a\na --> b : in?k\nb --> a : in?j\nnote as channels\n  channel in : K\nend note\n@enduml\n",
+			Source: "@startuml\nstate \"a\" as a\nstate \"b\" as b\n[*] --> a\na --> b : in?k\nb --> a : in?j\nnote as channels\n  channel in : K\nend note\n' CSDF-POST-MODE predicate\n@enduml\n",
 			Want:   []string{"in?k", "✓"},
 		},
 	}
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			d := step2test.MustRead(t, tc.Source)
+			d := step2test.MustRead(t, "test.puml", strings.NewReader(tc.Source))
 
 			// Execute
 			got := []string{}
@@ -168,8 +168,8 @@ func TestParseEntryNamesTheSpellingOfTermination(t *testing.T) {
 func TestSelect(t *testing.T) {
 	// a goes to s1 by a, s1 to s2 by b, a straight to s2 by c, and s2 on to
 	// s3 by d.
-	shortcut := "@startuml\nstate \"s0\" as s0\nstate \"s1\" as s1\nstate \"s2\" as s2\nstate \"s3\" as s3\n[*] --> s0\ns0 --> s1 : a\ns1 --> s2 : b\ns0 --> s2 : c\ns2 --> s3 : d\n@enduml\n"
-	cycle := "@startuml\nstate \"a\" as a\nstate \"b\" as b\n[*] --> a\na --> b : x\nb --> a : y\n@enduml\n"
+	shortcut := "@startuml\nstate \"s0\" as s0\nstate \"s1\" as s1\nstate \"s2\" as s2\nstate \"s3\" as s3\n[*] --> s0\ns0 --> s1 : a\ns1 --> s2 : b\ns0 --> s2 : c\ns2 --> s3 : d\n' CSDF-POST-MODE predicate\n@enduml\n"
+	cycle := "@startuml\nstate \"a\" as a\nstate \"b\" as b\n[*] --> a\na --> b : x\nb --> a : y\n' CSDF-POST-MODE predicate\n@enduml\n"
 
 	testCases := map[string]struct {
 		Diagram  string
@@ -194,7 +194,7 @@ func TestSelect(t *testing.T) {
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			s := tracesamp.New(step2test.MustRead(t, tc.Diagram))
+			s := tracesamp.New(step2test.MustRead(t, "test.puml", strings.NewReader(tc.Diagram)))
 
 			// Execute
 			got := samples(exhaustive[tc.Strategy](s, tc.Depth), func(emit func([]string) bool) tracesamp.Visit {
@@ -211,7 +211,7 @@ func TestSelect(t *testing.T) {
 
 func TestSelectPanicsOnADistinctOfNoName(t *testing.T) {
 	// Setup
-	s := tracesamp.New(step2test.MustRead(t, branching))
+	s := tracesamp.New(step2test.MustRead(t, "test.puml", strings.NewReader(branching)))
 	defer func() {
 		// Assert
 		if recover() == nil {

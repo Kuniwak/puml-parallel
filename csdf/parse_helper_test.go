@@ -1,12 +1,17 @@
 package csdf
 
-import "fmt"
+import (
+	"fmt"
+	"strings"
+
+	"github.com/Kuniwak/puml-parallel/v14/csdf/cst"
+)
 
 // parseAccepting reads content as a plain diagram: its syntax tree, then
 // the plain diagram the tree says. Its clauses are left to the clause
 // language's own tests.
 func parseAccepting(content string) (*Diagram, error) {
-	tree, err := Parse("", content)
+	tree, err := Parse("", strings.NewReader(content))
 	if err != nil {
 		return nil, err
 	}
@@ -34,7 +39,7 @@ func newParser(input string) plainParser {
 }
 
 // textOf is the text of the clause c, "" when it is not written.
-func textOf(c *ClauseSyntax) Predicate {
+func textOf(c *cst.ClauseSyntax) Predicate {
 	if c == nil {
 		return ""
 	}

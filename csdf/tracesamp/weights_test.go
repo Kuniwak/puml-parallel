@@ -53,7 +53,7 @@ func TestReadWeights(t *testing.T) {
 }
 
 func TestWeightByChannel(t *testing.T) {
-	diagram := "@startuml\nstate \"a\" as a\n[*] --> a\na --> a : z\na --> a : in?k\nnote as channels\n  channel in : K\nend note\n@enduml\n"
+	diagram := "@startuml\nstate \"a\" as a\n[*] --> a\na --> a : z\na --> a : in?k\nnote as channels\n  channel in : K\nend note\n' CSDF-POST-MODE predicate\n@enduml\n"
 
 	testCases := map[string]struct {
 		Weights map[string]float64
@@ -66,7 +66,7 @@ func TestWeightByChannel(t *testing.T) {
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			s := tracesamp.New(step2test.MustRead(t, diagram))
+			s := tracesamp.New(step2test.MustRead(t, "test.puml", strings.NewReader(diagram)))
 
 			// Execute
 			weight, err := s.WeightByChannel(tc.Weights)

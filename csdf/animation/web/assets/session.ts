@@ -12,7 +12,7 @@ interface PathStep {
   event: string;
   src: string;
   dst: string;
-  line: number;
+  drawn: Position[];
   values: string;
 }
 
@@ -33,7 +33,7 @@ type Entry =
       channel: string;
       fields: { dir: string; name: string }[];
       params: Record<string, unknown> | null;
-      line: number;
+      drawn: Position[];
       moves: Move[];
       parent: number;
       path: Path;
@@ -96,6 +96,7 @@ interface CsdfRepl {
   createSession(hooks: SessionHooks): Session;
   nextToAsk(v: View, admits: Map<string, Admits>, first: string[]): Transition | undefined;
   admitsKey(s: EngineState | undefined, index: number): string;
+  lineIn(drawn: Position[] | undefined, file: string): number;
 }
 
 (function (ns: CsdfRepl) {
@@ -266,9 +267,9 @@ interface CsdfRepl {
         state.entries.push({ kind: "initial", parent: null, path: { initial: values, steps: [] } });
       } else {
         const parent = state.entries[state.current];
-        const step: PathStep = { event: c.transition.event, src: c.src, dst: c.transition.dst, line: c.transition.line || 0, values };
+        const step: PathStep = { event: c.transition.event, src: c.src, dst: c.transition.dst, drawn: c.transition.drawn, values };
         state.entries.push({
-          kind: "step", event: c.transition.event, channel: c.transition.channel, fields: c.transition.fields || [], params: params || null, line: c.transition.line || 0, moves: c.transition.moves || [], parent: state.current,
+          kind: "step", event: c.transition.event, channel: c.transition.channel, fields: c.transition.fields || [], params: params || null, drawn: c.transition.drawn, moves: c.transition.moves || [], parent: state.current,
           path: { initial: parent.path.initial, steps: parent.path.steps.concat([step]) },
         });
       }
@@ -358,7 +359,7 @@ interface CsdfRepl {
       const trace = state.history[state.current] ? state.history[state.current].trace : [];
       const steps = entry.path.steps.map((s) =>
         '{"event":' + JSON.stringify(s.event) + ',"src":' + JSON.stringify(s.src) + ',"dst":' + JSON.stringify(s.dst) +
-        ',"line":' + s.line + ',"values":' + s.values + "}");
+        ',"drawn":' + JSON.stringify(s.drawn) + ',"values":' + s.values + "}");
       return '{"paths":[{"trace":' + JSON.stringify(trace) + ',"replay":{"initial":' + entry.path.initial +
         ',"steps":[' + steps.join(",") + "]}}]}\n";
     }
@@ -376,7 +377,7 @@ interface CsdfRepl {
       state.config = config;
       const created = (await transport.send({
         command: "session_new", path: config.path, content: config.diagram, includes: config.includes || undefined,
-        lifted: config.lifted || undefined,
+        lifted: config.lifted || undefined, spelled: config.spelled || undefined,
         checker: (config.python || config.go || { checker: undefined }).checker,
       })) as EngineResponse<unknown>;
       if (created.ok) state.session = created.session ?? "";
@@ -411,8 +412,17 @@ interface CsdfRepl {
     };
   }
 
+  // lineIn is the line of the first of drawn in file, as a reader of one
+  // file reads where an edge was drawn (core.LineIn): 0, which is no line,
+  // when drawn has none there.
+  function lineIn(drawn: Position[] | undefined, file: string): number {
+    const p = (drawn || []).find((x) => x.file === file);
+    return p ? p.line : 0;
+  }
+
   ns.createTurns = createTurns;
   ns.createSession = createSession;
   ns.nextToAsk = nextToAsk;
   ns.admitsKey = admitsKey;
+  ns.lineIn = lineIn;
 })(globalThis.CSDFREPL = globalThis.CSDFREPL || ({} as CsdfRepl));

@@ -20,7 +20,6 @@
   {"name": "empty", "primed": [true], "skeleton": ["empty", 0], "form": {"empty": [{"arg": 0}]}},
   {"name": "exists", "primed": [false, false], "skeleton": ["exists", 1, "in", 1, 0], "form": {"exists": {"type": "Job", "bound": 1, "body": {"in": [{"arg": 1}, {"arg": 0}]}}}},
   {"name": "exists of an atom", "primed": [false, false], "skeleton": ["exists", 1, 1, 0], "form": {"exists": {"type": "Nat", "bound": 1, "body": {"atom": {"text": ["Gt(", ", ", ")"], "holes": [1, 0], "primed": [false, false]}}}}},
-  {"name": "apply", "primed": [false, true, true, true, false], "skeleton": ["apply", 0, 1, 2, 3, 4], "form": {"apply": {"function": "f", "in": [0], "out": [1, 2], "unchanged": [], "copies": [[3, 4]]}}},
   {"name": "inputs", "primed": [false, false], "skeleton": ["inputs", 0, 1], "form": {"inputs": {"function": "Jobs", "in": [0], "fields": [1]}}},
   {"name": "promote_inputs", "primed": [true, false, false, false], "skeleton": ["promote_inputs", "eq", 0, 1, 2, 3], "form": {"promote_inputs": {"body": {"eq": [{"arg": 0}, {"arg": 1}]}, "map": {"arg": 2}, "key": {"arg": 3}}}},
   {"name": "promote", "primed": [true, false, false, false], "skeleton": ["promote", "eq", 0, 1, 2, 3], "form": {"promote": {"body": {"eq": [{"arg": 0}, {"arg": 1}]}, "map": {"arg": 2}, "key": {"arg": 3}}}},

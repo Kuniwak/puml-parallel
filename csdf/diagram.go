@@ -1,9 +1,14 @@
+// Package csdf reads the source of a CSDF diagram: its parser yields the
+// concrete syntax tree (csdf/cst), and Plain the plain diagram the tree says.
 package csdf
 
 import (
 	"errors"
 	"fmt"
+	"io"
 	"strings"
+
+	"github.com/Kuniwak/puml-parallel/v14/csdf/cst"
 )
 
 // PromotionHintError is a refusal of a diagram that still holds promotion
@@ -58,16 +63,25 @@ func NewParseError(line, col int, err error) *ParseError {
 //
 // A diagram declaring representations (docs/REPRESENTATIONS.md) is
 // refused, naming csdfswitch; ParseRepresentations reads it.
-func Parse(path, source string) (*SyntaxTree, error) {
-	return parseSource(path, source, false, false)
+func Parse(path string, source io.Reader) (*cst.SyntaxTree, error) {
+	return readSource(path, source, false, false)
 }
 
 // ParseStep2 reads the concrete syntax tree of the diagram in source as
 // Parse does, its clauses in the grammar of step 2 of
 // docs/NO_BUILTIN_SYNTAX.md (clause.ParseStep2): what csdflint -rewrite
 // reads.
-func ParseStep2(path, source string) (*SyntaxTree, error) {
-	return parseSource(path, source, false, true)
+func ParseStep2(path string, source io.Reader) (*cst.SyntaxTree, error) {
+	return readSource(path, source, false, true)
+}
+
+// readSource reads all of source and parses it by parseSource.
+func readSource(path string, source io.Reader, representations, step2 bool) (*cst.SyntaxTree, error) {
+	bs, err := io.ReadAll(source)
+	if err != nil {
+		return nil, err
+	}
+	return parseSource(path, string(bs), representations, step2)
 }
 
 // parseSource reads source as Parse does, a diagram declaring
@@ -78,7 +92,7 @@ func ParseStep2(path, source string) (*SyntaxTree, error) {
 // directives read, and its declaration may come after them, so source is
 // read twice: first for the declaration alone, the directives read as
 // comments and the segments not counted, then for the rest.
-func parseSource(path, source string, representations, step2 bool) (*SyntaxTree, error) {
+func parseSource(path, source string, representations, step2 bool) (*cst.SyntaxTree, error) {
 	probe := newSourceParser(source)
 	probe.step2 = step2
 	probe.probing = true
@@ -86,7 +100,7 @@ func parseSource(path, source string, representations, step2 bool) (*SyntaxTree,
 	if err != nil {
 		return nil, err
 	}
-	names := Representations(declared)
+	names := cst.Representations(declared)
 	if names != nil && !representations {
 		return nil, RepresentationsRefusal(declarationLine(declared))
 	}
@@ -103,7 +117,7 @@ func parseSource(path, source string, representations, step2 bool) (*SyntaxTree,
 
 // runParser reads the tree p reads, its failure a *ParseError tagged with
 // the position p stopped at unless it already says where it is.
-func runParser(p *sourceParser) (*SyntaxTree, error) {
+func runParser(p *sourceParser) (*cst.SyntaxTree, error) {
 	tree, err := p.parse()
 	if err != nil {
 		var tagged *ParseError
@@ -119,16 +133,21 @@ func runParser(p *sourceParser) (*SyntaxTree, error) {
 // included, replaced by empty lines, so that what is left keeps its line
 // numbers. An unterminated region runs to the end of the source, which the
 // parser refuses anyway.
-func BlankIgnoreRegions(source string) string {
+func BlankIgnoreRegions(r io.Reader) (string, error) {
+	raw, err := io.ReadAll(r)
+	if err != nil {
+		return "", fmt.Errorf("csdf.BlankIgnoreRegions: %w", err)
+	}
+	source := string(raw)
 	var kept []string
 	ignoring := false
 	for line := range strings.SplitSeq(source, "\n") {
 		switch strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(line), "'")) {
-		case ignoreBeginMarker:
+		case cst.IgnoreBeginMarker:
 			ignoring = true
 			kept = append(kept, "")
 			continue
-		case ignoreEndMarker:
+		case cst.IgnoreEndMarker:
 			ignoring = false
 			kept = append(kept, "")
 			continue
@@ -138,21 +157,26 @@ func BlankIgnoreRegions(source string) string {
 		}
 		kept = append(kept, line)
 	}
-	return strings.Join(kept, "\n")
+	return strings.Join(kept, "\n"), nil
 }
 
 // CheckIgnoreRegions reports a CSDF-IGNORE region that is never closed, an
 // error by docs/SYNTAX.md, for readers that blank the regions themselves
 // with BlankIgnoreRegions instead of parsing.
-func CheckIgnoreRegions(source string) error {
+func CheckIgnoreRegions(r io.Reader) error {
+	raw, err := io.ReadAll(r)
+	if err != nil {
+		return fmt.Errorf("csdf.CheckIgnoreRegions: %w", err)
+	}
+	source := string(raw)
 	open := 0
 	for i, line := range strings.Split(source, "\n") {
 		switch strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(line), "'")) {
-		case ignoreBeginMarker:
+		case cst.IgnoreBeginMarker:
 			if open == 0 {
 				open = i + 1
 			}
-		case ignoreEndMarker:
+		case cst.IgnoreEndMarker:
 			open = 0
 		}
 	}

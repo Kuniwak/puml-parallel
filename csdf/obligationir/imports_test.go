@@ -66,7 +66,7 @@ func TestTheBackEndsShouldImportTheBaseTheoryThenTheSuppliedOnes(t *testing.T) {
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			d, err := step2test.Read("@startuml\nstate \"s\" as s\n[*] --> s\ns --> s : tau\n@enduml\n")
+			d, err := step2test.Read("test.puml", strings.NewReader("@startuml\nstate \"s\" as s\n[*] --> s\ns --> s : tau\n' CSDF-POST-MODE predicate\n@enduml\n"))
 			if err != nil {
 				t.Fatal(err)
 			}

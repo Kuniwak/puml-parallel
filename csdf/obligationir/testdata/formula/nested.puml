@@ -11,4 +11,5 @@ s --> s : tau ; csdfbuiltin.Exists("鍵", ?k, csdfbuiltin.In(?k, $m)) ; csdfbuil
 note as channels
   channel put : k
 end note
+' CSDF-POST-MODE predicate
 @enduml

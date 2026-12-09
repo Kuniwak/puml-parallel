@@ -34,6 +34,9 @@ func TestPromoteDeclaresTheTypesOfItsMapsAndChannels(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	if err := got.WellFormed(); err != nil {
+		t.Errorf("WellFormed() = %v, want what Promote builds well formed", err)
+	}
 	wantTypes := map[string]types.Type{"locations": types.MapOf(types.Named("Loc"), types.Named("Location")), "count": types.Named("N")}
 	if diff := cmp.Diff(wantTypes, got.Types); diff != "" {
 		t.Errorf("Types (-want +got):\n%s", diff)

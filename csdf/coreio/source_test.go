@@ -1,6 +1,7 @@
 package coreio_test
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf"
@@ -28,6 +29,7 @@ state "none" as memNone
 state "active" as memActive
 [*] --> memNone
 memNone --> memActive : OPEN
+' CSDF-POST-MODE predicate
 @enduml
 `
 
@@ -36,6 +38,7 @@ state "a" as a
 state "b" as b
 [*] --> a
 a --> b : GO
+' CSDF-POST-MODE predicate
 @enduml
 `
 
@@ -54,20 +57,20 @@ func TestReadTreeDiagram(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			// Setup
 			include := coreio.SourcesIncluder(map[string]string{"local/M.puml": sourceLocal})
-			tree, err := csdf.Parse("", c.source)
+			tree, err := csdf.Parse("", strings.NewReader(c.source))
 			if err != nil {
 				t.Fatalf("Setup: csdf.Parse error = %v", err)
 			}
 
 			// Execute
-			d, err := coreio.ReadTreeDiagram(tree, include, coreio.NoLift, core.PredicatePostModes)
+			d, err := coreio.ReadTreeDiagram("test.puml", tree, include, coreio.NoLift, core.PredicatePostModes)
 
 			// Assert
 			if err != nil {
 				t.Fatalf("ReadTreeDiagram() error = %v", err)
 			}
-			if d.Init != c.wantInit || d.InitLine != c.wantLine {
-				t.Errorf("Init, InitLine = %q, %d, want %q, %d", d.Init, d.InitLine, c.wantInit, c.wantLine)
+			if line := core.LineIn(d.InitDrawn, "test.puml"); d.Init != c.wantInit || line != c.wantLine {
+				t.Errorf("Init, the line of the start edge = %q, %d, want %q, %d", d.Init, line, c.wantInit, c.wantLine)
 			}
 			if len(d.Edges) != 1 || d.Edges[0].Event.Channel != c.wantEvent {
 				t.Errorf("Edges = %+v, want one edge of %s", d.Edges, c.wantEvent)

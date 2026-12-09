@@ -10,7 +10,7 @@ import (
 )
 
 func TestNewParseOptionsFuncOK(t *testing.T) {
-	diagram := "@startuml\n@enduml\n"
+	diagram := "@startuml\n' CSDF-POST-MODE predicate\n@enduml\n"
 	cases := map[string]struct {
 		args  []string
 		stdin string
@@ -46,7 +46,7 @@ func TestNewParseOptionsFuncOK(t *testing.T) {
 			spy.Stdin = strings.NewReader(c.stdin)
 
 			// Execute
-			opts, err := parseOptions(c.args, spy.New())
+			opts, err := parseOptions(c.args, spy.New(t.Context()))
 
 			// Assert
 			if err != nil {
@@ -78,7 +78,7 @@ func TestNewParseOptionsFuncRefuses(t *testing.T) {
 			spy := cli.SpyProcInout()
 
 			// Execute
-			_, err := parseOptions(c.args, spy.New())
+			_, err := parseOptions(c.args, spy.New(t.Context()))
 
 			// Assert
 			if err == nil {

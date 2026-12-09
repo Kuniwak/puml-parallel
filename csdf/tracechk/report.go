@@ -457,7 +457,7 @@ func writePathTable(sb *strings.Builder, d *core.Diagram, path Path) error {
 	if err != nil {
 		return err
 	}
-	fmt.Fprintf(sb, "| 0 | (start) | `%s --> %s`%s |  | %s |\n", core.Pseudo, d.Init, line(d.InitLine), post)
+	fmt.Fprintf(sb, "| 0 | (start) | `%s --> %s`%s |  | %s |\n", core.Pseudo, d.Init, core.DrawnNote(d.InitDrawn), post)
 	for i, e := range path {
 		row, err := edgeCells(e)
 		if err != nil {
@@ -492,7 +492,7 @@ func edgeCells(e core.Edge) (string, error) {
 	if Terminates(e) {
 		dst = core.Pseudo
 	}
-	return fmt.Sprintf("`%s --> %s`%s | %s | %s", e.Src, dst, line(e.Line), guard, post), nil
+	return fmt.Sprintf("`%s --> %s`%s | %s | %s", e.Src, dst, core.DrawnNote(e.Drawn), guard, post), nil
 }
 
 // writeObligation states, for one prefix path, that the values it reaches
@@ -727,13 +727,4 @@ func joinEvents(events []string) string {
 
 func joinStates(states []string) string {
 	return strings.Join(states, ", ")
-}
-
-// line is where an edge was read, " (L<n>)", or nothing for one no reader
-// read.
-func line(n int) string {
-	if n == 0 {
-		return ""
-	}
-	return fmt.Sprintf(" (L%d)", n)
 }

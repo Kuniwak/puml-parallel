@@ -1,1 +1,1 @@
-{"version": 4, "name": "d", "states": ["a"], "labels": {}, "vars": {"a": []}, "channels": {}, "init": "a", "init_post": [], "init_line": 1, "edges": [], "ends": [], "assumes": [], "families": []}
+{"version":6,"post_mode":"predicate","name":"d","states":["a"],"labels":{},"vars":{"a":[]},"channels":{},"init":"a","init_post":[],"init_drawn":[{"file":"unrecorded.puml","line":1}],"edges":[],"ends":[],"assumes":[],"families":[]}

@@ -3,4 +3,5 @@
 state "a" as a
 [*] --> a
 a --> a : go
+' CSDF-POST-MODE predicate
 @enduml

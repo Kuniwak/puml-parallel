@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"slices"
 	"strings"
 
@@ -81,7 +82,11 @@ const (
 // kind or another version is refused, and so is a path of no segment, or
 // one a segment of which is not as Seg says, so that what reads the Doc
 // need not check its paths again.
-func ReadDoc(raw []byte) (*Doc, error) {
+func ReadDoc(source io.Reader) (*Doc, error) {
+	raw, err := io.ReadAll(source)
+	if err != nil {
+		return nil, fmt.Errorf("layout.ReadDoc: %w", err)
+	}
 	var doc Doc
 	if err := json.Unmarshal(raw, &doc); err != nil {
 		// Not wrapped: a tool shows the deepest error of a chain, and this

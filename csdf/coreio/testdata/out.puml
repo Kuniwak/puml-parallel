@@ -8,4 +8,5 @@ state "s2" as s2
 s0 --> s1 : sync
 s1 --> s2 : out
 
+' CSDF-POST-MODE predicate
 @enduml

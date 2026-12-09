@@ -18,6 +18,7 @@ idle : n ; Count
 [*] --> idle : @eq(n', 0)
 idle --> idle : tick ; @ne(n, 3) ; @eq(n', 1) ∧ $n' \@ 2
 idle --> idle : tock ; @ne(n, 2) ; @exists(m : Count) (@eq(n', m))
+' CSDF-POST-MODE predicate
 @enduml
 `
 
@@ -32,7 +33,7 @@ func TestReadingTheBuiltinSyntaxIsRefusedNamingTheRewriteMode(t *testing.T) {
 	spy := cli.SpyProcInout()
 
 	// Execute
-	exit := tools.NewCommandFunc(csdfparsecmd.NewParseOptionsFunc(), csdfparsecmd.NewMainFunc())([]string{path}, spy.New())
+	exit := tools.NewCommandFunc(csdfparsecmd.NewParseOptionsFunc(), csdfparsecmd.NewMainFunc())([]string{path}, spy.New(t.Context()))
 
 	// Assert
 	if exit == 0 || !strings.Contains(spy.Stderr.String(), "csdflint -rewrite") {
@@ -54,10 +55,10 @@ func TestComposingWithoutAGlueIsRefused(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			// Setup
 			spy := cli.SpyProcInout()
-			spy.Stdin = strings.NewReader("@startuml\nstate \"A\" as a\n[*] --> a\na --> a : a\n@enduml\n")
+			spy.Stdin = strings.NewReader("@startuml\nstate \"A\" as a\n[*] --> a\na --> a : a\n' CSDF-POST-MODE predicate\n@enduml\n")
 
 			// Execute
-			exit := tools.NewCommandFunc(csdfhidecmd.NewParseOptionsFunc(), csdfhidecmd.NewMainFunc())(tt.args, spy.New())
+			exit := tools.NewCommandFunc(csdfhidecmd.NewParseOptionsFunc(), csdfhidecmd.NewMainFunc())(tt.args, spy.New(t.Context()))
 
 			// Assert
 			if exit != tt.want {

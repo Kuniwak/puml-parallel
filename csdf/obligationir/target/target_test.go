@@ -13,13 +13,15 @@ import (
 
 func mustBuildIR(t *testing.T) obligationir.LivelockFree {
 	t.Helper()
-	d, err := step2test.Read(`@startuml
+	d, err := step2test.Read("test.puml", strings.NewReader(`@startuml
 state "a" as a
 a : n ; n
 [*] --> a : $n' = 10
 a --> a : tau ; $n > 0 ; $n' = $n - 1
+' CSDF-POST-MODE predicate
 @enduml
-`)
+`))
+
 	if err != nil {
 		t.Fatalf("step2test.Read() error = %v", err)
 	}

@@ -25,11 +25,11 @@ func TestNewParseOptionsFuncOK(t *testing.T) {
 			Expected: &Options{Common: tools.CommonOptionsVersion},
 		},
 		"a representation and standard input (representative value)": {
-			Stdin: "@startuml\n@enduml\n",
+			Stdin: "@startuml\n' CSDF-POST-MODE predicate\n@enduml\n",
 			Args:  []string{"-representation", "ja"},
 			Expected: &Options{
 				Common:         tools.NewCommonOptionsDefault(),
-				Bytes:          []byte("@startuml\n@enduml\n"),
+				Bytes:          []byte("@startuml\n' CSDF-POST-MODE predicate\n@enduml\n"),
 				Representation: "ja",
 			},
 		},
@@ -37,7 +37,7 @@ func TestNewParseOptionsFuncOK(t *testing.T) {
 			Args: []string{"-representation", "ja", filepath.Join("testdata", "a.puml")},
 			Expected: &Options{
 				Common:         tools.NewCommonOptionsDefault(),
-				Bytes:          []byte("@startuml\n@enduml\n"),
+				Bytes:          []byte("@startuml\n' CSDF-POST-MODE predicate\n@enduml\n"),
 				Path:           filepath.Join("testdata", "a.puml"),
 				Representation: "ja",
 			},
@@ -50,7 +50,7 @@ func TestNewParseOptionsFuncOK(t *testing.T) {
 			spy.Stdin = cli.StubStdin(strings.NewReader(tc.Stdin))
 
 			// Execute
-			got, err := NewParseOptionsFunc()(tc.Args, spy.New())
+			got, err := NewParseOptionsFunc()(tc.Args, spy.New(t.Context()))
 
 			// Assert
 			if err != nil {
@@ -81,10 +81,10 @@ func TestNewParseOptionsFuncNG(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			// Setup
 			spy := cli.SpyProcInout()
-			spy.Stdin = cli.StubStdin(strings.NewReader("@startuml\n@enduml\n"))
+			spy.Stdin = cli.StubStdin(strings.NewReader("@startuml\n' CSDF-POST-MODE predicate\n@enduml\n"))
 
 			// Execute
-			_, err := NewParseOptionsFunc()(tc.Args, spy.New())
+			_, err := NewParseOptionsFunc()(tc.Args, spy.New(t.Context()))
 
 			// Assert
 			if err == nil || !strings.Contains(err.Error(), tc.WantErr) {

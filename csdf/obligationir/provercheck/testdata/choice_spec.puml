@@ -13,4 +13,5 @@ note as definitions
   SPEC = a -> STOP |~| b -> STOP
 end note
 ' CSDF-IGNORE-END
+' CSDF-POST-MODE predicate
 @enduml

@@ -76,7 +76,15 @@ class GlueTest(unittest.TestCase):
 
         # Assert
         self.assertEqual(2, code)
-        self.assertIn("csdfirbmc reads version 4", err)
+        self.assertIn("csdfirbmc reads version 6", err)
+
+    def test_a_diagram_of_next_state_functions_is_a_loading_error(self):
+        # Execute
+        code, _, err = walk(self, "--evaluator-module", "csdfbmc.python_glue", d=dict(COUNTER, post_mode="next-state-func"))
+
+        # Assert
+        self.assertEqual(2, code)
+        self.assertIn("csdfirbmc reads every post as a predicate", err)
 
     def test_both_glues_are_refused(self):
         for name, args in {"both forms": ("--evaluator", "x", "--evaluator-module", "y")}.items():
@@ -371,19 +379,19 @@ class GlueFailureTest(unittest.TestCase):
     answered for, ahead of the glue's own message."""
 
     STATE = json.dumps({"state_id": "a", "state_name": "counting", "values": [{"name": "n", "value": 1}]})
-    RAISING_GUARD = edge("a", "a", "dec", guard=[atom("$n + 'x' > 0")], line=7)
-    RAISING_POST = edge("a", "a", "dec", guard=[atom("$n > 0")], post=[atom("$n' == $n + 'x'")], line=7)
+    RAISING_GUARD = edge("a", "a", "dec", guard=[atom("$n + 'x' > 0")], drawn=[("d.puml", 7)])
+    RAISING_POST = edge("a", "a", "dec", guard=[atom("$n > 0")], post=[atom("$n' == $n + 'x'")], drawn=[("d.puml", 7)])
 
     def test_what_the_glue_raises_starts_with_the_edge_it_answered_for(self):
         tests = {
             "a guard": (lambda: walk(self, "--evaluator-module", "csdfbmc.python_glue", d=dict(COUNTER, edges=[self.RAISING_GUARD])),
-                        "csdfirbmc: a --> a : dec (line 7): the python glue answered guard of the atom "),
+                        "csdfirbmc: a --> a : dec (d.puml:L7): the python glue answered guard of the atom "),
             "a post": (lambda: walk(self, "--evaluator-module", "csdfbmc.python_glue", d=dict(COUNTER, edges=[self.RAISING_POST])),
-                       "csdfirbmc: a --> a : dec (line 7): the python glue answered post of the atom "),
+                       "csdfirbmc: a --> a : dec (d.puml:L7): the python glue answered post of the atom "),
             "the start edge": (lambda: walk(self, "--evaluator-module", "csdfbmc.python_glue", d=dict(COUNTER, init_post=[atom("$n' == 'x' + 1")])),
                                "csdfirbmc: the start edge: the python glue answered post of the atom "),
             "the step of one edge": (lambda: ask_next(self, "--state", self.STATE, "--edge", "0", d=dict(COUNTER, edges=[self.RAISING_POST])),
-                                     "csdfirbmc next: a --> a : dec (line 7): the python glue answered post of the atom "),
+                                     "csdfirbmc next: a --> a : dec (d.puml:L7): the python glue answered post of the atom "),
         }
         for name, (run, said) in tests.items():
             with self.subTest(name):
@@ -404,7 +412,7 @@ class GlueFailureTest(unittest.TestCase):
 
         # Assert
         self.assertEqual(2, code, err)
-        self.assertTrue(err.startswith("csdfirbmc: r --> r : OPEN?k (line 0): the python glue answered guard of the atom "), err)
+        self.assertTrue(err.startswith("csdfirbmc: r --> r : OPEN?k: the python glue answered guard of the atom "), err)
 
 
 class CheckFailureTest(unittest.TestCase):
@@ -415,7 +423,7 @@ class CheckFailureTest(unittest.TestCase):
     def test_what_a_check_raises_starts_with_where_it_was_asked(self):
         tests = {
             "a ghost update": ('TYPES = {}\nGHOSTS = {"g": (0, {"dec": lambda g: g // 0})}\n',
-                               "csdfirbmc: a --> a : dec (line 0): the update of ghost 'g' on dec: ZeroDivisionError: "),
+                               "csdfirbmc: a --> a : dec: the update of ghost 'g' on dec: ZeroDivisionError: "),
             "an invariant": ('TYPES = {}\nINVARIANTS = {"inv": lambda n: n // 0 == 0}\n',
                              "csdfirbmc: the state a: the invariant 'inv': ZeroDivisionError: "),
         }
@@ -450,8 +458,8 @@ class SampleReportTest(unittest.TestCase):
             "grouped": ((), (), 0, "states: 5\nbound reached ×2 at r after CLOSE; first after ['OPEN(k=a)', 'CLOSE(k=a)']" + why + "\n"),
             "every one": (("--all",), (), 0, f"states: 5\nbound reached at {closed % 0}\nbound reached at {closed % 1}\n"),
             "a deadlock when no value beyond enables a step": ((), (atom("$k != 'b'"),), 1, "states: 5\ndeadlock ×2 at r after CLOSE; first after ['OPEN(k=a)', 'CLOSE(k=a)']\n"
-                "  stuck: r --> r : OPEN?k (line 0): no value of ?k satisfies @notin(k, m) (tried 1)\n"
-                "  stuck: r --> r : CLOSE?k (line 0): no value of ?k satisfies @at(m[k], open) (tried 1)\n"),
+                "  stuck: r --> r : OPEN?k: no value of ?k satisfies @notin(k, m) (tried 1)\n"
+                "  stuck: r --> r : CLOSE?k: no value of ?k satisfies @at(m[k], open) (tried 1)\n"),
         }
         for name, (args, guard, want_code, want) in tests.items():
             with self.subTest(name):

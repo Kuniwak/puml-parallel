@@ -22,7 +22,7 @@ func TestDefaultRulesReportAPostThatLeavesAVariableFree(t *testing.T) {
 		"s1 : n ; Nat",
 		"[*] --> s0 : @eq(n', 0)",
 		"s0 --> s1 : a",
-		"@enduml",
+		"' CSDF-POST-MODE predicate\n@enduml",
 		"",
 	}, "\n")
 
@@ -53,12 +53,12 @@ func TestPostLeavesVariableFreeRule(t *testing.T) {
 	diagram := func(start string, lines ...string) string {
 		return strings.Join(append(append([]string{
 			"@startuml", `state "s0" as s0`, "s0 : n ; Nat", "s0 : m ; Nat", `state "s1" as s1`, "s1 : n ; Nat", "[*] --> s0" + start,
-		}, lines...), "@enduml", ""), "\n")
+		}, lines...), "' CSDF-POST-MODE predicate\n@enduml", ""), "\n")
 	}
 	mapDiagram := func(lines ...string) string {
 		return strings.Join(append(append([]string{
 			"@startuml", `state "s0" as s0`, "s0 : m ; K ⇸ V", "s0 : o ; K ⇸ V", `state "s1" as s1`, "s1 : m ; K ⇸ V", "s1 : o ; K ⇸ V", "[*] --> s0 : @empty(m') ∧ @empty(o')",
-		}, lines...), "note as channels", "  channel put : K.V", "  channel drop : K", "end note", "@enduml", ""), "\n")
+		}, lines...), "note as channels", "  channel put : K.V", "  channel drop : K", "end note", "' CSDF-POST-MODE predicate\n@enduml", ""), "\n")
 	}
 	const started = " : @eq(n', 0) ∧ @eq(m', 0)"
 
@@ -107,12 +107,12 @@ func TestPostLeavesVariableFreeRule(t *testing.T) {
 			Source: strings.Join([]string{
 				"@startuml", "' CSDF-LANGUAGE go 2", `state "s0" as s0`, "s0 : n ; Nat", "s0 : m ; Nat",
 				"[*] --> s0 : csdfbuiltin.Eq($n', csdfbuiltin.Int(0)) ∧ csdfbuiltin.Eq($m', csdfbuiltin.Int(0))",
-				`s0 --> s0 : a ; ; csdfbuiltin.AnyValue($m', "Nat")`, "@enduml", "",
+				`s0 --> s0 : a ; ; csdfbuiltin.AnyValue($m', "Nat")`, "' CSDF-POST-MODE predicate\n@enduml", "",
 			}, "\n"),
 			WantTSV: header + "a.puml\t7\t7\tpost-leaves-variable-free\tHINT\t\"The edge `s0` -> `s0` on `a` has the post `csdfbuiltin.AnyValue($m', \"\"Nat\"\")`, which does not name `n'`, so after the step `n` may be any value of its type. If it should not change, keep it in the post, such as `@eq(n', n)`; if the choice is intended, say so with any_value, such as `csdfbuiltin.AnyValue($n', \"\"Nat\"\")`.\"\n",
 		},
 		"a target without variables has nothing to leave free (lower boundary value)": {
-			Source:  strings.Join([]string{"@startuml", `state "s0" as s0`, "[*] --> s0", "s0 --> s0 : a", "@enduml", ""}, "\n"),
+			Source:  strings.Join([]string{"@startuml", `state "s0" as s0`, "[*] --> s0", "s0 --> s0 : a", "' CSDF-POST-MODE predicate\n@enduml", ""}, "\n"),
 			WantTSV: header,
 		},
 	}
@@ -156,18 +156,18 @@ func TestPostLeavesVariableFreeRuleReportsAFindingItCannotWriteAsAnError(t *test
 				InitPost: clause.And{Conjuncts: []clause.Formula{
 					clause.Builtin{Op: clause.OpEq, Args: []clause.Term{clause.Free{Name: "m", Primed: true}, clause.Bound{Index: 0}}},
 				}},
-				InitLine: 3,
+				InitDrawn: []core.Position{{File: "a.puml", Line: 3}},
 			},
 			Spell:      core.AsWritten,
 			WantReason: "the index 0 is under 0 binders",
 		},
 		"a variable of no type, which coreio.Lower refuses, in a diagram of the Go glue (representative value)": {
 			Diagram: &core.Diagram{
-				States:   []string{"s0"},
-				Vars:     map[string][]string{"s0": {"n"}},
-				Init:     "s0",
-				InitLine: 3,
-				Language: &core.Language{Name: "go", Version: "2"},
+				States:    []string{"s0"},
+				Vars:      map[string][]string{"s0": {"n"}},
+				Init:      "s0",
+				InitDrawn: []core.Position{{File: "a.puml", Line: 3}},
+				Language:  &core.Language{Name: "go", Version: "2"},
 			},
 			Spell:      goSpell,
 			WantReason: "the variable n has no type",
@@ -200,7 +200,7 @@ func TestPostLeavesVariableFreeRuleSuggestsAPostTheReaderAcceptsAndTheRuleKeepsS
 	source := func(post string) string {
 		return strings.Join([]string{
 			"@startuml", "' CSDF-LANGUAGE go 2", `state "s0" as s0`, "s0 : n ; Nat", "[*] --> s0 : csdfbuiltin.Eq($n', csdfbuiltin.Int(0))",
-			"s0 --> s1 : a ; ; " + post, `state "s1" as s1`, "s1 : n ; Nat", "@enduml", "",
+			"s0 --> s1 : a ; ; " + post, `state "s1" as s1`, "s1 : n ; Nat", "' CSDF-POST-MODE predicate\n@enduml", "",
 		}, "\n")
 	}
 	free := mustInput(t, "a.puml", []byte(source("")), coreio.NoLift)

@@ -1,0 +1,1 @@
+{"states": 3, "truncated": false, "bound": 100000, "deadlocks": [{"at": {"state": "counting", "values": [2, 20]}, "trace": ["inc", "inc"]}], "bound_reached": [], "violations": [], "left_out": [], "reductions": []}

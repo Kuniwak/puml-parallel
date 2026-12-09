@@ -2,6 +2,7 @@ package compile
 
 import (
 	"bytes"
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -17,6 +18,9 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/checks"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
 )
 
 // Builder builds the executable of a diagram whose atoms are in the Go
@@ -24,7 +28,8 @@ import (
 // kept in by the key of what they are built of, Sources the checker's
 // sources by their paths in the module ModulePath, and Environ the
 // environment the build environment (BuildEnv) is set over, and Target
-// what it builds, Native or WebAssembly.
+// what it builds, Native or WebAssembly; Glue, the name and version of
+// the glue, which the identity of a model it emits names.
 type Builder struct {
 	Go         string
 	Cache      string
@@ -32,15 +37,19 @@ type Builder struct {
 	ModulePath string
 	Environ    []string
 	Target     Target
+	Glue       string
 }
 
 // Target is what a Builder builds: File, its name in its directory of the
-// cache; Env, the variables set over the build environment; and Main, the
-// source of main.go, of the module path of the checker.
+// cache; Env, the variables set over the build environment; Main, the
+// source of main.go, of the module path of the checker, the import path
+// of the definitions and that of the checks module; and where the module
+// puts its packages.
 type Target struct {
-	File string
-	Env  []string
-	Main string
+	File   string
+	Env    []string
+	Main   string
+	layout layout
 }
 
 // Native is the executable of the machine the build runs on, and
@@ -48,20 +57,19 @@ type Target struct {
 // the global gocheck.Global to a gocheck.Host answering csdfirbmc next of
 // the files it is given (gocheck.Serve).
 var (
-	Native      = Target{File: Executable, Main: mainSource}
-	WebAssembly = Target{File: WebAssemblyFile, Env: []string{"GOOS=js", "GOARCH=wasm"}, Main: webAssemblyMainSource}
+	Native      = Target{File: Executable, Main: mainSource, layout: buildLayout()}
+	WebAssembly = Target{File: WebAssemblyFile, Env: []string{"GOOS=js", "GOARCH=wasm"}, Main: webAssemblyMainSource, layout: buildLayout()}
 )
 
 // Inputs are what an executable is built of: the diagram, as
-// csdfpromote -format json prints it; File, where it is written, which a
-// compile error of an atom names; the directory of the definitions
+// csdfpromote -format json prints it, which says where each atom was drawn,
+// as a compile error of an atom names it; the directory of the definitions
 // (package defs); and Module, the directory of the checks module (package
 // module) or the file of the checks data (docs/GLUE_COMMANDS.md, Checks
 // data and checks code), each function it names a function of the
 // definitions.
 type Inputs struct {
 	Diagram []byte
-	File    string
 	Defs    string
 	Module  string
 }
@@ -100,21 +108,21 @@ type genFile struct {
 // Build is the path of the executable of in: the one in the cache under
 // the key of in, or one built there. A build goes in a temporary
 // directory beside it, renamed into place once built.
-func (b Builder) Build(in Inputs) (string, error) {
+func (b Builder) Build(ctx context.Context, in Inputs) (string, error) {
 	if b.Target.File == "" {
 		return "", errors.New("compile.Build: no target; give Native or WebAssembly")
 	}
-	files, err := b.generated(in)
+	files, err := b.generated(ctx, in)
 	if err != nil {
 		return "", fmt.Errorf("compile.Build: %w", err)
 	}
-	return b.built(files)
+	return b.built(ctx, files)
 }
 
 // built is the path of the executable of the generated files: the one in
 // the cache under their key, or one built there.
-func (b Builder) built(files []genFile) (string, error) {
-	version, err := b.goEnv()
+func (b Builder) built(ctx context.Context, files []genFile) (string, error) {
+	version, err := b.goEnv(ctx)
 	if err != nil {
 		return "", fmt.Errorf("compile.Build: %w", err)
 	}
@@ -138,7 +146,7 @@ func (b Builder) built(files []genFile) (string, error) {
 	if err := b.write(tmp, sources, version, files); err != nil {
 		return "", fmt.Errorf("compile.Build: %w", err)
 	}
-	cmd := exec.Command(b.Go, "build", "-trimpath", "-o", filepath.Join("..", b.Target.File), ".")
+	cmd := exec.CommandContext(ctx, b.Go, "build", "-trimpath", "-o", filepath.Join("..", b.Target.File), ".")
 	cmd.Dir = filepath.Join(tmp, "gen")
 	cmd.Env = b.environ()
 	var out bytes.Buffer
@@ -176,8 +184,8 @@ func (b Builder) environ() []string {
 // names many builds of, the SHA-256 of its compiler and linker.
 type goVersion struct{ version, goos, goarch, root, tools string }
 
-func (b Builder) goEnv() (goVersion, error) {
-	cmd := exec.Command(b.Go, "env", "-json", "GOVERSION", "GOOS", "GOARCH", "GOROOT", "GOTOOLDIR")
+func (b Builder) goEnv(ctx context.Context) (goVersion, error) {
+	cmd := exec.CommandContext(ctx, b.Go, "env", "-json", "GOVERSION", "GOOS", "GOARCH", "GOROOT", "GOTOOLDIR")
 	cmd.Env = b.environ()
 	out, err := cmd.Output()
 	if err != nil {
@@ -205,8 +213,8 @@ func (b Builder) goEnv() (goVersion, error) {
 // WasmExec is the wasm_exec.js of b's go command, which runs what it
 // builds for WebAssembly: lib/wasm/wasm_exec.js of its GOROOT, where Go
 // keeps it since 1.24, older than the Go go.mod requires.
-func (b Builder) WasmExec() ([]byte, error) {
-	v, err := b.goEnv()
+func (b Builder) WasmExec(ctx context.Context) ([]byte, error) {
+	v, err := b.goEnv(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("compile.WasmExec: %w", err)
 	}
@@ -235,54 +243,57 @@ func (b Builder) sources() ([]genFile, error) {
 // checks module, each from the line of its own file, or the checks module
 // written of the checks data (checksDataModule), the atoms but those its
 // environment declares (EnvironmentOf), and main.go.
-func (b Builder) generated(in Inputs) ([]genFile, error) {
-	file, err := filepath.Abs(in.File)
+func (b Builder) generated(ctx context.Context, in Inputs) ([]genFile, error) {
+	defs, err := packageFiles(in.Defs, b.Target.layout.defs, b.importable)
 	if err != nil {
 		return nil, err
 	}
-	defs, err := packageFiles(in.Defs, "defs", b.importable)
+	module, err := b.moduleOf(ctx, b.Target.layout, in.Module, defs)
 	if err != nil {
 		return nil, err
 	}
-	module, err := b.moduleOf(in.Module, defs)
+	atoms, err := AtomsOf(bytes.NewReader(in.Diagram))
 	if err != nil {
 		return nil, err
 	}
-	atoms, err := AtomsOf(in.Diagram, file)
+	inputs, err := InputsOf(bytes.NewReader(in.Diagram))
 	if err != nil {
 		return nil, err
 	}
-	inputs, err := InputsOf(in.Diagram, file)
-	if err != nil {
-		return nil, err
-	}
-	return b.assembled(b.Target, defs, module, atoms, inputs)
+	files, _, err := b.assembled(b.Target, defs, module, atoms, inputs)
+	return files, err
 }
 
-// assembled are the files of gen/ but go.mod: defs, module, the atoms
-// but those its environment declares, with inputs, and main.go of target.
-func (b Builder) assembled(target Target, defs []sourceFile, module checksModule, atoms []Atom, inputs []Input) ([]genFile, error) {
+// assembled are the files of gen/ but go.mod: defs, module, the types of
+// module (typesFiles), the atoms but those its environment declares,
+// with inputs, and main.go of target; and the atoms as written.
+func (b Builder) assembled(target Target, defs []sourceFile, module checksModule, atoms []Atom, inputs []Input) ([]genFile, GeneratedAtoms, error) {
 	atoms = slices.DeleteFunc(slices.Clone(atoms), func(a Atom) bool { return slices.Contains(module.environment, a.Function) })
-	atomsSrc, err := GenerateAtoms(atoms, inputs)
+	generated, err := GenerateAtoms(atoms, inputs)
 	if err != nil {
-		return nil, err
+		return nil, GeneratedAtoms{}, err
 	}
-	out := slices.Concat(generatedFrom(defs), []genFile{{path.Join("defs", AtomsFile), atomsSrc}}, module.files,
-		[]genFile{{path.Join("module", SourcesFile), []byte(sourcesSource(b.ModulePath, module.sources, defs))}})
-	return append(out, genFile{"main.go", []byte(fmt.Sprintf(target.Main, b.ModulePath))}), nil
+	l := target.layout
+	out := slices.Concat(generatedFrom(defs), []genFile{{l.defs.file(AtomsFile), generated.Source}}, typesFiles(b.ModulePath, l, module.types), module.files,
+		[]genFile{{l.checks.file(SourcesFile), []byte(sourcesSource(b.ModulePath, l.checks, module.sources, defs))}})
+	return append(out, genFile{"main.go", []byte(fmt.Sprintf(target.Main, b.ModulePath, l.defs.importPath, l.checks.importPath))}), generated, nil
 }
 
 // checksModule is the package module of gen/: its files, the keys of its
-// environment, and its sources, which symmetry reduction reads.
+// environment, its sources, which symmetry reduction reads, its types,
+// and, of checks data, what the walk reads of it (described), which the
+// labels of an emitted model's edges are made of.
 type checksModule struct {
 	files       []genFile
 	environment []string
 	sources     []sourceFile
+	types       map[string]checks.TypeList
+	described   glue.Checks
 }
 
 // moduleOf is the checks module at at: the package module of a directory,
 // or the one written of the checks data of a file.
-func (b Builder) moduleOf(at string, defs []sourceFile) (checksModule, error) {
+func (b Builder) moduleOf(ctx context.Context, l layout, at string, defs []sourceFile) (checksModule, error) {
 	info, err := os.Stat(at)
 	if err != nil {
 		return checksModule{}, err
@@ -296,30 +307,34 @@ func (b Builder) moduleOf(at string, defs []sourceFile) (checksModule, error) {
 		if err != nil {
 			return checksModule{}, err
 		}
-		return checksDataModule(b.ModulePath, abs, raw, defs)
+		return checksDataModule(b.ModulePath, l, abs, raw, defs)
 	}
 	environment, err := EnvironmentOf(at)
 	if err != nil {
 		return checksModule{}, err
 	}
-	files, err := packageFiles(at, "module", b.importable)
+	files, err := packageFiles(at, l.checks, b.importable)
 	if err != nil {
 		return checksModule{}, err
 	}
-	return checksModule{files: generatedFrom(files), environment: environment, sources: files}, nil
+	types, err := b.dumpedTypes(ctx, defs, files)
+	if err != nil {
+		return checksModule{}, err
+	}
+	return checksModule{files: generatedFrom(files), environment: environment, sources: files, types: types}, nil
 }
 
 // SourcesFile is the name of the file of the checks module's package that
 // gives its files and those of the definitions (sourcesSource).
 const SourcesFile = "csdf_sources.go"
 
-// sourcesSource is the file of the package of the checks module, of the
-// module path of the checker, whose CsdfSources gives the files of the
-// module and CsdfDefsSources those of the definitions: what symmetry
+// sourcesSource is the file of the package of the checks module, p, of
+// the module path of the checker, whose CsdfSources gives the files of
+// the module and CsdfDefsSources those of the definitions: what symmetry
 // reduction reads (inprocess.Module.TellsApart and AtomTellsApart).
-func sourcesSource(modulePath string, module, defs []sourceFile) string {
+func sourcesSource(modulePath string, p goPackage, module, defs []sourceFile) string {
 	var b strings.Builder
-	fmt.Fprintf(&b, "// Code generated by the compiler of the Go glue. DO NOT EDIT.\n\npackage module\n\nimport \"%s/csdf/bmc/inprocess\"\n", modulePath)
+	fmt.Fprintf(&b, "// Code generated by the compiler of the Go glue. DO NOT EDIT.\n\npackage %s\n\nimport \"%s/csdf/bmc/inprocess\"\n", p.name, modulePath)
 	for _, fn := range []struct {
 		name, doc string
 		files     []sourceFile
@@ -333,7 +348,8 @@ func sourcesSource(modulePath string, module, defs []sourceFile) string {
 	return b.String()
 }
 
-// mainSource is main.go, of the module path of the checker.
+// mainSource is main.go, of the module path of the checker, the import
+// path of the definitions and that of the checks module.
 const mainSource = `// Code generated by the compiler of the Go glue. DO NOT EDIT.
 
 package main
@@ -341,8 +357,8 @@ package main
 import (
 	"os"
 
-	"csdfgo/defs"
-	"csdfgo/module"
+	"%[2]s"
+	"%[3]s"
 
 	"%[1]s/csdf/bmc/gocheck"
 	"%[1]s/csdf/bmc/inprocess"
@@ -354,14 +370,15 @@ func main() {
 `
 
 // webAssemblyMainSource is main.go of the WebAssembly, of the module path
-// of the checker.
+// of the checker, the import path of the definitions and that of the
+// checks module.
 const webAssemblyMainSource = `// Code generated by the compiler of the Go glue. DO NOT EDIT.
 
 package main
 
 import (
-	"csdfgo/defs"
-	"csdfgo/module"
+	"%[2]s"
+	"%[3]s"
 
 	"%[1]s/csdf/bmc/gocheck"
 	"%[1]s/csdf/bmc/inprocess"
@@ -396,9 +413,9 @@ func generatedFrom(files []sourceFile) []genFile {
 	return out
 }
 
-// packageFiles are the Go files of dir but its tests, each under pkg/ by
-// its name (goFiles).
-func packageFiles(dir, pkg string, importable func(string) bool) ([]sourceFile, error) {
+// packageFiles are the Go files of dir but its tests, each in the
+// directory of p by its name (goFiles).
+func packageFiles(dir string, p goPackage, importable func(string) bool) ([]sourceFile, error) {
 	abs, err := filepath.Abs(dir)
 	if err != nil {
 		return nil, err
@@ -415,16 +432,16 @@ func packageFiles(dir, pkg string, importable func(string) bool) ([]sourceFile, 
 		}
 		paths = append(paths, filepath.Join(abs, name))
 	}
-	return goFiles(dir, paths, pkg, importable)
+	return goFiles(dir, paths, p, importable)
 }
 
-// goFiles are the Go files of paths, each under pkg/ by its name, from
-// where, which an error names; a file of a name the compiler writes, an
-// import importable refuses, and no file at all are refused.
-func goFiles(where string, paths []string, pkg string, importable func(string) bool) ([]sourceFile, error) {
+// goFiles are the Go files of paths, each in the directory of p by its
+// name, from where, which an error names; a file of a name the compiler
+// writes, an import importable refuses, and no file at all are refused.
+func goFiles(where string, paths []string, p goPackage, importable func(string) bool) ([]sourceFile, error) {
 	var out []sourceFile
-	for _, p := range paths {
-		abs, err := filepath.Abs(p)
+	for _, file := range paths {
+		abs, err := filepath.Abs(file)
 		if err != nil {
 			return nil, err
 		}
@@ -439,10 +456,10 @@ func goFiles(where string, paths []string, pkg string, importable func(string) b
 		if err := checkImports(abs, bs, importable); err != nil {
 			return nil, err
 		}
-		out = append(out, sourceFile{path.Join(pkg, name), abs, bs})
+		out = append(out, sourceFile{p.file(name), abs, bs})
 	}
 	if len(out) == 0 {
-		return nil, &FileError{Dir: where, Reason: fmt.Sprintf("no Go file of the package %s", pkg)}
+		return nil, &FileError{Dir: where, Reason: fmt.Sprintf("no Go file of the package %s", p.name)}
 	}
 	return out, nil
 }
@@ -471,7 +488,7 @@ func key(sources []genFile, v goVersion, files []genFile) string {
 func (b Builder) write(dir string, sources []genFile, v goVersion, files []genFile) error {
 	goLine := strings.TrimPrefix(v.version, "go")
 	checker := slices.Concat(sources, []genFile{{"go.mod", []byte(fmt.Sprintf("module %s\n\ngo %s\n", b.ModulePath, goLine))}})
-	gen := slices.Concat(files, []genFile{{"go.mod", []byte(fmt.Sprintf("module csdfgo\n\ngo %s\n\nrequire %s %s\n\nreplace %s => ../checker\n", goLine, b.ModulePath, placeholderVersion(b.ModulePath), b.ModulePath))}})
+	gen := slices.Concat(files, []genFile{{"go.mod", []byte(fmt.Sprintf("module %s\n\ngo %s\n\nrequire %s %s\n\nreplace %s => ../checker\n", generatedModule, goLine, b.ModulePath, placeholderVersion(b.ModulePath), b.ModulePath))}})
 	for sub, fs := range map[string][]genFile{"checker": checker, "gen": gen} {
 		for _, f := range fs {
 			p := filepath.Join(dir, sub, filepath.FromSlash(f.path))

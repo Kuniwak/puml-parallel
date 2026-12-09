@@ -5,11 +5,14 @@
 package composition
 
 import (
+	"bytes"
 	"fmt"
+	"io"
 
-	"github.com/Kuniwak/puml-parallel/v14/csdf"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/compexpr"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/cst"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/rendering"
 )
 
@@ -36,7 +39,7 @@ func Compose(c rendering.Composing, paths []string, sync []string, name string) 
 // ComposeTree is the text of the composition tree expr, its REFER paths
 // read relative to baseDir, titled name, its clauses read and written as c
 // says: what csdfcompplantuml prints.
-func ComposeTree(c rendering.Composing, expr csdf.Expr, baseDir, name string) (string, error) {
+func ComposeTree(c rendering.Composing, expr compexpr.Expr, baseDir, name string) (string, error) {
 	var operands []*core.Diagram
 	load := coreio.FileLoader(baseDir, c.Lift)
 	composite, err := coreio.ComposeTree(expr, func(path string) (*core.Diagram, error) {
@@ -57,11 +60,15 @@ func ComposeTree(c rendering.Composing, expr csdf.Expr, baseDir, name string) (s
 	return write(c, composite, language)
 }
 
-// Hide is the text of the diagram raw, a .puml text or a .png, with
-// channels hidden, its clauses read and written as c says: what csdfhide
+// Hide is the text of the diagram raw, a .puml text or a .png read from
+// file as given, "-" for standard input, with channels hidden, its clauses read and written as c says: what csdfhide
 // prints.
-func Hide(c rendering.Composing, raw []byte, channels []string) (string, error) {
-	diagram, err := coreio.ReadBytes(raw, c.Lift)
+func Hide(c rendering.Composing, file string, source io.Reader, channels []string) (string, error) {
+	raw, err := io.ReadAll(source)
+	if err != nil {
+		return "", fmt.Errorf("composition.Hide: %w", err)
+	}
+	diagram, err := coreio.ReadBytes(file, bytes.NewReader(raw), c.Lift)
 	if err != nil {
 		return "", fmt.Errorf("composition.Hide: %w", err)
 	}
@@ -95,10 +102,10 @@ type Expansion struct {
 	Warnings []core.Warning
 }
 
-// Expand is the expansion of tree, its
-// clauses read as c says: what csdfpromote expands.
-func Expand(c rendering.Composing, tree *csdf.SyntaxTree) (Expansion, error) {
-	d, warnings, err := coreio.ExpandTree(tree, c.Lift)
+// Expand is the expansion of tree, read from file as given, "-" for
+// standard input, its clauses read as c says: what csdfpromote expands.
+func Expand(c rendering.Composing, file string, tree *cst.SyntaxTree) (Expansion, error) {
+	d, warnings, err := coreio.ExpandTree(file, tree, c.Lift)
 	if err != nil {
 		return Expansion{}, fmt.Errorf("composition.Expand: %w", err)
 	}

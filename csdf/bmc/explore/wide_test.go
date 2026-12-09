@@ -1,10 +1,12 @@
 package explore_test
 
 import (
+	"bytes"
 	"fmt"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/report"
 	"strings"
 	"testing"
+
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/report"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/explore"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
@@ -39,7 +41,7 @@ func wideDiagram(t testing.TB, locals, dead int) []byte {
 		step := fmt.Sprintf("step%d", i)
 		channels[step] = []string{"K", "X"}
 		edges = append(edges, map[string]any{
-			"src": "running", "dst": "running", "channel": step, "fields": received("k", "x"), "label": step + "?k?x", "line": 0,
+			"src": "running", "dst": "running", "channel": step, "fields": received("k", "x"), "label": step + "?k?x", "drawn": []any{},
 			"guard": []any{at(free("cs"), local(i)), inputs("Next")},
 			"post":  []any{framed, at(primed("cs"), local((i+1)%locals)), atom("$_0 == $_1", []int{0, 1}, []bool{true, false}, []string{"", " == ", ""}, count(primed("cs")), free("x"))},
 		})
@@ -59,7 +61,7 @@ func wideDiagram(t testing.TB, locals, dead int) []byte {
 				guard = []any{at(free("cs"), local(i)), atom("$_0 > $_1 + 9", []int{0, 1}, []bool{false, false}, []string{"", " > ", " + 9"}, free("x"), count(free("cs")))}
 			}
 			edges = append(edges, map[string]any{
-				"src": "running", "dst": "running", "channel": name, "fields": received("k", "x", "y"), "label": name + "?k?x?y", "line": 0, "guard": guard,
+				"src": "running", "dst": "running", "channel": name, "fields": received("k", "x", "y"), "label": name + "?k?x?y", "drawn": []any{}, "guard": guard,
 				"post": []any{framed, at(primed("cs"), local(i)), atom("$_0 == $_1", []int{0, 1}, []bool{true, false}, []string{"", " == ", ""}, count(primed("cs")), count(free("cs")))},
 			})
 		}
@@ -139,7 +141,7 @@ func TestRunAsksNoInputFunctionOfADeadEdge(t *testing.T) {
 	// Setup: at the start state no instance is at s0, so every edge from
 	// s0 is dead.
 	python(t)
-	m, err := explore.Load(wideDiagram(t, 1, 2))
+	m, err := explore.Load(bytes.NewReader(wideDiagram(t, 1, 2)))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -168,7 +170,7 @@ func TestRunAsksNoInputFunctionOfADeadEdge(t *testing.T) {
 	pruned := map[string]int{}
 	for edge := range want {
 		for _, s := range got.Stats {
-			if strings.Contains(s.Edge, " : "+edge+" ") {
+			if strings.HasSuffix(s.Edge, " : "+edge) {
 				pruned[edge] = s.PrunedBy[report.PrunedEdge]
 			}
 		}
@@ -183,7 +185,7 @@ func TestRunAsksNoInputFunctionOfADeadEdge(t *testing.T) {
 // what is measured is the walk: building, pruning and dropping the values
 // of the fields.
 func BenchmarkRunWide(b *testing.B) {
-	m, err := explore.Load(wideDiagram(b, 9, 110))
+	m, err := explore.Load(bytes.NewReader(wideDiagram(b, 9, 110)))
 	if err != nil {
 		b.Fatal(err)
 	}

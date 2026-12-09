@@ -7,7 +7,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/bmc"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/gluelaunch"
-	"github.com/Kuniwak/puml-parallel/v14/tools"
+	"github.com/Kuniwak/puml-parallel/v14/tools/pageopts"
 	"github.com/google/go-cmp/cmp"
 )
 
@@ -16,18 +16,18 @@ func TestNewParseOptionsFunc(t *testing.T) {
 	tests := map[string]struct {
 		args       []string
 		wantFile   string
-		wantRender tools.RenderOptions
+		wantRender pageopts.RenderOptions
 		wantErr    bool
 	}{
 		"a file": {
 			args:       []string{"d.puml"},
 			wantFile:   "d.puml",
-			wantRender: tools.RenderOptions{PumlExec: plantuml, TscCmd: []string{"tsc"}},
+			wantRender: pageopts.RenderOptions{PumlExec: plantuml, TscCmd: []string{"tsc"}},
 		},
 		"a PlantUML command, a tsc and an engine": {
 			args:       []string{"-puml-exec", `java -jar "a b.jar" -pipe -tsvg`, "-tsc-cmd", "npx tsc", "-engine", "e.wasm.gz", "d.puml"},
 			wantFile:   "d.puml",
-			wantRender: tools.RenderOptions{PumlExec: []string{"java", "-jar", "a b.jar", "-pipe", "-tsvg"}, TscCmd: []string{"npx", "tsc"}, Engine: "e.wasm.gz"},
+			wantRender: pageopts.RenderOptions{PumlExec: []string{"java", "-jar", "a b.jar", "-pipe", "-tsvg"}, TscCmd: []string{"npx", "tsc"}, Engine: "e.wasm.gz"},
 		},
 		"no file":   {args: []string{}, wantErr: true},
 		"two files": {args: []string{"a", "b"}, wantErr: true},
@@ -35,7 +35,7 @@ func TestNewParseOptionsFunc(t *testing.T) {
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			opts, err := NewParseOptionsFunc()(tt.args, cli.SpyProcInout().New())
+			opts, err := NewParseOptionsFunc()(tt.args, cli.SpyProcInout().New(t.Context()))
 
 			// Assert
 			if tt.wantErr {
@@ -67,7 +67,7 @@ func TestNewParseOptionsFuncRefusesTheRendererAndTheJSRuntime(t *testing.T) {
 	for name, args := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			_, err := NewParseOptionsFunc()(args, cli.SpyProcInout().New())
+			_, err := NewParseOptionsFunc()(args, cli.SpyProcInout().New(t.Context()))
 
 			// Assert
 			if err == nil {
@@ -82,7 +82,7 @@ func TestNewParseOptionsFuncTakesHelp(t *testing.T) {
 	spy := cli.SpyProcInout()
 
 	// Execute
-	opts, err := NewParseOptionsFunc()([]string{"-h"}, spy.New())
+	opts, err := NewParseOptionsFunc()([]string{"-h"}, spy.New(t.Context()))
 
 	// Assert
 	if err != nil {
@@ -125,7 +125,7 @@ func TestNewParseOptionsFuncTakesTheChecker(t *testing.T) {
 			spy := cli.SpyProcInout()
 
 			// Execute
-			opts, err := NewParseOptionsFunc()(tt.args, spy.New())
+			opts, err := NewParseOptionsFunc()(tt.args, spy.New(t.Context()))
 
 			// Assert
 			if tt.wantErr {
@@ -152,7 +152,7 @@ func TestNewParseOptionsFuncTakesTheShapes(t *testing.T) {
 	spy := cli.SpyProcInout()
 
 	// Execute
-	opts, err := NewParseOptionsFunc()([]string{"-shapes", "s.json", "d.puml"}, spy.New())
+	opts, err := NewParseOptionsFunc()([]string{"-shapes", "s.json", "d.puml"}, spy.New(t.Context()))
 
 	// Assert
 	if err != nil {
@@ -168,7 +168,7 @@ func TestNewParseOptionsFuncTakesTheProse(t *testing.T) {
 	spy := cli.SpyProcInout()
 
 	// Execute
-	opts, err := NewParseOptionsFunc()([]string{"-prose", "en=p.puml", "-prose", "ja=p_en.puml", "d.puml"}, spy.New())
+	opts, err := NewParseOptionsFunc()([]string{"-prose", "en=p.puml", "-prose", "ja=p_en.puml", "d.puml"}, spy.New(t.Context()))
 
 	// Assert
 	if err != nil {
@@ -192,7 +192,7 @@ func TestNewParseOptionsFuncRefusesAProseOfNoKnownLanguage(t *testing.T) {
 			spy := cli.SpyProcInout()
 
 			// Execute
-			_, err := NewParseOptionsFunc()(args, spy.New())
+			_, err := NewParseOptionsFunc()(args, spy.New(t.Context()))
 
 			// Assert
 			if err == nil {
@@ -215,7 +215,7 @@ func TestNewParseOptionsFuncTakesTheLanguageOfThePage(t *testing.T) {
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			opts, err := NewParseOptionsFunc()(tc.args, cli.SpyProcInout().New())
+			opts, err := NewParseOptionsFunc()(tc.args, cli.SpyProcInout().New(t.Context()))
 
 			// Assert
 			if tc.wantErr {
@@ -271,7 +271,7 @@ func TestNewParseOptionsFuncTakesTheGoGlue(t *testing.T) {
 			spy := cli.SpyProcInout()
 
 			// Execute
-			opts, err := NewParseOptionsFunc()(tt.args, spy.New())
+			opts, err := NewParseOptionsFunc()(tt.args, spy.New(t.Context()))
 
 			// Assert
 			if tt.wantErr {

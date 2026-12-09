@@ -1,6 +1,7 @@
 package refusals_test
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/refusals"
@@ -10,7 +11,7 @@ import (
 
 // choice goes from A by tau to B or to C, B goes on by a and C by b: an
 // internal choice between a and b.
-const choice = "@startuml\nstate \"A\" as A\nstate \"B\" as B\nstate \"C\" as C\nstate \"D\" as D\nstate \"E\" as E\n[*] --> A\nA --> B : tau\nA --> C : tau\nB --> D : a\nC --> E : b\n@enduml\n"
+const choice = "@startuml\nstate \"A\" as A\nstate \"B\" as B\nstate \"C\" as C\nstate \"D\" as D\nstate \"E\" as E\n[*] --> A\nA --> B : tau\nA --> C : tau\nB --> D : a\nC --> E : b\n' CSDF-POST-MODE predicate\n@enduml\n"
 
 func TestStableStatesAreTheStatesWithNoTauEdgeAfterTheTrace(t *testing.T) {
 	testCases := map[string]struct {
@@ -23,7 +24,7 @@ func TestStableStatesAreTheStatesWithNoTauEdgeAfterTheTrace(t *testing.T) {
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			d := step2test.MustRead(t, choice)
+			d := step2test.MustRead(t, "test.puml", strings.NewReader(choice))
 
 			// Execute
 			got, err := refusals.StableStates(d, tc.Trace)
@@ -41,7 +42,7 @@ func TestStableStatesAreTheStatesWithNoTauEdgeAfterTheTrace(t *testing.T) {
 
 func TestStableStatesRefusesANonTraceNamingTheEventNoStateCanPerform(t *testing.T) {
 	// Setup
-	d := step2test.MustRead(t, choice)
+	d := step2test.MustRead(t, "test.puml", strings.NewReader(choice))
 
 	// Execute
 	_, err := refusals.StableStates(d, []string{"a", "b"})
@@ -57,7 +58,7 @@ func TestStableStatesRefusesANonTraceNamingTheEventNoStateCanPerform(t *testing.
 
 // shapes goes from I by c?x to A or by c?y to B, then from A by d or from B
 // by d and e: a refusal of A is one of B too.
-const shapes = "@startuml\nstate \"I\" as I\nstate \"A\" as A\nstate \"B\" as B\nstate \"C\" as C\n[*] --> I\nI --> A : c?x\nI --> B : c?y\nA --> C : d\nB --> C : d\nB --> C : e\nnote as channels\n  channel c : T\nend note\n@enduml\n"
+const shapes = "@startuml\nstate \"I\" as I\nstate \"A\" as A\nstate \"B\" as B\nstate \"C\" as C\n[*] --> I\nI --> A : c?x\nI --> B : c?y\nA --> C : d\nB --> C : d\nB --> C : e\nnote as channels\n  channel c : T\nend note\n' CSDF-POST-MODE predicate\n@enduml\n"
 
 func TestMaximalRefusalsAreTheSubsetMaximalRefusalsOfTheStates(t *testing.T) {
 	testCases := map[string]struct {
@@ -100,7 +101,7 @@ func TestMaximalRefusalsAreTheSubsetMaximalRefusalsOfTheStates(t *testing.T) {
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			d := step2test.MustRead(t, tc.Diagram)
+			d := step2test.MustRead(t, "test.puml", strings.NewReader(tc.Diagram))
 
 			// Execute
 			got := refusals.MaximalRefusals(d, tc.States, tc.Alphabet)
@@ -115,7 +116,7 @@ func TestMaximalRefusalsAreTheSubsetMaximalRefusalsOfTheStates(t *testing.T) {
 
 // fork goes from A by tau to B, C or D: B accepts a or b, C accepts b or c,
 // and D accepts a or c.
-const fork = "@startuml\nstate \"A\" as A\nstate \"B\" as B\nstate \"C\" as C\nstate \"D\" as D\nstate \"E\" as E\n[*] --> A\nA --> B : tau\nA --> C : tau\nA --> D : tau\nB --> E : a\nB --> E : b\nC --> E : b\nC --> E : c\nD --> E : a\nD --> E : c\n@enduml\n"
+const fork = "@startuml\nstate \"A\" as A\nstate \"B\" as B\nstate \"C\" as C\nstate \"D\" as D\nstate \"E\" as E\n[*] --> A\nA --> B : tau\nA --> C : tau\nA --> D : tau\nB --> E : a\nB --> E : b\nC --> E : b\nC --> E : c\nD --> E : a\nD --> E : c\n' CSDF-POST-MODE predicate\n@enduml\n"
 
 func TestMinimalNonRefusalsAreTheMinimalSetsMeetingWhatEveryStateAccepts(t *testing.T) {
 	testCases := map[string]struct {
@@ -158,7 +159,7 @@ func TestMinimalNonRefusalsAreTheMinimalSetsMeetingWhatEveryStateAccepts(t *test
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			d := step2test.MustRead(t, tc.Diagram)
+			d := step2test.MustRead(t, "test.puml", strings.NewReader(tc.Diagram))
 
 			// Execute
 			got := refusals.MinimalNonRefusals(d, tc.States, tc.Alphabet)

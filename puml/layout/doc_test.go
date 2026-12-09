@@ -1,13 +1,17 @@
 package layout
 
-import "testing"
+import (
+	"bytes"
+	"strings"
+	"testing"
+)
 
 func TestReadDocReadsADocOfThisKindAndVersion(t *testing.T) {
 	// Setup
 	raw := []byte(`{"kind": "puml-layout", "version": 2, "width": 10, "groups": []}`)
 
 	// Execute
-	doc, err := ReadDoc(raw)
+	doc, err := ReadDoc(bytes.NewReader(raw))
 
 	// Assert
 	if err != nil || doc.Kind != DocKind || doc.Version != DocVersion || doc.Width != 10 {
@@ -27,7 +31,7 @@ func TestReadDocRefuses(t *testing.T) {
 		raw  string
 		want string
 	}{
-		"no JSON":            {raw: "@startuml\n@enduml\n", want: "the input is no JSON pumllayout writes: invalid character '@' looking for beginning of value"},
+		"no JSON":            {raw: "@startuml\n' CSDF-POST-MODE predicate\n@enduml\n", want: "the input is no JSON pumllayout writes: invalid character '@' looking for beginning of value"},
 		"another kind":       {raw: `{"kind": "csdf-syntax-tree", "version": 1}`, want: `the input is of the kind "csdf-syntax-tree", not "puml-layout"`},
 		"a version to come":  {raw: `{"kind": "puml-layout", "version": 3}`, want: "the input is of version 3, and this package reads version 2"},
 		"the version before": {raw: `{"kind": "puml-layout", "version": 1}`, want: "the input is of version 1, and this package reads version 2"},
@@ -39,7 +43,7 @@ func TestReadDocRefuses(t *testing.T) {
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			_, err := ReadDoc([]byte(tt.raw))
+			_, err := ReadDoc(strings.NewReader(tt.raw))
 
 			// Assert
 			if err == nil || err.Error() != tt.want {

@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/Kuniwak/puml-parallel/v14/csdf/forms"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/internal/difflib"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/internal/pyvalue"
 )
@@ -143,7 +144,7 @@ func (p *parser) at(i int, w []rune) bool {
 func (p *parser) top() iter.Seq2[any, int] {
 	return func(yield func(any, int) bool) {
 		for items, j := range p.items(0) {
-			var f any = pyvalue.Obj("and", pyvalue.List(items))
+			var f any = pyvalue.Obj(string(forms.And), pyvalue.List(items))
 			if len(items) == 1 {
 				f = items[0]
 			}
@@ -187,12 +188,12 @@ func (p *parser) item(i int, conjunct bool) iter.Seq2[any, int] {
 			}
 			if ok {
 				t, h := split(string(text))
-				yield(pyvalue.Obj("atom", pyvalue.Obj("text", t, "holes", h, "primed", slices.Clone(p.primed))), end)
+				yield(pyvalue.Obj(string(forms.Atom), pyvalue.Obj("text", t, "holes", h, "primed", slices.Clone(p.primed))), end)
 			}
 		case p.at(i, p.p.group[0]) && !conjunct:
 			for items, j := range p.items(i + len(p.p.group[0])) {
 				if len(items) > 1 && p.at(j, p.p.group[1]) {
-					if !yield(pyvalue.Obj("and", pyvalue.List(items)), j+len(p.p.group[1])) {
+					if !yield(pyvalue.Obj(string(forms.And), pyvalue.List(items)), j+len(p.p.group[1])) {
 						return
 					}
 				}
@@ -313,11 +314,11 @@ func (p *parser) term(i int) iter.Seq2[any, int] {
 func (p *parser) primary(i int) iter.Seq2[any, int] {
 	return func(yield func(any, int) bool) {
 		if h, j, ok := p.hole(i); ok {
-			yield(pyvalue.Obj("arg", h), j)
+			yield(pyvalue.Obj(string(forms.Arg), h), j)
 			return
 		}
 		if v, j, ok := pyvalue.Scan(p.s, i); ok && scalar(v) {
-			if !yield(pyvalue.Obj("value", v), j) {
+			if !yield(pyvalue.Obj(string(forms.Value), v), j) {
 				return
 			}
 		}
@@ -610,10 +611,10 @@ func bindsAHoleTwice(form any) bool {
 }
 
 func holdsMarker(form any) bool {
-	name, _ := onlyKey(form)
-	if name == "and" {
-		fs, _ := pyvalue.Item(form, "and")
+	name, _, _ := pyvalue.OnlyKey(form)
+	if name == forms.And {
+		fs, _ := pyvalue.Item(form, string(forms.And))
 		return slices.ContainsFunc(fs.(pyvalue.List), holdsMarker)
 	}
-	return name != "atom"
+	return name != forms.Atom
 }

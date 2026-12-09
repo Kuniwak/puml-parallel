@@ -5,6 +5,7 @@ package toolsdoc
 
 import (
 	"bytes"
+	"context"
 	"fmt"
 	"io"
 	"strings"
@@ -86,15 +87,15 @@ func WriteSummaries(w io.Writer, entries []Entry) error {
 // WriteMarkdown writes every entry as a Markdown section: its usage under a
 // level-1 heading, then one level-2 heading per subcommand of a command group.
 // env is handed to each tool so it sees the same environment as the caller, and
-// must not be nil.
-func WriteMarkdown(w io.Writer, env cli.EnvFunc, entries []Entry) error {
+// must not be nil; ctx is the context of each tool's run.
+func WriteMarkdown(ctx context.Context, w io.Writer, env cli.EnvFunc, entries []Entry) error {
 	for _, entry := range entries {
-		if err := writeHelp(w, env, "# "+entry.Name, entry.Name, entry.Run); err != nil {
+		if err := writeHelp(ctx, w, env, "# "+entry.Name, entry.Name, entry.Run); err != nil {
 			return err
 		}
 		for _, sub := range entry.Subs {
 			name := entry.Name + " " + sub.Name
-			if err := writeHelp(w, env, "## "+name, name, sub.CommandFunc); err != nil {
+			if err := writeHelp(ctx, w, env, "## "+name, name, sub.CommandFunc); err != nil {
 				return err
 			}
 		}
@@ -104,18 +105,13 @@ func WriteMarkdown(w io.Writer, env cli.EnvFunc, entries []Entry) error {
 
 // writeHelp renders one heading and the fenced output of cmdFunc's -h. The help
 // is collected first so a failing tool leaves no half-written fence behind.
-func writeHelp(w io.Writer, env cli.EnvFunc, heading, name string, cmdFunc cli.CommandFunc) error {
+func writeHelp(ctx context.Context, w io.Writer, env cli.EnvFunc, heading, name string, cmdFunc cli.CommandFunc) error {
 	var help bytes.Buffer
 	// A tool writes its usage to stderr and a command group to stdout, so both
 	// streams are collected into the same buffer.
-	inout := &cli.ProcInout{
-		Stdin:    cli.StubStdin(strings.NewReader("")),
-		Stdout:   cli.StubStdout(&help),
-		Stderr:   cli.StubStderr(&help),
-		Env:      env,
-		Environ:  cli.NewEnvironFunc(nil),
-		Warnings: cli.NewWarner(&help),
-	}
+	inout := cli.StubProcInout(ctx, strings.NewReader(""), nil)
+	inout.Stdout, inout.Stderr = cli.StubStdout(&help), cli.StubStderr(&help)
+	inout.Env, inout.Warnings = env, cli.NewWarner(&help)
 	if exitStatus := cmdFunc([]string{"-h"}, inout); exitStatus != 0 {
 		return fmt.Errorf("toolsdoc.writeHelp: %s: help exited with %d", name, exitStatus)
 	}

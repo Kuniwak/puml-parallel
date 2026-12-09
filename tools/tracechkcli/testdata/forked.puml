@@ -7,4 +7,5 @@ state "D" as D
 A --> B : p
 A --> C : p
 C --> D : q
+' CSDF-POST-MODE predicate
 @enduml

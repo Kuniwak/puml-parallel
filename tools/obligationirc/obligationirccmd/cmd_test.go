@@ -22,13 +22,6 @@ func formula(file string) string {
 	return filepath.Join("..", "..", "..", "csdf", "obligationir", "testdata", "formula", file)
 }
 
-func run(stdin string, args []string) (int, *cli.ProcInoutSpy) {
-	spy := cli.SpyProcInout()
-	spy.Stdin = cli.StubStdin(strings.NewReader(stdin))
-	exitStatus := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())(args, spy.New())
-	return exitStatus, spy
-}
-
 // runOut runs the command as obligationtest.Run does, its obligation
 // isabelle.LivelockTheory.
 func runOut(t *testing.T, stdin string, tg target.Name, args []string) (int, *cli.ProcInoutSpy, string) {
@@ -73,7 +66,7 @@ func TestNewMainFuncRefusesAnIRItDoesNotRead(t *testing.T) {
 	for name, input := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			exitStatus, spy := run(input, []string{"-target", "ir-json"})
+			exitStatus, spy := cli.RunSpied(t.Context(), command(), nil, input, []string{"-target", "ir-json"}...)
 
 			// Assert
 			if exitStatus == 0 {
@@ -85,7 +78,7 @@ func TestNewMainFuncRefusesAnIRItDoesNotRead(t *testing.T) {
 
 func TestNewMainFuncInvalidJSONFails(t *testing.T) {
 	// Non-JSON input is a hard error (exit 1), unlike opaque-predicate verdicts.
-	exitStatus, spy := run("not json\n", []string{"-target", "lean", "-o", t.TempDir()})
+	exitStatus, spy := cli.RunSpied(t.Context(), command(), nil, "not json\n", []string{"-target", "lean", "-o", t.TempDir()}...)
 	if exitStatus == 0 {
 		t.Errorf("want non-zero exit for invalid IR JSON, got 0\nstdout: %s", spy.Stdout.String())
 	}
@@ -109,7 +102,7 @@ func TestNewMainFuncDefinesWhatTheProofGlueDefines(t *testing.T) {
 
 func TestNewMainFuncVersion(t *testing.T) {
 	// Arrange / Act
-	exitStatus, spy := run("", []string{"-v"})
+	exitStatus, spy := cli.RunSpied(t.Context(), command(), nil, "", []string{"-v"}...)
 
 	// Assert
 	if exitStatus != 0 {
@@ -121,3 +114,6 @@ func TestNewMainFuncVersion(t *testing.T) {
 		t.Error(diff)
 	}
 }
+
+// command is the command under test.
+func command() cli.CommandFunc { return tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc()) }

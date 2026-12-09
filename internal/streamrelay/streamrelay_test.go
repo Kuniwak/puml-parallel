@@ -71,3 +71,47 @@ func TestExitStatusIsTheCodeOfAnExitErrorAndAnyOtherErrorItself(t *testing.T) {
 		})
 	}
 }
+
+func TestAKnockIsAcceptedAfterAConnectionThatCameBeforeIt(t *testing.T) {
+	// Setup
+	cases := map[string]struct {
+		connectFirst bool
+		wantKnock    bool
+	}{
+		"a connection came first": {true, false},
+		"none came":               {false, true},
+	}
+	for name, c := range cases {
+		t.Run(name, func(t *testing.T) {
+			listener, err := net.Listen("tcp", "127.0.0.1:0")
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer listener.Close()
+			if c.connectFirst {
+				first, err := net.Dial("tcp", listener.Addr().String())
+				if err != nil {
+					t.Fatal(err)
+				}
+				_ = first.Close()
+			}
+
+			// Execute
+			knock, err := streamrelay.Knock(listener)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer knock.Close()
+			conn, err := listener.Accept()
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer conn.Close()
+
+			// Assert
+			if got := streamrelay.Knocked(conn, knock); got != c.wantKnock {
+				t.Errorf("Knocked = %v; want %v", got, c.wantKnock)
+			}
+		})
+	}
+}

@@ -8,6 +8,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/logic"
 )
 
@@ -29,7 +30,7 @@ func WriteTSV(w io.Writer, t *Table, f Format) error {
 	}
 
 	header := slices.Clone(fixedColumns)
-	reserved := append(slices.Clone(fixedColumns), TerminationColumn{}.Header())
+	reserved := append(slices.Clone(fixedColumns), TerminationColumn{}.Header(), core.Pseudo)
 	for _, c := range t.Columns {
 		if ec, ok := c.(EventColumn); ok && slices.Contains(reserved, ec.Header()) {
 			return fmt.Errorf("transtable.WriteTSV: %w", fmt.Errorf("the event %q is spelled like a column of the table, so its column could not be told apart", ec.Header()))

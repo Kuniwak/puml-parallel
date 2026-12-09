@@ -30,4 +30,5 @@ note as channels
   channel s3 : Nat
   channel out : Nat
 end note
+' CSDF-POST-MODE predicate
 @enduml

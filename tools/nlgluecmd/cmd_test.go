@@ -19,7 +19,7 @@ func TestTheGlueRendersAConstructInItsLanguage(t *testing.T) {
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			status, spy := cli.RunSpied(nlgluecmd.NewCommandFunc(tt.language), map[string]string{}, gluetest.Hello+render)
+			status, spy := cli.RunSpied(t.Context(), nlgluecmd.NewCommandFunc(tt.language), map[string]string{}, gluetest.Hello+render)
 
 			// Assert
 			lines := strings.Split(strings.TrimSuffix(spy.Stdout.String(), "\n"), "\n")
@@ -50,7 +50,7 @@ func TestTheGlueSaysBeforeHello(t *testing.T) {
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			status, spy := cli.RunSpied(nlgluecmd.NewCommandFunc(tt.language), map[string]string{}, tt.stdin, tt.args...)
+			status, spy := cli.RunSpied(t.Context(), nlgluecmd.NewCommandFunc(tt.language), map[string]string{}, tt.stdin, tt.args...)
 
 			// Assert
 			if status != tt.wantStatus || spy.Stdout.String() != "" {
@@ -85,7 +85,7 @@ func TestEveryLanguageOfAGlueHasASummary(t *testing.T) {
 
 func TestTheGlueNamesNoConvention(t *testing.T) {
 	// Execute
-	status, spy := cli.RunSpied(nlgluecmd.NewCommandFunc("ja"), map[string]string{}, "", "--convention")
+	status, spy := cli.RunSpied(t.Context(), nlgluecmd.NewCommandFunc("ja"), map[string]string{}, "", "--convention")
 
 	// Assert
 	if status != 0 || spy.Stdout.String() != "" {

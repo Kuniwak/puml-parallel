@@ -53,11 +53,13 @@ name of the skeleton begins csdf_, and val, Val and the other names of the
 value type and the builtins are reserved: DEFS defines none of them.
 define answers an atom by its text and a function by its call, the
 function of DEFS of that name applied to the parameters; a type stays
-declared. lint parses an atom as a term of Lean under the notation the
-commands of DEFS after its header declare, not reading the modules it
-imports, without elaborating it. DEFS whose base name is not the name of a
-module, or is the base module's, or that cannot be read, is refused with
-exit 2 before hello is answered.
+declared. lint parses an atom as a term of Lean under the syntax DEFS
+declares, not reading the modules it imports, without elaborating it; it
+runs none of the code of DEFS, elaborating only its commands declaring
+syntax (docs/GLUE_CAPABILITIES.md), so an atom using syntax built from
+another command, such as a parser defined by def, does not parse. DEFS
+whose base name is not the name of a module, or is the base module's, or
+that cannot be read, is refused with exit 2 before hello is answered.
 
 The glue is a program of Lean 4, not of this binary: build it with
 `+"`lake build`"+` in csdf/bmc/leanglue of a checkout of this repository, which

@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v14/csdf"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/cst"
 )
 
 func TestReadDiagramResolvesIncludesAgainstTheBaseItIsGiven(t *testing.T) {
@@ -22,12 +22,12 @@ func TestReadDiagramResolvesIncludesAgainstTheBaseItIsGiven(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			// Setup
 			dir := t.TempDir()
-			if err := os.WriteFile(filepath.Join(dir, "S.puml"), []byte("@startuml\nstate \"S\" as s0\n[*] --> s0\n@enduml\n"), 0o644); err != nil {
+			if err := os.WriteFile(filepath.Join(dir, "S.puml"), []byte("@startuml\nstate \"S\" as s0\n[*] --> s0\n' CSDF-POST-MODE predicate\n@enduml\n"), 0o644); err != nil {
 				t.Fatal(err)
 			}
 
 			// Execute
-			_, err := coreio.ReadDiagram("", []byte("@startuml\n!include S.puml\n@enduml\n"), c.base(t, dir))
+			_, err := coreio.ReadDiagram("", strings.NewReader("@startuml\n!include S.puml\n@enduml\n"), c.base(t, dir))
 
 			// Assert
 			if (err != nil) != c.wantErr {
@@ -39,7 +39,7 @@ func TestReadDiagramResolvesIncludesAgainstTheBaseItIsGiven(t *testing.T) {
 
 func TestReadDiagramRefusesJSON(t *testing.T) {
 	// Execute
-	_, err := coreio.ReadDiagram("", []byte(`{"kind":"csdf-syntax-tree","version":3,"body":[]}`), coreio.BaseDir("."))
+	_, err := coreio.ReadDiagram("", strings.NewReader(`{"kind":"csdf-syntax-tree","version":3,"body":[]}`), coreio.BaseDir("."))
 
 	// Assert
 	if err == nil || !strings.Contains(err.Error(), "want the diagram (PlantUML or PNG), not JSON") {
@@ -49,7 +49,7 @@ func TestReadDiagramRefusesJSON(t *testing.T) {
 
 func TestBaseOf(t *testing.T) {
 	// Setup
-	tree := &csdf.SyntaxTree{Path: "dir/G.puml"}
+	tree := &cst.SyntaxTree{Path: "dir/G.puml"}
 	cases := map[string]struct {
 		base coreio.Base
 		want string

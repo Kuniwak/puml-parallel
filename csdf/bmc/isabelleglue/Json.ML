@@ -1,6 +1,6 @@
 (* JSON as Python's json module reads and writes it (json.loads and
    json.dumps(..., ensure_ascii=False)), for the glue to answer byte for
-   byte as csdfbmc.prover_glue isabelle does. A string is its UTF-8 bytes. *)
+   byte as csdfglue-isabelle-noprover does (csdf/bmc/proverglue). A string is its UTF-8 bytes. *)
 
 signature CSDF_JSON =
 sig

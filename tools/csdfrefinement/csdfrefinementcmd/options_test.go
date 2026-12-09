@@ -11,6 +11,8 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir/isabelle"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir/target"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
+	"github.com/Kuniwak/puml-parallel/v14/tools/toolinput"
+	"github.com/Kuniwak/puml-parallel/v14/tools/toolprover"
 	"github.com/google/go-cmp/cmp"
 )
 
@@ -23,8 +25,8 @@ func TestNewParseOptionsFuncOK(t *testing.T) {
 
 	spec := filepath.Join("testdata", "spec.puml")
 	impl := filepath.Join("testdata", "impl.puml")
-	specBytes := []byte("@startuml\nstate \"s0\" as s0\n[*] --> s0\ns0 --> s0 : a\n@enduml\n")
-	implBytes := []byte("@startuml\nstate \"t0\" as t0\n[*] --> t0\nt0 --> t0 : a\n@enduml\n")
+	specBytes := toolinput.FileInput{Name: spec, Bytes: []byte("@startuml\nstate \"s0\" as s0\n[*] --> s0\ns0 --> s0 : a\n' CSDF-POST-MODE predicate\n@enduml\n")}
+	implBytes := toolinput.FileInput{Name: impl, Bytes: []byte("@startuml\nstate \"t0\" as t0\n[*] --> t0\nt0 --> t0 : a\n' CSDF-POST-MODE predicate\n@enduml\n")}
 
 	testCases := map[string]testCase{
 		"-h (representative value)": {
@@ -109,7 +111,7 @@ func TestNewParseOptionsFuncOK(t *testing.T) {
 				Common: tools.NewCommonOptionsDefault(),
 				Mode:   obligationir.IRRefinementModeTrace,
 				Target: target.NameIsabelle,
-				Prover: tools.ProverOptions{Out: "out"},
+				Prover: toolprover.ProverOptions{Out: "out"},
 				Spec:   specBytes,
 				Impl:   implBytes,
 			},
@@ -120,19 +122,19 @@ func TestNewParseOptionsFuncOK(t *testing.T) {
 				Common: tools.NewCommonOptionsDefault(),
 				Mode:   obligationir.IRRefinementModeTrace,
 				Target: target.NameLean,
-				Prover: tools.ProverOptions{Out: "out"},
+				Prover: toolprover.ProverOptions{Out: "out"},
 				Spec:   specBytes,
 				Impl:   implBytes,
 			},
 		},
 		"dash means stdin (representative value)": {
-			Stdin: "@startuml\n@enduml\n",
+			Stdin: "@startuml\n' CSDF-POST-MODE predicate\n@enduml\n",
 			Args:  []string{"-m", "t", "-", impl},
 			Expected: &Options{
 				Common: tools.NewCommonOptionsDefault(),
 				Mode:   obligationir.IRRefinementModeTrace,
 				Target: target.NameIRJSON,
-				Spec:   []byte("@startuml\n@enduml\n"),
+				Spec:   toolinput.FileInput{Name: "-", Bytes: []byte("@startuml\n' CSDF-POST-MODE predicate\n@enduml\n")},
 				Impl:   implBytes,
 			},
 		},
@@ -146,7 +148,7 @@ func TestNewParseOptionsFuncOK(t *testing.T) {
 			spy.Stdin = cli.StubStdin(strings.NewReader(testCase.Stdin))
 
 			// Act
-			opts, err := parseOptions(testCase.Args, spy.New())
+			opts, err := parseOptions(testCase.Args, spy.New(t.Context()))
 			if err != nil {
 				t.Log(spy.Stderr.String())
 				t.Errorf("want nil, got %#v", err)
@@ -182,7 +184,7 @@ func TestNewParseOptionsFuncNG(t *testing.T) {
 			spy := cli.SpyProcInout()
 
 			// Act
-			opts, err := parseOptions(args, spy.New())
+			opts, err := parseOptions(args, spy.New(t.Context()))
 
 			// Assert
 			if err == nil {
@@ -199,7 +201,7 @@ func TestUsageShouldShowTheIsabelleRoot(t *testing.T) {
 	spy := cli.SpyProcInout()
 
 	// Execute
-	if _, err := parseOptions([]string{"-h"}, spy.New()); err != nil {
+	if _, err := parseOptions([]string{"-h"}, spy.New(t.Context())); err != nil {
 		t.Fatalf("want nil, got %#v", err)
 	}
 
