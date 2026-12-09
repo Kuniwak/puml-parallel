@@ -86,6 +86,11 @@ func TestWriteTransitionsWritesEachEdgeAsAStep(t *testing.T) {
 				clause.Builtin{Op: clause.OpEq, Args: []clause.Term{nAfter, n}},
 				clause.Builtin{Op: clause.OpNe, Args: []clause.Term{nAfter, clause.Lit{Text: "0"}}})
 		}, usesDefs: true, want: []string{"if !(!value.Equal(after[0], value.Int(0))) {\n\t\t\tcontinue\n\t\t}"}},
+		"a post's atom joined on a value another gave": {diagram: "overlap", change: func(*core.Diagram) {}, usesDefs: true, want: []string{
+			"return nil, &emitted.ArityError{Function: \"In(Tup($_0, $_1), Pairs($_2))\", Tuple: tuple1, Want: 2}",
+			"if !value.Equal(tuple1[0], tuple0[0]) {",
+			"after := []*value.Value{tuple0[0], tuple1[1]}",
+		}},
 		"a function of the environment asked": {diagram: "environment", environment: []string{"Allowed($_0)"}, change: func(*core.Diagram) {}, want: []string{
 			`if ok, err := c.Decide("Allowed($_0)", fields[0]); err != nil {`,
 		}},

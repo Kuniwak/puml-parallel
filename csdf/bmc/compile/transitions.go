@@ -17,8 +17,8 @@ import (
 )
 
 // ShapeError is a part of a diagram of a shape the transitions written
-// as code do not take yet (docs/GLUE_COMMANDS.md, Implementation order,
-// step 6): emit refuses the diagram rather than interpret it. Where names
+// as code do not take yet (docs/COMPILED_MODEL.md, Implementation order,
+// step 1.5 of #515): emit refuses the diagram rather than interpret it. Where names
 // the part, "the start edge", "the edge N" or "the diagram", Line its
 // line, 0 when it has none, and Shape what of it is of no shape written
 // yet; Awaits is the pull request the shape is written after, "" when
@@ -205,15 +205,19 @@ func (w *transitionsWriter) typed(names []string) []model.Typed {
 }
 
 // assignment is what a conjunct of a post gives the variables after the
-// step: call, the Go expression of the tuples of their values, of an atom
-// of the definitions, and per variable, by its place in the target, its
-// place in a tuple; or, of an equality, value, the Go expression of the
-// one value of the one variable at its place, at.
+// step: call, the Go expression of the tuples of their values, of the
+// atom of the definitions fn, and per value of a tuple, in order, the
+// place in the target of its variable, targets; or, of an equality, value,
+// the Go expression of the one value of the one variable at its place,
+// at. A tuple's value of a variable given before, by another conjunct or
+// by the tuple itself, is joined on: the tuple is kept only when they
+// agree, as the walk joins its options (csdf/bmc/explore).
 type assignment struct {
-	call   string
-	places map[int]int
-	value  string
-	at     int
+	call    string
+	fn      string
+	targets []int
+	value   string
+	at      int
 }
 
 // lines is Go source written a line at a time, each at its depth.
@@ -272,6 +276,7 @@ func (w *transitionsWriter) step(b *strings.Builder, name string, at place, vars
 	}
 	given := map[int]string{}
 	var assignments []assignment
+	var joins []map[string]string
 	var filters []condition
 	for _, c := range clause.Flat(e.Post) {
 		a, ok, err := w.assignment(c, sc, dst, given, at)
@@ -282,10 +287,17 @@ func (w *transitionsWriter) step(b *strings.Builder, name string, at place, vars
 			if a.call == "" {
 				given[a.at] = a.value
 			}
-			for k, j := range a.places {
-				given[k] = fmt.Sprintf("tuple%d[%d]", len(assignments), j)
+			agree := map[string]string{}
+			for j, k := range a.targets {
+				v := fmt.Sprintf("tuple%d[%d]", len(assignments), j)
+				if g, done := given[k]; done {
+					agree[v] = g
+					continue
+				}
+				given[k] = v
 			}
 			assignments = append(assignments, a)
+			joins = append(joins, agree)
 			continue
 		}
 		cond, err := w.condition(c, sc, true, at)
@@ -329,6 +341,14 @@ func (w *transitionsWriter) step(b *strings.Builder, name string, at place, vars
 		l.line("for _, tuple%d := range tuples%d {", i, i)
 		l.depth++
 		loops++
+		l.line("if len(tuple%d) != %d {", i, len(a.targets))
+		l.line("\treturn nil, &emitted.ArityError{Function: %q, Tuple: tuple%d, Want: %d}", a.fn, i, len(a.targets))
+		l.line("}")
+		for _, v := range slices.Sorted(maps.Keys(joins[i])) {
+			l.line("if !value.Equal(%s, %s) {", v, joins[i][v])
+			l.line("\tcontinue")
+			l.line("}")
+		}
 	}
 	if len(chosen) > 0 {
 		l.line("for _, choice := range chosen {")
@@ -399,20 +419,7 @@ func (w *transitionsWriter) condition(c clause.Formula, sc stepScope, post bool,
 			}
 			return condition{expr: fmt.Sprintf("%s(%s)", guard, goValues(terms)), errs: true}, nil
 		}
-		before, primedArgs := splitPrimed(wire, args)
-		ins, err := w.terms(before, sc, at)
-		if err != nil {
-			return condition{}, err
-		}
-		outs, err := w.terms(primedArgs, sc, at)
-		if err != nil {
-			return condition{}, err
-		}
-		post, err := w.function(w.atoms.Posts, key)
-		if err != nil {
-			return condition{}, err
-		}
-		return condition{expr: fmt.Sprintf("emitted.Holds(%s, %s, %s)", post, goValues(ins), strings.Join(outs, ", ")), errs: true}, nil
+		return condition{}, fmt.Errorf("compile: internal error: %s: a post's atom of the definitions not written as an assignment", at.where)
 	case clause.Builtin:
 		switch c.Op {
 		case clause.OpEq, clause.OpNe:
@@ -439,20 +446,14 @@ func (w *transitionsWriter) condition(c clause.Formula, sc stepScope, post bool,
 // after the step it reads, or an @eq of a variable after the step and a
 // term of the values before it.
 func (w *transitionsWriter) assignment(c clause.Formula, sc stepScope, dst []string, given map[int]string, at place) (assignment, bool, error) {
-	free := func(primed []clause.Term) ([]int, bool) {
-		var targets []int
-		for _, t := range primed {
-			f, ok := t.(clause.Free)
-			k := slices.Index(dst, f.Name)
-			if !ok || !f.Primed || k < 0 || slices.Contains(targets, k) {
-				return nil, false
-			}
-			if _, done := given[k]; done {
-				return nil, false
-			}
-			targets = append(targets, k)
+	free := func(t clause.Term) (int, bool) {
+		f, ok := t.(clause.Free)
+		k := slices.Index(dst, f.Name)
+		if !ok || !f.Primed || k < 0 {
+			return 0, false
 		}
-		return targets, true
+		_, done := given[k]
+		return k, !done
 	}
 	switch c := c.(type) {
 	case clause.Atom:
@@ -468,9 +469,14 @@ func (w *transitionsWriter) assignment(c clause.Formula, sc stepScope, dst []str
 			return assignment{}, false, nil
 		}
 		before, primed := splitPrimed(wire, args)
-		targets, ok := free(primed)
-		if !ok {
-			return assignment{}, false, nil
+		var targets []int
+		for _, t := range primed {
+			f, ok := t.(clause.Free)
+			k := slices.Index(dst, f.Name)
+			if !ok || !f.Primed || k < 0 {
+				return assignment{}, false, at.refuse("a post's atom of a value after the step other than a variable of the target", "")
+			}
+			targets = append(targets, k)
 		}
 		ins, err := w.terms(before, sc, at)
 		if err != nil {
@@ -480,18 +486,14 @@ func (w *transitionsWriter) assignment(c clause.Formula, sc stepScope, dst []str
 		if err != nil {
 			return assignment{}, false, err
 		}
-		a := assignment{call: fmt.Sprintf("%s(%s)", post, goValues(ins)), places: map[int]int{}}
-		for j, k := range targets {
-			a.places[k] = j
-		}
-		return a, true, nil
+		return assignment{call: fmt.Sprintf("%s(%s)", post, goValues(ins)), fn: fn.Name, targets: targets}, true, nil
 	case clause.Builtin:
 		if c.Op != clause.OpEq || len(c.Args) != 2 {
 			return assignment{}, false, nil
 		}
 		for i, t := range c.Args {
 			other := c.Args[1-i]
-			targets, ok := free([]clause.Term{t})
+			k, ok := free(t)
 			if !ok || readsPrimed(other) {
 				continue
 			}
@@ -499,7 +501,7 @@ func (w *transitionsWriter) assignment(c clause.Formula, sc stepScope, dst []str
 			if err != nil {
 				return assignment{}, false, err
 			}
-			return assignment{value: v, at: targets[0]}, true, nil
+			return assignment{value: v, at: k}, true, nil
 		}
 	}
 	return assignment{}, false, nil

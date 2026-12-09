@@ -418,14 +418,14 @@ func distinct(afters [][]*value.Value) [][]*value.Value {
 	return out
 }
 
-// Holds says whether the values after the step, after, are among the
-// tuples a post's atom of the definitions, post, gives of the values
-// before it, before: the atom asked of values another conjunct of the
-// post gave.
-func Holds(post func(before []*value.Value) ([][]*value.Value, error), before []*value.Value, after ...*value.Value) (bool, error) {
-	tuples, err := post(before)
-	if err != nil {
-		return false, err
-	}
-	return slices.ContainsFunc(tuples, func(t []*value.Value) bool { return slices.EqualFunc(t, after, value.Equal) }), nil
+// ArityError is a tuple a post's atom of the definitions, Function, gave
+// of other than one value for each of its Want values after the step.
+type ArityError struct {
+	Function string
+	Tuple    []*value.Value
+	Want     int
+}
+
+func (e *ArityError) Error() string {
+	return fmt.Sprintf("the post atom %q gave %v, not one value for each of its %d values after the step", e.Function, e.Tuple, e.Want)
 }

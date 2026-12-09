@@ -1078,6 +1078,16 @@ Implementation order
    maps, records and functions of the environment; `@inputs` and
    `@apply` are written of the IR of #531, whose `post_mode` they
    read.
+   A post's atom gives the values after the step it names, joined on
+   those another conjunct gave before it, a tuple kept only where they
+   agree, as the walk joins its options; a tuple of other than one value
+   for each is an `emitted.ArityError`. Which conjuncts give values is
+   decided twice until step 1.6, by the writer of the transitions
+   (`compile.writeTransitions`) and by the walk (`explore.determines`), a
+   transitional duplicate the conformance case `overlap` pins. A received
+   field a guard fixes, as `@eq($v, 5)`, is drawn of the inputter over its
+   sample and the guard then filters it, where the walk's planner solved
+   it: the same transitions, at the cost of the sample's size.
 4. The dump in MessagePack, its size and time measured to confirm it, csdf/bmc/dump, the
    folder's `Save` and `Restore`, `Annex`, `--checkpoint`,
    `--checkpoint-every`, `--resume` and the stop on a signal, against the
