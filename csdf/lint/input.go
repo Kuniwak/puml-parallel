@@ -3,6 +3,7 @@ package lint
 import (
 	"errors"
 	"fmt"
+	"slices"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
@@ -89,6 +90,9 @@ func (e *InputError) Unwrap() error { return e.Err }
 type File struct {
 	Name   string
 	Inputs []*Input
+	// disables are the file's CSDF-LINT-DISABLE lines, those of each input
+	// that reads, one of each line: every representation keeps them.
+	disables []Disable
 }
 
 // ReadFiles are the files of sources, in order, each input read by
@@ -113,6 +117,7 @@ func ReadFiles(sources []Source, lift coreio.Lift) ([]File, error) {
 				return nil, &rendering.Error{Err: fmt.Errorf("%s: %w", r.File, in.ParseErr)}
 			}
 			file.Inputs = append(file.Inputs, in)
+			file.addDisables(in.disables)
 		}
 		files = append(files, file)
 	}
@@ -143,4 +148,14 @@ func representations(src Source) []representation {
 		out = append(out, representation{Source: Source{File: src.File + "#" + r.Name, Content: []byte(r.Source)}, err: r.Err})
 	}
 	return out
+}
+
+// addDisables adds to f's CSDF-LINT-DISABLE lines those of ds it does not
+// hold, by line.
+func (f *File) addDisables(ds []Disable) {
+	for _, d := range ds {
+		if !slices.ContainsFunc(f.disables, func(e Disable) bool { return e.Line == d.Line }) {
+			f.disables = append(f.disables, d)
+		}
+	}
 }
