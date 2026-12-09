@@ -126,7 +126,11 @@ with its `channel`, its `fields` (each a `dir`, `?` or `!`, and a `name`), its
 diagram was read from it (`-` for the standard input) or, for an edge of a
 global diagram made of local edges, as the `!include` of its family names
 it, and its `line` there, in the order of the local diagrams' moves (`[]`
-for an edge drawn nowhere); the end edges `ends`,
+for an edge drawn nowhere). An edge a composition, a hiding or the
+termination of an end edge beside others makes is drawn where the edges it
+is made of were, those of the left side before the right's, each position
+once; a composed or hidden diagram printed as PlantUML is drawn anew, and
+records none of them. The end edges `ends`,
 each with its `src` and its `drawn`, and no guard (docs/CLAUSE_DESIGN.md); the assume notes
 `assumes`; and `families`, the family of each map: the `map`, its `key` (the
 ID parameter of the promote directive) and `key_type` (the type of the IDs,
