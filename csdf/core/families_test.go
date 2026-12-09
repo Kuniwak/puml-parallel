@@ -1,6 +1,7 @@
 package core
 
 import (
+	"slices"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
@@ -140,4 +141,28 @@ func fitting(door *Diagram) Promotion {
 			{Event: "INSTALL", Targets: []Target{{Map: "doors", ID: "loc", Event: "NEW"}, {Map: "keys", ID: "s", Event: "CUT"}}},
 			{Event: "SCRAP", Targets: []Target{{Map: "doors", ID: "loc", Event: "GONE"}, {Map: "keys", ID: "s", Event: "LOST"}}},
 		}}
+}
+
+func TestFamilyStatesLocalsAreTheVariablesOfSourceThenOfTargetEachOnce(t *testing.T) {
+	tests := map[string]struct {
+		source, target string
+		want           []string
+	}{
+		"a self-loop":                        {source: "idle", target: "idle", want: []string{"n", "m"}},
+		"two states sharing a variable":      {source: "idle", target: "busy", want: []string{"n", "m", "job"}},
+		"a creation, from the state of none": {source: "none", target: "idle", want: []string{"n", "m"}},
+		"a deletion, into the state of none": {source: "busy", target: "none", want: []string{"n", "job"}},
+	}
+	f := FamilyStates{Map: "cs", Init: "none", States: []string{"none", "idle", "busy"}, Vars: map[string][]string{"idle": {"n", "m"}, "busy": {"n", "job"}}}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			got := f.Locals(tt.source, tt.target)
+
+			// Assert
+			if !slices.Equal(got, tt.want) {
+				t.Errorf("Locals(%s, %s) = %v, want %v", tt.source, tt.target, got, tt.want)
+			}
+		})
+	}
 }

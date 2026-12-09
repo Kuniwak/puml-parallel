@@ -448,6 +448,22 @@ type FamilyStates struct {
 	Observes *Observation
 }
 
+// Locals are the local names a next-state term of an instance moving from
+// source to target binds (docs/NEXT_STATE_FUNCTIONS.md, Promotion): the
+// variables of source, then those of target it does not hold, in the order
+// each declares them.
+func (f FamilyStates) Locals(source, target string) []string {
+	var locals []string
+	for _, s := range []string{source, target} {
+		for _, v := range f.Vars[s] {
+			if !slices.Contains(locals, v) {
+				locals = append(locals, v)
+			}
+		}
+	}
+	return locals
+}
+
 // clone is f sharing no slice or map with it.
 func (f FamilyStates) clone() FamilyStates {
 	vars := make(map[string][]string, len(f.Vars))
