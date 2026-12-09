@@ -236,17 +236,23 @@ func WithoutEnvironment(m Model, env map[string]bool) (Model, error) {
 	return nil, fmt.Errorf("the model has no function of the environment %s", quoted.List(slices.Sorted(maps.Keys(env))))
 }
 
-// Schema is the layout of a state of a model: the names of its ghosts,
-// in the order of the checks data, which a report prints; and Chosen, by
-// edge index, the names a step of the edge leaves to choice with their
-// types, in the order a Chooser gives their values (nil for an edge
-// choosing nothing).
+// Schema is the layout of a state of a model: its control states, in the
+// diagram's order; the variables of each control state, in declaration
+// order, with their types; the type of each field of each channel, in
+// order; the names of its ghosts, in the order of the checks data, which a
+// report prints; and Chosen, by edge index, the names a step of the edge
+// leaves to choice with their types, in the order a Chooser gives their
+// values (nil for an edge choosing nothing). A model of the walk
+// (explore.Adapted) gives the ghosts alone.
 type Schema struct {
-	Ghosts []string
-	Chosen [][]Typed
+	States   []string
+	Vars     map[string][]Typed
+	Channels map[string][]string
+	Ghosts   []string
+	Chosen   [][]Typed
 }
 
-// Typed is a name and the name of its type in TYPES.
+// Typed is a name and the name of its type in TYPES, "" when it has none.
 type Typed struct {
 	Name string
 	Type string

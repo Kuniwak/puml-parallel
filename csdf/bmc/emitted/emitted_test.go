@@ -1,0 +1,401 @@
+package emitted_test
+
+import (
+	"context"
+	"errors"
+	"testing"
+
+	"github.com/google/go-cmp/cmp"
+
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/checks"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/emitted"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/model"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/spec"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
+)
+
+// count is the type of the counter: 0 and 1, and 2 beyond the sample.
+var count = []model.Typed{{Name: "n", Type: "Count"}}
+
+// counter is a diagram written as code, as the generated package writes
+// it: a counter starting at 0, set?v to a value other than its own, stop
+// at 1 to any value (its post leaves n open), and from waiting jump?v to
+// done only at v = 2, beyond the sample; counted and done end.
+func counter() emitted.Diagram {
+	return emitted.Diagram{
+		States:   []string{"counting", "counted", "waiting", "done"},
+		Vars:     map[string][]model.Typed{"counting": count, "counted": count, "waiting": nil, "done": nil},
+		Channels: map[string][]string{"set": {"Count"}, "stop": nil, "jump": {"Count"}},
+		Init:     "counting",
+		Initial: func(emitted.Calls, []*value.Value, []*value.Value, [][]*value.Value) ([][]*value.Value, error) {
+			return [][]*value.Value{{value.Int(0)}}, nil
+		},
+		Edges: []emitted.Edge{
+			{Src: "counting", Dst: "counting", Channel: "set", Fields: []model.Field{{Name: "v"}}, Received: []model.Typed{{Name: "v", Type: "Count"}},
+				Step: func(_ emitted.Calls, vars, fields []*value.Value, chosen [][]*value.Value) ([][]*value.Value, error) {
+					if value.Equal(fields[0], vars[0]) {
+						return nil, nil
+					}
+					return [][]*value.Value{{fields[0]}}, nil
+				}, Label: model.Edge{Channel: "set", Fields: []model.Field{{Name: "v"}}, SelfLoop: true}},
+			{Src: "counting", Dst: "counted", Channel: "stop", Chosen: count,
+				Step: func(_ emitted.Calls, vars, _ []*value.Value, chosen [][]*value.Value) ([][]*value.Value, error) {
+					if !value.Equal(vars[0], value.Int(1)) {
+						return nil, nil
+					}
+					return chosen, nil
+				}, Label: model.Edge{Channel: "stop"}},
+			{Src: "waiting", Dst: "done", Channel: "jump", Fields: []model.Field{{Name: "v"}}, Received: []model.Typed{{Name: "v", Type: "Count"}},
+				Step: func(_ emitted.Calls, _, fields []*value.Value, _ [][]*value.Value) ([][]*value.Value, error) {
+					if !value.Equal(fields[0], value.Int(2)) {
+						return nil, nil
+					}
+					return [][]*value.Value{{}}, nil
+				}, Label: model.Edge{Channel: "jump", Fields: []model.Field{{Name: "v"}}}},
+		},
+		Ends:    []string{"counted", "done"},
+		Removed: map[string][]string{"cone": {"k"}},
+	}
+}
+
+// module is the checks module of the counter: Count a sample, the ghost
+// sets counting each set, and the invariant that n is below 1.
+func module() checks.Module {
+	return checks.Module{
+		Types: map[string]checks.Domain{"Count": checks.Sample(checks.Listed(value.Int(0), value.Int(1)), checks.Listed(value.Int(2)))},
+		Ghosts: []checks.Ghost{{Name: "sets", Initial: value.Int(0), Updates: map[string]checks.Update{
+			"set": {Reads: []string{"sets"}, Fn: func(b glue.Binding) *value.Value { return spec.Add(b["sets"], value.Int(1)) }},
+		}}},
+		Invariants: []checks.Invariant{{Name: "n < 1", Reads: []string{"n"}, Holds: func(b glue.Binding) bool { return spec.Lt(b["n"], value.Int(1)) }}},
+	}
+}
+
+func state(control string, n, sets int64) model.State {
+	return model.State{Control: control, Values: []*value.Value{value.Int(n)}, Ghosts: []*value.Value{value.Int(sets)}}
+}
+
+var eq = cmp.Comparer(value.Equal)
+
+func newCounter(t *testing.T) model.Model {
+	t.Helper()
+	return emitted.New(counter(), module(), "id")
+}
+
+func TestInitialAreTheStartsOfTheStartPostWithTheGhostsInitial(t *testing.T) {
+	// Setup
+	m := newCounter(t)
+
+	// Execute
+	got, err := m.Initial(t.Context())
+
+	// Verify
+	if err != nil {
+		t.Fatal(err)
+	}
+	if diff := cmp.Diff([]model.State{state("counting", 0, 0)}, got, eq); diff != "" {
+		t.Errorf("Initial (-want +got):\n%s", diff)
+	}
+}
+
+func TestLabelledTransitionsTakeEachEdgeOfTheValuesTheSourcesGive(t *testing.T) {
+	m := newCounter(t)
+	given := model.Sources{
+		Inputs: func(context.Context, model.State, string) ([][]*value.Value, error) {
+			return [][]*value.Value{{value.Int(2)}}, nil
+		},
+		Choose: func(context.Context, model.State, int) ([][]*value.Value, error) {
+			return [][]*value.Value{{value.Int(7)}}, nil
+		},
+	}
+	for name, c := range map[string]struct {
+		s    model.State
+		src  model.Sources
+		want []model.Labelled
+	}{
+		"the model's own sources, the guard dropping the value of n": {state("counting", 0, 0), model.Own(m), []model.Labelled{
+			{Transition: model.Transition{Event: "set(v=1)", Next: state("counting", 1, 1)}, Edge: 0, Values: []*value.Value{value.Int(1)}},
+		}},
+		"a post leaving n open, of the chooser": {state("counting", 1, 0), model.Own(m), []model.Labelled{
+			{Transition: model.Transition{Event: "set(v=0)", Next: state("counting", 0, 1)}, Edge: 0, Values: []*value.Value{value.Int(0)}},
+			{Transition: model.Transition{Event: "stop", Next: state("counted", 0, 0)}, Edge: 1, Values: []*value.Value{}},
+			{Transition: model.Transition{Event: "stop", Next: state("counted", 1, 0)}, Edge: 1, Values: []*value.Value{}},
+		}},
+		"sources given, beyond the sample": {state("counting", 1, 0), given, []model.Labelled{
+			{Transition: model.Transition{Event: "set(v=2)", Next: state("counting", 2, 1)}, Edge: 0, Values: []*value.Value{value.Int(2)}},
+			{Transition: model.Transition{Event: "stop", Next: state("counted", 7, 0)}, Edge: 1, Values: []*value.Value{}},
+		}},
+		"an end edge, as ✓": {state("counted", 1, 0), model.Own(m), []model.Labelled{
+			{Transition: model.Transition{Event: model.Tick, Next: model.Terminated}, Edge: -1},
+		}},
+		"after ✓, none": {model.Terminated, model.Own(m), nil},
+	} {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			got, err := m.LabelledTransitions(t.Context(), c.s, c.src)
+
+			// Verify
+			if err != nil {
+				t.Fatal(err)
+			}
+			if diff := cmp.Diff(c.want, got, eq); diff != "" {
+				t.Errorf("LabelledTransitions (-want +got):\n%s", diff)
+			}
+		})
+	}
+}
+
+func TestLabelledTransitionsRefuseATupleOfAnotherLengthThanTheFieldsReceived(t *testing.T) {
+	// Setup
+	m := newCounter(t)
+	src := model.Own(m)
+	src.Inputs = func(context.Context, model.State, string) ([][]*value.Value, error) { return [][]*value.Value{{}}, nil }
+
+	// Execute
+	_, err := m.LabelledTransitions(t.Context(), state("counting", 0, 0), src)
+
+	// Verify
+	if err == nil {
+		t.Error("LabelledTransitions error = nil, want the tuple refused")
+	}
+}
+
+func TestInputsAreTheProductOfTheSamplesOfTheFieldsAChannelReceives(t *testing.T) {
+	// Setup
+	m := newCounter(t)
+
+	// Execute
+	set, err1 := m.Inputs(t.Context(), state("counting", 0, 0), "set")
+	stop, err2 := m.Inputs(t.Context(), state("counting", 0, 0), "stop")
+
+	// Verify
+	if err1 != nil || err2 != nil {
+		t.Fatal(err1, err2)
+	}
+	if diff := cmp.Diff([][]*value.Value{{value.Int(0)}, {value.Int(1)}}, set, eq); diff != "" {
+		t.Errorf("Inputs(set) (-want +got):\n%s", diff)
+	}
+	if diff := cmp.Diff([][]*value.Value{{}}, stop, eq); diff != "" {
+		t.Errorf("Inputs(stop) (-want +got):\n%s", diff)
+	}
+}
+
+func TestWitnessIsTheFirstStepAValueBeyondTheSampleEnables(t *testing.T) {
+	// Setup
+	m := newCounter(t)
+	waiting := model.State{Control: "waiting", Values: []*value.Value{}, Ghosts: []*value.Value{value.Int(0)}}
+
+	// Execute
+	pairs, err1 := m.LabelledTransitions(t.Context(), waiting, model.Own(m))
+	got, err2 := m.Witness(t.Context(), waiting)
+
+	// Verify
+	if err1 != nil || err2 != nil {
+		t.Fatal(err1, err2)
+	}
+	if len(pairs) != 0 {
+		t.Errorf("LabelledTransitions(waiting) = %v, want none of the sample", pairs)
+	}
+	if got != "jump(v=2)" {
+		t.Errorf("Witness(waiting) = %q, want jump(v=2)", got)
+	}
+}
+
+func TestBrokenAreTheInvariantsBrokenAtAState(t *testing.T) {
+	// Setup
+	m := newCounter(t)
+
+	// Execute
+	got, err := m.Broken(t.Context(), state("counting", 1, 0))
+
+	// Verify
+	if err != nil {
+		t.Fatal(err)
+	}
+	if diff := cmp.Diff([]string{"n < 1"}, got); diff != "" {
+		t.Errorf("Broken (-want +got):\n%s", diff)
+	}
+}
+
+func TestSchemaIsTheLayoutOfTheDiagramAndWhatEachEdgeChooses(t *testing.T) {
+	// Setup
+	m := newCounter(t)
+
+	// Execute
+	got := m.Schema()
+
+	// Verify
+	want := model.Schema{
+		States:   []string{"counting", "counted", "waiting", "done"},
+		Vars:     map[string][]model.Typed{"counting": count, "counted": count, "waiting": nil, "done": nil},
+		Channels: map[string][]string{"set": {"Count"}, "stop": nil, "jump": {"Count"}},
+		Ghosts:   []string{"sets"},
+		Chosen:   [][]model.Typed{nil, count, nil},
+	}
+	if diff := cmp.Diff(want, got); diff != "" {
+		t.Errorf("Schema (-want +got):\n%s", diff)
+	}
+}
+
+func TestLabelsAreTheEdgesAndWhatWasRemoved(t *testing.T) {
+	// Setup
+	m := newCounter(t)
+
+	// Execute
+	edges, removed := m.Edges(), m.Removed()
+
+	// Verify
+	if len(edges) != 3 || edges[0].Channel != "set" || !edges[0].SelfLoop {
+		t.Errorf("Edges = %v, want the labels of the three edges", edges)
+	}
+	if diff := cmp.Diff(map[string][]string{"cone": {"k"}}, removed); diff != "" {
+		t.Errorf("Removed (-want +got):\n%s", diff)
+	}
+}
+
+func TestValuesAreUnboundedOfAnOnDemandRecord(t *testing.T) {
+	// Setup
+	mod := module()
+	mod.Types["Big"] = checks.OnDemandRecord(checks.Field{Name: "n", Domain: checks.Listed(value.Int(0))})
+	m := emitted.New(counter(), mod, "id")
+
+	// Execute
+	_, err := m.Values(t.Context(), "Big")
+
+	// Verify
+	if !errors.Is(err, model.ErrUnbounded) {
+		t.Errorf("Values(Big) error = %v, want model.ErrUnbounded", err)
+	}
+}
+
+// allowed is the counter whose set?v is taken only where the function of
+// the environment Allowed($_0) holds of v.
+func allowed() emitted.Diagram {
+	d := counter()
+	step := d.Edges[0].Step
+	d.Edges[0].Step = func(c emitted.Calls, vars, fields []*value.Value, chosen [][]*value.Value) ([][]*value.Value, error) {
+		ok, err := c.Decide("Allowed($_0)", fields[0])
+		if err != nil || !ok {
+			return nil, err
+		}
+		return step(c, vars, fields, chosen)
+	}
+	return d
+}
+
+func TestAFunctionLeftToEnvIsDecidedByTheEnvironmentGiven(t *testing.T) {
+	// Setup
+	mod := module()
+	mod.Environment = map[string]checks.Given{"Allowed($_0)": checks.Leave()}
+	open := emitted.New(allowed(), mod, "id")
+
+	t.Run("refused before it is given", func(t *testing.T) {
+		// Execute
+		_, err := open.Initial(t.Context())
+
+		// Verify
+		var undecided *model.UndecidedError
+		if !errors.As(err, &undecided) {
+			t.Errorf("Initial error = %v, want an UndecidedError", err)
+		}
+	})
+	for name, c := range map[string]struct {
+		allowed bool
+		want    int
+	}{"allowed": {true, 1}, "denied": {false, 0}} {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			m, err := model.Prepare(open, map[string]bool{"Allowed($_0)": c.allowed})
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			// Execute
+			got, err := m.LabelledTransitions(t.Context(), state("counting", 0, 0), model.Own(m))
+
+			// Verify
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(got) != c.want {
+				t.Errorf("LabelledTransitions = %v, want %d", got, c.want)
+			}
+		})
+	}
+	t.Run("needs", func(t *testing.T) {
+		// Verify
+		if diff := cmp.Diff(model.Needs{Declared: []string{"Allowed($_0)"}, LeftToEnv: []string{"Allowed($_0)"}}, open.Needs()); diff != "" {
+			t.Errorf("Needs (-want +got):\n%s", diff)
+		}
+	})
+}
+
+func TestNewPanicsOfASentFieldNamingNoVariableOfItsSource(t *testing.T) {
+	// Setup
+	d := counter()
+	d.Edges[1].Fields = []model.Field{{Name: "x", Send: true}}
+
+	// Verify
+	defer func() {
+		if recover() == nil {
+			t.Error("New did not panic, want the sent field refused")
+		}
+	}()
+
+	// Execute
+	emitted.New(d, module(), "id")
+}
+
+func TestASentFieldIsTheVariableOfItsNameInTheSource(t *testing.T) {
+	// Setup
+	d := counter()
+	d.Edges[1].Fields = []model.Field{{Name: "n", Send: true}}
+	d.Edges[1].Label.Fields = d.Edges[1].Fields
+	m := emitted.New(d, module(), "id")
+
+	// Execute
+	got, err := m.LabelledTransitions(t.Context(), state("counting", 1, 0), model.Own(m))
+
+	// Verify
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got) != 3 || got[1].Event != "stop(n=1)" || !value.Equal(got[1].Values[0], value.Int(1)) {
+		t.Errorf("LabelledTransitions = %v, want stop(n=1) of n sent", got)
+	}
+}
+
+func TestAnEmittedModelCountsNothing(t *testing.T) {
+	// Setup
+	m := emitted.New(counter(), module(), "id")
+
+	// Execute
+	got, counted := m.Counting()
+
+	// Verify
+	if got != m || counted != nil {
+		t.Errorf("Counting = %v, %v, want the model itself and no count", got, counted)
+	}
+}
+
+func TestAmongSaysWhetherValuesAreOneOfTheTuples(t *testing.T) {
+	tuples := [][]*value.Value{{value.Int(0), value.Int(1)}, {value.Int(2), value.Int(3)}}
+	for name, c := range map[string]struct {
+		values []*value.Value
+		want   bool
+	}{
+		"one of them":       {[]*value.Value{value.Int(2), value.Int(3)}, true},
+		"none of them":      {[]*value.Value{value.Int(1), value.Int(0)}, false},
+		"of another length": {[]*value.Value{value.Int(0)}, false},
+	} {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			got := emitted.Among(tuples, c.values...)
+
+			// Verify
+			if got != c.want {
+				t.Errorf("Among = %t, want %t", got, c.want)
+			}
+		})
+	}
+}
