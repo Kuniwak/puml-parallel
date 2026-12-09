@@ -1,6 +1,7 @@
 import LeanGlue.Lint
 
-/-! The test of what lint elaborates of each command of DEFS (#541): run
+/-! The test of what lint elaborates of each command of DEFS (#541), and
+that syntaxOf gives the syntax of each it takes in part: run
 when `lake build` builds LeanGlueTests, which fails it on a command taken
 otherwise than the table says, so that a command able to run code of
 DEFS taken by mistake fails the build. -/
@@ -63,6 +64,9 @@ def cases : List (String × Taken) := [
       let got := taken cmd
       unless got == want do
         wrong := wrong.push s!"lint takes of {src} {repr got}, not {repr want}"
+      if want == .header || want == .scoped then
+        if (← syntaxOf cmd).isNone then
+          wrong := wrong.push s!"lint elaborates nothing of {src}, which it takes as {repr want}"
   unless wrong.isEmpty do throwError ("\n".intercalate wrong.toList)
 
 end LeanGlueTests.Lint

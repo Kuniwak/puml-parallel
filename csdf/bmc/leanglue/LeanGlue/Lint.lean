@@ -66,7 +66,7 @@ partial def syntaxOf (cmd : Syntax) : CommandElabM (Option Syntax) := do
       header doc? attrKind prec? name? prio? args cat
     | `($[$doc?:docComment]? $attrKind:attrKind elab$[:$prec?]? $[(name := $name?)]? $[(priority := $prio?)]? $args:macroArg* : $cat $[<= $_]? => $_) =>
       header doc? attrKind prec? name? prio? args cat
-    | _ => return none
+    | _ => throwError "lint takes {cmd} as a macro or an elab but cannot read its header"
 where
   header doc? attrKind prec? name? prio? args cat := do
     let parts ← args.mapM fun arg => return (← expandMacroArg arg).1
