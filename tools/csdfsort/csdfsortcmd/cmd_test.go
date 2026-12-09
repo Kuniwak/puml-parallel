@@ -242,3 +242,36 @@ end note
 		t.Error(diff)
 	}
 }
+
+// csdfsort keeps the language a global diagram records, which says how its
+// clauses read.
+func TestNewMainFuncKeepsTheLanguageAGlobalDiagramRecords(t *testing.T) {
+	// Setup
+	source := `@startuml G
+' CSDF-LANGUAGE go 2
+state "稼働中" as running {
+  state "cs : (k : K) ⇸ Counter" as rC <<promote>> {
+    !include local/COUNTER.puml
+  }
+}
+[*] --> running
+' CSDF-POST-MODE predicate
+@enduml
+`
+	cmdFunc := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())
+	spy := cli.SpyProcInout()
+	spy.Stdin = cli.StubStdin(strings.NewReader(source))
+
+	// Execute
+	exitStatus := cmdFunc([]string{}, spy.New(t.Context()))
+
+	// Assert
+	if exitStatus != 0 {
+		t.Log(spy.Stderr.String())
+		t.Fatalf("want 0, got %d", exitStatus)
+	}
+	want := "@startuml G\n' CSDF-LANGUAGE go 2\nstate "
+	if got := spy.Stdout.String(); !strings.HasPrefix(got, want) {
+		t.Errorf("got\n%s\nwant it to start with\n%s", got, want)
+	}
+}

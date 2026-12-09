@@ -47,13 +47,18 @@ func writeEnd(b *strings.Builder, d *core.Diagram) error {
 	return nil
 }
 
+// writeLanguage writes the CSDF-LANGUAGE line recording l, none for nil.
+func writeLanguage(b *strings.Builder, l *core.Language) {
+	if l != nil {
+		b.WriteString("' CSDF-LANGUAGE " + l.Name + " " + l.Version + "\n")
+	}
+}
+
 // writeBody writes d as write does, but for the closing @enduml, so that a
 // caller may add lines before it; it writes the start edge if start.
 func writeBody(b *strings.Builder, d *core.Diagram, gloss func(i int, e core.Edge) (string, error), start bool) error {
 	b.WriteString("@startuml" + titled(d.Name) + "\n")
-	if d.Language != nil {
-		b.WriteString("' CSDF-LANGUAGE " + d.Language.Name + " " + d.Language.Version + "\n")
-	}
+	writeLanguage(b, d.Language)
 	writeObserves(b, d.Observes)
 	d, err := withBlocks(d)
 	if err != nil {
