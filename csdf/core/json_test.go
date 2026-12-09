@@ -457,6 +457,14 @@ func TestReadDiagramRefuses(t *testing.T) {
 			edit: func(v map[string]any) { v["ends"].([]any)[0].(map[string]any)["src"] = "s0" },
 			want: "the end edge from s0 leaves a state with another edge out, s0 --> s0 : c",
 		},
+		"two edges alike": {
+			edit: func(v map[string]any) { v["edges"] = append(v["edges"].([]any), v["edges"].([]any)[0]) },
+			want: "are two edges alike",
+		},
+		"two end edges from one state": {
+			edit: func(v map[string]any) { v["ends"] = append(v["ends"].([]any), v["ends"].([]any)[0]) },
+			want: "are two edges alike",
+		},
 		"a guard on an end edge": {
 			edit: func(v map[string]any) {
 				v["ends"].([]any)[0].(map[string]any)["guard"] = v["edges"].([]any)[0].(map[string]any)["guard"]

@@ -38,8 +38,7 @@ func parseTraces() cli.ParseOptionsFunc[*tracesOptions] {
 Prints the coverage items each trace covers, of a diagram as csdfpromote
 -format json prints it, as CSDF-COVER JSON Lines of {"candidate",
 "criterion", "item"}, the candidate being the trace's path: csdfcoverselect's
-input. The items are those csdfircover universe prints, identical edges
-one item there as here.
+input. The items are those csdfircover universe prints.
 
 A trace is a TSV as csdffailurechk reads it, its refuse column optional,
 and its events are looked up in the diagram as csdftracechk and

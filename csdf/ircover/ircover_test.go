@@ -5,7 +5,6 @@ import (
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/cover"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/ircover"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/tracechk"
@@ -16,7 +15,6 @@ import (
 const (
 	forked  = "@startuml\nstate \"A\" as A\nstate \"B\" as B\nstate \"C\" as C\n[*] --> A\nA --> B : p\nA --> C : p\nC --> A : tau\n@enduml\n"
 	ended   = "@startuml\nstate \"A\" as A\nstate \"B\" as B\nstate \"C\" as C\n[*] --> A\nA --> B : p\nB --> A : q\nA --> C : r\nC --> [*]\n@enduml\n"
-	twoEnds = "@startuml\nstate \"A\" as A\nstate \"C\" as C\n[*] --> A\nA --> C : r\nC --> [*]\nC --> [*]\n@enduml\n"
 	refuser = "@startuml\nstate \"A\" as A\nstate \"B\" as B\nstate \"C\" as C\n[*] --> A\nA --> B : in?k\nB --> C : tau\nC --> A : out\nC --> C : in?j\nnote as channels\n  channel in : Nat\nend note\n@enduml\n"
 )
 
@@ -55,25 +53,21 @@ func TestUniverse(t *testing.T) {
 				{Criterion: "refusal", Item: "C refuses r"},
 			},
 		},
-		"each end edge is its own item, named by its line": {
-			Diagram: reading(twoEnds),
-			Want: []cover.Key{
-				{Criterion: "edge", Item: "A --> C : r (test.puml:L5)"},
-				{Criterion: "start-end", Item: "[*] --> A (test.puml:L4)"},
-				{Criterion: "start-end", Item: "C --> [*] (test.puml:L6)"},
-				{Criterion: "start-end", Item: "C --> [*] (test.puml:L7)"},
-				{Criterion: "refusal", Item: "A refuses ✓"},
-				{Criterion: "refusal", Item: "C refuses r"},
-			},
-		},
 		"an end edge with no line is named by its index": {
 			Diagram: linelessEnds,
 			Want: []cover.Key{
-				{Criterion: "edge", Item: "A --> C : r (test.puml:L5)"},
-				{Criterion: "start-end", Item: "[*] --> A (test.puml:L4)"},
+				{Criterion: "edge", Item: "A --> B : p (test.puml:L6)"},
+				{Criterion: "edge", Item: "B --> A : q (test.puml:L7)"},
+				{Criterion: "edge", Item: "A --> C : r (test.puml:L8)"},
+				{Criterion: "start-end", Item: "[*] --> A (test.puml:L5)"},
 				{Criterion: "start-end", Item: "C --> [*] (#0)"},
-				{Criterion: "start-end", Item: "C --> [*] (#1)"},
+				{Criterion: "refusal", Item: "A refuses q"},
 				{Criterion: "refusal", Item: "A refuses ✓"},
+				{Criterion: "refusal", Item: "B refuses p"},
+				{Criterion: "refusal", Item: "B refuses r"},
+				{Criterion: "refusal", Item: "B refuses ✓"},
+				{Criterion: "refusal", Item: "C refuses p"},
+				{Criterion: "refusal", Item: "C refuses q"},
 				{Criterion: "refusal", Item: "C refuses r"},
 			},
 		},
@@ -137,7 +131,7 @@ func lineless(t *testing.T) *core.Diagram {
 
 func linelessEnds(t *testing.T) *core.Diagram {
 	t.Helper()
-	d := step2test.MustRead(t, "test.puml", strings.NewReader(twoEnds))
+	d := step2test.MustRead(t, "test.puml", strings.NewReader(ended))
 	for i := range d.Ends {
 		d.Ends[i].Drawn = nil
 	}
@@ -219,16 +213,6 @@ func TestRows(t *testing.T) {
 				{Candidate: "t", Criterion: "start-end", Item: "[*] --> A (test.puml:L5)"},
 			},
 			WantOK: true,
-		},
-		"two end edges of one state are each taken by some run ending in ✓": {
-			Diagram: reading(twoEnds),
-			Trace:   []string{"r", "✓"},
-			WantRows: []cover.Row{
-				{Candidate: "t", Criterion: "edge", Item: "A --> C : r (test.puml:L5)"},
-				{Candidate: "t", Criterion: "start-end", Item: "[*] --> A (test.puml:L4)"},
-			},
-			WantPartial: []cover.Key{{Criterion: "start-end", Item: "C --> [*] (test.puml:L6)"}, {Criterion: "start-end", Item: "C --> [*] (test.puml:L7)"}},
-			WantOK:      true,
 		},
 		"a run ending elsewhere covers the start only": {
 			Diagram: reading(ended),
@@ -345,100 +329,6 @@ func TestRows(t *testing.T) {
 	}
 }
 
-func TestIdenticalEdgesAreOneItem(t *testing.T) {
-	const twice = "@startuml\nstate \"A\" as A\nstate \"B\" as B\n[*] --> A\nA --> B : p ; g\nB --> A : q\nA --> B : p ; g\n@enduml\n"
-	testCases := map[string]struct {
-		Diagram      func(t *testing.T) *core.Diagram
-		WantEdges    []cover.Key
-		WantSame     [][]string
-		WantCoverage []cover.Row
-	}{
-		"edges alike but for their lines": {
-			Diagram: func(t *testing.T) *core.Diagram { return step2test.MustRead(t, "test.puml", strings.NewReader(twice)) },
-			WantEdges: []cover.Key{
-				{Criterion: "edge", Item: "A --> B : p (test.puml:L5)"},
-				{Criterion: "edge", Item: "B --> A : q (test.puml:L6)"},
-			},
-			WantSame:     [][]string{{"A --> B : p (test.puml:L5)", "A --> B : p (test.puml:L7)"}},
-			WantCoverage: []cover.Row{{Candidate: "t", Criterion: "edge", Item: "A --> B : p (test.puml:L5)"}},
-		},
-		"edges recording no line, alike but for their positions": {
-			Diagram: func(t *testing.T) *core.Diagram {
-				d := step2test.MustRead(t, "test.puml", strings.NewReader(twice))
-				for i := range d.Edges {
-					d.Edges[i].Drawn = nil
-				}
-				return d
-			},
-			WantEdges: []cover.Key{
-				{Criterion: "edge", Item: "A --> B : p (#0)"},
-				{Criterion: "edge", Item: "B --> A : q (#1)"},
-			},
-			WantSame:     [][]string{{"A --> B : p (#0)", "A --> B : p (#2)"}},
-			WantCoverage: []cover.Row{{Candidate: "t", Criterion: "edge", Item: "A --> B : p (#0)"}},
-		},
-		"edges alike but for the hint of a hole of a guard": {
-			Diagram: func(t *testing.T) *core.Diagram {
-				d := step2test.MustRead(t, "test.puml", strings.NewReader("@startuml\nstate \"A\" as A\nA : n ; N\nstate \"B\" as B\n[*] --> A\nA --> B : p ; $n > 0\nB --> A : q\nA --> B : p ; $n > 0\n@enduml\n"))
-				a := d.Edges[2].Guard.Conjuncts[0].(clause.Atom)
-				h := a.Parts[0].(clause.Hole)
-				parts := append([]clause.Part{clause.Hole{Term: h.Term, Hint: "x"}}, a.Parts[1:]...)
-				d.Edges[2].Guard = clause.And{Conjuncts: []clause.Formula{clause.Atom{Parts: parts}}}
-				return d
-			},
-			WantEdges: []cover.Key{
-				{Criterion: "edge", Item: "A --> B : p (test.puml:L6)"},
-				{Criterion: "edge", Item: "B --> A : q (test.puml:L7)"},
-			},
-			WantSame:     [][]string{{"A --> B : p (test.puml:L6)", "A --> B : p (test.puml:L8)"}},
-			WantCoverage: []cover.Row{{Candidate: "t", Criterion: "edge", Item: "A --> B : p (test.puml:L6)"}},
-		},
-		"edges differing in their guards stay apart": {
-			Diagram: lineless,
-			WantEdges: []cover.Key{
-				{Criterion: "edge", Item: "A --> B : p (#0)"},
-				{Criterion: "edge", Item: "A --> B : p (#1)"},
-			},
-		},
-	}
-	for name, tc := range testCases {
-		t.Run(name, func(t *testing.T) {
-			// Setup
-			d := tc.Diagram(t)
-
-			// Execute
-			items := ircover.New(d)
-			rows, _, _, err := items.Rows(tracechk.Trace{Name: "t", Events: []string{"p"}})
-			if err != nil {
-				t.Fatal(err)
-			}
-
-			// Assert
-			var edges []cover.Key
-			for _, k := range items.Universe() {
-				if k.Criterion == "edge" {
-					edges = append(edges, k)
-				}
-			}
-			if diff := cmp.Diff(tc.WantEdges, edges); diff != "" {
-				t.Errorf("edges: %s", diff)
-			}
-			if diff := cmp.Diff(tc.WantSame, items.Same()); diff != "" {
-				t.Errorf("same: %s", diff)
-			}
-			var edgeRows []cover.Row
-			for _, r := range rows {
-				if r.Criterion == "edge" {
-					edgeRows = append(edgeRows, r)
-				}
-			}
-			if diff := cmp.Diff(tc.WantCoverage, edgeRows); diff != "" {
-				t.Errorf("rows: %s", diff)
-			}
-		})
-	}
-}
-
 func TestUnmadeRefusals(t *testing.T) {
 	testCases := map[string]struct {
 		Diagram    string
@@ -490,27 +380,6 @@ func TestUnmadeRefusalsRefuseAPrefixTheDiagramCannotPerform(t *testing.T) {
 	// Assert
 	if err == nil {
 		t.Fatal("want an error for a prefix the diagram cannot perform, not a refusal it does not make")
-	}
-}
-
-func TestEdgesIdenticalButForWhereTheyWereDrawnAreOneItem(t *testing.T) {
-	// Setup: three edges alike but for where they were drawn.
-	d := step2test.MustRead(t, "test.puml", strings.NewReader("@startuml\nstate \"A\" as A\nstate \"B\" as B\n[*] --> A\nA --> B : p\nA --> B : p\nA --> B : p\n@enduml\n"))
-	d.InitDrawn = nil
-	for i := range d.Edges {
-		d.Edges[i].Drawn = []core.Position{{File: "a.puml", Line: 5 + i}}
-	}
-
-	// Execute
-	items := ircover.New(d)
-
-	// Assert: one item, and the warning names every index of the group.
-	if got := items.Universe()[:2]; got[0].Item != "A --> B : p (a.puml:L5)" || got[1].Criterion == "edge" {
-		t.Errorf("want one edge item, got %v", items.Universe())
-	}
-	want := [][]string{{"A --> B : p (a.puml:L5)", "A --> B : p (a.puml:L6)", "A --> B : p (a.puml:L7)"}}
-	if diff := cmp.Diff(want, items.Same()); diff != "" {
-		t.Error(diff)
 	}
 }
 

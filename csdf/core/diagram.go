@@ -572,6 +572,7 @@ func (d *Diagram) WellFormed() error {
 		d.NamesWellFormed,
 		d.ClausesWellFormed,
 		d.EndsAlone,
+		d.EdgesDistinct,
 		d.AtsWellFormed,
 		d.NamesBound,
 	} {

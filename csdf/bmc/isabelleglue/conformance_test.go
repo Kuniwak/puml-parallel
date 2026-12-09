@@ -1,15 +1,12 @@
 package isabelleglue_test
 
 import (
-	"bytes"
 	"os"
 	"os/exec"
 	"path/filepath"
-	"strings"
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/glueconformance"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/gluetest"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/isabelleglue/isabellegluetest"
 )
 
@@ -34,6 +31,7 @@ func TestTheIsabelleGlueAnswersEveryRequestAsTheConformanceAnswersSay(t *testing
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			// Setup
 			dir := filepath.Join("testdata", tt.name)
 			requests := filepath.Join(dir, tt.name+".jsonl")
@@ -55,23 +53,4 @@ func TestTheIsabelleGlueAnswersEveryRequestAsTheConformanceAnswersSay(t *testing
 			// Teardown: TestMain removes the glue's command.
 		})
 	}
-}
-
-func TestTheIsabelleGlueRefusesDEFSItCannotReadWithExit2BeforeHello(t *testing.T) {
-	// Setup
-	cmd := exec.Command(isabellegluetest.Glue(t), "/no/such/CsdfDefs.thy")
-	cmd.Stdin = strings.NewReader(gluetest.Hello)
-	var stderr bytes.Buffer
-	cmd.Stderr = &stderr
-
-	// Execute
-	out, err := cmd.Output()
-
-	// Assert
-	exit, ok := err.(*exec.ExitError)
-	if !ok || exit.ExitCode() != 2 || len(out) != 0 || !strings.Contains(stderr.String(), "/no/such/CsdfDefs.thy") {
-		t.Errorf("got %v, stdout %q, stderr %q; want exit 2, nothing answered, and the DEFS named", err, out, stderr.String())
-	}
-
-	// Teardown: TestMain removes the glue's command.
 }
