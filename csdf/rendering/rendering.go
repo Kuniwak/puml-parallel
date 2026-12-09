@@ -881,6 +881,13 @@ type binding struct {
 	term clause.Term
 }
 
+// hintedHole is p as a hole whose term a hint names, ok false for any
+// other part.
+func hintedHole(p clause.Part) (clause.Hole, bool) {
+	h, ok := p.(clause.Hole)
+	return h, ok && h.Hint != ""
+}
+
 // letOf is a with each hinted hole a hole named by its hint, primed as the
 // root of its term is, and the bindings of those holes, nil when no hole
 // of a is hinted. A hint naming another free hole of a, or another term,
@@ -889,13 +896,11 @@ func letOf(a clause.Atom) (clause.Atom, []binding) {
 	avoid := map[string]bool{}
 	hinted := false
 	for _, p := range a.Parts {
-		if h, ok := p.(clause.Hole); ok {
-			if h.Hint == "" {
-				for _, v := range clause.FreeVars(clause.Atom{Parts: []clause.Part{h}}) {
-					avoid[v.Name] = true
-				}
-			} else {
-				hinted = true
+		if _, ok := hintedHole(p); ok {
+			hinted = true
+		} else if h, ok := p.(clause.Hole); ok {
+			for _, v := range clause.FreeVars(clause.Atom{Parts: []clause.Part{h}}) {
+				avoid[v.Name] = true
 			}
 		}
 	}
@@ -906,8 +911,8 @@ func letOf(a clause.Atom) (clause.Atom, []binding) {
 	names := map[string]string{}
 	parts := make([]clause.Part, len(a.Parts))
 	for i, p := range a.Parts {
-		h, ok := p.(clause.Hole)
-		if !ok || h.Hint == "" {
+		h, ok := hintedHole(p)
+		if !ok {
 			parts[i] = p
 			continue
 		}
