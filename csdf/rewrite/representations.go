@@ -1,7 +1,6 @@
 package rewrite
 
 import (
-	"errors"
 	"fmt"
 	"strings"
 
@@ -111,14 +110,9 @@ func recordPostModes(source string, names []string, recorded map[string]string, 
 	if len(lines) == 0 {
 		return source, nil
 	}
-	at := strings.LastIndex(source, "@enduml")
-	if at < 0 {
-		return "", errors.New("rewrite.RewriteThrough: the diagram has no @enduml to record its post modes before")
-	}
-	at = strings.LastIndexByte(source[:at], '\n') + 1
-	newline := "\n"
-	if end := strings.IndexByte(source[at:], '\n'); end > 0 && source[at+end-1] == '\r' {
-		newline = "\r\n"
+	at, newline, err := csdf.EndLine(source)
+	if err != nil {
+		return "", fmt.Errorf("rewrite.RewriteThrough: %w", err)
 	}
 	return source[:at] + strings.Join(lines, newline) + newline + source[at:], nil
 }

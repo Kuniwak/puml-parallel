@@ -3,6 +3,7 @@ package csdf
 import (
 	"errors"
 	"fmt"
+	"regexp"
 	"strings"
 	"unicode/utf8"
 
@@ -112,4 +113,24 @@ func crIf(cr bool) string {
 		return "\r"
 	}
 	return ""
+}
+
+// endLine matches an @enduml line.
+var endLine = regexp.MustCompile(`(?m)^[ \t]*@enduml`)
+
+// EndLine is the byte offset in text of its last @enduml line and the
+// newline that line ends with, "\r\n" for a CRLF and "\n" otherwise: where
+// a line is added before @enduml so that no other line moves. Text with no
+// @enduml line is refused.
+func EndLine(text string) (at int, newline string, err error) {
+	ms := endLine.FindAllStringIndex(text, -1)
+	if len(ms) == 0 {
+		return 0, "", errors.New("csdf.EndLine: the diagram has no @enduml line")
+	}
+	at = ms[len(ms)-1][0]
+	newline = "\n"
+	if i := strings.IndexByte(text[at:], '\n'); i > 0 && text[at+i-1] == '\r' {
+		newline = "\r\n"
+	}
+	return at, newline, nil
 }

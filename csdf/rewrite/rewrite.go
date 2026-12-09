@@ -4,9 +4,7 @@
 package rewrite
 
 import (
-	"errors"
 	"fmt"
-	"regexp"
 	"slices"
 	"strings"
 
@@ -120,22 +118,13 @@ func recordsPostMode(body []cst.Element) bool {
 	return len(cst.ElementsOf[*cst.PostModeSyntax](body)) > 0
 }
 
-// endLine matches the @enduml line.
-var endLine = regexp.MustCompile(`(?m)^[ \t]*@enduml`)
-
 // lineBeforeEnd is the edit adding text as a line before the last @enduml
-// of source, ending it as that line ends, so that no line moves for it.
-// A source with no @enduml is refused, there being no line to add it
-// before.
+// line of source (csdf.EndLine), ending it as that line ends, so that no
+// line moves for it.
 func lineBeforeEnd(source string, text string) (edit, error) {
-	ms := endLine.FindAllStringIndex(source, -1)
-	if len(ms) == 0 {
-		return edit{}, errors.New("rewrite.Rewrite: the diagram has no @enduml to record its post mode before")
-	}
-	at := ms[len(ms)-1][0]
-	newline := "\n"
-	if end := lineEnd(source, at); end > 0 && source[end-1] == '\r' {
-		newline = "\r\n"
+	at, newline, err := csdf.EndLine(source)
+	if err != nil {
+		return edit{}, fmt.Errorf("rewrite.Rewrite: %w", err)
 	}
 	return edit{start: at, end: at, text: text + newline}, nil
 }
