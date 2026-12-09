@@ -167,6 +167,8 @@ tools/csdfircover	main of csdfircover, wiring its command package to the process
 tools/csdfircover/csdfircovercmd	command csdfircover: prints coverage items of a diagram or of each trace
 tools/csdfiremit	main of csdfiremit, wiring its command package to the process
 tools/csdfiremit/csdfiremitcmd	command csdfiremit: writes the model files of a diagram via its language's glue
+tools/csdfirpor	main of csdfirpor, wiring its command package to the process
+tools/csdfirpor/csdfirporcmd	command csdfirpor: annotates the maps whose instances move independently, for --por
 tools/csdflint	main of csdflint, wiring its command package to the process
 tools/csdflint/csdflintcmd	command csdflint: lints diagrams into a TSV findings table
 tools/csdflivelockfree	main of csdflivelockfree, wiring its command package to the process

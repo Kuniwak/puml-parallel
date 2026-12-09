@@ -400,6 +400,21 @@ builds:
     ldflags:
       - -s -w -X github.com/Kuniwak/puml-parallel/v14/version.Version={{ .Version }}
 
+  - id: csdfirpor
+    main: ./tools/csdfirpor/main.go
+    binary: csdfirpor
+    goos:
+      - linux
+      - darwin
+      - windows
+    goarch:
+      - amd64
+      - arm64
+    env:
+      - CGO_ENABLED=0
+    ldflags:
+      - -s -w -X github.com/Kuniwak/puml-parallel/v14/version.Version={{ .Version }}
+
   - id: csdfircover
     main: ./tools/csdfircover/main.go
     binary: csdfircover
@@ -721,6 +736,7 @@ archives:
       - csdfrefusals
       - csdftranstable
       - csdfircone
+      - csdfirpor
       - csdfircover
       - csdfcoverselect
       - csdfrefinement
