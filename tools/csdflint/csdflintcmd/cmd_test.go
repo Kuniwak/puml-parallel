@@ -437,3 +437,31 @@ func TestNewMainFuncChecksTheAtomsThroughTheDefaultGlueOfTheLanguageRecorded(t *
 		})
 	}
 }
+
+// A diagram declaring representations is linted in each, as csdfswitch
+// prints it, a finding naming its file FILE#REPRESENTATION; a
+// CSDF-LINT-DISABLE whose rule fires on its edge in every representation
+// is used.
+func TestNewMainFuncLintsEveryRepresentationOfADiagram(t *testing.T) {
+	// Setup
+	path := filepath.Join("testdata", "representations.puml")
+
+	// Execute
+	exitStatus, spy := run("-evaluator", "python="+pythonGlue(t), path)
+
+	// Assert
+	rows, err := lintreport.ReadTSV(strings.NewReader(spy.Stdout.String()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got []string
+	for _, row := range rows {
+		got = append(got, fmt.Sprintf("%s %d %s", row.File, row.StartLine, row.RuleID))
+	}
+	want := []string{path + "#b 9 atom-not-in-language"}
+	if exitStatus != 1 || !cmp.Equal(want, got) {
+		t.Errorf("exit %d, findings %v; want 1, %v\n%s", exitStatus, got, want, spy.Stderr.String())
+	}
+
+	// Teardown: nothing to undo.
+}

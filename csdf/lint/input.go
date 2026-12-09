@@ -4,10 +4,12 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/Kuniwak/puml-parallel/v14/csdf"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/cst"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/rendering"
+	"github.com/Kuniwak/puml-parallel/v14/pngsrc"
 )
 
 // Input is one file, as the rules read it. The source is read once here
@@ -79,13 +81,16 @@ type InputError struct {
 func (e *InputError) Error() string { return e.Err.Error() }
 func (e *InputError) Unwrap() error { return e.Err }
 
-// ReadInputs are the inputs of sources, in order, each read by NewInput.
+// ReadInputs are the inputs of sources, in order, each read by NewInput;
+// a source declaring representations is read as one input per
+// representation, in the order it declares them, each as csdfswitch
+// prints it and named FILE#NAME (docs/REPRESENTATIONS.md, Other tools).
 // It refuses an input NewInput refuses with an *InputError, and a file
 // whose markers lift could not read with the *rendering.Error naming the
 // file: a run that cannot read the markers has no findings to give.
 func ReadInputs(sources []Source, lift coreio.Lift) ([]*Input, error) {
 	inputs := make([]*Input, 0, len(sources))
-	for _, src := range sources {
+	for _, src := range expandRepresentations(sources) {
 		in, err := NewInput(src.File, src.Content, lift)
 		if err != nil {
 			return nil, &InputError{File: src.File, Err: err}
@@ -97,4 +102,42 @@ func ReadInputs(sources []Source, lift coreio.Lift) ([]*Input, error) {
 		inputs = append(inputs, in)
 	}
 	return inputs, nil
+}
+
+// expandRepresentations is sources, each declaring representations
+// replaced by a source of each representation (csdf.Switch), named
+// FILE#NAME. A source that does not read, or that csdf.Switch refuses in a
+// representation, is left as given, for NewInput to say why it does not
+// read.
+func expandRepresentations(sources []Source) []Source {
+	var out []Source
+	for _, src := range sources {
+		out = append(out, representationsOf(src)...)
+	}
+	return out
+}
+
+// representationsOf is src as expandRepresentations reads it.
+func representationsOf(src Source) []Source {
+	text, err := pngsrc.Extract(src.Content)
+	if err != nil {
+		return []Source{src}
+	}
+	tree, err := csdf.ParseRepresentations(src.File, text)
+	if err != nil {
+		return []Source{src}
+	}
+	names := cst.Representations(tree)
+	if names == nil {
+		return []Source{src}
+	}
+	out := make([]Source, 0, len(names))
+	for _, name := range names {
+		switched, err := csdf.Switch(src.File, text, name)
+		if err != nil {
+			return []Source{src}
+		}
+		out = append(out, Source{File: src.File + "#" + name, Content: []byte(switched)})
+	}
+	return out
 }
