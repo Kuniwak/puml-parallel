@@ -105,6 +105,7 @@ func NewMainFunc() cli.MainFunc[*Options] {
 		if err != nil {
 			return &tools.ExitStatusError{Status: 2, Message: err.Error()}
 		}
+		b.Glue = Name + " " + version.Version
 		if err := goglue.NewEmitting(opts.DEFS, goglue.Process(b, inout.Stderr), b.Emit).Serve(inout.Stdin, inout.Stdout); err != nil {
 			return &tools.ExitStatusError{Status: 2, Message: err.Error()}
 		}

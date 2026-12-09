@@ -68,6 +68,9 @@ type Model interface {
 	Core
 	Checked
 	Labels
+	// Identity names what the model is made of, so that a dump is taken
+	// up only by its model (docs/COMPILED_MODEL.md, The model).
+	Identity() string
 }
 
 // Core is the parts of a model that say what the diagram does: the

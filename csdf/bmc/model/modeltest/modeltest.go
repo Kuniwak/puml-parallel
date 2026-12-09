@@ -89,6 +89,9 @@ func (g *Graph) WithEnvironment(env map[string]bool) (model.Model, error) {
 
 func (g *Graph) Removed() map[string][]string { return nil }
 
+// Identity is the graph's, none.
+func (g *Graph) Identity() string { return "" }
+
 func (g *Graph) Needs() model.Needs { return g.Needed }
 
 // Needing is g needing n of the environment.

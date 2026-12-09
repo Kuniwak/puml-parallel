@@ -24,7 +24,8 @@ import (
 // kept in by the key of what they are built of, Sources the checker's
 // sources by their paths in the module ModulePath, and Environ the
 // environment the build environment (BuildEnv) is set over, and Target
-// what it builds, Native or WebAssembly.
+// what it builds, Native or WebAssembly; Glue, the name and version of
+// the glue, which the identity of a model it emits names.
 type Builder struct {
 	Go         string
 	Cache      string
@@ -32,6 +33,7 @@ type Builder struct {
 	ModulePath string
 	Environ    []string
 	Target     Target
+	Glue       string
 }
 
 // Target is what a Builder builds: File, its name in its directory of the

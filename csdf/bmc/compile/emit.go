@@ -76,6 +76,7 @@ func (b Builder) emittedFiles(in EmitInputs) (map[string][]byte, error) {
 		"go.mod": []byte(fmt.Sprintf("module csdfgo\n\ngo %s\n\nrequire %s %s\n\nreplace %s => ./checker\n",
 			goLine, b.ModulePath, placeholderVersion(b.ModulePath), b.ModulePath)),
 		"checker/go.mod": []byte(fmt.Sprintf("module %s\n\ngo %s\n", b.ModulePath, goLine)),
+		IdentityFile:     identitySource(identity(b.Glue, in.Diagram, in.Checks, defs)),
 	}
 	for _, f := range gen {
 		out[f.path] = f.content
@@ -140,7 +141,7 @@ import (
 var diagram []byte
 
 func main() {
-	m, err := inprocess.Model(diagram, defs.CsdfAtoms(), module.Module())
+	m, err := inprocess.Model(diagram, defs.CsdfAtoms(), module.Module(), identity)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(2)

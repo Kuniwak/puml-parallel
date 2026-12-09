@@ -9,9 +9,10 @@ import (
 )
 
 // Model is the model of diagram, as csdfpromote -format json prints it,
-// with the side atoms and module answer by, in this process
+// with the side atoms and module answer by, in this process, of the
+// identity given
 // (explore.Adapt): what an emitted model gives its driver (docs/GLUE_COMMANDS.md, Emitted models).
-func Model(diagram []byte, atoms Atoms, module checks.Module) (model.Model, error) {
+func Model(diagram []byte, atoms Atoms, module checks.Module, identity string) (model.Model, error) {
 	m, err := load(diagram)
 	if err != nil {
 		return nil, fmt.Errorf("inprocess.Model: %w", err)
@@ -20,7 +21,7 @@ func Model(diagram []byte, atoms Atoms, module checks.Module) (model.Model, erro
 	if err != nil {
 		return nil, fmt.Errorf("inprocess.Model: %w", err)
 	}
-	a, err := explore.AdaptOpen(m, c, explore.CachedSides(side))
+	a, err := explore.AdaptOpen(m, c, explore.CachedSides(side), identity)
 	if err != nil {
 		return nil, fmt.Errorf("inprocess.Model: %w", err)
 	}

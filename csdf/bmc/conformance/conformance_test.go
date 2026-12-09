@@ -66,7 +66,7 @@ func modelOfConstructs(t *testing.T, c testCase) model.Model {
 	if err != nil {
 		t.Fatal(err)
 	}
-	m, err := inprocess.Model(c.diagram, inprocess.Atoms{}, module)
+	m, err := inprocess.Model(c.diagram, inprocess.Atoms{}, module, "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -188,7 +188,7 @@ func ofConstructs(t *testing.T) map[string]struct {
 // extra.
 func driven(t *testing.T, c testCase, module checks.Module, extra ...string) (int, string, string) {
 	t.Helper()
-	m, err := inprocess.Model(c.diagram, inprocess.Atoms{}, module)
+	m, err := inprocess.Model(c.diagram, inprocess.Atoms{}, module, "")
 	if err != nil {
 		t.Fatal(err)
 	}
