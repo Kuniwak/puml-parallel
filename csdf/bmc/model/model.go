@@ -86,9 +86,12 @@ type Core interface {
 	// receives at s, in the order of the fields, each once.
 	Inputs(ctx context.Context, s State, channel string) ([][]*value.Value, error)
 	// LabelledTransitions are the pairs out of s, τ and ✓ among them,
-	// each with the index of its edge, -1 for ✓; an edge receiving fields
-	// gives a pair for each tuple of their values the inputter gives.
-	LabelledTransitions(ctx context.Context, s State) ([]Labelled, error)
+	// each with the index of its edge, -1 for ✓. Every value of a step
+	// not fixed by s comes from src: a received field's from its inputter,
+	// a sent field no clause fixes and a variable the post leaves open
+	// from its chooser. The guard and the post decide whether a step is
+	// taken with the values given.
+	LabelledTransitions(ctx context.Context, s State, src Sources) ([]Labelled, error)
 }
 
 // Checked is the parts of a model of its checks data: its invariants,
@@ -122,14 +125,60 @@ type Labels interface {
 	Removed() map[string][]string
 }
 
+// Inputter gives the tuples of values of the fields an event on channel
+// receives at s.
+type Inputter func(ctx context.Context, s State, channel string) ([][]*value.Value, error)
+
+// Chooser gives the tuples of values of the names a step of the edge
+// leaves to choice at s: the fields it sends that no clause fixes and the
+// variables its post leaves open (Schema.Chosen[edge]), in that order.
+type Chooser func(ctx context.Context, s State, edge int) ([][]*value.Value, error)
+
+// Sources are where a step's values not fixed by its state come from.
+type Sources struct {
+	Inputs Inputter
+	Choose Chooser
+}
+
+// ChooserOf is m's own chooser: at an edge, the product of m.Values of
+// the types of the edge's chosen names (Schema.Chosen), in their order,
+// one empty tuple of an edge choosing nothing.
+func ChooserOf(m Core) Chooser {
+	return func(ctx context.Context, _ State, edge int) ([][]*value.Value, error) {
+		var names []Typed
+		if chosen := m.Schema().Chosen; edge >= 0 && edge < len(chosen) {
+			names = chosen[edge]
+		}
+		out := [][]*value.Value{{}}
+		for _, n := range names {
+			vs, err := m.Values(ctx, n.Type)
+			if err != nil {
+				return nil, fmt.Errorf("the values of %s, of the type %s: %w", n.Name, n.Type, err)
+			}
+			next := make([][]*value.Value, 0, len(out)*len(vs))
+			for _, prefix := range out {
+				for _, v := range vs {
+					next = append(next, append(slices.Clip(prefix), v))
+				}
+			}
+			out = next
+		}
+		return out, nil
+	}
+}
+
+// Own are m's own sources: its inputter and its chooser (ChooserOf), what
+// a bounded model checker explores.
+func Own(m Core) Sources { return Sources{Inputs: m.Inputs, Choose: ChooserOf(m)} }
+
 // ErrUnbounded is what Inputs or Values answers of a set it cannot
 // enumerate: an on_demand_record's records, or a proof model's set.
 var ErrUnbounded = errors.New("unbounded")
 
-// Transitions are the pairs of m.LabelledTransitions(s), without their
-// edges: derived, so a model cannot give two answers that disagree.
+// Transitions are the pairs of m.LabelledTransitions(s) of m's own
+// sources (Own), without their edges: derived, so a model cannot give two answers that disagree.
 func Transitions(ctx context.Context, m Core, s State) ([]Transition, error) {
-	ls, err := m.LabelledTransitions(ctx, s)
+	ls, err := m.LabelledTransitions(ctx, s, Own(m))
 	if err != nil {
 		return nil, err
 	}
@@ -151,9 +200,19 @@ func WithoutEnvironment(m Model, env map[string]bool) (Model, error) {
 }
 
 // Schema is the layout of a state of a model: the names of its ghosts,
-// in the order of the checks data, which a report prints.
+// in the order of the checks data, which a report prints; and Chosen, by
+// edge index, the names a step of the edge leaves to choice with their
+// types, in the order a Chooser gives their values (nil for an edge
+// choosing nothing).
 type Schema struct {
 	Ghosts []string
+	Chosen [][]Typed
+}
+
+// Typed is a name and the name of its type in TYPES.
+type Typed struct {
+	Name string
+	Type string
 }
 
 // Labelled is a pair of the transitioner, the index of its edge and the

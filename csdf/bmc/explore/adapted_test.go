@@ -138,7 +138,7 @@ func TestAdaptedLabelsEachPairByItsEdge(t *testing.T) {
 	}
 
 	// Execute
-	ls, err := mo.LabelledTransitions(t.Context(), initial[0])
+	ls, err := mo.LabelledTransitions(t.Context(), initial[0], model.Own(mo))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -222,7 +222,7 @@ func pairs(ctx context.Context, mo *Adapted, s model.State, _ bool) ([]string, e
 // of s: each labelled pair as its edge, event and next state, the
 // invariants broken and, of a stuck state, the witness.
 func labelsBreaksAndWitness(ctx context.Context, mo *Adapted, s model.State, stuck bool) ([]string, error) {
-	ls, err := mo.LabelledTransitions(ctx, s)
+	ls, err := mo.LabelledTransitions(ctx, s, model.Own(mo))
 	if err != nil {
 		return nil, err
 	}
@@ -374,7 +374,7 @@ func TestAdaptedGivesTheChannelAndFieldsOfEachEdgeAndTheirValuesOfEachPair(t *te
 	}
 
 	// Execute
-	ls, err := mo.LabelledTransitions(t.Context(), initial[0])
+	ls, err := mo.LabelledTransitions(t.Context(), initial[0], model.Own(mo))
 	if err != nil {
 		t.Fatal(err)
 	}

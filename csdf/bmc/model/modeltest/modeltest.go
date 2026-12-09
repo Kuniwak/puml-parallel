@@ -30,7 +30,8 @@ var End = Pair{Edge: -1}
 
 // Graph is a model of control states alone, of no ghost: its start
 // states, its edges by index and the pairs out of each control state.
-// Its types are Types. It has no invariant, no sample, no function of the environment and
+// Its types are Types, the names each edge leaves to choice Chosen,
+// which it reads no source of. It has no invariant, no sample, no function of the environment and
 // nothing removed; it needs of the environment what Needed says.
 type Graph struct {
 	Starts []string
@@ -38,9 +39,10 @@ type Graph struct {
 	Pairs  map[string][]Pair
 	Needed model.Needs
 	Types  map[string][]*value.Value
+	Chosen [][]model.Typed
 }
 
-func (g *Graph) Schema() model.Schema { return model.Schema{} }
+func (g *Graph) Schema() model.Schema { return model.Schema{Chosen: g.Chosen} }
 
 // Values are the values of typ of Types, an error of a type it has not.
 func (g *Graph) Values(_ context.Context, typ string) ([]*value.Value, error) {
@@ -65,7 +67,7 @@ func (g *Graph) Inputs(context.Context, model.State, string) ([][]*value.Value, 
 
 func (g *Graph) Edges() []model.Edge { return g.Labels }
 
-func (g *Graph) LabelledTransitions(_ context.Context, s model.State) ([]model.Labelled, error) {
+func (g *Graph) LabelledTransitions(_ context.Context, s model.State, _ model.Sources) ([]model.Labelled, error) {
 	var out []model.Labelled
 	for _, p := range g.Pairs[s.Control] {
 		if p.Edge < 0 {

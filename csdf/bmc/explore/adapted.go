@@ -78,7 +78,7 @@ func (o *Open) Inputs(context.Context, model.State, string) ([][]*value.Value, e
 	return nil, o.left
 }
 func (o *Open) Edges() []model.Edge { return edgesOf(o.m, o.checks) }
-func (o *Open) LabelledTransitions(context.Context, model.State) ([]model.Labelled, error) {
+func (o *Open) LabelledTransitions(context.Context, model.State, model.Sources) ([]model.Labelled, error) {
 	return nil, o.left
 }
 func (o *Open) Broken(context.Context, model.State) ([]string, error) { return nil, o.left }
@@ -166,7 +166,11 @@ func (a *Adapted) Initial(context.Context) ([]model.State, error) {
 	})
 }
 
-func (a *Adapted) LabelledTransitions(_ context.Context, s model.State) ([]model.Labelled, error) {
+// LabelledTransitions are the pairs out of s the walk takes: the adapter
+// draws the values of a step as the walk does, reading no source of src,
+// and says nothing left to choice (Schema.Chosen); a model whose
+// transitions are code reads them (docs/COMPILED_MODEL.md).
+func (a *Adapted) LabelledTransitions(_ context.Context, s model.State, _ model.Sources) ([]model.Labelled, error) {
 	if s.Control == model.Tick {
 		return nil, nil
 	}

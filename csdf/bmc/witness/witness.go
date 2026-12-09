@@ -80,7 +80,7 @@ func Search(ctx context.Context, m model.Model, maxStates, jobs int) (*Witnesses
 
 // transitions are the pairs out of s, asked of x.m with x.ctx.
 func (x *search) transitions(s model.State) ([]model.Labelled, error) {
-	return x.m.LabelledTransitions(x.ctx, s)
+	return x.m.LabelledTransitions(x.ctx, s, model.Own(x.m))
 }
 
 // follow is the state l leads to, none after ✓.
