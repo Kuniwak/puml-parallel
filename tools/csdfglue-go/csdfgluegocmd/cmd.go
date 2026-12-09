@@ -1,5 +1,5 @@
 // Package csdfgluegocmd is the command csdfglue-go, the glue of atoms
-// written in Go (csdf/bmc/goglue, docs/GLUE_COMMANDS.md).
+// written in Go (csdf/goglue, docs/GLUE_COMMANDS.md).
 package csdfgluegocmd
 
 import (
@@ -9,8 +9,8 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/compile"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/goglue"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/gluelaunch"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/goglue"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/Kuniwak/puml-parallel/v14/version"
 )

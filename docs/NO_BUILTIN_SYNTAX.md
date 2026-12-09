@@ -15,7 +15,7 @@ partly implemented: the `rendering` service, `render` and `lift` in protocol 3,
 the `CSDF-LANGUAGE` directive, the Python glue's markers (version 2,
 csdfbmc/python_markers.py) and its marker package, and csdfirbmc reading
 markers into the tree the builtins give; the Go glue's markers (version 2,
-csdf/gomarkers) and its marker package (csdf/bmc/csdfbuiltin), and
+csdf/gomarkers) and its marker package (csdf/csdfbuiltin), and
 the Go walk, csdfirbmc go and the compiled checker reading markers into the
 same tree; csdfparallel, csdfhide and csdfpromote taking a glue
 (csdf/rendering); the Japanese and English natural-language glues (marker

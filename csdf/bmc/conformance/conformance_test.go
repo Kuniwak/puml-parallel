@@ -16,9 +16,9 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/compile"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/gocheck"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/godriver"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/goglue"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/inprocess"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/model"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/goglue"
 	"github.com/google/go-cmp/cmp"
 )
 
@@ -269,6 +269,7 @@ func TestTheModelsCsdfglueGoEmitsReportWhatIsExpected(t *testing.T) {
 	goCmd := goCommand(t)
 	for _, c := range cases(t) {
 		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
 			// Setup
 			b := compile.Builder{Go: goCmd, Sources: pumlparallel.CheckerSources, ModulePath: pumlparallel.ModulePath, Environ: os.Environ()}
 			defs, err := filepath.Glob(filepath.Join(c.dir, "go", "*.go"))
