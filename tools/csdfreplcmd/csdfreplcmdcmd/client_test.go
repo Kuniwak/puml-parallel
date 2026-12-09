@@ -66,7 +66,7 @@ func run(t *testing.T, sock string, args ...string) (int, string, string) {
 	spy := cli.SpyProcInout()
 	spy.Env = map[string]string{repldsock.SocketEnv: sock}
 	cmd := tools.NewSubcommandFunc("csdfreplcmd", "", Subcommands())
-	code := cmd(args, spy.New())
+	code := cmd(args, spy.New(t.Context()))
 	return code, spy.Stdout.String(), spy.Stderr.String()
 }
 
@@ -267,7 +267,7 @@ func TestHelp(t *testing.T) {
 
 func TestTopLevelHelpShowsOverview(t *testing.T) {
 	spy := cli.SpyProcInout()
-	code := tools.NewSubcommandFunc("csdfreplcmd", Description, Subcommands())([]string{"help"}, spy.New())
+	code := tools.NewSubcommandFunc("csdfreplcmd", Description, Subcommands())([]string{"help"}, spy.New(t.Context()))
 	out := spy.Stdout.String()
 	if code != 0 || !strings.Contains(out, "Typical workflow:") || !strings.Contains(out, "session new") || !strings.Contains(out, "Commands:") {
 		t.Errorf("top-level help = (exit %d, stdout %q), want README-style overview plus command list", code, out)
@@ -277,7 +277,7 @@ func TestTopLevelHelpShowsOverview(t *testing.T) {
 func TestHelpAndUnknownDispatch(t *testing.T) {
 	exec := func(args ...string) (int, string, string) {
 		spy := cli.SpyProcInout()
-		code := tools.NewSubcommandFunc("csdfreplcmd", "", Subcommands())(args, spy.New())
+		code := tools.NewSubcommandFunc("csdfreplcmd", "", Subcommands())(args, spy.New(t.Context()))
 		return code, spy.Stdout.String(), spy.Stderr.String()
 	}
 

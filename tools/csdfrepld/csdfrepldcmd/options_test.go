@@ -37,7 +37,7 @@ func TestNewParseOptionsFuncTakesTheEnvironment(t *testing.T) {
 			spy := cli.SpyProcInout()
 
 			// Execute
-			opts, err := NewParseOptionsFunc()(tt.args, spy.New())
+			opts, err := NewParseOptionsFunc()(tt.args, spy.New(t.Context()))
 
 			// Assert
 			if tt.wantErr {

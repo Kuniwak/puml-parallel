@@ -1,7 +1,6 @@
 package csdfreplwebcmd
 
 import (
-	"context"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -78,7 +77,7 @@ func newMainFunc(render pageopts.RenderSVG, chooseEngine ChooseEngine, chooseScr
 		}
 		var python *web.Python
 		if opts.GoGlue != nil {
-			if page.Go, err = web.BuildGoGlue(context.Background(), *opts.GoGlue, opts.Checker, d, opts.File, inout.Env, inout.Environ()); err != nil {
+			if page.Go, err = web.BuildGoGlue(inout.Context, *opts.GoGlue, opts.Checker, d, opts.File, inout.Env, inout.Environ()); err != nil {
 				return fmt.Errorf("csdfreplwebcmd: %w", err)
 			}
 		} else if python, err = web.PythonOf(opts.Checker, opts.Pyodide); err != nil {

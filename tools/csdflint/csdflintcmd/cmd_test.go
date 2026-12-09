@@ -1,6 +1,7 @@
 package csdflintcmd_test
 
 import (
+	"context"
 	"fmt"
 	"path/filepath"
 	"strings"
@@ -16,26 +17,26 @@ import (
 	"github.com/google/go-cmp/cmp"
 )
 
-func run(args ...string) (int, *cli.ProcInoutSpy) {
-	return runOnPath("", args...)
+func run(ctx context.Context, args ...string) (int, *cli.ProcInoutSpy) {
+	return runOnPath(ctx, "", args...)
 }
 
 // runOnPath runs csdflint on args with path as its PATH, where it finds
 // the default glues.
-func runOnPath(path string, args ...string) (int, *cli.ProcInoutSpy) {
+func runOnPath(ctx context.Context, path string, args ...string) (int, *cli.ProcInoutSpy) {
 	cmdFunc := tools.NewCommandFunc(csdflintcmd.NewParseOptionsFunc(), csdflintcmd.NewMainFunc())
 	spy := cli.SpyProcInout()
 	if path != "" {
 		spy.Env = map[string]string{"PATH": path}
 	}
-	return cmdFunc(args, spy.New()), spy
+	return cmdFunc(args, spy.New(ctx)), spy
 }
 
 // runWithGoGlue runs csdflint on args with csdfglue-go, built, on the
 // PATH, the default glue of a file recording go.
 func runWithGoGlue(t *testing.T, args ...string) (int, *cli.ProcInoutSpy) {
 	t.Helper()
-	return runOnPath(filepath.Dir(gluetest.Built(t, "csdfglue-go")), args...)
+	return runOnPath(t.Context(), filepath.Dir(gluetest.Built(t, "csdfglue-go")), args...)
 }
 
 func TestNewMainFuncWritesOnlyTheHeaderForACleanDiagram(t *testing.T) {
@@ -77,7 +78,7 @@ func TestNewMainFuncLeavesATauSelfTransitionToCsdflivelockfree(t *testing.T) {
 
 func TestNewMainFuncFailsOnAnErrorButStillWritesTheFinding(t *testing.T) {
 	// Execute
-	exitStatus, spy := run(filepath.Join("testdata", "syntaxerror.puml"))
+	exitStatus, spy := run(t.Context(), filepath.Join("testdata", "syntaxerror.puml"))
 
 	// Assert
 	if exitStatus != 1 {
@@ -97,7 +98,7 @@ func TestNewMainFuncRefusesAConstructOfTheToolsOwnSyntaxAsASyntaxError(t *testin
 	path := filepath.Join("testdata", "oldsyntax.puml")
 
 	// Execute
-	exitStatus, spy := run(path)
+	exitStatus, spy := run(t.Context(), path)
 
 	// Assert
 	if exitStatus != 1 {
@@ -116,7 +117,7 @@ func TestNewMainFuncLintsEveryFileGiven(t *testing.T) {
 	selfLoop := filepath.Join("testdata", "observableloop.puml")
 
 	// Execute
-	exitStatus, spy := run(clean, selfLoop)
+	exitStatus, spy := run(t.Context(), clean, selfLoop)
 
 	// Assert
 	if exitStatus != 0 {
@@ -135,7 +136,7 @@ func TestNewMainFuncNamesStandardInputAsDash(t *testing.T) {
 	spy.Stdin = strings.NewReader("@startuml\nstate \"s0\" as s0\n[*] --> s0\ns0 --> s0 : a\n@enduml\n")
 
 	// Execute
-	exitStatus := cmdFunc(nil, spy.New())
+	exitStatus := cmdFunc(nil, spy.New(t.Context()))
 
 	// Assert
 	if exitStatus != 0 {
@@ -163,7 +164,7 @@ func TestNewMainFuncListsEveryRuleOfTheCatalog(t *testing.T) {
 			catalog := lint.Catalog()
 
 			// Execute
-			exitStatus, spy := run(tc.Args...)
+			exitStatus, spy := run(t.Context(), tc.Args...)
 
 			// Assert
 			if exitStatus != 0 {
@@ -193,7 +194,7 @@ func TestNewMainFuncReportsTheAtomsTheGlueDoesNotRead(t *testing.T) {
 	path := filepath.Join("testdata", "atoms.puml")
 
 	// Execute
-	exitStatus, spy := run("-evaluator", "python="+pythonGlue(t), path)
+	exitStatus, spy := run(t.Context(), "-evaluator", "python="+pythonGlue(t), path)
 
 	// Assert
 	if exitStatus != 1 {
@@ -240,7 +241,7 @@ func TestNewMainFuncSaysTheAtomsAreNotCheckedOfAGlueThatDoesNotAnswerLint(t *tes
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			exitStatus, spy := run(append(tc.Args, filepath.Join("testdata", "atoms.puml"))...)
+			exitStatus, spy := run(t.Context(), append(tc.Args, filepath.Join("testdata", "atoms.puml"))...)
 
 			// Assert
 			if exitStatus != 0 {
@@ -271,7 +272,7 @@ func TestNewMainFuncFailsWithTwoOnAGlueItCannotUse(t *testing.T) {
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			exitStatus, spy := run("-evaluator", "fake="+tc.Evaluator, filepath.Join("testdata", "atoms.puml"))
+			exitStatus, spy := run(t.Context(), "-evaluator", "fake="+tc.Evaluator, filepath.Join("testdata", "atoms.puml"))
 
 			// Assert
 			if exitStatus != 2 {
@@ -292,7 +293,7 @@ func TestNewMainFuncReadsTheAtomsThroughAGlueModule(t *testing.T) {
 	spy.Env = map[string]string{"CSDFBMC_CACHE": t.TempDir()}
 
 	// Execute
-	exitStatus := cmdFunc([]string{"-evaluator-module", "csdfbmc.python_glue", filepath.Join("testdata", "atoms.puml")}, spy.New())
+	exitStatus := cmdFunc([]string{"-evaluator-module", "csdfbmc.python_glue", filepath.Join("testdata", "atoms.puml")}, spy.New(t.Context()))
 
 	// Assert
 	if exitStatus != 1 {
@@ -328,7 +329,7 @@ func TestNewMainFuncSaysWhatItRefusesOrDoesNotLint(t *testing.T) {
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			exitStatus, spy := run(tt.path)
+			exitStatus, spy := run(t.Context(), tt.path)
 
 			// Assert
 			if exitStatus != tt.wantExit {
@@ -346,7 +347,7 @@ func TestNewMainFuncSaysWhatItRefusesOrDoesNotLint(t *testing.T) {
 
 func TestUsageSpeaksOfConstructsNotBuiltins(t *testing.T) {
 	// Execute
-	exitStatus, spy := run("-h")
+	exitStatus, spy := run(t.Context(), "-h")
 
 	// Assert: the tools' own syntax is gone but for what -rewrite reads.
 	if exitStatus != 0 {
@@ -395,7 +396,7 @@ func TestNewMainFuncWritesThePostAndItsAnyValueAsTheDiagramSpellsThem(t *testing
 			}, "\n"))
 
 			// Execute
-			exitStatus := cmdFunc(nil, spy.New())
+			exitStatus := cmdFunc(nil, spy.New(t.Context()))
 
 			// Assert
 			if exitStatus != 0 {
@@ -425,7 +426,7 @@ func TestNewMainFuncChecksTheAtomsThroughTheDefaultGlueOfTheLanguageRecorded(t *
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			exitStatus, spy := runOnPath(tc.Path, filepath.Join("testdata", "recorded.puml"))
+			exitStatus, spy := runOnPath(t.Context(), tc.Path, filepath.Join("testdata", "recorded.puml"))
 
 			// Assert
 			if exitStatus != 0 {
@@ -457,7 +458,7 @@ func TestNewMainFuncLintsEveryRepresentationOfADiagram(t *testing.T) {
 			path := filepath.Join("testdata", tc.fixture)
 
 			// Execute
-			exitStatus, spy := run("-evaluator", "python="+pythonGlue(t), path)
+			exitStatus, spy := run(t.Context(), "-evaluator", "python="+pythonGlue(t), path)
 
 			// Assert
 			rows, err := lintreport.ReadTSV(strings.NewReader(spy.Stdout.String()))

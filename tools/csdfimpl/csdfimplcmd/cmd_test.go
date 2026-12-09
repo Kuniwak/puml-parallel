@@ -49,7 +49,7 @@ func TestMainPrintsTheProgram(t *testing.T) {
 			spy := cli.SpyProcInout()
 
 			// Execute
-			exitStatus := cmdFunc(c.args, spy.New())
+			exitStatus := cmdFunc(c.args, spy.New(t.Context()))
 
 			// Assert
 			if exitStatus != 0 {
@@ -89,7 +89,7 @@ func TestMainRefuses(t *testing.T) {
 			spy := cli.SpyProcInout()
 
 			// Execute
-			exitStatus := cmdFunc(c.args, spy.New())
+			exitStatus := cmdFunc(c.args, spy.New(t.Context()))
 
 			// Assert
 			if exitStatus == 0 {

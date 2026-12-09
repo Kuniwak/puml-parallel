@@ -81,7 +81,7 @@ func TestNewMainFunc(t *testing.T) {
 			spy := cli.SpyProcInout()
 
 			// Act
-			exitStatus := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())(testCase.Args, spy.New())
+			exitStatus := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())(testCase.Args, spy.New(t.Context()))
 
 			// Assert
 			if exitStatus != testCase.WantExit {

@@ -15,7 +15,7 @@ func TestNewMainFuncReportsANextStatePostThePythonGlueDoesNotRead(t *testing.T) 
 	path := filepath.Join("testdata", "nextstatefunc.puml")
 
 	// Execute
-	exitStatus, spy := run("-evaluator", "python="+pythonGlue(t), path)
+	exitStatus, spy := run(t.Context(), "-evaluator", "python="+pythonGlue(t), path)
 
 	// Assert
 	if exitStatus != 1 {

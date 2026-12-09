@@ -139,7 +139,7 @@ func run(t *testing.T, tool string, args []string, stdin string) (int, string, s
 	}
 	spy := cli.SpyProcInout()
 	spy.Stdin = cli.StubStdin(strings.NewReader(stdin))
-	exit := f(args, spy.New())
+	exit := f(args, spy.New(t.Context()))
 	return exit, spy.Stdout.String(), spy.Stderr.String()
 }
 

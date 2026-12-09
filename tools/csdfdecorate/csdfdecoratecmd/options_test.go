@@ -38,7 +38,7 @@ func TestNewParseOptionsFuncTakesTheGlue(t *testing.T) {
 			spy.Stdin = cli.StubStdin(strings.NewReader(diagram))
 
 			// Execute
-			opts, err := parseOptions(testCase.Args, spy.New())
+			opts, err := parseOptions(testCase.Args, spy.New(t.Context()))
 
 			// Assert
 			if err != nil {

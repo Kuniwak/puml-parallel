@@ -1,6 +1,7 @@
 package csdfiremitcmd
 
 import (
+	"context"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -26,9 +27,9 @@ const (
 // emit.
 func glueOf(language string) string { return language + "=sh testdata/emitglue.sh " + language }
 
-func run(args ...string) (int, *cli.ProcInoutSpy) {
+func run(ctx context.Context, args ...string) (int, *cli.ProcInoutSpy) {
 	spy := cli.SpyProcInout()
-	status := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())(args, spy.New())
+	status := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())(args, spy.New(ctx))
 	return status, spy
 }
 
@@ -43,7 +44,7 @@ func TestMainWritesTheFilesTheGlueOfTheDiagramsLanguageEmits(t *testing.T) {
 			out := filepath.Join(t.TempDir(), "model")
 
 			// Execute
-			status, spy := run("-evaluator", glueOf("go"), "-o", out, tc.diagram, checksData)
+			status, spy := run(t.Context(), "-evaluator", glueOf("go"), "-o", out, tc.diagram, checksData)
 
 			// Verify
 			if status != 0 {
@@ -69,7 +70,7 @@ func TestMainWritesAModelOfCsdfglueGoThatGoBuildsAndThatReportsAsExpected(t *tes
 	out := filepath.Join(t.TempDir(), "model")
 
 	// Execute
-	status, spy := run("-evaluator", "go="+glue, "-o", out, diagram, checksData)
+	status, spy := run(t.Context(), "-evaluator", "go="+glue, "-o", out, diagram, checksData)
 
 	// Verify
 	if status != 0 {
@@ -112,7 +113,7 @@ func TestMainRefusesWhatItCannotEmit(t *testing.T) {
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			status, spy := run(tc.args...)
+			status, spy := run(t.Context(), tc.args...)
 
 			// Verify
 			if status != tc.status || !strings.Contains(spy.Stderr.String(), tc.want) {
@@ -130,7 +131,7 @@ func TestMainNamesTheFileOfTheConventionToTheGlueAsDEFS(t *testing.T) {
 	gluetest.InWorkDir(t, "csdf-defs.go")
 
 	// Execute
-	status, spy := run("-evaluator", "go="+path, "-o", filepath.Join(t.TempDir(), "model"), diagramPath, checksPath)
+	status, spy := run(t.Context(), "-evaluator", "go="+path, "-o", filepath.Join(t.TempDir(), "model"), diagramPath, checksPath)
 
 	// Assert
 	args, started := gluetest.Started(bin, "csdfglue-go")

@@ -100,7 +100,7 @@ func TestNewMainFunc(t *testing.T) {
 			spy.Stdin = cli.StubStdin(strings.NewReader(c.stdin))
 
 			// Execute
-			exitStatus := cmdFunc(c.args, spy.New())
+			exitStatus := cmdFunc(c.args, spy.New(t.Context()))
 
 			// Assert
 			if exitStatus != c.wantExit {
@@ -122,7 +122,7 @@ func TestNewMainFuncVersion(t *testing.T) {
 	spy := cli.SpyProcInout()
 
 	// Execute
-	exitStatus := cmdFunc([]string{"-v"}, spy.New())
+	exitStatus := cmdFunc([]string{"-v"}, spy.New(t.Context()))
 
 	// Assert
 	if exitStatus != 0 {

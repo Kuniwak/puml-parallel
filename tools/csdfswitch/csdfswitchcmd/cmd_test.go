@@ -44,7 +44,7 @@ func TestNewMainFunc(t *testing.T) {
 			spy.Stdin = cli.StubStdin(strings.NewReader(tc.Stdin))
 
 			// Execute
-			exitStatus := cmdFunc(tc.Args, spy.New())
+			exitStatus := cmdFunc(tc.Args, spy.New(t.Context()))
 
 			// Assert
 			if exitStatus != tc.WantStatus {

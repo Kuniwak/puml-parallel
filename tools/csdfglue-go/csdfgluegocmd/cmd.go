@@ -3,7 +3,6 @@
 package csdfgluegocmd
 
 import (
-	"context"
 	"flag"
 	"fmt"
 	"path/filepath"
@@ -103,7 +102,7 @@ func NewMainFunc() cli.MainFunc[*Options] {
 		if err != nil {
 			return &tools.ExitStatusError{Status: 2, Message: err.Error()}
 		}
-		ctx := context.Background()
+		ctx := inout.Context
 		b, err := goglue.NewBuilder(ctx, opts.DEFS, goCmd, filepath.Join(root, Name), inout.Environ())
 		if err != nil {
 			return &tools.ExitStatusError{Status: 2, Message: err.Error()}

@@ -46,7 +46,7 @@ func TestMainWritesTheTutorialWithEachDiagramDrawnInItsDirectory(t *testing.T) {
 	opts := &Options{Common: &tools.CommonOptions{}, Scenario: path, RenderOptions: pageopts.RenderOptions{PumlExec: []string{"x"}}}
 
 	// Execute
-	err := newMainFunc(render, fakeEngine, fakeScripts)(opts, spy.New())
+	err := newMainFunc(render, fakeEngine, fakeScripts)(opts, spy.New(t.Context()))
 
 	// Assert
 	if err != nil {
@@ -68,7 +68,7 @@ func TestMainSaysWhichDiagramItCannotRead(t *testing.T) {
 	opts := &Options{Common: &tools.CommonOptions{}, Scenario: path, RenderOptions: pageopts.RenderOptions{PumlExec: []string{"x"}}}
 
 	// Execute
-	err := newMainFunc(render, fakeEngine, fakeScripts)(opts, cli.SpyProcInout().New())
+	err := newMainFunc(render, fakeEngine, fakeScripts)(opts, cli.SpyProcInout().New(t.Context()))
 
 	// Assert
 	if err == nil || !strings.Contains(err.Error(), "diagram vm") {
@@ -100,7 +100,7 @@ func TestMainDrawsTheProseOfATwinAndExploresItsFormalVersionShowingTheProseClaus
 	opts := &Options{Common: &tools.CommonOptions{}, Scenario: path, RenderOptions: pageopts.RenderOptions{PumlExec: []string{"x"}}, Language: "ja"}
 
 	// Execute
-	err := newMainFunc(render, fakeEngine, fakeScripts)(opts, spy.New())
+	err := newMainFunc(render, fakeEngine, fakeScripts)(opts, spy.New(t.Context()))
 
 	// Assert
 	if err != nil {
@@ -130,7 +130,7 @@ func TestMainGivesTheAnimatorOfADiagramWithChecksTheCheckerOfIt(t *testing.T) {
 	opts := &Options{Common: &tools.CommonOptions{}, Scenario: path, RenderOptions: pageopts.RenderOptions{PumlExec: []string{"x"}}, Language: "ja", Pyodide: "https://pyodide/"}
 
 	// Execute
-	err := newMainFunc(render, fakeEngine, fakeScripts)(opts, spy.New())
+	err := newMainFunc(render, fakeEngine, fakeScripts)(opts, spy.New(t.Context()))
 
 	// Assert
 	if err != nil {
@@ -153,7 +153,7 @@ func TestMainRefusesADiagramWithChecksRecordingALanguageItsCheckerDoesNotRead(t 
 	opts := &Options{Common: &tools.CommonOptions{}, Scenario: path, RenderOptions: pageopts.RenderOptions{PumlExec: []string{"x"}}, Language: "ja"}
 
 	// Execute
-	err := newMainFunc(render, fakeEngine, fakeScripts)(opts, cli.SpyProcInout().New())
+	err := newMainFunc(render, fakeEngine, fakeScripts)(opts, cli.SpyProcInout().New(t.Context()))
 
 	// Assert
 	shown := tools.UserFacingError(err, false)

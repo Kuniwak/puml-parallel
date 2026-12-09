@@ -24,7 +24,7 @@ func run(t *testing.T, args []string, stdin string) (int, string, string) {
 	cmdFunc := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())
 	spy := cli.SpyProcInout()
 	spy.Stdin = cli.StubStdin(strings.NewReader(stdin))
-	status := cmdFunc(args, spy.New())
+	status := cmdFunc(args, spy.New(t.Context()))
 	return status, spy.Stdout.String(), spy.Stderr.String()
 }
 

@@ -106,7 +106,7 @@ func TestParseOK(t *testing.T) {
 			spy.Stdin = cli.StubStdin(strings.NewReader(testCase.Stdin))
 
 			// Act
-			opts, err := parseOptions(testCase.Args, spy.New())
+			opts, err := parseOptions(testCase.Args, spy.New(t.Context()))
 			if err != nil {
 				t.Log(spy.Stderr.String())
 				t.Fatalf("want nil, got %#v", err)
@@ -153,7 +153,7 @@ func TestParseNG(t *testing.T) {
 			spy.Stdin = cli.StubStdin(strings.NewReader(testCase.Stdin))
 
 			// Act
-			opts, err := parseOptions(testCase.Args, spy.New())
+			opts, err := parseOptions(testCase.Args, spy.New(t.Context()))
 
 			// Assert
 			if err == nil {
@@ -259,7 +259,7 @@ func TestNewMainFunc(t *testing.T) {
 			spy := cli.SpyProcInout()
 
 			// Act
-			exitStatus := command()(testCase.Args, spy.New())
+			exitStatus := command()(testCase.Args, spy.New(t.Context()))
 
 			// Assert
 			if exitStatus != testCase.WantExit {

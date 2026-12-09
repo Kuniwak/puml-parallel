@@ -43,7 +43,7 @@ func TestReadAlphabet(t *testing.T) {
 			spy.Stdin = strings.NewReader(tc.Stdin)
 
 			// Execute
-			got, err := ReadAlphabet(flags, &raw, spy.New())
+			got, err := ReadAlphabet(flags, &raw, spy.New(t.Context()))
 
 			// Assert
 			if tc.WantErr {

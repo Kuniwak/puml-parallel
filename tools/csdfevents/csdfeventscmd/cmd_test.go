@@ -59,7 +59,7 @@ func TestNewMainFuncOK(t *testing.T) {
 			spy := cli.SpyProcInout()
 
 			// Execute
-			exitStatus := cmdFunc(testCase.Args, spy.New())
+			exitStatus := cmdFunc(testCase.Args, spy.New(t.Context()))
 
 			// Assert
 			if exitStatus != 0 {
@@ -101,7 +101,7 @@ func TestNewMainFuncRefuses(t *testing.T) {
 			spy := cli.SpyProcInout()
 
 			// Execute
-			exitStatus := cmdFunc(testCase.Args, spy.New())
+			exitStatus := cmdFunc(testCase.Args, spy.New(t.Context()))
 
 			// Assert
 			if exitStatus != 1 {
@@ -123,7 +123,7 @@ func TestNewMainFuncVersion(t *testing.T) {
 	spy := cli.SpyProcInout()
 
 	// Execute
-	exitStatus := cmdFunc([]string{"-v"}, spy.New())
+	exitStatus := cmdFunc([]string{"-v"}, spy.New(t.Context()))
 
 	// Assert
 	if exitStatus != 0 {

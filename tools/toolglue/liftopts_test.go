@@ -27,7 +27,7 @@ func TestWithLiftEndsTheToolWithExit2SayingWhereADiagramNoGlueReadsIsRefused(t *
 	}
 
 	// Execute
-	err = toolglue.WithLift(gluelaunch.GivenGlues{}, cli.SpyProcInout().New(), func(lift coreio.Lift) error {
+	err = toolglue.WithLift(gluelaunch.GivenGlues{}, cli.SpyProcInout().New(t.Context()), func(lift coreio.Lift) error {
 		_, err := lift(f, core.RolePost, &core.Language{Name: "python", Version: "2"})
 		return fmt.Errorf("line 28, the post: %w", err)
 	})

@@ -2,6 +2,7 @@ package cli
 
 import (
 	"bytes"
+	"context"
 	"fmt"
 	"io"
 	"maps"
@@ -90,8 +91,11 @@ func (w *ClosedAfter) Write(p []byte) (int, error) {
 
 // ProcInout is what a run of a tool reads and writes: its streams, its
 // environment, a variable at a time (Env) or whole (Environ), for a
-// process it starts, and Warnings, the warnings it says on Stderr once each.
+// process it starts, Warnings, the warnings it says on Stderr once each,
+// and Context, the context of the run: of a process, a root cancelled
+// when the run ends, which handles no signal; of a test, the test's.
 type ProcInout struct {
+	Context  context.Context
 	Stdin    FDReader
 	Stdout   FDWriter
 	Stderr   FDWriter
@@ -100,19 +104,25 @@ type ProcInout struct {
 	Warnings *Warner
 }
 
-func NewProcInout() *ProcInout {
+// NewProcInout is the ProcInout of the process, its Context the root
+// context of the run, which stop cancels. It handles no signal: a tool
+// that stops its work on one derives a context of its own.
+func NewProcInout() (inout *ProcInout, stop context.CancelFunc) {
+	ctx, stop := context.WithCancel(context.Background())
 	return &ProcInout{
+		Context:  ctx,
 		Stdin:    os.Stdin,
 		Stdout:   os.Stdout,
 		Stderr:   os.Stderr,
 		Env:      os.Getenv,
 		Environ:  os.Environ,
 		Warnings: NewWarner(os.Stderr),
-	}
+	}, stop
 }
 
-func StubProcInout(r io.Reader, env map[string]string) *ProcInout {
+func StubProcInout(ctx context.Context, r io.Reader, env map[string]string) *ProcInout {
 	return &ProcInout{
+		Context:  ctx,
 		Stdin:    StubStdin(r),
 		Stdout:   StubStdout(io.Discard),
 		Stderr:   StubStdout(io.Discard),
@@ -159,8 +169,10 @@ func SpyProcInout() *ProcInoutSpy {
 	}
 }
 
-func (s *ProcInoutSpy) New() *ProcInout {
+// New is the ProcInout of s, of the context ctx.
+func (s *ProcInoutSpy) New(ctx context.Context) *ProcInout {
 	return &ProcInout{
+		Context:  ctx,
 		Stdin:    StubStdin(s.Stdin),
 		Stdout:   StubStdout(s.Stdout),
 		Stderr:   StubStderr(s.Stderr),
@@ -176,7 +188,9 @@ type ParseOptionsFunc[T any] func(args []string, inouts *ProcInout) (T, error)
 
 func (c CommandFunc) Run() {
 	args := os.Args[1:]
-	exitStatus := c(args, NewProcInout())
+	inout, stop := NewProcInout()
+	exitStatus := c(args, inout)
+	stop()
 	os.Exit(exitStatus)
 }
 

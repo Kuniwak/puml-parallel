@@ -39,7 +39,7 @@ func TestNewMainFuncPrintsTheSyntaxTreeAsJSON(t *testing.T) {
 			spy.Stdin = cli.StubStdin(strings.NewReader(tt.stdin))
 
 			// Execute
-			exitStatus := cmdFunc(tt.args, spy.New())
+			exitStatus := cmdFunc(tt.args, spy.New(t.Context()))
 
 			// Assert
 			if exitStatus != 0 {
@@ -69,7 +69,7 @@ func TestNewMainFuncRefusesASyntaxError(t *testing.T) {
 	spy.Stdin = cli.StubStdin(strings.NewReader("channel a\nP = ->\n"))
 
 	// Execute
-	exitStatus := cmdFunc(nil, spy.New())
+	exitStatus := cmdFunc(nil, spy.New(t.Context()))
 
 	// Assert
 	if exitStatus == 0 {
@@ -86,7 +86,7 @@ func TestNewMainFuncVersion(t *testing.T) {
 	spy := cli.SpyProcInout()
 
 	// Act
-	exitStatus := cmdFunc([]string{"-v"}, spy.New())
+	exitStatus := cmdFunc([]string{"-v"}, spy.New(t.Context()))
 
 	// Assert
 	if exitStatus != 0 {

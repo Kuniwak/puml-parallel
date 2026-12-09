@@ -28,7 +28,7 @@ func TestWithProverRunsTheProofGlueOfItsCommandLine(t *testing.T) {
 
 	// Execute
 	var got obligationir.Definitions
-	err := toolprover.WithProver(o, target.NameLean, spy.New(), func(p toolprover.Prover) error {
+	err := toolprover.WithProver(o, target.NameLean, spy.New(t.Context()), func(p toolprover.Prover) error {
 		var err error
 		got, err = p.Define.Definitions([]obligationir.Symbol{atom}, target.NameLean)
 		return err
@@ -116,7 +116,7 @@ func TestWithProverRefusesAGlueItCannotUse(t *testing.T) {
 			o := toolprover.ProverOptions{Line: tc.Line}
 
 			// Execute
-			err := toolprover.WithProver(o, tc.Target, cli.SpyProcInout().New(), func(toolprover.Prover) error { ran = true; return nil })
+			err := toolprover.WithProver(o, tc.Target, cli.SpyProcInout().New(t.Context()), func(toolprover.Prover) error { ran = true; return nil })
 
 			// Assert
 			var exit *tools.ExitStatusError
@@ -144,7 +144,7 @@ func TestWithProverAsksTheGlueOrNothing(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			// Execute
 			var got *string
-			err := toolprover.WithProver(tc.Options, target.NameLean, cli.SpyProcInout().New(), func(p toolprover.Prover) error {
+			err := toolprover.WithProver(tc.Options, target.NameLean, cli.SpyProcInout().New(t.Context()), func(p toolprover.Prover) error {
 				var err error
 				defs, err := p.Define.Definitions([]obligationir.Symbol{{Name: "type_Nat", Text: "Nat", Arity: 1, Pred: true, Kind: obligationir.KindType}}, target.NameLean)
 				if def, ok := defs["type_Nat"]; ok {
@@ -217,7 +217,7 @@ func TestWithProverRefusesAnOutDirectoryNotEmpty(t *testing.T) {
 	ran := false
 
 	// Execute
-	err := toolprover.WithProver(toolprover.ProverOptions{Out: dir}, target.NameLean, cli.SpyProcInout().New(), func(toolprover.Prover) error { ran = true; return nil })
+	err := toolprover.WithProver(toolprover.ProverOptions{Out: dir}, target.NameLean, cli.SpyProcInout().New(t.Context()), func(toolprover.Prover) error { ran = true; return nil })
 
 	// Assert
 	if err == nil || !strings.Contains(err.Error(), "is not empty") {
@@ -233,7 +233,7 @@ func TestWithProverWritesTheSkeletonUnderTheOutDirectory(t *testing.T) {
 	dir := filepath.Join(t.TempDir(), "new")
 
 	// Execute
-	err := toolprover.WithProver(toolprover.ProverOptions{Out: dir}, target.NameLean, cli.SpyProcInout().New(), func(p toolprover.Prover) error {
+	err := toolprover.WithProver(toolprover.ProverOptions{Out: dir}, target.NameLean, cli.SpyProcInout().New(t.Context()), func(p toolprover.Prover) error {
 		return p.Out.Write(target.Files{"A.lean": []byte("text")})
 	})
 

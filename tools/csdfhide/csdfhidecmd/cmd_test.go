@@ -63,7 +63,7 @@ a --> a : tau ; csdfbuiltin.Exists("Job", ?job, csdfbuiltin.Inputs("Jobs", csdfb
 			spy := cli.SpyProcInout()
 
 			// Execute
-			exitStatus := cmdFunc(c.args, spy.New())
+			exitStatus := cmdFunc(c.args, spy.New(t.Context()))
 
 			// Assert
 			if exitStatus != 0 {
@@ -83,7 +83,7 @@ func TestNewMainFuncGivenAGlueWritesTheExistsOfHidingAsAMarker(t *testing.T) {
 	spy := cli.SpyProcInout()
 
 	// Execute
-	exitStatus := cmdFunc([]string{"-evaluator-go", "-channels", "put", "testdata/put_go.puml"}, spy.New())
+	exitStatus := cmdFunc([]string{"-evaluator-go", "-channels", "put", "testdata/put_go.puml"}, spy.New(t.Context()))
 
 	// Assert
 	if exitStatus != 0 {
@@ -116,7 +116,7 @@ func TestNewMainFuncRefusesADiagramOfAnotherLanguage(t *testing.T) {
 			spy := cli.SpyProcInout()
 
 			// Execute
-			exitStatus := cmdFunc(c.args, spy.New())
+			exitStatus := cmdFunc(c.args, spy.New(t.Context()))
 
 			// Assert
 			if exitStatus != 2 {
@@ -135,7 +135,7 @@ func TestNewMainFuncVersion(t *testing.T) {
 	spy := cli.SpyProcInout()
 
 	// Act
-	exitStatus := cmdFunc([]string{"-v"}, spy.New())
+	exitStatus := cmdFunc([]string{"-v"}, spy.New(t.Context()))
 
 	// Assert
 	if exitStatus != 0 {
@@ -155,7 +155,7 @@ func TestNewMainFuncRefusesAnExistsAroundAnAtomOfAnotherLanguage(t *testing.T) {
 	spy.Stdin = strings.NewReader("@startuml\nstate \"a\" as a\na : x ; Small\n[*] --> a : $x' == 0\na --> a : put?k ; ; $x' becomes $k\nnote as channels\n  channel put : Small\nend note\n@enduml\n")
 
 	// Execute
-	exitStatus := cmdFunc([]string{"-evaluator-go", "-channels", "put", "-"}, spy.New())
+	exitStatus := cmdFunc([]string{"-evaluator-go", "-channels", "put", "-"}, spy.New(t.Context()))
 
 	// Assert
 	if exitStatus != 2 || !strings.Contains(spy.Stderr.String(), "give the glue of the language of its atoms") {

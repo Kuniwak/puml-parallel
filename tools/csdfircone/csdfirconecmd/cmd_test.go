@@ -18,7 +18,7 @@ func run(t *testing.T, stdin []byte, args ...string) (int, string, string) {
 	t.Helper()
 	spy := cli.SpyProcInout()
 	spy.Stdin = bytes.NewReader(stdin)
-	status := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())(args, spy.New())
+	status := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())(args, spy.New(t.Context()))
 	return status, spy.Stdout.String(), spy.Stderr.String()
 }
 

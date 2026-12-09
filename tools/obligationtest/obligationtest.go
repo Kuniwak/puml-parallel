@@ -26,7 +26,7 @@ func Run(t testing.TB, cmd func([]string, *cli.ProcInout) int, stdin string, tg 
 	spy.Stdin = cli.StubStdin(strings.NewReader(stdin))
 	all := append([]string{"-target", string(tg)}, args...)
 	if tg == target.NameIRJSON {
-		exitStatus := cmd(all, spy.New())
+		exitStatus := cmd(all, spy.New(t.Context()))
 		return exitStatus, spy, spy.Stdout.String()
 	}
 	file, err := target.ObligationFile(tg, obligation)
@@ -34,7 +34,7 @@ func Run(t testing.TB, cmd func([]string, *cli.ProcInout) int, stdin string, tg 
 		t.Fatal(err)
 	}
 	dir := filepath.Join(t.TempDir(), "obligation")
-	exitStatus := cmd(append([]string{"-o", dir}, all...), spy.New())
+	exitStatus := cmd(append([]string{"-o", dir}, all...), spy.New(t.Context()))
 	if exitStatus != 0 {
 		return exitStatus, spy, ""
 	}

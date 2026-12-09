@@ -1,6 +1,7 @@
 package csdfrefinementcmd
 
 import (
+	"context"
 	"os"
 	"path/filepath"
 	"slices"
@@ -25,10 +26,10 @@ func formula(file string) string {
 }
 
 // run runs the command on args and stdin.
-func run(stdin string, args []string) (int, *cli.ProcInoutSpy) {
+func run(ctx context.Context, stdin string, args []string) (int, *cli.ProcInoutSpy) {
 	spy := cli.SpyProcInout()
 	spy.Stdin = cli.StubStdin(strings.NewReader(stdin))
-	exitStatus := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())(args, spy.New())
+	exitStatus := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())(args, spy.New(ctx))
 	return exitStatus, spy
 }
 
@@ -139,7 +140,7 @@ func TestNewMainFuncRefusesAChannelOfTwoArities(t *testing.T) {
 	impl := "@startuml\nstate \"a\" as a\n[*] --> a\na --> a : inc\n@enduml\n"
 
 	// Execute
-	exitStatus, spy := run(impl, []string{"-m", "t", formula("counter.puml"), "-"})
+	exitStatus, spy := run(t.Context(), impl, []string{"-m", "t", formula("counter.puml"), "-"})
 
 	// Assert
 	if exitStatus == 0 || !strings.Contains(spy.Stderr.String(), "the channel inc has") {
@@ -195,7 +196,7 @@ func TestNewMainFuncVersion(t *testing.T) {
 	spy := cli.SpyProcInout()
 
 	// Act
-	exitStatus := cmdFunc([]string{"-v"}, spy.New())
+	exitStatus := cmdFunc([]string{"-v"}, spy.New(t.Context()))
 
 	// Assert
 	if exitStatus != 0 {

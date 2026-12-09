@@ -224,7 +224,7 @@ end note
 	spy := cli.SpyProcInout()
 	spy.Stdin = cli.StubStdin(strings.NewReader("[0]\nl\nt\nh\ns 0\n[\"ok\"]\nt\nj 0\n\n"))
 
-	err := runREPL(path, spy.New(), nil, runOptions{Suggesters: animation.NoSuggesters})
+	err := runREPL(path, spy.New(t.Context()), nil, runOptions{Suggesters: animation.NoSuggesters})
 
 	if err != nil {
 		t.Fatalf("runREPL() error = %v; stderr = %q", err, spy.Stderr.String())
@@ -259,7 +259,7 @@ s0 : value ; value
 	spy := cli.SpyProcInout()
 	spy.Stdin = cli.StubStdin(strings.NewReader("null\n{}\n[]\n[null]\n[1]\ns\ns nope\ns 0\nj\nj nope\nj 9\nl extra\nunknown\n"))
 
-	err := runREPL(path, spy.New(), nil, runOptions{Suggesters: animation.NoSuggesters})
+	err := runREPL(path, spy.New(t.Context()), nil, runOptions{Suggesters: animation.NoSuggesters})
 
 	if err != nil {
 		t.Fatalf("runREPL() error = %v; stderr = %q", err, spy.Stderr.String())
@@ -294,7 +294,7 @@ s0 --> s1 : go
 	spy.Stdin = cli.StubStdin(inputReader)
 	done := make(chan error, 1)
 	go func() {
-		done <- runREPL(path, spy.New(), interrupts, runOptions{Suggesters: animation.NoSuggesters})
+		done <- runREPL(path, spy.New(t.Context()), interrupts, runOptions{Suggesters: animation.NoSuggesters})
 	}()
 
 	writeAndWait(t, inputWriter, "[]\n", spy.Stdout, "command> ")
@@ -318,7 +318,7 @@ state "Initial" as s0
 	interrupts <- os.Interrupt
 	spy := cli.SpyProcInout()
 
-	err := runREPL(path, spy.New(), interrupts, runOptions{Suggesters: animation.NoSuggesters})
+	err := runREPL(path, spy.New(t.Context()), interrupts, runOptions{Suggesters: animation.NoSuggesters})
 
 	if err == nil {
 		t.Fatalf("runREPL() error = nil, want error")
@@ -339,7 +339,7 @@ s0 : value ; value
 	spy.Stdin = cli.StubStdin(strings.NewReader("[1]"))
 	stdout := &bytes.Buffer{}
 
-	err := runREPL(path, spy.New(), nil, runOptions{Suggesters: animation.NoSuggesters})
+	err := runREPL(path, spy.New(t.Context()), nil, runOptions{Suggesters: animation.NoSuggesters})
 
 	if err != nil {
 		t.Fatalf("runREPL() error = %v, want nil", err)
@@ -396,7 +396,7 @@ func TestTerminalLineReaderEditsInput(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			spy := cli.SpyProcInout()
 			spy.Stdin = cli.StubStdin(strings.NewReader(tt.input))
-			reader := newTerminalLineReader(spy.New())
+			reader := newTerminalLineReader(spy.New(t.Context()))
 			got, err := reader.readLine("command> ")
 			if err != nil {
 				t.Fatalf("readLine() error = %v", err)
@@ -422,7 +422,7 @@ func TestTerminalLineReaderControlOutcomes(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			spy := cli.SpyProcInout()
 			spy.Stdin = cli.StubStdin(strings.NewReader(tt.input))
-			reader := newTerminalLineReader(spy.New())
+			reader := newTerminalLineReader(spy.New(t.Context()))
 			_, err := reader.readLine("command> ")
 			if !errors.Is(err, tt.wantErr) {
 				t.Fatalf("readLine() error = %v, want %v", err, tt.wantErr)
@@ -450,7 +450,7 @@ func TestRunREPLRejectsBadFiles(t *testing.T) {
 			spy := cli.SpyProcInout()
 
 			// Execute
-			err := runREPL(tt.file, spy.New(), nil, runOptions{Suggesters: animation.NoSuggesters})
+			err := runREPL(tt.file, spy.New(t.Context()), nil, runOptions{Suggesters: animation.NoSuggesters})
 
 			// Assert
 			if err == nil || !strings.Contains(err.Error(), tt.want) {
@@ -478,7 +478,7 @@ end note
 	spy.Stdin = cli.StubStdin(strings.NewReader("[{}, 0]\ns 0\n[{\"1\": 1}, 1]\nt\n"))
 
 	// Execute
-	err := runREPL(path, spy.New(), nil, runOptions{Suggesters: animation.NoSuggesters})
+	err := runREPL(path, spy.New(t.Context()), nil, runOptions{Suggesters: animation.NoSuggesters})
 
 	// Assert
 	if err != nil {
@@ -504,7 +504,7 @@ func TestRunExploresTheExpansionOfAPromotion(t *testing.T) {
 	spy.Stdin = cli.StubStdin(strings.NewReader(`[{}]` + "\n"))
 
 	// Execute
-	err := runREPL("../../../examples/csdfpromote/MEMBERS.puml", spy.New(), nil, runOptions{Suggesters: animation.NoSuggesters})
+	err := runREPL("../../../examples/csdfpromote/MEMBERS.puml", spy.New(t.Context()), nil, runOptions{Suggesters: animation.NoSuggesters})
 
 	// Assert
 	if err != nil {
@@ -537,7 +537,7 @@ s0 --> [*]
 	spy.Stdin = cli.StubStdin(strings.NewReader("[0]\ne 3\ne 0\ns 0\nl\nj 0\n"))
 
 	// Execute
-	err := runREPL(path, spy.New(), nil, runOptions{Suggesters: animation.NoSuggesters})
+	err := runREPL(path, spy.New(t.Context()), nil, runOptions{Suggesters: animation.NoSuggesters})
 
 	// Assert
 	if err != nil {
@@ -664,7 +664,7 @@ a --> b : stop ; $n = 0
 	spy := cli.SpyProcInout()
 	spy.Stdin = cli.StubStdin(strings.NewReader("t\nh\n"))
 
-	err := runREPL(path, spy.New(), nil, runOptions{Replay: &replay, Suggesters: animation.NoSuggesters})
+	err := runREPL(path, spy.New(t.Context()), nil, runOptions{Replay: &replay, Suggesters: animation.NoSuggesters})
 
 	if err != nil {
 		t.Fatalf("runREPL() error = %v; stderr = %q", err, spy.Stderr.String())
@@ -708,7 +708,7 @@ a --> b : stop ; $n = 0
 	spy := cli.SpyProcInout()
 	spy.Stdin = cli.StubStdin(strings.NewReader("#0\ns 0\n#9\n#0\nl\n"))
 
-	err := runREPL(path, spy.New(), nil, runOptions{Suggesters: func(*core.Diagram) (animation.Suggester, func(), error) { return sg, animation.NoCleanup, nil }})
+	err := runREPL(path, spy.New(t.Context()), nil, runOptions{Suggesters: func(*core.Diagram) (animation.Suggester, func(), error) { return sg, animation.NoCleanup, nil }})
 
 	if err != nil {
 		t.Fatalf("runREPL() error = %v; stderr = %q", err, spy.Stderr.String())

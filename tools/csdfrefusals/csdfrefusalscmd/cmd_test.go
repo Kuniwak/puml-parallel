@@ -1,6 +1,7 @@
 package csdfrefusalscmd
 
 import (
+	"context"
 	"os"
 	"path/filepath"
 	"strings"
@@ -13,9 +14,9 @@ import (
 	"github.com/google/go-cmp/cmp"
 )
 
-func run(args ...string) (int, *cli.ProcInoutSpy) {
+func run(ctx context.Context, args ...string) (int, *cli.ProcInoutSpy) {
 	spy := cli.SpyProcInout()
-	exit := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())(args, spy.New())
+	exit := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())(args, spy.New(ctx))
 	return exit, spy
 }
 
@@ -76,7 +77,7 @@ func TestNewMainFuncWritesAFailureTSVPerRefusal(t *testing.T) {
 			out := filepath.Join(t.TempDir(), "new", "out")
 
 			// Execute
-			exit, spy := run(append([]string{"-o", out}, tc.Args...)...)
+			exit, spy := run(t.Context(), append([]string{"-o", out}, tc.Args...)...)
 
 			// Assert
 			if exit != 0 {
@@ -128,7 +129,7 @@ func TestNewMainFuncSaysWhyATraceHasNothingToWrite(t *testing.T) {
 			out := filepath.Join(t.TempDir(), "out")
 
 			// Execute
-			exit, spy := run(append([]string{"-o", out}, tc.Args...)...)
+			exit, spy := run(t.Context(), append([]string{"-o", out}, tc.Args...)...)
 
 			// Assert
 			if exit != 0 {
@@ -150,7 +151,7 @@ func TestNewMainFuncWritesAtMostCountFilesATrace(t *testing.T) {
 	empty := filepath.Join("testdata", "empty.tsv")
 
 	// Execute
-	exit, spy := run("-o", filepath.Join(t.TempDir(), "out"), "-count", "1", choice, empty, empty)
+	exit, spy := run(t.Context(), "-o", filepath.Join(t.TempDir(), "out"), "-count", "1", choice, empty, empty)
 
 	// Assert
 	if exit != 0 {
@@ -190,7 +191,7 @@ func TestNewMainFuncRefusesATraceItCannotTake(t *testing.T) {
 			out := filepath.Join(t.TempDir(), "out")
 
 			// Execute
-			exit, spy := run("-o", out, choice, filepath.Join("testdata", "empty.tsv"), tc.Trace)
+			exit, spy := run(t.Context(), "-o", out, choice, filepath.Join("testdata", "empty.tsv"), tc.Trace)
 
 			// Assert
 			if exit != 1 || !strings.Contains(spy.Stderr.String(), tc.Trace) || !strings.Contains(spy.Stderr.String(), tc.Says) {
@@ -211,7 +212,7 @@ func TestNewMainFuncRefusesADirectoryNotEmpty(t *testing.T) {
 	}
 
 	// Execute
-	exit, spy := run("-o", out, filepath.Join("testdata", "choice.puml"), filepath.Join("testdata", "empty.tsv"))
+	exit, spy := run(t.Context(), "-o", out, filepath.Join("testdata", "choice.puml"), filepath.Join("testdata", "empty.tsv"))
 
 	// Assert
 	if exit != 1 || !strings.Contains(spy.Stderr.String(), "not empty") {
@@ -223,7 +224,7 @@ func TestNewMainFuncStopsQuietlyWhenStdoutIsClosed(t *testing.T) {
 	// Setup
 	out := t.TempDir()
 	spy := cli.SpyProcInout()
-	inout := spy.New()
+	inout := spy.New(t.Context())
 	inout.Stdout = cli.StubStdout(&cli.ClosedAfter{N: 1})
 
 	// Execute
@@ -240,7 +241,7 @@ func TestNewMainFuncStopsQuietlyWhenStdoutIsClosed(t *testing.T) {
 
 func TestNewMainFuncVersion(t *testing.T) {
 	// Execute
-	exit, spy := run("-v")
+	exit, spy := run(t.Context(), "-v")
 
 	// Assert
 	if exit != 0 {

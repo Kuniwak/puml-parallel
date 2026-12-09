@@ -25,7 +25,7 @@ func TestTheJqProgramOfTheReadmeJoinsTheOriginsOfEachEdgeItem(t *testing.T) {
 	// Setup
 	ir := "testdata/receipts.json"
 	spy := cli.SpyProcInout()
-	if exit := tools.NewSubcommandFunc("csdfircover", Description, Subcommands())([]string{"universe", ir}, spy.New()); exit != 0 {
+	if exit := tools.NewSubcommandFunc("csdfircover", Description, Subcommands())([]string{"universe", ir}, spy.New(t.Context())); exit != 0 {
 		t.Fatalf("csdfircover universe: want 0, got %d: %s", exit, spy.Stderr.String())
 	}
 	jq := exec.Command("jq", "-c", "--slurpfile", "ir", ir, "-f", "../../../examples/csdfpromote/origins.jq")
@@ -74,7 +74,7 @@ func TestReceiptsIsWhatCsdfpromotePrints(t *testing.T) {
 	promote := cli.SpyProcInout()
 
 	// Execute
-	exit := tools.NewCommandFunc(csdfpromotecmd.NewParseOptionsFunc(), csdfpromotecmd.NewMainFunc())([]string{"-evaluator-go", "-format", "json", "../../../examples/csdfpromote/RECEIPTS.puml"}, promote.New())
+	exit := tools.NewCommandFunc(csdfpromotecmd.NewParseOptionsFunc(), csdfpromotecmd.NewMainFunc())([]string{"-evaluator-go", "-format", "json", "../../../examples/csdfpromote/RECEIPTS.puml"}, promote.New(t.Context()))
 
 	// Assert
 	if exit != 0 {

@@ -15,7 +15,7 @@ func TestItRunsTheIsabelleGlueByTheIsabelleItFinds(t *testing.T) {
 	env := isabellegluetest.Env(t)
 
 	// Execute
-	status, spy := cli.RunSpied(NewCommandFunc(), env, gluetest.Hello)
+	status, spy := cli.RunSpied(t.Context(), NewCommandFunc(), env, gluetest.Hello)
 
 	// Assert
 	var answer struct{ Language string }
@@ -57,7 +57,7 @@ func TestItExitsBeforeHelloSayingWhyOnHelpOrARefusal(t *testing.T) {
 			}
 
 			// Execute
-			status, spy := cli.RunSpied(NewCommandFunc(), env, gluetest.Hello, c.args...)
+			status, spy := cli.RunSpied(t.Context(), NewCommandFunc(), env, gluetest.Hello, c.args...)
 
 			// Assert
 			said := true
@@ -75,7 +75,7 @@ func TestItExitsBeforeHelloSayingWhyOnHelpOrARefusal(t *testing.T) {
 
 func TestItNamesItsConvention(t *testing.T) {
 	// Execute
-	status, spy := cli.RunSpied(NewCommandFunc(), map[string]string{}, "", "--convention")
+	status, spy := cli.RunSpied(t.Context(), NewCommandFunc(), map[string]string{}, "", "--convention")
 
 	// Assert
 	if status != 0 || spy.Stdout.String() != "CsdfDefs.thy\n" {
