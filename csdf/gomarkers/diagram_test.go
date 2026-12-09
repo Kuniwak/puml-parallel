@@ -7,10 +7,10 @@ import (
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/checks"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/gomarkers"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/gomarkers/gomarkerstest"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/gomarkers"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/gomarkers/gomarkerstest"
 	"github.com/Kuniwak/puml-parallel/v14/internal/step2test"
 	"github.com/google/go-cmp/cmp"
 )
@@ -21,7 +21,7 @@ import (
 func diagramsWithBuiltins(t *testing.T) []string {
 	t.Helper()
 	var out []string
-	for _, pattern := range []string{"../explore/testdata/*.json", "../explore/testdata/*/*.json", "../../../examples/csdfirbmc/*.json", "../../../examples/csdfirbmc/*/*.json", "../compile/testdata/*/diagram.json"} {
+	for _, pattern := range []string{"../bmc/explore/testdata/*.json", "../bmc/explore/testdata/*/*.json", "../../examples/csdfirbmc/*.json", "../../examples/csdfirbmc/*/*.json", "../bmc/compile/testdata/*/diagram.json"} {
 		paths, err := filepath.Glob(pattern)
 		if err != nil {
 			t.Fatal(err)
@@ -137,7 +137,7 @@ func TestEveryDiagramMarkedReadsBackAsTheSameDiagram(t *testing.T) {
 
 func TestADiagramHoldingNoMarkerIsGivenBackAsItIs(t *testing.T) {
 	// Setup
-	data := read(t, "../explore/testdata/BOUND.json")
+	data := read(t, "../bmc/explore/testdata/BOUND.json")
 
 	// Execute
 	got, err := gomarkers.Lifted(data)
@@ -156,7 +156,7 @@ func TestADiagramHoldingNoMarkerIsGivenBackAsItIs(t *testing.T) {
 // (none for "").
 func withAtom(t *testing.T, text, language string) []byte {
 	t.Helper()
-	d := diagramOf(t, read(t, "../../../examples/csdfirbmc/printer_retry_go/printer_retry_go.json"))
+	d := diagramOf(t, read(t, "../../examples/csdfirbmc/printer_retry_go/printer_retry_go.json"))
 	f, err := step2test.Clause(text)
 	if err != nil {
 		t.Fatal(err)

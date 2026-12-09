@@ -5,9 +5,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/gomarkers/gomarkerstest"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/inprocess"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core/coretest"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/gomarkers/gomarkerstest"
 	"github.com/google/go-cmp/cmp"
 )
 

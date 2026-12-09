@@ -9,7 +9,7 @@ import (
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/explore"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/gomarkers/gomarkerstest"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/gomarkers/gomarkerstest"
 	"github.com/google/go-cmp/cmp"
 )
 

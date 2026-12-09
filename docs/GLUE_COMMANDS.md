@@ -18,7 +18,7 @@ in one of several ways, and some ways are of one language only:
 - `-evaluator-module MODULE` with `-python`, a glue written in Python, run
   from the sources the tool carries, or loaded in-process by csdfirbmc;
 - `-evaluator-go`, the Go glue's marker table in-process
-  (csdf/bmc/gomarkers), and the in-process lift of every diagram recording
+  (csdf/gomarkers), and the in-process lift of every diagram recording
   `CSDF-LANGUAGE go` with no option at all;
 - `-prover CMD`, a proof glue (`-prover-module MODULE` ran
   csdfbmc.prover_glue, and went with it, csdfglue-isabelle-noprover and

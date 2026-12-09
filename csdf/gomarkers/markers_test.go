@@ -9,13 +9,13 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/gomarkers"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/gomarkers"
 	"github.com/google/go-cmp/cmp"
 )
 
 // sharedForms is the file of the forms both the Python and the Go glue
 // round-trip (csdfbmc/tests/test_marker_forms.py).
-const sharedForms = "../../../csdfbmc/tests/marker_forms.json"
+const sharedForms = "../../csdfbmc/tests/marker_forms.json"
 
 type sharedForm struct {
 	Name     string         `json:"name"`

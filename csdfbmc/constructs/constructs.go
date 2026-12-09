@@ -5,7 +5,7 @@
 // glue can evaluate it, its spelling in each glue, and its template phrase
 // in each natural language (csdfbmc.nl_glue). The Python glue
 // (csdfbmc.python_markers) reads constructs.json beside its package; the
-// Go glue (csdf/bmc/gomarkers) reads JSON.
+// Go glue (csdf/gomarkers) reads JSON.
 package constructs
 
 import (

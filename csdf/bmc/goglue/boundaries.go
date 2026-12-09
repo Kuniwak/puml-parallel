@@ -8,8 +8,8 @@ import (
 	"slices"
 	"strconv"
 
-	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/gomarkers"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/gomarkers"
 )
 
 // boundaries is the TREE of a guard atom (docs/GLUE_COMMANDS.md,
