@@ -250,3 +250,60 @@ func TestWrittenExpansionOfNextStateFunctionsReadsBackAsItWas(t *testing.T) {
 		}
 	}
 }
+
+// A next-state term read back has the apply its body is and the local
+// names it binds rebuilt from the family of its map; a remove is as it is.
+func TestElaborateTermRebuildsATermFromTheFamilyOfItsMap(t *testing.T) {
+	n := clause.Free{Name: "n"}
+	families := []core.FamilyStates{{Map: "cs", Init: "none", States: []string{"none", "idle"}, Vars: map[string][]string{"idle": {"n"}}}}
+	edge := core.Edge{Src: "running", Dst: "running", Event: core.Event{Channel: "REPORT", Fields: []core.Field{{Name: "k"}, {Name: "r", Send: true}}}, Drawn: []core.Position{{File: "test.puml", Line: 9}}}
+	term := func(op clause.PromoteOp, m string, body ...clause.Formula) clause.Promote {
+		return clause.Promote{Op: op, Body: clause.And{Conjuncts: body}, Map: clause.Free{Name: m}, Key: clause.Free{Name: "k"}, Source: "idle", Target: "idle"}
+	}
+	tests := map[string]struct {
+		term    clause.Promote
+		want    clause.And
+		wantErr string
+	}{
+		"a promote, its body an apply binding the target's variables then the sent fields": {
+			term: term(clause.OpPromote, "cs", atomOf("Report(", n, ")")),
+			want: one(clause.Promote{Op: clause.OpPromote, Body: one(clause.Apply{Post: atomOf("Report(", n, ")"), Out: []clause.Output{{Var: clause.Free{Name: "n", Primed: true}, Key: "n"}, {Var: clause.Free{Name: "r"}, Key: "r"}}}), Map: clause.Free{Name: "cs"}, Key: clause.Free{Name: "k"}, Source: "idle", Target: "idle", Locals: []string{"n"}}),
+		},
+		"a promote of no body, the identity": {
+			term: term(clause.OpPromote, "cs"),
+			want: one(clause.Promote{Op: clause.OpPromote, Map: clause.Free{Name: "cs"}, Key: clause.Free{Name: "k"}, Source: "idle", Target: "idle", Locals: []string{"n"}}),
+		},
+		"a remove, as it is": {
+			term: clause.Promote{Op: clause.OpRemove, Map: clause.Free{Name: "cs"}, Key: clause.Free{Name: "k"}, Source: "idle"},
+			want: one(clause.Promote{Op: clause.OpRemove, Map: clause.Free{Name: "cs"}, Key: clause.Free{Name: "k"}, Source: "idle"}),
+		},
+		"a term of no family's map": {
+			term:    term(clause.OpPromote, "ks"),
+			wantErr: "line 9: running --> running : REPORT?k!r: a promote of ks, which is no map of a family",
+		},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			e := edge
+			e.Post = one(tt.term)
+
+			// Execute
+			got, err := coreio.ElaborateTerm(families, tt.term, e)
+
+			// Assert
+			if tt.wantErr != "" {
+				if err == nil || !strings.Contains(err.Error(), tt.wantErr) {
+					t.Fatalf("ElaborateTerm() = %v, want one mentioning %q", err, tt.wantErr)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			if diff := cmp.Diff(tt.want, got); diff != "" {
+				t.Errorf("ElaborateTerm() (-want +got):\n%s", diff)
+			}
+		})
+	}
+}

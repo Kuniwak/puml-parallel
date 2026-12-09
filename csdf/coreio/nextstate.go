@@ -76,7 +76,11 @@ func termOf(families []core.FamilyStates, t clause.Promote, e core.Edge, edge st
 	m, ok := t.Map.(clause.Free)
 	i := slices.IndexFunc(families, func(f core.FamilyStates) bool { return ok && f.Map == m.Name })
 	if i < 0 {
-		return clause.And{}, fmt.Errorf("%s: a %s of %v, which is no map of a family", edge, t.Op, t.Map)
+		printed, err := clause.PrintTerm(t.Map)
+		if err != nil {
+			return clause.And{}, fmt.Errorf("%s: a %s of no map of a family: %w", edge, t.Op, err)
+		}
+		return clause.And{}, fmt.Errorf("%s: a %s of %s, which is no map of a family", edge, t.Op, printed)
 	}
 	f := families[i]
 	if t.Op == clause.OpRemove {
@@ -89,6 +93,17 @@ func termOf(families []core.FamilyStates, t clause.Promote, e core.Edge, edge st
 	}
 	t.Body = body
 	return clause.And{Conjuncts: []clause.Formula{t}}, nil
+}
+
+// ElaborateTerm is the post of e, the one next-state term t promotion
+// wrote (docs/NEXT_STATE_FUNCTIONS.md, Promotion), read back: the apply
+// its body is and the local names it binds rebuilt from the family of its
+// map among families, the keys the variables of its target, then the sent
+// fields of e naming none of its variables; a body omitted stays omitted,
+// the identity, and a remove is as it is. A term of no family's map is
+// refused, naming e.
+func ElaborateTerm(families []core.FamilyStates, t clause.Promote, e core.Edge) (clause.And, error) {
+	return termOf(families, t, e, fmt.Sprintf("line %d: %s", core.First(e.Drawn).Line, e.Name()))
 }
 
 // outputs binds a key per variable of dst, after the step, then per sent

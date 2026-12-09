@@ -123,3 +123,13 @@ func Written(f And) And {
 	}
 	return out
 }
+
+// OnePromote is the next-state term post is, when post is that one term
+// and nothing else.
+func OnePromote(post And) (Promote, bool) {
+	if len(post.Conjuncts) != 1 {
+		return Promote{}, false
+	}
+	t, ok := post.Conjuncts[0].(Promote)
+	return t, ok
+}

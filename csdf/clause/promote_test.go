@@ -101,3 +101,31 @@ func TestKeyWritesANextStateTermPrintRefuses(t *testing.T) {
 		t.Errorf("Key = %q, want %q", got, want)
 	}
 }
+
+func TestOnePromoteIsThePromoteAPostIsWhenItIsOne(t *testing.T) {
+	tests := map[string]struct {
+		post   And
+		wantOK bool
+	}{
+		"one next-state term":         {post: And{Conjuncts: []Formula{step()}}, wantOK: true},
+		"one atom":                    {post: And{Conjuncts: []Formula{atom(Text("Inc()"))}}},
+		"a term and another conjunct": {post: And{Conjuncts: []Formula{step(), atom(Text("Inc()"))}}},
+		"none":                        {post: And{}},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			got, ok := OnePromote(tt.post)
+
+			// Assert
+			if ok != tt.wantOK {
+				t.Fatalf("OnePromote() ok = %v, want %v", ok, tt.wantOK)
+			}
+			if ok {
+				if diff := cmp.Diff(step(), got); diff != "" {
+					t.Errorf("OnePromote() (-want +got):\n%s", diff)
+				}
+			}
+		})
+	}
+}

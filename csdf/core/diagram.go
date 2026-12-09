@@ -448,6 +448,16 @@ type FamilyStates struct {
 	Observes *Observation
 }
 
+// OwnVars are the variables of state but the maps of d's families: those a
+// next-state function of a promoted diagram's controller returns, the maps
+// not being the controller's to write (docs/NEXT_STATE_FUNCTIONS.md,
+// Promotion).
+func (d *Diagram) OwnVars(state string) []string {
+	return slices.DeleteFunc(slices.Clone(d.Vars[state]), func(v string) bool {
+		return slices.ContainsFunc(d.Families, func(f FamilyStates) bool { return f.Map == v })
+	})
+}
+
 // Locals are the local names a next-state term of an instance moving from
 // source to target binds (docs/NEXT_STATE_FUNCTIONS.md, Promotion): the
 // variables of source, then those of target it does not hold, in the order

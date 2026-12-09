@@ -166,3 +166,19 @@ func TestFamilyStatesLocalsAreTheVariablesOfSourceThenOfTargetEachOnce(t *testin
 		})
 	}
 }
+
+func TestOwnVarsAreTheVariablesOfAStateButTheMapsOfTheFamilies(t *testing.T) {
+	// Setup
+	d := &Diagram{Vars: map[string][]string{"running": {"cs", "c", "ks"}}, Families: []FamilyStates{{Map: "cs"}, {Map: "ks"}}}
+
+	// Execute
+	got := d.OwnVars("running")
+
+	// Assert
+	if want := []string{"c"}; !slices.Equal(got, want) {
+		t.Errorf("OwnVars(running) = %v, want %v", got, want)
+	}
+	if want := []string{"cs", "c", "ks"}; !slices.Equal(d.Vars["running"], want) {
+		t.Errorf("OwnVars changed the variables of running to %v", d.Vars["running"])
+	}
+}
