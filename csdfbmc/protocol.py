@@ -54,8 +54,10 @@ renders, and "reads": [VERSION, ...], those it lifts, and it answers:
   ...]} -> {"atom": ATOM}: the atom spelling FORM, its arguments primed as
   primed says.
 - {"op": "lift", "atom": ATOM, "role": "guard" | "post"} -> {"lifted":
-  FORM} or {"lifted": null}: the constructs a marker, or a conjunction of
-  markers and other atoms, spells; null for any other atom. The request
+  FORM, "conjuncts": [ATOM, ...]} or {"lifted": null}: the constructs a
+  marker, or a conjunction of markers and other atoms, spells, and the
+  top-level conjuncts of FORM, each as the glue writes it (lift_answer);
+  null for any other atom. The request
   may add "markers": VERSION, one of reads, the version whose markers it
   lifts, the one the glue renders when absent: the tools name the version
   the glue renders, and csdflint -rewrite the version a diagram records.
@@ -451,6 +453,24 @@ class Rendering:
     reads: tuple[str, ...]
 
 
+def lift_answer(lifted: "dict | None", render: Callable[[dict], dict]) -> dict:
+    """The answer to lift of a FORM lifted, None for an atom kept opaque:
+    with its conjuncts (docs/NO_BUILTIN_SYNTAX.md, Requests), the top-level
+    conjuncts of the form, nested and flattened, in order, each an ATOM as
+    the glue writes it: an inner atom as it is, any other by render."""
+    if lifted is None:
+        return {"lifted": None}
+    return {"lifted": lifted, "conjuncts": [f["atom"] if "atom" in f else render(f) for f in conjuncts_of(lifted)]}
+
+
+def conjuncts_of(form: dict) -> list[dict]:
+    """The top-level conjuncts of a FORM, those of a nested and in their
+    place; a FORM that is no and is its one conjunct."""
+    if "and" not in form:
+        return [form]
+    return [c for f in form["and"] for c in conjuncts_of(f)]
+
+
 # The rendering of a glue that does not provide rendering: atom_handler
 # leaves it out of hello and refuses render and lift.
 NO_RENDERING = None
@@ -532,7 +552,8 @@ def atom_handler(language: str, *, guard: Callable[[dict, list], bool], post: Ca
     greeting = {}
     if rendering is not NO_RENDERING:
         handled["render"] = lambda r: {"atom": rendering.render(field(r, "form"), field(r, "role"), field(r, "primed"))}
-        handled["lift"] = with_atom(lambda r: {"lifted": rendering.lift(r["atom"], field(r, "role"))})
+        handled["lift"] = with_atom(lambda r: lift_answer(rendering.lift(r["atom"], field(r, "role")),
+                                                          lambda f: rendering.render(f, field(r, "role"), r["atom"]["primed"])))
         supports.append("lift")
         greeting = {"provides": ["evaluation", "rendering"], "markers": rendering.markers, "reads": list(rendering.reads)}
     return request_handler(language, handled, supports,
