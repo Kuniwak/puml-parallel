@@ -96,40 +96,63 @@ func TestPromoteCarriesTheLabelsOfTheLocalStates(t *testing.T) {
 }
 
 func TestPromoteRecordsWhereEachEdgeWasDrawn(t *testing.T) {
-	// Setup: the local edges are read at lines 10, 11, ...; INSTALL syncs a
-	// door's NEW with a key's CUT; HALT is the controller's own.
+	// The local edges are read at lines from, from+1, ...; INSTALL syncs a
+	// door's NEW, its first, with a key's CUT, its first; HALT is the
+	// controller's own.
 	lined := func(d *Diagram, file string, from int) *Diagram {
 		for i := range d.Edges {
 			d.Edges[i].Drawn = []Position{{File: file, Line: from + i}}
 		}
 		return d
 	}
-	p := Promotion{Modes: []string{"run", "maint"}, Init: "run",
-		Families: []Family{{Map: "doors", ID: "loc", Local: lined(door(), "door.puml", 10)}, {Map: "keys", ID: "s", Local: lined(key(), "sub/key.puml", 20)}},
-		Syncs:    []Sync{{Event: "INSTALL", Targets: []Target{{Map: "doors", ID: "loc", Event: "NEW"}, {Map: "keys", ID: "s", Event: "CUT"}}}},
-		Edges:    []Edge{{Src: "run", Dst: "maint", Event: ev("HALT")}}}
-	want := map[string][]Position{
-		"run LOST":    {{File: "sub/key.puml", Line: 21}},
-		"run OPENS":   {{File: "door.puml", Line: 11}},
-		"run INSTALL": {{File: "door.puml", Line: 10}, {File: "sub/key.puml", Line: 20}},
-		"run HALT":    nil,
+	tests := map[string]struct {
+		door, key *Diagram
+		want      map[string][]Position
+	}{
+		"local edges drawn apart: in the order of the moves": {
+			door: lined(door(), "door.puml", 10), key: lined(key(), "sub/key.puml", 20),
+			want: map[string][]Position{
+				"run LOST":    {{File: "sub/key.puml", Line: 21}},
+				"run OPENS":   {{File: "door.puml", Line: 11}},
+				"run INSTALL": {{File: "door.puml", Line: 10}, {File: "sub/key.puml", Line: 20}},
+				"run HALT":    nil,
+			},
+		},
+		"local edges drawn at one position: it once": {
+			door: lined(door(), "both.puml", 10), key: lined(key(), "both.puml", 10),
+			want: map[string][]Position{
+				"run LOST":    {{File: "both.puml", Line: 11}},
+				"run OPENS":   {{File: "both.puml", Line: 11}},
+				"run INSTALL": {{File: "both.puml", Line: 10}},
+				"run HALT":    nil,
+			},
+		},
 	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			p := Promotion{Modes: []string{"run", "maint"}, Init: "run",
+				Families: []Family{{Map: "doors", ID: "loc", Local: tt.door}, {Map: "keys", ID: "s", Local: tt.key}},
+				Syncs:    []Sync{{Event: "INSTALL", Targets: []Target{{Map: "doors", ID: "loc", Event: "NEW"}, {Map: "keys", ID: "s", Event: "CUT"}}}},
+				Edges:    []Edge{{Src: "run", Dst: "maint", Event: ev("HALT")}}}
 
-	// Execute
-	d, _, err := promote(p)
+			// Execute
+			d, _, err := promote(p)
 
-	// Assert
-	if err != nil {
-		t.Fatal(err)
-	}
-	got := map[string][]Position{}
-	for _, e := range d.Edges {
-		k := e.Src + " " + e.Event.Channel
-		if _, ok := want[k]; ok {
-			got[k] = e.Drawn
-		}
-	}
-	if diff := cmp.Diff(want, got); diff != "" {
-		t.Errorf("drawn (-want +got):\n%s", diff)
+			// Assert
+			if err != nil {
+				t.Fatal(err)
+			}
+			got := map[string][]Position{}
+			for _, e := range d.Edges {
+				k := e.Src + " " + e.Event.Channel
+				if _, ok := tt.want[k]; ok {
+					got[k] = e.Drawn
+				}
+			}
+			if diff := cmp.Diff(tt.want, got); diff != "" {
+				t.Errorf("drawn (-want +got):\n%s", diff)
+			}
+		})
 	}
 }
