@@ -218,7 +218,7 @@ func lowerTree(file string, tree *cst.SyntaxTree, of func(clause.Syntax) (clause
 	if d.Families, err = familiesOf(src.Families, d.Types); err != nil {
 		return nil, err
 	}
-	if err := d.NamesBound(); err != nil {
+	if err := d.WellFormed(); err != nil {
 		return nil, err
 	}
 	if err := core.TypesDeclared(d); err != nil {

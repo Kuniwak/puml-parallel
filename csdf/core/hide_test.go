@@ -43,6 +43,9 @@ func TestHideIsTheHidingOfTheMeaning(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
+			if err := hidden.WellFormed(); err != nil {
+				t.Errorf("WellFormed() = %v, want what Hide builds well formed", err)
+			}
 			if !ltsrefine.StableFailuresEqual(got, c.want) {
 				t.Errorf("not stable-failures equivalent:\ngot  %#v\nwant %#v", got.Trans, c.want.Trans)
 			}

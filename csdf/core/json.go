@@ -592,9 +592,6 @@ func DiagramDocOf(d *Diagram) (DiagramDoc, error) {
 }
 
 func diagramDocOf(d *Diagram) (DiagramDoc, error) {
-	if err := d.WellFormed(); err != nil {
-		return DiagramDoc{}, err
-	}
 	if d.PostMode == PostModeNextStateFunc {
 		return DiagramDoc{}, fmt.Errorf("the post mode next-state-func is not supported yet: a document holds every post as a predicate")
 	}

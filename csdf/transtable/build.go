@@ -100,9 +100,9 @@ func (Goto) isResult()           {}
 func (Terminate) isResult()      {}
 func (Refuse) isResult()         {}
 
-// Build tabulates d. It fails with an *UndeclaredStateError when an edge names
-// a state d does not declare, and with a *LivelockError when a tau cycle is
-// reachable, since the table reads d in the stable-failures sense and that
+// Build tabulates d, which is well formed (core.Diagram.WellFormed), as
+// every diagram a reader reads or a builder builds is. It fails with a
+// *LivelockError when a tau cycle is reachable, since the table reads d in the stable-failures sense and that
 // sense is blind to divergence.
 //
 // Every post is taken to admit some values after its step, whatever the
@@ -114,9 +114,6 @@ func (Refuse) isResult()         {}
 func Build(d *core.Diagram, conds Conditions) (*Table, error) {
 	if !conds.known() {
 		return nil, fmt.Errorf("transtable.Build: %w", fmt.Errorf("unknown conditions %d; take them from ParseConditions", conds))
-	}
-	if ids := undeclared(d); ids != nil {
-		return nil, &UndeclaredStateError{States: ids}
 	}
 	if states := d.TauCycleStates(); len(states) > 0 {
 		return nil, &LivelockError{States: states}

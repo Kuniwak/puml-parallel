@@ -312,6 +312,9 @@ func TestDiagramMakesTheLTSADiagram(t *testing.T) {
 			if diff := cmp.Diff(tt.want, got); diff != "" {
 				t.Errorf("Diagram mismatch (-want +got):\n%s", diff)
 			}
+			if err := got.WellFormed(); err != nil {
+				t.Errorf("WellFormed() = %v, want what Diagram builds well formed", err)
+			}
 		})
 	}
 }
