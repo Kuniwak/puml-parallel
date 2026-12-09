@@ -67,7 +67,8 @@ func TestWellFormedRefusesAPromoteNoPromotionCouldWrite(t *testing.T) {
 		"a promote without its source": {edit: func(p *Promote) { p.Source = "" }, wantErr: true},
 		"a create with a source":       {edit: func(p *Promote) { p.Op = OpCreate }, wantErr: true},
 		"a remove with a body":         {edit: func(p *Promote) { p.Op, p.Target = OpRemove, "" }, wantErr: true},
-		"a body of an atom, no apply":  {edit: func(p *Promote) { p.Body = And{Conjuncts: []Formula{atom(Text("true"))}} }, wantErr: true},
+		"a body of the atom written":   {edit: func(p *Promote) { p.Body = And{Conjuncts: []Formula{atom(Text("true"))}} }},
+		"a body of a conjunction":      {edit: func(p *Promote) { p.Body = And{Conjuncts: []Formula{atom(Text("true")), atom(Text("true"))}} }, wantErr: true},
 		"an op naming no term":         {edit: func(p *Promote) { p.Op = "join" }, wantErr: true},
 	}
 	for name, c := range cases {

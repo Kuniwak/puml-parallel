@@ -552,7 +552,7 @@ func TestUnmarshalDiagramRefuses(t *testing.T) {
 		},
 		"a conjunct of a kind it does not know": {
 			edit: func(v map[string]any) { initPost(v)["kind"] = "or" },
-			want: `the kind "or" is none of atom, builtin, exists, any_value and apply`,
+			want: `the kind "or" is none of atom, builtin, exists, any_value, apply, promote, create and remove`,
 		},
 		"a conjunct with a key of another kind": {
 			edit: func(v map[string]any) { initPost(v)["type"] = "T" },

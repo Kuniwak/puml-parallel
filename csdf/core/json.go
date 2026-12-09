@@ -232,6 +232,21 @@ type FormulaDoc struct {
 	Exists   *ExistsDoc
 	AnyValue *AnyValueDoc
 	Apply    *ApplyDoc
+	Promote  *PromoteDoc
+}
+
+// PromoteDoc is a next-state term of promotion (clause.Promote), its kind
+// its op: Body its local next-state function, empty for a removal or an
+// omitted local post; Map and Key the entry written; Source and Target the
+// local states its op carries; Locals the local names it binds in Body.
+type PromoteDoc struct {
+	Op     clause.PromoteOp `json:"-"`
+	Body   []FormulaDoc     `json:"body"`
+	Map    TermDoc          `json:"map"`
+	Key    TermDoc          `json:"key"`
+	Source string           `json:"source,omitempty"`
+	Target string           `json:"target,omitempty"`
+	Locals []string         `json:"locals"`
 }
 
 // ApplyDoc is an apply (clause.Apply): Post the atom of the edge's post,
@@ -397,7 +412,15 @@ func (f FormulaDoc) MarshalJSON() ([]byte, error) {
 	return marshalTagged("conjunct", []variant{
 		{"atom", f.Atom != nil, f.Atom}, {"builtin", f.Builtin != nil, f.Builtin}, {"exists", f.Exists != nil, f.Exists},
 		{"any_value", f.AnyValue != nil, f.AnyValue}, {"apply", f.Apply != nil, f.Apply},
+		{string(clause.OpPromote), f.isPromote(clause.OpPromote), f.Promote},
+		{string(clause.OpCreate), f.isPromote(clause.OpCreate), f.Promote},
+		{string(clause.OpRemove), f.isPromote(clause.OpRemove), f.Promote},
 	})
+}
+
+// isPromote says whether f is the next-state term op.
+func (f FormulaDoc) isPromote(op clause.PromoteOp) bool {
+	return f.Promote != nil && f.Promote.Op == op
 }
 
 // UnmarshalJSON reads a conjunct of the kind it names, with the fields of
@@ -408,7 +431,9 @@ func (f *FormulaDoc) UnmarshalJSON(raw []byte) error {
 	var e ExistsDoc
 	var y AnyValueDoc
 	var p ApplyDoc
-	kind, err := unmarshalTagged(raw, "conjunct", []variant{{"atom", true, &a}, {"builtin", true, &b}, {"exists", true, &e}, {"any_value", true, &y}, {"apply", true, &p}})
+	var n PromoteDoc
+	kind, err := unmarshalTagged(raw, "conjunct", []variant{{"atom", true, &a}, {"builtin", true, &b}, {"exists", true, &e}, {"any_value", true, &y}, {"apply", true, &p},
+		{string(clause.OpPromote), true, &n}, {string(clause.OpCreate), true, &n}, {string(clause.OpRemove), true, &n}})
 	if err != nil {
 		return err
 	}
@@ -422,6 +447,9 @@ func (f *FormulaDoc) UnmarshalJSON(raw []byte) error {
 		f.AnyValue = &y
 	case "apply":
 		f.Apply = &p
+	case string(clause.OpPromote), string(clause.OpCreate), string(clause.OpRemove):
+		n.Op = clause.PromoteOp(kind)
+		f.Promote = &n
 	default:
 		f.Exists = &e
 	}
@@ -829,6 +857,12 @@ func formulaDocs(f clause.And) ([]FormulaDoc, error) {
 			out = append(out, FormulaDoc{Exists: &ExistsDoc{Type: c.Type, Body: body}})
 		case clause.AnyValue:
 			out = append(out, FormulaDoc{AnyValue: &AnyValueDoc{Var: termDoc(c.Var), Type: c.Type}})
+		case clause.Promote:
+			body, err := formulaDocs(c.Body)
+			if err != nil {
+				return nil, err
+			}
+			out = append(out, FormulaDoc{Promote: &PromoteDoc{Op: c.Op, Body: body, Map: termDoc(c.Map), Key: termDoc(c.Key), Source: c.Source, Target: c.Target, Locals: append([]string{}, c.Locals...)}})
 		}
 	}
 	return out, nil
@@ -950,6 +984,8 @@ func (doc FormulaDoc) formula() (clause.Formula, error) {
 			b.Inputs = *doc.Builtin.Inputs
 		}
 		return b, nil
+	case doc.Promote != nil:
+		return doc.Promote.promote()
 	case doc.AnyValue != nil:
 		v, err := doc.AnyValue.Var.term()
 		if err != nil {
@@ -1102,4 +1138,21 @@ func (doc TermDoc) term() (clause.Term, error) {
 		return clause.ParseLiteral(string(doc.Lit.Value))
 	}
 	return nil, fmt.Errorf("a term of no kind")
+}
+
+// promote is the next-state term doc is.
+func (doc PromoteDoc) promote() (clause.Formula, error) {
+	body, err := formulaOfDocs(doc.Body)
+	if err != nil {
+		return nil, err
+	}
+	ts, err := termsOfDocs([]TermDoc{doc.Map, doc.Key})
+	if err != nil {
+		return nil, err
+	}
+	var locals []string
+	if len(doc.Locals) > 0 {
+		locals = doc.Locals
+	}
+	return clause.Promote{Op: doc.Op, Body: body, Map: ts[0], Key: ts[1], Source: doc.Source, Target: doc.Target, Locals: locals}, nil
 }

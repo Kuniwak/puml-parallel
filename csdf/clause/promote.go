@@ -61,7 +61,7 @@ func mapPromote(p Promote, depth int, leaf func(v Term, depth int) Term) Promote
 
 // wellFormedPromote refuses a promote naming no term, carrying a local state
 // its op does not or missing one it does, or whose body is not one
-// well-formed apply, nor empty where an omitted post may stand; a removal
+// well-formed apply, or the atom written that the reader makes one, nor empty where an omitted post may stand; a removal
 // has no body.
 func wellFormedPromote(p Promote) error {
 	var source, target, body bool // what the op carries
@@ -86,9 +86,27 @@ func wellFormedPromote(p Promote) error {
 	case n > 1:
 		return fmt.Errorf("a %s whose body is %d conjuncts, not one apply", p.Op, n)
 	}
-	a, ok := p.Body.Conjuncts[0].(Apply)
-	if !ok {
-		return fmt.Errorf("a %s whose body is %#v, not an apply", p.Op, p.Body.Conjuncts[0])
+	switch b := p.Body.Conjuncts[0].(type) {
+	case Apply:
+		return wellFormedApply(b)
+	case Atom:
+		return wellFormed(b)
 	}
-	return wellFormedApply(a)
+	return fmt.Errorf("a %s whose body is %#v, neither the atom written nor the apply it is", p.Op, p.Body.Conjuncts[0])
+}
+
+// Written is p as a glue reads it back: its body the atom of its apply,
+// binding nothing, the reader of a promotion rebuilding the rest
+// (docs/NEXT_STATE_FUNCTIONS.md, Promotion).
+func (p Promote) Written() Promote {
+	out := p
+	out.Locals = nil
+	out.Body = And{}
+	for _, c := range p.Body.Conjuncts {
+		if a, ok := c.(Apply); ok {
+			c = a.Post
+		}
+		out.Body.Conjuncts = append(out.Body.Conjuncts, c)
+	}
+	return out
 }

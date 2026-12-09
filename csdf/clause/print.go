@@ -10,8 +10,9 @@ import (
 )
 
 // ErrGlueSpelled is the failure of Print on a construct that has no
-// spelling of its own, such as an any_value, which only a glue writes.
-var ErrGlueSpelled = errors.New("an any_value has no spelling of its own; a glue writes it")
+// spelling of its own, such as an any_value or a next-state term, which
+// only a glue writes.
+var ErrGlueSpelled = errors.New("the clause holds a construct of no spelling of its own, an any_value or a next-state term; a glue writes it")
 
 // Print writes f in the surface syntax (docs/SYNTAX.md, "Clauses"), its
 // builtins and ∃ in the spelling of the grammar of step 2 of

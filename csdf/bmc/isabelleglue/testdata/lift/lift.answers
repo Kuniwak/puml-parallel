@@ -22,9 +22,9 @@
 {"lifted": {"exists": {"type": "Nat", "bound": 1, "body": {"atom": {"text": ["Gt(", ", ", ")"], "holes": [1, 0], "primed": [false, false]}}}}}
 {"lifted": {"inputs": {"function": "Jobs", "in": [0], "fields": [1]}}}
 {"lifted": {"promote_inputs": {"body": {"eq": [{"arg": 0}, {"arg": 1}]}, "map": {"arg": 2}, "key": {"arg": 3}}}}
-{"lifted": {"promote": {"body": {"eq": [{"arg": 0}, {"arg": 1}]}, "map": {"arg": 2}, "key": {"arg": 3}}}}
-{"lifted": {"create": {"body": {"eq": [{"arg": 0}, {"arg": 1}]}, "map": {"arg": 2}, "key": {"arg": 3}}}}
-{"lifted": {"remove": {"map": {"arg": 0}, "key": {"arg": 1}}}}
+{"lifted": {"promote": {"body": {"eq": [{"arg": 0}, {"arg": 1}]}, "map": {"arg": 2}, "key": {"arg": 3}, "source": "a", "target": "b"}}}
+{"lifted": {"create": {"body": {"eq": [{"arg": 0}, {"arg": 1}]}, "map": {"arg": 2}, "key": {"arg": 3}, "target": "b"}}}
+{"lifted": {"remove": {"map": {"arg": 0}, "key": {"arg": 1}, "source": "a"}}}
 {"lifted": {"join": [{"eq": [{"arg": 0}, {"arg": 1}]}, {"empty": [{"arg": 2}]}]}}
 {"lifted": {"hide": {"body": {"eq": [{"arg": 0}, {"arg": 1}]}, "field": 1}}}
 {"lifted": {"let": {"body": {"atom": {"text": ["Gt(", ", ", ")"], "holes": [0, 1], "primed": [false, false, false, false]}}, "bindings": [{"hole": 0, "primed": false, "term": {"index": {"map": {"arg": 2}, "key": {"arg": 3}}}}]}}}

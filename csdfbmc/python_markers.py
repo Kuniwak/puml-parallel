@@ -11,8 +11,9 @@ its arguments in the order of the construct.
 | empty | csdfbuiltin.empty(T) |
 | exists | csdfbuiltin.exists("TYPE", ?bound, FORM) |
 | inputs | csdfbuiltin.inputs("FUNCTION", ($in, ...), ($field, ...)) |
-| promote_inputs, promote, create | csdfbuiltin.promote(FORM, T map, T key), ... |
-| remove | csdfbuiltin.remove(T map, T key) |
+| promote_inputs | csdfbuiltin.promote_inputs(FORM, T map, T key) |
+| promote, create | csdfbuiltin.promote(FORM, T map, T key, source, target), .create(FORM, T map, T key, target) |
+| remove | csdfbuiltin.remove(T map, T key, source) |
 | join | csdfbuiltin.join(FORM, FORM) |
 | hide | csdfbuiltin.hide(FORM, $field) |
 | index (a TERM) | csdfbuiltin.index(T map, T key) |
