@@ -69,11 +69,12 @@ const awaitsApply = "S4 of #512 (evaluating apply)"
 
 // transitionsCode is what the transitions of a diagram are written as:
 // the source of the generated model's file of the diagram, and whether it
-// calls the definitions and the builtins.
+// calls the definitions and the builtins and names an independence.
 type transitionsCode struct {
 	source       []byte
 	usesDefs     bool
 	usesBuiltins bool
+	usesCore     bool
 }
 
 // stepScope is what a term of a step reads: each name before the step by
@@ -93,6 +94,7 @@ type transitionsWriter struct {
 	b            strings.Builder
 	usesDefs     bool
 	usesBuiltins bool
+	usesCore     bool
 	pre          *[]entry // where a condition being written puts the entries it reads; nil outside one
 	entries      int      // the entries read so far, which name them
 }
@@ -144,6 +146,10 @@ func writeTransitions(d *core.Diagram, checks glue.Checks, atoms GeneratedAtoms,
 	if err != nil {
 		return transitionsCode{}, err
 	}
+	independent, err := d.Independent()
+	if err != nil {
+		return transitionsCode{}, err
+	}
 	removed, err := d.Removed()
 	if err != nil {
 		return transitionsCode{}, err
@@ -173,25 +179,21 @@ func writeTransitions(d *core.Diagram, checks glue.Checks, atoms GeneratedAtoms,
 	if len(d.Families) > 0 {
 		fmt.Fprintf(&w.b, "\t\tSeen: %s,\n", model.GoSeen(walked.Seen()))
 	}
+	if independent != nil {
+		fmt.Fprintf(&w.b, "\t\tIndependent: %s,\n", model.GoIndependence(independent))
+		w.usesCore = true
+	}
 	w.b.WriteString("\t}\n}\n")
 	w.b.WriteString(steps.String())
-	return transitionsCode{source: []byte(w.b.String()), usesDefs: w.usesDefs, usesBuiltins: w.usesBuiltins}, nil
+	return transitionsCode{source: []byte(w.b.String()), usesDefs: w.usesDefs, usesBuiltins: w.usesBuiltins, usesCore: w.usesCore}, nil
 }
 
 // checkDiagramShape refuses a diagram of a shape not written yet as a
-// whole: posts read as next-state functions and the independence of instances a pass annotates it with, which no emitted
-// model gives (its Independent is none).
+// whole: posts read as next-state functions.
 func checkDiagramShape(d *core.Diagram) error {
 	at := place{where: "the diagram"}
 	if d.PostMode == core.PostModeNextStateFunc {
 		return at.refuse("a post read as a next-state function (CSDF-POST-MODE next-state-func)", awaitsApply)
-	}
-	independent, err := d.Independent()
-	if err != nil {
-		return err
-	}
-	if independent != nil {
-		return at.refuse("the independence of instances --por reduces by (csdfirpor)", "")
 	}
 	return nil
 }

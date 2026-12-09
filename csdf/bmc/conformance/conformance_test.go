@@ -270,9 +270,7 @@ func TestTheGoDriverReportsAsTheWalkOfCsdfirbmcGoDoes(t *testing.T) {
 // do not take yet (docs/COMPILED_MODEL.md, Implementation order, step 1.5
 // of #515), each with the shape emit refuses it by and the step it
 // awaits, "" for none.
-var refusedShapes = map[string]struct{ shape, awaits string }{
-	"por": {"the independence of instances --por reduces by (csdfirpor)", ""},
-}
+var refusedShapes = map[string]struct{ shape, awaits string }{}
 
 // refusedByDriver are the cases whose option the driver refuses of an
 // emitted model, which does not give what it asks yet (docs/COMPILED_MODEL.md,

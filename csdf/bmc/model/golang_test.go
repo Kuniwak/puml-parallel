@@ -5,6 +5,7 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/model"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 )
 
 func TestTheGoExpressionsOfTheLabelsAreTheirLiterals(t *testing.T) {
@@ -12,7 +13,8 @@ func TestTheGoExpressionsOfTheLabelsAreTheirLiterals(t *testing.T) {
 		got  func() string
 		want string
 	}{
-		"no names": {func() string { return model.GoNames(nil) }, "nil"},
+		"no names":        {func() string { return model.GoNames(nil) }, "nil"},
+		"an independence": {func() string { return model.GoIndependence(core.Independence{"s": {"m": {0: "k"}}}) }, `core.Independence{"s": {"m": {0: "k"}}}`},
 		"what a clause sees": {func() string {
 			return model.GoSeen(map[string]value.Seen{"on": {Fields: map[string]bool{"c": true}, At: []string{"on"}, Views: []string{"on"}}})
 		}, `map[string]value.Seen{"on": {Fields: map[string]bool{"c": true}, At: []string{"on"}, Views: []string{"on"}}}`},

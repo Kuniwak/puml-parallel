@@ -2,7 +2,6 @@ package compile
 
 import (
 	"bytes"
-	"encoding/json"
 	"errors"
 	"go/parser"
 	"go/token"
@@ -113,6 +112,9 @@ func TestWriteTransitionsWritesEachEdgeAsAStep(t *testing.T) {
 			"[]*value.Value{nil}",
 			`Seen: map[string]value.Seen{"empty": {Fields: nil, At: []string{"empty"}`,
 		}},
+		"the independence of instances --por reduces by": {diagram: "por", want: []string{
+			`Independent: core.Independence{"running": {"lamps": {0: "l", 1: "l", 2: "l"}}},`,
+		}},
 		"a function of the environment asked": {diagram: "environment", environment: []string{"Allowed($_0)"}, want: []string{
 			`if ok, err := c.Decide("Allowed($_0)", fields[0]); err != nil {`,
 		}},
@@ -158,9 +160,6 @@ func TestWriteTransitionsRefusesAShapeNotWrittenYet(t *testing.T) {
 	}{
 		"posts read as next-state functions": {"", func(d *core.Diagram) { d.PostMode = core.PostModeNextStateFunc },
 			ShapeError{Where: "the diagram", Shape: "a post read as a next-state function (CSDF-POST-MODE next-state-func)", Awaits: awaitsApply}},
-		"independence for --por": {"", func(d *core.Diagram) {
-			d.Annotations = map[string]json.RawMessage{"csdfirpor": json.RawMessage(`{"independent": {"m": {"counting": {"0": "k"}}}}`)}
-		}, ShapeError{Where: "the diagram", Shape: "the independence of instances --por reduces by (csdfirpor)"}},
 		"@apply": {"", func(d *core.Diagram) { d.Edges[0].Post = and(clause.Apply{}) },
 			ShapeError{Where: "the edge 0", Drawn: drawn(15), Shape: "@apply, a next-state function", Awaits: awaitsApply}},
 		"∃": {"", func(d *core.Diagram) { d.InitPost = and(clause.Exists{Type: "Count", Body: and()}) },
