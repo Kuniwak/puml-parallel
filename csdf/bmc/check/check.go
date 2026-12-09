@@ -21,7 +21,7 @@ func Explore(ctx context.Context, m model.Model, maxStates, jobs int) (*report.R
 		return nil, err
 	}
 	f := &folder{}
-	r, err := bfs.Traverse(initial, maxStates, jobs, func(s model.State) ([]model.Transition, error) { return model.Transitions(ctx, m, s) }, model.Transition.Follow, visitor{ctx, m}.visit, f.fold)
+	r, err := bfs.Traverse(initial, maxStates, jobs, func(s model.State) ([]model.Transition, error) { return model.Transitions(ctx, m, s) }, model.Transition.Follow, bfs.Every[model.Transition], visitor{ctx, m}.visit, f.fold)
 	if err != nil {
 		return nil, err
 	}
