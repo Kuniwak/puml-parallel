@@ -223,7 +223,7 @@ func TestRunStartsWhatTheSideFailsOnWithTheEdgeItAnsweredFor(t *testing.T) {
 // withInitPost is the diagram data with the start edge's post initPost.
 func withInitPost(t *testing.T, data []byte, initPost string) []byte {
 	t.Helper()
-	d, err := core.UnmarshalDiagram(data)
+	d, err := core.ReadDiagram(bytes.NewReader(data))
 	if err != nil {
 		t.Fatal(err)
 	}

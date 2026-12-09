@@ -5,6 +5,7 @@ package rewrite
 
 import (
 	"fmt"
+	"io"
 	"slices"
 	"strings"
 
@@ -35,7 +36,12 @@ import (
 // a *rendering.Error; so is a clause g cannot carry, and one whose text is
 // not as written in source, such as one holding a block comment, which is
 // to be rewritten by hand.
-func Rewrite(source string, g rendering.Glue, reads []string, mode core.PostMode) (string, error) {
+func Rewrite(r io.Reader, g rendering.Glue, reads []string, mode core.PostMode) (string, error) {
+	raw, err := io.ReadAll(r)
+	if err != nil {
+		return "", fmt.Errorf("rewrite.Rewrite: %w", err)
+	}
+	source := string(raw)
 	tree, err := csdf.ParseStep2("", strings.NewReader(source))
 	if err != nil {
 		return "", fmt.Errorf("rewrite.Rewrite: %w", err)
@@ -230,7 +236,12 @@ func lineEnd(source string, off int) int {
 
 // RecordedLanguage is the name of the language source records by its
 // CSDF-LANGUAGE, "" when it records none.
-func RecordedLanguage(source string) (string, error) {
+func RecordedLanguage(r io.Reader) (string, error) {
+	raw, err := io.ReadAll(r)
+	if err != nil {
+		return "", fmt.Errorf("rewrite.RecordedLanguage: %w", err)
+	}
+	source := string(raw)
 	tree, err := csdf.ParseStep2("", strings.NewReader(source))
 	if err != nil {
 		return "", fmt.Errorf("rewrite.RecordedLanguage: %w", err)

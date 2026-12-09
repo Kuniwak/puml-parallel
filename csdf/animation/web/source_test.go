@@ -20,7 +20,7 @@ func TestSourceOfSaysOnWhichLinesEachStateIsWritten(t *testing.T) {
 	}
 
 	// Execute
-	got, err := SourceOf("two.puml", source, nil, d)
+	got, err := SourceOf("two.puml", strings.NewReader(source), nil, d)
 
 	// Assert
 	if err != nil {
@@ -45,7 +45,7 @@ func TestSourceOfGivesEachLocalDiagramItsFamilyAndTheLinesOfItsEdges(t *testing.
 	}
 
 	// Execute
-	got, err := SourceOf("OPENCLOSE.puml", string(source), includes, d)
+	got, err := SourceOf("OPENCLOSE.puml", bytes.NewReader(source), includes, d)
 
 	// Assert
 	if err != nil {

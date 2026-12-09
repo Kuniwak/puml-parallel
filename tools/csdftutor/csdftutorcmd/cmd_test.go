@@ -1,6 +1,7 @@
 package csdftutorcmd
 
 import (
+	"io"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -39,8 +40,12 @@ func TestMainWritesTheTutorialWithEachDiagramDrawnInItsDirectory(t *testing.T) {
 	path := tutorialtest.WriteScenario(t, map[string]string{"scenario.json": oneStep, "1.md": "", "vm.puml": vmSource})
 	spy := cli.SpyProcInout()
 	var gotDir, gotSource string
-	render := func(_ []string, dir string, source []byte) ([]byte, error) {
-		gotDir, gotSource = dir, string(source)
+	render := func(_ []string, dir string, source io.Reader) ([]byte, error) {
+		raw, err := io.ReadAll(source)
+		if err != nil {
+			t.Fatal(err)
+		}
+		gotDir, gotSource = dir, string(raw)
 		return []byte(`<svg id="drawn"></svg>`), nil
 	}
 	opts := &Options{Common: &tools.CommonOptions{}, Scenario: path, RenderOptions: pageopts.RenderOptions{PumlExec: []string{"x"}}}
@@ -64,7 +69,7 @@ func TestMainWritesTheTutorialWithEachDiagramDrawnInItsDirectory(t *testing.T) {
 func TestMainSaysWhichDiagramItCannotRead(t *testing.T) {
 	// Setup
 	path := tutorialtest.WriteScenario(t, map[string]string{"scenario.json": oneStep, "1.md": "", "vm.puml": "@startuml\nnot a diagram\n' CSDF-POST-MODE predicate\n@enduml\n"})
-	render := func([]string, string, []byte) ([]byte, error) { return []byte("<svg></svg>"), nil }
+	render := func([]string, string, io.Reader) ([]byte, error) { return []byte("<svg></svg>"), nil }
 	opts := &Options{Common: &tools.CommonOptions{}, Scenario: path, RenderOptions: pageopts.RenderOptions{PumlExec: []string{"x"}}}
 
 	// Execute
@@ -93,8 +98,12 @@ func TestMainDrawsTheProseOfATwinAndExploresItsFormalVersionShowingTheProseClaus
 	path := tutorialtest.WriteScenario(t, map[string]string{"scenario.json": twinScenario, "1.md": "", "vm_formal.puml": vmFormal, "vm_ja.puml": vmProse})
 	spy := cli.SpyProcInout()
 	var gotSource string
-	render := func(_ []string, _ string, source []byte) ([]byte, error) {
-		gotSource = string(source)
+	render := func(_ []string, _ string, source io.Reader) ([]byte, error) {
+		raw, err := io.ReadAll(source)
+		if err != nil {
+			t.Fatal(err)
+		}
+		gotSource = string(raw)
 		return []byte(`<svg id="drawn"></svg>`), nil
 	}
 	opts := &Options{Common: &tools.CommonOptions{}, Scenario: path, RenderOptions: pageopts.RenderOptions{PumlExec: []string{"x"}}, Language: "ja"}
@@ -126,7 +135,7 @@ func TestMainGivesTheAnimatorOfADiagramWithChecksTheCheckerOfIt(t *testing.T) {
 	scenario := strings.Replace(twinScenario, `"prose": "vm_ja.puml"}`, `"prose": "vm_ja.puml", "checks": "checks.py"}`, 1)
 	path := tutorialtest.WriteScenario(t, map[string]string{"scenario.json": scenario, "1.md": "", "vm_formal.puml": vmFormal, "vm_ja.puml": vmProse, "checks.py": "TYPES = {}\n"})
 	spy := cli.SpyProcInout()
-	render := func([]string, string, []byte) ([]byte, error) { return []byte("<svg></svg>"), nil }
+	render := func([]string, string, io.Reader) ([]byte, error) { return []byte("<svg></svg>"), nil }
 	opts := &Options{Common: &tools.CommonOptions{}, Scenario: path, RenderOptions: pageopts.RenderOptions{PumlExec: []string{"x"}}, Language: "ja", Pyodide: "https://pyodide/"}
 
 	// Execute
@@ -149,7 +158,7 @@ func TestMainRefusesADiagramWithChecksRecordingALanguageItsCheckerDoesNotRead(t 
 	scenario := strings.Replace(twinScenario, `"prose": "vm_ja.puml"}`, `"prose": "vm_ja.puml", "checks": "checks.py"}`, 1)
 	formal := strings.Replace(vmFormal, "@startuml\n", "@startuml\n' CSDF-LANGUAGE go 2\n", 1)
 	path := tutorialtest.WriteScenario(t, map[string]string{"scenario.json": scenario, "1.md": "", "vm_formal.puml": formal, "vm_ja.puml": vmProse, "checks.py": "TYPES = {}\n"})
-	render := func([]string, string, []byte) ([]byte, error) { return []byte("<svg></svg>"), nil }
+	render := func([]string, string, io.Reader) ([]byte, error) { return []byte("<svg></svg>"), nil }
 	opts := &Options{Common: &tools.CommonOptions{}, Scenario: path, RenderOptions: pageopts.RenderOptions{PumlExec: []string{"x"}}, Language: "ja"}
 
 	// Execute

@@ -37,7 +37,7 @@ func TestARefinementMeansWhatCSPSays(t *testing.T) {
 			var sb strings.Builder
 
 			// Execute
-			err := target.CompileDiagrams(to(&sb), obligationir.IRRefinementModeStableFailure, step2test.MustRead(t, "test.puml", spec), step2test.MustRead(t, "test.puml", tc.Impl), target.NameIsabelle, target.NoDefinitions)
+			err := target.CompileDiagrams(to(&sb), obligationir.IRRefinementModeStableFailure, step2test.MustRead(t, "test.puml", strings.NewReader(spec)), step2test.MustRead(t, "test.puml", strings.NewReader(tc.Impl)), target.NameIsabelle, target.NoDefinitions)
 
 			// Assert
 			if err != nil {
@@ -56,7 +56,7 @@ func TestARefinementRefusesAChannelOfTwoArities(t *testing.T) {
 	impl := "@startuml\nstate \"a\" as a\n[*] --> a\na --> a : go\n' CSDF-POST-MODE predicate\n@enduml\n"
 
 	// Execute
-	_, err := obligationir.BuildRefinement(obligationir.IRRefinementModeTrace, step2test.MustRead(t, "test.puml", spec), step2test.MustRead(t, "test.puml", impl))
+	_, err := obligationir.BuildRefinement(obligationir.IRRefinementModeTrace, step2test.MustRead(t, "test.puml", strings.NewReader(spec)), step2test.MustRead(t, "test.puml", strings.NewReader(impl)))
 
 	// Assert
 	if err == nil || !strings.Contains(err.Error(), "the channel go has") {
@@ -70,7 +70,7 @@ func TestARefinementProvesALemmaBothSidesNeedOnce(t *testing.T) {
 	var sb strings.Builder
 
 	// Execute
-	err := target.CompileDiagrams(to(&sb), obligationir.IRRefinementModeTrace, step2test.MustRead(t, "test.puml", src), step2test.MustRead(t, "test.puml", src), target.NameIsabelle, target.NoDefinitions)
+	err := target.CompileDiagrams(to(&sb), obligationir.IRRefinementModeTrace, step2test.MustRead(t, "test.puml", strings.NewReader(src)), step2test.MustRead(t, "test.puml", strings.NewReader(src)), target.NameIsabelle, target.NoDefinitions)
 
 	// Assert
 	if err != nil {

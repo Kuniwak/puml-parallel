@@ -1,7 +1,9 @@
 package explore
 
 import (
+	"bytes"
 	"fmt"
+	"io"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
@@ -22,7 +24,11 @@ const PORAnnotation = "csdfirpor"
 // to the driver the grouping of a state's transitions by instance, the
 // choice of one group and the proviso of a cycle. Every other part of raw,
 // a key this release does not read among them, is written as it is read.
-func Independence(raw []byte, checks glue.Checks) ([]byte, error) {
+func Independence(source io.Reader, checks glue.Checks) ([]byte, error) {
+	raw, err := io.ReadAll(source)
+	if err != nil {
+		return nil, fmt.Errorf("explore.Independence: %w", err)
+	}
 	out, err := independence(raw, checks)
 	if err != nil {
 		return nil, fmt.Errorf("explore.Independence: %w", err)
@@ -31,7 +37,7 @@ func Independence(raw []byte, checks glue.Checks) ([]byte, error) {
 }
 
 func independence(raw []byte, checks glue.Checks) ([]byte, error) {
-	d, err := core.UnmarshalDiagram(raw)
+	d, err := core.ReadDiagram(bytes.NewReader(raw))
 	if err != nil {
 		return nil, err
 	}
@@ -49,5 +55,5 @@ func independence(raw []byte, checks glue.Checks) ([]byte, error) {
 			table[g] = maps
 		}
 	}
-	return core.Annotate(raw, PORAnnotation, map[string]any{"independent": table})
+	return core.Annotate(bytes.NewReader(raw), PORAnnotation, map[string]any{"independent": table})
 }

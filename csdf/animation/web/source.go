@@ -2,6 +2,7 @@ package web
 
 import (
 	"fmt"
+	"io"
 	"maps"
 	"slices"
 	"strings"
@@ -34,7 +35,12 @@ type SourceFile struct {
 // SourceOf is the source of the diagram d read from source, the file path,
 // with includes, the text of each file it includes by the path its
 // !include writes.
-func SourceOf(path, source string, includes map[string]string, d *core.Diagram) (Source, error) {
+func SourceOf(path string, r io.Reader, includes map[string]string, d *core.Diagram) (Source, error) {
+	raw, err := io.ReadAll(r)
+	if err != nil {
+		return Source{}, fmt.Errorf("web.SourceOf: %w", err)
+	}
+	source := string(raw)
 	tree, err := csdf.Parse(path, strings.NewReader(source))
 	if err != nil {
 		return Source{}, fmt.Errorf("web.SourceOf: %w", err)

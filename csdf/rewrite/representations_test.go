@@ -36,7 +36,7 @@ func TestRewriteRepresentation(t *testing.T) {
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			got, err := rewrite.RewriteRepresentation(tt.source, tt.name, goGlue, core.PostModePredicate)
+			got, err := rewrite.RewriteRepresentation(strings.NewReader(tt.source), tt.name, goGlue, core.PostModePredicate)
 
 			// Assert
 			var r *rendering.Error
@@ -55,7 +55,7 @@ func TestRewriteThroughRewritesEachRepresentation(t *testing.T) {
 	want := "@startuml\n' CSDF-REPRESENTATIONS a b\n' CSDF-LANGUAGE a go 2\n' CSDF-LANGUAGE b go 2\nstate \"S\" as s\ns : n ; N\ns --> s : e ; ; csdfbuiltin.Eq($n', $n) \\n ; ; csdfbuiltin.Ne($n', $n)\n' CSDF-POST-MODE a predicate\n' CSDF-POST-MODE b predicate\n@enduml\n"
 
 	// Execute
-	got, err := rewrite.RewriteThrough(source, goGlue, nil)
+	got, err := rewrite.RewriteThrough(strings.NewReader(source), goGlue, nil)
 
 	// Assert
 	if err != nil || got != want {
@@ -107,7 +107,7 @@ func TestRewriteThroughRecordsTheModeForEachRepresentationRecordingNone(t *testi
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			got, err := rewrite.RewriteThrough(tt.source, goGlue, tt.given)
+			got, err := rewrite.RewriteThrough(strings.NewReader(tt.source), goGlue, tt.given)
 
 			// Assert
 			if tt.wantErr != "" {

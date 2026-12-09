@@ -26,7 +26,8 @@ import (
 // out (docs/CLAUSE_DESIGN.md), where a side takes no event but ✓, as a side
 // that has terminated takes none; so the composite has an end edge from
 // each pair of such states, one of each side, and no state of its own for
-// a side that has terminated.
+// a side that has terminated. Edges that come out alike, such as a tau
+// loop of each side at a pair of their states, are merged (Dedup).
 func Compose(l, r *Diagram, sync []string) (*Diagram, error) {
 	r = renamedApart(l, r)
 	channels, err := sharedChannels(l.Channels, r.Channels)
@@ -104,6 +105,7 @@ func Compose(l, r *Diagram, sync []string) (*Diagram, error) {
 			out.Ends = append(out.Ends, End{Src: src, Drawn: Merged(le.Drawn, re.Drawn)})
 		}
 	}
+	out.Edges = Dedup(out.Edges)
 	return out, nil
 }
 

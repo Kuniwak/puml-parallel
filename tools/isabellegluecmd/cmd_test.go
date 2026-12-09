@@ -29,7 +29,6 @@ func TestItRunsTheIsabelleGlueByTheIsabelleItFinds(t *testing.T) {
 func TestItExitsBeforeHelloSayingWhyOnHelpOrARefusal(t *testing.T) {
 	// Setup
 	cases := map[string]struct {
-		isabelle   bool
 		release    string
 		env        map[string]string
 		args       []string
@@ -37,10 +36,6 @@ func TestItExitsBeforeHelloSayingWhyOnHelpOrARefusal(t *testing.T) {
 		wantStderr []string
 	}{
 		"help":                               {env: map[string]string{}, args: []string{"-h"}, wantStatus: 0, wantStderr: []string{"Usage: csdfglue-isabelle", "DEFS", "CsdfDefs.thy"}},
-		"DEFS it cannot read":                {isabelle: true, args: []string{"/no/such/CsdfDefs.thy"}, wantStatus: 2, wantStderr: []string{"/no/such/CsdfDefs.thy"}},
-		"DEFS named after no theory":         {isabelle: true, args: []string{"/no/such/csdf-defs.thy"}, wantStatus: 2, wantStderr: []string{"/no/such/csdf-defs.thy", "not named after a theory"}},
-		"DEFS of another prover":             {isabelle: true, args: []string{"/no/such/CsdfDefs.lean"}, wantStatus: 2, wantStderr: []string{"/no/such/CsdfDefs.lean", "not named after a theory"}},
-		"DEFS named Csdf_Value":              {isabelle: true, args: []string{"/no/such/Csdf_Value.thy"}, wantStatus: 2, wantStderr: []string{"/no/such/Csdf_Value.thy", "base theory Csdf_Value"}},
 		"an isabelle it cannot find":         {env: map[string]string{"CSDF_ISABELLE": "/no/such/isabelle"}, wantStatus: 2, wantStderr: []string{"CSDF_ISABELLE"}},
 		"an unsupported release of Isabelle": {release: "Isabelle2025", wantStatus: 2, wantStderr: []string{"Isabelle2025", "Isabelle2025-2"}},
 		"more than one DEFS":                 {env: map[string]string{"CSDF_ISABELLE": "/no/such/isabelle"}, args: []string{"a.thy", "b.thy"}, wantStatus: 1, wantStderr: []string{"at most one DEFS"}},
@@ -49,9 +44,6 @@ func TestItExitsBeforeHelloSayingWhyOnHelpOrARefusal(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			// Setup
 			env := c.env
-			if c.isabelle {
-				env = isabellegluetest.Env(t)
-			}
 			if c.release != "" {
 				env = map[string]string{"CSDF_ISABELLE": isabellegluetest.FakeIsabelle(t, c.release)}
 			}

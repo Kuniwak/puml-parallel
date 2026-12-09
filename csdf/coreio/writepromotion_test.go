@@ -176,7 +176,7 @@ func writePromotion(t *testing.T, source string) string {
 
 func expand(t *testing.T, source, dir string) string {
 	t.Helper()
-	p, err := step2test.ReadPromotion("test.puml", source, coreio.FileIncluder(dir))
+	p, err := step2test.ReadPromotion("test.puml", strings.NewReader(source), coreio.FileIncluder(dir))
 	if err != nil {
 		t.Fatal(err)
 	}

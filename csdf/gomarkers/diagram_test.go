@@ -53,7 +53,7 @@ func read(t *testing.T, path string) []byte {
 
 func diagramOf(t *testing.T, data []byte) *core.Diagram {
 	t.Helper()
-	d, err := core.UnmarshalDiagram(data)
+	d, err := core.ReadDiagram(bytes.NewReader(data))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -71,7 +71,7 @@ func recordingGo(t *testing.T, data []byte) []byte {
 	if err != nil {
 		t.Fatal(err)
 	}
-	lifted, err := gomarkers.Lifted(raw)
+	lifted, err := gomarkers.Lifted(bytes.NewReader(raw))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -115,7 +115,7 @@ func TestEveryDiagramMarkedReadsBackAsTheSameDiagram(t *testing.T) {
 			marked := gomarkerstest.Marked(t, data)
 
 			// Execute
-			lifted, err := gomarkers.Lifted(marked)
+			lifted, err := gomarkers.Lifted(bytes.NewReader(marked))
 
 			// Assert
 			if err != nil {
@@ -141,7 +141,7 @@ func TestADiagramHoldingNoMarkerIsGivenBackAsItIs(t *testing.T) {
 	data := read(t, "../bmc/explore/testdata/BOUND.json")
 
 	// Execute
-	got, err := gomarkers.Lifted(data)
+	got, err := gomarkers.Lifted(bytes.NewReader(data))
 
 	// Assert
 	if err != nil {
@@ -189,7 +189,7 @@ func TestAConjunctionOfNoMarkerIsReadAsItsConjunctsWhereALanguageIsRecorded(t *t
 			before := len(diagramOf(t, data).Edges[0].Post.Conjuncts)
 
 			// Execute
-			lifted, err := gomarkers.Lifted(data)
+			lifted, err := gomarkers.Lifted(bytes.NewReader(data))
 
 			// Assert
 			if err != nil {
@@ -252,7 +252,7 @@ func TestAMarkerIsReadAsTheClauseItStandsFor(t *testing.T) {
 			data := withAtom(t, tt.text, "go 2")
 
 			// Execute
-			lifted, err := gomarkers.Lifted(data)
+			lifted, err := gomarkers.Lifted(bytes.NewReader(data))
 
 			// Assert
 			if err != nil {
@@ -286,7 +286,7 @@ func TestAQuestionMarkBoundByNoExistsStaysText(t *testing.T) {
 	data := withAtom(t, `$用紙' > 0 && Note("CLOSE?会員ID")`, "go 2")
 
 	// Execute
-	lifted, err := gomarkers.Lifted(data)
+	lifted, err := gomarkers.Lifted(bytes.NewReader(data))
 
 	// Assert
 	if err != nil {
@@ -322,7 +322,7 @@ func TestADiagramTheGoGlueCannotReadIsRefused(t *testing.T) {
 			data := withAtom(t, tt.text, tt.language)
 
 			// Execute
-			_, err := gomarkers.Lifted(data)
+			_, err := gomarkers.Lifted(bytes.NewReader(data))
 
 			// Assert
 			if err == nil || !strings.Contains(err.Error(), tt.said) {
@@ -369,13 +369,13 @@ func TestAConjunctionOfMarkersIsReadAsTheConjunctsTheSplitGives(t *testing.T) {
 	data := withAtom(t, "csdfbuiltin.Eq($用紙', csdfbuiltin.Int(4)) && $用紙' > 0", "go 2")
 
 	// Execute
-	lifted, err := gomarkers.Lifted(data)
+	lifted, err := gomarkers.Lifted(bytes.NewReader(data))
 
 	// Assert
 	if err != nil {
 		t.Fatal(err)
 	}
-	rest, err := gomarkers.Lifted(withAtom(t, "$用紙' > 0", "go 2"))
+	rest, err := gomarkers.Lifted(bytes.NewReader(withAtom(t, "$用紙' > 0", "go 2")))
 	if err != nil {
 		t.Fatal(err)
 	}

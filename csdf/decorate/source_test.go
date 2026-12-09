@@ -44,7 +44,7 @@ func TestSource(t *testing.T) {
 			include := coreio.SourcesIncluder(map[string]string{"local/M.puml": local})
 
 			// Execute
-			out, err := Source("test.puml", c.source, include, coreio.NoLift, English, core.AsWritten)
+			out, err := Source("test.puml", strings.NewReader(c.source), include, coreio.NoLift, English, core.AsWritten)
 
 			// Assert
 			if err != nil {
@@ -71,7 +71,7 @@ func TestWithIncludesShouldWriteTheLocalDiagramsDecoratedAtThePathsUnderDir(t *t
 			}
 
 			// Execute
-			out, err := WithIncludes("test.puml", strings.ReplaceAll(global, "\n", eol), coreio.SourcesIncluder(sources), includer, dir, coreio.NoLift, English, core.AsWritten, write)
+			out, err := WithIncludes("test.puml", strings.NewReader(strings.ReplaceAll(global, "\n", eol)), coreio.SourcesIncluder(sources), includer, dir, coreio.NoLift, English, core.AsWritten, write)
 
 			// Assert
 			if err != nil {
@@ -111,7 +111,7 @@ func TestSourceRefusesAnOmittedNextStatePostGivingNoValue(t *testing.T) {
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			_, err := Source("test.puml", tt.source, coreio.SourcesIncluder(nil), coreio.NoLift, English, core.AsWritten)
+			_, err := Source("test.puml", strings.NewReader(tt.source), coreio.SourcesIncluder(nil), coreio.NoLift, English, core.AsWritten)
 
 			// Assert
 			if err == nil || !strings.Contains(err.Error(), tt.wantErr) {
@@ -131,7 +131,7 @@ func TestSourceDecoratesADiagramOfNextStateFunctions(t *testing.T) {
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			out, err := Source("test.puml", nextStateFuncs, coreio.SourcesIncluder(nil), coreio.NoLift, English, core.AsWritten)
+			out, err := Source("test.puml", strings.NewReader(nextStateFuncs), coreio.SourcesIncluder(nil), coreio.NoLift, English, core.AsWritten)
 
 			// Assert
 			if err != nil {

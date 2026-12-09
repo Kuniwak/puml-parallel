@@ -30,13 +30,13 @@ func runWith(t *testing.T, source string, formal map[string]string, driver strin
 	if testing.Short() {
 		t.Skip("builds a Go program")
 	}
-	d, err := step2test.Read("test.puml", source)
+	d, err := step2test.Read("test.puml", strings.NewReader(source))
 	if err != nil {
 		t.Fatal(err)
 	}
 	twins := map[string]*core.Diagram{}
 	for lang, src := range formal {
-		if twins[lang], err = step2test.Read("test.puml", src); err != nil {
+		if twins[lang], err = step2test.Read("test.puml", strings.NewReader(src)); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -207,7 +207,7 @@ end note
 `
 
 func TestAnAtomIsAStubThatPanicsWithItsText(t *testing.T) {
-	d, err := step2test.Read("test.puml", vending)
+	d, err := step2test.Read("test.puml", strings.NewReader(vending))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -238,7 +238,7 @@ func TestTheProgramPanicsWithTheTextOfTheFirstAtomItEvaluates(t *testing.T) {
 	if testing.Short() {
 		t.Skip("builds a Go program")
 	}
-	d, err := step2test.Read("test.puml", vending)
+	d, err := step2test.Read("test.puml", strings.NewReader(vending))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -298,11 +298,11 @@ end note
 `
 
 func TestAStubShowsTheClausesOfTheFormalTwinsInOtherLanguages(t *testing.T) {
-	d, err := step2test.Read("test.puml", counterProse)
+	d, err := step2test.Read("test.puml", strings.NewReader(counterProse))
 	if err != nil {
 		t.Fatal(err)
 	}
-	python, err := step2test.Read("test.puml", counterPython)
+	python, err := step2test.Read("test.puml", strings.NewReader(counterPython))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -329,11 +329,11 @@ func guardTap(count Nat) bool {
 }
 
 func TestATwinOfAnotherDiagramIsRefused(t *testing.T) {
-	d, err := step2test.Read("test.puml", counterProse)
+	d, err := step2test.Read("test.puml", strings.NewReader(counterProse))
 	if err != nil {
 		t.Fatal(err)
 	}
-	other, err := step2test.Read("test.puml", strings.Replace(counterPython, "s --> s : show!count\n", "", 1))
+	other, err := step2test.Read("test.puml", strings.NewReader(strings.Replace(counterPython, "s --> s : show!count\n", "", 1)))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -404,7 +404,7 @@ func sourcesLoader(t *testing.T, diagrams map[string]string) coreio.Loader {
 		if !ok {
 			t.Fatalf("no diagram %s", path)
 		}
-		return step2test.Read(path, src)
+		return step2test.Read(path, strings.NewReader(src))
 	}
 }
 
@@ -659,7 +659,7 @@ func main() {
 }
 
 func TestAnAtomReadingAnEntryIsAStubOfItsValueCalledOnlyWhenTheMapHasIt(t *testing.T) {
-	d, err := step2test.Read("test.puml", `@startuml Scores
+	d, err := step2test.Read("test.puml", strings.NewReader(`@startuml Scores
 state "r" as r
 r : m ; Key ⇸ Score
 [*] --> r : @empty(m')
@@ -670,7 +670,8 @@ note as channels
 end note
 ' CSDF-POST-MODE predicate
 @enduml
-`)
+`))
+
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -699,7 +700,7 @@ func runPromoted(t *testing.T, name, source string, includes map[string]string, 
 	if testing.Short() {
 		t.Skip("builds a Go program")
 	}
-	d, _, err := step2test.ReadExpandedBytes("test.puml", []byte(source), coreio.SourcesIncluder(includes), goLift)
+	d, _, err := step2test.ReadExpandedBytes("test.puml", strings.NewReader(source), coreio.SourcesIncluder(includes), goLift)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -859,7 +860,7 @@ func main() {
 // whose !include lines read includes.
 func generatePromoted(t *testing.T, source string, includes map[string]string) ([]byte, error) {
 	t.Helper()
-	d, _, err := step2test.ReadExpandedBytes("test.puml", []byte(source), coreio.SourcesIncluder(includes), goLift)
+	d, _, err := step2test.ReadExpandedBytes("test.puml", strings.NewReader(source), coreio.SourcesIncluder(includes), goLift)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -937,7 +938,7 @@ func main() {
 }
 
 func TestAnExistentialOverAnyIsRefused(t *testing.T) {
-	d, err := step2test.Read("test.puml", `@startuml Pick
+	d, err := step2test.Read("test.puml", strings.NewReader(`@startuml Pick
 state "a" as a
 [*] --> a
 a --> a : c?x ; @exists(y : any) (@eq(x, y))
@@ -947,7 +948,8 @@ note as channels
 end note
 ' CSDF-POST-MODE predicate
 @enduml
-`)
+`))
+
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -960,7 +962,7 @@ end note
 }
 
 func TestTheProgramIsNamedAsTheOptionsSayWhateverTheDiagramIsNamed(t *testing.T) {
-	d, err := step2test.Read("test.puml", "@startuml Clock\nstate \"s\" as s\n[*] --> s\ns --> s : tick\n' CSDF-POST-MODE predicate\n@enduml\n")
+	d, err := step2test.Read("test.puml", strings.NewReader("@startuml Clock\nstate \"s\" as s\n[*] --> s\ns --> s : tick\n' CSDF-POST-MODE predicate\n@enduml\n"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -976,7 +978,7 @@ func TestTheProgramIsNamedAsTheOptionsSayWhateverTheDiagramIsNamed(t *testing.T)
 }
 
 func TestAProgramWithNoNameIsRefused(t *testing.T) {
-	d, err := step2test.Read("test.puml", "@startuml Clock\nstate \"s\" as s\n[*] --> s\ns --> s : tick\n' CSDF-POST-MODE predicate\n@enduml\n")
+	d, err := step2test.Read("test.puml", strings.NewReader("@startuml Clock\nstate \"s\" as s\n[*] --> s\ns --> s : tick\n' CSDF-POST-MODE predicate\n@enduml\n"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1000,7 +1002,7 @@ func TestTheProgramOfADiagramWithAMainPlaysItsEnvironmentOnTheConsole(t *testing
 		t.Skip("builds a Go program")
 	}
 	// Setup
-	d, err := step2test.Read("test.puml", job)
+	d, err := step2test.Read("test.puml", strings.NewReader(job))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1038,7 +1040,7 @@ func TestAStubIsNamedAfterTheChannelOfItsEdgeWhereverTheEdgeWasDrawn(t *testing.
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			d, err := step2test.Read("test.puml", tt.source)
+			d, err := step2test.Read("test.puml", strings.NewReader(tt.source))
 			if err != nil {
 				t.Fatal(err)
 			}

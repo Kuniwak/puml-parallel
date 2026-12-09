@@ -1,7 +1,9 @@
 package compile
 
 import (
+	"bytes"
 	"fmt"
+	"io"
 	"slices"
 	"strings"
 
@@ -15,8 +17,12 @@ import (
 // (gomarkers.Diagram), in the order of its clauses: the
 // start edge's, then each edge's guard and post, each at the position its
 // edge was first drawn at (core.First), which a //line directive names.
-func AtomsOf(data []byte) ([]Atom, error) {
-	d, err := gomarkers.Diagram(data)
+func AtomsOf(source io.Reader) ([]Atom, error) {
+	data, err := io.ReadAll(source)
+	if err != nil {
+		return nil, fmt.Errorf("compile.AtomsOf: %w", err)
+	}
+	d, err := gomarkers.Diagram(bytes.NewReader(data))
 	if err != nil {
 		return nil, fmt.Errorf("compile.AtomsOf: %w", err)
 	}
@@ -52,11 +58,15 @@ func AtomsOf(data []byte) ([]Atom, error) {
 // Check refuses what the compiler refuses of the diagram data before it
 // builds: an atom AtomsOf cannot read, an input function
 // InputsOf refuses.
-func Check(data []byte) error {
-	if _, err := AtomsOf(data); err != nil {
+func Check(source io.Reader) error {
+	data, err := io.ReadAll(source)
+	if err != nil {
+		return fmt.Errorf("compile.Check: %w", err)
+	}
+	if _, err := AtomsOf(bytes.NewReader(data)); err != nil {
 		return err
 	}
-	_, err := InputsOf(data)
+	_, err = InputsOf(bytes.NewReader(data))
 	return err
 }
 
@@ -78,8 +88,8 @@ func (in Input) at() string { return At(in.File, in.Line) }
 // (gomarkers.Diagram) as AtomsOf reads it. An input function given two numbers of inputs, on edges from
 // states of two numbers of variables, is refused: a Go function takes one
 // number of arguments.
-func InputsOf(data []byte) ([]Input, error) {
-	d, err := gomarkers.Diagram(data)
+func InputsOf(source io.Reader) ([]Input, error) {
+	d, err := gomarkers.Diagram(source)
 	if err != nil {
 		return nil, fmt.Errorf("compile.InputsOf: %w", err)
 	}

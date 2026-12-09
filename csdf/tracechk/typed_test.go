@@ -1,6 +1,7 @@
 package tracechk
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/logic"
@@ -13,7 +14,7 @@ import (
 // like its variable or field.
 func TestTheValuesOfAPathAreOfTheirDeclaredTypes(t *testing.T) {
 	// Setup
-	d, err := step2test.Read("test.puml", "@startuml\nstate \"a\" as a\na : n ; Count\n[*] --> a : $n' = 0\na --> a : in?k ; ; $n' = $n + $k\nnote as channels\n  channel in : Step\nend note\n' CSDF-POST-MODE predicate\n@enduml\n")
+	d, err := step2test.Read("test.puml", strings.NewReader("@startuml\nstate \"a\" as a\na : n ; Count\n[*] --> a : $n' = 0\na --> a : in?k ; ; $n' = $n + $k\nnote as channels\n  channel in : Step\nend note\n' CSDF-POST-MODE predicate\n@enduml\n"))
 	if err != nil {
 		t.Fatal(err)
 	}

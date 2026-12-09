@@ -898,7 +898,7 @@ func TestSessionNewReadsTheContentWithTheClausesLiftedInPlaceOfItsOwnLift(t *tes
 	// apart; the service's own lift would fail.
 	source := "@startuml\nstate \"A\" as a\na : n ; n\n[*] --> a : $n' == 0\na --> a : tick\n' CSDF-POST-MODE predicate\n@enduml\n"
 	recording, recorded := proto.RecordingLift(coreio.NoLift)
-	if _, _, err := step2test.ReadExpandedBytes("test.puml", []byte(source), nil, recording); err != nil {
+	if _, _, err := step2test.ReadExpandedBytes("test.puml", strings.NewReader(source), nil, recording); err != nil {
 		t.Fatal(err)
 	}
 	lifted, err := recorded()

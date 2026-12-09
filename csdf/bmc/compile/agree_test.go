@@ -60,6 +60,10 @@ func withoutLines(text string) string {
 	return strings.Join(lines, "")
 }
 
+// unreduced is the walk of an example no reduction changes the walk of:
+// walking it again with each reduction tells nothing new.
+var unreduced = map[string][]string{"unreduced": nil}
+
 // reductionArgs are the reductions the agreement tests take, by name,
 // some with the counts of what each edge took.
 var reductionArgs = map[string][]string{
@@ -163,24 +167,25 @@ func TestTheExecutableFindsWhatCsdfbmcFindsOfTheExamplesInPython(t *testing.T) {
 		build           func(t *testing.T) (exe, diagram string)
 		diagram, checks string
 		bound           []string
+		reductions      map[string][]string
 	}{
 		"printer_retry": {func(t *testing.T) (string, string) { return exampleExecutable(t), exampleDiagram },
-			"examples/csdfirbmc/printer_retry_formal.json", "examples/csdfirbmc/printer_retry_formal_checks.py", nil},
+			"examples/csdfirbmc/printer_retry_formal.json", "examples/csdfirbmc/printer_retry_formal_checks.py", nil, unreduced},
 		"lanes": {func(t *testing.T) (string, string) { return builtExample(t, "lanes") },
-			"csdf/bmc/explore/testdata/LANES.json", "csdf/bmc/explore/testdata/lanes/lanes_checks.py", nil},
+			"csdf/bmc/explore/testdata/LANES.json", "csdf/bmc/explore/testdata/lanes/lanes_checks.py", nil, unreduced},
 		"prios": {func(t *testing.T) (string, string) { return builtExample(t, "prios") },
-			"csdf/bmc/explore/testdata/PRIOS.json", "csdf/bmc/explore/testdata/prios/prios_checks.py", nil},
+			"csdf/bmc/explore/testdata/PRIOS.json", "csdf/bmc/explore/testdata/prios/prios_checks.py", nil, unreduced},
 		"promoted": {func(t *testing.T) (string, string) { return builtExample(t, "promoted") },
-			"csdf/bmc/explore/testdata/INPUTS.json", "csdf/bmc/explore/testdata/inputs/checks.py", nil},
+			"csdf/bmc/explore/testdata/INPUTS.json", "csdf/bmc/explore/testdata/inputs/checks.py", nil, reductionArgs},
 		"candidates": {func(t *testing.T) (string, string) { return builtExample(t, "candidates") },
-			"csdf/bmc/explore/testdata/CANDIDATES.json", "csdf/bmc/explore/testdata/candidates/checks.py", nil},
+			"csdf/bmc/explore/testdata/CANDIDATES.json", "csdf/bmc/explore/testdata/candidates/checks.py", nil, unreduced},
 		"vending_machine": {vendingMachine,
 			// Its ghosts grow without end: the bound cuts the walk where
 			// both must agree on the order too.
-			"csdf/bmc/explore/testdata/vending_stock_formal.json", "examples/csdfirbmc/vending_stock_formal_defs.py", []string{"--max-states", "3000"}},
+			"csdf/bmc/explore/testdata/vending_stock_formal.json", "examples/csdfirbmc/vending_stock_formal_defs.py", []string{"--max-states", "3000"}, unreduced},
 	}
 	for example, ex := range examples {
-		for name, flags := range reductionArgs {
+		for name, flags := range ex.reductions {
 			flags := append(slices.Clone(ex.bound), flags...)
 			t.Run(example+" "+name, func(t *testing.T) {
 				t.Parallel()
@@ -218,8 +223,11 @@ func supportedLines(text string) string {
 }
 
 func TestTheExecutablePrintsWhatCsdfbmcPrintsOfTheExampleInPython(t *testing.T) {
+	// No reduction changes the walk of printer_retry; the counts of
+	// --stats change what is printed.
+	printed := map[string][]string{"unreduced": nil, "stats": {"--stats"}}
 	for name, shown := range map[string][]string{"by shape": nil, "every finding": {"--all"}} {
-		for reduced, flags := range reductionArgs {
+		for reduced, flags := range printed {
 			args := append(slices.Clone(shown), flags...)
 			t.Run(name+" "+reduced, func(t *testing.T) {
 				t.Parallel()

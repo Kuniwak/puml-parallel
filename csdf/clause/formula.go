@@ -6,11 +6,13 @@ type Formula interface{ isFormula() }
 // And is the conjunction of its conjuncts; none is true.
 type And struct{ Conjuncts []Formula }
 
-// Exists binds one variable in Body, where it is Bound{0}. Only tools write
-// it (docs/CLAUSE_DESIGN.md). Hint is the name the variable is printed with
-// when that captures nothing, empty for none, which Print names by a rule
-// of its own; it carries no meaning, and two formulas that
-// differ only in hints are α-equivalent. Type names the type the variable
+// Exists binds one variable in Body, where it is Bound{0}. Authors write
+// it, as @exists(x : T) (…), and tools write it too, when hiding binds a
+// field or promotion chains two moves (docs/CLAUSE_DESIGN.md). Hint is the
+// name the variable is written with, the author's or one a tool gives, and
+// is printed with when that captures nothing, empty for none, which Print
+// names by a rule of its own; it carries no meaning, and two formulas that
+// differ only in hints are α-equivalent, though written apart. Type names the type the variable
 // ranges over (docs/CLAUSE_DESIGN.md, P16); it carries meaning.
 type Exists struct {
 	Hint string

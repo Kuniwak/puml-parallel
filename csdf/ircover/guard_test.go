@@ -1,6 +1,7 @@
 package ircover_test
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/cover"
@@ -12,7 +13,7 @@ import (
 
 func TestUniverseListsEachLeafOfAGuardTrueAndFalse(t *testing.T) {
 	// Setup
-	d := step2test.MustRead(t, "test.puml", forked)
+	d := step2test.MustRead(t, "test.puml", strings.NewReader(forked))
 	guards := [][]guardtree.Tree{{guardtree.Leaf(), guardtree.Or(guardtree.Leaf(), guardtree.Not(guardtree.Leaf()))}, nil, nil}
 
 	// Execute

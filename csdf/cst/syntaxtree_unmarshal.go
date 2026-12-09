@@ -1,18 +1,24 @@
 package cst
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"strings"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 )
 
-// UnmarshalSyntaxTree reads the JSON MarshalSyntaxTree writes back into a
-// SyntaxTree. A clause is read again from its text, of which its syntax
+// ReadSyntaxTree reads the JSON MarshalSyntaxTree writes from source back
+// into a SyntaxTree. A clause is read again from its text, of which its syntax
 // tree in the JSON is the reading.
-func UnmarshalSyntaxTree(bs []byte) (*SyntaxTree, error) {
+func ReadSyntaxTree(source io.Reader) (*SyntaxTree, error) {
+	bs, err := io.ReadAll(source)
+	if err != nil {
+		return nil, fmt.Errorf("cst.ReadSyntaxTree: %w", err)
+	}
 	var raw struct {
 		Kind    string            `json:"kind"`
 		Version int               `json:"version"`
@@ -23,14 +29,14 @@ func UnmarshalSyntaxTree(bs []byte) (*SyntaxTree, error) {
 		Body    []json.RawMessage `json:"body"`
 	}
 	if err := json.Unmarshal(bs, &raw); err != nil {
-		return nil, fmt.Errorf("cst.UnmarshalSyntaxTree: %w", err)
+		return nil, fmt.Errorf("cst.ReadSyntaxTree: %w", err)
 	}
 	if raw.Kind != SyntaxTreeKind || raw.Version != SyntaxTreeVersion {
-		return nil, fmt.Errorf("cst.UnmarshalSyntaxTree: want kind %q version %d, got kind %q version %d", SyntaxTreeKind, SyntaxTreeVersion, raw.Kind, raw.Version)
+		return nil, fmt.Errorf("cst.ReadSyntaxTree: want kind %q version %d, got kind %q version %d", SyntaxTreeKind, SyntaxTreeVersion, raw.Kind, raw.Version)
 	}
 	body, err := elementsOf(raw.Body)
 	if err != nil {
-		return nil, fmt.Errorf("cst.UnmarshalSyntaxTree: %w", err)
+		return nil, fmt.Errorf("cst.ReadSyntaxTree: %w", err)
 	}
 	return &SyntaxTree{Pos: Pos{raw.Line, raw.Col}, Path: raw.Path, Name: raw.Name, Body: body}, nil
 }
@@ -123,7 +129,7 @@ func (r *rawElement) element() (Element, error) {
 			if r.Name != "include" {
 				return nil, fmt.Errorf("!%s holds a tree; only an !include does", r.Name)
 			}
-			tree, err := UnmarshalSyntaxTree(r.Tree)
+			tree, err := ReadSyntaxTree(bytes.NewReader(r.Tree))
 			if err != nil {
 				return nil, err
 			}

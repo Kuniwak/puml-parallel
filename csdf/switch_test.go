@@ -1,6 +1,7 @@
 package csdf
 
 import (
+	"bytes"
 	"os"
 	"strings"
 	"testing"
@@ -117,7 +118,7 @@ s_done --> [*]
 			// Setup: the source is the whole input.
 
 			// Execute
-			got, err := Switch("", tt.source, tt.representation)
+			got, err := Switch("", strings.NewReader(tt.source), tt.representation)
 
 			// Assert
 			if err != nil {
@@ -163,7 +164,7 @@ func TestSwitchRefuses(t *testing.T) {
 			// Setup: the source is the whole input.
 
 			// Execute
-			_, err := Switch("", tt.source, tt.name)
+			_, err := Switch("", strings.NewReader(tt.source), tt.name)
 
 			// Assert
 			if err == nil || !strings.Contains(err.Error(), tt.wantErr) {
@@ -186,7 +187,7 @@ func TestSwitchPrintsEachRepresentationOfTheExampleAsADiagram(t *testing.T) {
 	for _, name := range []string{"ja", "python"} {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			got, err := Switch("", string(src), name)
+			got, err := Switch("", bytes.NewReader(src), name)
 
 			// Assert
 			if err != nil {
@@ -252,7 +253,7 @@ func TestSwitchEach(t *testing.T) {
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			got, err := SwitchEach("", tt.source)
+			got, err := SwitchEach("", strings.NewReader(tt.source))
 
 			// Assert
 			var names []string
@@ -260,7 +261,7 @@ func TestSwitchEach(t *testing.T) {
 			for _, r := range got {
 				names = append(names, r.Name)
 				errs = append(errs, r.Err != nil)
-				if want, _ := Switch("", tt.source, r.Name); r.Err == nil && r.Source != want {
+				if want, _ := Switch("", strings.NewReader(tt.source), r.Name); r.Err == nil && r.Source != want {
 					t.Errorf("%s: got %q, want Switch's %q", r.Name, r.Source, want)
 				}
 			}

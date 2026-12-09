@@ -1,6 +1,7 @@
 package coreio_test
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
@@ -78,7 +79,7 @@ a_cut --> a_cut_cut : w
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			d, err := step2test.Read("test.puml", chain)
+			d, err := step2test.Read("test.puml", strings.NewReader(chain))
 			if err != nil {
 				t.Fatal(err)
 			}

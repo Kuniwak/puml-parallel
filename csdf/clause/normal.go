@@ -92,6 +92,14 @@ func normalTerms(ts []Term) []Term {
 	return out
 }
 
+// EqualAsWritten reports whether a and b are one clause as written: equal
+// as data, the hints of their binders and the order of their conjuncts
+// included, with no normal form taken. A clause of no conjunct is true
+// however its list is held, nil or empty, as both are written alike.
+func EqualAsWritten(a, b And) bool {
+	return len(a.Conjuncts) == 0 && len(b.Conjuncts) == 0 || reflect.DeepEqual(a, b)
+}
+
 // AlphaEqual reports whether a and b are the same clause: equal in normal
 // form, whatever the hints of their binders.
 func AlphaEqual(a, b Formula) bool {

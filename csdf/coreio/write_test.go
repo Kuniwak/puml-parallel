@@ -289,7 +289,7 @@ func TestReadOfWriteIsTheDiagram(t *testing.T) {
 			text := c.want
 
 			// Execute
-			got, err := step2test.Read("test.puml", text)
+			got, err := step2test.Read("test.puml", strings.NewReader(text))
 
 			// Assert
 			if err != nil {
@@ -425,7 +425,7 @@ func TestReadOfWriteKeepsWhatPlantUMLWouldReadAsMarkup(t *testing.T) {
 			if err != nil {
 				t.Fatalf("Write: %v", err)
 			}
-			back, err := step2test.Read("test.puml", text)
+			back, err := step2test.Read("test.puml", strings.NewReader(text))
 
 			// Assert
 			if err != nil {
@@ -455,7 +455,7 @@ func TestReadOfWriteKeepsAnInputFunction(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	got, err := step2test.Read("test.puml", text)
+	got, err := step2test.Read("test.puml", strings.NewReader(text))
 
 	// Assert
 	if err != nil {
@@ -513,7 +513,7 @@ func TestWriteRecordsTheLanguage(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	got, err := step2test.Read("test.puml", text)
+	got, err := step2test.Read("test.puml", strings.NewReader(text))
 
 	// Assert
 	if err != nil {
@@ -557,7 +557,7 @@ func TestWriteWritesAFamilyOfNoBlockInTheStartState(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	got, err := step2test.Read("test.puml", text)
+	got, err := step2test.Read("test.puml", strings.NewReader(text))
 
 	// Assert
 	if err != nil {

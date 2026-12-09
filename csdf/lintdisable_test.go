@@ -1,6 +1,7 @@
 package csdf
 
 import (
+	"bytes"
 	"strings"
 	"testing"
 
@@ -74,7 +75,7 @@ func TestALintDisableLineCrossesTheSyntaxTreeJSON(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	back, err := cst.UnmarshalSyntaxTree(data)
+	back, err := cst.ReadSyntaxTree(bytes.NewReader(data))
 
 	// Assert
 	if err != nil {

@@ -1,6 +1,7 @@
 package compile
 
 import (
+	"bytes"
 	"os"
 	"strings"
 	"testing"
@@ -19,7 +20,7 @@ func TestAtomsOfListsEveryAtomOfADiagramWithItsLine(t *testing.T) {
 	}
 
 	// Execute
-	atoms, err := AtomsOf(data)
+	atoms, err := AtomsOf(bytes.NewReader(data))
 
 	// Assert
 	if err != nil {
@@ -50,7 +51,7 @@ func TestAtomsOfListsEveryAtomOfADiagramWithItsLine(t *testing.T) {
 
 func TestInputsOfListsEachInputFunctionOnceAtItsFirstEdge(t *testing.T) {
 	// Execute
-	got, err := InputsOf(coretest.TwoArities(t, "n"))
+	got, err := InputsOf(bytes.NewReader(coretest.TwoArities(t, "n")))
 
 	// Assert
 	if err != nil {
@@ -69,7 +70,7 @@ func TestInputsOfReadsADiagramBindingByAnExistsMarker(t *testing.T) {
 	}
 
 	// Execute
-	got, err := InputsOf(gomarkerstest.Marked(t, data))
+	got, err := InputsOf(bytes.NewReader(gomarkerstest.Marked(t, data)))
 
 	// Assert
 	if err != nil {
@@ -82,7 +83,7 @@ func TestInputsOfReadsADiagramBindingByAnExistsMarker(t *testing.T) {
 
 func TestInputsOfRefusesAnInputFunctionGivenTwoNumbersOfInputs(t *testing.T) {
 	// Execute
-	_, err := InputsOf(coretest.TwoArities(t, "n", "m"))
+	_, err := InputsOf(bytes.NewReader(coretest.TwoArities(t, "n", "m")))
 
 	// Assert
 	want := "d.puml:8: the input function Jobs is given 2 inputs, and 1 at d.puml:7; a Go function takes one number of arguments"

@@ -61,11 +61,11 @@ func cases(t *testing.T) []testCase {
 // process.
 func modelOfConstructs(t *testing.T, c testCase) model.Model {
 	t.Helper()
-	module, err := checks.ModuleOf(c.checks, checks.Functions{})
+	module, err := checks.ModuleOf(bytes.NewReader(c.checks), checks.Functions{})
 	if err != nil {
 		t.Fatal(err)
 	}
-	m, err := inprocess.Model(c.diagram, inprocess.Atoms{}, inprocess.Module{Checks: module}, "")
+	m, err := inprocess.Model(bytes.NewReader(c.diagram), inprocess.Atoms{}, inprocess.Module{Checks: module}, "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -130,6 +130,7 @@ func TestTheReportsExpectedAreCsdfirbmcGos(t *testing.T) {
 	goCmd := goCommand(t)
 	for _, c := range cases(t) {
 		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
 			// Setup
 			exe := nativeBuilt(t, goCmd, c, c.diagram)
 
@@ -162,7 +163,7 @@ func ofConstructs(t *testing.T) map[string]struct {
 		if err != nil {
 			t.Fatal(err)
 		}
-		atoms, err := compile.AtomsOf(c.diagram)
+		atoms, err := compile.AtomsOf(bytes.NewReader(c.diagram))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -200,7 +201,7 @@ func inProcess(t *testing.T, d *checks.Data) inprocess.Module {
 // extra.
 func driven(t *testing.T, c testCase, module inprocess.Module, extra ...string) (int, string, string) {
 	t.Helper()
-	m, err := inprocess.Model(c.diagram, inprocess.Atoms{}, module, "")
+	m, err := inprocess.Model(bytes.NewReader(c.diagram), inprocess.Atoms{}, module, "")
 	if err != nil {
 		t.Fatal(err)
 	}

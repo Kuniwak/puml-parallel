@@ -10,7 +10,7 @@ import (
 
 // ReadDiagramDoc is the document raw, the JSON MarshalDiagram writes,
 // refusing a key DiagramDoc has no field for and another version. Unlike
-// UnmarshalDiagram, it does not check that the diagram is well formed, so
+// ReadDiagram, it does not check that the diagram is well formed, so
 // it reads a diagram whose clauses a glue's markers bind names in
 // (docs/NO_BUILTIN_SYNTAX.md, Binders) before they are lifted.
 func ReadDiagramDoc(source io.Reader) (DiagramDoc, error) {

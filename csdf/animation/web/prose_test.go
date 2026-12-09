@@ -63,10 +63,11 @@ end note
 
 func readTestDiagram(t *testing.T, source string) *core.Diagram {
 	t.Helper()
-	d, _, err := step2test.ReadExpandedBytes("test.puml", []byte(source), func(path string) (string, string, error) {
+	d, _, err := step2test.ReadExpandedBytes("test.puml", strings.NewReader(source), func(path string) (string, string, error) {
 		t.Fatalf("no include expected: %s", path)
 		return "", "", nil
 	}, coreio.NoLift)
+
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -7,6 +7,7 @@
 package checkspass
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"flag"
@@ -38,7 +39,7 @@ func (o *Options) CommonOptions() *tools.CommonOptions { return o.Common }
 
 // Pass is what a command makes of a diagram's JSON raw, read leniently,
 // and of what the checks data's properties read.
-type Pass func(raw []byte, reads glue.Checks) ([]byte, error)
+type Pass func(raw io.Reader, reads glue.Checks) ([]byte, error)
 
 // Usage is a pass command's usage: Head before its options and Examples
 // after them, each a format of the command's name (%[1]s).
@@ -124,11 +125,11 @@ func run(pass Pass, opts *Options, inout *cli.ProcInout) error {
 	if _, err := toolinput.ReadChecksData(opts.Checks); err != nil {
 		return err
 	}
-	reads, err := gluelaunch.PropertyReads(opts.Glues, d.Language, data, inout.Env, inout.Stderr)
+	reads, err := gluelaunch.PropertyReads(opts.Glues, d.Language, bytes.NewReader(data), inout.Env, inout.Stderr)
 	if err != nil {
 		return err
 	}
-	out, err := pass(raw, reads)
+	out, err := pass(bytes.NewReader(raw), reads)
 	if err != nil {
 		return err
 	}

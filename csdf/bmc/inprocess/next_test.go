@@ -1,6 +1,7 @@
 package inprocess
 
 import (
+	"bytes"
 	"encoding/json"
 	"testing"
 
@@ -29,7 +30,7 @@ func TestParseRuntimeStateReadsTheStateAndItsValuesInOrder(t *testing.T) {
 			data := []byte(tc.text)
 
 			// Execute
-			sid, values, err := ParseRuntimeState(data)
+			sid, values, err := ParseRuntimeState(bytes.NewReader(data))
 
 			// Assert
 			if (err != nil) != tc.wantErr {

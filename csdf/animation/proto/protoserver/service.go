@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"strconv"
 	"sync"
 
@@ -610,10 +611,12 @@ func warningLines(warnings []core.Warning) []string {
 // whole of a transport that carries the requests as text, such as a browser
 // calling the service compiled to WebAssembly or an HTTP handler. A request
 // that is no JSON is answered with an error.
-func HandleJSON(s *Service, request []byte) []byte {
+func HandleJSON(s *Service, source io.Reader) []byte {
 	var req proto.Request
 	resp := errorResponse("")
-	if err := json.Unmarshal(request, &req); err != nil {
+	if request, err := io.ReadAll(source); err != nil {
+		resp.Error = "the request cannot be read: " + err.Error()
+	} else if err := json.Unmarshal(request, &req); err != nil {
 		resp.Error = "the request is no JSON: " + err.Error()
 	} else {
 		resp = s.Handle(req)

@@ -131,7 +131,7 @@ func emit(opts *Options, inout *cli.ProcInout) error {
 	if err != nil {
 		return err
 	}
-	d, err := core.UnmarshalDiagram(diagram)
+	d, err := core.ReadDiagram(bytes.NewReader(diagram))
 	if err != nil {
 		return fmt.Errorf("%s: %w", opts.Diagram, err)
 	}
