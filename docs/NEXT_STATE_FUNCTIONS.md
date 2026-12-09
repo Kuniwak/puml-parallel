@@ -500,8 +500,9 @@ from a post, so the term is written as the glue's marker with them
 (docs/NO_BUILTIN_SYNTAX.md, Constructs). T is written as its plain atom
 A, its holes the local names (`$n`, not `${m[k].n}`), which the term binds
 to the entry's variables; a local variable named like a state variable of
-the global diagram, or like a field of the event, is refused, naming
-both, since inside the term the one name would read two things. Read
+the global diagram is refused, naming both, since inside the term the one
+name would read two things (a field received under a local variable's
+name is refused already, and one sent under it is that variable). Read
 back, the keys A returns are those of the `@apply` it was: the variables
 of the target in the order the family's `<<family>>` block declares them,
 then the sent fields of the event naming none of them; no marker records
