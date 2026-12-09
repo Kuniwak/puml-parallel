@@ -97,7 +97,7 @@ func TestMainReportsWhatTheDriverItsOptionsSelectFindsOrRefusesWhatItCannotDo(t 
 		"--cone":                              {args: []string{"--cone"}, model: chain, wantStatus: 2, wantStderr: "--cone: the driver takes no cone of influence; remove the variables outside it from the diagram first with csdfircone CHECKS < DIAGRAM.json\n"},
 		"--por of a diagram not annotated":    {args: []string{"--por"}, model: chain, wantStatus: 2, wantStderr: "--por: the model's diagram is not annotated with the independence of its instances; annotate it first with csdfirpor CHECKS < DIAGRAM.json\n"},
 		"--symmetry":                          {args: []string{"--symmetry"}, model: chain, wantStatus: 2, wantStderr: "--symmetry: the driver does not support it yet\n"},
-		"--stats":                             {args: []string{"--stats"}, model: chain, wantStatus: 2, wantStderr: "--stats: the driver does not support it yet\n"},
+		"--stats of a model counting nothing": {args: []string{"--stats"}, model: chain, wantStatus: 2, wantStderr: "--stats: the model counts nothing of what its edges take\n"},
 		"--all":                               {args: []string{"--all"}, model: chain, wantStatus: 2, wantStderr: "--all: the driver does not plan to take it\n"},
 		"--first":                             {args: []string{"--first"}, model: chain, wantStatus: 2, wantStderr: "--first: the driver does not plan to take it\n"},
 		"--avoid":                             {args: []string{"--avoid", "e"}, model: chain, wantStatus: 2, wantStderr: "--avoid: the driver does not plan to take it\n"},

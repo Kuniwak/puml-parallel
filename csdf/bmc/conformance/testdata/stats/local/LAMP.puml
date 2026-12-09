@@ -1,0 +1,9 @@
+@startuml
+state "none" as none
+state "off" as off
+state "on" as on
+[*] --> none
+none --> off : make
+off --> on : turnOn
+on --> off : turnOff
+@enduml
