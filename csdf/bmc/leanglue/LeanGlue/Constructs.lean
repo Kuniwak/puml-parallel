@@ -39,10 +39,22 @@ private def readRow (r : PyVal) : Construct :=
     fields := if r.has "fields" then some (strings (r.get? "fields")) else none
     spelling := match (r.get? "spellings").bind (·.get? "lean") with | some (.str s) => s | _ => "" }
 
+/-- What is wrong with the row r of a table, none when nothing: a row that
+may leave out shapes has a phrase for that in every language it has a
+template in (constructs.Row.Check). -/
+def checkRow (r : PyVal) : Option String :=
+  let keys (k : String) : List String := match r.get? k with | some (.dict kvs) => (kvs.map (·.1)).toList | _ => []
+  let c := readRow r
+  if c.optional == 0 then none
+  else (keys "templates").find? (!(keys "omitted_templates").contains ·) |>.map fun l =>
+    s!"the construct {c.name} may leave out arguments but has no omitted template in {l}"
+
 /-- The constructs, in the order of the table. -/
 def constructs : Array Construct :=
   match Json.loads table with
-  | .ok (.list rows) => rows.map readRow
+  | .ok (.list rows) => rows.map fun r => match checkRow r with
+    | some e => panic! s!"constructs.json: {e}"
+    | none => readRow r
   | _ => panic! "constructs.json is no list"
 
 def construct? (name : String) : Option Construct := constructs.find? (·.name == name)

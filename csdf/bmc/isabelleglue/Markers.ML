@@ -42,7 +42,17 @@ fun read_constructs (List rows) =
              (case Option.mapPartial (fn s => get s "isabelle") (get r "spellings") of
                SOME (Str s) => s
              | _ => refuse "constructs.json")};
-      in map row rows end
+        (* A row that may leave out shapes has a phrase for that in every
+           language it has a template in (constructs.Row.Check). *)
+        fun keys v = (case v of SOME (Dict kvs) => map fst kvs | _ => []);
+        fun check r =
+          let val c = row r in
+            (case List.find (fn l => not (member (op =) (keys (get r "omitted_templates")) l))
+                (if #optional c > 0 then keys (get r "templates") else []) of
+              SOME l => refuse ("the construct " ^ #name c ^ " may leave out arguments but has no omitted template in " ^ l)
+            | NONE => c)
+          end;
+      in map check rows end
   | read_constructs _ = refuse "constructs.json";
 
 fun find (cs: construct list) name = List.find (fn (c: construct) => #name c = name) cs;
