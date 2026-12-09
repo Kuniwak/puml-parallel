@@ -131,6 +131,7 @@ slograw	slog handler writing raw records
 slogtest	slog handlers logging to Go test runners (testing, fuzz, rapid)
 toolmsg	writes an error as a tool shows it to its user
 tools	shared CLI plumbing: the command and subcommand frame, common options, exit status and messages
+tools/checkspass	command of a pass over CSDF-IR guided by the reads of checks data, shared by csdfircone and csdfirpor
 tools/csdfcompplantuml	main of csdfcompplantuml, wiring its command package to the process
 tools/csdfcompplantuml/csdfcompplantumlcmd	command csdfcompplantuml: composes the diagrams a composition tree refers to
 tools/csdfcoverselect	main of csdfcoverselect, wiring its command package to the process
