@@ -1,6 +1,7 @@
 package pumllayoutcmd
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 
@@ -22,7 +23,7 @@ func NewMainFunc() cli.MainFunc[*Options] {
 			return nil
 		}
 
-		source, err := pngsrc.Extract(opts.Bytes)
+		source, err := pngsrc.Extract(bytes.NewReader(opts.Bytes))
 		if err != nil {
 			return fmt.Errorf("pumllayoutcmd.NewMainFunc: reading PlantUML source: %w", err)
 		}

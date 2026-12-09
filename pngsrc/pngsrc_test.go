@@ -85,7 +85,7 @@ func TestExtract(t *testing.T) {
 
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			got, err := Extract(tc.input)
+			got, err := Extract(bytes.NewReader(tc.input))
 			if tc.wantErr {
 				if err == nil {
 					t.Fatalf("Extract: want error, got nil (result=%q)", got)
@@ -275,7 +275,7 @@ func TestExtractFromRealPlantUMLPNG(t *testing.T) {
 		t.Fatalf("read .png fixture: %v", err)
 	}
 
-	got, err := Extract(pngBytes)
+	got, err := Extract(bytes.NewReader(pngBytes))
 	if err != nil {
 		t.Fatalf("Extract(.png): %v", err)
 	}

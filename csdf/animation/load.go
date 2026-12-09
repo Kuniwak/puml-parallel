@@ -1,6 +1,7 @@
 package animation
 
 import (
+	"bytes"
 	"fmt"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
@@ -14,7 +15,7 @@ import (
 // is refused with coreio's error. file is the file source was read from,
 // as given, "-" for standard input.
 func ReadDiagram(file string, source []byte, include coreio.Include, lift coreio.Lift) (*core.Diagram, []core.Warning, error) {
-	d, warnings, err := coreio.ReadExpandedBytes(file, source, include, lift)
+	d, warnings, err := coreio.ReadExpandedBytes(file, bytes.NewReader(source), include, lift)
 	if err != nil {
 		return nil, nil, fmt.Errorf("animation.ReadDiagram: %w", err)
 	}

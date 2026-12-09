@@ -1,6 +1,7 @@
 package coreio
 
 import (
+	"bytes"
 	"cmp"
 	"fmt"
 	"slices"
@@ -83,7 +84,7 @@ func WriteCanonical(d *core.Diagram) (string, error) {
 // WriteCanonical writes it. file is the file raw was read from, as given,
 // "-" for standard input.
 func WriteCanonicalBytes(file string, raw []byte) (string, error) {
-	src, err := pngsrc.Extract(raw)
+	src, err := pngsrc.Extract(bytes.NewReader(raw))
 	if err != nil {
 		return "", fmt.Errorf("coreio.WriteCanonicalBytes: reading PlantUML source: %w", err)
 	}
@@ -92,7 +93,7 @@ func WriteCanonicalBytes(file string, raw []byte) (string, error) {
 		return "", fmt.Errorf("coreio.WriteCanonicalBytes: %w", err)
 	}
 	if csdf.HoldsDirectives(tree.Body) {
-		w, err := ReadPromotionAsWritten(file, src)
+		w, err := ReadPromotionAsWritten(file, strings.NewReader(src))
 		if err != nil {
 			return "", fmt.Errorf("coreio.WriteCanonicalBytes: %w", err)
 		}

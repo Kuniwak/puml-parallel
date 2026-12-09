@@ -1,6 +1,7 @@
 package lint
 
 import (
+	"bytes"
 	"errors"
 	"fmt"
 	"slices"
@@ -42,7 +43,7 @@ type Disable = cst.LintDisable
 // unused-lint-disable, gives no reason, or is not followed by an edge is
 // refused with the error, naming the file and the line.
 func NewInput(file string, content []byte, lift coreio.Lift) (*Input, error) {
-	tree, err := coreio.ParseBytes("", content)
+	tree, err := coreio.ParseBytes("", bytes.NewReader(content))
 	if err != nil {
 		return &Input{File: file, ParseErr: fmt.Errorf("lint.NewInput: %w", err)}, nil
 	}
@@ -135,7 +136,7 @@ type representation struct {
 // when it declares no representations, or does not read, for NewInput to
 // say why; else one of each representation (csdf.SwitchEach).
 func representations(src Source) []representation {
-	text, err := pngsrc.Extract(src.Content)
+	text, err := pngsrc.Extract(bytes.NewReader(src.Content))
 	if err != nil {
 		return []representation{{Source: src}}
 	}

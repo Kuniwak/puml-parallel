@@ -1,6 +1,7 @@
 package coreio_test
 
 import (
+	"bytes"
 	"strings"
 	"testing"
 
@@ -32,7 +33,7 @@ func TestReadTreeJSONTellsJSONByItsOpeningBrace(t *testing.T) {
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			got, err := coreio.ReadTreeJSON([]byte(c.raw))
+			got, err := coreio.ReadTreeJSON(strings.NewReader(c.raw))
 
 			// Assert
 			if c.wantErr != "" {
@@ -63,7 +64,7 @@ func TestReadTreeJSONRefusesATreeDeclaringRepresentations(t *testing.T) {
 	}
 
 	// Execute
-	_, err = coreio.ReadTreeJSON(bs)
+	_, err = coreio.ReadTreeJSON(bytes.NewReader(bs))
 
 	// Assert
 	if err == nil || !strings.Contains(err.Error(), "csdfswitch -representation") {

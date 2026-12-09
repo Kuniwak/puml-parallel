@@ -1,6 +1,7 @@
 package web
 
 import (
+	"bytes"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -44,7 +45,7 @@ func ReadDiagramAs(file, name string, lift coreio.Lift) (string, map[string]stri
 	if err != nil {
 		return "", nil, nil, fmt.Errorf("cannot read the diagram: %w", err)
 	}
-	source, err := pngsrc.Extract(raw)
+	source, err := pngsrc.Extract(bytes.NewReader(raw))
 	if err != nil {
 		return "", nil, nil, fmt.Errorf("%q: %w", file, err)
 	}

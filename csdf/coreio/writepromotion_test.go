@@ -53,7 +53,7 @@ note as c
 end note
 @enduml
 `
-	p, err := coreio.ReadPromotionAsWritten("test.puml", source)
+	p, err := coreio.ReadPromotionAsWritten("test.puml", strings.NewReader(source))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -120,7 +120,7 @@ state "稼働中" as running {
 [*] --> running
 @enduml
 `
-	p, err := coreio.ReadPromotionAsWritten("test.puml", source)
+	p, err := coreio.ReadPromotionAsWritten("test.puml", strings.NewReader(source))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -163,7 +163,7 @@ func TestWritePromotionExpandsAsTheSourceAndIsIdempotent(t *testing.T) {
 
 func writePromotion(t *testing.T, source string) string {
 	t.Helper()
-	p, err := coreio.ReadPromotionAsWritten("test.puml", source)
+	p, err := coreio.ReadPromotionAsWritten("test.puml", strings.NewReader(source))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -193,7 +193,7 @@ func expand(t *testing.T, source, dir string) string {
 
 func TestWritePromotionRefusesAGeneratedIDThatClashes(t *testing.T) {
 	// Setup
-	p, err := coreio.ReadPromotionAsWritten("test.puml", `@startuml
+	p, err := coreio.ReadPromotionAsWritten("test.puml", strings.NewReader(`@startuml
 state "稼働中" as constrain1 {
   state "receipts : (r : ReceiptId) ⇸ Receipt" as rR <<promote>> {
     !include local/RECEIPT.puml
@@ -204,7 +204,8 @@ note bottom of rR
   constrain RECEIVE?r ; $r は x
 end note
 @enduml
-`)
+`))
+
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -220,7 +221,7 @@ end note
 
 func TestWritePromotionFloatsANoteAtASideOfTheDiagram(t *testing.T) {
 	// Setup
-	p, err := coreio.ReadPromotionAsWritten("test.puml", `@startuml
+	p, err := coreio.ReadPromotionAsWritten("test.puml", strings.NewReader(`@startuml
 state "稼働中" as running {
   state "receipts : (r : ReceiptId) ⇸ Receipt" as rR <<promote>> {
     !include local/RECEIPT.puml
@@ -231,7 +232,8 @@ note bottom
   sync RECEIVE : receipts(r)
 end note
 @enduml
-`)
+`))
+
 	if err != nil {
 		t.Fatal(err)
 	}

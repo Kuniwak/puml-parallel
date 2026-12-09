@@ -5,6 +5,7 @@
 package step2test
 
 import (
+	"bytes"
 	"fmt"
 	"strings"
 	"testing"
@@ -41,7 +42,7 @@ func MustRead(t *testing.T, file, source string) *core.Diagram {
 // ReadBytes is coreio.ReadBytes of raw, read from file, written in the
 // grammar of step 2, each clause's markers read by lift.
 func ReadBytes(file string, raw []byte, lift coreio.Lift) (*core.Diagram, error) {
-	tree, err := coreio.ParseBytesWith(file, raw, csdf.ParseStep2)
+	tree, err := coreio.ParseBytesWith(file, bytes.NewReader(raw), csdf.ParseStep2)
 	if err != nil {
 		return nil, fmt.Errorf("step2.ReadBytes: %w", err)
 	}
@@ -52,7 +53,7 @@ func ReadBytes(file string, raw []byte, lift coreio.Lift) (*core.Diagram, error)
 // written in the grammar of step 2; the files include gives are read in it
 // too.
 func ReadExpandedBytes(file string, raw []byte, include coreio.Include, lift coreio.Lift) (*core.Diagram, []core.Warning, error) {
-	parsed, err := coreio.ParseBytesWith(file, raw, csdf.ParseStep2)
+	parsed, err := coreio.ParseBytesWith(file, bytes.NewReader(raw), csdf.ParseStep2)
 	if err != nil {
 		return nil, nil, fmt.Errorf("step2.ReadExpandedBytes: %w", err)
 	}
