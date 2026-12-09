@@ -198,11 +198,11 @@
 {"error": "ValueError: {'bad': 1} is not a value in the tagged encoding: a scalar, or one of ['tuple', 'set', 'map', 'instance'] as the only key"}
 {"error": "ValueError: the arguments of a construct are a list, not 0"}
 {"error": "KeyError: 'term'"}
-{"lifted": {"empty": [{"arg": 0}]}}
-{"lifted": {"empty": [{"arg": 0}]}}
+{"lifted": {"empty": [{"arg": 0}]}, "conjuncts": [{"text": ["csdf_empty ", ""], "holes": [0], "primed": [false]}]}
+{"lifted": {"empty": [{"arg": 0}]}, "conjuncts": [{"text": ["csdf_empty ", ""], "holes": [0], "primed": [false]}]}
 {"error": "KeyError: 'primed'"}
 {"error": "KeyError: 'primed'"}
-{"lifted": {"empty": [{"arg": 0}]}}
+{"lifted": {"empty": [{"arg": 0}]}, "conjuncts": [{"text": ["csdf_empty ", ""], "holes": [0], "primed": [{"value": 1}]}]}
 {"error": "ValueError: an atom has one piece of text more than it has holes, not 2 pieces for 0 holes"}
 {"error": "ValueError: -1 is not the index of an argument"}
 {"error": "ValueError: True is not the index of an argument"}

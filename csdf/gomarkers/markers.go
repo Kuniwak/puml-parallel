@@ -94,7 +94,16 @@ type Construct struct {
 	Least     int
 	Fields    []string
 	Evaluable bool
+	// row is the construct of the table c is made of.
+	row constructs.Row
 }
+
+// HasRest says whether c takes, after its shapes, a rest of arguments of
+// one shape (constructs.Row.HasRest).
+func (c Construct) HasRest() bool { return c.row.HasRest() }
+
+// Takes says whether c takes n arguments (constructs.Row.Takes).
+func (c Construct) Takes(n int) bool { return c.row.Takes(n) }
 
 // Constructs are the constructs of the table every glue's markers read
 // (csdfbmc/constructs), in its order, spelled as the Go glue spells them.
@@ -111,7 +120,7 @@ func constructsOf(rows []constructs.Row) []Construct {
 		for j, sh := range r.Shapes {
 			shapes[j] = Shape(sh)
 		}
-		out[i] = Construct{Term: r.Term, Name: r.Name, Spelling: spelling, Shapes: shapes, Rest: Shape(r.Rest), Least: r.Least, Fields: r.Fields, Evaluable: r.Evaluable}
+		out[i] = Construct{Term: r.Term, Name: r.Name, Spelling: spelling, Shapes: shapes, Rest: Shape(r.Rest), Least: r.Least, Fields: r.Fields, Evaluable: r.Evaluable, row: r}
 	}
 	return out
 }
@@ -156,7 +165,7 @@ func (c Construct) shapes(n int) ([]Shape, bool) {
 		}
 		return out, true
 	}
-	if c.Rest == "" && n == len(c.Shapes) || c.Rest != "" && n >= len(c.Shapes)+c.Least {
+	if c.Takes(n) {
 		out := slices.Clone(c.Shapes)
 		for len(out) < n {
 			out = append(out, c.Rest)

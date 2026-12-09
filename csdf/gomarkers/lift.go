@@ -61,7 +61,7 @@ func (c Construct) Signature() string {
 	for i, s := range c.Shapes {
 		words[i] = strings.ToUpper(string(s))
 	}
-	if c.Rest != "" {
+	if c.HasRest() {
 		rest := strings.ToUpper(string(c.Rest)) + "..."
 		if c.Least > 0 {
 			rest += fmt.Sprintf(" (at least %d)", c.Least)

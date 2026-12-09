@@ -128,7 +128,7 @@ func (m *Markers) construct(name string, x any) (seq, error) {
 		}
 	}
 	n := len(c.Shapes)
-	if len(args) < n || (c.Rest == "" && len(args) > n) || (c.Rest != "" && len(args)-n < c.Least) {
+	if !c.Takes(len(args)) {
 		return nil, pyvalue.ValueError("the construct %s takes no %d arguments", name, len(args))
 	}
 	out := chars(c.Spellings[string(m.prover)])
@@ -139,7 +139,7 @@ func (m *Markers) construct(name string, x any) (seq, error) {
 		}
 		out = append(append(out, chars(" ")...), s...)
 	}
-	if c.Rest != "" {
+	if c.HasRest() {
 		var items []seq
 		for _, a := range args[n:] {
 			s, err := m.arg(c.Rest, a)

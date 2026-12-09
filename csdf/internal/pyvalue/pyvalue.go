@@ -136,6 +136,19 @@ func Item(v any, key string) (any, error) {
 	return nil, TypeError("'%s' object is not subscriptable", TypeName(v))
 }
 
+// ItemOf is Item of each of vs at key, in order: [v[key] for v in vs].
+func ItemOf(vs []any, key string) ([]any, error) {
+	out := make([]any, len(vs))
+	for i, v := range vs {
+		x, err := Item(v, key)
+		if err != nil {
+			return nil, err
+		}
+		out[i] = x
+	}
+	return out, nil
+}
+
 // Length is len(v).
 func Length(v any) (int, error) {
 	switch v := v.(type) {
