@@ -153,7 +153,7 @@ func lowerTree(file string, tree *cst.SyntaxTree, of func(clause.Syntax) (clause
 	}
 	if !accept.Accepts(mode) {
 		if src.PostMode == "" {
-			return nil, fmt.Errorf("the diagram records no CSDF-POST-MODE, so it is in the post mode %s, which this tool does not read yet: %s; a diagram in predicate posts says so by \"' CSDF-POST-MODE %s\", which csdflint -rewrite writes", mode, refusal(accept), core.PostModePredicate)
+			return nil, fmt.Errorf("the diagram records no CSDF-POST-MODE, so it is in the post mode %s, which this tool does not read yet: %s; a diagram in predicate posts says so by %q, which csdflint -rewrite writes", mode, refusal(accept), cst.PostModeLine("", core.PostModePredicate.String()))
 		}
 		return nil, csdf.NewParseError(src.PostModeLine, 1, fmt.Errorf("the CSDF-POST-MODE %s at line %d is not supported yet: %s", mode, src.PostModeLine, refusal(accept)))
 	}

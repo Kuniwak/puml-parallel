@@ -104,7 +104,7 @@ func recordPostModes(source string, names []string, recorded map[string]string, 
 	var lines []string
 	for _, name := range names {
 		if recorded[name] == "" {
-			lines = append(lines, "' "+cst.PostModeMarker+" "+name+" "+mode.String())
+			lines = append(lines, cst.PostModeLine(name, mode.String()))
 		}
 	}
 	if len(lines) == 0 {

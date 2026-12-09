@@ -25,8 +25,8 @@ import (
 // has the clauses holding markers rendered again in the version g renders,
 // lifted in the recorded version (rendering.Reader).
 // The directive ' CSDF-LANGUAGE is added after @startuml, or its version
-// raised, when the result holds a marker; ' CSDF-POST-MODE predicate is
-// added before @enduml, as a tool writing a CSDF writes it, when the
+// raised, when the result holds a marker; the CSDF-POST-MODE line of
+// mode is added before @enduml, as a tool writing a CSDF writes it, when the
 // diagram records no post mode, which would read it as next-state
 // functions (docs/NEXT_STATE_FUNCTIONS.md, Consequences). Everything else, lines and
 // comments, stays as written, so the rewrite of a rewrite is itself.
@@ -34,8 +34,7 @@ import (
 // A diagram recording another language, or a version not among reads, is
 // a *rendering.Error; so is a clause g cannot carry, and one whose text is
 // not as written in source, such as one holding a block comment, which is
-// to be rewritten by hand. A diagram recording no post mode is given the
-// line recording mode.
+// to be rewritten by hand.
 func Rewrite(source string, g rendering.Glue, reads []string, mode core.PostMode) (string, error) {
 	tree, err := csdf.ParseStep2("", source)
 	if err != nil {
@@ -80,7 +79,7 @@ func Rewrite(source string, g rendering.Glue, reads []string, mode core.PostMode
 		}
 	}
 	if !recordsPostMode(tree.Body) {
-		e, err := lineBeforeEnd(source, "' CSDF-POST-MODE "+mode.String())
+		e, err := lineBeforeEnd(source, cst.PostModeLine("", mode.String()))
 		if err != nil {
 			return "", err
 		}

@@ -9,6 +9,7 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/cst"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/types"
 	"github.com/Kuniwak/puml-parallel/v14/puml/creole"
 )
@@ -35,7 +36,7 @@ func write(d *core.Diagram, gloss func(i int, e core.Edge) (string, error)) (str
 // writeEnd writes the post mode of d, as the last line, so that no line of
 // the diagram moves for it, and @enduml.
 func writeEnd(b *strings.Builder, d *core.Diagram) {
-	b.WriteString("' CSDF-POST-MODE " + d.PostMode.String() + "\n")
+	b.WriteString(cst.PostModeLine("", d.PostMode.String()) + "\n")
 	b.WriteString("@enduml\n")
 }
 
