@@ -93,6 +93,9 @@ func (g *Graph) Removed() map[string][]string { return nil }
 // Independent is nil: no pass annotates a graph.
 func (g *Graph) Independent() core.Independence { return nil }
 
+// Symmetric renames nothing.
+func (g *Graph) Symmetric() (model.Representative, error) { return nil, nil }
+
 // Counting counts nothing.
 func (g *Graph) Counting() (model.Model, model.Counted) { return g, nil }
 

@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/model"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
@@ -156,5 +157,65 @@ func TestAVariableAnExistsBindsCarriesAnIDWhenItsTypeHoldsOne(t *testing.T) {
 	// Assert
 	if !ofJ || ofReason {
 		t.Errorf("want a variable of J to carry an ID and one of SuspendReason not, got %v and %v", ofJ, ofReason)
+	}
+}
+
+func TestAdaptedSymmetricGivesOneRepresentativeOfEveryRenaming(t *testing.T) {
+	// Setup
+	mo, err := Adapt(loadTestdata(t, "MEMBERS"), memberChecks(true), CachedSides(&fakeSide{}), nil, "", func() (*Symmetry, error) { return &symmetric, nil })
+	if err != nil {
+		t.Fatal(err)
+	}
+	active := value.Rec("memActive", value.Map(value.Entry{Key: value.String("checkouts"), Val: value.Int(0)}))
+	of := func(id string) model.State {
+		return model.State{Control: "running", Values: []*value.Value{value.Map(value.Entry{Key: value.String(id), Val: active})}, Ghosts: []*value.Value{}}
+	}
+
+	// Execute
+	representative, err := mo.Symmetric()
+	if err != nil {
+		t.Fatal(err)
+	}
+	a, errA := representative(of("m1"))
+	b, errB := representative(of("m2"))
+
+	// Assert
+	if err := errors.Join(errA, errB); err != nil {
+		t.Fatal(err)
+	}
+	if !a.Key().Equal(b.Key()) {
+		t.Errorf("want one representative, got %v and %v", a, b)
+	}
+}
+
+func TestAdaptedSymmetricRenamesNothingOrRefusesTheDeclaration(t *testing.T) {
+	tests := map[string]struct {
+		checks   glue.Checks
+		symmetry func() (*Symmetry, error)
+		wantErr  string
+	}{
+		"no glue answering symmetry": {checks: memberChecks(true)},
+		"no SYMMETRIC": {checks: memberChecks(false), symmetry: func() (*Symmetry, error) { return &symmetric, nil },
+			wantErr: "--symmetry needs the checks module to declare SYMMETRIC, the types whose values may be renamed"},
+	}
+	for name, tc := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			mo, err := Adapt(loadTestdata(t, "MEMBERS"), tc.checks, CachedSides(&fakeSide{}), nil, "", tc.symmetry)
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			// Execute
+			representative, err := mo.Symmetric()
+
+			// Assert
+			if tc.wantErr == "" && (err != nil || representative != nil) {
+				t.Errorf("Symmetric() = %v, %v; want nil, nil", representative != nil, err)
+			}
+			if tc.wantErr != "" && (err == nil || !strings.Contains(err.Error(), tc.wantErr)) {
+				t.Errorf("Symmetric() error = %v, want %q", err, tc.wantErr)
+			}
+		})
 	}
 }

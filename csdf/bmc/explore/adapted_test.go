@@ -51,7 +51,7 @@ func adaptedPrinter(t *testing.T, broken ...string) (*Model, *Adapted) {
 		checks.Invariants = append(checks.Invariants, glue.Invariant{Name: n})
 	}
 	side.invariants = func(glue.Binding) []string { return broken }
-	mo, err := Adapt(m, checks, CachedSides(side), nil, "")
+	mo, err := Adapt(m, checks, CachedSides(side), nil, "", nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -72,7 +72,7 @@ func TestAdaptedGivesTheStatesAndTheStuckStatesTheWalkFinds(t *testing.T) {
 	}
 
 	// Execute
-	mo, err := Adapt(m, checks, CachedSides(side), nil, "")
+	mo, err := Adapt(m, checks, CachedSides(side), nil, "", nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -96,7 +96,7 @@ func TestAdaptedGivesTickWhereAnEndEdgeHolds(t *testing.T) {
 	m := load(t, "testdata/printer_formal.json")
 	m.ends = []end{{src: "idle"}}
 	checks, side := printerSide()
-	mo, err := Adapt(m, checks, CachedSides(side), nil, "")
+	mo, err := Adapt(m, checks, CachedSides(side), nil, "", nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -312,7 +312,7 @@ func TestAdaptOpenInTheEnvironmentEnvGivesIsTheWalkWithEnv(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			mo, err := AdaptOpen(m, checks, CachedSides(side), "")
+			mo, err := AdaptOpen(m, checks, CachedSides(side), "", nil)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -335,7 +335,7 @@ func TestAdaptOpenInTheEnvironmentEnvGivesIsTheWalkWithEnv(t *testing.T) {
 func TestAdaptOpenRefusesToExploreUntilTheEnvironmentIsGiven(t *testing.T) {
 	// Setup
 	m, checks, side, fn := printerLeavingAGuard(t)
-	mo, err := AdaptOpen(m, checks, CachedSides(side), "")
+	mo, err := AdaptOpen(m, checks, CachedSides(side), "", nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -418,7 +418,7 @@ func TestAdaptedValuesAreTheValuesOfATypeOrUnboundedOfAnOnDemandRecord(t *testin
 	m := load(t, "testdata/printer_formal.json")
 	checks, side := printerSide()
 	checks.Types["Job"] = glue.Type{Domain: glue.Domain{OnDemandRecord: map[string]glue.Domain{}}}
-	mo, err := Adapt(m, checks, CachedSides(side), nil, "")
+	mo, err := Adapt(m, checks, CachedSides(side), nil, "", nil)
 	if err != nil {
 		t.Fatal(err)
 	}

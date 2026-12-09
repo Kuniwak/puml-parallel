@@ -19,33 +19,70 @@ import (
 // (docs/GLUE_COMMANDS.md, Emitted models): each part asks
 // the steps the walk takes of a state, and adds no state of its own.
 type Adapted struct {
-	m       *Model
-	checks  glue.Checks
-	sides   func() Side
-	walks   sync.Pool // of *walk, each over a side of its own
-	newWalk func() (*walk, error)
-	edges   []model.Edge
-	id      string
+	m        *Model
+	symmetry Symmetric
+	checks   glue.Checks
+	sides    func() Side
+	walks    sync.Pool // of *walk, each over a side of its own
+	newWalk  func() (*walk, error)
+	edges    []model.Edge
+	id       string
 }
 
 var _ model.Model = (*Adapted)(nil)
 
+// Symmetric gives what symmetry reduction asks of the glue's language,
+// read when a driver first asks it (Adapted.Symmetric); nil of a model
+// whose glue answers none.
+type Symmetric func() (*Symmetry, error)
+
 // Adapt is the model of m, each side sides gives answering the atoms and
 // the checks module, which gave checks, and env the functions of the
-// environment as Options.Env does. Each goroutine asking the model at once
+// environment as Options.Env does; symmetry answers what symmetry
+// reduction asks of the glue's language. Each goroutine asking the model at once
 // asks a side sides gives it, of its own; sides wraps a side in a cache
 // (Cached) when it should. A diagram the walk refuses is refused, and so
 // are env and checks that Options.Env and checks refuse. Its identity is
 // id.
-func Adapt(m *Model, checks glue.Checks, sides func() Side, env map[string]bool, id string) (*Adapted, error) {
+func Adapt(m *Model, checks glue.Checks, sides func() Side, env map[string]bool, id string, symmetry Symmetric) (*Adapted, error) {
 	newWalk := func() (*walk, error) { return newUnbounded(m, checks, sides(), Options{Env: env}) }
 	first, err := newWalk()
 	if err != nil {
 		return nil, fmt.Errorf("explore.Adapt: %w", err)
 	}
-	a := &Adapted{m: m, checks: checks, sides: sides, edges: edgesOf(m, checks), newWalk: newWalk, id: id}
+	a := &Adapted{m: m, checks: checks, sides: sides, edges: edgesOf(m, checks), newWalk: newWalk, id: id, symmetry: symmetry}
 	a.walks.Put(first)
 	return a, nil
+}
+
+// Symmetric is the representative of the renamings of a state
+// (symmetry reduction, csdfbmc.symmetry), as the walk with
+// Options.Symmetry stores a state by; nil when the glue answers nothing
+// of symmetry, and the walk's refusal of the declaration of SYMMETRIC.
+func (a *Adapted) Symmetric() (model.Representative, error) {
+	if a.symmetry == nil {
+		return nil, nil
+	}
+	answers, err := a.symmetry()
+	if err != nil {
+		return nil, fmt.Errorf("explore.Adapted.Symmetric: %w", err)
+	}
+	sy, err := with(a, func(w *walk) (*symmetry, error) {
+		return newSymmetry(a.m, a.checks, w.side, *answers, w.types, w.env)
+	})
+	if err != nil {
+		return nil, err
+	}
+	return func(s model.State) (model.State, error) {
+		if s.Control == model.Tick {
+			return s, nil
+		}
+		least, err := sy.canonical(s.Control, s.Values, s.Ghosts)
+		if err != nil {
+			return model.State{}, err
+		}
+		return model.State{Control: s.Control, Values: least, Ghosts: s.Ghosts}, nil
+	}, nil
 }
 
 // Counting is a's model counting what each edge takes as it is asked
@@ -83,11 +120,12 @@ func (a *Adapted) Counting() (model.Model, model.Counted) {
 // Schema, Edges and Removed answer as that model does, and every other
 // part refuses, naming the functions nothing decides.
 type Open struct {
-	m      *Model
-	checks glue.Checks
-	sides  func() Side
-	left   *UndecidedError
-	id     string
+	m        *Model
+	symmetry Symmetric
+	checks   glue.Checks
+	sides    func() Side
+	left     *UndecidedError
+	id       string
 }
 
 var _ model.Model = (*Open)(nil)
@@ -95,19 +133,19 @@ var _ model.Model = (*Open)(nil)
 // AdaptOpen is the model of m, sides and checks as Adapt makes it, but with
 // the functions of the environment checks leaves to Options.Env given by
 // WithEnvironment; checks leaving none is Adapt's model with env nil.
-func AdaptOpen(m *Model, checks glue.Checks, sides func() Side, id string) (model.Model, error) {
+func AdaptOpen(m *Model, checks glue.Checks, sides func() Side, id string, symmetry Symmetric) (model.Model, error) {
 	_, left := environmentOf(checks.Environment)
 	if len(left) == 0 {
-		return Adapt(m, checks, sides, nil, id)
+		return Adapt(m, checks, sides, nil, id, symmetry)
 	}
-	return &Open{m: m, checks: checks, sides: sides, left: &UndecidedError{Functions: left}, id: id}, nil
+	return &Open{m: m, checks: checks, sides: sides, left: &UndecidedError{Functions: left}, id: id, symmetry: symmetry}, nil
 }
 
 func (o *Open) Identity() string    { return o.id }
 func (a *Adapted) Identity() string { return a.id }
 
 func (o *Open) WithEnvironment(env map[string]bool) (model.Model, error) {
-	return Adapt(o.m, o.checks, o.sides, env, o.id)
+	return Adapt(o.m, o.checks, o.sides, env, o.id, o.symmetry)
 }
 
 func (o *Open) Schema() model.Schema                           { return schemaOf(o.checks) }
@@ -124,6 +162,10 @@ func (o *Open) Witness(context.Context, model.State) (string, error)  { return "
 func (o *Open) Removed() map[string][]string                          { return o.m.removed }
 func (o *Open) Independent() core.Independence                        { return o.m.independent }
 
+// Symmetric refuses, naming the functions nothing decides: the model
+// renaming is the one WithEnvironment gives.
+func (o *Open) Symmetric() (model.Representative, error) { return nil, o.left }
+
 // Counting counts nothing: the model counting is the one WithEnvironment
 // gives.
 func (o *Open) Counting() (model.Model, model.Counted) { return o, nil }
@@ -131,7 +173,7 @@ func (o *Open) Counting() (model.Model, model.Counted) { return o, nil }
 // WithEnvironment is the model of the same diagram in which each function
 // of the environment env gives has its value, as Options.Env gives it.
 func (a *Adapted) WithEnvironment(env map[string]bool) (model.Model, error) {
-	return Adapt(a.m, a.checks, a.sides, env, a.id)
+	return Adapt(a.m, a.checks, a.sides, env, a.id, a.symmetry)
 }
 
 func (o *Open) Needs() model.Needs    { return needsOf(o.checks) }
