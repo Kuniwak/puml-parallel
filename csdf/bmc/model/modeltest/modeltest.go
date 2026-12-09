@@ -10,6 +10,7 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/model"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 )
 
 // State is the state of the control state c, of no variable and no ghost.
@@ -88,6 +89,9 @@ func (g *Graph) WithEnvironment(env map[string]bool) (model.Model, error) {
 }
 
 func (g *Graph) Removed() map[string][]string { return nil }
+
+// Independent is nil: no pass annotates a graph.
+func (g *Graph) Independent() core.Independence { return nil }
 
 // Identity is the graph's, none.
 func (g *Graph) Identity() string { return "" }

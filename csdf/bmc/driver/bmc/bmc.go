@@ -5,10 +5,13 @@ package bmc
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/bfs"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/check"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/model"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/por"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/report"
 )
 
@@ -20,13 +23,30 @@ type Options struct {
 	MaxStates int
 	Jobs      int
 	Env       map[string]bool
+	// POR reduces the walk by the independence the model's diagram is
+	// annotated with (model.Labels.Independent, por.Ample).
+	POR bool
 }
+
+// Reductions are the reductions o uses, by the names csdfirbmc's report
+// gives them, in its order: "por" for POR.
+func (o Options) Reductions() []string {
+	var out []string
+	if o.POR {
+		out = append(out, "por")
+	}
+	return out
+}
+
+// ErrNotAnnotated is Run refusing POR of a model whose diagram no pass
+// annotated with its independence.
+var ErrNotAnnotated = errors.New("--por: the model's diagram is not annotated with the independence of its instances; annotate it first with csdfirpor CHECKS < DIAGRAM.json")
 
 // Run explores the model of m in which the environment has the values
 // o.Env gives (model.Prepare), breadth first within o.MaxStates states,
 // o.Jobs at once (check.Explore), asking its parts with ctx. It refuses
-// a bound or a number of jobs not positive, and env as model.Prepare
-// does.
+// a bound or a number of jobs not positive, env as model.Prepare does,
+// and o.POR of a model not annotated (ErrNotAnnotated).
 func Run(ctx context.Context, m model.Model, o Options) (*report.Result, error) {
 	if o.MaxStates <= 0 {
 		return nil, fmt.Errorf("bmc.Run: MaxStates %d is not positive", o.MaxStates)
@@ -34,9 +54,20 @@ func Run(ctx context.Context, m model.Model, o Options) (*report.Result, error) 
 	if o.Jobs <= 0 {
 		return nil, fmt.Errorf("bmc.Run: Jobs %d is not positive", o.Jobs)
 	}
+	reduce := bfs.Every[model.Labelled]
+	if o.POR {
+		independent := m.Independent()
+		if independent == nil {
+			return nil, ErrNotAnnotated
+		}
+		var err error
+		if reduce, err = por.Ample(independent, m.Edges()); err != nil {
+			return nil, err
+		}
+	}
 	m, err := model.Prepare(m, o.Env)
 	if err != nil {
 		return nil, err
 	}
-	return check.Explore(ctx, m, o.MaxStates, o.Jobs)
+	return check.Explore(ctx, m, o.MaxStates, o.Jobs, reduce)
 }

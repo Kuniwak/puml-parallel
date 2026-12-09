@@ -12,16 +12,17 @@ import (
 )
 
 // Explore explores m breadth first, asking its parts with ctx, adding at most maxStates states, the
-// pairs of jobs states asked at once; the result is the same with any
-// jobs. It is the breadth-first traversal (bfs.Traverse), the bounded
-// model checker's visitor (visitor.visit) and its folder (folder.fold).
-func Explore(ctx context.Context, m model.Model, maxStates, jobs int) (*report.Result, error) {
+// pairs of jobs states asked at once, following the transitions reduce
+// chooses; the result is the same with any jobs. It is the breadth-first
+// traversal (bfs.Traverse), the bounded model checker's visitor
+// (visitor.visit) and its folder (folder.fold).
+func Explore(ctx context.Context, m model.Model, maxStates, jobs int, reduce bfs.Reduce[model.Labelled]) (*report.Result, error) {
 	initial, err := m.Initial(ctx)
 	if err != nil {
 		return nil, err
 	}
 	f := &folder{}
-	r, err := bfs.Traverse(initial, maxStates, jobs, func(s model.State) ([]model.Transition, error) { return model.Transitions(ctx, m, s) }, model.Transition.Follow, visitor{ctx, m}.visit, f.fold)
+	r, err := bfs.Traverse(initial, maxStates, jobs, func(s model.State) ([]model.Labelled, error) { return m.LabelledTransitions(ctx, s, model.Own(m)) }, model.Labelled.Follow, reduce, visitor{ctx, m}.visit, f.fold)
 	if err != nil {
 		return nil, err
 	}
@@ -48,7 +49,7 @@ type visitor struct {
 	m   model.Model
 }
 
-func (v visitor) visit(s model.State, ts []model.Transition) (found, error) {
+func (v visitor) visit(s model.State, ts []model.Labelled) (found, error) {
 	var f found
 	broken, err := v.m.Broken(v.ctx, s)
 	if err != nil {
@@ -69,7 +70,7 @@ func (v visitor) visit(s model.State, ts []model.Transition) (found, error) {
 // finding with a shortest trace reaching it.
 type folder struct{ result report.Result }
 
-func (x *folder) fold(id int, f found, r *bfs.Record[model.Transition]) error {
+func (x *folder) fold(id int, f found, r *bfs.Record[model.Labelled]) error {
 	for _, name := range f.broken {
 		x.result.Violations = append(x.result.Violations, report.Violation{Invariant: name, Finding: finding(id, r)})
 	}
@@ -84,7 +85,7 @@ func (x *folder) fold(id int, f found, r *bfs.Record[model.Transition]) error {
 }
 
 // finding is the state id as a finding, with the trace reaching it.
-func finding(id int, r *bfs.Record[model.Transition]) report.Finding {
+func finding(id int, r *bfs.Record[model.Labelled]) report.Finding {
 	var trace []string
 	for _, t := range r.Path(id) {
 		trace = append(trace, t.Event)

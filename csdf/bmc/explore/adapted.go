@@ -10,6 +10,7 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/model"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
 )
 
@@ -90,6 +91,7 @@ func (o *Open) LabelledTransitions(context.Context, model.State, model.Sources) 
 func (o *Open) Broken(context.Context, model.State) ([]string, error) { return nil, o.left }
 func (o *Open) Witness(context.Context, model.State) (string, error)  { return "", o.left }
 func (o *Open) Removed() map[string][]string                          { return o.m.removed }
+func (o *Open) Independent() core.Independence                        { return o.m.independent }
 
 // WithEnvironment is the model of the same diagram in which each function
 // of the environment env gives has its value, as Options.Env gives it.
@@ -239,6 +241,9 @@ func (a *Adapted) Inputs(_ context.Context, s model.State, channel string) ([][]
 func (a *Adapted) Edges() []model.Edge { return a.edges }
 
 func (a *Adapted) Removed() map[string][]string { return a.m.removed }
+
+// Independent is the independence the model's diagram is annotated with.
+func (a *Adapted) Independent() core.Independence { return a.m.independent }
 
 // edgesOf are the edges of m as a driver reads them, checks giving the
 // ghosts each event updates.

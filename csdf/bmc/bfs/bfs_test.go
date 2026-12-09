@@ -44,7 +44,7 @@ func traverse(t *testing.T, maxStates, jobs int) ([]visited, *Record[model.Trans
 		got = append(got, visited{Control: r.State(id).Control, Answer: n, Path: path})
 		return nil
 	}
-	r, err := Traverse([]model.State{state("a")}, maxStates, jobs, ask, model.Transition.Follow, visit, fold)
+	r, err := Traverse([]model.State{state("a")}, maxStates, jobs, ask, model.Transition.Follow, Every[model.Transition], visit, fold)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -112,7 +112,7 @@ func TestTraverseVisitsTheStatesAskedAtOnceFromAsManyGoroutines(t *testing.T) {
 	}
 
 	// Execute
-	_, err := Traverse([]model.State{state("a")}, 100, 2, ask, model.Transition.Follow, visit, fold)
+	_, err := Traverse([]model.State{state("a")}, 100, 2, ask, model.Transition.Follow, Every[model.Transition], visit, fold)
 
 	// Verify
 	if err != nil {

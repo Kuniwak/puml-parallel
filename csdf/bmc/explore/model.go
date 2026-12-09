@@ -13,20 +13,21 @@ import (
 // Model is a diagram as the walk reads it: its clauses with each atom as a
 // glue receives it, and its literals as values.
 type Model struct {
-	states   []string // its states, in the diagram's order
-	init     string
-	initPost []formula
-	vars     map[string][]string // state -> its variables, in declaration order
-	types    map[string]string   // state variable -> the name of its type
-	edges    []edge
-	out      map[string][]int // state -> the indices of the edges out of it, in order
-	ends     []end
-	atoms    []*atom                 // every atom, by its id
-	lits     map[string]*value.Value // literal text -> its value
-	families map[string]*family      // map -> its family
-	familyAt map[string]*family      // local state -> its family
-	seen     map[string]seen         // local state -> what a clause sees of an instance there
-	removed  map[string][]string     // pass -> the variables it removed (core.Diagram.Removed)
+	states      []string // its states, in the diagram's order
+	init        string
+	initPost    []formula
+	vars        map[string][]string // state -> its variables, in declaration order
+	types       map[string]string   // state variable -> the name of its type
+	edges       []edge
+	out         map[string][]int // state -> the indices of the edges out of it, in order
+	ends        []end
+	atoms       []*atom                 // every atom, by its id
+	lits        map[string]*value.Value // literal text -> its value
+	families    map[string]*family      // map -> its family
+	familyAt    map[string]*family      // local state -> its family
+	seen        map[string]seen         // local state -> what a clause sees of an instance there
+	removed     map[string][]string     // pass -> the variables it removed (core.Diagram.Removed)
+	independent core.Independence       // the independence a pass annotates (core.Diagram.Independent)
 }
 
 // formula is a conjunct of a clause: *atom, builtin or exists.
@@ -223,6 +224,9 @@ func modelOf(d *core.Diagram) (*Model, error) {
 	m.seen = seenByState(m.families)
 	var err error
 	if m.removed, err = d.Removed(); err != nil {
+		return nil, err
+	}
+	if m.independent, err = d.Independent(); err != nil {
 		return nil, err
 	}
 	for s, vs := range d.Vars {

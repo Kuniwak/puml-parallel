@@ -754,6 +754,9 @@ of every model and never asks whether a model has one:
 - **removed**: the variables each pass over the diagram removed from it,
   by the pass's name, which the report says; none of a diagram no pass
   changed.
+- **independent**: the maps whose instances move independently in each
+  control state, as the pass `csdfirpor` annotates the diagram, which a
+  driver's `--por` reduces by; none of a diagram it did not annotate.
 
 A driver refuses with exit 2, never exploring, an option it does not
 take: one it does not support yet, one it does not plan to take, or the
@@ -761,7 +764,8 @@ option of another driver (Drivers); no option is dropped silently. The
 message names the option and says which. `--cone` the driver never
 takes: the message names `csdfircone`, the pass over the diagram's JSON
 removing the variables outside the cone of influence before the model is
-emitted.
+emitted. `--por` the bounded model checker takes of a diagram
+`csdfirpor` annotated, and refuses of one it did not, naming `csdfirpor`.
 
 `--env` naming a function the checks data does not leave to it, and a
 function left to it that `--env` does not give, are refused as csdfirbmc

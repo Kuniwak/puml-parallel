@@ -94,6 +94,7 @@ type Checked interface {
 type Labels interface {
 	Edges() []Edge
 	Removed() map[string][]string
+	Independent() core.Independence
 }
 type Model interface {
 	Core
@@ -160,6 +161,7 @@ Each part comes from a requirement:
 | `Witness` | telling a sample's bound from a deadlock (Emitted models, beyond the sample) |
 | `Edges` | the witness search and `--stats`, by index; the source line of a finding |
 | `Removed` | the report of `csdfircone`'s pass (Emitted models, removed) |
+| `Independent` | `--por`, of `csdfirpor`'s pass (Emitted models, independent) |
 | `Identity` | resuming a dump only against its model |
 
 The symmetric types are not a part until `--symmetry` is implemented.

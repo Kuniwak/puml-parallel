@@ -2399,6 +2399,26 @@ that takes any keyword is refused with `--por`. No example of
 `examples/csdfirbmc` is reduced: in `attempts`, `RESUBMIT` reads the instance it
 replaces, which ties the attempts together.
 
+`csdfirpor` computes ahead of the walk what `--por` reads, as a pass over
+the diagram's JSON: it reads the diagram on its standard input and writes
+it annotated with, in each control state, the maps whose instances move
+independently, each with the edges that move one, by their index, and the
+received field naming the instance (`"annotations": {"csdfirpor":
+{"independent": {STATE: {MAP: {EDGE: FIELD}}}}}`). Every other part of the
+diagram is written as it is read; what the invariants and the ghost updates
+of the checks data read is told by their glue, given by `-evaluator`, as
+for `csdfircone`. The Go driver of an emitted model takes `--por` of an
+annotated diagram, grouping a state's transitions by instance and choosing
+one group as the walk goes, and finds the states and the traces
+`csdfirbmc --por` finds; of a diagram not annotated it refuses `--por`,
+naming `csdfirpor`. The driver takes no `--avoid`, so the proviso of the
+`--avoid` event does not arise.
+
+```console
+$ csdfirpor -evaluator 'go=csdfglue-go defs.go' checks.json < d.json > annotated.json
+$ csdfiremit -evaluator 'go=csdfglue-go defs.go' -o model annotated.json checks.json
+```
+
 `--symmetry` walks fewer states and finds the same. It stores a state by
 the least of its renamings of the IDs, the values of each type the checks
 module lists in `SYMMETRIC` (strings, a group per type), and still expands

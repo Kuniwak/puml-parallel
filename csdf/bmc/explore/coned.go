@@ -87,15 +87,11 @@ func coned(raw []byte, checks glue.Checks) ([]byte, error) {
 			return nil, err
 		}
 	}
-	annotations := map[string]any{}
-	if a, ok := tree["annotations"]; ok {
-		if annotations, ok = a.(map[string]any); !ok {
-			return nil, errors.New("the annotations are not an object")
-		}
+	out, err := json.Marshal(tree)
+	if err != nil {
+		return nil, err
 	}
-	annotations[ConeAnnotation] = map[string]any{"removed": append([]string{}, removed...)}
-	tree["annotations"] = annotations
-	return json.Marshal(tree)
+	return core.Annotate(out, ConeAnnotation, map[string]any{"removed": append([]string{}, removed...)})
 }
 
 // removeVars removes the variables of gone from the vars of each state of

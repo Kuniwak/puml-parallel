@@ -117,8 +117,12 @@ var cone = Refusal{Name: "cone", IsBool: true, Why: "the driver takes no cone of
 // Go bounded model checker does not support yet: for the witness search,
 // the options of another driver.
 var checkerOptions = []Refusal{
-	{Name: "por", IsBool: true}, {Name: "symmetry", IsBool: true}, {Name: "stats", IsBool: true},
+	{Name: "symmetry", IsBool: true}, {Name: "stats", IsBool: true},
 }
+
+// por is --por, which the bounded model checker takes and the witness
+// search refuses as the option of another driver.
+var por = Refusal{Name: "por", IsBool: true}
 
 // notPlanned are the refusals of the options of csdfirbmc's bounded model
 // checker no Go driver plans to take.
@@ -142,13 +146,22 @@ func CheckRefusals() []Refusal {
 	return slices.Concat(notYetOf(checkerOptions), notPlanned, []Refusal{cone}, randomWalk)
 }
 
+// Check are the bounded model checker's options: the Common ones, and
+// POR, whether --por reduces the walk by the independence the model's
+// diagram is annotated with (csdf/bmc/por).
+type Check struct {
+	Common
+	POR bool
+}
+
 // ParseCheck reads the bounded model checker's options.
-func ParseCheck(args []string, stderr io.Writer) (*Common, error) {
-	o := &Common{}
+func ParseCheck(args []string, stderr io.Writer) (*Check, error) {
+	o := &Check{}
 	json := true
 	err := parse("driver", args, stderr, func(fs *flag.FlagSet) {
 		o.declare(fs)
 		fs.BoolVar(&json, "json", true, "print the report as JSON, the only form the driver prints")
+		fs.BoolVar(&o.POR, por.Name, false, "take the transitions of an instance that moves independently alone, by the independence csdfirpor annotates the diagram with: fewer states, the same findings")
 	}, CheckRefusals())
 	if err != nil {
 		return nil, err
@@ -166,7 +179,7 @@ func ParseCheck(args []string, stderr io.Writer) (*Common, error) {
 // take, a new slice each call.
 func WitnessRefusals() []Refusal {
 	return slices.Concat(
-		ofAnother(checker, append([]Refusal{{Name: "json", IsBool: true}}, checkerOptions...)),
+		ofAnother(checker, slices.Concat([]Refusal{{Name: "json", IsBool: true}, por}, checkerOptions)),
 		notPlanned, []Refusal{cone}, randomWalk)
 }
 

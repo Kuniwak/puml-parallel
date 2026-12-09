@@ -50,6 +50,19 @@ func (f *Frontier) add(s model.State) (id int, added bool) {
 	return f.seed(s)
 }
 
+// met says whether s was met so far.
+func (f *Frontier) met(s model.State) bool {
+	_, ok := f.visited.Find(s.Key())
+	return ok
+}
+
+// Reduce chooses, at the state s, the transitions to follow of ts, those
+// asked of it, given whether a state was met so far.
+type Reduce[T any] func(s model.State, ts []T, met func(model.State) bool) []T
+
+// Every is the Reduce following every transition asked.
+func Every[T any](_ model.State, ts []T, _ func(model.State) bool) []T { return ts }
+
 // Len is the number of states met.
 func (f *Frontier) Len() int { return len(f.states) }
 
@@ -130,15 +143,17 @@ type expanded[T, A any] struct {
 // transitions and visit what it finds of the state and its transitions,
 // both called from several goroutines at once, in no order, so each must
 // be safe for concurrent use. Then, one state at a time in the order met,
-// fold folds visit's answer with the record so far, and the states the
-// transitions lead to, by follow, are added; a transition follow answers
-// false of, as ✓, leads to none. Every state added is expanded, also when
+// fold folds visit's answer with the record so far, reduce chooses the
+// transitions to follow of those asked, given whether a state was met
+// so far, and the states they lead to, by follow, are added; a
+// transition follow answers false of, as ✓, leads to none. Every state added is expanded, also when
 // the bound stops the traversal. The record, and what fold is given, are
 // the same with any jobs.
 func Traverse[T, A any](
 	initial []model.State, maxStates, jobs int,
 	ask func(model.State) ([]T, error),
 	follow func(T) (model.State, bool),
+	reduce Reduce[T],
 	visit func(model.State, []T) (A, error),
 	fold func(id int, answer A, r *Record[T]) error,
 ) (*Record[T], error) {
@@ -157,10 +172,10 @@ func Traverse[T, A any](
 		return expanded[T, A]{ts: ts, answer: a}, err
 	}
 	err := run(r.Frontier, jobs, expand, func(id int, e expanded[T, A]) error {
-		ts := e.ts
 		if err := fold(id, e.answer, r); err != nil {
 			return err
 		}
+		ts := reduce(r.State(id), e.ts, r.met)
 		for _, t := range ts {
 			if next, ok := follow(t); ok {
 				r.reach(next, Step[T]{Prev: id, By: t})

@@ -567,6 +567,14 @@ def _states(doc: dict) -> tuple:
     return tuple(doc.get("states", ()))
 
 
+def _edge_index(i: str, m: str, g: str) -> int:
+    """The index of an edge the independence of the map m at the control
+    state g names as i, refusing one that is no index."""
+    if not i.isdigit():
+        raise ValueError(f"the independence of {m} at {g} names the edge {i!r}, which is no index")
+    return int(i)
+
+
 def _check_at(clause: tuple, families: dict[str, Family], where: str) -> None:
     """Refuses an @at of an entry of a family's map at a state that is not
     one an instance may be at. It mirrors core.Diagram.wellFormed, which
@@ -638,6 +646,23 @@ class Diagram:
         """The variables each pass removed from the diagram, by the pass's
         name, as its annotation says ({"removed": [...]})."""
         return {p: list(a["removed"]) for p, a in sorted(self.annotations.items()) if isinstance(a, dict) and "removed" in a}
+
+    def independent(self) -> dict[str, dict[str, dict[int, str]]] | None:
+        """The maps whose instances move independently in each control
+        state, each with the edges that move one, by their index, and the
+        received field naming the instance, as the annotation of a pass says
+        ({"independent": ...}, csdfirpor); None when none says it. Two passes
+        saying it, or an edge that is no index, are refused, as by Go's
+        core.Diagram.Independent."""
+        out, by = None, None
+        for p, a in sorted(self.annotations.items()):
+            if not isinstance(a, dict) or "independent" not in a:
+                continue
+            if out is not None:
+                raise ValueError(f"the annotations {by} and {p} both say the independence")
+            out, by = {g: {m: {_edge_index(i, m, g): f for i, f in keys.items()} for m, keys in maps.items()}
+                       for g, maps in a["independent"].items()}, p
+        return out
 
     @classmethod
     def from_json(cls, d: dict) -> "Diagram":

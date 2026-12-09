@@ -14,6 +14,7 @@ import (
 	"maps"
 	"slices"
 
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/quoted"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
@@ -126,6 +127,12 @@ type Labels interface {
 	// removed from it, by the pass's name, which a report says: not in
 	// the model, rather than absent; nil when no pass says so.
 	Removed() map[string][]string
+	// Independent are the maps whose instances move independently in
+	// each control state, each with the edges that move one, by their
+	// index, and the received field naming the instance, as the pass
+	// csdfirpor annotates the model's diagram, which a driver's --por
+	// reduces by; nil when no pass says so.
+	Independent() core.Independence
 }
 
 // Inputter gives the tuples of values of the fields an event on channel
@@ -240,6 +247,13 @@ type Edge struct {
 	ReadOrWritten []string
 	Written       []string
 	Ghosts        []string
+}
+
+// FieldIndex is the place of the field named name among e's fields, and
+// whether e has one; -1 and false when it has not.
+func (e Edge) FieldIndex(name string) (int, bool) {
+	i := slices.IndexFunc(e.Fields, func(f Field) bool { return f.Name == name })
+	return i, i >= 0
 }
 
 // Field is a field of the event of an edge: its name, and whether the

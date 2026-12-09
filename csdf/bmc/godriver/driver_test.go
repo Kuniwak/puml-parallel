@@ -95,7 +95,7 @@ func TestMainReportsWhatTheDriverItsOptionsSelectFindsOrRefusesWhatItCannotDo(t 
 		"what a pass removed": {model: &modeltest.Reduced{Graph: modeltest.Chain(2).EndingAt("s1"), ByPass: map[string][]string{"csdfircone": {"k"}}}, wantStatus: 0,
 			wantStdout: strings.Replace(reportOf(2, false, 100000, "", "", ""), `"left_out": []`, `"left_out": [], "removed": {"csdfircone": ["k"]}`, 1)},
 		"--cone":                              {args: []string{"--cone"}, model: chain, wantStatus: 2, wantStderr: "--cone: the driver takes no cone of influence; remove the variables outside it from the diagram first with csdfircone CHECKS < DIAGRAM.json\n"},
-		"--por":                               {args: []string{"--por"}, model: chain, wantStatus: 2, wantStderr: "--por: the driver does not support it yet\n"},
+		"--por of a diagram not annotated":    {args: []string{"--por"}, model: chain, wantStatus: 2, wantStderr: "--por: the model's diagram is not annotated with the independence of its instances; annotate it first with csdfirpor CHECKS < DIAGRAM.json\n"},
 		"--symmetry":                          {args: []string{"--symmetry"}, model: chain, wantStatus: 2, wantStderr: "--symmetry: the driver does not support it yet\n"},
 		"--stats":                             {args: []string{"--stats"}, model: chain, wantStatus: 2, wantStderr: "--stats: the driver does not support it yet\n"},
 		"--all":                               {args: []string{"--all"}, model: chain, wantStatus: 2, wantStderr: "--all: the driver does not plan to take it\n"},
