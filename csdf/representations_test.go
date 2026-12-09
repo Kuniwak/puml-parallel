@@ -1,6 +1,7 @@
 package csdf
 
 import (
+	"bytes"
 	"errors"
 	"strings"
 	"testing"
@@ -249,7 +250,7 @@ func TestSyntaxTreeJSONOfRepresentationsReadsBack(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	back, err := cst.UnmarshalSyntaxTree(bs)
+	back, err := cst.ReadSyntaxTree(bytes.NewReader(bs))
 
 	// Assert
 	if err != nil {
@@ -401,7 +402,7 @@ func TestSyntaxTreeJSONOfTheSegmentsOfANoteDirectiveReadsBack(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			back, err := cst.UnmarshalSyntaxTree(bs)
+			back, err := cst.ReadSyntaxTree(bytes.NewReader(bs))
 
 			// Assert
 			if err != nil {

@@ -53,7 +53,7 @@ func read(t *testing.T, path string) []byte {
 
 func diagramOf(t *testing.T, data []byte) *core.Diagram {
 	t.Helper()
-	d, err := core.UnmarshalDiagram(data)
+	d, err := core.ReadDiagram(bytes.NewReader(data))
 	if err != nil {
 		t.Fatal(err)
 	}

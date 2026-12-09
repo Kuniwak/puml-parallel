@@ -1,6 +1,7 @@
 package csdfbmc_test
 
 import (
+	"bytes"
 	"flag"
 	"os"
 	"strings"
@@ -52,11 +53,11 @@ func TestTheExamplesJSONIsWhatTheToolsPrint(t *testing.T) {
 			}
 
 			// Assert
-			want, err := core.UnmarshalDiagram(recorded)
+			want, err := core.ReadDiagram(bytes.NewReader(recorded))
 			if err != nil {
 				t.Fatal(err)
 			}
-			got, err := core.UnmarshalDiagram([]byte(out))
+			got, err := core.ReadDiagram(strings.NewReader(out))
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -133,7 +134,7 @@ func liftedThrough(t *testing.T, g gluelaunch.RenderingGlue, raw []byte) *core.D
 	if err != nil {
 		t.Fatal(err)
 	}
-	d, err := core.UnmarshalDiagram(lifted)
+	d, err := core.ReadDiagram(bytes.NewReader(lifted))
 	if err != nil {
 		t.Fatal(err)
 	}

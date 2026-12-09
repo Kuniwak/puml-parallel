@@ -1,6 +1,7 @@
 package csdfpromotecmd
 
 import (
+	"bytes"
 	"os/exec"
 	"strings"
 	"testing"
@@ -37,7 +38,7 @@ func TestTheJqProgramOfTheReadmeDropsAMap(t *testing.T) {
 	if strings.Contains(string(out), `"cycles"`) {
 		t.Errorf("want nothing of cycles left, got\n%s", out)
 	}
-	d, err := core.UnmarshalDiagram(out)
+	d, err := core.ReadDiagram(bytes.NewReader(out))
 	if err != nil {
 		t.Fatal(err)
 	}

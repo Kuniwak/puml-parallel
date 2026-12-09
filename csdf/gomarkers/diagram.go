@@ -79,7 +79,7 @@ func Diagram(data []byte) (*core.Diagram, error) {
 	if err != nil {
 		return nil, fmt.Errorf("gomarkers.Diagram: %w", err)
 	}
-	d, err := core.UnmarshalDiagram(lifted)
+	d, err := core.ReadDiagram(bytes.NewReader(lifted))
 	if err != nil {
 		return nil, fmt.Errorf("gomarkers.Diagram: %w", err)
 	}

@@ -1,6 +1,7 @@
 package explore
 
 import (
+	"bytes"
 	"fmt"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
@@ -31,7 +32,7 @@ func Independence(raw []byte, checks glue.Checks) ([]byte, error) {
 }
 
 func independence(raw []byte, checks glue.Checks) ([]byte, error) {
-	d, err := core.UnmarshalDiagram(raw)
+	d, err := core.ReadDiagram(bytes.NewReader(raw))
 	if err != nil {
 		return nil, err
 	}

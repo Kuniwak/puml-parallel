@@ -1,6 +1,7 @@
 package guardtrees_test
 
 import (
+	"bytes"
 	"errors"
 	"io"
 	"os"
@@ -27,7 +28,7 @@ func TestTreesTakesAConjunctThatIsNoAtomAsOneLeafAndWarnsOfIt(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	d, err := core.UnmarshalDiagram(bs)
+	d, err := core.ReadDiagram(bytes.NewReader(bs))
 	if err != nil {
 		t.Fatal(err)
 	}

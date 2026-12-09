@@ -1,6 +1,7 @@
 package explore
 
 import (
+	"bytes"
 	"encoding/json"
 	"os"
 	"slices"
@@ -29,7 +30,7 @@ func coneJSON(t *testing.T) []byte {
 // diagramOf is the diagram of raw.
 func diagramOf(t *testing.T, raw []byte) *core.Diagram {
 	t.Helper()
-	d, err := core.UnmarshalDiagram(raw)
+	d, err := core.ReadDiagram(bytes.NewReader(raw))
 	if err != nil {
 		t.Fatal(err)
 	}

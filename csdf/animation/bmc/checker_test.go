@@ -1,6 +1,7 @@
 package bmc_test
 
 import (
+	"bytes"
 	"os"
 	"strings"
 	"testing"
@@ -87,7 +88,7 @@ func TestForDiagramWritesTheDiagramAsCsdfparsePrintsIt(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	d, err := core.UnmarshalDiagram(raw)
+	d, err := core.ReadDiagram(bytes.NewReader(raw))
 	if err != nil {
 		t.Fatal(err)
 	}
