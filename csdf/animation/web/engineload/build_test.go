@@ -224,7 +224,10 @@ func TestExecGoRunsGoInItsEnvironment(t *testing.T) {
 	if _, err := exec.LookPath("go"); err != nil {
 		t.Skip("no go command on the PATH")
 	}
-	g := ExecGo([]string{"PATH=" + os.Getenv("PATH"), "HOME=" + t.TempDir(), "GOFLAGS=-mod=mod"})
+	// GOTELEMETRY=off: a go with telemetry on starts a child that writes
+	// under HOME after go has returned, racing the removal of the temporary
+	// HOME at cleanup.
+	g := ExecGo([]string{"PATH=" + os.Getenv("PATH"), "HOME=" + t.TempDir(), "GOFLAGS=-mod=mod", "GOTELEMETRY=off"})
 
 	// Execute
 	out, err := g(t.TempDir(), []string{"GOWORK=off"}, "env", "GOFLAGS")
