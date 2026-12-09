@@ -26,7 +26,6 @@ class CombinedTest(unittest.TestCase):
     def test_the_examples_find_the_same_with_the_reductions_combined(self):
         tests = {
             "printer": ({}, WITHOUT_SYMMETRY),
-            "printer_retry": ({"avoid": "完了", "within": ["printing"]}, WITHOUT_SYMMETRY),
             "attempts": ({"avoid": "DONE"}, WITH_SYMMETRY),
         }
         for name, (options, combinations) in tests.items():
@@ -46,6 +45,7 @@ class CombinedTest(unittest.TestCase):
             "a memo nothing reads": (MEMO, Checks(code=NO_CODE, types=MEMO_TYPES), {}, WITHOUT_SYMMETRY),
             "deadlocks among instances": (ONE_WAY, symmetric(), {}, WITH_SYMMETRY),
             "a cycle through every instance": (MEMBERS, symmetric(), {"avoid": "STOP"}, WITH_SYMMETRY),
+            "a cycle within the states named": (MEMBERS, symmetric(), {"avoid": "STOP", "within": ["r"]}, WITH_SYMMETRY),
             "a memo of an ID and a framed count": (NOTED, symmetric(types=dict(IDS, n=[0, 1])), {}, WITH_SYMMETRY),
             "a broken invariant": (ONE_WAY, symmetric(SOURCE + 'INVARIANTS = {"few": lambda m: len(m) < 2}\n',
                                                       invariants={"few": lambda m: len(m) < 2}), {}, WITH_SYMMETRY),
