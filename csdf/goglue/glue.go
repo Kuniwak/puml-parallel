@@ -24,8 +24,6 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/forms"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/gomarkers"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/internal/pyprotocol"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/internal/pyvalue"
 )
 
 // Convention is the name of the file of the Go glue's convention
@@ -168,14 +166,13 @@ func (g *Glue) answer(line []byte) ([]byte, error) {
 		return json.Marshal(map[string]any{"atom": atom})
 	case "lift":
 		lifted, ok, err := gomarkers.Glue{}.Lift(r.Atom, r.Role, r.Markers)
-		form := lifted.Form
 		if err != nil {
 			return nil, err
 		}
 		if !ok {
 			return []byte(`{"lifted":null}`), nil
 		}
-		return liftAnswer(form, r.Role, r.Atom.Primed)
+		return json.Marshal(map[string]any{"lifted": lifted.Form, "conjuncts": lifted.Conjuncts})
 	case "lint":
 		if r.Role != core.RoleGuard && r.Role != core.RolePost {
 			return nil, fmt.Errorf("lint asks of an atom in the role 'guard' or 'post', not '%s'", r.Role)
@@ -320,33 +317,4 @@ func emitted(emit Emit, defs []string, diagram, checks json.RawMessage) ([]byte,
 		texts[p] = string(bs)
 	}
 	return json.Marshal(map[string]any{"files": texts})
-}
-
-// liftAnswer is the answer to lift of the form lifted of an atom in the
-// role with the primed: with its conjuncts, each spelled by the Go glue's
-// render (pyprotocol.LiftAnswer).
-func liftAnswer(lifted forms.Form, role core.Role, primed []bool) ([]byte, error) {
-	form, err := pyvalue.FromGo(lifted)
-	if err != nil {
-		return nil, err
-	}
-	answer, err := pyprotocol.LiftAnswer(form, func(f any) (any, error) {
-		var conjunct forms.Form
-		if err := pyvalue.ToGo(f, &conjunct); err != nil {
-			return nil, err
-		}
-		atom, err := gomarkers.Glue{}.Render(conjunct, role, primed)
-		if err != nil {
-			return nil, err
-		}
-		return pyvalue.FromGo(atom)
-	})
-	if err != nil {
-		return nil, err
-	}
-	var out map[string]json.RawMessage
-	if err := pyvalue.ToGo(answer, &out); err != nil {
-		return nil, err
-	}
-	return json.Marshal(out)
 }
