@@ -156,7 +156,7 @@ func lowerTree(file string, tree *cst.SyntaxTree, of func(clause.Syntax) (clause
 		Vars:      map[string][]string{},
 		Init:      string(src.StartEdge.Dst),
 		InitPost:  initPost,
-		InitDrawn: drawnAt(file, src.StartEdge.Line),
+		InitDrawn: core.DrawnAt(file, src.StartEdge.Line),
 		Language:  language,
 
 		PostMode: core.PostMode(src.PostMode),
@@ -212,7 +212,7 @@ func lowerTree(file string, tree *cst.SyntaxTree, of func(clause.Syntax) (clause
 		d.Assumes = append(d.Assumes, core.Assumption{ID: a.ID, Text: string(a.Text)})
 	}
 	for _, e := range src.EndEdges {
-		d.Ends = append(d.Ends, core.End{Src: string(e.Src), Drawn: drawnAt(file, e.Line)})
+		d.Ends = append(d.Ends, core.End{Src: string(e.Src), Drawn: core.DrawnAt(file, e.Line)})
 	}
 	d.Observes = observationOf(src.Observes)
 	if d.Families, err = familiesOf(src.Families, d.Types); err != nil {
@@ -281,15 +281,6 @@ func withInputs(e core.Edge, vars []string, ins map[string]csdf.Inputs) clause.A
 	return e.Guard
 }
 
-// drawnAt are the positions of what a reader read on line of file: none
-// for line 0, which says it was read nowhere.
-func drawnAt(file string, line int) []core.Position {
-	if line == 0 {
-		return nil
-	}
-	return []core.Position{{File: file, Line: line}}
-}
-
 // edgeOf lowers e, read from file, each clause turned into a formula by
 // formula.
 func edgeOf(file string, e csdf.Edge, formula formulaOf) (core.Edge, error) {
@@ -307,7 +298,7 @@ func edgeOf(file string, e csdf.Edge, formula formulaOf) (core.Edge, error) {
 		Event: eventOf(e.Event),
 		Guard: guard,
 		Post:  post,
-		Drawn: drawnAt(file, e.Line),
+		Drawn: core.DrawnAt(file, e.Line),
 	}, nil
 }
 

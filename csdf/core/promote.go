@@ -700,9 +700,9 @@ func madeOf(mode string, ev Event, guard, post clause.And, moves []move) Edge {
 			}
 		}
 		mv := Move{Map: m.f.Map, Edge: m.index, Src: m.e.Src, Dst: m.e.Dst, Parallel: parallel, Kind: m.kind}
+		e.Drawn = append(e.Drawn, m.e.Drawn...)
 		if len(m.e.Drawn) == 1 {
 			mv.Position = m.e.Drawn[0]
-			e.Drawn = append(e.Drawn, mv.Position)
 		}
 		e.Moves = append(e.Moves, mv)
 	}
@@ -714,7 +714,8 @@ func madeOf(mode string, ev Event, guard, post clause.And, moves []move) Edge {
 // the local state Src to Dst, doing to its instance what Kind says.
 // Parallel is how many local edges before it go from Src to Dst too: which
 // of those it is, as a drawing tells them apart. Position is where the
-// local edge was drawn, the zero Position for one drawn nowhere.
+// local edge was drawn, the zero Position for one drawn nowhere or at
+// several positions, which a local diagram read from a file never is.
 type Move struct {
 	Map      string
 	Edge     int

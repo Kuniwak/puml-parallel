@@ -224,8 +224,9 @@ func PositionDocsOf(drawn []Position) []PositionDoc {
 	return out
 }
 
-// positionsOf are the Positions docs write, nil for none.
-func positionsOf(docs []PositionDoc) []Position {
+// PositionsOf are the Positions docs write, nil for none: the inverse of
+// PositionDocsOf.
+func PositionsOf(docs []PositionDoc) []Position {
 	var out []Position
 	for _, p := range docs {
 		out = append(out, Position(p))
@@ -674,7 +675,7 @@ func (doc DiagramDoc) diagram() (*Diagram, error) {
 		return nil, fmt.Errorf("version %d, but this reads version %d", doc.Version, DiagramJSONVersion)
 	}
 	d := &Diagram{Name: doc.Name, States: append([]string{}, doc.States...), Vars: map[string][]string{},
-		Init: doc.Init, InitDrawn: positionsOf(doc.InitDrawn), Language: doc.Language, Annotations: compacted(doc.Annotations)}
+		Init: doc.Init, InitDrawn: PositionsOf(doc.InitDrawn), Language: doc.Language, Annotations: compacted(doc.Annotations)}
 	if len(doc.Labels) > 0 {
 		d.Labels = make(map[string]string, len(doc.Labels))
 		for s, l := range doc.Labels {
@@ -709,7 +710,7 @@ func (doc DiagramDoc) diagram() (*Diagram, error) {
 		return nil, fmt.Errorf("the start edge: %w", err)
 	}
 	for _, ed := range doc.Edges {
-		e := Edge{Src: ed.Src, Dst: ed.Dst, Event: Event{Channel: ed.Channel}, Drawn: positionsOf(ed.Drawn)}
+		e := Edge{Src: ed.Src, Dst: ed.Dst, Event: Event{Channel: ed.Channel}, Drawn: PositionsOf(ed.Drawn)}
 		for _, fd := range ed.Fields {
 			f, err := fieldOfDir(fd.Dir, fd.Name)
 			if err != nil {
@@ -729,7 +730,7 @@ func (doc DiagramDoc) diagram() (*Diagram, error) {
 		d.Edges = append(d.Edges, e)
 	}
 	for _, ed := range doc.Ends {
-		d.Ends = append(d.Ends, End{Src: ed.Src, Drawn: positionsOf(ed.Drawn)})
+		d.Ends = append(d.Ends, End{Src: ed.Src, Drawn: PositionsOf(ed.Drawn)})
 	}
 	for _, a := range doc.Assumes {
 		d.Assumes = append(d.Assumes, Assumption{ID: a.ID, Text: a.Text})

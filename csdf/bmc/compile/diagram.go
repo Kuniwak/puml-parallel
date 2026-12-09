@@ -13,8 +13,9 @@ import (
 // prints it and explore.Load reads it, its markers lifted
 // (gomarkers.Diagram), in the order of its clauses: the
 // start edge's, then each edge's guard and post. file is where the
-// diagram is written; each atom is at the line of the first position its
-// edge was drawn at (firstLine).
+// diagram is written; each atom is at the line its edge was drawn at in
+// the diagram's own file (core.Diagram.OwnFile), 0 for one drawn only
+// elsewhere, as in a local diagram of a promotion.
 func AtomsOf(data []byte, file string) ([]Atom, error) {
 	d, err := gomarkers.Diagram(data)
 	if err != nil {
@@ -35,14 +36,14 @@ func AtomsOf(data []byte, file string) ([]Atom, error) {
 			return nil
 		})
 	}
-	if err := add(d.InitPost, firstLine(d.InitDrawn)); err != nil {
+	if err := add(d.InitPost, core.LineIn(d.InitDrawn, d.OwnFile())); err != nil {
 		return nil, err
 	}
 	for _, e := range d.Edges {
-		if err := add(e.Guard, firstLine(e.Drawn)); err != nil {
+		if err := add(e.Guard, core.LineIn(e.Drawn, d.OwnFile())); err != nil {
 			return nil, err
 		}
-		if err := add(e.Post, firstLine(e.Drawn)); err != nil {
+		if err := add(e.Post, core.LineIn(e.Drawn, d.OwnFile())); err != nil {
 			return nil, err
 		}
 	}
@@ -58,15 +59,6 @@ func Check(data []byte, file string) error {
 	}
 	_, err := InputsOf(data, file)
 	return err
-}
-
-// firstLine is the line of the first of drawn, the positions an edge was
-// drawn at: a //line directive names one; 0, which is no line, for none.
-func firstLine(drawn []core.Position) int {
-	if len(drawn) == 0 {
-		return 0
-	}
-	return drawn[0].Line
 }
 
 // Input is an input function of a diagram as the compiler reads it: its
@@ -98,12 +90,12 @@ func InputsOf(data []byte, file string) ([]Input, error) {
 		for _, b := range clause.InputFunctions(e.Guard) {
 			i := slices.IndexFunc(out, func(in Input) bool { return in.Function == b.Function })
 			if i < 0 {
-				out = append(out, Input{Function: b.Function, Inputs: b.Inputs, File: file, Line: firstLine(e.Drawn)})
+				out = append(out, Input{Function: b.Function, Inputs: b.Inputs, File: file, Line: core.LineIn(e.Drawn, d.OwnFile())})
 				continue
 			}
 			if out[i].Inputs != b.Inputs {
 				return nil, fmt.Errorf("compile.InputsOf: %s:%d: the input function %s is given %d inputs, and %d at %s; a Go function takes one number of arguments",
-					file, firstLine(e.Drawn), b.Function, b.Inputs, out[i].Inputs, out[i].where())
+					file, core.LineIn(e.Drawn, d.OwnFile()), b.Function, b.Inputs, out[i].Inputs, out[i].where())
 			}
 		}
 	}

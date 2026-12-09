@@ -49,3 +49,20 @@ func TestHideIsTheHidingOfTheMeaning(t *testing.T) {
 		})
 	}
 }
+
+func TestHideKeepsWhereTheStartEdgeWasDrawn(t *testing.T) {
+	// Setup
+	drawn := []Position{{File: "a.puml", Line: 3}}
+	d := &Diagram{States: []string{"s"}, Vars: map[string][]string{"s": nil}, Init: "s", InitDrawn: drawn}
+
+	// Execute
+	got, err := Hide(d, nil)
+
+	// Assert
+	if err != nil {
+		t.Fatal(err)
+	}
+	if Where(got.InitDrawn) != Where(drawn) {
+		t.Errorf("got %v, want %v", got.InitDrawn, drawn)
+	}
+}
