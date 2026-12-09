@@ -536,15 +536,11 @@ func (c *conjuncts) of(form any) ([]clause.Formula, error) {
 		return c.let(args)
 	case name == "any_value":
 		return c.anyValue(args)
-	case slices.Contains(promoteOps, clause.PromoteOp(name)):
+	case clause.PromoteOp(name).Valid():
 		return c.promote(clause.PromoteOp(name), args)
 	}
 	return nil, fmt.Errorf("the atom %s spells the construct %s, but the tools' tree does not read the construct %s yet", c.shown, name, name)
 }
-
-// promoteOps are the next-state terms of promotion, each spelled with the
-// fields the table of the constructs names.
-var promoteOps = []clause.PromoteOp{clause.OpPromote, clause.OpCreate, clause.OpRemove}
 
 // promote is the next-state term op of the fields args: its body the
 // conjuncts its form gives, which the reader of a promotion rebuilds into

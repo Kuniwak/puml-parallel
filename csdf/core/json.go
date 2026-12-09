@@ -431,13 +431,14 @@ type AppDoc struct {
 
 // MarshalJSON writes f with its kind.
 func (f FormulaDoc) MarshalJSON() ([]byte, error) {
-	return marshalTagged("conjunct", []variant{
+	variants := []variant{
 		{"atom", f.Atom != nil, f.Atom}, {"builtin", f.Builtin != nil, f.Builtin}, {"exists", f.Exists != nil, f.Exists},
 		{"any_value", f.AnyValue != nil, f.AnyValue}, {"apply", f.Apply != nil, f.Apply},
-		{string(clause.OpPromote), f.isPromote(clause.OpPromote), f.Promote},
-		{string(clause.OpCreate), f.isPromote(clause.OpCreate), f.Promote},
-		{string(clause.OpRemove), f.isPromote(clause.OpRemove), f.Promote},
-	})
+	}
+	for _, op := range clause.PromoteOps {
+		variants = append(variants, variant{string(op), f.isPromote(op), f.Promote})
+	}
+	return marshalTagged("conjunct", variants)
 }
 
 // isPromote says whether f is the next-state term op.
@@ -454,8 +455,11 @@ func (f *FormulaDoc) UnmarshalJSON(raw []byte) error {
 	var y AnyValueDoc
 	var p ApplyDoc
 	var n PromoteDoc
-	kind, err := unmarshalTagged(raw, "conjunct", []variant{{"atom", true, &a}, {"builtin", true, &b}, {"exists", true, &e}, {"any_value", true, &y}, {"apply", true, &p},
-		{string(clause.OpPromote), true, &n}, {string(clause.OpCreate), true, &n}, {string(clause.OpRemove), true, &n}})
+	variants := []variant{{"atom", true, &a}, {"builtin", true, &b}, {"exists", true, &e}, {"any_value", true, &y}, {"apply", true, &p}}
+	for _, op := range clause.PromoteOps {
+		variants = append(variants, variant{string(op), true, &n})
+	}
+	kind, err := unmarshalTagged(raw, "conjunct", variants)
 	if err != nil {
 		return err
 	}
@@ -469,11 +473,11 @@ func (f *FormulaDoc) UnmarshalJSON(raw []byte) error {
 		f.AnyValue = &y
 	case "apply":
 		f.Apply = &p
-	case string(clause.OpPromote), string(clause.OpCreate), string(clause.OpRemove):
+	case "exists":
+		f.Exists = &e
+	default:
 		n.Op = clause.PromoteOp(kind)
 		f.Promote = &n
-	default:
-		f.Exists = &e
 	}
 	return nil
 }

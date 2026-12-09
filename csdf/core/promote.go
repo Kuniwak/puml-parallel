@@ -820,18 +820,10 @@ func (p Promotion) StateVarNames() []string {
 // refused: the term would read the one name as both.
 func nextStateTerm(p Promotion, m move) (clause.And, error) {
 	f := m.f
-	global := map[string]bool{}
-	for _, g := range p.Families {
-		global[g.Map] = true
-	}
-	for _, vars := range p.Vars {
-		for _, v := range vars {
-			global[v] = true
-		}
-	}
+	global := p.StateVarNames()
 	locals := f.States().Locals(m.e.Src, m.e.Dst)
 	for _, v := range locals {
-		if global[v] {
+		if slices.Contains(global, v) {
 			return clause.And{}, fmt.Errorf("the local variable %s of %s is named like a state variable of the global diagram, which the next-state term would read as both", v, f.Map)
 		}
 	}

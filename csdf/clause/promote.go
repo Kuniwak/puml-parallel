@@ -60,9 +60,9 @@ func mapPromote(p Promote, depth int, leaf func(v Term, depth int) Term) Promote
 }
 
 // wellFormedPromote refuses a promote naming no term, carrying a local state
-// its op does not or missing one it does, or whose body is not one
-// well-formed apply, or the atom written that the reader makes one, nor empty where an omitted post may stand; a removal
-// has no body.
+// its op does not or missing one it does, or whose body is neither one
+// well-formed apply, the atom written that the reader makes one, nor empty
+// where an omitted post may stand; a removal has no body.
 func wellFormedPromote(p Promote) error {
 	var source, target, body bool // what the op carries
 	switch p.Op {
