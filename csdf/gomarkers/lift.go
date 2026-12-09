@@ -60,6 +60,9 @@ func (c Construct) Signature() string {
 	words := make([]string, len(c.Shapes))
 	for i, s := range c.Shapes {
 		words[i] = strings.ToUpper(string(s))
+		if i >= len(c.Shapes)-c.row.Optional {
+			words[i] += "?"
+		}
 	}
 	if c.HasRest() {
 		rest := strings.ToUpper(string(c.Rest)) + "..."
@@ -334,8 +337,8 @@ func (l *lifter) arguments(c Construct, e ast.Expr) forms.Form {
 		return forms.Form{c.Name: args}
 	}
 	fields := map[string]any{}
-	for i, f := range c.Fields {
-		fields[f] = args[i]
+	for i, a := range args {
+		fields[c.Fields[i]] = a
 	}
 	return forms.Form{c.Name: fields}
 }

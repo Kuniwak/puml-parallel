@@ -193,17 +193,16 @@ func TestExpandTreeRefusesWhatNoNextStateFunctionGives(t *testing.T) {
 	}
 }
 
-// postedStock is stock with every local edge but the deletion posting a
-// next-state function, since a local post omitted has no glue marker yet
-// (docs/NEXT_STATE_FUNCTIONS.md, Promotion), and a step sending a field.
-const postedStock = `@startuml
+// reportingStock is stock with a step sending a field; DEPART omits its
+// post, the identity, which promotion writes as a term of no body.
+const reportingStock = `@startuml
 state "なし" as none
 state "空き" as free
 free : n ; N
 [*] --> none
 none --> free : OPEN ; ; Open()
 free --> free : ARRIVE ; ; Arrive($n)
-free --> free : DEPART ; $n > 0 ; Depart($n)
+free --> free : DEPART ; $n > 0
 free --> free : REPORT!r ; ; Report($n)
 note as channels
   channel REPORT : N
@@ -235,7 +234,7 @@ running --> running : TICK ; ; Tick($c)
 // (docs/NEXT_STATE_FUNCTIONS.md, Promotion).
 func TestWrittenExpansionOfNextStateFunctionsReadsBackAsItWas(t *testing.T) {
 	// Setup
-	d, _, err := coreio.ReadExpandedBytes("test.puml", strings.NewReader(goStocks), coreio.SourcesIncluder(map[string]string{"S.puml": postedStock}), coreio.NoLift)
+	d, _, err := coreio.ReadExpandedBytes("test.puml", strings.NewReader(goStocks), coreio.SourcesIncluder(map[string]string{"S.puml": reportingStock}), coreio.NoLift)
 	if err != nil {
 		t.Fatal(err)
 	}

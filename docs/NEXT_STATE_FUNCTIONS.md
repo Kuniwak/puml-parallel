@@ -506,7 +506,9 @@ name is refused already, and one sent under it is that variable). Read
 back, the keys A returns are those of the `@apply` it was: the variables
 of the target in the order the family's `<<family>>` block declares them,
 then the sent fields of the event naming none of them; no marker records
-them. An omitted local post is the identity on the target's variables.
+them. An omitted local post is the identity on the target's variables,
+written as the term with its last argument, the body, left out
+(`Promote(m, k, s, t)`, `Create(m, k, t)`).
 
 The global start edge's post, in next-state-func mode, is the
 controller's next-state function only, returning the controller's own

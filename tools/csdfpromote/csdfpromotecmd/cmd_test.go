@@ -165,6 +165,21 @@ func TestNewMainFunc(t *testing.T) {
 			wantStdoutEmpty: true,
 			wantStderr:      "the tau edge idle --> idle of cs: in next-state-func mode a promoted edge writes the entry of the instance its event's ID field names, and a tau names none; promoting a tau that keeps its instance is open (docs/NEXT_STATE_FUNCTIONS.md, Promotion); a promotion in CSDF-POST-MODE predicate promotes it",
 		},
+		"a local edge omitting its post is promoted into a term of no body, the identity, in the Go glue's spelling": {
+			args:       []string{"-evaluator-go"},
+			file:       "testdata/NEXT_KEEP.puml",
+			wantStdout: []string{`running --> running : inc?k ; csdfbuiltin.At(csdfbuiltin.Index($cs, $k), "idle") && csdfbuiltin.Let($n < 3, $n, csdfbuiltin.Field(csdfbuiltin.Index($cs, $k), "n")) ; csdfbuiltin.Promote($cs, $k, "idle", "idle")`, `running --> running : make?k ; csdfbuiltin.Notin($k, $cs) ; csdfbuiltin.Create($cs, $k, "ready")`},
+		},
+		"a local edge omitting its post is promoted into a term of no body, in the Python glue's spelling": {
+			args:       []string{"-evaluator-module", "csdfbmc.python_glue"},
+			file:       "testdata/NEXT_KEEP.puml",
+			wantStdout: []string{`csdfbuiltin.promote($cs, $k, "idle", "idle")`, `csdfbuiltin.create($cs, $k, "ready")`},
+		},
+		"a local edge omitting its post is promoted into a term of no body, in the English glue's phrase": {
+			args:       []string{"-evaluator-module", "csdfbmc.nl_glue en"},
+			file:       "testdata/NEXT_KEEP.puml",
+			wantStdout: []string{`moves from <|idle|> to <|idle|>|}`, `is created in $cs at <|ready|>|}`},
+		},
 		"a promotion of next-state functions prints each term in JSON": {
 			args:       []string{"-format", "json"},
 			file:       "testdata/NEXT.puml",

@@ -26,8 +26,11 @@ LANGUAGES = os.path.join(DIRECTORY, "languages.json")
 class Construct:
     """A construct: its name in a FORM, the shapes of its arguments in
     order, and, when it takes more, the shape of the rest and how many of
-    them at least. Its FORM holds the arguments as a list, or, given
-    fields, as an object of those keys in order. evaluable says whether a
+    them at least, or how many of its last shapes it may leave out,
+    optional, and its phrase by natural language when it does,
+    omitted_templates. Its FORM holds the arguments as a list, or, given
+    fields, as an object of those keys in order, an argument left out
+    having no key. evaluable says whether a
     glue can evaluate it; the tools evaluate every one. term says it is a
     TERM, spelled where a TERM stands, not a FORM. spellings are its
     marker function by programming language, templates its phrase by
@@ -41,6 +44,8 @@ class Construct:
     evaluable: bool
     spellings: dict
     templates: dict
+    optional: int = 0
+    omitted_templates: dict | None = None
 
 
 def read_constructs(path: str) -> dict[str, Construct]:
@@ -49,7 +54,8 @@ def read_constructs(path: str) -> dict[str, Construct]:
         rows = json.load(f)
     return {r["name"]: Construct(r["name"], r.get("term", False), tuple(r["shapes"]), r.get("rest"), r.get("least", 0),
                                  tuple(r["fields"]) if "fields" in r else None, r["evaluable"], dict(r["spellings"]),
-                                 dict(r["templates"])) for r in rows}
+                                 dict(r["templates"]), r.get("optional", 0),
+                                 dict(r["omitted_templates"]) if "omitted_templates" in r else None) for r in rows}
 
 
 def read_languages(path: str) -> dict[str, dict[str, dict]]:
@@ -70,6 +76,24 @@ def bindings_at(c: Construct) -> int | None:
 
 def shapes(c: Construct, n: int) -> tuple[str, ...] | None:
     """The shapes of n arguments of c, None when c takes no n arguments."""
-    if c.rest is None and n == len(c.shapes) or c.rest is not None and n >= len(c.shapes) + c.least:
+    if c.rest is None and len(c.shapes) - c.optional <= n <= len(c.shapes):
+        return c.shapes[:n]
+    if c.rest is not None and n >= len(c.shapes) + c.least:
         return c.shapes + (c.rest,) * (n - len(c.shapes))
     return None
+
+
+def arguments_of(c: Construct, arguments) -> list:
+    """The arguments of c its FORM's arguments give in order: the list
+    itself, or, given fields, the value of each field, an optional field
+    left out ending them; a field left out before one given, or one c may
+    not leave out, is refused."""
+    if c.fields is None:
+        return list(arguments)
+    if not isinstance(arguments, dict):
+        return [arguments[f] for f in c.fields]
+    given = [f for f in c.fields if f in arguments]
+    if given != list(c.fields[:len(given)]) or shapes(c, len(given)) is None:
+        missing = next(f for f in c.fields if f not in arguments)
+        raise ValueError(f"the construct {c.name} is given no '{missing}', a field it may not leave out")
+    return [arguments[f] for f in given]

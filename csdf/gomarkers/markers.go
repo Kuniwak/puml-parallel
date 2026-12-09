@@ -15,7 +15,7 @@
 //	| exists | csdfbuiltin.Exists("TYPE", ?bound, FORM) |
 //	| inputs | csdfbuiltin.Inputs("FUNCTION", csdfbuiltin.Names(_in, ...), csdfbuiltin.Names(_field, ...)) |
 //	| promote_inputs | csdfbuiltin.PromoteInputs(FORM, T map, T key) |
-//	| promote, create | csdfbuiltin.Promote(T map, T key, source, target, FORM), .Create(T map, T key, target, FORM) |
+//	| promote, create | csdfbuiltin.Promote(T map, T key, source, target[, FORM]), .Create(T map, T key, target[, FORM]) |
 //	| remove | csdfbuiltin.Remove(T map, T key, source) |
 //	| join | csdfbuiltin.Join(FORM, FORM) |
 //	| hide | csdfbuiltin.Hide(FORM, _field) |
@@ -167,7 +167,7 @@ func (c Construct) shapes(n int) ([]Shape, bool) {
 		return out, true
 	}
 	if c.Takes(n) {
-		out := slices.Clone(c.Shapes)
+		out := slices.Clone(c.Shapes[:min(n, len(c.Shapes))])
 		for len(out) < n {
 			out = append(out, c.Rest)
 		}

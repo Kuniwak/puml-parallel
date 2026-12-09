@@ -1173,7 +1173,9 @@ func (m *marker) promote(p clause.Promote, terms *[]clause.Term) (forms.Form, er
 	if p.Target != "" {
 		fields["target"] = p.Target
 	}
-	if p.Op != clause.OpRemove {
+	if p.Op != clause.OpRemove && len(p.Body.Conjuncts) > 0 {
+		// A body omitted, the identity, has no field: the marker leaves out
+		// its last argument (docs/NO_BUILTIN_SYNTAX.md, Constructs).
 		if len(p.Body.Conjuncts) != 1 {
 			return nil, fmt.Errorf("a %s of %d conjuncts has no form, its body being one next-state function", p.Op, len(p.Body.Conjuncts))
 		}

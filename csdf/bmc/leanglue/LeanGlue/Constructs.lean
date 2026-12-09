@@ -7,15 +7,16 @@ glue spells them. -/
 namespace LeanGlue
 
 /-- A construct: its name in a FORM, whether it is a TERM, the shapes of its
-arguments, the shape of the rest and how many of them at least, the keys of
-its FORM when it holds its arguments as an object, and its marker function
-in Lean. -/
+arguments, the shape of the rest and how many of them at least, how many of
+its last shapes it may leave out, the keys of its FORM when it holds its
+arguments as an object, and its marker function in Lean. -/
 structure Construct where
   name : String
   term : Bool
   shapes : Array String
   rest : Option String
   least : Nat
+  optional : Nat
   fields : Option (Array String)
   spelling : String
   deriving Inhabited
@@ -34,6 +35,7 @@ private def readRow (r : PyVal) : Construct :=
     shapes := strings (r.get? "shapes")
     rest := match r.get? "rest" with | some (.str s) => some s | _ => none
     least := match r.get? "least" with | some (.int n) => n.toNat | _ => 0
+    optional := match r.get? "optional" with | some (.int n) => n.toNat | _ => 0
     fields := if r.has "fields" then some (strings (r.get? "fields")) else none
     spelling := match (r.get? "spellings").bind (·.get? "lean") with | some (.str s) => s | _ => "" }
 

@@ -535,7 +535,7 @@ func (l *lifter) construct(a, b int) (any, error) {
 	if c.HasRest() {
 		want++
 	}
-	if len(args) != want {
+	if c.HasRest() && len(args) != want || !c.HasRest() && !c.Takes(len(args)) {
 		return nil, markerError("applies %s to %d arguments, but it takes %d: want %s", name, len(args), want, l.signature(c))
 	}
 	values, err := l.values(c, args)
@@ -566,15 +566,15 @@ func (l *lifter) construct(a, b int) (any, error) {
 		return pyvalue.Obj(c.Name, pyvalue.List(values)), nil
 	}
 	fields := &pyvalue.Object{}
-	for k, f := range c.Fields {
-		fields.Set(f, values[k])
+	for k, v := range values {
+		fields.Set(c.Fields[k], v)
 	}
 	return pyvalue.Obj(c.Name, fields), nil
 }
 
 func (l *lifter) values(c constructs.Row, args []span) ([]any, error) {
 	var values []any
-	for k, shape := range c.Shapes {
+	for k, shape := range c.Shapes[:min(len(c.Shapes), len(args))] {
 		v, err := l.arg(shape, args[k].a, args[k].b)
 		if err != nil {
 			return nil, err
@@ -605,8 +605,12 @@ func (l *lifter) values(c constructs.Row, args []span) ([]any, error) {
 
 func (l *lifter) signature(c constructs.Row) string {
 	words := []string{c.Spellings[string(l.m.prover)]}
-	for _, s := range c.Shapes {
-		words = append(words, strings.ToUpper(s))
+	for k, s := range c.Shapes {
+		word := strings.ToUpper(s)
+		if k >= len(c.Shapes)-c.Optional {
+			word += "?"
+		}
+		words = append(words, word)
 	}
 	if c.HasRest() {
 		words = append(words, "["+strings.ToUpper(c.Rest)+", ...]")
