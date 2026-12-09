@@ -78,13 +78,13 @@ func Run(ctx context.Context, m model.Model, o Options) (*report.Result, error) 
 		return nil, err
 	}
 	if !o.Stats {
-		return check.Explore(ctx, m, check.Options{MaxStates: o.MaxStates, Jobs: o.Jobs, Reduce: reduce})
+		return check.Explore(ctx, m, check.Options{MaxStates: o.MaxStates, Jobs: o.Jobs, Key: bfs.AsItIs, Reduce: reduce})
 	}
 	m, stats := m.Counting()
 	if stats == nil {
 		return nil, ErrNotCounting
 	}
-	r, err := check.Explore(ctx, m, check.Options{MaxStates: o.MaxStates, Jobs: o.Jobs, Reduce: reduce})
+	r, err := check.Explore(ctx, m, check.Options{MaxStates: o.MaxStates, Jobs: o.Jobs, Key: bfs.AsItIs, Reduce: reduce})
 	if err != nil {
 		return nil, err
 	}

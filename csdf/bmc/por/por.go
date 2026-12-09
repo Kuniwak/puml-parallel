@@ -71,17 +71,35 @@ func Ample(independent core.Independence, edges []model.Edge) (bfs.Reduce[model.
 			}
 		}
 	}
-	return func(s model.State, ts []model.Labelled, met func(model.State) bool) []model.Labelled {
+	return func(s model.State, ts []model.Labelled, met func(model.State) (bool, error)) ([]model.Labelled, error) {
 		groups := Groups(independent[s.Control], edges, ts)
 		slices.SortStableFunc(groups, func(a, b Group) int { return len(a.Transitions) - len(b.Transitions) })
 		for _, g := range groups {
 			if len(g.Transitions) == len(ts) {
 				break
 			}
-			if !slices.ContainsFunc(g.Transitions, func(t model.Labelled) bool { return t.Next.Key().Equal(s.Key()) || met(t.Next) }) {
-				return g.Transitions
+			closes, err := closesACycle(s, g.Transitions, met)
+			if err != nil {
+				return nil, err
+			}
+			if !closes {
+				return g.Transitions, nil
 			}
 		}
-		return ts
+		return ts, nil
 	}, nil
+}
+
+// closesACycle says whether one of ts leads back to s or to a state met
+// so far, which the cycle proviso does not take a group of.
+func closesACycle(s model.State, ts []model.Labelled, met func(model.State) (bool, error)) (bool, error) {
+	for _, t := range ts {
+		if t.Next.Key().Equal(s.Key()) {
+			return true, nil
+		}
+		if ok, err := met(t.Next); err != nil || ok {
+			return ok, err
+		}
+	}
+	return false, nil
 }

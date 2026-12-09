@@ -26,7 +26,7 @@ func reachable(t *testing.T, mo model.Model) (states, stuck []model.State) {
 		t.Fatal(err)
 	}
 	isStuck := func(_ model.State, ts []model.Transition) (bool, error) { return len(ts) == 0, nil }
-	r, err := bfs.Traverse(initial, math.MaxInt, 1, func(s model.State) ([]model.Transition, error) { return model.Transitions(t.Context(), mo, s) }, model.Transition.Follow, bfs.Every[model.Transition], isStuck, func(id int, stuckAt bool, r *bfs.Record[model.Transition]) error {
+	r, err := bfs.Traverse(initial, math.MaxInt, 1, bfs.AsItIs, func(s model.State) ([]model.Transition, error) { return model.Transitions(t.Context(), mo, s) }, model.Transition.Follow, bfs.Every[model.Transition], isStuck, func(id int, stuckAt bool, r *bfs.Record[model.Transition]) error {
 		if stuckAt {
 			stuck = append(stuck, r.State(id))
 		}
