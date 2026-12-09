@@ -95,7 +95,8 @@ end note
 			// Setup
 			cmdFunc := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())
 			spy := cli.SpyProcInout()
-			spy.Env = gluetest.GoGlueEnv(t)
+			gluetest.RequireBuilt(t, goGlueEnv)
+			spy.Env = goGlueEnv
 
 			// Execute
 			exitStatus := cmdFunc(c.args, spy.New(t.Context()))
@@ -116,7 +117,8 @@ func TestNewMainFuncRefusesAnInputFunctionOnAFieldTheOtherSideSends(t *testing.T
 	// Setup
 	cmdFunc := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())
 	spy := cli.SpyProcInout()
-	spy.Env = gluetest.GoGlueEnv(t)
+	gluetest.RequireBuilt(t, goGlueEnv)
+	spy.Env = goGlueEnv
 
 	// Execute
 	exitStatus := cmdFunc([]string{"-sync", "start", "testdata/inputs.puml", "testdata/sender.puml"}, spy.New(t.Context()))
@@ -135,7 +137,8 @@ func TestNewMainFuncTitlesTheDiagramWithItsCommandLine(t *testing.T) {
 	// Setup
 	cmdFunc := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())
 	spy := cli.SpyProcInout()
-	spy.Env = gluetest.GoGlueEnv(t)
+	gluetest.RequireBuilt(t, goGlueEnv)
+	spy.Env = goGlueEnv
 	want := "@startuml auto-generated-by: csdfparallel -evaluator go=csdfglue-go -sync sync ../../../csdf/coreio/testdata/in.puml ../../../csdf/coreio/testdata/out.puml\n"
 
 	// Execute
@@ -188,7 +191,8 @@ func TestNewMainFuncGivenAGlueWritesMarkersOfIt(t *testing.T) {
 			// Setup
 			cmdFunc := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())
 			spy := cli.SpyProcInout()
-			spy.Env = gluetest.GoGlueEnv(t)
+			gluetest.RequireBuilt(t, goGlueEnv)
+			spy.Env = goGlueEnv
 
 			// Execute
 			exitStatus := cmdFunc(c.args, spy.New(t.Context()))
@@ -262,8 +266,9 @@ func TestNewMainFuncGivenAGlueReadsMarkersAsTheBuiltinsTheySpell(t *testing.T) {
 	// Setup
 	cmdFunc := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())
 	fromMarkers, fromBuiltins := cli.SpyProcInout(), cli.SpyProcInout()
-	fromMarkers.Env = gluetest.GoGlueEnv(t)
-	fromBuiltins.Env = gluetest.GoGlueEnv(t)
+	gluetest.RequireBuilt(t, goGlueEnv)
+	fromMarkers.Env = goGlueEnv
+	fromBuiltins.Env = goGlueEnv
 
 	// Execute
 	markersExit := cmdFunc([]string{"testdata/marked.puml", "testdata/other.puml"}, fromMarkers.New(t.Context()))
@@ -275,32 +280,6 @@ func TestNewMainFuncGivenAGlueReadsMarkersAsTheBuiltinsTheySpell(t *testing.T) {
 	}
 	if diff := cmp.Diff(tools.Untitled(fromBuiltins.Stdout.String()), tools.Untitled(fromMarkers.Stdout.String())); diff != "" {
 		t.Error(diff)
-	}
-}
-
-func TestNewMainFuncRefusesAnOperandOfAnotherLanguage(t *testing.T) {
-	cases := map[string]struct {
-		args []string
-		said string
-	}{}
-	for name, c := range cases {
-		t.Run(name, func(t *testing.T) {
-			// Setup
-			cmdFunc := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())
-			spy := cli.SpyProcInout()
-			spy.Env = gluetest.GoGlueEnv(t)
-
-			// Execute
-			exitStatus := cmdFunc(c.args, spy.New(t.Context()))
-
-			// Assert
-			if exitStatus != 2 {
-				t.Errorf("want 2, got %d", exitStatus)
-			}
-			if !strings.Contains(spy.Stderr.String(), c.said) {
-				t.Errorf("want %q in %q", c.said, spy.Stderr.String())
-			}
-		})
 	}
 }
 
@@ -324,7 +303,8 @@ func TestNewMainFuncKeepsTheFamiliesOfBothSides(t *testing.T) {
 	}
 	cmdFunc := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())
 	spy := cli.SpyProcInout()
-	spy.Env = gluetest.GoGlueEnv(t)
+	gluetest.RequireBuilt(t, goGlueEnv)
+	spy.Env = goGlueEnv
 
 	// Execute
 	status := cmdFunc([]string{"-evaluator", "go=csdfglue-go", left, right}, spy.New(t.Context()))

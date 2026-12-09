@@ -46,7 +46,8 @@ func TestReceiptsIsWhatCsdfpromotePrints(t *testing.T) {
 		t.Fatal(err)
 	}
 	promote := cli.SpyProcInout()
-	promote.Env = gluetest.GoGlueEnv(t)
+	gluetest.RequireBuilt(t, goGlueEnv)
+	promote.Env = goGlueEnv
 
 	// Execute
 	exit := tools.NewCommandFunc(csdfpromotecmd.NewParseOptionsFunc(), csdfpromotecmd.NewMainFunc())([]string{"-evaluator", "go=csdfglue-go", "-format", "json", "../../../examples/csdfpromote/RECEIPTS.puml"}, promote.New(t.Context()))

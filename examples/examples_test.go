@@ -152,7 +152,8 @@ func TestExamples(t *testing.T) {
 				}
 				spy := cli.SpyProcInout()
 				spy.Stdin = cli.StubStdin(strings.NewReader(""))
-				spy.Env = gluetest.GoGlueEnv(t)
+				gluetest.RequireBuilt(t, goGlueEnv)
+				spy.Env = goGlueEnv
 
 				// Execute
 				exit := run(cmd.Args, spy.New(t.Context()))

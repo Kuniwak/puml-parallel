@@ -35,10 +35,10 @@ func TestNewMainFuncExpandsTheRecordedExamples(t *testing.T) {
 		t.Run(filepath.Base(path), func(t *testing.T) {
 			// Setup: an example is expanded through the glue of the
 			// language its recorded expansion records.
-			glue := glueOfRecorded(t, golden)
+			glue, env := glueOfRecorded(t, golden)
 			cmdFunc := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())
 			spy := cli.SpyProcInout()
-			spy.Env = gluetest.GoGlueEnvFor(t, glue)
+			spy.Env = env
 
 			// Execute
 			exitStatus := cmdFunc(append(glue, path), spy.New(t.Context()))
@@ -76,11 +76,11 @@ func TestNewMainFuncReadsARecordedExpansionAsItsSource(t *testing.T) {
 		source, expansion := filepath.Join("../../..", r.Diagram), filepath.Join("../../..", r.Expansion)
 		t.Run(filepath.Base(expansion), func(t *testing.T) {
 			// Setup
-			glue := glueOfRecorded(t, expansion)
+			glue, env := glueOfRecorded(t, expansion)
 
 			// Execute
-			want := jsonOfPromoted(t, append(glue, "-format", "json", source))
-			got := jsonOfPromoted(t, append(glue, "-format", "json", expansion))
+			want := jsonOfPromoted(t, env, append(glue, "-format", "json", source))
+			got := jsonOfPromoted(t, env, append(glue, "-format", "json", expansion))
 
 			// Assert
 			if diff := cmp.Diff(want, got); diff != "" {
@@ -90,14 +90,14 @@ func TestNewMainFuncReadsARecordedExpansionAsItsSource(t *testing.T) {
 	}
 }
 
-// jsonOfPromoted is the diagram JSON csdfpromote prints given args, without
+// jsonOfPromoted is the diagram JSON csdfpromote prints given args in env, without
 // its name and where its edges were drawn, which a reading of the
 // expansion tells apart from a reading of its source.
-func jsonOfPromoted(t *testing.T, args []string) map[string]any {
+func jsonOfPromoted(t *testing.T, env map[string]string, args []string) map[string]any {
 	t.Helper()
 	cmdFunc := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())
 	spy := cli.SpyProcInout()
-	spy.Env = gluetest.GoGlueEnvFor(t, args)
+	spy.Env = env
 	if status := cmdFunc(args, spy.New(t.Context())); status != 0 {
 		t.Fatalf("exit %d: %s", status, spy.Stderr.String())
 	}
@@ -537,8 +537,8 @@ idle : n ; Count
 			cmdFunc := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())
 			spy := cli.SpyProcInout()
 			spy.Stdin = strings.NewReader(c.stdin)
-			args := withAGlue(c.args)
-			spy.Env = gluetest.GoGlueEnvFor(t, args)
+			args, env := withAGlue(t, c.args)
+			spy.Env = env
 			if c.base != "" {
 				args = append(args, "-base", c.base)
 			}
@@ -575,9 +575,10 @@ idle : n ; Count
 }
 
 // glueOfRecorded is the options naming the glue of the language the
-// CSDF at path records: csdfglue-go for go, else the module of the
-// language's reference glue, skipping the test without python3.
-func glueOfRecorded(t *testing.T, path string) []string {
+// CSDF at path records, and the environment it runs in: csdfglue-go for
+// go, in goGlueEnv (gluetest.RequireBuilt), else the module of the
+// language's reference glue, in none, skipping the test without python3.
+func glueOfRecorded(t *testing.T, path string) ([]string, map[string]string) {
 	t.Helper()
 	data, err := os.ReadFile(path)
 	if err != nil {
@@ -590,24 +591,26 @@ func glueOfRecorded(t *testing.T, path string) []string {
 	modules := map[string]string{"python": "csdfbmc.python_glue", "ja": "csdfbmc.nl_glue ja", "en": "csdfbmc.nl_glue en"}
 	language := string(m[1])
 	if language == "go" {
-		return []string{"-evaluator", "go=csdfglue-go"}
+		return []string{"-evaluator", "go=csdfglue-go"}, gluetest.RequireBuilt(t, goGlueEnv)
 	}
 	module, ok := modules[language]
 	if !ok {
 		t.Fatalf("%s records the language %s, which no reference glue reads", path, language)
 	}
 	pythontest.Require(t)
-	return []string{"-evaluator-module", module}
+	return []string{"-evaluator-module", module}, nil
 }
 
-// withAGlue is args naming the Go glue unless they name a glue.
-func withAGlue(args []string) []string {
+// withAGlue is args naming the Go glue, in goGlueEnv
+// (gluetest.RequireBuilt), unless they name a glue, in none.
+func withAGlue(t *testing.T, args []string) ([]string, map[string]string) {
+	t.Helper()
 	for _, a := range args {
 		if strings.HasPrefix(a, "-evaluator") {
-			return args
+			return args, nil
 		}
 	}
-	return append([]string{"-evaluator", "go=csdfglue-go"}, args...)
+	return append([]string{"-evaluator", "go=csdfglue-go"}, args...), gluetest.RequireBuilt(t, goGlueEnv)
 }
 
 // A clause the glue cannot write as one atom of its language, conjoining
@@ -616,7 +619,8 @@ func withAGlue(args []string) []string {
 func TestNewMainFuncRefusesAClauseOfAnotherLanguageThanItsGlue(t *testing.T) {
 	// Setup
 	spy := cli.SpyProcInout()
-	spy.Env = gluetest.GoGlueEnv(t)
+	gluetest.RequireBuilt(t, goGlueEnv)
+	spy.Env = goGlueEnv
 
 	// Execute
 	exit := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())([]string{"-evaluator", "go=csdfglue-go", membersPath}, spy.New(t.Context()))

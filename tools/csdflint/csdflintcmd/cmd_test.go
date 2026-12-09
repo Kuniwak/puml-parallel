@@ -17,10 +17,10 @@ import (
 )
 
 // runWithGoGlue runs csdflint on args with csdfglue-go, built, on the
-// PATH, the default glue of a file recording go.
+// PATH (goGlueEnv), the default glue of a file recording go.
 func runWithGoGlue(t *testing.T, args ...string) (int, *cli.ProcInoutSpy) {
 	t.Helper()
-	return cli.RunSpied(t.Context(), command(), map[string]string{"PATH": filepath.Dir(gluetest.Built(t, "csdfglue-go"))}, "", args...)
+	return cli.RunSpied(t.Context(), command(), gluetest.RequireBuilt(t, goGlueEnv), "", args...)
 }
 
 func TestNewMainFuncWritesOnlyTheHeaderForACleanDiagram(t *testing.T) {

@@ -56,7 +56,8 @@ func TestNewMainFuncComposesATree(t *testing.T) {
 			// Setup
 			cmdFunc := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())
 			spy := cli.SpyProcInout()
-			spy.Env = gluetest.GoGlueEnv(t)
+			gluetest.RequireBuilt(t, goGlueEnv)
+			spy.Env = goGlueEnv
 			spy.Stdin = strings.NewReader(testCase.Stdin)
 
 			// Execute
@@ -151,7 +152,8 @@ func TestNewMainFuncWritesTheCompositionThroughTheGlue(t *testing.T) {
 			// Setup
 			cmdFunc := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())
 			spy := cli.SpyProcInout()
-			spy.Env = gluetest.GoGlueEnv(t)
+			gluetest.RequireBuilt(t, goGlueEnv)
+			spy.Env = goGlueEnv
 			spy.Stdin = strings.NewReader(tc.Stdin)
 
 			// Execute

@@ -28,11 +28,12 @@ func TestTheExamplesJSONIsWhatTheToolsPrint(t *testing.T) {
 	tests := map[string]struct {
 		json, puml string
 		glue       []string
+		goGlue     bool
 	}{
 		"printer":          {json: "../examples/csdfirbmc/printer_formal.json", puml: "../examples/csdfirbmc/printer_formal.puml", glue: python},
 		"printer_retry":    {json: "../examples/csdfirbmc/printer_retry_formal.json", puml: "../examples/csdfirbmc/printer_retry_formal.puml", glue: python},
 		"attempts":         {json: "../examples/csdfirbmc/attempts/attempts.json", puml: "../examples/csdfirbmc/attempts/ATTEMPTS.puml", glue: python},
-		"printer_retry_go": {json: "../examples/csdfirbmc/printer_retry_go/printer_retry_go.json", puml: "../examples/csdfirbmc/printer_retry_go/printer_retry_go.puml", glue: golang},
+		"printer_retry_go": {json: "../examples/csdfirbmc/printer_retry_go/printer_retry_go.json", puml: "../examples/csdfirbmc/printer_retry_go/printer_retry_go.puml", glue: golang, goGlue: true},
 		"inputs":           {json: "../csdf/bmc/explore/testdata/inputs/inputs.json", puml: "../csdf/bmc/explore/testdata/inputs/INPUTS.puml", glue: python},
 		"candidates":       {json: "../csdf/bmc/explore/testdata/candidates/candidates.json", puml: "../csdf/bmc/explore/testdata/candidates/CANDIDATES.puml", glue: python},
 	}
@@ -45,7 +46,7 @@ func TestTheExamplesJSONIsWhatTheToolsPrint(t *testing.T) {
 			}
 
 			// Execute
-			out := pipe(t, tools.NewCommandFunc(csdfpromotecmd.NewParseOptionsFunc(), csdfpromotecmd.NewMainFunc()), append(tt.glue, "-format", "json", tt.puml), "")
+			out := pipe(t, gluetest.EnvIfGoGlue(t, tt.goGlue, goGlueEnv), tools.NewCommandFunc(csdfpromotecmd.NewParseOptionsFunc(), csdfpromotecmd.NewMainFunc()), append(tt.glue, "-format", "json", tt.puml), "")
 			if *update {
 				if err := os.WriteFile(tt.json, []byte(out), 0o644); err != nil {
 					t.Fatal(err)
@@ -77,14 +78,14 @@ func TestAPromotedInputFunctionIsReadBackFromThePlantUMLCsdfpromotePrints(t *tes
 	// Setup
 	promote := tools.NewCommandFunc(csdfpromotecmd.NewParseOptionsFunc(), csdfpromotecmd.NewMainFunc())
 	python := []string{"-evaluator-module", "csdfbmc.python_glue"}
-	printed := pipe(t, promote, append(python, "../csdf/bmc/explore/testdata/inputs/INPUTS.puml"), "")
+	printed := pipe(t, nil, promote, append(python, "../csdf/bmc/explore/testdata/inputs/INPUTS.puml"), "")
 	recorded, err := os.ReadFile("../csdf/bmc/explore/testdata/inputs/inputs.json")
 	if err != nil {
 		t.Fatal(err)
 	}
 
 	// Execute
-	again := pipe(t, promote, append(python, "-format", "json"), printed)
+	again := pipe(t, nil, promote, append(python, "-format", "json"), printed)
 
 	// Assert
 	if !strings.Contains(printed, "' CSDF-POST-MODE predicate\n") {
@@ -106,13 +107,13 @@ func TestAPromotedInputFunctionIsReadBackFromThePlantUMLCsdfpromotePrints(t *tes
 	}
 }
 
-// pipe is what run prints with args and stdin, as a stage of a shell
-// pipeline; a nonzero exit fails the test.
-func pipe(t *testing.T, run func([]string, *cli.ProcInout) int, args []string, stdin string) string {
+// pipe is what run prints with args and stdin in env, as a stage of a
+// shell pipeline; a nonzero exit fails the test.
+func pipe(t *testing.T, env map[string]string, run func([]string, *cli.ProcInout) int, args []string, stdin string) string {
 	t.Helper()
 	spy := cli.SpyProcInout()
 	spy.Stdin = strings.NewReader(stdin)
-	spy.Env = gluetest.GoGlueEnvFor(t, args)
+	spy.Env = env
 	if exit := run(args, spy.New(t.Context())); exit != 0 {
 		t.Fatalf("want 0, got %d: %s", exit, spy.Stderr.String())
 	}

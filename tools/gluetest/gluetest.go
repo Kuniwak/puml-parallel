@@ -3,13 +3,12 @@
 package gluetest
 
 import (
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"runtime"
-	"slices"
 	"strings"
-	"sync"
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/internal/gobuild"
@@ -91,41 +90,35 @@ func Built(t testing.TB, tool string) string {
 	return filepath.Join(bin, tool)
 }
 
-// goGlueOnce builds csdfglue-go once for the test binary (GoGlueEnv).
-var goGlueOnce struct {
-	sync.Once
-	dir string
-	err error
-}
-
-// GoGlueEnv is the environment of a spied tool whose PATH holds only
-// csdfglue-go, built once per test binary into a directory left in the
-// system's temporary directory, so that the tool runs it as the default
-// glue of a diagram recording go, or as -evaluator go=csdfglue-go; t is
-// skipped as RequireGoBuild says.
-func GoGlueEnv(t testing.TB) map[string]string {
-	t.Helper()
-	RequireGoBuild(t)
-	goGlueOnce.Do(func() {
-		_, here, _, _ := runtime.Caller(0)
-		goGlueOnce.dir, goGlueOnce.err = os.MkdirTemp("", "gluetest-csdfglue-go-")
-		if goGlueOnce.err == nil {
-			goGlueOnce.err = gobuild.Build(filepath.Dir(here), filepath.Join("..", "csdfglue-go"), goGlueOnce.dir)
-		}
-	})
-	if goGlueOnce.err != nil {
-		t.Fatal(goGlueOnce.err)
+// BuildGoGlue builds csdfglue-go (tools/csdfglue-go) into dir, which the
+// caller owns and removes, and is the environment of a spied tool whose
+// PATH holds only it, so that the tool runs it as the default glue of a
+// diagram recording go, or as -evaluator go=csdfglue-go.
+func BuildGoGlue(dir string) (map[string]string, error) {
+	_, here, _, _ := runtime.Caller(0)
+	if err := gobuild.Build(filepath.Dir(here), filepath.Join("..", "csdfglue-go"), dir); err != nil {
+		return nil, err
 	}
-	return map[string]string{"PATH": goGlueOnce.dir}
+	return map[string]string{"PATH": dir}, nil
 }
 
-// GoGlueEnvFor is GoGlueEnv when args name csdfglue-go as the glue of go
-// (-evaluator go=csdfglue-go), else none, so that a run of another glue is
-// not skipped under -short.
-func GoGlueEnvFor(t testing.TB, args []string) map[string]string {
+// RequireBuilt is env, the environment BuildGoGlue gave, skipping t when
+// it is nil, the build being skipped under -short.
+func RequireBuilt(t testing.TB, env map[string]string) map[string]string {
 	t.Helper()
-	if slices.Contains(args, "go=csdfglue-go") {
-		return GoGlueEnv(t)
+	if env == nil {
+		t.Skip("csdfglue-go is not built under -short")
+	}
+	return env
+}
+
+// EnvIfGoGlue is env as RequireBuilt says when goGlue, a test case running
+// csdfglue-go, else none, so that a case of another glue is not skipped
+// under -short.
+func EnvIfGoGlue(t testing.TB, goGlue bool, env map[string]string) map[string]string {
+	t.Helper()
+	if goGlue {
+		return RequireBuilt(t, env)
 	}
 	return nil
 }
@@ -211,4 +204,25 @@ func Abs(t testing.TB, path string) string {
 		t.Fatal(err)
 	}
 	return abs
+}
+
+// RunBuildingGoGlue runs m, a TestMain's, with *env the environment
+// BuildGoGlue gives of a directory it removes after; under -short it builds
+// nothing and leaves *env nil, the tests needing it skipped (RequireBuilt).
+// It is the exit status of the test binary.
+func RunBuildingGoGlue(m *testing.M, env *map[string]string) int {
+	if testing.Short() {
+		return m.Run()
+	}
+	dir, err := os.MkdirTemp("", "csdfglue-go-")
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		return 1
+	}
+	defer os.RemoveAll(dir)
+	if *env, err = BuildGoGlue(dir); err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		return 1
+	}
+	return m.Run()
 }

@@ -64,7 +64,8 @@ a --> a : tau ; csdfbuiltin.Exists("Job", ?job, csdfbuiltin.Inputs("Jobs", csdfb
 			// Setup
 			cmdFunc := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())
 			spy := cli.SpyProcInout()
-			spy.Env = gluetest.GoGlueEnv(t)
+			gluetest.RequireBuilt(t, goGlueEnv)
+			spy.Env = goGlueEnv
 
 			// Execute
 			exitStatus := cmdFunc(c.args, spy.New(t.Context()))
@@ -85,7 +86,8 @@ func TestNewMainFuncGivenAGlueWritesTheExistsOfHidingAsAMarker(t *testing.T) {
 	// Setup
 	cmdFunc := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())
 	spy := cli.SpyProcInout()
-	spy.Env = gluetest.GoGlueEnv(t)
+	gluetest.RequireBuilt(t, goGlueEnv)
+	spy.Env = goGlueEnv
 
 	// Execute
 	exitStatus := cmdFunc([]string{"-channels", "put", "testdata/put_go.puml"}, spy.New(t.Context()))
@@ -105,32 +107,6 @@ a --> a : tau ; csdfbuiltin.Exists("Small", ?k, ?k < 2) ; csdfbuiltin.Exists("Sm
 `
 	if diff := cmp.Diff(want, spy.Stdout.String()); diff != "" {
 		t.Error(diff)
-	}
-}
-
-func TestNewMainFuncRefusesADiagramOfAnotherLanguage(t *testing.T) {
-	cases := map[string]struct {
-		args []string
-		said string
-	}{}
-	for name, c := range cases {
-		t.Run(name, func(t *testing.T) {
-			// Setup
-			cmdFunc := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())
-			spy := cli.SpyProcInout()
-			spy.Env = gluetest.GoGlueEnv(t)
-
-			// Execute
-			exitStatus := cmdFunc(c.args, spy.New(t.Context()))
-
-			// Assert
-			if exitStatus != 2 {
-				t.Errorf("want 2, got %d", exitStatus)
-			}
-			if !strings.Contains(spy.Stderr.String(), c.said) {
-				t.Errorf("want %q in %q", c.said, spy.Stderr.String())
-			}
-		})
 	}
 }
 
@@ -157,7 +133,8 @@ func TestNewMainFuncRefusesAnExistsAroundAnAtomOfAnotherLanguage(t *testing.T) {
 	// Setup
 	cmdFunc := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())
 	spy := cli.SpyProcInout()
-	spy.Env = gluetest.GoGlueEnv(t)
+	gluetest.RequireBuilt(t, goGlueEnv)
+	spy.Env = goGlueEnv
 	spy.Stdin = strings.NewReader("@startuml\nstate \"a\" as a\na : x ; Small\n[*] --> a : $x' == 0\na --> a : put?k ; ; $x' becomes $k\nnote as channels\n  channel put : Small\nend note\n' CSDF-POST-MODE predicate\n@enduml\n")
 
 	// Execute

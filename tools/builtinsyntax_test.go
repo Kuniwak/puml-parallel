@@ -46,18 +46,19 @@ func TestReadingTheBuiltinSyntaxIsRefusedNamingTheRewriteMode(t *testing.T) {
 // saying no glue is given; given one, it composes.
 func TestComposingWithoutAGlueIsRefused(t *testing.T) {
 	tests := map[string]struct {
-		args []string
-		want int
+		args   []string
+		goGlue bool
+		want   int
 	}{
 		"without a glue (representative value)":   {args: []string{"-channels", "a"}, want: 2},
-		"with the Go glue (representative value)": {args: []string{"-channels", "a", "-evaluator", "go=csdfglue-go"}, want: 0},
+		"with the Go glue (representative value)": {args: []string{"-channels", "a", "-evaluator", "go=csdfglue-go"}, goGlue: true, want: 0},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Setup
 			spy := cli.SpyProcInout()
 			spy.Stdin = strings.NewReader("@startuml\nstate \"A\" as a\n[*] --> a\na --> a : a\n' CSDF-POST-MODE predicate\n@enduml\n")
-			spy.Env = gluetest.GoGlueEnvFor(t, tt.args)
+			spy.Env = gluetest.EnvIfGoGlue(t, tt.goGlue, goGlueEnv)
 
 			// Execute
 			exit := tools.NewCommandFunc(csdfhidecmd.NewParseOptionsFunc(), csdfhidecmd.NewMainFunc())(tt.args, spy.New(t.Context()))
