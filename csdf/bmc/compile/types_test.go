@@ -18,10 +18,13 @@ func TestEmitWritesThePackageOfTypesAndTypeValuesInTheScopeOfTheDefinitions(t *t
 		t.Fatal(err)
 	}
 	types := string(files[TypesFile])
-	for _, want := range []string{"case \"Prio\":\n\t\treturn wire(\"{\\\"tuple\\\":[0,1]}\")", "case \"Job\":\n\t\tpanic(&spec.Error{Kind: spec.TypeError,"} {
+	for _, want := range []string{"case \"Prio\":\n\t\treturn value.Tuple(value.Int(0), value.Int(1))", "case \"Job\":\n\t\tpanic(&spec.Error{Kind: spec.TypeError,"} {
 		if !strings.Contains(types, want) {
 			t.Errorf("%s holds no %s:\n%s", TypesFile, want, types)
 		}
+	}
+	if strings.Contains(types, "FromWire") {
+		t.Errorf("%s decodes the wire form:\n%s\nwant the values written as code", TypesFile, types)
 	}
 	if !strings.Contains(string(files[TypeValuesFile]), "func TypeValues(name string) *value.Value { return types.TypeValues(name) }") {
 		t.Errorf("%s:\n%s\nwant TypeValues of the package types", TypeValuesFile, files[TypeValuesFile])
