@@ -10,30 +10,11 @@ namespace LeanGlue.Lexer
 
 open Lean Markers
 
-/-- The atom's text, each hole the identifier Lint.holeName set apart by
-spaces, and for each of its characters the index of seq it comes from. -/
-def source (seq : Seq) : String × Array Nat := Id.run do
-  let mut out := ""
-  let mut origin : Array Nat := #[]
-  for h : k in [0:seq.size] do
-    match seq[k] with
-    | .ch c =>
-      out := out.push c
-      origin := origin.push k
-    | .hole i =>
-      for c in s!" {Lint.holeName i} ".toList do
-        out := out.push c
-        origin := origin.push k
-  return (out, origin)
-
-/-- The hole an identifier reads, none for any other. -/
-def holeOf (name : String) : Option Nat :=
-  (name.dropPrefix? "«$").bind fun rest => (rest.toString.dropSuffix? "»").bind (·.toString.toNat?)
-
 /-- The tokens of seq, cut by Lean's lexer in env; a text Lean cannot cut,
 or a string holding a hole, is a marker error. -/
 def scan (env : Environment) (seq : Seq) : Py (Array Token) := do
-  let (input, origin) := source seq
+  let (pieces, holes) := unflatten seq
+  let (input, origin) := Lint.text pieces holes (pad := true)
   let ictx := Parser.mkInputContext input "<atom>"
   let pmctx : Parser.ParserModuleContext := { env, options := {} }
   let table := Parser.getTokenTable env
@@ -55,7 +36,7 @@ def scan (env : Environment) (seq : Seq) : Py (Array Token) := do
     let spans := (seq.extract start stop).any fun | .hole _ => true | _ => false
     match stx with
     | .ident .. =>
-      match holeOf text with
+      match Lint.holeOf text with
       | some h => out := out.push { kind := .hole, val := "", hole := h, start, stop }
       | none => out := out.push { kind := .id, val := text, start, stop }
     | .atom _ v =>

@@ -1,6 +1,4 @@
-import LeanGlue.Protocol
-import LeanGlue.Lint
-import LeanGlue.Lexer
+import LeanGlue.Start
 
 open LeanGlue
 
@@ -11,19 +9,6 @@ def strerror : IO.Error → String
   | .alreadyExists .. => "File exists"
   | .otherError _ m => m
   | e => toString e
-
-/-- build, built once: at the first atom it is asked for, so that a
-session asking none starts at once. -/
-def once (build : IO Lean.Environment) : IO (IO Lean.Environment) := do
-  let cache ← IO.mkRef (none : Option (Except IO.Error Lean.Environment))
-  return do
-    let built ← match ← cache.get with
-      | some built => pure built
-      | none =>
-        let built ← build.toBaseIO
-        cache.set (some built)
-        pure built
-    IO.ofExcept built
 
 /-- Whether name is the name of a module of Lean a DEFS may have: an
 identifier of ASCII letters, digits and underscores, not beginning with
@@ -69,14 +54,9 @@ unsafe def main (args : List String) : IO UInt32 := do
         stderr.putStrLn s!"csdfglue-lean: cannot read the DEFS {p}: {strerror e}"
         return 2
   Lean.enableInitializersExecution
-  -- lint parses an atom under the notation of DEFS; lift cuts it in Init
-  -- alone, so that it reads a diagram whatever DEFS holds.
-  let initEnv ← once Lint.initEnvironment
-  let defsEnv ← once do Lint.environment (← initEnv) ((defs.head?.map (·.2)).getD "") path
-  let lint : Protocol.Lint := fun pieces holes => return Lint.check (← defsEnv) pieces holes
   let stdin ← IO.getStdin
   let stdout ← IO.getStdout
-  let mut session : Protocol.Session := { defs, lint, scan := return Lexer.scan (← initEnv) }
+  let mut session ← Start.session defs path
   repeat
     let line ← stdin.getLine
     if line.isEmpty then break
