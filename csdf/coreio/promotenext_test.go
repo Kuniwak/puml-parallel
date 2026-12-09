@@ -10,6 +10,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/cst"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/gomarkers"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/rendering"
 )
@@ -208,19 +209,46 @@ func TestExpandTreeRefusesWhatNoNextStateFunctionGives(t *testing.T) {
 	}
 }
 
-// The expansion of next-state functions, written through a glue, reads
-// back as it was: each term its marker with its local states, the apply it
-// wraps rebuilt from the family's block and the event
-// (docs/NEXT_STATE_FUNCTIONS.md, Promotion).
-func TestWrittenExpansionOfNextStateFunctionsReadsBackAsItWas(t *testing.T) {
-	// Setup
-	// A local post omitted has no surface form yet: see the report of S2.
-	local := strings.Replace(strings.Replace(stock, "DEPART ; $n > 0", "DEPART ; $n > 0 ; Depart($n)", 1), "free --> none", "free --> free : REPORT!r ; ; Report($n)\nnote as channels\n  channel REPORT : N\nend note\nfree --> none", 1)
-	global := strings.Replace(withController(" : Zero()", "running --> running : TICK ; ; Tick($c)\n"), "@startuml\n", "@startuml\n' CSDF-LANGUAGE go 2\n", 1)
-	d, err := expandedNext(t, global, local)
-	if err != nil {
-		t.Fatal(err)
-	}
+// postedStock is stock with every local edge but the deletion posting a
+// next-state function, since a local post omitted has no glue marker yet
+// (docs/NEXT_STATE_FUNCTIONS.md, Promotion), and a step sending a field.
+const postedStock = `@startuml
+state "なし" as none
+state "空き" as free
+free : n ; N
+[*] --> none
+none --> free : OPEN ; ; Open()
+free --> free : ARRIVE ; ; Arrive($n)
+free --> free : DEPART ; $n > 0 ; Depart($n)
+free --> free : REPORT!r ; ; Report($n)
+note as channels
+  channel REPORT : N
+end note
+free --> none : CLOSE ; $n == 0
+' CSDF-POST-MODE next-state-func
+@enduml
+`
+
+// goStocks is stocks in the Go glue's language, its controller holding c,
+// started by Zero() and stepped by TICK.
+const goStocks = `@startuml
+' CSDF-LANGUAGE go 2
+state "稼働中" as running {
+  state "stocks : (k : K) ⇸ Stock" as rs <<promote>> {
+    !include S.puml
+  }
+}
+running : c ; N
+[*] --> running : Zero()
+running --> running : TICK ; ; Tick($c)
+' CSDF-POST-MODE next-state-func
+@enduml
+`
+
+// writtenThroughGo is d written as the Go glue marks it and parsed back,
+// and the text written.
+func writtenThroughGo(t *testing.T, d *core.Diagram) (*cst.SyntaxTree, string) {
+	t.Helper()
 	marked, err := rendering.Mark(d, gomarkers.Glue{})
 	if err != nil {
 		t.Fatal(err)
@@ -233,6 +261,20 @@ func TestWrittenExpansionOfNextStateFunctionsReadsBackAsItWas(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	return tree, text
+}
+
+// The expansion of next-state functions, written through a glue, reads
+// back as it was: each term its marker with its local states, the apply it
+// wraps rebuilt from the family's block and the event
+// (docs/NEXT_STATE_FUNCTIONS.md, Promotion).
+func TestWrittenExpansionOfNextStateFunctionsReadsBackAsItWas(t *testing.T) {
+	// Setup
+	d, err := expandedNext(t, goStocks, postedStock)
+	if err != nil {
+		t.Fatal(err)
+	}
+	tree, text := writtenThroughGo(t, d)
 
 	// Execute
 	got, err := coreio.LowerAccepting("test.puml", tree, rendering.LiftWith(gomarkers.Glue{}), core.AllPostModes)
