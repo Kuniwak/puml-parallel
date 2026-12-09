@@ -2,6 +2,7 @@ package compile
 
 import (
 	"bytes"
+	"encoding/json"
 	"errors"
 	"go/parser"
 	"go/token"
@@ -127,6 +128,9 @@ func TestWriteTransitionsRefusesAShapeNotWrittenYet(t *testing.T) {
 	}{
 		"posts read as next-state functions": {func(d *core.Diagram) { d.PostMode = core.PostModeNextStateFunc },
 			ShapeError{Where: "the diagram", Shape: "a post read as a next-state function (CSDF-POST-MODE next-state-func)", Awaits: awaitsApply}},
+		"independence for --por": {func(d *core.Diagram) {
+			d.Annotations = map[string]json.RawMessage{"csdfirpor": json.RawMessage(`{"independent": {"m": {"counting": {"0": "k"}}}}`)}
+		}, ShapeError{Where: "the diagram", Shape: "the independence of instances --por reduces by (csdfirpor)"}},
 		"promotion": {func(d *core.Diagram) { d.Families = []core.FamilyStates{{Map: "m"}} },
 			ShapeError{Where: "the diagram", Shape: "promotion (a family of instances in a map)"}},
 		"@inputs": {func(d *core.Diagram) { d.Edges[0].Guard = and(clause.Builtin{Op: clause.OpInputs, Function: "F"}) },

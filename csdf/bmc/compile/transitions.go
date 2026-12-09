@@ -164,7 +164,9 @@ func writeTransitions(d *core.Diagram, checks glue.Checks, atoms GeneratedAtoms,
 }
 
 // checkDiagramShape refuses a diagram of a shape not written yet as a
-// whole: posts read as next-state functions, and promotion.
+// whole: posts read as next-state functions, promotion, and the
+// independence of instances a pass annotates it with, which no emitted
+// model gives (its Independent is none).
 func checkDiagramShape(d *core.Diagram) error {
 	at := place{where: "the diagram"}
 	if d.PostMode == core.PostModeNextStateFunc {
@@ -172,6 +174,13 @@ func checkDiagramShape(d *core.Diagram) error {
 	}
 	if len(d.Families) > 0 {
 		return at.refuse("promotion (a family of instances in a map)", "")
+	}
+	independent, err := d.Independent()
+	if err != nil {
+		return err
+	}
+	if independent != nil {
+		return at.refuse("the independence of instances --por reduces by (csdfirpor)", "")
 	}
 	return nil
 }

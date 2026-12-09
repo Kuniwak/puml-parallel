@@ -393,7 +393,8 @@ func (m *emittedModel) Edges() []model.Edge {
 func (m *emittedModel) Removed() map[string][]string { return m.d.Removed }
 
 // Independent is none: the maps whose instances move independently are
-// those of promotion, which no emitted model's diagram has.
+// those of promotion, which no emitted model's diagram has, emit refusing
+// a diagram annotated with an independence (compile.ShapeError).
 func (m *emittedModel) Independent() core.Independence { return nil }
 
 // Counting is m, counting nothing: an emitted model does not count what

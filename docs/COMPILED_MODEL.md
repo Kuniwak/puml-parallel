@@ -1074,8 +1074,10 @@ Implementation order
    gives the schema the control states, the variables and the channels
    with their types. A diagram of a shape not yet written is refused by
    `compile.ShapeError` (docs/GLUE_COMMANDS.md, Emitted models):
-   promotion, `∃`, `any_value`, the builtins of maps and the terms of
-   maps, records and functions of the environment; `@inputs` and
+   promotion, the independence of instances `csdfirpor` annotates (an
+   emitted model's `Independent` is none), `∃`, `any_value`, the
+   builtins of maps and the terms of maps, records and functions of the
+   environment; `@inputs` and
    `@apply` are written of the IR of #531, whose `post_mode` they
    read.
    A post's atom gives the values after the step it names, joined on
