@@ -32,22 +32,41 @@ optional second argument. -/
 def attributed (cmd : Syntax) : Bool :=
   cmd.getNumArgs > 1 && cmd[1][0].isOfKind ``Parser.Term.attributes
 
+/-- What lint elaborates of a command of DEFS: the command whole, only the
+syntax its header declares, the command an open .. in scopes, or nothing. -/
+inductive Taken where
+  | whole
+  | header
+  | scoped
+  | skipped
+  deriving DecidableEq, Repr, Inhabited
+
+/-- What lint elaborates of cmd, a command of DEFS, deciding that no code of
+DEFS runs (#541): a command of syntaxKinds whole; of a macro or an elab the
+syntax its header declares, never its body; an open .. in of a command it
+takes; nothing of any other, nor of one carrying attributes. -/
+partial def taken (cmd : Syntax) : Taken :=
+  if attributed cmd then .skipped
+  else if syntaxKinds.contains cmd.getKind then .whole
+  else if cmd.isOfKind ``Parser.Command.macro || cmd.isOfKind ``Parser.Command.elab then .header
+  else if cmd.isOfKind ``Parser.Command.in && cmd[0].isOfKind ``Parser.Command.open && taken cmd[2] != .skipped then .scoped
+  else .skipped
+
 open Elab Command in
-/-- What lint elaborates of cmd, a command of DEFS: cmd itself when it is of
-syntaxKinds; the syntax the header of a macro or an elab declares, its body
-never; an open .. in of a command it elaborates; none of any other, nor of
-one carrying attributes. -/
+/-- The command lint elaborates of cmd, a command of DEFS, as taken
+decides: none when it is skipped. -/
 partial def syntaxOf (cmd : Syntax) : CommandElabM (Option Syntax) := do
-  if attributed cmd then return none
-  if syntaxKinds.contains cmd.getKind then return some cmd
-  match cmd with
-  | `($[$doc?:docComment]? $attrKind:attrKind macro$[:$prec?]? $[(name := $name?)]? $[(priority := $prio?)]? $args:macroArg* : $cat => $_) =>
-    header doc? attrKind prec? name? prio? args cat
-  | `($[$doc?:docComment]? $attrKind:attrKind elab$[:$prec?]? $[(name := $name?)]? $[(priority := $prio?)]? $args:macroArg* : $cat $[<= $_]? => $_) =>
-    header doc? attrKind prec? name? prio? args cat
-  | `(open $_:openDecl in $inner:command) =>
-    return (← syntaxOf inner).map fun inner => cmd.setArg 2 inner
-  | _ => return none
+  match taken cmd with
+  | .skipped => return none
+  | .whole => return some cmd
+  | .scoped => return (← syntaxOf cmd[2]).map fun inner => cmd.setArg 2 inner
+  | .header =>
+    match cmd with
+    | `($[$doc?:docComment]? $attrKind:attrKind macro$[:$prec?]? $[(name := $name?)]? $[(priority := $prio?)]? $args:macroArg* : $cat => $_) =>
+      header doc? attrKind prec? name? prio? args cat
+    | `($[$doc?:docComment]? $attrKind:attrKind elab$[:$prec?]? $[(name := $name?)]? $[(priority := $prio?)]? $args:macroArg* : $cat $[<= $_]? => $_) =>
+      header doc? attrKind prec? name? prio? args cat
+    | _ => return none
 where
   header doc? attrKind prec? name? prio? args cat := do
     let parts ← args.mapM fun arg => return (← expandMacroArg arg).1
