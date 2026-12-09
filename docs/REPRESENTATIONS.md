@@ -222,7 +222,13 @@ file `FILE#NAME`, and a `CSDF-LINT-DISABLE` line unused only when its rule
 reports nothing on its edge in every representation. `csdflint -rewrite`
 rewrites each representation, as csdfswitch prints it, through the glue of
 the language it records, and writes its segments and directives back into
-the file; a representation recording no language is refused. A
+the file; a representation recording no language is refused. Before
+that, it writes `' CSDF-POST-MODE NAME MODE` before `@enduml` for each
+representation recording no post mode, MODE the one post mode of the
+diagram: the one another representation records, else the one
+`-post-mode` gives, else `predicate`; two representations recording
+different ones, or one recording another than `-post-mode`, are refused
+with exit 2, naming both. A
 tool that can act on one only refuses a diagram declaring
 representations, as it refuses any diagram it cannot read, its error
 naming `csdfswitch -representation`: csdfirbmc, csdfiremit, the obligation tools, the Go
