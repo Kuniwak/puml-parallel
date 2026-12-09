@@ -145,7 +145,7 @@ func writeTransitions(d *core.Diagram, checks glue.Checks, atoms GeneratedAtoms,
 	var literals strings.Builder
 	for i, e := range d.Edges {
 		fmt.Fprintf(&literals, "\t\t\t{Src: %q, Dst: %q, Channel: %q, Fields: %s, Received: %s, Chosen: %s, Step: edge%d,\n\t\t\t\tLabel: %s},\n",
-			e.Src, e.Dst, e.Event.Channel, goFields(edges[i].fields), goTyped(edges[i].received), goTyped(edges[i].chosen), i, goLabel(labels[i]))
+			e.Src, e.Dst, e.Event.Channel, model.GoFields(edges[i].fields), model.GoTyped(edges[i].received), model.GoTyped(edges[i].chosen), i, model.GoEdge(labels[i]))
 	}
 	var ends []string
 	for _, e := range d.Ends {
@@ -157,8 +157,8 @@ func writeTransitions(d *core.Diagram, checks glue.Checks, atoms GeneratedAtoms,
 	}
 	w.b.WriteString("func diagram() emitted.Diagram {\n\treturn emitted.Diagram{\n")
 	fmt.Fprintf(&w.b, "\t\tStates: %s,\n\t\tVars: %s,\n\t\tChannels: %s,\n\t\tInit: %q,\n\t\tInitChosen: %s,\n\t\tInitial: initial,\n",
-		goStrings(d.States), vars, w.goChannels(), d.Init, goTyped(initChosen))
-	fmt.Fprintf(&w.b, "\t\tEdges: []emitted.Edge{\n%s\t\t},\n\t\tEnds: %s,\n\t\tRemoved: %s,\n\t}\n}\n", literals.String(), goStrings(ends), goRemoved(removed))
+		model.GoNames(d.States), vars, w.goChannels(), d.Init, model.GoTyped(initChosen))
+	fmt.Fprintf(&w.b, "\t\tEdges: []emitted.Edge{\n%s\t\t},\n\t\tEnds: %s,\n\t\tRemoved: %s,\n\t}\n}\n", literals.String(), model.GoNames(ends), model.GoRemoved(removed))
 	w.b.WriteString(steps.String())
 	return transitionsCode{source: []byte(w.b.String()), usesDefs: w.usesDefs}, nil
 }
@@ -622,56 +622,6 @@ func goValues(exprs []string) string {
 	return "[]*value.Value{" + strings.Join(exprs, ", ") + "}"
 }
 
-// goStrings is the Go slice of ss, nil of none.
-func goStrings(ss []string) string {
-	if ss == nil {
-		return "nil"
-	}
-	return value.GoStrings(ss)
-}
-
-// goTyped is the Go slice of ts, nil of none.
-func goTyped(ts []model.Typed) string {
-	if len(ts) == 0 {
-		return "nil"
-	}
-	parts := make([]string, len(ts))
-	for i, t := range ts {
-		parts[i] = fmt.Sprintf("{Name: %q, Type: %q}", t.Name, t.Type)
-	}
-	return "[]model.Typed{" + strings.Join(parts, ", ") + "}"
-}
-
-// goFields is the Go slice of fs, nil of none.
-func goFields(fs []model.Field) string {
-	if len(fs) == 0 {
-		return "nil"
-	}
-	parts := make([]string, len(fs))
-	for i, f := range fs {
-		parts[i] = fmt.Sprintf("{Name: %q, Send: %t}", f.Name, f.Send)
-	}
-	return "[]model.Field{" + strings.Join(parts, ", ") + "}"
-}
-
-// goLabel is the Go literal of e.
-func goLabel(e model.Edge) string {
-	return fmt.Sprintf("model.Edge{Channel: %q, Fields: %s, SelfLoop: %t, ReadOrWritten: %s, Written: %s, Ghosts: %s}",
-		e.Channel, goFields(e.Fields), e.SelfLoop, goStrings(e.ReadOrWritten), goStrings(e.Written), goStrings(e.Ghosts))
-}
-
-// goRemoved is the Go literal of removed, nil of none.
-func goRemoved(removed map[string][]string) string {
-	if removed == nil {
-		return "nil"
-	}
-	var parts []string
-	for _, pass := range slices.Sorted(maps.Keys(removed)) {
-		parts = append(parts, fmt.Sprintf("%q: %s", pass, goStrings(removed[pass])))
-	}
-	return "map[string][]string{" + strings.Join(parts, ", ") + "}"
-}
-
 // goVars is the Go literal of the variables of each state with their
 // types.
 func (w *transitionsWriter) goVars() (string, error) {
@@ -681,7 +631,7 @@ func (w *transitionsWriter) goVars() (string, error) {
 		if err != nil {
 			return "", err
 		}
-		parts = append(parts, fmt.Sprintf("%q: %s", s, goTyped(typed)))
+		parts = append(parts, fmt.Sprintf("%q: %s", s, model.GoTyped(typed)))
 	}
 	return "map[string][]model.Typed{" + strings.Join(parts, ", ") + "}", nil
 }
@@ -694,7 +644,7 @@ func (w *transitionsWriter) goChannels() string {
 		for _, t := range w.d.Channels[ch] {
 			types = append(types, t.String())
 		}
-		parts = append(parts, fmt.Sprintf("%q: %s", ch, goStrings(types)))
+		parts = append(parts, fmt.Sprintf("%q: %s", ch, model.GoNames(types)))
 	}
 	return "map[string][]string{" + strings.Join(parts, ", ") + "}"
 }
