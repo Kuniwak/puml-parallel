@@ -36,3 +36,22 @@ func fieldsGoExpr(fields []Field) string {
 	}
 	return strings.Join(parts, ", ")
 }
+
+// listsValues reports whether GoExpr of d writes a value, so that the
+// file holding it imports package value.
+func (d Domain) listsValues() bool {
+	if len(d.values) > 0 {
+		return true
+	}
+	for _, p := range d.parts {
+		if p.listsValues() {
+			return true
+		}
+	}
+	for _, f := range d.fields {
+		if f.Domain.listsValues() {
+			return true
+		}
+	}
+	return false
+}
