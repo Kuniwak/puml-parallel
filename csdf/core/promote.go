@@ -797,6 +797,21 @@ func promoteAlone(p Promotion, m move, mode string, ch channelTypes) (Edge, erro
 	return madeOf(mode, ev, Conj(pins, guard), post, []move{m}), nil
 }
 
+// StateVarNames are the names of the state variables of the promoted
+// diagram: the maps of p's families and the controller's variables of
+// every mode, each once, sorted.
+func (p Promotion) StateVarNames() []string {
+	var names []string
+	for _, f := range p.Families {
+		names = append(names, f.Map)
+	}
+	for _, vars := range p.Vars {
+		names = append(names, vars...)
+	}
+	slices.Sort(names)
+	return slices.Compact(names)
+}
+
 // nextStateTerm is the post of the move m in next-state-func mode: the one
 // term of what m does to its instance, wrapping the local next-state
 // function with its local names, every other state variable as it was by

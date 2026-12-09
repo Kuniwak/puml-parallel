@@ -129,3 +129,27 @@ func TestOnePromoteIsThePromoteAPostIsWhenItIsOne(t *testing.T) {
 		})
 	}
 }
+
+func TestPromoteOpValidIsTrueOfTheOpsOfTheNextStateTermsAlone(t *testing.T) {
+	tests := map[string]struct {
+		op   PromoteOp
+		want bool
+	}{
+		"promote": {op: OpPromote, want: true},
+		"create":  {op: OpCreate, want: true},
+		"remove":  {op: OpRemove, want: true},
+		"join":    {op: "join"},
+		"none":    {op: ""},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			got := tt.op.Valid()
+
+			// Assert
+			if got != tt.want {
+				t.Errorf("PromoteOp(%q).Valid() = %v, want %v", tt.op, got, tt.want)
+			}
+		})
+	}
+}

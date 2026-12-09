@@ -133,3 +133,10 @@ func OnePromote(post And) (Promote, bool) {
 	t, ok := post.Conjuncts[0].(Promote)
 	return t, ok
 }
+
+// PromoteOps are the ops of the next-state terms of promotion, in the order
+// the table of the constructs gives them.
+var PromoteOps = []PromoteOp{OpPromote, OpCreate, OpRemove}
+
+// Valid says whether op names a next-state term of promotion.
+func (op PromoteOp) Valid() bool { return slices.Contains(PromoteOps, op) }

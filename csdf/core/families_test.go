@@ -182,3 +182,16 @@ func TestOwnVarsAreTheVariablesOfAStateButTheMapsOfTheFamilies(t *testing.T) {
 		t.Errorf("OwnVars changed the variables of running to %v", d.Vars["running"])
 	}
 }
+
+func TestStateVarNamesAreTheMapsAndTheControllerVariablesOfEveryModeEachOnce(t *testing.T) {
+	// Setup
+	p := Promotion{Modes: []string{"running", "idle"}, Vars: map[string][]string{"running": {"c"}, "idle": {"c", "d"}}, Families: []Family{{Map: "cs"}}}
+
+	// Execute
+	got := p.StateVarNames()
+
+	// Assert
+	if want := []string{"c", "cs", "d"}; !slices.Equal(got, want) {
+		t.Errorf("StateVarNames() = %v, want %v", got, want)
+	}
+}

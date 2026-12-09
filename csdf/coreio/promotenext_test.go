@@ -321,3 +321,33 @@ func TestElaborateTermRebuildsATermFromTheFamilyOfItsMap(t *testing.T) {
 		})
 	}
 }
+
+// A controller's next-state functions, its start's among them, return its
+// own variables; an omitted post stays the identity.
+func TestElaborateControllerBindsTheKeysToTheVariablesOfItsTargetMode(t *testing.T) {
+	// Setup
+	c := clause.Free{Name: "c"}
+	outC := []clause.Output{{Var: clause.Free{Name: "c", Primed: true}, Key: "c"}}
+	p := core.Promotion{Modes: []string{"running"}, Vars: map[string][]string{"running": {"c"}}, Init: "running", InitPost: one(atomOf("Zero()")),
+		Edges: []core.Edge{
+			{Src: "running", Dst: "running", Event: core.Event{Channel: "TICK"}, Post: one(atomOf("Tick(", c, ")")), Drawn: []core.Position{{File: "test.puml", Line: 5}}},
+			{Src: "running", Dst: "running", Event: core.Event{Channel: "STAY"}, Drawn: []core.Position{{File: "test.puml", Line: 6}}},
+		}}
+
+	// Execute
+	err := coreio.ElaborateController(&p, 4)
+
+	// Assert
+	if err != nil {
+		t.Fatal(err)
+	}
+	if diff := cmp.Diff(one(clause.Apply{Post: atomOf("Zero()"), Out: outC}), p.InitPost); diff != "" {
+		t.Errorf("start (-want +got):\n%s", diff)
+	}
+	if diff := cmp.Diff(one(clause.Apply{Post: atomOf("Tick(", c, ")"), Out: outC}), p.Edges[0].Post); diff != "" {
+		t.Errorf("TICK (-want +got):\n%s", diff)
+	}
+	if diff := cmp.Diff(clause.And{}, p.Edges[1].Post); diff != "" {
+		t.Errorf("STAY (-want +got):\n%s", diff)
+	}
+}
