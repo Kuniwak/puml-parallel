@@ -47,7 +47,7 @@ func RepresentationsRefusal(line int) error {
 // nil when none is.
 func RefuseRepresentations(source string) error {
 	for i, line := range strings.Split(source, "\n") {
-		if _, ok := markerBodyOf(line, representationsMarker); ok {
+		if _, ok := markerBodyOf(line, cst.RepresentationsMarker); ok {
 			return RepresentationsRefusal(i + 1)
 		}
 	}
