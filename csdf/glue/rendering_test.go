@@ -7,6 +7,7 @@ import (
 	bmcgluetest "github.com/Kuniwak/puml-parallel/v14/csdf/bmc/gluetest"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/forms"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/forms/formstest"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
 )
 
@@ -42,11 +43,7 @@ func TestRenderingLiftsWhatItRendersWithItsLiteralsAsTheyWere(t *testing.T) {
 			if err != nil || !ok {
 				t.Fatalf("Lift(%v) = %v, %v", atom, ok, err)
 			}
-			same, err := forms.Equal(form, got)
-			if err != nil {
-				t.Fatal(err)
-			}
-			if !same {
+			if !formstest.Same(t, form, got) {
 				t.Errorf("rendered %v, lifted %v back", form, got)
 			}
 			if l := r.Language(); l != (core.Language{Name: "python", Version: "2"}) {

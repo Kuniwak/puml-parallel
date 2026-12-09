@@ -2,6 +2,7 @@ package forms_test
 
 import (
 	"encoding/json"
+	"reflect"
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/forms"
@@ -39,8 +40,8 @@ func TestOnlyKeyReadsTheOneKeyOfAFormOrRefusesAnyOther(t *testing.T) {
 			if key != tc.WantKey {
 				t.Errorf("got key %q, want %q", key, tc.WantKey)
 			}
-			if diff := cmp.Diff(tc.WantVal, val); diff != "" {
-				t.Errorf("value mismatch (-want +got):\n%s", diff)
+			if !reflect.DeepEqual(tc.WantVal, val) {
+				t.Errorf("value mismatch (-want +got):\n%s", cmp.Diff(tc.WantVal, val))
 			}
 		})
 	}

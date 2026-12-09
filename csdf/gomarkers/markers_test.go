@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/forms"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/forms/formstest"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/gomarkers"
 	"github.com/google/go-cmp/cmp"
 )
@@ -51,7 +52,7 @@ func TestEverySharedFormLiftsFromItsRendering(t *testing.T) {
 			got, ok, err := gomarkers.Lift(source, c.Primed)
 
 			// Assert
-			if err != nil || !ok || !sameForm(t, c.Form, got) {
+			if err != nil || !ok || !formstest.Same(t, c.Form, got) {
 				t.Errorf("%s lifts to %v, %t; want %v", source, got, ok, c.Form)
 			}
 		})
@@ -149,7 +150,7 @@ func TestAMarkerLiftsToTheConstructItSpells(t *testing.T) {
 			got, ok, err := gomarkers.Lift(spelled(tt.text), tt.primed)
 
 			// Assert
-			if err != nil || !ok || !sameForm(t, tt.want, got) {
+			if err != nil || !ok || !formstest.Same(t, tt.want, got) {
 				t.Errorf("got %v, %t; want %v", got, ok, tt.want)
 			}
 		})
@@ -207,7 +208,7 @@ func TestAnIndexAndAFieldAreSpelledWhereATermStands(t *testing.T) {
 			if err != nil || got != spelled(tt.text) {
 				t.Errorf("rendered %s, %v; want %s", got, err, spelled(tt.text))
 			}
-			if lerr != nil || !ok || !sameForm(t, tt.form, lifted) {
+			if lerr != nil || !ok || !formstest.Same(t, tt.form, lifted) {
 				t.Errorf("lifted %v, %t, %v; want %v", lifted, ok, lerr, tt.form)
 			}
 		})
@@ -250,7 +251,7 @@ func TestAConjunctionOfNoMarkerLiftsToItsConjuncts(t *testing.T) {
 			if err != nil || !ok {
 				t.Fatalf("lifted to %v, %t, %v", got, ok, err)
 			}
-			if !sameForm(t, tt.want, got) {
+			if !formstest.Same(t, tt.want, got) {
 				t.Errorf("want %v, got %v", tt.want, got)
 			}
 		})
@@ -336,15 +337,4 @@ func TestSplitIsTheInverseOfSource(t *testing.T) {
 			}
 		})
 	}
-}
-
-// sameForm says whether a and b are the same JSON, failing t on a form that
-// is no JSON.
-func sameForm(t *testing.T, a, b any) bool {
-	t.Helper()
-	same, err := forms.Equal(a, b)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return same
 }

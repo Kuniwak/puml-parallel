@@ -7,6 +7,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/nlglue"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/forms"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/forms/formstest"
 )
 
 func TestStartIsAGlueOfThisProcessRenderingAndLiftingItsLanguage(t *testing.T) {
@@ -33,7 +34,7 @@ func TestStartIsAGlueOfThisProcessRenderingAndLiftingItsLanguage(t *testing.T) {
 	if r.Language() != (core.Language{Name: "en", Version: "2"}) || !slices.Equal(atom.Text, []string{"{|", " is empty|}"}) {
 		t.Errorf("rendered %+v in %v; want {|$0 is empty|} in en 2", atom, r.Language())
 	}
-	if same, _ := forms.Equal(lifted, form); err != nil || !ok || !same {
+	if err != nil || !ok || !formstest.Same(t, lifted, form) {
 		t.Errorf("lifted %v, %t, %v; want %v", lifted, ok, err, form)
 	}
 }
