@@ -92,17 +92,20 @@ def environment (init : Environment) (defs : String) (path : String) : IO Enviro
     let (cmd, next, _) := Parser.parseCommand inputCtx pmctx pos {}
     pos := next
     if Parser.isTerminalCommand cmd then break
+    let line := match cmd.getPos? with
+      | some pos => s!" at line {(inputCtx.fileMap.toPosition pos).line}"
+      | none => ""
     -- A command of DEFS that does not parse declares no syntax, so every
-    -- atom using it would be refused for the atom's fault: DEFS is refused.
+    -- atom using it would be refused for the atom's fault: DEFS is refused,
+    -- and so it is when lint cannot read what it takes of a command.
     if cmd.hasMissing then
-      let line := match cmd.getPos? with
-        | some pos => s!" at line {(inputCtx.fileMap.toPosition pos).line}"
-        | none => ""
       throw (IO.userError s!"the DEFS {path} does not parse as Lean{line}")
-    let declare : Elab.Command.CommandElabM Unit := do
-      if let some stx ← syntaxOf cmd then Elab.Command.elabCommandTopLevel stx
+    let stx? ← match ← (syntaxOf cmd ctx state).toBaseIO with
+      | .ok stx? => pure stx?
+      | .error e => throw (IO.userError s!"the DEFS {path} cannot be read by lint{line}: {← e.toMessageData.toString}")
     -- What elaborating it says, such as an error, is no matter.
-    discard <| (declare ctx state).toBaseIO
+    if let some stx := stx? then
+      discard <| (Elab.Command.elabCommandTopLevel stx ctx state).toBaseIO
     state.modify fun s => { s with messages := {} }
   return (← state.get).env
 
