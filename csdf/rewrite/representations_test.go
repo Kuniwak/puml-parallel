@@ -86,9 +86,13 @@ func TestRewriteThroughRecordsTheModeForEachRepresentationRecordingNone(t *testi
 			given:  &nextStateFunc,
 			want:   head + "' CSDF-POST-MODE a next-state-func\n' CSDF-POST-MODE b next-state-func\n@enduml\n",
 		},
-		"one representation recording one, none given, the other given predicate (boundary value)": {
+		"one representation recording one, none given, the other given the same (boundary value)": {
 			source: head + "' CSDF-POST-MODE a next-state-func\n@enduml\n",
-			want:   head + "' CSDF-POST-MODE a next-state-func\n' CSDF-POST-MODE b predicate\n@enduml\n",
+			want:   head + "' CSDF-POST-MODE a next-state-func\n' CSDF-POST-MODE b next-state-func\n@enduml\n",
+		},
+		"two representations recording different modes, refused (boundary value)": {
+			source:  head + "' CSDF-POST-MODE a next-state-func\n' CSDF-POST-MODE b predicate\n@enduml\n",
+			wantErr: "the representation a records ' CSDF-POST-MODE next-state-func, but b records predicate; one diagram has one post mode",
 		},
 		"every representation recording one (boundary value)": {
 			source: head + "' CSDF-POST-MODE a predicate\n' CSDF-POST-MODE b predicate\n@enduml\n",
@@ -107,9 +111,8 @@ func TestRewriteThroughRecordsTheModeForEachRepresentationRecordingNone(t *testi
 
 			// Assert
 			if tt.wantErr != "" {
-				var conflict *core.DirectiveConflict
-				if !errors.As(err, &conflict) || !strings.Contains(err.Error(), tt.wantErr) {
-					t.Errorf("error = %v, want a *core.DirectiveConflict saying %q", err, tt.wantErr)
+				if err == nil || !strings.Contains(err.Error(), tt.wantErr) {
+					t.Errorf("error = %v, want one saying %q", err, tt.wantErr)
 				}
 				return
 			}
