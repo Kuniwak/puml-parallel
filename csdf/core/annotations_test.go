@@ -72,3 +72,31 @@ func TestIndependentIsTheIndependenceAPassAnnotates(t *testing.T) {
 		})
 	}
 }
+
+func TestAnnotateWritesThePassesAnnotationKeepingTheRestAsRead(t *testing.T) {
+	tests := map[string]struct {
+		raw, want string
+		wantErr   bool
+	}{
+		"none before":           {raw: `{"x":1}`, want: `{"annotations":{"p":{"n":1}},"x":1}`},
+		"another kept":          {raw: `{"annotations":{"q":{}}}`, want: `{"annotations":{"p":{"n":1},"q":{}}}`},
+		"its own replaced":      {raw: `{"annotations":{"p":{"n":0}}}`, want: `{"annotations":{"p":{"n":1}}}`},
+		"a number kept as read": {raw: `{"n":12345678901234567890}`, want: `{"annotations":{"p":{"n":1}},"n":12345678901234567890}`},
+		"annotations no object": {raw: `{"annotations":[]}`, wantErr: true},
+		"no object":             {raw: `[]`, wantErr: true},
+	}
+	for name, tc := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			got, err := Annotate([]byte(tc.raw), "p", map[string]int{"n": 1})
+
+			// Verify
+			if (err != nil) != tc.wantErr {
+				t.Fatalf("err = %v", err)
+			}
+			if diff := cmp.Diff(tc.want, string(got)); diff != "" {
+				t.Errorf("(-want +got):\n%s", diff)
+			}
+		})
+	}
+}

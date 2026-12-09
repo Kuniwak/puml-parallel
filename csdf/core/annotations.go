@@ -1,7 +1,9 @@
 package core
 
 import (
+	"bytes"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"maps"
 	"slices"
@@ -61,4 +63,27 @@ func (d *Diagram) Independent() (Independence, error) {
 		out, by = *doc.Independent, pass
 	}
 	return out, nil
+}
+
+// Annotate is the diagram's JSON raw with body as the annotation of the
+// pass named pass, written among its annotations ({"annotations": {PASS:
+// BODY}}), replacing that pass's own, every other part of raw, numbers
+// included, written as it is read: how a pass over CSDF-IR records what
+// it did, which Removed and Independent read.
+func Annotate(raw []byte, pass string, body any) ([]byte, error) {
+	var tree map[string]any
+	dec := json.NewDecoder(bytes.NewReader(raw))
+	dec.UseNumber()
+	if err := dec.Decode(&tree); err != nil {
+		return nil, fmt.Errorf("core.Annotate: %w", err)
+	}
+	annotations := map[string]any{}
+	if a, ok := tree["annotations"]; ok {
+		if annotations, ok = a.(map[string]any); !ok {
+			return nil, errors.New("core.Annotate: the annotations are not an object")
+		}
+	}
+	annotations[pass] = body
+	tree["annotations"] = annotations
+	return json.Marshal(tree)
 }
