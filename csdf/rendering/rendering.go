@@ -47,7 +47,16 @@ func constructFields(name string) [2]string {
 type Glue interface {
 	Language() core.Language
 	Render(form forms.Form, role core.Role, primed []bool) (clause.AtomWire, error)
-	Lift(atom clause.AtomWire, role core.Role, version string) (form forms.Form, ok bool, err error)
+	Lift(atom clause.AtomWire, role core.Role, version string) (lifted LiftAnswer, ok bool, err error)
+}
+
+// LiftAnswer is what a glue lifts of an atom (docs/NO_BUILTIN_SYNTAX.md,
+// Requests): the Form its markers spell, and its Conjuncts, the top-level
+// conjuncts of Form, nested and flattened, each an atom as the glue writes
+// it.
+type LiftAnswer struct {
+	Form      forms.Form
+	Conjuncts []clause.AtomWire
 }
 
 // Index is the index of an argument i, a FORM's INDEX.
@@ -303,7 +312,8 @@ func (l *lifter) atom(a clause.Atom, role core.Role) ([]clause.Formula, bool, er
 	}
 	back.Primed = w.Primed
 	back.Bound = w.Bound
-	again, ok, err := l.glue.Lift(back, role, lang.Version)
+	againLifted, ok, err := l.glue.Lift(back, role, lang.Version)
+	again := againLifted.Form
 	if err != nil {
 		return nil, false, fmt.Errorf("the atom %s: the %s glue cannot lift its own rendering %q: %w", shown, lang.Name, shownAtom(back), err)
 	}
@@ -337,17 +347,19 @@ const dollarBinders = "1"
 func (l *lifter) lift(w clause.AtomWire, terms []clause.Term, role core.Role) (clause.AtomWire, []clause.Term, forms.Form, bool, error) {
 	cw, cterms := clause.CutBoundHoles(w, terms, clause.EveryName)
 	if len(cterms) == len(terms) || l.version == dollarBinders {
-		form, ok, err := l.glue.Lift(w, role, l.version)
-		return w, terms, form, ok, err
+		lifted, ok, err := l.glue.Lift(w, role, l.version)
+		return w, terms, lifted.Form, ok, err
 	}
-	form, ok, err := l.glue.Lift(cw, role, l.version)
+	lifted, ok, err := l.glue.Lift(cw, role, l.version)
+	form := lifted.Form
 	if err != nil || !ok {
 		return w, terms, form, ok, err
 	}
 	bound := map[string]bool{}
 	boundNames(form, cterms, bound)
 	cw, cterms = clause.CutBoundHoles(w, terms, func(name string) bool { return bound[name] })
-	form, ok, err = l.glue.Lift(cw, role, l.version)
+	lifted, ok, err = l.glue.Lift(cw, role, l.version)
+	form = lifted.Form
 	if err != nil || !ok {
 		return cw, cterms, form, ok, err
 	}
@@ -877,13 +889,11 @@ func letOf(a clause.Atom) (clause.Atom, []binding) {
 	avoid := map[string]bool{}
 	hinted := false
 	for _, p := range a.Parts {
-		if h, ok := p.(clause.Hole); ok {
-			if h.Hint == "" {
-				for _, v := range clause.FreeVars(clause.Atom{Parts: []clause.Part{h}}) {
-					avoid[v.Name] = true
-				}
-			} else {
-				hinted = true
+		if _, ok := clause.HintedHole(p); ok {
+			hinted = true
+		} else if h, ok := p.(clause.Hole); ok {
+			for _, v := range clause.FreeVars(clause.Atom{Parts: []clause.Part{h}}) {
+				avoid[v.Name] = true
 			}
 		}
 	}
@@ -894,8 +904,8 @@ func letOf(a clause.Atom) (clause.Atom, []binding) {
 	names := map[string]string{}
 	parts := make([]clause.Part, len(a.Parts))
 	for i, p := range a.Parts {
-		h, ok := p.(clause.Hole)
-		if !ok || h.Hint == "" {
+		h, ok := clause.HintedHole(p)
+		if !ok {
 			parts[i] = p
 			continue
 		}
