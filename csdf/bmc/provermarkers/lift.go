@@ -532,7 +532,7 @@ func (l *lifter) construct(a, b int) (any, error) {
 		return nil, err
 	}
 	want := len(c.Shapes)
-	if c.Rest != "" {
+	if c.HasRest() {
 		want++
 	}
 	if len(args) != want {
@@ -581,7 +581,7 @@ func (l *lifter) values(c constructs.Row, args []span) ([]any, error) {
 		}
 		values = append(values, v)
 	}
-	if c.Rest != "" {
+	if c.HasRest() {
 		last := args[len(args)-1]
 		items, err := l.items(last.a, last.b, "[")
 		if err != nil {
@@ -608,7 +608,7 @@ func (l *lifter) signature(c constructs.Row) string {
 	for _, s := range c.Shapes {
 		words = append(words, strings.ToUpper(s))
 	}
-	if c.Rest != "" {
+	if c.HasRest() {
 		words = append(words, "["+strings.ToUpper(c.Rest)+", ...]")
 	}
 	return strings.Join(words, " ")

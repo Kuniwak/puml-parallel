@@ -94,12 +94,10 @@ type construct struct {
 	tokens []token
 }
 
-func (c construct) hasRest() bool { return c.Rest != "" }
-
 // shapesOf is the shapes of n arguments of c, ok false when c takes no n
 // arguments.
 func (c construct) shapesOf(n int) ([]string, bool) {
-	if !c.hasRest() && n == len(c.Shapes) || c.hasRest() && n >= len(c.Shapes)+c.Least {
+	if c.Takes(n) {
 		out := append([]string{}, c.Shapes...)
 		for len(out) < n {
 			out = append(out, c.Rest)
