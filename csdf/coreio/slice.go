@@ -45,7 +45,7 @@ func WriteSlice(s *core.Sliced) (string, error) {
 		}
 		b.WriteString("' CSDF-IGNORE-END\n")
 	}
-	if err := writeEnd(&b, canonical); err != nil {
+	if err := writeEnd(&b, canonical.PostMode); err != nil {
 		return "", fmt.Errorf("coreio.WriteSlice: %w", err)
 	}
 	return b.String(), nil

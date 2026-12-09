@@ -12,7 +12,6 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/cst"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/types"
 )
 
@@ -128,11 +127,9 @@ func WritePromotion(w WrittenPromotion) (string, error) {
 		fmt.Fprintf(&b, "note as %s\n  %s\nend note\n", a.ID, noteLine("assume "+a.Text))
 	}
 	writeChannels(&b, d.Channels)
-	if err := w.p.PostMode.Named(); err != nil {
+	if err := writeEnd(&b, w.p.PostMode); err != nil {
 		return "", fmt.Errorf("coreio.WritePromotion: %w", err)
 	}
-	b.WriteString(cst.PostModeLine("", w.p.PostMode.String()) + "\n")
-	b.WriteString("@enduml\n")
 	return b.String(), nil
 }
 
