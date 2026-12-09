@@ -177,7 +177,13 @@ func (g *Glue) lift(r *pyvalue.Object) (*pyvalue.Object, error) {
 	if err != nil {
 		return nil, err
 	}
-	return pyvalue.Obj("lifted", lifted), nil
+	primed, err := pyvalue.Item(atom, "primed")
+	if err != nil {
+		return nil, err
+	}
+	return pyprotocol.LiftAnswer(lifted, func(form any) (any, error) {
+		return g.markers.Render(form, primed)
+	})
 }
 
 func (g *Glue) define(r *pyvalue.Object) (*pyvalue.Object, error) {

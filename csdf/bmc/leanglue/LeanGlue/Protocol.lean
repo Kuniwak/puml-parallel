@@ -36,6 +36,25 @@ def field (r : PyVal) (name : String) : Py PyVal :=
   | some v => pure v
   | none => throw (malformed s!"a request {((r.get? "op").getD .null).repr} carries {strRepr name}")
 
+/-- The top-level conjuncts of a FORM, those of a nested and in their
+place; a FORM that is no and is its one conjunct (pyprotocol.ConjunctsOf). -/
+partial def conjunctsOf (form : PyVal) : Array PyVal :=
+  match form.get? "and" with
+  | some (.list fs) => fs.foldl (fun out f => out ++ conjunctsOf f) #[]
+  | _ => #[form]
+
+/-- The answer to lift of a FORM lifted, null for an atom kept opaque: with
+its conjuncts, each an ATOM as the glue writes it, an inner atom as it is
+and any other by render (pyprotocol.LiftAnswer). -/
+def liftAnswer (lifted : PyVal) (render : PyVal → Py PyVal) : Py PyVal := do
+  if lifted matches .null then return obj [("lifted", .null)]
+  let mut conjuncts := #[]
+  for f in conjunctsOf lifted do
+    match f.get? "atom" with
+    | some atom => conjuncts := conjuncts.push atom
+    | none => conjuncts := conjuncts.push (← render f)
+  return obj [("lifted", lifted), ("conjuncts", .list conjuncts)]
+
 /-- x + y of two values, as far as define adds them. -/
 def add (x y : PyVal) (op : String := "+") : Py PyVal :=
   match x, y with
@@ -142,10 +161,11 @@ def handle (s : Session) (r : PyVal) : IO (Session × Py PyVal) := do
     | .error e => return (s, .ok (obj [("error", .str s!"cannot lift with Lean: {e}")]))
     | .ok scan =>
     return (s, do
-      match Markers.lift scan (← field r "atom") with
+      let atom ← field r "atom"
+      match Markers.lift scan atom with
       | .error (.marker m) => return obj [("error", .str m)]
       | .error e => throw e
-      | .ok v => return obj [("lifted", v)])
+      | .ok v => liftAnswer v (Markers.render · (← field atom "primed")))
   | .str "lint" => return (s, ← lintRequest s r)
   | .str "lint_function" => return (s, ← lintFunctionRequest s r)
   | _ => return (s, .ok (obj [("error", .str s!"this proof glue has no request {op.repr}")]))
