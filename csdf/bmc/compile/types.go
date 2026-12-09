@@ -32,9 +32,9 @@ func typesFiles(modulePath string, lists map[string]checks.TypeList) []genFile {
 
 // typesSource is TypesFile of lists: TypeValues of a type it lists is its
 // tuple, written as the Go calls that build it (value.GoExpr) so that no
-// call decodes it and the package holds no variable, of a type it refuses the error it raises, of any other name the
-// KeyError of checks.NoType; spec is imported only when a type is
-// refused.
+// call decodes it and the package holds no variable, of a type it refuses
+// the error it raises, of any other name the KeyError of checks.NoType;
+// spec is imported only when a type is refused.
 func typesSource(modulePath string, lists map[string]checks.TypeList) []byte {
 	var cases strings.Builder
 	refuses := false

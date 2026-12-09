@@ -1063,9 +1063,9 @@ increments each a failing test first and one commit:
    written refused rather than interpreted; then the transitional
    adapter (`explore.AdaptOpen`, `inprocess.Model`, the embedded
    `diagram.json`) removed. The checks data and the types are written
-   as code (docs/COMPILED_MODEL.md, step 1.4 of #515). The process-wide types
-   (`spec.UseTypes`) are removed (docs/COMPILED_MODEL.md, step 3). The
-   same for csdfglue-python, with its `emit` and its driver.
+   as code (docs/COMPILED_MODEL.md, step 1.4 of #515). The process-wide
+   types (`spec.UseTypes`) are removed (docs/COMPILED_MODEL.md, step 3).
+   The same for csdfglue-python, with its `emit` and its driver.
 7. The Go driver extended option by option: `--env`, then `--por`
    (the cone of influence being the pass `csdfircone`), then `--symmetry` and `--stats`, each against the conformance
    suite. `--env` comes first: until then the driver refuses `--env` as an
