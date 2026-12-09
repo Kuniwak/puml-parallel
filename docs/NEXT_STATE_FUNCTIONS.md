@@ -590,6 +590,11 @@ tools handle:
   the glue's `at`, as now.
 - **Observation.** A global guard reads what the tracker holds, the
   observation obs(s, v), computed by the tools from the local state.
+- **Internal events (open).** A local `tau` edge receives no ID, so no
+  term says which entry its next-state function writes; csdfpromote
+  refuses it in next-state-func mode, naming the edge, and promotes it in
+  predicate mode. How a hidden or internal event keeps the instance it
+  came from is being designed apart from S2.
 - **Sync.** Each local next-state function is called on its own instance; their
   results are joined on the fields they share, as in parallel composition.
 - **Controller.** A hand-written global edge's next-state function returns
