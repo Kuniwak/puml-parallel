@@ -3,11 +3,13 @@
 package csdfgluegocmd
 
 import (
+	"context"
 	"flag"
 	"fmt"
 	"path/filepath"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/compile"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/goglue"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/gluelaunch"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
@@ -101,12 +103,13 @@ func NewMainFunc() cli.MainFunc[*Options] {
 		if err != nil {
 			return &tools.ExitStatusError{Status: 2, Message: err.Error()}
 		}
-		b, err := goglue.NewBuilder(opts.DEFS, goCmd, filepath.Join(root, Name), inout.Environ())
+		ctx := context.Background()
+		b, err := goglue.NewBuilder(ctx, opts.DEFS, goCmd, filepath.Join(root, Name), inout.Environ())
 		if err != nil {
 			return &tools.ExitStatusError{Status: 2, Message: err.Error()}
 		}
 		b.Glue = Name + " " + version.Version
-		if err := goglue.NewEmitting(opts.DEFS, goglue.Process(b, inout.Stderr), b.Emit).Serve(inout.Stdin, inout.Stdout); err != nil {
+		if err := goglue.NewEmitting(opts.DEFS, goglue.Process(ctx, b, inout.Stderr), func(in compile.EmitInputs) (map[string][]byte, error) { return b.Emit(ctx, in) }).Serve(inout.Stdin, inout.Stdout); err != nil {
 			return &tools.ExitStatusError{Status: 2, Message: err.Error()}
 		}
 		return nil

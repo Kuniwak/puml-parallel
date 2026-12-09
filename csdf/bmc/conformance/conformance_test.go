@@ -119,7 +119,7 @@ func nativeBuilt(t *testing.T, goCmd string, c testCase, diagram []byte, file st
 	t.Helper()
 	b := compile.Builder{Go: goCmd, Cache: t.TempDir(), Sources: pumlparallel.CheckerSources, ModulePath: pumlparallel.ModulePath,
 		Environ: os.Environ(), Target: compile.Native}
-	exe, err := b.Build(compile.Inputs{Diagram: diagram, File: file, Defs: filepath.Join(c.dir, "go"), Module: filepath.Join(c.dir, "checks.json")})
+	exe, err := b.Build(t.Context(), compile.Inputs{Diagram: diagram, File: file, Defs: filepath.Join(c.dir, "go"), Module: filepath.Join(c.dir, "checks.json")})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -269,7 +269,7 @@ func TestTheModelsCsdfglueGoEmitsReportWhatIsExpected(t *testing.T) {
 				Files map[string]string `json:"files"`
 				Error string            `json:"error"`
 			}
-			if err := json.Unmarshal(goglue.NewEmitting(defs, nil, b.Emit).Answer(request), &answer); err != nil || answer.Error != "" {
+			if err := json.Unmarshal(goglue.NewEmitting(defs, nil, func(in compile.EmitInputs) (map[string][]byte, error) { return b.Emit(t.Context(), in) }).Answer(request), &answer); err != nil || answer.Error != "" {
 				t.Fatalf("emit: %v %s", err, answer.Error)
 			}
 			files := map[string][]byte{}
@@ -277,7 +277,7 @@ func TestTheModelsCsdfglueGoEmitsReportWhatIsExpected(t *testing.T) {
 				files[p] = []byte(text)
 			}
 			dir := t.TempDir()
-			exe, err := b.BuildEmitted(dir, files)
+			exe, err := b.BuildEmitted(t.Context(), dir, files)
 			if err != nil {
 				t.Fatal(err)
 			}

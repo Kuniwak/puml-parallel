@@ -1,6 +1,7 @@
 package compile
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"maps"
@@ -150,7 +151,7 @@ func typesDump() Target { return Target{File: "csdf-types"} }
 // dumpedTypes are the types of the checks module written in Go of the
 // files module, over the definitions defs: the compiler cannot read them
 // of the source, so it builds and runs a program that writes them.
-func (b Builder) dumpedTypes(defs, module []sourceFile) (map[string]checks.TypeList, error) {
+func (b Builder) dumpedTypes(ctx context.Context, defs, module []sourceFile) (map[string]checks.TypeList, error) {
 	d := b
 	d.Target = typesDump()
 	files := slices.Concat(generatedFrom(defs), generatedFrom(module), []genFile{
@@ -158,11 +159,11 @@ func (b Builder) dumpedTypes(defs, module []sourceFile) (map[string]checks.TypeL
 		{TypeValuesFile, []byte(fmt.Sprintf(typeValuesSource, b.ModulePath))},
 		{"main.go", []byte(fmt.Sprintf(typesDumpMain, b.ModulePath))},
 	})
-	exe, err := d.built(files)
+	exe, err := d.built(ctx, files)
 	if err != nil {
 		return nil, err
 	}
-	out, err := exec.Command(exe).Output()
+	out, err := exec.CommandContext(ctx, exe).Output()
 	if err != nil {
 		var exit *exec.ExitError
 		if errors.As(err, &exit) {

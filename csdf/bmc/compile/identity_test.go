@@ -21,7 +21,7 @@ func TestEmitNamesTheModelByTheIdentityOfWhatItIsMadeOf(t *testing.T) {
 	in := EmitInputs{Diagram: inputs(t, exampleDiagram, "").Diagram, Defs: []string{defs}, Checks: NoChecks}
 	identity := func(b Builder) string {
 		t.Helper()
-		files, err := b.Emit(in)
+		files, err := b.Emit(t.Context(), in)
 		if err != nil {
 			t.Fatal(err)
 		}

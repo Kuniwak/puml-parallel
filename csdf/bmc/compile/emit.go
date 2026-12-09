@@ -1,6 +1,7 @@
 package compile
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"os/exec"
@@ -37,15 +38,15 @@ const EmittedDiagram = "diagram.json"
 // Nothing is built; the go command is asked only its version, which the
 // go.mod files name. The main program is Emitted's whatever b's Target,
 // so that one Builder both builds an evaluator and emits.
-func (b Builder) Emit(in EmitInputs) (map[string][]byte, error) {
-	files, err := b.emittedFiles(in)
+func (b Builder) Emit(ctx context.Context, in EmitInputs) (map[string][]byte, error) {
+	files, err := b.emittedFiles(ctx, in)
 	if err != nil {
 		return nil, fmt.Errorf("compile.Emit: %w", err)
 	}
 	return files, nil
 }
 
-func (b Builder) emittedFiles(in EmitInputs) (map[string][]byte, error) {
+func (b Builder) emittedFiles(ctx context.Context, in EmitInputs) (map[string][]byte, error) {
 	defs, module, err := b.defsAndModule(in.Defs, in.Checks)
 	if err != nil {
 		return nil, err
@@ -62,7 +63,7 @@ func (b Builder) emittedFiles(in EmitInputs) (map[string][]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	v, err := b.goEnv()
+	v, err := b.goEnv(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -96,13 +97,13 @@ const EmittedExecutable = "check"
 // builds them, in the build environment (BuildEnv) with Emitted's
 // variables whatever b's Target: with no module proxy, so the module
 // needs nothing it does not carry.
-func (b Builder) BuildEmitted(dir string, files map[string][]byte) (string, error) {
+func (b Builder) BuildEmitted(ctx context.Context, dir string, files map[string][]byte) (string, error) {
 	if err := outdir.WriteFiles(dir, files); err != nil {
 		return "", fmt.Errorf("compile.BuildEmitted: %w", err)
 	}
 	emitted := b
 	emitted.Target = Emitted
-	cmd := exec.Command(b.Go, "build", "-o", EmittedExecutable, ".")
+	cmd := exec.CommandContext(ctx, b.Go, "build", "-o", EmittedExecutable, ".")
 	cmd.Dir = dir
 	cmd.Env = emitted.environ()
 	if out, err := cmd.CombinedOutput(); err != nil {

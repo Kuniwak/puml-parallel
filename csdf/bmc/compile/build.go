@@ -2,6 +2,7 @@ package compile
 
 import (
 	"bytes"
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -104,21 +105,21 @@ type genFile struct {
 // Build is the path of the executable of in: the one in the cache under
 // the key of in, or one built there. A build goes in a temporary
 // directory beside it, renamed into place once built.
-func (b Builder) Build(in Inputs) (string, error) {
+func (b Builder) Build(ctx context.Context, in Inputs) (string, error) {
 	if b.Target.File == "" {
 		return "", errors.New("compile.Build: no target; give Native or WebAssembly")
 	}
-	files, err := b.generated(in)
+	files, err := b.generated(ctx, in)
 	if err != nil {
 		return "", fmt.Errorf("compile.Build: %w", err)
 	}
-	return b.built(files)
+	return b.built(ctx, files)
 }
 
 // built is the path of the executable of the generated files: the one in
 // the cache under their key, or one built there.
-func (b Builder) built(files []genFile) (string, error) {
-	version, err := b.goEnv()
+func (b Builder) built(ctx context.Context, files []genFile) (string, error) {
+	version, err := b.goEnv(ctx)
 	if err != nil {
 		return "", fmt.Errorf("compile.Build: %w", err)
 	}
@@ -142,7 +143,7 @@ func (b Builder) built(files []genFile) (string, error) {
 	if err := b.write(tmp, sources, version, files); err != nil {
 		return "", fmt.Errorf("compile.Build: %w", err)
 	}
-	cmd := exec.Command(b.Go, "build", "-trimpath", "-o", filepath.Join("..", b.Target.File), ".")
+	cmd := exec.CommandContext(ctx, b.Go, "build", "-trimpath", "-o", filepath.Join("..", b.Target.File), ".")
 	cmd.Dir = filepath.Join(tmp, "gen")
 	cmd.Env = b.environ()
 	var out bytes.Buffer
@@ -180,8 +181,8 @@ func (b Builder) environ() []string {
 // names many builds of, the SHA-256 of its compiler and linker.
 type goVersion struct{ version, goos, goarch, root, tools string }
 
-func (b Builder) goEnv() (goVersion, error) {
-	cmd := exec.Command(b.Go, "env", "-json", "GOVERSION", "GOOS", "GOARCH", "GOROOT", "GOTOOLDIR")
+func (b Builder) goEnv(ctx context.Context) (goVersion, error) {
+	cmd := exec.CommandContext(ctx, b.Go, "env", "-json", "GOVERSION", "GOOS", "GOARCH", "GOROOT", "GOTOOLDIR")
 	cmd.Env = b.environ()
 	out, err := cmd.Output()
 	if err != nil {
@@ -209,8 +210,8 @@ func (b Builder) goEnv() (goVersion, error) {
 // WasmExec is the wasm_exec.js of b's go command, which runs what it
 // builds for WebAssembly: lib/wasm/wasm_exec.js of its GOROOT, where Go
 // keeps it since 1.24, older than the Go go.mod requires.
-func (b Builder) WasmExec() ([]byte, error) {
-	v, err := b.goEnv()
+func (b Builder) WasmExec(ctx context.Context) ([]byte, error) {
+	v, err := b.goEnv(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("compile.WasmExec: %w", err)
 	}
@@ -239,7 +240,7 @@ func (b Builder) sources() ([]genFile, error) {
 // checks module, each from the line of its own file, or the checks module
 // written of the checks data (checksDataModule), the atoms but those its
 // environment declares (EnvironmentOf), and main.go.
-func (b Builder) generated(in Inputs) ([]genFile, error) {
+func (b Builder) generated(ctx context.Context, in Inputs) ([]genFile, error) {
 	file, err := filepath.Abs(in.File)
 	if err != nil {
 		return nil, err
@@ -248,7 +249,7 @@ func (b Builder) generated(in Inputs) ([]genFile, error) {
 	if err != nil {
 		return nil, err
 	}
-	module, err := b.moduleOf(in.Module, defs)
+	module, err := b.moduleOf(ctx, in.Module, defs)
 	if err != nil {
 		return nil, err
 	}
@@ -292,7 +293,7 @@ type checksModule struct {
 
 // moduleOf is the checks module at at: the package module of a directory,
 // or the one written of the checks data of a file.
-func (b Builder) moduleOf(at string, defs []sourceFile) (checksModule, error) {
+func (b Builder) moduleOf(ctx context.Context, at string, defs []sourceFile) (checksModule, error) {
 	info, err := os.Stat(at)
 	if err != nil {
 		return checksModule{}, err
@@ -316,7 +317,7 @@ func (b Builder) moduleOf(at string, defs []sourceFile) (checksModule, error) {
 	if err != nil {
 		return checksModule{}, err
 	}
-	types, err := b.dumpedTypes(defs, files)
+	types, err := b.dumpedTypes(ctx, defs, files)
 	if err != nil {
 		return checksModule{}, err
 	}

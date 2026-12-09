@@ -21,11 +21,11 @@ func TestEmitWritesAModuleThatBuildsOutsideTheCheckerAndReportsAsCsdfirbmcGo(t *
 	dir := t.TempDir()
 
 	// Execute
-	files, err := b.Emit(EmitInputs{Diagram: in.Diagram, Defs: []string{filepath.Join(example, "defs", "defs.go")}, Checks: checks})
+	files, err := b.Emit(t.Context(), EmitInputs{Diagram: in.Diagram, Defs: []string{filepath.Join(example, "defs", "defs.go")}, Checks: checks})
 	if err != nil {
 		t.Fatal(err)
 	}
-	exe, err := b.BuildEmitted(dir, files)
+	exe, err := b.BuildEmitted(t.Context(), dir, files)
 	if err != nil {
 		t.Fatal(err)
 	}

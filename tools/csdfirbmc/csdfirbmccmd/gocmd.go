@@ -1,6 +1,7 @@
 package csdfirbmccmd
 
 import (
+	"context"
 	"flag"
 	"fmt"
 	"io"
@@ -100,7 +101,7 @@ func runGo(args []string, inout *cli.ProcInout) error {
 		return &tools.ExitStatusError{Status: 2, Message: err.Error()}
 	}
 	b := compile.Builder{Go: goCmd, Cache: o.cache, Sources: pumlparallel.CheckerSources, ModulePath: pumlparallel.ModulePath, Environ: inout.Environ(), Target: compile.Native}
-	exe, err := b.Build(compile.Inputs{Diagram: data, File: o.source, Defs: o.defs, Module: o.module})
+	exe, err := b.Build(context.Background(), compile.Inputs{Diagram: data, File: o.source, Defs: o.defs, Module: o.module})
 	if err != nil {
 		return &tools.ExitStatusError{Status: 2, Message: err.Error()}
 	}

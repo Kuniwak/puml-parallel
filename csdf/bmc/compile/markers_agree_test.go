@@ -33,7 +33,7 @@ func withMarkers(t *testing.T) map[string]string {
 // module built of the diagram at path.
 func executableOf(t *testing.T, path string) string {
 	t.Helper()
-	exe, err := builder(t, filepath.Join(cacheRoot, "shared")).Build(inputs(t, path, ""))
+	exe, err := builder(t, filepath.Join(cacheRoot, "shared")).Build(t.Context(), inputs(t, path, ""))
 	if err != nil {
 		t.Fatal(err)
 	}

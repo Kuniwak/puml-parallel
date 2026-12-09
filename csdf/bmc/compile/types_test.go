@@ -11,7 +11,7 @@ func TestEmitWritesThePackageOfTypesAndTypeValuesInTheScopeOfTheDefinitions(t *t
 	checks := []byte(`{"csdf-checks": 1, "types": {"Prio": {"sample": {"values": [0, 1], "beyond": {"values": [2]}}}, "Job": {"on_demand_record": [{"name": "n", "domain": {"type": "Prio"}}]}}}`)
 
 	// Execute
-	files, err := b.Emit(EmitInputs{Diagram: inputs(t, exampleDiagram, "").Diagram, Checks: checks})
+	files, err := b.Emit(t.Context(), EmitInputs{Diagram: inputs(t, exampleDiagram, "").Diagram, Checks: checks})
 
 	// Verify
 	if err != nil {
