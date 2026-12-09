@@ -249,6 +249,13 @@ type Edge struct {
 	Ghosts        []string
 }
 
+// FieldIndex is the place of the field named name among e's fields, and
+// whether e has one; -1 and false when it has not.
+func (e Edge) FieldIndex(name string) (int, bool) {
+	i := slices.IndexFunc(e.Fields, func(f Field) bool { return f.Name == name })
+	return i, i >= 0
+}
+
 // Field is a field of the event of an edge: its name, and whether the
 // process sends it rather than receives it.
 type Field struct {

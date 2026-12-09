@@ -32,3 +32,27 @@ func TestFollowIsTheStateATransitionLeadsToNoneAfterTick(t *testing.T) {
 		})
 	}
 }
+
+func TestFieldIndexIsThePlaceOfAFieldOfTheEvent(t *testing.T) {
+	e := Edge{Channel: "c", Fields: []Field{{Name: "a"}, {Name: "b", Send: true}}}
+	tests := map[string]struct {
+		name   string
+		want   int
+		wantOK bool
+	}{
+		"the first": {name: "a", want: 0, wantOK: true},
+		"a sent":    {name: "b", want: 1, wantOK: true},
+		"none":      {name: "z", want: -1},
+	}
+	for name, tc := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			got, ok := e.FieldIndex(tc.name)
+
+			// Verify
+			if got != tc.want || ok != tc.wantOK {
+				t.Errorf("FieldIndex(%q) = %d, %t; want %d, %t", tc.name, got, ok, tc.want, tc.wantOK)
+			}
+		})
+	}
+}
