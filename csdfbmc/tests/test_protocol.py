@@ -10,7 +10,7 @@ import sys
 import unittest
 import warnings
 
-from csdfbmc.protocol import (NO_BOUNDARIES, NO_CLOSE, NO_INPUTS, NO_LINT, NO_LINT_FUNCTION, NO_RENDERING, NO_SYMMETRIC, Client, EvaluatorError, Rendering, answer_from_wire, atom_handler, checked, from_wire,
+from csdfbmc.protocol import (NO_BOUNDARIES, NO_CLOSE, NO_INPUTS, NO_LINT, NO_LINT_FUNCTION, NO_RENDERING, NO_SYMMETRIC, Client, EvaluatorError, Rendering, answer_from_wire, atom_handler, conjuncts_of, checked, from_wire,
                               kill_commands, leaves, request_to_wire, serve, start_command, start_module, to_wire)
 from csdfbmc.python_glue import evaluator
 from csdfbmc.values import FrozenMap, Instance, at, same_value
@@ -352,6 +352,23 @@ class LeavesTest(unittest.TestCase):
                 self.assertTrue(all(f is w for f, w in zip(found, want, strict=True)))
 
 
+class ConjunctsOfTest(unittest.TestCase):
+    def test_the_conjuncts_of_a_form_are_its_top_level_conjuncts_nested_and_flattened(self):
+        a, b, c = {"empty": [{"arg": 0}]}, {"atom": GREATER}, {"eq": [{"arg": 0}, {"arg": 1}]}
+        tests = {
+            "a form that is no and": (a, [a]),
+            "an and": ({"and": [a, b]}, [a, b]),
+            "a nested and": ({"and": [a, {"and": [b, c]}]}, [a, b, c]),
+        }
+        for name, (form, want) in tests.items():
+            with self.subTest(name):
+                # Execute
+                got = conjuncts_of(form)
+
+                # Assert
+                self.assertEqual(want, got)
+
+
 class RenderingHandlerTest(unittest.TestCase):
     """A glue given a rendering provides the service rendering: it answers
     render and lift (docs/NO_BUILTIN_SYNTAX.md, Requests)."""
@@ -359,7 +376,7 @@ class RenderingHandlerTest(unittest.TestCase):
     def test_it_answers_render_and_lift(self):
         tests = {
             "render": ({"op": "render", "form": LIFTED, "role": "post", "primed": [True, False]}, {"atom": MARKER}),
-            "lift": ({"op": "lift", "atom": MARKER, "role": "post"}, {"lifted": LIFTED}),
+            "lift": ({"op": "lift", "atom": MARKER, "role": "post"}, {"lifted": LIFTED, "conjuncts": [MARKER]}),
             "lift of an atom holding no marker": ({"op": "lift", "atom": GREATER, "role": "guard"}, {"lifted": None}),
         }
         for name, (request, want) in tests.items():

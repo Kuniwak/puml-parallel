@@ -455,7 +455,7 @@ class RenderingTest(unittest.TestCase):
                 answer = self.handle({"op": "lift", "atom": spelled(text, primed), "role": "guard"})
 
                 # Assert
-                self.assertEqual({"lifted": form}, answer)
+                self.assertEqual(form, answer["lifted"])
 
     def test_a_construct_renders_as_its_marker(self):
         for name, (text, primed, form) in MARKERS.items():
@@ -482,8 +482,17 @@ class RenderingTest(unittest.TestCase):
         answer = self.handle({"op": "lift", "atom": spelled("$0 > 0 and ($0 < 3 or $0 == 9)", [False]), "role": "guard"})
 
         # Assert
-        self.assertEqual({"lifted": {"and": [{"atom": spelled("$0 > 0", [False])},
-                                             {"atom": spelled("($0 < 3 or $0 == 9)", [False])}]}}, answer)
+        self.assertEqual({"and": [{"atom": spelled("$0 > 0", [False])},
+                              {"atom": spelled("($0 < 3 or $0 == 9)", [False])}]}, answer["lifted"])
+
+    def test_a_lift_answers_the_top_level_conjuncts_of_its_form_each_as_the_glue_writes_it(self):
+        # Execute
+        answer = self.handle({"op": "lift", "atom": spelled("csdfbuiltin.empty($0) and ($0 < 3 or $0 == 9)", [False]),
+                              "role": "guard"})
+
+        # Assert
+        self.assertEqual([spelled("csdfbuiltin.empty($0)", [False]), spelled("($0 < 3 or $0 == 9)", [False])],
+                         answer["conjuncts"])
 
     def test_an_atom_that_is_no_marker_is_not_lifted(self):
         tests = {
