@@ -12,11 +12,13 @@ import (
 )
 
 // Options are how Explore walks: adding at most MaxStates states, the
-// pairs of Jobs states asked at once, following the transitions Reduce
+// pairs of Jobs states asked at once, telling states by Key (bfs.AsItIs,
+// each by itself, for no reduction), following the transitions Reduce
 // chooses (bfs.Every, every one, for no reduction).
 type Options struct {
 	MaxStates int
 	Jobs      int
+	Key       bfs.Key
 	Reduce    bfs.Reduce[model.Labelled]
 }
 
@@ -30,7 +32,7 @@ func Explore(ctx context.Context, m model.Model, o Options) (*report.Result, err
 		return nil, err
 	}
 	f := &folder{}
-	r, err := bfs.Traverse(initial, o.MaxStates, o.Jobs, func(s model.State) ([]model.Labelled, error) { return m.LabelledTransitions(ctx, s, model.Own(m)) }, model.Labelled.Follow, o.Reduce, visitor{ctx, m}.visit, f.fold)
+	r, err := bfs.Traverse(initial, o.MaxStates, o.Jobs, o.Key, func(s model.State) ([]model.Labelled, error) { return m.LabelledTransitions(ctx, s, model.Own(m)) }, model.Labelled.Follow, o.Reduce, visitor{ctx, m}.visit, f.fold)
 	if err != nil {
 		return nil, err
 	}

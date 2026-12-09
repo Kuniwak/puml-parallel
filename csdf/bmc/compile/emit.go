@@ -103,7 +103,7 @@ func (b Builder) BuildEmitted(ctx context.Context, dir string, files map[string]
 	}
 	emitted := b
 	emitted.Target = Emitted
-	cmd := exec.CommandContext(ctx, b.Go, "build", "-o", EmittedExecutable, ".")
+	cmd := exec.CommandContext(ctx, b.Go, "build", "-trimpath", "-o", EmittedExecutable, ".")
 	cmd.Dir = dir
 	cmd.Env = emitted.environ()
 	if out, err := cmd.CombinedOutput(); err != nil {
@@ -142,7 +142,7 @@ import (
 var diagram []byte
 
 func main() {
-	m, err := inprocess.Model(diagram, defs.CsdfAtoms(), module.Module(), identity)
+	m, err := inprocess.Model(diagram, defs.CsdfAtoms(), inprocess.Module{Checks: module.Module(), Sources: module.CsdfSources(), Defs: module.CsdfDefsSources()}, identity)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(2)

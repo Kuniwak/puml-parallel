@@ -8,6 +8,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 
 	pumlparallel "github.com/Kuniwak/puml-parallel/v14"
@@ -64,7 +65,7 @@ func modelOfConstructs(t *testing.T, c testCase) model.Model {
 	if err != nil {
 		t.Fatal(err)
 	}
-	m, err := inprocess.Model(c.diagram, inprocess.Atoms{}, module, "")
+	m, err := inprocess.Model(c.diagram, inprocess.Atoms{}, inprocess.Module{Checks: module}, "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -149,12 +150,12 @@ func TestTheReportsExpectedAreCsdfirbmcGos(t *testing.T) {
 // their DEFS by the emitted model's test.
 func ofConstructs(t *testing.T) map[string]struct {
 	testCase
-	module checks.Module
+	module inprocess.Module
 } {
 	t.Helper()
 	out := map[string]struct {
 		testCase
-		module checks.Module
+		module inprocess.Module
 	}{}
 	for _, c := range cases(t) {
 		d, err := checks.ReadData(bytes.NewReader(c.checks))
@@ -168,22 +169,36 @@ func ofConstructs(t *testing.T) map[string]struct {
 		if slices.ContainsFunc(atoms, func(a compile.Atom) bool { _, ok := d.Environment[a.Function]; return !ok }) {
 			continue
 		}
-		module, err := d.Module(checks.Functions{})
-		if err != nil {
-			t.Fatal(err)
-		}
 		out[c.name] = struct {
 			testCase
-			module checks.Module
-		}{c, module}
+			module inprocess.Module
+		}{c, inProcess(t, d)}
 	}
 	return out
+}
+
+// inProcess is the checks module of d, naming no function, in this
+// process: its tables, and its file as the compiler writes it, which
+// symmetry reduction reads (inprocess.Module).
+func inProcess(t *testing.T, d *checks.Data) inprocess.Module {
+	t.Helper()
+	module, err := d.Module(checks.Functions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	written, err := d.WriteModule(checks.Functions{}, func(name string, args []string) string {
+		return "defs." + name + "(" + strings.Join(args, ", ") + ")"
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return inprocess.Module{Checks: module, Sources: []inprocess.Source{{Path: "module/checks_data.go", Text: "package module\n\n" + written.Source}}}
 }
 
 // driven is the Go driver's exit status, report and error over the model
 // of c's diagram with module, in this process, given c's arguments after
 // extra.
-func driven(t *testing.T, c testCase, module checks.Module, extra ...string) (int, string, string) {
+func driven(t *testing.T, c testCase, module inprocess.Module, extra ...string) (int, string, string) {
 	t.Helper()
 	m, err := inprocess.Model(c.diagram, inprocess.Atoms{}, module, "")
 	if err != nil {
@@ -232,7 +247,7 @@ func TestTheGoDriverReportsAsTheWalkOfCsdfirbmcGoDoes(t *testing.T) {
 			// Setup: csdfirbmc go's walk, explore.Run, in this process.
 			var walked, stderr bytes.Buffer
 			args := append([]string{filepath.Join(c.dir, "diagram.json"), "--json"}, c.args...)
-			if status := gocheck.Main(args, &walked, &stderr, inprocess.Atoms{}, inprocess.Module{Checks: c.module}); status == 2 {
+			if status := gocheck.Main(args, &walked, &stderr, inprocess.Atoms{}, c.module); status == 2 {
 				t.Fatalf("csdfirbmc go: status 2: %s", stderr.String())
 			}
 
@@ -254,6 +269,7 @@ func TestTheModelsCsdfglueGoEmitsReportWhatIsExpected(t *testing.T) {
 	goCmd := goCommand(t)
 	for _, c := range cases(t) {
 		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
 			// Setup
 			b := compile.Builder{Go: goCmd, Sources: pumlparallel.CheckerSources, ModulePath: pumlparallel.ModulePath, Environ: os.Environ()}
 			defs, err := filepath.Glob(filepath.Join(c.dir, "go", "*.go"))
