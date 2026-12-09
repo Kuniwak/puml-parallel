@@ -102,3 +102,25 @@ func TestToWireEncodesATupleAndAMapAsTaggedObjects(t *testing.T) {
 		})
 	}
 }
+
+func TestMustLoadsIsTheValueLoadsReads(t *testing.T) {
+	// Execute
+	got := pyvalue.MustLoads(`{"a": [1]}`)
+
+	// Assert
+	if g := pyvalue.Dumps(got); g != `{"a": [1]}` {
+		t.Errorf("got %s", g)
+	}
+}
+
+func TestMustLoadsPanicsOnTextLoadsRefuses(t *testing.T) {
+	// Assert
+	defer func() {
+		if recover() == nil {
+			t.Error("MustLoads of text that is no JSON did not panic")
+		}
+	}()
+
+	// Execute
+	pyvalue.MustLoads(`{`)
+}
