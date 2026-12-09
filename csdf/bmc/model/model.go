@@ -252,7 +252,7 @@ type Schema struct {
 	Chosen   [][]Typed
 }
 
-// Typed is a name and the name of its type in TYPES, "" when it has none.
+// Typed is a name and the name of its type in TYPES.
 type Typed struct {
 	Name string
 	Type string

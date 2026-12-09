@@ -146,9 +146,13 @@ func writeTransitions(d *core.Diagram, checks glue.Checks, atoms GeneratedAtoms,
 	for _, e := range d.Ends {
 		ends = append(ends, e.Src)
 	}
+	vars, err := w.goVars()
+	if err != nil {
+		return transitionsCode{}, err
+	}
 	w.b.WriteString("func diagram() emitted.Diagram {\n\treturn emitted.Diagram{\n")
 	fmt.Fprintf(&w.b, "\t\tStates: %s,\n\t\tVars: %s,\n\t\tChannels: %s,\n\t\tInit: %q,\n\t\tInitChosen: %s,\n\t\tInitial: initial,\n",
-		goStrings(d.States), w.goVars(), w.goChannels(), d.Init, goTyped(initChosen))
+		goStrings(d.States), vars, w.goChannels(), d.Init, goTyped(initChosen))
 	fmt.Fprintf(&w.b, "\t\tEdges: []emitted.Edge{\n%s\t\t},\n\t\tEnds: %s,\n\t\tRemoved: %s,\n\t}\n}\n", literals.String(), goStrings(ends), goRemoved(removed))
 	w.b.WriteString(steps.String())
 	return transitionsCode{source: []byte(w.b.String()), usesDefs: w.usesDefs}, nil
@@ -182,26 +186,25 @@ func (w *transitionsWriter) fields(at place, e core.Edge) ([]model.Field, []mode
 			}
 			continue
 		}
-		typ := ""
-		if i < len(types) {
-			typ = types[i].String()
+		if i >= len(types) {
+			return nil, nil, at.errorf("it receives %s, of no type of the channel %s", f.Name, e.Event.Channel)
 		}
-		received = append(received, model.Typed{Name: f.Name, Type: typ})
+		received = append(received, model.Typed{Name: f.Name, Type: types[i].String()})
 	}
 	return fields, received, nil
 }
 
 // typed are the variables names with their types.
-func (w *transitionsWriter) typed(names []string) []model.Typed {
+func (w *transitionsWriter) typed(names []string) ([]model.Typed, error) {
 	var out []model.Typed
 	for _, n := range names {
-		typ := ""
-		if t, ok := w.d.Types[n]; ok {
-			typ = t.String()
+		t, ok := w.d.Types[n]
+		if !ok {
+			return nil, fmt.Errorf("the variable %s has no type", n)
 		}
-		out = append(out, model.Typed{Name: n, Type: typ})
+		out = append(out, model.Typed{Name: n, Type: t.String()})
 	}
-	return out
+	return out, nil
 }
 
 // assignment is what a conjunct of a post gives the variables after the
@@ -314,7 +317,11 @@ func (w *transitionsWriter) step(b *strings.Builder, name string, at place, vars
 			continue
 		}
 		after[k] = fmt.Sprintf("choice[%d]", len(chosen))
-		chosen = append(chosen, w.typed([]string{v})...)
+		typed, err := w.typed([]string{v})
+		if err != nil {
+			return nil, err
+		}
+		chosen = append(chosen, typed...)
 	}
 	l := &lines{b: b}
 	b.WriteString("\n")
@@ -423,6 +430,9 @@ func (w *transitionsWriter) condition(c clause.Formula, sc stepScope, post bool,
 	case clause.Builtin:
 		switch c.Op {
 		case clause.OpEq, clause.OpNe:
+			if !post && slices.ContainsFunc(c.Args, readsPrimed) {
+				return condition{}, at.refuse("a guard reading a value after the step", "")
+			}
 			terms, err := w.terms(c.Args, sc, at)
 			if err != nil {
 				return condition{}, err
@@ -651,12 +661,16 @@ func goRemoved(removed map[string][]string) string {
 
 // goVars is the Go literal of the variables of each state with their
 // types.
-func (w *transitionsWriter) goVars() string {
+func (w *transitionsWriter) goVars() (string, error) {
 	var parts []string
 	for _, s := range slices.Sorted(maps.Keys(w.d.Vars)) {
-		parts = append(parts, fmt.Sprintf("%q: %s", s, goTyped(w.typed(w.d.Vars[s]))))
+		typed, err := w.typed(w.d.Vars[s])
+		if err != nil {
+			return "", err
+		}
+		parts = append(parts, fmt.Sprintf("%q: %s", s, goTyped(typed)))
 	}
-	return "map[string][]model.Typed{" + strings.Join(parts, ", ") + "}"
+	return "map[string][]model.Typed{" + strings.Join(parts, ", ") + "}", nil
 }
 
 // goChannels is the Go literal of the type of each field of each channel.

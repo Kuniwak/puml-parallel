@@ -13,6 +13,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/gomarkers"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/types"
 )
 
 // conformanceCase is the directory of the case name of the conformance
@@ -139,9 +140,13 @@ func TestWriteTransitionsRefusesAShapeNotWrittenYet(t *testing.T) {
 			d.Edges[1].Guard = and(clause.Builtin{Op: clause.OpEq, Args: []clause.Term{clause.Index{Map: n, Key: n}, n}})
 		}, ShapeError{Where: "the edge 1", Line: 16, Shape: "the entry of a map, m[k]"}},
 		"edges of one channel out of one state receiving other fields": {func(d *core.Diagram) {
+			d.Channels = map[string][]types.Type{"inc": {d.Types["n"]}}
 			d.Edges[0].Event.Fields = []core.Field{{Name: "x"}}
 			d.Edges[1].Event = core.Event{Channel: "inc"}
 		}, ShapeError{Where: "the edge 1", Line: 16, Shape: "an edge of the channel inc out of counting receiving other fields than another"}},
+		"a guard reading a value after the step": {func(d *core.Diagram) {
+			d.Edges[1].Guard = and(clause.Builtin{Op: clause.OpEq, Args: []clause.Term{clause.Free{Name: "n", Primed: true}, n}})
+		}, ShapeError{Where: "the edge 1", Line: 16, Shape: "a guard reading a value after the step"}},
 		"a sent field of no variable": {func(d *core.Diagram) { d.Edges[1].Event.Fields = []core.Field{{Name: "x", Send: true}} },
 			ShapeError{Where: "the edge 1", Line: 16, Shape: "the sent field x, which names no variable of counting"}},
 	}
@@ -173,6 +178,36 @@ func TestWriteTransitionsRefusesAClauseReadingANameOfNoVariable(t *testing.T) {
 
 	// Verify
 	want := "the edge 1 (line 16): it reads k, which is neither a variable of the source nor a field of the event"
+	if err == nil || err.Error() != want {
+		t.Errorf("writeTransitions error = %v, want %q", err, want)
+	}
+}
+
+func TestWriteTransitionsRefusesAReceivedFieldOfNoType(t *testing.T) {
+	// Setup
+	d, atoms := caseDiagram(t, "ending")
+	d.Edges[0].Event.Fields = []core.Field{{Name: "x"}}
+
+	// Execute
+	_, err := writeTransitions(d, glue.Checks{}, atoms, nil)
+
+	// Verify
+	want := "the edge 0 (line 15): it receives x, of no type of the channel inc"
+	if err == nil || err.Error() != want {
+		t.Errorf("writeTransitions error = %v, want %q", err, want)
+	}
+}
+
+func TestWriteTransitionsRefusesAVariableOfNoType(t *testing.T) {
+	// Setup
+	d, atoms := caseDiagram(t, "ending")
+	delete(d.Types, "n")
+
+	// Execute
+	_, err := writeTransitions(d, glue.Checks{}, atoms, nil)
+
+	// Verify
+	want := "the variable n has no type"
 	if err == nil || err.Error() != want {
 		t.Errorf("writeTransitions error = %v, want %q", err, want)
 	}
