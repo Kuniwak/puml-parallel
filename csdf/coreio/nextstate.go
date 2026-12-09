@@ -128,12 +128,12 @@ func applyOf(post clause.And, out []clause.Output, edge string, start bool) (cla
 	return clause.And{Conjuncts: []clause.Formula{clause.Apply{Post: a, Out: out}}}, nil
 }
 
-// elaborateController turns each post of the controller of p, a promotion
+// ElaborateController turns each post of the controller of p, a promotion
 // in next-state-func mode, into the apply it means, as Elaborate does, each
 // key bound to a variable of the controller's target mode: the maps are
 // not the controller's to write (docs/NEXT_STATE_FUNCTIONS.md, Promotion).
 // initLine is the line of the global start edge.
-func elaborateController(p *core.Promotion, initLine int) error {
+func ElaborateController(p *core.Promotion, initLine int) error {
 	own := func(state string) []string { return p.Vars[state] }
 	return elaboratePosts(p.Init, initLine, &p.InitPost, p.Edges, own, p.Vars, nil)
 }

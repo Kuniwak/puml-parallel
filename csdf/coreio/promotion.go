@@ -72,7 +72,7 @@ func ReadPromotionTree(file string, tree *cst.SyntaxTree, lift Lift, given *core
 	}
 	r.p.PostMode = mode
 	if mode == core.PostModeNextStateFunc {
-		if err := elaborateController(&r.p, csdf.StartLine(tree.Body)); err != nil {
+		if err := ElaborateController(&r.p, csdf.StartLine(tree.Body)); err != nil {
 			return core.Promotion{}, fmt.Errorf("coreio.ReadPromotionTree: %w", err)
 		}
 	}
