@@ -407,30 +407,36 @@ func TestRewriteRefusesARepresentationItCannotRewrite(t *testing.T) {
 }
 
 // -rewrite records the post mode -post-mode gives in a diagram recording
-// none, as it records predicate when the option gives none.
-func TestRewriteRecordsThePostModeTheOptionGives(t *testing.T) {
-	// Execute
-	exit, out, errOut := rewrite(t.Context(), "@startuml\nstate \"A\" as a\n[*] --> a : Start()\n@enduml\n", "-evaluator-go", "-post-mode", "next-state-func")
-
-	// Assert
-	if exit != 0 {
-		t.Fatalf("want 0, got %d: %s", exit, errOut)
-	}
-	want := "@startuml\nstate \"A\" as a\n[*] --> a : Start()\n' CSDF-POST-MODE next-state-func\n@enduml\n"
-	if out != want {
-		t.Errorf("got %q, want %q", out, want)
-	}
-}
-
-// -rewrite refuses with 2 a -post-mode other than the post mode the
+// none, and refuses with 2 a -post-mode other than the post mode the
 // diagram records, naming both (docs/DIRECTIVES.md).
-func TestRewriteRefusesAPostModeOtherThanTheDiagramRecords(t *testing.T) {
-	// Execute
-	exit, _, errOut := rewrite(t.Context(), "@startuml\nstate \"A\" as a\n[*] --> a\n' CSDF-POST-MODE predicate\n@enduml\n", "-evaluator-go", "-post-mode", "next-state-func")
+func TestRewriteRecordsThePostModeTheOptionGives(t *testing.T) {
+	tests := map[string]struct {
+		source   string
+		wantExit int
+		wantOut  string
+		wantErr  string
+	}{
+		"a diagram recording none, given the option's (representative value)": {
+			source:  "@startuml\nstate \"A\" as a\n[*] --> a : Start()\n@enduml\n",
+			wantOut: "@startuml\nstate \"A\" as a\n[*] --> a : Start()\n' CSDF-POST-MODE next-state-func\n@enduml\n",
+		},
+		"a diagram recording another, refused (boundary value)": {
+			source:   "@startuml\nstate \"A\" as a\n[*] --> a\n' CSDF-POST-MODE predicate\n@enduml\n",
+			wantExit: 2,
+			wantErr:  "the diagram gives ' CSDF-POST-MODE predicate, but -post-mode gives next-state-func",
+		},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			exit, out, errOut := rewrite(t.Context(), tt.source, "-evaluator-go", "-post-mode", "next-state-func")
 
-	// Assert
-	want := "the diagram gives ' CSDF-POST-MODE predicate, but -post-mode gives next-state-func"
-	if exit != 2 || !strings.Contains(errOut, want) {
-		t.Errorf("want 2 saying %q, got %d: %s", want, exit, errOut)
+			// Assert
+			if exit != tt.wantExit || out != tt.wantOut || !strings.Contains(errOut, tt.wantErr) {
+				t.Errorf("got %d, %q, %q; want %d, %q, an error saying %q", exit, out, errOut, tt.wantExit, tt.wantOut, tt.wantErr)
+			}
+
+			// Teardown: nothing to undo.
+		})
 	}
 }
