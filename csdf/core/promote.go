@@ -754,8 +754,9 @@ func promoteAlone(p Promotion, m move, mode string, ch channelTypes) (Edge, erro
 	if nextState {
 		if e.Event.Channel == Tau {
 			// A next-state term writes the entry of the received ID; an
-			// internal event receives none (docs/NEXT_STATE_FUNCTIONS.md).
-			return Edge{}, fmt.Errorf("a tau edge from %s: a next-state function of an internal event, whose instance no field names, is not supported yet", e.Src)
+			// internal event receives none (docs/NEXT_STATE_FUNCTIONS.md,
+			// Promotion): how a tau keeps its instance is open.
+			return Edge{}, fmt.Errorf("the tau edge %s --> %s of %s: in next-state-func mode a promoted edge writes the entry of the instance its event's ID field names, and a tau names none; promoting a tau that keeps its instance is open (docs/NEXT_STATE_FUNCTIONS.md, Promotion); a promotion in CSDF-POST-MODE predicate promotes it", e.Src, e.Dst, f.Map)
 		}
 		if post, err = nextStateTerm(p, m); err != nil {
 			return Edge{}, err

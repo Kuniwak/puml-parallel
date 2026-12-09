@@ -158,6 +158,13 @@ func TestNewMainFunc(t *testing.T) {
 			file:       "testdata/NEXT.puml",
 			wantStdout: []string{`running --> running : inc?k ; csdfbuiltin.At(csdfbuiltin.Index($cs, $k), "idle") && csdfbuiltin.Let($n < 3, $n, csdfbuiltin.Field(csdfbuiltin.Index($cs, $k), "n")) ; csdfbuiltin.Promote(Inc($n), $cs, $k, "idle", "idle")`, `running --> running : make?k ; csdfbuiltin.Notin($k, $cs) ; csdfbuiltin.Create(Zero(), $cs, $k, "idle")`, `' CSDF-POST-MODE next-state-func`},
 		},
+		"a local tau edge in next-state-func mode is refused, naming the edge, why, that it is open, and the predicate mode to read it in meanwhile": {
+			args:            []string{"-evaluator-go"},
+			file:            "testdata/NEXT_TAU.puml",
+			wantExit:        1,
+			wantStdoutEmpty: true,
+			wantStderr:      "the tau edge idle --> idle of cs: in next-state-func mode a promoted edge writes the entry of the instance its event's ID field names, and a tau names none; promoting a tau that keeps its instance is open (docs/NEXT_STATE_FUNCTIONS.md, Promotion); a promotion in CSDF-POST-MODE predicate promotes it",
+		},
 		"a promotion of next-state functions prints each term in JSON": {
 			args:       []string{"-format", "json"},
 			file:       "testdata/NEXT.puml",
