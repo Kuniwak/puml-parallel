@@ -475,6 +475,21 @@ terms the atom passes may; a function given otherwise is checked by
 trying it on every value of its arguments' types, as csdfirbmc tries a
 Python function it cannot read.
 
+### Checks data as code
+
+The compiler writes checks data as Go source, not as JSON read at run
+time. The checks module's `Module` returns a `checks.Module` literal,
+written by `checks.Data.WriteModule` of the plan `Data.Module` builds
+of, so the two cannot differ: each domain as the calls of package checks
+that build it (`checks.Domain.GoExpr`), each value, a ghost's initial
+one among them, as the calls of package value (`value.GoExpr`), and each
+FUNCTION the data names as a call of the definitions of that name, its
+arguments the names it reads of the binding (`defs.Added(b["total"],
+b["n"])`) or, in the environment, its arguments in order. The generated
+`TypeValues` returns each type's tuple the same way. Neither decodes the
+data nor holds a variable of its package, so each call builds its values
+afresh and no state is shared between calls or goroutines.
+
 
 Compilation
 -----------

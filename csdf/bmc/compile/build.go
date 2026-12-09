@@ -268,11 +268,7 @@ func (b Builder) assembled(target Target, defs []sourceFile, module checksModule
 	if err != nil {
 		return nil, err
 	}
-	types, err := typesFiles(b.ModulePath, module.types)
-	if err != nil {
-		return nil, err
-	}
-	out := slices.Concat(generatedFrom(defs), []genFile{{path.Join("defs", AtomsFile), atomsSrc}}, types, module.files,
+	out := slices.Concat(generatedFrom(defs), []genFile{{path.Join("defs", AtomsFile), atomsSrc}}, typesFiles(b.ModulePath, module.types), module.files,
 		[]genFile{{path.Join("module", SourcesFile), []byte(sourcesSource(b.ModulePath, module.sources, defs))}})
 	return append(out, genFile{"main.go", []byte(fmt.Sprintf(target.Main, b.ModulePath))}), nil
 }

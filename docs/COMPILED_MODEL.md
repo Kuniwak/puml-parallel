@@ -1056,6 +1056,15 @@ Implementation order
    module of today as written, and the Go checks module is replaced by
    the checks data, whose types are compiled where they are read, so a
    constraint on its layout would be one on a form that goes.
+   Step 1.4 of #515 writes the checks data as code: the checks module's
+   `Module` of the emitted module (and of every build of the compiler)
+   is a `checks.Module` literal of Go calls building its domains and
+   values and calling the definitions directly, and `TypeValues` returns
+   tuples built by Go calls; no JSON of the checks data or of a value is
+   decoded at run time, and neither package holds a variable
+   (docs/GO_GLUE.md, Checks data as code). The checks module stays at
+   `module/` until the layout `csdfmodel/checks` comes with the
+   transitions as code.
 4. The dump in MessagePack, its size and time measured to confirm it, csdf/bmc/dump, the
    folder's `Save` and `Restore`, `Annex`, `--checkpoint`,
    `--checkpoint-every`, `--resume` and the stop on a signal, against the
