@@ -560,11 +560,11 @@ func TestReadRefusesADiagramBreakingARuleOfWellFormed(t *testing.T) {
 		source, want string
 	}{
 		"an edge into a state not declared": {
-			source: "@startuml\nstate \"A\" as A\n[*] --> A\nA --> B : a\n@enduml\n",
+			source: "@startuml\nstate \"A\" as A\n[*] --> A\nA --> B : a\n' CSDF-POST-MODE predicate\n@enduml\n",
 			want:   "no state B, which the edge on a names",
 		},
 		"an end edge from a state not declared": {
-			source: "@startuml\nstate \"A\" as A\n[*] --> A\nB --> [*]\n@enduml\n",
+			source: "@startuml\nstate \"A\" as A\n[*] --> A\nB --> [*]\n' CSDF-POST-MODE predicate\n@enduml\n",
 			want:   "no state B, which an end edge leaves",
 		},
 	}

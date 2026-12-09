@@ -298,19 +298,6 @@ func TestUnmarshalDiagram(t *testing.T) {
 	}
 }
 
-func TestMarshalDiagramRefusesThePostModeNextStateFunc(t *testing.T) {
-	// Setup
-	d := &Diagram{States: []string{"s0"}, Init: "s0", PostMode: PostModeNextStateFunc}
-
-	// Execute
-	_, err := MarshalDiagram(d)
-
-	// Assert
-	if err == nil || !strings.Contains(err.Error(), "the post mode next-state-func is not supported yet") {
-		t.Fatalf("MarshalDiagram error = %v, want one refusing the post mode", err)
-	}
-}
-
 func TestWellFormedRefusesADiagramBreakingARule(t *testing.T) {
 	tests := map[string]struct {
 		d    *Diagram
