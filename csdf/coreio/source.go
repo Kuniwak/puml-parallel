@@ -10,16 +10,17 @@ import (
 // lift: a plain diagram lowered for a reader accepting the post modes
 // accept (LowerAccepting), a global one (docs/PROMOTION.md) with each
 // !include read by include, as the edges it writes itself, its start
-// edge's line among them (ReadPromotionTree).
-func ReadTreeDiagram(tree *cst.SyntaxTree, include Include, lift Lift, accept core.PostModes) (*core.Diagram, error) {
+// edge's line among them (ReadPromotionTree). file is the file tree was
+// read from, as given, "-" for standard input.
+func ReadTreeDiagram(file string, tree *cst.SyntaxTree, include Include, lift Lift, accept core.PostModes) (*core.Diagram, error) {
 	if !csdf.HoldsDirectives(tree.Body) {
-		return LowerAccepting(tree, lift, accept)
+		return LowerAccepting(file, tree, lift, accept)
 	}
 	resolved, err := ResolveIncludes(tree, include)
 	if err != nil {
 		return nil, err
 	}
-	p, err := ReadPromotionTree(resolved, lift)
+	p, err := ReadPromotionTree(file, resolved, lift)
 	if err != nil {
 		return nil, err
 	}

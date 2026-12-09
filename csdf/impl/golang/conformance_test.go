@@ -222,7 +222,7 @@ func TestTheTracesOfTheProgramOfAPromotedDiagramAreTracesOfItsExpansion(t *testi
 	if err != nil {
 		t.Fatal(err)
 	}
-	prom, err := coreio.ReadPromotionTree(tree, goLift)
+	prom, err := coreio.ReadPromotionTree("test.puml", tree, goLift)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -276,7 +276,7 @@ end note
 
 func TestTheTracesOfTheProgramOfADiagramThatTerminatesAreTracesOfIt(t *testing.T) {
 	// Setup: the specification, as csdf/core means the diagram.
-	d, err := step2test.Read(job)
+	d, err := step2test.Read("test.puml", job)
 	if err != nil {
 		t.Fatal(err)
 	}

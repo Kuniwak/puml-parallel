@@ -20,7 +20,7 @@ func TestMapSVGTellsParallelLocalEdgesApartAsPlantUMLDrawsThem(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	d, _, err := animation.ReadDiagram(source, coreio.FileIncluder("../../../examples/csdfpromote"), coreio.NoLift)
+	d, _, err := animation.ReadDiagram("test.puml", source, coreio.FileIncluder("../../../examples/csdfpromote"), coreio.NoLift)
 	if err != nil {
 		t.Fatal(err)
 	}

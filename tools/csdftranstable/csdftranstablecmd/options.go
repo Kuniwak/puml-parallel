@@ -22,7 +22,7 @@ type Options struct {
 	Notation   logic.Notation
 	Conditions transtable.Conditions
 	Output     transtable.Output
-	Bytes      []byte
+	Input      toolinput.FileInput
 }
 
 // CommonOptions returns the parsed common options.
@@ -171,10 +171,10 @@ Examples:
 			return nil, fmt.Errorf("csdftranstablecmd.NewParseOptionsFunc: %w", err)
 		}
 
-		bs, err := toolinput.ValidateArgsAsFilePath(flags.Args(), inout)
+		in, err := toolinput.ValidateArgsAsInput(flags.Args(), inout)
 		if err != nil {
 			return nil, fmt.Errorf("csdftranstablecmd.NewParseOptionsFunc: validate arguments failed: %w", err)
 		}
-		return &Options{Common: commonOpts, Glue: glue, Notation: notation, Conditions: conds, Output: output, Bytes: bs}, nil
+		return &Options{Common: commonOpts, Glue: glue, Notation: notation, Conditions: conds, Output: output, Input: in}, nil
 	}
 }

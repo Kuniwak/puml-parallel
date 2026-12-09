@@ -896,7 +896,7 @@ func TestSessionNewReadsTheContentWithTheClausesLiftedInPlaceOfItsOwnLift(t *tes
 	// apart; the service's own lift would fail.
 	source := "@startuml\nstate \"A\" as a\na : n ; n\n[*] --> a : $n' == 0\na --> a : tick\n@enduml\n"
 	recording, recorded := proto.RecordingLift(coreio.NoLift)
-	if _, _, err := step2test.ReadExpandedBytes([]byte(source), nil, recording); err != nil {
+	if _, _, err := step2test.ReadExpandedBytes("test.puml", []byte(source), nil, recording); err != nil {
 		t.Fatal(err)
 	}
 	lifted, err := recorded()
@@ -919,7 +919,7 @@ func TestSessionNewReadsTheContentWithTheClausesLiftedInPlaceOfItsOwnLift(t *tes
 func TestSessionNewShowsTheClausesWithTheClausesSpelledInPlaceOfItsOwnSpell(t *testing.T) {
 	// Setup: the clauses spelled are recorded by a spell that marks them;
 	// the service's own spell would fail.
-	d, _, err := animation.ReadDiagram([]byte(twoStateDiagram), coreio.SourcesIncluder(nil), testLift)
+	d, _, err := animation.ReadDiagram("test.puml", []byte(twoStateDiagram), coreio.SourcesIncluder(nil), testLift)
 	if err != nil {
 		t.Fatal(err)
 	}

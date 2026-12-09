@@ -81,7 +81,7 @@ func TestFilesOfAClauseFreeDiagramAreSettledStructurally(t *testing.T) {
 				if err != nil {
 					t.Fatal(err)
 				}
-				d, err := step2test.Read(string(src))
+				d, err := step2test.Read("test.puml", string(src))
 				if err != nil {
 					t.Fatal(err)
 				}

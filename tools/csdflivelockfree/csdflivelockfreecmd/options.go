@@ -23,7 +23,7 @@ type Options struct {
 	Target target.Name
 	// Prover names the proof glue asked for definitions, if any.
 	Prover toolprover.ProverOptions
-	Bytes  []byte
+	Input  toolinput.FileInput
 }
 
 // CommonOptions returns the parsed common options.
@@ -128,10 +128,10 @@ See examples/csdflivelockfree/ for a diagram, the commands run on it and what th
 			return nil, fmt.Errorf("csdflivelockfreecmd.NewParseOptionsFunc: %w", err)
 		}
 
-		bs, err := toolinput.ValidateArgsAsFilePath(flags.Args(), inout)
+		in, err := toolinput.ValidateArgsAsInput(flags.Args(), inout)
 		if err != nil {
 			return nil, fmt.Errorf("csdflivelockfreecmd.NewParseOptionsFunc: validate arguments failed: %w", err)
 		}
-		return &Options{Glue: glue, Common: commonOpts, Target: target.Name(tgt), Prover: prover, Bytes: bs}, nil
+		return &Options{Glue: glue, Common: commonOpts, Target: target.Name(tgt), Prover: prover, Input: in}, nil
 	}
 }

@@ -23,7 +23,7 @@ func TestStableStatesAreTheStatesWithNoTauEdgeAfterTheTrace(t *testing.T) {
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			d := step2test.MustRead(t, choice)
+			d := step2test.MustRead(t, "test.puml", choice)
 
 			// Execute
 			got, err := refusals.StableStates(d, tc.Trace)
@@ -41,7 +41,7 @@ func TestStableStatesAreTheStatesWithNoTauEdgeAfterTheTrace(t *testing.T) {
 
 func TestStableStatesRefusesANonTraceNamingTheEventNoStateCanPerform(t *testing.T) {
 	// Setup
-	d := step2test.MustRead(t, choice)
+	d := step2test.MustRead(t, "test.puml", choice)
 
 	// Execute
 	_, err := refusals.StableStates(d, []string{"a", "b"})
@@ -100,7 +100,7 @@ func TestMaximalRefusalsAreTheSubsetMaximalRefusalsOfTheStates(t *testing.T) {
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			d := step2test.MustRead(t, tc.Diagram)
+			d := step2test.MustRead(t, "test.puml", tc.Diagram)
 
 			// Execute
 			got := refusals.MaximalRefusals(d, tc.States, tc.Alphabet)
@@ -158,7 +158,7 @@ func TestMinimalNonRefusalsAreTheMinimalSetsMeetingWhatEveryStateAccepts(t *test
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			d := step2test.MustRead(t, tc.Diagram)
+			d := step2test.MustRead(t, "test.puml", tc.Diagram)
 
 			// Execute
 			got := refusals.MinimalNonRefusals(d, tc.States, tc.Alphabet)

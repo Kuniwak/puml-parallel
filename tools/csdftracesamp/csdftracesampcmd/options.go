@@ -22,7 +22,7 @@ type Options struct {
 	Common *tools.CommonOptions
 	// Glue names the glue lifting the markers of a language other than go.
 	Glue     gluelaunch.GivenGlues
-	Diagram  []byte
+	Diagram  toolinput.FileInput
 	Out      string
 	Strategy tracesamp.Strategy
 	Depth    int
@@ -208,7 +208,7 @@ checks run on them and what they print.
 		if opts.Alphabet, err = toolinput.ReadAlphabet(flags, &alphabet, inout); err != nil {
 			return nil, fmt.Errorf("csdftracesampcmd.NewParseOptionsFunc: %w", err)
 		}
-		if opts.Diagram, err = toolinput.ValidateArgsAsFilePath(rest, inout); err != nil {
+		if opts.Diagram, err = toolinput.ValidateArgsAsInput(rest, inout); err != nil {
 			return nil, fmt.Errorf("csdftracesampcmd.NewParseOptionsFunc: validate arguments failed: %w", err)
 		}
 		return opts, nil

@@ -61,7 +61,7 @@ func TestSkeletonGivesTheFilesWithoutWritingThem(t *testing.T) {
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			ir, err := obligationir.BuildLivelockFree(step2test.MustRead(t, defineSrc))
+			ir, err := obligationir.BuildLivelockFree(step2test.MustRead(t, "test.puml", defineSrc))
 			if err != nil {
 				t.Fatal(err)
 			}

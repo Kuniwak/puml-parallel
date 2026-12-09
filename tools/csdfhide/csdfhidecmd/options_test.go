@@ -7,6 +7,7 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
+	"github.com/Kuniwak/puml-parallel/v14/tools/toolinput"
 	"github.com/google/go-cmp/cmp"
 )
 
@@ -29,7 +30,7 @@ func TestNewParseOptionsFuncOK(t *testing.T) {
 		"no events (lower boundary value)": {
 			Args:     []string{"-"},
 			Stdin:    "@startuml\n@enduml\n",
-			Expected: &Options{Common: tools.NewCommonOptionsDefault(), Bytes: []byte("@startuml\n@enduml\n")},
+			Expected: &Options{Common: tools.NewCommonOptionsDefault(), Input: toolinput.FileInput{Name: "-", Bytes: []byte("@startuml\n@enduml\n")}},
 		},
 		"two events (representative value)": {
 			Args:  []string{"-channels", "x;y", "-"},
@@ -37,7 +38,7 @@ func TestNewParseOptionsFuncOK(t *testing.T) {
 			Expected: &Options{
 				Common:   tools.NewCommonOptionsDefault(),
 				Channels: []string{"x", "y"},
-				Bytes:    []byte("@startuml\n@enduml\n"),
+				Input:    toolinput.FileInput{Name: "-", Bytes: []byte("@startuml\n@enduml\n")},
 			},
 		},
 	}

@@ -60,7 +60,7 @@ func TestReadTreeDiagram(t *testing.T) {
 			}
 
 			// Execute
-			d, err := coreio.ReadTreeDiagram(tree, include, coreio.NoLift, core.PredicatePostModes)
+			d, err := coreio.ReadTreeDiagram("test.puml", tree, include, coreio.NoLift, core.PredicatePostModes)
 
 			// Assert
 			if err != nil {

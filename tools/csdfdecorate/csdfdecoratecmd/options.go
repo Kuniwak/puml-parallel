@@ -19,7 +19,7 @@ type Options struct {
 	// Glue names the glue; its command lifts the markers of a language
 	// other than go, and the Go glue's table those of go as without it.
 	Glue  gluelaunch.RenderingGlue
-	Bytes []byte
+	Input toolinput.FileInput
 	Words decorate.Words
 	// Dir is the directory the !include lines are read relative to: the
 	// file's, else the current one.
@@ -107,7 +107,7 @@ Examples:
 			return nil, fmt.Errorf("csdfdecoratecmd.NewParseOptionsFunc: -lang %q: want en or ja", *lang)
 		}
 
-		bs, err := toolinput.ValidateArgsAsFilePath(flags.Args(), inout)
+		in, err := toolinput.ValidateArgsAsInput(flags.Args(), inout)
 		if err != nil {
 			return nil, fmt.Errorf("csdfdecoratecmd.NewParseOptionsFunc: validate arguments failed: %w", err)
 		}
@@ -115,6 +115,6 @@ Examples:
 		if args := flags.Args(); len(args) > 0 && args[0] != "-" {
 			dir = filepath.Dir(args[0])
 		}
-		return &Options{Glue: glue, Common: commonOpts, Bytes: bs, Words: words, Dir: dir, Includes: *includes}, nil
+		return &Options{Glue: glue, Common: commonOpts, Input: in, Words: words, Dir: dir, Includes: *includes}, nil
 	}
 }

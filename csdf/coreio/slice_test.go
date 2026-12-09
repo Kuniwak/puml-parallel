@@ -75,7 +75,7 @@ a_cut --> a_cut_cut : w
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			d, err := step2test.Read(chain)
+			d, err := step2test.Read("test.puml", chain)
 			if err != nil {
 				t.Fatal(err)
 			}

@@ -25,7 +25,7 @@ type Options struct {
 	// Glue names the glue lifting the markers of a language other than go.
 	Glue    gluelaunch.GivenGlues
 	Mode    tracechk.Mode
-	Diagram []byte
+	Diagram toolinput.FileInput
 	// Traces are the trace TSVs as read; they are parsed by the main function.
 	Traces []toolinput.FileInput
 }
@@ -85,7 +85,7 @@ func Parse(flags *flag.FlagSet, raw *RawOptions, args []string, inout *cli.ProcI
 	if len(rest) < 1 {
 		return nil, errors.New("tracechkcli.Parse: want a diagram")
 	}
-	diagram, err := toolinput.ValidateArgsAsFilePath(rest[:1], inout)
+	diagram, err := toolinput.ValidateArgsAsInput(rest[:1], inout)
 	if err != nil {
 		return nil, fmt.Errorf("tracechkcli.Parse: validate arguments failed: %w", err)
 	}

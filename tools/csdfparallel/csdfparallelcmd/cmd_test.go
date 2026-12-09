@@ -325,7 +325,7 @@ func TestNewMainFuncKeepsTheFamiliesOfBothSides(t *testing.T) {
 	if status != 0 {
 		t.Fatalf("exit %d: %s", status, spy.Stderr.String())
 	}
-	d, err := coreio.Read(spy.Stdout.String())
+	d, err := coreio.Read("test.puml", spy.Stdout.String())
 	if err != nil {
 		t.Fatalf("%v in\n%s", err, spy.Stdout.String())
 	}

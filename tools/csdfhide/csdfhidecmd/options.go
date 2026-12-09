@@ -15,7 +15,7 @@ import (
 type Options struct {
 	Common   *tools.CommonOptions
 	Channels []string
-	Bytes    []byte
+	Input    toolinput.FileInput
 	// Glue names the glue the hiding reads and writes constructs through.
 	Glue gluelaunch.RenderingGlue
 }
@@ -75,7 +75,7 @@ Examples:
 			return &Options{Common: tools.CommonOptionsVersion}, nil
 		}
 
-		bs, err := toolinput.ValidateArgsAsFilePath(flags.Args(), inout)
+		in, err := toolinput.ValidateArgsAsInput(flags.Args(), inout)
 		if err != nil {
 			return nil, fmt.Errorf("csdfhidecmd.NewParseOptionsFunc: validate arguments failed: %w", err)
 		}
@@ -94,7 +94,7 @@ Examples:
 			Common:   commonOpts,
 			Glue:     glue,
 			Channels: channels,
-			Bytes:    bs,
+			Input:    in,
 		}, nil
 	}
 }

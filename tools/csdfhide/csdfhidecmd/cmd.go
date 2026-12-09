@@ -32,7 +32,7 @@ func NewMainFunc() cli.MainFunc[*Options] {
 // hide prints the diagram opts gives with its channels hidden, its clauses
 // read and written as composing says.
 func hide(opts *Options, composing rendering.Composing, inout *cli.ProcInout) error {
-	text, err := composition.Hide(composing, opts.Bytes, opts.Channels)
+	text, err := composition.Hide(composing, opts.Input.Name, opts.Input.Bytes, opts.Channels)
 	if err != nil {
 		return err
 	}

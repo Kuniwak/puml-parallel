@@ -19,7 +19,7 @@ type Options struct {
 	Common *tools.CommonOptions
 	// Glue names the glue lifting the markers of a language other than go.
 	Glue    gluelaunch.GivenGlues
-	Diagram []byte
+	Diagram toolinput.FileInput
 	// Traces are the trace TSVs as read; they are parsed by the main function.
 	Traces []toolinput.FileInput
 	Out    string
@@ -117,7 +117,7 @@ checks run on them and what they print.
 				return nil, fmt.Errorf("csdfrefusalscmd.NewParseOptionsFunc: %w", err)
 			}
 		}
-		if opts.Diagram, err = toolinput.ValidateArgsAsFilePath(rest[:1], inout); err != nil {
+		if opts.Diagram, err = toolinput.ValidateArgsAsInput(rest[:1], inout); err != nil {
 			return nil, fmt.Errorf("csdfrefusalscmd.NewParseOptionsFunc: validate arguments failed: %w", err)
 		}
 		if opts.Traces, err = toolinput.ReadTraceInputs(rest[0], rest[1:], traceList, inout); err != nil {

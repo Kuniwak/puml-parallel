@@ -192,7 +192,7 @@ func TestWriteWritesWhatTheCSDFReaderReadsBack(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Write: %v", err)
 	}
-	d, err := coreio.Read(text)
+	d, err := coreio.Read("test.puml", text)
 	if err != nil {
 		t.Fatalf("coreio.Read: %v\n%s", err, text)
 	}
@@ -243,7 +243,7 @@ func TestWriteLabelsAStateWithItsTerm(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Write: %v", err)
 	}
-	d, err := coreio.Read(text)
+	d, err := coreio.Read("test.puml", text)
 	if err != nil {
 		t.Fatalf("coreio.Read: %v", err)
 	}

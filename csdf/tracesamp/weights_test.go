@@ -66,7 +66,7 @@ func TestWeightByChannel(t *testing.T) {
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			s := tracesamp.New(step2test.MustRead(t, diagram))
+			s := tracesamp.New(step2test.MustRead(t, "test.puml", diagram))
 
 			// Execute
 			weight, err := s.WeightByChannel(tc.Weights)

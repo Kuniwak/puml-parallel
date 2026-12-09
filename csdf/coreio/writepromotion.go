@@ -32,12 +32,13 @@ type WrittenPromotion struct {
 
 // ReadPromotionAsWritten reads the global diagram source as ReadPromotion
 // does, but reads none of the files it includes, keeping the paths instead.
-func ReadPromotionAsWritten(source string) (WrittenPromotion, error) {
-	tree, err := csdf.Parse("", source)
+// file is the file source was read from, as given, "-" for standard input.
+func ReadPromotionAsWritten(file, source string) (WrittenPromotion, error) {
+	tree, err := csdf.Parse(file, source)
 	if err != nil {
 		return WrittenPromotion{}, fmt.Errorf("coreio.ReadPromotionAsWritten: %w", err)
 	}
-	r, err := readPromotion(tree, leaveUnread, NoLift)
+	r, err := readPromotion(file, tree, leaveUnread, NoLift)
 	if err != nil {
 		return WrittenPromotion{}, fmt.Errorf("coreio.ReadPromotionAsWritten: %w", err)
 	}

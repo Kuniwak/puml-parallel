@@ -28,11 +28,11 @@ func NewMainFunc() cli.MainFunc[*Options] {
 		return toolprover.WithProver(opts.Prover, opts.Target, inout, func(p toolprover.Prover) error {
 			return toolglue.WithLift(opts.Glue, inout, func(other coreio.Lift) error {
 				lift := p.LiftOr(opts.Target, other)
-				spec, err := coreio.ReadBytes(opts.Spec, lift)
+				spec, err := coreio.ReadBytes(opts.Spec.Name, opts.Spec.Bytes, lift)
 				if err != nil {
 					return fmt.Errorf("csdfrefinementcmd.NewMainFunc: spec: %w", err)
 				}
-				impl, err := coreio.ReadBytes(opts.Impl, lift)
+				impl, err := coreio.ReadBytes(opts.Impl.Name, opts.Impl.Bytes, lift)
 				if err != nil {
 					return fmt.Errorf("csdfrefinementcmd.NewMainFunc: impl: %w", err)
 				}

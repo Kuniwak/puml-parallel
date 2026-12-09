@@ -10,6 +10,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir/isabelle"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir/target"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
+	"github.com/Kuniwak/puml-parallel/v14/tools/toolinput"
 	"github.com/Kuniwak/puml-parallel/v14/tools/toolprover"
 	"github.com/google/go-cmp/cmp"
 )
@@ -44,7 +45,7 @@ func TestNewParseOptionsFuncOK(t *testing.T) {
 			Expected: &Options{
 				Common: tools.NewCommonOptionsDefault(),
 				Target: target.NameIRJSON,
-				Bytes:  []byte("@startuml\n@enduml\n"),
+				Input:  toolinput.FileInput{Name: "-", Bytes: []byte("@startuml\n@enduml\n")},
 			},
 		},
 		"dash means stdin (representative value)": {
@@ -53,7 +54,7 @@ func TestNewParseOptionsFuncOK(t *testing.T) {
 			Expected: &Options{
 				Common: tools.NewCommonOptionsDefault(),
 				Target: target.NameIRJSON,
-				Bytes:  []byte("@startuml\n@enduml\n"),
+				Input:  toolinput.FileInput{Name: "-", Bytes: []byte("@startuml\n@enduml\n")},
 			},
 		},
 		"file argument (representative value)": {
@@ -61,7 +62,7 @@ func TestNewParseOptionsFuncOK(t *testing.T) {
 			Expected: &Options{
 				Common: tools.NewCommonOptionsDefault(),
 				Target: target.NameIRJSON,
-				Bytes:  []byte("@startuml\n@enduml\n"),
+				Input:  toolinput.FileInput{Name: filepath.Join("testdata", "a.puml"), Bytes: []byte("@startuml\n@enduml\n")},
 			},
 		},
 		"-target isabelle": {
@@ -71,7 +72,7 @@ func TestNewParseOptionsFuncOK(t *testing.T) {
 				Common: tools.NewCommonOptionsDefault(),
 				Target: target.NameIsabelle,
 				Prover: toolprover.ProverOptions{Out: "out"},
-				Bytes:  []byte("@startuml\n@enduml\n"),
+				Input:  toolinput.FileInput{Name: "-", Bytes: []byte("@startuml\n@enduml\n")},
 			},
 		},
 		"-target lean": {
@@ -81,7 +82,7 @@ func TestNewParseOptionsFuncOK(t *testing.T) {
 				Common: tools.NewCommonOptionsDefault(),
 				Target: target.NameLean,
 				Prover: toolprover.ProverOptions{Out: "out"},
-				Bytes:  []byte("@startuml\n@enduml\n"),
+				Input:  toolinput.FileInput{Name: "-", Bytes: []byte("@startuml\n@enduml\n")},
 			},
 		},
 		"-target ir-json": {
@@ -90,7 +91,7 @@ func TestNewParseOptionsFuncOK(t *testing.T) {
 			Expected: &Options{
 				Common: tools.NewCommonOptionsDefault(),
 				Target: target.NameIRJSON,
-				Bytes:  []byte("@startuml\n@enduml\n"),
+				Input:  toolinput.FileInput{Name: "-", Bytes: []byte("@startuml\n@enduml\n")},
 			},
 		},
 	}

@@ -25,8 +25,8 @@ type Options struct {
 	Target target.Name
 	// Prover names the proof glue asked for definitions, if any.
 	Prover toolprover.ProverOptions
-	Spec   []byte
-	Impl   []byte
+	Spec   toolinput.FileInput
+	Impl   toolinput.FileInput
 }
 
 // CommonOptions returns the parsed common options.

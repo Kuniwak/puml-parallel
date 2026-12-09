@@ -17,9 +17,10 @@ import (
 
 // ReadPromotion reads a global diagram (docs/PROMOTION.md): its syntax tree
 // (csdf.Parse), each !include resolved by include (ResolveIncludes), read
-// by ReadPromotionTree.
-func ReadPromotion(source string, include Include) (core.Promotion, error) {
-	parsed, err := csdf.Parse("", source)
+// by ReadPromotionTree. file is the file source was read from, as given,
+// "-" for standard input.
+func ReadPromotion(file, source string, include Include) (core.Promotion, error) {
+	parsed, err := csdf.Parse(file, source)
 	if err != nil {
 		return core.Promotion{}, fmt.Errorf("coreio.ReadPromotion: %w", err)
 	}
@@ -27,7 +28,7 @@ func ReadPromotion(source string, include Include) (core.Promotion, error) {
 	if err != nil {
 		return core.Promotion{}, fmt.Errorf("coreio.ReadPromotion: %w", err)
 	}
-	p, err := ReadPromotionTree(tree, NoLift)
+	p, err := ReadPromotionTree(file, tree, NoLift)
 	if err != nil {
 		return core.Promotion{}, fmt.Errorf("coreio.ReadPromotion: %w", err)
 	}
@@ -49,20 +50,21 @@ func ReadPromotion(source string, include Include) (core.Promotion, error) {
 // declares has a type, a map the type its block gives it. Clauses are read
 // as authored, each clause's markers, of the global diagram and of its local
 // diagrams, read by lift (docs/NO_BUILTIN_SYNTAX.md); a clause of the global
-// diagram is of the language the global diagram records.
-func ReadPromotionTree(tree *cst.SyntaxTree, lift Lift) (core.Promotion, error) {
-	r, err := readPromotion(tree, lowerIncluded(lift), lift)
+// diagram is of the language the global diagram records. file is the file
+// tree was read from, as given, "-" for standard input.
+func ReadPromotionTree(file string, tree *cst.SyntaxTree, lift Lift) (core.Promotion, error) {
+	r, err := readPromotion(file, tree, lowerIncluded(lift), lift)
 	if err != nil {
 		return core.Promotion{}, fmt.Errorf("coreio.ReadPromotionTree: %w", err)
 	}
 	return r.p, nil
 }
 
-// readPromotion reads tree as ReadPromotionTree does, each local diagram
-// read by local and each clause's markers by lift, the reader kept for
-// what it saw as written.
-func readPromotion(tree *cst.SyntaxTree, local localDiagram, lift Lift) (*promotionReader, error) {
-	r := &promotionReader{local: local, lift: lift, recorded: RecordedLanguage(tree), holds: map[string]map[string]bool{}, moves: map[string]map[string]bool{}, declared: map[string][]string{}, types: map[string]types.Type{}, aliases: map[string]map[string]string{}, includes: map[string]string{}, includeIn: map[string]string{}}
+// readPromotion reads tree, read from file, as ReadPromotionTree does,
+// each local diagram read by local and each clause's markers by lift, the
+// reader kept for what it saw as written.
+func readPromotion(file string, tree *cst.SyntaxTree, local localDiagram, lift Lift) (*promotionReader, error) {
+	r := &promotionReader{file: file, local: local, lift: lift, recorded: RecordedLanguage(tree), holds: map[string]map[string]bool{}, moves: map[string]map[string]bool{}, declared: map[string][]string{}, types: map[string]types.Type{}, aliases: map[string]map[string]string{}, includes: map[string]string{}, includeIn: map[string]string{}}
 	r.p.Name = tree.Name
 	if err := r.body(tree.Body); err != nil {
 		return nil, err
@@ -95,14 +97,14 @@ func (r *promotionReader) formula() formulaOf {
 type localDiagram func(p *cst.PragmaSyntax) (*core.Diagram, error)
 
 // lowerIncluded reads the local diagram of the tree p's resolved !include
-// holds, read as authored, its markers read by lift; an unresolved
-// !include is refused.
+// holds, read as authored from the file the !include names, as written, its
+// markers read by lift; an unresolved !include is refused.
 func lowerIncluded(lift Lift) localDiagram {
 	return func(p *cst.PragmaSyntax) (*core.Diagram, error) {
 		if p.Tree == nil {
 			return nil, UnresolvedInclude(pumlline.Unquote(p.Arg))
 		}
-		d, err := lowerAuthored(p.Tree, lift)
+		d, err := lowerAuthored(pumlline.Unquote(p.Arg), p.Tree, lift)
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", p.Arg, err)
 		}
@@ -118,6 +120,7 @@ func leaveUnread(*cst.PragmaSyntax) (*core.Diagram, error) { return nil, nil }
 type Include func(path string) (source, read string, err error)
 
 type promotionReader struct {
+	file     string // the file the global diagram was read from
 	local    localDiagram
 	lift     Lift
 	recorded *core.Language // the language the global diagram records

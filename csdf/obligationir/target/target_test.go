@@ -13,7 +13,7 @@ import (
 
 func mustBuildIR(t *testing.T) obligationir.LivelockFree {
 	t.Helper()
-	d, err := step2test.Read(`@startuml
+	d, err := step2test.Read("test.puml", `@startuml
 state "a" as a
 a : n ; n
 [*] --> a : $n' = 10

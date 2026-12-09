@@ -14,28 +14,30 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/types"
 )
 
-// ReadAuthored reads a diagram an author wrote: its syntax tree
-// (csdf.Parse), lowered by LowerAuthored.
-func ReadAuthored(source string) (*core.Diagram, error) {
-	tree, err := csdf.Parse("", source)
+// ReadAuthored reads a diagram an author wrote in source, read from file
+// as given, "-" for standard input: its syntax tree (csdf.Parse), lowered
+// by LowerAuthored.
+func ReadAuthored(file, source string) (*core.Diagram, error) {
+	tree, err := csdf.Parse(file, source)
 	if err != nil {
 		return nil, fmt.Errorf("coreio.ReadAuthored: %w", err)
 	}
-	d, err := LowerAuthored(tree)
+	d, err := LowerAuthored(file, tree)
 	if err != nil {
 		return nil, fmt.Errorf("coreio.ReadAuthored: %w", err)
 	}
 	return d, nil
 }
 
-// Read reads a diagram a tool wrote, such as Write's: its syntax tree
-// (csdf.Parse), lowered by Lower.
-func Read(source string) (*core.Diagram, error) {
-	tree, err := csdf.Parse("", source)
+// Read reads a diagram a tool wrote, such as Write's, in source, read from
+// file as given, "-" for standard input: its syntax tree (csdf.Parse),
+// lowered by Lower.
+func Read(file, source string) (*core.Diagram, error) {
+	tree, err := csdf.Parse(file, source)
 	if err != nil {
 		return nil, fmt.Errorf("coreio.Read: %w", err)
 	}
-	d, err := Lower(tree, NoLift)
+	d, err := Lower(file, tree, NoLift)
 	if err != nil {
 		return nil, fmt.Errorf("coreio.Read: %w", err)
 	}
@@ -53,8 +55,10 @@ func Read(source string) (*core.Diagram, error) {
 // A diagram recording the post mode next-state-func is refused: a tool
 // reading through Lower reads every post as a predicate: Lower is
 // LowerAccepting of core.PredicatePostModes.
-func Lower(tree *cst.SyntaxTree, lift Lift) (*core.Diagram, error) {
-	d, err := lowerTree(tree, clause.FormulaOf, lift, core.PredicatePostModes)
+//
+// file is the file tree was read from, as given, "-" for standard input.
+func Lower(file string, tree *cst.SyntaxTree, lift Lift) (*core.Diagram, error) {
+	d, err := lowerTree(file, tree, clause.FormulaOf, lift, core.PredicatePostModes)
 	if err != nil {
 		return nil, fmt.Errorf("coreio.Lower: %w", err)
 	}
@@ -64,8 +68,8 @@ func Lower(tree *cst.SyntaxTree, lift Lift) (*core.Diagram, error) {
 // LowerAccepting is Lower for a reader declaring the post modes it accepts:
 // a diagram recording another is refused, and the diagram's PostMode says
 // how its posts read.
-func LowerAccepting(tree *cst.SyntaxTree, lift Lift, accept core.PostModes) (*core.Diagram, error) {
-	d, err := lowerTree(tree, clause.FormulaOf, lift, accept)
+func LowerAccepting(file string, tree *cst.SyntaxTree, lift Lift, accept core.PostModes) (*core.Diagram, error) {
+	d, err := lowerTree(file, tree, clause.FormulaOf, lift, accept)
 	if err != nil {
 		return nil, fmt.Errorf("coreio.LowerAccepting: %w", err)
 	}
@@ -81,8 +85,8 @@ func NoLift(f clause.And, _ core.Role, _ *core.Language) (clause.And, error) { r
 // LowerAuthored is Lower for a diagram an author wrote: its clauses are
 // turned into formulas by clause.AuthoredFormulaOf, and each ∃ binds a name
 // apart from those of the diagram (core.Diagram.BindersApart).
-func LowerAuthored(tree *cst.SyntaxTree) (*core.Diagram, error) {
-	d, err := lowerAuthored(tree, NoLift)
+func LowerAuthored(file string, tree *cst.SyntaxTree) (*core.Diagram, error) {
+	d, err := lowerAuthored(file, tree, NoLift)
 	if err != nil {
 		return nil, fmt.Errorf("coreio.LowerAuthored: %w", err)
 	}
@@ -90,8 +94,8 @@ func LowerAuthored(tree *cst.SyntaxTree) (*core.Diagram, error) {
 }
 
 // lowerAuthored is LowerAuthored with each clause's markers read by lift.
-func lowerAuthored(tree *cst.SyntaxTree, lift Lift) (*core.Diagram, error) {
-	d, err := lowerTree(tree, clause.AuthoredFormulaOf, lift, core.PredicatePostModes)
+func lowerAuthored(file string, tree *cst.SyntaxTree, lift Lift) (*core.Diagram, error) {
+	d, err := lowerTree(file, tree, clause.AuthoredFormulaOf, lift, core.PredicatePostModes)
 	if err != nil {
 		return nil, err
 	}
@@ -124,10 +128,10 @@ func lifted(formula func(clause.Syntax) (clause.And, error), lift Lift, recorded
 	}
 }
 
-// lowerTree is the diagram tree says, each clause turned into a formula by
-// of, its markers read by lift; a diagram recording a post mode not in
-// accept is refused.
-func lowerTree(tree *cst.SyntaxTree, of func(clause.Syntax) (clause.And, error), lift Lift, accept core.PostModes) (*core.Diagram, error) {
+// lowerTree is the diagram tree, read from file, says, each clause turned
+// into a formula by of, its markers read by lift; a diagram recording a
+// post mode not in accept is refused.
+func lowerTree(_ string, tree *cst.SyntaxTree, of func(clause.Syntax) (clause.And, error), lift Lift, accept core.PostModes) (*core.Diagram, error) {
 	src, err := csdf.Plain(tree)
 	if err != nil {
 		return nil, err

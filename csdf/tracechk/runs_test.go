@@ -61,7 +61,7 @@ func TestRuns(t *testing.T) {
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			d := step2test.MustRead(t, tc.Diagram)
+			d := step2test.MustRead(t, "test.puml", tc.Diagram)
 
 			// Execute
 			got := tracechk.Runs(d, tc.Trace)

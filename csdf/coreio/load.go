@@ -19,7 +19,7 @@ func LoadAuthored(path string) (*core.Diagram, error) {
 	if err != nil {
 		return nil, fmt.Errorf("coreio.LoadAuthored: %w", err)
 	}
-	d, err := ReadAuthored(src)
+	d, err := ReadAuthored(path, src)
 	if err != nil {
 		return nil, fmt.Errorf("coreio.LoadAuthored: %s: %w", path, err)
 	}
@@ -38,7 +38,7 @@ func Load(path string, lift Lift) (*core.Diagram, error) {
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", path, err)
 	}
-	d, err := Lower(tree, lift)
+	d, err := Lower(path, tree, lift)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", path, err)
 	}
@@ -66,7 +66,7 @@ func LoadPromotion(path string) (core.Promotion, error) {
 	if err != nil {
 		return core.Promotion{}, fmt.Errorf("coreio.LoadPromotion: %w", err)
 	}
-	prom, err := ReadPromotion(src, FileIncluder(filepath.Dir(path)))
+	prom, err := ReadPromotion(path, src, FileIncluder(filepath.Dir(path)))
 	if err != nil {
 		return core.Promotion{}, fmt.Errorf("coreio.LoadPromotion: %s: %w", path, err)
 	}
@@ -116,10 +116,10 @@ func FileIncluder(dir string) Include {
 }
 
 // ReadBytes reads the diagram in raw, a .puml text or a .png PlantUML
-// rendered with its source embedded, as Read does, each clause's markers
-// read by lift (Lower).
-func ReadBytes(raw []byte, lift Lift) (*core.Diagram, error) {
-	_, d, err := readBytesTree("coreio.ReadBytes", raw, Lower, lift)
+// rendered with its source embedded, read from file as given, "-" for
+// standard input, as Read does, each clause's markers read by lift (Lower).
+func ReadBytes(file string, raw []byte, lift Lift) (*core.Diagram, error) {
+	_, d, err := readBytesTree("coreio.ReadBytes", file, raw, Lower, lift)
 	return d, err
 }
 
@@ -127,9 +127,9 @@ func ReadBytes(raw []byte, lift Lift) (*core.Diagram, error) {
 // from, for a reader that also needs what the tree holds and the diagram
 // does not, such as the CSDF-LINT-DISABLE lines, and that declares the
 // post modes it accepts (LowerAccepting).
-func ReadBytesTree(raw []byte, lift Lift, accept core.PostModes) (*cst.SyntaxTree, *core.Diagram, error) {
-	return readBytesTree("coreio.ReadBytesTree", raw, func(tree *cst.SyntaxTree, lift Lift) (*core.Diagram, error) {
-		return LowerAccepting(tree, lift, accept)
+func ReadBytesTree(file string, raw []byte, lift Lift, accept core.PostModes) (*cst.SyntaxTree, *core.Diagram, error) {
+	return readBytesTree("coreio.ReadBytesTree", file, raw, func(file string, tree *cst.SyntaxTree, lift Lift) (*core.Diagram, error) {
+		return LowerAccepting(file, tree, lift, accept)
 	}, lift)
 }
 
@@ -153,12 +153,12 @@ func ParseBytesWith(path string, raw []byte, parse func(path, source string) (*c
 
 // readBytesTree is ReadBytesTree, its errors prefixed by who, the tree
 // lowered by lower.
-func readBytesTree(who string, raw []byte, lower func(*cst.SyntaxTree, Lift) (*core.Diagram, error), lift Lift) (*cst.SyntaxTree, *core.Diagram, error) {
-	tree, err := ParseBytes("", raw)
+func readBytesTree(who, file string, raw []byte, lower func(string, *cst.SyntaxTree, Lift) (*core.Diagram, error), lift Lift) (*cst.SyntaxTree, *core.Diagram, error) {
+	tree, err := ParseBytes(file, raw)
 	if err != nil {
 		return nil, nil, fmt.Errorf("%s: %w", who, err)
 	}
-	d, err := lower(tree, lift)
+	d, err := lower(file, tree, lift)
 	if err != nil {
 		return nil, nil, fmt.Errorf("%s: %w", who, err)
 	}
@@ -171,9 +171,10 @@ func readBytesTree(who string, raw []byte, lower func(*cst.SyntaxTree, Lift) (*c
 // prints for it (Expand), each !include resolved by include
 // (ResolveIncludes), with the warnings of the promotion. A diagram without
 // promotion directives reads as ReadBytes reads it, with no warnings. Each
-// clause's markers are read by lift (Lower).
-func ReadExpandedBytes(raw []byte, include Include, lift Lift) (*core.Diagram, []core.Warning, error) {
-	parsed, err := ParseBytes("", raw)
+// clause's markers are read by lift (Lower). file is the file raw was read
+// from, as given, "-" for standard input.
+func ReadExpandedBytes(file string, raw []byte, include Include, lift Lift) (*core.Diagram, []core.Warning, error) {
+	parsed, err := ParseBytes(file, raw)
 	if err != nil {
 		return nil, nil, fmt.Errorf("coreio.ReadExpandedBytes: %w", err)
 	}
@@ -181,7 +182,7 @@ func ReadExpandedBytes(raw []byte, include Include, lift Lift) (*core.Diagram, [
 	if err != nil {
 		return nil, nil, fmt.Errorf("coreio.ReadExpandedBytes: %w", err)
 	}
-	d, warnings, err := ExpandTree(tree, lift)
+	d, warnings, err := ExpandTree(file, tree, lift)
 	if err != nil {
 		return nil, nil, fmt.Errorf("coreio.ReadExpandedBytes: %w", err)
 	}
@@ -205,7 +206,7 @@ func ReadExpanded(path, source string, lift Lift) (*core.Diagram, error) {
 	if err != nil {
 		return nil, fmt.Errorf("coreio.ReadExpanded: %s: %w", path, err)
 	}
-	d, _, err := ExpandTree(resolved, lift)
+	d, _, err := ExpandTree(path, resolved, lift)
 	if err != nil {
 		return nil, fmt.Errorf("coreio.ReadExpanded: %s: %w", path, err)
 	}
@@ -246,16 +247,17 @@ func ReadDiagram(path string, raw []byte, base Base) (*cst.SyntaxTree, error) {
 // when it holds no promotion directive (csdf.HoldsDirectives), with no
 // warnings; otherwise the expansion of the global diagram it is
 // (ReadPromotionTree, its !include lines resolved, then Expand), with the
-// warnings of the promotion; each clause's markers read by lift.
-func ExpandTree(tree *cst.SyntaxTree, lift Lift) (*core.Diagram, []core.Warning, error) {
+// warnings of the promotion; each clause's markers read by lift. file is
+// the file tree was read from, as given, "-" for standard input.
+func ExpandTree(file string, tree *cst.SyntaxTree, lift Lift) (*core.Diagram, []core.Warning, error) {
 	if !csdf.HoldsDirectives(tree.Body) {
-		d, err := Lower(tree, lift)
+		d, err := Lower(file, tree, lift)
 		if err != nil {
 			return nil, nil, fmt.Errorf("coreio.ExpandTree: %w", err)
 		}
 		return d, nil, nil
 	}
-	prom, err := ReadPromotionTree(tree, lift)
+	prom, err := ReadPromotionTree(file, tree, lift)
 	if err != nil {
 		return nil, nil, fmt.Errorf("coreio.ExpandTree: %w", err)
 	}

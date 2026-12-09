@@ -49,7 +49,7 @@ type Options struct {
 	LintOnly bool
 	Output   Output
 	Args     []string
-	// Path is the file the diagram was read from, "" for standard input.
+	// Path is the file the diagram was read from, "-" for standard input.
 	Path string
 	// Base is the directory the relative paths of !include lines are
 	// resolved against.
@@ -154,7 +154,7 @@ See examples/csdfpromote/ for diagrams to run it on.
 			return nil, fmt.Errorf("csdfpromotecmd.NewParseOptionsFunc: %w", err)
 		}
 
-		path, bs, err := toolinput.ValidateArgsAsFileInput(flags.Args(), inout)
+		in, err := toolinput.ValidateArgsAsInput(flags.Args(), inout)
 		if err != nil {
 			return nil, fmt.Errorf("csdfpromotecmd.NewParseOptionsFunc: validate arguments failed: %w", err)
 		}
@@ -172,9 +172,9 @@ See examples/csdfpromote/ for diagrams to run it on.
 			LintOnly: *lintOnly,
 			Output:   output,
 			Args:     args,
-			Path:     path,
+			Path:     in.Name,
 			Base:     tools.BaseOption(flags, *base),
-			Bytes:    bs,
+			Bytes:    in.Bytes,
 		}, nil
 	}
 }

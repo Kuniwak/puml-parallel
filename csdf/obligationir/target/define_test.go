@@ -64,7 +64,7 @@ func TestCompileAsksTheDefinerOfEachConstantOfTheEnvironment(t *testing.T) {
 			"opaque csdf_type_Nat : Val → Prop\n",
 		}},
 	}
-	compilers := compilersOf(step2test.MustRead(t, defineSrc))
+	compilers := compilersOf(step2test.MustRead(t, "test.puml", defineSrc))
 	for name, tc := range testCases {
 		for obligation, compile := range compilers {
 			t.Run(name+" "+obligation, func(t *testing.T) {
@@ -171,7 +171,7 @@ func TestCompileFailsWritingNothing(t *testing.T) {
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			d := step2test.MustRead(t, tc.Source)
+			d := step2test.MustRead(t, "test.puml", tc.Source)
 			var files target.Files
 
 			// Execute
@@ -194,7 +194,7 @@ func TestCompileKeepsAnAtomReadBeforeAndAfterTheStepWithNoDefinitions(t *testing
 	var sb strings.Builder
 
 	// Execute
-	err := target.CompileDiagram(to(&sb), step2test.MustRead(t, src), target.NameIsabelle, target.NoDefinitions)
+	err := target.CompileDiagram(to(&sb), step2test.MustRead(t, "test.puml", src), target.NameIsabelle, target.NoDefinitions)
 
 	// Assert
 	if err != nil {
@@ -211,7 +211,7 @@ func TestCompileToIRJSONAsksNoDefiner(t *testing.T) {
 	var sb strings.Builder
 
 	// Execute
-	err := target.CompileDiagram(to(&sb), step2test.MustRead(t, defineSrc), target.NameIRJSON, target.Ask{Define: s.define, AskDefs: target.NoDefs})
+	err := target.CompileDiagram(to(&sb), step2test.MustRead(t, "test.puml", defineSrc), target.NameIRJSON, target.Ask{Define: s.define, AskDefs: target.NoDefs})
 
 	// Assert
 	if err != nil {
@@ -317,13 +317,13 @@ func TestCompileWritesTheBaseTheoryDEFSAndTheObligationImportingThem(t *testing.
 
 func livelockOf(t *testing.T) func(o target.Out, n target.Name, define target.Definer) error {
 	return func(o target.Out, n target.Name, define target.Definer) error {
-		return target.CompileDiagram(o, step2test.MustRead(t, defineSrc), n, define)
+		return target.CompileDiagram(o, step2test.MustRead(t, "test.puml", defineSrc), n, define)
 	}
 }
 
 func refinementOf(t *testing.T) func(o target.Out, n target.Name, define target.Definer) error {
 	return func(o target.Out, n target.Name, define target.Definer) error {
-		return target.CompileDiagrams(o, obligationir.IRRefinementModeTrace, step2test.MustRead(t, defineSrc), step2test.MustRead(t, defineSrc), n, define)
+		return target.CompileDiagrams(o, obligationir.IRRefinementModeTrace, step2test.MustRead(t, "test.puml", defineSrc), step2test.MustRead(t, "test.puml", defineSrc), n, define)
 	}
 }
 
@@ -339,8 +339,8 @@ func TestCompileWritesTheSameBaseTheoryForEveryDiagram(t *testing.T) {
 			var a, b target.Files
 
 			// Execute
-			errA := target.CompileDiagram(into(&a), step2test.MustRead(t, defineSrc), tc.Target, target.NoDefinitions)
-			errB := target.CompileDiagrams(into(&b), obligationir.IRRefinementModeFailuresDivergence, step2test.MustRead(t, defineSrc), step2test.MustRead(t, "@startuml\nstate \"t\" as t\n[*] --> t\nt --> t : go\n@enduml\n"), tc.Target, target.NoDefinitions)
+			errA := target.CompileDiagram(into(&a), step2test.MustRead(t, "test.puml", defineSrc), tc.Target, target.NoDefinitions)
+			errB := target.CompileDiagrams(into(&b), obligationir.IRRefinementModeFailuresDivergence, step2test.MustRead(t, "test.puml", defineSrc), step2test.MustRead(t, "test.puml", "@startuml\nstate \"t\" as t\n[*] --> t\nt --> t : go\n@enduml\n"), tc.Target, target.NoDefinitions)
 
 			// Assert
 			if errA != nil || errB != nil {
