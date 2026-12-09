@@ -33,10 +33,19 @@ class CheckTest(unittest.TestCase):
 
     def test_check_refuses_a_language_without_an_omitted_template(self):
         promote = table.CONSTRUCTS["promote"]
-        table.check(promote)
-        broken = table.Construct(**{**promote.__dict__, "omitted_templates": {"en": "x"}})
-        with self.assertRaisesRegex(ValueError, "no omitted template in ja"):
-            table.check(broken)
+        cases = {
+            "no optional shape": (table.CONSTRUCTS["eq"], None),
+            "an omitted template in each language": (promote, None),
+            "a language without one": (table.Construct(**{**promote.__dict__, "omitted_templates": {"en": "x"}}),
+                                       "no omitted template in ja"),
+        }
+        for name, (c, error) in cases.items():
+            with self.subTest(name):
+                if error is not None:
+                    with self.assertRaisesRegex(ValueError, error):
+                        table.check(c)
+                    continue
+                self.assertIsNone(table.check(c))
 
 
 if __name__ == "__main__":
