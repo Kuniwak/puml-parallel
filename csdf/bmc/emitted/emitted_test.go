@@ -206,11 +206,11 @@ func takes() emitted.Diagram {
 		Init:     "taking",
 		Edges: []emitted.Edge{
 			{Src: "taking", Dst: "taking", Channel: "take", Fields: fields, Received: received,
-				Given: []emitted.Given{{Fields: []int{0}, Valuations: func(vars, fields []*value.Value) ([][]*value.Value, error) {
+				Given: []emitted.Given{{Fields: []int{0}, Valuations: func(_ emitted.Calls, vars, fields []*value.Value) ([][]*value.Value, error) {
 					return [][]*value.Value{{spec.Add(vars[0], value.Int(1))}, {spec.Add(vars[0], fields[1])}}, nil
 				}}}},
 			{Src: "taking", Dst: "taking", Channel: "take", Fields: fields, Received: received,
-				Given: []emitted.Given{{Fields: []int{0}, Valuations: func(vars, _ []*value.Value) ([][]*value.Value, error) {
+				Given: []emitted.Given{{Fields: []int{0}, Valuations: func(_ emitted.Calls, vars, _ []*value.Value) ([][]*value.Value, error) {
 					return [][]*value.Value{{vars[0]}}, nil
 				}}}},
 		},
@@ -236,6 +236,7 @@ func TestInputsAreTheValuationsOfTheInputFunctionsOfEachEdgeOfAChannel(t *testin
 }
 
 func TestGivesSaysWhetherTheFieldsAreAValuationOfTheInputFunction(t *testing.T) {
+	// Setup
 	jobs := func(ins []*value.Value) ([][]*value.Value, error) {
 		return [][]*value.Value{{ins[0], value.Int(0)}, {ins[0], value.Int(1)}}, nil
 	}
@@ -249,7 +250,7 @@ func TestGivesSaysWhetherTheFieldsAreAValuationOfTheInputFunction(t *testing.T) 
 	} {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			got, err := emitted.Gives(jobs, []*value.Value{value.Int(5)}, c.fields)
+			got, err := emitted.Calls{}.Gives(jobs, []*value.Value{value.Int(5)}, c.fields)
 
 			// Verify
 			if err != nil {
@@ -494,5 +495,29 @@ func TestTheBoundedModelCheckerRefusesWhatAnEmittedModelDoesNotGive(t *testing.T
 				t.Errorf("bmc.Run error = %v, want %v", err, tc.want)
 			}
 		})
+	}
+}
+
+func TestADefinitionSeesAnInstanceAsItsFamilyShowsIt(t *testing.T) {
+	// Setup
+	d := counter()
+	d.Seen = map[string]value.Seen{"on": {At: []string{"on"}, Views: []string{"on"}}}
+	var got []*value.Value
+	d.Edges[0].Given = []emitted.Given{{Fields: []int{0}, Valuations: func(c emitted.Calls, vars, _ []*value.Value) ([][]*value.Value, error) {
+		got = c.Seen([]*value.Value{value.Map(value.Entry{Key: value.String("a"), Val: value.Rec("on", value.Map())})})
+		return [][]*value.Value{{value.Int(0)}}, nil
+	}}}
+	m := newModel(t, d, module())
+
+	// Execute
+	_, err := m.Inputs(t.Context(), state("counting", 0, 0), "set")
+
+	// Verify
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := value.Map(value.Entry{Key: value.String("a"), Val: value.Instance(value.Map(), []string{"on"}, []string{"on"})})
+	if len(got) != 1 || !value.Equal(got[0], want) {
+		t.Errorf("Seen = %v, want %v", got, want)
 	}
 }

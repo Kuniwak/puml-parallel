@@ -104,6 +104,27 @@ func Framed(m1, m0 *value.Value, keys ...*value.Value) (bool, error) {
 	return true, nil
 }
 
+// Frame is the map after a step a post gives by @frame(m', base, keys...)
+// and, per key, @at(m'[key], s) of a state s holding no variable or
+// @notin(key, m'): base with the entry of each key the instance at the
+// state of entries, in order, or none of a nil one. The walk makes it
+// too, of any number of frames (explore's framedChoices), a transitional
+// duplicate until step 1.6 of #515 removes the walk.
+func Frame(base *value.Value, keys, entries []*value.Value) (*value.Value, error) {
+	if err := isMap(clause.OpFrame, base); err != nil {
+		return nil, err
+	}
+	out := base
+	for i, k := range keys {
+		if entries[i] == nil {
+			out = out.Without(k)
+			continue
+		}
+		out = out.Set(k, entries[i])
+	}
+	return out, nil
+}
+
 // At says whether the instance r is at one of states: @at(r, states...).
 func At(r *value.Value, states ...string) (bool, error) {
 	if r.Kind() != value.KindRec {

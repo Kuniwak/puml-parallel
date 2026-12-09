@@ -92,3 +92,8 @@ func seenByState(families map[string]*family) map[string]value.Seen {
 	}
 	return out
 }
+
+// Seen is what a clause sees of an instance at each local state of the
+// families of m, which an emitted model is written with (csdf/compile):
+// transitional until step 1.6 of #515 removes the walk.
+func (m *Model) Seen() map[string]value.Seen { return m.seen }

@@ -53,31 +53,52 @@ type Edge struct {
 // Fields, the places among the edge's received fields of those it gives,
 // in the order it gives them, and Valuations, the valuations it returns
 // of the values of the variables of the edge's source, vars, and of the
-// fields of its event, fields, of which those it gives are nil. Its guard
-// tests them again (Gives), as a source other than the model's own gives
+// fields of its event, fields, of which those it gives are nil, each
+// instance in them as the function sees it (Calls.Seen). Its guard tests
+// them again (Calls.Gives), as a source other than the model's own gives
 // any value.
 type Given struct {
 	Fields     []int
-	Valuations func(vars, fields []*value.Value) ([][]*value.Value, error)
+	Valuations func(c Calls, vars, fields []*value.Value) ([][]*value.Value, error)
 }
 
 // Gives says whether fields are among the valuations the input function
-// fn returns of ins, the values of its inputs: a conjunct @inputs of a
-// guard (builtins.InputsHold).
-func Gives(fn func(ins []*value.Value) ([][]*value.Value, error), ins, fields []*value.Value) (bool, error) {
-	valuations, err := fn(ins)
+// fn returns of ins, the values of its inputs, which it sees as Seen
+// gives them: a conjunct @inputs of a guard (builtins.InputsHold).
+func (c Calls) Gives(fn func(ins []*value.Value) ([][]*value.Value, error), ins, fields []*value.Value) (bool, error) {
+	valuations, err := c.Valuations(fn, ins)
 	if err != nil {
 		return false, err
 	}
 	return builtins.InputsHold(valuations, fields), nil
 }
 
+// Valuations are the valuations the input function fn returns of ins,
+// which it sees as Seen gives them, each instance in them held as the
+// map of its fields, as a state holds it.
+func (c Calls) Valuations(fn func(ins []*value.Value) ([][]*value.Value, error), ins []*value.Value) ([][]*value.Value, error) {
+	valuations, err := fn(c.Seen(ins))
+	if err != nil || c.seen == nil {
+		return valuations, err
+	}
+	out := make([][]*value.Value, len(valuations))
+	for i, v := range valuations {
+		out[i] = make([]*value.Value, len(v))
+		for j, x := range v {
+			out[i][j] = value.ForgetViews(x)
+		}
+	}
+	return out, nil
+}
+
 // Diagram is a diagram written as code: its control states, the
 // variables of each and the type of each field of each channel
 // (model.Schema); its start state, the variables of the start state its
 // start post leaves open, and the start post, a Step; its edges, by
-// index; the control states with an end edge; and the variables each pass
-// over it removed (model.Labels).
+// index; the control states with an end edge; the variables each pass
+// over it removed (model.Labels); and what a clause sees of an instance
+// at each local state of its families of promotion, nil of none
+// (value.Seen).
 type Diagram struct {
 	States     []string
 	Vars       map[string][]model.Typed
@@ -88,19 +109,37 @@ type Diagram struct {
 	Edges      []Edge
 	Ends       []string
 	Removed    map[string][]string
+	Seen       map[string]value.Seen
 }
 
 // Calls are what the code of a step calls beyond the definitions: the
-// functions of the environment the checks module declares.
+// functions of the environment the checks module declares, and what a
+// clause sees of an instance (Seen).
 type Calls struct {
 	module checks.Module
 	env    map[string]bool
+	seen   map[string]value.Seen
+}
+
+// Seen are vs as the definitions see them: each instance of a family of
+// promotion as value.Visible gives it; vs themselves of a diagram of no
+// family.
+func (c Calls) Seen(vs []*value.Value) []*value.Value {
+	if c.seen == nil {
+		return vs
+	}
+	out := make([]*value.Value, len(vs))
+	for i, v := range vs {
+		out[i] = value.Visible(v, c.seen)
+	}
+	return out
 }
 
 // Decide is the truth of the function of the environment fn of args: as
 // the checks module's ENVIRONMENT gives it, and, for a function it leaves
 // to --env, as the environment given (model.Model.WithEnvironment) does.
 func (c Calls) Decide(fn string, args ...*value.Value) (bool, error) {
+	args = c.Seen(args)
 	t, err := c.module.Decide(fn, args)
 	if err != nil {
 		return false, err
@@ -148,7 +187,7 @@ func (e *SentFieldError) Error() string {
 // edge sends naming no variable of its source is a diagram emit did not
 // write, refused by a SentFieldError.
 func New(d Diagram, module checks.Module, id string) (model.Model, error) {
-	m := &emittedModel{d: d, calls: Calls{module: module}, id: id, out: map[string][]int{}, ends: map[string]bool{}, updated: map[string]bool{}}
+	m := &emittedModel{d: d, calls: Calls{module: module, seen: d.Seen}, id: id, out: map[string][]int{}, ends: map[string]bool{}, updated: map[string]bool{}}
 	for i, e := range d.Edges {
 		m.out[e.Src] = append(m.out[e.Src], i)
 		sent := make([]int, len(e.Fields))
@@ -286,7 +325,7 @@ func (m *emittedModel) edgeInputs(ctx context.Context, s model.State, i int, wid
 	for _, g := range e.Given {
 		var joined [][]*value.Value
 		for _, t := range tuples {
-			valuations, err := g.Valuations(s.Values, m.fields(i, s.Values, t))
+			valuations, err := g.Valuations(m.calls, s.Values, m.fields(i, s.Values, t))
 			if err != nil {
 				return nil, fmt.Errorf("the inputs of the edge %d, %s --> %s: %w", i, e.Src, e.Dst, err)
 			}
@@ -427,6 +466,9 @@ func (m *emittedModel) binding(control string, s model.State) glue.Binding {
 	}
 	for i, v := range vars {
 		b[v.Name] = s.Values[i]
+		if m.calls.seen != nil {
+			b[v.Name] = value.Visible(s.Values[i], nil)
+		}
 	}
 	return b
 }
@@ -502,9 +544,8 @@ func (m *emittedModel) Edges() []model.Edge {
 
 func (m *emittedModel) Removed() map[string][]string { return m.d.Removed }
 
-// Independent is none: the maps whose instances move independently are
-// those of promotion, which no emitted model's diagram has, emit refusing
-// a diagram annotated with an independence (compile.ShapeError).
+// Independent is none: emit refuses a diagram annotated with the
+// independence of the instances of its maps (compile.ShapeError).
 func (m *emittedModel) Independent() core.Independence { return nil }
 
 // Counting is m, counting nothing: an emitted model does not count what

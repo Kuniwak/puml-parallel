@@ -108,3 +108,29 @@ func TestInputsHoldSaysWhetherTheFieldsAreAValuation(t *testing.T) {
 		})
 	}
 }
+
+func TestFrameIsTheBaseWithTheEntriesOfTheKeysItOpens(t *testing.T) {
+	// Setup
+	on := value.Rec("on", value.Map())
+	base := value.Map(value.Entry{Key: value.String("a"), Val: on})
+	for name, c := range map[string]struct {
+		keys, entries []*value.Value
+		want          *value.Value
+	}{
+		"an instance put":     {[]*value.Value{value.String("b")}, []*value.Value{on}, value.Map(value.Entry{Key: value.String("a"), Val: on}, value.Entry{Key: value.String("b"), Val: on})},
+		"an instance removed": {[]*value.Value{value.String("a")}, []*value.Value{nil}, value.Map()},
+	} {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			got, err := builtins.Frame(base, c.keys, c.entries)
+
+			// Verify
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !value.Equal(got, c.want) {
+				t.Errorf("Frame = %v, want %v", got, c.want)
+			}
+		})
+	}
+}
