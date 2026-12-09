@@ -14,12 +14,13 @@ import (
 // in the order the target declares them, then to each sent field of the
 // event naming no state variable; of a promoted diagram, the keys are the
 // controller's variables, never a map, and a post that is a next-state
-// term of promotion has its apply rebuilt from its family (termOf). An
-// omitted post stays omitted: it is the identity (core.Diagram.Identity).
+// term of promotion has its apply rebuilt from its family
+// (ElaborateTerm). An omitted post stays omitted: it is the identity
+// (core.Diagram.Identity).
 // A post that is not one atom, or that reads a primed or a bound hole, is
 // refused, naming its edge; so is a start edge's post reading any hole.
 func Elaborate(d *core.Diagram) error {
-	own := func(state string) []string { return unpromoted(d.Families, d.Vars[state]) }
+	own := func(state string) []string { return d.OwnVars(state) }
 	return elaboratePosts(d.Init, core.First(d.InitDrawn).Line, &d.InitPost, d.Edges, own, d.Vars, d.Families)
 }
 
@@ -27,7 +28,7 @@ func Elaborate(d *core.Diagram) error {
 // the post of each of edges into the apply it means, its keys the
 // variables own gives of the target, its sent fields those naming no
 // variable of vars of the source; a post that is one next-state term of
-// promotion is read by termOf, of the families.
+// promotion is read by ElaborateTerm, of the families.
 func elaboratePosts(init string, initLine int, initPost *clause.And, edges []core.Edge, own func(string) []string, vars map[string][]string, families []core.FamilyStates) error {
 	post, err := applyOf(*initPost, outputs(own(init), nil, nil), fmt.Sprintf("line %d: the start edge to %s", initLine, init), true)
 	if err != nil {
@@ -36,8 +37,8 @@ func elaboratePosts(init string, initLine int, initPost *clause.And, edges []cor
 	*initPost = post
 	for i, e := range edges {
 		edge := fmt.Sprintf("line %d: %s", core.First(e.Drawn).Line, e.Name())
-		if t, ok := oneTerm(e.Post); ok {
-			post, err = termOf(families, t, e, edge)
+		if t, ok := clause.OnePromote(e.Post); ok {
+			post, err = ElaborateTerm(families, t, e)
 		} else {
 			post, err = applyOf(e.Post, outputs(own(e.Dst), vars[e.Src], e.Event.Fields), edge, false)
 		}
@@ -49,30 +50,15 @@ func elaboratePosts(init string, initLine int, initPost *clause.And, edges []cor
 	return nil
 }
 
-// oneTerm is the next-state term post is, when it is one.
-func oneTerm(post clause.And) (clause.Promote, bool) {
-	if len(post.Conjuncts) != 1 {
-		return clause.Promote{}, false
-	}
-	t, ok := post.Conjuncts[0].(clause.Promote)
-	return t, ok
-}
-
-// unpromoted are vars but the maps of families, which a next-state
-// function of a promoted diagram's controller never returns
-// (docs/NEXT_STATE_FUNCTIONS.md, Promotion).
-func unpromoted(families []core.FamilyStates, vars []string) []string {
-	return slices.DeleteFunc(slices.Clone(vars), func(v string) bool {
-		return slices.ContainsFunc(families, func(f core.FamilyStates) bool { return f.Map == v })
-	})
-}
-
-// termOf is the post of e, the one next-state term promotion wrote
-// (docs/NEXT_STATE_FUNCTIONS.md, Promotion), with the apply its body is
-// and the local names it binds rebuilt from the family of its map: the
-// keys the variables of its target, then the sent fields of e naming none
-// of its variables.
-func termOf(families []core.FamilyStates, t clause.Promote, e core.Edge, edge string) (clause.And, error) {
+// ElaborateTerm is the post of e, the one next-state term t promotion
+// wrote (docs/NEXT_STATE_FUNCTIONS.md, Promotion), read back: the apply
+// its body is and the local names it binds rebuilt from the family of its
+// map among families, the keys the variables of its target, then the sent
+// fields of e naming none of its variables; a body omitted stays omitted,
+// the identity, and a remove is as it is. A term of no family's map is
+// refused, naming e.
+func ElaborateTerm(families []core.FamilyStates, t clause.Promote, e core.Edge) (clause.And, error) {
+	edge := fmt.Sprintf("line %d: %s", core.First(e.Drawn).Line, e.Name())
 	m, ok := t.Map.(clause.Free)
 	i := slices.IndexFunc(families, func(f core.FamilyStates) bool { return ok && f.Map == m.Name })
 	if i < 0 {
@@ -93,17 +79,6 @@ func termOf(families []core.FamilyStates, t clause.Promote, e core.Edge, edge st
 	}
 	t.Body = body
 	return clause.And{Conjuncts: []clause.Formula{t}}, nil
-}
-
-// ElaborateTerm is the post of e, the one next-state term t promotion
-// wrote (docs/NEXT_STATE_FUNCTIONS.md, Promotion), read back: the apply
-// its body is and the local names it binds rebuilt from the family of its
-// map among families, the keys the variables of its target, then the sent
-// fields of e naming none of its variables; a body omitted stays omitted,
-// the identity, and a remove is as it is. A term of no family's map is
-// refused, naming e.
-func ElaborateTerm(families []core.FamilyStates, t clause.Promote, e core.Edge) (clause.And, error) {
-	return termOf(families, t, e, fmt.Sprintf("line %d: %s", core.First(e.Drawn).Line, e.Name()))
 }
 
 // outputs binds a key per variable of dst, after the step, then per sent
