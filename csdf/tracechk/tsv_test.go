@@ -100,13 +100,13 @@ func TestReadTSV(t *testing.T) {
 
 	for name, testCase := range testCases {
 		t.Run(name, func(t *testing.T) {
-			// Arrange
+			// Setup
 			r := strings.NewReader(testCase.Input)
 
-			// Act
+			// Execute
 			got, err := tracechk.ReadTSV(r)
 
-			// Assert
+			// Verify
 			if testCase.Want == nil {
 				if err == nil {
 					t.Errorf("want an error, got %v", got)
@@ -124,13 +124,13 @@ func TestReadTSV(t *testing.T) {
 }
 
 func TestReadTraceNamesTheTraceInItsError(t *testing.T) {
-	// Arrange
+	// Setup
 	r := strings.NewReader(versionRow + "no header\n")
 
-	// Act
+	// Execute
 	_, err := tracechk.ReadTrace("trace.tsv", r)
 
-	// Assert
+	// Verify
 	var readErr *tracechk.ReadError
 	if !errors.As(err, &readErr) {
 		t.Fatalf("want a *ReadError, got %#v", err)
@@ -167,13 +167,13 @@ func TestReadTraceListTSV(t *testing.T) {
 
 	for name, testCase := range testCases {
 		t.Run(name, func(t *testing.T) {
-			// Arrange
+			// Setup
 			r := strings.NewReader(testCase.Input)
 
-			// Act
+			// Execute
 			got, err := tracechk.ReadTraceListTSV(r)
 
-			// Assert
+			// Verify
 			if testCase.Want == nil {
 				if err == nil {
 					t.Errorf("want an error, got %v", got)
@@ -224,7 +224,7 @@ func TestReadTSVNamesWhatIsWrongWithTheHeader(t *testing.T) {
 			// Execute
 			_, err := tracechk.ReadTSV(r)
 
-			// Assert
+			// Verify
 			if diff := cmp.Diff(tc.Want, fmt.Sprint(err)); diff != "" {
 				t.Error(diff)
 			}
@@ -263,7 +263,7 @@ func TestReadTraceFiles(t *testing.T) {
 			// Execute
 			got, err := tracechk.ReadTraceFiles(strings.NewReader(tc.List))
 
-			// Assert
+			// Verify
 			if tc.WantErr != "" {
 				if err == nil || !strings.Contains(err.Error(), tc.WantErr) {
 					t.Errorf("want an error containing %q, got %v", tc.WantErr, err)

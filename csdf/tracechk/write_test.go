@@ -121,7 +121,7 @@ func TestTraceListWriterIsReadBackAsTheSamePaths(t *testing.T) {
 				t.Fatal(err)
 			}
 
-			// Assert
+			// Verify
 			back, err := tracechk.ReadTraceListTSV(&buf)
 			if err != nil {
 				t.Fatal(err)
@@ -141,7 +141,7 @@ func TestTraceListWriterWritesEachPathAsItIsGiven(t *testing.T) {
 	// Execute
 	err := w.Write("t/t000001.tsv")
 
-	// Assert
+	// Verify
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -163,7 +163,7 @@ func TestTraceListWriterReturnsTheErrorOfTheWriter(t *testing.T) {
 	// Execute
 	err := w.Write("t/t000001.tsv")
 
-	// Assert
+	// Verify
 	if !errors.Is(err, broken) {
 		t.Errorf("want %v, got %v", broken, err)
 	}
