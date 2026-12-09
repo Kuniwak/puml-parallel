@@ -253,9 +253,9 @@ func (l *lifter) form(e ast.Expr) forms.Form {
 		for _, o := range operands(e) {
 			fs = append(fs, l.operand(o))
 		}
-		return forms.Form{"and": fs}
+		return forms.Of(forms.And, fs)
 	}
-	return forms.Form{"atom": l.atom(e)}
+	return forms.Of(forms.Atom, l.atom(e))
 }
 
 // operand is the form of the operand o of a conjunction: a disjunction
@@ -263,7 +263,7 @@ func (l *lifter) form(e ast.Expr) forms.Form {
 // stand as a conjunct.
 func (l *lifter) operand(o ast.Expr) forms.Form {
 	if b, ok := unparen(o).(*ast.BinaryExpr); ok && b.Op == token.LOR {
-		return forms.Form{"atom": l.atom(o)}
+		return forms.Of(forms.Atom, l.atom(o))
 	}
 	return l.form(o)
 }
@@ -275,7 +275,7 @@ func (l *lifter) atom(e ast.Expr) map[string]any {
 
 func (l *lifter) term(e ast.Expr) map[string]any {
 	if h, ok := hole(e); ok {
-		return map[string]any{"arg": h}
+		return forms.Of(forms.Arg, h)
 	}
 	if _, spelling, ok := packageCall(unparen(e)); ok {
 		if c, ok := ConstructBySpelling(spelling); ok && c.Term {
@@ -283,9 +283,9 @@ func (l *lifter) term(e ast.Expr) map[string]any {
 		}
 	}
 	if v, ok := literal(e); ok {
-		return map[string]any{"value": v}
+		return forms.Of(forms.Value, v)
 	}
-	return map[string]any{"term": l.atom(unparen(e))}
+	return forms.Of(forms.Term, l.atom(unparen(e)))
 }
 
 func (l *lifter) construct(e ast.Expr) forms.Form {

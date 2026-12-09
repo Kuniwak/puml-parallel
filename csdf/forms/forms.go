@@ -40,6 +40,9 @@ const (
 	Field Key = "field"
 )
 
+// Of is the form or the term of the one key k, whose value is v.
+func Of(k Key, v any) Form { return Form{string(k): v} }
+
 // OnlyKey is the one key of form, a form or a term, and the value under
 // it; any other value is an error.
 func OnlyKey(form any) (Key, any, error) {

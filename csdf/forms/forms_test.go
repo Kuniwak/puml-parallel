@@ -75,3 +75,17 @@ func TestEqualSaysWhetherTwoFormsAreTheSameJSON(t *testing.T) {
 		})
 	}
 }
+
+func TestOfMakesTheFormOnlyKeyReadsBack(t *testing.T) {
+	for _, key := range []forms.Key{forms.And, forms.Atom, forms.Arg, forms.Value, forms.Term, forms.Index, forms.Field, "eq"} {
+		t.Run(string(key), func(t *testing.T) {
+			// Execute
+			got, val, err := forms.OnlyKey(forms.Of(key, 1))
+
+			// Assert
+			if err != nil || got != key || val != 1 {
+				t.Errorf("got %q, %v, %v; want %q, 1", got, val, err, key)
+			}
+		})
+	}
+}

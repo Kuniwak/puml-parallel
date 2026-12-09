@@ -26,7 +26,7 @@ import (
 // indexFields, fieldFields and letFields are the keys of the FORMs of
 // index, field and let, map and key, of and name, and body and bindings, as
 // the table of the constructs gives them.
-var indexFields, fieldFields, letFields, anyValueFields = constructFields("index"), constructFields("field"), constructFields("let"), constructFields("any_value")
+var indexFields, fieldFields, letFields, anyValueFields = constructFields(string(forms.Index)), constructFields(string(forms.Field)), constructFields("let"), constructFields("any_value")
 
 func constructFields(name string) [2]string {
 	fields, ok := constructs.Fields(name)
@@ -826,7 +826,7 @@ func (m *marker) atom(cs []clause.Formula, role core.Role) (clause.Atom, error) 
 		}
 		parts[i] = form
 	}
-	form := forms.Form{"and": parts}
+	form := forms.Of(forms.And, parts)
 	if len(parts) == 1 {
 		form = parts[0].(forms.Form)
 	}
@@ -948,7 +948,7 @@ func withPrimed(form any, primed []bool) any {
 				b[k] = v
 			}
 			b["primed"] = primed
-			return forms.Form{"atom": b}
+			return forms.Of(forms.Atom, b)
 		}
 		out := forms.Form{}
 		for k, v := range x {
@@ -1019,7 +1019,7 @@ func (m *marker) form(c clause.Formula, terms *[]clause.Term) (forms.Form, error
 		for i, t := range w.Text {
 			text[i] = t
 		}
-		return forms.Form{"atom": map[string]any{"text": text, "holes": holes, "primed": []bool{}}}, nil
+		return forms.Of(forms.Atom, map[string]any{"text": text, "holes": holes, "primed": []bool{}}), nil
 	case clause.Exists:
 		v := fresh(m.avoid, c.Hint)
 		m.binders[v] = true
@@ -1035,7 +1035,7 @@ func (m *marker) form(c clause.Formula, terms *[]clause.Term) (forms.Form, error
 			}
 			parts = append(parts, f)
 		}
-		var f any = forms.Form{"and": parts}
+		var f any = forms.Of(forms.And, parts)
 		if len(parts) == 1 {
 			f = parts[0]
 		}
@@ -1078,7 +1078,7 @@ func termForm(t clause.Term, terms *[]clause.Term) (map[string]any, error) {
 		if err := d.Decode(&v); err != nil {
 			return nil, err
 		}
-		return map[string]any{"value": v}, nil
+		return forms.Of(forms.Value, v), nil
 	case clause.Index:
 		m, err := termForm(t.Map, terms)
 		if err != nil {
@@ -1088,15 +1088,15 @@ func termForm(t clause.Term, terms *[]clause.Term) (map[string]any, error) {
 		if err != nil {
 			return nil, err
 		}
-		return map[string]any{"index": map[string]any{indexFields[0]: m, indexFields[1]: k}}, nil
+		return forms.Of(forms.Index, map[string]any{indexFields[0]: m, indexFields[1]: k}), nil
 	case clause.Field:
 		of, err := termForm(t.Of, terms)
 		if err != nil {
 			return nil, err
 		}
-		return map[string]any{"field": map[string]any{fieldFields[0]: of, fieldFields[1]: t.Name}}, nil
+		return forms.Of(forms.Field, map[string]any{fieldFields[0]: of, fieldFields[1]: t.Name}), nil
 	}
-	return map[string]any{"arg": indexOf(terms, t)}, nil
+	return forms.Of(forms.Arg, indexOf(terms, t)), nil
 }
 
 func indexOf(terms *[]clause.Term, t clause.Term) int {
