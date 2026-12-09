@@ -38,25 +38,26 @@ func TestValuesAreTheValuesOfATypeItsSampleOrWideWithTheValuesBeyondIt(t *testin
 }
 
 func TestValuesRefuseATypeTheyCannotList(t *testing.T) {
-	m := aModule()
-	t.Run("an on_demand_record, as ErrNotListed", func(t *testing.T) {
-		// Execute
-		_, err := m.Values("Big", false)
+	for name, c := range map[string]struct {
+		typ      string
+		unlisted bool
+	}{
+		"an on_demand_record, as ErrNotListed": {"Big", true},
+		"a type TYPES has not":                 {"Lane", false},
+	} {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			m := aModule()
 
-		// Verify
-		if !errors.Is(err, ErrNotListed) {
-			t.Errorf("Values(Big) error = %v, want ErrNotListed", err)
-		}
-	})
-	t.Run("a type TYPES has not", func(t *testing.T) {
-		// Execute
-		_, err := m.Values("Lane", false)
+			// Execute
+			_, err := m.Values(c.typ, false)
 
-		// Verify
-		if err == nil || errors.Is(err, ErrNotListed) {
-			t.Errorf("Values(Lane) error = %v, want one naming no type", err)
-		}
-	})
+			// Verify
+			if err == nil || errors.Is(err, ErrNotListed) != c.unlisted {
+				t.Errorf("Values(%s) error = %v, want one that is ErrNotListed: %t", c.typ, err, c.unlisted)
+			}
+		})
+	}
 }
 
 func TestSampledSaysWhetherATypeIsOrIsBuiltOfASample(t *testing.T) {
