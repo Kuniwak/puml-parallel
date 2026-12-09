@@ -1,8 +1,6 @@
 package explore
 
 import (
-	"bytes"
-	"encoding/json"
 	"fmt"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
@@ -51,11 +49,5 @@ func independence(raw []byte, checks glue.Checks) ([]byte, error) {
 			table[g] = maps
 		}
 	}
-	var tree map[string]any
-	dec := json.NewDecoder(bytes.NewReader(raw))
-	dec.UseNumber()
-	if err := dec.Decode(&tree); err != nil {
-		return nil, err
-	}
-	return annotated(tree, PORAnnotation, map[string]any{"independent": table})
+	return core.Annotate(raw, PORAnnotation, map[string]any{"independent": table})
 }
