@@ -137,7 +137,7 @@ func (x *expander) offers(e Event) ([]map[string]Value, error) {
 		if err != nil {
 			return nil, err
 		}
-		vals, err := x.env.values(t.String())
+		vals, err := x.env.Values(t.String())
 		if err != nil {
 			return nil, fmt.Errorf("the field %s: %w", f.Name, err)
 		}
@@ -190,7 +190,7 @@ func (x *expander) posts(dst string, before valuation, post clause.And) ([]map[s
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", dst, err)
 		}
-		vals, err := x.env.values(t.String())
+		vals, err := x.env.Values(t.String())
 		if err != nil {
 			return nil, fmt.Errorf("the variable %s: %w", v, err)
 		}

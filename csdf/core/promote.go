@@ -1125,7 +1125,7 @@ func MapType(f Family, ids []Value, env Env) ([]Value, error) {
 			if err != nil {
 				return nil, fmt.Errorf("core.MapType: %s, at %s: %w", f.Map, state, err)
 			}
-			vals, err := env.values(t.String())
+			vals, err := env.Values(t.String())
 			if err != nil {
 				return nil, fmt.Errorf("core.MapType: %s: %w", f.Map, err)
 			}
