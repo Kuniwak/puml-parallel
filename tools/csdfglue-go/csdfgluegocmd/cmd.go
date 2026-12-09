@@ -102,6 +102,8 @@ func NewMainFunc() cli.MainFunc[*Options] {
 		if err != nil {
 			return &tools.ExitStatusError{Status: 2, Message: err.Error()}
 		}
+		// The glue serves its standard input until it ends: a signal ends it
+		// as Go's default does, its evaluators with it.
 		ctx := inout.Context
 		b, err := goglue.NewBuilder(ctx, opts.DEFS, goCmd, filepath.Join(root, Name), inout.Environ())
 		if err != nil {

@@ -77,7 +77,12 @@ func newMainFunc(render pageopts.RenderSVG, chooseEngine ChooseEngine, chooseScr
 		}
 		var python *web.Python
 		if opts.GoGlue != nil {
-			if page.Go, err = web.BuildGoGlue(inout.Context, *opts.GoGlue, opts.Checker, d, opts.File, inout.Env, inout.Environ()); err != nil {
+			// A signal stops the build, which says so; after it the
+			// default ends the tool.
+			ctx, stop := cli.Interruptible(inout.Context)
+			page.Go, err = web.BuildGoGlue(ctx, *opts.GoGlue, opts.Checker, d, opts.File, inout.Env, inout.Environ())
+			stop()
+			if err != nil {
 				return fmt.Errorf("csdfreplwebcmd: %w", err)
 			}
 		} else if python, err = web.PythonOf(opts.Checker, opts.Pyodide); err != nil {
