@@ -1,6 +1,7 @@
 package web
 
 import (
+	"bytes"
 	"embed"
 	"encoding/base64"
 	"encoding/json"
@@ -126,7 +127,7 @@ func (p Page) ReadDiagram() (*core.Diagram, []core.Warning, error) {
 	if err != nil {
 		return nil, nil, fmt.Errorf("web.Page.ReadDiagram: %w", err)
 	}
-	return animation.ReadDiagram(p.Path, p.Diagram, coreio.SourcesIncluder(p.Includes), lift)
+	return animation.ReadDiagram(p.Path, bytes.NewReader(p.Diagram), coreio.SourcesIncluder(p.Includes), lift)
 }
 
 // Python is what the page's Python reads to suggest values: Pyodide from

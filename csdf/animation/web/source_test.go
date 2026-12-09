@@ -1,7 +1,9 @@
 package web
 
 import (
+	"bytes"
 	"os"
+	"strings"
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation"
@@ -12,7 +14,7 @@ import (
 func TestSourceOfSaysOnWhichLinesEachStateIsWritten(t *testing.T) {
 	// Setup
 	source := "@startuml\nstate \"Idle\" as idle\nidle : n ; Nat\nstate \"Busy\" as busy\n[*] --> idle\nidle --> busy : go\n@enduml\n"
-	d, _, err := animation.ReadDiagram("test.puml", []byte(source), coreio.FileIncluder("."), coreio.NoLift)
+	d, _, err := animation.ReadDiagram("test.puml", strings.NewReader(source), coreio.FileIncluder("."), coreio.NoLift)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -37,7 +39,7 @@ func TestSourceOfGivesEachLocalDiagramItsFamilyAndTheLinesOfItsEdges(t *testing.
 		t.Fatal(err)
 	}
 	includes := map[string]string{}
-	d, _, err := animation.ReadDiagram("test.puml", source, coreio.RecordingIncluder(coreio.FileIncluder("../../../examples/csdfpromote"), includes), coreio.NoLift)
+	d, _, err := animation.ReadDiagram("test.puml", bytes.NewReader(source), coreio.RecordingIncluder(coreio.FileIncluder("../../../examples/csdfpromote"), includes), coreio.NoLift)
 	if err != nil {
 		t.Fatal(err)
 	}

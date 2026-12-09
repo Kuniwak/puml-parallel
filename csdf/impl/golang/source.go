@@ -3,6 +3,7 @@ package golang
 import (
 	"bytes"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -41,7 +42,7 @@ type SourceOptions struct {
 func GenerateSource(src Source, opts SourceOptions, lift coreio.Lift) ([]byte, []core.Warning, error) {
 	var warnings []core.Warning
 	read := func(file string, raw []byte, base string) (*core.Diagram, error) {
-		d, ws, err := ReadDiagram(file, raw, base, lift)
+		d, ws, err := ReadDiagram(file, bytes.NewReader(raw), base, lift)
 		warnings = append(warnings, ws...)
 		return d, err
 	}
@@ -83,8 +84,8 @@ func GenerateTreeSource(src Source, opts SourceOptions, lift coreio.Lift) ([]byt
 // one, whose !include lines name files under base, and the warnings of the
 // promotion, each clause's markers read by lift. file is the file raw was
 // read from, as given, "-" for standard input.
-func ReadDiagram(file string, raw []byte, base string, lift coreio.Lift) (*core.Diagram, []core.Warning, error) {
-	return coreio.ReadExpandedBytes(file, bytes.NewReader(raw), coreio.FileIncluder(base), lift)
+func ReadDiagram(file string, raw io.Reader, base string, lift coreio.Lift) (*core.Diagram, []core.Warning, error) {
+	return coreio.ReadExpandedBytes(file, raw, coreio.FileIncluder(base), lift)
 }
 
 // NameOfFile is the name of an input read from path that has none: its

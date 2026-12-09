@@ -50,7 +50,7 @@ func ReadDiagramAs(file, name string, lift coreio.Lift) (string, map[string]stri
 		return "", nil, nil, fmt.Errorf("%q: %w", file, err)
 	}
 	includes := map[string]string{}
-	d, _, err := animation.ReadDiagram(name, []byte(source), coreio.RecordingIncluder(coreio.FileIncluder(filepath.Dir(file)), includes), lift)
+	d, _, err := animation.ReadDiagram(name, strings.NewReader(source), coreio.RecordingIncluder(coreio.FileIncluder(filepath.Dir(file)), includes), lift)
 	if err != nil {
 		return "", nil, nil, fmt.Errorf("%q: %w", file, err)
 	}

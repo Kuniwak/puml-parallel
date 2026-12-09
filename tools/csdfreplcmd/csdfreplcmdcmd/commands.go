@@ -221,7 +221,7 @@ func parseReplay() cli.ParseOptionsFunc[*clientOptions] {
 		if err != nil {
 			return nil, fmt.Errorf("replay: cannot read file: %v", err)
 		}
-		picked, env, err := animation.LoadFinding(bs, *finding)
+		picked, env, err := animation.LoadFinding(bytes.NewReader(bs), *finding)
 		if err != nil {
 			return nil, fmt.Errorf("replay: %w", err)
 		}
