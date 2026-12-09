@@ -16,9 +16,7 @@ import (
 // rewrite is what csdflint -rewrite prints of stdin with the glue args name,
 // its exit status and standard error.
 func rewrite(ctx context.Context, stdin string, args ...string) (int, string, string) {
-	spy := cli.SpyProcInout()
-	spy.Stdin = strings.NewReader(stdin)
-	exit := tools.NewCommandFunc(csdflintcmd.NewParseOptionsFunc(), csdflintcmd.NewMainFunc())(append([]string{"-rewrite"}, args...), spy.New(ctx))
+	exit, spy := cli.RunSpied(ctx, command(), nil, stdin, append([]string{"-rewrite"}, args...)...)
 	return exit, spy.Stdout.String(), spy.Stderr.String()
 }
 

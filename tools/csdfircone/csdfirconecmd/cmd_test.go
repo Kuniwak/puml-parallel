@@ -1,7 +1,6 @@
 package csdfirconecmd
 
 import (
-	"bytes"
 	"encoding/json"
 	"os"
 	"path/filepath"
@@ -16,9 +15,7 @@ import (
 // stdout and stderr.
 func run(t *testing.T, stdin []byte, args ...string) (int, string, string) {
 	t.Helper()
-	spy := cli.SpyProcInout()
-	spy.Stdin = bytes.NewReader(stdin)
-	status := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())(args, spy.New(t.Context()))
+	status, spy := cli.RunSpied(t.Context(), tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc()), nil, string(stdin), args...)
 	return status, spy.Stdout.String(), spy.Stderr.String()
 }
 

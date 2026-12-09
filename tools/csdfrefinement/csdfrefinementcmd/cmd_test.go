@@ -1,7 +1,6 @@
 package csdfrefinementcmd
 
 import (
-	"context"
 	"os"
 	"path/filepath"
 	"slices"
@@ -23,14 +22,6 @@ import (
 // obligations expected of a pair of them under refinement/.
 func formula(file string) string {
 	return filepath.Join("..", "..", "..", "csdf", "obligationir", "testdata", "formula", file)
-}
-
-// run runs the command on args and stdin.
-func run(ctx context.Context, stdin string, args []string) (int, *cli.ProcInoutSpy) {
-	spy := cli.SpyProcInout()
-	spy.Stdin = cli.StubStdin(strings.NewReader(stdin))
-	exitStatus := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())(args, spy.New(ctx))
-	return exitStatus, spy
 }
 
 // runOut runs the command as obligationtest.Run does, its obligation
@@ -140,7 +131,7 @@ func TestNewMainFuncRefusesAChannelOfTwoArities(t *testing.T) {
 	impl := "@startuml\nstate \"a\" as a\n[*] --> a\na --> a : inc\n@enduml\n"
 
 	// Execute
-	exitStatus, spy := run(t.Context(), impl, []string{"-m", "t", formula("counter.puml"), "-"})
+	exitStatus, spy := cli.RunSpied(t.Context(), command(), nil, impl, []string{"-m", "t", formula("counter.puml"), "-"}...)
 
 	// Assert
 	if exitStatus == 0 || !strings.Contains(spy.Stderr.String(), "the channel inc has") {
@@ -208,3 +199,6 @@ func TestNewMainFuncVersion(t *testing.T) {
 		t.Error(diff)
 	}
 }
+
+// command is the command under test.
+func command() cli.CommandFunc { return tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc()) }

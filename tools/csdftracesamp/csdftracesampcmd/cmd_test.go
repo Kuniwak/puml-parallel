@@ -1,7 +1,6 @@
 package csdftracesampcmd
 
 import (
-	"context"
 	"os"
 	"path/filepath"
 	"strings"
@@ -17,12 +16,6 @@ import (
 
 // fixedSeed is the seed drawn when -seed is absent.
 func fixedSeed() int64 { return 42 }
-
-func run(ctx context.Context, args ...string) (int, *cli.ProcInoutSpy) {
-	spy := cli.SpyProcInout()
-	exit := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc(fixedSeed))(args, spy.New(ctx))
-	return exit, spy
-}
 
 // sample is a trace TSV written: its name and its events.
 type sample struct {
@@ -73,7 +66,7 @@ func TestNewMainFuncWritesASampleATraceTSV(t *testing.T) {
 			out := filepath.Join(t.TempDir(), "new", "out")
 
 			// Execute
-			exit, spy := run(t.Context(), append([]string{"-o", out}, tc.Args...)...)
+			exit, spy := cli.RunSpied(t.Context(), command(), nil, "", append([]string{"-o", out}, tc.Args...)...)
 
 			// Assert
 			if exit != 0 {
@@ -94,7 +87,7 @@ func TestNewMainFuncRefusesADirectoryNotEmpty(t *testing.T) {
 	}
 
 	// Execute
-	exit, spy := run(t.Context(), "-o", out, filepath.Join("testdata", "a.puml"))
+	exit, spy := cli.RunSpied(t.Context(), command(), nil, "", "-o", out, filepath.Join("testdata", "a.puml"))
 
 	// Assert
 	if exit != 1 || !strings.Contains(spy.Stderr.String(), "not empty") {
@@ -104,7 +97,7 @@ func TestNewMainFuncRefusesADirectoryNotEmpty(t *testing.T) {
 
 func TestNewMainFuncSaysTheSeedItDraws(t *testing.T) {
 	// Execute
-	exit, spy := run(t.Context(), "-o", t.TempDir(), "-strategy", "random", filepath.Join("testdata", "a.puml"))
+	exit, spy := cli.RunSpied(t.Context(), command(), nil, "", "-o", t.TempDir(), "-strategy", "random", filepath.Join("testdata", "a.puml"))
 
 	// Assert
 	if exit != 0 || spy.Stderr.String() != "seed: 42\n" {
@@ -134,7 +127,7 @@ func TestNewMainFuncStopsQuietlyWhenStdoutIsClosed(t *testing.T) {
 func TestNewMainFuncWritesWhatCsdftracechkReads(t *testing.T) {
 	// Setup
 	puml := filepath.Join("testdata", "a.puml")
-	_, samp := run(t.Context(), "-o", filepath.Join(t.TempDir(), "t"), "-depth", "4", puml)
+	_, samp := cli.RunSpied(t.Context(), command(), nil, "", "-o", filepath.Join(t.TempDir(), "t"), "-depth", "4", puml)
 	chk := cli.SpyProcInout()
 	chk.Stdin = strings.NewReader(samp.Stdout.String())
 
@@ -149,7 +142,7 @@ func TestNewMainFuncWritesWhatCsdftracechkReads(t *testing.T) {
 
 func TestNewMainFuncVersion(t *testing.T) {
 	// Execute
-	exit, spy := run(t.Context(), "-v")
+	exit, spy := cli.RunSpied(t.Context(), command(), nil, "", "-v")
 
 	// Assert
 	if exit != 0 {
@@ -158,4 +151,9 @@ func TestNewMainFuncVersion(t *testing.T) {
 	if diff := cmp.Diff(version.Version+"\n", spy.Stdout.String()); diff != "" {
 		t.Error(diff)
 	}
+}
+
+// command is the command under test.
+func command() cli.CommandFunc {
+	return tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc(fixedSeed))
 }

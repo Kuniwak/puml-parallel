@@ -63,10 +63,7 @@ func startDaemon(t *testing.T) string {
 // run invokes the csdfreplcmd command tree with the daemon socket in the env.
 func run(t *testing.T, sock string, args ...string) (int, string, string) {
 	t.Helper()
-	spy := cli.SpyProcInout()
-	spy.Env = map[string]string{repldsock.SocketEnv: sock}
-	cmd := tools.NewSubcommandFunc("csdfreplcmd", "", Subcommands())
-	code := cmd(args, spy.New(t.Context()))
+	code, spy := cli.RunSpied(t.Context(), tools.NewSubcommandFunc("csdfreplcmd", "", Subcommands()), map[string]string{repldsock.SocketEnv: sock}, "", args...)
 	return code, spy.Stdout.String(), spy.Stderr.String()
 }
 

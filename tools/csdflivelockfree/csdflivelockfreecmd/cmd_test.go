@@ -1,7 +1,6 @@
 package csdflivelockfreecmd
 
 import (
-	"context"
 	"encoding/json"
 	"os"
 	"path/filepath"
@@ -25,14 +24,6 @@ import (
 // obligations are beside it.
 func formula(file string) string {
 	return filepath.Join("..", "..", "..", "csdf", "obligationir", "testdata", "formula", file)
-}
-
-// run runs the command on args and stdin.
-func run(ctx context.Context, stdin string, args []string) (int, *cli.ProcInoutSpy) {
-	spy := cli.SpyProcInout()
-	spy.Stdin = cli.StubStdin(strings.NewReader(stdin))
-	exitStatus := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())(args, spy.New(ctx))
-	return exitStatus, spy
 }
 
 // runOut runs the command as obligationtest.Run does, its obligation
@@ -71,7 +62,7 @@ func TestNewMainFuncTellsAStructuralCandidate(t *testing.T) {
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			exitStatus, spy := run(t.Context(), tc.Stdin, tc.Args)
+			exitStatus, spy := cli.RunSpied(t.Context(), command(), nil, tc.Stdin, tc.Args...)
 
 			// Assert
 			if exitStatus != 0 || withoutDeprecations(spy.Stderr.String()) != "" {
@@ -199,7 +190,7 @@ func TestNewMainFuncRefusesAMarkerTheProofGlueCannotLift(t *testing.T) {
 	args := append([]string{"-target", "isabelle", "-o", t.TempDir()}, obligationtest.ProverGlue(t, "isabelle")...)
 
 	// Execute
-	exitStatus, spy := run(t.Context(), stdin, args)
+	exitStatus, spy := cli.RunSpied(t.Context(), command(), nil, stdin, args...)
 
 	// Assert
 	if exitStatus != 2 || !strings.Contains(spy.Stderr.String(), "csdf_nothing") {
@@ -252,7 +243,7 @@ func TestNewMainFuncWritesTheSkeletonUnderTheOutDirectory(t *testing.T) {
 			dir := filepath.Join(t.TempDir(), "obligation")
 
 			// Execute
-			exitStatus, spy := run(t.Context(), "", []string{"-target", prover, "-o", dir, "-prover", prover + "=" + gluetest.ProofGlue(t, prover), filepath.Join("testdata", "define.puml")})
+			exitStatus, spy := cli.RunSpied(t.Context(), command(), nil, "", []string{"-target", prover, "-o", dir, "-prover", prover + "=" + gluetest.ProofGlue(t, prover), filepath.Join("testdata", "define.puml")}...)
 
 			// Assert
 			if exitStatus != 0 || spy.Stdout.String() != "" {
@@ -291,7 +282,7 @@ func TestNewMainFuncRefusesAProversTargetWithoutAnOutDirectoryOrWithOneNotEmpty(
 	} {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			exitStatus, spy := run(t.Context(), "", append(args, filepath.Join("testdata", "define.puml")))
+			exitStatus, spy := cli.RunSpied(t.Context(), command(), nil, "", append(args, filepath.Join("testdata", "define.puml"))...)
 
 			// Assert
 			if exitStatus != 1 || spy.Stdout.String() != "" {
@@ -300,3 +291,6 @@ func TestNewMainFuncRefusesAProversTargetWithoutAnOutDirectoryOrWithOneNotEmpty(
 		})
 	}
 }
+
+// command is the command under test.
+func command() cli.CommandFunc { return tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc()) }
