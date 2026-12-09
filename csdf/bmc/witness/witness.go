@@ -67,7 +67,7 @@ func Search(ctx context.Context, m model.Model, maxStates, jobs int) (*Witnesses
 	if err != nil {
 		return nil, err
 	}
-	r, err := bfs.Traverse(initial, maxStates, jobs, x.transitions, follow, bfs.Every[model.Labelled], x.visit, x.fold)
+	r, err := bfs.Traverse(initial, maxStates, jobs, bfs.AsItIs, x.transitions, follow, bfs.Every[model.Labelled], x.visit, x.fold)
 	if err != nil {
 		return nil, fmt.Errorf("witness.Search: %w", err)
 	}
@@ -182,7 +182,7 @@ func (x *search) extendTaus() error {
 			}
 			return nil
 		}
-		_, err := bfs.Traverse([]model.State{t.next}, x.max, x.jobs, x.transitions, follow, bfs.Every[model.Labelled], x.visit, fold)
+		_, err := bfs.Traverse([]model.State{t.next}, x.max, x.jobs, bfs.AsItIs, x.transitions, follow, bfs.Every[model.Labelled], x.visit, fold)
 		if err != nil && !errors.Is(err, errFollowed) {
 			return err
 		}

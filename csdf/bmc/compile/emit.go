@@ -144,7 +144,7 @@ import (
 var diagram []byte
 
 func main() {
-	m, err := inprocess.Model(bytes.NewReader(diagram), defs.CsdfAtoms(), module.Module(), identity)
+	m, err := inprocess.Model(bytes.NewReader(diagram), defs.CsdfAtoms(), inprocess.Module{Checks: module.Module(), Sources: module.CsdfSources(), Defs: module.CsdfDefsSources()}, identity)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(2)

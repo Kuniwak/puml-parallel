@@ -139,7 +139,16 @@ type Labels interface {
 	// nothing asks it any more; the model itself and nil when it counts
 	// nothing.
 	Counting() (Model, Counted)
+	// Symmetric is the representative of the renamings of a state by the
+	// IDs of the types the checks module declares SYMMETRIC, which a
+	// driver's --symmetry stores a state by; nil when the model renames
+	// nothing, an error when it refuses the declaration.
+	Symmetric() (Representative, error)
 }
+
+// Representative is the one state a model stores each renaming of s by
+// (Labels.Symmetric).
+type Representative func(s State) (State, error)
 
 // Counted is what a counting model counted each edge take
 // (Labels.Counting), the most valuations checked first.
