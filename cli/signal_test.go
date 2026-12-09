@@ -40,7 +40,7 @@ func TestARunOfAToolNotReadingItsContextStillEndsOnSIGINT(t *testing.T) {
 		return
 	}
 	// Setup
-	cmd := exec.Command(os.Args[0], "-test.run=^TestARunOfAToolNotReadingItsContextStillEndsOnSIGINT$")
+	cmd := exec.CommandContext(t.Context(), os.Args[0], "-test.run=^TestARunOfAToolNotReadingItsContextStillEndsOnSIGINT$")
 	cmd.Env = append(os.Environ(), childSleeps+"=1")
 	out, err := cmd.StdoutPipe()
 	if err != nil {
@@ -63,7 +63,11 @@ func TestARunOfAToolNotReadingItsContextStillEndsOnSIGINT(t *testing.T) {
 
 	// Verify
 	var exit *exec.ExitError
-	if !errors.As(err, &exit) || time.Since(start) > 20*time.Second {
-		t.Errorf("the run ended with %v after %v; want it ended by SIGINT at once", err, time.Since(start))
+	if !errors.As(err, &exit) {
+		t.Fatalf("the run ended with %v; want it ended by SIGINT", err)
+	}
+	status, ok := exit.Sys().(syscall.WaitStatus)
+	if !ok || !status.Signaled() || status.Signal() != syscall.SIGINT || time.Since(start) > 20*time.Second {
+		t.Errorf("the run ended with %v after %v; want it killed by SIGINT at once", err, time.Since(start))
 	}
 }
