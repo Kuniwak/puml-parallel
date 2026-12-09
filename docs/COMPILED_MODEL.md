@@ -1086,9 +1086,10 @@ Implementation order
    agree, as the walk joins its options; a tuple of other than one value
    for each is refused by the `spec.ValueError` of `inprocess.Allowed`,
    which the atom's compiled post calls. Which conjuncts give values is
-   decided twice until step 1.6, by the writer of the transitions
-   (`compile.writeTransitions`) and by the walk (`explore.determines`), a
-   transitional duplicate the conformance case `overlap` pins. A received
+   decided twice until step 1.6 of #515 removes the walk, by the writer
+   of the transitions (`compile.writeTransitions`) and by the walk
+   (`explore.determines`), a transitional duplicate the conformance case
+   `overlap` pins. A received
    field a guard fixes, as `@eq($v, 5)`, is drawn of the inputter over its
    sample and the guard then filters it, where the walk's planner solved
    it: the same transitions, at the cost of the sample's size.
