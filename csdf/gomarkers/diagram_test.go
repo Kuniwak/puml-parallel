@@ -81,35 +81,6 @@ func recordingGo(t *testing.T, data []byte) []byte {
 	return lifted
 }
 
-// conjunctKinds are the kinds of the conjuncts at the top of the clauses
-// of the diagram JSON data, read as a document, whose markers may bind
-// names.
-func conjunctKinds(t *testing.T, data []byte) map[string]bool {
-	t.Helper()
-	doc, err := core.ReadDiagramDoc(bytes.NewReader(data))
-	if err != nil {
-		t.Fatal(err)
-	}
-	clauses, err := doc.Clauses()
-	if err != nil {
-		t.Fatal(err)
-	}
-	kinds := map[string]bool{}
-	for _, f := range clauses {
-		for _, c := range f.Conjuncts {
-			switch c.(type) {
-			case clause.Atom:
-				kinds["atom"] = true
-			case clause.Builtin:
-				kinds["builtin"] = true
-			case clause.Exists:
-				kinds["exists"] = true
-			}
-		}
-	}
-	return kinds
-}
-
 func TestEveryDiagramMarkedReadsBackAsTheSameDiagram(t *testing.T) {
 	for _, path := range diagramsWithBuiltins(t) {
 		t.Run(path, func(t *testing.T) {
@@ -124,7 +95,7 @@ func TestEveryDiagramMarkedReadsBackAsTheSameDiagram(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if kinds := conjunctKinds(t, marked); kinds["builtin"] || kinds["exists"] {
+			if kinds := gomarkerstest.ConjunctKinds(t, marked); kinds["builtin"] || kinds["exists"] {
 				t.Errorf("Mark left %v", kinds)
 			}
 			want, got := diagramOf(t, recordingGo(t, data)), diagramOf(t, lifted)
