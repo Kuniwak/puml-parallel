@@ -77,7 +77,11 @@ type drawing struct {
 // among them (core.Move.Parallel). A link inside a block carries the line
 // of the file the block includes, so none is taken for an edge of d by its
 // line.
-func MapSVG(file string, svg []byte, d *core.Diagram) (Highlights, error) {
+func MapSVG(file string, source io.Reader, d *core.Diagram) (Highlights, error) {
+	svg, err := io.ReadAll(source)
+	if err != nil {
+		return Highlights{}, fmt.Errorf("web.MapSVG: %w", err)
+	}
 	dr, err := readDrawing(svg)
 	if err != nil {
 		return Highlights{}, fmt.Errorf("web.MapSVG: %w", err)

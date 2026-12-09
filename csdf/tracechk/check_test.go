@@ -1,6 +1,7 @@
 package tracechk_test
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
@@ -11,7 +12,7 @@ import (
 
 func TestRefusingStatesRefusesAPrefixTheDiagramCannotPerform(t *testing.T) {
 	// Setup
-	d := step2test.MustRead(t, "test.puml", "@startuml\nstate \"A\" as A\nstate \"B\" as B\n[*] --> A\nA --> B : p\n@enduml\n")
+	d := step2test.MustRead(t, "test.puml", strings.NewReader("@startuml\nstate \"A\" as A\nstate \"B\" as B\n[*] --> A\nA --> B : p\n@enduml\n"))
 
 	// Execute
 	_, _, _, err := tracechk.RefusingStates(d, []string{"q"}, []string{"p"})
@@ -135,7 +136,7 @@ func TestCheck(t *testing.T) {
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			d := step2test.MustRead(t, "test.puml", tc.Diagram)
+			d := step2test.MustRead(t, "test.puml", strings.NewReader(tc.Diagram))
 
 			// Execute
 			result := tracechk.Check(tracechk.ReadingMust, d, tracechk.Trace{Events: tc.Trace})
@@ -342,7 +343,7 @@ func TestCheckRefusals(t *testing.T) {
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			d := step2test.MustRead(t, "test.puml", tc.Diagram)
+			d := step2test.MustRead(t, "test.puml", strings.NewReader(tc.Diagram))
 
 			// Execute
 			got := tracechk.Check(tc.Reading, d, tc.Trace)

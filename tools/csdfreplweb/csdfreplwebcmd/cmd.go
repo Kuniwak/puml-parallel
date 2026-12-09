@@ -1,6 +1,7 @@
 package csdfreplwebcmd
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -59,11 +60,11 @@ func newMainFunc(render pageopts.RenderSVG, chooseEngine ChooseEngine, chooseScr
 		if err != nil {
 			return fmt.Errorf("csdfreplwebcmd: %w", err)
 		}
-		svg, err := render(opts.PumlExec, filepath.Dir(opts.File), page.Diagram)
+		svg, err := render(opts.PumlExec, filepath.Dir(opts.File), bytes.NewReader(page.Diagram))
 		if err != nil {
 			return err
 		}
-		page, err = page.Drawn(svg, d)
+		page, err = page.Drawn(bytes.NewReader(svg), d)
 		if err != nil {
 			return fmt.Errorf("csdfreplwebcmd: %w", err)
 		}

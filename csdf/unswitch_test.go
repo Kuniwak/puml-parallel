@@ -14,7 +14,7 @@ func TestSwitchStep2ReadsTheToolsOwnSyntax(t *testing.T) {
 	want := "@startuml\n\n' CSDF-LANGUAGE go 1\nstate \"S\" as s\ns : n ; N\n[*] --> s : @eq(n', 0)\ns --> s : e ; $n > 0 ; @eq(n', n)\n@enduml\n"
 
 	// Execute
-	got, err := SwitchStep2("", unswitchSource, "go")
+	got, err := SwitchStep2("", strings.NewReader(unswitchSource), "go")
 
 	// Assert
 	if err != nil || got != want {
@@ -61,13 +61,13 @@ func TestUnswitchWritesBackTheLinesOfOneRepresentation(t *testing.T) {
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			printed, err := SwitchStep2("", tt.source, "go")
+			printed, err := SwitchStep2("", strings.NewReader(tt.source), "go")
 			if err != nil {
 				t.Fatal(err)
 			}
 
 			// Execute
-			got, err := Unswitch("", tt.source, "go", tt.edit(printed))
+			got, err := Unswitch("", strings.NewReader(tt.source), "go", strings.NewReader(tt.edit(printed)))
 
 			// Assert
 			if err != nil || got != tt.want {
@@ -122,13 +122,13 @@ func TestUnswitchRefuses(t *testing.T) {
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			printed, err := SwitchStep2("", tt.source, "go")
+			printed, err := SwitchStep2("", strings.NewReader(tt.source), "go")
 			if err != nil {
 				t.Fatal(err)
 			}
 
 			// Execute
-			_, err = Unswitch("", tt.source, "go", tt.edit(printed))
+			_, err = Unswitch("", strings.NewReader(tt.source), "go", strings.NewReader(tt.edit(printed)))
 
 			// Assert
 			if err == nil || !strings.Contains(err.Error(), tt.wantErr) {

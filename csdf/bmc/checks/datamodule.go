@@ -3,6 +3,7 @@ package checks
 import (
 	"bytes"
 	"fmt"
+	"io"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
@@ -23,7 +24,11 @@ type Functions map[string]Function
 
 // ModuleOf is the checks module of the checks data raw (ReadData), each
 // FUNCTION it names the function of fs (Data.Module).
-func ModuleOf(raw []byte, fs Functions) (Module, error) {
+func ModuleOf(source io.Reader, fs Functions) (Module, error) {
+	raw, err := io.ReadAll(source)
+	if err != nil {
+		return Module{}, fmt.Errorf("checks.ModuleOf: %w", err)
+	}
 	d, err := ReadData(bytes.NewReader(raw))
 	if err != nil {
 		return Module{}, err

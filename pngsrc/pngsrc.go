@@ -56,7 +56,7 @@ func Extract(source io.Reader) (string, error) {
 	if !bytes.HasPrefix(raw, []byte(pngSignature)) {
 		return string(raw), nil
 	}
-	for chunk, err := range PNGTextChunks(raw) {
+	for chunk, err := range PNGTextChunks(bytes.NewReader(raw)) {
 		if err != nil {
 			return "", fmt.Errorf("pngsrc.Extract: %w", err)
 		}
@@ -84,11 +84,17 @@ func ReadFile(path string) (string, error) {
 // PNGTextChunks yields each tEXt/zTXt/iTXt chunk's decoded keyword and text in
 // the order they appear. Iteration stops at the IEND chunk or end of input.
 //
-// For non-PNG inputs the sequence is empty. Malformed PNG structure yields an
+// For non-PNG inputs the sequence is empty. Input that cannot be read
+// yields an error item. Malformed PNG structure yields an
 // error item and the iterator terminates; per-chunk decode errors do the same.
 // Compressed text payloads are inflated up to MaxDecompressedSize bytes.
-func PNGTextChunks(raw []byte) iter.Seq2[PNGTextChunk, error] {
+func PNGTextChunks(source io.Reader) iter.Seq2[PNGTextChunk, error] {
 	return func(yield func(PNGTextChunk, error) bool) {
+		raw, err := io.ReadAll(source)
+		if err != nil {
+			yield(PNGTextChunk{}, fmt.Errorf("pngsrc.PNGTextChunks: %w", err))
+			return
+		}
 		if !bytes.HasPrefix(raw, []byte(pngSignature)) {
 			return
 		}

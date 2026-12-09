@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"io"
 	"maps"
 	"reflect"
 	"slices"
@@ -563,20 +564,24 @@ func MarshalDiagram(d *Diagram) ([]byte, error) {
 	return raw, nil
 }
 
-// UnmarshalDiagram reads the diagram MarshalDiagram wrote. Another version,
+// ReadDiagram reads the diagram MarshalDiagram wrote from source. Another version,
 // an unknown key, a conjunct or term of no kind it knows or with a key of
 // another kind, a field of no direction, an atom whose pieces and holes do
 // not fit, what a document derives (an edge's label, an atom's text,
 // primed and function) other than what the rest makes, and a diagram that
 // is not well formed are errors.
-func UnmarshalDiagram(raw []byte) (*Diagram, error) {
+func ReadDiagram(source io.Reader) (*Diagram, error) {
+	raw, err := io.ReadAll(source)
+	if err != nil {
+		return nil, fmt.Errorf("core.ReadDiagram: %w", err)
+	}
 	var doc DiagramDoc
 	if err := jsonstrict.Decode(raw, &doc); err != nil {
-		return nil, fmt.Errorf("core.UnmarshalDiagram: %w", err)
+		return nil, fmt.Errorf("core.ReadDiagram: %w", err)
 	}
 	d, err := doc.diagram()
 	if err != nil {
-		return nil, fmt.Errorf("core.UnmarshalDiagram: %w", err)
+		return nil, fmt.Errorf("core.ReadDiagram: %w", err)
 	}
 	return d, nil
 }

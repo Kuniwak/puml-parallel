@@ -1,6 +1,7 @@
 package web
 
 import (
+	"bytes"
 	"encoding/json"
 	"path/filepath"
 	"strings"
@@ -46,7 +47,7 @@ func TestMapSVGReadsTheDrawingPumllayoutsvgWrites(t *testing.T) {
 			if err != nil {
 				t.Fatalf("%v: %s", err, stderr.String())
 			}
-			h, err := MapSVG(file, drawing, d)
+			h, err := MapSVG(file, bytes.NewReader(drawing), d)
 			if err != nil {
 				t.Fatal(err)
 			}

@@ -1,6 +1,7 @@
 package core
 
 import (
+	"bytes"
 	"encoding/json"
 	"maps"
 	"strings"
@@ -270,18 +271,18 @@ func TestMarshalDiagram(t *testing.T) {
 	}
 }
 
-func TestUnmarshalDiagram(t *testing.T) {
+func TestReadDiagram(t *testing.T) {
 	for name, tt := range jsonDiagrams(t) {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			got, err := UnmarshalDiagram([]byte(tt.want))
+			got, err := ReadDiagram(strings.NewReader(tt.want))
 
 			// Assert
 			if err != nil {
 				t.Fatal(err)
 			}
 			if d := cmp.Diff(tt.d, got, sameClause); d != "" {
-				t.Errorf("UnmarshalDiagram mismatch (-want +got):\n%s", d)
+				t.Errorf("ReadDiagram mismatch (-want +got):\n%s", d)
 			}
 		})
 	}
@@ -436,7 +437,7 @@ func rawOf(t *testing.T, doc DiagramDoc, edit func(map[string]any)) []byte {
 	return raw
 }
 
-func TestUnmarshalDiagramRefuses(t *testing.T) {
+func TestReadDiagramRefuses(t *testing.T) {
 	guard := func(v map[string]any) map[string]any {
 		return v["edges"].([]any)[0].(map[string]any)["guard"].([]any)[0].(map[string]any)
 	}
@@ -635,14 +636,14 @@ func TestUnmarshalDiagramRefuses(t *testing.T) {
 			raw := rawOf(t, validDoc(t), tt.edit)
 
 			// Execute
-			_, err := UnmarshalDiagram(raw)
+			_, err := ReadDiagram(bytes.NewReader(raw))
 
 			// Assert
 			if err == nil || !strings.Contains(err.Error(), tt.want) {
-				t.Fatalf("UnmarshalDiagram error = %v, want one mentioning %q", err, tt.want)
+				t.Fatalf("ReadDiagram error = %v, want one mentioning %q", err, tt.want)
 			}
 			if n := strings.Count(err.Error(), "core."); n != 1 {
-				t.Errorf("UnmarshalDiagram error = %v, want the package named once, not %d times", err, n)
+				t.Errorf("ReadDiagram error = %v, want the package named once, not %d times", err, n)
 			}
 		})
 	}

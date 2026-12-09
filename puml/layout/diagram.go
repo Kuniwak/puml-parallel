@@ -67,7 +67,7 @@ func LayoutSource(name string, source io.Reader, include state.Includer, opts Op
 		return Doc{}, nil, fmt.Errorf("layout.LayoutSource: %w", err)
 	}
 	text := string(raw)
-	if err := csdf.RefuseRepresentations(text); err != nil {
+	if err := csdf.RefuseRepresentations(strings.NewReader(text)); err != nil {
 		return Doc{}, nil, fmt.Errorf("layout.LayoutSource: %w", err)
 	}
 	var included []Included

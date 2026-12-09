@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"cmp"
 	"fmt"
+	"io"
 	"slices"
 	"strings"
 
@@ -83,7 +84,11 @@ func WriteCanonical(d *core.Diagram) (string, error) {
 // (WritePromotion), reading none of the files it includes, any other as
 // WriteCanonical writes it. file is the file raw was read from, as given,
 // "-" for standard input.
-func WriteCanonicalBytes(file string, raw []byte) (string, error) {
+func WriteCanonicalBytes(file string, source io.Reader) (string, error) {
+	raw, err := io.ReadAll(source)
+	if err != nil {
+		return "", fmt.Errorf("coreio.WriteCanonicalBytes: %w", err)
+	}
 	src, err := pngsrc.Extract(bytes.NewReader(raw))
 	if err != nil {
 		return "", fmt.Errorf("coreio.WriteCanonicalBytes: reading PlantUML source: %w", err)

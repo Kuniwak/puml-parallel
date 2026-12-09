@@ -1,6 +1,7 @@
 package ircover_test
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/cover"
@@ -113,14 +114,14 @@ func TestUniverse(t *testing.T) {
 
 // reading is the diagram src as read.
 func reading(src string) func(t *testing.T) *core.Diagram {
-	return func(t *testing.T) *core.Diagram { return step2test.MustRead(t, "test.puml", src) }
+	return func(t *testing.T) *core.Diagram { return step2test.MustRead(t, "test.puml", strings.NewReader(src)) }
 }
 
 // lineless is a diagram no reader read, as a composition may make one: its
 // edges record no line, and two of them are alike but for their guards.
 func lineless(t *testing.T) *core.Diagram {
 	t.Helper()
-	d := step2test.MustRead(t, "test.puml", "@startuml\nstate \"A\" as A\nstate \"B\" as B\n[*] --> A\nA --> B : p ; g1\nA --> B : p ; g2\n@enduml\n")
+	d := step2test.MustRead(t, "test.puml", strings.NewReader("@startuml\nstate \"A\" as A\nstate \"B\" as B\n[*] --> A\nA --> B : p ; g1\nA --> B : p ; g2\n@enduml\n"))
 	d.InitDrawn = nil
 	for i := range d.Edges {
 		d.Edges[i].Drawn = nil
@@ -130,7 +131,7 @@ func lineless(t *testing.T) *core.Diagram {
 
 func linelessEnds(t *testing.T) *core.Diagram {
 	t.Helper()
-	d := step2test.MustRead(t, "test.puml", ended)
+	d := step2test.MustRead(t, "test.puml", strings.NewReader(ended))
 	for i := range d.Ends {
 		d.Ends[i].Drawn = nil
 	}
@@ -139,7 +140,7 @@ func linelessEnds(t *testing.T) *core.Diagram {
 
 func TestUniverseNamesARefusedEventAsCoreDiagramEventsDoes(t *testing.T) {
 	// Setup
-	d := step2test.MustRead(t, "test.puml", "@startuml\nstate \"A\" as A\nstate \"B\" as B\nstate \"C\" as C\n[*] --> A\nC --> C : in?j\nA --> B : in?k\nB --> A : zz\nB --> B : aa\nnote as channels\n  channel in : Nat\nend note\n@enduml\n")
+	d := step2test.MustRead(t, "test.puml", strings.NewReader("@startuml\nstate \"A\" as A\nstate \"B\" as B\nstate \"C\" as C\n[*] --> A\nC --> C : in?j\nA --> B : in?k\nB --> A : zz\nB --> B : aa\nnote as channels\n  channel in : Nat\nend note\n@enduml\n"))
 
 	// Execute
 	var got []string
@@ -352,7 +353,7 @@ func TestUnmadeRefusals(t *testing.T) {
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			items := ircover.New(step2test.MustRead(t, "test.puml", tc.Diagram))
+			items := ircover.New(step2test.MustRead(t, "test.puml", strings.NewReader(tc.Diagram)))
 
 			// Execute
 			got, err := items.UnmadeRefusals(tc.Trace)
@@ -370,7 +371,7 @@ func TestUnmadeRefusals(t *testing.T) {
 
 func TestUnmadeRefusalsRefuseAPrefixTheDiagramCannotPerform(t *testing.T) {
 	// Setup
-	items := ircover.New(step2test.MustRead(t, "test.puml", forked))
+	items := ircover.New(step2test.MustRead(t, "test.puml", strings.NewReader(forked)))
 	trace := tracechk.Trace{Events: []string{"q"}, Refusals: []tracechk.Refusal{{After: 1, Events: []string{"p"}}}}
 
 	// Execute
@@ -408,7 +409,7 @@ func TestUncoveredAreTheItemsNoTraceCoversInTheOrderOfTheUniverse(t *testing.T) 
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			items := ircover.New(step2test.MustRead(t, "test.puml", ended))
+			items := ircover.New(step2test.MustRead(t, "test.puml", strings.NewReader(ended)))
 			var traces []tracechk.Trace
 			for _, events := range tc.Traces {
 				traces = append(traces, tracechk.Trace{Name: "t", Events: events})

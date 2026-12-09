@@ -1,6 +1,7 @@
 package explore
 
 import (
+	"bytes"
 	"fmt"
 	"io"
 	"maps"
@@ -196,7 +197,7 @@ func Load(source io.Reader) (*Model, error) {
 	if err != nil {
 		return nil, fmt.Errorf("explore.Load: %w", err)
 	}
-	d, err := core.UnmarshalDiagram(data)
+	d, err := core.ReadDiagram(bytes.NewReader(data))
 	if err != nil {
 		return nil, fmt.Errorf("explore.Load: %w", err)
 	}

@@ -12,7 +12,12 @@ import (
 // SwitchStep2 is source in the representation name alone, as Switch prints
 // it, its clauses read in the grammar of step 2 (ParseStep2): what
 // csdflint -rewrite rewrites of one representation.
-func SwitchStep2(path, source, name string) (string, error) {
+func SwitchStep2(path string, r io.Reader, name string) (string, error) {
+	raw, err := io.ReadAll(r)
+	if err != nil {
+		return "", fmt.Errorf("csdf.SwitchStep2: %w", err)
+	}
+	source := string(raw)
 	_, lines, rewrites, err := projectStep2(path, source, name)
 	if err != nil {
 		return "", err
@@ -26,7 +31,16 @@ func SwitchStep2(path, source, name string) (string, error) {
 // name and a directive of name written as printed writes them. printed
 // adding or removing a line, or changing a line other than those, such as
 // an event, or a label continued on later lines, is refused.
-func Unswitch(path, source, name, printed string) (string, error) {
+func Unswitch(path string, r io.Reader, name string, rewritten io.Reader) (string, error) {
+	raw, err := io.ReadAll(r)
+	if err != nil {
+		return "", fmt.Errorf("csdf.Unswitch: %w", err)
+	}
+	printedRaw, err := io.ReadAll(rewritten)
+	if err != nil {
+		return "", fmt.Errorf("csdf.Unswitch: %w", err)
+	}
+	source, printed := string(raw), string(printedRaw)
 	tree, lines, rewrites, err := projectStep2(path, source, name)
 	if err != nil {
 		return "", err

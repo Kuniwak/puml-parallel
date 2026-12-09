@@ -17,7 +17,7 @@ import (
 // step 2, whose @ builtins these tests write the constructs in.
 func step2Input(t *testing.T, file string, content []byte) *lint.Input {
 	t.Helper()
-	tree, err := step2test.Diagram("", string(content))
+	tree, err := step2test.Diagram("", bytes.NewReader(content))
 	if err != nil {
 		return &lint.Input{File: file, ParseErr: err}
 	}

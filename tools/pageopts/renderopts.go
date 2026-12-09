@@ -8,6 +8,7 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"io"
 	"os/exec"
 	"strings"
 
@@ -59,13 +60,13 @@ func DeclareRenderOptions(flags *flag.FlagSet) func() (RenderOptions, error) {
 
 // RenderSVG runs argv in dir with source on its standard input and returns
 // the SVG it writes.
-type RenderSVG func(argv []string, dir string, source []byte) ([]byte, error)
+type RenderSVG func(argv []string, dir string, source io.Reader) ([]byte, error)
 
 // RunPlantUML is the RenderSVG that runs the command, with no shell.
-func RunPlantUML(argv []string, dir string, source []byte) ([]byte, error) {
+func RunPlantUML(argv []string, dir string, input io.Reader) ([]byte, error) {
 	cmd := exec.Command(argv[0], argv[1:]...)
 	cmd.Dir = dir
-	cmd.Stdin = bytes.NewReader(source)
+	cmd.Stdin = input
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &stdout, &stderr
 	if err := cmd.Run(); err != nil {

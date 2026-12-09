@@ -3,6 +3,7 @@ package csdfdecoratecmd
 import (
 	"bytes"
 	"fmt"
+	"strings"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
@@ -29,7 +30,7 @@ func NewMainFunc() cli.MainFunc[*Options] {
 		var out string
 		err = toolglue.WithSpelling(opts.Glue.Glues, inout, func(lift coreio.Lift, spell core.Spell) error {
 			var err error
-			out, err = decorate.File(opts.Input.Name, source, opts.Dir, opts.Includes, lift, opts.Words, spell, decorate.WriteFile)
+			out, err = decorate.File(opts.Input.Name, strings.NewReader(source), opts.Dir, opts.Includes, lift, opts.Words, spell, decorate.WriteFile)
 			return err
 		})
 		if err != nil {

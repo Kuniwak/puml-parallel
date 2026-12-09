@@ -30,7 +30,7 @@ func TestIndependenceAnnotatesTheMapsWhoseInstancesMoveAlone(t *testing.T) {
 			}
 
 			// Execute
-			out, err := Independence(raw, tc.checks)
+			out, err := Independence(bytes.NewReader(raw), tc.checks)
 
 			// Verify
 			if err != nil {
@@ -50,7 +50,7 @@ func TestTheModelOfAnAnnotatedDiagramGivesItsIndependence(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	annotated, err := Independence(raw, glue.Checks{})
+	annotated, err := Independence(bytes.NewReader(raw), glue.Checks{})
 	if err != nil {
 		t.Fatal(err)
 	}

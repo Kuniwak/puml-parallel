@@ -1,6 +1,7 @@
 package csdfircovercmd
 
 import (
+	"bytes"
 	"fmt"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
@@ -24,7 +25,7 @@ func Subcommands() []tools.Subcommand {
 // clauses are not evaluated, the items and the runs being of its edges and
 // the truth structure of its guards only.
 func readDiagram(bs []byte) (*core.Diagram, error) {
-	d, err := core.UnmarshalDiagram(bs)
+	d, err := core.ReadDiagram(bytes.NewReader(bs))
 	if err != nil {
 		return nil, fmt.Errorf("csdfircovercmd.readDiagram: %w", err)
 	}

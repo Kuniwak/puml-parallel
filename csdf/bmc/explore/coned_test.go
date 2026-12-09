@@ -1,6 +1,7 @@
 package explore
 
 import (
+	"bytes"
 	"encoding/json"
 	"os"
 	"slices"
@@ -29,7 +30,7 @@ func coneJSON(t *testing.T) []byte {
 // diagramOf is the diagram of raw.
 func diagramOf(t *testing.T, raw []byte) *core.Diagram {
 	t.Helper()
-	d, err := core.UnmarshalDiagram(raw)
+	d, err := core.ReadDiagram(bytes.NewReader(raw))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -55,7 +56,7 @@ func TestConedRemovesTheVariablesOutsideTheConeAndWhatGivesThem(t *testing.T) {
 			raw := coneJSON(t)
 
 			// Execute
-			out, err := Coned(raw, tc.checks)
+			out, err := Coned(bytes.NewReader(raw), tc.checks)
 
 			// Verify
 			if err != nil {
@@ -94,7 +95,7 @@ func TestConedWritesWhatItDoesNotReadAsItIsRead(t *testing.T) {
 	}
 
 	// Execute
-	out, err := Coned(raw, glue.Checks{})
+	out, err := Coned(bytes.NewReader(raw), glue.Checks{})
 
 	// Verify
 	if err != nil {
@@ -120,7 +121,7 @@ func TestConedKeepsWhereTheEdgesWereDrawn(t *testing.T) {
 	}
 
 	// Execute
-	out, err := Coned(raw, glue.Checks{})
+	out, err := Coned(bytes.NewReader(raw), glue.Checks{})
 
 	// Verify
 	if err != nil {
@@ -147,7 +148,7 @@ func TestTheWalkOfTheConedDiagramFindsWhatTheWalkWithConeFinds(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	out, err := Coned(raw, checks)
+	out, err := Coned(bytes.NewReader(raw), checks)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -205,7 +206,7 @@ func TestConedRefuses(t *testing.T) {
 			}
 
 			// Execute
-			_, err = Coned(raw, tc.checks)
+			_, err = Coned(bytes.NewReader(raw), tc.checks)
 
 			// Verify
 			if err == nil || !strings.Contains(err.Error(), tc.want) {

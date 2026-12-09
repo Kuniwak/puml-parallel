@@ -32,7 +32,7 @@ func TestTheWitnessesCoverTheEdgesAndEndsAsCsdfircoverJudgesThem(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	ir, err := core.UnmarshalDiagram(c.diagram)
+	ir, err := core.ReadDiagram(bytes.NewReader(c.diagram))
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -1,6 +1,7 @@
 package conformance
 
 import (
+	"bytes"
 	"encoding/json"
 	"os"
 	"path/filepath"
@@ -56,7 +57,7 @@ func readsOf(t *testing.T, c testCase) glue.Checks {
 	if err != nil {
 		t.Fatal(err)
 	}
-	module, err := checks.ModuleOf(c.checks, fs)
+	module, err := checks.ModuleOf(bytes.NewReader(c.checks), fs)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -72,7 +73,7 @@ func TestTheConedDiagramReportsWhatCsdfirbmcGoConeReports(t *testing.T) {
 	for _, c := range cases(t) {
 		t.Run(c.name, func(t *testing.T) {
 			// Setup
-			coned, err := explore.Coned(c.diagram, readsOf(t, c))
+			coned, err := explore.Coned(bytes.NewReader(c.diagram), readsOf(t, c))
 			if err != nil {
 				t.Fatal(err)
 			}

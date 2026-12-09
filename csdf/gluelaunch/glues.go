@@ -3,8 +3,10 @@ package gluelaunch
 import (
 	"errors"
 	"fmt"
-	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
 	"io"
+	"strings"
+
+	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
@@ -81,19 +83,25 @@ func (r RenderingGlue) Given() bool { return r.Go || r.Glues.Given() }
 // LanguageGlues starts it. No glue, more than one for a diagram recording
 // no language, one that does not start or provides no rendering, and a
 // diagram it cannot rewrite are a *rendering.Error.
-func Rewrite(r RenderingGlue, env func(string) string, stderr io.Writer, source string) (string, error) {
+func Rewrite(r RenderingGlue, env func(string) string, stderr io.Writer, input io.Reader) (string, error) {
+	raw, err := io.ReadAll(input)
+	if err != nil {
+		return "", fmt.Errorf("gluelaunch.Rewrite: %w", err)
+	}
+	source := string(raw)
 	if r.Go {
-		return rewrite.RewriteThrough(source, rewrite.Only(gomarkers.Glue{}, gomarkers.Reads))
+		return rewrite.RewriteThrough(strings.NewReader(source), rewrite.Only(gomarkers.Glue{}, gomarkers.Reads))
 	}
 	glues := NewLanguageGlues(r.Glues, env, stderr)
 	defer glues.Close()
-	return rewrite.RewriteThrough(source, func(language string) (rendering.Glue, []string, error) {
+	return rewrite.RewriteThrough(strings.NewReader(source), func(language string) (rendering.Glue, []string, error) {
 		g, err := renderingOf(glues, r.Glues, language)
 		if err != nil {
 			return nil, nil, &rendering.Error{Err: err}
 		}
 		return g, g.Reads(), nil
 	})
+
 }
 
 // renderingOf is the rendering of the glue of language among glues, or,

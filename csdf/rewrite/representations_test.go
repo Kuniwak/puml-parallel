@@ -2,6 +2,7 @@ package rewrite_test
 
 import (
 	"errors"
+	"strings"
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/gomarkers"
@@ -34,7 +35,7 @@ func TestRewriteRepresentation(t *testing.T) {
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			got, err := rewrite.RewriteRepresentation(tt.source, tt.name, goGlue)
+			got, err := rewrite.RewriteRepresentation(strings.NewReader(tt.source), tt.name, goGlue)
 
 			// Assert
 			var r *rendering.Error
@@ -53,7 +54,7 @@ func TestRewriteThroughRewritesEachRepresentation(t *testing.T) {
 	want := "@startuml\n' CSDF-REPRESENTATIONS a b\n' CSDF-LANGUAGE a go 2\n' CSDF-LANGUAGE b go 2\nstate \"S\" as s\ns : n ; N\ns --> s : e ; ; csdfbuiltin.Eq($n', $n) \\n ; ; csdfbuiltin.Ne($n', $n)\n@enduml\n"
 
 	// Execute
-	got, err := rewrite.RewriteThrough(source, goGlue)
+	got, err := rewrite.RewriteThrough(strings.NewReader(source), goGlue)
 
 	// Assert
 	if err != nil || got != want {

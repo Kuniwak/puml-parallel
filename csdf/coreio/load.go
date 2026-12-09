@@ -302,7 +302,7 @@ func ReadTreeJSON(source io.Reader) (*cst.SyntaxTree, error) {
 	if !LooksLikeJSON(raw) {
 		return nil, errors.New("coreio.ReadTreeJSON: want the syntax tree csdfparse prints (JSON), not PlantUML; run csdfparse on the diagram first")
 	}
-	tree, err := cst.UnmarshalSyntaxTree(bytes.TrimPrefix(raw, utf8BOM))
+	tree, err := cst.ReadSyntaxTree(bytes.NewReader(bytes.TrimPrefix(raw, utf8BOM)))
 	if err != nil {
 		return nil, fmt.Errorf("coreio.ReadTreeJSON: %w", err)
 	}

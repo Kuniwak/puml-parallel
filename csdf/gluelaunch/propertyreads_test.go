@@ -1,6 +1,7 @@
 package gluelaunch_test
 
 import (
+	"bytes"
 	"io"
 	"strings"
 	"testing"
@@ -16,7 +17,7 @@ func TestPropertyReadsAskNoGlueOfChecksDataOfNoProperty(t *testing.T) {
 	env := func(string) string { return "" }
 
 	// Execute
-	got, err := gluelaunch.PropertyReads(gluelaunch.GivenGlues{}, &core.Language{Name: "go"}, []byte(`{"csdf-checks": 1, "types": {}}`), env, io.Discard)
+	got, err := gluelaunch.PropertyReads(gluelaunch.GivenGlues{}, &core.Language{Name: "go"}, strings.NewReader(`{"csdf-checks": 1, "types": {}}`), env, io.Discard)
 
 	// Verify
 	if err != nil {
@@ -33,7 +34,7 @@ func TestPropertyReadsRefuseAnInvariantNoGlueTellsTheReadsOf(t *testing.T) {
 	data := []byte(`{"csdf-checks": 1, "types": {}, "invariants": [{"name": "i", "holds": "I"}]}`)
 
 	// Execute
-	_, err := gluelaunch.PropertyReads(gluelaunch.GivenGlues{}, &core.Language{Name: "go"}, data, env, io.Discard)
+	_, err := gluelaunch.PropertyReads(gluelaunch.GivenGlues{}, &core.Language{Name: "go"}, bytes.NewReader(data), env, io.Discard)
 
 	// Verify
 	if err == nil || !strings.Contains(err.Error(), "whose reads only their glue tells") {

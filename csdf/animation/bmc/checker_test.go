@@ -1,6 +1,7 @@
 package bmc_test
 
 import (
+	"bytes"
 	"os"
 	"strings"
 	"testing"
@@ -87,7 +88,7 @@ func TestForDiagramWritesTheDiagramAsCsdfparsePrintsIt(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	d, err := core.UnmarshalDiagram(raw)
+	d, err := core.ReadDiagram(bytes.NewReader(raw))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -222,7 +223,7 @@ func TestCheckerAgreesOnlyWithTheEnvironmentItAlreadyWalks(t *testing.T) {
 // forSource is bmc.ForDiagram of the diagram whose source is src.
 func forSource(t *testing.T, src []byte, checker bmc.Checker, run bmc.Runner) (*bmc.Suggester, func(), error) {
 	t.Helper()
-	d, err := step2test.ReadBytes("test.puml", src, coreio.NoLift)
+	d, err := step2test.ReadBytes("test.puml", bytes.NewReader(src), coreio.NoLift)
 	if err != nil {
 		t.Fatalf("Setup: step2test.ReadBytes(, coreio.NoLift) error = %v", err)
 	}

@@ -3,6 +3,7 @@ package gomarkers
 import (
 	"bytes"
 	"fmt"
+	"io"
 	"strings"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
@@ -43,7 +44,11 @@ func (Glue) Lift(atom clause.AtomWire, _ core.Role, _ string) (forms.Form, bool,
 //
 // A diagram recording a language other than the Go glue's, or another
 // version of its markers, is an error, saying what reads it.
-func Lifted(diagram []byte) ([]byte, error) {
+func Lifted(source io.Reader) ([]byte, error) {
+	diagram, err := io.ReadAll(source)
+	if err != nil {
+		return nil, fmt.Errorf("gomarkers.Lifted: %w", err)
+	}
 	doc, err := core.ReadDiagramDoc(bytes.NewReader(diagram))
 	if err != nil {
 		return nil, fmt.Errorf("gomarkers.Lifted: %w", err)
@@ -52,7 +57,7 @@ func Lifted(diagram []byte) ([]byte, error) {
 		return nil, fmt.Errorf("gomarkers.Lifted: the diagram records the language %s %s, but the Go glue reads %s, marker version %s; %s",
 			l.Name, l.Version, Language, Markers, readWith(*l))
 	}
-	out, err := rendering.Lifted(diagram, Glue{})
+	out, err := rendering.Lifted(bytes.NewReader(diagram), Glue{})
 	if err != nil {
 		return nil, fmt.Errorf("gomarkers.Lifted: %w", err)
 	}
@@ -74,12 +79,16 @@ func readWith(l core.Language) string {
 // Diagram is the diagram of data, as csdfpromote -format json prints it,
 // its markers lifted (Lifted): the one way the Go glue's walk reads a
 // diagram.
-func Diagram(data []byte) (*core.Diagram, error) {
-	lifted, err := Lifted(data)
+func Diagram(source io.Reader) (*core.Diagram, error) {
+	data, err := io.ReadAll(source)
 	if err != nil {
 		return nil, fmt.Errorf("gomarkers.Diagram: %w", err)
 	}
-	d, err := core.UnmarshalDiagram(lifted)
+	lifted, err := Lifted(bytes.NewReader(data))
+	if err != nil {
+		return nil, fmt.Errorf("gomarkers.Diagram: %w", err)
+	}
+	d, err := core.ReadDiagram(bytes.NewReader(lifted))
 	if err != nil {
 		return nil, fmt.Errorf("gomarkers.Diagram: %w", err)
 	}

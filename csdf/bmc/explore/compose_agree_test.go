@@ -94,7 +94,7 @@ func TestEveryCompositionGivenAGlueWritesItsConstructsLiftedInItsJSON(t *testing
 				if !holdsConstructs(t, got) {
 					t.Error("no clause holds a builtin or an ∃: the JSON holds markers")
 				}
-				if _, err := core.UnmarshalDiagram(got); err != nil {
+				if _, err := core.ReadDiagram(bytes.NewReader(got)); err != nil {
 					t.Errorf("the JSON is not read without a lift: %v", err)
 				}
 			})
