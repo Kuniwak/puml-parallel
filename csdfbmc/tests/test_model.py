@@ -23,6 +23,34 @@ class DiagramTest(unittest.TestCase):
         # Assert
         self.assertEqual({"csdfircone": ["k"]}, d.removed())
 
+    def test_reads_the_independence_a_pass_annotates(self):
+        # Setup
+        doc = {**diagram({"s0": ["n"]}, "s0"), "annotations": {"csdfirpor": {"independent": {"open": {"tickets": {"0": "id", "3": "id"}}}}}}
+
+        # Execute
+        d = Diagram.from_json(doc)
+
+        # Assert
+        self.assertEqual({"open": {"tickets": {0: "id", 3: "id"}}}, d.independent())
+
+    def test_reads_no_independence_of_a_diagram_no_pass_annotated(self):
+        # Setup
+        doc = {**diagram({"s0": ["n"]}, "s0"), "annotations": {"csdfircone": {"removed": []}}}
+
+        # Execute
+        d = Diagram.from_json(doc)
+
+        # Assert
+        self.assertIsNone(d.independent())
+
+    def test_refuses_two_passes_annotating_the_independence(self):
+        # Setup
+        doc = {**diagram({"s0": ["n"]}, "s0"), "annotations": {"p": {"independent": {}}, "q": {"independent": {}}}}
+
+        # Execute, Assert
+        with self.assertRaisesRegex(ValueError, "the annotations p and q both say the independence"):
+            Diagram.from_json(doc).independent()
+
     def test_reads_states_edges_and_their_clauses(self):
         # Setup
         doc = diagram({"s0": ["n"], "s1": []}, "s0", init_post=[atom("$n' == 0")],

@@ -639,6 +639,23 @@ class Diagram:
         name, as its annotation says ({"removed": [...]})."""
         return {p: list(a["removed"]) for p, a in sorted(self.annotations.items()) if isinstance(a, dict) and "removed" in a}
 
+    def independent(self) -> dict[str, dict[str, dict[int, str]]] | None:
+        """The maps whose instances move independently in each control
+        state, each with the edges that move one, by their index, and the
+        received field naming the instance, as the annotation of a pass says
+        ({"independent": ...}, csdfirpor); None when none says it. Two passes
+        saying it, or an edge that is no index, are refused, as by Go's
+        core.Diagram.Independent."""
+        out, by = None, None
+        for p, a in sorted(self.annotations.items()):
+            if not isinstance(a, dict) or "independent" not in a:
+                continue
+            if out is not None:
+                raise ValueError(f"the annotations {by} and {p} both say the independence")
+            out, by = {g: {m: {int(i): f for i, f in keys.items()} for m, keys in maps.items()}
+                       for g, maps in a["independent"].items()}, p
+        return out
+
     @classmethod
     def from_json(cls, d: dict) -> "Diagram":
         if not isinstance(d, dict) or d.get("version") != VERSION:
