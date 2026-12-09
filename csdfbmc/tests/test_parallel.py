@@ -25,8 +25,8 @@ class SameWalkTest(unittest.TestCase):
     def test_the_examples_walk_the_same_with_workers(self):
         tests = {
             "printer": (),
-            "printer_retry": ("--avoid", "完了", "--within", "printing"),
             "attempts": ("--avoid", "DONE"),
+            "attempts within the states named": ("--avoid", "DONE", "--within", "running"),
             "attempts reduced": ("--symmetry", "--por", "--cone"),
             "attempts at the first finding": ("--first",),
             "attempts truncated": ("--max-states", "50"),
