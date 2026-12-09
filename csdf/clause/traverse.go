@@ -55,6 +55,8 @@ func MapFormula(f Formula, depth int, leaf func(v Term, depth int) Term) Formula
 		return Builtin{Op: f.Op, Args: mapTermList(f.Args, depth, leaf), States: f.States, Function: f.Function, Inputs: f.Inputs}
 	case Apply:
 		return mapApply(f, depth, leaf)
+	case Promote:
+		return mapPromote(f, depth, leaf)
 	}
 	panic("clause.MapFormula: unknown formula")
 }
@@ -163,6 +165,10 @@ func EachTerm(f Formula, visit func(Term)) {
 		for _, t := range applyTerms(f) {
 			visit(t)
 		}
+	case Promote:
+		visit(f.Map)
+		visit(f.Key)
+		EachTerm(f.Body, visit)
 	}
 }
 
@@ -197,6 +203,8 @@ func EachAtom(f Formula, visit func(Atom)) {
 		visit(f)
 	case Apply:
 		visit(f.Post)
+	case Promote:
+		EachAtom(f.Body, visit)
 	}
 }
 

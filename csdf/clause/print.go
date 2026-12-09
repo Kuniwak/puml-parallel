@@ -58,7 +58,7 @@ func NeedsStep2(f Formula) (bool, error) {
 		return false, nil
 	case Builtin, Exists:
 		return true, nil
-	case AnyValue:
+	case AnyValue, Promote:
 		return false, fmt.Errorf("clause.NeedsStep2: %w", ErrGlueSpelled)
 	}
 	return false, fmt.Errorf("clause.NeedsStep2: %T is no formula it knows", f)
@@ -120,7 +120,7 @@ func (pr *printer) conjunct(f Formula, after rune) (string, error) {
 		return pr.atom(f, after)
 	case Apply:
 		return pr.atom(f.Post, after)
-	case AnyValue:
+	case AnyValue, Promote:
 		return "", fmt.Errorf("clause.Print: %w", ErrGlueSpelled)
 	}
 	return "", fmt.Errorf("clause.Print: unknown conjunct %#v", f)

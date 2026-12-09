@@ -62,6 +62,8 @@ func wellFormed(f Formula) error {
 		return wellFormedBuiltin(f)
 	case Apply:
 		return wellFormedApply(f)
+	case Promote:
+		return wellFormedPromote(f)
 	case AnyValue:
 		if v, ok := f.Var.(Free); !ok || !v.Primed {
 			return fmt.Errorf("an any_value of %#v, not a variable after the step", f.Var)
@@ -278,6 +280,13 @@ func shaped(f Formula) error {
 			}
 		}
 		return shaped(f.Post)
+	case Promote:
+		for _, t := range []Term{f.Map, f.Key} {
+			if err := shapedTerm(t); err != nil {
+				return err
+			}
+		}
+		return shaped(f.Body)
 	}
 	return fmt.Errorf("an unknown formula %#v", f)
 }
