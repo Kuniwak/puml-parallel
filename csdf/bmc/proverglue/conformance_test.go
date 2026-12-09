@@ -43,7 +43,7 @@ func answers(t *testing.T, prover target.Name, defs, requests string) []byte {
 // their tests say.
 func TestTheGlueAnswersEveryRequestAsTheConformanceAnswersSayByteForByte(t *testing.T) {
 	isabelle := filepath.Join("..", "isabelleglue", "testdata")
-	lean := filepath.Join("..", "leanglue", "testdata", "conformance")
+	lean := filepath.Join("..", "leanglue", "testdata")
 	tests := []struct {
 		name                    string
 		prover                  target.Name
@@ -52,7 +52,8 @@ func TestTheGlueAnswersEveryRequestAsTheConformanceAnswersSayByteForByte(t *test
 		{"isabelle handshake", "isabelle", filepath.Join(isabelle, "handshake", "CsdfDefs.thy"), filepath.Join(isabelle, "handshake", "handshake.jsonl"), filepath.Join(isabelle, "handshake", "handshake.answers")},
 		{"isabelle render", "isabelle", "", filepath.Join(isabelle, "render", "render.jsonl"), filepath.Join(isabelle, "render", "render.answers")},
 		{"isabelle lift", "isabelle", "", filepath.Join(isabelle, "lift", "lift.jsonl"), filepath.Join(isabelle, "lift", "lift.answers")},
-		{"lean", "lean", filepath.Join(lean, "CsdfDefs.lean"), filepath.Join(lean, "lean.jsonl"), filepath.Join(lean, "lean.answers")},
+		{"lean", "lean", filepath.Join(lean, "conformance", "CsdfDefs.lean"), filepath.Join(lean, "conformance", "lean.jsonl"), filepath.Join(lean, "conformance", "lean.answers")},
+		{"lean lift", "lean", "", filepath.Join(lean, "lift", "lift.jsonl"), filepath.Join(lean, "lift", "lift.answers")},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

@@ -13,10 +13,11 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/leanglue/leangluetest"
 )
 
-var update = flag.Bool("update", false, "write testdata/lint/*.answers from the Lean glue (csdfglue-lean-noprover writes testdata/conformance/lean.answers, csdf/bmc/proverglue)")
+var update = flag.Bool("update", false, "write testdata/lint/*.answers from the Lean glue (csdfglue-lean-noprover writes testdata/conformance/lean.answers and testdata/lift/lift.answers, csdf/bmc/proverglue)")
 
 const (
 	conformance = "testdata/conformance"
+	liftData    = "testdata/lift"
 	lintData    = "testdata/lint"
 )
 
@@ -43,6 +44,19 @@ func TestTheLeanGlueAnswersEveryRequestAsTheConformanceAnswersSay(t *testing.T) 
 
 	// Assert
 	glueconformance.AssertSameLines(t, filepath.Join(conformance, "lean.jsonl"), got, withLint(glueconformance.Read(t, filepath.Join(conformance, "lean.answers"))))
+}
+
+func TestTheLeanGlueLiftsEveryAtomAsTheLiftAnswersSay(t *testing.T) {
+	// The answers are the reference glue's, csdfglue-lean-noprover's
+	// (csdf/bmc/proverglue, which writes them with -update), which the Lean
+	// glue is held to byte for byte but for its hello (withLint).
+	requests := filepath.Join(liftData, "lift.jsonl")
+
+	// Execute
+	got := glueconformance.Answers(t, exec.Command(leangluetest.Glue(t)), requests)
+
+	// Assert
+	glueconformance.AssertSameLines(t, requests, got, withLint(glueconformance.Read(t, filepath.Join(liftData, "lift.answers"))))
 }
 
 func TestTheLeanGlueLintsAnAtomByItsSyntaxUnderTheNotationOfItsDEFS(t *testing.T) {

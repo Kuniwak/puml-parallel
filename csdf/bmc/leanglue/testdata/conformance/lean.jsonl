@@ -53,455 +53,99 @@
 {"op": "render", "form": {"any_value": {"var": 0, "type": "Nat"}}, "role": "guard", "primed": [true]}
 {"op": "render", "form": {"and": [{"eq": [{"arg": 0}, {"arg": 1}]}, {"atom": {"text": ["Gt(", ", 0)"], "holes": [1], "primed": [true, false, false]}}, {"at": [{"arg": 2}, "Busy"]}]}, "role": "guard", "primed": [true, false, false]}
 {"op": "render", "form": {"and": [{"eq": [{"arg": 0}, {"arg": 1}]}, {"and": [{"empty": [{"arg": 0}]}, {"atom": {"text": ["G(", ")"], "holes": [1], "primed": [true, false]}}]}]}, "role": "guard", "primed": [true, false]}
-{"op": "lift", "atom": {"text": ["csdf_eq ", " ", ""], "holes": [0, 1], "primed": [true, false]}, "role": "guard"}
-{"op": "lift", "atom": {"text": ["csdf_e q", " ", ""], "holes": [0, 1], "primed": [true, false]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_eq ", " (", ""], "holes": [0, 1], "primed": [true, false]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["scdf_eq ", " ", ""], "holes": [0, 1], "primed": [true, false]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_ne ", " ", ""], "holes": [0, 1], "primed": [false, false]}, "role": "guard"}
-{"op": "lift", "atom": {"text": ["csdf_nefun ", " ", ""], "holes": [0, 1], "primed": [false, false]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_ne ", " ", "Val.ValInt 1"], "holes": [0, 1], "primed": [false, false]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_n"], "holes": [], "primed": [false, false]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_n e", " ", ""], "holes": [0, 1], "primed": [false, false]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csd[f_ne ", " ", ""], "holes": [0, 1], "primed": [false, false]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csfd_ne ", " ", ""], "holes": [0, 1], "primed": [false, false]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_in ", " ", ""], "holes": [0, 1], "primed": [false, false]}, "role": "guard"}
-{"op": "lift", "atom": {"text": ["xcsdf_in ", " ", ""], "holes": [0, 1], "primed": [false, false]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_in ", " [", ""], "holes": [0, 1], "primed": [false, false]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_in "], "holes": [], "primed": [false, false]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_notin ", " ", ""], "holes": [0, 1], "primed": [false, false]}, "role": "guard"}
-{"op": "lift", "atom": {"text": ["csdf_n otin ", " ", ""], "holes": [0, 1], "primed": [false, false]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csf_notin ", " ", ""], "holes": [0, 1], "primed": [false, false]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_notin ", "", ""], "holes": [0, 1], "primed": [false, false]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_noti→n ", " ", ""], "holes": [0, 1], "primed": [false, false]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_eq ", " (Val.ValInt 0)"], "holes": [0], "primed": [true]}, "role": "guard"}
-{"op": "lift", "atom": {"text": ["csdf_eq ", " (Va0l.ValInt 0)"], "holes": [0], "primed": [true]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["sdf_eq ", " (Val.ValInt 0)"], "holes": [0], "primed": [true]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf"], "holes": [], "primed": [true]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["sdf_eq ", " (Val.ValInt 0)"], "holes": [0], "primed": [true]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_e q", " (Val.ValInt 0)"], "holes": [0], "primed": [true]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdfunf_eq ", " (Val.ValInt 0)"], "holes": [0], "primed": [true]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_eq ", " (Val.ValInt (-1))"], "holes": [0], "primed": [true]}, "role": "guard"}
-{"op": "lift", "atom": {"text": ["csdf_eq ", " (Val.ValInt (-1)) "], "holes": [0], "primed": [true]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_eq ", " Val.ValInt (-1))"], "holes": [0], "primed": [true]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_eq ", " (Val.ValInt -1))"], "holes": [0], "primed": [true]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_eq ", " (Val.ValInt (-1))\\"], "holes": [0], "primed": [true]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["cdf_eq ", " (Val.ValInt (-1))"], "holes": [0], "primed": [true]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_eq ", " (Val.Val(Int (-1))"], "holes": [0], "primed": [true]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_eq ", " (Val.ValFloat false 3 (-1))"], "holes": [0], "primed": [true]}, "role": "guard"}
-{"op": "lift", "atom": {"text": ["csdf_eq ", " (Val.ValFloat fal-se 3 (-1))"], "holes": [0], "primed": [true]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_eq ", " (Val.ValFloat"], "holes": [0], "primed": [true]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_eq ", " (Val.ValFl oat false 3 (-1))"], "holes": [0], "primed": [true]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_eq ", " -(Val.ValFloat false 3 (-1))"], "holes": [0], "primed": [true]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_eq ", " (Val.ValFloa"], "holes": [0], "primed": [true]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_eq ", " (Val.ValString \"待機 \\\"a\\\"\")"], "holes": [0], "primed": [true]}, "role": "guard"}
-{"op": "lift", "atom": {"text": ["csdf_eq ", " (al.ValString \"待機 \\\"a\\\"\")"], "holes": [0], "primed": [true]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_eq ", " (V→al.ValString \"待機 \\\"a\\\"\")"], "holes": [0], "primed": [true]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_eq ", " (Val.ValString \""], "holes": [0], "primed": [true]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_eq ", " (Val.ValString \"\"待機 \\\"a\\\"\")"], "holes": [0], "primed": [true]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_eq ", " (Val.ValString \"待機 \\\"a"], "holes": [0], "primed": [true]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_eq 0 (Val.ValString \"待機 \\\"a\\\"\")"], "holes": [], "primed": [true]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_eq ", " (Val.ValBool true)"], "holes": [0], "primed": [true]}, "role": "guard"}
-{"op": "lift", "atom": {"text": ["csdf_eq ", " (Val.ValBool true"], "holes": [0], "primed": [true]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_eq ", " (Val.Va ∨ lBool true)"], "holes": [0], "primed": [true]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_eq ", " (Val.VlBool true)"], "holes": [0], "primed": [true]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["cxsdf_eq ", " (Val.ValBool true)"], "holes": [0], "primed": [true]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_eq ", " (Val.١ValBool true)"], "holes": [0], "primed": [true]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_eq ", " (Vafunl.ValBool true)"], "holes": [0], "primed": [true]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_eq ", " (F(", "))"], "holes": [0, 1], "primed": [true, false]}, "role": "guard"}
-{"op": "lift", "atom": {"text": ["csdf_eq ", " F((", "))"], "holes": [0, 1], "primed": [true, false]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_eq ", " (F(", "))"], "holes": [0, 1], "primed": [true, false]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_eq ", ""], "holes": [0], "primed": [true, false]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_eq ", " (F("], "holes": [0], "primed": [true, false]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_at ", " [\"Busy\"]"], "holes": [0], "primed": [false]}, "role": "guard"}
-{"op": "lift", "atom": {"text": ["csdf_at ", " [\"Bus"], "holes": [0], "primed": [false]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdfx_at ", " [\"Busy\"]"], "holes": [0], "primed": [false]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_at ", " [\"Bus"], "holes": [0], "primed": [false]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_at ", " [\"Busy→\"]"], "holes": [0], "primed": [false]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_a ", " [\"Busy\"]"], "holes": [0], "primed": [false]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_at ", " [\"Busy\""], "holes": [0], "primed": [false]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_at ", " [\"Busy\", \"Done\"]"], "holes": [0], "primed": [false]}, "role": "guard"}
-{"op": "lift", "atom": {"text": ["csfd_at ", " [\"Busy\", \"Done\"]"], "holes": [0], "primed": [false]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_at ", " [\"Busy\", \"Don"], "holes": [0], "primed": [false]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf,_at ", " [\"Busy\", \"Done\"]"], "holes": [0], "primed": [false]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_"], "holes": [], "primed": [false]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_at ", " [\"Busy\", ∧  \"Done\"]"], "holes": [0], "primed": [false]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_at (csdf_index ", " ", ") [\"Busy\"]"], "holes": [0, 1], "primed": [false, false]}, "role": "guard"}
-{"op": "lift", "atom": {"text": ["csd)f_at (csdf_index ", " ", ") [\"Busy\"]"], "holes": [0, 1], "primed": [false, false]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_at (csdf_index -", " ", ") [\"Busy\"]"], "holes": [0, 1], "primed": [false, false]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_at (csdf_index ", " ", ") [\"Bu sy\"]"], "holes": [0, 1], "primed": [false, false]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_at (csdf_inde"], "holes": [], "primed": [false, false]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_at (csdf_ixndex ", " ", ") [\"Busy\"]"], "holes": [0, 1], "primed": [false, false]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_csdf_at (csdf_index ", " ", ") [\"Busy\"]"], "holes": [0, 1], "primed": [false, false]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_eq ", " (csdf_field (csdf_index ", " ", ") \"f\")"], "holes": [0, 1, 2], "primed": [true, false, false]}, "role": "guard"}
-{"op": "lift", "atom": {"text": ["csdf_eq ", " (csdff_ield (csdf_index ", " ", ") \"f\")"], "holes": [0, 1, 2], "primed": [true, false, false]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_eq ", " (csdf_fVal.ValInt 1ield (csdf_index ", " ", ") \"f\")"], "holes": [0, 1, 2], "primed": [true, false, false]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_eq ", " (csdf_field (csdf_index ", " "], "holes": [0, 1], "primed": [true, false, false]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_eq ", " (csdf_field (csdf_index ", " ", ") \"f\""], "holes": [0, 1, 2], "primed": [true, false, false]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_eq ", " (csdf_field (csdf_index ", " ", ") \"\"f)"], "holes": [0, 1, 2], "primed": [true, false, false]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_eq ", " (csdf_index ", " (csdf_field ", " \"k\"))"], "holes": [0, 1, 2], "primed": [true, false, false]}, "role": "guard"}
-{"op": "lift", "atom": {"text": ["csdf_eq", " (csdf_index ", " (csdf_field ", " \"k\"))"], "holes": [0, 1, 2], "primed": [true, false, false]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_eq ", " (csdf_inde"], "holes": [0], "primed": [true, false, false]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_eq", " (csdf_index ", " (csdf_field ", " \"k\"))"], "holes": [0, 1, 2], "primed": [true, false, false]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_eq ", " (csdf_index ", " (csdf_field ", " \"k\")"], "holes": [0, 1, 2], "primed": [true, false, false]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_eq ", " (csdf_incsdf_eq dex ", " (csdf_field ", " \"k\"))"], "holes": [0, 1, 2], "primed": [true, false, false]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_update ", " ", " ", " ", ""], "holes": [0, 1, 2, 3], "primed": [true, false, false, false]}, "role": "guard"}
-{"op": "lift", "atom": {"text": ["csdf_udate ", " ", " ", " ", ""], "holes": [0, 1, 2, 3], "primed": [true, false, false, false]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_updatxe ", " ", " ", " ", ""], "holes": [0, 1, 2, 3], "primed": [true, false, false, false]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdfu_pdate ", " ", " ", " ", ""], "holes": [0, 1, 2, 3], "primed": [true, false, false, false]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["cdf_update ", " ", " ", " ", ""], "holes": [0, 1, 2, 3], "primed": [true, false, false, false]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_frame ", " ", " []"], "holes": [0, 1], "primed": [true, false]}, "role": "guard"}
-{"op": "lift", "atom": {"text": ["csdf_fra"], "holes": [], "primed": [true, false]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_f"], "holes": [], "primed": [true, false]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_frame ", " ", ", []"], "holes": [0, 1], "primed": [true, false]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_frame ]", " ", " []"], "holes": [0, 1], "primed": [true, false]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": [" ∧ csdf_frame ", " ", " []"], "holes": [0, 1], "primed": [true, false]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_frame "], "holes": [], "primed": [true, false]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_frame ", " ", " [", ", ", "]"], "holes": [0, 1, 2, 3], "primed": [true, false, false, false]}, "role": "guard"}
-{"op": "lift", "atom": {"text": ["csdf_fame ", " ", " [", ", ", "]"], "holes": [0, 1, 2, 3], "primed": [true, false, false, false]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_frame ", " ", " Val.ValInt 1[", ", ", "]"], "holes": [0, 1, 2, 3], "primed": [true, false, false, false]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_frame ", " ", " [", ", ", "]"], "holes": [0, 1, 2, 3], "primed": [true, false, false, false]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_frame ", " ", " [", ", ", ""], "holes": [0, 1, 2, 3], "primed": [true, false, false, false]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_frame ", " ", " [", ", "], "holes": [0, 1, 2], "primed": [true, false, false, false]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_frame ", " ", ""], "holes": [0, 1], "primed": [true, false, false, false]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_empty ", ""], "holes": [0], "primed": [true]}, "role": "guard"}
-{"op": "lift", "atom": {"text": ["sdf_empty ", ""], "holes": [0], "primed": [true]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_empy ", ""], "holes": [0], "primed": [true]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_empty, ", ""], "holes": [0], "primed": [true]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_"], "holes": [], "primed": [true]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_e"], "holes": [], "primed": [true]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_exists \"Job\" ", " (csdf_in ", " ", ")"], "holes": [1, 1, 0], "primed": [false, false]}, "role": "guard"}
-{"op": "lift", "atom": {"text": ["csdf_exists \"Job\" ", " (csdf_in ", "١ ", ")"], "holes": [1, 1, 0], "primed": [false, false]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_exists \"ob\" ", " (csdf_in ", " ", ")"], "holes": [1, 1, 0], "primed": [false, false]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_exi"], "holes": [], "primed": [false, false]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf-_exists \"Job\" ", " (csdf_in ", " ", ")"], "holes": [1, 1, 0], "primed": [false, false]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_exists \"Job,\" ", " (csdf_in ", " ", ")"], "holes": [1, 1, 0], "primed": [false, false]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_exists \"Job\" \"", " (csdf_in ", " ", ")"], "holes": [1, 1, 0], "primed": [false, false]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_exists \"Nat\" ", " (Gt(", ", ", "))"], "holes": [1, 1, 0], "primed": [false, false]}, "role": "guard"}
-{"op": "lift", "atom": {"text": ["csdf_exsits \"Nat\" ", " (Gt(", ", ", "))"], "holes": [1, 1, 0], "primed": [false, false]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_exists \"Nat\" ", " (\"Gt(", ", ", "))"], "holes": [1, 1, 0], "primed": [false, false]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_exists \"Nat\" ", " (Gt((", ", ", "))"], "holes": [1, 1, 0], "primed": [false, false]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_exists \"Na0t\" ", " (Gt(", ", ", "))"], "holes": [1, 1, 0], "primed": [false, false]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_exists \"Nat\" ", " (Gt(", ",(-1) ", "))"], "holes": [1, 1, 0], "primed": [false, false]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_exists \"Nat\" ", " (Gt("], "holes": [1], "primed": [false, false]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_inputs \"Jobs\" [", "] [", "]"], "holes": [0, 1], "primed": [false, false]}, "role": "guard"}
-{"op": "lift", "atom": {"text": ["csdf_input(-1)s \"Jobs\" [", "] [", "]"], "holes": [0, 1], "primed": [false, false]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["cdf_inputs \"Jobs\" [", "] [", "]"], "holes": [0, 1], "primed": [false, false]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_inputs \"Josb\" [", "] [", "]"], "holes": [0, 1], "primed": [false, false]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_inputs \"Jobs\" [", "] [", "]"], "holes": [0, 1], "primed": [false, false]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_inputs \"Jobs\" [", "] [", "] "], "holes": [0, 1], "primed": [false, false]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_promote_inputs (csdf_eq ", " ", ") ", " ", ""], "holes": [0, 1, 2, 3], "primed": [true, false, false, false]}, "role": "guard"}
-{"op": "lift", "atom": {"text": ["csdf_promote_iputs (csdf_eq ", " ", ") ", " ", ""], "holes": [0, 1, 2, 3], "primed": [true, false, false, false]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_pomote_inputs (csdf_eq ", " ", ") ", " ", ""], "holes": [0, 1, 2, 3], "primed": [true, false, false, false]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_funpromote_inputs (csdf_eq ", " ", ") ", " ", ""], "holes": [0, 1, 2, 3], "primed": [true, false, false, false]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["sdf_promote_inputs (csdf_eq ", " ", ") ", " ", ""], "holes": [0, 1, 2, 3], "primed": [true, false, false, false]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_promote (csdf_eq ", " ", ") ", " ", ""], "holes": [0, 1, 2, 3], "primed": [true, false, false, false]}, "role": "guard"}
-{"op": "lift", "atom": {"text": ["csdf_promote (sdf_eq ", " ", ") ", " ", ""], "holes": [0, 1, 2, 3], "primed": [true, false, false, false]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_promote (scdf_eq ", " ", ") ", " ", ""], "holes": [0, 1, 2, 3], "primed": [true, false, false, false]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_ promote (csdf_eq ", " ", ") ", " ", ""], "holes": [0, 1, 2, 3], "primed": [true, false, false, false]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_prmote (csdf_eq ", " ", ") ", " ", ""], "holes": [0, 1, 2, 3], "primed": [true, false, false, false]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_promote (csfd_eq ", " ", ") ", " ", ""], "holes": [0, 1, 2, 3], "primed": [true, false, false, false]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_create (csdf_eq ", " ", ") ", " ", ""], "holes": [0, 1, 2, 3], "primed": [true, false, false, false]}, "role": "guard"}
-{"op": "lift", "atom": {"text": ["csdf_"], "holes": [], "primed": [true, false, false, false]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_cr)eate (csdf_eq ", " ", ") ", " ", ""], "holes": [0, 1, 2, 3], "primed": [true, false, false, false]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_create (csfd_eq ", " ", ") ", " ", ""], "holes": [0, 1, 2, 3], "primed": [true, false, false, false]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_create (csdf_eq (", " ", ") ", " ", ""], "holes": [0, 1, 2, 3], "primed": [true, false, false, false]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_remove ", " ", ""], "holes": [0, 1], "primed": [false, false]}, "role": "guard"}
-{"op": "lift", "atom": {"text": ["cdsf_remove ", " ", ""], "holes": [0, 1], "primed": [false, false]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_\\remove ", " ", ""], "holes": [0, 1], "primed": [false, false]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_remove ", " ", " ∧ "], "holes": [0, 1], "primed": [false, false]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf"], "holes": [], "primed": [false, false]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["cs"], "holes": [], "primed": [false, false]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_join (csdf_eq ", " ", ") (csdf_empty ", ")"], "holes": [0, 1, 2], "primed": [true, false, true]}, "role": "guard"}
-{"op": "lift", "atom": {"text": ["csdf_join (csdf_eq csdf_eq ", " ", ") (csdf_empty ", ")"], "holes": [0, 1, 2], "primed": [true, false, true]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_join (csdf_eq ", " ", ") (csdf_empy ", ")"], "holes": [0, 1, 2], "primed": [true, false, true]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_join (csdf_eq ", " ", ") (csdf_empty ", ")²"], "holes": [0, 1, 2], "primed": [true, false, true]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_join (csdf_Val.ValInt 1eq ", " ", ") (csdf_empty ", ")"], "holes": [0, 1, 2], "primed": [true, false, true]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["cs]df_join (csdf_eq ", " ", ") (csdf_empty ", ")"], "holes": [0, 1, 2], "primed": [true, false, true]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_join (csdf_eq ", " ", ") (ccsdf_sdf_empty ", ")"], "holes": [0, 1, 2], "primed": [true, false, true]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_hide (csdf_eq ", " ", ") ", ""], "holes": [0, 1, 1], "primed": [true, false]}, "role": "guard"}
-{"op": "lift", "atom": {"text": ["csdf_hide (csdf_eq ", " ", ") ", "]"], "holes": [0, 1, 1], "primed": [true, false]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_hide (csdf]_eq ", " ", ") ", ""], "holes": [0, 1, 1], "primed": [true, false]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["0csdf_hide (csdf_eq ", " ", ") ", ""], "holes": [0, 1, 1], "primed": [true, false]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_hide (csdf_e(-1)q ", " ", ") ", ""], "holes": [0, 1, 1], "primed": [true, false]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_h"], "holes": [], "primed": [true, false]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_hide→ (csdf_eq ", " ", ") ", ""], "holes": [0, 1, 1], "primed": [true, false]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_let (Gt(", ", ", ")) [(", ", (csdf_index ", " ", "))]"], "holes": [0, 1, 0, 2, 3], "primed": [false, false, false, false]}, "role": "guard"}
-{"op": "lift", "atom": {"text": ["csdf_let (Gt(", ", 1)) [(", ", (csdf_index ", " ", "))]"], "holes": [0, 0, 2, 3], "primed": [false, false, false, false]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_let (Gt(", ", ", ")) [(", ", (csdf_index "], "holes": [0, 1, 0], "primed": [false, false, false, false]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_let (Gt(", ", ", ")) [(", ", (c→sdf_index ", " ", "))]"], "holes": [0, 1, 0, 2, 3], "primed": [false, false, false, false]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_let (G→t(", ", ", ")) [(", ", (csdf_index ", " ", "))]"], "holes": [0, 1, 0, 2, 3], "primed": [false, false, false, false]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_let (Gt(", ", ", ")) [(", ", (csdf_→index ", " ", "))]"], "holes": [0, 1, 0, 2, 3], "primed": [false, false, false, false]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_let (Gt(", ", ", ")) [(", ", (csdf_index ", " (-1)", "))]"], "holes": [0, 1, 0, 2, 3], "primed": [false, false, false, false]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_let (Gt(", ", ", ")) [(", ", (csdf_field (csdf_index ", " ", ") \"n\")), (", ", (csdf_field (csdf_index ", " ", ") \"n\"))]"], "holes": [0, 1, 0, 2, 4, 1, 3, 4], "primed": [false, true, false, true, false]}, "role": "guard"}
-{"op": "lift", "atom": {"text": ["csdf_let (Gt(", ", ", ")) [(", ", (csdf_field (csdf_ind→ex ", " ", ") \"n\")), (", ", (csdf_field (csdf_index ", " ", ") \"n\"))]"], "holes": [0, 1, 0, 2, 4, 1, 3, 4], "primed": [false, true, false, true, false]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_let (Gt(", ", ", ")) [(]", ", (csdf_field (csdf_index ", " ", ") \"n\")), (", ", (csdf_field (csdf_index ", " ", ") \"n\"))]"], "holes": [0, 1, 0, 2, 4, 1, 3, 4], "primed": [false, true, false, true, false]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_let (Gt(", ", ", ")) [(", ", (csdf_field( csdf_index ", " ", ") \"n\")), (", ", (csdf_field (csdf_index ", " ", ") \"n\"))]"], "holes": [0, 1, 0, 2, 4, 1, 3, 4], "primed": [false, true, false, true, false]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_let (Gt(", ", ", ")) [(", ", (csdf_field (csdf_inde ∧ x ", " ", ") \"n\")), (", ", (csdf_field (csdf_index ", " ", ") \"n\"))]"], "holes": [0, 1, 0, 2, 4, 1, 3, 4], "primed": [false, true, false, true, false]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_let (Gt(", ", ", ")) [(", ", (csdf_field (csdf_index ", " ", ") \"n\")), (", ", (csdf_field→ (csdf_index ", " ", ") \"n\"))]"], "holes": [0, 1, 0, 2, 4, 1, 3, 4], "primed": [false, true, false, true, false]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_let (Gt(", ", ", ") [(", ", (csdf_field (csdf_index ", " ", ") \"n\")), (", ", (csdf_field (csdf_index ", " ", ") \"n\"))]"], "holes": [0, 1, 0, 2, 4, 1, 3, 4], "primed": [false, true, false, true, false]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_any_value ", " \"Nat\""], "holes": [0], "primed": [true]}, "role": "guard"}
-{"op": "lift", "atom": {"text": ["csdf_any_value ", " \"²Nat\""], "holes": [0], "primed": [true]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_any_value ", " \"Na\"t"], "holes": [0], "primed": [true]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_any_value ", " ,\"Nat\""], "holes": [0], "primed": [true]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_any_value ", " \"Na\"t"], "holes": [0], "primed": [true]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_any_value ", " \"Nat"], "holes": [0], "primed": [true]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_any_value١ ", " \"Nat\""], "holes": [0], "primed": [true]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_eq ", " ", " ∧ (Gt(", ", 0)) ∧ csdf_at ", " [\"Busy\"]"], "holes": [0, 1, 1, 2], "primed": [true, false, false]}, "role": "guard"}
-{"op": "lift", "atom": {"text": ["csdf_eq ", " ", " ∧ (t(", ", 0)) ∧ csdf_at ", " [\"Busy\"]"], "holes": [0, 1, 1, 2], "primed": [true, false, false]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_eq ", " ", " ∧ (Gt(", ", 0)) ∧ csdf_at ", " [0\"Busy\"]"], "holes": [0, 1, 1, 2], "primed": [true, false, false]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_eq ", " ", " ∧csdf_eq  (Gt(", ", 0)) ∧ csdf_at ", " [\"Busy\"]"], "holes": [0, 1, 1, 2], "primed": [true, false, false]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_eq ", " ", " ∧ (Gt(", " 0)) ∧ csdf_at ", " [\"Busy\"]"], "holes": [0, 1, 1, 2], "primed": [true, false, false]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_eq ", " ", " ∧ (Gt(", ", 0)) ∧ csdf_at ", " [\"Busy\"]]"], "holes": [0, 1, 1, 2], "primed": [true, false, false]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_eq ", " ", " ∧ (Gt(", ", 0)) ∧ csdf_at ", " [\"Busy\""], "holes": [0, 1, 1, 2], "primed": [true, false, false]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_eq ", " ", " ∧ (csdf_empty ", " ∧ (G(", ")))"], "holes": [0, 1, 0, 1], "primed": [true, false]}, "role": "guard"}
-{"op": "lift", "atom": {"text": ["csdf_eq ", " Val.ValInt 1", " ∧ (csdf_empty ", " ∧ (G(", ")))"], "holes": [0, 1, 0, 1], "primed": [true, false]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf→_eq ", " ", " ∧ (csdf_empty ", " ∧ (G(", ")))"], "holes": [0, 1, 0, 1], "primed": [true, false]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_eq ", " ", " ∧ (csdf_empty ", " ∧ (G(", "))"], "holes": [0, 1, 0, 1], "primed": [true, false]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csd,f_eq ", " ", " ∧ (csdf_empty ", " ∧ (G(", ")))"], "holes": [0, 1, 0, 1], "primed": [true, false]}, "role": "post", "markers": "1"}
-{"op": "lift", "atom": {"text": ["csdf_eq ", " ", " ∧ (csdf_empty 0 ∧ (G(", ")))"], "holes": [0, 1, 1], "primed": [true, false]}, "role": "post", "markers": "1"}
 {"op": "render", "form": {"eq": [{"arg": 0}, {"value": 0}]}, "role": "guard", "primed": [false]}
-{"op": "lift", "atom": {"text": ["csdf_eq ", " (Val.ValInt 0)"], "holes": [0], "primed": [false]}, "role": "guard"}
 {"op": "render", "form": {"at": [{"value": 0}, "S"]}, "role": "guard", "primed": [false]}
-{"op": "lift", "atom": {"text": ["csdf_at (Val.ValInt 0) [\"S\"]"], "holes": [], "primed": [false]}, "role": "guard"}
 {"op": "render", "form": {"at": [{"arg": 0}, 0]}, "role": "guard", "primed": [false]}
 {"op": "render", "form": {"eq": [{"arg": 0}, {"value": -1}]}, "role": "guard", "primed": [false]}
-{"op": "lift", "atom": {"text": ["csdf_eq ", " (Val.ValInt (-1))"], "holes": [0], "primed": [false]}, "role": "guard"}
 {"op": "render", "form": {"at": [{"value": -1}, "S"]}, "role": "guard", "primed": [false]}
-{"op": "lift", "atom": {"text": ["csdf_at (Val.ValInt (-1)) [\"S\"]"], "holes": [], "primed": [false]}, "role": "guard"}
 {"op": "render", "form": {"at": [{"arg": 0}, -1]}, "role": "guard", "primed": [false]}
 {"op": "render", "form": {"eq": [{"arg": 0}, {"value": 7}]}, "role": "guard", "primed": [false]}
-{"op": "lift", "atom": {"text": ["csdf_eq ", " (Val.ValInt 7)"], "holes": [0], "primed": [false]}, "role": "guard"}
 {"op": "render", "form": {"at": [{"value": 7}, "S"]}, "role": "guard", "primed": [false]}
-{"op": "lift", "atom": {"text": ["csdf_at (Val.ValInt 7) [\"S\"]"], "holes": [], "primed": [false]}, "role": "guard"}
 {"op": "render", "form": {"at": [{"arg": 0}, 7]}, "role": "guard", "primed": [false]}
 {"op": "render", "form": {"eq": [{"arg": 0}, {"value": 1000000000000000000000000000000}]}, "role": "guard", "primed": [false]}
-{"op": "lift", "atom": {"text": ["csdf_eq ", " (Val.ValInt 1000000000000000000000000000000)"], "holes": [0], "primed": [false]}, "role": "guard"}
 {"op": "render", "form": {"at": [{"value": 1000000000000000000000000000000}, "S"]}, "role": "guard", "primed": [false]}
-{"op": "lift", "atom": {"text": ["csdf_at (Val.ValInt 1000000000000000000000000000000) [\"S\"]"], "holes": [], "primed": [false]}, "role": "guard"}
 {"op": "render", "form": {"at": [{"arg": 0}, 1000000000000000000000000000000]}, "role": "guard", "primed": [false]}
 {"op": "render", "form": {"eq": [{"arg": 0}, {"value": -1000000000000000000000000000000}]}, "role": "guard", "primed": [false]}
-{"op": "lift", "atom": {"text": ["csdf_eq ", " (Val.ValInt (-1000000000000000000000000000000))"], "holes": [0], "primed": [false]}, "role": "guard"}
 {"op": "render", "form": {"at": [{"value": -1000000000000000000000000000000}, "S"]}, "role": "guard", "primed": [false]}
-{"op": "lift", "atom": {"text": ["csdf_at (Val.ValInt (-1000000000000000000000000000000)) [\"S\"]"], "holes": [], "primed": [false]}, "role": "guard"}
 {"op": "render", "form": {"at": [{"arg": 0}, -1000000000000000000000000000000]}, "role": "guard", "primed": [false]}
 {"op": "render", "form": {"eq": [{"arg": 0}, {"value": 1.0}]}, "role": "guard", "primed": [false]}
-{"op": "lift", "atom": {"text": ["csdf_eq ", " (Val.ValFloat false 1 0)"], "holes": [0], "primed": [false]}, "role": "guard"}
 {"op": "render", "form": {"at": [{"value": 1.0}, "S"]}, "role": "guard", "primed": [false]}
-{"op": "lift", "atom": {"text": ["csdf_at (Val.ValFloat false 1 0) [\"S\"]"], "holes": [], "primed": [false]}, "role": "guard"}
 {"op": "render", "form": {"at": [{"arg": 0}, 1.0]}, "role": "guard", "primed": [false]}
 {"op": "render", "form": {"eq": [{"arg": 0}, {"value": -0.0}]}, "role": "guard", "primed": [false]}
-{"op": "lift", "atom": {"text": ["csdf_eq ", " (Val.ValFloat false 0 0)"], "holes": [0], "primed": [false]}, "role": "guard"}
 {"op": "render", "form": {"at": [{"value": -0.0}, "S"]}, "role": "guard", "primed": [false]}
-{"op": "lift", "atom": {"text": ["csdf_at (Val.ValFloat false 0 0) [\"S\"]"], "holes": [], "primed": [false]}, "role": "guard"}
 {"op": "render", "form": {"at": [{"arg": 0}, -0.0]}, "role": "guard", "primed": [false]}
 {"op": "render", "form": {"eq": [{"arg": 0}, {"value": 0.5}]}, "role": "guard", "primed": [false]}
-{"op": "lift", "atom": {"text": ["csdf_eq ", " (Val.ValFloat false 1 (-1))"], "holes": [0], "primed": [false]}, "role": "guard"}
 {"op": "render", "form": {"at": [{"value": 0.5}, "S"]}, "role": "guard", "primed": [false]}
-{"op": "lift", "atom": {"text": ["csdf_at (Val.ValFloat false 1 (-1)) [\"S\"]"], "holes": [], "primed": [false]}, "role": "guard"}
 {"op": "render", "form": {"at": [{"arg": 0}, 0.5]}, "role": "guard", "primed": [false]}
 {"op": "render", "form": {"eq": [{"arg": 0}, {"value": -0.25}]}, "role": "guard", "primed": [false]}
-{"op": "lift", "atom": {"text": ["csdf_eq ", " (Val.ValFloat true 1 (-2))"], "holes": [0], "primed": [false]}, "role": "guard"}
 {"op": "render", "form": {"at": [{"value": -0.25}, "S"]}, "role": "guard", "primed": [false]}
-{"op": "lift", "atom": {"text": ["csdf_at (Val.ValFloat true 1 (-2)) [\"S\"]"], "holes": [], "primed": [false]}, "role": "guard"}
 {"op": "render", "form": {"at": [{"arg": 0}, -0.25]}, "role": "guard", "primed": [false]}
 {"op": "render", "form": {"eq": [{"arg": 0}, {"value": 1e+16}]}, "role": "guard", "primed": [false]}
-{"op": "lift", "atom": {"text": ["csdf_eq ", " (Val.ValFloat false 152587890625 16)"], "holes": [0], "primed": [false]}, "role": "guard"}
 {"op": "render", "form": {"at": [{"value": 1e+16}, "S"]}, "role": "guard", "primed": [false]}
-{"op": "lift", "atom": {"text": ["csdf_at (Val.ValFloat false 152587890625 16) [\"S\"]"], "holes": [], "primed": [false]}, "role": "guard"}
 {"op": "render", "form": {"at": [{"arg": 0}, 1e+16]}, "role": "guard", "primed": [false]}
 {"op": "render", "form": {"eq": [{"arg": 0}, {"value": 1e-05}]}, "role": "guard", "primed": [false]}
-{"op": "lift", "atom": {"text": ["csdf_eq ", " (Val.ValFloat false 5902958103587057 (-69))"], "holes": [0], "primed": [false]}, "role": "guard"}
 {"op": "render", "form": {"at": [{"value": 1e-05}, "S"]}, "role": "guard", "primed": [false]}
-{"op": "lift", "atom": {"text": ["csdf_at (Val.ValFloat false 5902958103587057 (-69)) [\"S\"]"], "holes": [], "primed": [false]}, "role": "guard"}
 {"op": "render", "form": {"at": [{"arg": 0}, 1e-05]}, "role": "guard", "primed": [false]}
 {"op": "render", "form": {"eq": [{"arg": 0}, {"value": 123456.789}]}, "role": "guard", "primed": [false]}
-{"op": "lift", "atom": {"text": ["csdf_eq ", " (Val.ValFloat false 8483885939586761 (-36))"], "holes": [0], "primed": [false]}, "role": "guard"}
 {"op": "render", "form": {"at": [{"value": 123456.789}, "S"]}, "role": "guard", "primed": [false]}
-{"op": "lift", "atom": {"text": ["csdf_at (Val.ValFloat false 8483885939586761 (-36)) [\"S\"]"], "holes": [], "primed": [false]}, "role": "guard"}
 {"op": "render", "form": {"at": [{"arg": 0}, 123456.789]}, "role": "guard", "primed": [false]}
 {"op": "render", "form": {"eq": [{"arg": 0}, {"value": 1.5e+300}]}, "role": "guard", "primed": [false]}
-{"op": "lift", "atom": {"text": ["csdf_eq ", " (Val.ValFloat false 5043654821435445 945)"], "holes": [0], "primed": [false]}, "role": "guard"}
 {"op": "render", "form": {"at": [{"value": 1.5e+300}, "S"]}, "role": "guard", "primed": [false]}
-{"op": "lift", "atom": {"text": ["csdf_at (Val.ValFloat false 5043654821435445 945) [\"S\"]"], "holes": [], "primed": [false]}, "role": "guard"}
 {"op": "render", "form": {"at": [{"arg": 0}, 1.5e+300]}, "role": "guard", "primed": [false]}
 {"op": "render", "form": {"eq": [{"arg": 0}, {"value": 5e-324}]}, "role": "guard", "primed": [false]}
-{"op": "lift", "atom": {"text": ["csdf_eq ", " (Val.ValFloat false 1 (-1074))"], "holes": [0], "primed": [false]}, "role": "guard"}
 {"op": "render", "form": {"at": [{"value": 5e-324}, "S"]}, "role": "guard", "primed": [false]}
-{"op": "lift", "atom": {"text": ["csdf_at (Val.ValFloat false 1 (-1074)) [\"S\"]"], "holes": [], "primed": [false]}, "role": "guard"}
 {"op": "render", "form": {"at": [{"arg": 0}, 5e-324]}, "role": "guard", "primed": [false]}
 {"op": "render", "form": {"eq": [{"arg": 0}, {"value": 2.2250738585072014e-308}]}, "role": "guard", "primed": [false]}
-{"op": "lift", "atom": {"text": ["csdf_eq ", " (Val.ValFloat false 1 (-1022))"], "holes": [0], "primed": [false]}, "role": "guard"}
 {"op": "render", "form": {"at": [{"value": 2.2250738585072014e-308}, "S"]}, "role": "guard", "primed": [false]}
-{"op": "lift", "atom": {"text": ["csdf_at (Val.ValFloat false 1 (-1022)) [\"S\"]"], "holes": [], "primed": [false]}, "role": "guard"}
 {"op": "render", "form": {"at": [{"arg": 0}, 2.2250738585072014e-308]}, "role": "guard", "primed": [false]}
 {"op": "render", "form": {"eq": [{"arg": 0}, {"value": 0.1}]}, "role": "guard", "primed": [false]}
-{"op": "lift", "atom": {"text": ["csdf_eq ", " (Val.ValFloat false 3602879701896397 (-55))"], "holes": [0], "primed": [false]}, "role": "guard"}
 {"op": "render", "form": {"at": [{"value": 0.1}, "S"]}, "role": "guard", "primed": [false]}
-{"op": "lift", "atom": {"text": ["csdf_at (Val.ValFloat false 3602879701896397 (-55)) [\"S\"]"], "holes": [], "primed": [false]}, "role": "guard"}
 {"op": "render", "form": {"at": [{"arg": 0}, 0.1]}, "role": "guard", "primed": [false]}
 {"op": "render", "form": {"eq": [{"arg": 0}, {"value": 0.3333333333333333}]}, "role": "guard", "primed": [false]}
-{"op": "lift", "atom": {"text": ["csdf_eq ", " (Val.ValFloat false 6004799503160661 (-54))"], "holes": [0], "primed": [false]}, "role": "guard"}
 {"op": "render", "form": {"at": [{"value": 0.3333333333333333}, "S"]}, "role": "guard", "primed": [false]}
-{"op": "lift", "atom": {"text": ["csdf_at (Val.ValFloat false 6004799503160661 (-54)) [\"S\"]"], "holes": [], "primed": [false]}, "role": "guard"}
 {"op": "render", "form": {"at": [{"arg": 0}, 0.3333333333333333]}, "role": "guard", "primed": [false]}
 {"op": "render", "form": {"eq": [{"arg": 0}, {"value": 9007199254740992.0}]}, "role": "guard", "primed": [false]}
-{"op": "lift", "atom": {"text": ["csdf_eq ", " (Val.ValFloat false 1 53)"], "holes": [0], "primed": [false]}, "role": "guard"}
 {"op": "render", "form": {"at": [{"value": 9007199254740992.0}, "S"]}, "role": "guard", "primed": [false]}
-{"op": "lift", "atom": {"text": ["csdf_at (Val.ValFloat false 1 53) [\"S\"]"], "holes": [], "primed": [false]}, "role": "guard"}
 {"op": "render", "form": {"at": [{"arg": 0}, 9007199254740992.0]}, "role": "guard", "primed": [false]}
 {"op": "render", "form": {"eq": [{"arg": 0}, {"value": "a"}]}, "role": "guard", "primed": [false]}
-{"op": "lift", "atom": {"text": ["csdf_eq ", " (Val.ValString \"a\")"], "holes": [0], "primed": [false]}, "role": "guard"}
 {"op": "render", "form": {"at": [{"value": "a"}, "S"]}, "role": "guard", "primed": [false]}
-{"op": "lift", "atom": {"text": ["csdf_at (Val.ValString \"a\") [\"S\"]"], "holes": [], "primed": [false]}, "role": "guard"}
 {"op": "render", "form": {"at": [{"arg": 0}, "a"]}, "role": "guard", "primed": [false]}
-{"op": "lift", "atom": {"text": ["csdf_at ", " [\"a\"]"], "holes": [0], "primed": [false]}, "role": "guard"}
 {"op": "render", "form": {"eq": [{"arg": 0}, {"value": ""}]}, "role": "guard", "primed": [false]}
-{"op": "lift", "atom": {"text": ["csdf_eq ", " (Val.ValString \"\")"], "holes": [0], "primed": [false]}, "role": "guard"}
 {"op": "render", "form": {"at": [{"value": ""}, "S"]}, "role": "guard", "primed": [false]}
-{"op": "lift", "atom": {"text": ["csdf_at (Val.ValString \"\") [\"S\"]"], "holes": [], "primed": [false]}, "role": "guard"}
 {"op": "render", "form": {"at": [{"arg": 0}, ""]}, "role": "guard", "primed": [false]}
-{"op": "lift", "atom": {"text": ["csdf_at ", " [\"\"]"], "holes": [0], "primed": [false]}, "role": "guard"}
 {"op": "render", "form": {"eq": [{"arg": 0}, {"value": "it's"}]}, "role": "guard", "primed": [false]}
-{"op": "lift", "atom": {"text": ["csdf_eq ", " (Val.ValString \"it's\")"], "holes": [0], "primed": [false]}, "role": "guard"}
 {"op": "render", "form": {"at": [{"value": "it's"}, "S"]}, "role": "guard", "primed": [false]}
-{"op": "lift", "atom": {"text": ["csdf_at (Val.ValString \"it's\") [\"S\"]"], "holes": [], "primed": [false]}, "role": "guard"}
 {"op": "render", "form": {"at": [{"arg": 0}, "it's"]}, "role": "guard", "primed": [false]}
-{"op": "lift", "atom": {"text": ["csdf_at ", " [\"it's\"]"], "holes": [0], "primed": [false]}, "role": "guard"}
 {"op": "render", "form": {"eq": [{"arg": 0}, {"value": "say \"hi\""}]}, "role": "guard", "primed": [false]}
-{"op": "lift", "atom": {"text": ["csdf_eq ", " (Val.ValString \"say \\\"hi\\\"\")"], "holes": [0], "primed": [false]}, "role": "guard"}
 {"op": "render", "form": {"at": [{"value": "say \"hi\""}, "S"]}, "role": "guard", "primed": [false]}
-{"op": "lift", "atom": {"text": ["csdf_at (Val.ValString \"say \\\"hi\\\"\") [\"S\"]"], "holes": [], "primed": [false]}, "role": "guard"}
 {"op": "render", "form": {"at": [{"arg": 0}, "say \"hi\""]}, "role": "guard", "primed": [false]}
-{"op": "lift", "atom": {"text": ["csdf_at ", " [\"say \\\"hi\\\"\"]"], "holes": [0], "primed": [false]}, "role": "guard"}
 {"op": "render", "form": {"eq": [{"arg": 0}, {"value": "back\\slash"}]}, "role": "guard", "primed": [false]}
-{"op": "lift", "atom": {"text": ["csdf_eq ", " (Val.ValString \"back\\\\slash\")"], "holes": [0], "primed": [false]}, "role": "guard"}
 {"op": "render", "form": {"at": [{"value": "back\\slash"}, "S"]}, "role": "guard", "primed": [false]}
-{"op": "lift", "atom": {"text": ["csdf_at (Val.ValString \"back\\\\slash\") [\"S\"]"], "holes": [], "primed": [false]}, "role": "guard"}
 {"op": "render", "form": {"at": [{"arg": 0}, "back\\slash"]}, "role": "guard", "primed": [false]}
-{"op": "lift", "atom": {"text": ["csdf_at ", " [\"back\\\\slash\"]"], "holes": [0], "primed": [false]}, "role": "guard"}
 {"op": "render", "form": {"eq": [{"arg": 0}, {"value": "tab\tnew\nline"}]}, "role": "guard", "primed": [false]}
-{"op": "lift", "atom": {"text": ["csdf_eq ", " (Val.ValString \"tab\\x09new\\x0aline\")"], "holes": [0], "primed": [false]}, "role": "guard"}
 {"op": "render", "form": {"at": [{"value": "tab\tnew\nline"}, "S"]}, "role": "guard", "primed": [false]}
-{"op": "lift", "atom": {"text": ["csdf_at (Val.ValString \"tab\\x09new\\x0aline\") [\"S\"]"], "holes": [], "primed": [false]}, "role": "guard"}
 {"op": "render", "form": {"at": [{"arg": 0}, "tab\tnew\nline"]}, "role": "guard", "primed": [false]}
-{"op": "lift", "atom": {"text": ["csdf_at ", " [\"tab\\x09new\\x0aline\"]"], "holes": [0], "primed": [false]}, "role": "guard"}
 {"op": "render", "form": {"eq": [{"arg": 0}, {"value": "\u0001"}]}, "role": "guard", "primed": [false]}
-{"op": "lift", "atom": {"text": ["csdf_eq ", " (Val.ValString \"\\x01\")"], "holes": [0], "primed": [false]}, "role": "guard"}
 {"op": "render", "form": {"at": [{"value": "\u0001"}, "S"]}, "role": "guard", "primed": [false]}
-{"op": "lift", "atom": {"text": ["csdf_at (Val.ValString \"\\x01\") [\"S\"]"], "holes": [], "primed": [false]}, "role": "guard"}
 {"op": "render", "form": {"at": [{"arg": 0}, "\u0001"]}, "role": "guard", "primed": [false]}
-{"op": "lift", "atom": {"text": ["csdf_at ", " [\"\\x01\"]"], "holes": [0], "primed": [false]}, "role": "guard"}
 {"op": "render", "form": {"eq": [{"arg": 0}, {"value": ""}]}, "role": "guard", "primed": [false]}
-{"op": "lift", "atom": {"text": ["csdf_eq ", " (Val.ValString \"\\x7f\")"], "holes": [0], "primed": [false]}, "role": "guard"}
 {"op": "render", "form": {"at": [{"value": ""}, "S"]}, "role": "guard", "primed": [false]}
-{"op": "lift", "atom": {"text": ["csdf_at (Val.ValString \"\\x7f\") [\"S\"]"], "holes": [], "primed": [false]}, "role": "guard"}
 {"op": "render", "form": {"at": [{"arg": 0}, ""]}, "role": "guard", "primed": [false]}
-{"op": "lift", "atom": {"text": ["csdf_at ", " [\"\\x7f\"]"], "holes": [0], "primed": [false]}, "role": "guard"}
 {"op": "render", "form": {"eq": [{"arg": 0}, {"value": "日本語"}]}, "role": "guard", "primed": [false]}
-{"op": "lift", "atom": {"text": ["csdf_eq ", " (Val.ValString \"日本語\")"], "holes": [0], "primed": [false]}, "role": "guard"}
 {"op": "render", "form": {"at": [{"value": "日本語"}, "S"]}, "role": "guard", "primed": [false]}
-{"op": "lift", "atom": {"text": ["csdf_at (Val.ValString \"日本語\") [\"S\"]"], "holes": [], "primed": [false]}, "role": "guard"}
 {"op": "render", "form": {"at": [{"arg": 0}, "日本語"]}, "role": "guard", "primed": [false]}
-{"op": "lift", "atom": {"text": ["csdf_at ", " [\"日本語\"]"], "holes": [0], "primed": [false]}, "role": "guard"}
 {"op": "render", "form": {"eq": [{"arg": 0}, {"value": " "}]}, "role": "guard", "primed": [false]}
-{"op": "lift", "atom": {"text": ["csdf_eq ", " (Val.ValString \" \")"], "holes": [0], "primed": [false]}, "role": "guard"}
 {"op": "render", "form": {"at": [{"value": " "}, "S"]}, "role": "guard", "primed": [false]}
-{"op": "lift", "atom": {"text": ["csdf_at (Val.ValString \" \") [\"S\"]"], "holes": [], "primed": [false]}, "role": "guard"}
 {"op": "render", "form": {"at": [{"arg": 0}, " "]}, "role": "guard", "primed": [false]}
-{"op": "lift", "atom": {"text": ["csdf_at ", " [\" \"]"], "holes": [0], "primed": [false]}, "role": "guard"}
 {"op": "render", "form": {"eq": [{"arg": 0}, {"value": true}]}, "role": "guard", "primed": [false]}
-{"op": "lift", "atom": {"text": ["csdf_eq ", " (Val.ValBool true)"], "holes": [0], "primed": [false]}, "role": "guard"}
 {"op": "render", "form": {"at": [{"value": true}, "S"]}, "role": "guard", "primed": [false]}
-{"op": "lift", "atom": {"text": ["csdf_at (Val.ValBool true) [\"S\"]"], "holes": [], "primed": [false]}, "role": "guard"}
 {"op": "render", "form": {"at": [{"arg": 0}, true]}, "role": "guard", "primed": [false]}
 {"op": "render", "form": {"eq": [{"arg": 0}, {"value": false}]}, "role": "guard", "primed": [false]}
-{"op": "lift", "atom": {"text": ["csdf_eq ", " (Val.ValBool false)"], "holes": [0], "primed": [false]}, "role": "guard"}
 {"op": "render", "form": {"at": [{"value": false}, "S"]}, "role": "guard", "primed": [false]}
-{"op": "lift", "atom": {"text": ["csdf_at (Val.ValBool false) [\"S\"]"], "holes": [], "primed": [false]}, "role": "guard"}
 {"op": "render", "form": {"at": [{"arg": 0}, false]}, "role": "guard", "primed": [false]}
 {"op": "render", "form": {"eq": [{"arg": 0}, {"value": null}]}, "role": "guard", "primed": [false]}
 {"op": "render", "form": {"at": [{"value": null}, "S"]}, "role": "guard", "primed": [false]}
 {"op": "render", "form": {"at": [{"arg": 0}, null]}, "role": "guard", "primed": [false]}
-{"op": "lift", "atom": {"text": ["csdf_eq ", " (Val.ValInt 01)"], "holes": [0], "primed": [false, true, false]}, "role": "guard"}
-{"op": "lift", "atom": {"text": ["csdf_eq ", " (Val.ValInt (-0))"], "holes": [0], "primed": [false, true, false]}, "role": "guard"}
-{"op": "lift", "atom": {"text": ["csdf_eq ", " (Val.ValInt (-12))"], "holes": [0], "primed": [false, true, false]}, "role": "guard"}
-{"op": "lift", "atom": {"text": ["csdf_eq ", " (Val.ValInt ²)"], "holes": [0], "primed": [false, true, false]}, "role": "guard"}
-{"op": "lift", "atom": {"text": ["csdf_eq ", " (Val.ValInt ١٢)"], "holes": [0], "primed": [false, true, false]}, "role": "guard"}
-{"op": "lift", "atom": {"text": ["csdf_eq ", " (Val.ValInt (-²))"], "holes": [0], "primed": [false, true, false]}, "role": "guard"}
-{"op": "lift", "atom": {"text": ["csdf_eq ", " (Val.ValFloat false 3 (-1))"], "holes": [0], "primed": [false, true, false]}, "role": "guard"}
-{"op": "lift", "atom": {"text": ["csdf_eq ", " (Val.ValFloat true 1 1100)"], "holes": [0], "primed": [false, true, false]}, "role": "guard"}
-{"op": "lift", "atom": {"text": ["csdf_eq ", " (Val.ValFloat false 1 (-1100))"], "holes": [0], "primed": [false, true, false]}, "role": "guard"}
-{"op": "lift", "atom": {"text": ["csdf_eq ", " (Val.ValFloat true 1 (-1100))"], "holes": [0], "primed": [false, true, false]}, "role": "guard"}
-{"op": "lift", "atom": {"text": ["csdf_eq ", " (Val.ValFloat false 2 0)"], "holes": [0], "primed": [false, true, false]}, "role": "guard"}
-{"op": "lift", "atom": {"text": ["csdf_eq ", " (Val.ValFloat true 0 0)"], "holes": [0], "primed": [false, true, false]}, "role": "guard"}
-{"op": "lift", "atom": {"text": ["csdf_eq ", " (Val.ValFloat false 0 0)"], "holes": [0], "primed": [false, true, false]}, "role": "guard"}
-{"op": "lift", "atom": {"text": ["csdf_eq ", " (Val.ValFloat false 9007199254740993 0)"], "holes": [0], "primed": [false, true, false]}, "role": "guard"}
-{"op": "lift", "atom": {"text": ["csdf_eq ", " (Val.ValFloat false 1 (-1074))"], "holes": [0], "primed": [false, true, false]}, "role": "guard"}
-{"op": "lift", "atom": {"text": ["csdf_eq ", " (Val.ValFloat false 3 (-1075))"], "holes": [0], "primed": [false, true, false]}, "role": "guard"}
-{"op": "lift", "atom": {"text": ["csdf_eq ", " (Val.ValFloat false 1 1023)"], "holes": [0], "primed": [false, true, false]}, "role": "guard"}
-{"op": "lift", "atom": {"text": ["csdf_eq ", " (Val.ValFloat false 3 1023)"], "holes": [0], "primed": [false, true, false]}, "role": "guard"}
-{"op": "lift", "atom": {"text": ["csdf_eq ", " (Val.ValFloat false 13582985290493858492773514283592667786034938469317445497485196697278130927542418487205392083207560592298578262953847383475038725543234929971155548342800628721885763499406390331782864144164680730766837160526223176512798435772129956553355286032203080380775759732320198985094884004069116123084147875437183658467465148948790552744165377 0)"], "holes": [0], "primed": [false, true, false]}, "role": "guard"}
-{"op": "lift", "atom": {"text": ["csdf_eq ", " (Val.ValDict [(\"b\", Val.ValInt 1), (\"a\", Val.ValInt 2)])"], "holes": [0], "primed": [false, true, false]}, "role": "guard"}
-{"op": "lift", "atom": {"text": ["csdf_eq ", " (Val.ValDict [(\"a\", Val.ValInt 1), (\"a\", Val.ValInt 2)])"], "holes": [0], "primed": [false, true, false]}, "role": "guard"}
-{"op": "lift", "atom": {"text": ["csdf_eq ", " (Val.ValDict [])"], "holes": [0], "primed": [false, true, false]}, "role": "guard"}
-{"op": "lift", "atom": {"text": ["csdf_eq ", " (Val.ValArray [Val.ValBool true, Val.ValString \"\\x01\"])"], "holes": [0], "primed": [false, true, false]}, "role": "guard"}
-{"op": "lift", "atom": {"text": ["csdf_eq ", " (Val.ValString \"\\x41\")"], "holes": [0], "primed": [false, true, false]}, "role": "guard"}
-{"op": "lift", "atom": {"text": ["csdf_eq ", " (Val.ValString \"\\n\")"], "holes": [0], "primed": [false, true, false]}, "role": "guard"}
-{"op": "lift", "atom": {"text": ["csdf_eq ", " (Val.ValString \"a\tb\")"], "holes": [0], "primed": [false, true, false]}, "role": "guard"}
-{"op": "lift", "atom": {"text": ["csdf_eq ", " (Val.ValString \"a", "\")"], "holes": [0, 1], "primed": [false, true, false]}, "role": "guard"}
-{"op": "lift", "atom": {"text": ["csdf_eq ", " (Val.ValString \"open)"], "holes": [0], "primed": [false, true, false]}, "role": "guard"}
-{"op": "lift", "atom": {"text": ["csdf_eq ", " (f \\<and> x)"], "holes": [0], "primed": [false, true, false]}, "role": "guard"}
-{"op": "lift", "atom": {"text": ["csdf_eq ", " (f \\<and", " x)"], "holes": [0, 1], "primed": [false, true, false]}, "role": "guard"}
-{"op": "lift", "atom": {"text": ["csdf_at ", " []"], "holes": [0], "primed": [false, true, false]}, "role": "guard"}
-{"op": "lift", "atom": {"text": ["csdf_at ", " [\"A\",]"], "holes": [0], "primed": [false, true, false]}, "role": "guard"}
-{"op": "lift", "atom": {"text": ["csdf_at ", " [\"A\" \"B\"]"], "holes": [0], "primed": [false, true, false]}, "role": "guard"}
-{"op": "lift", "atom": {"text": ["csdf_at ", " (\"A\")"], "holes": [0], "primed": [false, true, false]}, "role": "guard"}
-{"op": "lift", "atom": {"text": ["csdf_at ", " [\"A\"]]"], "holes": [0], "primed": [false, true, false]}, "role": "guard"}
-{"op": "lift", "atom": {"text": ["csdf_at ", " [\"A\""], "holes": [0], "primed": [false, true, false]}, "role": "guard"}
-{"op": "lift", "atom": {"text": ["csdf_empty ", " ∧ csdf_empty ", ""], "holes": [0, 1], "primed": [false, true, false]}, "role": "guard"}
-{"op": "lift", "atom": {"text": ["csdf_empty ", " ∧ (", " > 0)"], "holes": [0, 1], "primed": [false, true, false]}, "role": "guard"}
-{"op": "lift", "atom": {"text": ["", " > 0 ∧ ", " < 3"], "holes": [0, 1], "primed": [false, true, false]}, "role": "guard"}
-{"op": "lift", "atom": {"text": ["", " > 0 ∨ ", " < 3"], "holes": [0, 1], "primed": [false, true, false]}, "role": "guard"}
-{"op": "lift", "atom": {"text": ["", " > 0 ∧ ∧ ", " < 3"], "holes": [0, 1], "primed": [false, true, false]}, "role": "guard"}
-{"op": "lift", "atom": {"text": ["(", " > 0 ∧ ", " < 3)"], "holes": [0, 1], "primed": [false, true, false]}, "role": "guard"}
-{"op": "lift", "atom": {"text": ["(csdf_empty ", " ∧ csdf_empty ", ")"], "holes": [0, 1], "primed": [false, true, false]}, "role": "guard"}
-{"op": "lift", "atom": {"text": ["csdf_empty ", " ∧"], "holes": [0], "primed": [false, true, false]}, "role": "guard"}
-{"op": "lift", "atom": {"text": ["∀ x, csdf_empty ", " ∧ x"], "holes": [0], "primed": [false, true, false]}, "role": "guard"}
-{"op": "lift", "atom": {"text": ["fun x => csdf_empty ", ""], "holes": [0], "primed": [false, true, false]}, "role": "guard"}
-{"op": "lift", "atom": {"text": ["csdf_empty ", " ∨ csdf_empty ", ""], "holes": [0, 1], "primed": [false, true, false]}, "role": "guard"}
-{"op": "lift", "atom": {"text": ["f (csdf_empty ", ")"], "holes": [0], "primed": [false, true, false]}, "role": "guard"}
-{"op": "lift", "atom": {"text": ["csdf_index ", " ", ""], "holes": [0, 1], "primed": [false, true, false]}, "role": "guard"}
-{"op": "lift", "atom": {"text": ["csdf_index ", " ", " ∧ csdf_empty ", ""], "holes": [0, 1, 0], "primed": [false, true, false]}, "role": "guard"}
-{"op": "lift", "atom": {"text": ["csdf_nothing ", ""], "holes": [0], "primed": [false, true, false]}, "role": "guard"}
-{"op": "lift", "atom": {"text": ["csdf_eq ", ""], "holes": [0], "primed": [false, true, false]}, "role": "guard"}
-{"op": "lift", "atom": {"text": ["csdf_eq ", " ", " ", ""], "holes": [0, 1, 2], "primed": [false, true, false]}, "role": "guard"}
-{"op": "lift", "atom": {"text": ["csdf_hide (csdf_empty ", " ∧ (", " > 0)) ", ""], "holes": [0, 1, 1], "primed": [false, true, false]}, "role": "guard"}
-{"op": "lift", "atom": {"text": ["csdf_hide () ", ""], "holes": [1], "primed": [false, true, false]}, "role": "guard"}
-{"op": "lift", "atom": {"text": ["csdf_let (", " > 0) [(", ", (csdf_index ", " ", ")), (", ", (", "))]"], "holes": [0, 0, 1, 2, 0, 1], "primed": [false, true, false]}, "role": "guard"}
-{"op": "lift", "atom": {"text": ["csdf_let (", " > 0) []"], "holes": [0], "primed": [false, true, false]}, "role": "guard"}
-{"op": "lift", "atom": {"text": ["csdf_let (", " > 0) [(", ", (", ")), (", ", (", "))]"], "holes": [0, 0, 1, 2, 1], "primed": [false, true, false]}, "role": "guard"}
-{"op": "lift", "atom": {"text": ["csdf_exists \"T\" ", " (csdf_empty ", " ∧ (", " > 0))"], "holes": [1, 0, 1], "primed": [false, true, false]}, "role": "guard"}
-{"op": "lift", "atom": {"text": ["csdf_apply \"f\" [", "] [", "] [] [(", ", ", ")]"], "holes": [0, 1, 0, 1], "primed": [false, true, false]}, "role": "guard"}
-{"op": "lift", "atom": {"text": ["csdf_apply \"f\" [", "] [", "] [] [(", ", ", ", ", ")]"], "holes": [0, 1, 0, 1, 2], "primed": [false, true, false]}, "role": "guard"}
-{"op": "lift", "atom": {"text": ["csdf_eq  ", "   (Val.ValInt 0)"], "holes": [0], "primed": [false, true, false]}, "role": "guard"}
-{"op": "lift", "atom": {"text": ["x = \"csdf_eq\""], "holes": [], "primed": [false, true, false]}, "role": "guard"}
-{"op": "lift", "atom": {"text": ["x = csdf_eq"], "holes": [], "primed": [false, true, false]}, "role": "guard"}
-{"op": "lift", "atom": {"text": ["csdf_eq ", " (csdf_field ", " \"a\")"], "holes": [0, 1], "primed": [false, true, false]}, "role": "guard"}
-{"op": "lift", "atom": {"text": ["csdf_eq ", " (csdf_empty ", ")"], "holes": [0, 1], "primed": [false, true, false]}, "role": "guard"}
-{"op": "lift", "atom": {"text": ["plain text"], "holes": [], "primed": [false, true, false]}, "role": "guard"}
-{"op": "lift", "atom": {"text": [""], "holes": [], "primed": [false, true, false]}, "role": "guard"}
-{"op": "lift", "atom": {"text": ["  "], "holes": [], "primed": [false, true, false]}, "role": "guard"}
-{"op": "lift", "atom": {"text": ["a ∧ b"], "holes": [], "primed": [false, true, false]}, "role": "guard"}
-{"op": "lift", "atom": {"text": ["(a) ∧ (b ∧ c)"], "holes": [], "primed": [false, true, false]}, "role": "guard"}
-{"op": "lift", "atom": {"text": ["a ∧ (b ∨ c)"], "holes": [], "primed": [false, true, false]}, "role": "guard"}
-{"op": "lift", "atom": {"text": ["if a then b else c ∧ d"], "holes": [], "primed": [false, true, false]}, "role": "guard"}
-{"op": "lift", "atom": {"text": ["x := 1 ∧ y"], "holes": [], "primed": [false, true, false]}, "role": "guard"}
-{"op": "lift", "atom": {"text": ["a ∧ [b, (c ∧ d)]"], "holes": [], "primed": [false, true, false]}, "role": "guard"}
-{"op": "lift", "atom": {"text": ["a ∧ (b"], "holes": [], "primed": [false, true, false]}, "role": "guard"}
-{"op": "lift", "atom": {"text": ["a ∧ b)"], "holes": [], "primed": [false, true, false]}, "role": "guard"}
-{"op": "lift", "atom": {"text": ["\"s ∧ t\" ∧ u"], "holes": [], "primed": [false, true, false]}, "role": "guard"}
-{"op": "lift", "atom": {"text": ["\"open ∧ u"], "holes": [], "primed": [false, true, false]}, "role": "guard"}
-{"op": "lift", "atom": {"text": ["\\<and> x"], "holes": [], "primed": [false, true, false]}, "role": "guard"}
 {"op": "render", "form": {"eq": [{"arg": 0}, {"value": {"tuple": [1, 2]}}]}, "role": "guard", "primed": [false]}
 {"op": "render", "form": {"eq": [{"arg": 0}, {"value": {"tuple": [1]}}]}, "role": "guard", "primed": [false]}
 {"op": "render", "form": {"eq": [{"arg": 0}, {"value": {"tuple": []}}]}, "role": "guard", "primed": [false]}
