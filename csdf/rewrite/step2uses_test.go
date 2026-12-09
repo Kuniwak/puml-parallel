@@ -1,6 +1,7 @@
 package rewrite
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf"
@@ -50,7 +51,7 @@ a_done --> [*]
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			tree, err := csdf.ParseStep2("", tt.source)
+			tree, err := csdf.ParseStep2("", strings.NewReader(tt.source))
 			if err != nil {
 				t.Fatal(err)
 			}

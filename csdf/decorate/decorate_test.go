@@ -1,6 +1,7 @@
 package decorate
 
 import (
+	"io"
 	"strings"
 	"testing"
 
@@ -33,7 +34,7 @@ end note
 
 // parser parses a source into its syntax tree, as csdf.Parse and
 // csdf.ParseStep2 do.
-type parser func(name, source string) (*cst.SyntaxTree, error)
+type parser func(name string, source io.Reader) (*cst.SyntaxTree, error)
 
 // read is the syntax tree of source, in the grammar of step 2, and the
 // diagram it is read as, unlifted.
@@ -46,7 +47,7 @@ func read(t *testing.T, source string) (*cst.SyntaxTree, *core.Diagram) {
 // read as, unlifted.
 func readBy(t *testing.T, parse parser, source string) (*cst.SyntaxTree, *core.Diagram) {
 	t.Helper()
-	tree, err := parse("", source)
+	tree, err := parse("", strings.NewReader(source))
 	if err != nil {
 		t.Fatalf("Setup: parsing error = %v", err)
 	}

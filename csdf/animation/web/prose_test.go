@@ -1,6 +1,7 @@
 package web
 
 import (
+	"bytes"
 	"os"
 	"strings"
 	"testing"
@@ -224,7 +225,7 @@ func TestProseOfTakesTheExpansionOfAPromotion(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		d, _, err := animation.ReadDiagram("test.puml", source, coreio.FileIncluder("../../../examples/csdfpromote"), coreio.NoLift)
+		d, _, err := animation.ReadDiagram("test.puml", bytes.NewReader(source), coreio.FileIncluder("../../../examples/csdfpromote"), coreio.NoLift)
 		if err != nil {
 			t.Fatal(err)
 		}

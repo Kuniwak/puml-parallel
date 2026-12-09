@@ -5,6 +5,7 @@ package csdf
 import (
 	"errors"
 	"fmt"
+	"io"
 	"strings"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/cst"
@@ -62,16 +63,25 @@ func NewParseError(line, col int, err error) *ParseError {
 //
 // A diagram declaring representations (docs/REPRESENTATIONS.md) is
 // refused, naming csdfswitch; ParseRepresentations reads it.
-func Parse(path, source string) (*cst.SyntaxTree, error) {
-	return parseSource(path, source, false, false)
+func Parse(path string, source io.Reader) (*cst.SyntaxTree, error) {
+	return readSource(path, source, false, false)
 }
 
 // ParseStep2 reads the concrete syntax tree of the diagram in source as
 // Parse does, its clauses in the grammar of step 2 of
 // docs/NO_BUILTIN_SYNTAX.md (clause.ParseStep2): what csdflint -rewrite
 // reads.
-func ParseStep2(path, source string) (*cst.SyntaxTree, error) {
-	return parseSource(path, source, false, true)
+func ParseStep2(path string, source io.Reader) (*cst.SyntaxTree, error) {
+	return readSource(path, source, false, true)
+}
+
+// readSource reads all of source and parses it by parseSource.
+func readSource(path string, source io.Reader, representations, step2 bool) (*cst.SyntaxTree, error) {
+	bs, err := io.ReadAll(source)
+	if err != nil {
+		return nil, err
+	}
+	return parseSource(path, string(bs), representations, step2)
 }
 
 // parseSource reads source as Parse does, a diagram declaring

@@ -1,6 +1,7 @@
 package csdfdecoratecmd
 
 import (
+	"bytes"
 	"fmt"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
@@ -21,7 +22,7 @@ func NewMainFunc() cli.MainFunc[*Options] {
 			fmt.Fprintln(inout.Stdout, version.Version)
 			return nil
 		}
-		source, err := pngsrc.Extract(opts.Input.Bytes)
+		source, err := pngsrc.Extract(bytes.NewReader(opts.Input.Bytes))
 		if err != nil {
 			return fmt.Errorf("csdfdecoratecmd.NewMainFunc: reading PlantUML source: %w", err)
 		}

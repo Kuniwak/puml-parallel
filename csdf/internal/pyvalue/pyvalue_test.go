@@ -157,3 +157,28 @@ func TestToGoDecodesTheValueIntoDstKeepingItsNumbersAsWritten(t *testing.T) {
 		t.Errorf("(-want +got):\n%s", d)
 	}
 }
+
+func TestItemOfIsTheItemAtTheKeyOfEachValue(t *testing.T) {
+	tests := map[string]struct {
+		values  string
+		want    string
+		wantErr bool
+	}{
+		"each holding the key": {`[{"a": 1}, {"a": [2]}]`, `[1, [2]]`, false},
+		"one without the key":  {`[{"a": 1}, {"b": 2}]`, ``, true},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			got, err := pyvalue.ItemOf(pyvalue.MustLoads(tt.values).(pyvalue.List), "a")
+
+			// Assert
+			if (err != nil) != tt.wantErr {
+				t.Fatalf("want an error %v, got %v", tt.wantErr, err)
+			}
+			if !tt.wantErr && pyvalue.Dumps(pyvalue.List(got)) != tt.want {
+				t.Errorf("got %s, want %s", pyvalue.Dumps(pyvalue.List(got)), tt.want)
+			}
+		})
+	}
+}

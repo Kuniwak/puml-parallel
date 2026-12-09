@@ -27,7 +27,7 @@ func TestReadDiagramResolvesIncludesAgainstTheBaseItIsGiven(t *testing.T) {
 			}
 
 			// Execute
-			_, err := coreio.ReadDiagram("", []byte("@startuml\n!include S.puml\n@enduml\n"), c.base(t, dir))
+			_, err := coreio.ReadDiagram("", strings.NewReader("@startuml\n!include S.puml\n@enduml\n"), c.base(t, dir))
 
 			// Assert
 			if (err != nil) != c.wantErr {
@@ -39,7 +39,7 @@ func TestReadDiagramResolvesIncludesAgainstTheBaseItIsGiven(t *testing.T) {
 
 func TestReadDiagramRefusesJSON(t *testing.T) {
 	// Execute
-	_, err := coreio.ReadDiagram("", []byte(`{"kind":"csdf-syntax-tree","version":3,"body":[]}`), coreio.BaseDir("."))
+	_, err := coreio.ReadDiagram("", strings.NewReader(`{"kind":"csdf-syntax-tree","version":3,"body":[]}`), coreio.BaseDir("."))
 
 	// Assert
 	if err == nil || !strings.Contains(err.Error(), "want the diagram (PlantUML or PNG), not JSON") {

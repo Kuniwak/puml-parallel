@@ -28,7 +28,7 @@ func run(t *testing.T, args []string, stdin string) (int, string, string) {
 // drawn is the drawing of drawn, carrying src as its source.
 func drawn(t *testing.T, drawn, src string) layout.Doc {
 	t.Helper()
-	doc, _, err := layout.LayoutSource("", drawn, state.NoIncluder, layout.Options{})
+	doc, _, err := layout.LayoutSource("", strings.NewReader(drawn), state.NoIncluder, layout.Options{})
 	if err != nil {
 		t.Fatal(err)
 	}

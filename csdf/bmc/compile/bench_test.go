@@ -1,12 +1,14 @@
 package compile
 
 import (
-	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/report"
-	"github.com/Kuniwak/puml-parallel/v14/internal/pythontest"
+	"bytes"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"testing"
+
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/report"
+	"github.com/Kuniwak/puml-parallel/v14/internal/pythontest"
 
 	pumlparallel "github.com/Kuniwak/puml-parallel/v14"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/explore"
@@ -47,7 +49,7 @@ func BenchmarkWalkPythonSide(b *testing.B) {
 	if err != nil {
 		b.Fatal(err)
 	}
-	m, err := explore.Load(data)
+	m, err := explore.Load(bytes.NewReader(data))
 	if err != nil {
 		b.Fatal(err)
 	}

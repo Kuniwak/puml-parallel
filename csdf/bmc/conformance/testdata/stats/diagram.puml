@@ -1,0 +1,11 @@
+@startuml LAMPS
+' Lamps each made, then turned on and off, independently of one another:
+' --por takes the steps of one lamp at a time (csdfirpor annotates
+' diagram.json; csdfirbmc --por agrees).
+state "running" as running {
+  state "lamps : (l : L) ⇸ Lamp" as runningLamps <<promote>> {
+    !include local/LAMP.puml
+  }
+}
+[*] --> running
+@enduml

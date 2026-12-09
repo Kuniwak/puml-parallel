@@ -7,6 +7,7 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/forms"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/gomarkers"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/rendering"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/types"
@@ -160,10 +161,10 @@ type forgetfulGlue struct {
 	lifts *int
 }
 
-func (g forgetfulGlue) Lift(w clause.AtomWire, role core.Role, version string) (rendering.Form, bool, error) {
+func (g forgetfulGlue) Lift(w clause.AtomWire, role core.Role, version string) (forms.Form, bool, error) {
 	*g.lifts++
 	if *g.lifts > 1 {
-		return rendering.Form{"atom": map[string]any{"text": []any{"x"}, "holes": []any{}, "primed": []any{}}}, true, nil
+		return forms.Form{"atom": map[string]any{"text": []any{"x"}, "holes": []any{}, "primed": []any{}}}, true, nil
 	}
 	return g.Glue.Lift(w, role, version)
 }

@@ -591,7 +591,7 @@ fun lift ctxt cs atom =
             if has_looser then Null
             else if conjoins then expr 0 n
             else if not (starts_marker 0) orelse application_end 0 <> n then Null
-            else construct 0 n
+            else operand 0 n
           end
       end;
   in

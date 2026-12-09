@@ -1,6 +1,7 @@
 package obligationirccmd
 
 import (
+	"bytes"
 	"fmt"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
@@ -20,7 +21,7 @@ func NewMainFunc() cli.MainFunc[*Options] {
 			return nil
 		}
 
-		ir, err := obligationir.ReadLivelockFree(opts.Bytes)
+		ir, err := obligationir.ReadLivelockFree(bytes.NewReader(opts.Bytes))
 		if err != nil {
 			return fmt.Errorf("obligationirccmd.NewMainFunc: invalid obligation IR JSON: %w", err)
 		}

@@ -2,6 +2,7 @@ package cspm
 
 import (
 	"fmt"
+	"io"
 )
 
 // ParseError is a parse failure at a position in the source, which its
@@ -26,8 +27,12 @@ func errorAt(pos Pos, format string, args ...any) *ParseError {
 // Parse reads the syntax tree of the script in source, nothing of its
 // meaning read; path is the file source was read from, "" when it is not
 // known.
-func Parse(path, source string) (*Script, error) {
-	toks, err := lex(source)
+func Parse(path string, source io.Reader) (*Script, error) {
+	text, err := io.ReadAll(source)
+	if err != nil {
+		return nil, fmt.Errorf("cspm.Parse: %w", err)
+	}
+	toks, err := lex(string(text))
 	if err != nil {
 		return nil, fmt.Errorf("cspm.Parse: %w", err)
 	}

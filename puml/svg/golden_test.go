@@ -1,6 +1,7 @@
 package svg
 
 import (
+	"bytes"
 	"encoding/json"
 	"flag"
 	"os"
@@ -55,7 +56,7 @@ func TestRenderWritesTheGoldenFiles(t *testing.T) {
 			if g.lang != "" {
 				src = decorated(t, g.path, g.lang)
 			}
-			d, err := state.Parse("", src, state.FileIncluder(filepath.Dir(g.path)))
+			d, err := state.Parse("", bytes.NewReader(src), state.FileIncluder(filepath.Dir(g.path)))
 			if err != nil {
 				t.Fatal(err)
 			}

@@ -3,6 +3,7 @@ package coreio
 import (
 	"errors"
 	"fmt"
+	"io"
 	"slices"
 	"strings"
 
@@ -19,7 +20,7 @@ import (
 // (csdf.Parse), each !include resolved by include (ResolveIncludes), read
 // by ReadPromotionTree. file is the file source was read from, as given,
 // "-" for standard input.
-func ReadPromotion(file, source string, include Include) (core.Promotion, error) {
+func ReadPromotion(file string, source io.Reader, include Include) (core.Promotion, error) {
 	parsed, err := csdf.Parse(file, source)
 	if err != nil {
 		return core.Promotion{}, fmt.Errorf("coreio.ReadPromotion: %w", err)

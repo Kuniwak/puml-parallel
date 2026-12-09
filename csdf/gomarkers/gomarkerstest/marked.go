@@ -3,6 +3,7 @@
 package gomarkerstest
 
 import (
+	"bytes"
 	"encoding/json"
 	"testing"
 
@@ -18,7 +19,7 @@ import (
 // language.
 func Marked(t testing.TB, data []byte) []byte {
 	t.Helper()
-	doc, err := core.ReadDiagramDoc(data)
+	doc, err := core.ReadDiagramDoc(bytes.NewReader(data))
 	if err != nil {
 		t.Fatal(err)
 	}

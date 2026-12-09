@@ -71,17 +71,32 @@ func Ample(independent core.Independence, edges []model.Edge) (bfs.Reduce[model.
 			}
 		}
 	}
-	return func(s model.State, ts []model.Labelled, met func(model.State) bool) []model.Labelled {
+	return func(s model.State, ts []model.Labelled, met func(model.State) (bool, error)) ([]model.Labelled, error) {
 		groups := Groups(independent[s.Control], edges, ts)
 		slices.SortStableFunc(groups, func(a, b Group) int { return len(a.Transitions) - len(b.Transitions) })
 		for _, g := range groups {
 			if len(g.Transitions) == len(ts) {
 				break
 			}
-			if !slices.ContainsFunc(g.Transitions, func(t model.Labelled) bool { return t.Next.Key().Equal(s.Key()) || met(t.Next) }) {
-				return g.Transitions
+			// The cycle proviso: no group of which one transition leads
+			// back to s or to a state met so far.
+			closes := false
+			for _, t := range g.Transitions {
+				if closes = t.Next.Key().Equal(s.Key()); closes {
+					break
+				}
+				var err error
+				if closes, err = met(t.Next); err != nil {
+					return nil, err
+				}
+				if closes {
+					break
+				}
+			}
+			if !closes {
+				return g.Transitions, nil
 			}
 		}
-		return ts
+		return ts, nil
 	}, nil
 }

@@ -464,10 +464,10 @@ func cloneFamilies(fs []FamilyStates) []FamilyStates {
 	return out
 }
 
-// familiesWellFormed reports, as an error, a family of d of a map no state
+// FamiliesWellFormed reports, as an error, a family of d of a map no state
 // of d holds, two families of one map, or a family whose start state or
 // variables are of no state of it, or whose start state holds variables.
-func (d *Diagram) familiesWellFormed() error {
+func (d *Diagram) FamiliesWellFormed() error {
 	seen := map[string]bool{}
 	for _, f := range d.Families {
 		if seen[f.Map] {
@@ -513,8 +513,8 @@ func (d *Diagram) label(s string) string {
 	return s
 }
 
-// declared reports, as an error, a state d names but does not declare.
-func (d *Diagram) declared() error {
+// StatesDeclared reports, as an error, a state d names but does not declare.
+func (d *Diagram) StatesDeclared() error {
 	has := func(s string) bool { return slices.Contains(d.States, s) }
 	if !has(d.Init) {
 		return fmt.Errorf("no state %s, which the start edge leads to", d.Init)
@@ -539,11 +539,11 @@ func (d *Diagram) declared() error {
 	return nil
 }
 
-// namesWellFormed reports, as an error, a name d gives that the identifier
+// NamesWellFormed reports, as an error, a name d gives that the identifier
 // rule refuses (docs/SYNTAX.md): a state, a variable, a channel, a field,
 // an assumption, or a family's map, key or local state; or an event that
 // repeats a field name (FieldsDistinct).
-func (d *Diagram) namesWellFormed() error {
+func (d *Diagram) NamesWellFormed() error {
 	if err := ident.CheckAll(d.States...); err != nil {
 		return fmt.Errorf("a state: %w", err)
 	}
@@ -583,18 +583,28 @@ func (d *Diagram) namesWellFormed() error {
 	return nil
 }
 
-// wellFormed reports, as an error, a state d names but does not declare, or
-// a clause of d that is not well formed (clause.WellFormed).
-func (d *Diagram) wellFormed() error {
-	if err := d.declared(); err != nil {
-		return err
+// WellFormed reports, as an error, the first rule of the diagram d breaks,
+// checked in this order.
+func (d *Diagram) WellFormed() error {
+	for _, rule := range []func() error{
+		d.StatesDeclared,
+		d.FamiliesWellFormed,
+		d.NamesWellFormed,
+		d.ClausesWellFormed,
+		d.EndsAlone,
+		d.AtsWellFormed,
+		d.NamesBound,
+	} {
+		if err := rule(); err != nil {
+			return err
+		}
 	}
-	if err := d.familiesWellFormed(); err != nil {
-		return err
-	}
-	if err := d.namesWellFormed(); err != nil {
-		return err
-	}
+	return nil
+}
+
+// ClausesWellFormed reports, as an error, a clause of d that is not well
+// formed (clause.WellFormed).
+func (d *Diagram) ClausesWellFormed() error {
 	if err := clause.WellFormed(d.InitPost); err != nil {
 		return fmt.Errorf("the start edge: %w", err)
 	}
@@ -605,6 +615,12 @@ func (d *Diagram) wellFormed() error {
 			}
 		}
 	}
+	return nil
+}
+
+// EndsAlone reports, as an *EndBesideError, an end edge of d from a state
+// with another edge out (EdgeOutOf).
+func (d *Diagram) EndsAlone() error {
 	srcs := Sources(d.Edges, Edge.Source)
 	for _, e := range d.Ends {
 		if i, ok := EdgeOutOf(e.Src, srcs); ok {
@@ -612,10 +628,7 @@ func (d *Diagram) wellFormed() error {
 			return &EndBesideError{End: e.Name(), Edge: o.Name()}
 		}
 	}
-	if err := d.atsWellFormed(); err != nil {
-		return err
-	}
-	return d.NamesBound()
+	return nil
 }
 
 // NamesBound reports, as an error, a free name a clause of d reads that
@@ -749,10 +762,10 @@ func BindersApartFrom(c clause.And, taken func(name string) string) error {
 	return nil
 }
 
-// atsWellFormed reports, as an error, an @at of an entry of a family's map
+// AtsWellFormed reports, as an error, an @at of an entry of a family's map
 // at a state that is none of the family's, or at its start state, which is
 // absence (said with @notin).
-func (d *Diagram) atsWellFormed() error {
+func (d *Diagram) AtsWellFormed() error {
 	if err := d.atsIn(d.InitPost); err != nil {
 		return fmt.Errorf("the start edge: %w", err)
 	}
@@ -766,7 +779,7 @@ func (d *Diagram) atsWellFormed() error {
 	return nil
 }
 
-// atsIn is atsWellFormed of the clause c.
+// atsIn is AtsWellFormed of the clause c.
 func (d *Diagram) atsIn(c clause.And) error {
 	for _, f := range c.Conjuncts {
 		switch f := f.(type) {

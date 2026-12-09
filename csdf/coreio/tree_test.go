@@ -56,7 +56,7 @@ func TestComposeTree(t *testing.T) {
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			expr, err := compexpr.ParseExpr([]byte(tc.Expr))
+			expr, err := compexpr.ParseExpr(strings.NewReader(tc.Expr))
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -77,7 +77,7 @@ func TestComposeTree(t *testing.T) {
 
 func TestComposeTreeNamesTheLeafItCannotLoad(t *testing.T) {
 	// Setup
-	expr, err := compexpr.ParseExpr([]byte(`{"op": "REFER", "path": "missing.puml"}`))
+	expr, err := compexpr.ParseExpr(strings.NewReader(`{"op": "REFER", "path": "missing.puml"}`))
 	if err != nil {
 		t.Fatal(err)
 	}

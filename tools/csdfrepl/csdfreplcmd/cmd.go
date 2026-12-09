@@ -1,6 +1,7 @@
 package csdfreplcmd
 
 import (
+	"bytes"
 	"fmt"
 	"os"
 	"os/signal"
@@ -49,7 +50,7 @@ func loadReplay(opts *Options) (*animation.Replay, bmc.Checker, error) {
 	if err != nil {
 		return nil, bmc.Checker{}, fmt.Errorf("csdfreplcmd.loadReplay: cannot read the replay file: %w: %q", err, opts.Replay)
 	}
-	finding, checker, err := bmc.LoadFinding(bs, opts.Finding, opts.Checker)
+	finding, checker, err := bmc.LoadFinding(bytes.NewReader(bs), opts.Finding, opts.Checker)
 	if err != nil {
 		return nil, bmc.Checker{}, fmt.Errorf("csdfreplcmd.loadReplay: %q: %w", opts.Replay, err)
 	}

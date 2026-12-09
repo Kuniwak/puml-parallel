@@ -8,6 +8,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"github.com/Kuniwak/puml-parallel/v14/csdf/forms"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/internal/pyunicode"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/internal/pyvalue"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir/isabelle"
@@ -102,7 +103,7 @@ func (m *Markers) liftTokens(s seq, tokens []token, primed []any) (any, error) {
 	if !l.startsMarker(0) || end != len(tokens) {
 		return nil, nil
 	}
-	return l.construct(0, len(tokens))
+	return l.operand(0, len(tokens))
 }
 
 func (m *Markers) conjoins(top []token) bool {
@@ -322,18 +323,24 @@ func (m *Markers) scan(s seq) ([]token, error) {
 // topLevel is the tokens outside any bracket.
 func topLevel(tokens []token) []token {
 	var out []token
+	atTopLevel(tokens, 0, len(tokens), func(k int) { out = append(out, tokens[k]) })
+	return out
+}
+
+// atTopLevel visits, in order, the index of each token of tokens[a:b]
+// outside any bracket opened there, the brackets themselves left out.
+func atTopLevel(tokens []token, a, b int, visit func(k int)) {
 	depth := 0
-	for _, t := range tokens {
-		switch {
+	for k := a; k < b; k++ {
+		switch t := tokens[k]; {
 		case t.isOpening():
 			depth++
 		case t.isClosing():
 			depth--
 		case depth == 0:
-			out = append(out, t)
+			visit(k)
 		}
 	}
-	return out
 }
 
 func checkBalanced(tokens []token) error {
@@ -399,19 +406,13 @@ func (l *lifter) closing(a int) (int, error) {
 
 func (l *lifter) conjuncts(a, b int) ([]span, error) {
 	var out []span
-	depth, start := 0, a
-	for k := a; k < b; k++ {
-		t := l.t[k]
-		switch {
-		case t.isOpening():
-			depth++
-		case t.isClosing():
-			depth--
-		case depth == 0 && t.kind == kindOp && t.val == l.m.syntax.conjunction:
+	start := a
+	atTopLevel(l.t, a, b, func(k int) {
+		if t := l.t[k]; t.kind == kindOp && t.val == l.m.syntax.conjunction {
 			out = append(out, span{start, k})
 			start = k + 1
 		}
-	}
+	})
 	out = append(out, span{start, b})
 	if slices.ContainsFunc(out, func(s span) bool { return s.a == s.b }) {
 		return nil, markerError("holds a conjunction of an empty operand")
@@ -456,7 +457,7 @@ func (l *lifter) expr(a, b int) (any, error) {
 		}
 		out = append(out, f)
 	}
-	return pyvalue.Obj("and", out), nil
+	return pyvalue.Obj(string(forms.And), out), nil
 }
 
 func (l *lifter) operand(a, b int) (any, error) {
@@ -479,9 +480,9 @@ func (l *lifter) operand(a, b int) (any, error) {
 		if slices.ContainsFunc(inner, func(s span) bool { return l.startsMarker(s.a) }) {
 			return l.expr(a+1, b-1)
 		}
-		return pyvalue.Obj("atom", l.atom(a+1, b-1)), nil
+		return pyvalue.Obj(string(forms.Atom), l.atom(a+1, b-1)), nil
 	}
-	return pyvalue.Obj("atom", l.atom(a, b)), nil
+	return pyvalue.Obj(string(forms.Atom), l.atom(a, b)), nil
 }
 
 // enclosed says whether the parenthesis at a closes at b - 1.
@@ -531,7 +532,7 @@ func (l *lifter) construct(a, b int) (any, error) {
 		return nil, err
 	}
 	want := len(c.Shapes)
-	if c.Rest != "" {
+	if c.HasRest() {
 		want++
 	}
 	if len(args) != want {
@@ -580,7 +581,7 @@ func (l *lifter) values(c constructs.Row, args []span) ([]any, error) {
 		}
 		values = append(values, v)
 	}
-	if c.Rest != "" {
+	if c.HasRest() {
 		last := args[len(args)-1]
 		items, err := l.items(last.a, last.b, "[")
 		if err != nil {
@@ -607,7 +608,7 @@ func (l *lifter) signature(c constructs.Row) string {
 	for _, s := range c.Shapes {
 		words = append(words, strings.ToUpper(s))
 	}
-	if c.Rest != "" {
+	if c.HasRest() {
 		words = append(words, "["+strings.ToUpper(c.Rest)+", ...]")
 	}
 	return strings.Join(words, " ")
@@ -627,19 +628,13 @@ func (l *lifter) items(a, b int, opening string) ([]span, error) {
 		return nil, errShape
 	}
 	var out []span
-	depth, start := 0, a+1
-	for k := a + 1; k < b-1; k++ {
-		t := l.t[k]
-		switch {
-		case t.isOpening():
-			depth++
-		case t.isClosing():
-			depth--
-		case depth == 0 && t.is(","):
+	start := a + 1
+	atTopLevel(l.t, a+1, b-1, func(k int) {
+		if l.t[k].is(",") {
 			out = append(out, span{start, k})
 			start = k + 1
 		}
-	}
+	})
 	if start < b-1 || len(out) > 0 {
 		out = append(out, span{start, b - 1})
 	}
@@ -672,7 +667,7 @@ func (l *lifter) arg(shape string, a, b int) (any, error) {
 	switch shape {
 	case shapeTerm:
 		if b-a == 1 && l.t[a].kind == kindHole {
-			return pyvalue.Obj("arg", l.t[a].hole), nil
+			return pyvalue.Obj(string(forms.Arg), l.t[a].hole), nil
 		}
 		enclosed, err := l.enclosed(a, b)
 		if err != nil {
@@ -689,9 +684,9 @@ func (l *lifter) arg(shape string, a, b int) (any, error) {
 			return nil, err
 		}
 		if ok {
-			return pyvalue.Obj("value", v), nil
+			return pyvalue.Obj(string(forms.Value), v), nil
 		}
-		return pyvalue.Obj("term", l.atom(a+1, b-1)), nil
+		return pyvalue.Obj(string(forms.Term), l.atom(a+1, b-1)), nil
 	case shapeString:
 		v := &values{m: l.m, t: l.t[a:b]}
 		s, err := v.string()

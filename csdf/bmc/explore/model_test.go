@@ -1,6 +1,7 @@
 package explore
 
 import (
+	"bytes"
 	"os"
 	"slices"
 	"strings"
@@ -17,7 +18,7 @@ func load(t *testing.T, path string) *Model {
 	if err != nil {
 		t.Fatal(err)
 	}
-	m, err := Load(data)
+	m, err := Load(bytes.NewReader(data))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -68,7 +69,7 @@ func TestLoadRefusesAnInputFunctionGivingWhatIsNoInputFromTheEnvironment(t *test
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			_, err := Load(tc.diagram)
+			_, err := Load(bytes.NewReader(tc.diagram))
 
 			// Assert
 			if err == nil || !strings.Contains(err.Error(), tc.want) {

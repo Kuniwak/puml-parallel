@@ -56,7 +56,11 @@ func WriteTypeLists(w io.Writer, ls map[string]TypeList) error {
 }
 
 // ReadTypeLists reads what WriteTypeLists writes.
-func ReadTypeLists(data []byte) (map[string]TypeList, error) {
+func ReadTypeLists(source io.Reader) (map[string]TypeList, error) {
+	data, err := io.ReadAll(source)
+	if err != nil {
+		return nil, fmt.Errorf("checks.ReadTypeLists: %w", err)
+	}
 	var in map[string]typeListWire
 	if err := json.Unmarshal(data, &in); err != nil {
 		return nil, fmt.Errorf("checks.ReadTypeLists: %w", err)

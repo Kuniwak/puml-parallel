@@ -58,13 +58,13 @@ func TestAmpleIsTheTransitionsOfOneInstanceLeadingToNoStateMet(t *testing.T) {
 			// Setup
 			s := at(0)
 			s.Control = tc.control
-			met := func(x model.State) bool {
+			met := func(x model.State) (bool, error) {
 				for _, n := range tc.met {
 					if x.Key().Equal(at(n).Key()) {
-						return true
+						return true, nil
 					}
 				}
-				return false
+				return false, nil
 			}
 
 			// Execute
@@ -72,9 +72,12 @@ func TestAmpleIsTheTransitionsOfOneInstanceLeadingToNoStateMet(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			got := reduce(s, ts, met)
+			got, err := reduce(s, ts, met)
 
 			// Verify
+			if err != nil {
+				t.Fatal(err)
+			}
 			if diff := cmp.Diff(tc.want, events(got)); diff != "" {
 				t.Errorf("(-want +got):\n%s", diff)
 			}

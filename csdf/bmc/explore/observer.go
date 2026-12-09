@@ -110,6 +110,34 @@ func (c *counter) held(successors int) {
 	c.at.successors += successors
 }
 
+// add counts what o counted as well.
+func (c *counter) add(o *counter) {
+	for i, t := range o.edges {
+		c.enter(i)
+		c.at.add(t)
+	}
+	c.leave()
+}
+
+// add tallies what o tallied as well.
+func (t *edgeTally) add(o *edgeTally) {
+	t.tried += o.tried
+	t.offered += o.offered
+	t.conjuncts += o.conjuncts
+	t.held += o.held
+	t.successors += o.successors
+	t.checked += o.checked
+	for r := range o.ranged {
+		t.ranged[r] = true
+	}
+	for k, n := range o.prunedBy {
+		if t.prunedBy == nil {
+			t.prunedBy = map[string]int{}
+		}
+		t.prunedBy[k] += n
+	}
+}
+
 // stats is what each edge took, the most valuations checked first, then
 // in the diagram's order.
 func (c *counter) stats(m *Model) ([]report.EdgeStats, error) {

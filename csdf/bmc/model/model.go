@@ -17,6 +17,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/quoted"
 
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/report"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/lts"
 )
@@ -133,7 +134,25 @@ type Labels interface {
 	// csdfirpor annotates the model's diagram, which a driver's --por
 	// reduces by; nil when no pass says so.
 	Independent() core.Independence
+	// Counting is the model counting what each edge takes as it is
+	// asked, which a driver's --stats says, and what it counted once
+	// nothing asks it any more; the model itself and nil when it counts
+	// nothing.
+	Counting() (Model, Counted)
+	// Symmetric is the representative of the renamings of a state by the
+	// IDs of the types the checks module declares SYMMETRIC, which a
+	// driver's --symmetry stores a state by; nil when the model renames
+	// nothing, an error when it refuses the declaration.
+	Symmetric() (Representative, error)
 }
+
+// Representative is the one state a model stores each renaming of s by
+// (Labels.Symmetric).
+type Representative func(s State) (State, error)
+
+// Counted is what a counting model counted each edge take
+// (Labels.Counting), the most valuations checked first.
+type Counted func() ([]report.EdgeStats, error)
 
 // Inputter gives the tuples of values of the fields an event on channel
 // receives at s.

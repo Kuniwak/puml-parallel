@@ -2,6 +2,7 @@ package csdfreplcmd
 
 import (
 	"bufio"
+	"bytes"
 	"errors"
 	"fmt"
 	"io"
@@ -46,7 +47,7 @@ func runREPLLifted(file string, lift coreio.Lift, spell core.Spell, inout *cli.P
 	if err != nil {
 		return fmt.Errorf("csdfreplcmd.runREPL: cannot read the file: %w: %q", err, file)
 	}
-	diagram, warnings, err := animation.ReadDiagram(file, bs, coreio.FileIncluder(filepath.Dir(file)), lift)
+	diagram, warnings, err := animation.ReadDiagram(file, bytes.NewReader(bs), coreio.FileIncluder(filepath.Dir(file)), lift)
 	if err != nil {
 		return fmt.Errorf("csdfreplcmd.runREPL: cannot read the diagram: %w: %q", err, file)
 	}

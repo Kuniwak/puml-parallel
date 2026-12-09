@@ -1,6 +1,7 @@
 package opsem
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/cspm"
@@ -19,7 +20,7 @@ func transitions(l *LTS) []string {
 
 func explore(t *testing.T, source, name string) *LTS {
 	t.Helper()
-	env, err := LoadSource("", source)
+	env, err := LoadSource("", strings.NewReader(source))
 	if err != nil {
 		t.Fatalf("LoadSource: %v", err)
 	}
@@ -165,7 +166,7 @@ func TestLoadAndExploreRefuseWhatHasNoMeaning(t *testing.T) {
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			script, err := cspm.Parse("", tt.source)
+			script, err := cspm.Parse("", strings.NewReader(tt.source))
 			if err != nil {
 				t.Fatalf("Parse: %v", err)
 			}

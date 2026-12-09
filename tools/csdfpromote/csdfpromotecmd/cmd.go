@@ -1,6 +1,7 @@
 package csdfpromotecmd
 
 import (
+	"bytes"
 	"errors"
 	"fmt"
 	"io"
@@ -34,7 +35,7 @@ func NewMainFunc() cli.MainFunc[*Options] {
 // mainFormula expands the promotion with csdf/core and prints it, its
 // clauses read and written as composing says.
 func mainFormula(opts *Options, composing rendering.Composing, inout *cli.ProcInout) error {
-	tree, err := coreio.ReadDiagram(opts.Path, opts.Bytes, opts.Base)
+	tree, err := coreio.ReadDiagram(opts.Path, bytes.NewReader(opts.Bytes), opts.Base)
 	if err != nil {
 		return fmt.Errorf("csdfpromotecmd.NewMainFunc: %w", err)
 	}
@@ -47,7 +48,7 @@ func mainFormula(opts *Options, composing rendering.Composing, inout *cli.ProcIn
 		if err != nil {
 			return fmt.Errorf("csdfpromotecmd.NewMainFunc: %w", err)
 		}
-		loaded, err := coreio.LoadTemplates(string(text))
+		loaded, err := coreio.LoadTemplates(bytes.NewReader(text))
 		if err != nil {
 			return fmt.Errorf("csdfpromotecmd.NewMainFunc: %s: %w", opts.Template, err)
 		}

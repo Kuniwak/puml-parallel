@@ -529,7 +529,7 @@ func TestWriteRecordsTheLanguage(t *testing.T) {
 
 func TestReadRefusesAnInputFunctionInACSDFRecordingNoPostMode(t *testing.T) {
 	// Execute
-	tree, err := csdf.ParseStep2("test.puml", "@startuml\nstate \"A\" as a\na : n ; N\n[*] --> a\na --> a : c?x ; @inputs(Jobs | n | x)\nnote as channels\n  channel c : X\nend note\n@enduml\n")
+	tree, err := csdf.ParseStep2("test.puml", strings.NewReader("@startuml\nstate \"A\" as a\na : n ; N\n[*] --> a\na --> a : c?x ; @inputs(Jobs | n | x)\nnote as channels\n  channel c : X\nend note\n@enduml\n"))
 	if err != nil {
 		t.Fatal(err)
 	}

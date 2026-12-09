@@ -1,6 +1,7 @@
 package cspmparsecmd
 
 import (
+	"bytes"
 	"fmt"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
@@ -18,7 +19,7 @@ func NewMainFunc() cli.MainFunc[*Options] {
 			return nil
 		}
 
-		script, err := cspm.Parse(opts.Path, string(opts.Bytes))
+		script, err := cspm.Parse(opts.Path, bytes.NewReader(opts.Bytes))
 		if err != nil {
 			return fmt.Errorf("cspmparsecmd.NewMainFunc: %w", err)
 		}

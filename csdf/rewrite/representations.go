@@ -34,7 +34,7 @@ func Only(g rendering.Glue, reads []string) GlueOf {
 // given the line recording its mode, before @enduml: csdf.Unswitch writes
 // back only the lines a representation holds.
 func RewriteThrough(source string, glueOf GlueOf, given *core.PostMode) (string, error) {
-	tree, err := csdf.ParseRepresentationsStep2("", source)
+	tree, err := csdf.ParseRepresentationsStep2("", strings.NewReader(source))
 	if err != nil {
 		return "", fmt.Errorf("rewrite.RewriteThrough: %w", err)
 	}

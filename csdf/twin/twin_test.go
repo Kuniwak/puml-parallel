@@ -1,6 +1,7 @@
 package twin
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
@@ -10,7 +11,7 @@ import (
 
 func parse(t *testing.T, tree string) compexpr.Expr {
 	t.Helper()
-	expr, err := compexpr.ParseExpr([]byte(tree))
+	expr, err := compexpr.ParseExpr(strings.NewReader(tree))
 	if err != nil {
 		t.Fatal(err)
 	}

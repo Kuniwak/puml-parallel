@@ -2,6 +2,7 @@ package core
 
 import (
 	"fmt"
+	"io"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/jsonstrict"
@@ -12,7 +13,11 @@ import (
 // UnmarshalDiagram, it does not check that the diagram is well formed, so
 // it reads a diagram whose clauses a glue's markers bind names in
 // (docs/NO_BUILTIN_SYNTAX.md, Binders) before they are lifted.
-func ReadDiagramDoc(raw []byte) (DiagramDoc, error) {
+func ReadDiagramDoc(source io.Reader) (DiagramDoc, error) {
+	raw, err := io.ReadAll(source)
+	if err != nil {
+		return DiagramDoc{}, fmt.Errorf("core.ReadDiagramDoc: %w", err)
+	}
 	var doc DiagramDoc
 	if err := jsonstrict.Decode(raw, &doc); err != nil {
 		return DiagramDoc{}, fmt.Errorf("core.ReadDiagramDoc: %w", err)

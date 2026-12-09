@@ -2,6 +2,7 @@ package csdf
 
 import (
 	"fmt"
+	"io"
 	"slices"
 	"strings"
 	"unicode/utf8"
@@ -15,8 +16,8 @@ import (
 // (docs/REPRESENTATIONS.md): its labels hold a segment per representation,
 // and its directives of one representation name it. A diagram declaring
 // none is read as Parse reads it.
-func ParseRepresentations(path, source string) (*cst.SyntaxTree, error) {
-	tree, err := parseSource(path, source, true, false)
+func ParseRepresentations(path string, source io.Reader) (*cst.SyntaxTree, error) {
+	tree, err := readSource(path, source, true, false)
 	if err != nil {
 		return nil, err
 	}

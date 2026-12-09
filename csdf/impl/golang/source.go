@@ -1,7 +1,9 @@
 package golang
 
 import (
+	"bytes"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -40,7 +42,7 @@ type SourceOptions struct {
 func GenerateSource(src Source, opts SourceOptions, lift coreio.Lift) ([]byte, []core.Warning, error) {
 	var warnings []core.Warning
 	read := func(file string, raw []byte, base string) (*core.Diagram, error) {
-		d, ws, err := ReadDiagram(file, raw, base, lift)
+		d, ws, err := ReadDiagram(file, bytes.NewReader(raw), base, lift)
 		warnings = append(warnings, ws...)
 		return d, err
 	}
@@ -64,12 +66,12 @@ func GenerateSource(src Source, opts SourceOptions, lift coreio.Lift) ([]byte, [
 // (GenerateTree), named after its file (NameOfFile), with the formal twin
 // trees of its files. Each clause's markers are read by lift.
 func GenerateTreeSource(src Source, opts SourceOptions, lift coreio.Lift) ([]byte, error) {
-	expr, err := compexpr.ParseExpr(src.Bytes)
+	expr, err := compexpr.ParseExpr(bytes.NewReader(src.Bytes))
 	if err != nil {
 		return nil, err
 	}
 	formal, err := readFormal(src.Formal, func(_ string, raw []byte, base string) (FormalTree, error) {
-		tw, err := compexpr.ParseExpr(raw)
+		tw, err := compexpr.ParseExpr(bytes.NewReader(raw))
 		return FormalTree{Expr: tw, Load: coreio.FileLoader(base, lift)}, err
 	})
 	if err != nil {
@@ -82,7 +84,7 @@ func GenerateTreeSource(src Source, opts SourceOptions, lift coreio.Lift) ([]byt
 // one, whose !include lines name files under base, and the warnings of the
 // promotion, each clause's markers read by lift. file is the file raw was
 // read from, as given, "-" for standard input.
-func ReadDiagram(file string, raw []byte, base string, lift coreio.Lift) (*core.Diagram, []core.Warning, error) {
+func ReadDiagram(file string, raw io.Reader, base string, lift coreio.Lift) (*core.Diagram, []core.Warning, error) {
 	return coreio.ReadExpandedBytes(file, raw, coreio.FileIncluder(base), lift)
 }
 

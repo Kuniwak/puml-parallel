@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -308,8 +309,8 @@ func (c Checker) Agrees(report *animation.Environment) error {
 // (animation.LoadFinding) and the checker that explores it further: c
 // walking the environment the report was made in (Reproduce), or c as it
 // is when it asks nothing.
-func LoadFinding(bs []byte, n int, c Checker) (animation.Finding, Checker, error) {
-	finding, env, err := animation.LoadFinding(bs, n)
+func LoadFinding(source io.Reader, n int, c Checker) (animation.Finding, Checker, error) {
+	finding, env, err := animation.LoadFinding(source, n)
 	if err != nil {
 		return animation.Finding{}, Checker{}, fmt.Errorf("bmc.LoadFinding: %w", err)
 	}

@@ -656,6 +656,6 @@ def lift (scan : Seq → Py (Array Token)) (atom : PyVal) : Py PyVal := do
     if anyLooser top then return .null
     if conjoins top then return ← l.expr 0 tokens.size
     if !l.startsMarker 0 || (← l.applicationEnd 0) != tokens.size then return .null
-    l.construct 0 tokens.size
+    l.operand 0 tokens.size
 
 end LeanGlue.Markers

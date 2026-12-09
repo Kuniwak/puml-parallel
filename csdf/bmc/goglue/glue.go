@@ -22,10 +22,10 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/inprocess"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/forms"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/gomarkers"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/internal/pyprotocol"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/internal/pyvalue"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/rendering"
 )
 
 // Convention is the name of the file of the Go glue's convention
@@ -120,7 +120,7 @@ type request struct {
 	Atom     clause.AtomWire   `json:"atom"`
 	Role     core.Role         `json:"role"`
 	Primed   []bool            `json:"primed"`
-	Form     rendering.Form    `json:"form"`
+	Form     forms.Form        `json:"form"`
 	Markers  string            `json:"markers"`
 	Function string            `json:"function"`
 	Values   []json.RawMessage `json:"values"`
@@ -277,7 +277,7 @@ func (g *Glue) checksOf(raw json.RawMessage) ([]byte, error) {
 	if raw == nil {
 		return nil, errors.New("checks carries no checks data; the Go glue reads no checks module")
 	}
-	d, err := checks.ReadData(raw)
+	d, err := checks.ReadData(bytes.NewReader(raw))
 	if err != nil {
 		return nil, err
 	}
@@ -324,13 +324,13 @@ func emitted(emit Emit, defs []string, diagram, checks json.RawMessage) ([]byte,
 // liftAnswer is the answer to lift of the form lifted of an atom in the
 // role with the primed: with its conjuncts, each spelled by the Go glue's
 // render (pyprotocol.LiftAnswer).
-func liftAnswer(lifted rendering.Form, role core.Role, primed []bool) ([]byte, error) {
+func liftAnswer(lifted forms.Form, role core.Role, primed []bool) ([]byte, error) {
 	form, err := pyvalue.FromGo(lifted)
 	if err != nil {
 		return nil, err
 	}
 	answer, err := pyprotocol.LiftAnswer(form, func(f any) (any, error) {
-		var conjunct rendering.Form
+		var conjunct forms.Form
 		if err := pyvalue.ToGo(f, &conjunct); err != nil {
 			return nil, err
 		}

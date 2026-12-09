@@ -1,6 +1,7 @@
 package csdf
 
 import (
+	"bytes"
 	"errors"
 	"os"
 	"strings"
@@ -23,7 +24,7 @@ func TestParseReadsEveryExample(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if _, err := ParseRepresentations("", string(src)); err != nil {
+			if _, err := ParseRepresentations("", bytes.NewReader(src)); err != nil {
 				t.Error(err)
 			}
 		})
@@ -87,7 +88,7 @@ func TestParseReadsTheElementsWhereTheyAreWritten(t *testing.T) {
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Act
-			tree, err := Parse("", tt.source)
+			tree, err := Parse("", strings.NewReader(tt.source))
 
 			// Assert
 			if err != nil {
@@ -115,7 +116,7 @@ func TestUnmarshalSyntaxTreeReadsBackEveryExample(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			tree, err := ParseRepresentations(path, string(src))
+			tree, err := ParseRepresentations(path, bytes.NewReader(src))
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -144,7 +145,7 @@ func TestUnmarshalSyntaxTreeReadsBackEveryExample(t *testing.T) {
 
 func TestPlainRefusesAGlobalDiagramWithTheHint(t *testing.T) {
 	// Arrange
-	tree, err := Parse("", "@startuml\n!include x.puml\n@enduml\n")
+	tree, err := Parse("", strings.NewReader("@startuml\n!include x.puml\n@enduml\n"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -162,7 +163,7 @@ func TestPlainRefusesAGlobalDiagramWithTheHint(t *testing.T) {
 // diagram that also holds directives is the refusal alone.
 func TestPlainDoesNotHintAtAMistakeOfAGlobalDiagram(t *testing.T) {
 	// Arrange
-	tree, err := Parse("", "@startuml\ns : x\n!include x.puml\n@enduml\n")
+	tree, err := Parse("", strings.NewReader("@startuml\ns : x\n!include x.puml\n@enduml\n"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -192,7 +193,7 @@ func TestHoldsDirectivesReadsTheSyntaxTree(t *testing.T) {
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Act
-			tree, err := Parse("", tt.source)
+			tree, err := Parse("", strings.NewReader(tt.source))
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -208,7 +209,7 @@ func TestHoldsDirectivesReadsTheSyntaxTree(t *testing.T) {
 
 func TestNoteKindIsHowTheNoteIsWritten(t *testing.T) {
 	// Arrange
-	tree, err := Parse("", "@startuml\n[*] --> a\nnote as n\n  x\nend note\nnote bottom\n  y\nend note\nnote left of a\n  z\nend note\n@enduml\n")
+	tree, err := Parse("", strings.NewReader("@startuml\n[*] --> a\nnote as n\n  x\nend note\nnote bottom\n  y\nend note\nnote left of a\n  z\nend note\n@enduml\n"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -246,7 +247,7 @@ func TestParseRecordsWhereADeclarationWritesItsNameAndTheLineItEndsOn(t *testing
 			source := "@startuml\nstate \"S\" as s\n" + tt.line + "\n[*] --> s\n@enduml\n"
 
 			// Execute
-			tree, err := Parse("", source)
+			tree, err := Parse("", strings.NewReader(source))
 
 			// Assert
 			if err != nil {

@@ -34,7 +34,7 @@ func TestExpandTree(t *testing.T) {
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			parsed, err := csdf.ParseStep2("", c.source)
+			parsed, err := csdf.ParseStep2("", strings.NewReader(c.source))
 			if err != nil {
 				t.Fatal(err)
 			}

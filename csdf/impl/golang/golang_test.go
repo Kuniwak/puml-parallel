@@ -387,7 +387,7 @@ func runTree(t *testing.T, tree string, diagrams map[string]string, driver strin
 	if testing.Short() {
 		t.Skip("builds a Go program")
 	}
-	expr, err := compexpr.ParseExpr([]byte(tree))
+	expr, err := compexpr.ParseExpr(strings.NewReader(tree))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -487,7 +487,7 @@ func main() {
 }
 
 func TestTheStubsOfATreeOfSeveralDiagramsAreNamedAfterTheirProcesses(t *testing.T) {
-	expr, err := compexpr.ParseExpr([]byte(`{"op": "INTERFACE_PARALLEL", "sync": [], "procs": [{"op": "REFER", "path": "a.puml"}, {"op": "REFER", "path": "b.puml"}]}`))
+	expr, err := compexpr.ParseExpr(strings.NewReader(`{"op": "INTERFACE_PARALLEL", "sync": [], "procs": [{"op": "REFER", "path": "a.puml"}, {"op": "REFER", "path": "b.puml"}]}`))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -512,7 +512,7 @@ func guardAliceGo() bool {`
 }
 
 func TestAHiddenFieldNoProcessFixesOfAnyIsRefusedAsNotImplemented(t *testing.T) {
-	expr, err := compexpr.ParseExpr([]byte(`{"op": "HIDE", "channels": ["pick"], "proc": {"op": "REFER", "path": "a.puml"}}`))
+	expr, err := compexpr.ParseExpr(strings.NewReader(`{"op": "HIDE", "channels": ["pick"], "proc": {"op": "REFER", "path": "a.puml"}}`))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -526,11 +526,11 @@ func TestAHiddenFieldNoProcessFixesOfAnyIsRefusedAsNotImplemented(t *testing.T) 
 }
 
 func TestATwinTreeOfAnotherShapeIsRefused(t *testing.T) {
-	expr, err := compexpr.ParseExpr([]byte(`{"op": "INTERFACE_PARALLEL", "sync": ["tick"], "procs": [{"op": "REFER", "path": "clock.puml"}]}`))
+	expr, err := compexpr.ParseExpr(strings.NewReader(`{"op": "INTERFACE_PARALLEL", "sync": ["tick"], "procs": [{"op": "REFER", "path": "clock.puml"}]}`))
 	if err != nil {
 		t.Fatal(err)
 	}
-	twin, err := compexpr.ParseExpr([]byte(`{"op": "INTERFACE_PARALLEL", "sync": [], "procs": [{"op": "REFER", "path": "clock.puml"}]}`))
+	twin, err := compexpr.ParseExpr(strings.NewReader(`{"op": "INTERFACE_PARALLEL", "sync": [], "procs": [{"op": "REFER", "path": "clock.puml"}]}`))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -545,11 +545,11 @@ func TestATwinTreeOfAnotherShapeIsRefused(t *testing.T) {
 
 func TestAStubOfATreeSaysTheProcessOfEachLineInTheFormalTwins(t *testing.T) {
 	tree := `{"op": "INTERFACE_PARALLEL", "sync": [], "procs": [{"op": "REFER", "path": "a%[1]s.puml"}, {"op": "REFER", "path": "b%[1]s.puml"}]}`
-	expr, err := compexpr.ParseExpr([]byte(fmt.Sprintf(tree, "")))
+	expr, err := compexpr.ParseExpr(strings.NewReader(fmt.Sprintf(tree, "")))
 	if err != nil {
 		t.Fatal(err)
 	}
-	twin, err := compexpr.ParseExpr([]byte(fmt.Sprintf(tree, "_py")))
+	twin, err := compexpr.ParseExpr(strings.NewReader(fmt.Sprintf(tree, "_py")))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -980,7 +980,7 @@ func TestAProgramWithNoNameIsRefused(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	expr, err := compexpr.ParseExpr([]byte(`{"op": "REFER", "path": "a.puml"}`))
+	expr, err := compexpr.ParseExpr(strings.NewReader(`{"op": "REFER", "path": "a.puml"}`))
 	if err != nil {
 		t.Fatal(err)
 	}

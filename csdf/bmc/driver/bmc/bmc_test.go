@@ -37,9 +37,11 @@ func TestRunRefusesOptionsWithoutABoundOrAJobAndAnEnvironmentTheModelDoesNotTake
 		options bmc.Options
 		want    string
 	}{
-		"no bound":               {options: bmc.Options{Jobs: 1}, want: "bmc.Run: MaxStates 0 is not positive"},
-		"no job":                 {options: bmc.Options{MaxStates: 1}, want: "bmc.Run: Jobs 0 is not positive"},
-		"an undeclared function": {options: bmc.Options{MaxStates: 1, Jobs: 1, Env: map[string]bool{"f": true}}, want: `the environment gives "f", which the checks module's ENVIRONMENT does not declare`},
+		"no bound":                             {options: bmc.Options{Jobs: 1}, want: "bmc.Run: MaxStates 0 is not positive"},
+		"no job":                               {options: bmc.Options{MaxStates: 1}, want: "bmc.Run: Jobs 0 is not positive"},
+		"an undeclared function":               {options: bmc.Options{MaxStates: 1, Jobs: 1, Env: map[string]bool{"f": true}}, want: `the environment gives "f", which the checks module's ENVIRONMENT does not declare`},
+		"symmetry of a model renaming nothing": {options: bmc.Options{MaxStates: 1, Jobs: 1, Symmetry: true}, want: bmc.ErrNotRenaming.Error()},
+		"stats of a model counting nothing":    {options: bmc.Options{MaxStates: 1, Jobs: 1, Stats: true}, want: bmc.ErrNotCounting.Error()},
 	}
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {
@@ -59,8 +61,9 @@ func TestReductionsAreTheReductionsTheOptionsUse(t *testing.T) {
 		options bmc.Options
 		want    []string
 	}{
-		"none":  {options: bmc.Options{MaxStates: 1, Jobs: 1}},
-		"--por": {options: bmc.Options{MaxStates: 1, Jobs: 1, POR: true}, want: []string{"por"}},
+		"none":             {options: bmc.Options{MaxStates: 1, Jobs: 1}},
+		"--por":            {options: bmc.Options{MaxStates: 1, Jobs: 1, POR: true}, want: []string{"por"}},
+		"--por --symmetry": {options: bmc.Options{MaxStates: 1, Jobs: 1, POR: true, Symmetry: true}, want: []string{"por", "symmetry"}},
 	}
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {
@@ -72,5 +75,63 @@ func TestReductionsAreTheReductionsTheOptionsUse(t *testing.T) {
 				t.Errorf("Reductions() = %q, want %q", got, tc.want)
 			}
 		})
+	}
+}
+
+// counting is g counting what each edge takes by the stats it says.
+type counting struct {
+	*modeltest.Graph
+	stats []report.EdgeStats
+}
+
+func (c counting) Counting() (model.Model, model.Counted) {
+	return c.Graph, func() ([]report.EdgeStats, error) { return c.stats, nil }
+}
+
+func TestRunWithStatsSaysWhatTheModelCountedOfEachEdge(t *testing.T) {
+	// Setup
+	stats := []report.EdgeStats{{Edge: "e0", Tried: 1, GuardEvaluated: 2, GuardHeld: 1, Checked: 1, Successors: 1}}
+	m := counting{Graph: modeltest.Chain(2), stats: stats}
+
+	// Execute
+	got, err := bmc.Run(t.Context(), m, bmc.Options{MaxStates: 10, Jobs: 1, Stats: true})
+
+	// Verify
+	if err != nil {
+		t.Fatal(err)
+	}
+	if diff := cmp.Diff(stats, got.Stats); diff != "" {
+		t.Errorf("Run().Stats (-want +got):\n%s", diff)
+	}
+}
+
+// renaming is g storing each state by the representative its
+// representative function gives.
+type renaming struct {
+	*modeltest.Graph
+	representative model.Representative
+}
+
+func (r renaming) Symmetric() (model.Representative, error) { return r.representative, nil }
+
+func TestRunWithSymmetryStoresAStateByItsRepresentative(t *testing.T) {
+	// Setup
+	s1AsS2 := func(s model.State) (model.State, error) {
+		if s.Control == "s1" {
+			s.Control = "s2"
+		}
+		return s, nil
+	}
+	m := renaming{Graph: modeltest.Chain(4), representative: s1AsS2}
+
+	// Execute
+	got, err := bmc.Run(t.Context(), m, bmc.Options{MaxStates: 10, Jobs: 1, Symmetry: true})
+
+	// Verify
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.States != 2 {
+		t.Errorf("Run().States = %d, want 2: s0, and s1 telling s2 apart from it no more", got.States)
 	}
 }

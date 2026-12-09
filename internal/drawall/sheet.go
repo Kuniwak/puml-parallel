@@ -1,6 +1,7 @@
 package drawall
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"html"
@@ -54,7 +55,7 @@ func RowOf(e Entry, dirs []state.Direction, render svg.Render) (Row, error) {
 		row.Refused = e.Refused.Error()
 		return row, nil
 	}
-	d, err := state.Parse(e.Path, e.Source, e.Include)
+	d, err := state.Parse(e.Path, bytes.NewReader(e.Source), e.Include)
 	if err != nil {
 		row.Refused = err.Error()
 		return row, nil

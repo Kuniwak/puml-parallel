@@ -48,7 +48,7 @@ func TestWriteGlossedGlossesTheBuiltinsAndReadsBackTheSame(t *testing.T) {
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			// Setup
-			templates, err := coreio.LoadTemplates(c.templates)
+			templates, err := coreio.LoadTemplates(strings.NewReader(c.templates))
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -80,7 +80,7 @@ func TestWriteGlossedGlossesTheBuiltinsAndReadsBackTheSame(t *testing.T) {
 
 func TestWriteGlossedRefusesTheOneStateOfAnAtOverSeveral(t *testing.T) {
 	// Setup
-	templates, err := coreio.LoadTemplates(`{{define "at"}}{{index .Args 0}} は {{.State}}{{end}}`)
+	templates, err := coreio.LoadTemplates(strings.NewReader(`{{define "at"}}{{index .Args 0}} は {{.State}}{{end}}`))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -106,7 +106,7 @@ func TestLoadTemplatesRefuses(t *testing.T) {
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			// Execute
-			_, err := coreio.LoadTemplates(c.text)
+			_, err := coreio.LoadTemplates(strings.NewReader(c.text))
 
 			// Assert
 			if err == nil || !strings.Contains(err.Error(), c.want) {

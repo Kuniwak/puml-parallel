@@ -1,6 +1,7 @@
 package explore
 
 import (
+	"bytes"
 	"os"
 	"path/filepath"
 	"testing"
@@ -53,13 +54,13 @@ func TestTheModelOfAnAnnotatedDiagramGivesItsIndependence(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	m, err := Load(annotated)
+	m, err := Load(bytes.NewReader(annotated))
 	if err != nil {
 		t.Fatal(err)
 	}
 
 	// Execute
-	mo, err := AdaptOpen(m, glue.Checks{}, CachedSides(&fakeSide{}), "")
+	mo, err := AdaptOpen(m, glue.Checks{}, CachedSides(&fakeSide{}), "", NoSymmetry)
 	if err != nil {
 		t.Fatal(err)
 	}

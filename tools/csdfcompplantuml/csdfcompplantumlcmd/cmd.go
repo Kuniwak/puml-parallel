@@ -1,6 +1,7 @@
 package csdfcompplantumlcmd
 
 import (
+	"bytes"
 	"fmt"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
@@ -22,7 +23,7 @@ func NewMainFunc() cli.MainFunc[*Options] {
 			return nil
 		}
 
-		expr, err := compexpr.ParseExpr(opts.Bytes)
+		expr, err := compexpr.ParseExpr(bytes.NewReader(opts.Bytes))
 		if err != nil {
 			return fmt.Errorf("csdfcompplantumlcmd.NewMainFunc: %w", err)
 		}

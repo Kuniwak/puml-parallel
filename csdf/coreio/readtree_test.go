@@ -1,6 +1,7 @@
 package coreio_test
 
 import (
+	"bytes"
 	"strings"
 	"testing"
 
@@ -11,7 +12,7 @@ import (
 
 func TestReadTreeJSONTellsJSONByItsOpeningBrace(t *testing.T) {
 	// Setup
-	tree, err := csdf.ParseStep2("", "@startuml\nstate \"S\" as s0\n[*] --> s0\n@enduml\n")
+	tree, err := csdf.ParseStep2("", strings.NewReader("@startuml\nstate \"S\" as s0\n[*] --> s0\n@enduml\n"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -32,7 +33,7 @@ func TestReadTreeJSONTellsJSONByItsOpeningBrace(t *testing.T) {
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			got, err := coreio.ReadTreeJSON([]byte(c.raw))
+			got, err := coreio.ReadTreeJSON(strings.NewReader(c.raw))
 
 			// Assert
 			if c.wantErr != "" {
@@ -53,7 +54,7 @@ func TestReadTreeJSONTellsJSONByItsOpeningBrace(t *testing.T) {
 
 func TestReadTreeJSONRefusesATreeDeclaringRepresentations(t *testing.T) {
 	// Setup
-	tree, err := csdf.ParseRepresentations("", "@startuml\n' CSDF-REPRESENTATIONS ja python\nstate \"S\" as s0\n[*] --> s0 : a \\n b\n@enduml\n")
+	tree, err := csdf.ParseRepresentations("", strings.NewReader("@startuml\n' CSDF-REPRESENTATIONS ja python\nstate \"S\" as s0\n[*] --> s0 : a \\n b\n@enduml\n"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -63,7 +64,7 @@ func TestReadTreeJSONRefusesATreeDeclaringRepresentations(t *testing.T) {
 	}
 
 	// Execute
-	_, err = coreio.ReadTreeJSON(bs)
+	_, err = coreio.ReadTreeJSON(bytes.NewReader(bs))
 
 	// Assert
 	if err == nil || !strings.Contains(err.Error(), "csdfswitch -representation") {

@@ -4,7 +4,6 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/logic"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/transtable"
 	"github.com/Kuniwak/puml-parallel/v14/internal/step2test"
@@ -214,20 +213,6 @@ func TestBuildRefusesADiagramItCannotTabulate(t *testing.T) {
 				t.Errorf("err = %v, want the two states on the tau cycle", err)
 			}
 		})
-	}
-}
-
-func TestBuildRefusesAnUndeclaredState(t *testing.T) {
-	// Setup: a diagram no reader read, whose edge names a state it lacks.
-	d := &core.Diagram{States: []string{"a"}, Init: "a", Edges: []core.Edge{{Src: "a", Dst: "b", Event: core.Event{Channel: "go"}}}}
-
-	// Execute
-	_, err := transtable.Build(d, transtable.ConditionsFull)
-
-	// Assert
-	var undeclared *transtable.UndeclaredStateError
-	if !errors.As(err, &undeclared) || len(undeclared.States) != 1 || undeclared.States[0] != "b" {
-		t.Errorf("err = %v, want b undeclared", err)
 	}
 }
 

@@ -6,6 +6,7 @@ import (
 	"strings"
 	"unicode"
 
+	"github.com/Kuniwak/puml-parallel/v14/csdf/forms"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/internal/pyvalue"
 	"github.com/Kuniwak/puml-parallel/v14/csdfbmc/constructs"
 )
@@ -93,12 +94,10 @@ type construct struct {
 	tokens []token
 }
 
-func (c construct) hasRest() bool { return c.Rest != "" }
-
 // shapesOf is the shapes of n arguments of c, ok false when c takes no n
 // arguments.
 func (c construct) shapesOf(n int) ([]string, bool) {
-	if !c.hasRest() && n == len(c.Shapes) || c.hasRest() && n >= len(c.Shapes)+c.Least {
+	if c.Takes(n) {
 		out := append([]string{}, c.Shapes...)
 		for len(out) < n {
 			out = append(out, c.Rest)
@@ -189,8 +188,8 @@ func (s *spelling) text(form any) (string, error) {
 		return "", err
 	}
 	switch key {
-	case "atom":
-		a, _ := pyvalue.Item(form, "atom")
+	case forms.Atom:
+		a, _ := pyvalue.Item(form, string(forms.Atom))
 		t, err := joined(a)
 		if err != nil {
 			return "", err
@@ -199,7 +198,7 @@ func (s *spelling) text(form any) (string, error) {
 			return s.atom(t)
 		}
 		return t, nil
-	case "and":
+	case forms.And:
 		t, err := s.conjuncts(form)
 		return holeSpaces(t), err
 	}
@@ -208,7 +207,7 @@ func (s *spelling) text(form any) (string, error) {
 }
 
 func (s *spelling) conjuncts(form any) (string, error) {
-	and, _ := pyvalue.Item(form, "and")
+	and, _ := pyvalue.Item(form, string(forms.And))
 	fs, err := pyvalue.ArgList(and)
 	if err != nil {
 		return "", err
@@ -219,7 +218,7 @@ func (s *spelling) conjuncts(form any) (string, error) {
 			if err != nil {
 				return "", err
 			}
-			if k == "and" {
+			if k == forms.And {
 				return "", pyvalue.ValueError("the %s glue writes a conjunction of markers and atoms, not one holding a conjunction as a conjunct: %s", s.language, pyvalue.Repr(form))
 			}
 		}
@@ -239,11 +238,11 @@ func (s *spelling) item(form any) (string, error) {
 		return "", err
 	}
 	switch name {
-	case "and":
+	case forms.And:
 		t, err := s.conjuncts(form)
 		return s.p.Group[0] + t + s.p.Group[1], err
-	case "atom":
-		a, _ := pyvalue.Item(form, "atom")
+	case forms.Atom:
+		a, _ := pyvalue.Item(form, string(forms.Atom))
 		t, err := joined(a)
 		if err != nil {
 			return "", err
@@ -302,7 +301,7 @@ func (s *spelling) enclosed(pair [2]string, text string) (string, error) {
 
 func (s *spelling) marker(form any) (string, error) {
 	name, _, _ := pyvalue.OnlyKey(form)
-	c, ok := s.construct(name)
+	c, ok := s.construct(string(name))
 	if ok && c.Term {
 		return "", pyvalue.ValueError("the construct %s is a TERM, which does not stand as a conjunct", name)
 	}
@@ -313,9 +312,9 @@ func (s *spelling) marker(form any) (string, error) {
 				names = append(names, c.Name)
 			}
 		}
-		return "", pyvalue.ValueError("no construct %s; the constructs are %s", pyvalue.StrRepr(name), strings.Join(names, ", "))
+		return "", pyvalue.ValueError("no construct %s; the constructs are %s", pyvalue.StrRepr(string(name)), strings.Join(names, ", "))
 	}
-	arguments, _ := pyvalue.Item(form, name)
+	arguments, _ := pyvalue.Item(form, string(name))
 	t, err := s.phrase(c, arguments, form)
 	return s.p.Marker[0] + t + s.p.Marker[1], err
 }
@@ -384,19 +383,19 @@ func (s *spelling) arg(c construct, shape string, arg any) (string, error) {
 		if err != nil {
 			return "", err
 		}
-		v, _ := pyvalue.Item(arg, kind)
+		v, _ := pyvalue.Item(arg, string(kind))
 		switch kind {
-		case "arg":
+		case forms.Arg:
 			return hole(v)
-		case "value":
+		case forms.Value:
 			if !scalar(v) {
 				return "", pyvalue.ValueError("the %s glue writes a literal of the construct %s as a number, a string, a truth value or null, not %s: marker version %s spells no tuple, set or map", s.language, c.Name, pyvalue.Repr(v), s.version)
 			}
 			return pyvalue.Dumps(v), nil
-		case "index", "field":
-			ic, _ := s.construct(kind)
+		case forms.Index, forms.Field:
+			ic, _ := s.construct(string(kind))
 			return s.phrase(ic, v, arg)
-		case "term":
+		case forms.Term:
 			t, err := joined(v)
 			if err != nil {
 				return "", err

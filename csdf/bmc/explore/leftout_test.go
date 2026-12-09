@@ -1,6 +1,7 @@
 package explore_test
 
 import (
+	"bytes"
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/explore"
@@ -10,7 +11,7 @@ import (
 
 func TestLeftOutTellsTheConeOfAModelWithoutWalkingIt(t *testing.T) {
 	// Setup
-	m, err := explore.Load(diagramJSON(t, "client_server_formal"))
+	m, err := explore.Load(bytes.NewReader(diagramJSON(t, "client_server_formal")))
 	if err != nil {
 		t.Fatal(err)
 	}

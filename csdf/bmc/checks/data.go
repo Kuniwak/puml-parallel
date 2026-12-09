@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"slices"
 	"sort"
 	"strings"
@@ -78,7 +79,11 @@ func IsData(raw []byte) bool {
 // ReadData reads raw as checks data, strictly: an unknown key, a key twice
 // in one object, a version other than the integer DataVersion and what
 // Module.Check refuses of its types are refused.
-func ReadData(raw []byte) (*Data, error) {
+func ReadData(source io.Reader) (*Data, error) {
+	raw, err := io.ReadAll(source)
+	if err != nil {
+		return nil, fmt.Errorf("reading the checks data: %w", err)
+	}
 	raw = bytes.TrimPrefix(raw, utf8BOM)
 	if err := jsonstrict.RefuseDuplicateKeys(raw); err != nil {
 		return nil, fmt.Errorf("the checks data is JSON: %w", err)
@@ -104,7 +109,6 @@ func ReadData(raw []byte) (*Data, error) {
 		return nil, fmt.Errorf("the checks data is of csdf-checks %s, and this tool reads %d", bytes.TrimSpace(version), DataVersion)
 	}
 	d := &Data{Raw: json.RawMessage(bytes.TrimSpace(raw))}
-	var err error
 	if d.Types, err = readTypes(doc["types"]); err != nil {
 		return nil, err
 	}
@@ -186,7 +190,7 @@ func readTypes(raw json.RawMessage) (map[string]Domain, error) {
 	}
 	m := Module{Types: built}
 	if err := m.Check(); err != nil {
-		return nil, fmt.Errorf("the checks data: %w", err)
+		return nil, fmt.Errorf("reading the checks data: %w", err)
 	}
 	return built, nil
 }
@@ -323,7 +327,7 @@ func readSymmetric(raw json.RawMessage, types map[string]Domain) ([]string, erro
 	}
 	m := Module{Types: types, Symmetric: symmetric}
 	if err := m.Check(); err != nil {
-		return nil, fmt.Errorf("the checks data: %w", err)
+		return nil, fmt.Errorf("reading the checks data: %w", err)
 	}
 	sort.Strings(symmetric)
 	return symmetric, nil

@@ -14,7 +14,7 @@ import (
 // readNextStateFuncs reads source, a diagram recording no post mode, so in
 // next-state-func mode, as a reader accepting every post mode does.
 func readNextStateFuncs(source string) (*core.Diagram, error) {
-	_, d, err := coreio.ReadBytesTree("test.puml", []byte(source), coreio.NoLift, core.AllPostModes)
+	_, d, err := coreio.ReadBytesTree("test.puml", strings.NewReader(source), coreio.NoLift, core.AllPostModes)
 	return d, err
 }
 
@@ -112,7 +112,7 @@ func TestLowerRefusesANextStateFunctionItCannotRead(t *testing.T) {
 // next-state-func mode.
 func TestElaborateTurnsEachPostOfADiagramIntoItsApply(t *testing.T) {
 	// Setup
-	d, err := coreio.Read("test.puml", "@startuml\nstate \"idle\" as idle\nidle : n ; N\n[*] --> idle : Start()\n' CSDF-POST-MODE predicate\n@enduml\n")
+	d, err := coreio.Read("test.puml", strings.NewReader("@startuml\nstate \"idle\" as idle\nidle : n ; N\n[*] --> idle : Start()\n' CSDF-POST-MODE predicate\n@enduml\n"))
 	if err != nil {
 		t.Fatal(err)
 	}

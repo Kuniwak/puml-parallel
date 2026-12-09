@@ -1,8 +1,8 @@
 {"language": "lean", "protocol": 3, "provides": ["proof", "rendering"], "markers": "2", "reads": ["1", "2"], "supports": ["lift", "lint", "lint_function"]}
 {"error": "the atom 'csdf_eq $0 (Val.ValInt ١٢)' does not read as Lean: expected token"}
-{"lifted": {"eq": [{"arg": 0}, {"value": "A"}]}}
-{"lifted": {"eq": [{"arg": 0}, {"value": "\n"}]}}
-{"lifted": {"eq": [{"arg": 0}, {"value": "a\tb"}]}}
-{"lifted": {"eq": [{"arg": 0}, {"value": "日"}]}}
-{"lifted": {"eq": [{"arg": 0}, {"term": {"text": ["f \\<and", " x"], "holes": [1], "primed": [false, true, false]}}]}}
+{"lifted": {"eq": [{"arg": 0}, {"value": "A"}]}, "conjuncts": [{"text": ["csdf_eq ", " (Val.ValString \"A\")"], "holes": [0], "primed": [false, true, false]}]}
+{"lifted": {"eq": [{"arg": 0}, {"value": "\n"}]}, "conjuncts": [{"text": ["csdf_eq ", " (Val.ValString \"\\x0a\")"], "holes": [0], "primed": [false, true, false]}]}
+{"lifted": {"eq": [{"arg": 0}, {"value": "a\tb"}]}, "conjuncts": [{"text": ["csdf_eq ", " (Val.ValString \"a\\x09b\")"], "holes": [0], "primed": [false, true, false]}]}
+{"lifted": {"eq": [{"arg": 0}, {"value": "日"}]}, "conjuncts": [{"text": ["csdf_eq ", " (Val.ValString \"日\")"], "holes": [0], "primed": [false, true, false]}]}
+{"lifted": {"eq": [{"arg": 0}, {"term": {"text": ["f \\<and", " x"], "holes": [1], "primed": [false, true, false]}}]}, "conjuncts": [{"text": ["csdf_eq ", " (f \\<and", " x)"], "holes": [0, 1], "primed": [false, true, false]}]}
 {"error": "the atom 'csdf_eq $0 (Val.Val١Bool true)' does not read as Lean: expected token"}

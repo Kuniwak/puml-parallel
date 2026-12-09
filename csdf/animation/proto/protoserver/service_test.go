@@ -921,7 +921,7 @@ func TestSessionNewReadsTheContentWithTheClausesLiftedInPlaceOfItsOwnLift(t *tes
 func TestSessionNewShowsTheClausesWithTheClausesSpelledInPlaceOfItsOwnSpell(t *testing.T) {
 	// Setup: the clauses spelled are recorded by a spell that marks them;
 	// the service's own spell would fail.
-	d, _, err := animation.ReadDiagram("test.puml", []byte(twoStateDiagram), coreio.SourcesIncluder(nil), testLift)
+	d, _, err := animation.ReadDiagram("test.puml", strings.NewReader(twoStateDiagram), coreio.SourcesIncluder(nil), testLift)
 	if err != nil {
 		t.Fatal(err)
 	}
