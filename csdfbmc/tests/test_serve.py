@@ -58,6 +58,20 @@ class ServeTest(unittest.TestCase):
         with self.assertRaises(SystemExit):
             main([], io.StringIO(), io.StringIO())
 
+    def test_a_glue_beside_a_checks_module_reads_its_types_by_type_values(self):
+        # Setup
+        atom = {"text": ["len(type_values('T')) == ", ""], "holes": [0], "primed": [False]}
+        lines = [{"op": "hello", "protocol": 3}, {"op": "guard", "atom": atom, "values": [[2], [3]]}]
+        stdin = io.StringIO("".join(json.dumps(r) + "\n" for r in lines))
+        stdout = io.StringIO()
+
+        # Execute
+        main(["--checks", self.write_checks(), "csdfbmc.python_glue"], stdin, stdout)
+
+        # Assert
+        answers = [json.loads(line) for line in stdout.getvalue().splitlines()]
+        self.assertEqual({"results": [True, False]}, answers[1])
+
 
 if __name__ == "__main__":
     unittest.main()

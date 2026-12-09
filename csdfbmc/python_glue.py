@@ -9,9 +9,8 @@ on its standard input and output.
 An atom is a Python expression whose holes are names of their own. An
 instance of a family is the map of its fields, and at(r, VIEW, ...) says
 whether it is at one of the views of its family; type_values("T") is
-the values of the type T of the TYPES of the checks module the checker
-walks with, as the checker enumerates them (its sample, where TYPES gives
-one). A module of the definitions is given at and
+the values of the type T of the TYPES the checks request gave the glue,
+as the checker enumerates them (its sample, where TYPES gives one). A module of the definitions is given at and
 type_values, and may not define either. A guard
 atom is any expression; a post atom is $x' == expression, $x' in
 expression, or a tuple of every value after the step on the left, where
@@ -39,7 +38,7 @@ from csdfbmc import csdfbuiltin, python_boundaries as boundaries, python_markers
 from csdfbmc.checks_requests import checks_code_handle
 from csdfbmc.protocol import Rendering, atom_handler, atom_of, atom_text, combined, read_after_step, serve
 from csdfbmc.checks import PurityError, check_pure
-from csdfbmc.values import at, freeze, type_values, type_values_of
+from csdfbmc.values import at, freeze, type_values_of
 
 LANGUAGE = "python"
 
@@ -52,11 +51,9 @@ class Glue:
     def __init__(self, defs: list[str]):
         # Its functions tell where an instance is by the at atoms use, as a Go
         # function does by spec.At (docs/GO_GLUE.md).
-        # They enumerate a type of TYPES by type_values, as a Go function does
-        # by spec.TypeValues: the TYPES of the checks module the checker
-        # walks with.
-        # The types of the checks data the checks request carried; until
-        # then, those given_types gives, a checks module's (csdfbmc.cli).
+        # They and the atoms enumerate a type of TYPES by type_values, as Go
+        # ones do by TypeValues: the types of the checks data the checks
+        # request carried to this glue, none before.
         self.types: dict | None = None
         given = {"at": at, "type_values": self.type_values}
         self.globals = dict(FORMAL_GLOBALS, **given)
@@ -81,7 +78,7 @@ class Glue:
     def type_values(self, name: str) -> tuple:
         """type_values("T") as the glue's functions and atoms read it: of the
         types of the checks data, once the checks request has carried them."""
-        return type_values(name) if self.types is None else type_values_of(self.types, name)
+        return type_values_of(self.types, name)
 
     def give_types(self, types: dict) -> None:
         """Gives type_values the types of the checks data."""
