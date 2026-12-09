@@ -412,3 +412,42 @@ func TestAdaptedGivesTheChannelAndFieldsOfEachEdgeAndTheirValuesOfEachPair(t *te
 		t.Errorf("values of 印刷 (-want +got):\n%s", diff)
 	}
 }
+
+func TestAdaptedValuesAreTheValuesOfATypeOrUnboundedOfAnOnDemandRecord(t *testing.T) {
+	// Setup
+	m := load(t, "testdata/printer_formal.json")
+	checks, side := printerSide()
+	checks.Types["Job"] = glue.Type{Domain: glue.Domain{OnDemandRecord: map[string]glue.Domain{}}}
+	mo, err := Adapt(m, checks, CachedSides(side), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Execute
+	sizes, sizesErr := mo.Values(t.Context(), "JobSize")
+	_, jobErr := mo.Values(t.Context(), "Job")
+	_, noneErr := mo.Values(t.Context(), "None")
+
+	// Verify
+	if sizesErr != nil {
+		t.Fatal(sizesErr)
+	}
+	if diff := cmp.Diff([]string{"1", "2", "3"}, texts(sizes)); diff != "" {
+		t.Errorf("Values(JobSize) (-want +got):\n%s", diff)
+	}
+	if !errors.Is(jobErr, model.ErrUnbounded) {
+		t.Errorf("Values(Job) error = %v, want model.ErrUnbounded", jobErr)
+	}
+	if noneErr == nil || errors.Is(noneErr, model.ErrUnbounded) {
+		t.Errorf("Values(None) error = %v, want an error of no type", noneErr)
+	}
+}
+
+// texts are the values vs, each as it prints.
+func texts(vs []*value.Value) []string {
+	out := make([]string, len(vs))
+	for i, v := range vs {
+		out[i] = v.String()
+	}
+	return out
+}

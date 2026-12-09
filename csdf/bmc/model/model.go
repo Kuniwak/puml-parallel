@@ -9,6 +9,7 @@ package model
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"maps"
 	"slices"
@@ -76,6 +77,9 @@ type Model interface {
 type Core interface {
 	// Schema is the layout of a state: the names of its ghosts.
 	Schema() Schema
+	// Values are the values of the type typ of TYPES, the sample where
+	// TYPES gives one; ErrUnbounded of a type it cannot enumerate.
+	Values(ctx context.Context, typ string) ([]*value.Value, error)
 	// Initial are the states the diagram starts in.
 	Initial(ctx context.Context) ([]State, error)
 	// Inputs are the tuples of values of the fields an event on channel
@@ -117,6 +121,10 @@ type Labels interface {
 	// the model, rather than absent; nil when no pass says so.
 	Removed() map[string][]string
 }
+
+// ErrUnbounded is what Inputs or Values answers of a set it cannot
+// enumerate: an on_demand_record's records, or a proof model's set.
+var ErrUnbounded = errors.New("unbounded")
 
 // Transitions are the pairs of m.LabelledTransitions(s), without their
 // edges: derived, so a model cannot give two answers that disagree.

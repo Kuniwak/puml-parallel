@@ -30,16 +30,26 @@ var End = Pair{Edge: -1}
 
 // Graph is a model of control states alone, of no ghost: its start
 // states, its edges by index and the pairs out of each control state.
-// It has no invariant, no sample, no function of the environment and
+// Its types are Types. It has no invariant, no sample, no function of the environment and
 // nothing removed; it needs of the environment what Needed says.
 type Graph struct {
 	Starts []string
 	Labels []model.Edge
 	Pairs  map[string][]Pair
 	Needed model.Needs
+	Types  map[string][]*value.Value
 }
 
 func (g *Graph) Schema() model.Schema { return model.Schema{} }
+
+// Values are the values of typ of Types, an error of a type it has not.
+func (g *Graph) Values(_ context.Context, typ string) ([]*value.Value, error) {
+	vs, ok := g.Types[typ]
+	if !ok {
+		return nil, fmt.Errorf("modeltest.Graph: no type %q", typ)
+	}
+	return vs, nil
+}
 
 func (g *Graph) Initial(context.Context) ([]model.State, error) {
 	var out []model.State

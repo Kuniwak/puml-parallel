@@ -2,6 +2,7 @@ package explore
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"maps"
 	"slices"
@@ -114,6 +115,28 @@ func with[T any](a *Adapted, f func(w *walk) (T, error)) (T, error) {
 }
 
 func (a *Adapted) Schema() model.Schema { return schemaOf(a.checks) }
+
+func (a *Adapted) Values(_ context.Context, typ string) ([]*value.Value, error) {
+	return valuesOf(a.checks, typ)
+}
+
+func (o *Open) Values(_ context.Context, typ string) ([]*value.Value, error) {
+	return valuesOf(o.checks, typ)
+}
+
+// valuesOf are the values of the type typ of checks, its sample where it
+// gives one; model.ErrUnbounded of an on_demand_record.
+func valuesOf(checks glue.Checks, typ string) ([]*value.Value, error) {
+	vs, err := typeSet{types: checks.Types}.carrier(typ)
+	var unlistable *UnlistableError
+	if errors.As(err, &unlistable) {
+		return nil, fmt.Errorf("explore.Adapted.Values: %w: %w", model.ErrUnbounded, err)
+	}
+	if err != nil {
+		return nil, fmt.Errorf("explore.Adapted.Values: %w", err)
+	}
+	return slices.Clone(vs), nil
+}
 
 // schemaOf is the layout of a state of checks: the names of its ghosts,
 // in order.
