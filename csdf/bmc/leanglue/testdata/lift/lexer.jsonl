@@ -1,0 +1,8 @@
+{"op": "hello", "protocol": 3}
+{"op": "lift", "atom": {"text": ["csdf_eq ", " (Val.ValInt ١٢)"], "holes": [0], "primed": [false, true, false]}, "role": "guard"}
+{"op": "lift", "atom": {"text": ["csdf_eq ", " (Val.ValString \"\\x41\")"], "holes": [0], "primed": [false, true, false]}, "role": "guard"}
+{"op": "lift", "atom": {"text": ["csdf_eq ", " (Val.ValString \"\\n\")"], "holes": [0], "primed": [false, true, false]}, "role": "guard"}
+{"op": "lift", "atom": {"text": ["csdf_eq ", " (Val.ValString \"a\tb\")"], "holes": [0], "primed": [false, true, false]}, "role": "guard"}
+{"op": "lift", "atom": {"text": ["csdf_eq ", " (Val.ValString \"\\u65e5\")"], "holes": [0], "primed": [false, true, false]}, "role": "guard"}
+{"op": "lift", "atom": {"text": ["csdf_eq ", " (f \\<and", " x)"], "holes": [0, 1], "primed": [false, true, false]}, "role": "guard"}
+{"op": "lift", "atom": {"text": ["csdf_eq ", " (Val.Val١Bool true)"], "holes": [0], "primed": [false, true, false]}, "role": "guard"}

@@ -13,7 +13,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/leanglue/leangluetest"
 )
 
-var update = flag.Bool("update", false, "write testdata/lint/*.answers from the Lean glue (csdfglue-lean-noprover writes testdata/conformance/lean.answers and testdata/lift/lift.answers, csdf/bmc/proverglue)")
+var update = flag.Bool("update", false, "write testdata/lint/*.answers and testdata/lift/lexer.answers from the Lean glue (csdfglue-lean-noprover writes testdata/conformance/lean.answers and testdata/lift/lift.answers, csdf/bmc/proverglue)")
 
 const (
 	conformance = "testdata/conformance"
@@ -49,14 +49,27 @@ func TestTheLeanGlueAnswersEveryRequestAsTheConformanceAnswersSay(t *testing.T) 
 func TestTheLeanGlueLiftsEveryAtomAsTheLiftAnswersSay(t *testing.T) {
 	// The answers are the reference glue's, csdfglue-lean-noprover's
 	// (csdf/bmc/proverglue, which writes them with -update), which the Lean
-	// glue is held to byte for byte but for its hello (withLint).
+	// glue is held to but for its hello (withLint) and the words of an
+	// error: it reads an atom by Lean's lexer, and only has to refuse alike.
 	requests := filepath.Join(liftData, "lift.jsonl")
 
 	// Execute
 	got := glueconformance.Answers(t, exec.Command(leangluetest.Glue(t)), requests)
 
 	// Assert
-	glueconformance.AssertSameLines(t, requests, got, withLint(glueconformance.Read(t, filepath.Join(liftData, "lift.answers"))))
+	glueconformance.AssertSameLines(t, requests, glueconformance.ErrorsOnly(got), glueconformance.ErrorsOnly(withLint(glueconformance.Read(t, filepath.Join(liftData, "lift.answers")))))
+}
+
+func TestTheLeanGlueLiftsAnAtomAsLeansLexerReadsIt(t *testing.T) {
+	// The spellings Lean reads otherwise than csdfglue-lean-noprover: its
+	// own answers, written with -update.
+	requests := filepath.Join(liftData, "lexer.jsonl")
+
+	// Execute
+	got := glueconformance.Answers(t, exec.Command(leangluetest.Glue(t)), requests)
+
+	// Assert
+	glueconformance.AssertSameLines(t, requests, got, glueconformance.Golden(t, filepath.Join(liftData, "lexer.answers"), *update, got))
 }
 
 func TestTheLeanGlueLintsAnAtomByItsSyntaxUnderTheNotationOfItsDEFS(t *testing.T) {

@@ -1,5 +1,6 @@
 import LeanGlue.Protocol
 import LeanGlue.Lint
+import LeanGlue.Lexer
 
 open LeanGlue
 
@@ -11,19 +12,19 @@ def strerror : IO.Error → String
   | .otherError _ m => m
   | e => toString e
 
-/-- The lint of a session reading DEFS: the environment is built at the
-first atom it is asked of, so that a session asking none starts at once. -/
-def mkLint (defs path : String) : IO Protocol.Lint := do
+/-- The environment of a session reading DEFS, which lint parses atoms in
+and lift cuts them in: built at the first atom it is asked of, so that a
+session asking none starts at once. -/
+def mkEnvironment (defs path : String) : IO (IO Lean.Environment) := do
   let cache ← IO.mkRef (none : Option (Except IO.Error Lean.Environment))
-  return fun pieces holes => do
+  return do
     let built ← match ← cache.get with
       | some built => pure built
       | none =>
         let built ← (Lint.environment defs path).toBaseIO
         cache.set (some built)
         pure built
-    let env ← IO.ofExcept built
-    return Lint.check env pieces holes
+    IO.ofExcept built
 
 /-- Whether name is the name of a module of Lean a DEFS may have: an
 identifier of ASCII letters, digits and underscores, not beginning with
@@ -69,10 +70,11 @@ unsafe def main (args : List String) : IO UInt32 := do
         stderr.putStrLn s!"csdfglue-lean: cannot read the DEFS {p}: {strerror e}"
         return 2
   Lean.enableInitializersExecution
-  let lint ← mkLint ((defs.head?.map (·.2)).getD "") path
+  let env ← mkEnvironment ((defs.head?.map (·.2)).getD "") path
+  let lint : Protocol.Lint := fun pieces holes => return Lint.check (← env) pieces holes
   let stdin ← IO.getStdin
   let stdout ← IO.getStdout
-  let mut session : Protocol.Session := { defs, lint }
+  let mut session : Protocol.Session := { defs, lint, scan := return Lexer.scan (← env) }
   repeat
     let line ← stdin.getLine
     if line.isEmpty then break
