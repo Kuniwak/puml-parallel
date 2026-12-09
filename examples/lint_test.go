@@ -214,7 +214,7 @@ var notYetLintable = map[string]string{}
 // their own; an expansion is not linted, since its self-loops are there by
 // construction, and a recorded expansion (*.expanded.puml) is skipped.
 func TestExamplesAreLintClean(t *testing.T) {
-	goGlue = gluetest.BuiltGoGlue(t)
+	goGlue = gluetest.Built(t, "csdfglue-go")
 	var paths []string
 	err := filepath.WalkDir(".", func(path string, d fs.DirEntry, err error) error {
 		if err != nil {

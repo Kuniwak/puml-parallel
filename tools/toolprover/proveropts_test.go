@@ -14,19 +14,16 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/gluetest"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir/target"
-	"github.com/Kuniwak/puml-parallel/v14/internal/pythontest"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
-	"github.com/Kuniwak/puml-parallel/v14/tools/toolglue"
+	toolsgluetest "github.com/Kuniwak/puml-parallel/v14/tools/gluetest"
 	"github.com/Kuniwak/puml-parallel/v14/tools/toolprover"
 	"github.com/google/go-cmp/cmp"
 )
 
-func TestWithProverRunsTheReferenceProofGlueAsAModule(t *testing.T) {
-	// Setup: the embedded sources unpacked into a cache of the test's own.
-	pythontest.Require(t)
+func TestWithProverRunsTheProofGlueOfItsCommandLine(t *testing.T) {
+	// Setup
 	spy := cli.SpyProcInout()
-	spy.Env = map[string]string{"CSDFBMC_CACHE": t.TempDir()}
-	o := toolprover.ProverOptions{GlueOptions: toolglue.GlueOptions{Module: "csdfbmc.prover_glue lean"}}
+	o := toolprover.ProverOptions{Line: toolsgluetest.Built(t, "csdfglue-lean-noprover")}
 	atom := obligationir.Symbol{Name: "atom_gt", Text: "$_0 > 0", Arity: 1, Pred: true, Kind: obligationir.KindAtom, Primed: []bool{false}}
 
 	// Execute
@@ -53,15 +50,12 @@ func TestValidateProverOptionsRefusesWhatNoToolRunsWith(t *testing.T) {
 		WantSaid string
 	}
 	testCases := map[string]testCase{
-		"no glue":                 {Target: target.NameIRJSON},
-		"a glue for isabelle":     {Options: toolprover.ProverOptions{GlueOptions: toolglue.GlueOptions{Line: "g"}, Out: "d"}, Target: target.NameIsabelle},
-		"a module for lean":       {Options: toolprover.ProverOptions{GlueOptions: toolglue.GlueOptions{Module: "m", Python: "p"}, Out: "d"}, Target: target.NameLean},
-		"isabelle without -o":     {Target: target.NameIsabelle, WantSaid: "give -o DIR"},
-		"lean without -o":         {Options: toolprover.ProverOptions{GlueOptions: toolglue.GlueOptions{Line: "g"}}, Target: target.NameLean, WantSaid: "give -o DIR"},
-		"-o for ir-json":          {Options: toolprover.ProverOptions{Out: "d"}, Target: target.NameIRJSON, WantSaid: "-o needs -target isabelle or lean"},
-		"both forms":              {Options: toolprover.ProverOptions{Line: "g", Module: "m"}, Target: target.NameLean, WantSaid: "not both"},
-		"python without a module": {Options: toolprover.ProverOptions{Line: "g", Python: "p"}, Target: target.NameLean, WantSaid: "-python names the interpreter"},
-		"a glue for ir-json":      {Options: toolprover.ProverOptions{Module: "m"}, Target: target.NameIRJSON, WantSaid: "need -target isabelle or lean"},
+		"no glue":             {Target: target.NameIRJSON},
+		"a glue for isabelle": {Options: toolprover.ProverOptions{Line: "g", Out: "d"}, Target: target.NameIsabelle},
+		"isabelle without -o": {Target: target.NameIsabelle, WantSaid: "give -o DIR"},
+		"lean without -o":     {Options: toolprover.ProverOptions{Line: "g"}, Target: target.NameLean, WantSaid: "give -o DIR"},
+		"-o for ir-json":      {Options: toolprover.ProverOptions{Out: "d"}, Target: target.NameIRJSON, WantSaid: "-o needs -target isabelle or lean"},
+		"a glue for ir-json":  {Options: toolprover.ProverOptions{Line: "g"}, Target: target.NameIRJSON, WantSaid: "needs -target isabelle or lean"},
 	}
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
@@ -119,7 +113,7 @@ func TestWithProverRefusesAGlueItCannotUse(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			// Setup
 			ran := false
-			o := toolprover.ProverOptions{GlueOptions: toolglue.GlueOptions{Line: tc.Line}}
+			o := toolprover.ProverOptions{Line: tc.Line}
 
 			// Execute
 			err := toolprover.WithProver(o, tc.Target, cli.SpyProcInout().New(), func(toolprover.Prover) error { ran = true; return nil })
@@ -144,7 +138,7 @@ func TestWithProverAsksTheGlueOrNothing(t *testing.T) {
 	text := "True"
 	testCases := map[string]testCase{
 		"no glue":      {Want: nil},
-		"a proof glue": {Options: toolprover.ProverOptions{GlueOptions: toolglue.GlueOptions{Line: gluetest.ProofGlue(t, "lean")}}, Want: &text},
+		"a proof glue": {Options: toolprover.ProverOptions{Line: gluetest.ProofGlue(t, "lean")}, Want: &text},
 	}
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {

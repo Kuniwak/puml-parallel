@@ -21,11 +21,10 @@ same tree; csdfparallel, csdfhide and csdfpromote taking a glue
 (csdf/rendering); the Japanese and English natural-language glues (marker
 version 2, reading version 1, csdf/bmc/nlglue and csdfbmc/nl_glue.py), their templates in the construct table
 (csdfbmc/constructs/constructs.json); the reference proof glue's markers
-(marker version 2, csdfbmc/prover_markers.py), answered by
-csdfbmc.prover_glue; the `and` of a conjunction holding a marker in the
+(marker version 2, csdf/bmc/provermarkers), answered by
+csdfglue-PROVER-noprover; the `and` of a conjunction holding a marker in the
 Python, Go and proof glues' render and lift; and csdflivelockfree and
-csdfrefinement lifting them through the glue -prover or -prover-module
-names. Not yet:
+csdfrefinement lifting them through the glue -prover names. Not yet:
 
 - the Go glue answering `render` and `lift` as requests of the protocol:
   a composing tool asks its table, the package csdf/bmc/gomarkers,
@@ -785,7 +784,7 @@ holes as its reads, nothing determined.
   marker: a tool given a glue reads it through that glue, which may split
   its conjunctions, and reads nothing in it as a marker; a tool given none
   reads it as written. csdflivelockfree and csdfrefinement lift
-  a prover's language through `-prover` or `-prover-module` as well.
+  a prover's language through `-prover` as well.
 - **From the major release (Migration step 5)**, every tool that reads a
   clause's structure (csdflint and its rules, csdfdecorate, csdfrepl,
   csdfreplweb, csdftutor, csdftranstable, csdftracechk, csdfimpl,
@@ -1117,8 +1116,9 @@ the behaviour it prepares:
      (docs/COMPILED_MODEL.md, Drivers);
    - Done: csdfrepld takes its glue by the set, as csdfrepl does, for
      every session; csdfreplweb keeps the checker options;
-   - the `-python` of csdfrefinement and csdflivelockfree, declared by the
-     prover options for `-prover-module` only.
+   - Done: the `-python` of csdfrefinement and csdflivelockfree is
+     declared with the lift options, for `-evaluator-module`; the prover
+     options' `-prover-module` went with csdfbmc.prover_glue.
 9. Done: the directive `' CSDF-LINT-DISABLE RULE REASON`: the parser and syntax
    tree reading it, then csdflint skipping a disabled rule on the next
    edge, then refusing an unknown rule name, a missing reason and a

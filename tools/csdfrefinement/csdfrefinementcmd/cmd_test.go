@@ -115,9 +115,9 @@ func TestNewMainFuncReadsTheProversMarkersAsTheBuiltins(t *testing.T) {
 	}
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
-			// Setup
+			// Setup: the plain diagrams read through glues of Python.
 			pythontest.Require(t)
-			args := []string{"-m", "fd", "-prover-module", "csdfbmc.prover_glue " + tc.Prover}
+			args := append([]string{"-m", "fd"}, obligationtest.ProverGlue(t, tc.Prover)...)
 
 			// Execute
 			wantStatus, wantSpy, want := runOut(t, "", target.Name(tc.Prover), slices.Concat(args, glueOf(tc.Spec, tc.Impl), []string{formula(plain[tc.Spec]), formula(plain[tc.Impl])}))

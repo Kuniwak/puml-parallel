@@ -1,7 +1,7 @@
 import LeanGlue.Constructs
 
 /-! The markers of the Lean proof glue, version 2, as
-csdfbmc.prover_markers spells and lifts them (docs/NO_BUILTIN_SYNTAX.md,
+csdf/bmc/provermarkers spells and lifts them (docs/NO_BUILTIN_SYNTAX.md,
 Proof glues): each construct is spelled as an application of the
 skeleton's csdf_* constant, its arguments separated by spaces, and exactly
 those applications are lifted back. -/

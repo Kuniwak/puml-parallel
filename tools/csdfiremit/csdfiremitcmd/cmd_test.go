@@ -61,7 +61,7 @@ func TestMainWritesTheFilesTheGlueOfTheDiagramsLanguageEmits(t *testing.T) {
 
 func TestMainWritesAModelOfCsdfglueGoThatGoBuildsAndThatReportsAsExpected(t *testing.T) {
 	// Setup
-	glue := gluetest.BuiltGoGlue(t)
+	glue := gluetest.Built(t, "csdfglue-go")
 	want, err := os.ReadFile(report)
 	if err != nil {
 		t.Fatal(err)

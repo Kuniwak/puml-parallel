@@ -10,17 +10,29 @@ import (
 
 // Loads is json.loads(s): the value s writes, NaN, Infinity and -Infinity
 // included; a key written twice keeps its first place and its last value.
+// It fails as CPython's scanner does, where it fails and in its words.
 func Loads(s string) (any, error) {
 	rs := []rune(s)
 	i := skipSpace(rs, 0)
-	v, j, ok := Scan(rs, i)
-	if !ok {
-		return nil, &Error{"JSONDecodeError", "Expecting value: line 1 column " + strconv.Itoa(i+1) + " (char " + strconv.Itoa(i) + ")"}
+	v, j, err := scan(rs, i)
+	if err != nil {
+		return nil, err
 	}
 	if k := skipSpace(rs, j); k != len(rs) {
-		return nil, &Error{"JSONDecodeError", "Extra data: line 1 column " + strconv.Itoa(k+1) + " (char " + strconv.Itoa(k) + ")"}
+		return nil, decodeError(rs, "Extra data", k)
 	}
 	return v, nil
+}
+
+// decodeError is the JSONDecodeError of msg at the character pos of rs.
+func decodeError(rs []rune, msg string, pos int) *Error {
+	line, col := 1, pos+1
+	for k, r := range rs[:pos] {
+		if r == '\n' {
+			line, col = line+1, pos-k
+		}
+	}
+	return &Error{"JSONDecodeError", msg + ": line " + strconv.Itoa(line) + " column " + strconv.Itoa(col) + " (char " + strconv.Itoa(pos) + ")"}
 }
 
 func skipSpace(rs []rune, i int) int {
@@ -46,8 +58,15 @@ func HasAt(rs []rune, i int, word string) bool {
 // Scan is the value whose text starts at i and where it ends, as
 // json.JSONDecoder().raw_decode reads it; ok false when none does.
 func Scan(rs []rune, i int) (v any, end int, ok bool) {
+	v, end, err := scan(rs, i)
+	return v, end, err == nil
+}
+
+// scan is the value whose text starts at i and where it ends, or the
+// error of reading it.
+func scan(rs []rune, i int) (any, int, error) {
 	if i >= len(rs) {
-		return nil, 0, false
+		return nil, 0, decodeError(rs, "Expecting value", i)
 	}
 	switch r := rs[i]; {
 	case r == '"':
@@ -57,19 +76,22 @@ func Scan(rs []rune, i int) (v any, end int, ok bool) {
 	case r == '[':
 		return scanArray(rs, i+1)
 	case HasAt(rs, i, "null"):
-		return nil, i + 4, true
+		return nil, i + 4, nil
 	case HasAt(rs, i, "true"):
-		return true, i + 4, true
+		return true, i + 4, nil
 	case HasAt(rs, i, "false"):
-		return false, i + 5, true
+		return false, i + 5, nil
 	case HasAt(rs, i, "NaN"):
-		return nan(), i + 3, true
+		return nan(), i + 3, nil
 	case HasAt(rs, i, "Infinity"):
-		return inf(1), i + 8, true
+		return inf(1), i + 8, nil
 	case HasAt(rs, i, "-Infinity"):
-		return inf(-1), i + 9, true
+		return inf(-1), i + 9, nil
 	}
-	return scanNumber(rs, i)
+	if v, j, ok := scanNumber(rs, i); ok {
+		return v, j, nil
+	}
+	return nil, 0, decodeError(rs, "Expecting value", i)
 }
 
 func digit(rs []rune, i int) bool { return i < len(rs) && rs[i] >= '0' && rs[i] <= '9' }
@@ -127,22 +149,23 @@ func isRange(err error) bool {
 	return ok && e.Err == strconv.ErrRange
 }
 
-func scanString(rs []rune, i int) (any, int, bool) {
+func scanString(rs []rune, i int) (any, int, error) {
+	begin := i - 1
 	var b []rune
 	for i < len(rs) {
 		r := rs[i]
 		switch {
 		case r == '"':
-			return string(b), i + 1, true
+			return string(b), i + 1, nil
 		case r < ' ':
-			return nil, 0, false
+			return nil, 0, decodeError(rs, "Invalid control character at", i)
 		case r != '\\':
 			b = append(b, r)
 			i++
 			continue
 		}
 		if i+1 >= len(rs) {
-			return nil, 0, false
+			break
 		}
 		e := rs[i+1]
 		if simple, ok := map[rune]rune{'"': '"', '\\': '\\', '/': '/', 'b': '\b', 'f': '\f', 'n': '\n', 'r': '\r', 't': '\t'}[e]; ok {
@@ -151,22 +174,26 @@ func scanString(rs []rune, i int) (any, int, bool) {
 			continue
 		}
 		if e != 'u' {
-			return nil, 0, false
+			return nil, 0, decodeError(rs, "Invalid \\escape", i)
 		}
 		u, ok := hex4(rs, i+2)
-		if !ok {
-			return nil, 0, false
+		if !ok || i+6 >= len(rs) {
+			return nil, 0, decodeError(rs, "Invalid \\uXXXX escape", i+1)
 		}
 		i += 6
-		if utf16.IsSurrogate(u) && u < 0xdc00 && HasAt(rs, i, `\u`) {
-			if low, ok := hex4(rs, i+2); ok && low >= 0xdc00 && low <= 0xdfff {
+		if utf16.IsSurrogate(u) && u < 0xdc00 && i+6 < len(rs) && HasAt(rs, i, `\u`) {
+			low, ok := hex4(rs, i+2)
+			if !ok {
+				return nil, 0, decodeError(rs, "Invalid \\uXXXX escape", i+1)
+			}
+			if low >= 0xdc00 && low <= 0xdfff {
 				u = utf16.DecodeRune(u, low)
 				i += 6
 			}
 		}
 		b = append(b, u)
 	}
-	return nil, 0, false
+	return nil, 0, decodeError(rs, "Unterminated string starting at", begin)
 }
 
 func hex4(rs []rune, i int) (rune, bool) {
@@ -180,58 +207,58 @@ func hex4(rs []rune, i int) (rune, bool) {
 	return rune(n), true
 }
 
-func scanObject(rs []rune, i int) (any, int, bool) {
+func scanObject(rs []rune, i int) (any, int, error) {
 	o := &Object{}
 	i = skipSpace(rs, i)
 	if i < len(rs) && rs[i] == '}' {
-		return o, i + 1, true
+		return o, i + 1, nil
 	}
 	for {
 		if i >= len(rs) || rs[i] != '"' {
-			return nil, 0, false
+			return nil, 0, decodeError(rs, "Expecting property name enclosed in double quotes", i)
 		}
-		k, j, ok := scanString(rs, i+1)
-		if !ok {
-			return nil, 0, false
+		k, j, err := scanString(rs, i+1)
+		if err != nil {
+			return nil, 0, err
 		}
 		j = skipSpace(rs, j)
 		if j >= len(rs) || rs[j] != ':' {
-			return nil, 0, false
+			return nil, 0, decodeError(rs, "Expecting ':' delimiter", j)
 		}
-		v, j, ok := Scan(rs, skipSpace(rs, j+1))
-		if !ok {
-			return nil, 0, false
+		v, j, err := scan(rs, skipSpace(rs, j+1))
+		if err != nil {
+			return nil, 0, err
 		}
 		o.Set(k.(string), v)
 		j = skipSpace(rs, j)
 		if j < len(rs) && rs[j] == '}' {
-			return o, j + 1, true
+			return o, j + 1, nil
 		}
 		if j >= len(rs) || rs[j] != ',' {
-			return nil, 0, false
+			return nil, 0, decodeError(rs, "Expecting ',' delimiter", j)
 		}
 		i = skipSpace(rs, j+1)
 	}
 }
 
-func scanArray(rs []rune, i int) (any, int, bool) {
+func scanArray(rs []rune, i int) (any, int, error) {
 	out := List{}
 	i = skipSpace(rs, i)
 	if i < len(rs) && rs[i] == ']' {
-		return out, i + 1, true
+		return out, i + 1, nil
 	}
 	for {
-		v, j, ok := Scan(rs, i)
-		if !ok {
-			return nil, 0, false
+		v, j, err := scan(rs, i)
+		if err != nil {
+			return nil, 0, err
 		}
 		out = append(out, v)
 		j = skipSpace(rs, j)
 		if j < len(rs) && rs[j] == ']' {
-			return out, j + 1, true
+			return out, j + 1, nil
 		}
 		if j >= len(rs) || rs[j] != ',' {
-			return nil, 0, false
+			return nil, 0, decodeError(rs, "Expecting ',' delimiter", j)
 		}
 		i = skipSpace(rs, j+1)
 	}

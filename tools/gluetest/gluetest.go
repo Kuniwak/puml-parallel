@@ -75,18 +75,18 @@ func EnvRecordingGo(t *testing.T, name string) (goCmd string, recorded func() (s
 	}
 }
 
-// BuiltGoGlue is the path of csdfglue-go built from its package
-// (tools/csdfglue-go) into a directory of t's, t being skipped as
-// RequireGoBuild says.
-func BuiltGoGlue(t testing.TB) string {
+// Built is the path of the glue command tool, csdfglue-go or another of
+// tools, built from its package (tools/TOOL) into a directory of t's, t
+// being skipped as RequireGoBuild says.
+func Built(t testing.TB, tool string) string {
 	t.Helper()
 	RequireGoBuild(t)
 	_, here, _, _ := runtime.Caller(0)
 	bin := t.TempDir()
-	if err := gobuild.Build(filepath.Dir(here), filepath.Join("..", "csdfglue-go"), bin); err != nil {
+	if err := gobuild.Build(filepath.Dir(here), filepath.Join("..", tool), bin); err != nil {
 		t.Fatal(err)
 	}
-	return filepath.Join(bin, "csdfglue-go")
+	return filepath.Join(bin, tool)
 }
 
 // FakeGlue writes, in dir, the script name of a glue whose hello reports

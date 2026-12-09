@@ -2,6 +2,7 @@ package csdfhelpcmd
 
 import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/nlglue"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/provermarkers"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/gluelaunch"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfcompplantuml/csdfcompplantumlcmd"
@@ -42,6 +43,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/tools/leangluecmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/nlgluecmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/obligationirc/obligationirccmd"
+	"github.com/Kuniwak/puml-parallel/v14/tools/provergluecmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/pumllayout/pumllayoutcmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/pumllayoutsvg/pumllayoutsvgcmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/pumllayoutsync/pumllayoutsynccmd"
@@ -223,6 +225,13 @@ func Registry() []toolsdoc.Entry {
 		Summary: leangluecmd.Summary,
 		Run:     leangluecmd.NewCommandFunc(),
 	})
+	for _, prover := range provermarkers.Provers {
+		entries = append(entries, toolsdoc.Entry{
+			Name:    provergluecmd.Name(prover),
+			Summary: provergluecmd.Summary(prover),
+			Run:     provergluecmd.NewCommandFunc(prover),
+		})
+	}
 	for _, language := range nlglue.Languages() {
 		entries = append(entries, toolsdoc.Entry{
 			Name:    nlgluecmd.Name(language),

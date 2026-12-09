@@ -57,6 +57,15 @@ func TestLoadsFailsAsPythonFails(t *testing.T) {
 	}{
 		"extra data": {`[1] x`, pyvalue.Error{Class: "JSONDecodeError", Msg: "Extra data: line 1 column 5 (char 4)"}},
 		"no value":   {`x`, pyvalue.Error{Class: "JSONDecodeError", Msg: "Expecting value: line 1 column 1 (char 0)"}},
+		// Where a value within fails, on the line it fails on.
+		"no value within, on line 2":    {"{\"op\": \n", pyvalue.Error{Class: "JSONDecodeError", Msg: "Expecting value: line 2 column 1 (char 8)"}},
+		"no colon":                      {`{"op" 1}`, pyvalue.Error{Class: "JSONDecodeError", Msg: "Expecting ':' delimiter: line 1 column 7 (char 6)"}},
+		"no quoted name":                {`{op}`, pyvalue.Error{Class: "JSONDecodeError", Msg: "Expecting property name enclosed in double quotes: line 1 column 2 (char 1)"}},
+		"no comma":                      {`[1 2]`, pyvalue.Error{Class: "JSONDecodeError", Msg: "Expecting ',' delimiter: line 1 column 4 (char 3)"}},
+		"an unterminated string":        {`"ab`, pyvalue.Error{Class: "JSONDecodeError", Msg: "Unterminated string starting at: line 1 column 1 (char 0)"}},
+		"an escape JSON has none of":    {`"a\qb"`, pyvalue.Error{Class: "JSONDecodeError", Msg: "Invalid \\escape: line 1 column 3 (char 2)"}},
+		"a short \\u escape":            {`"\u12"x`, pyvalue.Error{Class: "JSONDecodeError", Msg: "Invalid \\uXXXX escape: line 1 column 3 (char 2)"}},
+		"a control character unescaped": {"{\"a\": \"x\x01\"}", pyvalue.Error{Class: "JSONDecodeError", Msg: "Invalid control character at: line 1 column 9 (char 8)"}},
 	}
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {
@@ -67,6 +76,28 @@ func TestLoadsFailsAsPythonFails(t *testing.T) {
 			var got *pyvalue.Error
 			if !errors.As(err, &got) || *got != c.want {
 				t.Errorf("Loads(%q) error = %#v; want %#v", c.text, err, c.want)
+			}
+		})
+	}
+}
+
+func TestToWireEncodesATupleAndAMapAsTaggedObjects(t *testing.T) {
+	cases := map[string]struct {
+		value any
+		want  string
+	}{
+		"a tuple":       {pyvalue.Tuple{pyvalue.IntOf(1), "a"}, `{"tuple": [1, "a"]}`},
+		"an empty map":  {pyvalue.Mapping{}, `{"map": []}`},
+		"a map, nested": {pyvalue.Mapping{Keys: []any{"a"}, Vals: []any{pyvalue.Tuple{true}}}, `{"map": [["a", {"tuple": [true]}]]}`},
+	}
+	for name, c := range cases {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			got, err := pyvalue.ToWire(c.value)
+
+			// Assert
+			if err != nil || pyvalue.Dumps(got) != c.want {
+				t.Errorf("ToWire(%s) = %v, %v; want %s", pyvalue.Repr(c.value), got, err, c.want)
 			}
 		})
 	}

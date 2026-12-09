@@ -24,6 +24,8 @@ csdf/bmc/cliflag	parsing of csdfirbmc's command-line flags shared by the Go comm
 csdf/bmc/compile	Go build targets of the glue: native checker, evaluator, emitted model
 csdf/bmc/conformance	conformance suite (models with expected reports) of the emitted-model drivers
 csdf/bmc/csdfbuiltin	marker package whose functions the Go glue's markers call
+csdf/bmc/driver/bmc	the bounded model checker as a library function of a compiled model
+csdf/bmc/driver/witness	the witness search as a library function of a compiled model
 csdf/bmc/explore	in-process breadth-first walk of a diagram's reachable states, asking a side process about atoms
 csdf/bmc/glueconformance	glue conformance runner comparing answers to a request file
 csdf/bmc/gluetest	reference and fake glues for tests
@@ -41,6 +43,8 @@ csdf/bmc/leanglue/leangluetest	locator of the built Lean glue for tests
 csdf/bmc/model	state-transition model of a diagram as the emitted-model drivers read it
 csdf/bmc/model/modeltest	control-state-only models for the drivers' tests
 csdf/bmc/nlglue	natural-language glues (ja/en) rendering constructs as phrases, lifting them back
+csdf/bmc/proverglue	the proof glue of a prover that needs no prover, the reference of the Isabelle and the Lean glue
+csdf/bmc/provermarkers	the markers of the proof glues (Isabelle, Lean): render and lift of csdf_* applications
 csdf/bmc/report	report of a csdfirbmc walk's findings, in text or JSON
 csdf/bmc/spec	operations an atom, definition or checks module of the Go glue is written with
 csdf/bmc/value	values of the bounded model checker
@@ -63,6 +67,10 @@ csdf/ident	the one identifier rule of CSDF
 csdf/impl/golang	extractor of a Go program from a diagram, a goroutine per process
 csdf/impl/golang/csp	CSP event runtime of the Go programs csdfimpl generates
 csdf/internal/difflib	port of the part of Python's difflib the glues score text with
+csdf/internal/pyprotocol	one session of the evaluator protocol answered as csdfbmc.protocol answers it
+csdf/internal/pyunicode	the character classes of Python's str methods, as tables of the Lean glue's
+csdf/internal/pyunicode/pyunicodegen	generator of pyunicode's tables from the Lean glue's Unicode.lean
+csdf/internal/pyunicode/pyunicodegen/genpyunicode	go generate command writing pyunicode's tables.go
 csdf/internal/pyvalue	JSON values handled (read, written, printed) as Python does
 csdf/ircover	coverage of a diagram's items by traces
 csdf/jsonstrict	strict JSON decoding refusing unknown or duplicate keys
@@ -72,12 +80,13 @@ csdf/lts	finite labelled transition systems with the CSP operators on them
 csdf/ltsrefine	comparison of finite labelled transition systems in the CSP traces model or the stable-failures model
 csdf/obligation	proof obligations of a clause-formula diagram as csdf/logic formulas
 csdf/obligationir	prover-neutral proof-obligation IR
-csdf/obligationir/irname	symbol naming the obligation IR backends share
 csdf/obligationir/irjson	ir-json backend: the canonical JSON encoding of the obligation IR
+csdf/obligationir/irname	symbol naming the obligation IR backends share
 csdf/obligationir/isabelle	Isabelle backend writing the obligation IR as a theory
 csdf/obligationir/lean	Lean backend writing the obligation IR as a Lean file
 csdf/obligationir/provercheck	tests running generated obligations through the provers themselves
 csdf/obligationir/target	dispatch of the obligation IR to a prover backend by target name
+csdf/outdir	writes the files of a tool's -o directory
 csdf/proverenv	which provers a test environment requires
 csdf/pumlline	shapes a global diagram writes inside the text of a PlantUML element
 csdf/quoted	writes names as Go string literals
@@ -138,8 +147,10 @@ tools/csdfglue-en	main of csdfglue-en, wiring the shared command package (tools/
 tools/csdfglue-go	main of csdfglue-go, wiring its command package to the process
 tools/csdfglue-go/csdfgluegocmd	command csdfglue-go: runs the Go glue over the evaluator protocol
 tools/csdfglue-isabelle	main of csdfglue-isabelle, wiring the shared command package (tools/isabellegluecmd)
+tools/csdfglue-isabelle-noprover	main of csdfglue-isabelle-noprover, wiring its command package (tools/provergluecmd)
 tools/csdfglue-ja	main of csdfglue-ja, wiring the shared command package (tools/nlgluecmd)
 tools/csdfglue-lean	main of csdfglue-lean, wiring the shared command package (tools/leangluecmd)
+tools/csdfglue-lean-noprover	main of csdfglue-lean-noprover, wiring its command package (tools/provergluecmd)
 tools/csdfglue-python	main of csdfglue-python, wiring the shared command package (tools/gluecmd)
 tools/csdfhelp	main of csdfhelp, wiring its command package to the process
 tools/csdfhelp/csdfhelpcmd	command csdfhelp: prints the help of every tool of the suite
@@ -203,10 +214,12 @@ tools/lifttest	tests that a tool lifts the markers of the diagrams it reads
 tools/nlgluecmd	commands csdfglue-ja/csdfglue-en
 tools/obligationirc	main of obligationirc, wiring its command package to the process
 tools/obligationirc/obligationirccmd	command obligationirc: compiles the obligation IR JSON to a prover target
+tools/obligationtest	runs an obligation tool in a test, with the glues it is given
 tools/pageload	loader of the pages' engine/scripts, guiding the user when they cannot be built
 tools/pageopts	options a page tool draws its diagrams and builds its page by: the PlantUML command it runs, the tsc, the engine
 tools/pageprose	reader of a page's prose diagram versions through their glues
 tools/pipetest	in-process shell pipeline of tools for tests
+tools/provergluecmd	commands csdfglue-PROVER-noprover, each running the proof glue of its prover that needs no prover
 tools/pumllayout	main of pumllayout, wiring its command package to the process
 tools/pumllayout/pumllayoutcmd	command pumllayout: (beta) lays out a PlantUML state diagram as layout JSON
 tools/pumllayoutsvg	main of pumllayoutsvg, wiring its command package to the process

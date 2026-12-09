@@ -23,9 +23,11 @@ import (
 // ProverOptions name the proof glue an obligation tool asks for the
 // definitions of the environment (docs/GLUE_CAPABILITIES.md, Proving with
 // atoms): -prover LANG=CMD the command line of the glue of the target's
-// language, or -prover-module its Python module, run by -python.
+// language.
 type ProverOptions struct {
-	toolglue.GlueOptions
+	// Line is the command line of the proof glue of the target, the one
+	// of Provers given for its language.
+	Line string
 	// Provers are the command lines -prover gives, by language: only the
 	// target's is used, so another is refused.
 	Provers glue.Lines
@@ -59,14 +61,14 @@ DEFS imports beyond those is the user's to add. Nothing is built. Without -o
 such a target exits 1; -target ir-json writes to standard output and takes no
 -o.
 
-Given -prover LANG=CMD, LANG the target's language, or -prover-module with
--target isabelle or lean, the tool asks that proof glue for the definition of each atom, function and type of the
+Given -prover LANG=CMD, LANG the target's language, with -target isabelle or
+lean, the tool asks that proof glue for the definition of each atom, function and type of the
 environment with the define request, and writes the definition it gives in
 place of the declaration's TODO(csdf) marker and declaration; one the glue
 answers null for stays declared. It asks the glue for its DEFS too (defs), the
 files of theories, or modules, it writes beside the base theory and the
-obligation, which imports them: csdfglue-isabelle and csdfglue-lean answer it
-with their DEFS. defs is required of a proof glue: one answering it with an
+obligation, which imports them: csdfglue-isabelle, csdfglue-lean and
+csdfglue-PROVER-noprover answer it with their DEFS. defs is required of a proof glue: one answering it with an
 error, or not at all, exits 2 before anything is written. The glue has to provide proof and read the target's language. A glue providing rendering too, such as csdfglue-isabelle,
 lifts the markers of a diagram written in the prover's language
 (CSDF-LANGUAGE isabelle or lean), applications of the skeleton's csdf_*
@@ -82,21 +84,18 @@ of the proof glue. The tool reads nothing else of the data. A checks module,
 not JSON, and malformed data exit 2.
 `
 
-// DeclareProverOptions declares -prover, -prover-module and -python on
-// flags, filling in o.
+// DeclareProverOptions declares -prover, -o and -checks on flags, filling
+// in o.
 func DeclareProverOptions(flags *flag.FlagSet, o *ProverOptions) {
 	flags.Func("prover", "LANG=CMD: the command line of the proof glue of the target's language LANG, asked for the definitions of the atoms, functions and types (define); none by default", func(word string) error {
 		return o.Provers.Give(word)
 	})
-	flags.StringVar(&o.Module, "prover-module", "", "the Python module (and its arguments) of a proof glue, such as \"csdfbmc.prover_glue isabelle defs.py\"")
-	flags.StringVar(&o.Python, "python", "", "with -prover-module, the interpreter to run, a path or a name on the PATH (default: $CSDFBMC_PYTHON, else python3)")
 	flags.StringVar(&o.Out, "o", "", "with -target isabelle or lean, the directory, new or empty, the skeleton is written under (required)")
 	flags.StringVar(&o.Checks, "checks", "", "the checks data (checks.json) whose types define the type predicates of the skeleton by their values")
 }
 
 // ValidateProverOptions refuses the prover options a tool writing to t
-// could not run with: the glue has one form, -python runs a module, and
-// only a prover's target has definitions.
+// could not run with: only a prover's target has definitions.
 func ValidateProverOptions(o ProverOptions, t target.Name) error {
 	for lang := range o.Provers {
 		if lang != string(t) {
@@ -105,12 +104,8 @@ func ValidateProverOptions(o ProverOptions, t target.Name) error {
 	}
 	o = o.chosen(t)
 	switch {
-	case o.Line != "" && o.Module != "":
-		return errors.New("give -prover or -prover-module, not both")
-	case o.Python != "" && o.Module == "":
-		return errors.New("-python names the interpreter of -prover-module, which is not given")
-	case o.named() && t != target.NameIsabelle && t != target.NameLean:
-		return errors.New("-prover and -prover-module need -target isabelle or lean, whose skeletons a proof glue defines")
+	case o.Line != "" && t != target.NameIsabelle && t != target.NameLean:
+		return errors.New("-prover needs -target isabelle or lean, whose skeletons a proof glue defines")
 	case o.Checks != "" && t != target.NameIsabelle && t != target.NameLean:
 		return errors.New("-checks needs -target isabelle or lean, whose skeletons its types define")
 	case o.Out != "" && t != target.NameIsabelle && t != target.NameLean:
@@ -120,8 +115,6 @@ func ValidateProverOptions(o ProverOptions, t target.Name) error {
 	}
 	return nil
 }
-
-func (o ProverOptions) named() bool { return o.Line != "" || o.Module != "" }
 
 // chosen is o with the -prover given for t as its command line.
 func (o ProverOptions) chosen(t target.Name) ProverOptions {
@@ -183,12 +176,10 @@ func WithProver(o ProverOptions, t target.Name, inout *cli.ProcInout, f func(Pro
 			return withOut(p)
 		}
 	}
-	if !o.named() {
+	if o.Line == "" {
 		return f(Prover{Define: target.NoDefinitions, Lift: coreio.NoLift})
 	}
-	g := o.GlueOptions
-	g.LineFlag, g.ModuleFlag = "-prover", "-prover-module"
-	c, err := toolglue.StartGlue(g, inout)
+	c, err := toolglue.StartGlue(toolglue.GlueOptions{Line: o.Line, LineFlag: "-prover"}, inout)
 	if err != nil {
 		return &tools.ExitStatusError{Status: 2, Message: err.Error()}
 	}
