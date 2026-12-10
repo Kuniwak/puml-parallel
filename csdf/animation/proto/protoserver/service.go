@@ -126,7 +126,12 @@ func (s *Service) Handle(req proto.Request) proto.Response {
 }
 
 func (s *Service) handleSessionNew(req proto.Request) proto.Response {
-	diagram, warnings, err := s.diagramOf(req)
+	lift, spell, err := s.liftAndSpellOf(req)
+	if err != nil {
+		return s.errorFromErr(err)
+	}
+	lift, spell = core.ShowingLifted(lift, spell)
+	diagram, warnings, err := animation.ReadDiagram(req.Path, bytes.NewReader(req.Content), coreio.SourcesIncluder(req.Includes), lift)
 	if err != nil {
 		return s.errorFromErr(err)
 	}
@@ -136,12 +141,6 @@ func (s *Service) handleSessionNew(req proto.Request) proto.Response {
 			return errorResponse("this service takes no checker of a session; it suggests with its own")
 		}
 		if suggesters, err = s.checkers(req.Checker); err != nil {
-			return s.errorFromErr(err)
-		}
-	}
-	spell := s.spell
-	if len(req.Spelled) > 0 {
-		if spell, err = proto.ReplayedSpell(req.Spelled); err != nil {
 			return s.errorFromErr(err)
 		}
 	}
@@ -166,18 +165,22 @@ func (s *Service) handleSessionNew(req proto.Request) proto.Response {
 	return proto.Response{OK: true, Session: e.id, Output: e.id + "\n", Data: mustData(proto.SessionRef{Session: e.id}), Warnings: warningLines(warnings)}
 }
 
-// diagramOf is the diagram a session_new asks to explore: Content read
-// from Path, its
-// clauses those Lifted gives, else lifted by s's lift.
-func (s *Service) diagramOf(req proto.Request) (*core.Diagram, []core.Warning, error) {
+// liftAndSpellOf are the lift and the spell of the diagram a session_new
+// asks to explore: those Lifted and Spelled replay, else s's.
+func (s *Service) liftAndSpellOf(req proto.Request) (core.Lift, core.Spell, error) {
+	lift, spell := s.lift, s.spell
+	var err error
 	if len(req.Lifted) > 0 {
-		lift, err := proto.ReplayedLift(req.Lifted)
-		if err != nil {
+		if lift, err = proto.ReplayedLift(req.Lifted); err != nil {
 			return nil, nil, err
 		}
-		return animation.ReadDiagram(req.Path, bytes.NewReader(req.Content), coreio.SourcesIncluder(req.Includes), lift)
 	}
-	return animation.ReadDiagram(req.Path, bytes.NewReader(req.Content), coreio.SourcesIncluder(req.Includes), s.lift)
+	if len(req.Spelled) > 0 {
+		if spell, err = proto.ReplayedSpell(req.Spelled); err != nil {
+			return nil, nil, err
+		}
+	}
+	return lift, spell, nil
 }
 
 func (s *Service) handleSessionList() proto.Response {

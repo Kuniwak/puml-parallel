@@ -1,6 +1,7 @@
 package web
 
 import (
+	"bytes"
 	"errors"
 	"testing"
 
@@ -10,6 +11,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/proto"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/gomarkers"
 	"github.com/Kuniwak/puml-parallel/v14/tools/lifttest"
 )
@@ -49,20 +51,29 @@ func TestReadPageCarriesTheClausesLiftedByTheLiftGiven(t *testing.T) {
 	}
 }
 
-func TestReadPageCarriesTheClausesSpelledByTheSpellGiven(t *testing.T) {
+func TestReadPageCarriesTheConjunctsLiftedAsTheirGlueWroteThemAndNoSpellOfThem(t *testing.T) {
 	// Setup: a spell writing every clause back as one word.
 	spell := func(clause.And, core.Role, *core.Language) (clause.And, error) {
 		return clause.And{Conjuncts: []clause.Formula{clause.Atom{Parts: []clause.Part{clause.Text("spelled")}}}}, nil
 	}
 
 	// Execute
-	page, d, err := ReadPage(lifttest.Written(t, lifttest.GoMarkers), Lift, spell)
+	page, _, err := ReadPage(lifttest.Written(t, lifttest.GoMarkers), Lift, spell)
 
 	// Assert
 	if err != nil {
 		t.Fatal(err)
 	}
-	replayed, err := proto.ReplayedSpell(page.Spelled)
+	replayedLift, err := proto.ReplayedLift(page.Lifted)
+	if err != nil {
+		t.Fatal(err)
+	}
+	replayedSpell, err := proto.ReplayedSpell(page.Spelled)
+	if err != nil {
+		t.Fatal(err)
+	}
+	lift, replayed := core.ShowingLifted(replayedLift, replayedSpell)
+	d, _, err := animation.ReadDiagram(page.Path, bytes.NewReader(page.Diagram), coreio.SourcesIncluder(page.Includes), lift)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -70,7 +81,7 @@ func TestReadPageCarriesTheClausesSpelledByTheSpellGiven(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if diff := cmp.Diff([]string{"spelled"}, display.InitPost.RestLines); diff != "" {
+	if diff := cmp.Diff([]string{"csdfbuiltin.Eq($n', csdfbuiltin.Int(0))"}, display.InitPost.RestLines); diff != "" {
 		t.Errorf("start post lines mismatch (-want +got):\n%s", diff)
 	}
 }
