@@ -317,6 +317,27 @@ func ReplayedSpell(raw []byte) (core.Spell, error) {
 	return ReplayedAnswers[core.Spell](raw, core.FormulaOfDocs, "proto.ReplayedSpell", "spelled")
 }
 
+// ReplayedShowing are the lift and the spell of a session_new, its
+// conjuncts shown as their glue wrote them and those the tools made by the
+// spell (core.ShowingLifted): those lifted and spelled replay, as
+// RecordingLift and RecordingSpell recorded them, in place of lift and
+// spell when they are given.
+func ReplayedShowing(lifted, spelled []byte, lift core.Lift, spell core.Spell) (core.Lift, core.Spell, error) {
+	var err error
+	if len(lifted) > 0 {
+		if lift, err = ReplayedLift(lifted); err != nil {
+			return nil, nil, err
+		}
+	}
+	if len(spelled) > 0 {
+		if spell, err = ReplayedSpell(spelled); err != nil {
+			return nil, nil, err
+		}
+	}
+	lift, spell = core.ShowingLifted(lift, spell)
+	return lift, spell, nil
+}
+
 // AnswerFunc is a function answering O for a clause of a role, in a diagram
 // recording a language: a lift or a spell.
 type AnswerFunc[O any] interface {

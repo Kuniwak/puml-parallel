@@ -64,15 +64,10 @@ func TestReadPageCarriesTheConjunctsLiftedAsTheirGlueWroteThemAndNoSpellOfThem(t
 	if err != nil {
 		t.Fatal(err)
 	}
-	replayedLift, err := proto.ReplayedLift(page.Lifted)
+	lift, replayed, err := proto.ReplayedShowing(page.Lifted, page.Spelled, coreio.NoLift, core.AsWritten)
 	if err != nil {
 		t.Fatal(err)
 	}
-	replayedSpell, err := proto.ReplayedSpell(page.Spelled)
-	if err != nil {
-		t.Fatal(err)
-	}
-	lift, replayed := core.ShowingLifted(replayedLift, replayedSpell)
 	d, _, err := animation.ReadDiagram(page.Path, bytes.NewReader(page.Diagram), coreio.SourcesIncluder(page.Includes), lift)
 	if err != nil {
 		t.Fatal(err)

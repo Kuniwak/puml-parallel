@@ -126,11 +126,10 @@ func (s *Service) Handle(req proto.Request) proto.Response {
 }
 
 func (s *Service) handleSessionNew(req proto.Request) proto.Response {
-	lift, spell, err := s.liftAndSpellOf(req)
+	lift, spell, err := proto.ReplayedShowing(req.Lifted, req.Spelled, s.lift, s.spell)
 	if err != nil {
 		return s.errorFromErr(err)
 	}
-	lift, spell = core.ShowingLifted(lift, spell)
 	diagram, warnings, err := animation.ReadDiagram(req.Path, bytes.NewReader(req.Content), coreio.SourcesIncluder(req.Includes), lift)
 	if err != nil {
 		return s.errorFromErr(err)
@@ -163,24 +162,6 @@ func (s *Service) handleSessionNew(req proto.Request) proto.Response {
 	s.sessions[e.id] = e
 	s.order = append(s.order, e.id)
 	return proto.Response{OK: true, Session: e.id, Output: e.id + "\n", Data: mustData(proto.SessionRef{Session: e.id}), Warnings: warningLines(warnings)}
-}
-
-// liftAndSpellOf are the lift and the spell of the diagram a session_new
-// asks to explore: those Lifted and Spelled replay, else s's.
-func (s *Service) liftAndSpellOf(req proto.Request) (core.Lift, core.Spell, error) {
-	lift, spell := s.lift, s.spell
-	var err error
-	if len(req.Lifted) > 0 {
-		if lift, err = proto.ReplayedLift(req.Lifted); err != nil {
-			return nil, nil, err
-		}
-	}
-	if len(req.Spelled) > 0 {
-		if spell, err = proto.ReplayedSpell(req.Spelled); err != nil {
-			return nil, nil, err
-		}
-	}
-	return lift, spell, nil
 }
 
 func (s *Service) handleSessionList() proto.Response {
