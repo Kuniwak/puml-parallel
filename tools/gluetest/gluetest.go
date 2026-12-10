@@ -44,9 +44,6 @@ func PythonGlues(root string) []Glue {
 // being slow.
 func RequireGoBuild(t testing.TB) {
 	t.Helper()
-	if testing.Short() {
-		t.Skip("go build is slow; skipped under -short")
-	}
 	RequireGo(t)
 }
 

@@ -27,9 +27,6 @@ func run(t *testing.T, source, driver string) string {
 // languages.
 func runWith(t *testing.T, source string, formal map[string]string, driver string) string {
 	t.Helper()
-	if testing.Short() {
-		t.Skip("builds a Go program")
-	}
 	d, err := step2test.Read("test.puml", strings.NewReader(source))
 	if err != nil {
 		t.Fatal(err)
@@ -235,9 +232,6 @@ func TestAnAtomIsAStubThatPanicsWithItsText(t *testing.T) {
 }
 
 func TestTheProgramPanicsWithTheTextOfTheFirstAtomItEvaluates(t *testing.T) {
-	if testing.Short() {
-		t.Skip("builds a Go program")
-	}
 	d, err := step2test.Read("test.puml", strings.NewReader(vending))
 	if err != nil {
 		t.Fatal(err)
@@ -384,9 +378,6 @@ func main() {
 // what it prints.
 func runTree(t *testing.T, tree string, diagrams map[string]string, driver string) string {
 	t.Helper()
-	if testing.Short() {
-		t.Skip("builds a Go program")
-	}
 	expr, err := compexpr.ParseExpr(strings.NewReader(tree))
 	if err != nil {
 		t.Fatal(err)
@@ -697,9 +688,6 @@ end note
 // whose !include lines read includes.
 func runPromoted(t *testing.T, name, source string, includes map[string]string, driver string) string {
 	t.Helper()
-	if testing.Short() {
-		t.Skip("builds a Go program")
-	}
 	d, _, err := step2test.ReadExpandedBytes("test.puml", strings.NewReader(source), coreio.SourcesIncluder(includes), goLift)
 	if err != nil {
 		t.Fatal(err)
@@ -998,9 +986,6 @@ func TestAProgramWithNoNameIsRefused(t *testing.T) {
 }
 
 func TestTheProgramOfADiagramWithAMainPlaysItsEnvironmentOnTheConsole(t *testing.T) {
-	if testing.Short() {
-		t.Skip("builds a Go program")
-	}
 	// Setup
 	d, err := step2test.Read("test.puml", strings.NewReader(job))
 	if err != nil {

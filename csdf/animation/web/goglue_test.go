@@ -20,9 +20,6 @@ import (
 
 func TestGoGlueOfIsTheWebAssemblyTheBuilderBuildsGzippedWithItsGlue(t *testing.T) {
 	// Setup
-	if testing.Short() {
-		t.Skip("go build is slow; skipped under -short")
-	}
 	goCmd, err := exec.LookPath("go")
 	if err != nil {
 		t.Skip("go is not on the PATH")

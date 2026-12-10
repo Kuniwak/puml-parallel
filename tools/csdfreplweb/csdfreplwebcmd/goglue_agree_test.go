@@ -177,9 +177,6 @@ func queries(t *testing.T, python string, m *explore.Model, limit int) [][]strin
 
 func TestAPageOfTheGoGlueSuggestsWhatCsdfbmcNextSuggestsOfTheExampleInPython(t *testing.T) {
 	// Setup
-	if testing.Short() {
-		t.Skip("go build is slow; skipped under -short")
-	}
 	python := pythontest.Require(t)
 	node, err := exec.LookPath("node")
 	if err != nil {
