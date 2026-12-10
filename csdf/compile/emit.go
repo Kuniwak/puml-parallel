@@ -124,6 +124,9 @@ func modelSource(modulePath string, code transitionsCode) ([]byte, error) {
 	if code.usesBuiltins {
 		packages = append(packages, builtinsPackage)
 	}
+	if code.usesCore {
+		packages = append(packages, corePackage)
+	}
 	for _, p := range packages {
 		fmt.Fprintf(&b, "\t\"%s%s\"\n", modulePath, p)
 	}

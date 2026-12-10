@@ -98,18 +98,20 @@ func (c Calls) Valuations(fn func(ins []*value.Value) ([][]*value.Value, error),
 // index; the control states with an end edge; the variables each pass
 // over it removed (model.Labels); and what a clause sees of an instance
 // at each local state of its families of promotion, nil of none
-// (value.Seen).
+// (value.Seen); and the maps whose instances move independently, as a
+// pass annotated it (core.Independence), nil of none.
 type Diagram struct {
-	States     []string
-	Vars       map[string][]model.Typed
-	Channels   map[string][]string
-	Init       string
-	InitChosen []model.Typed
-	Initial    Step
-	Edges      []Edge
-	Ends       []string
-	Removed    map[string][]string
-	Seen       map[string]value.Seen
+	States      []string
+	Vars        map[string][]model.Typed
+	Channels    map[string][]string
+	Init        string
+	InitChosen  []model.Typed
+	Initial     Step
+	Edges       []Edge
+	Ends        []string
+	Removed     map[string][]string
+	Seen        map[string]value.Seen
+	Independent core.Independence
 }
 
 // Calls are what the code of a step calls beyond the definitions: the
@@ -544,9 +546,8 @@ func (m *emittedModel) Edges() []model.Edge {
 
 func (m *emittedModel) Removed() map[string][]string { return m.d.Removed }
 
-// Independent is none: emit refuses a diagram annotated with the
-// independence of the instances of its maps (compile.ShapeError).
-func (m *emittedModel) Independent() core.Independence { return nil }
+// Independent is the independence the diagram is annotated with.
+func (m *emittedModel) Independent() core.Independence { return m.d.Independent }
 
 // Counting is m, counting nothing: an emitted model does not count what
 // its edges take yet, so a driver's --stats refuses it (bmc.ErrNotCounting).

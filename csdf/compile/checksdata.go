@@ -160,11 +160,11 @@ type valueImport struct {
 	dot   bool
 }
 
-// valuePackage, checksPackage, gluePackage, modelPackage, emittedPackage
-// and builtinsPackage are the import paths of the packages of the walk's
-// values, of the checks module's schema, of a binding, of the model the
-// drivers read, of the runtime of an emitted model and of what the
-// builtins mean, after the module path of the checker.
+// valuePackage, checksPackage, gluePackage, modelPackage, emittedPackage,
+// builtinsPackage and corePackage are the import paths of the packages of
+// the walk's values, of the checks module's schema, of a binding, of the
+// model the drivers read, of the runtime of an emitted model, of what the
+// builtins mean and of a diagram, after the module path of the checker.
 const (
 	valuePackage    = "/csdf/bmc/value"
 	checksPackage   = "/csdf/bmc/checks"
@@ -172,6 +172,7 @@ const (
 	modelPackage    = "/csdf/bmc/model"
 	emittedPackage  = "/csdf/bmc/emitted"
 	builtinsPackage = "/csdf/bmc/builtins"
+	corePackage     = "/csdf/core"
 )
 
 func valueNames(file *ast.File) valueImport {
