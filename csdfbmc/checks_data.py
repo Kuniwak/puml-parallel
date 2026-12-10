@@ -286,7 +286,7 @@ def _invariants(data: dict, code: Functions) -> dict:
 
 def _given(name: str, given, code: Functions):
     if given is None:
-        raise ValueError(f"the checks data's environment gives {name!r} null, which left it to --env; --env is removed, so give it "
+        raise ValueError(f"the checks data's environment gives {name!r} null; give it "
                          "true, false, {\"decide\": FUNCTION} or {\"apply\": FUNCTION}, or define it in the DEFS of the glue and leave the key out")
     if isinstance(given, bool):
         return given

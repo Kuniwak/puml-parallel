@@ -372,7 +372,7 @@ def module_checks(path: str, source: str) -> Checks:
         if not isinstance(name, str):
             raise PurityError(f"{path}: ENVIRONMENT names a function by {name!r}; name it by an atom of it, as text")
         if value is None:
-            raise PurityError(f"{path}: ENVIRONMENT gives {name!r} None, which left it to --env; --env is removed, so give it True, False "
+            raise PurityError(f"{path}: ENVIRONMENT gives {name!r} None; give it True, False "
                               "or a function of its arguments in order, or define it in the DEFS of the glue and leave the key out")
         if not isinstance(value, bool) and not callable(value):
             raise PurityError(f"{path}: ENVIRONMENT gives {name!r} the value {value!r}; give True, False or a function of its arguments in order")

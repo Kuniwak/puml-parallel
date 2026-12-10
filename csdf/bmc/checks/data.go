@@ -427,7 +427,7 @@ func readEnvironment(raw json.RawMessage) (map[string]DataGiven, error) {
 
 func readGiven(name string, raw json.RawMessage) (DataGiven, error) {
 	if string(bytes.TrimSpace(raw)) == "null" {
-		return DataGiven{}, fmt.Errorf(`the checks data's environment gives %s null, which left it to --env; --env is removed, so give it true, false, {"decide": FUNCTION} or {"apply": FUNCTION}, or define it in the DEFS of the glue and leave the key out`, name)
+		return DataGiven{}, fmt.Errorf(`the checks data's environment gives %s null; give it true, false, {"decide": FUNCTION} or {"apply": FUNCTION}, or define it in the DEFS of the glue and leave the key out`, name)
 	}
 	var truth bool
 	if json.Unmarshal(raw, &truth) == nil {

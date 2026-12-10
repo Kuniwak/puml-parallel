@@ -53,8 +53,8 @@ class RefusalTest(unittest.TestCase):
         "a cycle of references": (data(types={"A": {"type": "B"}, "B": record_of(a={"type": "A"})}), "cycle.*'A' -> 'B' -> 'A'"),
         "symmetric naming a type by other than a string": (data(symmetric=[1]), "symmetric"),
         "an environment of another value": (data(environment={"$_0 is open": 1}), "'\\$_0 is open'"),
-        "a function left to --env, which no longer exists": (data(environment={"$_0 is fine": None}),
-                                                             "'\\$_0 is fine' null.*--env is removed.*DEFS"),
+        "a function given null": (data(environment={"$_0 is fine": None}),
+                                                             "'\\$_0 is fine' null.*DEFS"),
     }
 
     def test_malformed_data_is_refused(self):

@@ -42,8 +42,8 @@ func TestReadDataRefusesMalformedData(t *testing.T) {
 		{"an invariant twice", `{"csdf-checks": 1, "types": {}, "invariants": [{"name": "i", "holds": "f"}, {"name": "i", "holds": "f"}]}`, "invariant i twice"},
 		{"an environment of another value", `{"csdf-checks": 1, "types": {}, "environment": {"$_0 is open": 1}}`, "$_0 is open"},
 		{"an environment of another function", `{"csdf-checks": 1, "types": {}, "environment": {"$_0 is open": {"call": "f"}}}`, "$_0 is open"},
-		{"a function left to --env, which no longer exists", `{"csdf-checks": 1, "types": {}, "environment": {"$_0 is fine": null}}`,
-			"the checks data's environment gives $_0 is fine null, which left it to --env; --env is removed"},
+		{"a function given null", `{"csdf-checks": 1, "types": {}, "environment": {"$_0 is fine": null}}`,
+			"the checks data's environment gives $_0 is fine null; give it true, false"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

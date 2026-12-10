@@ -140,8 +140,8 @@ class LoadChecksTest(unittest.TestCase):
         # Setup
         cases = [
             ("an environment value neither a truth value nor a function", 'TYPES = {}\nENVIRONMENT = {"p": 1}\n', "'p'"),
-            ("a function left to --env, which no longer exists", 'TYPES = {}\nENVIRONMENT = {"p": None}\n',
-             "ENVIRONMENT gives 'p' None.*--env is removed.*DEFS"),
+            ("a function given None", 'TYPES = {}\nENVIRONMENT = {"p": None}\n',
+             "ENVIRONMENT gives 'p' None.*DEFS"),
             ("an environment name that is not text", 'TYPES = {}\nENVIRONMENT = {1: True}\n', "names a function by 1"),
             ("a module without types", "INVARIANTS = {}\n", "TYPES"),
             ("the DOMAINS an earlier csdfirbmc read, which would be ignored", 'DOMAINS = {"額": [1]}\n', "TYPES"),
