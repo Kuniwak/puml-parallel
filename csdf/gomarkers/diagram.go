@@ -105,68 +105,34 @@ func Diagram(source io.Reader) (*core.Diagram, error) {
 }
 
 // LiftRecorded reads the markers of a clause f of role in a diagram
-// recording the language recorded: the Go glue's by its table, in-process,
-// any other language's by other. A diagram recording no language holds no
-// marker and is read as written; an atom shaped as a marker there, its text
-// holding csdfbuiltin., is refused, for its language is not recorded.
+// recording the language recorded (rendering.LiftRecorded): the Go glue's
+// by its table, in-process, any other language's by other.
 func LiftRecorded(other core.Lift) core.Lift {
 	goLift := rendering.LiftWith(Glue{})
-	return func(f clause.And, role core.Role, recorded *core.Language) (core.Lifted, error) {
-		switch {
-		case recorded == nil:
-			if markerShaped(f) {
-				return core.Lifted{}, fmt.Errorf("the clause holds a marker of a glue, %s…, but the diagram records no language: write the line ' CSDF-LANGUAGE NAME VERSION of the glue (docs/NO_BUILTIN_SYNTAX.md)", markerPrefix)
-			}
-			return core.LiftedAsWritten(f), nil
-		case isGo(recorded):
+	return rendering.LiftRecorded(func(f clause.And, role core.Role, recorded *core.Language) (core.Lifted, error) {
+		if isGo(recorded) {
 			return goLift(f, role, recorded)
 		}
 		return other(f, role, recorded)
-	}
+	})
 }
 
 // SpellRecorded writes a clause f of role, lifted from a diagram recording
-// the language recorded, back as LiftRecorded read it (core.Spell): the Go
-// glue's by its table, in-process, any other language's by other, and a
-// diagram recording no language's as it is, a conjunct at a time.
+// the language recorded, back as LiftRecorded read it
+// (rendering.SpellRecorded): the Go glue's by its table, in-process, any
+// other language's by other.
 func SpellRecorded(other core.Spell) core.Spell {
 	goSpell := rendering.SpellWith(Glue{})
-	return func(f clause.And, role core.Role, recorded *core.Language) (clause.And, error) {
-		switch {
-		case recorded == nil:
-			return core.AsWritten(f, role, recorded)
-		case isGo(recorded):
+	return rendering.SpellRecorded(func(f clause.And, role core.Role, recorded *core.Language) (clause.And, error) {
+		if isGo(recorded) {
 			return goSpell(f, role, recorded)
 		}
 		return other(f, role, recorded)
-	}
+	})
 }
 
 // isGo says whether a diagram recording recorded, a language, is of the Go
 // glue.
 func isGo(recorded *core.Language) bool {
 	return recorded.Name == Glue{}.Language().Name
-}
-
-// markerPrefix starts the markers of every glue: the name of its marker
-// package.
-const markerPrefix = "csdfbuiltin."
-
-// markerShaped says whether an atom of f holds markerPrefix in its text.
-func markerShaped(f clause.And) bool {
-	for _, c := range f.Conjuncts {
-		switch c := c.(type) {
-		case clause.And:
-			if markerShaped(c) {
-				return true
-			}
-		case clause.Atom:
-			for _, p := range c.Parts {
-				if t, ok := p.(clause.Text); ok && strings.Contains(string(t), markerPrefix) {
-					return true
-				}
-			}
-		}
-	}
-	return false
 }
