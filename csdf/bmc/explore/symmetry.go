@@ -109,8 +109,10 @@ func newSymmetry(m *Model, checks glue.Checks, side Side, answers Symmetry, ts t
 	return sy, nil
 }
 
+// sortedKeys are the keys of set, sorted: an empty list of none, not nil,
+// so that an annotation writes it [] (as it writes fields), not null.
 func sortedKeys(set map[string]bool) []string {
-	return slices.Sorted(maps.Keys(set))
+	return append([]string{}, slices.Sorted(maps.Keys(set))...)
 }
 
 // shareAnID says whether the groups a and b share an ID.

@@ -93,9 +93,9 @@ func TestCsdfirsymAsksCsdfglueGoOfAtomsAndFunctionsReadingIDs(t *testing.T) {
 		wantStderr string
 	}{
 		"atoms comparing the IDs only, annotated": {
-			wantStdout: `"csdfirsym":{"symmetry":{"groups":[["l0","l1","l2"]],"names":["h","l"]`},
+			wantStdout: `"csdfirsym":{"symmetry":{"groups":[["l0","l1","l2"]],"names":["h","l"],"fields":[],"maps":[]}}`},
 		"a function the data names comparing the IDs only, annotated": {holds: "Held",
-			wantStdout: `"csdfirsym":{"symmetry":{"groups":[["l0","l1","l2"]],"names":["h","l"]`},
+			wantStdout: `"csdfirsym":{"symmetry":{"groups":[["l0","l1","l2"]],"names":["h","l"],"fields":[],"maps":[]}}`},
 		"a function the data names naming an ID, refused saying why": {holds: "First", wantStatus: 2,
 			wantStderr: "First tells the IDs apart: the constant 'l0' names one symmetric ID"},
 	}
