@@ -60,8 +60,9 @@ func ReadDiagramAs(file, name string, lift coreio.Lift) (string, map[string]stri
 
 // ReadPage reads the page of the diagram file as ReadDiagram reads it: all
 // of it but its drawing, which Drawn gives it, its markers read by lift,
-// the clauses lifted carried by Lifted, and its clauses written back for
-// display by spell carried by Spelled. It answers the diagram too.
+// the clauses lifted carried by Lifted, and the conjuncts the tools made
+// written back for display by spell carried by Spelled
+// (core.ShowingLifted). It answers the diagram too.
 func ReadPage(file string, lift coreio.Lift, spell core.Spell) (Page, *core.Diagram, error) {
 	recording, recorded := proto.RecordingLift(lift)
 	spelling, spelled := proto.RecordingSpell(spell)

@@ -486,7 +486,10 @@ returns, one conjunct per line; a clause that lifts to no `and` is one
 line. Each conjunct is shown as the `conjuncts` of the lift give it
 (Requests), written by the glue that lifted it; an atom the glue keeps
 opaque (`{"lifted": null}`) is shown as it is. No display tool writes a
-conjunct itself or asks the glue to write it again. The natural-language
+conjunct itself or asks the glue to write a conjunct it lifted again. A
+conjunct the tools made, which no lift gave, as composition and promotion
+make one (`at`, a frame, `notin`, a component's clause with its variables
+substituted), is written by the glue's `render` (core.ShowingLifted). The natural-language
 brackets are not shown as glyphs: only some languages' glues write them,
 so a tool drawing them would know languages by name; if they are ever
 shown, the glue gives them. A clause the glue cannot lift, its `lift`
@@ -517,7 +520,8 @@ and lays the rows out by one rule (animation.Frame.Rows): csdfrepld
 writes a post's frame with its rows, and the page shows the rows and the
 lines its engine gives, deciding neither the layout nor where a conjunct
 ends. The page records its clauses lifted, their conjuncts with them, when
-it is built, and its engine, in the browser, shows those conjuncts.
+it is built, and the conjuncts the tools made as `render` writes them
+(`Request.Spelled`), and its engine, in the browser, shows those conjuncts.
 
 ### One language per CSDF
 
@@ -1148,8 +1152,12 @@ the behaviour it prepares:
       the proof glues) answering `lift` with its `conjuncts`, checked by
       their round trip (Soundness);
     - 10b. Behavioural: the display tools showing the `conjuncts`, and
-      the page recording them with its lifted clauses in place of its
-      clauses written back by `render` (`Request.Spelled`, removed);
+      the page recording them with its lifted clauses, its clauses written
+      back by `render` (`Request.Spelled`) only the conjuncts the tools
+      made. Done: core.Lift carrying the `conjuncts`; csdfdecorate,
+      csdfrepl, csdfrepld and the page showing them. Then a conjunct of
+      a component's clause substituted by promotion shown as its glue
+      wrote it, its variables substituted;
     - 10c. Behavioural: values refused by a false conjunct naming it by
       its place and quoting it (Display).
 11. Done: the `any_value` construct in every glue and in the tree; csdfirbmc and the Go

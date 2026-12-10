@@ -45,11 +45,12 @@ type Request struct {
 	// as csdfreplweb's page.
 	// Content is read with them in place of the service's own lift.
 	Lifted json.RawMessage `json:"lifted,omitempty"`
-	// Spelled (session_new) is the clauses of Content written back for
-	// display, in the order its display asks for them, as RecordingSpell
-	// records them: a front end that spelled them where the glue is, such
-	// as csdfreplweb's page. They are shown in place of the service's own
-	// spell's.
+	// Spelled (session_new) is the conjuncts of Content the tools made,
+	// which no lift gave, written back for display, in the order its
+	// display asks for them, as RecordingSpell records them
+	// (core.ShowingLifted): a front end that spelled them where the glue
+	// is, such as csdfreplweb's page. They are shown in place of the
+	// service's own spell's.
 	Spelled json.RawMessage `json:"spelled,omitempty"`
 	Index   *int            `json:"index,omitempty"`  // select (optional) / jump, end, suggest (required)
 	Values  string          `json:"values,omitempty"` // statevar: JSON-array text

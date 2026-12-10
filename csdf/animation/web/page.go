@@ -88,9 +88,10 @@ type Page struct {
 	// conjuncts, as proto.RecordingLift records them, with which the
 	// session reads the diagram, so that the page needs no glue to lift.
 	Lifted json.RawMessage
-	// Spelled is the clauses of the diagram written back for display, as
-	// proto.RecordingSpell records them, which the session shows, so that
-	// the page needs no glue to spell.
+	// Spelled is the conjuncts of the diagram the tools made, which no
+	// lift gave, written back for display, as proto.RecordingSpell records
+	// them (core.ShowingLifted), which the session shows, so that the page
+	// needs no glue to spell.
 	Spelled    json.RawMessage
 	SVG        []byte
 	Highlights Highlights
