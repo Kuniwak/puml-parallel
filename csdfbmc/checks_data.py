@@ -2,12 +2,17 @@
 the checks of a walk as one JSON file of no language, its functions named
 and given by the glue's DEFS.
 
-    {"csdf-checks": 1,
-     "types": {TYPE: DOMAIN, ...},
+    {"csdf-checks": 2,
+     "types": {TYPE: FUNCTION, ...},
      "symmetric": [TYPE, ...],
-     "ghosts": [{"name": NAME, "initial": VALUE, "updates": {EVENT: FUNCTION, ...}}, ...],
+     "ghosts": [{"name": NAME, "initial": FUNCTION, "updates": {EVENT: FUNCTION, ...}}, ...],
      "invariants": [{"name": NAME, "holds": FUNCTION}, ...],
      "environment": {ATOM-FUNCTION: true | false | {"decide": FUNCTION} | {"apply": FUNCTION}, ...}}
+
+A type's FUNCTION gives its values, built by csdfbmc.values, and a
+ghost's initial one its initial value, each of no parameter: the data
+holds no value. The glue answers the checks request with each type as a
+DOMAIN (domain_of), read back by domains:
 
     DOMAIN = {"values": [VALUE, ...]}
            | {"sample": {"values": [VALUE, ...], "beyond": DOMAIN}}
@@ -19,7 +24,7 @@ and given by the glue's DEFS.
 A VALUE is written as the evaluator protocol writes it (csdfbmc.protocol).
 checks_of reads the data as Checks, each FUNCTION it names given by code:
 the glue's DEFS in the glue (csdfbmc.checks_requests.checks_code_handle),
-and the requests to the glue in the walk (checks_through).
+and the answers of the glue in the walk (checks_through).
 """
 from __future__ import annotations
 
@@ -28,20 +33,22 @@ import json
 from typing import Callable
 
 from csdfbmc.checks import ANY, NO_CODE, Checks, Reads, local, module_checks
-from csdfbmc.protocol import answers, from_wire, to_wire
-from csdfbmc.values import OnDemandRecord, freeze, on_demand_record, partial_map, record, sample, type_values_of
+from csdfbmc.protocol import from_wire, to_wire
+from csdfbmc.values import OnDemandRecord, PartialMaps, Sample, freeze, on_demand_record, partial_map, record, record_parts, sample
 
 # The version of the schema this reader reads.
-VERSION = 1
+VERSION = 2
 
 _KEYS = ("csdf-checks", "types", "symmetric", "ghosts", "invariants", "environment")
 
-# Where a FUNCTION is named: ("ghost", NAME, EVENT), ("invariant", NAME),
-# ("decide", ATOM-FUNCTION) or ("apply", ATOM-FUNCTION).
+# Where a FUNCTION is named: ("type", TYPE), ("initial", NAME),
+# ("ghost", NAME, EVENT), ("invariant", NAME), ("decide", ATOM-FUNCTION)
+# or ("apply", ATOM-FUNCTION).
 Where = tuple
 
-# Functions gives what FUNCTION names where the data names it: a Python
-# function of the DEFS, or what the walk knows of it.
+# Functions gives what FUNCTION names where the data names it: of a type,
+# its values, of an initial, the value, else a Python function of the DEFS
+# or what the walk knows of it.
 Functions = Callable[[str, Where], object]
 
 
@@ -85,16 +92,23 @@ def _json(text: str):
 @dataclasses.dataclass(frozen=True)
 class ChecksData:
     """The checks data read: the JSON object, as the checks request carries
-    it, and the FUNCTIONs it names, in the order it names them, each once."""
+    it, the FUNCTIONs it names, in the order it names them, each once, and
+    of them those of its code: the updates, the invariants and the
+    functions of the environment, not the types and the initial values."""
     doc: dict
     functions: tuple[str, ...]
+    code: tuple[str, ...]
+
+
+# The kinds of Where whose FUNCTION gives a value, not code.
+_VALUES = ("type", "initial")
 
 
 def read(doc) -> ChecksData:
     """The checks data doc is, read through, refused when malformed."""
-    named: list[str] = []
-    _tables(doc, lambda f, where: named.append(f))
-    return ChecksData(doc, tuple(dict.fromkeys(named)))
+    named: list[tuple[str, Where]] = []
+    _tables(doc, lambda f, where: named.append((f, where)))
+    return ChecksData(doc, tuple(dict.fromkeys(f for f, _ in named)), tuple(dict.fromkeys(f for f, w in named if w[0] not in _VALUES)))
 
 
 def parse(raw: bytes, path: str) -> ChecksData:
@@ -112,39 +126,16 @@ def load(path: str) -> ChecksData:
         return parse(f.read(), path)
 
 
-def types_given(types: dict) -> dict:
-    """The checks data of types alone, the TYPES of a checks module: each
-    type listed as type_values lists it, an on_demand_record as one of no
-    fields, which type_values refuses all the same. By it the checker gives
-    a glue the types of a checks module, which the glue's type_values reads
-    (docs/GLUE_COMMANDS.md, Checks data and checks code)."""
-    def domain(name: str) -> dict:
-        if isinstance(types[name], OnDemandRecord):
-            return {"on_demand_record": []}
-        return {"values": [to_wire(v) for v in type_values_of(types, name)]}
-    return {"csdf-checks": 1, "types": {name: domain(name) for name in types}}
-
-
-def give_module_types(client, types: dict) -> None:
-    """Gives the glue behind client types, a checks module's TYPES, by the
-    checks request when it answers it: the atoms and the DEFS may read
-    them by type_values."""
-    if answers(client, "checks"):
-        client.checks(types_given(types))
-
-
 def load_checks_file(path: str, client) -> Checks:
     """The checks of the file at path, read once: the checks data when it
     looks like JSON (looks_like_json), its code asked of the glue client
     (checks_through), else the checks module (csdfbmc.checks.module_checks),
-    whose types a glue answering checks is given (types_given)."""
+    whose types no glue reads: a type_values of the glue is refused."""
     with open(path, "rb") as f:
         raw = f.read()
     if looks_like_json(raw):
         return checks_through(parse(raw, path), client)
-    checks = module_checks(path, raw.decode("utf-8"))
-    give_module_types(client, checks.types)
-    return checks
+    return module_checks(path, raw.decode("utf-8"))
 
 
 def _no_functions(function: str, where: Where) -> Callable:
@@ -166,7 +157,7 @@ def _check_keys(data) -> None:
     if type(data["csdf-checks"]) is not int or data["csdf-checks"] != VERSION:
         raise ValueError(f"the checks data is of csdf-checks {data['csdf-checks']!r}, and this tool reads {VERSION}")
     if not isinstance(data.get("types"), dict):
-        raise ValueError("the checks data gives 'types', an object of a type -> its DOMAIN")
+        raise ValueError("the checks data gives 'types', an object of a type -> the FUNCTION giving its values")
 
 
 def _fields(fields, what: str, resolve: Callable[[str], object]) -> dict:
@@ -217,9 +208,14 @@ def domain(d, what: str, resolve: Callable[[str], object]):
     return domain(None, what, resolve)
 
 
-def _types(types: dict) -> dict:
+def domains(types) -> dict:
+    """The values of each type of types, a type -> its DOMAIN, as the glue
+    answers the checks request: a reference to a type resolved to the same
+    values, a cycle of them refused."""
+    if not isinstance(types, dict):
+        raise ValueError(f"the glue answered checks with the types {types!r}, not an object of a type -> its DOMAIN")
     if ANY in types:
-        raise ValueError(f"the checks data's types declare {ANY!r}, the type that constrains nothing, which has no values")
+        raise ValueError(f"the glue answered checks with {ANY!r}, the type that constrains nothing, which has no values")
     built: dict = {}
     building: list[str] = []
 
@@ -237,6 +233,34 @@ def _types(types: dict) -> dict:
             building.pop()
         return built[name]
     return {t: resolve(t) for t in types}
+
+
+def _wire_values(values) -> list:
+    return [to_wire(freeze(v)) for v in values]
+
+
+def domain_of(values) -> dict:
+    """The DOMAIN of the values of a type, built by csdfbmc.values, as the
+    glue answers the checks request: what domain reads back as the same
+    values."""
+    if isinstance(values, Sample):
+        return {"sample": {"values": _wire_values(values), "beyond": {"values": _wire_values(values.beyond)}}}
+    if isinstance(values, PartialMaps):
+        return {"partial_map": {"keys": domain_of(values.parts["keys"]), "values": domain_of(values.parts["values"]), "size": values.max_size}}
+    parts = record_parts(values)
+    if parts is not None:
+        kind = "on_demand_record" if isinstance(values, OnDemandRecord) else "record"
+        return {kind: [{"name": n, "domain": domain_of(vs)} for n, vs in parts.items()]}
+    if isinstance(values, (str, bytes, dict)) or not hasattr(values, "__iter__"):
+        raise ValueError(f"{values!r} are no values of a type: a tuple of them, sample, record, on_demand_record or partial_map")
+    return {"values": _wire_values(values)}
+
+
+def _types(data: dict, code: Functions) -> dict:
+    types = data["types"]
+    if ANY in types:
+        raise ValueError(f"the checks data's types declare {ANY!r}, the type that constrains nothing, which has no values")
+    return {t: code(_function(f, f"the type {t!r}"), ("type", t)) for t, f in types.items()}
 
 
 def _symmetric(data: dict) -> tuple[str, ...]:
@@ -259,13 +283,13 @@ def _ghosts(data: dict, code: Functions) -> dict:
     out = {}
     for g in ghosts:
         if not isinstance(g, dict) or g.keys() != {"name", "initial", "updates"} or not isinstance(g["name"], str):
-            raise ValueError(f"a ghost is {{\"name\": NAME, \"initial\": VALUE, \"updates\": {{EVENT: FUNCTION, ...}}}}, not {g!r}")
+            raise ValueError(f"a ghost is {{\"name\": NAME, \"initial\": FUNCTION, \"updates\": {{EVENT: FUNCTION, ...}}}}, not {g!r}")
         name, updates = g["name"], g["updates"]
         if name in out:
             raise ValueError(f"the checks data names the ghost {name!r} twice")
         if not isinstance(updates, dict):
             raise ValueError(f"the updates of the ghost {name!r} are an object of an event -> FUNCTION")
-        out[name] = (freeze(from_wire(g["initial"])),
+        out[name] = (code(_function(g["initial"], f"the initial value of the ghost {name!r}"), ("initial", name)),
                      {e: code(_function(f, f"the update of the ghost {name!r} on {e}"), ("ghost", name, e)) for e, f in updates.items()})
     return out
 
@@ -316,7 +340,7 @@ class _Tables:
 
 def _tables(data, code: Functions) -> _Tables:
     _check_keys(data)
-    return _Tables(types=_types(data["types"]), symmetric=_symmetric(data), ghosts=_ghosts(data, code),
+    return _Tables(types=_types(data, code), symmetric=_symmetric(data), ghosts=_ghosts(data, code),
                    invariants=_invariants(data, code), environment=_environment(data, code))
 
 
@@ -354,10 +378,11 @@ class GlueCode:
 
 def checks_through(data, client) -> Checks:
     """The checks the checks data gives, its code given by the glue client
-    answers: the data sent by the checks request, and every update, invariant
-    and function of the environment asked of the glue. A glue answering
-    checks is sent the data even when it names no function, which then has
-    no code to tell IDs apart."""
+    answers: the data sent by the checks request, the types and the ghosts'
+    initial values read from its answer, and every update, invariant and
+    function of the environment asked of the glue. Data naming no function
+    asks the glue nothing, and data naming none of code has no code to tell
+    IDs apart."""
     if not data.functions:
         # The atoms may read the types by type_values, so a glue answering
         # checks is sent the data all the same.
@@ -368,11 +393,21 @@ def checks_through(data, client) -> Checks:
                       code=NO_CODE)
     answer = client.checks(data.doc)
     # Client.checks has refused an answer of another shape.
+    types = domains(answer["types"])
+    initials = {g["name"]: g["initial"] for g in answer["ghosts"] if "initial" in g}
     ghosts = {g["name"]: g["updates"] for g in answer["ghosts"]}
     invariants = {i["name"]: i for i in answer["invariants"]}
 
     def code(function: str, where: Where):
         kind, name = where[0], where[1]
+        if kind == "type":
+            if name not in types:
+                raise ValueError(f"the glue answered checks without the type {name!r}")
+            return types[name]
+        if kind == "initial":
+            if name not in initials:
+                raise ValueError(f"the glue answered checks without the initial value of the ghost {name!r}")
+            return freeze(initials[name])
         if kind == "ghost":
             what = f"the update of the ghost {name!r} on {where[2]}"
             if where[2] not in ghosts.get(name, {}):
@@ -390,4 +425,4 @@ def checks_through(data, client) -> Checks:
 
     t = _tables(data.doc, code)
     return Checks(types=t.types, symmetric=t.symmetric, ghosts=t.ghosts, invariants=t.invariants, environment=t.environment,
-                  code=GlueCode(client))
+                  code=GlueCode(client) if data.code else NO_CODE)

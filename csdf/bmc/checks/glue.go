@@ -244,11 +244,12 @@ func (m Module) GhostNames() []string {
 }
 
 // Glue is what the protocol's checks answer gives of the data d's types,
-// symmetric types and environment, read with no function of DEFS: what a
-// pass judging SYMMETRIC (csdfirsym) reads of the data; no ghost or
-// invariant, whose reads only the glue tells.
-func (d *Data) Glue() (glue.Checks, error) {
-	out, err := Module{Types: d.Types, Symmetric: d.Symmetric}.Glue()
+// symmetric types and environment, the types as the glue gives them
+// (ReadDomains of its answer): what a pass judging SYMMETRIC (csdfirsym)
+// reads of the data; no ghost or invariant, whose reads only the glue
+// tells.
+func (d *Data) Glue(types map[string]Domain) (glue.Checks, error) {
+	out, err := Module{Types: types, Symmetric: d.Symmetric}.Glue()
 	if err != nil {
 		return glue.Checks{}, err
 	}

@@ -17,6 +17,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/godriver"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/inprocess"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/model"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/compile"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/goglue"
 	"github.com/google/go-cmp/cmp"
@@ -61,7 +62,7 @@ func cases(t *testing.T) []testCase {
 // process.
 func modelOfConstructs(t *testing.T, c testCase) model.Model {
 	t.Helper()
-	module, err := checks.ModuleOf(bytes.NewReader(c.checks), checks.Functions{})
+	module, err := checks.ModuleOf(bytes.NewReader(c.checks), valuesOf(t, c))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -169,21 +170,66 @@ func ofConstructs(t *testing.T) map[string]struct {
 		out[c.name] = struct {
 			testCase
 			module inprocess.Module
-		}{c, inProcess(t, d)}
+		}{c, inProcess(t, d, valuesOf(t, c))}
 	}
 	return out
 }
 
-// inProcess is the checks module of d, naming no function, in this
-// process: its tables, and its file as the compiler writes it, which
-// symmetry reduction reads (inprocess.Module).
-func inProcess(t *testing.T, d *checks.Data) inprocess.Module {
+// valuesOf are the functions of c's DEFS giving values, its types and
+// ghosts' initial values, as csdfglue-go answers checks of c's checks
+// data: what a model of constructs alone asks of the DEFS.
+func valuesOf(t *testing.T, c testCase) checks.Functions {
 	t.Helper()
-	module, err := d.Module(checks.Functions{})
+	defs, err := filepath.Glob(filepath.Join(c.dir, "go", "*.go"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	written, err := d.WriteModule(checks.Functions{}, func(name string, args []string) string {
+	d, err := checks.ReadData(bytes.NewReader(c.checks))
+	if err != nil {
+		t.Fatal(err)
+	}
+	b := compile.Builder{Go: goCommand(t), Sources: pumlparallel.CheckerSources, ModulePath: pumlparallel.ModulePath, Environ: os.Environ(), Cache: t.TempDir(), Target: compile.Evaluator}
+	g := goglue.New(defs, goglue.Process(t.Context(), b, os.Stderr))
+	defer g.Close()
+	request, err := json.Marshal(map[string]json.RawMessage{"op": json.RawMessage(`"checks"`), "data": c.checks})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var answer struct {
+		Types  json.RawMessage `json:"types"`
+		Ghosts []struct {
+			Name    string     `json:"name"`
+			Initial value.Wire `json:"initial"`
+		} `json:"ghosts"`
+		Error string `json:"error"`
+	}
+	if err := json.Unmarshal(g.Answer(request), &answer); err != nil || answer.Error != "" {
+		t.Fatalf("checks: %v %s", err, answer.Error)
+	}
+	domains, err := checks.ReadDomains(answer.Types)
+	if err != nil {
+		t.Fatal(err)
+	}
+	fs := checks.Functions{}
+	for name, f := range d.Types {
+		fs[f] = checks.Function{Domain: func() checks.Domain { return domains[name] }}
+	}
+	for i, ghost := range answer.Ghosts {
+		fs[d.Ghosts[i].Initial] = checks.Function{Value: func(...*value.Value) *value.Value { return ghost.Initial.V }}
+	}
+	return fs
+}
+
+// inProcess is the checks module of d, its values given by fs, in this
+// process: its tables, and its file as the compiler writes it, which
+// symmetry reduction reads (inprocess.Module).
+func inProcess(t *testing.T, d *checks.Data, fs checks.Functions) inprocess.Module {
+	t.Helper()
+	module, err := d.Module(fs)
+	if err != nil {
+		t.Fatal(err)
+	}
+	written, err := d.WriteModule(fs, func(name string, args []string) string {
 		return "defs." + name + "(" + strings.Join(args, ", ") + ")"
 	})
 	if err != nil {

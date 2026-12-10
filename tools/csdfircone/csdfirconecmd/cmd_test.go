@@ -57,12 +57,12 @@ func TestCsdfircone(t *testing.T) {
 		notWant    []string
 	}{
 		"the coned diagram, keeping what it does not read": {
-			checks:  `{"csdf-checks": 1, "types": {}}`,
+			checks:  `{"csdf-checks": 2, "types": {}}`,
 			want:    []string{`"csdfircone":{"removed":["k"]}`, `"origins":[{"file":"local/A.puml","line":17}]`},
 			notWant: []string{`"name":"k"`},
 		},
 		"properties without their glue": {
-			checks:     `{"csdf-checks": 1, "types": {}, "invariants": [{"name": "small", "holds": "Small"}]}`,
+			checks:     `{"csdf-checks": 2, "types": {}, "invariants": [{"name": "small", "holds": "Small"}]}`,
 			wantStatus: 2,
 			want:       []string{"csdfglue-go is not on the PATH"},
 		},

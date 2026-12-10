@@ -26,7 +26,7 @@ type Lazy struct {
 	stderr   io.Writer
 
 	c     *glue.Client
-	code  glue.Checks
+	code  glue.DataChecks
 	close func() error
 	err   error
 }
@@ -79,7 +79,27 @@ func (g *Lazy) Reads() (glue.Checks, error) {
 	if _, err := g.Client(); err != nil {
 		return glue.Checks{}, fmt.Errorf("the checks data names updates of ghosts or invariants, whose reads only their glue tells: %w", err)
 	}
-	return g.code, nil
+	return glue.Checks{Ghosts: g.code.Ghosts, Invariants: g.code.Invariants}, nil
+}
+
+// Types are the values of the types of the checks data, as the glue's
+// DEFS give them (docs/GLUE_COMMANDS.md, Types in DEFS). Checks data of no
+// type asks no glue and has none.
+func (g *Lazy) Types() (map[string]checks.Domain, error) {
+	if len(g.parsed.Types) == 0 {
+		return map[string]checks.Domain{}, nil
+	}
+	if _, err := g.Client(); err != nil {
+		return nil, fmt.Errorf("the checks data names the functions of its types, whose values only their glue gives: %w", err)
+	}
+	if g.code.Types == nil {
+		return nil, fmt.Errorf("the checks data names the functions of its types, and the %s glue does not answer checks, which gives them", g.c.Language())
+	}
+	types, err := checks.ReadDomains(g.code.Types)
+	if err != nil {
+		return nil, fmt.Errorf("the glue answered checks with types: %w", err)
+	}
+	return types, nil
 }
 
 // Symmetric is the glue's answer to symmetric (glue.Client.Symmetric).

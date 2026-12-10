@@ -231,17 +231,17 @@ func TestTheModuleAnswersTheFunctionsOfTheEnvironment(t *testing.T) {
 	})
 }
 
-func TestTheDataGivesItsTypesSymmetricTypesAndEnvironmentAsTheChecksRequestDoes(t *testing.T) {
+func TestTheDataGivesTheTypesGivenItsSymmetricTypesAndEnvironmentAsTheChecksRequestDoes(t *testing.T) {
 	// Setup
 	yes := true
-	d, err := ReadData(strings.NewReader(`{"csdf-checks": 1, "types": {"ID": {"values": ["a", "b"]}}, "symmetric": ["ID"],
+	d, err := ReadData(strings.NewReader(`{"csdf-checks": 2, "types": {"ID": "Ids"}, "symmetric": ["ID"],
 		"environment": {"it shines": true, "f($_0)": {"apply": "F"}, "$_0 holds": {"decide": "Holds"}}}`))
 	if err != nil {
 		t.Fatal(err)
 	}
 
 	// Execute
-	got, err := d.Glue()
+	got, err := d.Glue(map[string]Domain{"ID": Listed(value.String("a"), value.String("b"))})
 
 	// Assert
 	if err != nil {

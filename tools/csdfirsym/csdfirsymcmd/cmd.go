@@ -60,17 +60,22 @@ func NewMainFunc() cli.MainFunc[*checkspass.Options] {
 var _ explore.Side = (*gluelaunch.Lazy)(nil)
 
 // annotated is the diagram of in annotated with its symmetry, the glue
-// asked what only the language tells: an atom by symmetric, the checks
-// code by module_symmetric when the data names a function and nothing
-// (explore.NoCodeTellsApart) when it names none, and a function of the
-// environment tried of every value of its arguments (explore.ReadsNoBody).
+// asked what only the language tells: the types by checks, an atom by
+// symmetric, the checks code by module_symmetric when the data names a
+// function of code and nothing (explore.NoCodeTellsApart) when it names
+// none, and a function of the environment tried of every value of its
+// arguments (explore.ReadsNoBody).
 func annotated(in checkspass.Input) ([]byte, error) {
-	c, err := in.Data.Glue()
+	types, err := in.Glue.Types()
+	if err != nil {
+		return nil, err
+	}
+	c, err := in.Data.Glue(types)
 	if err != nil {
 		return nil, err
 	}
 	module := explore.ModuleTellsApart(in.Glue.ModuleSymmetric)
-	if len(in.Data.Functions()) == 0 {
+	if len(in.Data.Code()) == 0 {
 		module = explore.NoCodeTellsApart
 	}
 	answers := explore.Symmetry{TellsApart: in.Glue.Symmetric, ModuleTellsApart: module, EnvironmentTellsApart: explore.ReadsNoBody}

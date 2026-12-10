@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -193,41 +194,42 @@ const defs = `package defs
 
 import "github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
 
+func Zero() *value.Value { return value.Int(0) }
+
 func Added(total, n *value.Value) *value.Value { return n }
 
 func Small(total *value.Value) bool { return true }
 `
 
-func TestChecksSaysWhatTheFunctionsTheDataNamesReadAndCompilesWithTheData(t *testing.T) {
+func TestChecksIsAnsweredByTheEvaluatorStartedOfTheData(t *testing.T) {
 	// Setup
 	path := filepath.Join(t.TempDir(), "defs.go")
 	if err := os.WriteFile(path, []byte(defs), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	s := &spyStart{}
-	data := `{"csdf-checks": 1, "types": {}, "ghosts": [{"name": "total", "initial": 0, "updates": {"add": "Added"}}],` +
+	data := `{"csdf-checks": 2, "types": {}, "ghosts": [{"name": "total", "initial": "Zero", "updates": {"add": "Added"}}],` +
 		` "invariants": [{"name": "small", "holds": "Small"}], "environment": {"$_0 fits": {"decide": "Small"}, "$_0 rains": true}}`
 
 	// Execute
-	got := served(t, New([]string{path}, s.start), `{"op": "checks", "data": `+data+`}`, `{"op": "decide", "function": "$_0 fits", "values": [[1]]}`)
+	got := served(t, New([]string{path}, s.start), `{"op": "checks", "data": `+data+`}`)
 
 	// Assert
-	want := []string{
-		`{"environment":{"$_0 fits":"function"},"ghosts":[{"name":"total","updates":{"add":["n","total"]}}],"invariants":[{"name":"small","reads":["total"]}]}`,
-		`{"results":[true]}`,
-	}
-	if d := cmp.Diff(want, got); d != "" {
-		t.Errorf("(-want +got):\n%s", d)
+	if want := []string{`{"results":[true]}`}; !slices.Equal(got, want) {
+		t.Errorf("answered %v, want the evaluator's answer %v", got, want)
 	}
 	if len(s.inputs) != 1 || string(s.inputs[0].Checks) != data {
-		t.Errorf("the evaluator is started of the checks data: %+v", s.inputs)
+		t.Fatalf("the evaluator is started of the checks data: %+v", s.inputs)
+	}
+	if want := []string{`{"op":"checks"}`}; !slices.Equal(s.evaluators[0].requests, want) {
+		t.Errorf("the evaluator is asked %v, want %v", s.evaluators[0].requests, want)
 	}
 }
 
 func TestTheGlueRefusesARequestItCannotAnswer(t *testing.T) {
 	tests := map[string]struct{ request, want string }{
 		"checks naming a function the definitions do not define": {
-			`{"op": "checks", "data": {"csdf-checks": 1, "types": {}, "invariants": [{"name": "i", "holds": "Missing"}]}}`,
+			`{"op": "checks", "data": {"csdf-checks": 2, "types": {}, "invariants": [{"name": "i", "holds": "Missing"}]}}`,
 			"Missing",
 		},
 		"a request about the checks before checks": {

@@ -3,6 +3,7 @@ package glue
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"fmt"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
@@ -226,22 +227,37 @@ func (c *Client) Invariants(envs []Binding) ([][]string, error) {
 	return results[[]string](c, "glue.Client.Invariants", map[string]any{"op": "invariants", "envs": envs}, len(envs))
 }
 
+// DataChecks is the answer to checks carrying the checks data
+// (docs/GLUE_COMMANDS.md, The checks request): what the glue's DEFS give
+// of it.
+type DataChecks struct {
+	// Types are the values of each type, an object of a type -> its
+	// DOMAIN, as the glue writes them.
+	Types json.RawMessage `json:"types"`
+	// Ghosts are the ghosts, in order, each with its initial value and what
+	// each of its updates reads.
+	Ghosts []Ghost `json:"ghosts"`
+	// Invariants are the invariants, in order, with what each reads.
+	Invariants []Invariant `json:"invariants"`
+}
+
 // ChecksCode sends the checks data data to the glue, which loads the
-// functions it names from its DEFS, and is what they read
-// (docs/GLUE_COMMANDS.md, Checks data and checks code): the ghosts with
-// what each update reads, and the invariants with what each reads, in
-// order; no other part.
-func (c *Client) ChecksCode(data []byte) (Checks, error) {
+// functions it names from its DEFS, and is what they give: the types, and
+// the ghosts with their initial values and what each update reads, and the
+// invariants with what each reads, in order; no other part.
+func (c *Client) ChecksCode(data []byte) (DataChecks, error) {
 	var answer struct {
-		Ghosts     []Ghost     `json:"ghosts"`
-		Invariants []Invariant `json:"invariants"`
-		Error      *string     `json:"error"`
+		DataChecks
+		Error *string `json:"error"`
 	}
 	if err := c.request(map[string]any{"op": "checks", "data": json.RawMessage(data)}, &answer); err != nil {
-		return Checks{}, fmt.Errorf("glue.Client.ChecksCode: %w", err)
+		return DataChecks{}, fmt.Errorf("glue.Client.ChecksCode: %w", err)
 	}
 	if answer.Error != nil {
-		return Checks{}, fmt.Errorf("glue.Client.ChecksCode: an error: %s", *answer.Error)
+		return DataChecks{}, fmt.Errorf("glue.Client.ChecksCode: an error: %s", *answer.Error)
 	}
-	return Checks{Ghosts: answer.Ghosts, Invariants: answer.Invariants}, nil
+	if answer.Types == nil {
+		return DataChecks{}, errors.New("glue.Client.ChecksCode: the glue answered checks without types")
+	}
+	return answer.DataChecks, nil
 }

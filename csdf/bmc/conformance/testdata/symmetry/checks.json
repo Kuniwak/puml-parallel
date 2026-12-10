@@ -1,7 +1,9 @@
 {
-  "csdf-checks": 1,
+  "csdf-checks": 2,
   "types": {
-    "L": {"values": ["l0", "l1", "l2"]}
+    "L": "LValues"
   },
-  "symmetric": ["L"]
+  "symmetric": [
+    "L"
+  ]
 }
