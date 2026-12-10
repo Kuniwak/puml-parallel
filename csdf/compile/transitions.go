@@ -270,23 +270,10 @@ func (l *lines) test(c condition, fail string) {
 // other conjunct of the post a test of the values after.
 func (w *transitionsWriter) step(b *strings.Builder, name string, at place, vars []string, fields []model.Field, e core.Edge) ([]model.Typed, error) {
 	dst := w.d.Vars[e.Dst]
-	sc := stepScope{before: map[string]string{}, after: map[string]string{}}
-	for i, v := range vars {
-		sc.before[v] = fmt.Sprintf("vars[%d]", i)
-	}
-	for j, f := range fields {
-		sc.before[f.Name] = fmt.Sprintf("fields[%d]", j)
-	}
-	for k, v := range dst {
-		sc.after[v] = fmt.Sprintf("after[%d]", k)
-	}
-	var guard []condition
-	for _, c := range clause.Flat(e.Guard) {
-		cond, err := w.condition(c, sc, false, at)
-		if err != nil {
-			return nil, err
-		}
-		guard = append(guard, cond)
+	sc := scopeOf(vars, fields, dst)
+	guard, err := w.guardConditions(sc, at, e)
+	if err != nil {
+		return nil, err
 	}
 	given := map[int]string{}
 	var assignments []assignment
@@ -384,6 +371,36 @@ func (w *transitionsWriter) step(b *strings.Builder, name string, at place, vars
 	l.depth--
 	l.line("}")
 	return chosen, nil
+}
+
+// scopeOf is the scope of a step out of a state of vars, of an event of
+// fields, into one of dst.
+func scopeOf(vars []string, fields []model.Field, dst []string) stepScope {
+	sc := stepScope{before: map[string]string{}, after: map[string]string{}}
+	for i, v := range vars {
+		sc.before[v] = fmt.Sprintf("vars[%d]", i)
+	}
+	for j, f := range fields {
+		sc.before[f.Name] = fmt.Sprintf("fields[%d]", j)
+	}
+	for k, v := range dst {
+		sc.after[v] = fmt.Sprintf("after[%d]", k)
+	}
+	return sc
+}
+
+// guardConditions are the conjuncts of e's guard, at at, as conditions of
+// sc, in order.
+func (w *transitionsWriter) guardConditions(sc stepScope, at place, e core.Edge) ([]condition, error) {
+	var guard []condition
+	for _, c := range clause.Flat(e.Guard) {
+		cond, err := w.condition(c, sc, false, at)
+		if err != nil {
+			return nil, err
+		}
+		guard = append(guard, cond)
+	}
+	return guard, nil
 }
 
 // condition is a conjunct as Go: expr, a bool, or, errs, a (bool, error)
