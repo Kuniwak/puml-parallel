@@ -2,6 +2,7 @@ package coreio_test
 
 import (
 	"bytes"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -48,11 +49,11 @@ func TestTheJSONOfADiagramWritesItBack(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if diff := cmp.Diff(want, got); diff != "" {
-				t.Errorf("the CSDF of the JSON read back (-want +got):\n%s", diff)
+			if got != want {
+				t.Errorf("the CSDF of the JSON read back (-want +got):\n%s", cmp.Diff(want, got))
 			}
-			if diff := cmp.Diff(d, read); diff != "" {
-				t.Errorf("the diagram of the JSON read back (-want +got):\n%s", diff)
+			if !reflect.DeepEqual(d, read) {
+				t.Errorf("the diagram of the JSON read back (-want +got):\n%s", cmp.Diff(d, read))
 			}
 		})
 	}
