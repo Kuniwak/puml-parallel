@@ -38,9 +38,6 @@ func TestMain(m *testing.M) {
 // cache; a test under -short, which builds nothing, is skipped.
 func builder(t testing.TB, cache string) Builder {
 	t.Helper()
-	if testing.Short() {
-		t.Skip("go build is slow; skipped under -short")
-	}
 	goCmd, err := exec.LookPath("go")
 	if err != nil {
 		t.Skip("go is not on the PATH")
