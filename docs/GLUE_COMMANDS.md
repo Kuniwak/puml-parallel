@@ -794,6 +794,10 @@ of every model and never asks whether a model has one:
 - **independent**: the maps whose instances move independently in each
   control state, as the pass `csdfirpor` annotates the diagram, which a
   driver's `--por` reduces by; none of a diagram it did not annotate.
+- **symmetric**: the representative of the renamings of a state, by the
+  symmetry the pass `csdfirsym` annotates the diagram with, which a
+  driver's `--symmetry` stores a state by; none of a diagram it did not
+  annotate.
 
 A driver refuses with exit 2, never exploring, an option it does not
 take: one it does not support yet, one it does not plan to take, or the
@@ -802,7 +806,9 @@ message names the option and says which. `--cone` the driver never
 takes: the message names `csdfircone`, the pass over the diagram's JSON
 removing the variables outside the cone of influence before the model is
 emitted. `--por` the bounded model checker takes of a diagram
-`csdfirpor` annotated, and refuses of one it did not, naming `csdfirpor`.
+`csdfirpor` annotated, and refuses of one it did not, naming `csdfirpor`;
+`--symmetry` likewise of a diagram `csdfirsym` annotated, naming
+`csdfirsym`.
 
 Its report is csdfirbmc's. An emitted model asks no `decide`, `apply`,
 `ghosts` or `invariants` request; those stay requests for a tool walking
@@ -1109,11 +1115,22 @@ increments each a failing test first and one commit:
    (`model.Labels.Counting`, which `explore.Adapted` answers); a model counting nothing
    is refused with `--stats: the model counts nothing of what its edges
    take`. `--symmetry` stores a state by the representative of its
-   renamings the model gives (`model.Labels.Symmetric`), decided just in
-   time, when the driver asks it. The emitted model reads for it the files of the
-   checks module and of the definitions it carries (`CsdfSources`,
-   `CsdfDefsSources`); a model renaming nothing is refused with
-   `--symmetry: the model renames nothing of its states`. The driver
+   renamings the model gives (`model.Labels.Symmetric`). The declaration
+   of `SYMMETRIC` is judged once, ahead of the walk, by the pass
+   `csdfirsym` over the diagram's JSON, which takes the glue by
+   `-evaluator` as `csdfircone` and `csdfirpor` do and asks it what only
+   the language tells (`symmetric` of an atom, `module_symmetric` of the
+   checks code when the data names a function, `apply` and `decide` of a
+   function of the environment, tried of every value of its arguments);
+   a declaration refused is reported by the pass, with exit 2 and why,
+   and never reaches the model. The pass annotates the diagram with what
+   renaming a state reads (`"annotations": {"csdfirsym": {"symmetry":
+   {"groups", "names", "fields", "maps"}}}`), the emitted model carries
+   that annotation alone, and its `Symmetric` renames by it
+   (csdf/bmc/symmetry, the same code as the walk's). A model of a diagram
+   not annotated is refused with `--symmetry: the model's diagram is not
+   annotated with its symmetry; annotate it first with csdfirsym CHECKS <
+   DIAGRAM.json`, as `--por` is naming `csdfirpor`. The driver
    takes no option giving the environment (`--env` was removed, #515,
    step 1.5b): every function of it is defined in DEFS or given in the
    checks' `ENVIRONMENT`, so the model has no environment part
