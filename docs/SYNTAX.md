@@ -147,7 +147,13 @@ post, which read a field by its name. Whitespace and comments around `?` and `!`
 are removed, so `c ? x` is `c?x`. Composition synchronises on channels, and
 `csdfpromote` matches `sync` and `constrain` by the channel, and hiding hides
 channels: a hidden field is a value the `tau` chooses, which the clauses still
-read by its name.
+read by its name. Planned (docs/NEXT_STATE_FUNCTIONS.md, Hidden events keep
+their origin): a hidden edge keeps the event it hid as its origin, written as a
+`' CSDF-HIDDEN c?x!y` line before the edge, its fields bound by the step rather
+than by an ∃ the hiding writes; the edge stays `tau` with no fields. The lines
+`hidden_line`, `move_line` and `annotation_line` of docs/NEXT_STATE_FUNCTIONS.md
+(Hidden events keep their origin) join `trivia`
+when implemented.
 
 Identifiers are not restricted to ASCII: any Unicode letter or digit is accepted, with `_`, so a
 state ID or a state variable may be written in Japanese (`承認記録' の承認者 = 操作者`).

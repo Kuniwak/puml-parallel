@@ -189,7 +189,7 @@ next-state terms:
 | `update` | TERM after, TERM before, TERM key, TERM value | `@update` |
 | `frame` | TERM after, TERM before, TERM key, … | `@frame` |
 | `empty` | TERM | `@empty` |
-| `exists` | TYPE, bound hole, FORM | `@exists`, the ∃ of hiding and promotion |
+| `exists` | TYPE, bound hole, FORM | `@exists`, the ∃ of hiding and promotion (planned: neither writes it, a hidden field and a promoted `tau`'s instance being bound by the step, docs/NEXT_STATE_FUNCTIONS.md, Hidden events keep their origin) |
 | `inputs` | ATOM (the input function, its holes the reads), NAMES fields | `@inputs` |
 | `promote_inputs` | FORM, TERM map, TERM key | `@promote_inputs` |
 | `join` | FORM, FORM | `@join` |
@@ -364,7 +364,9 @@ from every name its clause could otherwise read. csdfhide picks the bound
 name of an `exists` it writes fresh against every word of the body's
 text, so no `?` already in the body becomes bound; an author writing an
 `exists` marker chooses a name not otherwise written as `?name` in its
-body. The body is an atom of
+body. Planned (docs/NEXT_STATE_FUNCTIONS.md, Hidden events keep their
+origin): csdfhide writes no `exists`, a hidden field being bound by the
+step through the edge's origin. The body is an atom of
 the glue's language whose holes include the bound one, so a glue never
 introduces a binder of its own language (a lambda) that the tools would
 have to rename.
@@ -754,12 +756,13 @@ holes as its reads, nothing determined.
 - **csdfparallel, csdfhide, csdfpromote, csdfcompplantuml** require a glue providing
   `rendering`, given on the command line, and refuse to start without one
   with exit 2, naming the service. They render what they generate (the
-  join of next-state terms, the ∃ of hiding, the map constructs and the
+  join of next-state terms, the ∃ of hiding (planned: none, Hidden events
+  keep their origin in docs/NEXT_STATE_FUNCTIONS.md), the map constructs and the
   `at` of promotion) and lift the operands' atoms where they must rewrite
   a construct. A renaming is a substitution into holes and asks nothing.
   A glue carries a construct only around atoms of its own language: a
   construct the glue does not read back as written, such as an ∃ of hiding
-  around an atom of another language, is refused with exit 2, as the
+  (until S5a of docs/NEXT_STATE_FUNCTIONS.md) around an atom of another language, is refused with exit 2, as the
   rewrite mode refuses it, saying to give the glue of the atoms' language.
 - **csdfirbmc and the Go walk** lift every atom when they read a model and
   evaluate the tree as today.
