@@ -91,6 +91,18 @@ class DiagramTest(unittest.TestCase):
         self.assertEqual(Atom(text=("", " > ", ""), holes=(0, 1), primed=(False, False), function="$_0 > $_1",
                               args=(Free("x"), Free("n"))), d.edges[0].guard[0])
 
+    def test_reads_a_hinted_exists_as_the_exists_without_its_hint(self):
+        # Setup
+        hinted = dict(exists("T", builtin("at", idx("m'", fixture.bound(0)), state="open")), hint="y")
+        doc = diagram({"s0": ["n"]}, "s0", init_post=[atom("$n' == 0")],
+                      edges=[edge("s0", "s0", "c", post=[hinted])])
+
+        # Execute
+        d = Diagram.from_json(doc)
+
+        # Assert
+        self.assertEqual(Exists("T", (Builtin("at", (Index(Free("m", True), Bound(0)),), ("open",)),)), d.edges[0].post[0])
+
     def test_reads_an_any_as_the_variable_after_the_step_and_its_type(self):
         # Setup
         doc = diagram({"s0": ["n"]}, "s0", init_post=[atom("$n' == 0")],

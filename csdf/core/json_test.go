@@ -42,7 +42,7 @@ func TestFormulaDocOf(t *testing.T) {
  "args":[{"kind":"field","of":{"kind":"index","map":{"kind":"free","name":"m","primed":true},"key":{"kind":"free","name":"x"}},"name":"stock"},{"kind":"free","name":"stock"},{"kind":"free","name":"q"}],
  "text":[""," = "," - ",""],"primed":[true,false,false],"function":"$_0 = $_1 - $_2"},
 {"kind":"builtin","op":"ne","args":[{"kind":"free","name":"from"},{"kind":"free","name":"to"}]},
-{"kind":"exists","type":"locations","body":[{"kind":"builtin","op":"at","args":[{"kind":"index","map":{"kind":"bound","index":0},"key":{"kind":"free","name":"x"}}],"state":"open"}]}
+{"kind":"exists","hint":"m2","type":"locations","body":[{"kind":"builtin","op":"at","args":[{"kind":"index","map":{"kind":"bound","index":0},"key":{"kind":"free","name":"x"}}],"state":"open"}]}
 ]`,
 		},
 		"an @at over several states": {
@@ -51,7 +51,7 @@ func TestFormulaDocOf(t *testing.T) {
 		},
 		"an atom under a binder": {
 			text: "@exists(v : T) ($v > 0)",
-			want: `[{"kind":"exists","type":"T","body":[{"kind":"atom","pieces":[""," > 0"],"holes":[0],"args":[{"kind":"bound","index":0}],"text":[""," > 0"],"primed":[false],"function":"$_0 > 0"}]}]`,
+			want: `[{"kind":"exists","hint":"v","type":"T","body":[{"kind":"atom","pieces":[""," > 0"],"holes":[0],"args":[{"kind":"bound","index":0}],"text":[""," > 0"],"primed":[false],"function":"$_0 > 0"}]}]`,
 		},
 		"text after a hole that could continue its name, spaced in the derived text only": {
 			text: "$x が多い",
@@ -209,7 +209,7 @@ func jsonDiagrams(t *testing.T) map[string]struct {
 		"a start edge with an ∃": {
 			d: &Diagram{PostMode: PostModePredicate, States: []string{"s0"}, Vars: map[string][]string{"s0": {"n"}}, Types: map[string]types.Type{"n": types.Named("N")}, Init: "s0", InitPost: mustParse(t, "@exists(v : N) (@eq(n', v))")},
 			want: `{"version": 7, "post_mode": "predicate", "name": "", "states": ["s0"], "labels": {}, "vars": {"s0": [{"name": "n", "type": "N"}]}, "channels": {},
-"init": "s0", "init_post": [{"kind": "exists", "type": "N", "body": [{"kind": "builtin", "op": "eq", "args": [{"kind": "free", "name": "n", "primed": true}, {"kind": "bound", "index": 0}]}]}], "init_drawn": [],
+"init": "s0", "init_post": [{"kind": "exists", "hint": "v", "type": "N", "body": [{"kind": "builtin", "op": "eq", "args": [{"kind": "free", "name": "n", "primed": true}, {"kind": "bound", "index": 0}]}]}], "init_drawn": [],
 "edges": [], "ends": [], "assumes": [], "families": []}`,
 		},
 		"an end edge": {
@@ -684,7 +684,7 @@ func TestReadDiagramRefuses(t *testing.T) {
 	}
 }
 
-// TestAFormulaIsWrittenAndReadBack writes the hint of a hole, and an any
+// TestAFormulaIsWrittenAndReadBack writes the hint of a hole and of an ∃, and an any
 // value as a kind of its own, and reads them back.
 func TestAFormulaIsWrittenAndReadBack(t *testing.T) {
 	cases := []struct {
@@ -700,6 +700,12 @@ func TestAFormulaIsWrittenAndReadBack(t *testing.T) {
 			}}}},
 			want: `[{"kind":"atom","function":"$_0 > $_1","pieces":[""," > ",""],"text":[""," > ",""],"holes":[0,1],"primed":[false,false],"hints":["x",""],` +
 				`"args":[{"kind":"index","map":{"kind":"free","name":"m"},"key":{"kind":"free","name":"k"}},{"kind":"free","name":"n"}]}]`,
+		},
+		{
+			name: "the hint of an exists",
+			f: clause.And{Conjuncts: []clause.Formula{clause.Exists{Hint: "x", Type: "N", Body: clause.And{Conjuncts: []clause.Formula{
+				clause.Builtin{Op: clause.OpEq, Args: []clause.Term{clause.Free{Name: "n", Primed: true}, clause.Bound{}}}}}}}},
+			want: `[{"kind":"exists","hint":"x","type":"N","body":[{"kind":"builtin","op":"eq","args":[{"kind":"free","name":"n","primed":true},{"kind":"bound","index":0}]}]}]`,
 		},
 		{
 			name: "an any value",

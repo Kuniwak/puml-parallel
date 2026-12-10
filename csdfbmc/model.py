@@ -335,7 +335,7 @@ def _fields(doc: dict, what: str, required: tuple[str, ...], optional: tuple[str
 _TERMS = {"free": (("name",), ("primed",)), "bound": (("index",), ()), "index": (("map", "key"), ()),
           "field": (("of", "name"), ()), "app": (("fn", "args"), ()), "lit": (("value",), ())}
 _CONJUNCTS = {"atom": (("pieces", "holes", "args", "text", "primed", "function"), ("hints",)),
-              "builtin": (("op", "args"), ("state", "states", "function", "inputs")), "exists": (("type", "body"), ()),
+              "builtin": (("op", "args"), ("state", "states", "function", "inputs")), "exists": (("type", "body"), ("hint",)),
               "any_value": (("var", "type"), ())}
 
 

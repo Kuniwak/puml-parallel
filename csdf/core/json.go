@@ -401,9 +401,11 @@ func (doc BuiltinDoc) states() ([]string, error) {
 }
 
 // ExistsDoc is ∃: the type it ranges over, and its body, where the variable
-// it binds is the bound index 0. A hint carries no meaning and is not
-// written, and one read has none.
+// it binds is the bound index 0. Hint is the name the clause gave that
+// variable (clause.Exists), left out when it gave none; like the hints of
+// an atom's holes, it carries no meaning.
 type ExistsDoc struct {
+	Hint string       `json:"hint,omitempty"`
 	Type string       `json:"type"`
 	Body []FormulaDoc `json:"body"`
 }
@@ -904,7 +906,7 @@ func formulaDocs(f clause.And) ([]FormulaDoc, error) {
 			if err != nil {
 				return nil, err
 			}
-			out = append(out, FormulaDoc{Exists: &ExistsDoc{Type: c.Type, Body: body}})
+			out = append(out, FormulaDoc{Exists: &ExistsDoc{Hint: c.Hint, Type: c.Type, Body: body}})
 		case clause.AnyValue:
 			out = append(out, FormulaDoc{AnyValue: &AnyValueDoc{Var: termDoc(c.Var), Type: c.Type}})
 		case clause.Promote:
@@ -1049,7 +1051,7 @@ func (doc FormulaDoc) formula() (clause.Formula, error) {
 		if err != nil {
 			return nil, err
 		}
-		return clause.Exists{Type: doc.Exists.Type, Body: body}, nil
+		return clause.Exists{Hint: doc.Exists.Hint, Type: doc.Exists.Type, Body: body}, nil
 	}
 }
 
