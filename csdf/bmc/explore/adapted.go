@@ -75,16 +75,7 @@ func (a *Adapted) Symmetric() (model.Representative, error) {
 	if err != nil {
 		return nil, err
 	}
-	return func(s model.State) (model.State, error) {
-		if s.Control == model.Tick {
-			return s, nil
-		}
-		least, err := sy.canonical(s.Control, s.Values, s.Ghosts)
-		if err != nil {
-			return model.State{}, err
-		}
-		return model.State{Control: s.Control, Values: least, Ghosts: s.Ghosts}, nil
-	}, nil
+	return sy.renaming.Representative(), nil
 }
 
 // Counting is a's model counting what each edge takes as it is asked

@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"slices"
 
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/model"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
 )
 
@@ -134,4 +135,19 @@ func (r *Renaming) Canonical(sid string, vars, ghosts []*value.Value) ([]*value.
 		}
 	}
 	return least, nil
+}
+
+// Representative is the representative of the renamings of a state
+// (Canonical), ✓ kept as it is.
+func (r *Renaming) Representative() model.Representative {
+	return func(s model.State) (model.State, error) {
+		if s.Control == model.Tick {
+			return s, nil
+		}
+		least, err := r.Canonical(s.Control, s.Values, s.Ghosts)
+		if err != nil {
+			return model.State{}, err
+		}
+		return model.State{Control: s.Control, Values: least, Ghosts: s.Ghosts}, nil
+	}
 }
