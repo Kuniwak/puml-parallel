@@ -491,3 +491,32 @@ func TestModuleSymmetricAsksForTheChecksDataFirst(t *testing.T) {
 		t.Errorf("(-want +got):\n%s", d)
 	}
 }
+
+func TestSymmetricRequestsMissingARequiredFieldAreRefused(t *testing.T) {
+	const checks = `{"op": "checks", "data": {"csdf-checks": 1, "types": {}}}`
+	tests := map[string]struct{ request, want string }{
+		"symmetric of no params": {`{"op": "symmetric", "atom": ` + lessThan3 + `, "maps": [], "groups": [["a", "b"]]}`,
+			`{"error":"a request 'symmetric' carries 'params'"}`},
+		"symmetric of no maps": {`{"op": "symmetric", "atom": ` + lessThan3 + `, "params": [0], "groups": [["a", "b"]]}`,
+			`{"error":"a request 'symmetric' carries 'maps'"}`},
+		"symmetric of no groups": {`{"op": "symmetric", "atom": ` + lessThan3 + `, "params": [0], "maps": []}`,
+			`{"error":"a request 'symmetric' carries 'groups'"}`},
+		"module_symmetric of no names": {`{"op": "module_symmetric", "maps": [], "groups": [["a", "b"]]}`,
+			`{"error":"a request 'module_symmetric' carries 'names'"}`},
+		"module_symmetric of no maps": {`{"op": "module_symmetric", "names": [], "groups": [["a", "b"]]}`,
+			`{"error":"a request 'module_symmetric' carries 'maps'"}`},
+		"module_symmetric of no groups": {`{"op": "module_symmetric", "names": [], "maps": []}`,
+			`{"error":"a request 'module_symmetric' carries 'groups'"}`},
+	}
+	for name, tc := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			got := served(t, New(nil, (&spyStart{}).start), checks, tc.request)
+
+			// Assert
+			if d := cmp.Diff(tc.want, got[1]); d != "" {
+				t.Errorf("(-want +got):\n%s", d)
+			}
+		})
+	}
+}

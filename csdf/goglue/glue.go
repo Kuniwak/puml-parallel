@@ -128,12 +128,13 @@ type request struct {
 	Data     json.RawMessage   `json:"data"`
 	Diagram  json.RawMessage   `json:"diagram"`
 	Checks   json.RawMessage   `json:"checks"`
-	// The fields of symmetric and module_symmetric: maps, valued, records
-	// and scalars name arguments by index (symmetric) or names by name
-	// (module_symmetric), so they are read by the request (holdingOf).
-	Params       []int           `json:"params"`
-	Names        []string        `json:"names"`
-	Groups       [][]string      `json:"groups"`
+	// The fields of symmetric and module_symmetric, read by symmetryOf:
+	// params (symmetric) or names (module_symmetric), maps and groups each
+	// required, the rest optional. Maps, valued, records and scalars name
+	// arguments by index (symmetric) or names by name (module_symmetric).
+	Params       json.RawMessage `json:"params"`
+	Names        json.RawMessage `json:"names"`
+	Groups       json.RawMessage `json:"groups"`
 	Maps         json.RawMessage `json:"maps"`
 	Fields       []string        `json:"fields"`
 	ScalarFields []string        `json:"scalar_fields"`
@@ -312,7 +313,7 @@ func (g *Glue) checksOf(raw json.RawMessage) ([]byte, error) {
 // (inprocess.Parsed.AtomTellsApart), as the in-process walk reads it. No
 // evaluator is started.
 func (g *Glue) atomSymmetric(r request) ([]byte, error) {
-	maps, h, err := holdingOf[int](r)
+	s, err := symmetryOf[int](r, "params", r.Params)
 	if err != nil {
 		return nil, err
 	}
@@ -320,7 +321,7 @@ func (g *Glue) atomSymmetric(r request) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	return symmetricAnswer(p.AtomTellsApart(r.Atom, r.Params, maps, h, r.Groups))
+	return symmetricAnswer(p.AtomTellsApart(r.Atom, s.args, s.maps, s.holding, s.groups))
 }
 
 // moduleSymmetric is the answer to module_symmetric r: how the checks
@@ -333,7 +334,7 @@ func (g *Glue) moduleSymmetric(r request) ([]byte, error) {
 	if g.checks == nil {
 		return nil, fmt.Errorf("%s asks about the checks; send checks first, carrying the checks data", r.Op)
 	}
-	maps, h, err := holdingOf[string](r)
+	s, err := symmetryOf[string](r, "names", r.Names)
 	if err != nil {
 		return nil, err
 	}
@@ -348,7 +349,7 @@ func (g *Glue) moduleSymmetric(r request) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	return symmetricAnswer(p.TellsApart(r.Names, maps, h, r.Groups))
+	return symmetricAnswer(p.TellsApart(s.args, s.maps, s.holding, s.groups))
 }
 
 // parsed is the definitions and the checks module of the checks data
@@ -361,24 +362,46 @@ func (g *Glue) parsed(data []byte) (inprocess.Parsed, error) {
 	return m.Parse()
 }
 
-// holdingOf are the maps of r and what it says may hold an ID, the
-// arguments named by A: int for symmetric, string for module_symmetric.
-// A field left out is nil, which the judge takes at its safe side.
-func holdingOf[A comparable](r request) ([]A, glue.Holding[A], error) {
-	h := glue.Holding[A]{Fields: r.Fields, ScalarFields: r.ScalarFields}
-	var maps []A
+// symmetry is what a symmetric or module_symmetric request asks of: the
+// arguments (params or names) ranging over the IDs, the maps keyed by
+// them, what else may hold one, and the groups of IDs.
+type symmetry[A comparable] struct {
+	args, maps []A
+	holding    glue.Holding[A]
+	groups     [][]string
+}
+
+// symmetryOf is what r asks of, its arguments the field named args, raw,
+// named by A: int for symmetric, string for module_symmetric. The
+// arguments, maps and groups are required, as the Python glue requires
+// them (csdfbmc.protocol.field); only the holding fields may be left out,
+// one left out nil, which the judge takes at its safe side.
+func symmetryOf[A comparable](r request, args string, raw json.RawMessage) (symmetry[A], error) {
+	out := symmetry[A]{holding: glue.Holding[A]{Fields: r.Fields, ScalarFields: r.ScalarFields}}
+	for _, f := range []struct {
+		name string
+		raw  json.RawMessage
+		to   any
+	}{{args, raw, &out.args}, {"maps", r.Maps, &out.maps}, {"groups", r.Groups, &out.groups}} {
+		if f.raw == nil {
+			return symmetry[A]{}, fmt.Errorf("a request '%s' carries '%s'", r.Op, f.name)
+		}
+		if err := json.Unmarshal(f.raw, f.to); err != nil {
+			return symmetry[A]{}, err
+		}
+	}
 	for _, f := range []struct {
 		raw json.RawMessage
 		to  *[]A
-	}{{r.Maps, &maps}, {r.Valued, &h.Valued}, {r.Records, &h.Records}, {r.Scalars, &h.Scalars}} {
+	}{{r.Valued, &out.holding.Valued}, {r.Records, &out.holding.Records}, {r.Scalars, &out.holding.Scalars}} {
 		if f.raw == nil {
 			continue
 		}
 		if err := json.Unmarshal(f.raw, f.to); err != nil {
-			return nil, glue.Holding[A]{}, err
+			return symmetry[A]{}, err
 		}
 	}
-	return maps, h, nil
+	return out, nil
 }
 
 // symmetricAnswer is the answer to symmetric or module_symmetric whose
