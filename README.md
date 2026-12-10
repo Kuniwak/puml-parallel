@@ -2478,10 +2478,10 @@ names a function, and a function of the environment tried of every value
 of its arguments by `apply` and `decide`. A diagram of no such atom, with
 checks data naming no function, asks the glue nothing and starts none.
 csdfglue-go answers both requests, reading the atoms and the functions
-the checks data names in its DEFS as the in-process walk does. The Go driver of an emitted model takes `--symmetry` of an
-annotated diagram and finds the states and the traces `csdfirbmc
---symmetry` finds; of a diagram not annotated it refuses `--symmetry`,
-naming `csdfirsym`.
+the checks data names in its DEFS as the in-process walk does. The Go
+driver of an emitted model takes `--symmetry` of an annotated diagram and
+finds the states and the traces `csdfirbmc --symmetry` finds; of a diagram
+not annotated it refuses `--symmetry`, naming `csdfirsym`.
 
 ```console
 $ csdfirsym -evaluator 'go=csdfglue-go defs.go' checks.json < d.json > annotated.json
