@@ -780,13 +780,7 @@ func (doc DiagramDoc) diagram() (*Diagram, error) {
 		return nil, err
 	}
 	d := &Diagram{PostMode: mode, Name: doc.Name, States: append([]string{}, doc.States...), Vars: map[string][]string{},
-		Init: doc.Init, InitDrawn: PositionsOf(doc.InitDrawn), Observes: observationOf(doc.Observes), Language: doc.Language, Annotations: compacted(doc.Annotations)}
-	if len(doc.Labels) > 0 {
-		d.Labels = make(map[string]string, len(doc.Labels))
-		for s, l := range doc.Labels {
-			d.Labels[s] = l
-		}
-	}
+		Labels: stringsOf(doc.Labels), Init: doc.Init, InitDrawn: PositionsOf(doc.InitDrawn), Observes: observationOf(doc.Observes), Language: doc.Language, Annotations: compacted(doc.Annotations)}
 	ts := map[string]types.Type{}
 	for _, s := range slices.Sorted(maps.Keys(doc.Vars)) {
 		if err := readVars(s, doc.Vars[s], d.Vars, ts); err != nil {
