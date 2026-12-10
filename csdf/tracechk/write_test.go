@@ -22,12 +22,19 @@ func TestWriteTraceIsReadBackAsTheSameTrace(t *testing.T) {
 			trace: tracechk.Trace{Events: []string{"a", "b"}, Refusals: []tracechk.Refusal{
 				{After: 0, Events: []string{"c"}}, {After: 1, Events: []string{"c", "d"}}, {After: 1, Events: []string{"e"}}}},
 			want: versionRow + "event\trefuse\n\tc\na\tc d\n\te\nb\t\n"},
-		"guards, a step of no guard written -": {
-			trace: tracechk.Trace{Events: []string{"a", "b"}, Guards: [][]tracechk.GuardStep{{{{true, false}, {true}}, {}}, nil}},
-			want:  versionRow + "event\tguard\na\tTF,T -\nb\t\n"},
-		"guards and refusals": {
-			trace: tracechk.Trace{Events: []string{"a"}, Refusals: []tracechk.Refusal{{After: 0, Events: []string{"c"}}}, Guards: [][]tracechk.GuardStep{{{{false}}}}},
-			want:  versionRow + "event\trefuse\tguard\n\tc\t\na\t\tF\n"},
+		"guards, the edges not taken after the one taken, a guard of no conjunct written -": {
+			trace: tracechk.Trace{Events: []string{"a", "✓"}, Guards: [][]tracechk.GuardStep{
+				{
+					{Taken: tracechk.EdgeGuard{Edge: 0, Values: [][]bool{{true, false}, {true}}}, Untaken: []tracechk.EdgeGuard{{Edge: 2, Values: [][]bool{{false}}}}},
+					{Taken: tracechk.EdgeGuard{Edge: 1, Values: [][]bool{}}},
+				},
+				{{End: true, Untaken: []tracechk.EdgeGuard{{Edge: 3, Values: [][]bool{{true}}}}}},
+			}},
+			want: versionRow + "event\tguard\na\t0=TF,T;2=F 1=-\n✓\t✓;3=T\n"},
+		"guards and refusals, an event of no values": {
+			trace: tracechk.Trace{Events: []string{"a", "b"}, Refusals: []tracechk.Refusal{{After: 0, Events: []string{"c"}}},
+				Guards: [][]tracechk.GuardStep{{{Taken: tracechk.EdgeGuard{Edge: 0, Values: [][]bool{{false}}}}}, nil}},
+			want: versionRow + "event\trefuse\tguard\n\tc\t\na\t\t0=F\nb\t\t\n"},
 	}
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {

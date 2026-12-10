@@ -9,6 +9,7 @@ import (
 	"io"
 	"os"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
@@ -192,17 +193,20 @@ func traceColumns(header []string) (event, refuse, guard int, err error) {
 	return event, refuse, guard, nil
 }
 
-// Leaf truths as a guard cell writes them.
+// The marks of a guard cell (readGuard).
 const (
 	leafTrue   = 'T'
 	leafFalse  = 'F'
 	noConjunct = "-"
+	endTaken   = lts.Tick
 )
 
+// guardSyntax is what a guard cell is, for the errors of readGuard.
+const guardSyntax = `want steps separated by single spaces, each the edge taken, then those not taken, separated by ";": an edge "I=C", I its index and C its conjuncts separated by ",", each a T or an F per leaf, or "-" for none; an end edge taken "✓"`
+
 // readGuard reads the guard cell of a row whose event is event: steps
-// separated by single spaces, each its conjuncts separated by ",", each
-// conjunct a T or an F per leaf, and a step of no conjunct "-". An empty
-// cell is no values, nil; a row of no event has none.
+// separated by single spaces (readStep). An empty cell is no values, nil;
+// a row of no event has none.
 func readGuard(event, cell string) ([]GuardStep, error) {
 	if cell == "" {
 		return nil, nil
@@ -221,51 +225,92 @@ func readGuard(event, cell string) ([]GuardStep, error) {
 	return steps, nil
 }
 
-// readStep reads a step of a guard cell (readGuard).
+// readStep reads a step of a guard cell: the edge taken, "✓" for an end
+// edge, then the edges not taken, separated by ";" (readEdge).
 func readStep(word string) (GuardStep, error) {
-	if word == noConjunct {
-		return GuardStep{}, nil
+	parts := strings.Split(word, ";")
+	var step GuardStep
+	if parts[0] == endTaken {
+		step.End = true
+	} else {
+		taken, err := readEdge(parts[0])
+		if err != nil {
+			return GuardStep{}, err
+		}
+		step.Taken = taken
 	}
-	step := GuardStep{}
-	for _, conj := range strings.Split(word, ",") {
+	for _, p := range parts[1:] {
+		e, err := readEdge(p)
+		if err != nil {
+			return GuardStep{}, err
+		}
+		step.Untaken = append(step.Untaken, e)
+	}
+	return step, nil
+}
+
+// readEdge reads an edge of a step: "I=C", I its index and C its
+// conjuncts separated by ",", each a T or an F per leaf, "-" for none.
+func readEdge(text string) (EdgeGuard, error) {
+	index, conjuncts, ok := strings.Cut(text, "=")
+	i, err := strconv.Atoi(index)
+	if !ok || err != nil || i < 0 {
+		return EdgeGuard{}, fmt.Errorf("an edge %q: %s", text, guardSyntax)
+	}
+	e := EdgeGuard{Edge: i, Values: [][]bool{}}
+	if conjuncts == noConjunct {
+		return e, nil
+	}
+	for _, conj := range strings.Split(conjuncts, ",") {
 		if conj == "" {
-			return nil, fmt.Errorf("want steps separated by single spaces, each conjuncts separated by \",\", each a %c or an %c per leaf, or %q for none", leafTrue, leafFalse, noConjunct)
+			return EdgeGuard{}, fmt.Errorf("a conjunct of no leaf: %s", guardSyntax)
 		}
 		leaves := make([]bool, 0, len(conj))
 		for _, r := range conj {
 			if r != leafTrue && r != leafFalse {
-				return nil, fmt.Errorf("a leaf %q, neither %c nor %c", r, leafTrue, leafFalse)
+				return EdgeGuard{}, fmt.Errorf("a leaf %q, neither %c nor %c", r, leafTrue, leafFalse)
 			}
 			leaves = append(leaves, r == leafTrue)
 		}
-		step = append(step, leaves)
+		e.Values = append(e.Values, leaves)
 	}
-	return step, nil
+	return e, nil
 }
 
 // writeGuard is steps as readGuard reads them.
 func writeGuard(steps []GuardStep) string {
 	words := make([]string, len(steps))
 	for i, step := range steps {
-		if len(step) == 0 {
-			words[i] = noConjunct
-			continue
+		parts := []string{endTaken}
+		if !step.End {
+			parts[0] = writeEdge(step.Taken)
 		}
-		conjs := make([]string, len(step))
-		for j, leaves := range step {
-			var b strings.Builder
-			for _, v := range leaves {
-				if v {
-					b.WriteRune(leafTrue)
-				} else {
-					b.WriteRune(leafFalse)
-				}
-			}
-			conjs[j] = b.String()
+		for _, e := range step.Untaken {
+			parts = append(parts, writeEdge(e))
 		}
-		words[i] = strings.Join(conjs, ",")
+		words[i] = strings.Join(parts, ";")
 	}
 	return strings.Join(words, " ")
+}
+
+// writeEdge is e as readEdge reads it.
+func writeEdge(e EdgeGuard) string {
+	if len(e.Values) == 0 {
+		return fmt.Sprintf("%d=%s", e.Edge, noConjunct)
+	}
+	conjs := make([]string, len(e.Values))
+	for j, leaves := range e.Values {
+		var b strings.Builder
+		for _, v := range leaves {
+			if v {
+				b.WriteRune(leafTrue)
+			} else {
+				b.WriteRune(leafFalse)
+			}
+		}
+		conjs[j] = b.String()
+	}
+	return fmt.Sprintf("%d=%s", e.Edge, strings.Join(conjs, ","))
 }
 
 // headerError says what a header row is wanted, and what was got instead.

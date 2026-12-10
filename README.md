@@ -1090,15 +1090,20 @@ tool that reads or writes a trace TSV (`csdftracechk`, `csdffailurechk`,
 `csdfircover traces`, `csdftracesamp`, `csdfrefusals` and the witnesses of
 the bounded model checker) reads and writes version 2. A trace TSV may
 also have a column `guard`, which the witnesses of the bounded model checker
-write: per event, the values of the guards of the steps of the run up to it,
-the `tau` steps before it and then its own, separated by single spaces; a
-step is its guard's conjuncts in order, separated by `,`, each a `T` or an
-`F` per leaf of the conjunct's truth structure in the order `csdfircover
-universe` names them, and `-` for a step of no conjunct, such as an end
-edge's. An empty cell gives no values, and a row of no event has none. A
-cell `TF,T -` on the row of `a` says that the run took a `tau` step whose
-guard's first conjunct had its first leaf true and its second false and
-whose second conjunct was true, then `a` by an edge of no guard.
+write: per event, the values of the guards at each step of the run up to
+it, the `tau` steps before it and then its own, separated by single spaces.
+A step is the edge taken, then the edges out of the same state not taken,
+separated by `;`: an edge `I=C`, I its index in the diagram's list of
+edges and C its guard's conjuncts in order, separated by `,`, each a `T` or
+an `F` per leaf of the conjunct's truth structure in the order `csdfircover
+universe` names them, or `-` for a guard of no conjunct; an end edge taken,
+which has no guard, is `✓`. An edge not taken whose event receives fields
+is written once per distinct values of its guard over the inputs it may
+receive. An empty cell gives no values, and a row of no
+event has none. A cell `0=TF,T;2=F 1=-` on the row of `a` says that the run
+took the `tau` edge 0, whose guard's first conjunct had its first leaf true
+and its second false and whose second conjunct was true, where the edge 2
+was not taken, its guard false; then `a` by the edge 1, of no guard.
 `csdftracechk`, `csdffailurechk` and `csdfircover traces` read the column
 and do not use it. A TSV may have a column `refuse` too, as
 [`csdffailurechk`](#failure-checking) reads it, but one that states a
