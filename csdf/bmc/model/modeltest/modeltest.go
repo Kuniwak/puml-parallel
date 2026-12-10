@@ -68,6 +68,11 @@ func (g *Graph) Inputs(context.Context, model.State, string) ([][]*value.Value, 
 
 func (g *Graph) Edges() []model.Edge { return g.Labels }
 
+// Guards are none: a graph has no guards.
+func (g *Graph) Guards(context.Context, model.State, model.Sources) ([]model.Guarded, error) {
+	return nil, nil
+}
+
 func (g *Graph) LabelledTransitions(_ context.Context, s model.State, _ model.Sources) ([]model.Labelled, error) {
 	var out []model.Labelled
 	for _, p := range g.Pairs[s.Control] {

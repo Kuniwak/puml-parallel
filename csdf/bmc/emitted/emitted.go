@@ -34,7 +34,8 @@ type Step func(c Calls, vars, fields []*value.Value, chosen [][]*value.Value) ([
 // channel; the fields of its event, in order; those it receives, in
 // order, with their types, which the inputter gives; the variables of its
 // target its post leaves open, in declaration order, with their types,
-// which the chooser gives; its Step; and Label, what a driver reads of it
+// which the chooser gives; its Step; its Guard, nil when
+// it gives none; and Label, what a driver reads of it
 // (model.Labels). A field it sends is the variable of its source of the
 // field's name.
 type Edge struct {
@@ -245,6 +246,34 @@ func (m *emittedModel) LabelledTransitions(ctx context.Context, s model.State, s
 	}
 	if m.ends[s.Control] {
 		out = append(out, model.Labelled{Transition: model.Transition{Event: model.Tick, Next: model.Terminated}, Edge: -1})
+	}
+	return out, nil
+}
+
+// Guards are the values of the guards of the edges out of s (Edge.Guard),
+// of each tuple src's inputter gives; none of an edge of no Guard.
+func (m *emittedModel) Guards(ctx context.Context, s model.State, src model.Sources) ([]model.Guarded, error) {
+	if m.undecided != nil {
+		return nil, m.undecided
+	}
+	var out []model.Guarded
+	for _, i := range m.out[s.Control] {
+		e := &m.d.Edges[i]
+		if e.Guard == nil {
+			continue
+		}
+		tuples, err := tuplesOf(ctx, s, e, src)
+		if err != nil {
+			return nil, fmt.Errorf("emitted.Guards: %w", err)
+		}
+		for _, tuple := range tuples {
+			fields := m.fields(i, s.Values, tuple)
+			g, err := e.Guard(m.calls, s.Values, fields)
+			if err != nil {
+				return nil, fmt.Errorf("emitted.Guards: the edge %d, %s --> %s: %w", i, e.Src, e.Dst, err)
+			}
+			out = append(out, model.Guarded{Edge: i, Values: fields, Guard: g})
+		}
 	}
 	return out, nil
 }

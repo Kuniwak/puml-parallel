@@ -161,6 +161,9 @@ func (o *Open) Edges() []model.Edge { return Edges(o.m, o.checks) }
 func (o *Open) LabelledTransitions(context.Context, model.State, model.Sources) ([]model.Labelled, error) {
 	return nil, o.left
 }
+func (o *Open) Guards(context.Context, model.State, model.Sources) ([]model.Guarded, error) {
+	return nil, o.left
+}
 func (o *Open) Broken(context.Context, model.State) ([]string, error) { return nil, o.left }
 func (o *Open) Witness(context.Context, model.State) (string, error)  { return "", o.left }
 func (o *Open) Removed() map[string][]string                          { return o.m.removed }
@@ -253,6 +256,12 @@ func (a *Adapted) Initial(context.Context) ([]model.State, error) {
 		}
 		return out, nil
 	})
+}
+
+// Guards are none: the walk evaluates a guard as a whole, not its leaves,
+// and the adapter goes with it (#515, step 1.6).
+func (a *Adapted) Guards(context.Context, model.State, model.Sources) ([]model.Guarded, error) {
+	return nil, nil
 }
 
 // LabelledTransitions are the pairs out of s the walk takes: the adapter
