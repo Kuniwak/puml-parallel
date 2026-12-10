@@ -20,7 +20,7 @@ func lazy(t *testing.T, data string) *gluelaunch.Lazy {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return gluelaunch.NewLazy(gluelaunch.GivenGlues{}, &core.Language{Name: "go"}, []byte(data), len(parsed.Ghosts) > 0 || len(parsed.Invariants) > 0, func(string) string { return "" }, io.Discard)
+	return gluelaunch.NewLazy(gluelaunch.GivenGlues{}, &core.Language{Name: "go"}, []byte(data), parsed.NamesProperties(), func(string) string { return "" }, io.Discard)
 }
 
 func TestReadsAskNoGlueOfChecksDataOfNoProperty(t *testing.T) {

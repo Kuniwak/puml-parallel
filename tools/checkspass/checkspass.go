@@ -149,7 +149,7 @@ func run(pass Pass, opts *Options, inout *cli.ProcInout) (err error) {
 	if err != nil {
 		return err
 	}
-	g := gluelaunch.NewLazy(opts.Glues, d.Language, data, len(parsed.Ghosts) > 0 || len(parsed.Invariants) > 0, inout.Env, inout.Stderr)
+	g := gluelaunch.NewLazy(opts.Glues, d.Language, data, parsed.NamesProperties(), inout.Env, inout.Stderr)
 	defer func() { err = errors.Join(err, g.Close()) }()
 	out, err := pass(Input{Raw: raw, Diagram: d, Data: parsed, Glue: g})
 	if err != nil {
