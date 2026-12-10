@@ -153,7 +153,12 @@ one conjunct of a post in next-state-func mode, an `apply`: the atom of the
 post (`post`, of the fields of an `atom`), the variable after the step each
 key of a record it returns binds (`out`, each a `var` and its `key`), and
 the edge's hints, `unchanged` (terms), `copies` (each a `to` and a `from`)
-and `reads` (each a `key` and the `holes` it reads). A term is
+and `reads` (each a `key` and the `holes` it reads); or, as the one
+conjunct of a generated post of a promotion in next-state-func mode, a
+`promote`, `create` or `remove`: its `body` (a clause, the apply it wraps,
+empty for a removal), the `map` and `key` of the entry it writes, the local
+`source` and `target` it carries, and the local names it binds
+(`locals`). A term is
 `free` (`name`, `primed`), `bound`, `index` (`map`, `key`), `field` (`of`,
 `name`), `app` (`fn`, `args`) or `lit` (`value`, the JSON value of a literal
 in its canonical form: a number with a point or an exponent is a float, any
@@ -809,12 +814,21 @@ no glue can make it from the syntax of the atoms.
 
 A diagram in the post mode `next-state-func`, by its
 `' CSDF-POST-MODE next-state-func` or by recording no post mode
-([DIRECTIVES.md](./docs/DIRECTIVES.md)), is read by csdflint, and drawn by
-csdfdecorate (above); every other tool refuses it, one recording no post
+([DIRECTIVES.md](./docs/DIRECTIVES.md)), is read by csdflint, drawn by
+csdfdecorate (above), and promoted by csdfpromote; every other tool refuses it, one recording no post
 mode naming `' CSDF-POST-MODE predicate` and `csdflint -rewrite`.
 `csdflint -post-mode predicate|next-state-func` reads every representation
 of a diagram recording none in that mode; one recording another is
 refused with exit 2, naming both.
+A promotion has one post mode, that of its global diagram, which records
+it as any CSDF does; `csdfpromote -post-mode` gives it where the global
+diagram records none, a conflict exiting 2, and a local diagram recording
+another mode is refused. Promoted, a local edge's next-state function is
+wrapped in one next-state term, `promote`, `create` or `remove`, carrying
+its local states and written as the glue's marker
+(docs/NEXT_STATE_FUNCTIONS.md, Promotion); a controller's returns its own
+variables, and the maps start empty. A sync of next-state functions is
+refused until S6.
 There a post is a next-state
 function, which returns the states after the step
 ([NEXT_STATE_FUNCTIONS.md](./docs/NEXT_STATE_FUNCTIONS.md)), and the rules
@@ -1927,6 +1941,10 @@ $ csdflivelockfree examples/csdfparallel/vending_machine.puml | obligationirc -t
 This is handy when the IR is produced or stored separately. A file argument, a `-`
 argument, and stdin are all equivalent.
 
+The obligation tools are planned to move onto the proof glues' `emit` and `obligation`
+requests, with `-target`, `ir-json` and `obligationirc` removed at the major release; see
+[PROOF_MODEL.md](./docs/PROOF_MODEL.md).
+
 ## Bounded model checking
 
 `csdfirbmc` decides the properties the other tools can only state as
@@ -1947,8 +1965,8 @@ markers, answers `checks` with the checks data, and compiles the atoms and
 the input functions it is asked of with its DEFS, built with `$CSDF_GO` and
 kept under `$CSDF_CACHE/csdfglue-go`. It also answers `emit` with a Go
 module of the diagram's model that `go build` builds in its directory,
-whose program explores the model with `--max-states`, `--jobs` and
-`--env` and prints csdfirbmc's JSON report, or with `--witness DIR` writes
+whose program explores the model with `--max-states` and `--jobs`
+and prints csdfirbmc's JSON report, or with `--witness DIR` writes
 witnesses (see [Finding witnesses](#finding-witnesses)), refusing every other option
 (docs/GO_GLUE.md, The command csdfglue-go):
 
@@ -2174,9 +2192,12 @@ each hole written as the position of the argument it reads, so
 value of `会員`, and every atom with that text, on any edge and in a guard
 or a post alike, is the same function. A key names a function so, and
 `csdfirbmc` never reads an atom's text itself. A key gives the function `True`,
-`False` or a pure function taking the arguments in order, or `None`, which
-declares it and leaves it to `--env NAME=true|false`. `--env` may name only
-a declared function. A function is given, never chosen: there is no
+`False` or a pure function taking the arguments in order; `None` (`null` in
+checks data) is refused when the checks are read: a function the checks
+leave open is defined in the glue's DEFS instead, the key left out. No
+option of the command line gives a function a value: a value is changed in
+`ENVIRONMENT` or the DEFS, and an emitted model is emitted again. A
+function is given, never chosen: there is no
 `--seed`, for a function chosen at random is a structureless predicate that
 says no more than the guards left unknown; a pseudo-random function, if
 wanted, is written in `ENVIRONMENT` (with `hashlib`, say). A post
@@ -2272,7 +2293,7 @@ MODULE) (--initial | --state JSON --edge N)` answers what a REPL asks at a
 value prompt — the values the clauses admit for the start state, or after the
 N-th outgoing edge of a runtime state — which `csdfrepl -checks` and
 `csdfrepld -checks` use; `csdfirbmc go [-go CMD] [-cache DIR] next <diagram.json>
-<defs-dir> (<checks.json> | <module-dir>) (--initial | --state JSON --edge N) [--env NAME=true|false]`
+<defs-dir> (<checks.json> | <module-dir>) (--initial | --state JSON --edge N)`
 answers the same of atoms written in Go (docs/GO_GLUE.md). `--json` prints the same as JSON, and under every
 finding a `replay`: the initial values and, per step, the edge taken (event,
 source, destination, where it was drawn) and the values of the state it leads to, which
@@ -2727,24 +2748,13 @@ recording go are read by the Go glue's table, as without it; `-checks` with
 `-evaluator-go` is refused, for the Go glue's checker needs its definitions
 besides (`csdfirbmc go`), which `csdfreplweb -go-defs` and `-go-module` take.
 
-The environment is csdfirbmc's: `-env NAME=true|false` (repeatable) is passed
-to `csdfirbmc next` as `--env`, so the prompt suggests what csdfirbmc walks with
-the same given functions. It has no default: a function the checks module's
-`ENVIRONMENT` declares and nothing gives is refused at the prompt, as
-csdfirbmc refuses it. With `-replay`, the prompt walks the environment the
-report was made in: its `environment` gives the values its `--env` gave
-where `-env` says nothing, and an `-env` value other than the report's, or an `-env` of a function the report's
-`--env` did not give, is refused. A report with no `environment`, or whose
-`environment` records no `env` (both written by a csdfirbmc before 3.0.0,
-whose `given` does not tell the checks module's functions from `--env`'s),
-is refused; make it again with this release's `csdfirbmc --json`. `csdfrepld` cannot take a
-report's environment, so it refuses a replay of a report whose `--env`
-values are not exactly its own `-env`.
+The environment is csdfirbmc's: the checks give every function of it, so
+the prompt suggests what csdfirbmc walks with the same checks, and a replay
+walks the environment its report was made in.
 
 From the major release (docs/COMPILED_MODEL.md, Drivers) csdfrepl starts
 the built model `-model CMD` names, in place of `-checks` reaching
-`csdfirbmc next`, and gives `-env` as the model protocol's `environment`
-request.
+`csdfirbmc next`.
 
 ```console
 $ csdfrepl -checks examples/csdfirbmc/printer_formal_defs.py \
@@ -2806,7 +2816,7 @@ is not ASCII is not marked, for PlantUML does not write it into the SVG.
 Without `-checks`, the page suggests no values and refuses only what a
 builtin is false of, as `csdfrepl` without `-checks` does.
 
-With `-checks`, `-evaluator-module` and `-env`, as `csdfrepl` takes them, every
+With `-checks` and `-evaluator-module`, as `csdfrepl` takes them, every
 value prompt shows the values the clauses admit as buttons, each listing what
 changes from before, and the tester picks one in "Choose" instead of typing the values in "Details". A group of the list of a promoted diagram's transitions
 counts those the checker has not refused among all it holds (`0/123`), and is
@@ -2850,7 +2860,7 @@ on the PATH), keeps it where `-go-cache DIR` says, else where `csdfirbmc go`
 keeps its executables, and the page carries it, so it loads nothing from the
 network. A compile error of an atom names its line of the diagram file. `-checks` and
 `-evaluator-module` are refused with them, for `-go-module` gives the
-checks; `-env` applies to either glue.
+checks.
 
 ```console
 $ csdfreplweb -go-defs examples/csdfirbmc/printer_retry_go/defs \
@@ -3132,12 +3142,7 @@ asks `csdfirbmc` at every value prompt what values the clauses admit:
 `session new` explores a promotion as its expansion, as `csdfrepl` does: the
 client reads each `!include` relative to the file and sends it along, for the
 daemon reads no file of its own, and prints the promotion's warnings on its
-standard error. `-env NAME=true|false` gives every session the environment
-csdfirbmc walks with `--env NAME=true|false`. The daemon's environment is
-fixed when it starts, so `replay` refuses a report whose `environment` it
-does not walk: one whose `--env` gave a function another value or a value
-the daemon's `-env` does not give, or that did not give a function the
-daemon's `-env` gives. Run `csdfreplcmd help` for the full command list.
+standard error. Run `csdfreplcmd help` for the full command list.
 `csdfrepld` takes its glue as `csdfrepl` does, for every session: one of
 `-evaluator-go`, `-evaluator` and `-evaluator-module`, and `-python` for
 `-evaluator-module`; `-checks` with `-evaluator-go` is refused.

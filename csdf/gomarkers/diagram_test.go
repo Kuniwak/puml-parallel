@@ -2,14 +2,18 @@ package gomarkers_test
 
 import (
 	"bytes"
+	"errors"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/checks"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/forms"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/forms/formstest"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/gomarkers"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/gomarkers/gomarkerstest"
 	"github.com/Kuniwak/puml-parallel/v14/internal/step2test"
@@ -22,7 +26,7 @@ import (
 func diagramsWithBuiltins(t *testing.T) []string {
 	t.Helper()
 	var out []string
-	for _, pattern := range []string{"../bmc/explore/testdata/*.json", "../bmc/explore/testdata/*/*.json", "../../examples/csdfirbmc/*.json", "../../examples/csdfirbmc/*/*.json", "../bmc/compile/testdata/*/diagram.json"} {
+	for _, pattern := range []string{"../bmc/explore/testdata/*.json", "../bmc/explore/testdata/*/*.json", "../../examples/csdfirbmc/*.json", "../../examples/csdfirbmc/*/*.json", "../compile/testdata/*/diagram.json"} {
 		paths, err := filepath.Glob(pattern)
 		if err != nil {
 			t.Fatal(err)
@@ -78,35 +82,6 @@ func recordingGo(t *testing.T, data []byte) []byte {
 	return lifted
 }
 
-// conjunctKinds are the kinds of the conjuncts at the top of the clauses
-// of the diagram JSON data, read as a document, whose markers may bind
-// names.
-func conjunctKinds(t *testing.T, data []byte) map[string]bool {
-	t.Helper()
-	doc, err := core.ReadDiagramDoc(bytes.NewReader(data))
-	if err != nil {
-		t.Fatal(err)
-	}
-	clauses, err := doc.Clauses()
-	if err != nil {
-		t.Fatal(err)
-	}
-	kinds := map[string]bool{}
-	for _, f := range clauses {
-		for _, c := range f.Conjuncts {
-			switch c.(type) {
-			case clause.Atom:
-				kinds["atom"] = true
-			case clause.Builtin:
-				kinds["builtin"] = true
-			case clause.Exists:
-				kinds["exists"] = true
-			}
-		}
-	}
-	return kinds
-}
-
 func TestEveryDiagramMarkedReadsBackAsTheSameDiagram(t *testing.T) {
 	for _, path := range diagramsWithBuiltins(t) {
 		t.Run(path, func(t *testing.T) {
@@ -121,7 +96,7 @@ func TestEveryDiagramMarkedReadsBackAsTheSameDiagram(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if kinds := conjunctKinds(t, marked); kinds["builtin"] || kinds["exists"] {
+			if kinds := gomarkerstest.ConjunctKinds(t, marked); kinds["builtin"] || kinds["exists"] {
 				t.Errorf("Mark left %v", kinds)
 			}
 			want, got := diagramOf(t, recordingGo(t, data)), diagramOf(t, lifted)
@@ -129,8 +104,8 @@ func TestEveryDiagramMarkedReadsBackAsTheSameDiagram(t *testing.T) {
 				t.Errorf("the language recorded is %v", got.Language)
 			}
 			got.Language = want.Language
-			if d := cmp.Diff(want, got); d != "" {
-				t.Errorf("(-builtins +markers lifted):\n%s", d)
+			if !reflect.DeepEqual(want, got) {
+				t.Errorf("(-builtins +markers lifted):\n%s", cmp.Diff(want, got))
 			}
 		})
 	}
@@ -309,7 +284,7 @@ func TestADiagramTheGoGlueCannotReadIsRefused(t *testing.T) {
 		"another language":         {"Eq($用紙', Int(4))", "python 2", "records the language python 2, but the Go glue reads go, marker version 2; walk it with csdfirbmc and the Python glue"},
 		"another version":          {"Eq($用紙', Int(4))", "go 3", "records the language go 3, but the Go glue reads go, marker version 2; the Go glue reads marker versions 1, 2, not 3"},
 		"a call of the marker package of no marker's shape": {"csdfbuiltin.Eq($用紙')", "go 2", "which is no marker of the Go glue: want csdfbuiltin.Eq(TERM, TERM)"},
-		"a construct no builtin reads yet":                  {"csdfbuiltin.Remove($用紙', $用紙)", "go 2", "does not read the construct remove"},
+		"a construct no builtin reads yet":                  {"csdfbuiltin.Join($用紙' == $用紙, $用紙' == $用紙)", "go 2", "does not read the construct join"},
 		"a term of the glue's language":                     {"csdfbuiltin.Eq($用紙', Add($用紙, Int(1)))", "go 2", "a term of the glue's language"},
 		"a bound name that is a value after":                {`csdfbuiltin.Exists("Nat", $用紙', Gt($用紙', Int(0)))`, "go 2", "which is no bound hole"},
 		"a bound name that is a free variable":              {`csdfbuiltin.Exists("Nat", $用紙, Gt($用紙, Int(0)))`, "go 2", "which is no bound hole"},
@@ -348,7 +323,7 @@ func TestLiftRecordedRefusesAMarkerInADiagramRecordingNoLanguage(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			lift := gomarkers.LiftRecorded(func(c clause.And, _ core.Role, _ *core.Language) (clause.And, error) { return c, nil })
+			lift := gomarkers.LiftRecorded(core.LiftReading(func(c clause.And, _ core.Role, _ *core.Language) (clause.And, error) { return c, nil }))
 
 			// Execute
 			_, err = lift(f, core.RolePost, nil)
@@ -386,5 +361,44 @@ func TestAConjunctionOfMarkersIsReadAsTheConjunctsTheSplitGives(t *testing.T) {
 	}, diagramOf(t, rest).Edges[0].Post.Conjuncts[1:]...)
 	if d := cmp.Diff(want, diagramOf(t, lifted).Edges[0].Post.Conjuncts); d != "" {
 		t.Errorf("(-want +got):\n%s", d)
+	}
+}
+
+func TestGlueAnswersALiftWithItsConjunctsEachLiftingBackToTheConjunctInItsPlace(t *testing.T) {
+	// Setup
+	g := gomarkers.Glue{}
+	eq := forms.Form{"eq": []any{map[string]any{"arg": 0}, map[string]any{"value": 1}}}
+	atom := clause.AtomWire{Text: []string{"csdfbuiltin.Eq(", ", csdfbuiltin.Int(1)) && ", " > 0"}, Holes: []int{0, 1}, Primed: []bool{true, false}}
+	inner := clause.AtomWire{Text: []string{"", " > 0"}, Holes: []int{1}, Primed: []bool{true, false}}
+
+	// Execute
+	got, ok, err := g.Lift(atom, core.RolePost, gomarkers.Markers)
+
+	// Assert
+	if err != nil || !ok || len(got.Conjuncts) != 2 {
+		t.Fatalf("Lift = %+v, %v, %v; want two conjuncts", got, ok, err)
+	}
+	again, ok, err := g.Lift(got.Conjuncts[0], core.RolePost, gomarkers.Markers)
+	if err != nil || !ok || !formstest.Same(t, eq, again.Form) {
+		t.Errorf("the first conjunct %+v lifts back as %v, %v, %v; want %v", got.Conjuncts[0], again.Form, ok, err, eq)
+	}
+	if !reflect.DeepEqual(got.Conjuncts[1], inner) {
+		t.Errorf("the second conjunct is %+v; want the inner atom %+v as it is", got.Conjuncts[1], inner)
+	}
+}
+
+func TestLiftRecordedShowsAClauseOfADiagramRecordingNoLanguageAsWritten(t *testing.T) {
+	// Setup
+	f := clause.And{Conjuncts: []clause.Formula{clause.Atom{Parts: []clause.Part{clause.Text("p")}}, clause.Atom{Parts: []clause.Part{clause.Text("q")}}}}
+	lift := gomarkers.LiftRecorded(core.LiftReading(func(clause.And, core.Role, *core.Language) (clause.And, error) {
+		return clause.And{}, errors.New("no other glue")
+	}))
+
+	// Execute
+	got, err := lift(f, core.RolePost, nil)
+
+	// Assert
+	if err != nil || !reflect.DeepEqual(got, core.LiftedAsWritten(f)) {
+		t.Errorf("got %+v, %v; want %+v", got, err, core.LiftedAsWritten(f))
 	}
 }

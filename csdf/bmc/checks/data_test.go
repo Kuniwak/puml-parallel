@@ -42,6 +42,8 @@ func TestReadDataRefusesMalformedData(t *testing.T) {
 		{"an invariant twice", `{"csdf-checks": 1, "types": {}, "invariants": [{"name": "i", "holds": "f"}, {"name": "i", "holds": "f"}]}`, "invariant i twice"},
 		{"an environment of another value", `{"csdf-checks": 1, "types": {}, "environment": {"$_0 is open": 1}}`, "$_0 is open"},
 		{"an environment of another function", `{"csdf-checks": 1, "types": {}, "environment": {"$_0 is open": {"call": "f"}}}`, "$_0 is open"},
+		{"a function given null", `{"csdf-checks": 1, "types": {}, "environment": {"$_0 is fine": null}}`,
+			"the checks data's environment gives $_0 is fine null; give it true, false"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -97,7 +99,7 @@ func TestReadDataReadsEachDomain(t *testing.T) {
 const tablesData = `{"csdf-checks": 1, "types": {"ID": {"values": ["a"]}}, "symmetric": ["ID"],
 	  "ghosts": [{"name": "total", "initial": {"tuple": [0]}, "updates": {"add": "added", "drop": "dropped"}}],
 	  "invariants": [{"name": "small", "holds": "is_small"}],
-	  "environment": {"$_0 is open": true, "$_0 is shut": false, "$_0 is fine": null, "$_0 fits": {"decide": "fits"}, "f($_0)": {"apply": "f"}}}`
+	  "environment": {"$_0 is open": true, "$_0 is shut": false, "$_0 fits": {"decide": "fits"}, "f($_0)": {"apply": "f"}}}`
 
 func TestReadDataReadsTheTablesNamingTheirFunctions(t *testing.T) {
 	// Setup
@@ -108,7 +110,7 @@ func TestReadDataReadsTheTablesNamingTheirFunctions(t *testing.T) {
 		Symmetric:  []string{"ID"},
 		Ghosts:     []DataGhost{{Name: "total", Initial: value.Tuple(value.Int(0)), Updates: map[string]string{"add": "added", "drop": "dropped"}}},
 		Invariants: []DataInvariant{{Name: "small", Holds: "is_small"}},
-		Environment: map[string]DataGiven{"$_0 is open": {Truth: &yes}, "$_0 is shut": {Truth: &no}, "$_0 is fine": {},
+		Environment: map[string]DataGiven{"$_0 is open": {Truth: &yes}, "$_0 is shut": {Truth: &no},
 			"$_0 fits": {Decide: "fits"}, "f($_0)": {Apply: "f"}},
 	}
 

@@ -1,6 +1,6 @@
 @startuml CANDIDATES
 ' Python agreement shown through the Python glue and through csdfglue-go.
-' csdf/bmc/compile/testdata/candidates/CANDIDATES.puml as a case: the global input
+' csdf/compile/testdata/candidates/CANDIDATES.puml as a case: the global input
 ' function Pairs of defs gives the candidates of b and i from the maps.
 ' CSDF-INPUTS put = Pairs; 1, 2
 state "running" as running {
@@ -21,4 +21,5 @@ end note
 note as fewItems
   constrain make?i ; Lt(Int(int64(Len($items))), Int(2))
 end note
+' CSDF-POST-MODE predicate
 @enduml

@@ -52,9 +52,6 @@ type Service struct {
 	lift coreio.Lift
 	// spell writes a session's clauses back for display.
 	spell core.Spell
-	// environmentCheck refuses a replay whose report was made in an
-	// environment the suggesters do not walk.
-	environmentCheck EnvironmentCheck
 }
 
 // CheckerSuggesters builds the suggesters of a session from the checker it
@@ -69,35 +66,23 @@ func (s *Service) WithCheckers(of CheckerSuggesters) *Service {
 	return s
 }
 
-// EnvironmentCheck refuses, before a replay walks, a path whose report's
-// environment (nil when the report has none) is not the one the daemon's
-// checker walks: the daemon's checker is fixed when it starts, and its
-// suggestions after the path would otherwise not be what csdfirbmc saw there.
-type EnvironmentCheck func(*animation.Environment) error
-
-// AnyEnvironment is the EnvironmentCheck of a daemon whose sessions suggest
-// nothing, for which every environment is alike.
-func AnyEnvironment(*animation.Environment) error { return nil }
-
 // NewService returns a Service that reports the given version. When debug is false, errors are
 // surfaced as their deepest (prefix-free) message; when true, the full wrapped
-// chain is surfaced. environmentCheck refuses a replay of a report made in
-// another environment; AnyEnvironment refuses none. suggesters builds the
+// chain is surfaced. suggesters builds the
 // suggester of every session, whose value prompts then suggest values and
 // accept statevar picks; animation.NoSuggesters when the daemon has no
 // checker. lift reads the markers of a new session's diagram
 // (docs/NO_BUILTIN_SYNTAX.md); coreio.NoLift when the daemon has no glue.
 // spell writes its clauses back for display (Display); core.AsWritten shows
 // them as written.
-func NewService(version string, debug bool, environmentCheck EnvironmentCheck, suggesters animation.SuggesterFactory, lift coreio.Lift, spell core.Spell) *Service {
+func NewService(version string, debug bool, suggesters animation.SuggesterFactory, lift coreio.Lift, spell core.Spell) *Service {
 	return &Service{
-		sessions:         map[string]*entry{},
-		version:          version,
-		debug:            debug,
-		environmentCheck: environmentCheck,
-		suggesters:       suggesters,
-		lift:             lift,
-		spell:            spell,
+		sessions:   map[string]*entry{},
+		version:    version,
+		debug:      debug,
+		suggesters: suggesters,
+		lift:       lift,
+		spell:      spell,
 	}
 }
 
@@ -341,9 +326,6 @@ func (s *Service) handleReplay(req proto.Request) proto.Response {
 	}
 	if req.Replay == nil {
 		return errorResponse("replay requires a recorded path")
-	}
-	if err := s.environmentCheck(req.Environment); err != nil {
-		return s.errorFromErr(err)
 	}
 	if err := e.session.Replay(*req.Replay); err != nil {
 		return s.errorFromErr(err)

@@ -65,36 +65,42 @@ func (r Rendering) Render(form forms.Form, role core.Role, primed []bool) (claus
 }
 
 // Lift asks the glue for the form atom's markers of version spell, the
-// lift request naming the version; ok is false when it holds none.
-func (r Rendering) Lift(atom clause.AtomWire, role core.Role, version string) (forms.Form, bool, error) {
+// lift request naming the version, with its conjuncts as the glue writes
+// them (a lift answering a form and no conjuncts is an error); ok is false
+// when it holds none.
+func (r Rendering) Lift(atom clause.AtomWire, role core.Role, version string) (rendering.LiftAnswer, bool, error) {
 	var answer struct {
-		Lifted json.RawMessage `json:"lifted"`
-		Error  *string         `json:"error"`
+		Lifted    json.RawMessage   `json:"lifted"`
+		Conjuncts []clause.AtomWire `json:"conjuncts"`
+		Error     *string           `json:"error"`
 	}
 	if err := r.c.request(map[string]any{"op": "lift", "atom": atom, "role": role, "markers": version}, &answer); err != nil {
-		return nil, false, fmt.Errorf("glue.Rendering.Lift: %w", err)
+		return rendering.LiftAnswer{}, false, fmt.Errorf("glue.Rendering.Lift: %w", err)
 	}
 	if answer.Error != nil {
-		return nil, false, fmt.Errorf("the %s glue answered lift of the atom %q: %s", r.c.language, atom.Text, *answer.Error)
+		return rendering.LiftAnswer{}, false, fmt.Errorf("the %s glue answered lift of the atom %q: %s", r.c.language, atom.Text, *answer.Error)
 	}
 	if len(answer.Lifted) == 0 || string(answer.Lifted) == "null" {
-		return nil, false, nil
+		return rendering.LiftAnswer{}, false, nil
 	}
 	d := json.NewDecoder(bytes.NewReader(answer.Lifted))
 	d.UseNumber()
 	var lifted any
 	if err := d.Decode(&lifted); err != nil {
-		return nil, false, fmt.Errorf("glue.Rendering.Lift: %w", err)
+		return rendering.LiftAnswer{}, false, fmt.Errorf("glue.Rendering.Lift: %w", err)
 	}
 	plain, err := formValues(lifted, fromTagged)
 	if err != nil {
-		return nil, false, fmt.Errorf("the %s glue answered lift: %w", r.c.language, err)
+		return rendering.LiftAnswer{}, false, fmt.Errorf("the %s glue answered lift: %w", r.c.language, err)
 	}
 	form, ok := plain.(map[string]any)
 	if !ok {
-		return nil, false, fmt.Errorf("the %s glue answered lift with %v, not a form", r.c.language, plain)
+		return rendering.LiftAnswer{}, false, fmt.Errorf("the %s glue answered lift with %v, not a form", r.c.language, plain)
 	}
-	return form, true, nil
+	if len(answer.Conjuncts) == 0 {
+		return rendering.LiftAnswer{}, false, fmt.Errorf("the %s glue answered lift of the atom %q with no conjuncts", r.c.language, atom.Text)
+	}
+	return rendering.LiftAnswer{Form: form, Conjuncts: answer.Conjuncts}, true, nil
 }
 
 // formValues is form with the value of each literal TERM, {"value": VALUE},

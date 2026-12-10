@@ -38,4 +38,5 @@ degraded --> running : RECOVER
 note bottom of runningReviews
   constrain REVIEW_BEGIN?審査ID?会員ID ; $会員ID は $members の定義域にある
 end note
+' CSDF-POST-MODE predicate
 @enduml

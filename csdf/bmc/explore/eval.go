@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"slices"
 
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/builtins"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 )
@@ -101,10 +102,10 @@ func (ev *evaluator) value(t clause.Term, s scope) (*value.Value, error) {
 		if err != nil {
 			return nil, err
 		}
-		if m.Kind() != value.KindMap {
-			return nil, termErrorf("%v is not a map, which an entry is read of", m)
+		v, ok, err := builtins.Lookup(m, k)
+		if err != nil {
+			return nil, termErrorf("%v", err)
 		}
-		v, ok := m.Get(k)
 		if !ok {
 			return nil, errMissing
 		}
@@ -238,7 +239,7 @@ func (ev *evaluator) holdsOne(f formula, s scope) (bool, error) {
 			if err != nil || !present {
 				return false, err
 			}
-			return holdsKeepingNone(f, args)
+			return holdsBuiltin(f, args)
 		}
 		ts = f.args
 	}
@@ -267,80 +268,11 @@ func (ev *evaluator) inputsHold(b builtin, args []*value.Value) (bool, error) {
 	if err != nil {
 		return false, err
 	}
-	return slices.ContainsFunc(valuations, func(v []*value.Value) bool { return slices.EqualFunc(v, args[b.inputs:], value.Equal) }), nil
+	return builtins.InputsHold(valuations, args[b.inputs:]), nil
 }
 
 func holdsBuiltin(b builtin, args []*value.Value) (bool, error) {
-	if b.op == clause.OpFrame {
-		if err := isMap(b, args[0], args[1]); err != nil {
-			return false, err
-		}
-		return framed(args[0], args[1], args[2:]), nil
-	}
-	return holdsKeepingNone(b, args)
-}
-
-// holdsKeepingNone says whether the builtin b, which keeps none of its
-// arguments (keepsArgs), holds of args.
-func holdsKeepingNone(b builtin, args []*value.Value) (bool, error) {
-	switch b.op {
-	case clause.OpEq:
-		return value.Equal(args[0], args[1]), nil
-	case clause.OpNe:
-		return !value.Equal(args[0], args[1]), nil
-	case clause.OpIn, clause.OpNotIn:
-		if err := isMap(b, args[1]); err != nil {
-			return false, err
-		}
-		_, ok := args[1].Get(args[0])
-		return ok == (b.op == clause.OpIn), nil
-	case clause.OpEmpty:
-		if err := isMap(b, args[0]); err != nil {
-			return false, err
-		}
-		return args[0].Len() == 0, nil
-	case clause.OpUpdate:
-		if err := isMap(b, args[0], args[1]); err != nil {
-			return false, err
-		}
-		return value.Equal(args[0], args[1].Set(args[2], args[3])), nil
-	case clause.OpAt:
-		if args[0].Kind() != value.KindRec {
-			return false, fmt.Errorf("@at of %v, which is not an instance", args[0])
-		}
-		return slices.Contains(b.states, args[0].State()), nil
-	}
-	return false, fmt.Errorf("unknown builtin @%s", b.op)
-}
-
-// framed says whether the maps m1 and m0 agree on every key but those of
-// keys.
-func framed(m1, m0 *value.Value, keys []*value.Value) bool {
-	for _, pair := range [][2]*value.Value{{m0, m1}, {m1, m0}} {
-		for k, v := range pair[0].Entries() {
-			if among(k, keys) {
-				continue
-			}
-			w, ok := pair[1].Get(k)
-			if !ok || !value.Equal(v, w) {
-				return false
-			}
-		}
-	}
-	return true
-}
-
-func among(k *value.Value, keys []*value.Value) bool {
-	return slices.ContainsFunc(keys, func(j *value.Value) bool { return value.Equal(k, j) })
-}
-
-func isMap(b builtin, vs ...*value.Value) error {
-	for _, v := range vs {
-		if v.Kind() != value.KindMap {
-			return fmt.Errorf("@%s of %v, which is not a map", b.op, v)
-		}
-	}
-	return nil
+	return builtins.Holds(b.op, b.states, args)
 }
 
 // show is a term as a message names it.

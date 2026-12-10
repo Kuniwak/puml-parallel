@@ -1,31 +1,34 @@
-package core
+package core_test
 
 import (
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
 
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core/coresem"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core/coretest"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/ltsrefine"
 )
 
 func TestReachableKeepsWhatAStepCanReachAndTheMeaning(t *testing.T) {
 	// Setup: c is reached by no edge from a; d only from c.
-	d := &Diagram{
+	d := &core.Diagram{
 		States: []string{"a", "b", "c", "d"},
 		Vars:   map[string][]string{"c": {"x"}},
 		Labels: map[string]string{"a": "A", "c": "C"},
 		Init:   "a",
-		Edges: []Edge{
-			{Src: "a", Dst: "b", Event: ev("go")},
-			{Src: "c", Dst: "d", Event: ev("lost")},
-			{Src: "b", Dst: "a", Event: ev("back")},
+		Edges: []core.Edge{
+			{Src: "a", Dst: "b", Event: coretest.Ev("go")},
+			{Src: "c", Dst: "d", Event: coretest.Ev("lost")},
+			{Src: "b", Dst: "a", Event: coretest.Ev("back")},
 		},
 	}
 	wantStates := []string{"a", "b"}
-	wantEdges := []Edge{d.Edges[0], d.Edges[2]}
+	wantEdges := []core.Edge{d.Edges[0], d.Edges[2]}
 
 	// Execute
-	got := Reachable(d)
+	got := core.Reachable(d)
 
 	// Assert
 	if diff := cmp.Diff(wantStates, got.States); diff != "" {
@@ -40,11 +43,11 @@ func TestReachableKeepsWhatAStepCanReachAndTheMeaning(t *testing.T) {
 	if err := got.WellFormed(); err != nil {
 		t.Errorf("WellFormed() = %v, want what Reachable builds well formed", err)
 	}
-	full, err := Expand(d, bits())
+	full, err := coresem.Expand(d, coretest.Bits())
 	if err != nil {
 		t.Fatal(err)
 	}
-	pruned, err := Expand(got, bits())
+	pruned, err := coresem.Expand(got, coretest.Bits())
 	if err != nil {
 		t.Fatal(err)
 	}

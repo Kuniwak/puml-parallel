@@ -4,24 +4,14 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v14/csdf/types"
-	"github.com/Kuniwak/puml-parallel/v14/internal/step2test"
+	"github.com/google/go-cmp/cmp"
 
-	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core/coretest"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/logic"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/obligation"
-	"github.com/google/go-cmp/cmp"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/types"
 )
-
-func mustParse(t *testing.T, text string) clause.And {
-	t.Helper()
-	c, err := step2test.Clause(text)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return c
-}
 
 func TestAnEdgeIsEnabledWhenSomeValuesPassItsGuardAndPost(t *testing.T) {
 	type testCase struct {
@@ -34,7 +24,7 @@ func TestAnEdgeIsEnabledWhenSomeValuesPassItsGuardAndPost(t *testing.T) {
 			Edge: func(t *testing.T) core.Edge {
 				return core.Edge{Src: "s", Dst: "s",
 					Event: core.Event{Channel: "OUT", Fields: []core.Field{{Name: "数量"}}},
-					Guard: mustParse(t, "$在庫 ≥ $数量"), Post: mustParse(t, "$在庫' = $在庫 - $数量")}
+					Guard: coretest.MustParse(t, "$在庫 ≥ $数量"), Post: coretest.MustParse(t, "$在庫' = $在庫 - $数量")}
 			},
 			Want: `∃数量 在庫'. "$_0 ≥ $_1"(在庫, 数量) ∧ "$_0 = $_1 - $_2"(在庫', 在庫, 数量)`,
 		},
@@ -42,13 +32,13 @@ func TestAnEdgeIsEnabledWhenSomeValuesPassItsGuardAndPost(t *testing.T) {
 			Edge: func(t *testing.T) core.Edge {
 				return core.Edge{Src: "s", Dst: "s",
 					Event: core.Event{Channel: "SHOW", Fields: []core.Field{{Send: true, Name: "在庫"}}},
-					Post:  mustParse(t, "@eq(在庫', 在庫)")}
+					Post:  coretest.MustParse(t, "@eq(在庫', 在庫)")}
 			},
 			Want: `∃在庫'. 在庫' = 在庫`,
 		},
 		"an edge with nothing to choose is its guard": {
 			Edge: func(t *testing.T) core.Edge {
-				return core.Edge{Src: "s", Dst: "t", Event: core.Event{Channel: "GO"}, Guard: mustParse(t, "$ok")}
+				return core.Edge{Src: "s", Dst: "t", Event: core.Event{Channel: "GO"}, Guard: coretest.MustParse(t, "$ok")}
 			},
 			Want: `"$_0"(ok)`,
 		},
@@ -87,7 +77,7 @@ func TestAStepRelatesTheValuesBeforeTheFieldsAndTheValuesAfter(t *testing.T) {
 			Edge: func(t *testing.T) core.Edge {
 				return core.Edge{Src: "s", Dst: "s",
 					Event: core.Event{Channel: "IN", Fields: []core.Field{{Name: "数量"}}},
-					Guard: mustParse(t, "$数量 > 0"), Post: mustParse(t, "$在庫' = $在庫 + $数量")}
+					Guard: coretest.MustParse(t, "$数量 > 0"), Post: coretest.MustParse(t, "$在庫' = $在庫 + $数量")}
 			},
 			Want: `"$_0 > 0"(数量) ∧ "$_0 = $_1 + $_2"(在庫', 在庫, 数量)`,
 		},
@@ -95,13 +85,13 @@ func TestAStepRelatesTheValuesBeforeTheFieldsAndTheValuesAfter(t *testing.T) {
 			Edge: func(t *testing.T) core.Edge {
 				return core.Edge{Src: "s", Dst: "s",
 					Event: core.Event{Channel: "SHOW", Fields: []core.Field{{Send: true, Name: "在庫"}}},
-					Post:  mustParse(t, "@eq(在庫', 在庫)")}
+					Post:  coretest.MustParse(t, "@eq(在庫', 在庫)")}
 			},
 			Want: `在庫' = 在庫`,
 		},
 		"an edge without a guard is its post": {
 			Edge: func(t *testing.T) core.Edge {
-				return core.Edge{Src: "s", Dst: "t", Event: core.Event{Channel: "GO"}, Post: mustParse(t, "$在庫 > 0")}
+				return core.Edge{Src: "s", Dst: "t", Event: core.Event{Channel: "GO"}, Post: coretest.MustParse(t, "$在庫 > 0")}
 			},
 			Want: `"$_0 > 0"(在庫)`,
 		},
@@ -148,19 +138,19 @@ func TestAnEdgeThatReadsWhatItDoesNotBindIsRefused(t *testing.T) {
 		},
 		"a guard reading a name nothing binds": {
 			Edge: func(t *testing.T) core.Edge {
-				return core.Edge{Src: "s", Dst: "s", Event: core.Event{Channel: "GO"}, Guard: mustParse(t, "$水位 > 0")}
+				return core.Edge{Src: "s", Dst: "s", Event: core.Event{Channel: "GO"}, Guard: coretest.MustParse(t, "$水位 > 0")}
 			},
 			Want: "水位",
 		},
 		"a guard reading a value after the step": {
 			Edge: func(t *testing.T) core.Edge {
-				return core.Edge{Src: "s", Dst: "s", Event: core.Event{Channel: "GO"}, Guard: mustParse(t, "$在庫' > 0")}
+				return core.Edge{Src: "s", Dst: "s", Event: core.Event{Channel: "GO"}, Guard: coretest.MustParse(t, "$在庫' > 0")}
 			},
 			Want: "after the step",
 		},
 		"a post giving a value its destination does not hold": {
 			Edge: func(t *testing.T) core.Edge {
-				return core.Edge{Src: "s", Dst: "t", Event: core.Event{Channel: "GO"}, Post: mustParse(t, "$在庫' > 0")}
+				return core.Edge{Src: "s", Dst: "t", Event: core.Event{Channel: "GO"}, Post: coretest.MustParse(t, "$在庫' > 0")}
 			},
 			Want: "在庫'",
 		},
@@ -222,7 +212,7 @@ func TestEnabledTypesWhatItChoosesByItsDeclaredType(t *testing.T) {
 		Channels: map[string][]types.Type{"OUT": {types.Named("要求量")}}}
 	e := core.Edge{Src: "s", Dst: "s",
 		Event: core.Event{Channel: "OUT", Fields: []core.Field{{Name: "数量"}}},
-		Guard: mustParse(t, "$在庫 ≥ $数量"), Post: mustParse(t, "$在庫' = $在庫 - $数量")}
+		Guard: coretest.MustParse(t, "$在庫 ≥ $数量"), Post: coretest.MustParse(t, "$在庫' = $在庫 - $数量")}
 	want := []string{"要求量", "個数"}
 
 	// Execute

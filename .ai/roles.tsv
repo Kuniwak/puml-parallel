@@ -21,7 +21,6 @@ csdf/bmc/bfs	bounded breadth-first traversal of a model shared by the drivers
 csdf/bmc/check	bounded model checker over any model.Model, folding a BFS into csdfirbmc's result
 csdf/bmc/checks	schema of a Go glue checks module (types, ghosts, invariants, environment, symmetry)
 csdf/bmc/cliflag	parsing of csdfirbmc's command-line flags shared by the Go command lines
-csdf/bmc/compile	Go build targets of the glue: native checker, evaluator, emitted model
 csdf/bmc/conformance	conformance suite (models with expected reports) of the emitted-model drivers
 csdf/bmc/driver/bmc	the bounded model checker as a library function of a compiled model
 csdf/bmc/driver/witness	the witness search as a library function of a compiled model
@@ -49,8 +48,10 @@ csdf/bmc/value	values of the bounded model checker
 csdf/bmc/witness	search of a model for shortest witness traces of coverage items
 csdf/clause	internal representation of a clause: a logical skeleton over atoms
 csdf/compexpr	composition expressions of a composition tree (REFER, HIDE, INTERFACE_PARALLEL) read from their JSON
+csdf/compile	a diagram's atoms and DEFS built into Go programs: the checker, its WebAssembly, the evaluator, the emitted model
 csdf/composition	runs the composing tools' steps through a glue's rendering
-csdf/core	clause-level constructors (composition, hiding, promotion), and the LTS expansion their tests check them against
+csdf/core	clause-level constructors (composition, hiding, promotion)
+csdf/core/coresem	the LTS expansion of a diagram, the meaning the constructors' tests check them against
 csdf/core/coretest	builder of diagram JSON for tests from Go values
 csdf/coreio	reading/writing csdf/core diagrams in .puml syntax
 csdf/csdfbuiltin	marker package whose functions the Go glue's markers call

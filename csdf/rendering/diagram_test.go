@@ -20,7 +20,7 @@ func TestMarkRefusesAClauseItsGlueDoesNotReadBackNamingItsPlace(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	d := &core.Diagram{States: []string{"a"}, Edges: []core.Edge{{Src: "a", Dst: "a", Event: core.Event{Channel: "e"}, Guard: guard}}}
+	d := &core.Diagram{PostMode: core.PostModePredicate, States: []string{"a"}, Edges: []core.Edge{{Src: "a", Dst: "a", Event: core.Event{Channel: "e"}, Guard: guard}}}
 
 	// Execute
 	_, err = rendering.Mark(d, gomarkers.Glue{})
@@ -58,7 +58,7 @@ func TestLiftDiagramReadsAConjunctionOfNoMarkerAsItsConjunctsWhereALanguageIsRec
 			if err != nil {
 				t.Fatal(err)
 			}
-			d := &core.Diagram{States: []string{"a"}, Vars: map[string][]string{"a": {"n"}}, Types: map[string]types.Type{"n": any},
+			d := &core.Diagram{PostMode: core.PostModePredicate, States: []string{"a"}, Vars: map[string][]string{"a": {"n"}}, Types: map[string]types.Type{"n": any},
 				Init: "a", InitPost: post, Language: tt.language}
 
 			// Execute
@@ -161,10 +161,10 @@ type forgetfulGlue struct {
 	lifts *int
 }
 
-func (g forgetfulGlue) Lift(w clause.AtomWire, role core.Role, version string) (forms.Form, bool, error) {
+func (g forgetfulGlue) Lift(w clause.AtomWire, role core.Role, version string) (rendering.LiftAnswer, bool, error) {
 	*g.lifts++
 	if *g.lifts > 1 {
-		return forms.Form{"atom": map[string]any{"text": []any{"x"}, "holes": []any{}, "primed": []any{}}}, true, nil
+		return rendering.LiftAnswer{Form: forms.Form{"atom": map[string]any{"text": []any{"x"}, "holes": []any{}, "primed": []any{}}}}, true, nil
 	}
 	return g.Glue.Lift(w, role, version)
 }

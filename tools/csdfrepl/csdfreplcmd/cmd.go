@@ -26,33 +26,32 @@ func NewMainFunc() cli.MainFunc[*Options] {
 		signal.Notify(interrupts, os.Interrupt)
 		defer signal.Stop(interrupts)
 
-		replay, checker, err := loadReplay(opts)
+		replay, err := loadReplay(opts)
 		if err != nil {
 			return err
 		}
 		run := runOptions{Replay: replay, Suggesters: animation.NoSuggesters,
 			Glue: opts.Glue.Glues}
-		if checker.Asks() {
-			run.Suggesters = checker.Suggesters(bmc.RunCsdfbmc)
+		if opts.Checker.Asks() {
+			run.Suggesters = opts.Checker.Suggesters(bmc.RunCsdfbmc)
 		}
 		return runREPL(opts.File, inout, interrupts, run)
 	}
 }
 
-// loadReplay reads the finding -replay and -finding name, if any, and the
-// checker the value prompts ask (bmc.LoadFinding), so the suggestions after
-// the replayed path are what csdfirbmc saw there.
-func loadReplay(opts *Options) (*animation.Replay, bmc.Checker, error) {
+// loadReplay reads the finding -replay and -finding name, if any
+// (animation.LoadFinding).
+func loadReplay(opts *Options) (*animation.Replay, error) {
 	if opts.Replay == "" {
-		return nil, opts.Checker, nil
+		return nil, nil
 	}
 	bs, err := os.ReadFile(opts.Replay)
 	if err != nil {
-		return nil, bmc.Checker{}, fmt.Errorf("csdfreplcmd.loadReplay: cannot read the replay file: %w: %q", err, opts.Replay)
+		return nil, fmt.Errorf("csdfreplcmd.loadReplay: cannot read the replay file: %w: %q", err, opts.Replay)
 	}
-	finding, checker, err := bmc.LoadFinding(bytes.NewReader(bs), opts.Finding, opts.Checker)
+	finding, err := animation.LoadFinding(bytes.NewReader(bs), opts.Finding)
 	if err != nil {
-		return nil, bmc.Checker{}, fmt.Errorf("csdfreplcmd.loadReplay: %q: %w", opts.Replay, err)
+		return nil, fmt.Errorf("csdfreplcmd.loadReplay: %q: %w", opts.Replay, err)
 	}
-	return &finding.Replay, checker, nil
+	return &finding.Replay, nil
 }

@@ -84,3 +84,31 @@ func normal(x any) (any, error) {
 	}
 	return out, nil
 }
+
+// ConjunctsOf is the top-level conjuncts of form, those of a nested and in
+// their place; a form that is no and is its one conjunct
+// (docs/NO_BUILTIN_SYNTAX.md, Requests). An and whose value is no list of
+// forms is an error.
+func ConjunctsOf(form Form) ([]Form, error) {
+	operands, ok := form[string(And)]
+	if !ok {
+		return []Form{form}, nil
+	}
+	list, ok := operands.([]any)
+	if !ok {
+		return nil, fmt.Errorf("an and conjoins a list of forms, not %v", operands)
+	}
+	var out []Form
+	for _, o := range list {
+		f, ok := o.(map[string]any)
+		if !ok {
+			return nil, fmt.Errorf("an and conjoins forms, not %v", o)
+		}
+		cs, err := ConjunctsOf(f)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, cs...)
+	}
+	return out, nil
+}

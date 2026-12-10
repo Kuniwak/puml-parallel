@@ -17,6 +17,7 @@ state "on" as on {
   }
 }
 [*] --> on
+' CSDF-POST-MODE predicate
 @enduml
 `
 

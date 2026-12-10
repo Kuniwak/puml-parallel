@@ -6,15 +6,12 @@ import (
 	"testing"
 
 	pumlparallel "github.com/Kuniwak/puml-parallel/v14"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/compile"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/compile"
 )
 
 func TestProcessStartsTheEvaluatorBuiltAndAsksItOverAPipe(t *testing.T) {
 	// Setup
-	if testing.Short() {
-		t.Skip("go build is slow; skipped under -short")
-	}
 	goCmd, err := exec.LookPath("go")
 	if err != nil {
 		t.Skip("go is not on the PATH")

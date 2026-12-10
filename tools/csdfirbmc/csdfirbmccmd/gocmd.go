@@ -11,13 +11,13 @@ import (
 
 	pumlparallel "github.com/Kuniwak/puml-parallel/v14"
 	"github.com/Kuniwak/puml-parallel/v14/cli"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/compile"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/compile"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/gluelaunch"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 )
 
 const goUsage = `Usage: csdfirbmc go [-go CMD] [-cache DIR] <diagram.json> <defs-dir> (<checks.json> | <module-dir>) [checker options]
-       csdfirbmc go [-go CMD] [-cache DIR] next <diagram.json> <defs-dir> (<checks.json> | <module-dir>) (--initial | --state JSON --edge N) [--env NAME=true|false]...
+       csdfirbmc go [-go CMD] [-cache DIR] next <diagram.json> <defs-dir> (<checks.json> | <module-dir>) (--initial | --state JSON --edge N)
 
 Experimental. Compiles the atoms of the diagram, written in Go
 (docs/GO_GLUE.md), the definitions (package defs) and the checks data, a
@@ -26,10 +26,9 @@ names an exported function of the definitions reading the names of its
 parameters, or the checks module, a directory (package module), with the
 walk into one executable, or finds it already
 built, and runs it on the diagram with the checker options it takes:
---max-states N, --env NAME=true|false, --all, --json, --cone, --por,
---symmetry and --stats.
+--max-states N, --all, --json, --cone, --por, --symmetry and --stats.
 With next, it answers what csdfirbmc next answers, taking
-(--initial | --state JSON --edge N) and --env NAME=true|false.
+(--initial | --state JSON --edge N).
 
   -go CMD       the go command that builds it (default: $CSDFBMC_GO, else
                 go on the PATH)

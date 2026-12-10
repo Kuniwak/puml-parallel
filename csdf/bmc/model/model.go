@@ -11,12 +11,10 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"maps"
 	"slices"
 	"strings"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/quoted"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/report"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
@@ -65,8 +63,7 @@ func (t Transition) Follow() (State, bool) { return t.Next, t.Event != Tick }
 // for concurrent use: a driver asks them from several goroutines at
 // once, of the states it expands at once, and each answers as it answers
 // alone. Each part asked of a state takes the context of the driver's
-// walk. WithEnvironment is the exception: a driver asks it once, before
-// any other part.
+// walk.
 type Model interface {
 	Core
 	Checked
@@ -101,7 +98,7 @@ type Core interface {
 }
 
 // Checked is the parts of a model of its checks data: its invariants,
-// the bound of its sample and its environment.
+// and the bound of its sample.
 type Checked interface {
 	// Broken are the names of the invariants of the checks data broken at
 	// s, in order; none when it gives none.
@@ -110,14 +107,6 @@ type Checked interface {
 	// field outside the inputter's sample enables, as taken; "" when none
 	// enables anything, as with no sample.
 	Witness(ctx context.Context, s State) (string, error)
-	// WithEnvironment is the model in which each function of the
-	// environment the checks data leaves to --env has its value in env;
-	// a model of no such function is itself for env giving none and
-	// refuses any other (WithoutEnvironment).
-	WithEnvironment(env map[string]bool) (Model, error)
-	// Needs are what the checks data needs of the environment, which
-	// a driver prepares the model by (Prepare).
-	Needs() Needs
 }
 
 // Labels is the parts of a model a driver reports by: material for a
@@ -226,16 +215,6 @@ func Transitions(ctx context.Context, m Core, s State) ([]Transition, error) {
 	return out, nil
 }
 
-// WithoutEnvironment is WithEnvironment of m having no function of the
-// environment: m for env giving none, and otherwise a refusal naming the
-// functions env gives.
-func WithoutEnvironment(m Model, env map[string]bool) (Model, error) {
-	if len(env) == 0 {
-		return m, nil
-	}
-	return nil, fmt.Errorf("the model has no function of the environment %s", quoted.List(slices.Sorted(maps.Keys(env))))
-}
-
 // Schema is the layout of a state of a model: its control states, in the
 // diagram's order; the variables of each control state, in declaration
 // order, with their types; the type of each field of each channel, in
@@ -307,28 +286,4 @@ func Event(channel string, fields []Field, values []*value.Value) string {
 		parts[i] = f.Name + "=" + value.PythonStr(values[i])
 	}
 	return channel + "(" + strings.Join(parts, ", ") + ")"
-}
-
-// Needs are what the checks data needs of the environment: Declared are
-// the functions of the environment it declares, and LeftToEnv those of
-// them it leaves to --env, each sorted.
-type Needs struct {
-	Declared  []string
-	LeftToEnv []string
-}
-
-// Prepare is the model a driver explores of m, env giving the functions
-// of the environment: m, or, when the checks data leaves a function of
-// the environment to env, the model m.WithEnvironment gives for env. It
-// refuses env as CheckEnvironment does of m.Needs() and as
-// m.WithEnvironment does.
-func Prepare(m Model, env map[string]bool) (Model, error) {
-	n := m.Needs()
-	if err := CheckEnvironment(n.Declared, n.LeftToEnv, env); err != nil {
-		return nil, err
-	}
-	if len(n.LeftToEnv) == 0 {
-		return m, nil
-	}
-	return m.WithEnvironment(env)
 }

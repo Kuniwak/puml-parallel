@@ -14,18 +14,18 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/internal/pyprotocol"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/internal/pyvalue"
 	"io"
 	"slices"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/checks"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/compile"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/inprocess"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/compile"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/forms"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/gomarkers"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/internal/pyprotocol"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/internal/pyvalue"
 )
 
 // Convention is the name of the file of the Go glue's convention
@@ -167,22 +167,19 @@ func (g *Glue) answer(line []byte) ([]byte, error) {
 		}
 		return json.Marshal(map[string]any{"atom": atom})
 	case "lift":
-		form, ok, err := gomarkers.Glue{}.Lift(r.Atom, r.Role, r.Markers)
+		lifted, ok, err := gomarkers.Glue{}.Lift(r.Atom, r.Role, r.Markers)
 		if err != nil {
 			return nil, err
 		}
 		if !ok {
 			return []byte(`{"lifted":null}`), nil
 		}
-		return liftAnswer(form, r.Role, r.Atom.Primed)
+		return json.Marshal(map[string]any{"lifted": lifted.Form, "conjuncts": lifted.Conjuncts})
 	case "lint":
 		if r.Role != core.RoleGuard && r.Role != core.RolePost {
 			return nil, fmt.Errorf("lint asks of an atom in the role 'guard' or 'post', not '%s'", r.Role)
 		}
-		if why := compile.Lint(r.Atom, r.Role == core.RoleGuard); why != "" {
-			return json.Marshal(map[string]any{"ok": false, "why": why})
-		}
-		return []byte(`{"ok":true}`), nil
+		return lintAnswer(compile.Lint(r.Atom, r.Role == core.RoleGuard))
 	case "lint_function":
 		if r.Role != core.RolePost {
 			return nil, fmt.Errorf("lint_function asks of an atom in the role 'post', not '%s'", r.Role)
@@ -190,10 +187,7 @@ func (g *Glue) answer(line []byte) ([]byte, error) {
 		if r.Atom.Primed == nil {
 			return nil, errors.New("lint_function asks of an atom carrying primed")
 		}
-		if why := compile.LintFunction(r.Atom); why != "" {
-			return json.Marshal(map[string]any{"ok": false, "why": why})
-		}
-		return []byte(`{"ok":true}`), nil
+		return lintAnswer(compile.LintFunction(r.Atom))
 	case "boundaries":
 		return json.Marshal(map[string]any{"tree": boundaries(r.Atom, string(r.Role))})
 	case "checks":
@@ -321,31 +315,16 @@ func emitted(emit Emit, defs []string, diagram, checks json.RawMessage) ([]byte,
 	return json.Marshal(map[string]any{"files": texts})
 }
 
-// liftAnswer is the answer to lift of the form lifted of an atom in the
-// role with the primed: with its conjuncts, each spelled by the Go glue's
-// render (pyprotocol.LiftAnswer).
-func liftAnswer(lifted forms.Form, role core.Role, primed []bool) ([]byte, error) {
-	form, err := pyvalue.FromGo(lifted)
-	if err != nil {
+// lintAnswer is the answer of lint or lint_function whose reason why the
+// atom is refused is why, empty when it is not (pyprotocol.LintAnswer).
+func lintAnswer(why string) ([]byte, error) {
+	var reason *string
+	if why != "" {
+		reason = &why
+	}
+	var out bytes.Buffer
+	if err := json.Compact(&out, []byte(pyvalue.Dumps(pyprotocol.LintAnswer(reason)))); err != nil {
 		return nil, err
 	}
-	answer, err := pyprotocol.LiftAnswer(form, func(f any) (any, error) {
-		var conjunct forms.Form
-		if err := pyvalue.ToGo(f, &conjunct); err != nil {
-			return nil, err
-		}
-		atom, err := gomarkers.Glue{}.Render(conjunct, role, primed)
-		if err != nil {
-			return nil, err
-		}
-		return pyvalue.FromGo(atom)
-	})
-	if err != nil {
-		return nil, err
-	}
-	var out map[string]json.RawMessage
-	if err := pyvalue.ToGo(answer, &out); err != nil {
-		return nil, err
-	}
-	return json.Marshal(out)
+	return out.Bytes(), nil
 }

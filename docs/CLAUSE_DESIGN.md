@@ -21,7 +21,8 @@ syntax.
   An environment function is written `envfn` below. The environment
   replaced the separate `DOMAINS` csdfirbmc read: its checks module declares
   `TYPES`, the values of the types the diagram declares, and `ENVIRONMENT`,
-  and `--env` gives the rest (README, bounded model checking); `TYPEOF`,
+  and the glue's DEFS define the rest; no option of the command line gives
+  a value (README, bounded model checking); `TYPEOF`,
   which typed a name by another name, is refused.
 - A **type** is declared by the diagram, never taken from a name
   (docs/SYNTAX.md): each state variable has one type in a diagram, written
@@ -35,7 +36,7 @@ syntax.
 - **`any`** constrains nothing. Its meaning is the set of all values: a
   prover quantifies over a variable of the type `any` without a type guard,
   which is sound, since a property of every value holds of the values of
-  any type; a tool that expands a diagram (core.Expand, csdfirbmc) refuses
+  any type; a tool that expands a diagram (coresem.Expand, csdfirbmc) refuses
   only when it must enumerate the values of an `any` slot (a variable a
   post leaves free, a received field, a value the environment chooses), and
   works where a clause determines the value (`@eq(n', 0)`). `any` is

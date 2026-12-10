@@ -1,11 +1,8 @@
 package pyvalue_test
 
 import (
-	"encoding/json"
 	"errors"
 	"testing"
-
-	"github.com/google/go-cmp/cmp"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/internal/pyvalue"
 )
@@ -126,36 +123,6 @@ func TestMustLoadsPanicsOnTextLoadsRefuses(t *testing.T) {
 
 	// Execute
 	pyvalue.MustLoads(`{`)
-}
-
-func TestFromGoIsTheValueOfWhatEncodingJSONWrites(t *testing.T) {
-	// Execute
-	got, err := pyvalue.FromGo(map[string]any{"a": []int{1}, "b": json.Number("2.5")})
-
-	// Assert
-	if err != nil {
-		t.Fatal(err)
-	}
-	if g := pyvalue.Dumps(got); g != `{"a": [1], "b": 2.5}` {
-		t.Errorf("got %s", g)
-	}
-}
-
-func TestToGoDecodesTheValueIntoDstKeepingItsNumbersAsWritten(t *testing.T) {
-	// Setup
-	var got map[string]any
-
-	// Execute
-	err := pyvalue.ToGo(pyvalue.MustLoads(`{"a": [1], "b": 2.5}`), &got)
-
-	// Assert
-	if err != nil {
-		t.Fatal(err)
-	}
-	want := map[string]any{"a": []any{json.Number("1")}, "b": json.Number("2.5")}
-	if d := cmp.Diff(want, got); d != "" {
-		t.Errorf("(-want +got):\n%s", d)
-	}
 }
 
 func TestItemOfIsTheItemAtTheKeyOfEachValue(t *testing.T) {

@@ -148,9 +148,8 @@ class Checks:
     sources: list[tuple[str, str]] = field(default_factory=list)
     # environment: the functions of the environment it declares, each by
     # its name or an atom of it -> its value, True or False, a pure function
-    # of its arguments in order, or None to leave it to --env
-    # (csdfbmc.environment).
-    environment: dict[str, "Given | None"] = field(default_factory=dict)
+    # of its arguments in order (csdfbmc.environment).
+    environment: dict[str, Given] = field(default_factory=dict)
     # symmetric: the types whose values, IDs, --symmetry may rename.
     symmetric: tuple[str, ...] = ()
     # code: what computes the updates and the invariants; NO_CODE when the
@@ -317,7 +316,7 @@ class LocalCode:
 
 
 def local(types: dict[str, Iterable], *, invariants: Mapping[str, Callable], ghosts: Mapping[str, tuple[object, Mapping[str, Callable]]],
-          sources: list[tuple[str, str]], environment: Mapping[str, "Given | None"], symmetric: tuple[str, ...]) -> Checks:
+          sources: list[tuple[str, str]], environment: Mapping[str, "Given"], symmetric: tuple[str, ...]) -> Checks:
     """The checks whose functions are the Python functions given, called
     here: what each reads is its signature's. Checks of no update and no
     invariant have no code (NO_CODE), and so tell no IDs apart, as the
@@ -372,8 +371,10 @@ def module_checks(path: str, source: str) -> Checks:
     for name, value in environment.items():
         if not isinstance(name, str):
             raise PurityError(f"{path}: ENVIRONMENT names a function by {name!r}; name it by an atom of it, as text")
-        if value is not None and not isinstance(value, bool) and not callable(value):
-            raise PurityError(f"{path}: ENVIRONMENT gives {name!r} the value {value!r}; give True, False, a function of its arguments in order, "
-                              "or None to leave it to --env")
+        if value is None:
+            raise PurityError(f"{path}: ENVIRONMENT gives {name!r} None; give it True, False "
+                              "or a function of its arguments in order, or define it in the DEFS of the glue and leave the key out")
+        if not isinstance(value, bool) and not callable(value):
+            raise PurityError(f"{path}: ENVIRONMENT gives {name!r} the value {value!r}; give True, False or a function of its arguments in order")
     return local(dict(module.TYPES), environment=environment, invariants=dict(getattr(module, "INVARIANTS", {})),
                  ghosts=dict(getattr(module, "GHOSTS", {})), sources=[(path, source)], symmetric=tuple(sorted(symmetric)))

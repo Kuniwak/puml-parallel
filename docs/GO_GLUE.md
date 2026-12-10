@@ -412,10 +412,14 @@ A `checks.Given` gives a function of the environment
 | `True`, `False` | `checks.Truth(true)`, `checks.Truth(false)` |
 | `lambda a, b: ...`, an atom | `checks.Decide(func(args ...*value.Value) bool { ... })` |
 | `lambda a, b: ...`, a term | `checks.Apply(func(args ...*value.Value) *value.Value { ... })` |
-| `None` | `checks.Leave()`, given by `--env` |
 
 keyed, as in Python, by the function's name (`clause.FunctionOf`: the
 atom's text with each hole written `$_N`).
+
+A function the checks do not give is defined in the definitions (DEFS),
+the key left out; `None` has no Go form, and a `Given` built by none of
+the three is refused by `Module.Check`. Changing a value means emitting
+the model again.
 
 The compiler reads these keys from the source of the checks module
 (`compile.EnvironmentOf`): `Module` is declared once, its last statement
@@ -494,7 +498,7 @@ afresh and no state is shared between calls or goroutines.
 Compilation
 -----------
 
-The compiler (package csdf/bmc/compile) reads:
+The compiler (package csdf/compile) reads:
 
 - every atom of the diagram (`compile.AtomsOf`), each a `clause.AtomWire`
   with its source position: the file the diagram is written in and the
@@ -572,7 +576,7 @@ which reads the arguments and prints what
 | --- | --- |
 | `Guard(atom, values)` | the guard adapter of the atom's key, of each list of values |
 | `Post(atom, values)` | the post adapter of the atom's key, of each list of values |
-| `Decide(fn, values)` | `Module.Decide`: `Environment[fn]`'s truth, its `Decide` of the values, or nil for `Leave` |
+| `Decide(fn, values)` | `Module.Decide`: `Environment[fn]`'s truth, or its `Decide` of the values; a `Given` of nothing is an error |
 | `Apply(fn, values)` | `Module.Apply`: `Environment[fn]`'s `Apply` of the values |
 | `Ghosts(event, envs)` | `Module.GhostsAfter`: each ghost's update of the event, or its value in the binding when it has none |
 | `Invariants(envs)` | `Module.Broken`: the names of the invariants whose reads a binding binds and that do not hold of it |
@@ -628,7 +632,7 @@ release with `csdfirbmc go` (docs/GLUE_COMMANDS.md, Migration); what
 The executable takes the arguments of csdfirbmc it supports:
 
 ```
-csdfirbmc-go <diagram.json> [--max-states N] [--env NAME=true|false]... [--all] [--json] [--cone] [--por] [--symmetry] [--stats]
+csdfirbmc-go <diagram.json> [--max-states N] [--all] [--json] [--cone] [--por] [--symmetry] [--stats]
 ```
 
 and walks with the compiled side, reduced by `--cone`, `--por` and
@@ -649,7 +653,7 @@ It also answers what a REPL asks at a value prompt, as `csdfirbmc next`
 does:
 
 ```
-csdfirbmc-go next <diagram.json> (--initial | --state JSON --edge N) [--env NAME=true|false]...
+csdfirbmc-go next <diagram.json> (--initial | --state JSON --edge N)
 ```
 
 With `--initial`, the values of the start state the start post admits;
@@ -786,10 +790,9 @@ refused. It answers:
   (csdf/bmc/bfs) with a visitor and a folder of its own. The module
   requires the checker by a `replace` of its sources, which it carries
   under `checker/`, so `go build` in its directory reads no module proxy.
-  Every driver takes `--max-states`, `--jobs` and `--env`, its result the
-  same with any jobs; `--env` it refuses as csdfirbmc does, and gives the
-  model's part of the environment the values of the functions the checks
-  data leaves to it, exploring the model that part answers. The bounded
+  Every driver takes `--max-states` and `--jobs`, its result the same
+  with any jobs; the environment is the one the model was emitted with,
+  no option giving it a value. The bounded
   model checker prints csdfirbmc's JSON report, `--json` being its only
   form; the witness search, selected by `--witness DIR`, writes a shortest
   trace covering each edge and each end under DIR (README, Finding

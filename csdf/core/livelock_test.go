@@ -1,28 +1,31 @@
-package core
+package core_test
 
 import (
 	"slices"
 	"testing"
+
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 )
 
 func TestTauPath(t *testing.T) {
-	tau := func(src, dst string, line int) Edge {
-		return Edge{Src: src, Dst: dst, Event: Event{Channel: Tau}, Drawn: []Position{{File: "d.puml", Line: line}}}
+	tau := func(src, dst string, line int) core.Edge {
+		return core.Edge{Src: src, Dst: dst, Event: core.Event{Channel: core.Tau}, Drawn: []core.Position{{File: "d.puml", Line: line}}}
 	}
-	d := &Diagram{
+	d := &core.Diagram{
 		States: []string{"a", "b", "c"},
 		Init:   "a",
-		Edges: []Edge{
+		Edges: []core.Edge{
 			tau("a", "b", 1),
 			tau("b", "a", 2),
 			tau("b", "c", 3),
 			tau("c", "a", 4),
-			{Src: "a", Dst: "c", Event: Event{Channel: "x"}, Drawn: []Position{{File: "d.puml", Line: 5}}},
+			{Src: "a", Dst: "c", Event: core.Event{Channel: "x"}, Drawn: []core.Position{{File: "d.puml", Line: 5}}},
 		},
 	}
+	everyEdge := func(core.Edge) bool { return true }
 	cases := map[string]struct {
 		from, to string
-		keep     func(Edge) bool
+		keep     func(core.Edge) bool
 		want     []string
 		wantOK   bool
 	}{
@@ -33,11 +36,11 @@ func TestTauPath(t *testing.T) {
 			from: "b", to: "a", keep: everyEdge, want: []string{"b", "a"}, wantOK: true,
 		},
 		"an edge keep refuses is not taken": {
-			from: "b", to: "a", keep: func(e Edge) bool { return e.Drawn[0].Line != 2 },
+			from: "b", to: "a", keep: func(e core.Edge) bool { return e.Drawn[0].Line != 2 },
 			want: []string{"b", "c", "a"}, wantOK: true,
 		},
 		"an observable edge is never taken": {
-			from: "a", to: "c", keep: func(e Edge) bool { return e.Drawn[0].Line != 3 },
+			from: "a", to: "c", keep: func(e core.Edge) bool { return e.Drawn[0].Line != 3 },
 			wantOK: false,
 		},
 	}

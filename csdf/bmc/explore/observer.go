@@ -1,10 +1,8 @@
 package explore
 
 import (
-	"fmt"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/edgestats"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/report"
-	"maps"
-	"slices"
 )
 
 // observer is told what a walk takes at the edges it steps by
@@ -57,107 +55,23 @@ func (noObserver) checked()                                 {}
 func (noObserver) ranged(string)                            {}
 func (noObserver) stats(*Model) ([]report.EdgeStats, error) { return nil, nil }
 
-// counter counts what the walk takes at each edge, by its index; what it
-// is told outside an edge it counts aside and drops.
-type counter struct {
-	edges   map[int]*edgeTally
-	at      *edgeTally
-	outside *edgeTally
-}
+// counter is the observer counting what the walk takes (edgestats.Counter).
+type counter struct{ *edgestats.Counter }
 
-// edgeTally is what the walk took at an edge so far (report.EdgeStats).
-type edgeTally struct {
-	tried, offered, conjuncts, held, successors, checked int
-	ranged                                               map[string]bool
-	prunedBy                                             map[string]int
-}
+func newCounter() *counter { return &counter{edgestats.New()} }
 
-func newEdgeTally() *edgeTally {
-	return &edgeTally{ranged: map[string]bool{}}
-}
+func (c *counter) enter(i int)                 { c.Enter(i) }
+func (c *counter) leave()                      { c.Leave() }
+func (c *counter) tried(n int)                 { c.Tried(n) }
+func (c *counter) offered()                    { c.Offered() }
+func (c *counter) conjunct()                   { c.Conjunct() }
+func (c *counter) counts() bool                { return true }
+func (c *counter) pruned(kind string, got int) { c.Pruned(kind, got) }
+func (c *counter) checked()                    { c.Checked() }
+func (c *counter) ranged(what string)          { c.Ranged(what) }
+func (c *counter) held(successors int)         { c.Held(successors) }
+func (c *counter) add(o *counter)              { c.Add(o.Counter) }
 
-func newCounter() *counter {
-	outside := newEdgeTally()
-	return &counter{edges: map[int]*edgeTally{}, at: outside, outside: outside}
-}
-
-func (c *counter) enter(i int) {
-	t, ok := c.edges[i]
-	if !ok {
-		t = newEdgeTally()
-		c.edges[i] = t
-	}
-	c.at = t
-}
-
-func (c *counter) leave()       { c.at = c.outside }
-func (c *counter) tried(n int)  { c.at.tried += n }
-func (c *counter) offered()     { c.at.offered++ }
-func (c *counter) conjunct()    { c.at.conjuncts++ }
-func (c *counter) counts() bool { return true }
-func (c *counter) pruned(kind string, got int) {
-	if got > 0 {
-		if c.at.prunedBy == nil {
-			c.at.prunedBy = map[string]int{}
-		}
-		c.at.prunedBy[kind] += got
-	}
-}
-func (c *counter) checked()           { c.at.checked++ }
-func (c *counter) ranged(what string) { c.at.ranged[what] = true }
-func (c *counter) held(successors int) {
-	c.at.held++
-	c.at.successors += successors
-}
-
-// add counts what o counted as well.
-func (c *counter) add(o *counter) {
-	for i, t := range o.edges {
-		c.enter(i)
-		c.at.add(t)
-	}
-	c.leave()
-}
-
-// add tallies what o tallied as well.
-func (t *edgeTally) add(o *edgeTally) {
-	t.tried += o.tried
-	t.offered += o.offered
-	t.conjuncts += o.conjuncts
-	t.held += o.held
-	t.successors += o.successors
-	t.checked += o.checked
-	for r := range o.ranged {
-		t.ranged[r] = true
-	}
-	for k, n := range o.prunedBy {
-		if t.prunedBy == nil {
-			t.prunedBy = map[string]int{}
-		}
-		t.prunedBy[k] += n
-	}
-}
-
-// stats is what each edge took, the most valuations checked first, then
-// in the diagram's order.
 func (c *counter) stats(m *Model) ([]report.EdgeStats, error) {
-	out := make([]report.EdgeStats, 0, len(c.edges))
-	for _, i := range slices.Sorted(maps.Keys(c.edges)) {
-		t := c.edges[i]
-		pruned, by := t.tried-t.offered, maps.Clone(t.prunedBy)
-		if by == nil {
-			by = map[string]int{}
-		}
-		sum := 0
-		for _, n := range by {
-			sum += n
-		}
-		if sum != pruned {
-			return nil, fmt.Errorf("internal error: %s pruned %d, but its kinds of pruning step %v add up to %d", m.edges[i].describe(), pruned, by, sum)
-		}
-		out = append(out, report.EdgeStats{Edge: m.edges[i].describe(), Index: i, Tried: t.tried, Pruned: pruned, PrunedBy: by,
-			GuardEvaluated: t.conjuncts, GuardHeld: t.held, Checked: t.checked, Successors: t.successors, Ranged: slices.Sorted(maps.Keys(t.ranged))})
-	}
-	slices.SortStableFunc(out, func(a, b report.EdgeStats) int { return b.Checked - a.Checked })
-	return out, nil
+	return c.Stats(func(i int) string { return m.edges[i].describe() })
 }

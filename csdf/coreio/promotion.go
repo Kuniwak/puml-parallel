@@ -29,7 +29,7 @@ func ReadPromotion(file string, source io.Reader, include Include) (core.Promoti
 	if err != nil {
 		return core.Promotion{}, fmt.Errorf("coreio.ReadPromotion: %w", err)
 	}
-	p, err := ReadPromotionTree(file, tree, NoLift)
+	p, err := ReadPromotionTree(file, tree, NoLift, nil)
 	if err != nil {
 		return core.Promotion{}, fmt.Errorf("coreio.ReadPromotion: %w", err)
 	}
@@ -52,11 +52,29 @@ func ReadPromotion(file string, source io.Reader, include Include) (core.Promoti
 // as authored, each clause's markers, of the global diagram and of its local
 // diagrams, read by lift (docs/NO_BUILTIN_SYNTAX.md); a clause of the global
 // diagram is of the language the global diagram records. file is the file
-// tree was read from, as given, "-" for standard input.
-func ReadPromotionTree(file string, tree *cst.SyntaxTree, lift Lift) (core.Promotion, error) {
-	r, err := readPromotion(file, tree, lowerIncluded(lift), lift)
+// tree was read from, as given, "-" for standard input. The post mode of
+// the promotion is that of the global diagram, resolved from its
+// CSDF-POST-MODE and given, the option's, nil for none
+// (core.ResolvePostMode); each local diagram is read in it, one recording
+// another refused.
+func ReadPromotionTree(file string, tree *cst.SyntaxTree, lift Lift, given *core.PostMode) (core.Promotion, error) {
+	recorded, err := RecordedPostMode(tree)
 	if err != nil {
 		return core.Promotion{}, fmt.Errorf("coreio.ReadPromotionTree: %w", err)
+	}
+	mode, err := core.ResolvePostMode(recorded, given)
+	if err != nil {
+		return core.Promotion{}, fmt.Errorf("coreio.ReadPromotionTree: %w", err)
+	}
+	r, err := readPromotion(file, tree, lowerIncluded(lift, mode), lift)
+	if err != nil {
+		return core.Promotion{}, fmt.Errorf("coreio.ReadPromotionTree: %w", err)
+	}
+	r.p.PostMode = mode
+	if mode == core.PostModeNextStateFunc {
+		if err := ElaborateController(&r.p, csdf.StartLine(tree.Body)); err != nil {
+			return core.Promotion{}, fmt.Errorf("coreio.ReadPromotionTree: %w", err)
+		}
 	}
 	return r.p, nil
 }
@@ -74,6 +92,16 @@ func readPromotion(file string, tree *cst.SyntaxTree, local localDiagram, lift L
 		return nil, err
 	}
 	return r, nil
+}
+
+// RecordedPostMode is the post mode the CSDF-POST-MODE line of tree's body
+// records, "" for none; a second line is refused (csdf.PostModeOf).
+func RecordedPostMode(tree *cst.SyntaxTree) (string, error) {
+	m, err := csdf.PostModeOf(tree.Body)
+	if err != nil || m == nil {
+		return "", err
+	}
+	return m.Mode, nil
 }
 
 // RecordedLanguage is the language the CSDF-LANGUAGE line of tree's body
@@ -98,14 +126,22 @@ func (r *promotionReader) formula() formulaOf {
 type localDiagram func(p *cst.PragmaSyntax) (*core.Diagram, error)
 
 // lowerIncluded reads the local diagram of the tree p's resolved !include
-// holds, read as authored from the file the !include names, as written, its
-// markers read by lift; an unresolved !include is refused.
-func lowerIncluded(lift Lift) localDiagram {
+// holds, read as authored from the file the !include names, as written, in
+// the post mode mode, its markers read by lift; an unresolved !include is
+// refused, and so is a local diagram recording another post mode.
+func lowerIncluded(lift Lift, mode core.PostMode) localDiagram {
 	return func(p *cst.PragmaSyntax) (*core.Diagram, error) {
 		if p.Tree == nil {
 			return nil, UnresolvedInclude(pumlline.Unquote(p.Arg))
 		}
-		d, err := lowerAuthored(pumlline.Unquote(p.Arg), p.Tree, lift)
+		recorded, err := RecordedPostMode(p.Tree)
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", p.Arg, err)
+		}
+		if recorded != "" && recorded != mode.String() {
+			return nil, fmt.Errorf("%s: the diagram records CSDF-POST-MODE %s, but the global diagram is in %s, the one post mode of a promotion", p.Arg, recorded, mode)
+		}
+		d, err := LowerAuthoredResolving(pumlline.Unquote(p.Arg), p.Tree, lift, core.AllPostModes, &mode)
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", p.Arg, err)
 		}
@@ -175,7 +211,7 @@ func (r *promotionReader) element(e cst.Element) error {
 	case *cst.InputsSyntax:
 		return r.inputs(e)
 	case *cst.PostModeSyntax:
-		return fmt.Errorf("a CSDF-POST-MODE line of a global diagram is not supported yet")
+		return nil // read by ReadPromotionTree
 	case *cst.LanguageSyntax:
 		if r.languageLine != 0 {
 			return fmt.Errorf("the diagram records its language at line %d already", r.languageLine)

@@ -4,6 +4,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/report"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/google/go-cmp/cmp"
@@ -83,8 +84,12 @@ func TestSolveTellsTheObserverTheValuationsCheckedAndWhatRanged(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := map[int]*edgeTally{0: {checked: 1, ranged: map[string]bool{"x'": true}}}
-	if d := cmp.Diff(want, c.edges, cmp.AllowUnexported(edgeTally{})); d != "" {
+	got, err := c.Stats(func(int) string { return "e" })
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []report.EdgeStats{{Edge: "e", Index: 0, PrunedBy: map[string]int{}, Checked: 1, Ranged: []string{"x'"}}}
+	if d := cmp.Diff(want, got); d != "" {
 		t.Errorf("(-want +got):\n%s", d)
 	}
 }
