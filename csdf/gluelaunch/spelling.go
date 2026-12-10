@@ -182,12 +182,12 @@ func (r *recordedGlue) rendering(l *core.Language) (rendering.Glue, error) {
 }
 
 // startGlue starts the glue command names, else csdfglue-LANG of l on the
-// PATH (startDefaultGlue).
+// PATH (StartDefaultGlue).
 func (r *recordedGlue) startGlue(l *core.Language) (*glue.Client, error) {
 	if r.command.Given() {
 		return StartGlue(r.command, r.env, r.stderr)
 	}
-	return startDefaultGlue(l.Name, r.env, r.stderr)
+	return StartDefaultGlue(l.Name, r.env, r.stderr)
 }
 
 // start starts the glue command names and asks it for rendering, ending a

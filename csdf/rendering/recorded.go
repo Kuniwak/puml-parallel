@@ -18,8 +18,8 @@ func LiftRecorded(byLanguage core.Lift) core.Lift {
 		if recorded != nil {
 			return byLanguage(f, role, recorded)
 		}
-		if markerShaped(f) {
-			return core.Lifted{}, fmt.Errorf("the clause holds a marker of a glue, %s…, but the diagram records no language: write the line ' CSDF-LANGUAGE NAME VERSION of the glue (docs/NO_BUILTIN_SYNTAX.md)", markerPrefix)
+		if MarkerShaped(f) {
+			return core.Lifted{}, fmt.Errorf("the clause holds a marker of a glue, %s…, but the diagram records no language: write the line ' CSDF-LANGUAGE NAME VERSION of the glue (docs/NO_BUILTIN_SYNTAX.md)", MarkerPrefix)
 		}
 		return core.LiftedAsWritten(f), nil
 	}
@@ -38,21 +38,21 @@ func SpellRecorded(byLanguage core.Spell) core.Spell {
 	}
 }
 
-// markerPrefix starts the markers of every glue: the name of its marker
+// MarkerPrefix starts the markers of every glue: the name of its marker
 // package.
-const markerPrefix = "csdfbuiltin."
+const MarkerPrefix = "csdfbuiltin."
 
-// markerShaped says whether an atom of f holds markerPrefix in its text.
-func markerShaped(f clause.And) bool {
+// MarkerShaped says whether an atom of f holds MarkerPrefix in its text.
+func MarkerShaped(f clause.And) bool {
 	for _, c := range f.Conjuncts {
 		switch c := c.(type) {
 		case clause.And:
-			if markerShaped(c) {
+			if MarkerShaped(c) {
 				return true
 			}
 		case clause.Atom:
 			for _, p := range c.Parts {
-				if t, ok := p.(clause.Text); ok && strings.Contains(string(t), markerPrefix) {
+				if t, ok := p.(clause.Text); ok && strings.Contains(string(t), MarkerPrefix) {
 					return true
 				}
 			}

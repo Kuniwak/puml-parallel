@@ -93,20 +93,20 @@ func (g *LanguageGlues) startModule() (*glue.Client, error) {
 }
 
 // startDefault starts csdfglue-LANG of language, found on the PATH
-// (startDefaultGlue).
+// (StartDefaultGlue).
 func (g *LanguageGlues) startDefault(language string) (*glue.Client, error) {
-	c, err := startDefaultGlue(language, g.env, g.stderr)
+	c, err := StartDefaultGlue(language, g.env, g.stderr)
 	if c != nil {
 		g.order = append(g.order, c)
 	}
 	return c, err
 }
 
-// startDefaultGlue starts csdfglue-LANG of language, found on the PATH env
+// StartDefaultGlue starts csdfglue-LANG of language, found on the PATH env
 // reads, its standard error written to stderr, and refuses one whose hello
 // reports another language; a glue that starts is returned with the error,
 // for the caller to end.
-func startDefaultGlue(language string, env func(string) string, stderr io.Writer) (*glue.Client, error) {
+func StartDefaultGlue(language string, env func(string) string, stderr io.Writer) (*glue.Client, error) {
 	name := "csdfglue-" + language
 	path, err := lookPath(name, env("PATH"))
 	if err != nil {
