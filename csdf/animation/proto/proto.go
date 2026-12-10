@@ -334,8 +334,8 @@ func ReplayedShowing(lifted, spelled []byte, lift core.Lift, spell core.Spell) (
 			return nil, nil, err
 		}
 	}
-	lift, spell = core.ShowingLifted(lift, spell)
-	return lift, spell, nil
+	lift, show := core.ShowingLifted(lift, spell)
+	return lift, core.Written(show), nil
 }
 
 // AnswerFunc is a function answering O for a clause of a role, in a diagram

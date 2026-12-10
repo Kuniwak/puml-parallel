@@ -6,15 +6,38 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 )
 
-// ShowingLifted is lift recording the conjuncts it lifts, and spell
-// writing back each run of conjuncts of a clause that one of them reads as
-// that conjunct was shown, in a diagram recording the same language and in
-// the same role, and the rest as spell writes them: so a display shows a
-// conjunct of its source as its glue wrote it, and a conjunct the tools
-// made, as of composition or promotion, as the glue renders it
+// Show writes f, a clause of role lifted from a diagram recording the
+// language recorded (nil for none), as a display shows it: its top-level
+// conjuncts, each with the formulas of f it reads, those of a nested and in
+// their place (clause.Flat), in their order.
+type Show func(f clause.And, role Role, recorded *Language) ([]Conjunct, error)
+
+// Written is the Spell writing back what show shows, conjunct after
+// conjunct.
+func Written(show Show) Spell {
+	return func(f clause.And, role Role, recorded *Language) (clause.And, error) {
+		conjuncts, err := show(f, role, recorded)
+		if err != nil {
+			return clause.And{}, err
+		}
+		var out clause.And
+		for _, c := range conjuncts {
+			out.Conjuncts = append(out.Conjuncts, c.Shown.Conjuncts...)
+		}
+		return out, nil
+	}
+}
+
+// ShowingLifted is lift recording the conjuncts it lifts, and the Show
+// showing each run of conjuncts of a clause that one of them reads as that
+// conjunct was shown, in a diagram recording the same language and in the
+// same role, and each of the rest as spell writes it back: so a display
+// shows a conjunct of its source as its glue wrote it, and a conjunct the
+// tools made, as of composition or promotion, as the glue renders it
 // (docs/NO_BUILTIN_SYNTAX.md, Display). A conjunct lifted twice is shown
-// as it was first.
-func ShowingLifted(lift Lift, spell Spell) (Lift, Spell) {
+// as it was first. A spell writing back other than one conjunct for each
+// is an error.
+func ShowingLifted(lift Lift, spell Spell) (Lift, Show) {
 	shown := map[string]clause.And{}
 	most := 0
 	lifting := func(f clause.And, role Role, recorded *Language) (Lifted, error) {
@@ -32,40 +55,46 @@ func ShowingLifted(lift Lift, spell Spell) (Lift, Spell) {
 		}
 		return out, nil
 	}
-	spelling := func(f clause.And, role Role, recorded *Language) (clause.And, error) {
-		var out, rest clause.And
+	showing := func(f clause.And, role Role, recorded *Language) ([]Conjunct, error) {
+		var out []Conjunct
+		var rest []clause.Formula
 		flush := func() error {
-			if len(rest.Conjuncts) == 0 {
+			if len(rest) == 0 {
 				return nil
 			}
-			written, err := spell(rest, role, recorded)
+			written, err := spell(clause.And{Conjuncts: rest}, role, recorded)
 			if err != nil {
 				return err
 			}
-			out.Conjuncts = append(out.Conjuncts, written.Conjuncts...)
-			rest = clause.And{}
+			if len(written.Conjuncts) != len(rest) {
+				return fmt.Errorf("core.ShowingLifted: the spell wrote %d conjuncts back for %d", len(written.Conjuncts), len(rest))
+			}
+			for i, r := range rest {
+				out = append(out, Conjunct{Read: clause.And{Conjuncts: []clause.Formula{r}}, Shown: clause.And{Conjuncts: []clause.Formula{written.Conjuncts[i]}}})
+			}
+			rest = nil
 			return nil
 		}
 		fs := clause.Flat(f)
 		for i := 0; i < len(fs); {
 			n, as := longestShown(shown, fs[i:], most, role, recorded)
 			if n == 0 {
-				rest.Conjuncts = append(rest.Conjuncts, fs[i])
+				rest = append(rest, fs[i])
 				i++
 				continue
 			}
 			if err := flush(); err != nil {
-				return clause.And{}, err
+				return nil, err
 			}
-			out.Conjuncts = append(out.Conjuncts, as.Conjuncts...)
+			out = append(out, Conjunct{Read: clause.And{Conjuncts: fs[i : i+n]}, Shown: as})
 			i += n
 		}
 		if err := flush(); err != nil {
-			return clause.And{}, err
+			return nil, err
 		}
 		return out, nil
 	}
-	return lifting, spelling
+	return lifting, showing
 }
 
 // longestShown is how many of the first conjuncts of fs, at most most, the
