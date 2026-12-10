@@ -44,7 +44,7 @@ func runREPL(file string, inout *cli.ProcInout, interrupts <-chan os.Signal, run
 // Display): each conjunct lifted as its glue wrote it, the rest as spell
 // writes them back (core.ShowingLifted).
 func runREPLLifted(file string, lift coreio.Lift, spell core.Spell, inout *cli.ProcInout, interrupts <-chan os.Signal, run runOptions) error {
-	lift, spell = core.ShowingLifted(lift, spell)
+	lift, show := core.ShowingLifted(lift, spell)
 	bs, err := os.ReadFile(file)
 	if err != nil {
 		return fmt.Errorf("csdfreplcmd.runREPL: cannot read the file: %w: %q", err, file)
@@ -56,7 +56,7 @@ func runREPLLifted(file string, lift coreio.Lift, spell core.Spell, inout *cli.P
 	for _, w := range warnings {
 		_, _ = fmt.Fprintln(inout.Stderr, w)
 	}
-	display, err := animation.DisplayOf(diagram, spell)
+	display, err := animation.DisplayOf(diagram, show)
 	if err != nil {
 		return fmt.Errorf("csdfreplcmd.runREPL: %w", err)
 	}
@@ -346,7 +346,7 @@ func (r *repl) askStateValues() (inputOutcome, error) {
 			line = picked
 		}
 
-		_, err = r.session.EnterValues(line)
+		_, err = r.display.EnterValues(r.session, line)
 		var refused *animation.RefusedValuesError
 		if errors.As(err, &refused) {
 			r.displayError(refused.Error())

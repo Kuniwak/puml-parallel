@@ -130,6 +130,9 @@ window.CSDFREPL_MESSAGES = {
     "error.wrong_fields": "The instance “{id}” of “{map}” at “{state}” must hold the fields [{want}], but holds [{got}].",
     "error.not_suggested": "These values are not accepted: the checker admits none of them. Pick one of its suggestions.",
     "error.none_admitted": "These values are not accepted: the condition of this step does not hold now, so no values are possible.",
+    "error.guard_conjunct_false": "These values are not accepted: line {index} of the condition does not hold: {conjunct}",
+    "error.post_conjunct_false": "These values are not accepted: line {index} of the change does not hold: {conjunct}",
+    "error.kept_changed": "These values are not accepted: “{variable}” is kept by this step, but they change it.",
     "error.index_out_of_range": "That choice is no longer there.",
     "error.ended": "The run has finished. To go on, click a step under “What has happened”.",
     "error.generic": "Something went wrong: {message}"
@@ -261,6 +264,9 @@ window.CSDFREPL_MESSAGES = {
     "error.wrong_fields": "「{map}」のインスタンス「{id}」（状態「{state}」）のフィールドは [{want}] でなければなりませんが、[{got}] になっています。",
     "error.not_suggested": "この値は受け付けられません。チェッカーが認める値ではありません。提案された値から選んでください。",
     "error.none_admitted": "この値は受け付けられません。今はこの手順の条件が成り立たないため、取れる値がありません。",
+    "error.guard_conjunct_false": "この値は受け付けられません。条件の {index} 行目が成り立ちません: {conjunct}",
+    "error.post_conjunct_false": "この値は受け付けられません。変化の {index} 行目が成り立ちません: {conjunct}",
+    "error.kept_changed": "この値は受け付けられません。この手順は「{variable}」を変えませんが、値が変わっています。",
     "error.index_out_of_range": "その選択肢はもうありません。",
     "error.ended": "実行は終わっています。続けるには「これまでの流れ」の手順をクリックしてください。",
     "error.generic": "問題が起きました: {message}"

@@ -1156,7 +1156,10 @@ the behaviour it prepares:
       a component's clause substituted by promotion shown as its glue
       wrote it, its variables substituted;
     - 10c. Behavioural: values refused by a false conjunct naming it by
-      its place and quoting it (Display).
+      its place and quoting it (Display). Done for a builtin conjunct,
+      which the tools decide without a glue (animation.Display.Placed),
+      in csdfrepl, csdfrepld and the page; values a checker refuses are
+      refused as not among those it admits, which names no conjunct.
 11. Done: the `any_value` construct in every glue and in the tree; csdfirbmc and the Go
     walk refusing it over a type they cannot enumerate.
 12. Done: `csdflint -rewrite` writing `and` and `any_value` (`index` and

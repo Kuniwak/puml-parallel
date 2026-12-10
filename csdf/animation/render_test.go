@@ -366,7 +366,7 @@ func TestRenderStateValuePromptShouldShowTheClausesOfItsEdgeAsTheDisplayGivenWri
 		t.Run(name, func(t *testing.T) {
 			// Setup
 			session := newSession(t, builtinsDiagram)
-			display, err := DisplayOf(session.Diagram(), upper)
+			display, err := DisplayOf(session.Diagram(), core.Spelling(upper))
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -402,7 +402,7 @@ s0 --> s0 : stay ; ; @eq(n', n) ∧ @eq(m, m')
 // displayOf is the Display of d, its clauses shown as written.
 func displayOf(t *testing.T, d *core.Diagram) *Display {
 	t.Helper()
-	display, err := DisplayOf(d, core.AsWritten)
+	display, err := DisplayOf(d, core.Spelling(core.AsWritten))
 	if err != nil {
 		t.Fatal(err)
 	}
