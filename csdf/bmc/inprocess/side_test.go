@@ -5,15 +5,14 @@ import (
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/checks"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/explore"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
 	"github.com/google/go-cmp/cmp"
 )
 
-// The walk takes a Side.
-var _ explore.Side = (*Side)(nil)
+// The walk takes a Side, and Serve answers by one.
+var _ Served = (*Side)(nil)
 
 // lessThan is the atom $_0 < $_1, next the atom $_1' == $_0 + 1, and
 // step the next-state function Step($_0).

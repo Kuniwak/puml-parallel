@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/explore"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
@@ -23,13 +24,20 @@ type request struct {
 	Envs     []glue.Binding  `json:"envs"`
 }
 
+// Served is what Serve answers by: an explore.Side answering the next-state
+// functions too, as Side does.
+type Served interface {
+	explore.Side
+	Transform(post clause.AtomWire, values [][]*value.Value) ([][]map[string]*value.Value, error)
+}
+
 // Serve answers the requests of evaluation of the evaluator protocol by
 // side, one JSON request per line of in and one JSON answer per line of
 // out, in order, until in ends: guard, post, transform, inputs, decide,
 // apply, ghosts and invariants. It answers {"results": ...}, or {"error": MESSAGE} when
 // side cannot answer or the request is none of these; the error it gives
 // is of reading in or writing out.
-func Serve(in io.Reader, out io.Writer, side *Side) error {
+func Serve(in io.Reader, out io.Writer, side Served) error {
 	scanner := bufio.NewScanner(in)
 	scanner.Buffer(make([]byte, 0, 64*1024), 1<<30)
 	w := bufio.NewWriter(out)
@@ -54,7 +62,7 @@ func Serve(in io.Reader, out io.Writer, side *Side) error {
 }
 
 // answerOf is side's answer to the request line.
-func answerOf(line []byte, side *Side) (any, error) {
+func answerOf(line []byte, side Served) (any, error) {
 	var r request
 	if err := json.Unmarshal(line, &r); err != nil {
 		return nil, err
@@ -89,7 +97,7 @@ func answerOf(line []byte, side *Side) (any, error) {
 }
 
 // askValues is side's results of the request r of lists of values.
-func askValues(side *Side, r request, values [][]*value.Value) (any, error) {
+func askValues(side Served, r request, values [][]*value.Value) (any, error) {
 	switch r.Op {
 	case "guard":
 		return side.Guard(r.Atom, values)
