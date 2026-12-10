@@ -1,7 +1,6 @@
 package coresem_test
 
 import (
-	"strings"
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
@@ -29,124 +28,96 @@ func counter(t *testing.T) (*core.Diagram, core.Env) {
 	return d, env
 }
 
-func TestExpandWalksTheValues(t *testing.T) {
-	// Setup
-	d, env := counter(t)
-	want := lts.New(0)
-	want.Add(0, "inc.0", 1)
-	want.Add(0, "reset", 0)
-	want.Add(1, "reset", 0)
-
-	// Execute
-	got, err := coresem.Expand(d, env)
-
-	// Assert
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !ltsrefine.StableFailuresEqual(got, want) {
-		t.Errorf("not stable-failures equivalent: %#v", got.Trans)
-	}
-}
-
-func TestExpandRefusesANameWithoutAType(t *testing.T) {
-	cases := map[string]struct {
-		d    *core.Diagram
-		want string
+func TestExpandIsStableFailuresEquivalentToTheMeaning(t *testing.T) {
+	tests := map[string]struct {
+		build func(t *testing.T) (*core.Diagram, core.Env)
+		want  *lts.LTS
 	}{
-		"a state variable": {d: &core.Diagram{
-			States: []string{"s"}, Vars: map[string][]string{"s": {"y"}}, Init: "s", InitPost: coretest.MustParse(t, "@eq(y', y')"),
-		}, want: "s: the variable y has no type"},
-		"a state variable of a type the environment does not give": {d: &core.Diagram{
-			States: []string{"s"}, Vars: map[string][]string{"s": {"y"}}, Types: map[string]types.Type{"y": types.Named("Y")}, Init: "s", InitPost: coretest.MustParse(t, "@eq(y', y')"),
-		}, want: "no type Y"},
-		"a received field": {d: &core.Diagram{
-			States: []string{"s"}, Init: "s",
-			Edges: []core.Edge{{Src: "s", Dst: "s", Event: core.Event{Channel: "put", Fields: []core.Field{{Name: "y"}}}}},
-		}, want: "put carries y, but declares no type of it"},
-		"a variable bound by ∃": {d: &core.Diagram{
-			States: []string{"s"}, Init: "s",
-			Edges: []core.Edge{{Src: "s", Dst: "s", Event: core.Event{Channel: "go"}, Guard: coretest.MustParse(t, "@exists(v : Y) (@eq(v, v))")}},
-		}, want: "no type Y"},
+		"walks the values": {
+			build: counter,
+			want:  coretest.HandLTS(coretest.Tr(0, "inc.0", 1), coretest.Tr(0, "reset", 0), coretest.Tr(1, "reset", 0)),
+		},
+		"terminates by an end edge": {
+			build: func(t *testing.T) (*core.Diagram, core.Env) {
+				d, env := counter(t)
+				d.States = append(d.States, "t")
+				d.Vars["t"] = []string{"x"}
+				d.Edges = append(d.Edges, core.Edge{Src: "s", Dst: "t", Event: core.Event{Channel: "stop"}, Post: coretest.MustParse(t, "$x' < 1")})
+				d.Ends = []core.End{{Src: "t"}}
+				return d, env
+			},
+			want: coretest.HandLTS(coretest.Tr(0, "inc.0", 1), coretest.Tr(0, "reset", 0), coretest.Tr(1, "reset", 0),
+				coretest.Tr(0, "stop", 2), coretest.Tr(1, "stop", 2), coretest.Tr(2, lts.Tick, 3)),
+		},
+		"ranges over the declared types, n and the field v named apart from their type Bit": {
+			build: func(t *testing.T) (*core.Diagram, core.Env) {
+				d := coretest.Typed(coretest.OneState(t, "c", []string{"n"}, "$n' = 0",
+					coretest.Loop(t, "c", coretest.Ev("put", coretest.Recv("v")), "", "$n' = $v")),
+					map[string]types.Type{"n": types.Named("Bit")}, map[string][]types.Type{"put": {types.Named("Bit")}})
+				return d, coretest.Bits()
+			},
+			want: coretest.HandLTS(coretest.Tr(0, lts.Tau, 1), coretest.Tr(1, "put.0", 1), coretest.Tr(1, "put.1", 2), coretest.Tr(2, "put.0", 1), coretest.Tr(2, "put.1", 2)),
+		},
 	}
-	for name, c := range cases {
+	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			env := core.Env{Types: map[string][]core.Value{"x": {0}}}
+			d, env := tt.build(t)
 
 			// Execute
-			_, err := coresem.Expand(c.d, env)
+			got, err := coresem.Expand(d, env)
 
-			// Assert
-			coretest.AssertErrorContains(t, err, c.want)
+			// Verify
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !ltsrefine.StableFailuresEqual(got, tt.want) {
+				t.Errorf("not stable-failures equivalent:\ngot  %#v\nwant %#v", got.Trans, tt.want.Trans)
+			}
 		})
 	}
 }
 
-func TestExpandTerminatesByAnEndEdge(t *testing.T) {
-	// Setup
-	d, env := counter(t)
-	d.States = append(d.States, "t")
-	d.Vars["t"] = []string{"x"}
-	d.Edges = append(d.Edges, core.Edge{Src: "s", Dst: "t", Event: core.Event{Channel: "stop"}, Post: coretest.MustParse(t, "$x' < 1")})
-	d.Ends = []core.End{{Src: "t"}}
-	want := lts.New(0)
-	want.Add(0, "inc.0", 1)
-	want.Add(0, "reset", 0)
-	want.Add(1, "reset", 0)
-	for _, s := range []lts.State{0, 1} {
-		want.Add(s, "stop", 2)
+func TestExpandRefuses(t *testing.T) {
+	noX := core.Env{Types: map[string][]core.Value{"x": {0}}}
+	tests := map[string]struct {
+		d    *core.Diagram
+		env  core.Env
+		want string
+	}{
+		"a state variable without a type": {d: &core.Diagram{
+			States: []string{"s"}, Vars: map[string][]string{"s": {"y"}}, Init: "s", InitPost: coretest.MustParse(t, "@eq(y', y')"),
+		}, env: noX, want: "s: the variable y has no type"},
+		"a state variable of a type the environment does not give": {d: &core.Diagram{
+			States: []string{"s"}, Vars: map[string][]string{"s": {"y"}}, Types: map[string]types.Type{"y": types.Named("Y")}, Init: "s", InitPost: coretest.MustParse(t, "@eq(y', y')"),
+		}, env: noX, want: "no type Y"},
+		"a received field without a type": {d: &core.Diagram{
+			States: []string{"s"}, Init: "s",
+			Edges: []core.Edge{{Src: "s", Dst: "s", Event: core.Event{Channel: "put", Fields: []core.Field{{Name: "y"}}}}},
+		}, env: noX, want: "put carries y, but declares no type of it"},
+		"a variable bound by ∃ of a type the environment does not give": {d: &core.Diagram{
+			States: []string{"s"}, Init: "s",
+			Edges: []core.Edge{{Src: "s", Dst: "s", Event: core.Event{Channel: "go"}, Guard: coretest.MustParse(t, "@exists(v : Y) (@eq(v, v))")}},
+		}, env: noX, want: "no type Y"},
+		"to enumerate a variable of any the post leaves free": {
+			d: coretest.Typed(coretest.OneState(t, "c", []string{"n"}, "", coretest.Loop(t, "c", coretest.Ev("go"), "", "")),
+				map[string]types.Type{"n": types.AnyType}, nil),
+			env: coretest.Bits(), want: "the type any has no values to range over"},
+		"to enumerate a field of any received": {
+			d: coretest.Typed(coretest.OneState(t, "c", nil, "", coretest.Loop(t, "c", coretest.Ev("put", coretest.Recv("v")), "", "")),
+				nil, map[string][]types.Type{"put": {types.AnyType}}),
+			env: coretest.Bits(), want: "the type any has no values to range over"},
 	}
-	want.Add(2, lts.Tick, 3)
-
-	// Execute
-	got, err := coresem.Expand(d, env)
-
-	// Assert
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !ltsrefine.StableFailuresEqual(got, want) {
-		t.Errorf("not stable-failures equivalent: %#v", got.Trans)
-	}
-}
-
-func TestExpandRangesOverTheDeclaredTypes(t *testing.T) {
-	// Setup: n and the field v are named apart from their type, Bit.
-	d := coretest.Typed(coretest.OneState(t, "c", []string{"n"}, "$n' = 0",
-		coretest.Loop(t, "c", coretest.Ev("put", coretest.Recv("v")), "", "$n' = $v")),
-		map[string]types.Type{"n": types.Named("Bit")}, map[string][]types.Type{"put": {types.Named("Bit")}})
-	env := coretest.Bits()
-
-	// Execute
-	got, err := coresem.Expand(d, env)
-
-	// Assert
-	if err != nil {
-		t.Fatal(err)
-	}
-	want := coretest.HandLTS(coretest.Tr(0, lts.Tau, 1), coretest.Tr(1, "put.0", 1), coretest.Tr(1, "put.1", 2), coretest.Tr(2, "put.0", 1), coretest.Tr(2, "put.1", 2))
-	if !ltsrefine.StableFailuresEqual(got, want) {
-		t.Errorf("not stable-failures equivalent:\ngot  %#v\nwant %#v", got.Trans, want.Trans)
-	}
-}
-
-func TestExpandRefusesToEnumerateAny(t *testing.T) {
-	tests := map[string]*core.Diagram{
-		"a variable of any the post leaves free": coretest.Typed(coretest.OneState(t, "c", []string{"n"}, "", coretest.Loop(t, "c", coretest.Ev("go"), "", "")),
-			map[string]types.Type{"n": types.AnyType}, nil),
-		"a field of any received": coretest.Typed(coretest.OneState(t, "c", nil, "", coretest.Loop(t, "c", coretest.Ev("put", coretest.Recv("v")), "", "")),
-			nil, map[string][]types.Type{"put": {types.AnyType}}),
-	}
-	for name, d := range tests {
+	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			// Execute
-			_, err := coresem.Expand(d, coretest.Bits())
+			// Setup
+			d, env := tt.d, tt.env
 
-			// Assert
-			if err == nil || !strings.Contains(err.Error(), "the type any has no values to range over") {
-				t.Errorf("Expand: got %v, want a refusal to enumerate any", err)
-			}
+			// Execute
+			_, err := coresem.Expand(d, env)
+
+			// Verify
+			coretest.AssertErrorContains(t, err, tt.want)
 		})
 	}
 }
