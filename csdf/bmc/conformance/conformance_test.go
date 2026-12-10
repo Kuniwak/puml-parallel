@@ -274,7 +274,7 @@ var refusedShapes = map[string]struct{ shape, awaits string }{}
 // Implementation order, step 1.5b of #515), each with what the refusal
 // says.
 var refusedByDriver = map[string]string{
-	"symmetry": "--symmetry: the model renames nothing",
+	"symmetry": "--symmetry: the model's diagram is not annotated with its symmetry; annotate it first with csdfirsym",
 }
 
 // statsShaped is the JSON report with its stats only as their shape: each

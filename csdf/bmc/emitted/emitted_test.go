@@ -14,6 +14,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/report"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/spec"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
 )
 
@@ -458,7 +459,7 @@ func TestTheBoundedModelCheckerRefusesWhatAnEmittedModelDoesNotGive(t *testing.T
 		options bmc.Options
 		want    error
 	}{
-		"--symmetry": {bmc.Options{MaxStates: 10, Jobs: 1, Symmetry: true}, bmc.ErrNotRenaming},
+		"--symmetry of a diagram not annotated": {bmc.Options{MaxStates: 10, Jobs: 1, Symmetry: true}, bmc.ErrNotRenaming},
 	}
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {
@@ -473,6 +474,31 @@ func TestTheBoundedModelCheckerRefusesWhatAnEmittedModelDoesNotGive(t *testing.T
 				t.Errorf("bmc.Run error = %v, want %v", err, tc.want)
 			}
 		})
+	}
+}
+
+func TestTheModelOfADiagramAnnotatedWithItsSymmetryRenamesAStateByIt(t *testing.T) {
+	// Setup: the counter's n read as an ID of the group a, b.
+	d := counter()
+	d.Symmetry = &core.Symmetry{Groups: [][]string{{"a", "b"}}, Names: []string{"n"}, Fields: []string{}, Maps: []string{}}
+	representative, err := newModel(t, d, module()).Symmetric()
+	if err != nil || representative == nil {
+		t.Fatalf("Symmetric = %v, %v", representative, err)
+	}
+	of := func(id string) model.State {
+		return model.State{Control: "counting", Values: []*value.Value{value.String(id)}, Ghosts: []*value.Value{value.Int(0)}}
+	}
+
+	// Execute
+	a, errA := representative(of("a"))
+	b, errB := representative(of("b"))
+
+	// Verify
+	if err := errors.Join(errA, errB); err != nil {
+		t.Fatal(err)
+	}
+	if diff := cmp.Diff(a, b, eq); diff != "" {
+		t.Errorf("the representatives differ (-a +b):\n%s", diff)
 	}
 }
 

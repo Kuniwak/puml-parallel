@@ -2,6 +2,7 @@ package compile
 
 import (
 	"bytes"
+	"encoding/json"
 	"errors"
 	"go/parser"
 	"go/token"
@@ -117,6 +118,11 @@ func TestWriteTransitionsWritesEachEdgeAsAStep(t *testing.T) {
 		}},
 		"the independence of instances --por reduces by": {diagram: "por", want: []string{
 			`Independent: core.Independence{"running": {"lamps": {0: "l", 1: "l", 2: "l"}}},`,
+		}},
+		"the symmetry --symmetry renames by": {diagram: "symmetry", change: func(d *core.Diagram) {
+			d.Annotations = map[string]json.RawMessage{"csdfirsym": json.RawMessage(`{"symmetry":{"groups":[["l0","l1","l2"]],"names":["lamps"],"fields":[],"maps":["lamps"]}}`)}
+		}, want: []string{
+			`Symmetry: &core.Symmetry{Groups: [][]string{{"l0", "l1", "l2"}}, Names: []string{"lamps"}, Fields: []string{}, Maps: []string{"lamps"}},`,
 		}},
 		"a function of the environment asked": {diagram: "environment", environment: []string{"Allowed($_0)"}, want: []string{
 			`if ok, err := c.Decide("Allowed($_0)", fields[0]); err != nil {`,
