@@ -24,13 +24,7 @@ func lampsChecks(symmetric bool) string {
 // lamps of the type L, and nothing else.
 func lampsGlue(t *testing.T) string {
 	t.Helper()
-	return filepath.Dir(clitest.Script(t, "csdfglue-go", `while IFS= read -r line; do
-  case "$line" in
-    *'"hello"'*) echo '{"language":"go","protocol":3,"supports":["checks"]}';;
-    *'"checks"'*) echo '{"types":{"L":{"values":["l0","l1","l2"]}},"ghosts":[],"invariants":[],"environment":{}}';;
-    *) echo '{"error":"no such request"}';;
-  esac
-done`))
+	return clitest.ChecksGlue(t, "go", `{"types":{"L":{"values":["l0","l1","l2"]}},"ghosts":[],"invariants":[],"environment":{}}`)
 }
 
 func TestCsdfirsym(t *testing.T) {

@@ -2,7 +2,6 @@ package gluelaunch_test
 
 import (
 	"io"
-	"path/filepath"
 	"strings"
 	"testing"
 
@@ -42,13 +41,7 @@ func lazyOn(t *testing.T, data, path string) *gluelaunch.Lazy {
 // type L of three values.
 func typesGlue(t *testing.T) string {
 	t.Helper()
-	return filepath.Dir(clitest.Script(t, "csdfglue-go", `while IFS= read -r line; do
-  case "$line" in
-    *'"hello"'*) echo '{"language":"go","protocol":3,"supports":["checks"]}';;
-    *'"checks"'*) echo '{"types":{"L":{"values":["l0","l1","l2"]}},"ghosts":[],"invariants":[],"environment":{}}';;
-    *) echo '{"error":"no such request"}';;
-  esac
-done`))
+	return clitest.ChecksGlue(t, "go", `{"types":{"L":{"values":["l0","l1","l2"]}},"ghosts":[],"invariants":[],"environment":{}}`)
 }
 
 func TestTypesAreThoseTheGlueGives(t *testing.T) {
