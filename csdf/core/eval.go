@@ -22,10 +22,10 @@ type Env struct {
 	Funcs map[string]func(args []Value) Value
 }
 
-// values are the values of the type written typ; a type the environment
+// Values are the values of the type written typ; a type the environment
 // does not give is an error, never an empty type, and so is any, whose
 // values are not known (docs/CLAUSE_DESIGN.md, Types).
-func (env Env) values(typ string) ([]Value, error) {
+func (env Env) Values(typ string) ([]Value, error) {
 	if typ == types.AnyName {
 		return nil, fmt.Errorf("core: the type any has no values to range over; a clause gives the value, or the variable is declared of a type the environment gives")
 	}
@@ -99,7 +99,7 @@ func (ev evaluator) holds(f clause.Formula, bound []Value) (bool, error) {
 		}
 		return true, nil
 	case clause.Exists:
-		vals, err := ev.env.values(f.Type)
+		vals, err := ev.env.Values(f.Type)
 		if err != nil {
 			return false, err
 		}
