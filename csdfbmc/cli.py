@@ -38,26 +38,12 @@ def add_inputs(ap: argparse.ArgumentParser) -> None:
     ap.add_argument("checks", help="the checks data, a JSON file told by its content, its functions given by the DEFS of the glue "
                     "(docs/GLUE_COMMANDS.md, Checks data and checks code); or the Python module holding TYPES (the values of the "
                     "types the diagram declares) and, when wanted, ENVIRONMENT, GHOSTS and INVARIANTS")
-    ap.add_argument("--env", action="append", default=[], metavar="NAME=true|false",
-                    help="give the function of the environment NAME, which the checks module's ENVIRONMENT declares, the value true or false (repeatable)")
     glue = ap.add_mutually_exclusive_group()
     glue.add_argument("--evaluator", metavar="LANG=CMD", action="append",
                       help="read every atom the environment does not declare through the glue of the language LANG the diagram records, "
                            "the command line CMD starts (the evaluator protocol); repeatable, once for each language "
                            "(default: csdfglue-LANG on the PATH)")
     glue.add_argument("--evaluator-module", metavar="MODULE", help="read every atom the environment does not declare through the glue this Python module and its arguments load in-process")
-
-
-def environment(a: argparse.Namespace, checks: Checks) -> Environment:
-    """The environment the arguments and the checks module give: --env over
-    ENVIRONMENT; nothing decides the rest."""
-    given = {}
-    for word in a.env:
-        name, sep, value = word.rpartition("=")
-        if not sep or not name or value not in ("true", "false"):
-            raise ValueError(f"--env expects NAME=true or NAME=false, not {word!r}")
-        given[name] = value == "true"
-    return environments.over(checks.environment, given)
 
 
 _LANGUAGE = re.compile(r"[a-z0-9][a-z0-9-]*")
@@ -127,7 +113,7 @@ def opened(a: argparse.Namespace) -> Iterator[tuple[Diagram, Checks, object, Env
     try:
         diagram = lifting.load(a.diagram, client)
         checks = checks_data.load_checks_file(a.checks, client)
-        yield diagram, checks, checked(client), environment(a, checks)
+        yield diagram, checks, checked(client), environments.over(checks.environment)
     finally:
         client.close()
 

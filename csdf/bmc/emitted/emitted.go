@@ -122,7 +122,6 @@ type Diagram struct {
 // clause sees of an instance (Seen).
 type Calls struct {
 	module checks.Module
-	env    map[string]bool
 	seen   map[string]value.Seen
 	count  Count
 }
@@ -151,38 +150,27 @@ func (c Calls) Seen(vs []*value.Value) []*value.Value {
 	return out
 }
 
-// Decide is the truth of the function of the environment fn of args: as
-// the checks module's ENVIRONMENT gives it, and, for a function it leaves
-// to --env, as the environment given (model.Model.WithEnvironment) does.
+// Decide is the truth of the function of the environment fn of args, as
+// the checks module's ENVIRONMENT gives it.
 func (c Calls) Decide(fn string, args ...*value.Value) (bool, error) {
 	args = c.Seen(args)
 	t, err := c.module.Decide(fn, args)
 	if err != nil {
 		return false, err
 	}
-	if t != nil {
-		return *t, nil
-	}
-	b, ok := c.env[fn]
-	if !ok {
-		return false, &model.UndecidedError{Functions: []string{fn}}
-	}
-	return b, nil
+	return *t, nil
 }
 
 // emittedModel is the model of a Diagram and its checks module.
 type emittedModel struct {
-	d         Diagram
-	calls     Calls
-	id        string
-	out       map[string][]int // control state -> the indices of the edges out of it, in order
-	sent      [][]int          // edge -> per field, the place of the variable of its source it sends, -1 for one received
-	ends      map[string]bool
-	updated   map[string]bool // channel -> whether a ghost is updated by it
-	declared  []string
-	left      []string
-	undecided error // the functions left to --env, until WithEnvironment gives them
-	tally     tally // what counts its steps (--stats)
+	d       Diagram
+	calls   Calls
+	id      string
+	out     map[string][]int // control state -> the indices of the edges out of it, in order
+	sent    [][]int          // edge -> per field, the place of the variable of its source it sends, -1 for one received
+	ends    map[string]bool
+	updated map[string]bool // channel -> whether a ghost is updated by it
+	tally   tally           // what counts its steps (--stats)
 }
 
 // SentFieldError is an edge of a diagram, Edge, Src --> Dst, sending the
@@ -228,10 +216,6 @@ func New(d Diagram, module checks.Module, id string) (model.Model, error) {
 			m.updated[ev] = true
 		}
 	}
-	m.declared, m.left = module.Needs()
-	if len(m.left) > 0 {
-		m.undecided = &model.UndecidedError{Functions: m.left}
-	}
 	return m, nil
 }
 
@@ -262,9 +246,6 @@ func (m *emittedModel) values(typ string, wide bool) ([]*value.Value, error) {
 }
 
 func (m *emittedModel) Initial(ctx context.Context) ([]model.State, error) {
-	if m.undecided != nil {
-		return nil, m.undecided
-	}
 	chosen, err := model.Tuples(ctx, m.Values, m.d.InitChosen)
 	if err != nil {
 		return nil, fmt.Errorf("emitted.Initial: %w", err)
@@ -374,9 +355,6 @@ func agreed(t []*value.Value, at []int, vs []*value.Value) ([]*value.Value, bool
 }
 
 func (m *emittedModel) LabelledTransitions(ctx context.Context, s model.State, src model.Sources) ([]model.Labelled, error) {
-	if m.undecided != nil {
-		return nil, m.undecided
-	}
 	if s.Control == model.Tick {
 		return nil, nil
 	}
@@ -498,9 +476,6 @@ func (m *emittedModel) binding(control string, s model.State) glue.Binding {
 }
 
 func (m *emittedModel) Broken(_ context.Context, s model.State) ([]string, error) {
-	if m.undecided != nil {
-		return nil, m.undecided
-	}
 	if len(m.calls.module.Invariants) == 0 {
 		return nil, nil
 	}
@@ -515,9 +490,6 @@ func (m *emittedModel) Broken(_ context.Context, s model.State) ([]string, error
 // beyond their samples, of the inputter and the chooser alike; "" when no
 // type is or is built of a sample.
 func (m *emittedModel) Witness(ctx context.Context, s model.State) (string, error) {
-	if m.undecided != nil {
-		return "", m.undecided
-	}
 	if !m.calls.module.Sampled() {
 		return "", nil
 	}
@@ -539,23 +511,6 @@ func (m *emittedModel) Witness(ctx context.Context, s model.State) (string, erro
 		}
 	}
 	return "", nil
-}
-
-func (m *emittedModel) WithEnvironment(env map[string]bool) (model.Model, error) {
-	if len(m.left) == 0 {
-		return model.WithoutEnvironment(m, env)
-	}
-	if err := model.CheckEnvironment(m.declared, m.left, env); err != nil {
-		return nil, err
-	}
-	given := *m
-	given.calls.env = env
-	given.undecided = nil
-	return &given, nil
-}
-
-func (m *emittedModel) Needs() model.Needs {
-	return model.Needs{Declared: m.declared, LeftToEnv: m.left}
 }
 
 func (m *emittedModel) Edges() []model.Edge {

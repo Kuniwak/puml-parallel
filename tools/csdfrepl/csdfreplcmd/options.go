@@ -66,15 +66,8 @@ finding is at, with the path in the history.
 With -checks and a glue (-evaluator or -evaluator-module), every value prompt
 also shows the values the clauses admit for the pending transition, as
 csdfirbmc reads them through the glue, numbered, and "#N" enters the N-th;
-csdfirbmc must be on the PATH or beside this binary.
-
--env is csdfirbmc's --env: the prompt suggests what csdfirbmc walks with the
-same given functions. It has no default; a function the checks module
-declares that nothing gives is refused, as csdfirbmc refuses it. With
--replay, the values the report's --env gave are taken where -env says
-nothing; an -env value other than the report's, an -env of a function the
-report's --env did not give, or a report that records no environment or
-no env (one that a csdfirbmc before 3.0.0 wrote), is refused; make it again.
+csdfirbmc must be on the PATH or beside this binary. A function the checks
+module declares that nothing gives is refused, as csdfirbmc refuses it.
 
 `+toolglue.LiftUsage+toolglue.GoGlueChecksUsage("csdfrepl")+`
 Options:
@@ -87,7 +80,6 @@ Examples:
   $ csdfrepl -replay findings.json -finding 0 diagram.puml
   $ csdfrepl -checks examples/csdfirbmc/printer_formal_defs.py \
       -evaluator-module "csdfbmc.python_glue examples/csdfirbmc/printer_formal_defs.py" examples/csdfirbmc/printer_formal.puml
-  $ csdfrepl -checks checks.py -evaluator-module csdfbmc.python_glue -env '$_0 が 正=true' diagram.puml
 `)
 		}
 

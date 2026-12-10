@@ -50,19 +50,16 @@ func (r refused) IsBoolFlag() bool { return r.isBool }
 func (r refused) Set(string) error { *r.given = true; return nil }
 
 // Common are the options every Go driver takes: the bound of the states,
-// the states asked at once and the values --env gives the environment.
+// and the states asked at once.
 type Common struct {
 	MaxStates int
 	Jobs      int
-	Env       map[string]bool
 }
 
 // declare declares the options of c in fs.
 func (c *Common) declare(fs *flag.FlagSet) {
-	c.Env = map[string]bool{}
 	fs.IntVar(&c.MaxStates, "max-states", report.DefaultMaxStates, "stop after this many states")
 	fs.IntVar(&c.Jobs, "jobs", 1, "explore the states in this many goroutines; the result is the same")
-	fs.Var(Env(c.Env), "env", EnvUsage)
 }
 
 // check refuses a bound or a number of jobs not positive.

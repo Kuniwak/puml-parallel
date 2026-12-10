@@ -100,9 +100,9 @@ class ChecksTest(unittest.TestCase):
             "the invariants give what they read or null for any keyword": (
                 fixture.local_checks(types={}, invariants={"low": lambda x, total: x < total, "any": lambda **kw: True}), "invariants",
                 [{"name": "low", "reads": ["total", "x"]}, {"name": "any", "reads": None}]),
-            "the environment gives each function as a truth value, a function or null": (
-                Checks(code=NO_CODE, types={}, environment={"$_0 holds": True, "$_0 fits": lambda x: x > 0, "$_0 waits": None}), "environment",
-                {"$_0 holds": True, "$_0 fits": "function", "$_0 waits": None}),
+            "the environment gives each function as a truth value or a function": (
+                Checks(code=NO_CODE, types={}, environment={"$_0 holds": True, "$_0 fits": lambda x: x > 0}), "environment",
+                {"$_0 holds": True, "$_0 fits": "function"}),
         }
         for name, (checks, key, expected) in tests.items():
             with self.subTest(name):
@@ -122,9 +122,6 @@ class RequestsTest(unittest.TestCase):
             "decide gives the value of a function per list of values": (
                 Checks(code=NO_CODE, types={}, environment={"$_0 fits": lambda x: x > 0}),
                 {"op": "decide", "function": "$_0 fits", "values": [[1], [0]]}, [True, False]),
-            "decide gives null for a function left to --env": (
-                Checks(code=NO_CODE, types={}, environment={"$_0 waits": None}),
-                {"op": "decide", "function": "$_0 waits", "values": [[1]]}, [None]),
             "apply gives the value of a function a term applies, frozen": (
                 Checks(code=NO_CODE, types={}, environment={"pair": lambda x: [x, x]}),
                 {"op": "apply", "function": "pair", "values": [[1], [2]]}, [(1, 1), (2, 2)]),

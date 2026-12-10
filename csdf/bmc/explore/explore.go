@@ -14,8 +14,7 @@ import (
 )
 
 // Options are how a walk goes: MaxStates, positive, bounds the states it
-// adds; Env gives the truth value of each function the checks module's
-// ENVIRONMENT declares and gives nothing; Cone leaves out the variables
+// adds; Cone leaves out the variables
 // outside the cone of influence, each kept at value.LeftOut; POR takes,
 // at a state, the transitions of one instance that moves independently
 // alone (partial-order reduction); Symmetry stores a state by one
@@ -25,7 +24,6 @@ import (
 // Stats counts what each edge took (report.EdgeStats).
 type Options struct {
 	MaxStates int
-	Env       map[string]bool
 	Cone      bool
 	POR       bool
 	Symmetry  *Symmetry
@@ -121,7 +119,6 @@ type walk struct {
 	ev      *evaluator
 	max     int
 	updated map[string]bool // the events that update a ghost
-	env     map[string]bool
 	types   typeSet
 	leftOut map[string]bool // the variables the cone of influence leaves out
 	por     *partialOrder   // nil without partial-order reduction
@@ -170,7 +167,7 @@ func newUnbounded(m *Model, checks glue.Checks, side Side, opts Options) (*walk,
 	if err := w.checkLiterals(); err != nil {
 		return nil, err
 	}
-	if err := checkEnvironment(checks.Environment, opts.Env); err != nil {
+	if err := checkEnvironment(checks.Environment); err != nil {
 		return nil, err
 	}
 	if opts.POR {
@@ -181,7 +178,7 @@ func newUnbounded(m *Model, checks glue.Checks, side Side, opts Options) (*walk,
 		w.por = po
 	}
 	if opts.Symmetry != nil {
-		sy, err := newSymmetry(m, checks, side, *opts.Symmetry, w.types, opts.Env)
+		sy, err := newSymmetry(m, checks, side, *opts.Symmetry, w.types)
 		if err != nil {
 			return nil, err
 		}
@@ -194,9 +191,9 @@ func newUnbounded(m *Model, checks glue.Checks, side Side, opts Options) (*walk,
 // variables of leftOut at value.LeftOut.
 func walkOver(m *Model, checks glue.Checks, side Side, opts Options, ts typeSet, leftOut map[string]bool) *walk {
 	updated := ghostEvents(checks)
-	ev := &evaluator{lits: m.lits, atoms: newAsked(side, checks.Environment, opts.Env, ts.carrier, m.seen), carrier: ts.carrier, familyAt: m.familyAt, obs: noObserver{}}
+	ev := &evaluator{lits: m.lits, atoms: newAsked(side, checks.Environment, ts.carrier, m.seen), carrier: ts.carrier, familyAt: m.familyAt, obs: noObserver{}}
 	return &walk{
-		m: m, side: side, checks: checks, max: opts.MaxStates, updated: updated, env: opts.Env, types: ts, ev: ev,
+		m: m, side: side, checks: checks, max: opts.MaxStates, updated: updated, types: ts, ev: ev,
 		planner: newPlanner(m, ts, ev), visited: value.NewVisited(value.NewInterner()), leftOut: leftOut, kept: asTheyAre{},
 	}
 }
@@ -220,23 +217,21 @@ func ghostEvents(checks glue.Checks) map[string]bool {
 	return out
 }
 
-// UndeclaredError is Options.Env giving functions the checks module's
-// ENVIRONMENT does not declare.
-type UndeclaredError = model.UndeclaredError
-
 // UndecidedError is functions the checks module's ENVIRONMENT declares and
-// neither it nor Options.Env gives.
+// gives nothing.
 type UndecidedError = model.UndecidedError
 
-// checkEnvironment refuses env giving a function ENVIRONMENT does not
-// declare, and a declared function nothing gives, naming every one.
-func checkEnvironment(declared map[string]glue.Given, env map[string]bool) error {
-	names, left := environmentOf(declared)
-	return model.CheckEnvironment(names, left, env)
+// checkEnvironment refuses a declared function nothing gives, naming
+// every one.
+func checkEnvironment(declared map[string]glue.Given) error {
+	if _, left := environmentOf(declared); len(left) > 0 {
+		return &UndecidedError{Functions: left}
+	}
+	return nil
 }
 
 // environmentOf are the functions declared declares and those of them it
-// leaves to Options.Env, each sorted.
+// gives nothing, each sorted.
 func environmentOf(declared map[string]glue.Given) (names, left []string) {
 	for _, n := range slices.Sorted(maps.Keys(declared)) {
 		names = append(names, n)
@@ -589,7 +584,7 @@ func (w *walk) boundWitness(s value.State) (string, error) {
 		return "", nil
 	}
 	if w.wider == nil {
-		w.wider = walkOver(w.m, w.checks, w.side, Options{MaxStates: w.max, Env: w.env}, typeSet{types: w.checks.Types, wide: true}, w.leftOut)
+		w.wider = walkOver(w.m, w.checks, w.side, Options{MaxStates: w.max}, typeSet{types: w.checks.Types, wide: true}, w.leftOut)
 	}
 	sid, _, _ := w.parts(s)
 	for _, i := range w.m.out[sid] {
