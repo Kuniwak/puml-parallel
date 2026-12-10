@@ -95,7 +95,7 @@ func TestHelloSaysTheLanguageAndWhatTheGlueAnswers(t *testing.T) {
 			got := served(t, tc.glue, `{"op": "hello", "protocol": 3}`)
 
 			// Assert
-			want := `{"language":"go","markers":"2","protocol":3,"provides":` + tc.provides + `,"reads":["1","2"],"supports":["lift","lint","lint_function","boundaries","inputs","checks","decide","apply","ghosts","invariants"]}`
+			want := `{"language":"go","markers":"2","protocol":3,"provides":` + tc.provides + `,"reads":["1","2"],"supports":["lift","lint","lint_function","boundaries","inputs","transform","checks","decide","apply","ghosts","invariants"]}`
 			if d := cmp.Diff([]string{want}, got); d != "" {
 				t.Errorf("(-want +got):\n%s", d)
 			}
@@ -160,6 +160,27 @@ func TestAnAtomIsCompiledWhenFirstAskedOfWithEveryAtomAskedBefore(t *testing.T) 
 	}
 	if d := cmp.Diff([]string{"defs.go"}, s.inputs[0].Defs); d != "" {
 		t.Errorf("the definitions (-want +got):\n%s", d)
+	}
+}
+
+func TestANextStateFunctionIsCompiledApartFromAGuardOfItsText(t *testing.T) {
+	// Setup
+	s := &spyStart{}
+	g := New(nil, s.start)
+
+	// Execute
+	served(t, g,
+		`{"op": "guard", "atom": `+lessThan3+`, "values": [[1]]}`,
+		`{"op": "transform", "post": `+lessThan3+`, "values": [[1]]}`,
+		`{"op": "transform", "post": `+lessThan3+`, "values": [[2]]}`)
+
+	// Assert
+	want := []compile.Atom{{Wire: s.inputs[0].Atoms[0].Wire}, {Wire: s.inputs[0].Atoms[0].Wire, Transform: true}}
+	if len(s.inputs) != 2 {
+		t.Fatalf("started %d evaluators, want 2: one of the guard, one of both", len(s.inputs))
+	}
+	if d := cmp.Diff(want, s.inputs[1].Atoms); d != "" {
+		t.Errorf("(-want +got):\n%s", d)
 	}
 }
 

@@ -118,6 +118,7 @@ type request struct {
 	Op       string            `json:"op"`
 	Protocol int               `json:"protocol"`
 	Atom     clause.AtomWire   `json:"atom"`
+	Post     clause.AtomWire   `json:"post"`
 	Role     core.Role         `json:"role"`
 	Primed   []bool            `json:"primed"`
 	Form     forms.Form        `json:"form"`
@@ -130,7 +131,7 @@ type request struct {
 }
 
 // supports are the optional requests the glue answers.
-var supports = []string{"lift", "lint", "lint_function", "boundaries", "inputs", "checks", "decide", "apply", "ghosts", "invariants"}
+var supports = []string{"lift", "lint", "lint_function", "boundaries", "inputs", "transform", "checks", "decide", "apply", "ghosts", "invariants"}
 
 // aboutChecks are the requests about the checks, answered after checks.
 var aboutChecks = []string{"decide", "apply", "ghosts", "invariants"}
@@ -194,10 +195,16 @@ func (g *Glue) answer(line []byte) ([]byte, error) {
 		return g.checksOf(r.Data)
 	case "emit":
 		return g.emitted(r.Diagram, r.Checks)
-	case "guard", "post":
+	case "guard", "post", "transform":
+		atom := compile.Atom{Wire: r.Atom}
+		if r.Op == "transform" {
+			atom = compile.Atom{Wire: r.Post, Transform: true}
+		}
 		return g.ask(line, len(r.Values), func() bool {
-			return slices.ContainsFunc(g.atoms, func(a compile.Atom) bool { return inprocess.Key(a.Wire) == inprocess.Key(r.Atom) })
-		}, func() { g.atoms = append(g.atoms, compile.Atom{Wire: r.Atom}) })
+			return slices.ContainsFunc(g.atoms, func(a compile.Atom) bool {
+				return a.Transform == atom.Transform && inprocess.Key(a.Wire) == inprocess.Key(atom.Wire)
+			})
+		}, func() { g.atoms = append(g.atoms, atom) })
 	case "inputs":
 		inputs := 0
 		if len(r.Values) > 0 {
