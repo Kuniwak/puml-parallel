@@ -347,6 +347,7 @@ func (r *repl) askStateValues() (inputOutcome, error) {
 		}
 
 		_, err = r.session.EnterValues(line)
+		err = r.display.Placed(r.session.Pending(), err)
 		var refused *animation.RefusedValuesError
 		if errors.As(err, &refused) {
 			r.displayError(refused.Error())

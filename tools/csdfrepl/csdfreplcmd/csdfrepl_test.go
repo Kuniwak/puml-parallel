@@ -748,3 +748,21 @@ func TestRunPrintsAConjunctAsItsGlueWroteItInPlaceOfItsSpell(t *testing.T) {
 		t.Errorf("stdout does not show the post as SHOWN:\n%s", out)
 	}
 }
+
+func TestRunRefusesValuesNamingTheConjunctFalseByItsPlace(t *testing.T) {
+	// Setup
+	path := writeDiagram(t, "@startuml\nstate \"a\" as a\na : x ; Nat\na : y ; Nat\n[*] --> a : csdfbuiltin.Eq($x', csdfbuiltin.Int(0)) ∧ csdfbuiltin.Eq($y', csdfbuiltin.Int(0))\n' CSDF-LANGUAGE go 2\n' CSDF-POST-MODE predicate\n@enduml\n")
+	spy := cli.SpyProcInout()
+	spy.Stdin = cli.StubStdin(strings.NewReader("[0, 1]\n"))
+
+	// Execute
+	err := runREPL(path, spy.New(t.Context()), nil, runOptions{Suggesters: animation.NoSuggesters})
+
+	// Assert
+	if err != nil {
+		t.Fatalf("runREPL() error = %v", err)
+	}
+	if want := "conjunct 2 of the post does not hold of these values: csdfbuiltin.Eq($y', csdfbuiltin.Int(0))"; !strings.Contains(spy.Stdout.String(), want) {
+		t.Errorf("stdout does not contain %q:\n%s", want, spy.Stdout.String())
+	}
+}
