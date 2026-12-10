@@ -13,6 +13,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/internal/diagramtest"
 	"github.com/Kuniwak/puml-parallel/v14/internal/pythontest"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
+	"github.com/Kuniwak/puml-parallel/v14/tools/gluetest"
 	"github.com/google/go-cmp/cmp"
 )
 
@@ -71,7 +72,7 @@ func TestNewMainFuncGivenANaturalLanguageGlueWritesPhrasesReadBackAsTheBuiltins(
 			// Setup
 			pythontest.Require(t)
 			module := "csdfbmc.nl_glue " + language
-			builtins, err := rendering.Lifted(strings.NewReader(promoted(t, goGlueEnv, []string{"-evaluator", "go=csdfglue-go", "-format", "json", "-base", promoteDir}, promoted(t, goGlueEnv, []string{"-evaluator", "go=csdfglue-go", opencloseOnlyConstructsPath}, ""))), gomarkers.Glue{})
+			builtins, err := rendering.Lifted(strings.NewReader(promoted(t, goGlueEnv, []string{"-evaluator", gluetest.GoGlueEvaluator(goGlueEnv), "-format", "json", "-base", promoteDir}, promoted(t, goGlueEnv, []string{"-evaluator", gluetest.GoGlueEvaluator(goGlueEnv), opencloseOnlyConstructsPath}, ""))), gomarkers.Glue{})
 			if err != nil {
 				t.Fatal(err)
 			}

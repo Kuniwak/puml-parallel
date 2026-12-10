@@ -132,7 +132,7 @@ func TestRewriteWritesTheBoundNameOfVersion1AsABoundHole(t *testing.T) {
 		"the Go glue (representative value)": {
 			goGlue: true,
 			source: "@startuml\n' CSDF-LANGUAGE go 1\nstate \"A\" as a\na : n ; Nat\n[*] --> a : csdfbuiltin.Exists(\"Nat\", $k, csdfbuiltin.Eq($n', $k))\n' CSDF-POST-MODE predicate\n@enduml\n",
-			args:   []string{"-evaluator", "go=csdfglue-go"},
+			args:   []string{"-evaluator", gluetest.GoGlueEvaluator(goGlueEnv)},
 			want:   "@startuml\n' CSDF-LANGUAGE go 2\nstate \"A\" as a\na : n ; Nat\n[*] --> a : csdfbuiltin.Exists(\"Nat\", ?k, csdfbuiltin.Eq($n', ?k))\n' CSDF-POST-MODE predicate\n@enduml\n",
 		},
 		"the Python glue": {
@@ -212,7 +212,7 @@ func TestRewriteRefusesWhatItCannotRewrite(t *testing.T) {
 // markers.
 func TestRewriteSpellsTheBuiltinsAsTheGoGluesMarkers(t *testing.T) {
 	// Execute
-	exit, out, stderr := rewrite(t, goGlueEnv, "@startuml\nstate \"A\" as a\na : n ; Count\n[*] --> a : @eq(n', 0)\n' CSDF-POST-MODE predicate\n@enduml\n", "-evaluator", "go=csdfglue-go")
+	exit, out, stderr := rewrite(t, goGlueEnv, "@startuml\nstate \"A\" as a\na : n ; Count\n[*] --> a : @eq(n', 0)\n' CSDF-POST-MODE predicate\n@enduml\n", "-evaluator", gluetest.GoGlueEvaluator(goGlueEnv))
 
 	// Assert
 	if exit != 0 {
@@ -236,7 +236,7 @@ func TestRewriteKeepsTheParenthesesOfADisjunctBesideAMarker(t *testing.T) {
 		"the Go glue (representative value)": {
 			goGlue: true,
 			source: "@startuml\nstate \"A\" as a\na : n ; Count\n[*] --> a : @eq(n', 0) ∧ ($n < 1 || $n > 2)\n' CSDF-POST-MODE predicate\n@enduml\n",
-			glue:   gluetest.Glue{Args: []string{"-evaluator", "go=csdfglue-go"}},
+			glue:   gluetest.Glue{Args: []string{"-evaluator", gluetest.GoGlueEvaluator(goGlueEnv)}},
 			want:   "@startuml\n' CSDF-LANGUAGE go 2\nstate \"A\" as a\na : n ; Count\n[*] --> a : csdfbuiltin.Eq($n', csdfbuiltin.Int(0)) && ($n < 1 || $n > 2)\n' CSDF-POST-MODE predicate\n@enduml\n",
 		},
 		"the Python glue": {
@@ -289,7 +289,7 @@ func TestRewriteWritesEveryEscapeOfAtAsAt(t *testing.T) {
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			exit, out, stderr := rewrite(t, goGlueEnv, tt.source, "-evaluator", "go=csdfglue-go")
+			exit, out, stderr := rewrite(t, goGlueEnv, tt.source, "-evaluator", gluetest.GoGlueEvaluator(goGlueEnv))
 
 			// Assert
 			if exit != 0 {
@@ -345,7 +345,7 @@ func TestRewriteWritesTheAndAndTheAnyValueInTheGluesSpelling(t *testing.T) {
 // naming it.
 func TestRewriteRefusesAFreeVariableOfNoType(t *testing.T) {
 	// Execute
-	exit, _, stderr := rewrite(t, goGlueEnv, "@startuml\nstate \"A\" as a\na : n\n[*] --> a\n' CSDF-POST-MODE predicate\n@enduml\n", "-evaluator", "go=csdfglue-go")
+	exit, _, stderr := rewrite(t, goGlueEnv, "@startuml\nstate \"A\" as a\na : n\n[*] --> a\n' CSDF-POST-MODE predicate\n@enduml\n", "-evaluator", gluetest.GoGlueEvaluator(goGlueEnv))
 
 	// Assert
 	if exit != 2 || !strings.Contains(stderr, "the variable n of a has no type") {
@@ -434,7 +434,7 @@ func TestRewriteRecordsThePostModeTheOptionGives(t *testing.T) {
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			exit, out, errOut := rewrite(t, goGlueEnv, tt.source, "-evaluator", "go=csdfglue-go", "-post-mode", "next-state-func")
+			exit, out, errOut := rewrite(t, goGlueEnv, tt.source, "-evaluator", gluetest.GoGlueEvaluator(goGlueEnv), "-post-mode", "next-state-func")
 
 			// Assert
 			if exit != tt.wantExit || out != tt.wantOut || !strings.Contains(errOut, tt.wantErr) {

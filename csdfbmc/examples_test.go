@@ -24,7 +24,7 @@ var update = flag.Bool("update", false, "rewrite the JSON of the worked examples
 // today, so the examples csdfbmc walks are the diagrams beside them.
 func TestTheExamplesJSONIsWhatTheToolsPrint(t *testing.T) {
 	python := []string{"-evaluator-module", "csdfbmc.python_glue"}
-	golang := []string{"-evaluator", "go=csdfglue-go"}
+	golang := []string{"-evaluator", gluetest.GoGlueEvaluator(goGlueEnv)}
 	tests := map[string]struct {
 		json, puml string
 		glue       []string

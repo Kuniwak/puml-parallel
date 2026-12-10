@@ -8,6 +8,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfpromote/csdfpromotecmd"
+	"github.com/Kuniwak/puml-parallel/v14/tools/gluetest"
 	"github.com/google/go-cmp/cmp"
 )
 
@@ -48,13 +49,16 @@ func TestReceiptsIsWhatCsdfpromotePrints(t *testing.T) {
 	promote.Env = goGlueEnv
 
 	// Execute
-	exit := tools.NewCommandFunc(csdfpromotecmd.NewParseOptionsFunc(), csdfpromotecmd.NewMainFunc())([]string{"-evaluator", "go=csdfglue-go", "-format", "json", "../../../examples/csdfpromote/RECEIPTS.puml"}, promote.New(t.Context()))
+	exit := tools.NewCommandFunc(csdfpromotecmd.NewParseOptionsFunc(), csdfpromotecmd.NewMainFunc())([]string{"-evaluator", gluetest.GoGlueEvaluator(goGlueEnv), "-format", "json", "../../../examples/csdfpromote/RECEIPTS.puml"}, promote.New(t.Context()))
 
 	// Assert
 	if exit != 0 {
 		t.Fatalf("csdfpromote: want 0, got %d: %s", exit, promote.Stderr.String())
 	}
-	if diff := cmp.Diff(string(want), promote.Stdout.String()); diff != "" {
+	// The title records the glue as csdfglue-go on the PATH names it, not
+	// the path of the one built.
+	got := strings.Replace(promote.Stdout.String(), gluetest.GoGlueEvaluator(goGlueEnv), "go=csdfglue-go", 1)
+	if diff := cmp.Diff(string(want), got); diff != "" {
 		t.Errorf("record it again (-want +got):\n%s", diff)
 	}
 }

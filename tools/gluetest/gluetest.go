@@ -92,6 +92,13 @@ func BuildGoGlue(dir string) (map[string]string, error) {
 	return map[string]string{"PATH": dir}, nil
 }
 
+// GoGlueEvaluator is the -evaluator naming, by its path, the csdfglue-go
+// BuildGoGlue built into env's PATH: named by path, it is the one built,
+// not a csdfglue-go installed on the PATH of the test.
+func GoGlueEvaluator(env map[string]string) string {
+	return "go=" + filepath.Join(env["PATH"], "csdfglue-go")
+}
+
 // EnvIfGoGlue is env, the environment BuildGoGlue gave, when goGlue, a
 // test case running csdfglue-go, else none.
 func EnvIfGoGlue(goGlue bool, env map[string]string) map[string]string {
@@ -185,10 +192,7 @@ func Abs(t testing.TB, path string) string {
 }
 
 // RunBuildingGoGlue runs m, a TestMain's, with *env the environment
-// BuildGoGlue gives of a directory it removes after, the directory put
-// first on the process's PATH too: a glue a tool's -evaluator names is
-// found on the process's PATH, not on the tool's, so that a csdfglue-go
-// installed is not run in place of the one built.
+// BuildGoGlue gives of a directory it removes after.
 // It is the exit status of the test binary.
 func RunBuildingGoGlue(m *testing.M, env *map[string]string) int {
 	dir, err := os.MkdirTemp("", "csdfglue-go-")
@@ -198,10 +202,6 @@ func RunBuildingGoGlue(m *testing.M, env *map[string]string) int {
 	}
 	defer os.RemoveAll(dir)
 	if *env, err = BuildGoGlue(dir); err != nil {
-		fmt.Fprintln(os.Stderr, err)
-		return 1
-	}
-	if err := os.Setenv("PATH", dir+string(os.PathListSeparator)+os.Getenv("PATH")); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		return 1
 	}

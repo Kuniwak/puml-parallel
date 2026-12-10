@@ -6,6 +6,7 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
+	"github.com/Kuniwak/puml-parallel/v14/tools/gluetest"
 	"github.com/Kuniwak/puml-parallel/v14/version"
 	"github.com/google/go-cmp/cmp"
 )
@@ -31,10 +32,10 @@ func TestNewMainFuncComposesATree(t *testing.T) {
 		Stdin string
 	}{
 		"a tree file (paths resolved against the directory of the tree file)": {
-			Args: []string{"-evaluator", "go=csdfglue-go", "../../../csdf/coreio/testdata/in_out_tree.json"},
+			Args: []string{"-evaluator", gluetest.GoGlueEvaluator(goGlueEnv), "../../../csdf/coreio/testdata/in_out_tree.json"},
 		},
 		"a tree on standard input (paths resolved against -base)": {
-			Args: []string{"-evaluator", "go=csdfglue-go", "-base", "../../../csdf/coreio/testdata", "-"},
+			Args: []string{"-evaluator", gluetest.GoGlueEvaluator(goGlueEnv), "-base", "../../../csdf/coreio/testdata", "-"},
 			Stdin: `{
 				"op": "HIDE",
 				"proc": {
