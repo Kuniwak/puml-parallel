@@ -76,7 +76,7 @@ class GlueTest(unittest.TestCase):
 
         # Assert
         self.assertEqual(2, code)
-        self.assertIn("csdfirbmc reads version 6", err)
+        self.assertIn("csdfirbmc reads version 7", err)
 
     def test_a_diagram_of_next_state_functions_is_a_loading_error(self):
         # Execute

@@ -1,5 +1,5 @@
 """Diagrams written by hand for the tests, in the JSON csdfpromote -format json prints
-(core.DiagramDoc, version 6). The atoms follow the reader only as far as the
+(core.DiagramDoc, version 7). The atoms follow the reader only as far as the
 tests need: a hole is $name or $name' (a space after it ends it before a
 character that could continue the name, as in docs/SYNTAX.md), and ${}
 takes the next of the terms given."""
@@ -168,7 +168,7 @@ def diagram(states, init, init_post=(), edges=(), ends=(), name="D", assumes=(),
     types types gives, else of the type named like each; channels declares
     the channels, else each as channels_of does."""
     types = types or {}
-    return {"version": 6, "post_mode": "predicate", "name": name, "states": list(states), "labels": {},
+    return {"version": 7, "post_mode": "predicate", "name": name, "states": list(states), "labels": {},
             "vars": {s: _typed(vs, types) for s, vs in states.items()},
             "channels": channels_of(edges, types) if channels is None else channels, "init": init, "init_post": list(init_post),
             "init_drawn": [], "edges": list(edges), "ends": list(ends), "assumes": list(assumes),

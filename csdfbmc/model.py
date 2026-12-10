@@ -1,5 +1,5 @@
 """The diagram as csdfpromote -format json prints it (core.DiagramDoc,
-version 6), with the types it declares of its variables and its channels' fields: its
+version 7), with the types it declares of its variables and its channels' fields: its
 clauses are formulas, a skeleton of ∧, ∃ and builtins over terms, with
 atoms a glue or the environment gives the meaning of (docs/CLAUSE_DESIGN.md);
 and, for a promoted diagram, the family of each map: what an instance in the
@@ -16,7 +16,7 @@ from dataclasses import dataclass, field
 
 from csdfbmc.values import FrozenMap, freeze, unsigned_zero
 
-VERSION = 6
+VERSION = 7
 
 RECEIVED, SENT = "?", "!"
 TAU = "tau"
@@ -660,6 +660,7 @@ class Diagram:
     types: dict[str, str] = field(default_factory=dict)   # state variable -> its type, as types.Parse reads it
     channels: dict[str, tuple[str, ...]] = field(default_factory=dict)   # channel -> the types of its fields
     annotations: dict[str, object] = field(default_factory=dict)   # pass -> what it found, which carries no meaning
+    observes: tuple | None = None   # the diagram's own observation, as Family.observes; None when it declares none
 
     def removed(self) -> dict[str, list[str]]:
         """The variables each pass removed from the diagram, by the pass's
@@ -692,7 +693,7 @@ class Diagram:
             raise ValueError(f"the diagram JSON records the post mode {d.get('post_mode')!r}, but csdfirbmc reads every post as a predicate; "
                              f"next-state functions are not supported yet")
         _fields(d, "the diagram", ("version", "post_mode", "name", "states", "labels", "vars", "channels", "init", "init_post", "init_drawn", "edges", "ends", "assumes", "families"),
-                ("language", "annotations"))
+                ("observes", "language", "annotations"))
         types: dict[str, str] = {}
         vars_ = {s: _typed_vars(d["vars"][s], f"the state {s}", types) for s in d["states"]}
         if not isinstance(d["channels"], dict) or not all(isinstance(ts, list) and all(isinstance(t, str) and t for t in ts) for ts in d["channels"].values()):
@@ -733,7 +734,8 @@ class Diagram:
         return cls(name=d["name"], states=list(d["states"]), labels=dict(d["labels"]),
                    vars=vars_, start=d["init"], start_post=start_post,
                    edges=edges, ends=ends, assumptions=[_fields(a, "an assume note", ("id", "text")) for a in d["assumes"]],
-                   families=families, types=types, channels=channels, annotations=dict(d.get("annotations", {})))
+                   families=families, types=types, channels=channels, annotations=dict(d.get("annotations", {})),
+                   observes=_observes_of(d.get("observes"), "the diagram"))
 
     @classmethod
     def load(cls, path: str) -> "Diagram":

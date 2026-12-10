@@ -131,6 +131,16 @@ class DiagramTest(unittest.TestCase):
                          (seen["open"].fields, seen["open"].at, seen["open"].views))
         self.assertEqual((None, frozenset(), frozenset()), (seen["nil"].fields, seen["nil"].at, seen["nil"].views))
 
+    def test_reads_the_observation_of_the_diagram(self):
+        # Setup
+        doc = dict(diagram({"a": ["x"]}, "a"), observes=[{"view": "live", "states": ["a"]}, {"var": "x"}])
+
+        # Execute
+        d = Diagram.from_json(doc)
+
+        # Assert
+        self.assertEqual((("live", ("a",)), ("x", None)), d.observes)
+
     def test_reads_the_declared_types(self):
         # Setup
         doc = diagram({"G": ["m", "n"]}, "G", edges=[edge("G", "G", "put?k!n")], types={"m": "K ⇸ V", "n": "N"},

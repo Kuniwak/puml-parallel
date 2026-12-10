@@ -17,7 +17,7 @@ import (
 
 // DiagramJSONVersion is the version of the shape DiagramDoc writes; a
 // reader refuses another.
-const DiagramJSONVersion = 6
+const DiagramJSONVersion = 7
 
 // DiagramDoc is a diagram in JSON, for a program such as csdfirbmc: its
 // states in order, the labels of those labelled apart from their IDs, and
@@ -32,7 +32,11 @@ const DiagramJSONVersion = 6
 // declared types; version 4, the line of each end edge, which has no
 // guard; version 5, the positions each edge, end edge and the start edge
 // was drawn at (PositionDoc) in place of their lines and origins; version 6,
-// the post mode, and the apply conjunct of a post in next-state-func mode.
+// the post mode, and the apply conjunct of a post in next-state-func mode;
+// version 7, what the diagram held but its document dropped: the
+// diagram's own observation, the blocks and labels of each family, and the
+// hint of each ∃, so that a diagram read back from its document is the
+// diagram.
 type DiagramDoc struct {
 	Version int `json:"version"`
 	// PostMode is how the diagram's posts read, predicate or
@@ -50,6 +54,9 @@ type DiagramDoc struct {
 	Ends      []EndDoc            `json:"ends"`
 	Assumes   []AssumptionDoc     `json:"assumes"`
 	Families  []FamilyDoc         `json:"families"`
+	// Observes is the diagram's observation, as FamilyDoc.Observes is a
+	// family's, left out when it declares none (Diagram.Observes).
+	Observes *[]ObservableDoc `json:"observes,omitempty"`
 	// Language is the language the diagram records, left out when it
 	// records none (Diagram.Language).
 	Language *Language `json:"language,omitempty"`
@@ -677,7 +684,7 @@ func diagramDocOf(d *Diagram) (DiagramDoc, error) {
 		Labels: map[string]string{}, Vars: map[string][]VarDoc{}, Channels: map[string][]string{},
 		Init: d.Init, InitDrawn: PositionDocsOf(d.InitDrawn),
 		Edges: []EdgeDoc{}, Ends: []EndDoc{}, Assumes: []AssumptionDoc{}, Families: []FamilyDoc{},
-		Language: d.Language, Annotations: maps.Clone(d.Annotations),
+		Observes: observableDocs(d.Observes), Language: d.Language, Annotations: maps.Clone(d.Annotations),
 	}
 	var err error
 	for _, f := range d.Families {
@@ -750,7 +757,7 @@ func (doc DiagramDoc) diagram() (*Diagram, error) {
 		return nil, err
 	}
 	d := &Diagram{PostMode: mode, Name: doc.Name, States: append([]string{}, doc.States...), Vars: map[string][]string{},
-		Init: doc.Init, InitDrawn: PositionsOf(doc.InitDrawn), Language: doc.Language, Annotations: compacted(doc.Annotations)}
+		Init: doc.Init, InitDrawn: PositionsOf(doc.InitDrawn), Observes: observationOf(doc.Observes), Language: doc.Language, Annotations: compacted(doc.Annotations)}
 	if len(doc.Labels) > 0 {
 		d.Labels = make(map[string]string, len(doc.Labels))
 		for s, l := range doc.Labels {
