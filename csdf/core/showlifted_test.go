@@ -73,7 +73,9 @@ func TestShowingLiftedShowsEachConjunctWithTheFormulasItReads(t *testing.T) {
 func TestShowingLiftedRefusesASpellWritingBackOtherThanOneConjunctForEach(t *testing.T) {
 	// Setup
 	lift := core.LiftReading(func(f clause.And, _ core.Role, _ *core.Language) (clause.And, error) { return f, nil })
-	spell := func(clause.And, core.Role, *core.Language) (clause.And, error) { return clause.AndOf(clause.TextAtom("one")), nil }
+	spell := func(clause.And, core.Role, *core.Language) (clause.And, error) {
+		return clause.AndOf(clause.TextAtom("one")), nil
+	}
 	_, showing := core.ShowingLifted(lift, spell)
 
 	// Execute
