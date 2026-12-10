@@ -45,8 +45,11 @@ knows a map keyed by the IDs of a symmetric type from its key type. The
 rule: a family's map is keyed by IDs iff the type of its IDs is symmetric.
 The type is declared, never taken from the ID's name, so two composed
 families whose IDs are named alike may be of different types, and two
-named apart of one. Version 3 added the key and the declared types; a
-reader refuses another version.
+named apart of one. Version 3 added the key and the declared types;
+version 7 the `blocks` (the alias of the family's block in each state it is
+written in), the `labels` of its local states and, as before, its
+`observes`, so that the expansion read back from its JSON writes the
+`<<family>>` blocks it was printed with; a reader refuses another version.
 The formula promotion keeps the local-diagram
 contract below; it reads `constrain`, several global states with frozen
 families and hand-written global edges, variables of the global state that
