@@ -43,8 +43,15 @@ type Edge struct {
 	Received          []model.Typed
 	Chosen            []model.Typed
 	Step              Step
+	Guard             Guard
 	Label             model.Edge
 }
+
+// Guard is the values of the leaves of the guard of an edge out of a state
+// of the values vars, of an event of the values fields: per conjunct of
+// the guard in order, the value of each of its leaves in the order of
+// guardtree.LeafPaths.
+type Guard func(c Calls, vars, fields []*value.Value) ([][]bool, error)
 
 // Diagram is a diagram written as code: its control states, the
 // variables of each and the type of each field of each channel
