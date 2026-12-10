@@ -4,29 +4,13 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core/coresem"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core/coretest"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/lts"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/ltsrefine"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/types"
 )
-
-func mustParse(t *testing.T, text string) clause.And {
-	t.Helper()
-	f, err := clause.ParseStep2(text)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return f
-}
-
-func assertErrorContains(t *testing.T, err error, want string) {
-	t.Helper()
-	if err == nil || !strings.Contains(err.Error(), want) {
-		t.Errorf("err = %v, want one containing %q", err, want)
-	}
-}
 
 // counter counts x from 0 up to 1 on inc!x and back to 0 on reset.
 func counter(t *testing.T) (*core.Diagram, core.Env) {
@@ -36,12 +20,12 @@ func counter(t *testing.T) (*core.Diagram, core.Env) {
 		Types:    map[string]types.Type{"x": types.Named("N")},
 		Channels: map[string][]types.Type{"inc": {types.Named("N")}},
 		Init:     "s",
-		InitPost: mustParse(t, "$x' = 0"),
+		InitPost: coretest.MustParse(t, "$x' = 0"),
 		Edges: []core.Edge{
 			{Src: "s", Dst: "s", Event: core.Event{Channel: "inc", Fields: []core.Field{{Send: true, Name: "x"}}},
-				Guard: mustParse(t, "$x < 1"), Post: mustParse(t, "$x' = $x + 1")},
+				Guard: coretest.MustParse(t, "$x < 1"), Post: coretest.MustParse(t, "$x' = $x + 1")},
 			{Src: "s", Dst: "s", Event: core.Event{Channel: "reset"},
-				Post: mustParse(t, "$x' = 0")},
+				Post: coretest.MustParse(t, "$x' = 0")},
 		},
 	}
 	env := core.Env{
@@ -81,10 +65,10 @@ func TestExpandRefusesANameWithoutAType(t *testing.T) {
 		want string
 	}{
 		"a state variable": {d: &core.Diagram{
-			States: []string{"s"}, Vars: map[string][]string{"s": {"y"}}, Init: "s", InitPost: mustParse(t, "@eq(y', y')"),
+			States: []string{"s"}, Vars: map[string][]string{"s": {"y"}}, Init: "s", InitPost: coretest.MustParse(t, "@eq(y', y')"),
 		}, want: "s: the variable y has no type"},
 		"a state variable of a type the environment does not give": {d: &core.Diagram{
-			States: []string{"s"}, Vars: map[string][]string{"s": {"y"}}, Types: map[string]types.Type{"y": types.Named("Y")}, Init: "s", InitPost: mustParse(t, "@eq(y', y')"),
+			States: []string{"s"}, Vars: map[string][]string{"s": {"y"}}, Types: map[string]types.Type{"y": types.Named("Y")}, Init: "s", InitPost: coretest.MustParse(t, "@eq(y', y')"),
 		}, want: "no type Y"},
 		"a received field": {d: &core.Diagram{
 			States: []string{"s"}, Init: "s",
@@ -92,7 +76,7 @@ func TestExpandRefusesANameWithoutAType(t *testing.T) {
 		}, want: "put carries y, but declares no type of it"},
 		"a variable bound by ∃": {d: &core.Diagram{
 			States: []string{"s"}, Init: "s",
-			Edges: []core.Edge{{Src: "s", Dst: "s", Event: core.Event{Channel: "go"}, Guard: mustParse(t, "@exists(v : Y) (@eq(v, v))")}},
+			Edges: []core.Edge{{Src: "s", Dst: "s", Event: core.Event{Channel: "go"}, Guard: coretest.MustParse(t, "@exists(v : Y) (@eq(v, v))")}},
 		}, want: "no type Y"},
 	}
 	for name, c := range cases {
@@ -104,7 +88,7 @@ func TestExpandRefusesANameWithoutAType(t *testing.T) {
 			_, err := coresem.Expand(c.d, env)
 
 			// Assert
-			assertErrorContains(t, err, c.want)
+			coretest.AssertErrorContains(t, err, c.want)
 		})
 	}
 }
@@ -114,7 +98,7 @@ func TestExpandTerminatesByAnEndEdge(t *testing.T) {
 	d, env := counter(t)
 	d.States = append(d.States, "t")
 	d.Vars["t"] = []string{"x"}
-	d.Edges = append(d.Edges, core.Edge{Src: "s", Dst: "t", Event: core.Event{Channel: "stop"}, Post: mustParse(t, "$x' < 1")})
+	d.Edges = append(d.Edges, core.Edge{Src: "s", Dst: "t", Event: core.Event{Channel: "stop"}, Post: coretest.MustParse(t, "$x' < 1")})
 	d.Ends = []core.End{{Src: "t"}}
 	want := lts.New(0)
 	want.Add(0, "inc.0", 1)
@@ -145,9 +129,9 @@ func TestExpandRangesOverTheDeclaredTypes(t *testing.T) {
 		Types:    map[string]types.Type{"n": types.Named("Bit")},
 		Channels: map[string][]types.Type{"put": {types.Named("Bit")}},
 		Init:     "c",
-		InitPost: mustParse(t, "$n' = 0"),
+		InitPost: coretest.MustParse(t, "$n' = 0"),
 		Edges: []core.Edge{
-			{Src: "c", Dst: "c", Event: core.Event{Channel: "put", Fields: []core.Field{{Name: "v"}}}, Post: mustParse(t, "$n' = $v")},
+			{Src: "c", Dst: "c", Event: core.Event{Channel: "put", Fields: []core.Field{{Name: "v"}}}, Post: coretest.MustParse(t, "$n' = $v")},
 		},
 	}
 	env := core.Env{

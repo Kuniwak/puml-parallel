@@ -9,6 +9,7 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core/coretest"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/types"
 
 	"github.com/google/go-cmp/cmp"
@@ -80,7 +81,7 @@ func TestFormulaDocOf(t *testing.T) {
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			f := mustParse(t, tt.text)
+			f := coretest.MustParse(t, tt.text)
 
 			// Execute
 			docs, err := core.FormulaDocOf(f)
@@ -168,7 +169,7 @@ func jsonDiagrams(t *testing.T) map[string]struct {
 				Edges: []core.Edge{{
 					Src: "s0", Dst: "s1",
 					Event: core.Event{Channel: "c", Fields: []core.Field{{Name: "x"}, {Send: true, Name: "y"}}},
-					Guard: mustParse(t, "$x > 0"), Post: mustParse(t, "@eq(n', x)"), Drawn: []core.Position{{File: "d.puml", Line: 4}},
+					Guard: coretest.MustParse(t, "$x > 0"), Post: coretest.MustParse(t, "@eq(n', x)"), Drawn: []core.Position{{File: "d.puml", Line: 4}},
 				}},
 				Assumes: []core.Assumption{{ID: "fair", Text: "いつか完了する"}},
 			},
@@ -195,13 +196,13 @@ func jsonDiagrams(t *testing.T) map[string]struct {
 "ends": [], "assumes": [], "families": []}`,
 		},
 		"a start edge with a post": {
-			d: &core.Diagram{PostMode: core.PostModePredicate, States: []string{"s0"}, Vars: map[string][]string{"s0": {"m"}}, Types: map[string]types.Type{"m": types.AnyType}, Init: "s0", InitPost: mustParse(t, "@empty(m')")},
+			d: &core.Diagram{PostMode: core.PostModePredicate, States: []string{"s0"}, Vars: map[string][]string{"s0": {"m"}}, Types: map[string]types.Type{"m": types.AnyType}, Init: "s0", InitPost: coretest.MustParse(t, "@empty(m')")},
 			want: `{"version": 6, "post_mode": "predicate", "name": "", "states": ["s0"], "labels": {}, "vars": {"s0": [{"name": "m", "type": "any"}]}, "channels": {},
 "init": "s0", "init_post": [{"kind": "builtin", "op": "empty", "args": [{"kind": "free", "name": "m", "primed": true}]}], "init_drawn": [],
 "edges": [], "ends": [], "assumes": [], "families": []}`,
 		},
 		"a start edge with an ∃": {
-			d: &core.Diagram{PostMode: core.PostModePredicate, States: []string{"s0"}, Vars: map[string][]string{"s0": {"n"}}, Types: map[string]types.Type{"n": types.Named("N")}, Init: "s0", InitPost: mustParse(t, "@exists(v : N) (@eq(n', v))")},
+			d: &core.Diagram{PostMode: core.PostModePredicate, States: []string{"s0"}, Vars: map[string][]string{"s0": {"n"}}, Types: map[string]types.Type{"n": types.Named("N")}, Init: "s0", InitPost: coretest.MustParse(t, "@exists(v : N) (@eq(n', v))")},
 			want: `{"version": 6, "post_mode": "predicate", "name": "", "states": ["s0"], "labels": {}, "vars": {"s0": [{"name": "n", "type": "N"}]}, "channels": {},
 "init": "s0", "init_post": [{"kind": "exists", "type": "N", "body": [{"kind": "builtin", "op": "eq", "args": [{"kind": "free", "name": "n", "primed": true}, {"kind": "bound", "index": 0}]}]}], "init_drawn": [],
 "edges": [], "ends": [], "assumes": [], "families": []}`,
@@ -232,7 +233,7 @@ func jsonDiagrams(t *testing.T) map[string]struct {
 		},
 		"an @at over several states of a family": {
 			d: &core.Diagram{PostMode: core.PostModePredicate, States: []string{"G"}, Vars: map[string][]string{"G": {"m", "x"}}, Types: map[string]types.Type{"m": types.MapOf(types.Named("K"), types.Named("Member")), "x": types.Named("K")}, Init: "G", InitPost: clause.And{},
-				Edges:    []core.Edge{{Src: "G", Dst: "G", Event: core.Event{Channel: "c"}, Guard: mustParse(t, "@at(m[x], open, shut)"), Post: clause.And{}}},
+				Edges:    []core.Edge{{Src: "G", Dst: "G", Event: core.Event{Channel: "c"}, Guard: coretest.MustParse(t, "@at(m[x], open, shut)"), Post: clause.And{}}},
 				Families: []core.FamilyStates{{Map: "m", Key: "k", KeyType: types.Named("K"), Init: "none", States: []string{"none", "open", "shut"}, Vars: map[string][]string{}, Types: map[string]types.Type{}}}},
 			want: `{"version": 6, "post_mode": "predicate", "name": "", "states": ["G"], "labels": {}, "vars": {"G": [{"name": "m", "type": "K ⇸ Member"}, {"name": "x", "type": "K"}]}, "channels": {},
 "init": "G", "init_post": [], "init_drawn": [],
@@ -343,7 +344,7 @@ func TestWellFormedRefusesADiagramBreakingARule(t *testing.T) {
 		},
 		"an @at of an entry at no state of its family": {
 			d: &core.Diagram{States: []string{"s0"}, Vars: map[string][]string{"s0": {"m", "k"}}, Init: "s0", InitPost: clause.And{},
-				Edges:    []core.Edge{{Src: "s0", Dst: "s0", Event: core.Event{Channel: "c"}, Post: mustParse(t, "@at(m'[k], gone)")}},
+				Edges:    []core.Edge{{Src: "s0", Dst: "s0", Event: core.Event{Channel: "c"}, Post: coretest.MustParse(t, "@at(m'[k], gone)")}},
 				Families: []core.FamilyStates{{Map: "m", Key: "k", Init: "none", States: []string{"none", "open"}}}},
 			want: "s0 --> s0 : c: @at(m'[…], gone), but gone is no state of the family of m",
 		},
@@ -356,33 +357,33 @@ func TestWellFormedRefusesADiagramBreakingARule(t *testing.T) {
 		},
 		"a guard reading a name nothing binds": {
 			d: &core.Diagram{States: []string{"s0"}, Vars: map[string][]string{"s0": {"n"}}, Init: "s0",
-				Edges: []core.Edge{{Src: "s0", Dst: "s0", Event: core.Event{Channel: "c", Fields: []core.Field{{Name: "x"}}}, Guard: mustParse(t, "@eq(n, x) ∧ @eq(n, y)")}}},
+				Edges: []core.Edge{{Src: "s0", Dst: "s0", Event: core.Event{Channel: "c", Fields: []core.Field{{Name: "x"}}}, Guard: coretest.MustParse(t, "@eq(n, x) ∧ @eq(n, y)")}}},
 			want: "s0 --> s0 : c: the guard reads y, which is no state variable of s0, no field of the event and bound by no ∃",
 		},
 		"a post giving a value after the step to a name the target does not hold": {
 			d: &core.Diagram{States: []string{"s0", "s1"}, Vars: map[string][]string{"s0": {"n"}}, Init: "s0",
-				Edges: []core.Edge{{Src: "s0", Dst: "s1", Event: core.Event{Channel: "c"}, Post: mustParse(t, "@eq(n', 0)")}}},
+				Edges: []core.Edge{{Src: "s0", Dst: "s1", Event: core.Event{Channel: "c"}, Post: coretest.MustParse(t, "@eq(n', 0)")}}},
 			want: "s0 --> s1 : c: the post reads n', which is no state variable of s1",
 		},
 		"the start post reading a name before the step": {
-			d:    &core.Diagram{States: []string{"s0"}, Vars: map[string][]string{"s0": {"n"}}, Init: "s0", InitPost: mustParse(t, "@eq(n', m)")},
+			d:    &core.Diagram{States: []string{"s0"}, Vars: map[string][]string{"s0": {"n"}}, Init: "s0", InitPost: coretest.MustParse(t, "@eq(n', m)")},
 			want: "the start edge: the post reads m, which is no state variable before the start, no field of the event and bound by no ∃",
 		},
 		"an @at in a guard at no state of its family": {
 			d: &core.Diagram{States: []string{"s0"}, Vars: map[string][]string{"s0": {"m", "k"}}, Init: "s0", InitPost: clause.And{},
-				Edges:    []core.Edge{{Src: "s0", Dst: "s0", Event: core.Event{Channel: "c"}, Guard: mustParse(t, "@at(m[k], gone)")}},
+				Edges:    []core.Edge{{Src: "s0", Dst: "s0", Event: core.Event{Channel: "c"}, Guard: coretest.MustParse(t, "@at(m[k], gone)")}},
 				Families: []core.FamilyStates{{Map: "m", Key: "k", Init: "none", States: []string{"none", "open"}}}},
 			want: "s0 --> s0 : c: @at(m[…], gone), but gone is no state of the family of m",
 		},
 		"an @at over several states, one of them no state of its family": {
 			d: &core.Diagram{States: []string{"s0"}, Vars: map[string][]string{"s0": {"m", "k"}}, Init: "s0", InitPost: clause.And{},
-				Edges:    []core.Edge{{Src: "s0", Dst: "s0", Event: core.Event{Channel: "c"}, Guard: mustParse(t, "@at(m[k], open, gone)")}},
+				Edges:    []core.Edge{{Src: "s0", Dst: "s0", Event: core.Event{Channel: "c"}, Guard: coretest.MustParse(t, "@at(m[k], open, gone)")}},
 				Families: []core.FamilyStates{{Map: "m", Key: "k", Init: "none", States: []string{"none", "open"}}}},
 			want: "s0 --> s0 : c: @at(m[…], open, gone), but gone is no state of the family of m",
 		},
 		"an @at over several states, one of them the start state of its family": {
 			d: &core.Diagram{States: []string{"s0"}, Vars: map[string][]string{"s0": {"m", "k"}}, Init: "s0", InitPost: clause.And{},
-				Edges:    []core.Edge{{Src: "s0", Dst: "s0", Event: core.Event{Channel: "c"}, Guard: mustParse(t, "@at(m[k], open, none)")}},
+				Edges:    []core.Edge{{Src: "s0", Dst: "s0", Event: core.Event{Channel: "c"}, Guard: coretest.MustParse(t, "@at(m[k], open, none)")}},
 				Families: []core.FamilyStates{{Map: "m", Key: "k", Init: "none", States: []string{"none", "open"}}}},
 			want: "s0 --> s0 : c: none is the start state of the family of m, which is absence; say @notin",
 		},
@@ -405,9 +406,9 @@ func TestWellFormedRefusesADiagramBreakingARule(t *testing.T) {
 func validDoc(t *testing.T) core.DiagramDoc {
 	t.Helper()
 	doc, err := core.DiagramDocOf(&core.Diagram{
-		States: []string{"s0", "s1"}, Vars: map[string][]string{"s0": {"n"}}, Init: "s0", InitPost: mustParse(t, "@eq(n', 0)"),
+		States: []string{"s0", "s1"}, Vars: map[string][]string{"s0": {"n"}}, Init: "s0", InitPost: coretest.MustParse(t, "@eq(n', 0)"),
 		Types: map[string]types.Type{"n": types.Named("N")}, Channels: map[string][]types.Type{"c": {types.Named("N")}},
-		Edges: []core.Edge{{Src: "s0", Dst: "s0", Event: core.Event{Channel: "c", Fields: []core.Field{{Name: "x"}}}, Guard: mustParse(t, "$n > 0")}},
+		Edges: []core.Edge{{Src: "s0", Dst: "s0", Event: core.Event{Channel: "c", Fields: []core.Field{{Name: "x"}}}, Guard: coretest.MustParse(t, "$n > 0")}},
 		Ends:  []core.End{{Src: "s1"}},
 	})
 	if err != nil {

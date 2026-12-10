@@ -7,6 +7,7 @@ import (
 	"github.com/google/go-cmp/cmp"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core/coretest"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
 )
 
@@ -18,8 +19,8 @@ func TestCanonicalOrdersStatesAndEdgesAsTheOldToolsPrinted(t *testing.T) {
 		Edges: []core.Edge{
 			{Src: "b", Dst: "a", Event: core.Event{Channel: "x"}},
 			{Src: "a", Dst: "b", Event: core.Event{Channel: "y"}},
-			{Src: "a", Dst: "b", Event: core.Event{Channel: "x"}, Guard: mustParse(t, "$v < 2")},
-			{Src: "a", Dst: "b", Event: core.Event{Channel: "x"}, Guard: mustParse(t, "$v < 1")},
+			{Src: "a", Dst: "b", Event: core.Event{Channel: "x"}, Guard: coretest.MustParse(t, "$v < 2")},
+			{Src: "a", Dst: "b", Event: core.Event{Channel: "x"}, Guard: coretest.MustParse(t, "$v < 1")},
 		},
 	}
 	wantStates := []string{"a", "b"}

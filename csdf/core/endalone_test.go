@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core/coretest"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/ident"
 
 	"github.com/google/go-cmp/cmp"
@@ -147,7 +148,7 @@ func TestEndsAloneRefusesADoneHeldThatIsNotAStateThatOnlyTerminates(t *testing.T
 			_, err := core.EndsAlone(tt.d, "done", "SKIP")
 
 			// Assert
-			assertErrorContains(t, err, tt.want)
+			coretest.AssertErrorContains(t, err, tt.want)
 		})
 	}
 }

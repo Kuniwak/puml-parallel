@@ -7,6 +7,7 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core/coretest"
 )
 
 func TestHoldsReadsPartialMaps(t *testing.T) {
@@ -29,7 +30,7 @@ func TestHoldsReadsPartialMaps(t *testing.T) {
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			f := mustParse(t, c.clause)
+			f := coretest.MustParse(t, c.clause)
 
 			// Execute
 			got, err := core.Holds(f, core.Env{Atoms: map[string]func([]core.Value) bool{"#0 = 1": func(a []core.Value) bool { return a[0] == 1 }}}, nil, c.before, c.after)
@@ -66,7 +67,7 @@ func TestHoldsComparesLiteralsAsValuesOfTheirKind(t *testing.T) {
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			f := mustParse(t, c.clause)
+			f := coretest.MustParse(t, c.clause)
 
 			// Execute
 			got, err := core.Holds(f, core.Env{}, nil, map[string]core.Value{"x": c.x}, nil)
@@ -104,7 +105,7 @@ func TestHoldsReadsAFieldAnInstanceDoesNotObserveAtItsStateAsMissing(t *testing.
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			f := mustParse(t, c.clause)
+			f := coretest.MustParse(t, c.clause)
 
 			// Execute
 			got, err := core.Holds(f, core.Env{}, families, map[string]core.Value{"k": 1, "v": 1, "m": c.m}, nil)

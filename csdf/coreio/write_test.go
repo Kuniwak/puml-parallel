@@ -10,6 +10,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core/coretest"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/types"
 	"github.com/Kuniwak/puml-parallel/v14/internal/step2test"
@@ -55,7 +56,7 @@ c --> [*]
 				Vars:     map[string][]string{"a": {"x"}, "b": {"x", "y"}},
 				Types:    map[string]types.Type{"x": types.Named("N"), "y": types.Named("N")},
 				Init:     "n",
-				Edges:    []core.Edge{{Src: "n", Dst: "a", Event: core.Event{Channel: "make"}, Post: mustParse(t, "$x' = 0")}},
+				Edges:    []core.Edge{{Src: "n", Dst: "a", Event: core.Event{Channel: "make"}, Post: coretest.MustParse(t, "$x' = 0")}},
 				Observes: &core.Observation{Observables: []core.Observable{{Name: "live", States: []string{"a", "b"}}, {Name: "y"}, {Name: "first", States: []string{"a"}}, {Name: "x"}}},
 			},
 			want: `@startuml
@@ -130,12 +131,12 @@ state "a" as a
 				Types:    map[string]types.Type{"x": types.Named("N")},
 				Channels: map[string][]types.Type{"inc": {types.Named("N")}},
 				Init:     "s",
-				InitPost: mustParse(t, "$x' = 0"),
+				InitPost: coretest.MustParse(t, "$x' = 0"),
 				Edges: []core.Edge{
 					{Src: "s", Dst: "s", Event: core.Event{Channel: "inc", Fields: []core.Field{{Send: true, Name: "x"}}},
-						Guard: mustParse(t, "$x < 1"), Post: mustParse(t, "$x' = $x + 1")},
-					{Src: "s", Dst: "s", Event: core.Event{Channel: "reset"}, Post: mustParse(t, "$x' = 0")},
-					{Src: "s", Dst: "s", Event: core.Event{Channel: "look"}, Guard: mustParse(t, "$x ; は 0")},
+						Guard: coretest.MustParse(t, "$x < 1"), Post: coretest.MustParse(t, "$x' = $x + 1")},
+					{Src: "s", Dst: "s", Event: core.Event{Channel: "reset"}, Post: coretest.MustParse(t, "$x' = 0")},
+					{Src: "s", Dst: "s", Event: core.Event{Channel: "look"}, Guard: coretest.MustParse(t, "$x ; は 0")},
 				},
 			},
 			want: `@startuml
@@ -161,7 +162,7 @@ end note
 				Init:     "a",
 				Edges: []core.Edge{
 					{Src: "a", Dst: "b", Event: core.Event{Channel: "put", Fields: []core.Field{{Name: "k"}}},
-						Guard: mustParse(t, "@exists(y : Y) ($y < $k)")},
+						Guard: coretest.MustParse(t, "@exists(y : Y) ($y < $k)")},
 				},
 				Ends: []core.End{{Src: "b"}},
 			},
@@ -372,9 +373,9 @@ func TestReadOfWriteKeepsWhatPlantUMLWouldReadAsMarkup(t *testing.T) {
 				Vars:     map[string][]string{"a": {"x"}, "e": {"x"}},
 				Types:    map[string]types.Type{"x": types.Named("N")},
 				Init:     "a",
-				InitPost: mustParse(t, "-$x' = 1"),
+				InitPost: coretest.MustParse(t, "-$x' = 1"),
 				Edges: []core.Edge{{Src: "a", Dst: "e", Event: core.Event{Channel: "b__c__d"},
-					Guard: mustParse(t, "f($x ** 2 ** 3)"), Post: mustParse(t, "g($x' // 2 // 3)")}},
+					Guard: coretest.MustParse(t, "f($x ** 2 ** 3)"), Post: coretest.MustParse(t, "g($x' // 2 // 3)")}},
 				Ends:    []core.End{{Src: "e"}},
 				Assumes: []core.Assumption{{ID: "fair", Text: "x ** 2 ** 3"}},
 			},
@@ -392,7 +393,7 @@ func TestReadOfWriteKeepsWhatPlantUMLWouldReadAsMarkup(t *testing.T) {
 				Types:  map[string]types.Type{"x": types.Named("N")},
 				Init:   "a",
 				Edges: []core.Edge{{Src: "a", Dst: "a", Event: core.Event{Channel: "e"},
-					Guard: mustParse(t, `g(a\;b, $x)`), Post: mustParse(t, `h(c\\, \t, $x')`)}},
+					Guard: coretest.MustParse(t, `g(a\;b, $x)`), Post: coretest.MustParse(t, `h(c\\, \t, $x')`)}},
 			},
 			holds: []string{`a --> a : e ; g(a\;b, $x) ; h(c\, &#92;t, $x')` + "\n"},
 		},
@@ -414,7 +415,7 @@ func TestReadOfWriteKeepsWhatPlantUMLWouldReadAsMarkup(t *testing.T) {
 				Types:  map[string]types.Type{"x": types.Named("N")},
 				Init:   "a",
 				Edges: []core.Edge{{Src: "a", Dst: "a", Event: core.Event{Channel: "b__c"},
-					Guard: mustParse(t, "f(d__e)")}},
+					Guard: coretest.MustParse(t, "f(d__e)")}},
 			},
 		},
 	}

@@ -6,6 +6,7 @@ import (
 	"github.com/google/go-cmp/cmp"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core/coretest"
 )
 
 // observedLocation is location observing the view live of its one live
@@ -27,7 +28,7 @@ func constrained(f core.Family, cs ...core.Constrain) core.Promotion {
 func TestPromoteReadsAViewAsItsStates(t *testing.T) {
 	// Setup
 	locations := core.Family{Map: "locations", ID: "loc", Local: observedLocation(t)}
-	p := modes(locations, core.Edge{Src: "G", Dst: "H", Event: ev("HALT", recv("loc")), Guard: mustParse(t, "@at(locations[loc], live)")})
+	p := modes(locations, core.Edge{Src: "G", Dst: "H", Event: ev("HALT", recv("loc")), Guard: coretest.MustParse(t, "@at(locations[loc], live)")})
 
 	// Execute
 	got, _, err := promote(p)
@@ -37,7 +38,7 @@ func TestPromoteReadsAViewAsItsStates(t *testing.T) {
 		t.Fatal(err)
 	}
 	halt := got.Edges[len(got.Edges)-1]
-	if diff := cmp.Diff(mustParse(t, "@at(locations[loc], open)"), halt.Guard); diff != "" {
+	if diff := cmp.Diff(coretest.MustParse(t, "@at(locations[loc], open)"), halt.Guard); diff != "" {
 		t.Errorf("guard (-want +got):\n%s", diff)
 	}
 }
@@ -45,7 +46,7 @@ func TestPromoteReadsAViewAsItsStates(t *testing.T) {
 func TestPromoteRefusesAGlobalReadTheLocalDiagramDoesNotDeclare(t *testing.T) {
 	locations := core.Family{Map: "locations", ID: "loc", Local: observedLocation(t)}
 	halt := func(guard string) core.Promotion {
-		return modes(locations, core.Edge{Src: "G", Dst: "H", Event: ev("HALT", recv("loc")), Guard: mustParse(t, guard)})
+		return modes(locations, core.Edge{Src: "G", Dst: "H", Event: ev("HALT", recv("loc")), Guard: coretest.MustParse(t, guard)})
 	}
 	cases := []struct {
 		name string
@@ -55,16 +56,16 @@ func TestPromoteRefusesAGlobalReadTheLocalDiagramDoesNotDeclare(t *testing.T) {
 		{"@at of a state", halt("@at(locations[loc], open)"), "G --> H : HALT: @at(locations[loc], open) reads open, which the local diagram of locations does not declare as a view; it reads only its views (live); add ' CSDF-OBSERVE <view> = open to it"},
 		{"a variable not declared", halt("${locations[loc].stock} = 0"), "G --> H : HALT: it reads locations[loc].stock, but the local diagram of locations does not declare stock observed; add ' CSDF-OBSERVE stock to it"},
 		{"an instance as a whole", halt("${locations[loc]} = 0"), "it reads locations[loc], an instance as a whole, but the local diagram of locations does not declare stock observed"},
-		{"in a sync", promotion(locations, core.Sync{Event: "MOVE", Guard: mustParse(t, "${locations[from].stock} = 0"), Targets: []core.Target{
+		{"in a sync", promotion(locations, core.Sync{Event: "MOVE", Guard: coretest.MustParse(t, "${locations[from].stock} = 0"), Targets: []core.Target{
 			{Map: "locations", ID: "from", Event: "DEPART"}}}), "sync MOVE: it reads locations[from].stock"},
-		{"in a constrain", constrained(locations, core.Constrain{Event: ev("OPEN", recv("loc")), Guard: mustParse(t, "@at(locations[loc], open)")}), "constrain OPEN: @at(locations[loc], open)"},
+		{"in a constrain", constrained(locations, core.Constrain{Event: ev("OPEN", recv("loc")), Guard: coretest.MustParse(t, "@at(locations[loc], open)")}), "constrain OPEN: @at(locations[loc], open)"},
 		{"in the key of an @at", halt("@at(locations[f(locations[loc].stock)], live)"), "locations[loc].stock"},
 		{"in the key of an entry", halt("${locations[f(locations[loc].stock)].stock} = 0"), "locations[loc].stock"},
 		{"in an argument of a function", halt("@eq(f(locations[loc].stock), 0)"), "locations[loc].stock"},
-		{"in a hand-written edge's post", modes(locations, core.Edge{Src: "G", Dst: "H", Event: ev("HALT", recv("loc")), Post: mustParse(t, "@eq(locations[loc].stock, 0)")}), "G --> H : HALT: it reads locations[loc].stock"},
+		{"in a hand-written edge's post", modes(locations, core.Edge{Src: "G", Dst: "H", Event: ev("HALT", recv("loc")), Post: coretest.MustParse(t, "@eq(locations[loc].stock, 0)")}), "G --> H : HALT: it reads locations[loc].stock"},
 		{"in the global start post", func() core.Promotion {
 			p := promotion(locations)
-			p.InitPost = mustParse(t, "@empty(locations') ∧ @eq(locations'[loc].stock, 0)")
+			p.InitPost = coretest.MustParse(t, "@empty(locations') ∧ @eq(locations'[loc].stock, 0)")
 			return p
 		}(), "the global start edge: it reads locations'[loc].stock"},
 		{"under an exists", halt("@exists(k : loc) (${locations[k].stock} = 0)"), "locations[…].stock"},
@@ -75,7 +76,7 @@ func TestPromoteRefusesAGlobalReadTheLocalDiagramDoesNotDeclare(t *testing.T) {
 			_, _, err := promote(c.p)
 
 			// Assert
-			assertErrorContains(t, err, c.want)
+			coretest.AssertErrorContains(t, err, c.want)
 		})
 	}
 }
@@ -95,7 +96,7 @@ func TestPromoteAcceptsAGlobalReadTheLocalDiagramDeclares(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			// Setup
 			p := modes(core.Family{Map: "locations", ID: "loc", Local: c.local},
-				core.Edge{Src: "G", Dst: "H", Event: ev("HALT", recv("loc")), Guard: mustParse(t, c.guard)})
+				core.Edge{Src: "G", Dst: "H", Event: ev("HALT", recv("loc")), Guard: coretest.MustParse(t, c.guard)})
 
 			// Execute
 			_, _, err := promote(p)
@@ -169,7 +170,7 @@ func TestPromoteReadsAnInstanceAsAWholeWhenEveryVariableIsObserved(t *testing.T)
 		t.Run(name, func(t *testing.T) {
 			// Setup
 			locations := core.Family{Map: "locations", ID: "loc", Local: local}
-			p := modes(locations, core.Edge{Src: "G", Dst: "H", Event: ev("HALT", recv("loc")), Guard: mustParse(t, "${locations[loc]} = 0")})
+			p := modes(locations, core.Edge{Src: "G", Dst: "H", Event: ev("HALT", recv("loc")), Guard: coretest.MustParse(t, "${locations[loc]} = 0")})
 
 			// Execute
 			_, _, err := promote(p)

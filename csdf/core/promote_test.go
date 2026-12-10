@@ -9,6 +9,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core/coresem"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core/coretest"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/lts"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/ltsrefine"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/types"
@@ -29,10 +30,10 @@ func location(t *testing.T) *core.Diagram {
 		Vars:   map[string][]string{"open": {"stock"}},
 		Init:   "none",
 		Edges: []core.Edge{
-			{Src: "none", Dst: "open", Event: ev("OPEN"), Post: mustParse(t, "$stock' = 1")},
-			{Src: "open", Dst: "open", Event: ev("DEPART", recv("q")), Guard: mustParse(t, "$stock >= $q"), Post: mustParse(t, "$stock' = $stock - $q")},
-			{Src: "open", Dst: "open", Event: ev("ARRIVE", recv("q")), Guard: mustParse(t, "$stock + $q <= 2"), Post: mustParse(t, "$stock' = $stock + $q")},
-			{Src: "open", Dst: "none", Event: ev("CLOSE"), Guard: mustParse(t, "$stock = 0")},
+			{Src: "none", Dst: "open", Event: ev("OPEN"), Post: coretest.MustParse(t, "$stock' = 1")},
+			{Src: "open", Dst: "open", Event: ev("DEPART", recv("q")), Guard: coretest.MustParse(t, "$stock >= $q"), Post: coretest.MustParse(t, "$stock' = $stock - $q")},
+			{Src: "open", Dst: "open", Event: ev("ARRIVE", recv("q")), Guard: coretest.MustParse(t, "$stock + $q <= 2"), Post: coretest.MustParse(t, "$stock' = $stock + $q")},
+			{Src: "open", Dst: "none", Event: ev("CLOSE"), Guard: coretest.MustParse(t, "$stock = 0")},
 		},
 	}
 }
@@ -235,9 +236,9 @@ func TestPromoteRefuses(t *testing.T) {
 			{Map: "locations", ID: "from", Event: "DEPART"}, {Map: "locations", ID: "to", Event: "DEPART"}}}), "DEPART"},
 		{"a sync on tau", promotion(locations, core.Sync{Event: core.Tau, Targets: []core.Target{{Map: "locations", ID: "loc", Event: "DEPART"}}}), "tau"},
 		{"a target without its local event", promotion(locations, core.Sync{Event: "MOVE", Targets: []core.Target{{Map: "locations", ID: "loc"}}}), "names no local event"},
-		{"a sync clause reading an instance the sync does not bind", promotion(locations, core.Sync{Event: "MOVE", Guard: mustParse(t, "${locations[loc].stock} = 0"), Targets: []core.Target{
+		{"a sync clause reading an instance the sync does not bind", promotion(locations, core.Sync{Event: "MOVE", Guard: coretest.MustParse(t, "${locations[loc].stock} = 0"), Targets: []core.Target{
 			{Map: "locations", ID: "from", Event: "DEPART"}}}), "locations[loc]"},
-		{"a sync clause reading a name that is no map, target or field", promotion(locations, core.Sync{Event: "MOVE", Guard: mustParse(t, "$z = 0"), Targets: []core.Target{
+		{"a sync clause reading a name that is no map, target or field", promotion(locations, core.Sync{Event: "MOVE", Guard: coretest.MustParse(t, "$z = 0"), Targets: []core.Target{
 			{Map: "locations", ID: "from", Event: "DEPART"}}}), "z"},
 		{"a target taking a local internal event", promotion(core.Family{Map: "lamps", ID: "l", Local: lamp()}, core.Sync{Event: "SEE", Targets: []core.Target{
 			{Map: "lamps", ID: "l", Event: core.Tau}}}), "internal"},
@@ -254,23 +255,23 @@ func TestPromoteRefuses(t *testing.T) {
 		{"a self-loop on the start state", promotion(core.Family{Map: "beacons", ID: "b", Local: beacon(
 			core.Edge{Src: "none", Dst: "none", Event: ev("PING")})}), "self-loop"},
 		{"a constrain matching no generated edge", core.Promotion{Modes: []string{"G"}, Init: "G", Families: []core.Family{locations},
-			Constrains: []core.Constrain{{Event: ev("NOPE", recv("loc")), Guard: mustParse(t, "$loc is a")}}}, "no generated edge"},
+			Constrains: []core.Constrain{{Event: ev("NOPE", recv("loc")), Guard: coretest.MustParse(t, "$loc is a")}}}, "no generated edge"},
 		{"a constrain with a sent field", core.Promotion{Modes: []string{"G"}, Init: "G", Families: []core.Family{locations},
-			Constrains: []core.Constrain{{Event: ev("DEPART", recv("loc"), send("q")), Guard: mustParse(t, "$q = 1")}}}, "every field of a global event is ?"},
+			Constrains: []core.Constrain{{Event: ev("DEPART", recv("loc"), send("q")), Guard: coretest.MustParse(t, "$q = 1")}}}, "every field of a global event is ?"},
 		{"a constrain reading a primed name", core.Promotion{Modes: []string{"G"}, Init: "G", Families: []core.Family{locations},
-			Constrains: []core.Constrain{{Event: ev("OPEN", recv("loc")), Guard: mustParse(t, "${locations'} = 0")}}}, "primed"},
+			Constrains: []core.Constrain{{Event: ev("OPEN", recv("loc")), Guard: coretest.MustParse(t, "${locations'} = 0")}}}, "primed"},
 		{"a constrain with an empty guard", core.Promotion{Modes: []string{"G"}, Init: "G", Families: []core.Family{locations},
 			Constrains: []core.Constrain{{Event: ev("OPEN", recv("loc"))}}}, "empty guard"},
 		{"a constrain whose channel has edges of another shape", core.Promotion{Modes: []string{"G"}, Init: "G", Families: []core.Family{locations},
-			Constrains: []core.Constrain{{Event: ev("DEPART", recv("loc")), Guard: mustParse(t, "$loc = 0")}}}, "another shape"},
+			Constrains: []core.Constrain{{Event: ev("DEPART", recv("loc")), Guard: coretest.MustParse(t, "$loc = 0")}}}, "another shape"},
 		{"a constrain reading a name that is no map and no field", core.Promotion{Modes: []string{"G"}, Init: "G", Families: []core.Family{locations},
-			Constrains: []core.Constrain{{Event: ev("OPEN", recv("loc")), Guard: mustParse(t, "$z = 0")}}}, "z"},
+			Constrains: []core.Constrain{{Event: ev("OPEN", recv("loc")), Guard: coretest.MustParse(t, "$z = 0")}}}, "z"},
 		{"a hand-written edge into no mode", modes(locations, core.Edge{Src: "G", Dst: "Z", Event: ev("HALT")}), "no mode Z"},
 		{"a hand-written edge on an instance's channel", modes(locations, core.Edge{Src: "G", Dst: "H", Event: ev("OPEN")}), "channel of its own"},
-		{"a hand-written edge with a post other than the frame", modes(locations, core.Edge{Src: "G", Dst: "H", Event: ev("HALT"), Post: mustParse(t, "@empty(locations')")}), "other than the frame"},
+		{"a hand-written edge with a post other than the frame", modes(locations, core.Edge{Src: "G", Dst: "H", Event: ev("HALT"), Post: coretest.MustParse(t, "@empty(locations')")}), "other than the frame"},
 		{"a hand-written edge sending a field", modes(locations, core.Edge{Src: "G", Dst: "H", Event: ev("HALT", send("why"))}), "holds nothing to send"},
-		{"a hand-written edge reading a primed name", modes(locations, core.Edge{Src: "G", Dst: "H", Event: ev("HALT"), Guard: mustParse(t, "@empty(locations')")}), "primed"},
-		{"a hand-written edge reading a name that is no map and no field", modes(locations, core.Edge{Src: "G", Dst: "H", Event: ev("HALT"), Guard: mustParse(t, "$z = 0")}), "z"},
+		{"a hand-written edge reading a primed name", modes(locations, core.Edge{Src: "G", Dst: "H", Event: ev("HALT"), Guard: coretest.MustParse(t, "@empty(locations')")}), "primed"},
+		{"a hand-written edge reading a name that is no map and no field", modes(locations, core.Edge{Src: "G", Dst: "H", Event: ev("HALT"), Guard: coretest.MustParse(t, "$z = 0")}), "z"},
 		{"a family frozen in no mode", core.Promotion{Modes: []string{"G"}, Init: "G", Families: []core.Family{{Map: "locations", ID: "loc", Local: location(t), Frozen: []string{"Z"}}}}, "frozen in Z"},
 		{"a local diagram assuming", promotion(core.Family{Map: "beacons", ID: "b", Local: func() *core.Diagram {
 			d := beacon()
@@ -279,7 +280,7 @@ func TestPromoteRefuses(t *testing.T) {
 		}()}), "about the whole system"},
 		{"a global start post saying more than that every map is empty", func() core.Promotion {
 			p := promotion(locations)
-			p.InitPost = mustParse(t, "locations は空")
+			p.InitPost = coretest.MustParse(t, "locations は空")
 			return p
 		}(), "global start edge"},
 		{"a controller variable named like a map", core.Promotion{Modes: []string{"G"}, Init: "G", Families: []core.Family{locations},
@@ -293,25 +294,25 @@ func TestPromoteRefuses(t *testing.T) {
 		{"a controller variable of no mode", core.Promotion{Modes: []string{"G"}, Init: "G", Families: []core.Family{locations},
 			Vars: map[string][]string{"Z": {"halted"}}}, "no mode Z"},
 		{"a hand-written edge priming a map other than by the frame", func() core.Promotion {
-			p := modes(locations, core.Edge{Src: "G", Dst: "H", Event: ev("HALT"), Post: mustParse(t, "$halted' = 1 ∧ @empty(locations')")})
+			p := modes(locations, core.Edge{Src: "G", Dst: "H", Event: ev("HALT"), Post: coretest.MustParse(t, "$halted' = 1 ∧ @empty(locations')")})
 			p.Vars = map[string][]string{"G": {"halted"}, "H": {"halted"}}
 			return p
 		}(), "other than the frame"},
 		{"a hand-written edge writing a variable its target does not hold", func() core.Promotion {
-			p := modes(locations, core.Edge{Src: "G", Dst: "H", Event: ev("HALT"), Post: mustParse(t, "$halted' = 1")})
+			p := modes(locations, core.Edge{Src: "G", Dst: "H", Event: ev("HALT"), Post: coretest.MustParse(t, "$halted' = 1")})
 			p.Vars = map[string][]string{"G": {"halted"}}
 			return p
 		}(), "halted'"},
 		{"a constrain reading a controller variable a mode of its edges lacks", func() core.Promotion {
 			p := modes(locations)
 			p.Vars = map[string][]string{"G": {"halted"}}
-			p.Constrains = []core.Constrain{{Event: ev("OPEN", recv("loc")), Guard: mustParse(t, "$halted = 0")}}
+			p.Constrains = []core.Constrain{{Event: ev("OPEN", recv("loc")), Guard: coretest.MustParse(t, "$halted = 0")}}
 			return p
 		}(), "halted"},
 		{"a global start post reading a map", func() core.Promotion {
 			p := promotion(locations)
 			p.Vars = map[string][]string{"G": {"halted"}}
-			p.InitPost = mustParse(t, "$halted' = $locations")
+			p.InitPost = coretest.MustParse(t, "$halted' = $locations")
 			return p
 		}(), "global start edge"},
 		{"an end edge", promotion(core.Family{Map: "beacons", ID: "b", Local: &core.Diagram{
@@ -324,7 +325,7 @@ func TestPromoteRefuses(t *testing.T) {
 			_, _, err := promote(c.p)
 
 			// Assert
-			assertErrorContains(t, err, c.want)
+			coretest.AssertErrorContains(t, err, c.want)
 		})
 	}
 }
@@ -338,14 +339,14 @@ func TestPromoteWarnsOfAPostItDrops(t *testing.T) {
 		{"none", func(*testing.T) *core.Diagram { return door() }, nil},
 		{"the post of the start edge", func(t *testing.T) *core.Diagram {
 			d := door()
-			d.InitPost = mustParse(t, "nothing is there")
+			d.InitPost = coretest.MustParse(t, "nothing is there")
 			return d
 		}, []core.Warning{{Map: "doors", Event: "[*]", Text: "the post of the start edge says nothing: the start state means that the instance does not exist"}}},
 		{"the post of a deletion", func(t *testing.T) *core.Diagram {
 			d := door()
 			for i, e := range d.Edges {
 				if e.Event.Channel == "GONE" {
-					d.Edges[i].Post = mustParse(t, "it is gone")
+					d.Edges[i].Post = coretest.MustParse(t, "it is gone")
 				}
 			}
 			return d
@@ -378,7 +379,7 @@ func modes(f core.Family, edges ...core.Edge) core.Promotion {
 func TestPromoteAcceptsAGlobalStartPostSayingEveryMapIsEmpty(t *testing.T) {
 	// Setup
 	p := promotion(core.Family{Map: "doors", ID: "loc", Local: door()})
-	p.InitPost = mustParse(t, "@empty(doors')")
+	p.InitPost = coretest.MustParse(t, "@empty(doors')")
 
 	// Execute
 	got, warnings, err := promote(p)
@@ -390,7 +391,7 @@ func TestPromoteAcceptsAGlobalStartPostSayingEveryMapIsEmpty(t *testing.T) {
 	if len(warnings) > 0 {
 		t.Errorf("warnings = %v, want none", warnings)
 	}
-	if diff := cmp.Diff(mustParse(t, "@empty(doors')"), got.InitPost); diff != "" {
+	if diff := cmp.Diff(coretest.MustParse(t, "@empty(doors')"), got.InitPost); diff != "" {
 		t.Errorf("start post (-want +got):\n%s", diff)
 	}
 }
@@ -473,10 +474,10 @@ func TestPromoteWritesAGeneratedEdgeOnlyInTheModesItsFamiliesMoveIn(t *testing.T
 
 func TestPromoteLeavesAHandWrittenEdgeToItsOwnGuard(t *testing.T) {
 	// Setup: a constrain on NEW, and a hand-written edge of its own.
-	halt := mustParse(t, "@empty(doors)")
+	halt := coretest.MustParse(t, "@empty(doors)")
 	p := core.Promotion{Modes: []string{"run", "maint"}, Init: "run",
 		Families:   []core.Family{{Map: "doors", ID: "loc", Local: door()}},
-		Constrains: []core.Constrain{{Event: ev("NEW", recv("loc")), Guard: mustParse(t, "$loc is a")}},
+		Constrains: []core.Constrain{{Event: ev("NEW", recv("loc")), Guard: coretest.MustParse(t, "$loc is a")}},
 		Edges:      []core.Edge{{Src: "run", Dst: "maint", Event: ev("HALT"), Guard: halt}}}
 
 	// Execute
@@ -595,10 +596,10 @@ func tank(t *testing.T) *core.Diagram {
 		Vars:   map[string][]string{"t": {"level"}},
 		Init:   "none",
 		Edges: []core.Edge{
-			{Src: "none", Dst: "t", Event: ev("NEW"), Post: mustParse(t, "$level' = 0")},
-			{Src: "t", Dst: "t", Event: ev("FILL"), Post: mustParse(t, "$level' = 1")},
-			{Src: "t", Dst: "t", Event: ev("LOOK", send("level")), Post: mustParse(t, "$level' = $level")},
-			{Src: "t", Dst: "t", Event: ev("SHOW", send("level")), Post: mustParse(t, "$level' = $level")},
+			{Src: "none", Dst: "t", Event: ev("NEW"), Post: coretest.MustParse(t, "$level' = 0")},
+			{Src: "t", Dst: "t", Event: ev("FILL"), Post: coretest.MustParse(t, "$level' = 1")},
+			{Src: "t", Dst: "t", Event: ev("LOOK", send("level")), Post: coretest.MustParse(t, "$level' = $level")},
+			{Src: "t", Dst: "t", Event: ev("SHOW", send("level")), Post: coretest.MustParse(t, "$level' = $level")},
 		},
 	}
 }
@@ -939,7 +940,7 @@ func TestPromoteIsTheParallelOfTheInstances(t *testing.T) {
 		{
 			name: "a constrain narrows the generated edges it matches",
 			p: core.Promotion{Modes: []string{"G"}, Init: "G", Families: []core.Family{doors},
-				Constrains: []core.Constrain{{Event: ev("NEW", recv("loc")), Guard: mustParse(t, "$loc is a")}}},
+				Constrains: []core.Constrain{{Event: ev("NEW", recv("loc")), Guard: coretest.MustParse(t, "$loc is a")}}},
 			env: func(t *testing.T) core.Env {
 				env := stock(t, doors)
 				env.Atoms["#0 is a"] = func(a []core.Value) bool { return a[0] == "a" }
@@ -950,7 +951,7 @@ func TestPromoteIsTheParallelOfTheInstances(t *testing.T) {
 		{
 			name: "a constrain matches by position, its field renamed to the edge's own",
 			p: core.Promotion{Modes: []string{"G"}, Init: "G", Families: []core.Family{doors},
-				Constrains: []core.Constrain{{Event: ev("NEW", recv("x")), Guard: mustParse(t, "$x is a")}}},
+				Constrains: []core.Constrain{{Event: ev("NEW", recv("x")), Guard: coretest.MustParse(t, "$x is a")}}},
 			env: func(t *testing.T) core.Env {
 				env := stock(t, doors)
 				env.Atoms["#0 is a"] = func(a []core.Value) bool { return a[0] == "a" }
@@ -961,7 +962,7 @@ func TestPromoteIsTheParallelOfTheInstances(t *testing.T) {
 		{
 			name: "a constrain's first field is the instance ID, the rest the local event's",
 			p: core.Promotion{Modes: []string{"G"}, Init: "G", Families: []core.Family{tanks},
-				Constrains: []core.Constrain{{Event: ev("LOOK", recv("t"), recv("v")), Guard: mustParse(t, "$v = 1")}}},
+				Constrains: []core.Constrain{{Event: ev("LOOK", recv("t"), recv("v")), Guard: coretest.MustParse(t, "$v = 1")}}},
 			env: func(t *testing.T) core.Env { return tankEnv(t, tanks) },
 			want: func(*testing.T) *lts.LTS {
 				onLook := func(label string) bool { return strings.HasPrefix(label, "LOOK.") }
@@ -972,7 +973,7 @@ func TestPromoteIsTheParallelOfTheInstances(t *testing.T) {
 		{
 			name: "a constrain reads a map no instance of its event is in, as a monitor would",
 			p: core.Promotion{Modes: []string{"G"}, Init: "G", Families: []core.Family{doors, keys},
-				Constrains: []core.Constrain{{Event: ev("CUT", recv("s")), Guard: mustParse(t, "@empty(doors)")}}},
+				Constrains: []core.Constrain{{Event: ev("CUT", recv("s")), Guard: coretest.MustParse(t, "@empty(doors)")}}},
 			env:  func(t *testing.T) core.Env { return stock(t, doors, keys) },
 			want: doorMonitored,
 		},
@@ -980,7 +981,7 @@ func TestPromoteIsTheParallelOfTheInstances(t *testing.T) {
 			name: "a hand-written global edge switches modes, reading the maps as they are",
 			p: core.Promotion{Modes: []string{"run", "maint"}, Init: "run", Families: []core.Family{doors},
 				Edges: []core.Edge{
-					{Src: "run", Dst: "maint", Event: ev("HALT"), Guard: mustParse(t, "@empty(doors)")},
+					{Src: "run", Dst: "maint", Event: ev("HALT"), Guard: coretest.MustParse(t, "@empty(doors)")},
 					{Src: "maint", Dst: "run", Event: ev("RESUME")},
 				}},
 			env:  func(t *testing.T) core.Env { return stock(t, doors) },
@@ -990,8 +991,8 @@ func TestPromoteIsTheParallelOfTheInstances(t *testing.T) {
 			name: "a hand-written edge may write the frame as its post",
 			p: core.Promotion{Modes: []string{"run", "maint"}, Init: "run", Families: []core.Family{doors},
 				Edges: []core.Edge{
-					{Src: "run", Dst: "maint", Event: ev("HALT"), Guard: mustParse(t, "@empty(doors)"), Post: mustParse(t, "@eq(doors', doors)")},
-					{Src: "maint", Dst: "run", Event: ev("RESUME"), Post: mustParse(t, "@eq(doors', doors)")},
+					{Src: "run", Dst: "maint", Event: ev("HALT"), Guard: coretest.MustParse(t, "@empty(doors)"), Post: coretest.MustParse(t, "@eq(doors', doors)")},
+					{Src: "maint", Dst: "run", Event: ev("RESUME"), Post: coretest.MustParse(t, "@eq(doors', doors)")},
 				}},
 			env:  func(t *testing.T) core.Env { return stock(t, doors) },
 			want: func(*testing.T) *lts.LTS { return doorsControlled(func(int) bool { return false }) },
@@ -1000,7 +1001,7 @@ func TestPromoteIsTheParallelOfTheInstances(t *testing.T) {
 			name: "a hand-written edge's guard reads its received field",
 			p: core.Promotion{Modes: []string{"run", "maint"}, Init: "run", Families: []core.Family{doors},
 				Edges: []core.Edge{
-					{Src: "run", Dst: "maint", Event: ev("HALT", recv("why")), Guard: mustParse(t, "$why is a")},
+					{Src: "run", Dst: "maint", Event: ev("HALT", recv("why")), Guard: coretest.MustParse(t, "$why is a")},
 					{Src: "maint", Dst: "run", Event: ev("RESUME")},
 				}},
 			env: func(t *testing.T) core.Env {
@@ -1017,7 +1018,7 @@ func TestPromoteIsTheParallelOfTheInstances(t *testing.T) {
 			name: "a hand-written edge's guard reads an entry of a map",
 			p: core.Promotion{Modes: []string{"run", "maint"}, Init: "run", Families: []core.Family{doors},
 				Edges: []core.Edge{
-					{Src: "run", Dst: "maint", Event: ev("HALT", recv("loc")), Guard: mustParse(t, "@at(doors[loc], shut)")},
+					{Src: "run", Dst: "maint", Event: ev("HALT", recv("loc")), Guard: coretest.MustParse(t, "@at(doors[loc], shut)")},
 					{Src: "maint", Dst: "run", Event: ev("RESUME")},
 				}},
 			env:  func(t *testing.T) core.Env { return stock(t, doors) },
@@ -1027,10 +1028,10 @@ func TestPromoteIsTheParallelOfTheInstances(t *testing.T) {
 			name: "a controller variable is read and written by hand-written edges, framed by generated ones",
 			p: core.Promotion{Modes: []string{"run", "maint"}, Init: "run", Families: []core.Family{doors},
 				Vars:     map[string][]string{"run": {"halted"}, "maint": {"halted"}},
-				InitPost: mustParse(t, "$halted' = 0 ∧ @empty(doors')"),
+				InitPost: coretest.MustParse(t, "$halted' = 0 ∧ @empty(doors')"),
 				Edges: []core.Edge{
-					{Src: "run", Dst: "maint", Event: ev("HALT"), Guard: mustParse(t, "$halted = 0"), Post: mustParse(t, "$halted' = 1")},
-					{Src: "maint", Dst: "run", Event: ev("RESUME"), Post: mustParse(t, "@eq(halted', halted) ∧ @eq(doors', doors)")},
+					{Src: "run", Dst: "maint", Event: ev("HALT"), Guard: coretest.MustParse(t, "$halted = 0"), Post: coretest.MustParse(t, "$halted' = 1")},
+					{Src: "maint", Dst: "run", Event: ev("RESUME"), Post: coretest.MustParse(t, "@eq(halted', halted) ∧ @eq(doors', doors)")},
 				}},
 			env: func(t *testing.T) core.Env {
 				env := stock(t, doors)
@@ -1044,7 +1045,7 @@ func TestPromoteIsTheParallelOfTheInstances(t *testing.T) {
 			p: core.Promotion{Modes: []string{"run", "maint"}, Init: "run",
 				Families: []core.Family{{Map: "doors", ID: "loc", Local: door(), Frozen: []string{"maint"}}},
 				Edges: []core.Edge{
-					{Src: "run", Dst: "maint", Event: ev("HALT"), Guard: mustParse(t, "@empty(doors)")},
+					{Src: "run", Dst: "maint", Event: ev("HALT"), Guard: coretest.MustParse(t, "@empty(doors)")},
 					{Src: "maint", Dst: "run", Event: ev("RESUME")},
 				}},
 			env:  func(t *testing.T) core.Env { return stock(t, doors) },
@@ -1053,7 +1054,7 @@ func TestPromoteIsTheParallelOfTheInstances(t *testing.T) {
 		{
 			name: "what a sync clause reads is carried by the event (#79)",
 			p: core.Promotion{Modes: []string{"G"}, Init: "G", Families: []core.Family{locations, shipments},
-				Syncs: []core.Sync{{Event: "MOVE", Guard: mustParse(t, "${locations[to].stock} = 0"), Targets: move}}},
+				Syncs: []core.Sync{{Event: "MOVE", Guard: coretest.MustParse(t, "${locations[to].stock} = 0"), Targets: move}}},
 			env:  func(t *testing.T) core.Env { return stock(t, locations, shipments) },
 			want: readingDenotation,
 		},

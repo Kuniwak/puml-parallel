@@ -7,6 +7,7 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core/coretest"
 )
 
 // brokenBy is a well-formed diagram, of states a and b and the edge from a
@@ -273,7 +274,7 @@ func TestWellFormedRefusesAStateItDoesNotDeclare(t *testing.T) {
 			err := c.d.WellFormed()
 
 			// Assert
-			assertErrorContains(t, err, "no state "+c.want)
+			coretest.AssertErrorContains(t, err, "no state "+c.want)
 		})
 	}
 }
@@ -298,7 +299,7 @@ func TestWellFormedRefusesAClauseThatIsNotWellFormed(t *testing.T) {
 			err := c.d.WellFormed()
 
 			// Assert
-			assertErrorContains(t, err, c.want)
+			coretest.AssertErrorContains(t, err, c.want)
 		})
 	}
 }

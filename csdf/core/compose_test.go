@@ -11,6 +11,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core/coresem"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core/coretest"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/lts"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/ltsrefine"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/types"
@@ -19,7 +20,7 @@ import (
 // oneState is a diagram of one state holding vars, each of the type Bit,
 // as is every field of its edges.
 func oneState(t *testing.T, state string, vars []string, init string, edges ...core.Edge) *core.Diagram {
-	d := &core.Diagram{States: []string{state}, Vars: map[string][]string{state: vars}, Init: state, InitPost: mustParse(t, init), Edges: edges}
+	d := &core.Diagram{States: []string{state}, Vars: map[string][]string{state: vars}, Init: state, InitPost: coretest.MustParse(t, init), Edges: edges}
 	for _, v := range vars {
 		if d.Types == nil {
 			d.Types = map[string]types.Type{}
@@ -39,7 +40,7 @@ func oneState(t *testing.T, state string, vars []string, init string, edges ...c
 }
 
 func loop(t *testing.T, state string, e core.Event, guard, post string) core.Edge {
-	return core.Edge{Src: state, Dst: state, Event: e, Guard: mustParse(t, guard), Post: mustParse(t, post)}
+	return core.Edge{Src: state, Dst: state, Event: e, Guard: coretest.MustParse(t, guard), Post: coretest.MustParse(t, post)}
 }
 
 func ev(channel string, fields ...core.Field) core.Event {
@@ -158,7 +159,7 @@ func TestComposeRefuses(t *testing.T) {
 			_, err := core.Compose(c.l, c.r, []string{"put"})
 
 			// Assert
-			assertErrorContains(t, err, c.want)
+			coretest.AssertErrorContains(t, err, c.want)
 		})
 	}
 }
