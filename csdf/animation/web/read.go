@@ -20,8 +20,8 @@ import (
 // Lift reads the markers of a diagram as the page explores it, in the
 // browser, which holds only the Go glue's table: a diagram recording
 // another language is refused.
-var Lift = gomarkers.LiftRecorded(func(_ clause.And, _ core.Role, l *core.Language) (clause.And, error) {
-	return clause.And{}, fmt.Errorf("the diagram records the language %s %s, but the page explores it in the browser, which reads only the Go glue's markers", l.Name, l.Version)
+var Lift = gomarkers.LiftRecorded(func(_ clause.And, _ core.Role, l *core.Language) (core.Lifted, error) {
+	return core.Lifted{}, fmt.Errorf("the diagram records the language %s %s, but the page explores it in the browser, which reads only the Go glue's markers", l.Name, l.Version)
 })
 
 // ReadDiagram reads the diagram file is, a .puml text or a .png, as the

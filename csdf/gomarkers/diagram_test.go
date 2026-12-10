@@ -322,7 +322,7 @@ func TestLiftRecordedRefusesAMarkerInADiagramRecordingNoLanguage(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			lift := gomarkers.LiftRecorded(func(c clause.And, _ core.Role, _ *core.Language) (clause.And, error) { return c, nil })
+			lift := gomarkers.LiftRecorded(core.LiftReading(func(c clause.And, _ core.Role, _ *core.Language) (clause.And, error) { return c, nil }))
 
 			// Execute
 			_, err = lift(f, core.RolePost, nil)

@@ -91,7 +91,7 @@ func LowerAccepting(file string, tree *cst.SyntaxTree, lift Lift, accept core.Po
 type Lift = core.Lift
 
 // NoLift reads no marker: every atom stays as it is written.
-func NoLift(f clause.And, _ core.Role, _ *core.Language) (clause.And, error) { return f, nil }
+var NoLift = core.LiftReading(func(f clause.And, _ core.Role, _ *core.Language) (clause.And, error) { return f, nil })
 
 // LowerAuthored is Lower for a diagram an author wrote: its clauses are
 // turned into formulas by clause.AuthoredFormulaOf, and each ∃ binds a name
@@ -135,7 +135,8 @@ func lifted(formula func(clause.Syntax) (clause.And, error), lift Lift, recorded
 		if err != nil {
 			return clause.And{}, err
 		}
-		return lift(f, role, recorded)
+		l, err := lift(f, role, recorded)
+		return l.Clause, err
 	}
 }
 

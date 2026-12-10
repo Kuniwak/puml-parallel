@@ -96,7 +96,23 @@ func RewriteClauses(doc *DiagramDoc, rewrite func(clause.And, Role) (clause.And,
 // Lift reads a clause f of role, in a diagram recording the language
 // recorded (nil for none), with the constructs its markers spell read as the
 // builtins of the same constructs (docs/NO_BUILTIN_SYNTAX.md).
-type Lift func(f clause.And, role Role, recorded *Language) (clause.And, error)
+type Lift func(f clause.And, role Role, recorded *Language) (Lifted, error)
+
+// Lifted is a clause as a reader reads it: Clause, the formulas the tools
+// read, and Conjuncts, its top-level conjuncts as a display shows them
+// (docs/NO_BUILTIN_SYNTAX.md, Display).
+type Lifted struct {
+	Clause    clause.And
+	Conjuncts []Conjunct
+}
+
+// Conjunct is a top-level conjunct of a lifted clause: Read, the formulas
+// the tools read of it, and Shown, the conjunct as its glue writes it, an
+// atom the glue keeps opaque as it is.
+type Conjunct struct {
+	Read  clause.And
+	Shown clause.And
+}
 
 // Spell writes f, a clause of role lifted from a diagram recording the
 // language recorded (nil for none), as that diagram spells it, one
@@ -109,4 +125,16 @@ type Spell func(f clause.And, role Role, recorded *Language) (clause.And, error)
 // (Spell): each conjunct as it is.
 func AsWritten(f clause.And, _ Role, _ *Language) (clause.And, error) {
 	return clause.And{Conjuncts: clause.Flat(f)}, nil
+}
+
+// LiftReading is the Lift reading a clause by read, which writes no
+// conjunct otherwise than as it reads it.
+func LiftReading(read func(f clause.And, role Role, recorded *Language) (clause.And, error)) Lift {
+	return func(f clause.And, role Role, recorded *Language) (Lifted, error) {
+		c, err := read(f, role, recorded)
+		if err != nil {
+			return Lifted{}, err
+		}
+		return Lifted{Clause: c}, nil
+	}
 }

@@ -294,14 +294,22 @@ type SessionInfo struct {
 // RecordingLift is lift recording each clause it gives, in the order it is
 // asked; recorded is what it gave so far, as the lifted of a session_new.
 func RecordingLift(lift coreio.Lift) (recording coreio.Lift, recorded func() ([]byte, error)) {
-	return recordingClauses(lift)
+	rec, recorded := recordingClauses(func(c clause.And, role core.Role, l *core.Language) (clause.And, error) {
+		lifted, err := lift(c, role, l)
+		return lifted.Clause, err
+	})
+	return core.LiftReading(rec), recorded
 }
 
 // ReplayedLift gives, clause by clause, the clauses RecordingLift recorded
 // in raw, for a reading of the same source in the same order; a reading
 // asking for more is an error.
 func ReplayedLift(raw []byte) (core.Lift, error) {
-	return replayedClauses[core.Lift](raw, "proto.ReplayedLift", "lifted")
+	replayed, err := replayedClauses[func(clause.And, core.Role, *core.Language) (clause.And, error)](raw, "proto.ReplayedLift", "lifted")
+	if err != nil {
+		return nil, err
+	}
+	return core.LiftReading(replayed), nil
 }
 
 // RecordingSpell is spell recording each clause it writes back, in the
