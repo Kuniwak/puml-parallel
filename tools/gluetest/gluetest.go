@@ -40,13 +40,6 @@ func PythonGlues(root string) []Glue {
 	}
 }
 
-// RequireGoBuild skips t as RequireGo does, and under -short, a go build
-// being slow.
-func RequireGoBuild(t testing.TB) {
-	t.Helper()
-	RequireGo(t)
-}
-
 // RequireGo skips t when go is not on the PATH.
 func RequireGo(t testing.TB) {
 	t.Helper()
@@ -74,10 +67,10 @@ func EnvRecordingGo(t *testing.T, name string) (goCmd string, recorded func() (s
 
 // Built is the path of the glue command tool, csdfglue-go or another of
 // tools, built from its package (tools/TOOL) into a directory of t's, t
-// being skipped as RequireGoBuild says.
+// being skipped as RequireGo says.
 func Built(t testing.TB, tool string) string {
 	t.Helper()
-	RequireGoBuild(t)
+	RequireGo(t)
 	_, here, _, _ := runtime.Caller(0)
 	bin := t.TempDir()
 	if err := gobuild.Build(filepath.Dir(here), filepath.Join("..", tool), bin); err != nil {
