@@ -115,3 +115,21 @@ func TestPlacedRefusesNoLongerAConjunctNoLineShows(t *testing.T) {
 		t.Errorf("Placed() = %v, want an error that is no refusal", got)
 	}
 }
+
+func TestDisplayEntersValuesRefusingThemNamedByThePlaceOfTheConjunctFalse(t *testing.T) {
+	// Setup
+	s := newSession(t, displayedDiagram)
+	display, err := DisplayOf(s.Diagram(), core.Spelling(upper))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Execute
+	_, err = display.EnterValues(s, "[1, 0]")
+
+	// Assert
+	var refused *RefusedValuesError
+	if !errors.As(err, &refused) || refused.Code != "post_conjunct_false" {
+		t.Errorf("EnterValues() = %v, want a refusal of code post_conjunct_false", err)
+	}
+}

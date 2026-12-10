@@ -64,3 +64,12 @@ func (d *Display) PendingConjuncts(p Pending) ([]core.Conjunct, Frame) {
 	edge := d.Edge(p.Prev.ID, p.Edge)
 	return edge.Guard, edge.PostFrame
 }
+
+// EnterValues is s.EnterValues of encoded, values refused named by the
+// place d shows the conjunct false of them at (Placed): what every display
+// tool enters values by.
+func (d *Display) EnterValues(s *Session, encoded string) (State, error) {
+	p := s.Pending()
+	state, err := s.EnterValues(encoded)
+	return state, d.Placed(p, err)
+}
