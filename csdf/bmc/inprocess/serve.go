@@ -98,7 +98,7 @@ func askValues(side *Side, r request, values [][]*value.Value) (any, error) {
 		return value.WireListsOfLists(got), err
 	case "transform":
 		got, err := side.Transform(r.Post, values)
-		return wiredRecords(got), err
+		return value.WireRecordLists(got), err
 	case "inputs":
 		got, err := side.Inputs(r.Function, values)
 		return value.WireListsOfLists(got), err
@@ -108,21 +108,4 @@ func askValues(side *Side, r request, values [][]*value.Value) (any, error) {
 		got, err := side.Apply(r.Function, values)
 		return value.Wires(got), err
 	}
-}
-
-// wiredRecords are the records of each call, each value in the tagged
-// encoding of the wire.
-func wiredRecords(calls [][]map[string]*value.Value) [][]map[string]value.Wire {
-	out := make([][]map[string]value.Wire, len(calls))
-	for i, rs := range calls {
-		out[i] = make([]map[string]value.Wire, len(rs))
-		for j, r := range rs {
-			w := make(map[string]value.Wire, len(r))
-			for k, v := range r {
-				w[k] = value.Wire{V: v}
-			}
-			out[i][j] = w
-		}
-	}
-	return out
 }

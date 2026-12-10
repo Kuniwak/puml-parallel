@@ -229,3 +229,28 @@ func TestWireListsOfListsReadBackAsUnwiredListsOfListsAreTheValues(t *testing.T)
 		})
 	}
 }
+
+func TestWireRecordListsCarryEachRecordAsAnObjectOfItsNames(t *testing.T) {
+	cases := map[string]struct {
+		records [][]map[string]*Value
+		want    string
+	}{
+		"no lists":             {[][]map[string]*Value{}, `[]`},
+		"a list of no records": {[][]map[string]*Value{{}}, `[[]]`},
+		"records":              {[][]map[string]*Value{{{"n": Int(1), "s": Set(Bool(true))}}, {{}}}, `[[{"n":1,"s":{"set":[true]}}],[{}]]`},
+	}
+	for name, c := range cases {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			text, err := json.Marshal(WireRecordLists(c.records))
+
+			// Assert
+			if err != nil {
+				t.Fatal(err)
+			}
+			if string(text) != c.want {
+				t.Errorf("json.Marshal(WireRecordLists(...)) = %s; want %s", text, c.want)
+			}
+		})
+	}
+}
