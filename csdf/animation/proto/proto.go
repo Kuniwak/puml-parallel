@@ -39,9 +39,10 @@ type Request struct {
 	Session string `json:"session,omitempty"` // "" => resolve the single session
 	Path    string `json:"path,omitempty"`    // session_new: label for listings
 	Content []byte `json:"content,omitempty"` // session_new: diagram bytes (base64)
-	// Lifted (session_new) is the clauses of Content lifted, in the order
-	// its reading asks for them, as RecordingLift records them: a front end
-	// that lifted them where the glue is, such as csdfreplweb's page.
+	// Lifted (session_new) is the clauses of Content lifted, each with its
+	// conjuncts, in the order its reading asks for them, as RecordingLift
+	// records them: a front end that lifted them where the glue is, such
+	// as csdfreplweb's page.
 	// Content is read with them in place of the service's own lift.
 	Lifted json.RawMessage `json:"lifted,omitempty"`
 	// Spelled (session_new) is the clauses of Content written back for
@@ -294,22 +295,92 @@ type SessionInfo struct {
 // RecordingLift is lift recording each clause it gives, in the order it is
 // asked; recorded is what it gave so far, as the lifted of a session_new.
 func RecordingLift(lift coreio.Lift) (recording coreio.Lift, recorded func() ([]byte, error)) {
-	rec, recorded := recordingClauses(func(c clause.And, role core.Role, l *core.Language) (clause.And, error) {
-		lifted, err := lift(c, role, l)
-		return lifted.Clause, err
-	})
-	return core.LiftReading(rec), recorded
+	var docs []liftedDoc
+	recording = func(c clause.And, role core.Role, l *core.Language) (core.Lifted, error) {
+		out, err := lift(c, role, l)
+		if err != nil {
+			return core.Lifted{}, err
+		}
+		doc, err := liftedDocOf(out)
+		if err != nil {
+			return core.Lifted{}, err
+		}
+		docs = append(docs, doc)
+		return out, nil
+	}
+	return recording, func() ([]byte, error) { return json.Marshal(docs) }
+}
+
+// liftedDoc is a core.Lifted as a session_new's lifted holds it.
+type liftedDoc struct {
+	Clause    []core.FormulaDoc `json:"clause"`
+	Conjuncts []conjunctDoc     `json:"conjuncts"`
+}
+
+// conjunctDoc is a core.Conjunct as a liftedDoc holds it.
+type conjunctDoc struct {
+	Read  []core.FormulaDoc `json:"read"`
+	Shown []core.FormulaDoc `json:"shown"`
+}
+
+// liftedDocOf is the liftedDoc of l.
+func liftedDocOf(l core.Lifted) (liftedDoc, error) {
+	clauseDoc, err := core.FormulaDocOf(l.Clause)
+	if err != nil {
+		return liftedDoc{}, err
+	}
+	out := liftedDoc{Clause: clauseDoc}
+	for _, c := range l.Conjuncts {
+		read, err := core.FormulaDocOf(c.Read)
+		if err != nil {
+			return liftedDoc{}, err
+		}
+		shown, err := core.FormulaDocOf(c.Shown)
+		if err != nil {
+			return liftedDoc{}, err
+		}
+		out.Conjuncts = append(out.Conjuncts, conjunctDoc{Read: read, Shown: shown})
+	}
+	return out, nil
+}
+
+// lifted is the core.Lifted of doc.
+func (doc liftedDoc) lifted() (core.Lifted, error) {
+	c, err := core.FormulaOfDocs(doc.Clause)
+	if err != nil {
+		return core.Lifted{}, err
+	}
+	out := core.Lifted{Clause: c}
+	for _, cd := range doc.Conjuncts {
+		read, err := core.FormulaOfDocs(cd.Read)
+		if err != nil {
+			return core.Lifted{}, err
+		}
+		shown, err := core.FormulaOfDocs(cd.Shown)
+		if err != nil {
+			return core.Lifted{}, err
+		}
+		out.Conjuncts = append(out.Conjuncts, core.Conjunct{Read: read, Shown: shown})
+	}
+	return out, nil
 }
 
 // ReplayedLift gives, clause by clause, the clauses RecordingLift recorded
 // in raw, for a reading of the same source in the same order; a reading
 // asking for more is an error.
 func ReplayedLift(raw []byte) (core.Lift, error) {
-	replayed, err := replayedClauses[func(clause.And, core.Role, *core.Language) (clause.And, error)](raw, "proto.ReplayedLift", "lifted")
-	if err != nil {
-		return nil, err
+	var docs []liftedDoc
+	if err := json.Unmarshal(raw, &docs); err != nil {
+		return nil, fmt.Errorf("proto.ReplayedLift: %w", err)
 	}
-	return core.LiftReading(replayed), nil
+	next := 0
+	return func(clause.And, core.Role, *core.Language) (core.Lifted, error) {
+		if next >= len(docs) {
+			return core.Lifted{}, fmt.Errorf("proto.ReplayedLift: %d clauses lifted, but more asked", len(docs))
+		}
+		next++
+		return docs[next-1].lifted()
+	}, nil
 }
 
 // RecordingSpell is spell recording each clause it writes back, in the
@@ -327,7 +398,7 @@ func ReplayedSpell(raw []byte) (core.Spell, error) {
 }
 
 // clauseFunc is a function giving a clause for a clause of a role, in a
-// diagram recording a language: a lift or a spell.
+// diagram recording a language: a spell.
 type clauseFunc interface {
 	~func(clause.And, core.Role, *core.Language) (clause.And, error)
 }

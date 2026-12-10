@@ -84,9 +84,9 @@ type Page struct {
 	Path     string
 	Diagram  []byte
 	Includes map[string]string
-	// Lifted is the clauses of the diagram lifted, as proto.RecordingLift
-	// records them, with which the session reads the diagram, so that the
-	// page needs no glue to lift.
+	// Lifted is the clauses of the diagram lifted, each with its
+	// conjuncts, as proto.RecordingLift records them, with which the
+	// session reads the diagram, so that the page needs no glue to lift.
 	Lifted json.RawMessage
 	// Spelled is the clauses of the diagram written back for display, as
 	// proto.RecordingSpell records them, which the session shows, so that
