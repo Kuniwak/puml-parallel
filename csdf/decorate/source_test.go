@@ -5,8 +5,10 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Kuniwak/puml-parallel/v14/csdf"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
+	"github.com/Kuniwak/puml-parallel/v14/tools/lifttest"
 )
 
 const global = `@startuml
@@ -142,5 +144,24 @@ func TestSourceDecoratesADiagramOfNextStateFunctions(t *testing.T) {
 				t.Errorf("Source() = %q, want it to hold %q", out, tt.want)
 			}
 		})
+	}
+}
+
+func TestTreeWritesAConjunctAsItsGlueWroteItInPlaceOfItsSpell(t *testing.T) {
+	// Setup
+	tree, err := csdf.Parse("test.puml", strings.NewReader(lifttest.OnePost))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Execute
+	out, err := Tree("test.puml", lifttest.OnePost, tree, coreio.SourcesIncluder(nil), lifttest.ShowingAs("SHOWN"), English, lifttest.SpellingAs("RENDERED"))
+
+	// Assert
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(out, "SHOWN") || strings.Contains(out, "RENDERED") {
+		t.Errorf("Tree() = %q, want the conjunct as SHOWN", out)
 	}
 }
