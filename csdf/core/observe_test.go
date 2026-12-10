@@ -28,7 +28,7 @@ func constrained(f core.Family, cs ...core.Constrain) core.Promotion {
 func TestPromoteReadsAViewAsItsStates(t *testing.T) {
 	// Setup
 	locations := core.Family{Map: "locations", ID: "loc", Local: observedLocation(t)}
-	p := modes(locations, core.Edge{Src: "G", Dst: "H", Event: ev("HALT", recv("loc")), Guard: coretest.MustParse(t, "@at(locations[loc], live)")})
+	p := modes(locations, core.Edge{Src: "G", Dst: "H", Event: coretest.Ev("HALT", coretest.Recv("loc")), Guard: coretest.MustParse(t, "@at(locations[loc], live)")})
 
 	// Execute
 	got, _, err := promote(p)
@@ -46,7 +46,7 @@ func TestPromoteReadsAViewAsItsStates(t *testing.T) {
 func TestPromoteRefusesAGlobalReadTheLocalDiagramDoesNotDeclare(t *testing.T) {
 	locations := core.Family{Map: "locations", ID: "loc", Local: observedLocation(t)}
 	halt := func(guard string) core.Promotion {
-		return modes(locations, core.Edge{Src: "G", Dst: "H", Event: ev("HALT", recv("loc")), Guard: coretest.MustParse(t, guard)})
+		return modes(locations, core.Edge{Src: "G", Dst: "H", Event: coretest.Ev("HALT", coretest.Recv("loc")), Guard: coretest.MustParse(t, guard)})
 	}
 	cases := []struct {
 		name string
@@ -58,11 +58,11 @@ func TestPromoteRefusesAGlobalReadTheLocalDiagramDoesNotDeclare(t *testing.T) {
 		{"an instance as a whole", halt("${locations[loc]} = 0"), "it reads locations[loc], an instance as a whole, but the local diagram of locations does not declare stock observed"},
 		{"in a sync", promotion(locations, core.Sync{Event: "MOVE", Guard: coretest.MustParse(t, "${locations[from].stock} = 0"), Targets: []core.Target{
 			{Map: "locations", ID: "from", Event: "DEPART"}}}), "sync MOVE: it reads locations[from].stock"},
-		{"in a constrain", constrained(locations, core.Constrain{Event: ev("OPEN", recv("loc")), Guard: coretest.MustParse(t, "@at(locations[loc], open)")}), "constrain OPEN: @at(locations[loc], open)"},
+		{"in a constrain", constrained(locations, core.Constrain{Event: coretest.Ev("OPEN", coretest.Recv("loc")), Guard: coretest.MustParse(t, "@at(locations[loc], open)")}), "constrain OPEN: @at(locations[loc], open)"},
 		{"in the key of an @at", halt("@at(locations[f(locations[loc].stock)], live)"), "locations[loc].stock"},
 		{"in the key of an entry", halt("${locations[f(locations[loc].stock)].stock} = 0"), "locations[loc].stock"},
 		{"in an argument of a function", halt("@eq(f(locations[loc].stock), 0)"), "locations[loc].stock"},
-		{"in a hand-written edge's post", modes(locations, core.Edge{Src: "G", Dst: "H", Event: ev("HALT", recv("loc")), Post: coretest.MustParse(t, "@eq(locations[loc].stock, 0)")}), "G --> H : HALT: it reads locations[loc].stock"},
+		{"in a hand-written edge's post", modes(locations, core.Edge{Src: "G", Dst: "H", Event: coretest.Ev("HALT", coretest.Recv("loc")), Post: coretest.MustParse(t, "@eq(locations[loc].stock, 0)")}), "G --> H : HALT: it reads locations[loc].stock"},
 		{"in the global start post", func() core.Promotion {
 			p := promotion(locations)
 			p.InitPost = coretest.MustParse(t, "@empty(locations') ∧ @eq(locations'[loc].stock, 0)")
@@ -96,7 +96,7 @@ func TestPromoteAcceptsAGlobalReadTheLocalDiagramDeclares(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			// Setup
 			p := modes(core.Family{Map: "locations", ID: "loc", Local: c.local},
-				core.Edge{Src: "G", Dst: "H", Event: ev("HALT", recv("loc")), Guard: coretest.MustParse(t, c.guard)})
+				core.Edge{Src: "G", Dst: "H", Event: coretest.Ev("HALT", coretest.Recv("loc")), Guard: coretest.MustParse(t, c.guard)})
 
 			// Execute
 			_, _, err := promote(p)
@@ -170,7 +170,7 @@ func TestPromoteReadsAnInstanceAsAWholeWhenEveryVariableIsObserved(t *testing.T)
 		t.Run(name, func(t *testing.T) {
 			// Setup
 			locations := core.Family{Map: "locations", ID: "loc", Local: local}
-			p := modes(locations, core.Edge{Src: "G", Dst: "H", Event: ev("HALT", recv("loc")), Guard: coretest.MustParse(t, "${locations[loc]} = 0")})
+			p := modes(locations, core.Edge{Src: "G", Dst: "H", Event: coretest.Ev("HALT", coretest.Recv("loc")), Guard: coretest.MustParse(t, "${locations[loc]} = 0")})
 
 			// Execute
 			_, _, err := promote(p)

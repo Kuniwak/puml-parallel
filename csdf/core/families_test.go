@@ -7,6 +7,7 @@ import (
 	"github.com/google/go-cmp/cmp/cmpopts"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core/coretest"
 )
 
 // promoted is promote(p), failing t on an error.
@@ -129,8 +130,8 @@ func plainDoor() *core.Diagram {
 		States: []string{"none", "shut"},
 		Init:   "none",
 		Edges: []core.Edge{
-			{Src: "none", Dst: "shut", Event: ev("NEW")},
-			{Src: "shut", Dst: "none", Event: ev("GONE")},
+			{Src: "none", Dst: "shut", Event: coretest.Ev("NEW")},
+			{Src: "shut", Dst: "none", Event: coretest.Ev("GONE")},
 		},
 	}
 }

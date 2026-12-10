@@ -7,12 +7,13 @@ import (
 	"github.com/google/go-cmp/cmp"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core/coretest"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/types"
 )
 
 // typedLocation is location with its variable and channels declared.
 func typedLocation(t *testing.T) *core.Diagram {
-	return typed(location(t), map[string]types.Type{"stock": types.Named("N")}, map[string][]types.Type{"DEPART": {types.Named("Q")}, "ARRIVE": {types.Named("Q")}})
+	return coretest.Typed(location(t), map[string]types.Type{"stock": types.Named("N")}, map[string][]types.Type{"DEPART": {types.Named("Q")}, "ARRIVE": {types.Named("Q")}})
 }
 
 func TestPromoteDeclaresTheTypesOfItsMapsAndChannels(t *testing.T) {
@@ -25,7 +26,7 @@ func TestPromoteDeclaresTheTypesOfItsMapsAndChannels(t *testing.T) {
 		Families: []core.Family{{Map: "locations", ID: "loc", Key: types.Named("Loc"), Val: types.Named("Location"), Local: typedLocation(t)}},
 		Syncs: []core.Sync{{Event: "MOVE", Targets: []core.Target{
 			{Map: "locations", ID: "from", Event: "DEPART"}, {Map: "locations", ID: "to", Event: "ARRIVE"}}}},
-		Edges: []core.Edge{{Src: "G", Dst: "G", Event: ev("HALT", recv("why"))}},
+		Edges: []core.Edge{{Src: "G", Dst: "G", Event: coretest.Ev("HALT", coretest.Recv("why"))}},
 	}
 
 	// Execute
@@ -122,7 +123,7 @@ func TestPromoteRefusesWhatItCannotType(t *testing.T) {
 func TestPromoteBindsTheInstanceOfAnInternalEventByTheTypeOfItsIDs(t *testing.T) {
 	// Setup
 	local := &core.Diagram{States: []string{"none", "a", "b"}, Init: "none", Edges: []core.Edge{
-		{Src: "none", Dst: "a", Event: ev("NEW")}, {Src: "a", Dst: "b", Event: ev(core.Tau)}}}
+		{Src: "none", Dst: "a", Event: coretest.Ev("NEW")}, {Src: "a", Dst: "b", Event: coretest.Ev(core.Tau)}}}
 	p := core.Promotion{Modes: []string{"G"}, Init: "G", Families: []core.Family{{Map: "lamps", ID: "l", Key: types.Named("LampID"), Val: types.Named("Lamp"), Local: local}}}
 
 	// Execute
@@ -143,7 +144,7 @@ func TestPromoteBindsTheInstanceOfAnInternalEventByTheTypeOfItsIDs(t *testing.T)
 
 func TestHideRefusesAFieldOfAnUndeclaredChannel(t *testing.T) {
 	// Setup
-	d := oneState(t, "c", nil, "", loop(t, "c", ev("put", recv("v")), "$v = 0", ""))
+	d := coretest.OneState(t, "c", nil, "", coretest.Loop(t, "c", coretest.Ev("put", coretest.Recv("v")), "$v = 0", ""))
 	d.Channels = nil
 
 	// Execute

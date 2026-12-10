@@ -6,6 +6,7 @@ import (
 	"github.com/google/go-cmp/cmp"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core/coretest"
 )
 
 func TestWarningString(t *testing.T) {
@@ -33,8 +34,8 @@ func TestWarningString(t *testing.T) {
 
 func TestComposeAllFoldsLeftAndDropsWhatNoEdgeReaches(t *testing.T) {
 	// Setup: a and c step on go together; b of the first is never reached.
-	l := &core.Diagram{States: []string{"a", "b"}, Init: "a", Edges: []core.Edge{{Src: "a", Dst: "a", Event: ev("go")}}}
-	m := &core.Diagram{States: []string{"c"}, Init: "c", Edges: []core.Edge{{Src: "c", Dst: "c", Event: ev("go")}}}
+	l := &core.Diagram{States: []string{"a", "b"}, Init: "a", Edges: []core.Edge{{Src: "a", Dst: "a", Event: coretest.Ev("go")}}}
+	m := &core.Diagram{States: []string{"c"}, Init: "c", Edges: []core.Edge{{Src: "c", Dst: "c", Event: coretest.Ev("go")}}}
 	r := &core.Diagram{States: []string{"d"}, Init: "d"}
 
 	// Execute
@@ -51,7 +52,7 @@ func TestComposeAllFoldsLeftAndDropsWhatNoEdgeReaches(t *testing.T) {
 
 func TestConstructorsKeepTheTitleAndTheLabels(t *testing.T) {
 	d := &core.Diagram{Name: "N", Labels: map[string]string{"G": "稼働中"}, States: []string{"G"}, Init: "G",
-		Vars: map[string][]string{"G": {"doors"}}, Edges: []core.Edge{{Src: "G", Dst: "G", Event: ev("go")}}}
+		Vars: map[string][]string{"G": {"doors"}}, Edges: []core.Edge{{Src: "G", Dst: "G", Event: coretest.Ev("go")}}}
 	cases := []struct {
 		name string
 		op   func() (*core.Diagram, error)

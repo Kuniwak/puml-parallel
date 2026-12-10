@@ -6,6 +6,7 @@ import (
 	"github.com/google/go-cmp/cmp"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core/coretest"
 )
 
 func TestPromoteRecordsTheMovesOfEachEdge(t *testing.T) {
@@ -14,7 +15,7 @@ func TestPromoteRecordsTheMovesOfEachEdge(t *testing.T) {
 	p := core.Promotion{Modes: []string{"run", "maint"}, Init: "run",
 		Families: []core.Family{{Map: "doors", ID: "loc", Local: door()}, {Map: "keys", ID: "s", Local: key()}},
 		Syncs:    []core.Sync{{Event: "INSTALL", Targets: []core.Target{{Map: "doors", ID: "loc", Event: "NEW"}, {Map: "keys", ID: "s", Event: "CUT"}}}},
-		Edges:    []core.Edge{{Src: "run", Dst: "maint", Event: ev("HALT")}}}
+		Edges:    []core.Edge{{Src: "run", Dst: "maint", Event: coretest.Ev("HALT")}}}
 	want := map[string][]core.Move{
 		"run LOST":    {{Map: "keys", Edge: 1, Src: "held", Dst: "none", Kind: core.Deletion}},
 		"run OPENS":   {{Map: "doors", Edge: 1, Src: "shut", Dst: "wide", Kind: core.Stay}},
@@ -136,7 +137,7 @@ func TestPromoteRecordsWhereEachEdgeWasDrawn(t *testing.T) {
 			p := core.Promotion{Modes: []string{"run", "maint"}, Init: "run",
 				Families: []core.Family{{Map: "doors", ID: "loc", Local: tt.door}, {Map: "keys", ID: "s", Local: tt.key}},
 				Syncs:    []core.Sync{{Event: "INSTALL", Targets: []core.Target{{Map: "doors", ID: "loc", Event: "NEW"}, {Map: "keys", ID: "s", Event: "CUT"}}}},
-				Edges:    []core.Edge{{Src: "run", Dst: "maint", Event: ev("HALT")}}}
+				Edges:    []core.Edge{{Src: "run", Dst: "maint", Event: coretest.Ev("HALT")}}}
 
 			// Execute
 			d, _, err := promote(p)

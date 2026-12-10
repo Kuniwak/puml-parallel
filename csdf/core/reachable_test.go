@@ -7,6 +7,7 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core/coresem"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core/coretest"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/ltsrefine"
 )
 
@@ -18,9 +19,9 @@ func TestReachableKeepsWhatAStepCanReachAndTheMeaning(t *testing.T) {
 		Labels: map[string]string{"a": "A", "c": "C"},
 		Init:   "a",
 		Edges: []core.Edge{
-			{Src: "a", Dst: "b", Event: ev("go")},
-			{Src: "c", Dst: "d", Event: ev("lost")},
-			{Src: "b", Dst: "a", Event: ev("back")},
+			{Src: "a", Dst: "b", Event: coretest.Ev("go")},
+			{Src: "c", Dst: "d", Event: coretest.Ev("lost")},
+			{Src: "b", Dst: "a", Event: coretest.Ev("back")},
 		},
 	}
 	wantStates := []string{"a", "b"}
@@ -42,11 +43,11 @@ func TestReachableKeepsWhatAStepCanReachAndTheMeaning(t *testing.T) {
 	if err := got.WellFormed(); err != nil {
 		t.Errorf("WellFormed() = %v, want what Reachable builds well formed", err)
 	}
-	full, err := coresem.Expand(d, bits())
+	full, err := coresem.Expand(d, coretest.Bits())
 	if err != nil {
 		t.Fatal(err)
 	}
-	pruned, err := coresem.Expand(got, bits())
+	pruned, err := coresem.Expand(got, coretest.Bits())
 	if err != nil {
 		t.Fatal(err)
 	}

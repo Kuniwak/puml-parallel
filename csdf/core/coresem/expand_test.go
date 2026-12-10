@@ -14,20 +14,10 @@ import (
 
 // counter counts x from 0 up to 1 on inc!x and back to 0 on reset.
 func counter(t *testing.T) (*core.Diagram, core.Env) {
-	d := &core.Diagram{
-		States:   []string{"s"},
-		Vars:     map[string][]string{"s": {"x"}},
-		Types:    map[string]types.Type{"x": types.Named("N")},
-		Channels: map[string][]types.Type{"inc": {types.Named("N")}},
-		Init:     "s",
-		InitPost: coretest.MustParse(t, "$x' = 0"),
-		Edges: []core.Edge{
-			{Src: "s", Dst: "s", Event: core.Event{Channel: "inc", Fields: []core.Field{{Send: true, Name: "x"}}},
-				Guard: coretest.MustParse(t, "$x < 1"), Post: coretest.MustParse(t, "$x' = $x + 1")},
-			{Src: "s", Dst: "s", Event: core.Event{Channel: "reset"},
-				Post: coretest.MustParse(t, "$x' = 0")},
-		},
-	}
+	d := coretest.Typed(coretest.OneState(t, "s", []string{"x"}, "$x' = 0",
+		coretest.Loop(t, "s", coretest.Ev("inc", coretest.Send("x")), "$x < 1", "$x' = $x + 1"),
+		coretest.Loop(t, "s", coretest.Ev("reset"), "", "$x' = 0")),
+		map[string]types.Type{"x": types.Named("N")}, map[string][]types.Type{"inc": {types.Named("N")}})
 	env := core.Env{
 		Types: map[string][]core.Value{"N": {0, 1}},
 		Atoms: map[string]func([]core.Value) bool{
@@ -123,24 +113,10 @@ func TestExpandTerminatesByAnEndEdge(t *testing.T) {
 
 func TestExpandRangesOverTheDeclaredTypes(t *testing.T) {
 	// Setup: n and the field v are named apart from their type, Bit.
-	d := &core.Diagram{
-		States:   []string{"c"},
-		Vars:     map[string][]string{"c": {"n"}},
-		Types:    map[string]types.Type{"n": types.Named("Bit")},
-		Channels: map[string][]types.Type{"put": {types.Named("Bit")}},
-		Init:     "c",
-		InitPost: coretest.MustParse(t, "$n' = 0"),
-		Edges: []core.Edge{
-			{Src: "c", Dst: "c", Event: core.Event{Channel: "put", Fields: []core.Field{{Name: "v"}}}, Post: coretest.MustParse(t, "$n' = $v")},
-		},
-	}
-	env := core.Env{
-		Types: map[string][]core.Value{"Bit": {0, 1}},
-		Atoms: map[string]func([]core.Value) bool{
-			"#0 = 0":  func(a []core.Value) bool { return a[0] == 0 },
-			"#0 = #1": func(a []core.Value) bool { return a[0] == a[1] },
-		},
-	}
+	d := coretest.Typed(coretest.OneState(t, "c", []string{"n"}, "$n' = 0",
+		coretest.Loop(t, "c", coretest.Ev("put", coretest.Recv("v")), "", "$n' = $v")),
+		map[string]types.Type{"n": types.Named("Bit")}, map[string][]types.Type{"put": {types.Named("Bit")}})
+	env := coretest.Bits()
 
 	// Execute
 	got, err := coresem.Expand(d, env)
@@ -149,12 +125,7 @@ func TestExpandRangesOverTheDeclaredTypes(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := lts.New(0)
-	want.Add(0, lts.Tau, 1)
-	want.Add(1, "put.0", 1)
-	want.Add(1, "put.1", 2)
-	want.Add(2, "put.0", 1)
-	want.Add(2, "put.1", 2)
+	want := coretest.HandLTS(coretest.Tr(0, lts.Tau, 1), coretest.Tr(1, "put.0", 1), coretest.Tr(1, "put.1", 2), coretest.Tr(2, "put.0", 1), coretest.Tr(2, "put.1", 2))
 	if !ltsrefine.StableFailuresEqual(got, want) {
 		t.Errorf("not stable-failures equivalent:\ngot  %#v\nwant %#v", got.Trans, want.Trans)
 	}
@@ -162,19 +133,15 @@ func TestExpandRangesOverTheDeclaredTypes(t *testing.T) {
 
 func TestExpandRefusesToEnumerateAny(t *testing.T) {
 	tests := map[string]*core.Diagram{
-		"a variable of any the post leaves free": {
-			States: []string{"c"}, Vars: map[string][]string{"c": {"n"}}, Types: map[string]types.Type{"n": types.AnyType}, Init: "c",
-			Edges: []core.Edge{{Src: "c", Dst: "c", Event: core.Event{Channel: "go"}}},
-		},
-		"a field of any received": {
-			States: []string{"c"}, Channels: map[string][]types.Type{"put": {types.AnyType}}, Init: "c",
-			Edges: []core.Edge{{Src: "c", Dst: "c", Event: core.Event{Channel: "put", Fields: []core.Field{{Name: "v"}}}}},
-		},
+		"a variable of any the post leaves free": coretest.Typed(coretest.OneState(t, "c", []string{"n"}, "", coretest.Loop(t, "c", coretest.Ev("go"), "", "")),
+			map[string]types.Type{"n": types.AnyType}, nil),
+		"a field of any received": coretest.Typed(coretest.OneState(t, "c", nil, "", coretest.Loop(t, "c", coretest.Ev("put", coretest.Recv("v")), "", "")),
+			nil, map[string][]types.Type{"put": {types.AnyType}}),
 	}
 	for name, d := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			_, err := coresem.Expand(d, core.Env{Types: map[string][]core.Value{"Bit": {0, 1}}})
+			_, err := coresem.Expand(d, coretest.Bits())
 
 			// Assert
 			if err == nil || !strings.Contains(err.Error(), "the type any has no values to range over") {

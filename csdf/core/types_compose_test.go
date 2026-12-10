@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core/coretest"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/types"
 
 	"github.com/google/go-cmp/cmp"
@@ -12,17 +13,12 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 )
 
-func typed(d *core.Diagram, types map[string]types.Type, channels map[string][]types.Type) *core.Diagram {
-	d.Types, d.Channels = types, channels
-	return d
-}
-
 func TestComposeKeepsTheTypesOfBothSides(t *testing.T) {
 	// Setup
-	l := typed(oneState(t, "p", []string{"x"}, "$x' = 0", loop(t, "p", ev("put", send("x")), "", "$x' = $x")),
+	l := coretest.Typed(coretest.OneState(t, "p", []string{"x"}, "$x' = 0", coretest.Loop(t, "p", coretest.Ev("put", coretest.Send("x")), "", "$x' = $x")),
 		map[string]types.Type{"x": types.Named("N")}, map[string][]types.Type{"put": {types.Named("N")}})
-	r := typed(oneState(t, "c", []string{"x"}, "$x' = 0", loop(t, "c", ev("put", recv("v")), "", "$x' = $v"),
-		loop(t, "c", ev("stop"), "", "$x' = $x")),
+	r := coretest.Typed(coretest.OneState(t, "c", []string{"x"}, "$x' = 0", coretest.Loop(t, "c", coretest.Ev("put", coretest.Recv("v")), "", "$x' = $v"),
+		coretest.Loop(t, "c", coretest.Ev("stop"), "", "$x' = $x")),
 		map[string]types.Type{"x": types.Named("M")}, map[string][]types.Type{"put": {types.Named("N")}, "stop": {}})
 
 	// Execute
@@ -42,8 +38,8 @@ func TestComposeKeepsTheTypesOfBothSides(t *testing.T) {
 
 func TestComposeRefusesAChannelTheSidesDeclareApart(t *testing.T) {
 	// Setup
-	l := typed(oneState(t, "p", nil, "", loop(t, "p", ev("put", send("x")), "", "")), nil, map[string][]types.Type{"put": {types.Named("N")}})
-	r := typed(oneState(t, "c", nil, "", loop(t, "c", ev("put", recv("v")), "", "")), nil, map[string][]types.Type{"put": {types.Named("M")}})
+	l := coretest.Typed(coretest.OneState(t, "p", nil, "", coretest.Loop(t, "p", coretest.Ev("put", coretest.Send("x")), "", "")), nil, map[string][]types.Type{"put": {types.Named("N")}})
+	r := coretest.Typed(coretest.OneState(t, "c", nil, "", coretest.Loop(t, "c", coretest.Ev("put", coretest.Recv("v")), "", "")), nil, map[string][]types.Type{"put": {types.Named("M")}})
 
 	// Execute
 	_, err := core.Compose(l, r, []string{"put"})
@@ -56,7 +52,7 @@ func TestComposeRefusesAChannelTheSidesDeclareApart(t *testing.T) {
 
 func TestHideBindsAFieldByTheTypeOfItsChannel(t *testing.T) {
 	// Setup
-	d := typed(oneState(t, "c", []string{"got"}, "$got' = 0", loop(t, "c", ev("put", recv("v")), "", "$got' = $v")),
+	d := coretest.Typed(coretest.OneState(t, "c", []string{"got"}, "$got' = 0", coretest.Loop(t, "c", coretest.Ev("put", coretest.Recv("v")), "", "$got' = $v")),
 		map[string]types.Type{"got": types.Named("N")}, map[string][]types.Type{"put": {types.Named("N")}, "keep": {}})
 
 	// Execute
