@@ -91,6 +91,18 @@ class DiagramTest(unittest.TestCase):
         self.assertEqual(Atom(text=("", " > ", ""), holes=(0, 1), primed=(False, False), function="$_0 > $_1",
                               args=(Free("x"), Free("n"))), d.edges[0].guard[0])
 
+    def test_reads_a_hinted_exists_as_the_exists_without_its_hint(self):
+        # Setup
+        hinted = dict(exists("T", builtin("at", idx("m'", fixture.bound(0)), state="open")), hint="y")
+        doc = diagram({"s0": ["n"]}, "s0", init_post=[atom("$n' == 0")],
+                      edges=[edge("s0", "s0", "c", post=[hinted])])
+
+        # Execute
+        d = Diagram.from_json(doc)
+
+        # Assert
+        self.assertEqual(Exists("T", (Builtin("at", (Index(Free("m", True), Bound(0)),), ("open",)),)), d.edges[0].post[0])
+
     def test_reads_an_any_as_the_variable_after_the_step_and_its_type(self):
         # Setup
         doc = diagram({"s0": ["n"]}, "s0", init_post=[atom("$n' == 0")],
@@ -114,6 +126,17 @@ class DiagramTest(unittest.TestCase):
         f = d.families["m"]
         self.assertEqual(("key", "none", ("none", "open"), {"none": (), "open": ("cnt", "tag")}), (f.key, f.init, f.states, f.vars))
 
+    def test_reads_the_blocks_and_labels_of_each_family(self):
+        # Setup
+        doc = diagram({"G": ["m"]}, "G", families=[family("m", "none", {"none": [], "open": []}, blocks={"G": "GM"}, labels={"open": "開いている"})])
+
+        # Execute
+        d = Diagram.from_json(doc)
+
+        # Assert
+        f = d.families["m"]
+        self.assertEqual(({"G": "GM"}, {"open": "開いている"}), (dict(f.blocks), dict(f.labels)))
+
     def test_reads_the_observation_of_each_family(self):
         # Setup
         observing = dict(family("m", "none", {"none": [], "open": ["cnt", "tag"]}),
@@ -130,6 +153,16 @@ class DiagramTest(unittest.TestCase):
         self.assertEqual((frozenset({"cnt"}), frozenset({"live"}), frozenset({"live", "gone"})),
                          (seen["open"].fields, seen["open"].at, seen["open"].views))
         self.assertEqual((None, frozenset(), frozenset()), (seen["nil"].fields, seen["nil"].at, seen["nil"].views))
+
+    def test_reads_the_observation_of_the_diagram(self):
+        # Setup
+        doc = dict(diagram({"a": ["x"]}, "a"), observes=[{"view": "live", "states": ["a"]}, {"var": "x"}])
+
+        # Execute
+        d = Diagram.from_json(doc)
+
+        # Assert
+        self.assertEqual((("live", ("a",)), ("x", None)), d.observes)
 
     def test_reads_the_declared_types(self):
         # Setup

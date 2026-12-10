@@ -65,12 +65,12 @@ func promotedDiagram(t testing.TB, name string, states []string, stateVars map[s
 	channels["make"] = []string{"K"}
 	stateVars["none"] = []any{}
 	d := map[string]any{
-		"version": 6, "post_mode": "predicate", "name": name, "states": []string{"running"}, "labels": map[string]any{},
+		"version": 7, "post_mode": "predicate", "name": name, "states": []string{"running"}, "labels": map[string]any{},
 		"vars":     map[string]any{"running": []any{map[string]any{"name": "cs", "type": "K ⇸ Cell"}}},
 		"channels": channels, "init": "running", "init_drawn": []any{},
 		"init_post": []any{map[string]any{"kind": "builtin", "op": "empty", "args": []any{primed("cs")}}},
 		"edges":     append([]any{makes}, edges...), "ends": []any{}, "assumes": []any{},
-		"families": []any{map[string]any{"map": "cs", "key": "k", "key_type": "K", "init": "none", "states": append([]string{"none"}, states...), "vars": stateVars}},
+		"families": []any{map[string]any{"map": "cs", "key": "k", "key_type": "K", "init": "none", "states": append([]string{"none"}, states...), "vars": stateVars, "blocks": map[string]any{"running": "runningCs"}, "labels": map[string]any{}}},
 	}
 	b, err := json.Marshal(d)
 	if err != nil {

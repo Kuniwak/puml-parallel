@@ -133,3 +133,9 @@ func HintedHole(p Part) (Hole, bool) {
 	h, ok := p.(Hole)
 	return h, ok && h.Hint != ""
 }
+
+// AndOf is the conjunction of fs, in their order.
+func AndOf(fs ...Formula) And { return And{Conjuncts: fs} }
+
+// TextAtom is the atom of the one text text, which has no hole.
+func TextAtom(text string) Atom { return Atom{Parts: []Part{Text(text)}} }

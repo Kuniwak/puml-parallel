@@ -1,5 +1,5 @@
 """The diagram as csdfpromote -format json prints it (core.DiagramDoc,
-version 6), with the types it declares of its variables and its channels' fields: its
+version 7), with the types it declares of its variables and its channels' fields: its
 clauses are formulas, a skeleton of ∧, ∃ and builtins over terms, with
 atoms a glue or the environment gives the meaning of (docs/CLAUSE_DESIGN.md);
 and, for a promoted diagram, the family of each map: what an instance in the
@@ -16,7 +16,7 @@ from dataclasses import dataclass, field
 
 from csdfbmc.values import FrozenMap, freeze, unsigned_zero
 
-VERSION = 6
+VERSION = 7
 
 RECEIVED, SENT = "?", "!"
 TAU = "tau"
@@ -335,7 +335,7 @@ def _fields(doc: dict, what: str, required: tuple[str, ...], optional: tuple[str
 _TERMS = {"free": (("name",), ("primed",)), "bound": (("index",), ()), "index": (("map", "key"), ()),
           "field": (("of", "name"), ()), "app": (("fn", "args"), ()), "lit": (("value",), ())}
 _CONJUNCTS = {"atom": (("pieces", "holes", "args", "text", "primed", "function"), ("hints",)),
-              "builtin": (("op", "args"), ("state", "states", "function", "inputs")), "exists": (("type", "body"), ()),
+              "builtin": (("op", "args"), ("state", "states", "function", "inputs")), "exists": (("type", "body"), ("hint",)),
               "any_value": (("var", "type"), ())}
 
 
@@ -455,7 +455,10 @@ class Family:
     that key the map. observes is what a clause may read of an instance,
     as its local diagram declares it, in order: (view, its states) for a
     view and (variable, None) for a variable; None when it declares
-    nothing, and everything is observed."""
+    nothing, and everything is observed. blocks are the alias of its block
+    in each state of the diagram it is written in, and labels the labels of
+    the local states labelled apart from their IDs, both outside the
+    meaning, as the diagram's labels are."""
     init: str
     states: tuple[str, ...]
     vars: FrozenMap   # local state -> the tuple of its variables, in declaration order
@@ -463,6 +466,8 @@ class Family:
     key_type: str = ""
     types: FrozenMap = field(default_factory=lambda: FrozenMap({}))   # local variable -> its type
     observes: tuple | None = None
+    blocks: FrozenMap = field(default_factory=lambda: FrozenMap({}))   # state of the diagram -> the alias of the block there
+    labels: FrozenMap = field(default_factory=lambda: FrozenMap({}))   # local state -> its label
 
 
     def observation(self) -> tuple:
@@ -549,7 +554,7 @@ def _typed_vars(docs, where: str, types: dict[str, str]) -> tuple[str, ...]:
 
 
 def _family_of(doc: dict, held: set[str]) -> tuple[str, Family]:
-    _fields(doc, "a family", ("map", "key", "key_type", "init", "states", "vars"), ("observes",))
+    _fields(doc, "a family", ("map", "key", "key_type", "init", "states", "vars", "blocks", "labels"), ("observes",))
     m, states = doc["map"], tuple(doc["states"])
     if not isinstance(doc["key"], str) or not doc["key"]:
         raise ValueError(f"the family of {m}: no key names the IDs of its map")
@@ -566,7 +571,7 @@ def _family_of(doc: dict, held: set[str]) -> tuple[str, Family]:
     types: dict[str, str] = {}
     local = {s: _typed_vars(doc["vars"][s], f"the family of {m}", types) for s in states}
     return m, Family(doc["init"], states, FrozenMap(local), doc["key"], doc["key_type"], FrozenMap(types),
-                     _observes_of(doc.get("observes"), f"the family of {m}"))
+                     _observes_of(doc.get("observes"), f"the family of {m}"), FrozenMap(doc["blocks"]), FrozenMap(doc["labels"]))
 
 
 def _states(doc: dict) -> tuple:
@@ -660,6 +665,7 @@ class Diagram:
     types: dict[str, str] = field(default_factory=dict)   # state variable -> its type, as types.Parse reads it
     channels: dict[str, tuple[str, ...]] = field(default_factory=dict)   # channel -> the types of its fields
     annotations: dict[str, object] = field(default_factory=dict)   # pass -> what it found, which carries no meaning
+    observes: tuple | None = None   # the diagram's own observation, as Family.observes; None when it declares none
 
     def removed(self) -> dict[str, list[str]]:
         """The variables each pass removed from the diagram, by the pass's
@@ -692,7 +698,7 @@ class Diagram:
             raise ValueError(f"the diagram JSON records the post mode {d.get('post_mode')!r}, but csdfirbmc reads every post as a predicate; "
                              f"next-state functions are not supported yet")
         _fields(d, "the diagram", ("version", "post_mode", "name", "states", "labels", "vars", "channels", "init", "init_post", "init_drawn", "edges", "ends", "assumes", "families"),
-                ("language", "annotations"))
+                ("observes", "language", "annotations"))
         types: dict[str, str] = {}
         vars_ = {s: _typed_vars(d["vars"][s], f"the state {s}", types) for s in d["states"]}
         if not isinstance(d["channels"], dict) or not all(isinstance(ts, list) and all(isinstance(t, str) and t for t in ts) for ts in d["channels"].values()):
@@ -733,7 +739,8 @@ class Diagram:
         return cls(name=d["name"], states=list(d["states"]), labels=dict(d["labels"]),
                    vars=vars_, start=d["init"], start_post=start_post,
                    edges=edges, ends=ends, assumptions=[_fields(a, "an assume note", ("id", "text")) for a in d["assumes"]],
-                   families=families, types=types, channels=channels, annotations=dict(d.get("annotations", {})))
+                   families=families, types=types, channels=channels, annotations=dict(d.get("annotations", {})),
+                   observes=_observes_of(d.get("observes"), "the diagram"))
 
     @classmethod
     def load(cls, path: str) -> "Diagram":
