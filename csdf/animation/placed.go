@@ -24,7 +24,7 @@ func (d *Display) Placed(p Pending, err error) error {
 		return err
 	}
 	f := refused.False.Formula
-	guard, frame := d.pendingConjuncts(p)
+	guard, frame := d.PendingConjuncts(p)
 	conjuncts := guard
 	if refused.False.Role == core.RolePost {
 		if b, ok := f.(clause.Builtin); ok && b.Op == clause.OpEq && keeps(b.Args[0], b.Args[1]) {
@@ -55,9 +55,9 @@ func (d *Display) Placed(p Pending, err error) error {
 	return fmt.Errorf("animation.Display.Placed: no line of the %s shows the conjunct false: %v", refused.False.Role, err)
 }
 
-// pendingConjuncts are the guard's conjuncts and the post's frame of the
-// edge p follows, as Pending gives their lines.
-func (d *Display) pendingConjuncts(p Pending) ([]core.Conjunct, Frame) {
+// PendingConjuncts are the guard's conjuncts, with the formulas each reads,
+// and the post's frame of the edge p follows, as Pending gives their lines.
+func (d *Display) PendingConjuncts(p Pending) ([]core.Conjunct, Frame) {
 	if p.Prev == nil {
 		return nil, d.InitPost
 	}

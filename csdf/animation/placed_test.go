@@ -70,6 +70,33 @@ func TestPlacedNamesAFalseConjunctByItsPlaceQuotingItAsDisplayed(t *testing.T) {
 // cmpIgnoreFalse compares refusals but for the conjunct false they carry.
 var cmpIgnoreFalse = cmpopts.IgnoreFields(RefusedValuesError{}, "False")
 
+func TestPendingConjunctsAreTheConjunctsBehindTheLinesPendingGives(t *testing.T) {
+	// Setup
+	s := newSession(t, displayedDiagram)
+	if _, err := s.EnterValues("[0, 0]"); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Select(0); err != nil {
+		t.Fatal(err)
+	}
+	display, err := DisplayOf(s.Diagram(), core.Spelling(upper))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Execute
+	guard, frame := display.PendingConjuncts(s.Pending())
+
+	// Assert
+	lines, want := display.Pending(s.Pending())
+	if diff := cmp.Diff(lines, ShownLines(guard)); diff != "" {
+		t.Errorf("guard mismatch (-want +got):\n%s", diff)
+	}
+	if diff := cmp.Diff(want.RestLines, ShownLines(frame.Rest)); diff != "" {
+		t.Errorf("post mismatch (-want +got):\n%s", diff)
+	}
+}
+
 func TestPlacedRefusesNoLongerAConjunctNoLineShows(t *testing.T) {
 	// Setup
 	s := newSession(t, displayedDiagram)
