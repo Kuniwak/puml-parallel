@@ -1079,13 +1079,38 @@ Implementation order
    gives the schema the control states, the variables and the channels
    with their types. A diagram of a shape not yet written is refused by
    `compile.ShapeError` (docs/GLUE_COMMANDS.md, Emitted models):
-   promotion, the independence of instances `csdfirpor` annotates (an
-   emitted model's `Independent` is none), `∃`, `any_value`, the
+   promotion and the independence of instances `csdfirpor` annotates
+   (both until step 1.5b), `∃`, `any_value`, the
    builtins of maps and the terms of maps, records and functions of the
-   environment; an emitted model counts nothing of what its edges take,
-   so the driver's `--stats` refuses it (`bmc.ErrNotCounting`);
-   `@inputs` and `@apply` are written of the IR of #531, whose
-   `post_mode` they read.
+   environment; an emitted model counted nothing of what its edges take
+   until step 1.5b, so the driver's `--stats` refused it
+   (`bmc.ErrNotCounting`);
+   `@apply`, which the IR of #531 gives (`post_mode`), is written by S4
+   of #512, the walk not evaluating it either.
+   Step 1.5b writes `@inputs`: the inputter of an edge gives the fields
+   an input function gives of its valuations (`emitted.Given`), the
+   rest of their types, and the guard tests them against the valuations
+   again (`Calls.Gives`, sharing `builtins.InputsHold` with the walk),
+   as a source other than the model's own gives any value. It writes
+   promotion: the builtins of maps are decided by csdf/bmc/builtins,
+   which the walk shares; a post's `@frame` with each key it opens put at
+   a state holding no variable or removed is `builtins.Frame`, the walk's
+   general join of frames a transitional duplicate until step 1.6; and
+   the definitions see an instance as the walk shows it
+   (`value.Visible`, `Calls.Seen`). The independence a pass annotated is
+   written in the diagram (`emitted.Diagram.Independent`), which `--por`
+   reads. An instance put at a state holding variables, and the field
+   `t.f`, stay refused.
+   `Counting` counts the work an emitted model does at each edge, in
+   csdf/bmc/edgestats, which the walk shares: each tuple of the fields
+   tried and offered to the guard, none pruned, the conjuncts of the
+   guard evaluated, the guard held, each valuation after the step
+   checked, and what ranged over its type. Each model reports the work it
+   does: the walk's planner solves fields a guard fixes and prunes
+   values the emitted model draws and tests, so their stats may differ
+   until step 1.6 removes the walk, and the conformance suite compares
+   only the shape of the stats, each edge by its name and index, not the
+   counts.
    A post's atom gives the values after the step it names, joined on
    those another conjunct gave before it, a tuple kept only where they
    agree, as the walk joins its options; a tuple of other than one value
