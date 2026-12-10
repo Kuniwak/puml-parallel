@@ -74,6 +74,13 @@ type EnvironmentTellsApart func(fn string, kinds []Kind, fields, scalarFields []
 // Kind is what an argument may hold an ID as (gosymmetry.Kind).
 type Kind = gosymmetry.Kind
 
+// NoCodeTellsApart is the ModuleTellsApart of checks naming no function:
+// no code of them reads an ID, so nothing is asked (docs/GLUE_COMMANDS.md,
+// Checks data and checks code).
+func NoCodeTellsApart([]string, []string, Holding[string], [][]string) (string, error) {
+	return "", nil
+}
+
 // ReadsNoBody is the EnvironmentTellsApart of a glue that reads no body
 // of a function of the environment: every one is tried on its values.
 func ReadsNoBody(string, []Kind, []string, []string, [][]string) (why string, read bool, err error) {

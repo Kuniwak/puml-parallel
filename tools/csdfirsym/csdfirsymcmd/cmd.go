@@ -6,20 +6,10 @@
 package csdfirsymcmd
 
 import (
-	"bytes"
-	"encoding/json"
-	"errors"
-	"fmt"
-	"io"
-	"os"
-
 	"github.com/Kuniwak/puml-parallel/v14/cli"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/checks"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/explore"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
-	"github.com/Kuniwak/puml-parallel/v14/tools"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/gluelaunch"
 	"github.com/Kuniwak/puml-parallel/v14/tools/checkspass"
-	"github.com/Kuniwak/puml-parallel/v14/version"
 )
 
 // Name is the command's name.
@@ -64,52 +54,25 @@ Options:
 
 // NewMainFunc writes the annotated diagram.
 func NewMainFunc() cli.MainFunc[*checkspass.Options] {
-	return func(opts *checkspass.Options, inout *cli.ProcInout) error {
-		if opts.Common.Help {
-			return nil
-		}
-		if opts.Common.Version {
-			fmt.Fprintln(inout.Stdout, version.Version)
-			return nil
-		}
-		if err := run(opts, inout); err != nil {
-			return &tools.ExitStatusError{Status: 2, Message: err.Error()}
-		}
-		return nil
-	}
+	return checkspass.NewMainFunc(annotated)
 }
 
-func run(opts *checkspass.Options, inout *cli.ProcInout) (err error) {
-	raw, err := io.ReadAll(inout.Stdin)
+var _ explore.Side = (*gluelaunch.Lazy)(nil)
+
+// annotated is the diagram of in annotated with its symmetry, the glue
+// asked what only the language tells: an atom by symmetric, the checks
+// code by module_symmetric when the data names a function and nothing
+// (explore.NoCodeTellsApart) when it names none, and a function of the
+// environment tried of every value of its arguments (explore.ReadsNoBody).
+func annotated(in checkspass.Input) ([]byte, error) {
+	c, err := in.Data.Glue()
 	if err != nil {
-		return err
+		return nil, err
 	}
-	var doc core.DiagramDoc
-	if err := json.Unmarshal(raw, &doc); err != nil {
-		return fmt.Errorf("the standard input: %w", err)
+	module := explore.ModuleTellsApart(in.Glue.ModuleSymmetric)
+	if len(in.Data.Functions()) == 0 {
+		module = explore.NoCodeTellsApart
 	}
-	d, err := doc.Diagram()
-	if err != nil {
-		return fmt.Errorf("the standard input: %w", err)
-	}
-	text, err := os.ReadFile(opts.Checks)
-	if err != nil {
-		return err
-	}
-	data, err := checks.ReadData(bytes.NewReader(text))
-	if err != nil {
-		return fmt.Errorf("%s: %w", opts.Checks, err)
-	}
-	c, err := data.Glue()
-	if err != nil {
-		return fmt.Errorf("%s: %w", opts.Checks, err)
-	}
-	g := &lazyGlue{given: opts.Glues, recorded: d.Language, data: text, env: inout.Env, stderr: inout.Stderr}
-	defer func() { err = errors.Join(err, g.close()) }()
-	out, err := explore.SymmetryAnnotated(bytes.NewReader(raw), c, g, g.answers(len(data.Functions()) > 0))
-	if err != nil {
-		return err
-	}
-	_, err = fmt.Fprintf(inout.Stdout, "%s\n", out)
-	return err
+	answers := explore.Symmetry{TellsApart: in.Glue.Symmetric, ModuleTellsApart: module, EnvironmentTellsApart: explore.ReadsNoBody}
+	return explore.SymmetryAnnotated(in.Raw, in.Diagram, c, in.Glue, answers)
 }

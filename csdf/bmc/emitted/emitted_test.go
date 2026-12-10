@@ -481,19 +481,20 @@ func TestTheModelOfADiagramAnnotatedWithItsSymmetryRenamesAStateByIt(t *testing.
 	// Setup: the counter's n read as an ID of the group a, b.
 	d := counter()
 	d.Symmetry = &core.Symmetry{Groups: [][]string{{"a", "b"}}, Names: []string{"n"}, Fields: []string{}, Maps: []string{}}
-	representative, err := newModel(t, d, module()).Symmetric()
-	if err != nil || representative == nil {
-		t.Fatalf("Symmetric = %v, %v", representative, err)
-	}
+	m := newModel(t, d, module())
 	of := func(id string) model.State {
 		return model.State{Control: "counting", Values: []*value.Value{value.String(id)}, Ghosts: []*value.Value{value.Int(0)}}
 	}
 
 	// Execute
+	representative, err := m.Symmetric()
+	if err != nil || representative == nil {
+		t.Fatalf("Symmetric = %v, %v", representative, err)
+	}
 	a, errA := representative(of("a"))
 	b, errB := representative(of("b"))
 
-	// Verify
+	// Assert
 	if err := errors.Join(errA, errB); err != nil {
 		t.Fatal(err)
 	}

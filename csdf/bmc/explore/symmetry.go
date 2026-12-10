@@ -3,7 +3,6 @@ package explore
 import (
 	"bytes"
 	"fmt"
-	"io"
 	"maps"
 	"slices"
 	"sort"
@@ -875,21 +874,13 @@ func repr(s string) string {
 const SymmetryAnnotation = "csdfirsym"
 
 // SymmetryAnnotated is the diagram's JSON raw, as csdfpromote -format json
-// prints it, annotated by SymmetryAnnotation with what renaming a state
+// prints it, d as read of it, annotated by SymmetryAnnotation with what renaming a state
 // reads, once the declaration of SYMMETRIC of checks is judged as the walk
 // judges it (newSymmetry), side and answers asked what only the glue's
 // language answers: the pass csdfirsym. A declaration the walk refuses is
 // refused by a symmetry.Error saying why. Every other part of raw is
 // written as it is read.
-func SymmetryAnnotated(source io.Reader, checks glue.Checks, side Side, answers Symmetry) ([]byte, error) {
-	raw, err := io.ReadAll(source)
-	if err != nil {
-		return nil, fmt.Errorf("explore.SymmetryAnnotated: %w", err)
-	}
-	d, err := core.ReadDiagram(bytes.NewReader(raw))
-	if err != nil {
-		return nil, fmt.Errorf("explore.SymmetryAnnotated: %w", err)
-	}
+func SymmetryAnnotated(raw []byte, d *core.Diagram, checks glue.Checks, side Side, answers Symmetry) ([]byte, error) {
 	m, err := LoadDiagram(d)
 	if err != nil {
 		return nil, fmt.Errorf("explore.SymmetryAnnotated: %w", err)
