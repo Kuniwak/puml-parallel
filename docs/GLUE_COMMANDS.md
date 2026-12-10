@@ -1080,6 +1080,22 @@ increments each a failing test first and one commit:
    `csdfirbmc go` against csdfirbmc with a Go glue process. The numbers are
    recorded in the pull request; a slowdown the maintainer does not
    accept stops step 9 and step 10 until a remedy is decided.
+   Measured on 2026-12-09 (median of five warm runs, on a loaded
+   machine), and accepted by the maintainer:
+
+   | Run | In-process | Glue process |
+   |---|---|---|
+   | csdfparallel, examples/csdfimpl/sort | 0.40 s | 1.11 s |
+   | csdfparallel, examples/csdfimpl/sieve | 4.56 s | 14.28 s |
+   | the same, then csdfhide | 56.96 s | 97.00 s |
+   | csdfpromote, printer_retry_go | 0.03 s | 0.06 s |
+   | csdflint, csdfswitch/vending_machine.go.puml | 0.03 s | 0.07 s |
+   | csdfirbmc, printer_retry_formal (Python) | 7.10 s | 5.01 s |
+   | `csdfirbmc go`, printer_retry_go, against `--evaluator go=csdfglue-go` | 0.16 s | 6.18 s |
+   | `csdfirbmc go`, printer_retry_go, against its emitted model | 0.16 s | 0.23 s |
+
+   The emitted model takes 2.8 s more once, to emit and build it; both
+   paths meet the same 2830 states.
 3. csdfglue-python, csdfglue-ja and csdfglue-en as commands, with DEFS
    executed into the namespace of the atoms and the refusal of DEFS.
 4. csdfglue-isabelle and csdfglue-lean: `prelude`, `define` of the call
