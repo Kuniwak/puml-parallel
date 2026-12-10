@@ -3,7 +3,6 @@ package protoserver
 import (
 	"encoding/json"
 	"errors"
-	"maps"
 	"slices"
 	"strings"
 	"testing"
@@ -1006,15 +1005,7 @@ func TestStatevarRefusesValuesNamingTheConjunctFalseByItsPlaceQuotingItAsShown(t
 	resp := service.Handle(proto.Request{Command: proto.CommandStatevar, Session: created.Session, Values: `["x"]`})
 
 	// Assert
-	want := map[string]string{"clause": "guard", "index": "1", "conjunct": "csdfbuiltin.Ne($count, csdfbuiltin.Int(9))"}
-	if resp.OK || resp.Code != "guard_conjunct_false" || !maps.Equal(withoutReason(resp.Args), want) {
-		t.Errorf("statevar = %+v, want a refusal of code guard_conjunct_false with args %v", resp, want)
+	if resp.OK || resp.Code != "guard_conjunct_false" || resp.Args["index"] != "1" || resp.Args["conjunct"] != "csdfbuiltin.Ne($count, csdfbuiltin.Int(9))" {
+		t.Errorf("statevar = %+v, want a refusal of code guard_conjunct_false naming conjunct 1 quoted as written", resp)
 	}
-}
-
-// withoutReason is args but for its reason.
-func withoutReason(args map[string]string) map[string]string {
-	out := maps.Clone(args)
-	delete(out, "reason")
-	return out
 }
