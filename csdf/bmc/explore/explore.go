@@ -428,7 +428,7 @@ func (w *walk) binding(before map[string]*value.Value, ghosts []*value.Value) gl
 	}
 	for n, v := range before {
 		if v.Kind() != value.KindLeftOut {
-			b[n] = visible(v, nil)
+			b[n] = value.Visible(v, nil)
 		}
 	}
 	return b

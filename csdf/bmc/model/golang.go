@@ -63,3 +63,22 @@ func GoRemoved(removed map[string][]string) string {
 	}
 	return "map[string][]string{" + strings.Join(parts, ", ") + "}"
 }
+
+// GoSeen is a Go expression of what a clause sees of an instance at each
+// local state (value.Seen).
+func GoSeen(seen map[string]value.Seen) string {
+	var parts []string
+	for _, st := range slices.Sorted(maps.Keys(seen)) {
+		sn := seen[st]
+		fields := "nil"
+		if sn.Fields != nil {
+			var fs []string
+			for _, f := range slices.Sorted(maps.Keys(sn.Fields)) {
+				fs = append(fs, fmt.Sprintf("%q: %t", f, sn.Fields[f]))
+			}
+			fields = "map[string]bool{" + strings.Join(fs, ", ") + "}"
+		}
+		parts = append(parts, fmt.Sprintf("%q: {Fields: %s, At: %s, Views: %s}", st, fields, GoNames(sn.At), GoNames(sn.Views)))
+	}
+	return "map[string]value.Seen{" + strings.Join(parts, ", ") + "}"
+}

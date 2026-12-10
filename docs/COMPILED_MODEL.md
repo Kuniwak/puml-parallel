@@ -1079,7 +1079,7 @@ Implementation order
    gives the schema the control states, the variables and the channels
    with their types. A diagram of a shape not yet written is refused by
    `compile.ShapeError` (docs/GLUE_COMMANDS.md, Emitted models):
-   promotion, the independence of instances `csdfirpor` annotates (an
+   promotion (until step 1.5b), the independence of instances `csdfirpor` annotates (an
    emitted model's `Independent` is none), `∃`, `any_value`, the
    builtins of maps and the terms of maps, records and functions of the
    environment; an emitted model counts nothing of what its edges take,
@@ -1089,9 +1089,15 @@ Implementation order
    Step 1.5b writes `@inputs`: the inputter of an edge gives the fields
    an input function gives of its valuations (`emitted.Given`), the
    rest of their types, and the guard tests them against the valuations
-   again (`emitted.Gives`, sharing `builtins.InputsHold` with the walk),
-   as a source other than the model's own gives
-   any value.
+   again (`Calls.Gives`, sharing `builtins.InputsHold` with the walk),
+   as a source other than the model's own gives any value. It writes
+   promotion: the builtins of maps are decided by csdf/bmc/builtins,
+   which the walk shares; a post's `@frame` with each key it opens put at
+   a state holding no variable or removed is `builtins.Frame`, the walk's
+   general join of frames a transitional duplicate until step 1.6; and
+   the definitions see an instance as the walk shows it
+   (`value.Visible`, `Calls.Seen`). An instance put at a state holding
+   variables, and the field `t.f`, stay refused.
    A post's atom gives the values after the step it names, joined on
    those another conjunct gave before it, a tuple kept only where they
    agree, as the walk joins its options; a tuple of other than one value

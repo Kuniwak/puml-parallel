@@ -268,10 +268,16 @@ func TestTheGoDriverReportsAsTheWalkOfCsdfirbmcGoDoes(t *testing.T) {
 // of #515), each with the shape emit refuses it by and the step it
 // awaits, "" for none.
 var refusedShapes = map[string]struct{ shape, awaits string }{
-	"candidates": {"promotion (a family of instances in a map)", ""},
-	"por":        {"promotion (a family of instances in a map)", ""},
-	"stats":      {"promotion (a family of instances in a map)", ""},
-	"symmetry":   {"promotion (a family of instances in a map)", ""},
+	"por": {"the independence of instances --por reduces by (csdfirpor)", ""},
+}
+
+// refusedByDriver are the cases whose option the driver refuses of an
+// emitted model, which does not give what it asks yet (docs/COMPILED_MODEL.md,
+// Implementation order, step 1.5b of #515), each with what the refusal
+// says.
+var refusedByDriver = map[string]string{
+	"stats":    "--stats: the model counts nothing",
+	"symmetry": "--symmetry: the model renames nothing",
 }
 
 func TestTheModelsCsdfglueGoEmitsReportWhatIsExpected(t *testing.T) {
@@ -317,6 +323,19 @@ func TestTheModelsCsdfglueGoEmitsReportWhatIsExpected(t *testing.T) {
 				t.Fatal(err)
 			}
 
+			if refusal, ok := refusedByDriver[c.name]; ok {
+				// Execute
+				cmd := exec.Command(exe, c.args...)
+				cmd.Dir = dir
+				out, err := cmd.CombinedOutput()
+
+				// Verify
+				var exit *exec.ExitError
+				if !errors.As(err, &exit) || exit.ExitCode() != 2 || !strings.Contains(string(out), refusal) {
+					t.Errorf("the emitted model: %v %s, want status 2 saying %q", err, out, refusal)
+				}
+				return
+			}
 			for _, run := range runs {
 				t.Run(run.name, func(t *testing.T) {
 					// Execute
