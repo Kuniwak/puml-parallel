@@ -7,7 +7,9 @@ import (
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
+	"github.com/Kuniwak/puml-parallel/v14/tools/gluetest"
 )
 
 // lampsChecks are the checks data of testdata/lamps.json, its lamps of
@@ -59,6 +61,69 @@ func TestCsdfirsym(t *testing.T) {
 				t.Errorf("stdout lacks %q:\n%s", tc.wantStdout, stdout)
 			}
 			if tc.wantStderr == "" && stderr != "" || !strings.Contains(stderr, tc.wantStderr) {
+				t.Errorf("stderr lacks %q:\n%s", tc.wantStderr, stderr)
+			}
+		})
+	}
+}
+
+// holdersChecks are the checks data of testdata/holders, its holders of
+// the type L symmetric, naming the invariant function holds, none for "".
+func holdersChecks(holds string) string {
+	data := `{"csdf-checks": 1, "types": {"L": {"values": ["l0", "l1", "l2"]}}, "symmetric": ["L"]`
+	if holds != "" {
+		data += `, "invariants": [{"name": "i", "holds": "` + holds + `"}]`
+	}
+	return data + "}"
+}
+
+func TestCsdfirsymAsksCsdfglueGoOfAtomsAndFunctionsReadingIDs(t *testing.T) {
+	// Setup: csdfglue-go built, its go command and caches those of the test.
+	goGlue := gluetest.Built(t, "csdfglue-go")
+	dir := filepath.Join("testdata", "holders")
+	raw, err := os.ReadFile(filepath.Join(dir, "holders.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	env := map[string]string{"CSDF_CACHE": t.TempDir()}
+	for _, k := range []string{"PATH", "HOME", "GOCACHE", "GOPATH", "GOMODCACHE", "GOFLAGS", "GOTOOLCHAIN"} {
+		if v, ok := os.LookupEnv(k); ok {
+			env[k] = v
+		}
+	}
+	tests := map[string]struct {
+		holds      string
+		wantStatus int
+		wantStdout string
+		wantStderr string
+	}{
+		"atoms comparing the IDs only, annotated": {
+			wantStdout: `"csdfirsym":{"symmetry":{"groups":[["l0","l1","l2"]],"names":["h","l"]`},
+		"a function the data names comparing the IDs only, annotated": {holds: "Held",
+			wantStdout: `"csdfirsym":{"symmetry":{"groups":[["l0","l1","l2"]],"names":["h","l"]`},
+		"a function the data names naming an ID, refused saying why": {holds: "First", wantStatus: 2,
+			wantStderr: "First tells the IDs apart: the constant 'l0' names one symmetric ID"},
+	}
+	for name, tc := range tests {
+		t.Run(name, func(t *testing.T) {
+			checks := filepath.Join(t.TempDir(), "checks.json")
+			if err := os.WriteFile(checks, []byte(holdersChecks(tc.holds)), 0o600); err != nil {
+				t.Fatal(err)
+			}
+
+			// Execute
+			status, spy := cli.RunSpied(t.Context(), tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc()), env, string(raw),
+				"-evaluator", "go="+glue.ShellQuote(goGlue)+" "+glue.ShellQuote(filepath.Join(dir, "defs.go")), checks)
+
+			// Assert
+			stdout, stderr := spy.Stdout.String(), spy.Stderr.String()
+			if status != tc.wantStatus {
+				t.Fatalf("status %d, want %d; stderr: %s", status, tc.wantStatus, stderr)
+			}
+			if !strings.Contains(stdout, tc.wantStdout) {
+				t.Errorf("stdout lacks %q:\n%s", tc.wantStdout, stdout)
+			}
+			if !strings.Contains(stderr, tc.wantStderr) {
 				t.Errorf("stderr lacks %q:\n%s", tc.wantStderr, stderr)
 			}
 		})

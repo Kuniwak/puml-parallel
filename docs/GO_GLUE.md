@@ -485,10 +485,14 @@ For an emitted model, the declaration is judged once by the pass
 code by `module_symmetric` when the checks data names a function, and a
 function of the environment by trying it, through `apply` and `decide`,
 on every value of its arguments' types. The emitted model renames by the
-annotation the pass writes and reads no source. csdfglue-go does not
-answer `symmetric` or `module_symmetric` yet, so `csdfirsym` with it
-refuses a diagram whose atoms may read an ID, or checks data naming a
-function, saying the glue does not answer the request.
+annotation the pass writes and reads no source. csdfglue-go answers
+`symmetric` and `module_symmetric` as the in-process walk judges them,
+without building an evaluator: an atom read as Go with the DEFS
+(`inprocess.Parsed.AtomTellsApart`), and the checks code as the Go source
+the compiler writes of the checks data, whose calls reach the bodies of
+the functions it names in the DEFS (`inprocess.Parsed.TellsApart`, of
+`compile.Builder.SymmetryModule`); checks data naming no function tells
+no IDs apart, as for the Python glue.
 
 ### Checks data as code
 

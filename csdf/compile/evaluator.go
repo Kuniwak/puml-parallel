@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
+
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/inprocess"
 )
 
 // Evaluator is the executable of csdfglue-go answering the requests of
@@ -59,6 +61,29 @@ func (b Builder) evaluatorFiles(in EvaluatorInputs) ([]genFile, error) {
 	}
 	files, _, err := b.assembled(b.Target, defs, module, in.Atoms, in.InputFunctions)
 	return files, err
+}
+
+// SymmetryModule is what symmetry reduction reads in process
+// (inprocess.Module.Parse) of the definitions defs, none for none, and of
+// the checks data checks, NoChecks for none: the files of the checks
+// module written of the data, and those of the definitions, by the paths
+// the in-process walk names them by.
+func (b Builder) SymmetryModule(defs []string, checks []byte) (inprocess.Module, error) {
+	files, module, err := b.defsAndModule(b.Target.layout, defs, checks)
+	if err != nil {
+		return inprocess.Module{}, fmt.Errorf("compile.Builder.SymmetryModule: %w", err)
+	}
+	return inprocess.Module{Sources: inprocessSources(module.sources), Defs: inprocessSources(files)}, nil
+}
+
+// inprocessSources are files as the in-process walk reads them, each by
+// the file it is read from, as sourcesSource writes them.
+func inprocessSources(files []sourceFile) []inprocess.Source {
+	out := make([]inprocess.Source, len(files))
+	for i, f := range files {
+		out[i] = inprocess.Source{Path: f.file, Text: string(f.text)}
+	}
+	return out
 }
 
 // defsAndModule are the files of the definitions of defs, none for none,

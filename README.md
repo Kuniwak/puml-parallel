@@ -2476,11 +2476,9 @@ only the language tells is asked of the glue given by `-evaluator`, as for
 by `symmetric`, the checks code by `module_symmetric` when the checks data
 names a function, and a function of the environment tried of every value
 of its arguments by `apply` and `decide`. A diagram of no such atom, with
-checks data naming no function, asks the glue nothing and starts none. The
-glue must answer the requests it is asked: csdfglue-go does not answer
-`symmetric` or `module_symmetric` yet (planned, #515), so the example below
-works only of a diagram that asks it neither, one whose atoms read no ID
-and whose checks data names no function, until it does. The Go driver of an emitted model takes `--symmetry` of an
+checks data naming no function, asks the glue nothing and starts none.
+csdfglue-go answers both requests, reading the atoms and the functions
+the checks data names in its DEFS as the in-process walk does. The Go driver of an emitted model takes `--symmetry` of an
 annotated diagram and finds the states and the traces `csdfirbmc
 --symmetry` finds; of a diagram not annotated it refuses `--symmetry`,
 naming `csdfirsym`.
