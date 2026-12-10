@@ -71,7 +71,7 @@ class OverTest(unittest.TestCase):
         env = over({"$_0 が停止されていない": False, "q": True})
 
         # Assert
-        self.assertEqual(frozenset({"$_0 が停止されていない", "q"}), env.declared)
+        self.assertEqual({"$_0 が停止されていない", "q"}, set(env.given))
 
     def test_the_report_names_the_given_names_and_no_seed(self):
         # Setup
@@ -85,10 +85,10 @@ class OverTest(unittest.TestCase):
 
     def test_none_declares_nothing_and_reports_nothing(self):
         # Execute
-        declared, report = environment.NONE.declared, environment.NONE.to_json()
+        declared, report = environment.NONE.given, environment.NONE.to_json()
 
         # Assert
-        self.assertEqual(frozenset(), declared)
+        self.assertEqual({}, declared)
         self.assertEqual({"given": []}, report)
 
 

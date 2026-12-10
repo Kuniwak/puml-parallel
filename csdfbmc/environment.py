@@ -7,15 +7,13 @@ Which atoms are functions of the environment is declared, by the checks
 module alone: every key of its ENVIRONMENT declares one, and every other
 atom is read through the glue, which answers an atom it cannot read with
 an error. A key gives the function True, False or a pure function of the
-arguments in order; None, which once left it to the removed --env, is
-refused when the checks module is read (csdfbmc.checks), and a function
-the checks leave open is the glue's, defined in its DEFS. A function a
-term applies that nothing gives is refused before the walk, listing every
-one, and
-so is a declared name that names no function of the diagram. A function a
-term applies (App) is a function of the environment too: given in
-ENVIRONMENT as a pure function of its arguments, refused in the same list
-when nothing gives it, and refused when given a truth value. A function is
+arguments in order; None is refused when the checks module is read
+(csdfbmc.checks): a function the checks do not give is the glue's, defined
+in its DEFS. A declared name that names no function of the diagram is
+refused before the walk. A function a term applies (App) is a function of
+the environment too: given in ENVIRONMENT as a pure function of its
+arguments, refused before the walk when nothing gives it, listing every
+one, and refused when given a truth value. A function is
 given, never chosen: nothing approximates an undecided one
 (docs/CLAUSE_DESIGN.md, P16). A run that wants a pseudo-random function
 writes it in ENVIRONMENT, where it stays visible and reviewable.
@@ -33,7 +31,7 @@ in ENVIRONMENT (or the DEFS), never on the command line.
 
 What decides is a function (Decide) built from combinators - nothing,
 given_over - and an Environment is that function together with
-what it declares and what reproduces it.
+the functions it gives, which reproduce it.
 """
 from __future__ import annotations
 
@@ -57,10 +55,6 @@ def nothing(name: str, args: tuple) -> bool | None:
 def given_over(given: Mapping[str, Given], inner: Decide) -> Decide:
     """The functions given by name, a truth value or a pure function of the
     arguments in order, and inner for the rest."""
-    return _given_over_named(given, inner)
-
-
-def _given_over_named(given: Mapping[str, Given], inner: Decide) -> Decide:
     def decide(name: str, args: tuple) -> bool | None:
         if name not in given:
             return inner(name, args)
@@ -87,20 +81,19 @@ def recording(decide: Decide, seen: dict[str, None]) -> Decide:
 @dataclass(frozen=True)
 class Environment:
     """What decides the functions, and what reproduces it: the functions
-    declared, by name, and the functions given, by name. The checks module
-    gives the given functions again when the run is reproduced."""
+    ENVIRONMENT declares and gives, by name. The checks module gives them
+    again when the run is reproduced."""
     decide: Decide
-    declared: frozenset[str]
     given: Mapping[str, Given]
 
     def check_decided(self, applied: Iterable[str]) -> None:
-        """Refuses a function nothing gives, listing every one: a declared
-        one, or one a term applies (applied, csdfbmc.model.Diagram.applied);
-        nothing approximates an undecided function, so the walk does not
-        start. Then refuses a function a term applies given a truth value:
-        a term needs a value of its arguments, not a truth value."""
+        """Refuses a function a term applies (applied,
+        csdfbmc.model.Diagram.applied) that nothing gives, listing every
+        one: nothing approximates an undecided function, so the walk does
+        not start. Then refuses a function a term applies given a truth
+        value: a term needs a value of its arguments, not a truth value."""
         applied = set(applied)
-        undecided = sorted(n for n in self.declared | applied if n not in self.given)
+        undecided = sorted(n for n in applied if n not in self.given)
         if undecided:
             raise ValueError(f"nothing decides the environment's functions {', '.join(map(repr, undecided))}; "
                              "give each in ENVIRONMENT")
@@ -114,10 +107,10 @@ class Environment:
 
 
 # NONE declares nothing: every atom is the glue's.
-NONE = Environment(decide=nothing, declared=frozenset(), given={})
+NONE = Environment(decide=nothing, given={})
 
 
 def over(module: Mapping[str, Given]) -> Environment:
     """The environment of a run: the functions the checks module's
     ENVIRONMENT (module) declares, each given by it."""
-    return Environment(decide=_given_over_named(module, nothing), declared=frozenset(module), given=dict(module))
+    return Environment(decide=given_over(module, nothing), given=dict(module))

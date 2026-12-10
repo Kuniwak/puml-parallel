@@ -94,7 +94,7 @@ class AtomMeaning:
         return answers[key]
 
     def of_environment(self, atom: Atom) -> bool:
-        return atom.function in self.environment.declared
+        return atom.function in self.environment.given
 
     def _decide(self, atom: Atom, args: tuple) -> bool:
         value = self.environment.decide(atom.function, args)

@@ -62,7 +62,7 @@ def checks_handle(checks: Checks) -> Handle:
     environment = over(checks.environment)
 
     def decide(name: str, args: tuple) -> bool | None:
-        if name not in environment.declared:
+        if name not in environment.given:
             raise ValueError(f"the checks module's ENVIRONMENT does not declare {name!r}, so the glue reads its atoms")
         return environment.decide(name, args)
     def ghosts(r: dict) -> dict:

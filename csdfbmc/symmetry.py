@@ -329,7 +329,7 @@ class Symmetry:
                     continue
                 maps = [i for i, a in enumerate(c.args) if isinstance(a, Free) and self._holding_map(a.name)]
                 params = [i for i, a in enumerate(c.args) if i not in maps and self._carries(a, types, self.ids, self.fields)]
-                if c.function in environment.declared:
+                if c.function in environment.given:
                     if params or maps:
                         self._check_given(c.function, environment.given[c.function], c.args, types, checks)
                     continue
