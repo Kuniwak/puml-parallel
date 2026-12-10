@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"slices"
 
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/builtins"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 )
@@ -267,7 +268,7 @@ func (ev *evaluator) inputsHold(b builtin, args []*value.Value) (bool, error) {
 	if err != nil {
 		return false, err
 	}
-	return slices.ContainsFunc(valuations, func(v []*value.Value) bool { return slices.EqualFunc(v, args[b.inputs:], value.Equal) }), nil
+	return builtins.InputsHold(valuations, args[b.inputs:]), nil
 }
 
 func holdsBuiltin(b builtin, args []*value.Value) (bool, error) {
