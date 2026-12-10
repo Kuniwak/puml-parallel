@@ -2,6 +2,7 @@ package gomarkers_test
 
 import (
 	"bytes"
+	"errors"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -322,7 +323,7 @@ func TestLiftRecordedRefusesAMarkerInADiagramRecordingNoLanguage(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			lift := gomarkers.LiftRecorded(func(c clause.And, _ core.Role, _ *core.Language) (clause.And, error) { return c, nil })
+			lift := gomarkers.LiftRecorded(core.LiftReading(func(c clause.And, _ core.Role, _ *core.Language) (clause.And, error) { return c, nil }))
 
 			// Execute
 			_, err = lift(f, core.RolePost, nil)
@@ -383,5 +384,21 @@ func TestGlueAnswersALiftWithItsConjunctsEachLiftingBackToTheConjunctInItsPlace(
 	}
 	if !reflect.DeepEqual(got.Conjuncts[1], inner) {
 		t.Errorf("the second conjunct is %+v; want the inner atom %+v as it is", got.Conjuncts[1], inner)
+	}
+}
+
+func TestLiftRecordedShowsAClauseOfADiagramRecordingNoLanguageAsWritten(t *testing.T) {
+	// Setup
+	f := clause.And{Conjuncts: []clause.Formula{clause.Atom{Parts: []clause.Part{clause.Text("p")}}, clause.Atom{Parts: []clause.Part{clause.Text("q")}}}}
+	lift := gomarkers.LiftRecorded(core.LiftReading(func(clause.And, core.Role, *core.Language) (clause.And, error) {
+		return clause.And{}, errors.New("no other glue")
+	}))
+
+	// Execute
+	got, err := lift(f, core.RolePost, nil)
+
+	// Assert
+	if err != nil || !reflect.DeepEqual(got, core.LiftedAsWritten(f)) {
+		t.Errorf("got %+v, %v; want %+v", got, err, core.LiftedAsWritten(f))
 	}
 }

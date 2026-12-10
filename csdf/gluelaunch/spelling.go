@@ -81,10 +81,10 @@ func (r *languageRenderings) start(l *core.Language) (rendering.Glue, error) {
 // a language other than go read through the rendering renderingOf gives,
 // and end.
 func liftAndSpell(renderingOf func(*core.Language) (rendering.Glue, error), end func() error) (coreio.Lift, core.Spell, func() error) {
-	lifted := func(c clause.And, role core.Role, l *core.Language) (clause.And, error) {
+	lifted := func(c clause.And, role core.Role, l *core.Language) (core.Lifted, error) {
 		r, err := renderingOf(l)
 		if err != nil {
-			return clause.And{}, err
+			return core.Lifted{}, err
 		}
 		return rendering.LiftWith(r)(c, role, l)
 	}
