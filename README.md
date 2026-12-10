@@ -2464,6 +2464,32 @@ $ csdfirpor -evaluator 'go=csdfglue-go defs.go' checks.json < d.json > annotated
 $ csdfiremit -evaluator 'go=csdfglue-go defs.go' -o model annotated.json checks.json
 ```
 
+`csdfirsym` judges ahead of the walk the declaration `--symmetry` reads,
+as a pass over the diagram's JSON: it refuses it as `csdfirbmc
+--symmetry` does below, printing why and exiting 2, and otherwise writes
+the diagram annotated with what renaming a state reads: the IDs of each
+symmetric type, and the variables, the fields of an instance and the maps
+that may hold one (`"annotations": {"csdfirsym": {"symmetry": {"groups":
+[[ID, ...]], "names": [...], "fields": [...], "maps": [...]}}}`). What
+only the language tells is asked of the glue given by `-evaluator`, as for
+`csdfirpor`, started at the first question: an atom that may read an ID
+by `symmetric`, the checks code by `module_symmetric` when the checks data
+names a function, and a function of the environment tried of every value
+of its arguments by `apply` and `decide`. A diagram of no such atom, with
+checks data naming no function, asks the glue nothing and starts none. The
+glue must answer the requests it is asked: csdfglue-go does not answer
+`symmetric` or `module_symmetric` yet (planned, #515), so the example below
+works only of a diagram that asks it neither, one whose atoms read no ID
+and whose checks data names no function, until it does. The Go driver of an emitted model takes `--symmetry` of an
+annotated diagram and finds the states and the traces `csdfirbmc
+--symmetry` finds; of a diagram not annotated it refuses `--symmetry`,
+naming `csdfirsym`.
+
+```console
+$ csdfirsym -evaluator 'go=csdfglue-go defs.go' checks.json < d.json > annotated.json
+$ csdfiremit -evaluator 'go=csdfglue-go defs.go' -o model annotated.json checks.json
+```
+
 `--symmetry` walks fewer states and finds the same. It stores a state by
 the least of its renamings of the IDs, the values of each type the checks
 module lists in `SYMMETRIC` (strings, a group per type), and still expands

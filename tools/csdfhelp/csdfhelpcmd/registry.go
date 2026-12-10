@@ -19,6 +19,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfircover/csdfircovercmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfiremit/csdfiremitcmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfirpor/csdfirporcmd"
+	"github.com/Kuniwak/puml-parallel/v14/tools/csdfirsym/csdfirsymcmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdflint/csdflintcmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdflivelockfree/csdflivelockfreecmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfparallel/csdfparallelcmd"
@@ -187,6 +188,11 @@ func Registry() []toolsdoc.Entry {
 			Name:    csdfirporcmd.Name,
 			Summary: csdfirporcmd.Summary,
 			Run:     tools.NewCommandFunc(csdfirporcmd.NewParseOptionsFunc(), csdfirporcmd.NewMainFunc()),
+		},
+		{
+			Name:    csdfirsymcmd.Name,
+			Summary: csdfirsymcmd.Summary,
+			Run:     tools.NewCommandFunc(csdfirsymcmd.NewParseOptionsFunc(), csdfirsymcmd.NewMainFunc()),
 		},
 		{
 			Name:    "csdfircover",
