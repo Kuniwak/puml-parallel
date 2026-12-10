@@ -161,8 +161,8 @@ func writeTransitions(d *core.Diagram, checks glue.Checks, atoms GeneratedAtoms,
 		if edges[i].given != "" {
 			given = "Given: " + edges[i].given + ", "
 		}
-		fmt.Fprintf(&literals, "\t\t\t{Src: %q, Dst: %q, Channel: %q, Fields: %s, Received: %s, Chosen: %s, %sStep: edge%d,\n\t\t\t\tLabel: %s},\n",
-			e.Src, e.Dst, e.Event.Channel, model.GoFields(edges[i].fields), model.GoTyped(edges[i].received), model.GoTyped(edges[i].chosen), given, i, model.GoEdge(labels[i]))
+		fmt.Fprintf(&literals, "\t\t\t{Src: %q, Dst: %q, Channel: %q, Described: %q, Fields: %s, Received: %s, Chosen: %s, %sStep: edge%d,\n\t\t\t\tLabel: %s},\n",
+			e.Src, e.Dst, e.Event.Channel, e.Described(), model.GoFields(edges[i].fields), model.GoTyped(edges[i].received), model.GoTyped(edges[i].chosen), given, i, model.GoEdge(labels[i]))
 	}
 	var ends []string
 	for _, e := range d.Ends {
@@ -364,8 +364,10 @@ func (w *transitionsWriter) step(b *strings.Builder, name string, at place, vars
 	l.line("func %s(c emitted.Calls, vars, fields []*value.Value, chosen [][]*value.Value) ([][]*value.Value, error) {", name)
 	l.depth++
 	for _, cond := range guard {
+		l.line("c.Conjunct()")
 		l.test(cond, "return nil, nil")
 	}
+	l.line("c.Held()")
 	for i, f := range frames {
 		w.usesBuiltins = true
 		l.line("frame%d, err := builtins.Frame(%s, %s, %s)", i, f.base, goValues(f.keys), goValues(f.entries))
@@ -404,6 +406,7 @@ func (w *transitionsWriter) step(b *strings.Builder, name string, at place, vars
 	}
 	l.depth++
 	l.line("after := []*value.Value{%s}", strings.Join(after, ", "))
+	l.line("c.Checked()")
 	for _, cond := range filters {
 		l.test(cond, "continue")
 	}

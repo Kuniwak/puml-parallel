@@ -82,6 +82,9 @@ func TestWriteTransitionsWritesEachEdgeAsAStep(t *testing.T) {
 			"if !(value.Equal(vars[0], value.Int(2))) {",
 			"after := []*value.Value{vars[0]}",
 			`Ends: []string{"counted"}`,
+			"c.Conjunct()\n\tif ok, err := defs.CsdfGuard0(",
+			"c.Held()\n\tvar out [][]*value.Value",
+			"c.Checked()",
 			`Label: model.Edge{Channel: "inc", Fields: nil, SelfLoop: true,`,
 		}},
 		"a variable no post gives left to choice": {diagram: "ending", change: func(d *core.Diagram) { d.Edges[1].Post = clause.And{} }, usesDefs: true, want: []string{

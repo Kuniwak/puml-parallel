@@ -11,6 +11,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/driver/bmc"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/emitted"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/model"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/report"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/spec"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
@@ -461,16 +462,56 @@ func TestASentFieldIsTheVariableOfItsNameInTheSource(t *testing.T) {
 		t.Errorf("LabelledTransitions = %v, want stop(n=1) of n sent", got)
 	}
 }
-func TestAnEmittedModelCountsNothing(t *testing.T) {
+func TestCountingCountsTheWorkEachEdgeDoesAsItIsAsked(t *testing.T) {
 	// Setup
-	m := newModel(t, counter(), module())
+	d := counter()
+	d.Edges[0].Described = "counting --> counting : set?v"
+	d.Edges[1].Described = "counting --> counted : stop"
+	d.Edges[0].Step = func(c emitted.Calls, vars, fields []*value.Value, _ [][]*value.Value) ([][]*value.Value, error) {
+		c.Conjunct()
+		if value.Equal(fields[0], vars[0]) {
+			return nil, nil
+		}
+		c.Held()
+		c.Checked()
+		return [][]*value.Value{{fields[0]}}, nil
+	}
+	m, stats := newModel(t, d, module()).Counting()
 
 	// Execute
-	got, counted := m.Counting()
+	_, err := m.LabelledTransitions(t.Context(), state("counting", 0, 0), model.Own(m))
 
 	// Verify
-	if got != m || counted != nil {
-		t.Errorf("Counting = %v, %v, want the model itself and no count", got, counted)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := stats()
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []report.EdgeStats{
+		{Edge: "counting --> counting : set?v", Index: 0, Tried: 2, PrunedBy: map[string]int{}, GuardEvaluated: 2, GuardHeld: 1, Checked: 1, Successors: 1, Ranged: []string{"?v"}},
+		{Edge: "counting --> counted : stop", Index: 1, Tried: 1, PrunedBy: map[string]int{}},
+	}
+	if diff := cmp.Diff(want, got); diff != "" {
+		t.Errorf("stats (-want +got):\n%s", diff)
+	}
+}
+
+func TestAWitnessIsNotCounted(t *testing.T) {
+	// Setup
+	m, stats := newModel(t, counter(), module()).Counting()
+	waiting := model.State{Control: "waiting", Values: []*value.Value{}, Ghosts: []*value.Value{value.Int(0)}}
+
+	// Execute
+	_, err := m.Witness(t.Context(), waiting)
+
+	// Verify
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, err := stats(); err != nil || len(got) != 0 {
+		t.Errorf("stats = %v, %v, want none", got, err)
 	}
 }
 
@@ -479,7 +520,6 @@ func TestTheBoundedModelCheckerRefusesWhatAnEmittedModelDoesNotGive(t *testing.T
 		options bmc.Options
 		want    error
 	}{
-		"--stats":    {bmc.Options{MaxStates: 10, Jobs: 1, Stats: true}, bmc.ErrNotCounting},
 		"--symmetry": {bmc.Options{MaxStates: 10, Jobs: 1, Symmetry: true}, bmc.ErrNotRenaming},
 	}
 	for name, tc := range tests {

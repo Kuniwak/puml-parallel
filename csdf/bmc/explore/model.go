@@ -246,7 +246,7 @@ func modelOf(d *core.Diagram) (*Model, error) {
 	}
 	for _, de := range d.Edges {
 		e := edge{src: de.Src, dst: de.Dst, channel: de.Event.Channel, fields: de.Event.Fields, drawn: de.Drawn, event: de.Event.Label()}
-		e.described = fmt.Sprintf("%s --> %s : %s%s", e.src, e.dst, e.event, core.DrawnNote(e.drawn))
+		e.described = de.Described()
 		for i := range de.Event.Fields {
 			e.fieldTypes = append(e.fieldTypes, d.Channels[de.Event.Channel][i].String())
 		}
