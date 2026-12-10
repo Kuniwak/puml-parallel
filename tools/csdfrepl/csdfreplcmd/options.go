@@ -20,7 +20,7 @@ type Options struct {
 	Replay  string
 	Finding int
 	// Glue names the glue lifting the markers of a language other than go.
-	Glue gluelaunch.RenderingGlue
+	Glue gluelaunch.GivenGlues
 	// Checker is what csdfirbmc reads to let the value prompt suggest values.
 	Checker bmc.Checker
 }
@@ -69,7 +69,7 @@ csdfirbmc reads them through the glue, numbered, and "#N" enters the N-th;
 csdfirbmc must be on the PATH or beside this binary. A function the checks
 module declares that nothing gives is refused, as csdfirbmc refuses it.
 
-`+toolglue.LiftUsage+toolglue.GoGlueChecksUsage("csdfrepl")+`
+`+toolglue.LiftUsage+`
 Options:
 `)
 			flags.PrintDefaults()

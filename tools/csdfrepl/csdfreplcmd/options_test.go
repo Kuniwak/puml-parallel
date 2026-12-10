@@ -2,7 +2,6 @@ package csdfreplcmd
 
 import (
 	"reflect"
-	"strings"
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
@@ -34,7 +33,7 @@ func TestNewParseOptionsFuncOK(t *testing.T) {
 		"a checks module and the glue csdfirbmc reads the clauses through": {
 			Args: []string{"-checks", "c.py", "-evaluator-module", "csdfbmc.python_glue", "a.puml"},
 			Expected: &Options{Common: tools.NewCommonOptionsDefault(), File: "a.puml",
-				Glue:    gluelaunch.RenderingGlue{Glues: gluelaunch.GivenGlues{EvaluatorModule: "csdfbmc.python_glue"}},
+				Glue:    gluelaunch.GivenGlues{EvaluatorModule: "csdfbmc.python_glue"},
 				Checker: bmc.Checker{Checks: "c.py", EvaluatorModule: "csdfbmc.python_glue"}},
 		},
 	}
@@ -101,19 +100,5 @@ func TestNewParseOptionsFuncNG(t *testing.T) {
 				t.Error("want not nil, got nil")
 			}
 		})
-	}
-}
-
-func TestNewParseOptionsFuncRefusesTheCheckerBeforeTheFiles(t *testing.T) {
-	// Arrange
-	parseOptions := NewParseOptionsFunc()
-	spy := cli.SpyProcInout()
-
-	// Act
-	_, err := parseOptions([]string{"-checks", "c.py", "-evaluator-go"}, spy.New(t.Context()))
-
-	// Assert
-	if err == nil || !strings.Contains(err.Error(), "-checks with the Go glue") {
-		t.Errorf("want the checker's error, as csdfrepld reports it, got %v", err)
 	}
 }

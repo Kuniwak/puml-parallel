@@ -39,7 +39,7 @@ func NewMainFunc() cli.MainFunc[*Options] {
 		glueRules := gluelaunch.NewLintRules(opts.Glue, inout.Env, inout.Stderr, func(err error) { glueErr = errors.Join(glueErr, err) })
 
 		var findings []lint.Finding
-		err := toolglue.WithSpelling(opts.Glue.Glues, inout, func(lift coreio.Lift, spell core.Spell) error {
+		err := toolglue.WithSpelling(opts.Glue, inout, func(lift coreio.Lift, spell core.Spell) error {
 			sources := make([]lint.Source, 0, len(opts.Inputs))
 			for _, input := range opts.Inputs {
 				sources = append(sources, lint.Source{File: input.Name, Content: input.Bytes, PostMode: opts.PostMode})

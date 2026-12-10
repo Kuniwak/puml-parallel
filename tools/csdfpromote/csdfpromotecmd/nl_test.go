@@ -13,19 +13,21 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/internal/diagramtest"
 	"github.com/Kuniwak/puml-parallel/v14/internal/pythontest"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
+	"github.com/Kuniwak/puml-parallel/v14/tools/gluetest"
 	"github.com/google/go-cmp/cmp"
 )
 
 // promoted is what csdfpromote prints with args of the standard input
-// stdin; a nonzero exit fails the test.
+// stdin, run in env; a nonzero exit fails the test.
 // opencloseOnlyConstructsPath is an example whose clauses are the
 // promotion's constructs alone, written by every glue alike.
 const opencloseOnlyConstructsPath = "../../../examples/csdfpromote/OPENCLOSE.puml"
 
-func promoted(t *testing.T, args []string, stdin string) string {
+func promoted(t *testing.T, env map[string]string, args []string, stdin string) string {
 	t.Helper()
 	spy := cli.SpyProcInout()
 	spy.Stdin = strings.NewReader(stdin)
+	spy.Env = env
 	if exit := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())(args, spy.New(t.Context())); exit != 0 {
 		t.Fatalf("%v: want 0, got %d: %s", args, exit, spy.Stderr.String())
 	}
@@ -70,7 +72,7 @@ func TestNewMainFuncGivenANaturalLanguageGlueWritesPhrasesReadBackAsTheBuiltins(
 			// Setup
 			pythontest.Require(t)
 			module := "csdfbmc.nl_glue " + language
-			builtins, err := rendering.Lifted(strings.NewReader(promoted(t, []string{"-evaluator-go", "-format", "json", "-base", promoteDir}, promoted(t, []string{"-evaluator-go", opencloseOnlyConstructsPath}, ""))), gomarkers.Glue{})
+			builtins, err := rendering.Lifted(strings.NewReader(promoted(t, goGlueEnv, []string{"-evaluator", gluetest.GoGlueEvaluator(goGlueEnv), "-format", "json", "-base", promoteDir}, promoted(t, goGlueEnv, []string{"-evaluator", gluetest.GoGlueEvaluator(goGlueEnv), opencloseOnlyConstructsPath}, ""))), gomarkers.Glue{})
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -85,8 +87,8 @@ func TestNewMainFuncGivenANaturalLanguageGlueWritesPhrasesReadBackAsTheBuiltins(
 			}
 
 			// Execute
-			text := promoted(t, []string{"-evaluator-module", module, opencloseOnlyConstructsPath}, "")
-			reread := promoted(t, []string{"-evaluator-module", module, "-format", "json", "-base", promoteDir}, text)
+			text := promoted(t, nil, []string{"-evaluator-module", module, opencloseOnlyConstructsPath}, "")
+			reread := promoted(t, nil, []string{"-evaluator-module", module, "-format", "json", "-base", promoteDir}, text)
 			lifted, err := rendering.Lifted(strings.NewReader(reread), g)
 
 			// Assert
@@ -131,8 +133,8 @@ func TestNewMainFuncGivenANaturalLanguageGlueWritesAClauseInItsSpelling(t *testi
 			glue := append(glue, "-base", "../../../examples/csdfparallel")
 
 			// Execute
-			once := promoted(t, glue, source)
-			twice := promoted(t, glue, once)
+			once := promoted(t, nil, glue, source)
+			twice := promoted(t, nil, glue, once)
 
 			// Assert
 			want := "[*] --> idle : " + clause + "\n"

@@ -84,8 +84,7 @@ func caseOf(t *testing.T, name string) testCase {
 	return testCase{}
 }
 
-// goCommand is the go on the PATH; a test under -short, which builds
-// nothing, is skipped.
+// goCommand is the go on the PATH, skipping the test when there is none.
 func goCommand(t *testing.T) string {
 	t.Helper()
 	goCmd, err := exec.LookPath("go")

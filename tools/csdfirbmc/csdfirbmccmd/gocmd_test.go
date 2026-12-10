@@ -15,7 +15,7 @@ import (
 func TestGoWalksADiagramBindingByAnExistsMarker(t *testing.T) {
 	gluetest.RequireGo(t)
 	// Setup: HIDDEN.json in the Go glue, written with its markers, as
-	// csdfpromote -evaluator-go -format json writes a bound of ∃.
+	// csdfpromote -format json writes a bound of ∃ through csdfglue-go.
 	path, td := markedHiddenDiagram(t)
 
 	// Execute
@@ -161,8 +161,8 @@ func buildEnv(t *testing.T) map[string]string {
 }
 
 // markedHiddenDiagram is the path of HIDDEN.json in the Go glue, written
-// with its markers, as csdfpromote -evaluator-go -format json writes a
-// bound of ∃, and td the directory of its definitions and checks data.
+// with its markers, as csdfpromote -format json writes a bound of ∃
+// through csdfglue-go, and td the directory of its definitions and checks data.
 func markedHiddenDiagram(t *testing.T) (path, td string) {
 	t.Helper()
 	td = "../../../csdf/compile/testdata/hidden/"
