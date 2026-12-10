@@ -20,8 +20,8 @@ func lifted(t *testing.T, f clause.And, recorded *core.Language) (clause.And, er
 	t.Helper()
 	var got clause.And
 	err := gluelaunch.WithSpelling(gluelaunch.GivenGlues{}, noEnv, io.Discard, func(lift coreio.Lift, _ core.Spell) error {
-		var err error
-		got, err = lift(f, core.RolePost, recorded)
+		l, err := lift(f, core.RolePost, recorded)
+		got = l.Clause
 		return err
 	})
 	return got, err

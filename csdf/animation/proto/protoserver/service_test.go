@@ -881,9 +881,9 @@ func TestAServiceTakingNoCheckerOfASessionRefusesOne(t *testing.T) {
 func TestSessionNewReadsTheMarkersOfTheDiagramByTheServicesLift(t *testing.T) {
 	// Setup
 	lifted := errors.New("lifted")
-	service := NewService("test-version", false, AnyEnvironment, animation.NoSuggesters, func(clause.And, core.Role, *core.Language) (clause.And, error) {
+	service := NewService("test-version", false, AnyEnvironment, animation.NoSuggesters, core.LiftReading(func(clause.And, core.Role, *core.Language) (clause.And, error) {
 		return clause.And{}, lifted
-	}, core.AsWritten)
+	}), core.AsWritten)
 
 	// Execute
 	resp := service.Handle(proto.Request{Command: proto.CommandSessionNew, Content: []byte(twoStateDiagram)})
@@ -906,9 +906,9 @@ func TestSessionNewReadsTheContentWithTheClausesLiftedInPlaceOfItsOwnLift(t *tes
 	if err != nil {
 		t.Fatal(err)
 	}
-	service := NewService("test-version", false, AnyEnvironment, animation.NoSuggesters, func(clause.And, core.Role, *core.Language) (clause.And, error) {
+	service := NewService("test-version", false, AnyEnvironment, animation.NoSuggesters, core.LiftReading(func(clause.And, core.Role, *core.Language) (clause.And, error) {
 		return clause.And{}, errors.New("lifted again")
-	}, core.AsWritten)
+	}), core.AsWritten)
 
 	// Execute
 	resp := service.Handle(proto.Request{Command: proto.CommandSessionNew, Content: []byte(source), Lifted: lifted})
@@ -952,9 +952,9 @@ func TestSessionNewShowsTheClausesWithTheClausesSpelledInPlaceOfItsOwnSpell(t *t
 }
 
 // testLift reads the Go glue's markers of the diagrams of these tests.
-var testLift = gomarkers.LiftRecorded(func(clause.And, core.Role, *core.Language) (clause.And, error) {
+var testLift = gomarkers.LiftRecorded(core.LiftReading(func(clause.And, core.Role, *core.Language) (clause.And, error) {
 	return clause.And{}, errors.New("a test diagram records a language other than go")
-})
+}))
 
 // newService is NewService reading the Go glue's markers of the diagrams
 // of these tests, their clauses shown as written.

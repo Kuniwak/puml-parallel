@@ -3,6 +3,7 @@ package clause
 import (
 	"fmt"
 	"reflect"
+	"slices"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/ident"
 )
@@ -150,4 +151,26 @@ func AtomOf(pieces []string, holes []int, args []Term) (Atom, error) {
 		return Atom{}, fmt.Errorf("clause.AtomOf: argument %d is read by no hole", next)
 	}
 	return normalAtom(Atom{Parts: parts}), nil
+}
+
+// AtomOver is the atom of pieces whose holes are the arguments terms, by
+// their index: each argument read once, in the order its holes first come.
+// A hole reading no argument of terms is an error.
+func AtomOver(pieces []string, holes []int, terms []Term) (Atom, error) {
+	var used []int
+	renumbered := make([]int, len(holes))
+	for i, n := range holes {
+		if n < 0 || n >= len(terms) {
+			return Atom{}, fmt.Errorf("a hole reads the argument %d of %d", n, len(terms))
+		}
+		if !slices.Contains(used, n) {
+			used = append(used, n)
+		}
+		renumbered[i] = slices.Index(used, n)
+	}
+	args := make([]Term, len(used))
+	for i, n := range used {
+		args[i] = terms[n]
+	}
+	return AtomOf(pieces, renumbered, args)
 }

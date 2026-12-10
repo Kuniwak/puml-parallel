@@ -164,10 +164,10 @@ func Composing(r RenderingGlue, env func(string) string, stderr io.Writer) (c re
 		return rendering.ComposingWith(g), nil
 	}
 	return rendering.Composing{
-		Lift: func(f clause.And, role core.Role, recorded *core.Language) (clause.And, error) {
+		Lift: func(f clause.And, role core.Role, recorded *core.Language) (core.Lifted, error) {
 			c, err := composingOf(recorded)
 			if err != nil {
-				return clause.And{}, err
+				return core.Lifted{}, err
 			}
 			return c.Lift(f, role, recorded)
 		},
