@@ -117,7 +117,7 @@ func LiftRecorded(other core.Lift) core.Lift {
 			if markerShaped(f) {
 				return core.Lifted{}, fmt.Errorf("the clause holds a marker of a glue, %s…, but the diagram records no language: write the line ' CSDF-LANGUAGE NAME VERSION of the glue (docs/NO_BUILTIN_SYNTAX.md)", markerPrefix)
 			}
-			return core.Lifted{Clause: f}, nil
+			return core.LiftedAsWritten(f), nil
 		case isGo(recorded):
 			return goLift(f, role, recorded)
 		}

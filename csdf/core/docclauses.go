@@ -128,13 +128,24 @@ func AsWritten(f clause.And, _ Role, _ *Language) (clause.And, error) {
 }
 
 // LiftReading is the Lift reading a clause by read, which writes no
-// conjunct otherwise than as it reads it.
+// conjunct otherwise than as it reads it (LiftedAsWritten).
 func LiftReading(read func(f clause.And, role Role, recorded *Language) (clause.And, error)) Lift {
 	return func(f clause.And, role Role, recorded *Language) (Lifted, error) {
 		c, err := read(f, role, recorded)
 		if err != nil {
 			return Lifted{}, err
 		}
-		return Lifted{Clause: c}, nil
+		return LiftedAsWritten(c), nil
 	}
+}
+
+// LiftedAsWritten is f read as written: each of its top-level conjuncts,
+// those of a nested and in their place (clause.Flat), shown as it is read.
+func LiftedAsWritten(f clause.And) Lifted {
+	out := Lifted{Clause: f}
+	for _, c := range clause.Flat(f) {
+		one := clause.And{Conjuncts: []clause.Formula{c}}
+		out.Conjuncts = append(out.Conjuncts, Conjunct{Read: one, Shown: one})
+	}
+	return out
 }
