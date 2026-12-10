@@ -26,10 +26,17 @@ func CheckDEFS(defs []string) error {
 // commands run in environ. The defs are compiled first, of no atom, so
 // that an error in them is said before the glue answers.
 func NewBuilder(ctx context.Context, defs []string, goCmd, cache string, environ []string) (compile.Builder, error) {
-	b := compile.Builder{Go: goCmd, Cache: cache, Sources: pumlparallel.CheckerSources, ModulePath: pumlparallel.ModulePath,
-		Environ: environ, Target: compile.Evaluator}
+	b := checkerBuilder()
+	b.Go, b.Cache, b.Environ = goCmd, cache, environ
 	if _, err := b.BuildEvaluator(ctx, compile.EvaluatorInputs{Defs: defs, Checks: compile.NoChecks}); err != nil {
 		return compile.Builder{}, err
 	}
 	return b, nil
+}
+
+// checkerBuilder is the builder of evaluators of the checker's own
+// sources, given no go command: what reads the files of the glue without
+// building them needs no more.
+func checkerBuilder() compile.Builder {
+	return compile.Builder{Sources: pumlparallel.CheckerSources, ModulePath: pumlparallel.ModulePath, Target: compile.Evaluator}
 }
