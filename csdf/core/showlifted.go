@@ -86,5 +86,5 @@ func shownKey(read []clause.Formula, role Role, recorded *Language) string {
 	if recorded != nil {
 		l = *recorded
 	}
-	return fmt.Sprintf("%#v %q %#v", read, role, l)
+	return fmt.Sprintf("%#v %q %t %#v", read, role, recorded == nil, l)
 }

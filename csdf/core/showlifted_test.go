@@ -33,3 +33,25 @@ func TestShowingLiftedWritesAConjunctLiftedAsItsGlueWroteItAndTheRestByTheSpell(
 		t.Errorf("got %+v, %v; want %+v", got, err, want)
 	}
 }
+
+func TestShowingLiftedShowsAConjunctLiftedOfADiagramRecordingNoLanguageOnlyInADiagramRecordingNone(t *testing.T) {
+	// Setup
+	read := clause.Atom{Parts: []clause.Part{clause.Text("p")}}
+	one := func(f clause.Formula) clause.And { return clause.And{Conjuncts: []clause.Formula{f}} }
+	shown := one(clause.Atom{Parts: []clause.Part{clause.Text("SHOWN")}})
+	lift := func(f clause.And, _ core.Role, _ *core.Language) (core.Lifted, error) {
+		return core.Lifted{Clause: f, Conjuncts: []core.Conjunct{{Read: one(read), Shown: shown}}}, nil
+	}
+	lifting, spelling := core.ShowingLifted(lift, core.AsWritten)
+	if _, err := lifting(one(read), core.RoleGuard, nil); err != nil {
+		t.Fatal(err)
+	}
+
+	// Execute
+	got, err := spelling(one(read), core.RoleGuard, &core.Language{})
+
+	// Assert
+	if err != nil || !reflect.DeepEqual(got, one(read)) {
+		t.Errorf("got %+v, %v; want the conjunct as written", got, err)
+	}
+}
