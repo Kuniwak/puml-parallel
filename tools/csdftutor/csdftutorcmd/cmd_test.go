@@ -160,9 +160,11 @@ func TestMainRefusesADiagramWithChecksRecordingALanguageItsCheckerDoesNotRead(t 
 	path := tutorialtest.WriteScenario(t, map[string]string{"scenario.json": scenario, "1.md": "", "vm_formal.puml": formal, "vm_ja.puml": vmProse, "checks.py": "TYPES = {}\n"})
 	render := func([]string, string, io.Reader) ([]byte, error) { return []byte("<svg></svg>"), nil }
 	opts := &Options{Common: &tools.CommonOptions{}, Scenario: path, RenderOptions: pageopts.RenderOptions{PumlExec: []string{"x"}}, Language: "ja"}
+	spy := cli.SpyProcInout()
+	spy.Env = goGlueEnv
 
 	// Execute
-	err := newMainFunc(render, fakeEngine, fakeScripts)(opts, cli.SpyProcInout().New(t.Context()))
+	err := newMainFunc(render, fakeEngine, fakeScripts)(opts, spy.New(t.Context()))
 
 	// Assert
 	shown := tools.UserFacingError(err, false)

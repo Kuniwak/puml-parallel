@@ -12,6 +12,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/gluelaunch"
 	"github.com/Kuniwak/puml-parallel/v14/internal/step2test"
+	"github.com/Kuniwak/puml-parallel/v14/tools/gluetest"
 )
 
 // lifted is f, a post, as the lift WithSpelling gives with no glue named reads
@@ -34,9 +35,9 @@ func TestWithSpellingLiftsByTheLanguageRecorded(t *testing.T) {
 		want     string
 		wantErr  string
 	}{
-		"go, by the Go glue's table, in-process": {source: "csdfbuiltin.Eq($n', csdfbuiltin.Int(0))", recorded: &core.Language{Name: "go", Version: "2"}, want: "@eq(n', 0)"},
-		"no language, as written":                {source: "$n' == 0", recorded: nil, want: "$n' == 0"},
-		"another language, refused without it":   {source: "csdfbuiltin.eq($n', 0)", recorded: &core.Language{Name: "python", Version: "2"}, wantErr: "python 2"},
+		"go, refused without its glue, as every language": {source: "csdfbuiltin.Eq($n', csdfbuiltin.Int(0))", recorded: &core.Language{Name: "go", Version: "2"}, wantErr: "go 2"},
+		"no language, as written":                         {source: "$n' == 0", recorded: nil, want: "$n' == 0"},
+		"another language, refused without it":            {source: "csdfbuiltin.eq($n', 0)", recorded: &core.Language{Name: "python", Version: "2"}, wantErr: "python 2"},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
@@ -83,7 +84,6 @@ func TestWithSpellingLiftAsksTheGlueForRenderingOnlyWhenAForeignDiagramIsMet(t *
 		// wantErr is what the error says; "" for none.
 		wantErr string
 	}{
-		"a diagram of the Go glue":                                      {recorded: &core.Language{Name: "go", Version: "2"}},
 		"a diagram of no language":                                      {recorded: nil},
 		"a diagram of the Python glue":                                  {recorded: &core.Language{Name: "python", Version: "2"}, wantErr: "rendering"},
 		"a diagram of a language no glue given reports, by its default": {recorded: &core.Language{Name: "ja", Version: "2"}, wantErr: "csdfglue-ja"},
@@ -129,7 +129,6 @@ func TestWithSpellingWritesAConstructBackByTheLanguageRecorded(t *testing.T) {
 		want     string
 		wantErr  string
 	}{
-		"go, by the Go glue's table":           {recorded: &core.Language{Name: "go", Version: "2"}, want: "csdfbuiltin.Eq($n', $n)"},
 		"no language, as it is":                {recorded: nil, want: "@eq(n', n)"},
 		"another language, refused without it": {recorded: &core.Language{Name: "python", Version: "2"}, wantErr: "python 2"},
 	}
@@ -224,5 +223,29 @@ func TestWithSpellingByStartsEachGlueItNamesOnce(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+// A language glueOf names no glue of is read through csdfglue-LANG on the
+// PATH, as a tool given no glue of it reads it (LanguageGlues).
+func TestWithSpellingByStartsCsdfglueLangOnThePathOfALanguageItNamesNoGlueOf(t *testing.T) {
+	// Setup
+	dir := t.TempDir()
+	gluetest.FakeGlue(t, dir, "csdfglue-ja", "ja")
+	env := func(name string) string { return map[string]string{"PATH": dir}[name] }
+	f, err := clause.Parse("$n' == 0")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Execute
+	err = gluelaunch.WithSpellingBy(func(*core.Language) gluelaunch.GlueCommand { return gluelaunch.GlueCommand{} }, env, io.Discard, func(lift coreio.Lift, _ core.Spell) error {
+		_, err := lift(f, core.RolePost, &core.Language{Name: "ja", Version: "2"})
+		return err
+	})
+
+	// Assert
+	if _, started := gluetest.Started(dir, "csdfglue-ja"); !started {
+		t.Errorf("want csdfglue-ja on the PATH started, got %v", err)
 	}
 }

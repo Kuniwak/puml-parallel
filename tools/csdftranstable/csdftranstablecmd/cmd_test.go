@@ -7,6 +7,7 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
+	"github.com/Kuniwak/puml-parallel/v14/tools/gluetest"
 	"github.com/Kuniwak/puml-parallel/v14/version"
 	"github.com/google/go-cmp/cmp"
 )
@@ -15,6 +16,7 @@ func TestNewMainFuncOK(t *testing.T) {
 	type testCase struct {
 		Args       []string
 		Stdin      string
+		GoGlue     bool
 		WantStdout string
 		WantStderr string
 	}
@@ -54,7 +56,8 @@ a --> b : go ; ; csdfbuiltin.Eq($n', csdfbuiltin.Int(1))
 ' CSDF-POST-MODE predicate
 @enduml
 `,
-			Args: []string{"-conditions", "enabling"},
+			Args:   []string{"-conditions", "enabling"},
+			GoGlue: true,
 			WantStdout: "state\tname\tgo\n" +
 				"a\ta\t→ b\n" +
 				"b\tb\t×\n",
@@ -105,6 +108,7 @@ state "Z" as z
 			cmdFunc := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())
 			spy := cli.SpyProcInout()
 			spy.Stdin = cli.StubStdin(strings.NewReader(testCase.Stdin))
+			spy.Env = gluetest.EnvIfGoGlue(testCase.GoGlue, goGlueEnv)
 
 			// Act
 			exitStatus := cmdFunc(testCase.Args, spy.New(t.Context()))

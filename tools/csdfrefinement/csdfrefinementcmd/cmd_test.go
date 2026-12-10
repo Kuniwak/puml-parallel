@@ -24,11 +24,11 @@ func formula(file string) string {
 	return filepath.Join("..", "..", "..", "csdf", "obligationir", "testdata", "formula", file)
 }
 
-// runOut runs the command as obligationtest.Run does, its obligation
+// runOut runs the command as obligationtest.Run does, in goGlueEnv, its obligation
 // isabelle.RefinementTheory.
 func runOut(t *testing.T, stdin string, tg target.Name, args []string) (int, *cli.ProcInoutSpy, string) {
 	t.Helper()
-	return obligationtest.Run(t, tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc()), stdin, tg, isabelle.RefinementTheory, args)
+	return obligationtest.Run(t, tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc()), goGlueEnv, stdin, tg, isabelle.RefinementTheory, args)
 }
 
 // TestNewMainFuncCompilesToTheTarget holds -m and -target to the obligation
@@ -131,7 +131,7 @@ func TestNewMainFuncRefusesAChannelOfTwoArities(t *testing.T) {
 	impl := "@startuml\nstate \"a\" as a\n[*] --> a\na --> a : inc\n' CSDF-POST-MODE predicate\n@enduml\n"
 
 	// Execute
-	exitStatus, spy := cli.RunSpied(t.Context(), command(), nil, impl, []string{"-m", "t", formula("counter.puml"), "-"}...)
+	exitStatus, spy := cli.RunSpied(t.Context(), command(), goGlueEnv, impl, []string{"-m", "t", formula("counter.puml"), "-"}...)
 
 	// Assert
 	if exitStatus == 0 || !strings.Contains(spy.Stderr.String(), "the channel inc has") {
@@ -144,7 +144,8 @@ func TestNewMainFuncRefusesAChannelOfTwoArities(t *testing.T) {
 var plain = map[string]string{"builtins": "builtins.puml", "map": "map_ja.puml", "literals": "literals_python.puml"}
 
 // glueOf are the arguments naming the glue the plain diagrams of names read
-// through, none for the Go glue's; at most one language other than go.
+// through, none for the Go glue's, found on the PATH of goGlueEnv; at most
+// one language other than go.
 func glueOf(names ...string) []string {
 	for _, n := range names {
 		switch n {

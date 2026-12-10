@@ -15,6 +15,7 @@ func TestNewMainFuncReadsTheKeptVariablesFromTheMarkersAndPrintsTheClausesAsWrit
 	// Setup
 	cmdFunc := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())
 	spy := cli.SpyProcInout()
+	spy.Env = goGlueEnv
 	file := lifttest.Written(t, lifttest.GoMarkers)
 
 	// Execute
@@ -38,7 +39,7 @@ func TestNewMainFuncReadsTheKeptVariablesFromTheMarkersAndPrintsTheClausesAsWrit
 	}
 }
 
-func TestNewMainFuncRefusesALanguageOtherThanGoWithoutItsGlue(t *testing.T) {
+func TestNewMainFuncRefusesADiagramWithoutTheGlueOfItsLanguage(t *testing.T) {
 	// Setup
 	cmdFunc := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())
 	spy := cli.SpyProcInout()
@@ -60,11 +61,12 @@ func drawn(name, from string) string {
 }
 
 // decoratedLine is the line of csdfdecorate's output of file starting with
-// prefix; the run must exit 0.
+// prefix, run with csdfglue-go on its PATH (goGlueEnv); the run must exit 0.
 func decoratedLine(t *testing.T, file, prefix string) string {
 	t.Helper()
 	cmdFunc := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())
 	spy := cli.SpyProcInout()
+	spy.Env = goGlueEnv
 	if exit := cmdFunc([]string{file}, spy.New(t.Context())); exit != 0 {
 		t.Fatalf("want 0, got %d: %s", exit, spy.Stderr.String())
 	}

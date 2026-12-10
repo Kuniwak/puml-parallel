@@ -69,9 +69,15 @@ func TestDecoratedEntriesDecorateEachRepresentation(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			// Setup
 			pythontest.Require(t)
+			getenv := func(name string) string {
+				if name == "PATH" {
+					return goGlueEnv["PATH"]
+				}
+				return os.Getenv(name)
+			}
 
 			// Execute
-			entries := decoratedEntries(filepath.Join("../..", tt.path), tt.path, tt.lang, t.TempDir(), os.Getenv, io.Discard)
+			entries := decoratedEntries(filepath.Join("../..", tt.path), tt.path, tt.lang, t.TempDir(), getenv, io.Discard)
 
 			// Assert
 			var variants []string
