@@ -772,7 +772,8 @@ func (doc DiagramDoc) diagram() (*Diagram, error) {
 	if len(ts) > 0 {
 		d.Types = ts
 	}
-	for c, docs := range doc.Channels {
+	for _, c := range slices.Sorted(maps.Keys(doc.Channels)) {
+		docs := doc.Channels[c]
 		fields := []types.Type{}
 		for _, td := range docs {
 			t, err := types.Parse(td)

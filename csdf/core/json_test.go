@@ -760,3 +760,22 @@ func TestAFormulaIsWrittenAndReadBack(t *testing.T) {
 		})
 	}
 }
+
+// TestReadDiagramNamesTheFirstChannelOfNoTypeInOrder reads a diagram two of
+// whose channels declare a field of no type: the error names the first in
+// sorted order, on every read.
+func TestReadDiagramNamesTheFirstChannelOfNoTypeInOrder(t *testing.T) {
+	// Setup
+	doc := `{"version": 7, "post_mode": "predicate", "name": "", "states": ["s0"], "labels": {}, "vars": {"s0": []},
+"channels": {"b": [""], "a": [""], "c": [""]}, "init": "s0", "init_post": [], "init_drawn": [], "edges": [], "ends": [], "assumes": [], "families": []}`
+
+	for range 32 {
+		// Execute
+		_, err := ReadDiagram(strings.NewReader(doc))
+
+		// Assert
+		if err == nil || !strings.Contains(err.Error(), "the channel a:") {
+			t.Fatalf("ReadDiagram error = %v, want one naming the channel a", err)
+		}
+	}
+}
