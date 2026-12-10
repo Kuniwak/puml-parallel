@@ -15,8 +15,9 @@ import (
 // (docs/NO_BUILTIN_SYNTAX.md, Display): the guard or the post and its
 // index, from 1, among the lines of that clause, quoted as its line shows
 // it (guard_conjunct_false, post_conjunct_false); a conjunct shown on the kept row by the variable it
-// keeps (kept_changed). Any other err, or a conjunct d shows on no line,
-// is err as it is.
+// keeps (kept_changed). Any other err is err as it is; a conjunct d shows
+// on no line, which d and p of one diagram never have, is an error that is
+// no refusal.
 func (d *Display) Placed(p Pending, err error) error {
 	var refused *RefusedValuesError
 	if !errors.As(err, &refused) || refused.False == nil {
@@ -51,7 +52,7 @@ func (d *Display) Placed(p Pending, err error) error {
 			}
 		}
 	}
-	return err
+	return fmt.Errorf("animation.Display.Placed: no line of the %s shows the conjunct false: %v", refused.False.Role, err)
 }
 
 // pendingConjuncts are the guard's conjuncts and the post's frame of the

@@ -4,6 +4,7 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/google/go-cmp/cmp"
 	"github.com/google/go-cmp/cmp/cmpopts"
@@ -11,7 +12,7 @@ import (
 
 func TestPlacedNamesAFalseConjunctByItsPlaceQuotingItAsDisplayed(t *testing.T) {
 	tests := map[string]struct {
-		steps []string
+		steps []func(*Session) error
 		enter string
 		want  RefusedValuesError
 	}{
@@ -24,7 +25,10 @@ func TestPlacedNamesAFalseConjunctByItsPlaceQuotingItAsDisplayed(t *testing.T) {
 			},
 		},
 		"a variable the post keeps": {
-			steps: []string{"[0, 0]", "select 0"},
+			steps: []func(*Session) error{
+				func(s *Session) error { _, err := s.EnterValues("[0, 0]"); return err },
+				func(s *Session) error { return s.Select(0) },
+			},
 			enter: "[1, 2]",
 			want: RefusedValuesError{
 				Reason: "the post keeps y, which these values change",
@@ -38,13 +42,7 @@ func TestPlacedNamesAFalseConjunctByItsPlaceQuotingItAsDisplayed(t *testing.T) {
 			// Setup
 			s := newSession(t, displayedDiagram)
 			for _, step := range tt.steps {
-				var err error
-				if step == "select 0" {
-					err = s.Select(0)
-				} else {
-					_, err = s.EnterValues(step)
-				}
-				if err != nil {
+				if err := step(s); err != nil {
 					t.Fatal(err)
 				}
 			}
@@ -71,3 +69,22 @@ func TestPlacedNamesAFalseConjunctByItsPlaceQuotingItAsDisplayed(t *testing.T) {
 
 // cmpIgnoreFalse compares refusals but for the conjunct false they carry.
 var cmpIgnoreFalse = cmpopts.IgnoreFields(RefusedValuesError{}, "False")
+
+func TestPlacedRefusesNoLongerAConjunctNoLineShows(t *testing.T) {
+	// Setup
+	s := newSession(t, displayedDiagram)
+	display, err := DisplayOf(s.Diagram(), core.Spelling(upper))
+	if err != nil {
+		t.Fatal(err)
+	}
+	refusal := &RefusedValuesError{Reason: "r", False: &FalseConjunct{Role: core.RoleGuard, Formula: clause.TextAtom("p")}}
+
+	// Execute
+	got := display.Placed(s.Pending(), refusal)
+
+	// Assert
+	var refused *RefusedValuesError
+	if got == nil || errors.As(got, &refused) {
+		t.Errorf("Placed() = %v, want an error that is no refusal", got)
+	}
+}
