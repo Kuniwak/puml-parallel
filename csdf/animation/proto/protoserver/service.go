@@ -126,7 +126,11 @@ func (s *Service) Handle(req proto.Request) proto.Response {
 }
 
 func (s *Service) handleSessionNew(req proto.Request) proto.Response {
-	diagram, warnings, err := s.diagramOf(req)
+	lift, spell, err := proto.ReplayedShowing(req.Lifted, req.Spelled, s.lift, s.spell)
+	if err != nil {
+		return s.errorFromErr(err)
+	}
+	diagram, warnings, err := animation.ReadDiagram(req.Path, bytes.NewReader(req.Content), coreio.SourcesIncluder(req.Includes), lift)
 	if err != nil {
 		return s.errorFromErr(err)
 	}
@@ -136,12 +140,6 @@ func (s *Service) handleSessionNew(req proto.Request) proto.Response {
 			return errorResponse("this service takes no checker of a session; it suggests with its own")
 		}
 		if suggesters, err = s.checkers(req.Checker); err != nil {
-			return s.errorFromErr(err)
-		}
-	}
-	spell := s.spell
-	if len(req.Spelled) > 0 {
-		if spell, err = proto.ReplayedSpell(req.Spelled); err != nil {
 			return s.errorFromErr(err)
 		}
 	}
@@ -164,20 +162,6 @@ func (s *Service) handleSessionNew(req proto.Request) proto.Response {
 	s.sessions[e.id] = e
 	s.order = append(s.order, e.id)
 	return proto.Response{OK: true, Session: e.id, Output: e.id + "\n", Data: mustData(proto.SessionRef{Session: e.id}), Warnings: warningLines(warnings)}
-}
-
-// diagramOf is the diagram a session_new asks to explore: Content read
-// from Path, its
-// clauses those Lifted gives, else lifted by s's lift.
-func (s *Service) diagramOf(req proto.Request) (*core.Diagram, []core.Warning, error) {
-	if len(req.Lifted) > 0 {
-		lift, err := proto.ReplayedLift(req.Lifted)
-		if err != nil {
-			return nil, nil, err
-		}
-		return animation.ReadDiagram(req.Path, bytes.NewReader(req.Content), coreio.SourcesIncluder(req.Includes), lift)
-	}
-	return animation.ReadDiagram(req.Path, bytes.NewReader(req.Content), coreio.SourcesIncluder(req.Includes), s.lift)
 }
 
 func (s *Service) handleSessionList() proto.Response {
