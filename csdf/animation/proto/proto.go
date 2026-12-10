@@ -295,15 +295,49 @@ type SessionInfo struct {
 // RecordingLift is lift recording each clause it gives, in the order it is
 // asked; recorded is what it gave so far, as the lifted of a session_new.
 func RecordingLift(lift coreio.Lift) (recording coreio.Lift, recorded func() ([]byte, error)) {
-	var docs []core.LiftedDoc
-	recording = func(c clause.And, role core.Role, l *core.Language) (core.Lifted, error) {
-		out, err := lift(c, role, l)
+	return recordingAnswers(lift, core.LiftedDocOf)
+}
+
+// ReplayedLift gives, clause by clause, the clauses RecordingLift recorded
+// in raw, for a reading of the same source in the same order; a reading
+// asking for more is an error.
+func ReplayedLift(raw []byte) (core.Lift, error) {
+	return replayedAnswers[core.Lift](raw, core.LiftedOfDoc, "proto.ReplayedLift", "lifted")
+}
+
+// RecordingSpell is spell recording each clause it writes back, in the
+// order it is asked; recorded is what it wrote so far, as the spelled of a
+// session_new.
+func RecordingSpell(spell core.Spell) (recording core.Spell, recorded func() ([]byte, error)) {
+	return recordingAnswers(spell, core.FormulaDocOf)
+}
+
+// ReplayedSpell writes back, clause by clause, the clauses RecordingSpell
+// recorded in raw, for a display of the same diagram (animation.DisplayOf)
+// asking in the same order; a display asking for more is an error.
+func ReplayedSpell(raw []byte) (core.Spell, error) {
+	return replayedAnswers[core.Spell](raw, core.FormulaOfDocs, "proto.ReplayedSpell", "spelled")
+}
+
+// answerFunc is a function answering O for a clause of a role, in a diagram
+// recording a language: a lift or a spell.
+type answerFunc[O any] interface {
+	~func(clause.And, core.Role, *core.Language) (O, error)
+}
+
+// recordingAnswers is f recording each answer it gives, as docOf writes it,
+// in the order it is asked; recorded is what it gave so far.
+func recordingAnswers[F answerFunc[O], O, D any](f F, docOf func(O) (D, error)) (recording F, recorded func() ([]byte, error)) {
+	var docs []D
+	recording = func(c clause.And, role core.Role, l *core.Language) (O, error) {
+		var zero O
+		out, err := f(c, role, l)
 		if err != nil {
-			return core.Lifted{}, err
+			return zero, err
 		}
-		doc, err := core.LiftedDocOf(out)
+		doc, err := docOf(out)
 		if err != nil {
-			return core.Lifted{}, err
+			return zero, err
 		}
 		docs = append(docs, doc)
 		return out, nil
@@ -311,77 +345,21 @@ func RecordingLift(lift coreio.Lift) (recording coreio.Lift, recorded func() ([]
 	return recording, func() ([]byte, error) { return json.Marshal(docs) }
 }
 
-// ReplayedLift gives, clause by clause, the clauses RecordingLift recorded
-// in raw, for a reading of the same source in the same order; a reading
-// asking for more is an error.
-func ReplayedLift(raw []byte) (core.Lift, error) {
-	var docs []core.LiftedDoc
+// replayedAnswers gives, clause by clause, the answers recordingAnswers
+// recorded in raw, read back by ofDoc, which done names; asking for more is
+// an error, named by who.
+func replayedAnswers[F answerFunc[O], O, D any](raw []byte, ofDoc func(D) (O, error), who, done string) (F, error) {
+	var docs []D
 	if err := json.Unmarshal(raw, &docs); err != nil {
-		return nil, fmt.Errorf("proto.ReplayedLift: %w", err)
-	}
-	next := 0
-	return func(clause.And, core.Role, *core.Language) (core.Lifted, error) {
-		if next >= len(docs) {
-			return core.Lifted{}, fmt.Errorf("proto.ReplayedLift: %d clauses lifted, but more asked", len(docs))
-		}
-		next++
-		return core.LiftedOfDoc(docs[next-1])
-	}, nil
-}
-
-// RecordingSpell is spell recording each clause it writes back, in the
-// order it is asked; recorded is what it wrote so far, as the spelled of a
-// session_new.
-func RecordingSpell(spell core.Spell) (recording core.Spell, recorded func() ([]byte, error)) {
-	return recordingClauses(spell)
-}
-
-// ReplayedSpell writes back, clause by clause, the clauses RecordingSpell
-// recorded in raw, for a display of the same diagram (animation.DisplayOf)
-// asking in the same order; a display asking for more is an error.
-func ReplayedSpell(raw []byte) (core.Spell, error) {
-	return replayedClauses[core.Spell](raw, "proto.ReplayedSpell", "spelled")
-}
-
-// clauseFunc is a function giving a clause for a clause of a role, in a
-// diagram recording a language: a spell.
-type clauseFunc interface {
-	~func(clause.And, core.Role, *core.Language) (clause.And, error)
-}
-
-// recordingClauses is f recording each clause it gives, in the order it is
-// asked; recorded is what it gave so far.
-func recordingClauses[F clauseFunc](f F) (recording F, recorded func() ([]byte, error)) {
-	var clauses [][]core.FormulaDoc
-	recording = func(c clause.And, role core.Role, l *core.Language) (clause.And, error) {
-		out, err := f(c, role, l)
-		if err != nil {
-			return clause.And{}, err
-		}
-		doc, err := core.FormulaDocOf(out)
-		if err != nil {
-			return clause.And{}, err
-		}
-		clauses = append(clauses, doc)
-		return out, nil
-	}
-	return recording, func() ([]byte, error) { return json.Marshal(clauses) }
-}
-
-// replayedClauses gives, clause by clause, the clauses recordingClauses
-// recorded in raw, which done names; asking for more is an error, named by
-// who.
-func replayedClauses[F clauseFunc](raw []byte, who, done string) (F, error) {
-	var clauses [][]core.FormulaDoc
-	if err := json.Unmarshal(raw, &clauses); err != nil {
 		return nil, fmt.Errorf("%s: %w", who, err)
 	}
 	next := 0
-	return func(clause.And, core.Role, *core.Language) (clause.And, error) {
-		if next >= len(clauses) {
-			return clause.And{}, fmt.Errorf("%s: %d clauses %s, but more asked", who, len(clauses), done)
+	return func(clause.And, core.Role, *core.Language) (O, error) {
+		if next >= len(docs) {
+			var zero O
+			return zero, fmt.Errorf("%s: %d clauses %s, but more asked", who, len(docs), done)
 		}
 		next++
-		return core.FormulaOfDocs(clauses[next-1])
+		return ofDoc(docs[next-1])
 	}, nil
 }
