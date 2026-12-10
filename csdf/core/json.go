@@ -96,8 +96,12 @@ type ObservableDoc struct {
 	Var    string
 }
 
+// IsView says whether d declares a view, as Observable.IsView says of
+// the observable it is; else it declares a state variable.
+func (d ObservableDoc) IsView() bool { return d.View != "" }
+
 func (d ObservableDoc) MarshalJSON() ([]byte, error) {
-	if d.View != "" {
+	if d.IsView() {
 		return json.Marshal(struct {
 			View   string   `json:"view"`
 			States []string `json:"states"`
@@ -151,7 +155,7 @@ func observationOf(docs *[]ObservableDoc) *Observation {
 	}
 	o := &Observation{}
 	for _, d := range *docs {
-		if d.View != "" {
+		if d.IsView() {
 			o.Observables = append(o.Observables, Observable{Name: d.View, States: append([]string{}, d.States...)})
 		} else {
 			o.Observables = append(o.Observables, Observable{Name: d.Var})

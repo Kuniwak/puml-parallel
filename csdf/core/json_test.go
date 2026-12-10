@@ -779,3 +779,24 @@ func TestReadDiagramNamesTheFirstChannelOfNoTypeInOrder(t *testing.T) {
 		}
 	}
 }
+
+func TestObservableDocIsView(t *testing.T) {
+	cases := map[string]struct {
+		d    ObservableDoc
+		want bool
+	}{
+		"a view":     {d: ObservableDoc{View: "live", States: []string{"open"}}, want: true},
+		"a variable": {d: ObservableDoc{Var: "x"}, want: false},
+	}
+	for name, c := range cases {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			got := c.d.IsView()
+
+			// Assert
+			if got != c.want {
+				t.Errorf("IsView() = %v, want %v", got, c.want)
+			}
+		})
+	}
+}
