@@ -359,7 +359,7 @@ func (l *lifter) atom(a clause.Atom, role core.Role) ([]core.Conjunct, bool, err
 		if err != nil {
 			return nil, false, fmt.Errorf("the atom %s: %w", shown, err)
 		}
-		atom, err := atomOver(answer.Conjuncts[i].Text, answer.Conjuncts[i].Holes, terms)
+		atom, err := clause.AtomOver(unwired(answer.Conjuncts[i].Text), answer.Conjuncts[i].Holes, terms)
 		if err != nil {
 			return nil, false, fmt.Errorf("the atom %s: the %s glue answers the conjunct %q: %w", shown, lang.Name, shownAtom(answer.Conjuncts[i]), err)
 		}
@@ -792,29 +792,7 @@ func (c *conjuncts) atom(a any) (clause.Atom, error) {
 			return clause.Atom{}, err
 		}
 	}
-	return atomOver(text, holes, c.terms)
-}
-
-// atomOver is the atom of text whose holes are the arguments terms, by
-// their index: each argument read once, in the order its holes first come.
-// A hole reading no argument of terms is an error.
-func atomOver(text []string, holes []int, terms []clause.Term) (clause.Atom, error) {
-	var used []int
-	renumbered := make([]int, len(holes))
-	for i, n := range holes {
-		if n < 0 || n >= len(terms) {
-			return clause.Atom{}, fmt.Errorf("a hole reads the argument %d of %d", n, len(terms))
-		}
-		if !slices.Contains(used, n) {
-			used = append(used, n)
-		}
-		renumbered[i] = slices.Index(used, n)
-	}
-	args := make([]clause.Term, len(used))
-	for i, n := range used {
-		args[i] = terms[n]
-	}
-	return clause.AtomOf(unwired(text), renumbered, args)
+	return clause.AtomOver(unwired(text), holes, c.terms)
 }
 
 func texts(x any) ([]string, error) {

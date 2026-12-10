@@ -2,6 +2,7 @@ package clause
 
 import (
 	"encoding/json"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -201,6 +202,30 @@ func TestAtomOfRefuses(t *testing.T) {
 			// Assert
 			if err == nil || !strings.Contains(err.Error(), tt.want) {
 				t.Errorf("AtomOf error = %v, want one mentioning %q", err, tt.want)
+			}
+		})
+	}
+}
+
+func TestAtomOverReadsEachArgumentOnceInTheOrderItsHolesFirstCome(t *testing.T) {
+	m, n := Free{Name: "m"}, Free{Name: "n"}
+	tests := map[string]struct {
+		holes   []int
+		want    Atom
+		wantErr bool
+	}{
+		"in order":         {[]int{0, 1}, Atom{Parts: []Part{Text("f("), Hole{Term: m}, Text(", "), Hole{Term: n}, Text(")")}}, false},
+		"out of order":     {[]int{1, 0}, Atom{Parts: []Part{Text("f("), Hole{Term: n}, Text(", "), Hole{Term: m}, Text(")")}}, false},
+		"an argument none": {[]int{0, 2}, Atom{}, true},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			got, err := AtomOver([]string{"f(", ", ", ")"}, tt.holes, []Term{m, n})
+
+			// Assert
+			if (err != nil) != tt.wantErr || !reflect.DeepEqual(got, tt.want) {
+				t.Errorf("AtomOver = %+v, %v; want %+v, an error %v", got, err, tt.want, tt.wantErr)
 			}
 		})
 	}
