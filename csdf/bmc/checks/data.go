@@ -127,6 +127,10 @@ func ReadData(source io.Reader) (*Data, error) {
 	return d, nil
 }
 
+// NamesProperties says whether d names updates of ghosts or invariants,
+// the properties whose reads only the glue of their code tells.
+func (d *Data) NamesProperties() bool { return len(d.Ghosts) > 0 || len(d.Invariants) > 0 }
+
 // Functions are the FUNCTIONs d names, each once, in the order of its
 // ghosts (each ghost's events sorted), its invariants and its environment
 // (sorted).

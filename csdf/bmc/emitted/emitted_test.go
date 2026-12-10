@@ -485,12 +485,12 @@ func TestTheModelOfADiagramAnnotatedWithItsSymmetryRenamesAStateByIt(t *testing.
 	of := func(id string) model.State {
 		return model.State{Control: "counting", Values: []*value.Value{value.String(id)}, Ghosts: []*value.Value{value.Int(0)}}
 	}
-
-	// Execute
 	representative, err := m.Symmetric()
 	if err != nil || representative == nil {
 		t.Fatalf("Symmetric = %v, %v", representative, err)
 	}
+
+	// Execute
 	a, errA := representative(of("a"))
 	b, errB := representative(of("b"))
 

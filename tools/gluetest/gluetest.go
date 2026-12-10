@@ -92,6 +92,19 @@ func BuildGoGlue(dir string) (map[string]string, error) {
 	return map[string]string{"PATH": dir}, nil
 }
 
+// GoCommandEnv is the environment, cache the directory of csdfglue-go's
+// cache, in which a built csdfglue-go can still run go: the test's PATH and
+// what go reads of its home and its caches.
+func GoCommandEnv(cache string) map[string]string {
+	env := map[string]string{"CSDF_CACHE": cache}
+	for _, k := range []string{"PATH", "HOME", "GOCACHE", "GOPATH", "GOMODCACHE", "GOFLAGS", "GOTOOLCHAIN"} {
+		if v, ok := os.LookupEnv(k); ok {
+			env[k] = v
+		}
+	}
+	return env
+}
+
 // GoGlueEvaluator is the -evaluator naming, by its path, the csdfglue-go
 // BuildGoGlue built into env's PATH: named by path, it is the one built,
 // not a csdfglue-go installed on the PATH of the test.
