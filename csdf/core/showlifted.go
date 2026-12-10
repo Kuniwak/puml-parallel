@@ -28,6 +28,31 @@ func Written(show Show) Spell {
 	}
 }
 
+// Spelling is the Show showing each conjunct of a clause, those of a nested
+// and in their place, as spell writes it back, a clause of none without
+// asking spell; a spell writing back other
+// than one conjunct for each is an error.
+func Spelling(spell Spell) Show {
+	return func(f clause.And, role Role, recorded *Language) ([]Conjunct, error) {
+		fs := clause.Flat(f)
+		if len(fs) == 0 {
+			return nil, nil
+		}
+		written, err := spell(clause.And{Conjuncts: fs}, role, recorded)
+		if err != nil {
+			return nil, err
+		}
+		if len(written.Conjuncts) != len(fs) {
+			return nil, fmt.Errorf("core.Spelling: the spell wrote %d conjuncts back for %d", len(written.Conjuncts), len(fs))
+		}
+		out := make([]Conjunct, len(fs))
+		for i, r := range fs {
+			out[i] = Conjunct{Read: clause.And{Conjuncts: []clause.Formula{r}}, Shown: clause.And{Conjuncts: []clause.Formula{written.Conjuncts[i]}}}
+		}
+		return out, nil
+	}
+}
+
 // ShowingLifted is lift recording the conjuncts it lifts, and the Show
 // showing each run of conjuncts of a clause that one of them reads as that
 // conjunct was shown, in a diagram recording the same language and in the
@@ -35,8 +60,7 @@ func Written(show Show) Spell {
 // shows a conjunct of its source as its glue wrote it, and a conjunct the
 // tools made, as of composition or promotion, as the glue renders it
 // (docs/NO_BUILTIN_SYNTAX.md, Display). A conjunct lifted twice is shown
-// as it was first. A spell writing back other than one conjunct for each
-// is an error.
+// as it was first. The rest are shown as Spelling shows them.
 func ShowingLifted(lift Lift, spell Spell) (Lift, Show) {
 	shown := map[string]clause.And{}
 	most := 0
@@ -62,16 +86,11 @@ func ShowingLifted(lift Lift, spell Spell) (Lift, Show) {
 			if len(rest) == 0 {
 				return nil
 			}
-			written, err := spell(clause.And{Conjuncts: rest}, role, recorded)
+			spelled, err := Spelling(spell)(clause.And{Conjuncts: rest}, role, recorded)
 			if err != nil {
 				return err
 			}
-			if len(written.Conjuncts) != len(rest) {
-				return fmt.Errorf("core.ShowingLifted: the spell wrote %d conjuncts back for %d", len(written.Conjuncts), len(rest))
-			}
-			for i, r := range rest {
-				out = append(out, Conjunct{Read: clause.And{Conjuncts: []clause.Formula{r}}, Shown: clause.And{Conjuncts: []clause.Formula{written.Conjuncts[i]}}})
-			}
+			out = append(out, spelled...)
 			rest = nil
 			return nil
 		}
