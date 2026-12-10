@@ -494,7 +494,7 @@ func TestGhostsAndInvariantsAskTheChecksModuleOfEachBinding(t *testing.T) {
 func TestDecideAndApplyAskWhatEnvironmentGivesEachFunction(t *testing.T) {
 	// Setup
 	checks := filepath.Join(t.TempDir(), "checks.py")
-	source := "TYPES = {}\nENVIRONMENT = {\"$_0 is big\": lambda n: n > 1, \"open\": None, \"double\": lambda n: 2 * n}\n"
+	source := "TYPES = {}\nENVIRONMENT = {\"$_0 is big\": lambda n: n > 1, \"open\": True, \"double\": lambda n: 2 * n}\n"
 	if err := os.WriteFile(checks, []byte(source), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -522,8 +522,8 @@ func TestDecideAndApplyAskWhatEnvironmentGivesEachFunction(t *testing.T) {
 	if len(big) != 2 || big[0] == nil || *big[0] || big[1] == nil || !*big[1] {
 		t.Errorf("want false and true, got %v", big)
 	}
-	if len(open) != 1 || open[0] != nil {
-		t.Errorf("want nothing decided, got %v", open)
+	if len(open) != 1 || open[0] == nil || !*open[0] {
+		t.Errorf("want true, got %v", open)
 	}
 	if len(doubled) != 1 || !value.Equal(doubled[0], value.Int(6)) {
 		t.Errorf("want 6, got %v", doubled)

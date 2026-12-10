@@ -42,14 +42,8 @@ func (m Module) Sampled() bool {
 	return false
 }
 
-// Needs are the functions m's Environment declares and those of them it
-// leaves to --env, each sorted.
+// Needs are the functions m's Environment declares, sorted, and those of
+// them it leaves open, none: each is given.
 func (m Module) Needs() (declared, left []string) {
-	declared = slices.Sorted(maps.Keys(m.Environment))
-	for _, n := range declared {
-		if m.Environment[n].leave {
-			left = append(left, n)
-		}
-	}
-	return declared, left
+	return slices.Sorted(maps.Keys(m.Environment)), nil
 }

@@ -1366,12 +1366,11 @@ class EnvironmentTest(unittest.TestCase):
 
     def test_what_the_environment_cannot_decide_is_refused_before_the_walk(self):
         tests = {
-            "a declared function nothing gives": (self.FROZEN, {"$_0 が停止されていない": None}, "nothing decides the environment's functions '\\$_0 が停止されていない'"),
             "a declared name of no atom": (self.FROZEN, {"$_0 が停止されていない": True, "$_0 が赤い": True}, "names no function of the diagram"),
             "a function of other arguments": (self.FROZEN, {"$_0 が停止されていない": lambda a, b: True}, "has 1 argument"),
-            "an applied function nothing gives, listed with a declared one": (
-                self.FROZEN_NEXT, {"$_0 が停止されていない": None},
-                "^nothing decides the environment's functions '\\$_0 が停止されていない', 'next'; "),
+            "an applied function nothing gives": (
+                self.FROZEN_NEXT, {"$_0 が停止されていない": True},
+                "^nothing decides the environment's functions 'next'; "),
             "an applied function given a truth value": (
                 self.FROZEN_NEXT, {"$_0 が停止されていない": True, "next": True}, "^the environment function 'next' is applied in a term, so it needs a function"),
         }

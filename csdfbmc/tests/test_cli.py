@@ -310,7 +310,7 @@ class EnvironmentCommandTest(unittest.TestCase):
 
     def test_what_the_environment_cannot_decide_is_a_usage_error(self):
         cases = {
-            "a function nothing decides": ((), DECLARED, "nothing decides the environment's functions '$_0 が 正'"),
+            "a function left to --env, which no longer exists": ((), DECLARED, "--env is removed"),
             "an atom not declared, which the glue cannot read": ((), "TYPES = {}\n", "SyntaxError"),
             "a function of other arguments": ((), 'TYPES = {}\nENVIRONMENT = {"$_0 が 正": lambda: True}\n', "has 1 argument"),
             "a function giving other than a truth value": ((), 'TYPES = {}\nENVIRONMENT = {"$_0 が 正": lambda n: n}\n', "it gives True or False"),

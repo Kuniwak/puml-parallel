@@ -80,7 +80,7 @@ func (m Module) Broken(b glue.Binding) ([]string, error) {
 }
 
 // Decide is the truth ENVIRONMENT gives the function fn of args, nil when
-// it leaves it to --env.
+// it gives none (a Given of nothing, which Check refuses).
 func (m Module) Decide(fn string, args []*value.Value) (*bool, error) {
 	g, ok := m.Environment[fn]
 	switch {

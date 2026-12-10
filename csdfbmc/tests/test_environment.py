@@ -58,7 +58,7 @@ class RecordingTest(unittest.TestCase):
 class OverTest(unittest.TestCase):
     def test_the_module_gives_its_functions_and_nothing_decides_the_rest(self):
         # Setup
-        env = over({"p": True, "q": False, "r": None})
+        env = over({"p": True, "q": False})
 
         # Execute
         got = [env.decide(n, ()) for n in ("p", "q", "r")]
@@ -68,14 +68,14 @@ class OverTest(unittest.TestCase):
 
     def test_the_module_declares_the_functions_by_name(self):
         # Execute
-        env = over({"$_0 が停止されていない": None, "q": True})
+        env = over({"$_0 が停止されていない": False, "q": True})
 
         # Assert
         self.assertEqual(frozenset({"$_0 が停止されていない", "q"}), env.declared)
 
     def test_the_report_names_the_given_names_and_no_seed(self):
         # Setup
-        env = over({"q": True, "p": False, "r": None})
+        env = over({"q": True, "p": False})
 
         # Execute
         report = env.to_json()

@@ -63,10 +63,8 @@ func (d *Data) Module(fs Functions) (Module, error) {
 			m.Environment[e.key] = Truth(*e.truth)
 		case e.f.Truth != nil:
 			m.Environment[e.key] = Decide(e.f.Truth)
-		case e.f.Value != nil:
-			m.Environment[e.key] = Apply(e.f.Value)
 		default:
-			m.Environment[e.key] = Leave()
+			m.Environment[e.key] = Apply(e.f.Value)
 		}
 	}
 	return m, m.Check()

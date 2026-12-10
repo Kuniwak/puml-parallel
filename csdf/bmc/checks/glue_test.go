@@ -95,7 +95,7 @@ func TestGlueGivesTheGhostsInvariantsEnvironmentAndSymmetricTypes(t *testing.T) 
 		Invariants: []glue.Invariant{{Name: "ok"}, {Name: "small", Reads: reads("served", "z")}},
 		Environment: map[string]glue.Given{
 			"$_0 holds": {Function: true}, "f($_0)": {Function: true},
-			"it rains": {Truth: &no}, "it shines": {Truth: &yes}, "it snows": {},
+			"it rains": {Truth: &no}, "it shines": {Truth: &yes},
 		},
 	}
 	got.Types = nil
@@ -194,7 +194,6 @@ func TestTheModuleAnswersTheFunctionsOfTheEnvironment(t *testing.T) {
 	}{
 		"decided": {fn: "$_0 holds", want: &yes},
 		"a truth": {fn: "it rains", want: &no},
-		"left":    {fn: "it snows", want: nil},
 	}
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {

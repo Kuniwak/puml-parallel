@@ -487,7 +487,7 @@ now, the others and the REPL family by `-checks FILE`:
   "ghosts": [{"name": NAME, "initial": VALUE,
               "updates": {EVENT: FUNCTION, ...}}, ...],
   "invariants": [{"name": NAME, "holds": FUNCTION}, ...],
-  "environment": {ATOM-FUNCTION: true | false | null
+  "environment": {ATOM-FUNCTION: true | false
                   | {"decide": FUNCTION} | {"apply": FUNCTION}, ...}
 }
 ```
@@ -522,12 +522,18 @@ DOMAIN = {"values": [VALUE, ...]}
   of that function's parameters, as a Python function's are today.
 - `environment` is keyed by the function of an atom (`clause.FunctionOf`:
   its text with each hole written `$_N`). `true` and `false` give it that
-  value, `null` leaves it to `--env`, and `decide` or `apply` names the
+  value, and `decide` or `apply` names the
   function of the DEFS that decides it as an atom or applies it as a term.
   An `apply` gives the value of an atom in value position (Atoms in value
   position) that the environment declares, in place of the glue's `term`,
   as `decide` gives the truth of one in predicate position in place of
   `guard`.
+  `null`, which once left a function to the run-time `--env`, is refused
+  when the data is read, as `None` in a checks module and
+  `checks.Leave()`, which no longer exists, are: `--env` is removed
+  (#515, step 1.5b), so a function is defined in the DEFS of the glue
+  (the AOT stubs directory is DEFS too), the key left out, or fixed here,
+  and changing a value means emitting the model again.
 - Every key is optional but `csdf-checks` and `types`; an unknown key is
   refused.
 
@@ -758,8 +764,7 @@ Each part answers a list in a language for bounded model checking, its
 order the order of exploration, and a set in a language for proof, which
 may be infinite. Every part, each further part included, answers alike
 when asked from several threads at once, as a driver asks it of the
-states it expands at once; the environment part alone is asked once,
-before any other. Further parts follow; a model that has nothing of one
+states it expands at once. Further parts follow; a model that has nothing of one
 gives it empty rather than leaving it out, so a driver reads every part
 of every model and never asks whether a model has one:
 
@@ -785,12 +790,6 @@ of every model and never asks whether a model has one:
   enabled by a value of a received field outside the inputter's sample,
   from which the driver tells a sample's bound from a deadlock; none
   enabled of a model with no sample;
-- **the environment**: given a truth value for each function of the
-  environment the checks data leaves to `--env` (`null`), the model, with
-  the same parts, in which those functions have those values. The driver
-  asks it once, before any other part, with the values `--env` gives. A
-  model of no such function is itself given no value, and refuses a
-  value, naming the function it does not have;
 - **removed**: the variables each pass over the diagram removed from it,
   by the pass's name, which the report says; none of a diagram no pass
   changed.
@@ -806,10 +805,6 @@ takes: the message names `csdfircone`, the pass over the diagram's JSON
 removing the variables outside the cone of influence before the model is
 emitted. `--por` the bounded model checker takes of a diagram
 `csdfirpor` annotated, and refuses of one it did not, naming `csdfirpor`.
-
-`--env` naming a function the checks data does not leave to it, and a
-function left to it that `--env` does not give, are refused as csdfirbmc
-refuses them.
 
 Its report is csdfirbmc's. An emitted model asks no `decide`, `apply`,
 `ghosts` or `invariants` request; those stay requests for a tool walking
@@ -829,8 +824,7 @@ method a model having nothing of it answers empty; a new driver reads
 any model of the interface. The emitted package implements it, its
 control states and edges written as code of Go; the adapter presenting
 the walk of csdf/bmc/explore as a model of the interface is the
-transitional implementation above. The environment part's model is a
-model of the same interface. The first driver takes `--max-states` and `--jobs` and prints csdfirbmc's
+transitional implementation above. The first driver takes `--max-states` and `--jobs` and prints csdfirbmc's
 JSON report; it takes the other options of the exploration as step 7 of
 Implementation order adds them, refusing each until then. The witness
 search, a second driver (Drivers), takes `--witness DIR` and writes
@@ -877,9 +871,10 @@ diagram, its inputs and its checks as a package of the language, explored
 by a driver of the language. Maintainability: the driver grows option by
 option against the conformance suite, which holds of an emitted model and
 of a walk over the protocol alike; the edge labels stay outside the semantics,
-which observes events only. The environment is a part rather than values
-fixed by `emit`, so the same checks data means the same with every tool
-and `--env` stays an option of the driver.
+which observes events only. The environment is fixed by `emit`, every
+function of it given in DEFS or in the checks' `ENVIRONMENT`, so the same
+checks data means the same with every tool, and no option of a driver
+changes what the model is (#515, step 1.5b).
 
 ### Drivers
 
@@ -1109,7 +1104,7 @@ increments each a failing test first and one commit:
    as code (docs/COMPILED_MODEL.md, step 1.4 of #515). The process-wide
    types (`spec.UseTypes`) are removed (docs/COMPILED_MODEL.md, step 3).
    The same for csdfglue-python, with its `emit` and its driver.
-7. The Go driver extended option by option: `--env`, then `--por`
+7. The Go driver extended option by option: `--por`
    (the cone of influence being the pass `csdfircone`), then `--symmetry` and `--stats`, each against the conformance
    suite. `--stats` reports what csdfirbmc's does, the conjuncts of a
    guard evaluated among them, of a model that counts them as it is asked
@@ -1117,16 +1112,19 @@ increments each a failing test first and one commit:
    is refused with `--stats: the model counts nothing of what its edges
    take`. `--symmetry` stores a state by the representative of its
    renamings the model gives (`model.Labels.Symmetric`), decided just in
-   time, when the driver asks it: what tells the IDs apart depends on
-   the functions of the environment `--env` gives, so no emitted model
-   decides it ahead. The emitted model reads for it the files of the
+   time, when the driver asks it. The emitted model reads for it the files of the
    checks module and of the definitions it carries (`CsdfSources`,
    `CsdfDefsSources`); a model renaming nothing is refused with
-   `--symmetry: the model renames nothing of its states`. `--env` comes first: until then the driver refuses `--env` as an
-   option it does not support yet, and checks data leaving a function of
-   the environment to `--env` with csdfirbmc's refusal of a function
-   nothing decides, so such checks data, which csdfirbmc explores, cannot
-   be explored by an emitted model (Consistency).
+   `--symmetry: the model renames nothing of its states`. `--env`, which
+   gave a function of the environment a value at run time, is removed
+   rather than added (#515, step 1.5b): every function of the environment
+   is defined in DEFS (the AOT stubs directory is DEFS too) or fixed in
+   the checks' `ENVIRONMENT`, and the checks data, a checks module or
+   `checks.Leave()` leaving one to `--env` (`null`, `None`) is refused
+   when the checks are read. Changing a value means emitting the model
+   again, so the model has no environment part and the driver is asked
+   no environment; csdfirbmc refuses `--env` as an option it does not
+   know, as every driver does (Consistency).
 8. The web forms: `web` of csdfglue-python (the Pyodide path moved out of
    csdfreplweb) and of csdfglue-go, and csdfreplweb bundling them.
    Revised by docs/COMPILED_MODEL.md: step 8 is the model's worker and

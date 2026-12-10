@@ -64,13 +64,6 @@ class RefusalTest(unittest.TestCase):
             "an atom ordering IDs": (ids_only(ONE_WAY, exists("k", atom("${} < $k", fixture.bound(0)))), checks(), {}, "ordered"),
             "an atom ordering an ID an ∃ binds, of a type no variable is named": (
                 ids_only(ONE_WAY, exists("j", atom('${} > "bb"', fixture.bound(0)))), checks(types={"k": ["a", "b", "c"], "j": ["a", "b", "c"]}), {}, "ordered"),
-            "a function of the environment nothing gives": (
-                ids_only(ONE_WAY, atom("$k が 予約済み")), checks(), {"environment": environment.over({"$_0 が 予約済み": None})},
-                "^nothing decides the environment's functions '\\$_0 が 予約済み'; give each in ENVIRONMENT$"),
-            "two functions of the environment nothing gives": (
-                ids_only(ONE_WAY, atom("$k が 予約済み"), atom("$k が 空き")), checks(),
-                {"environment": environment.over({"$_0 が 予約済み": None, "$_0 が 空き": None})},
-                "^nothing decides the environment's functions '\\$_0 が 予約済み', '\\$_0 が 空き'; "),
             "a function of the environment given as Python that tells IDs apart": (
                 ids_only(ONE_WAY, atom("$k が 予約済み")), checks(), {"environment": environment.over({"$_0 が 予約済み": lambda k: k == "a"})},
                 "'\\$_0 が 予約済み'.*tells the symmetric IDs apart"),
@@ -78,10 +71,10 @@ class RefusalTest(unittest.TestCase):
                 ids_only(ONE_WAY, builtin("ne", {"kind": "app", "fn": "next", "args": [fixture.term("k")]}, "k")),
                 checks(), {"environment": environment.over({"next": lambda k: {"a": "b", "b": "c", "c": "a"}[k]})},
                 "'next'.*tells the symmetric IDs apart"),
-            "an applied function nothing gives, listed with a declared one": (
-                ids_only(ONE_WAY, atom("$k が 予約済み"), builtin("ne", {"kind": "app", "fn": "next", "args": [fixture.term("k")]}, "k")),
-                checks(), {"environment": environment.over({"$_0 が 予約済み": None})},
-                "^nothing decides the environment's functions '\\$_0 が 予約済み', 'next'; "),
+            "an applied function nothing gives": (
+                ids_only(ONE_WAY, builtin("ne", {"kind": "app", "fn": "next", "args": [fixture.term("k")]}, "k")),
+                checks(), {"environment": environment.over({})},
+                "^nothing decides the environment's functions 'next'; give each in ENVIRONMENT$"),
             "an applied function given a truth value": (
                 ids_only(ONE_WAY, builtin("ne", {"kind": "app", "fn": "next", "args": [fixture.term("k")]}, "k")),
                 checks(), {"environment": environment.over({"next": True})},
@@ -100,11 +93,12 @@ class RefusalTest(unittest.TestCase):
     def test_a_symmetry_built_alone_refuses_every_undecided_function_first(self):
         # Setup
         from csdfbmc.symmetry import Symmetry
-        d = fixture.load(ids_only(ONE_WAY, atom("$k が 予約済み"), atom("$k が 空き")))
-        env = environment.over({"$_0 が 予約済み": None, "$_0 が 空き": None})
+        d = fixture.load(ids_only(ONE_WAY, builtin("ne", {"kind": "app", "fn": "next", "args": [fixture.term("k")]}, "k"),
+                                  builtin("ne", {"kind": "app", "fn": "prev", "args": [fixture.term("k")]}, "k")))
+        env = environment.over({})
 
         # Execute, Assert
-        with self.assertRaisesRegex(ValueError, "^nothing decides the environment's functions '\\$_0 が 予約済み', '\\$_0 が 空き'; "):
+        with self.assertRaisesRegex(ValueError, "^nothing decides the environment's functions 'next', 'prev'; "):
             Symmetry(d, checks(), fixture.glue(), env)
 
     def test_an_id_an_atom_puts_where_none_was_foreseen_is_refused(self):

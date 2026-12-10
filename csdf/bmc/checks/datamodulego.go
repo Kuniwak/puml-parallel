@@ -111,9 +111,7 @@ func (w *moduleWriter) given(e planned) string {
 	case e.f.Truth != nil:
 		w.Values = true
 		return "checks.Decide(func(args ...*value.Value) bool { return " + w.called(e, args) + " })"
-	case e.f.Value != nil:
-		w.Values = true
-		return "checks.Apply(func(args ...*value.Value) *value.Value { return " + w.called(e, args) + " })"
 	}
-	return "checks.Leave()"
+	w.Values = true
+	return "checks.Apply(func(args ...*value.Value) *value.Value { return " + w.called(e, args) + " })"
 }

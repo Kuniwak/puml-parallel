@@ -53,6 +53,8 @@ class RefusalTest(unittest.TestCase):
         "a cycle of references": (data(types={"A": {"type": "B"}, "B": record_of(a={"type": "A"})}), "cycle.*'A' -> 'B' -> 'A'"),
         "symmetric naming a type by other than a string": (data(symmetric=[1]), "symmetric"),
         "an environment of another value": (data(environment={"$_0 is open": 1}), "'\\$_0 is open'"),
+        "a function left to --env, which no longer exists": (data(environment={"$_0 is fine": None}),
+                                                             "'\\$_0 is fine' null.*--env is removed.*DEFS"),
     }
 
     def test_malformed_data_is_refused(self):
@@ -136,15 +138,15 @@ class TablesTest(unittest.TestCase):
         # Assert
         self.assertEqual(("ID",), checks.symmetric)
 
-    def test_a_truth_value_and_null_are_read_as_given(self):
+    def test_a_truth_value_is_read_as_given(self):
         # Setup
-        given = data(environment={"$_0 is open": True, "$_0 is shut": False, "$_0 is fine": None})
+        given = data(environment={"$_0 is open": True, "$_0 is shut": False})
 
         # Execute
         checks = checks_of(given)
 
         # Assert
-        self.assertEqual({"$_0 is open": True, "$_0 is shut": False, "$_0 is fine": None}, checks.environment)
+        self.assertEqual({"$_0 is open": True, "$_0 is shut": False}, checks.environment)
 
     def test_a_ghost_of_no_updates_keeps_its_initial_value(self):
         # Setup

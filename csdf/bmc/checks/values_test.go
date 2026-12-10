@@ -81,15 +81,15 @@ func TestSampledSaysWhetherATypeIsOrIsBuiltOfASample(t *testing.T) {
 	}
 }
 
-func TestNeedsAreTheFunctionsOfTheEnvironmentAndThoseLeftToEnv(t *testing.T) {
+func TestNeedsAreTheFunctionsOfTheEnvironmentNoneLeftOpen(t *testing.T) {
 	// Execute
 	declared, left := aModule().Needs()
 
 	// Verify
-	if diff := cmp.Diff([]string{"$_0 holds", "f($_0)", "it rains", "it snows"}, declared); diff != "" {
+	if diff := cmp.Diff([]string{"$_0 holds", "f($_0)", "it rains"}, declared); diff != "" {
 		t.Errorf("declared (-want +got):\n%s", diff)
 	}
-	if diff := cmp.Diff([]string{"it snows"}, left); diff != "" {
+	if diff := cmp.Diff([]string(nil), left); diff != "" {
 		t.Errorf("left (-want +got):\n%s", diff)
 	}
 }

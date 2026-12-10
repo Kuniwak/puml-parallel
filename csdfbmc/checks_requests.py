@@ -58,8 +58,7 @@ def describe(checks: Checks) -> dict:
 def checks_handle(checks: Checks) -> Handle:
     """The Handle that answers the requests about checks alone; its hello
     names no language, since it reads no atom."""
-    # What ENVIRONMENT gives; a function it leaves to --env is decided by
-    # nothing here, and the walk gives it.
+    # What ENVIRONMENT gives.
     environment = over(checks.environment)
 
     def decide(name: str, args: tuple) -> bool | None:

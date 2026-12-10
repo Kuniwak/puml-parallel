@@ -7,8 +7,10 @@ Which atoms are functions of the environment is declared, by the checks
 module alone: every key of its ENVIRONMENT declares one, and every other
 atom is read through the glue, which answers an atom it cannot read with
 an error. A key gives the function True, False or a pure function of the
-arguments in order, or None, which declares it and gives nothing. A
-declared function nothing gives is refused before the walk, listing every
+arguments in order; None, which once left it to the removed --env, is
+refused when the checks module is read (csdfbmc.checks), and a function
+the checks leave open is the glue's, defined in its DEFS. A function a
+term applies that nothing gives is refused before the walk, listing every
 one, and
 so is a declared name that names no function of the diagram. A function a
 term applies (App) is a function of the environment too: given in
@@ -41,8 +43,6 @@ from typing import Callable
 
 
 Given = bool | Callable[..., bool]
-# A key of ENVIRONMENT whose value is None declares the function and gives
-# nothing.
 
 # Decide is the value of the function named name for the values of its
 # arguments, in order, or None when it decides nothing for that name.
@@ -117,9 +117,7 @@ class Environment:
 NONE = Environment(decide=nothing, declared=frozenset(), given={})
 
 
-def over(module: Mapping[str, "Given | None"]) -> Environment:
+def over(module: Mapping[str, Given]) -> Environment:
     """The environment of a run: the functions the checks module's
-    ENVIRONMENT (module) declares, given by it where it gives one, and
-    undecided for the rest."""
-    given = {n: g for n, g in module.items() if g is not None}
-    return Environment(decide=_given_over_named(given, nothing), declared=frozenset(module), given=given)
+    ENVIRONMENT (module) declares, each given by it."""
+    return Environment(decide=_given_over_named(module, nothing), declared=frozenset(module), given=dict(module))

@@ -7,7 +7,7 @@ and given by the glue's DEFS.
      "symmetric": [TYPE, ...],
      "ghosts": [{"name": NAME, "initial": VALUE, "updates": {EVENT: FUNCTION, ...}}, ...],
      "invariants": [{"name": NAME, "holds": FUNCTION}, ...],
-     "environment": {ATOM-FUNCTION: true | false | null | {"decide": FUNCTION} | {"apply": FUNCTION}, ...}}
+     "environment": {ATOM-FUNCTION: true | false | {"decide": FUNCTION} | {"apply": FUNCTION}, ...}}
 
     DOMAIN = {"values": [VALUE, ...]}
            | {"sample": {"values": [VALUE, ...], "beyond": DOMAIN}}
@@ -285,12 +285,15 @@ def _invariants(data: dict, code: Functions) -> dict:
 
 
 def _given(name: str, given, code: Functions):
-    if given is None or isinstance(given, bool):
+    if given is None:
+        raise ValueError(f"the checks data's environment gives {name!r} null, which left it to --env; --env is removed, so give it "
+                         "true, false, {\"decide\": FUNCTION} or {\"apply\": FUNCTION}, or define it in the DEFS of the glue and leave the key out")
+    if isinstance(given, bool):
         return given
     if isinstance(given, dict) and len(given) == 1 and next(iter(given)) in ("decide", "apply"):
         (how, function), = given.items()
         return code(_function(function, f"the function of the environment {name!r}"), (how, name))
-    raise ValueError(f"the checks data's environment gives {name!r} the value {given!r}; give true, false, null, "
+    raise ValueError(f"the checks data's environment gives {name!r} the value {given!r}; give true, false, "
                      "{\"decide\": FUNCTION} or {\"apply\": FUNCTION}")
 
 
