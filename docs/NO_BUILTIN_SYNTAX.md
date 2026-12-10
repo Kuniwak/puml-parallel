@@ -52,8 +52,8 @@ Open, outside this record:
   `self-transition-repeatable`'s.
 
 The composing tools take a glue as csdflint does, by `-evaluator LANG=CMD` or
-`-evaluator-module MODULE` (with `-python`), and the Go glue's table by
-`-evaluator-go`. Given one, a tool lifts every clause of its operands before
+`-evaluator-module MODULE` (with `-python`), the Go glue being the command
+csdfglue-go. Given one, a tool lifts every clause of its operands before
 it checks the names they read, so an author-written `exists` marker binds
 its name; it refuses with exit 2 an operand recording another language, a
 glue providing no `rendering`, and a marker it cannot lift; and it writes
@@ -77,11 +77,8 @@ markers, and a clause is read in the language of the file it is written
 in, so the global diagram's clauses are of the language the global diagram
 records.
 
-`-evaluator-go` names the Go glue's rendering only: the composing tools take
-it, since they need the static table alone. csdflint and csdfirbmc take no
-`-evaluator-go`: csdflint's rule asks `lint` of a glue of the protocol, and
-csdfirbmc walks atoms of Go through `csdfirbmc go`, which compiles them.
-From the major release, a tool names a glue only by `-evaluator LANG=CMD` and
+`-evaluator-go`, which named the Go glue's table in-process, is removed
+(docs/GLUE_COMMANDS.md, step 9). From the major release, a tool names a glue only by `-evaluator LANG=CMD` and
 `-prover LANG=CMD`, and lifts no language in-process (docs/GLUE_COMMANDS.md).
 
 Context

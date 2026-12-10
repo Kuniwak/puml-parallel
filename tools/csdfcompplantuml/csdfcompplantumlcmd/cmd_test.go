@@ -6,6 +6,7 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
+	"github.com/Kuniwak/puml-parallel/v14/tools/gluetest"
 	"github.com/Kuniwak/puml-parallel/v14/version"
 	"github.com/google/go-cmp/cmp"
 )
@@ -31,10 +32,10 @@ func TestNewMainFuncComposesATree(t *testing.T) {
 		Stdin string
 	}{
 		"a tree file (paths resolved against the directory of the tree file)": {
-			Args: []string{"-evaluator-go", "../../../csdf/coreio/testdata/in_out_tree.json"},
+			Args: []string{"-evaluator", gluetest.GoGlueEvaluator(goGlueEnv), "../../../csdf/coreio/testdata/in_out_tree.json"},
 		},
 		"a tree on standard input (paths resolved against -base)": {
-			Args: []string{"-evaluator-go", "-base", "../../../csdf/coreio/testdata", "-"},
+			Args: []string{"-evaluator", gluetest.GoGlueEvaluator(goGlueEnv), "-base", "../../../csdf/coreio/testdata", "-"},
 			Stdin: `{
 				"op": "HIDE",
 				"proc": {
@@ -55,6 +56,7 @@ func TestNewMainFuncComposesATree(t *testing.T) {
 			// Setup
 			cmdFunc := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())
 			spy := cli.SpyProcInout()
+			spy.Env = goGlueEnv
 			spy.Stdin = strings.NewReader(testCase.Stdin)
 
 			// Execute
@@ -135,7 +137,7 @@ func TestNewMainFuncWritesTheCompositionThroughTheGlue(t *testing.T) {
 		WantIn []string
 	}{
 		"the constructs of the composition as the Go glue's markers (representative value)": {
-			Args:   []string{"-evaluator-go", "-base", "../../csdfhide/csdfhidecmd/testdata", "-"},
+			Args:   []string{"-base", "../../csdfhide/csdfhidecmd/testdata", "-"},
 			Stdin:  `{"op": "HIDE", "channels": ["put"], "proc": {"op": "REFER", "path": "put_go.puml"}}`,
 			WantIn: []string{"' CSDF-LANGUAGE go 2\n", `csdfbuiltin.Exists("Small", ?k, ?k < 2 && csdfbuiltin.Eq($x', ?k))`},
 		},
@@ -149,6 +151,7 @@ func TestNewMainFuncWritesTheCompositionThroughTheGlue(t *testing.T) {
 			// Setup
 			cmdFunc := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())
 			spy := cli.SpyProcInout()
+			spy.Env = goGlueEnv
 			spy.Stdin = strings.NewReader(tc.Stdin)
 
 			// Execute

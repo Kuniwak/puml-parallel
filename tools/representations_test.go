@@ -45,15 +45,15 @@ func TestToolsOfOneRepresentationRefuseADiagramDeclaringRepresentations(t *testi
 		command cli.CommandFunc
 		args    func(diagram, trace, tree, out string) []string
 	}{
-		"csdfcompplantuml": {tools.NewCommandFunc(csdfcompplantumlcmd.NewParseOptionsFunc(), csdfcompplantumlcmd.NewMainFunc()), func(d, tr, tree, o string) []string { return []string{"-evaluator-go", tree} }},
+		"csdfcompplantuml": {tools.NewCommandFunc(csdfcompplantumlcmd.NewParseOptionsFunc(), csdfcompplantumlcmd.NewMainFunc()), func(d, tr, tree, o string) []string { return []string{tree} }},
 		"csdfdecorate":     {tools.NewCommandFunc(csdfdecoratecmd.NewParseOptionsFunc(), csdfdecoratecmd.NewMainFunc()), func(d, tr, tree, o string) []string { return []string{d} }},
 		"csdfevents":       {tools.NewCommandFunc(csdfeventscmd.NewParseOptionsFunc(), csdfeventscmd.NewMainFunc()), func(d, tr, tree, o string) []string { return []string{d} }},
 		"csdffailurechk":   {tools.NewCommandFunc(csdffailurechkcmd.NewParseOptionsFunc(), csdffailurechkcmd.NewMainFunc()), func(d, tr, tree, o string) []string { return []string{d, tr} }},
-		"csdfhide":         {tools.NewCommandFunc(csdfhidecmd.NewParseOptionsFunc(), csdfhidecmd.NewMainFunc()), func(d, tr, tree, o string) []string { return []string{"-evaluator-go", "-channels", "e", d} }},
+		"csdfhide":         {tools.NewCommandFunc(csdfhidecmd.NewParseOptionsFunc(), csdfhidecmd.NewMainFunc()), func(d, tr, tree, o string) []string { return []string{"-channels", "e", d} }},
 		"csdfimpl":         {tools.NewCommandFunc(csdfimplcmd.NewParseOptionsFunc(), csdfimplcmd.NewMainFunc()), func(d, tr, tree, o string) []string { return []string{"-lang", "go", d} }},
 		"csdflivelockfree": {tools.NewCommandFunc(csdflivelockfreecmd.NewParseOptionsFunc(), csdflivelockfreecmd.NewMainFunc()), func(d, tr, tree, o string) []string { return []string{d} }},
-		"csdfparallel":     {tools.NewCommandFunc(csdfparallelcmd.NewParseOptionsFunc(), csdfparallelcmd.NewMainFunc()), func(d, tr, tree, o string) []string { return []string{"-evaluator-go", d, d} }},
-		"csdfpromote":      {tools.NewCommandFunc(csdfpromotecmd.NewParseOptionsFunc(), csdfpromotecmd.NewMainFunc()), func(d, tr, tree, o string) []string { return []string{"-evaluator-go", d} }},
+		"csdfparallel":     {tools.NewCommandFunc(csdfparallelcmd.NewParseOptionsFunc(), csdfparallelcmd.NewMainFunc()), func(d, tr, tree, o string) []string { return []string{d, d} }},
+		"csdfpromote":      {tools.NewCommandFunc(csdfpromotecmd.NewParseOptionsFunc(), csdfpromotecmd.NewMainFunc()), func(d, tr, tree, o string) []string { return []string{d} }},
 		"csdfrefinement":   {tools.NewCommandFunc(csdfrefinementcmd.NewParseOptionsFunc(), csdfrefinementcmd.NewMainFunc()), func(d, tr, tree, o string) []string { return []string{"-m", "t", d, d} }},
 		"csdfrepl":         {tools.NewCommandFunc(csdfreplcmd.NewParseOptionsFunc(), csdfreplcmd.NewMainFunc()), func(d, tr, tree, o string) []string { return []string{d} }},
 		"csdfreplweb":      {tools.NewCommandFunc(csdfreplwebcmd.NewParseOptionsFunc(), csdfreplwebcmd.NewMainFunc()), func(d, tr, tree, o string) []string { return []string{d} }},

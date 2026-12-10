@@ -28,7 +28,7 @@ func NewMainFunc() cli.MainFunc[*Options] {
 		}
 
 		sock := repldsock.ResolveSocketPath(opts.Sock, inout.Env)
-		return toolglue.WithSpelling(opts.Glue.Glues, inout, func(lift coreio.Lift, spell core.Spell) error {
+		return toolglue.WithSpelling(opts.Glue, inout, func(lift coreio.Lift, spell core.Spell) error {
 			service := serviceOf(opts, lift, spell)
 
 			interrupts := make(chan os.Signal, 1)

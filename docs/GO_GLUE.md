@@ -136,12 +136,12 @@ so a marker is read as the builtin of its construct and evaluated by the
 walk. A diagram recording another language or version, a marker in a
 diagram recording none, a term other than a hole or a literal in a
 construct, and a construct no builtin reads yet are refused with exit 2.
-csdfparallel, csdfhide and csdfpromote given `-evaluator-go` read and
-write the markers through the same table, in-process
-(docs/NO_BUILTIN_SYNTAX.md, Tools):
+csdfparallel, csdfhide and csdfpromote read and write the markers through
+the same table, in the command csdfglue-go, the glue of a diagram recording
+go (docs/NO_BUILTIN_SYNTAX.md, Tools):
 
 ```
-$ csdfpromote -evaluator-go -format json printer_retry_go.puml
+$ csdfpromote -format json printer_retry_go.puml
 ```
 
 The functions of csdfbuiltin mean their constructs where an atom calls
