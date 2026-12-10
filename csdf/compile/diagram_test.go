@@ -14,7 +14,7 @@ import (
 
 func TestAtomsOfListsEveryAtomOfADiagramWithItsLine(t *testing.T) {
 	// Setup
-	data, err := os.ReadFile("../explore/testdata/printer_retry_formal.json")
+	data, err := os.ReadFile("../bmc/explore/testdata/printer_retry_formal.json")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -64,7 +64,7 @@ func TestInputsOfListsEachInputFunctionOnceAtItsFirstEdge(t *testing.T) {
 
 func TestInputsOfReadsADiagramBindingByAnExistsMarker(t *testing.T) {
 	// Setup
-	data, err := os.ReadFile("../explore/testdata/HIDDEN.json")
+	data, err := os.ReadFile("../bmc/explore/testdata/HIDDEN.json")
 	if err != nil {
 		t.Fatal(err)
 	}

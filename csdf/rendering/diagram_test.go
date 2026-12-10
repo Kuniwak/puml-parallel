@@ -161,10 +161,10 @@ type forgetfulGlue struct {
 	lifts *int
 }
 
-func (g forgetfulGlue) Lift(w clause.AtomWire, role core.Role, version string) (forms.Form, bool, error) {
+func (g forgetfulGlue) Lift(w clause.AtomWire, role core.Role, version string) (rendering.LiftAnswer, bool, error) {
 	*g.lifts++
 	if *g.lifts > 1 {
-		return forms.Form{"atom": map[string]any{"text": []any{"x"}, "holes": []any{}, "primed": []any{}}}, true, nil
+		return rendering.LiftAnswer{Form: forms.Form{"atom": map[string]any{"text": []any{"x"}, "holes": []any{}, "primed": []any{}}}}, true, nil
 	}
 	return g.Glue.Lift(w, role, version)
 }

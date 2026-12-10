@@ -89,3 +89,34 @@ func TestOfMakesTheFormOnlyKeyReadsBack(t *testing.T) {
 		})
 	}
 }
+
+func TestConjunctsOfAreTheTopLevelConjunctsOfAFormNestedAndFlattened(t *testing.T) {
+	e0 := forms.Form{"empty": []any{map[string]any{"arg": 0}}}
+	e1 := forms.Form{"empty": []any{map[string]any{"arg": 1}}}
+	e2 := forms.Form{"empty": []any{map[string]any{"arg": 2}}}
+	tests := map[string]struct {
+		form    forms.Form
+		want    []forms.Form
+		wantErr bool
+	}{
+		"a form that is no and": {e0, []forms.Form{e0}, false},
+		"an and":                {forms.Form{"and": []any{e0, e1}}, []forms.Form{e0, e1}, false},
+		"a nested and":          {forms.Form{"and": []any{e0, map[string]any{"and": []any{e1, e2}}}}, []forms.Form{e0, e1, e2}, false},
+		"an and of no list":     {forms.Form{"and": e0}, nil, true},
+		"an and of no form":     {forms.Form{"and": []any{1}}, nil, true},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			got, err := forms.ConjunctsOf(tt.form)
+
+			// Assert
+			if (err != nil) != tt.wantErr {
+				t.Fatalf("want an error %v, got %v", tt.wantErr, err)
+			}
+			if !reflect.DeepEqual(got, tt.want) {
+				t.Errorf("got %v, want %v", got, tt.want)
+			}
+		})
+	}
+}

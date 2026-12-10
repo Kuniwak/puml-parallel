@@ -165,7 +165,7 @@ func buildEnv(t *testing.T) map[string]string {
 // bound of ∃, and td the directory of its definitions and checks data.
 func markedHiddenDiagram(t *testing.T) (path, td string) {
 	t.Helper()
-	td = "../../../csdf/bmc/compile/testdata/hidden/"
+	td = "../../../csdf/compile/testdata/hidden/"
 	data, err := os.ReadFile(td + "HIDDEN.json")
 	if err != nil {
 		t.Fatal(err)

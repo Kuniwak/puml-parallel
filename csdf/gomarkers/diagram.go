@@ -31,10 +31,19 @@ func (Glue) Render(form forms.Form, _ core.Role, primed []bool) (clause.AtomWire
 	return clause.AtomWire{Text: text, Holes: holes, Primed: primed}, nil
 }
 
-// Lift is the form Lift reads of the source of atom: the Go glue's markers
-// are spelled alike in every version it reads.
-func (Glue) Lift(atom clause.AtomWire, _ core.Role, _ string) (forms.Form, bool, error) {
-	return Lift(Source(atom.Text, atom.Holes), atom.Primed)
+// Lift is the form Lift reads of the source of atom, with its conjuncts
+// as the Go glue writes them (rendering.ConjunctAtoms): the Go glue's
+// markers are spelled alike in every version it reads.
+func (g Glue) Lift(atom clause.AtomWire, role core.Role, _ string) (rendering.LiftAnswer, bool, error) {
+	form, ok, err := Lift(Source(atom.Text, atom.Holes), atom.Primed)
+	if err != nil || !ok {
+		return rendering.LiftAnswer{}, ok, err
+	}
+	conjuncts, err := rendering.ConjunctAtoms(g.Render, form, role, atom.Primed)
+	if err != nil {
+		return rendering.LiftAnswer{}, false, err
+	}
+	return rendering.LiftAnswer{Form: form, Conjuncts: conjuncts}, true, nil
 }
 
 // Lifted is diagram, as csdfpromote -format json prints it, with every atom

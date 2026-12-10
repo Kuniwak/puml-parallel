@@ -1,6 +1,6 @@
 @startuml PRIOS
 ' CSDF-LANGUAGE go 2
-' csdf/bmc/compile/testdata/prios/PRIOS.puml as a case: Jobs of
+' csdf/compile/testdata/prios/PRIOS.puml as a case: Jobs of
 ' defs gives the job of a start and each value of Prio (TypeValues).
 ' CSDF-INPUTS start = Jobs; 1, 2
 state "idle" as idle

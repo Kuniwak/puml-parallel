@@ -44,3 +44,32 @@ func Marked(t testing.TB, data []byte) []byte {
 	}
 	return out
 }
+
+// ConjunctKinds are the kinds of the conjuncts at the top of the clauses
+// of the diagram JSON data, read as a document, whose markers may bind
+// names.
+func ConjunctKinds(t testing.TB, data []byte) map[string]bool {
+	t.Helper()
+	doc, err := core.ReadDiagramDoc(bytes.NewReader(data))
+	if err != nil {
+		t.Fatal(err)
+	}
+	clauses, err := doc.Clauses()
+	if err != nil {
+		t.Fatal(err)
+	}
+	kinds := map[string]bool{}
+	for _, f := range clauses {
+		for _, c := range f.Conjuncts {
+			switch c.(type) {
+			case clause.Atom:
+				kinds["atom"] = true
+			case clause.Builtin:
+				kinds["builtin"] = true
+			case clause.Exists:
+				kinds["exists"] = true
+			}
+		}
+	}
+	return kinds
+}

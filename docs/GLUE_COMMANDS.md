@@ -283,7 +283,7 @@ reads, never an option of a tool:
 | `CSDF_PYODIDE` | csdfglue-python | the URL its web form loads Pyodide from; also its option `--pyodide URL` |
 
 csdfglue-go compiles the atoms it is asked of with its definitions, as
-csdf/bmc/compile does (docs/GO_GLUE.md, Compilation), and keeps the
+csdf/compile does (docs/GO_GLUE.md, Compilation), and keeps the
 result under `$CSDF_CACHE/csdfglue-go`; the tools neither build nor cache
 anything of a glue.
 
