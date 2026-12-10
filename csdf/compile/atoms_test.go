@@ -239,3 +239,16 @@ func TestAtIsNothingForLineZero(t *testing.T) {
 		})
 	}
 }
+
+func TestAnAtomsKeyTellsANextStateFunctionApartFromAGuardOfItsText(t *testing.T) {
+	// Setup
+	w := guard("Step(", ")")
+
+	// Execute
+	asGuard, asFunction, again := Atom{Wire: w}.Key(), Atom{Wire: w, Transform: true}.Key(), Atom{Wire: w, File: "d.puml", Line: 3}.Key()
+
+	// Assert
+	if asGuard == asFunction || asGuard != again {
+		t.Errorf("keys %q, %q and %q: want the guard's apart from the function's, and where it is written no part of it", asGuard, asFunction, again)
+	}
+}

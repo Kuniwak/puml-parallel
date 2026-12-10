@@ -33,6 +33,10 @@ type Atom struct {
 	Line      int
 }
 
+// Key is a as the compiler compiles it once: its key (inprocess.Key), a
+// next-state function's apart from a guard's of the same text.
+func (a Atom) Key() string { return fmt.Sprintf("%t %s", a.Transform, inprocess.Key(a.Wire)) }
+
 // at is what a message of a says first: where it is written (At).
 func (a Atom) at() string { return At(a.File, a.Line) }
 
@@ -270,7 +274,7 @@ func GenerateAtoms(atoms []Atom, inputs []Input) (GeneratedAtoms, error) {
 	var cs []compiled
 	seen := map[string]bool{}
 	for _, a := range atoms {
-		k := fmt.Sprintf("%t %s", a.Transform, inprocess.Key(a.Wire))
+		k := a.Key()
 		if seen[k] {
 			continue
 		}

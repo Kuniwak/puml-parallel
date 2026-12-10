@@ -20,7 +20,6 @@ import (
 	"slices"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/checks"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/inprocess"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/compile"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
@@ -201,9 +200,7 @@ func (g *Glue) answer(line []byte) ([]byte, error) {
 			atom = compile.Atom{Wire: r.Post, Transform: true}
 		}
 		return g.ask(line, len(r.Values), func() bool {
-			return slices.ContainsFunc(g.atoms, func(a compile.Atom) bool {
-				return a.Transform == atom.Transform && inprocess.Key(a.Wire) == inprocess.Key(atom.Wire)
-			})
+			return slices.ContainsFunc(g.atoms, func(a compile.Atom) bool { return a.Key() == atom.Key() })
 		}, func() { g.atoms = append(g.atoms, atom) })
 	case "inputs":
 		inputs := 0
