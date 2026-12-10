@@ -274,3 +274,20 @@ func membership(e *ast.CallExpr) (ast.Expr, []ast.Expr, bool) {
 	}
 	return e.Args[0], tup.Args, true
 }
+
+// Leaves are the atoms of the leaves of t, in the order of
+// guardtree.LeafPaths: those of its operands in order, then of what it
+// negates.
+func Leaves(t Tree) []clause.AtomWire {
+	if t.Leaf != nil {
+		return []clause.AtomWire{t.Leaf.Atom}
+	}
+	var out []clause.AtomWire
+	for _, sub := range slices.Concat(t.Or, t.And) {
+		out = append(out, Leaves(sub)...)
+	}
+	if t.Not != nil {
+		out = append(out, Leaves(*t.Not)...)
+	}
+	return out
+}

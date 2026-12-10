@@ -15,6 +15,7 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/inprocess"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/goboundaries"
 	"github.com/Kuniwak/puml-parallel/v14/csdfbmc/messages"
 )
 
@@ -228,6 +229,25 @@ func (w *lineWriter) printf(format string, args ...any) {
 // back is a //line directive naming the next line in the file itself.
 func (w *lineWriter) back() { w.printf("//line %s:%d\n", w.file, w.lines+2) }
 
+// leaves writes csdfLeavesI, of the parameters sig of the guard c, the
+// i-th atom: the value of each leaf of its truth structure as the Go glue
+// answers it (goboundaries.Of), in order, at its source line.
+func (w *lineWriter) leaves(i int, sig string, c compiled) {
+	var exprs []string
+	for _, l := range goboundaries.Leaves(*goboundaries.Of(c.atom.Wire, "guard")) {
+		exprs = append(exprs, source(l))
+	}
+	body := fmt.Sprintf("return []bool{%s}", strings.Join(exprs, ", "))
+	w.printf("\nfunc csdfLeaves%d(%s) []bool {\n", i, sig)
+	if c.atom.Line > 0 {
+		w.printf("//line %s:%d\n\t%s\n", c.atom.File, c.atom.Line, body)
+		w.back()
+	} else {
+		w.printf("\t%s\n", body)
+	}
+	w.printf("}\n")
+}
+
 // AtomsFile is the name of the file GenerateAtoms writes, in the package
 // of the definitions.
 const AtomsFile = "csdf_atoms.go"
@@ -241,6 +261,11 @@ const AtomsFile = "csdf_atoms.go"
 type GeneratedAtoms struct {
 	Source        []byte
 	Guards, Posts map[string]string
+	// Leaves are the functions of the leaves of the guards, by the key of
+	// their atom, each func(args []*value.Value) ([]bool, error): the value
+	// of each leaf of the atom's truth structure as the Go glue answers it
+	// (goboundaries.Of), in the order of goboundaries.Leaves.
+	Leaves map[string]string
 }
 
 // GenerateAtoms is the Go source of atoms in the package of the
@@ -307,6 +332,9 @@ var _ = csdfbuiltin.Eq
 			w.printf("\treturn %s\n", c.expr)
 		}
 		w.printf("}\n")
+		if !c.post {
+			w.leaves(i, sig, c)
+		}
 	}
 	for i, in := range inputs {
 		params := make([]string, in.Inputs)
@@ -327,7 +355,7 @@ var _ = csdfbuiltin.Eq
 		}
 		w.printf("}\n")
 	}
-	out := GeneratedAtoms{Guards: map[string]string{}, Posts: map[string]string{}}
+	out := GeneratedAtoms{Guards: map[string]string{}, Posts: map[string]string{}, Leaves: map[string]string{}}
 	for i, c := range cs {
 		args := make([]string, len(c.params))
 		name := "args"
@@ -344,6 +372,9 @@ var _ = csdfbuiltin.Eq
 			fn := fmt.Sprintf("CsdfGuard%d", i)
 			out.Guards[key] = fn
 			w.printf("\n// %s is the guard %s.\nfunc %s(args []*value.Value) (ok bool, err error) {\n\tdefer CatchAll(&err, %s)\n\treturn %s, nil\n}\n", fn, strconv.Quote(key), fn, where, call)
+			leaves := fmt.Sprintf("CsdfLeaves%d", i)
+			out.Leaves[key] = leaves
+			w.printf("\n// %s is the leaves of the guard %s.\nfunc %s(args []*value.Value) (leaves []bool, err error) {\n\tdefer CatchAll(&err, %s)\n\treturn csdfLeaves%d(%s), nil\n}\n", leaves, strconv.Quote(key), leaves, where, i, strings.Join(args, ", "))
 			continue
 		}
 		places := "nil"

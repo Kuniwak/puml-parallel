@@ -72,6 +72,42 @@ func TestGenerateAtomsWritesGoOfEachAtomAtItsSourceLine(t *testing.T) {
 	}
 }
 
+func TestGenerateAtomsWritesTheLeavesOfEachGuardAsTheGoGlueSplitsIt(t *testing.T) {
+	tests := map[string]struct {
+		atom clause.AtomWire
+		want string
+	}{
+		"one condition, one leaf": {atom: guard("Lt(", ", Int(2))"), want: "return []bool{Lt(_0, Int(2))}"},
+		"or, and and not, each leaf in order": {atom: guard("Eq(", ", Int(1)) || !(Gt(", ", Int(0)) && Ok(", "))"),
+			want: "return []bool{Eq(_0, Int(1)), Gt(_1, Int(0)), Ok(_2)}"},
+		"a membership of literals, a leaf per literal": {atom: guard("In(", ", Tup(Int(1), Int(5)))"),
+			want: "return []bool{Eq(_0, Int(1)), Eq(_0, Int(5))}"},
+	}
+	for name, tc := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			atoms := []Atom{{Wire: tc.atom, File: "d.puml", Line: 3}}
+
+			// Execute
+			got, err := GenerateAtoms(atoms, nil)
+
+			// Verify
+			if err != nil {
+				t.Fatal(err)
+			}
+			if _, err := parser.ParseFile(token.NewFileSet(), "atoms.go", got.Source, parser.AllErrors); err != nil {
+				t.Fatalf("not Go: %v\n%s", err, got.Source)
+			}
+			if !strings.Contains(string(got.Source), "//line d.puml:3\n\t"+tc.want) {
+				t.Errorf("want %q in\n%s", tc.want, got.Source)
+			}
+			if diff := cmp.Diff(map[string]string{inprocess.Key(tc.atom): "CsdfLeaves0"}, got.Leaves); diff != "" {
+				t.Errorf("Leaves (-want +got):\n%s", diff)
+			}
+		})
+	}
+}
+
 func TestGenerateAtomsCallsEachInputFunctionOfItsInputsAtItsSourceLine(t *testing.T) {
 	// Setup
 	inputs := []Input{{Function: "Jobs", Inputs: 2, File: "d.puml", Line: 9}, {Function: "Start", File: "d.puml", Line: 12}, {Function: "Promoted", Inputs: 1, File: "d.puml"}}
