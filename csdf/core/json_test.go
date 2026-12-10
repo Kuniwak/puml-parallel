@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"maps"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -750,8 +751,8 @@ func TestAFormulaIsWrittenAndReadBack(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if d := cmp.Diff(c.f, got); d != "" {
-				t.Errorf("the formula read back (-want +got):\n%s", d)
+			if !reflect.DeepEqual(c.f, got) {
+				t.Errorf("the formula read back (-want +got):\n%s", cmp.Diff(c.f, got))
 			}
 			if d := sameJSON(t, c.want, data); d != "" {
 				t.Errorf("the JSON written (-want +got):\n%s", d)
