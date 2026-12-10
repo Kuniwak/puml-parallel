@@ -49,5 +49,5 @@ Options:
 
 // NewMainFunc writes the coned diagram.
 func NewMainFunc() cli.MainFunc[*checkspass.Options] {
-	return checkspass.NewMainFunc(explore.Coned)
+	return checkspass.NewMainFunc(checkspass.OfReads(explore.Coned))
 }

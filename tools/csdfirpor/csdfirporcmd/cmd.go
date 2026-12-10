@@ -51,5 +51,5 @@ Options:
 
 // NewMainFunc writes the annotated diagram.
 func NewMainFunc() cli.MainFunc[*checkspass.Options] {
-	return checkspass.NewMainFunc(explore.Independence)
+	return checkspass.NewMainFunc(checkspass.OfReads(explore.Independence))
 }

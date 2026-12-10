@@ -230,3 +230,30 @@ func TestTheModuleAnswersTheFunctionsOfTheEnvironment(t *testing.T) {
 		}
 	})
 }
+
+func TestTheDataGivesItsTypesSymmetricTypesAndEnvironmentAsTheChecksRequestDoes(t *testing.T) {
+	// Setup
+	yes := true
+	d, err := ReadData(strings.NewReader(`{"csdf-checks": 1, "types": {"ID": {"values": ["a", "b"]}}, "symmetric": ["ID"],
+		"environment": {"it shines": true, "f($_0)": {"apply": "F"}, "$_0 holds": {"decide": "Holds"}}}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Execute
+	got, err := d.Glue()
+
+	// Assert
+	if err != nil {
+		t.Fatal(err)
+	}
+	ids := []*value.Value{value.String("a"), value.String("b")}
+	want := glue.Checks{
+		Types:       map[string]glue.Type{"ID": {Domain: glue.Domain{Values: &ids}}},
+		Symmetric:   []string{"ID"},
+		Environment: map[string]glue.Given{"it shines": {Truth: &yes}, "f($_0)": {Function: true}, "$_0 holds": {Function: true}},
+	}
+	if diff := cmp.Diff(want, got, cmp.Comparer(value.Equal)); diff != "" {
+		t.Errorf("(-want +got):\n%s", diff)
+	}
+}

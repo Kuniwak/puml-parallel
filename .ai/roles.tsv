@@ -44,6 +44,7 @@ csdf/bmc/proverglue	the proof glue of a prover that needs no prover, the referen
 csdf/bmc/provermarkers	the markers of the proof glues (Isabelle, Lean): render and lift of csdf_* applications
 csdf/bmc/report	report of a csdfirbmc walk's findings, in text or JSON
 csdf/bmc/spec	operations an atom, definition or checks module of the Go glue is written with
+csdf/bmc/symmetry	symmetry reduction of a walk or a driver: the representative of a state's renamings by the IDs of the symmetric types
 csdf/bmc/value	values of the bounded model checker
 csdf/bmc/witness	search of a model for shortest witness traces of coverage items
 csdf/clause	internal representation of a clause: a logical skeleton over atoms
@@ -79,6 +80,7 @@ csdf/internal/pyunicode/pyunicodegen/genpyunicode	go generate command writing py
 csdf/internal/pyvalue	JSON values handled (read, written, printed) as Python does
 csdf/ircover	coverage of a diagram's items by traces
 csdf/jsonstrict	strict JSON decoding refusing unknown or duplicate keys
+csdf/optmap	conversion between nil and empty as the spelling of a map holding nothing
 csdf/lint	checker reporting what is wrong in a Composable State Diagram
 csdf/logic	first-order logic over opaque predicates
 csdf/lts	finite labelled transition systems with the CSP operators on them
@@ -174,6 +176,8 @@ tools/csdfiremit	main of csdfiremit, wiring its command package to the process
 tools/csdfiremit/csdfiremitcmd	command csdfiremit: writes the model files of a diagram via its language's glue
 tools/csdfirpor	main of csdfirpor, wiring its command package to the process
 tools/csdfirpor/csdfirporcmd	command csdfirpor: annotates the maps whose instances move independently, for --por
+tools/csdfirsym	main of csdfirsym, wiring its command package to the process
+tools/csdfirsym/csdfirsymcmd	command csdfirsym: judges SYMMETRIC by the glue and annotates what --symmetry renames
 tools/csdflint	main of csdflint, wiring its command package to the process
 tools/csdflint/csdflintcmd	command csdflint: lints diagrams into a TSV findings table
 tools/csdflivelockfree	main of csdflivelockfree, wiring its command package to the process

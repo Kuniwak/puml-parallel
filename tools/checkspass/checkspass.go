@@ -1,9 +1,10 @@
 // Package checkspass is a pass over CSDF-IR guided by checks data, as a
 // command: it reads a diagram's JSON on its standard input, CHECKS as its
-// argument, asks the glue of the diagram's language what the updates of
-// the ghosts and the invariants of CHECKS read, and writes what its pass
-// makes of the diagram and those reads. csdfircone and csdfirpor are such
-// commands.
+// argument, and writes what its pass makes of them, asking the glue of the
+// diagram's language, started at the first question (gluelaunch.Lazy):
+// what the updates of the ghosts and the invariants of CHECKS read
+// (csdfircone, csdfirpor), or what only the language tells of symmetry
+// (csdfirsym).
 package checkspass
 
 import (
@@ -16,6 +17,7 @@ import (
 	"os"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/checks"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/gluelaunch"
@@ -37,9 +39,30 @@ type Options struct {
 // CommonOptions returns the parsed common options.
 func (o *Options) CommonOptions() *tools.CommonOptions { return o.Common }
 
-// Pass is what a command makes of a diagram's JSON raw, read leniently,
-// and of what the checks data's properties read.
-type Pass func(raw io.Reader, reads glue.Checks) ([]byte, error)
+// Input is what a pass reads: the diagram's JSON Raw, read once, and the
+// Diagram it is, read leniently; the checks Data; and the Glue of the
+// diagram's language, started when the pass first asks it.
+type Input struct {
+	Raw     []byte
+	Diagram *core.Diagram
+	Data    *checks.Data
+	Glue    *gluelaunch.Lazy
+}
+
+// Pass is what a command makes of its Input.
+type Pass func(in Input) ([]byte, error)
+
+// OfReads is the Pass of pass, a function of the diagram's JSON and of
+// what the checks data's properties read (gluelaunch.Lazy.Reads).
+func OfReads(pass func(raw io.Reader, reads glue.Checks) ([]byte, error)) Pass {
+	return func(in Input) ([]byte, error) {
+		reads, err := in.Glue.Reads()
+		if err != nil {
+			return nil, err
+		}
+		return pass(bytes.NewReader(in.Raw), reads)
+	}
+}
 
 // Usage is a pass command's usage: Head before its options and Examples
 // after them, each a format of the command's name (%[1]s).
@@ -104,7 +127,7 @@ func NewMainFunc(pass Pass) cli.MainFunc[*Options] {
 	}
 }
 
-func run(pass Pass, opts *Options, inout *cli.ProcInout) error {
+func run(pass Pass, opts *Options, inout *cli.ProcInout) (err error) {
 	raw, err := io.ReadAll(inout.Stdin)
 	if err != nil {
 		return err
@@ -122,14 +145,13 @@ func run(pass Pass, opts *Options, inout *cli.ProcInout) error {
 	if err != nil {
 		return err
 	}
-	if _, err := toolinput.ReadChecksData(opts.Checks); err != nil {
-		return err
-	}
-	reads, err := gluelaunch.PropertyReads(opts.Glues, d.Language, bytes.NewReader(data), inout.Env, inout.Stderr)
+	parsed, err := toolinput.ReadChecksData(opts.Checks)
 	if err != nil {
 		return err
 	}
-	out, err := pass(bytes.NewReader(raw), reads)
+	g := gluelaunch.NewLazy(opts.Glues, d.Language, data, parsed, inout.Env, inout.Stderr)
+	defer func() { err = errors.Join(err, g.Close()) }()
+	out, err := pass(Input{Raw: raw, Diagram: d, Data: parsed, Glue: g})
 	if err != nil {
 		return err
 	}

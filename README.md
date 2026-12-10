@@ -113,7 +113,7 @@ $ csdfparse examples/csdfpromote/RECEIPTS.puml | csdfcstinclude
 $ csdfparse < examples/csdfpromote/RECEIPTS.puml | csdfcstinclude -base examples/csdfpromote
 ```
 
-The diagram `csdfirbmc` reads is another JSON, `"version": 6`
+The diagram `csdfirbmc` reads is another JSON, `"version": 7`
 of the shape `core.DiagramDoc` (`csdf/core/json.go`), which
 `csdfpromote -format json` writes of a diagram, plain or global, its
 `!include` lines resolved (`csdfpromote -format json x.puml`):
@@ -138,19 +138,30 @@ each with its `src` and its `drawn`, and no guard (docs/CLAUSE_DESIGN.md); the a
 `assumes`; and `families`, the family of each map: the `map`, its `key` (the
 ID parameter of the promote directive) and `key_type` (the type of the IDs,
 which keys the map), the local `states` in order, the local
-start state `init` among them, which is absence, and the `vars` of each local
-state with their types, the fields an instance there holds (empty for a
-diagram no promotion made). A type is written as
+start state `init` among them, which is absence, the `vars` of each local
+state with their types, the fields an instance there holds, the `blocks`
+(the alias of its `<<family>>` block in each state it is written in) and the
+`labels` of its local states (only those labelled apart from their ID), and,
+when its local diagram has `CSDF-OBSERVE` lines, what they declare,
+`observes`, each a `view` with its `states` or a `var` (empty for a
+diagram no promotion made); and, for a diagram with `CSDF-OBSERVE` lines of
+its own, such as a local diagram, its `observes` likewise. Each of these is
+written in the CSDF, so a diagram read back from its JSON is the diagram. A type is written as
 docs/SYNTAX.md writes it (`K ⇸ V` for a map type). Version 2 added `families`,
 version 3 the `key` of each and the declared types, version 4 the
 `line` of each end edge, with no `guard`, and version 5 `drawn` and
-`init_drawn` in place of `line`, `origins` and `init_line`, and version 6 the
-`post_mode` and the `apply` conjunct; a reader refuses any
+`init_drawn` in place of `line`, `origins` and `init_line`, version 6 the
+`post_mode` and the `apply` conjunct, and version 7 what version 6 dropped:
+the diagram's `observes`, each family's `blocks` and `labels`, and the
+`hint` of each `exists`; a reader refuses any
 other version, so a JSON written by an older release is written again. A clause is a list of its conjuncts, each a tagged union with a
 `kind`: an `atom`, its text as it holds it (`pieces`), the argument each hole
-reads (`holes`) and the terms they stand for (`args`); a `builtin`, its `op`
+reads (`holes`) and the terms they stand for (`args`), with the name each
+hole was written with (`hints`) when any was; a `builtin`, its `op`
 and `args`; or `exists`, the `type` it ranges over and its `body`, where the
-variable it binds is the term `{"kind": "bound", "index": 0}`; or, as the
+variable it binds is the term `{"kind": "bound", "index": 0}`, with the name
+the CSDF gave that variable (`hint`) when it gave one; a hint carries no
+meaning; or, as the
 one conjunct of a post in next-state-func mode, an `apply`: the atom of the
 post (`post`, of the fields of an `atom`), the variable after the step each
 key of a record it returns binds (`out`, each a `var` and its `key`), and
@@ -2461,6 +2472,32 @@ naming `csdfirpor`. The driver takes no `--avoid`, so the proviso of the
 
 ```console
 $ csdfirpor -evaluator 'go=csdfglue-go defs.go' checks.json < d.json > annotated.json
+$ csdfiremit -evaluator 'go=csdfglue-go defs.go' -o model annotated.json checks.json
+```
+
+`csdfirsym` judges ahead of the walk the declaration `--symmetry` reads,
+as a pass over the diagram's JSON: it refuses it as `csdfirbmc
+--symmetry` does below, printing why and exiting 2, and otherwise writes
+the diagram annotated with what renaming a state reads: the IDs of each
+symmetric type, and the variables, the fields of an instance and the maps
+that may hold one (`"annotations": {"csdfirsym": {"symmetry": {"groups":
+[[ID, ...]], "names": [...], "fields": [...], "maps": [...]}}}`). What
+only the language tells is asked of the glue given by `-evaluator`, as for
+`csdfirpor`, started at the first question: an atom that may read an ID
+by `symmetric`, the checks code by `module_symmetric` when the checks data
+names a function, and a function of the environment tried of every value
+of its arguments by `apply` and `decide`. A diagram of no such atom, with
+checks data naming no function, asks the glue nothing and starts none. The
+glue must answer the requests it is asked: csdfglue-go does not answer
+`symmetric` or `module_symmetric` yet (planned, #515), so the example below
+works only of a diagram that asks it neither, one whose atoms read no ID
+and whose checks data names no function, until it does. The Go driver of an emitted model takes `--symmetry` of an
+annotated diagram and finds the states and the traces `csdfirbmc
+--symmetry` finds; of a diagram not annotated it refuses `--symmetry`,
+naming `csdfirsym`.
+
+```console
+$ csdfirsym -evaluator 'go=csdfglue-go defs.go' checks.json < d.json > annotated.json
 $ csdfiremit -evaluator 'go=csdfglue-go defs.go' -o model annotated.json checks.json
 ```
 
