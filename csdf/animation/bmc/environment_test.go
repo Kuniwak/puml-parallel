@@ -167,9 +167,9 @@ func TestSuggesterRefusesWhatCsdfbmcRefuses(t *testing.T) {
 		value string
 		want  string
 	}{
-		"a function nothing decides": {
+		"a function the checks leave to None": {
 			value: "None",
-			want:  "nothing decides the environment's functions '$_0 が 正'",
+			want:  "ENVIRONMENT gives '$_0 が 正' None",
 		},
 	}
 	for name, tt := range tests {
