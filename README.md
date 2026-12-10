@@ -1927,6 +1927,10 @@ $ csdflivelockfree examples/csdfparallel/vending_machine.puml | obligationirc -t
 This is handy when the IR is produced or stored separately. A file argument, a `-`
 argument, and stdin are all equivalent.
 
+The obligation tools are planned to move onto the proof glues' `emit` and `obligation`
+requests, with `-target`, `ir-json` and `obligationirc` removed at the major release; see
+[PROOF_MODEL.md](./docs/PROOF_MODEL.md).
+
 ## Bounded model checking
 
 `csdfirbmc` decides the properties the other tools can only state as

@@ -464,6 +464,12 @@ csdfiremit's output. Maintainability: no glue and no tool parses DEFS to
 move its imports; the base theory is fixed text per target, so the split
 moves no spelling out of csdf/obligationir.
 
+Planned (docs/PROOF_MODEL.md, #529): a proof glue answers `emit`, as a
+program glue does, with the model theory in its base library's
+vocabulary, and a new request `obligation` with the theorem and the
+build files; the skeleton is then the glue's, not csdf/obligationir's,
+and `-target`, `ir-json` and obligationirc go at the major release.
+
 ### Checks data and checks code
 
 The checks module is split in two.
@@ -551,6 +557,9 @@ the types by `type_values`.
 
 The obligation tools read `types` to define a type of the skeleton from
 its values, and nothing else of the data.
+Planned (docs/PROOF_MODEL.md, Types; #606): a proof's types come from
+the proof glue's DEFS, never from `types` or a sample, and the obligation
+tools read no checks data of their own.
 
 ### Boundaries
 
@@ -647,6 +656,9 @@ program running it:
 {"op": "emit", "diagram": IR, "checks": CHECKS}
 -> {"files": {PATH: TEXT, ...}}
 ```
+
+A proof glue is planned to provide `emit` too, answering the model
+theory or module (docs/PROOF_MODEL.md).
 
 The glue writes source only; the user builds it with the language's own
 tools, outside puml-parallel, and runs it. The model is read by a driver,
