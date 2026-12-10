@@ -85,12 +85,7 @@ func TestCsdfirsymAsksCsdfglueGoOfAtomsAndFunctionsReadingIDs(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	env := map[string]string{"CSDF_CACHE": t.TempDir()}
-	for _, k := range []string{"PATH", "HOME", "GOCACHE", "GOPATH", "GOMODCACHE", "GOFLAGS", "GOTOOLCHAIN"} {
-		if v, ok := os.LookupEnv(k); ok {
-			env[k] = v
-		}
-	}
+	env := gluetest.GoCommandEnv(t.TempDir())
 	tests := map[string]struct {
 		holds      string
 		wantStatus int
@@ -106,6 +101,7 @@ func TestCsdfirsymAsksCsdfglueGoOfAtomsAndFunctionsReadingIDs(t *testing.T) {
 	}
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {
+			// Setup
 			checks := filepath.Join(t.TempDir(), "checks.json")
 			if err := os.WriteFile(checks, []byte(holdersChecks(tc.holds)), 0o600); err != nil {
 				t.Fatal(err)
