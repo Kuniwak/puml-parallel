@@ -10,6 +10,7 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/compexpr"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core/coresem"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/lts"
 )
@@ -55,7 +56,7 @@ func exampleSpec(t *testing.T, dir string, env core.Env) *lts.LTS {
 	if err != nil {
 		t.Fatal(err)
 	}
-	spec, err := core.Expand(composed, env)
+	spec, err := coresem.Expand(composed, env)
 	if err != nil {
 		t.Fatal(err)
 	}

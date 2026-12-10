@@ -1,22 +1,24 @@
-package core
+package core_test
 
 import (
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
+
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 )
 
-func diagramOn(channels ...string) *Diagram {
-	d := &Diagram{States: []string{"s"}, Init: "s"}
+func diagramOn(channels ...string) *core.Diagram {
+	d := &core.Diagram{States: []string{"s"}, Init: "s"}
 	for _, c := range channels {
-		d.Edges = append(d.Edges, Edge{Src: "s", Dst: "s", Event: Event{Channel: c}})
+		d.Edges = append(d.Edges, core.Edge{Src: "s", Dst: "s", Event: core.Event{Channel: c}})
 	}
 	return d
 }
 
 func TestChannels(t *testing.T) {
 	type testCase struct {
-		Diagrams   []*Diagram
+		Diagrams   []*core.Diagram
 		WantAll    []string
 		WantCommon []string
 	}
@@ -28,17 +30,17 @@ func TestChannels(t *testing.T) {
 			WantCommon: []string{},
 		},
 		"one diagram, each channel once, sorted": {
-			Diagrams:   []*Diagram{diagramOn("b", "a", "b")},
+			Diagrams:   []*core.Diagram{diagramOn("b", "a", "b")},
 			WantAll:    []string{"a", "b"},
 			WantCommon: []string{"a", "b"},
 		},
 		"two diagrams sharing one channel": {
-			Diagrams:   []*Diagram{diagramOn("a", "b"), diagramOn("c", "b", "tau")},
+			Diagrams:   []*core.Diagram{diagramOn("a", "b"), diagramOn("c", "b", "tau")},
 			WantAll:    []string{"a", "b", "c", "tau"},
 			WantCommon: []string{"b"},
 		},
 		"a diagram with no edge has no channel in common": {
-			Diagrams:   []*Diagram{diagramOn("a"), diagramOn()},
+			Diagrams:   []*core.Diagram{diagramOn("a"), diagramOn()},
 			WantAll:    []string{"a"},
 			WantCommon: []string{},
 		},
@@ -49,8 +51,8 @@ func TestChannels(t *testing.T) {
 			// Setup: testCase.Diagrams
 
 			// Exercise
-			all := AllChannels(testCase.Diagrams)
-			common := CommonChannels(testCase.Diagrams)
+			all := core.AllChannels(testCase.Diagrams)
+			common := core.CommonChannels(testCase.Diagrams)
 
 			// Verify
 			if diff := cmp.Diff(testCase.WantAll, all); diff != "" {
