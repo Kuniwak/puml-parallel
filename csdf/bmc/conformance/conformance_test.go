@@ -17,8 +17,8 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/godriver"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/inprocess"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/model"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/compile"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/goglue"
 	"github.com/google/go-cmp/cmp"
 )
@@ -196,26 +196,15 @@ func valuesOf(t *testing.T, c testCase) checks.Functions {
 		t.Fatal(err)
 	}
 	var answer struct {
-		Types  json.RawMessage `json:"types"`
-		Ghosts []struct {
-			Name    string     `json:"name"`
-			Initial value.Wire `json:"initial"`
-		} `json:"ghosts"`
+		glue.DataChecks
 		Error string `json:"error"`
 	}
 	if err := json.Unmarshal(g.Answer(request), &answer); err != nil || answer.Error != "" {
 		t.Fatalf("checks: %v %s", err, answer.Error)
 	}
-	domains, err := checks.ReadDomains(answer.Types)
+	fs, err := d.Values(answer.DataChecks)
 	if err != nil {
 		t.Fatal(err)
-	}
-	fs := checks.Functions{}
-	for name, f := range d.Types {
-		fs[f] = checks.Function{Domain: func() checks.Domain { return domains[name] }}
-	}
-	for i, ghost := range answer.Ghosts {
-		fs[d.Ghosts[i].Initial] = checks.Function{Value: func(...*value.Value) *value.Value { return ghost.Initial.V }}
 	}
 	return fs
 }
