@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/model"
+	symred "github.com/Kuniwak/puml-parallel/v14/csdf/bmc/symmetry"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
@@ -111,8 +112,8 @@ func TestCanonicalIsOneStateForEveryRenaming(t *testing.T) {
 	}
 
 	// Execute
-	a, errA := sy.canonical("running", of("m1"), nil)
-	b, errB := sy.canonical("running", of("m2"), nil)
+	a, errA := sy.renaming.Canonical("running", of("m1"), nil)
+	b, errB := sy.renaming.Canonical("running", of("m2"), nil)
 
 	// Assert
 	if err := errors.Join(errA, errB); err != nil {
@@ -131,12 +132,12 @@ func TestCanonicalRefusesAStateHoldingAnIDWhereNothingForesawOne(t *testing.T) {
 	}
 
 	// Execute
-	_, err = sy.canonical("running", []*value.Value{value.Map()}, []*value.Value{value.String("m1")})
+	_, err = sy.renaming.Canonical("running", []*value.Value{value.Map()}, []*value.Value{value.String("m1")})
 
 	// Assert
-	var se *SymmetryError
+	var se *symred.Error
 	if !errors.As(err, &se) || !strings.Contains(se.Why, "a ghost holds") {
-		t.Errorf("want a SymmetryError saying a ghost holds an ID, got %v", err)
+		t.Errorf("want a symmetry.Error saying a ghost holds an ID, got %v", err)
 	}
 }
 

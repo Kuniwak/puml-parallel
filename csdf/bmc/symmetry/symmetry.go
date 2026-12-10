@@ -22,24 +22,70 @@ func Errorf(format string, args ...any) error {
 	return &Error{Why: fmt.Sprintf(format, args...)}
 }
 
+// IDs are the groups of IDs of the symmetric types, each sorted: every ID
+// of a group, and every renaming of the IDs within their groups.
+type IDs struct {
+	Groups [][]string
+	values map[string]bool
+	perms  []map[string]string
+}
+
+// NewIDs are the IDs of groups.
+func NewIDs(groups [][]string) *IDs {
+	values := map[string]bool{}
+	for _, g := range groups {
+		for _, id := range g {
+			values[id] = true
+		}
+	}
+	return &IDs{Groups: groups, values: values, perms: value.Renamings(groups)}
+}
+
+// Perms are every renaming of the IDs within their groups.
+func (ids *IDs) Perms() []map[string]string { return ids.perms }
+
+// Is says whether v is an ID itself.
+func (ids *IDs) Is(v *value.Value) bool { return v.Kind() == value.KindString && ids.values[v.Str()] }
+
+// Holds says whether v holds an ID at any depth.
+func (ids *IDs) Holds(v *value.Value) bool {
+	switch v.Kind() {
+	case value.KindString:
+		return ids.values[v.Str()]
+	case value.KindRec:
+		return ids.Holds(v.Fields())
+	case value.KindMap:
+		for k, x := range v.Entries() {
+			if ids.Holds(k) || ids.Holds(x) {
+				return true
+			}
+		}
+	case value.KindTuple, value.KindSet:
+		for x := range v.Elems() {
+			if ids.Holds(x) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
 // Renaming renames the states of a diagram within the groups of IDs: the
 // names that may hold an ID, the fields of an instance that may and the
 // maps an ID indexes, as the judgement of the declaration found them, and
 // the variables of each control state, in order.
 type Renaming struct {
-	values map[string]bool     // every ID of a group
-	perms  []map[string]string // every renaming of the IDs within their groups
+	ids    *IDs
 	names  map[string]bool
 	fields map[string]bool
 	maps   map[string]bool
 	vars   map[string][]string
 }
 
-// New is the renaming of the groups of IDs, each sorted, of a diagram
-// whose control states hold vars, names, fields and maps holding the IDs.
-func New(groups [][]string, names, fields, maps []string, vars map[string][]string) *Renaming {
-	r := &Renaming{values: Values(groups), perms: value.Renamings(groups), names: setOf(names), fields: setOf(fields), maps: setOf(maps), vars: vars}
-	return r
+// New is the renaming of ids of a diagram whose control states hold
+// vars, names, fields and maps holding the IDs.
+func New(ids *IDs, names, fields, maps []string, vars map[string][]string) *Renaming {
+	return &Renaming{ids: ids, names: setOf(names), fields: setOf(fields), maps: setOf(maps), vars: vars}
 }
 
 func setOf(names []string) map[string]bool {
@@ -50,46 +96,12 @@ func setOf(names []string) map[string]bool {
 	return out
 }
 
-// Values are the IDs of the groups.
-func Values(groups [][]string) map[string]bool {
-	out := map[string]bool{}
-	for _, g := range groups {
-		for _, id := range g {
-			out[id] = true
-		}
-	}
-	return out
-}
-
-// Holds says whether v holds an ID of values at any depth.
-func Holds(values map[string]bool, v *value.Value) bool {
-	switch v.Kind() {
-	case value.KindString:
-		return values[v.Str()]
-	case value.KindRec:
-		return Holds(values, v.Fields())
-	case value.KindMap:
-		for k, x := range v.Entries() {
-			if Holds(values, k) || Holds(values, x) {
-				return true
-			}
-		}
-	case value.KindTuple, value.KindSet:
-		for x := range v.Elems() {
-			if Holds(values, x) {
-				return true
-			}
-		}
-	}
-	return false
-}
-
 // check refuses a state holding an ID where nothing foresaw one: the atoms
 // reading it were asked whether they tell IDs apart without it.
 func (r *Renaming) check(sid string, vars, ghosts []*value.Value) error {
 	for i, name := range r.vars[sid] {
 		v := vars[i]
-		if !r.names[name] && Holds(r.values, v) {
+		if !r.names[name] && r.ids.Holds(v) {
 			return unforeseen(sid, fmt.Sprintf("%s holds %s", name, v))
 		}
 		if r.maps[name] && v.Kind() == value.KindMap {
@@ -98,7 +110,7 @@ func (r *Renaming) check(sid string, vars, ghosts []*value.Value) error {
 					continue
 				}
 				for f, fv := range x.Fields().InOrder() {
-					if f.Kind() == value.KindString && !r.fields[f.Str()] && Holds(r.values, fv) {
+					if f.Kind() == value.KindString && !r.fields[f.Str()] && r.ids.Holds(fv) {
 						return unforeseen(sid, fmt.Sprintf("the field %s of an instance in %s holds %s", f.Str(), name, fv))
 					}
 				}
@@ -106,7 +118,7 @@ func (r *Renaming) check(sid string, vars, ghosts []*value.Value) error {
 		}
 	}
 	for _, g := range ghosts {
-		if Holds(r.values, g) {
+		if r.ids.Holds(g) {
 			return unforeseen(sid, fmt.Sprintf("a ghost holds %s", g))
 		}
 	}
@@ -125,7 +137,7 @@ func (r *Renaming) Canonical(sid string, vars, ghosts []*value.Value) ([]*value.
 		return nil, err
 	}
 	var least []*value.Value
-	for _, p := range r.perms {
+	for _, p := range r.ids.perms {
 		renamed := make([]*value.Value, len(vars))
 		for i, v := range vars {
 			renamed[i] = value.Rename(v, p)

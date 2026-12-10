@@ -562,7 +562,7 @@ func (m *emittedModel) Symmetric() (model.Representative, error) {
 			vars[control] = append(vars[control], v.Name)
 		}
 	}
-	return symmetry.New(sym.Groups, sym.Names, sym.Fields, sym.Maps, vars).Representative(), nil
+	return symmetry.New(symmetry.NewIDs(sym.Groups), sym.Names, sym.Fields, sym.Maps, vars).Representative(), nil
 }
 
 // distinct are afters, each once, in order.

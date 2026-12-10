@@ -29,11 +29,10 @@ import (
 // is refused as the walk meets it.
 type symmetry struct {
 	m      *Model
-	groups [][]string          // the IDs of each symmetric type, sorted, each group once
-	values map[string]bool     // every ID of a group
-	perms  []map[string]string // every renaming of the IDs within their groups
-	ids    map[string]bool     // the names that may hold an ID
-	fields map[string]bool     // the fields that may hold an ID
+	groups [][]string      // the IDs of each symmetric type, sorted, each group once
+	idset  *symred.IDs     // the IDs of the groups and their renamings
+	ids    map[string]bool // the names that may hold an ID
+	fields map[string]bool // the fields that may hold an ID
 	// scalarFields are the fields that may be an ID itself.
 	scalarFields map[string]bool
 	maps         map[string]bool // the maps an ID indexes
@@ -45,32 +44,26 @@ type symmetry struct {
 	renaming *symred.Renaming
 }
 
-// SymmetryError is a declaration of SYMMETRIC that symmetry reduction
-// refuses, or a state it cannot rename: why.
-type SymmetryError = symred.Error
-
-var symmetryErrorf = symred.Errorf
-
 // newSymmetry is the symmetry reduction of the walk of m over ts, checks
 // and side, the functions the environment leaves given env, asking
 // answers what only the glue's language answers.
 func newSymmetry(m *Model, checks glue.Checks, side Side, answers Symmetry, ts typeSet) (*symmetry, error) {
 	if len(checks.Symmetric) == 0 {
-		return nil, symmetryErrorf("--symmetry needs the checks module to declare SYMMETRIC, the types whose values may be renamed")
+		return nil, symred.Errorf("--symmetry needs the checks module to declare SYMMETRIC, the types whose values may be renamed")
 	}
-	sy := &symmetry{m: m, values: map[string]bool{}, environment: answers.EnvironmentTellsApart}
+	sy := &symmetry{m: m, environment: answers.EnvironmentTellsApart}
 	for _, t := range checks.Symmetric {
 		ty, ok := checks.Types[t]
 		if !ok {
-			return nil, symmetryErrorf("SYMMETRIC names %s, which TYPES does not declare", repr(t))
+			return nil, symred.Errorf("SYMMETRIC names %s, which TYPES does not declare", repr(t))
 		}
 		if !listable(ty.Domain) {
-			return nil, symmetryErrorf("SYMMETRIC names %s, an on_demand_record; a symmetric type lists its IDs, strings (TYPES = {\"ID\": [\"a\", \"b\"]}): name the type of the record's ID part in SYMMETRIC instead", repr(t))
+			return nil, symred.Errorf("SYMMETRIC names %s, an on_demand_record; a symmetric type lists its IDs, strings (TYPES = {\"ID\": [\"a\", \"b\"]}): name the type of the record's ID part in SYMMETRIC instead", repr(t))
 		}
 		var group []string
 		for _, v := range *ty.Domain.Values {
 			if v.Kind() != value.KindString {
-				return nil, symmetryErrorf("SYMMETRIC names %s, whose values are not all strings; an ID that is a number cannot be told from a count", repr(t))
+				return nil, symred.Errorf("SYMMETRIC names %s, whose values are not all strings; an ID that is a number cannot be told from a count", repr(t))
 			}
 			if !slices.Contains(group, v.Str()) {
 				group = append(group, v.Str())
@@ -82,15 +75,14 @@ func newSymmetry(m *Model, checks glue.Checks, side Side, answers Symmetry, ts t
 			if slices.Equal(g, group) {
 				known = true
 			} else if shareAnID(g, group) {
-				return nil, symmetryErrorf("the values of %s overlap those of another symmetric type without being the same", repr(t))
+				return nil, symred.Errorf("the values of %s overlap those of another symmetric type without being the same", repr(t))
 			}
 		}
 		if !known {
 			sy.groups = append(sy.groups, group)
 		}
 	}
-	sy.values = symred.Values(sy.groups)
-	sy.perms = value.Renamings(sy.groups)
+	sy.idset = symred.NewIDs(sy.groups)
 	if err := sy.checkLiterals(); err != nil {
 		return nil, err
 	}
@@ -114,7 +106,7 @@ func newSymmetry(m *Model, checks glue.Checks, side Side, answers Symmetry, ts t
 		return nil, err
 	}
 	a := sy.annotation()
-	sy.renaming = symred.New(a.Groups, a.Names, a.Fields, a.Maps, sy.m.vars)
+	sy.renaming = symred.New(sy.idset, a.Names, a.Fields, a.Maps, sy.m.vars)
 	return sy, nil
 }
 
@@ -134,14 +126,11 @@ func shareAnID(a, b []string) bool {
 
 // -- what may hold an ID ------------------------------------------------------
 
-// holds says whether v holds an ID at any depth.
-func (sy *symmetry) holds(v *value.Value) bool { return symred.Holds(sy.values, v) }
-
 // named is an ID v holds, or "".
 func (sy *symmetry) named(v *value.Value) string {
 	switch v.Kind() {
 	case value.KindString:
-		if sy.values[v.Str()] {
+		if sy.idset.Is(v) {
 			return v.Str()
 		}
 	case value.KindMap:
@@ -175,7 +164,7 @@ func (sy *symmetry) mayHold(d glue.Domain) bool {
 		}
 		return false
 	}
-	return slices.ContainsFunc(*d.Values, sy.holds)
+	return slices.ContainsFunc(*d.Values, sy.idset.Holds)
 }
 
 // nameTypes are the types each name of a variable or a field is declared
@@ -322,7 +311,7 @@ func (sy *symmetry) fieldsOfValue(v *value.Value, fields map[string]bool) {
 		return
 	}
 	for k, x := range v.Entries() {
-		if k.Kind() == value.KindString && sy.holds(x) {
+		if k.Kind() == value.KindString && sy.idset.Holds(x) {
 			fields[k.Str()] = true
 			if x.Kind() == value.KindString {
 				sy.scalarFields[k.Str()] = true
@@ -334,7 +323,7 @@ func (sy *symmetry) fieldsOfValue(v *value.Value, fields map[string]bool) {
 
 // mayBeID says whether a value of d may be an ID itself.
 func (sy *symmetry) mayBeID(d glue.Domain) bool {
-	return listable(d) && slices.ContainsFunc(*d.Values, func(v *value.Value) bool { return v.Kind() == value.KindString && sy.values[v.Str()] })
+	return listable(d) && slices.ContainsFunc(*d.Values, sy.idset.Is)
 }
 
 // valueType is the type of the values of a map declared t, K ⇸ V, or t.
@@ -397,7 +386,7 @@ func (sy *symmetry) scalar(t clause.Term, types []string, checks glue.Checks, na
 		if !ok {
 			return true
 		}
-		if listable(ty.Domain) && slices.ContainsFunc(*ty.Domain.Values, func(v *value.Value) bool { return v.Kind() == value.KindString && sy.values[v.Str()] }) {
+		if sy.mayBeID(ty.Domain) {
 			return true
 		}
 	}
@@ -552,7 +541,7 @@ func (sy *symmetry) checkLiterals() error {
 			for _, t := range conjunctTerms(f) {
 				if lit, ok := t.(clause.Lit); ok {
 					if id := sy.named(sy.m.lits[lit.Text]); id != "" {
-						return symmetryErrorf("the literal %s names the symmetric ID %s, which tells the IDs apart; drop its type from SYMMETRIC or change the clause", lit.Text, repr(id))
+						return symred.Errorf("the literal %s names the symmetric ID %s, which tells the IDs apart; drop its type from SYMMETRIC or change the clause", lit.Text, repr(id))
 					}
 				}
 			}
@@ -575,7 +564,7 @@ func (sy *symmetry) checkTypes(checks glue.Checks) error {
 	sort.Strings(names)
 	for _, t := range names {
 		if !sy.closed(checks.Types[t].Domain) {
-			return symmetryErrorf("the values of %s are not closed under renaming the symmetric IDs, so they are not interchangeable", repr(t))
+			return symred.Errorf("the values of %s are not closed under renaming the symmetric IDs, so they are not interchangeable", repr(t))
 		}
 	}
 	return nil
@@ -594,7 +583,7 @@ func (sy *symmetry) closed(d glue.Domain) bool {
 		return true
 	}
 	held := value.Set(*d.Values...)
-	for _, p := range sy.perms {
+	for _, p := range sy.idset.Perms() {
 		renamed := make([]*value.Value, 0, held.Len())
 		for v := range held.Elems() {
 			renamed = append(renamed, value.Rename(v, p))
@@ -643,7 +632,7 @@ func (sy *symmetry) checkDecided(checks glue.Checks) error {
 		for i, n := range undecided {
 			names[i] = repr(n)
 		}
-		return symmetryErrorf("nothing decides the environment's functions %s; give each in ENVIRONMENT", strings.Join(names, ", "))
+		return symred.Errorf("nothing decides the environment's functions %s; give each in ENVIRONMENT", strings.Join(names, ", "))
 	}
 	var terms []string
 	for n := range applied {
@@ -652,7 +641,7 @@ func (sy *symmetry) checkDecided(checks glue.Checks) error {
 	sort.Strings(terms)
 	for _, n := range terms {
 		if g := checks.Environment[n]; g.Truth != nil && !g.Function {
-			return symmetryErrorf("the environment function %s is applied in a term, so it needs a function of its arguments, not %s; give it as a function in ENVIRONMENT",
+			return symred.Errorf("the environment function %s is applied in a term, so it needs a function of its arguments, not %s; give it as a function in ENVIRONMENT",
 				repr(n), map[bool]string{true: "True", false: "False"}[*g.Truth])
 		}
 	}
@@ -712,7 +701,7 @@ func (sy *symmetry) checkAtoms(checks glue.Checks, side Side, tellsApart TellsAp
 				return err
 			}
 			if why != "" {
-				return symmetryErrorf("the atom %s tells the symmetric IDs apart: %s; drop its type from SYMMETRIC or change the atom", repr(a.function), why)
+				return symred.Errorf("the atom %s tells the symmetric IDs apart: %s; drop its type from SYMMETRIC or change the atom", repr(a.function), why)
 			}
 			return nil
 		})
@@ -753,7 +742,7 @@ func (sy *symmetry) checkGiven(name string, decide bool, args []clause.Term, typ
 		return err
 	}
 	if why != "" {
-		return symmetryErrorf("the function of the environment %s given in ENVIRONMENT tells the symmetric IDs apart: %s; drop its type from SYMMETRIC or change the function", repr(name), why)
+		return symred.Errorf("the function of the environment %s given in ENVIRONMENT tells the symmetric IDs apart: %s; drop its type from SYMMETRIC or change the function", repr(name), why)
 	}
 	if read {
 		return nil
@@ -762,14 +751,14 @@ func (sy *symmetry) checkGiven(name string, decide bool, args []clause.Term, typ
 	for i, a := range args {
 		vs, err := sy.argumentValues(a, types, ts, nameTypes)
 		if err != nil {
-			return symmetryErrorf("the function of the environment %s reads a symmetric ID, and --symmetry checks a function given by trying every value of its arguments, but an argument has no type to list them (it is of any, or of a type TYPES does not give); give it a constant, pass it a typed name, or drop its type from SYMMETRIC", repr(name))
+			return symred.Errorf("the function of the environment %s reads a symmetric ID, and --symmetry checks a function given by trying every value of its arguments, but an argument has no type to list them (it is of any, or of a type TYPES does not give); give it a constant, pass it a typed name, or drop its type from SYMMETRIC", repr(name))
 		}
 		domains[i] = vs
 	}
 	var lists [][]*value.Value
 	for xs := range product(domains) {
 		lists = append(lists, slices.Clone(xs))
-		for _, p := range sy.perms {
+		for _, p := range sy.idset.Perms() {
 			renamed := make([]*value.Value, len(xs))
 			for i, x := range xs {
 				renamed[i] = value.Rename(x, p)
@@ -781,12 +770,12 @@ func (sy *symmetry) checkGiven(name string, decide bool, args []clause.Term, typ
 	if err != nil {
 		return err
 	}
-	stride := 1 + len(sy.perms)
+	stride := 1 + len(sy.idset.Perms())
 	for i := 0; i < len(lists); i += stride {
-		for j, p := range sy.perms {
+		for j, p := range sy.idset.Perms() {
 			want := value.Rename(outs[i], p)
 			if got := outs[i+1+j]; !value.Equal(got, want) {
-				return symmetryErrorf("the function of the environment %s given in ENVIRONMENT tells the symmetric IDs apart: of %s it gives %s, of %s not %s; drop its type from SYMMETRIC or change the function",
+				return symred.Errorf("the function of the environment %s given in ENVIRONMENT tells the symmetric IDs apart: of %s it gives %s, of %s not %s; drop its type from SYMMETRIC or change the function",
 					repr(name), shownList(lists[i]), outs[i], shownList(lists[i+1+j]), want)
 			}
 		}
@@ -867,17 +856,9 @@ func (sy *symmetry) checkModule(checks glue.Checks, moduleTellsApart ModuleTells
 		return err
 	}
 	if why != "" {
-		return symmetryErrorf("%s; drop its type from SYMMETRIC or change the checks module", why)
+		return symred.Errorf("%s; drop its type from SYMMETRIC or change the checks module", why)
 	}
 	return nil
-}
-
-// -- the walk ----------------------------------------------------------------------
-
-// canonical is the representative of the renamings of the variables of
-// the state sid holding vars (symmetry.Renaming.Canonical).
-func (sy *symmetry) canonical(sid string, vars, ghosts []*value.Value) ([]*value.Value, error) {
-	return sy.renaming.Canonical(sid, vars, ghosts)
 }
 
 // repr is s as Python's repr writes a string of no quote or backslash,
@@ -898,7 +879,7 @@ const SymmetryAnnotation = "csdfirsym"
 // reads, once the declaration of SYMMETRIC of checks is judged as the walk
 // judges it (newSymmetry), side and answers asked what only the glue's
 // language answers: the pass csdfirsym. A declaration the walk refuses is
-// refused by a SymmetryError saying why. Every other part of raw is
+// refused by a symmetry.Error saying why. Every other part of raw is
 // written as it is read.
 func SymmetryAnnotated(source io.Reader, checks glue.Checks, side Side, answers Symmetry) ([]byte, error) {
 	raw, err := io.ReadAll(source)

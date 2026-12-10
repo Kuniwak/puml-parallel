@@ -363,7 +363,7 @@ type renamed struct {
 
 func (r *renamed) key(w *walk, s value.State) (value.State, error) {
 	sid, vars, ghosts := w.parts(s)
-	least, err := r.sy.canonical(sid, vars, ghosts)
+	least, err := r.sy.renaming.Canonical(sid, vars, ghosts)
 	if err != nil {
 		return nil, err
 	}
