@@ -47,6 +47,15 @@ type RefusedValuesError struct {
 	Reason string
 	Code   string
 	Args   map[string]string
+	// False, when not nil, is the conjunct of the guard or the post false
+	// of the values, for a Display to name by its place (Display.Placed).
+	False *FalseConjunct
+}
+
+// FalseConjunct is a formula of the clause of Role false of some values.
+type FalseConjunct struct {
+	Role    core.Role
+	Formula clause.Formula
 }
 
 func (e *RefusedValuesError) Error() string { return e.Reason }

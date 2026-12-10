@@ -15,7 +15,7 @@ import (
 // Go decides without a glue. A builtin it cannot decide, one reading an
 // event's field or an environment function, is left alone; so is every
 // atom, which only a glue reads, and every ∃. A refusal is a
-// *RefusedValuesError.
+// *RefusedValuesError naming the conjunct false (False).
 func AdmitByBuiltins(d *core.Diagram, p Pending, values []Value) error {
 	before := map[string]core.Value{}
 	if p.Prev != nil {
@@ -28,15 +28,18 @@ func AdmitByBuiltins(d *core.Diagram, p Pending, values []Value) error {
 		after[v.Name] = coreValue(d, v)
 	}
 	for _, c := range []struct {
-		what   string
+		role   core.Role
 		clause clause.And
-	}{{"guard", p.Guard}, {"post", p.Post}} {
+	}{{core.RoleGuard, p.Guard}, {core.RolePost, p.Post}} {
 		for _, b := range builtins(c.clause) {
 			ok, err := core.Holds(b, core.Env{}, d.Families, before, after)
 			if err != nil || ok {
 				continue // undecided without a glue, or true
 			}
-			return refused("the %s does not hold of these values: %s", c.what, ClauseText(clause.And{Conjuncts: []clause.Formula{b}}))
+			return &RefusedValuesError{
+				Reason: fmt.Sprintf("the %s does not hold of these values: %s", c.role, ClauseText(clause.And{Conjuncts: []clause.Formula{b}})),
+				False:  &FalseConjunct{Role: c.role, Formula: b},
+			}
 		}
 	}
 	return nil
