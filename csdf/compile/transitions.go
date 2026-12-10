@@ -21,8 +21,8 @@ import (
 // step 1.5 of #515): emit refuses the diagram rather than interpret it.
 // Where names the part, "the start edge", "the edge N" or "the diagram",
 // Drawn the positions it was drawn at, none when it has none, and Shape
-// what of it is of no shape written yet; Awaits is the pull request the
-// shape is written after, "" when none.
+// what of it is of no shape written yet; Awaits is the step the shape is
+// written by, "" when none.
 type ShapeError struct {
 	Where  string
 	Drawn  []core.Position
@@ -33,7 +33,7 @@ type ShapeError struct {
 func (e *ShapeError) Error() string {
 	msg := fmt.Sprintf("%s: %s is of a shape the transitions written as code do not take yet", place{e.Where, e.Drawn}, e.Shape)
 	if e.Awaits != "" {
-		msg += "; it is written of the IR of " + e.Awaits
+		msg += "; it is written by " + e.Awaits
 	}
 	return msg
 }
@@ -49,8 +49,8 @@ type place struct {
 // drawn at as a report notes them (core.DrawnNote).
 func (p place) String() string { return p.where + core.DrawnNote(p.drawn) }
 
-// refuse is the ShapeError of the shape at p, written of the IR of
-// awaits, "" for none.
+// refuse is the ShapeError of the shape at p, written by awaits, "" for
+// none.
 func (p place) refuse(shape, awaits string) error {
 	return &ShapeError{Where: p.where, Drawn: p.drawn, Shape: shape, Awaits: awaits}
 }
@@ -60,9 +60,10 @@ func (p place) errorf(format string, args ...any) error {
 	return fmt.Errorf("%s: %s", p, fmt.Sprintf(format, args...))
 }
 
-// awaitsApply is the pull request whose IR the shapes of next-state
-// functions are written of (docs/COMPILED_MODEL.md, The IR read).
-const awaitsApply = "#531 (post_mode and @apply)"
+// awaitsApply is the step the shapes of next-state functions are written
+// by (docs/COMPILED_MODEL.md, The IR read): the IR of #531 gives them, but
+// neither the walk nor the code written evaluates apply until S4 of #512.
+const awaitsApply = "S4 of #512 (evaluating apply)"
 
 // transitionsCode is what the transitions of a diagram are written as:
 // the source of the generated model's file of the diagram, and whether it
@@ -108,6 +109,7 @@ func writeTransitions(d *core.Diagram, checks glue.Checks, atoms GeneratedAtoms,
 	type written struct {
 		fields           []model.Field
 		received, chosen []model.Typed
+		given            string
 	}
 	var edges []written
 	received := map[[2]string][]model.Typed{}
@@ -126,7 +128,11 @@ func writeTransitions(d *core.Diagram, checks glue.Checks, atoms GeneratedAtoms,
 		if err != nil {
 			return transitionsCode{}, err
 		}
-		edges = append(edges, written{fields, recv, chosen})
+		given, err := w.given(&steps, fmt.Sprintf("edge%d", i), at, w.d.Vars[e.Src], fields, e)
+		if err != nil {
+			return transitionsCode{}, err
+		}
+		edges = append(edges, written{fields, recv, chosen, given})
 	}
 	walked, err := explore.LoadDiagram(d)
 	if err != nil {
@@ -139,8 +145,12 @@ func writeTransitions(d *core.Diagram, checks glue.Checks, atoms GeneratedAtoms,
 	labels := explore.Edges(walked, checks)
 	var literals strings.Builder
 	for i, e := range d.Edges {
-		fmt.Fprintf(&literals, "\t\t\t{Src: %q, Dst: %q, Channel: %q, Fields: %s, Received: %s, Chosen: %s, Step: edge%d,\n\t\t\t\tLabel: %s},\n",
-			e.Src, e.Dst, e.Event.Channel, model.GoFields(edges[i].fields), model.GoTyped(edges[i].received), model.GoTyped(edges[i].chosen), i, model.GoEdge(labels[i]))
+		given := ""
+		if edges[i].given != "" {
+			given = "Given: " + edges[i].given + ", "
+		}
+		fmt.Fprintf(&literals, "\t\t\t{Src: %q, Dst: %q, Channel: %q, Fields: %s, Received: %s, Chosen: %s, %sStep: edge%d,\n\t\t\t\tLabel: %s},\n",
+			e.Src, e.Dst, e.Event.Channel, model.GoFields(edges[i].fields), model.GoTyped(edges[i].received), model.GoTyped(edges[i].chosen), given, i, model.GoEdge(labels[i]))
 	}
 	var ends []string
 	for _, e := range d.Ends {
@@ -270,16 +280,7 @@ func (l *lines) test(c condition, fail string) {
 // other conjunct of the post a test of the values after.
 func (w *transitionsWriter) step(b *strings.Builder, name string, at place, vars []string, fields []model.Field, e core.Edge) ([]model.Typed, error) {
 	dst := w.d.Vars[e.Dst]
-	sc := stepScope{before: map[string]string{}, after: map[string]string{}}
-	for i, v := range vars {
-		sc.before[v] = fmt.Sprintf("vars[%d]", i)
-	}
-	for j, f := range fields {
-		sc.before[f.Name] = fmt.Sprintf("fields[%d]", j)
-	}
-	for k, v := range dst {
-		sc.after[v] = fmt.Sprintf("after[%d]", k)
-	}
+	sc := scopeOf(vars, fields, dst)
 	var guard []condition
 	for _, c := range clause.Flat(e.Guard) {
 		cond, err := w.condition(c, sc, false, at)
@@ -386,6 +387,80 @@ func (w *transitionsWriter) step(b *strings.Builder, name string, at place, vars
 	return chosen, nil
 }
 
+// scopeOf is the scope of a step from a source holding vars, of an event
+// of fields, to a target holding dst.
+func scopeOf(vars []string, fields []model.Field, dst []string) stepScope {
+	sc := stepScope{before: map[string]string{}, after: map[string]string{}}
+	for i, v := range vars {
+		sc.before[v] = fmt.Sprintf("vars[%d]", i)
+	}
+	for j, f := range fields {
+		sc.before[f.Name] = fmt.Sprintf("fields[%d]", j)
+	}
+	for k, v := range dst {
+		sc.after[v] = fmt.Sprintf("after[%d]", k)
+	}
+	return sc
+}
+
+// given writes the valuations of each input function of e's guard, at
+// at, its source holding vars and its event fields, as the Go function
+// name followed by its place, and is the Go literal of the emitted.Given
+// of each, in order, giving the places among the received fields of
+// those it gives; "" of none.
+func (w *transitionsWriter) given(b *strings.Builder, name string, at place, vars []string, fields []model.Field, e core.Edge) (string, error) {
+	inputs := clause.InputFunctions(e.Guard)
+	if len(inputs) == 0 {
+		return "", nil
+	}
+	sc := scopeOf(vars, fields, nil)
+	var received []string
+	for _, f := range fields {
+		if !f.Send {
+			received = append(received, f.Name)
+		}
+	}
+	var parts []string
+	for k, in := range inputs {
+		ins, outs, err := in.InputsAndFields()
+		if err != nil {
+			return "", at.errorf("%v", err)
+		}
+		var places []string
+		for _, t := range outs {
+			f, ok := t.(clause.Free)
+			j := slices.Index(received, f.Name)
+			if !ok || f.Primed || j < 0 {
+				return "", at.errorf("the input function %s gives a term other than a field the event receives", in.Function)
+			}
+			places = append(places, strconv.Itoa(j))
+		}
+		terms, err := w.terms(ins, sc, at)
+		if err != nil {
+			return "", err
+		}
+		fn, err := w.inputFunction(in.Function)
+		if err != nil {
+			return "", err
+		}
+		valuations := fmt.Sprintf("%sInputs%d", name, k)
+		fmt.Fprintf(b, "\nfunc %s(vars, fields []*value.Value) ([][]*value.Value, error) {\n\treturn %s(%s)\n}\n", valuations, fn, goValues(terms))
+		parts = append(parts, fmt.Sprintf("{Fields: []int{%s}, Valuations: %s}", strings.Join(places, ", "), valuations))
+	}
+	return "[]emitted.Given{" + strings.Join(parts, ", ") + "}", nil
+}
+
+// inputFunction is the qualified name of the function of the definitions
+// of the input function fn, which the definitions are then imported for.
+func (w *transitionsWriter) inputFunction(fn string) (string, error) {
+	name, ok := w.atoms.Inputs[fn]
+	if !ok {
+		return "", fmt.Errorf("compile: internal error: no function of the input function %s", fn)
+	}
+	w.usesDefs = true
+	return "defs." + name, nil
+}
+
 // condition is a conjunct as Go: expr, a bool, or, errs, a (bool, error)
 // of a call.
 type condition struct {
@@ -451,7 +526,23 @@ func (w *transitionsWriter) condition(c clause.Formula, sc stepScope, post bool,
 			}
 			return condition{expr: expr}, nil
 		case clause.OpInputs:
-			return condition{}, at.refuse("@inputs, an input function", awaitsApply)
+			ins, outs, err := c.InputsAndFields()
+			if err != nil {
+				return condition{}, at.errorf("%v", err)
+			}
+			inTerms, err := w.terms(ins, sc, at)
+			if err != nil {
+				return condition{}, err
+			}
+			outTerms, err := w.terms(outs, sc, at)
+			if err != nil {
+				return condition{}, err
+			}
+			fn, err := w.inputFunction(c.Function)
+			if err != nil {
+				return condition{}, err
+			}
+			return condition{expr: fmt.Sprintf("emitted.Gives(%s, %s, %s)", fn, goValues(inTerms), goValues(outTerms)), errs: true}, nil
 		}
 		return condition{}, at.refuse("@"+string(c.Op), "")
 	}

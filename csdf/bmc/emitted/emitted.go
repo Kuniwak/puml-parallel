@@ -14,6 +14,7 @@ import (
 	"fmt"
 	"slices"
 
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/builtins"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/checks"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/model"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
@@ -34,16 +35,41 @@ type Step func(c Calls, vars, fields []*value.Value, chosen [][]*value.Value) ([
 // channel; the fields of its event, in order; those it receives, in
 // order, with their types, which the inputter gives; the variables of its
 // target its post leaves open, in declaration order, with their types,
-// which the chooser gives; its Step; and Label, what a driver reads of it
-// (model.Labels). A field it sends is the variable of its source of the
-// field's name.
+// which the chooser gives; the input functions of its guard, which give
+// the inputter those of its received fields they give; its Step; and
+// Label, what a driver reads of it (model.Labels). A field it sends is the
+// variable of its source of the field's name.
 type Edge struct {
 	Src, Dst, Channel string
 	Fields            []model.Field
 	Received          []model.Typed
 	Chosen            []model.Typed
+	Given             []Given
 	Step              Step
 	Label             model.Edge
+}
+
+// Given is an input function of the guard of an edge (CSDF-INPUTS):
+// Fields, the places among the edge's received fields of those it gives,
+// in the order it gives them, and Valuations, the valuations it returns
+// of the values of the variables of the edge's source, vars, and of the
+// fields of its event, fields, of which those it gives are nil. Its guard
+// tests them again (Gives), as a source other than the model's own gives
+// any value.
+type Given struct {
+	Fields     []int
+	Valuations func(vars, fields []*value.Value) ([][]*value.Value, error)
+}
+
+// Gives says whether fields are among the valuations the input function
+// fn returns of ins, the values of its inputs: a conjunct @inputs of a
+// guard (builtins.InputsHold).
+func Gives(fn func(ins []*value.Value) ([][]*value.Value, error), ins, fields []*value.Value) (bool, error) {
+	valuations, err := fn(ins)
+	if err != nil {
+		return false, err
+	}
+	return builtins.InputsHold(valuations, fields), nil
 }
 
 // Diagram is a diagram written as code: its control states, the
@@ -206,16 +232,89 @@ func (m *emittedModel) Inputs(ctx context.Context, s model.State, channel string
 	return m.inputs(ctx, s, channel, false)
 }
 
-// inputs are the product of the values of the types of the fields the
-// first edge out of s on channel receives, wide with those beyond their
-// samples; none of no such edge.
+// inputs are the tuples of the fields the edges out of s on channel
+// receive, of each edge in order, each tuple once (edgeInputs); none of no
+// such edge.
 func (m *emittedModel) inputs(ctx context.Context, s model.State, channel string, wide bool) ([][]*value.Value, error) {
+	var out [][]*value.Value
 	for _, i := range m.out[s.Control] {
 		if e := &m.d.Edges[i]; e.Channel == channel {
-			return model.Tuples(ctx, func(_ context.Context, typ string) ([]*value.Value, error) { return m.values(typ, wide) }, e.Received)
+			tuples, err := m.edgeInputs(ctx, s, i, wide)
+			if err != nil {
+				return nil, err
+			}
+			out = append(out, tuples...)
 		}
 	}
-	return nil, nil
+	return distinct(out), nil
+}
+
+// edgeInputs are the tuples of the fields the edge i receives at s: the
+// product of the values of the types of those no input function gives,
+// wide with those beyond their samples, then per input function in
+// order, each tuple with each valuation it returns of the tuple, kept
+// where it agrees with a value another gave.
+func (m *emittedModel) edgeInputs(ctx context.Context, s model.State, i int, wide bool) ([][]*value.Value, error) {
+	e := &m.d.Edges[i]
+	given := make([]bool, len(e.Received))
+	for _, g := range e.Given {
+		for _, f := range g.Fields {
+			given[f] = true
+		}
+	}
+	var open []model.Typed
+	for j, r := range e.Received {
+		if !given[j] {
+			open = append(open, r)
+		}
+	}
+	drawn, err := model.Tuples(ctx, func(_ context.Context, typ string) ([]*value.Value, error) { return m.values(typ, wide) }, open)
+	if err != nil {
+		return nil, err
+	}
+	tuples := make([][]*value.Value, len(drawn))
+	for k, d := range drawn {
+		tuples[k] = make([]*value.Value, len(e.Received))
+		next := 0
+		for j := range e.Received {
+			if !given[j] {
+				tuples[k][j] = d[next]
+				next++
+			}
+		}
+	}
+	for _, g := range e.Given {
+		var joined [][]*value.Value
+		for _, t := range tuples {
+			valuations, err := g.Valuations(s.Values, m.fields(i, s.Values, t))
+			if err != nil {
+				return nil, fmt.Errorf("the inputs of the edge %d, %s --> %s: %w", i, e.Src, e.Dst, err)
+			}
+			for _, v := range valuations {
+				if len(v) != len(g.Fields) {
+					return nil, fmt.Errorf("the inputs of the edge %d, %s --> %s: an input function gives %d fields, but returns %d values", i, e.Src, e.Dst, len(g.Fields), len(v))
+				}
+				if u, ok := agreed(t, g.Fields, v); ok {
+					joined = append(joined, u)
+				}
+			}
+		}
+		tuples = joined
+	}
+	return tuples, nil
+}
+
+// agreed is t with the value of each place of at the one of vs, and
+// whether each agrees with the value t holds there, if any.
+func agreed(t []*value.Value, at []int, vs []*value.Value) ([]*value.Value, bool) {
+	out := slices.Clone(t)
+	for k, j := range at {
+		if out[j] != nil && !value.Equal(out[j], vs[k]) {
+			return nil, false
+		}
+		out[j] = vs[k]
+	}
+	return out, true
 }
 
 func (m *emittedModel) LabelledTransitions(ctx context.Context, s model.State, src model.Sources) ([]model.Labelled, error) {
