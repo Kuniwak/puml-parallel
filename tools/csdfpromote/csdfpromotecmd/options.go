@@ -118,7 +118,7 @@ the controller's next-state functions return its own variables, and the
 maps start empty. A sync of next-state functions is refused until step S6,
 and a local tau edge is refused, how it keeps its instance being open.
 
--format json prints the expansion as JSON (core.DiagramDoc, version 6), its
+-format json prints the expansion as JSON (core.DiagramDoc, version 7), its
 clauses as formulas, with the local states of each family and the
 variables each holds, which an instance in the map is: the shape csdfirbmc
 reads. -template is refused with it.
