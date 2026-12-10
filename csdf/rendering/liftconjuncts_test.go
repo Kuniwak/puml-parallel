@@ -52,23 +52,6 @@ func (g overreachingGlue) Lift(w clause.AtomWire, role core.Role, version string
 	return lifted, ok, err
 }
 
-func TestLiftWithRefusesAConjunctReadingAnArgumentTheAtomDoesNotHave(t *testing.T) {
-	// Setup
-	f, err := step2test.Clause(`csdfbuiltin.Eq($n', csdfbuiltin.Int(1))`)
-	if err != nil {
-		t.Fatal(err)
-	}
-	l := gomarkers.Glue{}.Language()
-
-	// Execute
-	_, err = rendering.LiftWith(overreachingGlue{})(f, core.RolePost, &l)
-
-	// Assert
-	if err == nil {
-		t.Error("want an error")
-	}
-}
-
 // shortGlue is the Go glue, but answers a lift with its conjuncts but the
 // last.
 type shortGlue struct{ gomarkers.Glue }
@@ -81,19 +64,30 @@ func (g shortGlue) Lift(w clause.AtomWire, role core.Role, version string) (rend
 	return lifted, ok, err
 }
 
-func TestLiftWithRefusesAGlueAnsweringOtherConjunctsThanItsFormHas(t *testing.T) {
-	// Setup
-	f, err := step2test.Clause(`csdfbuiltin.Eq($n', csdfbuiltin.Int(1)) && $n > 0`)
-	if err != nil {
-		t.Fatal(err)
+func TestLiftWithRefusesAGlueAnsweringConjunctsItsFormDoesNotHave(t *testing.T) {
+	tests := map[string]struct {
+		glue   rendering.Glue
+		clause string
+	}{
+		"a conjunct reading an argument the atom does not have": {overreachingGlue{}, `csdfbuiltin.Eq($n', csdfbuiltin.Int(1))`},
+		"fewer conjuncts than the form has":                     {shortGlue{}, `csdfbuiltin.Eq($n', csdfbuiltin.Int(1)) && $n > 0`},
 	}
-	l := gomarkers.Glue{}.Language()
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			f, err := step2test.Clause(tt.clause)
+			if err != nil {
+				t.Fatal(err)
+			}
+			l := gomarkers.Glue{}.Language()
 
-	// Execute
-	_, err = rendering.LiftWith(shortGlue{})(f, core.RolePost, &l)
+			// Execute
+			_, err = rendering.LiftWith(tt.glue)(f, core.RolePost, &l)
 
-	// Assert
-	if err == nil {
-		t.Error("want an error")
+			// Assert
+			if err == nil {
+				t.Error("want an error")
+			}
+		})
 	}
 }
