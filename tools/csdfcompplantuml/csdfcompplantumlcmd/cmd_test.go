@@ -6,7 +6,6 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
-	"github.com/Kuniwak/puml-parallel/v14/tools/gluetest"
 	"github.com/Kuniwak/puml-parallel/v14/version"
 	"github.com/google/go-cmp/cmp"
 )
@@ -56,7 +55,6 @@ func TestNewMainFuncComposesATree(t *testing.T) {
 			// Setup
 			cmdFunc := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())
 			spy := cli.SpyProcInout()
-			gluetest.RequireBuilt(t, goGlueEnv)
 			spy.Env = goGlueEnv
 			spy.Stdin = strings.NewReader(testCase.Stdin)
 
@@ -152,7 +150,6 @@ func TestNewMainFuncWritesTheCompositionThroughTheGlue(t *testing.T) {
 			// Setup
 			cmdFunc := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())
 			spy := cli.SpyProcInout()
-			gluetest.RequireBuilt(t, goGlueEnv)
 			spy.Env = goGlueEnv
 			spy.Stdin = strings.NewReader(tc.Stdin)
 

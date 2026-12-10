@@ -92,23 +92,11 @@ func BuildGoGlue(dir string) (map[string]string, error) {
 	return map[string]string{"PATH": dir}, nil
 }
 
-// RequireBuilt is env, the environment BuildGoGlue gave, skipping t when
-// it is nil, the build being skipped under -short.
-func RequireBuilt(t testing.TB, env map[string]string) map[string]string {
-	t.Helper()
-	if env == nil {
-		t.Skip("csdfglue-go is not built under -short")
-	}
-	return env
-}
-
-// EnvIfGoGlue is env as RequireBuilt says when goGlue, a test case running
-// csdfglue-go, else none, so that a case of another glue is not skipped
-// under -short.
-func EnvIfGoGlue(t testing.TB, goGlue bool, env map[string]string) map[string]string {
-	t.Helper()
+// EnvIfGoGlue is env, the environment BuildGoGlue gave, when goGlue, a
+// test case running csdfglue-go, else none.
+func EnvIfGoGlue(goGlue bool, env map[string]string) map[string]string {
 	if goGlue {
-		return RequireBuilt(t, env)
+		return env
 	}
 	return nil
 }
@@ -197,13 +185,12 @@ func Abs(t testing.TB, path string) string {
 }
 
 // RunBuildingGoGlue runs m, a TestMain's, with *env the environment
-// BuildGoGlue gives of a directory it removes after; under -short it builds
-// nothing and leaves *env nil, the tests needing it skipped (RequireBuilt).
+// BuildGoGlue gives of a directory it removes after, the directory put
+// first on the process's PATH too: a glue a tool's -evaluator names is
+// found on the process's PATH, not on the tool's, so that a csdfglue-go
+// installed is not run in place of the one built.
 // It is the exit status of the test binary.
 func RunBuildingGoGlue(m *testing.M, env *map[string]string) int {
-	if testing.Short() {
-		return m.Run()
-	}
 	dir, err := os.MkdirTemp("", "csdfglue-go-")
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
@@ -211,6 +198,10 @@ func RunBuildingGoGlue(m *testing.M, env *map[string]string) int {
 	}
 	defer os.RemoveAll(dir)
 	if *env, err = BuildGoGlue(dir); err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		return 1
+	}
+	if err := os.Setenv("PATH", dir+string(os.PathListSeparator)+os.Getenv("PATH")); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		return 1
 	}

@@ -2,7 +2,6 @@ package csdfreplcmd
 
 import (
 	"reflect"
-	"strings"
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
@@ -101,19 +100,5 @@ func TestNewParseOptionsFuncNG(t *testing.T) {
 				t.Error("want not nil, got nil")
 			}
 		})
-	}
-}
-
-func TestNewParseOptionsFuncRefusesTheCheckerBeforeTheFiles(t *testing.T) {
-	// Arrange
-	parseOptions := NewParseOptionsFunc()
-	spy := cli.SpyProcInout()
-
-	// Act
-	_, err := parseOptions([]string{"-checks", "c.py", "-evaluator-go"}, spy.New(t.Context()))
-
-	// Assert
-	if err == nil || !strings.Contains(err.Error(), "-checks with the Go glue") {
-		t.Errorf("want the checker's error, as csdfrepld reports it, got %v", err)
 	}
 }

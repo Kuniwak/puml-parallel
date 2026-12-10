@@ -58,7 +58,7 @@ func TestComposingWithoutAGlueIsRefused(t *testing.T) {
 			// Setup
 			spy := cli.SpyProcInout()
 			spy.Stdin = strings.NewReader("@startuml\nstate \"A\" as a\n[*] --> a\na --> a : a\n' CSDF-POST-MODE predicate\n@enduml\n")
-			spy.Env = gluetest.EnvIfGoGlue(t, tt.goGlue, goGlueEnv)
+			spy.Env = gluetest.EnvIfGoGlue(tt.goGlue, goGlueEnv)
 
 			// Execute
 			exit := tools.NewCommandFunc(csdfhidecmd.NewParseOptionsFunc(), csdfhidecmd.NewMainFunc())(tt.args, spy.New(t.Context()))

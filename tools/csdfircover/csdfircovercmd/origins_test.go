@@ -8,7 +8,6 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfpromote/csdfpromotecmd"
-	"github.com/Kuniwak/puml-parallel/v14/tools/gluetest"
 	"github.com/google/go-cmp/cmp"
 )
 
@@ -46,7 +45,6 @@ func TestReceiptsIsWhatCsdfpromotePrints(t *testing.T) {
 		t.Fatal(err)
 	}
 	promote := cli.SpyProcInout()
-	gluetest.RequireBuilt(t, goGlueEnv)
 	promote.Env = goGlueEnv
 
 	// Execute

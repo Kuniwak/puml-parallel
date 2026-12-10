@@ -13,7 +13,6 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/internal/diagramtest"
 	"github.com/Kuniwak/puml-parallel/v14/internal/pythontest"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
-	"github.com/Kuniwak/puml-parallel/v14/tools/gluetest"
 	"github.com/Kuniwak/puml-parallel/v14/version"
 	"github.com/google/go-cmp/cmp"
 )
@@ -157,19 +156,16 @@ func TestNewMainFunc(t *testing.T) {
 			wantStderr:      `the post mode "relation" is neither predicate nor next-state-func`,
 		},
 		"a promotion of next-state functions writes each as the glue's marker of its term, with its local states": {
-			args:       []string{"-evaluator-go"},
 			file:       "testdata/NEXT.puml",
 			wantStdout: []string{`running --> running : inc?k ; csdfbuiltin.At(csdfbuiltin.Index($cs, $k), "idle") && csdfbuiltin.Let($n < 3, $n, csdfbuiltin.Field(csdfbuiltin.Index($cs, $k), "n")) ; csdfbuiltin.Promote($cs, $k, "idle", "idle", Inc($n))`, `running --> running : make?k ; csdfbuiltin.Notin($k, $cs) ; csdfbuiltin.Create($cs, $k, "idle", Zero())`, `' CSDF-POST-MODE next-state-func`},
 		},
 		"a local tau edge in next-state-func mode is refused, naming the edge, why, that it is open, and the predicate mode to read it in meanwhile": {
-			args:            []string{"-evaluator-go"},
 			file:            "testdata/NEXT_TAU.puml",
 			wantExit:        1,
 			wantStdoutEmpty: true,
 			wantStderr:      "the tau edge idle --> idle of cs: in next-state-func mode a promoted edge writes the entry of the instance its event's ID field names, and a tau names none; promoting a tau that keeps its instance is open (docs/NEXT_STATE_FUNCTIONS.md, Promotion); a promotion in CSDF-POST-MODE predicate promotes it",
 		},
 		"a local edge omitting its post is promoted into a term of no body, the identity, in the Go glue's spelling": {
-			args:       []string{"-evaluator-go"},
 			file:       "testdata/NEXT_KEEP.puml",
 			wantStdout: []string{`running --> running : inc?k ; csdfbuiltin.At(csdfbuiltin.Index($cs, $k), "idle") && csdfbuiltin.Let($n < 3, $n, csdfbuiltin.Field(csdfbuiltin.Index($cs, $k), "n")) ; csdfbuiltin.Promote($cs, $k, "idle", "idle")`, `running --> running : make?k ; csdfbuiltin.Notin($k, $cs) ; csdfbuiltin.Create($cs, $k, "ready")`},
 		},
@@ -628,7 +624,7 @@ idle : n ; Count
 
 // glueOfRecorded is the options naming the glue of the language the
 // CSDF at path records, and the environment it runs in: csdfglue-go for
-// go, in goGlueEnv (gluetest.RequireBuilt), else the module of the
+// go, in goGlueEnv, else the module of the
 // language's reference glue, in none, skipping the test without python3.
 func glueOfRecorded(t *testing.T, path string) ([]string, map[string]string) {
 	t.Helper()
@@ -643,7 +639,7 @@ func glueOfRecorded(t *testing.T, path string) ([]string, map[string]string) {
 	modules := map[string]string{"python": "csdfbmc.python_glue", "ja": "csdfbmc.nl_glue ja", "en": "csdfbmc.nl_glue en"}
 	language := string(m[1])
 	if language == "go" {
-		return []string{"-evaluator", "go=csdfglue-go"}, gluetest.RequireBuilt(t, goGlueEnv)
+		return []string{"-evaluator", "go=csdfglue-go"}, goGlueEnv
 	}
 	module, ok := modules[language]
 	if !ok {
@@ -653,8 +649,8 @@ func glueOfRecorded(t *testing.T, path string) ([]string, map[string]string) {
 	return []string{"-evaluator-module", module}, nil
 }
 
-// withAGlue is args naming the Go glue, in goGlueEnv
-// (gluetest.RequireBuilt), unless they name a glue, in none.
+// withAGlue is args naming the Go glue, in goGlueEnv,
+// unless they name a glue, in none.
 func withAGlue(t *testing.T, args []string) ([]string, map[string]string) {
 	t.Helper()
 	for _, a := range args {
@@ -662,7 +658,7 @@ func withAGlue(t *testing.T, args []string) ([]string, map[string]string) {
 			return args, nil
 		}
 	}
-	return append([]string{"-evaluator", "go=csdfglue-go"}, args...), gluetest.RequireBuilt(t, goGlueEnv)
+	return append([]string{"-evaluator", "go=csdfglue-go"}, args...), goGlueEnv
 }
 
 // A clause the glue cannot write as one atom of its language, conjoining
@@ -671,7 +667,6 @@ func withAGlue(t *testing.T, args []string) ([]string, map[string]string) {
 func TestNewMainFuncRefusesAClauseOfAnotherLanguageThanItsGlue(t *testing.T) {
 	// Setup
 	spy := cli.SpyProcInout()
-	gluetest.RequireBuilt(t, goGlueEnv)
 	spy.Env = goGlueEnv
 
 	// Execute

@@ -6,7 +6,6 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
-	"github.com/Kuniwak/puml-parallel/v14/tools/gluetest"
 	"github.com/Kuniwak/puml-parallel/v14/version"
 	"github.com/google/go-cmp/cmp"
 )
@@ -64,7 +63,6 @@ a --> a : tau ; csdfbuiltin.Exists("Job", ?job, csdfbuiltin.Inputs("Jobs", csdfb
 			// Setup
 			cmdFunc := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())
 			spy := cli.SpyProcInout()
-			gluetest.RequireBuilt(t, goGlueEnv)
 			spy.Env = goGlueEnv
 
 			// Execute
@@ -86,7 +84,6 @@ func TestNewMainFuncGivenAGlueWritesTheExistsOfHidingAsAMarker(t *testing.T) {
 	// Setup
 	cmdFunc := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())
 	spy := cli.SpyProcInout()
-	gluetest.RequireBuilt(t, goGlueEnv)
 	spy.Env = goGlueEnv
 
 	// Execute
@@ -133,7 +130,6 @@ func TestNewMainFuncRefusesAnExistsAroundAnAtomOfAnotherLanguage(t *testing.T) {
 	// Setup
 	cmdFunc := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())
 	spy := cli.SpyProcInout()
-	gluetest.RequireBuilt(t, goGlueEnv)
 	spy.Env = goGlueEnv
 	spy.Stdin = strings.NewReader("@startuml\nstate \"a\" as a\na : x ; Small\n[*] --> a : $x' == 0\na --> a : put?k ; ; $x' becomes $k\nnote as channels\n  channel put : Small\nend note\n' CSDF-POST-MODE predicate\n@enduml\n")
 

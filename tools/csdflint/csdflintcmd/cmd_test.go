@@ -18,7 +18,7 @@ import (
 
 func TestNewMainFuncWritesOnlyTheHeaderForACleanDiagram(t *testing.T) {
 	// Execute
-	exitStatus, spy := cli.RunSpied(t.Context(), command(), gluetest.RequireBuilt(t, goGlueEnv), "", filepath.Join("testdata", "clean.puml"))
+	exitStatus, spy := cli.RunSpied(t.Context(), command(), goGlueEnv, "", filepath.Join("testdata", "clean.puml"))
 
 	// Assert
 	if exitStatus != 0 {
@@ -37,7 +37,7 @@ func TestNewMainFuncLeavesATauSelfTransitionToCsdflivelockfree(t *testing.T) {
 	path := filepath.Join("testdata", "selfloop.puml")
 
 	// Execute
-	exitStatus, spy := cli.RunSpied(t.Context(), command(), gluetest.RequireBuilt(t, goGlueEnv), "", path)
+	exitStatus, spy := cli.RunSpied(t.Context(), command(), goGlueEnv, "", path)
 
 	// Assert: neither a warning nor a hint is a failure.
 	if exitStatus != 0 {

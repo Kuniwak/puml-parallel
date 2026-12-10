@@ -32,7 +32,6 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/internal/examplemanifest"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfhelp/csdfhelpcmd"
-	"github.com/Kuniwak/puml-parallel/v14/tools/gluetest"
 	"github.com/google/go-cmp/cmp"
 )
 
@@ -152,7 +151,6 @@ func TestExamples(t *testing.T) {
 				}
 				spy := cli.SpyProcInout()
 				spy.Stdin = cli.StubStdin(strings.NewReader(""))
-				gluetest.RequireBuilt(t, goGlueEnv)
 				spy.Env = goGlueEnv
 
 				// Execute
