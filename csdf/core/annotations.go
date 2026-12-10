@@ -55,6 +55,31 @@ func (d *Diagram) Independent() (Independence, error) {
 	return *out, nil
 }
 
+// Symmetry is what symmetry reduction renames a state by, as the pass
+// csdfirsym judged it: the groups of IDs of the symmetric types, each
+// sorted; the names that may hold an ID, the fields of an instance that
+// may, and the maps an ID indexes, each sorted.
+type Symmetry struct {
+	Groups [][]string `json:"groups"`
+	Names  []string   `json:"names"`
+	Fields []string   `json:"fields"`
+	Maps   []string   `json:"maps"`
+}
+
+// Symmetry is the symmetry of d as the annotation of a pass says it
+// ({"symmetry": ...}, csdfirsym); nil when none says it. Two passes saying
+// it are refused, as is a symmetry of no group.
+func (d *Diagram) Symmetry() (*Symmetry, error) {
+	out, err := saidOnce[Symmetry](d, "symmetry", "the symmetry")
+	if err != nil {
+		return nil, fmt.Errorf("core.Diagram.Symmetry: %w", err)
+	}
+	if out != nil && len(out.Groups) == 0 {
+		return nil, errors.New("core.Diagram.Symmetry: the symmetry names no group of IDs")
+	}
+	return out, nil
+}
+
 // saidOnce is what the annotation of a pass says by key, nil when none
 // says it; two passes saying it are refused, naming what as what they say.
 func saidOnce[T any](d *Diagram, key, what string) (*T, error) {

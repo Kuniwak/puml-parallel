@@ -1,7 +1,9 @@
 package explore
 
 import (
+	"bytes"
 	"fmt"
+	"io"
 	"maps"
 	"slices"
 	"sort"
@@ -12,6 +14,7 @@ import (
 	symred "github.com/Kuniwak/puml-parallel/v14/csdf/bmc/symmetry"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
 )
 
@@ -110,7 +113,8 @@ func newSymmetry(m *Model, checks glue.Checks, side Side, answers Symmetry, ts t
 	if err := sy.checkModule(checks, answers.ModuleTellsApart); err != nil {
 		return nil, err
 	}
-	sy.renaming = symred.New(sy.groups, sortedKeys(sy.ids), sy.sortedFields(), sortedKeys(sy.maps), sy.m.vars)
+	a := sy.annotation()
+	sy.renaming = symred.New(a.Groups, a.Names, a.Fields, a.Maps, sy.m.vars)
 	return sy, nil
 }
 
@@ -883,4 +887,40 @@ func repr(s string) string {
 		return strconv.Quote(s)
 	}
 	return "'" + s + "'"
+}
+
+// SymmetryAnnotation is the name of the annotation SymmetryAnnotated
+// writes (core.Diagram.Annotations): {"symmetry": core.Symmetry}.
+const SymmetryAnnotation = "csdfirsym"
+
+// SymmetryAnnotated is the diagram's JSON raw, as csdfpromote -format json
+// prints it, annotated by SymmetryAnnotation with what renaming a state
+// reads, once the declaration of SYMMETRIC of checks is judged as the walk
+// judges it (newSymmetry), side and answers asked what only the glue's
+// language answers: the pass csdfirsym. A declaration the walk refuses is
+// refused by a SymmetryError saying why. Every other part of raw is
+// written as it is read.
+func SymmetryAnnotated(source io.Reader, checks glue.Checks, side Side, answers Symmetry) ([]byte, error) {
+	raw, err := io.ReadAll(source)
+	if err != nil {
+		return nil, fmt.Errorf("explore.SymmetryAnnotated: %w", err)
+	}
+	d, err := core.ReadDiagram(bytes.NewReader(raw))
+	if err != nil {
+		return nil, fmt.Errorf("explore.SymmetryAnnotated: %w", err)
+	}
+	m, err := LoadDiagram(d)
+	if err != nil {
+		return nil, fmt.Errorf("explore.SymmetryAnnotated: %w", err)
+	}
+	sy, err := newSymmetry(m, checks, side, answers, typeSet{types: checks.Types})
+	if err != nil {
+		return nil, err
+	}
+	return core.Annotate(bytes.NewReader(raw), SymmetryAnnotation, map[string]any{"symmetry": sy.annotation()})
+}
+
+// annotation is what renaming a state reads of sy.
+func (sy *symmetry) annotation() core.Symmetry {
+	return core.Symmetry{Groups: sy.groups, Names: sortedKeys(sy.ids), Fields: sy.sortedFields(), Maps: sortedKeys(sy.maps)}
 }
