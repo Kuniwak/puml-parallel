@@ -41,8 +41,10 @@ func runREPL(file string, inout *cli.ProcInout, interrupts <-chan os.Signal, run
 
 // runREPLLifted is runREPL with the diagram's markers read by lift, and its
 // clauses shown as spell writes them back (docs/NO_BUILTIN_SYNTAX.md,
-// Display).
+// Display): each conjunct lifted as its glue wrote it, the rest as spell
+// writes them back (core.ShowingLifted).
 func runREPLLifted(file string, lift coreio.Lift, spell core.Spell, inout *cli.ProcInout, interrupts <-chan os.Signal, run runOptions) error {
+	lift, spell = core.ShowingLifted(lift, spell)
 	bs, err := os.ReadFile(file)
 	if err != nil {
 		return fmt.Errorf("csdfreplcmd.runREPL: cannot read the file: %w: %q", err, file)

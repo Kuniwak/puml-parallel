@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"maps"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -44,7 +45,7 @@ func TestFormulaDocOf(t *testing.T) {
  "args":[{"kind":"field","of":{"kind":"index","map":{"kind":"free","name":"m","primed":true},"key":{"kind":"free","name":"x"}},"name":"stock"},{"kind":"free","name":"stock"},{"kind":"free","name":"q"}],
  "text":[""," = "," - ",""],"primed":[true,false,false],"function":"$_0 = $_1 - $_2"},
 {"kind":"builtin","op":"ne","args":[{"kind":"free","name":"from"},{"kind":"free","name":"to"}]},
-{"kind":"exists","type":"locations","body":[{"kind":"builtin","op":"at","args":[{"kind":"index","map":{"kind":"bound","index":0},"key":{"kind":"free","name":"x"}}],"state":"open"}]}
+{"kind":"exists","hint":"m2","type":"locations","body":[{"kind":"builtin","op":"at","args":[{"kind":"index","map":{"kind":"bound","index":0},"key":{"kind":"free","name":"x"}}],"state":"open"}]}
 ]`,
 		},
 		"an @at over several states": {
@@ -53,7 +54,7 @@ func TestFormulaDocOf(t *testing.T) {
 		},
 		"an atom under a binder": {
 			text: "@exists(v : T) ($v > 0)",
-			want: `[{"kind":"exists","type":"T","body":[{"kind":"atom","pieces":[""," > 0"],"holes":[0],"args":[{"kind":"bound","index":0}],"text":[""," > 0"],"primed":[false],"function":"$_0 > 0"}]}]`,
+			want: `[{"kind":"exists","hint":"v","type":"T","body":[{"kind":"atom","pieces":[""," > 0"],"holes":[0],"args":[{"kind":"bound","index":0}],"text":[""," > 0"],"primed":[false],"function":"$_0 > 0"}]}]`,
 		},
 		"text after a hole that could continue its name, spaced in the derived text only": {
 			text: "$x が多い",
@@ -174,7 +175,7 @@ func jsonDiagrams(t *testing.T) map[string]struct {
 				Assumes: []core.Assumption{{ID: "fair", Text: "いつか完了する"}},
 			},
 			want: `{
-"version": 6, "post_mode": "predicate", "name": "D", "states": ["s0", "s1"], "labels": {}, "vars": {"s0": [], "s1": [{"name": "n", "type": "N"}, {"name": "m", "type": "K ⇸ V"}]},
+"version": 7, "post_mode": "predicate", "name": "D", "states": ["s0", "s1"], "labels": {}, "vars": {"s0": [], "s1": [{"name": "n", "type": "N"}, {"name": "m", "type": "K ⇸ V"}]},
 "channels": {"c": ["N", "N"]},
 "init": "s0", "init_post": [], "init_drawn": [{"file": "d.puml", "line": 3}],
 "edges": [{"src": "s0", "dst": "s1", "channel": "c",
@@ -189,28 +190,35 @@ func jsonDiagrams(t *testing.T) map[string]struct {
 			d: &core.Diagram{PostMode: core.PostModePredicate, States: []string{"s0"}, Vars: map[string][]string{}, Init: "s0", InitPost: clause.And{},
 				Edges: []core.Edge{{Src: "s0", Dst: "s0", Event: core.Event{Channel: "c"}, Guard: clause.And{}, Post: clause.And{},
 					Drawn: []core.Position{{File: "local/a.puml", Line: 5}, {File: "b.puml", Line: 7}}}}},
-			want: `{"version": 6, "post_mode": "predicate", "name": "", "states": ["s0"], "labels": {}, "vars": {"s0": []}, "channels": {},
+			want: `{"version": 7, "post_mode": "predicate", "name": "", "states": ["s0"], "labels": {}, "vars": {"s0": []}, "channels": {},
 "init": "s0", "init_post": [], "init_drawn": [],
 "edges": [{"src": "s0", "dst": "s0", "channel": "c", "fields": [], "label": "c", "guard": [], "post": [],
   "drawn": [{"file": "local/a.puml", "line": 5}, {"file": "b.puml", "line": 7}]}],
 "ends": [], "assumes": [], "families": []}`,
 		},
+		"a diagram's own observation": {
+			d: &core.Diagram{PostMode: core.PostModePredicate, States: []string{"s0"}, Vars: map[string][]string{"s0": {"x"}}, Types: map[string]types.Type{"x": types.Named("N")}, Init: "s0", InitPost: clause.And{},
+				Observes: &core.Observation{Observables: []core.Observable{{Name: "live", States: []string{"s0"}}, {Name: "x"}}}},
+			want: `{"version": 7, "post_mode": "predicate", "name": "", "states": ["s0"], "labels": {}, "vars": {"s0": [{"name": "x", "type": "N"}]}, "channels": {},
+"init": "s0", "init_post": [], "init_drawn": [], "edges": [], "ends": [], "assumes": [], "families": [],
+"observes": [{"view": "live", "states": ["s0"]}, {"var": "x"}]}`,
+		},
 		"a start edge with a post": {
 			d: &core.Diagram{PostMode: core.PostModePredicate, States: []string{"s0"}, Vars: map[string][]string{"s0": {"m"}}, Types: map[string]types.Type{"m": types.AnyType}, Init: "s0", InitPost: coretest.MustParse(t, "@empty(m')")},
-			want: `{"version": 6, "post_mode": "predicate", "name": "", "states": ["s0"], "labels": {}, "vars": {"s0": [{"name": "m", "type": "any"}]}, "channels": {},
+			want: `{"version": 7, "post_mode": "predicate", "name": "", "states": ["s0"], "labels": {}, "vars": {"s0": [{"name": "m", "type": "any"}]}, "channels": {},
 "init": "s0", "init_post": [{"kind": "builtin", "op": "empty", "args": [{"kind": "free", "name": "m", "primed": true}]}], "init_drawn": [],
 "edges": [], "ends": [], "assumes": [], "families": []}`,
 		},
 		"a start edge with an ∃": {
 			d: &core.Diagram{PostMode: core.PostModePredicate, States: []string{"s0"}, Vars: map[string][]string{"s0": {"n"}}, Types: map[string]types.Type{"n": types.Named("N")}, Init: "s0", InitPost: coretest.MustParse(t, "@exists(v : N) (@eq(n', v))")},
-			want: `{"version": 6, "post_mode": "predicate", "name": "", "states": ["s0"], "labels": {}, "vars": {"s0": [{"name": "n", "type": "N"}]}, "channels": {},
-"init": "s0", "init_post": [{"kind": "exists", "type": "N", "body": [{"kind": "builtin", "op": "eq", "args": [{"kind": "free", "name": "n", "primed": true}, {"kind": "bound", "index": 0}]}]}], "init_drawn": [],
+			want: `{"version": 7, "post_mode": "predicate", "name": "", "states": ["s0"], "labels": {}, "vars": {"s0": [{"name": "n", "type": "N"}]}, "channels": {},
+"init": "s0", "init_post": [{"kind": "exists", "hint": "v", "type": "N", "body": [{"kind": "builtin", "op": "eq", "args": [{"kind": "free", "name": "n", "primed": true}, {"kind": "bound", "index": 0}]}]}], "init_drawn": [],
 "edges": [], "ends": [], "assumes": [], "families": []}`,
 		},
 		"an end edge": {
 			d: &core.Diagram{PostMode: core.PostModePredicate, States: []string{"s0"}, Vars: map[string][]string{}, Init: "s0", InitPost: clause.And{},
 				Ends: []core.End{{Src: "s0", Drawn: []core.Position{{File: "d.puml", Line: 7}}}}},
-			want: `{"version": 6, "post_mode": "predicate", "name": "", "states": ["s0"], "labels": {}, "vars": {"s0": []}, "channels": {},
+			want: `{"version": 7, "post_mode": "predicate", "name": "", "states": ["s0"], "labels": {}, "vars": {"s0": []}, "channels": {},
 "init": "s0", "init_post": [], "init_drawn": [], "edges": [],
 "ends": [{"src": "s0", "drawn": [{"file": "d.puml", "line": 7}]}],
 "assumes": [], "families": []}`,
@@ -218,38 +226,47 @@ func jsonDiagrams(t *testing.T) map[string]struct {
 		"a promoted diagram with the local states of its family": {
 			d: &core.Diagram{PostMode: core.PostModePredicate, States: []string{"G"}, Vars: map[string][]string{"G": {"m"}}, Types: map[string]types.Type{"m": types.MapOf(types.Named("K"), types.Named("Member"))}, Init: "G", InitPost: clause.And{},
 				Families: []core.FamilyStates{{Map: "m", Key: "k", KeyType: types.Named("K"), Init: "none", States: []string{"none", "open"}, Vars: map[string][]string{"open": {"cnt"}}, Types: map[string]types.Type{"cnt": types.Named("N")}}}},
-			want: `{"version": 6, "post_mode": "predicate", "name": "", "states": ["G"], "labels": {}, "vars": {"G": [{"name": "m", "type": "K ⇸ Member"}]}, "channels": {},
+			want: `{"version": 7, "post_mode": "predicate", "name": "", "states": ["G"], "labels": {}, "vars": {"G": [{"name": "m", "type": "K ⇸ Member"}]}, "channels": {},
 "init": "G", "init_post": [], "init_drawn": [], "edges": [], "ends": [], "assumes": [],
-"families": [{"map": "m", "key": "k", "key_type": "K", "init": "none", "states": ["none", "open"], "vars": {"none": [], "open": [{"name": "cnt", "type": "N"}]}}]}`,
+"families": [{"map": "m", "key": "k", "key_type": "K", "init": "none", "states": ["none", "open"], "vars": {"none": [], "open": [{"name": "cnt", "type": "N"}]}, "blocks": {}, "labels": {}}]}`,
+		},
+		"a promoted diagram whose family has its blocks and labels": {
+			d: &core.Diagram{PostMode: core.PostModePredicate, States: []string{"G"}, Vars: map[string][]string{"G": {"m"}}, Types: map[string]types.Type{"m": types.MapOf(types.Named("K"), types.Named("Member"))}, Init: "G", InitPost: clause.And{},
+				Families: []core.FamilyStates{{Map: "m", Key: "k", KeyType: types.Named("K"), Init: "none", States: []string{"none", "open"}, Vars: map[string][]string{}, Types: map[string]types.Type{},
+					Blocks: map[string]string{"G": "GM"}, Labels: map[string]string{"open": "開いている"}}}},
+			want: `{"version": 7, "post_mode": "predicate", "name": "", "states": ["G"], "labels": {}, "vars": {"G": [{"name": "m", "type": "K ⇸ Member"}]}, "channels": {},
+"init": "G", "init_post": [], "init_drawn": [], "edges": [], "ends": [], "assumes": [],
+"families": [{"map": "m", "key": "k", "key_type": "K", "init": "none", "states": ["none", "open"], "vars": {"none": [], "open": []},
+  "blocks": {"G": "GM"}, "labels": {"open": "開いている"}}]}`,
 		},
 		"a promoted diagram whose family observes a view and a variable": {
 			d: &core.Diagram{PostMode: core.PostModePredicate, States: []string{"G"}, Vars: map[string][]string{"G": {"m"}}, Types: map[string]types.Type{"m": types.MapOf(types.Named("K"), types.Named("Member"))}, Init: "G", InitPost: clause.And{},
 				Families: []core.FamilyStates{{Map: "m", Key: "k", KeyType: types.Named("K"), Init: "none", States: []string{"none", "open"}, Vars: map[string][]string{"open": {"cnt"}}, Types: map[string]types.Type{"cnt": types.Named("N")},
 					Observes: &core.Observation{Observables: []core.Observable{{Name: "live", States: []string{"open"}}, {Name: "cnt"}, {Name: "gone", States: []string{}}}}}}},
-			want: `{"version": 6, "post_mode": "predicate", "name": "", "states": ["G"], "labels": {}, "vars": {"G": [{"name": "m", "type": "K ⇸ Member"}]}, "channels": {},
+			want: `{"version": 7, "post_mode": "predicate", "name": "", "states": ["G"], "labels": {}, "vars": {"G": [{"name": "m", "type": "K ⇸ Member"}]}, "channels": {},
 "init": "G", "init_post": [], "init_drawn": [], "edges": [], "ends": [], "assumes": [],
-"families": [{"map": "m", "key": "k", "key_type": "K", "init": "none", "states": ["none", "open"], "vars": {"none": [], "open": [{"name": "cnt", "type": "N"}]},
+"families": [{"map": "m", "key": "k", "key_type": "K", "init": "none", "states": ["none", "open"], "vars": {"none": [], "open": [{"name": "cnt", "type": "N"}]}, "blocks": {}, "labels": {},
   "observes": [{"view": "live", "states": ["open"]}, {"var": "cnt"}, {"view": "gone", "states": []}]}]}`,
 		},
 		"an @at over several states of a family": {
 			d: &core.Diagram{PostMode: core.PostModePredicate, States: []string{"G"}, Vars: map[string][]string{"G": {"m", "x"}}, Types: map[string]types.Type{"m": types.MapOf(types.Named("K"), types.Named("Member")), "x": types.Named("K")}, Init: "G", InitPost: clause.And{},
 				Edges:    []core.Edge{{Src: "G", Dst: "G", Event: core.Event{Channel: "c"}, Guard: coretest.MustParse(t, "@at(m[x], open, shut)"), Post: clause.And{}}},
 				Families: []core.FamilyStates{{Map: "m", Key: "k", KeyType: types.Named("K"), Init: "none", States: []string{"none", "open", "shut"}, Vars: map[string][]string{}, Types: map[string]types.Type{}}}},
-			want: `{"version": 6, "post_mode": "predicate", "name": "", "states": ["G"], "labels": {}, "vars": {"G": [{"name": "m", "type": "K ⇸ Member"}, {"name": "x", "type": "K"}]}, "channels": {},
+			want: `{"version": 7, "post_mode": "predicate", "name": "", "states": ["G"], "labels": {}, "vars": {"G": [{"name": "m", "type": "K ⇸ Member"}, {"name": "x", "type": "K"}]}, "channels": {},
 "init": "G", "init_post": [], "init_drawn": [],
 "edges": [{"src": "G", "dst": "G", "channel": "c", "fields": [], "label": "c", "guard": [{"kind": "builtin", "op": "at", "args": [{"kind": "index", "map": {"kind": "free", "name": "m"}, "key": {"kind": "free", "name": "x"}}], "states": ["open", "shut"]}], "post": [], "drawn": []}],
 "ends": [], "assumes": [],
-"families": [{"map": "m", "key": "k", "key_type": "K", "init": "none", "states": ["none", "open", "shut"], "vars": {"none": [], "open": [], "shut": []}}]}`,
+"families": [{"map": "m", "key": "k", "key_type": "K", "init": "none", "states": ["none", "open", "shut"], "vars": {"none": [], "open": [], "shut": []}, "blocks": {}, "labels": {}}]}`,
 		},
 		"labels only of the states labelled apart from their IDs": {
 			d: &core.Diagram{PostMode: core.PostModePredicate, States: []string{"s0", "s1"}, Labels: map[string]string{"s1": "完了"}, Vars: map[string][]string{}, Init: "s0", InitPost: clause.And{}},
-			want: `{"version": 6, "post_mode": "predicate", "name": "", "states": ["s0", "s1"], "labels": {"s1": "完了"}, "vars": {"s0": [], "s1": []}, "channels": {},
+			want: `{"version": 7, "post_mode": "predicate", "name": "", "states": ["s0", "s1"], "labels": {"s1": "完了"}, "vars": {"s0": [], "s1": []}, "channels": {},
 "init": "s0", "init_post": [], "init_drawn": [], "edges": [], "ends": [], "assumes": [], "families": []}`,
 		},
 		"an annotation of a pass": {
 			d: &core.Diagram{PostMode: core.PostModePredicate, States: []string{"s0"}, Vars: map[string][]string{}, Init: "s0", InitPost: clause.And{},
 				Annotations: map[string]json.RawMessage{"csdfircone": json.RawMessage(`{"removed":["x"]}`)}},
-			want: `{"version": 6, "post_mode": "predicate", "name": "", "states": ["s0"], "labels": {}, "vars": {"s0": []}, "channels": {},
+			want: `{"version": 7, "post_mode": "predicate", "name": "", "states": ["s0"], "labels": {}, "vars": {"s0": []}, "channels": {},
 "init": "s0", "init_post": [], "init_drawn": [], "edges": [], "ends": [], "assumes": [], "families": [],
 "annotations": {"csdfircone": {"removed": ["x"]}}}`,
 		},
@@ -259,7 +276,7 @@ func jsonDiagrams(t *testing.T) map[string]struct {
 					Post: clause.Atom{Parts: []clause.Part{clause.Text("Start()")}},
 					Out:  []clause.Output{{Var: clause.Free{Name: "n", Primed: true}, Key: "n"}},
 				}}}},
-			want: `{"version": 6, "post_mode": "next-state-func", "name": "", "states": ["s0"], "labels": {}, "vars": {"s0": [{"name": "n", "type": "N"}]}, "channels": {},
+			want: `{"version": 7, "post_mode": "next-state-func", "name": "", "states": ["s0"], "labels": {}, "vars": {"s0": [{"name": "n", "type": "N"}]}, "channels": {},
 "init": "s0", "init_post": [{"kind": "apply", "post": {"function": "Start()", "pieces": ["Start()"], "text": ["Start()"], "holes": [], "primed": [], "args": []},
 "out": [{"var": {"kind": "free", "name": "n", "primed": true}, "key": "n"}], "unchanged": [], "copies": [], "reads": []}],
 "init_drawn": [], "edges": [], "ends": [], "assumes": [], "families": []}`,
@@ -486,15 +503,19 @@ func TestReadDiagramRefuses(t *testing.T) {
 		},
 		"version 4, whose edges have a line in place of their drawn positions": {
 			edit: func(v map[string]any) { v["version"] = 4 },
-			want: "version 4, but this reads version 6",
+			want: "version 4, but this reads version 7",
 		},
 		"version 5, which records no post mode": {
 			edit: func(v map[string]any) { v["version"] = 5 },
-			want: "version 5, but this reads version 6",
+			want: "version 5, but this reads version 7",
+		},
+		"version 6, which drops the observations, blocks, labels and hints": {
+			edit: func(v map[string]any) { v["version"] = 6 },
+			want: "version 6, but this reads version 7",
 		},
 		"another version": {
 			edit: func(v map[string]any) { v["version"] = 1 },
-			want: "version 1, but this reads version 6",
+			want: "version 1, but this reads version 7",
 		},
 		"an unknown key of a family": {
 			edit: func(v map[string]any) {
@@ -666,7 +687,7 @@ func TestReadDiagramRefuses(t *testing.T) {
 	}
 }
 
-// TestAFormulaIsWrittenAndReadBack writes the hint of a hole, and an any
+// TestAFormulaIsWrittenAndReadBack writes the hint of a hole and of an ∃, and an any
 // value as a kind of its own, and reads them back.
 func TestAFormulaIsWrittenAndReadBack(t *testing.T) {
 	cases := []struct {
@@ -682,6 +703,12 @@ func TestAFormulaIsWrittenAndReadBack(t *testing.T) {
 			}}}},
 			want: `[{"kind":"atom","function":"$_0 > $_1","pieces":[""," > ",""],"text":[""," > ",""],"holes":[0,1],"primed":[false,false],"hints":["x",""],` +
 				`"args":[{"kind":"index","map":{"kind":"free","name":"m"},"key":{"kind":"free","name":"k"}},{"kind":"free","name":"n"}]}]`,
+		},
+		{
+			name: "the hint of an exists",
+			f: clause.And{Conjuncts: []clause.Formula{clause.Exists{Hint: "x", Type: "N", Body: clause.And{Conjuncts: []clause.Formula{
+				clause.Builtin{Op: clause.OpEq, Args: []clause.Term{clause.Free{Name: "n", Primed: true}, clause.Bound{}}}}}}}},
+			want: `[{"kind":"exists","hint":"x","type":"N","body":[{"kind":"builtin","op":"eq","args":[{"kind":"free","name":"n","primed":true},{"kind":"bound","index":0}]}]}]`,
 		},
 		{
 			name: "an any value",
@@ -726,11 +753,51 @@ func TestAFormulaIsWrittenAndReadBack(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if d := cmp.Diff(c.f, got); d != "" {
-				t.Errorf("the formula read back (-want +got):\n%s", d)
+			if !reflect.DeepEqual(c.f, got) {
+				t.Errorf("the formula read back (-want +got):\n%s", cmp.Diff(c.f, got))
 			}
 			if d := sameJSON(t, c.want, data); d != "" {
 				t.Errorf("the JSON written (-want +got):\n%s", d)
+			}
+		})
+	}
+}
+
+// TestReadDiagramNamesTheFirstChannelOfNoTypeInOrder reads a diagram two of
+// whose channels declare a field of no type: the error names the first in
+// sorted order, on every read.
+func TestReadDiagramNamesTheFirstChannelOfNoTypeInOrder(t *testing.T) {
+	// Setup
+	doc := `{"version": 7, "post_mode": "predicate", "name": "", "states": ["s0"], "labels": {}, "vars": {"s0": []},
+"channels": {"b": [""], "a": [""], "c": [""]}, "init": "s0", "init_post": [], "init_drawn": [], "edges": [], "ends": [], "assumes": [], "families": []}`
+
+	for range 32 {
+		// Execute
+		_, err := core.ReadDiagram(strings.NewReader(doc))
+
+		// Assert
+		if err == nil || !strings.Contains(err.Error(), "the channel a:") {
+			t.Fatalf("core.ReadDiagram error = %v, want one naming the channel a", err)
+		}
+	}
+}
+
+func TestObservableDocIsView(t *testing.T) {
+	cases := map[string]struct {
+		d    core.ObservableDoc
+		want bool
+	}{
+		"a view":     {d: core.ObservableDoc{View: "live", States: []string{"open"}}, want: true},
+		"a variable": {d: core.ObservableDoc{Var: "x"}, want: false},
+	}
+	for name, c := range cases {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			got := c.d.IsView()
+
+			// Assert
+			if got != c.want {
+				t.Errorf("IsView() = %v, want %v", got, c.want)
 			}
 		})
 	}

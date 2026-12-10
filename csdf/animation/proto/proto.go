@@ -45,11 +45,12 @@ type Request struct {
 	// as csdfreplweb's page.
 	// Content is read with them in place of the service's own lift.
 	Lifted json.RawMessage `json:"lifted,omitempty"`
-	// Spelled (session_new) is the clauses of Content written back for
-	// display, in the order its display asks for them, as RecordingSpell
-	// records them: a front end that spelled them where the glue is, such
-	// as csdfreplweb's page. They are shown in place of the service's own
-	// spell's.
+	// Spelled (session_new) is the conjuncts of Content the tools made,
+	// which no lift gave, written back for display, in the order its
+	// display asks for them, as RecordingSpell records them
+	// (core.ShowingLifted): a front end that spelled them where the glue
+	// is, such as csdfreplweb's page. They are shown in place of the
+	// service's own spell's.
 	Spelled json.RawMessage `json:"spelled,omitempty"`
 	Index   *int            `json:"index,omitempty"`  // select (optional) / jump, end, suggest (required)
 	Values  string          `json:"values,omitempty"` // statevar: JSON-array text
@@ -314,6 +315,27 @@ func RecordingSpell(spell core.Spell) (recording core.Spell, recorded func() ([]
 // asking in the same order; a display asking for more is an error.
 func ReplayedSpell(raw []byte) (core.Spell, error) {
 	return ReplayedAnswers[core.Spell](raw, core.FormulaOfDocs, "proto.ReplayedSpell", "spelled")
+}
+
+// ReplayedShowing are the lift and the spell of a session_new, its
+// conjuncts shown as their glue wrote them and those the tools made by the
+// spell (core.ShowingLifted): those lifted and spelled replay, as
+// RecordingLift and RecordingSpell recorded them, in place of lift and
+// spell when they are given.
+func ReplayedShowing(lifted, spelled []byte, lift core.Lift, spell core.Spell) (core.Lift, core.Spell, error) {
+	var err error
+	if len(lifted) > 0 {
+		if lift, err = ReplayedLift(lifted); err != nil {
+			return nil, nil, err
+		}
+	}
+	if len(spelled) > 0 {
+		if spell, err = ReplayedSpell(spelled); err != nil {
+			return nil, nil, err
+		}
+	}
+	lift, spell = core.ShowingLifted(lift, spell)
+	return lift, spell, nil
 }
 
 // AnswerFunc is a function answering O for a clause of a role, in a diagram

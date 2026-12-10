@@ -32,8 +32,9 @@ type Options struct {
 }
 
 // ErrNotRenaming is Run refusing Symmetry of a model that renames nothing
-// (model.Labels.Symmetric).
-var ErrNotRenaming = errors.New("--symmetry: the model renames nothing of its states")
+// (model.Labels.Symmetric): of an emitted model, one whose diagram the
+// pass csdfirsym did not annotate.
+var ErrNotRenaming = errors.New("--symmetry: the model's diagram is not annotated with its symmetry; annotate it first with csdfirsym CHECKS < DIAGRAM.json")
 
 // ErrNotCounting is Run refusing Stats of a model that counts nothing
 // (model.Labels.Counting).

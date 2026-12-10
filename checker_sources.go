@@ -8,8 +8,8 @@ import "embed"
 // an atom, a definition or a checks module imports, with every package of
 // this module they import, by their paths in the module.
 //
-//go:embed csdf/ident/*.go csdf/types/*.go csdf/clause/*.go csdf/jsonstrict/*.go csdf/quoted/*.go csdf/lts/*.go csdf/core/*.go csdf/glue/*.go csdf/rendering/*.go csdf/forms/*.go csdf/logic/*.go csdf/obligation/*.go csdf/tracechk/*.go csdf/tracedir/*.go csdf/outdir/*.go usererr/*.go
-//go:embed csdf/bmc/value/*.go csdf/bmc/builtins/*.go csdf/bmc/edgestats/*.go csdf/bmc/spec/*.go csdf/bmc/checks/*.go csdf/bmc/explore/*.go csdf/bmc/model/*.go csdf/bmc/emitted/*.go csdf/bmc/report/*.go csdf/bmc/gosymmetry/*.go csdf/bmc/inprocess/*.go csdf/bmc/gocheck/*.go csdf/bmc/godriver/*.go csdf/bmc/check/*.go csdf/bmc/driver/bmc/*.go csdf/bmc/driver/witness/*.go csdf/bmc/cliflag/*.go csdf/bmc/bfs/*.go csdf/bmc/por/*.go csdf/bmc/witness/*.go csdf/gomarkers/*.go csdf/csdfbuiltin/*.go csdfbmc/constructs/*.go csdfbmc/constructs/constructs.json csdfbmc/constructs/languages.json
+//go:embed csdf/ident/*.go csdf/types/*.go csdf/clause/*.go csdf/jsonstrict/*.go csdf/optmap/*.go csdf/quoted/*.go csdf/lts/*.go csdf/core/*.go csdf/glue/*.go csdf/rendering/*.go csdf/forms/*.go csdf/logic/*.go csdf/obligation/*.go csdf/tracechk/*.go csdf/tracedir/*.go csdf/outdir/*.go usererr/*.go
+//go:embed csdf/bmc/value/*.go csdf/bmc/builtins/*.go csdf/bmc/edgestats/*.go csdf/bmc/spec/*.go csdf/bmc/checks/*.go csdf/bmc/explore/*.go csdf/bmc/model/*.go csdf/bmc/emitted/*.go csdf/bmc/report/*.go csdf/bmc/gosymmetry/*.go csdf/bmc/inprocess/*.go csdf/bmc/gocheck/*.go csdf/bmc/godriver/*.go csdf/bmc/check/*.go csdf/bmc/driver/bmc/*.go csdf/bmc/driver/witness/*.go csdf/bmc/cliflag/*.go csdf/bmc/bfs/*.go csdf/bmc/por/*.go csdf/bmc/symmetry/*.go csdf/bmc/witness/*.go csdf/gomarkers/*.go csdf/csdfbuiltin/*.go csdfbmc/constructs/*.go csdfbmc/constructs/constructs.json csdfbmc/constructs/languages.json
 var CheckerSources embed.FS
 
 // ModulePath is the path of this module, which the sources import each

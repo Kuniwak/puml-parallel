@@ -200,13 +200,13 @@ func TestNewMainFunc(t *testing.T) {
 		"-format json prints the expansion as csdfparse prints a diagram": {
 			args:         []string{"-format", "json"},
 			file:         membersPath,
-			wantStdout:   []string{`"version":6`, `"op":"notin"`, `"hints":[`},
+			wantStdout:   []string{`"version":7`, `"op":"notin"`, `"hints":[`},
 			wantNoStdout: []string{"@startuml", `"origin"`, `csdfbuiltin.Let(`},
 		},
 		"-format json prints a diagram with no directive as it is, its end edge included": {
 			args:       []string{"-format", "json"},
 			file:       "../../../csdf/testdata/valid/skip.puml",
-			wantStdout: []string{`"version":6`, `"ends":[{"src":"s0","drawn":[{"file":"../../../csdf/testdata/valid/skip.puml","line":6}]}]`},
+			wantStdout: []string{`"version":7`, `"ends":[{"src":"s0","drawn":[{"file":"../../../csdf/testdata/valid/skip.puml","line":6}]}]`},
 		},
 		"an input function of a local diagram is promoted by substitution into its inputs, in a CSDF recording its post mode": {
 			args: []string{"-evaluator-module", "csdfbmc.python_glue"},
@@ -295,13 +295,13 @@ end note
 		"the !include of a diagram file is resolved against its directory": {
 			args:       []string{"-format", "json"},
 			file:       membersPath,
-			wantStdout: []string{`"version":6`, `"op":"notin"`},
+			wantStdout: []string{`"version":7`, `"op":"notin"`},
 		},
 		"the !include of a diagram on standard input is resolved against -base": {
 			args:       []string{"-format", "json"},
 			stdin:      "@startuml G\nstate \"R\" as r {\n  state \"members : (会員ID : 会員ID) ⇸ Member\" as m <<promote>> {\n    !include local/MEMBER.puml\n  }\n}\n[*] --> r\n' CSDF-POST-MODE predicate\n@enduml\n",
 			base:       "../../../examples/csdfpromote",
-			wantStdout: []string{`"version":6`, `"families":[{`},
+			wantStdout: []string{`"version":7`, `"families":[{`},
 		},
 		"the !include of a diagram on standard input is resolved against the current directory with no -base": {
 			stdin:           "@startuml G\n!include local/MEMBER.puml\n@enduml\n",

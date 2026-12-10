@@ -76,6 +76,39 @@ func TestIndependentIsTheIndependenceAPassAnnotates(t *testing.T) {
 	}
 }
 
+func TestSymmetryIsTheSymmetryAPassAnnotates(t *testing.T) {
+	tests := map[string]struct {
+		annotations map[string]json.RawMessage
+		want        *core.Symmetry
+		wantErr     bool
+	}{
+		"none": {},
+		"a pass's": {annotations: map[string]json.RawMessage{"csdfirsym": json.RawMessage(`{"symmetry":{"groups":[["a","b"]],"names":["owner","tickets"],"fields":["by"],"maps":["tickets"]}}`)},
+			want: &core.Symmetry{Groups: [][]string{{"a", "b"}}, Names: []string{"owner", "tickets"}, Fields: []string{"by"}, Maps: []string{"tickets"}}},
+		"a pass saying another thing": {annotations: map[string]json.RawMessage{"csdfircone": json.RawMessage(`{"removed":[]}`)}},
+		"no group":                    {annotations: map[string]json.RawMessage{"p": json.RawMessage(`{"symmetry":{"groups":[],"names":[],"fields":[],"maps":[]}}`)}, wantErr: true},
+		"two passes saying it": {annotations: map[string]json.RawMessage{"p": json.RawMessage(`{"symmetry":{"groups":[["a"]]}}`), "q": json.RawMessage(`{"symmetry":{"groups":[["a"]]}}`)},
+			wantErr: true},
+	}
+	for name, tc := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			d := &core.Diagram{Annotations: tc.annotations}
+
+			// Execute
+			got, err := d.Symmetry()
+
+			// Verify
+			if (err != nil) != tc.wantErr {
+				t.Fatalf("err = %v", err)
+			}
+			if diff := cmp.Diff(tc.want, got); diff != "" {
+				t.Errorf("Symmetry (-want +got):\n%s", diff)
+			}
+		})
+	}
+}
+
 func TestAnnotateWritesThePassesAnnotationKeepingTheRestAsRead(t *testing.T) {
 	tests := map[string]struct {
 		raw, want string

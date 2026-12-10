@@ -18,6 +18,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/checks"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/model"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/report"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/symmetry"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
@@ -102,7 +103,9 @@ func (c Calls) Valuations(fn func(ins []*value.Value) ([][]*value.Value, error),
 // over it removed (model.Labels); and what a clause sees of an instance
 // at each local state of its families of promotion, nil of none
 // (value.Seen); and the maps whose instances move independently, as a
-// pass annotated it (core.Independence), nil of none.
+// pass annotated it (core.Independence), nil of none; and what renaming a
+// state reads, as the pass csdfirsym annotated it (core.Symmetry), nil of
+// none.
 type Diagram struct {
 	States      []string
 	Vars        map[string][]model.Typed
@@ -115,6 +118,7 @@ type Diagram struct {
 	Removed     map[string][]string
 	Seen        map[string]value.Seen
 	Independent core.Independence
+	Symmetry    *core.Symmetry
 }
 
 // Calls are what the code of a step calls beyond the definitions: the
@@ -543,9 +547,23 @@ func (m *emittedModel) Counting() (model.Model, model.Counted) {
 	}
 }
 
-// Symmetric is none: an emitted model renames nothing of its states yet,
-// so a driver's --symmetry refuses it (bmc.ErrNotRenaming).
-func (m *emittedModel) Symmetric() (model.Representative, error) { return nil, nil }
+// Symmetric is the representative of the renamings of a state by the
+// symmetry the diagram is annotated with (symmetry.Renaming); none of a
+// diagram not annotated, which a driver's --symmetry refuses
+// (bmc.ErrNotRenaming).
+func (m *emittedModel) Symmetric() (model.Representative, error) {
+	sym := m.d.Symmetry
+	if sym == nil {
+		return nil, nil
+	}
+	vars := make(map[string][]string, len(m.d.Vars))
+	for control, typed := range m.d.Vars {
+		for _, v := range typed {
+			vars[control] = append(vars[control], v.Name)
+		}
+	}
+	return symmetry.New(symmetry.NewIDs(sym.Groups), sym.Names, sym.Fields, sym.Maps, vars).Representative(), nil
+}
 
 // distinct are afters, each once, in order.
 func distinct(afters [][]*value.Value) [][]*value.Value {

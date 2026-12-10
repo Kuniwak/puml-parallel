@@ -479,6 +479,17 @@ terms the atom passes may; a function given otherwise is checked by
 trying it on every value of its arguments' types, as csdfirbmc tries a
 Python function it cannot read.
 
+For an emitted model, the declaration is judged once by the pass
+`csdfirsym` (docs/GLUE_COMMANDS.md, step 7), which asks the glue
+`-evaluator` gives over the protocol: an atom by `symmetric`, the checks
+code by `module_symmetric` when the checks data names a function, and a
+function of the environment by trying it, through `apply` and `decide`,
+on every value of its arguments' types. The emitted model renames by the
+annotation the pass writes and reads no source. csdfglue-go does not
+answer `symmetric` or `module_symmetric` yet, so `csdfirsym` with it
+refuses a diagram whose atoms may read an ID, or checks data naming a
+function, saying the glue does not answer the request.
+
 ### Checks data as code
 
 The compiler writes checks data as Go source, not as JSON read at run
