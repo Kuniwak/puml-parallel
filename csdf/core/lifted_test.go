@@ -25,3 +25,23 @@ func TestLiftedAsWrittenShowsEachConjunctAsItIsRead(t *testing.T) {
 		t.Errorf("got %+v, want %+v", got, want)
 	}
 }
+
+func TestLiftedOfDocIsTheLiftedLiftedDocOfWrites(t *testing.T) {
+	// Setup
+	atom := func(text string) clause.And {
+		return clause.And{Conjuncts: []clause.Formula{clause.Atom{Parts: []clause.Part{clause.Text(text)}}}}
+	}
+	want := core.Lifted{Clause: atom("p"), Conjuncts: []core.Conjunct{{Read: atom("p"), Shown: atom("P")}}}
+	doc, err := core.LiftedDocOf(want)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Execute
+	got, err := core.LiftedOfDoc(doc)
+
+	// Assert
+	if err != nil || !reflect.DeepEqual(got, want) {
+		t.Errorf("got %+v, %v; want %+v", got, err, want)
+	}
+}

@@ -295,13 +295,13 @@ type SessionInfo struct {
 // RecordingLift is lift recording each clause it gives, in the order it is
 // asked; recorded is what it gave so far, as the lifted of a session_new.
 func RecordingLift(lift coreio.Lift) (recording coreio.Lift, recorded func() ([]byte, error)) {
-	var docs []liftedDoc
+	var docs []core.LiftedDoc
 	recording = func(c clause.And, role core.Role, l *core.Language) (core.Lifted, error) {
 		out, err := lift(c, role, l)
 		if err != nil {
 			return core.Lifted{}, err
 		}
-		doc, err := liftedDocOf(out)
+		doc, err := core.LiftedDocOf(out)
 		if err != nil {
 			return core.Lifted{}, err
 		}
@@ -311,65 +311,11 @@ func RecordingLift(lift coreio.Lift) (recording coreio.Lift, recorded func() ([]
 	return recording, func() ([]byte, error) { return json.Marshal(docs) }
 }
 
-// liftedDoc is a core.Lifted as a session_new's lifted holds it.
-type liftedDoc struct {
-	Clause    []core.FormulaDoc `json:"clause"`
-	Conjuncts []conjunctDoc     `json:"conjuncts"`
-}
-
-// conjunctDoc is a core.Conjunct as a liftedDoc holds it.
-type conjunctDoc struct {
-	Read  []core.FormulaDoc `json:"read"`
-	Shown []core.FormulaDoc `json:"shown"`
-}
-
-// liftedDocOf is the liftedDoc of l.
-func liftedDocOf(l core.Lifted) (liftedDoc, error) {
-	clauseDoc, err := core.FormulaDocOf(l.Clause)
-	if err != nil {
-		return liftedDoc{}, err
-	}
-	out := liftedDoc{Clause: clauseDoc}
-	for _, c := range l.Conjuncts {
-		read, err := core.FormulaDocOf(c.Read)
-		if err != nil {
-			return liftedDoc{}, err
-		}
-		shown, err := core.FormulaDocOf(c.Shown)
-		if err != nil {
-			return liftedDoc{}, err
-		}
-		out.Conjuncts = append(out.Conjuncts, conjunctDoc{Read: read, Shown: shown})
-	}
-	return out, nil
-}
-
-// lifted is the core.Lifted of doc.
-func (doc liftedDoc) lifted() (core.Lifted, error) {
-	c, err := core.FormulaOfDocs(doc.Clause)
-	if err != nil {
-		return core.Lifted{}, err
-	}
-	out := core.Lifted{Clause: c}
-	for _, cd := range doc.Conjuncts {
-		read, err := core.FormulaOfDocs(cd.Read)
-		if err != nil {
-			return core.Lifted{}, err
-		}
-		shown, err := core.FormulaOfDocs(cd.Shown)
-		if err != nil {
-			return core.Lifted{}, err
-		}
-		out.Conjuncts = append(out.Conjuncts, core.Conjunct{Read: read, Shown: shown})
-	}
-	return out, nil
-}
-
 // ReplayedLift gives, clause by clause, the clauses RecordingLift recorded
 // in raw, for a reading of the same source in the same order; a reading
 // asking for more is an error.
 func ReplayedLift(raw []byte) (core.Lift, error) {
-	var docs []liftedDoc
+	var docs []core.LiftedDoc
 	if err := json.Unmarshal(raw, &docs); err != nil {
 		return nil, fmt.Errorf("proto.ReplayedLift: %w", err)
 	}
@@ -379,7 +325,7 @@ func ReplayedLift(raw []byte) (core.Lift, error) {
 			return core.Lifted{}, fmt.Errorf("proto.ReplayedLift: %d clauses lifted, but more asked", len(docs))
 		}
 		next++
-		return docs[next-1].lifted()
+		return core.LiftedOfDoc(docs[next-1])
 	}, nil
 }
 
