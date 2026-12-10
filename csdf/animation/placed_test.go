@@ -19,7 +19,7 @@ func TestPlacedNamesAFalseConjunctByItsPlaceQuotingItAsDisplayed(t *testing.T) {
 			enter: "[1, 0]",
 			want: RefusedValuesError{
 				Reason: "conjunct 1 of the post does not hold of these values: @EQ(X', 0)",
-				Code:   "conjunct_false",
+				Code:   "post_conjunct_false",
 				Args:   map[string]string{"clause": "post", "index": "1", "conjunct": "@EQ(X', 0)"},
 			},
 		},

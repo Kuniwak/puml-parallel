@@ -231,7 +231,7 @@ func (s *Service) handleStatevar(req proto.Request) proto.Response {
 		values = picked
 	}
 	if _, err := e.session.EnterValues(values); err != nil {
-		return s.errorFromErr(err)
+		return s.errorFromErr(e.display.Placed(e.session.Pending(), err))
 	}
 	return viewResponse(e)
 }

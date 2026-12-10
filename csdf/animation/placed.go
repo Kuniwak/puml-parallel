@@ -14,7 +14,7 @@ import (
 // them (RefusedValuesError.False) named by its place as d shows it
 // (docs/NO_BUILTIN_SYNTAX.md, Display): the guard or the post and its
 // index, from 1, among the lines of that clause, quoted as its line shows
-// it (conjunct_false); a conjunct shown on the kept row by the variable it
+// it (guard_conjunct_false, post_conjunct_false); a conjunct shown on the kept row by the variable it
 // keeps (kept_changed). Any other err, or a conjunct d shows on no line,
 // is err as it is.
 func (d *Display) Placed(p Pending, err error) error {
@@ -45,7 +45,7 @@ func (d *Display) Placed(p Pending, err error) error {
 			index, line := strconv.Itoa(i+1), ClauseText(c.Shown)
 			return &RefusedValuesError{
 				Reason: fmt.Sprintf("conjunct %s of the %s does not hold of these values: %s", index, refused.False.Role, line),
-				Code:   "conjunct_false",
+				Code:   string(refused.False.Role) + "_conjunct_false",
 				Args:   map[string]string{"clause": string(refused.False.Role), "index": index, "conjunct": line},
 				False:  refused.False,
 			}

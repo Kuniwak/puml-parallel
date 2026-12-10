@@ -3,6 +3,7 @@ package protoserver
 import (
 	"encoding/json"
 	"errors"
+	"maps"
 	"slices"
 	"strings"
 	"testing"
@@ -982,4 +983,38 @@ func TestHandleShowsATransitionsClausesAConjunctToALineAsTheServicesSpellWritesT
 	if !strings.Contains(entered.Output, "      Guard: @NE(COUNT, 9)\n             $count >= 0 !\n") {
 		t.Errorf("the state does not show the guard written back:\n%s", entered.Output)
 	}
+}
+
+func TestStatevarRefusesValuesNamingTheConjunctFalseByItsPlaceQuotingItAsShown(t *testing.T) {
+	// Setup
+	service := newService("test-version", false, animation.NoSuggesters)
+	created := service.Handle(proto.Request{Command: proto.CommandSessionNew, Path: "diagram.puml", Content: []byte(twoStateDiagram)})
+	if !created.OK {
+		t.Fatalf("session_new failed: %s", created.Error)
+	}
+	zero := 0
+	for _, req := range []proto.Request{
+		{Command: proto.CommandStatevar, Session: created.Session, Values: "[9]"},
+		{Command: proto.CommandSelect, Session: created.Session, Index: &zero},
+	} {
+		if resp := service.Handle(req); !resp.OK {
+			t.Fatalf("%s failed: %s", req.Command, resp.Error)
+		}
+	}
+
+	// Execute
+	resp := service.Handle(proto.Request{Command: proto.CommandStatevar, Session: created.Session, Values: `["x"]`})
+
+	// Assert
+	want := map[string]string{"clause": "guard", "index": "1", "conjunct": "csdfbuiltin.Ne($count, csdfbuiltin.Int(9))"}
+	if resp.OK || resp.Code != "guard_conjunct_false" || !maps.Equal(withoutReason(resp.Args), want) {
+		t.Errorf("statevar = %+v, want a refusal of code guard_conjunct_false with args %v", resp, want)
+	}
+}
+
+// withoutReason is args but for its reason.
+func withoutReason(args map[string]string) map[string]string {
+	out := maps.Clone(args)
+	delete(out, "reason")
+	return out
 }
