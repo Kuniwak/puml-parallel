@@ -385,9 +385,6 @@ const printerRetryGo = "../../../examples/csdfirbmc/printer_retry_go"
 
 func TestMainCarriesTheGoGlueCompiledToWebAssembly(t *testing.T) {
 	// Setup
-	if testing.Short() {
-		t.Skip("go build is slow; skipped under -short")
-	}
 	spy := cli.SpyProcInout()
 	// The build of the go command needs the environment of the test.
 	spy.Env = cli.EnvMapOf(os.Environ())

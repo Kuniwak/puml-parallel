@@ -88,9 +88,6 @@ func caseOf(t *testing.T, name string) testCase {
 // nothing, is skipped.
 func goCommand(t *testing.T) string {
 	t.Helper()
-	if testing.Short() {
-		t.Skip("go build is slow; skipped under -short")
-	}
 	goCmd, err := exec.LookPath("go")
 	if err != nil {
 		t.Skip("go is not on the PATH")
