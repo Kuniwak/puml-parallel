@@ -2,12 +2,14 @@ package explore
 
 import (
 	"fmt"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/gosymmetry"
+	"maps"
 	"slices"
 	"sort"
 	"strconv"
 	"strings"
 
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/gosymmetry"
+	symred "github.com/Kuniwak/puml-parallel/v14/csdf/bmc/symmetry"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
@@ -36,17 +38,15 @@ type symmetry struct {
 	idTypes map[string]bool
 	// environment reads the body of a function of the environment.
 	environment EnvironmentTellsApart
+	// renaming renames a state once the declaration is judged.
+	renaming *symred.Renaming
 }
 
 // SymmetryError is a declaration of SYMMETRIC that symmetry reduction
 // refuses, or a state it cannot rename: why.
-type SymmetryError struct{ Why string }
+type SymmetryError = symred.Error
 
-func (e *SymmetryError) Error() string { return e.Why }
-
-func symmetryErrorf(format string, args ...any) error {
-	return &SymmetryError{Why: fmt.Sprintf(format, args...)}
-}
+var symmetryErrorf = symred.Errorf
 
 // newSymmetry is the symmetry reduction of the walk of m over ts, checks
 // and side, the functions the environment leaves given env, asking
@@ -86,11 +86,7 @@ func newSymmetry(m *Model, checks glue.Checks, side Side, answers Symmetry, ts t
 			sy.groups = append(sy.groups, group)
 		}
 	}
-	for _, g := range sy.groups {
-		for _, id := range g {
-			sy.values[id] = true
-		}
-	}
+	sy.values = symred.Values(sy.groups)
 	sy.perms = value.Renamings(sy.groups)
 	if err := sy.checkLiterals(); err != nil {
 		return nil, err
@@ -111,7 +107,15 @@ func newSymmetry(m *Model, checks glue.Checks, side Side, answers Symmetry, ts t
 	if err := sy.checkAtoms(checks, side, answers.TellsApart, ts); err != nil {
 		return nil, err
 	}
-	return sy, sy.checkModule(checks, answers.ModuleTellsApart)
+	if err := sy.checkModule(checks, answers.ModuleTellsApart); err != nil {
+		return nil, err
+	}
+	sy.renaming = symred.New(sy.groups, sortedKeys(sy.ids), sy.sortedFields(), sortedKeys(sy.maps), sy.m.vars)
+	return sy, nil
+}
+
+func sortedKeys(set map[string]bool) []string {
+	return slices.Sorted(maps.Keys(set))
 }
 
 // shareAnID says whether the groups a and b share an ID.
@@ -127,27 +131,7 @@ func shareAnID(a, b []string) bool {
 // -- what may hold an ID ------------------------------------------------------
 
 // holds says whether v holds an ID at any depth.
-func (sy *symmetry) holds(v *value.Value) bool {
-	switch v.Kind() {
-	case value.KindString:
-		return sy.values[v.Str()]
-	case value.KindRec:
-		return sy.holds(v.Fields())
-	case value.KindMap:
-		for k, x := range v.Entries() {
-			if sy.holds(k) || sy.holds(x) {
-				return true
-			}
-		}
-	case value.KindTuple, value.KindSet:
-		for x := range v.Elems() {
-			if sy.holds(x) {
-				return true
-			}
-		}
-	}
-	return false
-}
+func (sy *symmetry) holds(v *value.Value) bool { return symred.Holds(sy.values, v) }
 
 // named is an ID v holds, or "".
 func (sy *symmetry) named(v *value.Value) string {
@@ -886,57 +870,10 @@ func (sy *symmetry) checkModule(checks glue.Checks, moduleTellsApart ModuleTells
 
 // -- the walk ----------------------------------------------------------------------
 
-// check refuses a state holding an ID where nothing foresaw one: the atoms
-// reading it were asked whether they tell IDs apart without it.
-func (sy *symmetry) check(sid string, vars, ghosts []*value.Value) error {
-	for i, name := range sy.m.vars[sid] {
-		v := vars[i]
-		if !sy.ids[name] && sy.holds(v) {
-			return sy.unforeseen(sid, fmt.Sprintf("%s holds %s", name, v))
-		}
-		if sy.maps[name] && v.Kind() == value.KindMap {
-			for _, x := range v.Entries() {
-				if x.Kind() != value.KindRec {
-					continue
-				}
-				for f, fv := range x.Fields().InOrder() {
-					if f.Kind() == value.KindString && !sy.fields[f.Str()] && sy.holds(fv) {
-						return sy.unforeseen(sid, fmt.Sprintf("the field %s of an instance in %s holds %s", f.Str(), name, fv))
-					}
-				}
-			}
-		}
-	}
-	for _, g := range ghosts {
-		if sy.holds(g) {
-			return sy.unforeseen(sid, fmt.Sprintf("a ghost holds %s", g))
-		}
-	}
-	return nil
-}
-
-func (sy *symmetry) unforeseen(sid, what string) error {
-	return symmetryErrorf("at %s, %s, an ID of a symmetric type that no type or builtin puts there, so the atoms reading it were not asked whether they tell the IDs apart; give it through a builtin or a typed name, or drop the type from SYMMETRIC", sid, what)
-}
-
 // canonical is the representative of the renamings of the variables of
-// the state sid holding vars: the least (value.Compare) of them; the
-// ghosts, which hold no ID (check), are kept as they are.
+// the state sid holding vars (symmetry.Renaming.Canonical).
 func (sy *symmetry) canonical(sid string, vars, ghosts []*value.Value) ([]*value.Value, error) {
-	if err := sy.check(sid, vars, ghosts); err != nil {
-		return nil, err
-	}
-	var least []*value.Value
-	for _, p := range sy.perms {
-		renamed := make([]*value.Value, len(vars))
-		for i, v := range vars {
-			renamed[i] = value.Rename(v, p)
-		}
-		if least == nil || slices.CompareFunc(renamed, least, value.Compare) < 0 {
-			least = renamed
-		}
-	}
-	return least, nil
+	return sy.renaming.Canonical(sid, vars, ghosts)
 }
 
 // repr is s as Python's repr writes a string of no quote or backslash,

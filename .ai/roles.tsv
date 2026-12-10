@@ -44,6 +44,7 @@ csdf/bmc/proverglue	the proof glue of a prover that needs no prover, the referen
 csdf/bmc/provermarkers	the markers of the proof glues (Isabelle, Lean): render and lift of csdf_* applications
 csdf/bmc/report	report of a csdfirbmc walk's findings, in text or JSON
 csdf/bmc/spec	operations an atom, definition or checks module of the Go glue is written with
+csdf/bmc/symmetry	symmetry reduction of a walk or a driver: the representative of a state's renamings by the IDs of the symmetric types
 csdf/bmc/value	values of the bounded model checker
 csdf/bmc/witness	search of a model for shortest witness traces of coverage items
 csdf/clause	internal representation of a clause: a logical skeleton over atoms
