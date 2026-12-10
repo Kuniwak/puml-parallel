@@ -252,12 +252,9 @@ func (m *emittedModel) LabelledTransitions(ctx context.Context, s model.State, s
 // steps are the pairs of the edge i out of s, of the values src gives.
 func (m *emittedModel) steps(ctx context.Context, s model.State, i int, src model.Sources) ([]model.Labelled, error) {
 	e := &m.d.Edges[i]
-	tuples := [][]*value.Value{{}}
-	if len(e.Received) > 0 {
-		var err error
-		if tuples, err = src.Inputs(ctx, s, e.Channel); err != nil {
-			return nil, fmt.Errorf("the inputs of %s: %w", e.Channel, err)
-		}
+	tuples, err := tuplesOf(ctx, s, e, src)
+	if err != nil {
+		return nil, err
 	}
 	chosen := [][]*value.Value{{}}
 	if len(e.Chosen) > 0 {
@@ -294,6 +291,19 @@ func (m *emittedModel) steps(ctx context.Context, s model.State, i int, src mode
 		}
 	}
 	return out, nil
+}
+
+// tuplesOf are the tuples of the values of the fields e receives at s, of
+// src's inputter; the one empty tuple of an edge receiving none.
+func tuplesOf(ctx context.Context, s model.State, e *Edge, src model.Sources) ([][]*value.Value, error) {
+	if len(e.Received) == 0 {
+		return [][]*value.Value{{}}, nil
+	}
+	tuples, err := src.Inputs(ctx, s, e.Channel)
+	if err != nil {
+		return nil, fmt.Errorf("the inputs of %s: %w", e.Channel, err)
+	}
+	return tuples, nil
 }
 
 // fields are the values of the fields of the edge i: each received of the
