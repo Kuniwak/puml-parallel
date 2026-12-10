@@ -22,27 +22,29 @@ type Display struct {
 type EdgeLines struct {
 	GuardLines []string `json:"guard_lines,omitempty"`
 	PostFrame  Frame    `json:"post_frame"`
+	// Guard is the guard's conjuncts, a line of GuardLines each, with the
+	// formulas each reads.
+	Guard []core.Conjunct `json:"-"`
 }
 
 // DisplayOf is the Display of d, a diagram with its markers lifted, whose
-// clauses spell writes back in the language d records: the lines of each
-// guard, written back, and of the rest of each post, written back
-// (SpellFrame). An error names where the clause spell cannot write back
-// was drawn (core.Where).
-func DisplayOf(d *core.Diagram, spell core.Spell) (*Display, error) {
-	lines := func(c clause.And, role core.Role, drawn []core.Position) ([]string, error) {
-		written, err := spell(c, role, d.Language)
+// clauses show shows in the language d records: the lines of each guard,
+// and of the rest of each post (ShowFrame), a conjunct to a line. An error
+// names where the clause show cannot show was drawn (core.Where).
+func DisplayOf(d *core.Diagram, show core.Show) (*Display, error) {
+	lines := func(c clause.And, role core.Role, drawn []core.Position) ([]core.Conjunct, error) {
+		shown, err := show(c, role, d.Language)
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", core.Where(drawn), err)
 		}
-		return ClauseLines(written), nil
+		return shown, nil
 	}
 	frame := func(post clause.And, drawn []core.Position) (Frame, error) {
-		unchanged, rest, err := SpellFrame(post, spell, d.Language)
+		unchanged, rest, err := ShowFrame(post, show, d.Language)
 		if err != nil {
 			return Frame{}, fmt.Errorf("%s: %w", core.Where(drawn), err)
 		}
-		return Frame{RestLines: ClauseLines(rest), Unchanged: unchanged}, nil
+		return Frame{RestLines: ShownLines(rest), Unchanged: unchanged, Rest: rest}, nil
 	}
 	init, err := frame(d.InitPost, d.InitDrawn)
 	if err != nil {
@@ -62,7 +64,7 @@ func DisplayOf(d *core.Diagram, spell core.Spell) (*Display, error) {
 			if out.Edges == nil {
 				out.Edges = map[string][]EdgeLines{}
 			}
-			out.Edges[s] = append(out.Edges[s], EdgeLines{GuardLines: guard, PostFrame: post})
+			out.Edges[s] = append(out.Edges[s], EdgeLines{GuardLines: ShownLines(guard), PostFrame: post, Guard: guard})
 		}
 	}
 	return out, nil
@@ -79,4 +81,17 @@ func (d *Display) Pending(p Pending) ([]string, Frame) {
 	}
 	edge := d.Edge(p.Prev.ID, p.Edge)
 	return edge.GuardLines, edge.PostFrame
+}
+
+// ShownLines are the lines conjuncts are shown on, a conjunct's Shown to
+// each (ClauseText).
+func ShownLines(conjuncts []core.Conjunct) []string {
+	if len(conjuncts) == 0 {
+		return nil
+	}
+	lines := make([]string, len(conjuncts))
+	for i, c := range conjuncts {
+		lines[i] = ClauseText(c.Shown)
+	}
+	return lines
 }

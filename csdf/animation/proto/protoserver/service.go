@@ -126,7 +126,7 @@ func (s *Service) Handle(req proto.Request) proto.Response {
 }
 
 func (s *Service) handleSessionNew(req proto.Request) proto.Response {
-	lift, spell, err := proto.ReplayedShowing(req.Lifted, req.Spelled, s.lift, s.spell)
+	lift, show, err := proto.ReplayedShowing(req.Lifted, req.Spelled, s.lift, s.spell)
 	if err != nil {
 		return s.errorFromErr(err)
 	}
@@ -143,7 +143,7 @@ func (s *Service) handleSessionNew(req proto.Request) proto.Response {
 			return s.errorFromErr(err)
 		}
 	}
-	display, err := animation.DisplayOf(diagram, spell)
+	display, err := animation.DisplayOf(diagram, show)
 	if err != nil {
 		return s.errorFromErr(err)
 	}

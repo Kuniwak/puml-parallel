@@ -170,7 +170,7 @@ func TestEventDisplaysGolden(t *testing.T) {
 			lines := make(chan lineResult, 1)
 			lines <- lineResult{}
 			close(lines)
-			display, err := animation.DisplayOf(diagram, core.AsWritten)
+			display, err := animation.DisplayOf(diagram, core.Spelling(core.AsWritten))
 			if err != nil {
 				t.Fatal(err)
 			}

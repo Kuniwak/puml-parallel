@@ -8,6 +8,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/google/go-cmp/cmp"
+	"github.com/google/go-cmp/cmp/cmpopts"
 )
 
 // displayedDiagram keeps a variable on one edge and ends in another state.
@@ -40,7 +41,7 @@ func TestDisplayOfShouldWriteEachClauseBackAConjunctToALineItsFrameReadFromTheLi
 	d := newSession(t, displayedDiagram).Diagram()
 
 	// Execute
-	got, err := DisplayOf(d, upper)
+	got, err := DisplayOf(d, core.Spelling(upper))
 
 	// Assert
 	if err != nil {
@@ -55,7 +56,7 @@ func TestDisplayOfShouldWriteEachClauseBackAConjunctToALineItsFrameReadFromTheLi
 			},
 		},
 	}
-	if diff := cmp.Diff(want, got); diff != "" {
+	if diff := cmp.Diff(want, got, cmpopts.IgnoreFields(Frame{}, "Rest"), cmpopts.IgnoreFields(EdgeLines{}, "Guard")); diff != "" {
 		t.Errorf("DisplayOf() mismatch (-want +got):\n%s", diff)
 	}
 }
@@ -81,7 +82,7 @@ func TestDisplayOfShouldNameWhereAClauseItCannotWriteBackWasDrawn(t *testing.T) 
 			}
 
 			// Execute
-			_, err := DisplayOf(d, refuse)
+			_, err := DisplayOf(d, core.Spelling(refuse))
 
 			// Assert
 			if err == nil || !strings.Contains(err.Error(), tt.line) || !strings.Contains(err.Error(), "cannot write back") {

@@ -45,7 +45,6 @@ func runREPL(file string, inout *cli.ProcInout, interrupts <-chan os.Signal, run
 // writes them back (core.ShowingLifted).
 func runREPLLifted(file string, lift coreio.Lift, spell core.Spell, inout *cli.ProcInout, interrupts <-chan os.Signal, run runOptions) error {
 	lift, show := core.ShowingLifted(lift, spell)
-	spell = core.Written(show)
 	bs, err := os.ReadFile(file)
 	if err != nil {
 		return fmt.Errorf("csdfreplcmd.runREPL: cannot read the file: %w: %q", err, file)
@@ -57,7 +56,7 @@ func runREPLLifted(file string, lift coreio.Lift, spell core.Spell, inout *cli.P
 	for _, w := range warnings {
 		_, _ = fmt.Fprintln(inout.Stderr, w)
 	}
-	display, err := animation.DisplayOf(diagram, spell)
+	display, err := animation.DisplayOf(diagram, show)
 	if err != nil {
 		return fmt.Errorf("csdfreplcmd.runREPL: %w", err)
 	}

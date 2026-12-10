@@ -15,6 +15,9 @@ import (
 type Frame struct {
 	RestLines []string `json:"rest_lines,omitempty"`
 	Unchanged []string `json:"unchanged,omitempty"`
+	// Rest is the rest's conjuncts, a line of RestLines each, with the
+	// formulas each reads.
+	Rest []core.Conjunct `json:"-"`
 }
 
 // SplitFrame is post split for people: the variables its conjuncts
@@ -39,6 +42,15 @@ func SplitFrame(post clause.And) (unchanged []string, rest clause.And) {
 func SpellFrame(post clause.And, spell core.Spell, l *core.Language) (unchanged []string, rest clause.And, err error) {
 	unchanged, rest = SplitFrame(post)
 	rest, err = spell(rest, core.RolePost, l)
+	return unchanged, rest, err
+}
+
+// ShowFrame is post split as SplitFrame splits it, its rest shown by show
+// as the language l records shows a post (docs/NO_BUILTIN_SYNTAX.md,
+// Display).
+func ShowFrame(post clause.And, show core.Show, l *core.Language) (unchanged []string, rest []core.Conjunct, err error) {
+	unchanged, r := SplitFrame(post)
+	rest, err = show(r, core.RolePost, l)
 	return unchanged, rest, err
 }
 

@@ -881,7 +881,7 @@ func TestSessionNewShowsTheClausesWithTheClausesSpelledInPlaceOfItsOwnSpell(t *t
 		t.Fatal(err)
 	}
 	recording, recorded := proto.RecordingSpell(marked)
-	if _, err := animation.DisplayOf(d, recording); err != nil {
+	if _, err := animation.DisplayOf(d, core.Spelling(recording)); err != nil {
 		t.Fatal(err)
 	}
 	spelled, err := recorded()
