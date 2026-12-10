@@ -21,7 +21,10 @@ func TestRecordsListsEachMapOfTheCollectionByItsNames(t *testing.T) {
 	}
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {
+			// Execute
 			got := Records(tc.v)
+
+			// Assert
 			if d := cmp.Diff(tc.want, got, cmp.Comparer(value.Equal)); d != "" {
 				t.Errorf("(-want +got):\n%s", d)
 			}
@@ -37,11 +40,16 @@ func TestRecordsRaisesATypeErrorOfWhatIsNoRecord(t *testing.T) {
 	}
 	for name, v := range tests {
 		t.Run(name, func(t *testing.T) {
+			// Setup
 			var err error
+
+			// Execute
 			func() {
 				defer spec.Catch(&err)
 				Records(v)
 			}()
+
+			// Assert
 			if !spec.IsKind(err, spec.TypeError) {
 				t.Errorf("err = %v, want a TypeError", err)
 			}

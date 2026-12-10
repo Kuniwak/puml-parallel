@@ -175,10 +175,10 @@ func TestANextStateFunctionIsCompiledApartFromAGuardOfItsText(t *testing.T) {
 		`{"op": "transform", "post": `+lessThan3+`, "values": [[2]]}`)
 
 	// Assert
-	want := []compile.Atom{{Wire: s.inputs[0].Atoms[0].Wire}, {Wire: s.inputs[0].Atoms[0].Wire, Transform: true}}
 	if len(s.inputs) != 2 {
 		t.Fatalf("started %d evaluators, want 2: one of the guard, one of both", len(s.inputs))
 	}
+	want := []compile.Atom{{Wire: s.inputs[0].Atoms[0].Wire}, {Wire: s.inputs[0].Atoms[0].Wire, Transform: true}}
 	if d := cmp.Diff(want, s.inputs[1].Atoms); d != "" {
 		t.Errorf("(-want +got):\n%s", d)
 	}
