@@ -10,8 +10,9 @@ import (
 )
 
 // ErrGlueSpelled is the failure of Print on a construct that has no
-// spelling of its own, such as an any_value, which only a glue writes.
-var ErrGlueSpelled = errors.New("an any_value has no spelling of its own; a glue writes it")
+// spelling of its own, such as an any_value or a next-state term, which
+// only a glue writes.
+var ErrGlueSpelled = errors.New("the clause holds a construct of no spelling of its own, an any_value or a next-state term; a glue writes it")
 
 // Print writes f in the surface syntax (docs/SYNTAX.md, "Clauses"), its
 // builtins and ∃ in the spelling of the grammar of step 2 of
@@ -23,6 +24,18 @@ var ErrGlueSpelled = errors.New("an any_value has no spelling of its own; a glue
 // that is not well formed is an error. An apply is written as its atom:
 // its hints are the lines of its edge, which the writer of a diagram writes.
 func Print(f Formula) (string, error) {
+	return printed(f, false)
+}
+
+// Key is f printed as Print prints it, but a construct only a glue spells,
+// an any_value or a next-state term, in the tools' notation
+// (docs/NEXT_STATE_FUNCTIONS.md, Next-state terms), which no parser reads:
+// a text of every formula, by which a tool orders clauses.
+func Key(f Formula) (string, error) {
+	return printed(f, true)
+}
+
+func printed(f Formula, keyed bool) (string, error) {
 	if err := shaped(f); err != nil {
 		return "", fmt.Errorf("clause.Print: %w", err)
 	}
@@ -30,7 +43,7 @@ func Print(f Formula) (string, error) {
 	if err := WellFormed(n); err != nil {
 		return "", fmt.Errorf("clause.Print: %w", err)
 	}
-	pr := &printer{avoid: map[string]bool{}, free: FreeName}
+	pr := &printer{avoid: map[string]bool{}, free: FreeName, keyed: keyed}
 	for _, v := range FreeVars(n) {
 		pr.avoid[v.Name] = true
 	}
@@ -58,7 +71,7 @@ func NeedsStep2(f Formula) (bool, error) {
 		return false, nil
 	case Builtin, Exists:
 		return true, nil
-	case AnyValue:
+	case AnyValue, Promote:
 		return false, fmt.Errorf("clause.NeedsStep2: %w", ErrGlueSpelled)
 	}
 	return false, fmt.Errorf("clause.NeedsStep2: %T is no formula it knows", f)
@@ -90,6 +103,9 @@ type printer struct {
 	scope []string          // the names printed for the enclosing binders, innermost last
 	body  int               // how many ∃ bodies the printer is in
 	free  func(Free) string // writes a free variable
+	// keyed prints a construct only a glue spells in the tools' notation,
+	// as Key does, rather than refusing it.
+	keyed bool
 }
 
 // and prints the conjuncts of f; after is the rune that follows f, 0 at the
@@ -121,6 +137,14 @@ func (pr *printer) conjunct(f Formula, after rune) (string, error) {
 	case Apply:
 		return pr.atom(f.Post, after)
 	case AnyValue:
+		if pr.keyed {
+			return pr.builtin(Builtin{Op: "any_value", Args: []Term{f.Var}, States: []string{f.Type}})
+		}
+		return "", fmt.Errorf("clause.Print: %w", ErrGlueSpelled)
+	case Promote:
+		if pr.keyed {
+			return pr.promote(f)
+		}
 		return "", fmt.Errorf("clause.Print: %w", ErrGlueSpelled)
 	}
 	return "", fmt.Errorf("clause.Print: unknown conjunct %#v", f)
@@ -381,4 +405,26 @@ func EscapeText(s string, after rune, startsConjunct bool, unmatched map[int]boo
 		b.WriteRune(r)
 	}
 	return b.String()
+}
+
+// promote prints the next-state term p as @op(T | m, k, states…).
+func (pr *printer) promote(p Promote) (string, error) {
+	body, err := pr.and(p.Body, ' ')
+	if err != nil {
+		return "", err
+	}
+	args := []string{}
+	for _, t := range []Term{p.Map, p.Key} {
+		s, err := pr.term(t)
+		if err != nil {
+			return "", err
+		}
+		args = append(args, s)
+	}
+	for _, s := range []string{p.Source, p.Target} {
+		if s != "" {
+			args = append(args, s)
+		}
+	}
+	return string(toolPrefix) + string(p.Op) + "(" + body + " | " + strings.Join(args, ", ") + ")", nil
 }

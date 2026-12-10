@@ -231,15 +231,15 @@ type Diagram struct {
 }
 
 // PostMode is how a diagram's posts are read (docs/NEXT_STATE_FUNCTIONS.md).
-// Its zero value is predicate: a diagram a tool builds is in predicate
-// posts until the tool gains the post mode (docs/NEXT_STATE_FUNCTIONS.md,
-// Order of implementation).
+// Its zero value names no post mode: a tool building a diagram says how
+// its posts read, and a diagram naming none is refused where it is
+// written.
 type PostMode int
 
 const (
 	// PostModePredicate is a diagram whose posts are predicates over the
 	// state before and after the step.
-	PostModePredicate PostMode = iota
+	PostModePredicate PostMode = iota + 1
 	// PostModeNextStateFunc is a diagram each of whose posts is a
 	// next-state function, of the state before the step to the states
 	// after it, written in the glue's language.
@@ -279,6 +279,15 @@ var PredicatePostModes = PostModes{PostModePredicate}
 // AllPostModes are the post modes of a reader that judges each post by
 // the mode of its diagram.
 var AllPostModes = PostModes{PostModePredicate, PostModeNextStateFunc}
+
+// Named is nil when m names a post mode, and otherwise refuses it: a
+// diagram naming none is never written.
+func (m PostMode) Named() error {
+	if !AllPostModes.Accepts(m) {
+		return fmt.Errorf("the diagram names no post mode: %s", m)
+	}
+	return nil
+}
 
 // Accepts reports whether m is one of ms.
 func (ms PostModes) Accepts(m PostMode) bool { return slices.Contains(ms, m) }
@@ -437,6 +446,32 @@ type FamilyStates struct {
 	// Observes is the observation of the local diagram, what a clause of
 	// the diagram may read of an instance; nil when everything is.
 	Observes *Observation
+}
+
+// OwnVars are the variables of state but the maps of d's families: those a
+// next-state function of a promoted diagram's controller returns, the maps
+// not being the controller's to write (docs/NEXT_STATE_FUNCTIONS.md,
+// Promotion).
+func (d *Diagram) OwnVars(state string) []string {
+	return slices.DeleteFunc(slices.Clone(d.Vars[state]), func(v string) bool {
+		return slices.ContainsFunc(d.Families, func(f FamilyStates) bool { return f.Map == v })
+	})
+}
+
+// Locals are the local names a next-state term of an instance moving from
+// source to target binds (docs/NEXT_STATE_FUNCTIONS.md, Promotion): the
+// variables of source, then those of target it does not hold, in the order
+// each declares them.
+func (f FamilyStates) Locals(source, target string) []string {
+	var locals []string
+	for _, s := range []string{source, target} {
+		for _, v := range f.Vars[s] {
+			if !slices.Contains(locals, v) {
+				locals = append(locals, v)
+			}
+		}
+	}
+	return locals
 }
 
 // clone is f sharing no slice or map with it.

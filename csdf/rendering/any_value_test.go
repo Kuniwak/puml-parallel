@@ -22,7 +22,7 @@ func liftedEdgePost(t *testing.T, text string) (*core.Diagram, error) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	d := &core.Diagram{States: []string{"a"}, Vars: map[string][]string{"a": {"n"}}, Types: map[string]types.Type{"n": types.Named("N")},
+	d := &core.Diagram{PostMode: core.PostModePredicate, States: []string{"a"}, Vars: map[string][]string{"a": {"n"}}, Types: map[string]types.Type{"n": types.Named("N")},
 		Init: "a", InitPost: start, Edges: []core.Edge{{Src: "a", Dst: "a", Event: core.Event{Channel: "GO"}, Post: post}},
 		Language: &core.Language{Name: gomarkers.Language, Version: gomarkers.Markers}}
 	return rendering.LiftDiagram(d, gomarkers.Glue{})

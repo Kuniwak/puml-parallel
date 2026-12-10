@@ -30,4 +30,5 @@ end note
 note as cons2
   constrain LOG?入荷ID?基準日?数量 ; $基準日 は $入荷ID の入荷日である
 end note
+' CSDF-POST-MODE predicate
 @enduml

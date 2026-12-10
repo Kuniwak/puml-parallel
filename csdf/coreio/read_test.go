@@ -76,7 +76,7 @@ end note
 @enduml
 `,
 			want: func(t *testing.T) *core.Diagram {
-				return &core.Diagram{
+				return &core.Diagram{PostMode: core.PostModePredicate,
 					Labels:   map[string]string{"s": "数えている"},
 					States:   []string{"s"},
 					Vars:     map[string][]string{"s": {"x"}},
@@ -110,7 +110,7 @@ end note
 @enduml
 `,
 			want: func(t *testing.T) *core.Diagram {
-				return &core.Diagram{
+				return &core.Diagram{PostMode: core.PostModePredicate,
 					States:   []string{"a", "b"},
 					Vars:     map[string][]string{"a": {"m"}, "b": {"m"}},
 					Types:    map[string]types.Type{"m": types.MapOf(types.Named("K"), types.Named("V"))},

@@ -132,6 +132,7 @@ state "off" as off {
 }
 [*] --> on
 on --> off : PAUSE ; csdfbuiltin.Empty($members) && true
+' CSDF-POST-MODE predicate
 @enduml
 `
 

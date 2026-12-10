@@ -27,7 +27,7 @@ func TestSyntaxErrorRule(t *testing.T) {
 			WantInMessage: "csdflint -rewrite",
 		},
 		"a promotion source is said not to be linted (representative value)": {
-			Source:        "@startuml\nstate \"r\" as r {\n  r : m ; K ⇸ V\n  state \"m : (k : K) ⇸ V\" as rm <<promote>> {\n    state \"s\" as s\n    [*] --> s\n  }\n}\n[*] --> r\n@enduml\n",
+			Source:        "@startuml\nstate \"r\" as r {\n  r : m ; K ⇸ V\n  state \"m : (k : K) ⇸ V\" as rm <<promote>> {\n    state \"s\" as s\n    [*] --> s\n  }\n}\n[*] --> r\n' CSDF-POST-MODE predicate\n@enduml\n",
 			WantLine:      4,
 			WantInMessage: "csdflint does not lint a promotion source",
 		},

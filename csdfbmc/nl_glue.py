@@ -210,12 +210,20 @@ class Spelling:
         self.p = _punctuation(table.PUNCTUATION[version][language])
         self.constructs = table.CONSTRUCTS
         self.tokens = {c.name: template_tokens(c.templates[language]) for c in table.CONSTRUCTS.values()}
+        # The phrase of a construct leaving out its optional arguments.
+        self.omitted_tokens = {c.name: template_tokens(c.omitted_templates[language]) for c in table.CONSTRUCTS.values()
+                               if c.omitted_templates is not None}
         # Marker version 1 encloses in quotes that do not nest, and reserves
         # only its marker quotes; from version 2 every bracket nests by kind
         # and a backslash escapes a bracket token.
         self.nests = version != "1"
         p = self.p
         self.brackets = (p.atom[0], p.atom[1], p.marker[0], p.marker[1], p.group[0], p.group[1], p.name[0], p.name[1])
+
+    def phrases(self, c: table.Construct) -> list[tuple]:
+        """The template tokens of each phrase of c: its own, then the one
+        leaving out its optional arguments, if it has one."""
+        return [self.tokens[c.name]] + ([self.omitted_tokens[c.name]] if c.name in self.omitted_tokens else [])
 
     def bracketed(self, text: str) -> bool:
         """Whether text holds a bracket this spelling reserves, unescaped."""
@@ -347,14 +355,15 @@ class Spelling:
     def _phrase(self, c: table.Construct, arguments, form: dict) -> str:
         """The phrase of the template of c over arguments, those of form."""
         name = c.name
-        args = _list(arguments) if c.fields is None else [arguments[f] for f in c.fields]
+        args = _list(arguments) if c.fields is None else table.arguments_of(c, arguments)
         shapes = table.shapes(c, len(args))
         if shapes is None:
             raise ValueError(f"the construct {name} takes no {len(args)} arguments: {form!r}")
         written = [self._arg(c, s, a) for s, a in zip(shapes, args)]
         joiner = self.p.alternative if c.rest == table.ARG_STRING else self.p.separator
         out = []
-        for t in self.tokens[c.name]:
+        tokens = self.omitted_tokens[c.name] if c.fields is not None and len(args) < len(c.shapes) else self.tokens[c.name]
+        for t in tokens:
             if isinstance(t, str):
                 out.append(t)
             elif t is None:
@@ -452,9 +461,10 @@ class _Parser:
             for c in self.g.constructs.values():
                 if c.term:
                     continue
-                for args, j in self._tokens(c, 0, i + len(p.marker[0]), []):
-                    if s.startswith(p.marker[1], j):
-                        yield ({c.name: args} if c.fields is None else {c.name: dict(zip(c.fields, args))}), j + len(p.marker[1])
+                for tokens in self.g.phrases(c):
+                    for args, j in self._tokens(c, tokens, 0, i + len(p.marker[0]), []):
+                        if s.startswith(p.marker[1], j):
+                            yield ({c.name: args} if c.fields is None else {c.name: dict(zip(c.fields, args))}), j + len(p.marker[1])
 
     def _enclosed(self, pair: tuple[str, str], i: int) -> "tuple[str, int] | None":
         if not self.s.startswith(pair[0], i):
@@ -510,18 +520,17 @@ class _Parser:
             yield {"value": literal[0]}, literal[1]
         for c in self.g.constructs.values():
             if c.term and self.g.tokens[c.name][0] != 0:
-                for args, j in self._tokens(c, 0, i, []):
+                for args, j in self._tokens(c, self.g.tokens[c.name], 0, i, []):
                     yield {c.name: dict(zip(c.fields, args))}, j
 
     def _extended(self, t: dict, i: int) -> Iterator[tuple[dict, int]]:
         yield t, i
         for c in self.g.constructs.values():
             if c.term and self.g.tokens[c.name][0] == 0:
-                for args, j in self._tokens(c, 1, i, [(0, t)]):
+                for args, j in self._tokens(c, self.g.tokens[c.name], 1, i, [(0, t)]):
                     yield from self._extended({c.name: dict(zip(c.fields, args))}, j)
 
-    def _tokens(self, c: table.Construct, t: int, i: int, args: list) -> Iterator[tuple[list, int]]:
-        tokens = self.g.tokens[c.name]
+    def _tokens(self, c: table.Construct, tokens: tuple, t: int, i: int, args: list) -> Iterator[tuple[list, int]]:
         if t == len(tokens):
             yield _ordered(args), i
             return
@@ -529,16 +538,16 @@ class _Parser:
         if isinstance(token, str):
             j = self._literal(token, i)
             if j is not None:
-                yield from self._tokens(c, t + 1, j, args)
+                yield from self._tokens(c, tokens, t + 1, j, args)
             return
         if token is None:
             joiner = self.p.alternative if c.rest == table.ARG_STRING else self.p.separator
             for rest, j in self._rest(c.rest, joiner, i, True):
                 if len(rest) >= c.least:
-                    yield from self._tokens(c, t + 1, j, args + [(len(c.shapes) + k, a) for k, a in enumerate(rest)])
+                    yield from self._tokens(c, tokens, t + 1, j, args + [(len(c.shapes) + k, a) for k, a in enumerate(rest)])
             return
         for a, j in self._arg(c.shapes[token], i):
-            yield from self._tokens(c, t + 1, j, args + [(token, a)])
+            yield from self._tokens(c, tokens, t + 1, j, args + [(token, a)])
 
     def _rest(self, shape: str, joiner: str, i: int, first: bool) -> Iterator[tuple[list, int]]:
         if first:
