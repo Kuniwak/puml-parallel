@@ -931,7 +931,9 @@ func hintsOf(a clause.Atom) []string {
 	for _, p := range a.Parts {
 		if h, ok := p.(clause.Hole); ok {
 			hints = append(hints, h.Hint)
-			hinted = hinted || h.Hint != ""
+		}
+		if _, ok := clause.HintedHole(p); ok {
+			hinted = true
 		}
 	}
 	if !hinted {

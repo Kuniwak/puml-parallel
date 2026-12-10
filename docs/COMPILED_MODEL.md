@@ -772,6 +772,11 @@ signals by Poly/ML's `Signal.signal`, stays possible.
 The encoding of a dump has a library in each of these languages
 (MessagePack, Dumps and resumption).
 
+Proofs are planned over the same state layout: a proof glue's `emit`
+writes `Init` and the relation `T` over one generic state of the control
+state, the variables and the ghosts, as `State` lays it out, and the
+obligation tools state their theorems over it (docs/PROOF_MODEL.md).
+
 ### Dumps and resumption
 
 The bounded model checker takes csdfirbmc's `--checkpoint FILE`,

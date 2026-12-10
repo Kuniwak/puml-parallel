@@ -126,3 +126,10 @@ func MapConjuncts(f And, each func(Formula) (Formula, error)) (And, error) {
 	}
 	return out, nil
 }
+
+// HintedHole is p as a hole whose term a hint names, ok false for any other
+// part.
+func HintedHole(p Part) (Hole, bool) {
+	h, ok := p.(Hole)
+	return h, ok && h.Hint != ""
+}
