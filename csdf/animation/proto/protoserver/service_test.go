@@ -206,7 +206,7 @@ func TestHandleSelectShowsTheClausesCanonically(t *testing.T) {
 
 	// Assert
 	want := []proto.Transition{{Index: 0, Event: "insert?coin", Channel: "insert", Fields: []proto.EventField{{Dir: "?", Name: "coin"}}, Dst: "s1", DstName: "Done",
-		Guard: "@ne(count, 9) ∧ $count >= 0", GuardLines: []string{"@ne(count, 9)", "$count >= 0"}, Post: "$result' is done", PostFrame: animation.Frame{RestLines: []string{"$result' is done"}}, Drawn: []core.PositionDoc{{File: "diagram.puml", Line: 8}}}}
+		Guard: "@ne(count, 9) ∧ $count >= 0", GuardLines: []string{"csdfbuiltin.Ne($count, csdfbuiltin.Int(9))", "$count >= 0"}, Post: "$result' is done", PostFrame: animation.Frame{RestLines: []string{"$result' is done"}}, Drawn: []core.PositionDoc{{File: "diagram.puml", Line: 8}}}}
 	if diff := cmp.Diff(want, decodeView(t, resp).Transitions); diff != "" {
 		t.Errorf("transitions mismatch (-want +got):\n%s", diff)
 	}
@@ -876,7 +876,7 @@ func TestSessionNewReadsTheContentWithTheClausesLiftedInPlaceOfItsOwnLift(t *tes
 func TestSessionNewShowsTheClausesWithTheClausesSpelledInPlaceOfItsOwnSpell(t *testing.T) {
 	// Setup: the clauses spelled are recorded by a spell that marks them;
 	// the service's own spell would fail.
-	d, _, err := animation.ReadDiagram("test.puml", strings.NewReader(twoStateDiagram), coreio.SourcesIncluder(nil), testLift)
+	d, _, err := animation.ReadDiagram("test.puml", strings.NewReader(twoStateDiagram), coreio.SourcesIncluder(nil), unshownLift)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -888,7 +888,7 @@ func TestSessionNewShowsTheClausesWithTheClausesSpelledInPlaceOfItsOwnSpell(t *t
 	if err != nil {
 		t.Fatal(err)
 	}
-	service := NewService("test-version", false, animation.NoSuggesters, testLift, func(clause.And, core.Role, *core.Language) (clause.And, error) {
+	service := NewService("test-version", false, animation.NoSuggesters, unshownLift, func(clause.And, core.Role, *core.Language) (clause.And, error) {
 		return clause.And{}, errors.New("spelled again")
 	})
 	created := service.Handle(proto.Request{Command: proto.CommandSessionNew, Content: []byte(twoStateDiagram), Spelled: spelled})
@@ -909,6 +909,14 @@ func TestSessionNewShowsTheClausesWithTheClausesSpelledInPlaceOfItsOwnSpell(t *t
 var testLift = gomarkers.LiftRecorded(core.LiftReading(func(clause.And, core.Role, *core.Language) (clause.And, error) {
 	return clause.And{}, errors.New("a test diagram records a language other than go")
 }))
+
+// unshownLift reads as testLift does, but answers no conjunct as its glue
+// wrote it, so each is shown as the spell writes it back, as a conjunct the
+// tools made is.
+var unshownLift core.Lift = func(f clause.And, role core.Role, l *core.Language) (core.Lifted, error) {
+	out, err := testLift(f, role, l)
+	return core.Lifted{Clause: out.Clause}, err
+}
 
 // newService is NewService reading the Go glue's markers of the diagrams
 // of these tests, their clauses shown as written.
@@ -933,7 +941,7 @@ func marked(f clause.And, _ core.Role, _ *core.Language) (clause.And, error) {
 
 func TestHandleShowsThePendingPostAConjunctToALineAsTheServicesSpellWritesItBack(t *testing.T) {
 	// Setup
-	service := NewService("test-version", false, animation.NoSuggesters, testLift, marked)
+	service := NewService("test-version", false, animation.NoSuggesters, unshownLift, marked)
 	created := service.Handle(proto.Request{Command: proto.CommandSessionNew, Path: "diagram.puml", Content: []byte(twoStateDiagram)})
 	if !created.OK {
 		t.Fatalf("session_new failed: %s", created.Error)
@@ -954,7 +962,7 @@ func TestHandleShowsThePendingPostAConjunctToALineAsTheServicesSpellWritesItBack
 
 func TestHandleShowsATransitionsClausesAConjunctToALineAsTheServicesSpellWritesThemBack(t *testing.T) {
 	// Setup
-	service := NewService("test-version", false, animation.NoSuggesters, testLift, marked)
+	service := NewService("test-version", false, animation.NoSuggesters, unshownLift, marked)
 	created := service.Handle(proto.Request{Command: proto.CommandSessionNew, Path: "diagram.puml", Content: []byte(twoStateDiagram)})
 	if !created.OK {
 		t.Fatalf("session_new failed: %s", created.Error)

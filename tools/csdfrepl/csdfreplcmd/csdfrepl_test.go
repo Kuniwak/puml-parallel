@@ -16,6 +16,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/internal/step2test"
+	"github.com/Kuniwak/puml-parallel/v14/tools/lifttest"
 	"github.com/google/go-cmp/cmp"
 )
 
@@ -727,5 +728,23 @@ a --> b : stop ; $n = 0
 		if !strings.Contains(out, want) {
 			t.Errorf("stdout does not contain %q:\n%s", want, out)
 		}
+	}
+}
+
+func TestRunPrintsAConjunctAsItsGlueWroteItInPlaceOfItsSpell(t *testing.T) {
+	// Setup
+	path := writeDiagram(t, lifttest.OnePost)
+	spy := cli.SpyProcInout()
+	spy.Stdin = cli.StubStdin(strings.NewReader(""))
+
+	// Execute
+	err := runREPLLifted(path, lifttest.ShowingAs("SHOWN"), lifttest.SpellingAs("RENDERED"), spy.New(t.Context()), nil, runOptions{Suggesters: animation.NoSuggesters})
+
+	// Assert
+	if err != nil {
+		t.Fatalf("runREPLLifted() error = %v", err)
+	}
+	if out := spy.Stdout.String(); !strings.Contains(out, "Post Condition:\n  SHOWN\n") {
+		t.Errorf("stdout does not show the post as SHOWN:\n%s", out)
 	}
 }

@@ -45,8 +45,11 @@ func Source(file string, r io.Reader, include coreio.Include, lift coreio.Lift, 
 // Tree is source, of the syntax tree tree, read from file, decorated in w, its !include
 // lines read by include and its clauses lifted by lift, as the diagram
 // coreio.ReadTreeDiagram reads (Decorate), its posts predicates or
-// next-state functions as it records (core.AllPostModes).
+// next-state functions as it records (core.AllPostModes), each conjunct
+// lifted written as its glue wrote it, the rest by spell
+// (core.ShowingLifted).
 func Tree(file, source string, tree *cst.SyntaxTree, include coreio.Include, lift coreio.Lift, w Words, spell core.Spell) (string, error) {
+	lift, spell = core.ShowingLifted(lift, spell)
 	d, err := coreio.ReadTreeDiagram(file, tree, include, lift, core.AllPostModes)
 	if err != nil {
 		return "", err
