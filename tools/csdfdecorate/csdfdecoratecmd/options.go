@@ -16,8 +16,7 @@ import (
 
 type Options struct {
 	Common *tools.CommonOptions
-	// Glue names the glue; its command lifts the markers of a language
-	// other than go, and the Go glue's table those of go as without it.
+	// Glue names the glues lifting the markers of a diagram's language.
 	Glue  gluelaunch.GivenGlues
 	Input toolinput.FileInput
 	Words decorate.Words

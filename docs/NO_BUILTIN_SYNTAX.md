@@ -26,9 +26,9 @@ csdfglue-PROVER-noprover; the `and` of a conjunction holding a marker in the
 Python, Go and proof glues' render and lift; and csdflivelockfree and
 csdfrefinement lifting them through the glue -prover names. Not yet:
 
-- the Go glue answering `render` and `lift` as requests of the protocol:
-  a composing tool asks its table, the package csdf/gomarkers,
-  in-process;
+- the web page's engine reading the Go glue's markers by its table, the
+  package csdf/gomarkers, in-process (docs/GLUE_COMMANDS.md, step 8),
+  where every tool asks csdfglue-go;
 - the sample test of a glue's evaluation of a marker (Soundness);
 - csdfirbmc and the Go walk reading the internal `apply` and the
   constructs that have no builtin (`promote_inputs`, `join`, `hide`, `promote`, `create`, `remove`), which
@@ -531,9 +531,7 @@ name: the language the CSDF records when no glue is given, the given
 glue's when the CSDF records none, and the language both name when they
 agree; a CSDF recording a language other than the given glue's is refused,
 naming both: `the diagram records the language go, but the glue given
-reads python`. A tool reading the Go glue's markers in-process reads a
-CSDF recording `go` so whatever glue it is given, and refuses only a
-CSDF recording a language neither reads. From the major release, a CSDF
+reads python`. From the major release, a CSDF
 recording no language is refused by a tool that needs a glue (The
 language of a CSDF), and no language is read in-process.
 
@@ -773,13 +771,12 @@ holes as its reads, nothing determined.
 - **Every other tool that reads a construct** lifts the markers of the
   diagrams it reads before it reads them: csdfcompplantuml, csdfimpl, csdflint,
   csdflivelockfree, csdfrefinement, csdfrepl, csdfreplcmd and csdfrepld,
-  csdfreplweb, csdftracechk, csdftracesamp, csdfrefusals and csdftranstable. A diagram recording the language `go`
-  is lifted by the Go glue's table in-process (csdf/gomarkers); one
-  recording another language by the glue `-evaluator` or
-  `-evaluator-module` names, started only when such a diagram is met and
+  csdfreplweb, csdftracechk, csdftracesamp, csdfrefusals and csdftranstable. A diagram is lifted by
+  the glue of its language `-evaluator` or `-evaluator-module` names,
+  else by `csdfglue-LANG` on the PATH, such as `csdfglue-go`, started only when such a diagram is met and
   asked for `rendering` then; without one the tool exits 2, naming the
   language. csdfreplweb lifts the diagram when it builds the page, through
-  the glue its checker names for a language other than go, and the page
+  the glue its checker names for its language, and the page
   carries the clauses lifted, their conjuncts with them, in the order the
   reading asks for them, with which the browser reads and shows the
   diagram, so the browser needs no glue. A prose version given by `-prose LANG=FILE` is

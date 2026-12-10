@@ -116,9 +116,9 @@ order; csdfreplweb refuses it, naming the first difference, otherwise.
 Give -prose once per language, as LANG=FILE with LANG en or ja, as in
 -prose en=diagram_en.puml -prose ja=diagram_ja.puml: the page shows the
 version in the language it is shown in, else the English one, else the
-other. A version recording a language other than go is lifted through the
-glue -prose-evaluator or -prose-evaluator-module names for its LANG, such
-as -prose-evaluator-module "en=csdfbmc.nl_glue en", which runs python3.
+other. A version is lifted through the glue -prose-evaluator or
+-prose-evaluator-module names for its LANG, such as -prose-evaluator-module
+"en=csdfbmc.nl_glue en", which runs python3, else csdfglue-LANG on the PATH.
 
 The page carries the exploration engine compiled to WebAssembly. A
 release binary embeds it. Otherwise csdfreplweb builds it with the go

@@ -1146,7 +1146,9 @@ increments each a failing test first and one commit:
    `-prose-evaluator`, `-prose-evaluator-module`, `-evaluator-go` (done),
    `-evaluator-module`, `-prover-module`, `-python`, csdfreplweb's
    `-go-defs`, `-go-module`, `-go-cache` and `-pyodide`, and the
-   in-process lift of `go` removed; `csdfirbmc go` removed. Gate: the
+   in-process lift of `go` (done: the tools lift a diagram recording
+   `go` through csdfglue-go; the web page's engine, step 8, still
+   reads csdf/gomarkers) removed; `csdfirbmc go` removed. Gate: the
    in-process paths are not removed until step 7 is done. Each glue's
    `--convention` (Definitions) changes no tool and may land before.
 10. csdfbridge-http, the bridge.

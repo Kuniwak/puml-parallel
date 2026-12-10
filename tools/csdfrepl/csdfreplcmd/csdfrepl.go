@@ -23,7 +23,7 @@ import (
 // runOptions is what a run starts with: a replay to walk first (nil for
 // none), what builds the suggester of the value prompts
 // (animation.NoSuggesters when no checker was given), and the glue lifting
-// the markers of a language other than go (toolglue.WithLift).
+// the markers of a diagram's language (toolglue.WithLift).
 type runOptions struct {
 	Replay     *animation.Replay
 	Suggesters animation.SuggesterFactory
