@@ -32,7 +32,7 @@ from csdfbmc.model import Edge
 MAGIC = b"csdfirbmc-checkpoint 1\n"
 
 # The options that change what the walk meets or says.
-WALK_OPTIONS = ("env", "evaluator", "evaluator_module", "max_states", "avoid", "within", "first", "por", "symmetry", "cone", "stats")
+WALK_OPTIONS = ("evaluator", "evaluator_module", "max_states", "avoid", "within", "first", "por", "symmetry", "cone", "stats")
 
 
 class CheckpointError(ValueError):

@@ -56,9 +56,9 @@ class RecordingTest(unittest.TestCase):
 
 
 class OverTest(unittest.TestCase):
-    def test_the_command_line_wins_over_the_module_and_nothing_decides_the_rest(self):
+    def test_the_module_gives_its_functions_and_nothing_decides_the_rest(self):
         # Setup
-        env = over({"p": True, "q": True, "r": None}, {"q": False})
+        env = over({"p": True, "q": False, "r": None})
 
         # Execute
         got = [env.decide(n, ()) for n in ("p", "q", "r")]
@@ -68,31 +68,20 @@ class OverTest(unittest.TestCase):
 
     def test_the_module_declares_the_functions_by_name(self):
         # Execute
-        env = over({"$_0 が停止されていない": None, "q": True}, {})
+        env = over({"$_0 が停止されていない": None, "q": True})
 
         # Assert
         self.assertEqual(frozenset({"$_0 が停止されていない", "q"}), env.declared)
 
-    def test_a_declared_function_nothing_gives_is_undecided(self):
-        # Execute
-        value = over({"r": None}, {}).decide("r", ())
-
-        # Assert
-        self.assertIsNone(value)
-
-    def test_the_command_line_may_give_only_a_declared_function(self):
-        with self.assertRaisesRegex(ValueError, "--env names 'p', which the checks module's ENVIRONMENT does not declare"):
-            over({"q": None}, {"p": True})
-
-    def test_the_report_names_the_given_names_and_the_env_values_and_no_seed(self):
+    def test_the_report_names_the_given_names_and_no_seed(self):
         # Setup
-        env = over({"q": True, "p": None, "r": None}, {"p": False})
+        env = over({"q": True, "p": False, "r": None})
 
         # Execute
         report = env.to_json()
 
         # Assert
-        self.assertEqual({"given": ["p", "q"], "env": {"p": False}}, report)
+        self.assertEqual({"given": ["p", "q"]}, report)
 
     def test_none_declares_nothing_and_reports_nothing(self):
         # Execute
@@ -100,15 +89,7 @@ class OverTest(unittest.TestCase):
 
         # Assert
         self.assertEqual(frozenset(), declared)
-        self.assertEqual({"given": [], "env": {}}, report)
-
-
-class EnvironmentTest(unittest.TestCase):
-    def test_should_require_the_values_env_gave(self):
-        # Execute / Assert: an environment that does not say what --env gave
-        # would be reported as if --env gave nothing.
-        with self.assertRaises(TypeError):
-            environment.Environment(decide=nothing, declared=frozenset(), given={})
+        self.assertEqual({"given": []}, report)
 
 
 if __name__ == "__main__":

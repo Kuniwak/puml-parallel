@@ -55,7 +55,7 @@ func TestNewSymmetryRefusesWhatTellsTheIDsApart(t *testing.T) {
 	}{
 		"no type declared symmetric": {answers: symmetric, want: "--symmetry needs the checks module to declare SYMMETRIC, the types whose values may be renamed"},
 		"a function nothing decides": {symmetric: true, environment: map[string]glue.Given{"f": {}}, answers: symmetric,
-			want: "nothing decides the environment's functions 'f'; give each in ENVIRONMENT or with --env NAME=true|false"},
+			want: "nothing decides the environment's functions 'f'; give each in ENVIRONMENT"},
 		"an atom ordering an ID": {symmetric: true, answers: Symmetry{TellsApart: telling("argument 0 is ordered"), ModuleTellsApart: moduleTelling(""), EnvironmentTellsApart: ReadsNoBody},
 			want: `the atom '$_0 == 0' tells the symmetric IDs apart: argument 0 is ordered; drop its type from SYMMETRIC or change the atom`},
 		"a checks module ordering an ID": {symmetric: true, answers: Symmetry{TellsApart: telling(""), ModuleTellsApart: moduleTelling("m.py:3: i is ordered"), EnvironmentTellsApart: ReadsNoBody},

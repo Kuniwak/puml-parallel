@@ -560,7 +560,7 @@ class PruningTest(unittest.TestCase):
 
     def test_a_part_an_environment_function_of_the_other_parts_determines_is_computed_not_ranged(self):
         # Setup: r.key is "p", and band(m, "p") is 3, so r.lo is 3 alone.
-        given = environment.over({"band": lambda m, k: m[k]}, {})
+        given = environment.over({"band": lambda m, k: m[k]})
         x = fixture.explorer(self.BAND, Checks(code=NO_CODE, types={"R": record(key=["p", "q"], lo=list(range(10)))}),
                              environment=given, stats=True)
 
@@ -580,7 +580,7 @@ class PruningTest(unittest.TestCase):
         key = eq(idx("r", lit("key")), lit("p"))
         lo = eq(idx("r", lit("lo")), {"kind": "app", "fn": "band", "args": [fixture.term("m"), idx("r", lit("key"))]})
         reads = atom("${} < 5", idx("r", lit("lo")))
-        given = environment.over({"band": lambda m, k: m[k]}, {})
+        given = environment.over({"band": lambda m, k: m[k]})
         types = Checks(code=NO_CODE, types={"R": record(key=["p", "q"], lo=list(range(10)))})
         state = ("q", (FrozenMap({"p": 3, "q": 7}),), ())
         first = fixture.explorer(band([key, lo, reads]), types, environment=given)
@@ -660,7 +660,7 @@ class PruningTest(unittest.TestCase):
     def test_the_parts_an_entry_of_an_environment_functions_map_decides_are_drawn_from_its_entries(self):
         # Setup: cands(m) is m, so (r.k, r.a) is drawn from its two entries
         # and the other 98 values of the product are pruned.
-        given = environment.over({"cands": lambda m: m}, {})
+        given = environment.over({"cands": lambda m: m})
         x = fixture.explorer(self.ENTRY_FN, Checks(code=NO_CODE, types=dict(self.ENTRY_TYPES, R=record(k=list(range(20)), a=list(range(5))))),
                              environment=given, stats=True)
         m = FrozenMap({1: FrozenMap({"id": 4, "x": 3}), 2: FrozenMap({"id": 7, "x": 1})})
@@ -1032,7 +1032,7 @@ class PruningTest(unittest.TestCase):
                     edge("q", "q", "c?k?v?r", guard=guard, post=[eq("n'", "n")])],
                     channels={"c": ["K", "V", "R"]})
                 x = fixture.explorer(d, Checks(code=NO_CODE, types={"K": [1, 2], "V": [1, 2], "R": []}),
-                                     environment=environment.over({"$_0 は f": True}, {}))
+                                     environment=environment.over({"$_0 は f": True}))
 
                 # Execute
                 transitions = x.transitions(("q", (0,), ()))
@@ -1297,7 +1297,7 @@ class OracleTest(unittest.TestCase):
                     edge("q", "q", event, guard=guard, post=[eq("m'", "m")])], families=families, channels={"c": channel})
 
                 def explorer():
-                    return fixture.explorer(d, Checks(code=NO_CODE, types=types), environment=environment.over({k: f for k, f in fns.items() if k[-1] in used}, {}))
+                    return fixture.explorer(d, Checks(code=NO_CODE, types=types), environment=environment.over({k: f for k, f in fns.items() if k[-1] in used}))
                 state = ("q", values, ())
                 full, x = explorer(), explorer()
                 want = naive(full, state, full.d.edges[0])
@@ -1322,7 +1322,7 @@ class EnvironmentTest(unittest.TestCase):
         for name, (given, states) in tests.items():
             with self.subTest(name):
                 # Setup
-                env = environment.over({"$_0 が停止されていない": given}, {})
+                env = environment.over({"$_0 が停止されていない": given})
 
                 # Execute
                 result = fixture.explorer(self.FROZEN, fixture.NO_CHECKS, environment=env).run()
@@ -1362,7 +1362,7 @@ class EnvironmentTest(unittest.TestCase):
             with self.subTest(name):
                 # Execute, Assert
                 with self.assertRaisesRegex(ValueError, said):
-                    fixture.explorer(d, fixture.NO_CHECKS, environment=environment.over({"$_0 が停止されていない": True, "next": lambda *a: 0}, {}))
+                    fixture.explorer(d, fixture.NO_CHECKS, environment=environment.over({"$_0 が停止されていない": True, "next": lambda *a: 0}))
 
     def test_what_the_environment_cannot_decide_is_refused_before_the_walk(self):
         tests = {
@@ -1379,11 +1379,11 @@ class EnvironmentTest(unittest.TestCase):
             with self.subTest(name):
                 # Execute, Assert
                 with self.assertRaisesRegex(ValueError, said):
-                    fixture.explorer(d, fixture.NO_CHECKS, environment=environment.over(module, {}))
+                    fixture.explorer(d, fixture.NO_CHECKS, environment=environment.over(module))
 
     def test_an_applied_function_is_given_in_the_environment(self):
         # Setup
-        env = environment.over({"$_0 が停止されていない": True, "next": lambda n: n + 1}, {})
+        env = environment.over({"$_0 が停止されていない": True, "next": lambda n: n + 1})
 
         # Execute
         result = fixture.explorer(self.FROZEN_NEXT, fixture.NO_CHECKS, environment=env).run()

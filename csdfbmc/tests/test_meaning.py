@@ -7,7 +7,7 @@ from csdfbmc.values import FrozenMap, Instance, Rec
 
 GREATER = Atom(text=("", " > ", ""), holes=(0, 1), primed=(False, False), function="gt", args=())
 NEXT = Atom(text=("", " == ", " + 1"), holes=(0, 1), primed=(True, False), function="next", args=())
-NO_ENVIRONMENT = Environment(decide=lambda f, args: None, declared=frozenset(), given={}, env={})
+NO_ENVIRONMENT = Environment(decide=lambda f, args: None, declared=frozenset(), given={})
 SEEN = FrozenMap({"live": Seen(None, frozenset({"live"}), frozenset({"live", "gone"})),
                   "gone": Seen(None, frozenset({"gone"}), frozenset({"live", "gone"}))})
 

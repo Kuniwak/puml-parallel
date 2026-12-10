@@ -21,7 +21,11 @@ import (
 // which the checks module declares a function of the environment.
 const guarded = "@startuml\nstate \"S\" as s0\ns0 : n ; n\n[*] --> s0 : @eq(n', 0)\ns0 --> s0 : inc?x ; $x が 正 ; @eq(n', x)\nnote as channels\n  channel inc : x\nend note\n' CSDF-POST-MODE predicate\n@enduml\n"
 
-const declared = "TYPES = {\"n\": [0, 1, 2, 3], \"x\": [0, 1, 2, 3]}\nENVIRONMENT = {\"$_0 が 正\": None}\n"
+// declaring is the checks module declaring the guard's atom a function of
+// the environment and giving it value, a Python expression.
+func declaring(value string) string {
+	return "TYPES = {\"n\": [0, 1, 2, 3], \"x\": [0, 1, 2, 3]}\nENVIRONMENT = {\"$_0 が 正\": " + value + "}\n"
+}
 
 // checker runs the checker of this checkout as the csdfirbmc command would,
 // so that a test sees what the Python says and not a copy of it.
@@ -36,11 +40,20 @@ func newChecker(t *testing.T) checker {
 	if err != nil {
 		t.Fatal(err)
 	}
+	c := checker{python: python, root: root}
+	c.checks = c.giving(t, "True")
+	return c
+}
+
+// giving writes the checks module giving the guard's atom value
+// (declaring) and answers its path.
+func (c checker) giving(t *testing.T, value string) string {
+	t.Helper()
 	checks := filepath.Join(t.TempDir(), "checks.py")
-	if err := os.WriteFile(checks, []byte(declared), 0o644); err != nil {
+	if err := os.WriteFile(checks, []byte(declaring(value)), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	return checker{python: python, root: root, checks: checks}
+	return checks
 }
 
 // run runs "csdfirbmc next" from the checkout.
@@ -63,10 +76,10 @@ func (c checker) run(t *testing.T) bmc.Runner {
 }
 
 // suggester is the suggester of the diagram guarded, reading the checks of
-// the file at checks and taking the functions env, run by c.
-func (c checker) suggester(t *testing.T, checks string, env []bmc.Binding) *bmc.Suggester {
+// the file at checks, run by c.
+func (c checker) suggester(t *testing.T, checks string) *bmc.Suggester {
 	t.Helper()
-	s, cleanup, err := forSource(t, []byte(guarded), bmc.Checker{Checks: checks, EvaluatorModule: "csdfbmc.python_glue", Env: env}, c.run(t))
+	s, cleanup, err := forSource(t, []byte(guarded), bmc.Checker{Checks: checks, EvaluatorModule: "csdfbmc.python_glue"}, c.run(t))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -74,10 +87,11 @@ func (c checker) suggester(t *testing.T, checks string, env []bmc.Binding) *bmc.
 	return s
 }
 
-// next asks csdfirbmc next directly, with the given arguments after the inputs.
-func (c checker) next(t *testing.T, diagram string, args ...string) []animation.Suggestion {
+// next asks csdfirbmc next directly of the checks at checks, with the
+// given arguments after the inputs.
+func (c checker) next(t *testing.T, diagram, checks string, args ...string) []animation.Suggestion {
 	t.Helper()
-	full := append([]string{"-s", "-B", "-m", "csdfbmc.next", diagram, c.checks, "--evaluator-module", "csdfbmc.python_glue"}, args...)
+	full := append([]string{"-s", "-B", "-m", "csdfbmc.next", diagram, checks, "--evaluator-module", "csdfbmc.python_glue"}, args...)
 	cmd := exec.Command(c.python, full...)
 	cmd.Env = append(os.Environ(), "PYTHONPATH="+c.root)
 	out, err := cmd.Output()
@@ -97,13 +111,13 @@ var zero = animation.State{ID: "s0", Values: []animation.Value{{Name: "n", Value
 
 func TestSuggesterGivenAFunctionSuggestsWhatCsdfbmcNextDoes(t *testing.T) {
 	c := newChecker(t)
-	for _, v := range []string{"true", "false"} {
+	for _, v := range []string{"True", "False"} {
 		t.Run(v, func(t *testing.T) {
 			// Setup
-			env := []bmc.Binding{{Name: "$_0 が 正", Value: v == "true"}}
-			s := c.suggester(t, c.checks, env)
+			checks := c.giving(t, v)
+			s := c.suggester(t, checks)
 			state, _ := json.Marshal(zero)
-			want := c.next(t, s.Diagram(), "--env", env[0].String(), "--state", string(state), "--edge", "0")
+			want := c.next(t, s.Diagram(), checks, "--state", string(state), "--edge", "0")
 
 			// Execute
 			got, err := s.Next(zero, 0)
@@ -122,16 +136,16 @@ func TestSuggesterGivenAFunctionSuggestsWhatCsdfbmcNextDoes(t *testing.T) {
 func TestSuggesterTakesTheFunctionsGiven(t *testing.T) {
 	c := newChecker(t)
 	tests := map[string]struct {
-		env       []bmc.Binding
+		value     string
 		wantCount int
 	}{
-		"given false": {env: []bmc.Binding{{Name: "$_0 が 正", Value: false}}, wantCount: 0},
-		"given true":  {env: []bmc.Binding{{Name: "$_0 が 正", Value: true}}, wantCount: 4},
+		"given false": {value: "False", wantCount: 0},
+		"given true":  {value: "True", wantCount: 4},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			s := c.suggester(t, c.checks, tt.env)
+			s := c.suggester(t, c.giving(t, tt.value))
 
 			// Execute
 			got, err := s.Next(zero, 0)
@@ -150,23 +164,18 @@ func TestSuggesterTakesTheFunctionsGiven(t *testing.T) {
 func TestSuggesterRefusesWhatCsdfbmcRefuses(t *testing.T) {
 	c := newChecker(t)
 	tests := map[string]struct {
-		checker bmc.Checker
-		want    string
+		value string
+		want  string
 	}{
 		"a function nothing decides": {
-			checker: bmc.Checker{},
-			want:    "nothing decides the environment's functions '$_0 が 正'",
-		},
-		"a function the checks module does not declare": {
-			checker: bmc.Checker{Env: []bmc.Binding{{Name: "$_0 が 零", Value: true}}},
-			want:    "ENVIRONMENT does not declare",
+			value: "None",
+			want:  "nothing decides the environment's functions '$_0 が 正'",
 		},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			checker := tt.checker
-			checker.Checks, checker.EvaluatorModule = c.checks, "csdfbmc.python_glue"
+			checker := bmc.Checker{Checks: c.giving(t, tt.value), EvaluatorModule: "csdfbmc.python_glue"}
 			s, cleanup, err := forSource(t, []byte(guarded), checker, c.run(t))
 			if err != nil {
 				t.Fatal(err)

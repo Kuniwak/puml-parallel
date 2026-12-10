@@ -36,8 +36,8 @@ func TestEveryOptionOfCsdfirbmcIsTakenOrRefusedByNameByEachDriver(t *testing.T) 
 		taken    []string
 		refusals []Refusal
 	}{
-		"the bounded model checker": {taken: []string{"max-states", "jobs", "json", "env", "por", "symmetry", "stats"}, refusals: CheckRefusals()},
-		"the witness search":        {taken: []string{"max-states", "jobs", "env"}, refusals: WitnessRefusals()},
+		"the bounded model checker": {taken: []string{"max-states", "jobs", "json", "por", "symmetry", "stats"}, refusals: CheckRefusals()},
+		"the witness search":        {taken: []string{"max-states", "jobs"}, refusals: WitnessRefusals()},
 	}
 	for name, d := range drivers {
 		t.Run(name, func(t *testing.T) {

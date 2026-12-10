@@ -663,7 +663,7 @@ func (sy *symmetry) checkDecided(checks glue.Checks, env map[string]bool) error 
 		for i, n := range undecided {
 			names[i] = repr(n)
 		}
-		return symmetryErrorf("nothing decides the environment's functions %s; give each in ENVIRONMENT or with --env NAME=true|false", strings.Join(names, ", "))
+		return symmetryErrorf("nothing decides the environment's functions %s; give each in ENVIRONMENT", strings.Join(names, ", "))
 	}
 	var terms []string
 	for n := range applied {

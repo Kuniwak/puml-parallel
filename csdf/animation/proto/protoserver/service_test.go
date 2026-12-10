@@ -3,7 +3,6 @@ package protoserver
 import (
 	"encoding/json"
 	"errors"
-	"fmt"
 	"slices"
 	"strings"
 	"testing"
@@ -39,14 +38,7 @@ func intPtr(i int) *int { return &i }
 // and returns the service together with the new session id.
 func newSession(t *testing.T) (*Service, string) {
 	t.Helper()
-	return newSessionChecking(t, AnyEnvironment)
-}
-
-// newSessionChecking is newSession with a service whose replays check the
-// report's environment with check.
-func newSessionChecking(t *testing.T, check EnvironmentCheck) (*Service, string) {
-	t.Helper()
-	service := newService("test-version", false, check, animation.NoSuggesters)
+	service := newService("test-version", false, animation.NoSuggesters)
 	resp := service.Handle(proto.Request{Command: proto.CommandSessionNew, Path: "diagram.puml", Content: []byte(twoStateDiagram)})
 	if !resp.OK {
 		t.Fatalf("session_new failed: %s", resp.Error)
@@ -76,7 +68,7 @@ func decodeView(t *testing.T, resp proto.Response) proto.View {
 }
 
 func TestHandleSessionNewReturnsID(t *testing.T) {
-	service := newService("dev", false, AnyEnvironment, animation.NoSuggesters)
+	service := newService("dev", false, animation.NoSuggesters)
 	resp := service.Handle(proto.Request{Command: proto.CommandSessionNew, Content: []byte(twoStateDiagram)})
 	if !resp.OK {
 		t.Fatalf("session_new failed: %s", resp.Error)
@@ -91,7 +83,7 @@ func TestHandleSessionNewReturnsID(t *testing.T) {
 }
 
 func TestHandleSessionNewRejectsBadContent(t *testing.T) {
-	service := newService("dev", false, AnyEnvironment, animation.NoSuggesters)
+	service := newService("dev", false, animation.NoSuggesters)
 	resp := service.Handle(proto.Request{Command: proto.CommandSessionNew, Content: []byte("not plantuml")})
 	if resp.OK {
 		t.Fatalf("session_new OK = true, want failure")
@@ -189,7 +181,7 @@ func TestHandleSessionNewErrorDebugSurfacesChain(t *testing.T) {
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			service := newService("dev", tt.debug, AnyEnvironment, animation.NoSuggesters)
+			service := newService("dev", tt.debug, animation.NoSuggesters)
 
 			// Execute
 			resp := service.Handle(proto.Request{Command: proto.CommandSessionNew, Path: "d.puml", Content: []byte(oldSyntax)})
@@ -265,7 +257,7 @@ itNone --> itMade : MAKE ; ; $n' は 0
 
 func TestHandleSessionNewExploresTheExpansionOfAPromotion(t *testing.T) {
 	// Setup
-	service := newService("dev", false, AnyEnvironment, animation.NoSuggesters)
+	service := newService("dev", false, animation.NoSuggesters)
 
 	// Execute
 	resp := service.Handle(proto.Request{Command: proto.CommandSessionNew, Path: "g.puml", Content: []byte(promotionGlobal),
@@ -286,7 +278,7 @@ func TestHandleSessionNewExploresTheExpansionOfAPromotion(t *testing.T) {
 
 func TestATransitionOfAPromotionNamesTheLocalEdgesItMoves(t *testing.T) {
 	// Setup
-	service := newService("dev", false, AnyEnvironment, animation.NoSuggesters)
+	service := newService("dev", false, animation.NoSuggesters)
 	resp := service.Handle(proto.Request{Command: proto.CommandSessionNew, Content: []byte(promotionGlobal),
 		Includes: map[string]string{"item.puml": promotionLocal}})
 
@@ -305,7 +297,7 @@ func TestATransitionOfAPromotionNamesTheLocalEdgesItMoves(t *testing.T) {
 
 func TestTheViewOfAPromotionPlacesTheInstancesAtTheirLocalStates(t *testing.T) {
 	// Setup
-	service := newService("dev", false, AnyEnvironment, animation.NoSuggesters)
+	service := newService("dev", false, animation.NoSuggesters)
 	resp := service.Handle(proto.Request{Command: proto.CommandSessionNew, Content: []byte(promotionGlobal),
 		Includes: map[string]string{"item.puml": promotionLocal}})
 
@@ -326,7 +318,7 @@ func TestTheViewOfAPromotionPlacesTheInstancesAtTheirLocalStates(t *testing.T) {
 
 func TestHandleSessionNewRefusesAnIncludeTheRequestDoesNotCarry(t *testing.T) {
 	// Setup
-	service := newService("dev", false, AnyEnvironment, animation.NoSuggesters)
+	service := newService("dev", false, animation.NoSuggesters)
 
 	// Execute
 	resp := service.Handle(proto.Request{Command: proto.CommandSessionNew, Path: "g.puml", Content: []byte(promotionGlobal)})
@@ -368,7 +360,7 @@ func (noneAdmitted) Next(animation.State, int) ([]animation.Suggestion, error) {
 
 func TestHandleSuggestTellsWhatATransitionAdmitsWithoutSelectingIt(t *testing.T) {
 	// Setup
-	service := newService("test-version", false, AnyEnvironment, func(*core.Diagram) (animation.Suggester, func(), error) {
+	service := newService("test-version", false, func(*core.Diagram) (animation.Suggester, func(), error) {
 		return noneAdmitted{}, animation.NoCleanup, nil
 	})
 	id := service.Handle(proto.Request{Command: proto.CommandSessionNew, Content: []byte(twoStateDiagram)}).Session
@@ -523,7 +515,7 @@ func TestSessionListAndRemove(t *testing.T) {
 }
 
 func TestHandleServerVersion(t *testing.T) {
-	service := newService("v1.2.3", false, AnyEnvironment, animation.NoSuggesters)
+	service := newService("v1.2.3", false, animation.NoSuggesters)
 	resp := service.Handle(proto.Request{Command: proto.CommandServerVersion})
 	if !resp.OK || resp.Output != "v1.2.3\n" {
 		t.Errorf("server_version = (ok %v, output %q), want \"v1.2.3\\n\"", resp.OK, resp.Output)
@@ -531,7 +523,7 @@ func TestHandleServerVersion(t *testing.T) {
 }
 
 func TestHandleUnknownCommand(t *testing.T) {
-	service := newService("dev", false, AnyEnvironment, animation.NoSuggesters)
+	service := newService("dev", false, animation.NoSuggesters)
 	resp := service.Handle(proto.Request{Command: "bogus"})
 	if resp.OK || !strings.Contains(resp.Error, "unknown command") {
 		t.Errorf("unknown command = (ok %v, error %q), want failure", resp.OK, resp.Error)
@@ -582,7 +574,7 @@ func (f fakeSuggester) Next(animation.State, int) ([]animation.Suggestion, error
 
 func TestSuggestionsShowAtThePromptAndCanBePicked(t *testing.T) {
 	cleaned := false
-	service := newService("test-version", false, AnyEnvironment, func(*core.Diagram) (animation.Suggester, func(), error) {
+	service := newService("test-version", false, func(*core.Diagram) (animation.Suggester, func(), error) {
 		return fakeSuggester{values: `[0]`}, func() { cleaned = true }, nil
 	})
 	resp := service.Handle(proto.Request{Command: proto.CommandSessionNew, Path: "diagram.puml", Content: []byte(twoStateDiagram)})
@@ -623,49 +615,11 @@ func TestPickWithoutACheckerIsRefused(t *testing.T) {
 	}
 }
 
-func TestHandleReplayRefusesAnEnvironmentTheDaemonDoesNotWalk(t *testing.T) {
-	tests := map[string]struct {
-		check   EnvironmentCheck
-		wantErr string
-	}{
-		"any environment": {check: AnyEnvironment},
-		"a check refusing": {
-			check:   func(env *animation.Environment) error { return fmt.Errorf("%v refused", env.Env) },
-			wantErr: "map[f:true] refused",
-		},
-	}
-	for name, tt := range tests {
-		t.Run(name, func(t *testing.T) {
-			// Setup
-			service, id := newSessionChecking(t, tt.check)
-			replay := animation.Replay{Initial: []byte(`[0]`)}
-
-			// Execute
-			resp := service.Handle(proto.Request{Command: proto.CommandReplay, Session: id, Replay: &replay, Environment: &animation.Environment{Given: []string{"f"}, Env: map[string]bool{"f": true}}})
-
-			// Assert
-			if tt.wantErr == "" {
-				if !resp.OK {
-					t.Fatalf("replay failed: %s", resp.Error)
-				}
-				return
-			}
-			if resp.OK || !strings.Contains(resp.Error, tt.wantErr) {
-				t.Fatalf("replay = %+v, want an error saying %q", resp, tt.wantErr)
-			}
-			read := service.Handle(proto.Request{Command: proto.CommandRead, Session: id})
-			if view := decodeView(t, read); view.Mode != "values" {
-				t.Errorf("after a refused replay the session is %+v, want it untouched", view)
-			}
-		})
-	}
-}
-
 const endingDiagram = "@startuml\n' CSDF-LANGUAGE go 2\nstate \"Idle\" as s0\ns0 : a ; a\n[*] --> s0 : $a' == 0\ns0 --> [*]\n' CSDF-POST-MODE predicate\n@enduml\n"
 
 func TestHandleEndEndsTheRunAtAnEndEdge(t *testing.T) {
 	// Setup
-	service := newService("dev", false, AnyEnvironment, animation.NoSuggesters)
+	service := newService("dev", false, animation.NoSuggesters)
 	resp := service.Handle(proto.Request{Command: proto.CommandSessionNew, Path: "e.puml", Content: []byte(endingDiagram)})
 	if !resp.OK {
 		t.Fatalf("Setup: session_new failed: %s", resp.Error)
@@ -703,7 +657,7 @@ func (failingSuggester) Initial() ([]animation.Suggestion, error) {
 
 func TestASuggesterThatFailsSaysWhyInTheView(t *testing.T) {
 	// Setup
-	service := newService("dev", false, AnyEnvironment, func(*core.Diagram) (animation.Suggester, func(), error) {
+	service := newService("dev", false, func(*core.Diagram) (animation.Suggester, func(), error) {
 		return failingSuggester{}, animation.NoCleanup, nil
 	})
 	resp := service.Handle(proto.Request{Command: proto.CommandSessionNew, Path: "diagram.puml", Content: []byte(twoStateDiagram)})
@@ -722,7 +676,7 @@ func TestASuggesterThatFailsSaysWhyInTheView(t *testing.T) {
 
 func TestThePromptOfAPromotionSaysTheValuesThePostDetermines(t *testing.T) {
 	// Setup
-	service := newService("dev", false, AnyEnvironment, animation.NoSuggesters)
+	service := newService("dev", false, animation.NoSuggesters)
 	resp := service.Handle(proto.Request{Command: proto.CommandSessionNew, Content: []byte(promotionGlobal),
 		Includes: map[string]string{"item.puml": promotionLocal}})
 
@@ -742,7 +696,7 @@ func TestThePromptOfAPromotionSaysTheValuesThePostDetermines(t *testing.T) {
 
 func TestThePromptOfAPromotionShowsWhatItsPostEmptiesAmongTheLinesOfItsPost(t *testing.T) {
 	// Setup
-	service := newService("dev", false, AnyEnvironment, animation.NoSuggesters)
+	service := newService("dev", false, animation.NoSuggesters)
 	resp := service.Handle(proto.Request{Command: proto.CommandSessionNew, Content: []byte(promotionGlobal),
 		Includes: map[string]string{"item.puml": promotionLocal}})
 
@@ -761,7 +715,7 @@ func TestThePromptOfAPromotionShowsWhatItsPostEmptiesAmongTheLinesOfItsPost(t *t
 
 func TestThePromptOfAPromotionNamesTheMapsOfInstances(t *testing.T) {
 	// Setup
-	service := newService("dev", false, AnyEnvironment, animation.NoSuggesters)
+	service := newService("dev", false, animation.NoSuggesters)
 	resp := service.Handle(proto.Request{Command: proto.CommandSessionNew, Content: []byte(promotionGlobal),
 		Includes: map[string]string{"item.puml": promotionLocal}})
 
@@ -780,7 +734,7 @@ func TestThePromptOfAPromotionNamesTheMapsOfInstances(t *testing.T) {
 
 func TestThePromptOfAPromotionTellsTheShapeOfEachInstance(t *testing.T) {
 	// Setup
-	service := newService("dev", false, AnyEnvironment, animation.NoSuggesters)
+	service := newService("dev", false, animation.NoSuggesters)
 	resp := service.Handle(proto.Request{Command: proto.CommandSessionNew, Content: []byte(promotionGlobal),
 		Includes: map[string]string{"item.puml": promotionLocal}})
 
@@ -838,7 +792,7 @@ func TestThePromptNamesTheEdgeItFollows(t *testing.T) {
 
 func TestASessionNamingItsCheckerSuggestsWithIt(t *testing.T) {
 	var asked string
-	service := newService("dev", false, AnyEnvironment, animation.NoSuggesters).WithCheckers(func(checker json.RawMessage) (animation.SuggesterFactory, error) {
+	service := newService("dev", false, animation.NoSuggesters).WithCheckers(func(checker json.RawMessage) (animation.SuggesterFactory, error) {
 		asked = string(checker)
 		return func(*core.Diagram) (animation.Suggester, func(), error) {
 			return fakeSuggester{values: `[7]`}, func() {}, nil
@@ -858,7 +812,7 @@ func TestASessionNamingItsCheckerSuggestsWithIt(t *testing.T) {
 }
 
 func TestASessionNamingNoCheckerSuggestsWithTheServices(t *testing.T) {
-	service := newService("dev", false, AnyEnvironment, func(*core.Diagram) (animation.Suggester, func(), error) {
+	service := newService("dev", false, func(*core.Diagram) (animation.Suggester, func(), error) {
 		return fakeSuggester{values: `[0]`}, func() {}, nil
 	}).WithCheckers(func(json.RawMessage) (animation.SuggesterFactory, error) {
 		t.Error("a session naming no checker asked for one")
@@ -871,7 +825,7 @@ func TestASessionNamingNoCheckerSuggestsWithTheServices(t *testing.T) {
 }
 
 func TestAServiceTakingNoCheckerOfASessionRefusesOne(t *testing.T) {
-	service := newService("dev", false, AnyEnvironment, animation.NoSuggesters)
+	service := newService("dev", false, animation.NoSuggesters)
 	resp := service.Handle(proto.Request{Command: proto.CommandSessionNew, Content: []byte(twoStateDiagram), Checker: json.RawMessage(`{"checks":"c.py"}`)})
 	if resp.OK || !strings.Contains(resp.Error, "checker") {
 		t.Errorf("session_new = %+v, want a refusal of the checker", resp)
@@ -881,7 +835,7 @@ func TestAServiceTakingNoCheckerOfASessionRefusesOne(t *testing.T) {
 func TestSessionNewReadsTheMarkersOfTheDiagramByTheServicesLift(t *testing.T) {
 	// Setup
 	lifted := errors.New("lifted")
-	service := NewService("test-version", false, AnyEnvironment, animation.NoSuggesters, core.LiftReading(func(clause.And, core.Role, *core.Language) (clause.And, error) {
+	service := NewService("test-version", false, animation.NoSuggesters, core.LiftReading(func(clause.And, core.Role, *core.Language) (clause.And, error) {
 		return clause.And{}, lifted
 	}), core.AsWritten)
 
@@ -906,7 +860,7 @@ func TestSessionNewReadsTheContentWithTheClausesLiftedInPlaceOfItsOwnLift(t *tes
 	if err != nil {
 		t.Fatal(err)
 	}
-	service := NewService("test-version", false, AnyEnvironment, animation.NoSuggesters, core.LiftReading(func(clause.And, core.Role, *core.Language) (clause.And, error) {
+	service := NewService("test-version", false, animation.NoSuggesters, core.LiftReading(func(clause.And, core.Role, *core.Language) (clause.And, error) {
 		return clause.And{}, errors.New("lifted again")
 	}), core.AsWritten)
 
@@ -934,7 +888,7 @@ func TestSessionNewShowsTheClausesWithTheClausesSpelledInPlaceOfItsOwnSpell(t *t
 	if err != nil {
 		t.Fatal(err)
 	}
-	service := NewService("test-version", false, AnyEnvironment, animation.NoSuggesters, testLift, func(clause.And, core.Role, *core.Language) (clause.And, error) {
+	service := NewService("test-version", false, animation.NoSuggesters, testLift, func(clause.And, core.Role, *core.Language) (clause.And, error) {
 		return clause.And{}, errors.New("spelled again")
 	})
 	created := service.Handle(proto.Request{Command: proto.CommandSessionNew, Content: []byte(twoStateDiagram), Spelled: spelled})
@@ -958,8 +912,8 @@ var testLift = gomarkers.LiftRecorded(core.LiftReading(func(clause.And, core.Rol
 
 // newService is NewService reading the Go glue's markers of the diagrams
 // of these tests, their clauses shown as written.
-func newService(version string, debug bool, check EnvironmentCheck, suggesters animation.SuggesterFactory) *Service {
-	return NewService(version, debug, check, suggesters, testLift, core.AsWritten)
+func newService(version string, debug bool, suggesters animation.SuggesterFactory) *Service {
+	return NewService(version, debug, suggesters, testLift, core.AsWritten)
 }
 
 // marked writes each conjunct of a clause back marked: an atom followed by
@@ -979,7 +933,7 @@ func marked(f clause.And, _ core.Role, _ *core.Language) (clause.And, error) {
 
 func TestHandleShowsThePendingPostAConjunctToALineAsTheServicesSpellWritesItBack(t *testing.T) {
 	// Setup
-	service := NewService("test-version", false, AnyEnvironment, animation.NoSuggesters, testLift, marked)
+	service := NewService("test-version", false, animation.NoSuggesters, testLift, marked)
 	created := service.Handle(proto.Request{Command: proto.CommandSessionNew, Path: "diagram.puml", Content: []byte(twoStateDiagram)})
 	if !created.OK {
 		t.Fatalf("session_new failed: %s", created.Error)
@@ -1000,7 +954,7 @@ func TestHandleShowsThePendingPostAConjunctToALineAsTheServicesSpellWritesItBack
 
 func TestHandleShowsATransitionsClausesAConjunctToALineAsTheServicesSpellWritesThemBack(t *testing.T) {
 	// Setup
-	service := NewService("test-version", false, AnyEnvironment, animation.NoSuggesters, testLift, marked)
+	service := NewService("test-version", false, animation.NoSuggesters, testLift, marked)
 	created := service.Handle(proto.Request{Command: proto.CommandSessionNew, Path: "diagram.puml", Content: []byte(twoStateDiagram)})
 	if !created.OK {
 		t.Fatalf("session_new failed: %s", created.Error)

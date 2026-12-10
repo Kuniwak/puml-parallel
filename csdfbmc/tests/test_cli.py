@@ -18,6 +18,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 # COUNTER with dec's guard not formalised yet.
 UNKNOWN_GUARD = dict(COUNTER, edges=[dict(COUNTER["edges"][0], guard=[atom("$n が 正")]), COUNTER["edges"][1]])
 DECLARED = 'TYPES = {}\nENVIRONMENT = {"$_0 が 正": None}\n'
+GIVEN = 'TYPES = {}\nENVIRONMENT = {"$_0 が 正": True}\n'
 
 
 def walk(test, *args, d=COUNTER, checks="TYPES = {}\n"):
@@ -295,27 +296,21 @@ class EnvironmentCommandTest(unittest.TestCase):
 
     def test_a_given_function_is_reported_and_decided_by(self):
         # Execute
-        _, out, _ = self.run_main("--env", "$_0 が 正=true")
+        _, out, _ = self.run_main(checks=GIVEN)
 
         # Assert
         self.assertNotIn("seed", out)
         self.assertIn("decided by the environment: $_0 が 正\n", out)
 
-    def test_env_gives_a_declared_function_its_value_over_the_checks_module(self):
-        for name, checks in {"declared and left open": DECLARED, "given by the module": 'TYPES = {}\nENVIRONMENT = {"$_0 が 正": True}\n'}.items():
-            with self.subTest(name):
-                # Execute
-                _, out, _ = self.run_main("--env", "$_0 が 正=false", checks=checks)
-
-                # Assert
-                self.assertIn("states: 1\n", out)
-                self.assertIn("environment: given $_0 が 正\n", out)
+    def test_env_is_no_option(self):
+        # Execute, Assert: a value is changed in ENVIRONMENT, not on the command line
+        with redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as raised:
+            self.run_main("--env", "$_0 が 正=false", checks=GIVEN)
+        self.assertEqual(2, raised.exception.code)
 
     def test_what_the_environment_cannot_decide_is_a_usage_error(self):
         cases = {
-            "a malformed --env": (("--env", "$_0 が 正=maybe"), DECLARED, "--env expects NAME=true or NAME=false"),
             "a function nothing decides": ((), DECLARED, "nothing decides the environment's functions '$_0 が 正'"),
-            "--env of a function not declared": (("--env", "$_0 が 零=true"), DECLARED, "ENVIRONMENT does not declare"),
             "an atom not declared, which the glue cannot read": ((), "TYPES = {}\n", "SyntaxError"),
             "a function of other arguments": ((), 'TYPES = {}\nENVIRONMENT = {"$_0 が 正": lambda: True}\n', "has 1 argument"),
             "a function giving other than a truth value": ((), 'TYPES = {}\nENVIRONMENT = {"$_0 が 正": lambda n: n}\n', "it gives True or False"),
@@ -331,10 +326,10 @@ class EnvironmentCommandTest(unittest.TestCase):
 
     def test_the_json_report_carries_the_environment(self):
         # Execute
-        _, out, _ = self.run_main("--env", "$_0 が 正=true", "--json")
+        _, out, _ = self.run_main("--json", checks=GIVEN)
 
         # Assert
-        self.assertEqual({"given": ["$_0 が 正"], "env": {"$_0 が 正": True}, "decided": ["$_0 が 正"]}, json.loads(out)["environment"])
+        self.assertEqual({"given": ["$_0 が 正"], "decided": ["$_0 が 正"]}, json.loads(out)["environment"])
 
 
 class ReportTest(unittest.TestCase):
