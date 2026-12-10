@@ -45,7 +45,7 @@ func TreesFromGlue(g gluelaunch.GivenGlues, env func(string) string, stderr io.W
 // is a glue that does not answer boundaries, or that answered with an
 // error.
 func Trees(c *glue.Client, d *core.Diagram) ([][]guardtree.Tree, []string, error) {
-	if !c.Supports("boundaries") {
+	if !c.Supports(glue.OpBoundaries) {
 		return nil, nil, &NoBoundariesError{Language: c.Language()}
 	}
 	items := ircover.New(d)

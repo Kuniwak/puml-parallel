@@ -55,14 +55,14 @@ func (t Tree) valid() error {
 // glue does not read it, which a caller takes as one leaf; an error is a
 // glue whose hello does not list boundaries, or that answered with one.
 func (c *Client) Boundaries(atom clause.AtomWire) (*Tree, error) {
-	if !c.Supports("boundaries") {
+	if !c.Supports(OpBoundaries) {
 		return nil, fmt.Errorf("glue.Client.Boundaries: %s does not answer boundaries", c.named())
 	}
 	var answer struct {
 		Tree  *Tree   `json:"tree"`
 		Error *string `json:"error"`
 	}
-	if err := c.request(map[string]any{"op": "boundaries", "role": "guard", "atom": atom}, &answer); err != nil {
+	if err := c.request(map[string]any{"op": OpBoundaries, "role": "guard", "atom": atom}, &answer); err != nil {
 		return nil, fmt.Errorf("glue.Client.Boundaries: %w", err)
 	}
 	if answer.Error != nil {

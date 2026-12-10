@@ -51,7 +51,7 @@ func (r Rendering) Render(form forms.Form, role core.Role, primed []bool) (claus
 		Atom  *clause.AtomWire `json:"atom"`
 		Error *string          `json:"error"`
 	}
-	if err := r.c.request(map[string]any{"op": "render", "form": wired, "role": role, "primed": primed}, &answer); err != nil {
+	if err := r.c.request(map[string]any{"op": OpRender, "form": wired, "role": role, "primed": primed}, &answer); err != nil {
 		return clause.AtomWire{}, fmt.Errorf("glue.Rendering.Render: %w", err)
 	}
 	switch {
@@ -74,7 +74,7 @@ func (r Rendering) Lift(atom clause.AtomWire, role core.Role, version string) (r
 		Conjuncts []clause.AtomWire `json:"conjuncts"`
 		Error     *string           `json:"error"`
 	}
-	if err := r.c.request(map[string]any{"op": "lift", "atom": atom, "role": role, "markers": version}, &answer); err != nil {
+	if err := r.c.request(map[string]any{"op": OpLift, "atom": atom, "role": role, "markers": version}, &answer); err != nil {
 		return rendering.LiftAnswer{}, false, fmt.Errorf("glue.Rendering.Lift: %w", err)
 	}
 	if answer.Error != nil {

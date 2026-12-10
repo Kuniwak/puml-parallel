@@ -32,7 +32,7 @@ type Client struct {
 	in       io.WriteCloser
 	out      *bufio.Scanner
 	language string
-	supports []string
+	supports []Op
 	provides []string
 	markers  string
 	reads    []string
@@ -84,13 +84,13 @@ func connect(in io.WriteCloser, out io.Reader, wait func() error) (*Client, erro
 	var hello struct {
 		Language string   `json:"language"`
 		Protocol int      `json:"protocol"`
-		Supports []string `json:"supports"`
+		Supports []Op     `json:"supports"`
 		Provides []string `json:"provides"`
 		Markers  string   `json:"markers"`
 		Reads    []string `json:"reads"`
 		Error    *string  `json:"error"`
 	}
-	if err := c.request(map[string]any{"op": "hello", "protocol": Protocol}, &hello); err != nil {
+	if err := c.request(map[string]any{"op": OpHello, "protocol": Protocol}, &hello); err != nil {
 		c.Close()
 		return nil, err
 	}
@@ -118,7 +118,7 @@ func (c *Client) Language() string { return c.language }
 
 // Supports reports whether the glue's hello listed op among the optional
 // requests it answers.
-func (c *Client) Supports(op string) bool { return slices.Contains(c.supports, op) }
+func (c *Client) Supports(op Op) bool { return slices.Contains(c.supports, op) }
 
 // Provides reports whether the glue's hello listed service among the
 // services it provides, evaluation alone when it listed none
@@ -148,7 +148,7 @@ func (c *Client) RequireLanguage(language string) error {
 // or "" when it does; an error is a glue that answered with one, or did not
 // answer.
 func (c *Client) Lint(atom clause.AtomWire, role string) (string, error) {
-	why, err := c.lint("lint", atom, role)
+	why, err := c.lint(OpLint, atom, role)
 	if err != nil {
 		return "", fmt.Errorf("glue.Client.Lint: %w", err)
 	}
@@ -159,7 +159,7 @@ func (c *Client) Lint(atom clause.AtomWire, role string) (string, error) {
 // function, in role, "post", or "" when it does: the lint_function request,
 // answered as lint is.
 func (c *Client) LintFunction(atom clause.AtomWire, role string) (string, error) {
-	why, err := c.lint("lint_function", atom, role)
+	why, err := c.lint(OpLintFunction, atom, role)
 	if err != nil {
 		return "", fmt.Errorf("glue.Client.LintFunction: %w", err)
 	}
@@ -167,7 +167,7 @@ func (c *Client) LintFunction(atom clause.AtomWire, role string) (string, error)
 }
 
 // lint asks the glue op, lint or lint_function, of atom in role.
-func (c *Client) lint(op string, atom clause.AtomWire, role string) (string, error) {
+func (c *Client) lint(op Op, atom clause.AtomWire, role string) (string, error) {
 	var answer struct {
 		OK    *bool   `json:"ok"`
 		Why   string  `json:"why"`
@@ -233,10 +233,10 @@ func (h Holding[A]) into(request map[string]any) map[string]any {
 // error is a glue whose hello does not list symmetric, or that answered
 // with one.
 func (c *Client) Symmetric(atom clause.AtomWire, params, maps []int, h Holding[int], groups [][]string) (string, error) {
-	if !c.Supports("symmetric") {
+	if !c.Supports(OpSymmetric) {
 		return "", fmt.Errorf("glue.Client.Symmetric: %s does not answer symmetric", c.named())
 	}
-	why, err := c.symmetric(h.into(map[string]any{"op": "symmetric", "atom": atom, "params": params, "maps": maps, "groups": groups}))
+	why, err := c.symmetric(h.into(map[string]any{"op": OpSymmetric, "atom": atom, "params": params, "maps": maps, "groups": groups}))
 	if err != nil {
 		return "", fmt.Errorf("glue.Client.Symmetric: %w", err)
 	}
@@ -248,10 +248,10 @@ func (c *Client) Symmetric(atom clause.AtomWire, params, maps []int, h Holding[i
 // more of what may hold one, or "" when it does not; an error is a glue
 // whose hello does not list module_symmetric, or that answered with one.
 func (c *Client) ModuleSymmetric(names, maps []string, h Holding[string], groups [][]string) (string, error) {
-	if !c.Supports("module_symmetric") {
+	if !c.Supports(OpModuleSymmetric) {
 		return "", fmt.Errorf("glue.Client.ModuleSymmetric: %s does not answer module_symmetric", c.named())
 	}
-	why, err := c.symmetric(h.into(map[string]any{"op": "module_symmetric", "names": names, "maps": maps, "groups": groups}))
+	why, err := c.symmetric(h.into(map[string]any{"op": OpModuleSymmetric, "names": names, "maps": maps, "groups": groups}))
 	if err != nil {
 		return "", fmt.Errorf("glue.Client.ModuleSymmetric: %w", err)
 	}

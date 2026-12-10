@@ -48,7 +48,7 @@ func (g *Lazy) Client() (*glue.Client, error) {
 		return nil, err
 	}
 	g.c, g.close = c, closeGlue
-	if c.Supports("checks") {
+	if c.Supports(glue.OpChecks) {
 		if g.code, err = c.ChecksCode(g.data); err != nil {
 			g.err = err
 			return nil, err

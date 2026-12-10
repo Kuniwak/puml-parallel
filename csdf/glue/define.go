@@ -26,9 +26,9 @@ type DefineRequest struct {
 // with one, or did not answer.
 func (c *Client) Define(r DefineRequest) (*string, error) {
 	request := struct {
-		Op string `json:"op"`
+		Op Op `json:"op"`
 		DefineRequest
-	}{Op: "define", DefineRequest: r}
+	}{Op: OpDefine, DefineRequest: r}
 	var answer struct {
 		Definition json.RawMessage `json:"definition"`
 		Error      *string         `json:"error"`
@@ -61,8 +61,8 @@ func (c *Client) Defs() (map[string]string, error) {
 		Error *string           `json:"error"`
 	}
 	if err := c.request(struct {
-		Op string `json:"op"`
-	}{Op: "defs"}, &answer); err != nil {
+		Op Op `json:"op"`
+	}{Op: OpDefs}, &answer); err != nil {
 		return nil, fmt.Errorf("glue.Client.Defs: %w", err)
 	}
 	switch {

@@ -15,7 +15,7 @@ import (
 // request is a request of evaluation of the evaluator protocol
 // (csdfbmc/protocol.py), its values in the tagged encoding of the wire.
 type request struct {
-	Op       string          `json:"op"`
+	Op       glue.Op         `json:"op"`
 	Atom     clause.AtomWire `json:"atom"`
 	Post     clause.AtomWire `json:"post"`
 	Function string          `json:"function"`
@@ -70,10 +70,10 @@ func answerOf(line []byte, side Served) (any, error) {
 	var results any
 	var err error
 	switch r.Op {
-	case "guard", "post", "transform", "inputs", "decide", "apply":
+	case glue.OpGuard, glue.OpPost, glue.OpTransform, glue.OpInputs, glue.OpDecide, glue.OpApply:
 		results, err = askValues(side, r, value.UnwiredLists(r.Values))
-	case "ghosts", "invariants":
-		if r.Op == "ghosts" {
+	case glue.OpGhosts, glue.OpInvariants:
+		if r.Op == glue.OpGhosts {
 			var got [][]*value.Value
 			got, err = side.Ghosts(r.Event, r.Envs)
 			results = value.WireLists(got)
@@ -99,18 +99,18 @@ func answerOf(line []byte, side Served) (any, error) {
 // askValues is side's results of the request r of lists of values.
 func askValues(side Served, r request, values [][]*value.Value) (any, error) {
 	switch r.Op {
-	case "guard":
+	case glue.OpGuard:
 		return side.Guard(r.Atom, values)
-	case "post":
+	case glue.OpPost:
 		got, err := side.Post(r.Atom, values)
 		return value.WireListsOfLists(got), err
-	case "transform":
+	case glue.OpTransform:
 		got, err := side.Transform(r.Post, values)
 		return value.WireRecordLists(got), err
-	case "inputs":
+	case glue.OpInputs:
 		got, err := side.Inputs(r.Function, values)
 		return value.WireListsOfLists(got), err
-	case "decide":
+	case glue.OpDecide:
 		return side.Decide(r.Function, values)
 	default:
 		got, err := side.Apply(r.Function, values)
