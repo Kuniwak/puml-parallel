@@ -15,10 +15,12 @@ import (
 // The walk takes a Side.
 var _ explore.Side = (*Side)(nil)
 
-// lessThan is the atom $_0 < $_1, and next the atom $_1' == $_0 + 1.
+// lessThan is the atom $_0 < $_1, next the atom $_1' == $_0 + 1, and
+// step the next-state function Step($_0).
 var (
 	lessThan = clause.AtomWire{Text: []string{"", " < ", ""}, Holes: []int{0, 1}, Primed: []bool{false, false}}
 	next     = clause.AtomWire{Text: []string{"", " == ", " + 1"}, Holes: []int{1, 0}, Primed: []bool{false, true}}
+	step     = clause.AtomWire{Text: []string{"Step(", ")"}, Holes: []int{0}, Primed: []bool{false}}
 )
 
 func TestKeyWritesAnAtomWithItsHolesAndWhichArePrimed(t *testing.T) {
@@ -46,6 +48,9 @@ func aSide() *Side {
 		Posts: map[string]Post{Key(next): func(before []*value.Value) ([][]*value.Value, error) {
 			return [][]*value.Value{{value.Int(before[0].BigInt().Int64() + 1)}}, nil
 		}},
+		Transforms: map[string]Transform{Key(step): func(before []*value.Value) ([]map[string]*value.Value, error) {
+			return []map[string]*value.Value{{"n": value.Int(before[0].BigInt().Int64() + 1)}}, nil
+		}},
 		Inputs: map[string]Input{"Jobs": func(ins []*value.Value) ([][]*value.Value, error) {
 			return Valuations(value.Tuple(value.Tuple(ins[0], value.String("a")))), nil
 		}},
@@ -67,8 +72,10 @@ func TestTheSideAnswersEachListOfValues(t *testing.T) {
 		ask  func(s *Side) (any, error)
 		want any
 	}{
-		"Guard":      {func(s *Side) (any, error) { return s.Guard(lessThan, [][]*value.Value{{one, two}, {two, one}}) }, []bool{true, false}},
-		"Post":       {func(s *Side) (any, error) { return s.Post(next, [][]*value.Value{{two}}) }, [][][]*value.Value{{{three}}}},
+		"Guard": {func(s *Side) (any, error) { return s.Guard(lessThan, [][]*value.Value{{one, two}, {two, one}}) }, []bool{true, false}},
+		"Post":  {func(s *Side) (any, error) { return s.Post(next, [][]*value.Value{{two}}) }, [][][]*value.Value{{{three}}}},
+		"Transform": {func(s *Side) (any, error) { return s.Transform(step, [][]*value.Value{{one}, {two}}) },
+			[][]map[string]*value.Value{{{"n": two}}, {{"n": three}}}},
 		"Decide":     {func(s *Side) (any, error) { return s.Decide("it rains", [][]*value.Value{{}}) }, []*bool{&yes}},
 		"Apply":      {func(s *Side) (any, error) { return s.Apply("f($_0)", [][]*value.Value{{two}}) }, []*value.Value{two}},
 		"Ghosts":     {func(s *Side) (any, error) { return s.Ghosts("e", []glue.Binding{{"g": one}}) }, [][]*value.Value{{two}}},
@@ -115,6 +122,10 @@ func TestAnAtomTheExecutableWasNotCompiledFromIsAnError(t *testing.T) {
 	tests := map[string]func(s *Side) error{
 		"Guard of a post atom": func(s *Side) error { _, err := s.Guard(next, [][]*value.Value{{}}); return err },
 		"Post of a guard atom": func(s *Side) error { _, err := s.Post(lessThan, [][]*value.Value{{}}); return err },
+		"Transform of a guard atom": func(s *Side) error {
+			_, err := s.Transform(lessThan, [][]*value.Value{{}})
+			return err
+		},
 	}
 	for name, ask := range tests {
 		t.Run(name, func(t *testing.T) {

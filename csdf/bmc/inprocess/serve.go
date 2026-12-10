@@ -16,6 +16,7 @@ import (
 type request struct {
 	Op       string          `json:"op"`
 	Atom     clause.AtomWire `json:"atom"`
+	Post     clause.AtomWire `json:"post"`
 	Function string          `json:"function"`
 	Event    string          `json:"event"`
 	Values   [][]value.Wire  `json:"values"`
@@ -24,8 +25,8 @@ type request struct {
 
 // Serve answers the requests of evaluation of the evaluator protocol by
 // side, one JSON request per line of in and one JSON answer per line of
-// out, in order, until in ends: guard, post, inputs, decide, apply, ghosts
-// and invariants. It answers {"results": ...}, or {"error": MESSAGE} when
+// out, in order, until in ends: guard, post, transform, inputs, decide,
+// apply, ghosts and invariants. It answers {"results": ...}, or {"error": MESSAGE} when
 // side cannot answer or the request is none of these; the error it gives
 // is of reading in or writing out.
 func Serve(in io.Reader, out io.Writer, side *Side) error {
@@ -61,7 +62,7 @@ func answerOf(line []byte, side *Side) (any, error) {
 	var results any
 	var err error
 	switch r.Op {
-	case "guard", "post", "inputs", "decide", "apply":
+	case "guard", "post", "transform", "inputs", "decide", "apply":
 		results, err = askValues(side, r, value.UnwiredLists(r.Values))
 	case "ghosts", "invariants":
 		if r.Op == "ghosts" {
@@ -95,6 +96,9 @@ func askValues(side *Side, r request, values [][]*value.Value) (any, error) {
 	case "post":
 		got, err := side.Post(r.Atom, values)
 		return value.WireListsOfLists(got), err
+	case "transform":
+		got, err := side.Transform(r.Post, values)
+		return wiredRecords(got), err
 	case "inputs":
 		got, err := side.Inputs(r.Function, values)
 		return value.WireListsOfLists(got), err
@@ -104,4 +108,21 @@ func askValues(side *Side, r request, values [][]*value.Value) (any, error) {
 		got, err := side.Apply(r.Function, values)
 		return value.Wires(got), err
 	}
+}
+
+// wiredRecords are the records of each call, each value in the tagged
+// encoding of the wire.
+func wiredRecords(calls [][]map[string]*value.Value) [][]map[string]value.Wire {
+	out := make([][]map[string]value.Wire, len(calls))
+	for i, rs := range calls {
+		out[i] = make([]map[string]value.Wire, len(rs))
+		for j, r := range rs {
+			w := make(map[string]value.Wire, len(r))
+			for k, v := range r {
+				w[k] = value.Wire{V: v}
+			}
+			out[i][j] = w
+		}
+	}
+	return out
 }

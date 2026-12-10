@@ -21,17 +21,24 @@ type Guard func(args []*value.Value) (bool, error)
 // its primed arguments in order, it allows from the values of the others.
 type Post func(before []*value.Value) ([][]*value.Value, error)
 
+// Transform is a next-state function compiled: the records it returns of
+// the values of its holes before the step, each from the names of the
+// diagram to their values after it (docs/NEXT_STATE_FUNCTIONS.md,
+// Next-state functions).
+type Transform func(before []*value.Value) ([]map[string]*value.Value, error)
+
 // Input is an input function compiled: the valuations it returns of the
 // values of its inputs, each the values of the fields it gives in its
 // order (docs/NEXT_STATE_FUNCTIONS.md, Input functions).
 type Input func(ins []*value.Value) ([][]*value.Value, error)
 
-// Atoms are the compiled atoms by their Key, and the input functions by
-// their names.
+// Atoms are the compiled atoms and next-state functions by their Key, and
+// the input functions by their names.
 type Atoms struct {
-	Guards map[string]Guard
-	Posts  map[string]Post
-	Inputs map[string]Input
+	Guards     map[string]Guard
+	Posts      map[string]Post
+	Transforms map[string]Transform
+	Inputs     map[string]Input
 }
 
 // Key is the atom a as its table knows it: its text with each hole
@@ -51,7 +58,7 @@ func Key(a clause.AtomWire) string {
 }
 
 // MissingAtomError is an atom a Side was asked about that its tables have
-// not: Key in the role Role, guard or post.
+// not: Key in the role Role, guard, post or transform.
 type MissingAtomError struct{ Key, Role string }
 
 func (e *MissingAtomError) Error() string {
@@ -105,6 +112,16 @@ func (s *Side) Post(atom clause.AtomWire, values [][]*value.Value) ([][][]*value
 	f, ok := s.atoms.Posts[Key(atom)]
 	if !ok {
 		return nil, &MissingAtomError{Key: Key(atom), Role: "post"}
+	}
+	return each(values, f)
+}
+
+// Transform is, per list of values of the holes of the next-state function
+// post, the records it returns.
+func (s *Side) Transform(post clause.AtomWire, values [][]*value.Value) ([][]map[string]*value.Value, error) {
+	f, ok := s.atoms.Transforms[Key(post)]
+	if !ok {
+		return nil, &MissingAtomError{Key: Key(post), Role: "transform"}
 	}
 	return each(values, f)
 }

@@ -15,6 +15,7 @@ func TestServeAnswersEachRequestOfEvaluationByTheSide(t *testing.T) {
 	}{
 		"guard":      {`{"op": "guard", "atom": {"text": ["", " < ", ""], "holes": [0, 1], "primed": [false, false]}, "values": [[1, 2], [2, 1]]}`, `{"results":[true,false]}`},
 		"post":       {`{"op": "post", "atom": {"text": ["", " == ", " + 1"], "holes": [1, 0], "primed": [false, true]}, "values": [[2]]}`, `{"results":[[[3]]]}`},
+		"transform":  {`{"op": "transform", "post": {"text": ["Step(", ")"], "holes": [0], "primed": [false]}, "values": [[1], [2]]}`, `{"results":[[{"n":2}],[{"n":3}]]}`},
 		"inputs":     {`{"op": "inputs", "function": "Jobs", "values": [[1]]}`, `{"results":[[[1,"a"]]]}`},
 		"decide":     {`{"op": "decide", "function": "it rains", "values": [[]]}`, `{"results":[true]}`},
 		"apply":      {`{"op": "apply", "function": "f($_0)", "values": [[2]]}`, `{"results":[2]}`},
