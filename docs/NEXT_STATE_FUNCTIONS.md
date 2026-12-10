@@ -706,8 +706,9 @@ by a glue whose hello supports it. `post` is the post's atom, as protocol
 `values` gives, per call, the values of the atom's holes in the order of
 its `holes`. A result is, per call, the list of records the post returns,
 each a JSON object from its keys to their values after the step (Next-state
-functions). The Go glue compiles next-state functions in process and makes no
-request (docs/GO_GLUE.md, Compilation). A request for the result of a glue's pass (`analysis`) is deferred until
+functions). csdfglue-go answers it, compiling each next-state function
+when first asked of it (docs/GO_GLUE.md, Next-state functions); the Go
+walk compiles them in process and makes no request. A request for the result of a glue's pass (`analysis`) is deferred until
 a measured model needs it; until then the hints and the guards' free
 names are what the optimisations read.
 

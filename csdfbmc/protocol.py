@@ -45,6 +45,14 @@ Input functions), which carry no atom:
   declaration order, the valuations of the fields the function gives, in
   the order it gives them.
 
+Another is optional, for next-state functions (docs/NEXT_STATE_FUNCTIONS.md,
+Protocol), the posts of a diagram in the post mode next-state-func:
+
+- {"op": "transform", "post": ATOM, "values": [[VALUE, ...], ...]} ->
+  {"results": [[{KEY: VALUE, ...}, ...], ...]}: per list of values of the
+  arguments before the step, the records the function returns, each from
+  the names of the diagram to their values after the step.
+
 A glue may provide the service rendering (docs/NO_BUILTIN_SYNTAX.md,
 docs/GLUE_CAPABILITIES.md): its hello adds "provides": ["evaluation",
 "rendering"], "markers": VERSION, the version of the marker spellings it
