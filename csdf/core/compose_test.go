@@ -380,3 +380,40 @@ func TestComposeMovesTheBlocksOfEachFamilyToThePairsOfItsStates(t *testing.T) {
 		t.Errorf("the blocks (-want +got):\n%s", diff)
 	}
 }
+
+// A composite's posts read as its operands' do; two operands whose posts
+// read in different modes have none, one post reading in two ways.
+func TestComposeTakesThePostModeOfItsOperands(t *testing.T) {
+	cases := map[string]struct {
+		l, r    PostMode
+		want    PostMode
+		wantErr string
+	}{
+		"both in predicate": {l: PostModePredicate, r: PostModePredicate, want: PostModePredicate},
+		"in two post modes": {l: PostModePredicate, r: PostModeNextStateFunc, wantErr: "one operand's posts read in the post mode predicate, the other's in next-state-func"},
+	}
+	for name, c := range cases {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			l := &Diagram{PostMode: c.l, States: []string{"a"}, Init: "a", Vars: map[string][]string{}}
+			r := &Diagram{PostMode: c.r, States: []string{"b"}, Init: "b", Vars: map[string][]string{}}
+
+			// Execute
+			got, err := Compose(l, r, nil)
+
+			// Assert
+			if c.wantErr != "" {
+				if err == nil || !strings.Contains(err.Error(), c.wantErr) {
+					t.Fatalf("got %v, want an error mentioning %q", err, c.wantErr)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got.PostMode != c.want {
+				t.Errorf("got %s, want %s", got.PostMode, c.want)
+			}
+		})
+	}
+}

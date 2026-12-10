@@ -103,9 +103,10 @@ type Expansion struct {
 }
 
 // Expand is the expansion of tree, read from file as given, "-" for
-// standard input, its clauses read as c says: what csdfpromote expands.
-func Expand(c rendering.Composing, file string, tree *cst.SyntaxTree) (Expansion, error) {
-	d, warnings, err := coreio.ExpandTree(file, tree, c.Lift)
+// standard input, its clauses read as c says, in the post mode given gives
+// where tree records none, nil for none: what csdfpromote expands.
+func Expand(c rendering.Composing, file string, tree *cst.SyntaxTree, given *core.PostMode) (Expansion, error) {
+	d, warnings, err := coreio.ExpandTree(file, tree, c.Lift, given)
 	if err != nil {
 		return Expansion{}, fmt.Errorf("composition.Expand: %w", err)
 	}

@@ -4,6 +4,7 @@
 package isabellegluetest
 
 import (
+	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -12,6 +13,7 @@ import (
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/isabelleglue"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/proverenv"
 	"github.com/Kuniwak/puml-parallel/v14/internal/gobuild"
 )
@@ -99,4 +101,37 @@ func FakeIsabelle(t testing.TB, identifier string) string {
 		t.Fatal(err)
 	}
 	return path
+}
+
+// RunML is what the ML script writes, run by the isabelle on the PATH on
+// the heap of HOL after the glue's Json.ML and Markers.ML, with files
+// written beside them in $CSDF_GLUE_HOME. t is skipped as Require skips
+// it, and fails when the script does not run.
+func RunML(t testing.TB, files map[string]string, script string) string {
+	t.Helper()
+	isabelle := Require(t)
+	home := t.TempDir()
+	if err := isabelleglue.Unpack(home); err != nil {
+		t.Fatal(err)
+	}
+	files = maps.Clone(files)
+	files["RunML.ML"] = `List.app (fn file => use (OS.Path.concat (the (OS.Process.getEnv "CSDF_GLUE_HOME"), file)))
+  ["Json.ML", "Markers.ML"];
+` + script
+	for name, text := range files {
+		if err := os.WriteFile(filepath.Join(home, name), []byte(text), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	release, err := isabelleglue.Identify(isabelle, os.Environ())
+	if err != nil {
+		t.Fatal(err)
+	}
+	cmd := exec.Command(isabelle, release.Tool, "-l", "HOL", "-f", filepath.Join(home, "RunML.ML"))
+	cmd.Env = append(os.Environ(), "CSDF_GLUE_HOME="+home)
+	out, err := cmd.CombinedOutput()
+	if err != nil {
+		t.Fatalf("the ML script does not run: %v: %s", err, out)
+	}
+	return string(out)
 }

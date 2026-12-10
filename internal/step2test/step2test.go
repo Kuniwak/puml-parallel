@@ -61,7 +61,7 @@ func ReadExpandedBytes(file string, raw io.Reader, include coreio.Include, lift 
 	if err != nil {
 		return nil, nil, fmt.Errorf("step2.ReadExpandedBytes: %w", err)
 	}
-	return coreio.ExpandTree(file, tree, lift)
+	return coreio.ExpandTree(file, tree, lift, nil)
 }
 
 // Load is coreio.Load of the file at path written in the grammar of step 2.
@@ -107,7 +107,7 @@ func ReadPromotion(file string, source io.Reader, include coreio.Include) (core.
 	if err != nil {
 		return core.Promotion{}, fmt.Errorf("step2.ReadPromotion: %w", err)
 	}
-	p, err := coreio.ReadPromotionTree(file, tree, coreio.NoLift)
+	p, err := coreio.ReadPromotionTree(file, tree, coreio.NoLift, nil)
 	if err != nil {
 		return core.Promotion{}, fmt.Errorf("step2.ReadPromotion: %w", err)
 	}

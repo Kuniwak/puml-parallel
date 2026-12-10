@@ -194,8 +194,9 @@ next-state terms:
 | `promote_inputs` | FORM, TERM map, TERM key | `@promote_inputs` |
 | `join` | FORM, FORM | `@join` |
 | `hide` | FORM, NAME | `@hide` |
-| `promote`, `create` | FORM, TERM map, TERM key | `@promote`, `@create` |
-| `remove` | TERM map, TERM key | `@remove` |
+| `promote` | TERM map, TERM key, STATE source, STATE target, FORM (optional) | `@promote` |
+| `create` | TERM map, TERM key, STATE target, FORM (optional) | `@create` |
+| `remove` | TERM map, TERM key, STATE source | `@remove` |
 | `and` | FORM, … | ` ∧ ` |
 | `index` | TERM map, TERM key | `${m[k]}`, `${m[r.k]}` |
 | `field` | TERM of, NAME | `${m[k].f}`, `${r.k}` |
@@ -639,8 +640,10 @@ the FORM of lifting with one object per construct, keyed by its name:
 {"empty": [TERM]}
 {"exists": {"type": TYPE, "bound": INDEX, "body": FORM}}
 {"inputs": {"atom": ATOM, "fields": [INDEX, ...]}}
-{"promote_inputs" | "promote" | "create": {"body": FORM, "map": TERM, "key": TERM}}
-{"remove": {"map": TERM, "key": TERM}}
+{"promote_inputs": {"body": FORM, "map": TERM, "key": TERM}}
+{"promote": {"map": TERM, "key": TERM, "source": STATE, "target": STATE, "body": FORM}}
+{"create": {"map": TERM, "key": TERM, "target": STATE, "body": FORM}}
+{"remove": {"map": TERM, "key": TERM, "source": STATE}}
 {"join": [FORM, FORM]}
 {"hide": {"body": FORM, "field": INDEX}}
 {"let": {"body": FORM, "bindings": [{"hole": INDEX, "primed": BOOL, "term": TERM}, ...]}}
@@ -654,6 +657,12 @@ TERM is that of lifting, `{"arg": INDEX}`, `{"value": VALUE}` or
 name a construct reads or binds is a hole and the tools rename it by
 substitution, never reading the text. The `{"atom": ...}` left in a form
 are opaque atoms of the glue's language.
+
+The `body` of a `promote` or a `create` may be left out, the identity on
+the target's variables (an omitted local post): the marker then leaves
+out its last argument, and the natural-language glues read the phrase of
+`omitted_templates` (csdfbmc/constructs/constructs.json, `optional`). A
+signature shows an optional argument as `FORM?`.
 
 No FORM is an `apply`: no `render` request holds it and no `lift`
 answer gives it, since it is no construct (Constructs). A tool rendering a FORM that holds an `apply`, as the

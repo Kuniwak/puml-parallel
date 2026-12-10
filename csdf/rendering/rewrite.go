@@ -45,7 +45,7 @@ func carried(g Glue, f, marked clause.And, role core.Role) error {
 	if err != nil {
 		return err
 	}
-	if clause.AlphaEqual(back, f) {
+	if clause.AlphaEqual(back, clause.Written(f)) {
 		return nil
 	}
 	// f of a diagram recording no language keeps a conjunction of no

@@ -16,7 +16,7 @@ import (
 // the edge from s to s whose post is an any_value of n' over typ.
 func anyValueEdge(t *testing.T, typ string) *Model {
 	t.Helper()
-	d := &core.Diagram{States: []string{"s"}, Vars: map[string][]string{"s": {"n"}}, Types: map[string]types.Type{"n": types.Named(typ)},
+	d := &core.Diagram{PostMode: core.PostModePredicate, States: []string{"s"}, Vars: map[string][]string{"s": {"n"}}, Types: map[string]types.Type{"n": types.Named(typ)},
 		Channels: map[string][]types.Type{"c": {}}, Init: "s", InitPost: parsed(t, "@eq(n', 0)"),
 		Edges: []core.Edge{{Src: "s", Dst: "s", Event: core.Event{Channel: "c"},
 			Post: clause.And{Conjuncts: []clause.Formula{clause.AnyValue{Var: clause.Free{Name: "n", Primed: true}, Type: typ}}}}}}

@@ -89,6 +89,17 @@ func (And) isFormula()      {}
 func (Exists) isFormula()   {}
 func (Atom) isFormula()     {}
 
+// Applies are the applies among the conjuncts of c, in order.
+func Applies(c And) []Apply {
+	var out []Apply
+	for _, f := range Flat(c) {
+		if a, ok := f.(Apply); ok {
+			out = append(out, a)
+		}
+	}
+	return out
+}
+
 // Flat are the conjuncts of c, those of a nested And in their place.
 func Flat(c And) []Formula {
 	var out []Formula

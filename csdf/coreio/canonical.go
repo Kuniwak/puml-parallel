@@ -27,11 +27,11 @@ func Canonical(d *core.Diagram) (*core.Diagram, error) {
 	}
 	edges := make([]keyed, len(d.Edges))
 	for i, e := range d.Edges {
-		guard, err := clause.Print(e.Guard)
+		guard, err := clause.Key(e.Guard)
 		if err != nil {
 			return nil, fmt.Errorf("coreio.Canonical: %w", err)
 		}
-		post, err := clause.Print(e.Post)
+		post, err := clause.Key(e.Post)
 		if err != nil {
 			return nil, fmt.Errorf("coreio.Canonical: %w", err)
 		}
