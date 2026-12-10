@@ -16,13 +16,10 @@ import (
 )
 
 // Options are the bounded model checker's, with no default: the bound of
-// the states, the states expanded at once, each positive, and the values
-// of the functions of the environment the model's checks data leaves to
-// them, nil giving none.
+// the states and the states expanded at once, each positive.
 type Options struct {
 	MaxStates int
 	Jobs      int
-	Env       map[string]bool
 	// POR reduces the walk by the independence the model's diagram is
 	// annotated with (model.Labels.Independent, por.Ample).
 	POR bool
@@ -59,11 +56,9 @@ func (o Options) Reductions() []string {
 // annotated with its independence.
 var ErrNotAnnotated = errors.New("--por: the model's diagram is not annotated with the independence of its instances; annotate it first with csdfirpor CHECKS < DIAGRAM.json")
 
-// Run explores the model of m in which the environment has the values
-// o.Env gives (model.Prepare), breadth first within o.MaxStates states,
+// Run explores the model m breadth first within o.MaxStates states,
 // o.Jobs at once (check.Explore), asking its parts with ctx. It refuses
-// a bound or a number of jobs not positive, env as model.Prepare does,
-// o.POR of a model not annotated (ErrNotAnnotated) and o.Stats of a model
+// a bound or a number of jobs not positive, o.POR of a model not annotated (ErrNotAnnotated) and o.Stats of a model
 // counting nothing (ErrNotCounting).
 func Run(ctx context.Context, m model.Model, o Options) (*report.Result, error) {
 	if o.MaxStates <= 0 {
@@ -82,10 +77,6 @@ func Run(ctx context.Context, m model.Model, o Options) (*report.Result, error) 
 		if reduce, err = por.Ample(independent, m.Edges()); err != nil {
 			return nil, err
 		}
-	}
-	m, err := model.Prepare(m, o.Env)
-	if err != nil {
-		return nil, err
 	}
 	key, err := keyOf(m, o.Symmetry)
 	if err != nil {

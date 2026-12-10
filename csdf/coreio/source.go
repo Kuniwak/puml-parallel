@@ -20,9 +20,9 @@ func ReadTreeDiagram(file string, tree *cst.SyntaxTree, include Include, lift Li
 	if err != nil {
 		return nil, err
 	}
-	p, err := ReadPromotionTree(file, resolved, lift)
+	p, err := ReadPromotionTree(file, resolved, lift, nil)
 	if err != nil {
 		return nil, err
 	}
-	return &core.Diagram{Init: p.Init, InitPost: p.InitPost, InitDrawn: core.DrawnAt(file, csdf.StartLine(tree.Body)), Edges: p.Edges, Vars: p.Vars, Language: p.Language}, nil
+	return &core.Diagram{Init: p.Init, InitPost: p.InitPost, InitDrawn: core.DrawnAt(file, csdf.StartLine(tree.Body)), Edges: p.Edges, Vars: p.Vars, Language: p.Language, PostMode: p.PostMode}, nil
 }

@@ -52,8 +52,8 @@ type DataInvariant struct {
 }
 
 // DataGiven is how the checks data gives a function of the environment: a
-// truth value (Truth), the FUNCTION deciding it (Decide) or applied as a
-// term (Apply), or none of them, which leaves it to --env.
+// truth value (Truth), or the FUNCTION deciding it (Decide) or applied as
+// a term (Apply), one of them.
 type DataGiven struct {
 	Truth         *bool
 	Decide, Apply string
@@ -426,9 +426,12 @@ func readEnvironment(raw json.RawMessage) (map[string]DataGiven, error) {
 }
 
 func readGiven(name string, raw json.RawMessage) (DataGiven, error) {
-	var truth *bool
+	if string(bytes.TrimSpace(raw)) == "null" {
+		return DataGiven{}, fmt.Errorf(`the checks data's environment gives %s null; give it true, false, {"decide": FUNCTION} or {"apply": FUNCTION}, or define it in the DEFS of the glue and leave the key out`, name)
+	}
+	var truth bool
 	if json.Unmarshal(raw, &truth) == nil {
-		return DataGiven{Truth: truth}, nil
+		return DataGiven{Truth: &truth}, nil
 	}
 	var by struct {
 		Decide json.RawMessage `json:"decide"`
@@ -443,5 +446,5 @@ func readGiven(name string, raw json.RawMessage) (DataGiven, error) {
 		f, err := functionName(by.Apply, what)
 		return DataGiven{Apply: f}, err
 	}
-	return DataGiven{}, fmt.Errorf(`the checks data's environment gives %s the value %s; give true, false, null, {"decide": FUNCTION} or {"apply": FUNCTION}`, name, raw)
+	return DataGiven{}, fmt.Errorf(`the checks data's environment gives %s the value %s; give true, false, {"decide": FUNCTION} or {"apply": FUNCTION}`, name, raw)
 }

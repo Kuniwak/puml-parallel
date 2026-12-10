@@ -33,6 +33,31 @@ s1 --> s0 : b
 @enduml
 `,
 		},
+		"a global diagram keeps the language it records": {
+			Args: []string{},
+			Stdin: `@startuml G
+' CSDF-LANGUAGE go 2
+state "稼働中" as running {
+  state "cs : (k : K) ⇸ Counter" as rC <<promote>> {
+    !include local/COUNTER.puml
+  }
+}
+[*] --> running
+' CSDF-POST-MODE predicate
+@enduml
+`,
+			Want: `@startuml G
+' CSDF-LANGUAGE go 2
+state "稼働中" as running {
+  state "cs : (k : K) ⇸ Counter" as rC <<promote>> {
+    !include local/COUNTER.puml
+  }
+}
+[*] --> running
+' CSDF-POST-MODE predicate
+@enduml
+`,
+		},
 		"a local diagram keeps its observations": {
 			Args: []string{},
 			Stdin: `@startuml
@@ -235,6 +260,7 @@ end note
 note as constrain2
   constrain RECEIVE?入荷ID?数量 ; $数量 は箱入数の倍数である
 end note
+' CSDF-POST-MODE predicate
 @enduml
 `
 	if diff := cmp.Diff(want, spy.Stdout.String()); diff != "" {

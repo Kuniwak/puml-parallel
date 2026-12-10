@@ -22,7 +22,6 @@ import (
 type options struct {
 	diagram   string
 	maxStates int
-	env       map[string]bool
 	json, all bool
 	cone, por bool
 	symmetry  bool
@@ -30,14 +29,13 @@ type options struct {
 }
 
 func parse(args []string, stderr io.Writer) (*options, error) {
-	o := &options{env: map[string]bool{}}
+	o := &options{}
 	fs := flag.NewFlagSet("csdfirbmc", flag.ContinueOnError)
 	fs.SetOutput(stderr)
 	fs.Usage = func() {
-		fmt.Fprintln(stderr, "Usage: csdfirbmc-go <diagram.json> [--max-states N] [--env NAME=true|false]... [--all] [--json] [--cone] [--por] [--symmetry] [--stats]")
+		fmt.Fprintln(stderr, "Usage: csdfirbmc-go <diagram.json> [--max-states N] [--all] [--json] [--cone] [--por] [--symmetry] [--stats]")
 	}
 	fs.IntVar(&o.maxStates, "max-states", report.DefaultMaxStates, "stop after this many states")
-	fs.Var(cliflag.Env(o.env), "env", cliflag.EnvUsage)
 	fs.BoolVar(&o.json, "json", false, "print the result as JSON")
 	fs.BoolVar(&o.all, "all", false, "list every finding instead of one per shape with a count")
 	fs.BoolVar(&o.cone, "cone", false, "leave out the variables outside the cone of influence: fewer states, the same findings")
@@ -78,7 +76,7 @@ func Main(args []string, stdout, stderr io.Writer, atoms inprocess.Atoms, module
 		fmt.Fprintf(stderr, "csdfirbmc: %v\n", err)
 		return 2
 	}
-	opts := explore.Options{MaxStates: o.maxStates, Env: o.env, Cone: o.cone, POR: o.por, Stats: o.stats}
+	opts := explore.Options{MaxStates: o.maxStates, Cone: o.cone, POR: o.por, Stats: o.stats}
 	if o.symmetry {
 		p, err := module.Parse()
 		if err != nil {

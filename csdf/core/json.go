@@ -254,6 +254,21 @@ type FormulaDoc struct {
 	Exists   *ExistsDoc
 	AnyValue *AnyValueDoc
 	Apply    *ApplyDoc
+	Promote  *PromoteDoc
+}
+
+// PromoteDoc is a next-state term of promotion (clause.Promote), its kind
+// its op: Body its local next-state function, empty for a removal or an
+// omitted local post; Map and Key the entry written; Source and Target the
+// local states its op carries; Locals the local names it binds in Body.
+type PromoteDoc struct {
+	Op     clause.PromoteOp `json:"-"`
+	Body   []FormulaDoc     `json:"body"`
+	Map    TermDoc          `json:"map"`
+	Key    TermDoc          `json:"key"`
+	Source string           `json:"source,omitempty"`
+	Target string           `json:"target,omitempty"`
+	Locals []string         `json:"locals"`
 }
 
 // ApplyDoc is an apply (clause.Apply): Post the atom of the edge's post,
@@ -416,10 +431,19 @@ type AppDoc struct {
 
 // MarshalJSON writes f with its kind.
 func (f FormulaDoc) MarshalJSON() ([]byte, error) {
-	return marshalTagged("conjunct", []variant{
+	variants := []variant{
 		{"atom", f.Atom != nil, f.Atom}, {"builtin", f.Builtin != nil, f.Builtin}, {"exists", f.Exists != nil, f.Exists},
 		{"any_value", f.AnyValue != nil, f.AnyValue}, {"apply", f.Apply != nil, f.Apply},
-	})
+	}
+	for _, op := range clause.PromoteOps {
+		variants = append(variants, variant{string(op), f.isPromote(op), f.Promote})
+	}
+	return marshalTagged("conjunct", variants)
+}
+
+// isPromote says whether f is the next-state term op.
+func (f FormulaDoc) isPromote(op clause.PromoteOp) bool {
+	return f.Promote != nil && f.Promote.Op == op
 }
 
 // UnmarshalJSON reads a conjunct of the kind it names, with the fields of
@@ -430,7 +454,12 @@ func (f *FormulaDoc) UnmarshalJSON(raw []byte) error {
 	var e ExistsDoc
 	var y AnyValueDoc
 	var p ApplyDoc
-	kind, err := unmarshalTagged(raw, "conjunct", []variant{{"atom", true, &a}, {"builtin", true, &b}, {"exists", true, &e}, {"any_value", true, &y}, {"apply", true, &p}})
+	var n PromoteDoc
+	variants := []variant{{"atom", true, &a}, {"builtin", true, &b}, {"exists", true, &e}, {"any_value", true, &y}, {"apply", true, &p}}
+	for _, op := range clause.PromoteOps {
+		variants = append(variants, variant{string(op), true, &n})
+	}
+	kind, err := unmarshalTagged(raw, "conjunct", variants)
 	if err != nil {
 		return err
 	}
@@ -444,8 +473,11 @@ func (f *FormulaDoc) UnmarshalJSON(raw []byte) error {
 		f.AnyValue = &y
 	case "apply":
 		f.Apply = &p
-	default:
+	case "exists":
 		f.Exists = &e
+	default:
+		n.Op = clause.PromoteOp(kind)
+		f.Promote = &n
 	}
 	return nil
 }
@@ -634,6 +666,9 @@ func DiagramDocOf(d *Diagram) (DiagramDoc, error) {
 }
 
 func diagramDocOf(d *Diagram) (DiagramDoc, error) {
+	if err := d.PostMode.Named(); err != nil {
+		return DiagramDoc{}, err
+	}
 	if err := TypesDeclared(d); err != nil {
 		return DiagramDoc{}, err
 	}
@@ -843,6 +878,12 @@ func formulaDocs(f clause.And) ([]FormulaDoc, error) {
 			out = append(out, FormulaDoc{Exists: &ExistsDoc{Type: c.Type, Body: body}})
 		case clause.AnyValue:
 			out = append(out, FormulaDoc{AnyValue: &AnyValueDoc{Var: termDoc(c.Var), Type: c.Type}})
+		case clause.Promote:
+			body, err := formulaDocs(c.Body)
+			if err != nil {
+				return nil, err
+			}
+			out = append(out, FormulaDoc{Promote: &PromoteDoc{Op: c.Op, Body: body, Map: termDoc(c.Map), Key: termDoc(c.Key), Source: c.Source, Target: c.Target, Locals: append([]string{}, c.Locals...)}})
 		}
 	}
 	return out, nil
@@ -890,7 +931,9 @@ func hintsOf(a clause.Atom) []string {
 	for _, p := range a.Parts {
 		if h, ok := p.(clause.Hole); ok {
 			hints = append(hints, h.Hint)
-			hinted = hinted || h.Hint != ""
+		}
+		if _, ok := clause.HintedHole(p); ok {
+			hinted = true
 		}
 	}
 	if !hinted {
@@ -964,6 +1007,8 @@ func (doc FormulaDoc) formula() (clause.Formula, error) {
 			b.Inputs = *doc.Builtin.Inputs
 		}
 		return b, nil
+	case doc.Promote != nil:
+		return doc.Promote.promote()
 	case doc.AnyValue != nil:
 		v, err := doc.AnyValue.Var.term()
 		if err != nil {
@@ -1116,4 +1161,21 @@ func (doc TermDoc) term() (clause.Term, error) {
 		return clause.ParseLiteral(string(doc.Lit.Value))
 	}
 	return nil, fmt.Errorf("a term of no kind")
+}
+
+// promote is the next-state term doc is.
+func (doc PromoteDoc) promote() (clause.Formula, error) {
+	body, err := formulaOfDocs(doc.Body)
+	if err != nil {
+		return nil, err
+	}
+	ts, err := termsOfDocs([]TermDoc{doc.Map, doc.Key})
+	if err != nil {
+		return nil, err
+	}
+	var locals []string
+	if len(doc.Locals) > 0 {
+		locals = doc.Locals
+	}
+	return clause.Promote{Op: doc.Op, Body: body, Map: ts[0], Key: ts[1], Source: doc.Source, Target: doc.Target, Locals: locals}, nil
 }

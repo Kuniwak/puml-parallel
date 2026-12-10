@@ -67,12 +67,8 @@ func call(c Construct, args any, form any) (string, error) {
 		if !ok {
 			return "", fmt.Errorf("gomarkers.Render: the construct %s takes an object of %s, not %v", name, strings.Join(c.Fields, ", "), args)
 		}
-		for _, f := range c.Fields {
-			a, ok := obj[f]
-			if !ok {
-				return "", fmt.Errorf("gomarkers.Render: the construct %s has no %s: %v", name, f, args)
-			}
-			as = append(as, a)
+		if as, err = c.row.Arguments(func(f string) (any, bool) { a, ok := obj[f]; return a, ok }); err != nil {
+			return "", fmt.Errorf("gomarkers.Render: %w: %v", err, args)
 		}
 	}
 	if fixed, ok := c.bindingsAt(); ok && len(as) == fixed+1 {

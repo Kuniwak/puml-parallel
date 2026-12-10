@@ -29,9 +29,9 @@ func TestReadDiagramLiftsTheGoGluesMarkers(t *testing.T) {
 
 func TestReadPageCarriesTheClausesLiftedByTheLiftGiven(t *testing.T) {
 	// Setup
-	lift := gomarkers.LiftRecorded(func(clause.And, core.Role, *core.Language) (clause.And, error) {
+	lift := gomarkers.LiftRecorded(core.LiftReading(func(clause.And, core.Role, *core.Language) (clause.And, error) {
 		return clause.And{}, errors.New("no glue")
-	})
+	}))
 
 	// Execute
 	page, _, err := ReadPage(lifttest.Written(t, lifttest.GoMarkers), lift, core.AsWritten)

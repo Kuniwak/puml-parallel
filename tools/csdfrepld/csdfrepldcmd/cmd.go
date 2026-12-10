@@ -44,11 +44,9 @@ func NewMainFunc() cli.MainFunc[*Options] {
 // of a session's diagram by lift and showing its clauses as spell writes
 // them back (docs/NO_BUILTIN_SYNTAX.md, Display).
 func serviceOf(opts *Options, lift coreio.Lift, spell core.Spell) *protoserver.Service {
-	check := protoserver.EnvironmentCheck(protoserver.AnyEnvironment)
 	suggesters := animation.SuggesterFactory(animation.NoSuggesters)
 	if opts.Checker.Asks() {
-		check = opts.Checker.Agrees
 		suggesters = opts.Checker.Suggesters(bmc.RunCsdfbmc)
 	}
-	return protoserver.NewService(version.Version, opts.Common.Debug(), check, suggesters, lift, spell)
+	return protoserver.NewService(version.Version, opts.Common.Debug(), suggesters, lift, spell)
 }

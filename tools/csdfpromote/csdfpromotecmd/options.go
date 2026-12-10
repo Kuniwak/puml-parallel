@@ -6,6 +6,7 @@ import (
 	"fmt"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/gluelaunch"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
@@ -58,6 +59,10 @@ type Options struct {
 	// Glue names the glue the expansion reads and writes constructs
 	// through.
 	Glue gluelaunch.GivenGlues
+	// PostMode is the post mode -post-mode gives the promotion, nil when
+	// it is not given; a global diagram recording another is refused
+	// (core.ResolvePostMode).
+	PostMode *core.PostMode
 }
 
 // CommonOptions returns the parsed common options.
@@ -102,7 +107,18 @@ expansion, the generated ones among them, is written as a marker of the
 glue, recording its language (docs/NO_BUILTIN_SYNTAX.md); -template glosses
 the constructs the markers spell.
 
--format json prints the expansion as JSON (core.DiagramDoc, version 3), its
+A promotion has one post mode: that its global diagram records by
+CSDF-POST-MODE or -post-mode gives, next-state-func when neither does; a
+global diagram recording another mode than -post-mode exits 2, and a local
+diagram recording another mode than the global diagram is refused. The
+expansion records the mode. In next-state-func mode each local edge is
+promoted into one next-state term, promote, create or remove, wrapping its
+next-state function with its local states, written as the glue's marker;
+the controller's next-state functions return its own variables, and the
+maps start empty. A sync of next-state functions is refused until step S6,
+and a local tau edge is refused, how it keeps its instance being open.
+
+-format json prints the expansion as JSON (core.DiagramDoc, version 6), its
 clauses as formulas, with the local states of each family and the
 variables each holds, which an instance in the map is: the shape csdfirbmc
 reads. -template is refused with it.
@@ -131,6 +147,8 @@ See examples/csdfpromote/ for diagrams to run it on.
 		werror := flags.Bool("Werror", false, "treat warnings as errors")
 		lintOnly := flags.Bool("lint-only", false, "check the directives without printing the expansion")
 		base := flags.String("base", "", `directory the paths of !include lines are resolved against (default: the directory of the diagram file, or "." for standard input)`)
+		var postMode tools.PostModeFlag
+		flags.Var(&postMode, "post-mode", "read the global diagram and its local diagrams in this post mode, predicate or next-state-func, where the global diagram records none; one recording another is refused (docs/DIRECTIVES.md)")
 		var format string
 		flags.StringVar(&format, "format", OutputNamePUML, "what the expansion is written as: puml (for the other tools) or json (core.DiagramDoc, for a program such as csdfirbmc)")
 
@@ -167,6 +185,7 @@ See examples/csdfpromote/ for diagrams to run it on.
 		return &Options{
 			Common:   commonOpts,
 			Glue:     glue,
+			PostMode: postMode.Mode,
 			Template: *templatePath,
 			Werror:   *werror,
 			LintOnly: *lintOnly,

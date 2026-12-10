@@ -10,6 +10,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core/coretest"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/types"
 	"github.com/Kuniwak/puml-parallel/v14/internal/step2test"
@@ -28,7 +29,7 @@ func written(t *testing.T) []struct {
 	}{
 		{
 			name: "end edges from several states, as PlantUML writes them",
-			d: &core.Diagram{
+			d: &core.Diagram{PostMode: core.PostModePredicate,
 				States: []string{"a", "b", "c"},
 				Vars:   map[string][]string{},
 				Init:   "a",
@@ -50,12 +51,12 @@ c --> [*]
 		},
 		{
 			name: "observations",
-			d: &core.Diagram{
+			d: &core.Diagram{PostMode: core.PostModePredicate,
 				States:   []string{"n", "a", "b"},
 				Vars:     map[string][]string{"a": {"x"}, "b": {"x", "y"}},
 				Types:    map[string]types.Type{"x": types.Named("N"), "y": types.Named("N")},
 				Init:     "n",
-				Edges:    []core.Edge{{Src: "n", Dst: "a", Event: core.Event{Channel: "make"}, Post: mustParse(t, "$x' = 0")}},
+				Edges:    []core.Edge{{Src: "n", Dst: "a", Event: core.Event{Channel: "make"}, Post: coretest.MustParse(t, "$x' = 0")}},
 				Observes: &core.Observation{Observables: []core.Observable{{Name: "live", States: []string{"a", "b"}}, {Name: "y"}, {Name: "first", States: []string{"a"}}, {Name: "x"}}},
 			},
 			want: `@startuml
@@ -77,7 +78,7 @@ n --> a : make ; ; $x' = 0
 		},
 		{
 			name: "a family, written in the state its block is in",
-			d: &core.Diagram{
+			d: &core.Diagram{PostMode: core.PostModePredicate,
 				States: []string{"running"},
 				Vars:   map[string][]string{"running": {"users"}},
 				Types:  map[string]types.Type{"users": types.MapOf(types.Named("UserId"), types.Named("User"))},
@@ -108,7 +109,7 @@ state "running" as running {
 		},
 		{
 			name: "a view of no state",
-			d: &core.Diagram{
+			d: &core.Diagram{PostMode: core.PostModePredicate,
 				States:   []string{"a"},
 				Vars:     map[string][]string{},
 				Init:     "a",
@@ -124,18 +125,18 @@ state "a" as a
 		},
 		{
 			name: "states, variables, the start edge and edges",
-			d: &core.Diagram{
+			d: &core.Diagram{PostMode: core.PostModePredicate,
 				States:   []string{"s"},
 				Vars:     map[string][]string{"s": {"x"}},
 				Types:    map[string]types.Type{"x": types.Named("N")},
 				Channels: map[string][]types.Type{"inc": {types.Named("N")}},
 				Init:     "s",
-				InitPost: mustParse(t, "$x' = 0"),
+				InitPost: coretest.MustParse(t, "$x' = 0"),
 				Edges: []core.Edge{
 					{Src: "s", Dst: "s", Event: core.Event{Channel: "inc", Fields: []core.Field{{Send: true, Name: "x"}}},
-						Guard: mustParse(t, "$x < 1"), Post: mustParse(t, "$x' = $x + 1")},
-					{Src: "s", Dst: "s", Event: core.Event{Channel: "reset"}, Post: mustParse(t, "$x' = 0")},
-					{Src: "s", Dst: "s", Event: core.Event{Channel: "look"}, Guard: mustParse(t, "$x ; は 0")},
+						Guard: coretest.MustParse(t, "$x < 1"), Post: coretest.MustParse(t, "$x' = $x + 1")},
+					{Src: "s", Dst: "s", Event: core.Event{Channel: "reset"}, Post: coretest.MustParse(t, "$x' = 0")},
+					{Src: "s", Dst: "s", Event: core.Event{Channel: "look"}, Guard: coretest.MustParse(t, "$x ; は 0")},
 				},
 			},
 			want: `@startuml
@@ -154,14 +155,14 @@ end note
 		},
 		{
 			name: "∃, received fields and an end edge",
-			d: &core.Diagram{
+			d: &core.Diagram{PostMode: core.PostModePredicate,
 				States:   []string{"a", "b"},
 				Vars:     map[string][]string{},
 				Channels: map[string][]types.Type{"put": {types.Named("K")}},
 				Init:     "a",
 				Edges: []core.Edge{
 					{Src: "a", Dst: "b", Event: core.Event{Channel: "put", Fields: []core.Field{{Name: "k"}}},
-						Guard: mustParse(t, "@exists(y : Y) ($y < $k)")},
+						Guard: coretest.MustParse(t, "@exists(y : Y) ($y < $k)")},
 				},
 				Ends: []core.End{{Src: "b"}},
 			},
@@ -180,7 +181,7 @@ end note
 		},
 		{
 			name: "an assume note",
-			d: &core.Diagram{
+			d: &core.Diagram{PostMode: core.PostModePredicate,
 				States:  []string{"s"},
 				Vars:    map[string][]string{},
 				Init:    "s",
@@ -200,7 +201,7 @@ end note
 		},
 		{
 			name: "a title and states labelled apart from their IDs",
-			d: &core.Diagram{
+			d: &core.Diagram{PostMode: core.PostModePredicate,
 				Name:   "auto-generated-by: csdfparallel a.puml b.puml",
 				States: []string{"s0_s0", "s1_s0"},
 				Labels: map[string]string{"s0_s0": "(s0, s0)", "s1_s0": "(s1, s0)"},
@@ -219,7 +220,7 @@ s0_s0 --> s1_s0 : go
 		},
 		{
 			name: "declared types and channels",
-			d: &core.Diagram{
+			d: &core.Diagram{PostMode: core.PostModePredicate,
 				States:   []string{"s"},
 				Vars:     map[string][]string{"s": {"m", "x"}},
 				Types:    map[string]types.Type{"m": types.MapOf(types.Named("K"), types.Named("V")), "x": types.AnyType},
@@ -243,7 +244,7 @@ end note
 		},
 		{
 			name: "states in an order of their own",
-			d: &core.Diagram{
+			d: &core.Diagram{PostMode: core.PostModePredicate,
 				States: []string{"z", "a"},
 				Vars:   map[string][]string{"z": {"x"}},
 				Types:  map[string]types.Type{"x": types.Named("N")},
@@ -320,16 +321,21 @@ func TestWriteRefuses(t *testing.T) {
 		},
 		{
 			name: "a label holding a line break, which a state name cannot write",
-			d:    &core.Diagram{States: []string{"a"}, Init: "a", Labels: map[string]string{"a": "x\ny"}},
+			d:    &core.Diagram{PostMode: core.PostModePredicate, States: []string{"a"}, Init: "a", Labels: map[string]string{"a": "x\ny"}},
 			want: `the label "x\ny" of the state a holds a control character, which a state name cannot`,
 		},
 		{
 			name: "a family no state has a block of, in a diagram whose start state is none of its states",
-			d: &core.Diagram{
+			d: &core.Diagram{PostMode: core.PostModePredicate,
 				States: []string{"a"}, Init: "z",
 				Families: []core.FamilyStates{{Map: "xs", Key: "k", KeyType: types.Named("K"), Init: "n", States: []string{"n"}, Vars: map[string][]string{}}},
 			},
 			want: `no state has a block of the family xs, and the start state "z" is none of the states to write one in`,
+		},
+		{
+			name: "a diagram a tool built naming no post mode, which no CSDF-POST-MODE line could record",
+			d:    &core.Diagram{States: []string{"a"}, Init: "a", Vars: map[string][]string{}},
+			want: "names no post mode",
 		},
 	}
 	for _, c := range cases {
@@ -357,24 +363,24 @@ func TestReadOfWriteKeepsWhatPlantUMLWouldReadAsMarkup(t *testing.T) {
 	}{
 		{
 			name:  "a label with the backslashes PlantUML reads escaped",
-			d:     &core.Diagram{States: []string{"a"}, Init: "a", Labels: map[string]string{"a": `P \ {a} ✓ τ \t`}},
+			d:     &core.Diagram{PostMode: core.PostModePredicate, States: []string{"a"}, Init: "a", Labels: map[string]string{"a": `P \ {a} ✓ τ \t`}},
 			holds: []string{`state "P \ {a} ✓ τ &#92;t" as a` + "\n"},
 		},
 		{
 			name:  "a label that holds markup",
-			d:     &core.Diagram{States: []string{"a"}, Init: "a", Labels: map[string]string{"a": `* say "hi" P[[a <- b]] __x__ a\nb \~`}},
+			d:     &core.Diagram{PostMode: core.PostModePredicate, States: []string{"a"}, Init: "a", Labels: map[string]string{"a": `* say "hi" P[[a <- b]] __x__ a\nb \~`}},
 			holds: []string{`state "&#42; say &#34;hi&#34; P~[[a <- b]] ~__x__ a&#92;nb &#92;~" as a` + "\n"},
 		},
 		{
 			name: "an edge label that holds markup",
-			d: &core.Diagram{
+			d: &core.Diagram{PostMode: core.PostModePredicate,
 				States:   []string{"a", "e"},
 				Vars:     map[string][]string{"a": {"x"}, "e": {"x"}},
 				Types:    map[string]types.Type{"x": types.Named("N")},
 				Init:     "a",
-				InitPost: mustParse(t, "-$x' = 1"),
+				InitPost: coretest.MustParse(t, "-$x' = 1"),
 				Edges: []core.Edge{{Src: "a", Dst: "e", Event: core.Event{Channel: "b__c__d"},
-					Guard: mustParse(t, "f($x ** 2 ** 3)"), Post: mustParse(t, "g($x' // 2 // 3)")}},
+					Guard: coretest.MustParse(t, "f($x ** 2 ** 3)"), Post: coretest.MustParse(t, "g($x' // 2 // 3)")}},
 				Ends:    []core.End{{Src: "e"}},
 				Assumes: []core.Assumption{{ID: "fair", Text: "x ** 2 ** 3"}},
 			},
@@ -386,19 +392,19 @@ func TestReadOfWriteKeepsWhatPlantUMLWouldReadAsMarkup(t *testing.T) {
 		},
 		{
 			name: "the backslashes of a clause, its escaped ; and backslash among them",
-			d: &core.Diagram{
+			d: &core.Diagram{PostMode: core.PostModePredicate,
 				States: []string{"a"},
 				Vars:   map[string][]string{"a": {"x"}},
 				Types:  map[string]types.Type{"x": types.Named("N")},
 				Init:   "a",
 				Edges: []core.Edge{{Src: "a", Dst: "a", Event: core.Event{Channel: "e"},
-					Guard: mustParse(t, `g(a\;b, $x)`), Post: mustParse(t, `h(c\\, \t, $x')`)}},
+					Guard: coretest.MustParse(t, `g(a\;b, $x)`), Post: coretest.MustParse(t, `h(c\\, \t, $x')`)}},
 			},
 			holds: []string{`a --> a : e ; g(a\;b, $x) ; h(c\, &#92;t, $x')` + "\n"},
 		},
 		{
 			name: "a state variable and its type that hold markup",
-			d: &core.Diagram{
+			d: &core.Diagram{PostMode: core.PostModePredicate,
 				States: []string{"a"},
 				Vars:   map[string][]string{"a": {"b__c"}},
 				Types:  map[string]types.Type{"b__c": types.Named("D__E")},
@@ -408,13 +414,13 @@ func TestReadOfWriteKeepsWhatPlantUMLWouldReadAsMarkup(t *testing.T) {
 		},
 		{
 			name: "a marker that would close in another part of the label",
-			d: &core.Diagram{
+			d: &core.Diagram{PostMode: core.PostModePredicate,
 				States: []string{"a"},
 				Vars:   map[string][]string{"a": {"x"}},
 				Types:  map[string]types.Type{"x": types.Named("N")},
 				Init:   "a",
 				Edges: []core.Edge{{Src: "a", Dst: "a", Event: core.Event{Channel: "b__c"},
-					Guard: mustParse(t, "f(d__e)")}},
+					Guard: coretest.MustParse(t, "f(d__e)")}},
 			},
 		},
 	}
@@ -445,7 +451,7 @@ func TestReadOfWriteKeepsWhatPlantUMLWouldReadAsMarkup(t *testing.T) {
 
 func TestReadOfWriteKeepsAnInputFunction(t *testing.T) {
 	// Setup
-	d := &core.Diagram{States: []string{"a"}, Vars: map[string][]string{"a": {"n"}}, Init: "a",
+	d := &core.Diagram{PostMode: core.PostModePredicate, States: []string{"a"}, Vars: map[string][]string{"a": {"n"}}, Init: "a",
 		Edges: []core.Edge{{Src: "a", Dst: "a", Event: core.Event{Channel: "c", Fields: []core.Field{{Name: "x"}}},
 			Guard: clause.And{Conjuncts: []clause.Formula{clause.Builtin{Op: clause.OpInputs, Function: "Jobs", Inputs: 1, Args: []clause.Term{clause.Free{Name: "n"}, clause.Free{Name: "x"}}}}}}},
 		Channels: map[string][]types.Type{"c": {types.Named("X")}}, Types: map[string]types.Type{"n": types.Named("N")}}
@@ -479,8 +485,7 @@ func TestWriteRecordsThePostModeLast(t *testing.T) {
 		post clause.And
 		want string
 	}{
-		"a diagram a tool built recording none, in predicate posts": {want: "' CSDF-POST-MODE predicate\n@enduml\n"},
-		"a diagram recording predicate":                             {mode: core.PostModePredicate, want: "' CSDF-POST-MODE predicate\n@enduml\n"},
+		"a diagram recording predicate": {mode: core.PostModePredicate, want: "' CSDF-POST-MODE predicate\n@enduml\n"},
 		"a diagram of next-state functions, each written as its atom": {mode: core.PostModeNextStateFunc, post: step,
 			want: "@startuml\nstate \"a\" as a\na : n ; N\n[*] --> a\na --> a : c ; ; Step($n)\n' CSDF-POST-MODE next-state-func\n@enduml\n"},
 	}
@@ -506,7 +511,7 @@ func TestWriteRecordsThePostModeLast(t *testing.T) {
 
 func TestWriteRecordsTheLanguage(t *testing.T) {
 	// Setup
-	d := &core.Diagram{States: []string{"a"}, Vars: map[string][]string{}, Init: "a", Language: &core.Language{Name: "python", Version: "1"}}
+	d := &core.Diagram{PostMode: core.PostModePredicate, States: []string{"a"}, Vars: map[string][]string{}, Init: "a", Language: &core.Language{Name: "python", Version: "1"}}
 
 	// Execute
 	text, err := coreio.Write(d)
@@ -546,7 +551,7 @@ func TestReadRefusesAnInputFunctionInACSDFRecordingNoPostMode(t *testing.T) {
 // no blocks: in the start state, read back with it.
 func TestWriteWritesAFamilyOfNoBlockInTheStartState(t *testing.T) {
 	// Setup
-	d := &core.Diagram{
+	d := &core.Diagram{PostMode: core.PostModePredicate,
 		States: []string{"a", "b"}, Vars: map[string][]string{"b": {"xs"}}, Init: "a",
 		Types:    map[string]types.Type{"xs": types.MapOf(types.Named("K"), types.Named("V"))},
 		Families: []core.FamilyStates{{Map: "xs", Key: "k", KeyType: types.Named("K"), Init: "n", States: []string{"n"}, Vars: map[string][]string{}}},

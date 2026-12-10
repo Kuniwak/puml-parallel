@@ -2,7 +2,6 @@ package compile
 
 import (
 	"bytes"
-	"encoding/json"
 	"errors"
 	"go/parser"
 	"go/token"
@@ -24,7 +23,7 @@ import (
 func conformanceCase(name string) string { return "../bmc/conformance/testdata/" + name }
 
 // caseDiagram is the diagram of the conformance case name, its markers
-// lifted, and its atoms written by GenerateAtoms.
+// lifted, and its atoms and input functions written by GenerateAtoms.
 func caseDiagram(t *testing.T, name string) (*core.Diagram, GeneratedAtoms) {
 	t.Helper()
 	raw, err := os.ReadFile(conformanceCase(name) + "/diagram.json")
@@ -39,7 +38,11 @@ func caseDiagram(t *testing.T, name string) (*core.Diagram, GeneratedAtoms) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	generated, err := GenerateAtoms(atoms, nil)
+	inputs, err := InputsOf(bytes.NewReader(raw))
+	if err != nil {
+		t.Fatal(err)
+	}
+	generated, err := GenerateAtoms(atoms, inputs)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -79,6 +82,9 @@ func TestWriteTransitionsWritesEachEdgeAsAStep(t *testing.T) {
 			"if !(value.Equal(vars[0], value.Int(2))) {",
 			"after := []*value.Value{vars[0]}",
 			`Ends: []string{"counted"}`,
+			"c.Conjunct()\n\tif ok, err := defs.CsdfGuard0(",
+			"c.Held()\n\tvar out [][]*value.Value",
+			"c.Checked()",
 			`Label: model.Edge{Channel: "inc", Fields: nil, SelfLoop: true,`,
 		}},
 		"a variable no post gives left to choice": {diagram: "ending", change: func(d *core.Diagram) { d.Edges[1].Post = clause.And{} }, usesDefs: true, want: []string{
@@ -93,6 +99,24 @@ func TestWriteTransitionsWritesEachEdgeAsAStep(t *testing.T) {
 		"a post's atom joined on a value another gave": {diagram: "overlap", usesDefs: true, want: []string{
 			"if !value.Equal(tuple1[0], tuple0[0]) {",
 			"after := []*value.Value{tuple0[0], tuple1[1]}",
+		}},
+		"an input function giving the inputter and tested by the guard": {diagram: "lanes", usesDefs: true, want: []string{
+			"if ok, err := c.Gives(defs.CsdfInputs0, []*value.Value{vars[0], vars[1]}, []*value.Value{fields[0], fields[2]}); err != nil {",
+			"func edge0Inputs0(c emitted.Calls, vars, fields []*value.Value) ([][]*value.Value, error) {\n\treturn c.Valuations(defs.CsdfInputs0, []*value.Value{vars[0], vars[1]})\n}",
+			"Given: []emitted.Given{{Fields: []int{0, 2}, Valuations: edge0Inputs0}}, Step: edge0,",
+		}},
+		"promotion: a guard reading an entry, an instance put by @frame and @at, what the definitions see": {diagram: "candidates", usesDefs: true, want: []string{
+			"entry0, ok, err := builtins.Lookup(vars[0], fields[0])",
+			"if ok, err := builtins.At(entry0, \"full\"); err != nil {",
+			"frame0, err := builtins.Frame(vars[0], []*value.Value{fields[0]}, []*value.Value{value.Rec(\"empty\", value.Map())})",
+			"after := []*value.Value{frame0, vars[1]}",
+			"if ok, err := builtins.NotIn(fields[0], vars[1]); err != nil {",
+			"defs.CsdfGuard0(c.Seen([]*value.Value{vars[1]}))",
+			"[]*value.Value{nil}",
+			`Seen: map[string]value.Seen{"empty": {Fields: nil, At: []string{"empty"}`,
+		}},
+		"the independence of instances --por reduces by": {diagram: "por", want: []string{
+			`Independent: core.Independence{"running": {"lamps": {0: "l", 1: "l", 2: "l"}}},`,
 		}},
 		"a function of the environment asked": {diagram: "environment", environment: []string{"Allowed($_0)"}, want: []string{
 			`if ok, err := c.Decide("Allowed($_0)", fields[0]); err != nil {`,
@@ -124,43 +148,65 @@ func TestWriteTransitionsWritesEachEdgeAsAStep(t *testing.T) {
 
 func TestWriteTransitionsRefusesAShapeNotWrittenYet(t *testing.T) {
 	n := clause.Free{Name: "n"}
+	boxes, boxesAfter, b := clause.Free{Name: "boxes"}, clause.Free{Name: "boxes", Primed: true}, clause.Free{Name: "b"}
+	at := func(key clause.Term, states ...string) clause.Builtin {
+		return clause.Builtin{Op: clause.OpAt, Args: []clause.Term{clause.Index{Map: boxesAfter, Key: key}}, States: states}
+	}
+	frame := clause.Builtin{Op: clause.OpFrame, Args: []clause.Term{boxesAfter, boxes, b}}
+	keep := clause.Builtin{Op: clause.OpEq, Args: []clause.Term{clause.Free{Name: "items", Primed: true}, clause.Free{Name: "items"}}}
+	clear := func(d *core.Diagram, cs ...clause.Formula) { d.Edges[0].Post = and(append(cs, keep)...) }
+	box := core.DrawnAt("local/BOX.puml", 8)
 	tests := map[string]struct {
-		change func(d *core.Diagram)
-		want   ShapeError
+		diagram string
+		change  func(d *core.Diagram)
+		want    ShapeError
 	}{
-		"posts read as next-state functions": {func(d *core.Diagram) { d.PostMode = core.PostModeNextStateFunc },
+		"posts read as next-state functions": {"", func(d *core.Diagram) { d.PostMode = core.PostModeNextStateFunc },
 			ShapeError{Where: "the diagram", Shape: "a post read as a next-state function (CSDF-POST-MODE next-state-func)", Awaits: awaitsApply}},
-		"independence for --por": {func(d *core.Diagram) {
-			d.Annotations = map[string]json.RawMessage{"csdfirpor": json.RawMessage(`{"independent": {"m": {"counting": {"0": "k"}}}}`)}
-		}, ShapeError{Where: "the diagram", Shape: "the independence of instances --por reduces by (csdfirpor)"}},
-		"promotion": {func(d *core.Diagram) { d.Families = []core.FamilyStates{{Map: "m"}} },
-			ShapeError{Where: "the diagram", Shape: "promotion (a family of instances in a map)"}},
-		"@inputs": {func(d *core.Diagram) { d.Edges[0].Guard = and(clause.Builtin{Op: clause.OpInputs, Function: "F"}) },
-			ShapeError{Where: "the edge 0", Drawn: drawn(15), Shape: "@inputs, an input function", Awaits: awaitsApply}},
-		"@apply": {func(d *core.Diagram) { d.Edges[0].Post = and(clause.Apply{}) },
+		"@apply": {"", func(d *core.Diagram) { d.Edges[0].Post = and(clause.Apply{}) },
 			ShapeError{Where: "the edge 0", Drawn: drawn(15), Shape: "@apply, a next-state function", Awaits: awaitsApply}},
-		"∃": {func(d *core.Diagram) { d.InitPost = and(clause.Exists{Type: "Count", Body: and()}) },
+		"∃": {"", func(d *core.Diagram) { d.InitPost = and(clause.Exists{Type: "Count", Body: and()}) },
 			ShapeError{Where: "the start edge", Drawn: drawn(12), Shape: "∃"}},
-		"@frame": {func(d *core.Diagram) { d.Edges[1].Guard = and(clause.Builtin{Op: clause.OpFrame}) },
-			ShapeError{Where: "the edge 1", Drawn: drawn(16), Shape: "@frame"}},
-		"an entry of a map": {func(d *core.Diagram) {
-			d.Edges[1].Guard = and(clause.Builtin{Op: clause.OpEq, Args: []clause.Term{clause.Index{Map: n, Key: n}, n}})
-		}, ShapeError{Where: "the edge 1", Drawn: drawn(16), Shape: "the entry of a map, m[k]"}},
-		"edges of one channel out of one state receiving other fields": {func(d *core.Diagram) {
+		"@hide": {"", func(d *core.Diagram) { d.Edges[1].Guard = and(clause.Builtin{Op: "hide"}) },
+			ShapeError{Where: "the edge 1", Drawn: drawn(16), Shape: "@hide"}},
+		"an entry of a map other than in a test": {"", func(d *core.Diagram) {
+			d.Edges[1].Post = and(clause.Builtin{Op: clause.OpEq, Args: []clause.Term{clause.Free{Name: "n", Primed: true}, clause.Index{Map: n, Key: n}}})
+		}, ShapeError{Where: "the edge 1", Drawn: drawn(16), Shape: "the entry of a map, m[k], other than in a test"}},
+		"edges of one channel out of one state receiving other fields": {"", func(d *core.Diagram) {
 			d.Channels = map[string][]types.Type{"inc": {d.Types["n"]}}
 			d.Edges[0].Event.Fields = []core.Field{{Name: "x"}}
 			d.Edges[1].Event = core.Event{Channel: "inc"}
 		}, ShapeError{Where: "the edge 1", Drawn: drawn(16), Shape: "an edge of the channel inc out of counting receiving other fields than another"}},
-		"a guard reading a value after the step": {func(d *core.Diagram) {
+		"a guard reading a value after the step": {"", func(d *core.Diagram) {
 			d.Edges[1].Guard = and(clause.Builtin{Op: clause.OpEq, Args: []clause.Term{clause.Free{Name: "n", Primed: true}, n}})
 		}, ShapeError{Where: "the edge 1", Drawn: drawn(16), Shape: "a guard reading a value after the step"}},
-		"a sent field of no variable": {func(d *core.Diagram) { d.Edges[1].Event.Fields = []core.Field{{Name: "x", Send: true}} },
+		"two @frame of one map": {"candidates", func(d *core.Diagram) { clear(d, frame, frame, at(b, "empty")) },
+			ShapeError{Where: "the edge 0", Drawn: box, Shape: "two @frame of boxes'"}},
+		"an instance put at a state twice": {"candidates", func(d *core.Diagram) { clear(d, frame, at(b, "empty"), at(b, "full")) },
+			ShapeError{Where: "the edge 0", Drawn: box, Shape: "an instance of boxes' put at a state other than once at each key its @frame opens"}},
+		"a key written otherwise than @frame writes it": {"candidates", func(d *core.Diagram) { clear(d, frame, at(clause.Lit{Text: `"b0"`}, "empty")) },
+			ShapeError{Where: "the edge 0", Drawn: box, Shape: "an instance of boxes' put at a state other than once at each key its @frame opens"}},
+		"an instance put at one of several states": {"candidates", func(d *core.Diagram) { clear(d, frame, at(b, "empty", "full")) },
+			ShapeError{Where: "the edge 0", Drawn: box, Shape: "an instance put at one of several states"}},
+		"an entry @frame opens left unconstrained": {"candidates", func(d *core.Diagram) { clear(d, frame) },
+			ShapeError{Where: "the edge 0", Drawn: box, Shape: "an entry of boxes' its @frame opens, neither put at a state by @at nor removed by @notin"}},
+		"an instance put at a state holding variables": {"candidates", func(d *core.Diagram) { d.Families[0].Vars["empty"] = []string{"n"} },
+			ShapeError{Where: "the edge 0", Drawn: box, Shape: "an instance put at a state holding variables"}},
+		"a post's atom giving the map of a family": {"", func(d *core.Diagram) { d.Families = []core.FamilyStates{{Map: "n"}} },
+			ShapeError{Where: "the edge 0", Drawn: drawn(15), Shape: "a post's atom giving the map of a family"}},
+		"the field of a record": {"", func(d *core.Diagram) {
+			d.Edges[1].Guard = and(clause.Builtin{Op: clause.OpEq, Args: []clause.Term{clause.Field{Of: n, Name: "f"}, n}})
+		}, ShapeError{Where: "the edge 1", Drawn: drawn(16), Shape: "the field of a record, t.f"}},
+		"a sent field of no variable": {"", func(d *core.Diagram) { d.Edges[1].Event.Fields = []core.Field{{Name: "x", Send: true}} },
 			ShapeError{Where: "the edge 1", Drawn: drawn(16), Shape: "the sent field x, which names no variable of counting"}},
 	}
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			d, atoms := caseDiagram(t, "ending")
+			if tc.diagram == "" {
+				tc.diagram = "ending"
+			}
+			d, atoms := caseDiagram(t, tc.diagram)
 			tc.change(d)
 
 			// Execute
@@ -210,13 +256,13 @@ func TestWriteTransitionsRefusesADiagramItCannotWrite(t *testing.T) {
 
 func TestShapeErrorNamesWhereTheShapeIsAndWhatItAwaits(t *testing.T) {
 	// Setup
-	err := &ShapeError{Where: "the edge 0", Drawn: core.DrawnAt("d.puml", 12), Shape: "@inputs, an input function", Awaits: awaitsApply}
+	err := &ShapeError{Where: "the edge 0", Drawn: core.DrawnAt("d.puml", 12), Shape: "@apply, a next-state function", Awaits: awaitsApply}
 
 	// Execute
 	got := err.Error()
 
 	// Verify
-	want := "the edge 0 (d.puml:L12): @inputs, an input function is of a shape the transitions written as code do not take yet; it is written of the IR of #531 (post_mode and @apply)"
+	want := "the edge 0 (d.puml:L12): @apply, a next-state function is of a shape the transitions written as code do not take yet; it is written by S4 of #512 (evaluating apply)"
 	if got != want {
 		t.Errorf("Error = %q, want %q", got, want)
 	}
@@ -230,3 +276,36 @@ const endingFile = "csdf/bmc/conformance/testdata/ending/diagram.puml"
 func drawn(line int) []core.Position { return core.DrawnAt(endingFile, line) }
 
 func and(cs ...clause.Formula) clause.And { return clause.And{Conjuncts: cs} }
+
+func TestWriteTransitionsRefusesAnInstancePutAtAStateItCannotBeAt(t *testing.T) {
+	boxesAfter := clause.Free{Name: "boxes", Primed: true}
+	tests := map[string]struct {
+		change func(d *core.Diagram)
+		want   InstanceStateError
+	}{
+		"the map of no family": {func(d *core.Diagram) { d.Families = d.Families[1:] },
+			InstanceStateError{Where: "the edge 0", Drawn: core.DrawnAt("local/BOX.puml", 8), Map: "boxes", State: "empty", NoFamily: true}},
+		"the start state, which is absence": {func(d *core.Diagram) {
+			d.Edges[0].Post.Conjuncts[1] = clause.Builtin{Op: clause.OpAt, Args: []clause.Term{clause.Index{Map: boxesAfter, Key: clause.Free{Name: "b"}}}, States: []string{"none"}}
+		}, InstanceStateError{Where: "the edge 0", Drawn: core.DrawnAt("local/BOX.puml", 8), Map: "boxes", State: "none"}},
+	}
+	for name, tc := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			d, atoms := caseDiagram(t, "candidates")
+			tc.change(d)
+
+			// Execute
+			_, err := writeTransitions(d, glue.Checks{}, atoms, nil)
+
+			// Verify
+			var got *InstanceStateError
+			if !errors.As(err, &got) {
+				t.Fatalf("writeTransitions error = %v, want %v", err, &tc.want)
+			}
+			if diff := cmp.Diff(tc.want, *got); diff != "" {
+				t.Errorf("InstanceStateError (-want +got):\n%s", diff)
+			}
+		})
+	}
+}

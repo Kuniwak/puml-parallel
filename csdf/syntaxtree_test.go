@@ -185,7 +185,7 @@ func TestHoldsDirectivesReadsTheSyntaxTree(t *testing.T) {
 	}{
 		"an !include":            {source: "@startuml\n!include x.puml\n@enduml\n", want: true},
 		"a sync note":            {source: "@startuml\nnote as n\n  sync E : m(i)\nend note\n@enduml\n", want: true},
-		"a <<promote>> block":    {source: "@startuml\nstate \"S\" as s {\n  state \"m : (i : I) ⇸ T\" as b <<promote>>\n}\n@enduml\n", want: true},
+		"a <<promote>> block":    {source: "@startuml\nstate \"S\" as s {\n  state \"m : (i : I) ⇸ T\" as b <<promote>>\n}\n' CSDF-POST-MODE predicate\n@enduml\n", want: true},
 		"an !include ignored":    {source: "@startuml\n' CSDF-IGNORE-BEGIN\n!include x.puml\n' CSDF-IGNORE-END\n@enduml\n", want: false},
 		"a note for the picture": {source: "@startuml\nnote left of s\n  for the picture, sync\nend note\n@enduml\n", want: false},
 		"a diagram without any":  {source: "@startuml\n[*] --> s\n@enduml\n", want: false},

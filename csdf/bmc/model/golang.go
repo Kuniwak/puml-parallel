@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 )
 
 // GoNames is a Go expression of the slice ss, nil of nil: how generated
@@ -62,4 +63,40 @@ func GoRemoved(removed map[string][]string) string {
 		parts = append(parts, fmt.Sprintf("%q: %s", pass, GoNames(removed[pass])))
 	}
 	return "map[string][]string{" + strings.Join(parts, ", ") + "}"
+}
+
+// GoSeen is a Go expression of what a clause sees of an instance at each
+// local state (value.Seen).
+func GoSeen(seen map[string]value.Seen) string {
+	var parts []string
+	for _, st := range slices.Sorted(maps.Keys(seen)) {
+		sn := seen[st]
+		fields := "nil"
+		if sn.Fields != nil {
+			var fs []string
+			for _, f := range slices.Sorted(maps.Keys(sn.Fields)) {
+				fs = append(fs, fmt.Sprintf("%q: %t", f, sn.Fields[f]))
+			}
+			fields = "map[string]bool{" + strings.Join(fs, ", ") + "}"
+		}
+		parts = append(parts, fmt.Sprintf("%q: {Fields: %s, At: %s, Views: %s}", st, fields, GoNames(sn.At), GoNames(sn.Views)))
+	}
+	return "map[string]value.Seen{" + strings.Join(parts, ", ") + "}"
+}
+
+// GoIndependence is a Go expression of the independence in.
+func GoIndependence(in core.Independence) string {
+	var states []string
+	for _, st := range slices.Sorted(maps.Keys(in)) {
+		var ms []string
+		for _, m := range slices.Sorted(maps.Keys(in[st])) {
+			var es []string
+			for _, e := range slices.Sorted(maps.Keys(in[st][m])) {
+				es = append(es, fmt.Sprintf("%d: %q", e, in[st][m][e]))
+			}
+			ms = append(ms, fmt.Sprintf("%q: {%s}", m, strings.Join(es, ", ")))
+		}
+		states = append(states, fmt.Sprintf("%q: {%s}", st, strings.Join(ms, ", ")))
+	}
+	return "core.Independence{" + strings.Join(states, ", ") + "}"
 }

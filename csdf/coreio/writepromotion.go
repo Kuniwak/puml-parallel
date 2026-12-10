@@ -43,6 +43,13 @@ func ReadPromotionAsWritten(file string, source io.Reader) (WrittenPromotion, er
 	if err != nil {
 		return WrittenPromotion{}, fmt.Errorf("coreio.ReadPromotionAsWritten: %w", err)
 	}
+	recorded, err := RecordedPostMode(tree)
+	if err != nil {
+		return WrittenPromotion{}, fmt.Errorf("coreio.ReadPromotionAsWritten: %w", err)
+	}
+	if r.p.PostMode, err = core.ResolvePostMode(recorded, nil); err != nil {
+		return WrittenPromotion{}, fmt.Errorf("coreio.ReadPromotionAsWritten: %w", err)
+	}
 	return WrittenPromotion{
 		p: r.p, declared: r.declared, types: r.types, aliases: r.aliases,
 		includes: r.includes, includeIn: r.includeIn, syncIDs: r.syncIDs, constrainIDs: r.constrainIDs,
@@ -51,16 +58,16 @@ func ReadPromotionAsWritten(file string, source io.Reader) (WrittenPromotion, er
 
 // WritePromotion writes the global diagram w as written, without expanding
 // it, in a canonical order, so that what it prints depends on the diagram
-// and not on how it was authored: the CSDF-INPUTS lines by channel, the
-// modes by ID, each with the variables
-// it declares in their order and its <<promote>> blocks by map, the
-// !include in the block that has it; the start edge, the hand-written
-// edges as Canonical orders them, the sync notes by event, the constrain
-// notes by their line, the assume notes and the channels. Aliases and note
-// IDs are kept; a note written anchored floats, under the ID sync_<event>
-// or constrain<n>, n its place among the constrain notes, and an ID so made
-// that is taken already is an error. Comments, notes for the picture, prose
-// under a directive and the preprocessor's lines are left out.
+// and not on how it was authored: the language it records, the CSDF-INPUTS
+// lines by channel, the modes by ID, each with the variables it declares
+// in their order and its <<promote>> blocks by map, the !include in the
+// block that has it; the start edge, the hand-written edges as Canonical
+// orders them, the sync notes by event, the constrain notes by their line,
+// the assume notes, the channels and the post mode. Aliases and note IDs
+// are kept; a note written anchored floats, under the ID sync_<event> or
+// constrain<n>, n its place among the constrain notes, and an ID so made
+// that is taken already is an error. Comments, notes for the picture,
+// prose under a directive and the preprocessor's lines are left out.
 func WritePromotion(w WrittenPromotion) (string, error) {
 	d, err := Canonical(w.controller())
 	if err != nil {
@@ -73,6 +80,7 @@ func WritePromotion(w WrittenPromotion) (string, error) {
 	mapNames := slices.Sorted(maps.Keys(w.includes))
 	var b strings.Builder
 	b.WriteString("@startuml" + titled(w.p.Name) + "\n")
+	writeLanguage(&b, w.p.Language)
 	writeGlobalInputs(&b, w.p.Inputs)
 	for _, mode := range d.States {
 		label, ok := d.Labels[mode]
@@ -119,7 +127,9 @@ func WritePromotion(w WrittenPromotion) (string, error) {
 		fmt.Fprintf(&b, "note as %s\n  %s\nend note\n", a.ID, noteLine("assume "+a.Text))
 	}
 	writeChannels(&b, d.Channels)
-	b.WriteString("@enduml\n")
+	if err := writeEnd(&b, w.p.PostMode); err != nil {
+		return "", fmt.Errorf("coreio.WritePromotion: %w", err)
+	}
 	return b.String(), nil
 }
 

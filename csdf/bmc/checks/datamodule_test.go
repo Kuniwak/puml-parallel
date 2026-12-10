@@ -24,7 +24,7 @@ func someData(t *testing.T) *Data {
 	d, err := ReadData(strings.NewReader(`{"csdf-checks": 1, "types": {"ID": {"values": ["a"]}}, "symmetric": ["ID"],
 	  "ghosts": [{"name": "total", "initial": 0, "updates": {"add": "added"}}],
 	  "invariants": [{"name": "small", "holds": "is_small"}],
-	  "environment": {"$_0 is open": true, "$_0 is fine": null, "$_0 fits": {"decide": "fits"}, "f($_0)": {"apply": "f"}}}`))
+	  "environment": {"$_0 is open": true, "$_0 fits": {"decide": "fits"}, "f($_0)": {"apply": "f"}}}`))
 
 	if err != nil {
 		t.Fatalf("ReadData: %v", err)
@@ -45,7 +45,7 @@ func TestModuleCallsTheFunctionsTheDataNamesWithTheNamesTheyRead(t *testing.T) {
 		{"an invariant", func(m Module) (any, error) { return m.Broken(glue.Binding{"total": value.Int(1)}) }, []string{"small"}},
 		{"a decision", func(m Module) (any, error) { return m.Decide("$_0 fits", []*value.Value{value.Int(1)}) }, &yes},
 		{"an application", func(m Module) (any, error) { return m.Apply("f($_0)", []*value.Value{value.Int(1)}) }, value.Int(1)},
-		{"a decision of null", func(m Module) (any, error) { return m.Decide("$_0 is fine", nil) }, (*bool)(nil)},
+		{"a decision of a truth value", func(m Module) (any, error) { return m.Decide("$_0 is open", nil) }, &yes},
 		{"the symmetric types", func(m Module) (any, error) { return m.Symmetric, nil }, []string{"ID"}},
 		{"an initial value", func(m Module) (any, error) { return m.Ghosts[0].Initial, nil }, value.Int(0)},
 	}

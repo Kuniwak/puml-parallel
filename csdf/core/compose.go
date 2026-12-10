@@ -19,7 +19,8 @@ import (
 // field it meets, by substitution into the holes of the side that received
 // it, and two sent fields are equal, a builtin @eq. A substitution that
 // would capture a name of that side is refused, as is a state variable both
-// sides hold.
+// sides hold, and two operands of different post modes; the composite is in
+// their post mode.
 //
 // The composite terminates as CSP's does, once both sides have (Roscoe's
 // distributed termination). An end edge leaves a state with no other edge
@@ -29,12 +30,16 @@ import (
 // a side that has terminated. Edges that come out alike, such as a tau
 // loop of each side at a pair of their states, are merged (Dedup).
 func Compose(l, r *Diagram, sync []string) (*Diagram, error) {
+	if l.PostMode != r.PostMode {
+		return nil, fmt.Errorf("core.Compose: one operand's posts read in the post mode %s, the other's in %s", l.PostMode, r.PostMode)
+	}
 	r = renamedApart(l, r)
 	channels, err := sharedChannels(l.Channels, r.Channels)
 	if err != nil {
 		return nil, fmt.Errorf("core.Compose: %w", err)
 	}
 	out := &Diagram{
+		PostMode:  l.PostMode,
 		Vars:      map[string][]string{},
 		Types:     mergedTypes(l.Types, r.Types),
 		Channels:  channels,

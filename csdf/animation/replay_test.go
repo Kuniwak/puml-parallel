@@ -5,8 +5,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/google/go-cmp/cmp"
-
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 )
 
@@ -151,83 +149,26 @@ func TestReplayRefusesAValueTheConeLeftOut(t *testing.T) {
 	}
 }
 
-func TestLoadEnvironmentReadsWhatReproducesTheRun(t *testing.T) {
-	tests := map[string]struct {
-		report string
-		want   *Environment
-	}{
-		"given functions": {
-			report: `{"environment": {"given": ["$_0 が 正", "f"], "env": {"f": false}, "decided": ["f"]}}`,
-			want:   &Environment{Given: []string{"$_0 が 正", "f"}, Env: map[string]bool{"f": false}},
-		},
-		"a seed, which is not read": {
-			report: `{"environment": {"seed": 7, "given": [], "env": {}, "decided": []}}`,
-			want:   &Environment{Given: []string{}, Env: map[string]bool{}},
-		},
-		"nothing given": {
-			report: `{"environment": {"given": [], "env": {}, "decided": []}}`,
-			want:   &Environment{Given: []string{}, Env: map[string]bool{}},
-		},
-		"a report of no environment": {
-			report: `{"deadlocks": []}`,
-			want:   nil,
-		},
-	}
-	for name, tt := range tests {
-		t.Run(name, func(t *testing.T) {
-			// Execute
-			got, err := LoadEnvironment(strings.NewReader(tt.report))
-
-			// Assert
-			if err != nil {
-				t.Fatal(err)
-			}
-			if diff := cmp.Diff(tt.want, got); diff != "" {
-				t.Errorf("LoadEnvironment() mismatch (-want +got):\n%s", diff)
-			}
-		})
-	}
-}
-
-func TestLoadEnvironmentRefusesWhatIsNotAReport(t *testing.T) {
-	// Execute
-	_, err := LoadEnvironment(strings.NewReader("not json"))
-
-	// Assert
-	if err == nil {
-		t.Error("LoadEnvironment() = nil, want an error")
-	}
-}
-
-func TestLoadFindingPicksOneFindingAndTheEnvironment(t *testing.T) {
-	two := `{"deadlocks":[{"replay":{"initial":[0],"steps":[]}},{"replay":{"initial":[1],"steps":[]}}],"environment":{"given":[],"env":{},"decided":[]}}`
+func TestLoadFindingPicksOneFinding(t *testing.T) {
+	two := `{"deadlocks":[{"replay":{"initial":[0],"steps":[]}},{"replay":{"initial":[1],"steps":[]}}],"environment":{"given":[],"decided":[]}}`
 	tests := map[string]struct {
 		report      string
 		n           int
 		wantInitial string
-		wantEnv     *Environment
 		wantErr     string
 	}{
-		"the first":            {report: two, n: 0, wantInitial: "[0]", wantEnv: &Environment{Given: []string{}, Env: map[string]bool{}}},
-		"the second":           {report: two, n: 1, wantInitial: "[1]", wantEnv: &Environment{Given: []string{}, Env: map[string]bool{}}},
+		"the first":            {report: two, n: 0, wantInitial: "[0]"},
+		"the second":           {report: two, n: 1, wantInitial: "[1]"},
 		"no environment":       {report: `{"deadlocks":[{"replay":{"initial":[0],"steps":[]}}]}`, wantInitial: "[0]"},
 		"past the last":        {report: two, n: 2, wantErr: "no finding 2; the report records 2 (0 to 1)"},
 		"a negative index":     {report: two, n: -1, wantErr: "no finding -1"},
 		"no finding":           {report: `{"deadlocks":[]}`, wantErr: "the report records no finding"},
 		"not csdfirbmc's JSON": {report: "not json", wantErr: "not csdfirbmc --json output"},
-		"an environment of no env": {
-			report:  `{"deadlocks":[{"replay":{"initial":[0],"steps":[]}}],"environment":{"given":["f"],"decided":[]}}`,
-			wantErr: "records no env; make it again with this release's csdfirbmc --json",
-		},
-		"an env of a function not given": {
-			report:  `{"deadlocks":[{"replay":{"initial":[0],"steps":[]}}],"environment":{"given":[],"env":{"f":true},"decided":[]}}`,
-			wantErr: `gives "f" a value, but does not list it as given`,
-		},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			finding, env, err := LoadFinding(strings.NewReader(tt.report), tt.n)
+			finding, err := LoadFinding(strings.NewReader(tt.report), tt.n)
 
 			// Assert
 			if tt.wantErr != "" {
@@ -241,9 +182,6 @@ func TestLoadFindingPicksOneFindingAndTheEnvironment(t *testing.T) {
 			}
 			if string(finding.Replay.Initial) != tt.wantInitial {
 				t.Errorf("LoadFinding() initial = %s, want %s", finding.Replay.Initial, tt.wantInitial)
-			}
-			if diff := cmp.Diff(tt.wantEnv, env); diff != "" {
-				t.Errorf("LoadFinding() environment mismatch (-want +got):\n%s", diff)
 			}
 		})
 	}

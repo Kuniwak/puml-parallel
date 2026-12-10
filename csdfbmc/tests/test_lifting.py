@@ -331,7 +331,7 @@ class LiftingTest(unittest.TestCase):
             "another marker version": (dict(MARKERS, language={"name": "python", "version": "1"}),
                                        "the diagram records the language python 1, but the glue reads python, marker version 2"),
             "a construct csdfirbmc does not evaluate yet": (
-                with_init(MARKERS, atom("csdfbuiltin.remove($n, $n)")), "csdfirbmc does not read the construct remove yet"),
+                with_init(MARKERS, atom("csdfbuiltin.remove($n, $n, 'a')")), "csdfirbmc does not read the construct remove yet"),
             "a term of the glue's language": (
                 with_init(MARKERS, atom("csdfbuiltin.eq($n', 1 + 1)")), "csdfirbmc does not read a term of the glue's language in a construct yet"),
             "a call of the marker package of no marker's shape": (

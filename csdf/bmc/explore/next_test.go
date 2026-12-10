@@ -39,7 +39,7 @@ func TestInitialIsTheValuesOfTheStartStateTheStartPostAdmits(t *testing.T) {
 	checks, side := printerSide()
 
 	// Execute
-	got, err := Initial(m, checks, side, nil)
+	got, err := Initial(m, checks, side)
 
 	// Assert
 	if err != nil {
@@ -65,7 +65,7 @@ func TestNextIsTheValuesAfterTheEdgePerValueOfTheFields(t *testing.T) {
 			checks, side := printerSide()
 
 			// Execute
-			got, err := Next(m, checks, side, nil, "idle", []json.RawMessage{json.RawMessage(`3`)}, tc.edge)
+			got, err := Next(m, checks, side, "idle", []json.RawMessage{json.RawMessage(`3`)}, tc.edge)
 
 			// Assert
 			if err != nil {
@@ -98,7 +98,7 @@ func TestNextRefusesAQueryOfNoEdgeOrOfOtherValues(t *testing.T) {
 			checks, side := printerSide()
 
 			// Execute
-			_, err := Next(m, checks, side, nil, tc.state, tc.values, tc.edge)
+			_, err := Next(m, checks, side, tc.state, tc.values, tc.edge)
 
 			// Assert
 			if err == nil || !strings.Contains(err.Error(), tc.want) {

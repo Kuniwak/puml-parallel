@@ -137,6 +137,57 @@ func TestNewMainFunc(t *testing.T) {
 			wantStdoutEmpty: true,
 			wantStderr:      "flag provided but not defined: -no-comments",
 		},
+		"-post-mode against the post mode the global diagram records is refused with exit 2": {
+			args:            []string{"-post-mode", "next-state-func"},
+			file:            membersPath,
+			wantExit:        2,
+			wantStdoutEmpty: true,
+			wantStderr:      "the diagram gives ' CSDF-POST-MODE predicate, but -post-mode gives next-state-func",
+		},
+		"-post-mode agreeing with the global diagram writes its post mode": {
+			args:       []string{"-post-mode", "predicate"},
+			file:       "testdata/INPUTS_GO.puml",
+			wantStdout: []string{"' CSDF-POST-MODE predicate\n@enduml\n"},
+		},
+		"-post-mode naming no post mode is refused": {
+			args:            []string{"-post-mode", "relation"},
+			file:            membersPath,
+			wantExit:        1,
+			wantStdoutEmpty: true,
+			wantStderr:      `the post mode "relation" is neither predicate nor next-state-func`,
+		},
+		"a promotion of next-state functions writes each as the glue's marker of its term, with its local states": {
+			args:       []string{"-evaluator-go"},
+			file:       "testdata/NEXT.puml",
+			wantStdout: []string{`running --> running : inc?k ; csdfbuiltin.At(csdfbuiltin.Index($cs, $k), "idle") && csdfbuiltin.Let($n < 3, $n, csdfbuiltin.Field(csdfbuiltin.Index($cs, $k), "n")) ; csdfbuiltin.Promote($cs, $k, "idle", "idle", Inc($n))`, `running --> running : make?k ; csdfbuiltin.Notin($k, $cs) ; csdfbuiltin.Create($cs, $k, "idle", Zero())`, `' CSDF-POST-MODE next-state-func`},
+		},
+		"a local tau edge in next-state-func mode is refused, naming the edge, why, that it is open, and the predicate mode to read it in meanwhile": {
+			args:            []string{"-evaluator-go"},
+			file:            "testdata/NEXT_TAU.puml",
+			wantExit:        1,
+			wantStdoutEmpty: true,
+			wantStderr:      "the tau edge idle --> idle of cs: in next-state-func mode a promoted edge writes the entry of the instance its event's ID field names, and a tau names none; promoting a tau that keeps its instance is open (docs/NEXT_STATE_FUNCTIONS.md, Promotion); a promotion in CSDF-POST-MODE predicate promotes it",
+		},
+		"a local edge omitting its post is promoted into a term of no body, the identity, in the Go glue's spelling": {
+			args:       []string{"-evaluator-go"},
+			file:       "testdata/NEXT_KEEP.puml",
+			wantStdout: []string{`running --> running : inc?k ; csdfbuiltin.At(csdfbuiltin.Index($cs, $k), "idle") && csdfbuiltin.Let($n < 3, $n, csdfbuiltin.Field(csdfbuiltin.Index($cs, $k), "n")) ; csdfbuiltin.Promote($cs, $k, "idle", "idle")`, `running --> running : make?k ; csdfbuiltin.Notin($k, $cs) ; csdfbuiltin.Create($cs, $k, "ready")`},
+		},
+		"a local edge omitting its post is promoted into a term of no body, in the Python glue's spelling": {
+			args:       []string{"-evaluator-module", "csdfbmc.python_glue"},
+			file:       "testdata/NEXT_KEEP.puml",
+			wantStdout: []string{`csdfbuiltin.promote($cs, $k, "idle", "idle")`, `csdfbuiltin.create($cs, $k, "ready")`},
+		},
+		"a local edge omitting its post is promoted into a term of no body, in the English glue's phrase": {
+			args:       []string{"-evaluator-module", "csdfbmc.nl_glue en"},
+			file:       "testdata/NEXT_KEEP.puml",
+			wantStdout: []string{`moves from <|idle|> to <|idle|>|}`, `is created in $cs at <|ready|>|}`},
+		},
+		"a promotion of next-state functions prints each term in JSON": {
+			args:       []string{"-format", "json"},
+			file:       "testdata/NEXT.puml",
+			wantStdout: []string{`"post_mode":"next-state-func"`, `"key":{"kind":"free","name":"k"},"kind":"promote","locals":["n"],"map":{"kind":"free","name":"cs"},"source":"idle","target":"idle"`},
+		},
 		"-lint-only prints nothing": {
 			args:            []string{"-lint-only"},
 			file:            membersPath,
@@ -237,6 +288,7 @@ state "稼働中" as running {
 note as s
   sync OPEN : reviews(審査ID)
 end note
+' CSDF-POST-MODE predicate
 @enduml
 `,
 			wantExit:        1,
@@ -250,7 +302,7 @@ end note
 		},
 		"the !include of a diagram on standard input is resolved against -base": {
 			args:       []string{"-format", "json"},
-			stdin:      "@startuml G\nstate \"R\" as r {\n  state \"members : (会員ID : 会員ID) ⇸ Member\" as m <<promote>> {\n    !include local/MEMBER.puml\n  }\n}\n[*] --> r\n@enduml\n",
+			stdin:      "@startuml G\nstate \"R\" as r {\n  state \"members : (会員ID : 会員ID) ⇸ Member\" as m <<promote>> {\n    !include local/MEMBER.puml\n  }\n}\n[*] --> r\n' CSDF-POST-MODE predicate\n@enduml\n",
 			base:       "../../../examples/csdfpromote",
 			wantStdout: []string{`"version":6`, `"families":[{`},
 		},

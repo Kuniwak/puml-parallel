@@ -34,7 +34,7 @@ func TestStartIsAGlueOfThisProcessRenderingAndLiftingItsLanguage(t *testing.T) {
 	if r.Language() != (core.Language{Name: "en", Version: "2"}) || !slices.Equal(atom.Text, []string{"{|", " is empty|}"}) {
 		t.Errorf("rendered %+v in %v; want {|$0 is empty|} in en 2", atom, r.Language())
 	}
-	if err != nil || !ok || !formstest.Same(t, lifted, form) {
+	if err != nil || !ok || !formstest.Same(t, lifted.Form, form) {
 		t.Errorf("lifted %v, %t, %v; want %v", lifted, ok, err, form)
 	}
 }

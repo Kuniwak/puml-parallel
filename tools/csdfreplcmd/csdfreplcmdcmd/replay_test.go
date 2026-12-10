@@ -11,22 +11,22 @@ import (
 	"github.com/google/go-cmp/cmp"
 )
 
-func TestParseReplaySendsTheEnvironmentOfTheReport(t *testing.T) {
+func TestParseReplaySendsThePathOfTheFinding(t *testing.T) {
 	tests := map[string]struct {
 		report  string
-		want    *animation.Environment
+		want    *animation.Replay
 		wantErr string
 	}{
 		"a run given a function": {
-			report: `{"deadlocks":[{"replay":{"initial":[0],"steps":[]}}],"environment":{"given":["f"],"env":{"f":true},"decided":[]}}`,
-			want:   &animation.Environment{Given: []string{"f"}, Env: map[string]bool{"f": true}},
+			report: `{"deadlocks":[{"replay":{"initial":[0],"steps":[]}}],"environment":{"given":["f"],"decided":[]}}`,
+			want:   &animation.Replay{Initial: []byte("[0]"), Steps: []animation.ReplayStep{}},
 		},
 		"a report of no environment": {
 			report: `{"deadlocks":[{"replay":{"initial":[0],"steps":[]}}]}`,
-			want:   nil,
+			want:   &animation.Replay{Initial: []byte("[0]"), Steps: []animation.ReplayStep{}},
 		},
 		"a report of no finding": {
-			report:  `{"deadlocks":[],"environment":{"given":[],"env":{},"decided":[]}}`,
+			report:  `{"deadlocks":[],"environment":{"given":[],"decided":[]}}`,
 			wantErr: "records no finding",
 		},
 	}
@@ -52,8 +52,8 @@ func TestParseReplaySendsTheEnvironmentOfTheReport(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if diff := cmp.Diff(tt.want, opts.req.Environment); diff != "" {
-				t.Errorf("the request's environment mismatch (-want +got):\n%s", diff)
+			if diff := cmp.Diff(tt.want, opts.req.Replay); diff != "" {
+				t.Errorf("the request's replay mismatch (-want +got):\n%s", diff)
 			}
 		})
 	}

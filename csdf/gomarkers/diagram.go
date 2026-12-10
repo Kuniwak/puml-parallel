@@ -31,10 +31,19 @@ func (Glue) Render(form forms.Form, _ core.Role, primed []bool) (clause.AtomWire
 	return clause.AtomWire{Text: text, Holes: holes, Primed: primed}, nil
 }
 
-// Lift is the form Lift reads of the source of atom: the Go glue's markers
-// are spelled alike in every version it reads.
-func (Glue) Lift(atom clause.AtomWire, _ core.Role, _ string) (forms.Form, bool, error) {
-	return Lift(Source(atom.Text, atom.Holes), atom.Primed)
+// Lift is the form Lift reads of the source of atom, with its conjuncts
+// as the Go glue writes them (rendering.ConjunctAtoms): the Go glue's
+// markers are spelled alike in every version it reads.
+func (g Glue) Lift(atom clause.AtomWire, role core.Role, _ string) (rendering.LiftAnswer, bool, error) {
+	form, ok, err := Lift(Source(atom.Text, atom.Holes), atom.Primed)
+	if err != nil || !ok {
+		return rendering.LiftAnswer{}, ok, err
+	}
+	conjuncts, err := rendering.ConjunctAtoms(g.Render, form, role, atom.Primed)
+	if err != nil {
+		return rendering.LiftAnswer{}, false, err
+	}
+	return rendering.LiftAnswer{Form: form, Conjuncts: conjuncts}, true, nil
 }
 
 // Lifted is diagram, as csdfpromote -format json prints it, with every atom
@@ -102,13 +111,13 @@ func Diagram(source io.Reader) (*core.Diagram, error) {
 // holding csdfbuiltin., is refused, for its language is not recorded.
 func LiftRecorded(other core.Lift) core.Lift {
 	goLift := rendering.LiftWith(Glue{})
-	return func(f clause.And, role core.Role, recorded *core.Language) (clause.And, error) {
+	return func(f clause.And, role core.Role, recorded *core.Language) (core.Lifted, error) {
 		switch {
 		case recorded == nil:
 			if markerShaped(f) {
-				return clause.And{}, fmt.Errorf("the clause holds a marker of a glue, %s…, but the diagram records no language: write the line ' CSDF-LANGUAGE NAME VERSION of the glue (docs/NO_BUILTIN_SYNTAX.md)", markerPrefix)
+				return core.Lifted{}, fmt.Errorf("the clause holds a marker of a glue, %s…, but the diagram records no language: write the line ' CSDF-LANGUAGE NAME VERSION of the glue (docs/NO_BUILTIN_SYNTAX.md)", markerPrefix)
 			}
-			return f, nil
+			return core.LiftedAsWritten(f), nil
 		case isGo(recorded):
 			return goLift(f, role, recorded)
 		}

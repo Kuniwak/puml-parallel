@@ -20,4 +20,5 @@ end note
 note as fewItems
   constrain make?i ; Lt(Int(int64(Len($items))), Int(2))
 end note
+' CSDF-POST-MODE predicate
 @enduml

@@ -11,4 +11,5 @@ state "稼働中" as running {
 }
 
 [*] --> running
+' CSDF-POST-MODE predicate
 @enduml
