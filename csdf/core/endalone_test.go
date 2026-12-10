@@ -188,3 +188,16 @@ func TestOmegaIsNoStateADiagramCanName(t *testing.T) {
 		t.Errorf("Omega = %q is an identifier, which a state ID may be", Omega)
 	}
 }
+
+func TestDescribedIsTheNameOfAnEdgeAndWhereItWasDrawn(t *testing.T) {
+	// Setup
+	e := Edge{Src: "a", Dst: "b", Event: Event{Channel: "go"}, Drawn: DrawnAt("d.puml", 3)}
+
+	// Execute
+	got := e.Described()
+
+	// Verify
+	if want := "a --> b : go" + DrawnNote(e.Drawn); got != want {
+		t.Errorf("Described = %q, want %q", got, want)
+	}
+}
