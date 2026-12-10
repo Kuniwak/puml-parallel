@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"io"
 
-	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/explore"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
@@ -29,7 +28,7 @@ type request struct {
 // and invariants. It answers {"results": ...}, or {"error": MESSAGE} when
 // side cannot answer or the request is none of these; the error it gives
 // is of reading in or writing out.
-func Serve(in io.Reader, out io.Writer, side explore.Side) error {
+func Serve(in io.Reader, out io.Writer, side *Side) error {
 	scanner := bufio.NewScanner(in)
 	scanner.Buffer(make([]byte, 0, 64*1024), 1<<30)
 	w := bufio.NewWriter(out)
@@ -54,7 +53,7 @@ func Serve(in io.Reader, out io.Writer, side explore.Side) error {
 }
 
 // answerOf is side's answer to the request line.
-func answerOf(line []byte, side explore.Side) (any, error) {
+func answerOf(line []byte, side *Side) (any, error) {
 	var r request
 	if err := json.Unmarshal(line, &r); err != nil {
 		return nil, err
@@ -89,7 +88,7 @@ func answerOf(line []byte, side explore.Side) (any, error) {
 }
 
 // askValues is side's results of the request r of lists of values.
-func askValues(side explore.Side, r request, values [][]*value.Value) (any, error) {
+func askValues(side *Side, r request, values [][]*value.Value) (any, error) {
 	switch r.Op {
 	case "guard":
 		return side.Guard(r.Atom, values)
