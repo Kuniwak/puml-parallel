@@ -5,6 +5,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Kuniwak/puml-parallel/v14/csdf"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
 )
@@ -142,5 +144,38 @@ func TestSourceDecoratesADiagramOfNextStateFunctions(t *testing.T) {
 				t.Errorf("Source() = %q, want it to hold %q", out, tt.want)
 			}
 		})
+	}
+}
+
+func TestTreeWritesAConjunctAsItsGlueWroteItInPlaceOfItsSpell(t *testing.T) {
+	// Setup: a glue showing each conjunct it lifts as SHOWN, whose spell
+	// would write it as RENDERED.
+	source := "@startuml\nstate \"a\" as a\na : x ; Nat\n[*] --> a : $x' is zero\n' CSDF-POST-MODE predicate\n@enduml\n"
+	tree, err := csdf.Parse("test.puml", strings.NewReader(source))
+	if err != nil {
+		t.Fatal(err)
+	}
+	shown := clause.And{Conjuncts: []clause.Formula{clause.Atom{Parts: []clause.Part{clause.Text("SHOWN")}}}}
+	lift := func(f clause.And, _ core.Role, _ *core.Language) (core.Lifted, error) {
+		var out core.Lifted
+		out.Clause = f
+		for _, c := range clause.Flat(f) {
+			out.Conjuncts = append(out.Conjuncts, core.Conjunct{Read: clause.And{Conjuncts: []clause.Formula{c}}, Shown: shown})
+		}
+		return out, nil
+	}
+	spell := func(clause.And, core.Role, *core.Language) (clause.And, error) {
+		return clause.And{Conjuncts: []clause.Formula{clause.Atom{Parts: []clause.Part{clause.Text("RENDERED")}}}}, nil
+	}
+
+	// Execute
+	out, err := Tree("test.puml", source, tree, coreio.SourcesIncluder(nil), lift, English, spell)
+
+	// Assert
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(out, "SHOWN") || strings.Contains(out, "RENDERED") {
+		t.Errorf("Tree() = %q, want the conjunct as SHOWN", out)
 	}
 }
