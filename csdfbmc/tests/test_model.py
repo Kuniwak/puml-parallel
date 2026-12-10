@@ -114,6 +114,17 @@ class DiagramTest(unittest.TestCase):
         f = d.families["m"]
         self.assertEqual(("key", "none", ("none", "open"), {"none": (), "open": ("cnt", "tag")}), (f.key, f.init, f.states, f.vars))
 
+    def test_reads_the_blocks_and_labels_of_each_family(self):
+        # Setup
+        doc = diagram({"G": ["m"]}, "G", families=[family("m", "none", {"none": [], "open": []}, blocks={"G": "GM"}, labels={"open": "開いている"})])
+
+        # Execute
+        d = Diagram.from_json(doc)
+
+        # Assert
+        f = d.families["m"]
+        self.assertEqual(({"G": "GM"}, {"open": "開いている"}), (dict(f.blocks), dict(f.labels)))
+
     def test_reads_the_observation_of_each_family(self):
         # Setup
         observing = dict(family("m", "none", {"none": [], "open": ["cnt", "tag"]}),

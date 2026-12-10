@@ -17,7 +17,8 @@ import (
 // the diagram read first writes, nothing the JSON could drop dropped.
 func TestTheJSONOfADiagramWritesItBack(t *testing.T) {
 	cases := map[string]string{
-		"an observation": "@startuml\n' CSDF-OBSERVE live = a\n' CSDF-OBSERVE x\nstate \"n\" as n\nstate \"a\" as a\na : x ; N\n[*] --> n\nn --> a : MAKE\n' CSDF-POST-MODE predicate\n@enduml\n",
+		"an observation":               "@startuml\n' CSDF-OBSERVE live = a\n' CSDF-OBSERVE x\nstate \"n\" as n\nstate \"a\" as a\na : x ; N\n[*] --> n\nn --> a : MAKE\n' CSDF-POST-MODE predicate\n@enduml\n",
+		"a family's blocks and labels": "@startuml\nstate \"r\" as r {\n  r : xs ; K ⇸ V\n  state \"xs : (k : K) ⇸ V\" as rXs <<family>> {\n    state \"none\" as n\n    state \"live one\" as l\n    l : c ; N\n    ' CSDF-OBSERVE c\n    [*] --> n\n  }\n}\n[*] --> r\n' CSDF-POST-MODE predicate\n@enduml\n",
 	}
 	for name, source := range cases {
 		t.Run(name, func(t *testing.T) {

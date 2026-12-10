@@ -70,7 +70,7 @@ func promotedDiagram(t testing.TB, name string, states []string, stateVars map[s
 		"channels": channels, "init": "running", "init_drawn": []any{},
 		"init_post": []any{map[string]any{"kind": "builtin", "op": "empty", "args": []any{primed("cs")}}},
 		"edges":     append([]any{makes}, edges...), "ends": []any{}, "assumes": []any{},
-		"families": []any{map[string]any{"map": "cs", "key": "k", "key_type": "K", "init": "none", "states": append([]string{"none"}, states...), "vars": stateVars}},
+		"families": []any{map[string]any{"map": "cs", "key": "k", "key_type": "K", "init": "none", "states": append([]string{"none"}, states...), "vars": stateVars, "blocks": map[string]any{"running": "runningCs"}, "labels": map[string]any{}}},
 	}
 	b, err := json.Marshal(d)
 	if err != nil {

@@ -131,13 +131,14 @@ def _typed(vs, types):
     return [{"name": v, "type": types.get(v, v)} for v in vs]
 
 
-def family(m, init, states, key="k", key_type=None, types=None):
+def family(m, init, states, key="k", key_type=None, types=None, blocks=None, labels=None):
     """The family of the map m keyed by the IDs of key_type, the type named
     like key unless given: states maps each local state to its variables, in
     order, of the types types gives, else of the types named like them; init
-    is the start state, which is absence."""
+    is the start state, which is absence; blocks and labels are its blocks
+    and the labels of its local states, none unless given."""
     return {"map": m, "key": key, "key_type": key if key_type is None else key_type, "init": init, "states": list(states),
-            "vars": {s: _typed(vs, types or {}) for s, vs in states.items()}}
+            "vars": {s: _typed(vs, types or {}) for s, vs in states.items()}, "blocks": dict(blocks or {}), "labels": dict(labels or {})}
 
 
 def typed_vars(states, types=None):

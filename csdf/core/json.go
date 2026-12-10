@@ -69,9 +69,11 @@ type DiagramDoc struct {
 // parameter Key and KeyType, the type of the IDs that key the map, its
 // local states in order, the start state among them, which is absence, and
 // the variables of every local state with their types, an instance's
-// fields there (an empty list for one with none), and, when its local
-// diagram declares one, its observation (Observes), none when everything
-// is observed.
+// fields there (an empty list for one with none); the alias of its block
+// in each state of the diagram it is written in, and the labels of the
+// local states labelled apart from their IDs, both outside the meaning as
+// the diagram's labels are; and, when its local diagram declares one, its
+// observation (Observes), none when everything is observed.
 type FamilyDoc struct {
 	Map      string              `json:"map"`
 	Key      string              `json:"key"`
@@ -79,6 +81,8 @@ type FamilyDoc struct {
 	Init     string              `json:"init"`
 	States   []string            `json:"states"`
 	Vars     map[string][]VarDoc `json:"vars"`
+	Blocks   map[string]string   `json:"blocks"`
+	Labels   map[string]string   `json:"labels"`
 	Observes *[]ObservableDoc    `json:"observes,omitempty"`
 }
 
@@ -153,6 +157,22 @@ func observationOf(docs *[]ObservableDoc) *Observation {
 		}
 	}
 	return o
+}
+
+// stringsDoc is m as a document writes it, {} for none.
+func stringsDoc(m map[string]string) map[string]string {
+	out := map[string]string{}
+	maps.Copy(out, m)
+	return out
+}
+
+// stringsOf is the map doc writes, nil for none: the inverse of
+// stringsDoc.
+func stringsOf(doc map[string]string) map[string]string {
+	if len(doc) == 0 {
+		return nil
+	}
+	return maps.Clone(doc)
 }
 
 // VarDoc is a state variable and its type.
@@ -691,7 +711,8 @@ func diagramDocOf(d *Diagram) (DiagramDoc, error) {
 		if f.KeyType.IsZero() {
 			return DiagramDoc{}, fmt.Errorf("the family of %s: its IDs have no type", f.Map)
 		}
-		fd := FamilyDoc{Map: f.Map, Key: f.Key, KeyType: f.KeyType.String(), Init: f.Init, States: append([]string{}, f.States...), Vars: map[string][]VarDoc{}, Observes: observableDocs(f.Observes)}
+		fd := FamilyDoc{Map: f.Map, Key: f.Key, KeyType: f.KeyType.String(), Init: f.Init, States: append([]string{}, f.States...), Vars: map[string][]VarDoc{},
+			Blocks: stringsDoc(f.Blocks), Labels: stringsDoc(f.Labels), Observes: observableDocs(f.Observes)}
 		for _, s := range f.States {
 			if fd.Vars[s], err = varDocs(f.Vars[s], f.Types); err != nil {
 				return DiagramDoc{}, fmt.Errorf("the family of %s, at %s: %w", f.Map, s, err)
@@ -821,7 +842,8 @@ func (doc DiagramDoc) diagram() (*Diagram, error) {
 		if err != nil {
 			return nil, fmt.Errorf("the family of %s: the type of its IDs: %w", fd.Map, err)
 		}
-		f := FamilyStates{Map: fd.Map, Key: fd.Key, KeyType: key, Init: fd.Init, States: append([]string{}, fd.States...), Vars: map[string][]string{}, Types: map[string]types.Type{}, Observes: observationOf(fd.Observes)}
+		f := FamilyStates{Map: fd.Map, Key: fd.Key, KeyType: key, Init: fd.Init, States: append([]string{}, fd.States...), Vars: map[string][]string{}, Types: map[string]types.Type{},
+			Blocks: stringsOf(fd.Blocks), Labels: stringsOf(fd.Labels), Observes: observationOf(fd.Observes)}
 		if !slices.Equal(slices.Sorted(maps.Keys(fd.Vars)), slices.Sorted(slices.Values(fd.States))) {
 			return nil, fmt.Errorf("the family of %s: its variables are of the states %v, not of each of its states %v", fd.Map, slices.Sorted(maps.Keys(fd.Vars)), fd.States)
 		}

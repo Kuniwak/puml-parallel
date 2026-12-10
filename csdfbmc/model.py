@@ -455,7 +455,10 @@ class Family:
     that key the map. observes is what a clause may read of an instance,
     as its local diagram declares it, in order: (view, its states) for a
     view and (variable, None) for a variable; None when it declares
-    nothing, and everything is observed."""
+    nothing, and everything is observed. blocks are the alias of its block
+    in each state of the diagram it is written in, and labels the labels of
+    the local states labelled apart from their IDs, both outside the
+    meaning, as the diagram's labels are."""
     init: str
     states: tuple[str, ...]
     vars: FrozenMap   # local state -> the tuple of its variables, in declaration order
@@ -463,6 +466,8 @@ class Family:
     key_type: str = ""
     types: FrozenMap = field(default_factory=lambda: FrozenMap({}))   # local variable -> its type
     observes: tuple | None = None
+    blocks: FrozenMap = field(default_factory=lambda: FrozenMap({}))   # state of the diagram -> the alias of the block there
+    labels: FrozenMap = field(default_factory=lambda: FrozenMap({}))   # local state -> its label
 
 
     def observation(self) -> tuple:
@@ -549,7 +554,7 @@ def _typed_vars(docs, where: str, types: dict[str, str]) -> tuple[str, ...]:
 
 
 def _family_of(doc: dict, held: set[str]) -> tuple[str, Family]:
-    _fields(doc, "a family", ("map", "key", "key_type", "init", "states", "vars"), ("observes",))
+    _fields(doc, "a family", ("map", "key", "key_type", "init", "states", "vars", "blocks", "labels"), ("observes",))
     m, states = doc["map"], tuple(doc["states"])
     if not isinstance(doc["key"], str) or not doc["key"]:
         raise ValueError(f"the family of {m}: no key names the IDs of its map")
@@ -566,7 +571,7 @@ def _family_of(doc: dict, held: set[str]) -> tuple[str, Family]:
     types: dict[str, str] = {}
     local = {s: _typed_vars(doc["vars"][s], f"the family of {m}", types) for s in states}
     return m, Family(doc["init"], states, FrozenMap(local), doc["key"], doc["key_type"], FrozenMap(types),
-                     _observes_of(doc.get("observes"), f"the family of {m}"))
+                     _observes_of(doc.get("observes"), f"the family of {m}"), FrozenMap(doc["blocks"]), FrozenMap(doc["labels"]))
 
 
 def _states(doc: dict) -> tuple:
