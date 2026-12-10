@@ -79,8 +79,8 @@ func (m Module) Broken(b glue.Binding) ([]string, error) {
 	return out, nil
 }
 
-// Decide is the truth ENVIRONMENT gives the function fn of args, nil when
-// it gives none (a Given of nothing, which Check refuses).
+// Decide is the truth ENVIRONMENT gives the function fn of args; a Given
+// of nothing, which Check refuses, is an error.
 func (m Module) Decide(fn string, args []*value.Value) (*bool, error) {
 	g, ok := m.Environment[fn]
 	switch {
@@ -96,7 +96,7 @@ func (m Module) Decide(fn string, args []*value.Value) (*bool, error) {
 		}
 		return &t, nil
 	}
-	return nil, nil
+	return nil, givenNothing(fn)
 }
 
 // Apply is the value ENVIRONMENT gives the function fn, which a term

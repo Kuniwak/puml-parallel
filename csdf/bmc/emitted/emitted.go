@@ -158,9 +158,6 @@ func (c Calls) Decide(fn string, args ...*value.Value) (bool, error) {
 	if err != nil {
 		return false, err
 	}
-	if t == nil {
-		return false, &model.UndecidedError{Functions: []string{fn}}
-	}
 	return *t, nil
 }
 

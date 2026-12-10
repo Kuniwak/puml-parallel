@@ -416,11 +416,10 @@ A `checks.Given` gives a function of the environment
 keyed, as in Python, by the function's name (`clause.FunctionOf`: the
 atom's text with each hole written `$_N`).
 
-`None`, which once left a function to the run-time `--env`, has no Go
-form: `checks.Leave()` is removed with `--env` (#515, step 1.5b), and a
-`Given` built by none of the three is refused by `Module.Check`. A
-function the checks leave open is defined in the definitions (DEFS), the
-key left out; changing a value means emitting the model again.
+A function the checks do not give is defined in the definitions (DEFS),
+the key left out; `None` has no Go form, and a `Given` built by none of
+the three is refused by `Module.Check`. Changing a value means emitting
+the model again.
 
 The compiler reads these keys from the source of the checks module
 (`compile.EnvironmentOf`): `Module` is declared once, its last statement
@@ -577,7 +576,7 @@ which reads the arguments and prints what
 | --- | --- |
 | `Guard(atom, values)` | the guard adapter of the atom's key, of each list of values |
 | `Post(atom, values)` | the post adapter of the atom's key, of each list of values |
-| `Decide(fn, values)` | `Module.Decide`: `Environment[fn]`'s truth, its `Decide` of the values, or nil for `Leave` |
+| `Decide(fn, values)` | `Module.Decide`: `Environment[fn]`'s truth, or its `Decide` of the values; a `Given` of nothing is an error |
 | `Apply(fn, values)` | `Module.Apply`: `Environment[fn]`'s `Apply` of the values |
 | `Ghosts(event, envs)` | `Module.GhostsAfter`: each ghost's update of the event, or its value in the binding when it has none |
 | `Invariants(envs)` | `Module.Broken`: the names of the invariants whose reads a binding binds and that do not hold of it |

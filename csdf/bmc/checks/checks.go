@@ -174,10 +174,15 @@ func (m Module) Check() error {
 	for _, fn := range sortedKeys(m.Environment) {
 		g := m.Environment[fn]
 		if g.truth == nil && g.decide == nil && g.apply == nil {
-			return fmt.Errorf("ENVIRONMENT gives %s by nothing; give it by Truth, Decide or Apply, or define it in the DEFS of the glue and leave the key out", fn)
+			return givenNothing(fn)
 		}
 	}
 	return nil
+}
+
+// givenNothing refuses the function fn ENVIRONMENT gives by nothing.
+func givenNothing(fn string) error {
+	return fmt.Errorf("ENVIRONMENT gives %s by nothing; give it by Truth, Decide or Apply, or define it in the DEFS of the glue and leave the key out", fn)
 }
 
 // checkReads says why reads and all do not say what a function reads: by

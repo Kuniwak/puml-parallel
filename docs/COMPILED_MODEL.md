@@ -1034,8 +1034,7 @@ Implementation order
 --------------------
 
 1. This record.
-2. Structural: the ghosts' names into `Schema`, the needs into the model
-   (removed with `--env` by step 1.5b),
+2. Structural: the ghosts' names into `Schema`,
    `Transitions` derived from `LabelledTransitions`, a context on every
    part, the drivers as `bmc.Run` with options parsed by cliflag.
 3. `Sources` a parameter of `LabelledTransitions`, with `ChooserOf`,

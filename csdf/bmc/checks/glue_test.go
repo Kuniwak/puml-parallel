@@ -221,4 +221,12 @@ func TestTheModuleAnswersTheFunctionsOfTheEnvironment(t *testing.T) {
 			t.Errorf("err = %v, want an UndeclaredError", err)
 		}
 	})
+	t.Run("given nothing", func(t *testing.T) {
+		m := aModule()
+		m.Environment["it snows"] = Given{}
+		got, err := m.Decide("it snows", nil)
+		if err == nil || !strings.Contains(err.Error(), "ENVIRONMENT gives it snows by nothing") {
+			t.Errorf("Decide = %v, %v; want an error saying ENVIRONMENT gives it by nothing", got, err)
+		}
+	})
 }

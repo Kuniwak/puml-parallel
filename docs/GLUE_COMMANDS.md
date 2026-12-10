@@ -528,12 +528,10 @@ DOMAIN = {"values": [VALUE, ...]}
   position) that the environment declares, in place of the glue's `term`,
   as `decide` gives the truth of one in predicate position in place of
   `guard`.
-  `null`, which once left a function to the run-time `--env`, is refused
-  when the data is read, as `None` in a checks module and
-  `checks.Leave()`, which no longer exists, are: `--env` is removed
-  (#515, step 1.5b), so a function is defined in the DEFS of the glue
-  (the AOT stubs directory is DEFS too), the key left out, or fixed here,
-  and changing a value means emitting the model again.
+  A function is given here or defined in the DEFS of the glue (the AOT
+  stubs directory is DEFS too), the key left out; `null` is refused when
+  the data is read, as `None` in a checks module is. Changing a value
+  means emitting the model again.
 - Every key is optional but `csdf-checks` and `types`; an unknown key is
   refused.
 
@@ -1115,16 +1113,11 @@ increments each a failing test first and one commit:
    time, when the driver asks it. The emitted model reads for it the files of the
    checks module and of the definitions it carries (`CsdfSources`,
    `CsdfDefsSources`); a model renaming nothing is refused with
-   `--symmetry: the model renames nothing of its states`. `--env`, which
-   gave a function of the environment a value at run time, is removed
-   rather than added (#515, step 1.5b): every function of the environment
-   is defined in DEFS (the AOT stubs directory is DEFS too) or fixed in
-   the checks' `ENVIRONMENT`, and the checks data, a checks module or
-   `checks.Leave()` leaving one to `--env` (`null`, `None`) is refused
-   when the checks are read. Changing a value means emitting the model
-   again, so the model has no environment part and the driver is asked
-   no environment; csdfirbmc refuses `--env` as an option it does not
-   know, as every driver does (Consistency).
+   `--symmetry: the model renames nothing of its states`. The driver
+   takes no option giving the environment (`--env` was removed, #515,
+   step 1.5b): every function of it is defined in DEFS or given in the
+   checks' `ENVIRONMENT`, so the model has no environment part
+   (Consistency).
 8. The web forms: `web` of csdfglue-python (the Pyodide path moved out of
    csdfreplweb) and of csdfglue-go, and csdfreplweb bundling them.
    Revised by docs/COMPILED_MODEL.md: step 8 is the model's worker and
