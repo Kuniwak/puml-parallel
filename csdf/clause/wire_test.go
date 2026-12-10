@@ -208,6 +208,7 @@ func TestAtomOfRefuses(t *testing.T) {
 }
 
 func TestAtomOverReadsEachArgumentOnceInTheOrderItsHolesFirstCome(t *testing.T) {
+	// Setup
 	m, n := Free{Name: "m"}, Free{Name: "n"}
 	tests := map[string]struct {
 		holes   []int
