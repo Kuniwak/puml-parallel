@@ -273,9 +273,7 @@ var refusedShapes = map[string]struct{ shape, awaits string }{}
 // emitted model, which does not give what it asks yet (docs/COMPILED_MODEL.md,
 // Implementation order, step 1.5b of #515), each with what the refusal
 // says.
-var refusedByDriver = map[string]string{
-	"symmetry": "--symmetry: the model's diagram is not annotated with its symmetry; annotate it first with csdfirsym",
-}
+var refusedByDriver = map[string]string{}
 
 // statsShaped is the JSON report with its stats only as their shape: each
 // edge by its name and index, its counts dropped. A model reports the work
