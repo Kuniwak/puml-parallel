@@ -295,39 +295,39 @@ type SessionInfo struct {
 // RecordingLift is lift recording each clause it gives, in the order it is
 // asked; recorded is what it gave so far, as the lifted of a session_new.
 func RecordingLift(lift coreio.Lift) (recording coreio.Lift, recorded func() ([]byte, error)) {
-	return recordingAnswers(lift, core.LiftedDocOf)
+	return RecordingAnswers(lift, core.LiftedDocOf)
 }
 
 // ReplayedLift gives, clause by clause, the clauses RecordingLift recorded
 // in raw, for a reading of the same source in the same order; a reading
 // asking for more is an error.
 func ReplayedLift(raw []byte) (core.Lift, error) {
-	return replayedAnswers[core.Lift](raw, core.LiftedOfDoc, "proto.ReplayedLift", "lifted")
+	return ReplayedAnswers[core.Lift](raw, core.LiftedOfDoc, "proto.ReplayedLift", "lifted")
 }
 
 // RecordingSpell is spell recording each clause it writes back, in the
 // order it is asked; recorded is what it wrote so far, as the spelled of a
 // session_new.
 func RecordingSpell(spell core.Spell) (recording core.Spell, recorded func() ([]byte, error)) {
-	return recordingAnswers(spell, core.FormulaDocOf)
+	return RecordingAnswers(spell, core.FormulaDocOf)
 }
 
 // ReplayedSpell writes back, clause by clause, the clauses RecordingSpell
 // recorded in raw, for a display of the same diagram (animation.DisplayOf)
 // asking in the same order; a display asking for more is an error.
 func ReplayedSpell(raw []byte) (core.Spell, error) {
-	return replayedAnswers[core.Spell](raw, core.FormulaOfDocs, "proto.ReplayedSpell", "spelled")
+	return ReplayedAnswers[core.Spell](raw, core.FormulaOfDocs, "proto.ReplayedSpell", "spelled")
 }
 
-// answerFunc is a function answering O for a clause of a role, in a diagram
+// AnswerFunc is a function answering O for a clause of a role, in a diagram
 // recording a language: a lift or a spell.
-type answerFunc[O any] interface {
+type AnswerFunc[O any] interface {
 	~func(clause.And, core.Role, *core.Language) (O, error)
 }
 
-// recordingAnswers is f recording each answer it gives, as docOf writes it,
+// RecordingAnswers is f recording each answer it gives, as docOf writes it,
 // in the order it is asked; recorded is what it gave so far.
-func recordingAnswers[F answerFunc[O], O, D any](f F, docOf func(O) (D, error)) (recording F, recorded func() ([]byte, error)) {
+func RecordingAnswers[F AnswerFunc[O], O, D any](f F, docOf func(O) (D, error)) (recording F, recorded func() ([]byte, error)) {
 	var docs []D
 	recording = func(c clause.And, role core.Role, l *core.Language) (O, error) {
 		var zero O
@@ -345,10 +345,10 @@ func recordingAnswers[F answerFunc[O], O, D any](f F, docOf func(O) (D, error)) 
 	return recording, func() ([]byte, error) { return json.Marshal(docs) }
 }
 
-// replayedAnswers gives, clause by clause, the answers recordingAnswers
+// ReplayedAnswers gives, clause by clause, the answers RecordingAnswers
 // recorded in raw, read back by ofDoc, which done names; asking for more is
 // an error, named by who.
-func replayedAnswers[F answerFunc[O], O, D any](raw []byte, ofDoc func(D) (O, error), who, done string) (F, error) {
+func ReplayedAnswers[F AnswerFunc[O], O, D any](raw []byte, ofDoc func(D) (O, error), who, done string) (F, error) {
 	var docs []D
 	if err := json.Unmarshal(raw, &docs); err != nil {
 		return nil, fmt.Errorf("%s: %w", who, err)
