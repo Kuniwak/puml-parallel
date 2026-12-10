@@ -27,7 +27,6 @@ func aModule() Module {
 			"$_0 holds": Decide(func(...*value.Value) bool { return true }),
 			"f($_0)":    Apply(func(args ...*value.Value) *value.Value { return args[0] }),
 			"it rains":  Truth(false),
-			"it snows":  Leave(),
 		},
 		Symmetric: []string{"ID"},
 	}

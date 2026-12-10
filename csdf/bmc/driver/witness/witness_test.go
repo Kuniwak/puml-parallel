@@ -31,14 +31,13 @@ func TestRunWritesTheWitnessesUnderTheDirectoryGiven(t *testing.T) {
 	}
 }
 
-func TestRunRefusesOptionsWithoutABoundOrAJobAndAnEnvironmentTheModelDoesNotTake(t *testing.T) {
+func TestRunRefusesOptionsWithoutABoundOrAJob(t *testing.T) {
 	tests := map[string]struct {
 		options witness.Options
 		want    string
 	}{
-		"no bound":               {options: witness.Options{Jobs: 1}, want: "witness.Run: MaxStates 0 is not positive"},
-		"no job":                 {options: witness.Options{MaxStates: 1}, want: "witness.Run: Jobs 0 is not positive"},
-		"an undeclared function": {options: witness.Options{MaxStates: 1, Jobs: 1, Env: map[string]bool{"f": true}}, want: `the environment gives "f", which the checks module's ENVIRONMENT does not declare`},
+		"no bound": {options: witness.Options{Jobs: 1}, want: "witness.Run: MaxStates 0 is not positive"},
+		"no job":   {options: witness.Options{MaxStates: 1}, want: "witness.Run: Jobs 0 is not positive"},
 	}
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {

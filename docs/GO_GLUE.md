@@ -136,12 +136,12 @@ so a marker is read as the builtin of its construct and evaluated by the
 walk. A diagram recording another language or version, a marker in a
 diagram recording none, a term other than a hole or a literal in a
 construct, and a construct no builtin reads yet are refused with exit 2.
-csdfparallel, csdfhide and csdfpromote given `-evaluator-go` read and
-write the markers through the same table, in-process
-(docs/NO_BUILTIN_SYNTAX.md, Tools):
+csdfparallel, csdfhide and csdfpromote read and write the markers through
+the same table, in the command csdfglue-go, the glue of a diagram recording
+go (docs/NO_BUILTIN_SYNTAX.md, Tools):
 
 ```
-$ csdfpromote -evaluator-go -format json printer_retry_go.puml
+$ csdfpromote -format json printer_retry_go.puml
 ```
 
 The functions of csdfbuiltin mean their constructs where an atom calls
@@ -412,10 +412,14 @@ A `checks.Given` gives a function of the environment
 | `True`, `False` | `checks.Truth(true)`, `checks.Truth(false)` |
 | `lambda a, b: ...`, an atom | `checks.Decide(func(args ...*value.Value) bool { ... })` |
 | `lambda a, b: ...`, a term | `checks.Apply(func(args ...*value.Value) *value.Value { ... })` |
-| `None` | `checks.Leave()`, given by `--env` |
 
 keyed, as in Python, by the function's name (`clause.FunctionOf`: the
 atom's text with each hole written `$_N`).
+
+A function the checks do not give is defined in the definitions (DEFS),
+the key left out; `None` has no Go form, and a `Given` built by none of
+the three is refused by `Module.Check`. Changing a value means emitting
+the model again.
 
 The compiler reads these keys from the source of the checks module
 (`compile.EnvironmentOf`): `Module` is declared once, its last statement
@@ -474,6 +478,17 @@ read by the same rules (`inprocess.Parsed.EnvironmentTellsApart`,
 terms the atom passes may; a function given otherwise is checked by
 trying it on every value of its arguments' types, as csdfirbmc tries a
 Python function it cannot read.
+
+For an emitted model, the declaration is judged once by the pass
+`csdfirsym` (docs/GLUE_COMMANDS.md, step 7), which asks the glue
+`-evaluator` gives over the protocol: an atom by `symmetric`, the checks
+code by `module_symmetric` when the checks data names a function, and a
+function of the environment by trying it, through `apply` and `decide`,
+on every value of its arguments' types. The emitted model renames by the
+annotation the pass writes and reads no source. csdfglue-go does not
+answer `symmetric` or `module_symmetric` yet, so `csdfirsym` with it
+refuses a diagram whose atoms may read an ID, or checks data naming a
+function, saying the glue does not answer the request.
 
 ### Checks data as code
 
@@ -572,7 +587,7 @@ which reads the arguments and prints what
 | --- | --- |
 | `Guard(atom, values)` | the guard adapter of the atom's key, of each list of values |
 | `Post(atom, values)` | the post adapter of the atom's key, of each list of values |
-| `Decide(fn, values)` | `Module.Decide`: `Environment[fn]`'s truth, its `Decide` of the values, or nil for `Leave` |
+| `Decide(fn, values)` | `Module.Decide`: `Environment[fn]`'s truth, or its `Decide` of the values; a `Given` of nothing is an error |
 | `Apply(fn, values)` | `Module.Apply`: `Environment[fn]`'s `Apply` of the values |
 | `Ghosts(event, envs)` | `Module.GhostsAfter`: each ghost's update of the event, or its value in the binding when it has none |
 | `Invariants(envs)` | `Module.Broken`: the names of the invariants whose reads a binding binds and that do not hold of it |
@@ -628,7 +643,7 @@ release with `csdfirbmc go` (docs/GLUE_COMMANDS.md, Migration); what
 The executable takes the arguments of csdfirbmc it supports:
 
 ```
-csdfirbmc-go <diagram.json> [--max-states N] [--env NAME=true|false]... [--all] [--json] [--cone] [--por] [--symmetry] [--stats]
+csdfirbmc-go <diagram.json> [--max-states N] [--all] [--json] [--cone] [--por] [--symmetry] [--stats]
 ```
 
 and walks with the compiled side, reduced by `--cone`, `--por` and
@@ -649,7 +664,7 @@ It also answers what a REPL asks at a value prompt, as `csdfirbmc next`
 does:
 
 ```
-csdfirbmc-go next <diagram.json> (--initial | --state JSON --edge N) [--env NAME=true|false]...
+csdfirbmc-go next <diagram.json> (--initial | --state JSON --edge N)
 ```
 
 With `--initial`, the values of the start state the start post admits;
@@ -786,10 +801,9 @@ refused. It answers:
   (csdf/bmc/bfs) with a visitor and a folder of its own. The module
   requires the checker by a `replace` of its sources, which it carries
   under `checker/`, so `go build` in its directory reads no module proxy.
-  Every driver takes `--max-states`, `--jobs` and `--env`, its result the
-  same with any jobs; `--env` it refuses as csdfirbmc does, and gives the
-  model's part of the environment the values of the functions the checks
-  data leaves to it, exploring the model that part answers. The bounded
+  Every driver takes `--max-states` and `--jobs`, its result the same
+  with any jobs; the environment is the one the model was emitted with,
+  no option giving it a value. The bounded
   model checker prints csdfirbmc's JSON report, `--json` being its only
   form; the witness search, selected by `--witness DIR`, writes a shortest
   trace covering each edge and each end under DIR (README, Finding

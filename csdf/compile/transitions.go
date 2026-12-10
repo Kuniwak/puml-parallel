@@ -150,6 +150,10 @@ func writeTransitions(d *core.Diagram, checks glue.Checks, atoms GeneratedAtoms,
 	if err != nil {
 		return transitionsCode{}, err
 	}
+	symmetry, err := d.Symmetry()
+	if err != nil {
+		return transitionsCode{}, err
+	}
 	removed, err := d.Removed()
 	if err != nil {
 		return transitionsCode{}, err
@@ -181,6 +185,10 @@ func writeTransitions(d *core.Diagram, checks glue.Checks, atoms GeneratedAtoms,
 	}
 	if independent != nil {
 		fmt.Fprintf(&w.b, "\t\tIndependent: %s,\n", model.GoIndependence(independent))
+		w.usesCore = true
+	}
+	if symmetry != nil {
+		fmt.Fprintf(&w.b, "\t\tSymmetry: %s,\n", model.GoSymmetry(*symmetry))
 		w.usesCore = true
 	}
 	w.b.WriteString("\t}\n}\n")

@@ -1,7 +1,7 @@
 @startuml ENVIRONMENT
 ' CSDF-LANGUAGE go 2
 ' A counter whose setting the environment allows or not, of constructs
-' and of one atom the checks data leaves to --env: no language's atom. It
+' and of one atom the checks data gives true: no language's atom. It
 ' stops at 1, where it is stuck.
 state "counting" as counting
 counting : n ; Count

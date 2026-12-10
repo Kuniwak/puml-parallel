@@ -95,7 +95,7 @@ func TestGlueGivesTheGhostsInvariantsEnvironmentAndSymmetricTypes(t *testing.T) 
 		Invariants: []glue.Invariant{{Name: "ok"}, {Name: "small", Reads: reads("served", "z")}},
 		Environment: map[string]glue.Given{
 			"$_0 holds": {Function: true}, "f($_0)": {Function: true},
-			"it rains": {Truth: &no}, "it shines": {Truth: &yes}, "it snows": {},
+			"it rains": {Truth: &no}, "it shines": {Truth: &yes},
 		},
 	}
 	got.Types = nil
@@ -194,7 +194,6 @@ func TestTheModuleAnswersTheFunctionsOfTheEnvironment(t *testing.T) {
 	}{
 		"decided": {fn: "$_0 holds", want: &yes},
 		"a truth": {fn: "it rains", want: &no},
-		"left":    {fn: "it snows", want: nil},
 	}
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {
@@ -222,4 +221,39 @@ func TestTheModuleAnswersTheFunctionsOfTheEnvironment(t *testing.T) {
 			t.Errorf("err = %v, want an UndeclaredError", err)
 		}
 	})
+	t.Run("given nothing", func(t *testing.T) {
+		m := aModule()
+		m.Environment["it snows"] = Given{}
+		got, err := m.Decide("it snows", nil)
+		if err == nil || !strings.Contains(err.Error(), "ENVIRONMENT gives it snows by nothing") {
+			t.Errorf("Decide = %v, %v; want an error saying ENVIRONMENT gives it by nothing", got, err)
+		}
+	})
+}
+
+func TestTheDataGivesItsTypesSymmetricTypesAndEnvironmentAsTheChecksRequestDoes(t *testing.T) {
+	// Setup
+	yes := true
+	d, err := ReadData(strings.NewReader(`{"csdf-checks": 1, "types": {"ID": {"values": ["a", "b"]}}, "symmetric": ["ID"],
+		"environment": {"it shines": true, "f($_0)": {"apply": "F"}, "$_0 holds": {"decide": "Holds"}}}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Execute
+	got, err := d.Glue()
+
+	// Assert
+	if err != nil {
+		t.Fatal(err)
+	}
+	ids := []*value.Value{value.String("a"), value.String("b")}
+	want := glue.Checks{
+		Types:       map[string]glue.Type{"ID": {Domain: glue.Domain{Values: &ids}}},
+		Symmetric:   []string{"ID"},
+		Environment: map[string]glue.Given{"it shines": {Truth: &yes}, "f($_0)": {Function: true}, "$_0 holds": {Function: true}},
+	}
+	if diff := cmp.Diff(want, got, cmp.Comparer(value.Equal)); diff != "" {
+		t.Errorf("(-want +got):\n%s", diff)
+	}
 }

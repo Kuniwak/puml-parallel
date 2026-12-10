@@ -107,8 +107,7 @@ nothing observed.
   keyword, which may read every name: the walk sends it every name it binds,
   and an analysis of what the properties read (csdfbmc.checks.property_reads)
   refuses it. "environment" says how ENVIRONMENT gives each function it
-  declares: a truth value, a function of its arguments, or nothing, which
-  leaves it to --env.
+  declares: a truth value or a function of its arguments.
 - {"op": "checks", "data": CHECKS-DATA} -> {"ghosts": [{"name": NAME,
   "updates": {EVENT: READS, ...}}, ...], "invariants": [{"name": NAME,
   "reads": READS}, ...], "environment": {FUNCTION: "function", ...}}: the
@@ -118,11 +117,9 @@ nothing observed.
   then answers the five below with its DEFS, type_values reading the
   data's types. A run whose checks data names no function sends none.
 - {"op": "decide", "function": FUNCTION, "values": [[VALUE, ...], ...]} ->
-  {"results": [true | false | null, ...]}: per list of values of its
-  arguments, as a glue sees them, the value ENVIRONMENT gives the function,
-  null where it leaves it to --env; a function ENVIRONMENT does not declare
-  is an error. The handler never sees --env: the walk gives --env's value
-  to each function decide answers null for.
+  {"results": [true | false, ...]}: per list of values of its
+  arguments, as a glue sees them, the value ENVIRONMENT gives the function;
+  a function ENVIRONMENT does not declare is an error.
 - {"op": "apply", "function": FUNCTION, "values": [[VALUE, ...], ...]} ->
   {"results": [VALUE, ...]}: per list of values, the value of the function a
   term applies, each instance in it as the map of its fields.

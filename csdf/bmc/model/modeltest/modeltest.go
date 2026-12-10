@@ -32,13 +32,12 @@ var End = Pair{Edge: -1}
 // Graph is a model of control states alone, of no ghost: its start
 // states, its edges by index and the pairs out of each control state.
 // Its types are Types, the names each edge leaves to choice Chosen,
-// which it reads no source of. It has no invariant, no sample, no function of the environment and
-// nothing removed; it needs of the environment what Needed says.
+// which it reads no source of. It has no invariant, no sample and
+// nothing removed.
 type Graph struct {
 	Starts []string
 	Labels []model.Edge
 	Pairs  map[string][]Pair
-	Needed model.Needs
 	Types  map[string][]*value.Value
 	Chosen [][]model.Typed
 }
@@ -84,10 +83,6 @@ func (g *Graph) Broken(context.Context, model.State) ([]string, error) { return 
 
 func (g *Graph) Witness(context.Context, model.State) (string, error) { return "", nil }
 
-func (g *Graph) WithEnvironment(env map[string]bool) (model.Model, error) {
-	return model.WithoutEnvironment(g, env)
-}
-
 func (g *Graph) Removed() map[string][]string { return nil }
 
 // Independent is nil: no pass annotates a graph.
@@ -101,14 +96,6 @@ func (g *Graph) Counting() (model.Model, model.Counted) { return g, nil }
 
 // Identity is the graph's, none.
 func (g *Graph) Identity() string { return "" }
-
-func (g *Graph) Needs() model.Needs { return g.Needed }
-
-// Needing is g needing n of the environment.
-func (g *Graph) Needing(n model.Needs) *Graph {
-	g.Needed = n
-	return g
-}
 
 // Chain is s0 -e0-> s1 -e1-> … of n states, the last stuck.
 func Chain(n int) *Graph {
@@ -149,10 +136,6 @@ type Checked struct {
 	ByControl map[string][]string
 }
 
-func (c *Checked) WithEnvironment(env map[string]bool) (model.Model, error) {
-	return model.WithoutEnvironment(c, env)
-}
-
 func (c *Checked) Broken(_ context.Context, s model.State) ([]string, error) {
 	return c.ByControl[s.Control], nil
 }
@@ -164,33 +147,14 @@ type Sampled struct {
 	ByControl map[string]string
 }
 
-func (s *Sampled) WithEnvironment(env map[string]bool) (model.Model, error) {
-	return model.WithoutEnvironment(s, env)
-}
-
 func (s *Sampled) Witness(_ context.Context, st model.State) (string, error) {
 	return s.ByControl[st.Control], nil
-}
-
-// Gated is a graph with a function of the environment: the model in which
-// the function "open" has a value is Open's graph by that value.
-type Gated struct {
-	*Graph
-	Open map[bool]*Graph
-}
-
-func (g *Gated) WithEnvironment(env map[string]bool) (model.Model, error) {
-	return g.Open[env["open"]], nil
 }
 
 // Reduced is a graph whose diagram a pass removed variables from.
 type Reduced struct {
 	*Graph
 	ByPass map[string][]string
-}
-
-func (r *Reduced) WithEnvironment(env map[string]bool) (model.Model, error) {
-	return model.WithoutEnvironment(r, env)
 }
 
 func (r *Reduced) Removed() map[string][]string { return r.ByPass }

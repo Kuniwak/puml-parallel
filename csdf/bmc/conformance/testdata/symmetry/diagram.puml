@@ -1,7 +1,7 @@
 @startuml LAMPS
-' Lamps each made, then turned on and off, independently of one another:
-' --por takes the steps of one lamp at a time (csdfirpor annotates
-' diagram.json; csdfirbmc --por agrees).
+' Lamps each made, then turned on and off, interchangeably:
+' --symmetry stores a state by one renaming of the lamps (csdfirsym
+' annotates diagram.json; csdfirbmc --symmetry agrees).
 state "running" as running {
   state "lamps : (l : L) ⇸ Lamp" as runningLamps <<promote>> {
     !include local/LAMP.puml

@@ -131,9 +131,8 @@ type Invariant struct {
 	Reads *[]string `json:"reads"`
 }
 
-// Given is how ENVIRONMENT gives a function: a truth value (Truth), a
-// function of its arguments (Function), or neither, which leaves it to the
-// walk's --env.
+// Given is how ENVIRONMENT gives a function: a truth value (Truth) or a
+// function of its arguments (Function); neither gives it nothing.
 type Given struct {
 	Truth    *bool
 	Function bool
@@ -199,7 +198,7 @@ func (c *Client) Checks() (Checks, error) {
 }
 
 // Decide gives, per list of values of its arguments, the value ENVIRONMENT
-// gives the function, nil where it leaves it to --env.
+// gives the function, nil where it gives none.
 func (c *Client) Decide(function string, values [][]*value.Value) ([]*bool, error) {
 	return results[*bool](c, "glue.Client.Decide", map[string]any{"op": "decide", "function": function, "values": value.WireLists(values)}, len(values))
 }

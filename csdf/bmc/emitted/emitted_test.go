@@ -14,6 +14,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/report"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/spec"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
 )
 
@@ -367,68 +368,6 @@ func allowed() emitted.Diagram {
 	return d
 }
 
-// leftToEnv is the model of allowed whose function Allowed($_0) the
-// checks module leaves to --env.
-func leftToEnv(t *testing.T) model.Model {
-	t.Helper()
-	mod := module()
-	mod.Environment = map[string]checks.Given{"Allowed($_0)": checks.Leave()}
-	return newModel(t, allowed(), mod)
-}
-
-func TestAFunctionLeftToEnvRefusesTheModelBeforeItIsGiven(t *testing.T) {
-	// Setup
-	open := leftToEnv(t)
-
-	// Execute
-	_, err := open.Initial(t.Context())
-
-	// Verify
-	var undecided *model.UndecidedError
-	if !errors.As(err, &undecided) {
-		t.Errorf("Initial error = %v, want an UndecidedError", err)
-	}
-}
-
-func TestAFunctionLeftToEnvIsDecidedByTheEnvironmentGiven(t *testing.T) {
-	for name, c := range map[string]struct {
-		allowed bool
-		want    int
-	}{"allowed": {true, 1}, "denied": {false, 0}} {
-		t.Run(name, func(t *testing.T) {
-			// Setup
-			m, err := model.Prepare(leftToEnv(t), map[string]bool{"Allowed($_0)": c.allowed})
-			if err != nil {
-				t.Fatal(err)
-			}
-
-			// Execute
-			got, err := m.LabelledTransitions(t.Context(), state("counting", 0, 0), model.Own(m))
-
-			// Verify
-			if err != nil {
-				t.Fatal(err)
-			}
-			if len(got) != c.want {
-				t.Errorf("LabelledTransitions = %v, want %d", got, c.want)
-			}
-		})
-	}
-}
-
-func TestAFunctionLeftToEnvIsNeeded(t *testing.T) {
-	// Setup
-	open := leftToEnv(t)
-
-	// Execute
-	got := open.Needs()
-
-	// Verify
-	if diff := cmp.Diff(model.Needs{Declared: []string{"Allowed($_0)"}, LeftToEnv: []string{"Allowed($_0)"}}, got); diff != "" {
-		t.Errorf("Needs (-want +got):\n%s", diff)
-	}
-}
-
 func TestNewRefusesASentFieldNamingNoVariableOfItsSource(t *testing.T) {
 	// Setup
 	d := counter()
@@ -520,7 +459,7 @@ func TestTheBoundedModelCheckerRefusesWhatAnEmittedModelDoesNotGive(t *testing.T
 		options bmc.Options
 		want    error
 	}{
-		"--symmetry": {bmc.Options{MaxStates: 10, Jobs: 1, Symmetry: true}, bmc.ErrNotRenaming},
+		"--symmetry of a diagram not annotated": {bmc.Options{MaxStates: 10, Jobs: 1, Symmetry: true}, bmc.ErrNotRenaming},
 	}
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {
@@ -535,6 +474,32 @@ func TestTheBoundedModelCheckerRefusesWhatAnEmittedModelDoesNotGive(t *testing.T
 				t.Errorf("bmc.Run error = %v, want %v", err, tc.want)
 			}
 		})
+	}
+}
+
+func TestTheModelOfADiagramAnnotatedWithItsSymmetryRenamesAStateByIt(t *testing.T) {
+	// Setup: the counter's n read as an ID of the group a, b.
+	d := counter()
+	d.Symmetry = &core.Symmetry{Groups: [][]string{{"a", "b"}}, Names: []string{"n"}, Fields: []string{}, Maps: []string{}}
+	m := newModel(t, d, module())
+	of := func(id string) model.State {
+		return model.State{Control: "counting", Values: []*value.Value{value.String(id)}, Ghosts: []*value.Value{value.Int(0)}}
+	}
+
+	// Execute
+	representative, err := m.Symmetric()
+	if err != nil || representative == nil {
+		t.Fatalf("Symmetric = %v, %v", representative, err)
+	}
+	a, errA := representative(of("a"))
+	b, errB := representative(of("b"))
+
+	// Assert
+	if err := errors.Join(errA, errB); err != nil {
+		t.Fatal(err)
+	}
+	if diff := cmp.Diff(a, b, eq); diff != "" {
+		t.Errorf("the representatives differ (-a +b):\n%s", diff)
 	}
 }
 

@@ -18,7 +18,7 @@ type Options struct {
 	Common *tools.CommonOptions
 	// Glue names the glue; its command lifts the markers of a language
 	// other than go, and the Go glue's table those of go as without it.
-	Glue  gluelaunch.RenderingGlue
+	Glue  gluelaunch.GivenGlues
 	Input toolinput.FileInput
 	Words decorate.Words
 	// Dir is the directory the !include lines are read relative to: the
@@ -63,7 +63,7 @@ is written decorated into that directory at the path its !include writes,
 and the !include reads it there: the drawing of the output then shows the
 local diagrams decorated too, while the directory is there.
 
-`+toolglue.LiftUsage+`Given -evaluator-go, csdfdecorate reads them as without it.
+`+toolglue.LiftUsage+`
 
 Options:
 `)

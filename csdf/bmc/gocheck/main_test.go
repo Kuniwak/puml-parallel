@@ -13,12 +13,12 @@ func TestMainRefusesWhatItCannotWalk(t *testing.T) {
 		args []string
 		want string
 	}{
-		"no diagram":           {args: nil, want: "csdfirbmc: give the diagram"},
-		"an option it lacks":   {args: []string{"d.json", "--avoid", "e"}, want: "-avoid"},
-		"a malformed --env":    {args: []string{"d.json", "--env", "x"}, want: "NAME=true|false"},
-		"two diagrams":         {args: []string{"a.json", "b.json"}, want: "b.json"},
-		"a diagram not there":  {args: []string{"/no/such/diagram.json"}, want: "/no/such/diagram.json"},
-		"a bound not positive": {args: []string{"d.json", "--max-states", "x"}, want: "max-states"},
+		"no diagram":                {args: nil, want: "csdfirbmc: give the diagram"},
+		"an option it lacks":        {args: []string{"d.json", "--avoid", "e"}, want: "-avoid"},
+		"--env, which is no option": {args: []string{"d.json", "--env", "x=true"}, want: "flag provided but not defined: -env"},
+		"two diagrams":              {args: []string{"a.json", "b.json"}, want: "b.json"},
+		"a diagram not there":       {args: []string{"/no/such/diagram.json"}, want: "/no/such/diagram.json"},
+		"a bound not positive":      {args: []string{"d.json", "--max-states", "x"}, want: "max-states"},
 	}
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {

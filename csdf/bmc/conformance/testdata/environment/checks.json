@@ -3,5 +3,5 @@
   "types": {
     "Count": {"values": [0, 1, 2]}
   },
-  "environment": {"Allowed($_0)": null}
+  "environment": {"Allowed($_0)": true}
 }

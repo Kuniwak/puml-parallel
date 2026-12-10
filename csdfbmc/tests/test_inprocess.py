@@ -64,12 +64,13 @@ class RunTest(unittest.TestCase):
         self.assertEqual(([[0, '{"candidates": [{"params": {}, "values": [2]}]}\n', ""]] * 2, 1), (answers, len(self.opened)))
 
     def test_inputs_named_otherwise_are_opened_again(self):
-        # Setup: --env is no input the checks module declares, so the
-        # second call fails, but only after opening its inputs.
+        # Setup: checks named otherwise, though alike, are other inputs.
         run(self.initial(), self.sessions)
+        other = self.checks.replace("t.py", "u.py")
+        self.write(other, "TYPES = {}\n")
 
         # Execute
-        run(self.initial("--env", "x=true"), self.sessions)
+        run(["next", self.diagram, other, *self.initial()[3:]], self.sessions)
 
         # Assert
         self.assertEqual(2, len(self.opened))

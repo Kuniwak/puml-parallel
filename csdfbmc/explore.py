@@ -613,7 +613,7 @@ class Explorer:
         that does not take the atom's arguments."""
         applied = self.d.applied()
         arity = {**applied, **{a.function: len(a.args) for a, _, _ in self.d.atoms()}}
-        unknown = [n for n in self.environment.declared if n not in arity]
+        unknown = [n for n in self.environment.given if n not in arity]
         if unknown:
             raise ValueError(f"the environment declares {', '.join(map(repr, sorted(unknown)))}, which names no function of the diagram")
         for name, g in self.environment.given.items():

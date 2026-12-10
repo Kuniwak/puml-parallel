@@ -100,3 +100,14 @@ func GoIndependence(in core.Independence) string {
 	}
 	return "core.Independence{" + strings.Join(states, ", ") + "}"
 }
+
+// GoSymmetry is a Go expression of the symmetry a pass annotates a
+// diagram with, a *core.Symmetry.
+func GoSymmetry(s core.Symmetry) string {
+	groups := make([]string, len(s.Groups))
+	for i, g := range s.Groups {
+		groups[i] = strings.TrimPrefix(GoNames(g), "[]string")
+	}
+	return fmt.Sprintf("&core.Symmetry{Groups: [][]string{%s}, Names: %s, Fields: %s, Maps: %s}",
+		strings.Join(groups, ", "), GoNames(s.Names), GoNames(s.Fields), GoNames(s.Maps))
+}

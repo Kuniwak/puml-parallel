@@ -487,7 +487,7 @@ now, the others and the REPL family by `-checks FILE`:
   "ghosts": [{"name": NAME, "initial": VALUE,
               "updates": {EVENT: FUNCTION, ...}}, ...],
   "invariants": [{"name": NAME, "holds": FUNCTION}, ...],
-  "environment": {ATOM-FUNCTION: true | false | null
+  "environment": {ATOM-FUNCTION: true | false
                   | {"decide": FUNCTION} | {"apply": FUNCTION}, ...}
 }
 ```
@@ -522,12 +522,16 @@ DOMAIN = {"values": [VALUE, ...]}
   of that function's parameters, as a Python function's are today.
 - `environment` is keyed by the function of an atom (`clause.FunctionOf`:
   its text with each hole written `$_N`). `true` and `false` give it that
-  value, `null` leaves it to `--env`, and `decide` or `apply` names the
+  value, and `decide` or `apply` names the
   function of the DEFS that decides it as an atom or applies it as a term.
   An `apply` gives the value of an atom in value position (Atoms in value
   position) that the environment declares, in place of the glue's `term`,
   as `decide` gives the truth of one in predicate position in place of
   `guard`.
+  A function is given here or defined in the DEFS of the glue (the AOT
+  stubs directory is DEFS too), the key left out; `null` is refused when
+  the data is read, as `None` in a checks module is. Changing a value
+  means emitting the model again.
 - Every key is optional but `csdf-checks` and `types`; an unknown key is
   refused.
 
@@ -758,8 +762,7 @@ Each part answers a list in a language for bounded model checking, its
 order the order of exploration, and a set in a language for proof, which
 may be infinite. Every part, each further part included, answers alike
 when asked from several threads at once, as a driver asks it of the
-states it expands at once; the environment part alone is asked once,
-before any other. Further parts follow; a model that has nothing of one
+states it expands at once. Further parts follow; a model that has nothing of one
 gives it empty rather than leaving it out, so a driver reads every part
 of every model and never asks whether a model has one:
 
@@ -785,18 +788,16 @@ of every model and never asks whether a model has one:
   enabled by a value of a received field outside the inputter's sample,
   from which the driver tells a sample's bound from a deadlock; none
   enabled of a model with no sample;
-- **the environment**: given a truth value for each function of the
-  environment the checks data leaves to `--env` (`null`), the model, with
-  the same parts, in which those functions have those values. The driver
-  asks it once, before any other part, with the values `--env` gives. A
-  model of no such function is itself given no value, and refuses a
-  value, naming the function it does not have;
 - **removed**: the variables each pass over the diagram removed from it,
   by the pass's name, which the report says; none of a diagram no pass
   changed.
 - **independent**: the maps whose instances move independently in each
   control state, as the pass `csdfirpor` annotates the diagram, which a
   driver's `--por` reduces by; none of a diagram it did not annotate.
+- **symmetric**: the representative of the renamings of a state, by the
+  symmetry the pass `csdfirsym` annotates the diagram with, which a
+  driver's `--symmetry` stores a state by; none of a diagram it did not
+  annotate.
 
 A driver refuses with exit 2, never exploring, an option it does not
 take: one it does not support yet, one it does not plan to take, or the
@@ -805,11 +806,9 @@ message names the option and says which. `--cone` the driver never
 takes: the message names `csdfircone`, the pass over the diagram's JSON
 removing the variables outside the cone of influence before the model is
 emitted. `--por` the bounded model checker takes of a diagram
-`csdfirpor` annotated, and refuses of one it did not, naming `csdfirpor`.
-
-`--env` naming a function the checks data does not leave to it, and a
-function left to it that `--env` does not give, are refused as csdfirbmc
-refuses them.
+`csdfirpor` annotated, and refuses of one it did not, naming `csdfirpor`;
+`--symmetry` likewise of a diagram `csdfirsym` annotated, naming
+`csdfirsym`.
 
 Its report is csdfirbmc's. An emitted model asks no `decide`, `apply`,
 `ghosts` or `invariants` request; those stay requests for a tool walking
@@ -829,8 +828,7 @@ method a model having nothing of it answers empty; a new driver reads
 any model of the interface. The emitted package implements it, its
 control states and edges written as code of Go; the adapter presenting
 the walk of csdf/bmc/explore as a model of the interface is the
-transitional implementation above. The environment part's model is a
-model of the same interface. The first driver takes `--max-states` and `--jobs` and prints csdfirbmc's
+transitional implementation above. The first driver takes `--max-states` and `--jobs` and prints csdfirbmc's
 JSON report; it takes the other options of the exploration as step 7 of
 Implementation order adds them, refusing each until then. The witness
 search, a second driver (Drivers), takes `--witness DIR` and writes
@@ -877,9 +875,10 @@ diagram, its inputs and its checks as a package of the language, explored
 by a driver of the language. Maintainability: the driver grows option by
 option against the conformance suite, which holds of an emitted model and
 of a walk over the protocol alike; the edge labels stay outside the semantics,
-which observes events only. The environment is a part rather than values
-fixed by `emit`, so the same checks data means the same with every tool
-and `--env` stays an option of the driver.
+which observes events only. The environment is fixed by `emit`, every
+function of it given in DEFS or in the checks' `ENVIRONMENT`, so the same
+checks data means the same with every tool, and no option of a driver
+changes what the model is (#515, step 1.5b).
 
 ### Drivers
 
@@ -1087,6 +1086,22 @@ increments each a failing test first and one commit:
    `csdfirbmc go` against csdfirbmc with a Go glue process. The numbers are
    recorded in the pull request; a slowdown the maintainer does not
    accept stops step 9 and step 10 until a remedy is decided.
+   Measured on 2026-12-09 (median of five warm runs, on a loaded
+   machine), and accepted by the maintainer:
+
+   | Run | In-process | Glue process |
+   |---|---|---|
+   | csdfparallel, examples/csdfimpl/sort | 0.40 s | 1.11 s |
+   | csdfparallel, examples/csdfimpl/sieve | 4.56 s | 14.28 s |
+   | the same, then csdfhide | 56.96 s | 97.00 s |
+   | csdfpromote, printer_retry_go | 0.03 s | 0.06 s |
+   | csdflint, csdfswitch/vending_machine.go.puml | 0.03 s | 0.07 s |
+   | csdfirbmc, printer_retry_formal (Python) | 7.10 s | 5.01 s |
+   | `csdfirbmc go`, printer_retry_go, against `--evaluator go=csdfglue-go` | 0.16 s | 6.18 s |
+   | `csdfirbmc go`, printer_retry_go, against its emitted model | 0.16 s | 0.23 s |
+
+   The emitted model takes 2.8 s more once, to emit and build it; both
+   paths meet the same 2830 states.
 3. csdfglue-python, csdfglue-ja and csdfglue-en as commands, with DEFS
    executed into the namespace of the atoms and the refusal of DEFS.
 4. csdfglue-isabelle and csdfglue-lean: `prelude`, `define` of the call
@@ -1109,24 +1124,38 @@ increments each a failing test first and one commit:
    as code (docs/COMPILED_MODEL.md, step 1.4 of #515). The process-wide
    types (`spec.UseTypes`) are removed (docs/COMPILED_MODEL.md, step 3).
    The same for csdfglue-python, with its `emit` and its driver.
-7. The Go driver extended option by option: `--env`, then `--por`
+7. The Go driver extended option by option: `--por`
    (the cone of influence being the pass `csdfircone`), then `--symmetry` and `--stats`, each against the conformance
    suite. `--stats` reports what csdfirbmc's does, the conjuncts of a
    guard evaluated among them, of a model that counts them as it is asked
    (`model.Labels.Counting`, which `explore.Adapted` answers); a model counting nothing
    is refused with `--stats: the model counts nothing of what its edges
    take`. `--symmetry` stores a state by the representative of its
-   renamings the model gives (`model.Labels.Symmetric`), decided just in
-   time, when the driver asks it: what tells the IDs apart depends on
-   the functions of the environment `--env` gives, so no emitted model
-   decides it ahead. The emitted model reads for it the files of the
-   checks module and of the definitions it carries (`CsdfSources`,
-   `CsdfDefsSources`); a model renaming nothing is refused with
-   `--symmetry: the model renames nothing of its states`. `--env` comes first: until then the driver refuses `--env` as an
-   option it does not support yet, and checks data leaving a function of
-   the environment to `--env` with csdfirbmc's refusal of a function
-   nothing decides, so such checks data, which csdfirbmc explores, cannot
-   be explored by an emitted model (Consistency).
+   renamings the model gives (`model.Labels.Symmetric`). The declaration
+   of `SYMMETRIC` is judged once, ahead of the walk, by the pass
+   `csdfirsym` over the diagram's JSON, which takes the glue by
+   `-evaluator` through checkspass as `csdfircone` and `csdfirpor` do,
+   the glue started at the first question (`gluelaunch.Lazy`), and asks
+   it what only the language tells (`symmetric` of an atom that may read
+   an ID; `module_symmetric` of the checks code when the data names a
+   function, nothing when it names none, `explore.NoCodeTellsApart`;
+   `apply` and `decide` of a function of the environment, tried of every
+   value of its arguments). A diagram asking nothing starts no glue.
+   csdfglue-go answers neither `symmetric` nor `module_symmetric` yet,
+   so with it the pass refuses a diagram that asks one (next step);
+   a declaration refused is reported by the pass, with exit 2 and why,
+   and never reaches the model. The pass annotates the diagram with what
+   renaming a state reads (`"annotations": {"csdfirsym": {"symmetry":
+   {"groups", "names", "fields", "maps"}}}`), the emitted model carries
+   that annotation alone, and its `Symmetric` renames by it
+   (csdf/bmc/symmetry, the same code as the walk's). A model of a diagram
+   not annotated is refused with `--symmetry: the model's diagram is not
+   annotated with its symmetry; annotate it first with csdfirsym CHECKS <
+   DIAGRAM.json`, as `--por` is naming `csdfirpor`. The driver
+   takes no option giving the environment (`--env` was removed, #515,
+   step 1.5b): every function of it is defined in DEFS or given in the
+   checks' `ENVIRONMENT`, so the model has no environment part
+   (Consistency).
 8. The web forms: `web` of csdfglue-python (the Pyodide path moved out of
    csdfreplweb) and of csdfglue-go, and csdfreplweb bundling them.
    Revised by docs/COMPILED_MODEL.md: step 8 is the model's worker and
@@ -1136,7 +1165,7 @@ increments each a failing test first and one commit:
    the repeatable `-evaluator` and `-prover` shared by every tool, the
    glue chosen by language, the default glues (Default glues),
    csdflint's own declarations among them;
-   `-prose-evaluator`, `-prose-evaluator-module`, `-evaluator-go`,
+   `-prose-evaluator`, `-prose-evaluator-module`, `-evaluator-go` (done),
    `-evaluator-module`, `-prover-module`, `-python`, csdfreplweb's
    `-go-defs`, `-go-module`, `-go-cache` and `-pyodide`, and the
    in-process lift of `go` removed; `csdfirbmc go` removed. Gate: the

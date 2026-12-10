@@ -28,7 +28,7 @@ func NewMainFunc() cli.MainFunc[*Options] {
 			return fmt.Errorf("csdfdecoratecmd.NewMainFunc: reading PlantUML source: %w", err)
 		}
 		var out string
-		err = toolglue.WithSpelling(opts.Glue.Glues, inout, func(lift coreio.Lift, spell core.Spell) error {
+		err = toolglue.WithSpelling(opts.Glue, inout, func(lift coreio.Lift, spell core.Spell) error {
 			var err error
 			out, err = decorate.File(opts.Input.Name, strings.NewReader(source), opts.Dir, opts.Includes, lift, opts.Words, spell, decorate.WriteFile)
 			return err
