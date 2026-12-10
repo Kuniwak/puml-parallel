@@ -12,6 +12,7 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/jsonstrict"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/optmap"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/types"
 )
 
@@ -157,22 +158,6 @@ func observationOf(docs *[]ObservableDoc) *Observation {
 		}
 	}
 	return o
-}
-
-// stringsDoc is m as a document writes it, {} for none.
-func stringsDoc(m map[string]string) map[string]string {
-	out := map[string]string{}
-	maps.Copy(out, m)
-	return out
-}
-
-// stringsOf is the map doc writes, nil for none: the inverse of
-// stringsDoc.
-func stringsOf(doc map[string]string) map[string]string {
-	if len(doc) == 0 {
-		return nil
-	}
-	return maps.Clone(doc)
 }
 
 // VarDoc is a state variable and its type.
@@ -634,11 +619,8 @@ func kindNames(variants []variant) string {
 // compacted are annotations, each with no space but in its strings; nil
 // for none.
 func compacted(annotations map[string]json.RawMessage) map[string]json.RawMessage {
-	if len(annotations) == 0 {
-		return nil
-	}
-	out := make(map[string]json.RawMessage, len(annotations))
-	for k, raw := range annotations {
+	out := optmap.NilIfEmpty(annotations)
+	for k, raw := range out {
 		var b bytes.Buffer
 		if err := json.Compact(&b, raw); err != nil {
 			panic(fmt.Sprintf("core: the annotation %s, decoded as JSON, does not compact: %v", k, err))
@@ -714,7 +696,7 @@ func diagramDocOf(d *Diagram) (DiagramDoc, error) {
 			return DiagramDoc{}, fmt.Errorf("the family of %s: its IDs have no type", f.Map)
 		}
 		fd := FamilyDoc{Map: f.Map, Key: f.Key, KeyType: f.KeyType.String(), Init: f.Init, States: append([]string{}, f.States...), Vars: map[string][]VarDoc{},
-			Blocks: stringsDoc(f.Blocks), Labels: stringsDoc(f.Labels), Observes: observableDocs(f.Observes)}
+			Blocks: optmap.EmptyIfNil(f.Blocks), Labels: optmap.EmptyIfNil(f.Labels), Observes: observableDocs(f.Observes)}
 		for _, s := range f.States {
 			if fd.Vars[s], err = varDocs(f.Vars[s], f.Types); err != nil {
 				return DiagramDoc{}, fmt.Errorf("the family of %s, at %s: %w", f.Map, s, err)
@@ -780,7 +762,7 @@ func (doc DiagramDoc) diagram() (*Diagram, error) {
 		return nil, err
 	}
 	d := &Diagram{PostMode: mode, Name: doc.Name, States: append([]string{}, doc.States...), Vars: map[string][]string{},
-		Labels: stringsOf(doc.Labels), Init: doc.Init, InitDrawn: PositionsOf(doc.InitDrawn), Observes: observationOf(doc.Observes), Language: doc.Language, Annotations: compacted(doc.Annotations)}
+		Labels: optmap.NilIfEmpty(doc.Labels), Init: doc.Init, InitDrawn: PositionsOf(doc.InitDrawn), Observes: observationOf(doc.Observes), Language: doc.Language, Annotations: compacted(doc.Annotations)}
 	ts := map[string]types.Type{}
 	for _, s := range slices.Sorted(maps.Keys(doc.Vars)) {
 		if err := readVars(s, doc.Vars[s], d.Vars, ts); err != nil {
@@ -839,7 +821,7 @@ func (doc DiagramDoc) diagram() (*Diagram, error) {
 			return nil, fmt.Errorf("the family of %s: the type of its IDs: %w", fd.Map, err)
 		}
 		f := FamilyStates{Map: fd.Map, Key: fd.Key, KeyType: key, Init: fd.Init, States: append([]string{}, fd.States...), Vars: map[string][]string{}, Types: map[string]types.Type{},
-			Blocks: stringsOf(fd.Blocks), Labels: stringsOf(fd.Labels), Observes: observationOf(fd.Observes)}
+			Blocks: optmap.NilIfEmpty(fd.Blocks), Labels: optmap.NilIfEmpty(fd.Labels), Observes: observationOf(fd.Observes)}
 		if !slices.Equal(slices.Sorted(maps.Keys(fd.Vars)), slices.Sorted(slices.Values(fd.States))) {
 			return nil, fmt.Errorf("the family of %s: its variables are of the states %v, not of each of its states %v", fd.Map, slices.Sorted(maps.Keys(fd.Vars)), fd.States)
 		}
