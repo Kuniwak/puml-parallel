@@ -83,7 +83,7 @@ func TestGenerateAtomsWritesANextStateFunctionApartFromAGuardOfItsText(t *testin
 	// Execute
 	got, err := GenerateAtoms(atoms, nil)
 
-	// Verify
+	// Assert
 	if err != nil {
 		t.Fatal(err)
 	}
