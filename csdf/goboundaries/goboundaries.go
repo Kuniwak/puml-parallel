@@ -1,4 +1,8 @@
-package goglue
+// Package goboundaries is the truth structure of a guard atom of the Go
+// glue (docs/GLUE_COMMANDS.md, Boundaries), shared by the glue, which
+// answers it, and the compiler, which emits the value of each of its
+// leaves.
+package goboundaries
 
 import (
 	"go/ast"
@@ -12,7 +16,30 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/gomarkers"
 )
 
-// boundaries is the TREE of a guard atom (docs/GLUE_COMMANDS.md,
+// Tree is a TREE of the boundaries request: exactly one of Or, And, Not
+// and Leaf is set.
+type Tree struct {
+	Or   []Tree `json:"or,omitempty"`
+	And  []Tree `json:"and,omitempty"`
+	Not  *Tree  `json:"not,omitempty"`
+	Leaf *Leaf  `json:"leaf,omitempty"`
+}
+
+// Leaf is a condition of a Tree: its source as an atom whose holes are
+// the guard's, and its points, nil when the glue cannot tell them.
+type Leaf struct {
+	Atom   clause.AtomWire `json:"atom"`
+	Points []Point         `json:"points"`
+}
+
+// Point is a valuation of the holes on the boundary of a leaf and one just
+// off it, a hole the leaf does not read nil.
+type Point struct {
+	Off []any `json:"off"`
+	On  []any `json:"on"`
+}
+
+// Of is the TREE of a guard atom (docs/GLUE_COMMANDS.md,
 // Boundaries), nil for a post, which is no decision, and for an atom that
 // is no Go expression: ||, && and ! are the tree, a membership In(x,
 // Tup(c, d)) of literals the || of Eq(x, c) and Eq(x, d), any other
@@ -20,7 +47,7 @@ import (
 // literal by Eq, Ne, Lt, Le, Gt or Ge, the holes it does not read null; it
 // has none otherwise, as the glue cannot tell them. Every leaf has its
 // source as an atom whose holes are the atom's.
-func boundaries(atom clause.AtomWire, role string) any {
+func Of(atom clause.AtomWire, role string) *Tree {
 	if role != "guard" {
 		return nil
 	}
@@ -40,7 +67,8 @@ func boundaries(atom clause.AtomWire, role string) any {
 		}
 		return true
 	})
-	return b.tree(e)
+	t := b.tree(e)
+	return &t
 }
 
 // boundary reads the tree of source, whose arguments are primed as primed
@@ -52,28 +80,29 @@ type boundary struct {
 	strings map[int][]string
 }
 
-func (b boundary) tree(e ast.Expr) any {
+func (b boundary) tree(e ast.Expr) Tree {
 	e = ast.Unparen(e)
 	switch x := e.(type) {
 	case *ast.BinaryExpr:
 		if x.Op == token.LOR || x.Op == token.LAND {
-			op := "or"
+			operands := slices.Concat(b.operands(x.X, x.Op), b.operands(x.Y, x.Op))
 			if x.Op == token.LAND {
-				op = "and"
+				return Tree{And: operands}
 			}
-			return map[string]any{op: slices.Concat(b.operands(x.X, x.Op), b.operands(x.Y, x.Op))}
+			return Tree{Or: operands}
 		}
 	case *ast.UnaryExpr:
 		if x.Op == token.NOT {
-			return map[string]any{"not": b.tree(x.X)}
+			not := b.tree(x.X)
+			return Tree{Not: &not}
 		}
 	case *ast.CallExpr:
 		if subject, lits, ok := membership(x); ok {
-			var leaves []any
+			var leaves []Tree
 			for _, l := range lits {
 				leaves = append(leaves, b.leaf("Eq("+b.text(subject)+", "+b.text(l)+")"))
 			}
-			return map[string]any{"or": leaves}
+			return Tree{Or: leaves}
 		}
 	}
 	return b.leaf(b.text(e))
@@ -81,26 +110,23 @@ func (b boundary) tree(e ast.Expr) any {
 
 // operands are the trees of the operands of e, flattened while it is of
 // the operator op.
-func (b boundary) operands(e ast.Expr, op token.Token) []any {
+func (b boundary) operands(e ast.Expr, op token.Token) []Tree {
 	if x, ok := ast.Unparen(e).(*ast.BinaryExpr); ok && x.Op == op {
 		return slices.Concat(b.operands(x.X, op), b.operands(x.Y, op))
 	}
-	return []any{b.tree(e)}
+	return []Tree{b.tree(e)}
 }
 
 func (b boundary) text(e ast.Expr) string { return b.source[e.Pos()-1 : e.End()-1] }
 
 // leaf is the leaf of the source, its points those of the comparison it is.
-func (b boundary) leaf(source string) any {
+func (b boundary) leaf(source string) Tree {
 	text, holes := gomarkers.Split(source)
-	atom := clause.AtomWire{Text: text, Holes: holes, Primed: b.primed}
-	var points any
+	l := Leaf{Atom: clause.AtomWire{Text: text, Holes: holes, Primed: b.primed}}
 	if e, err := parser.ParseExpr(source); err == nil {
-		if ps := b.points(e); ps != nil {
-			points = ps
-		}
+		l.Points = b.points(e)
 	}
-	return map[string]any{"leaf": map[string]any{"atom": atom, "points": points}}
+	return Tree{Leaf: &l}
 }
 
 // off is, per comparison of a hole with an integer c, the step from c, on
@@ -112,7 +138,7 @@ var flipped = map[string]string{"Lt": "Gt", "Gt": "Lt", "Le": "Ge", "Ge": "Le", 
 
 // points are the valuations on and off the boundary of the comparison e,
 // nil when e is none the glue can tell.
-func (b boundary) points(e ast.Expr) []map[string][]any {
+func (b boundary) points(e ast.Expr) []Point {
 	h, lit, fn, ok := b.comparison(e)
 	if !ok {
 		return nil
@@ -137,9 +163,9 @@ func (b boundary) points(e ast.Expr) []map[string][]any {
 	if pairs == nil {
 		return nil
 	}
-	out := make([]map[string][]any, len(pairs))
+	out := make([]Point, len(pairs))
 	for i, p := range pairs {
-		out[i] = map[string][]any{"on": b.valuation(h, p[0]), "off": b.valuation(h, p[1])}
+		out[i] = Point{On: b.valuation(h, p[0]), Off: b.valuation(h, p[1])}
 	}
 	return out
 }

@@ -25,6 +25,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/compile"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/forms"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/goboundaries"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/gomarkers"
 )
 
@@ -189,7 +190,7 @@ func (g *Glue) answer(line []byte) ([]byte, error) {
 		}
 		return lintAnswer(compile.LintFunction(r.Atom))
 	case "boundaries":
-		return json.Marshal(map[string]any{"tree": boundaries(r.Atom, string(r.Role))})
+		return json.Marshal(map[string]any{"tree": goboundaries.Of(r.Atom, string(r.Role))})
 	case "checks":
 		return g.checksOf(r.Data)
 	case "emit":
