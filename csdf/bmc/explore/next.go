@@ -25,10 +25,9 @@ type Param struct {
 }
 
 // Initial is the values of the start state the start post admits, in the
-// order the walk takes them; env gives the functions of the environment
-// as Options.Env does.
-func Initial(m *Model, checks glue.Checks, side Side, env map[string]bool) ([]Candidate, error) {
-	w, err := newUnbounded(m, checks, side, Options{Env: env})
+// order the walk takes them.
+func Initial(m *Model, checks glue.Checks, side Side) ([]Candidate, error) {
+	w, err := newUnbounded(m, checks, side, Options{})
 	if err != nil {
 		return nil, fmt.Errorf("explore.Initial: %w", err)
 	}
@@ -49,7 +48,7 @@ func Initial(m *Model, checks glue.Checks, side Side, env map[string]bool) ([]Ca
 // fields of its event, in the order the walk takes them. The edge is
 // checked before the values, as csdfirbmc next checks them. The ghosts are
 // not read and their updates not evaluated: a REPL does not keep them.
-func Next(m *Model, checks glue.Checks, side Side, env map[string]bool, sid string, values []json.RawMessage, edge int) ([]Candidate, error) {
+func Next(m *Model, checks glue.Checks, side Side, sid string, values []json.RawMessage, edge int) ([]Candidate, error) {
 	if _, ok := m.vars[sid]; !ok {
 		return nil, fmt.Errorf("explore.Next: the diagram has no state %q", sid)
 	}
@@ -61,7 +60,7 @@ func Next(m *Model, checks glue.Checks, side Side, env map[string]bool, sid stri
 	if err != nil {
 		return nil, fmt.Errorf("explore.Next: %w", err)
 	}
-	w, err := newUnbounded(m, checks, side, Options{Env: env})
+	w, err := newUnbounded(m, checks, side, Options{})
 	if err != nil {
 		return nil, fmt.Errorf("explore.Next: %w", err)
 	}

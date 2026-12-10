@@ -16,7 +16,7 @@ var bits = func(string) ([]*value.Value, error) { return []*value.Value{value.In
 func TestGuardAsksTheGlueWhetherAnAtomHolds(t *testing.T) {
 	// Setup
 	side := &fakeSide{guard: func(_ clause.AtomWire, vs []*value.Value) bool { return value.Equal(vs[0], value.Int(1)) }}
-	m := newAsked(side, nil, nil, bits, nil)
+	m := newAsked(side, nil, bits, nil)
 	a := &atom{id: 0, function: "$_0 > 0"}
 
 	// Execute
@@ -47,7 +47,7 @@ func TestGuardKeepsNoneOfItsArgs(t *testing.T) {
 				given = append(given, vs)
 				return value.Equal(vs[0], value.Int(1))
 			}}
-			m := newAsked(tc.Side(side), nil, nil, bits, nil)
+			m := newAsked(tc.Side(side), nil, bits, nil)
 			a := &atom{function: "$_0 > 0", name: value.String("$_0 > 0")}
 			args := []*value.Value{value.Int(1)}
 
@@ -81,18 +81,16 @@ func TestGuardKeepsNoneOfItsArgs(t *testing.T) {
 func TestTheEnvironmentDecidesTheFunctionsItDeclares(t *testing.T) {
 	testCases := map[string]struct {
 		Given glue.Given
-		Env   map[string]bool
 		Want  bool
 	}{
-		"a truth value":          {Given: glue.Given{Truth: truth(true)}, Want: true},
-		"a function":             {Given: glue.Given{Function: true}, Want: false},
-		"nothing, left to --env": {Given: glue.Given{}, Env: map[string]bool{"f": true}, Want: true},
+		"a truth value": {Given: glue.Given{Truth: truth(true)}, Want: true},
+		"a function":    {Given: glue.Given{Function: true}, Want: false},
 	}
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
 			side := &fakeSide{decide: func(string, []*value.Value) *bool { return truth(false) }}
-			m := newAsked(side, map[string]glue.Given{"f": tc.Given}, tc.Env, bits, nil)
+			m := newAsked(side, map[string]glue.Given{"f": tc.Given}, bits, nil)
 			a := &atom{function: "f"}
 
 			// Execute
@@ -112,7 +110,7 @@ func TestTheEnvironmentDecidesTheFunctionsItDeclares(t *testing.T) {
 func TestPostOfTheEnvironmentRangesOverTheTypesOfTheValuesAfterTheStep(t *testing.T) {
 	// Setup
 	side := &fakeSide{decide: func(_ string, vs []*value.Value) *bool { return truth(!value.Equal(vs[0], vs[1])) }}
-	m := newAsked(side, map[string]glue.Given{"f": {Function: true}}, nil, bits, nil)
+	m := newAsked(side, map[string]glue.Given{"f": {Function: true}}, bits, nil)
 	a := &atom{function: "f", wire: clause.AtomWire{Primed: []bool{false, true}}}
 
 	// Execute
@@ -132,7 +130,7 @@ func TestPostHoldsOfTheGlueWhenThePostAllowsTheValuesAfterTheStep(t *testing.T) 
 	side := &fakeSide{post: func(_ clause.AtomWire, vs []*value.Value) [][]*value.Value {
 		return [][]*value.Value{{vs[0]}}
 	}}
-	m := newAsked(side, nil, nil, bits, nil)
+	m := newAsked(side, nil, bits, nil)
 	a := &atom{function: "$_0 == $_1", wire: clause.AtomWire{Primed: []bool{true, false}}}
 
 	// Execute

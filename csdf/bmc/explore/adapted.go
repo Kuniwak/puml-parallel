@@ -41,15 +41,13 @@ type Symmetric func() (*Symmetry, error)
 func NoSymmetry() (*Symmetry, error) { return nil, nil }
 
 // Adapt is the model of m, each side sides gives answering the atoms and
-// the checks module, which gave checks, and env the functions of the
-// environment as Options.Env does; symmetry answers what symmetry
+// the checks module, which gave checks; symmetry answers what symmetry
 // reduction asks of the glue's language. Each goroutine asking the model at once
 // asks a side sides gives it, of its own; sides wraps a side in a cache
 // (Cached) when it should. A diagram the walk refuses is refused, and so
-// are env and checks that Options.Env and checks refuse. Its identity is
-// id.
-func Adapt(m *Model, checks glue.Checks, sides func() Side, env map[string]bool, id string, symmetry Symmetric) (*Adapted, error) {
-	newWalk := func() (*walk, error) { return newUnbounded(m, checks, sides(), Options{Env: env}) }
+// are checks the walk refuses. Its identity is id.
+func Adapt(m *Model, checks glue.Checks, sides func() Side, id string, symmetry Symmetric) (*Adapted, error) {
+	newWalk := func() (*walk, error) { return newUnbounded(m, checks, sides(), Options{}) }
 	first, err := newWalk()
 	if err != nil {
 		return nil, fmt.Errorf("explore.Adapt: %w", err)
@@ -72,7 +70,7 @@ func (a *Adapted) Symmetric() (model.Representative, error) {
 		return nil, nil
 	}
 	sy, err := with(a, func(w *walk) (*symmetry, error) {
-		return newSymmetry(a.m, a.checks, w.side, *answers, w.types, w.env)
+		return newSymmetry(a.m, a.checks, w.side, *answers, w.types)
 	})
 	if err != nil {
 		return nil, err
@@ -119,10 +117,9 @@ func (a *Adapted) Counting() (model.Model, model.Counted) {
 	}
 }
 
-// Open is the model of a diagram whose checks leave functions of the
-// environment to Options.Env: WithEnvironment gives the model to explore,
-// Schema, Edges and Removed answer as that model does, and every other
-// part refuses, naming the functions nothing decides.
+// Open is the model of a diagram whose checks give functions of the
+// environment nothing: Schema, Edges and Removed answer as the walk does,
+// and every other part refuses, naming the functions nothing decides.
 type Open struct {
 	m        *Model
 	symmetry Symmetric
@@ -134,23 +131,19 @@ type Open struct {
 
 var _ model.Model = (*Open)(nil)
 
-// AdaptOpen is the model of m, sides and checks as Adapt makes it, but with
-// the functions of the environment checks leaves to Options.Env given by
-// WithEnvironment; checks leaving none is Adapt's model with env nil.
+// AdaptOpen is the model of m, sides and checks as Adapt makes it, or,
+// when checks give a function of the environment nothing, the Open model
+// refusing to explore.
 func AdaptOpen(m *Model, checks glue.Checks, sides func() Side, id string, symmetry Symmetric) (model.Model, error) {
 	_, left := environmentOf(checks.Environment)
 	if len(left) == 0 {
-		return Adapt(m, checks, sides, nil, id, symmetry)
+		return Adapt(m, checks, sides, id, symmetry)
 	}
 	return &Open{m: m, checks: checks, sides: sides, left: &UndecidedError{Functions: left}, id: id, symmetry: symmetry}, nil
 }
 
 func (o *Open) Identity() string    { return o.id }
 func (a *Adapted) Identity() string { return a.id }
-
-func (o *Open) WithEnvironment(env map[string]bool) (model.Model, error) {
-	return Adapt(o.m, o.checks, o.sides, env, o.id, o.symmetry)
-}
 
 func (o *Open) Schema() model.Schema                           { return schemaOf(o.checks) }
 func (o *Open) Initial(context.Context) ([]model.State, error) { return nil, o.left }
@@ -166,28 +159,11 @@ func (o *Open) Witness(context.Context, model.State) (string, error)  { return "
 func (o *Open) Removed() map[string][]string                          { return o.m.removed }
 func (o *Open) Independent() core.Independence                        { return o.m.independent }
 
-// Symmetric refuses, naming the functions nothing decides: the model
-// renaming is the one WithEnvironment gives.
+// Symmetric refuses, naming the functions nothing decides.
 func (o *Open) Symmetric() (model.Representative, error) { return nil, o.left }
 
-// Counting counts nothing: the model counting is the one WithEnvironment
-// gives.
+// Counting counts nothing.
 func (o *Open) Counting() (model.Model, model.Counted) { return o, nil }
-
-// WithEnvironment is the model of the same diagram in which each function
-// of the environment env gives has its value, as Options.Env gives it.
-func (a *Adapted) WithEnvironment(env map[string]bool) (model.Model, error) {
-	return Adapt(a.m, a.checks, a.sides, env, a.id, a.symmetry)
-}
-
-func (o *Open) Needs() model.Needs    { return needsOf(o.checks) }
-func (a *Adapted) Needs() model.Needs { return needsOf(a.checks) }
-
-// needsOf are what checks needs of the environment.
-func needsOf(checks glue.Checks) model.Needs {
-	declared, left := environmentOf(checks.Environment)
-	return model.Needs{Declared: declared, LeftToEnv: left}
-}
 
 // with runs f on a walk no other goroutine uses.
 func with[T any](a *Adapted, f func(w *walk) (T, error)) (T, error) {

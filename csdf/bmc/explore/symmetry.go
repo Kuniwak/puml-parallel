@@ -51,7 +51,7 @@ func symmetryErrorf(format string, args ...any) error {
 // newSymmetry is the symmetry reduction of the walk of m over ts, checks
 // and side, the functions the environment leaves given env, asking
 // answers what only the glue's language answers.
-func newSymmetry(m *Model, checks glue.Checks, side Side, answers Symmetry, ts typeSet, env map[string]bool) (*symmetry, error) {
+func newSymmetry(m *Model, checks glue.Checks, side Side, answers Symmetry, ts typeSet) (*symmetry, error) {
 	if len(checks.Symmetric) == 0 {
 		return nil, symmetryErrorf("--symmetry needs the checks module to declare SYMMETRIC, the types whose values may be renamed")
 	}
@@ -105,10 +105,10 @@ func newSymmetry(m *Model, checks glue.Checks, side Side, answers Symmetry, ts t
 		}
 	}
 	sy.ids, sy.fields, sy.maps = sy.holding(checks)
-	if err := sy.checkDecided(checks, env); err != nil {
+	if err := sy.checkDecided(checks); err != nil {
 		return nil, err
 	}
-	if err := sy.checkAtoms(checks, side, answers.TellsApart, ts, env); err != nil {
+	if err := sy.checkAtoms(checks, side, answers.TellsApart, ts); err != nil {
 		return nil, err
 	}
 	return sy, sy.checkModule(checks, answers.ModuleTellsApart)
@@ -619,10 +619,10 @@ func (sy *symmetry) closed(d glue.Domain) bool {
 }
 
 // checkDecided refuses a function nothing gives, listing every one: a
-// function ENVIRONMENT declares, or one a term applies, that neither
-// ENVIRONMENT nor env gives; then a function a term applies given a truth
+// function ENVIRONMENT declares, or one a term applies, that ENVIRONMENT
+// does not give; then a function a term applies given a truth
 // value, which a term cannot take: csdfbmc.environment.check_decided.
-func (sy *symmetry) checkDecided(checks glue.Checks, env map[string]bool) error {
+func (sy *symmetry) checkDecided(checks glue.Checks) error {
 	applied := map[string]bool{}
 	for _, pc := range sy.m.clauses() {
 		_ = conjunctsIn(pc.clause, nil, func(f formula, _ []string) error {
@@ -634,17 +634,9 @@ func (sy *symmetry) checkDecided(checks glue.Checks, env map[string]bool) error 
 			return nil
 		})
 	}
-	truth := func(n string) (bool, bool) {
-		g := checks.Environment[n]
-		if g.Truth != nil {
-			return *g.Truth, true
-		}
-		b, ok := env[n]
-		return b, ok
-	}
 	given := func(n string) bool {
-		_, isTruth := truth(n)
-		return isTruth || checks.Environment[n].Function
+		g := checks.Environment[n]
+		return g.Truth != nil || g.Function
 	}
 	var undecided []string
 	for n := range checks.Environment {
@@ -671,9 +663,9 @@ func (sy *symmetry) checkDecided(checks glue.Checks, env map[string]bool) error 
 	}
 	sort.Strings(terms)
 	for _, n := range terms {
-		if b, isTruth := truth(n); isTruth && !checks.Environment[n].Function {
+		if g := checks.Environment[n]; g.Truth != nil && !g.Function {
 			return symmetryErrorf("the environment function %s is applied in a term, so it needs a function of its arguments, not %s; give it as a function in ENVIRONMENT",
-				repr(n), map[bool]string{true: "True", false: "False"}[b])
+				repr(n), map[bool]string{true: "True", false: "False"}[*g.Truth])
 		}
 	}
 	return nil
@@ -682,12 +674,12 @@ func (sy *symmetry) checkDecided(checks glue.Checks, env map[string]bool) error 
 // checkAtoms asks tellsApart of each atom an argument of which may hold an ID,
 // or that reads a map an ID indexes, whether it tells the IDs apart, and
 // checks each function of the environment reading one.
-func (sy *symmetry) checkAtoms(checks glue.Checks, side Side, tellsApart TellsApart, ts typeSet, env map[string]bool) error {
+func (sy *symmetry) checkAtoms(checks glue.Checks, side Side, tellsApart TellsApart, ts typeSet) error {
 	asked := map[string]bool{}
 	checked := map[string]bool{}
 	nameTypes := sy.m.nameTypes()
 	given := func(name string, decide bool, args []clause.Term, types []string) error {
-		return sy.checkGiven(name, decide, args, types, checks, side, ts, env, nameTypes, checked)
+		return sy.checkGiven(name, decide, args, types, checks, side, ts, nameTypes, checked)
 	}
 	for _, pc := range sy.m.clauses() {
 		err := conjunctsIn(pc.clause, nil, func(f formula, types []string) error {
@@ -744,13 +736,13 @@ func (sy *symmetry) checkAtoms(checks glue.Checks, side Side, tellsApart TellsAp
 }
 
 // checkGiven refuses a function of the environment reading an ID unless it
-// is given a truth value, left to env, or a function that renaming the IDs
+// is given a truth value, or a function that renaming the IDs
 // of its arguments renames the IDs of its result: f(π x) = π f(x) for
 // every renaming π and every value x of its arguments' types. decide says
 // it is an atom, whose truth value side decides, rather than a term side
 // applies.
 func (sy *symmetry) checkGiven(name string, decide bool, args []clause.Term, types []string, checks glue.Checks, side Side, ts typeSet,
-	env map[string]bool, nameTypes map[string][]string, checked map[string]bool) error {
+	nameTypes map[string][]string, checked map[string]bool) error {
 	g, declared := checks.Environment[name]
 	if !declared {
 		return &UndecidedError{Functions: []string{name}}

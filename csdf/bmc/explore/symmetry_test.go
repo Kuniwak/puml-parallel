@@ -42,7 +42,7 @@ var symmetric = Symmetry{TellsApart: telling(""), ModuleTellsApart: moduleTellin
 // newMemberSymmetry is the symmetry reduction of MEMBERS with answers.
 func newMemberSymmetry(t *testing.T, checks glue.Checks, answers Symmetry) (*symmetry, error) {
 	t.Helper()
-	return newSymmetry(loadTestdata(t, "MEMBERS"), checks, &fakeSide{}, answers, typeSet{types: checks.Types}, nil)
+	return newSymmetry(loadTestdata(t, "MEMBERS"), checks, &fakeSide{}, answers, typeSet{types: checks.Types})
 }
 
 func TestNewSymmetryRefusesWhatTellsTheIDsApart(t *testing.T) {
@@ -162,7 +162,7 @@ func TestAVariableAnExistsBindsCarriesAnIDWhenItsTypeHoldsOne(t *testing.T) {
 
 func TestAdaptedSymmetricGivesOneRepresentativeOfEveryRenaming(t *testing.T) {
 	// Setup
-	mo, err := Adapt(loadTestdata(t, "MEMBERS"), memberChecks(true), CachedSides(&fakeSide{}), nil, "", func() (*Symmetry, error) { return &symmetric, nil })
+	mo, err := Adapt(loadTestdata(t, "MEMBERS"), memberChecks(true), CachedSides(&fakeSide{}), "", func() (*Symmetry, error) { return &symmetric, nil })
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -201,7 +201,7 @@ func TestAdaptedSymmetricRenamesNothingOrRefusesTheDeclaration(t *testing.T) {
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			mo, err := Adapt(loadTestdata(t, "MEMBERS"), tc.checks, CachedSides(&fakeSide{}), nil, "", tc.symmetry)
+			mo, err := Adapt(loadTestdata(t, "MEMBERS"), tc.checks, CachedSides(&fakeSide{}), "", tc.symmetry)
 			if err != nil {
 				t.Fatal(err)
 			}

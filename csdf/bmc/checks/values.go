@@ -3,8 +3,6 @@ package checks
 import (
 	"errors"
 	"fmt"
-	"maps"
-	"slices"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
 )
@@ -40,10 +38,4 @@ func (m Module) Sampled() bool {
 		}
 	}
 	return false
-}
-
-// Needs are the functions m's Environment declares, sorted, and those of
-// them it leaves open, none: each is given.
-func (m Module) Needs() (declared, left []string) {
-	return slices.Sorted(maps.Keys(m.Environment)), nil
 }
