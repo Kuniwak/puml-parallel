@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"reflect"
 	"slices"
 	"strconv"
 	"testing"
@@ -216,8 +217,8 @@ func TestAPageOfTheGoGlueSuggestsWhatCsdfbmcNextSuggestsOfTheExampleInPython(t *
 	for i, args := range qs {
 		want, _ := pythonNext(t, python, args)
 		got, _ := answerOf(t, results[i].Code, []byte(results[i].Stdout))
-		if d := cmp.Diff(want, got); d != "" {
-			t.Errorf("%v (-csdfbmc next +the page's Go glue):\n%s\n%s", args, d, results[i].Stderr)
+		if !reflect.DeepEqual(want, got) {
+			t.Errorf("%v (-csdfbmc next +the page's Go glue):\n%s\n%s", args, cmp.Diff(want, got), results[i].Stderr)
 		}
 	}
 }
