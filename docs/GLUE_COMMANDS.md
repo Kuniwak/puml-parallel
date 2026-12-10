@@ -1118,10 +1118,15 @@ increments each a failing test first and one commit:
    renamings the model gives (`model.Labels.Symmetric`). The declaration
    of `SYMMETRIC` is judged once, ahead of the walk, by the pass
    `csdfirsym` over the diagram's JSON, which takes the glue by
-   `-evaluator` as `csdfircone` and `csdfirpor` do and asks it what only
-   the language tells (`symmetric` of an atom, `module_symmetric` of the
-   checks code when the data names a function, `apply` and `decide` of a
-   function of the environment, tried of every value of its arguments);
+   `-evaluator` through checkspass as `csdfircone` and `csdfirpor` do,
+   the glue started at the first question (`gluelaunch.Lazy`), and asks
+   it what only the language tells (`symmetric` of an atom that may read
+   an ID; `module_symmetric` of the checks code when the data names a
+   function, nothing when it names none, `explore.NoCodeTellsApart`;
+   `apply` and `decide` of a function of the environment, tried of every
+   value of its arguments). A diagram asking nothing starts no glue.
+   csdfglue-go answers neither `symmetric` nor `module_symmetric` yet,
+   so with it the pass refuses a diagram that asks one (next step);
    a declaration refused is reported by the pass, with exit 2 and why,
    and never reaches the model. The pass annotates the diagram with what
    renaming a state reads (`"annotations": {"csdfirsym": {"symmetry":
