@@ -287,13 +287,12 @@ input function is pure and deterministic, as an atom is.
 
 ### TypeValues
 
-`TypeValues("T")` is the tuple of the values of the type T of the
-checks module's `Types`, as the walk enumerates them (its sample, where
-`Types` gives one), as `type_values("T")` of csdfbmc.python_glue is. A
-function of the definitions, an input function or an atom, calls it to
-enumerate a type the definitions cannot import: the definitions are
-imported by the checks module, not the reverse. An input function giving
-a field each value of `Prio`:
+`TypeValues("T")` is the tuple of the values of the type T, as the walk
+enumerates them (its sample, where the type gives one), as
+`type_values("T")` of csdfbmc.python_glue is: of the DOMAIN the function
+of the definitions that the checks data names for T gives
+(docs/GLUE_COMMANDS.md, Types in DEFS). A function of the definitions,
+an input function or an atom, calls it to enumerate a type:
 
 ```go
 func Jobs(n, load *value.Value) *value.Value {
@@ -303,29 +302,31 @@ func Jobs(n, load *value.Value) *value.Value {
 
 `TypeValues` is no function of spec and of no table of the process: the
 compiler writes it into the package of the definitions, where the
-definitions and the atoms call it, backed by the generated package
-`types` of the model's `TYPES`, which imports nothing of the definitions
-(docs/GLUE_COMMANDS.md, Emitted models). Every build has its own: the
-emitted model, the evaluator over the protocol, of the checks data the
-`checks` request carries, and csdfirbmc's executable, of its checks data
-or of its checks module written in Go, whose types the compiler has a
-program of the module write (`checks.WriteTypeLists`). A definition
-calling `TypeValues` while the checks module gives its types is refused
-with a ValueError. The definitions define no `TypeValues` of their own:
-the package would not compile. So a function of the definitions calls
+definitions and the atoms call it, as a call of the definitions' function
+the checks data names for each type, so it calls DEFS directly. Every
+build has its own: the emitted model, the evaluator over the protocol, of
+the checks data the `checks` request carries, and csdfirbmc's
+executable. A type the checks data does not name is refused with a
+ValueError, and so is every call while the checks are a checks module
+written in Go, whose types the definitions cannot reach: the module
+imports the definitions, not the reverse (the checks module goes at the
+major release). The definitions define no `TypeValues` of their own: the
+package would not compile. So a function of the definitions calls
 `TypeValues("T")` with the name alone, as `type_values("T")` is called
-in Python, and takes no argument
-carrying the types: the call reads the same in both glues. The errors
-it raises are those of docs/NEXT_STATE_FUNCTIONS.md (Decision).
+in Python, and takes no argument carrying the types: the call reads the
+same in both glues. The errors it raises are those of
+docs/NEXT_STATE_FUNCTIONS.md (Decision).
 
 
 The checks module
 -----------------
 
-From the major release the checks module is split: its data (`Types`,
-`Symmetric`, the initial values, the truths of `Environment`) is the checks
-data, a JSON file, and its functions are of the definitions, named by it
-(docs/GLUE_COMMANDS.md, Checks data and checks code).
+From the major release the checks module is split: its data (the names
+of the functions giving `Types` and the initial values, `Symmetric`, the
+truths of `Environment`) is the checks data, a JSON file, and its
+functions, the types and the initial values among them, are of the
+definitions, named by it (docs/GLUE_COMMANDS.md, Checks data and checks
+code).
 
 The checks module is Go source files of one package, `module`, with the
 imports of the definitions, the packages csdf/bmc/checks and csdf/glue, and the
@@ -362,7 +363,10 @@ write.
 ### TYPES
 
 A `checks.Domain` is the values of a type, built as csdfbmc.values builds
-them:
+them. A function of the definitions the checks data names for a type
+returns one, of no parameter (`func Prio() checks.Domain { return
+checks.Listed(Int(0), Int(1)) }`), and so does a ghost's initial value,
+a `*value.Value`:
 
 | Python | Go |
 | --- | --- |
@@ -495,15 +499,14 @@ function, saying the glue does not answer the request.
 The compiler writes checks data as Go source, not as JSON read at run
 time. The checks module's `Module` returns a `checks.Module` literal,
 written by `checks.Data.WriteModule` of the plan `Data.Module` builds
-of, so the two cannot differ: each domain as the calls of package checks
-that build it (`checks.Domain.GoExpr`), each value, a ghost's initial
-one among them, as the calls of package value (`value.GoExpr`), and each
-FUNCTION the data names as a call of the definitions of that name, its
-arguments the names it reads of the binding (`defs.Added(b["total"],
-b["n"])`) or, in the environment, its arguments in order. The generated
-`TypeValues` returns each type's tuple the same way. Neither decodes the
-data nor holds a variable of its package, so each call builds its values
-afresh and no state is shared between calls or goroutines.
+of, so the two cannot differ: each FUNCTION the data names as a call of
+the definitions of that name, a type's (`defs.Prio()`) and a ghost's
+initial value's of no argument, the others' arguments the names they
+read of the binding (`defs.Added(b["total"], b["n"])`) or, in the
+environment, their arguments in order. The generated `TypeValues` calls
+the type's function the same way. Neither decodes the data nor holds a
+variable of its package, so each call builds its values afresh and no
+state is shared between calls or goroutines.
 
 
 Compilation

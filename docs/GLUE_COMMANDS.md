@@ -475,16 +475,15 @@ and `-target`, `ir-json` and obligationirc go at the major release.
 The checks module is split in two.
 
 The **checks data** is one JSON file, of no language, that csdfirbmc and
-the obligation tools (csdflivelockfree, csdfrefinement, obligationirc)
-take: csdfirbmc as its second argument, where it takes the checks module
-now, the others and the REPL family by `-checks FILE`:
+the REPL family take: csdfirbmc as its second argument, where it takes
+the checks module now, the REPL family by `-checks FILE`:
 
 ```
 {
-  "csdf-checks": 1,
-  "types": {TYPE: DOMAIN, ...},
+  "csdf-checks": 2,
+  "types": {TYPE: FUNCTION, ...},
   "symmetric": [TYPE, ...],
-  "ghosts": [{"name": NAME, "initial": VALUE,
+  "ghosts": [{"name": NAME, "initial": FUNCTION,
               "updates": {EVENT: FUNCTION, ...}}, ...],
   "invariants": [{"name": NAME, "holds": FUNCTION}, ...],
   "environment": {ATOM-FUNCTION: true | false
@@ -492,34 +491,21 @@ now, the others and the REPL family by `-checks FILE`:
 }
 ```
 
-with
-
-```
-DOMAIN = {"values": [VALUE, ...]}
-       | {"sample": {"values": [VALUE, ...], "beyond": DOMAIN}}
-       | {"record": [{"name": FIELD, "domain": DOMAIN}, ...]}
-       | {"on_demand_record": [{"name": FIELD, "domain": DOMAIN}, ...]}
-       | {"partial_map": {"keys": DOMAIN, "values": DOMAIN, "size": N | null}}
-       | {"type": TYPE}
-```
-
-- `csdf-checks` is the version of this schema, 1; a tool refuses another
+- `csdf-checks` is the version of this schema, 2; a tool refuses another
   with exit 2.
-- VALUE is a value as the evaluator protocol writes it
-  (csdfbmc/protocol.py).
-- `{"type": TYPE}` is the domain of the type TYPE of `types`, the same
-  values, as `record(x=XS)` shares XS with the type XS is; a TYPE that
-  `types` does not give, and types referring to themselves in a cycle, are
-  refused.
-- A record's fields are a list, in the order they are written, as
-  `record(x=XS, y=YS)` keeps them. `size` null is every size.
-- `types`, `symmetric` and the refusals of `checks.Module.Check` and
-  csdfbmc.checks (docs/GO_GLUE.md, The checks module) are as today, read
-  from the JSON.
+- FUNCTION is the name of a function of the glue's DEFS. The data holds
+  no value: what a diagram takes from outside, a type's values, a
+  sample, a ghost's initial value, a function of the environment, is
+  defined in DEFS, as #623 put the environment there (#606).
+- A type of `types` is named by the function of no parameter giving its
+  DOMAIN, built in DEFS by the helpers of the glue's language (Types in
+  DEFS). A ghost's `initial` is named by the function of no parameter
+  giving its initial value.
+- `symmetric` names types of `types`; another is refused.
 - `ghosts` and `invariants` keep their order. An update, an invariant and
-  a function of the environment given by code is named by FUNCTION, the
-  name of a function of the glue's DEFS; the names it reads are the names
-  of that function's parameters, as a Python function's are today.
+  a function of the environment given by code is named by FUNCTION; the
+  names it reads are the names of that function's parameters, as a
+  Python function's are today.
 - `environment` is keyed by the function of an atom (`clause.FunctionOf`:
   its text with each hole written `$_N`). `true` and `false` give it that
   value, and `decide` or `apply` names the
@@ -535,35 +521,102 @@ DOMAIN = {"values": [VALUE, ...]}
 - Every key is optional but `csdf-checks` and `types`; an unknown key is
   refused.
 
+#### Types in DEFS
+
+A DOMAIN is what a type's function gives, built by the helpers of the
+glue's language: the values of csdfbmc.values in Python, of package
+csdf/bmc/checks in Go (docs/GO_GLUE.md, TYPES):
+
+| DOMAIN | Python | Go |
+| --- | --- | --- |
+| the values listed | `("a", "b")` | `checks.Listed(Str("a"), Str("b"))` |
+| a sample of values and those beyond it | `sample(values, beyond)` | `checks.Sample(values, beyond)` |
+| records of fields, in order | `record(x=XS, y=YS)` | `checks.Record(checks.Field{...}, ...)` |
+| records never listed | `on_demand_record(x=XS, y=YS)` | `checks.OnDemandRecord(...)` |
+| partial maps of at most n keys | `partial_map(KS, VS, n)` | `checks.PartialMap(ks, vs, n)`, n `-1` for every size |
+
+A type built of another calls that type's function, so it has the
+other's values. The glue answers each type as a DOMAIN of JSON (The
+checks request), which the tools read as csdf-checks 1 read `types`:
+the grammar is unchanged, moved from the data to the answer. The values
+are written as the language writes them; a
+glue answers them as the evaluator protocol writes a VALUE
+(csdfbmc/protocol.py). A sample is a bound of exploration, which only
+BMC and the animation walk; a prover glue's DEFS gives a type its values
+and no sample (docs/PROOF_MODEL.md, Types). What the helpers refuse
+(docs/GO_GLUE.md, The checks module: a sample with no value beyond it,
+a record or partial map of an on_demand_record, the type `any`, ...) is
+refused when the glue answers `checks`.
+
+Rationale. Consistency: every value a diagram takes from outside is
+defined in DEFS, in the language that reads it, as the functions of the
+environment are; a glue maps no JSON to its own literals. Functionality:
+a type may use the values of its language (an enumeration, a constant of
+DEFS), and a proof's types never come from a sample.
+
+#### The checks request
+
 The **checks code**, the functions FUNCTION names, is in the glue's DEFS
 and answered over the protocol: the `checks` request carries the checks
-data,
+data, and the glue answers what its DEFS gives of it:
 
 ```
 {"op": "checks", "data": CHECKS-DATA}
--> {"ghosts": [{"name": NAME, "updates": {EVENT: READS, ...}}, ...],
+-> {"types": {TYPE: DOMAIN, ...},
+    "ghosts": [{"name": NAME, "initial": VALUE,
+                "updates": {EVENT: READS, ...}}, ...],
     "invariants": [{"name": NAME, "reads": READS}, ...],
     "environment": {ATOM-FUNCTION: "function", ...}}
+
+DOMAIN = {"values": [VALUE, ...]}
+       | {"sample": {"values": [VALUE, ...], "beyond": DOMAIN}}
+       | {"record": [{"name": FIELD, "domain": DOMAIN}, ...]}
+       | {"on_demand_record": [{"name": FIELD, "domain": DOMAIN}, ...]}
+       | {"partial_map": {"keys": DOMAIN, "values": DOMAIN, "size": N | null}}
+       | {"type": TYPE}
 ```
 
-so that the glue knows the types its DEFS enumerates (`type_values("T")`,
-`TypeValues("T")`) and the functions the data names, and refuses a
-FUNCTION its DEFS does not define (a Go evaluator is compiled with the
-generated package of types of the data, Emitted models; Python's
-`type_values` reads the types the `checks` request carried to the
-session); `decide`, `apply`, `ghosts`, `invariants` and
-`module_symmetric` are answered as today. Checks
-naming no function, of the data or of a module, tell no IDs apart: no
-code of them reads one, so `--symmetry` asks nothing of them. A tool sends
-`checks` before any request of evaluation, to every glue whose hello
-supports it, whether or not the data names a function: the atoms may read
-the types by `type_values`.
+- `types` gives each type of the data the DOMAIN its function gives,
+  written by the glue; VALUE is a value as the evaluator protocol writes
+  it (csdfbmc/protocol.py). `{"type": TYPE}` is the domain of another
+  type of `types`, the same values; a TYPE `types` does not give and
+  types referring to themselves in a cycle are refused. A record's
+  fields are a list, in the order they are written. `size` null is every
+  size. What the helpers refuse is refused when the tool reads the
+  answer, as when the glue builds it.
+- `ghosts` gives each ghost's initial value, the value its function
+  gives.
+- READS and `environment` are as before: what each update and invariant
+  reads, and the functions of the environment the DEFS give.
 
-The obligation tools read `types` to define a type of the skeleton from
-its values, and nothing else of the data.
-Planned (docs/PROOF_MODEL.md, Types; #606): a proof's types come from
-the proof glue's DEFS, never from `types` or a sample, and the obligation
-tools read no checks data of their own.
+The tools read the types and the ghosts' initial values from this
+answer, never from the data. The glue refuses a FUNCTION its DEFS does
+not define, and a type's or a ghost's function that does not give a
+DOMAIN or a value. `type_values("T")` in Python and `TypeValues("T")` in
+Go enumerate the type the data's FUNCTION for T gives (docs/GO_GLUE.md,
+TypeValues); `decide`, `apply`, `ghosts`, `invariants` and
+`module_symmetric` are answered as today. Checks naming no function of
+updates, invariants or the environment tell no IDs apart: no code of
+them reads one, so `--symmetry` asks nothing of them. A tool sends
+`checks` before any request of evaluation, to every glue whose hello
+supports it: the atoms may read the types by `type_values`, and the
+types and initial values come from no other place.
+
+#### The obligation tools
+
+Until docs/PROOF_MODEL.md step 2 (#529), the obligation tools
+(csdflivelockfree, csdfrefinement, obligationirc) read checks data of
+`csdf-checks` 1, whose `types` give each type a DOMAIN in JSON, to
+define a type of the skeleton from its values, and nothing else of it:
+
+```
+{"csdf-checks": 1, "types": {TYPE: DOMAIN, ...}, ...}
+```
+
+DOMAIN as the `checks` answer writes it. csdfirbmc and the REPL family refuse `csdf-checks` 1, and the
+obligation tools refuse 2. Planned (docs/PROOF_MODEL.md, Types): a
+proof's types come from the proof glue's DEFS, the obligation tools ask
+it by `obligation`, and `csdf-checks` 1 is no longer read.
 
 ### Boundaries
 
@@ -1205,7 +1258,10 @@ Consequences
   A model evaluates in its own process, crossing none
   (docs/COMPILED_MODEL.md).
 - The checks of a model are data any tool reads and code only its glue
-  runs; the same checks data serves the checker and the provers.
+  runs; the data names functions, and each glue's DEFS defines them, so
+  one checks data serves glues of several languages, each with its own
+  DEFS. Until docs/PROOF_MODEL.md step 2 the provers read checks data
+  of their own version (The obligation tools).
 - A Python checks module, a Python dict of prover definitions and a
   directory of Go definitions are no longer read.
 - The definitions of a proof are the prover's own text, checked by the
