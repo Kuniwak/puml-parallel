@@ -1082,8 +1082,9 @@ Implementation order
    promotion and the independence of instances `csdfirpor` annotates
    (both until step 1.5b), `∃`, `any_value`, the
    builtins of maps and the terms of maps, records and functions of the
-   environment; an emitted model counts nothing of what its edges take,
-   so the driver's `--stats` refuses it (`bmc.ErrNotCounting`);
+   environment; an emitted model counted nothing of what its edges take
+   until step 1.5b, so the driver's `--stats` refused it
+   (`bmc.ErrNotCounting`);
    `@apply`, which the IR of #531 gives (`post_mode`), is written by S4
    of #512, the walk not evaluating it either.
    Step 1.5b writes `@inputs`: the inputter of an edge gives the fields
@@ -1100,6 +1101,16 @@ Implementation order
    written in the diagram (`emitted.Diagram.Independent`), which `--por`
    reads. An instance put at a state holding variables, and the field
    `t.f`, stay refused.
+   `Counting` counts the work an emitted model does at each edge, in
+   csdf/bmc/edgestats, which the walk shares: each tuple of the fields
+   tried and offered to the guard, none pruned, the conjuncts of the
+   guard evaluated, the guard held, each valuation after the step
+   checked, and what ranged over its type. Each model reports the work it
+   does: the walk's planner solves fields a guard fixes and prunes
+   values the emitted model draws and tests, so their stats may differ
+   until step 1.6 removes the walk, and the conformance suite compares
+   only the shape of the stats, each edge by its name and index, not the
+   counts.
    A post's atom gives the values after the step it names, joined on
    those another conjunct gave before it, a tuple kept only where they
    agree, as the walk joins its options; a tuple of other than one value

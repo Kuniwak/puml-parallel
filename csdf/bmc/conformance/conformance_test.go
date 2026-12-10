@@ -277,8 +277,31 @@ var refusedShapes = map[string]struct{ shape, awaits string }{}
 // Implementation order, step 1.5b of #515), each with what the refusal
 // says.
 var refusedByDriver = map[string]string{
-	"stats":    "--stats: the model counts nothing",
 	"symmetry": "--symmetry: the model renames nothing",
+}
+
+// statsShaped is the JSON report with its stats only as their shape: each
+// edge by its name and index, its counts dropped. A model reports the work
+// it does, which an emitted model and the walk do differently until step
+// 1.6 of #515 removes the walk (docs/COMPILED_MODEL.md, step 1.5b).
+func statsShaped(t *testing.T, report string) map[string]any {
+	t.Helper()
+	var r map[string]any
+	if err := json.Unmarshal([]byte(report), &r); err != nil {
+		t.Fatalf("%v: %s", err, report)
+	}
+	stats, ok := r["stats"].([]any)
+	if !ok {
+		return r
+	}
+	var shaped []map[string]any
+	for _, s := range stats {
+		e := s.(map[string]any)
+		shaped = append(shaped, map[string]any{"edge": e["edge"], "index": e["index"]})
+	}
+	slices.SortFunc(shaped, func(a, b map[string]any) int { return int(a["index"].(float64) - b["index"].(float64)) })
+	r["stats"] = shaped
+	return r
 }
 
 func TestTheModelsCsdfglueGoEmitsReportWhatIsExpected(t *testing.T) {
@@ -343,7 +366,7 @@ func TestTheModelsCsdfglueGoEmitsReportWhatIsExpected(t *testing.T) {
 					got := ran(t, dir, exe, append(slices.Clone(run.extra), c.args...)...)
 
 					// Verify
-					if diff := cmp.Diff(c.report, got); diff != "" {
+					if diff := cmp.Diff(statsShaped(t, c.report), statsShaped(t, got)); diff != "" {
 						t.Errorf("the emitted model (-expected +got):\n%s", diff)
 					}
 				})
