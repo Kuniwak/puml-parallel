@@ -41,7 +41,8 @@ func RewriteClause(g Glue, version string, f clause.And, role core.Role, recorde
 // as f.
 func carried(g Glue, f, marked clause.And, role core.Role) error {
 	l := g.Language()
-	back, _, err := liftClause(g, marked, role, &l)
+	backLifted, _, err := liftClause(g, marked, role, &l)
+	back := backLifted.Clause
 	if err != nil {
 		return err
 	}
@@ -51,7 +52,7 @@ func carried(g Glue, f, marked clause.And, role core.Role) error {
 	// f of a diagram recording no language keeps a conjunction of no
 	// marker as one atom, which marked, recording g's language, reads as
 	// its conjuncts.
-	if read, _, err := liftClause(g, f, role, &l); err == nil && clause.AlphaEqual(back, read) {
+	if read, _, err := liftClause(g, f, role, &l); err == nil && clause.AlphaEqual(back, read.Clause) {
 		return nil
 	}
 	got, err := clause.Print(back)

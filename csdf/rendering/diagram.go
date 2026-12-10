@@ -57,13 +57,13 @@ func (e *ClauseError) UserFacing() {}
 // other than g's, and a marker in a diagram recording none, are an *Error,
 // as is every failure to lift.
 func LiftWith(g Glue) core.Lift {
-	return core.LiftReading(func(f clause.And, role core.Role, recorded *core.Language) (clause.And, error) {
+	return func(f clause.And, role core.Role, recorded *core.Language) (core.Lifted, error) {
 		out, _, err := liftClause(g, f, role, recorded)
 		if err != nil {
-			return clause.And{}, &Error{err}
+			return core.Lifted{}, &Error{err}
 		}
 		return out, nil
-	})
+	}
 }
 
 // Mark is d with each of its clauses spelled as one atom by g, its
