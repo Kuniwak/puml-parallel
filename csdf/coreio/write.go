@@ -29,24 +29,36 @@ func write(d *core.Diagram, gloss func(i int, e core.Edge) (string, error)) (str
 	if err := writeBody(&b, d, gloss, true); err != nil {
 		return "", err
 	}
-	writeEnd(&b, d)
+	if err := writeEnd(&b, d.PostMode); err != nil {
+		return "", err
+	}
 	return b.String(), nil
 }
 
-// writeEnd writes the post mode of d, as the last line, so that no line of
-// the diagram moves for it, and @enduml.
-func writeEnd(b *strings.Builder, d *core.Diagram) {
-	b.WriteString(cst.PostModeLine("", d.PostMode.String()) + "\n")
+// writeEnd writes the post mode mode, as the last line, so that no line of
+// the diagram moves for it, and @enduml; a value naming no post mode is
+// refused.
+func writeEnd(b *strings.Builder, mode core.PostMode) error {
+	if err := mode.Named(); err != nil {
+		return err
+	}
+	b.WriteString(cst.PostModeLine("", mode.String()) + "\n")
 	b.WriteString("@enduml\n")
+	return nil
+}
+
+// writeLanguage writes the CSDF-LANGUAGE line recording l, none for nil.
+func writeLanguage(b *strings.Builder, l *core.Language) {
+	if l != nil {
+		b.WriteString("' CSDF-LANGUAGE " + l.Name + " " + l.Version + "\n")
+	}
 }
 
 // writeBody writes d as write does, but for the closing @enduml, so that a
 // caller may add lines before it; it writes the start edge if start.
 func writeBody(b *strings.Builder, d *core.Diagram, gloss func(i int, e core.Edge) (string, error), start bool) error {
 	b.WriteString("@startuml" + titled(d.Name) + "\n")
-	if d.Language != nil {
-		b.WriteString("' CSDF-LANGUAGE " + d.Language.Name + " " + d.Language.Version + "\n")
-	}
+	writeLanguage(b, d.Language)
 	writeObserves(b, d.Observes)
 	d, err := withBlocks(d)
 	if err != nil {

@@ -281,6 +281,19 @@ local diagram declares, the more diagrams can replace it, and the less a
 global clause may read.
 
 
+The post mode
+-------------
+
+A promotion has one post mode (docs/NEXT_STATE_FUNCTIONS.md): the one
+its global diagram records by `' CSDF-POST-MODE`, or `csdfpromote
+-post-mode` gives where it records none, `next-state-func` by default. Each
+local diagram is read in it; one recording another is refused. The
+expansion records it, as every CSDF a tool writes does. In
+`next-state-func` mode each generated edge's post is one next-state term,
+written as the glue's marker, and the start edge's post is the
+controller's own; docs/NEXT_STATE_FUNCTIONS.md, Promotion, gives both.
+
+
 Promoting a promoted diagram
 ----------------------------
 
@@ -404,30 +417,25 @@ ones first and then the author's; no tool result depends on splitting it
 back. A template file that defines the connective name `and` is refused.
 
 Every map starts empty, which the `<<promote>>` blocks already say. The
-formula promotion accepts a post on the global start edge only if it says the
-same, a conjunction of `@empty(m')` over maps, and refuses any other. The
-expansion says it on the start edge: after the author's clauses, one `empty`
-clause per map the start state holds, in the order the maps were promoted.
-The author need not write it. The clauses are carried in the expansion's
-structure alone (`Expansion.Start`, `start` in `-format json`, always a
-list), with kind `empty` for the generated ones and `local` for the
-author's; the start edge's text stays the author's, so a tool that reads the
-expansion as a plain diagram reads what it read before. A start-edge clause
-that restates the empty start, as older diagrams do, is kept and must agree.
-A reader of an
-expansion written before `start` existed reads the start edge's text.
+post of the global start edge may say only that, a conjunction of
+`@empty(m')` over its maps, and give the start mode's controller variables
+their values; any other post is refused. The author need not write the
+`@empty` clauses: promotion drops those written (`core.Promote`,
+`startPost`) and, in predicate mode, writes the start edge's post as one
+`empty` clause per map the start state holds, in the order the maps were
+promoted, then the author's clauses about the controller's variables. In
+next-state-func mode the start edge's post is the controller's next-state
+function alone, returning its own variables; that every map starts empty
+is the meaning of the expansion and is not written
+(docs/NEXT_STATE_FUNCTIONS.md, Promotion).
 
-The clauses are also kept apart in the expansion's own structure: every edge
-that `Expand` generates carries them one by one (`ExpandedEdge.Guard` and
-`.Post`), each with its kind — `in_dom`, `not_in_dom`, `at_state`, `update`,
-`create`, `delete`, `frame` for the generated clauses, whose meaning a tool
-can act on without reading the wording, and `local` or `constrain` for the
-author's clauses, which stay opaque text — together with the map, instance ID
-and local state the generated clause is about, or the file and line the
-author's clause was written on. `csdfpromote -format json` prints them, with
-the `<<promote>>` blocks (`promotes`) and the local diagrams they include
-(`locals`, by path), since a generated clause names a local state and a local
-clause reads local variables that the expansion's text never spells out.
+The expansion is a plain diagram (`composition.Expansion.Read`, a
+`core.Diagram`): its generated clauses are constructs of the clause tree,
+written as the glue's markers, and its author's clauses as written. Which
+clause was generated is read from its construct, not from a kind recorded
+beside it; `csdfpromote -format json` prints the diagram
+(`core.DiagramDoc`) with the local states of each family and the variables
+each holds (`families`).
 
 
 

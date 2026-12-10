@@ -11,6 +11,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/driver/bmc"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/emitted"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/model"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/report"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/spec"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
@@ -189,6 +190,77 @@ func TestInputsAreTheProductOfTheSamplesOfTheFieldsAChannelReceives(t *testing.T
 	}
 	if diff := cmp.Diff([][]*value.Value{{}}, stop, eq); diff != "" {
 		t.Errorf("Inputs(stop) (-want +got):\n%s", diff)
+	}
+}
+
+// takes is a diagram written as code of an edge receiving take?job?v,
+// job given by an input function of n, the job after it and the one after
+// that but n + v, and v of its type; and of another edge of take
+// receiving job given by a function giving n alone, v again of its type.
+func takes() emitted.Diagram {
+	received := []model.Typed{{Name: "job", Type: "Count"}, {Name: "v", Type: "Count"}}
+	fields := []model.Field{{Name: "job"}, {Name: "v"}}
+	return emitted.Diagram{
+		States:   []string{"taking"},
+		Vars:     map[string][]model.Typed{"taking": count},
+		Channels: map[string][]string{"take": {"Count", "Count"}},
+		Init:     "taking",
+		Edges: []emitted.Edge{
+			{Src: "taking", Dst: "taking", Channel: "take", Fields: fields, Received: received,
+				Given: []emitted.Given{{Fields: []int{0}, Valuations: func(_ emitted.Calls, vars, fields []*value.Value) ([][]*value.Value, error) {
+					return [][]*value.Value{{spec.Add(vars[0], value.Int(1))}, {spec.Add(vars[0], fields[1])}}, nil
+				}}}},
+			{Src: "taking", Dst: "taking", Channel: "take", Fields: fields, Received: received,
+				Given: []emitted.Given{{Fields: []int{0}, Valuations: func(_ emitted.Calls, vars, _ []*value.Value) ([][]*value.Value, error) {
+					return [][]*value.Value{{vars[0]}}, nil
+				}}}},
+		},
+	}
+}
+
+func TestInputsAreTheValuationsOfTheInputFunctionsOfEachEdgeOfAChannel(t *testing.T) {
+	// Setup
+	m := newModel(t, takes(), module())
+
+	// Execute
+	got, err := m.Inputs(t.Context(), state("taking", 1, 0), "take")
+
+	// Verify
+	if err != nil {
+		t.Fatal(err)
+	}
+	ints := func(a, b int64) []*value.Value { return []*value.Value{value.Int(a), value.Int(b)} }
+	want := [][]*value.Value{ints(2, 0), ints(1, 0), ints(2, 1), ints(1, 1)}
+	if diff := cmp.Diff(want, got, eq); diff != "" {
+		t.Errorf("Inputs(take) (-want +got):\n%s", diff)
+	}
+}
+
+func TestGivesSaysWhetherTheFieldsAreAValuationOfTheInputFunction(t *testing.T) {
+	// Setup
+	jobs := func(ins []*value.Value) ([][]*value.Value, error) {
+		return [][]*value.Value{{ins[0], value.Int(0)}, {ins[0], value.Int(1)}}, nil
+	}
+	for name, c := range map[string]struct {
+		fields []*value.Value
+		want   bool
+	}{
+		"a valuation":   {[]*value.Value{value.Int(5), value.Int(1)}, true},
+		"no valuation":  {[]*value.Value{value.Int(5), value.Int(2)}, false},
+		"another input": {[]*value.Value{value.Int(4), value.Int(0)}, false},
+	} {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			got, err := emitted.Calls{}.Gives(jobs, []*value.Value{value.Int(5)}, c.fields)
+
+			// Verify
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got != c.want {
+				t.Errorf("Gives = %v, want %v", got, c.want)
+			}
+		})
 	}
 }
 
@@ -390,16 +462,56 @@ func TestASentFieldIsTheVariableOfItsNameInTheSource(t *testing.T) {
 		t.Errorf("LabelledTransitions = %v, want stop(n=1) of n sent", got)
 	}
 }
-func TestAnEmittedModelCountsNothing(t *testing.T) {
+func TestCountingCountsTheWorkEachEdgeDoesAsItIsAsked(t *testing.T) {
 	// Setup
-	m := newModel(t, counter(), module())
+	d := counter()
+	d.Edges[0].Described = "counting --> counting : set?v"
+	d.Edges[1].Described = "counting --> counted : stop"
+	d.Edges[0].Step = func(c emitted.Calls, vars, fields []*value.Value, _ [][]*value.Value) ([][]*value.Value, error) {
+		c.Conjunct()
+		if value.Equal(fields[0], vars[0]) {
+			return nil, nil
+		}
+		c.Held()
+		c.Checked()
+		return [][]*value.Value{{fields[0]}}, nil
+	}
+	m, stats := newModel(t, d, module()).Counting()
 
 	// Execute
-	got, counted := m.Counting()
+	_, err := m.LabelledTransitions(t.Context(), state("counting", 0, 0), model.Own(m))
 
 	// Verify
-	if got != m || counted != nil {
-		t.Errorf("Counting = %v, %v, want the model itself and no count", got, counted)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := stats()
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []report.EdgeStats{
+		{Edge: "counting --> counting : set?v", Index: 0, Tried: 2, PrunedBy: map[string]int{}, GuardEvaluated: 2, GuardHeld: 1, Checked: 1, Successors: 1, Ranged: []string{"?v"}},
+		{Edge: "counting --> counted : stop", Index: 1, Tried: 1, PrunedBy: map[string]int{}},
+	}
+	if diff := cmp.Diff(want, got); diff != "" {
+		t.Errorf("stats (-want +got):\n%s", diff)
+	}
+}
+
+func TestAWitnessIsNotCounted(t *testing.T) {
+	// Setup
+	m, stats := newModel(t, counter(), module()).Counting()
+	waiting := model.State{Control: "waiting", Values: []*value.Value{}, Ghosts: []*value.Value{value.Int(0)}}
+
+	// Execute
+	_, err := m.Witness(t.Context(), waiting)
+
+	// Verify
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, err := stats(); err != nil || len(got) != 0 {
+		t.Errorf("stats = %v, %v, want none", got, err)
 	}
 }
 
@@ -408,7 +520,6 @@ func TestTheBoundedModelCheckerRefusesWhatAnEmittedModelDoesNotGive(t *testing.T
 		options bmc.Options
 		want    error
 	}{
-		"--stats":    {bmc.Options{MaxStates: 10, Jobs: 1, Stats: true}, bmc.ErrNotCounting},
 		"--symmetry": {bmc.Options{MaxStates: 10, Jobs: 1, Symmetry: true}, bmc.ErrNotRenaming},
 	}
 	for name, tc := range tests {
@@ -424,5 +535,29 @@ func TestTheBoundedModelCheckerRefusesWhatAnEmittedModelDoesNotGive(t *testing.T
 				t.Errorf("bmc.Run error = %v, want %v", err, tc.want)
 			}
 		})
+	}
+}
+
+func TestADefinitionSeesAnInstanceAsItsFamilyShowsIt(t *testing.T) {
+	// Setup
+	d := counter()
+	d.Seen = map[string]value.Seen{"on": {At: []string{"on"}, Views: []string{"on"}}}
+	var got []*value.Value
+	d.Edges[0].Given = []emitted.Given{{Fields: []int{0}, Valuations: func(c emitted.Calls, vars, _ []*value.Value) ([][]*value.Value, error) {
+		got = c.Seen([]*value.Value{value.Map(value.Entry{Key: value.String("a"), Val: value.Rec("on", value.Map())})})
+		return [][]*value.Value{{value.Int(0)}}, nil
+	}}}
+	m := newModel(t, d, module())
+
+	// Execute
+	_, err := m.Inputs(t.Context(), state("counting", 0, 0), "set")
+
+	// Verify
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := value.Map(value.Entry{Key: value.String("a"), Val: value.Instance(value.Map(), []string{"on"}, []string{"on"})})
+	if len(got) != 1 || !value.Equal(got[0], want) {
+		t.Errorf("Seen = %v, want %v", got, want)
 	}
 }

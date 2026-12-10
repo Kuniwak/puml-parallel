@@ -695,16 +695,23 @@ its domains, ghosts, invariants and environment of Go literals and calls
 of the definitions, and `TypeValues` returns tuples built by Go calls,
 neither decoding JSON nor holding a variable of the package
 (docs/GO_GLUE.md, Checks data as code). The shapes written are an edge
-of received fields, each of the values the inputter gives; a sent field,
-the variable of its source of its name; a guard of atoms, of functions
-of the environment and of `@eq` and `@ne` over names and literals; a
-post of atoms and `@eq` giving variables after the step, the rest left
-to the chooser, and of further conjuncts testing the values after it;
-and the end edges. Every other shape, promotion, `@inputs`, `@apply`,
-`∃`, `any_value`, the builtins of maps and the terms `m[k]`, `t.f` and
-`f(t)`, is refused by a `compile.ShapeError` naming it rather than
-interpreted; `@inputs` and `@apply` are written of the IR of #531
-(`post_mode`). The adapter of the walk (`explore.AdaptOpen` over
+of received fields, each of the values the inputter gives, those an
+input function gives (`@inputs`, `CSDF-INPUTS`) of its valuations and
+the rest of their types; a sent field, the variable of its source of its
+name; a guard of atoms, of functions of the environment, of `@inputs`,
+testing the fields against the valuations again, of `@eq` and `@ne` and
+of the builtins of maps over names, literals and entries `m[k]`; a post
+of atoms, `@eq` and `@empty` giving variables after the step, of
+promotion's `@frame` with each key it opens put by `@at` at a state
+holding no variable or removed by `@notin`, the rest left to the
+chooser, and of further conjuncts testing the values after it; and the
+end edges. The definitions see an instance as the walk shows it
+(`value.Visible`). Every other shape, `@apply`, `∃`, `any_value`, an
+instance put at a state holding variables, an entry read other than in
+a test and the terms `t.f` and `f(t)`, is refused by a `compile.ShapeError`
+naming it rather than interpreted; `@apply`, which the IR of #531 gives
+(`post_mode`), is written by S4 of #512, the walk not evaluating it
+either. The adapter of the walk (`explore.AdaptOpen` over
 `inprocess.Model`) no emitted model reads any more; the conformance
 suite still reads it in process until it is removed (#515, step 1.6).
 

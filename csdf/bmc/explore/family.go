@@ -59,17 +59,10 @@ func (f *family) observedAt(s, v string) bool {
 	return slices.Contains(f.vars[s], v) && (f.observes == nil || f.observes.Observes(v))
 }
 
-// seen is what a clause sees of an instance at a local state: the fields
-// it observes, nil for all; the views it is at; every view of its family.
-type seen struct {
-	fields    map[string]bool
-	at, views []string
-}
-
 // seenByState is what a clause sees of an instance at each local state of
 // the families.
-func seenByState(families map[string]*family) map[string]seen {
-	out := map[string]seen{}
+func seenByState(families map[string]*family) map[string]value.Seen {
+	out := map[string]value.Seen{}
 	for _, f := range families {
 		obs := f.observation()
 		var views []string
@@ -79,19 +72,19 @@ func seenByState(families map[string]*family) map[string]seen {
 			}
 		}
 		for _, s := range f.states {
-			var sn seen
-			sn.views = views
+			var sn value.Seen
+			sn.Views = views
 			if f.observes != nil {
-				sn.fields = map[string]bool{}
+				sn.Fields = map[string]bool{}
 				for _, v := range f.vars[s] {
 					if f.observedAt(s, v) {
-						sn.fields[v] = true
+						sn.Fields[v] = true
 					}
 				}
 			}
 			for _, o := range obs {
 				if o.IsView() && slices.Contains(o.States, s) {
-					sn.at = append(sn.at, o.Name)
+					sn.At = append(sn.At, o.Name)
 				}
 			}
 			out[s] = sn
@@ -100,92 +93,7 @@ func seenByState(families map[string]*family) map[string]seen {
 	return out
 }
 
-// visible is v as a glue, a ghost update or an invariant sees it: an
-// instance at a state byState gives is the instance of the fields it
-// observes and the views it is at; at a state it does not, the map of all
-// its fields.
-func visible(v *value.Value, byState map[string]seen) *value.Value {
-	switch v.Kind() {
-	case value.KindRec:
-		var entries []value.Entry
-		s, ok := byState[v.State()]
-		for k, x := range v.Fields().InOrder() {
-			if ok && s.fields != nil && !s.fields[k.Str()] {
-				continue
-			}
-			entries = append(entries, value.Entry{Key: k, Val: visible(x, byState)})
-		}
-		if !ok {
-			return value.Map(entries...)
-		}
-		return value.Instance(value.Map(entries...), s.at, s.views)
-	case value.KindMap:
-		if !holdsRec(v) {
-			return v
-		}
-		var entries []value.Entry
-		for k, x := range v.InOrder() {
-			entries = append(entries, value.Entry{Key: visible(k, byState), Val: visible(x, byState)})
-		}
-		return value.Map(entries...)
-	case value.KindTuple, value.KindSet:
-		if !holdsRec(v) {
-			return v
-		}
-		var elems []*value.Value
-		for e := range v.Elems() {
-			elems = append(elems, visible(e, byState))
-		}
-		if v.Kind() == value.KindTuple {
-			return value.Tuple(elems...)
-		}
-		return value.Set(elems...)
-	}
-	return v
-}
-
-// holdsRec says whether v holds a rec at any depth.
-func holdsRec(v *value.Value) bool {
-	switch v.Kind() {
-	case value.KindRec:
-		return true
-	case value.KindMap:
-		for k, x := range v.InOrder() {
-			if holdsRec(k) || holdsRec(x) {
-				return true
-			}
-		}
-	case value.KindTuple, value.KindSet:
-		for e := range v.Elems() {
-			if holdsRec(e) {
-				return true
-			}
-		}
-	}
-	return false
-}
-
-// forgetViews is v with every instance as the map of its fields, as the
-// walk holds a value a glue gives.
-func forgetViews(v *value.Value) *value.Value {
-	switch v.Kind() {
-	case value.KindInstance:
-		return forgetViews(v.Fields())
-	case value.KindMap:
-		var entries []value.Entry
-		for k, x := range v.InOrder() {
-			entries = append(entries, value.Entry{Key: forgetViews(k), Val: forgetViews(x)})
-		}
-		return value.Map(entries...)
-	case value.KindTuple, value.KindSet:
-		var elems []*value.Value
-		for e := range v.Elems() {
-			elems = append(elems, forgetViews(e))
-		}
-		if v.Kind() == value.KindTuple {
-			return value.Tuple(elems...)
-		}
-		return value.Set(elems...)
-	}
-	return v
-}
+// Seen is what a clause sees of an instance at each local state of the
+// families of m, which an emitted model is written with (csdf/compile):
+// transitional until step 1.6 of #515 removes the walk.
+func (m *Model) Seen() map[string]value.Seen { return m.seen }

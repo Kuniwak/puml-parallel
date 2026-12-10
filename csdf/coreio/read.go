@@ -97,21 +97,24 @@ func NoLift(f clause.And, _ core.Role, _ *core.Language) (clause.And, error) { r
 // turned into formulas by clause.AuthoredFormulaOf, and each ∃ binds a name
 // apart from those of the diagram (core.Diagram.BindersApart).
 func LowerAuthored(file string, tree *cst.SyntaxTree) (*core.Diagram, error) {
-	d, err := lowerAuthored(file, tree, NoLift)
+	d, err := LowerAuthoredResolving(file, tree, NoLift, core.PredicatePostModes, nil)
 	if err != nil {
 		return nil, fmt.Errorf("coreio.LowerAuthored: %w", err)
 	}
 	return d, nil
 }
 
-// lowerAuthored is LowerAuthored with each clause's markers read by lift.
-func lowerAuthored(file string, tree *cst.SyntaxTree, lift Lift) (*core.Diagram, error) {
-	d, err := lowerTree(file, tree, clause.AuthoredFormulaOf, lift, core.PredicatePostModes, nil)
+// LowerAuthoredResolving is LowerAuthored with each clause's markers read
+// by lift, for a reader accepting the post modes accept, the post mode of
+// a diagram recording none given by an option, nil for none
+// (core.ResolvePostMode), as LowerResolving is Lower's.
+func LowerAuthoredResolving(file string, tree *cst.SyntaxTree, lift Lift, accept core.PostModes, given *core.PostMode) (*core.Diagram, error) {
+	d, err := lowerTree(file, tree, clause.AuthoredFormulaOf, lift, accept, given)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("coreio.LowerAuthoredResolving: %w", err)
 	}
 	if err := d.BindersApart(); err != nil {
-		return nil, err
+		return nil, fmt.Errorf("coreio.LowerAuthoredResolving: %w", err)
 	}
 	return d, nil
 }
@@ -233,14 +236,14 @@ func lowerTree(file string, tree *cst.SyntaxTree, of func(clause.Syntax) (clause
 	for _, e := range src.EndEdges {
 		d.Ends = append(d.Ends, core.End{Src: string(e.Src), Drawn: core.DrawnAt(file, e.Line)})
 	}
+	d.Observes = observationOf(src.Observes)
+	if d.Families, err = familiesOf(src.Families, d.Types); err != nil {
+		return nil, err
+	}
 	if mode == core.PostModeNextStateFunc {
 		if err := Elaborate(d); err != nil {
 			return nil, err
 		}
-	}
-	d.Observes = observationOf(src.Observes)
-	if d.Families, err = familiesOf(src.Families, d.Types); err != nil {
-		return nil, err
 	}
 	if err := d.WellFormed(); err != nil {
 		return nil, err

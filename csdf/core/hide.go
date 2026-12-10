@@ -20,7 +20,7 @@ import (
 // same states or a hidden edge and a tau edge already there, are merged
 // (Dedup).
 func Hide(d *Diagram, channels []string) (*Diagram, error) {
-	out := &Diagram{Name: d.Name, Labels: d.Labels, States: d.States, Vars: d.Vars, Types: d.Types, Init: d.Init, InitPost: d.InitPost, InitDrawn: d.InitDrawn, Ends: d.Ends, Assumes: d.Assumes, Families: cloneFamilies(d.Families), Observes: d.Observes.within(d)}
+	out := &Diagram{Name: d.Name, Labels: d.Labels, States: d.States, Vars: d.Vars, Types: d.Types, Init: d.Init, InitPost: d.InitPost, InitDrawn: d.InitDrawn, Ends: d.Ends, Assumes: d.Assumes, Families: cloneFamilies(d.Families), Observes: d.Observes.within(d), PostMode: d.PostMode}
 	for c, ts := range d.Channels {
 		if slices.Contains(channels, c) {
 			continue

@@ -17,4 +17,5 @@ open --> open : NOTE?n ; ; csdfbuiltin.eq($memo', $n) ∧ csdfbuiltin.eq($ticket
 note as ticketsChannels
   channel NOTE : Small
 end note
+' CSDF-POST-MODE predicate
 @enduml

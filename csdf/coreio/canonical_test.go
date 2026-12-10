@@ -13,7 +13,7 @@ import (
 
 func TestCanonicalOrdersStatesAndEdgesAsTheOldToolsPrinted(t *testing.T) {
 	// Setup
-	d := &core.Diagram{
+	d := &core.Diagram{PostMode: core.PostModePredicate,
 		States: []string{"b", "a"},
 		Init:   "a",
 		Edges: []core.Edge{
@@ -43,7 +43,7 @@ func TestCanonicalOrdersStatesAndEdgesAsTheOldToolsPrinted(t *testing.T) {
 
 func TestCanonicalOrdersTheEndEdgesBySource(t *testing.T) {
 	// Setup
-	d := &core.Diagram{
+	d := &core.Diagram{PostMode: core.PostModePredicate,
 		States: []string{"a", "b"},
 		Init:   "a",
 		Ends: []core.End{
@@ -74,7 +74,7 @@ func TestWriteCanonical(t *testing.T) {
 	}{
 		{
 			name: "states and edges written in the canonical order",
-			d: &core.Diagram{
+			d: &core.Diagram{PostMode: core.PostModePredicate,
 				States: []string{"b", "a"},
 				Init:   "a",
 				Edges: []core.Edge{

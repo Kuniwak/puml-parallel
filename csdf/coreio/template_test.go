@@ -16,7 +16,7 @@ import (
 // gated is a diagram with an edge whose clauses are generated builtins, its
 // guard placing the door at shut, the states given.
 func gated(t *testing.T, shut string) *core.Diagram {
-	return &core.Diagram{
+	return &core.Diagram{PostMode: core.PostModePredicate,
 		States:   []string{"G"},
 		Vars:     map[string][]string{"G": {"doors"}},
 		Types:    map[string]types.Type{"doors": types.MapOf(types.Named("Loc"), types.Named("Door"))},

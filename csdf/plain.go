@@ -25,6 +25,13 @@ func Plain(tree *cst.SyntaxTree) (*Diagram, error) {
 		Edges:       []Edge{},
 		Assumptions: []Assumption{},
 	}
+	mode, err := PostModeOf(tree.Body)
+	if err != nil {
+		return nil, fmt.Errorf("csdf.Plain: %w", err)
+	}
+	if mode != nil {
+		d.PostMode, d.PostModeLine = mode.Mode, mode.Line
+	}
 	// current is the state whose variables may come next, "" for none.
 	current := StateID("")
 	var ends []*cst.EndEdgeSyntax
@@ -36,10 +43,6 @@ func Plain(tree *cst.SyntaxTree) (*Diagram, error) {
 			d.Observes = append(d.Observes, observeOf(e))
 			continue
 		case *cst.PostModeSyntax:
-			if d.PostMode != "" {
-				return nil, r.refuse(e, e.Pos, "the CSDF-POST-MODE at line %d: the diagram records its post mode at line %d already", e.Line, d.PostModeLine)
-			}
-			d.PostMode, d.PostModeLine = e.Mode, e.Line
 			continue
 		case *cst.LanguageSyntax:
 			if d.Language != nil {
@@ -395,4 +398,18 @@ func StartLine(body []cst.Element) int {
 		}
 	}
 	return 0
+}
+
+// PostModeOf is the CSDF-POST-MODE line of body, the post mode the diagram
+// records, nil for none; a second line is refused at its position, naming
+// both, in a plain diagram and a global one alike.
+func PostModeOf(body []cst.Element) (*cst.PostModeSyntax, error) {
+	var first *cst.PostModeSyntax
+	for _, m := range cst.ElementsOf[*cst.PostModeSyntax](body) {
+		if first != nil {
+			return nil, &ParseError{Line: m.Pos.Line, Col: m.Pos.Col, err: fmt.Errorf("the CSDF-POST-MODE at line %d: the diagram records its post mode at line %d already", m.Line, first.Line)}
+		}
+		first = m
+	}
+	return first, nil
 }

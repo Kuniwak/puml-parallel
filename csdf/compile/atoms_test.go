@@ -91,14 +91,18 @@ func TestGenerateAtomsCallsEachInputFunctionOfItsInputsAtItsSourceLine(t *testin
 		"func csdfInput0(_0, _1 *value.Value) *value.Value {\n//line d.puml:9\n\treturn Jobs(_0, _1)",
 		"func csdfInput1() *value.Value {\n//line d.puml:12\n\treturn Start()",
 		"func csdfInput2(_0 *value.Value) *value.Value {\n\treturn Promoted(_0)",
-		`inputs["Jobs"] = func(ins []*value.Value) (out [][]*value.Value, err error) {`,
+		"func CsdfInputs0(ins []*value.Value) (out [][]*value.Value, err error) {",
 		`defer CatchAll(&err, "d.puml:9: the input function Jobs")`,
 		"return inprocess.Valuations(csdfInput0(ins[0], ins[1])), nil",
+		`inputs["Jobs"] = CsdfInputs0`,
 		"Inputs: inputs}",
 	} {
 		if !strings.Contains(string(src), want) {
 			t.Errorf("want %q in\n%s", want, src)
 		}
+	}
+	if diff := cmp.Diff(map[string]string{"Jobs": "CsdfInputs0", "Start": "CsdfInputs1", "Promoted": "CsdfInputs2"}, got.Inputs); diff != "" {
+		t.Errorf("Inputs (-want +got):\n%s", diff)
 	}
 }
 

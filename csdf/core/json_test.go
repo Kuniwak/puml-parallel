@@ -301,88 +301,101 @@ func TestReadDiagram(t *testing.T) {
 	}
 }
 
+func TestDiagramDocOfRefusesADiagramNamingNoPostMode(t *testing.T) {
+	// Setup
+	d := &core.Diagram{States: []string{"s0"}, Init: "s0"}
+
+	// Execute
+	_, err := core.DiagramDocOf(d)
+
+	// Assert
+	if err == nil || !strings.Contains(err.Error(), "the diagram names no post mode") {
+		t.Fatalf("DiagramDocOf() = %v, want one mentioning %q", err, "the diagram names no post mode")
+	}
+}
+
 func TestWellFormedRefusesADiagramBreakingARule(t *testing.T) {
 	tests := map[string]struct {
 		d    *core.Diagram
 		want string
 	}{
 		"an undeclared state": {
-			d:    &core.Diagram{States: []string{"s0"}, Init: "s9"},
+			d:    &core.Diagram{PostMode: core.PostModePredicate, States: []string{"s0"}, Init: "s9"},
 			want: "no state s9",
 		},
 		"a clause that is not well formed": {
-			d: &core.Diagram{States: []string{"s0"}, Init: "s0", Edges: []core.Edge{{Src: "s0", Dst: "s0", Event: core.Event{Channel: "c"},
+			d: &core.Diagram{PostMode: core.PostModePredicate, States: []string{"s0"}, Init: "s0", Edges: []core.Edge{{Src: "s0", Dst: "s0", Event: core.Event{Channel: "c"},
 				Guard: clause.And{Conjuncts: []clause.Formula{clause.Builtin{Op: clause.OpEq, Args: []clause.Term{clause.Free{Name: "x"}}}}}}}},
 			want: "eq",
 		},
 		"a family of a map no state holds": {
-			d:    &core.Diagram{States: []string{"s0"}, Init: "s0", Families: []core.FamilyStates{{Map: "m", Key: "k", Init: "none", States: []string{"none"}}}},
+			d:    &core.Diagram{PostMode: core.PostModePredicate, States: []string{"s0"}, Init: "s0", Families: []core.FamilyStates{{Map: "m", Key: "k", Init: "none", States: []string{"none"}}}},
 			want: "the family of m: m is no variable of any state",
 		},
 		"a family without its key": {
-			d:    &core.Diagram{States: []string{"s0"}, Vars: map[string][]string{"s0": {"m"}}, Init: "s0", Families: []core.FamilyStates{{Map: "m", Init: "none", States: []string{"none"}}}},
+			d:    &core.Diagram{PostMode: core.PostModePredicate, States: []string{"s0"}, Vars: map[string][]string{"s0": {"m"}}, Init: "s0", Families: []core.FamilyStates{{Map: "m", Init: "none", States: []string{"none"}}}},
 			want: "the family of m: no key names the IDs of its map",
 		},
 		"two families of one map": {
-			d: &core.Diagram{States: []string{"s0"}, Vars: map[string][]string{"s0": {"m"}}, Init: "s0", Families: []core.FamilyStates{
+			d: &core.Diagram{PostMode: core.PostModePredicate, States: []string{"s0"}, Vars: map[string][]string{"s0": {"m"}}, Init: "s0", Families: []core.FamilyStates{
 				{Map: "m", Key: "k", Init: "none", States: []string{"none"}}, {Map: "m", Key: "k", Init: "none", States: []string{"none"}}}},
 			want: "two families of m",
 		},
 		"a family whose start state is none of its states": {
-			d:    &core.Diagram{States: []string{"s0"}, Vars: map[string][]string{"s0": {"m"}}, Init: "s0", Families: []core.FamilyStates{{Map: "m", Key: "k", Init: "none", States: []string{"open"}}}},
+			d:    &core.Diagram{PostMode: core.PostModePredicate, States: []string{"s0"}, Vars: map[string][]string{"s0": {"m"}}, Init: "s0", Families: []core.FamilyStates{{Map: "m", Key: "k", Init: "none", States: []string{"open"}}}},
 			want: "the family of m: its start state none is none of its states",
 		},
 		"a family with the variables of no state of it": {
-			d: &core.Diagram{States: []string{"s0"}, Vars: map[string][]string{"s0": {"m"}}, Init: "s0", Families: []core.FamilyStates{
+			d: &core.Diagram{PostMode: core.PostModePredicate, States: []string{"s0"}, Vars: map[string][]string{"s0": {"m"}}, Init: "s0", Families: []core.FamilyStates{
 				{Map: "m", Key: "k", Init: "none", States: []string{"none"}, Vars: map[string][]string{"open": {"cnt"}}}}},
 			want: "the family of m: variables of open, which is none of its states",
 		},
 		"a family whose start state holds variables": {
-			d: &core.Diagram{States: []string{"s0"}, Vars: map[string][]string{"s0": {"m"}}, Init: "s0", Families: []core.FamilyStates{
+			d: &core.Diagram{PostMode: core.PostModePredicate, States: []string{"s0"}, Vars: map[string][]string{"s0": {"m"}}, Init: "s0", Families: []core.FamilyStates{
 				{Map: "m", Key: "k", Init: "none", States: []string{"none"}, Vars: map[string][]string{"none": {"cnt"}}}}},
 			want: "the family of m: its start state none, which is absence, holds variables",
 		},
 		"an @at of an entry at no state of its family": {
-			d: &core.Diagram{States: []string{"s0"}, Vars: map[string][]string{"s0": {"m", "k"}}, Init: "s0", InitPost: clause.And{},
+			d: &core.Diagram{PostMode: core.PostModePredicate, States: []string{"s0"}, Vars: map[string][]string{"s0": {"m", "k"}}, Init: "s0", InitPost: clause.And{},
 				Edges:    []core.Edge{{Src: "s0", Dst: "s0", Event: core.Event{Channel: "c"}, Post: coretest.MustParse(t, "@at(m'[k], gone)")}},
 				Families: []core.FamilyStates{{Map: "m", Key: "k", Init: "none", States: []string{"none", "open"}}}},
 			want: "s0 --> s0 : c: @at(m'[…], gone), but gone is no state of the family of m",
 		},
 		"an @at of an entry at the start state of its family": {
-			d: &core.Diagram{States: []string{"s0"}, Vars: map[string][]string{"s0": {"m", "k"}}, Init: "s0",
+			d: &core.Diagram{PostMode: core.PostModePredicate, States: []string{"s0"}, Vars: map[string][]string{"s0": {"m", "k"}}, Init: "s0",
 				InitPost: clause.And{Conjuncts: []clause.Formula{clause.Exists{Hint: "k", Type: "K", Body: clause.And{Conjuncts: []clause.Formula{
 					clause.Builtin{Op: clause.OpAt, Args: []clause.Term{clause.Index{Map: clause.Free{Name: "m", Primed: true}, Key: clause.Bound{Index: 0}}}, States: []string{"none"}}}}}}},
 				Families: []core.FamilyStates{{Map: "m", Key: "k", Init: "none", States: []string{"none", "open"}}}},
 			want: "the start edge: none is the start state of the family of m, which is absence; say @notin",
 		},
 		"a guard reading a name nothing binds": {
-			d: &core.Diagram{States: []string{"s0"}, Vars: map[string][]string{"s0": {"n"}}, Init: "s0",
+			d: &core.Diagram{PostMode: core.PostModePredicate, States: []string{"s0"}, Vars: map[string][]string{"s0": {"n"}}, Init: "s0",
 				Edges: []core.Edge{{Src: "s0", Dst: "s0", Event: core.Event{Channel: "c", Fields: []core.Field{{Name: "x"}}}, Guard: coretest.MustParse(t, "@eq(n, x) ∧ @eq(n, y)")}}},
 			want: "s0 --> s0 : c: the guard reads y, which is no state variable of s0, no field of the event and bound by no ∃",
 		},
 		"a post giving a value after the step to a name the target does not hold": {
-			d: &core.Diagram{States: []string{"s0", "s1"}, Vars: map[string][]string{"s0": {"n"}}, Init: "s0",
+			d: &core.Diagram{PostMode: core.PostModePredicate, States: []string{"s0", "s1"}, Vars: map[string][]string{"s0": {"n"}}, Init: "s0",
 				Edges: []core.Edge{{Src: "s0", Dst: "s1", Event: core.Event{Channel: "c"}, Post: coretest.MustParse(t, "@eq(n', 0)")}}},
 			want: "s0 --> s1 : c: the post reads n', which is no state variable of s1",
 		},
 		"the start post reading a name before the step": {
-			d:    &core.Diagram{States: []string{"s0"}, Vars: map[string][]string{"s0": {"n"}}, Init: "s0", InitPost: coretest.MustParse(t, "@eq(n', m)")},
+			d:    &core.Diagram{PostMode: core.PostModePredicate, States: []string{"s0"}, Vars: map[string][]string{"s0": {"n"}}, Init: "s0", InitPost: coretest.MustParse(t, "@eq(n', m)")},
 			want: "the start edge: the post reads m, which is no state variable before the start, no field of the event and bound by no ∃",
 		},
 		"an @at in a guard at no state of its family": {
-			d: &core.Diagram{States: []string{"s0"}, Vars: map[string][]string{"s0": {"m", "k"}}, Init: "s0", InitPost: clause.And{},
+			d: &core.Diagram{PostMode: core.PostModePredicate, States: []string{"s0"}, Vars: map[string][]string{"s0": {"m", "k"}}, Init: "s0", InitPost: clause.And{},
 				Edges:    []core.Edge{{Src: "s0", Dst: "s0", Event: core.Event{Channel: "c"}, Guard: coretest.MustParse(t, "@at(m[k], gone)")}},
 				Families: []core.FamilyStates{{Map: "m", Key: "k", Init: "none", States: []string{"none", "open"}}}},
 			want: "s0 --> s0 : c: @at(m[…], gone), but gone is no state of the family of m",
 		},
 		"an @at over several states, one of them no state of its family": {
-			d: &core.Diagram{States: []string{"s0"}, Vars: map[string][]string{"s0": {"m", "k"}}, Init: "s0", InitPost: clause.And{},
+			d: &core.Diagram{PostMode: core.PostModePredicate, States: []string{"s0"}, Vars: map[string][]string{"s0": {"m", "k"}}, Init: "s0", InitPost: clause.And{},
 				Edges:    []core.Edge{{Src: "s0", Dst: "s0", Event: core.Event{Channel: "c"}, Guard: coretest.MustParse(t, "@at(m[k], open, gone)")}},
 				Families: []core.FamilyStates{{Map: "m", Key: "k", Init: "none", States: []string{"none", "open"}}}},
 			want: "s0 --> s0 : c: @at(m[…], open, gone), but gone is no state of the family of m",
 		},
 		"an @at over several states, one of them the start state of its family": {
-			d: &core.Diagram{States: []string{"s0"}, Vars: map[string][]string{"s0": {"m", "k"}}, Init: "s0", InitPost: clause.And{},
+			d: &core.Diagram{PostMode: core.PostModePredicate, States: []string{"s0"}, Vars: map[string][]string{"s0": {"m", "k"}}, Init: "s0", InitPost: clause.And{},
 				Edges:    []core.Edge{{Src: "s0", Dst: "s0", Event: core.Event{Channel: "c"}, Guard: coretest.MustParse(t, "@at(m[k], open, none)")}},
 				Families: []core.FamilyStates{{Map: "m", Key: "k", Init: "none", States: []string{"none", "open"}}}},
 			want: "s0 --> s0 : c: none is the start state of the family of m, which is absence; say @notin",
@@ -405,7 +418,7 @@ func TestWellFormedRefusesADiagramBreakingARule(t *testing.T) {
 // n, a start post, an edge c?x guarded by an atom, and an end edge.
 func validDoc(t *testing.T) core.DiagramDoc {
 	t.Helper()
-	doc, err := core.DiagramDocOf(&core.Diagram{
+	doc, err := core.DiagramDocOf(&core.Diagram{PostMode: core.PostModePredicate,
 		States: []string{"s0", "s1"}, Vars: map[string][]string{"s0": {"n"}}, Init: "s0", InitPost: coretest.MustParse(t, "@eq(n', 0)"),
 		Types: map[string]types.Type{"n": types.Named("N")}, Channels: map[string][]types.Type{"c": {types.Named("N")}},
 		Edges: []core.Edge{{Src: "s0", Dst: "s0", Event: core.Event{Channel: "c", Fields: []core.Field{{Name: "x"}}}, Guard: coretest.MustParse(t, "$n > 0")}},
@@ -556,7 +569,7 @@ func TestReadDiagramRefuses(t *testing.T) {
 		},
 		"a conjunct of a kind it does not know": {
 			edit: func(v map[string]any) { initPost(v)["kind"] = "or" },
-			want: `the kind "or" is none of atom, builtin, exists, any_value and apply`,
+			want: `the kind "or" is none of atom, builtin, exists, any_value, apply, promote, create and remove`,
 		},
 		"a conjunct with a key of another kind": {
 			edit: func(v map[string]any) { initPost(v)["type"] = "T" },

@@ -24,7 +24,7 @@ const (
 // line, and the last is wantLast exactly.
 func TestTheGoGlueAnswersByItsDEFS(t *testing.T) {
 	// Setup
-	gluetest.RequireGoBuild(t)
+	gluetest.RequireGo(t)
 	data, err := os.ReadFile("../../../examples/csdfirbmc/printer_retry_go/checks.json")
 	if err != nil {
 		t.Fatal(err)
@@ -91,7 +91,7 @@ func TestTheGoGlueThatCannotStartIsExit2BeforeHello(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			// Setup
 			if tc.needsGo {
-				gluetest.RequireGoBuild(t)
+				gluetest.RequireGo(t)
 			}
 			tc.env["CSDF_CACHE"] = t.TempDir()
 

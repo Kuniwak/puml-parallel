@@ -39,9 +39,6 @@ func exampleTree(t *testing.T, dir string) (compexpr.Expr, coreio.Loader) {
 // it prints.
 func runExample(t *testing.T, dir, driver string) string {
 	t.Helper()
-	if testing.Short() {
-		t.Skip("builds a Go program")
-	}
 	expr, load := exampleTree(t, dir)
 	src, err := GenerateTree(expr, load, TreeOptions{Package: "main", Name: "System", Formal: map[string]FormalTree{"go": {Expr: expr, Load: load}}})
 	if err != nil {
@@ -189,9 +186,6 @@ func TestTheSortingPipelineRefinesItsDiagrams(t *testing.T) {
 }
 
 func TestTheProgramWithAMainPlaysItsEnvironmentOnTheConsole(t *testing.T) {
-	if testing.Short() {
-		t.Skip("builds a Go program")
-	}
 	// Setup
 	expr, load := exampleTree(t, "sort")
 	src, err := GenerateTree(expr, load, TreeOptions{
@@ -240,9 +234,6 @@ func TestAMainIsRefused(t *testing.T) {
 }
 
 func TestTheProgramOfTheTutorialRunsOnTheConsoleAsItSays(t *testing.T) {
-	if testing.Short() {
-		t.Skip("builds a Go program")
-	}
 	// Step 9-8 of the tutorial, in each language.
 	cases := map[string]struct {
 		outputs  []string

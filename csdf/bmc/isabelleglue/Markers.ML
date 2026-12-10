@@ -24,7 +24,7 @@ exception Refused of string;
 fun refuse msg = raise Refused msg;
 
 type construct =
-  {name: string, term: bool, shapes: string list, rest: string option, least: int,
+  {name: string, term: bool, shapes: string list, rest: string option, least: int, optional: int,
    fields: string list option, spelling: string};
 
 fun read_constructs (List rows) =
@@ -36,12 +36,23 @@ fun read_constructs (List rows) =
            shapes = strs (get r "shapes"),
            rest = (case get r "rest" of SOME (Str s) => SOME s | _ => NONE),
            least = (case get r "least" of SOME (Int n) => n | _ => 0),
+           optional = (case get r "optional" of SOME (Int n) => n | _ => 0),
            fields = (case get r "fields" of SOME (List _) => SOME (strs (get r "fields")) | _ => NONE),
            spelling =
              (case Option.mapPartial (fn s => get s "isabelle") (get r "spellings") of
                SOME (Str s) => s
              | _ => refuse "constructs.json")};
-      in map row rows end
+        (* A row that may leave out shapes has a phrase for that in every
+           language it has a template in (constructs.Row.Check). *)
+        fun keys v = (case v of SOME (Dict kvs) => map fst kvs | _ => []);
+        fun check r =
+          let val c = row r in
+            (case List.find (fn l => not (member (op =) (keys (get r "omitted_templates")) l))
+                (if #optional c > 0 then keys (get r "templates") else []) of
+              SOME l => refuse ("the construct " ^ #name c ^ " may leave out arguments but has no omitted template in " ^ l)
+            | NONE => c)
+          end;
+      in map check rows end
   | read_constructs _ = refuse "constructs.json";
 
 fun find (cs: construct list) name = List.find (fn (c: construct) => #name c = name) cs;
@@ -168,15 +179,23 @@ and construct cs (c: construct) args =
     val args =
       (case #fields c of
         NONE => list args
-      | SOME fs => map (fn f => (case get args f of SOME v => v | NONE => refuse ("no field " ^ f))) fs);
+      | SOME fs =>
+          let
+            val given = take_prefix (fn f => is_some (get args f)) fs;
+            val left = drop (length given) fs;
+          in
+            if exists (fn f => is_some (get args f)) left orelse length given < length fs - #optional c then
+              refuse ("the construct " ^ #name c ^ " is given no '" ^ hd left ^ "', a field it may not leave out")
+            else map (fn f => the (get args f)) given
+          end);
     val n = length (#shapes c);
     val (fixed, rest) = (take n args, drop n args);
     val _ =
-      if length fixed < n orelse (is_none (#rest c) andalso not (null rest))
+      if length fixed < n - #optional c orelse (is_none (#rest c) andalso not (null rest))
         orelse (is_some (#rest c) andalso length rest < #least c)
       then refuse ("the construct " ^ #name c ^ " takes no " ^ string_of_int (length args) ^ " arguments")
       else ();
-    val out = chars (#spelling c) @ maps (fn (s, a) => Chr " " :: arg cs s a) (#shapes c ~~ fixed);
+    val out = chars (#spelling c) @ maps (fn (s, a) => Chr " " :: arg cs s a) (take (length fixed) (#shapes c) ~~ fixed);
   in
     (case #rest c of
       SOME s => out @ [Chr " "] @ seq_list (map (arg cs s) rest)
@@ -408,7 +427,9 @@ fun lift ctxt cs atom =
     fun spelling (c: construct) = #spelling c;
     fun by_spelling s = List.find (fn c => spelling c = s) cs;
     fun signature_of (c: construct) =
-      space_implode " " (spelling c :: map (String.map Char.toUpper) (#shapes c) @
+      space_implode " " (spelling c ::
+        map_index (fn (i, s) => String.map Char.toUpper s ^
+          (if i >= length (#shapes c) - #optional c then "?" else "")) (#shapes c) @
         (case #rest c of SOME r => ["[" ^ String.map Char.toUpper r ^ ", ...]"] | NONE => []));
 
     val (text, origin) = source pieces;
@@ -502,12 +523,12 @@ fun lift ctxt cs atom =
             val args = groups (a + 1) b;
             val want = length (#shapes c) + (if is_some (#rest c) then 1 else 0);
             val _ =
-              if length args <> want then
+              if length args > want orelse length args < want - #optional c then
                 refuse ("applies " ^ spelling c ^ " to " ^ string_of_int (length args) ^ " arguments, but it takes " ^
                   string_of_int want ^ ": want " ^ signature_of c)
               else ();
             val values =
-              (map (fn (s, r) => arg s r) (#shapes c ~~ take (length (#shapes c)) args) @
+              (map (fn (s, r) => arg s r) (take (length args) (#shapes c) ~~ take (length (#shapes c)) args) @
                 (case #rest c of
                   SOME s =>
                     let val rest = map (arg s) (items (fst (List.last args)) (snd (List.last args))) in
@@ -521,7 +542,7 @@ fun lift ctxt cs atom =
                   let val hs = map (fn b => the_default Null (get b "hole")) bs in
                     length (distinct Csdf_Json.equal hs) <> length hs
                   end
-                | _ => false) (#shapes c ~~ take (length (#shapes c)) values);
+                | _ => false) (take (length values) (#shapes c) ~~ take (length (#shapes c)) values);
             val _ =
               if bound_twice then
                 refuse ("applies " ^ spelling c ^ " binding a hole twice: want " ^ signature_of c ^ ", each hole bound once")
@@ -530,7 +551,7 @@ fun lift ctxt cs atom =
             Dict [(#name c,
               (case #fields c of
                 NONE => List values
-              | SOME fs => Dict (fs ~~ values)))]
+              | SOME fs => Dict (take (length values) fs ~~ values)))]
           end
         and arg "term" (a, b) =
               if b - a = 1 andalso #kind (tok a) = KHole then Dict [("arg", Int (#hole (tok a)))]

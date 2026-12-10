@@ -548,8 +548,43 @@ func (c *conjuncts) of(form any) ([]clause.Formula, error) {
 		return c.let(args)
 	case name == "any_value":
 		return c.anyValue(args)
+	case clause.PromoteOp(name).Valid():
+		return c.promote(clause.PromoteOp(name), args)
 	}
 	return nil, fmt.Errorf("the atom %s spells the construct %s, but the tools' tree does not read the construct %s yet", c.shown, name, name)
+}
+
+// promote is the next-state term op of the fields args: its body the
+// conjuncts its form gives, which the reader of a promotion rebuilds into
+// the apply they are (docs/NEXT_STATE_FUNCTIONS.md, Promotion).
+func (c *conjuncts) promote(op clause.PromoteOp, args any) ([]clause.Formula, error) {
+	obj, ok := args.(map[string]any)
+	if !ok {
+		return nil, fmt.Errorf("the atom %s spells %s with %v, not an object", c.shown, op, args)
+	}
+	p := clause.Promote{Op: op}
+	var err error
+	if p.Map, err = c.term(obj["map"]); err != nil {
+		return nil, err
+	}
+	if p.Key, err = c.term(obj["key"]); err != nil {
+		return nil, err
+	}
+	for field, state := range map[string]*string{"source": &p.Source, "target": &p.Target} {
+		if v, given := obj[field]; given {
+			if *state, ok = v.(string); !ok {
+				return nil, fmt.Errorf("the atom %s spells %s with the %s %v, not a state", c.shown, op, field, v)
+			}
+		}
+	}
+	if body, given := obj["body"]; given {
+		cs, err := c.of(body)
+		if err != nil {
+			return nil, err
+		}
+		p.Body = clause.And{Conjuncts: cs}
+	}
+	return []clause.Formula{p}, nil
 }
 
 // anyValue is the any_value args: the variable after the step its hole names ranging
@@ -1060,6 +1095,8 @@ func (m *marker) form(c clause.Formula, terms *[]clause.Term) (forms.Form, error
 		// An apply has no marker: what parsing gives is never one, so the
 		// glue is sent the plain atom of its post (docs/NO_BUILTIN_SYNTAX.md).
 		return m.form(c.Post, terms)
+	case clause.Promote:
+		return m.promote(c, terms)
 	case clause.AnyValue:
 		return forms.Form{"any_value": map[string]any{anyValueFields[0]: indexOf(terms, c.Var), anyValueFields[1]: c.Type}}, nil
 	case clause.Builtin:
@@ -1127,4 +1164,34 @@ func indexOf(terms *[]clause.Term, t clause.Term) int {
 	}
 	*terms = append(*terms, t)
 	return len(*terms) - 1
+}
+
+// promote is the form of the next-state term p: its body the plain atom
+// of its apply, as for any apply, and its local states.
+func (m *marker) promote(p clause.Promote, terms *[]clause.Term) (forms.Form, error) {
+	fields := map[string]any{}
+	var err error
+	if fields["map"], err = termForm(p.Map, terms); err != nil {
+		return nil, err
+	}
+	if fields["key"], err = termForm(p.Key, terms); err != nil {
+		return nil, err
+	}
+	if p.Source != "" {
+		fields["source"] = p.Source
+	}
+	if p.Target != "" {
+		fields["target"] = p.Target
+	}
+	if p.Op != clause.OpRemove && len(p.Body.Conjuncts) > 0 {
+		// A body omitted, the identity, has no field: the marker leaves out
+		// its last argument (docs/NO_BUILTIN_SYNTAX.md, Constructs).
+		if len(p.Body.Conjuncts) != 1 {
+			return nil, fmt.Errorf("a %s of %d conjuncts has no form, its body being one next-state function", p.Op, len(p.Body.Conjuncts))
+		}
+		if fields["body"], err = m.form(p.Body.Conjuncts[0], terms); err != nil {
+			return nil, err
+		}
+	}
+	return forms.Form{string(p.Op): fields}, nil
 }

@@ -14,8 +14,10 @@ import (
 	"fmt"
 	"slices"
 
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/builtins"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/checks"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/model"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/report"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
@@ -31,50 +33,129 @@ import (
 type Step func(c Calls, vars, fields []*value.Value, chosen [][]*value.Value) ([][]*value.Value, error)
 
 // Edge is an edge of a diagram written as code: its source, target and
-// channel; the fields of its event, in order; those it receives, in
-// order, with their types, which the inputter gives; the variables of its
-// target its post leaves open, in declaration order, with their types,
-// which the chooser gives; its Step; and Label, what a driver reads of it
-// (model.Labels). A field it sends is the variable of its source of the
-// field's name.
+// channel; how a message names it (core.Edge.Described); the fields of
+// its event, in order; those it receives, in order, with their types,
+// which the inputter gives; the variables of its target its post leaves
+// open, in declaration order, with their types, which the chooser gives;
+// the input functions of its guard, which give the inputter those of its
+// received fields they give; its Step; and Label, what a driver reads of
+// it (model.Labels). A field it sends is the variable of its source of
+// the field's name.
 type Edge struct {
 	Src, Dst, Channel string
+	Described         string
 	Fields            []model.Field
 	Received          []model.Typed
 	Chosen            []model.Typed
+	Given             []Given
 	Step              Step
 	Label             model.Edge
+}
+
+// Given is an input function of the guard of an edge (CSDF-INPUTS):
+// Fields, the places among the edge's received fields of those it gives,
+// in the order it gives them, and Valuations, the valuations it returns
+// of the values of the variables of the edge's source, vars, and of the
+// fields of its event, fields, of which those it gives are nil, each
+// instance in them as the function sees it (Calls.Seen). Its guard tests
+// them again (Calls.Gives), as a source other than the model's own gives
+// any value.
+type Given struct {
+	Fields     []int
+	Valuations func(c Calls, vars, fields []*value.Value) ([][]*value.Value, error)
+}
+
+// Gives says whether fields are among the valuations the input function
+// fn returns of ins, the values of its inputs, which it sees as Seen
+// gives them: a conjunct @inputs of a guard (builtins.InputsHold).
+func (c Calls) Gives(fn func(ins []*value.Value) ([][]*value.Value, error), ins, fields []*value.Value) (bool, error) {
+	valuations, err := c.Valuations(fn, ins)
+	if err != nil {
+		return false, err
+	}
+	return builtins.InputsHold(valuations, fields), nil
+}
+
+// Valuations are the valuations the input function fn returns of ins,
+// which it sees as Seen gives them, each instance in them held as the
+// map of its fields, as a state holds it.
+func (c Calls) Valuations(fn func(ins []*value.Value) ([][]*value.Value, error), ins []*value.Value) ([][]*value.Value, error) {
+	valuations, err := fn(c.Seen(ins))
+	if err != nil || c.seen == nil {
+		return valuations, err
+	}
+	out := make([][]*value.Value, len(valuations))
+	for i, v := range valuations {
+		out[i] = make([]*value.Value, len(v))
+		for j, x := range v {
+			out[i][j] = value.ForgetViews(x)
+		}
+	}
+	return out, nil
 }
 
 // Diagram is a diagram written as code: its control states, the
 // variables of each and the type of each field of each channel
 // (model.Schema); its start state, the variables of the start state its
 // start post leaves open, and the start post, a Step; its edges, by
-// index; the control states with an end edge; and the variables each pass
-// over it removed (model.Labels).
+// index; the control states with an end edge; the variables each pass
+// over it removed (model.Labels); and what a clause sees of an instance
+// at each local state of its families of promotion, nil of none
+// (value.Seen); and the maps whose instances move independently, as a
+// pass annotated it (core.Independence), nil of none.
 type Diagram struct {
-	States     []string
-	Vars       map[string][]model.Typed
-	Channels   map[string][]string
-	Init       string
-	InitChosen []model.Typed
-	Initial    Step
-	Edges      []Edge
-	Ends       []string
-	Removed    map[string][]string
+	States      []string
+	Vars        map[string][]model.Typed
+	Channels    map[string][]string
+	Init        string
+	InitChosen  []model.Typed
+	Initial     Step
+	Edges       []Edge
+	Ends        []string
+	Removed     map[string][]string
+	Seen        map[string]value.Seen
+	Independent core.Independence
 }
 
 // Calls are what the code of a step calls beyond the definitions: the
-// functions of the environment the checks module declares.
+// functions of the environment the checks module declares, and what a
+// clause sees of an instance (Seen).
 type Calls struct {
 	module checks.Module
 	env    map[string]bool
+	seen   map[string]value.Seen
+	count  Count
+}
+
+// Conjunct tells a conjunct of the guard evaluated (Count).
+func (c Calls) Conjunct() { c.count.Conjunct() }
+
+// Held tells the guard held (Count).
+func (c Calls) Held() { c.count.Held() }
+
+// Checked tells a valuation after the step checked against the post
+// (Count).
+func (c Calls) Checked() { c.count.Checked() }
+
+// Seen are vs as the definitions see them: each instance of a family of
+// promotion as value.Visible gives it; vs themselves of a diagram of no
+// family.
+func (c Calls) Seen(vs []*value.Value) []*value.Value {
+	if c.seen == nil {
+		return vs
+	}
+	out := make([]*value.Value, len(vs))
+	for i, v := range vs {
+		out[i] = value.Visible(v, c.seen)
+	}
+	return out
 }
 
 // Decide is the truth of the function of the environment fn of args: as
 // the checks module's ENVIRONMENT gives it, and, for a function it leaves
 // to --env, as the environment given (model.Model.WithEnvironment) does.
 func (c Calls) Decide(fn string, args ...*value.Value) (bool, error) {
+	args = c.Seen(args)
 	t, err := c.module.Decide(fn, args)
 	if err != nil {
 		return false, err
@@ -101,6 +182,7 @@ type emittedModel struct {
 	declared  []string
 	left      []string
 	undecided error // the functions left to --env, until WithEnvironment gives them
+	tally     tally // what counts its steps (--stats)
 }
 
 // SentFieldError is an edge of a diagram, Edge, Src --> Dst, sending the
@@ -122,7 +204,7 @@ func (e *SentFieldError) Error() string {
 // edge sends naming no variable of its source is a diagram emit did not
 // write, refused by a SentFieldError.
 func New(d Diagram, module checks.Module, id string) (model.Model, error) {
-	m := &emittedModel{d: d, calls: Calls{module: module}, id: id, out: map[string][]int{}, ends: map[string]bool{}, updated: map[string]bool{}}
+	m := &emittedModel{d: d, calls: Calls{module: module, seen: d.Seen, count: noStep{}}, tally: noTally, id: id, out: map[string][]int{}, ends: map[string]bool{}, updated: map[string]bool{}}
 	for i, e := range d.Edges {
 		m.out[e.Src] = append(m.out[e.Src], i)
 		sent := make([]int, len(e.Fields))
@@ -206,16 +288,89 @@ func (m *emittedModel) Inputs(ctx context.Context, s model.State, channel string
 	return m.inputs(ctx, s, channel, false)
 }
 
-// inputs are the product of the values of the types of the fields the
-// first edge out of s on channel receives, wide with those beyond their
-// samples; none of no such edge.
+// inputs are the tuples of the fields the edges out of s on channel
+// receive, of each edge in order, each tuple once (edgeInputs); none of no
+// such edge.
 func (m *emittedModel) inputs(ctx context.Context, s model.State, channel string, wide bool) ([][]*value.Value, error) {
+	var out [][]*value.Value
 	for _, i := range m.out[s.Control] {
 		if e := &m.d.Edges[i]; e.Channel == channel {
-			return model.Tuples(ctx, func(_ context.Context, typ string) ([]*value.Value, error) { return m.values(typ, wide) }, e.Received)
+			tuples, err := m.edgeInputs(ctx, s, i, wide)
+			if err != nil {
+				return nil, err
+			}
+			out = append(out, tuples...)
 		}
 	}
-	return nil, nil
+	return distinct(out), nil
+}
+
+// edgeInputs are the tuples of the fields the edge i receives at s: the
+// product of the values of the types of those no input function gives,
+// wide with those beyond their samples, then per input function in
+// order, each tuple with each valuation it returns of the tuple, kept
+// where it agrees with a value another gave.
+func (m *emittedModel) edgeInputs(ctx context.Context, s model.State, i int, wide bool) ([][]*value.Value, error) {
+	e := &m.d.Edges[i]
+	given := make([]bool, len(e.Received))
+	for _, g := range e.Given {
+		for _, f := range g.Fields {
+			given[f] = true
+		}
+	}
+	var open []model.Typed
+	for j, r := range e.Received {
+		if !given[j] {
+			open = append(open, r)
+		}
+	}
+	drawn, err := model.Tuples(ctx, func(_ context.Context, typ string) ([]*value.Value, error) { return m.values(typ, wide) }, open)
+	if err != nil {
+		return nil, err
+	}
+	tuples := make([][]*value.Value, len(drawn))
+	for k, d := range drawn {
+		tuples[k] = make([]*value.Value, len(e.Received))
+		next := 0
+		for j := range e.Received {
+			if !given[j] {
+				tuples[k][j] = d[next]
+				next++
+			}
+		}
+	}
+	for _, g := range e.Given {
+		var joined [][]*value.Value
+		for _, t := range tuples {
+			valuations, err := g.Valuations(m.calls, s.Values, m.fields(i, s.Values, t))
+			if err != nil {
+				return nil, fmt.Errorf("the inputs of the edge %d, %s --> %s: %w", i, e.Src, e.Dst, err)
+			}
+			for _, v := range valuations {
+				if len(v) != len(g.Fields) {
+					return nil, fmt.Errorf("the inputs of the edge %d, %s --> %s: an input function gives %d fields, but returns %d values", i, e.Src, e.Dst, len(g.Fields), len(v))
+				}
+				if u, ok := agreed(t, g.Fields, v); ok {
+					joined = append(joined, u)
+				}
+			}
+		}
+		tuples = joined
+	}
+	return tuples, nil
+}
+
+// agreed is t with the value of each place of at the one of vs, and
+// whether each agrees with the value t holds there, if any.
+func agreed(t []*value.Value, at []int, vs []*value.Value) ([]*value.Value, bool) {
+	out := slices.Clone(t)
+	for k, j := range at {
+		if out[j] != nil && !value.Equal(out[j], vs[k]) {
+			return nil, false
+		}
+		out[j] = vs[k]
+	}
+	return out, true
 }
 
 func (m *emittedModel) LabelledTransitions(ctx context.Context, s model.State, src model.Sources) ([]model.Labelled, error) {
@@ -230,7 +385,7 @@ func (m *emittedModel) LabelledTransitions(ctx context.Context, s model.State, s
 		if err := ctx.Err(); err != nil {
 			return nil, err
 		}
-		ls, err := m.steps(ctx, s, i, src)
+		ls, err := m.steps(ctx, s, i, src, m.tally)
 		if err != nil {
 			return nil, fmt.Errorf("emitted.LabelledTransitions: %w", err)
 		}
@@ -242,8 +397,9 @@ func (m *emittedModel) LabelledTransitions(ctx context.Context, s model.State, s
 	return out, nil
 }
 
-// steps are the pairs of the edge i out of s, of the values src gives.
-func (m *emittedModel) steps(ctx context.Context, s model.State, i int, src model.Sources) ([]model.Labelled, error) {
+// steps are the pairs of the edge i out of s, of the values src gives,
+// counted by t.
+func (m *emittedModel) steps(ctx context.Context, s model.State, i int, src model.Sources, t tally) ([]model.Labelled, error) {
 	e := &m.d.Edges[i]
 	tuples := [][]*value.Value{{}}
 	if len(e.Received) > 0 {
@@ -264,16 +420,22 @@ func (m *emittedModel) steps(ctx context.Context, s model.State, i int, src mode
 			}
 		}
 	}
+	count := t(i, len(tuples))
+	defer count.done()
+	calls := m.calls
+	calls.count = count
 	var out []model.Labelled
 	for _, tuple := range tuples {
 		if len(tuple) != len(e.Received) {
 			return nil, fmt.Errorf("the edge %d receives %d fields, but the inputter gives %d values", i, len(e.Received), len(tuple))
 		}
 		fields := m.fields(i, s.Values, tuple)
-		afters, err := e.Step(m.calls, s.Values, fields, chosen)
+		count.offer(e)
+		afters, err := e.Step(calls, s.Values, fields, chosen)
 		if err != nil {
 			return nil, fmt.Errorf("the edge %d, %s --> %s: %w", i, e.Src, e.Dst, err)
 		}
+		count.took(e, len(distinct(afters)))
 		if len(afters) == 0 {
 			continue
 		}
@@ -328,6 +490,9 @@ func (m *emittedModel) binding(control string, s model.State) glue.Binding {
 	}
 	for i, v := range vars {
 		b[v.Name] = s.Values[i]
+		if m.calls.seen != nil {
+			b[v.Name] = value.Visible(s.Values[i], nil)
+		}
 	}
 	return b
 }
@@ -365,7 +530,7 @@ func (m *emittedModel) Witness(ctx context.Context, s model.State) (string, erro
 		},
 	}
 	for _, i := range m.out[s.Control] {
-		ls, err := m.steps(ctx, s, i, wide)
+		ls, err := m.steps(ctx, s, i, wide, noTally)
 		if err != nil {
 			return "", fmt.Errorf("emitted.Witness: %w", err)
 		}
@@ -403,14 +568,25 @@ func (m *emittedModel) Edges() []model.Edge {
 
 func (m *emittedModel) Removed() map[string][]string { return m.d.Removed }
 
-// Independent is none: the maps whose instances move independently are
-// those of promotion, which no emitted model's diagram has, emit refusing
-// a diagram annotated with an independence (compile.ShapeError).
-func (m *emittedModel) Independent() core.Independence { return nil }
+// Independent is the independence the diagram is annotated with.
+func (m *emittedModel) Independent() core.Independence { return m.d.Independent }
 
-// Counting is m, counting nothing: an emitted model does not count what
-// its edges take yet, so a driver's --stats refuses it (bmc.ErrNotCounting).
-func (m *emittedModel) Counting() (model.Model, model.Counted) { return m, nil }
+// Counting is m counting the work it does at each edge as it is asked,
+// and what it counted, summed (csdf/bmc/edgestats): each tuple of the
+// fields of a step tried and offered to the guard, none pruned, the
+// conjuncts of the guard evaluated, the guard held with the successors it
+// gave, each valuation after the step checked, and what ranged over its
+// type, a received field no input function gives (?f) and a name left to
+// choice (x'). The walk does other work, so its counts may differ
+// (docs/COMPILED_MODEL.md, step 1.5b).
+func (m *emittedModel) Counting() (model.Model, model.Counted) {
+	sum := newSumTally()
+	c := *m
+	c.tally = sum.step
+	return &c, func() ([]report.EdgeStats, error) {
+		return sum.stats(func(i int) string { return m.d.Edges[i].Described })
+	}
+}
 
 // Symmetric is none: an emitted model renames nothing of its states yet,
 // so a driver's --symmetry refuses it (bmc.ErrNotRenaming).
