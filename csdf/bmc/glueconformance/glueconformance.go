@@ -10,6 +10,8 @@ import (
 	"regexp"
 	"strings"
 	"testing"
+
+	"github.com/Kuniwak/puml-parallel/v14/csdf/internal/pyvalue"
 )
 
 // Answers is what cmd answers the requests of the file at requestsPath.
@@ -100,7 +102,7 @@ func Verbatim(answers []byte) []byte { return answers }
 // the hello, the line holding both, written as the glue's, provides and
 // supports, in order. Each glue's test states the services of its glue.
 func Offering(provides, supports []string) func(answers []byte) []byte {
-	p, s := []byte(`"provides": `+pyList(provides)), []byte(`"supports": `+pyList(supports))
+	p, s := []byte(`"provides": `+pyvalue.Dumps(words(provides))), []byte(`"supports": `+pyvalue.Dumps(words(supports)))
 	return func(answers []byte) []byte {
 		lines := bytes.SplitAfter(answers, []byte("\n"))
 		for i, l := range lines {
@@ -117,11 +119,11 @@ var (
 	supportsList = regexp.MustCompile(`"supports": \[[^\]]*\]`)
 )
 
-// pyList is words as a glue writes a list of them in its answers.
-func pyList(words []string) string {
-	quoted := make([]string, len(words))
-	for i, w := range words {
-		quoted[i] = `"` + w + `"`
+// words is ws as a list of values a glue answers.
+func words(ws []string) pyvalue.List {
+	l := make(pyvalue.List, len(ws))
+	for i, w := range ws {
+		l[i] = w
 	}
-	return "[" + strings.Join(quoted, ", ") + "]"
+	return l
 }
