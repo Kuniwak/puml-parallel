@@ -1105,7 +1105,7 @@ replacement:
 | `CSDFBMC_PYTHON`, `CSDFBMC_GO` of a glue | the `python3` and `go` on the PATH |
 | csdfreplweb `-go-defs`, `-go-module`, `-go-cache` | `-evaluator 'go=csdfglue-go DEFS.go...'` |
 | csdfreplweb `-pyodide URL` | `-model-worker DIR`, the model's worker built as the user chooses, Pyodide loaded from URL among the ways |
-| a trace TSV, of version 2 (its first row `csdf-trace` `2`) or 1, read by csdftracechk, csdffailurechk, csdfrefusals and `csdfircover traces` and written by csdftracesamp, csdfrefusals and the witnesses (`t000001.tsv`, `start.tsv`) | a trace JSON of version 3, one trace per file (README, Trace checking), named `.json`; `csdftraceconv TRACE.tsv > TRACE.json` writes one from a TSV, which every reader refuses pointing to it. A trace list (`-traces`) and an event list (`-alphabet-tsv`) stay TSVs |
+| a trace TSV, of version 2 (its first row `csdf-trace` `2`) or 1, read by csdftracechk, csdffailurechk, csdfrefusals and `csdfircover traces` and written by csdftracesamp, csdfrefusals and the witnesses (`t000001.tsv`, `start.tsv`) | a trace JSON of version 3, one trace per file (README, Trace checking), named `.json`; `csdftraceconv TRACE.tsv > TRACE.json` writes one from a TSV, dropping its guard column with a warning (#552), which every reader refuses pointing to it. A trace list (`-traces`) and an event list (`-alphabet-tsv`) stay TSVs |
 
 `-python` of csdflivelockfree and csdfrefinement, which ran both of their
 glues, goes with the rest.

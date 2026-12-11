@@ -32,8 +32,8 @@ now, to standard output. A trace TSV of version 2 starts with the row
 "csdf-trace" and "2"; one of version 1 starts with its header. Its events
 are written as they are, ✓ as the end step, its refusals with the number
 of events before them; its guard column, if any, is dropped with a
-warning on standard error, a trace JSON recording events alone. A file argument, a "-" argument, and standard input are all
-equivalent.
+warning on standard error, a trace JSON recording events alone. A file
+argument, a "-" argument, and standard input are all equivalent.
 
 Options:
 `)
