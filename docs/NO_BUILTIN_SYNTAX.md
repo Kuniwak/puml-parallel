@@ -21,7 +21,7 @@ same tree; csdfparallel, csdfhide and csdfpromote taking a glue
 (csdf/rendering); the Japanese and English natural-language glues (marker
 version 2, reading version 1, csdf/glue/nl and csdfbmc/nl_glue.py), their templates in the construct table
 (csdfbmc/constructs/constructs.json); the reference proof glue's markers
-(marker version 2, csdf/bmc/provermarkers), answered by
+(marker version 2, csdf/glue/provermarkers), answered by
 csdfglue-PROVER-noprover; the `and` of a conjunction holding a marker in the
 Python, Go and proof glues' render and lift; and csdflivelockfree and
 csdfrefinement lifting them through the glue -prover names. Not yet:

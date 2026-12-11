@@ -4,7 +4,7 @@ import LeanGlue.Lint
 
 /-! The tokens of an atom as Lean's own lexer cuts them, in the environment
 of Init, whatever DEFS holds: each hole read as the identifier «$N», which tokens make a conjunct or an argument is then decided on the
-tokens (LeanGlue.Markers.lift), as csdf/bmc/provermarkers does. -/
+tokens (LeanGlue.Markers.lift), as csdf/glue/provermarkers does. -/
 
 namespace LeanGlue.Lexer
 

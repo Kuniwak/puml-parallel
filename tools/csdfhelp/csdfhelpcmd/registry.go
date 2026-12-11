@@ -1,8 +1,8 @@
 package csdfhelpcmd
 
 import (
-	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/provermarkers"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/nl"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/provermarkers"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/gluelaunch"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfcompplantuml/csdfcompplantumlcmd"

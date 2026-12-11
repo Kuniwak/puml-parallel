@@ -5,7 +5,7 @@ import (
 	"os"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/provermarkers"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/provermarkers"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/internal/pyvalue"
 )
 

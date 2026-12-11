@@ -37,7 +37,6 @@ csdf/bmc/lift	lifting of a diagram and its checks data to csdfbmcir, the checks 
 csdf/bmc/model	state-transition model of a diagram as the emitted-model drivers read it
 csdf/bmc/model/modeltest	control-state-only models for the drivers' tests
 csdf/bmc/por	partial-order reduction of a driver: the ample set of a state, of the independence csdfirbmcshrink -por annotates
-csdf/bmc/provermarkers	the markers of the proof glues (Isabelle, Lean): render and lift of csdf_* applications
 csdf/bmc/report	report of a csdfirbmc walk's findings, in text or JSON
 csdf/bmc/shrink	shrinking of a diagram for BMC: the chosen reductions in order, each decided by what the checks data reads
 csdf/bmc/spec	operations an atom, definition or checks module of the Go glue is written with
@@ -71,6 +70,7 @@ csdf/glue/lean/leantest	locator of the built Lean glue for tests
 csdf/glue/nl	natural-language glues (ja/en) rendering constructs as phrases, lifting them back
 csdf/glue/noprover	the proof glue of a prover that needs no prover, the reference of the Isabelle and the Lean glue
 csdf/glue/protocol	client of the evaluator protocol to a glue run as a command
+csdf/glue/provermarkers	the markers of the proof glues (Isabelle, Lean): render and lift of csdf_* applications
 csdf/gluelaunch	launcher of the glues a tool is given, as commands or as modules of the embedded checker
 csdf/guardtree	truth trees of guards with their MC/DC decision
 csdf/guardtrees	asks a glue for the truth structures of a diagram's guards
