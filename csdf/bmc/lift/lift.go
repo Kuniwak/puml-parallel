@@ -14,15 +14,11 @@ import (
 )
 
 // Lift is the csdfbmcir of the diagram's JSON raw, as csdfpromote -format
-// json prints it, and the checks data checksRaw: the diagram shrunk by r,
+// json prints it, and the checks data data: the diagram shrunk by r,
 // each reduction decided by p (shrink.Shrink), as it is when r chooses
 // none. Checks data that does not fit the diagram (bmcir.Fit) is refused.
-func Lift(raw, checksRaw []byte, r shrink.Reductions, p shrink.Properties) ([]byte, error) {
+func Lift(raw []byte, data *checks.Data, r shrink.Reductions, p shrink.Properties) ([]byte, error) {
 	d, err := core.ReadDiagramLenient(raw)
-	if err != nil {
-		return nil, err
-	}
-	data, err := checks.ReadData(bytes.NewReader(checksRaw))
 	if err != nil {
 		return nil, err
 	}
@@ -34,5 +30,5 @@ func Lift(raw, checksRaw []byte, r shrink.Reductions, p shrink.Properties) ([]by
 			return nil, err
 		}
 	}
-	return bmcir.Marshal(bytes.TrimSpace(raw), bytes.TrimSpace(checksRaw))
+	return bmcir.Marshal(bytes.TrimSpace(raw), data.Raw)
 }

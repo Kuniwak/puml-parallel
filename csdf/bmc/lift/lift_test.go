@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/bmcir"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/checks"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/lift"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/shrink"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
@@ -51,9 +52,13 @@ func TestLift(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
+			data, err := checks.ReadData(strings.NewReader(tc.checks))
+			if err != nil {
+				t.Fatal(err)
+			}
 
 			// Execute
-			out, err := lift.Lift(raw, []byte(tc.checks), tc.reductions, tc.properties)
+			out, err := lift.Lift(raw, data, tc.reductions, tc.properties)
 
 			// Assert
 			if tc.wantErr != "" {
