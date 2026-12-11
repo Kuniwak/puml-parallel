@@ -21,6 +21,10 @@ func TestExpandTree(t *testing.T) {
 			source:     "@startuml\nstate \"S\" as s0\n[*] --> s0\ns0 --> [*]\n' CSDF-POST-MODE predicate\n@enduml\n",
 			wantStates: []string{"s0"},
 		},
+		"a plain diagram of next-state functions is lowered as it is": {
+			source:     "@startuml\nstate \"S\" as s0\n[*] --> s0\ns0 --> [*]\n' CSDF-POST-MODE next-state-func\n@enduml\n",
+			wantStates: []string{"s0"},
+		},
 		"a global diagram is expanded": {
 			source:     promoting("[*] --> running\n"),
 			wantStates: []string{"running"},

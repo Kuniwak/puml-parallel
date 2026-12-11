@@ -30,7 +30,9 @@ promotion, its global diagram's, resolved with `-post-mode`, a local
 diagram recording another refused; a local next-state function promoted
 into `@promote`, `@create` or `@remove` (Next-state terms), written as the
 glue's marker and read back (Promotion); the controller's next-state
-functions over its own variables; a sync refused until S6. The zero value
+functions over its own variables; a sync refused until S6; a plain
+diagram of next-state functions, with no promotion, read by csdfpromote
+and the composing readers as a promotion is (coreio.ExpandTree). The zero value
 of a diagram's post mode names none, and a diagram naming none is refused
 where it is written.
 

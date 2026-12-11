@@ -258,7 +258,7 @@ func ReadDiagram(path string, source io.Reader, base Base) (*cst.SyntaxTree, err
 // file tree was read from, as given, "-" for standard input.
 func ExpandTree(file string, tree *cst.SyntaxTree, lift Lift, given *core.PostMode) (*core.Diagram, []core.Warning, error) {
 	if !csdf.HoldsDirectives(tree.Body) {
-		d, err := LowerResolving(file, tree, lift, core.PredicatePostModes, given)
+		d, err := LowerResolving(file, tree, lift, core.AllPostModes, given)
 		if err != nil {
 			return nil, nil, fmt.Errorf("coreio.ExpandTree: %w", err)
 		}
