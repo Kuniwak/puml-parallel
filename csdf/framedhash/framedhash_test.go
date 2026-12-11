@@ -2,14 +2,9 @@ package framedhash
 
 import (
 	"crypto/sha256"
+	"encoding/hex"
 	"testing"
 )
-
-func sum(parts ...string) string {
-	h := sha256.New()
-	Write(h, parts...)
-	return string(h.Sum(nil))
-}
 
 func TestWriteTellsListsOfPartsApart(t *testing.T) {
 	cases := []struct {
@@ -23,7 +18,7 @@ func TestWriteTellsListsOfPartsApart(t *testing.T) {
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			// Execute
-			a, b := sum(c.a...), sum(c.b...)
+			a, b := SHA256Hex(c.a...), SHA256Hex(c.b...)
 
 			// Assert
 			if a == b {
@@ -42,7 +37,7 @@ func TestWriteInTwoCallsIsWriteInOne(t *testing.T) {
 	Write(h, "b")
 
 	// Assert
-	if got := string(h.Sum(nil)); got != sum("a", "b") {
+	if got := hex.EncodeToString(h.Sum(nil)); got != SHA256Hex("a", "b") {
 		t.Error("writing parts in two calls differs from writing them in one")
 	}
 }

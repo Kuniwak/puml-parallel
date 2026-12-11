@@ -3,7 +3,9 @@
 package framedhash
 
 import (
+	"crypto/sha256"
 	"encoding/binary"
+	"encoding/hex"
 	"hash"
 )
 
@@ -15,4 +17,11 @@ func Write(h hash.Hash, parts ...string) {
 		h.Write(n[:])
 		h.Write([]byte(p))
 	}
+}
+
+// SHA256Hex is the SHA-256 of parts written by Write, in hexadecimal.
+func SHA256Hex(parts ...string) string {
+	h := sha256.New()
+	Write(h, parts...)
+	return hex.EncodeToString(h.Sum(nil))
 }

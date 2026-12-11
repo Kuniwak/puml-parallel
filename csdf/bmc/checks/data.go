@@ -57,9 +57,6 @@ type DataGiven struct {
 	Decide, Apply string
 }
 
-// utf8BOM is the byte order mark an editor may write before UTF-8 text.
-var utf8BOM = []byte("\xef\xbb\xbf")
-
 var dataKeys = []string{"csdf-checks", "types", "symmetric", "ghosts", "invariants", "environment"}
 
 // IsData reports whether raw, a JSON object, is checks data: whether it
@@ -67,7 +64,7 @@ var dataKeys = []string{"csdf-checks", "types", "symmetric", "ghosts", "invarian
 // checks code), as no diagram does.
 func IsData(raw []byte) bool {
 	var doc map[string]json.RawMessage
-	if err := json.Unmarshal(bytes.TrimPrefix(raw, utf8BOM), &doc); err != nil {
+	if err := json.Unmarshal(jsonstrict.TrimBOM(raw), &doc); err != nil {
 		return false
 	}
 	_, ok := doc["csdf-checks"]
@@ -82,7 +79,7 @@ func ReadData(source io.Reader) (*Data, error) {
 	if err != nil {
 		return nil, fmt.Errorf("reading the checks data: %w", err)
 	}
-	raw = bytes.TrimPrefix(raw, utf8BOM)
+	raw = jsonstrict.TrimBOM(raw)
 	doc, err := jsonstrict.Object(raw, "the checks data", dataKeys)
 	if err != nil {
 		return nil, err

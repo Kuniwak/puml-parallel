@@ -14,11 +14,16 @@ import (
 // utf8BOM is the byte order mark an editor may write before UTF-8 text.
 var utf8BOM = []byte("\xef\xbb\xbf")
 
-// Object reads raw, after any byte order mark, as one JSON object of no
+// TrimBOM is raw without the byte order mark an editor may write before
+// UTF-8 text, for a reader whose format allows one.
+func TrimBOM(raw []byte) []byte {
+	return bytes.TrimPrefix(raw, utf8BOM)
+}
+
+// Object reads raw as one JSON object of no
 // key but keys, each once, which what names in errors; its values are left
 // unread.
 func Object(raw []byte, what string, keys []string) (map[string]json.RawMessage, error) {
-	raw = bytes.TrimPrefix(raw, utf8BOM)
 	if err := RefuseDuplicateKeys(raw); err != nil {
 		return nil, fmt.Errorf("%s is JSON: %w", what, err)
 	}

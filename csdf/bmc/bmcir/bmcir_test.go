@@ -21,6 +21,7 @@ func TestReadRefusesMalformedIR(t *testing.T) {
 	}{
 		{"no JSON", `{`, "JSON"},
 		{"no object", `[]`, "object"},
+		{"after a byte order mark", "\xef\xbb\xbf{\"csdf-bmcir\": 1, \"diagram\": " + d + ", \"checks\": " + someChecks + "}", "JSON"},
 		{"no version", `{"diagram": ` + d + `, "checks": ` + someChecks + `}`, "csdf-bmcir"},
 		{"another version", `{"csdf-bmcir": 2, "diagram": ` + d + `, "checks": ` + someChecks + `}`, "csdf-bmcir 2"},
 		{"no diagram", `{"csdf-bmcir": 1, "checks": ` + someChecks + `}`, `"diagram"`},

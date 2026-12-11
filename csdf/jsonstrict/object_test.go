@@ -14,7 +14,7 @@ func TestObject(t *testing.T) {
 		{"no object", `[]`, "the doc is a JSON object, not []"},
 		{"a key twice", `{"a": 1, "a": 2}`, `"a" twice`},
 		{"an unknown key", `{"z": 1, "y": 2}`, `the doc has the unknown key "y"; it has "v", "a"`},
-		{"after a byte order mark", "\xef\xbb\xbf{\"a\": 1}", ""},
+		{"after a byte order mark", "\xef\xbb\xbf{\"a\": 1}", "the doc is JSON"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -70,5 +70,25 @@ func TestVersionSaysTheVersionGiven(t *testing.T) {
 	var v *VersionError
 	if !errors.As(err, &v) || v.Got != "1" || v.Want != 2 {
 		t.Errorf("err = %#v, want a VersionError of 1 for 2", err)
+	}
+}
+
+func TestTrimBOM(t *testing.T) {
+	cases := []struct {
+		name, raw, want string
+	}{
+		{"a byte order mark", "\xef\xbb\xbf{}", "{}"},
+		{"none", "{}", "{}"},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			// Execute
+			got := string(TrimBOM([]byte(c.raw)))
+
+			// Assert
+			if got != c.want {
+				t.Errorf("TrimBOM(%q) = %q, want %q", c.raw, got, c.want)
+			}
+		})
 	}
 }

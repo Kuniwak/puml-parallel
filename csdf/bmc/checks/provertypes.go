@@ -24,7 +24,7 @@ func ReadProverTypes(source io.Reader) (map[string]Domain, error) {
 	if err != nil {
 		return nil, fmt.Errorf("reading the checks data: %w", err)
 	}
-	doc, err := jsonstrict.Object(raw, "the checks data", proverDataKeys)
+	doc, err := jsonstrict.Object(jsonstrict.TrimBOM(raw), "the checks data", proverDataKeys)
 	if err != nil {
 		return nil, err
 	}
