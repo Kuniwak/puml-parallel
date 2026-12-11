@@ -373,16 +373,16 @@ func TestTheModelsCsdfglueGoEmitsReportWhatIsExpected(t *testing.T) {
 
 func TestEveryDeclarationOfSymmetricOfACaseHolds(t *testing.T) {
 	for name, c := range ofConstructs(t) {
-		d, err := checks.ReadData(bytes.NewReader(c.checks))
-		if err != nil {
-			t.Fatal(err)
-		}
-		if len(d.Symmetric) == 0 {
-			continue
-		}
 		t.Run(name, func(t *testing.T) {
 			// Setup: what csdflint -checks asks the glue, answered in this
-			// process.
+			// process, of a case declaring SYMMETRIC.
+			d, err := checks.ReadData(bytes.NewReader(c.checks))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(d.Symmetric) == 0 {
+				t.Skip("the case declares no SYMMETRIC")
+			}
 			diagram, err := core.ReadDiagram(bytes.NewReader(c.diagram))
 			if err != nil {
 				t.Fatal(err)
@@ -403,7 +403,7 @@ func TestEveryDeclarationOfSymmetricOfACaseHolds(t *testing.T) {
 			// Execute
 			found, err := explore.JudgeSymmetry(diagram, declared, side, *parsed.Symmetry())
 
-			// Verify: the declaration --symmetry relies on is judged to hold.
+			// Assert: the declaration --symmetry relies on is judged to hold.
 			if err != nil {
 				t.Fatal(err)
 			}

@@ -35,57 +35,70 @@ func TestCsdflintChecksJudgesSymmetricAskingCsdfglueGo(t *testing.T) {
 	tests := map[string]struct {
 		holds      string
 		wantStatus int
-		want       string
+		want       []string
 	}{
 		"atoms comparing the IDs only, nothing found":                     {},
 		"a function the data names comparing the IDs only, nothing found": {holds: "Held"},
-		"a function the data names naming an ID, an ERROR saying why": {holds: "First", wantStatus: 1,
-			want: "symmetric-tells-ids-apart\tERROR\tSYMMETRIC is declared of types whose IDs this tells apart, so --symmetry would be unsound: "},
+		"a function the data names naming an ID, an ERROR saying why": {holds: "First", wantStatus: 1, want: []string{
+			"symmetric-tells-ids-apart\tERROR\tSYMMETRIC is declared of types whose IDs this tells apart, so --symmetry would be unsound: ",
+			"First tells the IDs apart",
+		}},
 	}
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {
+			// Setup
+			checks := holdersChecks(t, tc.holds)
+
 			// Execute
-			status, spy := cli.RunSpied(t.Context(), command(), env, "",
-				"-evaluator", evaluator, "-checks", holdersChecks(t, tc.holds), filepath.Join(dir, "holders.puml"))
+			status, spy := cli.RunSpied(t.Context(), command(), env, "", "-evaluator", evaluator, "-checks", checks, filepath.Join(dir, "holders.puml"))
 
 			// Assert
-			stdout, stderr := spy.Stdout.String(), spy.Stderr.String()
-			if status != tc.wantStatus {
-				t.Fatalf("status %d, want %d; stdout: %s; stderr: %s", status, tc.wantStatus, stdout, stderr)
-			}
-			if tc.want == "" && strings.Contains(stdout, "symmetric-") {
-				t.Errorf("want no finding of SYMMETRIC, got:\n%s", stdout)
-			}
-			if !strings.Contains(stdout, tc.want) || tc.want != "" && !strings.Contains(stdout, "First tells the IDs apart") {
-				t.Errorf("stdout lacks %q:\n%s", tc.want, stdout)
-			}
+			assertSymmetricFindings(t, status, spy.Stdout.String(), spy.Stderr.String(), tc.wantStatus, tc.want)
 		})
 	}
 }
 
-func TestCsdflintChecksWarnsOfSymmetricItCannotJudge(t *testing.T) {
-	// Setup: no glue on the PATH, and a diagram recording no language.
-	path := filepath.Join("testdata", "holders", "nolanguage.puml")
-
-	// Execute
-	status, spy := cli.RunSpied(t.Context(), command(), map[string]string{"PATH": ""}, "", "-checks", holdersChecks(t, ""), path)
-
-	// Assert
-	stdout := spy.Stdout.String()
-	if status != 0 {
-		t.Fatalf("status %d, want 0; stderr: %s", status, spy.Stderr.String())
+func TestCsdflintJudgesSymmetricWithChecksOnly(t *testing.T) {
+	tests := map[string]struct {
+		checks     bool
+		path       string
+		wantStatus int
+		want       []string
+	}{
+		"of no glue on the PATH, a diagram recording no language, a WARN that it is not judged": {checks: true,
+			path: filepath.Join("testdata", "holders", "nolanguage.puml"), want: []string{"symmetric-unjudged\tWARN\t"}},
+		"without -checks, nothing of SYMMETRIC": {path: filepath.Join("testdata", "holders", "nolanguage.puml")},
 	}
-	if !strings.Contains(stdout, "symmetric-unjudged\tWARN\t") {
-		t.Errorf("want a WARN that SYMMETRIC is not judged, got:\n%s", stdout)
+	for name, tc := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Setup: no glue on the PATH.
+			var args []string
+			if tc.checks {
+				args = append(args, "-checks", holdersChecks(t, ""))
+			}
+
+			// Execute
+			status, spy := cli.RunSpied(t.Context(), command(), map[string]string{"PATH": ""}, "", append(args, tc.path)...)
+
+			// Assert
+			assertSymmetricFindings(t, status, spy.Stdout.String(), spy.Stderr.String(), tc.wantStatus, tc.want)
+		})
 	}
 }
 
-func TestCsdflintWithoutChecksJudgesNoSymmetric(t *testing.T) {
-	// Execute
-	_, spy := cli.RunSpied(t.Context(), command(), map[string]string{"PATH": ""}, "", filepath.Join("testdata", "holders", "holders.puml"))
-
-	// Assert
-	if strings.Contains(spy.Stdout.String(), "symmetric-") {
-		t.Errorf("want no finding of SYMMETRIC without -checks, got:\n%s", spy.Stdout.String())
+// assertSymmetricFindings asserts a run exited wantStatus, its stdout
+// holding each of want, and no finding of SYMMETRIC when want is none.
+func assertSymmetricFindings(t *testing.T, status int, stdout, stderr string, wantStatus int, want []string) {
+	t.Helper()
+	if status != wantStatus {
+		t.Fatalf("status %d, want %d; stdout: %s; stderr: %s", status, wantStatus, stdout, stderr)
+	}
+	if len(want) == 0 && strings.Contains(stdout, "symmetric-") {
+		t.Errorf("want no finding of SYMMETRIC, got:\n%s", stdout)
+	}
+	for _, w := range want {
+		if !strings.Contains(stdout, w) {
+			t.Errorf("stdout lacks %q:\n%s", w, stdout)
+		}
 	}
 }

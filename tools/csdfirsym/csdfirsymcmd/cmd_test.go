@@ -69,37 +69,44 @@ func holdersChecks(holds string) string {
 	return `{"csdf-checks": 1, "types": {"L": {"values": ["l0", "l1", "l2"]}}, "symmetric": ["L"], "invariants": [{"name": "i", "holds": "` + holds + `"}]}`
 }
 
-func TestCsdfirsymJudgesNothingAndStartsNoGlue(t *testing.T) {
-	// Setup: no glue on the PATH, and a function the data names that
-	// tells the holders apart, which csdflint judges.
-	raw, err := os.ReadFile(filepath.Join("testdata", "holders", "holders.json"))
-	if err != nil {
-		t.Fatal(err)
+func TestCsdfirsymAsksNoGlue(t *testing.T) {
+	tests := map[string]struct {
+		args       []string
+		wantStatus int
+		wantStdout string
+		wantStderr string
+	}{
+		"a function the data names telling the holders apart, which csdflint judges, annotated": {
+			wantStdout: `"csdfirsym":{"symmetry":{"groups":[["l0","l1","l2"]],"names":["h","l"],"fields":[],"maps":[]}}`},
+		"-evaluator refused": {args: []string{"-evaluator", "go=csdfglue-go"}, wantStatus: 1, wantStderr: "flag provided but not defined: -evaluator"},
 	}
-	checks := filepath.Join(t.TempDir(), "checks.json")
-	if err := os.WriteFile(checks, []byte(holdersChecks("First")), 0o600); err != nil {
-		t.Fatal(err)
-	}
+	for name, tc := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Setup: no glue on the PATH.
+			raw, err := os.ReadFile(filepath.Join("testdata", "holders", "holders.json"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			checks := filepath.Join(t.TempDir(), "checks.json")
+			if err := os.WriteFile(checks, []byte(holdersChecks("First")), 0o600); err != nil {
+				t.Fatal(err)
+			}
+			args := append(append([]string{}, tc.args...), checks)
 
-	// Execute
-	status, spy := cli.RunSpied(t.Context(), tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc()), map[string]string{"PATH": ""}, string(raw), checks)
+			// Execute
+			status, spy := cli.RunSpied(t.Context(), tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc()), map[string]string{"PATH": ""}, string(raw), args...)
 
-	// Assert
-	if status != 0 {
-		t.Fatalf("status %d, want 0; stderr: %s", status, spy.Stderr.String())
-	}
-	want := `"csdfirsym":{"symmetry":{"groups":[["l0","l1","l2"]],"names":["h","l"],"fields":[],"maps":[]}}`
-	if !strings.Contains(spy.Stdout.String(), want) {
-		t.Errorf("stdout lacks %q:\n%s", want, spy.Stdout.String())
-	}
-}
-
-func TestCsdfirsymTakesNoEvaluator(t *testing.T) {
-	// Execute
-	status, spy := cli.RunSpied(t.Context(), tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc()), map[string]string{"PATH": ""}, "", "-evaluator", "go=csdfglue-go", "checks.json")
-
-	// Assert
-	if status == 0 || !strings.Contains(spy.Stderr.String(), "-evaluator") {
-		t.Errorf("status %d, want a failure refusing -evaluator; stderr: %s", status, spy.Stderr.String())
+			// Assert
+			stdout, stderr := spy.Stdout.String(), spy.Stderr.String()
+			if status != tc.wantStatus {
+				t.Fatalf("status %d, want %d; stderr: %s", status, tc.wantStatus, stderr)
+			}
+			if !strings.Contains(stdout, tc.wantStdout) {
+				t.Errorf("stdout lacks %q:\n%s", tc.wantStdout, stdout)
+			}
+			if !strings.Contains(stderr, tc.wantStderr) {
+				t.Errorf("stderr lacks %q:\n%s", tc.wantStderr, stderr)
+			}
+		})
 	}
 }
