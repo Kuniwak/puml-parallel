@@ -2,14 +2,11 @@ package conformance
 
 import (
 	"bytes"
-	"os"
 	"os/exec"
 	"strings"
 	"testing"
 
-	pumlparallel "github.com/Kuniwak/puml-parallel/v14"
 	"github.com/Kuniwak/puml-parallel/v14/cover"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/compile"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/ircover"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/tracechk"
@@ -20,8 +17,7 @@ func TestTheWitnessesCoverTheEdgesAndEndsAsCsdfircoverJudgesThem(t *testing.T) {
 	// Setup: the sampled counter, whose jump only a value beyond the
 	// sample enables.
 	c := caseOf(t, "sampled")
-	b := compile.Builder{Go: goCommand(t), Sources: pumlparallel.CheckerSources, ModulePath: pumlparallel.ModulePath, Environ: os.Environ()}
-	dir, exe := emittedBuilt(t, b, c)
+	dir, exe := emittedBuilt(t, emittingBuilder(goCommand(t)), c)
 	out := t.TempDir()
 	cmd := exec.Command(exe, "--witness", out)
 	cmd.Dir = dir

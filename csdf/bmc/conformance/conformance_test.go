@@ -221,6 +221,12 @@ func defsOf(t *testing.T, c testCase) []string {
 	return defs
 }
 
+// emittingBuilder is the builder of the models csdfglue-go emits, of the
+// go command goCmd.
+func emittingBuilder(goCmd string) compile.Builder {
+	return compile.Builder{Go: goCmd, Sources: pumlparallel.CheckerSources, ModulePath: pumlparallel.ModulePath, Environ: os.Environ()}
+}
+
 // emittedBuilt is the directory and the executable of the model
 // csdfglue-go emits of c, built by b.
 func emittedBuilt(t *testing.T, b compile.Builder, c testCase) (string, string) {
@@ -254,7 +260,7 @@ func TestTheModelsCsdfglueGoEmitsReportWhatIsExpected(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()
 			// Setup
-			b := compile.Builder{Go: goCmd, Sources: pumlparallel.CheckerSources, ModulePath: pumlparallel.ModulePath, Environ: os.Environ()}
+			b := emittingBuilder(goCmd)
 			dir, exe := emittedBuilt(t, b, c)
 			for _, run := range runs {
 				t.Run(run.name, func(t *testing.T) {
