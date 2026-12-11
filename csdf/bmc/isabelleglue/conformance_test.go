@@ -15,12 +15,12 @@ func TestMain(m *testing.M) {
 	os.Exit(isabellegluetest.Main(m))
 }
 
-// offered is the hello of the Isabelle glue: the services it provides and
-// the requests it supports.
-// provides are the services the glue provides; the emit cases are
-// asked of it once emit is among them.
+// provides are the services the Isabelle glue provides; a case of a
+// service is asked of it once the service is among them.
 var provides = []string{"proof", "rendering"}
 
+// offered is the hello of the Isabelle glue: the services it provides and
+// the requests it supports.
 var offered = glueconformance.Offering(provides, []string{"lift"})
 
 func TestTheIsabelleGlueAnswersEveryRequestAsTheConformanceAnswersSay(t *testing.T) {
@@ -34,20 +34,19 @@ func TestTheIsabelleGlueAnswersEveryRequestAsTheConformanceAnswersSay(t *testing
 		name string
 		defs []string
 		as   func(answers []byte) []byte
+		// service is the service the case asks of, "" for none.
+		service string
 	}{
 		{name: "handshake", defs: []string{"CsdfDefs.thy"}, as: glueconformance.Verbatim},
 		{name: "render", as: glueconformance.ErrorsOnly},
 		{name: "lift", as: glueconformance.ErrorsOnly},
-	}
-	if slices.Contains(provides, "emit") {
-		tests = append(tests, struct {
-			name string
-			defs []string
-			as   func(answers []byte) []byte
-		}{name: "emit", defs: []string{"CsdfDefs.thy"}, as: glueconformance.Verbatim})
+		{name: "emit", defs: []string{"CsdfDefs.thy"}, as: glueconformance.Verbatim, service: "emit"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			if tt.service != "" && !slices.Contains(provides, tt.service) {
+				t.Skipf("the Isabelle glue does not provide %s", tt.service)
+			}
 			t.Parallel()
 			// Setup
 			dir := filepath.Join("testdata", tt.name)
