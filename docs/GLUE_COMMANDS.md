@@ -710,12 +710,17 @@ promotion's `@frame` with each key it opens put by `@at` at a state
 holding no variable or removed by `@notin`, the rest left to the
 chooser, and of further conjuncts testing the values after it; and the
 end edges. The definitions see an instance as the walk shows it
-(`value.Visible`). Every other shape, `@apply`, `∃`, `any_value`, an
-instance put at a state holding variables, an entry read other than in
-a test and the terms `t.f` and `f(t)`, is refused by a `compile.ShapeError`
-naming it rather than interpreted; `@apply`, which the IR of #531 gives
-(`post_mode`), is written by S4 of #512, the walk not evaluating it
-either. The adapter of the walk (`explore.AdaptOpen` over
+(`value.Visible`). In next-state-func mode a post is an `@apply` binding
+state variables, its records read by their out keys
+(`emitted.Records`), a record of other keys a `model.PreconditionError`
+(docs/COMPILED_MODEL.md, Preconditions), and an omitted post is the
+identity on the target's variables; the walk does not evaluate a
+next-state function and refuses it (`explore.ApplyError`). Every other
+shape, `∃`, `any_value`, an instance put at a state holding variables,
+an entry read other than in a test and the terms `t.f` and `f(t)`, is
+refused by a `compile.ShapeError` naming it rather than interpreted, and
+so, until the rest of S4 of #512, are the hints of an `@apply` and a
+sent field it gives naming no state variable. The adapter of the walk (`explore.AdaptOpen` over
 `inprocess.Model`) no emitted model reads any more; the conformance
 suite still reads it in process until it is removed (#515, step 1.6).
 

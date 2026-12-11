@@ -1081,8 +1081,10 @@ Implementation order
    environment; an emitted model counted nothing of what its edges take
    until step 1.5b, so the driver's `--stats` refused it
    (`bmc.ErrNotCounting`);
-   `@apply`, which the IR of #531 gives (`post_mode`), is written by S4
-   of #512, the walk not evaluating it either.
+   S4 of #512 writes `@apply` binding state variables, and an omitted
+   post as the identity; the walk does not evaluate it
+   (`explore.ApplyError`). The hints of an `@apply` and a sent field it
+   gives naming no state variable stay refused until the rest of S4.
    Step 1.5b writes `@inputs`: the inputter of an edge gives the fields
    an input function gives of its valuations (`emitted.Given`), the
    rest of their types, and the guard tests them against the valuations
