@@ -18,6 +18,7 @@ csdf/animation/web/scriptload/scripttest	test double for the scripts a page test
 csdf/animation/web/tutorial	writer of a tutorial web page from its scenario
 csdf/animation/web/tutorial/tutorialtest	writer of a tutorial scenario's files for a test
 csdf/bmc/bfs	bounded breadth-first traversal of a model shared by the drivers
+csdf/bmc/bmcir	reads csdfbmcir, a diagram's csdfir with its checks data
 csdf/bmc/check	bounded model checker over any model.Model, folding a BFS into csdfirbmc's result
 csdf/bmc/checks	schema of a Go glue checks module (types, ghosts, invariants, environment, symmetry)
 csdf/bmc/cliflag	parsing of csdfirbmc's command-line flags shared by the Go command lines
@@ -36,6 +37,7 @@ csdf/bmc/isabelleglue	Isabelle/ML proof glue run on a supported Isabelle release
 csdf/bmc/isabelleglue/isabellegluetest	isabelle and the Isabelle glue's command, real or fake, for tests
 csdf/bmc/leanglue	Lean 4 proof glue built by lake, run by csdfglue-lean
 csdf/bmc/leanglue/leangluetest	locator of the built Lean glue for tests
+csdf/bmc/lift	lifting of a diagram and its checks data to csdfbmcir, the checks fitted and the diagram shrunk
 csdf/bmc/model	state-transition model of a diagram as the emitted-model drivers read it
 csdf/bmc/model/modeltest	control-state-only models for the drivers' tests
 csdf/bmc/nlglue	natural-language glues (ja/en) rendering constructs as phrases, lifting them back
@@ -62,6 +64,7 @@ csdf/decorate	writer of a diagram's edge labels as Creole for people
 csdf/eventlist	writer of the list of channels or events of diagrams
 csdf/forms	the FORM of the rendering protocol as Go reads it: its type, its one key, its equality as JSON
 csdf/forms/formstest	forms compared in a test, failing it on a form that is no JSON
+csdf/framedhash	writes lists of parts to a hash, each after its length
 csdf/glue	client of the evaluator protocol to a glue run as a command
 csdf/glue/gluetest	proof glue for tests
 csdf/gluelaunch	launcher of the glues a tool is given, as commands or as modules of the embedded checker
@@ -170,6 +173,8 @@ tools/csdfimpl	main of csdfimpl, wiring its command package to the process
 tools/csdfimpl/csdfimplcmd	command csdfimpl: generates a Go program from a diagram
 tools/csdfirbmc	main of csdfirbmc, wiring its command package to the process
 tools/csdfirbmc/csdfirbmccmd	command csdfirbmc: runs the bounded model checker on a diagram
+tools/csdfirbmclift	main of csdfirbmclift, wiring its command package to the process
+tools/csdfirbmclift/csdfirbmcliftcmd	command csdfirbmclift: lifts a diagram and its checks data to csdfbmcir
 tools/csdfirbmcshrink	main of csdfirbmcshrink, wiring its command package to the process
 tools/csdfirbmcshrink/csdfirbmcshrinkcmd	command csdfirbmcshrink: shrinks a diagram for BMC by the reductions the checks data decides
 tools/csdfircover	main of csdfircover, wiring its command package to the process
