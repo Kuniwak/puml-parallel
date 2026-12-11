@@ -79,7 +79,7 @@ func NewMainFunc(g gluelaunch.BundledGlue) cli.MainFunc[*Options] {
 		if err != nil {
 			return &tools.ExitStatusError{Status: 2, Message: err.Error()}
 		}
-		root, err := gluelaunch.CacheRoot(inout.Env, "CSDF_CACHE")
+		root, err := gluelaunch.CacheRoot(inout.Env)
 		if err != nil {
 			return &tools.ExitStatusError{Status: 2, Message: err.Error()}
 		}

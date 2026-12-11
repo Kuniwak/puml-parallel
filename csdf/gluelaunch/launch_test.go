@@ -116,7 +116,7 @@ func TestCacheRootWithoutTheVariableOrAUserCacheDirectoryIsAnError(t *testing.T)
 	env := func(string) string { return "" }
 
 	// Execute
-	_, err := gluelaunch.CacheRoot(env, "CSDF_CACHE")
+	_, err := gluelaunch.CacheRoot(env)
 
 	// Assert
 	if err == nil || !strings.Contains(err.Error(), "$CSDF_CACHE") {

@@ -61,15 +61,20 @@ func (e *CommandNotFoundError) Error() string {
 
 func (e *CommandNotFoundError) Unwrap() error { return e.Err }
 
-// CacheRoot is where the sources are unpacked (Materialize): $variable,
-// else the user cache directory; with neither, an error.
-func CacheRoot(env func(string) string, variable string) (string, error) {
-	if root := env(variable); root != "" {
+// CacheVariable is the environment variable naming the root of every
+// cache of the tools and the glues (CacheRoot).
+const CacheVariable = "CSDF_CACHE"
+
+// CacheRoot is where the sources are unpacked (Materialize) and the Go glue
+// kept built (GoCache): $CSDF_CACHE (CacheVariable), else the user cache
+// directory; with neither, an error.
+func CacheRoot(env func(string) string) (string, error) {
+	if root := env(CacheVariable); root != "" {
 		return root, nil
 	}
 	root, err := os.UserCacheDir()
 	if err != nil {
-		return "", fmt.Errorf("no directory to cache in (%v); name one with $%s", err, variable)
+		return "", fmt.Errorf("no directory to cache in (%v); name one with $%s", err, CacheVariable)
 	}
 	return root, nil
 }
@@ -77,7 +82,7 @@ func CacheRoot(env func(string) string, variable string) (string, error) {
 // GoCache is where the Go glue is kept built (compile.Builder.Cache), by
 // csdfbmc go and csdfreplweb alike: csdfbmc-go under CacheRoot.
 func GoCache(env func(string) string) (string, error) {
-	root, err := CacheRoot(env, "CSDF_CACHE")
+	root, err := CacheRoot(env)
 	if err != nil {
 		return "", err
 	}

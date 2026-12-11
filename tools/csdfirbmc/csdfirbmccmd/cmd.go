@@ -33,7 +33,7 @@ func NewMainFunc() cli.MainFunc[*Options] {
 				module, args = sub, args[1:]
 			}
 		}
-		root, err := gluelaunch.CacheRoot(inout.Env, "CSDF_CACHE")
+		root, err := gluelaunch.CacheRoot(inout.Env)
 		if err != nil {
 			return &tools.ExitStatusError{Status: 2, Message: err.Error()}
 		}

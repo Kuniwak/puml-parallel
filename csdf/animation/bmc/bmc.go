@@ -23,9 +23,8 @@ import (
 // through, as command lines by language (Evaluators, csdfirbmc choosing
 // the one of the diagram's language, else its default) or a Python module
 // and its arguments (EvaluatorModule), csdfirbmc running $CSDF_PYTHON.
-// GoModule, in
-// place of Checks and the glue, is the directory of the checks module of
-// the Go glue, compiled with its atoms into the checker that runs next
+// GoModule, in place of Checks and the glue, is the directory of the
+// checks module of the Go glue, compiled with its atoms into the checker that runs next
 // (csdfirbmc go), which takes neither; a Checker with both asks nothing it
 // can (Mixed). The zero Checker asks nothing.
 type Checker struct {
