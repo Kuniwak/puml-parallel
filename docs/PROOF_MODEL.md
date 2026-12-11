@@ -79,6 +79,13 @@ diagram. It defines:
   termination of an end edge);
 - `reach`, defined once as the inductive closure of `T` from `Init`.
 
+It is csdf/proofmodel: `Csdf_Model.thy` and `CsdfModel.lean`, importing
+the base theory of values, define `csdf_state` (`csdf_control`,
+`csdf_vars`, `csdf_ghosts`; a variable holds a `val`), `csdf_event`
+(`Csdf_Event`, `Csdf_Tau`, `Csdf_Tick`) and `csdf_reach Init T`, `T` a
+set of triples. A type of DEFS is a `val set` constraining `Init` and
+`T` (Types).
+
 Per diagram, `emit` defines:
 
 - `Init`, a set of states (the start edge's post);
@@ -204,11 +211,12 @@ Implementation order
 
 1. This record, and the notes in docs/GLUE_COMMANDS.md and
    docs/COMPILED_MODEL.md.
-2. The reference Go glue's `emit` for the plain shapes (formula guards
-   and posts, end edges, types, ghosts, the environment), every other
-   shape refused by name, with conformance cases.
-3. The Isabelle base library and the ML glue's `emit`.
-4. The Lean base library and its glue's `emit`.
+2. The base library of each prover, checked by the prover, and the
+   reference Go glue's `emit` for the plain shapes (formula guards and
+   posts, end edges, types, ghosts, the environment), every other shape
+   refused by name, with conformance cases.
+3. The Isabelle ML glue's `emit`.
+4. The Lean glue's `emit`.
 5. `obligation` in every proof glue; csdflivelockfree moves onto it,
    re-proving the existing testdata.
 6. csdfdeadlockfree and csdfinvariant.
@@ -217,7 +225,8 @@ Implementation order
 8. The Go backends, obligationirc and `-target` removed (major release).
 9. The CSP-Prover bridge, Isabelle and Lean.
 10. The shapes in step with #515 step 1.5: promotion, `∃` and
-    `any_value`, the builtins, `@apply` and `@inputs`.
+    `any_value`, the builtins, next-state-func posts and input functions
+    (docs/NEXT_STATE_FUNCTIONS.md, revised by #651).
 11. Joined with #515 steps 5.1 and 5.2: the definitions of step 3
     exported and tested against the Go model.
 

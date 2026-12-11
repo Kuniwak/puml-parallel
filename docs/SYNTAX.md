@@ -56,6 +56,7 @@ post_mode_line = *(HTAB / SP) "'" *(HTAB / SP) "CSDF-POST-MODE" 1*(HTAB / SP) re
 language_line = *(HTAB / SP) "'" *(HTAB / SP) "CSDF-LANGUAGE" 1*(HTAB / SP) representation_of id 1*(HTAB / SP) 1*(%x21-7E / %x80-10FFFF) *(HTAB / SP) LF
 inputs_marker = *(HTAB / SP) "'" *(HTAB / SP) "CSDF-INPUTS" 1*(HTAB / SP)
 position = %x31-39 *DIGIT
+; inputs_line is removed with S7′: a channel's input function is then found by name, not declared (docs/NEXT_STATE_FUNCTIONS.md, Input functions)
 unchanged_line = unchanged_marker representation_of var *(*(HTAB / SP) "," *(HTAB / SP) var) *(HTAB / SP) LF
 unchanged_marker = *(HTAB / SP) "'" *(HTAB / SP) "CSDF-HINT-UNCHANGED" 1*(HTAB / SP)
 copies_line = copies_marker representation_of copy *(*(HTAB / SP) "," *(HTAB / SP) copy) *(HTAB / SP) LF
@@ -65,6 +66,7 @@ reads_line = reads_marker representation_of dep *(*(HTAB / SP) "," *(HTAB / SP) 
 reads_marker = *(HTAB / SP) "'" *(HTAB / SP) "CSDF-HINT-READS" 1*(HTAB / SP)
 dep = var *(HTAB / SP) ":" [*(HTAB / SP) hint_hole *(1*(HTAB / SP) hint_hole)]
 hint_hole = "$" var
+; the var before ":" of a dep is a state variable of the edge's target; a hint is data of the edge, not of its post (docs/NEXT_STATE_FUNCTIONS.md, Hints are data of the edge)
 ; a hint line binds to the edge right after its run of consecutive hint and lint_disable lines (docs/NEXT_STATE_FUNCTIONS.md, unchanged and copies)
 ; a line spelling CSDF-UNCHANGED or CSDF-COPIES followed by a blank is refused, naming CSDF-HINT-UNCHANGED or CSDF-HINT-COPIES
 lint_disable_line = *(HTAB / SP) "'" *(HTAB / SP) "CSDF-LINT-DISABLE" 1*(HTAB / SP) rule_name 1*(HTAB / SP) reason LF ; docs/NO_BUILTIN_SYNTAX.md (Lint suppression)
@@ -701,7 +703,7 @@ is the list of elements. Each element has a `kind`:
 | `ignore`     | `lines`                                  | A CSDF-IGNORE region: the lines between its markers, as written.                                        |
 | `observe`    | `name`, `view`, `states`                 | A CSDF-OBSERVE line: a view of `states` when `view` is true, else a state variable.                      |
 | `representations` | `names`                             | A CSDF-REPRESENTATIONS line: the representations the diagram declares, in order. |
-| `inputs`     | `representation`, `body_col`, `channel`, `function`, `positions` | A CSDF-INPUTS line: the input function `function` of the received fields at `positions`, from 1, of the edges on `channel`. |
+| `inputs`     | `representation`, `body_col`, `channel`, `function`, `positions` | A CSDF-INPUTS line: the input function `function` of the received fields at `positions`, from 1, of the edges on `channel`; removed with S7′ (docs/NEXT_STATE_FUNCTIONS.md, Input functions). |
 | `unchanged`  | `representation`, `body_col`, `text`     | A CSDF-HINT-UNCHANGED line: its body as written (docs/NEXT_STATE_FUNCTIONS.md). |
 | `copies`     | `representation`, `body_col`, `text`     | A CSDF-HINT-COPIES line: its body as written (docs/NEXT_STATE_FUNCTIONS.md). |
 | `reads`      | `representation`, `body_col`, `text`     | A CSDF-HINT-READS line: its body as written (docs/NEXT_STATE_FUNCTIONS.md). |
@@ -731,7 +733,7 @@ a `kind` and its `offset` into `text`, in code points:
 | `atom`    | `parts`                    | Text and holes; a part is `{"kind": "text", "text"}` or a `hole`.          |
 | `hole`    | `braced`, `term`           | `$name` or `$name'` (`braced` false), or, in a tree of the grammar of step 2 only, `${term}`. |
 | `exists`  | `name`, `type`, `body`     | In a tree of the grammar of step 2 (NO_BUILTIN_SYNTAX.md) only: `@exists(name : type) (body)`, the name and type as written. |
-| `builtin` | `op`, `args`, `states`, `function`, `inputs` | In a tree of the grammar of step 2 only: `@op(args, states)`; for `@inputs(function | inputs | fields)`, `function`, and `inputs` how many of `args`, from the first, are its inputs. |
+| `builtin` | `op`, `args`, `states`, `function`, `inputs` | In a tree of the grammar of step 2 only: `@op(args, states)`; for `@inputs(function | inputs | fields)`, `function`, and `inputs` how many of `args`, from the first, are its inputs, until `@inputs` is removed with S7′. |
 | `var`     | `name`, `primed`           | A variable by the name written, primed when a prime follows the name.     |
 | `lit`     | `text`                     | A literal as written.                                                     |
 | `index`   | `map`, `key`               | `map[key]`.                                                               |

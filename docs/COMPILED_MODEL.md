@@ -10,7 +10,9 @@ Context
 -------
 
 docs/GLUE_COMMANDS.md, Emitted models, decides that a glue's `emit`
-compiles the diagram's transitions, its input functions (`CSDF-INPUTS`)
+compiles the diagram's transitions, its input functions (`CSDF-INPUTS`
+today, found by name from the channel after S7′ of
+docs/NEXT_STATE_FUNCTIONS.md)
 and the checks data into a native package of its language, which nothing
 of the diagram or of the checks data is read by at run time, with no
 table of types global to the process. The model it gives, csdf/bmc/model
@@ -251,26 +253,27 @@ it, `τ` and `✓` among them; a labelled transition is
 
 **The IR read.** `emit` reads the diagram's IR with `post_mode`, a
 required field, and chooses the mode of each post by it alone, never by
-the shape of a clause. In next-state-function mode an edge's post is
-
-```
-{"kind": "apply", "post": ATOM, "out": [{"var": TERM, "key": KEY}, ...], "unchanged": [...], "copies": [...], "reads": [...]}
-```
-
-(docs/NEXT_STATE_FUNCTIONS.md): the function's atom, the variable of the
-target each out key gives, and the hints. An omitted post is
+the shape of a clause. In next-state-function mode an edge's post is,
+until S0′ of docs/NEXT_STATE_FUNCTIONS.md, the internal `apply` (its
+atom, `out` keys and hints); from S0′ it is the edge's atom itself,
+called as a transition function, and the hints are data of the edge
+(#651). An omitted post is
 the identity on the target's variables (`core.Diagram.Identity`), which
-`emit` writes as code and for which no stub is generated. Composed
-terms around `@apply` (`@join`, `@hide`, `@promote`, `@create`,
-`@remove`) arrive with S2 and S6 of docs/NEXT_STATE_FUNCTIONS.md; until
-then, writing the transitions as code refuses an edge holding one, by
-its shape, as it refuses every edge of a shape not yet written
-(docs/GLUE_COMMANDS.md, Implementation order, step 6).
+`emit` writes as code and for which no stub is generated. The composed
+terms (`join`, `promote`, `create`, `remove`), functions of the glue's
+language over posts returning lists of states, arrive with S2′ and S6′
+of docs/NEXT_STATE_FUNCTIONS.md; until then, writing the transitions as
+code refuses an edge holding one, by its shape, as it refuses every edge
+of a shape not yet written (docs/GLUE_COMMANDS.md, Implementation order,
+step 6).
 
 **Preconditions.** The hints of a next-state function,
 `CSDF-HINT-UNCHANGED`, `CSDF-HINT-COPIES` and `CSDF-HINT-READS`, are
-checked on every call, and so is each record returned holding exactly
-the out keys k1 … kn. A breach stops the check: it is not a result
+checked on every call, and so, until S3′, is each record returned
+holding exactly the out keys k1 … kn; from S3′ a post returns states of
+a type generated from the diagram, and a missing or extra variable is a
+static type error where the glue's types state it
+(docs/NEXT_STATE_FUNCTIONS.md, Next-state functions, Its types). A breach stops the check: it is not a result
 dropped, nor a transition not taken. `LabelledTransitions` returns it as
 the typed error
 
@@ -514,8 +517,10 @@ shape of its edge's `post_mode`:
 
 - in next-state-function mode it returns the set of records after the
   step, `[]map[string]*value.Value` (Python: `list[dict]`), each record
-  keyed by the out keys of its `@apply`, which are the record's strings,
-  not necessarily names of variables;
+  keyed by the out keys of its `apply`, until S3′ of
+  docs/NEXT_STATE_FUNCTIONS.md, from which it returns a slice of the
+  state type generated for the edge's target, the Go glue's
+  `type S0 struct { … }` (#651);
 - in predicate mode it is a predicate of the values before and after the
   step, its parameters the atom's holes with the primed ones after
   (`n_` for `n'`), and returns `bool`.
@@ -1076,8 +1081,8 @@ Implementation order
    environment; an emitted model counted nothing of what its edges take
    until step 1.5b, so the driver's `--stats` refused it
    (`bmc.ErrNotCounting`);
-   `@apply`, which the IR of #531 gives (`post_mode`), is written by S4
-   of #512, the walk not evaluating it either.
+   a next-state-func post, which the IR of #531 gives (`post_mode`), is
+   written by S4′ of #512, the walk not evaluating it either.
    Step 1.5b writes `@inputs`: the inputter of an edge gives the fields
    an input function gives of its valuations (`emitted.Given`), the rest
    of their types, and the guard tests them against the valuations again
@@ -1087,7 +1092,7 @@ Implementation order
    which the walk shares; a post's `@frame` with each key it opens put
    at a state or removed is `builtins.Frame`, the walk's general join of
    frames a duplicate that `csdfirbmc go next` keeps until the animation
-   driver replaces it, the walk of csdfirbmc go being removed (#515, step
+   driver replaces it, the walk of csdfirbmc go removed already (#515, step
    1.8); an instance put at a state holding variables is the
    record of its fields, each given by `@eq` or a post's atom of
    `m'[k].f` or left to the chooser, the walk's assembly of it
@@ -1109,7 +1114,7 @@ Implementation order
    checked, and what ranged over its type. The conformance suite takes
    its expected reports, the stats among them, from the emitted models,
    the walk of csdfirbmc go, whose planner solved fields a guard fixes
-   and pruned values, being removed (#515, step 1.8).
+   and pruned values, removed already (#515, step 1.8).
    A post's atom gives the values after the step it names, joined on
    those another conjunct gave before it, a tuple kept only where they
    agree, as the walk joins its options; a tuple of other than one value

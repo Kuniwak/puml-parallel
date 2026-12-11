@@ -18,10 +18,10 @@ vmDropping : dispensing ; Product
 
 [*] --> vmIdle : $availableProducts' == INITIAL
 vmIdle --> vmIdle : showAvailable!availableProducts ; ; csdfbuiltin.eq($availableProducts', $availableProducts)
-vmIdle --> vmCoinsInserted : insert?coin ; ; $coins' == {$coin} ∧ csdfbuiltin.eq($availableProducts', $availableProducts)
-vmCoinsInserted --> vmWaitingChoosing : showPurchasable?purchasableProducts ; ; csdfbuiltin.eq($availableProducts', $availableProducts) ∧ csdfbuiltin.eq($coins', $coins)
-vmWaitingChoosing --> vmCoinsInserted : insert?coin ; ; $coins' == $coins | {$coin} ∧ csdfbuiltin.eq($availableProducts', $availableProducts)
-vmWaitingChoosing --> vmDropping : choose?product ; $product in $availableProducts ; csdfbuiltin.eq($dispensing', $product) ∧ csdfbuiltin.eq($availableProducts', $availableProducts)
+vmIdle --> vmCoinsInserted : insert?coin ; ; $coins' == {$coin} and csdfbuiltin.eq($availableProducts', $availableProducts)
+vmCoinsInserted --> vmWaitingChoosing : showPurchasable?purchasableProducts ; ; csdfbuiltin.eq($availableProducts', $availableProducts) and csdfbuiltin.eq($coins', $coins)
+vmWaitingChoosing --> vmCoinsInserted : insert?coin ; ; $coins' == $coins | {$coin} and csdfbuiltin.eq($availableProducts', $availableProducts)
+vmWaitingChoosing --> vmDropping : choose?product ; $product in $availableProducts ; csdfbuiltin.eq($dispensing', $product) and csdfbuiltin.eq($availableProducts', $availableProducts)
 vmDropping --> vmIdle : drop?product ; $product == $dispensing ; $availableProducts' == $availableProducts - {$product}
 
 note as channels

@@ -9,11 +9,11 @@ state "stopped" as stopped
 stopped : n ; Count
 stopped : k ; Count
 
-[*] --> counting : csdfbuiltin.Eq($n', csdfbuiltin.Int(0)) ∧ csdfbuiltin.Eq($k', csdfbuiltin.Int(0))
+[*] --> counting : csdfbuiltin.Eq($n', csdfbuiltin.Int(0)) && csdfbuiltin.Eq($k', csdfbuiltin.Int(0))
 
 ' CSDF-LINT-DISABLE self-transition-repeatable A counter takes values until it stops.
-counting --> counting : set?v ; csdfbuiltin.Ne($v, $n) ; csdfbuiltin.Eq($n', $v) ∧ csdfbuiltin.Eq($k', $v)
-counting --> stopped : stop ; csdfbuiltin.Eq($n, csdfbuiltin.Int(1)) ; csdfbuiltin.Eq($n', $n) ∧ csdfbuiltin.Eq($k', $k)
+counting --> counting : set?v ; csdfbuiltin.Ne($v, $n) ; csdfbuiltin.Eq($n', $v) && csdfbuiltin.Eq($k', $v)
+counting --> stopped : stop ; csdfbuiltin.Eq($n, csdfbuiltin.Int(1)) ; csdfbuiltin.Eq($n', $n) && csdfbuiltin.Eq($k', $k)
 
 note as channels
   channel set : Count
