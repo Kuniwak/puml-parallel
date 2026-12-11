@@ -1029,8 +1029,10 @@ release" in these documents is step 5:
    Results do not change. A `${term}` hole inside an atom is written as it
    is until item 14 of the Implementation order, which writes it as the
    glue's `let` (item 12).
-5. **Major.** The parser refuses ` ∧ ` and `${term}`, naming the csdflint
-   mode; every tool that reads clause structure (Tools) requires a glue,
+5. **Major.** The parser reads ` ∧ ` as text of an atom, as any
+   character a glue reads (so a natural-language atom may hold it), and
+   refuses `${term}`, naming the csdflint mode (decided by the maintainer,
+   2026-12-11); every tool that reads clause structure (Tools) requires a glue,
    given or the default glue of the language (docs/GLUE_COMMANDS.md),
    and refuses with exit 2 without one, and a diagram recording no
    language; a post keeps every variable it
@@ -1191,7 +1193,8 @@ the behaviour it prepares:
     warning per edge of each variable kept implicitly, the display tools
     showing them, and a primed map in a
     hand-written global edge's post or the global start post refused.
-14. The parser refusing ` ∧ ` and `${term}` (Migration step 5), after
+14. The parser reading ` ∧ ` as text and refusing `${term}` (Migration
+    step 5), after
     every tool stops writing `${term}`:
     - `csdflint -rewrite` writes an atom holding a `${term}` hole as the
       glue's `let` of the atom, the hole named by the last name of its
@@ -1202,6 +1205,15 @@ the behaviour it prepares:
       another hole of the atom has, with either prime flag, or one of its
       other holes takes, renamed apart as every hint is, followed by the
       least number from 2 that makes it free (`$prio2`; clause.Fresh)
+      (decided by the maintainer, 2026-12-11); a hole applying a function
+      of the environment, `${next(n)}`, is written as the language's call
+      of it in the atom's text, `next($n)`, each argument a hole, and the
+      tools read it as they read any atom, opaque, and a construct
+      applying one in an argument, which no construct holds, is refused,
+      to be written by hand as an atom of the glue's language calling it,
+      as `$n' == next($n)` (decided by the maintainer, 2026-12-11); a
+      hole holding a literal, `${3}`, which no construct writes, is
+      refused alike, to be written by hand in the glue's language
       (decided by the maintainer, 2026-12-11);
     - csdfpromote writes the input function of a `CSDF-INPUTS` line whose
       holes it substitutes, each local variable `$n` by the entry of the

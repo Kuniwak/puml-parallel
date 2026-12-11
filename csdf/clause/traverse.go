@@ -456,3 +456,142 @@ func AtomLet(a Atom) (Atom, []Binding) {
 	}
 	return Atom{Parts: parts}, bindings
 }
+
+// CalledApplications is f with each hole of its atoms applying a function
+// of the environment, ${f(x)}, written as the language's call of it in the
+// atom's text, f($x), each argument a hole and each literal argument its
+// text, so that the tools read it as they read any atom, opaque
+// (docs/NO_BUILTIN_SYNTAX.md, Implementation order, item 14).
+func CalledApplications(f And) And {
+	cs := make([]Formula, len(f.Conjuncts))
+	for i, c := range f.Conjuncts {
+		switch c := c.(type) {
+		case Atom:
+			var parts []Part
+			for _, p := range c.Parts {
+				if h, ok := p.(Hole); ok {
+					if app, ok := h.Term.(App); ok {
+						parts = append(parts, CallParts(app)...)
+						continue
+					}
+				}
+				parts = append(parts, p)
+			}
+			cs[i] = Atom{Parts: MergedText(parts)}
+		case Exists:
+			cs[i] = Exists{Hint: c.Hint, Type: c.Type, Body: CalledApplications(c.Body)}
+		case And:
+			cs[i] = CalledApplications(c)
+		default:
+			cs[i] = c
+		}
+	}
+	return And{Conjuncts: cs}
+}
+
+// CallParts are the parts writing the call app: its function's name, then
+// its arguments, each a hole, the text of a literal, or a call itself.
+func CallParts(app App) []Part {
+	parts := []Part{Text(app.Fn + "(")}
+	for i, a := range app.Args {
+		if i > 0 {
+			parts = append(parts, Text(", "))
+		}
+		switch a := a.(type) {
+		case Lit:
+			parts = append(parts, Text(a.Text))
+		case App:
+			parts = append(parts, CallParts(a)...)
+		default:
+			parts = append(parts, Hole{Term: a})
+		}
+	}
+	return append(parts, Text(")"))
+}
+
+// MergedText is ps with each run of texts one text.
+func MergedText(ps []Part) []Part {
+	var out []Part
+	for _, p := range ps {
+		if t, ok := p.(Text); ok && len(out) > 0 {
+			if last, ok := out[len(out)-1].(Text); ok {
+				out[len(out)-1] = last + t
+				continue
+			}
+		}
+		out = append(out, p)
+	}
+	return out
+}
+
+// AppliedInConstruct is the first builtin of f, nested in an ∃ or not,
+// one of whose arguments applies a function of the environment, and the
+// name of that function: a construct holds no call, which only an atom of
+// the glue's language writes (docs/NO_BUILTIN_SYNTAX.md, Implementation
+// order, item 14). ok is false when no builtin of f applies one.
+func AppliedInConstruct(f And) (b Builtin, fn string, ok bool) {
+	for _, c := range f.Conjuncts {
+		switch c := c.(type) {
+		case Builtin:
+			for _, a := range c.Args {
+				if fn, ok := AppliedIn(a); ok {
+					return c, fn, true
+				}
+			}
+		case Exists:
+			if b, fn, ok := AppliedInConstruct(c.Body); ok {
+				return b, fn, true
+			}
+		case And:
+			if b, fn, ok := AppliedInConstruct(c); ok {
+				return b, fn, true
+			}
+		}
+	}
+	return Builtin{}, "", false
+}
+
+// AppliedIn is the name of the first function t applies, ok false when t
+// applies none.
+func AppliedIn(t Term) (string, bool) {
+	switch t := t.(type) {
+	case App:
+		return t.Fn, true
+	case Index:
+		if fn, ok := AppliedIn(t.Map); ok {
+			return fn, true
+		}
+		return AppliedIn(t.Key)
+	case Field:
+		return AppliedIn(t.Of)
+	}
+	return "", false
+}
+
+// LiteralHole is the first hole of f's atoms holding a literal, ${3}, nested
+// in an ∃ or not: no construct writes one, so the author writes it in the
+// glue's language by hand (docs/NO_BUILTIN_SYNTAX.md, Implementation
+// order, item 14). ok is false when f holds none.
+func LiteralHole(f And) (lit Lit, ok bool) {
+	for _, c := range f.Conjuncts {
+		switch c := c.(type) {
+		case Atom:
+			for _, p := range c.Parts {
+				if h, isHole := p.(Hole); isHole {
+					if l, isLit := h.Term.(Lit); isLit {
+						return l, true
+					}
+				}
+			}
+		case Exists:
+			if l, ok := LiteralHole(c.Body); ok {
+				return l, true
+			}
+		case And:
+			if l, ok := LiteralHole(c); ok {
+				return l, true
+			}
+		}
+	}
+	return Lit{}, false
+}

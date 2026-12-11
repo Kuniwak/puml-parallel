@@ -460,7 +460,7 @@ the term carries as arguments since promotion makes a self-loop of the
 mode: they are an output of composition, not something the parser gets
 from a post, so the term is written as the glue's marker with them
 (docs/NO_BUILTIN_SYNTAX.md, Constructs). T is written as its plain atom
-A, its holes the local names (`$n`, not `${m[k].n}`), which the term binds
+A, its holes the local names (`$n`, not the entry's access), which the term binds
 to the entry's variables; a local variable named like a state variable of
 the global diagram is refused, naming both, since inside the term the one
 name would read two things (a field received under a local variable's
@@ -663,7 +663,7 @@ after it, as a hint line is, in the run of directive lines before an edge
 
 ```
 ' CSDF-HIDDEN start?job?prio
-s1 --> s2 : tau ; ${prio} > 0 ; Run($job)
+s1 --> s2 : tau ; $prio > 0 ; Run($job)
 
 ' CSDF-HIDDEN workers tau?id
 ' CSDF-HIDDEN finish!result

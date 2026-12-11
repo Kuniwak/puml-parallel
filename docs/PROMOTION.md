@@ -208,7 +208,7 @@ state "稼働中" as running {
 [*] --> running
 
 note bottom of runningSessions
-  constrain APPROVE?u ; ${roles[u]} == "admin"
+  constrain APPROVE?u ; csdfbuiltin.let($roles2 == "admin", $roles2, csdfbuiltin.index($roles, $u))
 end note
 ```
 
