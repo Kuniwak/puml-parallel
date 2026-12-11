@@ -32,7 +32,7 @@ func TestNewParseOptionsFuncMode(t *testing.T) {
 			spy := cli.SpyProcInout()
 
 			// Act
-			opts, err := NewParseOptionsFunc()(append(tc.Flags, shared("a.puml"), shared("ok.tsv")), spy.New(t.Context()))
+			opts, err := NewParseOptionsFunc()(append(tc.Flags, shared("a.puml"), shared("ok.json")), spy.New(t.Context()))
 
 			// Assert
 			if err != nil {
@@ -46,7 +46,7 @@ func TestNewParseOptionsFuncMode(t *testing.T) {
 }
 
 func TestNewParseOptionsFuncNG(t *testing.T) {
-	puml, ok := shared("a.puml"), shared("ok.tsv")
+	puml, ok := shared("a.puml"), shared("ok.json")
 	testCases := map[string][]string{
 		"-reading, which is no option":                     {"-reading", "may", puml, ok},
 		"-assume, which is no option":                      {"-assume", "no-internal-refusal", puml, ok},

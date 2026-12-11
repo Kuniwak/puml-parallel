@@ -1,4 +1,4 @@
-# trace.tsv: ABSENT
+# trace.json: ABSENT
 
 After `p` (1 of 2 events) the diagram may be in B, C.
 None of them has an edge for `r`, so no run of the diagram performs the trace

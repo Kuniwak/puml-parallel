@@ -1,4 +1,4 @@
-# trace.tsv: REFUSAL NOT SHOWN when every guard is true
+# trace.json: REFUSAL NOT SHOWN when every guard is true
 
 Some run of the diagram performs the trace when every guard is taken as true.
 Whether one does in fact depends on the clauses below, whose atoms this tool

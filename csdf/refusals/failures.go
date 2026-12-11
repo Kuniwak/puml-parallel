@@ -5,7 +5,6 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/tracechk"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/tracesamp"
 )
 
 // Kind is which sets Failures pairs a trace with.
@@ -105,17 +104,6 @@ func (r Reason) Explain(bound Bound) string {
 		return "a stable state after the trace refuses the whole alphabet, so no refusal is a non-failure"
 	}
 	panic(fmt.Sprintf("refusals: no explanation of the reason %d", r))
-}
-
-// ValidAlphabet says why an element of alphabet cannot be listed in a
-// refuse cell (tracechk.ValidRefuseEvent); nil when each can.
-func ValidAlphabet(alphabet []tracesamp.Entry) error {
-	for _, e := range alphabet {
-		if err := tracechk.ValidRefuseEvent(e.Text); err != nil {
-			return err
-		}
-	}
-	return nil
 }
 
 // setsOf are the sets of kind of states that can be written, and why there

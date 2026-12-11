@@ -49,7 +49,7 @@ func TestWriterWritesATraceAFileAndListsItsPath(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := []string{filepath.Join(dir, "t000001.tsv"), filepath.Join(dir, "t000002.tsv")}
+	want := []string{filepath.Join(dir, "t000001.json"), filepath.Join(dir, "t000002.json")}
 	if diff := cmp.Diff(want, paths); diff != "" {
 		t.Fatalf("listed (-want +got):\n%s", diff)
 	}
@@ -58,7 +58,7 @@ func TestWriterWritesATraceAFileAndListsItsPath(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		got, err := tracechk.ReadTSV(f)
+		got, err := tracechk.ReadJSON(f)
 		_ = f.Close()
 		if err != nil {
 			t.Fatal(err)

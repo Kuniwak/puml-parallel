@@ -13,7 +13,7 @@ type Accept func(Trace) error
 // TraceOnly takes a trace that states no refusal.
 func TraceOnly(t Trace) error {
 	if len(t.Refusals) > 0 {
-		return fmt.Errorf("%s states refusals in its refuse column", t.Name)
+		return fmt.Errorf("%s states refusals in its \"refusals\"", t.Name)
 	}
 	return nil
 }
@@ -21,7 +21,7 @@ func TraceOnly(t Trace) error {
 // WithRefusals takes a trace that states a refusal: a failure needs one.
 func WithRefusals(t Trace) error {
 	if len(t.Refusals) == 0 {
-		return fmt.Errorf("%s states no refusal in a refuse column", t.Name)
+		return fmt.Errorf("%s states no refusal in \"refusals\"", t.Name)
 	}
 	return nil
 }

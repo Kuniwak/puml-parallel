@@ -1,4 +1,4 @@
-# coin_refuse_tea.tsv: ABSENT
+# coin_refuse_tea.json: ABSENT
 
 After `coin` (1 of 1 events) the diagram may be in paid.
 Each has a `tau` edge or an edge for some of `serveTea` with no guard

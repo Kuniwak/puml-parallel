@@ -3,14 +3,14 @@ csdfevents -fields spec.puml > events.txt
 csdfevents -fields -format tsv spec.puml impl.puml broken.puml stuck.puml > events.tsv
 
 # Trace checking
-csdftracechk spec.puml coin_tea.tsv > coin_tea.spec.md
-! csdftracechk -require no-internal-refusal spec.puml coin_tea.tsv > coin_tea.spec.no-internal-refusal.md
-csdftracechk -require no-internal-refusal impl.puml coin_tea.tsv > coin_tea.impl.no-internal-refusal.md
-csdftracechk -expect absent spec.puml coin_coin.tsv > coin_coin.spec.absent.md
+csdftracechk spec.puml coin_tea.json > coin_tea.spec.md
+! csdftracechk -require no-internal-refusal spec.puml coin_tea.json > coin_tea.spec.no-internal-refusal.md
+csdftracechk -require no-internal-refusal impl.puml coin_tea.json > coin_tea.impl.no-internal-refusal.md
+csdftracechk -expect absent spec.puml coin_coin.json > coin_coin.spec.absent.md
 
 # Failure checking
-csdffailurechk spec.puml coin_refuse_tea.tsv > coin_refuse_tea.spec.md
-csdffailurechk -expect absent impl.puml coin_refuse_tea.tsv > coin_refuse_tea.impl.absent.md
+csdffailurechk spec.puml coin_refuse_tea.json > coin_refuse_tea.spec.md
+csdffailurechk -expect absent impl.puml coin_refuse_tea.json > coin_refuse_tea.impl.absent.md
 
 # Samples
 csdftracesamp -o impl_traces -depth 3 impl.puml > impl_traces.tsv

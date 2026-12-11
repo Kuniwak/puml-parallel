@@ -239,8 +239,8 @@ func (x *search) event(l model.Labelled) (string, error) {
 	return core.FormatEvent(e, texts)
 }
 
-// Write writes w under dir, a trace TSV each (tracechk.WriteTrace):
-// start.tsv, the empty trace, edge-I.tsv for the edge I and end-S.tsv for
+// Write writes w under dir, a trace JSON each (tracechk.WriteJSON):
+// start.json, the empty trace, edge-I.json for the edge I and end-S.json for
 // the end at S; it lists their paths on stdout as a trace list TSV
 // (tracechk.WriteTraceListTSV).
 func Write(dir string, w *Witnesses, stdout io.Writer) error {
@@ -248,14 +248,14 @@ func Write(dir string, w *Witnesses, stdout io.Writer) error {
 		name  string
 		trace []string
 	}
-	files := []file{{"start.tsv", []string{}}}
+	files := []file{{"start.json", []string{}}}
 	for i, t := range w.Edges {
 		if t != nil {
-			files = append(files, file{fmt.Sprintf("edge-%d.tsv", i), t})
+			files = append(files, file{fmt.Sprintf("edge-%d.json", i), t})
 		}
 	}
 	for _, c := range w.EndOrder {
-		files = append(files, file{"end-" + c + ".tsv", w.Ends[c]})
+		files = append(files, file{"end-" + c + ".json", w.Ends[c]})
 	}
 	tw := tracedir.NewWriter(dir, stdout)
 	for _, f := range files {

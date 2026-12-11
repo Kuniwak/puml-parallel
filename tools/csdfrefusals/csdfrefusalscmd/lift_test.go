@@ -12,6 +12,6 @@ func TestNewMainFuncLiftsTheMarkersOfTheDiagram(t *testing.T) {
 	// The failures go beside the diagram, so that two runs on two diagrams
 	// list them alike once the diagrams' paths are taken out.
 	lifttest.Check(t, tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc()), glueEnv, func(path string) []string {
-		return []string{"-o", path + ".out", path, filepath.Join("testdata", "empty.tsv")}
+		return []string{"-o", path + ".out", path, filepath.Join("testdata", "empty.json")}
 	})
 }

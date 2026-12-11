@@ -1,0 +1,11 @@
+{
+  "version": 3,
+  "refusals": [
+    {"after":1,"events":["q"]},
+    {"after":2,"events":["q"]}
+  ],
+  "steps": [
+    {"event":"p"},
+    {"event":"r"}
+  ]
+}

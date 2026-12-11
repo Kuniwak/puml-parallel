@@ -1,0 +1,10 @@
+{
+  "version": 3,
+  "refusals": [
+    {"after":0,"events":["reset"]},
+    {"after":1,"events":["insert?coin"]}
+  ],
+  "steps": [
+    {"event":"insert?coin"}
+  ]
+}
