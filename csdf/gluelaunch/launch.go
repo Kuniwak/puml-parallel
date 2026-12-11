@@ -1,6 +1,7 @@
 package gluelaunch
 
 import (
+	"errors"
 	"fmt"
 	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
 	"os"
@@ -39,19 +40,20 @@ func Command(c Choice, env func(string) string) (string, error) {
 	if named == "" {
 		named = c.Default
 	}
-	return findCommand(named, c.Option, c.Variable)
+	path, err := LookPath(named)
+	var notFound *CommandNotFoundError
+	if errors.As(err, &notFound) {
+		notFound.Option, notFound.Variable = c.Option, c.Variable
+	}
+	return path, err
 }
 
 // LookPath is the command name found on the PATH, as a glue finds what it
 // runs, no option nor variable choosing another; or a CommandNotFoundError.
 func LookPath(name string) (string, error) {
-	return findCommand(name, "", "")
-}
-
-func findCommand(named, option, variable string) (string, error) {
-	path, err := exec.LookPath(named)
+	path, err := exec.LookPath(name)
 	if err != nil {
-		return "", &CommandNotFoundError{Command: named, Option: option, Variable: variable, Err: err}
+		return "", &CommandNotFoundError{Command: name, Err: err}
 	}
 	return path, nil
 }
