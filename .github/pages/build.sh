@@ -61,7 +61,7 @@ twin() {
 # $site/LANG/index.html.
 tutorial() {
   mkdir -p "$site/$1"
-  "$bin/csdftutor" -lang "$1" -evaluator "python=$bin/csdfglue-python" -prose-evaluator "$1=$bin/csdfglue-$1" -puml-exec "sh $PWD/docs/tutorial/render.sh $1" \
+  "$bin/csdftutor" -lang "$1" -evaluator "python=$bin/csdfglue-python" -evaluator "$1=$bin/csdfglue-$1" -puml-exec "sh $PWD/docs/tutorial/render.sh $1" \
     "docs/tutorial/$1/scenario.json" > "$site/$1/index.html"
 }
 

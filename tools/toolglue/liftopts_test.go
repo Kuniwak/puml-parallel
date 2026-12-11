@@ -88,3 +88,32 @@ func TestDeclareLiftOptionsRefusesAGlueOfNoLanguageAndOneLanguageTwice(t *testin
 		})
 	}
 }
+
+// ProseGlues.Given are the glues named for the prose version in a
+// language: none without an entry, the command serving that language, or
+// the module.
+func TestProseGluesGiven(t *testing.T) {
+	g := toolglue.ProseGlues{
+		"ja": {Evaluator: "csdfglue-ja"},
+		"en": {EvaluatorModule: "csdfbmc.nl_glue en"},
+	}
+	tests := map[string]struct {
+		lang string
+		want gluelaunch.GivenGlues
+	}{
+		"no entry":  {lang: "fr", want: gluelaunch.GivenGlues{}},
+		"a command": {lang: "ja", want: gluelaunch.GivenGlues{Evaluators: glue.Lines{"ja": "csdfglue-ja"}}},
+		"a module":  {lang: "en", want: gluelaunch.GivenGlues{EvaluatorModule: "csdfbmc.nl_glue en"}},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			got := g.Given(tt.lang)
+
+			// Assert
+			if diff := cmp.Diff(tt.want, got); diff != "" {
+				t.Errorf("(-want +got):\n%s", diff)
+			}
+		})
+	}
+}

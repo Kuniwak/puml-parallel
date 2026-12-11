@@ -73,3 +73,24 @@ func TestNewParseOptionsFuncRefusesTheRendererAndTheJSRuntime(t *testing.T) {
 		})
 	}
 }
+
+// csdftutor names the glue of a prose version as every glue, by -evaluator
+// for the language it records, else csdfglue-LANG on the PATH: it takes no
+// -prose-evaluator or -prose-evaluator-module (docs/GLUE_COMMANDS.md, step 9).
+func TestNewParseOptionsFuncRefusesTheProseGlueOptions(t *testing.T) {
+	tests := map[string][]string{
+		"-prose-evaluator":        {"-prose-evaluator", "ja=csdfglue-ja", "s.json"},
+		"-prose-evaluator-module": {"-prose-evaluator-module", "ja=csdfbmc.nl_glue ja", "s.json"},
+	}
+	for name, args := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			opts, err := NewParseOptionsFunc()(args, cli.SpyProcInout().New(t.Context()))
+
+			// Assert
+			if err == nil {
+				t.Errorf("want an error, got %+v", opts)
+			}
+		})
+	}
+}

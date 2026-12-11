@@ -11,14 +11,10 @@ import (
 )
 
 // Of is web.ProseOfFiles of the files prose names, each lifted
-// through the glue glues names for its language, started by inout.
-func Of(prose map[string]string, glues toolglue.ProseGlues, d *core.Diagram, inout *cli.ProcInout) (map[string]*web.Prose, error) {
+// (toolglue.WithLift) through the glues gluesOf gives for the language of
+// the page it is written in, started by inout.
+func Of(prose map[string]string, gluesOf func(lang string) gluelaunch.GivenGlues, d *core.Diagram, inout *cli.ProcInout) (map[string]*web.Prose, error) {
 	return web.ProseOfFiles(prose, d, func(lang string, read func(core.Lift) error) error {
-		g := glues[lang]
-		given := gluelaunch.GivenGlues{EvaluatorModule: g.EvaluatorModule, Python: g.Python}
-		if g.Evaluator != "" {
-			given.Evaluators = map[string]string{lang: g.Evaluator}
-		}
-		return toolglue.WithLift(given, inout, read)
+		return toolglue.WithLift(gluesOf(lang), inout, read)
 	})
 }

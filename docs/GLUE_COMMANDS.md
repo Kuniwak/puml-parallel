@@ -1236,7 +1236,8 @@ increments each a failing test first and one commit:
    the repeatable `-evaluator` and `-prover` shared by every tool, the
    glue chosen by language, the default glues (Default glues),
    csdflint's own declarations among them;
-   `-prose-evaluator`, `-prose-evaluator-module`, `-evaluator-go` (done),
+   `-prose-evaluator`, `-prose-evaluator-module` (done but csdfreplweb's),
+   `-evaluator-go` (done),
    `-evaluator-module` and `-python` (done but csdfreplweb's and
    csdfirbmc's), `-prover-module`, csdfreplweb's
    `-go-defs`, `-go-module`, `-go-cache` and `-pyodide`, and the
