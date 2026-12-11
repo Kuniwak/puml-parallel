@@ -4,7 +4,6 @@ import (
 	"encoding/csv"
 	"fmt"
 	"io"
-	"strings"
 )
 
 // WriteTraceListTSV writes paths as ReadTraceListTSV reads them: the
@@ -93,15 +92,6 @@ func WriteSingleColumnTSV(w io.Writer, header string, fields []string) error {
 	}
 	if err := sw.Flush(); err != nil {
 		return fmt.Errorf("tracechk.WriteSingleColumnTSV: %w", err)
-	}
-	return nil
-}
-
-// ValidRefuseEvent says why event cannot be listed in a refuse cell, which
-// separates its events with single spaces; nil when it can.
-func ValidRefuseEvent(event string) error {
-	if strings.Contains(event, " ") {
-		return fmt.Errorf("%q holds a space, which a refuse cell separates its events with: give an element without one", event)
 	}
 	return nil
 }

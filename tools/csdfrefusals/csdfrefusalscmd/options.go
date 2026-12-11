@@ -111,11 +111,6 @@ checks run on them and what they print.
 		if opts.Alphabet, err = toolinput.ReadAlphabet(flags, &alphabet, inout); err != nil {
 			return nil, fmt.Errorf("csdfrefusalscmd.NewParseOptionsFunc: %w", err)
 		}
-		if given, ok := opts.Alphabet.GivenEntries(); ok {
-			if err := refusals.ValidAlphabet(given); err != nil {
-				return nil, fmt.Errorf("csdfrefusalscmd.NewParseOptionsFunc: %w", err)
-			}
-		}
 		if opts.Diagram, err = toolinput.ValidateArgsAsInput(rest[:1], inout); err != nil {
 			return nil, fmt.Errorf("csdfrefusalscmd.NewParseOptionsFunc: validate arguments failed: %w", err)
 		}

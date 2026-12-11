@@ -177,3 +177,22 @@ func TestReadTraceReadsATraceJSONNamedByName(t *testing.T) {
 		t.Error(diff)
 	}
 }
+
+func TestReadTraceRefusesATraceTSVPointingToItsConversion(t *testing.T) {
+	tests := map[string]string{
+		"version 2": "csdf-trace\t2\nevent\na\n",
+		"version 1": "event\trefuse\na\tb\n",
+	}
+	for name, input := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			_, err := tracechk.ReadTrace("t.tsv", strings.NewReader(input))
+
+			// Verify
+			want := "t.tsv: a trace TSV is no longer read: convert it to a trace JSON with csdftraceconv (docs/GLUE_COMMANDS.md, Migration)"
+			if err == nil || err.Error() != want {
+				t.Errorf("want %q, got %v", want, err)
+			}
+		})
+	}
+}

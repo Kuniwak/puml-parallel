@@ -41,6 +41,10 @@ func TestNewParseOptionsFuncOK(t *testing.T) {
 				cmpOpt(t, tracesamp.Given([]tracesamp.Entry{{Text: "a"}, {Text: "b"}, {Text: "c"}}), opts.Alphabet)
 			},
 		},
+		"an element with a space, which a trace JSON lists as it is": {
+			Args:  []string{"-o", "out", "-alphabet", "c?big coin", choice, empty},
+			Check: func(t *testing.T, opts *Options) { cmpOpt(t, tracesamp.Given([]tracesamp.Entry{{Text: "c?big coin"}}), opts.Alphabet) },
+		},
 		"the traces listed by -traces": {
 			Stdin: "path\n" + empty + "\n" + empty + "\n",
 			Args:  []string{"-o", "out", "-traces", "-", choice},
@@ -84,10 +88,6 @@ func TestNewParseOptionsFuncNG(t *testing.T) {
 		"no diagram":        {Args: []string{"-o", "out"}, Says: "want a diagram"},
 		"no trace":          {Args: []string{"-o", "out", choice}, Says: "want at least one trace TSV"},
 		"-match":            {Args: []string{"-o", "out", "-match", "exact", choice, empty}, Says: "not defined: -match"},
-		"an element with a space": {
-			Args: []string{"-o", "out", "-alphabet", "c?big coin", choice, empty},
-			Says: "holds a space",
-		},
 		"the alphabet and the diagram both from standard input": {
 			Args: []string{"-o", "out", "-alphabet-tsv", "-", "-", empty},
 			Says: "-alphabet-tsv cannot be read from standard input",
