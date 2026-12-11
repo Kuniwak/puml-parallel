@@ -192,6 +192,34 @@ the atom allows, a tuple of the values after the step in the order the
 left names them, reordered by the compiler into the order of the
 arguments.
 
+### Next-state functions
+
+A post of a diagram in the post mode next-state-func is a next-state
+function (docs/NEXT_STATE_FUNCTIONS.md, Next-state functions): a Go
+expression of type `*value.Value` reading no value after the step, the
+collection of its records, each a map from the names of the diagram,
+strings, to their values after the step, as the dicts of
+csdfbmc.python_glue. The post
+
+```
+Tup(Dict(Str("n"), Add($n, Int(1)), Str("limit"), $limit))
+```
+
+of the arguments `n` and `limit` is compiled to
+
+```go
+func(_0, _1 *value.Value) *value.Value {
+	return Tup(Dict(Str("n"), Add(_0, Int(1)), Str("limit"), _1))
+}
+```
+
+whose records are read by `Iter` (`inprocess.Records`), so a tuple, a set
+or any collection may hold them; an element that is no map, or a key
+that is no string, is a `TypeError`. A function of the definitions
+building the list with a loop is called as any other. csdfglue-go answers
+`transform` (docs/NEXT_STATE_FUNCTIONS.md, Protocol) by compiling the
+function when first asked of it, apart from a guard of the same text.
+
 ### Errors
 
 A function of csdf/bmc/spec that cannot give a value panics with a
