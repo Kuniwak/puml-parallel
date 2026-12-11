@@ -48,9 +48,9 @@ idle --> idle : tock ; ; csdfbuiltin.exists("Count", ?m, csdfbuiltin.eq($n', ?m)
 @enduml
 `,
 		},
-		"no @ construct is the file as it is (lower boundary value)": {
+		"no @ construct is the file as it is, the language recorded (lower boundary value)": {
 			source: "@startuml\nstate \"A\" as a\n[*] --> a : $n' == 0\n' CSDF-POST-MODE predicate\n@enduml\n",
-			want:   "@startuml\nstate \"A\" as a\n[*] --> a : $n' == 0\n' CSDF-POST-MODE predicate\n@enduml\n",
+			want:   "@startuml\n' CSDF-LANGUAGE python 2\nstate \"A\" as a\n[*] --> a : $n' == 0\n' CSDF-POST-MODE predicate\n@enduml\n",
 		},
 	}
 	for name, tt := range tests {
@@ -66,11 +66,11 @@ idle --> idle : tock ; ; csdfbuiltin.exists("Count", ?m, csdfbuiltin.eq($n', ?m)
 			if exit != 0 || again != 0 {
 				t.Fatalf("want 0 and 0, got %d and %d: %s%s", exit, again, stderr, stderr2)
 			}
-			if d := cmp.Diff(tt.want, got); d != "" {
-				t.Errorf("(-want +got):\n%s", d)
+			if got != tt.want {
+				t.Errorf("(-want +got):\n%s", cmp.Diff(tt.want, got))
 			}
-			if d := cmp.Diff(got, twice); d != "" {
-				t.Errorf("the rewrite of the rewrite differs (-once +twice):\n%s", d)
+			if twice != got {
+				t.Errorf("the rewrite of the rewrite differs (-once +twice):\n%s", cmp.Diff(got, twice))
 			}
 		})
 	}
@@ -114,8 +114,8 @@ func TestRewriteWritesAnOlderMarkerVersionInTheGluesVersion(t *testing.T) {
 		t.Fatalf("want 0, got %d: %s", exit, stderr)
 	}
 	want := "@startuml\n' CSDF-LANGUAGE ja 2\nstate \"Idle\" as idle\nidle : n ; Count\n[*] --> idle : {|$n' は0に等しい|} かつ [|$n は古い|]\n' CSDF-POST-MODE predicate\n@enduml\n"
-	if diff := cmp.Diff(want, got); diff != "" {
-		t.Errorf("mismatch (-want +got):\n%s", diff)
+	if got != want {
+		t.Errorf("mismatch (-want +got):\n%s", cmp.Diff(want, got))
 	}
 }
 
@@ -153,8 +153,8 @@ func TestRewriteWritesTheBoundNameOfVersion1AsABoundHole(t *testing.T) {
 			if exit != 0 {
 				t.Fatalf("want 0, got %d: %s", exit, stderr)
 			}
-			if diff := cmp.Diff(tt.want, got); diff != "" {
-				t.Errorf("mismatch (-want +got):\n%s", diff)
+			if got != tt.want {
+				t.Errorf("mismatch (-want +got):\n%s", cmp.Diff(tt.want, got))
 			}
 		})
 	}
@@ -219,8 +219,8 @@ func TestRewriteSpellsTheBuiltinsAsTheGoGluesMarkers(t *testing.T) {
 		t.Fatalf("want 0, got %d: %s", exit, stderr)
 	}
 	want := "@startuml\n' CSDF-LANGUAGE go 2\nstate \"A\" as a\na : n ; Count\n[*] --> a : csdfbuiltin.Eq($n', csdfbuiltin.Int(0))\n' CSDF-POST-MODE predicate\n@enduml\n"
-	if d := cmp.Diff(want, out); d != "" {
-		t.Errorf("(-want +got):\n%s", d)
+	if out != want {
+		t.Errorf("(-want +got):\n%s", cmp.Diff(want, out))
 	}
 }
 
@@ -259,11 +259,11 @@ func TestRewriteKeepsTheParenthesesOfADisjunctBesideAMarker(t *testing.T) {
 			if exit != 0 || again != 0 {
 				t.Fatalf("want 0 and 0, got %d and %d: %s%s", exit, again, stderr, stderr2)
 			}
-			if d := cmp.Diff(tt.want, got); d != "" {
-				t.Errorf("(-want +got):\n%s", d)
+			if got != tt.want {
+				t.Errorf("(-want +got):\n%s", cmp.Diff(tt.want, got))
 			}
-			if d := cmp.Diff(got, twice); d != "" {
-				t.Errorf("the rewrite of the rewrite differs (-once +twice):\n%s", d)
+			if twice != got {
+				t.Errorf("the rewrite of the rewrite differs (-once +twice):\n%s", cmp.Diff(got, twice))
 			}
 		})
 	}
@@ -279,11 +279,11 @@ func TestRewriteWritesEveryEscapeOfAtAsAt(t *testing.T) {
 		},
 		"an escape alone, which needs no glue's marker (boundary value)": {
 			source: "@startuml\nstate \"A\" as a\n[*] --> a : \\@x\n' CSDF-POST-MODE predicate\n@enduml\n",
-			want:   "@startuml\nstate \"A\" as a\n[*] --> a : @x\n' CSDF-POST-MODE predicate\n@enduml\n",
+			want:   "@startuml\n' CSDF-LANGUAGE go 2\nstate \"A\" as a\n[*] --> a : @x\n' CSDF-POST-MODE predicate\n@enduml\n",
 		},
 		"an escape before a tool word and a parenthesis, which stays text (boundary value)": {
 			source: "@startuml\nstate \"A\" as a\n[*] --> a : \\@eq(x)\n' CSDF-POST-MODE predicate\n@enduml\n",
-			want:   "@startuml\nstate \"A\" as a\n[*] --> a : @eq\\(x)\n' CSDF-POST-MODE predicate\n@enduml\n",
+			want:   "@startuml\n' CSDF-LANGUAGE go 2\nstate \"A\" as a\n[*] --> a : @eq\\(x)\n' CSDF-POST-MODE predicate\n@enduml\n",
 		},
 	}
 	for name, tt := range tests {
@@ -295,8 +295,8 @@ func TestRewriteWritesEveryEscapeOfAtAsAt(t *testing.T) {
 			if exit != 0 {
 				t.Fatalf("want 0, got %d: %s", exit, stderr)
 			}
-			if d := cmp.Diff(tt.want, out); d != "" {
-				t.Errorf("(-want +got):\n%s", d)
+			if out != tt.want {
+				t.Errorf("(-want +got):\n%s", cmp.Diff(tt.want, out))
 			}
 		})
 	}
@@ -334,8 +334,8 @@ func TestRewriteWritesTheAndAndTheAnyValueInTheGluesSpelling(t *testing.T) {
 			if exit != 0 {
 				t.Fatalf("want 0, got %d: %s", exit, stderr)
 			}
-			if d := cmp.Diff(tt.want, got); d != "" {
-				t.Errorf("(-want +got):\n%s", d)
+			if got != tt.want {
+				t.Errorf("(-want +got):\n%s", cmp.Diff(tt.want, got))
 			}
 		})
 	}
@@ -425,7 +425,7 @@ func TestRewriteRecordsThePostModeTheOptionGives(t *testing.T) {
 	}{
 		"a diagram recording none, given the option's (representative value)": {
 			source:  "@startuml\nstate \"A\" as a\n[*] --> a : Start()\n@enduml\n",
-			wantOut: "@startuml\nstate \"A\" as a\n[*] --> a : Start()\n' CSDF-POST-MODE next-state-func\n@enduml\n",
+			wantOut: "@startuml\n' CSDF-LANGUAGE go 2\nstate \"A\" as a\n[*] --> a : Start()\n' CSDF-POST-MODE next-state-func\n@enduml\n",
 		},
 		"a diagram recording another, refused (boundary value)": {
 			source:   "@startuml\nstate \"A\" as a\n[*] --> a\n' CSDF-POST-MODE predicate\n@enduml\n",

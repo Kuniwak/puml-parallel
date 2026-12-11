@@ -133,7 +133,7 @@ func unwrittenPosts(source string, g rendering.Glue, body []cst.Element, vars va
 		// The spaces ending the line are replaced, a CR kept.
 		rest := strings.TrimSuffix(source[start:end], "\r")
 		at := start + len(strings.TrimRight(rest, " \t"))
-		edits = append(edits, edit{start: at, end: start + len(rest), text: prefix + text, marks: true})
+		edits = append(edits, edit{start: at, end: start + len(rest), text: prefix + text})
 		return nil
 	}
 	var walk func(body []cst.Element) error
