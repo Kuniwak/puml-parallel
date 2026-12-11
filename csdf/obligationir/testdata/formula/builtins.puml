@@ -7,10 +7,10 @@
 state "s" as s
 s : t ; t
 s : m ; m
-[*] --> s : csdfbuiltin.At($t', "A") ∧ csdfbuiltin.Empty($m')
-s --> s : tau ; csdfbuiltin.At($t, "A") ; csdfbuiltin.At($t', "B") ∧ csdfbuiltin.Frame($m', $m)
-s --> s : tau ; csdfbuiltin.At($t, "B") ; csdfbuiltin.At($t', "A") ∧ csdfbuiltin.Exists("鍵", ?k, csdfbuiltin.Update($m', $m, ?k, $t))
-s --> s : tau ; csdfbuiltin.At($t, "B") ; csdfbuiltin.At($t', "B") ∧ csdfbuiltin.Exists("鍵", ?k, csdfbuiltin.Frame($m', $m, ?k) && csdfbuiltin.Notin(?k, $m'))
-s --> s : tau ; csdfbuiltin.At($t, "A", "B") ; csdfbuiltin.At($t', "A") ∧ csdfbuiltin.Frame($m', $m)
+[*] --> s : csdfbuiltin.At($t', "A") && csdfbuiltin.Empty($m')
+s --> s : tau ; csdfbuiltin.At($t, "A") ; csdfbuiltin.At($t', "B") && csdfbuiltin.Frame($m', $m)
+s --> s : tau ; csdfbuiltin.At($t, "B") ; csdfbuiltin.At($t', "A") && csdfbuiltin.Exists("鍵", ?k, csdfbuiltin.Update($m', $m, ?k, $t))
+s --> s : tau ; csdfbuiltin.At($t, "B") ; csdfbuiltin.At($t', "B") && csdfbuiltin.Exists("鍵", ?k, csdfbuiltin.Frame($m', $m, ?k) && csdfbuiltin.Notin(?k, $m'))
+s --> s : tau ; csdfbuiltin.At($t, "A", "B") ; csdfbuiltin.At($t', "A") && csdfbuiltin.Frame($m', $m)
 ' CSDF-POST-MODE predicate
 @enduml

@@ -18,16 +18,16 @@ printing : 補充回数 ; Nat
 printing : 印刷枚数 ; Nat
 printing : 再試行回数 ; Nat
 
-[*] --> idle : $用紙' == INITIAL ∧ $未回収損紙' == 0 ∧ $補充回数' == 0
+[*] --> idle : $用紙' == INITIAL and $未回収損紙' == 0 and $補充回数' == 0
 
 ' CSDF-LINT-DISABLE self-transition-repeatable The tray may be refilled up to REFILLS times.
-idle --> idle : 補充?補充数 ; $補充回数 < REFILLS ; $用紙' == $用紙 + $補充数 ∧ csdfbuiltin.eq($未回収損紙', $未回収損紙) ∧ $補充回数' == $補充回数 + 1
-idle --> printing : 印刷?枚数 ; $枚数 <= LIMIT ∧ $枚数 + BASE_WASTE <= $用紙 ; csdfbuiltin.eq($用紙', $用紙) ∧ csdfbuiltin.eq($未回収損紙', $未回収損紙) ∧ csdfbuiltin.eq($補充回数', $補充回数) ∧ csdfbuiltin.eq($印刷枚数', $枚数) ∧ $再試行回数' == 0
+idle --> idle : 補充?補充数 ; $補充回数 < REFILLS ; $用紙' == $用紙 + $補充数 and csdfbuiltin.eq($未回収損紙', $未回収損紙) and $補充回数' == $補充回数 + 1
+idle --> printing : 印刷?枚数 ; $枚数 <= LIMIT and $枚数 + BASE_WASTE <= $用紙 ; csdfbuiltin.eq($用紙', $用紙) and csdfbuiltin.eq($未回収損紙', $未回収損紙) and csdfbuiltin.eq($補充回数', $補充回数) and csdfbuiltin.eq($印刷枚数', $枚数) and $再試行回数' == 0
 ' CSDF-LINT-DISABLE self-transition-repeatable A jammed job is retried up to RETRIES times.
-printing --> printing : 再試行 ; $再試行回数 < RETRIES ; csdfbuiltin.eq($用紙', $用紙) ∧ csdfbuiltin.eq($未回収損紙', $未回収損紙) ∧ csdfbuiltin.eq($補充回数', $補充回数) ∧ csdfbuiltin.eq($印刷枚数', $印刷枚数) ∧ $再試行回数' == $再試行回数 + 1
-printing --> idle : 完了 ; $用紙 - $印刷枚数 >= waste($再試行回数) ; $用紙' == $用紙 - $印刷枚数 - waste($再試行回数) ∧ $未回収損紙' == $未回収損紙 + waste($再試行回数) ∧ csdfbuiltin.eq($補充回数', $補充回数)
+printing --> printing : 再試行 ; $再試行回数 < RETRIES ; csdfbuiltin.eq($用紙', $用紙) and csdfbuiltin.eq($未回収損紙', $未回収損紙) and csdfbuiltin.eq($補充回数', $補充回数) and csdfbuiltin.eq($印刷枚数', $印刷枚数) and $再試行回数' == $再試行回数 + 1
+printing --> idle : 完了 ; $用紙 - $印刷枚数 >= waste($再試行回数) ; $用紙' == $用紙 - $印刷枚数 - waste($再試行回数) and $未回収損紙' == $未回収損紙 + waste($再試行回数) and csdfbuiltin.eq($補充回数', $補充回数)
 ' CSDF-LINT-DISABLE self-transition-repeatable Collecting the jammed sheets is offered whenever some are outstanding.
-idle --> idle : 損紙回収 ; $未回収損紙 > 0 ; $用紙' == $用紙 + $未回収損紙 ∧ $未回収損紙' == 0 ∧ csdfbuiltin.eq($補充回数', $補充回数)
+idle --> idle : 損紙回収 ; $未回収損紙 > 0 ; $用紙' == $用紙 + $未回収損紙 and $未回収損紙' == 0 and csdfbuiltin.eq($補充回数', $補充回数)
 ' Resting with nothing in flight is a fine place to end the scenario.
 state "終了" as idle_done
 idle --> idle_done : tau ; $未回収損紙 == 0

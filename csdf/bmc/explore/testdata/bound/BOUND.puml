@@ -11,7 +11,7 @@ state "b" as b
 [*] --> a : csdfbuiltin.eq($n', 0)
 
 a --> a : idle ; ; csdfbuiltin.eq($n', $n)
-a --> b : c?x ; $x > 0 ∧ csdfbuiltin.eq($x, $n)
+a --> b : c?x ; $x > 0 and csdfbuiltin.eq($x, $n)
 
 note as channels
   channel c : Small

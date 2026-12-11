@@ -20,7 +20,7 @@ memSuspended : reason ; SuspendReason
 [*] --> memNone
 
 memNone --> memActive : OPEN ; ; $checkouts' == 0
-memActive --> memSuspended : SUSPEND?理由 ; ; csdfbuiltin.eq($reason', $理由) ∧ csdfbuiltin.eq($checkouts', $checkouts)
+memActive --> memSuspended : SUSPEND?理由 ; ; csdfbuiltin.eq($reason', $理由) and csdfbuiltin.eq($checkouts', $checkouts)
 memSuspended --> memActive : RESUME ; ; csdfbuiltin.eq($checkouts', $checkouts)
 memActive --> memNone : CLOSE ; $checkouts == 0
 note as memberChannels

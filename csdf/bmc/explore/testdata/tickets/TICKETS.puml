@@ -13,7 +13,7 @@ state "open" as open {
 }
 
 [*] --> open : $memo' == 0
-open --> open : NOTE?n ; ; csdfbuiltin.eq($memo', $n) ∧ csdfbuiltin.eq($tickets', $tickets)
+open --> open : NOTE?n ; ; csdfbuiltin.eq($memo', $n) and csdfbuiltin.eq($tickets', $tickets)
 note as ticketsChannels
   channel NOTE : Small
 end note

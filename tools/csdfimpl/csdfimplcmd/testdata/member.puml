@@ -3,7 +3,7 @@
 state "open" as open
 open : members ; ID ⇸ Nat
 [*] --> open : csdfbuiltin.Empty($members')
-open --> open : leave?id ; csdfbuiltin.In($id, $members) ; csdfbuiltin.Frame($members', $members, $id) ∧ csdfbuiltin.In($id, $members')
+open --> open : leave?id ; csdfbuiltin.In($id, $members) ; csdfbuiltin.Frame($members', $members, $id) && csdfbuiltin.In($id, $members')
 
 note as channels
   channel leave : ID

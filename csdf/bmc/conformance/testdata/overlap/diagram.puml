@@ -7,8 +7,8 @@ state "counting" as counting
 counting : n ; Count
 counting : k ; Count
 
-[*] --> counting : csdfbuiltin.Eq($n', csdfbuiltin.Int(0)) ∧ csdfbuiltin.Eq($k', csdfbuiltin.Int(0))
+[*] --> counting : csdfbuiltin.Eq($n', csdfbuiltin.Int(0)) && csdfbuiltin.Eq($k', csdfbuiltin.Int(0))
 ' CSDF-LINT-DISABLE self-transition-repeatable A counter counts until it is done.
-counting --> counting : inc ; Lt($n, Int(2)) ; Eq($n', Add($n, Int(1))) ∧ In(Tup($n', $k'), Pairs($n))
+counting --> counting : inc ; Lt($n, Int(2)) ; Eq($n', Add($n, Int(1))) && In(Tup($n', $k'), Pairs($n))
 ' CSDF-POST-MODE predicate
 @enduml

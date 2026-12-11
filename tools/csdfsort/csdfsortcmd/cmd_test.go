@@ -135,10 +135,10 @@ door : loc ; loc
 state "Shop" as shop
 shop : doors ; doors
 shop : loc ; loc
-[*] --> shop : csdfbuiltin.Empty($doors') ∧ $loc' = 0
-door --> shop : close ; csdfbuiltin.Ne($loc, csdfbuiltin.Int(0)) ; csdfbuiltin.Eq($doors', $doors) ∧ csdfbuiltin.Eq($loc', $loc)
-shop --> shop : add?k ; csdfbuiltin.Notin($k, $doors) ; csdfbuiltin.Update($doors', $doors, $k, $k) ∧ csdfbuiltin.Eq($loc', $loc)
-shop --> door : open?k ; csdfbuiltin.In($k, $doors) ∧ csdfbuiltin.At(csdfbuiltin.Index($doors, $k), "shut") ; csdfbuiltin.Frame($doors', $doors, $k) ∧ csdfbuiltin.At(csdfbuiltin.Index($doors', $k), "wide") ∧ csdfbuiltin.Eq($loc', $k)
+[*] --> shop : csdfbuiltin.Empty($doors') && $loc' == 0
+door --> shop : close ; csdfbuiltin.Ne($loc, csdfbuiltin.Int(0)) ; csdfbuiltin.Eq($doors', $doors) && csdfbuiltin.Eq($loc', $loc)
+shop --> shop : add?k ; csdfbuiltin.Notin($k, $doors) ; csdfbuiltin.Update($doors', $doors, $k, $k) && csdfbuiltin.Eq($loc', $loc)
+shop --> door : open?k ; csdfbuiltin.In($k, $doors) && csdfbuiltin.At(csdfbuiltin.Index($doors, $k), "shut") ; csdfbuiltin.Frame($doors', $doors, $k) && csdfbuiltin.At(csdfbuiltin.Index($doors', $k), "wide") && csdfbuiltin.Eq($loc', $k)
 note as channels
   channel add : k
   channel open : k
@@ -168,8 +168,8 @@ end note
 				t.Log(spy.Stderr.String())
 				t.Errorf("want 0, got %d", exitStatus)
 			}
-			if diff := cmp.Diff(testCase.Want, spy.Stdout.String()); diff != "" {
-				t.Error(diff)
+			if got := spy.Stdout.String(); got != testCase.Want {
+				t.Error(cmp.Diff(testCase.Want, got))
 			}
 		})
 	}
@@ -263,7 +263,7 @@ end note
 ' CSDF-POST-MODE predicate
 @enduml
 `
-	if diff := cmp.Diff(want, spy.Stdout.String()); diff != "" {
-		t.Error(diff)
+	if got := spy.Stdout.String(); got != want {
+		t.Error(cmp.Diff(want, got))
 	}
 }
