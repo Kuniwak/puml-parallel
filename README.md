@@ -1313,8 +1313,9 @@ Earlier releases read a trace as a TSV: version 2 starts with the row
 `csdf-trace` `2`, version 1 with its header, the column `event`, then
 `refuse` and `guard`, if any. `csdftraceconv` writes such a TSV as the
 trace JSON every tool reads now, to standard output: its events as they
-are, `✓` as the end step, each refusal with the number of events before
-it, and each guard cell as the `guard` of its step.
+are, `✓` as the end step, and each refusal with the number of events
+before it. Its guard column, if any, is dropped, saying so on standard
+error: a trace records events alone (#552).
 
 ```console
 $ csdftraceconv trace.tsv > trace.json
