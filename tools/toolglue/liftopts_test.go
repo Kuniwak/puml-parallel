@@ -14,6 +14,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/protocol"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/gluelaunch"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/rendering"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/Kuniwak/puml-parallel/v14/tools/toolglue"
 	"github.com/google/go-cmp/cmp"
@@ -42,13 +43,15 @@ func TestWithLiftEndsTheToolWithExit2SayingWhereADiagramNoGlueReadsIsRefused(t *
 	}
 }
 
-func TestWithLiftRefusesAClauseOfADiagramRecordingNoLanguageWithExit2(t *testing.T) {
+func TestRequiringLanguageRefusesAClauseOfADiagramRecordingNoLanguage(t *testing.T) {
 	tests := map[string]struct {
 		clause   string
-		wantExit bool
+		recorded *core.Language
+		want     error
 	}{
-		"a clause, refused":        {clause: "$n' is 0", wantExit: true},
-		"no clause, read as it is": {clause: ""},
+		"a clause recording no language, refused":      {clause: "$n' is 0", want: toolglue.ErrNoLanguage},
+		"no clause recording no language, read":        {clause: ""},
+		"a clause recording a language, as lift reads": {clause: "$n' is 0", recorded: &core.Language{Name: "en", Version: "2"}},
 	}
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {
@@ -57,25 +60,43 @@ func TestWithLiftRefusesAClauseOfADiagramRecordingNoLanguageWithExit2(t *testing
 			if err != nil {
 				t.Fatal(err)
 			}
+			lift := toolglue.RequiringLanguage(coreio.NoLift)
 
 			// Execute
-			err = toolglue.WithLift(gluelaunch.GivenGlues{}, cli.SpyProcInout().New(t.Context()), func(lift coreio.Lift) error {
-				_, err := lift(f, core.RolePost, nil)
-				return err
-			})
+			_, err = lift(f, core.RolePost, tc.recorded)
 
 			// Assert
-			var exit *tools.ExitStatusError
-			if got := errors.As(err, &exit) && exit.Status == 2; got != tc.wantExit {
-				t.Fatalf("want exit 2 %v, got %v", tc.wantExit, err)
+			if !errors.Is(err, tc.want) || (tc.want == nil) != (err == nil) {
+				t.Fatalf("want %v, got %v", tc.want, err)
 			}
-			if !tc.wantExit {
-				return
-			}
-			if want := "the diagram holds a clause but records no language: record it by csdflint -rewrite -evaluator LANG=CMD, which writes the line ' CSDF-LANGUAGE NAME VERSION of the glue (docs/NO_BUILTIN_SYNTAX.md)"; exit.Message != want {
-				t.Errorf("want %q, got %q", want, exit.Message)
+			var r *rendering.Error
+			if tc.want != nil && !errors.As(err, &r) {
+				t.Errorf("want a *rendering.Error, got %T", err)
 			}
 		})
+	}
+}
+
+func TestWithLiftEndsTheToolWithExit2OnAClauseOfADiagramRecordingNoLanguage(t *testing.T) {
+	// Setup
+	f, err := clause.Parse("$n' is 0")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Execute
+	err = toolglue.WithLift(gluelaunch.GivenGlues{}, cli.SpyProcInout().New(t.Context()), func(lift coreio.Lift) error {
+		_, err := lift(f, core.RolePost, nil)
+		return err
+	})
+
+	// Assert
+	var exit *tools.ExitStatusError
+	if !errors.As(err, &exit) || exit.Status != 2 {
+		t.Fatalf("want exit 2, got %v", err)
+	}
+	if want := toolglue.ErrNoLanguage.Error(); exit.Message != want {
+		t.Errorf("want %q, got %q", want, exit.Message)
 	}
 }
 

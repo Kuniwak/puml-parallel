@@ -61,22 +61,25 @@ func WithSpelling(g gluelaunch.GivenGlues, inout *cli.ProcInout, f func(coreio.L
 // with exit 2.
 func Spelling(g gluelaunch.GivenGlues, inout *cli.ProcInout) (lift coreio.Lift, spell core.Spell, end func() error) {
 	lift, spell, end = gluelaunch.Spelling(g, inout.Env, inout.Stderr)
-	return requiringLanguage(lift), spell, end
+	return RequiringLanguage(lift), spell, end
 }
 
-// requiringLanguage is lift refusing a clause of a diagram recording no
-// language (RequireLanguage), as a *rendering.Error.
-func requiringLanguage(lift coreio.Lift) coreio.Lift {
+// RequiringLanguage is lift refusing a clause of a diagram recording no
+// language with ErrNoLanguage, as a *rendering.Error, which ends a tool with
+// exit 2 (RenderingExit); a diagram of events alone is read as lift reads it.
+func RequiringLanguage(lift coreio.Lift) coreio.Lift {
 	return func(f clause.And, role core.Role, recorded *core.Language) (core.Lifted, error) {
 		if recorded == nil && len(f.Conjuncts) > 0 {
-			return core.Lifted{}, &rendering.Error{Err: errNoLanguage}
+			return core.Lifted{}, &rendering.Error{Err: ErrNoLanguage}
 		}
 		return lift(f, role, recorded)
 	}
 }
 
-// errNoLanguage refuses a clause of a diagram recording no language.
-var errNoLanguage = errors.New("the diagram holds a clause but records no language: record it by csdflint -rewrite -evaluator LANG=CMD, which writes the line ' CSDF-LANGUAGE NAME VERSION of the glue (docs/NO_BUILTIN_SYNTAX.md)")
+// ErrNoLanguage refuses a clause of a diagram recording no language: from
+// the major release every diagram a glue reads records its glue's
+// (docs/NO_BUILTIN_SYNTAX.md, The language of a CSDF).
+var ErrNoLanguage = errors.New("the diagram holds a clause but records no language: record it by csdflint -rewrite -evaluator LANG=CMD, which writes the line ' CSDF-LANGUAGE NAME VERSION of the glue (docs/NO_BUILTIN_SYNTAX.md)")
 
 // ReadBytesLifted is the diagram in, its bytes read from the file it names,
 // as coreio.ReadBytes reads it, its markers lifted as WithLift lifts them
@@ -127,4 +130,3 @@ func DeclareProseGlueOptions(flags *flag.FlagSet, g ProseGlues) {
 		return set(w, func(c *gluelaunch.GlueCommand, v string) { c.EvaluatorModule = v })
 	})
 }
-
