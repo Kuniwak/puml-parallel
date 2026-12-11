@@ -292,6 +292,14 @@ func TestRewriteWritesAnAtomHoldingAnAccessHoleAsALetNamingTheHoleByTheAccessesL
 			post: "g(${m'[k].prio})",
 			want: "csdfbuiltin.Let(g($prio'), $prio', csdfbuiltin.Field(csdfbuiltin.Index($m', $k), \"prio\"))",
 		},
+		"a function of the environment, the language's call of it (representative value)": {
+			post: "$n' == ${next(n)}",
+			want: "$n' == next($n)",
+		},
+		"a function of the environment given an access, its argument a let's hole (boundary value)": {
+			post: "g(${next(m[k])})",
+			want: "csdfbuiltin.Let(g(next($m2)), $m2, csdfbuiltin.Index($m, $k))",
+		},
 		"a name another hole has, renamed apart (boundary value)": {
 			post: "g($prio, ${m[k].prio})",
 			want: "csdfbuiltin.Let(g($prio, $prio2), $prio2, csdfbuiltin.Field(csdfbuiltin.Index($m, $k), \"prio\"))",

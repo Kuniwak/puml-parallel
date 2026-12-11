@@ -166,7 +166,7 @@ func clauseEdit(source string, g rendering.Glue, w cst.WrittenClause, vars varia
 	if err != nil {
 		return edit{}, false, err
 	}
-	hinted := clause.HintedAccesses(f)
+	hinted := clause.HintedAccesses(clause.CalledApplications(f))
 	marks := conjoined(w.Clause) || !reflect.DeepEqual(hinted, f)
 	f = hinted
 	if w.Post {

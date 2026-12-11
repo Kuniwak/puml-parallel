@@ -456,3 +456,70 @@ func AtomLet(a Atom) (Atom, []Binding) {
 	}
 	return Atom{Parts: parts}, bindings
 }
+
+// CalledApplications is f with each hole of its atoms applying a function
+// of the environment, ${f(x)}, written as the language's call of it in the
+// atom's text, f($x), each argument a hole and each literal argument its
+// text, so that the tools read it as they read any atom, opaque
+// (docs/NO_BUILTIN_SYNTAX.md, Implementation order, item 14).
+func CalledApplications(f And) And {
+	cs := make([]Formula, len(f.Conjuncts))
+	for i, c := range f.Conjuncts {
+		switch c := c.(type) {
+		case Atom:
+			var parts []Part
+			for _, p := range c.Parts {
+				if h, ok := p.(Hole); ok {
+					if app, ok := h.Term.(App); ok {
+						parts = append(parts, callParts(app)...)
+						continue
+					}
+				}
+				parts = append(parts, p)
+			}
+			cs[i] = Atom{Parts: mergedText(parts)}
+		case Exists:
+			cs[i] = Exists{Hint: c.Hint, Type: c.Type, Body: CalledApplications(c.Body)}
+		case And:
+			cs[i] = CalledApplications(c)
+		default:
+			cs[i] = c
+		}
+	}
+	return And{Conjuncts: cs}
+}
+
+// callParts are the parts writing the call app: its function's name, then
+// its arguments, each a hole, the text of a literal, or a call itself.
+func callParts(app App) []Part {
+	parts := []Part{Text(app.Fn + "(")}
+	for i, a := range app.Args {
+		if i > 0 {
+			parts = append(parts, Text(", "))
+		}
+		switch a := a.(type) {
+		case Lit:
+			parts = append(parts, Text(a.Text))
+		case App:
+			parts = append(parts, callParts(a)...)
+		default:
+			parts = append(parts, Hole{Term: a})
+		}
+	}
+	return append(parts, Text(")"))
+}
+
+// mergedText is ps with each run of texts one text.
+func mergedText(ps []Part) []Part {
+	var out []Part
+	for _, p := range ps {
+		if t, ok := p.(Text); ok && len(out) > 0 {
+			if last, ok := out[len(out)-1].(Text); ok {
+				out[len(out)-1] = last + t
+				continue
+			}
+		}
+		out = append(out, p)
+	}
+	return out
+}
