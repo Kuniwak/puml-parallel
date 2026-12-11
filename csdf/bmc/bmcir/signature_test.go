@@ -34,7 +34,10 @@ func TestSignatureTellsTheSignaturesApart(t *testing.T) {
 		{"a field's type", func(d *core.Diagram) { d.Channels["make"] = []types.Type{types.Named("M")} }},
 		{"a channel more", func(d *core.Diagram) { d.Channels["reset"] = nil }},
 		{"a variable's type", func(d *core.Diagram) { d.Types["lamps"] = types.Named("N") }},
-		{"a variable more", func(d *core.Diagram) { d.Vars["running"] = append(d.Vars["running"], "n"); d.Types["n"] = types.Named("N") }},
+		{"a variable more", func(d *core.Diagram) {
+			d.Vars["running"] = append(d.Vars["running"], "n")
+			d.Types["n"] = types.Named("N")
+		}},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

@@ -4,17 +4,12 @@ package bmcir
 
 import (
 	"bytes"
-	"encoding/json"
-	"errors"
 	"fmt"
 	"io"
-	"slices"
-	"sort"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/checks"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/jsonstrict"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/quoted"
 )
 
 // Version is the version of csdfbmcir Read reads, its "csdf-bmcir".
@@ -36,33 +31,12 @@ func Read(source io.Reader) (*IR, error) {
 	if err != nil {
 		return nil, fmt.Errorf("reading the csdfbmcir: %w", err)
 	}
-	if err := jsonstrict.RefuseDuplicateKeys(raw); err != nil {
-		return nil, fmt.Errorf("the csdfbmcir is JSON: %w", err)
+	doc, err := jsonstrict.Object(raw, "the csdfbmcir", keys)
+	if err != nil {
+		return nil, err
 	}
-	var doc map[string]json.RawMessage
-	if err := json.Unmarshal(raw, &doc); err != nil {
-		var typeErr *json.UnmarshalTypeError
-		if errors.As(err, &typeErr) {
-			return nil, fmt.Errorf("the csdfbmcir is a JSON object, not %s", bytes.TrimSpace(raw))
-		}
-		return nil, fmt.Errorf("the csdfbmcir is JSON: %w", err)
-	}
-	names := make([]string, 0, len(doc))
-	for k := range doc {
-		names = append(names, k)
-	}
-	sort.Strings(names)
-	for _, k := range names {
-		if !slices.Contains(keys, k) {
-			return nil, fmt.Errorf("the csdfbmcir has the unknown key %q; it has %s", k, quoted.List(keys))
-		}
-	}
-	version, ok := doc["csdf-bmcir"]
-	if !ok {
-		return nil, errors.New(`the csdfbmcir says its version by "csdf-bmcir"`)
-	}
-	if string(bytes.TrimSpace(version)) != fmt.Sprint(Version) {
-		return nil, fmt.Errorf("the csdfbmcir is of csdf-bmcir %s, and this tool reads %d", bytes.TrimSpace(version), Version)
+	if err := jsonstrict.Version(doc, "the csdfbmcir", "csdf-bmcir", Version); err != nil {
+		return nil, err
 	}
 	for _, k := range keys[1:] {
 		if _, ok := doc[k]; !ok {
