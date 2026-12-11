@@ -10,8 +10,8 @@ import (
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/gluetest"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/protocol"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir/target"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
@@ -168,11 +168,11 @@ func TestDeclareProverOptionsTakesLangEqualsCmdForTheTargetOnly(t *testing.T) {
 	type testCase struct {
 		Args     []string
 		Target   target.Name
-		Want     glue.Lines
+		Want     protocol.Lines
 		WantSaid string
 	}
 	testCases := map[string]testCase{
-		"one glue of the target": {Args: []string{"-o", "obligation", "-prover", "isabelle=csdfglue-isabelle CsdfDefs.thy"}, Target: target.NameIsabelle, Want: glue.Lines{"isabelle": "csdfglue-isabelle CsdfDefs.thy"}},
+		"one glue of the target": {Args: []string{"-o", "obligation", "-prover", "isabelle=csdfglue-isabelle CsdfDefs.thy"}, Target: target.NameIsabelle, Want: protocol.Lines{"isabelle": "csdfglue-isabelle CsdfDefs.thy"}},
 		"no language":            {Args: []string{"-o", "obligation", "-prover", "csdfglue-isabelle"}, Target: target.NameIsabelle, WantSaid: "want LANG=CMD"},
 		"a language twice":       {Args: []string{"-o", "obligation", "-prover", "lean=a", "-prover", "lean=b"}, Target: target.NameLean, WantSaid: "a glue of lean is given twice"},
 		"another language only":  {Args: []string{"-o", "obligation", "-prover", "lean=csdfglue-lean"}, Target: target.NameIsabelle, WantSaid: "a proof glue of lean is given, but the target is isabelle"},

@@ -11,7 +11,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/protocol"
 )
 
 // shapeEntry is a part of the records of a shape: its key, and, when the
@@ -443,7 +443,7 @@ func anyShape(determined []path) []shapeEntry {
 // shapeOf is the shape of the records of d, the type t of the field p or of
 // its part at the path at, and the values each part at a path not in
 // determined ranges over; nil when the type does not say them.
-func (pl *planner) shapeOf(e *edge, p, t string, d glue.Domain, determined []path, at path) (*recordShape, error) {
+func (pl *planner) shapeOf(e *edge, p, t string, d protocol.Domain, determined []path, at path) (*recordShape, error) {
 	where := p
 	for _, k := range at {
 		where += fmt.Sprintf("[%q]", k.Str())

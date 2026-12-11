@@ -12,19 +12,19 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/protocol"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/types"
 	"github.com/google/go-cmp/cmp"
 )
 
 // memberChecks are the checks of MEMBERS, its member IDs m1 and m2,
 // symmetric when symmetric says so.
-func memberChecks(symmetric bool) glue.Checks {
+func memberChecks(symmetric bool) protocol.Checks {
 	ids := []*value.Value{value.String("m1"), value.String("m2")}
 	reasons := []*value.Value{value.String("延滞"), value.String("規約違反")}
-	c := glue.Checks{Types: map[string]glue.Type{
-		"MemberId":      {Domain: glue.Domain{Values: &ids}},
-		"SuspendReason": {Domain: glue.Domain{Values: &reasons}},
+	c := protocol.Checks{Types: map[string]protocol.Type{
+		"MemberId":      {Domain: protocol.Domain{Values: &ids}},
+		"SuspendReason": {Domain: protocol.Domain{Values: &reasons}},
 	}}
 	if symmetric {
 		c.Symmetric = []string{"MemberId"}
@@ -47,7 +47,7 @@ var symmetric = Symmetry{TellsApart: telling(""), ModuleTellsApart: moduleTellin
 
 // newMemberSymmetry is the declaration of SYMMETRIC of MEMBERS, refused
 // at the first thing judging it with answers finds.
-func newMemberSymmetry(t *testing.T, checks glue.Checks, answers Symmetry) (*symmetry, error) {
+func newMemberSymmetry(t *testing.T, checks protocol.Checks, answers Symmetry) (*symmetry, error) {
 	t.Helper()
 	sy, err := declaredSymmetry(loadTestdata(t, "MEMBERS"), checks)
 	if err != nil {
@@ -71,12 +71,12 @@ func TestJudgingRefusesWhatTellsTheIDsApart(t *testing.T) {
 	refusing := errors.New("the glue does not answer symmetric")
 	tests := map[string]struct {
 		symmetric   bool
-		environment map[string]glue.Given
+		environment map[string]protocol.Given
 		answers     Symmetry
 		want        string
 	}{
 		"no type declared symmetric": {answers: symmetric, want: "--symmetry needs the checks module to declare SYMMETRIC, the types whose values may be renamed"},
-		"a function nothing decides": {symmetric: true, environment: map[string]glue.Given{"f": {}}, answers: symmetric,
+		"a function nothing decides": {symmetric: true, environment: map[string]protocol.Given{"f": {}}, answers: symmetric,
 			want: "nothing decides the environment's functions 'f'; give each in ENVIRONMENT"},
 		"an atom ordering an ID": {symmetric: true, answers: Symmetry{TellsApart: telling("argument 0 is ordered"), ModuleTellsApart: moduleTelling(""), EnvironmentTellsApart: ReadsNoBody},
 			want: `the atom '$_0 == 0' tells the symmetric IDs apart: argument 0 is ordered; drop its type from SYMMETRIC or change the atom`},
@@ -166,7 +166,7 @@ func TestAVariableAnExistsBindsCarriesAnIDWhenItsTypeHoldsOne(t *testing.T) {
 	// Setup: the type J is named like no variable.
 	checks := memberChecks(true)
 	ids := []*value.Value{value.String("m1"), value.String("m2")}
-	checks.Types["J"] = glue.Type{Domain: glue.Domain{Values: &ids}}
+	checks.Types["J"] = protocol.Type{Domain: protocol.Domain{Values: &ids}}
 	sy, err := newMemberSymmetry(t, checks, symmetric)
 	if err != nil {
 		t.Fatal(err)
@@ -198,36 +198,36 @@ func membersDiagram(t *testing.T) *core.Diagram {
 
 // untypedArgument is a diagram applying f to n, an ID, and m, of no type
 // to try f of, its edge drawn at line 7, and its checks.
-func untypedArgument(t *testing.T) (*core.Diagram, glue.Checks) {
+func untypedArgument(t *testing.T) (*core.Diagram, protocol.Checks) {
 	t.Helper()
 	ids := &[]*value.Value{value.String("a"), value.String("b")}
 	d := &core.Diagram{PostMode: core.PostModePredicate, States: []string{"s"}, Vars: map[string][]string{"s": {"n", "m"}},
 		Types: map[string]types.Type{"n": types.Named("ID")}, Init: "s", InitPost: parsed(t, "@eq(n', \"a\") ∧ @eq(m', 0)"),
 		Edges: []core.Edge{{Src: "s", Dst: "s", Event: core.Event{Channel: "c"}, Post: parsed(t, "@eq(n', f(n, m)) ∧ @eq(m', m)"),
 			Drawn: []core.Position{{Line: 7}}}}}
-	return d, glue.Checks{Types: map[string]glue.Type{"ID": {Domain: glue.Domain{Values: ids}}}, Symmetric: []string{"ID"},
-		Environment: map[string]glue.Given{"f": {Function: true}}}
+	return d, protocol.Checks{Types: map[string]protocol.Type{"ID": {Domain: protocol.Domain{Values: ids}}}, Symmetric: []string{"ID"},
+		Environment: map[string]protocol.Given{"f": {Function: true}}}
 }
 
 // unreadable is a diagram of a post of a next-state function, which the
 // walk does not read, and its checks.
-func unreadable(t *testing.T) (*core.Diagram, glue.Checks) {
+func unreadable(t *testing.T) (*core.Diagram, protocol.Checks) {
 	t.Helper()
 	ids := &[]*value.Value{value.String("a"), value.String("b")}
 	d := &core.Diagram{PostMode: core.PostModePredicate, States: []string{"s"}, Init: "s",
 		Edges: []core.Edge{{Src: "s", Dst: "s", Event: core.Event{Channel: "c"}, Post: clause.And{Conjuncts: []clause.Formula{clause.Promote{}}}}}}
-	return d, glue.Checks{Types: map[string]glue.Type{"ID": {Domain: glue.Domain{Values: ids}}}, Symmetric: []string{"ID"}}
+	return d, protocol.Checks{Types: map[string]protocol.Type{"ID": {Domain: protocol.Domain{Values: ids}}}, Symmetric: []string{"ID"}}
 }
 
 func TestJudgeSymmetryFindsWhateverTellsTheIDsApart(t *testing.T) {
-	members := func(symmetric bool) func(t *testing.T) (*core.Diagram, glue.Checks) {
-		return func(t *testing.T) (*core.Diagram, glue.Checks) { return membersDiagram(t), memberChecks(symmetric) }
+	members := func(symmetric bool) func(t *testing.T) (*core.Diagram, protocol.Checks) {
+		return func(t *testing.T) (*core.Diagram, protocol.Checks) { return membersDiagram(t), memberChecks(symmetric) }
 	}
 	unanswered := func(clause.AtomWire, []int, []int, Holding[int], [][]string) (string, error) {
 		return "", &UnansweredError{Why: "no glue"}
 	}
 	tests := map[string]struct {
-		diagram func(t *testing.T) (*core.Diagram, glue.Checks)
+		diagram func(t *testing.T) (*core.Diagram, protocol.Checks)
 		answers Symmetry
 		want    []symred.Finding
 	}{

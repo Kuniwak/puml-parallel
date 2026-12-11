@@ -9,7 +9,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/checks"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/explore"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/compile"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/protocol"
 	"github.com/google/go-cmp/cmp"
 )
 
@@ -46,7 +46,7 @@ func withoutValues(t *testing.T, r string) (tree map[string]any, leftOut, remove
 
 // readsOf is what the functions the checks data of c names read, as its
 // definitions say.
-func readsOf(t *testing.T, c testCase) glue.Checks {
+func readsOf(t *testing.T, c testCase) protocol.Checks {
 	t.Helper()
 	defs, err := filepath.Glob(filepath.Join(c.dir, "go", "*.go"))
 	if err != nil {

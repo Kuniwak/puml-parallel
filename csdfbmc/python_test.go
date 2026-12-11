@@ -4,7 +4,7 @@ import (
 	"bufio"
 	"bytes"
 	"encoding/json"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/protocol"
 	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
 	"github.com/Kuniwak/puml-parallel/v14/internal/pythontest"
 	"os"
@@ -181,7 +181,7 @@ func TestThePrinterRetryExampleReportsADeadlockAfterTheRetries(t *testing.T) {
 func TestThePrinterExampleReportsADeadlockThroughTheGlue(t *testing.T) {
 	py := python(t)
 	for _, glue := range [][]string{
-		{"--evaluator", "python=" + glue.ShellWords(append([]string{py}, watched(secondsLeft(t), csdfbmc.ModuleArgs(".", "csdfbmc.python_glue", "examples/csdfirbmc/printer_formal_defs.py"))...))},
+		{"--evaluator", "python=" + protocol.ShellWords(append([]string{py}, watched(secondsLeft(t), csdfbmc.ModuleArgs(".", "csdfbmc.python_glue", "examples/csdfirbmc/printer_formal_defs.py"))...))},
 		{"--evaluator-module", "csdfbmc.python_glue examples/csdfirbmc/printer_formal_defs.py"},
 	} {
 		t.Run(glue[0], func(t *testing.T) {

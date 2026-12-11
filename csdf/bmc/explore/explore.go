@@ -9,7 +9,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/model"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/protocol"
 )
 
 // TellsApart is how atom tells apart two IDs of a group of groups, which
@@ -25,8 +25,8 @@ type TellsApart func(atom clause.AtomWire, params, maps []int, h Holding[int], g
 type ModuleTellsApart func(names, maps []string, h Holding[string], groups [][]string) (string, error)
 
 // Holding is what the symmetric and module_symmetric requests say of what
-// may hold an ID besides the params and the maps (glue.Holding).
-type Holding[A comparable] = glue.Holding[A]
+// may hold an ID besides the params and the maps (protocol.Holding).
+type Holding[A comparable] = protocol.Holding[A]
 
 // EnvironmentTellsApart is how the function of the environment fn, given
 // in the checks module by a body the glue reads, tells apart two IDs of a
@@ -66,7 +66,7 @@ type Symmetry struct {
 type walk struct {
 	m       *Model
 	side    Side
-	checks  glue.Checks
+	checks  protocol.Checks
 	ev      *evaluator
 	types   typeSet
 	planner *planner
@@ -75,7 +75,7 @@ type walk struct {
 // newWalk is the walk of m, the atoms and the checks module, which gave
 // checks, answered by side, refusing what csdfirbmc refuses before it
 // walks.
-func newWalk(m *Model, checks glue.Checks, side Side) (*walk, error) {
+func newWalk(m *Model, checks protocol.Checks, side Side) (*walk, error) {
 	if err := m.checkFields(); err != nil {
 		return nil, err
 	}
@@ -100,7 +100,7 @@ func newWalk(m *Model, checks glue.Checks, side Side) (*walk, error) {
 }
 
 // ghostEvents are the events on which checks updates a ghost.
-func ghostEvents(checks glue.Checks) map[string]bool {
+func ghostEvents(checks protocol.Checks) map[string]bool {
 	out := map[string]bool{}
 	for _, g := range checks.Ghosts {
 		for e := range g.Updates {
@@ -116,7 +116,7 @@ type UndecidedError = model.UndecidedError
 
 // checkEnvironment refuses a declared function nothing gives, naming
 // every one.
-func checkEnvironment(declared map[string]glue.Given) error {
+func checkEnvironment(declared map[string]protocol.Given) error {
 	if _, left := environmentOf(declared); len(left) > 0 {
 		return &UndecidedError{Functions: left}
 	}
@@ -125,7 +125,7 @@ func checkEnvironment(declared map[string]glue.Given) error {
 
 // environmentOf are the functions declared declares and those of them it
 // gives nothing, each sorted.
-func environmentOf(declared map[string]glue.Given) (names, left []string) {
+func environmentOf(declared map[string]protocol.Given) (names, left []string) {
 	for _, n := range slices.Sorted(maps.Keys(declared)) {
 		names = append(names, n)
 		if g := declared[n]; g.Truth == nil && !g.Function {

@@ -6,7 +6,7 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/protocol"
 	"github.com/Kuniwak/puml-parallel/v14/lintreport"
 )
 
@@ -26,9 +26,9 @@ type AtomLint func(atom clause.AtomWire, role Role) (string, error)
 
 // Glue is what the rules of a glue's language ask of it: which requests it
 // answers, its language, and its answers to lint and lint_function
-// (glue.Client).
+// (protocol.Client).
 type Glue interface {
-	Supports(op glue.Op) bool
+	Supports(op protocol.Op) bool
 	Language() string
 	Lint(atom clause.AtomWire, role string) (string, error)
 	LintFunction(atom clause.AtomWire, role string) (string, error)
@@ -40,11 +40,11 @@ type Glue interface {
 // FunctionLanguageUncheckedRule when it does not; AtomLanguageUncheckedRule
 // when g answers no lint.
 func GlueRules(g Glue, fail func(error)) []Rule {
-	if !g.Supports(glue.OpLint) {
+	if !g.Supports(protocol.OpLint) {
 		return []Rule{AtomLanguageUncheckedRule{Language: g.Language()}}
 	}
 	lint := func(atom clause.AtomWire, role Role) (string, error) { return g.Lint(atom, string(role)) }
-	if !g.Supports(glue.OpLintFunction) {
+	if !g.Supports(protocol.OpLintFunction) {
 		return []Rule{AtomNotInLanguageRule{Lint: lint, LintFunction: NoLintFunction, Fail: fail},
 			FunctionLanguageUncheckedRule{Language: g.Language()}}
 	}

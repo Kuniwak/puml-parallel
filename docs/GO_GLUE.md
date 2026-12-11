@@ -381,7 +381,7 @@ definitions, named by it (docs/GLUE_COMMANDS.md, Checks data and checks
 code).
 
 The checks module is Go source files of one package, `module`, with the
-imports of the definitions, the packages csdf/bmc/checks and csdf/glue, and the
+imports of the definitions, the packages csdf/bmc/checks and csdf/glue/protocol, and the
 definitions themselves, as `csdfgo/defs`. It defines
 
 ```go
@@ -432,14 +432,14 @@ a `*value.Value`:
 
 A Go function does not name its parameters to the caller, so what an
 update or an invariant reads is listed beside it, and it reads them from
-the binding, a `glue.Binding`:
+the binding, a `protocol.Binding`:
 
 ```go
 Ghosts: []checks.Ghost{{
 	Name:    "served",
 	Initial: Int(0),
 	Updates: map[string]checks.Update{
-		"serve": {Reads: []string{"served"}, Fn: func(b glue.Binding) *value.Value {
+		"serve": {Reads: []string{"served"}, Fn: func(b protocol.Binding) *value.Value {
 			return Add(b["served"], Int(1))
 		}},
 	},
@@ -447,7 +447,7 @@ Ghosts: []checks.Ghost{{
 Invariants: []checks.Invariant{{
 	Name:  "bounded",
 	Reads: []string{"served", "limit"},
-	Holds: func(b glue.Binding) bool { return Le(b["served"], b["limit"]) },
+	Holds: func(b protocol.Binding) bool { return Le(b["served"], b["limit"]) },
 }},
 ```
 
@@ -585,7 +585,7 @@ The compiler (package csdf/compile) reads:
   the Go files of each but its tests.
 
 The checker holds its own Go sources, csdf/bmc/gocheck, csdf/bmc/spec,
-csdf/bmc/checks, csdf/glue and every package of the module they import,
+csdf/bmc/checks, csdf/glue/protocol and every package of the module they import,
 embedded in it (`CheckerSources` of the module's root package). The
 compiler writes a directory of two parts:
 
@@ -791,7 +791,7 @@ the checker its config gives.
 The command csdfglue-go
 -----------------------
 
-`csdfglue-go [DEFS.go...]` (package csdf/goglue) is the Go glue as a
+`csdfglue-go [DEFS.go...]` (package csdf/glue/golang) is the Go glue as a
 command of the evaluator protocol (docs/GLUE_COMMANDS.md). DEFS are Go
 files of the package `defs`, as the definitions above; a directory is
 refused. It answers:

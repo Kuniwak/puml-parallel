@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/bmc"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/protocol"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/gluelaunch"
 	"github.com/Kuniwak/puml-parallel/v14/tools/toolglue"
 	"github.com/google/go-cmp/cmp"
@@ -135,12 +135,12 @@ func TestGlueCheckerOf(t *testing.T) {
 		"no glue": {},
 		"-evaluator with -checks": {
 			args:        []string{"-checks", "c.py", "-evaluator", "python=csdfglue-python"},
-			wantGlue:    gluelaunch.GivenGlues{Evaluators: glue.Lines{"python": "csdfglue-python"}},
-			wantChecker: bmc.Checker{Checks: "c.py", Evaluators: glue.Lines{"python": "csdfglue-python"}},
+			wantGlue:    gluelaunch.GivenGlues{Evaluators: protocol.Lines{"python": "csdfglue-python"}},
+			wantChecker: bmc.Checker{Checks: "c.py", Evaluators: protocol.Lines{"python": "csdfglue-python"}},
 		},
 		"-evaluator without -checks": {
 			args:     []string{"-evaluator", "python=csdfglue-python"},
-			wantGlue: gluelaunch.GivenGlues{Evaluators: glue.Lines{"python": "csdfglue-python"}},
+			wantGlue: gluelaunch.GivenGlues{Evaluators: protocol.Lines{"python": "csdfglue-python"}},
 		},
 	}
 	for name, tt := range tests {

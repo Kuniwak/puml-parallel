@@ -1,5 +1,5 @@
 (* Checks of the model the reference glue emits of the counter
-   (csdf/bmc/isabelleglue/testdata/emit): it starts at 3, counts down by
+   (csdf/glue/isabelle/testdata/emit): it starts at 3, counts down by
    tau, stops only at zero, and ends from b. *)
 theory Csdf_Diagram_Check
   imports Csdf_Diagram

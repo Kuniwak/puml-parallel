@@ -7,12 +7,12 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/gluetest"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/isabelleglue/isabellegluetest"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/isabelle/isabelletest"
 )
 
 func TestItRunsTheIsabelleGlueByTheIsabelleItFinds(t *testing.T) {
 	// Setup
-	env := isabellegluetest.Env(t)
+	env := isabelletest.Env(t)
 
 	// Execute
 	status, spy := cli.RunSpied(t.Context(), NewCommandFunc(), env, gluetest.Hello)
@@ -45,7 +45,7 @@ func TestItExitsBeforeHelloSayingWhyOnHelpOrARefusal(t *testing.T) {
 			// Setup
 			env := c.env
 			if c.release != "" {
-				env = map[string]string{"CSDF_ISABELLE": isabellegluetest.FakeIsabelle(t, c.release)}
+				env = map[string]string{"CSDF_ISABELLE": isabelletest.FakeIsabelle(t, c.release)}
 			}
 
 			// Execute

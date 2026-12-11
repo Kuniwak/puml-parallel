@@ -15,7 +15,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/protocol"
 )
 
 // symmetry is the declaration of SYMMETRIC of a diagram, as
@@ -48,7 +48,7 @@ type symmetry struct {
 // declare, an on_demand_record, a type of values not all strings, or
 // types overlapping without being the same, is refused: it says no
 // groups.
-func declaredSymmetry(m *Model, checks glue.Checks) (*symmetry, error) {
+func declaredSymmetry(m *Model, checks protocol.Checks) (*symmetry, error) {
 	if len(checks.Symmetric) == 0 {
 		return nil, symred.Errorf("--symmetry needs the checks module to declare SYMMETRIC, the types whose values may be renamed")
 	}
@@ -109,7 +109,7 @@ func at(line int, report func(symred.Finding) error) func(symred.Finding) error 
 // nothing decides, an atom or a function of the environment, and the
 // checks module, side and answers asked what only the glue's language
 // answers. An error report gives ends it.
-func (sy *symmetry) judge(checks glue.Checks, side Side, answers Symmetry, ts typeSet, report func(symred.Finding) error) error {
+func (sy *symmetry) judge(checks protocol.Checks, side Side, answers Symmetry, ts typeSet, report func(symred.Finding) error) error {
 	sy.environment = answers.EnvironmentTellsApart
 	if err := sy.checkLiterals(report); err != nil {
 		return err
@@ -172,7 +172,7 @@ func (sy *symmetry) named(v *value.Value) string {
 
 // mayHold says whether a value of d may hold an ID: an on_demand_record's,
 // told by its parts.
-func (sy *symmetry) mayHold(d glue.Domain) bool {
+func (sy *symmetry) mayHold(d protocol.Domain) bool {
 	if !listable(d) {
 		_, parts, _ := recordParts(d)
 		for _, p := range parts {
@@ -219,7 +219,7 @@ func (m *Model) nameTypes() map[string][]string {
 // one; the map of a family whose IDs are of a symmetric type; a map that
 // a term that may hold an ID indexes, and what a builtin gives after the
 // step from a term that may hold one, to a fixed point.
-func (sy *symmetry) holding(checks glue.Checks) (ids, fields, maps map[string]bool) {
+func (sy *symmetry) holding(checks protocol.Checks) (ids, fields, maps map[string]bool) {
 	ids, fields, maps = map[string]bool{}, map[string]bool{}, map[string]bool{}
 	sy.scalarFields = map[string]bool{}
 	// Read by scalar while they grow.
@@ -303,7 +303,7 @@ func (sy *symmetry) holding(checks glue.Checks) (ids, fields, maps map[string]bo
 // d that may hold an ID, at any depth, and to scalarFields those that may
 // be one: of an on_demand_record by its parts, of listed records by their
 // values. Keep in step with _fields_of of csdfbmc/symmetry.py.
-func (sy *symmetry) fieldsOf(d glue.Domain, fields map[string]bool) {
+func (sy *symmetry) fieldsOf(d protocol.Domain, fields map[string]bool) {
 	if _, parts, ok := recordParts(d); ok {
 		for f, p := range parts {
 			if sy.mayHold(p) {
@@ -340,7 +340,7 @@ func (sy *symmetry) fieldsOfValue(v *value.Value, fields map[string]bool) {
 }
 
 // mayBeID says whether a value of d may be an ID itself.
-func (sy *symmetry) mayBeID(d glue.Domain) bool {
+func (sy *symmetry) mayBeID(d protocol.Domain) bool {
 	return listable(d) && slices.ContainsFunc(*d.Values, sy.idset.Is)
 }
 
@@ -376,7 +376,7 @@ func (sy *symmetry) carries(t clause.Term, types []string, ids, fields map[strin
 // a record holding one: a name or a variable an ∃ binds when a value of
 // its type is one, of a type TYPES does not give when it is a name; any
 // other term may. Keep in step with _scalar of csdfbmc/symmetry.py.
-func (sy *symmetry) scalar(t clause.Term, types []string, checks glue.Checks, nameTypes map[string][]string) bool {
+func (sy *symmetry) scalar(t clause.Term, types []string, checks protocol.Checks, nameTypes map[string][]string) bool {
 	var declared []string
 	switch t := t.(type) {
 	case clause.Free:
@@ -413,7 +413,7 @@ func (sy *symmetry) scalar(t clause.Term, types []string, checks glue.Checks, na
 
 // kind is what the argument t may hold. Keep in step with _kind of
 // csdfbmc/symmetry.py.
-func (sy *symmetry) kind(t clause.Term, types []string, checks glue.Checks, nameTypes map[string][]string) Kind {
+func (sy *symmetry) kind(t clause.Term, types []string, checks protocol.Checks, nameTypes map[string][]string) Kind {
 	if fr, ok := t.(clause.Free); ok && sy.holdingMap(fr.Name, nameTypes) {
 		return sy.mapKind(fr.Name, checks, nameTypes)
 	}
@@ -451,7 +451,7 @@ func (sy *symmetry) isMap(m string, nameTypes map[string][]string) bool {
 // holding one when a field of it may; a value of a map declared K ⇸ V is
 // of V; a value of any other map may be an ID. Keep in step with
 // _map_kind of csdfbmc/symmetry.py.
-func (sy *symmetry) mapKind(m string, checks glue.Checks, nameTypes map[string][]string) Kind {
+func (sy *symmetry) mapKind(m string, checks protocol.Checks, nameTypes map[string][]string) Kind {
 	if f, ok := sy.m.families[m]; ok {
 		for _, vs := range f.vars {
 			if slices.ContainsFunc(vs, func(v string) bool { return sy.fields[v] }) {
@@ -576,7 +576,7 @@ func (sy *symmetry) checkLiterals(report func(symred.Finding) error) error {
 
 // checkTypes refuses a type whose values renaming the IDs does not keep
 // among them.
-func (sy *symmetry) checkTypes(checks glue.Checks, report func(symred.Finding) error) error {
+func (sy *symmetry) checkTypes(checks protocol.Checks, report func(symred.Finding) error) error {
 	names := make([]string, 0, len(checks.Types))
 	for t := range checks.Types {
 		names = append(names, t)
@@ -594,7 +594,7 @@ func (sy *symmetry) checkTypes(checks glue.Checks, report func(symred.Finding) e
 
 // closed says whether renaming the IDs keeps the values of d among them:
 // an on_demand_record's when its parts' do.
-func (sy *symmetry) closed(d glue.Domain) bool {
+func (sy *symmetry) closed(d protocol.Domain) bool {
 	if !listable(d) {
 		_, parts, _ := recordParts(d)
 		for _, p := range parts {
@@ -621,7 +621,7 @@ func (sy *symmetry) closed(d glue.Domain) bool {
 // function ENVIRONMENT declares, or one a term applies, that ENVIRONMENT
 // does not give; then a function a term applies given a truth
 // value, which a term cannot take: csdfbmc.environment.check_decided.
-func (sy *symmetry) checkDecided(checks glue.Checks, report func(symred.Finding) error) error {
+func (sy *symmetry) checkDecided(checks protocol.Checks, report func(symred.Finding) error) error {
 	applied := map[string]bool{}
 	for _, pc := range sy.m.clauses() {
 		_ = conjunctsIn(pc.clause, nil, func(f formula, _ []string) error {
@@ -675,7 +675,7 @@ func (sy *symmetry) checkDecided(checks glue.Checks, report func(symred.Finding)
 // checkAtoms asks tellsApart of each atom an argument of which may hold an ID,
 // or that reads a map an ID indexes, whether it tells the IDs apart, and
 // checks each function of the environment reading one.
-func (sy *symmetry) checkAtoms(checks glue.Checks, side Side, tellsApart TellsApart, ts typeSet, report func(symred.Finding) error) error {
+func (sy *symmetry) checkAtoms(checks protocol.Checks, side Side, tellsApart TellsApart, ts typeSet, report func(symred.Finding) error) error {
 	asked := map[string]bool{}
 	checked := map[string]bool{}
 	nameTypes := sy.m.nameTypes()
@@ -742,7 +742,7 @@ func (sy *symmetry) checkAtoms(checks glue.Checks, side Side, tellsApart TellsAp
 // every renaming π and every value x of its arguments' types. decide says
 // it is an atom, whose truth value side decides, rather than a term side
 // applies.
-func (sy *symmetry) checkGiven(name string, decide bool, args []clause.Term, types []string, checks glue.Checks, side Side, ts typeSet,
+func (sy *symmetry) checkGiven(name string, decide bool, args []clause.Term, types []string, checks protocol.Checks, side Side, ts typeSet,
 	nameTypes map[string][]string, checked map[string]bool, report func(symred.Finding) error) error {
 	g, declared := checks.Environment[name]
 	if !declared {
@@ -861,7 +861,7 @@ func (sy *symmetry) argumentValues(t clause.Term, types []string, ts typeSet, na
 }
 
 // checkModule asks moduleTellsApart whether the checks module tells the IDs apart.
-func (sy *symmetry) checkModule(checks glue.Checks, moduleTellsApart ModuleTellsApart, report func(symred.Finding) error) error {
+func (sy *symmetry) checkModule(checks protocol.Checks, moduleTellsApart ModuleTellsApart, report func(symred.Finding) error) error {
 	var names, maps []string
 	nameTypes := sy.m.nameTypes()
 	for n := range sy.ids {
@@ -924,7 +924,7 @@ func repr(s string) string {
 // A question the glue cannot be asked (UnansweredError) is a finding
 // unjudged, the judging going on. An error is a glue that failed to
 // answer.
-func JudgeSymmetry(d *core.Diagram, checks glue.Checks, side Side, answers Symmetry) ([]symred.Finding, error) {
+func JudgeSymmetry(d *core.Diagram, checks protocol.Checks, side Side, answers Symmetry) ([]symred.Finding, error) {
 	if len(checks.Symmetric) == 0 {
 		return nil, nil
 	}
@@ -958,7 +958,7 @@ func JudgeSymmetry(d *core.Diagram, checks glue.Checks, side Side, answers Symme
 // assertion, judged by csdflint (JudgeSymmetry), not here; one that says
 // no groups is refused by a symmetry.Error saying why. Every other part
 // of raw is written as it is read.
-func SymmetryAnnotated(raw []byte, d *core.Diagram, checks glue.Checks) ([]byte, error) {
+func SymmetryAnnotated(raw []byte, d *core.Diagram, checks protocol.Checks) ([]byte, error) {
 	m, err := LoadDiagram(d)
 	if err != nil {
 		return nil, fmt.Errorf("explore.SymmetryAnnotated: %w", err)

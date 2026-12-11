@@ -21,7 +21,7 @@ const emitAnswer = 1
 // with the DEFS it was emitted with, defs, by file name.
 func emitted(t *testing.T, dir, defs string) map[string]string {
 	t.Helper()
-	emit := filepath.Join("..", "..", "bmc", dir, "testdata", "emit")
+	emit := filepath.Join("..", "..", "glue", dir, "testdata", "emit")
 	answers, err := os.ReadFile(filepath.Join(emit, "emit.answers"))
 	if err != nil {
 		t.Fatal(err)
@@ -50,7 +50,7 @@ func emitted(t *testing.T, dir, defs string) map[string]string {
 func emittedCheck(t *testing.T) obligation {
 	t.Helper()
 	o := obligation{name: "emit_counter", theory: emitCheck, parent: "HOL",
-		isaFiles: emitted(t, "isabelleglue", "CsdfDefs.thy"), leanFiles: emitted(t, "leanglue", "CsdfDefs.lean")}
+		isaFiles: emitted(t, "isabelle", "CsdfDefs.thy"), leanFiles: emitted(t, "lean", "CsdfDefs.lean")}
 	isa, err := os.ReadFile(filepath.Join("testdata", emitCheck+".thy"))
 	if err != nil {
 		t.Fatal(err)

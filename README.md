@@ -1032,8 +1032,8 @@ Build it in a checkout with [elan](https://github.com/leanprover/elan) installed
 it on the PATH as `leanglue`:
 
 ```
-$ (cd csdf/bmc/leanglue && lake build)
-$ export PATH=$PWD/csdf/bmc/leanglue/.lake/build/bin:$PATH
+$ (cd csdf/glue/lean && lake build)
+$ export PATH=$PWD/csdf/glue/lean/.lake/build/bin:$PATH
 $ csdflivelockfree -target lean -prover 'lean=csdfglue-lean CsdfDefs.lean' -o obligation a.puml
 ```
 

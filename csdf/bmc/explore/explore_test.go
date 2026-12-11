@@ -9,7 +9,7 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/protocol"
 )
 
 func ints(vs []*value.Value) []int64 {
@@ -22,7 +22,7 @@ func ints(vs []*value.Value) []int64 {
 
 // printerSide answers the atoms of examples/csdfirbmc/printer_formal.puml as its
 // glue does, by their text, with its TYPES.
-func printerSide() (glue.Checks, *fakeSide) {
+func printerSide() (protocol.Checks, *fakeSide) {
 	guards := map[string]func(a []int64) bool{
 		"$ <= LIMIT":     func(a []int64) bool { return a[0] <= 3 },
 		"$ >= $":         func(a []int64) bool { return a[0] >= a[1] },
@@ -41,9 +41,9 @@ func printerSide() (glue.Checks, *fakeSide) {
 		}
 		return &out
 	}
-	checks := glue.Checks{Types: map[string]glue.Type{
-		"JobSize":    {Domain: glue.Domain{Values: values(1, 2, 3)}},
-		"RefillSize": {Domain: glue.Domain{Values: values(1, 2)}},
+	checks := protocol.Checks{Types: map[string]protocol.Type{
+		"JobSize":    {Domain: protocol.Domain{Values: values(1, 2, 3)}},
+		"RefillSize": {Domain: protocol.Domain{Values: values(1, 2)}},
 	}}
 	return checks, &fakeSide{
 		guard: func(a clause.AtomWire, vs []*value.Value) bool { return guards[strings.Join(a.Text, "$")](ints(vs)) },
@@ -55,11 +55,11 @@ func printerSide() (glue.Checks, *fakeSide) {
 
 func TestInitialRefusesAnEnvironmentItCannotDecide(t *testing.T) {
 	testCases := map[string]struct {
-		Declared  map[string]glue.Given
+		Declared  map[string]protocol.Given
 		Want      error
 		Functions []string
 	}{
-		"a declared function nothing gives": {Declared: map[string]glue.Given{"f": {}, "e": {}}, Want: &UndecidedError{}, Functions: []string{"e", "f"}},
+		"a declared function nothing gives": {Declared: map[string]protocol.Given{"f": {}, "e": {}}, Want: &UndecidedError{}, Functions: []string{"e", "f"}},
 	}
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {

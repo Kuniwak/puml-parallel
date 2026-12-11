@@ -20,8 +20,8 @@ func TestWriteModuleWritesTheModuleOfTheDataAsGoCallingEachFunction(t *testing.T
 	for _, want := range []string{
 		`"ID": defs.Ids()`,
 		`Symmetric: []string{"ID"}`,
-		`{Name: "total", Initial: defs.Zero(), Updates: map[string]checks.Update{"add": {Reads: []string{"total", "n"}, Fn: func(b glue.Binding) *value.Value { return defs.added(b["total"], b["n"]) }}}}`,
-		`{Name: "small", Reads: []string{"total"}, Holds: func(b glue.Binding) bool { return defs.is_small(b["total"]) }}`,
+		`{Name: "total", Initial: defs.Zero(), Updates: map[string]checks.Update{"add": {Reads: []string{"total", "n"}, Fn: func(b protocol.Binding) *value.Value { return defs.added(b["total"], b["n"]) }}}}`,
+		`{Name: "small", Reads: []string{"total"}, Holds: func(b protocol.Binding) bool { return defs.is_small(b["total"]) }}`,
 		`"$_0 fits": checks.Decide(func(args ...*value.Value) bool { return defs.fits(args[0]) })`,
 		`"$_0 is open": checks.Truth(true)`,
 		`"f($_0)": checks.Apply(func(args ...*value.Value) *value.Value { return defs.f(args[0]) })`,

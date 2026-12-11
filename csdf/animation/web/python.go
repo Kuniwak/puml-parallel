@@ -5,7 +5,7 @@ import (
 	"os"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/bmc"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/protocol"
 )
 
 // DefaultPyodide is where a page suggesting values loads Pyodide from
@@ -25,7 +25,7 @@ func PythonOf(checker bmc.Checker, pyodide string) (*Python, error) {
 		return nil, fmt.Errorf("web.PythonOf: cannot read the checks module: %w", err)
 	}
 	files := map[string][]byte{checker.Checks: checks}
-	words, err := glue.SplitCommand(checker.EvaluatorModule)
+	words, err := protocol.SplitCommand(checker.EvaluatorModule)
 	if err != nil {
 		return nil, fmt.Errorf("web.PythonOf: -evaluator-module: %w", err)
 	}

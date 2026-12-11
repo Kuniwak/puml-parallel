@@ -1,5 +1,5 @@
 // Package csdfgluegocmd is the command csdfglue-go, the glue of atoms
-// written in Go (csdf/goglue, docs/GLUE_COMMANDS.md).
+// written in Go (csdf/glue/golang, docs/GLUE_COMMANDS.md).
 package csdfgluegocmd
 
 import (
@@ -9,8 +9,8 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/compile"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/golang"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/gluelaunch"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/goglue"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/Kuniwak/puml-parallel/v14/version"
 )
@@ -87,10 +87,10 @@ func NewMainFunc() cli.MainFunc[*Options] {
 			fmt.Fprintln(inout.Stdout, version.Version)
 			return nil
 		}
-		if tools.Convention(goglue.Convention).Print(opts.Convention, inout.Stdout) {
+		if tools.Convention(golang.Convention).Print(opts.Convention, inout.Stdout) {
 			return nil
 		}
-		if err := goglue.CheckDEFS(opts.DEFS); err != nil {
+		if err := golang.CheckDEFS(opts.DEFS); err != nil {
 			return &tools.ExitStatusError{Status: 2, Message: err.Error()}
 		}
 		goCmd, err := gluelaunch.LookPath("go")
@@ -104,12 +104,12 @@ func NewMainFunc() cli.MainFunc[*Options] {
 		// The glue serves its standard input until it ends: a signal ends it
 		// as Go's default does, its evaluators with it.
 		ctx := inout.Context
-		b, err := goglue.NewBuilder(ctx, opts.DEFS, goCmd, filepath.Join(root, Name), inout.Environ())
+		b, err := golang.NewBuilder(ctx, opts.DEFS, goCmd, filepath.Join(root, Name), inout.Environ())
 		if err != nil {
 			return &tools.ExitStatusError{Status: 2, Message: err.Error()}
 		}
 		b.Glue = Name + " " + version.Version
-		if err := goglue.NewEmitting(opts.DEFS, goglue.Process(ctx, b, inout.Stderr), func(in compile.EmitInputs) (map[string][]byte, error) { return b.Emit(ctx, in) }).Serve(inout.Stdin, inout.Stdout); err != nil {
+		if err := golang.NewEmitting(opts.DEFS, golang.Process(ctx, b, inout.Stderr), func(in compile.EmitInputs) (map[string][]byte, error) { return b.Emit(ctx, in) }).Serve(inout.Stdin, inout.Stdout); err != nil {
 			return &tools.ExitStatusError{Status: 2, Message: err.Error()}
 		}
 		return nil

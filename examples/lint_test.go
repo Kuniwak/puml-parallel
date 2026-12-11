@@ -10,7 +10,7 @@ import (
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/leanglue/leangluetest"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/lean/leantest"
 	"github.com/Kuniwak/puml-parallel/v14/internal/diagramtest"
 	"github.com/Kuniwak/puml-parallel/v14/tools/gluetest"
 )
@@ -66,10 +66,10 @@ func glueArgs(language, defs string) []string {
 // leanGlue are the csdflint arguments linting the lean representation of
 // the diagram at path through the Lean glue, given the module leanDefs
 // names beside it. Without the glue built t is skipped, or fails as
-// leangluetest.Glue says (csdf/bmc/leanglue).
+// leantest.Glue says (csdf/glue/lean).
 func leanGlue(t *testing.T, path string) []string {
 	t.Helper()
-	glue := leangluetest.Glue(t)
+	glue := leantest.Glue(t)
 	if defs := leanDefs(path); fileExists(defs) {
 		return []string{"-evaluator", "lean=" + glue + " " + defs}
 	}
