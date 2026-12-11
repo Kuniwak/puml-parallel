@@ -81,7 +81,8 @@ func EvaluatedOf(leaves ...*bool) Conjunct { return Conjunct{Status: Evaluated, 
 // nothing, and an and or an or holding one is of the value its other
 // operands decide alone. A conjunct Failed is false, its leaves
 // determining nothing. An error is a guard its conjuncts leave of no
-// value, a tree of no kind or of more than one, or a conjunct Evaluated
+// value, a tree of no kind or of more than one, a conjunct of no status,
+// or one Evaluated
 // whose leaves are not one per leaf of its tree.
 func Decide(trees []Tree, conjuncts []Conjunct) (bool, [][]bool, error) {
 	if len(conjuncts) != len(trees) {
@@ -99,11 +100,13 @@ func Decide(trees []Tree, conjuncts []Conjunct) (bool, [][]bool, error) {
 		case Failed:
 			unvalued, _ := evaluate(t, make([]*bool, n))
 			nodes[i] = node{kind: failedNode, known: true, subs: []node{unvalued}}
-		default:
+		case Evaluated:
 			if n != len(c.Leaves) {
 				return false, nil, fmt.Errorf("guardtree.Decide: conjunct %d has %d leaves, but %d values", i, n, len(c.Leaves))
 			}
 			nodes[i], _ = evaluate(t, c.Leaves)
+		default:
+			return false, nil, fmt.Errorf("guardtree.Decide: conjunct %d of no status %d", i, c.Status)
 		}
 	}
 	n := combine(andNode, nodes)
