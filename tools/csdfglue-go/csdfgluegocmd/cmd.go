@@ -97,7 +97,7 @@ func NewMainFunc() cli.MainFunc[*Options] {
 		if err := goglue.CheckDEFS(opts.DEFS); err != nil {
 			return &tools.ExitStatusError{Status: 2, Message: err.Error()}
 		}
-		goCmd, err := gluelaunch.LookPath(opts.Command, "--"+GoOption.Name)
+		goCmd, err := gluelaunch.LookPath(opts.Command, GoOption.Flag())
 		if err != nil {
 			return &tools.ExitStatusError{Status: 2, Message: err.Error()}
 		}

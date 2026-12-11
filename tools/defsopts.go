@@ -50,6 +50,9 @@ type CommandOption struct {
 	Name, Default, Usage string
 }
 
+// Flag is the option as a command line spells it, such as --python.
+func (c CommandOption) Flag() string { return "--" + c.Name }
+
 // ParseDefsCommandOptions is ParseDefsOptions with the option c declared,
 // naming DefsOptions.Command; an empty one is refused, a glue naming no
 // command to run.
@@ -60,7 +63,7 @@ func ParseDefsCommandOptions(flags *flag.FlagSet, args []string, c CommandOption
 		return nil, err
 	}
 	if *command == "" && !opts.Common.Help {
-		return nil, fmt.Errorf("--%s names no command", c.Name)
+		return nil, fmt.Errorf("%s names no command", c.Flag())
 	}
 	opts.Command = *command
 	return opts, nil

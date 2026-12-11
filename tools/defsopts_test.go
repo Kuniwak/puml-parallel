@@ -141,3 +141,18 @@ func TestParseDefsCommandOptions(t *testing.T) {
 		})
 	}
 }
+
+func TestCommandOptionFlag(t *testing.T) {
+	// Setup
+	c := CommandOption{Name: "go"}
+
+	// Execute
+	got := c.Flag()
+
+	// Assert
+	if got != "--go" {
+		t.Errorf("Flag() = %q, want %q", got, "--go")
+	}
+
+	// Teardown: nothing to undo.
+}

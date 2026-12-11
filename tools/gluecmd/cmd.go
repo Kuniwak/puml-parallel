@@ -78,7 +78,7 @@ func NewMainFunc(g gluelaunch.BundledGlue) cli.MainFunc[*Options] {
 		if tools.Convention(g.Convention).Print(opts.Convention, inout.Stdout) {
 			return nil
 		}
-		python, err := gluelaunch.LookPath(opts.Command, "--"+PythonOption.Name)
+		python, err := gluelaunch.LookPath(opts.Command, PythonOption.Flag())
 		if err != nil {
 			return &tools.ExitStatusError{Status: 2, Message: err.Error()}
 		}
