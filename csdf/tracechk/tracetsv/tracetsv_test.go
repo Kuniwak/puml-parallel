@@ -1,4 +1,4 @@
-package csdftraceconvcmd
+package tracetsv
 
 import (
 	"fmt"
@@ -8,6 +8,9 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/tracechk"
 	"github.com/google/go-cmp/cmp"
 )
+
+// versionRow is the first row of a trace TSV of version 2.
+const versionRow = "csdf-trace\t2\n"
 
 func TestReadTSV(t *testing.T) {
 	type testCase struct {
@@ -108,7 +111,7 @@ func TestReadTSV(t *testing.T) {
 			r := strings.NewReader(testCase.Input)
 
 			// Execute
-			got, err := readTSV(r)
+			got, err := Read(r)
 
 			// Verify
 			if testCase.Want == nil {
@@ -159,7 +162,7 @@ func TestReadTSVNamesWhatIsWrongWithTheHeader(t *testing.T) {
 			r := strings.NewReader(tc.Input)
 
 			// Execute
-			_, err := readTSV(r)
+			_, err := Read(r)
 
 			// Verify
 			if diff := cmp.Diff(tc.Want, fmt.Sprint(err)); diff != "" {

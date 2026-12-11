@@ -1,4 +1,6 @@
-package csdftraceconvcmd
+// Package tracetsv reads a trace TSV of an earlier release, for its
+// conversion to a trace JSON (docs/GLUE_COMMANDS.md, Migration).
+package tracetsv
 
 import (
 	"encoding/csv"
@@ -16,14 +18,14 @@ import (
 // The first row of a trace TSV of version 2, the kind of the file and the
 // version of its format, and the columns of its header.
 const (
-	tsvKind      = "csdf-trace"
-	tsvVersion   = "2"
+	Kind         = "csdf-trace"
+	Version      = "2"
 	eventHeader  = "event"
 	refuseHeader = "refuse"
 	guardHeader  = "guard"
 )
 
-// readTSV reads a trace TSV of version 2: a TSV whose first row is kind and version, and
+// Read reads a trace TSV of version 2: a TSV whose first row is kind and version, and
 // whose header, the next row, is the column "event" and, in any order,
 // the columns "refuse" and "guard", if any. It is read as CSV with a tab
 // delimiter, as ReadSingleColumnTSV reads a TSV, blank lines skipped. Each
@@ -35,7 +37,7 @@ const (
 // none; a row of no event has none. ✓
 // (lts.Tick) is termination: it may be refused, and may be an event only
 // as the last; [*] is refused for it. The trace it returns has no name.
-func readTSV(r io.Reader) (tracechk.Trace, error) {
+func Read(r io.Reader) (tracechk.Trace, error) {
 	cr := csv.NewReader(r)
 	cr.Comma = '\t'
 	// The version row has a width of its own; the header's binds the rest.
@@ -111,7 +113,7 @@ func readTSV(r io.Reader) (tracechk.Trace, error) {
 // versionOf says why the first of records is not the row of kind and
 // version, or nil.
 func versionOf(records [][]string) error {
-	want := []string{tsvKind, tsvVersion}
+	want := []string{Kind, Version}
 	if len(records) > 0 && slices.Equal(records[0], want) {
 		return nil
 	}
@@ -119,7 +121,7 @@ func versionOf(records [][]string) error {
 	if len(records) > 0 {
 		got = fmt.Sprintf("%q", strings.Join(records[0], "\t"))
 	}
-	return fmt.Errorf("want the first row %q, a trace TSV of version %s, got %s", strings.Join(want, "\t"), tsvVersion, got)
+	return fmt.Errorf("want the first row %q, a trace TSV of version %s, got %s", strings.Join(want, "\t"), Version, got)
 }
 
 // traceColumns finds the event, refuse and guard columns of header; refuse
