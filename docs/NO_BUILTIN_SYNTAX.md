@@ -1198,7 +1198,11 @@ the behaviour it prepares:
       another hole of the atom has, with either prime flag, or one of its
       other holes takes, renamed apart as every hint is, followed by the
       least number from 2 that makes it free (`$prio2`; clause.Fresh)
-      (decided by the maintainer, 2026-12-11);
+      (decided by the maintainer, 2026-12-11); a hole applying a function
+      of the environment, `${next(n)}`, is written as the language's call
+      of it in the atom's text, `next($n)`, each argument a hole, and the
+      tools read it as they read any atom, opaque (decided by the
+      maintainer, 2026-12-11);
     - csdfpromote writes the input function of a `CSDF-INPUTS` line whose
       holes it substitutes, each local variable `$n` by the entry of the
       instance the received field names, as the glue's `let` of the local
