@@ -247,8 +247,8 @@ otherwise, such as a string's escapes, which it reads as Lean does. A command of
 answer an error naming DEFS. The binary cannot carry it, so `go install`
 and a release give only the command that runs it: build it with `lake
 build` in csdf/bmc/leanglue of a checkout, on the toolchain its
-`lean-toolchain` pins, and name `.lake/build/bin/leanglue` with
-`$CSDF_LEAN_GLUE`, or put it on the PATH as `leanglue`. csdfglue-ja and
+`lean-toolchain` pins, and put `.lake/build/bin/leanglue` on the PATH as
+`leanglue`. csdfglue-ja and
 csdfglue-en are written in Go (csdf/bmc/nlglue) and need no Python; they
 answer every request as csdfbmc.nl_glue answers it, byte for byte. A
 glue of a third party is a command speaking the protocol, named by the
@@ -276,19 +276,18 @@ A setting of a glue's own is its option, given in the command line
 `-evaluator LANG=CMD` names, never an option of a tool nor an environment
 variable: a variable would seem to act on a glue given otherwise, which
 does not read it. What the PATH already chooses takes no setting at all:
-a glue written in Python runs by the `python3` on the PATH, and csdfglue-go
+a glue written in Python runs by the `python3` on the PATH, csdfglue-go
 builds with the `go` on the PATH (until evaluation moves to the emitted
-model, #515 6.1, after which it runs no go). The variables still
-read below go the same way (`CSDF_LEAN_GLUE`, `CSDF_PYODIDE`), but for
-`CSDF_CACHE`, the root every command keeps its cache under, and
-`LEAN_SYSROOT`, Lean's own:
+model, #515 6.1, after which it runs no go), and csdfglue-lean runs the
+`leanglue` on the PATH. How an emitted model is built and where it runs,
+natively, as WebAssembly or in Pyodide, is the user's to choose, not a
+glue's setting. The variables read are only `CSDF_CACHE`, the root every
+command keeps its cache under, and `LEAN_SYSROOT`, Lean's own:
 
 | Variable | Read by | Meaning |
 |---|---|---|
-| `CSDF_LEAN_GLUE` | csdfglue-lean | the Lean glue, a path or a name on the PATH; default `leanglue` |
 | `LEAN_SYSROOT` | the Lean glue | the toolchain whose Init it parses atoms under; default the one it was built with |
 | `CSDF_CACHE` | every command keeping a cache | the root of the caches, each command's under a directory named after it; default the user cache directory (Go's `os.UserCacheDir`) |
-| `CSDF_PYODIDE` | csdfglue-python | the URL its web form loads Pyodide from; also its option `--pyodide URL` |
 
 csdfglue-go compiles the atoms it is asked of with its definitions, as
 csdf/compile does (docs/GO_GLUE.md, Compilation), and keeps the
@@ -1083,9 +1082,11 @@ page stays files a static host such as GitHub Pages serves, with no
 server of the tool's. A glue without `web` serves the page's build (the
 lift) but not the page.
 
-- csdfglue-python provides `web` by the Pyodide path csdfreplweb carries
-  today, moved out of csdfreplweb; the Pyodide URL is csdfglue-python's
-  `--pyodide URL` or `CSDF_PYODIDE`.
+- csdfglue-python provides no `web` and knows nothing of Pyodide: a
+  Python model runs in the page as the user builds its worker, such as
+  in Pyodide loaded from a URL of the user's, which csdfreplweb takes by
+  `-model-worker DIR`; csdfglue-python's usage is to show one way once
+  the Python model is emitted (step 8).
 - csdfglue-go provides `web` by its atoms and DEFS built with
   `GOOS=js GOARCH=wasm` (docs/GO_GLUE.md, WebAssembly).
 
@@ -1130,7 +1131,7 @@ the tutorial and the examples give each removed spelling its replacement:
 | a checks module `checks.py` | `checks.json` and the functions it names in the DEFS |
 | `CSDFBMC_PYTHON`, `CSDFBMC_GO` of a glue | the `python3` and `go` on the PATH |
 | csdfreplweb `-go-defs`, `-go-module`, `-go-cache` | `-evaluator 'go=csdfglue-go DEFS.go...'` |
-| csdfreplweb `-pyodide URL` | `-evaluator 'python=csdfglue-python --pyodide URL defs.py'` |
+| csdfreplweb `-pyodide URL` | `-model-worker DIR`, the model's worker built as the user chooses, Pyodide loaded from URL among the ways |
 
 `-python` of csdflivelockfree and csdfrefinement, which ran both of their
 glues, goes with the rest.
@@ -1245,8 +1246,9 @@ increments each a failing test first and one commit:
    step 1.5b): every function of it is defined in DEFS or given in the
    checks' `ENVIRONMENT`, so the model has no environment part
    (Consistency).
-8. The web forms: `web` of csdfglue-python (the Pyodide path moved out of
-   csdfreplweb) and of csdfglue-go, and csdfreplweb bundling them.
+8. The web forms: `web` of csdfglue-go, and csdfreplweb bundling it
+   (csdfglue-python has none; Pyodide is the user's choice of how to run
+   a model's worker).
    Revised by docs/COMPILED_MODEL.md: step 8 is the model's worker and
    the animation driver, after the compiled `emit` of step 6; step 7
    adds `--checkpoint`, `--checkpoint-every` and `--resume`.

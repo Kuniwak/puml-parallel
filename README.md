@@ -1028,12 +1028,12 @@ $ csdflivelockfree -target isabelle -prover 'isabelle=csdfglue-isabelle-noprover
 ```
 
 csdfglue-lean runs the Lean glue, a program of Lean 4 that `go install` cannot ship.
-Build it in a checkout with [elan](https://github.com/leanprover/elan) installed, and name
-it with `CSDF_LEAN_GLUE` (or put it on the PATH as `leanglue`):
+Build it in a checkout with [elan](https://github.com/leanprover/elan) installed, and put
+it on the PATH as `leanglue`:
 
 ```
 $ (cd csdf/bmc/leanglue && lake build)
-$ export CSDF_LEAN_GLUE=$PWD/csdf/bmc/leanglue/.lake/build/bin/leanglue
+$ export PATH=$PWD/csdf/bmc/leanglue/.lake/build/bin:$PATH
 $ csdflivelockfree -target lean -prover 'lean=csdfglue-lean CsdfDefs.lean' -o obligation a.puml
 ```
 
