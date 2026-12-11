@@ -1,6 +1,7 @@
 package checks
 
 import (
+	"encoding/json"
 	"fmt"
 	"slices"
 
@@ -258,6 +259,16 @@ func (d *Data) Glue(types map[string]Domain) (glue.Checks, error) {
 		out.Environment[fn] = glue.Given{Truth: g.Truth, Function: g.Decide != "" || g.Apply != ""}
 	}
 	return out, nil
+}
+
+// GlueGiven is Glue of the types given gives (TypesGiven), asked only of
+// data declaring a type.
+func (d *Data) GlueGiven(given func() (json.RawMessage, error)) (glue.Checks, error) {
+	types, err := d.TypesGiven(given)
+	if err != nil {
+		return glue.Checks{}, err
+	}
+	return d.Glue(types)
 }
 
 // Values are the functions of d's DEFS giving values, its types and its
