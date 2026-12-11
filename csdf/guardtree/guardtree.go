@@ -182,3 +182,39 @@ func And(operands ...Tree) Tree { return Tree{And: operands} }
 
 // Not is the negation of t.
 func Not(t Tree) Tree { return Tree{Not: &t} }
+
+// Determination is a leaf that determines a guard (Decide): its conjunct,
+// its path (LeafPaths) and its value.
+type Determination struct {
+	Conjunct int
+	Leaf     string
+	Value    bool
+}
+
+// Determined are the leaves that determine the guard, the conjunction of
+// trees, its leaves valued by values as Decide takes them, but for a
+// conjunct not evaluated, nil or missing after a false one, taken as a
+// leaf not evaluated per leaf.
+func Determined(trees []Tree, values [][]*bool) ([]Determination, error) {
+	padded := make([][]*bool, len(trees))
+	for c, t := range trees {
+		if c < len(values) && values[c] != nil {
+			padded[c] = values[c]
+			continue
+		}
+		padded[c] = make([]*bool, len(LeafPaths(t)))
+	}
+	_, deter, err := Decide(trees, padded)
+	if err != nil {
+		return nil, fmt.Errorf("guardtree.Determined: %w", err)
+	}
+	var out []Determination
+	for c, t := range trees {
+		for k, p := range LeafPaths(t) {
+			if deter[c][k] {
+				out = append(out, Determination{Conjunct: c, Leaf: p, Value: *padded[c][k]})
+			}
+		}
+	}
+	return out, nil
+}

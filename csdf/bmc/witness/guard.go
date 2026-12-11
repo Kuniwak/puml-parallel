@@ -43,39 +43,21 @@ func guardItems(edges []model.Edge) []GuardItem {
 
 // determined are the guard items the leaves l of an edge out of a state
 // cover, of trees the truth structures of its guard: each leaf that
-// determines the guard, with its value; none of an edge of no structure.
+// determines the guard, with its value (guardtree.Determined); none of an
+// edge of no structure.
 func determined(trees []guardtree.Tree, l guard.Leaves) ([]GuardItem, error) {
 	if trees == nil {
 		return nil, nil
 	}
-	values := padded(trees, l.Values)
-	_, deter, err := guardtree.Decide(trees, values)
+	ds, err := guardtree.Determined(trees, l.Values)
 	if err != nil {
 		return nil, fmt.Errorf("the leaves of the guard of the edge %d: %w", l.Edge, err)
 	}
-	var out []GuardItem
-	for c, t := range trees {
-		for k, p := range guardtree.LeafPaths(t) {
-			if deter[c][k] {
-				out = append(out, GuardItem{l.Edge, c, p, *values[c][k]})
-			}
-		}
+	out := make([]GuardItem, len(ds))
+	for i, d := range ds {
+		out[i] = GuardItem{l.Edge, d.Conjunct, d.Leaf, d.Value}
 	}
 	return out, nil
-}
-
-// padded is values with a conjunct not evaluated, nil or missing, after
-// a false one, a nil per leaf of its truth structure among trees.
-func padded(trees []guardtree.Tree, values [][]*bool) [][]*bool {
-	out := make([][]*bool, len(trees))
-	for c, t := range trees {
-		if c < len(values) && values[c] != nil {
-			out[c] = values[c]
-			continue
-		}
-		out[c] = make([]*bool, len(guardtree.LeafPaths(t)))
-	}
-	return out
 }
 
 // takenItems are the guard items the pair t covers, taken out of s: those

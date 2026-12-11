@@ -337,7 +337,6 @@ func (x *search) trace(hops []hop) tracechk.Trace {
 	return out
 }
 
-
 // Write writes w under dir, a trace JSON each (tracechk.WriteJSON):
 // start.json, the empty trace, edge-I.json for the edge I, end-S.json for
 // the end at S and guard-E-C-P-V.json for each guard item
