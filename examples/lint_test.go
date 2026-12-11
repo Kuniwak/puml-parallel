@@ -163,19 +163,25 @@ func exampleProblems(t *testing.T, path string) []string {
 					problems = append(problems, fmt.Sprintf("csdfswitch -representation %s: want 0, got %d: %s", name, exit, stderr))
 					return
 				}
-				glue := glueArgs(recordedLanguage(out), defs)
-				if name == "lean" {
-					glue = leanGlue(t, path)
-				}
-				for _, p := range lintProblems(t, glue, out) {
+				for _, p := range lintProblems(t, lintGlue(t, recordedLanguage(out), path, defs), out) {
 					problems = append(problems, "representation "+name+": "+p)
 				}
 			})
 		}
 		return problems
 	default:
-		return lintProblems(t, glueArgs(recordedLanguage(src), defs), src)
+		return lintProblems(t, lintGlue(t, recordedLanguage(src), path, defs), src)
 	}
+}
+
+// lintGlue are the csdflint arguments naming the glue of language for the
+// diagram at path: the Lean glue for lean (leanGlue), else glueArgs.
+func lintGlue(t *testing.T, language, path, defs string) []string {
+	t.Helper()
+	if language == "lean" {
+		return leanGlue(t, path)
+	}
+	return glueArgs(language, defs)
 }
 
 // notYetLintable are the diagrams csdflint cannot yet lint clean, each

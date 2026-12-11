@@ -182,8 +182,8 @@ func TestNewMainFuncReportsTheAtomsTheGlueDoesNotRead(t *testing.T) {
 		}
 	}
 	want := []string{
-		"5 5 atom-not-in-language ERROR",
 		"6 6 atom-not-in-language ERROR",
+		"7 7 atom-not-in-language ERROR",
 	}
 	if diff := cmp.Diff(want, got); diff != "" {
 		t.Errorf("findings mismatch (-want +got):\n%s\n%s", diff, spy.Stdout.String())
@@ -210,14 +210,14 @@ func TestNewMainFuncSaysTheAtomsAreNotCheckedOfAGlueThatDoesNotAnswerLint(t *tes
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			exitStatus, spy := cli.RunSpied(t.Context(), command(), nil, "", append(tc.Args, filepath.Join("testdata", "atoms.puml"))...)
+			exitStatus, spy := cli.RunSpied(t.Context(), command(), nil, "", append(tc.Args, filepath.Join("testdata", "atoms_fake.puml"))...)
 
 			// Assert
 			if exitStatus != 0 {
 				t.Log(spy.Stderr.String())
 				t.Errorf("want 0, got %d", exitStatus)
 			}
-			want := fmt.Sprintf("testdata/atoms.puml\t4\t4\tatom-language-unchecked\tHINT\tThe atoms are not checked against the %s language: the %s glue does not answer lint, so atom-not-in-language does not run on them.\n", tc.Language, tc.Language)
+			want := fmt.Sprintf("testdata/atoms_fake.puml\t4\t4\tatom-language-unchecked\tHINT\tThe atoms are not checked against the %s language: the %s glue does not answer lint, so atom-not-in-language does not run on them.\n", tc.Language, tc.Language)
 			if !strings.Contains(spy.Stdout.String(), want) {
 				t.Errorf("want %q written, got %q", want, spy.Stdout.String())
 			}
@@ -241,7 +241,7 @@ func TestNewMainFuncFailsWithTwoOnAGlueItCannotUse(t *testing.T) {
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			exitStatus, spy := cli.RunSpied(t.Context(), command(), nil, "", "-evaluator", "fake="+tc.Evaluator, filepath.Join("testdata", "atoms.puml"))
+			exitStatus, spy := cli.RunSpied(t.Context(), command(), nil, "", "-evaluator", "fake="+tc.Evaluator, filepath.Join("testdata", "atoms_fake.puml"))
 
 			// Assert
 			if exitStatus != 2 {

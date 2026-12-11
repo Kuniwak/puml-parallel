@@ -2,6 +2,7 @@ package drawall
 
 import (
 	"bytes"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/leanglue/leangluetest"
 	"io"
 	"os"
 	"path/filepath"
@@ -60,18 +61,23 @@ func TestEveryDiagramIsDrawnWithoutAFault(t *testing.T) {
 func TestDecoratedEntriesDecorateEachRepresentation(t *testing.T) {
 	tests := map[string]struct {
 		path, lang   string
+		lean         bool
 		wantVariants []string
 	}{
 		"a diagram recording python, once":             {path: "examples/csdfirbmc/vending_stock_formal.puml", lang: "en", wantVariants: []string{"decorated, en"}},
-		"a diagram declaring representations, in each": {path: "examples/csdfswitch/vending_machine.puml", lang: "ja", wantVariants: []string{"decorated, ja, en", "decorated, ja, ja", "decorated, ja, go", "decorated, ja, lean"}},
+		"a diagram declaring representations, in each": {path: "examples/csdfswitch/vending_machine.puml", lang: "ja", lean: true, wantVariants: []string{"decorated, ja, en", "decorated, ja, ja", "decorated, ja, go", "decorated, ja, lean"}},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Setup
 			pythontest.Require(t)
+			path := glueEnv["PATH"]
+			if tt.lean {
+				path += string(os.PathListSeparator) + leanGlueDir(t)
+			}
 			getenv := func(name string) string {
 				if name == "PATH" {
-					return glueEnv["PATH"]
+					return path
 				}
 				return os.Getenv(name)
 			}
@@ -116,4 +122,16 @@ func TestDecoratedEntriesRefuseADiagramWhoseRepresentationsCannotBeRead(t *testi
 	if len(entries) != 1 || entries[0].Variant != "decorated, ja" || entries[0].Refused == nil || entries[0].Refused.Error() != want.Error() {
 		t.Errorf("entries = %+v, want one decorated, ja refused by %v", entries, want)
 	}
+}
+
+// leanGlueDir is a directory holding the Lean glue (leangluetest.Glue) as
+// csdfglue-lean, the default glue of a representation recording lean.
+// Without the glue built t is skipped, or fails as leangluetest.Glue says.
+func leanGlueDir(t *testing.T) string {
+	t.Helper()
+	dir := t.TempDir()
+	if err := os.Symlink(leangluetest.Glue(t), filepath.Join(dir, "csdfglue-lean")); err != nil {
+		t.Fatal(err)
+	}
+	return dir
 }
