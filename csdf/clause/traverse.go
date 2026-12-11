@@ -567,3 +567,32 @@ func AppliedIn(t Term) (string, bool) {
 	}
 	return "", false
 }
+
+// WrittenLiterals is f with each hole of its atoms holding a literal, ${3},
+// written as the literal's text in the atom, 3, which the glue reads in
+// its language (docs/NO_BUILTIN_SYNTAX.md, Implementation order, item 14).
+func WrittenLiterals(f And) And {
+	cs := make([]Formula, len(f.Conjuncts))
+	for i, c := range f.Conjuncts {
+		switch c := c.(type) {
+		case Atom:
+			parts := make([]Part, len(c.Parts))
+			for j, p := range c.Parts {
+				if h, ok := p.(Hole); ok {
+					if lit, ok := h.Term.(Lit); ok {
+						p = Text(lit.Text)
+					}
+				}
+				parts[j] = p
+			}
+			cs[i] = Atom{Parts: MergedText(parts)}
+		case Exists:
+			cs[i] = Exists{Hint: c.Hint, Type: c.Type, Body: WrittenLiterals(c.Body)}
+		case And:
+			cs[i] = WrittenLiterals(c)
+		default:
+			cs[i] = c
+		}
+	}
+	return And{Conjuncts: cs}
+}

@@ -72,3 +72,22 @@ func TestAppliedInIsTheFirstFunctionATermApplies(t *testing.T) {
 		})
 	}
 }
+
+func TestWrittenLiteralsWritesALiteralHoleAsItsText(t *testing.T) {
+	n := Hole{Term: Free{Name: "n"}}
+	tests := map[string]struct{ parts, want []Part }{
+		"a literal, its text":  {[]Part{n, Text(" == "), Hole{Term: Lit{Text: `"l0"`}}}, []Part{n, Text(` == "l0"`)}},
+		"no literal, as it is": {[]Part{n}, []Part{n}},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			got := WrittenLiterals(AndOf(Atom{Parts: tt.parts}))
+
+			// Assert
+			if want := AndOf(Atom{Parts: tt.want}); !reflect.DeepEqual(got, want) {
+				t.Errorf("WrittenLiterals() = %+v, want %+v", got, want)
+			}
+		})
+	}
+}

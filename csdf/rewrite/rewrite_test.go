@@ -304,6 +304,10 @@ func TestRewriteWritesAnAtomHoldingAnAccessHoleAsALetNamingTheHoleByTheAccessesL
 			post: "g(${next(m[k])})",
 			want: "csdfbuiltin.Let(g(next($m2)), $m2, csdfbuiltin.Index($m, $k))",
 		},
+		"a literal, its text (representative value)": {
+			post: "$n' == ${3}",
+			want: "$n' == 3",
+		},
 		"a name another hole has, renamed apart (boundary value)": {
 			post: "g($prio, ${m[k].prio})",
 			want: "csdfbuiltin.Let(g($prio, $prio2), $prio2, csdfbuiltin.Field(csdfbuiltin.Index($m, $k), \"prio\"))",
