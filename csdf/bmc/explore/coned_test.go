@@ -74,7 +74,7 @@ func TestConedRemovesTheVariablesOutsideTheConeAndWhatGivesThem(t *testing.T) {
 					t.Errorf("a post gives (-want +got):\n%s", diff)
 				}
 			}
-			if diff := cmp.Diff(tc.wantAnnotation, string(got.Annotations[ConeAnnotation])); diff != "" {
+			if diff := cmp.Diff(tc.wantAnnotation, string(got.Annotations[Annotation])); diff != "" {
 				t.Errorf("annotation (-want +got):\n%s", diff)
 			}
 		})
@@ -171,7 +171,7 @@ func TestTheWalkOfTheConedDiagramFindsWhatTheWalkWithConeFinds(t *testing.T) {
 		}
 		return out
 	}
-	if diff := cmp.Diff(map[string][]string{ConeAnnotation: {"k"}}, got.Removed); diff != "" {
+	if diff := cmp.Diff(map[string][]string{Annotation: {"k"}}, got.Removed); diff != "" {
 		t.Errorf("removed (-want +got):\n%s", diff)
 	}
 	if got.States != want.States || len(traces(got)) == 0 || !cmp.Equal(traces(want), traces(got)) {

@@ -120,7 +120,7 @@ func TestWriteTransitionsWritesEachEdgeAsAStep(t *testing.T) {
 			`Independent: core.Independence{"running": {"lamps": {0: "l", 1: "l", 2: "l"}}},`,
 		}},
 		"the symmetry --symmetry renames by": {diagram: "symmetry", change: func(d *core.Diagram) {
-			d.Annotations = map[string]json.RawMessage{"csdfirsym": json.RawMessage(`{"symmetry":{"groups":[["l0","l1","l2"]],"names":["lamps"],"fields":[],"maps":["lamps"]}}`)}
+			d.Annotations = map[string]json.RawMessage{"csdfirbmcshrink": json.RawMessage(`{"symmetry":{"groups":[["l0","l1","l2"]],"names":["lamps"],"fields":[],"maps":["lamps"]}}`)}
 		}, want: []string{
 			`Symmetry: &core.Symmetry{Groups: [][]string{{"l0", "l1", "l2"}}, Names: []string{"lamps"}, Fields: []string{}, Maps: []string{"lamps"}},`,
 		}},

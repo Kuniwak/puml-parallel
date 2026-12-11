@@ -848,10 +848,10 @@ of every model and never asks whether a model has one:
   by the pass's name, which the report says; none of a diagram no pass
   changed.
 - **independent**: the maps whose instances move independently in each
-  control state, as the pass `csdfirpor` annotates the diagram, which a
+  control state, as the pass `csdfirbmcshrink -por` annotates the diagram, which a
   driver's `--por` reduces by; none of a diagram it did not annotate.
 - **symmetric**: the representative of the renamings of a state, by the
-  symmetry the pass `csdfirsym` annotates the diagram with, which a
+  symmetry the pass `csdfirbmcshrink -symmetry` annotates the diagram with, which a
   driver's `--symmetry` stores a state by; none of a diagram it did not
   annotate. The annotation is the declaration of `SYMMETRIC` as written,
   unjudged: a wrong one makes `--symmetry` unsound, and `csdflint
@@ -861,12 +861,12 @@ A driver refuses with exit 2, never exploring, an option it does not
 take: one it does not support yet, one it does not plan to take, or the
 option of another driver (Drivers); no option is dropped silently. The
 message names the option and says which. `--cone` the driver never
-takes: the message names `csdfircone`, the pass over the diagram's JSON
+takes: the message names `csdfirbmcshrink -cone`, the pass over the diagram's JSON
 removing the variables outside the cone of influence before the model is
 emitted. `--por` the bounded model checker takes of a diagram
-`csdfirpor` annotated, and refuses of one it did not, naming `csdfirpor`;
-`--symmetry` likewise of a diagram `csdfirsym` annotated, naming
-`csdfirsym`.
+`csdfirbmcshrink -por` annotated, and refuses of one it did not, naming `csdfirbmcshrink -por`;
+`--symmetry` likewise of a diagram `csdfirbmcshrink -symmetry` annotated, naming
+`csdfirbmcshrink -symmetry`.
 
 Its report is csdfirbmc's. An emitted model asks no `decide`, `apply`,
 `ghosts` or `invariants` request; those stay requests for a tool walking
@@ -1182,18 +1182,18 @@ increments each a failing test first and one commit:
    types (`spec.UseTypes`) are removed (docs/COMPILED_MODEL.md, step 3).
    The same for csdfglue-python, with its `emit` and its driver.
 7. The Go driver extended option by option: `--por`
-   (the cone of influence being the pass `csdfircone`), then `--symmetry` and `--stats`, each against the conformance
+   (the cone of influence being the pass `csdfirbmcshrink -cone`), then `--symmetry` and `--stats`, each against the conformance
    suite. `--stats` reports what csdfirbmc's does, the conjuncts of a
    guard evaluated among them, of a model that counts them as it is asked
    (`model.Labels.Counting`, which the emitted model answers); a model counting nothing
    is refused with `--stats: the model counts nothing of what its edges
    take`. `--symmetry` stores a state by the representative of its
    renamings the model gives (`model.Labels.Symmetric`). A declaration
-   of `SYMMETRIC` is the user's assertion (#515): the pass `csdfirsym`
+   of `SYMMETRIC` is the user's assertion (#515): the pass `csdfirbmcshrink -symmetry`
    over the diagram's JSON does not judge it, asks the glue only the
    values of the types, which the DEFS give (checks), and annotates the
    diagram with what renaming a state reads, all of it from the declared
-   types (`"annotations": {"csdfirsym": {"symmetry": {"groups", "names",
+   types (`"annotations": {"csdfirbmcshrink": {"symmetry": {"groups", "names",
    "fields", "maps"}}}`); it refuses, with exit 2 and why, only a
    declaration that says no groups (a type TYPES does not declare, an
    on_demand_record, values not all strings, types overlapping). A wrong
@@ -1221,8 +1221,8 @@ increments each a failing test first and one commit:
    that annotation alone, and its `Symmetric` renames by it
    (csdf/bmc/symmetry, the same code as the walk's). A model of a diagram
    not annotated is refused with `--symmetry: the model's diagram is not
-   annotated with its symmetry; annotate it first with csdfirsym CHECKS <
-   DIAGRAM.json`, as `--por` is naming `csdfirpor`. The driver
+   annotated with its symmetry; annotate it first with csdfirbmcshrink -symmetry CHECKS <
+   DIAGRAM.json`, as `--por` is naming `csdfirbmcshrink -por`. The driver
    takes no option giving the environment (`--env` was removed, #515,
    step 1.5b): every function of it is defined in DEFS or given in the
    checks' `ENVIRONMENT`, so the model has no environment part

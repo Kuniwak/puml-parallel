@@ -42,7 +42,7 @@ type Independence map[string]map[string]map[int]string
 // Independent are the maps whose instances move independently in each
 // control state of d, each with the edges that move one, by their index,
 // and the received field naming the instance, as the annotation of a pass
-// says ({"independent": ...}, csdfirpor); nil when none says it. Two
+// says ({"independent": ...}, csdfirbmcshrink -por); nil when none says it. Two
 // passes saying it are refused, as is an edge that is no index.
 func (d *Diagram) Independent() (Independence, error) {
 	out, err := saidOnce[Independence](d, "independent", "the independence")
@@ -56,7 +56,7 @@ func (d *Diagram) Independent() (Independence, error) {
 }
 
 // Symmetry is what symmetry reduction renames a state by, as the pass
-// csdfirsym judged it: the groups of IDs of the symmetric types, each
+// csdfirbmcshrink -symmetry judged it: the groups of IDs of the symmetric types, each
 // sorted; the names that may hold an ID, the fields of an instance that
 // may, and the maps an ID indexes, each sorted.
 type Symmetry struct {
@@ -67,7 +67,7 @@ type Symmetry struct {
 }
 
 // Symmetry is the symmetry of d as the annotation of a pass says it
-// ({"symmetry": ...}, csdfirsym); nil when none says it. Two passes saying
+// ({"symmetry": ...}, csdfirbmcshrink -symmetry); nil when none says it. Two passes saying
 // it are refused, as is a symmetry of no group.
 func (d *Diagram) Symmetry() (*Symmetry, error) {
 	out, err := saidOnce[Symmetry](d, "symmetry", "the symmetry")
@@ -106,12 +106,13 @@ func saidOnce[T any](d *Diagram, key, what string) (*T, error) {
 	return out, nil
 }
 
-// Annotate is the diagram's JSON raw with body as the annotation of the
-// pass named pass, written among its annotations ({"annotations": {PASS:
-// BODY}}), replacing that pass's own, every other part of raw, numbers
-// included, written as it is read: how a pass over CSDF-IR records what
-// it did, which Removed and Independent read.
-func Annotate(source io.Reader, pass string, body any) ([]byte, error) {
+// Annotate is the diagram's JSON raw with the keys of body written into
+// the annotation of the pass named pass ({"annotations": {PASS: {KEY:
+// VALUE, ...}}}), replacing those it had and keeping its others, every
+// other part of raw, numbers included, written as it is read: how a pass
+// records what it did, each of its reductions under its own key, which
+// Removed, Independent and Symmetry read.
+func Annotate(source io.Reader, pass string, body map[string]any) ([]byte, error) {
 	raw, err := io.ReadAll(source)
 	if err != nil {
 		return nil, fmt.Errorf("core.Annotate: %w", err)
@@ -128,7 +129,14 @@ func Annotate(source io.Reader, pass string, body any) ([]byte, error) {
 			return nil, errors.New("core.Annotate: the annotations are not an object")
 		}
 	}
-	annotations[pass] = body
+	own := map[string]any{}
+	if a, ok := annotations[pass]; ok {
+		if own, ok = a.(map[string]any); !ok {
+			return nil, fmt.Errorf("core.Annotate: the annotation %s is not an object", pass)
+		}
+	}
+	maps.Copy(own, body)
+	annotations[pass] = own
 	tree["annotations"] = annotations
 	return json.Marshal(tree)
 }

@@ -265,10 +265,10 @@ func jsonDiagrams(t *testing.T) map[string]struct {
 		},
 		"an annotation of a pass": {
 			d: &core.Diagram{PostMode: core.PostModePredicate, States: []string{"s0"}, Vars: map[string][]string{}, Init: "s0", InitPost: clause.And{},
-				Annotations: map[string]json.RawMessage{"csdfircone": json.RawMessage(`{"removed":["x"]}`)}},
+				Annotations: map[string]json.RawMessage{"csdfirbmcshrink": json.RawMessage(`{"removed":["x"]}`)}},
 			want: `{"version": 7, "post_mode": "predicate", "name": "", "states": ["s0"], "labels": {}, "vars": {"s0": []}, "channels": {},
 "init": "s0", "init_post": [], "init_drawn": [], "edges": [], "ends": [], "assumes": [], "families": [],
-"annotations": {"csdfircone": {"removed": ["x"]}}}`,
+"annotations": {"csdfirbmcshrink": {"removed": ["x"]}}}`,
 		},
 		"a diagram of next-state functions": {
 			d: &core.Diagram{PostMode: core.PostModeNextStateFunc, States: []string{"s0"}, Vars: map[string][]string{"s0": {"n"}}, Types: map[string]types.Type{"n": types.Named("N")}, Init: "s0",

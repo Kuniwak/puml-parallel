@@ -24,7 +24,7 @@ func TestWriteTextAndWriteJSONReportAsCsdfbmcDoes(t *testing.T) {
 	firstDeadlock.Deadlocks = firstDeadlock.Deadlocks[:1]
 	leftOut := &Result{States: 3, LeftOut: []string{"memo", "note"},
 		Deadlocks: []Finding{{State: "open", Values: []*value.Value{value.Int(1), value.LeftOut, value.LeftOut}, Trace: []string{"FILE(id=t1)"}}}}
-	removed := &Result{States: 2, Removed: map[string][]string{"csdfircone": {"k", "m"}, "other": {}}}
+	removed := &Result{States: 2, Removed: map[string][]string{"csdfirbmcshrink": {"k", "m"}, "other": {}}}
 	stats := &Result{States: 3, Stats: []EdgeStats{
 		{Edge: "a --> b : x (line 3)", Tried: 4, Pruned: 1, PrunedBy: map[string]int{"atom": 1}, GuardEvaluated: 5, GuardHeld: 2, Checked: 6, Successors: 2, Ranged: []string{"?n", "v'"}},
 		{Edge: "b --> a : y (line 4)", Index: 1, Tried: 1, GuardEvaluated: 1, GuardHeld: 1, Checked: 1, Successors: 1},
@@ -58,11 +58,11 @@ deadlock at open [1, {'left_out': True}, {'left_out': True}] after ['FILE(id=t1)
 			`"deadlocks": [{"at": {"state": "open", "values": [1, {"left_out": true}, {"left_out": true}]}, "trace": ["FILE(id=t1)"]}], ` +
 			`"bound_reached": [], "violations": [], "left_out": ["memo", "note"], "reductions": ["cone", "por"]}` + "\n"},
 		"text, what each pass removed": {write: WriteText, result: removed, report: Report{}, want: `states: 2
-removed by csdfircone, not in the model: k, m
+removed by csdfirbmcshrink, not in the model: k, m
 removed by other, not in the model: nothing
 `},
 		"JSON, what each pass removed": {write: WriteJSON, result: removed, report: Report{Bound: 10}, want: `{"states": 2, "truncated": false, "bound": 10, ` +
-			`"deadlocks": [], "bound_reached": [], "violations": [], "left_out": [], "removed": {"csdfircone": ["k", "m"], "other": []}, "reductions": []}` + "\n"},
+			`"deadlocks": [], "bound_reached": [], "violations": [], "left_out": [], "removed": {"csdfirbmcshrink": ["k", "m"], "other": []}, "reductions": []}` + "\n"},
 		"text, what each edge took": {write: WriteText, result: stats, report: Report{}, want: `states: 3
 stats per edge, most valuations checked first:
   [0] a --> b : x (line 3): tried 4, pruned 1 (atom 1), guard evaluated 5, guard held 2, valuations checked 6, successors 2; ranged over their types: ?n, v'

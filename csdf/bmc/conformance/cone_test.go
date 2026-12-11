@@ -92,7 +92,7 @@ func TestTheConedDiagramReportsWhatCsdfirbmcGoConeReports(t *testing.T) {
 			if diff := cmp.Diff(want, got); diff != "" {
 				t.Errorf("the coned diagram (-csdfirbmc go --cone +coned):\n%s", diff)
 			}
-			if diff := cmp.Diff(map[string]any{explore.ConeAnnotation: leftOut}, removed); diff != "" {
+			if diff := cmp.Diff(map[string]any{explore.Annotation: leftOut}, removed); diff != "" {
 				t.Errorf("removed (-left_out +removed):\n%s", diff)
 			}
 		})

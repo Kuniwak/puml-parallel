@@ -75,7 +75,7 @@ markers and runs the other rules, and atom-language-unchecked says the atoms
 are not checked; so it does of a language whose glue is not found, and of a
 file recording no language nothing is asked.
 Given -checks CHECKS, csdflint also judges the declaration of SYMMETRIC of
-the checks data CHECKS over each diagram, which csdfirsym annotates as the
+the checks data CHECKS over each diagram, which csdfirbmcshrink -symmetry annotates as the
 user's assertion without judging it: a literal naming an ID, an atom
 telling IDs apart (asked of the glue by symmetric), a function of the
 environment, tried of every value of its arguments, and the checks code
