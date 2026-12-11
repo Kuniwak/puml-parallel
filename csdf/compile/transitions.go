@@ -95,8 +95,8 @@ type transitionsWriter struct {
 	usesDefs     bool
 	usesBuiltins bool
 	usesCore     bool
-	pre          *[]entry // where a condition being written puts the entries it reads; nil outside one
-	entries      int      // the entries read so far, which name them
+	pre          *[]read // where a condition being written puts what it reads that may be missing; nil outside one
+	reads        int     // the reads so far, which name them
 }
 
 // writeTransitions is the diagram d written as code (emitted.Diagram),
@@ -275,8 +275,8 @@ func (l *lines) line(format string, args ...any) {
 // test writes c as a test: fail when it does not hold, after returning an
 // error of its call.
 func (l *lines) test(c condition, fail string) {
-	for _, e := range c.pre {
-		l.line("%s, ok, err := builtins.Lookup(%s, %s)", e.name, e.m, e.k)
+	for _, r := range c.pre {
+		l.line("%s, ok, err := %s", r.name, r.call)
 		l.line("if err != nil {")
 		l.line("\treturn nil, err")
 		l.line("}")
@@ -652,19 +652,21 @@ func (w *transitionsWriter) stateless(x, st string, at place) error {
 type condition struct {
 	expr string
 	errs bool
-	pre  []entry
+	pre  []read
 }
 
-// entry is an entry of a map a condition reads, m[k], read before it
-// into name: a condition reading an entry its map has not fails.
-type entry struct{ name, m, k string }
+// read is what a condition reads that may be missing, an entry of a map,
+// m[k], read before it into name by call, a Go call giving the value,
+// whether it is there and an error: a condition reading what is missing
+// fails.
+type read struct{ name, call string }
 
 // condition is the conjunct c of a guard, or, post, of a post, as a test
 // of the values sc names: an atom of the definitions called, a function
 // of the environment decided, a post's atom asked whether the values
 // after the step are among its tuples, and @eq and @ne compared.
 func (w *transitionsWriter) condition(c clause.Formula, sc stepScope, post bool, at place) (condition, error) {
-	var pre []entry
+	var pre []read
 	w.pre = &pre
 	defer func() { w.pre = nil }()
 	cond, err := w.conditionOf(c, sc, post, at)
@@ -672,8 +674,8 @@ func (w *transitionsWriter) condition(c clause.Formula, sc stepScope, post bool,
 	return cond, err
 }
 
-// conditionOf is condition but for the entries it reads, which it puts in
-// w.pre.
+// conditionOf is condition but for what it reads that may be missing,
+// which it puts in w.pre.
 func (w *transitionsWriter) conditionOf(c clause.Formula, sc stepScope, post bool, at place) (condition, error) {
 	switch c := c.(type) {
 	case clause.Atom:
@@ -915,10 +917,10 @@ func (w *transitionsWriter) term(t clause.Term, sc stepScope, at place) (string,
 		if err != nil {
 			return "", err
 		}
-		name := fmt.Sprintf("entry%d", w.entries)
-		w.entries++
+		name := fmt.Sprintf("entry%d", w.reads)
+		w.reads++
 		w.usesBuiltins = true
-		*w.pre = append(*w.pre, entry{name: name, m: m, k: k})
+		*w.pre = append(*w.pre, read{name: name, call: fmt.Sprintf("builtins.Lookup(%s, %s)", m, k)})
 		return name, nil
 	case clause.Field:
 		return "", at.refuse("the field of a record, t.f", "")
