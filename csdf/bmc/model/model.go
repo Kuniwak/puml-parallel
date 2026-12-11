@@ -95,21 +95,6 @@ type Core interface {
 	// from its chooser. The guard and the post decide whether a step is
 	// taken with the values given.
 	LabelledTransitions(ctx context.Context, s State, src Sources) ([]Labelled, error)
-	// Guards are the values of the guards of the edges out of s, taken or
-	// not, of each tuple of the fields of its event src gives as
-	// LabelledTransitions takes them, per edge in order; none of a model
-	// that cannot tell them, such as one walking the diagram.
-	Guards(ctx context.Context, s State, src Sources) ([]Guarded, error)
-}
-
-// Guarded is the values of the guard of the edge of index Edge out of a
-// state, its event's fields of the values Values: per conjunct of the
-// guard in order, the value of each of its leaves in the order of
-// guardtree.LeafPaths.
-type Guarded struct {
-	Edge   int
-	Values []*value.Value
-	Guard  [][]*bool
 }
 
 // Checked is the parts of a model of its checks data: its invariants,
@@ -253,11 +238,16 @@ type Typed struct {
 
 // Labelled is a pair of the transitioner, the index of its edge and the
 // values of the fields of its event, in the order of the edge's Fields;
-// none for ✓.
+// none for ✓. Guard is the values of the leaves of the guard of the edge
+// as the step took it: per conjunct in order, the value of each of its
+// leaves in the order of guardtree.LeafPaths, nil of a leaf the guard
+// does not evaluate, as || and && short-circuit. A pair is a step taken,
+// so a leaf true here is true of an edge taken (#552); none for ✓.
 type Labelled struct {
 	Transition
 	Edge   int
 	Values []*value.Value
+	Guard  [][]*bool
 }
 
 // Edge is what a driver reads of an edge of the IR: its channel and the

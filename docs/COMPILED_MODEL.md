@@ -84,7 +84,6 @@ type Core interface {
 	Initial(ctx context.Context) ([]State, error)
 	Inputs(ctx context.Context, s State, channel string) ([][]*value.Value, error)
 	LabelledTransitions(ctx context.Context, s State, src Sources) ([]Labelled, error)
-	Guards(ctx context.Context, s State, src Sources) ([]Guarded, error)
 }
 type Checked interface {
 	Broken(ctx context.Context, s State) ([]string, error)
@@ -155,8 +154,7 @@ Each part comes from a requirement:
 |---|---|
 | `Initial` | the initializer |
 | `Inputs` | the inputter |
-| `LabelledTransitions` | the transitioner, taking its sources so that an animation enters values freely and the differential test shares one model's with another |
-| `Guards` | the values of the leaves of the guards of the edges out of a state, taken or not, of each tuple of inputs its sources give: per conjunct, a value per leaf of its truth structure as the Go glue answers `boundaries` (docs/GLUE_COMMANDS.md), which the witnesses of the guard criterion carry (#552); a model that walks the diagram gives none |
+| `LabelledTransitions` | the transitioner, taking its sources so that an animation enters values freely and the differential test shares one model's with another; each pair carries the values of the leaves of its edge's guard as the step took it (`Labelled.Guard`): per conjunct, a value per leaf of its truth structure as the Go glue answers `boundaries` (docs/GLUE_COMMANDS.md), nil of a leaf the guard does not evaluate, so that a leaf true is one of an edge taken, which the witnesses of the guard criterion carry (#552) |
 | `Values` | the value-space function, per `TYPES` |
 | `Schema` | the state and value type definitions |
 | `Broken` | the checks data's invariants, which BMC reports (Emitted models); the environment is fixed when the model is emitted, so no part gives it (docs/GLUE_COMMANDS.md, step 7) |

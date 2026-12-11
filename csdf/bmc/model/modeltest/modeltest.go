@@ -19,11 +19,13 @@ func State(c string) model.State {
 }
 
 // Pair is a pair out of a control state: the index of its edge, -1 for
-// ✓, the values of its fields and the control state after it.
+// ✓, the values of its fields, the control state after it and the
+// values of the leaves of its guard (model.Labelled).
 type Pair struct {
 	Edge   int
 	Values []*value.Value
 	Next   string
+	Guard  [][]*bool
 }
 
 // End is the pair of ✓.
@@ -67,11 +69,6 @@ func (g *Graph) Inputs(context.Context, model.State, string) ([][]*value.Value, 
 
 func (g *Graph) Edges() []model.Edge { return g.Labels }
 
-// Guards are none: a graph has no guards.
-func (g *Graph) Guards(context.Context, model.State, model.Sources) ([]model.Guarded, error) {
-	return nil, nil
-}
-
 func (g *Graph) LabelledTransitions(_ context.Context, s model.State, _ model.Sources) ([]model.Labelled, error) {
 	var out []model.Labelled
 	for _, p := range g.Pairs[s.Control] {
@@ -79,7 +76,7 @@ func (g *Graph) LabelledTransitions(_ context.Context, s model.State, _ model.So
 			out = append(out, model.Labelled{Transition: model.Transition{Event: model.Tick, Next: model.Terminated}, Edge: -1})
 			continue
 		}
-		out = append(out, model.Labelled{Transition: model.Transition{Event: g.Labels[p.Edge].Channel, Next: State(p.Next)}, Edge: p.Edge, Values: p.Values})
+		out = append(out, model.Labelled{Transition: model.Transition{Event: g.Labels[p.Edge].Channel, Next: State(p.Next)}, Edge: p.Edge, Values: p.Values, Guard: p.Guard})
 	}
 	return out, nil
 }

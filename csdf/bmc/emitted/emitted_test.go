@@ -121,8 +121,7 @@ func TestInitialAreTheStartsOfTheStartPostWithTheGhostsInitial(t *testing.T) {
 	}
 }
 
-func TestLabelledTransitionsTakeEachEdgeOfTheValuesTheSourcesGive(t *testing.T) {
-	m := newCounter(t)
+func TestLabelledTransitionsTakeEachEdgeOfTheValuesTheSourcesGiveEachWithTheLeavesOfItsGuard(t *testing.T) {
 	given := model.Sources{
 		Inputs: func(context.Context, model.State, string) ([][]*value.Value, error) {
 			return [][]*value.Value{{value.Int(2)}}, nil
@@ -131,31 +130,36 @@ func TestLabelledTransitionsTakeEachEdgeOfTheValuesTheSourcesGive(t *testing.T) 
 			return [][]*value.Value{{value.Int(7)}}, nil
 		},
 	}
+	own := func(m model.Model) model.Sources { return model.Own(m) }
 	for name, c := range map[string]struct {
 		s    model.State
-		src  model.Sources
+		src  func(model.Model) model.Sources
 		want []model.Labelled
 	}{
-		"the model's own sources, the guard dropping the value of n": {state("counting", 0, 0), model.Own(m), []model.Labelled{
-			{Transition: model.Transition{Event: "set(v=1)", Next: state("counting", 1, 1)}, Edge: 0, Values: []*value.Value{value.Int(1)}},
+		"the model's own sources, the guard dropping the value of n": {state("counting", 0, 0), own, []model.Labelled{
+			{Transition: model.Transition{Event: "set(v=1)", Next: state("counting", 1, 1)}, Edge: 0, Values: []*value.Value{value.Int(1)}, Guard: [][]*bool{{new(true)}}},
 		}},
-		"a post leaving n open, of the chooser": {state("counting", 1, 0), model.Own(m), []model.Labelled{
-			{Transition: model.Transition{Event: "set(v=0)", Next: state("counting", 0, 1)}, Edge: 0, Values: []*value.Value{value.Int(0)}},
-			{Transition: model.Transition{Event: "stop", Next: state("counted", 0, 0)}, Edge: 1, Values: []*value.Value{}},
-			{Transition: model.Transition{Event: "stop", Next: state("counted", 1, 0)}, Edge: 1, Values: []*value.Value{}},
+		"a post leaving n open, of the chooser": {state("counting", 1, 0), own, []model.Labelled{
+			{Transition: model.Transition{Event: "set(v=0)", Next: state("counting", 0, 1)}, Edge: 0, Values: []*value.Value{value.Int(0)}, Guard: [][]*bool{{new(true)}}},
+			{Transition: model.Transition{Event: "stop", Next: state("counted", 0, 0)}, Edge: 1, Values: []*value.Value{}, Guard: [][]*bool{{new(true)}}},
+			{Transition: model.Transition{Event: "stop", Next: state("counted", 1, 0)}, Edge: 1, Values: []*value.Value{}, Guard: [][]*bool{{new(true)}}},
 		}},
-		"sources given, beyond the sample": {state("counting", 1, 0), given, []model.Labelled{
-			{Transition: model.Transition{Event: "set(v=2)", Next: state("counting", 2, 1)}, Edge: 0, Values: []*value.Value{value.Int(2)}},
-			{Transition: model.Transition{Event: "stop", Next: state("counted", 7, 0)}, Edge: 1, Values: []*value.Value{}},
+		"sources given, beyond the sample": {state("counting", 1, 0), func(model.Model) model.Sources { return given }, []model.Labelled{
+			{Transition: model.Transition{Event: "set(v=2)", Next: state("counting", 2, 1)}, Edge: 0, Values: []*value.Value{value.Int(2)}, Guard: [][]*bool{{new(true)}}},
+			{Transition: model.Transition{Event: "stop", Next: state("counted", 7, 0)}, Edge: 1, Values: []*value.Value{}, Guard: [][]*bool{{new(true)}}},
 		}},
-		"an end edge, as ✓": {state("counted", 1, 0), model.Own(m), []model.Labelled{
+		"an end edge, as ✓": {state("counted", 1, 0), own, []model.Labelled{
 			{Transition: model.Transition{Event: model.Tick, Next: model.Terminated}, Edge: -1},
 		}},
-		"after ✓, none": {model.Terminated, model.Own(m), nil},
+		"after ✓, none": {model.Terminated, own, nil},
 	} {
 		t.Run(name, func(t *testing.T) {
+			// Setup
+			m := newCounter(t)
+			src := c.src(m)
+
 			// Execute
-			got, err := m.LabelledTransitions(t.Context(), c.s, c.src)
+			got, err := m.LabelledTransitions(t.Context(), c.s, src)
 
 			// Verify
 			if err != nil {
@@ -168,32 +172,35 @@ func TestLabelledTransitionsTakeEachEdgeOfTheValuesTheSourcesGive(t *testing.T) 
 	}
 }
 
-func TestGuardsAreTheLeavesOfTheGuardOfEachEdgeOutOfAStateOfEachTupleTheSourcesGive(t *testing.T) {
-	m := newCounter(t)
-	for name, c := range map[string]struct {
-		s    model.State
-		want []model.Guarded
-	}{
-		"each edge, each tuple of its inputs, taken or not": {state("counting", 0, 0), []model.Guarded{
-			{Edge: 0, Values: []*value.Value{value.Int(0)}, Guard: [][]*bool{{new(false)}}},
-			{Edge: 0, Values: []*value.Value{value.Int(1)}, Guard: [][]*bool{{new(true)}}},
-			{Edge: 1, Values: []*value.Value{}, Guard: [][]*bool{{new(false)}}},
-		}},
-		"a state of no edge out, none": {state("counted", 1, 0), nil},
-		"after ✓, none":                {model.Terminated, nil},
-	} {
-		t.Run(name, func(t *testing.T) {
-			// Execute
-			got, err := m.Guards(t.Context(), c.s, model.Own(m))
+func TestLabelledTransitionsEvaluateNoGuardLeavesOfAnEdgeNotTaken(t *testing.T) {
+	// Setup
+	d := counter()
+	d.Edges[1].Guard = func(emitted.Calls, []*value.Value, []*value.Value) ([][]*bool, error) {
+		return nil, errors.New("a leaf the guard would not evaluate")
+	}
+	m := newModel(t, d, module())
 
-			// Verify
-			if err != nil {
-				t.Fatal(err)
-			}
-			if diff := cmp.Diff(c.want, got, eq); diff != "" {
-				t.Errorf("Guards (-want +got):\n%s", diff)
-			}
-		})
+	// Execute
+	_, err := m.LabelledTransitions(t.Context(), state("counting", 0, 0), model.Own(m))
+
+	// Verify
+	if err != nil {
+		t.Errorf("LabelledTransitions error = %v, want the leaves of stop, not taken at n = 0, not evaluated", err)
+	}
+}
+
+func TestLabelledTransitionsRefuseATakenEdgeGivingNoGuardLeaves(t *testing.T) {
+	// Setup
+	d := counter()
+	d.Edges[0].Guard = nil
+	m := newModel(t, d, module())
+
+	// Execute
+	_, err := m.LabelledTransitions(t.Context(), state("counting", 0, 0), model.Own(m))
+
+	// Verify
+	if err == nil {
+		t.Error("LabelledTransitions error = nil, want an edge of no Guard refused")
 	}
 }
 
