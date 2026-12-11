@@ -1210,7 +1210,8 @@ increments each a failing test first and one commit:
    refuses by). What tells IDs apart is an ERROR
    (`symmetric-tells-ids-apart`); what it cannot judge, such as a function
    of the environment of an argument of no type to try it of, a glue not
-   answering `symmetric`, or a diagram the walk does not read, a WARN
+   answering `symmetric`, a glue not found or not answering `checks`
+   with the values of the types (the whole declaration), or a diagram the walk does not read, a WARN
    (`symmetric-unjudged`). csdfglue-go answers both requests as the
    in-process walk judges them (the atom with the DEFS, the checks code as
    the source written of the data, reaching the functions it names in the
