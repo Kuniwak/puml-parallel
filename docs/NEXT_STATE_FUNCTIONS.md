@@ -301,7 +301,8 @@ a state variable of both the edge's source and its target; a copy source
 y that is not a state variable of the edge's source; a hinted variable,
 x or y, that the edge's post does not read as a hole `$x`; a variable
 both unchanged and a copy target; a hint on an edge with no
-post, which is the identity already. The parser moves the hints into the
+post, which is the identity already; a hint line in a diagram whose posts
+are predicates, which have no `@apply` to hold it. The parser moves the hints into the
 `@apply` it elaborates, and a composing tool keeps them there, renamed
 with the term's names, writing them out only as the directive lines of
 the edge whose post holds the term (Its internal form). A hint is

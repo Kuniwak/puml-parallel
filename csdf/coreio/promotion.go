@@ -79,17 +79,19 @@ func ReadPromotionTree(file string, tree *cst.SyntaxTree, lift Lift, given *core
 
 // elaborate turns each post of the controller r read from tree into the
 // apply it means, the hint lines bound to its edge in it, when the
-// promotion is in next-state-func mode (ElaborateController).
+// promotion is in next-state-func mode (ElaborateController); in
+// predicate mode a hint line is refused (Hinted.InPredicates).
 func (r *promotionReader) elaborate(tree *cst.SyntaxTree) error {
 	hints, err := csdf.EdgeHints(tree.Body)
 	if err != nil {
 		return err
 	}
-	if r.p.PostMode != core.PostModeNextStateFunc {
-		return nil
-	}
 	start := csdf.StartLine(tree.Body)
-	return ElaborateController(&r.p, start, r.hinted(hints[start], hints))
+	hinted := r.hinted(hints[start], hints)
+	if r.p.PostMode != core.PostModeNextStateFunc {
+		return hinted.InPredicates()
+	}
+	return ElaborateController(&r.p, start, hinted)
 }
 
 // readPromotion reads tree, read from file, as ReadPromotionTree does,

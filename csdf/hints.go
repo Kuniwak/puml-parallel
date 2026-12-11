@@ -50,6 +50,20 @@ func (h Hints) Lines() []int {
 	return out
 }
 
+// First is the marker and the line of the first hint line of h, "" and 0
+// when h holds none.
+func (h Hints) First() (marker string, line int) {
+	for _, k := range []struct {
+		marker string
+		line   int
+	}{{cst.UnchangedMarker, h.UnchangedLine}, {cst.CopiesMarker, h.CopiesLine}, {cst.ReadsMarker, h.ReadsLine}} {
+		if k.line != 0 && (line == 0 || k.line < line) {
+			marker, line = k.marker, k.line
+		}
+	}
+	return marker, line
+}
+
 // EdgeHints are the hint lines of body bound to the edge, the start edge
 // as any other, written right after their run (cst.AfterRun), by the line
 // of the edge. Refused, naming the line: a body a hint line's grammar does

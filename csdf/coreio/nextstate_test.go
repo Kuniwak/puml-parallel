@@ -273,3 +273,27 @@ func TestWithHints(t *testing.T) {
 		})
 	}
 }
+
+func TestLowerRefusesHintLinesInPredicatePosts(t *testing.T) {
+	cases := map[string]struct{ source, want string }{
+		"a plain diagram": {
+			source: strings.Replace(hintedSource("' CSDF-HINT-UNCHANGED total\n"), "@enduml", "' CSDF-POST-MODE predicate\n@enduml", 1),
+			want:   "the CSDF-HINT-UNCHANGED line at line 11 is a hint of a next-state function, and the diagram's posts are predicates",
+		},
+		"a global diagram": {
+			source: "@startuml\nstate \"r\" as r {\n  state \"m : (k : K) ⇸ S\" as rm <<promote>> {\n    !include S.puml\n  }\n}\nr : c ; N\n[*] --> r\n' CSDF-HINT-READS c:\nr --> r : tick ; ; $c' = $c\n' CSDF-POST-MODE predicate\n@enduml\n",
+			want:   "the CSDF-HINT-READS line at line 9 is a hint of a next-state function, and the diagram's posts are predicates",
+		},
+	}
+	for name, c := range cases {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			_, _, err := coreio.ReadExpandedBytes("test.puml", strings.NewReader(c.source), coreio.SourcesIncluder(map[string]string{"S.puml": "@startuml\nstate \"s\" as s\n[*] --> s\n' CSDF-POST-MODE predicate\n@enduml\n"}), coreio.NoLift)
+
+			// Assert
+			if err == nil || !strings.Contains(err.Error(), c.want) {
+				t.Errorf("error = %v, want it to contain %q", err, c.want)
+			}
+		})
+	}
+}

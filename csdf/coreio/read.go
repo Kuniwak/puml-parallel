@@ -245,6 +245,8 @@ func lowerTree(file string, tree *cst.SyntaxTree, of func(clause.Syntax) (clause
 		if err := Elaborate(d, hintedOf(src)); err != nil {
 			return nil, err
 		}
+	} else if err := hintedOf(src).InPredicates(); err != nil {
+		return nil, err
 	}
 	if err := d.WellFormed(); err != nil {
 		return nil, err

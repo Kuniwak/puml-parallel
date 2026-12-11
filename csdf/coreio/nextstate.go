@@ -35,6 +35,19 @@ type Hinted struct {
 	Edges []csdf.Hints
 }
 
+// InPredicates refuses h, the hints of a diagram whose posts are
+// predicates, which have no apply to hold them, naming the first line of
+// the first edge holding one (docs/NEXT_STATE_FUNCTIONS.md, unchanged and
+// copies).
+func (h Hinted) InPredicates() error {
+	for _, e := range append([]csdf.Hints{h.Init}, h.Edges...) {
+		if marker, line := e.First(); line != 0 {
+			return csdf.NewParseError(line, 1, fmt.Errorf("the %s line at line %d is a hint of a next-state function, and the diagram's posts are predicates", marker, line))
+		}
+	}
+	return nil
+}
+
 // Unhinted are the hints of edges, none bound to any.
 func Unhinted(edges []core.Edge) Hinted { return Hinted{Edges: make([]csdf.Hints, len(edges))} }
 
