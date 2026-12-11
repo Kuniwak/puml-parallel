@@ -6,6 +6,7 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
+	"github.com/Kuniwak/puml-parallel/v14/csdf"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
@@ -118,7 +119,7 @@ func TestElaborateTurnsEachPostOfADiagramIntoItsApply(t *testing.T) {
 	}
 
 	// Execute
-	err = coreio.Elaborate(d, coreio.Hinted{})
+	err = coreio.Elaborate(d, coreio.Unhinted(d.Edges))
 
 	// Assert
 	if err != nil {
@@ -136,25 +137,6 @@ func hintedSource(lines string) string {
 		lines + "busy --> idle : finish!r ; ; Finish($total, $last, $count)\nidle --> busy : go\nnote as channels\n  channel finish : N\n  channel go\nend note\n@enduml\n"
 }
 
-func TestLowerMovesTheHintsOfAnEdgeIntoItsApply(t *testing.T) {
-	// Execute
-	d, err := readNextStateFuncs(hintedSource("' CSDF-HINT-UNCHANGED total\n' CSDF-HINT-COPIES last <- count\n' CSDF-HINT-READS r: $count, total:\n"))
-
-	// Assert
-	if err != nil {
-		t.Fatal(err)
-	}
-	a := d.Edges[0].Post.Conjuncts[0].(clause.Apply)
-	got := clause.Apply{Unchanged: a.Unchanged, Copies: a.Copies, Reads: a.Reads}
-	want := clause.Apply{
-		Unchanged: []clause.Term{free("total", false)},
-		Copies:    []clause.Copy{{To: free("last", false), From: free("count", false)}},
-		Reads:     []clause.Read{{Key: "r", Holes: []clause.Term{free("count", false)}}, {Key: "total"}},
-	}
-	if diff := cmp.Diff(want, got); diff != "" {
-		t.Errorf("the hints (-want +got):\n%s", diff)
-	}
-}
 
 func TestLowerRefusesHintsTheEdgeBreaks(t *testing.T) {
 	cases := map[string]struct{ source, want string }{
@@ -200,16 +182,87 @@ func TestLowerRefusesHintsTheEdgeBreaks(t *testing.T) {
 	}
 }
 
-func TestLowerTakesAReadsHintOnTheStartEdge(t *testing.T) {
-	// Execute
-	d, err := readNextStateFuncs(strings.Replace(hintedSource(""), "[*] --> idle : Start()\n", "' CSDF-HINT-READS total:\n[*] --> idle : Start()\n", 1))
-
-	// Assert
-	if err != nil {
-		t.Fatal(err)
+func TestLowerMovesTheHintsOfAnEdgeIntoItsApply(t *testing.T) {
+	cases := map[string]struct {
+		source string
+		post   func(d *core.Diagram) clause.And
+		want   clause.Apply
+	}{
+		"an edge": {
+			source: hintedSource("' CSDF-HINT-UNCHANGED total\n' CSDF-HINT-COPIES last <- count\n' CSDF-HINT-READS r: $count, total:\n"),
+			post:   func(d *core.Diagram) clause.And { return d.Edges[0].Post },
+			want: clause.Apply{
+				Unchanged: []clause.Term{free("total", false)},
+				Copies:    []clause.Copy{{To: free("last", false), From: free("count", false)}},
+				Reads:     []clause.Read{{Key: "r", Holes: []clause.Term{free("count", false)}}, {Key: "total"}},
+			},
+		},
+		"the start edge": {
+			source: strings.Replace(hintedSource(""), "[*] --> idle : Start()\n", "' CSDF-HINT-READS total:\n[*] --> idle : Start()\n", 1),
+			post:   func(d *core.Diagram) clause.And { return d.InitPost },
+			want:   clause.Apply{Reads: []clause.Read{{Key: "total"}}},
+		},
 	}
-	want := []clause.Read{{Key: "total"}}
-	if diff := cmp.Diff(want, d.InitPost.Conjuncts[0].(clause.Apply).Reads); diff != "" {
-		t.Errorf("(-want +got):\n%s", diff)
+	for name, c := range cases {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			d, err := readNextStateFuncs(c.source)
+
+			// Assert
+			if err != nil {
+				t.Fatal(err)
+			}
+			a := c.post(d).Conjuncts[0].(clause.Apply)
+			got := clause.Apply{Unchanged: a.Unchanged, Copies: a.Copies, Reads: a.Reads}
+			if diff := cmp.Diff(c.want, got); diff != "" {
+				t.Errorf("the hints (-want +got):\n%s", diff)
+			}
+		})
+	}
+}
+
+func TestWithHints(t *testing.T) {
+	// Setup
+	post := clause.Atom{Parts: []clause.Part{clause.Text("F("), clause.Hole{Term: free("x", false)}, clause.Text(")")}}
+	a := clause.Apply{Post: post, Out: []clause.Output{{Var: free("x", true), Key: "x"}}}
+	at := coreio.Ends{Edge: "s --> s : c", Src: []string{"x", "y"}, Dst: []string{"x"}}
+	cases := map[string]struct {
+		hints   csdf.Hints
+		want    clause.Apply
+		wantErr string
+	}{
+		"none": {want: a},
+		"each kind": {
+			hints: csdf.Hints{Unchanged: []csdf.Var{"x"}, UnchangedLine: 1, Reads: []csdf.Read{{Key: "x", Holes: []csdf.Var{"x"}}}, ReadsLine: 2},
+			want:  clause.Apply{Post: post, Out: a.Out, Unchanged: []clause.Term{free("x", false)}, Reads: []clause.Read{{Key: "x", Holes: []clause.Term{free("x", false)}}}},
+		},
+		"a variable of the source alone": {
+			hints:   csdf.Hints{Copies: []csdf.Copy{{To: "x", From: "y"}}, CopiesLine: 3},
+			wantErr: "the CSDF-HINT-COPIES line at line 3 names y, which is not a state variable of both the source and the target of the edge",
+		},
+		"a key not bound": {
+			hints:   csdf.Hints{Reads: []csdf.Read{{Key: "y"}}, ReadsLine: 4},
+			wantErr: "the CSDF-HINT-READS line at line 4 names the key y, which is no key of the edge's records",
+		},
+	}
+	for name, c := range cases {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			got, err := coreio.WithHints(a, at, c.hints)
+
+			// Assert
+			if c.wantErr != "" {
+				if err == nil || err.Error() != c.wantErr {
+					t.Errorf("error = %v, want %q", err, c.wantErr)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			if diff := cmp.Diff(c.want, got); diff != "" {
+				t.Errorf("(-want +got):\n%s", diff)
+			}
+		})
 	}
 }

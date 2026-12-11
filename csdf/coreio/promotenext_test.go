@@ -334,7 +334,7 @@ func TestElaborateControllerBindsTheKeysToTheVariablesOfItsTargetMode(t *testing
 		}}
 
 	// Execute
-	err := coreio.ElaborateController(&p, 4, coreio.Hinted{})
+	err := coreio.ElaborateController(&p, 4, coreio.Unhinted(p.Edges))
 
 	// Assert
 	if err != nil {

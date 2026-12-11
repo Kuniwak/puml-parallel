@@ -29,19 +29,14 @@ func Elaborate(d *core.Diagram, hinted Hinted) error {
 
 // Hinted are the hint lines bound to the edges of a diagram
 // (csdf.EdgeHints): Init, the start edge's, and Edges, each edge's by its
-// index, an edge past its end having none.
+// index, one per edge, an edge with none having the empty csdf.Hints.
 type Hinted struct {
 	Init  csdf.Hints
 	Edges []csdf.Hints
 }
 
-// edge is the hints of the edge at the index i.
-func (h Hinted) edge(i int) csdf.Hints {
-	if i < len(h.Edges) {
-		return h.Edges[i]
-	}
-	return csdf.Hints{}
-}
+// Unhinted are the hints of edges, none bound to any.
+func Unhinted(edges []core.Edge) Hinted { return Hinted{Edges: make([]csdf.Hints, len(edges))} }
 
 // elaboratePosts turns the start post, to init at the line initLine, and
 // the post of each of edges into the apply it means, its keys the
@@ -50,7 +45,10 @@ func (h Hinted) edge(i int) csdf.Hints {
 // is one next-state term of promotion is read by ElaborateTerm, of the
 // families.
 func elaboratePosts(init string, initLine int, initPost *clause.And, edges []core.Edge, own func(string) []string, vars map[string][]string, families []core.FamilyStates, hinted Hinted) error {
-	start := ends{edge: fmt.Sprintf("line %d: the start edge to %s", initLine, init), dst: own(init)}
+	if len(hinted.Edges) != len(edges) {
+		return fmt.Errorf("the hints of %d edges given for %d edges", len(hinted.Edges), len(edges))
+	}
+	start := Ends{Edge: fmt.Sprintf("line %d: the start edge to %s", initLine, init), Dst: own(init)}
 	post, err := applyOf(*initPost, outputs(own(init), nil, nil), start, hinted.Init, true)
 	if err != nil {
 		return err
@@ -58,10 +56,10 @@ func elaboratePosts(init string, initLine int, initPost *clause.And, edges []cor
 	*initPost = post
 	for i, e := range edges {
 		if t, ok := clause.OnePromote(e.Post); ok {
-			post, err = ElaborateTerm(families, t, e, hinted.edge(i))
+			post, err = ElaborateTerm(families, t, e, hinted.Edges[i])
 		} else {
-			at := ends{edge: fmt.Sprintf("line %d: %s", core.First(e.Drawn).Line, e.Name()), src: vars[e.Src], dst: own(e.Dst)}
-			post, err = applyOf(e.Post, outputs(own(e.Dst), vars[e.Src], e.Event.Fields), at, hinted.edge(i), false)
+			at := Ends{Edge: fmt.Sprintf("line %d: %s", core.First(e.Drawn).Line, e.Name()), Src: vars[e.Src], Dst: own(e.Dst)}
+			post, err = applyOf(e.Post, outputs(own(e.Dst), vars[e.Src], e.Event.Fields), at, hinted.Edges[i], false)
 		}
 		if err != nil {
 			return err
@@ -95,7 +93,7 @@ func ElaborateTerm(families []core.FamilyStates, t clause.Promote, e core.Edge, 
 		return e.Post, nil
 	}
 	t.Locals = f.Locals(t.Source, t.Target)
-	at := ends{edge: edge, src: f.Vars[t.Source], dst: f.Vars[t.Target]}
+	at := Ends{Edge: edge, Src: f.Vars[t.Source], Dst: f.Vars[t.Target]}
 	body, err := applyOf(t.Body, outputs(f.Vars[t.Target], f.Vars[t.Source], e.Event.Fields), at, hints, false)
 	if err != nil {
 		return clause.And{}, err
@@ -119,18 +117,18 @@ func outputs(dst, src []string, fields []core.Field) []clause.Output {
 	return out
 }
 
-// ends are what an edge's hints are judged against: edge, naming the
-// edge, and the state variables of its source, src, and of its target,
-// dst.
-type ends struct {
-	edge     string
-	src, dst []string
+// Ends are what an edge's hints are judged against: Edge, naming the
+// edge, and the state variables of its source, Src, and of its target,
+// Dst.
+type Ends struct {
+	Edge     string
+	Src, Dst []string
 }
 
 // applyOf is the apply of post, the post of the edge at names, binding
 // out, holding hints; none when post is omitted.
-func applyOf(post clause.And, out []clause.Output, at ends, hints csdf.Hints, start bool) (clause.And, error) {
-	edge := at.edge
+func applyOf(post clause.And, out []clause.Output, at Ends, hints csdf.Hints, start bool) (clause.And, error) {
+	edge := at.Edge
 	if len(post.Conjuncts) == 0 {
 		if !hints.IsEmpty() {
 			return clause.And{}, fmt.Errorf("%s: the hint at line %d is on an edge with no post, which is the identity already", edge, hints.Lines()[0])
@@ -160,20 +158,20 @@ func applyOf(post clause.And, out []clause.Output, at ends, hints csdf.Hints, st
 			return clause.And{}, fmt.Errorf("%s: a next-state function reads the state before the step, and its post reads %s', a variable after it", edge, v.Name)
 		}
 	}
-	apply := clause.Apply{Post: a, Out: out}
-	if err := withHints(&apply, at, hints); err != nil {
+	apply, err := WithHints(clause.Apply{Post: a, Out: out}, at, hints)
+	if err != nil {
 		return clause.And{}, fmt.Errorf("%s: %w", edge, err)
 	}
 	return clause.And{Conjuncts: []clause.Formula{apply}}, nil
 }
 
-// withHints puts hints, bound to the edge at, into a, an apply holding
+// WithHints is a with hints, bound to the edge at, put in it: a holds
 // its post and its keys. Refused, naming the line: an unchanged variable
 // or either variable of a copy that is not a state variable of both ends
 // of the edge or that the post does not read as a hole; a key of reads
 // that a does not bind, or a hole of reads that the post does not read
 // (docs/NEXT_STATE_FUNCTIONS.md, unchanged and copies).
-func withHints(a *clause.Apply, at ends, hints csdf.Hints) error {
+func WithHints(a clause.Apply, at Ends, hints csdf.Hints) (clause.Apply, error) {
 	holes := map[string]bool{}
 	for _, t := range a.Post.Args() {
 		if v, ok := t.(clause.Free); ok && !v.Primed {
@@ -182,7 +180,7 @@ func withHints(a *clause.Apply, at ends, hints csdf.Hints) error {
 	}
 	stateVar := func(line int, marker string, v csdf.Var) (clause.Term, error) {
 		name := string(v)
-		if !slices.Contains(at.src, name) || !slices.Contains(at.dst, name) {
+		if !slices.Contains(at.Src, name) || !slices.Contains(at.Dst, name) {
 			return nil, fmt.Errorf("the %s line at line %d names %s, which is not a state variable of both the source and the target of the edge", marker, line, name)
 		}
 		if !holes[name] {
@@ -193,35 +191,35 @@ func withHints(a *clause.Apply, at ends, hints csdf.Hints) error {
 	for _, v := range hints.Unchanged {
 		t, err := stateVar(hints.UnchangedLine, cst.UnchangedMarker, v)
 		if err != nil {
-			return err
+			return clause.Apply{}, err
 		}
 		a.Unchanged = append(a.Unchanged, t)
 	}
 	for _, c := range hints.Copies {
 		to, err := stateVar(hints.CopiesLine, cst.CopiesMarker, c.To)
 		if err != nil {
-			return err
+			return clause.Apply{}, err
 		}
 		from, err := stateVar(hints.CopiesLine, cst.CopiesMarker, c.From)
 		if err != nil {
-			return err
+			return clause.Apply{}, err
 		}
 		a.Copies = append(a.Copies, clause.Copy{To: to, From: from})
 	}
 	for _, r := range hints.Reads {
 		if !slices.ContainsFunc(a.Out, func(o clause.Output) bool { return o.Key == r.Key }) {
-			return fmt.Errorf("the %s line at line %d names the key %s, which is no key of the edge's records", cst.ReadsMarker, hints.ReadsLine, r.Key)
+			return clause.Apply{}, fmt.Errorf("the %s line at line %d names the key %s, which is no key of the edge's records", cst.ReadsMarker, hints.ReadsLine, r.Key)
 		}
 		read := clause.Read{Key: r.Key}
 		for _, h := range r.Holes {
 			if !holes[string(h)] {
-				return fmt.Errorf("the %s line at line %d names $%s, which is no hole of the post", cst.ReadsMarker, hints.ReadsLine, h)
+				return clause.Apply{}, fmt.Errorf("the %s line at line %d names $%s, which is no hole of the post", cst.ReadsMarker, hints.ReadsLine, h)
 			}
 			read.Holes = append(read.Holes, clause.Free{Name: string(h)})
 		}
 		a.Reads = append(a.Reads, read)
 	}
-	return nil
+	return a, nil
 }
 
 // ElaborateController turns each post of the controller of p, a promotion
