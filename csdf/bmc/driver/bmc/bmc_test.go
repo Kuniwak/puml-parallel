@@ -2,13 +2,11 @@ package bmc_test
 
 import (
 	"context"
-	"fmt"
-
 	"errors"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/check"
 	"slices"
 	"testing"
 
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/check"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/driver/bmc"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/model"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/model/modeltest"
@@ -140,27 +138,6 @@ func (b breaching) LabelledTransitions(ctx context.Context, s model.State, src m
 	return b.Graph.LabelledTransitions(ctx, s, src)
 }
 
-func TestRunStopsAtAPreconditionBrokenWithTheTraceToTheStateBeforeIt(t *testing.T) {
-	for _, jobs := range []int{1, 4} {
-		t.Run(fmt.Sprintf("jobs %d", jobs), func(t *testing.T) {
-			// Setup
-			m := breaching{Graph: modeltest.Chain(5), At: "s2"}
-
-			// Execute
-			_, err := bmc.Run(t.Context(), m, bmc.Options{MaxStates: 100, Jobs: jobs})
-
-			// Verify
-			var breach *check.BreachError
-			if !errors.As(err, &breach) {
-				t.Fatalf("Run() error = %v, want a BreachError", err)
-			}
-			if !slices.Equal(breach.Trace, []string{"e0", "e1"}) || breach.Err.State.Control != "s2" {
-				t.Errorf("breach = %v of %v, want the trace e0, e1 to s2", breach.Trace, breach.Err)
-			}
-		})
-	}
-}
-
 // breachingAtStart is a chain whose start edge's post breaks a
 // precondition.
 type breachingAtStart struct{ *modeltest.Graph }
@@ -169,16 +146,31 @@ func (breachingAtStart) Initial(context.Context) ([]model.State, error) {
 	return nil, &model.PreconditionError{Start: true, Hint: model.HintKeys, Key: "n"}
 }
 
-func TestRunStopsAtAPreconditionTheStartEdgeBreaksWithNoTrace(t *testing.T) {
-	// Execute
-	_, err := bmc.Run(t.Context(), breachingAtStart{modeltest.Chain(2)}, bmc.Options{MaxStates: 100, Jobs: 1})
-
-	// Verify
-	var breach *check.BreachError
-	if !errors.As(err, &breach) {
-		t.Fatalf("Run() error = %v, want a BreachError", err)
+func TestRunStopsAtAPreconditionBrokenWithTheTraceToTheStateBeforeIt(t *testing.T) {
+	tests := map[string]struct {
+		model       model.Model
+		jobs        int
+		wantTrace   []string
+		wantStart   bool
+		wantControl string
+	}{
+		"a step, one job":                     {model: breaching{Graph: modeltest.Chain(5), At: "s2"}, jobs: 1, wantTrace: []string{"e0", "e1"}, wantControl: "s2"},
+		"a step, four jobs":                   {model: breaching{Graph: modeltest.Chain(5), At: "s2"}, jobs: 4, wantTrace: []string{"e0", "e1"}, wantControl: "s2"},
+		"the start edge, no trace (boundary)": {model: breachingAtStart{modeltest.Chain(2)}, jobs: 1, wantStart: true},
 	}
-	if len(breach.Trace) != 0 || !breach.Err.Start {
-		t.Errorf("breach = %v of %v, want no trace, of the start edge", breach.Trace, breach.Err)
+	for name, tc := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			_, err := bmc.Run(t.Context(), tc.model, bmc.Options{MaxStates: 100, Jobs: tc.jobs})
+
+			// Verify
+			var breach *check.BreachError
+			if !errors.As(err, &breach) {
+				t.Fatalf("Run() error = %v, want a BreachError", err)
+			}
+			if !slices.Equal(breach.Trace, tc.wantTrace) || breach.Err.Start != tc.wantStart || breach.Err.State.Control != tc.wantControl {
+				t.Errorf("breach = %v of %+v, want the trace %v, start %t, at %q", breach.Trace, breach.Err, tc.wantTrace, tc.wantStart, tc.wantControl)
+			}
+		})
 	}
 }
