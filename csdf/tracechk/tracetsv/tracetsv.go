@@ -10,7 +10,6 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/lts"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/tracechk"
 )
@@ -75,16 +74,6 @@ func Read(r io.Reader) (tracechk.Trace, error) {
 			return tracechk.Trace{}, fmt.Errorf("row %d: %d fields under a header of %d", row, len(record), len(records[0]))
 		}
 		event := record[eventCol]
-		// A trace is what the environment sees, and it never sees tau.
-		if event == core.Tau {
-			return tracechk.Trace{}, fmt.Errorf("row %d: %q is internal and cannot appear in a trace", row, core.Tau)
-		}
-		if err := tracechk.RefusePseudo(event); err != nil {
-			return tracechk.Trace{}, fmt.Errorf("row %d: %w", row, err)
-		}
-		if event != "" && tracechk.Ended(t.Events) {
-			return tracechk.Trace{}, fmt.Errorf("row %d: nothing happens after %q, which may only end a trace", row, lts.Tick)
-		}
 		refused := ""
 		if refuseCol >= 0 {
 			refused = record[refuseCol]
@@ -112,6 +101,9 @@ func Read(r io.Reader) (tracechk.Trace, error) {
 			return tracechk.Trace{}, fmt.Errorf("row %d: %w", row, err)
 		}
 		t.Refusals = append(t.Refusals, tracechk.Refusal{After: len(t.Events), Events: events})
+	}
+	if err := tracechk.Validate(t); err != nil {
+		return tracechk.Trace{}, err
 	}
 	return t, nil
 }
@@ -245,18 +237,13 @@ func headerError(got string) error {
 	return fmt.Errorf("want a header row %q, optionally with %q and %q, got %s", eventHeader, refuseHeader, guardHeader, got)
 }
 
-// refusedEvents splits a refuse field at single spaces.
+// refusedEvents splits a refuse field at single spaces; tracechk.Validate
+// judges the events.
 func refusedEvents(field string) ([]string, error) {
 	events := strings.Split(field, " ")
 	for _, e := range events {
 		if e == "" {
 			return nil, fmt.Errorf("%q: want events separated by single spaces", field)
-		}
-		if e == core.Tau {
-			return nil, fmt.Errorf("%q is internal and cannot be refused", core.Tau)
-		}
-		if err := tracechk.RefusePseudo(e); err != nil {
-			return nil, err
 		}
 	}
 	return events, nil

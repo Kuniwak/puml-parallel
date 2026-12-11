@@ -8,7 +8,6 @@ import (
 	"io"
 	"strings"
 
-	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/lts"
 )
 
@@ -66,7 +65,7 @@ type jsonEdge struct {
 // takes, "taken", which an end does not, and "untaken". An edge is its
 // index, "edge", and per conjunct a value per leaf, "conjuncts": true, false, or null for a
 // leaf not evaluated. An unknown
-// field is refused. The trace it returns has no name, and Guards nil when
+// field is refused, and so is a trace Validate refuses. The trace it returns has no name, and Guards nil when
 // no step gives a guard.
 func ReadJSON(r io.Reader) (Trace, error) {
 	t, err := readJSON(r)
@@ -86,6 +85,16 @@ func readJSON(r io.Reader) (Trace, error) {
 	if _, err := dec.Token(); !errors.Is(err, io.EOF) {
 		return Trace{}, errors.New("something after the trace: want one trace per file")
 	}
+	t, err := traceOf(jt)
+	if err != nil {
+		return Trace{}, err
+	}
+	return t, validate(t)
+}
+
+// traceOf is the trace jt writes, refusing what only a trace JSON can
+// write wrong; Validate judges the rest.
+func traceOf(jt jsonTrace) (Trace, error) {
 	if jt.Version != JSONVersion {
 		return Trace{}, fmt.Errorf("a trace JSON of version %d: want version %d", jt.Version, JSONVersion)
 	}
@@ -95,7 +104,7 @@ func readJSON(r io.Reader) (Trace, error) {
 	t := Trace{Events: []string{}}
 	guarded := false
 	for i, s := range *jt.Steps {
-		event, steps, err := readStepJSON(s, i == len(*jt.Steps)-1)
+		event, steps, err := stepOf(s)
 		if err != nil {
 			return Trace{}, fmt.Errorf("step %d: %w", i+1, err)
 		}
@@ -106,92 +115,60 @@ func readJSON(r io.Reader) (Trace, error) {
 	if !guarded {
 		t.Guards = nil
 	}
-	for i, jr := range jt.Refusals {
-		r, err := readRefusalJSON(jr, len(t.Events))
-		if err != nil {
-			return Trace{}, fmt.Errorf("refusal %d: %w", i+1, err)
-		}
-		t.Refusals = append(t.Refusals, r)
+	for _, jr := range jt.Refusals {
+		t.Refusals = append(t.Refusals, Refusal{After: jr.After, Events: jr.Events})
 	}
 	return t, nil
 }
 
-// readStepJSON is the event of s, ✓ for an end, and the guard steps up to
-// it; last says whether s is the last step, the only one that may end.
-func readStepJSON(s jsonStep, last bool) (string, []GuardStep, error) {
+// stepOf is the event of s, ✓ for an end, and the guard steps up to it.
+func stepOf(s jsonStep) (string, []GuardStep, error) {
 	event := s.Event
 	switch {
 	case s.End && event != "":
 		return "", nil, fmt.Errorf(`an "event" %q and an "end": want one`, event)
-	case s.End && !last:
-		return "", nil, fmt.Errorf("nothing happens after the end, which may only be the last step")
 	case s.End:
 		event = lts.Tick
 	case event == lts.Tick:
 		return "", nil, fmt.Errorf(`%q is written {"end": true}`, lts.Tick)
-	default:
-		if err := validEvent(event); err != nil {
-			return "", nil, err
-		}
 	}
 	if s.Guard == nil {
 		return event, nil, nil
 	}
-	steps, err := readGuardJSON(*s.Guard, s.End)
+	steps, err := guardOf(*s.Guard)
 	if err != nil {
 		return "", nil, fmt.Errorf("guard: %w", err)
 	}
 	return event, steps, nil
 }
 
-// validEvent says why event cannot be an event of a trace, nil if it can.
-func validEvent(event string) error {
-	if event == "" {
-		return errors.New(`no "event": want an event or "end"`)
-	}
-	// A trace is what the environment sees, and it never sees tau.
-	if event == core.Tau {
-		return fmt.Errorf("%q is internal and cannot appear in a trace", core.Tau)
-	}
-	return RefusePseudo(event)
-}
-
-func readGuardJSON(g jsonGuard, end bool) ([]GuardStep, error) {
+func guardOf(g jsonGuard) ([]GuardStep, error) {
 	var steps []GuardStep
 	for i, tau := range g.Tau {
-		if tau.Taken == nil {
-			return nil, fmt.Errorf(`tau step %d: no "taken": a tau step takes an edge`, i+1)
-		}
-		step, err := readGuardStepJSON(tau.Taken, tau.Untaken)
+		step, err := guardStepOf(tau.Taken, tau.Untaken)
 		if err != nil {
 			return nil, fmt.Errorf("tau step %d: %w", i+1, err)
 		}
 		steps = append(steps, step)
 	}
-	switch {
-	case end && g.Taken != nil:
-		return nil, errors.New(`an end takes no edge with a guard: want no "taken"`)
-	case !end && g.Taken == nil:
-		return nil, errors.New(`no "taken": an event takes an edge`)
-	}
-	step, err := readGuardStepJSON(g.Taken, g.Untaken)
+	step, err := guardStepOf(g.Taken, g.Untaken)
 	if err != nil {
 		return nil, err
 	}
 	return append(steps, step), nil
 }
 
-func readGuardStepJSON(taken *jsonEdge, untaken []jsonEdge) (GuardStep, error) {
+func guardStepOf(taken *jsonEdge, untaken []jsonEdge) (GuardStep, error) {
 	var step GuardStep
 	if taken != nil {
-		e, err := readEdgeJSON(*taken)
+		e, err := edgeOf(*taken)
 		if err != nil {
 			return GuardStep{}, fmt.Errorf("taken: %w", err)
 		}
 		step.Taken = &e
 	}
 	for i, je := range untaken {
-		e, err := readEdgeJSON(je)
+		e, err := edgeOf(je)
 		if err != nil {
 			return GuardStep{}, fmt.Errorf("untaken %d: %w", i+1, err)
 		}
@@ -200,48 +177,15 @@ func readGuardStepJSON(taken *jsonEdge, untaken []jsonEdge) (GuardStep, error) {
 	return step, nil
 }
 
-func readEdgeJSON(je jsonEdge) (EdgeGuard, error) {
-	if je.Edge < 0 {
-		return EdgeGuard{}, fmt.Errorf("edge %d: want an index of the diagram's edges, from 0", je.Edge)
-	}
+func edgeOf(je jsonEdge) (EdgeGuard, error) {
 	if je.Conjuncts == nil {
 		return EdgeGuard{}, errors.New(`no "conjuncts": want a list of a list of leaf values per conjunct, empty for a guard of none`)
 	}
-	values := make([][]*bool, len(*je.Conjuncts))
-	for i, leaves := range *je.Conjuncts {
-		if len(leaves) == 0 {
-			return EdgeGuard{}, fmt.Errorf("conjunct %d of no leaf", i+1)
-		}
-		values[i] = leaves
-	}
-	return EdgeGuard{Edge: je.Edge, Values: values}, nil
-}
-
-func readRefusalJSON(jr jsonRefusal, events int) (Refusal, error) {
-	if jr.After < 0 || jr.After > events {
-		return Refusal{}, fmt.Errorf(`"after" %d: want from 0 to the %d events of the trace`, jr.After, events)
-	}
-	if len(jr.Events) == 0 {
-		return Refusal{}, errors.New(`no "events": want the events refused`)
-	}
-	for _, e := range jr.Events {
-		if e == "" {
-			return Refusal{}, errors.New("an empty event")
-		}
-		if e == core.Tau {
-			return Refusal{}, fmt.Errorf("%q is internal and cannot be refused", core.Tau)
-		}
-		if err := RefusePseudo(e); err != nil {
-			return Refusal{}, err
-		}
-	}
-	return Refusal{After: jr.After, Events: jr.Events}, nil
+	return EdgeGuard{Edge: je.Edge, Values: *je.Conjuncts}, nil
 }
 
 // WriteJSON writes t as ReadJSON reads it, a step and a refusal per line.
-// It refuses a trace ReadJSON would not read back: one with guards not one
-// per event, an end taking an edge, an event or a τ step taking none, ✓
-// not last, or a refusal after more events than it has.
+// It refuses a trace Validate refuses, which ReadJSON would not read back.
 func WriteJSON(w io.Writer, t Trace) error {
 	jt, err := jsonOf(t)
 	if err != nil {
@@ -254,58 +198,39 @@ func WriteJSON(w io.Writer, t Trace) error {
 }
 
 func jsonOf(t Trace) (jsonTrace, error) {
-	if t.Guards != nil && len(t.Guards) != len(t.Events) {
-		return jsonTrace{}, fmt.Errorf("%d guards for %d events: give one per event", len(t.Guards), len(t.Events))
+	if err := validate(t); err != nil {
+		return jsonTrace{}, err
 	}
 	steps := make([]jsonStep, len(t.Events))
 	for i, e := range t.Events {
-		end := e == lts.Tick
-		if end && i != len(t.Events)-1 {
-			return jsonTrace{}, fmt.Errorf("event %d: nothing happens after %q, which may only end a trace", i+1, lts.Tick)
+		steps[i] = jsonStep{Event: e}
+		if e == lts.Tick {
+			steps[i] = jsonStep{End: true}
 		}
-		steps[i] = jsonStep{Event: e, End: end}
-		if end {
-			steps[i].Event = ""
+		if t.Guards != nil && t.Guards[i] != nil {
+			g := jsonGuardOf(t.Guards[i])
+			steps[i].Guard = &g
 		}
-		if t.Guards == nil || t.Guards[i] == nil {
-			continue
-		}
-		g, err := jsonGuardOf(t.Guards[i], end)
-		if err != nil {
-			return jsonTrace{}, fmt.Errorf("event %d: %w", i+1, err)
-		}
-		steps[i].Guard = &g
 	}
 	jt := jsonTrace{Version: JSONVersion, Steps: &steps}
-	for i, r := range t.Refusals {
-		if r.After < 0 || r.After > len(t.Events) {
-			return jsonTrace{}, fmt.Errorf("refusal %d: after %d of %d events", i+1, r.After, len(t.Events))
-		}
+	for _, r := range t.Refusals {
 		jt.Refusals = append(jt.Refusals, jsonRefusal{After: r.After, Events: r.Events})
 	}
 	return jt, nil
 }
 
-func jsonGuardOf(steps []GuardStep, end bool) (jsonGuard, error) {
+// jsonGuardOf is steps, which Validate takes, as a step's guard.
+func jsonGuardOf(steps []GuardStep) jsonGuard {
 	var g jsonGuard
 	for _, s := range steps[:len(steps)-1] {
-		if s.Taken == nil {
-			return jsonGuard{}, errors.New("a tau step taking no edge")
-		}
 		g.Tau = append(g.Tau, jsonTauStep{Taken: jsonEdgeOf(s.Taken), Untaken: jsonEdgesOf(s.Untaken)})
 	}
 	own := steps[len(steps)-1]
-	switch {
-	case end && own.Taken != nil:
-		return jsonGuard{}, errors.New("an end taking an edge")
-	case !end && own.Taken == nil:
-		return jsonGuard{}, errors.New("an event taking no edge")
-	}
 	if own.Taken != nil {
 		g.Taken = jsonEdgeOf(own.Taken)
 	}
 	g.Untaken = jsonEdgesOf(own.Untaken)
-	return g, nil
+	return g
 }
 
 func jsonEdgeOf(e *EdgeGuard) *jsonEdge {

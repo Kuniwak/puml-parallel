@@ -104,9 +104,8 @@ func TestReadTSV(t *testing.T) {
 			Input: "event\trefuse\ninsert?coin\tx\n",
 			Want:  &tracechk.Trace{Events: []string{"insert?coin"}, Refusals: []tracechk.Refusal{{After: 1, Events: []string{"x"}}}},
 		},
-		"a row of version 1 numbered from its header": {Input: "event\ntau\n"},
-		"a version row of another version":            {Input: "csdf-trace\t3\nevent\n"},
-		"a version row of another kind":               {Input: "csdf-cover\t2\nevent\n"},
+		"a version row of another version": {Input: "csdf-trace\t3\nevent\n"},
+		"a version row of another kind":    {Input: "csdf-cover\t2\nevent\n"},
 	}
 
 	for name, testCase := range testCases {
@@ -160,8 +159,8 @@ func TestReadTSVNamesWhatIsWrongWithTheHeader(t *testing.T) {
 			Want:  `want the first row "csdf-trace\t2", a trace TSV of version 2, got "csdf-trace\t3"`,
 		},
 		"a row of version 1 numbered from its header": {
-			Input: "event\ntau\n",
-			Want:  `row 2: "tau" is internal and cannot appear in a trace`,
+			Input: "event\na\tb\n",
+			Want:  `row 2: 2 fields under a header of 1`,
 		},
 	}
 	for name, tc := range testCases {

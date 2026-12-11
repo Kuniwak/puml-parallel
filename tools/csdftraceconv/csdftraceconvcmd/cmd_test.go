@@ -68,7 +68,7 @@ func TestNewMainFuncRefusesATraceItCannotConvert(t *testing.T) {
 		want  string
 	}{
 		"a TSV of another version":  {stdin: "csdf-trace\t3\nevent\n", want: "csdf-trace"},
-		"a ✓ taken before an event": {stdin: "csdf-trace\t2\nevent\tguard\na\t✓\n", want: "an event taking no edge"},
+		"a ✓ taken before an event": {stdin: "csdf-trace\t2\nevent\tguard\na\t✓\n", want: "an event takes an edge"},
 	}
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {
