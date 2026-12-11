@@ -2,11 +2,14 @@ package conformance
 
 import (
 	"bytes"
+	"os"
+	"os/exec"
 	"strings"
 	"testing"
 
+	pumlparallel "github.com/Kuniwak/puml-parallel/v14"
 	"github.com/Kuniwak/puml-parallel/v14/cover"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/godriver"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/compile"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/ircover"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/tracechk"
@@ -17,16 +20,20 @@ func TestTheWitnessesCoverTheEdgesAndEndsAsCsdfircoverJudgesThem(t *testing.T) {
 	// Setup: the sampled counter, whose jump only a value beyond the
 	// sample enables.
 	c := caseOf(t, "sampled")
-	m := modelOfConstructs(t, c)
+	b := compile.Builder{Go: goCommand(t), Sources: pumlparallel.CheckerSources, ModulePath: pumlparallel.ModulePath, Environ: os.Environ()}
+	dir, exe := emittedBuilt(t, b, c)
 	out := t.TempDir()
+	cmd := exec.Command(exe, "--witness", out)
+	cmd.Dir = dir
 	var stdout, stderr bytes.Buffer
+	cmd.Stdout, cmd.Stderr = &stdout, &stderr
 
 	// Execute
-	status := godriver.Main(t.Context(), []string{"--witness", out}, &stdout, &stderr, m)
+	err := cmd.Run()
 
 	// Verify
-	if status != 0 {
-		t.Fatalf("status %d: %s", status, stderr.String())
+	if err != nil {
+		t.Fatalf("the emitted model: %v: %s", err, stderr.String())
 	}
 	traces, err := tracechk.ReadTraceFiles(&stdout)
 	if err != nil {
