@@ -115,7 +115,7 @@ func WritePromotion(w WrittenPromotion) (string, error) {
 		}
 		b.WriteString("}\n")
 	}
-	if err := writeStart(&b, d.Init, d.InitPost); err != nil {
+	if err := writeStart(&b, d.Init, d.InitPost, d.InitHints); err != nil {
 		return "", fmt.Errorf("coreio.WritePromotion: %w", err)
 	}
 	for _, e := range d.Edges {
@@ -153,7 +153,7 @@ func (w WrittenPromotion) controller() *core.Diagram {
 	p := w.p
 	return &core.Diagram{
 		States: p.Modes, Labels: p.Labels, Vars: w.declared, Types: w.types,
-		Init: p.Init, InitPost: p.InitPost, Edges: p.Edges,
+		Init: p.Init, InitPost: p.InitPost, InitHints: p.InitHints, Edges: p.Edges,
 		Assumes: p.Assumes, Channels: p.Channels,
 	}
 }

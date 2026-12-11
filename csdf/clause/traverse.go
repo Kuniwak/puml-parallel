@@ -56,36 +56,10 @@ func MapFormula(f Formula, depth int, leaf func(v Term, depth int) Term) Formula
 		return AnyValue{Var: MapTerm(f.Var, depth, leaf), Type: f.Type}
 	case Builtin:
 		return Builtin{Op: f.Op, Args: mapTermList(f.Args, depth, leaf), States: f.States, Function: f.Function, Inputs: f.Inputs}
-	case Apply:
-		return mapApply(f, depth, leaf)
 	case Promote:
 		return mapPromote(f, depth, leaf)
 	}
 	panic("clause.MapFormula: unknown formula")
-}
-
-// mapApply is f with every name it reads or binds mapped through leaf, its
-// keys as they are.
-func mapApply(f Apply, depth int, leaf func(v Term, depth int) Term) Apply {
-	out := make([]Output, len(f.Out))
-	for i, o := range f.Out {
-		out[i] = Output{Var: MapTerm(o.Var, depth, leaf), Key: o.Key}
-	}
-	copies := make([]Copy, len(f.Copies))
-	for i, c := range f.Copies {
-		copies[i] = Copy{To: MapTerm(c.To, depth, leaf), From: MapTerm(c.From, depth, leaf)}
-	}
-	reads := make([]Read, len(f.Reads))
-	for i, r := range f.Reads {
-		reads[i] = Read{Key: r.Key, Holes: mapTermList(r.Holes, depth, leaf)}
-	}
-	return Apply{
-		Post:      MapFormula(f.Post, depth, leaf).(Atom),
-		Out:       out,
-		Unchanged: mapTermList(f.Unchanged, depth, leaf),
-		Copies:    copies,
-		Reads:     reads,
-	}
 }
 
 func mapAnd(f And, depth int, leaf func(v Term, depth int) Term) And {
@@ -145,7 +119,7 @@ func FreeVarsOfTerms(ts []Term) []Free {
 }
 
 // EachTerm calls visit on each term f's conjuncts read, outermost first: an
-// atom's holes, a builtin's arguments and an apply's terms, under any ∃.
+// atom's holes and a builtin's arguments, under any ∃.
 func EachTerm(f Formula, visit func(Term)) {
 	switch f := f.(type) {
 	case And:
@@ -164,10 +138,6 @@ func EachTerm(f Formula, visit func(Term)) {
 		}
 	case AnyValue:
 		visit(f.Var)
-	case Apply:
-		for _, t := range applyTerms(f) {
-			visit(t)
-		}
 	case Promote:
 		visit(f.Map)
 		visit(f.Key)
@@ -175,25 +145,7 @@ func EachTerm(f Formula, visit func(Term)) {
 	}
 }
 
-// applyTerms are the terms of f: its atom's holes, then the variables it
-// binds, then those of its hints.
-func applyTerms(f Apply) []Term {
-	ts := append([]Term{}, f.Post.Args()...)
-	for _, o := range f.Out {
-		ts = append(ts, o.Var)
-	}
-	ts = append(ts, f.Unchanged...)
-	for _, c := range f.Copies {
-		ts = append(ts, c.To, c.From)
-	}
-	for _, r := range f.Reads {
-		ts = append(ts, r.Holes...)
-	}
-	return ts
-}
-
-// EachAtom calls visit on each atom of f, in order, under any ∃, an
-// apply's post among them.
+// EachAtom calls visit on each atom of f, in order, under any ∃.
 func EachAtom(f Formula, visit func(Atom)) {
 	switch f := f.(type) {
 	case And:
@@ -204,8 +156,6 @@ func EachAtom(f Formula, visit func(Atom)) {
 		EachAtom(f.Body, visit)
 	case Atom:
 		visit(f)
-	case Apply:
-		visit(f.Post)
 	case Promote:
 		EachAtom(f.Body, visit)
 	}

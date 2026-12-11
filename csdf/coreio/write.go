@@ -71,7 +71,7 @@ func writeBody(b *strings.Builder, d *core.Diagram, gloss func(i int, e core.Edg
 		}
 	}
 	if start {
-		if err := writeStart(b, d.Init, d.InitPost); err != nil {
+		if err := writeStart(b, d.Init, d.InitPost, d.InitHints); err != nil {
 			return fmt.Errorf("coreio.Write: %w", err)
 		}
 	}
@@ -215,15 +215,13 @@ func writeVars(b *strings.Builder, indent string, d *core.Diagram, s string) {
 	}
 }
 
-// writeStart writes the start edge to init with post.
-func writeStart(b *strings.Builder, init string, post clause.And) error {
+// writeStart writes the start edge to init with post and hints.
+func writeStart(b *strings.Builder, init string, post clause.And, hints core.Hints) error {
 	text, err := clause.Print(post)
 	if err != nil {
 		return fmt.Errorf("the start edge: %w", err)
 	}
-	if err := writeHints(b, post); err != nil {
-		return fmt.Errorf("the start edge: %w", err)
-	}
+	writeHints(b, hints)
 	b.WriteString(core.Pseudo + " --> " + init + labelled(text) + "\n")
 	return nil
 }
@@ -238,67 +236,36 @@ func writeEdge(b *strings.Builder, e core.Edge) error {
 	if err != nil {
 		return fmt.Errorf("%s --> %s : %s: %w", e.Src, e.Dst, e.Event.Channel, err)
 	}
-	if err := writeHints(b, e.Post); err != nil {
-		return fmt.Errorf("%s --> %s : %s: %w", e.Src, e.Dst, e.Event.Channel, err)
-	}
+	writeHints(b, e.Hints)
 	fmt.Fprintf(b, "%s --> %s : %s\n", e.Src, e.Dst, edgeLabel(event(e.Event), guard, post))
 	return nil
 }
 
-// writeHints writes the hints of the apply post holds, at its top or in
-// the body of a next-state term, as the directive lines of its edge
-// (docs/NEXT_STATE_FUNCTIONS.md, Its internal form; clause.OneHintedApply).
-func writeHints(b *strings.Builder, post clause.And) error {
-	a, ok, err := clause.OneHintedApply(post)
-	if err != nil || !ok {
-		return err
-	}
-	h, err := HintsOf(a)
-	if err != nil {
-		return err
-	}
-	for _, l := range h.Written() {
+// writeHints writes h as the directive lines of its edge
+// (docs/NEXT_STATE_FUNCTIONS.md, Hints are data of the edge).
+func writeHints(b *strings.Builder, h core.Hints) {
+	for _, l := range HintLines(h).Written() {
 		b.WriteString(l + "\n")
 	}
-	return nil
 }
 
-// HintsOf are the hints of a as the lines of its edge name them; a hint
-// naming a term other than a variable before the step is refused.
-func HintsOf(a clause.Apply) (csdf.Hints, error) {
-	var h csdf.Hints
-	var err error
-	if h.Unchanged, err = varsOfTerms(a.Unchanged); err != nil {
-		return csdf.Hints{}, err
+// HintLines are h as the lines of its edge name them.
+func HintLines(h core.Hints) csdf.Hints {
+	var out csdf.Hints
+	for _, v := range h.Unchanged {
+		out.Unchanged = append(out.Unchanged, csdf.Var(v))
 	}
-	for _, c := range a.Copies {
-		pair, err := varsOfTerms([]clause.Term{c.To, c.From})
-		if err != nil {
-			return csdf.Hints{}, err
+	for _, c := range h.Copies {
+		out.Copies = append(out.Copies, csdf.Copy{To: csdf.Var(c.To), From: csdf.Var(c.From)})
+	}
+	for _, r := range h.Reads {
+		read := csdf.Read{Key: r.Key}
+		for _, x := range r.Holes {
+			read.Holes = append(read.Holes, csdf.Var(x))
 		}
-		h.Copies = append(h.Copies, csdf.Copy{To: pair[0], From: pair[1]})
+		out.Reads = append(out.Reads, read)
 	}
-	for _, r := range a.Reads {
-		holes, err := varsOfTerms(r.Holes)
-		if err != nil {
-			return csdf.Hints{}, err
-		}
-		h.Reads = append(h.Reads, csdf.Read{Key: r.Key, Holes: holes})
-	}
-	return h, nil
-}
-
-// varsOfTerms are ts, each a variable before the step.
-func varsOfTerms(ts []clause.Term) ([]csdf.Var, error) {
-	var out []csdf.Var
-	for _, t := range ts {
-		v, ok := t.(clause.Free)
-		if !ok || v.Primed {
-			return nil, fmt.Errorf("a hint naming %#v, not a variable before the step", t)
-		}
-		out = append(out, csdf.Var(v.Name))
-	}
-	return out, nil
+	return out
 }
 
 // writeChannels writes the channel note that declares channels, if there
