@@ -151,8 +151,11 @@ func TestReadJSONRefuses(t *testing.T) {
 	}
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {
+			// Setup
+			r := strings.NewReader(tc.input)
+
 			// Execute
-			got, err := tracechk.ReadJSON(strings.NewReader(tc.input))
+			got, err := tracechk.ReadJSON(r)
 
 			// Verify
 			if err == nil || !strings.Contains(err.Error(), tc.want) {
@@ -188,8 +191,11 @@ func TestReadTraceRefusesATraceTSVPointingToItsConversion(t *testing.T) {
 	}
 	for name, input := range tests {
 		t.Run(name, func(t *testing.T) {
+			// Setup
+			r := strings.NewReader(input)
+
 			// Execute
-			_, err := tracechk.ReadTrace("t.tsv", strings.NewReader(input))
+			_, err := tracechk.ReadTrace("t.tsv", r)
 
 			// Verify
 			want := `t.tsv: not a trace JSON, which starts with "{": a trace TSV is no longer read; convert it to a trace JSON with csdftraceconv (docs/GLUE_COMMANDS.md, Migration)`
