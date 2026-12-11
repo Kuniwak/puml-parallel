@@ -170,31 +170,23 @@ func renamedApart(l, r *Diagram) *Diagram {
 			return t
 		}).(clause.And)
 	}
+	v := Renaming(rename)
 	out := *r
 	out.Families = cloneFamilies(r.Families)
 	for i, f := range out.Families {
-		if to, ok := rename[f.Map]; ok {
-			out.Families[i].Map = to
-		}
+		out.Families[i].Map = v(f.Map)
 	}
 	out.Types = map[string]types.Type{}
-	for v, t := range r.Types {
-		if to, ok := rename[v]; ok {
-			v = to
-		}
-		out.Types[v] = t
+	for x, t := range r.Types {
+		out.Types[v(x)] = t
 	}
 	out.Vars = map[string][]string{}
 	for s, vs := range r.Vars {
-		for _, v := range vs {
-			if to, ok := rename[v]; ok {
-				v = to
-			}
-			out.Vars[s] = append(out.Vars[s], v)
+		for _, x := range vs {
+			out.Vars[s] = append(out.Vars[s], v(x))
 		}
 	}
 	out.InitPost = in(r.InitPost, nil)
-	v := renaming(rename)
 	out.InitHints = r.InitHints.Renamed(v, v)
 	out.Edges = make([]Edge, len(r.Edges))
 	for i, e := range r.Edges {
@@ -317,7 +309,7 @@ func together(el, er Edge, l, r *Diagram) (Edge, error) {
 	if err != nil {
 		return Edge{}, err
 	}
-	hints, err := OneHints(el.Hints.Renamed(same, renaming(renameL)), er.Hints.Renamed(same, renaming(renameR)))
+	hints, err := OneHints(el.Hints.Renamed(Same, Renaming(renameL)), er.Hints.Renamed(Same, Renaming(renameR)))
 	if err != nil {
 		return Edge{}, fmt.Errorf("%s: %w", el.Event.Channel, err)
 	}

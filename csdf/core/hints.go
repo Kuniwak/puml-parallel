@@ -52,11 +52,11 @@ func (h Hints) Renamed(v, hole func(string) string) Hints {
 	return out
 }
 
-// same is the renaming that keeps every name.
-func same(x string) string { return x }
+// Same is the renaming that keeps every name.
+func Same(x string) string { return x }
 
-// renaming is rename as a function, a name it does not hold kept.
-func renaming(rename map[string]string) func(string) string {
+// Renaming is rename as a function of names, a name it does not hold kept.
+func Renaming(rename map[string]string) func(string) string {
 	return func(x string) string {
 		if to, ok := rename[x]; ok {
 			return to

@@ -64,3 +64,16 @@ func TestRenamedRenamesTheStateVariablesAndTheHolesApart(t *testing.T) {
 		t.Errorf("(-want +got):\n%s", diff)
 	}
 }
+
+func TestRenamingRenamesTheNamesItHoldsAndKeepsTheRest(t *testing.T) {
+	// Setup
+	v := core.Renaming(map[string]string{"n": "n_1"})
+
+	// Execute
+	got := []string{v("n"), v("m"), core.Same("n")}
+
+	// Assert
+	if diff := cmp.Diff([]string{"n_1", "m", "n"}, got); diff != "" {
+		t.Errorf("(-want +got):\n%s", diff)
+	}
+}
