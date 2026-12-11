@@ -7,46 +7,37 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
 )
 
-func TestFieldReadsAFieldAsTheWalkReadsIt(t *testing.T) {
-	members := builtins.Observed{"none": {}, "active": {"n"}, "suspended": {"why"}}
-	observed := map[string]builtins.Observed{"none": members, "active": members, "suspended": members}
+// The meaning of a read is builtins.Field's (builtins/field_test.go):
+// these tell only which family Calls.Field reads it of.
+func TestFieldReadsOfTheFamilyOfTheInstancesState(t *testing.T) {
+	// A field another state of the family observes is missing of its
+	// family; read of no family, it is the record's own.
+	members := builtins.Observed{"active": {"n"}, "suspended": {"why"}}
 	n := value.Entry{Key: value.String("n"), Val: value.Int(2)}
-	why := value.Entry{Key: value.String("why"), Val: value.String("late")}
 	cases := map[string]struct {
-		r       *value.Value
-		name    string
-		want    *value.Value
+		state   string
 		missing bool
-		errs    bool
 	}{
-		"the field its state observes":            {value.Rec("active", value.Map(n)), "n", value.Int(2), false, false},
-		"a field another state observes":          {value.Rec("suspended", value.Map(why)), "n", nil, true, false},
-		"a field no state of its family observes": {value.Rec("active", value.Map(n)), "age", nil, false, true},
-		"a field its state observes but it lacks": {value.Rec("active", value.Map()), "n", nil, false, true},
-		"a field of a map, by its key":            {value.Map(n), "n", value.Int(2), false, false},
-		"a field a map has no key of":             {value.Map(why), "n", nil, false, true},
-		"a field of a value that is no record":    {value.Int(1), "n", nil, false, true},
+		"a state of a known family": {"suspended", true},
+		"a state in no family":      {"elsewhere", false},
 	}
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			calls := Calls{observed: observed}
+			calls := Calls{observed: map[string]builtins.Observed{"active": members, "suspended": members}}
 
 			// Execute
-			got, ok, err := calls.Field(c.r, c.name)
+			got, ok, err := calls.Field(value.Rec(c.state, value.Map(n)), "n")
 
 			// Assert
-			if (err != nil) != c.errs {
-				t.Fatalf("err = %v, want an error: %t", err, c.errs)
-			}
-			if c.errs {
-				return
+			if err != nil {
+				t.Fatal(err)
 			}
 			if ok == c.missing {
 				t.Fatalf("ok = %t, want %t", ok, !c.missing)
 			}
-			if ok && !value.Equal(got, c.want) {
-				t.Errorf("got %v, want %v", got, c.want)
+			if ok && !value.Equal(got, value.Int(2)) {
+				t.Errorf("got %v, want 2", got)
 			}
 		})
 	}
