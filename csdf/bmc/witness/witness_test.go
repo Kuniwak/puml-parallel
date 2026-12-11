@@ -2,6 +2,7 @@ package witness
 
 import (
 	"bytes"
+	"context"
 	"os"
 	"path/filepath"
 	"strings"
@@ -10,6 +11,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/model"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/model/modeltest"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/guardtree"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/tracechk"
 	"github.com/google/go-cmp/cmp"
 )
@@ -177,4 +179,98 @@ func traceJSON(events ...string) string {
 		panic(err)
 	}
 	return buf.String()
+}
+
+// guarded is s0 -a-> s1 -c-> s2, ending at s2, and s0 -b-> never taken:
+// a of a guard of a leaf, true at s0; b of two, false at s0; c of
+// a leaf || another, the first true, the second short-circuited past;
+// b's second conjunct, after its false first, not evaluated.
+func guarded() *modeltest.Graph {
+	leaf := []guardtree.Tree{guardtree.Leaf()}
+	values := map[int][]guardtree.Conjunct{0: {guardtree.EvaluatedOf(new(true))}, 1: {guardtree.EvaluatedOf(new(false)), {Status: guardtree.NotEvaluated}}, 2: {guardtree.EvaluatedOf(new(true), nil)}}
+	return &modeltest.Graph{
+		Starts: []string{"s0"},
+		Labels: []model.Edge{
+			{Src: "s0", Channel: "a", Guard: leaf},
+			{Src: "s0", Channel: "b", Guard: []guardtree.Tree{guardtree.Leaf(), guardtree.Leaf()}},
+			{Src: "s1", Channel: "c", Guard: []guardtree.Tree{guardtree.Or(guardtree.Leaf(), guardtree.Leaf())}},
+		},
+		Pairs: map[string][]modeltest.Pair{
+			"s0": {{Edge: 0, Next: "s1"}},
+			"s1": {{Edge: 2, Next: "s2"}},
+			"s2": {modeltest.End},
+		},
+		Guards: func(_ context.Context, _ model.State, edge int, _ []*value.Value) ([]guardtree.Conjunct, error) {
+			return values[edge], nil
+		},
+	}
+}
+
+func TestSearchAndWriteGiveAShortestTracePerGuardItem(t *testing.T) {
+	// Setup
+	g := guarded()
+	dir := t.TempDir()
+	want := map[string]string{
+		"start.json":                traceJSON(),
+		"edge-0.json":               traceJSON("a"),
+		"edge-2.json":               traceJSON("a", "c"),
+		"end-s2.json":               traceJSON("a", "c", "✓"),
+		"guard-0-0-leaf-true.json":  traceJSON("a"),
+		"guard-1-0-leaf-false.json": traceJSON(),
+		"guard-2-0-or.0-true.json":  traceJSON("a", "c"),
+	}
+	wantWarnings := []string{
+		"warning: edge #1 (b) has no witness among the states explored",
+		"warning: the guard item of edge #0 (a), conjunct 0, leaf false has no witness among the states explored",
+		"warning: the guard item of edge #1 (b), conjunct 0, leaf true has no witness among the states explored",
+		"warning: the guard item of edge #1 (b), conjunct 1, leaf true has no witness among the states explored",
+		"warning: the guard item of edge #1 (b), conjunct 1, leaf false has no witness among the states explored",
+		"warning: the guard item of edge #2 (c), conjunct 0, or.0 false has no witness among the states explored",
+		"warning: the guard item of edge #2 (c), conjunct 0, or.1 true has no witness among the states explored",
+		"warning: the guard item of edge #2 (c), conjunct 0, or.1 false has no witness among the states explored",
+	}
+
+	// Execute
+	w, err := Search(t.Context(), g, 100, 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := Write(dir, w, &bytes.Buffer{}); err != nil {
+		t.Fatal(err)
+	}
+
+	// Verify
+	if diff := cmp.Diff(want, readFiles(t, dir)); diff != "" {
+		t.Errorf("files (-want +got):\n%s", diff)
+	}
+	if diff := cmp.Diff(wantWarnings, w.Warnings(g.Edges(), 100)); diff != "" {
+		t.Errorf("warnings (-want +got):\n%s", diff)
+	}
+}
+
+func TestSearchGivesAWitnessOfAGuardItemAfterτTheEventThatFollows(t *testing.T) {
+	// Setup: s0 -τ-> s1 -a-> s2, ending at s2, and s1 -b-> never taken,
+	// each of a guard of one leaf, b's false.
+	leaf := []guardtree.Tree{guardtree.Leaf()}
+	g := &modeltest.Graph{
+		Starts: []string{"s0"},
+		Labels: []model.Edge{{Src: "s0", Channel: "tau", Guard: leaf}, {Src: "s1", Channel: "a", Guard: leaf}, {Src: "s1", Channel: "b", Guard: leaf}},
+		Pairs:  map[string][]modeltest.Pair{"s0": {{Edge: 0, Next: "s1"}}, "s1": {{Edge: 1, Next: "s2"}}, "s2": {modeltest.End}},
+		Guards: func(_ context.Context, _ model.State, edge int, _ []*value.Value) ([]guardtree.Conjunct, error) {
+			return []guardtree.Conjunct{guardtree.EvaluatedOf(new(edge != 2))}, nil
+		},
+	}
+
+	// Execute
+	w, err := Search(t.Context(), g, 100, 1)
+
+	// Verify
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, item := range []GuardItem{{0, 0, "leaf", true}, {2, 0, "leaf", false}} {
+		if got := w.Guards[item]; got == nil || !cmp.Equal(got.Events, []string{"a"}) {
+			t.Errorf("the witness of %v = %v, want a", item, got)
+		}
+	}
 }

@@ -19,13 +19,12 @@ func State(c string) model.State {
 }
 
 // Pair is a pair out of a control state: the index of its edge, -1 for
-// ✓, the values of its fields, the control state after it and the
-// values of the leaves of its guard (model.Labelled).
+// ✓, the values of its fields and the control state after it
+// (model.Labelled).
 type Pair struct {
 	Edge   int
 	Values []*value.Value
 	Next   string
-	Guard  [][]*bool
 }
 
 // End is the pair of ✓.
@@ -35,13 +34,14 @@ var End = Pair{Edge: -1}
 // states, its edges by index and the pairs out of each control state.
 // Its types are Types, the names each edge leaves to choice Chosen,
 // which it reads no source of. It has no invariant, no sample and
-// nothing removed.
+// nothing removed. Its leaves are Guards, none when nil.
 type Graph struct {
 	Starts []string
 	Labels []model.Edge
 	Pairs  map[string][]Pair
 	Types  map[string][]*value.Value
 	Chosen [][]model.Typed
+	Guards model.Leaves
 }
 
 func (g *Graph) Schema() model.Schema { return model.Schema{Chosen: g.Chosen} }
@@ -76,7 +76,7 @@ func (g *Graph) LabelledTransitions(_ context.Context, s model.State, _ model.So
 			out = append(out, model.Labelled{Transition: model.Transition{Event: model.Tick, Next: model.Terminated}, Edge: -1})
 			continue
 		}
-		out = append(out, model.Labelled{Transition: model.Transition{Event: g.Labels[p.Edge].Channel, Next: State(p.Next)}, Edge: p.Edge, Values: p.Values, Guard: p.Guard})
+		out = append(out, model.Labelled{Transition: model.Transition{Event: g.Labels[p.Edge].Channel, Next: State(p.Next)}, Edge: p.Edge, Values: p.Values})
 	}
 	return out, nil
 }
@@ -95,6 +95,9 @@ func (g *Graph) Symmetric() (model.Representative, error) { return nil, nil }
 
 // Counting counts nothing.
 func (g *Graph) Counting() (model.Model, model.Counted) { return g, nil }
+
+// Leaves are the graph's Guards.
+func (g *Graph) Leaves() model.Leaves { return g.Guards }
 
 // Identity is the graph's, none.
 func (g *Graph) Identity() string { return "" }

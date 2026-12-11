@@ -1868,22 +1868,36 @@ steps alone, since `csdfircover traces` counts no step after a trace's
 last event. It writes
 them under DIR, new or empty, as trace JSONs:
 `start.json`, the empty trace, `edge-I.json` for the edge of index I of the
-IR and `end-S.json` for the end at the state S, and prints their paths as a
+IR, `end-S.json` for the end at the state S and `guard-E-C-P-V.json` for
+each guard item, and prints their paths as a
 TSV of the column `path`, which `csdfircover traces` reads by `-traces -`.
 An event is written as `csdftracechk` reads it, `channel?v!w`, with the
 value of each field; a value an event cannot hold, holding `?` or `!`, is
 refused with exit status 2. An edge no explored state takes and a `tau`
 edge neither a visible event nor `✓` follows are warned of on stderr, the
-exit status still 0.
+exit status still 0, and so is a guard item no witness covers.
+
+A guard item is a leaf of a conjunct of the guard of an edge, true or
+false, that determines the guard under masking MC/DC, as `csdfircover
+universe` names it: `guard-E-C-P-V.json` is that of the edge E, its
+conjunct C, the leaf of path P, its `/` written `-`, and the value V. The
+model gives the value of each leaf at a state, of any edge out of it, a
+leaf `||` or `&&` short-circuits past not evaluated, which determines
+nothing. A leaf true is covered only by a step taking its edge; a leaf
+false also by an edge out of a state the trace reaches, taken or not, for
+each tuple of the values its event may receive. The witness of a leaf
+true is the trace taking the edge, and that of a leaf false the trace
+reaching the state, each going on past `tau` as an edge's does.
 
 ```console
 $ ./model/check --witness w --max-states 100000 | csdfircover traces d.json -traces - \
   | csdfcoverselect -universe u.jsonl
 ```
 
-The witnesses cover the `edge` and `start-end` items; they state no
-refusal and are not chosen for `guard` items. `csdfircover traces` judges
-them with every guard true, so a trace may have several runs there.
+The witnesses cover the `edge`, `start-end` and `guard` items; they state
+no refusal. `csdfircover traces` judges them with every guard true, so a
+trace may have several runs there, and does not judge `guard` items yet
+(#552).
 
 ## Refinement
 

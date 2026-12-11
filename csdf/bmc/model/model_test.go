@@ -4,6 +4,8 @@ import (
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
+
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
 )
 
 func TestFollowIsTheStateATransitionLeadsToNoneAfterTick(t *testing.T) {
@@ -54,5 +56,22 @@ func TestFieldIndexIsThePlaceOfAFieldOfTheEvent(t *testing.T) {
 				t.Errorf("FieldIndex(%q) = %d, %t; want %d, %t", tc.name, got, ok, tc.want, tc.wantOK)
 			}
 		})
+	}
+}
+
+func TestReceivedAreTheValuesOfTheFieldsAnEdgeReceivesInOrder(t *testing.T) {
+	// Setup
+	e := Edge{Fields: []Field{{Name: "x"}, {Name: "y", Send: true}, {Name: "z"}}}
+	x, y, z := value.Int(1), value.Int(2), value.Int(3)
+
+	// Execute
+	got := e.Received([]*value.Value{x, y, z})
+
+	// Verify
+	if !e.Receives() || len(got) != 2 || got[0] != x || got[1] != z {
+		t.Errorf("Received = %v, Receives = %t, want [x z], true", got, e.Receives())
+	}
+	if (Edge{Fields: []Field{{Name: "y", Send: true}}}).Receives() {
+		t.Error("Receives of an edge sending alone = true, want false")
 	}
 }

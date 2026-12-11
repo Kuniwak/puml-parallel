@@ -2,11 +2,16 @@ package conformance
 
 import (
 	"bytes"
+	"os"
 	"os/exec"
+	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
+	pumlparallel "github.com/Kuniwak/puml-parallel/v14"
 	"github.com/Kuniwak/puml-parallel/v14/cover"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/compile"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/ircover"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/tracechk"
@@ -63,5 +68,133 @@ func TestTheWitnessesCoverTheEdgesAndEndsAsCsdfircoverJudgesThem(t *testing.T) {
 	}
 	if !strings.Contains(stderr.String(), "edge #1 (jump?v) has no witness") {
 		t.Errorf("stderr = %q", stderr.String())
+	}
+}
+
+func TestTheGuardDriverGivesALeafABuiltModelShortCircuitsPastAsNotEvaluated(t *testing.T) {
+	// Setup: a guard Zero($n) || Unread($n) at n = 0, Unread panicking
+	// when evaluated, and a probe in the built module printing the leaves
+	// of the edges out of the initial state (guard.Out).
+	goCmd := goCommand(t)
+	b := emittingBuilder(goCmd)
+	dir, _ := emittedBuilt(t, b, caseOf(t, "shortcircuit"))
+	if err := os.MkdirAll(filepath.Join(dir, "leavesprobe"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "leavesprobe", "main.go"), []byte(leavesProbe), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	cmd := exec.Command(goCmd, "run", "./leavesprobe")
+	cmd.Dir = dir
+	cmd.Env = slices.Concat(os.Environ(), compile.BuildEnv, compile.Emitted.Env)
+	var stderr bytes.Buffer
+	cmd.Stderr = &stderr
+
+	// Execute
+	out, err := cmd.Output()
+
+	// Verify
+	if err != nil {
+		t.Fatalf("the probe: %v: %s", err, stderr.String())
+	}
+	if want := `[{"edge":0,"leaves":[{"status":"evaluated","leaves":[true,null]}]}]` + "\n"; string(out) != want {
+		t.Errorf("the leaves = %s, want %s", out, want)
+	}
+}
+
+// leavesProbe is a main of a built module printing, as JSON, the leaves of
+// the guard of each edge out of the model's initial state (guard.Out).
+var leavesProbe = `package main
+
+import (
+	"context"
+	"encoding/json"
+	"os"
+
+	"csdfgo/csdfmodel"
+
+	"` + pumlparallel.ModulePath + `/csdf/bmc/guard"
+	"` + pumlparallel.ModulePath + `/csdf/guardtree"
+)
+
+type leaves struct {
+	Edge   int       ` + "`json:\"edge\"`" + `
+	Leaves []guardtree.Conjunct ` + "`json:\"leaves\"`" + `
+}
+
+func main() {
+	ctx := context.Background()
+	m, err := csdfmodel.New()
+	if err != nil {
+		panic(err)
+	}
+	states, err := m.Initial(ctx)
+	if err != nil {
+		panic(err)
+	}
+	out, err := guard.Out(ctx, m, states[0])
+	if err != nil {
+		panic(err)
+	}
+	printed := []leaves{}
+	for _, l := range out {
+		printed = append(printed, leaves{Edge: l.Edge, Leaves: l.Values})
+	}
+	if err := json.NewEncoder(os.Stdout).Encode(printed); err != nil {
+		panic(err)
+	}
+}
+`
+
+func TestTheWitnessesOfABuiltModelCoverItsGuardItems(t *testing.T) {
+	// Setup: Zero($n) || Unread($n) at n = 0, Zero true and Unread
+	// short-circuited past.
+	c := caseOf(t, "shortcircuit")
+	dir, exe := emittedBuilt(t, emittingBuilder(goCommand(t)), c)
+	out := t.TempDir()
+	cmd := exec.Command(exe, "--witness", out)
+	cmd.Dir = dir
+	var stderr bytes.Buffer
+	cmd.Stderr = &stderr
+
+	// Execute
+	err := cmd.Run()
+
+	// Verify
+	if err != nil {
+		t.Fatalf("the emitted model: %v: %s", err, stderr.String())
+	}
+	got, err := os.ReadFile(filepath.Join(out, "guard-0-0-or.0-true.json"))
+	if err != nil {
+		t.Fatalf("no witness of Zero true: %v; stderr: %s", err, stderr.String())
+	}
+	if !strings.Contains(string(got), `{"event":"go"}`) {
+		t.Errorf("the witness of Zero true = %s, want go", got)
+	}
+	if !strings.Contains(stderr.String(), "the guard item of edge #0 (go), conjunct 0, or.1 true has no witness") {
+		t.Errorf("stderr = %q, want Unread true without a witness", stderr.String())
+	}
+}
+
+func TestTheWitnessSearchOfABuiltModelWhoseGuardReadsAMissingEntryAfterTrueConjunctsCompletes(t *testing.T) {
+	// Setup: n = 0 && m[k] = 0, m holding k1 alone, so the guard at k2
+	// fails reading m[k2] after n = 0 true.
+	c := caseOf(t, "guard_missing")
+	dir, exe := emittedBuilt(t, emittingBuilder(goCommand(t)), c)
+	out := t.TempDir()
+	cmd := exec.Command(exe, "--witness", out)
+	cmd.Dir = dir
+	var stderr bytes.Buffer
+	cmd.Stderr = &stderr
+
+	// Execute
+	err := cmd.Run()
+
+	// Verify
+	if err != nil {
+		t.Fatalf("the emitted model: %v: %s", err, stderr.String())
+	}
+	if _, err := os.ReadFile(filepath.Join(out, "guard-0-1-leaf-true.json")); err != nil {
+		t.Errorf("no witness of m[k] = 0 true: %v; stderr: %s", err, stderr.String())
 	}
 }

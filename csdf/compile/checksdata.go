@@ -188,6 +188,8 @@ const (
 	emittedPackage  = "/csdf/bmc/emitted"
 	builtinsPackage = "/csdf/bmc/builtins"
 	corePackage     = "/csdf/core"
+	// guardtreePackage is that of the truth structure of a guard.
+	guardtreePackage = "/csdf/guardtree"
 )
 
 // importOf is how file names the package of the import path ending in

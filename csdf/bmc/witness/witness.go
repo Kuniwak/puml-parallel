@@ -24,17 +24,32 @@ import (
 type Witnesses struct {
 	// Edges are the traces of the edges, by index; nil for an edge no
 	// state explored takes.
-	Edges [][]string
+	Edges []*tracechk.Trace
 	// Ends are the traces ending in ✓ from a state with ✓, by its control
 	// state, and EndOrder those control states in the order met.
-	Ends     map[string][]string
+	Ends     map[string]tracechk.Trace
 	EndOrder []string
 	// Silent are the edges of τ neither a visible event nor ✓ follows among
 	// the states explored: csdfircover traces counts no step after the last
 	// event of a trace.
 	Silent []int
+	// Guards are the traces of the guard items, of a model giving the
+	// leaves of its guards (model.Leaves); GuardItems every guard item,
+	// in order, and SilentGuards those of a step of τ neither a visible
+	// event nor ✓ follows.
+	Guards       map[GuardItem]*tracechk.Trace
+	GuardItems   []GuardItem
+	SilentGuards []GuardItem
 	// Truncated says the bound left states out.
 	Truncated bool
+}
+
+// visited is what the visitor finds of a state: its pairs, the guard
+// items each covers, and those of a leaf false the edges out of it cover.
+type visited struct {
+	takes  []take
+	taken  [][]GuardItem
+	falses []GuardItem
 }
 
 // search is the witnesses found so far.
@@ -44,7 +59,7 @@ type search struct {
 	max   int
 	jobs  int
 	edges []model.Edge
-	taus  []tauStep
+	taus  []pending
 	found Witnesses
 }
 
@@ -62,7 +77,10 @@ type search struct {
 func Search(ctx context.Context, m model.Model, maxStates, jobs int) (*Witnesses, error) {
 	edges := m.Edges()
 	x := &search{ctx: ctx, m: m, max: maxStates, jobs: jobs, edges: edges,
-		found: Witnesses{Edges: make([][]string, len(edges)), Ends: map[string][]string{}}}
+		found: Witnesses{Edges: make([]*tracechk.Trace, len(edges)), Ends: map[string]tracechk.Trace{}, Guards: map[GuardItem]*tracechk.Trace{}}}
+	if m.Leaves() != nil {
+		x.found.GuardItems = guardItems(edges)
+	}
 	initial, err := m.Initial(ctx)
 	if err != nil {
 		return nil, err
@@ -86,80 +104,167 @@ func (x *search) transitions(s model.State) ([]model.Labelled, error) {
 // follow is the state l leads to, none after ✓.
 func follow(l model.Labelled) (model.State, bool) { return l.Next, l.Edge >= 0 }
 
-// take is a pair out of a state as the search sees it: its edge, -1 for
-// ✓, the event as a trace writes it, ✓ for ✓ and "" for τ, and the state
-// after it.
+// take is a pair out of a state as the search sees it: the pair, and the
+// event as a trace writes it, ✓ for ✓ and "" for τ.
 type take struct {
-	edge  int
+	model.Labelled
 	event string
-	next  model.State
 }
 
-// visit answers the pairs ls as the search sees them; called from several
-// goroutines at once, it only reads x's edges, which no fold changes.
-func (x *search) visit(_ model.State, ls []model.Labelled) ([]take, error) {
-	out := make([]take, len(ls))
-	for i, l := range ls {
-		out[i] = take{edge: l.Edge, next: l.Next}
-		if l.Edge < 0 {
-			out[i].event = lts.Tick
-			continue
+// hop is a pair taken out of the state from.
+type hop struct {
+	from model.State
+	take
+}
+
+// visit answers the pairs ls out of s as the search sees them, with the
+// guard items they and the edges out of s cover, of a model giving the
+// leaves of its guards; called from several goroutines at once, it only
+// reads x's edges, which no fold changes.
+func (x *search) visit(s model.State, ls []model.Labelled) (visited, error) {
+	out, err := x.visitPairs(s, ls)
+	if err != nil || x.m.Leaves() == nil {
+		return out, err
+	}
+	out.taken = make([][]GuardItem, len(ls))
+	for i, t := range out.takes {
+		if out.taken[i], err = x.takenItems(x.ctx, s, t); err != nil {
+			return visited{}, err
 		}
+	}
+	if out.falses, err = x.falseItems(x.ctx, s); err != nil {
+		return visited{}, err
+	}
+	return out, nil
+}
+
+// visitPairs is visit of the pairs alone, no guard item: what the search
+// for a pending's next visible event needs.
+func (x *search) visitPairs(s model.State, ls []model.Labelled) (visited, error) {
+	out := visited{takes: make([]take, len(ls))}
+	for i, l := range ls {
 		var err error
-		if out[i].event, err = x.event(l); err != nil {
-			return nil, err
+		if out.takes[i], err = x.take(l); err != nil {
+			return visited{}, err
 		}
 	}
 	return out, nil
 }
 
-// fold records the witnesses the pairs ts out of the state id give.
-func (x *search) fold(id int, ts []take, r *bfs.Record[model.Labelled]) error {
-	for _, t := range ts {
-		if t.edge < 0 {
-			if err := x.end(id, r); err != nil {
+// take is the pair l as the search sees it.
+func (x *search) take(l model.Labelled) (take, error) {
+	if l.Edge < 0 {
+		return take{Labelled: l, event: lts.Tick}, nil
+	}
+	event, err := x.event(l)
+	return take{Labelled: l, event: event}, err
+}
+
+// fold records the witnesses what is visited of the state id gives.
+func (x *search) fold(id int, v visited, r *bfs.Record[model.Labelled]) error {
+	if err := x.foldGuards(id, v, r); err != nil {
+		return err
+	}
+	for _, t := range v.takes {
+		if t.Edge < 0 {
+			if err := x.end(id, t, r); err != nil {
 				return err
 			}
 			continue
 		}
-		if x.found.Edges[t.edge] != nil {
+		if x.found.Edges[t.Edge] != nil {
 			continue
 		}
-		trace, err := x.trace(id, r)
+		hops, err := x.hops(id, r)
 		if err != nil {
 			return err
 		}
+		hops = append(hops, hop{from: r.State(id), take: t})
 		if t.event == "" {
-			x.taus = append(x.taus, tauStep{edge: t.edge, next: t.next})
-		} else {
-			trace = append(trace, t.event)
+			x.taus = append(x.taus, pending{hops: hops, at: t.Next, edge: t.Edge})
+			x.found.Edges[t.Edge] = &tracechk.Trace{}
+			continue
 		}
-		x.found.Edges[t.edge] = trace
+		x.found.Edges[t.Edge] = new(x.trace(hops))
 	}
 	return nil
 }
 
-// end records the witness of the end at the state id, which has ✓: the
-// trace reaching it, then ✓.
-func (x *search) end(id int, r *bfs.Record[model.Labelled]) error {
+// end records the witness of the end at the state id, which has ✓, the
+// pair tick: the trace reaching it, then ✓.
+func (x *search) end(id int, tick take, r *bfs.Record[model.Labelled]) error {
 	c := r.State(id).Control
 	if _, ok := x.found.Ends[c]; ok {
 		return nil
 	}
-	trace, err := x.trace(id, r)
+	hops, err := x.hops(id, r)
 	if err != nil {
 		return err
 	}
-	x.found.Ends[c] = append(trace, lts.Tick)
+	x.found.Ends[c] = x.trace(append(hops, hop{from: r.State(id), take: tick}))
 	x.found.EndOrder = append(x.found.EndOrder, c)
 	return nil
 }
 
-// tauStep is the step of an edge of τ its witness ends in: the edge and
-// the state after it.
-type tauStep struct {
+// pending is a witness so far, of the edge edge or of the guard item
+// item when it is not nil, that goes on from the state at, reached by
+// hops, to the visible event or ✓ that follows it first.
+type pending struct {
+	hops []hop
+	at   model.State
 	edge int
-	next model.State
+	item *GuardItem
+}
+
+// foldGuards records the witnesses of the guard items v covers at the
+// state id: of a pair, the trace taking it; of an edge out of the state,
+// the trace reaching it. One ending in a step of τ goes on to what
+// follows it (pending).
+func (x *search) foldGuards(id int, v visited, r *bfs.Record[model.Labelled]) error {
+	var hops []hop
+	ready := false
+	reach := func() error {
+		if ready {
+			return nil
+		}
+		var err error
+		hops, err = x.hops(id, r)
+		ready = err == nil
+		return err
+	}
+	record := func(g GuardItem, path []hop, at model.State) {
+		if _, ok := x.found.Guards[g]; ok {
+			return
+		}
+		if len(path) > 0 && path[len(path)-1].event == "" {
+			x.found.Guards[g] = &tracechk.Trace{}
+			x.taus = append(x.taus, pending{hops: path, at: at, item: &g})
+			return
+		}
+		x.found.Guards[g] = new(x.trace(path))
+	}
+	for i, items := range v.taken {
+		for _, g := range items {
+			if _, ok := x.found.Guards[g]; ok {
+				continue
+			}
+			if err := reach(); err != nil {
+				return err
+			}
+			t := v.takes[i]
+			record(g, append(slices.Clip(hops), hop{from: r.State(id), take: t}), t.Next)
+		}
+	}
+	for _, g := range v.falses {
+		if _, ok := x.found.Guards[g]; ok {
+			continue
+		}
+		if err := reach(); err != nil {
+			return err
+		}
+		record(g, hops, r.State(id))
+	}
+	return nil
 }
 
 // errFollowed stops the search for the event following a τ step.
@@ -172,44 +277,66 @@ var errFollowed = errors.New("followed")
 // folder at the first state taking a visible event or ✓.
 func (x *search) extendTaus() error {
 	for _, t := range x.taus {
-		var visible string
-		fold := func(_ int, ts []take, _ *bfs.Record[model.Labelled]) error {
-			for _, tk := range ts {
-				if tk.event != "" {
-					visible = tk.event
-					return errFollowed
+		var visible []hop
+		fold := func(id int, v visited, r *bfs.Record[model.Labelled]) error {
+			for _, tk := range v.takes {
+				if tk.event == "" {
+					continue
 				}
+				hops, err := x.hops(id, r)
+				if err != nil {
+					return err
+				}
+				visible = append(hops, hop{from: r.State(id), take: tk})
+				return errFollowed
 			}
 			return nil
 		}
-		_, err := bfs.Traverse([]model.State{t.next}, x.max, x.jobs, bfs.AsItIs, x.transitions, follow, bfs.Every[model.Labelled], x.visit, fold)
+		_, err := bfs.Traverse([]model.State{t.at}, x.max, x.jobs, bfs.AsItIs, x.transitions, follow, bfs.Every[model.Labelled], x.visitPairs, fold)
 		if err != nil && !errors.Is(err, errFollowed) {
 			return err
 		}
-		if visible == "" {
-			x.found.Edges[t.edge] = nil
-			x.found.Silent = append(x.found.Silent, t.edge)
-			continue
+		edge := t.edge
+		switch {
+		case visible == nil && t.item != nil:
+			delete(x.found.Guards, *t.item)
+			x.found.SilentGuards = append(x.found.SilentGuards, *t.item)
+		case visible == nil:
+			x.found.Edges[edge] = nil
+			x.found.Silent = append(x.found.Silent, edge)
+		case t.item != nil:
+			x.found.Guards[*t.item] = new(x.trace(append(slices.Clip(t.hops), visible...)))
+		default:
+			x.found.Edges[edge] = new(x.trace(append(slices.Clip(t.hops), visible...)))
 		}
-		x.found.Edges[t.edge] = append(x.found.Edges[t.edge], visible)
 	}
 	return nil
 }
 
-// trace is the trace reaching the state id: the visible events of the
-// path the traversal first reached it by.
-func (x *search) trace(id int, r *bfs.Record[model.Labelled]) ([]string, error) {
-	out := []string{}
-	for _, l := range r.Path(id) {
-		event, err := x.event(l)
+// hops are the pairs of the path the traversal first reached the state
+// id by, each with the state it is taken out of.
+func (x *search) hops(id int, r *bfs.Record[model.Labelled]) ([]hop, error) {
+	var out []hop
+	for step := r.Step(id); step.Prev >= 0; step = r.Step(step.Prev) {
+		t, err := x.take(step.By)
 		if err != nil {
 			return nil, err
 		}
-		if event != "" {
-			out = append(out, event)
+		out = append(out, hop{from: r.State(step.Prev), take: t})
+	}
+	slices.Reverse(out)
+	return out, nil
+}
+
+// trace is the trace of hops: their visible events and ✓.
+func (x *search) trace(hops []hop) tracechk.Trace {
+	out := tracechk.Trace{Events: []string{}}
+	for _, h := range hops {
+		if h.event != "" {
+			out.Events = append(out.Events, h.event)
 		}
 	}
-	return out, nil
+	return out
 }
 
 // eventOf is the event of e as the IR writes it.
@@ -240,26 +367,32 @@ func (x *search) event(l model.Labelled) (string, error) {
 }
 
 // Write writes w under dir, a trace JSON each (tracechk.WriteJSON):
-// start.json, the empty trace, edge-I.json for the edge I and end-S.json for
-// the end at S; it lists their paths on stdout as a trace list TSV
+// start.json, the empty trace, edge-I.json for the edge I, end-S.json for
+// the end at S and guard-E-C-P-V.json for each guard item
+// (GuardItem.file); it lists their paths on stdout as a trace list TSV
 // (tracechk.WriteTraceListTSV).
 func Write(dir string, w *Witnesses, stdout io.Writer) error {
 	type file struct {
 		name  string
-		trace []string
+		trace tracechk.Trace
 	}
-	files := []file{{"start.json", []string{}}}
+	files := []file{{"start.json", tracechk.Trace{Events: []string{}}}}
 	for i, t := range w.Edges {
 		if t != nil {
-			files = append(files, file{fmt.Sprintf("edge-%d.json", i), t})
+			files = append(files, file{fmt.Sprintf("edge-%d.json", i), *t})
 		}
 	}
 	for _, c := range w.EndOrder {
 		files = append(files, file{"end-" + c + ".json", w.Ends[c]})
 	}
+	for _, g := range w.GuardItems {
+		if t := w.Guards[g]; t != nil {
+			files = append(files, file{g.file(), *t})
+		}
+	}
 	tw := tracedir.NewWriter(dir, stdout)
 	for _, f := range files {
-		if err := tw.Write(f.name, tracechk.Trace{Events: f.trace}); err != nil {
+		if err := tw.Write(f.name, f.trace); err != nil {
 			return fmt.Errorf("witness.Write: %w", err)
 		}
 	}
@@ -269,8 +402,8 @@ func Write(dir string, w *Witnesses, stdout io.Writer) error {
 	return nil
 }
 
-// Warnings are the warnings of w, a line each, of each of the edges with
-// no witness, telling of the bound maxStates when it left states out.
+// Warnings are the warnings of w, a line each, of each of the edges and
+// the guard items with no witness, telling of the bound maxStates when it left states out.
 func (w *Witnesses) Warnings(edges []model.Edge, maxStates int) []string {
 	reason := ""
 	if w.Truncated {
@@ -283,6 +416,15 @@ func (w *Witnesses) Warnings(edges []model.Edge, maxStates int) []string {
 			out = append(out, fmt.Sprintf("warning: edge #%d (%s) has no witness: neither a visible event nor ✓ follows it among the states explored%s", i, eventOf(edges[i]).Label(), reason))
 		case t == nil:
 			out = append(out, fmt.Sprintf("warning: edge #%d (%s) has no witness among the states explored%s", i, eventOf(edges[i]).Label(), reason))
+		}
+	}
+	for _, g := range w.GuardItems {
+		item := fmt.Sprintf("the guard item of edge #%d (%s), conjunct %d, %s %t", g.Edge, eventOf(edges[g.Edge]).Label(), g.Conjunct, g.Leaf, g.Value)
+		switch {
+		case slices.Contains(w.SilentGuards, g):
+			out = append(out, fmt.Sprintf("warning: %s has no witness: neither a visible event nor ✓ follows it among the states explored%s", item, reason))
+		case w.Guards[g] == nil:
+			out = append(out, fmt.Sprintf("warning: %s has no witness among the states explored%s", item, reason))
 		}
 	}
 	return out

@@ -22,6 +22,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/protocol"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/guardtree"
 )
 
 // Step is the guard and the post of an edge written as code: of the
@@ -40,7 +41,8 @@ type Step func(c Calls, vars, fields []*value.Value, chosen [][]*value.Value) ([
 // open, in declaration order, with their types, which the chooser gives;
 // the input functions of its guard, which give the inputter those of its
 // received fields they give; its Step; its Guard, the values of whose
-// leaves a step taken carries (model.Labelled); and Label, what a driver
+// leaves the model gives (model.Leaves); Trees, the truth structures of
+// the conjuncts of its guard, whose leaves those are; and Label, what a driver
 // reads of it (model.Labels). A field it sends is the variable of its
 // source of the field's name.
 type Edge struct {
@@ -52,6 +54,7 @@ type Edge struct {
 	Given             []Given
 	Step              Step
 	Guard             Guard
+	Trees             []guardtree.Tree
 	Label             model.Edge
 }
 
@@ -60,7 +63,7 @@ type Edge struct {
 // the guard in order, the value of each of its leaves in the order of
 // guardtree.LeafPaths, nil of a leaf the guard does not evaluate: a
 // conjunct after a false one, a leaf || or && short-circuits past.
-type Guard func(c Calls, vars, fields []*value.Value) ([][]*bool, error)
+type Guard func(c Calls, vars, fields []*value.Value) ([]guardtree.Conjunct, error)
 
 // Given is an input function of the guard of an edge (CSDF-INPUTS):
 // Fields, the places among the edge's received fields of those it gives,
@@ -449,20 +452,13 @@ func (m *emittedModel) steps(ctx context.Context, s model.State, i int, src mode
 		if len(afters) == 0 {
 			continue
 		}
-		if e.Guard == nil {
-			return nil, fmt.Errorf("the edge %d, %s --> %s, gives no values of the leaves of its guard", i, e.Src, e.Dst)
-		}
-		guard, err := e.Guard(calls, s.Values, fields)
-		if err != nil {
-			return nil, fmt.Errorf("the leaves of the guard of the edge %d, %s --> %s: %w", i, e.Src, e.Dst, err)
-		}
 		ghosts, err := m.ghostsAfter(e, s, fields)
 		if err != nil {
 			return nil, fmt.Errorf("the edge %d, %s --> %s: %w", i, e.Src, e.Dst, err)
 		}
 		event := model.Event(e.Channel, e.Fields, fields)
 		for _, a := range distinct(afters) {
-			out = append(out, model.Labelled{Transition: model.Transition{Event: event, Next: model.State{Control: e.Dst, Values: a, Ghosts: ghosts}}, Edge: i, Values: fields, Guard: guard})
+			out = append(out, model.Labelled{Transition: model.Transition{Event: event, Next: model.State{Control: e.Dst, Values: a, Ghosts: ghosts}}, Edge: i, Values: fields})
 		}
 	}
 	return out, nil
@@ -569,6 +565,8 @@ func (m *emittedModel) Edges() []model.Edge {
 	out := make([]model.Edge, len(m.d.Edges))
 	for i, e := range m.d.Edges {
 		out[i] = e.Label
+		out[i].Src = e.Src
+		out[i].Guard = e.Trees
 	}
 	return out
 }
@@ -592,6 +590,32 @@ func (m *emittedModel) Counting() (model.Model, model.Counted) {
 	c.tally = sum.step
 	return &c, func() ([]report.EdgeStats, error) {
 		return sum.stats(func(i int) string { return m.d.Edges[i].Described })
+	}
+}
+
+// Leaves are those of each edge's Guard, of the variables of the state
+// and the fields of the event: each received of the values given, each
+// sent of the variable of its name.
+func (m *emittedModel) Leaves() model.Leaves {
+	return func(_ context.Context, s model.State, i int, received []*value.Value) ([]guardtree.Conjunct, error) {
+		if i < 0 || i >= len(m.d.Edges) {
+			return nil, fmt.Errorf("emitted.Leaves: no edge %d", i)
+		}
+		e := &m.d.Edges[i]
+		if e.Src != s.Control {
+			return nil, fmt.Errorf("emitted.Leaves: the edge %d is out of %s, not %s", i, e.Src, s.Control)
+		}
+		if len(received) != len(e.Received) {
+			return nil, fmt.Errorf("emitted.Leaves: the edge %d receives %d fields, but %d values are given", i, len(e.Received), len(received))
+		}
+		if e.Guard == nil {
+			return nil, fmt.Errorf("emitted.Leaves: the edge %d, %s --> %s, gives no values of the leaves of its guard", i, e.Src, e.Dst)
+		}
+		guard, err := e.Guard(m.calls, s.Values, m.fields(i, s.Values, received))
+		if err != nil {
+			return nil, fmt.Errorf("emitted.Leaves: the edge %d, %s --> %s: %w", i, e.Src, e.Dst, err)
+		}
+		return guard, nil
 	}
 }
 

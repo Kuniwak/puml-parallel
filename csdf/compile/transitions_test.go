@@ -139,20 +139,26 @@ func TestWriteTransitionsWritesEachEdgeAsAStep(t *testing.T) {
 			`if ok, err := c.Decide("Allowed($_0)", fields[0]); err != nil {`,
 		}},
 		"the leaves of each conjunct of each guard, an atom's by its leaves, another's one, up to the first false": {diagram: "ending", usesDefs: true, want: []string{
-			"func guard0(c emitted.Calls, vars, fields []*value.Value) ([][]*bool, error) {",
-			"out := make([][]*bool, 1)",
+			"func guard0(c emitted.Calls, vars, fields []*value.Value) ([]guardtree.Conjunct, error) {",
+			"out := make([]guardtree.Conjunct, 1)",
 			"held0, leaves0, err := defs.CsdfLeaves0([]*value.Value{vars[0]})",
-			"out[0] = leaves0",
+			"out[0] = guardtree.EvaluatedOf(leaves0...)",
 			"if !held0 {",
-			"func guard1(c emitted.Calls, vars, fields []*value.Value) ([][]*bool, error) {",
+			"func guard1(c emitted.Calls, vars, fields []*value.Value) ([]guardtree.Conjunct, error) {",
 			"leaf0 := value.Equal(vars[0], value.Int(2))",
-			"out[0] = []*bool{&leaf0}",
+			"out[0] = guardtree.EvaluatedOf(&leaf0)",
 			"if !leaf0 {",
 			"Step: edge0, Guard: guard0,",
 		}},
+		"the truth structure of each conjunct of each guard, an atom's as the glue answers it, another's one leaf": {diagram: "shortcircuit", usesDefs: true, want: []string{
+			"Step: edge0, Guard: guard0, Trees: []guardtree.Tree{guardtree.Or(guardtree.Leaf(), guardtree.Leaf())},",
+		}},
+		"a builtin's truth structure one leaf": {diagram: "ending", usesDefs: true, want: []string{
+			"Step: edge1, Guard: guard1, Trees: []guardtree.Tree{guardtree.Leaf()},",
+		}},
 		"a function of the environment one leaf": {diagram: "environment", environment: []string{"Allowed($_0)"}, want: []string{
 			`leaf0, err := c.Decide("Allowed($_0)", fields[0])`,
-			"out[0] = []*bool{&leaf0}",
+			"out[0] = guardtree.EvaluatedOf(&leaf0)",
 		}},
 	}
 	for name, tc := range tests {
