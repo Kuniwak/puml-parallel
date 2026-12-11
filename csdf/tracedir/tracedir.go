@@ -1,4 +1,4 @@
-// Package tracedir writes traces into a directory, a trace TSV per file, and
+// Package tracedir writes traces into a directory, a trace JSON per file, and
 // lists their paths as a trace list TSV, the shape csdftracechk -traces
 // reads.
 package tracedir
@@ -22,11 +22,11 @@ func Prepare(dir string) error {
 }
 
 // SeqName is the name of the i-th trace of a sequence, counted from 1:
-// t000001.tsv, zero-padded so that the names sort as the traces do up to
+// t000001.json, zero-padded so that the names sort as the traces do up to
 // the millionth.
-func SeqName(i int) string { return fmt.Sprintf("t%06d.tsv", i) }
+func SeqName(i int) string { return fmt.Sprintf("t%06d.json", i) }
 
-// WriteFile writes t to the file path as tracechk.WriteTrace writes it.
+// WriteFile writes t to the file path as tracechk.WriteJSON writes it.
 func WriteFile(path string, t tracechk.Trace) (err error) {
 	f, err := os.Create(path)
 	if err != nil {
@@ -37,7 +37,7 @@ func WriteFile(path string, t tracechk.Trace) (err error) {
 			err = cerr
 		}
 	}()
-	return tracechk.WriteTrace(f, t)
+	return tracechk.WriteJSON(f, t)
 }
 
 // Writer writes each trace given into a directory and lists its path, the

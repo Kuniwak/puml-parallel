@@ -10,6 +10,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/model"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/model/modeltest"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/tracechk"
 	"github.com/google/go-cmp/cmp"
 )
 
@@ -68,16 +69,16 @@ func readFiles(t *testing.T, dir string) map[string]string {
 func TestSearchAndWriteGiveAShortestTracePerEdgeAndEnd(t *testing.T) {
 	ok := []*value.Value{value.Int(1), value.String("b")}
 	all := map[string]string{
-		"start.tsv":  "event\n",
-		"edge-0.tsv": "event\na\n",
-		"edge-1.tsv": "event\nb\n",
-		"edge-2.tsv": "event\na\nc\n",
-		"edge-3.tsv": "event\nb\nd\n",
-		"edge-4.tsv": "event\na\nc\n✓\n",
-		"edge-5.tsv": "event\na\nc\nput?1!b\n",
-		"end-s4.tsv": "event\na\nc\n✓\n",
+		"start.json":  traceJSON(),
+		"edge-0.json": traceJSON("a"),
+		"edge-1.json": traceJSON("b"),
+		"edge-2.json": traceJSON("a", "c"),
+		"edge-3.json": traceJSON("b", "d"),
+		"edge-4.json": traceJSON("a", "c", "✓"),
+		"edge-5.json": traceJSON("a", "c", "put?1!b"),
+		"end-s4.json": traceJSON("a", "c", "✓"),
 	}
-	allOrder := []string{"start.tsv", "edge-0.tsv", "edge-1.tsv", "edge-2.tsv", "edge-3.tsv", "edge-4.tsv", "edge-5.tsv", "end-s4.tsv"}
+	allOrder := []string{"start.json", "edge-0.json", "edge-1.json", "edge-2.json", "edge-3.json", "edge-4.json", "edge-5.json", "end-s4.json"}
 	diamondWarnings := []string{
 		"warning: edge #6 (never) has no witness among the states explored",
 	}
@@ -96,8 +97,8 @@ func TestSearchAndWriteGiveAShortestTracePerEdgeAndEnd(t *testing.T) {
 		"alike with any jobs": {model: diamond(ok...), maxStates: 100, jobs: 4,
 			want: all, wantOrder: allOrder, wantWarnings: diamondWarnings},
 		"the edges out of the states beyond the bound left out": {model: diamond(ok...), maxStates: 2, jobs: 1,
-			want:      map[string]string{"start.tsv": "event\n", "edge-0.tsv": "event\na\n", "edge-1.tsv": "event\nb\n", "edge-2.tsv": "event\na\nc\n"},
-			wantOrder: []string{"start.tsv", "edge-0.tsv", "edge-1.tsv", "edge-2.tsv"},
+			want:      map[string]string{"start.json": traceJSON(), "edge-0.json": traceJSON("a"), "edge-1.json": traceJSON("b"), "edge-2.json": traceJSON("a", "c")},
+			wantOrder: []string{"start.json", "edge-0.json", "edge-1.json", "edge-2.json"},
 			wantWarnings: []string{
 				"warning: edge #3 (d) has no witness among the states explored, --max-states 2 leaving states out",
 				"warning: edge #4 (tau) has no witness among the states explored, --max-states 2 leaving states out",
@@ -105,8 +106,8 @@ func TestSearchAndWriteGiveAShortestTracePerEdgeAndEnd(t *testing.T) {
 				"warning: edge #6 (never) has no witness among the states explored, --max-states 2 leaving states out",
 			}},
 		"a witness of τ going on to the visible event after it, an end ending in ✓": {model: tauFirst(), maxStates: 100, jobs: 1,
-			want:         map[string]string{"start.tsv": "event\n", "edge-0.tsv": "event\na\n", "edge-1.tsv": "event\na\n", "edge-2.tsv": "event\na\n", "end-s3.tsv": "event\na\n✓\n"},
-			wantOrder:    []string{"start.tsv", "edge-0.tsv", "edge-1.tsv", "edge-2.tsv", "end-s3.tsv"},
+			want:         map[string]string{"start.json": traceJSON(), "edge-0.json": traceJSON("a"), "edge-1.json": traceJSON("a"), "edge-2.json": traceJSON("a"), "end-s3.json": traceJSON("a", "✓")},
+			wantOrder:    []string{"start.json", "edge-0.json", "edge-1.json", "edge-2.json", "end-s3.json"},
 			wantWarnings: []string{}},
 	}
 	for name, tc := range tests {
@@ -167,4 +168,13 @@ func TestSearchFailsOnAValueItCannotWrite(t *testing.T) {
 			}
 		})
 	}
+}
+
+// traceJSON is the trace JSON of events as tracechk.WriteJSON writes it.
+func traceJSON(events ...string) string {
+	var buf bytes.Buffer
+	if err := tracechk.WriteJSON(&buf, tracechk.Trace{Events: events}); err != nil {
+		panic(err)
+	}
+	return buf.String()
 }

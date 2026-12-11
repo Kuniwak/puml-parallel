@@ -1,4 +1,4 @@
-# stuck_failures/t000001.tsv: ACCEPTED when every guard is true
+# stuck_failures/t000001.json: ACCEPTED when every guard is true
 
 Some run of the diagram performs the trace when every guard is taken as true.
 Whether one does in fact depends on the clauses below, whose atoms this tool
@@ -51,7 +51,7 @@ only if its obligation holds. HOLDS settles that the trace and each refusal
 are; FAILS settles that one is not only for the listed paths, since paths
 going round a `tau` cycle are not listed.
 
-# stuck_failures/t000002.tsv: REJECTED
+# stuck_failures/t000002.json: REJECTED
 
 After `coin` (1 of 1 events) the diagram may be in coffee, paid, tea.
 Each has a `tau` edge or an edge for some of `coin`, `serveCoffee`, `serveTea` with no guard

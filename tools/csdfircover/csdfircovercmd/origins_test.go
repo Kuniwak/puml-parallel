@@ -29,8 +29,8 @@ func TestAnEdgeItemOfAPromotedDiagramNamesTheLocalEdgesItWasPromotedFrom(t *test
 		t.Fatalf("csdfircover universe: want 0, got %d: %s", exit, spy.Stderr.String())
 	}
 	for _, want := range []string{
-		`{"criterion":"edge","item":"running --> running : RECEIVE?入荷ID?数量 (local/RECEIPT.puml:L16)"}`,
-		`{"criterion":"edge","item":"running --> running : LOG?入荷ID?基準日?数量 (local/RECEIPT.puml:L17, local/CYCLE.puml:L20)"}`,
+		`{"criterion":"edge","item":"running --> running : RECEIVE?入荷ID?数量 (local/RECEIPT.puml:L17)"}`,
+		`{"criterion":"edge","item":"running --> running : LOG?入荷ID?基準日?数量 (local/RECEIPT.puml:L18, local/CYCLE.puml:L21)"}`,
 	} {
 		if !strings.Contains(spy.Stdout.String(), want+"\n") {
 			t.Errorf("want the row %s in\n%s", want, spy.Stdout.String())

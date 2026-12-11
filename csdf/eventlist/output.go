@@ -15,7 +15,7 @@ type Output int
 const (
 	// OutputText writes an entry per line.
 	OutputText Output = iota + 1
-	// OutputTSV writes the column "event" of a trace TSV and an entry per
+	// OutputTSV writes the column "event" of an event list TSV and an entry per
 	// row, as CSV with a tab delimiter.
 	OutputTSV
 )

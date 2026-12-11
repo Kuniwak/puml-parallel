@@ -1,4 +1,4 @@
-# trace.tsv: PRESENT when every guard is true
+# trace.json: PRESENT when every guard is true
 
 Some run of the diagram performs the trace when every guard is taken as true.
 Whether one does in fact depends on the clauses below, whose atoms this tool
