@@ -517,7 +517,7 @@ shape of its edge's `post_mode`:
 
 - in next-state-function mode it returns the set of records after the
   step, `[]map[string]*value.Value` (Python: `list[dict]`), each record
-  keyed by the out keys of its `apply`, until S3′ of
+  keyed by the variables of the edge's target, until S3′ of
   docs/NEXT_STATE_FUNCTIONS.md, from which it returns a slice of the
   state type generated for the edge's target, the Go glue's
   `type S0 struct { … }` (#651);
