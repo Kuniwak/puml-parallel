@@ -791,7 +791,7 @@ the checker its config gives.
 The command csdfglue-go
 -----------------------
 
-`csdfglue-go [DEFS.go...]` (package csdf/goglue) is the Go glue as a
+`csdfglue-go [DEFS.go...]` (package csdf/glue/golang) is the Go glue as a
 command of the evaluator protocol (docs/GLUE_COMMANDS.md). DEFS are Go
 files of the package `defs`, as the definitions above; a directory is
 refused. It answers:

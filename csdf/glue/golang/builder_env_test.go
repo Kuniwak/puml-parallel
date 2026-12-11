@@ -1,11 +1,11 @@
-package goglue_test
+package golang_test
 
 import (
 	"os"
 	"path/filepath"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v14/csdf/goglue"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/golang"
 	"github.com/Kuniwak/puml-parallel/v14/tools/gluetest"
 )
 
@@ -20,7 +20,7 @@ func TestTheBuilderBuildsInTheEnvironmentGiven(t *testing.T) {
 	}
 
 	// Execute
-	_, err := goglue.NewBuilder(t.Context(), []string{defs}, goCmd, t.TempDir(), []string{"MARK=of the tool"})
+	_, err := golang.NewBuilder(t.Context(), []string{defs}, goCmd, t.TempDir(), []string{"MARK=of the tool"})
 
 	// Assert
 	mark, rerr := recorded()

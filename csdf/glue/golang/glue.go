@@ -1,4 +1,4 @@
-// Package goglue is csdfglue-go (docs/GLUE_COMMANDS.md): the Go glue
+// Package golang is csdfglue-go (docs/GLUE_COMMANDS.md): the Go glue
 // speaking the evaluator protocol (csdfbmc/protocol.py). It renders and
 // lifts the constructs as the markers of csdf/gomarkers in its own
 // process, answers lint by parsing the atom (compile.Lint), and answers
@@ -6,7 +6,7 @@
 // functions it was asked of compiled with its DEFS and the checks data
 // (compile.Builder.BuildEvaluator), started again of every atom asked
 // before whenever it is asked of a new one.
-package goglue
+package golang
 
 import (
 	"bufio"
@@ -95,11 +95,11 @@ func (g *Glue) Serve(in io.Reader, out io.Writer) error {
 	for scanner.Scan() {
 		w.Write(append(g.Answer(scanner.Bytes()), '\n'))
 		if err := w.Flush(); err != nil {
-			return fmt.Errorf("goglue.Serve: %w", err)
+			return fmt.Errorf("golang.Serve: %w", err)
 		}
 	}
 	if err := scanner.Err(); err != nil {
-		return fmt.Errorf("goglue.Serve: %w", err)
+		return fmt.Errorf("golang.Serve: %w", err)
 	}
 	return nil
 }

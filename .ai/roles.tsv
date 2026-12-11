@@ -64,8 +64,8 @@ csdf/forms	the FORM of the rendering protocol as Go reads it: its type, its one 
 csdf/forms/formstest	forms compared in a test, failing it on a form that is no JSON
 csdf/glue	client of the evaluator protocol to a glue run as a command
 csdf/glue/gluetest	proof glue for tests
+csdf/glue/golang	csdfglue-go: the Go glue speaking the evaluator protocol
 csdf/gluelaunch	launcher of the glues a tool is given, as commands or as modules of the embedded checker
-csdf/goglue	csdfglue-go: the Go glue speaking the evaluator protocol
 csdf/gomarkers	markers of the Go glue: constructs spelled as calls of the marker package
 csdf/gomarkers/gomarkerstest	test fixtures of diagrams spelled by the Go glue's markers
 csdf/guardtree	truth trees of guards with their MC/DC decision

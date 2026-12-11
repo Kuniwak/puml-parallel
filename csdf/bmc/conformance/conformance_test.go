@@ -18,7 +18,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/compile"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/goglue"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/golang"
 	"github.com/google/go-cmp/cmp"
 )
 
@@ -142,7 +142,7 @@ func valuesOf(t *testing.T, c testCase) checks.Functions {
 		t.Fatal(err)
 	}
 	b := compile.Builder{Go: goCommand(t), Sources: pumlparallel.CheckerSources, ModulePath: pumlparallel.ModulePath, Environ: os.Environ(), Cache: t.TempDir(), Target: compile.Evaluator}
-	g := goglue.New(defs, goglue.Process(t.Context(), b, os.Stderr))
+	g := golang.New(defs, golang.Process(t.Context(), b, os.Stderr))
 	defer g.Close()
 	request, err := json.Marshal(map[string]json.RawMessage{"op": json.RawMessage(`"checks"`), "data": c.checks})
 	if err != nil {
@@ -221,7 +221,7 @@ func emittedBuilt(t *testing.T, b compile.Builder, c testCase) (string, string) 
 		Files map[string]string `json:"files"`
 		Error string            `json:"error"`
 	}
-	if err := json.Unmarshal(goglue.NewEmitting(defsOf(t, c), nil, func(in compile.EmitInputs) (map[string][]byte, error) { return b.Emit(t.Context(), in) }).Answer(request), &answer); err != nil || answer.Error != "" {
+	if err := json.Unmarshal(golang.NewEmitting(defsOf(t, c), nil, func(in compile.EmitInputs) (map[string][]byte, error) { return b.Emit(t.Context(), in) }).Answer(request), &answer); err != nil || answer.Error != "" {
 		t.Fatalf("emit: %v %s", err, answer.Error)
 	}
 	files := map[string][]byte{}
