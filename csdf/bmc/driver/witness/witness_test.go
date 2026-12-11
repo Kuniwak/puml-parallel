@@ -23,7 +23,7 @@ func TestRunWritesTheWitnessesUnderTheDirectoryGiven(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := os.Stat(filepath.Join(dir, "start.tsv")); err != nil {
+	if _, err := os.Stat(filepath.Join(dir, "start.json")); err != nil {
 		t.Errorf("start.tsv: %v", err)
 	}
 	if stdout.Len() == 0 {

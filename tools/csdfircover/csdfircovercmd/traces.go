@@ -20,7 +20,7 @@ import (
 type tracesOptions struct {
 	Common  *tools.CommonOptions
 	Diagram *core.Diagram
-	// Traces are the trace TSVs as read; they are parsed by the main function.
+	// Traces are the trace JSONs as read; they are parsed by the main function.
 	Traces []toolinput.FileInput
 }
 
@@ -33,19 +33,19 @@ func parseTraces() cli.ParseOptionsFunc[*tracesOptions] {
 		flags.SetOutput(inout.Stderr)
 		flags.Usage = func() {
 			w := flags.Output()
-			fmt.Fprintf(w, `Usage: csdfircover traces [options] <diagram.json|-> [trace.tsv ...]
+			fmt.Fprintf(w, `Usage: csdfircover traces [options] <diagram.json|-> [trace.json ...]
 
 Prints the coverage items each trace covers, of a diagram as csdfpromote
 -format json prints it, as CSDF-COVER JSON Lines of {"candidate",
 "criterion", "item"}, the candidate being the trace's path: csdfcoverselect's
 input. The items are those csdfircover universe prints.
 
-A trace is a TSV as csdffailurechk reads it, its refuse column optional,
+A trace is a trace JSON as csdffailurechk reads it, its "refusals" optional,
 and its events are looked up in the diagram as csdftracechk and
 csdffailurechk look them up. A run of the trace is a
 path from the start state performing its events, the tau edges before each
 event included and none after the last; it covers an end edge only by
-taking it, as its last event, ✓. A refusal of the trace (its refuse column) covers
+taking it, as its last event, ✓. A refusal of the trace (of its "refusals") covers
 "S refuses e" when e is one of its events and S, a stable state the
 diagram may be in after its prefix (tau edges after the last event
 followed), has no edge for any of them; every run makes it there when S is
@@ -76,7 +76,7 @@ Options:
 			flags.PrintDefaults()
 			fmt.Fprintf(w, `
 Examples:
-  $ csdfircover traces d.json t/*.tsv | csdfcoverselect -universe universe.jsonl
+  $ csdfircover traces d.json t/*.json | csdfcoverselect -universe universe.jsonl
 `)
 		}
 		var traceList string

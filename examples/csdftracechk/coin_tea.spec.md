@@ -1,4 +1,4 @@
-# coin_tea.tsv: ACCEPTED when every guard is true
+# coin_tea.json: ACCEPTED when every guard is true
 
 Some run of the diagram performs the trace when every guard is taken as true.
 Whether one does in fact depends on the clauses below, whose atoms this tool

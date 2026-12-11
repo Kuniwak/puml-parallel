@@ -1,4 +1,4 @@
 path
-testdata/ok.tsv
+testdata/ok.json
 
-testdata/ng.tsv
+testdata/ng.json
