@@ -1,7 +1,10 @@
 package explore
 
 import (
+	"bytes"
 	"errors"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -9,7 +12,10 @@ import (
 	symred "github.com/Kuniwak/puml-parallel/v14/csdf/bmc/symmetry"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/types"
+	"github.com/google/go-cmp/cmp"
 )
 
 // memberChecks are the checks of MEMBERS, its member IDs m1 and m2,
@@ -216,6 +222,99 @@ func TestAdaptedSymmetricRenamesNothingOrRefusesTheDeclaration(t *testing.T) {
 			}
 			if tc.wantErr != "" && (err == nil || !strings.Contains(err.Error(), tc.wantErr)) {
 				t.Errorf("Symmetric() error = %v, want %q", err, tc.wantErr)
+			}
+		})
+	}
+}
+
+// membersDiagram is the diagram of testdata/MEMBERS.json.
+func membersDiagram(t *testing.T) *core.Diagram {
+	t.Helper()
+	raw, err := os.ReadFile(filepath.Join("testdata", "MEMBERS.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	d, err := core.ReadDiagram(bytes.NewReader(raw))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return d
+}
+
+// untypedArgument is a diagram applying f to n, an ID, and m, of no type
+// to try f of, its edge drawn at line 7, and its checks.
+func untypedArgument(t *testing.T) (*core.Diagram, glue.Checks) {
+	t.Helper()
+	ids := &[]*value.Value{value.String("a"), value.String("b")}
+	d := &core.Diagram{PostMode: core.PostModePredicate, States: []string{"s"}, Vars: map[string][]string{"s": {"n", "m"}},
+		Types: map[string]types.Type{"n": types.Named("ID")}, Init: "s", InitPost: parsed(t, "@eq(n', \"a\") ∧ @eq(m', 0)"),
+		Edges: []core.Edge{{Src: "s", Dst: "s", Event: core.Event{Channel: "c"}, Post: parsed(t, "@eq(n', f(n, m)) ∧ @eq(m', m)"),
+			Drawn: []core.Position{{Line: 7}}}}}
+	return d, glue.Checks{Types: map[string]glue.Type{"ID": {Domain: glue.Domain{Values: ids}}}, Symmetric: []string{"ID"},
+		Environment: map[string]glue.Given{"f": {Function: true}}}
+}
+
+// unreadable is a diagram of a post of a next-state function, which the
+// walk does not read, and its checks.
+func unreadable(t *testing.T) (*core.Diagram, glue.Checks) {
+	t.Helper()
+	ids := &[]*value.Value{value.String("a"), value.String("b")}
+	d := &core.Diagram{PostMode: core.PostModePredicate, States: []string{"s"}, Init: "s",
+		Edges: []core.Edge{{Src: "s", Dst: "s", Event: core.Event{Channel: "c"}, Post: clause.And{Conjuncts: []clause.Formula{clause.Promote{}}}}}}
+	return d, glue.Checks{Types: map[string]glue.Type{"ID": {Domain: glue.Domain{Values: ids}}}, Symmetric: []string{"ID"}}
+}
+
+func TestJudgeSymmetryFindsWhateverTellsTheIDsApart(t *testing.T) {
+	members := func(symmetric bool) func(t *testing.T) (*core.Diagram, glue.Checks) {
+		return func(t *testing.T) (*core.Diagram, glue.Checks) { return membersDiagram(t), memberChecks(symmetric) }
+	}
+	unanswered := func(clause.AtomWire, []int, []int, Holding[int], [][]string) (string, error) {
+		return "", &UnansweredError{Why: "no glue"}
+	}
+	tests := map[string]struct {
+		diagram func(t *testing.T) (*core.Diagram, glue.Checks)
+		answers Symmetry
+		want    []symred.Finding
+	}{
+		"nothing declared, nothing judged": {diagram: members(false),
+			answers: Symmetry{TellsApart: telling("never asked"), ModuleTellsApart: moduleTelling("never asked"), EnvironmentTellsApart: ReadsNoBody}},
+		"nothing telling the IDs apart": {diagram: members(true), answers: symmetric},
+		"an atom on the line of its edge and the checks module, both found": {diagram: members(true),
+			answers: Symmetry{TellsApart: telling("argument 0 is ordered"), ModuleTellsApart: moduleTelling("m.py:3: i is ordered"), EnvironmentTellsApart: ReadsNoBody},
+			want: []symred.Finding{
+				{Line: 25, Why: "the atom '$_0 == 0' tells the symmetric IDs apart: argument 0 is ordered; drop its type from SYMMETRIC or change the atom"},
+				{Line: 22, Why: "the atom '$_0 == 0' tells the symmetric IDs apart: argument 0 is ordered; drop its type from SYMMETRIC or change the atom"},
+				{Why: "m.py:3: i is ordered; drop its type from SYMMETRIC or change the checks module"},
+			}},
+		"an unanswered question unjudged, the judging going on": {diagram: members(true),
+			answers: Symmetry{TellsApart: unanswered, ModuleTellsApart: moduleTelling("m.py:3: i is ordered"), EnvironmentTellsApart: ReadsNoBody},
+			want: []symred.Finding{
+				{Line: 25, Why: "no glue", Unjudged: true},
+				{Line: 22, Why: "no glue", Unjudged: true},
+				{Why: "m.py:3: i is ordered; drop its type from SYMMETRIC or change the checks module"},
+			}},
+		"a function of an untyped argument unjudged": {diagram: untypedArgument, answers: symmetric,
+			want: []symred.Finding{
+				{Why: `the literal "a" names the symmetric ID 'a', which tells the IDs apart; drop its type from SYMMETRIC or change the clause`},
+				{Line: 7, Why: "the function of the environment 'f' reads a symmetric ID, and --symmetry checks a function given by trying every value of its arguments, but an argument has no type to list them (it is of any, or of a type TYPES does not give); give it a constant, pass it a typed name, or drop its type from SYMMETRIC", Unjudged: true},
+			}},
+		"a diagram the walk does not read unjudged": {diagram: unreadable, answers: symmetric,
+			want: []symred.Finding{{Why: "the walk does not read the diagram, so nothing is judged of it: explore.LoadDiagram: s --> s : c: clause.Promote{Op:\"\", Body:clause.And{Conjuncts:[]clause.Formula(nil)}, Map:clause.Term(nil), Key:clause.Term(nil), Source:\"\", Target:\"\", Locals:[]string(nil)} is no conjunct", Unjudged: true}}},
+	}
+	for name, tc := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			d, checks := tc.diagram(t)
+
+			// Execute
+			found, err := JudgeSymmetry(d, checks, &fakeSide{}, tc.answers)
+
+			// Assert
+			if err != nil {
+				t.Fatal(err)
+			}
+			if diff := cmp.Diff(tc.want, found); diff != "" {
+				t.Errorf("findings (-want +got):\n%s", diff)
 			}
 		})
 	}

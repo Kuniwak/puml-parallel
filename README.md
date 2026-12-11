@@ -781,7 +781,11 @@ its guard has the line 0. A glue module runs from the sources csdflint
 carries, as the `csdfirbmc` binary runs them (`python3 -m csdfbmc.serve
 MODULE ARGS...`, with `-python` or `$CSDFBMC_PYTHON` naming the interpreter
 and `$CSDFBMC_CACHE` where they are unpacked), so a release needs no
-checkout. The rules are:
+checkout. Given `-checks CHECKS`, the checks data, csdflint also judges
+its declaration of `SYMMETRIC` over each diagram, which `csdfirsym`
+annotates without judging (bounded model checking, `--symmetry`): run it
+before relying on `--symmetry`, which a wrong declaration makes unsound.
+The rules are:
 
 | Rule | Severity | Reports |
 | --- | --- | --- |
@@ -791,6 +795,8 @@ checkout. The rules are:
 | `atom-language-unchecked` | `HINT` | of a file recording a language whose glue does not answer `lint` or is not found, once per file at its first atom: the atoms are not checked against the language, and why; of no edge, so no line disables it |
 | `function-language-unchecked` | `HINT` | with a glue answering `lint` but not `lint_function` only, once per file in the post mode next-state-func at its first post: the next-state functions are not checked against the glue's language; of no edge, so no line disables it |
 | `self-transition-repeatable` | `HINT` | every self-transition on an event other than `tau`: it can occur again and again while its guard holds |
+| `symmetric-tells-ids-apart` | `ERROR` | with `-checks CHECKS` only, what tells apart two IDs of the types the checks data declares `SYMMETRIC`: a literal naming one, an atom the glue's `symmetric` says tells them apart, a function of the environment that renaming does not commute with, tried of every value of its arguments, the checks code by `module_symmetric`, or a type not closed under renaming them; at the line of its edge, or at the start edge, of no edge, of the whole declaration. Such a declaration makes `--symmetry` unsound |
+| `symmetric-unjudged` | `WARN` | with `-checks CHECKS` only, what of the declaration of `SYMMETRIC` cannot be judged: a function of the environment of an argument of no type to try it of, a glue not found or not answering `symmetric` or `module_symmetric`, or a diagram the walk does not read, such as one of next-state functions |
 | `unused-lint-disable` | `WARN` | a `CSDF-LINT-DISABLE` line whose rule ran and reports nothing on its edge; always on, and no line can disable it |
 
 csdflint does not report divergence. Whether the start reaches a cycle of
@@ -2475,26 +2481,35 @@ $ csdfirpor -evaluator 'go=csdfglue-go defs.go' checks.json < d.json > annotated
 $ csdfiremit -evaluator 'go=csdfglue-go defs.go' -o model annotated.json checks.json
 ```
 
-`csdfirsym` judges ahead of the walk the declaration `--symmetry` reads,
-as a pass over the diagram's JSON: it refuses it as `csdfirbmc
---symmetry` does below, printing why and exiting 2, and otherwise writes
-the diagram annotated with what renaming a state reads: the IDs of each
-symmetric type, and the variables, the fields of an instance and the maps
-that may hold one (`"annotations": {"csdfirsym": {"symmetry": {"groups":
-[[ID, ...]], "names": [...], "fields": [...], "maps": [...]}}}`). What
-only the language tells is asked of the glue given by `-evaluator`, as for
-`csdfirpor`, started at the first question: an atom that may read an ID
-by `symmetric`, the checks code by `module_symmetric` when the checks data
+A declaration of `SYMMETRIC` is your assertion. `csdfirsym`, a pass over
+the diagram's JSON, does not judge it: it asks the glue only the values
+of the types, which your DEFS give, and writes the diagram annotated with what renaming a state reads, from the declared
+types: the IDs of each symmetric type, and the variables, the fields of
+an instance and the maps that may hold one (`"annotations": {"csdfirsym":
+{"symmetry": {"groups": [[ID, ...]], "names": [...], "fields": [...],
+"maps": [...]}}}`). It refuses, printing why and exiting 2, only a
+declaration that says no groups. The Go driver of an emitted model takes
+`--symmetry` of an annotated diagram and finds the states and the traces
+`csdfirbmc --symmetry` finds; of a diagram not annotated it refuses
+`--symmetry`, naming `csdfirsym`.
+
+**A wrong `SYMMETRIC` declaration makes `--symmetry` unsound**: when
+anything tells two IDs apart, the reduced walk may miss a deadlock or a
+broken invariant. Run `csdflint -checks CHECKS` on the diagram (of a
+promotion, on what `csdfpromote` prints) before relying on `--symmetry`.
+It judges the declaration as `csdfirbmc --symmetry` does below: a
+literal naming an ID, an atom telling IDs apart, asked of the glue by
+`symmetric`, the checks code by `module_symmetric` when the checks data
 names a function, and a function of the environment tried of every value
-of its arguments by `apply` and `decide`. A diagram of no such atom, with
-checks data naming no function, asks the glue nothing and starts none.
-csdfglue-go answers both requests, reading the atoms and the functions
-the checks data names in its DEFS as the in-process walk does. The Go
-driver of an emitted model takes `--symmetry` of an annotated diagram and
-finds the states and the traces `csdfirbmc --symmetry` finds; of a diagram
-not annotated it refuses `--symmetry`, naming `csdfirsym`.
+of its arguments by `apply` and `decide`. What tells IDs apart is an
+ERROR (`symmetric-tells-ids-apart`); what it cannot judge, such as a
+function of the environment of an argument of no type, is a WARN
+(`symmetric-unjudged`). csdfglue-go answers both requests, reading the
+atoms and the functions the checks data names in its DEFS as the
+in-process walk does.
 
 ```console
+$ csdflint -evaluator 'go=csdfglue-go defs.go' -checks checks.json d.puml
 $ csdfirsym -evaluator 'go=csdfglue-go defs.go' checks.json < d.json > annotated.json
 $ csdfiremit -evaluator 'go=csdfglue-go defs.go' -o model annotated.json checks.json
 ```

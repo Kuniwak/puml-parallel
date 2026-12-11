@@ -48,10 +48,12 @@ const UnusedLintDisableID = "unused-lint-disable"
 // atom-not-in-language, which runs only with a glue answering lint,
 // atom-language-unchecked, only with one that does not, and
 // function-language-unchecked, only with one answering lint but not
-// lint_function, then unused-lint-disable.
+// lint_function, then the rules of SYMMETRIC, which run only with checks
+// data (SymmetryRules), then unused-lint-disable.
 func Catalog() []RuleSummary {
 	var out []RuleSummary
-	for _, r := range append(DefaultRules(core.AsWritten), AtomNotInLanguageRule{}, AtomLanguageUncheckedRule{}, FunctionLanguageUncheckedRule{}) {
+	rules := append(DefaultRules(core.AsWritten), AtomNotInLanguageRule{}, AtomLanguageUncheckedRule{}, FunctionLanguageUncheckedRule{})
+	for _, r := range append(rules, SymmetryRules(nil, nil)...) {
 		out = append(out, RuleSummary{ID: r.ID(), Description: r.Description()})
 	}
 	return append(out, RuleSummary{ID: UnusedLintDisableID, Description: "A CSDF-LINT-DISABLE line whose rule ran and reports nothing on its edge; always on, whatever rules run."})

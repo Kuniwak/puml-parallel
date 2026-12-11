@@ -3,8 +3,7 @@
 // argument, and writes what its pass makes of them, asking the glue of the
 // diagram's language, started at the first question (gluelaunch.Lazy):
 // what the updates of the ghosts and the invariants of CHECKS read
-// (csdfircone, csdfirpor), or what only the language tells of symmetry
-// (csdfirsym).
+// (csdfircone, csdfirpor), or the values of its types (csdfirsym).
 package checkspass
 
 import (
@@ -40,23 +39,23 @@ type Options struct {
 func (o *Options) CommonOptions() *tools.CommonOptions { return o.Common }
 
 // Input is what a pass reads: the diagram's JSON Raw, read once, and the
-// Diagram it is, read leniently; the checks Data; and the Glue of the
-// diagram's language, started when the pass first asks it.
+// Diagram it is, read leniently; and the checks Data, read of ChecksRaw.
 type Input struct {
-	Raw     []byte
-	Diagram *core.Diagram
-	Data    *checks.Data
-	Glue    *gluelaunch.Lazy
+	Raw       []byte
+	Diagram   *core.Diagram
+	Data      *checks.Data
+	ChecksRaw []byte
 }
 
-// Pass is what a command makes of its Input.
-type Pass func(in Input) ([]byte, error)
+// Pass is what a command makes of its Input, asking g, the glue of the
+// diagram's language, started when the pass first asks it.
+type Pass func(in Input, g *gluelaunch.Lazy) ([]byte, error)
 
 // OfReads is the Pass of pass, a function of the diagram's JSON and of
 // what the checks data's properties read (gluelaunch.Lazy.Reads).
 func OfReads(pass func(raw io.Reader, reads glue.Checks) ([]byte, error)) Pass {
-	return func(in Input) ([]byte, error) {
-		reads, err := in.Glue.Reads()
+	return func(in Input, g *gluelaunch.Lazy) ([]byte, error) {
+		reads, err := g.Reads()
 		if err != nil {
 			return nil, err
 		}
@@ -71,7 +70,7 @@ type Usage struct {
 }
 
 // NewParseOptionsFunc parses the options of the command name, whose usage
-// is usage.
+// is usage, -evaluator among them.
 func NewParseOptionsFunc(name string, usage Usage) cli.ParseOptionsFunc[*Options] {
 	return func(args []string, inout *cli.ProcInout) (*Options, error) {
 		flags := flag.NewFlagSet(name, flag.ContinueOnError)
@@ -151,7 +150,7 @@ func run(pass Pass, opts *Options, inout *cli.ProcInout) (err error) {
 	}
 	g := gluelaunch.NewLazy(opts.Glues, d.Language, data, parsed.NamesProperties(), inout.Env, inout.Stderr)
 	defer func() { err = errors.Join(err, g.Close()) }()
-	out, err := pass(Input{Raw: raw, Diagram: d, Data: parsed, Glue: g})
+	out, err := pass(Input{Raw: raw, Diagram: d, Data: parsed, ChecksRaw: data}, g)
 	if err != nil {
 		return err
 	}

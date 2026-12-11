@@ -13,11 +13,13 @@ import (
 
 	pumlparallel "github.com/Kuniwak/puml-parallel/v14"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/checks"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/explore"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/gocheck"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/godriver"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/inprocess"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/model"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/compile"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/goglue"
 	"github.com/google/go-cmp/cmp"
@@ -399,6 +401,49 @@ func TestTheModelsCsdfglueGoEmitsReportWhatIsExpected(t *testing.T) {
 						t.Errorf("the emitted model (-expected +got):\n%s", diff)
 					}
 				})
+			}
+		})
+	}
+}
+
+func TestEveryDeclarationOfSymmetricOfACaseHolds(t *testing.T) {
+	for name, c := range ofConstructs(t) {
+		t.Run(name, func(t *testing.T) {
+			// Setup: what csdflint -checks asks the glue, answered in this
+			// process, of a case declaring SYMMETRIC.
+			d, err := checks.ReadData(bytes.NewReader(c.checks))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(d.Symmetric) == 0 {
+				t.Skip("the case declares no SYMMETRIC")
+			}
+			diagram, err := core.ReadDiagram(bytes.NewReader(c.diagram))
+			if err != nil {
+				t.Fatal(err)
+			}
+			declared, err := c.module.Checks.Glue()
+			if err != nil {
+				t.Fatal(err)
+			}
+			parsed, err := c.module.Parse()
+			if err != nil {
+				t.Fatal(err)
+			}
+			side, err := inprocess.Prepared(inprocess.Atoms{}, c.module.Checks)
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			// Execute
+			found, err := explore.JudgeSymmetry(diagram, declared, side, *parsed.Symmetry())
+
+			// Assert: the declaration --symmetry relies on is judged to hold.
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(found) != 0 {
+				t.Errorf("the declaration of SYMMETRIC is found wanting: %+v", found)
 			}
 		})
 	}
