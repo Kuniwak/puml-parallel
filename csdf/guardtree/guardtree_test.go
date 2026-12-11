@@ -1,6 +1,7 @@
 package guardtree_test
 
 import (
+	"encoding/json"
 	"strings"
 	"testing"
 
@@ -180,6 +181,51 @@ func TestDeterminedAreTheItemsTheLeavesDeterminingTheGuardCover(t *testing.T) {
 			}
 			if diff := cmp.Diff(tc.Want, got); diff != "" {
 				t.Errorf("Determined (-want +got):\n%s", diff)
+			}
+		})
+	}
+}
+
+func TestAConjunctIsWrittenAsJSONOfItsStatusAsTextAndReadBack(t *testing.T) {
+	testCases := map[string]struct {
+		Conjunct guardtree.Conjunct
+		Want     string
+	}{
+		"not evaluated": {Conjunct: guardtree.Conjunct{Status: guardtree.NotEvaluated}, Want: `{"status":"not-evaluated","leaves":null}`},
+		"failed":        {Conjunct: guardtree.Conjunct{Status: guardtree.Failed}, Want: `{"status":"failed","leaves":null}`},
+		"evaluated":     {Conjunct: guardtree.EvaluatedOf(yes, null), Want: `{"status":"evaluated","leaves":[true,null]}`},
+	}
+	for name, tc := range testCases {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			got, err := json.Marshal(tc.Conjunct)
+			var back guardtree.Conjunct
+			err2 := json.Unmarshal(got, &back)
+
+			// Assert
+			if err != nil || err2 != nil {
+				t.Fatal(err, err2)
+			}
+			if string(got) != tc.Want {
+				t.Errorf("want %s, got %s", tc.Want, got)
+			}
+			if diff := cmp.Diff(tc.Conjunct, back); diff != "" {
+				t.Errorf("read back (-want +got):\n%s", diff)
+			}
+		})
+	}
+}
+
+func TestAConjunctStatusOfNoNameIsRefused(t *testing.T) {
+	for _, text := range []string{"", "Evaluated", "unknown"} {
+		t.Run(text, func(t *testing.T) {
+			// Execute
+			var s guardtree.ConjunctStatus
+			err := s.UnmarshalText([]byte(text))
+
+			// Assert
+			if err == nil {
+				t.Errorf("want an error, got %v", s)
 			}
 		})
 	}

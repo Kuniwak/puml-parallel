@@ -63,12 +63,43 @@ const (
 	Evaluated
 )
 
+// statusNames are the names of the statuses, as text writes them.
+var statusNames = map[ConjunctStatus]string{NotEvaluated: "not-evaluated", Failed: "failed", Evaluated: "evaluated"}
+
+// String is the name of s: "not-evaluated", "failed" or "evaluated".
+func (s ConjunctStatus) String() string {
+	if name, ok := statusNames[s]; ok {
+		return name
+	}
+	return fmt.Sprintf("ConjunctStatus(%d)", int(s))
+}
+
+// MarshalText is the name of s; a status of none is an error.
+func (s ConjunctStatus) MarshalText() ([]byte, error) {
+	name, ok := statusNames[s]
+	if !ok {
+		return nil, fmt.Errorf("guardtree: no status %d", int(s))
+	}
+	return []byte(name), nil
+}
+
+// UnmarshalText reads a status by its name, refusing any other text.
+func (s *ConjunctStatus) UnmarshalText(text []byte) error {
+	for status, name := range statusNames {
+		if name == string(text) {
+			*s = status
+			return nil
+		}
+	}
+	return fmt.Errorf("guardtree: no status named %q", text)
+}
+
 // Conjunct is the evaluation of a conjunct of a guard: its Status and, of
 // one Evaluated, the value of each of its leaves in the order of
 // LeafPaths, nil of a leaf not evaluated, as || and && short-circuit.
 type Conjunct struct {
-	Status ConjunctStatus
-	Leaves []*bool
+	Status ConjunctStatus `json:"status"`
+	Leaves []*bool        `json:"leaves"`
 }
 
 // EvaluatedOf is the conjunct Evaluated whose leaves are of leaves.
