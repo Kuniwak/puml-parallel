@@ -1098,7 +1098,7 @@ Implementation order
    which the walk shares; a post's `@frame` with each key it opens put
    at a state or removed is `builtins.Frame`, the walk's general join of
    frames a duplicate that `csdfirbmc go next` keeps until the animation
-   driver replaces it, the walk of csdfirbmc go being removed (#515, step
+   driver replaces it, the walk of csdfirbmc go removed already (#515, step
    1.8); an instance put at a state holding variables is the
    record of its fields, each given by `@eq` or a post's atom of
    `m'[k].f` or left to the chooser, the walk's assembly of it
