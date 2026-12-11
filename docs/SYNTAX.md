@@ -131,7 +131,8 @@ that rendered the diagram's markers and the version of its marker spellings
 diagram records one at most; a global diagram and its local diagrams record one
 language, if any, and the promoted diagram records it.
 A `lint_disable_line`, matched as an `observe_line` is and one of `trivia`,
-sits, alone or in a run of consecutive such lines, immediately before an
+sits, alone or in a run of consecutive such lines and hint lines
+(docs/NEXT_STATE_FUNCTIONS.md, `unchanged` and `copies`), immediately before an
 edge and disables the csdflint rule it names for that edge alone
 (docs/NO_BUILTIN_SYNTAX.md, Lint suppression):
 `' CSDF-LINT-DISABLE self-transition-repeatable the retry is meant to repeat`.
@@ -701,7 +702,7 @@ is the list of elements. Each element has a `kind`:
 | `reads`      | `representation`, `body_col`, `text`     | A CSDF-HINT-READS line: its body as written (docs/NEXT_STATE_FUNCTIONS.md). |
 | `post_mode`  | `representation`, `body_col`, `mode`     | A CSDF-POST-MODE line: the post mode the diagram is in, written by hand or by a tool, which writes it as the line before `@enduml` (docs/DIRECTIVES.md, docs/NEXT_STATE_FUNCTIONS.md). |
 | `language`   | `representation`, `body_col`, `name`, `version` | A CSDF-LANGUAGE line: the language and the marker version the diagram records (docs/NO_BUILTIN_SYNTAX.md). |
-| `lint_disable` | `rule`, `reason`                       | A CSDF-LINT-DISABLE line: the csdflint rule it disables on the edge after its run of such lines and its reason, each `""` when not written (docs/NO_BUILTIN_SYNTAX.md, Lint suppression). |
+| `lint_disable` | `rule`, `reason`                       | A CSDF-LINT-DISABLE line: the csdflint rule it disables on the edge after its run of such lines and hint lines and its reason, each `""` when not written (docs/NO_BUILTIN_SYNTAX.md, Lint suppression). |
 | `state`      | `id`, `label`, `stereotype`, `body`      | `state "label" as id`, with `<<stereotype>>` if written, and `body`, the elements of its `{ … }` block, if it has one. |
 | `state_var`  | `end_line`, `state`, `name`, `name_pos`, `type` | `state : name ; type`; `name_pos` is `{"line", "col"}`, where `name` is written; `type` is left out when not written. |
 | `start_edge` | `end_line`, `dst`, `segments`            | `[*] --> dst : post \n post …`; `segments` is its posts, in the order written, `[]` when none is written. |

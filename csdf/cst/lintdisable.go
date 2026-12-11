@@ -1,8 +1,8 @@
 package cst
 
 // LintDisable is a CSDF-LINT-DISABLE line at Line: it disables Rule on the
-// edge at EdgeLine, the line right after the run of CSDF-LINT-DISABLE lines
-// it is in, for Reason; the start edge is an edge as any other. EdgeLine
+// edge at EdgeLine, the line right after the run of CSDF-LINT-DISABLE and
+// hint lines it is in, for Reason; the start edge is an edge as any other. EdgeLine
 // is 0 when that line is no edge (docs/NO_BUILTIN_SYNTAX.md, Lint suppression).
 type LintDisable struct {
 	Line     int
@@ -13,7 +13,7 @@ type LintDisable struct {
 
 // LintDisables is the CSDF-LINT-DISABLE lines of the body of tree, in
 // source order, each bound to the edge written right after its run of
-// consecutive CSDF-LINT-DISABLE lines, if any.
+// consecutive CSDF-LINT-DISABLE and hint lines, if any.
 func LintDisables(tree *SyntaxTree) []LintDisable {
 	var out []LintDisable
 	for i, e := range tree.Body {
@@ -50,8 +50,13 @@ func AfterRun(body []Element, i int) Element {
 	return nil
 }
 
-// inRun says whether e is a line of a run before an edge.
+// inRun says whether e is a line of a run before an edge: a
+// CSDF-LINT-DISABLE or a hint line (docs/NEXT_STATE_FUNCTIONS.md,
+// unchanged and copies).
 func inRun(e Element) bool {
-	_, ok := e.(*LintDisableSyntax)
-	return ok
+	switch e.(type) {
+	case *LintDisableSyntax, *UnchangedSyntax, *CopiesSyntax, *ReadsSyntax:
+		return true
+	}
+	return false
 }

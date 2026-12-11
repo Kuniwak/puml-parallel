@@ -902,7 +902,9 @@ there is no file-wide form.
 The rest of the line after the rule is the reason, which the directive
 requires and no tool interprets: it records why the finding is no fault.
 Several rules are disabled on one edge by a run of consecutive directive
-lines, one rule each, all of which apply to the edge right after the run:
+lines, one rule each, all of which apply to the edge right after the run,
+which may hold the edge's hint lines too (docs/NEXT_STATE_FUNCTIONS.md,
+`unchanged` and `copies`):
 
 ```
 ' CSDF-LINT-DISABLE RULE1 REASON1
