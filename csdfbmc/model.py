@@ -676,7 +676,7 @@ class Diagram:
         """The maps whose instances move independently in each control
         state, each with the edges that move one, by their index, and the
         received field naming the instance, as the annotation of a pass says
-        ({"independent": ...}, csdfirpor); None when none says it. Two passes
+        ({"independent": ...}, csdfirbmcshrink -por); None when none says it. Two passes
         saying it, or an edge that is no index, are refused, as by Go's
         core.Diagram.Independent."""
         out, by = None, None

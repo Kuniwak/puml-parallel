@@ -37,12 +37,12 @@ expands each subcommand's own help.
 ## Usage
 
 ```console
-$ csdfparallel [-evaluator LANG=CMD... | -evaluator-module MODULE] [--sync channel1;channel2;...] <file1.puml> [file2.puml] ...
+$ csdfparallel [-evaluator LANG=CMD...] [--sync channel1;channel2;...] <file1.puml> [file2.puml] ...
 ```
 
 ### Options
 
-- `-evaluator`, `-evaluator-module`: the glue providing the
+- `-evaluator`: the glue providing the
   service `rendering` through which the composite's constructs are written as
   the glue's markers, recording its language
   ([NO_BUILTIN_SYNTAX.md](./docs/NO_BUILTIN_SYNTAX.md)): `-evaluator LANG=CMD`
@@ -50,9 +50,11 @@ $ csdfparallel [-evaluator LANG=CMD... | -evaluator-module MODULE] [--sync chann
   (`-evaluator go=csdfglue-go`, `-evaluator 'python=csdfglue-python defs.py'`),
   else `csdfglue-LANG` on the PATH for the language the operands record. One is
   required: `csdfparallel`, `csdfhide` and `csdfpromote` exit 2 without one.
-  `-evaluator-module` is removed later in the major release
-  ([docs/GLUE_COMMANDS.md](./docs/GLUE_COMMANDS.md)); `-evaluator-go` is
-  removed, `-evaluator go=csdfglue-go` in its place.
+  `-evaluator-go`, `-evaluator-module` and `-python` are removed
+  ([docs/GLUE_COMMANDS.md](./docs/GLUE_COMMANDS.md)): `-evaluator
+  go=csdfglue-go`, `-evaluator 'python=csdfglue-python DEFS'` and
+  `-evaluator ja=csdfglue-ja` in their place, the interpreter of
+  `csdfglue-python` being `$CSDF_PYTHON`.
 - `--sync`: Semicolon-separated list of the channels to synchronise on (interface
   parallel). An edge on one of them is taken by both sides together, with the same
   number of fields. A field sent (`!y`) on one side is named by that side, and the
@@ -95,7 +97,7 @@ keeps every element in the order written, each with its `line` and `col`
 
 ```console
 $ csdfparse examples/csdfparallel/user.puml | jq -c '.body |= .[:2]'
-{"kind":"csdf-syntax-tree","version":5,"path":"examples/csdfparallel/user.puml","name":"","line":1,"col":1,"body":[{"kind":"state","line":3,"col":1,"id":"userIdle","label":"userIdle"},{"kind":"state_var","line":4,"col":1,"end_line":4,"state":"userIdle","name":"wanted","name_pos":{"line":4,"col":12},"type":"ProductSet"}]}
+{"kind":"csdf-syntax-tree","version":6,"path":"examples/csdfparallel/user.puml","name":"","line":1,"col":1,"body":[{"kind":"state","line":3,"col":1,"id":"userIdle","label":"userIdle"},{"kind":"state_var","line":4,"col":1,"end_line":4,"state":"userIdle","name":"wanted","name_pos":{"line":4,"col":12},"type":"ProductSet"}]}
 ```
 
 `csdfcstinclude` resolves the `!include` lines of that tree and prints the tree
@@ -583,9 +585,9 @@ same colour, followed by its type, `x : T`; a line in a `CSDF-IGNORE`
 region stays as it is. `-lang` picks the words, `en` (the default) or `ja`. Every line
 stays where it was, so a drawing of the output maps to the diagram as a
 drawing of the diagram does, and `csdfreplweb` can draw with it.
-It takes a glue by `-evaluator` or `-evaluator-module`
+It takes a glue by `-evaluator`
 (as the composing tools take it); the markers of a diagram are read by
-the glue of its language `-evaluator` or `-evaluator-module` names, else by
+the glue of its language `-evaluator` names, else by
 `csdfglue-LANG` on the PATH, such as `csdfglue-go`.
 A plain diagram in the post mode `next-state-func` is decorated
 too ([NEXT_STATE_FUNCTIONS.md](./docs/NEXT_STATE_FUNCTIONS.md)): a post,
@@ -774,7 +776,7 @@ atoms, that they are not checked; so it does of a language recorded whose
 glue is neither given nor on the PATH, saying why. A file recording no language
 has no language to check its atoms against, and nothing is said of them.
 csdflint takes its glues by the options the composing tools share:
-`-evaluator LANG=CMD`, once for each language, or `-evaluator-module`. A glue that cannot be started or fails on
+`-evaluator LANG=CMD`, once for each language. A glue that cannot be started or fails on
 the way exits csdflint with status 2, since the atoms are then not all
 checked. An end edge keeps no line, so a finding on
 its guard has the line 0. A glue module runs from the sources csdflint
@@ -782,7 +784,7 @@ carries, as the `csdfirbmc` binary runs them (`python3 -m csdfbmc.serve
 MODULE ARGS...`, with `-python` or `$CSDFBMC_PYTHON` naming the interpreter
 and `$CSDFBMC_CACHE` where they are unpacked), so a release needs no
 checkout. Given `-checks CHECKS`, the checks data, csdflint also judges
-its declaration of `SYMMETRIC` over each diagram, which `csdfirsym`
+its declaration of `SYMMETRIC` over each diagram, which `csdfirbmcshrink -symmetry`
 annotates without judging (bounded model checking, `--symmetry`): run it
 before relying on `--symmetry`, which a wrong declaration makes unsound.
 The rules are:
@@ -899,7 +901,7 @@ A diagram that writes a construct in the `@` notation itself, a tool word
 after `@` and `(` at the head of a conjunct, is refused by every tool,
 naming `csdflint -rewrite`. `csdflint -rewrite` prints its one input with
 every such construct spelled through the glue `-evaluator`
-or `-evaluator-module` names, and the line `' CSDF-LANGUAGE NAME VERSION`
+names, and the line `' CSDF-LANGUAGE NAME VERSION`
 of the glue added after `@startuml`; every escape `\@` is written `@`. The
 rest of the file is printed as written, and a rewrite of a rewrite is
 itself. A diagram recording a marker version the glue still reads (its
@@ -922,7 +924,7 @@ language, is carried only by a glue of that language, and csdflint exits
 
 ```console
 $ csdflint -rewrite -evaluator go=csdfglue-go old.puml
-$ csdflint -rewrite -evaluator-module csdfbmc.python_glue old.puml
+$ csdflint -rewrite -evaluator python=csdfglue-python old.puml
 $ csdflint -rewrite -evaluator ja=csdfglue-ja old.puml
 ```
 
@@ -1761,7 +1763,7 @@ cover are warned of on stderr, and so is a trace with no run; neither changes
 the exit status, 0. Events are [looked up](#looking-up-events); `traces` takes `-traces` as
 `csdffailurechk` does.
 
-Given a glue answering `boundaries` (`-evaluator` or `-evaluator-module`,
+Given a glue answering `boundaries` (`-evaluator`,
 see [Boundaries](docs/GLUE_COMMANDS.md#boundaries)), `universe` also lists
 `guard`: each leaf of the truth structure of each conjunct of each guard,
 true and false, as `edge / conjunct <i> / <path> : true|false`, `path` the
@@ -1774,7 +1776,7 @@ refused with exit status 2. `traces` does not judge these items yet.
 
 ```console
 $ csdfpromote -format json d.puml > d.json
-$ csdfircover universe -evaluator-module "csdfbmc.python_glue defs.py" d.json > u.jsonl
+$ csdfircover universe -evaluator 'python=csdfglue-python defs.py' d.json > u.jsonl
 $ csdfircover traces d.json t/*.tsv | csdfcoverselect -universe u.jsonl -weights w.json
 ```
 
@@ -2420,22 +2422,22 @@ no value of the variable stands for it; run csdfirbmc without `--cone` to
 replay it. An invariant or a ghost update that takes any keyword is refused
 with `--cone`, since what it reads cannot be told.
 
-`csdfircone` does the same ahead of the walk, as a pass over the diagram's
+`csdfirbmcshrink -cone` does the same ahead of the walk, as a pass over the diagram's
 JSON: it reads the diagram on its standard input and writes it without the
 variables outside the cone of influence, with the conjuncts of the posts
 giving each one value (an equality to a term, a frame, an update), and
-annotates it with them (`"annotations": {"csdfircone": {"removed": [...]}}`).
+annotates it with them (`"annotations": {"csdfirbmcshrink": {"removed": [...]}}`).
 Every other part of the diagram, a key it does not read among them, is
 written as it is read. What the invariants and the ghost updates of the
 checks data read is told by their glue, given by `-evaluator`. A walk of the
 coned diagram finds the states and the traces `--cone` finds, and reports
-the removed variables (`removed by csdfircone, not in the model: …`,
+the removed variables (`removed by csdfirbmcshrink, not in the model: …`,
 `removed` in `--json`), so a reader tells a variable not in the model from
 one absent. The Go driver of an emitted model takes no `--cone`: run
-`csdfircone` before emitting the model.
+`csdfirbmcshrink -cone` before emitting the model.
 
 ```console
-$ csdfircone -evaluator 'go=csdfglue-go defs.go' checks.json < d.json > coned.json
+$ csdfirbmcshrink -cone -evaluator 'go=csdfglue-go defs.go' checks.json < d.json > coned.json
 ```
 
 A reduction keeps the findings, not their counts: the walk reports the
@@ -2465,37 +2467,37 @@ that takes any keyword is refused with `--por`. No example of
 `examples/csdfirbmc` is reduced: in `attempts`, `RESUBMIT` reads the instance it
 replaces, which ties the attempts together.
 
-`csdfirpor` computes ahead of the walk what `--por` reads, as a pass over
+`csdfirbmcshrink -por` computes ahead of the walk what `--por` reads, as a pass over
 the diagram's JSON: it reads the diagram on its standard input and writes
 it annotated with, in each control state, the maps whose instances move
 independently, each with the edges that move one, by their index, and the
-received field naming the instance (`"annotations": {"csdfirpor":
+received field naming the instance (`"annotations": {"csdfirbmcshrink":
 {"independent": {STATE: {MAP: {EDGE: FIELD}}}}}`). Every other part of the
 diagram is written as it is read; what the invariants and the ghost updates
 of the checks data read is told by their glue, given by `-evaluator`, as
-for `csdfircone`. The Go driver of an emitted model takes `--por` of an
+for `csdfirbmcshrink -cone`. The Go driver of an emitted model takes `--por` of an
 annotated diagram, grouping a state's transitions by instance and choosing
 one group as the walk goes, and finds the states and the traces
 `csdfirbmc --por` finds; of a diagram not annotated it refuses `--por`,
-naming `csdfirpor`. The driver takes no `--avoid`, so the proviso of the
+naming `csdfirbmcshrink -por`. The driver takes no `--avoid`, so the proviso of the
 `--avoid` event does not arise.
 
 ```console
-$ csdfirpor -evaluator 'go=csdfglue-go defs.go' checks.json < d.json > annotated.json
+$ csdfirbmcshrink -por -evaluator 'go=csdfglue-go defs.go' checks.json < d.json > annotated.json
 $ csdfiremit -evaluator 'go=csdfglue-go defs.go' -o model annotated.json checks.json
 ```
 
-A declaration of `SYMMETRIC` is your assertion. `csdfirsym`, a pass over
+A declaration of `SYMMETRIC` is your assertion. `csdfirbmcshrink -symmetry`, a pass over
 the diagram's JSON, does not judge it: it asks the glue only the values
 of the types, which your DEFS give, and writes the diagram annotated with what renaming a state reads, from the declared
 types: the IDs of each symmetric type, and the variables, the fields of
-an instance and the maps that may hold one (`"annotations": {"csdfirsym":
+an instance and the maps that may hold one (`"annotations": {"csdfirbmcshrink":
 {"symmetry": {"groups": [[ID, ...]], "names": [...], "fields": [...],
 "maps": [...]}}}`). It refuses, printing why and exiting 2, only a
 declaration that says no groups. The Go driver of an emitted model takes
 `--symmetry` of an annotated diagram and finds the states and the traces
 `csdfirbmc --symmetry` finds; of a diagram not annotated it refuses
-`--symmetry`, naming `csdfirsym`.
+`--symmetry`, naming `csdfirbmcshrink -symmetry`.
 
 **A wrong `SYMMETRIC` declaration makes `--symmetry` unsound**: when
 anything tells two IDs apart, the reduced walk may miss a deadlock or a
@@ -2514,7 +2516,7 @@ in-process walk does.
 
 ```console
 $ csdflint -evaluator 'go=csdfglue-go defs.go' -checks checks.json d.puml
-$ csdfirsym -evaluator 'go=csdfglue-go defs.go' checks.json < d.json > annotated.json
+$ csdfirbmcshrink -symmetry -evaluator 'go=csdfglue-go defs.go' checks.json < d.json > annotated.json
 $ csdfiremit -evaluator 'go=csdfglue-go defs.go' -o model annotated.json checks.json
 ```
 
@@ -2787,16 +2789,13 @@ State: 印刷中
 ...
 ```
 
-With `-checks CHECKS.py` and a glue (`-evaluator LANG=CMD` or `-evaluator-module
-MODULE`), every value prompt also asks `csdfirbmc` (on the PATH or beside the
+With `-checks CHECKS.py` and a glue (`-evaluator LANG=CMD`), every value prompt also asks `csdfirbmc` (on the PATH or beside the
 binary) what values the clauses admit for the pending transition, shows them
 numbered, and takes `#N` in place of the values. The checker reads the diagram
 the session explores, a promotion's expansion included.
 
-`csdfrepl` takes its glue by the options the composing tools share: `-evaluator`
-or `-evaluator-module`, and
-`-python` naming the interpreter of `-evaluator-module`, for the lift and
-for `csdfirbmc next` alike.
+`csdfrepl` takes its glue by the options the composing tools share,
+`-evaluator`, for the lift and for `csdfirbmc next` alike.
 
 The environment is csdfirbmc's: the checks give every function of it, so
 the prompt suggests what csdfirbmc walks with the same checks, and a replay
@@ -2866,7 +2865,7 @@ is not ASCII is not marked, for PlantUML does not write it into the SVG.
 Without `-checks`, the page suggests no values and refuses only what a
 builtin is false of, as `csdfrepl` without `-checks` does.
 
-With `-checks` and `-evaluator-module`, as `csdfrepl` takes them, every
+With `-checks` and `-evaluator-module`, every
 value prompt shows the values the clauses admit as buttons, each listing what
 changes from before, and the tester picks one in "Choose" instead of typing the values in "Details". A group of the list of a promoted diagram's transitions
 counts those the checker has not refused among all it holds (`0/123`), and is
@@ -3134,7 +3133,7 @@ text at a time, written in Markdown, beside an animator of a diagram that
 the step puts into what it explains. Back and Next go from step to step.
 
 ```console
-$ csdftutor -lang ja -evaluator-module csdfbmc.python_glue docs/tutorial/ja/scenario.json > tutorial.html
+$ csdftutor -lang ja docs/tutorial/ja/scenario.json > tutorial.html
 ```
 
 The scenario, a JSON file, names the diagrams and lists the chapters and
@@ -3185,7 +3184,7 @@ prints human-readable text by default and structured JSON with `-json`, where a
 guard or a post is the clause text as the text output shows it (an empty clause
 is `"(none)"` in both); `statevar`
 instead takes its values via `-json <json-array>` or `-json-file <file>`. A daemon
-started with `-checks CHECKS.py` and a glue (`-evaluator` or `-evaluator-module`)
+started with `-checks CHECKS.py` and a glue (`-evaluator`)
 asks `csdfirbmc` at every value prompt what values the clauses admit:
 `read` lists them under `suggestions` (and why it could not, under
 `suggest_error`), and `statevar -pick N` enters the N-th.
@@ -3193,8 +3192,8 @@ asks `csdfirbmc` at every value prompt what values the clauses admit:
 client reads each `!include` relative to the file and sends it along, for the
 daemon reads no file of its own, and prints the promotion's warnings on its
 standard error. Run `csdfreplcmd help` for the full command list.
-`csdfrepld` takes its glue as `csdfrepl` does, for every session: `-evaluator`
-or `-evaluator-module`, and `-python` for `-evaluator-module`.
+`csdfrepld` takes its glue as `csdfrepl` does, for every session:
+`-evaluator`.
 
 ## Documentation
 

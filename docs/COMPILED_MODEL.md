@@ -160,10 +160,10 @@ Each part comes from a requirement:
 | `Broken` | the checks data's invariants, which BMC reports (Emitted models); the environment is fixed when the model is emitted, so no part gives it (docs/GLUE_COMMANDS.md, step 7) |
 | `Witness` | telling a sample's bound from a deadlock (Emitted models, beyond the sample) |
 | `Edges` | the witness search and `--stats`, by index; the source line of a finding |
-| `Removed` | the report of `csdfircone`'s pass (Emitted models, removed) |
-| `Independent` | `--por`, of `csdfirpor`'s pass (Emitted models, independent) |
+| `Removed` | the report of `csdfirbmcshrink -cone`'s pass (Emitted models, removed) |
+| `Independent` | `--por`, of `csdfirbmcshrink -por`'s pass (Emitted models, independent) |
 | `Identity` | resuming a dump only against its model |
-| `Symmetric` | `--symmetry`, of `csdfirsym`'s pass: the representative of the renamings of a state by the IDs of the types SYMMETRIC declares, which the driver stores a state by; nil of a diagram the pass did not annotate, whose `--symmetry` the driver refuses naming `csdfirsym`. The declaration is the user's assertion, which the pass annotates without judging; a wrong one makes `--symmetry` unsound, and `csdflint -checks` judges it, to be run before relying on `--symmetry`; the model carries only the annotation (Emitted models, symmetric) |
+| `Symmetric` | `--symmetry`, of `csdfirbmcshrink -symmetry`'s pass: the representative of the renamings of a state by the IDs of the types SYMMETRIC declares, which the driver stores a state by; nil of a diagram the pass did not annotate, whose `--symmetry` the driver refuses naming `csdfirbmcshrink -symmetry`. The declaration is the user's assertion, which the pass annotates without judging; a wrong one makes `--symmetry` unsound, and `csdflint -checks` judges it, to be run before relying on `--symmetry`; the model carries only the annotation (Emitted models, symmetric) |
 | `Counting` | `--stats`: the model counting what each edge takes as it is asked, the conjuncts of a guard evaluated among them, and what it counted; nil of a model counting nothing, whose `--stats` the driver refuses |
 
 What a display shows of an edge, its label and its clauses, is not a
@@ -1076,7 +1076,7 @@ Implementation order
    gives the schema the control states, the variables and the channels
    with their types. A diagram of a shape not yet written is refused by
    `compile.ShapeError` (docs/GLUE_COMMANDS.md, Emitted models):
-   promotion and the independence of instances `csdfirpor` annotates
+   promotion and the independence of instances `csdfirbmcshrink -por` annotates
    (both until step 1.5b), `∃`, `any_value`, the
    builtins of maps and the terms of maps, records and functions of the
    environment; an emitted model counted nothing of what its edges take
@@ -1085,21 +1085,29 @@ Implementation order
    `@apply`, which the IR of #531 gives (`post_mode`), is written by S4
    of #512, the walk not evaluating it either.
    Step 1.5b writes `@inputs`: the inputter of an edge gives the fields
-   an input function gives of its valuations (`emitted.Given`), the
-   rest of their types, and the guard tests them against the valuations
-   again (`Calls.Gives`, sharing `builtins.InputsHold` with the walk),
-   as a source other than the model's own gives any value. It writes
+   an input function gives of its valuations (`emitted.Given`), the rest
+   of their types, and the guard tests them against the valuations again
+   (`Calls.Gives`, sharing `builtins.InputsHold` with the walk), as a
+   source other than the model's own gives any value. It writes
    promotion: the builtins of maps are decided by csdf/bmc/builtins,
-   which the walk shares; a post's `@frame` with each key it opens put at
-   a state holding no variable or removed is `builtins.Frame`, the walk's
-   general join of frames a duplicate that `csdfirbmc go next` keeps
-   until the animation driver replaces it, the walk of csdfirbmc go
-   being removed (#515, step 1.8); and
-   the definitions see an instance as the walk shows it
-   (`value.Visible`, `Calls.Seen`). The independence a pass annotated is
-   written in the diagram (`emitted.Diagram.Independent`), which `--por`
-   reads. An instance put at a state holding variables, and the field
-   `t.f`, stay refused.
+   which the walk shares; a post's `@frame` with each key it opens put
+   at a state or removed is `builtins.Frame`, the walk's general join of
+   frames a duplicate that `csdfirbmc go next` keeps until the animation
+   driver replaces it, the walk of csdfirbmc go being removed (#515, step
+   1.8); an instance put at a state holding variables is the
+   record of its fields, each given by `@eq` or a post's atom of
+   `m'[k].f` or left to the chooser, the walk's assembly of it
+   (`framedChoices`) a duplicate `csdfirbmc go next` keeps likewise; an entry `m[k]` and a
+   field `t.f` are read by a test, a value of a post and the inputs of
+   an input function, as the walk reads them (`builtins.Field`, which
+   the walk shares, of `emitted.Diagram.Observed`): one missing fails a
+   test and gives a post no successor; one missing in the inputs of an
+   input function violates its precondition, the result unspecified (an
+   emitted model answers `emitted.ErrMissing` once the conjuncts reading
+   no field the input functions give held); and the definitions see an
+   instance as the walk shows it (`value.Visible`, `Calls.Seen`). The
+   independence a pass annotated is written in the diagram
+   (`emitted.Diagram.Independent`), which `--por` reads.
    `Counting` counts the work an emitted model does at each edge, in
    csdf/bmc/edgestats, which the walk shares: each tuple of the fields
    tried and offered to the guard, none pruned, the conjuncts of the

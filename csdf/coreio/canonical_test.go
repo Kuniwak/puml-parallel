@@ -114,3 +114,26 @@ b --> a : x
 		})
 	}
 }
+
+func TestWriteCanonicalBytesKeepsTheHintsOfAnEdge(t *testing.T) {
+	cases := map[string]struct{ source, want string }{
+		"a global diagram": {
+			source: strings.Replace(goStocks, "running --> running : TICK", "' CSDF-HINT-UNCHANGED c\nrunning --> running : TICK", 1),
+			want:   "' CSDF-HINT-UNCHANGED c\nrunning --> running : TICK ; ; Tick($c)\n",
+		},
+	}
+	for name, c := range cases {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			got, err := coreio.WriteCanonicalBytes("test.puml", strings.NewReader(c.source))
+
+			// Assert
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !strings.Contains(got, c.want) {
+				t.Errorf("WriteCanonicalBytes = %s, want it to hold %q", got, c.want)
+			}
+		})
+	}
+}

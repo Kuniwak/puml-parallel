@@ -27,11 +27,11 @@ func formula(file string) string {
 	return filepath.Join("..", "..", "..", "csdf", "obligationir", "testdata", "formula", file)
 }
 
-// runOut runs the command as obligationtest.Run does, in goGlueEnv, its obligation
+// runOut runs the command as obligationtest.Run does, in glueEnv, its obligation
 // isabelle.LivelockTheory.
 func runOut(t *testing.T, stdin string, tg target.Name, args []string) (int, *cli.ProcInoutSpy, string) {
 	t.Helper()
-	return obligationtest.Run(t, tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc()), goGlueEnv, stdin, tg, isabelle.LivelockTheory, args)
+	return obligationtest.Run(t, tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc()), glueEnv, stdin, tg, isabelle.LivelockTheory, args)
 }
 
 func TestNewMainFuncTellsAStructuralCandidate(t *testing.T) {
@@ -65,7 +65,7 @@ func TestNewMainFuncTellsAStructuralCandidate(t *testing.T) {
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			exitStatus, spy := cli.RunSpied(t.Context(), command(), toolsgluetest.EnvIfGoGlue(tc.GoGlue, goGlueEnv), tc.Stdin, tc.Args...)
+			exitStatus, spy := cli.RunSpied(t.Context(), command(), toolsgluetest.EnvIfGoGlue(tc.GoGlue, glueEnv), tc.Stdin, tc.Args...)
 
 			// Assert
 			if exitStatus != 0 || withoutDeprecations(spy.Stderr.String()) != "" {
@@ -149,11 +149,11 @@ func TestNewMainFuncReadsTheProversMarkersAsTheBuiltins(t *testing.T) {
 	type testCase struct {
 		Prover string
 		Plain  string   // the diagram written with another glue's markers
-		Glue   []string // the arguments naming that glue, none for the Go glue on the PATH of goGlueEnv
+		Glue   []string // the arguments naming that glue, none for the Go glue on the PATH of glueEnv
 		Marked string
 	}
-	ja := []string{"-evaluator-module", "csdfbmc.nl_glue ja"}
-	python := []string{"-evaluator-module", "csdfbmc.python_glue"}
+	ja := []string{"-evaluator", toolsgluetest.Evaluator(glueEnv, "ja")}
+	python := []string{"-evaluator", toolsgluetest.Evaluator(glueEnv, "python")}
 	testCases := map[string]testCase{
 		"builtins in Isabelle": {Prover: "isabelle", Plain: formula("builtins.puml"), Marked: filepath.Join("testdata", "prover", "builtins_isabelle.puml")},
 		"builtins in Lean":     {Prover: "lean", Plain: formula("builtins.puml"), Marked: filepath.Join("testdata", "prover", "builtins_lean.puml")},
@@ -246,7 +246,7 @@ func TestNewMainFuncWritesTheSkeletonUnderTheOutDirectory(t *testing.T) {
 			dir := filepath.Join(t.TempDir(), "obligation")
 
 			// Execute
-			exitStatus, spy := cli.RunSpied(t.Context(), command(), goGlueEnv, "", []string{"-target", prover, "-o", dir, "-prover", prover + "=" + gluetest.ProofGlue(t, prover), filepath.Join("testdata", "define.puml")}...)
+			exitStatus, spy := cli.RunSpied(t.Context(), command(), glueEnv, "", []string{"-target", prover, "-o", dir, "-prover", prover + "=" + gluetest.ProofGlue(t, prover), filepath.Join("testdata", "define.puml")}...)
 
 			// Assert
 			if exitStatus != 0 || spy.Stdout.String() != "" {

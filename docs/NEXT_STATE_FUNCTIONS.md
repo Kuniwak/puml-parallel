@@ -293,11 +293,16 @@ ignore region, and only tabs and spaces separate. A hint line sits, alone
 or in a run of consecutive directive lines of these kinds and of
 `CSDF-LINT-DISABLE`, immediately before an edge, and applies to that edge
 alone. Refused, naming the line: a run not followed by an edge; a
-variable named twice in the hints of one edge; a variable that is not a
-state variable of both the edge's source and its target; a hinted
-variable, x or y, that the edge's post does not read as a hole `$x`; a
-variable both unchanged and a copy target; a hint on an edge with no
-post, which is the identity already. The parser moves the hints into the
+variable named twice as unchanged or as a copy target of one edge, a
+copy source naming a variable again being allowed (`x ← y, z ← y`, and a
+swap `x ← y, y ← x`); a hole named twice for one key of
+`CSDF-HINT-READS`; an unchanged variable or a copy target x that is not
+a state variable of both the edge's source and its target; a copy source
+y that is not a state variable of the edge's source; a hinted variable,
+x or y, that the edge's post does not read as a hole `$x`; a variable
+both unchanged and a copy target; a hint on an edge with no
+post, which is the identity already; a hint line in a diagram whose posts
+are predicates, which have no `@apply` to hold it. The parser moves the hints into the
 `@apply` it elaborates, and a composing tool keeps them there, renamed
 with the term's names, writing them out only as the directive lines of
 the edge whose post holds the term (Its internal form). A hint is
@@ -760,7 +765,7 @@ pass (`Diagram.Annotations`) is one line, its value compact JSON on that
 line, a pass at most once:
 
 ```
-' CSDF-ANNOTATION csdfirpor {"independent":{…}}
+' CSDF-ANNOTATION csdfirbmcshrink {"independent":{…}}
 ```
 
 ```
@@ -1085,9 +1090,10 @@ Language-neutral, reading the diagrams and the names only:
   or bound hole, or a start edge's post holding a hole; an internal form (`@inputs`, `@join`, …)
   in a file carrying no `' CSDF-POST-MODE` directive (Grammar);
 - the names against the diagram: `CSDF-HINT-UNCHANGED` and `CSDF-HINT-COPIES`
-  naming a variable that is not a state variable of both ends of their
-  edge or that the edge's post does not read as a hole, or not followed by
-  an edge; an edge with no post whose target holds a variable its source
+  naming a variable, unchanged or a copy target, that is not a state
+  variable of both ends of their edge, a copy source that is not one of
+  its source, or a variable that the edge's post does not read as a hole,
+  or not followed by an edge; an edge with no post whose target holds a variable its source
   does not;
   `CSDF-INPUTS` naming a channel no edge carries or a position that is
   not a received field on an edge of the channel.

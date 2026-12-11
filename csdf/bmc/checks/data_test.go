@@ -281,3 +281,31 @@ func TestTypesGivenOfDataOfNoTypeAskNothing(t *testing.T) {
 		t.Errorf("TypesGiven = %v, %v, asked %v; want none, nothing asked", got, err, asked)
 	}
 }
+
+func TestGlueGivenIsTheGlueOfTheTypesGiven(t *testing.T) {
+	// Setup
+	d, err := ReadData(strings.NewReader(`{"csdf-checks": 2, "types": {"L": "Lamps"}, "symmetric": ["L"]}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	given := func() (json.RawMessage, error) { return json.RawMessage(`{"L": {"values": ["l0"]}}`), nil }
+	types, err := d.TypesGiven(given)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want, err := d.Glue(types)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Execute
+	got, err := d.GlueGiven(given)
+
+	// Assert
+	if err != nil {
+		t.Fatal(err)
+	}
+	if diff := cmp.Diff(want, got, cmp.Comparer(value.Equal)); diff != "" {
+		t.Errorf("(-want +got):\n%s", diff)
+	}
+}

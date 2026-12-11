@@ -43,14 +43,14 @@ func ValidateCheckerOptions(c bmc.Checker) error {
 }
 
 // CheckerOf is the checker of a REPL taking its glue by the option set the
-// composing tools share (ValidateGlueOptions): checks read through the
+// composing tools share (DeclareGlueOptions): checks read through the
 // glue command g names, which csdfirbmc next reads every clause through.
 // A glue without checks asks nothing (bmc.Checker.Asks).
 func CheckerOf(checks string, g gluelaunch.GivenGlues) bmc.Checker {
 	if checks == "" {
 		return bmc.Checker{}
 	}
-	return bmc.Checker{Checks: checks, Evaluators: g.Evaluators, EvaluatorModule: g.EvaluatorModule, Python: g.Python}
+	return bmc.Checker{Checks: checks, Evaluators: g.Evaluators}
 }
 
 // GlueCheckerRawOptions are the options of a REPL tool's glue and checker
@@ -68,12 +68,8 @@ func DeclareGlueCheckerOptions(flags *flag.FlagSet, raw *GlueCheckerRawOptions) 
 	DeclareChecksOptions(flags, &raw.Checks)
 }
 
-// ValidateGlueCheckerOptions is the glue raw names (ValidateGlueOptions)
-// and the checker of its checks read through it (CheckerOf).
-func ValidateGlueCheckerOptions(raw *GlueCheckerRawOptions) (gluelaunch.GivenGlues, bmc.Checker, error) {
-	glue, err := ValidateGlueOptions(&raw.Glue)
-	if err != nil {
-		return gluelaunch.GivenGlues{}, bmc.Checker{}, err
-	}
-	return glue, CheckerOf(raw.Checks, glue), nil
+// GlueCheckerOf is the glues raw names and the checker of its checks read
+// through them (CheckerOf).
+func GlueCheckerOf(raw GlueCheckerRawOptions) (gluelaunch.GivenGlues, bmc.Checker) {
+	return raw.Glue.Glues, CheckerOf(raw.Checks, raw.Glue.Glues)
 }

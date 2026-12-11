@@ -46,10 +46,10 @@ func TestReceiptsIsWhatCsdfpromotePrints(t *testing.T) {
 		t.Fatal(err)
 	}
 	promote := cli.SpyProcInout()
-	promote.Env = goGlueEnv
+	promote.Env = glueEnv
 
 	// Execute
-	exit := tools.NewCommandFunc(csdfpromotecmd.NewParseOptionsFunc(), csdfpromotecmd.NewMainFunc())([]string{"-evaluator", gluetest.GoGlueEvaluator(goGlueEnv), "-format", "json", "../../../examples/csdfpromote/RECEIPTS.puml"}, promote.New(t.Context()))
+	exit := tools.NewCommandFunc(csdfpromotecmd.NewParseOptionsFunc(), csdfpromotecmd.NewMainFunc())([]string{"-evaluator", gluetest.Evaluator(glueEnv, "go"), "-format", "json", "../../../examples/csdfpromote/RECEIPTS.puml"}, promote.New(t.Context()))
 
 	// Assert
 	if exit != 0 {
@@ -57,7 +57,7 @@ func TestReceiptsIsWhatCsdfpromotePrints(t *testing.T) {
 	}
 	// The title records the glue as csdfglue-go on the PATH names it, not
 	// the path of the one built.
-	got := strings.Replace(promote.Stdout.String(), gluetest.GoGlueEvaluator(goGlueEnv), "go=csdfglue-go", 1)
+	got := strings.Replace(promote.Stdout.String(), gluetest.Evaluator(glueEnv, "go"), "go=csdfglue-go", 1)
 	if diff := cmp.Diff(string(want), got); diff != "" {
 		t.Errorf("record it again (-want +got):\n%s", diff)
 	}

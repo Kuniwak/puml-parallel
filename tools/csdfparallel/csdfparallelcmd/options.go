@@ -49,7 +49,7 @@ Options:
 Examples:
   $ csdfparallel a.puml
   $ csdfparallel -sync 'insert;choose;drop' a.puml b.puml
-  $ csdfparallel -evaluator-module csdfbmc.python_glue -sync 'insert;choose;drop' a.puml b.puml
+  $ csdfparallel -evaluator python=csdfglue-python -sync 'insert;choose;drop' a.puml b.puml
 
 See examples/csdfparallel/ for diagrams to run it on.
 `)
@@ -86,10 +86,7 @@ See examples/csdfparallel/ for diagrams to run it on.
 			return nil, fmt.Errorf("csdfparallelcmd.NewParseOptionsFunc: -sync: %w", err)
 		}
 
-		glue, err := toolglue.ValidateGlueOptions(&glueRawOpts)
-		if err != nil {
-			return nil, fmt.Errorf("csdfparallelcmd.NewParseOptionsFunc: %w", err)
-		}
+		glue := glueRawOpts.Glues
 
 		return &Options{
 			Common: commonOpts,

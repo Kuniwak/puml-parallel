@@ -2,51 +2,25 @@ package toolglue
 
 import (
 	"flag"
-	"strings"
 	"testing"
-
-	"github.com/Kuniwak/puml-parallel/v14/csdf/gluelaunch"
 )
 
-// ValidateGlueOptions refuses an interpreter without a module, saying so, for every composing tool declaring the glue
-// options.
-func TestValidateGlueOptionsRefusesWhatItCannotName(t *testing.T) {
-	tests := map[string]struct {
-		raw  GlueRawOptions
-		said string
-	}{
-		"-python without -evaluator-module (representative value)": {
-			raw:  GlueRawOptions{Glues: gluelaunch.GivenGlues{Evaluators: map[string]string{"python": "glue"}, Python: "python3"}},
-			said: "-python names the interpreter of -evaluator-module, which is not given",
-		},
-	}
-	for name, tt := range tests {
+// DeclareGlueOptions declares none of the special cases of a glue: the
+// Go glue is the command csdfglue-go and the Python glue csdfglue-python,
+// each named by -evaluator as every glue is (docs/GLUE_COMMANDS.md, step 9).
+func TestDeclareGlueOptionsDeclaresNoSpecialCase(t *testing.T) {
+	for _, name := range []string{"evaluator-go", "evaluator-module", "python"} {
 		t.Run(name, func(t *testing.T) {
+			// Setup
+			flags := flag.NewFlagSet("tool", flag.ContinueOnError)
+
 			// Execute
-			g, err := ValidateGlueOptions(&tt.raw)
+			DeclareGlueOptions(flags, &GlueRawOptions{})
 
 			// Assert
-			if err == nil {
-				t.Fatalf("want an error, got %#v", g)
-			}
-			if !strings.Contains(err.Error(), tt.said) {
-				t.Errorf("want %q said, got %q", tt.said, err.Error())
+			if f := flags.Lookup(name); f != nil {
+				t.Errorf("want no -%s, got %q", name, f.Usage)
 			}
 		})
-	}
-}
-
-// DeclareGlueOptions declares no -evaluator-go: the Go glue is the command
-// csdfglue-go, named as every glue is (docs/GLUE_COMMANDS.md, step 9).
-func TestDeclareGlueOptionsDeclaresNoEvaluatorGo(t *testing.T) {
-	// Setup
-	flags := flag.NewFlagSet("tool", flag.ContinueOnError)
-
-	// Execute
-	DeclareGlueOptions(flags, &GlueRawOptions{})
-
-	// Assert
-	if f := flags.Lookup("evaluator-go"); f != nil {
-		t.Errorf("want no -evaluator-go, got %q", f.Usage)
 	}
 }

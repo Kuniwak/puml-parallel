@@ -94,6 +94,9 @@ func TestTheEmittedModelOfTheConedDiagramFindsWhatThatOfTheDiagramFinds(t *testi
 
 			// Execute
 			got, _, removed := withoutValues(t, ran(t, dir, exe, c.args...))
+			// The cone merges states told apart only by what it removes.
+			delete(want, "states")
+			delete(got, "states")
 
 			// Verify
 			if diff := cmp.Diff(want, got); diff != "" {
@@ -103,7 +106,7 @@ func TestTheEmittedModelOfTheConedDiagramFindsWhatThatOfTheDiagramFinds(t *testi
 			for i, n := range leftOut {
 				names[i] = n
 			}
-			if diff := cmp.Diff(map[string]any{explore.ConeAnnotation: names}, removed); diff != "" {
+			if diff := cmp.Diff(map[string]any{explore.Annotation: names}, removed); diff != "" {
 				t.Errorf("removed (-left out +removed):\n%s", diff)
 			}
 		})

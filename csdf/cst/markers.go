@@ -11,6 +11,7 @@ const (
 	LanguageMarker        = "CSDF-LANGUAGE"
 	UnchangedMarker       = "CSDF-HINT-UNCHANGED"
 	CopiesMarker          = "CSDF-HINT-COPIES"
+	ReadsMarker           = "CSDF-HINT-READS"
 	LintDisableMarker     = "CSDF-LINT-DISABLE"
 	RepresentationsMarker = "CSDF-REPRESENTATIONS"
 )

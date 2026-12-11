@@ -1,0 +1,8 @@
+{
+  "csdf-checks": 2,
+  "types": {
+    "N": "NValues",
+    "Job": "JobValues",
+    "K": "KValues"
+  }
+}

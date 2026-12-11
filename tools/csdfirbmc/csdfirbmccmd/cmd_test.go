@@ -55,7 +55,7 @@ func TestADiagramWrittenInANaturalLanguageIsRefusedByAnEvaluationGlue(t *testing
 	// Setup
 	pythontest.Require(t)
 	members := "../../../examples/csdfpromote/MEMBERS.puml"
-	expanded := pipetest.ExpandedJSON(t, members, "", "-evaluator-module", "csdfbmc.nl_glue ja")
+	expanded := pipetest.ExpandedJSON(t, members, "", "-evaluator", "ja="+gluetest.Built(t, "csdfglue-ja"))
 	diagram := filepath.Join(t.TempDir(), "members.json")
 	if err := os.WriteFile(diagram, []byte(expanded), 0o644); err != nil {
 		t.Fatal(err)

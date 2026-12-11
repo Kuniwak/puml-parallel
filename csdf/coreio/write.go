@@ -7,6 +7,7 @@ import (
 	"strings"
 	"unicode"
 
+	"github.com/Kuniwak/puml-parallel/v14/csdf"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/cst"
@@ -220,6 +221,9 @@ func writeStart(b *strings.Builder, init string, post clause.And) error {
 	if err != nil {
 		return fmt.Errorf("the start edge: %w", err)
 	}
+	if err := writeHints(b, post); err != nil {
+		return fmt.Errorf("the start edge: %w", err)
+	}
 	b.WriteString(core.Pseudo + " --> " + init + labelled(text) + "\n")
 	return nil
 }
@@ -230,27 +234,71 @@ func writeEdge(b *strings.Builder, e core.Edge) error {
 	if err != nil {
 		return fmt.Errorf("%s --> %s : %s: %w", e.Src, e.Dst, e.Event.Channel, err)
 	}
-	if hinted(e.Post) {
-		return fmt.Errorf("%s --> %s : %s: the hints of a next-state function are not written yet", e.Src, e.Dst, e.Event.Channel)
-	}
 	post, err := clause.Print(e.Post)
 	if err != nil {
+		return fmt.Errorf("%s --> %s : %s: %w", e.Src, e.Dst, e.Event.Channel, err)
+	}
+	if err := writeHints(b, e.Post); err != nil {
 		return fmt.Errorf("%s --> %s : %s: %w", e.Src, e.Dst, e.Event.Channel, err)
 	}
 	fmt.Fprintf(b, "%s --> %s : %s\n", e.Src, e.Dst, edgeLabel(event(e.Event), guard, post))
 	return nil
 }
 
-// hinted says whether post holds an apply with hints, which are the
-// directive lines of its edge (docs/NEXT_STATE_FUNCTIONS.md, Its internal
-// form), not written yet.
-func hinted(post clause.And) bool {
-	for _, c := range post.Conjuncts {
-		if a, ok := c.(clause.Apply); ok && (len(a.Unchanged) > 0 || len(a.Copies) > 0 || len(a.Reads) > 0) {
-			return true
-		}
+// writeHints writes the hints of the apply post holds, at its top or in
+// the body of a next-state term, as the directive lines of its edge
+// (docs/NEXT_STATE_FUNCTIONS.md, Its internal form; clause.OneHintedApply).
+func writeHints(b *strings.Builder, post clause.And) error {
+	a, ok, err := clause.OneHintedApply(post)
+	if err != nil || !ok {
+		return err
 	}
-	return false
+	h, err := HintsOf(a)
+	if err != nil {
+		return err
+	}
+	for _, l := range h.Written() {
+		b.WriteString(l + "\n")
+	}
+	return nil
+}
+
+// HintsOf are the hints of a as the lines of its edge name them; a hint
+// naming a term other than a variable before the step is refused.
+func HintsOf(a clause.Apply) (csdf.Hints, error) {
+	var h csdf.Hints
+	var err error
+	if h.Unchanged, err = varsOfTerms(a.Unchanged); err != nil {
+		return csdf.Hints{}, err
+	}
+	for _, c := range a.Copies {
+		pair, err := varsOfTerms([]clause.Term{c.To, c.From})
+		if err != nil {
+			return csdf.Hints{}, err
+		}
+		h.Copies = append(h.Copies, csdf.Copy{To: pair[0], From: pair[1]})
+	}
+	for _, r := range a.Reads {
+		holes, err := varsOfTerms(r.Holes)
+		if err != nil {
+			return csdf.Hints{}, err
+		}
+		h.Reads = append(h.Reads, csdf.Read{Key: r.Key, Holes: holes})
+	}
+	return h, nil
+}
+
+// varsOfTerms are ts, each a variable before the step.
+func varsOfTerms(ts []clause.Term) ([]csdf.Var, error) {
+	var out []csdf.Var
+	for _, t := range ts {
+		v, ok := t.(clause.Free)
+		if !ok || v.Primed {
+			return nil, fmt.Errorf("a hint naming %#v, not a variable before the step", t)
+		}
+		out = append(out, csdf.Var(v.Name))
+	}
+	return out, nil
 }
 
 // writeChannels writes the channel note that declares channels, if there

@@ -3,9 +3,9 @@
 package explore_test
 
 import (
+	"bytes"
 	"os"
 	"path/filepath"
-	"bytes"
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/explore"

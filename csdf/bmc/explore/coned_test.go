@@ -72,7 +72,7 @@ func TestConedRemovesTheVariablesOutsideTheConeAndWhatGivesThem(t *testing.T) {
 					t.Errorf("a post gives (-want +got):\n%s", diff)
 				}
 			}
-			if diff := cmp.Diff(tc.wantAnnotation, string(got.Annotations[ConeAnnotation])); diff != "" {
+			if diff := cmp.Diff(tc.wantAnnotation, string(got.Annotations[Annotation])); diff != "" {
 				t.Errorf("annotation (-want +got):\n%s", diff)
 			}
 		})

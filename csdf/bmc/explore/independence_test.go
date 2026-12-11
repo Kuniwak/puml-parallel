@@ -36,7 +36,7 @@ func TestIndependenceAnnotatesTheMapsWhoseInstancesMoveAlone(t *testing.T) {
 				t.Fatal(err)
 			}
 			got := diagramOf(t, out)
-			if diff := cmp.Diff(tc.wantAnnotation, string(got.Annotations[PORAnnotation])); diff != "" {
+			if diff := cmp.Diff(tc.wantAnnotation, string(got.Annotations[Annotation])); diff != "" {
 				t.Errorf("annotation (-want +got):\n%s", diff)
 			}
 		})

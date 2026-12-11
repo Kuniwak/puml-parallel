@@ -88,10 +88,7 @@ Examples:
 			return nil, fmt.Errorf("csdfcompplantumlcmd.NewParseOptionsFunc: validate arguments failed: %w", err)
 		}
 
-		glue, err := toolglue.ValidateGlueOptions(&glueRaw)
-		if err != nil {
-			return nil, fmt.Errorf("csdfcompplantumlcmd.NewParseOptionsFunc: %w", err)
-		}
+		glue := glueRaw.Glues
 
 		baseDir := *baseFlag
 		if baseDir == "" {

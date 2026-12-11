@@ -170,9 +170,10 @@ func SortedStates(m map[StateID]State) []StateWithID {
 // StartEdge, Edge and EndEdge hold their clauses as syntax trees, nil for a
 // clause not written; lowering turns them into formulas.
 type StartEdge struct {
-	Dst  StateID           `json:"dst"`
-	Post *cst.ClauseSyntax `json:"post"`
-	Line int               `json:"line"` // 1-based source line of the start edge.
+	Dst   StateID           `json:"dst"`
+	Post  *cst.ClauseSyntax `json:"post"`
+	Line  int               `json:"line"` // 1-based source line of the start edge.
+	Hints Hints             `json:"hints"`
 }
 
 type Edge struct {
@@ -182,6 +183,7 @@ type Edge struct {
 	Guard *cst.ClauseSyntax `json:"guard"`
 	Post  *cst.ClauseSyntax `json:"post"`
 	Line  int               `json:"line"` // 1-based source line of the transition.
+	Hints Hints             `json:"hints"`
 }
 
 // Source is the state e leaves (core.SourceOf).

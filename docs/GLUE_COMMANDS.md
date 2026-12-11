@@ -16,7 +16,9 @@ in one of several ways, and some ways are of one language only:
 
 - `-evaluator CMD`, the command line of any glue of the evaluator protocol;
 - `-evaluator-module MODULE` with `-python`, a glue written in Python, run
-  from the sources the tool carries, or loaded in-process by csdfirbmc;
+  from the sources the tool carries, or loaded in-process by csdfirbmc
+  (removed from the composing tools and the tools lifting a diagram, step
+  9; csdfreplweb's and csdfirbmc's remain);
 - `-evaluator-go`, the Go glue's marker table in-process
   (csdf/gomarkers), and the in-process lift of every diagram recording
   `CSDF-LANGUAGE go` with no option at all;
@@ -744,12 +746,12 @@ not an optimisation of one.
 The Go `emit` writes the transitions as code, edge shape by edge shape:
 the package `csdfmodel` holds each edge's guard and post, and the start
 post, as a Go function of the values of a step, calling the atoms and
-the definitions directly and asking the environment of the functions
-the checks data declares, and csdf/bmc/emitted assembles the parts of
-the model of them and of the checks module. The checks data and the
-values of each type are code too: the checks module's `Module` builds
-its domains, ghosts, invariants and environment of Go literals and calls
-of the definitions, and `TypeValues` returns tuples built by Go calls,
+the definitions directly and asking the environment of the functions the
+checks data declares, and csdf/bmc/emitted assembles the parts of the
+model of them and of the checks module. The checks data and the values
+of each type are code too: the checks module's `Module` builds its
+domains, ghosts, invariants and environment of Go literals and calls of
+the definitions, and `TypeValues` returns tuples built by Go calls,
 neither decoding JSON nor holding a variable of the package
 (docs/GO_GLUE.md, Checks data as code). The shapes written are an edge
 of received fields, each of the values the inputter gives, those an
@@ -759,16 +761,24 @@ name; a guard of atoms, of functions of the environment, of `@inputs`,
 testing the fields against the valuations again, of `@eq` and `@ne` and
 of the builtins of maps over names, literals and entries `m[k]`; a post
 of atoms, `@eq` and `@empty` giving variables after the step, of
-promotion's `@frame` with each key it opens put by `@at` at a state
-holding no variable or removed by `@notin`, the rest left to the
-chooser, and of further conjuncts testing the values after it; and the
-end edges. The definitions see an instance as the walk shows it
-(`value.Visible`). Every other shape, `@apply`, `∃`, `any_value`, an
-instance put at a state holding variables, an entry read other than in
-a test and the terms `t.f` and `f(t)`, is refused by a `compile.ShapeError`
-naming it rather than interpreted; `@apply`, which the IR of #531 gives
-(`post_mode`), is written by S4 of #512, the walk not evaluating it
-either. The adapter that presented the walk as a model
+promotion's `@frame` with each key it opens put by `@at` at a state, the
+instance the record of the fields its state holds, each given by `@eq`
+or a post's atom of `m'[k].f` or left to the chooser, or removed by
+`@notin`, the rest left to the chooser, and of further conjuncts testing
+the values after it; and the end edges. An entry `m[k]` and a field
+`t.f` are read by a test, a value of a post and the inputs of an input
+function alike, as the walk reads them (`builtins.Field`, a field
+another state of an instance's family observes missing): one missing
+fails a test and gives a post no successor; one missing in the inputs
+of an input function violates its precondition, the result unspecified
+(an emitted model answers `emitted.ErrMissing` once the conjuncts of the
+guard reading no field an input function gives held). The definitions
+see an instance as the walk shows it (`value.Visible`). Every other
+shape, `@apply`, `∃`, `any_value`, an entry or a field read elsewhere,
+as by `@frame`, and the term `f(t)`, is refused by a
+`compile.ShapeError` naming it rather than interpreted; `@apply`, which
+the IR of #531 gives (`post_mode`), is written by S4 of #512, the walk
+not evaluating it either. The adapter that presented the walk as a model
 (`explore.AdaptOpen` over `inprocess.Model`) is removed (#515, step
 1.6): every model a driver reads is emitted.
 
@@ -850,10 +860,10 @@ of every model and never asks whether a model has one:
   by the pass's name, which the report says; none of a diagram no pass
   changed.
 - **independent**: the maps whose instances move independently in each
-  control state, as the pass `csdfirpor` annotates the diagram, which a
+  control state, as the pass `csdfirbmcshrink -por` annotates the diagram, which a
   driver's `--por` reduces by; none of a diagram it did not annotate.
 - **symmetric**: the representative of the renamings of a state, by the
-  symmetry the pass `csdfirsym` annotates the diagram with, which a
+  symmetry the pass `csdfirbmcshrink -symmetry` annotates the diagram with, which a
   driver's `--symmetry` stores a state by; none of a diagram it did not
   annotate. The annotation is the declaration of `SYMMETRIC` as written,
   unjudged: a wrong one makes `--symmetry` unsound, and `csdflint
@@ -863,12 +873,12 @@ A driver refuses with exit 2, never exploring, an option it does not
 take: one it does not support yet, one it does not plan to take, or the
 option of another driver (Drivers); no option is dropped silently. The
 message names the option and says which. `--cone` the driver never
-takes: the message names `csdfircone`, the pass over the diagram's JSON
+takes: the message names `csdfirbmcshrink -cone`, the pass over the diagram's JSON
 removing the variables outside the cone of influence before the model is
 emitted. `--por` the bounded model checker takes of a diagram
-`csdfirpor` annotated, and refuses of one it did not, naming `csdfirpor`;
-`--symmetry` likewise of a diagram `csdfirsym` annotated, naming
-`csdfirsym`.
+`csdfirbmcshrink -por` annotated, and refuses of one it did not, naming `csdfirbmcshrink -por`;
+`--symmetry` likewise of a diagram `csdfirbmcshrink -symmetry` annotated, naming
+`csdfirbmcshrink -symmetry`.
 
 Its report is csdfirbmc's. An emitted model asks no `decide`, `apply`,
 `ghosts` or `invariants` request; those stay requests for a tool walking
@@ -1184,18 +1194,18 @@ increments each a failing test first and one commit:
    types (`spec.UseTypes`) are removed (docs/COMPILED_MODEL.md, step 3).
    The same for csdfglue-python, with its `emit` and its driver.
 7. The Go driver extended option by option: `--por`
-   (the cone of influence being the pass `csdfircone`), then `--symmetry` and `--stats`, each against the conformance
+   (the cone of influence being the pass `csdfirbmcshrink -cone`), then `--symmetry` and `--stats`, each against the conformance
    suite. `--stats` reports what csdfirbmc's does, the conjuncts of a
    guard evaluated among them, of a model that counts them as it is asked
    (`model.Labels.Counting`, which the emitted model answers); a model counting nothing
    is refused with `--stats: the model counts nothing of what its edges
    take`. `--symmetry` stores a state by the representative of its
    renamings the model gives (`model.Labels.Symmetric`). A declaration
-   of `SYMMETRIC` is the user's assertion (#515): the pass `csdfirsym`
+   of `SYMMETRIC` is the user's assertion (#515): the pass `csdfirbmcshrink -symmetry`
    over the diagram's JSON does not judge it, asks the glue only the
    values of the types, which the DEFS give (checks), and annotates the
    diagram with what renaming a state reads, all of it from the declared
-   types (`"annotations": {"csdfirsym": {"symmetry": {"groups", "names",
+   types (`"annotations": {"csdfirbmcshrink": {"symmetry": {"groups", "names",
    "fields", "maps"}}}`); it refuses, with exit 2 and why, only a
    declaration that says no groups (a type TYPES does not declare, an
    on_demand_record, values not all strings, types overlapping). A wrong
@@ -1223,8 +1233,8 @@ increments each a failing test first and one commit:
    that annotation alone, and its `Symmetric` renames by it
    (csdf/bmc/symmetry, the same code as the walk's). A model of a diagram
    not annotated is refused with `--symmetry: the model's diagram is not
-   annotated with its symmetry; annotate it first with csdfirsym CHECKS <
-   DIAGRAM.json`, as `--por` is naming `csdfirpor`. The driver
+   annotated with its symmetry; annotate it first with csdfirbmcshrink -symmetry CHECKS <
+   DIAGRAM.json`, as `--por` is naming `csdfirbmcshrink -por`. The driver
    takes no option giving the environment (`--env` was removed, #515,
    step 1.5b): every function of it is defined in DEFS or given in the
    checks' `ENVIRONMENT`, so the model has no environment part
@@ -1238,8 +1248,10 @@ increments each a failing test first and one commit:
    the repeatable `-evaluator` and `-prover` shared by every tool, the
    glue chosen by language, the default glues (Default glues),
    csdflint's own declarations among them;
-   `-prose-evaluator`, `-prose-evaluator-module`, `-evaluator-go` (done),
-   `-evaluator-module`, `-prover-module`, `-python`, csdfreplweb's
+   `-prose-evaluator`, `-prose-evaluator-module` (done but csdfreplweb's),
+   `-evaluator-go` (done),
+   `-evaluator-module` and `-python` (done but csdfreplweb's and
+   csdfirbmc's), `-prover-module`, csdfreplweb's
    `-go-defs`, `-go-module`, `-go-cache` and `-pyodide`, and the
    in-process lift of `go` (done: the tools lift a diagram recording
    `go` through csdfglue-go; the web page's engine, step 8, still

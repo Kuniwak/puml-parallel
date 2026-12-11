@@ -15,15 +15,22 @@ import (
 // (coreio.LooksLikeJSON); a checks module, which only csdfirbmc reads, is
 // refused.
 func ReadChecksData(path string) (*checks.Data, error) {
+	d, _, err := ReadChecksDataRaw(path)
+	return d, err
+}
+
+// ReadChecksDataRaw is ReadChecksData of the file at path, with the bytes
+// it was read of, which a glue is given as they are.
+func ReadChecksDataRaw(path string) (*checks.Data, []byte, error) {
 	raw, err := readChecksFile(path)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	d, err := checks.ReadData(bytes.NewReader(raw))
 	if err != nil {
-		return nil, fmt.Errorf("%s: %w", path, err)
+		return nil, nil, fmt.Errorf("%s: %w", path, err)
 	}
-	return d, nil
+	return d, raw, nil
 }
 
 // ReadProverTypes reads the types of the checks data of the file at path

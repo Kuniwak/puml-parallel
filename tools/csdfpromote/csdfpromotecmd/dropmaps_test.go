@@ -9,6 +9,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
+	"github.com/Kuniwak/puml-parallel/v14/tools/gluetest"
 )
 
 // The jq program of the README drops a map from the JSON csdfpromote
@@ -22,7 +23,7 @@ func TestTheJqProgramOfTheReadmeDropsAMap(t *testing.T) {
 	}
 	// Setup
 	spy := cli.SpyProcInout()
-	if exit := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())([]string{"-evaluator-module", "csdfbmc.nl_glue ja", "-format", "json", "../../../examples/csdfpromote/RECEIPTS.puml"}, spy.New(t.Context())); exit != 0 {
+	if exit := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())([]string{"-evaluator", gluetest.Evaluator(glueEnv, "ja"), "-format", "json", "../../../examples/csdfpromote/RECEIPTS.puml"}, spy.New(t.Context())); exit != 0 {
 		t.Fatalf("want 0, got %d: %s", exit, spy.Stderr.String())
 	}
 	jq := exec.Command("jq", "--argjson", "drop", `["cycles"]`, "-f", "../../../examples/csdfpromote/drop_maps.jq")

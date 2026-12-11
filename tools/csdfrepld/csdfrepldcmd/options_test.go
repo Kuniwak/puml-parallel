@@ -5,6 +5,7 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/bmc"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
 	"github.com/google/go-cmp/cmp"
 )
 
@@ -15,15 +16,15 @@ func TestNewParseOptionsFuncTakesTheEnvironment(t *testing.T) {
 		wantErr bool
 	}{
 		"nothing given": {
-			args: []string{"-checks", "c.py", "-evaluator-module", "g"},
-			want: bmc.Checker{Checks: "c.py", EvaluatorModule: "g"},
+			args: []string{"-checks", "c.py", "-evaluator", "python=g"},
+			want: bmc.Checker{Checks: "c.py", Evaluators: glue.Lines{"python": "g"}},
 		},
 		"a function, which csdfrepld does not take": {
-			args:    []string{"-checks", "c.py", "-evaluator-module", "g", "-env", "f=true"},
+			args:    []string{"-checks", "c.py", "-evaluator", "python=g", "-env", "f=true"},
 			wantErr: true,
 		},
 		"a seed, which csdfrepld does not take": {
-			args:    []string{"-checks", "c.py", "-evaluator-module", "g", "-seed", "3"},
+			args:    []string{"-checks", "c.py", "-evaluator", "python=g", "-seed", "3"},
 			wantErr: true,
 		},
 	}

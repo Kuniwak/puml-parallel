@@ -1,0 +1,15 @@
+{
+  "csdf-checks": 2,
+  "types": {
+    "MemberId": "MemberIdValues",
+    "SuspendReason": "SuspendReasonValues"
+  },
+  "symmetric": [
+    "MemberId"
+  ],
+  "environment": {
+    "$_0 が混んでいない": {
+      "decide": "NotCrowded"
+    }
+  }
+}

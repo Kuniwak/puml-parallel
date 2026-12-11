@@ -85,7 +85,7 @@ func pageOf(files tutorial.DiagramFiles, opts *Options, render pageopts.RenderSV
 	}
 	drawn, source := files.Formal, page.Diagram
 	if files.Prose != "" {
-		prose, err := pageprose.Of(map[string]string{opts.Language: files.Prose}, opts.ProseGlues, d, inout)
+		prose, err := pageprose.Of(map[string]string{opts.Language: files.Prose}, opts.Glue.ForEveryLanguage, d, inout)
 		if err != nil {
 			return web.Page{}, err
 		}

@@ -219,7 +219,7 @@ func (s *Service) handleStatevar(req proto.Request) proto.Response {
 	if req.Pick != nil {
 		suggestions, err := e.session.Suggest()
 		if errors.Is(err, animation.ErrNoSuggester) {
-			return errorResponse("the daemon has no checker to pick a suggestion from; start csdfrepld with -checks and -evaluator or -evaluator-module")
+			return errorResponse("the daemon has no checker to pick a suggestion from; start csdfrepld with -checks and -evaluator")
 		}
 		if err != nil {
 			return s.errorFromErr(err)
