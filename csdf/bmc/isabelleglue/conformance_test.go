@@ -14,10 +14,15 @@ func TestMain(m *testing.M) {
 	os.Exit(isabellegluetest.Main(m))
 }
 
+// offered is the hello of the Isabelle glue: the services it provides and
+// the requests it supports.
+var offered = glueconformance.Offering([]string{"proof", "rendering"}, []string{"lift"})
+
 func TestTheIsabelleGlueAnswersEveryRequestAsTheConformanceAnswersSay(t *testing.T) {
 	// The answers are the reference glue's, csdfglue-isabelle-noprover's
-	// (csdf/bmc/proverglue, which writes them with -update); the Isabelle
-	// glue is held to them as as says: the handshake byte for byte, render
+	// (csdf/bmc/proverglue, which writes them with -update), with the
+	// hello of the Isabelle glue (offered); the Isabelle glue is held to
+	// them as as says: the handshake byte for byte, render
 	// and lift but for the words of an error, which it only has to refuse
 	// alike.
 	tests := []struct {
@@ -48,7 +53,7 @@ func TestTheIsabelleGlueAnswersEveryRequestAsTheConformanceAnswersSay(t *testing
 			got := glueconformance.Answers(t, exec.Command(isabellegluetest.Glue(t), defs...), requests)
 
 			// Assert
-			glueconformance.AssertSameLines(t, requests, tt.as(got), tt.as(glueconformance.Read(t, filepath.Join(dir, tt.name+".answers"))))
+			glueconformance.AssertSameLines(t, requests, tt.as(got), tt.as(offered(glueconformance.Read(t, filepath.Join(dir, tt.name+".answers")))))
 
 			// Teardown: TestMain removes the glue's command.
 		})

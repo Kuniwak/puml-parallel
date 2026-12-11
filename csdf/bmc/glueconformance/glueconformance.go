@@ -7,6 +7,7 @@ import (
 	"bytes"
 	"os"
 	"os/exec"
+	"regexp"
 	"strings"
 	"testing"
 )
@@ -93,3 +94,34 @@ func ErrorsOnly(answers []byte) []byte {
 // Verbatim is answers as they are, for a test holding a glue to another's
 // answers byte for byte; ErrorsOnly is its counterpart.
 func Verbatim(answers []byte) []byte { return answers }
+
+// Offering is the comparison of a glue held to the answers of a reference
+// glue offering other services: answers with the provides and supports of
+// the hello, the line holding both, written as the glue's, provides and
+// supports, in order. Each glue's test states the services of its glue.
+func Offering(provides, supports []string) func(answers []byte) []byte {
+	p, s := []byte(`"provides": `+pyList(provides)), []byte(`"supports": `+pyList(supports))
+	return func(answers []byte) []byte {
+		lines := bytes.SplitAfter(answers, []byte("\n"))
+		for i, l := range lines {
+			if providesList.Match(l) && supportsList.Match(l) {
+				lines[i] = supportsList.ReplaceAllLiteral(providesList.ReplaceAllLiteral(l, p), s)
+			}
+		}
+		return bytes.Join(lines, nil)
+	}
+}
+
+var (
+	providesList = regexp.MustCompile(`"provides": \[[^\]]*\]`)
+	supportsList = regexp.MustCompile(`"supports": \[[^\]]*\]`)
+)
+
+// pyList is words as a glue writes a list of them in its answers.
+func pyList(words []string) string {
+	quoted := make([]string, len(words))
+	for i, w := range words {
+		quoted[i] = `"` + w + `"`
+	}
+	return "[" + strings.Join(quoted, ", ") + "]"
+}

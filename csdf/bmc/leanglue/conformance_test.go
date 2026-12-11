@@ -22,18 +22,15 @@ const (
 	lintData    = "testdata/lint"
 )
 
-// withLint is the answers of the reference glue, csdfglue-lean-noprover, as the
-// Lean glue gives them: the one difference, the only line not byte for byte
-// the same, is gluetest.Hello, whose supports lists lint and lint_function
-// too, which only the Lean glue answers.
-func withLint(answers []byte) []byte {
-	return bytes.ReplaceAll(answers, []byte(`"reads": ["1", "2"], "supports": ["lift"]}`), []byte(`"reads": ["1", "2"], "supports": ["lift", "lint", "lint_function"]}`))
-}
+// offered is the hello of the Lean glue: the services it provides and the
+// requests it supports, lint and lint_function among them, which only the
+// Lean glue answers.
+var offered = glueconformance.Offering([]string{"proof", "rendering"}, []string{"lift", "lint", "lint_function"})
 
 func TestTheLeanGlueAnswersEveryRequestAsTheConformanceAnswersSay(t *testing.T) {
 	// The answers are the reference glue's, csdfglue-lean-noprover's
 	// (csdf/bmc/proverglue, which writes them with -update); the Lean glue
-	// is held to them but for its hello (withLint), as as says: the
+	// is held to them but for its hello (offered), as as says: the
 	// conformance session byte for byte, and lift but for the words of an
 	// error, as it reads an atom by Lean's lexer and only has to refuse
 	// alike.
@@ -54,7 +51,7 @@ func TestTheLeanGlueAnswersEveryRequestAsTheConformanceAnswersSay(t *testing.T) 
 			got := glueconformance.Answers(t, exec.Command(leangluetest.Glue(t), tt.defs...), tt.requests)
 
 			// Assert
-			glueconformance.AssertSameLines(t, tt.requests, tt.as(got), tt.as(withLint(glueconformance.Read(t, answers))))
+			glueconformance.AssertSameLines(t, tt.requests, tt.as(got), tt.as(offered(glueconformance.Read(t, answers))))
 		})
 	}
 }
