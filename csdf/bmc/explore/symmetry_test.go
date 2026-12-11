@@ -15,6 +15,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/types"
 )
 
 // memberChecks are the checks of MEMBERS, its member IDs m1 and m2,
@@ -300,5 +301,29 @@ func TestJudgeSymmetryFindsAnAtomOnTheLineOfItsEdge(t *testing.T) {
 	}
 	if len(found) == 0 || found[0].Line == 0 {
 		t.Errorf("findings %+v, want the atom's at the line of its edge", found)
+	}
+}
+
+func TestJudgeSymmetryLeavesUnjudgedAFunctionOfAnUntypedArgument(t *testing.T) {
+	// Setup: f applied to n, an ID, and m, of no type to try f of.
+	ids := &[]*value.Value{value.String("a"), value.String("b")}
+	d := &core.Diagram{PostMode: core.PostModePredicate, States: []string{"s"}, Vars: map[string][]string{"s": {"n", "m"}},
+		Types: map[string]types.Type{"n": types.Named("ID")}, Init: "s", InitPost: parsed(t, "@eq(n', \"a\") ∧ @eq(m', 0)"),
+		Edges: []core.Edge{{Src: "s", Dst: "s", Event: core.Event{Channel: "c"}, Post: parsed(t, "@eq(n', f(n, m)) ∧ @eq(m', m)"),
+			Drawn: []core.Position{{Line: 7}}}}}
+	checks := glue.Checks{Types: map[string]glue.Type{"ID": {Domain: glue.Domain{Values: ids}}}, Symmetric: []string{"ID"},
+		Environment: map[string]glue.Given{"f": {Function: true}}}
+
+	// Execute
+	found, err := JudgeSymmetry(d, checks, &fakeSide{}, symmetric)
+
+	// Assert
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !slices.ContainsFunc(found, func(f SymmetryFinding) bool {
+		return f.Unjudged && f.Line == 7 && strings.Contains(f.Why, "an argument has no type to list them")
+	}) {
+		t.Errorf("findings %+v, want f unjudged at line 7", found)
 	}
 }

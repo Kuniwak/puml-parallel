@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
+	"slices"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
@@ -36,7 +37,17 @@ func NewMainFunc() cli.MainFunc[*Options] {
 		}
 
 		var glueErr error
-		glueRules := gluelaunch.NewLintRules(opts.Glue, inout.Env, inout.Stderr, func(err error) { glueErr = errors.Join(glueErr, err) })
+		fail := func(err error) { glueErr = errors.Join(glueErr, err) }
+		glueRules := gluelaunch.NewLintRules(opts.Glue, inout.Env, inout.Stderr, fail)
+		var symmetryRules []lint.Rule
+		if opts.Checks != "" {
+			judges, err := newSymmetryJudges(opts.Checks, opts.Glue, inout.Env, inout.Stderr)
+			if err != nil {
+				return &tools.ExitStatusError{Status: 2, Message: fmt.Sprintf("-checks: %s", tools.UserFacingError(err, false))}
+			}
+			defer func() { fail(judges.Close()) }()
+			symmetryRules = lint.SymmetryRules(judges.judge, fail)
+		}
 
 		var findings []lint.Finding
 		err := toolglue.WithSpelling(opts.Glue, inout, func(lift coreio.Lift, spell core.Spell) error {
@@ -64,7 +75,7 @@ func NewMainFunc() cli.MainFunc[*Options] {
 				if err != nil {
 					return nil, &tools.ExitStatusError{Status: 2, Message: fmt.Sprintf("%s: %s", in.File, tools.UserFacingError(err, false))}
 				}
-				return append(lint.DefaultRules(spell), rules...), nil
+				return slices.Concat(lint.DefaultRules(spell), rules, symmetryRules), nil
 			}
 			for _, file := range files {
 				found, err := lint.RunFile(file, rulesOf)
