@@ -302,7 +302,7 @@ func TestElaborateTermRebuildsATermFromTheFamilyOfItsMap(t *testing.T) {
 			e.Post = one(tt.term)
 
 			// Execute
-			got, err := coreio.ElaborateTerm(families, tt.term, e)
+			got, err := coreio.ElaborateTerm(families, tt.term, e, csdf.Hints{})
 
 			// Assert
 			if tt.wantErr != "" {
@@ -334,7 +334,7 @@ func TestElaborateControllerBindsTheKeysToTheVariablesOfItsTargetMode(t *testing
 		}}
 
 	// Execute
-	err := coreio.ElaborateController(&p, 4)
+	err := coreio.ElaborateController(&p, 4, coreio.Hinted{})
 
 	// Assert
 	if err != nil {

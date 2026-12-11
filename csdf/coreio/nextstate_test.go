@@ -118,7 +118,7 @@ func TestElaborateTurnsEachPostOfADiagramIntoItsApply(t *testing.T) {
 	}
 
 	// Execute
-	err = coreio.Elaborate(d)
+	err = coreio.Elaborate(d, coreio.Hinted{})
 
 	// Assert
 	if err != nil {
@@ -127,5 +127,89 @@ func TestElaborateTurnsEachPostOfADiagramIntoItsApply(t *testing.T) {
 	want := clause.And{Conjuncts: []clause.Formula{clause.Apply{Post: clause.Atom{Parts: []clause.Part{clause.Text("Start()")}}, Out: []clause.Output{{Var: free("n", true), Key: "n"}}}}}
 	if diff := cmp.Diff(want, d.InitPost); diff != "" {
 		t.Errorf("the start post (-want +got):\n%s", diff)
+	}
+}
+
+// hintedSource is a diagram whose edge from busy to idle follows lines.
+func hintedSource(lines string) string {
+	return "@startuml\nstate \"idle\" as idle\nidle : total ; N\nidle : last ; N\nidle : count ; N\nstate \"busy\" as busy\nbusy : total ; N\nbusy : last ; N\nbusy : count ; N\n[*] --> idle : Start()\n" +
+		lines + "busy --> idle : finish!r ; ; Finish($total, $last, $count)\nidle --> busy : go\nnote as channels\n  channel finish : N\n  channel go\nend note\n@enduml\n"
+}
+
+func TestLowerMovesTheHintsOfAnEdgeIntoItsApply(t *testing.T) {
+	// Execute
+	d, err := readNextStateFuncs(hintedSource("' CSDF-HINT-UNCHANGED total\n' CSDF-HINT-COPIES last <- count\n' CSDF-HINT-READS r: $count, total:\n"))
+
+	// Assert
+	if err != nil {
+		t.Fatal(err)
+	}
+	a := d.Edges[0].Post.Conjuncts[0].(clause.Apply)
+	got := clause.Apply{Unchanged: a.Unchanged, Copies: a.Copies, Reads: a.Reads}
+	want := clause.Apply{
+		Unchanged: []clause.Term{free("total", false)},
+		Copies:    []clause.Copy{{To: free("last", false), From: free("count", false)}},
+		Reads:     []clause.Read{{Key: "r", Holes: []clause.Term{free("count", false)}}, {Key: "total"}},
+	}
+	if diff := cmp.Diff(want, got); diff != "" {
+		t.Errorf("the hints (-want +got):\n%s", diff)
+	}
+}
+
+func TestLowerRefusesHintsTheEdgeBreaks(t *testing.T) {
+	cases := map[string]struct{ source, want string }{
+		"no state variable of the target": {
+			source: hintedSource("' CSDF-HINT-UNCHANGED total\n' CSDF-HINT-COPIES last ← ghost\n"),
+			want:   "the CSDF-HINT-COPIES line at line 12 names ghost, which is not a state variable of both the source and the target of the edge",
+		},
+		"a hole the post does not read": {
+			source: strings.Replace(hintedSource("' CSDF-HINT-UNCHANGED total\n"), "Finish($total, $last, $count)", "Finish($last, $count)", 1),
+			want:   "line 12: busy --> idle : finish!r: the CSDF-HINT-UNCHANGED line at line 11 names total, which the post does not read as $total",
+		},
+		"a copy source the post does not read": {
+			source: strings.Replace(hintedSource("' CSDF-HINT-COPIES last ← total\n"), "Finish($total, $last, $count)", "Finish($last, $count)", 1),
+			want:   "the CSDF-HINT-COPIES line at line 11 names total, which the post does not read as $total",
+		},
+		"a key of no record": {
+			source: hintedSource("' CSDF-HINT-READS ghost: $total\n"),
+			want:   "the CSDF-HINT-READS line at line 11 names the key ghost, which is no key of the edge's records",
+		},
+		"a hole of no post": {
+			source: hintedSource("' CSDF-HINT-READS r: $ghost\n"),
+			want:   "the CSDF-HINT-READS line at line 11 names $ghost, which is no hole of the post",
+		},
+		"a hint on an edge with no post": {
+			source: strings.Replace(hintedSource(""), "idle --> busy : go\n", "' CSDF-HINT-READS total:\nidle --> busy : go\n", 1),
+			want:   "line 13: idle --> busy : go: the hint at line 12 is on an edge with no post, which is the identity already",
+		},
+		"a hint on the start edge": {
+			source: strings.Replace(hintedSource(""), "[*] --> idle : Start()\n", "' CSDF-HINT-UNCHANGED total\n[*] --> idle : Start()\n", 1),
+			want:   "the start edge to idle: the CSDF-HINT-UNCHANGED line at line 10 names total, which is not a state variable of both the source and the target of the edge",
+		},
+	}
+	for name, c := range cases {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			_, err := readNextStateFuncs(c.source)
+
+			// Assert
+			if err == nil || !strings.Contains(err.Error(), c.want) {
+				t.Errorf("error = %v, want it to contain %q", err, c.want)
+			}
+		})
+	}
+}
+
+func TestLowerTakesAReadsHintOnTheStartEdge(t *testing.T) {
+	// Execute
+	d, err := readNextStateFuncs(strings.Replace(hintedSource(""), "[*] --> idle : Start()\n", "' CSDF-HINT-READS total:\n[*] --> idle : Start()\n", 1))
+
+	// Assert
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []clause.Read{{Key: "total"}}
+	if diff := cmp.Diff(want, d.InitPost.Conjuncts[0].(clause.Apply).Reads); diff != "" {
+		t.Errorf("(-want +got):\n%s", diff)
 	}
 }

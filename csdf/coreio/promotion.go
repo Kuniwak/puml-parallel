@@ -71,8 +71,13 @@ func ReadPromotionTree(file string, tree *cst.SyntaxTree, lift Lift, given *core
 		return core.Promotion{}, fmt.Errorf("coreio.ReadPromotionTree: %w", err)
 	}
 	r.p.PostMode = mode
+	hints, err := csdf.EdgeHints(tree.Body)
+	if err != nil {
+		return core.Promotion{}, fmt.Errorf("coreio.ReadPromotionTree: %w", err)
+	}
 	if mode == core.PostModeNextStateFunc {
-		if err := ElaborateController(&r.p, csdf.StartLine(tree.Body)); err != nil {
+		start := csdf.StartLine(tree.Body)
+		if err := ElaborateController(&r.p, start, r.hinted(hints[start], hints)); err != nil {
 			return core.Promotion{}, fmt.Errorf("coreio.ReadPromotionTree: %w", err)
 		}
 	}
@@ -558,6 +563,17 @@ func (r *promotionReader) edge(s *cst.EdgeSyntax) error {
 	r.p.Edges = append(r.p.Edges, e)
 	r.edgeAt = append(r.edgeAt, r.lineNo)
 	return nil
+}
+
+// hinted are init, the start edge's hints, and the hints of the
+// controller's edges among hints, by the line of each edge
+// (csdf.EdgeHints).
+func (r *promotionReader) hinted(init csdf.Hints, hints map[int]csdf.Hints) Hinted {
+	h := Hinted{Init: init}
+	for _, line := range r.edgeAt {
+		h.Edges = append(h.Edges, hints[line])
+	}
+	return h
 }
 
 // mode is the global state being read, or "" before it.
