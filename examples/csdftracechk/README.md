@@ -24,17 +24,17 @@ A line starting with `! ` is a check that exits 1.
 
 | Command | Input | Output | Verdict |
 |---|---|---|---|
-| `csdftracechk spec.puml coin_tea.tsv` | [`coin_tea.tsv`](./coin_tea.tsv) | [`coin_tea.spec.md`](./coin_tea.spec.md) | ACCEPTED: some run serves tea. |
-| `csdftracechk -require no-internal-refusal spec.puml coin_tea.tsv` | [`coin_tea.tsv`](./coin_tea.tsv) | [`coin_tea.spec.no-internal-refusal.md`](./coin_tea.spec.no-internal-refusal.md) | REQUIREMENT FAILS, exit 1: after `coin` the specification may be in `coffee` and refuse `serveTea`. |
-| `csdftracechk -require no-internal-refusal impl.puml coin_tea.tsv` | [`coin_tea.tsv`](./coin_tea.tsv) | [`coin_tea.impl.no-internal-refusal.md`](./coin_tea.impl.no-internal-refusal.md) | ACCEPTED: the implementation never refuses `serveTea` after `coin`. |
-| `csdftracechk -expect absent spec.puml coin_coin.tsv` | [`coin_coin.tsv`](./coin_coin.tsv) | [`coin_coin.spec.absent.md`](./coin_coin.spec.absent.md) | ABSENT |
+| `csdftracechk spec.puml coin_tea.json` | [`coin_tea.json`](./coin_tea.json) | [`coin_tea.spec.md`](./coin_tea.spec.md) | ACCEPTED: some run serves tea. |
+| `csdftracechk -require no-internal-refusal spec.puml coin_tea.json` | [`coin_tea.json`](./coin_tea.json) | [`coin_tea.spec.no-internal-refusal.md`](./coin_tea.spec.no-internal-refusal.md) | REQUIREMENT FAILS, exit 1: after `coin` the specification may be in `coffee` and refuse `serveTea`. |
+| `csdftracechk -require no-internal-refusal impl.puml coin_tea.json` | [`coin_tea.json`](./coin_tea.json) | [`coin_tea.impl.no-internal-refusal.md`](./coin_tea.impl.no-internal-refusal.md) | ACCEPTED: the implementation never refuses `serveTea` after `coin`. |
+| `csdftracechk -expect absent spec.puml coin_coin.json` | [`coin_coin.json`](./coin_coin.json) | [`coin_coin.spec.absent.md`](./coin_coin.spec.absent.md) | ABSENT |
 
 ## Failure checking
 
 | Command | Input | Output | Verdict |
 |---|---|---|---|
-| `csdffailurechk spec.puml coin_refuse_tea.tsv` | [`coin_refuse_tea.tsv`](./coin_refuse_tea.tsv) | [`coin_refuse_tea.spec.md`](./coin_refuse_tea.spec.md) | ACCEPTED: the specification may refuse `serveTea` after `coin`, at `coffee`. |
-| `csdffailurechk -expect absent impl.puml coin_refuse_tea.tsv` | [`coin_refuse_tea.tsv`](./coin_refuse_tea.tsv) | [`coin_refuse_tea.impl.absent.md`](./coin_refuse_tea.impl.absent.md) | ABSENT |
+| `csdffailurechk spec.puml coin_refuse_tea.json` | [`coin_refuse_tea.json`](./coin_refuse_tea.json) | [`coin_refuse_tea.spec.md`](./coin_refuse_tea.spec.md) | ACCEPTED: the specification may refuse `serveTea` after `coin`, at `coffee`. |
+| `csdffailurechk -expect absent impl.puml coin_refuse_tea.json` | [`coin_refuse_tea.json`](./coin_refuse_tea.json) | [`coin_refuse_tea.impl.absent.md`](./coin_refuse_tea.impl.absent.md) | ABSENT |
 
 ## Samples
 

@@ -24,7 +24,7 @@ func TestNewMainFunc(t *testing.T) {
 
 	diagram := shared("a.puml")
 	forked := shared("forked.puml")
-	pq := filepath.Join("testdata", "pq.tsv")
+	pq := filepath.Join("testdata", "pq.json")
 
 	testCases := map[string]testCase{
 		"-h states the usage with -require": {
@@ -33,12 +33,12 @@ func TestNewMainFunc(t *testing.T) {
 			WantStderr: []string{"Usage: csdftracechk", "-require no-internal-refusal requires"},
 		},
 		"a trace stating refusals is refused, pointing to csdffailurechk": {
-			Args:       []string{diagram, shared("ok.tsv"), shared("refused.tsv")},
+			Args:       []string{diagram, shared("ok.json"), shared("refused.json")},
 			WantExit:   1,
-			WantStderr: []string{shared("refused.tsv"), "csdffailurechk"},
+			WantStderr: []string{shared("refused.json"), "csdffailurechk"},
 		},
 		"a refuse column with no refusal in it is taken": {
-			Args:     []string{diagram, filepath.Join("testdata", "emptyrefuse.tsv")},
+			Args:     []string{diagram, filepath.Join("testdata", "emptyrefuse.json")},
 			WantExit: 0,
 		},
 		"a trace one nondeterministic branch performs is accepted by default": {
@@ -47,7 +47,7 @@ func TestNewMainFunc(t *testing.T) {
 			WantStdout: []string{": ACCEPTED when every guard is true", "### Run 1"},
 		},
 		"a trace no run performs fails with a violation not mentioning refusals": {
-			Args:          []string{diagram, shared("ng.tsv")},
+			Args:          []string{diagram, shared("ng.json")},
 			WantExit:      1,
 			WantStderr:    []string{"some trace is not a trace of the diagram even with every guard true"},
 			NotWantStderr: []string{"refus"},
@@ -64,7 +64,7 @@ func TestNewMainFunc(t *testing.T) {
 			WantStdout: []string{": REFUSAL POSSIBLE when every guard is true", `Obligation: ∀ n@0. ¬("$_0 = 0"(n@0) ∧ "$_0 = 0"(n@0))`, "## Prompt"},
 		},
 		"-require no-internal-refusal exits 0 with the obligations of an accepted trace": {
-			Args:       []string{"-require", "no-internal-refusal", diagram, shared("ok.tsv")},
+			Args:       []string{"-require", "no-internal-refusal", diagram, shared("ok.json")},
 			WantExit:   0,
 			WantStdout: []string{": ACCEPTED when every guard is true", "## Event 2: `reset` after `insert?coin`", "Obligation: ", "## Prompt"},
 		},

@@ -14,7 +14,7 @@ import (
 
 func TestNewParseOptionsFuncOK(t *testing.T) {
 	choice := filepath.Join("testdata", "choice.puml")
-	empty := filepath.Join("testdata", "empty.tsv")
+	empty := filepath.Join("testdata", "empty.json")
 	testCases := map[string]struct {
 		Stdin string
 		Args  []string
@@ -74,7 +74,7 @@ func cmpOpt(t *testing.T, want, got any) {
 
 func TestNewParseOptionsFuncNG(t *testing.T) {
 	choice := filepath.Join("testdata", "choice.puml")
-	empty := filepath.Join("testdata", "empty.tsv")
+	empty := filepath.Join("testdata", "empty.json")
 	testCases := map[string]struct {
 		Args []string
 		Says string

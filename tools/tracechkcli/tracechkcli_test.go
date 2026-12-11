@@ -2,6 +2,7 @@ package tracechkcli_test
 
 import (
 	"flag"
+	"os"
 	"path/filepath"
 	"reflect"
 	"strings"
@@ -46,8 +47,8 @@ func TestParseOK(t *testing.T) {
 	}
 
 	diagram := "@startuml\nstate \"a\" as a\nstate \"b\" as b\nb : coins ; coins\n[*] --> a\na --> b : insert?coin ; ; $coins' holds only $coin\nb --> a : reset\nnote as channels\n  channel insert : coin\nend note\n' CSDF-POST-MODE predicate\n@enduml\n"
-	okTrace := toolinput.FileInput{Name: filepath.Join("testdata", "ok.tsv"), Bytes: []byte("csdf-trace\t2\nevent\ninsert?coin\nreset\n")}
-	ngTrace := toolinput.FileInput{Name: filepath.Join("testdata", "ng.tsv"), Bytes: []byte("csdf-trace\t2\nevent\nreset\n")}
+	okTrace := toolinput.FileInput{Name: filepath.Join("testdata", "ok.json"), Bytes: []byte(readTestdata(t, "ok.json"))}
+	ngTrace := toolinput.FileInput{Name: filepath.Join("testdata", "ng.json"), Bytes: []byte(readTestdata(t, "ng.json"))}
 	present := tracechk.MustNewMode(tracechk.ReadingMay, tracechk.ExpectPresent)
 
 	testCases := map[string]testCase{
@@ -82,7 +83,7 @@ func TestParseOK(t *testing.T) {
 			},
 		},
 		"-traces from stdin, added to a trace argument": {
-			Stdin: "path\n" + filepath.Join("testdata", "ng.tsv") + "\n",
+			Stdin: "path\n" + filepath.Join("testdata", "ng.json") + "\n",
 			Args:  []string{"-traces", "-", filepath.Join("testdata", "a.puml"), okTrace.Name},
 			Expected: &tracechkcli.Options{
 				Common: tools.NewCommonOptionsDefault(), Mode: present,
@@ -127,21 +128,21 @@ func TestParseNG(t *testing.T) {
 	}
 
 	puml := filepath.Join("testdata", "a.puml")
-	ok := filepath.Join("testdata", "ok.tsv")
+	ok := filepath.Join("testdata", "ok.json")
 	testCases := map[string]testCase{
 		"no arguments":                            {Args: []string{}},
 		"diagram without trace":                   {Args: []string{puml}},
 		"-match, which is no option":              {Args: []string{"-match", "exact", puml, ok}},
 		"-expect member, which is no expectation": {Args: []string{"-expect", "member", puml, ok}},
 		"unknown expectation":                     {Args: []string{"-expect", "bogus", puml, ok}},
-		"missing trace file":                      {Args: []string{puml, filepath.Join("testdata", "missing.tsv")}},
+		"missing trace file":                      {Args: []string{puml, filepath.Join("testdata", "missing.json")}},
 		"trace from stdin":                        {Args: []string{puml, "-"}},
 		"diagram and -traces both from stdin": {
 			Stdin: "path\n" + ok + "\n",
 			Args:  []string{"-traces", "-", "-"},
 		},
 		"-traces listing a missing file": {
-			Stdin: "path\n" + filepath.Join("testdata", "missing.tsv") + "\n",
+			Stdin: "path\n" + filepath.Join("testdata", "missing.json") + "\n",
 			Args:  []string{"-traces", "-", puml},
 		},
 	}
@@ -174,10 +175,10 @@ func TestNewMainFunc(t *testing.T) {
 	diagram := filepath.Join("testdata", "a.puml")
 	forked := filepath.Join("testdata", "forked.puml")
 	guarded := filepath.Join("testdata", "guarded.puml")
-	ok := filepath.Join("testdata", "ok.tsv")
-	ng := filepath.Join("testdata", "ng.tsv")
-	stripped := filepath.Join("testdata", "stripped.tsv")
-	refused := filepath.Join("testdata", "refused.tsv")
+	ok := filepath.Join("testdata", "ok.json")
+	ng := filepath.Join("testdata", "ng.json")
+	stripped := filepath.Join("testdata", "stripped.json")
+	refused := filepath.Join("testdata", "refused.json")
 
 	testCases := map[string]testCase{
 		"-v prints the version": {
@@ -236,13 +237,13 @@ func TestNewMainFunc(t *testing.T) {
 			WantStdout: []string{": ABSENT"},
 		},
 		"-expect absent exits 1 when some trace is present whatever the clauses, stating the violation of the mode": {
-			Args:       []string{"-expect", "absent", forked, ng, filepath.Join("testdata", "p.tsv")},
+			Args:       []string{"-expect", "absent", forked, ng, filepath.Join("testdata", "p.json")},
 			WantExit:   1,
 			WantStdout: []string{": ABSENT", ": PRESENT\n", "every obligation above holds whatever the clauses"},
 			WantStderr: []string{"the violation of absent"},
 		},
 		"-expect absent exits 0 when a trace is present only if its clauses hold": {
-			Args:       []string{"-expect", "absent", guarded, filepath.Join("testdata", "go.tsv")},
+			Args:       []string{"-expect", "absent", guarded, filepath.Join("testdata", "go.json")},
 			WantExit:   0,
 			WantStdout: []string{": PRESENT when every guard is true", "Absent iff: "},
 		},
@@ -277,4 +278,14 @@ func TestNewMainFunc(t *testing.T) {
 			}
 		})
 	}
+}
+
+// readTestdata is the content of the file name under testdata.
+func readTestdata(t *testing.T, name string) string {
+	t.Helper()
+	bs, err := os.ReadFile(filepath.Join("testdata", name))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(bs)
 }

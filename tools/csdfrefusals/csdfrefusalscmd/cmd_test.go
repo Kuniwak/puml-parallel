@@ -36,8 +36,8 @@ func written(t *testing.T, stdout string) []failure {
 
 func TestNewMainFuncWritesAFailureTSVPerRefusal(t *testing.T) {
 	choice := filepath.Join("testdata", "choice.puml")
-	empty := filepath.Join("testdata", "empty.tsv")
-	a := filepath.Join("testdata", "a.tsv")
+	empty := filepath.Join("testdata", "empty.json")
+	a := filepath.Join("testdata", "a.json")
 	testCases := map[string]struct {
 		Args []string
 		Want []failure
@@ -87,8 +87,8 @@ func TestNewMainFuncSaysWhyATraceHasNothingToWrite(t *testing.T) {
 	choice := filepath.Join("testdata", "choice.puml")
 	diverge := filepath.Join("testdata", "diverge.puml")
 	shapes := filepath.Join("testdata", "shapes.puml")
-	empty := filepath.Join("testdata", "empty.tsv")
-	x := filepath.Join("testdata", "x.tsv")
+	empty := filepath.Join("testdata", "empty.json")
+	x := filepath.Join("testdata", "x.json")
 	testCases := map[string]struct {
 		Args   []string
 		Stderr string
@@ -141,7 +141,7 @@ func TestNewMainFuncSaysWhyATraceHasNothingToWrite(t *testing.T) {
 func TestNewMainFuncWritesAtMostCountFilesATrace(t *testing.T) {
 	// Setup
 	choice := filepath.Join("testdata", "choice.puml")
-	empty := filepath.Join("testdata", "empty.tsv")
+	empty := filepath.Join("testdata", "empty.json")
 
 	// Execute
 	exit, spy := cli.RunSpied(t.Context(), command(), nil, "", "-o", filepath.Join(t.TempDir(), "out"), "-count", "1", choice, empty, empty)
@@ -170,11 +170,11 @@ func TestNewMainFuncRefusesATraceItCannotTake(t *testing.T) {
 		Says  string
 	}{
 		"a trace stating refusals": {
-			Trace: filepath.Join("testdata", "refused.tsv"),
+			Trace: filepath.Join("testdata", "refused.json"),
 			Says:  "states refusals",
 		},
 		"no trace even with every guard true": {
-			Trace: filepath.Join("testdata", "ab.tsv"),
+			Trace: filepath.Join("testdata", "ab.json"),
 			Says:  "not a trace even with every guard true",
 		},
 	}
@@ -184,7 +184,7 @@ func TestNewMainFuncRefusesATraceItCannotTake(t *testing.T) {
 			out := filepath.Join(t.TempDir(), "out")
 
 			// Execute
-			exit, spy := cli.RunSpied(t.Context(), command(), nil, "", "-o", out, choice, filepath.Join("testdata", "empty.tsv"), tc.Trace)
+			exit, spy := cli.RunSpied(t.Context(), command(), nil, "", "-o", out, choice, filepath.Join("testdata", "empty.json"), tc.Trace)
 
 			// Assert
 			if exit != 1 || !strings.Contains(spy.Stderr.String(), tc.Trace) || !strings.Contains(spy.Stderr.String(), tc.Says) {
@@ -205,7 +205,7 @@ func TestNewMainFuncRefusesADirectoryNotEmpty(t *testing.T) {
 	}
 
 	// Execute
-	exit, spy := cli.RunSpied(t.Context(), command(), nil, "", "-o", out, filepath.Join("testdata", "choice.puml"), filepath.Join("testdata", "empty.tsv"))
+	exit, spy := cli.RunSpied(t.Context(), command(), nil, "", "-o", out, filepath.Join("testdata", "choice.puml"), filepath.Join("testdata", "empty.json"))
 
 	// Assert
 	if exit != 1 || !strings.Contains(spy.Stderr.String(), "not empty") {
@@ -221,7 +221,7 @@ func TestNewMainFuncStopsQuietlyWhenStdoutIsClosed(t *testing.T) {
 	inout.Stdout = cli.StubStdout(&cli.ClosedAfter{N: 1})
 
 	// Execute
-	exit := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())([]string{"-o", out, filepath.Join("testdata", "choice.puml"), filepath.Join("testdata", "empty.tsv")}, inout)
+	exit := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())([]string{"-o", out, filepath.Join("testdata", "choice.puml"), filepath.Join("testdata", "empty.json")}, inout)
 
 	// Assert
 	if exit != 0 {
