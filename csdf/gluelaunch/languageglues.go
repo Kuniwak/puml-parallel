@@ -180,6 +180,11 @@ func (g GivenGlues) only() (string, error) {
 }
 
 // Given says whether g gives a glue.
+// ForEveryLanguage is g, whatever the language: the glues of a tool that
+// lifts every diagram, a prose version's among them, through the glue of
+// the language it records.
+func (g GivenGlues) ForEveryLanguage(string) GivenGlues { return g }
+
 func (g GivenGlues) Given() bool {
 	return len(g.Evaluators) > 0 || g.EvaluatorModule != ""
 }

@@ -17,7 +17,6 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web/tutorial"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/gluelaunch"
 	"github.com/Kuniwak/puml-parallel/v14/tools/pageload"
 	"github.com/Kuniwak/puml-parallel/v14/tools/pageopts"
 	"github.com/Kuniwak/puml-parallel/v14/tools/pageprose"
@@ -86,7 +85,7 @@ func pageOf(files tutorial.DiagramFiles, opts *Options, render pageopts.RenderSV
 	}
 	drawn, source := files.Formal, page.Diagram
 	if files.Prose != "" {
-		prose, err := pageprose.Of(map[string]string{opts.Language: files.Prose}, func(string) gluelaunch.GivenGlues { return opts.Glue }, d, inout)
+		prose, err := pageprose.Of(map[string]string{opts.Language: files.Prose}, opts.Glue.ForEveryLanguage, d, inout)
 		if err != nil {
 			return web.Page{}, err
 		}

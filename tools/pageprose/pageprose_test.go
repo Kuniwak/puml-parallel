@@ -34,7 +34,7 @@ idle --> done : pick ; {|there is ?x of type <|Item|> such that (|[|x is on the 
 `)
 
 	// Execute
-	got, err := pageprose.Of(map[string]string{"en": prose}, func(string) gluelaunch.GivenGlues { return glues }, d, cli.SpyProcInout().New(t.Context()))
+	got, err := pageprose.Of(map[string]string{"en": prose}, glues.ForEveryLanguage, d, cli.SpyProcInout().New(t.Context()))
 
 	// Assert
 	if err != nil {
@@ -56,7 +56,7 @@ func TestOfRefusesAProseVersionOfALanguageNoGlueIsNamedFor(t *testing.T) {
 	}
 
 	// Execute
-	_, err = pageprose.Of(map[string]string{"en": "../../csdf/animation/web/testdata/exists_prose.puml"}, func(string) gluelaunch.GivenGlues { return gluelaunch.GivenGlues{} }, d, cli.SpyProcInout().New(t.Context()))
+	_, err = pageprose.Of(map[string]string{"en": "../../csdf/animation/web/testdata/exists_prose.puml"}, gluelaunch.GivenGlues{}.ForEveryLanguage, d, cli.SpyProcInout().New(t.Context()))
 
 	// Assert
 	if err == nil || !strings.Contains(err.Error(), "en 2") {
