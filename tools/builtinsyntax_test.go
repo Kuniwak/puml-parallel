@@ -51,7 +51,7 @@ func TestComposingWithoutAGlueIsRefused(t *testing.T) {
 		want   int
 	}{
 		"without a glue (representative value)":   {args: []string{"-channels", "a"}, want: 2},
-		"with the Go glue (representative value)": {args: []string{"-channels", "a", "-evaluator", gluetest.GoGlueEvaluator(glueEnv)}, goGlue: true, want: 0},
+		"with the Go glue (representative value)": {args: []string{"-channels", "a", "-evaluator", gluetest.Evaluator(glueEnv, "go")}, goGlue: true, want: 0},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {

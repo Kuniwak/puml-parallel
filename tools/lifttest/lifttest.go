@@ -137,7 +137,7 @@ func readsAlike(t *testing.T, cmd cli.CommandFunc, glueEnv map[string]string, ar
 
 	// Execute
 	byGo = run(t.Context(), cmd, glueEnv, args(goPath))
-	byPython = run(t.Context(), cmd, nil, append(pythonGlue(glueEnv), args(pyPath)...))
+	byPython = run(t.Context(), cmd, nil, append(gluetest.EvaluatorArgs(glueEnv, "python"), args(pyPath)...))
 
 	// Assert
 	if byGo.Exit != byPython.Exit || normalize(unpathed(byGo.Stdout, goPath)) != unpathed(byPython.Stdout, pyPath) {

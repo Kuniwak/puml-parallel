@@ -3,7 +3,6 @@ package csdfpromotecmd
 import (
 	"bytes"
 	"io"
-	"path/filepath"
 	"strings"
 	"testing"
 
@@ -73,11 +72,11 @@ func TestNewMainFuncGivenANaturalLanguageGlueWritesPhrasesReadBackAsTheBuiltins(
 			// Setup
 			pythontest.Require(t)
 			evaluator := gluetest.Evaluator(glueEnv, language)
-			builtins, err := rendering.Lifted(strings.NewReader(promoted(t, glueEnv, []string{"-evaluator", gluetest.GoGlueEvaluator(glueEnv), "-format", "json", "-base", promoteDir}, promoted(t, glueEnv, []string{"-evaluator", gluetest.GoGlueEvaluator(glueEnv), opencloseOnlyConstructsPath}, ""))), gomarkers.Glue{})
+			builtins, err := rendering.Lifted(strings.NewReader(promoted(t, glueEnv, []string{"-evaluator", gluetest.Evaluator(glueEnv, "go"), "-format", "json", "-base", promoteDir}, promoted(t, glueEnv, []string{"-evaluator", gluetest.Evaluator(glueEnv, "go"), opencloseOnlyConstructsPath}, ""))), gomarkers.Glue{})
 			if err != nil {
 				t.Fatal(err)
 			}
-			client, err := gluelaunch.StartGlue(gluelaunch.GlueCommand{Evaluator: filepath.Join(glueEnv["PATH"], "csdfglue-"+language)}, func(string) string { return "" }, io.Discard)
+			client, err := gluelaunch.StartGlue(gluelaunch.GlueCommand{Evaluator: gluetest.GluePath(glueEnv, language)}, func(string) string { return "" }, io.Discard)
 			if err != nil {
 				t.Fatal(err)
 			}

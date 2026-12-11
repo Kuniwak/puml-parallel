@@ -49,23 +49,18 @@ func fileExists(path string) bool {
 }
 
 // glueArgs are the -evaluator arguments of the glue reading the language,
-// built (gluetest.BuildGlues), nil for a language read without a glue. No
+// built (gluetest.EvaluatorArgs), given defs, a Python definitions file
+// (defsOf), when the language is python; nil for a language read without
+// a glue. No
 // rule of csdflint evaluates an atom; only atom-not-in-language consults a
 // glue, asking it without values whether it reads each atom (csdf/lint).
 // One recording no language has no glue to ask, and the lean
 // representation is linted through the Lean glue (leanGlue).
 func glueArgs(language, defs string) []string {
-	var args []string
-	switch language {
-	case "go", "en", "ja":
-	case "python":
-		if defs != "" {
-			args = append(args, defs)
-		}
-	default:
-		return nil
+	if language != "python" || defs == "" {
+		return gluetest.EvaluatorArgs(glueEnv, language)
 	}
-	return []string{"-evaluator", gluetest.Evaluator(glueEnv, language, args...)}
+	return gluetest.EvaluatorArgs(glueEnv, language, defs)
 }
 
 // leanGlue are the csdflint arguments linting the lean representation of

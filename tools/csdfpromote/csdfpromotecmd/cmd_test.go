@@ -7,7 +7,6 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
-	"slices"
 	"strings"
 	"testing"
 
@@ -232,7 +231,7 @@ func TestNewMainFunc(t *testing.T) {
 			wantStderr:      "start?j?job: the input function Jobs gives the field job of the channel start, which another process sends",
 		},
 		"a bound hole read after the step inside its exists is refused with exit 2": {
-			args:            []string{"-evaluator", gluetest.GoGlueEvaluator(glueEnv)},
+			args:            []string{"-evaluator", gluetest.Evaluator(glueEnv, "go")},
 			stdin:           "@startuml\n' CSDF-LANGUAGE go 2\nstate \"A\" as a\na : n ; Nat\n[*] --> a : csdfbuiltin.Exists(\"Nat\", ?k, csdfbuiltin.Eq($n', ?k'))\n' CSDF-POST-MODE predicate\n@enduml\n",
 			wantExit:        2,
 			wantStdoutEmpty: true,
@@ -552,7 +551,7 @@ idle : n ; Count
 			wantStdout: []string{`"language":{"name":"go","version":"2"}`},
 		},
 		"an author-written exists marker binds its name, given the glue": {
-			args: []string{"-evaluator", gluetest.GoGlueEvaluator(glueEnv), "-format", "json"},
+			args: []string{"-evaluator", gluetest.Evaluator(glueEnv, "go"), "-format", "json"},
 			stdin: `@startuml
 state "Idle" as idle
 idle : n ; Count
@@ -565,7 +564,7 @@ idle : n ; Count
 			wantStdout: []string{`"language":{"name":"go","version":"2"}`, `"kind":"exists","type":"Count"`},
 		},
 		"the constructs of a promotion are markers, given the glue": {
-			args:         []string{"-evaluator", gluetest.GoGlueEvaluator(glueEnv)},
+			args:         []string{"-evaluator", gluetest.Evaluator(glueEnv, "go")},
 			file:         "../../../examples/csdfpromote/OPENCLOSE.puml",
 			wantStdout:   []string{"' CSDF-LANGUAGE go 2\n", "csdfbuiltin.At(", "csdfbuiltin.Frame("},
 			wantNoStdout: []string{"@at", "@update", "@frame", "@in(", "@notin", "@eq"},
@@ -639,14 +638,15 @@ func glueOfRecorded(t *testing.T, path string) ([]string, map[string]string) {
 		t.Fatalf("%s records no language", path)
 	}
 	language := string(m[1])
-	if !slices.Contains(gluetest.GlueCommands, "csdfglue-"+language) {
+	args := gluetest.EvaluatorArgs(glueEnv, language)
+	if args == nil {
 		t.Fatalf("%s records the language %s, which no reference glue reads", path, language)
 	}
 	if language == "go" {
-		return []string{"-evaluator", gluetest.GoGlueEvaluator(glueEnv)}, glueEnv
+		return args, glueEnv
 	}
 	pythontest.Require(t)
-	return []string{"-evaluator", gluetest.Evaluator(glueEnv, language)}, nil
+	return args, nil
 }
 
 // withAGlue is args naming the Go glue, in glueEnv,
@@ -658,7 +658,7 @@ func withAGlue(t *testing.T, args []string) ([]string, map[string]string) {
 			return args, nil
 		}
 	}
-	return append([]string{"-evaluator", gluetest.GoGlueEvaluator(glueEnv)}, args...), glueEnv
+	return append([]string{"-evaluator", gluetest.Evaluator(glueEnv, "go")}, args...), glueEnv
 }
 
 // A clause the glue cannot write as one atom of its language, conjoining
@@ -670,7 +670,7 @@ func TestNewMainFuncRefusesAClauseOfAnotherLanguageThanItsGlue(t *testing.T) {
 	spy.Env = glueEnv
 
 	// Execute
-	exit := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())([]string{"-evaluator", gluetest.GoGlueEvaluator(glueEnv), membersPath}, spy.New(t.Context()))
+	exit := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())([]string{"-evaluator", gluetest.Evaluator(glueEnv, "go"), membersPath}, spy.New(t.Context()))
 
 	// Assert
 	if exit != 2 {

@@ -30,7 +30,7 @@ func TestNewMainFuncCompose(t *testing.T) {
 	}{
 		{
 			name: "two diagrams synchronised on a channel",
-			args: []string{"-evaluator", gluetest.GoGlueEvaluator(glueEnv), "-sync", "sync", "../../../csdf/coreio/testdata/in.puml", "../../../csdf/coreio/testdata/out.puml"},
+			args: []string{"-evaluator", gluetest.Evaluator(glueEnv, "go"), "-sync", "sync", "../../../csdf/coreio/testdata/in.puml", "../../../csdf/coreio/testdata/out.puml"},
 			want: `@startuml
 ' CSDF-LANGUAGE go 2
 state "(s0, s0)" as s0_s0
@@ -136,10 +136,10 @@ func TestNewMainFuncTitlesTheDiagramWithItsCommandLine(t *testing.T) {
 	cmdFunc := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())
 	spy := cli.SpyProcInout()
 	spy.Env = glueEnv
-	want := "@startuml auto-generated-by: csdfparallel -evaluator " + gluetest.GoGlueEvaluator(glueEnv) + " -sync sync ../../../csdf/coreio/testdata/in.puml ../../../csdf/coreio/testdata/out.puml\n"
+	want := "@startuml auto-generated-by: csdfparallel -evaluator " + gluetest.Evaluator(glueEnv, "go") + " -sync sync ../../../csdf/coreio/testdata/in.puml ../../../csdf/coreio/testdata/out.puml\n"
 
 	// Execute
-	cmdFunc([]string{"-evaluator", gluetest.GoGlueEvaluator(glueEnv), "-sync", "sync", "../../../csdf/coreio/testdata/in.puml", "../../../csdf/coreio/testdata/out.puml"}, spy.New(t.Context()))
+	cmdFunc([]string{"-evaluator", gluetest.Evaluator(glueEnv, "go"), "-sync", "sync", "../../../csdf/coreio/testdata/in.puml", "../../../csdf/coreio/testdata/out.puml"}, spy.New(t.Context()))
 
 	// Assert
 	if !strings.HasPrefix(spy.Stdout.String(), want) {
@@ -301,7 +301,7 @@ func TestNewMainFuncKeepsTheFamiliesOfBothSides(t *testing.T) {
 	spy.Env = glueEnv
 
 	// Execute
-	status := cmdFunc([]string{"-evaluator", gluetest.GoGlueEvaluator(glueEnv), left, right}, spy.New(t.Context()))
+	status := cmdFunc([]string{"-evaluator", gluetest.Evaluator(glueEnv, "go"), left, right}, spy.New(t.Context()))
 
 	// Assert
 	if status != 0 {

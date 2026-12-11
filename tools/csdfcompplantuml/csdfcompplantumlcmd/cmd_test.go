@@ -32,10 +32,10 @@ func TestNewMainFuncComposesATree(t *testing.T) {
 		Stdin string
 	}{
 		"a tree file (paths resolved against the directory of the tree file)": {
-			Args: []string{"-evaluator", gluetest.GoGlueEvaluator(glueEnv), "../../../csdf/coreio/testdata/in_out_tree.json"},
+			Args: []string{"-evaluator", gluetest.Evaluator(glueEnv, "go"), "../../../csdf/coreio/testdata/in_out_tree.json"},
 		},
 		"a tree on standard input (paths resolved against -base)": {
-			Args: []string{"-evaluator", gluetest.GoGlueEvaluator(glueEnv), "-base", "../../../csdf/coreio/testdata", "-"},
+			Args: []string{"-evaluator", gluetest.Evaluator(glueEnv, "go"), "-base", "../../../csdf/coreio/testdata", "-"},
 			Stdin: `{
 				"op": "HIDE",
 				"proc": {

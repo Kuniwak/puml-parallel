@@ -8,6 +8,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"testing"
 
@@ -110,18 +111,29 @@ func GoCommandEnv(cache string) map[string]string {
 	return env
 }
 
-// Evaluator is the -evaluator naming, by its path, the glue csdfglue-LANG
-// BuildGlues built into env's PATH, for the language LANG, followed by
-// args, its own arguments such as its DEFS: named by path, it is the one
-// built, not one installed on the PATH of the test.
-func Evaluator(env map[string]string, language string, args ...string) string {
-	return strings.Join(append([]string{language + "=" + filepath.Join(env["PATH"], "csdfglue-"+language)}, args...), " ")
+// GluePath is the path of the glue csdfglue-LANG BuildGlues built into
+// env's PATH, for the language LANG.
+func GluePath(env map[string]string, language string) string {
+	return filepath.Join(env["PATH"], "csdfglue-"+language)
 }
 
-// GoGlueEvaluator is the -evaluator naming, by its path, the csdfglue-go
-// BuildGlues built into env's PATH (Evaluator).
-func GoGlueEvaluator(env map[string]string) string {
-	return Evaluator(env, "go")
+// Evaluator is the -evaluator naming, by its path (GluePath), the glue of
+// the language LANG BuildGlues built, followed by args, its own arguments
+// such as its DEFS: named by path, it is the one built, not one installed
+// on the PATH of the test.
+func Evaluator(env map[string]string, language string, args ...string) string {
+	return strings.Join(append([]string{language + "=" + GluePath(env, language)}, args...), " ")
+}
+
+// EvaluatorArgs are the arguments -evaluator Evaluator(env, language,
+// args...) of a tool reading a diagram recording language through the
+// glue BuildGlues built for it, none for a language it built no glue of
+// (GlueCommands).
+func EvaluatorArgs(env map[string]string, language string, args ...string) []string {
+	if !slices.Contains(GlueCommands, "csdfglue-"+language) {
+		return nil
+	}
+	return []string{"-evaluator", Evaluator(env, language, args...)}
 }
 
 // EnvIfGoGlue is env, the environment BuildGlues gave, when goGlue, a
