@@ -297,7 +297,9 @@ class PreconditionError(Exception):  # csdfbmc.model
 
 and every driver reports it as such, its edge's line, hint, key and
 state named, apart from an error of its context or stop token: the
-bounded model checker with exit 2 and the trace to the state, the
+bounded model checker with exit 2 and the trace to the state
+(`check.BreachError`, the first state asked in the order met breaking
+one, so a shortest trace, whatever `--jobs`), the
 animation as an answer
 
 ```
