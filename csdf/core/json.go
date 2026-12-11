@@ -648,6 +648,21 @@ func MarshalDiagram(d *Diagram) ([]byte, error) {
 	return raw, nil
 }
 
+// ReadDiagramLenient reads the diagram of the JSON raw as ReadDiagram
+// does, but passing over a key this release does not read, which a pass
+// writing raw on writes as it is read.
+func ReadDiagramLenient(raw []byte) (*Diagram, error) {
+	var doc DiagramDoc
+	if err := json.Unmarshal(raw, &doc); err != nil {
+		return nil, fmt.Errorf("core.ReadDiagramLenient: %w", err)
+	}
+	d, err := doc.Diagram()
+	if err != nil {
+		return nil, fmt.Errorf("core.ReadDiagramLenient: %w", err)
+	}
+	return d, nil
+}
+
 // ReadDiagram reads the diagram MarshalDiagram wrote from source. Another version,
 // an unknown key, a conjunct or term of no kind it knows or with a key of
 // another kind, a field of no direction, an atom whose pieces and holes do

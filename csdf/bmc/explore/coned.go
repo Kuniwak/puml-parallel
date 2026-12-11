@@ -36,11 +36,7 @@ func Coned(source io.Reader, checks glue.Checks) ([]byte, error) {
 }
 
 func coned(raw []byte, checks glue.Checks) ([]byte, error) {
-	var doc core.DiagramDoc
-	if err := json.Unmarshal(raw, &doc); err != nil {
-		return nil, err
-	}
-	d, err := doc.Diagram()
+	d, err := core.ReadDiagramLenient(raw)
 	if err != nil {
 		return nil, err
 	}
