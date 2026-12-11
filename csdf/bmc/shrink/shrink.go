@@ -10,8 +10,8 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
 
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/checks"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/explore"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
@@ -35,64 +35,59 @@ type Properties struct {
 	Symmetric func() (glue.Checks, error)
 }
 
+// Glue is what a glue tells of checks data: what its properties read, and
+// the values of its types (gluelaunch.Lazy).
+type Glue interface {
+	Reads() (glue.Checks, error)
+	Types() (json.RawMessage, error)
+}
+
+// PropertiesOf are the Properties of the checks data data as g tells them.
+func PropertiesOf(data *checks.Data, g Glue) Properties {
+	return Properties{
+		Reads:     g.Reads,
+		Symmetric: func() (glue.Checks, error) { return data.GlueGiven(g.Types) },
+	}
+}
+
 // ErrNoReduction is the refusal of Reductions choosing none.
-var ErrNoReduction = errors.New("give -cone, -por or -symmetry: the reductions to shrink the diagram by")
+var ErrNoReduction = errors.New("no reduction chosen")
 
 // Shrink is the diagram's JSON raw, as csdfpromote -format json prints it,
 // shrunk by the reductions r chooses, decided by p, in order: the cone
 // first, so the others see the diagram without what it removes. Each
-// writes its key into the annotation explore.Annotation.
+// writes its key into the annotation explore.Annotation; every key of raw
+// this release does not read is written as it is read.
 func Shrink(raw []byte, r Reductions, p Properties) ([]byte, error) {
 	if !r.Cone && !r.POR && !r.Symmetry {
 		return nil, ErrNoReduction
 	}
 	steps := []struct {
 		chosen bool
-		apply  func([]byte) ([]byte, error)
+		decide func() (glue.Checks, error)
+		apply  func(raw []byte, c glue.Checks) ([]byte, error)
 	}{
-		{r.Cone, ofReads(explore.Coned, p.Reads)},
-		{r.POR, ofReads(explore.Independence, p.Reads)},
-		{r.Symmetry, symmetric(p.Symmetric)},
+		{r.Cone, p.Reads, func(raw []byte, c glue.Checks) ([]byte, error) { return explore.Coned(bytes.NewReader(raw), c) }},
+		{r.POR, p.Reads, func(raw []byte, c glue.Checks) ([]byte, error) { return explore.Independence(bytes.NewReader(raw), c) }},
+		{r.Symmetry, p.Symmetric, func(raw []byte, c glue.Checks) ([]byte, error) {
+			d, err := core.ReadDiagramLenient(raw)
+			if err != nil {
+				return nil, err
+			}
+			return explore.SymmetryAnnotated(raw, d, c)
+		}},
 	}
 	for _, s := range steps {
 		if !s.chosen {
 			continue
 		}
-		var err error
-		if raw, err = s.apply(raw); err != nil {
+		c, err := s.decide()
+		if err != nil {
+			return nil, fmt.Errorf("shrink.Shrink: %w", err)
+		}
+		if raw, err = s.apply(raw, c); err != nil {
 			return nil, fmt.Errorf("shrink.Shrink: %w", err)
 		}
 	}
 	return raw, nil
-}
-
-// ofReads applies the reduction reduce, decided by what reads says the
-// properties read.
-func ofReads(reduce func(source io.Reader, checks glue.Checks) ([]byte, error), reads func() (glue.Checks, error)) func([]byte) ([]byte, error) {
-	return func(raw []byte) ([]byte, error) {
-		c, err := reads()
-		if err != nil {
-			return nil, err
-		}
-		return reduce(bytes.NewReader(raw), c)
-	}
-}
-
-// symmetric annotates the symmetry SYMMETRIC declares, as given says it.
-func symmetric(given func() (glue.Checks, error)) func([]byte) ([]byte, error) {
-	return func(raw []byte) ([]byte, error) {
-		c, err := given()
-		if err != nil {
-			return nil, err
-		}
-		var doc core.DiagramDoc
-		if err := json.Unmarshal(raw, &doc); err != nil {
-			return nil, err
-		}
-		d, err := doc.Diagram()
-		if err != nil {
-			return nil, err
-		}
-		return explore.SymmetryAnnotated(raw, d, c)
-	}
 }

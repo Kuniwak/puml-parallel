@@ -6,7 +6,6 @@
 package csdfirbmcshrinkcmd
 
 import (
-	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
@@ -15,7 +14,6 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/shrink"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/gluelaunch"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/Kuniwak/puml-parallel/v14/tools/toolinput"
@@ -153,17 +151,15 @@ func NewMainFunc() cli.MainFunc[*Options] {
 	}
 }
 
+// errNoReduction is the refusal of a command line giving no reduction.
+var errNoReduction = errors.New("give -cone, -por or -symmetry: the reductions to shrink the diagram by")
+
 func run(opts *Options, inout *cli.ProcInout) (err error) {
 	raw, err := io.ReadAll(inout.Stdin)
 	if err != nil {
 		return err
 	}
-	// Read leniently: a key this release does not read passes through.
-	var doc core.DiagramDoc
-	if err := json.Unmarshal(raw, &doc); err != nil {
-		return fmt.Errorf("the standard input: %w", err)
-	}
-	d, err := doc.Diagram()
+	d, err := core.ReadDiagramLenient(raw)
 	if err != nil {
 		return fmt.Errorf("the standard input: %w", err)
 	}
@@ -173,10 +169,10 @@ func run(opts *Options, inout *cli.ProcInout) (err error) {
 	}
 	g := gluelaunch.NewLazy(opts.Glues, d.Language, dataRaw, data.NamesProperties(), inout.Env, inout.Stderr)
 	defer func() { err = errors.Join(err, g.Close()) }()
-	out, err := shrink.Shrink(raw, opts.Reductions, shrink.Properties{
-		Reads:     g.Reads,
-		Symmetric: func() (glue.Checks, error) { return data.GlueGiven(g.Types) },
-	})
+	out, err := shrink.Shrink(raw, opts.Reductions, shrink.PropertiesOf(data, g))
+	if errors.Is(err, shrink.ErrNoReduction) {
+		return errNoReduction
+	}
 	if err != nil {
 		return err
 	}

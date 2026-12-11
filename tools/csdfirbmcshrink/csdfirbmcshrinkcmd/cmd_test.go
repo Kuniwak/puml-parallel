@@ -45,12 +45,17 @@ func TestCsdfirbmcshrink(t *testing.T) {
 			notWant: []string{`"removed"`},
 		},
 		"the symmetry": {
-			diagram: "testdata/lamps.json", args: []string{"-symmetry"}, checks: symmetricLamps,
+			diagram: "../../../csdf/bmc/shrink/testdata/lamps.json", args: []string{"-symmetry"}, checks: symmetricLamps,
 			want: []string{`"csdfirbmcshrink":{"symmetry":{"groups":[["l0","l1","l2"]],"names":["l","lamps"],"fields":[],"maps":["lamps"]}}`},
 		},
 		"every reduction at once, the cone first": {
-			diagram: "testdata/lamps.json", args: []string{"-cone", "-por", "-symmetry"}, checks: symmetricLamps,
+			diagram: "../../../csdf/bmc/shrink/testdata/lamps.json", args: []string{"-cone", "-por", "-symmetry"}, checks: symmetricLamps,
 			want: []string{`"csdfirbmcshrink":{"independent":`, `"removed":`, `"symmetry":`},
+		},
+		"the symmetry, asking the glue only the types": {
+			diagram: "../../../csdf/bmc/shrink/testdata/holders/holders.json", args: []string{"-symmetry"},
+			checks: `{"csdf-checks": 2, "types": {"L": "Lamps"}, "symmetric": ["L"], "invariants": [{"name": "i", "holds": "First"}]}`,
+			want:   []string{`"csdfirbmcshrink":{"symmetry":{"groups":[["l0","l1","l2"]],"names":["h","l"],"fields":[],"maps":[]}}`},
 		},
 		"no reduction": {
 			diagram: "../../../csdf/bmc/explore/testdata/TICKETS.json", checks: noProperty, wantStatus: 2,
