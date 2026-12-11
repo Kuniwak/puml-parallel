@@ -666,7 +666,7 @@ func TestNewMainFuncRefusesAClauseOfAnotherLanguageThanItsGlue(t *testing.T) {
 	spy.Env = glueEnv
 
 	// Execute
-	exit := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())([]string{"-evaluator", gluetest.Evaluator(glueEnv, "go"), membersPath}, spy.New(t.Context()))
+	exit := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())([]string{"-evaluator", gluetest.Evaluator(glueEnv, "go"), filepath.Join("testdata", "MEMBERS_GO.puml")}, spy.New(t.Context()))
 
 	// Assert
 	if exit != 2 {

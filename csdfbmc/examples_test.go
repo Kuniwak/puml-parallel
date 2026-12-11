@@ -46,7 +46,7 @@ func TestTheExamplesJSONIsWhatTheToolsPrint(t *testing.T) {
 			}
 
 			// Execute
-			out := pipe(t, gluetest.EnvIfGoGlue(tt.goGlue, glueEnv), tools.NewCommandFunc(csdfpromotecmd.NewParseOptionsFunc(), csdfpromotecmd.NewMainFunc()), append(tt.glue, "-format", "json", tt.puml), "")
+			out := pipe(t, gluetest.EnvIfGlue(tt.goGlue, glueEnv), tools.NewCommandFunc(csdfpromotecmd.NewParseOptionsFunc(), csdfpromotecmd.NewMainFunc()), append(tt.glue, "-format", "json", tt.puml), "")
 			if *update {
 				if err := os.WriteFile(tt.json, []byte(out), 0o644); err != nil {
 					t.Fatal(err)
