@@ -168,8 +168,8 @@ end note
 				t.Log(spy.Stderr.String())
 				t.Errorf("want 0, got %d", exitStatus)
 			}
-			if diff := cmp.Diff(testCase.Want, spy.Stdout.String()); diff != "" {
-				t.Error(diff)
+			if got := spy.Stdout.String(); got != testCase.Want {
+				t.Error(cmp.Diff(testCase.Want, got))
 			}
 		})
 	}
@@ -263,7 +263,7 @@ end note
 ' CSDF-POST-MODE predicate
 @enduml
 `
-	if diff := cmp.Diff(want, spy.Stdout.String()); diff != "" {
-		t.Error(diff)
+	if got := spy.Stdout.String(); got != want {
+		t.Error(cmp.Diff(want, got))
 	}
 }
