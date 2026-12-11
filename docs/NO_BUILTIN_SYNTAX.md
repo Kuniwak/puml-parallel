@@ -1188,6 +1188,7 @@ the behaviour it prepares:
       TERM's access, the field's, else the map's (`${attempts[j.src].prio}`
       is `$prio`), its prime flag that of the root of the TERM, as for
       every `let` (`${attempts'[j.src].prio}` is `$prio'`); a name that
+      the access itself reads (`${m[k]}` is `$m2`, not `$m`), or that
       another hole of the atom has, with either prime flag, or one of its
       other holes takes, renamed apart as every hint is, followed by the
       least number from 2 that makes it free (`$prio2`; clause.Fresh)
