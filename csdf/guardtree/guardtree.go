@@ -47,13 +47,14 @@ func LeafPaths(t Tree) []string {
 	return paths
 }
 
-// ConjunctStatus is how far a guard evaluated a conjunct of it.
+// ConjunctStatus is how far a guard evaluated a conjunct of it; the zero
+// status is none, which Decide refuses.
 type ConjunctStatus int
 
 const (
 	// NotEvaluated is a conjunct the guard did not reach, as after a false
 	// one: its leaves are of no value and determine nothing.
-	NotEvaluated ConjunctStatus = iota
+	NotEvaluated ConjunctStatus = iota + 1
 	// Failed is a conjunct that failed before any value of its leaves, as
 	// reading what is missing fails a test: false, its leaves determining
 	// nothing.

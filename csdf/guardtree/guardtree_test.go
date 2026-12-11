@@ -121,6 +121,7 @@ func TestDecideRefusesValuesOrTreesThatDoNotFit(t *testing.T) {
 		"a tree of two kinds":                    {Trees: []guardtree.Tree{{Leaf: true, Or: []guardtree.Tree{guardtree.Leaf()}}}, Conjuncts: []guardtree.Conjunct{guardtree.EvaluatedOf(yes)}, WantErr: "a tree is one of or, and, not and leaf"},
 		"a null leaf no operand decides without": {Trees: []guardtree.Tree{guardtree.And(guardtree.Leaf(), guardtree.Leaf())}, Conjuncts: []guardtree.Conjunct{guardtree.EvaluatedOf(yes, null)}, WantErr: "leaves not evaluated leave the guard of no value"},
 		"a conjunct of no status":                {Trees: []guardtree.Tree{guardtree.Leaf()}, Conjuncts: []guardtree.Conjunct{{Status: 9}}, WantErr: "of no status 9"},
+		"a conjunct of the zero status":          {Trees: []guardtree.Tree{guardtree.Leaf()}, Conjuncts: []guardtree.Conjunct{{}}, WantErr: "of no status 0"},
 		"an empty and":                           {Trees: []guardtree.Tree{guardtree.Not(guardtree.Tree{And: []guardtree.Tree{}})}, Conjuncts: []guardtree.Conjunct{guardtree.EvaluatedOf()}, WantErr: "a tree is one of or, and, not and leaf"},
 	}
 	for name, tc := range testCases {

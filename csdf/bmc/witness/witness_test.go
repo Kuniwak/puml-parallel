@@ -187,7 +187,7 @@ func traceJSON(events ...string) string {
 // b's second conjunct, after its false first, not evaluated.
 func guarded() *modeltest.Graph {
 	leaf := []guardtree.Tree{guardtree.Leaf()}
-	values := map[int][]guardtree.Conjunct{0: {guardtree.EvaluatedOf(new(true))}, 1: {guardtree.EvaluatedOf(new(false)), {}}, 2: {guardtree.EvaluatedOf(new(true), nil)}}
+	values := map[int][]guardtree.Conjunct{0: {guardtree.EvaluatedOf(new(true))}, 1: {guardtree.EvaluatedOf(new(false)), {Status: guardtree.NotEvaluated}}, 2: {guardtree.EvaluatedOf(new(true), nil)}}
 	return &modeltest.Graph{
 		Starts: []string{"s0"},
 		Labels: []model.Edge{

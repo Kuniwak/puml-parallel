@@ -1221,8 +1221,7 @@ func (w *transitionsWriter) guardConditions(sc stepScope, at place, e core.Edge)
 // by its leaves (GeneratedAtoms.Leaves), any other conjunct one leaf. It
 // evaluates the conjuncts as the step does, stopping at the first false
 // or at a conjunct reading what is missing, which is Failed
-// (guardtree.ConjunctStatus), so that the conjuncts after it are left
-// NotEvaluated. It gives the Go expression of the
+// (guardtree.ConjunctStatus), the conjuncts after it NotEvaluated. It gives the Go expression of the
 // truth structures of the conjuncts, whose leaves those are (goTrees).
 func (w *transitionsWriter) guard(b *strings.Builder, name string, at place, vars []string, fields []model.Field, e core.Edge) (string, error) {
 	conds, err := w.guardConditions(scopeOf(vars, fields, nil), at, e)
@@ -1234,6 +1233,9 @@ func (w *transitionsWriter) guard(b *strings.Builder, name string, at place, var
 	l.line("func %s(c emitted.Calls, vars, fields []*value.Value) ([]guardtree.Conjunct, error) {", name)
 	l.depth++
 	l.line("out := make([]guardtree.Conjunct, %d)", len(conds))
+	l.line("for i := range out {")
+	l.line("\tout[i].Status = guardtree.NotEvaluated")
+	l.line("}")
 	w.usesTrees = true
 	for i, cond := range conds {
 		l.reads(cond.pre, fmt.Sprintf("out[%d] = guardtree.Conjunct{Status: guardtree.Failed}\n\treturn out, nil", i))
