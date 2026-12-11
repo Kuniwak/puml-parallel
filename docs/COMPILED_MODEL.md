@@ -56,6 +56,28 @@ reads one model, and every language's driver takes the same options.
 Decision
 --------
 
+### csdfbmcir
+
+Bounded model checking reads csdfbmcir: a diagram's csdfir with the
+checks data checked of it, one JSON object (`csdf/bmc/bmcir`).
+
+```json
+{"csdf-bmcir": 1, "diagram": <csdfir>, "checks": <checks data>}
+```
+
+Each part is read as its own format is: `diagram` as csdfir, `checks` as
+the checks data (docs/GLUE_COMMANDS.md, Checks data and checks code). The
+checks data is no annotation of the csdfir, since a tool reading csdfir
+works alike without annotations, and the checks data means something.
+
+The checks read only the diagram's signature: its channels with the
+types of their fields, and its states with their variables and the
+variables' types, never its transitions. `bmcir.Signature` is the SHA-256
+of it. csdfbmcir does not record it, as it follows from the diagram: a
+model and checks emitted of diagrams of one signature fit together, and a
+driver refuses a model and checks of two (#665). Tools reading csdfbmcir
+are named `csdfbmcir<purpose>`.
+
 ### The model
 
 A model has three groups of parts, each an interface of its own; `Model`
