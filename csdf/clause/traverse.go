@@ -1,6 +1,9 @@
 package clause
 
-import "slices"
+import (
+	"reflect"
+	"slices"
+)
 
 // MapTerm rebuilds t bottom-up, replacing each variable (Free or Bound) by
 // what leaf gives for it; a literal is no variable and stays. depth is the number of binders t sits under, and
@@ -312,4 +315,144 @@ func Hinted(f And, named func(v Free) bool) And {
 		}
 	}
 	return And{Conjuncts: cs}
+}
+
+// HintedAccesses is f with each hole of its atoms holding an access, an
+// Index or a Field, and no hint, hinted by the access's last name: the
+// field's, else the name of the map it reads at its root, renamed apart
+// from the names the access reads (Fresh), so that a writer writes it as a
+// let of a hole of that name (docs/NO_BUILTIN_SYNTAX.md,
+// Implementation order, item 14). A hole whose root is no free variable is
+// left as it is.
+func HintedAccesses(f And) And {
+	cs := make([]Formula, len(f.Conjuncts))
+	for i, c := range f.Conjuncts {
+		switch c := c.(type) {
+		case Atom:
+			parts := make([]Part, len(c.Parts))
+			for j, p := range c.Parts {
+				if h, ok := p.(Hole); ok && h.Hint == "" {
+					if name, ok := AccessName(h.Term); ok {
+						reads := map[string]bool{}
+						for _, v := range FreeVars(Atom{Parts: []Part{h}}) {
+							reads[v.Name] = true
+						}
+						p = Hole{Term: h.Term, Hint: Fresh(reads, name)}
+					}
+				}
+				parts[j] = p
+			}
+			cs[i] = Atom{Parts: parts}
+		case Exists:
+			cs[i] = Exists{Hint: c.Hint, Type: c.Type, Body: HintedAccesses(c.Body)}
+		case And:
+			cs[i] = HintedAccesses(c)
+		default:
+			cs[i] = c
+		}
+	}
+	return And{Conjuncts: cs}
+}
+
+// AccessName is the last name of the access t: its field's, else its
+// root's; ok false when t is no access or its root no free variable.
+func AccessName(t Term) (string, bool) {
+	switch t := t.(type) {
+	case Field:
+		return t.Name, true
+	case Index:
+		root, ok := Root(t).(Free)
+		return root.Name, ok
+	}
+	return "", false
+}
+
+// Binding is a hole a let binds, and the term it stands for.
+type Binding struct {
+	Hole Free
+	Term Term
+}
+
+// InputsLet is b, an inputs, with each of the terms it gives its function
+// that is an access a hole named by the access's last name (AccessName)
+// apart from the names b reads, primed as the root of the access is, one
+// hole for accesses alike as a let of an atom gives them, and
+// the bindings of those holes, nil when no given term is an access:
+// promotion's substitution into a local input function, written as a let
+// (docs/NO_BUILTIN_SYNTAX.md, Implementation order, item 14).
+func InputsLet(b Builtin) (Builtin, []Binding) {
+	avoid := map[string]bool{}
+	for _, v := range FreeVars(And{Conjuncts: []Formula{b}}) {
+		avoid[v.Name] = true
+	}
+	var bindings []Binding
+	args := slices.Clone(b.Args)
+	for i, t := range args[:b.Inputs] {
+		name, ok := AccessName(t)
+		if !ok {
+			continue
+		}
+		if j := slices.IndexFunc(bindings, func(x Binding) bool { return reflect.DeepEqual(x.Term, t) }); j >= 0 {
+			args[i] = bindings[j].Hole
+			continue
+		}
+		root, _ := Root(t).(Free)
+		name = Fresh(avoid, name)
+		avoid[name] = true
+		hole := Free{Name: name, Primed: root.Primed}
+		bindings = append(bindings, Binding{Hole: hole, Term: t})
+		args[i] = hole
+	}
+	if bindings == nil {
+		return b, nil
+	}
+	b.Args = args
+	return b, bindings
+}
+
+// AtomLet is a with each hinted hole a hole named by its hint, primed as
+// the root of its term is, one hole for terms alike, and the bindings of
+// those holes, nil when no hole of a is hinted. A hint naming another free
+// hole of a, or another term, is renamed apart (Fresh).
+func AtomLet(a Atom) (Atom, []Binding) {
+	avoid := map[string]bool{}
+	hinted := false
+	for _, p := range a.Parts {
+		if _, ok := HintedHole(p); ok {
+			hinted = true
+		} else if h, ok := p.(Hole); ok {
+			for _, v := range FreeVars(Atom{Parts: []Part{h}}) {
+				avoid[v.Name] = true
+			}
+		}
+	}
+	if !hinted {
+		return a, nil
+	}
+	var bindings []Binding
+	names := map[string]string{}
+	parts := make([]Part, len(a.Parts))
+	for i, p := range a.Parts {
+		h, ok := HintedHole(p)
+		if !ok {
+			parts[i] = p
+			continue
+		}
+		root, _ := Root(h.Term).(Free)
+		hole := Free{Primed: root.Primed}
+		if j := slices.IndexFunc(bindings, func(b Binding) bool { return reflect.DeepEqual(b.Term, h.Term) }); j >= 0 {
+			hole = bindings[j].Hole
+		} else {
+			name, ok := names[h.Hint]
+			if !ok || slices.ContainsFunc(bindings, func(b Binding) bool { return b.Hole == Free{Name: name, Primed: root.Primed} }) {
+				name = Fresh(avoid, h.Hint)
+				avoid[name] = true
+				names[h.Hint] = name
+			}
+			hole.Name = name
+			bindings = append(bindings, Binding{Hole: hole, Term: h.Term})
+		}
+		parts[i] = Hole{Term: hole}
+	}
+	return Atom{Parts: parts}, bindings
 }
