@@ -160,10 +160,10 @@ Each part comes from a requirement:
 | `Broken` | the checks data's invariants, which BMC reports (Emitted models); the environment is fixed when the model is emitted, so no part gives it (docs/GLUE_COMMANDS.md, step 7) |
 | `Witness` | telling a sample's bound from a deadlock (Emitted models, beyond the sample) |
 | `Edges` | the witness search and `--stats`, by index; the source line of a finding |
-| `Removed` | the report of `csdfircone`'s pass (Emitted models, removed) |
-| `Independent` | `--por`, of `csdfirpor`'s pass (Emitted models, independent) |
+| `Removed` | the report of `csdfirbmcshrink -cone`'s pass (Emitted models, removed) |
+| `Independent` | `--por`, of `csdfirbmcshrink -por`'s pass (Emitted models, independent) |
 | `Identity` | resuming a dump only against its model |
-| `Symmetric` | `--symmetry`, of `csdfirsym`'s pass: the representative of the renamings of a state by the IDs of the types SYMMETRIC declares, which the driver stores a state by; nil of a diagram the pass did not annotate, whose `--symmetry` the driver refuses naming `csdfirsym`. The declaration is the user's assertion, which the pass annotates without judging; a wrong one makes `--symmetry` unsound, and `csdflint -checks` judges it, to be run before relying on `--symmetry`; the model carries only the annotation (Emitted models, symmetric) |
+| `Symmetric` | `--symmetry`, of `csdfirbmcshrink -symmetry`'s pass: the representative of the renamings of a state by the IDs of the types SYMMETRIC declares, which the driver stores a state by; nil of a diagram the pass did not annotate, whose `--symmetry` the driver refuses naming `csdfirbmcshrink -symmetry`. The declaration is the user's assertion, which the pass annotates without judging; a wrong one makes `--symmetry` unsound, and `csdflint -checks` judges it, to be run before relying on `--symmetry`; the model carries only the annotation (Emitted models, symmetric) |
 | `Counting` | `--stats`: the model counting what each edge takes as it is asked, the conjuncts of a guard evaluated among them, and what it counted; nil of a model counting nothing, whose `--stats` the driver refuses |
 
 What a display shows of an edge, its label and its clauses, is not a
@@ -1075,7 +1075,7 @@ Implementation order
    gives the schema the control states, the variables and the channels
    with their types. A diagram of a shape not yet written is refused by
    `compile.ShapeError` (docs/GLUE_COMMANDS.md, Emitted models):
-   promotion and the independence of instances `csdfirpor` annotates
+   promotion and the independence of instances `csdfirbmcshrink -por` annotates
    (both until step 1.5b), `∃`, `any_value`, the
    builtins of maps and the terms of maps, records and functions of the
    environment; an emitted model counted nothing of what its edges take

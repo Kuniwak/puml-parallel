@@ -784,7 +784,7 @@ carries, as the `csdfirbmc` binary runs them (`python3 -m csdfbmc.serve
 MODULE ARGS...`, with `-python` or `$CSDFBMC_PYTHON` naming the interpreter
 and `$CSDFBMC_CACHE` where they are unpacked), so a release needs no
 checkout. Given `-checks CHECKS`, the checks data, csdflint also judges
-its declaration of `SYMMETRIC` over each diagram, which `csdfirsym`
+its declaration of `SYMMETRIC` over each diagram, which `csdfirbmcshrink -symmetry`
 annotates without judging (bounded model checking, `--symmetry`): run it
 before relying on `--symmetry`, which a wrong declaration makes unsound.
 The rules are:
@@ -2418,7 +2418,7 @@ no value of the variable stands for it; run csdfirbmc without `--cone` to
 replay it. An invariant or a ghost update that takes any keyword is refused
 with `--cone`, since what it reads cannot be told.
 
-`csdfircone` does the same ahead of the walk, as a pass over the diagram's
+`csdfirbmcshrink -cone` does the same ahead of the walk, as a pass over the diagram's
 JSON: it reads the diagram on its standard input and writes it without the
 variables outside the cone of influence, with the conjuncts of the posts
 giving each one value (an equality to a term, a frame, an update), and
@@ -2430,10 +2430,10 @@ coned diagram finds the states and the traces `--cone` finds, and reports
 the removed variables (`removed by csdfircone, not in the model: …`,
 `removed` in `--json`), so a reader tells a variable not in the model from
 one absent. The Go driver of an emitted model takes no `--cone`: run
-`csdfircone` before emitting the model.
+`csdfirbmcshrink -cone` before emitting the model.
 
 ```console
-$ csdfircone -evaluator 'go=csdfglue-go defs.go' checks.json < d.json > coned.json
+$ csdfirbmcshrink -cone -evaluator 'go=csdfglue-go defs.go' checks.json < d.json > coned.json
 ```
 
 A reduction keeps the findings, not their counts: the walk reports the
@@ -2463,7 +2463,7 @@ that takes any keyword is refused with `--por`. No example of
 `examples/csdfirbmc` is reduced: in `attempts`, `RESUBMIT` reads the instance it
 replaces, which ties the attempts together.
 
-`csdfirpor` computes ahead of the walk what `--por` reads, as a pass over
+`csdfirbmcshrink -por` computes ahead of the walk what `--por` reads, as a pass over
 the diagram's JSON: it reads the diagram on its standard input and writes
 it annotated with, in each control state, the maps whose instances move
 independently, each with the edges that move one, by their index, and the
@@ -2471,19 +2471,19 @@ received field naming the instance (`"annotations": {"csdfirpor":
 {"independent": {STATE: {MAP: {EDGE: FIELD}}}}}`). Every other part of the
 diagram is written as it is read; what the invariants and the ghost updates
 of the checks data read is told by their glue, given by `-evaluator`, as
-for `csdfircone`. The Go driver of an emitted model takes `--por` of an
+for `csdfirbmcshrink -cone`. The Go driver of an emitted model takes `--por` of an
 annotated diagram, grouping a state's transitions by instance and choosing
 one group as the walk goes, and finds the states and the traces
 `csdfirbmc --por` finds; of a diagram not annotated it refuses `--por`,
-naming `csdfirpor`. The driver takes no `--avoid`, so the proviso of the
+naming `csdfirbmcshrink -por`. The driver takes no `--avoid`, so the proviso of the
 `--avoid` event does not arise.
 
 ```console
-$ csdfirpor -evaluator 'go=csdfglue-go defs.go' checks.json < d.json > annotated.json
+$ csdfirbmcshrink -por -evaluator 'go=csdfglue-go defs.go' checks.json < d.json > annotated.json
 $ csdfiremit -evaluator 'go=csdfglue-go defs.go' -o model annotated.json checks.json
 ```
 
-A declaration of `SYMMETRIC` is your assertion. `csdfirsym`, a pass over
+A declaration of `SYMMETRIC` is your assertion. `csdfirbmcshrink -symmetry`, a pass over
 the diagram's JSON, does not judge it: it asks the glue only the values
 of the types, which your DEFS give, and writes the diagram annotated with what renaming a state reads, from the declared
 types: the IDs of each symmetric type, and the variables, the fields of
@@ -2493,7 +2493,7 @@ an instance and the maps that may hold one (`"annotations": {"csdfirsym":
 declaration that says no groups. The Go driver of an emitted model takes
 `--symmetry` of an annotated diagram and finds the states and the traces
 `csdfirbmc --symmetry` finds; of a diagram not annotated it refuses
-`--symmetry`, naming `csdfirsym`.
+`--symmetry`, naming `csdfirbmcshrink -symmetry`.
 
 **A wrong `SYMMETRIC` declaration makes `--symmetry` unsound**: when
 anything tells two IDs apart, the reduced walk may miss a deadlock or a
@@ -2512,7 +2512,7 @@ in-process walk does.
 
 ```console
 $ csdflint -evaluator 'go=csdfglue-go defs.go' -checks checks.json d.puml
-$ csdfirsym -evaluator 'go=csdfglue-go defs.go' checks.json < d.json > annotated.json
+$ csdfirbmcshrink -symmetry -evaluator 'go=csdfglue-go defs.go' checks.json < d.json > annotated.json
 $ csdfiremit -evaluator 'go=csdfglue-go defs.go' -o model annotated.json checks.json
 ```
 

@@ -3,7 +3,7 @@
 // argument, and writes what its pass makes of them, asking the glue of the
 // diagram's language, started at the first question (gluelaunch.Lazy):
 // what the updates of the ghosts and the invariants of CHECKS read
-// (csdfircone, csdfirpor), or the values of its types (csdfirsym).
+// (csdfirbmcshrink -cone, csdfirbmcshrink -por), or the values of its types (csdfirbmcshrink -symmetry).
 package checkspass
 
 import (

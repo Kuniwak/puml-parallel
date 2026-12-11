@@ -19,7 +19,7 @@ const ConeAnnotation = "csdfircone"
 
 // Coned is the diagram's JSON raw, as csdfpromote -format json prints it,
 // without the state variables outside the cone of influence of checks
-// (LeftOut), the pass csdfircone: each is removed from the states holding
+// (LeftOut), the pass csdfirbmcshrink -cone: each is removed from the states holding
 // it, with the conjuncts of the posts giving it a value, an equality of
 // it after the step to a term, a frame or an update of it, and the
 // annotation ConeAnnotation lists them, in order. Every other part of

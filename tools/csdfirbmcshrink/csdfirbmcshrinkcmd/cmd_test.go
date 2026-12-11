@@ -45,11 +45,11 @@ func TestCsdfirbmcshrink(t *testing.T) {
 			notWant: []string{`"csdfircone"`},
 		},
 		"the symmetry": {
-			diagram: "../../csdfirsym/csdfirsymcmd/testdata/lamps.json", args: []string{"-symmetry"}, checks: symmetricLamps,
+			diagram: "testdata/lamps.json", args: []string{"-symmetry"}, checks: symmetricLamps,
 			want: []string{`"csdfirsym":{"symmetry":{"groups":[["l0","l1","l2"]],"names":["l","lamps"],"fields":[],"maps":["lamps"]}}`},
 		},
 		"every reduction at once, the cone first": {
-			diagram: "../../csdfirsym/csdfirsymcmd/testdata/lamps.json", args: []string{"-cone", "-por", "-symmetry"}, checks: symmetricLamps,
+			diagram: "testdata/lamps.json", args: []string{"-cone", "-por", "-symmetry"}, checks: symmetricLamps,
 			want: []string{`"csdfircone":{"removed":`, `"csdfirpor":{"independent":`, `"csdfirsym":{"symmetry":`},
 		},
 		"no reduction": {

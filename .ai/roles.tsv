@@ -39,7 +39,7 @@ csdf/bmc/leanglue/leangluetest	locator of the built Lean glue for tests
 csdf/bmc/model	state-transition model of a diagram as the emitted-model drivers read it
 csdf/bmc/model/modeltest	control-state-only models for the drivers' tests
 csdf/bmc/nlglue	natural-language glues (ja/en) rendering constructs as phrases, lifting them back
-csdf/bmc/por	partial-order reduction of a driver: the ample set of a state, of the independence csdfirpor annotates
+csdf/bmc/por	partial-order reduction of a driver: the ample set of a state, of the independence csdfirbmcshrink -por annotates
 csdf/bmc/proverglue	the proof glue of a prover that needs no prover, the reference of the Isabelle and the Lean glue
 csdf/bmc/provermarkers	the markers of the proof glues (Isabelle, Lean): render and lift of csdf_* applications
 csdf/bmc/report	report of a csdfirbmc walk's findings, in text or JSON
@@ -138,7 +138,7 @@ slograw	slog handler writing raw records
 slogtest	slog handlers logging to Go test runners (testing, fuzz, rapid)
 toolmsg	writes an error as a tool shows it to its user
 tools	shared CLI plumbing: the command and subcommand frame, common options, exit status and messages
-tools/checkspass	command of a pass over CSDF-IR guided by the reads of checks data, shared by csdfircone and csdfirpor
+tools/checkspass	command of a pass over CSDF-IR guided by the reads of checks data, used by csdfirbmcshrink
 tools/csdfcompplantuml	main of csdfcompplantuml, wiring its command package to the process
 tools/csdfcompplantuml/csdfcompplantumlcmd	command csdfcompplantuml: composes the diagrams a composition tree refers to
 tools/csdfcoverselect	main of csdfcoverselect, wiring its command package to the process
@@ -170,16 +170,10 @@ tools/csdfirbmc	main of csdfirbmc, wiring its command package to the process
 tools/csdfirbmc/csdfirbmccmd	command csdfirbmc: runs the bounded model checker on a diagram
 tools/csdfirbmcshrink	main of csdfirbmcshrink, wiring its command package to the process
 tools/csdfirbmcshrink/csdfirbmcshrinkcmd	command csdfirbmcshrink: shrinks a diagram for BMC by the reductions the checks data decides
-tools/csdfircone	main of csdfircone, wiring its command package to the process
-tools/csdfircone/csdfirconecmd	command csdfircone: drops state variables outside the cone of influence of the checks
 tools/csdfircover	main of csdfircover, wiring its command package to the process
 tools/csdfircover/csdfircovercmd	command csdfircover: prints coverage items of a diagram or of each trace
 tools/csdfiremit	main of csdfiremit, wiring its command package to the process
 tools/csdfiremit/csdfiremitcmd	command csdfiremit: writes the model files of a diagram via its language's glue
-tools/csdfirpor	main of csdfirpor, wiring its command package to the process
-tools/csdfirpor/csdfirporcmd	command csdfirpor: annotates the maps whose instances move independently, for --por
-tools/csdfirsym	main of csdfirsym, wiring its command package to the process
-tools/csdfirsym/csdfirsymcmd	command csdfirsym: annotates what --symmetry renames from SYMMETRIC as declared, asking no glue
 tools/csdflint	main of csdflint, wiring its command package to the process
 tools/csdflint/csdflintcmd	command csdflint: lints diagrams into a TSV findings table
 tools/csdflivelockfree	main of csdflivelockfree, wiring its command package to the process

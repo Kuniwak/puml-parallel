@@ -104,7 +104,7 @@ func (c Calls) Valuations(fn func(ins []*value.Value) ([][]*value.Value, error),
 // at each local state of its families of promotion, nil of none
 // (value.Seen); and the maps whose instances move independently, as a
 // pass annotated it (core.Independence), nil of none; and what renaming a
-// state reads, as the pass csdfirsym annotated it (core.Symmetry), nil of
+// state reads, as the pass csdfirbmcshrink -symmetry annotated it (core.Symmetry), nil of
 // none.
 type Diagram struct {
 	States      []string

@@ -246,7 +246,7 @@ func (m Module) GhostNames() []string {
 
 // Glue is what the protocol's checks answer gives of the data d's types,
 // symmetric types and environment, the types as the glue gives them
-// (ReadDomains of its answer): what a pass judging SYMMETRIC (csdfirsym)
+// (ReadDomains of its answer): what a pass judging SYMMETRIC (csdfirbmcshrink -symmetry)
 // reads of the data; no ghost or invariant, whose reads only the glue
 // tells.
 func (d *Data) Glue(types map[string]Domain) (glue.Checks, error) {

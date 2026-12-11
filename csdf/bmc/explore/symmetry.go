@@ -978,7 +978,7 @@ const SymmetryAnnotation = "csdfirsym"
 // SymmetryAnnotated is the diagram's JSON raw, as csdfpromote -format json
 // prints it, d as read of it, annotated by SymmetryAnnotation with what
 // renaming a state reads of the declaration of SYMMETRIC of checks
-// (declaredSymmetry): the pass csdfirsym. The declaration is the user's
+// (declaredSymmetry): the pass csdfirbmcshrink -symmetry. The declaration is the user's
 // assertion, judged by csdflint (JudgeSymmetry), not here; one that says
 // no groups is refused by a symmetry.Error saying why. Every other part
 // of raw is written as it is read.

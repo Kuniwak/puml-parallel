@@ -20,7 +20,7 @@ const PORAnnotation = "csdfirpor"
 // Independence is the diagram's JSON raw, as csdfpromote -format json
 // prints it, annotated by PORAnnotation with the independence of the
 // partial-order reduction of the checks data checks (partialOrder), the
-// pass csdfirpor: what a driver's --por reads ahead of the walk, leaving
+// pass csdfirbmcshrink -por: what a driver's --por reads ahead of the walk, leaving
 // to the driver the grouping of a state's transitions by instance, the
 // choice of one group and the proviso of a cycle. Every other part of raw,
 // a key this release does not read among them, is written as it is read.

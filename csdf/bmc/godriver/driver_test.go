@@ -90,9 +90,9 @@ func TestMainReportsWhatTheDriverItsOptionsSelectFindsOrRefusesWhatItCannotDo(t 
 			wantStdout: reportOf(7, false, 100000, leaves, "", "")},
 		"what a pass removed": {model: &modeltest.Reduced{Graph: modeltest.Chain(2).EndingAt("s1"), ByPass: map[string][]string{"csdfircone": {"k"}}}, wantStatus: 0,
 			wantStdout: strings.Replace(reportOf(2, false, 100000, "", "", ""), `"left_out": []`, `"left_out": [], "removed": {"csdfircone": ["k"]}`, 1)},
-		"--cone":                                {args: []string{"--cone"}, model: chain, wantStatus: 2, wantStderr: "--cone: the driver takes no cone of influence; remove the variables outside it from the diagram first with csdfircone CHECKS < DIAGRAM.json\n"},
-		"--por of a diagram not annotated":      {args: []string{"--por"}, model: chain, wantStatus: 2, wantStderr: "--por: the model's diagram is not annotated with the independence of its instances; annotate it first with csdfirpor CHECKS < DIAGRAM.json\n"},
-		"--symmetry of a diagram not annotated": {args: []string{"--symmetry"}, model: chain, wantStatus: 2, wantStderr: "--symmetry: the model's diagram is not annotated with its symmetry; annotate it first with csdfirsym CHECKS < DIAGRAM.json\n"},
+		"--cone":                                {args: []string{"--cone"}, model: chain, wantStatus: 2, wantStderr: "--cone: the driver takes no cone of influence; remove the variables outside it from the diagram first with csdfirbmcshrink -cone CHECKS < DIAGRAM.json\n"},
+		"--por of a diagram not annotated":      {args: []string{"--por"}, model: chain, wantStatus: 2, wantStderr: "--por: the model's diagram is not annotated with the independence of its instances; annotate it first with csdfirbmcshrink -por CHECKS < DIAGRAM.json\n"},
+		"--symmetry of a diagram not annotated": {args: []string{"--symmetry"}, model: chain, wantStatus: 2, wantStderr: "--symmetry: the model's diagram is not annotated with its symmetry; annotate it first with csdfirbmcshrink -symmetry CHECKS < DIAGRAM.json\n"},
 		"--stats of a model counting nothing":   {args: []string{"--stats"}, model: chain, wantStatus: 2, wantStderr: "--stats: the model counts nothing of what its edges take\n"},
 		"--all":                                 {args: []string{"--all"}, model: chain, wantStatus: 2, wantStderr: "--all: the driver does not plan to take it\n"},
 		"--first":                               {args: []string{"--first"}, model: chain, wantStatus: 2, wantStderr: "--first: the driver does not plan to take it\n"},
@@ -114,7 +114,7 @@ func TestMainReportsWhatTheDriverItsOptionsSelectFindsOrRefusesWhatItCannotDo(t 
 		"the witness search, the checker's --por":       {args: []string{"--witness", fresh(), "--por"}, model: labelled, wantStatus: 2, wantStderr: "--por: it is the option of another driver, csdfirbmc's bounded model checker; this driver does not take it\n"},
 		"the witness search, --first":                   {args: []string{"--witness", fresh(), "--first"}, model: labelled, wantStatus: 2, wantStderr: "--first: the driver does not plan to take it\n"},
 		"the witness search, the random walk's --walks": {args: []string{"--witness", fresh(), "--walks", "3"}, model: labelled, wantStatus: 2, wantStderr: "--walks: it is the option of another driver, csdfirbmc's random walk, which no Go driver provides; this driver does not take it\n"},
-		"the witness search, --cone":                    {args: []string{"--witness", fresh(), "--cone"}, model: labelled, wantStatus: 2, wantStderr: "--cone: the driver takes no cone of influence; remove the variables outside it from the diagram first with csdfircone CHECKS < DIAGRAM.json\n"},
+		"the witness search, --cone":                    {args: []string{"--witness", fresh(), "--cone"}, model: labelled, wantStatus: 2, wantStderr: "--cone: the driver takes no cone of influence; remove the variables outside it from the diagram first with csdfirbmcshrink -cone CHECKS < DIAGRAM.json\n"},
 	}
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {
