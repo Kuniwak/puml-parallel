@@ -178,7 +178,8 @@ func inProcess(t *testing.T, d *checks.Data) inprocess.Module {
 
 // runs are the runs of a model each case is checked by: plain, and with
 // jobs, the parts the visitor calls then asked from several goroutines at
-// once, which go test -race checks.
+// once, which the emitted model, built with the race detector when the
+// tests run under go test -race (emittingBuilder), checks.
 var runs = []struct {
 	name  string
 	extra []string
@@ -222,9 +223,10 @@ func defsOf(t *testing.T, c testCase) []string {
 }
 
 // emittingBuilder is the builder of the models csdfglue-go emits, of the
-// go command goCmd.
+// go command goCmd, building them with the race detector when the tests
+// run with it.
 func emittingBuilder(goCmd string) compile.Builder {
-	return compile.Builder{Go: goCmd, Sources: pumlparallel.CheckerSources, ModulePath: pumlparallel.ModulePath, Environ: os.Environ()}
+	return compile.Builder{Go: goCmd, Sources: pumlparallel.CheckerSources, ModulePath: pumlparallel.ModulePath, Environ: os.Environ(), Race: raceDetected}
 }
 
 // emittedBuilt is the directory and the executable of the model

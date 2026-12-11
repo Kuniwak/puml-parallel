@@ -1,10 +1,13 @@
 package compile
 
 import (
+	"debug/buildinfo"
 	"errors"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime/debug"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -106,5 +109,35 @@ func TestBuildEmittedLeavesTheDirectoryOutOfTheExecutable(t *testing.T) {
 	}
 	if strings.Contains(string(data), dir) {
 		t.Errorf("the executable holds the directory it was built in, %s", dir)
+	}
+}
+
+func TestBuildEmittedBuildsWithTheRaceDetectorWhenTheBuilderAsksIt(t *testing.T) {
+	// Setup
+	b := builder(t, t.TempDir())
+	b.Race = true
+	in := inputs(t, exampleDiagram, "")
+	checks, err := os.ReadFile(in.Module)
+	if err != nil {
+		t.Fatal(err)
+	}
+	files, err := b.Emit(t.Context(), EmitInputs{Diagram: in.Diagram, Defs: []string{filepath.Join(example, "defs", "defs.go")}, Checks: checks})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Execute
+	exe, err := b.BuildEmitted(t.Context(), t.TempDir(), files)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Verify
+	info, err := buildinfo.ReadFile(exe)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Contains(info.Settings, debug.BuildSetting{Key: "-race", Value: "true"}) {
+		t.Errorf("the executable's build settings = %v, want -race=true", info.Settings)
 	}
 }

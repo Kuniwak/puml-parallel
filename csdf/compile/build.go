@@ -29,7 +29,8 @@ import (
 // sources by their paths in the module ModulePath, and Environ the
 // environment the build environment (BuildEnv) is set over, and Target
 // what it builds, Native or WebAssembly; Glue, the name and version of
-// the glue, which the identity of a model it emits names.
+// the glue, which the identity of a model it emits names; Race, whether
+// BuildEmitted builds with the race detector (go build -race, with cgo).
 type Builder struct {
 	Go         string
 	Cache      string
@@ -38,6 +39,7 @@ type Builder struct {
 	Environ    []string
 	Target     Target
 	Glue       string
+	Race       bool
 }
 
 // Target is what a Builder builds: File, its name in its directory of the
