@@ -37,7 +37,7 @@ post = *textElement
 textElement = unicode_char_except_semicolon / block_comment ; never the two characters "\" "n" that start a separator
 name = id ; not starting with a digit, not true, false, null or any
 id = 1*(unicode_letter / unicode_digit / "_")
-trivia = *(LF / HTAB / SP / block_comment / observe_line / representations_line / inputs_line / post_mode_line / language_line / unchanged_line / copies_line / lint_disable_line / line_comment / ignore_region)
+trivia = *(LF / HTAB / SP / block_comment / observe_line / representations_line / inputs_line / post_mode_line / language_line / unchanged_line / copies_line / reads_line / lint_disable_line / line_comment / ignore_region)
 representations_line = *(HTAB / SP) "'" *(HTAB / SP) "CSDF-REPRESENTATIONS" 2*(1*(HTAB / SP) representation) *(HTAB / SP) LF
 representation = name
 representation_of = 0*1(representation 1*(HTAB / SP)) ; a representation in a diagram declaring representations, none otherwise
@@ -56,11 +56,16 @@ post_mode_line = *(HTAB / SP) "'" *(HTAB / SP) "CSDF-POST-MODE" 1*(HTAB / SP) re
 language_line = *(HTAB / SP) "'" *(HTAB / SP) "CSDF-LANGUAGE" 1*(HTAB / SP) representation_of id 1*(HTAB / SP) 1*(%x21-7E / %x80-10FFFF) *(HTAB / SP) LF
 inputs_marker = *(HTAB / SP) "'" *(HTAB / SP) "CSDF-INPUTS" 1*(HTAB / SP)
 position = %x31-39 *DIGIT
-unchanged_line = unchanged_marker representation_of name *(HTAB / SP) "=" [*(HTAB / SP) var *(*(HTAB / SP) "," *(HTAB / SP) var)] *(HTAB / SP) LF
+unchanged_line = unchanged_marker representation_of var *(*(HTAB / SP) "," *(HTAB / SP) var) *(HTAB / SP) LF
 unchanged_marker = *(HTAB / SP) "'" *(HTAB / SP) "CSDF-HINT-UNCHANGED" 1*(HTAB / SP)
-copies_line = copies_marker representation_of name *(HTAB / SP) "=" [*(HTAB / SP) copy *(*(HTAB / SP) "," *(HTAB / SP) copy)] *(HTAB / SP) LF
+copies_line = copies_marker representation_of copy *(*(HTAB / SP) "," *(HTAB / SP) copy) *(HTAB / SP) LF
 copies_marker = *(HTAB / SP) "'" *(HTAB / SP) "CSDF-HINT-COPIES" 1*(HTAB / SP)
 copy = var *(HTAB / SP) ("←" / "<-") *(HTAB / SP) var
+reads_line = reads_marker representation_of dep *(*(HTAB / SP) "," *(HTAB / SP) dep) *(HTAB / SP) LF
+reads_marker = *(HTAB / SP) "'" *(HTAB / SP) "CSDF-HINT-READS" 1*(HTAB / SP)
+dep = var *(HTAB / SP) ":" [*(HTAB / SP) hint_hole *(1*(HTAB / SP) hint_hole)]
+hint_hole = "$" var
+; a hint line binds to the edge right after its run of consecutive hint and lint_disable lines (docs/NEXT_STATE_FUNCTIONS.md, unchanged and copies)
 ; a line spelling CSDF-UNCHANGED or CSDF-COPIES followed by a blank is refused, naming CSDF-HINT-UNCHANGED or CSDF-HINT-COPIES
 lint_disable_line = *(HTAB / SP) "'" *(HTAB / SP) "CSDF-LINT-DISABLE" 1*(HTAB / SP) rule_name 1*(HTAB / SP) reason LF ; docs/NO_BUILTIN_SYNTAX.md (Lint suppression)
 rule_name = 1*(%x61-7A / DIGIT / "-")
@@ -693,6 +698,7 @@ is the list of elements. Each element has a `kind`:
 | `inputs`     | `representation`, `body_col`, `channel`, `function`, `positions` | A CSDF-INPUTS line: the input function `function` of the received fields at `positions`, from 1, of the edges on `channel`. |
 | `unchanged`  | `representation`, `body_col`, `text`     | A CSDF-HINT-UNCHANGED line: its body as written (docs/NEXT_STATE_FUNCTIONS.md). |
 | `copies`     | `representation`, `body_col`, `text`     | A CSDF-HINT-COPIES line: its body as written (docs/NEXT_STATE_FUNCTIONS.md). |
+| `reads`      | `representation`, `body_col`, `text`     | A CSDF-HINT-READS line: its body as written (docs/NEXT_STATE_FUNCTIONS.md). |
 | `post_mode`  | `representation`, `body_col`, `mode`     | A CSDF-POST-MODE line: the post mode the diagram is in, written by hand or by a tool, which writes it as the line before `@enduml` (docs/DIRECTIVES.md, docs/NEXT_STATE_FUNCTIONS.md). |
 | `language`   | `representation`, `body_col`, `name`, `version` | A CSDF-LANGUAGE line: the language and the marker version the diagram records (docs/NO_BUILTIN_SYNTAX.md). |
 | `lint_disable` | `rule`, `reason`                       | A CSDF-LINT-DISABLE line: the csdflint rule it disables on the edge after its run of such lines and its reason, each `""` when not written (docs/NO_BUILTIN_SYNTAX.md, Lint suppression). |
