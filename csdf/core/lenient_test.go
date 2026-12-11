@@ -17,7 +17,7 @@ func TestReadDiagramLenientPassesOverKeysThisReleaseDoesNotRead(t *testing.T) {
 		wantErr bool
 	}{
 		"a diagram":              {raw: cone},
-		"a key it does not read": {raw: append(append([]byte(`{"future":1,`), cone[1:]...))},
+		"a key it does not read": {raw: append([]byte(`{"future":1,`), cone[1:]...)},
 		"no JSON":                {raw: []byte(`{`), wantErr: true},
 		"no diagram":             {raw: []byte(`{"version":7}`), wantErr: true},
 	}
