@@ -174,3 +174,26 @@ func TestTheWitnessesOfABuiltModelCoverItsGuardItems(t *testing.T) {
 		t.Errorf("stderr = %q, want Unread true without a witness", stderr.String())
 	}
 }
+
+func TestTheWitnessSearchOfABuiltModelWhoseGuardReadsAMissingEntryAfterTrueConjunctsCompletes(t *testing.T) {
+	// Setup: n = 0 && m[k] = 0, m holding k1 alone, so the guard at k2
+	// fails reading m[k2] after n = 0 true.
+	c := caseOf(t, "guard_missing")
+	dir, exe := emittedBuilt(t, emittingBuilder(goCommand(t)), c)
+	out := t.TempDir()
+	cmd := exec.Command(exe, "--witness", out)
+	cmd.Dir = dir
+	var stderr bytes.Buffer
+	cmd.Stderr = &stderr
+
+	// Execute
+	err := cmd.Run()
+
+	// Verify
+	if err != nil {
+		t.Fatalf("the emitted model: %v: %s", err, stderr.String())
+	}
+	if _, err := os.ReadFile(filepath.Join(out, "guard-0-1-leaf-true.json")); err != nil {
+		t.Errorf("no witness of m[k] = 0 true: %v; stderr: %s", err, stderr.String())
+	}
+}

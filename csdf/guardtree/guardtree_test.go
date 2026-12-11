@@ -165,3 +165,27 @@ func TestDeterminedRefusesValuesNotOnePerConjunctOrNotOnePerLeaf(t *testing.T) {
 		})
 	}
 }
+
+func TestAFailedConjunctAfterTrueOnesMakesTheGuardFalseItsLeavesAndTheirsDeterminingNothing(t *testing.T) {
+	// Setup
+	trees := []guardtree.Tree{guardtree.Leaf(), guardtree.Leaf(), guardtree.Leaf()}
+	values := [][]*bool{{new(true)}, guardtree.Failed(), nil}
+
+	// Execute
+	held, deter, err := guardtree.Decide(trees, [][]*bool{{new(true)}, guardtree.Failed(), {nil}})
+	items, err2 := guardtree.Determined(trees, values)
+
+	// Verify
+	if err != nil || err2 != nil {
+		t.Fatal(err, err2)
+	}
+	if held {
+		t.Error("held = true, want false")
+	}
+	if diff := cmp.Diff([][]bool{{false}, {false}, {false}}, deter); diff != "" {
+		t.Errorf("Decide (-want +got):\n%s", diff)
+	}
+	if len(items) != 0 {
+		t.Errorf("Determined = %v, want none", items)
+	}
+}
