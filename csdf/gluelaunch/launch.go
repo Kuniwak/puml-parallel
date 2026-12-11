@@ -39,9 +39,20 @@ func Command(c Choice, env func(string) string) (string, error) {
 	if named == "" {
 		named = c.Default
 	}
+	return findCommand(named, c.Option, c.Variable)
+}
+
+// LookPath is the command named, a path or a name exec.LookPath finds on
+// the PATH, as an option of a glue's own names it (option), reading no
+// environment; or a CommandNotFoundError naming the option.
+func LookPath(named, option string) (string, error) {
+	return findCommand(named, option, "")
+}
+
+func findCommand(named, option, variable string) (string, error) {
 	path, err := exec.LookPath(named)
 	if err != nil {
-		return "", &CommandNotFoundError{Command: named, Option: c.Option, Variable: c.Variable, Err: err}
+		return "", &CommandNotFoundError{Command: named, Option: option, Variable: variable, Err: err}
 	}
 	return path, nil
 }

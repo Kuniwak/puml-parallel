@@ -99,3 +99,45 @@ func TestConventionPrintsItsFile(t *testing.T) {
 		})
 	}
 }
+
+// ParseDefsCommandOptions names the command a glue runs by its option, its
+// default unless given, and refuses an empty one.
+func TestParseDefsCommandOptions(t *testing.T) {
+	option := CommandOption{Name: "python", Default: "python3", Usage: "u"}
+	tests := map[string]struct {
+		args    []string
+		want    string
+		wantErr bool
+	}{
+		"the default":         {args: []string{"d.py"}, want: "python3"},
+		"one given":           {args: []string{"--python", "python3.12", "d.py"}, want: "python3.12"},
+		"an empty one":        {args: []string{"--python", "", "d.py"}, wantErr: true},
+		"help, whatever else": {args: []string{"--python", "", "-h"}, want: ""},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			flags := flag.NewFlagSet("glue", flag.ContinueOnError)
+			flags.SetOutput(io.Discard)
+
+			// Execute
+			opts, err := ParseDefsCommandOptions(flags, tt.args, option)
+
+			// Assert
+			if tt.wantErr {
+				if err == nil {
+					t.Errorf("want an error, got %+v", opts)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			if opts.Command != tt.want {
+				t.Errorf("Command = %q, want %q", opts.Command, tt.want)
+			}
+
+			// Teardown: nothing to undo.
+		})
+	}
+}

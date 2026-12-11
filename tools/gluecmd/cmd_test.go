@@ -142,4 +142,6 @@ func TestTheInterpreterIsNotChosenByTheEnvironment(t *testing.T) {
 	if status != 0 || strings.Contains(spy.Stderr.String(), "/no/such/python3") {
 		t.Errorf("status = %d, stderr %q; want the glue run by python3", status, spy.Stderr.String())
 	}
+
+	// Teardown: nothing to undo.
 }

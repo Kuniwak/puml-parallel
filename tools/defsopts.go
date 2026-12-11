@@ -9,11 +9,14 @@ import (
 
 // DefsOptions are the options of a glue command (docs/GLUE_COMMANDS.md):
 // the common options, DEFS, the paths given, and whether it is asked to
-// print the name of the file of its convention.
+// print the name of the file of its convention; Command the command the
+// glue runs, as its own option names it (ParseDefsCommandOptions), empty
+// for a glue taking none.
 type DefsOptions struct {
 	Common     *CommonOptions
 	DEFS       []string
 	Convention bool
+	Command    string
 }
 
 // CommonOptions returns the parsed common options.
@@ -38,6 +41,29 @@ func ParseDefsOptions(flags *flag.FlagSet, args []string) (*DefsOptions, error) 
 	}
 	opts.Common, opts.DEFS = common, flags.Args()
 	return &opts, nil
+}
+
+// CommandOption is the option of a glue naming the command it runs, such
+// as csdfglue-python's --python: Name, the Default it runs unless told
+// otherwise, and its Usage.
+type CommandOption struct {
+	Name, Default, Usage string
+}
+
+// ParseDefsCommandOptions is ParseDefsOptions with the option c declared,
+// naming DefsOptions.Command; an empty one is refused, a glue naming no
+// command to run.
+func ParseDefsCommandOptions(flags *flag.FlagSet, args []string, c CommandOption) (*DefsOptions, error) {
+	command := flags.String(c.Name, c.Default, c.Usage)
+	opts, err := ParseDefsOptions(flags, args)
+	if err != nil {
+		return nil, err
+	}
+	if *command == "" && !opts.Common.Help {
+		return nil, fmt.Errorf("--%s names no command", c.Name)
+	}
+	opts.Command = *command
+	return opts, nil
 }
 
 // Convention is the name of the file of a glue's convention

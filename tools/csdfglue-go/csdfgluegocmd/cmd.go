@@ -22,12 +22,12 @@ const Name = "csdfglue-go"
 // Summary is the line csdfhelp says the command in.
 const Summary = "Runs the glue of atoms written in Go, compiled with its DEFS, speaking the evaluator protocol."
 
-// Options are the command's: the common options and DEFS, the paths
-// given, and Go, the go command the glue builds with (--go).
-type Options struct {
-	tools.DefsOptions
-	Go string
-}
+// Options are the command's: the common options, DEFS, the paths given,
+// and Command, the go command the glue builds with (GoOption).
+type Options = tools.DefsOptions
+
+// GoOption is --go, the go command the glue builds with.
+var GoOption = tools.CommandOption{Name: "go", Default: "go", Usage: "the go command the glue builds with, a path or a name on the PATH"}
 
 // NewParseOptionsFunc parses the command's options.
 func NewParseOptionsFunc() cli.ParseOptionsFunc[*Options] {
@@ -71,12 +71,11 @@ Examples:
   $ csdfhide -evaluator 'csdfglue-go defs.go' -channels 'sync' a.puml
 `)
 		}
-		goCmd := flags.String("go", "go", "the go command the glue builds with, a path or a name on the PATH")
-		opts, err := tools.ParseDefsOptions(flags, args)
+		opts, err := tools.ParseDefsCommandOptions(flags, args, GoOption)
 		if err != nil {
 			return nil, fmt.Errorf("csdfgluegocmd.NewParseOptionsFunc: %w", err)
 		}
-		return &Options{DefsOptions: *opts, Go: *goCmd}, nil
+		return opts, nil
 	}
 }
 
@@ -98,7 +97,7 @@ func NewMainFunc() cli.MainFunc[*Options] {
 		if err := goglue.CheckDEFS(opts.DEFS); err != nil {
 			return &tools.ExitStatusError{Status: 2, Message: err.Error()}
 		}
-		goCmd, err := gluelaunch.Command(gluelaunch.Choice{Named: opts.Go, Option: "--go"}, inout.Env)
+		goCmd, err := gluelaunch.LookPath(opts.Command, "--"+GoOption.Name)
 		if err != nil {
 			return &tools.ExitStatusError{Status: 2, Message: err.Error()}
 		}

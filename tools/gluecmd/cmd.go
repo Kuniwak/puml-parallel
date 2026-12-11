@@ -13,12 +13,12 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/version"
 )
 
-// Options are the command's: the common options and DEFS, the paths
-// given, and Python, the interpreter the glue runs by (--python).
-type Options struct {
-	tools.DefsOptions
-	Python string
-}
+// Options are the command's: the common options, DEFS, the paths given,
+// and Command, the interpreter the glue runs by (PythonOption).
+type Options = tools.DefsOptions
+
+// PythonOption is --python, the interpreter a glue written in Python runs by.
+var PythonOption = tools.CommandOption{Name: "python", Default: "python3", Usage: "the interpreter the glue runs by, a path or a name on the PATH"}
 
 // NewCommandFunc composes the bundled glue g's command function,
 // for its main package, csdfhelp's registry and the tests.
@@ -56,12 +56,11 @@ Examples:
   $ %s
 `, g.Example)
 		}
-		python := flags.String("python", "python3", "the interpreter the glue runs by, a path or a name on the PATH")
-		opts, err := tools.ParseDefsOptions(flags, args)
+		opts, err := tools.ParseDefsCommandOptions(flags, args, PythonOption)
 		if err != nil {
 			return nil, fmt.Errorf("gluecmd.NewParseOptionsFunc: %w", err)
 		}
-		return &Options{DefsOptions: *opts, Python: *python}, nil
+		return opts, nil
 	}
 }
 
@@ -79,7 +78,7 @@ func NewMainFunc(g gluelaunch.BundledGlue) cli.MainFunc[*Options] {
 		if tools.Convention(g.Convention).Print(opts.Convention, inout.Stdout) {
 			return nil
 		}
-		python, err := gluelaunch.Command(gluelaunch.Choice{Named: opts.Python, Option: "--python"}, inout.Env)
+		python, err := gluelaunch.LookPath(opts.Command, "--"+PythonOption.Name)
 		if err != nil {
 			return &tools.ExitStatusError{Status: 2, Message: err.Error()}
 		}
