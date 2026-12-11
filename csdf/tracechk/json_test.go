@@ -47,25 +47,6 @@ func TestWriteJSONIsReadBackAsTheSameTrace(t *testing.T) {
 }
 `,
 		},
-		"guards: the tau steps, then the event's own, an end taking no edge with a guard": {
-			trace: tracechk.Trace{Events: []string{"a", "b", "✓"}, Guards: [][]tracechk.GuardStep{
-				{
-					{Taken: &tracechk.EdgeGuard{Edge: 0, Values: [][]*bool{{tv, fv}, {tv}}}, Untaken: []tracechk.EdgeGuard{{Edge: 2, Values: [][]*bool{{fv}}}}},
-					{Taken: &tracechk.EdgeGuard{Edge: 1, Values: [][]*bool{}}},
-				},
-				nil,
-				{{Untaken: []tracechk.EdgeGuard{{Edge: 3, Values: [][]*bool{{tv, nil}}}}}},
-			}},
-			want: `{
-  "version": 3,
-  "steps": [
-    {"event":"a","guard":{"tau":[{"taken":{"edge":0,"conjuncts":[[true,false],[true]]},"untaken":[{"edge":2,"conjuncts":[[false]]}]}],"taken":{"edge":1,"conjuncts":[]}}},
-    {"event":"b"},
-    {"end":true,"guard":{"untaken":[{"edge":3,"conjuncts":[[true,null]]}]}}
-  ]
-}
-`,
-		},
 	}
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {
@@ -93,13 +74,7 @@ func TestWriteJSONIsReadBackAsTheSameTrace(t *testing.T) {
 }
 
 func TestWriteJSONRefusesATraceItCannotWrite(t *testing.T) {
-	taken := &tracechk.EdgeGuard{Edge: 0, Values: [][]*bool{}}
 	tests := map[string]tracechk.Trace{
-		"too few guards":                          {Events: []string{"a", "b"}, Guards: [][]tracechk.GuardStep{nil}},
-		"too many guards":                         {Events: []string{"a"}, Guards: [][]tracechk.GuardStep{nil, nil}},
-		"an end taking an edge":                   {Events: []string{"✓"}, Guards: [][]tracechk.GuardStep{{{Taken: taken}}}},
-		"an event taking no edge":                 {Events: []string{"a"}, Guards: [][]tracechk.GuardStep{{{}}}},
-		"a tau step taking no edge":               {Events: []string{"a"}, Guards: [][]tracechk.GuardStep{{{}, {Taken: taken}}}},
 		"✓ before another event":                  {Events: []string{"✓", "a"}},
 		"a refusal after more events than it has": {Events: []string{"a"}, Refusals: []tracechk.Refusal{{After: 2, Events: []string{"b"}}}},
 	}
@@ -124,30 +99,24 @@ func TestReadJSONRefuses(t *testing.T) {
 		input string
 		want  string
 	}{
-		"another version":                   {input: `{"version":2,"steps":[]}`, want: "version 2"},
-		"no version":                        {input: `{"steps":[]}`, want: "version 0"},
-		"an unknown field":                  {input: `{"version":3,"steps":[],"x":1}`, want: `unknown field "x"`},
-		"no steps":                          {input: `{"version":3}`, want: `"steps"`},
-		"a second value":                    {input: `{"version":3,"steps":[]} {}`, want: "after the trace"},
-		"a step of no event":                {input: `{"version":3,"steps":[{}]}`, want: "event 1: an empty event"},
-		"an empty event":                    {input: `{"version":3,"steps":[{"event":""}]}`, want: "event 1: an empty event"},
-		"an event and an end":               {input: `{"version":3,"steps":[{"event":"a","end":true}]}`, want: "step 1"},
-		"✓ as an event":                     {input: `{"version":3,"steps":[{"event":"✓"}]}`, want: `"end"`},
-		"tau as an event":                   {input: `{"version":3,"steps":[{"event":"tau"}]}`, want: "internal"},
-		"[*] as an event":                   {input: `{"version":3,"steps":[{"event":"[*]"}]}`, want: "no event"},
-		"an end before an event":            {input: `{"version":3,"steps":[{"end":true},{"event":"a"}]}`, want: "event 1: nothing happens after"},
-		"an end taking an edge":             {input: `{"version":3,"steps":[{"end":true,"guard":{"taken":{"edge":0,"conjuncts":[]}}}]}`, want: "takes no edge"},
-		"an event taking no edge":           {input: `{"version":3,"steps":[{"event":"a","guard":{}}]}`, want: "an event takes an edge"},
-		"a tau step of no edge":             {input: `{"version":3,"steps":[{"event":"a","guard":{"tau":[{}],"taken":{"edge":0,"conjuncts":[]}}}]}`, want: "tau step 1 takes no edge"},
-		"a negative edge":                   {input: `{"version":3,"steps":[{"event":"a","guard":{"taken":{"edge":-1,"conjuncts":[]}}}]}`, want: "edge -1"},
-		"an edge of no conjuncts":           {input: `{"version":3,"steps":[{"event":"a","guard":{"taken":{"edge":0}}}]}`, want: `"conjuncts"`},
-		"a leaf neither a boolean nor null": {input: `{"version":3,"steps":[{"event":"a","guard":{"taken":{"edge":0,"conjuncts":[[1]]}}}]}`, want: "bool"},
-		"a conjunct of no leaf":             {input: `{"version":3,"steps":[{"event":"a","guard":{"taken":{"edge":0,"conjuncts":[[]]}}}]}`, want: "no leaf"},
-		"a refusal of no event":             {input: `{"version":3,"refusals":[{"after":0,"events":[]}],"steps":[]}`, want: "refusal 1"},
-		"a refusal too late":                {input: `{"version":3,"refusals":[{"after":1,"events":["a"]}],"steps":[]}`, want: "refusal 1"},
-		"a refusal of tau":                  {input: `{"version":3,"refusals":[{"after":0,"events":["tau"]}],"steps":[]}`, want: "internal"},
-		"a refusal of [*]":                  {input: `{"version":3,"refusals":[{"after":0,"events":["[*]"]}],"steps":[]}`, want: "no event"},
-		"a refusal of an empty event":       {input: `{"version":3,"refusals":[{"after":0,"events":[""]}],"steps":[]}`, want: "refusal 1"},
+		"another version":     {input: `{"version":2,"steps":[]}`, want: "version 2"},
+		"no version":          {input: `{"steps":[]}`, want: "version 0"},
+		"an unknown field":    {input: `{"version":3,"steps":[],"x":1}`, want: `unknown field "x"`},
+		"no steps":            {input: `{"version":3}`, want: `"steps"`},
+		"a second value":      {input: `{"version":3,"steps":[]} {}`, want: "after the trace"},
+		"a step of no event":  {input: `{"version":3,"steps":[{}]}`, want: "event 1: an empty event"},
+		"an empty event":      {input: `{"version":3,"steps":[{"event":""}]}`, want: "event 1: an empty event"},
+		"an event and an end": {input: `{"version":3,"steps":[{"event":"a","end":true}]}`, want: "step 1"},
+		"✓ as an event":       {input: `{"version":3,"steps":[{"event":"✓"}]}`, want: `"end"`},
+		"tau as an event":     {input: `{"version":3,"steps":[{"event":"tau"}]}`, want: "internal"},
+		"[*] as an event":     {input: `{"version":3,"steps":[{"event":"[*]"}]}`, want: "no event"},
+		"a step carrying a guard, a trace recording events alone": {input: `{"version":3,"steps":[{"event":"a","guard":{}}]}`, want: `unknown field "guard"`},
+		"an end before an event":                                  {input: `{"version":3,"steps":[{"end":true},{"event":"a"}]}`, want: "event 1: nothing happens after"},
+		"a refusal of no event":                                   {input: `{"version":3,"refusals":[{"after":0,"events":[]}],"steps":[]}`, want: "refusal 1"},
+		"a refusal too late":                                      {input: `{"version":3,"refusals":[{"after":1,"events":["a"]}],"steps":[]}`, want: "refusal 1"},
+		"a refusal of tau":                                        {input: `{"version":3,"refusals":[{"after":0,"events":["tau"]}],"steps":[]}`, want: "internal"},
+		"a refusal of [*]":                                        {input: `{"version":3,"refusals":[{"after":0,"events":["[*]"]}],"steps":[]}`, want: "no event"},
+		"a refusal of an empty event":                             {input: `{"version":3,"refusals":[{"after":0,"events":[""]}],"steps":[]}`, want: "refusal 1"},
 	}
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {
@@ -205,8 +174,3 @@ func TestReadTraceRefusesATraceTSVPointingToItsConversion(t *testing.T) {
 		})
 	}
 }
-
-// tv and fv are a leaf true and a leaf false; nil is a leaf not evaluated.
-var tv, fv = new(bool), new(bool)
-
-func init() { *tv = true }

@@ -23,9 +23,12 @@ func NewMainFunc() cli.MainFunc[*Options] {
 			return nil
 		}
 
-		t, err := tracetsv.Read(bytes.NewReader(opts.Input.Bytes))
+		t, dropped, err := tracetsv.Read(bytes.NewReader(opts.Input.Bytes))
 		if err != nil {
 			return fmt.Errorf("csdftraceconvcmd.NewMainFunc: %s: %w", opts.Input.Name, err)
+		}
+		if dropped {
+			fmt.Fprintln(inout.Stderr, "warning: the guard column is dropped: a trace JSON records events alone")
 		}
 		var out bytes.Buffer
 		if err := tracechk.WriteJSON(&out, t); err != nil {
