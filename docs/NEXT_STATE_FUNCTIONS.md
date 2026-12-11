@@ -15,7 +15,7 @@ Implemented: a channel's input function, read from a `CSDF-INPUTS` line
 naming a function given every state variable in declaration order of a
 plain diagram, carried by the tools that write a CSDF, walked by
 csdfirbmc with csdfbmc.python_glue and by an emitted Go model (the walk
-of csdfirbmc go being removed, #515 step 1.8), two
+of csdfirbmc go is removed already, #515 step 1.8), two
 of one step joined on the fields both give; their promotion, by
 substitution into their inputs; an input function of a global diagram,
 conjoined by csdfpromote onto every promoted edge of its channel; the

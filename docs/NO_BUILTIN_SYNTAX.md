@@ -1169,8 +1169,8 @@ the behaviour it prepares:
       which the tools decide without a glue (animation.Display.Placed),
       in csdfrepl, csdfrepld and the page; values a checker refuses are
       refused as not among those it admits, which names no conjunct.
-11. Done: the `any_value` construct in every glue and in the tree; csdfirbmc and the Go
-    walk refusing it over a type they cannot enumerate.
+11. Done: the `any_value` construct in every glue and in the tree; csdfirbmc (and the Go
+    walk, until its removal in #515 step 1.8) refusing it over a type it cannot enumerate.
 12. Done: `csdflint -rewrite` writing `and` and `any_value` (`index` and
     `field` in a construct's argument it writes since item 5)
     (Migration step 4): every clause conjoined with ` ∧ ` written as the

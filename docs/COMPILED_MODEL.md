@@ -1120,7 +1120,7 @@ Implementation order
    checked, and what ranged over its type. The conformance suite takes
    its expected reports, the stats among them, from the emitted models,
    the walk of csdfirbmc go, whose planner solved fields a guard fixes
-   and pruned values, being removed (#515, step 1.8).
+   and pruned values, removed already (#515, step 1.8).
    A post's atom gives the values after the step it names, joined on
    those another conjunct gave before it, a tuple kept only where they
    agree, as the walk joins its options; a tuple of other than one value
