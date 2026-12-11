@@ -4,6 +4,7 @@
 package defs
 
 import (
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/checks"
 	. "github.com/Kuniwak/puml-parallel/v14/csdf/bmc/spec"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
 )
@@ -61,3 +62,12 @@ func BalanceOnceRecovered(用紙, 未回収損紙, 総補充, 総印刷 *value.V
 
 // WithinLimit is that the job in progress is within the limit.
 func WithinLimit(印刷枚数 *value.Value) bool { return Le(印刷枚数, LIMIT) }
+
+// JobSize is the values of the type JobSize.
+func JobSize() checks.Domain { return checks.Listed(Int(1), Int(2), Int(3)) }
+
+// RefillSize is the values of the type RefillSize.
+func RefillSize() checks.Domain { return checks.Listed(Int(1), Int(2)) }
+
+// Zero is the initial value of the ghosts.
+func Zero() *value.Value { return Int(0) }

@@ -157,7 +157,7 @@ func TestAnInputFunctionReadingTheViewsOfInstancesIsAnsweredThroughCsdfglueGo(t 
 	// Execute
 	status, spy := cli.RunSpied(t.Context(), command(), env, "",
 		filepath.Join(dir, "diagram.json"), filepath.Join(dir, "checks.json"),
-		"--evaluator", "go="+glue.ShellQuote(goGlue)+" "+glue.ShellQuote(filepath.Join(dir, "go", "defs.go")), "--json")
+		"--evaluator", "go="+glue.ShellQuote(goGlue)+" "+glue.ShellQuote(filepath.Join(dir, "go", "defs.go"))+" "+glue.ShellQuote(filepath.Join(dir, "go", "types.go")), "--json")
 
 	// Assert
 	if status != 0 || !strings.Contains(spy.Stdout.String(), `"states": 816`) {

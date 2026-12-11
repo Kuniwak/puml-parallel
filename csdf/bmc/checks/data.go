@@ -17,7 +17,7 @@ import (
 
 // DataVersion is the version of the schema of the checks data ReadData
 // reads, its "csdf-checks".
-const DataVersion = 1
+const DataVersion = 2
 
 // Data is the checks data (docs/GLUE_COMMANDS.md, Checks data and checks
 // code): the checks of a walk as one JSON file of no language, read as
@@ -25,8 +25,8 @@ const DataVersion = 1
 type Data struct {
 	// Raw is the data as the checks request carries it.
 	Raw json.RawMessage
-	// Types are the domains of the types, a reference to a type resolved.
-	Types map[string]Domain
+	// Types are the FUNCTIONs giving the values of the types, by type.
+	Types map[string]string
 	// Symmetric are the symmetric types, sorted.
 	Symmetric []string
 	// Ghosts are the ghosts, in order.
@@ -37,12 +37,11 @@ type Data struct {
 	Environment map[string]DataGiven
 }
 
-// DataGhost is a ghost of the checks data: its name, its initial value and
-// the FUNCTION updating it on each event.
+// DataGhost is a ghost of the checks data: its name, the FUNCTION giving
+// its initial value and the FUNCTION updating it on each event.
 type DataGhost struct {
-	Name    string
-	Initial *value.Value
-	Updates map[string]string
+	Name, Initial string
+	Updates       map[string]string
 }
 
 // DataInvariant is an invariant of the checks data: its name and the
@@ -127,14 +126,52 @@ func ReadData(source io.Reader) (*Data, error) {
 	return d, nil
 }
 
+// TypesGiven are the values of d's types, read (ReadDomains) from what
+// given answers, asked only when d has a type: d of no type has none.
+func (d *Data) TypesGiven(given func() (json.RawMessage, error)) (map[string]Domain, error) {
+	if len(d.Types) == 0 {
+		return map[string]Domain{}, nil
+	}
+	raw, err := given()
+	if err != nil {
+		return nil, err
+	}
+	types, err := ReadDomains(raw)
+	if err != nil {
+		return nil, fmt.Errorf("the glue answered checks with types: %w", err)
+	}
+	return types, nil
+}
+
 // NamesProperties says whether d names updates of ghosts or invariants,
 // the properties whose reads only the glue of their code tells.
 func (d *Data) NamesProperties() bool { return len(d.Ghosts) > 0 || len(d.Invariants) > 0 }
 
 // Functions are the FUNCTIONs d names, each once, in the order of its
-// ghosts (each ghost's events sorted), its invariants and its environment
-// (sorted).
+// types (sorted), its ghosts (each one's initial value, then its events
+// sorted), its invariants and its environment (sorted).
 func (d *Data) Functions() []string {
+	var out []string
+	add := func(f string) {
+		if f != "" && !slices.Contains(out, f) {
+			out = append(out, f)
+		}
+	}
+	for _, t := range sortedKeys(d.Types) {
+		add(d.Types[t])
+	}
+	for _, g := range d.Ghosts {
+		add(g.Initial)
+	}
+	for _, f := range d.Code() {
+		add(f)
+	}
+	return out
+}
+
+// Code are the FUNCTIONs of d's code, each once: those of Functions but
+// the types' and the initial values', which give values, not code.
+func (d *Data) Code() []string {
 	var out []string
 	add := func(f string) {
 		if f != "" && !slices.Contains(out, f) {
@@ -156,13 +193,41 @@ func (d *Data) Functions() []string {
 	return out
 }
 
-func readTypes(raw json.RawMessage) (map[string]Domain, error) {
+func readTypes(raw json.RawMessage) (map[string]string, error) {
 	var types map[string]json.RawMessage
 	if raw == nil || json.Unmarshal(raw, &types) != nil || types == nil {
-		return nil, errors.New(`the checks data gives "types", an object of a type -> its DOMAIN`)
+		return nil, errors.New(`the checks data gives "types", an object of a type -> the FUNCTION giving its values`)
 	}
 	if _, ok := types[anyType]; ok {
 		return nil, fmt.Errorf("the checks data's types declare %q, the type that constrains nothing, which has no values", anyType)
+	}
+	out := make(map[string]string, len(types))
+	for _, name := range sortedKeys(types) {
+		f, err := functionName(types[name], "the type "+name)
+		if err != nil {
+			return nil, err
+		}
+		out[name] = f
+	}
+	return out, nil
+}
+
+// ReadDomains reads raw, an object of a type -> its DOMAIN, as a glue
+// answers the checks request (docs/GLUE_COMMANDS.md, Checks data and
+// checks code) and the checks data of csdf-checks 1 gives its types: each
+// reference to a type resolved to its domain, a key twice in one object,
+// a type referred to that raw does not give, a cycle of references and
+// what Module.Check refuses of the types refused.
+func ReadDomains(raw json.RawMessage) (map[string]Domain, error) {
+	if err := jsonstrict.RefuseDuplicateKeys(raw); err != nil {
+		return nil, fmt.Errorf("the types are JSON: %w", err)
+	}
+	var types map[string]json.RawMessage
+	if raw == nil || json.Unmarshal(raw, &types) != nil || types == nil {
+		return nil, errors.New("the types are an object of a type -> its DOMAIN")
+	}
+	if _, ok := types[anyType]; ok {
+		return nil, fmt.Errorf("the types declare %q, the type that constrains nothing, which has no values", anyType)
 	}
 	built := map[string]Domain{}
 	var building []string
@@ -194,7 +259,7 @@ func readTypes(raw json.RawMessage) (map[string]Domain, error) {
 	}
 	m := Module{Types: built}
 	if err := m.Check(); err != nil {
-		return nil, fmt.Errorf("reading the checks data: %w", err)
+		return nil, err
 	}
 	return built, nil
 }
@@ -321,7 +386,7 @@ func readFields(raw json.RawMessage, what string, resolve func(string) (Domain, 
 	return fields, nil
 }
 
-func readSymmetric(raw json.RawMessage, types map[string]Domain) ([]string, error) {
+func readSymmetric(raw json.RawMessage, types map[string]string) ([]string, error) {
 	if raw == nil {
 		return nil, nil
 	}
@@ -329,9 +394,10 @@ func readSymmetric(raw json.RawMessage, types map[string]Domain) ([]string, erro
 	if json.Unmarshal(raw, &symmetric) != nil {
 		return nil, errors.New("the checks data's symmetric lists the names of types")
 	}
-	m := Module{Types: types, Symmetric: symmetric}
-	if err := m.Check(); err != nil {
-		return nil, fmt.Errorf("reading the checks data: %w", err)
+	for _, t := range symmetric {
+		if _, ok := types[t]; !ok {
+			return nil, fmt.Errorf("reading the checks data: SYMMETRIC names %s, which is no type of TYPES", t)
+		}
 	}
 	sort.Strings(symmetric)
 	return symmetric, nil
@@ -353,14 +419,14 @@ func readGhosts(raw json.RawMessage) ([]DataGhost, error) {
 			Updates map[string]json.RawMessage `json:"updates"`
 		}
 		if jsonstrict.Decode(doc, &g) != nil || g.Name == nil || g.Initial == nil || g.Updates == nil {
-			return nil, fmt.Errorf(`a ghost is {"name": NAME, "initial": VALUE, "updates": {EVENT: FUNCTION, ...}}, not %s`, doc)
+			return nil, fmt.Errorf(`a ghost is {"name": NAME, "initial": FUNCTION, "updates": {EVENT: FUNCTION, ...}}, not %s`, doc)
 		}
 		if slices.ContainsFunc(out[:i], func(o DataGhost) bool { return o.Name == *g.Name }) {
 			return nil, fmt.Errorf("the checks data names the ghost %s twice", *g.Name)
 		}
-		initial, err := value.FromWire(g.Initial)
+		initial, err := functionName(g.Initial, "the initial value of the ghost "+*g.Name)
 		if err != nil {
-			return nil, fmt.Errorf("the initial value of the ghost %s: %w", *g.Name, err)
+			return nil, err
 		}
 		updates := make(map[string]string, len(g.Updates))
 		for ev, f := range g.Updates {

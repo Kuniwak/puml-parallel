@@ -1113,7 +1113,8 @@ rules judges a post as a next-state function:
   `lint`;
 - `symmetric-unjudged`: given `-checks`, the walk does not read a
   next-state post, so the declaration of `SYMMETRIC` is not judged, a
-  WARN of the whole declaration;
+  WARN of the whole declaration, as it is when no glue gives the values
+  of the types (`checks`);
 - `syntax-error`, `self-transition-repeatable` and `unused-lint-disable`
   do not read posts.
 

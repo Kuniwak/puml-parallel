@@ -20,15 +20,16 @@ def counter(*guard, event="start?job"):
     ], types={"n": "N"}, channels={"start": ["Job", "Prio"][:event.count("?") + event.count("!")]})
 
 
-def walk(test, d, defs, *args):
-    """csdfirbmc --stats --json on d, the glue reading the definitions defs."""
+def walk(test, d, defs, *args, checks=CHECKS):
+    """csdfirbmc --stats --json on d and checks, the glue reading the
+    definitions defs."""
     from csdfbmc.__main__ import main
     tmp = tempfile.TemporaryDirectory()
     test.addCleanup(tmp.cleanup)
     path = os.path.join(tmp.name, "defs.py")
     with open(path, "w", encoding="utf-8") as f:
         f.write(defs)
-    return fixture.run_main(test, main, d, "--evaluator-module", f"csdfbmc.python_glue {path}", *args, checks=CHECKS)
+    return fixture.run_main(test, main, d, "--evaluator-module", f"csdfbmc.python_glue {path}", *args, checks=checks)
 
 
 NEXT_JOB = "def Jobs(n):\n    return [(n + 1,)] if n < 3 else []\n"
@@ -48,13 +49,16 @@ class InputFunctionTest(unittest.TestCase):
                 self.assertEqual(4, result["states"], err)
                 self.assertEqual(tried, result["stats"][0]["tried"])
 
-    def test_an_input_function_enumerates_a_type_of_the_checks_module_by_type_values(self):
-        # Setup: the definitions have no TYPES; the checks module walked
-        # with gives Prio.
-        defs = 'def Jobs(n):\n    return [(n + 1, p) for p in type_values("Prio")] if n < 3 else []\n'
+    def test_an_input_function_enumerates_a_type_of_the_checks_data_by_type_values(self):
+        # Setup: the checks data names the function of the definitions
+        # giving Prio, which an input function enumerates.
+        defs = ('def N():\n    return (0, 1, 2, 3)\n\ndef Job():\n    return tuple(range(1000))\n\ndef Prio():\n    return (0, 1)\n\n'
+                'def Jobs(n):\n    return [(n + 1, p) for p in type_values("Prio")] if n < 3 else []\n')
+        data = json.dumps({"csdf-checks": 2, "types": {"N": "N", "Job": "Job", "Prio": "Prio"}})
 
         # Execute
-        code, out, err = walk(self, counter(inputs("Jobs", ["n"], ["job", "prio"]), event="start?job?prio"), defs, "--stats", "--json")
+        code, out, err = walk(self, counter(inputs("Jobs", ["n"], ["job", "prio"]), event="start?job?prio"), defs, "--stats", "--json",
+                              checks=data)
 
         # Assert
         self.assertEqual(1, code, err)

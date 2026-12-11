@@ -79,7 +79,14 @@ func (c checker) run(t *testing.T) bmc.Runner {
 // the file at checks, run by c.
 func (c checker) suggester(t *testing.T, checks string) *bmc.Suggester {
 	t.Helper()
-	s, cleanup, err := forSource(t, []byte(guarded), bmc.Checker{Checks: checks, EvaluatorModule: "csdfbmc.python_glue"}, c.run(t))
+	return c.suggesterOf(t, bmc.Checker{Checks: checks, EvaluatorModule: "csdfbmc.python_glue"})
+}
+
+// suggesterOf is the suggester of the diagram guarded, checked by
+// checker, run by c.
+func (c checker) suggesterOf(t *testing.T, checker bmc.Checker) *bmc.Suggester {
+	t.Helper()
+	s, cleanup, err := forSource(t, []byte(guarded), checker, c.run(t))
 	if err != nil {
 		t.Fatal(err)
 	}

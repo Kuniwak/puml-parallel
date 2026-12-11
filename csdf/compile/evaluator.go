@@ -29,7 +29,7 @@ type EvaluatorInputs struct {
 }
 
 // NoChecks is the checks data of no type and no function.
-var NoChecks = []byte(`{"csdf-checks": 1, "types": {}}`)
+var NoChecks = []byte(`{"csdf-checks": 2, "types": {}}`)
 
 // errNoChecks is inputs given no checks data, which give NoChecks for
 // none.
@@ -125,12 +125,13 @@ import (
 )
 
 func main() {
-	side, err := inprocess.Prepared(defs.CsdfAtoms(), module.Module())
+	m := module.Module()
+	side, err := inprocess.Prepared(defs.CsdfAtoms(), m)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(2)
 	}
-	if err := inprocess.Serve(os.Stdin, os.Stdout, side); err != nil {
+	if err := inprocess.Serve(os.Stdin, os.Stdout, side, m.Summary()); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(2)
 	}
