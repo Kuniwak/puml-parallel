@@ -1,23 +1,25 @@
 // Package csdfirbmcshrinkcmd is the command csdfirbmcshrink: it reads a
 // diagram's JSON on its standard input and writes it shrunk for bounded
-// model checking by the reductions its flags choose, each decided by what
-// the checks data reads: the state variables outside the cone of
-// influence removed (explore.Coned), the maps whose instances move
-// independently annotated for --por (explore.Independence), and what
-// --symmetry renames annotated as SYMMETRIC declares
-// (explore.SymmetryAnnotated). Only bounded model checking reads what it
-// writes, so no pass over CSDF-IR depends on the checks data.
+// model checking by the reductions its flags choose (shrink.Shrink), each
+// decided by what the checks data reads, as the glue of the diagram's
+// language tells it.
 package csdfirbmcshrinkcmd
 
 import (
 	"encoding/json"
 	"errors"
 	"flag"
+	"fmt"
+	"io"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/explore"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/shrink"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/gluelaunch"
+	"github.com/Kuniwak/puml-parallel/v14/tools"
+	"github.com/Kuniwak/puml-parallel/v14/tools/toolinput"
+	"github.com/Kuniwak/puml-parallel/v14/version"
 )
 
 // Name is the command's name.
@@ -26,14 +28,22 @@ const Name = "csdfirbmcshrink"
 // Summary is the line csdfhelp says the command in.
 const Summary = "Shrinks a diagram's JSON for bounded model checking by the cone of influence, partial-order reduction and symmetry of the checks data."
 
-// Options are the command's: those of a checks pass, and the reductions
-// chosen, at least one.
+// Options are the command's.
 type Options struct {
-	*passOptions
-	Cone, POR, Symmetry bool
+	Common *tools.CommonOptions
+	// Glues are the glues given by -evaluator LANG=CMD, telling what the
+	// functions the checks data names read and the values of its types.
+	Glues gluelaunch.GivenGlues
+	// Checks is the path of the checks data.
+	Checks string
+	// Reductions are the reductions chosen.
+	Reductions shrink.Reductions
 }
 
-var usage = passUsage{Head: `Usage: %[1]s [options] CHECKS < DIAGRAM.json > SHRUNK.json
+// CommonOptions returns the parsed common options.
+func (o *Options) CommonOptions() *tools.CommonOptions { return o.Common }
+
+const usageHead = `Usage: %[1]s [options] CHECKS < DIAGRAM.json > SHRUNK.json
 
 Reads a diagram, as csdfpromote -format json prints it, on the standard
 input, and writes it to the standard output shrunk for bounded model
@@ -77,94 +87,99 @@ property reading any name, and a post giving a removed variable otherwise
 than by one value.
 
 Options:
-`, Examples: `Examples:
+`
+
+const usageExamples = `Examples:
   $ %[1]s -cone -por -evaluator 'go=csdfglue-go defs.go' checks.json < printer.json > shrunk.json
   $ csdfiremit -evaluator 'go=csdfglue-go defs.go' -o model shrunk.json checks.json
-`}
+`
 
 // NewParseOptionsFunc parses the command's options.
 func NewParseOptionsFunc() cli.ParseOptionsFunc[*Options] {
 	return func(args []string, inout *cli.ProcInout) (*Options, error) {
+		flags := flag.NewFlagSet(Name, flag.ContinueOnError)
+		flags.SetOutput(inout.Stderr)
 		o := &Options{}
-		pass, err := parsePassOptions(Name, usage, args, inout, func(flags *flag.FlagSet) {
-			flags.BoolVar(&o.Cone, "cone", false, "remove the state variables outside the cone of influence of CHECKS")
-			flags.BoolVar(&o.POR, "por", false, "annotate the maps whose instances move independently, for --por")
-			flags.BoolVar(&o.Symmetry, "symmetry", false, "annotate what --symmetry renames, as CHECKS declares SYMMETRIC")
-		})
-		if err != nil {
-			return nil, err
+		flags.Usage = func() {
+			w := flags.Output()
+			fmt.Fprintf(w, usageHead, Name)
+			flags.PrintDefaults()
+			fmt.Fprintf(w, "\n"+usageExamples, Name)
 		}
-		o.passOptions = pass
+		var raw tools.CommonRawOptions
+		tools.DeclareCommonOptions(flags, &raw)
+		flags.Func("evaluator", "LANG=CMD: the command line of the glue of the language LANG the diagram records, telling what the functions the checks data names read (default: csdfglue-LANG on the PATH)", func(word string) error {
+			return o.Glues.Evaluators.Give(word)
+		})
+		flags.BoolVar(&o.Reductions.Cone, "cone", false, "remove the state variables outside the cone of influence of CHECKS")
+		flags.BoolVar(&o.Reductions.POR, "por", false, "annotate the maps whose instances move independently, for --por")
+		flags.BoolVar(&o.Reductions.Symmetry, "symmetry", false, "annotate what --symmetry renames, as CHECKS declares SYMMETRIC")
+		if err := flags.Parse(args); err != nil {
+			if errors.Is(err, flag.ErrHelp) {
+				return &Options{Common: tools.CommonOptionsHelp}, nil
+			}
+			return nil, fmt.Errorf("csdfirbmcshrinkcmd.NewParseOptionsFunc: parse failed: %w", err)
+		}
+		common, err := tools.ValidateCommonOptions(&raw)
+		if err != nil {
+			return nil, fmt.Errorf("csdfirbmcshrinkcmd.NewParseOptionsFunc: validate common options failed: %w", err)
+		}
+		o.Common = common
+		if common.Help || common.Version {
+			return o, nil
+		}
+		if flags.NArg() != 1 {
+			return nil, fmt.Errorf("give CHECKS, the diagram on the standard input, not %d argument(s)", flags.NArg())
+		}
+		o.Checks = flags.Arg(0)
 		return o, nil
 	}
 }
 
 // NewMainFunc writes the shrunk diagram.
 func NewMainFunc() cli.MainFunc[*Options] {
-	return func(o *Options, inout *cli.ProcInout) error {
-		return newPassMainFunc(shrink(o))(o.passOptions, inout)
+	return func(opts *Options, inout *cli.ProcInout) error {
+		if opts.Common.Help {
+			return nil
+		}
+		if opts.Common.Version {
+			fmt.Fprintln(inout.Stdout, version.Version)
+			return nil
+		}
+		if err := run(opts, inout); err != nil {
+			return &tools.ExitStatusError{Status: 2, Message: err.Error()}
+		}
+		return nil
 	}
 }
 
-// errNoReduction is the refusal of a command line giving no reduction.
-var errNoReduction = errors.New("give -cone, -por or -symmetry: the reductions to shrink the diagram by")
-
-// shrink is the pass of the reductions o chooses, in order: the cone
-// first, so the others see the diagram without what it removes.
-func shrink(o *Options) passFunc {
-	return func(in passInput, g *gluelaunch.Lazy) ([]byte, error) {
-		if !o.Cone && !o.POR && !o.Symmetry {
-			return nil, errNoReduction
-		}
-		steps := []struct {
-			chosen bool
-			pass   passFunc
-		}{
-			{o.Cone, ofReads(explore.Coned)},
-			{o.POR, ofReads(explore.Independence)},
-			{o.Symmetry, symmetric},
-		}
-		for _, s := range steps {
-			if !s.chosen {
-				continue
-			}
-			raw, err := s.pass(in, g)
-			if err != nil {
-				return nil, err
-			}
-			if in, err = withRaw(in, raw); err != nil {
-				return nil, err
-			}
-		}
-		return in.Raw, nil
+func run(opts *Options, inout *cli.ProcInout) (err error) {
+	raw, err := io.ReadAll(inout.Stdin)
+	if err != nil {
+		return err
 	}
-}
-
-// withRaw is in with the diagram raw, which a reduction wrote, in place
-// of its own.
-func withRaw(in passInput, raw []byte) (passInput, error) {
+	// Read leniently: a key this release does not read passes through.
 	var doc core.DiagramDoc
 	if err := json.Unmarshal(raw, &doc); err != nil {
-		return in, err
+		return fmt.Errorf("the standard input: %w", err)
 	}
 	d, err := doc.Diagram()
 	if err != nil {
-		return in, err
+		return fmt.Errorf("the standard input: %w", err)
 	}
-	in.Raw, in.Diagram = raw, d
-	return in, nil
-}
-
-// symmetric is the diagram of in annotated with its symmetry, the values
-// of its types those g's DEFS give.
-func symmetric(in passInput, g *gluelaunch.Lazy) ([]byte, error) {
-	types, err := in.Data.TypesGiven(g.Types)
+	data, dataRaw, err := toolinput.ReadChecksDataRaw(opts.Checks)
 	if err != nil {
-		return nil, err
+		return err
 	}
-	c, err := in.Data.Glue(types)
+	g := gluelaunch.NewLazy(opts.Glues, d.Language, dataRaw, data.NamesProperties(), inout.Env, inout.Stderr)
+	defer func() { err = errors.Join(err, g.Close()) }()
+	out, err := shrink.Shrink(raw, opts.Reductions, shrink.Properties{
+		Reads:     g.Reads,
+		Symmetric: func() (glue.Checks, error) { return data.GlueGiven(g.Types) },
+	})
 	if err != nil {
-		return nil, err
+		return err
 	}
-	return explore.SymmetryAnnotated(in.Raw, in.Diagram, c)
+	_, err = fmt.Fprintf(inout.Stdout, "%s\n", out)
+	return err
 }
