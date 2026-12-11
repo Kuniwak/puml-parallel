@@ -53,8 +53,9 @@ func LeafPaths(t Tree) []string {
 // and above it has its other operands true, and every or above it false.
 // A value nil is a leaf not evaluated, as || and && short-circuit: it
 // determines nothing, and an and or an or holding one is of the value its
-// other operands decide alone. An error is a tree of no kind or of more
-// than one, or values not one per leaf.
+// other operands decide alone. An error is a guard its values leave of no
+// value, a tree of no kind or of more than one, or values not one per
+// leaf.
 func Decide(trees []Tree, values [][]*bool) (bool, [][]bool, error) {
 	if len(values) != len(trees) {
 		return false, nil, fmt.Errorf("guardtree.Decide: values for %d conjuncts, not %d", len(values), len(trees))
@@ -70,6 +71,9 @@ func Decide(trees []Tree, values [][]*bool) (bool, [][]bool, error) {
 		flat = append(flat, values[i]...)
 	}
 	n, _ := evaluate(Tree{And: trees}, flat)
+	if !n.known {
+		return false, nil, errors.New("guardtree.Decide: leaves not evaluated leave the guard of no value")
+	}
 	deter := make([]bool, 0, len(flat))
 	n.mark(true, &deter)
 	out := make([][]bool, len(values))
