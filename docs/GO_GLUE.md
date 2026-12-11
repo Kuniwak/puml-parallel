@@ -731,8 +731,8 @@ csdfirbmc go [-go CMD] [-cache DIR] [next] <diagram.json> <defs-dir> (<checks.js
 with `next` when given, the diagram and the checker options, its standard
 streams and its exit status passed through: `csdfirbmc go ... next ...`
 answers what `csdfirbmc next` answers, as `csdfirbmc next` follows `csdfirbmc`. It builds with the go command `-go` names,
-else `$CSDFBMC_GO`, else the go on the PATH. The cache directory is `csdfirbmc-go` under
-`$CSDFBMC_CACHE`, else `os.UserCacheDir`, unless `-cache` names another.
+else `$CSDF_GO`, else the go on the PATH. The cache directory is `csdfirbmc-go` under
+`$CSDF_CACHE`, else `os.UserCacheDir`, unless `-cache` names another.
 A compile error of an atom names where its edge was first drawn, as the
 diagram's `drawn` records it. In place of the directory of the checks module it takes
 the checks data, a file (docs/GLUE_COMMANDS.md, Checks data and checks

@@ -781,8 +781,8 @@ the way exits csdflint with status 2, since the atoms are then not all
 checked. An end edge keeps no line, so a finding on
 its guard has the line 0. A glue module runs from the sources csdflint
 carries, as the `csdfirbmc` binary runs them (`python3 -m csdfbmc.serve
-MODULE ARGS...`, with `-python` or `$CSDFBMC_PYTHON` naming the interpreter
-and `$CSDFBMC_CACHE` where they are unpacked), so a release needs no
+MODULE ARGS...`, with `-python` or `$CSDF_PYTHON` naming the interpreter
+and `$CSDF_CACHE` where they are unpacked), so a release needs no
 checkout. Given `-checks CHECKS`, the checks data, csdflint also judges
 its declaration of `SYMMETRIC` over each diagram, which `csdfirsym`
 annotates without judging (bounded model checking, `--symmetry`): run it
@@ -1970,14 +1970,14 @@ obligations, by walking the reachable states of a diagram over *finite*
 types. The checker is a Python package (standard library only, Python 3.11
 or later); the `csdfirbmc` binary of a release carries its sources and runs them
 with the `python3` on the PATH (or the one named by `-python` or
-`$CSDFBMC_PYTHON`, a path or a name on the PATH such as `python3.12`), unpacking them once per version under `$CSDFBMC_CACHE` or
+`$CSDF_PYTHON`, a path or a name on the PATH such as `python3.12`), unpacking them once per version under `$CSDF_CACHE` or
 the user cache directory, so nothing has to be checked out. From the major
 release a glue is a command (`csdfglue-python`, `csdfglue-go`, …) given by
 `--evaluator`, the checks module is a JSON file of data with its functions
 in the glue's definitions, and `csdfirbmc go` is removed
 ([docs/GLUE_COMMANDS.md](docs/GLUE_COMMANDS.md)). `csdfirbmc go`
 (docs/GO_GLUE.md) builds with the `go` on the PATH, or the one named by
-`-go` or `$CSDFBMC_GO` in the same way. `csdfglue-go [DEFS.go...]` is the
+`-go` or `$CSDF_GO` in the same way. `csdfglue-go [DEFS.go...]` is the
 Go glue as a command of the evaluator protocol: it renders and lifts the Go
 markers, answers `checks` with the checks data, and compiles the atoms and
 the input functions it is asked of with its DEFS, built with `$CSDF_GO` and
@@ -2900,7 +2900,7 @@ With `-go-defs DIR` and `-go-module FILE|DIR` instead, the page suggests values
 with the Go glue ([docs/GO_GLUE.md](docs/GO_GLUE.md)): the directory of the
 definitions, and the checks data (a file) or the directory of the checks
 module, as `csdfirbmc go` takes `<defs-dir> (<checks.json> | <module-dir>)`. `csdfreplweb` compiles the atoms of the diagram with them to
-WebAssembly, with the go command `-go` names (else `$CSDFBMC_GO`, else the go
+WebAssembly, with the go command `-go` names (else `$CSDF_GO`, else the go
 on the PATH), keeps it where `-go-cache DIR` says, else where `csdfirbmc go`
 keeps its executables, and the page carries it, so it loads nothing from the
 network. A compile error of an atom names its line of the diagram file. `-checks` and
