@@ -316,8 +316,9 @@ func Hinted(f And, named func(v Free) bool) And {
 
 // HintedAccesses is f with each hole of its atoms holding an access, an
 // Index or a Field, and no hint, hinted by the access's last name: the
-// field's, else the name of the map it reads at its root, so that a writer
-// writes it as a let of a hole of that name (docs/NO_BUILTIN_SYNTAX.md,
+// field's, else the name of the map it reads at its root, renamed apart
+// from the names the access reads (Fresh), so that a writer writes it as a
+// let of a hole of that name (docs/NO_BUILTIN_SYNTAX.md,
 // Implementation order, item 14). A hole whose root is no free variable is
 // left as it is.
 func HintedAccesses(f And) And {
@@ -329,7 +330,11 @@ func HintedAccesses(f And) And {
 			for j, p := range c.Parts {
 				if h, ok := p.(Hole); ok && h.Hint == "" {
 					if name, ok := accessName(h.Term); ok {
-						p = Hole{Term: h.Term, Hint: name}
+						reads := map[string]bool{}
+						for _, v := range FreeVars(Atom{Parts: []Part{h}}) {
+							reads[v.Name] = true
+						}
+						p = Hole{Term: h.Term, Hint: Fresh(reads, name)}
 					}
 				}
 				parts[j] = p
