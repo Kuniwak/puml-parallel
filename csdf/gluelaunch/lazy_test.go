@@ -8,7 +8,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/cli/clitest"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/checks"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/protocol"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/gluelaunch"
 	"github.com/google/go-cmp/cmp"
 )
@@ -87,7 +87,7 @@ func TestReadsAskNoGlueOfChecksDataOfNoProperty(t *testing.T) {
 	if g.Started() {
 		t.Error("the glue was started")
 	}
-	if diff := cmp.Diff(glue.Checks{}, got); diff != "" {
+	if diff := cmp.Diff(protocol.Checks{}, got); diff != "" {
 		t.Errorf("(-want +got):\n%s", diff)
 	}
 }

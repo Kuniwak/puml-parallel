@@ -14,7 +14,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/checks"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/explore"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/protocol"
 	"github.com/Kuniwak/puml-parallel/v14/internal/pythontest"
 	"github.com/google/go-cmp/cmp"
 )
@@ -150,7 +150,7 @@ func passed(t *testing.T, c testCase, flags []string) (testCase, []string) {
 // declared is the checks of c with the values its DEFS give its types,
 // which the groups of a symmetry are of; its environment, which no
 // symmetry reads, left out.
-func declared(t *testing.T, c testCase) glue.Checks {
+func declared(t *testing.T, c testCase) protocol.Checks {
 	t.Helper()
 	d, err := checks.ReadData(bytes.NewReader(c.checks))
 	if err != nil {

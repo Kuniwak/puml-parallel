@@ -8,7 +8,7 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/protocol"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/lint"
 	"github.com/Kuniwak/puml-parallel/v14/lintreport"
 	"github.com/google/go-cmp/cmp"
@@ -192,12 +192,12 @@ func TestFunctionLanguageUncheckedRuleSaysOnceOfAFileWithNextStatePostsThatTheyA
 // stubGlue answers lint and lint_function as the ops it supports say,
 // recording each request.
 type stubGlue struct {
-	supports []glue.Op
+	supports []protocol.Op
 	asked    []string
 }
 
-func (g *stubGlue) Supports(op glue.Op) bool { return slices.Contains(g.supports, op) }
-func (g *stubGlue) Language() string         { return "python" }
+func (g *stubGlue) Supports(op protocol.Op) bool { return slices.Contains(g.supports, op) }
+func (g *stubGlue) Language() string             { return "python" }
 func (g *stubGlue) Lint(atom clause.AtomWire, role string) (string, error) {
 	g.asked = append(g.asked, "lint "+role)
 	return "", nil
@@ -210,16 +210,16 @@ func (g *stubGlue) LintFunction(atom clause.AtomWire, role string) (string, erro
 func TestGlueRulesAskTheNextStatePostsOfAGlueAnsweringLintFunction(t *testing.T) {
 	source := "@startuml\n' CSDF-POST-MODE next-state-func\nstate \"s0\" as s0\ns0 : n ; Nat\n[*] --> s0 : Init\ns0 --> s0 : a ; $n > 0 ; Dec\n@enduml\n"
 	tests := map[string]struct {
-		supports  []glue.Op
+		supports  []protocol.Op
 		wantAsked []string
 		wantRules []string
 	}{
 		"lint and lint_function (representative value)": {
-			supports:  []glue.Op{glue.OpLint, glue.OpLintFunction},
+			supports:  []protocol.Op{protocol.OpLint, protocol.OpLintFunction},
 			wantAsked: []string{"lint_function post", "lint guard", "lint_function post"},
 		},
 		"lint alone (representative value)": {
-			supports:  []glue.Op{glue.OpLint},
+			supports:  []protocol.Op{protocol.OpLint},
 			wantAsked: []string{"lint guard"},
 			wantRules: []string{"function-language-unchecked"},
 		},

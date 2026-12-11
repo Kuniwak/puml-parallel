@@ -110,7 +110,7 @@ type layout struct {
 }
 
 // The names a theory of Isabelle, or a module of Lean, a DEFS may have, as
-// the proof glues read them (csdf/bmc/proverglue).
+// the proof glues read them (csdf/glue/noprover).
 var (
 	isabelleTheoryName = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9_']*$`)
 	leanModuleName     = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)

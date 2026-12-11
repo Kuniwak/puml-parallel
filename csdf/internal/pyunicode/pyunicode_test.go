@@ -11,7 +11,7 @@ import (
 
 func TestTheTablesAreThoseOfTheLeanGlue(t *testing.T) {
 	// Setup
-	lean, err := os.ReadFile(filepath.Join("..", "..", "bmc", "leanglue", "LeanGlue", "Unicode.lean"))
+	lean, err := os.ReadFile(filepath.Join("..", "..", "glue", "lean", "LeanGlue", "Unicode.lean"))
 	if err != nil {
 		t.Fatal(err)
 	}

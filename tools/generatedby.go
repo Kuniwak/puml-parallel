@@ -3,7 +3,7 @@ package tools
 import (
 	"strings"
 
-	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/protocol"
 )
 
 // GeneratedBy renders the command line that produced a generated diagram, so
@@ -15,7 +15,7 @@ func GeneratedBy(command string, args []string) string {
 	sb.WriteString(command)
 	for _, arg := range args {
 		sb.WriteString(" ")
-		sb.WriteString(glue.ShellQuote(arg))
+		sb.WriteString(protocol.ShellQuote(arg))
 	}
 	return sb.String()
 }

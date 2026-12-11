@@ -304,11 +304,11 @@ the builtins it already defines; it writes no lifted form of an atom
 ### The reference proof glue
 
 `csdfglue-isabelle [DEFS]` and `csdfglue-lean [DEFS]` are the proof glues
-of Isabelle and Lean (csdf/bmc/isabelleglue, a program of Isabelle/ML
-reading atoms with Isabelle's own inner syntax, and csdf/bmc/leanglue, a
+of Isabelle and Lean (csdf/glue/isabelle, a program of Isabelle/ML
+reading atoms with Isabelle's own inner syntax, and csdf/glue/lean, a
 program of Lean reading atoms with Lean's own lexer), and
 `csdfglue-isabelle-noprover [DEFS]` and `csdfglue-lean-noprover [DEFS]` the one that needs no prover
-(csdf/bmc/proverglue, the reference both are tested against), each naming its prover as its
+(csdf/glue/noprover, the reference both are tested against), each naming its prover as its
 `language` in hello and providing `proof` and `rendering`. Each answers
 `define` of an atom with the atom's text, each hole replaced by the name in
 `params` of the argument it reads, so the atoms of the diagram are written

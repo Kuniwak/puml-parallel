@@ -10,7 +10,7 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/protocol"
 	"github.com/google/go-cmp/cmp"
 )
 
@@ -38,14 +38,14 @@ func diagramOf(t *testing.T, raw []byte) *core.Diagram {
 func TestConedRemovesTheVariablesOutsideTheConeAndWhatGivesThem(t *testing.T) {
 	reads := []string{"k"}
 	tests := map[string]struct {
-		checks         glue.Checks
+		checks         protocol.Checks
 		wantVars       map[string][]string
 		wantPrimed     []string
 		wantAnnotation string
 	}{
-		"k, which nothing reads, removed": {checks: glue.Checks{},
+		"k, which nothing reads, removed": {checks: protocol.Checks{},
 			wantVars: map[string][]string{"counting": {"n"}, "stopped": {"n"}}, wantPrimed: []string{"n"}, wantAnnotation: `{"removed":["k"]}`},
-		"k, which a property reads, kept": {checks: glue.Checks{Invariants: []glue.Invariant{{Name: "k small", Reads: &reads}}},
+		"k, which a property reads, kept": {checks: protocol.Checks{Invariants: []protocol.Invariant{{Name: "k small", Reads: &reads}}},
 			wantVars: map[string][]string{"counting": {"n", "k"}, "stopped": {"n", "k"}}, wantPrimed: []string{"n", "k"}, wantAnnotation: `{"removed":[]}`},
 	}
 	for name, tc := range tests {
@@ -93,7 +93,7 @@ func TestConedWritesWhatItDoesNotReadAsItIsRead(t *testing.T) {
 	}
 
 	// Execute
-	out, err := Coned(bytes.NewReader(raw), glue.Checks{})
+	out, err := Coned(bytes.NewReader(raw), protocol.Checks{})
 
 	// Verify
 	if err != nil {
@@ -119,7 +119,7 @@ func TestConedKeepsWhereTheEdgesWereDrawn(t *testing.T) {
 	}
 
 	// Execute
-	out, err := Coned(bytes.NewReader(raw), glue.Checks{})
+	out, err := Coned(bytes.NewReader(raw), protocol.Checks{})
 
 	// Verify
 	if err != nil {
@@ -137,10 +137,10 @@ func TestConedKeepsWhereTheEdgesWereDrawn(t *testing.T) {
 func TestConedRefuses(t *testing.T) {
 	tests := map[string]struct {
 		change func(d *core.Diagram)
-		checks glue.Checks
+		checks protocol.Checks
 		want   string
 	}{
-		"an invariant reading any name": {checks: glue.Checks{Invariants: []glue.Invariant{{Name: "any"}}},
+		"an invariant reading any name": {checks: protocol.Checks{Invariants: []protocol.Invariant{{Name: "any"}}},
 			want: `the cone of influence needs to know what the invariant "any" reads`},
 		"a post giving a removed variable other than by an equality": {
 			change: func(d *core.Diagram) {

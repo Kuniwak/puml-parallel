@@ -11,7 +11,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/checks"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/protocol"
 )
 
 // Guard is a guard atom compiled: whether it holds of its arguments.
@@ -134,11 +134,11 @@ func (s *Side) Apply(function string, values [][]*value.Value) ([]*value.Value, 
 	return each(values, func(vs []*value.Value) (*value.Value, error) { return s.module.Apply(function, vs) })
 }
 
-func (s *Side) Ghosts(event string, envs []glue.Binding) ([][]*value.Value, error) {
-	return each(envs, func(b glue.Binding) ([]*value.Value, error) { return s.module.GhostsAfter(event, b) })
+func (s *Side) Ghosts(event string, envs []protocol.Binding) ([][]*value.Value, error) {
+	return each(envs, func(b protocol.Binding) ([]*value.Value, error) { return s.module.GhostsAfter(event, b) })
 }
 
-func (s *Side) Invariants(envs []glue.Binding) ([][]string, error) {
+func (s *Side) Invariants(envs []protocol.Binding) ([][]string, error) {
 	return each(envs, s.module.Broken)
 }
 

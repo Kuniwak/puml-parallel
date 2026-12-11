@@ -3,7 +3,7 @@ package explore
 import (
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/protocol"
 	"github.com/google/go-cmp/cmp"
 )
 
@@ -19,15 +19,15 @@ func movedBy(m *Model, keys map[int]string) map[string]string {
 
 func TestIndependentAtIsTheMapsWhoseInstancesMoveAlone(t *testing.T) {
 	tests := map[string]struct {
-		checks glue.Checks
+		checks protocol.Checks
 		want   map[string]map[string]string
 	}{
 		"nothing reads the tickets": {want: map[string]map[string]string{
 			"tickets": {"FILE": "id", "RETRY": "id", "CLOSE": "id"},
 		}},
-		"an invariant reads the tickets": {checks: glue.Checks{Invariants: []glue.Invariant{{Name: "i", Reads: reads("tickets")}}},
+		"an invariant reads the tickets": {checks: protocol.Checks{Invariants: []protocol.Invariant{{Name: "i", Reads: reads("tickets")}}},
 			want: map[string]map[string]string{}},
-		"a ghost updated on FILE": {checks: glue.Checks{Ghosts: []glue.Ghost{{Name: "g", Updates: map[string]*[]string{"FILE": reads()}}}},
+		"a ghost updated on FILE": {checks: protocol.Checks{Ghosts: []protocol.Ghost{{Name: "g", Updates: map[string]*[]string{"FILE": reads()}}}},
 			want: map[string]map[string]string{}},
 	}
 	for name, tc := range tests {

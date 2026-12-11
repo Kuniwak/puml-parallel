@@ -1,6 +1,6 @@
 // Package streamrelay gives a process's standard streams to a program that
 // cannot read them itself but connects back over a socket, as a prover run
-// in a process of its own does (csdf/bmc/isabelleglue).
+// in a process of its own does (csdf/glue/isabelle).
 package streamrelay
 
 import (

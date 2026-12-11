@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/protocol"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir/target"
 	"github.com/Kuniwak/puml-parallel/v14/internal/step2test"
 )
@@ -37,7 +37,7 @@ func TestDefineTypesDefinesATypeByItsValuesAndAsksTheRestOfTheDefiner(t *testing
 			if !strings.Contains(sb.String(), tc.Said) {
 				t.Errorf("want %q in\n%s", tc.Said, sb.String())
 			}
-			if slices.ContainsFunc(s.requests, func(r glue.DefineRequest) bool { return r.Type != "" }) {
+			if slices.ContainsFunc(s.requests, func(r protocol.DefineRequest) bool { return r.Type != "" }) {
 				t.Errorf("the definer was asked of a type the values define: %+v", s.requests)
 			}
 			if len(s.requests) != 2 {

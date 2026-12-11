@@ -46,7 +46,7 @@ func (d *Data) WriteModule(fs Functions, call Call) (GoModule, error) {
 		for _, g := range p.ghosts {
 			updates := make([]string, len(g.updates))
 			for i, u := range g.updates {
-				updates[i] = fmt.Sprintf("%q: {Reads: %s, Fn: func(b glue.Binding) *value.Value { return %s }}", u.key, value.GoStrings(u.f.Params), w.bound(u))
+				updates[i] = fmt.Sprintf("%q: {Reads: %s, Fn: func(b protocol.Binding) *value.Value { return %s }}", u.key, value.GoStrings(u.f.Params), w.bound(u))
 			}
 			w.line("\t\t\t{Name: %q, Initial: %s, Updates: map[string]checks.Update{%s}},", g.name, w.called(g.initial, nil), strings.Join(updates, ", "))
 		}
@@ -56,7 +56,7 @@ func (d *Data) WriteModule(fs Functions, call Call) (GoModule, error) {
 		w.Glue = true
 		w.line("\t\tInvariants: []checks.Invariant{")
 		for _, inv := range p.invariants {
-			w.line("\t\t\t{Name: %q, Reads: %s, Holds: func(b glue.Binding) bool { return %s }},", inv.key, value.GoStrings(inv.f.Params), w.bound(inv))
+			w.line("\t\t\t{Name: %q, Reads: %s, Holds: func(b protocol.Binding) bool { return %s }},", inv.key, value.GoStrings(inv.f.Params), w.bound(inv))
 		}
 		w.line("\t\t},")
 	}

@@ -19,7 +19,7 @@ jobs:
       fail-fast: false
       matrix:
         # The releases csdfglue-isabelle supports, one per row of
-        # isabelleglue.Releases; a test holds the two alike.
+        # isabelle.Releases; a test holds the two alike.
         isabelle: [Isabelle2025-2]
     timeout-minutes: 45
     permissions:
@@ -97,7 +97,7 @@ jobs:
         run: go test -v -parallel 2 -timeout 40m ./csdf/obligationir/provercheck/
 
       - name: Test the Isabelle glue
-        run: go test -v -timeout 20m ./csdf/bmc/isabelleglue/... ./tools/isabellegluecmd/
+        run: go test -v -timeout 20m ./csdf/glue/isabelle/... ./tools/isabellegluecmd/
 
   lean:
     name: Lean
@@ -184,12 +184,12 @@ jobs:
       # The Lean glue csdfglue-lean runs, a lake package of this repository on
       # the toolchain its lean-toolchain pins, which elan installs.
       - name: Build the Lean glue
-        working-directory: csdf/bmc/leanglue
+        working-directory: csdf/glue/lean
         run: lake build
 
       # CSDF_REQUIRE_PROVERS makes a glue that failed to build a failure, not
       # a skip.
       - name: Test the Lean glue
         env:
-          CSDF_LEAN_GLUE: ${{ github.workspace }}/csdf/bmc/leanglue/.lake/build/bin/leanglue
-        run: go test -v -timeout 10m ./csdf/bmc/leanglue/... ./tools/leangluecmd/ ./examples/
+          CSDF_LEAN_GLUE: ${{ github.workspace }}/csdf/glue/lean/.lake/build/bin/leanglue
+        run: go test -v -timeout 10m ./csdf/glue/lean/... ./tools/leangluecmd/ ./examples/

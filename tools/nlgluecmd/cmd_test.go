@@ -6,7 +6,7 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/gluetest"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/nlglue"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/nl"
 	"github.com/Kuniwak/puml-parallel/v14/tools/nlgluecmd"
 )
 
@@ -67,7 +67,7 @@ func TestTheGlueSaysBeforeHello(t *testing.T) {
 
 func TestEveryLanguageOfAGlueHasASummary(t *testing.T) {
 	// Setup
-	languages := nlglue.Languages()
+	languages := nl.Languages()
 
 	// Execute: Summary panics of a language of no name.
 	summaries := map[string]string{}

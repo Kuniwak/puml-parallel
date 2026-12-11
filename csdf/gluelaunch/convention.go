@@ -12,7 +12,7 @@ import (
 	"strings"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/protocol"
 )
 
 // ErrConventionRefused is a glue refusing --convention as an option it
@@ -56,7 +56,7 @@ func AskConvention(command string) (string, error) {
 // no glue given and none on the PATH, which starting the glue reports.
 func (g GivenGlues) CommandAlone(language string, env func(string) string) (command string, ok bool, err error) {
 	if line, given := g.Evaluators[language]; given {
-		words, err := glue.SplitCommand(line)
+		words, err := protocol.SplitCommand(line)
 		if err != nil {
 			return "", false, fmt.Errorf("-evaluator %s=%s: %w", language, line, err)
 		}
@@ -110,8 +110,8 @@ func WithConvention(given GivenGlues, recorded *core.Language, env func(string) 
 	with = given
 	with.Evaluators = maps.Clone(given.Evaluators)
 	if with.Evaluators == nil {
-		with.Evaluators = glue.Lines{}
+		with.Evaluators = protocol.Lines{}
 	}
-	with.Evaluators[language] = glue.ShellQuote(command) + " " + glue.ShellQuote(defs)
+	with.Evaluators[language] = protocol.ShellQuote(command) + " " + protocol.ShellQuote(defs)
 	return with, fmt.Sprintf("DEFS: %s (the file of %s's convention)", defs, name), nil
 }

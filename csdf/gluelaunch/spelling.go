@@ -8,7 +8,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/protocol"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/rendering"
 )
 
@@ -165,7 +165,7 @@ type recordedGlue struct {
 	command  GlueCommand
 	env      func(string) string
 	stderr   io.Writer
-	started  *glue.Client
+	started  *protocol.Client
 	rendered rendering.Glue
 	// failed is why the glue gives no rendering, once it was asked.
 	failed error
@@ -183,7 +183,7 @@ func (r *recordedGlue) rendering(l *core.Language) (rendering.Glue, error) {
 
 // startGlue starts the glue command names, else csdfglue-LANG of l on the
 // PATH (StartDefaultGlue).
-func (r *recordedGlue) startGlue(l *core.Language) (*glue.Client, error) {
+func (r *recordedGlue) startGlue(l *core.Language) (*protocol.Client, error) {
 	if r.command.Given() {
 		return StartGlue(r.command, r.env, r.stderr)
 	}

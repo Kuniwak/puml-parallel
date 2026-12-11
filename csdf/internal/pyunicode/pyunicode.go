@@ -1,11 +1,11 @@
 // Package pyunicode is the character classes of Python's str methods
 // (isspace, isalpha, isalnum, isdigit, isprintable) and the decimal digits
-// int reads, as the Lean glue reads text by them (csdf/bmc/leanglue,
+// int reads, as the Lean glue reads text by them (csdf/glue/lean,
 // LeanGlue/Unicode.lean, which tables.go is written from), so that a Go
 // glue reads text as a Python glue does.
 package pyunicode
 
-//go:generate go run ./pyunicodegen/genpyunicode ../../bmc/leanglue/LeanGlue/Unicode.lean tables.go
+//go:generate go run ./pyunicodegen/genpyunicode ../../glue/lean/LeanGlue/Unicode.lean tables.go
 
 import "sort"
 
