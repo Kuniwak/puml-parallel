@@ -1,0 +1,25 @@
+{
+  "csdf-checks": 2,
+  "types": {
+    "Product": "ProductValues",
+    "Stock": "StockValues",
+    "Coin": "CoinValues",
+    "Cash": "CashValues",
+    "Count": "CountValues",
+    "Amount": "AmountValues"
+  },
+  "ghosts": [
+    {"name": "sold", "initial": "Zero", "updates": {"choose": "SoldAfterChoose"}},
+    {"name": "sold_units", "initial": "Zero", "updates": {"choose": "SoldUnitsAfterChoose"}},
+    {"name": "restocked_units", "initial": "Zero", "updates": {"restock": "RestockedAfterRestock"}},
+    {"name": "collected", "initial": "Zero", "updates": {"collect": "CollectedAfterCollect"}},
+    {"name": "refilled", "initial": "Zero", "updates": {"refillChange": "RefilledAfterRefill"}},
+    {"name": "owed", "initial": "Zero", "updates": {"insert": "OwedAfterInsert", "cancel": "Zero", "choose": "OwedAfterChoose", "returnChange": "Zero"}}
+  ],
+  "invariants": [
+    {"name": "cash = initial + refilled + sold - collected + owed", "holds": "CashBalances"},
+    {"name": "stock = full + restocked - sold", "holds": "StockBalances"},
+    {"name": "the change owed can be paid", "holds": "ChangePayable"},
+    {"name": "collected = sold, once no 100-yen coin and no customer's money is left", "holds": "CollectedIsSold"}
+  ]
+}

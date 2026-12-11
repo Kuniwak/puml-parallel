@@ -99,21 +99,6 @@ func TestTheGlueSaysOfItsOptions(t *testing.T) {
 	}
 }
 
-func TestAMissingInterpreterIsReportedWithExit2(t *testing.T) {
-	// Setup
-	env := map[string]string{"CSDF_CACHE": t.TempDir(), "CSDF_PYTHON": "/no/such/python3"}
-
-	// Execute
-	status, spy := cli.RunSpied(t.Context(), NewCommandFunc(gluelaunch.GluePython), env, gluetest.Hello)
-
-	// Assert
-	if status != 2 || !strings.Contains(spy.Stderr.String(), "/no/such/python3") {
-		t.Errorf("status = %d, stderr %q; want 2 naming the interpreter", status, spy.Stderr.String())
-	}
-
-	// Teardown: nothing to undo.
-}
-
 func TestThePythonGlueNamesItsConvention(t *testing.T) {
 	// Execute
 	status, spy := cli.RunSpied(t.Context(), NewCommandFunc(gluelaunch.GluePython), map[string]string{}, "", "--convention")
@@ -121,6 +106,24 @@ func TestThePythonGlueNamesItsConvention(t *testing.T) {
 	// Assert
 	if status != 0 || spy.Stdout.String() != "csdf-defs.py\n" {
 		t.Errorf("status = %d, stdout %q", status, spy.Stdout.String())
+	}
+
+	// Teardown: nothing to undo.
+}
+
+// No environment variable chooses the interpreter, the python3 on the
+// PATH: a $CSDF_PYTHON is not read.
+func TestTheInterpreterIsNotChosenByTheEnvironment(t *testing.T) {
+	// Setup
+	pythontest.Require(t)
+	env := map[string]string{"CSDF_CACHE": t.TempDir(), "CSDF_PYTHON": "/no/such/python3"}
+
+	// Execute
+	status, spy := cli.RunSpied(t.Context(), NewCommandFunc(gluelaunch.GluePython), env, gluetest.Hello)
+
+	// Assert
+	if status != 0 || strings.Contains(spy.Stderr.String(), "/no/such/python3") {
+		t.Errorf("status = %d, stderr %q; want the glue run by python3", status, spy.Stderr.String())
 	}
 
 	// Teardown: nothing to undo.

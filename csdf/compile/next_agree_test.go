@@ -164,3 +164,29 @@ func TestTheExecutableAdmitsAtAValuePromptWhatCsdfbmcNextAdmitsOfTheExampleInPyt
 		})
 	}
 }
+
+// nextAgrees checks that the executable got answers of the diagram at
+// gotDiagram, at the value prompts of the example reached from the start,
+// what the executable of the example answers.
+func nextAgrees(t *testing.T, got, gotDiagram string) {
+	t.Helper()
+	want := exampleExecutable(t)
+	data, err := os.ReadFile(exampleDiagram)
+	if err != nil {
+		t.Fatal(err)
+	}
+	m, err := explore.Load(bytes.NewReader(data))
+	if err != nil {
+		t.Fatal(err)
+	}
+	queries := nextQueries(t, m, func(args ...string) *exec.Cmd {
+		return exec.Command(want, append([]string{"next", exampleDiagram}, args...)...)
+	}, 30)
+	for name, args := range queries {
+		w, _ := answerOf(t, exec.Command(want, append([]string{"next", exampleDiagram}, args...)...))
+		g, _ := answerOf(t, exec.Command(got, append([]string{"next", gotDiagram}, args...)...))
+		if d := cmp.Diff(w, g); d != "" {
+			t.Errorf("%s (-the example +got):\n%s", name, d)
+		}
+	}
+}

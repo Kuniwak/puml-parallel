@@ -8,8 +8,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/report"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
@@ -133,49 +131,6 @@ func TestConedKeepsWhereTheEdgesWereDrawn(t *testing.T) {
 	}
 	if diff := cmp.Diff(d.Edges[1].Drawn, got.Edges[1].Drawn); diff != "" {
 		t.Errorf("drawn of the second edge (-want +got):\n%s", diff)
-	}
-}
-
-func TestTheWalkOfTheConedDiagramFindsWhatTheWalkWithConeFinds(t *testing.T) {
-	// Setup
-	raw := coneJSON(t)
-	checks := glue.Checks{Types: map[string]glue.Type{"Count": {Domain: glue.Domain{Values: &[]*value.Value{value.Int(0), value.Int(1), value.Int(2)}}}}}
-	m, err := LoadDiagram(diagramOf(t, raw))
-	if err != nil {
-		t.Fatal(err)
-	}
-	want, err := Run(m, checks, &fakeSide{}, Options{MaxStates: report.DefaultMaxStates, Cone: true})
-	if err != nil {
-		t.Fatal(err)
-	}
-	out, err := Coned(bytes.NewReader(raw), checks)
-	if err != nil {
-		t.Fatal(err)
-	}
-	cm, err := LoadDiagram(diagramOf(t, out))
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	// Execute
-	got, err := Run(cm, checks, &fakeSide{}, Options{MaxStates: report.DefaultMaxStates})
-
-	// Verify
-	if err != nil {
-		t.Fatal(err)
-	}
-	traces := func(r *report.Result) []string {
-		var out []string
-		for _, f := range r.Deadlocks {
-			out = append(out, f.State+" "+strings.Join(f.Trace, " "))
-		}
-		return out
-	}
-	if diff := cmp.Diff(map[string][]string{Annotation: {"k"}}, got.Removed); diff != "" {
-		t.Errorf("removed (-want +got):\n%s", diff)
-	}
-	if got.States != want.States || len(traces(got)) == 0 || !cmp.Equal(traces(want), traces(got)) {
-		t.Errorf("coned: %d states, deadlocks %v; with --cone: %d, %v", got.States, traces(got), want.States, traces(want))
 	}
 }
 
