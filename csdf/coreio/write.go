@@ -7,6 +7,7 @@ import (
 	"strings"
 	"unicode"
 
+	"github.com/Kuniwak/puml-parallel/v14/csdf"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/cst"
@@ -246,63 +247,56 @@ func writeEdge(b *strings.Builder, e core.Edge) error {
 
 // writeHints writes the hints of the apply post holds, at its top or in
 // the body of a next-state term, as the directive lines of its edge
-// (docs/NEXT_STATE_FUNCTIONS.md, Its internal form). Two applies holding
-// hints in one post, which a composition gives, are not written yet.
+// (docs/NEXT_STATE_FUNCTIONS.md, Its internal form; clause.OneHintedApply).
 func writeHints(b *strings.Builder, post clause.And) error {
-	hinted := clause.HintedApplies(post)
-	switch len(hinted) {
-	case 0:
-		return nil
-	case 1:
-		return writeHintLines(b, hinted[0])
+	a, ok, err := clause.OneHintedApply(post)
+	if err != nil || !ok {
+		return err
 	}
-	return fmt.Errorf("the hints of %d next-state functions on one edge are not written yet", len(hinted))
-}
-
-// writeHintLines writes the hints of a as a CSDF-HINT-UNCHANGED, a
-// CSDF-HINT-COPIES and a CSDF-HINT-READS line, each when it has any.
-func writeHintLines(b *strings.Builder, a clause.Apply) error {
-	if len(a.Unchanged) > 0 {
-		vars, err := printTerms(a.Unchanged, "")
-		if err != nil {
-			return err
-		}
-		b.WriteString("' " + cst.UnchangedMarker + " " + strings.Join(vars, ", ") + "\n")
+	h, err := HintsOf(a)
+	if err != nil {
+		return err
 	}
-	if len(a.Copies) > 0 {
-		copies := make([]string, len(a.Copies))
-		for i, c := range a.Copies {
-			pair, err := printTerms([]clause.Term{c.To, c.From}, "")
-			if err != nil {
-				return err
-			}
-			copies[i] = pair[0] + " ← " + pair[1]
-		}
-		b.WriteString("' " + cst.CopiesMarker + " " + strings.Join(copies, ", ") + "\n")
-	}
-	if len(a.Reads) > 0 {
-		reads := make([]string, len(a.Reads))
-		for i, r := range a.Reads {
-			holes, err := printTerms(r.Holes, "$")
-			if err != nil {
-				return err
-			}
-			reads[i] = strings.TrimRight(r.Key+": "+strings.Join(holes, " "), " ")
-		}
-		b.WriteString("' " + cst.ReadsMarker + " " + strings.Join(reads, ", ") + "\n")
+	for _, l := range h.Written() {
+		b.WriteString(l + "\n")
 	}
 	return nil
 }
 
-// printTerms are ts as a hint line names them, each after prefix.
-func printTerms(ts []clause.Term, prefix string) ([]string, error) {
-	out := make([]string, len(ts))
-	for i, t := range ts {
-		s, err := clause.PrintTerm(t)
+// HintsOf are the hints of a as the lines of its edge name them; a hint
+// naming a term other than a variable before the step is refused.
+func HintsOf(a clause.Apply) (csdf.Hints, error) {
+	var h csdf.Hints
+	var err error
+	if h.Unchanged, err = varsOfTerms(a.Unchanged); err != nil {
+		return csdf.Hints{}, err
+	}
+	for _, c := range a.Copies {
+		pair, err := varsOfTerms([]clause.Term{c.To, c.From})
 		if err != nil {
-			return nil, fmt.Errorf("a hint: %w", err)
+			return csdf.Hints{}, err
 		}
-		out[i] = prefix + s
+		h.Copies = append(h.Copies, csdf.Copy{To: pair[0], From: pair[1]})
+	}
+	for _, r := range a.Reads {
+		holes, err := varsOfTerms(r.Holes)
+		if err != nil {
+			return csdf.Hints{}, err
+		}
+		h.Reads = append(h.Reads, csdf.Read{Key: r.Key, Holes: holes})
+	}
+	return h, nil
+}
+
+// varsOfTerms are ts, each a variable before the step.
+func varsOfTerms(ts []clause.Term) ([]csdf.Var, error) {
+	var out []csdf.Var
+	for _, t := range ts {
+		v, ok := t.(clause.Free)
+		if !ok || v.Primed {
+			return nil, fmt.Errorf("a hint naming %#v, not a variable before the step", t)
+		}
+		out = append(out, csdf.Var(v.Name))
 	}
 	return out, nil
 }

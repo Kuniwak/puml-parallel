@@ -137,3 +137,23 @@ func TestPlainRefusesHintLinesItCannotBind(t *testing.T) {
 		})
 	}
 }
+
+func TestEdgeHintsReadsBackTheHintsWritten(t *testing.T) {
+	// Setup
+	want := Hints{
+		Unchanged: []Var{"total"}, UnchangedLine: 9,
+		Copies: []Copy{{To: "count", From: "total"}}, CopiesLine: 10,
+		Reads: []Read{{Key: "a", Holes: []Var{"x", "y"}}, {Key: "c"}}, ReadsLine: 11,
+	}
+
+	// Execute
+	d, err := parseAccepting(hinted(strings.Join(want.Written(), "\n") + "\n"))
+
+	// Assert
+	if err != nil {
+		t.Fatal(err)
+	}
+	if diff := cmp.Diff(want, d.Edges[0].Hints); diff != "" {
+		t.Errorf("(-want +got):\n%s", diff)
+	}
+}

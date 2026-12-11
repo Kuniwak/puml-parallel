@@ -114,24 +114,18 @@ func Mark(d *core.Diagram, g Glue) (*core.Diagram, error) {
 }
 
 // keepHints is marked, the one atom WriteClause made of post, in an apply
-// holding the keys and the hints of the apply post holds, at its top or in the body of
-// a next-state term (clause.HintedApplies), as it is when post holds none.
-// Two applies holding hints, which a composition gives, are not written
-// yet.
+// holding the keys and the hints of the one apply of post holding hints,
+// as it is when post holds none (clause.OneHintedApply).
 func keepHints(marked, post clause.And) (clause.And, error) {
-	hinted := clause.HintedApplies(post)
-	switch len(hinted) {
-	case 0:
-		return marked, nil
-	case 1:
-		a, ok := marked.Conjuncts[0].(clause.Atom)
-		if len(marked.Conjuncts) != 1 || !ok {
-			return clause.And{}, fmt.Errorf("a post holding hints written as %#v, not one atom", marked)
-		}
-		h := hinted[0]
-		return clause.AndOf(clause.Apply{Post: a, Out: h.Out, Unchanged: h.Unchanged, Copies: h.Copies, Reads: h.Reads}), nil
+	h, ok, err := clause.OneHintedApply(post)
+	if err != nil || !ok {
+		return marked, err
 	}
-	return clause.And{}, fmt.Errorf("the hints of %d next-state functions on one edge are not written yet", len(hinted))
+	a, isAtom := marked.Conjuncts[0].(clause.Atom)
+	if len(marked.Conjuncts) != 1 || !isAtom {
+		return clause.And{}, fmt.Errorf("a post holding hints written as %#v, not one atom", marked)
+	}
+	return clause.AndOf(clause.Apply{Post: a, Out: h.Out, Unchanged: h.Unchanged, Copies: h.Copies, Reads: h.Reads}), nil
 }
 
 // Composing is how a composing tool reads its operands' clauses and writes

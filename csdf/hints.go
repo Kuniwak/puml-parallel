@@ -259,3 +259,36 @@ func readsOf(text string) ([]Read, error) {
 	}
 	return out, nil
 }
+
+// Written are h as the hint lines written before its edge, each with no
+// line break: a CSDF-HINT-UNCHANGED, a CSDF-HINT-COPIES and a
+// CSDF-HINT-READS line, each when h has that kind (EdgeHints reads them
+// back).
+func (h Hints) Written() []string {
+	var out []string
+	if len(h.Unchanged) > 0 {
+		vars := make([]string, len(h.Unchanged))
+		for i, v := range h.Unchanged {
+			vars[i] = string(v)
+		}
+		out = append(out, "' "+cst.UnchangedMarker+" "+strings.Join(vars, ", "))
+	}
+	if len(h.Copies) > 0 {
+		copies := make([]string, len(h.Copies))
+		for i, c := range h.Copies {
+			copies[i] = string(c.To) + " ← " + string(c.From)
+		}
+		out = append(out, "' "+cst.CopiesMarker+" "+strings.Join(copies, ", "))
+	}
+	if len(h.Reads) > 0 {
+		reads := make([]string, len(h.Reads))
+		for i, r := range h.Reads {
+			reads[i] = r.Key + ":"
+			for _, v := range r.Holes {
+				reads[i] += " $" + string(v)
+			}
+		}
+		out = append(out, "' "+cst.ReadsMarker+" "+strings.Join(reads, ", "))
+	}
+	return out
+}

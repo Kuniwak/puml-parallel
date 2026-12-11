@@ -1,5 +1,7 @@
 package clause
 
+import "fmt"
+
 // Formula is a clause: a conjunction of atoms, builtins and ∃.
 type Formula interface{ isFormula() }
 
@@ -118,6 +120,20 @@ func HintedApplies(post And) []Apply {
 		}
 	}
 	return out
+}
+
+// OneHintedApply is the one apply of post holding hints (HintedApplies),
+// ok false when it holds none. Two or more, which a composition gives,
+// are an error: their hints are not written as one edge's lines yet.
+func OneHintedApply(post And) (a Apply, ok bool, err error) {
+	hinted := HintedApplies(post)
+	switch len(hinted) {
+	case 0:
+		return Apply{}, false, nil
+	case 1:
+		return hinted[0], true, nil
+	}
+	return Apply{}, false, fmt.Errorf("the hints of %d next-state functions on one edge are not written yet", len(hinted))
 }
 
 // Hinted says whether a holds a hint.

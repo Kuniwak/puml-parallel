@@ -1065,8 +1065,10 @@ func (p *sourceParser) readTextDirective(marker, body string) error {
 		*p.sink = append(*p.sink, &cst.UnchangedSyntax{Pos: at, Directive: d, Text: text})
 	case cst.CopiesMarker:
 		*p.sink = append(*p.sink, &cst.CopiesSyntax{Pos: at, Directive: d, Text: text})
-	default:
+	case cst.ReadsMarker:
 		*p.sink = append(*p.sink, &cst.ReadsSyntax{Pos: at, Directive: d, Text: text})
+	default:
+		return fmt.Errorf("the %s line at line %d is no hint line", marker, p.line)
 	}
 	p.skipLine()
 	return nil
