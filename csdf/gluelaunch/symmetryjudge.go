@@ -1,48 +1,38 @@
-package csdflintcmd
+package gluelaunch
 
 import (
 	"errors"
 	"fmt"
 	"io"
-	"os"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/checks"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/explore"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/symmetry"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/gluelaunch"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/lint"
-	"github.com/Kuniwak/puml-parallel/v14/tools/toolinput"
 )
 
-var _ explore.Side = (*gluelaunch.Lazy)(nil)
+var _ explore.Side = (*Lazy)(nil)
 
-// symmetryJudges judge the declaration of SYMMETRIC of checks data over
-// a diagram (explore.JudgeSymmetry), asking the glue of its language
-// what only the language tells, the glue started at the first question,
-// sent the data first (gluelaunch.Lazy), once of each language.
-type symmetryJudges struct {
-	given  gluelaunch.GivenGlues
+// SymmetryJudge judges the declaration of SYMMETRIC of checks data over
+// a diagram (explore.JudgeSymmetry), as csdflint -checks does, asking
+// the glue of the diagram's language among those given what only the
+// language tells: the glue started at the first question, sent the data
+// first (Lazy), once of each language.
+type SymmetryJudge struct {
+	given  GivenGlues
 	raw    []byte
 	data   *checks.Data
 	env    func(string) string
 	stderr io.Writer
-	glues  map[string]*gluelaunch.Lazy
+	glues  map[string]*Lazy
 }
 
-// newSymmetryJudges are the symmetryJudges of the checks data at path,
-// asking the glues given.
-func newSymmetryJudges(path string, given gluelaunch.GivenGlues, env func(string) string, stderr io.Writer) (*symmetryJudges, error) {
-	raw, err := os.ReadFile(path)
-	if err != nil {
-		return nil, err
-	}
-	data, err := toolinput.ReadChecksData(path)
-	if err != nil {
-		return nil, err
-	}
-	return &symmetryJudges{given: given, raw: raw, data: data, env: env, stderr: stderr, glues: map[string]*gluelaunch.Lazy{}}, nil
+// NewSymmetryJudge is the SymmetryJudge of the checks data data, read of
+// raw, asking the glues given, started in env writing to stderr.
+func NewSymmetryJudge(given GivenGlues, raw []byte, data *checks.Data, env func(string) string, stderr io.Writer) *SymmetryJudge {
+	return &SymmetryJudge{given: given, raw: raw, data: data, env: env, stderr: stderr, glues: map[string]*Lazy{}}
 }
 
 // unanswered is a question of symmetry the glue cannot be asked: why.
@@ -50,10 +40,10 @@ type unanswered struct{ why string }
 
 func (u *unanswered) Error() string { return u.why }
 
-// judge is what judging the declaration finds of d. What the glue cannot
+// Judge is what judging the declaration finds of d. What the glue cannot
 // be asked, a glue not found or not answering a question, is one finding
 // of the whole declaration not judged.
-func (s *symmetryJudges) judge(d *core.Diagram) ([]lint.SymmetryFinding, error) {
+func (s *SymmetryJudge) Judge(d *core.Diagram) ([]symmetry.Finding, error) {
 	c, err := s.data.Glue()
 	if err != nil {
 		return nil, err
@@ -88,20 +78,13 @@ func (s *symmetryJudges) judge(d *core.Diagram) ([]lint.SymmetryFinding, error) 
 	found, err := explore.JudgeSymmetry(d, c, g, answers)
 	var u *unanswered
 	if errors.As(err, &u) {
-		return []lint.SymmetryFinding{{Why: u.why, Unjudged: true}}, nil
+		return []symmetry.Finding{{Why: u.why, Unjudged: true}}, nil
 	}
-	if err != nil {
-		return nil, err
-	}
-	out := make([]lint.SymmetryFinding, len(found))
-	for i, f := range found {
-		out[i] = lint.SymmetryFinding{Line: f.Line, Why: f.Why, Unjudged: f.Unjudged}
-	}
-	return out, nil
+	return found, err
 }
 
 // glueOf is the glue of the language recorded, nil for none.
-func (s *symmetryJudges) glueOf(recorded *core.Language) *gluelaunch.Lazy {
+func (s *SymmetryJudge) glueOf(recorded *core.Language) *Lazy {
 	language := ""
 	if recorded != nil {
 		language = recorded.Name
@@ -109,13 +92,13 @@ func (s *symmetryJudges) glueOf(recorded *core.Language) *gluelaunch.Lazy {
 	if g, ok := s.glues[language]; ok {
 		return g
 	}
-	g := gluelaunch.NewLazy(s.given, recorded, s.raw, s.data.NamesProperties(), s.env, s.stderr)
+	g := NewLazy(s.given, recorded, s.raw, s.data.NamesProperties(), s.env, s.stderr)
 	s.glues[language] = g
 	return g
 }
 
 // Close ends every glue started.
-func (s *symmetryJudges) Close() error {
+func (s *SymmetryJudge) Close() error {
 	var errs []error
 	for _, g := range s.glues {
 		errs = append(errs, g.Close())

@@ -1,29 +1,20 @@
 package lint
 
 import (
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/symmetry"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/lintreport"
 )
 
-// SymmetryFinding is a thing the judging of a declaration of SYMMETRIC
-// finds of a diagram (explore.JudgeSymmetry): Why, of the clause of the
-// edge drawn at Line, 0 of the whole declaration; Unjudged when what it
-// says could not be judged, rather than found to tell two IDs apart.
-type SymmetryFinding struct {
-	Line     int
-	Why      string
-	Unjudged bool
-}
-
 // SymmetryJudge judges the declaration of SYMMETRIC of the checks data
 // csdflint -checks gives over a diagram; an error is a glue that failed.
-type SymmetryJudge func(d *core.Diagram) ([]SymmetryFinding, error)
+type SymmetryJudge func(d *core.Diagram) ([]symmetry.Finding, error)
 
 // SymmetryRules are the rules of the declaration of SYMMETRIC judge
 // judges, its failures told to fail: SymmetricTellsIDsApartRule and
 // SymmetricUnjudgedRule, judging each input once.
 func SymmetryRules(judge SymmetryJudge, fail func(error)) []Rule {
-	j := &judged{judge: judge, fail: fail, of: map[*Input][]SymmetryFinding{}}
+	j := &judged{judge: judge, fail: fail, of: map[*Input][]symmetry.Finding{}}
 	return []Rule{SymmetricTellsIDsApartRule{j}, SymmetricUnjudgedRule{j}}
 }
 
@@ -31,14 +22,14 @@ func SymmetryRules(judge SymmetryJudge, fail func(error)) []Rule {
 type judged struct {
 	judge SymmetryJudge
 	fail  func(error)
-	of    map[*Input][]SymmetryFinding
+	of    map[*Input][]symmetry.Finding
 }
 
 // findings are those of in whose Unjudged is unjudged, a finding of no
 // line at the start edge, of no edge, so that no CSDF-LINT-DISABLE line
 // disables it.
 func (j *judged) findings(in *Input, unjudged bool, id string, severity Severity, message func(string) string) []Finding {
-	if j == nil || in.Diagram == nil {
+	if in.Diagram == nil {
 		return nil
 	}
 	found, ok := j.of[in]

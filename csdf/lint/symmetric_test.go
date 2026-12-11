@@ -2,6 +2,7 @@ package lint_test
 
 import (
 	"errors"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/symmetry"
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
@@ -15,22 +16,22 @@ const symmetricSource = "@startuml\nstate \"s0\" as s0\n[*] --> s0\ns0 --> s0 : 
 
 func TestSymmetryRulesReportWhatTheJudgeFinds(t *testing.T) {
 	tests := map[string]struct {
-		found []lint.SymmetryFinding
+		found []symmetry.Finding
 		want  []lint.Finding
 	}{
 		"nothing found": {},
 		"a clause telling the IDs apart, an ERROR on its edge": {
-			found: []lint.SymmetryFinding{{Line: 4, Why: "the atom 'x' tells the symmetric IDs apart"}},
+			found: []symmetry.Finding{{Line: 4, Why: "the atom 'x' tells the symmetric IDs apart"}},
 			want: []lint.Finding{{Row: lintreport.Row{File: "a.puml", StartLine: 4, EndLine: 4, RuleID: "symmetric-tells-ids-apart", Severity: lint.SeverityError,
 				Message: "SYMMETRIC is declared of types whose IDs this tells apart, so --symmetry would be unsound: the atom 'x' tells the symmetric IDs apart."}, EdgeLine: 4}},
 		},
 		"the whole declaration, an ERROR at the start edge of no edge": {
-			found: []lint.SymmetryFinding{{Why: "m.go:3: i is ordered"}},
+			found: []symmetry.Finding{{Why: "m.go:3: i is ordered"}},
 			want: []lint.Finding{{Row: lintreport.Row{File: "a.puml", StartLine: 3, EndLine: 3, RuleID: "symmetric-tells-ids-apart", Severity: lint.SeverityError,
 				Message: "SYMMETRIC is declared of types whose IDs this tells apart, so --symmetry would be unsound: m.go:3: i is ordered."}}},
 		},
 		"what could not be judged, a WARN": {
-			found: []lint.SymmetryFinding{{Line: 4, Why: "an argument has no type", Unjudged: true}},
+			found: []symmetry.Finding{{Line: 4, Why: "an argument has no type", Unjudged: true}},
 			want: []lint.Finding{{Row: lintreport.Row{File: "a.puml", StartLine: 4, EndLine: 4, RuleID: "symmetric-unjudged", Severity: lint.SeverityWarn,
 				Message: "Whether SYMMETRIC holds is not judged here, so a clean run does not say --symmetry is sound: an argument has no type."}, EdgeLine: 4}},
 		},
@@ -39,7 +40,7 @@ func TestSymmetryRulesReportWhatTheJudgeFinds(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			// Setup
 			in := mustInput(t, "a.puml", []byte(symmetricSource), coreio.NoLift)
-			judge := func(*core.Diagram) ([]lint.SymmetryFinding, error) { return tc.found, nil }
+			judge := func(*core.Diagram) ([]symmetry.Finding, error) { return tc.found, nil }
 
 			// Execute
 			got := lint.Run(lint.SymmetryRules(judge, func(err error) { t.Fatal(err) }), in)
@@ -57,7 +58,7 @@ func TestSymmetryRulesJudgeOnceAndTellAFailure(t *testing.T) {
 	in := mustInput(t, "a.puml", []byte(symmetricSource), coreio.NoLift)
 	calls := 0
 	failing := errors.New("the glue died")
-	judge := func(*core.Diagram) ([]lint.SymmetryFinding, error) { calls++; return nil, failing }
+	judge := func(*core.Diagram) ([]symmetry.Finding, error) { calls++; return nil, failing }
 	var failed error
 
 	// Execute

@@ -321,7 +321,7 @@ func TestJudgeSymmetryLeavesUnjudgedAFunctionOfAnUntypedArgument(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !slices.ContainsFunc(found, func(f SymmetryFinding) bool {
+	if !slices.ContainsFunc(found, func(f symred.Finding) bool {
 		return f.Unjudged && f.Line == 7 && strings.Contains(f.Why, "an argument has no type to list them")
 	}) {
 		t.Errorf("findings %+v, want f unjudged at line 7", found)

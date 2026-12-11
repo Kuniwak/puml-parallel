@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
+	"os"
 	"slices"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
@@ -15,6 +16,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/rewrite"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/Kuniwak/puml-parallel/v14/tools/toolglue"
+	"github.com/Kuniwak/puml-parallel/v14/tools/toolinput"
 	"github.com/Kuniwak/puml-parallel/v14/version"
 )
 
@@ -41,12 +43,12 @@ func NewMainFunc() cli.MainFunc[*Options] {
 		glueRules := gluelaunch.NewLintRules(opts.Glue, inout.Env, inout.Stderr, fail)
 		var symmetryRules []lint.Rule
 		if opts.Checks != "" {
-			judges, err := newSymmetryJudges(opts.Checks, opts.Glue, inout.Env, inout.Stderr)
+			judge, err := symmetryJudge(opts.Checks, opts.Glue, inout)
 			if err != nil {
 				return &tools.ExitStatusError{Status: 2, Message: fmt.Sprintf("-checks: %s", tools.UserFacingError(err, false))}
 			}
-			defer func() { fail(judges.Close()) }()
-			symmetryRules = lint.SymmetryRules(judges.judge, fail)
+			defer func() { fail(judge.Close()) }()
+			symmetryRules = lint.SymmetryRules(judge.Judge, fail)
 		}
 
 		var findings []lint.Finding
@@ -126,4 +128,18 @@ func rewriteInput(opts *Options, inout *cli.ProcInout) error {
 	}
 	fmt.Fprint(inout.Stdout, out)
 	return nil
+}
+
+// symmetryJudge is the judge of the declaration of SYMMETRIC of the
+// checks data at path, asking the glues given.
+func symmetryJudge(path string, given gluelaunch.GivenGlues, inout *cli.ProcInout) (*gluelaunch.SymmetryJudge, error) {
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		return nil, err
+	}
+	data, err := toolinput.ReadChecksData(path)
+	if err != nil {
+		return nil, err
+	}
+	return gluelaunch.NewSymmetryJudge(given, raw, data, inout.Env, inout.Stderr), nil
 }
