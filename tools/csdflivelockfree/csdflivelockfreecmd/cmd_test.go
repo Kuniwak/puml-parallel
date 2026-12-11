@@ -68,7 +68,7 @@ func TestNewMainFuncTellsAStructuralCandidate(t *testing.T) {
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			exitStatus, spy := cli.RunSpied(t.Context(), command(), toolsgluetest.EnvIfGoGlue(tc.Glue, glueEnv), tc.Stdin, tc.Args...)
+			exitStatus, spy := cli.RunSpied(t.Context(), command(), toolsgluetest.EnvIfGlue(tc.Glue, glueEnv), tc.Stdin, tc.Args...)
 
 			// Assert
 			if exitStatus != 0 || withoutDeprecations(spy.Stderr.String()) != "" {

@@ -108,7 +108,7 @@ state "Z" as z
 			cmdFunc := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())
 			spy := cli.SpyProcInout()
 			spy.Stdin = cli.StubStdin(strings.NewReader(testCase.Stdin))
-			spy.Env = gluetest.EnvIfGoGlue(testCase.GoGlue, glueEnv)
+			spy.Env = gluetest.EnvIfGlue(testCase.GoGlue, glueEnv)
 
 			// Act
 			exitStatus := cmdFunc(testCase.Args, spy.New(t.Context()))

@@ -136,10 +136,10 @@ func EvaluatorArgs(env map[string]string, language string, args ...string) []str
 	return []string{"-evaluator", Evaluator(env, language, args...)}
 }
 
-// EnvIfGoGlue is env, the environment BuildGlues gave, when goGlue, a
-// test case running csdfglue-go, else none.
-func EnvIfGoGlue(goGlue bool, env map[string]string) map[string]string {
-	if goGlue {
+// EnvIfGlue is env, the environment BuildGlues gave, when glue, a test
+// case running a glue of it, else none.
+func EnvIfGlue(glue bool, env map[string]string) map[string]string {
+	if glue {
 		return env
 	}
 	return nil
