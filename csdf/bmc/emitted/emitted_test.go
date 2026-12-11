@@ -347,6 +347,9 @@ func TestLabelsAreTheEdgesAndWhatWasRemoved(t *testing.T) {
 	if len(edges) != 3 || edges[0].Channel != "set" || !edges[0].SelfLoop {
 		t.Errorf("Edges = %v, want the labels of the three edges", edges)
 	}
+	if got := []string{edges[0].Src, edges[1].Src, edges[2].Src}; !cmp.Equal(got, []string{"counting", "counting", "waiting"}) {
+		t.Errorf("the sources of Edges = %q, want those of the diagram", got)
+	}
 	if diff := cmp.Diff(map[string][]string{"cone": {"k"}}, removed); diff != "" {
 		t.Errorf("Removed (-want +got):\n%s", diff)
 	}

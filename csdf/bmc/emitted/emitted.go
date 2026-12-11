@@ -562,6 +562,7 @@ func (m *emittedModel) Edges() []model.Edge {
 	out := make([]model.Edge, len(m.d.Edges))
 	for i, e := range m.d.Edges {
 		out[i] = e.Label
+		out[i].Src = e.Src
 	}
 	return out
 }

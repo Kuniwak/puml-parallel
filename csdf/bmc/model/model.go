@@ -257,12 +257,14 @@ type Labelled struct {
 	Values []*value.Value
 }
 
-// Edge is what a driver reads of an edge of the IR: its channel and the
+// Edge is what a driver reads of an edge of the IR: its source, the
+// control state it leaves, its channel and the
 // fields of its event, in order, whether it is a self-loop, the names its
 // guard and post read or write but the frames, the variables of its
 // destination its step may change, and the ghosts its event updates, each
 // sorted.
 type Edge struct {
+	Src           string
 	Channel       string
 	Fields        []Field
 	SelfLoop      bool
