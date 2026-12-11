@@ -80,11 +80,11 @@ func TestEmitRefusesWhatItDoesNotTranslateByName(t *testing.T) {
 		data *checks.Data
 		want string
 	}{
-		"another language":        {counter(target.NameLean, dec), counted, "not written in isabelle"},
-		"a builtin":               {counter(target.NameIsabelle, clause.Builtin{Op: "empty"}), counted, "the builtin empty"},
-		"an ∃":                    {counter(target.NameIsabelle, clause.Exists{Type: "Count"}), counted, "an ∃"},
-		"a ghost":                 {counter(target.NameIsabelle, dec), &checks.Data{Types: counted.Types, Ghosts: []checks.DataGhost{{Name: "g"}}}, "a ghost"},
-		"a type not given":        {counter(target.NameIsabelle, dec), &checks.Data{}, "gives no type Count"},
+		"another language": {counter(target.NameLean, dec), counted, "not written in isabelle"},
+		"a builtin":        {counter(target.NameIsabelle, clause.Builtin{Op: "empty"}), counted, "the builtin empty"},
+		"an ∃":             {counter(target.NameIsabelle, clause.Exists{Type: "Count"}), counted, "an ∃"},
+		"a ghost":          {counter(target.NameIsabelle, dec), &checks.Data{Types: counted.Types, Ghosts: []checks.DataGhost{{Name: "g"}}}, "a ghost"},
+		"a type not given": {counter(target.NameIsabelle, dec), &checks.Data{}, "gives no type Count"},
 		"a promotion": {func() *core.Diagram {
 			d := counter(target.NameIsabelle, dec)
 			d.Families = []core.FamilyStates{{}}
