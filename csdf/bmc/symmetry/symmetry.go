@@ -22,6 +22,16 @@ func Errorf(format string, args ...any) error {
 	return &Error{Why: fmt.Sprintf(format, args...)}
 }
 
+// Finding is a thing the judging of a declaration of SYMMETRIC finds
+// (explore.JudgeSymmetry), which csdflint reports: Why, of the clause of
+// the edge drawn at Line, 0 of the whole declaration; Unjudged when what
+// it says could not be judged, rather than found to tell two IDs apart.
+type Finding struct {
+	Line     int
+	Why      string
+	Unjudged bool
+}
+
 // IDs are the groups of IDs of the symmetric types, each sorted: every ID
 // of a group, and every renaming of the IDs within their groups.
 type IDs struct {

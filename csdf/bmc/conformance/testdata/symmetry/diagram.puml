@@ -1,7 +1,8 @@
 @startuml LAMPS
 ' Lamps each made, then turned on and off, interchangeably:
 ' --symmetry stores a state by one renaming of the lamps (csdfirsym
-' annotates diagram.json; csdfirbmc --symmetry agrees).
+' annotates diagram.json; csdfirbmc --symmetry agrees). The declaration
+' of SYMMETRIC is judged to hold as csdflint -checks judges it.
 state "running" as running {
   state "lamps : (l : L) ⇸ Lamp" as runningLamps <<promote>> {
     !include local/LAMP.puml

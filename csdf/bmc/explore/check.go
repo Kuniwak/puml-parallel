@@ -5,6 +5,7 @@ import (
 	"slices"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 )
 
 // What the walk refuses before it starts, as csdfirbmc does
@@ -79,19 +80,21 @@ func (m *Model) checkFields() error {
 // the types of the fields of its event.
 type placedClause struct {
 	where  string
+	line   int // the line of its edge, 0 for none
 	clause []formula
 	fields map[string]string
 }
 
 func (m *Model) clauses() []placedClause {
-	out := []placedClause{{where: "the start edge", clause: m.initPost}}
+	out := []placedClause{{where: "the start edge", line: m.initLine, clause: m.initPost}}
 	for i := range m.edges {
 		e := &m.edges[i]
 		fields := map[string]string{}
 		for _, f := range e.fields {
 			fields[f.Name] = e.fieldType(f.Name)
 		}
-		out = append(out, placedClause{e.describe(), e.guard, fields}, placedClause{e.describe(), e.post, fields})
+		line := core.First(e.drawn).Line
+		out = append(out, placedClause{e.describe(), line, e.guard, fields}, placedClause{e.describe(), line, e.post, fields})
 	}
 	return out
 }
