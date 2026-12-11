@@ -28,12 +28,12 @@ func SpellWith(g Glue) core.Spell {
 }
 
 // plainAtom says whether c is an atom g writes as it is: one holding no
-// hinted hole, which a let binds (letOf).
+// hinted hole, which a let binds (clause.AtomLet).
 func plainAtom(c clause.Formula) bool {
 	a, ok := c.(clause.Atom)
 	if !ok {
 		return false
 	}
-	_, bindings := letOf(a)
+	_, bindings := clause.AtomLet(a)
 	return bindings == nil
 }
