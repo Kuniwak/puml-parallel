@@ -11,7 +11,7 @@ import (
 func TestNewMainFuncLiftsTheMarkersOfTheDiagram(t *testing.T) {
 	// The failures go beside the diagram, so that two runs on two diagrams
 	// list them alike once the diagrams' paths are taken out.
-	lifttest.Check(t, tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc()), func(path string) []string {
+	lifttest.Check(t, tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc()), goGlueEnv, func(path string) []string {
 		return []string{"-o", path + ".out", path, filepath.Join("testdata", "empty.tsv")}
 	})
 }

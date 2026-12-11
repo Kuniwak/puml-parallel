@@ -16,7 +16,7 @@ import (
 
 type Options struct {
 	Common *tools.CommonOptions
-	// Glue names the glue lifting the markers of a language other than go.
+	// Glue names the glues lifting the markers of a diagram's language.
 	Glue gluelaunch.GivenGlues
 	// Notation spells the conditions when Output spells them.
 	Notation   logic.Notation
