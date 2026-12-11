@@ -311,7 +311,7 @@ func TestParseRefusesATermHoleNamingTheRewrite(t *testing.T) {
 			_, err := Parse(text)
 
 			// Assert
-			assertErrorContains(t, err, "csdflint -rewrite")
+			assertErrorContains(t, err, "csdflint -rewrite writes it as the glue's index, field or let, an environment function as the language's call")
 		})
 	}
 }
