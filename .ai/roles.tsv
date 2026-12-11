@@ -18,6 +18,7 @@ csdf/animation/web/scriptload/scripttest	test double for the scripts a page test
 csdf/animation/web/tutorial	writer of a tutorial web page from its scenario
 csdf/animation/web/tutorial/tutorialtest	writer of a tutorial scenario's files for a test
 csdf/bmc/bfs	bounded breadth-first traversal of a model shared by the drivers
+csdf/bmc/bmcir	reads csdfbmcir, a diagram's csdfir with its checks data
 csdf/bmc/check	bounded model checker over any model.Model, folding a BFS into csdfirbmc's result
 csdf/bmc/checks	schema of a Go glue checks module (types, ghosts, invariants, environment, symmetry)
 csdf/bmc/cliflag	parsing of csdfirbmc's command-line flags shared by the Go command lines
