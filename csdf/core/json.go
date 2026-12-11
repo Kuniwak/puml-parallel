@@ -12,12 +12,13 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/jsonstrict"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/optmap"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/types"
 )
 
 // DiagramJSONVersion is the version of the shape DiagramDoc writes; a
 // reader refuses another.
-const DiagramJSONVersion = 6
+const DiagramJSONVersion = 7
 
 // DiagramDoc is a diagram in JSON, for a program such as csdfirbmc: its
 // states in order, the labels of those labelled apart from their IDs, and
@@ -32,7 +33,11 @@ const DiagramJSONVersion = 6
 // declared types; version 4, the line of each end edge, which has no
 // guard; version 5, the positions each edge, end edge and the start edge
 // was drawn at (PositionDoc) in place of their lines and origins; version 6,
-// the post mode, and the apply conjunct of a post in next-state-func mode.
+// the post mode, and the apply conjunct of a post in next-state-func mode;
+// version 7, what the diagram held but its document dropped: the
+// diagram's own observation, the blocks and labels of each family, and the
+// hint of each ∃, so that a diagram read back from its document is the
+// diagram.
 type DiagramDoc struct {
 	Version int `json:"version"`
 	// PostMode is how the diagram's posts read, predicate or
@@ -50,6 +55,9 @@ type DiagramDoc struct {
 	Ends      []EndDoc            `json:"ends"`
 	Assumes   []AssumptionDoc     `json:"assumes"`
 	Families  []FamilyDoc         `json:"families"`
+	// Observes is the diagram's observation, as FamilyDoc.Observes is a
+	// family's, left out when it declares none (Diagram.Observes).
+	Observes *[]ObservableDoc `json:"observes,omitempty"`
 	// Language is the language the diagram records, left out when it
 	// records none (Diagram.Language).
 	Language *Language `json:"language,omitempty"`
@@ -62,9 +70,11 @@ type DiagramDoc struct {
 // parameter Key and KeyType, the type of the IDs that key the map, its
 // local states in order, the start state among them, which is absence, and
 // the variables of every local state with their types, an instance's
-// fields there (an empty list for one with none), and, when its local
-// diagram declares one, its observation (Observes), none when everything
-// is observed.
+// fields there (an empty list for one with none); the alias of its block
+// in each state of the diagram it is written in, and the labels of the
+// local states labelled apart from their IDs, both outside the meaning as
+// the diagram's labels are; and, when its local diagram declares one, its
+// observation (Observes), none when everything is observed.
 type FamilyDoc struct {
 	Map      string              `json:"map"`
 	Key      string              `json:"key"`
@@ -72,6 +82,8 @@ type FamilyDoc struct {
 	Init     string              `json:"init"`
 	States   []string            `json:"states"`
 	Vars     map[string][]VarDoc `json:"vars"`
+	Blocks   map[string]string   `json:"blocks"`
+	Labels   map[string]string   `json:"labels"`
 	Observes *[]ObservableDoc    `json:"observes,omitempty"`
 }
 
@@ -84,8 +96,12 @@ type ObservableDoc struct {
 	Var    string
 }
 
+// IsView says whether d declares a view, as Observable.IsView says of
+// the observable it is; else it declares a state variable.
+func (d ObservableDoc) IsView() bool { return d.View != "" }
+
 func (d ObservableDoc) MarshalJSON() ([]byte, error) {
-	if d.View != "" {
+	if d.IsView() {
 		return json.Marshal(struct {
 			View   string   `json:"view"`
 			States []string `json:"states"`
@@ -139,7 +155,7 @@ func observationOf(docs *[]ObservableDoc) *Observation {
 	}
 	o := &Observation{}
 	for _, d := range *docs {
-		if d.View != "" {
+		if d.IsView() {
 			o.Observables = append(o.Observables, Observable{Name: d.View, States: append([]string{}, d.States...)})
 		} else {
 			o.Observables = append(o.Observables, Observable{Name: d.Var})
@@ -254,6 +270,21 @@ type FormulaDoc struct {
 	Exists   *ExistsDoc
 	AnyValue *AnyValueDoc
 	Apply    *ApplyDoc
+	Promote  *PromoteDoc
+}
+
+// PromoteDoc is a next-state term of promotion (clause.Promote), its kind
+// its op: Body its local next-state function, empty for a removal or an
+// omitted local post; Map and Key the entry written; Source and Target the
+// local states its op carries; Locals the local names it binds in Body.
+type PromoteDoc struct {
+	Op     clause.PromoteOp `json:"-"`
+	Body   []FormulaDoc     `json:"body"`
+	Map    TermDoc          `json:"map"`
+	Key    TermDoc          `json:"key"`
+	Source string           `json:"source,omitempty"`
+	Target string           `json:"target,omitempty"`
+	Locals []string         `json:"locals"`
 }
 
 // ApplyDoc is an apply (clause.Apply): Post the atom of the edge's post,
@@ -359,9 +390,11 @@ func (doc BuiltinDoc) states() ([]string, error) {
 }
 
 // ExistsDoc is ∃: the type it ranges over, and its body, where the variable
-// it binds is the bound index 0. A hint carries no meaning and is not
-// written, and one read has none.
+// it binds is the bound index 0. Hint is the name the clause gave that
+// variable (clause.Exists), left out when it gave none; like the hints of
+// an atom's holes, it carries no meaning.
 type ExistsDoc struct {
+	Hint string       `json:"hint,omitempty"`
 	Type string       `json:"type"`
 	Body []FormulaDoc `json:"body"`
 }
@@ -416,10 +449,19 @@ type AppDoc struct {
 
 // MarshalJSON writes f with its kind.
 func (f FormulaDoc) MarshalJSON() ([]byte, error) {
-	return marshalTagged("conjunct", []variant{
+	variants := []variant{
 		{"atom", f.Atom != nil, f.Atom}, {"builtin", f.Builtin != nil, f.Builtin}, {"exists", f.Exists != nil, f.Exists},
 		{"any_value", f.AnyValue != nil, f.AnyValue}, {"apply", f.Apply != nil, f.Apply},
-	})
+	}
+	for _, op := range clause.PromoteOps {
+		variants = append(variants, variant{string(op), f.isPromote(op), f.Promote})
+	}
+	return marshalTagged("conjunct", variants)
+}
+
+// isPromote says whether f is the next-state term op.
+func (f FormulaDoc) isPromote(op clause.PromoteOp) bool {
+	return f.Promote != nil && f.Promote.Op == op
 }
 
 // UnmarshalJSON reads a conjunct of the kind it names, with the fields of
@@ -430,7 +472,12 @@ func (f *FormulaDoc) UnmarshalJSON(raw []byte) error {
 	var e ExistsDoc
 	var y AnyValueDoc
 	var p ApplyDoc
-	kind, err := unmarshalTagged(raw, "conjunct", []variant{{"atom", true, &a}, {"builtin", true, &b}, {"exists", true, &e}, {"any_value", true, &y}, {"apply", true, &p}})
+	var n PromoteDoc
+	variants := []variant{{"atom", true, &a}, {"builtin", true, &b}, {"exists", true, &e}, {"any_value", true, &y}, {"apply", true, &p}}
+	for _, op := range clause.PromoteOps {
+		variants = append(variants, variant{string(op), true, &n})
+	}
+	kind, err := unmarshalTagged(raw, "conjunct", variants)
 	if err != nil {
 		return err
 	}
@@ -444,8 +491,11 @@ func (f *FormulaDoc) UnmarshalJSON(raw []byte) error {
 		f.AnyValue = &y
 	case "apply":
 		f.Apply = &p
-	default:
+	case "exists":
 		f.Exists = &e
+	default:
+		n.Op = clause.PromoteOp(kind)
+		f.Promote = &n
 	}
 	return nil
 }
@@ -573,11 +623,8 @@ func kindNames(variants []variant) string {
 // compacted are annotations, each with no space but in its strings; nil
 // for none.
 func compacted(annotations map[string]json.RawMessage) map[string]json.RawMessage {
-	if len(annotations) == 0 {
-		return nil
-	}
-	out := make(map[string]json.RawMessage, len(annotations))
-	for k, raw := range annotations {
+	out := optmap.NilIfEmpty(annotations)
+	for k, raw := range out {
 		var b bytes.Buffer
 		if err := json.Compact(&b, raw); err != nil {
 			panic(fmt.Sprintf("core: the annotation %s, decoded as JSON, does not compact: %v", k, err))
@@ -599,6 +646,21 @@ func MarshalDiagram(d *Diagram) ([]byte, error) {
 		return nil, fmt.Errorf("core.MarshalDiagram: %w", err)
 	}
 	return raw, nil
+}
+
+// ReadDiagramLenient reads the diagram of the JSON raw as ReadDiagram
+// does, but passing over a key this release does not read, which a pass
+// writing raw on writes as it is read.
+func ReadDiagramLenient(raw []byte) (*Diagram, error) {
+	var doc DiagramDoc
+	if err := json.Unmarshal(raw, &doc); err != nil {
+		return nil, fmt.Errorf("core.ReadDiagramLenient: %w", err)
+	}
+	d, err := doc.Diagram()
+	if err != nil {
+		return nil, fmt.Errorf("core.ReadDiagramLenient: %w", err)
+	}
+	return d, nil
 }
 
 // ReadDiagram reads the diagram MarshalDiagram wrote from source. Another version,
@@ -634,6 +696,9 @@ func DiagramDocOf(d *Diagram) (DiagramDoc, error) {
 }
 
 func diagramDocOf(d *Diagram) (DiagramDoc, error) {
+	if err := d.PostMode.Named(); err != nil {
+		return DiagramDoc{}, err
+	}
 	if err := TypesDeclared(d); err != nil {
 		return DiagramDoc{}, err
 	}
@@ -642,14 +707,15 @@ func diagramDocOf(d *Diagram) (DiagramDoc, error) {
 		Labels: map[string]string{}, Vars: map[string][]VarDoc{}, Channels: map[string][]string{},
 		Init: d.Init, InitDrawn: PositionDocsOf(d.InitDrawn),
 		Edges: []EdgeDoc{}, Ends: []EndDoc{}, Assumes: []AssumptionDoc{}, Families: []FamilyDoc{},
-		Language: d.Language, Annotations: maps.Clone(d.Annotations),
+		Observes: observableDocs(d.Observes), Language: d.Language, Annotations: maps.Clone(d.Annotations),
 	}
 	var err error
 	for _, f := range d.Families {
 		if f.KeyType.IsZero() {
 			return DiagramDoc{}, fmt.Errorf("the family of %s: its IDs have no type", f.Map)
 		}
-		fd := FamilyDoc{Map: f.Map, Key: f.Key, KeyType: f.KeyType.String(), Init: f.Init, States: append([]string{}, f.States...), Vars: map[string][]VarDoc{}, Observes: observableDocs(f.Observes)}
+		fd := FamilyDoc{Map: f.Map, Key: f.Key, KeyType: f.KeyType.String(), Init: f.Init, States: append([]string{}, f.States...), Vars: map[string][]VarDoc{},
+			Blocks: optmap.EmptyIfNil(f.Blocks), Labels: optmap.EmptyIfNil(f.Labels), Observes: observableDocs(f.Observes)}
 		for _, s := range f.States {
 			if fd.Vars[s], err = varDocs(f.Vars[s], f.Types); err != nil {
 				return DiagramDoc{}, fmt.Errorf("the family of %s, at %s: %w", f.Map, s, err)
@@ -715,13 +781,7 @@ func (doc DiagramDoc) diagram() (*Diagram, error) {
 		return nil, err
 	}
 	d := &Diagram{PostMode: mode, Name: doc.Name, States: append([]string{}, doc.States...), Vars: map[string][]string{},
-		Init: doc.Init, InitDrawn: PositionsOf(doc.InitDrawn), Language: doc.Language, Annotations: compacted(doc.Annotations)}
-	if len(doc.Labels) > 0 {
-		d.Labels = make(map[string]string, len(doc.Labels))
-		for s, l := range doc.Labels {
-			d.Labels[s] = l
-		}
-	}
+		Labels: optmap.NilIfEmpty(doc.Labels), Init: doc.Init, InitDrawn: PositionsOf(doc.InitDrawn), Observes: observationOf(doc.Observes), Language: doc.Language, Annotations: compacted(doc.Annotations)}
 	ts := map[string]types.Type{}
 	for _, s := range slices.Sorted(maps.Keys(doc.Vars)) {
 		if err := readVars(s, doc.Vars[s], d.Vars, ts); err != nil {
@@ -731,7 +791,8 @@ func (doc DiagramDoc) diagram() (*Diagram, error) {
 	if len(ts) > 0 {
 		d.Types = ts
 	}
-	for c, docs := range doc.Channels {
+	for _, c := range slices.Sorted(maps.Keys(doc.Channels)) {
+		docs := doc.Channels[c]
 		fields := []types.Type{}
 		for _, td := range docs {
 			t, err := types.Parse(td)
@@ -779,7 +840,8 @@ func (doc DiagramDoc) diagram() (*Diagram, error) {
 		if err != nil {
 			return nil, fmt.Errorf("the family of %s: the type of its IDs: %w", fd.Map, err)
 		}
-		f := FamilyStates{Map: fd.Map, Key: fd.Key, KeyType: key, Init: fd.Init, States: append([]string{}, fd.States...), Vars: map[string][]string{}, Types: map[string]types.Type{}, Observes: observationOf(fd.Observes)}
+		f := FamilyStates{Map: fd.Map, Key: fd.Key, KeyType: key, Init: fd.Init, States: append([]string{}, fd.States...), Vars: map[string][]string{}, Types: map[string]types.Type{},
+			Blocks: optmap.NilIfEmpty(fd.Blocks), Labels: optmap.NilIfEmpty(fd.Labels), Observes: observationOf(fd.Observes)}
 		if !slices.Equal(slices.Sorted(maps.Keys(fd.Vars)), slices.Sorted(slices.Values(fd.States))) {
 			return nil, fmt.Errorf("the family of %s: its variables are of the states %v, not of each of its states %v", fd.Map, slices.Sorted(maps.Keys(fd.Vars)), fd.States)
 		}
@@ -840,9 +902,15 @@ func formulaDocs(f clause.And) ([]FormulaDoc, error) {
 			if err != nil {
 				return nil, err
 			}
-			out = append(out, FormulaDoc{Exists: &ExistsDoc{Type: c.Type, Body: body}})
+			out = append(out, FormulaDoc{Exists: &ExistsDoc{Hint: c.Hint, Type: c.Type, Body: body}})
 		case clause.AnyValue:
 			out = append(out, FormulaDoc{AnyValue: &AnyValueDoc{Var: termDoc(c.Var), Type: c.Type}})
+		case clause.Promote:
+			body, err := formulaDocs(c.Body)
+			if err != nil {
+				return nil, err
+			}
+			out = append(out, FormulaDoc{Promote: &PromoteDoc{Op: c.Op, Body: body, Map: termDoc(c.Map), Key: termDoc(c.Key), Source: c.Source, Target: c.Target, Locals: append([]string{}, c.Locals...)}})
 		}
 	}
 	return out, nil
@@ -966,6 +1034,8 @@ func (doc FormulaDoc) formula() (clause.Formula, error) {
 			b.Inputs = *doc.Builtin.Inputs
 		}
 		return b, nil
+	case doc.Promote != nil:
+		return doc.Promote.promote()
 	case doc.AnyValue != nil:
 		v, err := doc.AnyValue.Var.term()
 		if err != nil {
@@ -977,7 +1047,7 @@ func (doc FormulaDoc) formula() (clause.Formula, error) {
 		if err != nil {
 			return nil, err
 		}
-		return clause.Exists{Type: doc.Exists.Type, Body: body}, nil
+		return clause.Exists{Hint: doc.Exists.Hint, Type: doc.Exists.Type, Body: body}, nil
 	}
 }
 
@@ -1118,4 +1188,21 @@ func (doc TermDoc) term() (clause.Term, error) {
 		return clause.ParseLiteral(string(doc.Lit.Value))
 	}
 	return nil, fmt.Errorf("a term of no kind")
+}
+
+// promote is the next-state term doc is.
+func (doc PromoteDoc) promote() (clause.Formula, error) {
+	body, err := formulaOfDocs(doc.Body)
+	if err != nil {
+		return nil, err
+	}
+	ts, err := termsOfDocs([]TermDoc{doc.Map, doc.Key})
+	if err != nil {
+		return nil, err
+	}
+	var locals []string
+	if len(doc.Locals) > 0 {
+		locals = doc.Locals
+	}
+	return clause.Promote{Op: doc.Op, Body: body, Map: ts[0], Key: ts[1], Source: doc.Source, Target: doc.Target, Locals: locals}, nil
 }

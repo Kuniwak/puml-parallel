@@ -1,5 +1,7 @@
-// Package coretest builds the diagram JSON tests read, as csdfpromote
-// -format json prints it, from Go values.
+// Package coretest builds, from Go values, what tests of csdf/core
+// diagrams read: the diagram JSON as csdfpromote -format json prints it,
+// diagrams, clauses, environments and LTSs written by hand, and the checks
+// they share.
 package coretest
 
 import (
@@ -48,7 +50,7 @@ func TwoArities(t testing.TB, second ...string) []byte {
 // start carrying fields of the types fieldTypes.
 func JSON(t testing.TB, vars map[string][]string, states []string, fieldTypes []string, edges ...Edge) []byte {
 	t.Helper()
-	d := &core.Diagram{Name: "D", States: states, Vars: vars, Types: map[string]types.Type{}, Channels: map[string][]types.Type{}, Init: states[0], InitDrawn: []core.Position{{File: "d.puml", Line: 3}}}
+	d := &core.Diagram{PostMode: core.PostModePredicate, Name: "D", States: states, Vars: vars, Types: map[string]types.Type{}, Channels: map[string][]types.Type{}, Init: states[0], InitDrawn: []core.Position{{File: "d.puml", Line: 3}}}
 	for _, vs := range vars {
 		for _, v := range vs {
 			d.Types[v] = types.Named("N")

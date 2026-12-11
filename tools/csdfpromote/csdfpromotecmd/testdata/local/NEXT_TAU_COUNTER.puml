@@ -1,0 +1,9 @@
+@startuml
+state "none" as none
+state "idle" as idle
+idle : n ; N
+[*] --> none
+none --> idle : make ; ; Zero()
+idle --> idle : tau ; $n < 3 ; Inc($n)
+' CSDF-POST-MODE next-state-func
+@enduml

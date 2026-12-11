@@ -20,8 +20,8 @@ import (
 // Lift reads the markers of a diagram as the page explores it, in the
 // browser, which holds only the Go glue's table: a diagram recording
 // another language is refused.
-var Lift = gomarkers.LiftRecorded(func(_ clause.And, _ core.Role, l *core.Language) (clause.And, error) {
-	return clause.And{}, fmt.Errorf("the diagram records the language %s %s, but the page explores it in the browser, which reads only the Go glue's markers", l.Name, l.Version)
+var Lift = gomarkers.LiftRecorded(func(_ clause.And, _ core.Role, l *core.Language) (core.Lifted, error) {
+	return core.Lifted{}, fmt.Errorf("the diagram records the language %s %s, but the page explores it in the browser, which reads only the Go glue's markers", l.Name, l.Version)
 })
 
 // ReadDiagram reads the diagram file is, a .puml text or a .png, as the
@@ -60,10 +60,13 @@ func ReadDiagramAs(file, name string, lift coreio.Lift) (string, map[string]stri
 
 // ReadPage reads the page of the diagram file as ReadDiagram reads it: all
 // of it but its drawing, which Drawn gives it, its markers read by lift,
-// the clauses lifted carried by Lifted, and its clauses written back for
-// display by spell carried by Spelled. It answers the diagram too.
+// the clauses lifted carried by Lifted, and the conjuncts the tools made
+// written back for display by spell carried by Spelled
+// (core.ShowingLifted). It answers the diagram too.
 func ReadPage(file string, lift coreio.Lift, spell core.Spell) (Page, *core.Diagram, error) {
 	recording, recorded := proto.RecordingLift(lift)
+	spelling, spelled := proto.RecordingSpell(spell)
+	recording, showing := core.ShowingLifted(recording, spelling)
 	source, includes, d, err := ReadDiagramAs(file, filepath.Base(file), recording)
 	if err != nil {
 		return Page{}, nil, err
@@ -72,8 +75,7 @@ func ReadPage(file string, lift coreio.Lift, spell core.Spell) (Page, *core.Diag
 	if err != nil {
 		return Page{}, nil, err
 	}
-	spelling, spelled := proto.RecordingSpell(spell)
-	if _, err := animation.DisplayOf(d, spelling); err != nil {
+	if _, err := animation.DisplayOf(d, showing); err != nil {
 		return Page{}, nil, fmt.Errorf("%q: %w", file, err)
 	}
 	written, err := spelled()

@@ -17,7 +17,7 @@ type Options struct {
 	Channels []string
 	Input    toolinput.FileInput
 	// Glue names the glue the hiding reads and writes constructs through.
-	Glue gluelaunch.RenderingGlue
+	Glue gluelaunch.GivenGlues
 }
 
 // CommonOptions returns the parsed common options.
@@ -48,9 +48,9 @@ Options:
 			flags.PrintDefaults()
 			fmt.Fprintf(w, `
 Examples:
-  $ csdfhide -evaluator-go -channels 'insert;drop' path/to/file.puml
-  $ csdfhide -evaluator-module csdfbmc.python_glue -channels 'insert;drop' < path/to/file.puml
-  $ csdfparallel -evaluator-go -sync 'sync' a.puml b.puml | csdfhide -evaluator-go -channels 'sync' -
+  $ csdfhide -channels 'insert;drop' path/to/file.puml
+  $ csdfhide -evaluator python=csdfglue-python -channels 'insert;drop' < path/to/file.puml
+  $ csdfparallel -sync 'sync' a.puml b.puml | csdfhide -channels 'sync' -
 `)
 		}
 
@@ -85,10 +85,7 @@ Examples:
 			return nil, fmt.Errorf("csdfhidecmd.NewParseOptionsFunc: -channels: %w", err)
 		}
 
-		glue, err := toolglue.ValidateGlueOptions(&glueRawOpts)
-		if err != nil {
-			return nil, fmt.Errorf("csdfhidecmd.NewParseOptionsFunc: %w", err)
-		}
+		glue := glueRawOpts.Glues
 
 		return &Options{
 			Common:   commonOpts,

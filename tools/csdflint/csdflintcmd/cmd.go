@@ -4,6 +4,8 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
+	"os"
+	"slices"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
@@ -14,6 +16,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/rewrite"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/Kuniwak/puml-parallel/v14/tools/toolglue"
+	"github.com/Kuniwak/puml-parallel/v14/tools/toolinput"
 	"github.com/Kuniwak/puml-parallel/v14/version"
 )
 
@@ -36,10 +39,20 @@ func NewMainFunc() cli.MainFunc[*Options] {
 		}
 
 		var glueErr error
-		glueRules := gluelaunch.NewLintRules(opts.Glue, inout.Env, inout.Stderr, func(err error) { glueErr = errors.Join(glueErr, err) })
+		fail := func(err error) { glueErr = errors.Join(glueErr, err) }
+		glueRules := gluelaunch.NewLintRules(opts.Glue, inout.Env, inout.Stderr, fail)
+		var symmetryRules []lint.Rule
+		if opts.Checks != "" {
+			judge, err := symmetryJudge(opts.Checks, opts.Glue, inout)
+			if err != nil {
+				return &tools.ExitStatusError{Status: 2, Message: fmt.Sprintf("-checks: %s", tools.UserFacingError(err, false))}
+			}
+			defer func() { fail(judge.Close()) }()
+			symmetryRules = lint.SymmetryRules(judge.Judge, fail)
+		}
 
 		var findings []lint.Finding
-		err := toolglue.WithSpelling(opts.Glue.Glues, inout, func(lift coreio.Lift, spell core.Spell) error {
+		err := toolglue.WithSpelling(opts.Glue, inout, func(lift coreio.Lift, spell core.Spell) error {
 			sources := make([]lint.Source, 0, len(opts.Inputs))
 			for _, input := range opts.Inputs {
 				sources = append(sources, lint.Source{File: input.Name, Content: input.Bytes, PostMode: opts.PostMode})
@@ -64,7 +77,7 @@ func NewMainFunc() cli.MainFunc[*Options] {
 				if err != nil {
 					return nil, &tools.ExitStatusError{Status: 2, Message: fmt.Sprintf("%s: %s", in.File, tools.UserFacingError(err, false))}
 				}
-				return append(lint.DefaultRules(spell), rules...), nil
+				return slices.Concat(lint.DefaultRules(spell), rules, symmetryRules), nil
 			}
 			for _, file := range files {
 				found, err := lint.RunFile(file, rulesOf)
@@ -115,4 +128,18 @@ func rewriteInput(opts *Options, inout *cli.ProcInout) error {
 	}
 	fmt.Fprint(inout.Stdout, out)
 	return nil
+}
+
+// symmetryJudge is the judge of the declaration of SYMMETRIC of the
+// checks data at path, asking the glues given.
+func symmetryJudge(path string, given gluelaunch.GivenGlues, inout *cli.ProcInout) (*gluelaunch.SymmetryJudge, error) {
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		return nil, err
+	}
+	data, err := toolinput.ReadChecksData(path)
+	if err != nil {
+		return nil, err
+	}
+	return gluelaunch.NewSymmetryJudge(given, raw, data, inout.Env, inout.Stderr), nil
 }

@@ -40,4 +40,5 @@ degraded --> running : RECOVER
 note bottom of runningReviews
   constrain REVIEW_BEGIN?審査ID?会員ID ; csdfbuiltin.in_($会員ID, $members)
 end note
+' CSDF-POST-MODE predicate
 @enduml

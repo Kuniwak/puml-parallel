@@ -31,12 +31,13 @@ func python(t *testing.T) string {
 // watched: a run still going a minute before the test binary's deadline
 // writes every thread's traceback to its standard error and exits, so a hang
 // names where it waits instead of being killed silently. Its pool workers,
-// watched too, write theirs workersAhead before, and how each ends.
+// watched too, write theirs a little before (workersAhead), and how each ends.
 func pythonCommand(t *testing.T, args []string) *exec.Cmd {
 	t.Helper()
 	seconds := secondsLeft(t)
 	cmd := exec.Command(python(t), watched(seconds, args)...)
-	workers := time.Now().Add(time.Duration(seconds*float64(time.Second)) - workersAhead)
+	run := time.Duration(seconds * float64(time.Second))
+	workers := time.Now().Add(run - workersAhead(run))
 	cmd.Env = append(os.Environ(), "CSDFBMC_WORKER_DEADLINE="+unixSeconds(workers))
 	// A process python3 leaves behind holding its output, such as a pool
 	// worker in a session of its own, would keep the output open, and
@@ -46,9 +47,13 @@ func pythonCommand(t *testing.T, args []string) *exec.Cmd {
 	return cmd
 }
 
-// workersAhead is how long before python3 its pool workers write their
-// tracebacks, so that python3 is still there to wait for them.
-const workersAhead = 5 * time.Second
+// workersAhead is how long before python3, given a run of run, its pool
+// workers write their tracebacks, so that python3 is still there to wait for
+// them: 5s, or half the run when it is shorter than 10s, so the workers'
+// deadline stays after the run's start.
+func workersAhead(run time.Duration) time.Duration {
+	return min(5*time.Second, run/2)
+}
 
 // unixSeconds is t as Python's time.time() gives it.
 func unixSeconds(t time.Time) string {
@@ -56,13 +61,23 @@ func unixSeconds(t time.Time) string {
 }
 
 // secondsLeft is how long a run may take: until a minute before the test
-// binary's deadline, or a day when it has none (go test -timeout 0).
+// binary's deadline, or half the time left when that is less than two
+// minutes, so the watchdog's time stays above zero while any is left; a day
+// when there is no deadline (go test -timeout 0).
 func secondsLeft(t *testing.T) float64 {
 	deadline, ok := t.Deadline()
+	return secondsBefore(deadline, ok, time.Now())
+}
+
+// secondsBefore is how long a run starting at now may take: the time left
+// before deadline less min(a minute, half of it), or a day when there is no
+// deadline (ok is false).
+func secondsBefore(deadline time.Time, ok bool, now time.Time) float64 {
 	if !ok {
 		return (24 * time.Hour).Seconds()
 	}
-	return time.Until(deadline.Add(-time.Minute)).Seconds()
+	left := deadline.Sub(now)
+	return (left - min(time.Minute, left/2)).Seconds()
 }
 
 // watchdog runs the code after it once it has set faulthandler to write the
@@ -225,5 +240,70 @@ func TestAWatchedRunPastItsTimeWritesWhereItWaits(t *testing.T) {
 	}
 	if !strings.Contains(string(out), "waiting_here") {
 		t.Errorf("want the traceback to name waiting_here, got:\n%s", out)
+	}
+}
+
+// A run started when less than a minute of the test binary's time is left
+// still runs and passes: the watchdog keeps back half the time left instead
+// of a minute, so its time stays above zero.
+func TestARunWithLessThanAMinuteLeftRuns(t *testing.T) {
+	gotool, err := exec.LookPath("go")
+	if err != nil {
+		t.Skip("go is not on PATH")
+	}
+	cmd := exec.Command(gotool, "test", "-count=1", "-v", "-timeout", "30s", "-run", "^TestThePromotedExampleStopsOnlyWhenEveryIDIsDone$", ".")
+
+	out, err := cmd.CombinedOutput()
+
+	if err != nil {
+		t.Fatalf("want the test to pass, got %v\n%s", err, out)
+	}
+	if !strings.Contains(string(out), "--- PASS") {
+		t.Errorf("want the test run and passed, got:\n%s", out)
+	}
+}
+
+func TestSecondsBefore(t *testing.T) {
+	now := time.Now()
+	cases := []struct {
+		name        string
+		deadline    time.Time
+		ok          bool
+		wantSeconds float64
+	}{
+		{"30s before the deadline, half is kept back", now.Add(30 * time.Second), true, 15},
+		{"2m before the deadline, a minute is kept back", now.Add(2 * time.Minute), true, 60},
+		{"3m before the deadline, a minute is kept back", now.Add(3 * time.Minute), true, 120},
+		{"with no deadline, a day", time.Time{}, false, (24 * time.Hour).Seconds()},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			seconds := secondsBefore(c.deadline, c.ok, now)
+
+			if seconds != c.wantSeconds {
+				t.Errorf("want %v seconds, got %v", c.wantSeconds, seconds)
+			}
+		})
+	}
+}
+
+func TestWorkersAhead(t *testing.T) {
+	cases := []struct {
+		name string
+		run  time.Duration
+		want time.Duration
+	}{
+		{"a run of 4s, half of it", 4 * time.Second, 2 * time.Second},
+		{"a run of 10s, 5s", 10 * time.Second, 5 * time.Second},
+		{"a run of a minute, 5s", time.Minute, 5 * time.Second},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			got := workersAhead(c.run)
+
+			if got != c.want {
+				t.Errorf("want %v, got %v", c.want, got)
+			}
+		})
 	}
 }

@@ -16,7 +16,7 @@ import (
 type Options struct {
 	Common *tools.CommonOptions
 	// Glue is the glue the composite's constructs are written through.
-	Glue gluelaunch.RenderingGlue
+	Glue gluelaunch.GivenGlues
 	// BaseDir is the directory the paths of REFER expressions are resolved against.
 	BaseDir string
 	Bytes   []byte
@@ -57,8 +57,8 @@ Options:
 			flags.PrintDefaults()
 			fmt.Fprintf(w, `
 Examples:
-  $ csdfcompplantuml -evaluator-go path/to/tree.json
-  $ csdfcompplantuml -evaluator-go -base path/to < path/to/tree.json
+  $ csdfcompplantuml path/to/tree.json
+  $ csdfcompplantuml -base path/to < path/to/tree.json
 `)
 		}
 
@@ -88,10 +88,7 @@ Examples:
 			return nil, fmt.Errorf("csdfcompplantumlcmd.NewParseOptionsFunc: validate arguments failed: %w", err)
 		}
 
-		glue, err := toolglue.ValidateGlueOptions(&glueRaw)
-		if err != nil {
-			return nil, fmt.Errorf("csdfcompplantumlcmd.NewParseOptionsFunc: %w", err)
-		}
+		glue := glueRaw.Glues
 
 		baseDir := *baseFlag
 		if baseDir == "" {

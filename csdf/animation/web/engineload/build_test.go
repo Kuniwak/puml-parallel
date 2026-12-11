@@ -197,9 +197,6 @@ func TestBuilderSaysWhenThereIsNoGo(t *testing.T) {
 }
 
 func TestBuilderBuildsTheEngineOfThisWorkTree(t *testing.T) {
-	if testing.Short() {
-		t.Skip("builds the engine for WebAssembly")
-	}
 	// Setup
 	wd, err := os.Getwd()
 	if err != nil {

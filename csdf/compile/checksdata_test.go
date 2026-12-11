@@ -13,9 +13,14 @@ import (
 const checksDefs = `package defs
 
 import (
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/checks"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
 	other "example.com/other"
 )
+
+func Ns() checks.Domain { return checks.Listed() }
+
+func Zero() *value.Value { return nil }
 
 func Added(total, n *value.Value) *value.Value { return n }
 
@@ -44,10 +49,10 @@ func defsFiles() []sourceFile {
 
 func TestChecksDataModuleCallsTheDefinitionsTheDataNames(t *testing.T) {
 	// Setup
-	raw := []byte(`{"csdf-checks": 1, "types": {"N": {"values": [0, 1]}},
-	  "ghosts": [{"name": "total", "initial": 0, "updates": {"add": "Added"}}],
+	raw := []byte(`{"csdf-checks": 2, "types": {"N": "Ns"},
+	  "ghosts": [{"name": "total", "initial": "Zero", "updates": {"add": "Added"}}],
 	  "invariants": [{"name": "small", "holds": "Small"}],
-	  "environment": {"$_0 fits": {"decide": "Small"}, "$_0 is open": null}}`)
+	  "environment": {"$_0 fits": {"decide": "Small"}, "$_0 is open": false}}`)
 
 	// Execute
 	m, err := checksDataModule("example.com/m", buildLayout(), "/c/checks.json", raw, defsFiles())
@@ -60,11 +65,11 @@ func TestChecksDataModuleCallsTheDefinitionsTheDataNames(t *testing.T) {
 		t.Errorf("the module is no Go: %v\n%s", err, m.files[0].content)
 	}
 	for _, want := range []string{
-		`"N": checks.Listed(value.Int(0), value.Int(1))`,
-		`{Name: "total", Initial: value.Int(0), Updates: map[string]checks.Update{"add": {Reads: []string{"total", "n"}, Fn: func(b glue.Binding) *value.Value { return defs.Added(b["total"], b["n"]) }}}}`,
+		`"N": defs.Ns()`,
+		`{Name: "total", Initial: defs.Zero(), Updates: map[string]checks.Update{"add": {Reads: []string{"total", "n"}, Fn: func(b glue.Binding) *value.Value { return defs.Added(b["total"], b["n"]) }}}}`,
 		`{Name: "small", Reads: []string{"total"}, Holds: func(b glue.Binding) bool { return defs.Small(b["total"]) }}`,
 		`"$_0 fits": checks.Decide(func(args ...*value.Value) bool { return defs.Small(args[0]) })`,
-		`"$_0 is open": checks.Leave()`,
+		`"$_0 is open": checks.Truth(false)`,
 		`"example.com/m/csdf/bmc/checks"`,
 	} {
 		if !strings.Contains(string(m.files[0].content), want) {
@@ -81,7 +86,7 @@ func TestChecksDataModuleCallsTheDefinitionsTheDataNames(t *testing.T) {
 
 func TestChecksDataModuleOfNoFunctionImportsNoDefinitions(t *testing.T) {
 	// Execute
-	m, err := checksDataModule("example.com/m", buildLayout(), "/c/checks.json", []byte(`{"csdf-checks": 1, "types": {}}`), defsFiles())
+	m, err := checksDataModule("example.com/m", buildLayout(), "/c/checks.json", []byte(`{"csdf-checks": 2, "types": {}}`), defsFiles())
 
 	// Assert
 	if err != nil {
@@ -94,17 +99,19 @@ func TestChecksDataModuleOfNoFunctionImportsNoDefinitions(t *testing.T) {
 
 func TestChecksDataModuleRefusesWhatItCannotCall(t *testing.T) {
 	cases := map[string]struct{ data, want string }{
-		"malformed data":          {`{"csdf-checks": 2, "types": {}}`, "csdf-checks 2"},
-		"no such function":        {`{"csdf-checks": 1, "types": {}, "invariants": [{"name": "i", "holds": "Missing"}]}`, "Missing"},
-		"an unexported one":       {`{"csdf-checks": 1, "types": {}, "invariants": [{"name": "i", "holds": "lower"}]}`, "lower"},
-		"a variadic one":          {`{"csdf-checks": 1, "types": {}, "invariants": [{"name": "i", "holds": "Spread"}]}`, "Spread"},
-		"unnamed parameters":      {`{"csdf-checks": 1, "types": {}, "invariants": [{"name": "i", "holds": "Unnamed"}]}`, "Unnamed"},
-		"two results":             {`{"csdf-checks": 1, "types": {}, "invariants": [{"name": "i", "holds": "Pair"}]}`, "Pair"},
-		"a result of no value":    {`{"csdf-checks": 1, "types": {}, "invariants": [{"name": "i", "holds": "Text"}]}`, "Text"},
-		"a truth for a value":     {`{"csdf-checks": 1, "types": {}, "ghosts": [{"name": "g", "initial": 0, "updates": {"e": "Small"}}]}`, "Small"},
-		"a value for a truth":     {`{"csdf-checks": 1, "types": {}, "invariants": [{"name": "i", "holds": "Added"}]}`, "Added"},
-		"another package's Value": {`{"csdf-checks": 1, "types": {}, "invariants": [{"name": "i", "holds": "Foreign"}]}`, "Foreign"},
-		"a method of the name":    {`{"csdf-checks": 1, "types": {}, "invariants": [{"name": "i", "holds": "Method"}]}`, "Method"},
+		"malformed data":          {`{"csdf-checks": 1, "types": {}}`, "csdf-checks 1"},
+		"no such function":        {`{"csdf-checks": 2, "types": {}, "invariants": [{"name": "i", "holds": "Missing"}]}`, "Missing"},
+		"an unexported one":       {`{"csdf-checks": 2, "types": {}, "invariants": [{"name": "i", "holds": "lower"}]}`, "lower"},
+		"a variadic one":          {`{"csdf-checks": 2, "types": {}, "invariants": [{"name": "i", "holds": "Spread"}]}`, "Spread"},
+		"unnamed parameters":      {`{"csdf-checks": 2, "types": {}, "invariants": [{"name": "i", "holds": "Unnamed"}]}`, "Unnamed"},
+		"two results":             {`{"csdf-checks": 2, "types": {}, "invariants": [{"name": "i", "holds": "Pair"}]}`, "Pair"},
+		"a result of no value":    {`{"csdf-checks": 2, "types": {}, "invariants": [{"name": "i", "holds": "Text"}]}`, "Text"},
+		"a truth for a value":     {`{"csdf-checks": 2, "types": {}, "ghosts": [{"name": "g", "initial": "Zero", "updates": {"e": "Small"}}]}`, "Small"},
+		"a value for a type":      {`{"csdf-checks": 2, "types": {"N": "Zero"}}`, "Zero"},
+		"a type for a value":      {`{"csdf-checks": 2, "types": {}, "ghosts": [{"name": "g", "initial": "Ns", "updates": {}}]}`, "Ns"},
+		"a value for a truth":     {`{"csdf-checks": 2, "types": {}, "invariants": [{"name": "i", "holds": "Added"}]}`, "Added"},
+		"another package's Value": {`{"csdf-checks": 2, "types": {}, "invariants": [{"name": "i", "holds": "Foreign"}]}`, "Foreign"},
+		"a method of the name":    {`{"csdf-checks": 2, "types": {}, "invariants": [{"name": "i", "holds": "Method"}]}`, "Method"},
 	}
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {
@@ -137,11 +144,11 @@ func TestDefsFunctionsAreTheFunctionsTheChecksDataMayNameOfTheFiles(t *testing.T
 	for name, f := range fs {
 		got[name] = f.Params
 	}
-	want := map[string][]string{"Added": {"total", "n"}, "Small": {"total"}}
+	want := map[string][]string{"Added": {"total", "n"}, "Small": {"total"}, "Ns": nil, "Zero": nil}
 	if d := cmp.Diff(want, got); d != "" {
 		t.Errorf("(-want +got):\n%s", d)
 	}
-	if fs["Added"].Value == nil || fs["Small"].Truth == nil {
-		t.Errorf("Added gives a value and Small a truth value: %+v", fs)
+	if fs["Added"].Value == nil || fs["Small"].Truth == nil || fs["Ns"].Domain == nil || fs["Zero"].Value == nil {
+		t.Errorf("Added and Zero give a value, Small a truth value and Ns the values of a type: %+v", fs)
 	}
 }

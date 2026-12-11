@@ -984,6 +984,12 @@ func (p *sourceParser) skipTrivia() error {
 				}
 				continue
 			}
+			if body, ok := p.markerBody(cst.ReadsMarker); ok {
+				if err := p.readTextDirective(cst.ReadsMarker, body); err != nil {
+					return fmt.Errorf("csdf.Parser.skipTrivia: %w", err)
+				}
+				continue
+			}
 			if err := p.refuseRetiredHint(); err != nil {
 				return fmt.Errorf("csdf.Parser.skipTrivia: %w", err)
 			}
@@ -1044,9 +1050,9 @@ func (p *sourceParser) refuseRetiredHint() error {
 	return nil
 }
 
-// readTextDirective reads body, the rest of a CSDF-HINT-UNCHANGED or a
-// CSDF-HINT-COPIES line, as marker says, at the current position, its body kept
-// as written.
+// readTextDirective reads body, the rest of a CSDF-HINT-UNCHANGED, a
+// CSDF-HINT-COPIES or a CSDF-HINT-READS line, as marker says, at the
+// current position, its body kept as written.
 func (p *sourceParser) readTextDirective(marker, body string) error {
 	at := p.here()
 	d, rest, err := p.directiveOf(marker, body)
@@ -1054,10 +1060,15 @@ func (p *sourceParser) readTextDirective(marker, body string) error {
 		return err
 	}
 	text := strings.TrimRight(rest, " \t\r")
-	if marker == cst.UnchangedMarker {
+	switch marker {
+	case cst.UnchangedMarker:
 		*p.sink = append(*p.sink, &cst.UnchangedSyntax{Pos: at, Directive: d, Text: text})
-	} else {
+	case cst.CopiesMarker:
 		*p.sink = append(*p.sink, &cst.CopiesSyntax{Pos: at, Directive: d, Text: text})
+	case cst.ReadsMarker:
+		*p.sink = append(*p.sink, &cst.ReadsSyntax{Pos: at, Directive: d, Text: text})
+	default:
+		return fmt.Errorf("the %s line at line %d is no hint line", marker, p.line)
 	}
 	p.skipLine()
 	return nil

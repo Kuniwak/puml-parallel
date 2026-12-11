@@ -343,8 +343,7 @@ compared state by state. The mapping of values onto `val` below is kept;
 a set, an instance and a map of keys other than strings, which have no
 constructor of `val`, are refused. The test is `cmd/difftest` of the
 program model's module, `--proof CMD` the command line of the proof
-model answering the model protocol, with `--max-states`, `--jobs` and
-`--env`.
+model answering the model protocol, with `--max-states` and `--jobs`.
 
 A proof glue's definitions are tested against an evaluation glue on
 sample values. The test takes two diagrams equal but for their clauses,

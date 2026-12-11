@@ -13,19 +13,11 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core/coretest"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/types"
 	"github.com/Kuniwak/puml-parallel/v14/internal/step2test"
 )
-
-func mustParse(t *testing.T, text string) clause.And {
-	t.Helper()
-	f, err := clause.ParseStep2(text)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return f
-}
 
 // sameClauses compares diagrams by their meaning: clauses up to the names of
 // what they bind, and edges whatever line they were read from.
@@ -76,19 +68,19 @@ end note
 @enduml
 `,
 			want: func(t *testing.T) *core.Diagram {
-				return &core.Diagram{
+				return &core.Diagram{PostMode: core.PostModePredicate,
 					Labels:   map[string]string{"s": "数えている"},
 					States:   []string{"s"},
 					Vars:     map[string][]string{"s": {"x"}},
 					Types:    map[string]types.Type{"x": types.Named("N")},
 					Channels: map[string][]types.Type{"inc": {types.Named("N")}},
 					Init:     "s",
-					InitPost: mustParse(t, "$x' = 0"),
+					InitPost: coretest.MustParse(t, "$x' = 0"),
 					Edges: []core.Edge{
 						{Src: "s", Dst: "s", Event: core.Event{Channel: "inc", Fields: []core.Field{{Send: true, Name: "x"}}},
-							Guard: mustParse(t, "$x < 1"), Post: mustParse(t, "$x' = $x + 1")},
+							Guard: coretest.MustParse(t, "$x < 1"), Post: coretest.MustParse(t, "$x' = $x + 1")},
 						{Src: "s", Dst: "s", Event: core.Event{Channel: "reset"},
-							Post: mustParse(t, "$x' = 0")},
+							Post: coretest.MustParse(t, "$x' = 0")},
 					},
 				}
 			},
@@ -110,16 +102,16 @@ end note
 @enduml
 `,
 			want: func(t *testing.T) *core.Diagram {
-				return &core.Diagram{
+				return &core.Diagram{PostMode: core.PostModePredicate,
 					States:   []string{"a", "b"},
 					Vars:     map[string][]string{"a": {"m"}, "b": {"m"}},
 					Types:    map[string]types.Type{"m": types.MapOf(types.Named("K"), types.Named("V"))},
 					Channels: map[string][]types.Type{"put": {types.Named("K"), types.Named("V")}},
 					Init:     "a",
-					InitPost: mustParse(t, "@empty(m')"),
+					InitPost: coretest.MustParse(t, "@empty(m')"),
 					Edges: []core.Edge{
 						{Src: "a", Dst: "b", Event: core.Event{Channel: "put", Fields: []core.Field{{Name: "k"}, {Name: "v"}}},
-							Guard: mustParse(t, "@notin(k, m)"), Post: mustParse(t, "@update(m', m, k, v)")},
+							Guard: coretest.MustParse(t, "@notin(k, m)"), Post: coretest.MustParse(t, "@update(m', m, k, v)")},
 					},
 					Ends: []core.End{{Src: "b"}},
 				}
@@ -155,7 +147,7 @@ s --> s : a ; ; @exists(y : N) (@eq(n', y))
 ' CSDF-POST-MODE predicate
 @enduml
 `
-	want := mustParse(t, "@exists(y : N) (@eq(n', y))")
+	want := coretest.MustParse(t, "@exists(y : N) (@eq(n', y))")
 
 	// Execute
 	got, err := step2test.ReadAuthored("test.puml", strings.NewReader(source))
@@ -332,7 +324,7 @@ s --> s : a ; @exists(y : Y) ($y が大きい)
 ' CSDF-POST-MODE predicate
 @enduml
 `
-	want := mustParse(t, "@exists(y : Y) ($y が大きい)")
+	want := coretest.MustParse(t, "@exists(y : Y) ($y が大きい)")
 
 	// Execute
 	got, err := step2test.Read("test.puml", strings.NewReader(source))

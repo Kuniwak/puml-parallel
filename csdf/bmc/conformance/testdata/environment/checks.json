@@ -1,7 +1,9 @@
 {
-  "csdf-checks": 1,
+  "csdf-checks": 2,
   "types": {
-    "Count": {"values": [0, 1, 2]}
+    "Count": "CountValues"
   },
-  "environment": {"Allowed($_0)": null}
+  "environment": {
+    "Allowed($_0)": true
+  }
 }

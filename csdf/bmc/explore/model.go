@@ -15,21 +15,21 @@ import (
 // Model is a diagram as the walk reads it: its clauses with each atom as a
 // glue receives it, and its literals as values.
 type Model struct {
-	states      []string // its states, in the diagram's order
-	init        string
-	initPost    []formula
-	vars        map[string][]string // state -> its variables, in declaration order
-	types       map[string]string   // state variable -> the name of its type
-	edges       []edge
-	out         map[string][]int // state -> the indices of the edges out of it, in order
-	ends        []end
-	atoms       []*atom                 // every atom, by its id
-	lits        map[string]*value.Value // literal text -> its value
-	families    map[string]*family      // map -> its family
-	familyAt    map[string]*family      // local state -> its family
-	seen        map[string]seen         // local state -> what a clause sees of an instance there
-	removed     map[string][]string     // pass -> the variables it removed (core.Diagram.Removed)
-	independent core.Independence       // the independence a pass annotates (core.Diagram.Independent)
+	states   []string // its states, in the diagram's order
+	init     string
+	initPost []formula
+	initLine int                 // the line the start edge was drawn at, 0 for none
+	vars     map[string][]string // state -> its variables, in declaration order
+	types    map[string]string   // state variable -> the name of its type
+	edges    []edge
+	out      map[string][]int // state -> the indices of the edges out of it, in order
+	ends     []end
+	atoms    []*atom                 // every atom, by its id
+	lits     map[string]*value.Value // literal text -> its value
+	families map[string]*family      // map -> its family
+	familyAt map[string]*family      // local state -> its family
+	seen     map[string]value.Seen   // local state -> what a clause sees of an instance there
+	removed  map[string][]string     // pass -> the variables it removed (core.Diagram.Removed)
 }
 
 // formula is a conjunct of a clause: *atom, builtin or exists.
@@ -232,21 +232,19 @@ func modelOf(d *core.Diagram) (*Model, error) {
 	if m.removed, err = d.Removed(); err != nil {
 		return nil, err
 	}
-	if m.independent, err = d.Independent(); err != nil {
-		return nil, err
-	}
 	for s, vs := range d.Vars {
 		m.vars[s] = vs
 	}
 	for v, t := range d.Types {
 		m.types[v] = t.String()
 	}
+	m.initLine = core.First(d.InitDrawn).Line
 	if m.initPost, err = m.clause(d.InitPost); err != nil {
 		return nil, fmt.Errorf("the start edge: %w", err)
 	}
 	for _, de := range d.Edges {
 		e := edge{src: de.Src, dst: de.Dst, channel: de.Event.Channel, fields: de.Event.Fields, drawn: de.Drawn, event: de.Event.Label()}
-		e.described = fmt.Sprintf("%s --> %s : %s%s", e.src, e.dst, e.event, core.DrawnNote(e.drawn))
+		e.described = de.Described()
 		for i := range de.Event.Fields {
 			e.fieldTypes = append(e.fieldTypes, d.Channels[de.Event.Channel][i].String())
 		}

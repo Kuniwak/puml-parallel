@@ -15,10 +15,9 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfhide/csdfhidecmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfimpl/csdfimplcmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfirbmc/csdfirbmccmd"
-	"github.com/Kuniwak/puml-parallel/v14/tools/csdfircone/csdfirconecmd"
+	"github.com/Kuniwak/puml-parallel/v14/tools/csdfirbmcshrink/csdfirbmcshrinkcmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfircover/csdfircovercmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfiremit/csdfiremitcmd"
-	"github.com/Kuniwak/puml-parallel/v14/tools/csdfirpor/csdfirporcmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdflint/csdflintcmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdflivelockfree/csdflivelockfreecmd"
 	"github.com/Kuniwak/puml-parallel/v14/tools/csdfparallel/csdfparallelcmd"
@@ -179,14 +178,9 @@ func Registry() []toolsdoc.Entry {
 			Run:     tools.NewCommandFunc(csdftranstablecmd.NewParseOptionsFunc(), csdftranstablecmd.NewMainFunc()),
 		},
 		{
-			Name:    csdfirconecmd.Name,
-			Summary: csdfirconecmd.Summary,
-			Run:     tools.NewCommandFunc(csdfirconecmd.NewParseOptionsFunc(), csdfirconecmd.NewMainFunc()),
-		},
-		{
-			Name:    csdfirporcmd.Name,
-			Summary: csdfirporcmd.Summary,
-			Run:     tools.NewCommandFunc(csdfirporcmd.NewParseOptionsFunc(), csdfirporcmd.NewMainFunc()),
+			Name:    csdfirbmcshrinkcmd.Name,
+			Summary: csdfirbmcshrinkcmd.Summary,
+			Run:     tools.NewCommandFunc(csdfirbmcshrinkcmd.NewParseOptionsFunc(), csdfirbmcshrinkcmd.NewMainFunc()),
 		},
 		{
 			Name:    "csdfircover",

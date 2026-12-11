@@ -3,8 +3,6 @@ package checks
 import (
 	"errors"
 	"fmt"
-	"maps"
-	"slices"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
 )
@@ -40,16 +38,4 @@ func (m Module) Sampled() bool {
 		}
 	}
 	return false
-}
-
-// Needs are the functions m's Environment declares and those of them it
-// leaves to --env, each sorted.
-func (m Module) Needs() (declared, left []string) {
-	declared = slices.Sorted(maps.Keys(m.Environment))
-	for _, n := range declared {
-		if m.Environment[n].leave {
-			left = append(left, n)
-		}
-	}
-	return declared, left
 }

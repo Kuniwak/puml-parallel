@@ -25,3 +25,22 @@ func TestScriptIsACommandOfItsNameRunningItsBody(t *testing.T) {
 		t.Errorf("%s x = %q, %v; want a command tool writing ran x", path, out, err)
 	}
 }
+
+func TestChecksGlueAnswersHelloAndChecksAndRefusesTheRest(t *testing.T) {
+	// Setup
+	if runtime.GOOS == "windows" {
+		t.Skip("a script here is a shell script")
+	}
+	dir := clitest.ChecksGlue(t, "go", `{"types":{}}`)
+	cmd := exec.Command(filepath.Join(dir, "csdfglue-go"))
+	cmd.Stdin = strings.NewReader("{\"op\":\"hello\"}\n{\"op\":\"checks\"}\n{\"op\":\"decide\"}\n")
+
+	// Execute
+	out, err := cmd.Output()
+
+	// Assert
+	want := `{"language":"go","protocol":3,"supports":["checks"]}` + "\n" + `{"types":{}}` + "\n" + `{"error":"no such request"}` + "\n"
+	if err != nil || string(out) != want {
+		t.Errorf("answered %q, %v; want %q", out, err, want)
+	}
+}

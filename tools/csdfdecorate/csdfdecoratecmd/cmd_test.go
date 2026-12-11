@@ -25,6 +25,7 @@ func TestMainPrintsTheDiagramDecoratedInTheLanguageGiven(t *testing.T) {
 	cmdFunc := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())
 	spy := cli.SpyProcInout()
 	spy.Stdin = cli.StubStdin(strings.NewReader(diagram))
+	spy.Env = glueEnv
 
 	// Execute
 	exitStatus := cmdFunc([]string{"-lang", "ja"}, spy.New(t.Context()))
@@ -66,6 +67,7 @@ state "off" as off {
 }
 [*] --> on
 on --> off : PAUSE
+' CSDF-POST-MODE predicate
 @enduml
 `
 

@@ -1,4 +1,4 @@
-package core
+package core_test
 
 import (
 	"strings"
@@ -6,29 +6,31 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core/coretest"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/types"
 )
 
 // typedLocation is location with its variable and channels declared.
-func typedLocation(t *testing.T) *Diagram {
-	return typed(location(t), map[string]types.Type{"stock": types.Named("N")}, map[string][]types.Type{"DEPART": {types.Named("Q")}, "ARRIVE": {types.Named("Q")}})
+func typedLocation(t *testing.T) *core.Diagram {
+	return coretest.Typed(location(t), map[string]types.Type{"stock": types.Named("N")}, map[string][]types.Type{"DEPART": {types.Named("Q")}, "ARRIVE": {types.Named("Q")}})
 }
 
 func TestPromoteDeclaresTheTypesOfItsMapsAndChannels(t *testing.T) {
 	// Setup
-	p := Promotion{
+	p := core.Promotion{
 		Modes: []string{"G"}, Init: "G",
 		Vars:     map[string][]string{"G": {"count"}},
 		Types:    map[string]types.Type{"count": types.Named("N")},
 		Channels: map[string][]types.Type{"HALT": {types.Named("Why")}},
-		Families: []Family{{Map: "locations", ID: "loc", Key: types.Named("Loc"), Val: types.Named("Location"), Local: typedLocation(t)}},
-		Syncs: []Sync{{Event: "MOVE", Targets: []Target{
+		Families: []core.Family{{Map: "locations", ID: "loc", Key: types.Named("Loc"), Val: types.Named("Location"), Local: typedLocation(t)}},
+		Syncs: []core.Sync{{Event: "MOVE", Targets: []core.Target{
 			{Map: "locations", ID: "from", Event: "DEPART"}, {Map: "locations", ID: "to", Event: "ARRIVE"}}}},
-		Edges: []Edge{{Src: "G", Dst: "G", Event: ev("HALT", recv("why"))}},
+		Edges: []core.Edge{{Src: "G", Dst: "G", Event: coretest.Ev("HALT", coretest.Recv("why"))}},
 	}
 
 	// Execute
-	got, _, err := Promote(p)
+	got, _, err := core.Promote(p)
 
 	// Assert
 	if err != nil {
@@ -55,15 +57,15 @@ func TestPromoteRefusesAFieldOfTwoTypes(t *testing.T) {
 	// Setup
 	local := typedLocation(t)
 	local.Channels["ARRIVE"] = []types.Type{types.Named("R")}
-	p := Promotion{
+	p := core.Promotion{
 		Modes: []string{"G"}, Init: "G",
-		Families: []Family{{Map: "locations", ID: "loc", Key: types.Named("Loc"), Val: types.Named("Location"), Local: local}},
-		Syncs: []Sync{{Event: "MOVE", Targets: []Target{
+		Families: []core.Family{{Map: "locations", ID: "loc", Key: types.Named("Loc"), Val: types.Named("Location"), Local: local}},
+		Syncs: []core.Sync{{Event: "MOVE", Targets: []core.Target{
 			{Map: "locations", ID: "from", Event: "DEPART"}, {Map: "locations", ID: "to", Event: "ARRIVE"}}}},
 	}
 
 	// Execute
-	_, _, err := Promote(p)
+	_, _, err := core.Promote(p)
 
 	// Assert
 	if err == nil || !strings.Contains(err.Error(), "the field q of MOVE is of the type Q and of the type R") {
@@ -73,14 +75,14 @@ func TestPromoteRefusesAFieldOfTwoTypes(t *testing.T) {
 
 func TestPromoteRefusesAChannelOfTwoArities(t *testing.T) {
 	// Setup
-	p := Promotion{
+	p := core.Promotion{
 		Modes: []string{"G"}, Init: "G",
 		Channels: map[string][]types.Type{"OPEN": {types.Named("Loc"), types.Named("Loc")}},
-		Families: []Family{{Map: "locations", ID: "loc", Key: types.Named("Loc"), Val: types.Named("Location"), Local: typedLocation(t)}},
+		Families: []core.Family{{Map: "locations", ID: "loc", Key: types.Named("Loc"), Val: types.Named("Location"), Local: typedLocation(t)}},
 	}
 
 	// Execute
-	_, _, err := Promote(p)
+	_, _, err := core.Promote(p)
 
 	// Assert
 	if err == nil || !strings.Contains(err.Error(), "the channel OPEN is declared OPEN : Loc.Loc and OPEN : Loc") {
@@ -89,26 +91,26 @@ func TestPromoteRefusesAChannelOfTwoArities(t *testing.T) {
 }
 
 func TestPromoteRefusesWhatItCannotType(t *testing.T) {
-	typedFamily := Family{Map: "locations", ID: "loc", Key: types.Named("Loc"), Val: types.Named("Location"), Local: typedLocation(t)}
+	typedFamily := core.Family{Map: "locations", ID: "loc", Key: types.Named("Loc"), Val: types.Named("Location"), Local: typedLocation(t)}
 	untypedLocal := typedFamily
 	untypedLocal.Local = location(t)
 	noKey := typedFamily
 	noKey.Key = types.Type{}
 	tests := map[string]struct {
-		p    Promotion
+		p    core.Promotion
 		want string
 	}{
-		"a family whose IDs have no type": {Promotion{Modes: []string{"G"}, Init: "G", Families: []Family{noKey}},
+		"a family whose IDs have no type": {core.Promotion{Modes: []string{"G"}, Init: "G", Families: []core.Family{noKey}},
 			"the family of locations: its IDs or its instances have no type"},
-		"a local channel with fields no note declares": {Promotion{Modes: []string{"G"}, Init: "G", Families: []Family{untypedLocal}},
+		"a local channel with fields no note declares": {core.Promotion{Modes: []string{"G"}, Init: "G", Families: []core.Family{untypedLocal}},
 			"DEPART: the local DEPART carries q, but declares no type of it"},
-		"a controller variable with no type": {Promotion{Modes: []string{"G"}, Init: "G", Families: []Family{typedFamily}, Vars: map[string][]string{"G": {"count"}}},
+		"a controller variable with no type": {core.Promotion{Modes: []string{"G"}, Init: "G", Families: []core.Family{typedFamily}, Vars: map[string][]string{"G": {"count"}}},
 			"the controller variable count has no type"},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			_, _, err := Promote(tt.p)
+			_, _, err := core.Promote(tt.p)
 
 			// Assert
 			if err == nil || !strings.Contains(err.Error(), tt.want) {
@@ -120,19 +122,19 @@ func TestPromoteRefusesWhatItCannotType(t *testing.T) {
 
 func TestPromoteBindsTheInstanceOfAnInternalEventByTheTypeOfItsIDs(t *testing.T) {
 	// Setup
-	local := &Diagram{States: []string{"none", "a", "b"}, Init: "none", Edges: []Edge{
-		{Src: "none", Dst: "a", Event: ev("NEW")}, {Src: "a", Dst: "b", Event: ev(Tau)}}}
-	p := Promotion{Modes: []string{"G"}, Init: "G", Families: []Family{{Map: "lamps", ID: "l", Key: types.Named("LampID"), Val: types.Named("Lamp"), Local: local}}}
+	local := &core.Diagram{States: []string{"none", "a", "b"}, Init: "none", Edges: []core.Edge{
+		{Src: "none", Dst: "a", Event: coretest.Ev("NEW")}, {Src: "a", Dst: "b", Event: coretest.Ev(core.Tau)}}}
+	p := core.Promotion{Modes: []string{"G"}, Init: "G", Families: []core.Family{{Map: "lamps", ID: "l", Key: types.Named("LampID"), Val: types.Named("Lamp"), Local: local}}}
 
 	// Execute
-	d, _, err := Promote(p)
+	d, _, err := core.Promote(p)
 
 	// Assert
 	if err != nil {
 		t.Fatal(err)
 	}
 	for _, e := range d.Edges {
-		if e.Event.Channel == Tau {
+		if e.Event.Channel == core.Tau {
 			if got := printed(t, e.Guard); !strings.HasPrefix(got, "@exists(l : LampID)") {
 				t.Errorf("the guard of the τ is %s, want it to bind l of the type LampID", got)
 			}
@@ -142,11 +144,11 @@ func TestPromoteBindsTheInstanceOfAnInternalEventByTheTypeOfItsIDs(t *testing.T)
 
 func TestHideRefusesAFieldOfAnUndeclaredChannel(t *testing.T) {
 	// Setup
-	d := oneState(t, "c", nil, "", loop(t, "c", ev("put", recv("v")), "$v = 0", ""))
+	d := coretest.OneState(t, "c", nil, "", coretest.Loop(t, "c", coretest.Ev("put", coretest.Recv("v")), "$v = 0", ""))
 	d.Channels = nil
 
 	// Execute
-	_, err := Hide(d, []string{"put"})
+	_, err := core.Hide(d, []string{"put"})
 
 	// Assert
 	if err == nil || !strings.Contains(err.Error(), "put carries v, but declares no type of it") {
@@ -157,11 +159,11 @@ func TestHideRefusesAFieldOfAnUndeclaredChannel(t *testing.T) {
 func TestMapTypeRangesTheFieldsOverTheirDeclaredTypes(t *testing.T) {
 	// Setup: stock is of the type N, which the environment gives; no type
 	// is named like it.
-	f := Family{Map: "locations", ID: "loc", Key: types.Named("Loc"), Val: types.Named("Location"), Local: typedLocation(t)}
-	env := Env{Types: map[string][]Value{"N": {0, 1}}}
+	f := core.Family{Map: "locations", ID: "loc", Key: types.Named("Loc"), Val: types.Named("Location"), Local: typedLocation(t)}
+	env := core.Env{Types: map[string][]core.Value{"N": {0, 1}}}
 
 	// Execute
-	got, err := MapType(f, []Value{"a"}, env)
+	got, err := core.MapType(f, []core.Value{"a"}, env)
 
 	// Assert
 	if err != nil {

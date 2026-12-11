@@ -14,7 +14,7 @@ func TestIncludes(t *testing.T) {
 	}{
 		{"no includes", "@startuml\n[*] --> a\n@enduml\n", nil},
 		{"top-level", "@startuml\n!include local/B.puml\n[*] --> a\n@enduml\n", []string{"local/B.puml"}},
-		{"nested", "@startuml\nstate \"a\" as a <<promote>> {\n  !include local/A.puml\n}\n[*] --> a\n@enduml\n", []string{"local/A.puml"}},
+		{"nested", "@startuml\nstate \"a\" as a <<promote>> {\n  !include local/A.puml\n}\n[*] --> a\n' CSDF-POST-MODE predicate\n@enduml\n", []string{"local/A.puml"}},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

@@ -11,6 +11,7 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/inprocess"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
+	"github.com/Kuniwak/puml-parallel/v14/csdfbmc/messages"
 )
 
 func guard(text ...string) clause.AtomWire {
@@ -72,6 +73,56 @@ func TestGenerateAtomsWritesGoOfEachAtomAtItsSourceLine(t *testing.T) {
 	}
 }
 
+func TestGenerateAtomsWritesANextStateFunctionApartFromAGuardOfItsText(t *testing.T) {
+	// Setup
+	atoms := []Atom{
+		{Wire: guard("Step(", ")"), File: "d.puml", Line: 3},
+		{Wire: guard("Step(", ")"), Transform: true, File: "d.puml", Line: 4},
+	}
+
+	// Execute
+	got, err := GenerateAtoms(atoms, nil)
+
+	// Assert
+	if err != nil {
+		t.Fatal(err)
+	}
+	src := got.Source
+	if _, err := parser.ParseFile(token.NewFileSet(), "atoms.go", src, parser.AllErrors); err != nil {
+		t.Fatalf("not Go: %v\n%s", err, src)
+	}
+	for _, want := range []string{
+		"func csdfAtom1(_0 *value.Value) *value.Value {\n//line d.puml:4\n\treturn Step(_0)",
+		"func CsdfTransform1(before []*value.Value) (out []map[string]*value.Value, err error) {",
+		`defer CatchAll(&err, "d.puml:4: the next-state function Step($_0)")`,
+		"return inprocess.Records(csdfAtom1(before[0])), nil",
+		`transforms["Step($_0)"] = CsdfTransform1`,
+		"Transforms: transforms,",
+	} {
+		if !strings.Contains(string(src), want) {
+			t.Errorf("want %q in\n%s", want, src)
+		}
+	}
+	key := inprocess.Key(atoms[0].Wire)
+	if diff := cmp.Diff(map[string]string{key: "CsdfGuard0"}, got.Guards); diff != "" {
+		t.Errorf("Guards (-want +got):\n%s", diff)
+	}
+	if diff := cmp.Diff(map[string]string{key: "CsdfTransform1"}, got.Transforms); diff != "" {
+		t.Errorf("Transforms (-want +got):\n%s", diff)
+	}
+}
+
+func TestGenerateAtomsRefusesANextStateFunctionReadingAValueAfterTheStep(t *testing.T) {
+	// Execute
+	_, err := GenerateAtoms([]Atom{{Wire: post([]bool{true}, "Step(", ")"), Transform: true, File: "d.puml", Line: 7}}, nil)
+
+	// Assert
+	var ae *AtomError
+	if !errors.As(err, &ae) || ae.Reason != messages.WhyReadsAfterStep {
+		t.Errorf("err = %v, want an AtomError saying %q", err, messages.WhyReadsAfterStep)
+	}
+}
+
 func TestGenerateAtomsCallsEachInputFunctionOfItsInputsAtItsSourceLine(t *testing.T) {
 	// Setup
 	inputs := []Input{{Function: "Jobs", Inputs: 2, File: "d.puml", Line: 9}, {Function: "Start", File: "d.puml", Line: 12}, {Function: "Promoted", Inputs: 1, File: "d.puml"}}
@@ -91,14 +142,18 @@ func TestGenerateAtomsCallsEachInputFunctionOfItsInputsAtItsSourceLine(t *testin
 		"func csdfInput0(_0, _1 *value.Value) *value.Value {\n//line d.puml:9\n\treturn Jobs(_0, _1)",
 		"func csdfInput1() *value.Value {\n//line d.puml:12\n\treturn Start()",
 		"func csdfInput2(_0 *value.Value) *value.Value {\n\treturn Promoted(_0)",
-		`inputs["Jobs"] = func(ins []*value.Value) (out [][]*value.Value, err error) {`,
+		"func CsdfInputs0(ins []*value.Value) (out [][]*value.Value, err error) {",
 		`defer CatchAll(&err, "d.puml:9: the input function Jobs")`,
 		"return inprocess.Valuations(csdfInput0(ins[0], ins[1])), nil",
+		`inputs["Jobs"] = CsdfInputs0`,
 		"Inputs: inputs}",
 	} {
 		if !strings.Contains(string(src), want) {
 			t.Errorf("want %q in\n%s", want, src)
 		}
+	}
+	if diff := cmp.Diff(map[string]string{"Jobs": "CsdfInputs0", "Start": "CsdfInputs1", "Promoted": "CsdfInputs2"}, got.Inputs); diff != "" {
+		t.Errorf("Inputs (-want +got):\n%s", diff)
 	}
 }
 
@@ -182,5 +237,18 @@ func TestAtIsNothingForLineZero(t *testing.T) {
 				t.Errorf("got %q, want %q", got, tc.want)
 			}
 		})
+	}
+}
+
+func TestAnAtomsKeyTellsANextStateFunctionApartFromAGuardOfItsText(t *testing.T) {
+	// Setup
+	w := guard("Step(", ")")
+
+	// Execute
+	asGuard, asFunction, again := Atom{Wire: w}.Key(), Atom{Wire: w, Transform: true}.Key(), Atom{Wire: w, File: "d.puml", Line: 3}.Key()
+
+	// Assert
+	if asGuard == asFunction || asGuard != again {
+		t.Errorf("keys %q, %q and %q: want the guard's apart from the function's, and where it is written no part of it", asGuard, asFunction, again)
 	}
 }

@@ -50,19 +50,16 @@ func (r refused) IsBoolFlag() bool { return r.isBool }
 func (r refused) Set(string) error { *r.given = true; return nil }
 
 // Common are the options every Go driver takes: the bound of the states,
-// the states asked at once and the values --env gives the environment.
+// and the states asked at once.
 type Common struct {
 	MaxStates int
 	Jobs      int
-	Env       map[string]bool
 }
 
 // declare declares the options of c in fs.
 func (c *Common) declare(fs *flag.FlagSet) {
-	c.Env = map[string]bool{}
 	fs.IntVar(&c.MaxStates, "max-states", report.DefaultMaxStates, "stop after this many states")
 	fs.IntVar(&c.Jobs, "jobs", 1, "explore the states in this many goroutines; the result is the same")
-	fs.Var(Env(c.Env), "env", EnvUsage)
 }
 
 // check refuses a bound or a number of jobs not positive.
@@ -104,7 +101,7 @@ func parse(name string, args []string, stderr io.Writer, declare func(*flag.Flag
 
 // cone is the refusal of --cone: no driver takes it, a pass over the
 // diagram removing what the cone of influence leaves out.
-var cone = Refusal{Name: "cone", IsBool: true, Why: "the driver takes no cone of influence; remove the variables outside it from the diagram first with csdfircone CHECKS < DIAGRAM.json"}
+var cone = Refusal{Name: "cone", IsBool: true, Why: "the driver takes no cone of influence; remove the variables outside it from the diagram first with csdfirbmcshrink -cone CHECKS < DIAGRAM.json"}
 
 // checkerTakes are the options the bounded model checker takes and the
 // witness search refuses as the options of another driver.
@@ -154,7 +151,7 @@ func ParseCheck(args []string, stderr io.Writer) (*Check, error) {
 		fs.BoolVar(&json, "json", true, "print the report as JSON, the only form the driver prints")
 		fs.BoolVar(&o.Symmetry, "symmetry", false, "store a state by one renaming of the IDs of the types the checks module declares SYMMETRIC: fewer states, the same findings up to renaming")
 		fs.BoolVar(&o.Stats, "stats", false, "say per edge what the walk took: values tried and pruned, conjuncts of the guard evaluated, valuations checked, successors")
-		fs.BoolVar(&o.POR, "por", false, "take the transitions of an instance that moves independently alone, by the independence csdfirpor annotates the diagram with: fewer states, the same findings")
+		fs.BoolVar(&o.POR, "por", false, "take the transitions of an instance that moves independently alone, by the independence csdfirbmcshrink -por annotates the diagram with: fewer states, the same findings")
 	}, CheckRefusals())
 	if err != nil {
 		return nil, err

@@ -20,7 +20,7 @@ func TestMarkRefusesAClauseItsGlueDoesNotReadBackNamingItsPlace(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	d := &core.Diagram{States: []string{"a"}, Edges: []core.Edge{{Src: "a", Dst: "a", Event: core.Event{Channel: "e"}, Guard: guard}}}
+	d := &core.Diagram{PostMode: core.PostModePredicate, States: []string{"a"}, Edges: []core.Edge{{Src: "a", Dst: "a", Event: core.Event{Channel: "e"}, Guard: guard}}}
 
 	// Execute
 	_, err = rendering.Mark(d, gomarkers.Glue{})
@@ -58,7 +58,7 @@ func TestLiftDiagramReadsAConjunctionOfNoMarkerAsItsConjunctsWhereALanguageIsRec
 			if err != nil {
 				t.Fatal(err)
 			}
-			d := &core.Diagram{States: []string{"a"}, Vars: map[string][]string{"a": {"n"}}, Types: map[string]types.Type{"n": any},
+			d := &core.Diagram{PostMode: core.PostModePredicate, States: []string{"a"}, Vars: map[string][]string{"a": {"n"}}, Types: map[string]types.Type{"n": any},
 				Init: "a", InitPost: post, Language: tt.language}
 
 			// Execute

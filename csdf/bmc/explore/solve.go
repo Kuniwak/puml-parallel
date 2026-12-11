@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/builtins"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 )
@@ -701,7 +702,7 @@ func ownFields(m *Model, x string, k *value.Value, state, where string) ([]strin
 
 func allFrames(fs []frame, k *value.Value) bool {
 	for _, f := range fs {
-		if !among(k, f.keys) {
+		if !builtins.Among(k, f.keys) {
 			return false
 		}
 	}
@@ -717,7 +718,7 @@ func keptOf(fs []frame) (*value.Value, bool) {
 		for k := range f.base.InOrder() {
 			var fixing []*value.Value
 			for _, g := range fs {
-				if !among(k, g.keys) {
+				if !builtins.Among(k, g.keys) {
 					fixing = append(fixing, g.base)
 				}
 			}

@@ -40,8 +40,7 @@ line of its %[4]s.
 %[3]s
 
 The glue is Python (standard library only, 3.11 or later); this binary
-carries its sources and runs them with $CSDF_PYTHON, a path or a name on the
-PATH, else python3. The sources are unpacked once per content under
+carries its sources and runs them with the python3 on the PATH. The sources are unpacked once per content under
 $CSDF_CACHE/csdfbmc, else under the user cache directory, shared by every
 bundled glue written in Python.
 
@@ -75,7 +74,7 @@ func NewMainFunc(g gluelaunch.BundledGlue) cli.MainFunc[*Options] {
 		if tools.Convention(g.Convention).Print(opts.Convention, inout.Stdout) {
 			return nil
 		}
-		python, err := gluelaunch.Command(gluelaunch.Choice{Variable: "CSDF_PYTHON", Default: "python3"}, inout.Env)
+		python, err := gluelaunch.LookPath("python3")
 		if err != nil {
 			return &tools.ExitStatusError{Status: 2, Message: err.Error()}
 		}

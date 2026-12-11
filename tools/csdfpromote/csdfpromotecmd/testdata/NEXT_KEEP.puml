@@ -1,0 +1,9 @@
+@startuml NEXT_KEEP
+state "running" as running {
+  state "cs : (k : K) ⇸ Counter" as runningCs <<promote>> {
+    !include local/NEXT_KEEP_COUNTER.puml
+  }
+}
+[*] --> running
+' CSDF-POST-MODE next-state-func
+@enduml

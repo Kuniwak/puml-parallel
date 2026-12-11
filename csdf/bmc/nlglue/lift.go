@@ -203,10 +203,12 @@ func (p *parser) item(i int, conjunct bool) iter.Seq2[any, int] {
 				if c.Term {
 					continue
 				}
-				for args, j := range p.tokens(c, 0, i+len(p.p.marker[0]), nil) {
-					if p.at(j, p.p.marker[1]) {
-						if !yield(formOf(c, args), j+len(p.p.marker[1])) {
-							return
+				for _, c := range c.phrases() {
+					for args, j := range p.tokens(c, 0, i+len(p.p.marker[0]), nil) {
+						if p.at(j, p.p.marker[1]) {
+							if !yield(formOf(c, args), j+len(p.p.marker[1])) {
+								return
+							}
 						}
 					}
 				}

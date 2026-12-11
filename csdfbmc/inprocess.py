@@ -57,7 +57,7 @@ def _key(a: argparse.Namespace) -> tuple:
     size and time of change of each file among them."""
     words = [a.diagram, a.checks] + (shlex.split(a.evaluator_module) if a.evaluator_module else [])
     files = tuple((w, os.stat(w).st_mtime_ns, os.stat(w).st_size) for w in words if os.path.isfile(w))
-    return (a.diagram, a.checks, a.evaluator, a.evaluator_module, tuple(a.env), files)
+    return (a.diagram, a.checks, a.evaluator, a.evaluator_module, files)
 
 
 def run(args: list[str], sessions: Sessions) -> list:

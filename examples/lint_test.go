@@ -23,10 +23,6 @@ var (
 	representationsLine = regexp.MustCompile(`(?m)^' CSDF-REPRESENTATIONS (.+)$`)
 )
 
-// goGlue is the path of csdfglue-go, built, which TestExamplesAreLintClean
-// lints a diagram recording go through.
-var goGlue string
-
 // recordedLanguage is the language a diagram records, or "" for none.
 func recordedLanguage(src string) string {
 	if m := languageLine.FindStringSubmatch(src); m != nil {
@@ -52,27 +48,19 @@ func fileExists(path string) bool {
 	return err == nil
 }
 
-// moduleGlue are the -evaluator-module arguments of the glue reading the
-// language, nil for a language read without a glue module. No rule of
-// csdflint evaluates an atom; only atom-not-in-language consults a glue,
-// asking it without values whether it reads each atom (csdf/lint). A
-// diagram recording go is linted through csdfglue-go, built (goGlue), one
-// recording no language has no glue to ask, and the lean representation is
-// linted through the Lean glue (leanGlue).
-func moduleGlue(language, defs string) []string {
-	switch language {
-	case "go":
-		return []string{"-evaluator", "go=" + goGlue}
-	case "python":
-		module := "csdfbmc.python_glue"
-		if defs != "" {
-			module += " " + defs
-		}
-		return []string{"-evaluator-module", module}
-	case "en", "ja":
-		return []string{"-evaluator-module", "csdfbmc.nl_glue " + language}
+// glueArgs are the -evaluator arguments of the glue reading the language,
+// built (gluetest.EvaluatorArgs), given defs, a Python definitions file
+// (defsOf), when the language is python; nil for a language read without
+// a glue. No
+// rule of csdflint evaluates an atom; only atom-not-in-language consults a
+// glue, asking it without values whether it reads each atom (csdf/lint).
+// One recording no language has no glue to ask, and the lean
+// representation is linted through the Lean glue (leanGlue).
+func glueArgs(language, defs string) []string {
+	if language != "python" || defs == "" {
+		return gluetest.EvaluatorArgs(glueEnv, language)
 	}
-	return nil
+	return gluetest.EvaluatorArgs(glueEnv, language, defs)
 }
 
 // leanGlue are the csdflint arguments linting the lean representation of
@@ -101,15 +89,6 @@ func leanDefs(path string) string {
 		}
 	}
 	return filepath.Join(filepath.Dir(path), module.String()+"Defs.lean")
-}
-
-// promoteGlue are the arguments csdfpromote, which requires a glue, is
-// given for the language.
-func promoteGlue(language, defs string) []string {
-	if language == "go" {
-		return []string{"-evaluator-go"}
-	}
-	return moduleGlue(language, defs)
 }
 
 // expansionLanguage is the language the recorded expansion of the global
@@ -170,7 +149,7 @@ func exampleProblems(t *testing.T, path string) []string {
 		if language == "" {
 			language = expansionLanguage(t, path)
 		}
-		args := append(promoteGlue(language, defs), path)
+		args := append(glueArgs(language, defs), path)
 		if exit, _, stderr := run(t, "csdfpromote", args, ""); exit != 0 {
 			return []string{fmt.Sprintf("csdfpromote %v: want 0, got %d: %s", args, exit, stderr)}
 		}
@@ -184,7 +163,7 @@ func exampleProblems(t *testing.T, path string) []string {
 					problems = append(problems, fmt.Sprintf("csdfswitch -representation %s: want 0, got %d: %s", name, exit, stderr))
 					return
 				}
-				glue := moduleGlue(recordedLanguage(out), defs)
+				glue := glueArgs(recordedLanguage(out), defs)
 				if name == "lean" {
 					glue = leanGlue(t, path)
 				}
@@ -195,7 +174,7 @@ func exampleProblems(t *testing.T, path string) []string {
 		}
 		return problems
 	default:
-		return lintProblems(t, moduleGlue(recordedLanguage(src), defs), src)
+		return lintProblems(t, glueArgs(recordedLanguage(src), defs), src)
 	}
 }
 
@@ -214,7 +193,6 @@ var notYetLintable = map[string]string{}
 // their own; an expansion is not linted, since its self-loops are there by
 // construction, and a recorded expansion (*.expanded.puml) is skipped.
 func TestExamplesAreLintClean(t *testing.T) {
-	goGlue = gluetest.Built(t, "csdfglue-go")
 	var paths []string
 	err := filepath.WalkDir(".", func(path string, d fs.DirEntry, err error) error {
 		if err != nil {

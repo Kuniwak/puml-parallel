@@ -23,18 +23,17 @@ type nextOptions struct {
 var errNextQuestion = errors.New("give --initial, or both --state and --edge")
 
 func parseNext(args []string, stderr io.Writer) (*nextOptions, error) {
-	o := &nextOptions{query: inprocess.Query{Env: map[string]bool{}}}
+	o := &nextOptions{}
 	fs := flag.NewFlagSet("csdfirbmc next", flag.ContinueOnError)
 	fs.SetOutput(stderr)
 	fs.Usage = func() {
-		fmt.Fprintln(stderr, "Usage: csdfirbmc-go next <diagram.json> (--initial | --state JSON --edge N) [--env NAME=true|false]...")
+		fmt.Fprintln(stderr, "Usage: csdfirbmc-go next <diagram.json> (--initial | --state JSON --edge N)")
 	}
 	var state string
 	edge := -1
 	fs.BoolVar(&o.query.Initial, "initial", false, "the values of the start state")
 	fs.StringVar(&state, "state", "", "the current state, as a runtime state")
 	fs.IntVar(&edge, "edge", -1, "the outgoing edge taken, numbered from 0 in the diagram's order")
-	fs.Var(cliflag.Env(o.query.Env), "env", cliflag.EnvUsage)
 	positional, err := cliflag.ParseInterspersed(fs, args)
 	if err != nil {
 		return nil, err

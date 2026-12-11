@@ -22,11 +22,9 @@ func (e *UnlistableError) Error() string {
 	return fmt.Sprintf("%s is an on_demand_record, whose records are made from their parts and never listed; let an equality of the guard or of the post determine the value, or each of its parts", e.Type)
 }
 
-// typeSet is the types of TYPES; wide takes each type that is or is built
-// of a sample with the values beyond it.
+// typeSet is the types of TYPES.
 type typeSet struct {
 	types map[string]glue.Type
-	wide  bool
 }
 
 // domain is the domain of the type t; ok is false when TYPES has no t.
@@ -34,9 +32,6 @@ func (ts typeSet) domain(t string) (glue.Domain, bool) {
 	ty, ok := ts.types[t]
 	if !ok {
 		return glue.Domain{}, false
-	}
-	if ts.wide && ty.Wider != nil {
-		return *ty.Wider, true
 	}
 	return ty.Domain, true
 }
@@ -80,16 +75,6 @@ func domainOfSample(d glue.Domain) bool {
 			if domainOfSample(p) {
 				return true
 			}
-		}
-	}
-	return false
-}
-
-// hasSamples says whether a type is or is built of a sample.
-func (ts typeSet) hasSamples() bool {
-	for _, ty := range ts.types {
-		if ty.Wider != nil {
-			return true
 		}
 	}
 	return false

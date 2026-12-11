@@ -32,4 +32,5 @@ end note
 note as cons2
   constrain LOG?入荷ID?基準日?数量 ; $基準日 == RECEIVED_ON[$入荷ID]
 end note
+' CSDF-POST-MODE predicate
 @enduml

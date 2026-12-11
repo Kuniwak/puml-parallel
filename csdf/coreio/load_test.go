@@ -20,6 +20,7 @@ state "稼働中" as running {
   }
 }
 [*] --> running
+' CSDF-POST-MODE predicate
 @enduml
 `
 	tool := `@startuml
@@ -177,6 +178,7 @@ state "Run" as run {
   }
 }
 [*] --> run
+' CSDF-POST-MODE predicate
 @enduml
 `
 	local := `@startuml item

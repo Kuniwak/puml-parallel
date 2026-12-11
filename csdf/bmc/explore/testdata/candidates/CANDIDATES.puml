@@ -22,4 +22,5 @@ end note
 note as fewItems
   constrain make?i ; len($items) < 2
 end note
+' CSDF-POST-MODE predicate
 @enduml

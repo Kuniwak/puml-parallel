@@ -2,8 +2,6 @@ package checks
 
 import (
 	"fmt"
-	"maps"
-	"slices"
 	"strings"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
@@ -23,9 +21,9 @@ type GoModule struct {
 
 // WriteModule writes the checks module d gives, each FUNCTION it names
 // the function of fs (Module), as Go code: Module() returns a
-// checks.Module literal of the domains and values written as the Go calls
-// that build them and each FUNCTION called by call, its arguments the
-// names it reads of the binding or, in the environment, its arguments in
+// checks.Module literal of each FUNCTION called by call: a type's and a
+// ghost's initial value's of no argument, the others' arguments the names
+// they read of the binding or, in the environment, their arguments in
 // order (docs/GO_GLUE.md, Checks data as code). It writes of the plan
 // Module builds of, and refuses a FUNCTION as Module does.
 func (d *Data) WriteModule(fs Functions, call Call) (GoModule, error) {
@@ -35,9 +33,8 @@ func (d *Data) WriteModule(fs Functions, call Call) (GoModule, error) {
 	}
 	w := moduleWriter{call: call}
 	w.line("func Module() checks.Module {\n\treturn checks.Module{\n\t\tTypes: map[string]checks.Domain{")
-	for _, name := range slices.Sorted(maps.Keys(d.Types)) {
-		w.Values = w.Values || d.Types[name].listsValues()
-		w.line("\t\t\t%q: %s,", name, d.Types[name].GoExpr())
+	for _, t := range p.types {
+		w.line("\t\t\t%q: %s,", t.key, w.called(t, nil))
 	}
 	w.line("\t\t},")
 	if len(d.Symmetric) > 0 {
@@ -51,7 +48,7 @@ func (d *Data) WriteModule(fs Functions, call Call) (GoModule, error) {
 			for i, u := range g.updates {
 				updates[i] = fmt.Sprintf("%q: {Reads: %s, Fn: func(b glue.Binding) *value.Value { return %s }}", u.key, value.GoStrings(u.f.Params), w.bound(u))
 			}
-			w.line("\t\t\t{Name: %q, Initial: %s, Updates: map[string]checks.Update{%s}},", g.name, value.GoExpr(g.initial), strings.Join(updates, ", "))
+			w.line("\t\t\t{Name: %q, Initial: %s, Updates: map[string]checks.Update{%s}},", g.name, w.called(g.initial, nil), strings.Join(updates, ", "))
 		}
 		w.line("\t\t},")
 	}
@@ -111,9 +108,7 @@ func (w *moduleWriter) given(e planned) string {
 	case e.f.Truth != nil:
 		w.Values = true
 		return "checks.Decide(func(args ...*value.Value) bool { return " + w.called(e, args) + " })"
-	case e.f.Value != nil:
-		w.Values = true
-		return "checks.Apply(func(args ...*value.Value) *value.Value { return " + w.called(e, args) + " })"
 	}
-	return "checks.Leave()"
+	w.Values = true
+	return "checks.Apply(func(args ...*value.Value) *value.Value { return " + w.called(e, args) + " })"
 }

@@ -20,7 +20,7 @@ import (
 // Package, the name of its package; Bytes, the diagram.
 type Options struct {
 	Common *tools.CommonOptions
-	// Glue names the glue lifting the markers of a language other than go.
+	// Glue names the glues lifting the markers of a diagram's language.
 	Glue    gluelaunch.GivenGlues
 	Lang    string
 	Package string
@@ -156,7 +156,6 @@ See examples/csdfimpl/ for diagrams to run it on.
 
 		var glue gluelaunch.GivenGlues
 		toolglue.DeclareLiftOptions(flags, &glue)
-		toolglue.DeclarePythonOption(flags, &glue.Python)
 
 		if err := flags.Parse(args); err != nil {
 			if errors.Is(err, flag.ErrHelp) {

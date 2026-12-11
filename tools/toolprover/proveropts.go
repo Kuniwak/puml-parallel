@@ -8,6 +8,7 @@ import (
 	"fmt"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/checks"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
@@ -165,11 +166,11 @@ func WithProver(o ProverOptions, t target.Name, inout *cli.ProcInout, f func(Pro
 		return inner(p)
 	}
 	if o.Checks != "" {
-		d, err := toolinput.ReadChecksData(o.Checks)
+		domains, err := toolinput.ReadProverTypes(o.Checks)
 		if err != nil {
 			return &tools.ExitStatusError{Status: 2, Message: "-checks: " + err.Error()}
 		}
-		types := d.LiteralTypes()
+		types := checks.LiteralTypes(domains)
 		withOut := f
 		f = func(p Prover) error {
 			p.Define = target.DefineTypes(types, p.Define)
@@ -212,7 +213,7 @@ func WithProver(o ProverOptions, t target.Name, inout *cli.ProcInout, f func(Pro
 // LiftOr is how an obligation tool writing to t reads markers: those of a
 // diagram recording t's language by p, every other by other (WithLift).
 func (p Prover) LiftOr(t target.Name, other coreio.Lift) coreio.Lift {
-	return func(f clause.And, role core.Role, l *core.Language) (clause.And, error) {
+	return func(f clause.And, role core.Role, l *core.Language) (core.Lifted, error) {
 		// Dispatch, not a check: a diagram of another language is read
 		// by other, which refuses one no glue given reads.
 		if l != nil && l.Name == string(t) {

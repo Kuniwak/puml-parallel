@@ -22,7 +22,7 @@ func mainWitness(ctx context.Context, args []string, stdout, stderr io.Writer, m
 		fmt.Fprintln(stderr, err)
 		return 2
 	}
-	w, err := witness.Run(ctx, m, witness.Options{MaxStates: o.MaxStates, Jobs: o.Jobs, Env: o.Env, Dir: o.Dir}, stdout)
+	w, err := witness.Run(ctx, m, witness.Options{MaxStates: o.MaxStates, Jobs: o.Jobs, Dir: o.Dir}, stdout)
 	if dirErr := (*witness.DirError)(nil); errors.As(err, &dirErr) {
 		fmt.Fprintf(stderr, "--witness: %v\n", dirErr)
 		return 2

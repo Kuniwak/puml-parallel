@@ -1,6 +1,6 @@
 {
-  "csdf-checks": 1,
+  "csdf-checks": 2,
   "types": {
-    "Count": {"sample": {"values": [0, 1, 2], "beyond": {"values": [5]}}}
+    "Count": "CountValues"
   }
 }

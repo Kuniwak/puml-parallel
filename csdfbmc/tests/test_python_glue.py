@@ -283,9 +283,9 @@ class InputsTest(unittest.TestCase):
 
     def test_type_values_raises_what_it_cannot_give_as_spec_type_values_does(self):
         tests = {
-            "a type TYPES has not": ({"Prio": [0, 1]}, KeyError),
+            "a type the checks have not": ({"Prio": [0, 1]}, KeyError),
             "an on_demand_record": ({"Lane": on_demand_record(id=["a"])}, TypeError),
-            "no TYPES given": (None, ValueError),
+            "no types given": (None, ValueError),
         }
         for name, (types, kind) in tests.items():
             with self.subTest(name):
@@ -403,11 +403,11 @@ MARKERS = {
     "inputs": ('csdfbuiltin.inputs("Jobs", ($0,), ($1,))', [False, False], {"inputs": {"function": "Jobs", "in": [0], "fields": [1]}}),
     "promote_inputs": ("csdfbuiltin.promote_inputs(csdfbuiltin.eq($0, $1), $2, $3)", [True, False, False, False],
                        {"promote_inputs": {"body": {"eq": [arg(0), arg(1)]}, "map": arg(2), "key": arg(3)}}),
-    "promote": ("csdfbuiltin.promote(csdfbuiltin.eq($0, $1), $2, $3)", [True, False, False, False],
-                {"promote": {"body": {"eq": [arg(0), arg(1)]}, "map": arg(2), "key": arg(3)}}),
-    "create": ("csdfbuiltin.create(csdfbuiltin.eq($0, $1), $2, $3)", [True, False, False, False],
-               {"create": {"body": {"eq": [arg(0), arg(1)]}, "map": arg(2), "key": arg(3)}}),
-    "remove": ("csdfbuiltin.remove($0, $1)", [False, False], {"remove": {"map": arg(0), "key": arg(1)}}),
+    "promote": ('csdfbuiltin.promote($2, $3, "a", "b", csdfbuiltin.eq($0, $1))', [True, False, False, False],
+                {"promote": {"body": {"eq": [arg(0), arg(1)]}, "map": arg(2), "key": arg(3), "source": "a", "target": "b"}}),
+    "create": ('csdfbuiltin.create($2, $3, "b", csdfbuiltin.eq($0, $1))', [True, False, False, False],
+               {"create": {"body": {"eq": [arg(0), arg(1)]}, "map": arg(2), "key": arg(3), "target": "b"}}),
+    "remove": ('csdfbuiltin.remove($0, $1, "a")', [False, False], {"remove": {"map": arg(0), "key": arg(1), "source": "a"}}),
     "join": ("csdfbuiltin.join(csdfbuiltin.eq($0, $1), csdfbuiltin.empty($2))", [True, False, True],
              {"join": [{"eq": [arg(0), arg(1)]}, {"empty": [arg(2)]}]}),
     "hide": ("csdfbuiltin.hide(csdfbuiltin.eq($0, $1), $1)", [True, False], {"hide": {"body": {"eq": [arg(0), arg(1)]}, "field": 1}}),
@@ -831,18 +831,23 @@ class BoundariesTest(unittest.TestCase):
 
 
 class PythonGlueChecksDataTest(unittest.TestCase):
-    """The glue answers checks carrying the checks data with what each
-    FUNCTION of its DEFS reads, and then the requests about the checks
-    (docs/GLUE_COMMANDS.md, Checks data and checks code)."""
+    """The glue answers checks carrying the checks data with the types and
+    the ghosts' initial values its DEFS give and what each FUNCTION of its
+    DEFS reads, and then the requests about the checks (docs/GLUE_COMMANDS.md,
+    Checks data and checks code)."""
 
-    DEFS = ("def step(total, n):\n    return total + n\n\n"
+    DEFS = ("from csdfbmc.values import sample\n\n"
+            "def Ns():\n    return (5, 6)\n\n"
+            "def Ids():\n    return sample(('a',), ('b',))\n\n"
+            "def zero():\n    return 0\n\n"
+            "def step(total, n):\n    return total + n\n\n"
             "def small(total):\n    return total < 3\n\n"
             "def fine(x):\n    return x > 0\n\n"
             "def half(x):\n    return x // 2\n\n"
             "def first():\n    return type_values('N')[0]\n")
 
-    DATA = {"csdf-checks": 1, "types": {"N": {"values": [5, 6]}},
-            "ghosts": [{"name": "total", "initial": 0, "updates": {"e": "step"}}],
+    DATA = {"csdf-checks": 2, "types": {"N": "Ns", "Id": "Ids"},
+            "ghosts": [{"name": "total", "initial": "zero", "updates": {"e": "step"}}],
             "invariants": [{"name": "small", "holds": "small"}],
             "environment": {"$_0 is fine": {"decide": "fine"}, "half": {"apply": "half"}, "$_0 is open": True}}
 
@@ -855,24 +860,30 @@ class PythonGlueChecksDataTest(unittest.TestCase):
         # Assert
         self.assertIn("checks", self.hello["supports"])
 
-    def test_checks_answers_what_each_function_reads(self):
+    def test_checks_answers_the_types_the_initial_values_and_what_each_function_reads(self):
         # Execute
         answer = self.handle({"op": "checks", "data": self.DATA})
 
         # Assert
-        self.assertEqual({"ghosts": [{"name": "total", "updates": {"e": ["n", "total"]}}],
+        self.assertEqual({"types": {"N": {"values": [5, 6]}, "Id": {"sample": {"values": ["a"], "beyond": {"values": ["b"]}}}},
+                          "ghosts": [{"name": "total", "initial": 0, "updates": {"e": ["n", "total"]}}],
                           "invariants": [{"name": "small", "reads": ["total"]}],
                           "environment": {"$_0 is fine": "function", "half": "function"}}, answer)
 
-    def test_a_function_the_defs_do_not_define_is_refused(self):
-        # Setup
-        data = dict(self.DATA, invariants=[{"name": "big", "holds": "big"}])
+    def test_a_function_the_defs_do_not_define_or_that_gives_no_values_is_refused(self):
+        tests = {
+            "an invariant": (dict(self.DATA, invariants=[{"name": "big", "holds": "big"}]), "'big'.*DEFS"),
+            "a type": (dict(self.DATA, types={"N": "Big"}), "'Big'.*DEFS"),
+            "an initial value": (dict(self.DATA, ghosts=[{"name": "total", "initial": "one", "updates": {}}]), "'one'.*DEFS"),
+            "a type of no values": (dict(self.DATA, types={"N": "zero"}), "no values of a type"),
+        }
+        for name, (data, want) in tests.items():
+            with self.subTest(name):
+                # Execute
+                answer = self.handle({"op": "checks", "data": data})
 
-        # Execute
-        answer = self.handle({"op": "checks", "data": data})
-
-        # Assert
-        self.assertRegex(answer["error"], "'big'.*DEFS")
+                # Assert
+                self.assertRegex(answer["error"], want)
 
     def test_the_requests_about_the_checks_are_answered_with_the_defs(self):
         # Setup
@@ -894,7 +905,7 @@ class PythonGlueChecksDataTest(unittest.TestCase):
         # Assert
         self.assertRegex(answer["error"], "checks first")
 
-    def test_the_defs_enumerate_the_types_of_the_data(self):
+    def test_the_defs_enumerate_the_types_they_give(self):
         # Setup
         self.handle({"op": "checks", "data": self.DATA})
 

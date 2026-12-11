@@ -5,4 +5,5 @@ state "running" as running {
   }
 }
 [*] --> running
+' CSDF-POST-MODE predicate
 @enduml

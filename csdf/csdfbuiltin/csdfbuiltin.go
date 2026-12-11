@@ -111,14 +111,18 @@ func Inputs(function string, in, fields NameList) bool { return byTheTools("Inpu
 // PromoteInputs is evaluated by the tools: it panics.
 func PromoteInputs(body bool, m, key *value.Value) bool { return byTheTools("PromoteInputs") }
 
-// Promote is evaluated by the tools: it panics.
-func Promote(body bool, m, key *value.Value) bool { return byTheTools("Promote") }
+// Promote is evaluated by the tools: it panics. Its body may be left out,
+// the identity on the variables of target.
+func Promote(m, key *value.Value, source, target string, body ...bool) bool {
+	return byTheTools("Promote")
+}
 
-// Create is evaluated by the tools: it panics.
-func Create(body bool, m, key *value.Value) bool { return byTheTools("Create") }
+// Create is evaluated by the tools: it panics. Its body may be left out,
+// the identity on the variables of target, which then holds none.
+func Create(m, key *value.Value, target string, body ...bool) bool { return byTheTools("Create") }
 
 // Remove is evaluated by the tools: it panics.
-func Remove(m, key *value.Value) bool { return byTheTools("Remove") }
+func Remove(m, key *value.Value, source string) bool { return byTheTools("Remove") }
 
 // Join is evaluated by the tools: it panics.
 func Join(a, b bool) bool { return byTheTools("Join") }

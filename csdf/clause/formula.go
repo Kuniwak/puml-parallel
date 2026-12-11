@@ -1,5 +1,7 @@
 package clause
 
+import "fmt"
+
 // Formula is a clause: a conjunction of atoms, builtins and ∃.
 type Formula interface{ isFormula() }
 
@@ -89,6 +91,54 @@ func (And) isFormula()      {}
 func (Exists) isFormula()   {}
 func (Atom) isFormula()     {}
 
+// Applies are the applies among the conjuncts of c, in order.
+func Applies(c And) []Apply {
+	var out []Apply
+	for _, f := range Flat(c) {
+		if a, ok := f.(Apply); ok {
+			out = append(out, a)
+		}
+	}
+	return out
+}
+
+// HintedApplies are the applies of post holding hints, at its top or in
+// the body of a next-state term, in order: those whose hints are the
+// directive lines of post's edge (docs/NEXT_STATE_FUNCTIONS.md, Its
+// internal form).
+func HintedApplies(post And) []Apply {
+	var out []Apply
+	for _, c := range Flat(post) {
+		applies := Applies(AndOf(c))
+		if t, ok := c.(Promote); ok {
+			applies = Applies(t.Body)
+		}
+		for _, a := range applies {
+			if a.Hinted() {
+				out = append(out, a)
+			}
+		}
+	}
+	return out
+}
+
+// OneHintedApply is the one apply of post holding hints (HintedApplies),
+// ok false when it holds none. Two or more, which a composition gives,
+// are an error: their hints are not written as one edge's lines yet.
+func OneHintedApply(post And) (a Apply, ok bool, err error) {
+	hinted := HintedApplies(post)
+	switch len(hinted) {
+	case 0:
+		return Apply{}, false, nil
+	case 1:
+		return hinted[0], true, nil
+	}
+	return Apply{}, false, fmt.Errorf("the hints of %d next-state functions on one edge are not written yet", len(hinted))
+}
+
+// Hinted says whether a holds a hint.
+func (a Apply) Hinted() bool { return len(a.Unchanged) > 0 || len(a.Copies) > 0 || len(a.Reads) > 0 }
+
 // Flat are the conjuncts of c, those of a nested And in their place.
 func Flat(c And) []Formula {
 	var out []Formula
@@ -122,3 +172,9 @@ func HintedHole(p Part) (Hole, bool) {
 	h, ok := p.(Hole)
 	return h, ok && h.Hint != ""
 }
+
+// AndOf is the conjunction of fs, in their order.
+func AndOf(fs ...Formula) And { return And{Conjuncts: fs} }
+
+// TextAtom is the atom of the one text text, which has no hole.
+func TextAtom(text string) Atom { return Atom{Parts: []Part{Text(text)}} }

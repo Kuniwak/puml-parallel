@@ -94,12 +94,12 @@ class AtomMeaning:
         return answers[key]
 
     def of_environment(self, atom: Atom) -> bool:
-        return atom.function in self.environment.declared
+        return atom.function in self.environment.given
 
     def _decide(self, atom: Atom, args: tuple) -> bool:
         value = self.environment.decide(atom.function, args)
         if value is None:
-            raise ValueError(f"the environment decides nothing for {atom.function!r}; give it in ENVIRONMENT or with --env")
+            raise ValueError(f"the environment decides nothing for {atom.function!r}; give it in ENVIRONMENT")
         self.decided.setdefault(atom.function)
         return value
 

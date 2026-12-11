@@ -43,9 +43,11 @@
 {"atom": {"text": ["csdf_exists \"Nat\" ", " (Gt(", ", ", "))"], "holes": [1, 1, 0], "primed": [false, false]}}
 {"atom": {"text": ["csdf_inputs \"Jobs\" [", "] [", "]"], "holes": [0, 1], "primed": [false, false]}}
 {"atom": {"text": ["csdf_promote_inputs (csdf_eq ", " ", ") ", " ", ""], "holes": [0, 1, 2, 3], "primed": [true, false, false, false]}}
-{"atom": {"text": ["csdf_promote (csdf_eq ", " ", ") ", " ", ""], "holes": [0, 1, 2, 3], "primed": [true, false, false, false]}}
-{"atom": {"text": ["csdf_create (csdf_eq ", " ", ") ", " ", ""], "holes": [0, 1, 2, 3], "primed": [true, false, false, false]}}
-{"atom": {"text": ["csdf_remove ", " ", ""], "holes": [0, 1], "primed": [false, false]}}
+{"atom": {"text": ["csdf_promote ", " ", " \"a\" \"b\" (csdf_eq ", " ", ")"], "holes": [2, 3, 0, 1], "primed": [true, false, false, false]}}
+{"atom": {"text": ["csdf_promote ", " ", " \"a\" \"b\""], "holes": [0, 1], "primed": [true, false]}}
+{"atom": {"text": ["csdf_create ", " ", " \"b\" (csdf_eq ", " ", ")"], "holes": [2, 3, 0, 1], "primed": [true, false, false, false]}}
+{"atom": {"text": ["csdf_create ", " ", " \"b\""], "holes": [0, 1], "primed": [true, false]}}
+{"atom": {"text": ["csdf_remove ", " ", " \"a\""], "holes": [0, 1], "primed": [false, false]}}
 {"atom": {"text": ["csdf_join (csdf_eq ", " ", ") (csdf_empty ", ")"], "holes": [0, 1, 2], "primed": [true, false, true]}}
 {"atom": {"text": ["csdf_hide (csdf_eq ", " ", ") ", ""], "holes": [0, 1, 1], "primed": [true, false]}}
 {"atom": {"text": ["csdf_let (Gt(", ", ", ")) [(", ", (csdf_index ", " ", "))]"], "holes": [0, 1, 0, 2, 3], "primed": [false, false, false, false]}}
@@ -171,7 +173,7 @@
 {"error": "ValueError: the arguments of a construct are a list, not 1"}
 {"error": "ValueError: a form or a term is an object of one key, not {'eq': [], 'ne': []}"}
 {"error": "ValueError: a form or a term is an object of one key, not []"}
-{"error": "KeyError: 'bound'"}
+{"error": "ValueError: the construct exists is given no 'bound', a field it may not leave out"}
 {"error": "TypeError: list indices must be integers or slices, not str"}
 {"error": "ValueError: 1 is not a name, which a marker writes as a string"}
 {"atom": {"text": ["csdf_exists \"T\\\"\" ", " (x)"], "holes": [0], "primed": [false]}}

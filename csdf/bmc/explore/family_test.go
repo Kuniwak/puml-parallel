@@ -25,17 +25,17 @@ func TestSeenByStateIsWhatAClauseSeesOfAnInstanceAtEachState(t *testing.T) {
 	declared := &core.Observation{Observables: []core.Observable{{Name: "live", States: []string{"open", "shut"}}, {Name: "c"}}}
 	tests := map[string]struct {
 		f    *family
-		want map[string]seen
+		want map[string]value.Seen
 	}{
-		"nothing declared: a view of each state but the start, every field": {f: member(nil), want: map[string]seen{
-			"none": {views: []string{"open", "shut"}},
-			"open": {at: []string{"open"}, views: []string{"open", "shut"}},
-			"shut": {at: []string{"shut"}, views: []string{"open", "shut"}},
+		"nothing declared: a view of each state but the start, every field": {f: member(nil), want: map[string]value.Seen{
+			"none": {Views: []string{"open", "shut"}},
+			"open": {At: []string{"open"}, Views: []string{"open", "shut"}},
+			"shut": {At: []string{"shut"}, Views: []string{"open", "shut"}},
 		}},
-		"an observation declared": {f: member(declared), want: map[string]seen{
-			"none": {fields: map[string]bool{}, views: []string{"live"}},
-			"open": {fields: map[string]bool{"c": true}, at: []string{"live"}, views: []string{"live"}},
-			"shut": {fields: map[string]bool{"c": true}, at: []string{"live"}, views: []string{"live"}},
+		"an observation declared": {f: member(declared), want: map[string]value.Seen{
+			"none": {Fields: map[string]bool{}, Views: []string{"live"}},
+			"open": {Fields: map[string]bool{"c": true}, At: []string{"live"}, Views: []string{"live"}},
+			"shut": {Fields: map[string]bool{"c": true}, At: []string{"live"}, Views: []string{"live"}},
 		}},
 	}
 	for name, tc := range tests {
@@ -44,7 +44,7 @@ func TestSeenByStateIsWhatAClauseSeesOfAnInstanceAtEachState(t *testing.T) {
 			got := seenByState(map[string]*family{"m": tc.f})
 
 			// Assert
-			if d := cmp.Diff(tc.want, got, cmp.AllowUnexported(seen{})); d != "" {
+			if d := cmp.Diff(tc.want, got, cmp.AllowUnexported()); d != "" {
 				t.Errorf("(-want +got):\n%s", d)
 			}
 		})
@@ -73,48 +73,6 @@ func TestObservedAtSaysWhetherAClauseMayReadAField(t *testing.T) {
 				t.Errorf("got %v, want %v", got, tc.want)
 			}
 		})
-	}
-}
-
-func TestVisibleIsAValueAsAGlueSeesIt(t *testing.T) {
-	declared := &core.Observation{Observables: []core.Observable{{Name: "live", States: []string{"open"}}, {Name: "c"}}}
-	byState := seenByState(map[string]*family{"m": member(declared)})
-	rec := value.Rec("open", value.Map(entry("c", value.Int(1)), entry("d", value.Int(2))))
-	tests := map[string]struct {
-		v, want *value.Value
-		seen    map[string]seen
-	}{
-		"an instance at a state seen": {v: rec, seen: byState,
-			want: value.Instance(value.Map(entry("c", value.Int(1))), []string{"live"}, []string{"live"})},
-		"an instance at a state not seen": {v: rec, seen: nil, want: value.Map(entry("c", value.Int(1)), entry("d", value.Int(2)))},
-		"an instance in a map":            {v: value.Map(entry("k", rec)), seen: nil, want: value.Map(entry("k", value.Map(entry("c", value.Int(1)), entry("d", value.Int(2)))))},
-		"an instance in a tuple":          {v: value.Tuple(rec), seen: nil, want: value.Tuple(value.Map(entry("c", value.Int(1)), entry("d", value.Int(2))))},
-		"a value holding none":            {v: value.Set(value.Int(1)), seen: byState, want: value.Set(value.Int(1))},
-	}
-	for name, tc := range tests {
-		t.Run(name, func(t *testing.T) {
-			// Execute
-			got := visible(tc.v, tc.seen)
-
-			// Assert
-			if !value.Equal(got, tc.want) {
-				t.Errorf("got %v, want %v", got, tc.want)
-			}
-		})
-	}
-}
-
-func TestForgetViewsHoldsEachInstanceAsTheMapOfItsFields(t *testing.T) {
-	// Setup
-	fields := value.Map(entry("c", value.Int(1)))
-	v := value.Tuple(value.Instance(fields, []string{"live"}, []string{"live"}))
-
-	// Execute
-	got := forgetViews(v)
-
-	// Assert
-	if want := value.Tuple(fields); !value.Equal(got, want) {
-		t.Errorf("got %v, want %v", got, want)
 	}
 }
 

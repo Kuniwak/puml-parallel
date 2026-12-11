@@ -56,7 +56,7 @@ func Diagram(name string, l *opsem.LTS) (*core.Diagram, error) {
 		}
 	}
 	ids := map[int]string{}
-	d := &core.Diagram{Name: name, Labels: map[string]string{}}
+	d := &core.Diagram{Name: name, Labels: map[string]string{}, PostMode: core.PostModePredicate}
 	for i, label := range l.States {
 		if omega[i] {
 			continue

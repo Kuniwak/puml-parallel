@@ -53,16 +53,18 @@ var names = csdfbuiltin.Names(i(0))
 // byTheTools are a call of each function of the marker package only the
 // tools evaluate, by its spelling.
 var byTheTools = map[string]func() bool{
-	"Exists":        func() bool { return csdfbuiltin.Exists("Nat", i(0), true) },
-	"Inputs":        func() bool { return csdfbuiltin.Inputs("f", names, names) },
-	"PromoteInputs": func() bool { return csdfbuiltin.PromoteInputs(true, m(), i(0)) },
-	"Promote":       func() bool { return csdfbuiltin.Promote(true, m(), i(0)) },
-	"Create":        func() bool { return csdfbuiltin.Create(true, m(), i(0)) },
-	"Remove":        func() bool { return csdfbuiltin.Remove(m(), i(0)) },
-	"Join":          func() bool { return csdfbuiltin.Join(true, true) },
-	"Hide":          func() bool { return csdfbuiltin.Hide(true, i(0)) },
-	"Let":           func() bool { return csdfbuiltin.Let(true, i(0), i(1)) },
-	"AnyValue":      func() bool { return csdfbuiltin.AnyValue(i(0), "Nat") },
+	"Exists":                     func() bool { return csdfbuiltin.Exists("Nat", i(0), true) },
+	"Inputs":                     func() bool { return csdfbuiltin.Inputs("f", names, names) },
+	"PromoteInputs":              func() bool { return csdfbuiltin.PromoteInputs(true, m(), i(0)) },
+	"Promote":                    func() bool { return csdfbuiltin.Promote(m(), i(0), "a", "b", true) },
+	"Create":                     func() bool { return csdfbuiltin.Create(m(), i(0), "b", true) },
+	"Promote, its body left out": func() bool { return csdfbuiltin.Promote(m(), i(0), "a", "b") },
+	"Create, its body left out":  func() bool { return csdfbuiltin.Create(m(), i(0), "b") },
+	"Remove":                     func() bool { return csdfbuiltin.Remove(m(), i(0), "a") },
+	"Join":                       func() bool { return csdfbuiltin.Join(true, true) },
+	"Hide":                       func() bool { return csdfbuiltin.Hide(true, i(0)) },
+	"Let":                        func() bool { return csdfbuiltin.Let(true, i(0), i(1)) },
+	"AnyValue":                   func() bool { return csdfbuiltin.AnyValue(i(0), "Nat") },
 }
 
 func TestAMarkerTheGlueEvaluatesMeansItsConstruct(t *testing.T) {

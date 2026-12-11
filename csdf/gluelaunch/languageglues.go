@@ -92,22 +92,34 @@ func (g *LanguageGlues) startModule() (*glue.Client, error) {
 	return c, nil
 }
 
-// startDefault starts csdfglue-LANG of language, found on the PATH.
+// startDefault starts csdfglue-LANG of language, found on the PATH
+// (StartDefaultGlue).
 func (g *LanguageGlues) startDefault(language string) (*glue.Client, error) {
+	c, err := StartDefaultGlue(language, g.env, g.stderr)
+	if c != nil {
+		g.order = append(g.order, c)
+	}
+	return c, err
+}
+
+// StartDefaultGlue starts csdfglue-LANG of language, found on the PATH env
+// reads, its standard error written to stderr, and refuses one whose hello
+// reports another language; a glue that starts is returned with the error,
+// for the caller to end.
+func StartDefaultGlue(language string, env func(string) string, stderr io.Writer) (*glue.Client, error) {
 	name := "csdfglue-" + language
-	path, err := lookPath(name, g.env("PATH"))
+	path, err := lookPath(name, env("PATH"))
 	if err != nil {
 		return nil, &GlueNotFoundError{Err: fmt.Errorf("no glue given reports the language %s, and %w", language, err)}
 	}
 	cmd := exec.Command(path)
-	cmd.Stderr = g.stderr
+	cmd.Stderr = stderr
 	c, err := glue.Start(cmd)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", name, err)
 	}
-	g.order = append(g.order, c)
 	if err := c.RequireLanguage(language); err != nil {
-		return nil, fmt.Errorf("%s: %w", name, err)
+		return c, fmt.Errorf("%s: %w", name, err)
 	}
 	return c, nil
 }
@@ -166,6 +178,11 @@ func (g GivenGlues) only() (string, error) {
 	}
 	return "", errors.New("the diagram records no language, and more than one glue is given to read it in: give one glue, or record the language (csdflint -rewrite)")
 }
+
+// ForEveryLanguage is g, whatever the language: the glues of a tool that
+// lifts every diagram, a prose version's among them, through the glue of
+// the language it records.
+func (g GivenGlues) ForEveryLanguage(string) GivenGlues { return g }
 
 // Given says whether g gives a glue.
 func (g GivenGlues) Given() bool {

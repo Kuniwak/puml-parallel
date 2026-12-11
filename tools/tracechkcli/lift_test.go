@@ -8,5 +8,5 @@ import (
 
 func TestNewMainFuncLiftsTheMarkersOfTheDiagram(t *testing.T) {
 	trace := lifttest.Written(t, "csdf-trace\t2\nevent\nstart\nstop\nstart\n")
-	lifttest.Check(t, command(), func(path string) []string { return []string{path, trace} })
+	lifttest.Check(t, command(), glueEnv, func(path string) []string { return []string{path, trace} })
 }

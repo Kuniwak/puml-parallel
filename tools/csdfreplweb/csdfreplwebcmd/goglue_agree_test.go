@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"reflect"
 	"slices"
 	"strconv"
 	"testing"
@@ -177,9 +178,6 @@ func queries(t *testing.T, python string, m *explore.Model, limit int) [][]strin
 
 func TestAPageOfTheGoGlueSuggestsWhatCsdfbmcNextSuggestsOfTheExampleInPython(t *testing.T) {
 	// Setup
-	if testing.Short() {
-		t.Skip("go build is slow; skipped under -short")
-	}
 	python := pythontest.Require(t)
 	node, err := exec.LookPath("node")
 	if err != nil {
@@ -219,8 +217,8 @@ func TestAPageOfTheGoGlueSuggestsWhatCsdfbmcNextSuggestsOfTheExampleInPython(t *
 	for i, args := range qs {
 		want, _ := pythonNext(t, python, args)
 		got, _ := answerOf(t, results[i].Code, []byte(results[i].Stdout))
-		if d := cmp.Diff(want, got); d != "" {
-			t.Errorf("%v (-csdfbmc next +the page's Go glue):\n%s\n%s", args, d, results[i].Stderr)
+		if !reflect.DeepEqual(want, got) {
+			t.Errorf("%v (-csdfbmc next +the page's Go glue):\n%s\n%s", args, cmp.Diff(want, got), results[i].Stderr)
 		}
 	}
 }

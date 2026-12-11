@@ -1,15 +1,18 @@
 package compile
 
 import (
+	"debug/buildinfo"
 	"errors"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime/debug"
+	"slices"
 	"strings"
 	"testing"
 )
 
-func TestEmitWritesAModuleThatBuildsOutsideTheCheckerAndReportsAsCsdfirbmcGo(t *testing.T) {
+func TestEmitWritesAModuleThatBuildsOutsideTheCheckerAndWalksTheDiagram(t *testing.T) {
 	// Setup
 	b := builder(t, t.TempDir())
 	in := inputs(t, exampleDiagram, "")
@@ -17,7 +20,6 @@ func TestEmitWritesAModuleThatBuildsOutsideTheCheckerAndReportsAsCsdfirbmcGo(t *
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := reported(t, ".", exampleExecutable(t), exampleDiagram, "--json", "--max-states", "300")
 	dir := t.TempDir()
 
 	// Execute
@@ -32,8 +34,8 @@ func TestEmitWritesAModuleThatBuildsOutsideTheCheckerAndReportsAsCsdfirbmcGo(t *
 	got := reported(t, dir, exe, "--max-states", "300")
 
 	// Verify
-	if got != want || !strings.HasPrefix(got, `{"states": 300,`) {
-		t.Errorf("the emitted model reported\n%s\nwant\n%s", got, want)
+	if !strings.HasPrefix(got, `{"states": 300, "truncated": true,`) {
+		t.Errorf("the emitted model reported\n%s\nwant 300 states, truncated", got)
 	}
 }
 
@@ -106,5 +108,35 @@ func TestBuildEmittedLeavesTheDirectoryOutOfTheExecutable(t *testing.T) {
 	}
 	if strings.Contains(string(data), dir) {
 		t.Errorf("the executable holds the directory it was built in, %s", dir)
+	}
+}
+
+func TestBuildEmittedBuildsWithTheRaceDetectorWhenTheBuilderAsksIt(t *testing.T) {
+	// Setup
+	b := builder(t, t.TempDir())
+	b.Race = true
+	in := inputs(t, exampleDiagram, "")
+	checks, err := os.ReadFile(in.Module)
+	if err != nil {
+		t.Fatal(err)
+	}
+	files, err := b.Emit(t.Context(), EmitInputs{Diagram: in.Diagram, Defs: []string{filepath.Join(example, "defs", "defs.go")}, Checks: checks})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Execute
+	exe, err := b.BuildEmitted(t.Context(), t.TempDir(), files)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Verify
+	info, err := buildinfo.ReadFile(exe)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Contains(info.Settings, debug.BuildSetting{Key: "-race", Value: "true"}) {
+		t.Errorf("the executable's build settings = %v, want -race=true", info.Settings)
 	}
 }

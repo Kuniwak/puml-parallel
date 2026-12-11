@@ -4,7 +4,6 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/report"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
@@ -16,7 +15,7 @@ import (
 // the edge from s to s whose post is an any_value of n' over typ.
 func anyValueEdge(t *testing.T, typ string) *Model {
 	t.Helper()
-	d := &core.Diagram{States: []string{"s"}, Vars: map[string][]string{"s": {"n"}}, Types: map[string]types.Type{"n": types.Named(typ)},
+	d := &core.Diagram{PostMode: core.PostModePredicate, States: []string{"s"}, Vars: map[string][]string{"s": {"n"}}, Types: map[string]types.Type{"n": types.Named(typ)},
 		Channels: map[string][]types.Type{"c": {}}, Init: "s", InitPost: parsed(t, "@eq(n', 0)"),
 		Edges: []core.Edge{{Src: "s", Dst: "s", Event: core.Event{Channel: "c"},
 			Post: clause.And{Conjuncts: []clause.Formula{clause.AnyValue{Var: clause.Free{Name: "n", Primed: true}, Type: typ}}}}}}
@@ -27,24 +26,24 @@ func anyValueEdge(t *testing.T, typ string) *Model {
 	return loaded(t, data)
 }
 
-func TestRunRangesTheVariableOfAnAnyValueOverItsType(t *testing.T) {
+func TestNextRangesTheVariableOfAnAnyValueOverItsType(t *testing.T) {
 	// Setup
 	small := &[]*value.Value{value.Int(0), value.Int(1), value.Int(2)}
 	checks := glue.Checks{Types: map[string]glue.Type{"Small": {Domain: glue.Domain{Values: small}}}}
 
 	// Execute
-	got, err := Run(anyValueEdge(t, "Small"), checks, &fakeSide{}, Options{MaxStates: report.DefaultMaxStates})
+	got, err := Next(anyValueEdge(t, "Small"), checks, &fakeSide{}, "s", atZero, 0)
 
 	// Assert
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got.States != 3 {
-		t.Errorf("want the 3 states n' ranges over, got %d", got.States)
+	if len(got) != 3 {
+		t.Errorf("want the 3 values n' ranges over, got %v", got)
 	}
 }
 
-func TestRunRefusesBeforeTheWalkAnAnyValueOverATypeItCannotEnumerate(t *testing.T) {
+func TestInitialRefusesAnAnyValueOverATypeItCannotEnumerate(t *testing.T) {
 	small := &[]*value.Value{value.Int(0), value.Int(1)}
 	tests := map[string]struct {
 		typ    string
@@ -64,7 +63,7 @@ func TestRunRefusesBeforeTheWalkAnAnyValueOverATypeItCannotEnumerate(t *testing.
 			m := anyValueEdge(t, tc.typ)
 
 			// Execute
-			_, err := Run(m, tc.checks, &fakeSide{}, Options{MaxStates: report.DefaultMaxStates})
+			_, err := Initial(m, tc.checks, &fakeSide{})
 
 			// Assert
 			var anyValueErr *AnyValueError

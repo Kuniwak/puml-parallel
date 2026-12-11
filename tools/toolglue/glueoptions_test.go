@@ -1,45 +1,25 @@
 package toolglue
 
 import (
-	"strings"
+	"flag"
 	"testing"
-
-	"github.com/Kuniwak/puml-parallel/v14/csdf/gluelaunch"
 )
 
-// ValidateGlueOptions refuses -evaluator-go beside another glue, and an interpreter
-// without a module, saying so, for every composing tool declaring the glue
-// options.
-func TestValidateGlueOptionsRefusesWhatItCannotName(t *testing.T) {
-	const twoGlues = "give -evaluator-go, or -evaluator and -evaluator-module, not both"
-	tests := map[string]struct {
-		raw  GlueRawOptions
-		said string
-	}{
-		"-evaluator-go and -evaluator (representative value)": {
-			raw:  GlueRawOptions{Go: true, Glues: gluelaunch.GivenGlues{Evaluators: map[string]string{"python": "glue"}}},
-			said: twoGlues,
-		},
-		"-evaluator-go and -evaluator-module (representative value)": {
-			raw:  GlueRawOptions{Go: true, Glues: gluelaunch.GivenGlues{EvaluatorModule: "csdfbmc.python_glue"}},
-			said: twoGlues,
-		},
-		"-python without -evaluator-module (representative value)": {
-			raw:  GlueRawOptions{Glues: gluelaunch.GivenGlues{Evaluators: map[string]string{"python": "glue"}, Python: "python3"}},
-			said: "-python names the interpreter of -evaluator-module, which is not given",
-		},
-	}
-	for name, tt := range tests {
+// DeclareGlueOptions declares none of the special cases of a glue: the
+// Go glue is the command csdfglue-go and the Python glue csdfglue-python,
+// each named by -evaluator as every glue is (docs/GLUE_COMMANDS.md, step 9).
+func TestDeclareGlueOptionsDeclaresNoSpecialCase(t *testing.T) {
+	for _, name := range []string{"evaluator-go", "evaluator-module", "python"} {
 		t.Run(name, func(t *testing.T) {
+			// Setup
+			flags := flag.NewFlagSet("tool", flag.ContinueOnError)
+
 			// Execute
-			g, err := ValidateGlueOptions(&tt.raw)
+			DeclareGlueOptions(flags, &GlueRawOptions{})
 
 			// Assert
-			if err == nil {
-				t.Fatalf("want an error, got %#v", g)
-			}
-			if !strings.Contains(err.Error(), tt.said) {
-				t.Errorf("want %q said, got %q", tt.said, err.Error())
+			if f := flags.Lookup(name); f != nil {
+				t.Errorf("want no -%s, got %q", name, f.Usage)
 			}
 		})
 	}
