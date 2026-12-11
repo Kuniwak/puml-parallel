@@ -95,10 +95,14 @@ func TestTheEmittedModelOfTheConedDiagramFindsWhatThatOfTheDiagramFinds(t *testi
 			// Execute
 			got, _, removed := withoutValues(t, ran(t, dir, exe, c.args...))
 			// The cone merges states told apart only by what it removes.
+			wantStates, gotStates := want["states"].(float64), got["states"].(float64)
 			delete(want, "states")
 			delete(got, "states")
 
 			// Verify
+			if gotStates > wantStates || (len(leftOut) == 0 && gotStates != wantStates) {
+				t.Errorf("the coned diagram has %v states, the diagram %v, leaving out %v", gotStates, wantStates, leftOut)
+			}
 			if diff := cmp.Diff(want, got); diff != "" {
 				t.Errorf("the coned diagram (-the diagram +coned):\n%s", diff)
 			}
