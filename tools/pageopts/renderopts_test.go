@@ -26,7 +26,7 @@ func TestDeclareRenderOptions(t *testing.T) {
 		"an engine":                         {args: []string{"-engine", "e.wasm.gz"}, want: pageopts.RenderOptions{PumlExec: plantuml, TscCmd: []string{"tsc"}, Engine: "e.wasm.gz"}},
 		"a TypeScript compiler":             {args: []string{"-tsc-cmd", "npx tsc"}, want: pageopts.RenderOptions{PumlExec: plantuml, TscCmd: []string{"npx", "tsc"}}},
 		"a PlantUML command of words separated by a carriage return": {args: []string{"-puml-exec", "plantuml\r-pipe\r\n-tsvg"}, want: pageopts.RenderOptions{PumlExec: plantuml, TscCmd: []string{"tsc"}}},
-		"a PlantUML command whose quote is not closed":               {args: []string{"-puml-exec", `java "x`}, wantErr: `-puml-exec: glue.SplitCommand: "java \"x" has no closing double quote`},
+		"a PlantUML command whose quote is not closed":               {args: []string{"-puml-exec", `java "x`}, wantErr: `-puml-exec: protocol.SplitCommand: "java \"x" has no closing double quote`},
 		"a PlantUML command of no words":                             {args: []string{"-puml-exec", "  "}, wantErr: "-puml-exec: names no command"},
 	}
 	for name, tt := range tests {

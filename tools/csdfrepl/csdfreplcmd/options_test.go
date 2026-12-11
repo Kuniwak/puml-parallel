@@ -6,7 +6,7 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/bmc"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/protocol"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/gluelaunch"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/google/go-cmp/cmp"
@@ -34,8 +34,8 @@ func TestNewParseOptionsFuncOK(t *testing.T) {
 		"a checks module and the glue csdfirbmc reads the clauses through": {
 			Args: []string{"-checks", "c.py", "-evaluator", "python=csdfglue-python", "a.puml"},
 			Expected: &Options{Common: tools.NewCommonOptionsDefault(), File: "a.puml",
-				Glue:    gluelaunch.GivenGlues{Evaluators: glue.Lines{"python": "csdfglue-python"}},
-				Checker: bmc.Checker{Checks: "c.py", Evaluators: glue.Lines{"python": "csdfglue-python"}}},
+				Glue:    gluelaunch.GivenGlues{Evaluators: protocol.Lines{"python": "csdfglue-python"}},
+				Checker: bmc.Checker{Checks: "c.py", Evaluators: protocol.Lines{"python": "csdfglue-python"}}},
 		},
 	}
 

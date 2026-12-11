@@ -7,7 +7,7 @@ import (
 	"fmt"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/protocol"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/gluelaunch"
 	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
 )
@@ -23,15 +23,15 @@ type GlueOptions struct {
 }
 
 // StartGlue starts the glue o names, its standard error the tool's.
-func StartGlue(o GlueOptions, inout *cli.ProcInout) (*glue.Client, error) {
+func StartGlue(o GlueOptions, inout *cli.ProcInout) (*protocol.Client, error) {
 	if o.Line != "" {
-		c, err := glue.StartCommandLine(o.Line, inout.Stderr)
+		c, err := protocol.StartCommandLine(o.Line, inout.Stderr)
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", o.LineFlag, err)
 		}
 		return c, nil
 	}
-	words, err := glue.SplitCommand(o.Module)
+	words, err := protocol.SplitCommand(o.Module)
 	if err != nil || len(words) == 0 {
 		return nil, fmt.Errorf("%s expects MODULE [ARGS...], not %q", o.ModuleFlag, o.Module)
 	}
@@ -48,7 +48,7 @@ func StartGlue(o GlueOptions, inout *cli.ProcInout) (*glue.Client, error) {
 		return nil, fmt.Errorf("%s: %w", o.ModuleFlag, err)
 	}
 	cmd.Stderr = inout.Stderr
-	c, err := glue.Start(cmd)
+	c, err := protocol.Start(cmd)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", o.ModuleFlag, err)
 	}

@@ -12,7 +12,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/protocol"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/internal/pyvalue"
 )
 
@@ -104,15 +104,15 @@ func (s *Session) answer(line string) (any, error) {
 func (s *Session) handle(r *pyvalue.Object) (*pyvalue.Object, error) {
 	op, _ := r.Get("op")
 	if op == "hello" {
-		protocol, ok := r.Get("protocol")
-		if !pyvalue.Equal(protocol, pyvalue.IntOf(glue.Protocol)) || !ok {
+		asked, ok := r.Get("protocol")
+		if !pyvalue.Equal(asked, pyvalue.IntOf(protocol.Protocol)) || !ok {
 			if !ok {
-				protocol = pyvalue.IntOf(1)
+				asked = pyvalue.IntOf(1)
 			}
-			return pyvalue.Obj("error", fmt.Sprintf("this glue speaks protocol %d, not %s", glue.Protocol, pyvalue.Repr(protocol))), nil
+			return pyvalue.Obj("error", fmt.Sprintf("this glue speaks protocol %d, not %s", protocol.Protocol, pyvalue.Repr(asked))), nil
 		}
 		s.greeted = true
-		hello := pyvalue.Obj("language", s.Language, "protocol", pyvalue.IntOf(glue.Protocol))
+		hello := pyvalue.Obj("language", s.Language, "protocol", pyvalue.IntOf(protocol.Protocol))
 		for k, key := range s.Hello.Keys {
 			hello.Set(key, s.Hello.Vals[k])
 		}

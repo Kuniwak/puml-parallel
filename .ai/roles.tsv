@@ -56,7 +56,6 @@ csdf/decorate	writer of a diagram's edge labels as Creole for people
 csdf/eventlist	writer of the list of channels or events of diagrams
 csdf/forms	the FORM of the rendering protocol as Go reads it: its type, its one key, its equality as JSON
 csdf/forms/formstest	forms compared in a test, failing it on a form that is no JSON
-csdf/glue	client of the evaluator protocol to a glue run as a command
 csdf/glue/gluetest	proof glue for tests
 csdf/glue/golang	csdfglue-go: the Go glue speaking the evaluator protocol
 csdf/glue/isabelle	Isabelle/ML proof glue run on a supported Isabelle release over a loopback socket
@@ -65,6 +64,7 @@ csdf/glue/lean	Lean 4 proof glue built by lake, run by csdfglue-lean
 csdf/glue/lean/leantest	locator of the built Lean glue for tests
 csdf/glue/nl	natural-language glues (ja/en) rendering constructs as phrases, lifting them back
 csdf/glue/noprover	the proof glue of a prover that needs no prover, the reference of the Isabelle and the Lean glue
+csdf/glue/protocol	client of the evaluator protocol to a glue run as a command
 csdf/gluelaunch	launcher of the glues a tool is given, as commands or as modules of the embedded checker
 csdf/gomarkers	markers of the Go glue: constructs spelled as calls of the marker package
 csdf/gomarkers/gomarkerstest	test fixtures of diagrams spelled by the Go glue's markers

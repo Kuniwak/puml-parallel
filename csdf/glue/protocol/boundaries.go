@@ -1,4 +1,4 @@
-package glue
+package protocol
 
 import (
 	"encoding/json"
@@ -56,21 +56,21 @@ func (t Tree) valid() error {
 // glue whose hello does not list boundaries, or that answered with one.
 func (c *Client) Boundaries(atom clause.AtomWire) (*Tree, error) {
 	if !c.Supports(OpBoundaries) {
-		return nil, fmt.Errorf("glue.Client.Boundaries: %s does not answer boundaries", c.named())
+		return nil, fmt.Errorf("protocol.Client.Boundaries: %s does not answer boundaries", c.named())
 	}
 	var answer struct {
 		Tree  *Tree   `json:"tree"`
 		Error *string `json:"error"`
 	}
 	if err := c.request(map[string]any{"op": OpBoundaries, "role": "guard", "atom": atom}, &answer); err != nil {
-		return nil, fmt.Errorf("glue.Client.Boundaries: %w", err)
+		return nil, fmt.Errorf("protocol.Client.Boundaries: %w", err)
 	}
 	if answer.Error != nil {
-		return nil, fmt.Errorf("glue.Client.Boundaries: an error: %s", *answer.Error)
+		return nil, fmt.Errorf("protocol.Client.Boundaries: an error: %s", *answer.Error)
 	}
 	if answer.Tree != nil {
 		if err := answer.Tree.valid(); err != nil {
-			return nil, fmt.Errorf("glue.Client.Boundaries: %w", err)
+			return nil, fmt.Errorf("protocol.Client.Boundaries: %w", err)
 		}
 	}
 	return answer.Tree, nil

@@ -3,7 +3,7 @@ package explore
 import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/protocol"
 )
 
 // fakeSide is a side process whose answers are functions, telling onAsk what it
@@ -13,8 +13,8 @@ type fakeSide struct {
 	post       func(atom clause.AtomWire, vs []*value.Value) [][]*value.Value
 	decide     func(fn string, vs []*value.Value) *bool
 	apply      func(fn string, vs []*value.Value) *value.Value
-	ghosts     func(event string, env glue.Binding) []*value.Value
-	invariants func(env glue.Binding) []string
+	ghosts     func(event string, env protocol.Binding) []*value.Value
+	invariants func(env protocol.Binding) []string
 	symmetric  func(atom clause.AtomWire, params, maps []int) string // nil for a side that does not answer symmetric
 	module     func(names, maps []string) string                     // nil for a side that does not answer module_symmetric
 	inputs     func(fn string, vs []*value.Value) [][]*value.Value
@@ -48,11 +48,11 @@ func (f *fakeSide) Apply(fn string, values [][]*value.Value) ([]*value.Value, er
 	return each(f, len(values), func(i int) *value.Value { return f.apply(fn, values[i]) }), nil
 }
 
-func (f *fakeSide) Ghosts(event string, envs []glue.Binding) ([][]*value.Value, error) {
+func (f *fakeSide) Ghosts(event string, envs []protocol.Binding) ([][]*value.Value, error) {
 	return each(f, len(envs), func(i int) []*value.Value { return f.ghosts(event, envs[i]) }), nil
 }
 
-func (f *fakeSide) Invariants(envs []glue.Binding) ([][]string, error) {
+func (f *fakeSide) Invariants(envs []protocol.Binding) ([][]string, error) {
 	return each(f, len(envs), func(i int) []string { return f.invariants(envs[i]) }), nil
 }
 

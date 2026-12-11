@@ -6,7 +6,7 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/animation/web"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/protocol"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/gluelaunch"
 	"github.com/Kuniwak/puml-parallel/v14/tools/gluetest"
 	"github.com/Kuniwak/puml-parallel/v14/tools/lifttest"
@@ -18,7 +18,7 @@ import (
 // as one.
 func TestOfLiftsAProseVersionThroughItsNaturalLanguageGlue(t *testing.T) {
 	// Setup
-	glues := gluelaunch.GivenGlues{Evaluators: glue.Lines{"en": gluetest.Built(t, "csdfglue-en")}}
+	glues := gluelaunch.GivenGlues{Evaluators: protocol.Lines{"en": gluetest.Built(t, "csdfglue-en")}}
 	_, _, d, err := web.ReadDiagram("../../csdf/animation/web/testdata/exists.puml")
 	if err != nil {
 		t.Fatal(err)

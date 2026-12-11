@@ -7,14 +7,14 @@ import (
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/protocol"
 	"github.com/Kuniwak/puml-parallel/v14/internal/pythontest"
 	"github.com/google/go-cmp/cmp"
 )
 
 // describedInPython is the types of the checks answer csdfirbmc gives of
 // TYPES, a Python expression of csdfbmc.values.
-func describedInPython(t *testing.T, types string) map[string]glue.Type {
+func describedInPython(t *testing.T, types string) map[string]protocol.Type {
 	t.Helper()
 	python := pythontest.Require(t)
 	script := `import json
@@ -29,7 +29,7 @@ print(json.dumps(answer_to_wire({"op": "checks"}, answer)["types"]))`
 	if err != nil {
 		t.Fatalf("%v: %s", err, out)
 	}
-	var got map[string]glue.Type
+	var got map[string]protocol.Type
 	if err := json.Unmarshal(out, &got); err != nil {
 		t.Fatal(err)
 	}

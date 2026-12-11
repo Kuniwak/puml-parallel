@@ -8,14 +8,14 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/protocol"
 )
 
 // Lazy is the glue of a pass over CSDF-IR reading one diagram (SoleClientOf),
 // started at the first question and sent the checks data first
 // (docs/GLUE_COMMANDS.md, Checks data and checks code): a pass asking it
 // nothing starts no glue, and needs none given or on the PATH. It answers
-// as a glue.Client does, an explore.Side among them; Close ends the glue
+// as a protocol.Client does, an explore.Side among them; Close ends the glue
 // if it was started.
 type Lazy struct {
 	given    GivenGlues
@@ -27,8 +27,8 @@ type Lazy struct {
 	env        func(string) string
 	stderr     io.Writer
 
-	c     *glue.Client
-	code  glue.DataChecks
+	c     *protocol.Client
+	code  protocol.DataChecks
 	close func() error
 	err   error
 }
@@ -41,7 +41,7 @@ func NewLazy(given GivenGlues, recorded *core.Language, data []byte, properties 
 }
 
 // Client is the glue, started at the first call.
-func (g *Lazy) Client() (*glue.Client, error) {
+func (g *Lazy) Client() (*protocol.Client, error) {
 	if g.c != nil || g.err != nil {
 		return g.c, g.err
 	}
@@ -51,7 +51,7 @@ func (g *Lazy) Client() (*glue.Client, error) {
 		return nil, err
 	}
 	g.c, g.close = c, closeGlue
-	if c.Supports(glue.OpChecks) {
+	if c.Supports(protocol.OpChecks) {
 		if g.code, err = c.ChecksCode(g.data); err != nil {
 			g.err = err
 			return nil, err
@@ -75,14 +75,14 @@ func (g *Lazy) Close() error {
 // checks data read, as the glue says: what a pass over CSDF-IR keeps for
 // the properties (csdfirbmcshrink -cone, csdfirbmcshrink -por). Checks data of no ghost and no
 // invariant asks no glue and reads nothing.
-func (g *Lazy) Reads() (glue.Checks, error) {
+func (g *Lazy) Reads() (protocol.Checks, error) {
 	if !g.properties {
-		return glue.Checks{}, nil
+		return protocol.Checks{}, nil
 	}
 	if _, err := g.Client(); err != nil {
-		return glue.Checks{}, fmt.Errorf("the checks data names updates of ghosts or invariants, whose reads only their glue tells: %w", err)
+		return protocol.Checks{}, fmt.Errorf("the checks data names updates of ghosts or invariants, whose reads only their glue tells: %w", err)
 	}
-	return glue.Checks{Ghosts: g.code.Ghosts, Invariants: g.code.Invariants}, nil
+	return protocol.Checks{Ghosts: g.code.Ghosts, Invariants: g.code.Invariants}, nil
 }
 
 // Types are the values of the types of the checks data, an object of a
@@ -99,8 +99,8 @@ func (g *Lazy) Types() (json.RawMessage, error) {
 	return g.code.Types, nil
 }
 
-// Symmetric is the glue's answer to symmetric (glue.Client.Symmetric).
-func (g *Lazy) Symmetric(atom clause.AtomWire, params, maps []int, h glue.Holding[int], groups [][]string) (string, error) {
+// Symmetric is the glue's answer to symmetric (protocol.Client.Symmetric).
+func (g *Lazy) Symmetric(atom clause.AtomWire, params, maps []int, h protocol.Holding[int], groups [][]string) (string, error) {
 	c, err := g.Client()
 	if err != nil {
 		return "", err
@@ -109,8 +109,8 @@ func (g *Lazy) Symmetric(atom clause.AtomWire, params, maps []int, h glue.Holdin
 }
 
 // ModuleSymmetric is the glue's answer to module_symmetric
-// (glue.Client.ModuleSymmetric).
-func (g *Lazy) ModuleSymmetric(names, maps []string, h glue.Holding[string], groups [][]string) (string, error) {
+// (protocol.Client.ModuleSymmetric).
+func (g *Lazy) ModuleSymmetric(names, maps []string, h protocol.Holding[string], groups [][]string) (string, error) {
 	c, err := g.Client()
 	if err != nil {
 		return "", err
@@ -118,7 +118,7 @@ func (g *Lazy) ModuleSymmetric(names, maps []string, h glue.Holding[string], gro
 	return c.ModuleSymmetric(names, maps, h, groups)
 }
 
-// Guard is the glue's answer to guard (glue.Client.Guard).
+// Guard is the glue's answer to guard (protocol.Client.Guard).
 func (g *Lazy) Guard(atom clause.AtomWire, values [][]*value.Value) ([]bool, error) {
 	c, err := g.Client()
 	if err != nil {
@@ -127,7 +127,7 @@ func (g *Lazy) Guard(atom clause.AtomWire, values [][]*value.Value) ([]bool, err
 	return c.Guard(atom, values)
 }
 
-// Post is the glue's answer to post (glue.Client.Post).
+// Post is the glue's answer to post (protocol.Client.Post).
 func (g *Lazy) Post(atom clause.AtomWire, values [][]*value.Value) ([][][]*value.Value, error) {
 	c, err := g.Client()
 	if err != nil {
@@ -136,7 +136,7 @@ func (g *Lazy) Post(atom clause.AtomWire, values [][]*value.Value) ([][][]*value
 	return c.Post(atom, values)
 }
 
-// Decide is the glue's answer to decide (glue.Client.Decide).
+// Decide is the glue's answer to decide (protocol.Client.Decide).
 func (g *Lazy) Decide(function string, values [][]*value.Value) ([]*bool, error) {
 	c, err := g.Client()
 	if err != nil {
@@ -145,7 +145,7 @@ func (g *Lazy) Decide(function string, values [][]*value.Value) ([]*bool, error)
 	return c.Decide(function, values)
 }
 
-// Apply is the glue's answer to apply (glue.Client.Apply).
+// Apply is the glue's answer to apply (protocol.Client.Apply).
 func (g *Lazy) Apply(function string, values [][]*value.Value) ([]*value.Value, error) {
 	c, err := g.Client()
 	if err != nil {
@@ -154,8 +154,8 @@ func (g *Lazy) Apply(function string, values [][]*value.Value) ([]*value.Value, 
 	return c.Apply(function, values)
 }
 
-// Ghosts is the glue's answer to ghosts (glue.Client.Ghosts).
-func (g *Lazy) Ghosts(event string, envs []glue.Binding) ([][]*value.Value, error) {
+// Ghosts is the glue's answer to ghosts (protocol.Client.Ghosts).
+func (g *Lazy) Ghosts(event string, envs []protocol.Binding) ([][]*value.Value, error) {
 	c, err := g.Client()
 	if err != nil {
 		return nil, err
@@ -163,8 +163,8 @@ func (g *Lazy) Ghosts(event string, envs []glue.Binding) ([][]*value.Value, erro
 	return c.Ghosts(event, envs)
 }
 
-// Invariants is the glue's answer to invariants (glue.Client.Invariants).
-func (g *Lazy) Invariants(envs []glue.Binding) ([][]string, error) {
+// Invariants is the glue's answer to invariants (protocol.Client.Invariants).
+func (g *Lazy) Invariants(envs []protocol.Binding) ([][]string, error) {
 	c, err := g.Client()
 	if err != nil {
 		return nil, err
@@ -172,7 +172,7 @@ func (g *Lazy) Invariants(envs []glue.Binding) ([][]string, error) {
 	return c.Invariants(envs)
 }
 
-// Inputs is the glue's answer to inputs (glue.Client.Inputs).
+// Inputs is the glue's answer to inputs (protocol.Client.Inputs).
 func (g *Lazy) Inputs(function string, values [][]*value.Value) ([][][]*value.Value, error) {
 	c, err := g.Client()
 	if err != nil {

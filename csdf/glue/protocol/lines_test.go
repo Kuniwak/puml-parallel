@@ -1,21 +1,21 @@
-package glue_test
+package protocol_test
 
 import (
 	"strings"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/protocol"
 	"github.com/google/go-cmp/cmp"
 )
 
 func TestLinesGiveReadsLangEqualsCmdOncePerLanguage(t *testing.T) {
 	tests := map[string]struct {
 		words    []string
-		want     glue.Lines
+		want     protocol.Lines
 		wantSaid string
 	}{
-		"two languages":                 {words: []string{"python=csdfglue-python defs.py", "ja=csdfglue-ja"}, want: glue.Lines{"python": "csdfglue-python defs.py", "ja": "csdfglue-ja"}},
-		"a command line holding =":      {words: []string{"go=g -x=1"}, want: glue.Lines{"go": "g -x=1"}},
+		"two languages":                 {words: []string{"python=csdfglue-python defs.py", "ja=csdfglue-ja"}, want: protocol.Lines{"python": "csdfglue-python defs.py", "ja": "csdfglue-ja"}},
+		"a command line holding =":      {words: []string{"go=g -x=1"}, want: protocol.Lines{"go": "g -x=1"}},
 		"no language":                   {words: []string{"csdfglue-python"}, wantSaid: "want LANG=CMD"},
 		"no command line":               {words: []string{"python="}, wantSaid: "want LANG=CMD"},
 		"a language not of the grammar": {words: []string{"Py=g"}, wantSaid: "not of the grammar"},
@@ -24,7 +24,7 @@ func TestLinesGiveReadsLangEqualsCmdOncePerLanguage(t *testing.T) {
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			var got glue.Lines
+			var got protocol.Lines
 
 			// Execute
 			var err error
@@ -53,7 +53,7 @@ func TestLinesGiveReadsLangEqualsCmdOncePerLanguage(t *testing.T) {
 
 func TestLinesWordsAreLangEqualsCmdInTheOrderOfTheLanguages(t *testing.T) {
 	// Setup
-	l := glue.Lines{"python": "p defs.py", "go": "g"}
+	l := protocol.Lines{"python": "p defs.py", "go": "g"}
 
 	// Execute
 	got := l.Words()

@@ -6,18 +6,18 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/protocol"
 	"github.com/google/go-cmp/cmp"
 )
 
 func TestIndependenceAnnotatesTheMapsWhoseInstancesMoveAlone(t *testing.T) {
 	tests := map[string]struct {
-		checks         glue.Checks
+		checks         protocol.Checks
 		wantAnnotation string
 	}{
 		"nothing reads the tickets": {
 			wantAnnotation: `{"independent":{"open":{"tickets":{"0":"id","1":"id","3":"id"}}}}`},
-		"an invariant reads the tickets": {checks: glue.Checks{Invariants: []glue.Invariant{{Name: "i", Reads: reads("tickets")}}},
+		"an invariant reads the tickets": {checks: protocol.Checks{Invariants: []protocol.Invariant{{Name: "i", Reads: reads("tickets")}}},
 			wantAnnotation: `{"independent":{}}`},
 	}
 	for name, tc := range tests {

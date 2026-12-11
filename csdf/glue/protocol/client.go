@@ -5,7 +5,7 @@
 // the checks module (checks, decide, apply, ghosts, invariants); and the
 // boundaries request, for selecting tests of a guard. Values
 // cross in the protocol's tagged encoding (csdf/bmc/value).
-package glue
+package protocol
 
 import (
 	"bufio"
@@ -43,10 +43,10 @@ type Client struct {
 func StartCommandLine(line string, stderr io.Writer) (*Client, error) {
 	words, err := SplitCommand(line)
 	if err != nil {
-		return nil, fmt.Errorf("glue.StartCommandLine: %w", err)
+		return nil, fmt.Errorf("protocol.StartCommandLine: %w", err)
 	}
 	if len(words) == 0 {
-		return nil, errors.New("glue.StartCommandLine: the command line of a glue is empty")
+		return nil, errors.New("protocol.StartCommandLine: the command line of a glue is empty")
 	}
 	cmd := exec.Command(words[0], words[1:]...)
 	cmd.Stderr = stderr
@@ -58,18 +58,18 @@ func StartCommandLine(line string, stderr io.Writer) (*Client, error) {
 func Start(cmd *exec.Cmd) (*Client, error) {
 	in, err := cmd.StdinPipe()
 	if err != nil {
-		return nil, fmt.Errorf("glue.Start: %w", err)
+		return nil, fmt.Errorf("protocol.Start: %w", err)
 	}
 	out, err := cmd.StdoutPipe()
 	if err != nil {
-		return nil, fmt.Errorf("glue.Start: %w", err)
+		return nil, fmt.Errorf("protocol.Start: %w", err)
 	}
 	if err := cmd.Start(); err != nil {
-		return nil, fmt.Errorf("glue.Start: cannot run the glue %s: %w", cmd.Path, err)
+		return nil, fmt.Errorf("protocol.Start: cannot run the glue %s: %w", cmd.Path, err)
 	}
 	c, err := connect(in, out, cmd.Wait)
 	if err != nil {
-		return nil, fmt.Errorf("glue.Start: %w", err)
+		return nil, fmt.Errorf("protocol.Start: %w", err)
 	}
 	return c, nil
 }
@@ -150,7 +150,7 @@ func (c *Client) RequireLanguage(language string) error {
 func (c *Client) Lint(atom clause.AtomWire, role string) (string, error) {
 	why, err := c.lint(OpLint, atom, role)
 	if err != nil {
-		return "", fmt.Errorf("glue.Client.Lint: %w", err)
+		return "", fmt.Errorf("protocol.Client.Lint: %w", err)
 	}
 	return why, nil
 }
@@ -161,7 +161,7 @@ func (c *Client) Lint(atom clause.AtomWire, role string) (string, error) {
 func (c *Client) LintFunction(atom clause.AtomWire, role string) (string, error) {
 	why, err := c.lint(OpLintFunction, atom, role)
 	if err != nil {
-		return "", fmt.Errorf("glue.Client.LintFunction: %w", err)
+		return "", fmt.Errorf("protocol.Client.LintFunction: %w", err)
 	}
 	return why, nil
 }
@@ -224,11 +224,11 @@ func (h Holding[A]) into(request map[string]any) map[string]any {
 // with one.
 func (c *Client) Symmetric(atom clause.AtomWire, params, maps []int, h Holding[int], groups [][]string) (string, error) {
 	if !c.Supports(OpSymmetric) {
-		return "", fmt.Errorf("glue.Client.Symmetric: %s does not answer symmetric", c.named())
+		return "", fmt.Errorf("protocol.Client.Symmetric: %s does not answer symmetric", c.named())
 	}
 	why, err := c.symmetric(OpSymmetric, h.into(map[string]any{"atom": atom, "params": params, "maps": maps, "groups": groups}))
 	if err != nil {
-		return "", fmt.Errorf("glue.Client.Symmetric: %w", err)
+		return "", fmt.Errorf("protocol.Client.Symmetric: %w", err)
 	}
 	return why, nil
 }
@@ -239,11 +239,11 @@ func (c *Client) Symmetric(atom clause.AtomWire, params, maps []int, h Holding[i
 // whose hello does not list module_symmetric, or that answered with one.
 func (c *Client) ModuleSymmetric(names, maps []string, h Holding[string], groups [][]string) (string, error) {
 	if !c.Supports(OpModuleSymmetric) {
-		return "", fmt.Errorf("glue.Client.ModuleSymmetric: %s does not answer module_symmetric", c.named())
+		return "", fmt.Errorf("protocol.Client.ModuleSymmetric: %s does not answer module_symmetric", c.named())
 	}
 	why, err := c.symmetric(OpModuleSymmetric, h.into(map[string]any{"names": names, "maps": maps, "groups": groups}))
 	if err != nil {
-		return "", fmt.Errorf("glue.Client.ModuleSymmetric: %w", err)
+		return "", fmt.Errorf("protocol.Client.ModuleSymmetric: %w", err)
 	}
 	return why, nil
 }
@@ -306,7 +306,7 @@ func (c *Client) Close() error {
 	for c.out.Scan() {
 	}
 	if err := c.wait(); err != nil {
-		return fmt.Errorf("glue.Client.Close: %w", err)
+		return fmt.Errorf("protocol.Client.Close: %w", err)
 	}
 	return nil
 }
@@ -360,7 +360,7 @@ func SplitCommand(line string) ([]string, error) {
 			inWord = true
 			j := slices.Index(rs[i+1:], '\'')
 			if j < 0 {
-				return nil, fmt.Errorf("glue.SplitCommand: %q has no closing single quote", line)
+				return nil, fmt.Errorf("protocol.SplitCommand: %q has no closing single quote", line)
 			}
 			word.WriteString(string(rs[i+1 : i+1+j]))
 			i += j + 1
@@ -378,12 +378,12 @@ func SplitCommand(line string) ([]string, error) {
 				word.WriteRune(rs[i])
 			}
 			if !closed {
-				return nil, fmt.Errorf("glue.SplitCommand: %q has no closing double quote", line)
+				return nil, fmt.Errorf("protocol.SplitCommand: %q has no closing double quote", line)
 			}
 		case r == '\\':
 			inWord = true
 			if i+1 == len(rs) {
-				return nil, fmt.Errorf("glue.SplitCommand: %q ends in a backslash", line)
+				return nil, fmt.Errorf("protocol.SplitCommand: %q ends in a backslash", line)
 			}
 			i++
 			word.WriteRune(rs[i])

@@ -20,7 +20,7 @@ import (
 	"strings"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/forms"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/protocol"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/internal/pyprotocol"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/internal/pyvalue"
 	"github.com/Kuniwak/puml-parallel/v14/csdfbmc/constructs"
@@ -33,7 +33,7 @@ import (
 const Convention = ""
 
 // Protocol is the version of the evaluator protocol the glue speaks.
-const Protocol = glue.Protocol
+const Protocol = protocol.Protocol
 
 // Markers is the version of the phrases the glue renders; Reads are those
 // it lifts.
@@ -82,13 +82,13 @@ func New(language string) (*Glue, error) {
 }
 
 // Start is the glue of language started in this process, as a tool starts
-// a glue of a command (glue.StartServing).
-func Start(language string) (*glue.Client, error) {
+// a glue of a command (protocol.StartServing).
+func Start(language string) (*protocol.Client, error) {
 	g, err := New(language)
 	if err != nil {
 		return nil, err
 	}
-	return glue.StartServing(g.Serve)
+	return protocol.StartServing(g.Serve)
 }
 
 // Serve answers each request, one JSON object per line of in, by one line

@@ -5,7 +5,7 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/protocol"
 	"github.com/google/go-cmp/cmp"
 )
 
@@ -80,17 +80,17 @@ func TestGuardKeepsNoneOfItsArgs(t *testing.T) {
 
 func TestTheEnvironmentDecidesTheFunctionsItDeclares(t *testing.T) {
 	testCases := map[string]struct {
-		Given glue.Given
+		Given protocol.Given
 		Want  bool
 	}{
-		"a truth value": {Given: glue.Given{Truth: truth(true)}, Want: true},
-		"a function":    {Given: glue.Given{Function: true}, Want: false},
+		"a truth value": {Given: protocol.Given{Truth: truth(true)}, Want: true},
+		"a function":    {Given: protocol.Given{Function: true}, Want: false},
 	}
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
 			side := &fakeSide{decide: func(string, []*value.Value) *bool { return truth(false) }}
-			m := newAsked(side, map[string]glue.Given{"f": tc.Given}, bits, nil)
+			m := newAsked(side, map[string]protocol.Given{"f": tc.Given}, bits, nil)
 			a := &atom{function: "f"}
 
 			// Execute
@@ -110,7 +110,7 @@ func TestTheEnvironmentDecidesTheFunctionsItDeclares(t *testing.T) {
 func TestPostOfTheEnvironmentRangesOverTheTypesOfTheValuesAfterTheStep(t *testing.T) {
 	// Setup
 	side := &fakeSide{decide: func(_ string, vs []*value.Value) *bool { return truth(!value.Equal(vs[0], vs[1])) }}
-	m := newAsked(side, map[string]glue.Given{"f": {Function: true}}, bits, nil)
+	m := newAsked(side, map[string]protocol.Given{"f": {Function: true}}, bits, nil)
 	a := &atom{function: "f", wire: clause.AtomWire{Primed: []bool{false, true}}}
 
 	// Execute

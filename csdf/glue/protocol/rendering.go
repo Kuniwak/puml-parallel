@@ -1,4 +1,4 @@
-package glue
+package protocol
 
 import (
 	"bytes"
@@ -24,10 +24,10 @@ var _ rendering.Glue = Rendering{}
 // refused.
 func (c *Client) Rendering() (Rendering, error) {
 	if err := c.RequireServices("rendering"); err != nil {
-		return Rendering{}, fmt.Errorf("glue.Client.Rendering: %w, which composing needs", err)
+		return Rendering{}, fmt.Errorf("protocol.Client.Rendering: %w, which composing needs", err)
 	}
 	if c.markers == "" || !slices.Contains(c.reads, c.markers) {
-		return Rendering{}, fmt.Errorf("glue.Client.Rendering: the %s glue's hello renders the marker version %q but reads %q", c.language, c.markers, c.reads)
+		return Rendering{}, fmt.Errorf("protocol.Client.Rendering: the %s glue's hello renders the marker version %q but reads %q", c.language, c.markers, c.reads)
 	}
 	return Rendering{c: c}, nil
 }
@@ -45,14 +45,14 @@ func (r Rendering) Reads() []string { return slices.Clone(r.c.reads) }
 func (r Rendering) Render(form forms.Form, role core.Role, primed []bool) (clause.AtomWire, error) {
 	wired, err := formValues(form, toTagged)
 	if err != nil {
-		return clause.AtomWire{}, fmt.Errorf("glue.Rendering.Render: %w", err)
+		return clause.AtomWire{}, fmt.Errorf("protocol.Rendering.Render: %w", err)
 	}
 	var answer struct {
 		Atom  *clause.AtomWire `json:"atom"`
 		Error *string          `json:"error"`
 	}
 	if err := r.c.request(map[string]any{"op": OpRender, "form": wired, "role": role, "primed": primed}, &answer); err != nil {
-		return clause.AtomWire{}, fmt.Errorf("glue.Rendering.Render: %w", err)
+		return clause.AtomWire{}, fmt.Errorf("protocol.Rendering.Render: %w", err)
 	}
 	switch {
 	case answer.Error != nil:
@@ -75,7 +75,7 @@ func (r Rendering) Lift(atom clause.AtomWire, role core.Role, version string) (r
 		Error     *string           `json:"error"`
 	}
 	if err := r.c.request(map[string]any{"op": OpLift, "atom": atom, "role": role, "markers": version}, &answer); err != nil {
-		return rendering.LiftAnswer{}, false, fmt.Errorf("glue.Rendering.Lift: %w", err)
+		return rendering.LiftAnswer{}, false, fmt.Errorf("protocol.Rendering.Lift: %w", err)
 	}
 	if answer.Error != nil {
 		return rendering.LiftAnswer{}, false, fmt.Errorf("the %s glue answered lift of the atom %q: %s", r.c.language, atom.Text, *answer.Error)
@@ -87,7 +87,7 @@ func (r Rendering) Lift(atom clause.AtomWire, role core.Role, version string) (r
 	d.UseNumber()
 	var lifted any
 	if err := d.Decode(&lifted); err != nil {
-		return rendering.LiftAnswer{}, false, fmt.Errorf("glue.Rendering.Lift: %w", err)
+		return rendering.LiftAnswer{}, false, fmt.Errorf("protocol.Rendering.Lift: %w", err)
 	}
 	plain, err := formValues(lifted, fromTagged)
 	if err != nil {

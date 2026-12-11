@@ -1,11 +1,11 @@
-package glue_test
+package protocol_test
 
 import (
 	"strings"
 	"testing"
 
 	bmcgluetest "github.com/Kuniwak/puml-parallel/v14/csdf/bmc/gluetest"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/protocol"
 	"github.com/google/go-cmp/cmp"
 )
 
@@ -26,7 +26,7 @@ func TestEmitAsksTheGlueForTheFilesOfTheModel(t *testing.T) {
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			c, err := glue.Start(bmcgluetest.Fake(`{"language": "fake", "protocol": 3, "provides": [`+tc.provides+`]}`, tc.answer))
+			c, err := protocol.Start(bmcgluetest.Fake(`{"language": "fake", "protocol": 3, "provides": [`+tc.provides+`]}`, tc.answer))
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -54,7 +54,7 @@ func TestEmitAsksTheGlueForTheFilesOfTheModel(t *testing.T) {
 
 func TestEmitSaysAGlueEndedWithoutAnswering(t *testing.T) {
 	// Setup
-	c, err := glue.Start(bmcgluetest.FakeThen(`{"language": "fake", "protocol": 3, "provides": ["emit"]}`, "read line"))
+	c, err := protocol.Start(bmcgluetest.FakeThen(`{"language": "fake", "protocol": 3, "provides": ["emit"]}`, "read line"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -64,7 +64,7 @@ func TestEmitSaysAGlueEndedWithoutAnswering(t *testing.T) {
 	_, err = c.Emit([]byte(`{}`), []byte(`{}`))
 
 	// Verify
-	if err == nil || !strings.Contains(err.Error(), "glue.Client.Emit") {
+	if err == nil || !strings.Contains(err.Error(), "protocol.Client.Emit") {
 		t.Errorf("err = %v, want one of Emit", err)
 	}
 }

@@ -6,7 +6,7 @@ import (
 	"io"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/protocol"
 )
 
 // Independence is the diagram's JSON raw, as csdfpromote -format json
@@ -16,7 +16,7 @@ import (
 // to the driver the grouping of a state's transitions by instance, the
 // choice of one group and the proviso of a cycle. Every other part of raw,
 // a key this release does not read among them, is written as it is read.
-func Independence(source io.Reader, checks glue.Checks) ([]byte, error) {
+func Independence(source io.Reader, checks protocol.Checks) ([]byte, error) {
 	raw, err := io.ReadAll(source)
 	if err != nil {
 		return nil, fmt.Errorf("explore.Independence: %w", err)
@@ -28,7 +28,7 @@ func Independence(source io.Reader, checks glue.Checks) ([]byte, error) {
 	return out, nil
 }
 
-func independence(raw []byte, checks glue.Checks) ([]byte, error) {
+func independence(raw []byte, checks protocol.Checks) ([]byte, error) {
 	d, err := core.ReadDiagram(bytes.NewReader(raw))
 	if err != nil {
 		return nil, err

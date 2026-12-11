@@ -9,7 +9,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/protocol"
 )
 
 // LanguageGlues are the glues a run reads each language through
@@ -23,11 +23,11 @@ type LanguageGlues struct {
 	env    func(string) string
 	stderr io.Writer
 	// byLanguage are the glues started, by their language.
-	byLanguage map[string]*glue.Client
-	order      []*glue.Client
+	byLanguage map[string]*protocol.Client
+	order      []*protocol.Client
 	// module is the glue of -evaluator-module once started, and
 	// moduleFailed why it could not be.
-	module       *glue.Client
+	module       *protocol.Client
 	moduleTried  bool
 	moduleFailed error
 }
@@ -36,12 +36,12 @@ type LanguageGlues struct {
 // environment, PATH among it, by env, their standard error written to
 // stderr.
 func NewLanguageGlues(given GivenGlues, env func(string) string, stderr io.Writer) *LanguageGlues {
-	return &LanguageGlues{given: given, env: env, stderr: stderr, byLanguage: map[string]*glue.Client{}}
+	return &LanguageGlues{given: given, env: env, stderr: stderr, byLanguage: map[string]*protocol.Client{}}
 }
 
 // Of is the glue of language.
-func (g *LanguageGlues) Of(language string) (*glue.Client, error) {
-	if err := glue.ValidLanguage(language); err != nil {
+func (g *LanguageGlues) Of(language string) (*protocol.Client, error) {
+	if err := protocol.ValidLanguage(language); err != nil {
 		return nil, err
 	}
 	if c, ok := g.byLanguage[language]; ok {
@@ -55,7 +55,7 @@ func (g *LanguageGlues) Of(language string) (*glue.Client, error) {
 	return c, nil
 }
 
-func (g *LanguageGlues) start(language string) (*glue.Client, error) {
+func (g *LanguageGlues) start(language string) (*protocol.Client, error) {
 	if line, ok := g.given.Evaluators[language]; ok {
 		c, err := StartGlue(GlueCommand{Evaluator: line}, g.env, g.stderr)
 		if err != nil {
@@ -76,7 +76,7 @@ func (g *LanguageGlues) start(language string) (*glue.Client, error) {
 }
 
 // startModule starts the glue of -evaluator-module once, if given.
-func (g *LanguageGlues) startModule() (*glue.Client, error) {
+func (g *LanguageGlues) startModule() (*protocol.Client, error) {
 	command := GlueCommand{EvaluatorModule: g.given.EvaluatorModule, Python: g.given.Python}
 	if !command.Given() || g.moduleTried {
 		return g.module, g.moduleFailed
@@ -94,7 +94,7 @@ func (g *LanguageGlues) startModule() (*glue.Client, error) {
 
 // startDefault starts csdfglue-LANG of language, found on the PATH
 // (StartDefaultGlue).
-func (g *LanguageGlues) startDefault(language string) (*glue.Client, error) {
+func (g *LanguageGlues) startDefault(language string) (*protocol.Client, error) {
 	c, err := StartDefaultGlue(language, g.env, g.stderr)
 	if c != nil {
 		g.order = append(g.order, c)
@@ -106,7 +106,7 @@ func (g *LanguageGlues) startDefault(language string) (*glue.Client, error) {
 // reads, its standard error written to stderr, and refuses one whose hello
 // reports another language; a glue that starts is returned with the error,
 // for the caller to end.
-func StartDefaultGlue(language string, env func(string) string, stderr io.Writer) (*glue.Client, error) {
+func StartDefaultGlue(language string, env func(string) string, stderr io.Writer) (*protocol.Client, error) {
 	name := "csdfglue-" + language
 	path, err := lookPath(name, env("PATH"))
 	if err != nil {
@@ -114,7 +114,7 @@ func StartDefaultGlue(language string, env func(string) string, stderr io.Writer
 	}
 	cmd := exec.Command(path)
 	cmd.Stderr = stderr
-	c, err := glue.Start(cmd)
+	c, err := protocol.Start(cmd)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", name, err)
 	}
@@ -153,7 +153,7 @@ func (g *LanguageGlues) Close() error {
 // EvaluatorModule a Python module of a glue, with Python its interpreter
 // when named, until #431 removes -evaluator-module.
 type GivenGlues struct {
-	Evaluators      glue.Lines
+	Evaluators      protocol.Lines
 	EvaluatorModule string
 	Python          string
 }

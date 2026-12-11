@@ -1,4 +1,4 @@
-package glue
+package protocol
 
 import (
 	"encoding/json"
@@ -34,19 +34,19 @@ func (c *Client) Define(r DefineRequest) (*string, error) {
 		Error      *string         `json:"error"`
 	}
 	if err := c.request(request, &answer); err != nil {
-		return nil, fmt.Errorf("glue.Client.Define: %s: %w", r.Name, err)
+		return nil, fmt.Errorf("protocol.Client.Define: %s: %w", r.Name, err)
 	}
 	switch {
 	case answer.Error != nil:
-		return nil, fmt.Errorf("glue.Client.Define: %s: an error: %s", r.Name, *answer.Error)
+		return nil, fmt.Errorf("protocol.Client.Define: %s: an error: %s", r.Name, *answer.Error)
 	case answer.Definition == nil:
-		return nil, fmt.Errorf("glue.Client.Define: %s: the answer to define says neither a definition nor an error", r.Name)
+		return nil, fmt.Errorf("protocol.Client.Define: %s: the answer to define says neither a definition nor an error", r.Name)
 	case string(answer.Definition) == "null":
 		return nil, nil
 	}
 	var text string
 	if err := json.Unmarshal(answer.Definition, &text); err != nil {
-		return nil, fmt.Errorf("glue.Client.Define: %s: the definition is no text: %w", r.Name, err)
+		return nil, fmt.Errorf("protocol.Client.Define: %s: the definition is no text: %w", r.Name, err)
 	}
 	return &text, nil
 }
@@ -63,13 +63,13 @@ func (c *Client) Defs() (map[string]string, error) {
 	if err := c.request(struct {
 		Op Op `json:"op"`
 	}{Op: OpDefs}, &answer); err != nil {
-		return nil, fmt.Errorf("glue.Client.Defs: %w", err)
+		return nil, fmt.Errorf("protocol.Client.Defs: %w", err)
 	}
 	switch {
 	case answer.Error != nil:
-		return nil, fmt.Errorf("glue.Client.Defs: an error: %s", *answer.Error)
+		return nil, fmt.Errorf("protocol.Client.Defs: an error: %s", *answer.Error)
 	case answer.Files == nil:
-		return nil, fmt.Errorf("glue.Client.Defs: the answer to defs says neither files nor an error")
+		return nil, fmt.Errorf("protocol.Client.Defs: the answer to defs says neither files nor an error")
 	}
 	return answer.Files, nil
 }

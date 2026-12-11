@@ -12,7 +12,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/protocol"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/gluelaunch"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/Kuniwak/puml-parallel/v14/tools/toolglue"
@@ -55,7 +55,7 @@ func TestDeclareLiftOptionsTakesAGlueOfEachLanguageByARepeatedEvaluator(t *testi
 	if err != nil {
 		t.Fatal(err)
 	}
-	if diff := cmp.Diff(glue.Lines{"python": "csdfglue-python defs.py", "lean": "csdfglue-lean defs.lean"}, glues.Evaluators); diff != "" {
+	if diff := cmp.Diff(protocol.Lines{"python": "csdfglue-python defs.py", "lean": "csdfglue-lean defs.lean"}, glues.Evaluators); diff != "" {
 		t.Error(diff)
 	}
 }
@@ -102,7 +102,7 @@ func TestProseGluesGiven(t *testing.T) {
 		want gluelaunch.GivenGlues
 	}{
 		"no entry":  {lang: "fr", want: gluelaunch.GivenGlues{}},
-		"a command": {lang: "ja", want: gluelaunch.GivenGlues{Evaluators: glue.Lines{"ja": "csdfglue-ja"}}},
+		"a command": {lang: "ja", want: gluelaunch.GivenGlues{Evaluators: protocol.Lines{"ja": "csdfglue-ja"}}},
 		"a module":  {lang: "en", want: gluelaunch.GivenGlues{EvaluatorModule: "csdfbmc.nl_glue en"}},
 	}
 	for name, tt := range tests {

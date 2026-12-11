@@ -1,4 +1,4 @@
-package glue_test
+package protocol_test
 
 import (
 	"encoding/json"
@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	bmcgluetest "github.com/Kuniwak/puml-parallel/v14/csdf/bmc/gluetest"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/protocol"
 	"github.com/google/go-cmp/cmp"
 )
 
@@ -14,17 +14,17 @@ func TestChecksCodeSaysWhatTheFunctionsOfTheChecksDataRead(t *testing.T) {
 	reads := func(names ...string) *[]string { return &names }
 	tests := map[string]struct {
 		answer  string
-		want    glue.DataChecks
+		want    protocol.DataChecks
 		wantErr string
 	}{
 		"the reads": {answer: `{"types": {}, "ghosts": [{"name": "g", "updates": {"e": ["a", "b"]}}], "invariants": [{"name": "i", "reads": null}], "environment": {}}`,
-			want: glue.DataChecks{Types: json.RawMessage(`{}`), Ghosts: []glue.Ghost{{Name: "g", Updates: map[string]*[]string{"e": reads("a", "b")}}}, Invariants: []glue.Invariant{{Name: "i"}}}},
+			want: protocol.DataChecks{Types: json.RawMessage(`{}`), Ghosts: []protocol.Ghost{{Name: "g", Updates: map[string]*[]string{"e": reads("a", "b")}}}, Invariants: []protocol.Invariant{{Name: "i"}}}},
 		"an error": {answer: `{"error": "no Missing"}`, wantErr: "no Missing"},
 	}
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			c, err := glue.Start(bmcgluetest.Fake(`{"language": "fake", "protocol": 3, "provides": ["checks"]}`, tc.answer))
+			c, err := protocol.Start(bmcgluetest.Fake(`{"language": "fake", "protocol": 3, "provides": ["checks"]}`, tc.answer))
 			if err != nil {
 				t.Fatal(err)
 			}

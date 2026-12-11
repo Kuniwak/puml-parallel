@@ -1,4 +1,4 @@
-package glue
+package protocol
 
 import (
 	"encoding/json"
@@ -15,7 +15,7 @@ import (
 // one, or did not answer.
 func (c *Client) Emit(diagram, checks []byte) (map[string][]byte, error) {
 	if err := c.RequireServices("emit"); err != nil {
-		return nil, fmt.Errorf("glue.Client.Emit: %w", err)
+		return nil, fmt.Errorf("protocol.Client.Emit: %w", err)
 	}
 	var answer struct {
 		Files *map[string]string `json:"files"`
@@ -23,18 +23,18 @@ func (c *Client) Emit(diagram, checks []byte) (map[string][]byte, error) {
 	}
 	request := map[string]any{"op": OpEmit, "diagram": json.RawMessage(diagram), "checks": json.RawMessage(checks)}
 	if err := c.request(request, &answer); err != nil {
-		return nil, fmt.Errorf("glue.Client.Emit: %w", err)
+		return nil, fmt.Errorf("protocol.Client.Emit: %w", err)
 	}
 	switch {
 	case answer.Error != nil:
-		return nil, fmt.Errorf("glue.Client.Emit: an error: %s", *answer.Error)
+		return nil, fmt.Errorf("protocol.Client.Emit: an error: %s", *answer.Error)
 	case answer.Files == nil:
-		return nil, errors.New("glue.Client.Emit: the glue answered no files")
+		return nil, errors.New("protocol.Client.Emit: the glue answered no files")
 	}
 	out := make(map[string][]byte, len(*answer.Files))
 	for p, text := range *answer.Files {
 		if !fs.ValidPath(p) || p == "." {
-			return nil, fmt.Errorf("glue.Client.Emit: the glue answered the file %q, not a slash-separated path inside the model's directory", p)
+			return nil, fmt.Errorf("protocol.Client.Emit: the glue answered the file %q, not a slash-separated path inside the model's directory", p)
 		}
 		out[p] = []byte(text)
 	}

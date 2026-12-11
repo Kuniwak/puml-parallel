@@ -1,4 +1,4 @@
-package glue_test
+package protocol_test
 
 import (
 	"os/exec"
@@ -6,25 +6,25 @@ import (
 	"testing"
 
 	bmcgluetest "github.com/Kuniwak/puml-parallel/v14/csdf/bmc/gluetest"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/protocol"
 	"github.com/google/go-cmp/cmp"
 )
 
 func TestBoundariesAsksTheGlueForTheTruthStructureOfAGuardAtom(t *testing.T) {
-	leaf := func() glue.Tree { return glue.Tree{Leaf: &glue.Leaf{}} }
+	leaf := func() protocol.Tree { return protocol.Tree{Leaf: &protocol.Leaf{}} }
 	type testCase struct {
 		Glue    func(testing.TB) *exec.Cmd
 		Atom    string
-		Want    *glue.Tree
+		Want    *protocol.Tree
 		WantErr string
 	}
 	testCases := map[string]testCase{
 		"nested or, and and not": {
 			Glue: bmcgluetest.PythonGlue,
 			Atom: "($x > 0 or not $y) and $z",
-			Want: &glue.Tree{And: []glue.Tree{{Or: []glue.Tree{leaf(), {Not: &glue.Tree{Leaf: &glue.Leaf{}}}}}, leaf()}},
+			Want: &protocol.Tree{And: []protocol.Tree{{Or: []protocol.Tree{leaf(), {Not: &protocol.Tree{Leaf: &protocol.Leaf{}}}}}, leaf()}},
 		},
-		"a single condition":          {Glue: bmcgluetest.PythonGlue, Atom: "$x > 0", Want: &glue.Tree{Leaf: &glue.Leaf{}}},
+		"a single condition":          {Glue: bmcgluetest.PythonGlue, Atom: "$x > 0", Want: &protocol.Tree{Leaf: &protocol.Leaf{}}},
 		"an atom not of the language": {Glue: bmcgluetest.PythonGlue, Atom: "$x >>> 0", Want: nil},
 		"a glue whose hello does not list it": {
 			Glue: func(testing.TB) *exec.Cmd {
@@ -51,7 +51,7 @@ func TestBoundariesAsksTheGlueForTheTruthStructureOfAGuardAtom(t *testing.T) {
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			c, err := glue.Start(tc.Glue(t))
+			c, err := protocol.Start(tc.Glue(t))
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -70,7 +70,7 @@ func TestBoundariesAsksTheGlueForTheTruthStructureOfAGuardAtom(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if diff := cmp.Diff(tc.Want, got, cmp.Comparer(func(a, b glue.Leaf) bool { return true })); diff != "" {
+			if diff := cmp.Diff(tc.Want, got, cmp.Comparer(func(a, b protocol.Leaf) bool { return true })); diff != "" {
 				t.Errorf("(-want +got):\n%s", diff)
 			}
 		})

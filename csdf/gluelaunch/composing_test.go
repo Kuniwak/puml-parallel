@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/protocol"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/gluelaunch"
 	"github.com/Kuniwak/puml-parallel/v14/csdfbmc"
 	"github.com/Kuniwak/puml-parallel/v14/internal/pythontest"
@@ -16,7 +16,7 @@ import (
 // from the sources of this package.
 func pythonGlue(t *testing.T) string {
 	t.Helper()
-	return glue.ShellWords(append([]string{pythontest.Require(t)}, csdfbmc.ModuleArgs("../..", "csdfbmc.python_glue")...))
+	return protocol.ShellWords(append([]string{pythontest.Require(t)}, csdfbmc.ModuleArgs("../..", "csdfbmc.python_glue")...))
 }
 
 func TestComposingWritesTheLanguageTheOperandsRecordThroughItsGlue(t *testing.T) {

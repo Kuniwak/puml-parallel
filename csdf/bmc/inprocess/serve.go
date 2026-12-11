@@ -10,19 +10,19 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/explore"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/protocol"
 )
 
 // request is a request of evaluation of the evaluator protocol
 // (csdfbmc/protocol.py), its values in the tagged encoding of the wire.
 type request struct {
-	Op       glue.Op         `json:"op"`
-	Atom     clause.AtomWire `json:"atom"`
-	Post     clause.AtomWire `json:"post"`
-	Function string          `json:"function"`
-	Event    string          `json:"event"`
-	Values   [][]value.Wire  `json:"values"`
-	Envs     []glue.Binding  `json:"envs"`
+	Op       protocol.Op        `json:"op"`
+	Atom     clause.AtomWire    `json:"atom"`
+	Post     clause.AtomWire    `json:"post"`
+	Function string             `json:"function"`
+	Event    string             `json:"event"`
+	Values   [][]value.Wire     `json:"values"`
+	Envs     []protocol.Binding `json:"envs"`
 }
 
 // Served is what Serve answers by: an explore.Side answering the next-state
@@ -74,12 +74,12 @@ func answerOf(line []byte, side Served, summary checks.Summary) (any, error) {
 	var results any
 	var err error
 	switch r.Op {
-	case glue.OpChecks:
+	case protocol.OpChecks:
 		return summary, nil
-	case glue.OpGuard, glue.OpPost, glue.OpTransform, glue.OpInputs, glue.OpDecide, glue.OpApply:
+	case protocol.OpGuard, protocol.OpPost, protocol.OpTransform, protocol.OpInputs, protocol.OpDecide, protocol.OpApply:
 		results, err = askValues(side, r, value.UnwiredLists(r.Values))
-	case glue.OpGhosts, glue.OpInvariants:
-		if r.Op == glue.OpGhosts {
+	case protocol.OpGhosts, protocol.OpInvariants:
+		if r.Op == protocol.OpGhosts {
 			var got [][]*value.Value
 			got, err = side.Ghosts(r.Event, r.Envs)
 			results = value.WireLists(got)
@@ -105,18 +105,18 @@ func answerOf(line []byte, side Served, summary checks.Summary) (any, error) {
 // askValues is side's results of the request r of lists of values.
 func askValues(side Served, r request, values [][]*value.Value) (any, error) {
 	switch r.Op {
-	case glue.OpGuard:
+	case protocol.OpGuard:
 		return side.Guard(r.Atom, values)
-	case glue.OpPost:
+	case protocol.OpPost:
 		got, err := side.Post(r.Atom, values)
 		return value.WireListsOfLists(got), err
-	case glue.OpTransform:
+	case protocol.OpTransform:
 		got, err := side.Transform(r.Post, values)
 		return value.WireRecordLists(got), err
-	case glue.OpInputs:
+	case protocol.OpInputs:
 		got, err := side.Inputs(r.Function, values)
 		return value.WireListsOfLists(got), err
-	case glue.OpDecide:
+	case protocol.OpDecide:
 		return side.Decide(r.Function, values)
 	default:
 		got, err := side.Apply(r.Function, values)

@@ -1,4 +1,4 @@
-package glue
+package protocol
 
 import (
 	"errors"
@@ -32,14 +32,14 @@ func results[T any](c *Client, what string, request map[string]any, n int) ([]T,
 
 // Guard says, per list of values of its arguments, whether the atom holds.
 func (c *Client) Guard(atom clause.AtomWire, values [][]*value.Value) ([]bool, error) {
-	return results[bool](c, "glue.Client.Guard", map[string]any{"op": OpGuard, "atom": atom, "values": value.WireLists(values)}, len(values))
+	return results[bool](c, "protocol.Client.Guard", map[string]any{"op": OpGuard, "atom": atom, "values": value.WireLists(values)}, len(values))
 }
 
 // Post gives, per list of values of the arguments before the step, the
 // lists of values after the step the atom allows, one value per primed
 // argument, in order.
 func (c *Client) Post(atom clause.AtomWire, values [][]*value.Value) ([][][]*value.Value, error) {
-	got, err := results[[][]value.Wire](c, "glue.Client.Post", map[string]any{"op": OpPost, "atom": atom, "values": value.WireLists(values)}, len(values))
+	got, err := results[[][]value.Wire](c, "protocol.Client.Post", map[string]any{"op": OpPost, "atom": atom, "values": value.WireLists(values)}, len(values))
 	if err != nil {
 		return nil, err
 	}
@@ -52,9 +52,9 @@ func (c *Client) Post(atom clause.AtomWire, values [][]*value.Value) ([][][]*val
 // Input functions); a glue whose hello does not list inputs is not asked.
 func (c *Client) Inputs(function string, values [][]*value.Value) ([][][]*value.Value, error) {
 	if !c.Supports(OpInputs) {
-		return nil, fmt.Errorf("glue.Client.Inputs: the %s glue does not answer inputs, which the input function %s needs", c.language, function)
+		return nil, fmt.Errorf("protocol.Client.Inputs: the %s glue does not answer inputs, which the input function %s needs", c.language, function)
 	}
-	got, err := results[[][]value.Wire](c, "glue.Client.Inputs", map[string]any{"op": OpInputs, "function": function, "values": value.WireLists(values)}, len(values))
+	got, err := results[[][]value.Wire](c, "protocol.Client.Inputs", map[string]any{"op": OpInputs, "function": function, "values": value.WireLists(values)}, len(values))
 	if err != nil {
 		return nil, err
 	}

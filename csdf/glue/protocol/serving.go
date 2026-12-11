@@ -1,4 +1,4 @@
-package glue
+package protocol
 
 import (
 	"fmt"
@@ -25,7 +25,7 @@ func StartServing(serve func(in io.Reader, out io.Writer) error) (*Client, error
 	}()
 	c, err := connect(in, out, func() error { return <-done })
 	if err != nil {
-		return nil, fmt.Errorf("glue.StartServing: %w", err)
+		return nil, fmt.Errorf("protocol.StartServing: %w", err)
 	}
 	return c, nil
 }

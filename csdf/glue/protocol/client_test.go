@@ -1,4 +1,4 @@
-package glue_test
+package protocol_test
 
 import (
 	"encoding/json"
@@ -15,8 +15,8 @@ import (
 	bmcgluetest "github.com/Kuniwak/puml-parallel/v14/csdf/bmc/gluetest"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/gluetest"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/protocol"
 	"github.com/Kuniwak/puml-parallel/v14/internal/step2test"
 	"github.com/google/go-cmp/cmp"
 )
@@ -50,7 +50,7 @@ func TestLintAsksTheGlueWhetherAnAtomIsOfItsLanguage(t *testing.T) {
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			c, err := glue.Start(bmcgluetest.PythonGlue(t))
+			c, err := protocol.Start(bmcgluetest.PythonGlue(t))
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -73,24 +73,24 @@ func TestLintAsksTheGlueWhetherAnAtomIsOfItsLanguage(t *testing.T) {
 func TestDefineAsksTheGlueForTheDefinitionOfAConstant(t *testing.T) {
 	text := func(s string) *string { return &s }
 	type testCase struct {
-		Request glue.DefineRequest
+		Request protocol.DefineRequest
 		Want    *string
 		WantErr string
 	}
 	testCases := map[string]testCase{
 		"an atom": {
-			Request: glue.DefineRequest{Target: "isabelle", Atom: &clause.AtomWire{Text: []string{"", " > ", ""}, Holes: []int{1, 0}, Primed: []bool{false, false}}, Name: "atom_gt", Params: []string{"p1", "p2"}},
+			Request: protocol.DefineRequest{Target: "isabelle", Atom: &clause.AtomWire{Text: []string{"", " > ", ""}, Holes: []int{1, 0}, Primed: []bool{false, false}}, Name: "atom_gt", Params: []string{"p1", "p2"}},
 			Want:    text("p2 > p1"),
 		},
-		"a type":           {Request: glue.DefineRequest{Target: "isabelle", Type: "Nat", Name: "type_Nat", Params: []string{"p1"}}, Want: text("True")},
-		"a function kept":  {Request: glue.DefineRequest{Target: "isabelle", Function: "next", Name: "fn_next", Params: []string{"p1"}}, Want: nil},
-		"no target":        {Request: glue.DefineRequest{Type: "Nat", Name: "type_Nat", Params: []string{"p1"}}, Want: text("True")},
-		"another language": {Request: glue.DefineRequest{Target: "lean", Type: "Nat", Name: "type_Nat", Params: []string{"p1"}}, WantErr: "not lean"},
+		"a type":           {Request: protocol.DefineRequest{Target: "isabelle", Type: "Nat", Name: "type_Nat", Params: []string{"p1"}}, Want: text("True")},
+		"a function kept":  {Request: protocol.DefineRequest{Target: "isabelle", Function: "next", Name: "fn_next", Params: []string{"p1"}}, Want: nil},
+		"no target":        {Request: protocol.DefineRequest{Type: "Nat", Name: "type_Nat", Params: []string{"p1"}}, Want: text("True")},
+		"another language": {Request: protocol.DefineRequest{Target: "lean", Type: "Nat", Name: "type_Nat", Params: []string{"p1"}}, WantErr: "not lean"},
 	}
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			c, err := glue.StartCommandLine(gluetest.ProofGlue(t, "isabelle"), io.Discard)
+			c, err := protocol.StartCommandLine(gluetest.ProofGlue(t, "isabelle"), io.Discard)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -118,7 +118,7 @@ func TestDefineAsksTheGlueForTheDefinitionOfAConstant(t *testing.T) {
 
 func TestSupportsSaysWhatTheHelloListed(t *testing.T) {
 	// Setup
-	c, err := glue.Start(bmcgluetest.PythonGlue(t))
+	c, err := protocol.Start(bmcgluetest.PythonGlue(t))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -148,7 +148,7 @@ func TestProvidesSaysTheServicesTheHelloListed(t *testing.T) {
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			c, err := glue.StartCommandLine(tc.Line, io.Discard)
+			c, err := protocol.StartCommandLine(tc.Line, io.Discard)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -186,7 +186,7 @@ func TestSplitCommandReadsWordsAsAShellDoes(t *testing.T) {
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			got, err := glue.SplitCommand(tc.Line)
+			got, err := protocol.SplitCommand(tc.Line)
 
 			// Assert
 			if err != nil {
@@ -208,7 +208,7 @@ func TestSplitCommandRefusesWhatAShellCannotRead(t *testing.T) {
 	for name, line := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			_, err := glue.SplitCommand(line)
+			_, err := protocol.SplitCommand(line)
 
 			// Assert
 			if err == nil {
@@ -232,7 +232,7 @@ func TestLintRefusesAnAnswerItCannotTrust(t *testing.T) {
 	for name, script := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			c, err := glue.Start(bmcgluetest.FakeThen(lintHello, script))
+			c, err := protocol.Start(bmcgluetest.FakeThen(lintHello, script))
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -274,7 +274,7 @@ func TestLintFunctionAsksTheGlueByTheLintFunctionRequest(t *testing.T) {
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			c, err := glue.Start(bmcgluetest.FakeThen(lintHello, tc.script))
+			c, err := protocol.Start(bmcgluetest.FakeThen(lintHello, tc.script))
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -297,7 +297,7 @@ func TestLintFunctionAsksTheGlueByTheLintFunctionRequest(t *testing.T) {
 func TestLintSaysTheGlueEndedWithoutAnsweringWhenItStopsReadingFirst(t *testing.T) {
 	// Setup: the glue closes its input before it answers the hello, so the
 	// lint request after the hello cannot be written.
-	c, err := glue.Start(exec.Command("sh", "-c", `read line; exec <&-; echo '{"language": "fake", "protocol": 3, "supports": ["lint"]}'`))
+	c, err := protocol.Start(exec.Command("sh", "-c", `read line; exec <&-; echo '{"language": "fake", "protocol": 3, "supports": ["lint"]}'`))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -324,7 +324,7 @@ func TestCloseReadsWhatTheGlueStillWritesAndSaysHowItEnded(t *testing.T) {
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			c, err := glue.Start(bmcgluetest.FakeThen(lintHello, tc.Script))
+			c, err := protocol.Start(bmcgluetest.FakeThen(lintHello, tc.Script))
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -348,7 +348,7 @@ func TestCloseReadsWhatTheGlueStillWritesAndSaysHowItEnded(t *testing.T) {
 
 func TestGuardAsksTheGlueWhetherAnAtomHoldsOfEachListOfValues(t *testing.T) {
 	// Setup
-	c, err := glue.Start(bmcgluetest.PythonGlue(t))
+	c, err := protocol.Start(bmcgluetest.PythonGlue(t))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -368,7 +368,7 @@ func TestGuardAsksTheGlueWhetherAnAtomHoldsOfEachListOfValues(t *testing.T) {
 
 func TestPostAsksTheGlueForTheValuesAfterTheStepOfEachListOfValues(t *testing.T) {
 	// Setup
-	c, err := glue.Start(bmcgluetest.PythonGlue(t))
+	c, err := protocol.Start(bmcgluetest.PythonGlue(t))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -395,7 +395,7 @@ func TestInputsAsksTheGlueForTheValuationsAnInputFunctionReturnsOfEachListOfValu
 	}
 	cmd := bmcgluetest.PythonGlue(t)
 	cmd.Args = append(cmd.Args, defs)
-	c, err := glue.Start(cmd)
+	c, err := protocol.Start(cmd)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -426,7 +426,7 @@ func checksServe(t testing.TB, checks string) *exec.Cmd {
 
 func TestChecksGivesTheTypesGhostsInvariantsAndEnvironmentOfTheChecksModule(t *testing.T) {
 	// Setup
-	c, err := glue.Start(checksServe(t, "examples/csdfirbmc/printer_retry_formal_checks.py"))
+	c, err := protocol.Start(checksServe(t, "examples/csdfirbmc/printer_retry_formal_checks.py"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -456,7 +456,7 @@ func TestChecksGivesTheTypesGhostsInvariantsAndEnvironmentOfTheChecksModule(t *t
 
 func TestGhostsAndInvariantsAskTheChecksModuleOfEachBinding(t *testing.T) {
 	// Setup
-	c, err := glue.Start(checksServe(t, "examples/csdfirbmc/printer_retry_formal_checks.py"))
+	c, err := protocol.Start(checksServe(t, "examples/csdfirbmc/printer_retry_formal_checks.py"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -473,11 +473,11 @@ func TestGhostsAndInvariantsAskTheChecksModuleOfEachBinding(t *testing.T) {
 	}
 
 	// Execute
-	after, err := c.Ghosts("補充", []glue.Binding{step})
+	after, err := c.Ghosts("補充", []protocol.Binding{step})
 	if err != nil {
 		t.Fatal(err)
 	}
-	broken, err := c.Invariants([]glue.Binding{state})
+	broken, err := c.Invariants([]protocol.Binding{state})
 
 	// Assert
 	if err != nil {
@@ -498,7 +498,7 @@ func TestDecideAndApplyAskWhatEnvironmentGivesEachFunction(t *testing.T) {
 	if err := os.WriteFile(checks, []byte(source), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	c, err := glue.Start(checksServe(t, checks))
+	c, err := protocol.Start(checksServe(t, checks))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -541,20 +541,20 @@ func TestSymmetricAsksTheGlueWhetherAnAtomTellsTheIDsApart(t *testing.T) {
 		"an atom comparing IDs":  {Glue: bmcgluetest.PythonGlue, Atom: "$i == $j"},
 		"an atom ordering an ID": {Glue: bmcgluetest.PythonGlue, Atom: "$i < $j", WantWhy: "argument 0 is ordered by argument 0 < argument 1; argument 0 may be an ID, as nothing says not, so the IDs are not interchangeable"},
 		"a glue that does not answer symmetric": {Glue: func(t testing.TB) *exec.Cmd { return checksServe(t, "examples/csdfirbmc/attempts/checks.py") },
-			Atom: "$i == $j", WantErr: "glue.Client.Symmetric: the glue, which names no language, does not answer symmetric"},
+			Atom: "$i == $j", WantErr: "protocol.Client.Symmetric: the glue, which names no language, does not answer symmetric"},
 	}
 
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			c, err := glue.Start(tc.Glue(t))
+			c, err := protocol.Start(tc.Glue(t))
 			if err != nil {
 				t.Fatal(err)
 			}
 			defer c.Close()
 
 			// Execute
-			why, err := c.Symmetric(wire(t, tc.Atom), []int{0, 1}, []int{}, glue.Holding[int]{}, [][]string{{"a", "b"}})
+			why, err := c.Symmetric(wire(t, tc.Atom), []int{0, 1}, []int{}, protocol.Holding[int]{}, [][]string{{"a", "b"}})
 
 			// Assert
 			gotErr := ""
@@ -585,14 +585,14 @@ func TestModuleSymmetricAsksTheChecksModuleWhetherItTellsTheIDsApart(t *testing.
 			if err := os.WriteFile(checks, []byte(tc.Source), 0o644); err != nil {
 				t.Fatal(err)
 			}
-			c, err := glue.Start(checksServe(t, checks))
+			c, err := protocol.Start(checksServe(t, checks))
 			if err != nil {
 				t.Fatal(err)
 			}
 			defer c.Close()
 
 			// Execute
-			why, err := c.ModuleSymmetric([]string{"ids"}, []string{}, glue.Holding[string]{Scalars: []string{}}, [][]string{{"a", "b"}})
+			why, err := c.ModuleSymmetric([]string{"ids"}, []string{}, protocol.Holding[string]{Scalars: []string{}}, [][]string{{"a", "b"}})
 
 			// Assert
 			if err != nil {
@@ -611,7 +611,7 @@ func TestModuleSymmetricAsksTheChecksModuleWhetherItTellsTheIDsApart(t *testing.
 
 func TestDefsAsksTheGlueForTheFilesOfItsDEFS(t *testing.T) {
 	// Setup
-	c, err := glue.StartCommandLine(gluetest.ProofGlue(t, "isabelle"), io.Discard)
+	c, err := protocol.StartCommandLine(gluetest.ProofGlue(t, "isabelle"), io.Discard)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -630,7 +630,7 @@ func TestDefsAsksTheGlueForTheFilesOfItsDEFS(t *testing.T) {
 }
 
 func TestABindingReadsBackAsWritten(t *testing.T) {
-	cases := map[string]glue.Binding{
+	cases := map[string]protocol.Binding{
 		"no names":        {},
 		"names of values": {"n": value.Int(1), "s": value.Set(value.Bool(true))},
 	}
@@ -641,7 +641,7 @@ func TestABindingReadsBackAsWritten(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			var got glue.Binding
+			var got protocol.Binding
 
 			// Execute
 			err = json.Unmarshal(text, &got)

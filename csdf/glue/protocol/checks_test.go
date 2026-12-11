@@ -1,11 +1,11 @@
-package glue_test
+package protocol_test
 
 import (
 	"encoding/json"
 	"slices"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/protocol"
 )
 
 func TestDomainKeepsThePartsOfItsRecordsInTheOrderGiven(t *testing.T) {
@@ -15,7 +15,7 @@ func TestDomainKeepsThePartsOfItsRecordsInTheOrderGiven(t *testing.T) {
 	}
 	for name, doc := range cases {
 		t.Run(name, func(t *testing.T) {
-			var d glue.Domain
+			var d protocol.Domain
 			if err := json.Unmarshal([]byte(doc), &d); err != nil {
 				t.Fatal(err)
 			}

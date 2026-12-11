@@ -1,4 +1,4 @@
-package glue_test
+package protocol_test
 
 import (
 	"bufio"
@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/protocol"
 )
 
 // echoLint serves a glue of the language echo answering hello and lint,
@@ -27,7 +27,7 @@ func echoLint(in io.Reader, out io.Writer) error {
 
 func TestStartServingAsksAGlueServedInThisProcess(t *testing.T) {
 	// Setup
-	c, err := glue.StartServing(echoLint)
+	c, err := protocol.StartServing(echoLint)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -49,7 +49,7 @@ func TestCloseGivesWhatTheServedGlueFailedWith(t *testing.T) {
 		fmt.Fprintln(out, `{"language": "x", "protocol": 3}`)
 		return errors.New("broken")
 	}
-	c, err := glue.StartServing(failing)
+	c, err := protocol.StartServing(failing)
 	if err != nil {
 		t.Fatal(err)
 	}

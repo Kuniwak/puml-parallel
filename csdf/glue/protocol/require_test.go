@@ -1,17 +1,17 @@
-package glue_test
+package protocol_test
 
 import (
 	"testing"
 
 	bmcgluetest "github.com/Kuniwak/puml-parallel/v14/csdf/bmc/gluetest"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/protocol"
 )
 
 // startFake starts a glue of the language fake providing proof and
 // rendering.
-func startFake(t *testing.T) *glue.Client {
+func startFake(t *testing.T) *protocol.Client {
 	t.Helper()
-	c, err := glue.Start(bmcgluetest.FakeThen(`{"language": "fake", "protocol": 3, "provides": ["proof", "rendering"]}`, "read line"))
+	c, err := protocol.Start(bmcgluetest.FakeThen(`{"language": "fake", "protocol": 3, "provides": ["proof", "rendering"]}`, "read line"))
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -23,7 +23,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/compile"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/forms"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/protocol"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/goboundaries"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/gomarkers"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/internal/pyprotocol"
@@ -117,7 +117,7 @@ func (g *Glue) Close() error {
 // request is a request of the protocol, as far as the glue reads it
 // before answering it or passing it on.
 type request struct {
-	Op       glue.Op           `json:"op"`
+	Op       protocol.Op       `json:"op"`
 	Protocol int               `json:"protocol"`
 	Atom     clause.AtomWire   `json:"atom"`
 	Post     clause.AtomWire   `json:"post"`
@@ -146,10 +146,10 @@ type request struct {
 }
 
 // supports are the optional requests the glue answers.
-var supports = []glue.Op{glue.OpLift, glue.OpLint, glue.OpLintFunction, glue.OpBoundaries, glue.OpInputs, glue.OpTransform, glue.OpChecks, glue.OpDecide, glue.OpApply, glue.OpGhosts, glue.OpInvariants, glue.OpSymmetric, glue.OpModuleSymmetric}
+var supports = []protocol.Op{protocol.OpLift, protocol.OpLint, protocol.OpLintFunction, protocol.OpBoundaries, protocol.OpInputs, protocol.OpTransform, protocol.OpChecks, protocol.OpDecide, protocol.OpApply, protocol.OpGhosts, protocol.OpInvariants, protocol.OpSymmetric, protocol.OpModuleSymmetric}
 
 // aboutChecks are the requests about the checks, answered after checks.
-var aboutChecks = []glue.Op{glue.OpDecide, glue.OpApply, glue.OpGhosts, glue.OpInvariants}
+var aboutChecks = []protocol.Op{protocol.OpDecide, protocol.OpApply, protocol.OpGhosts, protocol.OpInvariants}
 
 // Answer is the glue's answer to the request line, {"error": MESSAGE}
 // when it cannot answer.
@@ -170,19 +170,19 @@ func (g *Glue) answer(line []byte) ([]byte, error) {
 		return nil, err
 	}
 	switch r.Op {
-	case glue.OpHello:
+	case protocol.OpHello:
 		if r.Protocol != Protocol {
 			return nil, fmt.Errorf("the glue speaks protocol %d, not %d", Protocol, r.Protocol)
 		}
 		return json.Marshal(map[string]any{"language": gomarkers.Language, "protocol": Protocol, "provides": g.provides,
 			"markers": gomarkers.Markers, "reads": gomarkers.Reads, "supports": supports})
-	case glue.OpRender:
+	case protocol.OpRender:
 		atom, err := gomarkers.Glue{}.Render(r.Form, r.Role, r.Primed)
 		if err != nil {
 			return nil, err
 		}
 		return json.Marshal(map[string]any{"atom": atom})
-	case glue.OpLift:
+	case protocol.OpLift:
 		lifted, ok, err := gomarkers.Glue{}.Lift(r.Atom, r.Role, r.Markers)
 		if err != nil {
 			return nil, err
@@ -191,12 +191,12 @@ func (g *Glue) answer(line []byte) ([]byte, error) {
 			return []byte(`{"lifted":null}`), nil
 		}
 		return json.Marshal(map[string]any{"lifted": lifted.Form, "conjuncts": lifted.Conjuncts})
-	case glue.OpLint:
+	case protocol.OpLint:
 		if r.Role != core.RoleGuard && r.Role != core.RolePost {
 			return nil, fmt.Errorf("lint asks of an atom in the role 'guard' or 'post', not '%s'", r.Role)
 		}
 		return lintAnswer(compile.Lint(r.Atom, r.Role == core.RoleGuard))
-	case glue.OpLintFunction:
+	case protocol.OpLintFunction:
 		if r.Role != core.RolePost {
 			return nil, fmt.Errorf("lint_function asks of an atom in the role 'post', not '%s'", r.Role)
 		}
@@ -204,25 +204,25 @@ func (g *Glue) answer(line []byte) ([]byte, error) {
 			return nil, errors.New("lint_function asks of an atom carrying primed")
 		}
 		return lintAnswer(compile.LintFunction(r.Atom))
-	case glue.OpBoundaries:
+	case protocol.OpBoundaries:
 		return json.Marshal(map[string]any{"tree": goboundaries.Of(r.Atom, string(r.Role))})
-	case glue.OpChecks:
+	case protocol.OpChecks:
 		return g.checksOf(r.Data)
-	case glue.OpEmit:
+	case protocol.OpEmit:
 		return g.emitted(r.Diagram, r.Checks)
-	case glue.OpSymmetric:
+	case protocol.OpSymmetric:
 		return g.atomSymmetric(r)
-	case glue.OpModuleSymmetric:
+	case protocol.OpModuleSymmetric:
 		return g.moduleSymmetric(r)
-	case glue.OpGuard, glue.OpPost, glue.OpTransform:
+	case protocol.OpGuard, protocol.OpPost, protocol.OpTransform:
 		atom := compile.Atom{Wire: r.Atom}
-		if r.Op == glue.OpTransform {
+		if r.Op == protocol.OpTransform {
 			atom = compile.Atom{Wire: r.Post, Transform: true}
 		}
 		return g.ask(line, len(r.Values), func() bool {
 			return slices.ContainsFunc(g.atoms, func(a compile.Atom) bool { return a.Key() == atom.Key() })
 		}, func() { g.atoms = append(g.atoms, atom) })
-	case glue.OpInputs:
+	case protocol.OpInputs:
 		inputs := 0
 		if len(r.Values) > 0 {
 			var first []json.RawMessage
@@ -312,7 +312,7 @@ func (g *Glue) checksOf(raw json.RawMessage) ([]byte, error) {
 	}
 	g.checks = slices.Clone(raw)
 	g.stop()
-	request, err := json.Marshal(map[string]glue.Op{"op": glue.OpChecks})
+	request, err := json.Marshal(map[string]protocol.Op{"op": protocol.OpChecks})
 	if err != nil {
 		return nil, err
 	}
@@ -378,7 +378,7 @@ func (g *Glue) parsed(data []byte) (inprocess.Parsed, error) {
 // them, what else may hold one, and the groups of IDs.
 type symmetry[A comparable] struct {
 	args, maps []A
-	holding    glue.Holding[A]
+	holding    protocol.Holding[A]
 	groups     [][]string
 }
 
@@ -388,7 +388,7 @@ type symmetry[A comparable] struct {
 // them (csdfbmc.protocol.field); only the holding fields may be left out,
 // one left out nil, which the judge takes at its safe side.
 func symmetryOf[A comparable](r request, args string, raw json.RawMessage) (symmetry[A], error) {
-	out := symmetry[A]{holding: glue.Holding[A]{Fields: r.Fields, ScalarFields: r.ScalarFields}}
+	out := symmetry[A]{holding: protocol.Holding[A]{Fields: r.Fields, ScalarFields: r.ScalarFields}}
 	for _, f := range []struct {
 		name string
 		raw  json.RawMessage

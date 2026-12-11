@@ -1,4 +1,4 @@
-package glue
+package protocol
 
 // Op is the request a line of the evaluator protocol makes, its field op
 // (csdfbmc/protocol.py, docs/GLUE_CAPABILITIES.md).

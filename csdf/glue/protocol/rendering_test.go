@@ -1,4 +1,4 @@
-package glue_test
+package protocol_test
 
 import (
 	"io"
@@ -10,7 +10,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/forms"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/forms/formstest"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/protocol"
 )
 
 func TestRenderingLiftsWhatItRendersWithItsLiteralsAsTheyWere(t *testing.T) {
@@ -23,7 +23,7 @@ func TestRenderingLiftsWhatItRendersWithItsLiteralsAsTheyWere(t *testing.T) {
 	for name, form := range cases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			c, err := glue.Start(bmcgluetest.PythonGlue(t))
+			c, err := protocol.Start(bmcgluetest.PythonGlue(t))
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -57,7 +57,7 @@ func TestRenderingLiftsWhatItRendersWithItsLiteralsAsTheyWere(t *testing.T) {
 
 func TestRenderingIsRefusedOfAGlueProvidingNone(t *testing.T) {
 	// Setup
-	c, err := glue.StartCommandLine(`sh -c 'read line; echo "{\"protocol\": 3, \"language\": \"plain\"}"; cat > /dev/null'`, io.Discard)
+	c, err := protocol.StartCommandLine(`sh -c 'read line; echo "{\"protocol\": 3, \"language\": \"plain\"}"; cat > /dev/null'`, io.Discard)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -74,7 +74,7 @@ func TestRenderingIsRefusedOfAGlueProvidingNone(t *testing.T) {
 
 func TestRenderingAnswersALiftWithItsConjunctsEachLiftingBackToTheConjunctInItsPlace(t *testing.T) {
 	// Setup
-	c, err := glue.Start(bmcgluetest.PythonGlue(t))
+	c, err := protocol.Start(bmcgluetest.PythonGlue(t))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -121,7 +121,7 @@ func TestRenderingRefusesALiftAnsweredWithAFormAndNoConjuncts(t *testing.T) {
 	// Setup
 	hello := `{\"protocol\": 3, \"language\": \"plain\", \"markers\": \"1\", \"reads\": [\"1\"], \"provides\": [\"evaluation\", \"rendering\"], \"supports\": [\"lift\"]}`
 	lifted := `{\"lifted\": {\"empty\": [{\"arg\": 0}]}}`
-	c, err := glue.StartCommandLine(`sh -c 'read line; echo "`+hello+`"; read line; echo "`+lifted+`"; cat > /dev/null'`, io.Discard)
+	c, err := protocol.StartCommandLine(`sh -c 'read line; echo "`+hello+`"; read line; echo "`+lifted+`"; cat > /dev/null'`, io.Discard)
 	if err != nil {
 		t.Fatal(err)
 	}

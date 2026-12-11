@@ -19,7 +19,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/protocol"
 )
 
 // Builder builds the executable of a diagram whose atoms are in the Go
@@ -290,7 +290,7 @@ type checksModule struct {
 	environment []string
 	sources     []sourceFile
 	typeValues  []byte
-	described   glue.Checks
+	described   protocol.Checks
 }
 
 // moduleOf is the checks module at at: the package module of a directory,

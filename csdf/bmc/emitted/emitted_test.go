@@ -15,7 +15,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/spec"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/protocol"
 )
 
 // newModel is emitted.New of d, mod and the identity "id", which t
@@ -88,9 +88,9 @@ func module() checks.Module {
 	return checks.Module{
 		Types: map[string]checks.Domain{"Count": checks.Sample(checks.Listed(value.Int(0), value.Int(1)), checks.Listed(value.Int(2)))},
 		Ghosts: []checks.Ghost{{Name: "sets", Initial: value.Int(0), Updates: map[string]checks.Update{
-			"set": {Reads: []string{"sets"}, Fn: func(b glue.Binding) *value.Value { return spec.Add(b["sets"], value.Int(1)) }},
+			"set": {Reads: []string{"sets"}, Fn: func(b protocol.Binding) *value.Value { return spec.Add(b["sets"], value.Int(1)) }},
 		}}},
-		Invariants: []checks.Invariant{{Name: "n < 1", Reads: []string{"n"}, Holds: func(b glue.Binding) bool { return spec.Lt(b["n"], value.Int(1)) }}},
+		Invariants: []checks.Invariant{{Name: "n < 1", Reads: []string{"n"}, Holds: func(b protocol.Binding) bool { return spec.Lt(b["n"], value.Int(1)) }}},
 	}
 }
 

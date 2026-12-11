@@ -17,8 +17,8 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/inprocess"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/compile"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
-	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/golang"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/glue/protocol"
 	"github.com/google/go-cmp/cmp"
 )
 
@@ -149,7 +149,7 @@ func valuesOf(t *testing.T, c testCase) checks.Functions {
 		t.Fatal(err)
 	}
 	var answer struct {
-		glue.DataChecks
+		protocol.DataChecks
 		Error string `json:"error"`
 	}
 	if err := json.Unmarshal(g.Answer(request), &answer); err != nil || answer.Error != "" {

@@ -1,4 +1,4 @@
-package glue
+package protocol
 
 import (
 	"bytes"
@@ -190,10 +190,10 @@ func (c *Client) Checks() (Checks, error) {
 		Error *string `json:"error"`
 	}
 	if err := c.request(map[string]any{"op": OpChecks}, &answer); err != nil {
-		return Checks{}, fmt.Errorf("glue.Client.Checks: %w", err)
+		return Checks{}, fmt.Errorf("protocol.Client.Checks: %w", err)
 	}
 	if answer.Error != nil {
-		return Checks{}, fmt.Errorf("glue.Client.Checks: an error: %s", *answer.Error)
+		return Checks{}, fmt.Errorf("protocol.Client.Checks: an error: %s", *answer.Error)
 	}
 	return answer.Checks, nil
 }
@@ -201,20 +201,20 @@ func (c *Client) Checks() (Checks, error) {
 // Decide gives, per list of values of its arguments, the value ENVIRONMENT
 // gives the function, nil where it gives none.
 func (c *Client) Decide(function string, values [][]*value.Value) ([]*bool, error) {
-	return results[*bool](c, "glue.Client.Decide", map[string]any{"op": OpDecide, "function": function, "values": value.WireLists(values)}, len(values))
+	return results[*bool](c, "protocol.Client.Decide", map[string]any{"op": OpDecide, "function": function, "values": value.WireLists(values)}, len(values))
 }
 
 // Apply gives, per list of values of its arguments, the value of the
 // function a term applies.
 func (c *Client) Apply(function string, values [][]*value.Value) ([]*value.Value, error) {
-	got, err := results[value.Wire](c, "glue.Client.Apply", map[string]any{"op": OpApply, "function": function, "values": value.WireLists(values)}, len(values))
+	got, err := results[value.Wire](c, "protocol.Client.Apply", map[string]any{"op": OpApply, "function": function, "values": value.WireLists(values)}, len(values))
 	return value.Unwired(got), err
 }
 
 // Ghosts gives, per binding of a step of event, the value of every ghost
 // after it, in order.
 func (c *Client) Ghosts(event string, envs []Binding) ([][]*value.Value, error) {
-	got, err := results[[]value.Wire](c, "glue.Client.Ghosts", map[string]any{"op": OpGhosts, "event": event, "envs": envs}, len(envs))
+	got, err := results[[]value.Wire](c, "protocol.Client.Ghosts", map[string]any{"op": OpGhosts, "event": event, "envs": envs}, len(envs))
 	if err != nil {
 		return nil, err
 	}
@@ -224,7 +224,7 @@ func (c *Client) Ghosts(event string, envs []Binding) ([][]*value.Value, error) 
 // Invariants gives, per binding of a state, the names of the invariants it
 // breaks among those whose every name it binds, in order.
 func (c *Client) Invariants(envs []Binding) ([][]string, error) {
-	return results[[]string](c, "glue.Client.Invariants", map[string]any{"op": OpInvariants, "envs": envs}, len(envs))
+	return results[[]string](c, "protocol.Client.Invariants", map[string]any{"op": OpInvariants, "envs": envs}, len(envs))
 }
 
 // DataChecks is the answer to checks carrying the checks data
@@ -251,13 +251,13 @@ func (c *Client) ChecksCode(data []byte) (DataChecks, error) {
 		Error *string `json:"error"`
 	}
 	if err := c.request(map[string]any{"op": OpChecks, "data": json.RawMessage(data)}, &answer); err != nil {
-		return DataChecks{}, fmt.Errorf("glue.Client.ChecksCode: %w", err)
+		return DataChecks{}, fmt.Errorf("protocol.Client.ChecksCode: %w", err)
 	}
 	if answer.Error != nil {
-		return DataChecks{}, fmt.Errorf("glue.Client.ChecksCode: an error: %s", *answer.Error)
+		return DataChecks{}, fmt.Errorf("protocol.Client.ChecksCode: an error: %s", *answer.Error)
 	}
 	if answer.Types == nil {
-		return DataChecks{}, errors.New("glue.Client.ChecksCode: the glue answered checks without types")
+		return DataChecks{}, errors.New("protocol.Client.ChecksCode: the glue answered checks without types")
 	}
 	return answer.DataChecks, nil
 }
