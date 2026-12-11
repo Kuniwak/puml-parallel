@@ -135,6 +135,9 @@ func writeTransitions(d *core.Diagram, checks glue.Checks, atoms GeneratedAtoms,
 		if err != nil {
 			return transitionsCode{}, err
 		}
+		if err := w.guard(&steps, fmt.Sprintf("guard%d", i), at, w.d.Vars[e.Src], fields, e); err != nil {
+			return transitionsCode{}, err
+		}
 		given, err := w.given(&steps, fmt.Sprintf("edge%d", i), at, w.d.Vars[e.Src], fields, e)
 		if err != nil {
 			return transitionsCode{}, err
@@ -164,8 +167,8 @@ func writeTransitions(d *core.Diagram, checks glue.Checks, atoms GeneratedAtoms,
 		if edges[i].given != "" {
 			given = "Given: " + edges[i].given + ", "
 		}
-		fmt.Fprintf(&literals, "\t\t\t{Src: %q, Dst: %q, Channel: %q, Described: %q, Fields: %s, Received: %s, Chosen: %s, %sStep: edge%d,\n\t\t\t\tLabel: %s},\n",
-			e.Src, e.Dst, e.Event.Channel, e.Described(), model.GoFields(edges[i].fields), model.GoTyped(edges[i].received), model.GoTyped(edges[i].chosen), given, i, model.GoEdge(labels[i]))
+		fmt.Fprintf(&literals, "\t\t\t{Src: %q, Dst: %q, Channel: %q, Described: %q, Fields: %s, Received: %s, Chosen: %s, %sStep: edge%d, Guard: guard%d,\n\t\t\t\tLabel: %s},\n",
+			e.Src, e.Dst, e.Event.Channel, e.Described(), model.GoFields(edges[i].fields), model.GoTyped(edges[i].received), model.GoTyped(edges[i].chosen), given, i, i, model.GoEdge(labels[i]))
 	}
 	var ends []string
 	for _, e := range d.Ends {
@@ -314,13 +317,9 @@ func (l *lines) reads(pre []read, fail string) {
 func (w *transitionsWriter) step(b *strings.Builder, name string, at place, vars []string, fields []model.Field, e core.Edge) ([]model.Typed, error) {
 	dst := w.d.Vars[e.Dst]
 	sc := scopeOf(vars, fields, dst)
-	var guard []condition
-	for _, c := range clause.Flat(e.Guard) {
-		cond, err := w.condition(c, sc, false, at)
-		if err != nil {
-			return nil, err
-		}
-		guard = append(guard, cond)
+	guard, err := w.guardConditions(sc, at, e)
+	if err != nil {
+		return nil, err
 	}
 	given := map[int]string{}
 	frames, slots, rest, err := w.frames(clause.Flat(e.Post), sc, dst, at)
@@ -781,11 +780,14 @@ func (w *transitionsWriter) instanceState(x, st string, at place) (core.FamilySt
 }
 
 // condition is a conjunct as Go: expr, a bool, or, errs, a (bool, error)
-// of a call.
+// of a call; and leaves, of an atom of the definitions in a guard, the
+// ([]bool, error) of the call of the values of its leaves (Leaves of
+// GeneratedAtoms), "" for a conjunct that is one leaf.
 type condition struct {
-	expr string
-	errs bool
-	pre  []read
+	expr   string
+	errs   bool
+	pre    []read
+	leaves string
 }
 
 // read is what a condition reads that may be missing, an entry of a map,
@@ -842,7 +844,11 @@ func (w *transitionsWriter) conditionOf(c clause.Formula, sc stepScope, post boo
 			if err != nil {
 				return condition{}, err
 			}
-			return condition{expr: fmt.Sprintf("%s(%s)", guard, w.seen(terms)), errs: true}, nil
+			leaves, err := w.function(w.atoms.Leaves, key)
+			if err != nil {
+				return condition{}, err
+			}
+			return condition{expr: fmt.Sprintf("%s(%s)", guard, w.seen(terms)), errs: true, leaves: fmt.Sprintf("%s(%s)", leaves, w.seen(terms))}, nil
 		}
 		return condition{}, fmt.Errorf("compile: internal error: %s: a post's atom of the definitions not written as an assignment", at.where)
 	case clause.Builtin:
@@ -1186,4 +1192,66 @@ func (w *transitionsWriter) goChannels() string {
 		parts = append(parts, fmt.Sprintf("%q: %s", ch, model.GoNames(types)))
 	}
 	return "map[string][]string{" + strings.Join(parts, ", ") + "}"
+}
+
+// guardConditions are the conjuncts of e's guard, at at, as conditions of
+// sc, in order.
+func (w *transitionsWriter) guardConditions(sc stepScope, at place, e core.Edge) ([]condition, error) {
+	var guard []condition
+	for _, c := range clause.Flat(e.Guard) {
+		cond, err := w.condition(c, sc, false, at)
+		if err != nil {
+			return nil, err
+		}
+		guard = append(guard, cond)
+	}
+	return guard, nil
+}
+
+// guard writes the Guard of e (emitted.Guard), at at, as the Go function
+// name, its source holding vars and its event fields: per conjunct of its
+// guard in order, the values of its leaves, an atom of the definitions'
+// by its leaves (GeneratedAtoms.Leaves), any other conjunct one leaf. It
+// evaluates the conjuncts as the step does, stopping at the first false,
+// so that the conjuncts after it, and a conjunct reading what is
+// missing, are left nil, not evaluated.
+func (w *transitionsWriter) guard(b *strings.Builder, name string, at place, vars []string, fields []model.Field, e core.Edge) error {
+	conds, err := w.guardConditions(scopeOf(vars, fields, nil), at, e)
+	if err != nil {
+		return err
+	}
+	l := &lines{b: b}
+	b.WriteString("\n")
+	l.line("func %s(c emitted.Calls, vars, fields []*value.Value) ([][]*bool, error) {", name)
+	l.depth++
+	l.line("out := make([][]*bool, %d)", len(conds))
+	for i, cond := range conds {
+		l.reads(cond.pre, "return out, nil")
+		switch {
+		case cond.leaves != "":
+			l.line("held%d, leaves%d, err := %s", i, i, cond.leaves)
+			l.line("if err != nil {")
+			l.line("\treturn nil, err")
+			l.line("}")
+			l.line("out[%d] = leaves%d", i, i)
+			l.line("if !held%d {", i)
+		case cond.errs:
+			l.line("leaf%d, err := %s", i, cond.expr)
+			l.line("if err != nil {")
+			l.line("\treturn nil, err")
+			l.line("}")
+			l.line("out[%d] = []*bool{&leaf%d}", i, i)
+			l.line("if !leaf%d {", i)
+		default:
+			l.line("leaf%d := %s", i, cond.expr)
+			l.line("out[%d] = []*bool{&leaf%d}", i, i)
+			l.line("if !leaf%d {", i)
+		}
+		l.line("\treturn out, nil")
+		l.line("}")
+	}
+	l.line("return out, nil")
+	l.depth--
+	l.line("}")
+	return nil
 }

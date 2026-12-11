@@ -15,6 +15,7 @@ import (
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/inprocess"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/goboundaries"
 	"github.com/Kuniwak/puml-parallel/v14/csdfbmc/messages"
 )
 
@@ -241,6 +242,49 @@ func (w *lineWriter) printf(format string, args ...any) {
 // back is a //line directive naming the next line in the file itself.
 func (w *lineWriter) back() { w.printf("//line %s:%d\n", w.file, w.lines+2) }
 
+// leaves writes csdfLeavesI, of the parameters sig of the guard c, the
+// i-th atom: its value and the value of each leaf of its truth structure
+// as the Go glue answers it (goboundaries.Of), in order, at its source
+// line. It evaluates the tree as Go does the atom, || and && short-circuit,
+// so that a leaf the atom would not evaluate is left nil, not evaluated.
+func (w *lineWriter) leaves(i int, sig string, c compiled) {
+	tree := *goboundaries.Of(c.atom.Wire, "guard")
+	next := 0
+	body := fmt.Sprintf("return %s, out", leafExpr(tree, &next))
+	w.printf("\nfunc csdfLeaves%d(%s) (bool, []*bool) {\n", i, sig)
+	w.printf("\tout := make([]*bool, %d)\n", next)
+	w.printf("\tleaf := func(k int, v bool) bool {\n\t\tout[k] = &v\n\t\treturn v\n\t}\n")
+	if c.atom.Line > 0 {
+		w.printf("//line %s:%d\n\t%s\n", c.atom.File, c.atom.Line, body)
+		w.back()
+	} else {
+		w.printf("\t%s\n", body)
+	}
+	w.printf("}\n")
+}
+
+// leafExpr is the Go expression of t, each leaf recording its value at
+// its place in the order of goboundaries.Leaves, from *next on.
+func leafExpr(t goboundaries.Tree, next *int) string {
+	if t.Leaf != nil {
+		k := *next
+		*next++
+		return fmt.Sprintf("leaf(%d, %s)", k, source(t.Leaf.Atom))
+	}
+	if t.Not != nil {
+		return fmt.Sprintf("!(%s)", leafExpr(*t.Not, next))
+	}
+	op, operands := " || ", t.Or
+	if t.And != nil {
+		op, operands = " && ", t.And
+	}
+	parts := make([]string, len(operands))
+	for j, o := range operands {
+		parts[j] = leafExpr(o, next)
+	}
+	return "(" + strings.Join(parts, op) + ")"
+}
+
 // AtomsFile is the name of the file GenerateAtoms writes, in the package
 // of the definitions.
 const AtomsFile = "csdf_atoms.go"
@@ -258,6 +302,13 @@ const AtomsFile = "csdf_atoms.go"
 type GeneratedAtoms struct {
 	Source                            []byte
 	Guards, Posts, Transforms, Inputs map[string]string
+	// Leaves are the functions of the leaves of the guards, by the key of
+	// their atom, each func(args []*value.Value) (bool, []*bool, error):
+	// the atom's value and the value of each leaf of its truth structure
+	// as the Go glue answers it (goboundaries.Of), in the order of
+	// goboundaries.Leaves, nil of a leaf the atom does not evaluate, as ||
+	// and && short-circuit.
+	Leaves map[string]string
 }
 
 // GenerateAtoms is the Go source of atoms in the package of the
@@ -324,6 +375,9 @@ var _ = csdfbuiltin.Eq
 			w.printf("\treturn %s\n", c.expr)
 		}
 		w.printf("}\n")
+		if !c.post && !c.atom.Transform {
+			w.leaves(i, sig, c)
+		}
 	}
 	for i, in := range inputs {
 		params := make([]string, in.Inputs)
@@ -344,7 +398,7 @@ var _ = csdfbuiltin.Eq
 		}
 		w.printf("}\n")
 	}
-	out := GeneratedAtoms{Guards: map[string]string{}, Posts: map[string]string{}, Transforms: map[string]string{}, Inputs: map[string]string{}}
+	out := GeneratedAtoms{Guards: map[string]string{}, Posts: map[string]string{}, Transforms: map[string]string{}, Inputs: map[string]string{}, Leaves: map[string]string{}}
 	for i, c := range cs {
 		args := make([]string, len(c.params))
 		name := "args"
@@ -371,6 +425,9 @@ var _ = csdfbuiltin.Eq
 			fn := fmt.Sprintf("CsdfGuard%d", i)
 			out.Guards[key] = fn
 			w.printf("\n// %s is the guard %s.\nfunc %s(args []*value.Value) (ok bool, err error) {\n\tdefer CatchAll(&err, %s)\n\treturn %s, nil\n}\n", fn, strconv.Quote(key), fn, where, call)
+			leaves := fmt.Sprintf("CsdfLeaves%d", i)
+			out.Leaves[key] = leaves
+			w.printf("\n// %s is the leaves of the guard %s.\nfunc %s(args []*value.Value) (held bool, leaves []*bool, err error) {\n\tdefer CatchAll(&err, %s)\n\theld, leaves = csdfLeaves%d(%s)\n\treturn held, leaves, nil\n}\n", leaves, strconv.Quote(key), leaves, where, i, strings.Join(args, ", "))
 			continue
 		}
 		places := "nil"
