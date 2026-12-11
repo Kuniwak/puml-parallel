@@ -95,7 +95,11 @@ func TestTheEmittedModelOfTheConedDiagramFindsWhatThatOfTheDiagramFinds(t *testi
 			// Execute
 			got, _, removed := withoutValues(t, ran(t, dir, exe, c.args...))
 			// The cone merges states told apart only by what it removes.
-			wantStates, gotStates := want["states"].(float64), got["states"].(float64)
+			wantStates, okWant := want["states"].(float64)
+			gotStates, okGot := got["states"].(float64)
+			if !okWant || !okGot {
+				t.Fatalf("a report has no number of states: the diagram %v, coned %v", want["states"], got["states"])
+			}
 			delete(want, "states")
 			delete(got, "states")
 
