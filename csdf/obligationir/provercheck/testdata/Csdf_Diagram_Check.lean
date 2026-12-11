@@ -26,3 +26,6 @@ theorem csdf_ends_at_b : at_ "b" 0 ∈ csdf_ends := by
 
 end Csdf_Diagram
 
+
+#print axioms Csdf_Diagram.csdf_reaches_two
+#print axioms Csdf_Diagram.csdf_stops_only_at_zero
