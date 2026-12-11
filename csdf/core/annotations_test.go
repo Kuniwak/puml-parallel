@@ -109,7 +109,7 @@ func TestSymmetryIsTheSymmetryAPassAnnotates(t *testing.T) {
 	}
 }
 
-func TestAnnotateWritesThePassesAnnotationKeepingTheRestAsRead(t *testing.T) {
+func TestAnnotateWritesThePassesKeysKeepingTheRestAsRead(t *testing.T) {
 	tests := map[string]struct {
 		raw, want string
 		wantErr   bool
@@ -117,6 +117,8 @@ func TestAnnotateWritesThePassesAnnotationKeepingTheRestAsRead(t *testing.T) {
 		"none before":           {raw: `{"x":1}`, want: `{"annotations":{"p":{"n":1}},"x":1}`},
 		"another kept":          {raw: `{"annotations":{"q":{}}}`, want: `{"annotations":{"p":{"n":1},"q":{}}}`},
 		"its own replaced":      {raw: `{"annotations":{"p":{"n":0}}}`, want: `{"annotations":{"p":{"n":1}}}`},
+		"its other keys kept":   {raw: `{"annotations":{"p":{"m":0}}}`, want: `{"annotations":{"p":{"m":0,"n":1}}}`},
+		"its own no object":     {raw: `{"annotations":{"p":[]}}`, wantErr: true},
 		"a number kept as read": {raw: `{"n":12345678901234567890}`, want: `{"annotations":{"p":{"n":1}},"n":12345678901234567890}`},
 		"annotations no object": {raw: `{"annotations":[]}`, wantErr: true},
 		"no object":             {raw: `[]`, wantErr: true},
@@ -124,7 +126,7 @@ func TestAnnotateWritesThePassesAnnotationKeepingTheRestAsRead(t *testing.T) {
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Execute
-			got, err := core.Annotate(strings.NewReader(tc.raw), "p", map[string]int{"n": 1})
+			got, err := core.Annotate(strings.NewReader(tc.raw), "p", map[string]any{"n": 1})
 
 			// Verify
 			if (err != nil) != tc.wantErr {
