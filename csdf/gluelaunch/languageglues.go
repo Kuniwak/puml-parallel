@@ -179,12 +179,12 @@ func (g GivenGlues) only() (string, error) {
 	return "", errors.New("the diagram records no language, and more than one glue is given to read it in: give one glue, or record the language (csdflint -rewrite)")
 }
 
-// Given says whether g gives a glue.
 // ForEveryLanguage is g, whatever the language: the glues of a tool that
 // lifts every diagram, a prose version's among them, through the glue of
 // the language it records.
 func (g GivenGlues) ForEveryLanguage(string) GivenGlues { return g }
 
+// Given says whether g gives a glue.
 func (g GivenGlues) Given() bool {
 	return len(g.Evaluators) > 0 || g.EvaluatorModule != ""
 }
