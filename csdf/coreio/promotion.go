@@ -71,17 +71,25 @@ func ReadPromotionTree(file string, tree *cst.SyntaxTree, lift Lift, given *core
 		return core.Promotion{}, fmt.Errorf("coreio.ReadPromotionTree: %w", err)
 	}
 	r.p.PostMode = mode
-	hints, err := csdf.EdgeHints(tree.Body)
-	if err != nil {
+	if err := r.elaborate(tree); err != nil {
 		return core.Promotion{}, fmt.Errorf("coreio.ReadPromotionTree: %w", err)
 	}
-	if mode == core.PostModeNextStateFunc {
-		start := csdf.StartLine(tree.Body)
-		if err := ElaborateController(&r.p, start, r.hinted(hints[start], hints)); err != nil {
-			return core.Promotion{}, fmt.Errorf("coreio.ReadPromotionTree: %w", err)
-		}
-	}
 	return r.p, nil
+}
+
+// elaborate turns each post of the controller r read from tree into the
+// apply it means, the hint lines bound to its edge in it, when the
+// promotion is in next-state-func mode (ElaborateController).
+func (r *promotionReader) elaborate(tree *cst.SyntaxTree) error {
+	hints, err := csdf.EdgeHints(tree.Body)
+	if err != nil {
+		return err
+	}
+	if r.p.PostMode != core.PostModeNextStateFunc {
+		return nil
+	}
+	start := csdf.StartLine(tree.Body)
+	return ElaborateController(&r.p, start, r.hinted(hints[start], hints))
 }
 
 // readPromotion reads tree, read from file, as ReadPromotionTree does,
