@@ -44,7 +44,7 @@ type search struct {
 	max   int
 	jobs  int
 	edges []model.Edge
-	taus  []tauStep
+	taus  []pending
 	found Witnesses
 }
 
@@ -139,7 +139,7 @@ func (x *search) fold(id int, ts []take, r *bfs.Record[model.Labelled]) error {
 		}
 		hops = append(hops, hop{from: r.State(id), take: t})
 		if t.event == "" {
-			x.taus = append(x.taus, tauStep{hops: hops})
+			x.taus = append(x.taus, pending{hops: hops, at: t.Next, edge: t.Edge})
 			x.found.Edges[t.Edge] = &tracechk.Trace{}
 			continue
 		}
@@ -164,14 +164,14 @@ func (x *search) end(id int, tick take, r *bfs.Record[model.Labelled]) error {
 	return nil
 }
 
-// tauStep is the witness of an edge of τ so far: the pairs taken up to
-// its own, the last.
-type tauStep struct {
+// pending is a witness so far, of the edge edge, that goes on from the
+// state at, reached by hops, to the visible event or ✓ that follows it
+// first.
+type pending struct {
 	hops []hop
+	at   model.State
+	edge int
 }
-
-// next is the state after the step of τ.
-func (t tauStep) next() model.State { return t.hops[len(t.hops)-1].Next }
 
 // errFollowed stops the search for the event following a τ step.
 var errFollowed = errors.New("followed")
@@ -198,11 +198,11 @@ func (x *search) extendTaus() error {
 			}
 			return nil
 		}
-		_, err := bfs.Traverse([]model.State{t.next()}, x.max, x.jobs, bfs.AsItIs, x.transitions, follow, bfs.Every[model.Labelled], x.visit, fold)
+		_, err := bfs.Traverse([]model.State{t.at}, x.max, x.jobs, bfs.AsItIs, x.transitions, follow, bfs.Every[model.Labelled], x.visit, fold)
 		if err != nil && !errors.Is(err, errFollowed) {
 			return err
 		}
-		edge := t.hops[len(t.hops)-1].Edge
+		edge := t.edge
 		if visible == nil {
 			x.found.Edges[edge] = nil
 			x.found.Silent = append(x.found.Silent, edge)
