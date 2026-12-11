@@ -25,10 +25,10 @@ type Options struct {
 	// Pyodide is where the page loads Python from, when a diagram has a
 	// checks module.
 	Pyodide string
-	// Glue lifts the markers of a diagram recording a language other than
-	// go; ProseGlues those of the prose versions, by language.
-	Glue       gluelaunch.GivenGlues
-	ProseGlues toolglue.ProseGlues
+	// Glue lifts the markers of a diagram recording a language, its prose
+	// version's among them, each through the glue of the language it
+	// records.
+	Glue gluelaunch.GivenGlues
 }
 
 // CommonOptions returns the parsed common options.
@@ -91,7 +91,8 @@ its path, or {"formal": ..., "prose": ..., "checks": ...}: the animator
 explores the formal file; a twin draws the prose one, the same diagram
 line for line with its clauses written for people in the language of the
 tutorial, and shows its source and its clauses, as csdfreplweb -prose
-shows the clauses; and with a
+shows the clauses, the prose lifted, as every diagram is, through the glue
+of the language it records; and with a
 checks module the animator suggests the values the clauses admit, as
 csdfreplweb's page does given -checks FILE and -evaluator-module
 "csdfbmc.python_glue FILE", so its formal file records the language
@@ -118,8 +119,6 @@ Examples:
 
 		var glue gluelaunch.GivenGlues
 		toolglue.DeclareLiftOptions(flags, &glue)
-		proseGlues := toolglue.ProseGlues{}
-		toolglue.DeclareProseGlueOptions(flags, proseGlues)
 
 		if err := flags.Parse(args); err != nil {
 			if errors.Is(err, flag.ErrHelp) {
@@ -144,6 +143,6 @@ Examples:
 		if _, ok := animation.PhrasesOf(*lang); !ok {
 			return nil, fmt.Errorf("csdftutorcmd.NewParseOptionsFunc: -lang %q: want %s", *lang, strings.Join(animation.Languages(), " or "))
 		}
-		return &Options{Common: commonOpts, Scenario: flags.Arg(0), RenderOptions: r, Language: *lang, Pyodide: *pyodide, Glue: glue, ProseGlues: proseGlues}, nil
+		return &Options{Common: commonOpts, Scenario: flags.Arg(0), RenderOptions: r, Language: *lang, Pyodide: *pyodide, Glue: glue}, nil
 	}
 }

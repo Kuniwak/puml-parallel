@@ -78,6 +78,17 @@ func ReadBytesLifted(g gluelaunch.GivenGlues, inout *cli.ProcInout, in toolinput
 // diagram, by the language of each.
 type ProseGlues map[string]gluelaunch.GlueCommand
 
+// Given are the glues g names for the prose version in lang, the glue of
+// -prose-evaluator serving the language lang.
+func (g ProseGlues) Given(lang string) gluelaunch.GivenGlues {
+	c := g[lang]
+	given := gluelaunch.GivenGlues{EvaluatorModule: c.EvaluatorModule, Python: c.Python}
+	if c.Evaluator != "" {
+		given.Evaluators = map[string]string{lang: c.Evaluator}
+	}
+	return given
+}
+
 // DeclareProseGlueOptions declares -prose-evaluator and
 // -prose-evaluator-module on flags, each LANG=GLUE and repeatable, naming
 // in g the glue the prose version in LANG is lifted through.

@@ -790,8 +790,10 @@ holes as its reads, nothing determined.
   carries the clauses lifted, their conjuncts with them, in the order the
   reading asks for them, with which the browser reads and shows the
   diagram, so the browser needs no glue. A prose version given by `-prose LANG=FILE` is
-  lifted through the glue `-prose-evaluator` or `-prose-evaluator-module`
-  names for LANG, such as `csdfglue-LANG`, so that its constructs
+  lifted through the glue of the language it records, as every diagram is
+  (csdftutor), or by csdfreplweb, until step 8, through the glue
+  `-prose-evaluator` or `-prose-evaluator-module` names for LANG, such as
+  `csdfglue-LANG`, so that its constructs
   are shown as such. Until the major release, no tool chooses a glue of
   its own, and a diagram recording no language holds no
   marker: a tool given a glue reads it through that glue, which may split
