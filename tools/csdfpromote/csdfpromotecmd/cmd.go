@@ -11,6 +11,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/composition"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/cst"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/rendering"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/Kuniwak/puml-parallel/v14/tools/toolglue"
@@ -55,10 +56,14 @@ func mainFormula(opts *Options, composing rendering.Composing, inout *cli.ProcIn
 		templates = &loaded
 	}
 
-	expansion, err := composition.Expand(composing, opts.Path, tree)
+	expansion, err := composition.Expand(composing, opts.Path, tree, opts.PostMode)
 	var sent *core.SentInputError
 	if errors.As(err, &sent) {
 		return &tools.ExitStatusError{Status: 2, Message: sent.Error()}
+	}
+	var conflict *core.DirectiveConflict
+	if errors.As(err, &conflict) && conflict.Directive == cst.PostModeMarker {
+		return &tools.ExitStatusError{Status: 2, Message: conflict.Error()}
 	}
 	if err != nil {
 		return fmt.Errorf("csdfpromotecmd.NewMainFunc: %w", err)

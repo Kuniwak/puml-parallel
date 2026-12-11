@@ -119,20 +119,22 @@ func (m *Markers) construct(name string, x any) (seq, error) {
 		}
 		args = xs
 	} else {
-		for _, f := range c.Fields {
-			a, err := pyvalue.Item(x, f)
-			if err != nil {
-				return nil, err
-			}
-			args = append(args, a)
+		obj, ok := x.(*pyvalue.Object)
+		if !ok {
+			_, err := pyvalue.Item(x, c.Fields[0])
+			return nil, err
+		}
+		var err error
+		if args, err = c.Arguments(obj.Get); err != nil {
+			return nil, pyvalue.ValueError("%s", err.Error())
 		}
 	}
-	n := len(c.Shapes)
+	n := min(len(c.Shapes), len(args))
 	if !c.Takes(len(args)) {
 		return nil, pyvalue.ValueError("the construct %s takes no %d arguments", name, len(args))
 	}
 	out := chars(c.Spellings[string(m.prover)])
-	for k, shape := range c.Shapes {
+	for k, shape := range c.Shapes[:n] {
 		s, err := m.arg(shape, args[k])
 		if err != nil {
 			return nil, err

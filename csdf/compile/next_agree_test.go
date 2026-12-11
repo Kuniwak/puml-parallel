@@ -92,7 +92,6 @@ func nextQueries(t *testing.T, m *explore.Model, csdfbmcNext func(...string) *ex
 	idle := runtimeState(t, "idle", m.Vars("idle"), []any{4, 0, 0})
 	queries := map[string][]string{
 		"--initial":                           {"--initial"},
-		"--env of a function not declared":    {"--initial", "--env", "nothing=true"},
 		"an edge past the last":               {"--state", idle, "--edge", "3"},
 		"too many values":                     {"--state", runtimeState(t, "printing", m.Vars("idle"), []any{4, 0, 0}), "--edge", "0"},
 		"too many values, past the last edge": {"--state", runtimeState(t, "idle", m.Vars("printing"), []any{4, 0, 0, 1, 0}), "--edge", "3"},
@@ -163,5 +162,31 @@ func TestTheExecutableAdmitsAtAValuePromptWhatCsdfbmcNextAdmitsOfTheExampleInPyt
 				t.Errorf("(-csdfbmc next +the executable):\n%s", d)
 			}
 		})
+	}
+}
+
+// nextAgrees checks that the executable got answers of the diagram at
+// gotDiagram, at the value prompts of the example reached from the start,
+// what the executable of the example answers.
+func nextAgrees(t *testing.T, got, gotDiagram string) {
+	t.Helper()
+	want := exampleExecutable(t)
+	data, err := os.ReadFile(exampleDiagram)
+	if err != nil {
+		t.Fatal(err)
+	}
+	m, err := explore.Load(bytes.NewReader(data))
+	if err != nil {
+		t.Fatal(err)
+	}
+	queries := nextQueries(t, m, func(args ...string) *exec.Cmd {
+		return exec.Command(want, append([]string{"next", exampleDiagram}, args...)...)
+	}, 30)
+	for name, args := range queries {
+		w, _ := answerOf(t, exec.Command(want, append([]string{"next", exampleDiagram}, args...)...))
+		g, _ := answerOf(t, exec.Command(got, append([]string{"next", gotDiagram}, args...)...))
+		if d := cmp.Diff(w, g); d != "" {
+			t.Errorf("%s (-the example +got):\n%s", name, d)
+		}
 	}
 }

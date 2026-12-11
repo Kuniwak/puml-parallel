@@ -10,21 +10,6 @@ import (
 	"github.com/google/go-cmp/cmp"
 )
 
-// The Go glue's table answers no lint, and its language is go.
-func TestLintGlueOfTheGoGlueAnswersNoLint(t *testing.T) {
-	// Execute
-	g, closeGlue, err := gluelaunch.LintGlue(gluelaunch.RenderingGlue{Go: true}, "go", func(string) string { return "" }, io.Discard)
-	if err != nil {
-		t.Fatalf("want nil, got %v", err)
-	}
-	defer closeGlue()
-
-	// Assert
-	if g.Supports("lint") || g.Language() != "go" {
-		t.Errorf("want go answering no lint, got %q answering lint %v", g.Language(), g.Supports("lint"))
-	}
-}
-
 // With no glue found, the rules of a language recorded say its atoms are
 // not checked, and a file recording no language has none.
 func TestLintRulesOfALanguageWhoseGlueIsNotFound(t *testing.T) {
@@ -38,7 +23,7 @@ func TestLintRulesOfALanguageWhoseGlueIsNotFound(t *testing.T) {
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			rules := gluelaunch.NewLintRules(gluelaunch.RenderingGlue{}, func(string) string { return "" }, io.Discard, func(error) {})
+			rules := gluelaunch.NewLintRules(gluelaunch.GivenGlues{}, func(string) string { return "" }, io.Discard, func(error) {})
 
 			// Execute
 			got, err := rules.Of(tc.recorded)

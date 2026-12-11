@@ -13,6 +13,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/obligationir/target"
 	"github.com/Kuniwak/puml-parallel/v14/internal/pythontest"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
+	toolsgluetest "github.com/Kuniwak/puml-parallel/v14/tools/gluetest"
 	"github.com/Kuniwak/puml-parallel/v14/tools/obligationtest"
 	"github.com/Kuniwak/puml-parallel/v14/version"
 	"github.com/google/go-cmp/cmp"
@@ -24,11 +25,11 @@ func formula(file string) string {
 	return filepath.Join("..", "..", "..", "csdf", "obligationir", "testdata", "formula", file)
 }
 
-// runOut runs the command as obligationtest.Run does, its obligation
+// runOut runs the command as obligationtest.Run does, in glueEnv, its obligation
 // isabelle.RefinementTheory.
 func runOut(t *testing.T, stdin string, tg target.Name, args []string) (int, *cli.ProcInoutSpy, string) {
 	t.Helper()
-	return obligationtest.Run(t, tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc()), stdin, tg, isabelle.RefinementTheory, args)
+	return obligationtest.Run(t, tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc()), glueEnv, stdin, tg, isabelle.RefinementTheory, args)
 }
 
 // TestNewMainFuncCompilesToTheTarget holds -m and -target to the obligation
@@ -54,7 +55,7 @@ func TestNewMainFuncCompilesToTheTarget(t *testing.T) {
 		},
 		"failures-divergences, for Lean, the impl from standard input": {
 			Target: target.NameLean,
-			Args:   []string{"-evaluator-module", "csdfbmc.nl_glue ja", "-m", "fd", formula("map_ja.puml"), "-"},
+			Args:   []string{"-evaluator", toolsgluetest.Evaluator(glueEnv, "ja"), "-m", "fd", formula("map_ja.puml"), "-"},
 			Stdin:  mustRead(formula("countdown.puml")),
 			Want:   "refinement/map_countdown.fd.lean",
 		},
@@ -131,7 +132,7 @@ func TestNewMainFuncRefusesAChannelOfTwoArities(t *testing.T) {
 	impl := "@startuml\nstate \"a\" as a\n[*] --> a\na --> a : inc\n' CSDF-POST-MODE predicate\n@enduml\n"
 
 	// Execute
-	exitStatus, spy := cli.RunSpied(t.Context(), command(), nil, impl, []string{"-m", "t", formula("counter.puml"), "-"}...)
+	exitStatus, spy := cli.RunSpied(t.Context(), command(), glueEnv, impl, []string{"-m", "t", formula("counter.puml"), "-"}...)
 
 	// Assert
 	if exitStatus == 0 || !strings.Contains(spy.Stderr.String(), "the channel inc has") {
@@ -144,14 +145,15 @@ func TestNewMainFuncRefusesAChannelOfTwoArities(t *testing.T) {
 var plain = map[string]string{"builtins": "builtins.puml", "map": "map_ja.puml", "literals": "literals_python.puml"}
 
 // glueOf are the arguments naming the glue the plain diagrams of names read
-// through, none for the Go glue's; at most one language other than go.
+// through, none for the Go glue's, found on the PATH of glueEnv; at most
+// one language other than go.
 func glueOf(names ...string) []string {
 	for _, n := range names {
 		switch n {
 		case "map":
-			return []string{"-evaluator-module", "csdfbmc.nl_glue ja"}
+			return []string{"-evaluator", toolsgluetest.Evaluator(glueEnv, "ja")}
 		case "literals":
-			return []string{"-evaluator-module", "csdfbmc.python_glue"}
+			return []string{"-evaluator", toolsgluetest.Evaluator(glueEnv, "python")}
 		}
 	}
 	return nil
@@ -169,7 +171,7 @@ func mustRead(path string) string {
 // the definition the glue gives in place of the declaration.
 func TestNewMainFuncDefinesWhatTheProofGlueDefines(t *testing.T) {
 	// Execute
-	exitStatus, spy, got := runOut(t, "", target.NameLean, []string{"-evaluator-module", "csdfbmc.nl_glue ja", "-m", "t", "-prover", "lean" + "=" + gluetest.ProofGlue(t, "lean"), formula("map_ja.puml"), formula("map_ja.puml")})
+	exitStatus, spy, got := runOut(t, "", target.NameLean, []string{"-evaluator", toolsgluetest.Evaluator(glueEnv, "ja"), "-m", "t", "-prover", "lean" + "=" + gluetest.ProofGlue(t, "lean"), formula("map_ja.puml"), formula("map_ja.puml")})
 
 	// Assert
 	if exitStatus != 0 {

@@ -28,9 +28,9 @@ func TestEnvironmentOfReadsTheKeysOfENVIRONMENTFromTheSource(t *testing.T) {
 		want []string
 	}{
 		"no environment": {body: "return checks.Module{}", want: nil},
-		"string literals": {body: "return checks.Module{Environment: map[string]checks.Given{\"it rains\": checks.Truth(true), `$_0 holds`: checks.Leave()}}",
+		"string literals": {body: "return checks.Module{Environment: map[string]checks.Given{\"it rains\": checks.Truth(true), `$_0 holds`: checks.Truth(false)}}",
 			want: []string{"$_0 holds", "it rains"}},
-		"after other statements": {body: "x := checks.Leave()\n\treturn checks.Module{Environment: map[string]checks.Given{\"a\": x}}", want: []string{"a"}},
+		"after other statements": {body: "x := checks.Truth(false)\n\treturn checks.Module{Environment: map[string]checks.Given{\"a\": x}}", want: []string{"a"}},
 	}
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {
@@ -51,7 +51,7 @@ func TestEnvironmentOfRefusesKeysItCannotRead(t *testing.T) {
 		line int
 		want string
 	}{
-		"a key that is no literal":          {body: "k := \"a\"\n\treturn checks.Module{Environment: map[string]checks.Given{k: checks.Leave()}}", line: 7, want: "string literal"},
+		"a key that is no literal":          {body: "k := \"a\"\n\treturn checks.Module{Environment: map[string]checks.Given{k: checks.Truth(false)}}", line: 7, want: "string literal"},
 		"an environment that is no literal": {body: "return checks.Module{Environment: env()}", line: 6, want: "map literal"},
 		"a literal without field names":     {body: "return checks.Module{nil, nil, nil, nil, nil}", line: 6, want: "name its fields"},
 		"a module that is no literal":       {body: "var m checks.Module\n\treturn m", line: 7, want: "checks.Module literal"},

@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core/coretest"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/logic"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/obligation"
 	"github.com/google/go-cmp/cmp"
@@ -55,7 +56,7 @@ func TestTheLemmasOfTheSymbolsClausesUse(t *testing.T) {
 			// Setup
 			var cs []clause.Formula
 			for _, text := range tc.Clauses {
-				cs = append(cs, mustParse(t, text))
+				cs = append(cs, coretest.MustParse(t, text))
 			}
 
 			// Execute
@@ -101,7 +102,7 @@ func TestEveryVariableOfAnAxiomHasAType(t *testing.T) {
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			c := mustParse(t, tc.Clause)
+			c := coretest.MustParse(t, tc.Clause)
 
 			// Execute
 			got := obligation.Lemmas(c)

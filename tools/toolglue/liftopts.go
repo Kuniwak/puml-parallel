@@ -17,34 +17,24 @@ import (
 // LiftUsage says how a tool reading constructs reads markers, for its
 // usage.
 const LiftUsage = `The markers of a diagram are read as the constructs they spell
-(docs/NO_BUILTIN_SYNTAX.md): those of a diagram recording the language go by
-the Go glue's table, in-process; those of another language by the glue
--evaluator or -evaluator-module names whose hello reports it, -evaluator
-given once for each glue, else by csdfglue-LANG on the PATH, without which
-such a diagram is refused with exit 2.
+(docs/NO_BUILTIN_SYNTAX.md): those of a diagram recording a language by the
+glue -evaluator names whose hello reports it,
+-evaluator given once for each glue, else by csdfglue-LANG on the PATH, such
+as csdfglue-go, without which such a diagram is refused with exit 2.
 `
 
-// DeclareLiftOptions declares -evaluator, repeatable, and
-// -evaluator-module on flags, naming the glues a tool reading constructs
-// lifts the markers of a diagram recording a language other than go
-// through, each by the language its hello reports; DeclarePythonOption declares
-// the interpreter of -evaluator-module.
+// DeclareLiftOptions declares -evaluator, repeatable, on flags, naming the
+// glues a tool reading constructs lifts the markers of a diagram recording
+// a language through, each by the language its hello reports.
 func DeclareLiftOptions(flags *flag.FlagSet, g *gluelaunch.GivenGlues) {
 	flags.Func("evaluator", "LANG=CMD: the command line of the glue of the language LANG, of the evaluator protocol providing rendering, which lifts the markers of a diagram recording LANG; repeatable, once for each language (default: csdfglue-LANG on the PATH)", func(word string) error {
 		return g.Evaluators.Give(word)
 	})
-	flags.StringVar(&g.EvaluatorModule, "evaluator-module", "", "the Python module (and its arguments) of such a glue, as csdfirbmc --evaluator-module names it, such as \"csdfbmc.python_glue\"")
-}
-
-// DeclarePythonOption declares -python on flags, the interpreter a glue
-// named by a Python module runs by.
-func DeclarePythonOption(flags *flag.FlagSet, python *string) {
-	flags.StringVar(python, "python", "", "with -evaluator-module, the interpreter to run, a path or a name on the PATH (default: $CSDFBMC_PYTHON, else python3)")
 }
 
 // WithLift runs f with the lift a tool reading constructs reads markers by
 // (LiftUsage). The glue g names is started, and asked for rendering, only
-// when a diagram recording a language other than go is met, and ended
+// when a diagram recording a language is met, and ended
 // after f. A glue that does not start or provides no rendering, and a
 // marker no glue lifts, end the tool with exit 2.
 func WithLift(g gluelaunch.GivenGlues, inout *cli.ProcInout, f func(coreio.Lift) error) error {
@@ -63,7 +53,7 @@ func WithSpelling(g gluelaunch.GivenGlues, inout *cli.ProcInout, f func(coreio.L
 // Spelling is the lift and the spell WithSpelling runs its function with,
 // and end, which ends the glue g names if they started it
 // (gluelaunch.Spelling); the glue is started, and asked for rendering, only
-// when a diagram recording a language other than go is met. A caller calls
+// when a diagram recording a language is met. A caller calls
 // end once it is done with both, and ends on what it and end fail with as
 // RenderingExit gives it, as WithSpelling does, a glue that fails ending it
 // with exit 2.
@@ -87,6 +77,17 @@ func ReadBytesLifted(g gluelaunch.GivenGlues, inout *cli.ProcInout, in toolinput
 // ProseGlues are the glues lifting the markers of the prose versions of a
 // diagram, by the language of each.
 type ProseGlues map[string]gluelaunch.GlueCommand
+
+// Given are the glues g names for the prose version in lang, the glue of
+// -prose-evaluator serving the language lang.
+func (g ProseGlues) Given(lang string) gluelaunch.GivenGlues {
+	c := g[lang]
+	given := gluelaunch.GivenGlues{EvaluatorModule: c.EvaluatorModule, Python: c.Python}
+	if c.Evaluator != "" {
+		given.Evaluators = map[string]string{lang: c.Evaluator}
+	}
+	return given
+}
 
 // DeclareProseGlueOptions declares -prose-evaluator and
 // -prose-evaluator-module on flags, each LANG=GLUE and repeatable, naming

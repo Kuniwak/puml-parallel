@@ -156,6 +156,8 @@ func (r *rawElement) element() (Element, error) {
 		return &UnchangedSyntax{Pos: r.Pos, Directive: r.directive(), Text: r.Text}, nil
 	case "copies":
 		return &CopiesSyntax{Pos: r.Pos, Directive: r.directive(), Text: r.Text}, nil
+	case "reads":
+		return &ReadsSyntax{Pos: r.Pos, Directive: r.directive(), Text: r.Text}, nil
 	case "representations":
 		return &RepresentationsSyntax{Pos: r.Pos, Names: r.Names}, nil
 	case "state":

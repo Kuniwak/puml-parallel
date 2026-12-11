@@ -30,7 +30,7 @@ func TestFunctionOfAnAtomAsTheSharedCasesSay(t *testing.T) {
 	}
 	for _, tc := range cases.Named {
 		t.Run(tc.Case, func(t *testing.T) {
-			f, err := Parse(tc.Text)
+			f, err := ParseStep2(tc.Text)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -67,7 +67,7 @@ func TestFunctionOfAnAtomWithHolesOnlyGoReads(t *testing.T) {
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Setup
-			f, err := Parse(tc.text)
+			f, err := ParseStep2(tc.text)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -103,7 +103,7 @@ func TestFunctionPiecesAreTheTextAndHolesOfTheAtomNamed(t *testing.T) {
 	}
 	for _, text := range texts {
 		t.Run(text, func(t *testing.T) {
-			f, err := Parse(text)
+			f, err := ParseStep2(text)
 			if err != nil {
 				t.Fatal(err)
 			}

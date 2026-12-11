@@ -1,0 +1,8 @@
+{
+  "csdf-checks": 2,
+  "types": {
+    "MemberId": "MemberIdValues",
+    "SuspendReason": "SuspendReasonValues"
+  },
+  "symmetric": ["MemberId"]
+}

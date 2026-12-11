@@ -25,12 +25,16 @@ type Options struct {
 	// Glue are the glues named: the one -rewrite spells markers through,
 	// and those every atom is asked about (rule atom-not-in-language),
 	// each file's language not named taking its default glue.
-	Glue gluelaunch.RenderingGlue
+	Glue gluelaunch.GivenGlues
 	// PostMode is the post mode -post-mode gives every representation of
 	// every input, nil for none: a diagram recording none is read in it, and
 	// one recording another is refused (core.ResolvePostMode).
 	PostMode *core.PostMode
-	Inputs   []toolinput.FileInput
+	// Checks is the path of the checks data -checks gives, whose
+	// declaration of SYMMETRIC the rules of SYMMETRIC judge; "" for none,
+	// and those rules do not run.
+	Checks string
+	Inputs []toolinput.FileInput
 }
 
 // CommonOptions returns the parsed common options.
@@ -44,9 +48,11 @@ func NewParseOptionsFunc() cli.ParseOptionsFunc[*Options] {
 		var listRules bool
 		flags.BoolVar(&listRules, "list-rules", false, "list the rules and exit")
 		var rewrite bool
-		flags.BoolVar(&rewrite, "rewrite", false, "print the one input with its constructs of the tools' own @ syntax and \\@ escapes, its ∧ and an any_value of each variable a post leaves free spelled through the glue -evaluator-go, -evaluator or -evaluator-module names, recording its language, and a marker version the glue still reads raised to the one it renders; run no rule")
+		flags.BoolVar(&rewrite, "rewrite", false, "print the one input with its constructs of the tools' own @ syntax and \\@ escapes, its ∧ and an any_value of each variable a post leaves free spelled through the glue -evaluator names, recording its language, and a marker version the glue still reads raised to the one it renders; run no rule")
 		var postMode tools.PostModeFlag
 		flags.Var(&postMode, "post-mode", "read every representation of each input in this post mode, predicate or next-state-func, where it records none; one recording another is refused (docs/DIRECTIVES.md)")
+		var checksPath string
+		flags.StringVar(&checksPath, "checks", "", "CHECKS: judge the declaration of SYMMETRIC of the checks data CHECKS over each diagram, asking its glue (rules symmetric-tells-ids-apart and symmetric-unjudged); --symmetry is sound only of a declaration these find nothing of")
 		var glueRaw toolglue.GlueRawOptions
 		toolglue.DeclareGlueOptions(flags, &glueRaw)
 
@@ -67,8 +73,19 @@ function, which function-language-unchecked says is not checked of a glue
 answering lint alone; of a glue that does not answer lint, such as a prover glue, csdflint still lifts the
 markers and runs the other rules, and atom-language-unchecked says the atoms
 are not checked; so it does of a language whose glue is not found, and of a
-file recording no language nothing is asked. Given -evaluator-go, whose table answers no lint, csdflint
-likewise runs the other rules and atom-language-unchecked says so.
+file recording no language nothing is asked.
+Given -checks CHECKS, csdflint also judges the declaration of SYMMETRIC of
+the checks data CHECKS over each diagram, which csdfirbmcshrink -symmetry annotates as the
+user's assertion without judging it: a literal naming an ID, an atom
+telling IDs apart (asked of the glue by symmetric), a function of the
+environment, tried of every value of its arguments, and the checks code
+(module_symmetric). A wrong declaration makes --symmetry unsound, so lint
+with -checks before relying on --symmetry. What tells IDs apart is an
+ERROR (symmetric-tells-ids-apart); what cannot be judged, such as a
+function of the environment of an argument of no type, a glue not
+answering symmetric, or a glue not giving the values of the types by
+checks (the whole declaration), is a WARN (symmetric-unjudged). Of a promotion, lint
+what csdfpromote prints.
 A file declaring representations (docs/REPRESENTATIONS.md) is checked in
 each, as csdfswitch -representation NAME prints it, through the glue of the
 language that representation records, its findings naming the file
@@ -86,7 +103,7 @@ wrong. The severities are:
 
 Given -rewrite, csdflint instead prints its one input with every construct
 of the tools' own @ syntax and every \@ escape spelled through the glue
--evaluator-go, -evaluator or -evaluator-module names: the constructs as the
+-evaluator names: the constructs as the
 glue's markers, every
 \@ escape as @, every conjunction written with ∧ as the glue's and, and
 every post conjoined with an any_value of each variable of its edge's
@@ -118,10 +135,11 @@ Examples:
   $ csdflint path/to/file.puml
   $ csdflint path/to/*.puml
   $ csdflint < path/to/file.puml
-  $ csdflint -evaluator-module "csdfbmc.python_glue defs.py" path/to/file.puml
+  $ csdflint -evaluator 'python=csdfglue-python defs.py' path/to/file.puml
+  $ csdflint -evaluator 'go=csdfglue-go defs.go' -checks checks.json path/to/file.puml
   $ csdflint -list-rules
-  $ csdflint -rewrite -evaluator-module csdfbmc.python_glue path/to/file.puml
-  $ csdflint -rewrite -evaluator-go path/to/file.puml
+  $ csdflint -rewrite -evaluator python=csdfglue-python path/to/file.puml
+  $ csdflint -rewrite path/to/file.puml
 `)
 		}
 
@@ -149,10 +167,7 @@ Examples:
 			return &Options{Common: commonOpts, ListRules: true}, nil
 		}
 
-		glue, err := toolglue.ValidateGlueOptions(&glueRaw)
-		if err != nil {
-			return nil, fmt.Errorf("csdflintcmd.NewParseOptionsFunc: %w", err)
-		}
+		glue := glueRaw.Glues
 
 		inputs, err := toolinput.ValidateArgsAsFileInputs(flags.Args(), inout)
 		if err != nil {
@@ -161,6 +176,9 @@ Examples:
 		if rewrite && len(inputs) != 1 {
 			return nil, errors.New("csdflintcmd.NewParseOptionsFunc: -rewrite takes one input")
 		}
-		return &Options{Common: commonOpts, Rewrite: rewrite, Glue: glue, PostMode: postMode.Mode, Inputs: inputs}, nil
+		if rewrite && checksPath != "" {
+			return nil, errors.New("csdflintcmd.NewParseOptionsFunc: -rewrite runs no rule, so it takes no -checks")
+		}
+		return &Options{Common: commonOpts, Rewrite: rewrite, Glue: glue, PostMode: postMode.Mode, Checks: checksPath, Inputs: inputs}, nil
 	}
 }

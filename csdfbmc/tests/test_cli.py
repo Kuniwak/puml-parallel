@@ -18,6 +18,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 # COUNTER with dec's guard not formalised yet.
 UNKNOWN_GUARD = dict(COUNTER, edges=[dict(COUNTER["edges"][0], guard=[atom("$n が 正")]), COUNTER["edges"][1]])
 DECLARED = 'TYPES = {}\nENVIRONMENT = {"$_0 が 正": None}\n'
+GIVEN = 'TYPES = {}\nENVIRONMENT = {"$_0 が 正": True}\n'
 
 
 def walk(test, *args, d=COUNTER, checks="TYPES = {}\n"):
@@ -76,7 +77,7 @@ class GlueTest(unittest.TestCase):
 
         # Assert
         self.assertEqual(2, code)
-        self.assertIn("csdfirbmc reads version 6", err)
+        self.assertIn("csdfirbmc reads version 7", err)
 
     def test_a_diagram_of_next_state_functions_is_a_loading_error(self):
         # Execute
@@ -295,27 +296,21 @@ class EnvironmentCommandTest(unittest.TestCase):
 
     def test_a_given_function_is_reported_and_decided_by(self):
         # Execute
-        _, out, _ = self.run_main("--env", "$_0 が 正=true")
+        _, out, _ = self.run_main(checks=GIVEN)
 
         # Assert
         self.assertNotIn("seed", out)
         self.assertIn("decided by the environment: $_0 が 正\n", out)
 
-    def test_env_gives_a_declared_function_its_value_over_the_checks_module(self):
-        for name, checks in {"declared and left open": DECLARED, "given by the module": 'TYPES = {}\nENVIRONMENT = {"$_0 が 正": True}\n'}.items():
-            with self.subTest(name):
-                # Execute
-                _, out, _ = self.run_main("--env", "$_0 が 正=false", checks=checks)
-
-                # Assert
-                self.assertIn("states: 1\n", out)
-                self.assertIn("environment: given $_0 が 正\n", out)
+    def test_env_is_no_option(self):
+        # Execute, Assert: a value is changed in ENVIRONMENT, not on the command line
+        with redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as raised:
+            self.run_main("--env", "$_0 が 正=false", checks=GIVEN)
+        self.assertEqual(2, raised.exception.code)
 
     def test_what_the_environment_cannot_decide_is_a_usage_error(self):
         cases = {
-            "a malformed --env": (("--env", "$_0 が 正=maybe"), DECLARED, "--env expects NAME=true or NAME=false"),
-            "a function nothing decides": ((), DECLARED, "nothing decides the environment's functions '$_0 が 正'"),
-            "--env of a function not declared": (("--env", "$_0 が 零=true"), DECLARED, "ENVIRONMENT does not declare"),
+            "a function given None": ((), DECLARED, "None; give it True, False"),
             "an atom not declared, which the glue cannot read": ((), "TYPES = {}\n", "SyntaxError"),
             "a function of other arguments": ((), 'TYPES = {}\nENVIRONMENT = {"$_0 が 正": lambda: True}\n', "has 1 argument"),
             "a function giving other than a truth value": ((), 'TYPES = {}\nENVIRONMENT = {"$_0 が 正": lambda n: n}\n', "it gives True or False"),
@@ -331,10 +326,10 @@ class EnvironmentCommandTest(unittest.TestCase):
 
     def test_the_json_report_carries_the_environment(self):
         # Execute
-        _, out, _ = self.run_main("--env", "$_0 が 正=true", "--json")
+        _, out, _ = self.run_main("--json", checks=GIVEN)
 
         # Assert
-        self.assertEqual({"given": ["$_0 が 正"], "env": {"$_0 が 正": True}, "decided": ["$_0 が 正"]}, json.loads(out)["environment"])
+        self.assertEqual({"given": ["$_0 が 正"], "decided": ["$_0 が 正"]}, json.loads(out)["environment"])
 
 
 class ReportTest(unittest.TestCase):
@@ -545,22 +540,22 @@ class ChecksDataTest(unittest.TestCase):
     def test_data_walks_as_the_module_of_the_same_tables_with_the_functions_of_the_defs(self):
         tests = {
             "data naming no function": (
-                {"csdf-checks": 1, "types": {}, "environment": {"$_0 が 正": True}}, "", ("--max-states", "10"), UNKNOWN_GUARD,
+                {"csdf-checks": 2, "types": {}, "environment": {"$_0 が 正": True}}, "", ("--max-states", "10"), UNKNOWN_GUARD,
                 "states: 10 (truncated at the bound)\ndeadlock at b [] after ['dec', 'dec', 'stop']\n"
                 "environment: given $_0 が 正\ndecided by the environment: $_0 が 正\n"),
             "an invariant named by the data": (
-                {"csdf-checks": 1, "types": {}, "invariants": [{"name": "n is small", "holds": "small"}]},
+                {"csdf-checks": 2, "types": {}, "invariants": [{"name": "n is small", "holds": "small"}]},
                 "def small(n):\n    return n < 2\n", (), COUNTER,
                 "states: 4\ndeadlock at b [] after ['dec', 'dec', 'stop']\ninvariant 'n is small' broken at a [2] after []\n"),
             "a ghost updated by the defs": (
-                {"csdf-checks": 1, "types": {}, "ghosts": [{"name": "steps", "initial": 0, "updates": {"dec": "count"}}],
+                {"csdf-checks": 2, "types": {}, "ghosts": [{"name": "steps", "initial": "zero", "updates": {"dec": "count"}}],
                  "invariants": [{"name": "few steps", "holds": "few"}]},
-                "def count(steps):\n    return steps + 1\n\ndef few(steps):\n    return steps < 2\n", (), COUNTER,
+                "def zero():\n    return 0\n\ndef count(steps):\n    return steps + 1\n\ndef few(steps):\n    return steps < 2\n", (), COUNTER,
                 "states: 4\ndeadlock at b [] {'steps': 2} after ['dec', 'dec', 'stop']\n"
                 "invariant 'few steps' broken at a [0] {'steps': 2} after ['dec', 'dec']\n"
                 "invariant 'few steps' broken at b [] {'steps': 2} after ['dec', 'dec', 'stop']\n"),
             "a function of the environment decided by the defs": (
-                {"csdf-checks": 1, "types": {}, "environment": {"$_0 が 正": {"decide": "positive"}}},
+                {"csdf-checks": 2, "types": {}, "environment": {"$_0 が 正": {"decide": "positive"}}},
                 "def positive(n):\n    return n > 0\n", (), UNKNOWN_GUARD,
                 "states: 4\ndeadlock at b [] after ['dec', 'dec', 'stop']\n"
                 "environment: given $_0 が 正\ndecided by the environment: $_0 が 正\n"),
@@ -577,12 +572,14 @@ class ChecksDataTest(unittest.TestCase):
         from csdfbmc.tests.test_por import ONE_WAY
         tests = {
             "a function the defs do not define": (
-                {"csdf-checks": 1, "types": {}, "invariants": [{"name": "i", "holds": "missing"}]}, "", (), COUNTER, "'missing'"),
-            "data of another version": ({"csdf-checks": 2, "types": {}}, "", (), COUNTER, "csdf-checks 2"),
+                {"csdf-checks": 2, "types": {}, "invariants": [{"name": "i", "holds": "missing"}]}, "", (), COUNTER, "'missing'"),
+            "data of another version": ({"csdf-checks": 1, "types": {}}, "", (), COUNTER, "csdf-checks 1"),
+            "a type the defs do not define": ({"csdf-checks": 2, "types": {"N": "Ns"}}, "", (), COUNTER, "'Ns'"),
+            "a type's function giving no values": ({"csdf-checks": 2, "types": {"N": "Ns"}}, "def Ns():\n    return 3\n", (), COUNTER,
+                                                   "no values of a type"),
             "symmetry that the defs of the data refuse": (
-                {"csdf-checks": 1, "types": {"k": {"values": ["a", "b", "c"]}}, "symmetric": ["k"],
-                 "invariants": [{"name": "x", "holds": "no_a"}]},
-                'def no_a(m):\n    return "a" not in m\n', ("--symmetry",), ONE_WAY, "the constant 'a' names one symmetric ID"),
+                {"csdf-checks": 2, "types": {"k": "ks"}, "symmetric": ["k"], "invariants": [{"name": "x", "holds": "no_a"}]},
+                'def ks():\n    return ("a", "b", "c")\n\ndef no_a(m):\n    return "a" not in m\n', ("--symmetry",), ONE_WAY, "the constant 'a' names one symmetric ID"),
         }
         for name, (data, defs, args, d, want) in tests.items():
             with self.subTest(name):
@@ -593,31 +590,31 @@ class ChecksDataTest(unittest.TestCase):
                 self.assertEqual(2, code)
                 self.assertIn(want, err)
 
-    def test_symmetry_of_data_naming_no_function_walks_fewer_states(self):
+    def test_symmetry_of_data_naming_no_code_walks_fewer_states(self):
         # Setup
         from csdfbmc.tests.test_por import ONE_WAY
-        data = {"csdf-checks": 1, "types": {"k": {"values": ["a", "b", "c"]}}, "symmetric": ["k"]}
+        data = {"csdf-checks": 2, "types": {"k": "ks"}, "symmetric": ["k"]}
 
         # Execute
-        code, out, err = self.walk(data, "", "--symmetry", d=ONE_WAY)
+        code, out, err = self.walk(data, 'def ks():\n    return ("a", "b", "c")\n', "--symmetry", d=ONE_WAY)
 
         # Assert
         self.assertEqual(1, code, err)
         self.assertEqual("states: 10", out.splitlines()[0])
 
     def test_checks_are_read_through_any_form_of_the_glue_whatever_their_name(self):
-        data = {"csdf-checks": 1, "types": {}, "ghosts": [{"name": "seen", "initial": {"set": []}, "updates": {"dec": "see"}}],
+        data = {"csdf-checks": 2, "types": {}, "ghosts": [{"name": "seen", "initial": "none_seen", "updates": {"dec": "see"}}],
                 "invariants": [{"name": "few", "holds": "few"}]}
-        defs = "def see(seen, n):\n    return seen | {n}\n\ndef few(seen):\n    return len(seen) < 2\n"
-        typed = {"csdf-checks": 1, "types": {"N": {"values": [5, 6]}}}
+        defs = "def none_seen():\n    return set()\n\ndef see(seen, n):\n    return seen | {n}\n\ndef few(seen):\n    return len(seen) < 2\n"
+        typed = {"csdf-checks": 2, "types": {"N": "Ns"}}
         counting = dict(COUNTER, init_post=[atom("$n' == len(type_values('N'))")])
         glue = ["env", f"PYTHONPATH={ROOT}", sys.executable, "-s", "-B", "-m", "csdfbmc.python_glue"]
         tests = {
             "a glue run as a command is asked the code": (
                 COUNTER, json.dumps(data), defs, lambda defs_path: ["--evaluator", "python=" + shlex.join(glue + [defs_path])],
                 "invariant 'few' broken at a [0] {'seen': {1, 2}}"),
-            "a glue run as a command is given the types of data naming no function": (
-                counting, json.dumps(typed), "", lambda _: ["--evaluator", "python=" + shlex.join(glue)],
+            "a glue run as a command gives the types of its defs": (
+                counting, json.dumps(typed), "def Ns():\n    return (5, 6)\n", lambda defs_path: ["--evaluator", "python=" + shlex.join(glue + [defs_path])],
                 "deadlock at b [] after ['dec', 'dec', 'stop']"),
             "a checks module is told by its content whatever its name": (
                 COUNTER, 'TYPES = {}\nINVARIANTS = {"small": lambda n: n < 2}\n', "",

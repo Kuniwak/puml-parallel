@@ -22,7 +22,7 @@ import (
 // Options are the parsed options of a trace checking tool.
 type Options struct {
 	Common *tools.CommonOptions
-	// Glue names the glue lifting the markers of a language other than go.
+	// Glue names the glues lifting the markers of a diagram's language.
 	Glue    gluelaunch.GivenGlues
 	Mode    tracechk.Mode
 	Diagram toolinput.FileInput
@@ -49,7 +49,6 @@ func Declare(flags *flag.FlagSet) *RawOptions {
 	toolinput.DeclareTraceListOption(flags, &raw.traceList)
 	tools.DeclareCommonOptions(flags, &raw.common)
 	toolglue.DeclareLiftOptions(flags, &raw.glue)
-	toolglue.DeclarePythonOption(flags, &raw.glue.Python)
 	return raw
 }
 

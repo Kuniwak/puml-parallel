@@ -40,7 +40,7 @@ func startDaemon(t *testing.T) string {
 	if err != nil {
 		t.Fatalf("Listen() error = %v", err)
 	}
-	service := protoserver.NewService("client-test", false, protoserver.AnyEnvironment, animation.NoSuggesters, coreio.NoLift, core.AsWritten)
+	service := protoserver.NewService("client-test", false, animation.NoSuggesters, coreio.NoLift, core.AsWritten)
 	go func() {
 		for {
 			conn, err := listener.Accept()

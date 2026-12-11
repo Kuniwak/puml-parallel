@@ -9,6 +9,8 @@ import (
 	"github.com/google/go-cmp/cmp"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
+	"github.com/Kuniwak/puml-parallel/v14/internal/pythontest"
+	"github.com/Kuniwak/puml-parallel/v14/tools/gluetest"
 )
 
 func TestNewMainFuncReportsANextStatePostThePythonGlueDoesNotRead(t *testing.T) {
@@ -17,7 +19,8 @@ func TestNewMainFuncReportsANextStatePostThePythonGlueDoesNotRead(t *testing.T) 
 	path := filepath.Join("testdata", "nextstatefunc.puml")
 
 	// Execute
-	exitStatus, spy := cli.RunSpied(t.Context(), command(), nil, "", "-evaluator", "python="+pythonGlue(t), path)
+	pythontest.Require(t)
+	exitStatus, spy := cli.RunSpied(t.Context(), command(), nil, "", "-evaluator", gluetest.Evaluator(glueEnv, "python"), path)
 
 	// Assert
 	if exitStatus != 1 {

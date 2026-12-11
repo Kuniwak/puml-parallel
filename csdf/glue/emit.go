@@ -21,7 +21,7 @@ func (c *Client) Emit(diagram, checks []byte) (map[string][]byte, error) {
 		Files *map[string]string `json:"files"`
 		Error *string            `json:"error"`
 	}
-	request := map[string]any{"op": "emit", "diagram": json.RawMessage(diagram), "checks": json.RawMessage(checks)}
+	request := map[string]any{"op": OpEmit, "diagram": json.RawMessage(diagram), "checks": json.RawMessage(checks)}
 	if err := c.request(request, &answer); err != nil {
 		return nil, fmt.Errorf("glue.Client.Emit: %w", err)
 	}

@@ -1,6 +1,9 @@
 package clause
 
-import "slices"
+import (
+	"reflect"
+	"slices"
+)
 
 // MapTerm rebuilds t bottom-up, replacing each variable (Free or Bound) by
 // what leaf gives for it; a literal is no variable and stays. depth is the number of binders t sits under, and
@@ -55,6 +58,8 @@ func MapFormula(f Formula, depth int, leaf func(v Term, depth int) Term) Formula
 		return Builtin{Op: f.Op, Args: mapTermList(f.Args, depth, leaf), States: f.States, Function: f.Function, Inputs: f.Inputs}
 	case Apply:
 		return mapApply(f, depth, leaf)
+	case Promote:
+		return mapPromote(f, depth, leaf)
 	}
 	panic("clause.MapFormula: unknown formula")
 }
@@ -163,6 +168,10 @@ func EachTerm(f Formula, visit func(Term)) {
 		for _, t := range applyTerms(f) {
 			visit(t)
 		}
+	case Promote:
+		visit(f.Map)
+		visit(f.Key)
+		EachTerm(f.Body, visit)
 	}
 }
 
@@ -197,6 +206,8 @@ func EachAtom(f Formula, visit func(Atom)) {
 		visit(f)
 	case Apply:
 		visit(f.Post)
+	case Promote:
+		EachAtom(f.Body, visit)
 	}
 }
 
@@ -304,4 +315,283 @@ func Hinted(f And, named func(v Free) bool) And {
 		}
 	}
 	return And{Conjuncts: cs}
+}
+
+// HintedAccesses is f with each hole of its atoms holding an access, an
+// Index or a Field, and no hint, hinted by the access's last name: the
+// field's, else the name of the map it reads at its root, renamed apart
+// from the names the access reads (Fresh), so that a writer writes it as a
+// let of a hole of that name (docs/NO_BUILTIN_SYNTAX.md,
+// Implementation order, item 14). A hole whose root is no free variable is
+// left as it is.
+func HintedAccesses(f And) And {
+	cs := make([]Formula, len(f.Conjuncts))
+	for i, c := range f.Conjuncts {
+		switch c := c.(type) {
+		case Atom:
+			parts := make([]Part, len(c.Parts))
+			for j, p := range c.Parts {
+				if h, ok := p.(Hole); ok && h.Hint == "" {
+					if name, ok := AccessName(h.Term); ok {
+						reads := map[string]bool{}
+						for _, v := range FreeVars(Atom{Parts: []Part{h}}) {
+							reads[v.Name] = true
+						}
+						p = Hole{Term: h.Term, Hint: Fresh(reads, name)}
+					}
+				}
+				parts[j] = p
+			}
+			cs[i] = Atom{Parts: parts}
+		case Exists:
+			cs[i] = Exists{Hint: c.Hint, Type: c.Type, Body: HintedAccesses(c.Body)}
+		case And:
+			cs[i] = HintedAccesses(c)
+		default:
+			cs[i] = c
+		}
+	}
+	return And{Conjuncts: cs}
+}
+
+// AccessName is the last name of the access t: its field's, else its
+// root's; ok false when t is no access or its root no free variable.
+func AccessName(t Term) (string, bool) {
+	switch t := t.(type) {
+	case Field:
+		return t.Name, true
+	case Index:
+		root, ok := Root(t).(Free)
+		return root.Name, ok
+	}
+	return "", false
+}
+
+// Binding is a hole a let binds, and the term it stands for.
+type Binding struct {
+	Hole Free
+	Term Term
+}
+
+// InputsLet is b, an inputs, with each of the terms it gives its function
+// that is an access a hole named by the access's last name (AccessName)
+// apart from the names b reads, primed as the root of the access is, one
+// hole for accesses alike as a let of an atom gives them, and
+// the bindings of those holes, nil when no given term is an access:
+// promotion's substitution into a local input function, written as a let
+// (docs/NO_BUILTIN_SYNTAX.md, Implementation order, item 14).
+func InputsLet(b Builtin) (Builtin, []Binding) {
+	avoid := map[string]bool{}
+	for _, v := range FreeVars(And{Conjuncts: []Formula{b}}) {
+		avoid[v.Name] = true
+	}
+	var bindings []Binding
+	args := slices.Clone(b.Args)
+	for i, t := range args[:b.Inputs] {
+		name, ok := AccessName(t)
+		if !ok {
+			continue
+		}
+		if j := slices.IndexFunc(bindings, func(x Binding) bool { return reflect.DeepEqual(x.Term, t) }); j >= 0 {
+			args[i] = bindings[j].Hole
+			continue
+		}
+		root, _ := Root(t).(Free)
+		name = Fresh(avoid, name)
+		avoid[name] = true
+		hole := Free{Name: name, Primed: root.Primed}
+		bindings = append(bindings, Binding{Hole: hole, Term: t})
+		args[i] = hole
+	}
+	if bindings == nil {
+		return b, nil
+	}
+	b.Args = args
+	return b, bindings
+}
+
+// AtomLet is a with each hinted hole a hole named by its hint, primed as
+// the root of its term is, one hole for terms alike, and the bindings of
+// those holes, nil when no hole of a is hinted. A hint naming another free
+// hole of a, or another term, is renamed apart (Fresh).
+func AtomLet(a Atom) (Atom, []Binding) {
+	avoid := map[string]bool{}
+	hinted := false
+	for _, p := range a.Parts {
+		if _, ok := HintedHole(p); ok {
+			hinted = true
+		} else if h, ok := p.(Hole); ok {
+			for _, v := range FreeVars(Atom{Parts: []Part{h}}) {
+				avoid[v.Name] = true
+			}
+		}
+	}
+	if !hinted {
+		return a, nil
+	}
+	var bindings []Binding
+	names := map[string]string{}
+	parts := make([]Part, len(a.Parts))
+	for i, p := range a.Parts {
+		h, ok := HintedHole(p)
+		if !ok {
+			parts[i] = p
+			continue
+		}
+		root, _ := Root(h.Term).(Free)
+		hole := Free{Primed: root.Primed}
+		if j := slices.IndexFunc(bindings, func(b Binding) bool { return reflect.DeepEqual(b.Term, h.Term) }); j >= 0 {
+			hole = bindings[j].Hole
+		} else {
+			name, ok := names[h.Hint]
+			if !ok || slices.ContainsFunc(bindings, func(b Binding) bool { return b.Hole == Free{Name: name, Primed: root.Primed} }) {
+				name = Fresh(avoid, h.Hint)
+				avoid[name] = true
+				names[h.Hint] = name
+			}
+			hole.Name = name
+			bindings = append(bindings, Binding{Hole: hole, Term: h.Term})
+		}
+		parts[i] = Hole{Term: hole}
+	}
+	return Atom{Parts: parts}, bindings
+}
+
+// CalledApplications is f with each hole of its atoms applying a function
+// of the environment, ${f(x)}, written as the language's call of it in the
+// atom's text, f($x), each argument a hole and each literal argument its
+// text, so that the tools read it as they read any atom, opaque
+// (docs/NO_BUILTIN_SYNTAX.md, Implementation order, item 14).
+func CalledApplications(f And) And {
+	cs := make([]Formula, len(f.Conjuncts))
+	for i, c := range f.Conjuncts {
+		switch c := c.(type) {
+		case Atom:
+			var parts []Part
+			for _, p := range c.Parts {
+				if h, ok := p.(Hole); ok {
+					if app, ok := h.Term.(App); ok {
+						parts = append(parts, CallParts(app)...)
+						continue
+					}
+				}
+				parts = append(parts, p)
+			}
+			cs[i] = Atom{Parts: MergedText(parts)}
+		case Exists:
+			cs[i] = Exists{Hint: c.Hint, Type: c.Type, Body: CalledApplications(c.Body)}
+		case And:
+			cs[i] = CalledApplications(c)
+		default:
+			cs[i] = c
+		}
+	}
+	return And{Conjuncts: cs}
+}
+
+// CallParts are the parts writing the call app: its function's name, then
+// its arguments, each a hole, the text of a literal, or a call itself.
+func CallParts(app App) []Part {
+	parts := []Part{Text(app.Fn + "(")}
+	for i, a := range app.Args {
+		if i > 0 {
+			parts = append(parts, Text(", "))
+		}
+		switch a := a.(type) {
+		case Lit:
+			parts = append(parts, Text(a.Text))
+		case App:
+			parts = append(parts, CallParts(a)...)
+		default:
+			parts = append(parts, Hole{Term: a})
+		}
+	}
+	return append(parts, Text(")"))
+}
+
+// MergedText is ps with each run of texts one text.
+func MergedText(ps []Part) []Part {
+	var out []Part
+	for _, p := range ps {
+		if t, ok := p.(Text); ok && len(out) > 0 {
+			if last, ok := out[len(out)-1].(Text); ok {
+				out[len(out)-1] = last + t
+				continue
+			}
+		}
+		out = append(out, p)
+	}
+	return out
+}
+
+// AppliedInConstruct is the first builtin of f, nested in an ∃ or not,
+// one of whose arguments applies a function of the environment, and the
+// name of that function: a construct holds no call, which only an atom of
+// the glue's language writes (docs/NO_BUILTIN_SYNTAX.md, Implementation
+// order, item 14). ok is false when no builtin of f applies one.
+func AppliedInConstruct(f And) (b Builtin, fn string, ok bool) {
+	for _, c := range f.Conjuncts {
+		switch c := c.(type) {
+		case Builtin:
+			for _, a := range c.Args {
+				if fn, ok := AppliedIn(a); ok {
+					return c, fn, true
+				}
+			}
+		case Exists:
+			if b, fn, ok := AppliedInConstruct(c.Body); ok {
+				return b, fn, true
+			}
+		case And:
+			if b, fn, ok := AppliedInConstruct(c); ok {
+				return b, fn, true
+			}
+		}
+	}
+	return Builtin{}, "", false
+}
+
+// AppliedIn is the name of the first function t applies, ok false when t
+// applies none.
+func AppliedIn(t Term) (string, bool) {
+	switch t := t.(type) {
+	case App:
+		return t.Fn, true
+	case Index:
+		if fn, ok := AppliedIn(t.Map); ok {
+			return fn, true
+		}
+		return AppliedIn(t.Key)
+	case Field:
+		return AppliedIn(t.Of)
+	}
+	return "", false
+}
+
+// LiteralHole is the first hole of f's atoms holding a literal, ${3}, nested
+// in an ∃ or not: no construct writes one, so the author writes it in the
+// glue's language by hand (docs/NO_BUILTIN_SYNTAX.md, Implementation
+// order, item 14). ok is false when f holds none.
+func LiteralHole(f And) (lit Lit, ok bool) {
+	for _, c := range f.Conjuncts {
+		switch c := c.(type) {
+		case Atom:
+			for _, p := range c.Parts {
+				if h, isHole := p.(Hole); isHole {
+					if l, isLit := h.Term.(Lit); isLit {
+						return l, true
+					}
+				}
+			}
+		case Exists:
+			if l, ok := LiteralHole(c.Body); ok {
+				return l, true
+			}
+		case And:
+			if l, ok := LiteralHole(c); ok {
+				return l, true
+			}
+		}
+	}
+	return Lit{}, false
 }

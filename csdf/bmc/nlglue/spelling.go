@@ -92,13 +92,25 @@ func holeSpaces(text string) string {
 type construct struct {
 	constructs.Row
 	tokens []token
+	// omitted are the tokens of the phrase leaving out the optional
+	// arguments, nil for a construct of none.
+	omitted []token
+}
+
+// phrases are c as each of its phrases reads: its own, then the one
+// leaving out its optional arguments, if it has one.
+func (c construct) phrases() []construct {
+	if c.omitted == nil {
+		return []construct{c}
+	}
+	return []construct{c, {Row: c.Row, tokens: c.omitted}}
 }
 
 // shapesOf is the shapes of n arguments of c, ok false when c takes no n
 // arguments.
 func (c construct) shapesOf(n int) ([]string, bool) {
 	if c.Takes(n) {
-		out := append([]string{}, c.Shapes...)
+		out := append([]string{}, c.Shapes[:min(n, len(c.Shapes))]...)
 		for len(out) < n {
 			out = append(out, c.Rest)
 		}
@@ -122,7 +134,11 @@ func newSpelling(language, version string) *spelling {
 	s := &spelling{language: language, version: version, p: p, nests: version != "1",
 		brackets: []string{p.Atom[0], p.Atom[1], p.Marker[0], p.Marker[1], p.Group[0], p.Group[1], p.Name[0], p.Name[1]}}
 	for _, r := range constructs.Rows() {
-		s.constructs = append(s.constructs, construct{r, tokensOf(r.Templates[language])})
+		c := construct{Row: r, tokens: tokensOf(r.Templates[language])}
+		if t, ok := r.OmittedTemplates[language]; ok {
+			c.omitted = tokensOf(t)
+		}
+		s.constructs = append(s.constructs, c)
 	}
 	return s
 }
@@ -329,12 +345,14 @@ func (s *spelling) phrase(c construct, arguments, form any) (string, error) {
 		}
 		args = l
 	} else {
-		for _, f := range c.Fields {
-			a, err := pyvalue.Item(arguments, f)
-			if err != nil {
-				return "", err
-			}
-			args = append(args, a)
+		obj, ok := arguments.(*pyvalue.Object)
+		if !ok {
+			_, err := pyvalue.Item(arguments, c.Fields[0])
+			return "", err
+		}
+		var err error
+		if args, err = c.Arguments(obj.Get); err != nil {
+			return "", pyvalue.ValueError("%s", err.Error())
 		}
 	}
 	shapes, ok := c.shapesOf(len(args))
@@ -353,8 +371,12 @@ func (s *spelling) phrase(c construct, arguments, form any) (string, error) {
 	if c.Rest == argString {
 		joiner = s.p.Alternative
 	}
+	tokens := c.tokens
+	if c.Fields != nil && len(args) < len(c.Shapes) {
+		tokens = c.omitted
+	}
 	var b strings.Builder
-	for _, t := range c.tokens {
+	for _, t := range tokens {
 		switch {
 		case t.isText():
 			b.WriteString(t.text)

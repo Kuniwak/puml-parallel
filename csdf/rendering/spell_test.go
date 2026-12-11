@@ -96,7 +96,7 @@ func TestSpellWithWritesALetBackAsALet(t *testing.T) {
 	}
 
 	// Execute
-	got, err := rendering.SpellWith(gomarkers.Glue{})(lifted, core.RoleGuard, &l)
+	got, err := rendering.SpellWith(gomarkers.Glue{})(lifted.Clause, core.RoleGuard, &l)
 
 	// Assert
 	if err != nil {

@@ -1,5 +1,5 @@
 """Diagrams written by hand for the tests, in the JSON csdfpromote -format json prints
-(core.DiagramDoc, version 6). The atoms follow the reader only as far as the
+(core.DiagramDoc, version 7). The atoms follow the reader only as far as the
 tests need: a hole is $name or $name' (a space after it ends it before a
 character that could continue the name, as in docs/SYNTAX.md), and ${}
 takes the next of the terms given."""
@@ -131,13 +131,14 @@ def _typed(vs, types):
     return [{"name": v, "type": types.get(v, v)} for v in vs]
 
 
-def family(m, init, states, key="k", key_type=None, types=None):
+def family(m, init, states, key="k", key_type=None, types=None, blocks=None, labels=None):
     """The family of the map m keyed by the IDs of key_type, the type named
     like key unless given: states maps each local state to its variables, in
     order, of the types types gives, else of the types named like them; init
-    is the start state, which is absence."""
+    is the start state, which is absence; blocks and labels are its blocks
+    and the labels of its local states, none unless given."""
     return {"map": m, "key": key, "key_type": key if key_type is None else key_type, "init": init, "states": list(states),
-            "vars": {s: _typed(vs, types or {}) for s, vs in states.items()}}
+            "vars": {s: _typed(vs, types or {}) for s, vs in states.items()}, "blocks": dict(blocks or {}), "labels": dict(labels or {})}
 
 
 def typed_vars(states, types=None):
@@ -168,7 +169,7 @@ def diagram(states, init, init_post=(), edges=(), ends=(), name="D", assumes=(),
     types types gives, else of the type named like each; channels declares
     the channels, else each as channels_of does."""
     types = types or {}
-    return {"version": 6, "post_mode": "predicate", "name": name, "states": list(states), "labels": {},
+    return {"version": 7, "post_mode": "predicate", "name": name, "states": list(states), "labels": {},
             "vars": {s: _typed(vs, types) for s, vs in states.items()},
             "channels": channels_of(edges, types) if channels is None else channels, "init": init, "init_post": list(init_post),
             "init_drawn": [], "edges": list(edges), "ends": list(ends), "assumes": list(assumes),

@@ -52,9 +52,6 @@ type Service struct {
 	lift coreio.Lift
 	// spell writes a session's clauses back for display.
 	spell core.Spell
-	// environmentCheck refuses a replay whose report was made in an
-	// environment the suggesters do not walk.
-	environmentCheck EnvironmentCheck
 }
 
 // CheckerSuggesters builds the suggesters of a session from the checker it
@@ -69,35 +66,23 @@ func (s *Service) WithCheckers(of CheckerSuggesters) *Service {
 	return s
 }
 
-// EnvironmentCheck refuses, before a replay walks, a path whose report's
-// environment (nil when the report has none) is not the one the daemon's
-// checker walks: the daemon's checker is fixed when it starts, and its
-// suggestions after the path would otherwise not be what csdfirbmc saw there.
-type EnvironmentCheck func(*animation.Environment) error
-
-// AnyEnvironment is the EnvironmentCheck of a daemon whose sessions suggest
-// nothing, for which every environment is alike.
-func AnyEnvironment(*animation.Environment) error { return nil }
-
 // NewService returns a Service that reports the given version. When debug is false, errors are
 // surfaced as their deepest (prefix-free) message; when true, the full wrapped
-// chain is surfaced. environmentCheck refuses a replay of a report made in
-// another environment; AnyEnvironment refuses none. suggesters builds the
+// chain is surfaced. suggesters builds the
 // suggester of every session, whose value prompts then suggest values and
 // accept statevar picks; animation.NoSuggesters when the daemon has no
 // checker. lift reads the markers of a new session's diagram
 // (docs/NO_BUILTIN_SYNTAX.md); coreio.NoLift when the daemon has no glue.
 // spell writes its clauses back for display (Display); core.AsWritten shows
 // them as written.
-func NewService(version string, debug bool, environmentCheck EnvironmentCheck, suggesters animation.SuggesterFactory, lift coreio.Lift, spell core.Spell) *Service {
+func NewService(version string, debug bool, suggesters animation.SuggesterFactory, lift coreio.Lift, spell core.Spell) *Service {
 	return &Service{
-		sessions:         map[string]*entry{},
-		version:          version,
-		debug:            debug,
-		environmentCheck: environmentCheck,
-		suggesters:       suggesters,
-		lift:             lift,
-		spell:            spell,
+		sessions:   map[string]*entry{},
+		version:    version,
+		debug:      debug,
+		suggesters: suggesters,
+		lift:       lift,
+		spell:      spell,
 	}
 }
 
@@ -141,7 +126,11 @@ func (s *Service) Handle(req proto.Request) proto.Response {
 }
 
 func (s *Service) handleSessionNew(req proto.Request) proto.Response {
-	diagram, warnings, err := s.diagramOf(req)
+	lift, show, err := proto.ReplayedShowing(req.Lifted, req.Spelled, s.lift, s.spell)
+	if err != nil {
+		return s.errorFromErr(err)
+	}
+	diagram, warnings, err := animation.ReadDiagram(req.Path, bytes.NewReader(req.Content), coreio.SourcesIncluder(req.Includes), lift)
 	if err != nil {
 		return s.errorFromErr(err)
 	}
@@ -154,13 +143,7 @@ func (s *Service) handleSessionNew(req proto.Request) proto.Response {
 			return s.errorFromErr(err)
 		}
 	}
-	spell := s.spell
-	if len(req.Spelled) > 0 {
-		if spell, err = proto.ReplayedSpell(req.Spelled); err != nil {
-			return s.errorFromErr(err)
-		}
-	}
-	display, err := animation.DisplayOf(diagram, spell)
+	display, err := animation.DisplayOf(diagram, show)
 	if err != nil {
 		return s.errorFromErr(err)
 	}
@@ -179,20 +162,6 @@ func (s *Service) handleSessionNew(req proto.Request) proto.Response {
 	s.sessions[e.id] = e
 	s.order = append(s.order, e.id)
 	return proto.Response{OK: true, Session: e.id, Output: e.id + "\n", Data: mustData(proto.SessionRef{Session: e.id}), Warnings: warningLines(warnings)}
-}
-
-// diagramOf is the diagram a session_new asks to explore: Content read
-// from Path, its
-// clauses those Lifted gives, else lifted by s's lift.
-func (s *Service) diagramOf(req proto.Request) (*core.Diagram, []core.Warning, error) {
-	if len(req.Lifted) > 0 {
-		lift, err := proto.ReplayedLift(req.Lifted)
-		if err != nil {
-			return nil, nil, err
-		}
-		return animation.ReadDiagram(req.Path, bytes.NewReader(req.Content), coreio.SourcesIncluder(req.Includes), lift)
-	}
-	return animation.ReadDiagram(req.Path, bytes.NewReader(req.Content), coreio.SourcesIncluder(req.Includes), s.lift)
 }
 
 func (s *Service) handleSessionList() proto.Response {
@@ -250,7 +219,7 @@ func (s *Service) handleStatevar(req proto.Request) proto.Response {
 	if req.Pick != nil {
 		suggestions, err := e.session.Suggest()
 		if errors.Is(err, animation.ErrNoSuggester) {
-			return errorResponse("the daemon has no checker to pick a suggestion from; start csdfrepld with -checks and -evaluator or -evaluator-module")
+			return errorResponse("the daemon has no checker to pick a suggestion from; start csdfrepld with -checks and -evaluator")
 		}
 		if err != nil {
 			return s.errorFromErr(err)
@@ -261,7 +230,7 @@ func (s *Service) handleStatevar(req proto.Request) proto.Response {
 		}
 		values = picked
 	}
-	if _, err := e.session.EnterValues(values); err != nil {
+	if _, err := e.display.EnterValues(e.session, values); err != nil {
 		return s.errorFromErr(err)
 	}
 	return viewResponse(e)
@@ -341,9 +310,6 @@ func (s *Service) handleReplay(req proto.Request) proto.Response {
 	}
 	if req.Replay == nil {
 		return errorResponse("replay requires a recorded path")
-	}
-	if err := s.environmentCheck(req.Environment); err != nil {
-		return s.errorFromErr(err)
 	}
 	if err := e.session.Replay(*req.Replay); err != nil {
 		return s.errorFromErr(err)

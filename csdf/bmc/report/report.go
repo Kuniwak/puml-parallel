@@ -1,7 +1,6 @@
 // Package report is what a walk of csdfirbmc finds and how csdfirbmc
-// reports it, in text or in JSON: what the in-process walk
-// (csdf/bmc/explore), csdfirbmc go (csdf/bmc/gocheck) and the Go driver of
-// emitted models (csdf/bmc/godriver) share.
+// reports it, in text or in JSON, as the Go driver of emitted models
+// (csdf/bmc/godriver) prints it.
 package report
 
 import (

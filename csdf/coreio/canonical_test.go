@@ -7,19 +7,20 @@ import (
 	"github.com/google/go-cmp/cmp"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
+	"github.com/Kuniwak/puml-parallel/v14/csdf/core/coretest"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
 )
 
 func TestCanonicalOrdersStatesAndEdgesAsTheOldToolsPrinted(t *testing.T) {
 	// Setup
-	d := &core.Diagram{
+	d := &core.Diagram{PostMode: core.PostModePredicate,
 		States: []string{"b", "a"},
 		Init:   "a",
 		Edges: []core.Edge{
 			{Src: "b", Dst: "a", Event: core.Event{Channel: "x"}},
 			{Src: "a", Dst: "b", Event: core.Event{Channel: "y"}},
-			{Src: "a", Dst: "b", Event: core.Event{Channel: "x"}, Guard: mustParse(t, "$v < 2")},
-			{Src: "a", Dst: "b", Event: core.Event{Channel: "x"}, Guard: mustParse(t, "$v < 1")},
+			{Src: "a", Dst: "b", Event: core.Event{Channel: "x"}, Guard: coretest.MustParse(t, "$v < 2")},
+			{Src: "a", Dst: "b", Event: core.Event{Channel: "x"}, Guard: coretest.MustParse(t, "$v < 1")},
 		},
 	}
 	wantStates := []string{"a", "b"}
@@ -42,7 +43,7 @@ func TestCanonicalOrdersStatesAndEdgesAsTheOldToolsPrinted(t *testing.T) {
 
 func TestCanonicalOrdersTheEndEdgesBySource(t *testing.T) {
 	// Setup
-	d := &core.Diagram{
+	d := &core.Diagram{PostMode: core.PostModePredicate,
 		States: []string{"a", "b"},
 		Init:   "a",
 		Ends: []core.End{
@@ -73,7 +74,7 @@ func TestWriteCanonical(t *testing.T) {
 	}{
 		{
 			name: "states and edges written in the canonical order",
-			d: &core.Diagram{
+			d: &core.Diagram{PostMode: core.PostModePredicate,
 				States: []string{"b", "a"},
 				Init:   "a",
 				Edges: []core.Edge{
@@ -109,6 +110,29 @@ b --> a : x
 			}
 			if diff := cmp.Diff(c.want, got); diff != "" {
 				t.Errorf("WriteCanonical (-want +got):\n%s", diff)
+			}
+		})
+	}
+}
+
+func TestWriteCanonicalBytesKeepsTheHintsOfAnEdge(t *testing.T) {
+	cases := map[string]struct{ source, want string }{
+		"a global diagram": {
+			source: strings.Replace(goStocks, "running --> running : TICK", "' CSDF-HINT-UNCHANGED c\nrunning --> running : TICK", 1),
+			want:   "' CSDF-HINT-UNCHANGED c\nrunning --> running : TICK ; ; Tick($c)\n",
+		},
+	}
+	for name, c := range cases {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			got, err := coreio.WriteCanonicalBytes("test.puml", strings.NewReader(c.source))
+
+			// Assert
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !strings.Contains(got, c.want) {
+				t.Errorf("WriteCanonicalBytes = %s, want it to hold %q", got, c.want)
 			}
 		})
 	}

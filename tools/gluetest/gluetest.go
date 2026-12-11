@@ -3,10 +3,12 @@
 package gluetest
 
 import (
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"testing"
 
@@ -36,18 +38,7 @@ func (g Glue) Require(t testing.TB) {
 func PythonGlues(root string) []Glue {
 	return []Glue{
 		{Name: "-evaluator", Args: []string{"-evaluator", "python=sh -c 'cd " + root + " && exec python3 -E -s -B -m csdfbmc.python_glue'"}, NeedsPython: true},
-		{Name: "-evaluator-module", Args: []string{"-evaluator-module", "csdfbmc.python_glue"}, NeedsPython: true},
 	}
-}
-
-// RequireGoBuild skips t as RequireGo does, and under -short, a go build
-// being slow.
-func RequireGoBuild(t testing.TB) {
-	t.Helper()
-	if testing.Short() {
-		t.Skip("go build is slow; skipped under -short")
-	}
-	RequireGo(t)
 }
 
 // RequireGo skips t when go is not on the PATH.
@@ -77,16 +68,81 @@ func EnvRecordingGo(t *testing.T, name string) (goCmd string, recorded func() (s
 
 // Built is the path of the glue command tool, csdfglue-go or another of
 // tools, built from its package (tools/TOOL) into a directory of t's, t
-// being skipped as RequireGoBuild says.
+// being skipped as RequireGo says.
 func Built(t testing.TB, tool string) string {
 	t.Helper()
-	RequireGoBuild(t)
+	RequireGo(t)
 	_, here, _, _ := runtime.Caller(0)
 	bin := t.TempDir()
 	if err := gobuild.Build(filepath.Dir(here), filepath.Join("..", tool), bin); err != nil {
 		t.Fatal(err)
 	}
 	return filepath.Join(bin, tool)
+}
+
+// GlueCommands are the glue commands BuildGlues builds: the one of Go and
+// those a release bundles, running the sources csdfbmc embeds.
+var GlueCommands = []string{"csdfglue-go", "csdfglue-python", "csdfglue-ja", "csdfglue-en"}
+
+// BuildGlues builds the glue commands (GlueCommands, tools/csdfglue-LANG)
+// into dir, which the caller owns and removes, and is the environment of a
+// spied tool whose PATH holds only them, so that the tool runs them as the
+// default glues, or as Evaluator names them.
+func BuildGlues(dir string) (map[string]string, error) {
+	_, here, _, _ := runtime.Caller(0)
+	for _, tool := range GlueCommands {
+		if err := gobuild.Build(filepath.Dir(here), filepath.Join("..", tool), dir); err != nil {
+			return nil, err
+		}
+	}
+	return map[string]string{"PATH": dir}, nil
+}
+
+// GoCommandEnv is the environment, cache the directory of csdfglue-go's
+// cache, in which a built csdfglue-go can still run go: the test's PATH and
+// what go reads of its home and its caches.
+func GoCommandEnv(cache string) map[string]string {
+	env := map[string]string{"CSDF_CACHE": cache}
+	for _, k := range []string{"PATH", "HOME", "GOCACHE", "GOPATH", "GOMODCACHE", "GOFLAGS", "GOTOOLCHAIN"} {
+		if v, ok := os.LookupEnv(k); ok {
+			env[k] = v
+		}
+	}
+	return env
+}
+
+// GluePath is the path of the glue csdfglue-LANG BuildGlues built into
+// env's PATH, for the language LANG.
+func GluePath(env map[string]string, language string) string {
+	return filepath.Join(env["PATH"], "csdfglue-"+language)
+}
+
+// Evaluator is the -evaluator naming, by its path (GluePath), the glue of
+// the language LANG BuildGlues built, followed by args, its own arguments
+// such as its DEFS: named by path, it is the one built, not one installed
+// on the PATH of the test.
+func Evaluator(env map[string]string, language string, args ...string) string {
+	return strings.Join(append([]string{language + "=" + GluePath(env, language)}, args...), " ")
+}
+
+// EvaluatorArgs are the arguments -evaluator Evaluator(env, language,
+// args...) of a tool reading a diagram recording language through the
+// glue BuildGlues built for it, none for a language it built no glue of
+// (GlueCommands).
+func EvaluatorArgs(env map[string]string, language string, args ...string) []string {
+	if !slices.Contains(GlueCommands, "csdfglue-"+language) {
+		return nil
+	}
+	return []string{"-evaluator", Evaluator(env, language, args...)}
+}
+
+// EnvIfGoGlue is env, the environment BuildGlues gave, when goGlue, a
+// test case running csdfglue-go, else none.
+func EnvIfGoGlue(goGlue bool, env map[string]string) map[string]string {
+	if goGlue {
+		return env
+	}
+	return nil
 }
 
 // FakeGlue writes, in dir, the script name of a glue whose hello reports
@@ -170,4 +226,21 @@ func Abs(t testing.TB, path string) string {
 		t.Fatal(err)
 	}
 	return abs
+}
+
+// RunBuildingGlues runs m, a TestMain's, with *env the environment
+// BuildGlues gives of a directory it removes after.
+// It is the exit status of the test binary.
+func RunBuildingGlues(m *testing.M, env *map[string]string) int {
+	dir, err := os.MkdirTemp("", "csdfglues-")
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		return 1
+	}
+	defer os.RemoveAll(dir)
+	if *env, err = BuildGlues(dir); err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		return 1
+	}
+	return m.Run()
 }

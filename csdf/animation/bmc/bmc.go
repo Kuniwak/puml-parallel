@@ -7,11 +7,9 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
-	"sort"
 
 	"strconv"
 
@@ -25,8 +23,7 @@ import (
 // through, as command lines by language (Evaluators, csdfirbmc choosing
 // the one of the diagram's language, else its default) or a Python module
 // and its arguments (EvaluatorModule), and the interpreter csdfirbmc runs, as its
-// -python takes it (Python, empty for its default); and the environment,
-// as csdfirbmc takes it: Env (--env, in the order given). GoModule, in
+// -python takes it (Python, empty for its default). GoModule, in
 // place of Checks and the glue, is the directory of the checks module of
 // the Go glue, compiled with its atoms into the checker that runs next
 // (csdfirbmc go), which takes neither; a Checker with both asks nothing it
@@ -37,19 +34,7 @@ type Checker struct {
 	EvaluatorModule string     `json:"evaluator_module,omitempty"`
 	Python          string     `json:"python,omitempty"`
 	GoModule        string     `json:"go_module,omitempty"`
-	Env             []Binding  `json:"env,omitempty"`
 }
-
-// Binding gives a function of the environment, named as csdfirbmc names it
-// (the atom's text with its holes as $_0, $_1, ...), a truth value: what
-// "--env NAME=true|false" says.
-type Binding struct {
-	Name  string `json:"name"`
-	Value bool   `json:"value"`
-}
-
-// String is the binding as --env takes it.
-func (b Binding) String() string { return b.Name + "=" + strconv.FormatBool(b.Value) }
 
 // Asks reports whether the Checker is set, so that value prompts suggest.
 func (c Checker) Asks() bool { return c.Checks != "" || c.GoModule != "" }
@@ -77,9 +62,6 @@ func (c Checker) NextArgs(diagram string) []string {
 		for _, word := range c.Evaluators.Words() {
 			args = append(args, "--evaluator", word)
 		}
-	}
-	for _, b := range c.Env {
-		args = append(args, "--env", b.String())
 	}
 	return args
 }
@@ -239,87 +221,4 @@ func executable() (string, error) {
 		}
 	}
 	return "", errors.New("bmc.Suggester: csdfirbmc is not on the PATH nor beside this binary")
-}
-
-// errNoEnvironment refuses a report from a csdfirbmc that did not yet report
-// its environment: what its run walked cannot be told.
-var errNoEnvironment = errors.New("the report records no environment, so the run that made it cannot be reproduced; make it again with this release's csdfirbmc --json")
-
-// Reproduce is c walking the environment of the csdfirbmc run that made a
-// report (animation.LoadEnvironment), so that a replayed finding is
-// explored further in the environment it was found in: the values its run
-// gave the functions, which c takes where it says nothing. A value other
-// than the report's,
-// or a function c gives a value the report's run did not give one (its
-// checks module did, or nothing did) is refused, for c would walk another
-// environment.
-func (c Checker) Reproduce(report *animation.Environment) (Checker, error) {
-	if report == nil {
-		return Checker{}, errNoEnvironment
-	}
-	for _, b := range c.Env {
-		v, ok := report.Env[b.Name]
-		if !ok {
-			return Checker{}, fmt.Errorf("the checker gives %q %t, but the report's run gave it no value", b.Name, b.Value)
-		}
-		if v != b.Value {
-			return Checker{}, fmt.Errorf("the report's run gave %q %t, not %t", b.Name, v, b.Value)
-		}
-	}
-	out := c
-	out.Env = bindings(report.Env)
-	return out, nil
-}
-
-// bindings are the values env gives, ordered by name.
-func bindings(env map[string]bool) []Binding {
-	names := make([]string, 0, len(env))
-	for name := range env {
-		names = append(names, name)
-	}
-	sort.Strings(names)
-	var out []Binding
-	for _, name := range names {
-		out = append(out, Binding{Name: name, Value: env[name]})
-	}
-	return out
-}
-
-// Agrees refuses a report whose environment c does not already walk: what
-// Reproduce refuses, and a value c does not give. A
-// daemon's checker is fixed when it starts, so it cannot take the report's
-// environment as csdfrepl does.
-func (c Checker) Agrees(report *animation.Environment) error {
-	if _, err := c.Reproduce(report); err != nil {
-		return err
-	}
-	given := map[string]bool{}
-	for _, b := range c.Env {
-		given[b.Name] = true
-	}
-	for _, b := range bindings(report.Env) {
-		if !given[b.Name] {
-			return fmt.Errorf("the report's run gave %q %t, which the checker does not give", b.Name, b.Value)
-		}
-	}
-	return nil
-}
-
-// LoadFinding reads csdfirbmc's JSON output and returns its n-th finding
-// (animation.LoadFinding) and the checker that explores it further: c
-// walking the environment the report was made in (Reproduce), or c as it
-// is when it asks nothing.
-func LoadFinding(source io.Reader, n int, c Checker) (animation.Finding, Checker, error) {
-	finding, env, err := animation.LoadFinding(source, n)
-	if err != nil {
-		return animation.Finding{}, Checker{}, fmt.Errorf("bmc.LoadFinding: %w", err)
-	}
-	if !c.Asks() {
-		return finding, c, nil
-	}
-	reproduced, err := c.Reproduce(env)
-	if err != nil {
-		return animation.Finding{}, Checker{}, fmt.Errorf("bmc.LoadFinding: %w", err)
-	}
-	return finding, reproduced, nil
 }

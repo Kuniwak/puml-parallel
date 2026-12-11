@@ -21,7 +21,8 @@ syntax.
   An environment function is written `envfn` below. The environment
   replaced the separate `DOMAINS` csdfirbmc read: its checks module declares
   `TYPES`, the values of the types the diagram declares, and `ENVIRONMENT`,
-  and `--env` gives the rest (README, bounded model checking); `TYPEOF`,
+  and the glue's DEFS define the rest; no option of the command line gives
+  a value (README, bounded model checking); `TYPEOF`,
   which typed a name by another name, is refused.
 - A **type** is declared by the diagram, never taken from a name
   (docs/SYNTAX.md): each state variable has one type in a diagram, written
@@ -35,7 +36,7 @@ syntax.
 - **`any`** constrains nothing. Its meaning is the set of all values: a
   prover quantifies over a variable of the type `any` without a type guard,
   which is sound, since a property of every value holds of the values of
-  any type; a tool that expands a diagram (core.Expand, csdfirbmc) refuses
+  any type; a tool that expands a diagram (coresem.Expand, csdfirbmc) refuses
   only when it must enumerate the values of an `any` slot (a variable a
   post leaves free, a received field, a value the environment chooses), and
   works where a clause determines the value (`@eq(n', 0)`). `any` is
@@ -570,19 +571,18 @@ Japanese, as P14 allows:
 ```
 $在庫' = $在庫 - $数量
 $在庫 が $数量 以上ある
-${locations[from].在庫'} = ${locations[from].在庫} - $数量
 ```
 
-A hole is written in one of two ways:
+A hole is written as follows:
 
 - `$x` or `$x'`: a name, optionally primed. It ends where the name ends;
   whatever follows, `[`, `.` or anything else, belongs to the atom's
   language. Where the next character could continue a name, as a Japanese
   particle does, a space separates them.
-- `${term}`: any term, closed by its brace, for indexing and fields. Tools
-  print this form when substitution puts a term in a hole; authors may write
-  it too. From the major release of docs/NO_BUILTIN_SYNTAX.md it is the
-  construct `index`, and a substitution the construct `let`.
+- `${term}`, which held any term for indexing and fields, is refused from
+  the major release of docs/NO_BUILTIN_SYNTAX.md: an entry is the
+  construct `index`, a field `field`, and a substitution the construct
+  `let`, which csdflint -rewrite writes from it.
 
 `\$` is a literal dollar sign, for languages that use one. The tools print a
 space after a `$x` hole only when the next character could continue its

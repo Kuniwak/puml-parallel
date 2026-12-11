@@ -12,4 +12,5 @@ state "running" as running {
 note as start
   sync start : counters(k), senders(j)
 end note
+' CSDF-POST-MODE predicate
 @enduml

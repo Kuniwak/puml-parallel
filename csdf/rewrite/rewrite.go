@@ -6,6 +6,7 @@ package rewrite
 import (
 	"fmt"
 	"io"
+	"reflect"
 	"slices"
 	"strings"
 
@@ -165,7 +166,15 @@ func clauseEdit(source string, g rendering.Glue, w cst.WrittenClause, vars varia
 	if err != nil {
 		return edit{}, false, err
 	}
-	marks := conjoined(w.Clause)
+	if b, fn, ok := clause.AppliedInConstruct(f); ok {
+		return edit{}, false, fmt.Errorf("line %d: the %s applies the function %s in an argument, which no construct holds: write it by hand as an atom of the glue's language calling %s", w.Clause.Line, b.Op, fn, fn)
+	}
+	if lit, ok := clause.LiteralHole(f); ok {
+		return edit{}, false, fmt.Errorf("line %d: the hole ${%s} holds a literal, which no construct writes: write it by hand in the glue's language", w.Clause.Line, lit.Text)
+	}
+	hinted := clause.HintedAccesses(clause.CalledApplications(f))
+	marks := conjoined(w.Clause) || !reflect.DeepEqual(hinted, f)
+	f = hinted
 	if w.Post {
 		free, err := vars.anyValues(w.Dst, f)
 		if err != nil {

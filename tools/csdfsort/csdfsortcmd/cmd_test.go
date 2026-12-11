@@ -33,6 +33,31 @@ s1 --> s0 : b
 @enduml
 `,
 		},
+		"a global diagram keeps the language it records": {
+			Args: []string{},
+			Stdin: `@startuml G
+' CSDF-LANGUAGE go 2
+state "稼働中" as running {
+  state "cs : (k : K) ⇸ Counter" as rC <<promote>> {
+    !include local/COUNTER.puml
+  }
+}
+[*] --> running
+' CSDF-POST-MODE predicate
+@enduml
+`,
+			Want: `@startuml G
+' CSDF-LANGUAGE go 2
+state "稼働中" as running {
+  state "cs : (k : K) ⇸ Counter" as rC <<promote>> {
+    !include local/COUNTER.puml
+  }
+}
+[*] --> running
+' CSDF-POST-MODE predicate
+@enduml
+`,
+		},
 		"a local diagram keeps its observations": {
 			Args: []string{},
 			Stdin: `@startuml
@@ -113,7 +138,7 @@ shop : loc ; loc
 [*] --> shop : csdfbuiltin.Empty($doors') ∧ $loc' = 0
 door --> shop : close ; csdfbuiltin.Ne($loc, csdfbuiltin.Int(0)) ; csdfbuiltin.Eq($doors', $doors) ∧ csdfbuiltin.Eq($loc', $loc)
 shop --> shop : add?k ; csdfbuiltin.Notin($k, $doors) ; csdfbuiltin.Update($doors', $doors, $k, $k) ∧ csdfbuiltin.Eq($loc', $loc)
-shop --> door : open?k ; csdfbuiltin.In($k, $doors) ∧ csdfbuiltin.At(${doors[k]}, "shut") ; csdfbuiltin.Frame($doors', $doors, $k) ∧ csdfbuiltin.At(${doors'[k]}, "wide") ∧ csdfbuiltin.Eq($loc', $k)
+shop --> door : open?k ; csdfbuiltin.In($k, $doors) ∧ csdfbuiltin.At(csdfbuiltin.Index($doors, $k), "shut") ; csdfbuiltin.Frame($doors', $doors, $k) ∧ csdfbuiltin.At(csdfbuiltin.Index($doors', $k), "wide") ∧ csdfbuiltin.Eq($loc', $k)
 note as channels
   channel add : k
   channel open : k
@@ -235,6 +260,7 @@ end note
 note as constrain2
   constrain RECEIVE?入荷ID?数量 ; $数量 は箱入数の倍数である
 end note
+' CSDF-POST-MODE predicate
 @enduml
 `
 	if diff := cmp.Diff(want, spy.Stdout.String()); diff != "" {

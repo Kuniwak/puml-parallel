@@ -176,13 +176,19 @@ partial def conjunction_ (forms : PyVal) : Py Seq := do
 partial def construct (name : String) (args : PyVal) : Py Seq := do
   let some c := construct? name
     | throw (valueError s!"no construct {strRepr name}; the constructs are {constructNames}")
-  let args ← match c.fields with
-    | none => asList args
-    | some fs => fs.mapM fun f => args.item f
+  let args ← match c.fields, args with
+    | none, _ => asList args
+    | some fs, .dict _ => do
+      let given := (fs.toList.takeWhile args.has).toArray
+      let left := fs.extract given.size fs.size
+      if left.any args.has || given.size + c.optional < fs.size then
+        throw (valueError s!"the construct {name} is given no '{left[0]!}', a field it may not leave out")
+      given.mapM fun f => args.item f
+    | some fs, _ => fs.mapM fun f => args.item f
   let n := c.shapes.size
   let fixed := args.extract 0 n
   let rest := args.extract n args.size
-  if fixed.size < n || (c.rest.isNone && !rest.isEmpty) || (c.rest.isSome && rest.size < c.least) then
+  if fixed.size + c.optional < n || (c.rest.isNone && !rest.isEmpty) || (c.rest.isSome && rest.size < c.least) then
     throw (valueError s!"the construct {name} takes no {args.size} arguments")
   let mut out := chars c.spelling
   for (shape, a) in c.shapes.zip fixed do
@@ -401,7 +407,8 @@ def strip (seq : Seq) : Seq := Id.run do
   return seq.extract a b
 
 def signature (c : Construct) : String :=
-  let words := c.shapes.toList.map String.toUpper
+  let words := c.shapes.toList.mapIdx fun i s =>
+    s.toUpper ++ (if i + c.optional ≥ c.shapes.size then "?" else "")
   let words := match c.rest with
     | some r => words ++ ["[" ++ r.toUpper ++ ", ...]"]
     | none => words
@@ -535,7 +542,7 @@ partial def construct (l : Lifter) (a b : Nat) : Py PyVal := do
   let some c := bySpelling? name | throw (.py "KeyError" (strRepr name))
   let args ← l.groups (a + 1) b
   let want := c.shapes.size + (if c.rest.isSome then 1 else 0)
-  if args.size != want then
+  if args.size > want || args.size + c.optional < want then
     throw (marker s!"applies {name} to {args.size} arguments, but it takes {want}: want {signature c}")
   let attempt : Py (Array PyVal) := do
     let mut values := #[]

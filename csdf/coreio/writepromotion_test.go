@@ -51,6 +51,7 @@ note as c
   constrain BEGIN?r?m ; $m は y
   prose under the directive
 end note
+' CSDF-POST-MODE predicate
 @enduml
 `
 	p, err := coreio.ReadPromotionAsWritten("test.puml", strings.NewReader(source))
@@ -100,6 +101,7 @@ end note
 note as z
   assume fair
 end note
+' CSDF-POST-MODE predicate
 @enduml
 `
 	if diff := cmp.Diff(want, got); diff != "" {
@@ -118,6 +120,7 @@ state "稼働中" as running {
 ' CSDF-INPUTS start = Jobs; 2, 1
 ' CSDF-INPUTS make = Keys; 1
 [*] --> running
+' CSDF-POST-MODE predicate
 @enduml
 `
 	p, err := coreio.ReadPromotionAsWritten("test.puml", strings.NewReader(source))
@@ -203,6 +206,7 @@ state "稼働中" as constrain1 {
 note bottom of rR
   constrain RECEIVE?r ; $r は x
 end note
+' CSDF-POST-MODE predicate
 @enduml
 `))
 
@@ -231,6 +235,7 @@ state "稼働中" as running {
 note bottom
   sync RECEIVE : receipts(r)
 end note
+' CSDF-POST-MODE predicate
 @enduml
 `))
 
@@ -247,5 +252,36 @@ end note
 	}
 	if !strings.Contains(got, "note as sync_RECEIVE\n  sync RECEIVE : receipts(r)\nend note\n") {
 		t.Errorf("want the sync in a note floating as sync_RECEIVE, got %s", got)
+	}
+}
+
+func TestWritePromotionKeepsTheLanguageTheGlobalDiagramRecords(t *testing.T) {
+	// Setup
+	source := `@startuml G
+' CSDF-LANGUAGE go 2
+state "稼働中" as running {
+  state "cs : (k : K) ⇸ Counter" as rC <<promote>> {
+    !include local/COUNTER.puml
+  }
+}
+[*] --> running
+' CSDF-POST-MODE predicate
+@enduml
+`
+	p, err := coreio.ReadPromotionAsWritten("test.puml", strings.NewReader(source))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Execute
+	got, err := coreio.WritePromotion(p)
+
+	// Assert
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := "@startuml G\n' CSDF-LANGUAGE go 2\nstate "
+	if !strings.HasPrefix(got, want) {
+		t.Errorf("WritePromotion: got\n%s\nwant it to start with\n%s", got, want)
 	}
 }

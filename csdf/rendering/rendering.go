@@ -143,7 +143,8 @@ func liftDoc(doc *core.DiagramDoc, g Glue) (bool, error) {
 		return false, err
 	}
 	return core.RewriteClauses(doc, func(f clause.And, role core.Role) (clause.And, bool, error) {
-		return liftClause(g, f, role, doc.Language)
+		lifted, changed, err := liftClause(g, f, role, doc.Language)
+		return lifted.Clause, changed, err
 	})
 }
 
@@ -199,11 +200,12 @@ func textWords(f clause.And, words map[string]bool) {
 // language holds no marker and is read as written. changed says whether
 // any atom was read so. The one reading of
 // markers: Lifted, LiftWith and the composing tools read through it.
-func liftClause(g Glue, f clause.And, role core.Role, recorded *core.Language) (clause.And, bool, error) {
+func liftClause(g Glue, f clause.And, role core.Role, recorded *core.Language) (core.Lifted, bool, error) {
 	if err := Recorded(recorded, g); err != nil {
-		return clause.And{}, false, err
+		return core.Lifted{}, false, err
 	}
-	return newLifter(g, g.Language().Version, f, recorded).clause(f, role)
+	out, conjuncts, changed, err := newLifter(g, g.Language().Version, f, recorded).clause(f, role)
+	return core.Lifted{Clause: out, Conjuncts: conjuncts}, changed, err
 }
 
 // liftRewritten is liftClause of a clause csdflint -rewrite reads, its
@@ -214,7 +216,8 @@ func liftRewritten(g Glue, version string, f clause.And, role core.Role, recorde
 	if _, err := core.ResolveLanguage(recorded, g.Language().Name); err != nil {
 		return clause.And{}, false, err
 	}
-	return newLifter(g, version, f, recorded).clause(f, role)
+	out, _, changed, err := newLifter(g, version, f, recorded).clause(f, role)
+	return out, changed, err
 }
 
 func newLifter(g Glue, version string, f clause.And, recorded *core.Language) *lifter {
@@ -243,59 +246,74 @@ type lifter struct {
 	avoid    map[string]bool
 }
 
-func (l *lifter) clause(f clause.And, role core.Role) (clause.And, bool, error) {
+// clause is f read: its formulas, its top-level conjuncts each read and
+// as the glue writes it, a conjunct no glue lifts as it is, and whether
+// any atom was lifted.
+func (l *lifter) clause(f clause.And, role core.Role) (clause.And, []core.Conjunct, bool, error) {
 	out := clause.And{}
+	var shown []core.Conjunct
 	changed := false
+	add := func(cs ...core.Conjunct) {
+		for _, c := range cs {
+			out.Conjuncts = append(out.Conjuncts, c.Read.Conjuncts...)
+			shown = append(shown, c)
+		}
+	}
+	asIs := func(read, written clause.Formula) core.Conjunct {
+		return core.Conjunct{Read: clause.And{Conjuncts: []clause.Formula{read}}, Shown: clause.And{Conjuncts: []clause.Formula{written}}}
+	}
 	for _, c := range f.Conjuncts {
 		switch c := c.(type) {
 		case clause.Atom:
 			cs, lifted, err := l.atom(c, role)
 			if err != nil {
-				return clause.And{}, false, err
+				return clause.And{}, nil, false, err
 			}
-			out.Conjuncts = append(out.Conjuncts, cs...)
+			add(cs...)
 			changed = changed || lifted
 		case clause.Exists:
 			v := fresh(l.avoid, c.Hint)
 			body, err := clause.Open(c, v)
 			if err != nil {
-				return clause.And{}, false, err
+				return clause.And{}, nil, false, err
 			}
-			lifted, ch, err := l.clause(body, role)
+			lifted, _, ch, err := l.clause(body, role)
 			if err != nil {
-				return clause.And{}, false, err
+				return clause.And{}, nil, false, err
 			}
 			if !ch {
-				out.Conjuncts = append(out.Conjuncts, c)
+				add(asIs(c, c))
 				continue
 			}
 			e, err := clause.Close(lifted, v, c.Type)
 			if err != nil {
-				return clause.And{}, false, err
+				return clause.And{}, nil, false, err
 			}
-			out.Conjuncts = append(out.Conjuncts, e)
+			add(asIs(e, c))
 			changed = true
 		default:
-			out.Conjuncts = append(out.Conjuncts, c)
+			add(asIs(c, c))
 		}
 	}
-	return out, changed, nil
+	return out, shown, changed, nil
 }
 
-// atom is the conjuncts the atom a is: those its marker spells, lifted
-// true, or a itself.
-func (l *lifter) atom(a clause.Atom, role core.Role) ([]clause.Formula, bool, error) {
+// atom is the top-level conjuncts the atom a is: those its marker spells,
+// each read and as the glue writes it, lifted true, or a itself.
+func (l *lifter) atom(a clause.Atom, role core.Role) ([]core.Conjunct, bool, error) {
+	asIs := []core.Conjunct{{Read: clause.And{Conjuncts: []clause.Formula{a}}, Shown: clause.And{Conjuncts: []clause.Formula{a}}}}
 	w, terms, err := clause.Wire(a)
 	if err != nil {
 		return nil, false, err
 	}
-	w, terms, form, ok, err := l.lift(w, terms, role)
+	w, terms, answer, ok, err := l.lift(w, terms, role)
 	if err != nil {
 		return nil, false, err
 	}
 	if !ok {
-		return []clause.Formula{a}, false, nil
+		return asIs, false, nil
 	}
+	form := answer.Form
 	shown := strconv.Quote(shownAtom(w))
 	lang := l.glue.Language()
 	if !l.recorded {
@@ -304,7 +322,7 @@ func (l *lifter) atom(a clause.Atom, role core.Role) ([]clause.Formula, bool, er
 		}
 		// A diagram recording no language is read as written
 		// (docs/NO_BUILTIN_SYNTAX.md, Implementation order, item 15).
-		return []clause.Formula{a}, false, nil
+		return asIs, false, nil
 	}
 	back, err := l.glue.Render(form, role, w.Primed)
 	if err != nil {
@@ -324,15 +342,34 @@ func (l *lifter) atom(a clause.Atom, role core.Role) ([]clause.Formula, bool, er
 	if !ok || !same {
 		return nil, false, fmt.Errorf("the %s glue lifts the atom %s as %v, but lifts its own rendering of that, %q, otherwise: the glue is wrong", lang.Name, shown, form, shownAtom(back))
 	}
-	cs, err := (&conjuncts{terms: terms, shown: shown, version: l.version}).of(form)
-	if err != nil {
-		return nil, false, err
-	}
-	uncut, err := clause.UncutBoundHoles(clause.And{Conjuncts: cs})
+	fcs, err := forms.ConjunctsOf(form)
 	if err != nil {
 		return nil, false, fmt.Errorf("the atom %s: %w", shown, err)
 	}
-	return uncut.Conjuncts, true, nil
+	if len(fcs) != len(answer.Conjuncts) {
+		return nil, false, fmt.Errorf("the %s glue lifts the atom %s as %d conjuncts, but answers %d: the glue is wrong", lang.Name, shown, len(fcs), len(answer.Conjuncts))
+	}
+	out := make([]core.Conjunct, len(fcs))
+	for i, fc := range fcs {
+		cs, err := (&conjuncts{terms: terms, shown: shown, version: l.version}).of(fc)
+		if err != nil {
+			return nil, false, err
+		}
+		read, err := clause.UncutBoundHoles(clause.And{Conjuncts: cs})
+		if err != nil {
+			return nil, false, fmt.Errorf("the atom %s: %w", shown, err)
+		}
+		atom, err := clause.AtomOver(unwired(answer.Conjuncts[i].Text), answer.Conjuncts[i].Holes, terms)
+		if err != nil {
+			return nil, false, fmt.Errorf("the atom %s: the %s glue answers the conjunct %q: %w", shown, lang.Name, shownAtom(answer.Conjuncts[i]), err)
+		}
+		written, err := clause.UncutBoundHoles(clause.And{Conjuncts: []clause.Formula{atom}})
+		if err != nil {
+			return nil, false, fmt.Errorf("the atom %s: %w", shown, err)
+		}
+		out[i] = core.Conjunct{Read: read, Shown: written}
+	}
+	return out, true, nil
 }
 
 // dollarBinders is the marker version every glue spelled the bound name of
@@ -344,32 +381,30 @@ const dollarBinders = "1"
 // the names an exists binds, cut again alone, so that every other ?name
 // reaches the glue as the text it is; the atom w is that lifted. Marker
 // version 1 has no bound holes: its atoms are lifted as they are.
-func (l *lifter) lift(w clause.AtomWire, terms []clause.Term, role core.Role) (clause.AtomWire, []clause.Term, forms.Form, bool, error) {
+func (l *lifter) lift(w clause.AtomWire, terms []clause.Term, role core.Role) (clause.AtomWire, []clause.Term, LiftAnswer, bool, error) {
 	cw, cterms := clause.CutBoundHoles(w, terms, clause.EveryName)
 	if len(cterms) == len(terms) || l.version == dollarBinders {
 		lifted, ok, err := l.glue.Lift(w, role, l.version)
-		return w, terms, lifted.Form, ok, err
+		return w, terms, lifted, ok, err
 	}
 	lifted, ok, err := l.glue.Lift(cw, role, l.version)
-	form := lifted.Form
 	if err != nil || !ok {
-		return w, terms, form, ok, err
+		return w, terms, lifted, ok, err
 	}
 	bound := map[string]bool{}
-	boundNames(form, cterms, bound)
+	boundNames(lifted.Form, cterms, bound)
 	cw, cterms = clause.CutBoundHoles(w, terms, func(name string) bool { return bound[name] })
 	lifted, ok, err = l.glue.Lift(cw, role, l.version)
-	form = lifted.Form
 	if err != nil || !ok {
-		return cw, cterms, form, ok, err
+		return cw, cterms, lifted, ok, err
 	}
 	again := map[string]bool{}
-	boundNames(form, cterms, again)
+	boundNames(lifted.Form, cterms, again)
 	if !maps.Equal(bound, again) {
-		return clause.AtomWire{}, nil, nil, false, fmt.Errorf("the %s glue binds %v in the atom %s, but %v once only those are cut: the glue is wrong",
+		return clause.AtomWire{}, nil, LiftAnswer{}, false, fmt.Errorf("the %s glue binds %v in the atom %s, but %v once only those are cut: the glue is wrong",
 			l.glue.Language().Name, slices.Sorted(maps.Keys(bound)), shownAtom(w), slices.Sorted(maps.Keys(again)))
 	}
-	return cw, cterms, form, true, nil
+	return cw, cterms, lifted, true, nil
 }
 
 // boundNames gathers into names the names of the candidate bound holes
@@ -548,8 +583,43 @@ func (c *conjuncts) of(form any) ([]clause.Formula, error) {
 		return c.let(args)
 	case name == "any_value":
 		return c.anyValue(args)
+	case clause.PromoteOp(name).Valid():
+		return c.promote(clause.PromoteOp(name), args)
 	}
 	return nil, fmt.Errorf("the atom %s spells the construct %s, but the tools' tree does not read the construct %s yet", c.shown, name, name)
+}
+
+// promote is the next-state term op of the fields args: its body the
+// conjuncts its form gives, which the reader of a promotion rebuilds into
+// the apply they are (docs/NEXT_STATE_FUNCTIONS.md, Promotion).
+func (c *conjuncts) promote(op clause.PromoteOp, args any) ([]clause.Formula, error) {
+	obj, ok := args.(map[string]any)
+	if !ok {
+		return nil, fmt.Errorf("the atom %s spells %s with %v, not an object", c.shown, op, args)
+	}
+	p := clause.Promote{Op: op}
+	var err error
+	if p.Map, err = c.term(obj["map"]); err != nil {
+		return nil, err
+	}
+	if p.Key, err = c.term(obj["key"]); err != nil {
+		return nil, err
+	}
+	for field, state := range map[string]*string{"source": &p.Source, "target": &p.Target} {
+		if v, given := obj[field]; given {
+			if *state, ok = v.(string); !ok {
+				return nil, fmt.Errorf("the atom %s spells %s with the %s %v, not a state", c.shown, op, field, v)
+			}
+		}
+	}
+	if body, given := obj["body"]; given {
+		cs, err := c.of(body)
+		if err != nil {
+			return nil, err
+		}
+		p.Body = clause.And{Conjuncts: cs}
+	}
+	return []clause.Formula{p}, nil
 }
 
 // anyValue is the any_value args: the variable after the step its hole names ranging
@@ -751,23 +821,13 @@ func (c *conjuncts) atom(a any) (clause.Atom, error) {
 	if err != nil {
 		return clause.Atom{}, err
 	}
-	var used []int
 	holes := make([]int, len(hs))
 	for i, h := range hs {
-		n, err := c.index(h)
-		if err != nil {
+		if holes[i], err = c.index(h); err != nil {
 			return clause.Atom{}, err
 		}
-		if !slices.Contains(used, n) {
-			used = append(used, n)
-		}
-		holes[i] = slices.Index(used, n)
 	}
-	args := make([]clause.Term, len(used))
-	for i, n := range used {
-		args[i] = c.terms[n]
-	}
-	return clause.AtomOf(unwired(text), holes, args)
+	return clause.AtomOver(unwired(text), holes, c.terms)
 }
 
 func texts(x any) ([]string, error) {
@@ -875,72 +935,20 @@ func (m *marker) boundAsText(w clause.AtomWire, terms []clause.Term) clause.Atom
 	return out
 }
 
-// binding is a hole of the body of a let, and the term it stands for.
-type binding struct {
-	hole clause.Free
-	term clause.Term
-}
-
-// letOf is a with each hinted hole a hole named by its hint, primed as the
-// root of its term is, and the bindings of those holes, nil when no hole
-// of a is hinted. A hint naming another free hole of a, or another term,
-// is renamed apart.
-func letOf(a clause.Atom) (clause.Atom, []binding) {
-	avoid := map[string]bool{}
-	hinted := false
-	for _, p := range a.Parts {
-		if _, ok := clause.HintedHole(p); ok {
-			hinted = true
-		} else if h, ok := p.(clause.Hole); ok {
-			for _, v := range clause.FreeVars(clause.Atom{Parts: []clause.Part{h}}) {
-				avoid[v.Name] = true
-			}
-		}
-	}
-	if !hinted {
-		return a, nil
-	}
-	var bindings []binding
-	names := map[string]string{}
-	parts := make([]clause.Part, len(a.Parts))
-	for i, p := range a.Parts {
-		h, ok := clause.HintedHole(p)
-		if !ok {
-			parts[i] = p
-			continue
-		}
-		primed := isPrimed(h.Term)
-		hole := clause.Free{Primed: primed}
-		if j := slices.IndexFunc(bindings, func(b binding) bool { return reflect.DeepEqual(b.term, h.Term) }); j >= 0 {
-			hole = bindings[j].hole
-		} else {
-			name, ok := names[h.Hint]
-			if !ok || slices.ContainsFunc(bindings, func(b binding) bool { return b.hole == clause.Free{Name: name, Primed: primed} }) {
-				name = fresh(avoid, h.Hint).Name
-				names[h.Hint] = name
-			}
-			hole.Name = name
-			bindings = append(bindings, binding{hole: hole, term: h.Term})
-		}
-		parts[i] = clause.Hole{Term: hole}
-	}
-	return clause.Atom{Parts: parts}, bindings
-}
-
 // let is the form of a let of the atom body, its holes bound as bindings
 // say, its terms the arguments terms gathers.
-func (m *marker) let(body clause.Atom, bindings []binding, terms *[]clause.Term) (forms.Form, error) {
+func (m *marker) let(body clause.Formula, bindings []clause.Binding, terms *[]clause.Term) (forms.Form, error) {
 	b, err := m.form(body, terms)
 	if err != nil {
 		return nil, err
 	}
 	bs := make([]any, len(bindings))
 	for i, x := range bindings {
-		t, err := termForm(x.term, terms)
+		t, err := termForm(x.Term, terms)
 		if err != nil {
 			return nil, err
 		}
-		bs[i] = map[string]any{"hole": indexOf(terms, x.hole), "primed": x.hole.Primed, "term": t}
+		bs[i] = map[string]any{"hole": indexOf(terms, x.Hole), "primed": x.Hole.Primed, "term": t}
 	}
 	return forms.Form{"let": map[string]any{letFields[0]: b, letFields[1]: bs}}, nil
 }
@@ -1020,7 +1028,7 @@ func unwired(pieces []string) []string {
 func (m *marker) form(c clause.Formula, terms *[]clause.Term) (forms.Form, error) {
 	switch c := c.(type) {
 	case clause.Atom:
-		if body, bindings := letOf(c); bindings != nil {
+		if body, bindings := clause.AtomLet(c); bindings != nil {
 			return m.let(body, bindings, terms)
 		}
 		w, ts, err := clause.Wire(c)
@@ -1060,10 +1068,15 @@ func (m *marker) form(c clause.Formula, terms *[]clause.Term) (forms.Form, error
 		// An apply has no marker: what parsing gives is never one, so the
 		// glue is sent the plain atom of its post (docs/NO_BUILTIN_SYNTAX.md).
 		return m.form(c.Post, terms)
+	case clause.Promote:
+		return m.promote(c, terms)
 	case clause.AnyValue:
 		return forms.Form{"any_value": map[string]any{anyValueFields[0]: indexOf(terms, c.Var), anyValueFields[1]: c.Type}}, nil
 	case clause.Builtin:
 		if c.Op == clause.OpInputs {
+			if body, bindings := clause.InputsLet(c); bindings != nil {
+				return m.let(body, bindings, terms)
+			}
 			idx := make([]any, len(c.Args))
 			for i, t := range c.Args {
 				idx[i] = indexOf(terms, t)
@@ -1127,4 +1140,34 @@ func indexOf(terms *[]clause.Term, t clause.Term) int {
 	}
 	*terms = append(*terms, t)
 	return len(*terms) - 1
+}
+
+// promote is the form of the next-state term p: its body the plain atom
+// of its apply, as for any apply, and its local states.
+func (m *marker) promote(p clause.Promote, terms *[]clause.Term) (forms.Form, error) {
+	fields := map[string]any{}
+	var err error
+	if fields["map"], err = termForm(p.Map, terms); err != nil {
+		return nil, err
+	}
+	if fields["key"], err = termForm(p.Key, terms); err != nil {
+		return nil, err
+	}
+	if p.Source != "" {
+		fields["source"] = p.Source
+	}
+	if p.Target != "" {
+		fields["target"] = p.Target
+	}
+	if p.Op != clause.OpRemove && len(p.Body.Conjuncts) > 0 {
+		// A body omitted, the identity, has no field: the marker leaves out
+		// its last argument (docs/NO_BUILTIN_SYNTAX.md, Constructs).
+		if len(p.Body.Conjuncts) != 1 {
+			return nil, fmt.Errorf("a %s of %d conjuncts has no form, its body being one next-state function", p.Op, len(p.Body.Conjuncts))
+		}
+		if fields["body"], err = m.form(p.Body.Conjuncts[0], terms); err != nil {
+			return nil, err
+		}
+	}
+	return forms.Form{string(p.Op): fields}, nil
 }

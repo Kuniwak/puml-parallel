@@ -11,8 +11,9 @@ its arguments in the order of the construct.
 | empty | csdfbuiltin.empty(T) |
 | exists | csdfbuiltin.exists("TYPE", ?bound, FORM) |
 | inputs | csdfbuiltin.inputs("FUNCTION", ($in, ...), ($field, ...)) |
-| promote_inputs, promote, create | csdfbuiltin.promote(FORM, T map, T key), ... |
-| remove | csdfbuiltin.remove(T map, T key) |
+| promote_inputs | csdfbuiltin.promote_inputs(FORM, T map, T key) |
+| promote, create | csdfbuiltin.promote(T map, T key, source, target[, FORM]), .create(T map, T key, target[, FORM]) |
+| remove | csdfbuiltin.remove(T map, T key, source) |
 | join | csdfbuiltin.join(FORM, FORM) |
 | hide | csdfbuiltin.hide(FORM, $field) |
 | index (a TERM) | csdfbuiltin.index(T map, T key) |
@@ -41,7 +42,7 @@ import re
 from collections.abc import Mapping
 
 from csdfbmc.construct_table import (ARG_FORM, ARG_HOLE, ARG_HOLES, ARG_PAIRS, ARG_STRING, ARG_TERM, CONSTRUCTS,
-                                     Construct, bindings_at, shapes as _table_shapes)
+                                     Construct, arguments_of, bindings_at, shapes as _table_shapes)
 from csdfbmc.values import FrozenMap
 
 # The version of the spellings render writes, and those lift reads.
@@ -92,6 +93,8 @@ class MarkerError(ValueError):
 def signature(c: Construct) -> str:
     """The shape of a marker of c, as an error names it."""
     words = [s.upper() for s in c.shapes]
+    if c.optional:
+        words = words[:-c.optional] + [f"{w}?" for w in words[-c.optional:]]
     if c.rest is not None:
         words.append(f"{c.rest.upper()}..." + (f" (at least {c.least})" if c.least else ""))
     return f"{PACKAGE}.{spelling(c)}({', '.join(words)})"
@@ -299,7 +302,7 @@ def render(form: dict) -> str:
 def _call(c: Construct, arguments, form: dict) -> str:
     """The marker of c over arguments, those of form."""
     name = c.name
-    args = _list(arguments) if c.fields is None else [arguments[f] for f in c.fields]
+    args = _list(arguments) if c.fields is None else arguments_of(c, arguments)
     fixed = bindings_at(c)
     if fixed is not None and len(args) == fixed + 1:
         args = args[:fixed] + [x for b in _list(args[fixed]) for x in (b["hole"], b["term"])]

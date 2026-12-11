@@ -150,6 +150,7 @@ end note
 note as channels
   channel TICK
 end note
+' CSDF-POST-MODE predicate
 @enduml
 `
 	user := "@startuml\nstate \"None\" as none\n[*] --> none\nnone --> none : JOIN\n' CSDF-POST-MODE predicate\n@enduml\n"

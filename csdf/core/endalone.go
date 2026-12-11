@@ -16,6 +16,10 @@ func (e Edge) Source() string { return e.Src }
 // Name is e as a diagram writes it with no clause (EdgeName).
 func (e Edge) Name() string { return EdgeName(e.Src, e.Dst, e.Event.Label()) }
 
+// Described is e as a message of a tool names it: its Name and where it
+// was drawn (DrawnNote).
+func (e Edge) Described() string { return e.Name() + DrawnNote(e.Drawn) }
+
 // EdgeName is the edge from src to dst on the event label as a diagram
 // writes it with no clause: the name EndBesideError gives an edge.
 func EdgeName(src, dst, label string) string {

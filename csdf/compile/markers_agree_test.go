@@ -5,7 +5,6 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"slices"
 	"strings"
 	"testing"
 
@@ -41,28 +40,6 @@ func executableOf(t *testing.T, path string) string {
 	return exe
 }
 
-func TestTheExecutableFindsOfTheExampleWithMarkersWhatItFindsWithBuiltins(t *testing.T) {
-	for spelled, path := range withMarkers(t) {
-		exe := executableOf(t, path)
-		for reduced, flags := range reductionArgs {
-			args := append([]string{"--json"}, flags...)
-			t.Run(spelled+" "+reduced, func(t *testing.T) {
-				t.Parallel()
-				// Setup
-				want := verdictOf(t, exec.Command(exampleExecutable(t), slices.Concat([]string{exampleDiagram}, args)...)).compacted(t)
-
-				// Execute
-				got := verdictOf(t, exec.Command(exe, slices.Concat([]string{path}, args)...)).compacted(t)
-
-				// Assert
-				if d := cmp.Diff(want, got); d != "" {
-					t.Errorf("(-builtins +markers):\n%s", d)
-				}
-			})
-		}
-	}
-}
-
 func TestAnAtomCallingTheMarkerPackageCompilesToWhatItMeans(t *testing.T) {
 	// Setup: the end edge's guard Eq($未回収損紙, Int(0)) written as an
 	// atom that is no marker but calls one.
@@ -80,15 +57,9 @@ func TestAnAtomCallingTheMarkerPackageCompilesToWhatItMeans(t *testing.T) {
 	if err := os.WriteFile(path, []byte(calling), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	want := verdictOf(t, exec.Command(exampleExecutable(t), exampleDiagram, "--json")).compacted(t)
 
-	// Execute
-	got := verdictOf(t, exec.Command(executableOf(t, path), path, "--json")).compacted(t)
-
-	// Assert
-	if d := cmp.Diff(want, got); d != "" {
-		t.Errorf("(-Eq +!csdfbuiltin.Ne):\n%s", d)
-	}
+	// Execute and Assert
+	nextAgrees(t, executableOf(t, path), path)
 }
 
 func TestTheExecutableAdmitsAtAValuePromptOfTheExampleWithMarkersWhatItAdmitsWithBuiltins(t *testing.T) {

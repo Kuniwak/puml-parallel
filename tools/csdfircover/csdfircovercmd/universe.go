@@ -20,7 +20,7 @@ import (
 
 type universeOptions struct {
 	Common  *tools.CommonOptions
-	Glue    gluelaunch.RenderingGlue
+	Glue    gluelaunch.GivenGlues
 	Diagram *core.Diagram
 }
 
@@ -49,7 +49,7 @@ it, as CSDF-COVER JSON Lines of {"criterion", "item"}: csdfcoverselect's
              no edge for, "state refuses event", an event per shape
              spelled and sorted as csdfevents -fields spells them, then
              ✓ for a stable state with no end edge
-  guard      with a glue (-evaluator or -evaluator-module) answering
+  guard      with a glue (-evaluator) answering
              boundaries, each leaf of the truth structure of each conjunct
              of each guard, true and false, named "edge / conjunct <i> /
              <path> : true|false", edge as the edge criterion names it, i
@@ -75,8 +75,8 @@ Options:
 			flags.PrintDefaults()
 			fmt.Fprintf(w, `
 Examples:
-  $ csdfpromote -evaluator-go -format json d.puml | csdfircover universe > universe.jsonl
-  $ csdfircover universe -evaluator-module "csdfbmc.python_glue defs.py" d.json > universe.jsonl
+  $ csdfpromote -format json d.puml | csdfircover universe > universe.jsonl
+  $ csdfircover universe -evaluator 'python=csdfglue-python defs.py' d.json > universe.jsonl
 `)
 		}
 		var commonRawOpts tools.CommonRawOptions
@@ -96,10 +96,7 @@ Examples:
 		if commonOpts.Version {
 			return &universeOptions{Common: tools.CommonOptionsVersion}, nil
 		}
-		g, err := toolglue.ValidateGlueOptions(&glueRawOpts)
-		if err != nil {
-			return nil, fmt.Errorf("csdfircovercmd.parseUniverse: validate glue options failed: %w", err)
-		}
+		g := glueRawOpts.Glues
 		bs, err := toolinput.ValidateArgsAsFilePath(flags.Args(), inout)
 		if err != nil {
 			return nil, fmt.Errorf("csdfircovercmd.parseUniverse: validate arguments failed: %w", err)
@@ -139,7 +136,7 @@ func mainUniverse() cli.MainFunc[*universeOptions] {
 // guardTrees are the truth structures of the guards of d as the glue g
 // names answers them (guardtrees.TreesFromGlue), its warnings printed; an
 // error ends the tool with exit 2.
-func guardTrees(g gluelaunch.RenderingGlue, d *core.Diagram, inout *cli.ProcInout) ([][]guardtree.Tree, error) {
+func guardTrees(g gluelaunch.GivenGlues, d *core.Diagram, inout *cli.ProcInout) ([][]guardtree.Tree, error) {
 	guards, warnings, err := guardtrees.TreesFromGlue(g, inout.Env, inout.Stderr, d)
 	if err != nil {
 		return nil, &tools.ExitStatusError{Status: 2, Message: tools.UserFacingError(err, false)}

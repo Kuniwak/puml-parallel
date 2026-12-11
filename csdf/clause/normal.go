@@ -27,6 +27,8 @@ func normalConjuncts(f Formula, out []Formula) []Formula {
 		return append(out, Builtin{Op: f.Op, Args: normalTerms(f.Args), States: f.States, Function: f.Function, Inputs: f.Inputs})
 	case Apply:
 		return append(out, normalApply(f))
+	case Promote:
+		return append(out, Promote{Op: f.Op, Body: Normalize(f.Body), Map: normalTerm(f.Map), Key: normalTerm(f.Key), Source: f.Source, Target: f.Target, Locals: f.Locals})
 	}
 	panic("clause.Normalize: unknown formula")
 }

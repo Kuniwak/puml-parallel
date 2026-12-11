@@ -16,8 +16,8 @@ import (
 type Options struct {
 	Common *tools.CommonOptions
 	Sock   string
-	// Glue names the glue lifting the markers of a language other than go.
-	Glue gluelaunch.RenderingGlue
+	// Glue names the glues lifting the markers of a diagram's language.
+	Glue gluelaunch.GivenGlues
 	// Checker is what csdfirbmc reads to let every session's value prompts
 	// suggest values.
 	Checker bmc.Checker
@@ -37,7 +37,7 @@ func NewParseOptionsFunc() cli.ParseOptionsFunc[*Options] {
 Runs the CSDF REPL daemon. It listens on a Unix domain socket and holds
 interactive exploration sessions in memory, which the csdfreplcmd client drives.
 
-`+toolglue.LiftUsage+toolglue.GoGlueChecksUsage("csdfrepld")+`
+`+toolglue.LiftUsage+`
 Options:
 `)
 			flags.PrintDefaults()
@@ -47,17 +47,12 @@ The socket path defaults to $%s, then $XDG_RUNTIME_DIR/%s, then <tmp>/%s.
 Examples:
   $ csdfrepld
   $ csdfrepld -sock /tmp/csdfrepld.sock
-  $ csdfrepld -checks checks.py -evaluator-module csdfbmc.python_glue
-  $ csdfrepld -checks checks.py -evaluator-module csdfbmc.python_glue -env '$_0 が 正=true'
+  $ csdfrepld -checks checks.py -evaluator python=csdfglue-python
 
 With -checks and a glue, value prompts suggest the values the clauses admit,
 as csdfirbmc reads them, statevar -pick enters one, and values csdfirbmc does
 not admit are refused. Without -checks, values a builtin of the guard or
 the post (@eq, @ne, ...) is false of are refused; atoms are not evaluated.
--env is
-csdfirbmc's --env, for every session; it has no default. A replay of a
-report whose --env gave a function another value, or a value -env does
-not give here, is refused.
 `, repldsock.SocketEnv, repldsock.SocketName, repldsock.SocketName)
 		}
 
@@ -84,10 +79,7 @@ not give here, is refused.
 			return &Options{Common: tools.CommonOptionsVersion}, nil
 		}
 
-		glue, checker, err := toolglue.ValidateGlueCheckerOptions(&glueRaw)
-		if err != nil {
-			return nil, fmt.Errorf("csdfrepldcmd.NewParseOptionsFunc: %w", err)
-		}
+		glue, checker := toolglue.GlueCheckerOf(glueRaw)
 
 		return &Options{Common: commonOpts, Sock: sock,
 			Glue:    glue,

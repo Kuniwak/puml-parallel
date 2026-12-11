@@ -51,9 +51,6 @@ Checker options (the checker's --help lists them in full):
                        loaded in-process; "csdfbmc.python_glue DEFS.py..."
                        reads atoms written in Python
   --max-states N       stop after this many states (default 100000)
-  --env NAME=true|false
-                       give the declared function NAME the value true or
-                       false (repeatable)
   --avoid EVENT        also report the cycles that never perform EVENT
   --within STATE       with --avoid, look among these control states only
   --first              stop at the first deadlock or broken invariant
@@ -75,24 +72,28 @@ Checker options (the checker's --help lists them in full):
                        that there are none
 
 The checks data, a JSON object (told from a checks module by its content,
-as a diagram's JSON is from its text, not by its name), gives the types, the
-symmetric types, the ghosts, the invariants and the environment, each
+as a diagram's JSON is from its text, not by its name), names the types,
+the symmetric types, the ghosts, the invariants and the environment, each
 function it names given by the DEFS of the glue and asked of it with the
-checks request (docs/GLUE_COMMANDS.md, Checks data and checks code):
+checks request (docs/GLUE_COMMANDS.md, Checks data and checks code): a
+type by the function giving its values, a ghost's initial value by the
+function giving it:
 
-  {"csdf-checks": 1, "types": {"ID": {"sample": {"values": ["a", "b"], "beyond": {"values": ["c"]}}}},
+  {"csdf-checks": 2, "types": {"ID": "Ids"},
    "symmetric": ["ID"], "invariants": [{"name": "small", "holds": "small"}]}
 
-The data goes to every glue answering checks, so that its atoms read the
-types by type_values; a glue that does not answer checks may take only
-data naming no function.
+with, in Python DEFS, def Ids(): return sample(("a", "b"), ("c",)). The
+data goes to every glue answering checks, so that its atoms read the types
+by type_values; the types and the initial values are read from the glue's
+answer. A glue that does not answer checks may take only data naming no
+function.
 
 The checks module, a Python file, defines TYPES (a type the diagram declares -> its finite
 values; TYPEOF is refused, the diagram declaring every type) and, when
 wanted, ENVIRONMENT (declares the atoms that
 are functions of the environment, each named by its atom's text with its
 holes as $_0, $_1, ... -> True, False, a pure
-function of its arguments in order, or None to leave it to --env),
+function of its arguments in order, or None, which gives nothing),
 GHOSTS and INVARIANTS. A variable no post determines ranges over
 its type. A run reports the given functions, which reproduce it; a
 declared function nothing gives is refused, never chosen.
@@ -119,9 +120,9 @@ to testers.
 "csdfirbmc go [-cache DIR] [next] <diagram.json> <defs-dir>
 <module-dir> [checker options]", experimental, compiles atoms written in Go
 (docs/GO_GLUE.md) with the walk into one executable and runs it; it needs
-go on the PATH and takes --max-states, --env, --all, --json, --cone,
+go on the PATH and takes --max-states, --all, --json, --cone,
 --por, --symmetry and --stats. With next, it answers as csdfirbmc next does, taking --initial, or
---state and --edge, and --env.
+--state and --edge.
 
 SIGINT or SIGTERM stops the walk where it is: it reports what it found until
 then and writes its last --checkpoint, so "timeout 2h csdfirbmc ..." bounds a

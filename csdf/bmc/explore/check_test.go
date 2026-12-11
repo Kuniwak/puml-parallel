@@ -2,11 +2,10 @@ package explore
 
 import (
 	"bytes"
+	"encoding/json"
 	"errors"
 	"reflect"
 	"testing"
-
-	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/report"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
@@ -37,7 +36,7 @@ func oneEdge(t *testing.T, fields []core.Field, guard, post string) []byte {
 	for i := range chans {
 		chans[i] = types.Named("Small")
 	}
-	d := &core.Diagram{States: []string{"s"}, Vars: map[string][]string{"s": {"n"}}, Types: map[string]types.Type{"n": types.Named("Small")},
+	d := &core.Diagram{PostMode: core.PostModePredicate, States: []string{"s"}, Vars: map[string][]string{"s": {"n"}}, Types: map[string]types.Type{"n": types.Named("Small")},
 		Channels: map[string][]types.Type{"c": chans}, Init: "s", InitPost: parsed(t, "@eq(n', 0)"),
 		Edges: []core.Edge{{Src: "s", Dst: "s", Event: core.Event{Channel: "c", Fields: fields}, Guard: parsed(t, guard), Post: parsed(t, post)}}}
 	data, err := core.MarshalDiagram(d)
@@ -47,7 +46,7 @@ func oneEdge(t *testing.T, fields []core.Field, guard, post string) []byte {
 	return data
 }
 
-func TestRunRefusesBeforeTheWalkWhatCsdfbmcRefuses(t *testing.T) {
+func TestNextRefusesWhatCsdfbmcRefuses(t *testing.T) {
 	small := &[]*value.Value{value.Int(0), value.Int(1)}
 	checks := glue.Checks{Types: map[string]glue.Type{"Small": {Domain: glue.Domain{Values: small}}}}
 	tests := map[string]struct {
@@ -72,7 +71,7 @@ func TestRunRefusesBeforeTheWalkWhatCsdfbmcRefuses(t *testing.T) {
 			}
 
 			// Execute
-			_, err := Run(m, given, &fakeSide{}, Options{MaxStates: report.DefaultMaxStates})
+			_, err := Next(m, given, &fakeSide{}, "s", atZero, 0)
 
 			// Assert
 			if !errors.As(err, reflect.New(reflect.TypeOf(tc.want)).Interface()) {
@@ -81,6 +80,9 @@ func TestRunRefusesBeforeTheWalkWhatCsdfbmcRefuses(t *testing.T) {
 		})
 	}
 }
+
+// atZero are the values of s, n at 0, as a REPL gives them.
+var atZero = []json.RawMessage{json.RawMessage("0")}
 
 func loaded(t *testing.T, data []byte) *Model {
 	t.Helper()
@@ -91,7 +93,7 @@ func loaded(t *testing.T, data []byte) *Model {
 	return m
 }
 
-func TestRunAsksAConjunctBeforeTheEqualityBindingTheFieldItReads(t *testing.T) {
+func TestNextAsksAConjunctBeforeTheEqualityBindingTheFieldItReads(t *testing.T) {
 	// Setup: n holds 0, so the equality binds x to 0, which $x > 0 rejects.
 	small := &[]*value.Value{value.Int(0), value.Int(1)}
 	checks := glue.Checks{Types: map[string]glue.Type{"Small": {Domain: glue.Domain{Values: small}}}}
@@ -99,18 +101,18 @@ func TestRunAsksAConjunctBeforeTheEqualityBindingTheFieldItReads(t *testing.T) {
 	side := &fakeSide{guard: func(_ clause.AtomWire, vs []*value.Value) bool { return vs[0].BigInt().Sign() > 0 }}
 
 	// Execute
-	got, err := Run(m, checks, side, Options{MaxStates: report.DefaultMaxStates})
+	got, err := Next(m, checks, side, "s", atZero, 0)
 
 	// Assert
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(got.Deadlocks) != 1 {
-		t.Errorf("want the deadlock at s, got %v", got.Deadlocks)
+	if len(got) != 0 {
+		t.Errorf("want no step out of s, got %v", got)
 	}
 }
 
-func TestRunAsksAConjunctReadingAFieldBoundFromAnEarlyFieldBeforeALaterFieldRanges(t *testing.T) {
+func TestNextAsksAConjunctReadingAFieldBoundFromAnEarlyFieldBeforeALaterFieldRanges(t *testing.T) {
 	// Setup: the equality binds k to a, a field before w, which the first
 	// conjunct reads; $k > 0 rejects a = 0 before w ranges.
 	small := &[]*value.Value{value.Int(0), value.Int(1), value.Int(2)}
@@ -126,7 +128,7 @@ func TestRunAsksAConjunctReadingAFieldBoundFromAnEarlyFieldBeforeALaterFieldRang
 	}}
 
 	// Execute
-	_, err := Run(m, checks, side, Options{MaxStates: report.DefaultMaxStates})
+	_, err := Next(m, checks, side, "s", atZero, 0)
 
 	// Assert
 	if err != nil {
@@ -156,35 +158,7 @@ func (f *failingSide) Ghosts(string, []glue.Binding) ([][]*value.Value, error) {
 
 func (f *failingSide) Invariants([]glue.Binding) ([][]string, error) { return nil, f.err }
 
-func TestRunStartsWhatACheckFailsOnWithWhereItWasAsked(t *testing.T) {
-	small := &[]*value.Value{value.Int(0), value.Int(1)}
-	tests := map[string]struct {
-		checks glue.Checks
-		want   string
-	}{
-		"a ghost update": {checks: glue.Checks{Ghosts: []glue.Ghost{{Name: "g", Initial: value.Int(0), Updates: map[string]*[]string{"c": nil}}}},
-			want: "explore.Run: s --> s : c: the side failed"},
-		"an invariant": {checks: glue.Checks{Invariants: []glue.Invariant{{Name: "inv"}}}, want: "explore.Run: the state s: the side failed"},
-	}
-	for name, tc := range tests {
-		t.Run(name, func(t *testing.T) {
-			// Setup
-			m := loaded(t, oneEdge(t, nil, "", "@eq(n', n)"))
-			checks := tc.checks
-			checks.Types = map[string]glue.Type{"Small": {Domain: glue.Domain{Values: small}}}
-
-			// Execute
-			_, err := Run(m, checks, &failingSide{err: errSide}, Options{MaxStates: report.DefaultMaxStates})
-
-			// Assert
-			if !errors.Is(err, errSide) || err.Error() != tc.want {
-				t.Errorf("got %v, want %q", err, tc.want)
-			}
-		})
-	}
-}
-
-func TestRunStartsWhatTheSideFailsOnWithTheEdgeItAnsweredFor(t *testing.T) {
+func TestNextStartsWhatTheSideFailsOnWithTheEdgeItAnsweredFor(t *testing.T) {
 	small := &[]*value.Value{value.Int(0), value.Int(1)}
 	tests := map[string]struct {
 		fields      []core.Field
@@ -192,11 +166,11 @@ func TestRunStartsWhatTheSideFailsOnWithTheEdgeItAnsweredFor(t *testing.T) {
 		initPost    string
 		want        string
 	}{
-		"a guard of the state": {guard: "$n > 0", post: "@eq(n', n)", want: "explore.Run: s --> s : c: the side failed"},
-		"a guard of a field":   {fields: []core.Field{{Name: "x"}}, guard: "$x > 0", post: "@eq(n', n)", want: "explore.Run: s --> s : c?x: the side failed"},
-		"a post":               {post: "$n' == $n", want: "explore.Run: s --> s : c: the side failed"},
-		"a function applied":   {post: "@eq(n', f(n))", want: "explore.Run: s --> s : c: the side failed"},
-		"the start edge":       {post: "@eq(n', n)", initPost: "$n' == 0", want: "explore.Run: the start edge: the side failed"},
+		"a guard of the state": {guard: "$n > 0", post: "@eq(n', n)", want: "explore.Next: s --> s : c: the side failed"},
+		"a guard of a field":   {fields: []core.Field{{Name: "x"}}, guard: "$x > 0", post: "@eq(n', n)", want: "explore.Next: s --> s : c?x: the side failed"},
+		"a post":               {post: "$n' == $n", want: "explore.Next: s --> s : c: the side failed"},
+		"a function applied":   {post: "@eq(n', f(n))", want: "explore.Next: s --> s : c: the side failed"},
+		"the start edge":       {post: "@eq(n', n)", initPost: "$n' == 0", want: "explore.Initial: the start edge: the side failed"},
 	}
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {
@@ -210,7 +184,12 @@ func TestRunStartsWhatTheSideFailsOnWithTheEdgeItAnsweredFor(t *testing.T) {
 				Environment: map[string]glue.Given{"f": {Function: true}}}
 
 			// Execute
-			_, err := Run(m, checks, &failingSide{err: errSide}, Options{MaxStates: report.DefaultMaxStates})
+			var err error
+			if tc.initPost != "" {
+				_, err = Initial(m, checks, &failingSide{err: errSide})
+			} else {
+				_, err = Next(m, checks, &failingSide{err: errSide}, "s", atZero, 0)
+			}
 
 			// Assert
 			if !errors.Is(err, errSide) || err.Error() != tc.want {

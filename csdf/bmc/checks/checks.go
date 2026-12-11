@@ -111,13 +111,12 @@ type Invariant struct {
 	Holds    func(b glue.Binding) bool
 }
 
-// Given is how ENVIRONMENT gives a function; build it by Truth, Decide,
-// Apply or Leave.
+// Given is how ENVIRONMENT gives a function; build it by Truth, Decide or
+// Apply.
 type Given struct {
 	truth  *bool
 	decide func(args ...*value.Value) bool
 	apply  func(args ...*value.Value) *value.Value
-	leave  bool
 }
 
 // Truth gives an atom the truth value b, True or False in Python.
@@ -129,9 +128,6 @@ func Decide(f func(args ...*value.Value) bool) Given { return Given{decide: f} }
 // Apply gives a function a term applies the value of f of its arguments
 // in order.
 func Apply(f func(args ...*value.Value) *value.Value) Given { return Given{apply: f} }
-
-// Leave declares a function and leaves it to --env, None in Python.
-func Leave() Given { return Given{leave: true} }
 
 // anyType is the type that constrains nothing (csdf/types.AnyName).
 const anyType = "any"
@@ -177,11 +173,16 @@ func (m Module) Check() error {
 	}
 	for _, fn := range sortedKeys(m.Environment) {
 		g := m.Environment[fn]
-		if g.truth == nil && g.decide == nil && g.apply == nil && !g.leave {
-			return fmt.Errorf("ENVIRONMENT gives %s by nothing; give it by Truth, Decide, Apply or Leave", fn)
+		if g.truth == nil && g.decide == nil && g.apply == nil {
+			return givenNothing(fn)
 		}
 	}
 	return nil
+}
+
+// givenNothing refuses the function fn ENVIRONMENT gives by nothing.
+func givenNothing(fn string) error {
+	return fmt.Errorf("ENVIRONMENT gives %s by nothing; give it by Truth, Decide or Apply, or define it in the DEFS of the glue and leave the key out", fn)
 }
 
 // checkReads says why reads and all do not say what a function reads: by

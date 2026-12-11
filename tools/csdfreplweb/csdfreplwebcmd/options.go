@@ -100,7 +100,7 @@ compiles them, with the go command -go gives
 (default: $CSDFBMC_GO, else go on the PATH), keeping it where -go-cache
 says, else where csdfirbmc go keeps its executables, and the page carries
 it; a compile error of an atom names the line of the diagram file. It loads nothing when it
-opens. -env applies to either glue. The page runs the engine and the
+opens. The page runs the engine and the
 checker in a Web Worker, so that a slow checker does not hold it up.
 
 With -shapes, the page shows by each input what the values of its type
@@ -116,9 +116,9 @@ order; csdfreplweb refuses it, naming the first difference, otherwise.
 Give -prose once per language, as LANG=FILE with LANG en or ja, as in
 -prose en=diagram_en.puml -prose ja=diagram_ja.puml: the page shows the
 version in the language it is shown in, else the English one, else the
-other. A version recording a language other than go is lifted through the
-glue -prose-evaluator or -prose-evaluator-module names for its LANG, such
-as -prose-evaluator-module "en=csdfbmc.nl_glue en", which runs python3.
+other. A version is lifted through the glue -prose-evaluator or
+-prose-evaluator-module names for its LANG, such as -prose-evaluator-module
+"en=csdfbmc.nl_glue en", which runs python3, else csdfglue-LANG on the PATH.
 
 The page carries the exploration engine compiled to WebAssembly. A
 release binary embeds it. Otherwise csdfreplweb builds it with the go

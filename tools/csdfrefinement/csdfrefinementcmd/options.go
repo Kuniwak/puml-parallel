@@ -19,7 +19,7 @@ import (
 
 type Options struct {
 	Common *tools.CommonOptions
-	// Glue names the glue lifting the markers of a language other than go.
+	// Glue names the glues lifting the markers of a diagram's language.
 	Glue   gluelaunch.GivenGlues
 	Mode   obligationir.IRRefinementMode
 	Target target.Name
@@ -158,7 +158,6 @@ Examples:
 
 		var glue gluelaunch.GivenGlues
 		toolglue.DeclareLiftOptions(flags, &glue)
-		toolglue.DeclarePythonOption(flags, &glue.Python)
 
 		if err := flags.Parse(args); err != nil {
 			if errors.Is(err, flag.ErrHelp) {

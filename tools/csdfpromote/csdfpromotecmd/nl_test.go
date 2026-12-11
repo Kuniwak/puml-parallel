@@ -13,19 +13,21 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/internal/diagramtest"
 	"github.com/Kuniwak/puml-parallel/v14/internal/pythontest"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
+	"github.com/Kuniwak/puml-parallel/v14/tools/gluetest"
 	"github.com/google/go-cmp/cmp"
 )
 
 // promoted is what csdfpromote prints with args of the standard input
-// stdin; a nonzero exit fails the test.
+// stdin, run in env; a nonzero exit fails the test.
 // opencloseOnlyConstructsPath is an example whose clauses are the
 // promotion's constructs alone, written by every glue alike.
 const opencloseOnlyConstructsPath = "../../../examples/csdfpromote/OPENCLOSE.puml"
 
-func promoted(t *testing.T, args []string, stdin string) string {
+func promoted(t *testing.T, env map[string]string, args []string, stdin string) string {
 	t.Helper()
 	spy := cli.SpyProcInout()
 	spy.Stdin = strings.NewReader(stdin)
+	spy.Env = env
 	if exit := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())(args, spy.New(t.Context())); exit != 0 {
 		t.Fatalf("%v: want 0, got %d: %s", args, exit, spy.Stderr.String())
 	}
@@ -50,7 +52,7 @@ idle : n ; Count
 	spy.Stdin = strings.NewReader(source)
 
 	// Execute
-	exit := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())([]string{"-evaluator-module", "csdfbmc.nl_glue ja"}, spy.New(t.Context()))
+	exit := tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc())([]string{"-evaluator", gluetest.Evaluator(glueEnv, "ja")}, spy.New(t.Context()))
 
 	// Assert
 	if exit != 2 {
@@ -69,12 +71,12 @@ func TestNewMainFuncGivenANaturalLanguageGlueWritesPhrasesReadBackAsTheBuiltins(
 		t.Run(language, func(t *testing.T) {
 			// Setup
 			pythontest.Require(t)
-			module := "csdfbmc.nl_glue " + language
-			builtins, err := rendering.Lifted(strings.NewReader(promoted(t, []string{"-evaluator-go", "-format", "json", "-base", promoteDir}, promoted(t, []string{"-evaluator-go", opencloseOnlyConstructsPath}, ""))), gomarkers.Glue{})
+			evaluator := gluetest.Evaluator(glueEnv, language)
+			builtins, err := rendering.Lifted(strings.NewReader(promoted(t, glueEnv, []string{"-evaluator", gluetest.Evaluator(glueEnv, "go"), "-format", "json", "-base", promoteDir}, promoted(t, glueEnv, []string{"-evaluator", gluetest.Evaluator(glueEnv, "go"), opencloseOnlyConstructsPath}, ""))), gomarkers.Glue{})
 			if err != nil {
 				t.Fatal(err)
 			}
-			client, err := gluelaunch.StartGlue(gluelaunch.GlueCommand{EvaluatorModule: module}, func(string) string { return "" }, io.Discard)
+			client, err := gluelaunch.StartGlue(gluelaunch.GlueCommand{Evaluator: gluetest.GluePath(glueEnv, language)}, func(string) string { return "" }, io.Discard)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -85,8 +87,8 @@ func TestNewMainFuncGivenANaturalLanguageGlueWritesPhrasesReadBackAsTheBuiltins(
 			}
 
 			// Execute
-			text := promoted(t, []string{"-evaluator-module", module, opencloseOnlyConstructsPath}, "")
-			reread := promoted(t, []string{"-evaluator-module", module, "-format", "json", "-base", promoteDir}, text)
+			text := promoted(t, nil, []string{"-evaluator", evaluator, opencloseOnlyConstructsPath}, "")
+			reread := promoted(t, nil, []string{"-evaluator", evaluator, "-format", "json", "-base", promoteDir}, text)
 			lifted, err := rendering.Lifted(strings.NewReader(reread), g)
 
 			// Assert
@@ -122,7 +124,7 @@ func TestNewMainFuncGivenANaturalLanguageGlueWritesAClauseInItsSpelling(t *testi
 		"an atom holding a marker bracket":       "[|{|x|}|]",
 		"a marker and an atom holding a bracket": "{|$n' は0に等しい|} かつ [|$n' は {|x|} 新しい|]",
 	}
-	glue := []string{"-evaluator-module", "csdfbmc.nl_glue ja"}
+	glue := []string{"-evaluator", gluetest.Evaluator(glueEnv, "ja")}
 	for name, clause := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Setup
@@ -131,8 +133,8 @@ func TestNewMainFuncGivenANaturalLanguageGlueWritesAClauseInItsSpelling(t *testi
 			glue := append(glue, "-base", "../../../examples/csdfparallel")
 
 			// Execute
-			once := promoted(t, glue, source)
-			twice := promoted(t, glue, once)
+			once := promoted(t, nil, glue, source)
+			twice := promoted(t, nil, glue, once)
 
 			// Assert
 			want := "[*] --> idle : " + clause + "\n"

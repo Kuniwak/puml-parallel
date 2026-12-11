@@ -37,7 +37,7 @@ func TestWithLiftEndsTheToolWithExit2SayingWhereADiagramNoGlueReadsIsRefused(t *
 	if !errors.As(err, &exit) || exit.Status != 2 {
 		t.Fatalf("want exit 2, got %v", err)
 	}
-	if want := "line 28, the post: the diagram records the language python 2, whose markers only its glue reads: no glue given reports the language python, and csdfglue-python is not on the PATH: give -evaluator or -evaluator-module, or install csdfglue-python"; exit.Message != want {
+	if want := "line 28, the post: the diagram records the language python 2, whose markers only its glue reads: no glue given reports the language python, and csdfglue-python is not on the PATH: give -evaluator, or install csdfglue-python"; exit.Message != want {
 		t.Errorf("exit message = %q, want %q, where the diagram refuses it and the options", exit.Message, want)
 	}
 }
@@ -84,6 +84,35 @@ func TestDeclareLiftOptionsRefusesAGlueOfNoLanguageAndOneLanguageTwice(t *testin
 			// Assert
 			if err == nil || !strings.Contains(err.Error(), tt.want) {
 				t.Errorf("want an error saying %q, got %v", tt.want, err)
+			}
+		})
+	}
+}
+
+// ProseGlues.Given are the glues named for the prose version in a
+// language: none without an entry, the command serving that language, or
+// the module.
+func TestProseGluesGiven(t *testing.T) {
+	g := toolglue.ProseGlues{
+		"ja": {Evaluator: "csdfglue-ja"},
+		"en": {EvaluatorModule: "csdfbmc.nl_glue en"},
+	}
+	tests := map[string]struct {
+		lang string
+		want gluelaunch.GivenGlues
+	}{
+		"no entry":  {lang: "fr", want: gluelaunch.GivenGlues{}},
+		"a command": {lang: "ja", want: gluelaunch.GivenGlues{Evaluators: glue.Lines{"ja": "csdfglue-ja"}}},
+		"a module":  {lang: "en", want: gluelaunch.GivenGlues{EvaluatorModule: "csdfbmc.nl_glue en"}},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Execute
+			got := g.Given(tt.lang)
+
+			// Assert
+			if diff := cmp.Diff(tt.want, got); diff != "" {
+				t.Errorf("(-want +got):\n%s", diff)
 			}
 		})
 	}

@@ -95,7 +95,7 @@ func TestGlueGivesTheGhostsInvariantsEnvironmentAndSymmetricTypes(t *testing.T) 
 		Invariants: []glue.Invariant{{Name: "ok"}, {Name: "small", Reads: reads("served", "z")}},
 		Environment: map[string]glue.Given{
 			"$_0 holds": {Function: true}, "f($_0)": {Function: true},
-			"it rains": {Truth: &no}, "it shines": {Truth: &yes}, "it snows": {},
+			"it rains": {Truth: &no}, "it shines": {Truth: &yes},
 		},
 	}
 	got.Types = nil
@@ -194,7 +194,6 @@ func TestTheModuleAnswersTheFunctionsOfTheEnvironment(t *testing.T) {
 	}{
 		"decided": {fn: "$_0 holds", want: &yes},
 		"a truth": {fn: "it rains", want: &no},
-		"left":    {fn: "it snows", want: nil},
 	}
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {
@@ -222,4 +221,79 @@ func TestTheModuleAnswersTheFunctionsOfTheEnvironment(t *testing.T) {
 			t.Errorf("err = %v, want an UndeclaredError", err)
 		}
 	})
+	t.Run("given nothing", func(t *testing.T) {
+		m := aModule()
+		m.Environment["it snows"] = Given{}
+		got, err := m.Decide("it snows", nil)
+		if err == nil || !strings.Contains(err.Error(), "ENVIRONMENT gives it snows by nothing") {
+			t.Errorf("Decide = %v, %v; want an error saying ENVIRONMENT gives it by nothing", got, err)
+		}
+	})
+}
+
+func TestTheDataGivesTheTypesGivenItsSymmetricTypesAndEnvironmentAsTheChecksRequestDoes(t *testing.T) {
+	// Setup
+	yes := true
+	d, err := ReadData(strings.NewReader(`{"csdf-checks": 2, "types": {"ID": "Ids"}, "symmetric": ["ID"],
+		"environment": {"it shines": true, "f($_0)": {"apply": "F"}, "$_0 holds": {"decide": "Holds"}}}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Execute
+	got, err := d.Glue(map[string]Domain{"ID": Listed(value.String("a"), value.String("b"))})
+
+	// Assert
+	if err != nil {
+		t.Fatal(err)
+	}
+	ids := []*value.Value{value.String("a"), value.String("b")}
+	want := glue.Checks{
+		Types:       map[string]glue.Type{"ID": {Domain: glue.Domain{Values: &ids}}},
+		Symmetric:   []string{"ID"},
+		Environment: map[string]glue.Given{"it shines": {Truth: &yes}, "f($_0)": {Function: true}, "$_0 holds": {Function: true}},
+	}
+	if diff := cmp.Diff(want, got, cmp.Comparer(value.Equal)); diff != "" {
+		t.Errorf("(-want +got):\n%s", diff)
+	}
+}
+
+func TestValuesAreTheFunctionsGivingWhatTheGluesChecksAnswerGives(t *testing.T) {
+	// Setup
+	d, err := ReadData(strings.NewReader(`{"csdf-checks": 2, "types": {"L": "Lamps"}, "ghosts": [{"name": "g", "initial": "Zero", "updates": {}}, {"name": "h", "initial": "One", "updates": {}}]}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	answer := glue.DataChecks{Types: []byte(`{"L": {"values": ["l0"]}}`),
+		Ghosts: []glue.Ghost{{Name: "h", Initial: value.Int(1)}, {Name: "g", Initial: value.Int(0)}}}
+
+	// Execute
+	fs, err := d.Values(answer)
+
+	// Assert
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := fs["Lamps"].Domain(); !cmp.Equal(Listed(value.String("l0")), got, cmp.AllowUnexported(Domain{}), cmp.Comparer(value.Equal)) {
+		t.Errorf("Lamps() = %v, want the listed l0", got)
+	}
+	if !value.Equal(fs["Zero"].Value(), value.Int(0)) || !value.Equal(fs["One"].Value(), value.Int(1)) {
+		t.Errorf("Zero() = %v, One() = %v; want each ghost's initial value by its name", fs["Zero"].Value(), fs["One"].Value())
+	}
+}
+
+func TestValuesRefuseAnAnswerMissingAGhost(t *testing.T) {
+	// Setup
+	d, err := ReadData(strings.NewReader(`{"csdf-checks": 2, "types": {}, "ghosts": [{"name": "g", "initial": "Zero", "updates": {}}]}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Execute
+	_, err = d.Values(glue.DataChecks{Types: []byte(`{}`)})
+
+	// Assert
+	if err == nil || !strings.Contains(err.Error(), "ghost g") {
+		t.Errorf("err = %v, want one naming the ghost g", err)
+	}
 }

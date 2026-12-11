@@ -24,7 +24,7 @@ const (
 // line, and the last is wantLast exactly.
 func TestTheGoGlueAnswersByItsDEFS(t *testing.T) {
 	// Setup
-	gluetest.RequireGoBuild(t)
+	gluetest.RequireGo(t)
 	data, err := os.ReadFile("../../../examples/csdfirbmc/printer_retry_go/checks.json")
 	if err != nil {
 		t.Fatal(err)
@@ -85,13 +85,12 @@ func TestTheGoGlueThatCannotStartIsExit2BeforeHello(t *testing.T) {
 	}{
 		"DEFS that do not compile": {env: cli.EnvMapOf(os.Environ()), args: []string{broken}, needsGo: true, want: "undefinedName"},
 		"a directory as DEFS":      {env: map[string]string{}, args: []string{t.TempDir()}, want: "a directory"},
-		"a CSDF_GO not found":      {env: map[string]string{"CSDF_GO": "/no/such/go"}, want: "/no/such/go"},
 	}
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Setup
 			if tc.needsGo {
-				gluetest.RequireGoBuild(t)
+				gluetest.RequireGo(t)
 			}
 			tc.env["CSDF_CACHE"] = t.TempDir()
 
@@ -103,21 +102,6 @@ func TestTheGoGlueThatCannotStartIsExit2BeforeHello(t *testing.T) {
 				t.Errorf("status = %d, stdout %q, stderr %q", status, spy.Stdout.String(), spy.Stderr.String())
 			}
 		})
-	}
-}
-
-func TestTheGoGlueIsBuiltInTheEnvironmentOfTheTool(t *testing.T) {
-	// Setup: a go command that records $MARK and fails.
-	goCmd, recorded := gluetest.EnvRecordingGo(t, "MARK")
-	env := map[string]string{"CSDF_CACHE": t.TempDir(), "CSDF_GO": goCmd, "MARK": "of the tool"}
-
-	// Execute
-	status, spy := cli.RunSpied(t.Context(), command(), env, bmcgluetest.Hello, defs)
-
-	// Assert
-	mark, err := recorded()
-	if status != 2 || err != nil || mark != "of the tool" {
-		t.Errorf("status = %d, $MARK %q (%v); want 2 and %q\nstderr: %s", status, mark, err, "of the tool", spy.Stderr.String())
 	}
 }
 

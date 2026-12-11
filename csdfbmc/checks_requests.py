@@ -58,12 +58,11 @@ def describe(checks: Checks) -> dict:
 def checks_handle(checks: Checks) -> Handle:
     """The Handle that answers the requests about checks alone; its hello
     names no language, since it reads no atom."""
-    # What ENVIRONMENT gives; a function it leaves to --env is decided by
-    # nothing here, and the walk gives it.
-    environment = over(checks.environment, {})
+    # What ENVIRONMENT gives.
+    environment = over(checks.environment)
 
     def decide(name: str, args: tuple) -> bool | None:
-        if name not in environment.declared:
+        if name not in environment.given:
             raise ValueError(f"the checks module's ENVIRONMENT does not declare {name!r}, so the glue reads its atoms")
         return environment.decide(name, args)
     def ghosts(r: dict) -> dict:
@@ -98,11 +97,14 @@ CHECKS_REQUESTS = ("decide", "apply", "ghosts", "invariants", "module_symmetric"
 
 
 def described_code(checks: Checks) -> dict:
-    """The answer to checks carrying the checks data: what each update of a
-    ghost and each invariant reads, in order, and the functions of the
-    environment the code gives."""
+    """The answer to checks carrying the checks data: each type as a DOMAIN
+    (csdfbmc.checks_data.domain_of), each ghost's initial value and what
+    each of its updates reads, what each invariant reads, in order, and the
+    functions of the environment the code gives."""
     return {
-        "ghosts": [{"name": g, "updates": {e: _sorted_reads(names) for e, names in updates.items()}} for g, (_, updates) in checks.ghosts.items()],
+        "types": {t: checks_data.domain_of(vs) for t, vs in checks.types.items()},
+        "ghosts": [{"name": g, "initial": freeze(init), "updates": {e: _sorted_reads(names) for e, names in updates.items()}}
+                   for g, (init, updates) in checks.ghosts.items()],
         "invariants": [{"name": n, "reads": _sorted_reads(names)} for n, names in checks.invariants.items()],
         "environment": {n: "function" for n, g in checks.environment.items() if callable(g)},
     }
@@ -114,14 +116,22 @@ def checks_code_handle(namespace: Mapping[str, object], sources: list[tuple[str,
     Checks data and checks code): checks carrying the checks data, each
     FUNCTION of it a function of namespace, the glue's DEFS, whose sources
     are sources; then the requests about the checks, as checks_handle, and
-    give_types is given the data's types, which type_values reads. Its
-    hello names no language."""
+    give_types is given the types the DEFS give, which type_values reads. Its
+    hello names no language. A type's function and a ghost's initial one
+    are called once, of no argument; a type's gives values domain_of
+    writes."""
     answering: list[Handle] = []
 
-    def code(function: str, where) -> Callable:
+    def code(function: str, where):
         f = namespace.get(function)
         if not callable(f):
             raise ValueError(f"the checks data names the function {function!r}, which the glue's DEFS do not define")
+        if where[0] == "type":
+            values = f()
+            checks_data.domain_of(values)
+            return values
+        if where[0] == "initial":
+            return freeze(f())
         return f
 
     def checks(r: dict) -> dict:

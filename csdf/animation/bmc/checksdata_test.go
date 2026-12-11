@@ -9,24 +9,31 @@ import (
 	"github.com/google/go-cmp/cmp"
 )
 
-// declaredData is the checks data of the checks module declared.
-const declaredData = `{"csdf-checks": 1, "types": {"n": {"values": [0, 1, 2, 3]}, "x": {"values": [0, 1, 2, 3]}}, "environment": {"$_0 が 正": null}}`
+// declaredData is the checks data of the checks module declared, its
+// types given by the DEFS declaredDefs.
+const declaredData = `{"csdf-checks": 2, "types": {"n": "Counts", "x": "Counts"}, "environment": {"$_0 が 正": true}}`
+
+// declaredDefs are the DEFS giving the types of declaredData.
+const declaredDefs = "def Counts():\n    return (0, 1, 2, 3)\n"
 
 func TestSuggesterOfChecksDataSuggestsWhatTheChecksModuleDoes(t *testing.T) {
 	// Setup
 	c := newChecker(t)
-	data := filepath.Join(t.TempDir(), "checks.json")
+	dir := t.TempDir()
+	data, defs := filepath.Join(dir, "checks.json"), filepath.Join(dir, "defs.py")
 	if err := os.WriteFile(data, []byte(declaredData), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	env := []bmc.Binding{{Name: "$_0 が 正", Value: true}}
-	want, err := c.suggester(t, c.checks, env).Next(zero, 0)
+	if err := os.WriteFile(defs, []byte(declaredDefs), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	want, err := c.suggester(t, c.checks).Next(zero, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
 
 	// Execute
-	got, err := c.suggester(t, data, env).Next(zero, 0)
+	got, err := c.suggesterOf(t, bmc.Checker{Checks: data, EvaluatorModule: "csdfbmc.python_glue " + defs}).Next(zero, 0)
 
 	// Assert
 	if err != nil {

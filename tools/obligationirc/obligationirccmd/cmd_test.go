@@ -26,7 +26,7 @@ func formula(file string) string {
 // isabelle.LivelockTheory.
 func runOut(t *testing.T, stdin string, tg target.Name, args []string) (int, *cli.ProcInoutSpy, string) {
 	t.Helper()
-	return obligationtest.Run(t, tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc()), stdin, tg, isabelle.LivelockTheory, args)
+	return obligationtest.Run(t, tools.NewCommandFunc(NewParseOptionsFunc(), NewMainFunc()), nil, stdin, tg, isabelle.LivelockTheory, args)
 }
 
 // TestNewMainFuncCompilesTheIR holds obligationirc to the obligation expected

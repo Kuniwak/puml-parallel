@@ -47,7 +47,7 @@ func TestExpandTree(t *testing.T) {
 			}
 
 			// Execute
-			d, _, err := coreio.ExpandTree("test.puml", tree, coreio.NoLift)
+			d, _, err := coreio.ExpandTree("test.puml", tree, coreio.NoLift, nil)
 
 			// Assert
 			if c.wantErr != "" {

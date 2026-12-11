@@ -14,14 +14,12 @@ import (
 // Query is what a REPL asks at a value prompt (csdfirbmc next): with
 // Initial, the values of the start state; else the values after the
 // Edge-th outgoing edge of the state State whose variables hold Values,
-// JSON as value.WriteJSON writes them, in declaration order. Env gives the
-// functions of the environment as explore.Options.Env does.
+// JSON as value.WriteJSON writes them, in declaration order.
 type Query struct {
 	Initial bool
 	State   string
 	Values  []json.RawMessage
 	Edge    int
-	Env     map[string]bool
 }
 
 // Candidates answers q of diagram, as csdfpromote -format json prints it,
@@ -42,9 +40,9 @@ func Candidates(source io.Reader, atoms Atoms, module checks.Module, q Query) ([
 	side := explore.Cached(New(atoms, module))
 	var cs []explore.Candidate
 	if q.Initial {
-		cs, err = explore.Initial(m, c, side, q.Env)
+		cs, err = explore.Initial(m, c, side)
 	} else {
-		cs, err = explore.Next(m, c, side, q.Env, q.State, q.Values, q.Edge)
+		cs, err = explore.Next(m, c, side, q.State, q.Values, q.Edge)
 	}
 	if err != nil {
 		return nil, fmt.Errorf("inprocess.Candidates: %w", err)

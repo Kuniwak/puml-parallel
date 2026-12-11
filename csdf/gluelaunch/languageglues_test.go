@@ -10,6 +10,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/gluelaunch"
 	"github.com/Kuniwak/puml-parallel/v14/tools/gluetest"
+	"github.com/google/go-cmp/cmp"
 )
 
 // A language is served by the glue given for it, else by its default on
@@ -175,4 +176,23 @@ func mustGetwd(t *testing.T) string {
 		t.Fatal(err)
 	}
 	return wd
+}
+
+// ForEveryLanguage gives the same glues for every language.
+func TestForEveryLanguageIsTheGluesWhateverTheLanguage(t *testing.T) {
+	tests := map[string]string{"a language": "ja", "another": "en", "none": ""}
+	for name, language := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			g := gluelaunch.GivenGlues{Evaluators: glue.Lines{"ja": "csdfglue-ja"}}
+
+			// Execute
+			got := g.ForEveryLanguage(language)
+
+			// Assert
+			if diff := cmp.Diff(g, got); diff != "" {
+				t.Errorf("(-want +got):\n%s", diff)
+			}
+		})
+	}
 }

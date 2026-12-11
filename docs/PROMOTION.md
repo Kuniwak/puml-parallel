@@ -45,8 +45,11 @@ knows a map keyed by the IDs of a symmetric type from its key type. The
 rule: a family's map is keyed by IDs iff the type of its IDs is symmetric.
 The type is declared, never taken from the ID's name, so two composed
 families whose IDs are named alike may be of different types, and two
-named apart of one. Version 3 added the key and the declared types; a
-reader refuses another version.
+named apart of one. Version 3 added the key and the declared types;
+version 7 the `blocks` (the alias of the family's block in each state it is
+written in), the `labels` of its local states and, as before, its
+`observes`, so that the expansion read back from its JSON writes the
+`<<family>>` blocks it was printed with; a reader refuses another version.
 The formula promotion keeps the local-diagram
 contract below; it reads `constrain`, several global states with frozen
 families and hand-written global edges, variables of the global state that
@@ -205,7 +208,7 @@ state "稼働中" as running {
 [*] --> running
 
 note bottom of runningSessions
-  constrain APPROVE?u ; ${roles[u]} == "admin"
+  constrain APPROVE?u ; csdfbuiltin.let($roles2 == "admin", $roles2, csdfbuiltin.index($roles, $u))
 end note
 ```
 
@@ -281,6 +284,19 @@ local diagram declares, the more diagrams can replace it, and the less a
 global clause may read.
 
 
+The post mode
+-------------
+
+A promotion has one post mode (docs/NEXT_STATE_FUNCTIONS.md): the one
+its global diagram records by `' CSDF-POST-MODE`, or `csdfpromote
+-post-mode` gives where it records none, `next-state-func` by default. Each
+local diagram is read in it; one recording another is refused. The
+expansion records it, as every CSDF a tool writes does. In
+`next-state-func` mode each generated edge's post is one next-state term,
+written as the glue's marker, and the start edge's post is the
+controller's own; docs/NEXT_STATE_FUNCTIONS.md, Promotion, gives both.
+
+
 Promoting a promoted diagram
 ----------------------------
 
@@ -347,7 +363,11 @@ sitting in a guard, and nothing else would notice.
 In the closed meaning, after ρ and hiding, a promoted `tau` has no instance ID
 — an internal event with an argument is an observable one — and the instance is
 implicitly existentially quantified. Syncing `tau` is an error. A promoted `tau`
-is a self-loop of the global state, so
+is a self-loop of the global state. Planned (docs/NEXT_STATE_FUNCTIONS.md,
+Hidden events keep their origin): the instance is kept as the edge's origin,
+`' CSDF-HIDDEN m tau?k`, k bound by the step rather than existentially
+quantified; the edge is still τ, never synchronised and never observed. Being a
+self-loop, the edge means that
 `csdflivelockfree` will not call the result structurally livelock-free and will
 emit a predicate obligation instead. That is the right answer, not a defect: the
 obligation to discharge is that the number of instances in `〈S〉` goes down.
@@ -404,30 +424,25 @@ ones first and then the author's; no tool result depends on splitting it
 back. A template file that defines the connective name `and` is refused.
 
 Every map starts empty, which the `<<promote>>` blocks already say. The
-formula promotion accepts a post on the global start edge only if it says the
-same, a conjunction of `@empty(m')` over maps, and refuses any other. The
-expansion says it on the start edge: after the author's clauses, one `empty`
-clause per map the start state holds, in the order the maps were promoted.
-The author need not write it. The clauses are carried in the expansion's
-structure alone (`Expansion.Start`, `start` in `-format json`, always a
-list), with kind `empty` for the generated ones and `local` for the
-author's; the start edge's text stays the author's, so a tool that reads the
-expansion as a plain diagram reads what it read before. A start-edge clause
-that restates the empty start, as older diagrams do, is kept and must agree.
-A reader of an
-expansion written before `start` existed reads the start edge's text.
+post of the global start edge may say only that, a conjunction of
+`@empty(m')` over its maps, and give the start mode's controller variables
+their values; any other post is refused. The author need not write the
+`@empty` clauses: promotion drops those written (`core.Promote`,
+`startPost`) and, in predicate mode, writes the start edge's post as one
+`empty` clause per map the start state holds, in the order the maps were
+promoted, then the author's clauses about the controller's variables. In
+next-state-func mode the start edge's post is the controller's next-state
+function alone, returning its own variables; that every map starts empty
+is the meaning of the expansion and is not written
+(docs/NEXT_STATE_FUNCTIONS.md, Promotion).
 
-The clauses are also kept apart in the expansion's own structure: every edge
-that `Expand` generates carries them one by one (`ExpandedEdge.Guard` and
-`.Post`), each with its kind — `in_dom`, `not_in_dom`, `at_state`, `update`,
-`create`, `delete`, `frame` for the generated clauses, whose meaning a tool
-can act on without reading the wording, and `local` or `constrain` for the
-author's clauses, which stay opaque text — together with the map, instance ID
-and local state the generated clause is about, or the file and line the
-author's clause was written on. `csdfpromote -format json` prints them, with
-the `<<promote>>` blocks (`promotes`) and the local diagrams they include
-(`locals`, by path), since a generated clause names a local state and a local
-clause reads local variables that the expansion's text never spells out.
+The expansion is a plain diagram (`composition.Expansion.Read`, a
+`core.Diagram`): its generated clauses are constructs of the clause tree,
+written as the glue's markers, and its author's clauses as written. Which
+clause was generated is read from its construct, not from a kind recorded
+beside it; `csdfpromote -format json` prints the diagram
+(`core.DiagramDoc`) with the local states of each family and the variables
+each holds (`families`).
 
 
 
@@ -495,7 +510,7 @@ Errors:
 | A local `S₀` that holds state variables                                  | `S₀` means that the instance does not exist.                                    |
 | A local end edge                                                         | Completion is a state with no transition out of it.                             |
 | A local `S₀` self-loop                                                   | It is an event of an instance that is not there.                                |
-| A local creation edge on `tau`                                           | Its instance is only existentially quantified, so instances would appear freely. |
+| A local creation edge on `tau`                                           | Its instance is only existentially quantified, so instances would appear freely (planned, S5b: accepted, its key chosen internally among the keys not in the map). |
 | One state ID declared by two local diagrams                              | `!include` drops them into one namespace.                                       |
 | A `sync` of `tau`                                                        | An internal event two families take together is an observable one.              |
 | A `sync` naming one map twice                                            | One edge moves one key of one map.                                              |

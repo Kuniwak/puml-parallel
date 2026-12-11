@@ -18,6 +18,7 @@ state "稼働中" as running {
   }
 }
 [*] --> running
+' CSDF-POST-MODE predicate
 @enduml
 `,
 		"a sync note": `@startuml A
@@ -102,6 +103,7 @@ state "稼働中" as running {
   }
 }
 [*] --> running
+' CSDF-POST-MODE predicate
 @enduml
 `)
 	if err == nil {

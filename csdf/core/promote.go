@@ -101,6 +101,9 @@ type Promotion struct {
 	// Language is the language the global diagram and its local diagrams
 	// record, nil when none does (Diagram.Language).
 	Language *Language
+	// PostMode is how the posts of the global diagram and of its local
+	// diagrams read, one mode for them all (Diagram.PostMode).
+	PostMode PostMode
 }
 
 // InputFunction is a CSDF-INPUTS line of a global diagram, at Line: on
@@ -129,7 +132,7 @@ type InputFunction struct {
 // name, their order in p being how the diagram was drawn.
 func Promote(p Promotion) (*Diagram, []Warning, error) {
 	p.Families = slices.SortedStableFunc(slices.Values(p.Families), func(a, b Family) int { return cmp.Compare(a.Map, b.Map) })
-	out := &Diagram{States: slices.Clone(p.Modes), Labels: maps.Clone(p.Labels), Init: p.Init, Vars: map[string][]string{}, Assumes: slices.Clone(p.Assumes), Language: p.Language}
+	out := &Diagram{States: slices.Clone(p.Modes), Labels: maps.Clone(p.Labels), Init: p.Init, Vars: map[string][]string{}, Assumes: slices.Clone(p.Assumes), Language: p.Language, PostMode: p.PostMode}
 	out.Types = promotedTypes(p)
 	ch := channelTypes{}
 	for c, ts := range p.Channels {
@@ -179,9 +182,20 @@ func Promote(p Promotion) (*Diagram, []Warning, error) {
 	if err != nil {
 		return nil, nil, fmt.Errorf("core.Promote: %w", err)
 	}
-	out.InitPost = Conj(clause.And{Conjuncts: start}, given)
+	if err := CheckInitPost(p.PostMode, p.Vars, p.Init, given); err != nil {
+		return nil, nil, fmt.Errorf("core.Promote: %w", err)
+	}
+	out.InitPost = given
+	if p.PostMode != PostModeNextStateFunc {
+		out.InitPost = Conj(clause.And{Conjuncts: start}, given)
+	}
 	taken := map[string]bool{}
 	for _, s := range p.Syncs {
+		if p.PostMode == PostModeNextStateFunc {
+			// Joining the results of next-state functions is step S6
+			// (docs/NEXT_STATE_FUNCTIONS.md, Order of implementation).
+			return nil, nil, fmt.Errorf("core.Promote: sync %s: a sync of next-state functions is not supported yet", s.Event)
+		}
 		if err := clause.WellFormed(s.Guard); err != nil {
 			return nil, nil, fmt.Errorf("core.Promote: sync %s: %w", s.Event, err)
 		}
@@ -408,7 +422,9 @@ func constrain(p Promotion, edges []Edge) error {
 
 // controlled is the hand-written edges of p, each leaving every map
 // unchanged (docs/CLAUSE_DESIGN.md): the steps of a controller that reads
-// the maps as they are, receives its own fields, and writes no instance.
+// the maps as they are, receives its own fields, and writes no instance;
+// in next-state-func mode its post is the controller's next-state function
+// alone, the maps as they were by the meaning of promotion.
 // None is on a channel of the generated edges.
 func controlled(p Promotion, maps []string, generated []Edge) ([]Edge, error) {
 	used := map[string]bool{}
@@ -462,7 +478,10 @@ func controlled(p Promotion, maps []string, generated []Edge) ([]Edge, error) {
 				return nil, fmt.Errorf("%s reads %s, which is no map, no variable of %s and no field of its event", name, v.Name, e.Src)
 			}
 		}
-		e.Post = Conj(Unchanged(maps), own)
+		e.Post = own
+		if p.PostMode != PostModeNextStateFunc {
+			e.Post = Conj(Unchanged(maps), own)
+		}
 		out = append(out, e)
 	}
 	return out, nil
@@ -731,6 +750,18 @@ func promoteAlone(p Promotion, m move, mode string, ch channelTypes) (Edge, erro
 	if err != nil {
 		return Edge{}, err
 	}
+	nextState := p.PostMode == PostModeNextStateFunc
+	if nextState {
+		if e.Event.Channel == Tau {
+			// A next-state term writes the entry of the received ID; an
+			// internal event receives none (docs/NEXT_STATE_FUNCTIONS.md,
+			// Promotion): how a tau keeps its instance is open.
+			return Edge{}, fmt.Errorf("the tau edge %s --> %s of %s: in next-state-func mode a promoted edge writes the entry of the instance its event's ID field names, and a tau names none; promoting a tau that keeps its instance is open (docs/NEXT_STATE_FUNCTIONS.md, Promotion); a promotion in CSDF-POST-MODE predicate promotes it", e.Src, e.Dst, f.Map)
+		}
+		if post, err = nextStateTerm(p, m); err != nil {
+			return Edge{}, err
+		}
+	}
 	if e.Event.Channel == Tau {
 		// An internal event carries no fields (docs/SYNTAX.md); hiding binds
 		// a received one by ∃ instead (Hide), so a local τ edge with fields
@@ -760,7 +791,50 @@ func promoteAlone(p Promotion, m move, mode string, ch channelTypes) (Edge, erro
 	if err := ch.declareEvent(ev, map[string]types.Type{f.ID: f.Key}, []move{m}); err != nil {
 		return Edge{}, err
 	}
-	return madeOf(mode, ev, Conj(pins, guard), Conj(post, Unchanged(p.Vars[mode])), []move{m}), nil
+	if !nextState {
+		post = Conj(post, Unchanged(p.Vars[mode]))
+	}
+	return madeOf(mode, ev, Conj(pins, guard), post, []move{m}), nil
+}
+
+// StateVarNames are the names of the state variables of the promoted
+// diagram: the maps of p's families and the controller's variables of
+// every mode, each once, sorted.
+func (p Promotion) StateVarNames() []string {
+	var names []string
+	for _, f := range p.Families {
+		names = append(names, f.Map)
+	}
+	for _, vars := range p.Vars {
+		names = append(names, vars...)
+	}
+	slices.Sort(names)
+	return slices.Compact(names)
+}
+
+// nextStateTerm is the post of the move m in next-state-func mode: the one
+// term of what m does to its instance, wrapping the local next-state
+// function with its local names, every other state variable as it was by
+// the meaning of the term (docs/NEXT_STATE_FUNCTIONS.md, Promotion). A
+// local variable named like a state variable of the global diagram is
+// refused: the term would read the one name as both.
+func nextStateTerm(p Promotion, m move) (clause.And, error) {
+	f := m.f
+	global := p.StateVarNames()
+	locals := f.States().Locals(m.e.Src, m.e.Dst)
+	for _, v := range locals {
+		if slices.Contains(global, v) {
+			return clause.And{}, fmt.Errorf("the local variable %s of %s is named like a state variable of the global diagram, which the next-state term would read as both", v, f.Map)
+		}
+	}
+	t := clause.Promote{Op: clause.OpPromote, Body: m.e.Post, Map: clause.Free{Name: f.Map}, Key: clause.Free{Name: m.id}, Source: m.e.Src, Target: m.e.Dst, Locals: locals}
+	switch m.kind {
+	case Creation:
+		t.Op, t.Source = clause.OpCreate, ""
+	case Deletion:
+		t.Op, t.Target, t.Body, t.Locals = clause.OpRemove, "", clause.And{}, nil
+	}
+	return clause.And{Conjuncts: []clause.Formula{t}}, nil
 }
 
 // carried are the fields of m's local event on the global event, and the
@@ -772,21 +846,32 @@ func carried(m move) ([]Field, clause.And, error) {
 	for _, v := range m.f.Local.Vars[m.e.Src] {
 		vars[v] = true
 	}
-	received := map[string]bool{}
+	bound := map[string]bool{}
 	for _, fl := range m.e.Event.Fields {
 		if !fl.Send {
-			received[fl.Name] = true
+			bound[fl.Name] = true
+		}
+	}
+	given := map[string]bool{} // by the next-state function
+	for _, a := range clause.Applies(m.e.Post) {
+		for _, o := range a.Out {
+			if v, ok := o.Var.(clause.Free); ok && !v.Primed {
+				bound[v.Name], given[v.Name] = true, true
+			}
 		}
 	}
 	var fields []Field
 	var pins []clause.Formula
 	for _, fl := range m.e.Event.Fields {
-		fields = append(fields, Field{Name: fl.Name})
+		// A field the next-state function gives stays sent: the term gives
+		// it, and the reader binds it so (docs/NEXT_STATE_FUNCTIONS.md,
+		// Promotion).
+		fields = append(fields, Field{Name: fl.Name, Send: fl.Send && given[fl.Name]})
 		switch {
-		case fl.Send && !vars[fl.Name] && !received[fl.Name]:
+		case fl.Send && !vars[fl.Name] && !bound[fl.Name]:
 			// As in the local diagram's own expansion: a send names a value
 			// the step has bound.
-			return nil, clause.And{}, fmt.Errorf("%s sends %s, which is bound neither by its instance nor by the event", m.e.Event.Channel, fl.Name)
+			return nil, clause.And{}, fmt.Errorf("%s sends %s, which is bound neither by its instance, nor by the event, nor by its next-state function", m.e.Event.Channel, fl.Name)
 		case fl.Send && vars[fl.Name]:
 			instance := clause.Index{Map: clause.Free{Name: m.f.Map}, Key: clause.Free{Name: m.id}}
 			pins = append(pins, clause.Builtin{Op: clause.OpEq, Args: []clause.Term{clause.Free{Name: fl.Name}, clause.Field{Of: instance, Name: fl.Name}}})
@@ -1068,7 +1153,9 @@ func step(p Promotion, moves []move, ids map[string]bool) (clause.And, clause.An
 // moved is the guard and post of one move, with the instance's local
 // variables substituted: v is m[x].v in the map before the step (the moves
 // of one step are of different instances, so every intermediate map agrees
-// with m at x), v' is after[x].v.
+// with m at x), v' is after[x].v. A local post the local diagram omits in
+// next-state-func mode is the identity (Diagram.Identity): each variable
+// of the target keeps its value in the entry.
 func moved(f Family, m move, before, after clause.Term) (clause.And, clause.And, error) {
 	x := clause.Free{Name: m.id}
 	vars := map[string]bool{}
@@ -1097,16 +1184,22 @@ func moved(f Family, m move, before, after clause.Term) (clause.And, clause.And,
 	at := func(m clause.Term, state string) clause.Formula {
 		return clause.Builtin{Op: clause.OpAt, Args: []clause.Term{clause.Index{Map: m, Key: x}}, States: []string{state}}
 	}
+	post := m.e.Post
+	kept, err := f.Local.Identity(m.e)
+	if err != nil {
+		return clause.And{}, clause.And{}, err
+	}
+	post = Conj(post, Unchanged(kept))
 	switch m.kind {
 	case Creation:
 		return Conj(facts(clause.Builtin{Op: clause.OpNotIn, Args: []clause.Term{x, now}}), sub(m.e.Guard)),
-			Conj(facts(frame, at(after, m.e.Dst)), sub(m.e.Post)), nil
+			Conj(facts(frame, at(after, m.e.Dst)), sub(post)), nil
 	case Deletion:
 		return Conj(facts(at(now, m.e.Src)), sub(m.e.Guard)),
 			facts(frame, clause.Builtin{Op: clause.OpNotIn, Args: []clause.Term{x, after}}), nil
 	}
 	return Conj(facts(at(now, m.e.Src)), sub(m.e.Guard)),
-		Conj(facts(frame, at(after, m.e.Dst)), sub(m.e.Post)), nil
+		Conj(facts(frame, at(after, m.e.Dst)), sub(post)), nil
 }
 
 // MapType is the type of the map of f over the IDs ids: every partial map
@@ -1125,7 +1218,7 @@ func MapType(f Family, ids []Value, env Env) ([]Value, error) {
 			if err != nil {
 				return nil, fmt.Errorf("core.MapType: %s, at %s: %w", f.Map, state, err)
 			}
-			vals, err := env.values(t.String())
+			vals, err := env.Values(t.String())
 			if err != nil {
 				return nil, fmt.Errorf("core.MapType: %s: %w", f.Map, err)
 			}

@@ -184,7 +184,7 @@ func ReadExpandedBytes(file string, raw io.Reader, include Include, lift Lift) (
 	if err != nil {
 		return nil, nil, fmt.Errorf("coreio.ReadExpandedBytes: %w", err)
 	}
-	d, warnings, err := ExpandTree(file, tree, lift)
+	d, warnings, err := ExpandTree(file, tree, lift, nil)
 	if err != nil {
 		return nil, nil, fmt.Errorf("coreio.ReadExpandedBytes: %w", err)
 	}
@@ -208,7 +208,7 @@ func ReadExpanded(path string, source io.Reader, lift Lift) (*core.Diagram, erro
 	if err != nil {
 		return nil, fmt.Errorf("coreio.ReadExpanded: %s: %w", path, err)
 	}
-	d, _, err := ExpandTree(path, resolved, lift)
+	d, _, err := ExpandTree(path, resolved, lift, nil)
 	if err != nil {
 		return nil, fmt.Errorf("coreio.ReadExpanded: %s: %w", path, err)
 	}
@@ -253,17 +253,18 @@ func ReadDiagram(path string, source io.Reader, base Base) (*cst.SyntaxTree, err
 // when it holds no promotion directive (csdf.HoldsDirectives), with no
 // warnings; otherwise the expansion of the global diagram it is
 // (ReadPromotionTree, its !include lines resolved, then Expand), with the
-// warnings of the promotion; each clause's markers read by lift. file is
-// the file tree was read from, as given, "-" for standard input.
-func ExpandTree(file string, tree *cst.SyntaxTree, lift Lift) (*core.Diagram, []core.Warning, error) {
+// warnings of the promotion; each clause's markers read by lift, in the
+// post mode given gives where tree records none, nil for none. file is the
+// file tree was read from, as given, "-" for standard input.
+func ExpandTree(file string, tree *cst.SyntaxTree, lift Lift, given *core.PostMode) (*core.Diagram, []core.Warning, error) {
 	if !csdf.HoldsDirectives(tree.Body) {
-		d, err := Lower(file, tree, lift)
+		d, err := LowerResolving(file, tree, lift, core.PredicatePostModes, given)
 		if err != nil {
 			return nil, nil, fmt.Errorf("coreio.ExpandTree: %w", err)
 		}
 		return d, nil, nil
 	}
-	prom, err := ReadPromotionTree(file, tree, lift)
+	prom, err := ReadPromotionTree(file, tree, lift, given)
 	if err != nil {
 		return nil, nil, fmt.Errorf("coreio.ExpandTree: %w", err)
 	}
