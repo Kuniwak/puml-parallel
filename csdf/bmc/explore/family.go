@@ -1,6 +1,7 @@
 package explore
 
 import (
+	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/builtins"
 	"slices"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
@@ -19,6 +20,7 @@ type family struct {
 	vars     map[string][]string
 	types    map[string]string
 	observes *core.Observation
+	observed builtins.Observed // the fields observedAt each state
 }
 
 func familyOf(f core.FamilyStates) *family {
@@ -26,7 +28,16 @@ func familyOf(f core.FamilyStates) *family {
 	for v, t := range f.Types {
 		types[v] = t.String()
 	}
-	return &family{init: f.Init, keyType: f.KeyType.String(), states: f.States, vars: f.Vars, types: types, observes: f.Observes}
+	fam := &family{init: f.Init, keyType: f.KeyType.String(), states: f.States, vars: f.Vars, types: types, observes: f.Observes, observed: builtins.Observed{}}
+	for _, s := range f.States {
+		fam.observed[s] = []string{}
+		for _, v := range f.Vars[s] {
+			if fam.observedAt(s, v) {
+				fam.observed[s] = append(fam.observed[s], v)
+			}
+		}
+	}
+	return fam
 }
 
 // observation is what a clause may read of an instance: observes, or,
