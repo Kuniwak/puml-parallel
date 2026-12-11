@@ -33,8 +33,23 @@ type Witnesses struct {
 	// the states explored: csdfircover traces counts no step after the last
 	// event of a trace.
 	Silent []int
+	// Guards are the traces of the guard items, of a model giving the
+	// leaves of its guards (model.Leaves); GuardItems every guard item,
+	// in order, and SilentGuards those of a step of τ neither a visible
+	// event nor ✓ follows.
+	Guards       map[GuardItem]*tracechk.Trace
+	GuardItems   []GuardItem
+	SilentGuards []GuardItem
 	// Truncated says the bound left states out.
 	Truncated bool
+}
+
+// visited is what the visitor finds of a state: its pairs, the guard
+// items each covers, and those of a leaf false the edges out of it cover.
+type visited struct {
+	takes  []take
+	taken  [][]GuardItem
+	falses []GuardItem
 }
 
 // search is the witnesses found so far.
@@ -62,7 +77,10 @@ type search struct {
 func Search(ctx context.Context, m model.Model, maxStates, jobs int) (*Witnesses, error) {
 	edges := m.Edges()
 	x := &search{ctx: ctx, m: m, max: maxStates, jobs: jobs, edges: edges,
-		found: Witnesses{Edges: make([]*tracechk.Trace, len(edges)), Ends: map[string]tracechk.Trace{}}}
+		found: Witnesses{Edges: make([]*tracechk.Trace, len(edges)), Ends: map[string]tracechk.Trace{}, Guards: map[GuardItem]*tracechk.Trace{}}}
+	if m.Leaves() != nil {
+		x.found.GuardItems = guardItems(edges)
+	}
 	initial, err := m.Initial(ctx)
 	if err != nil {
 		return nil, err
@@ -99,14 +117,39 @@ type hop struct {
 	take
 }
 
-// visit answers the pairs ls as the search sees them; called from several
-// goroutines at once, it only reads x's edges, which no fold changes.
-func (x *search) visit(_ model.State, ls []model.Labelled) ([]take, error) {
-	out := make([]take, len(ls))
+// visit answers the pairs ls out of s as the search sees them, with the
+// guard items they and the edges out of s cover, of a model giving the
+// leaves of its guards; called from several goroutines at once, it only
+// reads x's edges, which no fold changes.
+func (x *search) visit(s model.State, ls []model.Labelled) (visited, error) {
+	return x.visitOf(s, ls, x.m.Leaves() != nil)
+}
+
+// visitPairs is visit of the pairs alone, no guard item: what the search
+// for what follows a step of τ visits.
+func (x *search) visitPairs(s model.State, ls []model.Labelled) (visited, error) {
+	return x.visitOf(s, ls, false)
+}
+
+// visitOf is visit, of the guard items when guarded.
+func (x *search) visitOf(s model.State, ls []model.Labelled, guarded bool) (visited, error) {
+	out := visited{takes: make([]take, len(ls)), taken: make([][]GuardItem, len(ls))}
 	for i, l := range ls {
 		var err error
-		if out[i], err = x.take(l); err != nil {
-			return nil, err
+		if out.takes[i], err = x.take(l); err != nil {
+			return visited{}, err
+		}
+		if !guarded {
+			continue
+		}
+		if out.taken[i], err = x.takenItems(x.ctx, s, out.takes[i]); err != nil {
+			return visited{}, err
+		}
+	}
+	if guarded {
+		var err error
+		if out.falses, err = x.falseItems(x.ctx, s); err != nil {
+			return visited{}, err
 		}
 	}
 	return out, nil
@@ -121,9 +164,12 @@ func (x *search) take(l model.Labelled) (take, error) {
 	return take{Labelled: l, event: event}, err
 }
 
-// fold records the witnesses the pairs ts out of the state id give.
-func (x *search) fold(id int, ts []take, r *bfs.Record[model.Labelled]) error {
-	for _, t := range ts {
+// fold records the witnesses what is visited of the state id gives.
+func (x *search) fold(id int, v visited, r *bfs.Record[model.Labelled]) error {
+	if err := x.foldGuards(id, v, r); err != nil {
+		return err
+	}
+	for _, t := range v.takes {
 		if t.Edge < 0 {
 			if err := x.end(id, t, r); err != nil {
 				return err
@@ -164,13 +210,65 @@ func (x *search) end(id int, tick take, r *bfs.Record[model.Labelled]) error {
 	return nil
 }
 
-// pending is a witness so far, of the edge edge, that goes on from the
-// state at, reached by hops, to the visible event or ✓ that follows it
-// first.
+// pending is a witness so far, of the edge edge or of the guard item
+// item when it is not nil, that goes on from the state at, reached by
+// hops, to the visible event or ✓ that follows it first.
 type pending struct {
 	hops []hop
 	at   model.State
 	edge int
+	item *GuardItem
+}
+
+// foldGuards records the witnesses of the guard items v covers at the
+// state id: of a pair, the trace taking it; of an edge out of the state,
+// the trace reaching it. One ending in a step of τ goes on to what
+// follows it (pending).
+func (x *search) foldGuards(id int, v visited, r *bfs.Record[model.Labelled]) error {
+	var hops []hop
+	ready := false
+	reach := func() error {
+		if ready {
+			return nil
+		}
+		var err error
+		hops, err = x.hops(id, r)
+		ready = err == nil
+		return err
+	}
+	record := func(g GuardItem, path []hop, at model.State) {
+		if _, ok := x.found.Guards[g]; ok {
+			return
+		}
+		if len(path) > 0 && path[len(path)-1].event == "" {
+			x.found.Guards[g] = &tracechk.Trace{}
+			x.taus = append(x.taus, pending{hops: path, at: at, item: &g})
+			return
+		}
+		x.found.Guards[g] = new(x.trace(path))
+	}
+	for i, items := range v.taken {
+		for _, g := range items {
+			if _, ok := x.found.Guards[g]; ok {
+				continue
+			}
+			if err := reach(); err != nil {
+				return err
+			}
+			t := v.takes[i]
+			record(g, append(slices.Clip(hops), hop{from: r.State(id), take: t}), t.Next)
+		}
+	}
+	for _, g := range v.falses {
+		if _, ok := x.found.Guards[g]; ok {
+			continue
+		}
+		if err := reach(); err != nil {
+			return err
+		}
+		record(g, hops, r.State(id))
+	}
+	return nil
 }
 
 // errFollowed stops the search for the event following a τ step.
@@ -184,8 +282,8 @@ var errFollowed = errors.New("followed")
 func (x *search) extendTaus() error {
 	for _, t := range x.taus {
 		var visible []hop
-		fold := func(id int, ts []take, r *bfs.Record[model.Labelled]) error {
-			for _, tk := range ts {
+		fold := func(id int, v visited, r *bfs.Record[model.Labelled]) error {
+			for _, tk := range v.takes {
 				if tk.event == "" {
 					continue
 				}
@@ -198,17 +296,23 @@ func (x *search) extendTaus() error {
 			}
 			return nil
 		}
-		_, err := bfs.Traverse([]model.State{t.at}, x.max, x.jobs, bfs.AsItIs, x.transitions, follow, bfs.Every[model.Labelled], x.visit, fold)
+		_, err := bfs.Traverse([]model.State{t.at}, x.max, x.jobs, bfs.AsItIs, x.transitions, follow, bfs.Every[model.Labelled], x.visitPairs, fold)
 		if err != nil && !errors.Is(err, errFollowed) {
 			return err
 		}
 		edge := t.edge
-		if visible == nil {
+		switch {
+		case visible == nil && t.item != nil:
+			delete(x.found.Guards, *t.item)
+			x.found.SilentGuards = append(x.found.SilentGuards, *t.item)
+		case visible == nil:
 			x.found.Edges[edge] = nil
 			x.found.Silent = append(x.found.Silent, edge)
-			continue
+		case t.item != nil:
+			x.found.Guards[*t.item] = new(x.trace(append(slices.Clip(t.hops), visible...)))
+		default:
+			x.found.Edges[edge] = new(x.trace(append(slices.Clip(t.hops), visible...)))
 		}
-		x.found.Edges[edge] = new(x.trace(append(slices.Clip(t.hops), visible...)))
 	}
 	return nil
 }
@@ -267,8 +371,9 @@ func (x *search) event(l model.Labelled) (string, error) {
 }
 
 // Write writes w under dir, a trace JSON each (tracechk.WriteJSON):
-// start.json, the empty trace, edge-I.json for the edge I and end-S.json for
-// the end at S; it lists their paths on stdout as a trace list TSV
+// start.json, the empty trace, edge-I.json for the edge I, end-S.json for
+// the end at S and guard-E-C-P-V.json for each guard item
+// (GuardItem.file); it lists their paths on stdout as a trace list TSV
 // (tracechk.WriteTraceListTSV).
 func Write(dir string, w *Witnesses, stdout io.Writer) error {
 	type file struct {
@@ -284,6 +389,11 @@ func Write(dir string, w *Witnesses, stdout io.Writer) error {
 	for _, c := range w.EndOrder {
 		files = append(files, file{"end-" + c + ".json", w.Ends[c]})
 	}
+	for _, g := range w.GuardItems {
+		if t := w.Guards[g]; t != nil {
+			files = append(files, file{g.file(), *t})
+		}
+	}
 	tw := tracedir.NewWriter(dir, stdout)
 	for _, f := range files {
 		if err := tw.Write(f.name, f.trace); err != nil {
@@ -296,8 +406,8 @@ func Write(dir string, w *Witnesses, stdout io.Writer) error {
 	return nil
 }
 
-// Warnings are the warnings of w, a line each, of each of the edges with
-// no witness, telling of the bound maxStates when it left states out.
+// Warnings are the warnings of w, a line each, of each of the edges and
+// the guard items with no witness, telling of the bound maxStates when it left states out.
 func (w *Witnesses) Warnings(edges []model.Edge, maxStates int) []string {
 	reason := ""
 	if w.Truncated {
@@ -310,6 +420,15 @@ func (w *Witnesses) Warnings(edges []model.Edge, maxStates int) []string {
 			out = append(out, fmt.Sprintf("warning: edge #%d (%s) has no witness: neither a visible event nor ✓ follows it among the states explored%s", i, eventOf(edges[i]).Label(), reason))
 		case t == nil:
 			out = append(out, fmt.Sprintf("warning: edge #%d (%s) has no witness among the states explored%s", i, eventOf(edges[i]).Label(), reason))
+		}
+	}
+	for _, g := range w.GuardItems {
+		item := fmt.Sprintf("the guard item of edge #%d (%s), conjunct %d, %s %t", g.Edge, eventOf(edges[g.Edge]).Label(), g.Conjunct, g.Leaf, g.Value)
+		switch {
+		case slices.Contains(w.SilentGuards, g):
+			out = append(out, fmt.Sprintf("warning: %s has no witness: neither a visible event nor ✓ follows it among the states explored%s", item, reason))
+		case w.Guards[g] == nil:
+			out = append(out, fmt.Sprintf("warning: %s has no witness among the states explored%s", item, reason))
 		}
 	}
 	return out

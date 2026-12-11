@@ -144,3 +144,33 @@ func main() {
 	}
 }
 `
+
+func TestTheWitnessesOfABuiltModelCoverItsGuardItems(t *testing.T) {
+	// Setup: Zero($n) || Unread($n) at n = 0, Zero true and Unread
+	// short-circuited past.
+	c := caseOf(t, "shortcircuit")
+	dir, exe := emittedBuilt(t, emittingBuilder(goCommand(t)), c)
+	out := t.TempDir()
+	cmd := exec.Command(exe, "--witness", out)
+	cmd.Dir = dir
+	var stderr bytes.Buffer
+	cmd.Stderr = &stderr
+
+	// Execute
+	err := cmd.Run()
+
+	// Verify
+	if err != nil {
+		t.Fatalf("the emitted model: %v: %s", err, stderr.String())
+	}
+	got, err := os.ReadFile(filepath.Join(out, "guard-0-0-or.0-true.json"))
+	if err != nil {
+		t.Fatalf("no witness of Zero true: %v; stderr: %s", err, stderr.String())
+	}
+	if !strings.Contains(string(got), `{"event":"go"}`) {
+		t.Errorf("the witness of Zero true = %s, want go", got)
+	}
+	if !strings.Contains(stderr.String(), "the guard item of edge #0 (go), conjunct 0, or.1 true has no witness") {
+		t.Errorf("stderr = %q, want Unread true without a witness", stderr.String())
+	}
+}
