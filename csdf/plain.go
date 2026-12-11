@@ -37,7 +37,7 @@ func Plain(tree *cst.SyntaxTree) (*Diagram, error) {
 	var ends []*cst.EndEdgeSyntax
 	for _, e := range tree.Body {
 		switch e := e.(type) {
-		case *cst.CommentSyntax, *cst.IgnoreSyntax, *cst.UnchangedSyntax, *cst.CopiesSyntax, *cst.LintDisableSyntax:
+		case *cst.CommentSyntax, *cst.IgnoreSyntax, *cst.UnchangedSyntax, *cst.CopiesSyntax, *cst.ReadsSyntax, *cst.LintDisableSyntax:
 			continue
 		case *cst.ObserveSyntax:
 			d.Observes = append(d.Observes, observeOf(e))

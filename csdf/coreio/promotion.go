@@ -206,7 +206,7 @@ func (r *promotionReader) body(es []cst.Element) error {
 
 func (r *promotionReader) element(e cst.Element) error {
 	switch e := e.(type) {
-	case *cst.CommentSyntax, *cst.IgnoreSyntax, *cst.ObserveSyntax, *cst.UnchangedSyntax, *cst.CopiesSyntax, *cst.LintDisableSyntax:
+	case *cst.CommentSyntax, *cst.IgnoreSyntax, *cst.ObserveSyntax, *cst.UnchangedSyntax, *cst.CopiesSyntax, *cst.ReadsSyntax, *cst.LintDisableSyntax:
 		return nil
 	case *cst.InputsSyntax:
 		return r.inputs(e)

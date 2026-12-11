@@ -95,7 +95,8 @@ type LintDisableSyntax struct {
 }
 
 // Directive is what a directive of one representation (CSDF-POST-MODE,
-// CSDF-LANGUAGE, CSDF-INPUTS, CSDF-HINT-UNCHANGED, CSDF-HINT-COPIES)
+// CSDF-LANGUAGE, CSDF-INPUTS, CSDF-HINT-UNCHANGED, CSDF-HINT-COPIES,
+// CSDF-HINT-READS)
 // holds besides its body: the Representation it names, "" when it names none
 // (docs/REPRESENTATIONS.md), and BodyCol, the column its body starts at,
 // after the representation.
@@ -120,9 +121,10 @@ func (*LanguageSyntax) Marker() string  { return LanguageMarker }
 func (*InputsSyntax) Marker() string    { return InputsMarker }
 func (*UnchangedSyntax) Marker() string { return UnchangedMarker }
 func (*CopiesSyntax) Marker() string    { return CopiesMarker }
+func (*ReadsSyntax) Marker() string     { return ReadsMarker }
 
 // UnchangedSyntax is a CSDF-HINT-UNCHANGED line: Text, its body as written,
-// "<function> = <variable>, …" (docs/NEXT_STATE_FUNCTIONS.md).
+// "<variable>, …" (docs/NEXT_STATE_FUNCTIONS.md).
 type UnchangedSyntax struct {
 	Pos
 	Directive
@@ -130,8 +132,16 @@ type UnchangedSyntax struct {
 }
 
 // CopiesSyntax is a CSDF-HINT-COPIES line: Text, its body as written,
-// "<function> = <variable> ← <variable>, …" (docs/NEXT_STATE_FUNCTIONS.md).
+// "<variable> ← <variable>, …" (docs/NEXT_STATE_FUNCTIONS.md).
 type CopiesSyntax struct {
+	Pos
+	Directive
+	Text string
+}
+
+// ReadsSyntax is a CSDF-HINT-READS line: Text, its body as written,
+// "<key>: $<hole> …, …" (docs/NEXT_STATE_FUNCTIONS.md).
+type ReadsSyntax struct {
 	Pos
 	Directive
 	Text string
@@ -588,6 +598,16 @@ func (c *CopiesSyntax) MarshalJSON() ([]byte, error) {
 		BodyCol        int    `json:"body_col"`
 		Text           string `json:"text"`
 	}{"copies", c.Pos, c.Representation, c.BodyCol, c.Text})
+}
+
+func (r *ReadsSyntax) MarshalJSON() ([]byte, error) {
+	return json.Marshal(struct {
+		Kind string `json:"kind"`
+		Pos
+		Representation string `json:"representation"`
+		BodyCol        int    `json:"body_col"`
+		Text           string `json:"text"`
+	}{"reads", r.Pos, r.Representation, r.BodyCol, r.Text})
 }
 
 func (r *RepresentationsSyntax) MarshalJSON() ([]byte, error) {
