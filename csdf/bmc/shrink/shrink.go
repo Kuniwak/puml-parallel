@@ -26,6 +26,9 @@ type Reductions struct {
 	Cone, POR, Symmetry bool
 }
 
+// None says whether r chooses no reduction.
+func (r Reductions) None() bool { return !r.Cone && !r.POR && !r.Symmetry }
+
 // Properties are what the reductions are decided by, each asked only when
 // a reduction chosen needs it: Reads, what the checks data's properties
 // read (the cone and the independence); Symmetric, the checks data's
@@ -59,7 +62,7 @@ var ErrNoReduction = errors.New("no reduction chosen")
 // writes its key into the annotation explore.Annotation; every key of raw
 // this release does not read is written as it is read.
 func Shrink(raw []byte, r Reductions, p Properties) ([]byte, error) {
-	if !r.Cone && !r.POR && !r.Symmetry {
+	if r.None() {
 		return nil, ErrNoReduction
 	}
 	steps := []struct {
