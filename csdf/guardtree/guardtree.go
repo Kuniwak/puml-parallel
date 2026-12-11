@@ -51,13 +51,15 @@ func LeafPaths(t Tree) []string {
 // valued by values (values[i] those of trees[i] in the order of LeafPaths),
 // and per leaf whether it determines the value under masking MC/DC: every
 // and above it has its other operands true, and every or above it false.
-// An error is a tree of no kind or of more than one, or values not one per
-// leaf.
-func Decide(trees []Tree, values [][]bool) (bool, [][]bool, error) {
+// A value nil is a leaf not evaluated, as || and && short-circuit: it
+// determines nothing, and an and or an or holding one is of the value its
+// other operands decide alone. An error is a tree of no kind or of more
+// than one, or values not one per leaf.
+func Decide(trees []Tree, values [][]*bool) (bool, [][]bool, error) {
 	if len(values) != len(trees) {
 		return false, nil, fmt.Errorf("guardtree.Decide: values for %d conjuncts, not %d", len(values), len(trees))
 	}
-	var flat []bool
+	var flat []*bool
 	for i, t := range trees {
 		if err := t.valid(); err != nil {
 			return false, nil, fmt.Errorf("guardtree.Decide: conjunct %d: %w", i, err)
@@ -100,9 +102,11 @@ func (t Tree) valid() error {
 	return nil
 }
 
-// node is a tree evaluated: its value and its operands evaluated.
+// node is a tree evaluated: its value, whether its leaves decide one
+// (known), and its operands evaluated.
 type node struct {
 	value bool
+	known bool
 	leaf  bool
 	op    string // "or", "and" or "not"
 	subs  []node
@@ -110,34 +114,46 @@ type node struct {
 
 // evaluate is t evaluated, its leaves taking the first values of flat in
 // order, and the values of flat its leaves leave.
-func evaluate(t Tree, flat []bool) (node, []bool) {
+func evaluate(t Tree, flat []*bool) (node, []*bool) {
 	if t.Leaf {
-		return node{value: flat[0], leaf: true}, flat[1:]
+		n := node{known: flat[0] != nil, leaf: true}
+		if n.known {
+			n.value = *flat[0]
+		}
+		return n, flat[1:]
 	}
 	if t.Not != nil {
 		sub, rest := evaluate(*t.Not, flat)
-		return node{value: !sub.value, op: "not", subs: []node{sub}}, rest
+		return node{value: !sub.value, known: sub.known, op: "not", subs: []node{sub}}, rest
 	}
 	// An operand of value absorbing decides and or or alone.
 	op, operands, absorbing := "and", t.And, false
 	if t.Or != nil {
 		op, operands, absorbing = "or", t.Or, true
 	}
-	n := node{op: op, value: !absorbing}
+	n := node{op: op, value: !absorbing, known: true}
+	absorbed := false
 	for _, o := range operands {
 		var sub node
 		sub, flat = evaluate(o, flat)
 		n.subs = append(n.subs, sub)
-		if sub.value == absorbing {
-			n.value = absorbing
-		}
+		n.known = n.known && sub.known
+		absorbed = absorbed || sub.absorbs(absorbing)
+	}
+	if absorbed {
+		n.value, n.known = absorbing, true
 	}
 	return n, flat
 }
 
+// absorbs says whether n is known to be of the value absorbing.
+func (n node) absorbs(absorbing bool) bool { return n.known && n.value == absorbing }
+
 // mark appends to deter, per leaf of n in order, whether it determines the
-// guard, unmasked saying whether n does.
+// guard, unmasked saying whether n does; a node of no known value
+// determines nothing.
 func (n node) mark(unmasked bool, deter *[]bool) {
+	unmasked = unmasked && n.known
 	if n.leaf {
 		*deter = append(*deter, unmasked)
 		return
@@ -146,7 +162,7 @@ func (n node) mark(unmasked bool, deter *[]bool) {
 	// true one; that of not by none.
 	absorbing := n.op == "or"
 	for i, sub := range n.subs {
-		masked := slices.ContainsFunc(slices.Delete(slices.Clone(n.subs), i, i+1), func(o node) bool { return o.value == absorbing })
+		masked := slices.ContainsFunc(slices.Delete(slices.Clone(n.subs), i, i+1), func(o node) bool { return o.absorbs(absorbing) })
 		sub.mark(unmasked && !masked, deter)
 	}
 }
