@@ -1020,8 +1020,8 @@ release" in these documents is step 5:
    hole as `index` and `field`, and an `any_value` for every variable a post leaves free, so
    the rewritten diagram means under step 5 what the original means now.
    Results do not change. A `${term}` hole inside an atom is written as it
-   is until how its hole is named is decided with item 14 of the
-   Implementation order (item 12).
+   is until item 14 of the Implementation order, which writes it as the
+   glue's `let` (item 12).
 5. **Major.** The parser refuses ` ∧ ` and `${term}`, naming the csdflint
    mode; every tool that reads clause structure (Tools) requires a glue,
    given or the default glue of the language (docs/GLUE_COMMANDS.md),
