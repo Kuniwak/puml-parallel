@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 )
 
 // Interpreter is the python3 to run: named (a -python option), then
@@ -53,10 +54,14 @@ type CommandNotFoundError struct {
 }
 
 func (e *CommandNotFoundError) Error() string {
-	if e.Option == "" {
-		return fmt.Sprintf("the command %s cannot be found (%v); install it, or name another with $%s", e.Command, e.Err, e.Variable)
+	var by []string
+	if e.Option != "" {
+		by = append(by, e.Option)
 	}
-	return fmt.Sprintf("the command %s cannot be found (%v); install it, or name another with %s or $%s", e.Command, e.Err, e.Option, e.Variable)
+	if e.Variable != "" {
+		by = append(by, "$"+e.Variable)
+	}
+	return fmt.Sprintf("the command %s cannot be found (%v); install it, or name another with %s", e.Command, e.Err, strings.Join(by, " or "))
 }
 
 func (e *CommandNotFoundError) Unwrap() error { return e.Err }

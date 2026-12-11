@@ -14,8 +14,11 @@ import (
 )
 
 // Options are the command's: the common options and DEFS, the paths
-// given.
-type Options = tools.DefsOptions
+// given, and Python, the interpreter the glue runs by (--python).
+type Options struct {
+	tools.DefsOptions
+	Python string
+}
 
 // NewCommandFunc composes the bundled glue g's command function,
 // for its main package, csdfhelp's registry and the tests.
@@ -40,8 +43,8 @@ line of its %[4]s.
 %[3]s
 
 The glue is Python (standard library only, 3.11 or later); this binary
-carries its sources and runs them with $CSDF_PYTHON, a path or a name on the
-PATH, else python3. The sources are unpacked once per content under
+carries its sources and runs them with the interpreter --python names, a
+path or a name on the PATH, python3 unless told otherwise. The sources are unpacked once per content under
 $CSDF_CACHE/csdfbmc, else under the user cache directory, shared by every
 bundled glue written in Python.
 
@@ -53,11 +56,12 @@ Examples:
   $ %s
 `, g.Example)
 		}
+		python := flags.String("python", "python3", "the interpreter the glue runs by, a path or a name on the PATH")
 		opts, err := tools.ParseDefsOptions(flags, args)
 		if err != nil {
 			return nil, fmt.Errorf("gluecmd.NewParseOptionsFunc: %w", err)
 		}
-		return opts, nil
+		return &Options{DefsOptions: *opts, Python: *python}, nil
 	}
 }
 
@@ -75,7 +79,7 @@ func NewMainFunc(g gluelaunch.BundledGlue) cli.MainFunc[*Options] {
 		if tools.Convention(g.Convention).Print(opts.Convention, inout.Stdout) {
 			return nil
 		}
-		python, err := gluelaunch.Command(gluelaunch.Choice{Variable: "CSDF_PYTHON", Default: "python3"}, inout.Env)
+		python, err := gluelaunch.Command(gluelaunch.Choice{Named: opts.Python, Option: "--python"}, inout.Env)
 		if err != nil {
 			return &tools.ExitStatusError{Status: 2, Message: err.Error()}
 		}

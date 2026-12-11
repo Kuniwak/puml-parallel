@@ -85,7 +85,7 @@ func TestTheGoGlueThatCannotStartIsExit2BeforeHello(t *testing.T) {
 	}{
 		"DEFS that do not compile": {env: cli.EnvMapOf(os.Environ()), args: []string{broken}, needsGo: true, want: "undefinedName"},
 		"a directory as DEFS":      {env: map[string]string{}, args: []string{t.TempDir()}, want: "a directory"},
-		"a CSDF_GO not found":      {env: map[string]string{"CSDF_GO": "/no/such/go"}, want: "/no/such/go"},
+		"a --go not found":         {env: map[string]string{}, args: []string{"--go", "/no/such/go"}, want: "/no/such/go"},
 	}
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {
@@ -109,10 +109,10 @@ func TestTheGoGlueThatCannotStartIsExit2BeforeHello(t *testing.T) {
 func TestTheGoGlueIsBuiltInTheEnvironmentOfTheTool(t *testing.T) {
 	// Setup: a go command that records $MARK and fails.
 	goCmd, recorded := gluetest.EnvRecordingGo(t, "MARK")
-	env := map[string]string{"CSDF_CACHE": t.TempDir(), "CSDF_GO": goCmd, "MARK": "of the tool"}
+	env := map[string]string{"CSDF_CACHE": t.TempDir(), "MARK": "of the tool"}
 
 	// Execute
-	status, spy := cli.RunSpied(t.Context(), command(), env, bmcgluetest.Hello, defs)
+	status, spy := cli.RunSpied(t.Context(), command(), env, bmcgluetest.Hello, "--go", goCmd, defs)
 
 	// Assert
 	mark, err := recorded()

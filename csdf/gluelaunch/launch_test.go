@@ -124,6 +124,18 @@ func TestCacheRootWithoutTheVariableOrAUserCacheDirectoryIsAnError(t *testing.T)
 	}
 }
 
+// A command chosen by an option alone, as a glue chooses its own, is
+// reported naming the option.
+func TestACommandChosenByAnOptionAloneIsReportedWithoutAVariable(t *testing.T) {
+	// Exercise
+	_, err := gluelaunch.Command(gluelaunch.Choice{Named: "/no/such/python3", Option: "--python", Default: "python3"}, func(string) string { return "" })
+
+	// Verify
+	if err == nil || !strings.HasSuffix(err.Error(), "install it, or name another with --python") {
+		t.Errorf("err = %v, want it to name --python alone", err)
+	}
+}
+
 func TestACommandChosenByAVariableAloneIsReportedWithoutAnOption(t *testing.T) {
 	// Setup
 	env := func(k string) string { return map[string]string{"CSDF_PYTHON": "/no/such/python3"}[k] }
