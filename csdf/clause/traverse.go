@@ -313,3 +313,48 @@ func Hinted(f And, named func(v Free) bool) And {
 	}
 	return And{Conjuncts: cs}
 }
+
+// HintedAccesses is f with each hole of its atoms holding an access, an
+// Index or a Field, and no hint, hinted by the access's last name: the
+// field's, else the name of the map it reads at its root, so that a writer
+// writes it as a let of a hole of that name (docs/NO_BUILTIN_SYNTAX.md,
+// Implementation order, item 14). A hole whose root is no free variable is
+// left as it is.
+func HintedAccesses(f And) And {
+	cs := make([]Formula, len(f.Conjuncts))
+	for i, c := range f.Conjuncts {
+		switch c := c.(type) {
+		case Atom:
+			parts := make([]Part, len(c.Parts))
+			for j, p := range c.Parts {
+				if h, ok := p.(Hole); ok && h.Hint == "" {
+					if name, ok := accessName(h.Term); ok {
+						p = Hole{Term: h.Term, Hint: name}
+					}
+				}
+				parts[j] = p
+			}
+			cs[i] = Atom{Parts: parts}
+		case Exists:
+			cs[i] = Exists{Hint: c.Hint, Type: c.Type, Body: HintedAccesses(c.Body)}
+		case And:
+			cs[i] = HintedAccesses(c)
+		default:
+			cs[i] = c
+		}
+	}
+	return And{Conjuncts: cs}
+}
+
+// accessName is the last name of the access t: its field's, else its
+// root's; ok false when t is no access or its root no free variable.
+func accessName(t Term) (string, bool) {
+	switch t := t.(type) {
+	case Field:
+		return t.Name, true
+	case Index:
+		root, ok := Root(t).(Free)
+		return root.Name, ok
+	}
+	return "", false
+}
