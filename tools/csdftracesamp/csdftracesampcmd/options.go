@@ -167,7 +167,6 @@ checks run on them and what they print.
 
 		var glue gluelaunch.GivenGlues
 		toolglue.DeclareLiftOptions(flags, &glue)
-		toolglue.DeclarePythonOption(flags, &glue.Python)
 
 		if err := flags.Parse(args); err != nil {
 			if errors.Is(err, flag.ErrHelp) {
