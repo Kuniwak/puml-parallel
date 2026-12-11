@@ -275,15 +275,7 @@ func (l *lines) line(format string, args ...any) {
 // test writes c as a test: fail when it does not hold, after returning an
 // error of its call.
 func (l *lines) test(c condition, fail string) {
-	for _, r := range c.pre {
-		l.line("%s, ok, err := %s", r.name, r.call)
-		l.line("if err != nil {")
-		l.line("\treturn nil, err")
-		l.line("}")
-		l.line("if !ok {")
-		l.line("\t%s", fail)
-		l.line("}")
-	}
+	l.reads(c.pre, fail)
 	if !c.errs {
 		l.line("if !(%s) {", c.expr)
 		l.line("\t%s", fail)
@@ -295,6 +287,20 @@ func (l *lines) test(c condition, fail string) {
 	l.line("} else if !ok {")
 	l.line("\t%s", fail)
 	l.line("}")
+}
+
+// reads writes each of pre read into its name: fail when it is missing,
+// after returning an error of its call.
+func (l *lines) reads(pre []read, fail string) {
+	for _, r := range pre {
+		l.line("%s, ok, err := %s", r.name, r.call)
+		l.line("if err != nil {")
+		l.line("\treturn nil, err")
+		l.line("}")
+		l.line("if !ok {")
+		l.line("\t%s", fail)
+		l.line("}")
+	}
 }
 
 // step writes the Step of e, at at, as the Go function name, its source
@@ -377,11 +383,7 @@ func (w *transitionsWriter) step(b *strings.Builder, name string, at place, vars
 	}
 	l.line("c.Held()")
 	for i, f := range frames {
-		w.usesBuiltins = true
-		l.line("frame%d, err := builtins.Frame(%s, %s, %s)", i, f.base, goValues(f.keys), goValues(f.entries))
-		l.line("if err != nil {")
-		l.line("\treturn nil, err")
-		l.line("}")
+		w.frame(l, i, f)
 	}
 	l.line("var out [][]*value.Value")
 	loops := 0
@@ -427,6 +429,15 @@ func (w *transitionsWriter) step(b *strings.Builder, name string, at place, vars
 	l.depth--
 	l.line("}")
 	return chosen, nil
+}
+
+// frame writes the frame i, f, as frameI (builtins.Frame).
+func (w *transitionsWriter) frame(l *lines, i int, f frame) {
+	w.usesBuiltins = true
+	l.line("frame%d, err := builtins.Frame(%s, %s, %s)", i, f.base, goValues(f.keys), goValues(f.entries))
+	l.line("if err != nil {")
+	l.line("\treturn nil, err")
+	l.line("}")
 }
 
 // scopeOf is the scope of a step from a source holding vars, of an event
