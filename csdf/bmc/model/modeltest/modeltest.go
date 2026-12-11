@@ -96,6 +96,9 @@ func (g *Graph) Symmetric() (model.Representative, error) { return nil, nil }
 // Counting counts nothing.
 func (g *Graph) Counting() (model.Model, model.Counted) { return g, nil }
 
+// Leaves are none: a graph has no guards.
+func (g *Graph) Leaves() model.Leaves { return nil }
+
 // Identity is the graph's, none.
 func (g *Graph) Identity() string { return "" }
 

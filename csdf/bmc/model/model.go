@@ -134,7 +134,19 @@ type Labels interface {
 	// driver's --symmetry stores a state by; nil when the model renames
 	// nothing, an error when it refuses the declaration.
 	Symmetric() (Representative, error)
+	// Leaves are the values of the leaves of the guard of each edge out
+	// of a state, taken or not, which the guard driver records; nil when
+	// the model gives none, whose guard driver refuses it.
+	Leaves() Leaves
 }
+
+// Leaves are the values of the leaves of the guard of the edge of index
+// edge out of s, of an event receiving received, a value per received
+// field in order (Inputs): per conjunct of the guard in order, the value
+// of each of its leaves in the order of guardtree.LeafPaths, nil of a
+// leaf the guard does not evaluate, as || and && short-circuit. An edge
+// not out of s is an error.
+type Leaves func(ctx context.Context, s State, edge int, received []*value.Value) ([][]*bool, error)
 
 // Representative is the one state a model stores each renaming of s by
 // (Labels.Symmetric).

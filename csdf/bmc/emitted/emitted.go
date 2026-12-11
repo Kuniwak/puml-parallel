@@ -595,6 +595,32 @@ func (m *emittedModel) Counting() (model.Model, model.Counted) {
 	}
 }
 
+// Leaves are those of each edge's Guard, of the variables of the state
+// and the fields of the event: each received of the values given, each
+// sent of the variable of its name.
+func (m *emittedModel) Leaves() model.Leaves {
+	return func(_ context.Context, s model.State, i int, received []*value.Value) ([][]*bool, error) {
+		if i < 0 || i >= len(m.d.Edges) {
+			return nil, fmt.Errorf("emitted.Leaves: no edge %d", i)
+		}
+		e := &m.d.Edges[i]
+		if e.Src != s.Control {
+			return nil, fmt.Errorf("emitted.Leaves: the edge %d is out of %s, not %s", i, e.Src, s.Control)
+		}
+		if len(received) != len(e.Received) {
+			return nil, fmt.Errorf("emitted.Leaves: the edge %d receives %d fields, but %d values are given", i, len(e.Received), len(received))
+		}
+		if e.Guard == nil {
+			return nil, fmt.Errorf("emitted.Leaves: the edge %d, %s --> %s, gives no values of the leaves of its guard", i, e.Src, e.Dst)
+		}
+		guard, err := e.Guard(m.calls, s.Values, m.fields(i, s.Values, received))
+		if err != nil {
+			return nil, fmt.Errorf("emitted.Leaves: the edge %d, %s --> %s: %w", i, e.Src, e.Dst, err)
+		}
+		return guard, nil
+	}
+}
+
 // Symmetric is the representative of the renamings of a state by the
 // symmetry the diagram is annotated with (symmetry.Renaming); none of a
 // diagram not annotated, which a driver's --symmetry refuses

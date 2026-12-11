@@ -3,6 +3,7 @@ package emitted_test
 import (
 	"context"
 	"errors"
+	"strings"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
@@ -569,5 +570,60 @@ func TestADefinitionSeesAnInstanceAsItsFamilyShowsIt(t *testing.T) {
 	want := value.Map(value.Entry{Key: value.String("a"), Val: value.Instance(value.Map(), []string{"on"}, []string{"on"})})
 	if len(got) != 1 || !value.Equal(got[0], want) {
 		t.Errorf("Seen = %v, want %v", got, want)
+	}
+}
+
+func TestLeavesAreThoseOfTheGuardOfAnEdgeTakenOrNotOfTheReceivedValuesGiven(t *testing.T) {
+	for name, c := range map[string]struct {
+		s        model.State
+		edge     int
+		received []*value.Value
+		want     [][]*bool
+	}{
+		"an edge its guard enables":  {state("counting", 0, 0), 0, []*value.Value{value.Int(1)}, [][]*bool{{new(true)}}},
+		"an edge its guard disables": {state("counting", 0, 0), 0, []*value.Value{value.Int(0)}, [][]*bool{{new(false)}}},
+		"an edge receiving nothing":  {state("counting", 0, 0), 1, nil, [][]*bool{{new(false)}}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			leaves := newCounter(t).Leaves()
+
+			// Execute
+			got, err := leaves(t.Context(), c.s, c.edge, c.received)
+
+			// Verify
+			if err != nil {
+				t.Fatal(err)
+			}
+			if diff := cmp.Diff(c.want, got); diff != "" {
+				t.Errorf("Leaves (-want +got):\n%s", diff)
+			}
+		})
+	}
+}
+
+func TestLeavesRefuseAnEdgeNotOutOfTheStateOrValuesNotOnePerReceivedField(t *testing.T) {
+	for name, c := range map[string]struct {
+		s        model.State
+		edge     int
+		received []*value.Value
+		want     string
+	}{
+		"an edge out of another state": {state("counting", 0, 0), 2, []*value.Value{value.Int(2)}, "the edge 2 is out of waiting, not counting"},
+		"no edge of the index":         {state("counting", 0, 0), 3, nil, "no edge 3"},
+		"too few values":               {state("counting", 0, 0), 0, nil, "the edge 0 receives 1 fields, but 0 values are given"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			// Setup
+			leaves := newCounter(t).Leaves()
+
+			// Execute
+			_, err := leaves(t.Context(), c.s, c.edge, c.received)
+
+			// Verify
+			if err == nil || !strings.Contains(err.Error(), c.want) {
+				t.Errorf("Leaves error = %v, want one holding %q", err, c.want)
+			}
+		})
 	}
 }
