@@ -78,8 +78,10 @@ func NeedsStep2(f Formula) (bool, error) {
 			if !free || !startsHoleName(firstRune(v.Name)) {
 				return true, nil
 			}
-			if next, ok := partAt(f.Parts, i+1).(Text); ok && !v.Primed && firstRune(string(next)) == '\'' {
-				return true, nil
+			if i+1 < len(f.Parts) && !v.Primed {
+				if next, ok := f.Parts[i+1].(Text); ok && firstRune(string(next)) == '\'' {
+					return true, nil
+				}
 			}
 		}
 		return false, nil
@@ -443,12 +445,4 @@ func (pr *printer) promote(p Promote) (string, error) {
 		}
 	}
 	return string(toolPrefix) + string(p.Op) + "(" + body + " | " + strings.Join(args, ", ") + ")", nil
-}
-
-// partAt is ps[i], nil past its end.
-func partAt(ps []Part, i int) Part {
-	if i >= len(ps) {
-		return nil
-	}
-	return ps[i]
 }

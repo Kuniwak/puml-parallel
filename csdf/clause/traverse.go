@@ -471,13 +471,13 @@ func CalledApplications(f And) And {
 			for _, p := range c.Parts {
 				if h, ok := p.(Hole); ok {
 					if app, ok := h.Term.(App); ok {
-						parts = append(parts, callParts(app)...)
+						parts = append(parts, CallParts(app)...)
 						continue
 					}
 				}
 				parts = append(parts, p)
 			}
-			cs[i] = Atom{Parts: mergedText(parts)}
+			cs[i] = Atom{Parts: MergedText(parts)}
 		case Exists:
 			cs[i] = Exists{Hint: c.Hint, Type: c.Type, Body: CalledApplications(c.Body)}
 		case And:
@@ -489,9 +489,9 @@ func CalledApplications(f And) And {
 	return And{Conjuncts: cs}
 }
 
-// callParts are the parts writing the call app: its function's name, then
+// CallParts are the parts writing the call app: its function's name, then
 // its arguments, each a hole, the text of a literal, or a call itself.
-func callParts(app App) []Part {
+func CallParts(app App) []Part {
 	parts := []Part{Text(app.Fn + "(")}
 	for i, a := range app.Args {
 		if i > 0 {
@@ -501,7 +501,7 @@ func callParts(app App) []Part {
 		case Lit:
 			parts = append(parts, Text(a.Text))
 		case App:
-			parts = append(parts, callParts(a)...)
+			parts = append(parts, CallParts(a)...)
 		default:
 			parts = append(parts, Hole{Term: a})
 		}
@@ -509,8 +509,8 @@ func callParts(app App) []Part {
 	return append(parts, Text(")"))
 }
 
-// mergedText is ps with each run of texts one text.
-func mergedText(ps []Part) []Part {
+// MergedText is ps with each run of texts one text.
+func MergedText(ps []Part) []Part {
 	var out []Part
 	for _, p := range ps {
 		if t, ok := p.(Text); ok && len(out) > 0 {
@@ -534,7 +534,7 @@ func AppliedInConstruct(f And) (b Builtin, fn string, ok bool) {
 		switch c := c.(type) {
 		case Builtin:
 			for _, a := range c.Args {
-				if fn, ok := appliedIn(a); ok {
+				if fn, ok := AppliedIn(a); ok {
 					return c, fn, true
 				}
 			}
@@ -551,19 +551,19 @@ func AppliedInConstruct(f And) (b Builtin, fn string, ok bool) {
 	return Builtin{}, "", false
 }
 
-// appliedIn is the name of the first function t applies, ok false when t
+// AppliedIn is the name of the first function t applies, ok false when t
 // applies none.
-func appliedIn(t Term) (string, bool) {
+func AppliedIn(t Term) (string, bool) {
 	switch t := t.(type) {
 	case App:
 		return t.Fn, true
 	case Index:
-		if fn, ok := appliedIn(t.Map); ok {
+		if fn, ok := AppliedIn(t.Map); ok {
 			return fn, true
 		}
-		return appliedIn(t.Key)
+		return AppliedIn(t.Key)
 	case Field:
-		return appliedIn(t.Of)
+		return AppliedIn(t.Of)
 	}
 	return "", false
 }
