@@ -4,6 +4,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"testing"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/glueconformance"
@@ -16,7 +17,11 @@ func TestMain(m *testing.M) {
 
 // offered is the hello of the Isabelle glue: the services it provides and
 // the requests it supports.
-var offered = glueconformance.Offering([]string{"proof", "rendering"}, []string{"lift"})
+// provides are the services the glue provides; the emit cases are
+// asked of it once emit is among them.
+var provides = []string{"proof", "rendering"}
+
+var offered = glueconformance.Offering(provides, []string{"lift"})
 
 func TestTheIsabelleGlueAnswersEveryRequestAsTheConformanceAnswersSay(t *testing.T) {
 	// The answers are the reference glue's, csdfglue-isabelle-noprover's
@@ -33,6 +38,13 @@ func TestTheIsabelleGlueAnswersEveryRequestAsTheConformanceAnswersSay(t *testing
 		{name: "handshake", defs: []string{"CsdfDefs.thy"}, as: glueconformance.Verbatim},
 		{name: "render", as: glueconformance.ErrorsOnly},
 		{name: "lift", as: glueconformance.ErrorsOnly},
+	}
+	if slices.Contains(provides, "emit") {
+		tests = append(tests, struct {
+			name string
+			defs []string
+			as   func(answers []byte) []byte
+		}{name: "emit", defs: []string{"CsdfDefs.thy"}, as: glueconformance.Verbatim})
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

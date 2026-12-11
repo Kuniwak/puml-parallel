@@ -107,8 +107,8 @@ func Open(prover target.Name, defs ...string) (*Glue, error) {
 	}
 	g.session = &pyprotocol.Session{
 		Language: string(prover),
-		Hello:    pyvalue.Obj("provides", pyvalue.List{"proof", "rendering"}, "markers", provermarkers.Version, "reads", reads, "supports", pyvalue.List{"lift"}),
-		Requests: map[string]pyprotocol.Handler{"define": g.define, "defs": g.defs, "render": g.render, "lift": g.lift},
+		Hello:    pyvalue.Obj("provides", pyvalue.List{"proof", "rendering", "emit"}, "markers", provermarkers.Version, "reads", reads, "supports", pyvalue.List{"lift"}),
+		Requests: map[string]pyprotocol.Handler{"emit": g.emit, "define": g.define, "defs": g.defs, "render": g.render, "lift": g.lift},
 		Unknown: func(r *pyvalue.Object) (*pyvalue.Object, error) {
 			op, _ := r.Get("op")
 			return pyvalue.Obj("error", "this proof glue has no request "+pyvalue.Repr(op)), nil

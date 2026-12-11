@@ -1,8 +1,8 @@
 {"error": "say hello first: the protocol is agreed on by hello"}
 {"error": "this glue speaks protocol 3, not 2"}
 {"error": "this glue speaks protocol 3, not 1"}
-{"language": "lean", "protocol": 3, "provides": ["proof", "rendering"], "markers": "2", "reads": ["1", "2"], "supports": ["lift"]}
-{"language": "lean", "protocol": 3, "provides": ["proof", "rendering"], "markers": "2", "reads": ["1", "2"], "supports": ["lift"]}
+{"language": "lean", "protocol": 3, "provides": ["proof", "rendering", "emit"], "markers": "2", "reads": ["1", "2"], "supports": ["lift"]}
+{"language": "lean", "protocol": 3, "provides": ["proof", "rendering", "emit"], "markers": "2", "reads": ["1", "2"], "supports": ["lift"]}
 {"files": {"CsdfDefs.lean": "import CsdfValue\n\n-- DEFS the conformance session is started with: defs answers it\n-- verbatim, \"ü\", a tab\tand a quote \" included.\ndef Val.num : Val → Int\n  | .ValInt i => i\n  | _ => 0\n"}}
 {"error": "this proof glue has no request 'prelude'"}
 {"definition": "x > y'"}
@@ -214,7 +214,7 @@
 {"error": "ValueError: {'tuple': 'x'} is not a value in the tagged encoding: a scalar, or one of ['tuple', 'set', 'map', 'instance'] as the only key"}
 {"error": "this proof glue has no request 'ghosts'"}
 {"error": "this proof glue has no request None"}
-{"language": "lean", "protocol": 3, "provides": ["proof", "rendering"], "markers": "2", "reads": ["1", "2"], "supports": ["lift"]}
+{"language": "lean", "protocol": 3, "provides": ["proof", "rendering", "emit"], "markers": "2", "reads": ["1", "2"], "supports": ["lift"]}
 {"error": "this proof glue has no request None"}
 {"error": "ValueError: a request is a JSON object, not [1, 2]"}
 {"error": "ValueError: a request is a JSON object, not 'text'"}

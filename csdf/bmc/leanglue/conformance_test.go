@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -20,12 +21,17 @@ const (
 	conformance = "testdata/conformance"
 	liftData    = "testdata/lift"
 	lintData    = "testdata/lint"
+	emitData    = "testdata/emit"
 )
 
 // offered is the hello of the Lean glue: the services it provides and the
 // requests it supports, lint and lint_function among them, which only the
 // Lean glue answers.
-var offered = glueconformance.Offering([]string{"proof", "rendering"}, []string{"lift", "lint", "lint_function"})
+// provides are the services the glue provides; the emit cases are
+// asked of it once emit is among them.
+var provides = []string{"proof", "rendering"}
+
+var offered = glueconformance.Offering(provides, []string{"lift", "lint", "lint_function"})
 
 func TestTheLeanGlueAnswersEveryRequestAsTheConformanceAnswersSay(t *testing.T) {
 	// The answers are the reference glue's, csdfglue-lean-noprover's
@@ -41,6 +47,13 @@ func TestTheLeanGlueAnswersEveryRequestAsTheConformanceAnswersSay(t *testing.T) 
 	}{
 		{name: "conformance", requests: filepath.Join(conformance, "lean.jsonl"), defs: []string{filepath.Join(conformance, "CsdfDefs.lean")}, as: glueconformance.Verbatim},
 		{name: "lift", requests: filepath.Join(liftData, "lift.jsonl"), as: glueconformance.ErrorsOnly},
+	}
+	if slices.Contains(provides, "emit") {
+		tests = append(tests, struct {
+			name, requests string
+			defs           []string
+			as             func(answers []byte) []byte
+		}{name: "emit", requests: filepath.Join(emitData, "emit.jsonl"), defs: []string{filepath.Join(emitData, "CsdfDefs.lean")}, as: glueconformance.Verbatim})
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
