@@ -217,7 +217,8 @@ Implementation order
 8. The Go backends, obligationirc and `-target` removed (major release).
 9. The CSP-Prover bridge, Isabelle and Lean.
 10. The shapes in step with #515 step 1.5: promotion, `∃` and
-    `any_value`, the builtins, `@apply` and `@inputs`.
+    `any_value`, the builtins, next-state-func posts and input functions
+    (docs/NEXT_STATE_FUNCTIONS.md, revised by #651).
 11. Joined with #515 steps 5.1 and 5.2: the definitions of step 3
     exported and tested against the Go model.
 

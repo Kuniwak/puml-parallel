@@ -731,7 +731,8 @@ provide `build`, the default build of fixed toolchain and flags
 
 The files are the model compiled into a native package of the language:
 the diagram's transitions (its edges, guards, posts, start and end
-edges), its input functions (`CSDF-INPUTS`) and the checks data (the
+edges), its input functions (`CSDF-INPUTS`, found by name from the
+channel after S7′ of docs/NEXT_STATE_FUNCTIONS.md) and the checks data (the
 types, the invariants, the ghosts, the environment and the needs) are
 source of the language calling the atoms and DEFS directly, and the
 driver is called from that package. Nothing of the diagram or of the
@@ -774,11 +775,12 @@ of an input function violates its precondition, the result unspecified
 (an emitted model answers `emitted.ErrMissing` once the conjuncts of the
 guard reading no field an input function gives held). The definitions
 see an instance as the walk shows it (`value.Visible`). Every other
-shape, `@apply`, `∃`, `any_value`, an entry or a field read elsewhere,
+shape, `apply`, `∃`, `any_value`, an entry or a field read elsewhere,
 as by `@frame`, and the term `f(t)`, is refused by a
-`compile.ShapeError` naming it rather than interpreted; `@apply`, which
-the IR of #531 gives (`post_mode`), is written by S4 of #512, the walk
-not evaluating it either. The adapter that presented the walk as a model
+`compile.ShapeError` naming it rather than interpreted; a next-state-func
+post, which the IR of #531 gives (`post_mode`), is written by S4′ of
+#512, the walk not evaluating it either, and the internal `apply` it is
+today is removed by S0′ (#651). The adapter that presented the walk as a model
 (`explore.AdaptOpen` over `inprocess.Model`) is removed (#515, step
 1.6): every model a driver reads is emitted.
 

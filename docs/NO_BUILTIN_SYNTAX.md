@@ -30,18 +30,21 @@ csdfrefinement lifting them through the glue -prover names. Not yet:
   package csdf/gomarkers, in-process (docs/GLUE_COMMANDS.md, step 8),
   where every tool asks csdfglue-go;
 - the sample test of a glue's evaluation of a marker (Soundness);
-- csdfirbmc and the Go walk reading the internal `apply` and the
-  constructs that have no builtin (`promote_inputs`, `join`, `hide`, `promote`, `create`, `remove`), which
+- csdfirbmc and the Go walk reading the constructs that have no builtin
+  (`promote_inputs`, `join`, `promote`, `create`, `remove`), which
   it refuses with exit 2;
 - the 2026-12-04 revision from item 4 of the Implementation order, below;
 - the glue commands of docs/GLUE_COMMANDS.md, from the major release.
 
 Directives that stay the tools' syntax:
 
-- `CSDF-POST-MODE` and `CSDF-INPUTS`, for optimisation by transformers
-  (a post as a function returning the list of transitions);
-- `CSDF-HINT-UNCHANGED` and `CSDF-HINT-COPIES`, hints for optimisation
-  that the checker checks on every call (docs/NEXT_STATE_FUNCTIONS.md).
+- `CSDF-POST-MODE`, saying a post is a function returning the list of
+  states after the step (`CSDF-INPUTS` is removed by #651: a channel's
+  input function is found by name, docs/NEXT_STATE_FUNCTIONS.md, Input
+  functions);
+- `CSDF-HINT-UNCHANGED`, `CSDF-HINT-COPIES` and `CSDF-HINT-READS`, hints
+  for optimisation that are data of the edge and that the checker checks
+  on every call (docs/NEXT_STATE_FUNCTIONS.md).
 
 Open, outside this record:
 
@@ -141,7 +144,7 @@ the diagram records and the commands on the PATH
 - the holes of an atom (`$x`, `$x'`, a bound `?x` in its scope, `\$`;
   Holes, below), by which the tools substitute and rename without parsing
   an atom (P2, P3);
-- directives (`' CSDF-OBSERVE`, `' CSDF-INPUTS`, `' CSDF-POST-MODE`,
+- directives (`' CSDF-OBSERVE`, `' CSDF-POST-MODE`,
   `' CSDF-HINT-UNCHANGED`, `' CSDF-HINT-COPIES`, …) and the new `' CSDF-LANGUAGE`
   (below).
 
@@ -187,10 +190,10 @@ next-state terms:
 | `frame` | TERM after, TERM before, TERM key, … | `@frame` |
 | `empty` | TERM | `@empty` |
 | `exists` | TYPE, bound hole, FORM | `@exists`, the ∃ of hiding and promotion (planned: neither writes it, a hidden field and a promoted `tau`'s instance being bound by the step, docs/NEXT_STATE_FUNCTIONS.md, Hidden events keep their origin) |
-| `inputs` | ATOM (the input function, its holes the reads), NAMES fields | `@inputs` |
-| `promote_inputs` | FORM, TERM map, TERM key | `@promote_inputs` |
+| `inputs` | ATOM (the input function, its holes the reads), NAMES fields | `@inputs`; removed with S7′ (#651) |
+| `promote_inputs` | FORM, TERM map, TERM key | `@promote_inputs`; replaced with S7′ by `promote_input` and `join_inputs` (docs/NEXT_STATE_FUNCTIONS.md, Input functions) |
 | `join` | FORM, FORM | `@join` |
-| `hide` | FORM, NAME | `@hide` |
+| `hide` | FORM, NAME | `@hide`; removed (#651): csdfhide adds nothing to the post |
 | `promote` | TERM map, TERM key, STATE source, STATE target, FORM (optional) | `@promote` |
 | `create` | TERM map, TERM key, STATE target, FORM (optional) | `@create` |
 | `remove` | TERM map, TERM key, STATE source | `@remove` |
@@ -202,25 +205,23 @@ next-state terms:
 
 What the parser gets from an edge's post, the author's atom, and from
 its directive lines (`CSDF-HINT-UNCHANGED`, `CSDF-HINT-COPIES`,
-`CSDF-HINT-READS`, `CSDF-INPUTS`) is never spelled as a marker, in any
-glue's language: it has a surface form already, and a second spelling
-would give an author two. Markers exist only for the constructs the tools
-generate that have no surface form (`at`, `exists`, `let`, `promote`,
-`join`, `hide`, …). `apply`, which `@apply` was, is therefore no
-construct: it is internal only, a node of the clause tree and a conjunct
-of the diagram JSON (`{"kind": "apply", "post": ATOM, "out": [{"var":
-TERM, "key": KEY}, ...], "unchanged": [TERM, ...], "copies": [{"to":
-TERM, "from": TERM}, ...], "reads": [{"key": KEY, "holes": [TERM, ...]},
-...]}`, csdf/core/json.go, README), never a FORM of the glue protocol.
-The parser builds it from an edge's post and the edge's hint lines, and
-a tool writing a CSDF writes it back as that post's atom and those directive lines before
-the edge, also when it is nested in a generated term such as `promote`,
-`join` or `hide`, whose FORM argument is then the plain atom. No glue
-renders or lifts it. Which hints a composed edge carries when two edges'
-`@apply` meet in one edge, as `join` makes them, where two `reads` may
-name one key, is open until step S6 (docs/NEXT_STATE_FUNCTIONS.md,
-Consequences). `inputs` has the same surface form, its `CSDF-INPUTS`
-line, and loses its marker in step S7.
+`CSDF-HINT-READS`) is never spelled as a marker, in any glue's language:
+it has a surface form already, and a second spelling would give an
+author two. Markers exist only for the constructs the tools generate that
+have no surface form (`at`, `exists`, `let`, `promote`, `join`, …). The
+internal `apply`, which `@apply` was, is removed (#651): in
+next-state-func mode an edge's post is its atom, called as a transition
+function because `CSDF-POST-MODE` says so, and the hints are data of the
+edge, in `core.Edge` and on the edge in the diagram JSON, not in the
+post (docs/NEXT_STATE_FUNCTIONS.md, Grammar). A composing tool keeps
+the hints of the edges it composes on the edge it writes, renamed, and a
+tool writing a CSDF writes them as directive lines before the edge; a
+FORM argument of a generated term such as `promote` or `join` is the
+plain atom. Two composed edges' `reads` cannot name one key, their keys
+being state variables kept apart by renaming. Names are kept apart
+inside a combinator by `let` (below); no `rename` construct exists and
+nothing is renamed by position. `inputs` loses its marker and its
+`CSDF-INPUTS` line in step S7′.
 
 `index` is a TERM, the entry at a key of a map; its key is any TERM, a
 `field` or another `index` included. `field` is a TERM, the field NAME of
@@ -249,9 +250,9 @@ reads in more than one way is an error, and the tool stops with exit 2.
 
 `let` is a syntactic abbreviation and adds no meaning:
 `let(F, [(h₁, t₁), …])` is F with every hole hᵢ replaced by tᵢ
-simultaneously; every other free hole of F stays free. F is a FORM, or
-the atom of a `CSDF-INPUTS` line, an input function, which promotion
-substitutes into as into a post (Implementation order, item 14). A hole there is the hole's index together with its prime
+simultaneously; every other free hole of F stays free. F is a FORM, or,
+until S7′, the atom of a `CSDF-INPUTS` line, an input function, which
+promotion substitutes into as into a post (Implementation order, item 14). A hole there is the hole's index together with its prime
 flag, so `$n` and `$n'` are two holes, each bound to a TERM of its own:
 promotion binds both in one `let`, `$n` to the local variable's value
 before the step and `$n'` to its value after it. A `let` binds each hole
@@ -667,9 +668,9 @@ out its last argument, and the natural-language glues read the phrase of
 `omitted_templates` (csdfbmc/constructs/constructs.json, `optional`). A
 signature shows an optional argument as `FORM?`.
 
-No FORM is an `apply`: no `render` request holds it and no `lift`
-answer gives it, since it is no construct (Constructs). A tool rendering a FORM that holds an `apply`, as the
-body of a `promote`, sends the plain atom of its `post` in its place.
+The body of a `promote`, `create` or `join` is the plain atom of the
+edge's post: no FORM holds an internal `apply`, which is removed
+(Constructs).
 
 A `{"term": ATOM}` argument of a construct, an expression of the glue's
 language such as `$n + 1`, is refused by the tools with exit 2, naming the
@@ -724,8 +725,8 @@ tool generates one, and when csdflint converts an author's diagram
   evaluate a marker (`eq`, `in`, `at`, …), the checker tests at start, on
   the samples of TYPES, that the glue's `guard` and `post` of the marker
   agree with the construct's meaning (docs/GLUE_CAPABILITIES.md, Checking
-  a lift). The constructs only the tools can evaluate (`inputs`,
-  `promote_inputs`, `join`, `hide`, `promote`, `create`, `remove`) raise
+  a lift). The constructs only the tools can evaluate (`inputs` and
+  `promote_inputs` until S7′, `join`, `promote`, `create`, `remove`) raise
   in the glue's library.
 - The round trip and the sample test are tests of the glue's
   self-consistency, not proofs: a glue whose `render`, `lift` and
@@ -997,9 +998,9 @@ it: a major release. It is reached in three steps, each a release:
    holding markers is read wrongly by an older tool, which takes a marker
    for an opaque atom: a break of forward compatibility, which is minor.
    The next-state terms not yet implemented (`@promote_inputs`,
-   `@join`, `@hide`, `@promote`, `@create`, `@remove`) are implemented as
-   markers only and never get an `@` spelling; `@apply` gets neither, its
-   surface form being the post and its hint lines (Constructs). csdflint gains a mode
+   `@join`, `@promote`, `@create`, `@remove`) are implemented as
+   markers only and never get an `@` spelling; `@apply` and `@hide` are
+   removed (#651, Constructs). csdflint gains a mode
    rewriting a diagram's `@` constructs into markers through `render`.
 2. **Minor.** Reading any `@` construct, author-written or tool-written,
    warns on standard error once per construct and run, naming the file,
@@ -1210,8 +1211,10 @@ the behaviour it prepares:
       csdfbuiltin.Field(csdfbuiltin.Index($m, $k), "n")); 1` for the map
       `$m` and the received field `$k`, which the tools lift through the
       glue as they lift a post, adding no syntax of their own to the
-      directive (decided by the maintainer, 2026-12-11). Until `inputs`
-      loses its marker (step S7), the tools read a `CSDF-INPUTS` line as
+      directive (decided by the maintainer, 2026-12-11), until S7′
+      removes `CSDF-INPUTS` and the input function is found by name and
+      promoted by `promote_input` (docs/NEXT_STATE_FUNCTIONS.md, Input
+      functions). Until `inputs` loses its marker (step S7′), the tools read a `CSDF-INPUTS` line as
       the `inputs` marker conjoined to the guard of each edge on its
       channel. That marker is the one the tools hold until then, not the
       `inputs` construct of the table above: besides the function and
