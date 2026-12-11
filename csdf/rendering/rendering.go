@@ -935,72 +935,20 @@ func (m *marker) boundAsText(w clause.AtomWire, terms []clause.Term) clause.Atom
 	return out
 }
 
-// binding is a hole of the body of a let, and the term it stands for.
-type binding struct {
-	hole clause.Free
-	term clause.Term
-}
-
-// letOf is a with each hinted hole a hole named by its hint, primed as the
-// root of its term is, and the bindings of those holes, nil when no hole
-// of a is hinted. A hint naming another free hole of a, or another term,
-// is renamed apart.
-func letOf(a clause.Atom) (clause.Atom, []binding) {
-	avoid := map[string]bool{}
-	hinted := false
-	for _, p := range a.Parts {
-		if _, ok := clause.HintedHole(p); ok {
-			hinted = true
-		} else if h, ok := p.(clause.Hole); ok {
-			for _, v := range clause.FreeVars(clause.Atom{Parts: []clause.Part{h}}) {
-				avoid[v.Name] = true
-			}
-		}
-	}
-	if !hinted {
-		return a, nil
-	}
-	var bindings []binding
-	names := map[string]string{}
-	parts := make([]clause.Part, len(a.Parts))
-	for i, p := range a.Parts {
-		h, ok := clause.HintedHole(p)
-		if !ok {
-			parts[i] = p
-			continue
-		}
-		primed := isPrimed(h.Term)
-		hole := clause.Free{Primed: primed}
-		if j := slices.IndexFunc(bindings, func(b binding) bool { return reflect.DeepEqual(b.term, h.Term) }); j >= 0 {
-			hole = bindings[j].hole
-		} else {
-			name, ok := names[h.Hint]
-			if !ok || slices.ContainsFunc(bindings, func(b binding) bool { return b.hole == clause.Free{Name: name, Primed: primed} }) {
-				name = fresh(avoid, h.Hint).Name
-				names[h.Hint] = name
-			}
-			hole.Name = name
-			bindings = append(bindings, binding{hole: hole, term: h.Term})
-		}
-		parts[i] = clause.Hole{Term: hole}
-	}
-	return clause.Atom{Parts: parts}, bindings
-}
-
 // let is the form of a let of the atom body, its holes bound as bindings
 // say, its terms the arguments terms gathers.
-func (m *marker) let(body clause.Formula, bindings []binding, terms *[]clause.Term) (forms.Form, error) {
+func (m *marker) let(body clause.Formula, bindings []clause.Binding, terms *[]clause.Term) (forms.Form, error) {
 	b, err := m.form(body, terms)
 	if err != nil {
 		return nil, err
 	}
 	bs := make([]any, len(bindings))
 	for i, x := range bindings {
-		t, err := termForm(x.term, terms)
+		t, err := termForm(x.Term, terms)
 		if err != nil {
 			return nil, err
 		}
-		bs[i] = map[string]any{"hole": indexOf(terms, x.hole), "primed": x.hole.Primed, "term": t}
+		bs[i] = map[string]any{"hole": indexOf(terms, x.Hole), "primed": x.Hole.Primed, "term": t}
 	}
 	return forms.Form{"let": map[string]any{letFields[0]: b, letFields[1]: bs}}, nil
 }
@@ -1080,7 +1028,7 @@ func unwired(pieces []string) []string {
 func (m *marker) form(c clause.Formula, terms *[]clause.Term) (forms.Form, error) {
 	switch c := c.(type) {
 	case clause.Atom:
-		if body, bindings := letOf(c); bindings != nil {
+		if body, bindings := clause.AtomLet(c); bindings != nil {
 			return m.let(body, bindings, terms)
 		}
 		w, ts, err := clause.Wire(c)
@@ -1126,11 +1074,7 @@ func (m *marker) form(c clause.Formula, terms *[]clause.Term) (forms.Form, error
 		return forms.Form{"any_value": map[string]any{anyValueFields[0]: indexOf(terms, c.Var), anyValueFields[1]: c.Type}}, nil
 	case clause.Builtin:
 		if c.Op == clause.OpInputs {
-			if body, bs := clause.InputsLet(c); bs != nil {
-				bindings := make([]binding, len(bs))
-				for i, x := range bs {
-					bindings[i] = binding{hole: x.Hole, term: x.Term}
-				}
+			if body, bindings := clause.InputsLet(c); bindings != nil {
 				return m.let(body, bindings, terms)
 			}
 			idx := make([]any, len(c.Args))
