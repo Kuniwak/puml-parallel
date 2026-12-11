@@ -1210,7 +1210,9 @@ the behaviour it prepares:
       tools read it as they read any atom, opaque, and a construct
       applying one in an argument, which no construct holds, is refused,
       to be written by hand as an atom of the glue's language calling it,
-      as `$n' == next($n)` (decided by the maintainer, 2026-12-11);
+      as `$n' == next($n)` (decided by the maintainer, 2026-12-11); a
+      hole holding a literal, `${3}`, is written as the literal's text,
+      `3`, which the glue reads in its language;
     - csdfpromote writes the input function of a `CSDF-INPUTS` line whose
       holes it substitutes, each local variable `$n` by the entry of the
       instance the received field names, as the glue's `let` of the local
