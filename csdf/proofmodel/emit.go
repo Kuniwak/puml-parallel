@@ -19,9 +19,9 @@ const ModelTheory = "Csdf_Diagram"
 
 // Emit is the model of d with the checks data, in prover, by file name:
 // the base library (Library) and the theory ModelTheory, importing it and
-// the theories defs names, DEFS. A diagram of another language, a prover
-// of no proof glue and a shape Emit does not translate are errors, the
-// last named.
+// DEFS, the theories of the files defs names, in the order of their
+// names. A diagram of another language and a prover of no proof glue are
+// errors, and a shape Emit does not translate an *UntranslatedError.
 func Emit(d *core.Diagram, data *checks.Data, prover target.Name, defs []string) (map[string]string, error) {
 	sp, ok := spellings[prover]
 	if !ok {
@@ -30,7 +30,11 @@ func Emit(d *core.Diagram, data *checks.Data, prover target.Name, defs []string)
 	if d.Language == nil || d.Language.Name != string(prover) {
 		return nil, fmt.Errorf("the diagram is not written in %s", prover)
 	}
-	text, err := emitModel(d, data, sp, append([]string{sp.library}, defs...))
+	imports := []string{sp.library}
+	for _, f := range slices.Sorted(slices.Values(defs)) {
+		imports = append(imports, strings.TrimSuffix(f, sp.ext))
+	}
+	text, err := emitModel(d, data, sp, imports)
 	if err != nil {
 		return nil, err
 	}
@@ -155,10 +159,16 @@ var leanSpelling = spelling{
 // order of the checks data's functions.
 func envName(k int) string { return "csdf_env_" + strconv.Itoa(k) }
 
-// refused is the error of a shape emit does not translate yet, named.
-func refused(shape string) error {
-	return fmt.Errorf("emit does not translate %s yet (docs/PROOF_MODEL.md, Implementation order)", shape)
+// UntranslatedError is a shape of a diagram Emit does not translate yet,
+// named by Shape.
+type UntranslatedError struct{ Shape string }
+
+func (e *UntranslatedError) Error() string {
+	return "emit does not translate " + e.Shape + " yet (docs/PROOF_MODEL.md, Implementation order)"
 }
+
+// refused is the error of the shape, named.
+func refused(shape string) error { return &UntranslatedError{Shape: shape} }
 
 // model is what emit reads: the diagram, the checks data and how the
 // prover spells.

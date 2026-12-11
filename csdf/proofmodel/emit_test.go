@@ -1,6 +1,7 @@
 package proofmodel_test
 
 import (
+	"errors"
 	"strings"
 	"testing"
 
@@ -36,16 +37,16 @@ var (
 
 func TestEmitWritesTheModelBesideTheBaseLibrary(t *testing.T) {
 	tests := map[target.Name]struct {
-		file string
-		want []string
+		file, defs string
+		want       []string
 	}{
-		target.NameIsabelle: {"Csdf_Diagram.thy", []string{
+		target.NameIsabelle: {"Csdf_Diagram.thy", "CsdfDefs.thy", []string{
 			"imports Csdf_Model CsdfDefs",
 			"csdf_vars s ! 0 \\<in> CountValues \\<and> ((csdf_vars s ! 0) = three)",
 			"e = Csdf_Tau \\<and> (Dec (csdf_vars s ! 0) (csdf_vars s' ! 0))",
 			"\"csdf_ends = {s. False}\"",
 		}},
-		target.NameLean: {"Csdf_Diagram.lean", []string{
+		target.NameLean: {"Csdf_Diagram.lean", "CsdfDefs.lean", []string{
 			"import CsdfModel\nimport CsdfDefs\n",
 			"s.csdf_vars[0]! ∈ CountValues ∧ ((s.csdf_vars[0]!) = three)",
 			"e = csdf_event.Csdf_Tau ∧ (Dec (s.csdf_vars[0]!) (s'.csdf_vars[0]!))",
@@ -55,7 +56,7 @@ func TestEmitWritesTheModelBesideTheBaseLibrary(t *testing.T) {
 	for prover, tt := range tests {
 		t.Run(string(prover), func(t *testing.T) {
 			// Execute
-			files, err := proofmodel.Emit(counter(prover, dec), counted, prover, []string{"CsdfDefs"})
+			files, err := proofmodel.Emit(counter(prover, dec), counted, prover, []string{tt.defs})
 
 			// Assert
 			if err != nil {
@@ -79,11 +80,11 @@ func TestEmitRefusesWhatItDoesNotTranslateByName(t *testing.T) {
 		data *checks.Data
 		want string
 	}{
-		"another language": {counter(target.NameLean, dec), counted, "not written in isabelle"},
-		"a builtin":        {counter(target.NameIsabelle, clause.Builtin{Op: "empty"}), counted, "the builtin empty"},
-		"an ∃":             {counter(target.NameIsabelle, clause.Exists{Type: "Count"}), counted, "an ∃"},
-		"a ghost":          {counter(target.NameIsabelle, dec), &checks.Data{Types: counted.Types, Ghosts: []checks.DataGhost{{Name: "g"}}}, "a ghost"},
-		"a type not given": {counter(target.NameIsabelle, dec), &checks.Data{}, "gives no type Count"},
+		"another language":        {counter(target.NameLean, dec), counted, "not written in isabelle"},
+		"a builtin":               {counter(target.NameIsabelle, clause.Builtin{Op: "empty"}), counted, "the builtin empty"},
+		"an ∃":                    {counter(target.NameIsabelle, clause.Exists{Type: "Count"}), counted, "an ∃"},
+		"a ghost":                 {counter(target.NameIsabelle, dec), &checks.Data{Types: counted.Types, Ghosts: []checks.DataGhost{{Name: "g"}}}, "a ghost"},
+		"a type not given":        {counter(target.NameIsabelle, dec), &checks.Data{}, "gives no type Count"},
 		"a promotion": {func() *core.Diagram {
 			d := counter(target.NameIsabelle, dec)
 			d.Families = []core.FamilyStates{{}}
@@ -110,5 +111,16 @@ func TestEmitRefusesWhatItDoesNotTranslateByName(t *testing.T) {
 				t.Errorf("Emit error = %v; want one saying %q", err, tt.want)
 			}
 		})
+	}
+}
+
+func TestEmitRefusesAShapeItDoesNotTranslateByAnUntranslatedError(t *testing.T) {
+	// Execute
+	_, err := proofmodel.Emit(counter(target.NameIsabelle, clause.Exists{Type: "Count"}), counted, target.NameIsabelle, nil)
+
+	// Assert
+	var u *proofmodel.UntranslatedError
+	if !errors.As(err, &u) || u.Shape != "an ∃" {
+		t.Errorf("Emit error = %v; want an UntranslatedError of an ∃", err)
 	}
 }
