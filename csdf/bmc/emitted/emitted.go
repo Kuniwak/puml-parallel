@@ -39,9 +39,10 @@ type Step func(c Calls, vars, fields []*value.Value, chosen [][]*value.Value) ([
 // which the inputter gives; the variables of its target its post leaves
 // open, in declaration order, with their types, which the chooser gives;
 // the input functions of its guard, which give the inputter those of its
-// received fields they give; its Step; and Label, what a driver reads of
-// it (model.Labels). A field it sends is the variable of its source of
-// the field's name.
+// received fields they give; its Step; its Guard, the values of whose
+// leaves a step taken carries (model.Labelled); and Label, what a driver
+// reads of it (model.Labels). A field it sends is the variable of its
+// source of the field's name.
 type Edge struct {
 	Src, Dst, Channel string
 	Described         string
@@ -50,8 +51,16 @@ type Edge struct {
 	Chosen            []model.Typed
 	Given             []Given
 	Step              Step
+	Guard             Guard
 	Label             model.Edge
 }
+
+// Guard is the values of the leaves of the guard of an edge out of a state
+// of the values vars, of an event of the values fields: per conjunct of
+// the guard in order, the value of each of its leaves in the order of
+// guardtree.LeafPaths, nil of a leaf the guard does not evaluate: a
+// conjunct after a false one, a leaf || or && short-circuits past.
+type Guard func(c Calls, vars, fields []*value.Value) ([][]*bool, error)
 
 // Given is an input function of the guard of an edge (CSDF-INPUTS):
 // Fields, the places among the edge's received fields of those it gives,
@@ -405,12 +414,9 @@ func (m *emittedModel) LabelledTransitions(ctx context.Context, s model.State, s
 // counted by t.
 func (m *emittedModel) steps(ctx context.Context, s model.State, i int, src model.Sources, t tally) ([]model.Labelled, error) {
 	e := &m.d.Edges[i]
-	tuples := [][]*value.Value{{}}
-	if len(e.Received) > 0 {
-		var err error
-		if tuples, err = src.Inputs(ctx, s, e.Channel); err != nil {
-			return nil, fmt.Errorf("the inputs of %s: %w", e.Channel, err)
-		}
+	tuples, err := tuplesOf(ctx, s, e, src)
+	if err != nil {
+		return nil, err
 	}
 	chosen := [][]*value.Value{{}}
 	if len(e.Chosen) > 0 {
@@ -443,16 +449,36 @@ func (m *emittedModel) steps(ctx context.Context, s model.State, i int, src mode
 		if len(afters) == 0 {
 			continue
 		}
+		if e.Guard == nil {
+			return nil, fmt.Errorf("the edge %d, %s --> %s, gives no values of the leaves of its guard", i, e.Src, e.Dst)
+		}
+		guard, err := e.Guard(calls, s.Values, fields)
+		if err != nil {
+			return nil, fmt.Errorf("the leaves of the guard of the edge %d, %s --> %s: %w", i, e.Src, e.Dst, err)
+		}
 		ghosts, err := m.ghostsAfter(e, s, fields)
 		if err != nil {
 			return nil, fmt.Errorf("the edge %d, %s --> %s: %w", i, e.Src, e.Dst, err)
 		}
 		event := model.Event(e.Channel, e.Fields, fields)
 		for _, a := range distinct(afters) {
-			out = append(out, model.Labelled{Transition: model.Transition{Event: event, Next: model.State{Control: e.Dst, Values: a, Ghosts: ghosts}}, Edge: i, Values: fields})
+			out = append(out, model.Labelled{Transition: model.Transition{Event: event, Next: model.State{Control: e.Dst, Values: a, Ghosts: ghosts}}, Edge: i, Values: fields, Guard: guard})
 		}
 	}
 	return out, nil
+}
+
+// tuplesOf are the tuples of the values of the fields e receives at s, of
+// src's inputter; the one empty tuple of an edge receiving none.
+func tuplesOf(ctx context.Context, s model.State, e *Edge, src model.Sources) ([][]*value.Value, error) {
+	if len(e.Received) == 0 {
+		return [][]*value.Value{{}}, nil
+	}
+	tuples, err := src.Inputs(ctx, s, e.Channel)
+	if err != nil {
+		return nil, fmt.Errorf("the inputs of %s: %w", e.Channel, err)
+	}
+	return tuples, nil
 }
 
 // fields are the values of the fields of the edge i: each received of the
