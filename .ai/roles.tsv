@@ -42,6 +42,7 @@ csdf/bmc/nlglue	natural-language glues (ja/en) rendering constructs as phrases, 
 csdf/bmc/por	partial-order reduction of a driver: the ample set of a state, of the independence csdfirbmcshrink -por annotates
 csdf/bmc/proverglue	the proof glue of a prover that needs no prover, the reference of the Isabelle and the Lean glue
 csdf/bmc/provermarkers	the markers of the proof glues (Isabelle, Lean): render and lift of csdf_* applications
+csdf/bmc/shrink	shrinking of a diagram for BMC: the chosen reductions in order, each decided by what the checks data reads
 csdf/bmc/report	report of a csdfirbmc walk's findings, in text or JSON
 csdf/bmc/spec	operations an atom, definition or checks module of the Go glue is written with
 csdf/bmc/symmetry	symmetry reduction of a walk or a driver: the representative of a state's renamings by the IDs of the symmetric types
