@@ -859,7 +859,7 @@ refused. It answers:
   too, which `csdfiremit --build TARGET...` sends; and csdfglue-go takes
   `--convention`, printing `csdf-defs.go`.
 
-It builds with `$CSDF_GO`, else the go on the PATH, and keeps what it
+It builds with the go on the PATH, and keeps what it
 builds under `$CSDF_CACHE/csdfglue-go`, else under the user cache
 directory, by the key of Compilation above. Before it answers `hello` it
 builds the evaluator of no atom, so that DEFS that do not compile are

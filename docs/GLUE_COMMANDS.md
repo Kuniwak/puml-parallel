@@ -272,15 +272,21 @@ $ csdflivelockfree -target isabelle -prover 'isabelle=csdfglue-isabelle CsdfDefs
 $ csdfpromote local.puml global.puml
 ```
 
-A setting of a glue's own is its option or an environment variable it
-reads, never an option of a tool:
+A setting of a glue's own is its option, given in the command line
+`-evaluator LANG=CMD` names, never an option of a tool nor an environment
+variable: a variable would seem to act on a glue given otherwise, which
+does not read it. What the PATH already chooses takes no setting at all:
+a glue written in Python runs by the `python3` on the PATH, and csdfglue-go
+builds with the `go` on the PATH (until evaluation moves to the emitted
+model, #515 6.1, after which it runs no go). The variables still
+read below go the same way (`CSDF_LEAN_GLUE`, `CSDF_PYODIDE`), but for
+`CSDF_CACHE`, the root every command keeps its cache under, and
+`LEAN_SYSROOT`, Lean's own:
 
 | Variable | Read by | Meaning |
 |---|---|---|
-| `CSDF_PYTHON` | the glues written in Python, and csdfirbmc's launcher | the interpreter, a path or a name on the PATH; default `python3` |
 | `CSDF_LEAN_GLUE` | csdfglue-lean | the Lean glue, a path or a name on the PATH; default `leanglue` |
 | `LEAN_SYSROOT` | the Lean glue | the toolchain whose Init it parses atoms under; default the one it was built with |
-| `CSDF_GO` | csdfglue-go | the go command; default the `go` on the PATH |
 | `CSDF_CACHE` | every command keeping a cache | the root of the caches, each command's under a directory named after it; default the user cache directory (Go's `os.UserCacheDir`) |
 | `CSDF_PYODIDE` | csdfglue-python | the URL its web form loads Pyodide from; also its option `--pyodide URL` |
 
@@ -1112,13 +1118,13 @@ the tutorial and the examples give each removed spelling its replacement:
 | Removed | Written instead |
 |---|---|
 | `-evaluator-go` | `-evaluator go=csdfglue-go` |
-| `-evaluator-module "csdfbmc.python_glue defs.py"` with `-python P` | `-evaluator 'python=csdfglue-python defs.py'` with `CSDF_PYTHON=P` |
+| `-evaluator-module "csdfbmc.python_glue defs.py"` with `-python P` | `-evaluator 'python=csdfglue-python defs.py'`, P first on the PATH |
 | `-evaluator-module "csdfbmc.nl_glue ja"` | `-evaluator ja=csdfglue-ja` |
 | `-prose-evaluator LANG=CMD`, `-prose-evaluator-module LANG=MODULE` | another `-evaluator LANG=CMD`, its glue's language LANG |
 | `-prover-module "csdfbmc.prover_glue isabelle defs.py"` | `-prover 'isabelle=csdfglue-isabelle CsdfDefs.thy' -o DIR`, or `csdfglue-isabelle-noprover CsdfDefs.thy` without Isabelle, the definitions moved into a theory importing `Csdf_Value` |
 | `csdfirbmc go DIAGRAM DEFS-DIR MODULE-DIR` | `csdfiremit -evaluator 'go=csdfglue-go DEFS-DIR/*.go' -o DIR DIAGRAM checks.json`, then `go build` in DIR |
 | a checks module `checks.py` | `checks.json` and the functions it names in the DEFS |
-| `CSDFBMC_PYTHON`, `CSDFBMC_GO`, `CSDFBMC_CACHE` | `CSDF_PYTHON`, `CSDF_GO`, `CSDF_CACHE` |
+| `CSDFBMC_PYTHON`, `CSDFBMC_GO` of a glue | the `python3` and `go` on the PATH |
 | csdfreplweb `-go-defs`, `-go-module`, `-go-cache` | `-evaluator 'go=csdfglue-go DEFS.go...'` |
 | csdfreplweb `-pyodide URL` | `-evaluator 'python=csdfglue-python --pyodide URL defs.py'` |
 
