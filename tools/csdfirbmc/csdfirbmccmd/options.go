@@ -2,7 +2,6 @@ package csdfirbmccmd
 
 import (
 	"fmt"
-	"strings"
 
 	"github.com/Kuniwak/puml-parallel/v14/cli"
 	"github.com/Kuniwak/puml-parallel/v14/tools"
@@ -11,8 +10,6 @@ import (
 // Options are the launcher's own; everything after them is the checker's.
 type Options struct {
 	Common *tools.CommonOptions
-	// Python is the interpreter to run, when the user named one.
-	Python string
 	// Args go to the checker as they are.
 	Args []string
 }
@@ -27,12 +24,12 @@ json prints it, plain or expanded, its clauses as formulas: the checker evaluate
 module declares are functions of the environment, and every other atom is
 read through a glue of the evaluator protocol. The checker is Python
 (standard library only, 3.11 or later); this binary carries its sources and
-runs them with the python3 on the PATH, so a release needs no checkout. The
+runs them with $CSDF_PYTHON, a path or a name on the PATH, else the python3
+on the PATH, so a release needs no checkout. The
 launcher reads its own options first and hands every argument after them to
 the checker as it is.
 
 Launcher options:
-  -python CMD   the interpreter to run, a path or a name on the PATH (default: $CSDF_PYTHON, else python3)
   -v, -version  show version
   -h            show this help
   -debug        debug mode
@@ -166,14 +163,6 @@ func NewParseOptionsFunc() cli.ParseOptionsFunc[*Options] {
 				raw.Debug = true
 			case a == "-silent":
 				raw.Silent = true
-			case a == "-python":
-				if i+1 >= len(args) {
-					return nil, fmt.Errorf("csdfirbmccmd.NewParseOptionsFunc: -python needs an interpreter")
-				}
-				i++
-				opts.Python = args[i]
-			case strings.HasPrefix(a, "-python="):
-				opts.Python = strings.TrimPrefix(a, "-python=")
 			default:
 				goto rest // the rest is the checker's
 			}

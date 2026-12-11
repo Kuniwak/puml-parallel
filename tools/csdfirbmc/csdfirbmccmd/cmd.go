@@ -23,7 +23,7 @@ func NewMainFunc() cli.MainFunc[*Options] {
 			return runGo(opts.Args[1:], inout)
 		}
 
-		python, err := gluelaunch.Interpreter(opts.Python, inout.Env)
+		python, err := gluelaunch.Interpreter("", inout.Env)
 		if err != nil {
 			return &tools.ExitStatusError{Status: 2, Message: err.Error()}
 		}

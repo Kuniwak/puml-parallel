@@ -23,10 +23,6 @@ func TestCheckerArgsOfNext(t *testing.T) {
 			Checker: bmc.Checker{Checks: "c.py", EvaluatorModule: "csdfbmc.python_glue defs.py"},
 			Want:    []string{"next", "d.json", "c.py", "--evaluator-module", "csdfbmc.python_glue defs.py"},
 		},
-		"a glue module run by an interpreter, named before next": {
-			Checker: bmc.Checker{Checks: "c.py", EvaluatorModule: "csdfbmc.python_glue", Python: "python3.12"},
-			Want:    []string{"-python", "python3.12", "next", "d.json", "c.py", "--evaluator-module", "csdfbmc.python_glue"},
-		},
 		"glues by language, in the order of their languages": {
 			Checker: bmc.Checker{Checks: "c.py", Evaluators: map[string]string{"python": "csdfglue-python defs.py", "go": "csdfglue-go"}},
 			Want:    []string{"next", "d.json", "c.py", "--evaluator", "go=csdfglue-go", "--evaluator", "python=csdfglue-python defs.py"},

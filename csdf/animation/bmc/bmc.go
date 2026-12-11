@@ -22,8 +22,8 @@ import (
 // the domains, ghosts and invariants; the glues every clause is read
 // through, as command lines by language (Evaluators, csdfirbmc choosing
 // the one of the diagram's language, else its default) or a Python module
-// and its arguments (EvaluatorModule), and the interpreter csdfirbmc runs, as its
-// -python takes it (Python, empty for its default). GoModule, in
+// and its arguments (EvaluatorModule), csdfirbmc running $CSDF_PYTHON.
+// GoModule, in
 // place of Checks and the glue, is the directory of the checks module of
 // the Go glue, compiled with its atoms into the checker that runs next
 // (csdfirbmc go), which takes neither; a Checker with both asks nothing it
@@ -32,7 +32,6 @@ type Checker struct {
 	Checks          string     `json:"checks"`
 	Evaluators      glue.Lines `json:"evaluators,omitempty"`
 	EvaluatorModule string     `json:"evaluator_module,omitempty"`
-	Python          string     `json:"python,omitempty"`
 	GoModule        string     `json:"go_module,omitempty"`
 }
 
@@ -49,9 +48,6 @@ func (c Checker) Mixed() bool {
 // before what next is asked.
 func (c Checker) NextArgs(diagram string) []string {
 	var args []string
-	if c.Python != "" {
-		args = append(args, "-python", c.Python)
-	}
 	args = append(args, "next", diagram)
 	switch {
 	case c.GoModule != "": // the executable of the Go glue holds its checks module and glue

@@ -3,6 +3,7 @@ package csdfirbmccmd
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -85,10 +86,31 @@ func TestTheCheckersUsageErrorIsItsExitStatus(t *testing.T) {
 	}
 }
 
+// The interpreter is $CSDF_PYTHON, as csdfglue-python's: one it cannot
+// find is reported, naming it.
 func TestAMissingInterpreterIsReported(t *testing.T) {
-	status, spy := cli.RunSpied(t.Context(), command(), map[string]string{"CSDF_CACHE": t.TempDir()}, "", "-python", "/no/such/python3", "a.json", "b.py")
+	// Execute
+	status, spy := cli.RunSpied(t.Context(), command(), map[string]string{"CSDF_CACHE": t.TempDir(), "CSDF_PYTHON": "/no/such/python3"}, "", "a.json", "b.py")
+
+	// Assert
 	if status != 2 || !strings.Contains(spy.Stderr.String(), "/no/such/python3") {
 		t.Errorf("status = %d, stderr %q; want 2 naming the interpreter", status, spy.Stderr.String())
+	}
+}
+
+// csdfirbmc takes no -python of its own: the interpreter is named by
+// $CSDF_PYTHON alone (docs/GLUE_COMMANDS.md, step 9), and -python is the
+// checker's, which refuses it.
+func TestTheLauncherTakesNoPython(t *testing.T) {
+	// Execute
+	opts, err := NewParseOptionsFunc()([]string{"-python", "python3", "a.json", "b.py"}, cli.SpyProcInout().New(t.Context()))
+
+	// Assert
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := []string{"-python", "python3", "a.json", "b.py"}; !slices.Equal(opts.Args, want) {
+		t.Errorf("Args = %q, want %q, all the checker's", opts.Args, want)
 	}
 }
 
