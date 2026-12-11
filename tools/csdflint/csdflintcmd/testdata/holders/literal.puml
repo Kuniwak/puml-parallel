@@ -1,0 +1,17 @@
+@startuml HOLDERS
+' The holders of holders.puml, recording no language: nothing answers
+' whether its atom tells the holders apart.
+state "idle" as idle
+state "holding" as holding
+holding : h ; L
+
+note as channels
+  channel take : L
+  channel pass : L
+end note
+
+[*] --> idle
+idle --> holding : take?l ; ; $h' is ${"l0"}
+holding --> holding : pass?l ; l is not h ; h' = l
+' CSDF-POST-MODE predicate
+@enduml

@@ -34,7 +34,7 @@ func TestSymmetryAnnotated(t *testing.T) {
 			}
 
 			// Execute
-			out, err := SymmetryAnnotated(raw, d, memberChecks(tc.symmetric), &fakeSide{}, symmetric)
+			out, err := SymmetryAnnotated(raw, d, memberChecks(tc.symmetric))
 
 			// Assert
 			if tc.wantErr != "" {

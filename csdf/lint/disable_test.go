@@ -185,7 +185,7 @@ func TestCatalogListsUnusedLintDisable(t *testing.T) {
 	t.Error("unused-lint-disable is not in the catalog")
 }
 
-func TestCatalogListsTheRulesOfAGlueAfterTheDefaultRules(t *testing.T) {
+func TestCatalogListsTheRulesOfAGlueAndOfChecksDataAfterTheDefaultRules(t *testing.T) {
 	// Execute
 	var ids []string
 	for _, r := range lint.Catalog()[len(lint.DefaultRules(core.AsWritten)):] {
@@ -193,7 +193,7 @@ func TestCatalogListsTheRulesOfAGlueAfterTheDefaultRules(t *testing.T) {
 	}
 
 	// Assert
-	if diff := cmp.Diff([]string{"atom-not-in-language", "atom-language-unchecked", "function-language-unchecked", "unused-lint-disable"}, ids); diff != "" {
+	if diff := cmp.Diff([]string{"atom-not-in-language", "atom-language-unchecked", "function-language-unchecked", "symmetric-tells-ids-apart", "symmetric-unjudged", "unused-lint-disable"}, ids); diff != "" {
 		t.Errorf("(-want +got):\n%s", diff)
 	}
 }

@@ -186,7 +186,7 @@ next-state terms:
 | `update` | TERM after, TERM before, TERM key, TERM value | `@update` |
 | `frame` | TERM after, TERM before, TERM key, … | `@frame` |
 | `empty` | TERM | `@empty` |
-| `exists` | TYPE, bound hole, FORM | `@exists`, the ∃ of hiding and promotion |
+| `exists` | TYPE, bound hole, FORM | `@exists`, the ∃ of hiding and promotion (planned: neither writes it, a hidden field and a promoted `tau`'s instance being bound by the step, docs/NEXT_STATE_FUNCTIONS.md, Hidden events keep their origin) |
 | `inputs` | ATOM (the input function, its holes the reads), NAMES fields | `@inputs` |
 | `promote_inputs` | FORM, TERM map, TERM key | `@promote_inputs` |
 | `join` | FORM, FORM | `@join` |
@@ -249,7 +249,9 @@ reads in more than one way is an error, and the tool stops with exit 2.
 
 `let` is a syntactic abbreviation and adds no meaning:
 `let(F, [(h₁, t₁), …])` is F with every hole hᵢ replaced by tᵢ
-simultaneously; every other free hole of F stays free. A hole there is the hole's index together with its prime
+simultaneously; every other free hole of F stays free. F is a FORM, or
+the atom of a `CSDF-INPUTS` line, an input function, which promotion
+substitutes into as into a post (Implementation order, item 14). A hole there is the hole's index together with its prime
 flag, so `$n` and `$n'` are two holes, each bound to a TERM of its own:
 promotion binds both in one `let`, `$n` to the local variable's value
 before the step and `$n'` to its value after it. A `let` binds each hole
@@ -361,7 +363,9 @@ from every name its clause could otherwise read. csdfhide picks the bound
 name of an `exists` it writes fresh against every word of the body's
 text, so no `?` already in the body becomes bound; an author writing an
 `exists` marker chooses a name not otherwise written as `?name` in its
-body. The body is an atom of
+body. Planned (docs/NEXT_STATE_FUNCTIONS.md, Hidden events keep their
+origin): csdfhide writes no `exists`, a hidden field being bound by the
+step through the edge's origin. The body is an atom of
 the glue's language whose holes include the bound one, so a glue never
 introduces a binder of its own language (a lambda) that the tools would
 have to rename.
@@ -753,12 +757,13 @@ holes as its reads, nothing determined.
 - **csdfparallel, csdfhide, csdfpromote, csdfcompplantuml** require a glue providing
   `rendering`, given on the command line, and refuse to start without one
   with exit 2, naming the service. They render what they generate (the
-  join of next-state terms, the ∃ of hiding, the map constructs and the
+  join of next-state terms, the ∃ of hiding (planned: none, Hidden events
+  keep their origin in docs/NEXT_STATE_FUNCTIONS.md), the map constructs and the
   `at` of promotion) and lift the operands' atoms where they must rewrite
   a construct. A renaming is a substitution into holes and asks nothing.
   A glue carries a construct only around atoms of its own language: a
   construct the glue does not read back as written, such as an ∃ of hiding
-  around an atom of another language, is refused with exit 2, as the
+  (until S5a of docs/NEXT_STATE_FUNCTIONS.md) around an atom of another language, is refused with exit 2, as the
   rewrite mode refuses it, saying to give the glue of the atoms' language.
 - **csdfirbmc and the Go walk** lift every atom when they read a model and
   evaluate the tree as today.
@@ -1015,8 +1020,8 @@ release" in these documents is step 5:
    hole as `index` and `field`, and an `any_value` for every variable a post leaves free, so
    the rewritten diagram means under step 5 what the original means now.
    Results do not change. A `${term}` hole inside an atom is written as it
-   is until how its hole is named is decided with item 14 of the
-   Implementation order (item 12).
+   is until item 14 of the Implementation order, which writes it as the
+   glue's `let` (item 12).
 5. **Major.** The parser refuses ` ∧ ` and `${term}`, naming the csdflint
    mode; every tool that reads clause structure (Tools) requires a glue,
    given or the default glue of the language (docs/GLUE_COMMANDS.md),
@@ -1168,8 +1173,7 @@ the behaviour it prepares:
     diagram's maps, which promotion keeps, and every variable in the post
     mode next-state-func given none; a free variable of no type refused
     with exit 2, naming it. A `${term}` hole of an atom is still written
-    as it is: writing it as a `let` of `index` and `field` needs the name
-    of the hole, which is to be decided with item 14.
+    as it is until item 14, which writes it as a `let`.
 13. The implicit frame and the controller posts, together in the major
     release (Migration step 5), so no earlier release refuses a post valid
     in it: composition and promotion writing no frame conjunct, the
@@ -1180,10 +1184,35 @@ the behaviour it prepares:
     warning per edge of each variable kept implicitly, the display tools
     showing them, and a primed map in a
     hand-written global edge's post or the global start post refused.
-14. The parser refusing ` ∧ ` and `${term}` (Migration step 5). An
-    argument of `inputs` that promotion substitutes, such as `${cs[k].n}`,
-    is still written as `${term}`, since `inputs` takes holes and no TERM:
-    how promotion writes it is to be decided before `${term}` is refused.
+14. The parser refusing ` ∧ ` and `${term}` (Migration step 5), after
+    every tool stops writing `${term}`:
+    - `csdflint -rewrite` writes an atom holding a `${term}` hole as the
+      glue's `let` of the atom, the hole named by the last name of its
+      TERM's access, the field's, else the map's (`${attempts[j.src].prio}`
+      is `$prio`), its prime flag that of the root of the TERM, as for
+      every `let` (`${attempts'[j.src].prio}` is `$prio'`); a name that
+      the access itself reads (`${m[k]}` is `$m2`, not `$m`), or that
+      another hole of the atom has, with either prime flag, or one of its
+      other holes takes, renamed apart as every hint is, followed by the
+      least number from 2 that makes it free (`$prio2`; clause.Fresh)
+      (decided by the maintainer, 2026-12-11);
+    - csdfpromote writes the input function of a `CSDF-INPUTS` line whose
+      holes it substitutes, each local variable `$n` by the entry of the
+      instance the received field names, as the glue's `let` of the local
+      function, its TERMs spelled by `index` and `field`, as in
+      `' CSDF-INPUTS start = csdfbuiltin.Let(Jobs($n), $n,
+      csdfbuiltin.Field(csdfbuiltin.Index($m, $k), "n")); 1` for the map
+      `$m` and the received field `$k`, which the tools lift through the
+      glue as they lift a post, adding no syntax of their own to the
+      directive (decided by the maintainer, 2026-12-11). Until `inputs`
+      loses its marker (step S7), the tools read a `CSDF-INPUTS` line as
+      the `inputs` marker conjoined to the guard of each edge on its
+      channel. That marker is the one the tools hold until then, not the
+      `inputs` construct of the table above: besides the function and
+      the NAMES of its fields it lists the TERMs the function is given,
+      the state variables of the edge's source. Promotion wraps the
+      marker in the `let` alike: each of those given TERMs that is an
+      access becomes a hole the `let` binds, and the fields stay names.
 15. A glue required (Migration step 5), one tool per increment, each a
     failing test that the tool started without a glue exits 2: each tool
     of item 8, then csdfirbmc and the provers' front ends; the split of a
