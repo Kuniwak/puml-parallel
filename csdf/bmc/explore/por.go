@@ -3,15 +3,15 @@ package explore
 import (
 	"slices"
 
-	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/clause"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/glue"
 )
 
-// Partial-order reduction (csdfbmc/por.py): at a state, the transitions of
-// one instance in place of every enabled one, when that instance moves
-// independently of everything else. An edge moves the instance of m at
+// Partial-order reduction (csdfbmc/por.py) takes, at a state, the
+// transitions of one instance in place of every enabled one, when that
+// instance moves independently of everything else; the driver of an
+// emitted model takes them by the maps written here (Independence). An edge moves the instance of m at
 // its received field p alone when its post writes m and frames every other
 // variable of its state, every name its guard and the rest of its post
 // read or write is m or a field it receives, and every m they name is
@@ -19,12 +19,10 @@ import (
 // independent in a control state g when every edge out of g is a self-loop
 // and none is tau, every edge out of g that writes m moves an instance of
 // m alone and updates no ghost, and no other edge out of g, no invariant
-// and no ghost update reads m. The transitions of one instance are taken
-// alone when none leads to a state already met or to the state itself.
+// and no ghost update reads m.
 
-// partialOrder chooses the ample sets of the states of m. It is made
-// whole by newPartialOrder and never changed after, so the expansions of
-// states may share it.
+// partialOrder is the maps whose instances move independently in each
+// control state of m (Independence), made whole by newPartialOrder.
 type partialOrder struct {
 	m           *Model
 	reads       map[string]bool   // what the invariants and the ghost updates read
@@ -42,13 +40,6 @@ func newPartialOrder(m *Model, checks glue.Checks) (*partialOrder, error) {
 		po.independent[g] = po.independentOf(g)
 	}
 	return po, nil
-}
-
-// independentAt are the maps whose instances move independently in the
-// control state g, each with the edges that move it, by their index, and
-// their key field.
-func (po *partialOrder) independentAt(g string) map[string]map[int]string {
-	return po.independent[g]
 }
 
 // independentOf computes independentAt(g).
@@ -93,67 +84,6 @@ func (po *partialOrder) independentOf(g string) map[string]map[int]string {
 		}
 	}
 	return out
-}
-
-// ample are the transitions to take from the state s: those of one
-// independent instance, or all of them. known says whether a state was met
-// already; its error is ample's.
-func (po *partialOrder) ample(s value.State, ts []transition, known func(value.State) (bool, error)) ([]transition, error) {
-	independent := po.independentAt(s[0].Str())
-	if len(independent) == 0 {
-		return ts, nil
-	}
-	type group struct {
-		m   string
-		key *value.Value
-		ts  []transition
-	}
-	var groups []*group
-	for _, t := range ts {
-		for x, keys := range independent {
-			field, ok := keys[t.edge]
-			if !ok {
-				continue
-			}
-			k := t.before[field]
-			i := slices.IndexFunc(groups, func(g *group) bool { return g.m == x && value.Equal(g.key, k) })
-			if i < 0 {
-				groups = append(groups, &group{m: x, key: k})
-				i = len(groups) - 1
-			}
-			groups[i].ts = append(groups[i].ts, t)
-		}
-	}
-	slices.SortStableFunc(groups, func(a, b *group) int { return len(a.ts) - len(b.ts) })
-	for _, g := range groups {
-		if len(g.ts) == len(ts) {
-			break
-		}
-		met, err := anyMet(g.ts, s, known)
-		if err != nil {
-			return nil, err
-		}
-		if met {
-			continue
-		}
-		return g.ts, nil
-	}
-	return ts, nil
-}
-
-// anyMet says whether a transition of ts leads to s or to a state known
-// says was met.
-func anyMet(ts []transition, s value.State, known func(value.State) (bool, error)) (bool, error) {
-	for _, t := range ts {
-		if t.state.Equal(s) {
-			return true, nil
-		}
-		ok, err := known(t.state)
-		if err != nil || ok {
-			return ok, err
-		}
-	}
-	return false, nil
 }
 
 // frameOf is x when c is the frame @eq(x', x) of a variable, which keeps

@@ -45,13 +45,29 @@ func moduleTelling(why string) ModuleTellsApart {
 // symmetric are answers saying nothing tells the IDs apart.
 var symmetric = Symmetry{TellsApart: telling(""), ModuleTellsApart: moduleTelling(""), EnvironmentTellsApart: ReadsNoBody}
 
-// newMemberSymmetry is the symmetry reduction of MEMBERS with answers.
+// newMemberSymmetry is the declaration of SYMMETRIC of MEMBERS, refused
+// at the first thing judging it with answers finds.
 func newMemberSymmetry(t *testing.T, checks glue.Checks, answers Symmetry) (*symmetry, error) {
 	t.Helper()
-	return newSymmetry(loadTestdata(t, "MEMBERS"), checks, &fakeSide{}, answers, typeSet{types: checks.Types})
+	sy, err := declaredSymmetry(loadTestdata(t, "MEMBERS"), checks)
+	if err != nil {
+		return nil, err
+	}
+	refuse := func(f symred.Finding) error { return symred.Errorf("%s", f.Why) }
+	if err := sy.judge(checks, &fakeSide{}, answers, typeSet{types: checks.Types}, refuse); err != nil {
+		return nil, err
+	}
+	return sy, nil
 }
 
-func TestNewSymmetryRefusesWhatTellsTheIDsApart(t *testing.T) {
+// renamingOf is the renaming of a state the annotation of sy gives, as the
+// driver of an emitted model renames by it.
+func renamingOf(sy *symmetry) *symred.Renaming {
+	a := sy.annotation()
+	return symred.New(sy.idset, a.Names, a.Fields, a.Maps, sy.m.vars)
+}
+
+func TestJudgingRefusesWhatTellsTheIDsApart(t *testing.T) {
 	refusing := errors.New("the glue does not answer symmetric")
 	tests := map[string]struct {
 		symmetric   bool
@@ -85,7 +101,7 @@ func TestNewSymmetryRefusesWhatTellsTheIDsApart(t *testing.T) {
 	}
 }
 
-func TestNewSymmetryAsksOfTheMembersMap(t *testing.T) {
+func TestJudgingAsksOfTheMembersMap(t *testing.T) {
 	// Setup
 	var maps []string
 	answers := Symmetry{TellsApart: telling(""), ModuleTellsApart: func(_ []string, ms []string, _ Holding[string], _ [][]string) (string, error) {
@@ -117,8 +133,8 @@ func TestCanonicalIsOneStateForEveryRenaming(t *testing.T) {
 	}
 
 	// Execute
-	a, errA := sy.renaming.Canonical("running", of("m1"), nil)
-	b, errB := sy.renaming.Canonical("running", of("m2"), nil)
+	a, errA := renamingOf(sy).Canonical("running", of("m1"), nil)
+	b, errB := renamingOf(sy).Canonical("running", of("m2"), nil)
 
 	// Assert
 	if err := errors.Join(errA, errB); err != nil {
@@ -137,7 +153,7 @@ func TestCanonicalRefusesAStateHoldingAnIDWhereNothingForesawOne(t *testing.T) {
 	}
 
 	// Execute
-	_, err = sy.renaming.Canonical("running", []*value.Value{value.Map()}, []*value.Value{value.String("m1")})
+	_, err = renamingOf(sy).Canonical("running", []*value.Value{value.Map()}, []*value.Value{value.String("m1")})
 
 	// Assert
 	var se *symred.Error

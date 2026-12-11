@@ -1,6 +1,6 @@
 // Package cliflag is how the Go command lines read csdfirbmc's arguments:
 // its flags among the positional arguments (ParseInterspersed), as
-// csdfirbmc go (csdf/bmc/gocheck) and the Go driver of emitted models
+// csdfirbmc go next (csdf/bmc/gocheck) and the Go driver of emitted models
 // (csdf/bmc/godriver) take them, and the options of each Go driver, refusing by name
 // every option of csdfirbmc it does not take (ParseCheck, ParseWitness).
 package cliflag

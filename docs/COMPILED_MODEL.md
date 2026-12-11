@@ -1001,9 +1001,10 @@ docs/GLUE_CAPABILITIES.md:
 
 docs/GO_GLUE.md:
 
-- :603-669, the executable `csdfirbmc-go` and its `next`: removed by the
-  major release (`csdfirbmc go`, Migration); `next` is replaced by the
-  animation driver.
+- :603-669, the executable `csdfirbmc-go` and its `next`: its walk is
+  removed already (#515, step 1.8); `next` is removed by the major
+  release (`csdfirbmc go`, Migration) and replaced by the animation
+  driver.
 - :671-698, WebAssembly by `gocheck.Host`: removed by the major release
   with `-go-defs`; replaced by `cmd/wasm`.
 - :769, "`csdfiremit -evaluator 'csdfglue-go DEFS.go' -o DIR DIAGRAM
@@ -1091,11 +1092,12 @@ Implementation order
    promotion: the builtins of maps are decided by csdf/bmc/builtins,
    which the walk shares; a post's `@frame` with each key it opens put
    at a state or removed is `builtins.Frame`, the walk's general join of
-   frames a duplicate until step 1.8 of #515 removes the walk of
-   csdfirbmc go; an instance put at a state holding variables is the
+   frames a duplicate that `csdfirbmc go next` keeps until the animation
+   driver replaces it, the walk of csdfirbmc go being removed (#515, step
+   1.8); an instance put at a state holding variables is the
    record of its fields, each given by `@eq` or a post's atom of
    `m'[k].f` or left to the chooser, the walk's assembly of it
-   (`framedChoices`) a duplicate until step 1.8; an entry `m[k]` and a
+   (`framedChoices`) a duplicate `csdfirbmc go next` keeps likewise; an entry `m[k]` and a
    field `t.f` are read by a test, a value of a post and the inputs of
    an input function, as the walk reads them (`builtins.Field`, which
    the walk shares, of `emitted.Diagram.Observed`): one missing fails a
@@ -1110,20 +1112,18 @@ Implementation order
    csdf/bmc/edgestats, which the walk shares: each tuple of the fields
    tried and offered to the guard, none pruned, the conjuncts of the
    guard evaluated, the guard held, each valuation after the step
-   checked, and what ranged over its type. Each model reports the work it
-   does: the walk's planner solves fields a guard fixes and prunes
-   values the emitted model draws and tests, so their stats may differ
-   until step 1.8 of #515 removes the walk, and the conformance suite compares
-   only the shape of the stats, each edge by its name and index, not the
-   counts.
+   checked, and what ranged over its type. The conformance suite takes
+   its expected reports, the stats among them, from the emitted models,
+   the walk of csdfirbmc go, whose planner solved fields a guard fixes
+   and pruned values, being removed (#515, step 1.8).
    A post's atom gives the values after the step it names, joined on
    those another conjunct gave before it, a tuple kept only where they
    agree, as the walk joins its options; a tuple of other than one value
    for each is refused by the `spec.ValueError` of `inprocess.Allowed`,
    which the atom's compiled post calls. Which conjuncts give values is
-   decided twice until step 1.8 of #515 removes the walk of csdfirbmc go, by the writer
+   decided twice while `csdfirbmc go next` stays, by the writer
    of the transitions (`compile.writeTransitions`) and by the walk
-   (`explore.determines`), a duplicate the conformance case
+   (`explore.determines`, which next uses), a duplicate the conformance case
    `overlap` pins. A received
    field a guard fixes, as `@eq($v, 5)`, is drawn of the inputter over its
    sample and the guard then filters it, where the walk's planner solved

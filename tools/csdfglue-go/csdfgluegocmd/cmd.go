@@ -56,8 +56,7 @@ data, explored by the Go driver, which takes csdfirbmc's --max-states and
 other option of csdfirbmc. The module carries the checker's sources and
 builds with go build in its directory, with nothing else.
 
-It builds with $CSDF_GO, a path or a name on the PATH, else the go on the
-PATH, and keeps what it builds under $CSDF_CACHE/%[1]s, else under the
+It builds with the go on the PATH, and keeps what it builds under $CSDF_CACHE/%[1]s, else under the
 user cache directory.
 
 Options:
@@ -94,7 +93,7 @@ func NewMainFunc() cli.MainFunc[*Options] {
 		if err := goglue.CheckDEFS(opts.DEFS); err != nil {
 			return &tools.ExitStatusError{Status: 2, Message: err.Error()}
 		}
-		goCmd, err := gluelaunch.Command(gluelaunch.Choice{Variable: "CSDF_GO", Default: "go"}, inout.Env)
+		goCmd, err := gluelaunch.LookPath("go")
 		if err != nil {
 			return &tools.ExitStatusError{Status: 2, Message: err.Error()}
 		}
