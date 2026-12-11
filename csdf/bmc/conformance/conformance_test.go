@@ -117,34 +117,13 @@ var refusedByWalk = map[string]string{
 	"breach":     "the walk does not evaluate a next-state function",
 }
 
-func TestTheWalkRefusesWhatItDoesNotEvaluate(t *testing.T) {
-	goCmd := goCommand(t)
-	for name, refusal := range refusedByWalk {
-		t.Run(name, func(t *testing.T) {
-			t.Parallel()
-			// Setup
-			c := caseOf(t, name)
-			exe := nativeBuilt(t, goCmd, c, c.diagram)
-
-			// Execute
-			out, err := exec.Command(exe, append([]string{filepath.Join(c.dir, "diagram.json"), "--json"}, c.args...)...).CombinedOutput()
-
-			// Verify
-			var exit *exec.ExitError
-			if !errors.As(err, &exit) || exit.ExitCode() != 2 || !strings.Contains(string(out), refusal) {
-				t.Errorf("csdfirbmc go: %v %s, want status 2 saying %q", err, out, refusal)
-			}
-		})
-	}
-}
-
 func TestTheReportsExpectedAreCsdfirbmcGos(t *testing.T) {
 	goCmd := goCommand(t)
 	for _, c := range cases(t) {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()
 			if _, ok := refusedByWalk[c.name]; ok {
-				t.Skip("the walk refuses the case (TestTheWalkRefusesWhatItDoesNotEvaluate)")
+				t.Skip("the walk refuses the case (TestACaseRefusedStopsWithStatus2)")
 			}
 			// Setup
 			exe := nativeBuilt(t, goCmd, c, c.diagram)
@@ -333,24 +312,50 @@ var refusedByDriver = map[string]string{
 	"breach": "the edge 0, from counting, breaks the precondition keys of its next-state function at the key n, after the trace inc",
 }
 
-func TestTheModelsCsdfglueGoEmitsStopAtAPreconditionBroken(t *testing.T) {
+// walkRun is csdfirbmc go's walk run on c: its output and error.
+func walkRun(t *testing.T, goCmd string, c testCase) ([]byte, error) {
+	t.Helper()
+	exe := nativeBuilt(t, goCmd, c, c.diagram)
+	return exec.Command(exe, append([]string{filepath.Join(c.dir, "diagram.json"), "--json"}, c.args...)...).CombinedOutput()
+}
+
+// emittedRun is the model csdfglue-go emits of c run: its output and
+// error.
+func emittedRun(t *testing.T, goCmd string, c testCase) ([]byte, error) {
+	t.Helper()
+	dir, exe := emittedBuilt(t, emittingBuilder(goCmd), c)
+	cmd := exec.Command(exe, c.args...)
+	cmd.Dir = dir
+	return cmd.CombinedOutput()
+}
+
+func TestACaseRefusedStopsWithStatus2(t *testing.T) {
 	goCmd := goCommand(t)
-	for name, refusal := range refusedByDriver {
-		t.Run(name, func(t *testing.T) {
+	type refused struct {
+		name string
+		run  func(t *testing.T, goCmd string, c testCase) ([]byte, error)
+		want string
+	}
+	tests := map[string]refused{}
+	for name, want := range refusedByWalk {
+		tests["the walk of "+name] = refused{name, walkRun, want}
+	}
+	for name, want := range refusedByDriver {
+		tests["the emitted model of "+name] = refused{name, emittedRun, want}
+	}
+	for label, tc := range tests {
+		t.Run(label, func(t *testing.T) {
 			t.Parallel()
 			// Setup
-			c := caseOf(t, name)
-			dir, exe := emittedBuilt(t, emittingBuilder(goCmd), c)
-			cmd := exec.Command(exe, c.args...)
-			cmd.Dir = dir
+			c := caseOf(t, tc.name)
 
 			// Execute
-			out, err := cmd.CombinedOutput()
+			out, err := tc.run(t, goCmd, c)
 
 			// Verify
 			var exit *exec.ExitError
-			if !errors.As(err, &exit) || exit.ExitCode() != 2 || !strings.Contains(string(out), refusal) {
-				t.Errorf("the emitted model: %v %s, want status 2 saying %q", err, out, refusal)
+			if !errors.As(err, &exit) || exit.ExitCode() != 2 || !strings.Contains(string(out), tc.want) {
+				t.Errorf("%v %s, want status 2 saying %q", err, out, tc.want)
 			}
 		})
 	}
@@ -362,7 +367,7 @@ func TestTheModelsCsdfglueGoEmitsReportWhatIsExpected(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()
 			if _, ok := refusedByDriver[c.name]; ok {
-				t.Skip("the emitted model stops at the case (TestTheModelsCsdfglueGoEmitsStopAtAPreconditionBroken)")
+				t.Skip("the emitted model stops at the case (TestACaseRefusedStopsWithStatus2)")
 			}
 			// Setup
 			b := emittingBuilder(goCmd)
