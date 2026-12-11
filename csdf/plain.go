@@ -32,6 +32,10 @@ func Plain(tree *cst.SyntaxTree) (*Diagram, error) {
 	if mode != nil {
 		d.PostMode, d.PostModeLine = mode.Mode, mode.Line
 	}
+	hints, err := EdgeHints(tree.Body)
+	if err != nil {
+		return nil, fmt.Errorf("csdf.Plain: %w", err)
+	}
 	// current is the state whose variables may come next, "" for none.
 	current := StateID("")
 	var ends []*cst.EndEdgeSyntax
@@ -83,9 +87,11 @@ func Plain(tree *cst.SyntaxTree) (*Diagram, error) {
 			d.States[current] = s
 			next = current
 		case *cst.StartEdgeSyntax:
-			d.StartEdge = StartEdge{Dst: StateID(e.Dst), Post: e.Post(), Line: e.Line}
+			d.StartEdge = StartEdge{Dst: StateID(e.Dst), Post: e.Post(), Line: e.Line, Hints: hints[e.Line]}
 		case *cst.EdgeSyntax:
-			d.Edges = append(d.Edges, PlainEdge(e))
+			edge := PlainEdge(e)
+			edge.Hints = hints[e.Line]
+			d.Edges = append(d.Edges, edge)
 		case *cst.EndEdgeSyntax:
 			ends = append(ends, e)
 			d.EndEdges = append(d.EndEdges, EndEdge{Src: StateID(e.Src), Line: e.Line})
