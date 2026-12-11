@@ -1245,6 +1245,12 @@ the behaviour it prepares:
     comparing it with the clause as the tool read it alone, no longer
     with the clause read again through the glue; then the code reading a clause as one opaque atom for lack
     of a glue removed, as a structural increment.
+    A diagram holding no guard and no post records no language and is
+    read by every tool: it gives a glue nothing to read (decided
+    2026-12-11). Done: csdflint -rewrite records the glue's language in a
+    diagram holding a clause, a marker written or not; the examples
+    record theirs; csdflint refuses a diagram holding a clause but
+    recording no language.
     The messages that still quote the `@` syntax are rewritten then:
     csdf/bmc/explore (plan.go, types.go, solve.go) and csdfbmc/formula.py
     suggesting `@eq`, `@at` and `@notin`; csdf/core (observe.go,
@@ -1268,9 +1274,11 @@ Consequences
   version, which the directive records.
 - Every tool that reads clause structure names a glue, natural-language
   diagrams included.
-- A glue that wants the tools' analyses provides `rendering`. A glue
-  without it still evaluates, with every atom opaque, and cannot be used
-  to compose.
+- Every glue provides `rendering`: from the major release a diagram
+  holding a clause records its language and is read through its glue's
+  `lift`, so a glue without `rendering` reads no such diagram. Every glue
+  of the repository provides it (Go, Python, the natural-language and the
+  proof glues).
 - The tools still never parse an atom's text; the glue does.
 - A post no longer reads as a plain formula: a variable it does not name
   is kept, not free. Every tool that shows a post shows what it keeps.

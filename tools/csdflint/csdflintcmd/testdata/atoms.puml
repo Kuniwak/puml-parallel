@@ -1,4 +1,5 @@
 @startuml
+' CSDF-LANGUAGE python 2
 state "s0" as s0
 s0 : n ; Nat
 [*] --> s0 : $n' == 0

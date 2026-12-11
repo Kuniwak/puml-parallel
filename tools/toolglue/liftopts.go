@@ -11,6 +11,7 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/coreio"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/gluelaunch"
+	"github.com/Kuniwak/puml-parallel/v14/tools"
 	"github.com/Kuniwak/puml-parallel/v14/tools/toolinput"
 )
 
@@ -109,4 +110,16 @@ func DeclareProseGlueOptions(flags *flag.FlagSet, g ProseGlues) {
 	flags.Func("prose-evaluator-module", "LANG=MODULE: the Python module (and its arguments) of the glue the prose version in LANG is lifted through, such as \"en=csdfbmc.nl_glue en\" (repeatable)", func(w string) error {
 		return set(w, func(c *gluelaunch.GlueCommand, v string) { c.EvaluatorModule = v })
 	})
+}
+
+// RequireLanguage refuses with exit 2 the diagram d read from file when it
+// holds a clause but records no language: from the major release every
+// diagram a glue reads records its glue's (docs/NO_BUILTIN_SYNTAX.md, The
+// language of a CSDF), and csdflint -rewrite records it. A diagram of
+// events alone gives a glue nothing to read.
+func RequireLanguage(file string, d *core.Diagram) error {
+	if d.Language != nil || !d.HoldsAClause() {
+		return nil
+	}
+	return &tools.ExitStatusError{Status: 2, Message: fmt.Sprintf("%s: the diagram records no language: record it by csdflint -rewrite -evaluator LANG=CMD, which writes the line ' CSDF-LANGUAGE NAME VERSION of the glue (docs/NO_BUILTIN_SYNTAX.md)", file)}
 }
