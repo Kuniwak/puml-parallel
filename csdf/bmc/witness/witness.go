@@ -122,33 +122,29 @@ type hop struct {
 // leaves of its guards; called from several goroutines at once, it only
 // reads x's edges, which no fold changes.
 func (x *search) visit(s model.State, ls []model.Labelled) (visited, error) {
-	return x.visitOf(s, ls, x.m.Leaves() != nil)
-}
-
-// visitPairs is visit of the pairs alone, no guard item: what the search
-// for what follows a step of τ visits.
-func (x *search) visitPairs(s model.State, ls []model.Labelled) (visited, error) {
-	return x.visitOf(s, ls, false)
-}
-
-// visitOf is visit, of the guard items when guarded.
-func (x *search) visitOf(s model.State, ls []model.Labelled, guarded bool) (visited, error) {
-	out := visited{takes: make([]take, len(ls)), taken: make([][]GuardItem, len(ls))}
-	for i, l := range ls {
-		var err error
-		if out.takes[i], err = x.take(l); err != nil {
-			return visited{}, err
-		}
-		if !guarded {
-			continue
-		}
-		if out.taken[i], err = x.takenItems(x.ctx, s, out.takes[i]); err != nil {
+	out, err := x.visitPairs(s, ls)
+	if err != nil || x.m.Leaves() == nil {
+		return out, err
+	}
+	out.taken = make([][]GuardItem, len(ls))
+	for i, t := range out.takes {
+		if out.taken[i], err = x.takenItems(x.ctx, s, t); err != nil {
 			return visited{}, err
 		}
 	}
-	if guarded {
+	if out.falses, err = x.falseItems(x.ctx, s); err != nil {
+		return visited{}, err
+	}
+	return out, nil
+}
+
+// visitPairs is visit of the pairs alone, no guard item: what the search
+// for a pending's next visible event needs.
+func (x *search) visitPairs(s model.State, ls []model.Labelled) (visited, error) {
+	out := visited{takes: make([]take, len(ls))}
+	for i, l := range ls {
 		var err error
-		if out.falses, err = x.falseItems(x.ctx, s); err != nil {
+		if out.takes[i], err = x.take(l); err != nil {
 			return visited{}, err
 		}
 	}

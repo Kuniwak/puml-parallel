@@ -291,6 +291,23 @@ type Field struct {
 	Send bool
 }
 
+// Receives is whether e's event receives a field.
+func (e Edge) Receives() bool {
+	return slices.ContainsFunc(e.Fields, func(f Field) bool { return !f.Send })
+}
+
+// Received are the values among fields, one per field of e's event in
+// order, of the fields it receives, in order: what Leaves and Inputs take.
+func (e Edge) Received(fields []*value.Value) []*value.Value {
+	out := []*value.Value{}
+	for i, f := range e.Fields {
+		if !f.Send {
+			out = append(out, fields[i])
+		}
+	}
+	return out
+}
+
 // Event is the event of a step on channel as taken, as csdfirbmc writes
 // it: the channel alone of no field, and otherwise each field with the
 // value of values at its place, channel(f=v, ...).

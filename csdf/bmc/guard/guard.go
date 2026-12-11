@@ -9,7 +9,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"slices"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/model"
 	"github.com/Kuniwak/puml-parallel/v14/csdf/bmc/value"
@@ -40,7 +39,7 @@ func Taken(ctx context.Context, m model.Model, s model.State, l model.Labelled) 
 	if l.Edge < 0 {
 		return Leaves{}, false, nil
 	}
-	received := receivedOf(m.Edges()[l.Edge], l.Values)
+	received := m.Edges()[l.Edge].Received(l.Values)
 	values, err := leaves(ctx, s, l.Edge, received)
 	if err != nil {
 		return Leaves{}, false, fmt.Errorf("guard.Taken: %w", err)
@@ -85,19 +84,8 @@ func Out(ctx context.Context, m model.Model, s model.State) ([]Leaves, error) {
 // tuplesOf are the tuples of the values the event of e may receive at s:
 // the one empty tuple of an event receiving nothing.
 func tuplesOf(ctx context.Context, m model.Model, s model.State, e model.Edge) ([][]*value.Value, error) {
-	if !slices.ContainsFunc(e.Fields, func(f model.Field) bool { return !f.Send }) {
+	if !e.Receives() {
 		return [][]*value.Value{{}}, nil
 	}
 	return m.Inputs(ctx, s, e.Channel)
-}
-
-// receivedOf are the values of fields of the fields e receives, in order.
-func receivedOf(e model.Edge, fields []*value.Value) []*value.Value {
-	out := []*value.Value{}
-	for i, f := range e.Fields {
-		if !f.Send {
-			out = append(out, fields[i])
-		}
-	}
-	return out
 }

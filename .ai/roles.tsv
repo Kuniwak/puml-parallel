@@ -27,6 +27,7 @@ csdf/bmc/driver/bmc	the bounded model checker as a library function of a compile
 csdf/bmc/driver/witness	the witness search as a library function of a compiled model
 csdf/bmc/emitted	runtime of an emitted model whose transitions are code: its parts assembled of the generated steps and the checks module
 csdf/bmc/explore	in-process breadth-first walk of a diagram's reachable states, asking a side process about atoms
+csdf/bmc/guard	the guard driver as a library: the values of the guard leaves of the edges a run takes and of those out of its states
 csdf/bmc/glueconformance	glue conformance runner comparing answers to a request file
 csdf/bmc/gluetest	reference and fake glues for tests
 csdf/bmc/gocheck	csdfirbmc's CLI over a walk whose glue side is compiled in
