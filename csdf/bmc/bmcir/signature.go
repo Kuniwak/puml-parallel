@@ -3,7 +3,6 @@ package bmcir
 import (
 	"maps"
 	"slices"
-	"sort"
 	"strconv"
 
 	"github.com/Kuniwak/puml-parallel/v14/csdf/core"
@@ -18,7 +17,7 @@ func Signature(d *core.Diagram) string {
 	var parts []string
 	part := func(s string) { parts = append(parts, s) }
 	part("channels")
-	for _, c := range channels(d) {
+	for _, c := range d.VisibleChannels() {
 		part(c)
 		part(strconv.Itoa(len(d.Channels[c])))
 		for _, t := range d.Channels[c] {
@@ -35,17 +34,4 @@ func Signature(d *core.Diagram) string {
 		}
 	}
 	return framedhash.SHA256Hex(parts...)
-}
-
-// channels are the channels of d, sorted: those its notes declare and
-// those its edges are on, tau aside.
-func channels(d *core.Diagram) []string {
-	cs := slices.Collect(maps.Keys(d.Channels))
-	for _, e := range d.Edges {
-		if c := e.Event.Channel; c != core.Tau && !slices.Contains(cs, c) {
-			cs = append(cs, c)
-		}
-	}
-	sort.Strings(cs)
-	return cs
 }
