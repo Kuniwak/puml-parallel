@@ -40,9 +40,10 @@ line of its %[4]s.
 %[3]s
 
 The glue is Python (standard library only, 3.11 or later); this binary
-carries its sources and runs them with the python3 on the PATH. The sources are unpacked once per content under
-$CSDF_CACHE/csdfbmc, else under the user cache directory, shared by every
-bundled glue written in Python.
+carries its sources and runs them with the python3 on the PATH. The
+sources are unpacked once per content under $CSDF_CACHE/csdfbmc, else
+under the user cache directory, shared by every bundled glue written in
+Python.
 
 Options:
 `, g.Name, g.Language, g.Definitions, g.Option)

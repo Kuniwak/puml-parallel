@@ -12,6 +12,10 @@ import (
 	"github.com/Kuniwak/puml-parallel/v14/csdf/proverenv"
 )
 
+// Variable names the Lean glue to test, a setting of the tests alone (no
+// command reads it).
+const Variable = "CSDF_LEAN_GLUE"
+
 // Glue is the path of the Lean glue to test: $CSDF_LEAN_GLUE, else the one
 // lake build writes in csdf/bmc/leanglue. Without it t is skipped, unless
 // CSDF_REQUIRE_PROVERS names lean or all, as the CI job building it does.
@@ -37,7 +41,7 @@ func Find(t testing.TB) (string, bool) {
 }
 
 func find() (found, path string, err error) {
-	path = os.Getenv(leanglue.Choice.Variable)
+	path = os.Getenv(Variable)
 	if path == "" {
 		_, here, _, _ := runtime.Caller(0)
 		path = filepath.Join(filepath.Dir(here), "..", filepath.FromSlash(leanglue.Built))
