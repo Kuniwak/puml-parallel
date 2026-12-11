@@ -19,7 +19,7 @@ empty --> announcing : c3?x ; ; csdfbuiltin.Eq($p', $x)
 announcing --> sieving : prime!p ; ; csdfbuiltin.Eq($p', $p)
 ' CSDF-LINT-DISABLE self-transition-repeatable A cell discards every multiple of its prime it receives.
 sieving --> sieving : c3?x ; $x % $p == 0 ; csdfbuiltin.Eq($p', $p)
-sieving --> passing : c3?x ; $x % $p != 0 ; csdfbuiltin.Eq($p', $p) ∧ csdfbuiltin.Eq($y', $x)
+sieving --> passing : c3?x ; $x % $p != 0 ; csdfbuiltin.Eq($p', $p) && csdfbuiltin.Eq($y', $x)
 passing --> sieving : c4!y ; ; csdfbuiltin.Eq($p', $p)
 empty --> ending : e3
 sieving --> ending : e3

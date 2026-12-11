@@ -15,16 +15,16 @@ printing : 補充回数 ; Nat
 printing : 印刷枚数 ; Nat
 printing : 再試行回数 ; Nat
 
-[*] --> idle : Eq($用紙', INITIAL) ∧ Eq($未回収損紙', Int(0)) ∧ Eq($補充回数', Int(0))
+[*] --> idle : Eq($用紙', INITIAL) && Eq($未回収損紙', Int(0)) && Eq($補充回数', Int(0))
 
 ' CSDF-LINT-DISABLE self-transition-repeatable The tray may be refilled up to REFILLS times.
-idle --> idle : 補充?補充数 ; Lt($補充回数, REFILLS) ; Eq($用紙', Add($用紙, $補充数)) ∧ csdfbuiltin.Eq($未回収損紙', $未回収損紙) ∧ Eq($補充回数', Add($補充回数, Int(1)))
-idle --> printing : 印刷?枚数 ; Le($枚数, LIMIT) ∧ Le(Add($枚数, BASE_WASTE), $用紙) ; csdfbuiltin.Eq($用紙', $用紙) ∧ csdfbuiltin.Eq($未回収損紙', $未回収損紙) ∧ csdfbuiltin.Eq($補充回数', $補充回数) ∧ csdfbuiltin.Eq($印刷枚数', $枚数) ∧ Eq($再試行回数', Int(0))
+idle --> idle : 補充?補充数 ; Lt($補充回数, REFILLS) ; Eq($用紙', Add($用紙, $補充数)) && csdfbuiltin.Eq($未回収損紙', $未回収損紙) && Eq($補充回数', Add($補充回数, Int(1)))
+idle --> printing : 印刷?枚数 ; Le($枚数, LIMIT) && Le(Add($枚数, BASE_WASTE), $用紙) ; csdfbuiltin.Eq($用紙', $用紙) && csdfbuiltin.Eq($未回収損紙', $未回収損紙) && csdfbuiltin.Eq($補充回数', $補充回数) && csdfbuiltin.Eq($印刷枚数', $枚数) && Eq($再試行回数', Int(0))
 ' CSDF-LINT-DISABLE self-transition-repeatable A jammed job is retried up to RETRIES times.
-printing --> printing : 再試行 ; Lt($再試行回数, RETRIES) ; csdfbuiltin.Eq($用紙', $用紙) ∧ csdfbuiltin.Eq($未回収損紙', $未回収損紙) ∧ csdfbuiltin.Eq($補充回数', $補充回数) ∧ csdfbuiltin.Eq($印刷枚数', $印刷枚数) ∧ Eq($再試行回数', Add($再試行回数, Int(1)))
-printing --> idle : 完了 ; Ge(Sub($用紙, $印刷枚数), Waste($再試行回数)) ; Eq($用紙', Sub(Sub($用紙, $印刷枚数), Waste($再試行回数))) ∧ Eq($未回収損紙', Add($未回収損紙, Waste($再試行回数))) ∧ csdfbuiltin.Eq($補充回数', $補充回数)
+printing --> printing : 再試行 ; Lt($再試行回数, RETRIES) ; csdfbuiltin.Eq($用紙', $用紙) && csdfbuiltin.Eq($未回収損紙', $未回収損紙) && csdfbuiltin.Eq($補充回数', $補充回数) && csdfbuiltin.Eq($印刷枚数', $印刷枚数) && Eq($再試行回数', Add($再試行回数, Int(1)))
+printing --> idle : 完了 ; Ge(Sub($用紙, $印刷枚数), Waste($再試行回数)) ; Eq($用紙', Sub(Sub($用紙, $印刷枚数), Waste($再試行回数))) && Eq($未回収損紙', Add($未回収損紙, Waste($再試行回数))) && csdfbuiltin.Eq($補充回数', $補充回数)
 ' CSDF-LINT-DISABLE self-transition-repeatable Collecting the jammed sheets is offered whenever some are outstanding.
-idle --> idle : 損紙回収 ; Gt($未回収損紙, Int(0)) ; Eq($用紙', Add($用紙, $未回収損紙)) ∧ Eq($未回収損紙', Int(0)) ∧ csdfbuiltin.Eq($補充回数', $補充回数)
+idle --> idle : 損紙回収 ; Gt($未回収損紙, Int(0)) ; Eq($用紙', Add($用紙, $未回収損紙)) && Eq($未回収損紙', Int(0)) && csdfbuiltin.Eq($補充回数', $補充回数)
 state "終了" as idle_done
 idle --> idle_done : tau ; Eq($未回収損紙, Int(0))
 idle_done --> [*]

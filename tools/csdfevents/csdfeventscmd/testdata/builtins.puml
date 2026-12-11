@@ -6,10 +6,10 @@ shop : loc ; loc
 state "Door" as door
 door : doors ; doors
 door : loc ; loc
-[*] --> shop : csdfbuiltin.Empty($doors') ∧ $loc' = 0
-shop --> door : open?k ; csdfbuiltin.In($k, $doors) ∧ csdfbuiltin.At(csdfbuiltin.Index($doors, $k), "shut") ; csdfbuiltin.Frame($doors', $doors, $k) ∧ csdfbuiltin.At(csdfbuiltin.Index($doors', $k), "wide") ∧ csdfbuiltin.Eq($loc', $k)
-shop --> shop : add?k ; csdfbuiltin.Notin($k, $doors) ; csdfbuiltin.Update($doors', $doors, $k, $k) ∧ csdfbuiltin.Eq($loc', $loc)
-door --> shop : close ; csdfbuiltin.Ne($loc, csdfbuiltin.Int(0)) ; csdfbuiltin.Eq($doors', $doors) ∧ csdfbuiltin.Eq($loc', $loc)
+[*] --> shop : csdfbuiltin.Empty($doors') && $loc' == 0
+shop --> door : open?k ; csdfbuiltin.In($k, $doors) && csdfbuiltin.At(csdfbuiltin.Index($doors, $k), "shut") ; csdfbuiltin.Frame($doors', $doors, $k) && csdfbuiltin.At(csdfbuiltin.Index($doors', $k), "wide") && csdfbuiltin.Eq($loc', $k)
+shop --> shop : add?k ; csdfbuiltin.Notin($k, $doors) ; csdfbuiltin.Update($doors', $doors, $k, $k) && csdfbuiltin.Eq($loc', $loc)
+door --> shop : close ; csdfbuiltin.Ne($loc, csdfbuiltin.Int(0)) ; csdfbuiltin.Eq($doors', $doors) && csdfbuiltin.Eq($loc', $loc)
 note as channels
   channel add : k
   channel open : k
