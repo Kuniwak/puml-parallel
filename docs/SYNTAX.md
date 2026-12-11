@@ -151,7 +151,7 @@ read by its name. Planned (docs/NEXT_STATE_FUNCTIONS.md, Hidden events keep
 their origin): a hidden edge keeps the event it hid as its origin, written as a
 `' CSDF-HIDDEN c?x!y` line before the edge, its fields bound by the step rather
 than by an ∃ the hiding writes; the edge stays `tau` with no fields. The lines
-`hidden_line`, `move_line` and `annotation_line` of docs/NEXT_STATE_FUNCTIONS.md
+`hidden_line`, `local_edge_line` and `annotation_line` of docs/NEXT_STATE_FUNCTIONS.md
 (Hidden events keep their origin) join `trivia`
 when implemented.
 

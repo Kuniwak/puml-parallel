@@ -773,7 +773,7 @@ composed diagram it follows from its local edges. That it is derivable in every
 case is to be verified during implementation (S5c); a case where it is
 not is brought back as a decision.
 
-`hidden_line`, `move_line` and `annotation_line` join the `trivia` rule
+`hidden_line`, `local_edge_line` and `annotation_line` join the `trivia` rule
 of docs/SYNTAX.md when implemented.
 
 ### What the optimisations need
